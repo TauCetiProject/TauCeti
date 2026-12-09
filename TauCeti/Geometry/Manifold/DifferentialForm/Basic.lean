@@ -16,8 +16,9 @@ tangent fiber, with values in an arbitrary family of real modules equipped with 
 topologies. No regularity in the base point, global trivialization, connection, or fiber norm
 is required.
 Fixed-coefficient forms are the specialization to the trivial value bundle, and a function
-`f : M → F` is the fixed-coefficient `0`-form `RoughForm.ofFunction I f`, and a real one-form `α`
-has the kernel distribution `RoughForm.ker α`, `x ↦ ker α_x`.
+`f : M → F` is the fixed-coefficient `0`-form `RoughForm.ofFunction I f`. A real one-form `α`
+has at each point `x` the covector `RoughForm.evalL α x`, and the kernel distribution
+`RoughForm.ker α`, `x ↦ ker α_x`.
 
 This is the unbundled section description of differential forms from Lee,
 *Introduction to Smooth Manifolds*, second edition, Chapter 14, using Mathlib's
@@ -75,6 +76,14 @@ theorem RoughForm.ofFunction_smul {I : ModelWithCorners ℝ E H} {M : Type*} [To
     RoughForm.ofFunction I (c • f) = c • RoughForm.ofFunction I f :=
   (rfl)
 
+/-- The `0`-form of the negation of a function is the negation of its `0`-form. -/
+@[simp]
+theorem RoughForm.ofFunction_neg {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
+    [ChartedSpace H M] {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+    [IsTopologicalAddGroup F] (f : M → F) :
+    RoughForm.ofFunction I (-f) = -RoughForm.ofFunction I f :=
+  (rfl)
+
 /-- Every `0`-form is the `0`-form of its values on the empty tuple of tangent vectors. -/
 theorem RoughForm.eq_ofFunction {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
     [ChartedSpace H M] {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
@@ -108,16 +117,36 @@ variable {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [Charte
 
 namespace RoughForm
 
+/-- The covector `v ↦ α_x (v)` of a one-form `α` at a point `x`, as a continuous linear
+functional. -/
+noncomputable def evalL (α : RoughForm I M ℝ 1) (x : M) : TangentSpace I x →L[ℝ] ℝ :=
+  (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm (α x)
+
+@[simp]
+theorem evalL_apply (α : RoughForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
+    α.evalL x v = α x ![v] := by
+  rw [evalL, ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply, Matrix.vec_single_eq_const]
+
+/-- The one-form `α` at `x` is recovered from its covector `RoughForm.evalL α x`. -/
+@[simp]
+theorem ofSubsingleton_evalL (α : RoughForm I M ℝ 1) (x : M) :
+    ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1) (α.evalL x) =
+      α x :=
+  Equiv.apply_symm_apply _ _
+
 /-- The linear functional `v ↦ α_x (v)` of a one-form `α` at a point `x`. -/
 noncomputable def eval (α : RoughForm I M ℝ 1) (x : M) : TangentSpace I x →ₗ[ℝ] ℝ :=
-  ((ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm (α x) :
-    TangentSpace I x →L[ℝ] ℝ)
+  α.evalL x
+
+/-- The linear functional of a one-form at `x` is its covector at `x`, read as a linear map. -/
+theorem coe_evalL (α : RoughForm I M ℝ 1) (x : M) :
+    (α.evalL x : TangentSpace I x →ₗ[ℝ] ℝ) = α.eval x :=
+  (rfl)
 
 @[simp]
 theorem eval_apply (α : RoughForm I M ℝ 1) (x : M) (v : TangentSpace I x) :
     α.eval x v = α x ![v] := by
-  rw [eval, ContinuousLinearMap.coe_coe, ContinuousAlternatingMap.ofSubsingleton_symm_apply_apply,
-    Matrix.vec_single_eq_const]
+  rw [← coe_evalL, ContinuousLinearMap.coe_coe, evalL_apply]
 
 /-- The kernel distribution of a one-form `α`: at each point `x`, the subspace of tangent vectors
 `v` with `α_x (v) = 0`. -/
@@ -126,6 +155,11 @@ noncomputable def ker (α : RoughForm I M ℝ 1) (x : M) : Submodule ℝ (Tangen
 
 /-- The kernel of a one-form at `x` is the kernel of its linear functional at `x`. -/
 theorem ker_eq_ker_eval (α : RoughForm I M ℝ 1) (x : M) : α.ker x = LinearMap.ker (α.eval x) :=
+  (rfl)
+
+/-- The kernel of the covector of a one-form at `x` is the kernel of the form at `x`. -/
+theorem ker_evalL (α : RoughForm I M ℝ 1) (x : M) :
+    LinearMap.ker (α.evalL x).toLinearMap = α.ker x :=
   (rfl)
 
 @[simp]

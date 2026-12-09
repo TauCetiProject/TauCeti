@@ -674,10 +674,9 @@ private theorem integral_fourierIntegral_gaussian_eq_one {t : ℝ} (ht : 0 < t) 
     continuous_cexp_neg_mul_sq_norm t
   have hft_int := integrable_fourierIntegral_gaussian (V := V) ht
   have h0 := congrFun (hg_cont.fourierInv_fourier_eq hg_int hft_int) 0
-  rw [Real.fourierInv_eq] at h0
-  simp only [inner_zero_right, AddChar.map_zero_eq_one, one_smul, norm_zero, ne_eq,
-    OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero, neg_zero, Complex.ofReal_zero,
-    Complex.exp_zero] at h0
+  rw [Real.fourierInv_apply_zero] at h0
+  simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
+    neg_zero, Complex.ofReal_zero, Complex.exp_zero] at h0
   exact h0
 
 /-- The `L¹` norm of the Fourier transform of a Gaussian is `1`: the transform is real and

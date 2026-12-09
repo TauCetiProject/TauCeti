@@ -224,7 +224,7 @@ group of order four. -/
 theorem isLagrangian_leechShiftSubgroup :
     (constructionBLattice.discriminantQuadraticModule
       isEven_constructionBLattice).IsLagrangian leechShiftSubgroup :=
-  FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq _ isIsotropic_leechShiftSubgroup
+  FiniteQuadraticModule.IsIsotropic.isLagrangian_of_card_sq_eq isIsotropic_leechShiftSubgroup
     (constructionBLattice.isNondegenerate_discriminantQuadraticModule
       isEven_constructionBLattice)
     (by
@@ -284,6 +284,14 @@ theorem constructionBLattice_carrier_le_leechLattice_carrier :
 /-- The odd shift lies in the Leech lattice. -/
 theorem leechShift_mem_leechLattice_carrier : leechShift ∈ leechLattice.carrier :=
   (mem_leechLattice_carrier_iff _).mpr (Or.inr (by rw [sub_self]; exact zero_mem _))
+
+/-- A vector which differs from a vector of the Golay Construction B lattice by an integer
+multiple of the odd shift lies in the Leech lattice. -/
+theorem mem_leechLattice_carrier_of_sub_zsmul_leechShift_mem {x : Fin 24 → ℚ} {m : ℤ}
+    (hx : x - m • leechShift ∈ constructionBLattice.carrier) : x ∈ leechLattice.carrier :=
+  (leechLattice.carrier.sub_mem_iff_left
+    (leechLattice.carrier.smul_mem m leechShift_mem_leechLattice_carrier)).mp
+    (constructionBLattice_carrier_le_leechLattice_carrier hx)
 
 /-- **The Golay Construction B lattice has index two in the Leech lattice.** -/
 theorem relIndex_constructionBLattice_leechLattice :

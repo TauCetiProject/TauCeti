@@ -81,6 +81,8 @@ computation over a zero-cell in Brown's model of the chains on the based path sp
   quasi-isomorphisms.
 * `TauCeti.exists_tensorPathChainAct_tensorPathChainPoint`: the composite of `m ↦ m ⊗ [δ]` and
   `m ⊗ c ↦ m · ρ(c)` is homotopic to the identity.
+* `TauCeti.isHomotopyEquivTmul_pathChainPoint`: tensoring with the point chain of a Moore path is a
+  homotopy equivalence.
 * `TauCeti.isQuasiIso_tensorBimoduleMap_pathChainBimodule_iff`,
   `TauCeti.DGLocalSystem.isQuasiIso_basepointChange_map_iff`: along a path, basepoint change
   preserves and reflects quasi-isomorphisms.
@@ -103,12 +105,11 @@ universe u w v
 variable {B : Type u} [TopologicalSpace B] (R : Type w) [CommRing R] {a b : B}
 
 /-- The map `ρ : C_*(P_{a→b} B) → C_*(Ω_a B)` of chains induced by appending the reversal of a
-Moore path `δ` from `a` to `b`. -/
+Moore path `δ` from `a` to `b`, the push-forward `TauCeti.cubicalChainModuleToAlgebra` along it. -/
 def pathChainToLoopChain (δ : MoorePathBetween B a b) :
     cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R →ₗ[R]
       loopChainAlgebra B a R :=
-  cubicalChainSumMap R (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun ∘ₗ
-    (cubicalChainModuleEquiv _ _ R).toLinearMap
+  cubicalChainModuleToAlgebra R (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun
 
 variable {R}
 
@@ -119,7 +120,7 @@ theorem pathChainToLoopChain_apply (δ : MoorePathBetween B a b)
     pathChainToLoopChain R δ x =
       cubicalChainSumMap R (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun
         (cubicalChainModuleEquiv _ _ R x) :=
-  (rfl)
+  cubicalChainModuleToAlgebra_apply _ x
 
 /-- On a homogeneous chain, `pathChainToLoopChain` is the push-forward of the chain. -/
 @[simp]
@@ -128,42 +129,29 @@ theorem pathChainToLoopChain_lof (δ : MoorePathBetween B a b) {n : ℕ}
     pathChainToLoopChain R δ (cubicalChainModuleLof _ (MooreLoopSpace B b) R n c) =
       cubicalChainLof (MooreLoopSpace B a) R n
         (NormalizedCubicalChain.map R
-          (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun n c) := by
-  simp [pathChainToLoopChain, cubicalChainSumMap_lof]
+          (MoorePathBetween.loopAppendHomotopyEquiv δ).symm.toFun n c) :=
+  cubicalChainModuleToAlgebra_lof _ c
 
 /-- `pathChainToLoopChain` is linear for the loops at `a` acting in front. -/
 theorem pathChainToLoopChain_smul (δ : MoorePathBetween B a b) (α : loopChainAlgebra B a R)
     (x : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
-    pathChainToLoopChain R δ (α • x) = α * pathChainToLoopChain R δ x := by
-  induction x using cubicalChainModule.induction_on with
-  | add x x' hx hx' => rw [smul_add, map_add, hx, hx', map_add, mul_add]
-  | lof q c =>
-    induction α using DirectSum.induction_on with
-    | zero => simp
-    | add α α' hα hα' => rw [add_smul, map_add, hα, hα', add_mul]
-    | of p y =>
-      rw [← DirectSum.lof_eq_of R, lof_smul_cubicalChainModuleLof, pathChainToLoopChain_lof,
-        pathChainToLoopChain_lof, cubicalChainLof_mul, NormalizedCubicalChain.map_leftAct _
-          (fun ω γ ↦ MoorePathBetween.loopAppendHomotopyEquiv_symm_smul δ ω γ),
-        NormalizedCubicalChain.leftAct_eq_mul]
+    pathChainToLoopChain R δ (α • x) = α * pathChainToLoopChain R δ x :=
+  cubicalChainModuleToAlgebra_smul _
+    (fun ω γ ↦ MoorePathBetween.loopAppendHomotopyEquiv_symm_smul δ ω γ) α x
 
 /-- `pathChainToLoopChain` preserves cohomological degree. -/
 theorem pathChainToLoopChain_mem (δ : MoorePathBetween B a b) {i : ℤ}
     {x : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R}
     (hx : x ∈ cubicalChainModuleGrading (MoorePathBetween B a b) (MooreLoopSpace B b) R i) :
-    pathChainToLoopChain R δ x ∈ cubicalChainGrading (MooreLoopSpace B a) R i := by
-  rcases mem_cubicalChainModuleGrading_iff.1 hx with rfl | ⟨n, c, hn, rfl⟩
-  · simp only [map_zero, Submodule.zero_mem]
-  · rw [pathChainToLoopChain_lof]
-    exact (mem_cubicalChainGrading_iff _ _).2 (Or.inr ⟨n, _, hn, rfl⟩)
+    pathChainToLoopChain R δ x ∈ cubicalChainGrading (MooreLoopSpace B a) R i :=
+  cubicalChainModuleToAlgebra_mem _ hx
 
 /-- `pathChainToLoopChain` commutes with the differentials. -/
 theorem pathChainToLoopChain_differential (δ : MoorePathBetween B a b)
     (x : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
     pathChainToLoopChain R δ (cubicalChainModuleDifferential _ _ R x) =
-      cubicalChainDifferential (MooreLoopSpace B a) R (pathChainToLoopChain R δ x) := by
-  simp only [pathChainToLoopChain, LinearMap.comp_apply, LinearEquiv.coe_coe,
-    cubicalChainModuleEquiv_differential, cubicalChainDifferential_cubicalChainSumMap]
+      cubicalChainDifferential (MooreLoopSpace B a) R (pathChainToLoopChain R δ x) :=
+  cubicalChainModuleToAlgebra_differential _ x
 
 /-- Acting on the `0`-chain of `δ` after `pathChainToLoopChain` is the push-forward of appending
 `δ⁻¹` and then `δ`. -/
@@ -345,8 +333,8 @@ variable (M : DGRightModuleCat.{w, max u w, v} (loopChain_isDGAlgebra B a R))
 tensoring `ρ` with `M`, followed by the right action. It is the inclusion of the homotopy retract
 `M ⊗ C_*(P_{a→b} B)` into `M`, with `tensorPathChainPoint` as the retraction back. -/
 def tensorPathChainAct : tensorBimoduleObj M (pathChainBimodule B a b R) →ₗ[R] M :=
-  (rid R (loopChainAlgebra B a R) M).toLinearMap ∘ₗ
-    map LinearMap.id (pathChainToLoopChain R δ) (fun _ _ ↦ rfl) (pathChainToLoopChain_smul δ)
+  tensorBimoduleAct M (pathChainBimodule B a b R) (pathChainToLoopChain R δ)
+    (pathChainToLoopChain_smul δ)
 
 /-- On pure tensors the map is `m ⊗ c ↦ m · ρ(c)`. -/
 @[simp]
@@ -354,8 +342,7 @@ theorem tensorPathChainAct_tmul (m : M)
     (c : cubicalChainModule (MoorePathBetween B a b) (MooreLoopSpace B b) R) :
     tensorPathChainAct M δ (tmul R (loopChainAlgebra B a R) m c) =
       op (pathChainToLoopChain R δ c) • m := by
-  rw [tensorPathChainAct, LinearMap.comp_apply, map_tmul, LinearEquiv.coe_coe, rid_tmul,
-    LinearMap.id_apply]
+  rw [tensorPathChainAct, tensorBimoduleAct_tmul]
 
 /-- The map `M → M ⊗ C_*(P_{a→b} B)`, `m ↦ m ⊗ [δ]`, tensoring with the `0`-chain of `δ`. -/
 def tensorPathChainPoint : M →ₗ[R] tensorBimoduleObj M (pathChainBimodule B a b R) :=
@@ -375,16 +362,7 @@ theorem differential_tensorPathChainAct
     M.differential (tensorPathChainAct M δ z) =
       tensorPathChainAct M δ
         ((tensorBimoduleObj M (pathChainBimodule B a b R)).differential z) := by
-  have h := LinearMap.congr_fun
-    (rid_comp_differential (loopChain_isDGAlgebra B a R) M.isDGRightModule)
-    (map LinearMap.id (pathChainToLoopChain R δ) (fun _ _ ↦ rfl) (pathChainToLoopChain_smul δ) z)
-  have h' := LinearMap.congr_fun (differential_naturality M.isDGRightModule
-    (pathChainBimodule B a b R).isDGLeftModule M.isDGRightModule
-    (loopChain_isDGAlgebra B a R).isDGLeftModule LinearMap.id (pathChainToLoopChain R δ)
-    (fun _ _ ↦ rfl) (pathChainToLoopChain_smul δ) (LinearMap.isHomogeneous_id _) rfl
-    (LinearMap.ext fun x ↦ (pathChainToLoopChain_differential δ x).symm)) z
-  simp only [LinearMap.comp_apply] at h h'
-  rw [tensorPathChainAct, LinearMap.comp_apply, LinearMap.comp_apply, ← h, h']
+  rw [tensorPathChainAct, differential_tensorBimoduleAct _ (pathChainToLoopChain_differential δ)]
 
 /-- The map `m ⊗ c ↦ m · ρ(c)` preserves the degree. -/
 theorem tensorPathChainAct_mem {q : ℤ} {z : tensorBimoduleObj M (pathChainBimodule B a b R)}
@@ -470,27 +448,10 @@ theorem tensorPathChainPoint_tensorPathChainAct
           (tensorPathChainHomotopy M δ z) +
         tensorPathChainHomotopy M δ
           ((tensorBimoduleObj M (pathChainBimodule B a b R)).differential z) := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ha z z' hz hz' =>
-    simp only [map_add, hz, hz']
-    abel
-  | ht m c =>
-    have h := tmul_sub_tmul_eq_add_koszulMapRight (ℳ := M.grading)
-      (N := (pathChainBimodule B a b R).carrier) (N' := (pathChainBimodule B a b R).carrier)
-      (dN := (pathChainBimodule B a b R).differential)
-      (dN' := (pathChainBimodule B a b R).differential)
-      (D := (tensorBimoduleObj M (pathChainBimodule B a b R)).differential)
-      (D' := (tensorBimoduleObj M (pathChainBimodule B a b R)).differential)
-      M.isDGRightModule.isHomogeneous
-      (fun hα x ↦ pathChainAppendHomotopy_smul δ a hα x)
-      (g₁ := cubicalChainModuleLinearMap R
-        ((MoorePathBetween.append δ a).comp (MoorePathBetween.append δ.symm a)))
-      (g₂ := LinearMap.id) (fun x ↦ (pathChainAppendHomotopy_spec δ a x).symm)
-      (fun hm x ↦ tensorBimoduleObj_differential_tmul hm x)
-      (fun hm x ↦ tensorBimoduleObj_differential_tmul hm x) m c
-    rw [LinearMap.id_apply, sub_eq_iff_eq_add'] at h
-    rw [tensorPathChainAct_tmul, tensorPathChainPoint_apply, balance,
-      pathChainToLoopChain_smul_pathChainPoint, h, add_assoc, tensorPathChainHomotopy]
+  rw [tensorPathChainPoint_apply, tensorPathChainAct, tensorPathChainHomotopy]
+  exact tmul_tensorBimoduleAct _ (fun hα x ↦ pathChainAppendHomotopy_smul δ a hα x)
+    (fun x ↦ (pathChainAppendHomotopy_spec δ a x).symm)
+    (pathChainToLoopChain_smul_pathChainPoint δ) z
 
 /-- **Changing the basepoint preserves quasi-isomorphisms.** For every quasi-isomorphism
 `f : M → N` of DG local systems at `a`, the tensored morphism
@@ -527,6 +488,20 @@ theorem exists_tensorPathChainAct_tensorPathChainPoint :
   rw [tensorPathChainPoint_apply, tensorPathChainAct_tmul, hh, MulOpposite.op_add, add_smul,
     op_one, one_smul, M.isDGRightModule.op_map_smul_eq_add h m, add_assoc]
   simp only [LinearMap.comp_apply, DistribSMul.toLinearMap_apply]
+
+variable (M) in
+/-- **Tensoring with the point chain of a Moore path is a homotopy equivalence**: for a Moore path
+`δ` from `a` to `b`, the map `M → M ⊗ C_*(P_{a→b} B)`, `m ↦ m ⊗ [δ]`, has the homotopy inverse
+`m ⊗ c ↦ m · ρ(c)` (`TauCeti.tensorPathChainPoint_tensorPathChainAct`,
+`TauCeti.exists_tensorPathChainAct_tensorPathChainPoint`). -/
+theorem isHomotopyEquivTmul_pathChainPoint :
+    IsHomotopyEquivTmul M (pathChainBimodule B a b R) (pathChainPoint R δ) := by
+  obtain ⟨K, hK⟩ := exists_tensorPathChainAct_tensorPathChainPoint M δ
+  refine isHomotopyEquivTmul_iff.2 ⟨tensorPathChainAct M δ,
+    fun _ _ ht ↦ tensorPathChainAct_mem δ ht, differential_tensorPathChainAct δ,
+    ⟨K, fun m ↦ ?_⟩, tensorPathChainHomotopy M δ, fun t ↦ ?_⟩
+  · rw [← hK, tensorPathChainPoint_apply]
+  · rw [← tensorPathChainPoint_tensorPathChainAct, tensorPathChainPoint_apply]
 
 /-- **Changing the basepoint reflects quasi-isomorphisms.** If a Moore path joins `a` to `b`, a
 morphism `f : M → N` of DG local systems at `a` is a quasi-isomorphism as soon as

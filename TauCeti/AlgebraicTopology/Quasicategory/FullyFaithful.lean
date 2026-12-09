@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.FullSubcategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Isom
-public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.RightMappingSpace
 public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.PrismRealization
@@ -97,22 +96,6 @@ variable {X Y Z : SSet.{u}}
 namespace rightMappingSpace
 
 open Limits MorphismProperty
-
-/-- For a trivial fibration `p : X ⟶ Y`, the relative slice map
-`X_{/σ} ⟶ X_{/∅} ×_{Y_{/∅}} Y_{/σ ≫ p}` along the empty diagram is a trivial fibration: by the
-universal property of slices, it lifts against `∂Δ[n] ⟶ Δ[n]` because `p` lifts against the
-pushout-join `(∂Δ[n] ⋆ Δ[0]) ∪ Δ[n] ⟶ Δ[n] ⋆ Δ[0]`, a monomorphism. -/
-private lemma rlp_restrictionMap_bot {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
-    (σ : Δ[0] ⟶ X) :
-    (monomorphisms SSet.{u}).rlp
-      (slice.restrictionMap (⊥ : (Δ[0] : SSet.{u}).Subcomplex).ι p σ) := by
-  rw [rlp_monomorphisms]
-  rintro _ _ _ ⟨n⟩
-  have := hp _ (monomorphisms.infer_property
-    (Subcomplex.unionJoin ∂Δ[n] (⊥ : (Δ[0] : SSet.{u}).Subcomplex)).ι)
-  exact (slice.forall_hasLiftingProperty_restrictionMap_iff_of_isPushout ∂Δ[n].ι _ p
-    (Subcomplex.unionJoin.isPushout _ _) (Subcomplex.unionJoin.ι₁_ι _ _)
-    (Subcomplex.unionJoin.ι₂_ι _ _)).2 this σ
 
 -- The inclusion of a right mapping space into its slice, used in the base-change square.
 private noncomputable def fiberToSlice (x y : X _⦋0⦌) :
@@ -209,7 +192,8 @@ private lemma isPullback_map (p : X ⟶ Y) (x y : X _⦋0⦌) :
 monomorphisms since the pushout-joins of monomorphisms with `∅ ⟶ Δ[0]` are monomorphisms. -/
 theorem rlp_map {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p) (x y : X _⦋0⦌) :
     (monomorphisms SSet.{u}).rlp (map x y p) :=
-  MorphismProperty.of_isPullback (isPullback_map p x y) (rlp_restrictionMap_bot hp _)
+  MorphismProperty.of_isPullback (isPullback_map p x y)
+    (slice.rlp_restrictionMap_of_rlp_monomorphisms ⊥ hp _)
 
 end rightMappingSpace
 
@@ -331,36 +315,6 @@ open MonoidalCategory CartesianMonoidalCategory MonoidalClosed
 
 variable {F G : ((ihom X).obj Y) _⦋0⦌}
 
-/-- A natural transformation `α : F ⟶ G` of maps `X ⟶ Y`, an edge of `Fun(X, Y)`, as a map
-`X ⟶ Fun(Δ[1], Y)` sending a vertex `x` of `X` to the component of `α` at `x`. -/
-private noncomputable def componentMap (α : Edge F G) : X ⟶ (ihom Δ[1]).obj Y :=
-  curry ((β_ Δ[1] X).hom ≫ uncurry (yonedaEquiv.symm α.edge))
-
-/-- Evaluating `componentMap α` at a vertex `v` of `Δ[1]` is the map `X ⟶ Y` given by `α` at `v`. -/
-private lemma componentMap_evalAt (α : Edge F G) (v : Δ[1] _⦋0⦌) :
-    componentMap α ≫ evalAt v Y = ihomObj₀Equiv X Y ((yonedaEquiv.symm α.edge).app _ v) := by
-  rw [componentMap, curry_evalAt, lift_braiding_hom_assoc, ihomObj₀Equiv_app]
-
-/-- The edge of `Y` given by `componentMap α` at a vertex `x` of `X` is the component of `α`. -/
-private lemma ihomObj₀Equiv_componentMap_app (α : Edge F G) (x : X _⦋0⦌) :
-    ihomObj₀Equiv Δ[1] Y ((componentMap α).app _ x) = yonedaEquiv.symm α.edge ≫ evalAt x Y := by
-  rw [ihomObj₀Equiv_app, componentMap, uncurry_curry, ← Category.assoc, lift_braiding_hom,
-    evalAt_eq, ← Category.assoc, comp_lift, comp_const, Category.comp_id, uncurry_eq,
-    ← Category.assoc, lift_whiskerLeft, Category.id_comp]
-
-/-- A natural transformation whose components are equivalences factors through the quasicategory
-of equivalences `SSet.isom Y`. -/
-private lemma range_componentMap_le [Y.Quasicategory] (α : Edge F G) (hα : α.IsEquivalence) :
-    Subcomplex.range (componentMap α) ≤ isom Y := by
-  refine (range_le_isom_iff _).2 fun x ↦ ?_
-  have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
-    ext i
-    fin_cases i <;> rfl
-  refine (Edge.isEquivalence_iff_of_edge_eq (e' := α.map (evalAt x Y)) ?_).2
-    ((Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt α).1 hα x)
-  rw [Edge.mk'_edge, ihomObj₀Equiv_componentMap_app, h, ← yonedaEquiv_comp, Category.id_comp,
-    yonedaEquiv_comp, Equiv.apply_symm_apply, Edge.map_edge]
-
 /-- For a natural transformation `α : F ⟶ G` of maps `X ⟶ Y` into a quasicategory whose
 components are equivalences, and vertices `x` and `y` of `X`, the maps of right mapping spaces
 `Hom^R_X(x, y) ⟶ Hom^R_Y(F x, F y)` and `Hom^R_X(x, y) ⟶ Hom^R_Y(G x, G y)` induced by `F` and
@@ -371,11 +325,17 @@ private lemma exists_map_eq [Y.Quasicategory] (α : Edge F G) (hα : α.IsEquiva
     ∃ (H : X ⟶ (isom Y : SSet.{u})),
       ihomObj₀Equiv X Y F = H ≫ (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 0) Y ∧
       ihomObj₀Equiv X Y G = H ≫ (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm 1) Y := by
-  refine ⟨Subcomplex.lift _ (range_componentMap_le α hα), ?_, ?_⟩
-  · rw [← Category.assoc, Subcomplex.lift_ι, componentMap_evalAt,
-      α.yonedaEquiv_symm_edge_app_zero]
-  · rw [← Category.assoc, Subcomplex.lift_ι, componentMap_evalAt,
-      α.yonedaEquiv_symm_edge_app_one]
+  -- The family of components of `α`, indexed by `X`.
+  let H := ihomSwapEquiv X Δ[1] Y (yonedaEquiv.symm α.edge)
+  have hH (v : Δ[1] _⦋0⦌) :
+      H ≫ evalAt v Y = ihomObj₀Equiv X Y ((yonedaEquiv.symm α.edge).app _ v) := by
+    exact ihomSwapEquiv_evalAt _ v
+  have hr : Subcomplex.range H ≤ isom Y := by
+    rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
+    exact (Edge.isEquivalence_mk'_edge_iff α).2 hα
+  refine ⟨Subcomplex.lift H hr, ?_, ?_⟩
+  · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_zero]
+  · rw [← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_one]
 
 /-- For a natural transformation `α : F ⟶ G` of maps `X ⟶ Y` into a quasicategory which is an
 equivalence of `Fun(X, Y)`, the maps of right mapping spaces induced by `F` and `G` satisfy together

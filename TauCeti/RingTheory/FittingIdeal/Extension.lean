@@ -96,7 +96,7 @@ theorem fittingIdeal_eq_mul_of_exact [Module.Finite R A] [Module.Finite R B] [Mo
   obtain ⟨m, hm, M, ⟨e⟩⟩ := isQuadraticallyPresented_iff_exists_linearEquiv.1 hC
   let P := (QuadraticPresentation.cokernel hm M).map e
   rw [P.fittingIdeal_eq, fittingIdeal_zero_eq_mul_span_det_of_exact hi hq hiq (Matrix.toLin' P.rel)
-    P.gen_surjective P.range_rel_eq_ker.symm, LinearMap.det_toLin']
+    P.gen_surjective P.range_rel_eq_ker.symm, Matrix.toLin'_apply', Matrix.det_mulVecLin]
 
 /-- **Fitting ideals of two extensions of a common quotient** (Dasgupta–Kakde, Lemma 2.7). For
 short exact sequences `0 → A → B → C → 0` and `0 → A' → B' → C → 0` of finite modules with `B`

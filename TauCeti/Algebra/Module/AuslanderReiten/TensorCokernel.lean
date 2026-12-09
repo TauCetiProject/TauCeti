@@ -154,7 +154,7 @@ private noncomputable def cokernelToTransposeTensor (f : P₁ →ₗ[A] P₀) :
           (BalancedTensorProduct.tmul k A (f.lcomp Aᵐᵒᵖ A ψ) n) := by
       ext x
       simp
-    simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, heq,
+    simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, heq,
       balancedDualTensorHomEquiv_symm_balancedDualTensorHom]
     dsimp [t]
     rw [BalancedTensorProduct.map_tmul]

@@ -216,8 +216,8 @@ private theorem norm_trace_mul_exp_sub_le {Q : Matrix n n ℂ} (hQ : IsStarProje
     rw [e, norm_mul, norm_inv, RCLike.norm_natCast, div_eq_inv_mul]
     gcongr
     rw [pow_succ' ‖A‖ (k + 2)]
-    exact (frobenius_norm_trace_mul_le _ _).trans (mul_le_mul
-      (frobenius_norm_mul_le_of_isStarProjection A hQ) (norm_pow_le' A (by omega))
+    exact (norm_trace_mul_le_frobenius_norm_mul _ _).trans (mul_le_mul
+      (hQ.frobenius_norm_mul_le_left A) (norm_pow_le' A (by omega))
       (norm_nonneg _) (norm_nonneg _))
   simp only [trQ, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp,
     Function.comp_apply, LinearMap.mulLeft_apply, traceLinearMap_apply, sum_range_succ,
@@ -265,11 +265,11 @@ private theorem prod_exp_trace_bound {Q : Matrix n n ℂ} (hQ : IsStarProjection
     have e2 : ‖exp A - 1 - A‖ ≤ Real.exp ‖A‖ - 1 - ‖A‖ := TauCeti.norm_exp_sub_one_sub_le A
     have e3 := norm_trace_mul_exp_sub_le hQ A
     have t1 : ‖(Q * (exp A - 1 - A) * (M - 1)).trace‖ ≤ ‖exp A - 1 - A‖ * ‖M - 1‖ :=
-      (frobenius_norm_trace_mul_le _ _).trans (mul_le_mul_of_nonneg_right
-        (frobenius_norm_mul_le_of_isStarProjection _ hQ) (norm_nonneg _))
+      (norm_trace_mul_le_frobenius_norm_mul _ _).trans (mul_le_mul_of_nonneg_right
+        (hQ.frobenius_norm_mul_le_left _) (norm_nonneg _))
     have t2 : ‖(Q * A * (M - 1 - S)).trace‖ ≤ ‖A‖ * ‖M - 1 - S‖ :=
-      (frobenius_norm_trace_mul_le _ _).trans (mul_le_mul_of_nonneg_right
-        (frobenius_norm_mul_le_of_isStarProjection _ hQ) (norm_nonneg _))
+      (norm_trace_mul_le_frobenius_norm_mul _ _).trans (mul_le_mul_of_nonneg_right
+        (hQ.frobenius_norm_mul_le_left _) (norm_nonneg _))
     have p1 := mul_le_mul e2 h1 (norm_nonneg _) ((norm_nonneg _).trans e2)
     have p2 := mul_le_mul_of_nonneg_left h2 (norm_nonneg A)
     generalize (Q * (exp A - 1 - A - (2⁻¹ : ℂ) • A ^ 2)).trace = u at e3 ⊢
@@ -287,12 +287,12 @@ private theorem norm_trace_quadratic_sub_le {Q : Matrix n n ℂ} (hQ : IsStarPro
     ‖(Q * (X - S) * (Q * X)).trace + (Q * S * (Q * (X - S))).trace‖ ≤
       ‖X - S‖ * ‖X‖ + ‖S‖ * ‖X - S‖ :=
   (norm_add_le _ _).trans (add_le_add
-    ((frobenius_norm_trace_mul_le _ _).trans
-      (mul_le_mul (frobenius_norm_mul_le_of_isStarProjection _ hQ)
-        (frobenius_norm_mul_le_of_isStarProjection _ hQ) (norm_nonneg _) (norm_nonneg _)))
-    ((frobenius_norm_trace_mul_le _ _).trans
-      (mul_le_mul (frobenius_norm_mul_le_of_isStarProjection _ hQ)
-        (frobenius_norm_mul_le_of_isStarProjection _ hQ) (norm_nonneg _) (norm_nonneg _))))
+    ((norm_trace_mul_le_frobenius_norm_mul _ _).trans
+      (mul_le_mul (hQ.frobenius_norm_mul_le_left _)
+        (hQ.frobenius_norm_mul_le_left _) (norm_nonneg _) (norm_nonneg _)))
+    ((norm_trace_mul_le_frobenius_norm_mul _ _).trans
+      (mul_le_mul (hQ.frobenius_norm_mul_le_left _)
+        (hQ.frobenius_norm_mul_le_left _) (norm_nonneg _) (norm_nonneg _))))
 
 /-- **The compression of a product of exponentials to second order.** For an orthogonal
 projection `Q` and a list `L = [A₁, …, Aₘ]` of complex matrices with `s = ∑ ‖Aᵢ‖ ≤ 3 / 8`
@@ -318,7 +318,7 @@ theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_le (Q : 
   norm_num [sum_range_succ, Nat.factorial] at b2 b3
   have hXS : ‖X - S‖ ≤ 3 / 4 * s ^ 2 := by linarith
   have hX : ‖X‖ ≤ 41 / 32 * s := by nlinarith
-  have hY : ‖Q * X‖ ≤ 1 / 2 := by nlinarith [frobenius_norm_mul_le_of_isStarProjection X hQ]
+  have hY : ‖Q * X‖ ≤ 1 / 2 := by nlinarith [hQ.frobenius_norm_mul_le_left X]
   obtain ⟨r₁, hdet, hr₁⟩ :=
     exists_det_one_add_eq_exp_sum_trace_pow (Q * X) (hY.trans_lt (by norm_num)) (k := 2)
       one_le_two
@@ -334,7 +334,7 @@ theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_le (Q : 
       have hinv : (1 - ‖Q * X‖)⁻¹ ≤ 2 := by
         rw [inv_le_comm₀ (by linarith [hY]) two_pos]; linarith [hY]
       have : ‖Q * X‖ ^ 3 ≤ (41 / 32 * s) ^ 3 := pow_le_pow_left₀ (norm_nonneg _)
-        ((frobenius_norm_mul_le_of_isStarProjection X hQ).trans hX) 3
+        ((hQ.frobenius_norm_mul_le_left X).trans hX) 3
       have : 0 ≤ (1 - ‖Q * X‖)⁻¹ := inv_nonneg.mpr (by linarith)
       refine hr₁.trans ?_
       norm_num

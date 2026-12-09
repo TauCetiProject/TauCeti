@@ -8,9 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.DeRham.PathIntegral
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Monodromy
-public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
+public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 public import Mathlib.Topology.Homotopy.Lifting
 import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Integrals of closed `1`-forms along continuous paths, and periods
@@ -29,7 +30,8 @@ The integral is additive under concatenation (`TauCeti.pathClassIntegral_trans`)
 form (`TauCeti.pathClassIntegral_smul_add_smul`), natural in the coefficients
 (`TauCeti.pathClassIntegral_mapCoeff`), equal to the endpoint difference of a primitive
 for exact forms (`TauCeti.pathClassIntegral_mextDeriv_ofFunction`), and equal to the line integral
-`TauCeti.pathIntegral` along `C¹` curves (`TauCeti.pathClassIntegral_mk_eq_pathIntegral`).
+`TauCeti.pathIntegral` along `C¹` curves (`TauCeti.pathClassIntegral_mk_eq_pathIntegral`, and
+`TauCeti.pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add` over an interval `[a, b]`).
 
 On loops at `x` it is the **period homomorphism** `TauCeti.periodHom φ x` from the fundamental
 group to the coefficients. For smooth real closed forms it only depends on the de Rham class, and on
@@ -38,7 +40,9 @@ a connected manifold a closed form is exact exactly when all its periods vanish
 map `TauCeti.deRhamCohomology.period` from `H¹_dR(M)` to the homomorphisms `π₁(M, x) → ℝ`. When
 `H¹_dR(M)` is finite-dimensional, finitely many smooth loops already suffice: every linear
 functional on `H¹_dR(M)` is a finite combination of line integrals along smooth loops at a base
-point (`TauCeti.deRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`). So the coordinates of the
+point (`TauCeti.deRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`). Without connectedness the
+same holds with smooth loops based anywhere
+(`TauCeti.deRhamCohomology.exists_apply_mk_eq_sum_loop_pathIntegral`). So the coordinates of the
 de Rham classes of a family of closed forms depend smoothly on a parameter as soon as its line
 integrals along smooth loops do.
 
@@ -64,6 +68,9 @@ is the subgroup of loops lifting to loops, so this decides which covers make a c
 * `TauCeti.deRhamCohomology.exists_apply_mk_eq_sum_pathIntegral`: on a connected manifold with
   finite-dimensional `H¹_dR(M)`, every linear functional on `H¹_dR(M)` is a finite combination of
   line integrals along smooth loops at a base point.
+* `TauCeti.deRhamCohomology.exists_apply_mk_eq_sum_loop_pathIntegral`: on any manifold with
+  finite-dimensional `H¹_dR(M)`, every linear functional on `H¹_dR(M)` is a finite combination of
+  line integrals along smooth loops.
 * `TauCeti.pathClassIntegral_mapCoeff`: integration commutes with continuous linear maps of the
   coefficients.
 * `TauCeti.pathClassIntegral_mpullback`, `TauCeti.periodHom_mpullback`,
@@ -158,8 +165,8 @@ theorem PrimitiveSpace.value_monodromy (hφ : IsSmoothForm I 1 φ) (hclosed : me
   have hp := PrimitiveSpace.isCoveringMap_proj (r := 1) le_rfl hφ hclosed
   induction γ with | mk γ =>
   have he : γ 0 = PrimitiveSpace.proj φ e := γ.source.trans e.property.symm
-  rw [pathClassIntegral_mk_eq_sub hφ hclosed (hp.liftPath γ e he).continuous
-    (fun t ↦ congrFun (hp.liftPath_lifts γ e he) t), hp.liftPath_zero,
+  rw [pathClassIntegral_mk_eq_sub hφ hclosed (hp.liftPath γ.toContinuousMap e he).continuous
+    (fun t ↦ congrFun (hp.liftPath_lifts γ.toContinuousMap e he) t), hp.liftPath_zero,
     ← hp.coe_monodromy_mk γ e]
   abel
 
@@ -236,6 +243,19 @@ theorem pathClassIntegral_mk_eq_pathIntegral (hφ : IsSmoothForm I 1 φ)
   rw [← monodromyIntegral_eq_pathClassIntegral hφ hclosed]
   exact monodromyIntegral_eq_pathIntegral
     (forall_exists_isPrimitiveOn le_rfl hφ hclosed) (hφ.of_le (by norm_num)) hc hγ
+
+/-- **Path classes of reparametrized smooth curves.** The integral of a closed `C¹` form along the
+class of a path which follows a `C¹` curve `c` over `[a, b]`, reparametrized affinely by `[0, 1]`,
+is the line integral along `c` from `a` to `b`. -/
+theorem pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add (hφ : IsSmoothForm I 1 φ)
+    (hclosed : mextDeriv φ = 0) {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {a b : ℝ}
+    {γ : Path x y} (hγ : ∀ t : unitInterval, γ t = c ((b - a) * t + a)) :
+    pathClassIntegral φ (.mk γ) = pathIntegral φ c a b := by
+  have hc' : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t : ℝ ↦ c ((b - a) * t + a) :=
+    hc.comp (contMDiff_iff_contDiff.mpr ((contDiff_const.mul contDiff_id).add contDiff_const))
+  rw [pathClassIntegral_mk_eq_pathIntegral hφ hclosed hc' hγ,
+    pathIntegral_comp_mul_add (hφ.of_le (by norm_num)) hc (b - a) a 0 1]
+  simp
 
 /-- Paths which agree pointwise have the same integral, even when their endpoints are written
 differently. -/
@@ -511,6 +531,41 @@ theorem period_injective [PreconnectedSpace M] (x : M) :
   rw [mk_eq_zero_iff, mem_exactForms_one_iff_periodHom_eq_zero φ.property x]
   exact hc
 
+/-- Line integrals along a class of smooth loops span the dual of a finite-dimensional
+`H¹_dR(M)` as soon as they detect the vanishing of de Rham classes: if a closed form whose
+integrals along all smooth loops satisfying `Q` vanish is exact, then every linear functional on
+`H¹_dR(M)` is a finite linear combination of integrals along such loops. -/
+private theorem exists_apply_mk_eq_sum_pathIntegral_of_forall
+    [FiniteDimensional ℝ (deRhamCohomology I M 1)] (Q : (ℝ → M) → Prop)
+    (hQ : ∀ φ : closedForms I M 1, (∀ γ : ℝ → M, ContMDiff 𝓘(ℝ, ℝ) I ∞ γ → γ 0 = γ 1 → Q γ →
+      pathIntegral (φ.val : RoughForm I M ℝ 1) γ 0 1 = 0) → mk I 1 φ = 0)
+    (f : Module.Dual ℝ (deRhamCohomology I M 1)) :
+    ∃ (n : ℕ) (γ : Fin n → ℝ → M) (c : Fin n → ℝ),
+      (∀ j, ContMDiff 𝓘(ℝ, ℝ) I ∞ (γ j) ∧ γ j 0 = γ j 1 ∧ Q (γ j)) ∧
+      ∀ φ : closedForms I M 1,
+        f (mk I 1 φ) = ∑ j, c j * pathIntegral (φ.val : RoughForm I M ℝ 1) (γ j) 0 1 := by
+  -- The period along an admissible smooth loop, as a linear functional on `H¹_dR(M)`.
+  let L := {γ : ℝ → M // ContMDiff 𝓘(ℝ, ℝ) I ∞ γ ∧ γ 0 = γ 1 ∧ Q γ}
+  let ℓ (γ : L) : Module.Dual ℝ (deRhamCohomology I M 1) :=
+    { toFun c := period (γ.val 0) c (Additive.ofMul (.of (.mk
+        ⟨⟨fun t ↦ γ.val t, γ.property.1.continuous.comp continuous_subtypeVal⟩, rfl,
+          γ.property.2.1.symm⟩)))
+      map_add' c d := by simp
+      map_smul' r c := by simp }
+  have hℓ (γ : L) (φ : closedForms I M 1) :
+      ℓ γ (mk I 1 φ) = pathIntegral (φ.val : RoughForm I M ℝ 1) γ.val 0 1 := by
+    simp only [ℓ, LinearMap.coe_mk, AddHom.coe_mk, period_mk]
+    exact periodHom_ofMul_eq_pathIntegral (φ.val.isSmoothForm.of_le (by simp))
+      ((mem_closedForms I _).mp φ.property) (γ.property.1.of_le (by simp)) fun _ ↦ rfl
+  -- A class whose loop integrals all vanish is zero, so `f` is a combination of these functionals.
+  obtain ⟨n, p, c, hf⟩ := Module.Dual.exists_eq_sum_smul_of_iInf_ker_le_ker ℓ (f := f) fun z hz ↦ by
+    simp only [Submodule.mem_iInf, LinearMap.mem_ker] at hz
+    obtain ⟨φ, rfl⟩ := mk_surjective I 1 z
+    rw [LinearMap.mem_ker, hQ φ fun γ hγ h₀₁ hγQ ↦ (hℓ ⟨γ, hγ, h₀₁, hγQ⟩ φ).symm.trans (hz _),
+      map_zero]
+  refine ⟨n, fun j ↦ (p j).val, c, fun j ↦ (p j).property, fun φ ↦ ?_⟩
+  simp only [hf, LinearMap.sum_apply, LinearMap.smul_apply, hℓ, smul_eq_mul]
+
 /-- **Line integrals along loops span the dual of `H¹_dR`.** On a connected manifold whose first
 de Rham cohomology is finite-dimensional, for instance a compact boundaryless one, every linear
 functional `f` on `H¹_dR(M)` is a finite linear combination of line integrals along smooth loops at
@@ -523,36 +578,26 @@ theorem exists_apply_mk_eq_sum_pathIntegral [PreconnectedSpace M]
       (∀ j, ContMDiff 𝓘(ℝ, ℝ) I ∞ (γ j) ∧ γ j 0 = x₀ ∧ γ j 1 = x₀) ∧
       ∀ φ : closedForms I M 1,
         f (mk I 1 φ) = ∑ j, c j * pathIntegral (φ.val : RoughForm I M ℝ 1) (γ j) 0 1 := by
-  -- The period along a smooth loop at `x₀`, as a linear functional on `H¹_dR(M)`.
-  let L := {γ : ℝ → M // ContMDiff 𝓘(ℝ, ℝ) I ∞ γ ∧ γ 0 = x₀ ∧ γ 1 = x₀}
-  let ℓ (γ : L) : Module.Dual ℝ (deRhamCohomology I M 1) :=
-    { toFun c := period x₀ c (Additive.ofMul (.of (.mk
-        ⟨⟨fun t ↦ γ.val t, γ.property.1.continuous.comp continuous_subtypeVal⟩, γ.property.2.1,
-          γ.property.2.2⟩)))
-      map_add' c d := by simp
-      map_smul' r c := by simp }
-  have hℓ (γ : L) (φ : closedForms I M 1) :
-      ℓ γ (mk I 1 φ) = pathIntegral (φ.val : RoughForm I M ℝ 1) γ.val 0 1 := by
-    simp only [ℓ, LinearMap.coe_mk, AddHom.coe_mk, period_mk]
-    exact periodHom_ofMul_eq_pathIntegral (φ.val.isSmoothForm.of_le (by simp))
-      ((mem_closedForms I _).mp φ.property) (γ.property.1.of_le (by simp)) fun _ ↦ rfl
-  -- A class whose loop integrals all vanish is zero, so these functionals span the dual.
-  have hspan : Submodule.span ℝ (Set.range ℓ) = ⊤ := by
-    refine Submodule.span_eq_top_of_ne_zero fun c hc ↦ ?_
-    by_contra! h
-    obtain ⟨φ, rfl⟩ := mk_surjective I 1 c
-    refine hc ((mk_eq_zero_iff_forall_pathIntegral_eq_zero φ x₀).2 fun γ hγ h₀ h₁ ↦ ?_)
-    rw [← hℓ ⟨γ, hγ, h₀, h₁⟩]
-    exact h _ ⟨_, rfl⟩
-  obtain ⟨a, ha⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1
-    (hspan ▸ Submodule.mem_top : f ∈ Submodule.span ℝ (Set.range ℓ))
-  -- Enumerate the loops in the support of the combination.
-  let e := a.support.equivFin
-  refine ⟨a.support.card, fun j ↦ (e.symm j).val.val, fun j ↦ a (e.symm j),
-    fun j ↦ (e.symm j).val.property, fun φ ↦ ?_⟩
-  rw [← ha, Finsupp.sum, LinearMap.sum_apply, ← Finset.sum_coe_sort a.support]
-  exact Fintype.sum_equiv e _ _ fun γ ↦ by
-    simp only [LinearMap.smul_apply, hℓ, smul_eq_mul, Equiv.symm_apply_apply]
+  obtain ⟨n, γ, c, hγ, hf⟩ := exists_apply_mk_eq_sum_pathIntegral_of_forall (· 0 = x₀)
+    (fun φ h ↦ (mk_eq_zero_iff_forall_pathIntegral_eq_zero φ x₀).2 fun γ hγ h₀ h₁ ↦
+      h γ hγ (h₀.trans h₁.symm) h₀) f
+  exact ⟨n, γ, c, fun j ↦ ⟨(hγ j).1, (hγ j).2.2, (hγ j).2.1.symm.trans (hγ j).2.2⟩, hf⟩
+
+/-- **Line integrals along loops span the dual of `H¹_dR`, without connectedness.** On a manifold
+whose first de Rham cohomology is finite-dimensional, for instance a compact boundaryless one, every
+linear functional `f` on `H¹_dR(M)` is a finite linear combination of line integrals along smooth
+loops: there are smooth loops `γ j` and real numbers `c j` with `f [φ] = ∑ j, c j ∫_{γ j} φ` for
+every closed form `φ`. -/
+theorem exists_apply_mk_eq_sum_loop_pathIntegral [FiniteDimensional ℝ (deRhamCohomology I M 1)]
+    (f : Module.Dual ℝ (deRhamCohomology I M 1)) :
+    ∃ (n : ℕ) (γ : Fin n → ℝ → M) (c : Fin n → ℝ),
+      (∀ j, ContMDiff 𝓘(ℝ, ℝ) I ∞ (γ j) ∧ γ j 0 = γ j 1) ∧
+      ∀ φ : closedForms I M 1,
+        f (mk I 1 φ) = ∑ j, c j * pathIntegral (φ.val : RoughForm I M ℝ 1) (γ j) 0 1 := by
+  obtain ⟨n, γ, c, hγ, hf⟩ := exists_apply_mk_eq_sum_pathIntegral_of_forall (fun _ ↦ True)
+    (fun φ h ↦ (mk_eq_zero_iff_forall_loop_pathIntegral_eq_zero φ).2 fun γ hγ h₀₁ ↦
+      h γ hγ h₀₁ trivial) f
+  exact ⟨n, γ, c, fun j ↦ ⟨(hγ j).1, (hγ j).2.1⟩, hf⟩
 
 /-- **Naturality of periods of de Rham classes.** The periods of the pullback of a class along a
 smooth map `f` are the periods of the class composed with the induced map of fundamental groups. -/

@@ -22,6 +22,8 @@ of a matrix on the left by `gᵢ` and on the right by `gⱼ⁻¹`.
 * `TauCeti.blockDiagonalGL`: the block-diagonal embedding `(ι → GL n R) →* GL (n × ι) R`.
 * `TauCeti.submatrix_blockDiagonalGL_mul_mul_inv`: the blocks of a conjugate by a block-diagonal
   element.
+* `TauCeti.blockDiagonal'GL`: the block-diagonal embedding `(∀ i, GL (m' i) R) →* GL (Σ i, m' i) R`
+  with blocks of varying sizes.
 -/
 
 public section
@@ -62,5 +64,36 @@ theorem submatrix_blockDiagonalGL_mul_mul_inv (g : ι → GL n R) (X : Matrix (n
         ((blockDiagonalGL n ι R g)⁻¹ : GL (n × ι) R)).submatrix (·, i) (·, j) =
       (g i : Matrix n n R) * X.submatrix (·, i) (·, j) * ((g j)⁻¹ : GL n R) := by
   rw [coe_blockDiagonalGL, coe_blockDiagonalGL_inv, submatrix_blockDiagonal_mul_mul_blockDiagonal]
+
+section Sigma
+
+variable (m' : ι → Type*) [∀ i, Fintype (m' i)] [∀ i, DecidableEq (m' i)]
+
+variable (R) in
+/-- The block-diagonal embedding `∏ᵢ GL (m' i) R → GL (Σ i, m' i) R`, with blocks of varying
+sizes: the direct sum of a finite family of invertible matrices. -/
+def blockDiagonal'GL : (∀ i, GL (m' i) R) →* GL (Σ i, m' i) R :=
+  (Units.map (blockDiagonal'RingHom m' R :
+      (∀ i, Matrix (m' i) (m' i) R) →* Matrix (Σ i, m' i) (Σ i, m' i) R)).comp
+    MulEquiv.piUnits.symm.toMonoidHom
+
+variable {m'}
+
+@[simp]
+theorem coe_blockDiagonal'GL (g : ∀ i, GL (m' i) R) :
+    (blockDiagonal'GL R m' g : Matrix (Σ i, m' i) (Σ i, m' i) R) =
+      blockDiagonal' fun i => (g i : Matrix (m' i) (m' i) R) :=
+  (rfl)
+
+/-- The inverse of a block-diagonal element is block diagonal with the inverse blocks. The high
+`simp` priority makes this fire before `Matrix.coe_units_inv` turns the left side into the inverse
+of a block-diagonal matrix. -/
+@[simp high]
+theorem coe_blockDiagonal'GL_inv (g : ∀ i, GL (m' i) R) :
+    ((blockDiagonal'GL R m' g)⁻¹ : GL (Σ i, m' i) R) =
+      (blockDiagonal' fun i => ((g i)⁻¹ : GL (m' i) R) : Matrix (Σ i, m' i) (Σ i, m' i) R) := by
+  rw [← map_inv, coe_blockDiagonal'GL, Pi.inv_def]
+
+end Sigma
 
 end TauCeti

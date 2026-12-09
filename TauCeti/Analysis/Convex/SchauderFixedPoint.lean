@@ -39,7 +39,9 @@ the ball (`TauCeti.leraySchauderFixedPoint_closedBall`). The proof applies Schau
 `T` followed by the radial retraction onto the ball. **Schaefer's theorem** is the a priori
 estimate form used for nonlinear elliptic equations: a continuous map sending bounded sets to
 relatively compact sets, whose solutions of `u = θ • T u`, `0 < θ < 1`, form a bounded set, has
-a fixed point (`TauCeti.schaeferFixedPoint`).
+a fixed point (`TauCeti.schaeferFixedPoint`). When the whole range of `T` is relatively compact,
+the solutions of `u = θ • T u` with `θ` in a compact set of parameters form a compact set
+(`TauCeti.isCompact_setOf_eq_smul`).
 
 ## Main results
 
@@ -53,6 +55,8 @@ a fixed point (`TauCeti.schaeferFixedPoint`).
   then some `x ∈ C` is a convex combination of the points `f i (g x)`.
 * `TauCeti.leraySchauderFixedPoint_closedBall`: the Leray–Schauder boundary condition on a ball.
 * `TauCeti.schaeferFixedPoint`: Schaefer's a priori bound form.
+* `TauCeti.isCompact_setOf_eq_smul`: compactness of the solutions of `u = θ • T u` over a compact
+  set of parameters `θ`, for `T` with relatively compact range.
 
 ## References
 
@@ -240,5 +244,28 @@ theorem schaeferFixedPoint {T : E → E} (hT : Continuous T)
       have : ‖u‖ ≤ R₀ := mem_closedBall_zero_iff.1 (hR₀ ⟨θ, hθ, hθu⟩)
       linarith [le_max_left R₀ 0]
   exact ⟨u, hu⟩
+
+/-- **Compactness of the deformed fixed points**: let `T` be a continuous map of a real normed
+space with relatively compact range. For every compact set `s` of parameters, the solutions `u`
+of `u = θ • T u` with `θ ∈ s` form a compact set. For `s = Icc 0 1` this gives the a priori bound
+of Schaefer's theorem (`TauCeti.schaeferFixedPoint`). -/
+theorem isCompact_setOf_eq_smul {T : E → E} (hT : Continuous T)
+    (hK : IsCompact (closure (range T))) {s : Set ℝ} (hs : IsCompact s) :
+    IsCompact {u | ∃ θ ∈ s, u = θ • T u} := by
+  -- The pairs `(θ, u)` form a closed subset of a compact set, since `u = θ • T u` lies in the
+  -- image of `s ×ˢ closure (range T)` under scalar multiplication.
+  have hP : IsCompact {p : ℝ × E | p.1 ∈ s ∧ p.2 = p.1 • T p.2} := by
+    refine (hs.prod ((hs.prod hK).image continuous_smul)).of_isClosed_subset
+      ((hs.isClosed.preimage continuous_fst).inter
+        (isClosed_eq continuous_snd (continuous_fst.smul (hT.comp continuous_snd)))) ?_
+    rintro ⟨θ, u⟩ ⟨hθ, hu⟩
+    exact ⟨hθ, (θ, T u), ⟨hθ, subset_closure (mem_range_self u)⟩, hu.symm⟩
+  convert hP.image continuous_snd using 1
+  ext u
+  constructor
+  · rintro ⟨θ, hθ, hu⟩
+    exact ⟨(θ, u), ⟨hθ, hu⟩, rfl⟩
+  · rintro ⟨⟨θ, w⟩, ⟨hθ, hw⟩, rfl⟩
+    exact ⟨θ, hθ, hw⟩
 
 end TauCeti

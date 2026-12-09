@@ -114,7 +114,8 @@ which commutes with the composition maps. -/
 noncomputable def chainSystemChangeLevels
     (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R) :
     TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc') R :=
-  S.map (fun x y ↦ hX.morseBrokenTrajectorySpaceHomeomorph hf hdense hdense' hc hc' x y)
+  S.map (fun x y ↦
+      (hX.morseBrokenTrajectorySpaceHomeomorph hf hdense hdense' hc hc' x y).toContinuousMap)
     (hX.morseBrokenTrajectorySpaceHomeomorph_morseBrokenTrajectorySpaceComp hf hdense hdense' hc
       hc')
 
@@ -125,7 +126,8 @@ theorem chainSystemChangeLevels_chain
     (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R)
     (x y : criticalPoints 𝓘(ℝ, E) f) :
     (hX.chainSystemChangeLevels hf hdense hdense' hc hc' ind S).chain x y =
-      cubicalChainSumMap R (hX.morseBrokenTrajectorySpaceHomeomorph hf hdense hdense' hc hc' x y)
+      cubicalChainSumMap R
+        (hX.morseBrokenTrajectorySpaceHomeomorph hf hdense hdense' hc hc' x y).toContinuousMap
         (S.chain x y) :=
   TwistingChainSystem.map_chain ..
 
@@ -137,7 +139,8 @@ theorem chainSystemChangeLevels_chainSystemChangeLevels
     (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R) :
     hX.chainSystemChangeLevels hf hdense' hdense hc' hc ind
         (hX.chainSystemChangeLevels hf hdense hdense' hc hc' ind S) = S := by
-  rw [chainSystemChangeLevels, chainSystemChangeLevels, TwistingChainSystem.map_map]
+  rw [chainSystemChangeLevels, chainSystemChangeLevels]
+  erw [TwistingChainSystem.map_map]
   -- The change of levels back is the inverse of the change of levels.
   simp_rw [← hX.morseBrokenTrajectorySpaceHomeomorph_symm hf hdense hdense' hc hc',
     Homeomorph.symm_comp_toContinuousMap]
@@ -166,7 +169,9 @@ theorem _root_.TauCeti.TwistingChainSystem.IsRepresenting.chainSystemChangeLevel
       (M := fun x y : criticalPoints 𝓘(ℝ, E) f ↦ TopCat.of (hX.morseBrokenTrajectorySpace c₂ x y))
       (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c₂ x y) fun x y ↦
         (HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k (TopPair.ofSubsetMap
-          (TopCat.ofHom (hX.morseBrokenTrajectorySpaceHomeomorph hf hdense₁ hdense₂ hc₁ hc₂ x y))
+          (TopCat.ofHom
+            (hX.morseBrokenTrajectorySpaceHomeomorph hf hdense₁ hdense₂ hc₁ hc₂ x
+              y).toContinuousMap)
           fun w ↦
             (hX.morseBrokenTrajectorySpaceHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
               hf hdense₁ hdense₂ hc₁ hc₂ w).2)) (ind x - ind y - 1).toNat).hom (μ x y) :=

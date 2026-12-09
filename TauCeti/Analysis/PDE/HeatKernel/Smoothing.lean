@@ -43,6 +43,8 @@ data the estimate holds directly, including `p = ∞`.
 
 ## Main declarations
 
+* `TauCeti.heatKernel_convolution_heatKernel_convolution`: the semigroup law
+  `K_s ⋆ (K_t ⋆ f) = K_{s+t} ⋆ f` at every point, for `f ∈ Lᵖ` and `1 ≤ p ≤ ∞`.
 * `TauCeti.enorm_heatKernel_convolution_le`, `TauCeti.eLpNorm_heatSemigroup_top_le`:
   ultracontractivity.
 * `TauCeti.exists_contDiff_ae_eq_heatSemigroup`: the smooth representative.
@@ -107,6 +109,24 @@ theorem enorm_heatKernel_convolution_le {t : ℝ} (ht : 0 < t) {p : ℝ≥0∞}
           rw [← he]
           gcongr
           exact eLpNorm_heatKernel_le ht (ENNReal.HolderConjugate.one_le q p)
+
+/-- **The semigroup law for the heat flow of `Lᵖ` data.** For `f ∈ Lᵖ`, `1 ≤ p ≤ ∞`, the identity
+`K_s ⋆ (K_t ⋆ f) = K_{s+t} ⋆ f` holds at every point, not just almost everywhere. -/
+theorem heatKernel_convolution_heatKernel_convolution [CompleteSpace F] {s t : ℝ} (hs : 0 < s)
+    (ht : 0 < t) {p : ℝ≥0∞} (hp : 1 ≤ p) {f : E → F} (hf : MemLp f p volume) :
+    heatKernel s ⋆ (heatKernel t ⋆ f) = heatKernel (s + t) ⋆ f := by
+  have : (ENNReal.conjExponent p).HolderConjugate p :=
+    (ENNReal.HolderConjugate.conjExponent hp).symm
+  have htn : Integrable (fun x : E ↦ ‖heatKernel t x‖) := (integrable_heatKernel ht).norm
+  rw [← heatKernel_convolution_heatKernel hs ht]
+  ext x
+  exact (convolution_assoc (.lsmul ℝ ℝ) (.lsmul ℝ ℝ) (.lsmul ℝ ℝ) (.lsmul ℝ ℝ)
+    (fun a b c ↦ mul_smul a b c) (integrable_heatKernel hs).aestronglyMeasurable
+    (integrable_heatKernel ht).aestronglyMeasurable hf.aestronglyMeasurable
+    ((integrable_heatKernel hs).ae_convolution_exists _ (integrable_heatKernel ht))
+    (htn.ae_convolution_exists_of_memLp _ hf.norm hp)
+    (ConvolutionExists.of_memLp_memLp _ (memLp_heatKernel hs (q := ENNReal.conjExponent p)).norm
+      (htn.memLp_convolution _ hf.norm hp) x)).symm
 
 /-- **Ultracontractivity of the heat semigroup.** At every positive time its `Lᵖ` output
 is essentially bounded, with `‖e^{tΔ} f‖_∞ ≤ (4πt)^(-n/(2p)) ‖f‖_p`. -/

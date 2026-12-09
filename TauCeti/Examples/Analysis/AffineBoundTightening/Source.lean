@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.Data.Matrix.ColumnRowPartitioned
+public import TauCeti.Analysis.AffineBoundTightening.Examples
 public import TauCeti.Analysis.AffineBoundTightening.Source
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -19,8 +20,8 @@ families, signed and zero coefficients, and a bounded original model with effect
 nonlinear and integer restrictions. The model minimizes `(x₀ - 1)² + x₁²` subject to
 `x₀ + x₁ ≤ 2`, `1 ≤ x₀² + x₁²`, and integer `x₀`, with initial bounds `[0, 2]²`.
 The point `(1, 0)` attains objective value zero and remains a minimizer at the actual
-endpoint limit. No LP feasibility result is used, and no general attainment assertion
-is made.
+endpoint limit. No LP feasibility result is used by these preservation checks, and no general
+attainment assertion is made.
 -/
 
 public section
@@ -234,3 +235,408 @@ theorem integrality_effective :
 end
 
 end TauCeti.AffineBoundTightening.SourceExamples
+
+/-!
+# One-way source infeasibility controls
+
+The unit row with variable singleton one and cap zero has an infeasible scalar LP.
+An empty extra set can instead give an empty original set with a feasible scalar LP.
+Finally both directions of each native four-row equality give eight actual inequalities:
+their scalar program is feasible and every public iterate is nonempty, but their original
+bounded affine set is empty. Extra and integer restrictions remain unchanged throughout.
+-/
+
+public section
+
+open scoped BigOperators
+open Set
+
+namespace TauCeti.AffineBoundTightening.SourceInfeasibilityExamples
+
+noncomputable section
+
+/-- The row `x ≤ 0` with `x = 1` has an infeasible scalar LP and an empty bounded source set,
+independently of additional or designated-integer restrictions. -/
+theorem unit_row_singleton_conflict_infeasible_lp (extra : Set (Fin 1 → ℝ))
+    (integers : Finset (Fin 1)) :
+    let A : Matrix (Fin 1) (Fin 1) ℝ := !![1]
+    let q := sourceInitial A ![0] ![1] ![1]
+    (¬ ∃ p, IsFeasible A q p) ∧ sourceSet A ![0] extra integers ∩ Icc ![1] ![1] = ∅ := by
+  intro A q
+  have hnone : ¬ ∃ p, IsFeasible A q p := by
+    apply not_exists_isFeasible_of_imageLo_gt_snd (i := 0)
+    norm_num [q, A, imageLo_def, zLo_of_nonneg, Fin.sum_univ_one]
+  exact ⟨hnone, sourceSet_inter_initial_eq_empty A ![0] ![1] ![1] extra integers hnone⟩
+
+/-- Taking the extra admissible set to be `∅` makes the source empty while the zero graph
+assignment remains scalar-feasible, with any designated integer coordinates. -/
+theorem empty_extra_feasible_lp (integers : Finset (Fin 1)) :
+    let A : Matrix (Fin 1) (Fin 1) ℝ := 0
+    let q := sourceInitial A ![0] ![0] ![0]
+    IsFeasible A q (graphAssignment A ![0]) ∧
+      sourceSet A ![0] ∅ integers ∩ Icc ![0] ![0] = ∅ := by
+  intro A q
+  constructor
+  · apply isFeasible_graphAssignment
+    apply mem_Icc_sourceInitial_graph_iff.mpr
+    refine ⟨⟨le_rfl, le_rfl⟩, ?_⟩
+    intro i
+    norm_num [A, Matrix.mulVec_apply_eq_sum, Fin.sum_univ_one]
+  · rw [SourceExamples.empty_extra]
+    simp
+
+/-- Native four-row lower variable endpoints, namely `(-1,-1,-1)`. -/
+def equalityLower : Fin 3 → ℝ := fun j => Examples.fourRowBox.1 (.inl j)
+
+/-- Native four-row upper variable endpoints, namely `(1,1,1)`. -/
+def equalityUpper : Fin 3 → ℝ := fun j => Examples.fourRowBox.2 (.inl j)
+
+/-- Both actual inequality directions of each of the native four equalities. The first four
+rows are the native matrix; the last four are their negatives. -/
+def equalityRows : Matrix (Fin 8) (Fin 3) ℝ :=
+  (Matrix.fromRows Examples.fourRowMatrix (-Examples.fourRowMatrix)).submatrix
+    (finSumFinEquiv (m := 4) (n := 4)).symm (Equiv.refl (Fin 3))
+
+/-- Caps for both inequality directions: the native upper row endpoints, then the negatives
+of the lower endpoints, giving `(0,0,0,1,0,0,0,-1)`. -/
+def equalityCaps : Fin 8 → ℝ :=
+  Fin.append (fun i => Examples.fourRowBox.2 (.inr i))
+    (fun i => -Examples.fourRowBox.1 (.inr i))
+
+/-- Copy the native fixed box to the positive rows and reflect its intervals on the negative
+rows. Its variable box is unchanged. -/
+def equalityBox : Raw 3 8 :=
+  (Sum.elim equalityLower (Fin.append (fun i => Examples.fourRowBox.1 (.inr i))
+    (fun i => -Examples.fourRowBox.2 (.inr i))),
+   Sum.elim equalityUpper (Fin.append (fun i => Examples.fourRowBox.2 (.inr i))
+    (fun i => -Examples.fourRowBox.1 (.inr i))))
+
+/-- Actual source initialization of the eight inequalities on the native variable box. -/
+def equalityInitial : Raw 3 8 :=
+  sourceInitial equalityRows equalityCaps equalityLower equalityUpper
+
+/-- The lower variable endpoints are copied from the native four-row box. -/
+theorem equalityLower_def :
+    equalityLower = fun j => Examples.fourRowBox.1 (.inl j) :=
+  (rfl)
+
+/-- Each lower variable endpoint is the corresponding native endpoint. -/
+@[simp]
+theorem equalityLower_apply (j : Fin 3) :
+    equalityLower j = Examples.fourRowBox.1 (.inl j) :=
+  (rfl)
+
+/-- The upper variable endpoints are copied from the native four-row box. -/
+theorem equalityUpper_def :
+    equalityUpper = fun j => Examples.fourRowBox.2 (.inl j) :=
+  (rfl)
+
+/-- Each upper variable endpoint is the corresponding native endpoint. -/
+@[simp]
+theorem equalityUpper_apply (j : Fin 3) :
+    equalityUpper j = Examples.fourRowBox.2 (.inl j) :=
+  (rfl)
+
+/-- The eight rows are the native rows followed by their negatives. -/
+theorem equalityRows_def :
+    equalityRows = fun k =>
+      Fin.addCases (m := 4) (n := 4) (motive := fun _ => Fin 3 → ℝ)
+        (fun i => Examples.fourRowMatrix i) (fun i j => -Examples.fourRowMatrix i j) k := by
+  funext k j
+  refine Fin.addCases (m := 4) (n := 4) (fun i => ?_) (fun i => ?_) k <;>
+    simp only [equalityRows, Matrix.submatrix_apply, Equiv.refl_apply,
+      finSumFinEquiv_symm_apply_castAdd, finSumFinEquiv_symm_apply_natAdd,
+      Matrix.fromRows_apply_inl, Matrix.fromRows_apply_inr, Matrix.neg_apply,
+      Fin.addCases_left, Fin.addCases_right]
+
+/-- The first four inequality rows retain the native coefficients. -/
+@[simp]
+theorem equalityRows_castAdd (i : Fin 4) (j : Fin 3) :
+    equalityRows (i.castAdd 4) j = Examples.fourRowMatrix i j := by
+  simp only [equalityRows_def, Fin.addCases_left]
+
+/-- The last four inequality rows negate the native coefficients. -/
+@[simp]
+theorem equalityRows_addNat (i : Fin 4) (j : Fin 3) :
+    equalityRows (i.addNat 4) j = -Examples.fourRowMatrix i j := by
+  rw [← Fin.natAdd_eq_addNat 4 i]
+  simp only [equalityRows_def, Fin.addCases_right]
+
+/-- The caps are the native upper row endpoints followed by negated lower endpoints. -/
+theorem equalityCaps_def :
+    equalityCaps = fun k => Fin.addCases (m := 4) (n := 4) (motive := fun _ => ℝ)
+      (fun i => Examples.fourRowBox.2 (.inr i))
+      (fun i => -Examples.fourRowBox.1 (.inr i)) k := by
+  funext k
+  refine Fin.addCases (m := 4) (n := 4) (fun i => ?_) (fun i => ?_) k <;>
+    simp only [equalityCaps, Fin.append_left, Fin.append_right,
+      Fin.addCases_left, Fin.addCases_right]
+
+/-- The first four row caps retain the native upper endpoints. -/
+@[simp]
+theorem equalityCaps_castAdd (i : Fin 4) :
+    equalityCaps (i.castAdd 4) = Examples.fourRowBox.2 (.inr i) := by
+  simp only [equalityCaps_def, Fin.addCases_left]
+
+/-- The last four row caps negate the native lower endpoints. -/
+@[simp]
+theorem equalityCaps_addNat (i : Fin 4) :
+    equalityCaps (i.addNat 4) = -Examples.fourRowBox.1 (.inr i) := by
+  rw [← Fin.natAdd_eq_addNat 4 i]
+  simp only [equalityCaps_def, Fin.addCases_right]
+
+/-- The comparison box copies the native intervals and reflects the negative-row intervals. -/
+theorem equalityBox_def :
+    equalityBox =
+      (Sum.elim equalityLower (fun k =>
+        Fin.addCases (m := 4) (n := 4) (motive := fun _ => ℝ)
+          (fun i => Examples.fourRowBox.1 (.inr i))
+          (fun i => -Examples.fourRowBox.2 (.inr i)) k),
+       Sum.elim equalityUpper (fun k =>
+        Fin.addCases (m := 4) (n := 4) (motive := fun _ => ℝ)
+          (fun i => Examples.fourRowBox.2 (.inr i))
+          (fun i => -Examples.fourRowBox.1 (.inr i)) k)) := by
+  apply Prod.ext
+  · funext c
+    cases c with
+    | inl j => rfl
+    | inr k =>
+      refine Fin.addCases (m := 4) (n := 4) (fun i => ?_) (fun i => ?_) k <;>
+        simp only [equalityBox, Sum.elim_inr, Fin.append_left, Fin.append_right,
+          Fin.addCases_left, Fin.addCases_right]
+  · funext c
+    cases c with
+    | inl j => rfl
+    | inr k =>
+      refine Fin.addCases (m := 4) (n := 4) (fun i => ?_) (fun i => ?_) k <;>
+        simp only [equalityBox, Sum.elim_inr, Fin.append_left, Fin.append_right,
+          Fin.addCases_left, Fin.addCases_right]
+
+/-- The comparison box retains each native lower variable endpoint. -/
+@[simp]
+theorem equalityBox_fst_inl (j : Fin 3) :
+    equalityBox.1 (.inl j) = Examples.fourRowBox.1 (.inl j) :=
+  (rfl)
+
+/-- The comparison box retains each native upper variable endpoint. -/
+@[simp]
+theorem equalityBox_snd_inl (j : Fin 3) :
+    equalityBox.2 (.inl j) = Examples.fourRowBox.2 (.inl j) :=
+  (rfl)
+
+/-- Positive rows of the comparison box retain the native lower row endpoints. -/
+@[simp]
+theorem equalityBox_fst_inr_castAdd (i : Fin 4) :
+    equalityBox.1 (.inr (i.castAdd 4)) = Examples.fourRowBox.1 (.inr i) := by
+  simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_left]
+
+/-- Positive rows of the comparison box retain the native upper row endpoints. -/
+@[simp]
+theorem equalityBox_snd_inr_castAdd (i : Fin 4) :
+    equalityBox.2 (.inr (i.castAdd 4)) = Examples.fourRowBox.2 (.inr i) := by
+  simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_left]
+
+/-- Negative-row lower endpoints negate the native upper row endpoints. -/
+@[simp]
+theorem equalityBox_fst_inr_addNat (i : Fin 4) :
+    equalityBox.1 (.inr (i.addNat 4)) = -Examples.fourRowBox.2 (.inr i) := by
+  rw [← Fin.natAdd_eq_addNat 4 i]
+  simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_right]
+
+/-- Negative-row upper endpoints negate the native lower row endpoints. -/
+@[simp]
+theorem equalityBox_snd_inr_addNat (i : Fin 4) :
+    equalityBox.2 (.inr (i.addNat 4)) = -Examples.fourRowBox.1 (.inr i) := by
+  rw [← Fin.natAdd_eq_addNat 4 i]
+  simp only [equalityBox_def, Sum.elim_inr, Fin.addCases_right]
+
+/-- The eight-row initial box is the actual source initialization of its public data. -/
+theorem equalityInitial_def :
+    equalityInitial = sourceInitial equalityRows equalityCaps equalityLower equalityUpper :=
+  (rfl)
+
+/-- Initialization retains the native lower variable endpoints. -/
+@[simp]
+theorem equalityInitial_fst_inl (j : Fin 3) :
+    equalityInitial.1 (.inl j) = Examples.fourRowBox.1 (.inl j) := by
+  rw [equalityInitial_def, sourceInitial_fst_inl, equalityLower_apply]
+
+/-- Initialization retains the native upper variable endpoints. -/
+@[simp]
+theorem equalityInitial_snd_inl (j : Fin 3) :
+    equalityInitial.2 (.inl j) = Examples.fourRowBox.2 (.inl j) := by
+  rw [equalityInitial_def, sourceInitial_snd_inl, equalityUpper_apply]
+
+/-- An initial row lower endpoint is the minimum of its variable-box image and row cap. -/
+@[simp]
+theorem equalityInitial_fst_inr (i : Fin 8) :
+    equalityInitial.1 (.inr i) =
+      min (imageLo equalityRows (Sum.elim equalityLower (fun _ => 0),
+        Sum.elim equalityUpper (fun _ => 0)) i) (equalityCaps i) := by
+  rw [equalityInitial_def, sourceInitial_fst_inr]
+
+/-- Each initial row upper endpoint is its public row cap. -/
+@[simp]
+theorem equalityInitial_snd_inr (i : Fin 8) :
+    equalityInitial.2 (.inr i) = equalityCaps i := by
+  rw [equalityInitial_def, sourceInitial_snd_inr]
+
+private theorem row_images (q : Raw 3 8)
+    (hl : ∀ j, q.1 (.inl j) = Examples.fourRowBox.1 (.inl j))
+    (hu : ∀ j, q.2 (.inl j) = Examples.fourRowBox.2 (.inl j)) (i : Fin 4) :
+    imageLo equalityRows q (i.castAdd 4) = imageLo Examples.fourRowMatrix Examples.fourRowBox i ∧
+    imageHi equalityRows q (i.castAdd 4) = imageHi Examples.fourRowMatrix Examples.fourRowBox i ∧
+    imageLo equalityRows q (i.addNat 4) =
+      -imageHi Examples.fourRowMatrix Examples.fourRowBox i ∧
+    imageHi equalityRows q (i.addNat 4) =
+      -imageLo Examples.fourRowMatrix Examples.fourRowBox i := by
+  have hp j := signedProducts_congr (equalityRows_castAdd i j) (hl j) (hu j)
+  have hn j := signedProducts_neg (equalityRows_addNat i j) (hl j) (hu j)
+  have hpL j := (hp j).1
+  have hpU j := (hp j).2
+  have hnL j := (hn j).1
+  have hnU j := (hn j).2
+  simp only [imageLo_def, imageHi_def, hpL, hpU, hnL, hnU, Finset.sum_neg_distrib, and_self]
+
+private theorem row_rests (i : Fin 4) (j : Fin 3) :
+    restLo equalityRows equalityBox (i.castAdd 4) j =
+      restLo Examples.fourRowMatrix Examples.fourRowBox i j ∧
+    restHi equalityRows equalityBox (i.castAdd 4) j =
+      restHi Examples.fourRowMatrix Examples.fourRowBox i j ∧
+    restLo equalityRows equalityBox (i.addNat 4) j =
+      -restHi Examples.fourRowMatrix Examples.fourRowBox i j ∧
+    restHi equalityRows equalityBox (i.addNat 4) j =
+      -restLo Examples.fourRowMatrix Examples.fourRowBox i j := by
+  have hp k := signedProducts_congr (equalityRows_castAdd i k)
+    (equalityBox_fst_inl k) (equalityBox_snd_inl k)
+  have hn k := signedProducts_neg (equalityRows_addNat i k)
+    (equalityBox_fst_inl k) (equalityBox_snd_inl k)
+  have hpL k := (hp k).1
+  have hpU k := (hp k).2
+  have hnL k := (hn k).1
+  have hnU k := (hn k).2
+  simp only [restLo_def, restHi_def, hpL, hpU, hnL, hnU, Finset.sum_neg_distrib, and_self]
+
+private theorem positive_inverses (i : Fin 4) (j : Fin 3) :
+    inverseLo equalityRows equalityBox (i.castAdd 4) j =
+      inverseLo Examples.fourRowMatrix Examples.fourRowBox i j ∧
+    inverseHi equalityRows equalityBox (i.castAdd 4) j =
+      inverseHi Examples.fourRowMatrix Examples.fourRowBox i j := by
+  exact inverseCandidates_congr (equalityRows_castAdd i j)
+    (equalityBox_fst_inl j) (equalityBox_snd_inl j)
+    (equalityBox_fst_inr_castAdd i) (equalityBox_snd_inr_castAdd i)
+    (row_rests i j).1 (row_rests i j).2.1
+
+private theorem negative_inverses (i : Fin 4) (j : Fin 3) :
+    inverseLo equalityRows equalityBox (i.addNat 4) j =
+      inverseLo Examples.fourRowMatrix Examples.fourRowBox i j ∧
+    inverseHi equalityRows equalityBox (i.addNat 4) j =
+      inverseHi Examples.fourRowMatrix Examples.fourRowBox i j := by
+  exact inverseCandidates_neg (equalityRows_addNat i j)
+    (equalityBox_fst_inl j) (equalityBox_snd_inl j)
+    (equalityBox_fst_inr_addNat i) (equalityBox_snd_inr_addNat i)
+    (row_rests i j).2.2.1 (row_rests i j).2.2.2
+
+private theorem equality_box_ordered : equalityBox.1 ≤ equalityBox.2 := by
+  have ho := Examples.fourRow_feasible_without_graph_point.1
+  intro c
+  cases c with
+  | inl j => simpa only [equalityBox_fst_inl, equalityBox_snd_inl] using ho (.inl j)
+  | inr i =>
+    refine Fin.addCases (m := 4) (n := 4) (fun k => ?_) (fun k => ?_) i
+    · simpa only [equalityBox_fst_inr_castAdd, equalityBox_snd_inr_castAdd] using ho (.inr k)
+    · simpa only [Fin.natAdd_eq_addNat, equalityBox_fst_inr_addNat,
+        equalityBox_snd_inr_addNat] using neg_le_neg (ho (.inr k))
+
+private theorem equality_box_within_initial : Within equalityBox equalityInitial := by
+  have hrow := (isFixedPt_step_iff.mp Examples.fourRow_feasible_without_graph_point.2.1).2.1
+  have himg := row_images
+    (Sum.elim equalityLower (fun _ => 0), Sum.elim equalityUpper (fun _ => 0))
+    (fun j => equalityLower_apply j) (fun j => equalityUpper_apply j)
+  apply within_iff.mpr
+  constructor
+  · intro c
+    cases c with
+    | inl j => simp only [equalityInitial_fst_inl, equalityBox_fst_inl, le_refl]
+    | inr i =>
+      refine Fin.addCases (m := 4) (n := 4) (fun k => ?_) (fun k => ?_) i
+      · rw [equalityInitial_fst_inr, equalityBox_fst_inr_castAdd]
+        exact (min_le_left _ _).trans ((himg k).1.trans_le (hrow k).1)
+      · simp only [equalityInitial_fst_inr, Fin.natAdd_eq_addNat, equalityBox_fst_inr_addNat]
+        exact (min_le_left _ _).trans ((himg k).2.2.1.trans_le (neg_le_neg (hrow k).2))
+  · intro c
+    cases c with
+    | inl j => simp only [equalityInitial_snd_inl, equalityBox_snd_inl, le_refl]
+    | inr i =>
+      refine Fin.addCases (m := 4) (n := 4) (fun k => ?_) (fun k => ?_) i
+      · simp only [equalityInitial_snd_inr, equalityCaps_castAdd,
+          equalityBox_snd_inr_castAdd, le_refl]
+      · simp only [equalityInitial_snd_inr, Fin.natAdd_eq_addNat, equalityCaps_addNat,
+          equalityBox_snd_inr_addNat, le_refl]
+
+private theorem equality_box_fixed :
+    Function.IsFixedPt (step equalityRows equalityInitial) equalityBox := by
+  obtain ⟨_, hrow, hinv⟩ :=
+    isFixedPt_step_iff.mp Examples.fourRow_feasible_without_graph_point.2.1
+  have himg := row_images equalityBox equalityBox_fst_inl equalityBox_snd_inl
+  refine isFixedPt_step_iff.mpr ⟨equality_box_within_initial, ?_, ?_⟩
+  · intro i
+    refine Fin.addCases (m := 4) (n := 4) (fun k => ?_) (fun k => ?_) i
+    · rw [(himg k).1, (himg k).2.1]
+      simpa only [equalityBox_fst_inr_castAdd, equalityBox_snd_inr_castAdd] using hrow k
+    · simp only [Fin.natAdd_eq_addNat]
+      rw [(himg k).2.2.1, (himg k).2.2.2]
+      simpa only [equalityBox_fst_inr_addNat, equalityBox_snd_inr_addNat] using
+        And.intro (neg_le_neg (hrow k).2) (neg_le_neg (hrow k).1)
+  · intro i j
+    refine Fin.addCases (m := 4) (n := 4) (fun k => ?_) (fun k => ?_) i
+    · rw [(positive_inverses k j).1, (positive_inverses k j).2]
+      simpa only [equalityBox_fst_inl, equalityBox_snd_inl] using hinv k j
+    · simp only [Fin.natAdd_eq_addNat]
+      rw [(negative_inverses k j).1, (negative_inverses k j).2]
+      simpa only [equalityBox_fst_inl, equalityBox_snd_inl] using hinv k j
+
+private theorem equality_bounded_source_empty (extra : Set (Fin 3 → ℝ))
+    (integers : Finset (Fin 3)) :
+    sourceSet equalityRows equalityCaps extra integers ∩ Icc equalityLower equalityUpper = ∅ := by
+  apply eq_empty_iff_forall_notMem.mpr
+  rintro x ⟨hs, hx⟩
+  have hr := (mem_sourceSet.mp hs).1
+  have hmul : equalityRows.mulVec x =
+      (Sum.elim (Examples.fourRowMatrix.mulVec x) (-Examples.fourRowMatrix.mulVec x)) ∘
+        (finSumFinEquiv (m := 4) (n := 4)).symm := by
+    simpa only [equalityRows, Equiv.refl_symm, Equiv.coe_refl, Function.comp_id,
+      Matrix.fromRows_mulVec, Matrix.neg_mulVec] using
+        Matrix.submatrix_mulVec_equiv
+          (Matrix.fromRows Examples.fourRowMatrix (-Examples.fourRowMatrix)) x
+          (finSumFinEquiv (m := 4) (n := 4)).symm (Equiv.refl (Fin 3))
+  have hg : graph Examples.fourRowMatrix x ∈ Icc Examples.fourRowBox.1 Examples.fourRowBox.2 := by
+    apply mem_Icc_graph_iff.mpr
+    refine ⟨fun j => ⟨?_, ?_⟩, fun i => ?_⟩
+    · simpa only [equalityLower_apply] using hx.1 j
+    · simpa only [equalityUpper_apply] using hx.2 j
+    · have hup := hr (i.castAdd 4)
+      have hlo := hr (Fin.natAdd 4 i)
+      rw [hmul] at hup hlo
+      simp only [Function.comp_apply, finSumFinEquiv_symm_apply_castAdd,
+        finSumFinEquiv_symm_apply_natAdd, Sum.elim_inl, Sum.elim_inr, Pi.neg_apply] at hup hlo
+      simp only [equalityCaps_castAdd] at hup
+      simp only [Fin.natAdd_eq_addNat, equalityCaps_addNat] at hlo
+      exact ⟨neg_le_neg_iff.mp hlo, hup⟩
+  exact Examples.fourRow_feasible_without_graph_point.2.2.2 x hg
+
+/-- Both directions of the four inconsistent native equalities give eight inequalities with
+an actual scalar-feasible canonical box and nonempty public iterates, yet no original feasible
+point in the initial box, for arbitrary unchanged extra and integer restrictions. -/
+theorem eight_rows_publicRun_nonempty_but_bounded_source_empty (extra : Set (Fin 3 → ℝ))
+    (integers : Finset (Fin 3)) :
+    IsFeasible equalityRows equalityInitial (canonical equalityRows equalityBox) ∧
+    (∀ k, (publicRun equalityRows equalityInitial k : Set (Coord 3 8 → ℝ)).Nonempty) ∧
+    sourceSet equalityRows equalityCaps extra integers ∩ Icc equalityLower equalityUpper = ∅ :=
+  ⟨isFeasible_canonical_iff.mpr ⟨equality_box_ordered, equality_box_fixed⟩,
+    coe_publicRun_nonempty_of_isFixedPt_step equality_box_ordered equality_box_fixed,
+    equality_bounded_source_empty extra integers⟩
+
+end
+
+end TauCeti.AffineBoundTightening.SourceInfeasibilityExamples

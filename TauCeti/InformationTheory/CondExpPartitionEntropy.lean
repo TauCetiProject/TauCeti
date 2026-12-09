@@ -117,6 +117,22 @@ theorem negMulLog_condAtomProb_eq_zero_of_measurableSet {a : X → ι} {i : ι}
   · by_cases hx : x ∈ a ⁻¹' {i} <;> simp [h, hx]
   · simp [h]
 
+/-- `negMulLog` of the conditional probability of an atom that is `μ`-a.e. equal to an
+`m`-measurable set vanishes almost everywhere. This is the a.e. form of
+`TauCeti.negMulLog_condAtomProb_eq_zero_of_measurableSet`. -/
+theorem negMulLog_condAtomProb_ae_eq_zero_of_ae_eq {a : X → ι} {i : ι} {t : Set X}
+    (ht : MeasurableSet[m] t) (hat : a ⁻¹' {i} =ᵐ[μ] t) :
+    ∀ᵐ x ∂μ, negMulLog (condAtomProb μ m a i x) = 0 := by
+  rcases condAtomProb_eq_zero_or (μ := μ) (m := m) a i with h | ⟨hm, hσ, hi⟩
+  · exact Eventually.of_forall fun x ↦ by simp [h]
+  have hind := indicator_ae_eq_of_ae_eq_set (f := (1 : X → ℝ)) hat
+  have hp : condAtomProb μ m a i =ᵐ[μ] t.indicator 1 := by
+    rw [condAtomProb_def, ← condExp_of_stronglyMeasurable hm
+      (stronglyMeasurable_one.indicator ht) (hi.congr hind)]
+    exact condExp_congr_ae hind
+  filter_upwards [hp] with x hx
+  by_cases hxt : x ∈ t <;> simp [hx, hxt]
+
 /-- The conditional probabilities of the atoms lie in `[0, 1]` almost everywhere. No hypothesis is
 needed: in the degenerate cases the conditional expectation is `0`. -/
 theorem condAtomProb_mem_Icc (a : X → ι) (i : ι) :
