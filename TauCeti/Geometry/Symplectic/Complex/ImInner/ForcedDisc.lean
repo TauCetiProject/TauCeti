@@ -26,10 +26,11 @@ in the coordinate `z = s + i t` of the disc, where `∇_w` is the gradient in `w
 inner product `Re ⟪·, ·⟫_ℂ`. Put `R = max_L ‖i‖`. The Hamiltonians are chosen with
 `H(0, z, w) = 0`, `H(1, z, w) = Re ⟪a, w⟫_ℂ` and `H(λ, z, w) = λ Re ⟪a, w⟫_ℂ` for `‖w‖ ≥ C`, for a
 radius `C ≥ R` and a vector `a` with `‖a‖ > 2 R`. This file proves the a priori bounds of this
-family, the input to its compactness and to the contradiction at its ends. The first three
-ingredients below hold in general and are proved in `TauCeti.Topology.Compactness.Normed`,
-`TauCeti.Analysis.Calculus.Gradient` and
-`TauCeti.Analysis.Complex.Wirtinger.ConstantForcing`; this file assembles them.
+family, the input to its compactness and to the contradiction at its ends. The forcing far out
+and the image bound below hold in general and are proved in `TauCeti.Analysis.Calculus.Gradient`
+and `TauCeti.Analysis.Complex.Wirtinger.ConstantForcing`; this file assembles them. The radius is
+a companion result in `TauCeti.Topology.Compactness.Normed`, not used here: it supplies a bound
+`R` on `‖i‖`, which the statements of this file take as a hypothesis.
 
 * **The radius.** For a compact space `L` with two distinct points, such as a compact, nonempty
   manifold modelled on a nontrivial space (`ModelWithCorners.perfectSpace`,
