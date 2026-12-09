@@ -35,10 +35,12 @@ transpose (`TauCeti.TwistingCocycle.transpose`) of the Barraud–Cornea cocycle 
 the reversal of Moore loops `C_*(Ω_{y₀} Y)ᵒᵖ → C_*(Ω_{y₀} Y)` (`TauCeti.loopChainOpReversal`)
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negTwistingChainSystem_m`). The twisted
 complex of the transpose with coefficients in a left module is the DG Morse cochain complex of `f`
-(`TauCeti.TwistingCocycle.twistedDifferential_transpose_single_apply`), so this identifies the DG
-Morse complex of `-f` with the DG Morse cochain complex of `f`, the first step of Poincaré duality
-for DG Morse homology and of the Umkehr maps built from it (Barraud, Damian, Humilière and Oancea,
-Chapter 9).
+(`TauCeti.TwistingCocycle.twistedDifferential_transpose_single_apply`), so the twisted complex of
+the cocycle of `negTwistingChainSystem` is the DG Morse cochain complex of `f`, read through loop
+reversal. This is an ingredient of the comparison between the DG Morse complex of `-f` and the DG
+Morse cochain complex of `f`, on which Poincaré duality for DG Morse homology and the Umkehr maps
+built from it rest (Barraud, Damian, Humilière and Oancea, Chapter 9); it is not that comparison
+itself, which also needs `negTwistingChainSystem` to represent the fundamental classes of `-f`.
 
 With the Morse index of `f` as the grading, `-ind` differs from the Morse index `n - ind` of `-f`
 by the constant `n = dim M`, which does not change the twisting equations.
@@ -51,7 +53,8 @@ by the constant `n = dim M`, which does not change the twisting equations.
 ## Main results
 
 * `TauCeti.IsAdaptedPseudoGradient.negTwistingChainSystem_chain`: its chains.
-* `morseLoopEvaluation_neg_comp_morseBrokenTrajectorySpaceNegHomeomorph`: the loop of a broken
+* `morseLoopEvaluation_neg_comp_morseBrokenTrajectorySpaceNegHomeomorph`, in the namespace
+  `TauCeti.IsAdaptedPseudoGradient` (the full name exceeds the line length): the loop of a broken
   trajectory read backwards is the reversed loop.
 * `TauCeti.IsAdaptedPseudoGradient.barraudCorneaCocycle_negTwistingChainSystem_m`: the
   Barraud–Cornea cocycle of `-f` is the transposed cocycle of `f`, read through loop reversal.

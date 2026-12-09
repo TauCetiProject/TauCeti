@@ -97,12 +97,14 @@ theorem cubicalChainSumReverse_cubicalChainSumPairing {Z : Type*} [TopologicalSp
   · simp
   obtain rfl : i = -p := by omega
   obtain rfl : j = -q := by omega
-  have hswap : ContinuousMap.prodSwap = (Homeomorph.prodComm Y X).toContinuousMap := rfl
+  -- `reverse_crossProduct` exchanges the factors along `Homeomorph.prodComm`.
+  have hswap : ContinuousMap.prodSwap = (Homeomorph.prodComm Y X).toContinuousMap :=
+    ContinuousMap.ext fun _ ↦ rfl
   rw [cubicalChainSumPairing_lof_lof, cubicalChainSumReverse_lof, cubicalChainSumReverse_lof,
     cubicalChainSumReverse_lof, cubicalChainSumPairing_lof_lof, ← map_reverse,
-    reverse_crossProduct, map_smul, map_map, hswap, map_cast, map_smul, cubicalChainLof_cast,
-    neg_mul_neg, ← Nat.cast_mul, Units.smul_def, ← Int.cast_smul_eq_zsmul R,
-    Int.cast_negOnePow_natCast]
+    reverse_crossProduct, map_smul, map_map, hswap, map_cast, map_smul, cubicalChainLof_cast]
+  -- The sign: `(-1) ^ (p * q)` in `R` is `(-p * -q).negOnePow`.
+  simp [Units.smul_def, ← Int.cast_smul_eq_zsmul R, Int.natAbs_mul]
 
 end Pairing
 
@@ -161,10 +163,8 @@ theorem reverse_chain (S : TwistingChainSystem ind ι R) (y x : P) :
 /-- **Reversing twice gives back the chains**: the two signs and the two reversals cancel. -/
 theorem reverse_reverse_chain (S : TwistingChainSystem ind ι R) (x y : P) :
     S.reverse.reverse.chain x y = S.chain x y := by
-  rw [reverse_chain, reverse_chain, map_neg, map_zsmul_unit,
-    cubicalChainSumReverse_cubicalChainSumReverse, smul_neg, neg_neg, smul_smul,
-    show -ind y - -ind x = ind x - ind y by ring, ← Int.negOnePow_add, ← two_mul,
-    Int.negOnePow_two_mul, one_smul]
+  rw [reverse_chain, reverse_chain, show -ind y - -ind x = ind x - ind y by ring]
+  simp [smul_smul]
 
 variable {G G' : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] [Monoid G']
   [TopologicalSpace G'] [ContinuousMul G'] {q : ∀ x y, C(M x y, G)}
@@ -183,10 +183,10 @@ theorem twistingCocycle_reverse (S : TwistingChainSystem ind ι R)
       (TwistingCocycle.transpose (G := cubicalChainInternalGrading G R)
         (S.twistingCocycle q hq)).map (cubicalChainOpReverseDGAlgHom R φ) := by
   refine TwistingCocycle.ext fun y x ↦ ?_
-  rw [twistingCocycle_m, TwistingCocycle.map_m, TwistingCocycle.transpose_m, twistingCocycle_m,
-    reverse_chain, map_neg, map_zsmul_unit, map_neg, map_zsmul_unit,
-    cubicalChainOpReverseDGAlgHom_op, unop_cubicalChainReverseDGAlgHom, cubicalChainSumMap_comp,
-    LinearMap.comp_apply, cubicalChainSumMap_cubicalChainSumReverse]
+  simp only [twistingCocycle_m, TwistingCocycle.map_m, TwistingCocycle.transpose_m,
+    reverse_chain, map_neg, map_zsmul_unit, cubicalChainOpReverseDGAlgHom_op,
+    unop_cubicalChainReverseDGAlgHom, cubicalChainSumMap_comp, LinearMap.comp_apply,
+    cubicalChainSumMap_cubicalChainSumReverse]
 
 end TwistingChainSystem
 
