@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
+import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.NumberTheory.GaussSum.OrbitsOfOrderFour
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
@@ -171,20 +172,21 @@ theorem eq_one_of_mul_eq_sum_addChar_mul_of_conjPlace_eq [Fintype Q] {ζ₄ ζ�
       rw [smul_zero, map_ofNat, two_smul]
       nth_rw 1 [← hq]
       exact neg_add_cancel q
-  -- Multiplication by a square root `i` of `-1` has square `-1` and preserves the terms.
-  obtain ⟨i, rfl⟩ : ∃ i : 𝓞 E, (i : E) = ζ₄ := ⟨⟨ζ₄, h₄.isIntegral (by norm_num)⟩, rfl⟩
+  -- Multiplication by the square root `i = ζ₄` of `-1` in `𝓞 E` has square `-1` and preserves
+  -- the terms.
+  let i := h₄.toInteger
   have hi : i * i = -1 := by
-    have h := (h₄.pow (by norm_num) (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
-    exact_mod_cast (sq (i : E)).symm.trans h
-  have hi_star : star (algebraMap E 𝔸ᶠ[E] i) * algebraMap E 𝔸ᶠ[E] i = 1 := by
+    simpa [sq] using (h₄.toInteger_isPrimitiveRoot.pow (by norm_num)
+      (by norm_num : 4 = 2 * 2)).eq_neg_one_of_two_right
+  have hi_star : star (algebraMap E 𝔸ᶠ[E] ζ₄) * algebraMap E 𝔸ᶠ[E] ζ₄ = 1 := by
     rw [← algebraMap_complexConj, ← map_mul,
       complexConj_eq_inv_of_pow_eq_one four_ne_zero h₄.pow_eq_one,
       inv_mul_cancel₀ (h₄.ne_zero four_ne_zero), map_one]
   -- The two `𝓞 E`-algebra structures on `𝔸_f` (through `Ô` and through `E`) agree.
   have hi_coe : ((algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) i : integralAdeles (𝓞 E) E) :
-      𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] i := by
-    -- `rw` closes the goal with `rfl`: the coercion `(i : E)` is `algebraMap (𝓞 E) E i`.
-    rw [Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply (𝓞 E) E]
+      𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] ζ₄ := by
+    rw [Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply (𝓞 E) E,
+      ← RingOfIntegers.coe_eq_algebraMap, h₄.coe_toInteger]
   let rot (q : Q) : Q := algebraMap (𝓞 E) (integralAdeles (𝓞 E) E) i • q
   have h_rot_term (q : Q) : (ψ (γ (rot q)) : ℂ) = ψ (γ q) := by
     rw [h_smul, hi_coe, hi_star, one_mul]
