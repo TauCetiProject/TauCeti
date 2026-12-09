@@ -126,7 +126,7 @@ theorem proj_eq_zero_iff_forall_diag_apply_eq_zero_of_dense_span {J : Type*}
     fun h => ?_⟩
   apply ContinuousLinearMap.ext_on (Submodule.dense_iff_topologicalClosure_eq_top.mpr htotal)
   rintro _ ⟨j, rfl⟩
-  simpa only [ContinuousLinearMap.zero_apply] using (P.diag_apply_eq_zero_iff hB (u j)).1 (h j)
+  simpa only [zero_apply] using (P.diag_apply_eq_zero_iff hB (u j)).1 (h j)
 
 /-- The diagonal measure of a vector in a family's closed linear span is dominated by
 its sum of diagonal measures, without countability or ambient totality assumptions. -/
@@ -138,12 +138,13 @@ theorem absolutelyContinuous_diag_sum_of_mem_topologicalClosure_span {J : Type*}
   have hfamily := (Measure.sum_apply_eq_zero' hB).1 hzero
   have hmaps : Set.EqOn (P.proj B hB) (0 : H →L[ℂ] H) (Set.range u) := by
     rintro _ ⟨j, rfl⟩
-    simpa only [ContinuousLinearMap.zero_apply] using
+    simpa only [zero_apply] using
       (P.diag_apply_eq_zero_iff hB (u j)).1 (hfamily j)
   have hx' : x ∈ closure (Submodule.span ℂ (Set.range u) : Set H) := by
-    simpa only [Submodule.topologicalClosure_coe] using hx
+    rw [← Submodule.topologicalClosure_coe]
+    exact hx
   apply (P.diag_apply_eq_zero_iff hB x).2
-  simpa only [ContinuousLinearMap.zero_apply] using
+  simpa only [zero_apply] using
     ContinuousLinearMap.eqOn_closure_span hmaps hx'
 
 /-- Every diagonal measure is dominated by the sum of a densely spanning family's
