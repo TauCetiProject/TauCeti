@@ -15,8 +15,8 @@ public import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 For an abelian variety `A` over a field `K`, `Pic⁰(A)` is the kernel of `L ↦ φ_L`, equivalently
 the kernel of the normalized Mumford correspondence
 `TauCeti.GroupScheme.mumfordClass A.toOver : Pic(A) → Pic(A × A)`
-(`TauCeti.GroupScheme.mem_ker_mumfordClass_iff_mumfordPicardMap`). Since every line bundle on
-`Spec K` is trivial, it consists of the classes with `m^*c = p₁^*c · p₂^*c`
+(`TauCeti.GroupScheme.mem_ker_mumfordClass_iff_forall_mumfordPicardMap_app_eq_one`). Since every
+line bundle on `Spec K` is trivial, it consists of the classes with `m^*c = p₁^*c · p₂^*c`
 (`AbelianVariety.mem_picZero_iff`). This is equivalent to Mumford's definition of `Pic⁰` by
 `T_x^*L ≅ L` for all `x` (Mumford, §8). Over an algebraically closed field these are the classes
 algebraically equivalent to zero (Mumford, §8).

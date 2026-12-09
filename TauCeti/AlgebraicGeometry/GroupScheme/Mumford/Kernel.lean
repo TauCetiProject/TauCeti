@@ -17,8 +17,9 @@ correspondence `mumfordClass G : Pic(G) → Pic(G ×ₛ G)`: a class `c` lies in
 * the pairing `⟨x, y⟩_c` vanishes on all pairs of `T`-points, that is,
   `(x y)^*c · 1^*c = x^*c · y^*c` for every `T` over `S`
   (`mem_ker_mumfordClass_iff_forall_pairing_eq_one`);
-* the Mumford map `φ_L` is trivial (`mem_ker_mumfordClass_iff_mumfordPicardMap`). Its value at a
-  point `a : T ⟶ G` is the rigidified class of
+* the Mumford map `φ_L` is trivial
+  (`mem_ker_mumfordClass_iff_forall_mumfordPicardMap_app_eq_one`). Its value at a point
+  `a : T ⟶ G` is the rigidified class of
   `t_a^*L_T ⊗ L_T⁻¹ ⊗ π_T^*(e_T^*L_T ⊗ (a^*L_T)⁻¹)`; the factor pulled back from `T` makes it
   trivial along the unit. Thus the kernel of `mumfordClass G` is the kernel of `L ↦ φ_L`.
 
@@ -130,7 +131,7 @@ theorem ker_mumfordClass_le_comap {H : Over S} [MonObj H] (f : G ⟶ H) [IsMonHo
 the kernel exactly when the Mumford map `φ_L` takes every point `a : T ⟶ G` to the trivial
 rigidified class, that is, when `t_a^*L_T ⊗ L_T⁻¹ ⊗ π_T^*(e_T^*L_T ⊗ (a^*L_T)⁻¹)` is trivial for
 every `a`. -/
-theorem mem_ker_mumfordClass_iff_mumfordPicardMap (L : InvertibleSheaf G.left) :
+theorem mem_ker_mumfordClass_iff_forall_mumfordPicardMap_app_eq_one (L : InvertibleSheaf G.left) :
     LineBundleClass.mk L ∈ (mumfordClass G).ker ↔ ∀ (T : Over S) (a : T ⟶ G),
       ((mumfordPicardMap L).app (op T) ⟨a⟩ : RigidifiedLineBundleClass
         (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) =
@@ -162,10 +163,10 @@ theorem pullback_snd_mem_ker_mumfordClass {c : LineBundleClass G.left}
     LineBundleClass.pullback (pullback.snd g G.hom) c ∈
       (mumfordClass (Over.mk (pullback.fst g G.hom))).ker := by
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective c
-  rw [LineBundleClass.pullback_mk, mem_ker_mumfordClass_iff_mumfordPicardMap]
+  rw [LineBundleClass.pullback_mk, mem_ker_mumfordClass_iff_forall_mumfordPicardMap_app_eq_one]
   intro T a
   have hb := mumfordPicardMap_app_baseChange g L a
-  rw [(mem_ker_mumfordClass_iff_mumfordPicardMap L).mp hc] at hb
+  rw [(mem_ker_mumfordClass_iff_forall_mumfordPicardMap_app_eq_one L).mp hc] at hb
   -- The base-change comparison of rigidified Picard functors is injective on each test object.
   let e := (rigidifiedPicardFunctorBaseChangeIso G.hom g η[G].left
     (η[G].w.trans Over.tensorUnit_hom)).app (op T)
