@@ -18,9 +18,10 @@ import TauCeti.Probability.LargeDeviations.Varadhan
 
 Varadhan's lemma computes the limits `Λ f = lim ε i * log ∫⁻ exp (f / ε i) dμ i` of the
 normalized logarithms of the exponential moments of the bounded continuous functions `f` from a
-large deviation principle. Bryc's lemma is the converse: if the family `μ i` is exponentially
-tight on a completely regular space with measurable open sets, the inverse speed `ε` tends to
-`0` along a filter `l`, and the limit `Λ f` exists in `ℝ` for every bounded continuous `f`, with
+large deviation principle at an inverse speed tending to `0`. Bryc's lemma is the converse:
+if the family `μ i` is exponentially tight on a completely regular space with measurable open
+sets, the inverse speed `ε` tends to `0` along a filter `l`, and the limit `Λ f` exists in `ℝ`
+for every bounded continuous `f`, with
 `Λ 0 ≤ 0`, then the family satisfies the large deviation principle with rate function
 
   `I x = sup_f (f x - Λ f)`,
@@ -30,15 +31,16 @@ is good and `Λ f = sup_x (f x - I x)` for every `f`.
 
 The rate function is `TauCeti.Probability.brycRate Λ`, defined as the supremum in `ℝ≥0∞` of the
 truncated differences `ENNReal.ofReal (f x - Λ f)`. The total masses enter through the
-hypothesis `Λ 0 ≤ 0`: the limit `Λ 0` is the rate of the total masses, and it is `0` for
-probability measures. Under this hypothesis the term `f = 0` of the supremum is nonnegative, and
+hypothesis `Λ 0 ≤ 0`: the limit `Λ 0` is the rate of the total masses. For probability measures
+the normalized log mass is identically zero, so convergence along a nontrivial filter forces
+`Λ 0 = 0`. Under `Λ 0 ≤ 0` the term `f = 0` of the supremum is nonnegative, and
 the truncation does not change the supremum (`TauCeti.Probability.coe_brycRate`).
 
 The upper bound on compact sets is the exponential Chebyshev bound for the family of all bounded
 continuous functions. The lower bound at a point `x` of an open set `G` uses a continuous function
 with values in `[0, 1]` that vanishes at `x` and equals `1` off `G`. Exponential tightness turns
-the resulting weak principle into the full one with a good rate function, and Varadhan's lemma
-gives the identity for `Λ`.
+the resulting weak principle into the full one. Along a nontrivial filter the rate function is
+also good, and Varadhan's lemma gives the identity for `Λ`.
 
 ## Main definitions
 
@@ -54,9 +56,9 @@ gives the identity for `Λ`.
 * `TauCeti.Probability.IsExponentiallyTight.hasLDP_brycRate`: **Bryc's lemma**, the large
   deviation principle.
 * `TauCeti.Probability.IsExponentiallyTight.isGoodRateFunction_brycRate`: the rate function is
-  good.
+  good along a nontrivial filter.
 * `TauCeti.Probability.IsExponentiallyTight.coe_eq_iSup_sub_brycRate`:
-  `Λ f = sup_x (f x - I x)`.
+  `Λ f = sup_x (f x - I x)` along a nontrivial filter.
 
 ## References
 
@@ -93,10 +95,21 @@ theorem ofReal_sub_le_brycRate (Λ : (X →ᵇ ℝ) → ℝ) (f : X →ᵇ ℝ) 
   rw [brycRate_def]
   exact le_iSup (fun f : X →ᵇ ℝ => ENNReal.ofReal (f x - Λ f)) f
 
-/-- The rate function is at most `c` exactly when every truncated difference is. -/
+/-- The rate function is at most `c` exactly when every difference is at most `c` in `EReal`. -/
 theorem brycRate_le_iff {x : X} {c : ℝ≥0∞} :
-    brycRate Λ x ≤ c ↔ ∀ f : X →ᵇ ℝ, ENNReal.ofReal (f x - Λ f) ≤ c := by
+    brycRate Λ x ≤ c ↔ ∀ f : X →ᵇ ℝ, (f x : EReal) - Λ f ≤ (c : EReal) := by
   rw [brycRate_def, iSup_le_iff]
+  refine forall_congr' fun f => ?_
+  rw [← EReal.coe_ennreal_le_coe_ennreal_iff, EReal.coe_ennreal_ofReal,
+    EReal.coe_strictMono.monotone.map_max, EReal.coe_zero, max_le_iff,
+    and_iff_left (EReal.coe_ennreal_nonneg c), EReal.coe_sub]
+
+/-- The rate function vanishes exactly when every test function is bounded at `x` by `Λ`. -/
+@[simp]
+theorem brycRate_eq_zero_iff {x : X} :
+    brycRate Λ x = 0 ↔ ∀ f : X →ᵇ ℝ, f x ≤ Λ f := by
+  rw [← nonpos_iff_eq_zero, brycRate_le_iff]
+  simp only [EReal.coe_ennreal_zero, ← EReal.coe_sub, EReal.coe_nonpos, sub_nonpos]
 
 /-- Bryc's rate function is lower semicontinuous: it is a supremum of continuous functions. -/
 theorem lowerSemicontinuous_brycRate (Λ : (X →ᵇ ℝ) → ℝ) : LowerSemicontinuous (brycRate Λ) := by
@@ -135,10 +148,9 @@ theorem coe_brycRate (hΛ0 : Λ 0 ≤ 0) (x : X) :
     rw [FunLike.coe_zero, Pi.zero_apply, EReal.coe_zero, zero_sub]
     exact EReal.neg_nonneg.2 (EReal.coe_nonpos.2 hΛ0)
   refine le_antisymm ?_ (iSup_le fun f => ?_)
-  · rw [← EReal.coe_toENNReal hnonneg, EReal.coe_ennreal_le_coe_ennreal_iff, brycRate_le_iff]
-    intro f
-    rw [← EReal.real_coe_toENNReal, EReal.coe_sub]
-    exact EReal.toENNReal_le_toENNReal (le_iSup (fun f : X →ᵇ ℝ => (f x : EReal) - Λ f) f)
+  · rw [← EReal.coe_toENNReal hnonneg, EReal.coe_ennreal_le_coe_ennreal_iff,
+      brycRate_le_iff, EReal.coe_toENNReal hnonneg]
+    exact fun f => le_iSup (fun f : X →ᵇ ℝ => (f x : EReal) - Λ f) f
   · rw [← EReal.coe_sub]
     exact coe_sub_le_coe_brycRate Λ f x
 
@@ -177,8 +189,9 @@ namespace IsExponentiallyTight
 /-- **Bryc's inverse Varadhan lemma.** On a completely regular space whose open sets are
 measurable, at an inverse speed tending to `0`, let the family `μ i` be exponentially tight, and
 suppose that the normalized logarithms `ε i * log ∫⁻ exp (f / ε i) dμ i` tend to a real limit
-`Λ f` for every bounded continuous `f`, with `Λ 0 ≤ 0`, as for probability measures. Then the
-family satisfies the large deviation principle with the rate function `brycRate Λ`. -/
+`Λ f` for every bounded continuous `f`, with `Λ 0 ≤ 0`. For probability measures the normalized
+log mass is identically zero, so convergence along a nontrivial filter forces `Λ 0 = 0`. Then
+the family satisfies the large deviation principle with the rate function `brycRate Λ`. -/
 theorem hasLDP_brycRate (ht : IsExponentiallyTight l ε μ) (hε : Tendsto ε l (𝓝 0))
     (hΛ0 : Λ 0 ≤ 0)
     (hΛ : ∀ f : X →ᵇ ℝ, Tendsto (fun i => ((ε i : ℝ) : EReal) *

@@ -76,8 +76,9 @@ the thickening shrink to `F`.
 * `TauCeti.Probability.HasLDP.laplacePrinciple`: Varadhan's lemma for bounded continuous
   functions.
 * `TauCeti.Probability.le_liminf_coe_mul_log_measure_of_le_liminf_lintegral_exp`: on a
-  completely regular space, lower bounds for the exponential moments of the bounded continuous
-  functions give the lower bound of the large deviation principle on open sets.
+  completely regular space, at an inverse speed tending to `0` and with total-mass limsup rate
+  strictly below `⊤`, lower bounds for the exponential moments of the bounded continuous functions
+  give the lower bound of the large deviation principle on open sets.
 * `TauCeti.Probability.LaplacePrinciple.le_liminf_coe_mul_log_measure`,
   `TauCeti.Probability.LaplacePrinciple.limsup_coe_mul_log_measure_le`: the lower bound of the
   large deviation principle on open sets, and for a good rate function the upper bound on closed
