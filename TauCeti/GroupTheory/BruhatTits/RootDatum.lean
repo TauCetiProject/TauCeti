@@ -186,7 +186,8 @@ theorem eq_one_of_mul_mem_negativeSubgroup {t u : G} (ht : t ∈ D.T)
 
 /-- (DR6) for `t = 1`: the subgroups `U⁺` and `U⁻` meet trivially. -/
 @[simp]
-theorem positiveSubgroup_inf_negativeSubgroup : D.positiveSubgroup ⊓ D.negativeSubgroup = ⊥ :=
+theorem positiveSubgroup_inf_negativeSubgroup_eq_bot :
+    D.positiveSubgroup ⊓ D.negativeSubgroup = ⊥ :=
   eq_bot_iff.mpr fun u hu ↦ by
     simpa using D.eq_one_of_mul_mem_negativeSubgroup D.T.one_mem hu.1 (by simpa using hu.2)
 
@@ -228,19 +229,23 @@ theorem conj_smul_U_neg {i : ι} {m : G} (hm : m ∈ D.reflectionCoset i) :
     ConjAct.toConjAct m • D.U (P.reflectionPerm i i) = D.U i := by
   rw [D.reflection_conjugates i m hm, P.reflectionPerm_self]
 
+/-- An element `g` conjugating `U a` onto `U b` maps each element of `U a` into `U b`. -/
+theorem mul_mul_inv_mem_U_of_conj_smul_eq {i j : ι} {g u : G}
+    (h : ConjAct.toConjAct g • D.U i = D.U j) (hu : u ∈ D.U i) : g * u * g⁻¹ ∈ D.U j := by
+  rw [← h, ← ConjAct.toConjAct_smul]
+  exact Subgroup.smul_mem_pointwise_smul _ _ _ hu
+
 /-- Each element of `M a` conjugates `U (-a)` into `U a`. -/
 theorem mul_mul_inv_mem_U_of_mem_reflectionCoset {i : ι} {m u : G}
     (hm : m ∈ D.reflectionCoset i) (hu : u ∈ D.U (P.reflectionPerm i i)) :
-    m * u * m⁻¹ ∈ D.U i := by
-  rw [← D.conj_smul_U_neg hm, ← ConjAct.toConjAct_smul]
-  exact Subgroup.smul_mem_pointwise_smul _ _ _ hu
+    m * u * m⁻¹ ∈ D.U i :=
+  D.mul_mul_inv_mem_U_of_conj_smul_eq (D.conj_smul_U_neg hm) hu
 
 /-- Each element of `M a` conjugates `U a` into `U (-a)`. -/
 theorem mul_mul_inv_mem_U_neg_of_mem_reflectionCoset {i : ι} {m u : G}
     (hm : m ∈ D.reflectionCoset i) (hu : u ∈ D.U i) :
-    m * u * m⁻¹ ∈ D.U (P.reflectionPerm i i) := by
-  rw [← D.reflection_conjugates i m hm i, ← ConjAct.toConjAct_smul]
-  exact Subgroup.smul_mem_pointwise_smul _ _ _ hu
+    m * u * m⁻¹ ∈ D.U (P.reflectionPerm i i) :=
+  D.mul_mul_inv_mem_U_of_conj_smul_eq (D.reflection_conjugates i m hm i) hu
 
 /-- Membership in a reflection coset, tested against one of its elements. -/
 theorem mem_reflectionCoset_iff_mul_inv_mem_T {i : ι} {m g : G}
@@ -265,12 +270,6 @@ theorem conj_smul_U_of_mem_T {i : ι} {t : G} (ht : t ∈ D.T) :
 theorem mul_mul_inv_mem_U {i : ι} {t u : G} (ht : t ∈ D.T) (hu : u ∈ D.U i) :
     t * u * t⁻¹ ∈ D.U i :=
   (Subgroup.mem_normalizer_iff.mp (D.le_normalizer i ht) u).mp hu
-
-/-- An element `g` conjugating `U a` onto `U b` maps each element of `U a` into `U b`. -/
-theorem mul_mul_inv_mem_U_of_conj_smul_eq {i j : ι} {g u : G}
-    (h : ConjAct.toConjAct g • D.U i = D.U j) (hu : u ∈ D.U i) : g * u * g⁻¹ ∈ D.U j := by
-  rw [← h, ← ConjAct.toConjAct_smul]
-  exact Subgroup.smul_mem_pointwise_smul _ _ _ hu
 
 theorem inv_mul_mul_mem_U {i : ι} {t u : G} (ht : t ∈ D.T) (hu : u ∈ D.U i) :
     t⁻¹ * u * t ∈ D.U i := by
@@ -309,11 +308,11 @@ theorem U_ne_of_root_eq_neg {i j : ι} (h : P.root j = -P.root i) : D.U j ≠ D.
   have hu' : u ∈ D.U j := hU ▸ hu
   rcases (D.positiveVector_regular i).lt_or_gt with hi | hi
   · have hj : 0 < P.root' j D.positiveVector := by rw [hv]; exact neg_pos.mpr hi
-    simpa using D.eq_one_of_mul_mem_negativeSubgroup D.T.one_mem (U_le_positiveSubgroup hj hu')
-      (by simpa using U_le_negativeSubgroup hi hu)
+    exact D.positiveSubgroup_inf_negativeSubgroup_eq_bot ▸
+      ⟨U_le_positiveSubgroup hj hu', U_le_negativeSubgroup hi hu⟩
   · have hj : P.root' j D.positiveVector < 0 := by rw [hv]; exact neg_neg_iff_pos.mpr hi
-    simpa using D.eq_one_of_mul_mem_negativeSubgroup D.T.one_mem (U_le_positiveSubgroup hi hu)
-      (by simpa using U_le_negativeSubgroup hj hu')
+    exact D.positiveSubgroup_inf_negativeSubgroup_eq_bot ▸
+      ⟨U_le_positiveSubgroup hi hu, U_le_negativeSubgroup hj hu'⟩
 
 /-- An element of `U a` that normalizes `U (-a)` is trivial. -/
 theorem eq_one_of_mem_normalizer {i : ι} {g : G} (hg : g ∈ D.U i)

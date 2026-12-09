@@ -100,7 +100,7 @@ theorem weylGroup_eq_of_forall_U_eq {w w' : P.weylGroup}
   rw [RootPairing.weylGroup_apply_root, hf]
   rw [hf] at hi
   refine (D.positiveVector_regular _).lt_or_gt.resolve_left fun hneg ↦ D.U_ne_bot i ?_
-  rw [eq_bot_iff, ← D.positiveSubgroup_inf_negativeSubgroup]
+  rw [eq_bot_iff, ← D.positiveSubgroup_inf_negativeSubgroup_eq_bot]
   exact le_inf (U_le_positiveSubgroup hi) (hu i ▸ U_le_negativeSubgroup hneg)
 
 /-- Two elements of the Weyl group describing conjugation by the same element of `G` on the root
