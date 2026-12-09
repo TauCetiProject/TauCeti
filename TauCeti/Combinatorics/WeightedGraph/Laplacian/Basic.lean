@@ -257,7 +257,7 @@ theorem normalizedLaplacian_apply_self_of_nonneg {W : Matrix V V ℝ} {i : V}
   rw [normalizedLaplacian_apply, laplacian_apply_self, mul_right_comm, ← mul_inv,
     Real.mul_self_sqrt hd, mul_comm, ← div_eq_mul_inv]
 
-/-- The trace `∑ᵢ (1 - Wᵢᵢ / dᵢ)` of the normalized Laplacian of a weighted graph is at most the
+/-- The trace `∑ᵢ ((dᵢ - Wᵢᵢ) / dᵢ)` of the normalized Laplacian of a weighted graph is at most the
 number of vertices; a vertex of degree `0` contributes `0`. -/
 theorem trace_normalizedLaplacian_le {W : Matrix V V ℝ} (hW : IsWeightedGraph W) :
     (normalizedLaplacian W).trace ≤ Fintype.card V := by
