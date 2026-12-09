@@ -156,15 +156,6 @@ theorem torusLinearCoeff_eq_sectionComplexLinearPart
 
 variable {ν μ : ℂ ⧸ Λ → ℂ}
 
-/-- On a constant function `c`, the operator `∂bar + ν + μ conj` is its zeroth-order term
-`(ν c + μ conj c) dzbar`; on the tangent vector `1` it is `ν c + μ conj c`. -/
-theorem torusCauchyRiemannOperator_const_apply_one (c : ℂ) (x : ℂ ⧸ Λ) :
-    torusCauchyRiemannOperator Λ ν μ (fun _ ↦ c) x (1 : ℂ) = ν x * c + μ x * conj c := by
-  have h0 : (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction (fun _ ↦ c) x (1 : ℂ) = 0 :=
-    (DFunLike.congr_fun ((ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction_const c x) (1 : ℂ)).trans
-      (zero_apply _)
-  rw [torusCauchyRiemannOperator_apply, h0, zero_add, map_one, mul_one]
-
 /-- The complex-linear coefficient of `∂bar + ν + μ conj` is `ν`. -/
 @[simp]
 theorem torusLinearCoeff_torusCauchyRiemannOperator :
