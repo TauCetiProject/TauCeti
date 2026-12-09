@@ -8,8 +8,6 @@ module
 public import TauCeti.Combinatorics.Network.Cycle.Weights
 public import TauCeti.Combinatorics.Network.MinCost.NegativeCycle
 
-import TauCeti.Combinatorics.Quiver.Path.Weight
-
 /-!
 # Reduced-cost optimality of minimum-cost flows
 
@@ -54,17 +52,15 @@ theorem isMinCost_iff_isConservative (c : Assignment Q K) (f : ExcessFlow lo hi 
       IsConservative (Q := PositiveHom (residualCapacity lo hi f.val))
         (fun _ _ a ↦ residualCost c a.val) := by
   rw [isMinCost_iff_forall_isCycle, isConservative_iff_forall_isCycle]
-  -- Pushing a walk to the residual arrows keeps its residual cost.
-  have hcost {v : V} (C : ArrowWalk (PositiveHom (residualCapacity lo hi f.val)) v v) :=
-    @Prefunctor.addWeight_mapPath V ⟨PositiveHom (residualCapacity lo hi f.val)⟩ K _ V
-      ⟨ResidualHom Q⟩ (PositiveHom.incl _) (fun {_ _} a ↦ residualCost c a) v v C
   refine ⟨fun h v C hC ↦ ?_, fun h v C hC hpos ↦ ?_⟩
   · -- A cycle along the arrows of positive capacity is a residual cycle of the same cost.
     exact (h _ (PositiveHom.isCycle_mapPath_incl_iff.2 hC)
-      fun _ ↦ PositiveHom.pos_of_mem_arrows_mapPath_incl C).trans_eq (hcost C)
+      fun _ ↦ PositiveHom.pos_of_mem_arrows_mapPath_incl C).trans_eq
+        (PositiveHom.walkWeight_mapPath_incl _ C)
   · -- A residual cycle of positive capacities is a cycle along those arrows.
     obtain ⟨C, rfl⟩ := PositiveHom.exists_mapPath_incl_eq C hpos
-    exact (h C (PositiveHom.isCycle_mapPath_incl_iff.1 hC)).trans_eq (hcost C).symm
+    exact (h C (PositiveHom.isCycle_mapPath_incl_iff.1 hC)).trans_eq
+      (PositiveHom.walkWeight_mapPath_incl _ C).symm
 
 /-- **Reduced-cost optimality.** A feasible assignment `f` of prescribed excess has minimum cost if
 and only if some function `p` on the vertices is a potential for the residual costs on the
