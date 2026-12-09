@@ -16,8 +16,9 @@ import TauCeti.Analysis.Contour.Residue.LogDeriv
 The **order** `PeriodPair.ellipticOrder L f` of a function `f : ℂ → ℂ` for a period pair `L` is
 the number of poles of `f` in the half-open period parallelogram with corner `0`, counted with
 multiplicity (Whittaker–Watson §20.13, p. 432; Freitag–Busam V.1.5, p. 257). It depends only on
-`f` up to equality off a discrete set (`PeriodPair.ellipticOrder_congr`). For a function periodic
-under `L.lattice`, such as an elliptic function, it can be computed in any period parallelogram
+`f` up to equality off a discrete set (`PeriodPair.ellipticOrder_congr`) and is unchanged by adding
+a constant (`PeriodPair.ellipticOrder_add_const`). For a function periodic under `L.lattice`, such
+as an elliptic function, it can be computed in any period parallelogram
 (`PeriodPair.ellipticOrder_eq_finsum_mem_periodParallelogram`), because the divisor of such a
 function is periodic (`Function.Periodic.divisor`).
 
@@ -86,6 +87,45 @@ theorem ellipticOrder_eq_sum (L : PeriodPair) (f : ℂ → ℂ)
     L.ellipticOrder f = ∑ z ∈ hfin.toFinset, (-divisor f univ z).toNat :=
   TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun z _ h ↦ by simp [h]) hfin
 
+/-- The pole orders of `f` at the points of a finite subset of the period parallelogram with
+corner `0` add up to at most the order of `f`. -/
+theorem sum_toNat_neg_divisor_le_ellipticOrder (L : PeriodPair) (f : ℂ → ℂ) {t : Finset ℂ}
+    (ht : ↑t ⊆ L.periodParallelogram 0) :
+    ∑ z ∈ t, (-divisor f univ z).toNat ≤ L.ellipticOrder f := by
+  classical
+  have hfin := L.finite_support_divisor_inter_periodParallelogram f 0
+  -- The order is the sum over `t` together with the zeros and poles of `f` in `P(0)`.
+  rw [ellipticOrder_def, finsum_mem_eq_sum_of_subset (t := t ∪ hfin.toFinset) _
+    (fun z hz ↦ Finset.mem_union_right _ ((Finite.mem_toFinset hfin).2
+      ⟨fun h ↦ hz.2 (by simp [h]), hz.1⟩))
+    (by rw [Finset.coe_union, Finite.coe_toFinset]; exact union_subset ht inter_subset_right)]
+  exact Finset.sum_le_sum_of_subset Finset.subset_union_left
+
+/-- The pole order of `f` at a point of the period parallelogram with corner `0` is at most the
+order of `f`. -/
+theorem toNat_neg_divisor_le_ellipticOrder (L : PeriodPair) (f : ℂ → ℂ) {z : ℂ}
+    (hz : z ∈ L.periodParallelogram 0) : (-divisor f univ z).toNat ≤ L.ellipticOrder f := by
+  simpa using L.sum_toNat_neg_divisor_le_ellipticOrder f (t := {z}) (by simpa using hz)
+
+/-- Adding a constant to `f` does not change its order, since `f + c` has the poles of `f`, with
+the same orders. -/
+@[simp]
+theorem ellipticOrder_add_const (L : PeriodPair) (f : ℂ → ℂ) (c : ℂ) :
+    L.ellipticOrder (fun z ↦ f z + c) = L.ellipticOrder f := by
+  have h := (analyticOnNhd_const (v := c) (s := univ)).negPart_divisor_fun_add_right f
+  refine finsum_mem_congr rfl fun z _ ↦ ?_
+  have hz := congrArg (· z) h
+  simp only [Function.locallyFinsuppWithin.negPart_apply] at hz
+  rw [negPart_def, negPart_def] at hz
+  omega
+
+/-- Subtracting a constant from `f` does not change its order, since `f - c` has the poles of `f`,
+with the same orders. -/
+@[simp]
+theorem ellipticOrder_sub_const (L : PeriodPair) (f : ℂ → ℂ) (c : ℂ) :
+    L.ellipticOrder (fun z ↦ f z - c) = L.ellipticOrder f := by
+  simp [sub_eq_add_neg]
+
 /-- The order of `f` depends only on `f` up to equality off a discrete set. -/
 theorem ellipticOrder_congr (L : PeriodPair) {f g : ℂ → ℂ} (h : f =ᶠ[codiscrete ℂ] g) :
     L.ellipticOrder f = L.ellipticOrder g := by
@@ -131,15 +171,9 @@ theorem finsum_toNat_divisor_sub_const (hf : L.IsEllipticFunction f) (a c : ℂ)
       L.ellipticOrder f := by
   set g : ℂ → ℂ := fun w ↦ f w - c with hg_def
   have hg : L.IsEllipticFunction g := hf.sub (.const L c)
-  -- `f - c` has the same poles as `f`, with the same orders.
-  have hpole (z : ℂ) : (-divisor g univ z).toNat = (-divisor f univ z).toNat := by
-    have h := congrArg (· z)
-      ((analyticOnNhd_const (v := -c) (s := univ)).negPart_divisor_fun_add_right f)
-    simp only [Function.locallyFinsuppWithin.negPart_apply, ← sub_eq_add_neg, ← hg_def] at h
-    rw [negPart_def, negPart_def] at h
-    omega
-  rw [L.ellipticOrder_eq_finsum_mem_periodParallelogram hf.periodic a,
-    ← finsum_mem_congr rfl fun z _ ↦ hpole z]
+  -- `f - c` has the same order as `f`.
+  rw [← L.ellipticOrder_sub_const f c, ← hg_def,
+    L.ellipticOrder_eq_finsum_mem_periodParallelogram hg.periodic a]
   -- The divisor of `f - c` sums to `0`, so its positive and negative parts have equal sums.
   have hfin := L.finite_support_divisor_inter_periodParallelogram g a
   have hsum : ∑ z ∈ hfin.toFinset, divisor g univ z = 0 := by
@@ -158,15 +192,11 @@ theorem ellipticOrder_eq_zero_iff_forall_meromorphicOrderAt_nonneg
     (hf : L.IsEllipticFunction f) : L.ellipticOrder f = 0 ↔ ∀ z, 0 ≤ meromorphicOrderAt f z := by
   have hmo : MeromorphicOn f univ := meromorphicOn_univ.2 hf.meromorphic
   refine ⟨fun h z ↦ ?_, fun h ↦ ?_⟩
-  · have hfin := L.finite_support_divisor_inter_periodParallelogram f 0
-    rw [L.ellipticOrder_eq_sum f hfin, Finset.sum_eq_zero_iff] at h
-    -- The divisor is periodic, so it suffices to look at the representative of `z` in `P(0)`.
+  · -- The divisor is periodic, so it suffices to look at the representative of `z` in `P(0)`.
     obtain ⟨⟨l, hl⟩, hzl, -⟩ := L.existsUnique_add_mem_periodParallelogram 0 z
     refine (hmo.toNat_neg_divisor_apply_eq_zero_iff (mem_univ z)).1 ?_
     rw [← (hf.periodic l hl).divisor z]
-    by_cases hs : z + l ∈ Function.support (divisor f univ)
-    · exact h (z + l) ((Finite.mem_toFinset hfin).2 ⟨hs, hzl⟩)
-    · simp [Function.notMem_support.1 hs]
+    exact Nat.le_zero.1 (h ▸ L.toNat_neg_divisor_le_ellipticOrder f hzl)
   · rw [ellipticOrder_def]
     exact finsum_mem_eq_zero_of_forall_eq_zero fun z _ ↦
       (hmo.toNat_neg_divisor_apply_eq_zero_iff (mem_univ z)).2 (h z)
@@ -191,16 +221,9 @@ theorem two_le_ellipticOrder (hf : L.IsEllipticFunction f)
   -- There is exactly one pole `z₀` in `P(0)`, and it is simple.
   obtain ⟨z₀, hz₀t, hz₀⟩ := Finset.exists_ne_zero_of_sum_ne_zero (h1.trans_ne one_ne_zero)
   have hz₀s := ((Finite.mem_toFinset hfin).1 hz₀t).2
-  have hle (z : ℂ) (hz : z ∈ hfin.toFinset) (hne : z ≠ z₀) :
-      (-divisor f univ z₀).toNat + (-divisor f univ z).toNat ≤ 1 := by
-    have := Finset.sum_le_sum_of_subset (f := fun z ↦ (-divisor f univ z).toNat)
-      (Finset.insert_subset hz₀t (Finset.singleton_subset_iff.2 hz))
-    rwa [Finset.sum_pair hne.symm, h1] at this
   have hord : meromorphicOrderAt f z₀ = -1 := by
     have hd : divisor f univ z₀ = -1 := by
-      have := Finset.single_le_sum (f := fun z ↦ (-divisor f univ z).toNat)
-        (fun _ _ ↦ Nat.zero_le _) hz₀t
-      simp only [h1] at this
+      have := L.toNat_neg_divisor_le_ellipticOrder f hz₀s
       omega
     have htop : meromorphicOrderAt f z₀ ≠ ⊤ := fun h ↦ by simp [hmo, h] at hd
     rw [← hmo.coe_divisor_eq_meromorphicOrderAt (mem_univ z₀) htop, hd]
@@ -210,10 +233,10 @@ theorem two_le_ellipticOrder (hf : L.IsEllipticFunction f)
       TauCeti.Contour.residue f z = 0 := by
     refine TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (hf.meromorphic z)
       ((hmo.toNat_neg_divisor_apply_eq_zero_iff (mem_univ z)).1 ?_)
-    by_cases hs : z ∈ Function.support (divisor f univ)
-    · have := hle z ((Finite.mem_toFinset hfin).2 ⟨hs, hz⟩) hne
-      omega
-    · simp [Function.notMem_support.1 hs]
+    have := L.sum_toNat_neg_divisor_le_ellipticOrder f (t := {z₀, z})
+      (by simpa [insert_subset_iff] using ⟨hz₀s, hz⟩)
+    rw [Finset.sum_pair hne.symm] at this
+    omega
   -- So the residues in `P(0)` add up to the nonzero residue at the simple pole `z₀`, against
   -- Liouville's second theorem.
   have hsum := hf.finsum_residue_eq_zero 0
