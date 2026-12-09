@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
 
 /-!
@@ -395,32 +395,11 @@ noncomputable def tensorObjRestrictScalarsIso (M : ModuleCat.{v} Aᵐᵒᵖ) (N 
   haveI := isScalarTower_moduleLeft_moduleLeft R R' N
   haveI := isScalarTower_moduleRight R' M
   haveI := isScalarTower_moduleLeft R' N
-  -- `RestrictScalars` and `ModuleCat.restrictScalars` both let `R` act through `algebraMap R R'`.
-  let e : RestrictScalars R R' (BalancedTensorProduct R' A M N) ≃ₗ[R]
-      (ModuleCat.restrictScalars.{v} (algebraMap R R')).obj (tensorObj R' M N) :=
-    { RestrictScalars.addEquiv R R' _ with
-      map_smul' := RestrictScalars.addEquiv_map_smul R R' _ }
-  ((changeBaseLinearEquiv R R').trans e).toModuleIso.symm
-
-/-- The inverse ground-ring comparison `tensorObjRestrictScalarsIso` preserves pure tensors. -/
-@[simp↓]
-theorem tensorObjRestrictScalarsIso_inv_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
-    (m : M) (n : N) :
-    letI := moduleRight R M
-    letI := moduleRight R' M
-    letI := moduleLeft R N
-    letI := moduleLeft R' N
-    (tensorObjRestrictScalarsIso R R' M N).inv (tmul R A m n) = tmul R' A m n := by
-  let := moduleRight R M
-  let := moduleRight R' M
-  let := moduleLeft R N
-  let := moduleLeft R' N
-  have := isScalarTower_moduleRight_moduleRight R R' M
-  have := isScalarTower_moduleLeft_moduleLeft R R' N
-  have := isScalarTower_moduleRight R' M
-  have := isScalarTower_moduleLeft R' N
-  exact (congrArg (RestrictScalars.addEquiv R R' _) (changeBaseLinearEquiv_tmul R R' m n)).trans
-    ((RestrictScalars.addEquiv R R' _).apply_symm_apply _)
+  (algebraMap R R').restrictScalarsIsoOfAddEquiv
+    ((RestrictScalars.addEquiv R R' _).symm.trans (changeBaseLinearEquiv R R').symm.toAddEquiv)
+    fun r z ↦ by
+      rw [AddEquiv.trans_apply, RestrictScalars.addEquiv_symm_map_algebraMap_smul]
+      exact (changeBaseLinearEquiv R R').symm.map_smul r _
 
 /-- The ground-ring comparison `tensorObjRestrictScalarsIso` preserves pure tensors. -/
 @[simp↓]
@@ -431,8 +410,28 @@ theorem tensorObjRestrictScalarsIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N :
     letI := moduleLeft R N
     letI := moduleLeft R' N
     (tensorObjRestrictScalarsIso R R' M N).hom (tmul R' A m n) = tmul R A m n := by
-  rw [← tensorObjRestrictScalarsIso_inv_tmul]
-  exact (tensorObjRestrictScalarsIso R R' M N).inv_hom_id_apply _
+  let := moduleRight R M
+  let := moduleRight R' M
+  let := moduleLeft R N
+  let := moduleLeft R' N
+  have := isScalarTower_moduleRight_moduleRight R R' M
+  have := isScalarTower_moduleLeft_moduleLeft R R' N
+  have := isScalarTower_moduleRight R' M
+  have := isScalarTower_moduleLeft R' N
+  refine (RingHom.restrictScalarsIsoOfAddEquiv_hom_apply _ _ _ _).trans ?_
+  simp
+
+/-- The inverse ground-ring comparison `tensorObjRestrictScalarsIso` preserves pure tensors. -/
+@[simp↓]
+theorem tensorObjRestrictScalarsIso_inv_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A)
+    (m : M) (n : N) :
+    letI := moduleRight R M
+    letI := moduleRight R' M
+    letI := moduleLeft R N
+    letI := moduleLeft R' N
+    (tensorObjRestrictScalarsIso R R' M N).inv (tmul R A m n) = tmul R' A m n := by
+  rw [← tensorObjRestrictScalarsIso_hom_tmul R R' M N m n]
+  exact (tensorObjRestrictScalarsIso R R' M N).hom_inv_id_apply _
 
 /-- The ground-ring comparison `tensorObjRestrictScalarsIso` is natural in both modules. -/
 @[reassoc]
