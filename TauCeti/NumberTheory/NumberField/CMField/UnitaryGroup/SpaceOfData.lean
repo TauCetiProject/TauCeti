@@ -392,6 +392,7 @@ theorem dataVacuum_mem_finitePart (s : n → ℤˣ) : W.dataVacuum s ∈ W.finit
 `f ∈ 𝒮_f(V)`. -/
 theorem finHeisenbergOp_mem_finitePart (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) {f : W.spaceOfData s}
     (hf : f ∈ W.finitePart s) : W.finHeisenbergOp s z f ∈ W.finitePart s := by
+  rw [finitePart_def] at hf
   refine Submodule.span_le (p := (W.finitePart s).comap (W.finHeisenbergOp s z).toLinearMap)
     |>.2 (Set.range_subset_iff.2 fun y ↦ ?_) hf
   -- `ϱ_f(z) ϱ_f(y) vac` is a multiple of `ϱ_f(z + y) vac`
@@ -437,8 +438,9 @@ theorem span_finHeisenbergOp_rep_dataVacuum (s : n → ℤˣ)
     (hr : ∀ q, (r q : (n → 𝔸ᶠ[E]) ⧸ piIntegralAdeles (𝓞 E) E n) = q) :
     Submodule.span ℂ (Set.range fun q ↦ W.finHeisenbergOp s (r q) (W.dataVacuum s)) =
       W.finitePart s := by
+  rw [finitePart_def]
   refine le_antisymm (Submodule.span_le.2 (Set.range_subset_iff.2 fun q ↦
-    W.finHeisenbergOp_vacuum_mem_finitePart s (r q))) (Submodule.span_le.2 ?_)
+    Submodule.subset_span ⟨r q, rfl⟩)) (Submodule.span_le.2 ?_)
   -- `ϱ_f(z) vac` is a multiple of `ϱ_f(r z) vac`, since `r z - z ∈ Ôⁿ` fixes the vacuum
   rintro _ ⟨z, rfl⟩
   have hmem : r z - z ∈ piIntegralAdeles (𝓞 E) E n := QuotientAddGroup.eq_iff_sub_mem.1 (hr z)
@@ -611,6 +613,7 @@ theorem projReal_dataVacuum (s : n → ℤˣ) : W.projReal s (W.dataVacuum s) = 
 theorem projReal_eq_self_of_mem_finitePart (s : n → ℤˣ) {f : W.spaceOfData s}
     (hf : f ∈ W.finitePart s) : W.projReal s f = f := by
   classical
+  rw [finitePart_def] at hf
   refine LinearMap.eqOn_span (f := (W.projReal s).toLinearMap) (g := LinearMap.id) ?_ hf
   -- `pr_∞` commutes with `ϱ_f(z)` and fixes the vacuum
   rintro _ ⟨z, rfl⟩
