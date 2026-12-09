@@ -192,6 +192,35 @@ theorem linfty_opNorm_le_card_mul_of_norm_apply_le {α m n : Type*} [Fintype m] 
     ∑ j, ‖A i j‖ ≤ ∑ _j : n, c := Finset.sum_le_sum fun j _ ↦ hA i j
     _ = Fintype.card n * c := by simp
 
+/-- A matrix bounded entrywise by `c |A| |B|` has `∞`-norm at most `c ‖A‖ ‖B‖`. The constant
+need not be nonnegative when the matrix has no entries. -/
+theorem linfty_opNorm_le_of_abs_le_mul_map_abs {m n p : Type*} [Fintype m] [Fintype n] [Fintype p]
+    {M : Matrix m p ℝ} {A : Matrix m n ℝ} {B : Matrix n p ℝ} {c : ℝ}
+    (hc : Nonempty m → Nonempty p → 0 ≤ c)
+    (h : ∀ i j, |M i j| ≤ c * (A.map abs * B.map abs) i j) : ‖M‖ ≤ c * ‖A‖ * ‖B‖ := by
+  rcases isEmpty_or_nonempty m with hm | hm
+  · rw [Subsingleton.elim M 0, Subsingleton.elim A 0, norm_zero, norm_zero, mul_zero, zero_mul]
+  rcases isEmpty_or_nonempty p with hp | hp
+  · rw [Subsingleton.elim M 0, Subsingleton.elim B 0, norm_zero, norm_zero, mul_zero]
+  have hc := hc hm hp
+  have hprod (i : m) (j : p) : 0 ≤ (A.map abs * B.map abs) i j := by
+    rw [Matrix.mul_apply']
+    exact dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) (fun _ ↦ abs_nonneg _)
+  refine linfty_opNorm_le_of_sum_norm_le (by positivity) fun i ↦ ?_
+  calc ∑ j, ‖M i j‖ ≤ ∑ j, c * ‖(A.map abs * B.map abs) i j‖ :=
+        Finset.sum_le_sum fun j _ ↦ by
+          rw [Real.norm_eq_abs, Real.norm_of_nonneg (hprod i j)]
+          exact h i j
+    _ = c * ∑ j, ‖(A.map abs * B.map abs) i j‖ := (Finset.mul_sum _ _ _).symm
+    _ ≤ c * ‖A.map abs * B.map abs‖ :=
+        mul_le_mul_of_nonneg_left (sum_norm_le_linfty_opNorm _ i) hc
+    _ ≤ c * (‖A.map abs‖ * ‖B.map abs‖) :=
+        mul_le_mul_of_nonneg_left (linfty_opNorm_mul _ _) hc
+    _ = c * ‖A‖ * ‖B‖ := by
+        rw [linfty_opNorm_map_eq A _ norm_abs_eq_norm,
+          linfty_opNorm_map_eq B _ norm_abs_eq_norm,
+          mul_assoc]
+
 end OperatorNormBounds
 
 /-- The topology underlying the `L∞` operator norm on finite matrices. -/

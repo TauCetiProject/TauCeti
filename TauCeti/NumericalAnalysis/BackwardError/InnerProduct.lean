@@ -43,6 +43,18 @@ matrix-vector and matrix products.
 The bound does not hold in the spectral norm, which is not monotone in the entrywise absolute
 value.
 
+## Formal sources
+
+Prior formalization: B. Braams, [lean-NASC](https://github.com/bjbraams/lean-NASC),
+Apache-2.0, commit `609a366`, `NASC/FloatingPoint/RoundingError.lean`, proves the one-sided
+inner-product backward error (`NASC.SumTree.exists_dotProduct_eq_sum_mul_perturbed`) and
+entrywise matrix-product forward error (`NASC.SumTree.abs_mul_apply_sub_eval_le`).
+The proofs here use the computed-product predicates above rather than porting those scripts:
+they construct relative perturbations using `FreeAddMagma.exists_roundedEval_eq_sum_mul` in
+`TauCeti.NumericalAnalysis.FloatingPoint.SumTree` and compose rounding factors using
+`TauCeti.hasRelativeError_mul_of_roundingGamma` in
+`TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Error`.
+
 ## References
 
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed., SIAM, 1996,
@@ -167,7 +179,7 @@ theorem abs_sub_le (h : IsComputedDot rnd u x y s) (hn : (n : ℝ) * u < 1) :
   obtain ⟨θ, hθ, rfl⟩ := h.exists_eq_sum_mul_one_add hn
   rw [← Finset.sum_sub_distrib, Finset.mul_sum]
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-  rw [show x i * y i * (1 + θ i) - x i * y i = θ i * (x i * y i) by ring, abs_mul, abs_mul]
+  rw [mul_add, mul_one, add_sub_cancel_left, mul_comm (x i * y i), abs_mul, abs_mul]
   exact mul_le_mul_of_nonneg_right (hθ i) (by positivity)
 
 end IsComputedDot
@@ -212,42 +224,9 @@ private theorem roundingGamma_nonneg (h : IsComputedMul rnd u A B C) (hn : (n : 
 
 end IsComputedMul
 
-/-- The entries of a product of entrywise absolute values are nonnegative. -/
-private theorem mul_map_abs_apply_nonneg (A : Matrix (Fin m) (Fin n) ℝ)
-    (B : Matrix (Fin n) (Fin p) ℝ) (i : Fin m) (j : Fin p) :
-    0 ≤ (A.map abs * B.map abs) i j := by
-  simp only [Matrix.mul_apply, Matrix.map_apply]
-  exact Finset.sum_nonneg fun k _ ↦ mul_nonneg (abs_nonneg _) (abs_nonneg _)
-
 section LinftyNorm
 
 open scoped Matrix.Norms.Operator
-
-/-- A matrix bounded entrywise by `c |A| |B|` has `∞`-norm at most `c ‖A‖ ‖B‖`. The constant
-need not be nonnegative when the matrix has no entries. -/
-private theorem linfty_opNorm_le_of_abs_le_mul_map_abs {M : Matrix (Fin m) (Fin p) ℝ}
-    {A : Matrix (Fin m) (Fin n) ℝ} {B : Matrix (Fin n) (Fin p) ℝ} {c : ℝ}
-    (hc : m ≠ 0 → p ≠ 0 → 0 ≤ c)
-    (h : ∀ i j, |M i j| ≤ c * (A.map abs * B.map abs) i j) : ‖M‖ ≤ c * ‖A‖ * ‖B‖ := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · rw [Subsingleton.elim M 0, Subsingleton.elim A 0, norm_zero, norm_zero, mul_zero, zero_mul]
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · rw [Subsingleton.elim M 0, Subsingleton.elim B 0, norm_zero, norm_zero, mul_zero]
-  have hc := hc hm.ne' hp.ne'
-  refine linfty_opNorm_le_of_sum_norm_le (by positivity) fun i ↦ ?_
-  calc ∑ j, ‖M i j‖ ≤ ∑ j, c * ‖(A.map abs * B.map abs) i j‖ :=
-        Finset.sum_le_sum fun j _ ↦ by
-          rw [Real.norm_eq_abs, Real.norm_of_nonneg (mul_map_abs_apply_nonneg A B i j)]
-          exact h i j
-    _ = c * ∑ j, ‖(A.map abs * B.map abs) i j‖ := (Finset.mul_sum _ _ _).symm
-    _ ≤ c * ‖A.map abs * B.map abs‖ :=
-        mul_le_mul_of_nonneg_left (sum_norm_le_linfty_opNorm _ i) hc
-    _ ≤ c * (‖A.map abs‖ * ‖B.map abs‖) :=
-        mul_le_mul_of_nonneg_left (linfty_opNorm_mul _ _) hc
-    _ = c * ‖A‖ * ‖B‖ := by
-        rw [linfty_opNorm_map_eq A _ fun a ↦ by rw [Real.norm_eq_abs, abs_abs, Real.norm_eq_abs],
-          linfty_opNorm_map_eq B _ fun a ↦ by rw [Real.norm_eq_abs, abs_abs, Real.norm_eq_abs],
-          mul_assoc]
 
 /-- **Error of a matrix product in the `∞`- and `1`-norms.** For `n u < 1`,
 `‖A B - C‖ ≤ γₙ ‖A‖ ‖B‖` in the `∞`-norm, the maximal absolute row sum, and the same bound holds
@@ -258,11 +237,14 @@ theorem IsComputedMul.norm_sub_le_linfty {A : Matrix (Fin m) (Fin n) ℝ}
     ‖A * B - C‖ ≤ roundingGamma u n * ‖A‖ * ‖B‖ ∧
       ‖(A * B - C)ᵀ‖ ≤ roundingGamma u n * ‖Aᵀ‖ * ‖Bᵀ‖ := by
   have hent := (h.abs_sub_le hn).2
-  refine ⟨linfty_opNorm_le_of_abs_le_mul_map_abs (h.roundingGamma_nonneg hn) fun i j ↦ hent i j,
+  refine ⟨linfty_opNorm_le_of_abs_le_mul_map_abs
+    (fun hm hp ↦ h.roundingGamma_nonneg hn
+      (Fin.pos_iff_nonempty.2 hm).ne' (Fin.pos_iff_nonempty.2 hp).ne') fun i j ↦ hent i j,
     ?_⟩
   rw [mul_right_comm]
   refine linfty_opNorm_le_of_abs_le_mul_map_abs
-    (fun hp hm ↦ h.roundingGamma_nonneg hn hm hp) fun j i ↦ ?_
+    (fun hp hm ↦ h.roundingGamma_nonneg hn
+      (Fin.pos_iff_nonempty.2 hm).ne' (Fin.pos_iff_nonempty.2 hp).ne') fun j i ↦ ?_
   rw [Matrix.transpose_map, Matrix.transpose_map, ← Matrix.transpose_mul, Matrix.transpose_apply,
     Matrix.transpose_apply]
   exact hent i j
@@ -279,26 +261,10 @@ theorem IsComputedMul.norm_sub_le_frobenius {A : Matrix (Fin m) (Fin n) ℝ}
     {B : Matrix (Fin n) (Fin p) ℝ} {C : Matrix (Fin m) (Fin p) ℝ} (h : IsComputedMul rnd u A B C)
     (hn : (n : ℝ) * u < 1) :
     ‖A * B - C‖ ≤ roundingGamma u n * ‖A‖ * ‖B‖ := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · rw [Subsingleton.elim (A * B - C) 0, Subsingleton.elim A 0, norm_zero, norm_zero, mul_zero,
-      zero_mul]
-  rcases Nat.eq_zero_or_pos p with rfl | hp
-  · rw [Subsingleton.elim (A * B - C) 0, Subsingleton.elim B 0, norm_zero, norm_zero, mul_zero]
-  have hγ := h.roundingGamma_nonneg hn hm.ne' hp.ne'
-  have hent := (h.abs_sub_le hn).2
-  calc ‖A * B - C‖ ≤ ‖roundingGamma u n • (A.map abs * B.map abs)‖ :=
-        frobenius_norm_le_of_norm_le fun i j ↦ by
-          rw [Matrix.smul_apply, smul_eq_mul, Real.norm_eq_abs, Real.norm_of_nonneg
-            (mul_nonneg hγ (mul_map_abs_apply_nonneg A B i j))]
-          exact hent i j
-    _ = roundingGamma u n * ‖A.map abs * B.map abs‖ := by
-        rw [norm_smul, Real.norm_of_nonneg hγ]
-    _ ≤ roundingGamma u n * (‖A.map abs‖ * ‖B.map abs‖) :=
-        mul_le_mul_of_nonneg_left (frobenius_norm_mul _ _) hγ
-    _ = roundingGamma u n * ‖A‖ * ‖B‖ := by
-        rw [frobenius_norm_map_eq A _ fun a ↦ by rw [Real.norm_eq_abs, abs_abs, Real.norm_eq_abs],
-          frobenius_norm_map_eq B _ fun a ↦ by rw [Real.norm_eq_abs, abs_abs, Real.norm_eq_abs],
-          mul_assoc]
+  exact frobenius_norm_le_of_abs_le_mul_map_abs
+    (fun hm hp ↦ h.roundingGamma_nonneg hn
+      (Fin.pos_iff_nonempty.2 hm).ne' (Fin.pos_iff_nonempty.2 hp).ne')
+    (h.abs_sub_le hn).2
 
 end FrobeniusNorm
 
