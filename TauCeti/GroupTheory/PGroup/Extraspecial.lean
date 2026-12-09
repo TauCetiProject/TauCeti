@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Frattini
 public import Mathlib.GroupTheory.PGroup
 import Mathlib.GroupTheory.IndexNormal
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 
 /-!
 # Extraspecial groups
