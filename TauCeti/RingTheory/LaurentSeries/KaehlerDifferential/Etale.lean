@@ -448,11 +448,24 @@ theorem mapAlgHom_id (ω : ContinuousKaehlerDifferential K L) :
   rw [equivSelf_mapAlgHom, AlgHom.id_apply]
 
 /-- Pullback of continuous one-forms is functorial in `K⸨X⸩`-algebra homomorphisms. -/
+@[simp]
 theorem mapAlgHom_comp (ψ : L →ₐ[K⸨X⸩] E) (φ : M →ₐ[K⸨X⸩] L)
     (ω : ContinuousKaehlerDifferential K M) :
     mapAlgHom (ψ.comp φ) ω = mapAlgHom ψ (mapAlgHom φ ω) := by
   apply (equivSelf K E).injective
   rw [equivSelf_mapAlgHom, equivSelf_mapAlgHom, equivSelf_mapAlgHom, AlgHom.comp_apply]
+
+/-- Pullback along the inverse of an isomorphism undoes pullback along the isomorphism. -/
+@[simp]
+theorem mapAlgHom_symm_apply_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K M) :
+    mapAlgHom e.symm.toAlgHom (mapAlgHom e.toAlgHom ω) = ω := by
+  rw [← mapAlgHom_comp, AlgEquiv.symm_comp, mapAlgHom_id]
+
+/-- Pullback along an isomorphism undoes pullback along its inverse. -/
+@[simp]
+theorem mapAlgHom_apply_symm_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K L) :
+    mapAlgHom e.toAlgHom (mapAlgHom e.symm.toAlgHom ω) = ω := by
+  rw [← mapAlgHom_comp, AlgEquiv.comp_symm, mapAlgHom_id]
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
@@ -465,8 +478,8 @@ noncomputable def mapAlgEquiv (e : M ≃ₐ[K⸨X⸩] L) :
   invFun := mapAlgHom e.symm.toAlgHom
   map_add' := map_add _
   map_smul' := (mapAlgHom e.toAlgHom).map_smul'
-  left_inv ω := by rw [← mapAlgHom_comp, AlgEquiv.symm_comp, mapAlgHom_id]
-  right_inv ω := by rw [← mapAlgHom_comp, AlgEquiv.comp_symm, mapAlgHom_id]
+  left_inv := mapAlgHom_symm_apply_apply e
+  right_inv := mapAlgHom_apply_symm_apply e
 
 theorem mapAlgEquiv_apply (e : M ≃ₐ[K⸨X⸩] L) (ω : ContinuousKaehlerDifferential K M) :
     mapAlgEquiv e ω = mapAlgHom e.toAlgHom ω :=
@@ -584,8 +597,10 @@ noncomputable def congrLinearEquiv (e : L ≃ₐ[K⸨X⸩] L') :
 
 @[simp]
 theorem congrLinearEquiv_apply (e : L ≃ₐ[K⸨X⸩] L') (ω : ContinuousKaehlerDifferential K L) :
-    congrLinearEquiv e ω = mapAlgHom e.toAlgHom ω :=
-  (rfl)
+    congrLinearEquiv e ω = mapAlgHom e.toAlgHom ω := by
+  apply (equivSelf K L').injective
+  rw [equivSelf_mapAlgHom]
+  simp [congrLinearEquiv]
 
 @[simp]
 theorem congrLinearEquiv_symm (e : L ≃ₐ[K⸨X⸩] L') :
