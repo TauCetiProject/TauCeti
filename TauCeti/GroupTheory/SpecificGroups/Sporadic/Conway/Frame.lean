@@ -118,12 +118,17 @@ that contains the monomial subgroup and moves the frame class to every class of 
 whole group. -/
 theorem eq_top_of_monomialSubgroup_le {H : Subgroup Co0} (hH : monomialSubgroup ≤ H)
     (h : ∀ g : Co0, ∃ k ∈ H, Isometry.reductionHom leechLattice 2 k leechFrameClass =
-      Isometry.reductionHom leechLattice 2 g leechFrameClass) : H = ⊤ :=
+      Isometry.reductionHom leechLattice 2 g leechFrameClass) : H = ⊤ := by
   -- `Co₀` acts on `Λ / 2Λ` through reduction modulo two.
-  letI : MulAction Co0 (QuotSMulTop (2 : ℤ) leechLattice) :=
+  let : MulAction Co0 (QuotSMulTop (2 : ℤ) leechLattice) :=
     MulAction.compHom _ (Isometry.reductionHom leechLattice 2)
-  Subgroup.eq_top_of_stabilizer_le (x := leechFrameClass)
-    (fun g hg ↦ hH ((reductionHom_apply_leechFrameClass_eq_iff g).mp hg)) h
+  have hsmul (g : Co0) (c : QuotSMulTop (2 : ℤ) leechLattice) :
+      g • c = Isometry.reductionHom leechLattice 2 g c := by
+    rw [MulAction.compHom_smul_def, Module.End.smul_def]
+  refine Subgroup.eq_top_of_stabilizer_le (x := leechFrameClass) (fun g hg ↦ ?_) fun g ↦ ?_
+  · rw [MulAction.mem_stabilizer_iff, hsmul] at hg
+    exact hH ((reductionHom_apply_leechFrameClass_eq_iff g).mp hg)
+  · simpa only [hsmul] using h g
 
 end Co0
 
