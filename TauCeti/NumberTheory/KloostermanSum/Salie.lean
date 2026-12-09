@@ -215,9 +215,11 @@ theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F 
   exact hr
 
 /-- The quadratic Kloosterman sum vanishes when the product of the frequencies is a nonsquare. -/
-theorem kloostermanSum_quadraticChar_eq_zero_of_not_isSquare (hF : ringChar F ≠ 2)
+theorem kloostermanSum_quadraticChar_eq_zero_of_not_isSquare
     (ψ : AddChar F R) (a : F) (b : Fˣ) (hab : ¬IsSquare (a * b)) :
     kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ a b = 0 := by
+  by_cases hF : ringChar F = 2
+  · exact (hab (FiniteField.isSquare_of_char_two hF _)).elim
   rw [kloostermanSum_quadraticChar_eq hF, filter_eq_empty_iff.mpr, sum_empty, mul_zero]
   intro y _ hy
   apply hab
@@ -231,11 +233,15 @@ private theorem salie_filter_sq_eq_pair {y c : F} (hy : y ^ 2 = c) :
   simp [← hy, sq_eq_sq_iff_eq_or_eq_neg]
 
 /-- A nonzero square root of the discriminant gives the two terms of Salié's formula. -/
-theorem kloostermanSum_quadraticChar_eq_of_sq_eq (hF : ringChar F ≠ 2) (ψ : AddChar F R)
+theorem kloostermanSum_quadraticChar_eq_of_sq_eq (ψ : AddChar F R)
     (a : F) (b : Fˣ) {y : F} (hy : y ^ 2 = 4 * a * b) (hy₀ : y ≠ 0) :
     kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ a b =
       (quadraticChar F b : R) * gaussSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ *
         (ψ y + ψ (-y)) := by
+  by_cases hF : ringChar F = 2
+  · have htwo : (2 : F) = 0 := by simpa [hF] using (ringChar.Nat.cast_ringChar (R := F))
+    have hfour : (4 : F) = 0 := by rw [show (4 : F) = 2 * 2 by norm_num1, htwo, zero_mul]
+    simp [hfour, hy₀] at hy
   have hne : y ≠ -y := by
     intro h
     apply mul_ne_zero (Ring.two_ne_zero hF) hy₀
