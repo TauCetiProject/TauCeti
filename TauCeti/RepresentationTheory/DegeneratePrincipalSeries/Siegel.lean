@@ -377,8 +377,8 @@ theorem siegelDegeneratePrincipalSeries_apply_mul (v : F →*₀ ℝ≥0) (χ : 
   have hp : ((Subgroup.subgroupOfEquivOfLe (H.form.siegelParabolic_le F)).symm p :
       H.form.doubled.similitudeGroup F) = Subgroup.inclusion (H.form.siegelParabolic_le F) p :=
     Subtype.ext (by simp)
-  simpa [hp] using
-    f.val.property ((Subgroup.subgroupOfEquivOfLe (H.form.siegelParabolic_le F)).symm p) g
+  simpa [hp] using Representation.mem_coindV.1 f.val.property
+    ((Subgroup.subgroupOfEquivOfLe (H.form.siegelParabolic_le F)).symm p) g
 
 /-- The unitary similitude group acts on `I(χ, s)` by right translation. -/
 @[simp]
