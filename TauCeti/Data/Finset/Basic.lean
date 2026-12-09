@@ -10,6 +10,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Logic.Equiv.Fintype
 public import Mathlib.Algebra.Ring.Defs
+import Mathlib.Algebra.Ring.Commute
 public import Mathlib.Data.Finset.Interval
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finset.Prod
@@ -35,6 +36,7 @@ import TauCeti.Data.Set.PowersetCard
 * `TauCeti.card_even_card_finset` and `TauCeti.card_odd_card_finset` count the finsets of a
   nonempty finite type by the parity of their cardinality: each parity accounts for exactly half
   of them.
+* `Finset.filter_sq_eq_pair` identifies the square roots of a square with their two possible signs.
 * `Finset.filter_lt_eq_insert_of_forall_lt` splits the elements of a finite set after `s` into its
   first such element and the elements after a later point.
 * `Finset.convex_filter_erase_le` shows that the elements of a finite set up to a given point, once
@@ -227,6 +229,14 @@ theorem card_odd_card_finset {ι : Type*} [Finite ι] [Nonempty ι] :
 end TauCeti
 
 namespace Finset
+
+/-- The square roots of `c` in a finite commutative ring without zero divisors are `y` and
+`-y` whenever `y ^ 2 = c`. -/
+theorem filter_sq_eq_pair {R : Type*} [CommRing R] [NoZeroDivisors R] [Fintype R]
+    [DecidableEq R] {y c : R} (hy : y ^ 2 = c) :
+    univ.filter (fun z : R ↦ z ^ 2 = c) = {y, -y} := by
+  ext z
+  simp [← hy, sq_eq_sq_iff_eq_or_eq_neg]
 
 open scoped symmDiff
 
