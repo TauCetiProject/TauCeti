@@ -415,6 +415,30 @@ theorem vcomp_cast {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose
   subst hf₁ hg₁ hf₂ hg₂
   rfl
 
+/-- Tight composition respects heterogeneous equality of cells and equality of their boundaries. -/
+theorem vcomp_heq_of_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+    {a b c d e e' : D} {m₁ m₂ : PseudoDoubleCategoryStruct.Loose a b}
+    {n₁ n₂ : PseudoDoubleCategoryStruct.Loose c d}
+    {p₁ p₂ : PseudoDoubleCategoryStruct.Loose e e'}
+    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} {f₁' f₂' : c ⟶ e} {g₁' g₂' : d ⟶ e'}
+    {fh₁ : a ⟶ e} {gh₁ : b ⟶ e'} {fh₂ : a ⟶ e} {gh₂ : b ⟶ e'}
+    {α₁ : PseudoDoubleCategoryStruct.Cell m₁ n₁ f₁ g₁}
+    {β₁ : PseudoDoubleCategoryStruct.Cell n₁ p₁ f₁' g₁'}
+    {α₂ : PseudoDoubleCategoryStruct.Cell m₂ n₂ f₂ g₂}
+    {β₂ : PseudoDoubleCategoryStruct.Cell n₂ p₂ f₂' g₂'}
+    (hm : m₁ = m₂) (hn : n₁ = n₂) (hp : p₁ = p₂)
+    (hf₁ : f₁ = f₂) (hg₁ : g₁ = g₂) (hf₁' : f₁' = f₂') (hg₁' : g₁' = g₂')
+    (hα : α₁ ≍ α₂) (hβ : β₁ ≍ β₂)
+    (heq₁ : f₁ ≫ f₁' = fh₁) (heg₁ : g₁ ≫ g₁' = gh₁)
+    (heq₂ : f₂ ≫ f₂' = fh₂) (heg₂ : g₂ ≫ g₂' = gh₂) :
+    PseudoDoubleCategoryStruct.vcomp α₁ β₁ heq₁ heg₁ ≍
+      PseudoDoubleCategoryStruct.vcomp α₂ β₂ heq₂ heg₂ := by
+  subst hm hn hp hf₁ hg₁ hf₁' hg₁' heq₁ heg₁ heq₂ heg₂
+  obtain rfl := eq_of_heq hα
+  obtain rfl := eq_of_heq hβ
+  rfl
+
 /-- Tight composition is independent of the choice of composite frames and equality proofs, up to
 heterogeneous equality. -/
 theorem vcomp_heq_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
@@ -422,9 +446,40 @@ theorem vcomp_heq_vcomp {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : 
     {f₁ f₂ : a ⟶ e} {g₁ g₂ : b ⟶ e'}
     (α : Cell m n f g) (β : Cell n p f' g')
     (hf₁ : f ≫ f' = f₁) (hg₁ : g ≫ g' = g₁) (hf₂ : f ≫ f' = f₂) (hg₂ : g ≫ g' = g₂) :
-    vcomp α β hf₁ hg₁ ≍ vcomp α β hf₂ hg₂ := by
-  subst hf₁ hg₁ hf₂ hg₂
+    vcomp α β hf₁ hg₁ ≍ vcomp α β hf₂ hg₂ :=
+  vcomp_heq_of_heq rfl rfl rfl rfl rfl rfl rfl HEq.rfl HEq.rfl hf₁ hg₁ hf₂ hg₂
+
+/-- Loose composition respects heterogeneous equality of cells and equality of their boundaries. -/
+theorem hcomp_heq_of_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+    {a b c a' b' c' : D} {m₁ m₂ : PseudoDoubleCategoryStruct.Loose a b}
+    {n₁ n₂ : PseudoDoubleCategoryStruct.Loose b c}
+    {m₁' m₂' : PseudoDoubleCategoryStruct.Loose a' b'}
+    {n₁' n₂' : PseudoDoubleCategoryStruct.Loose b' c'}
+    {f₁ f₂ : a ⟶ a'} {g₁ g₂ : b ⟶ b'} {h₁ h₂ : c ⟶ c'}
+    {α₁ : PseudoDoubleCategoryStruct.Cell m₁ m₁' f₁ g₁}
+    {β₁ : PseudoDoubleCategoryStruct.Cell n₁ n₁' g₁ h₁}
+    {α₂ : PseudoDoubleCategoryStruct.Cell m₂ m₂' f₂ g₂}
+    {β₂ : PseudoDoubleCategoryStruct.Cell n₂ n₂' g₂ h₂}
+    (hm : m₁ = m₂) (hn : n₁ = n₂) (hm' : m₁' = m₂') (hn' : n₁' = n₂')
+    (hf : f₁ = f₂) (hg : g₁ = g₂) (hh : h₁ = h₂)
+    (hα : α₁ ≍ α₂) (hβ : β₁ ≍ β₂) :
+    PseudoDoubleCategoryStruct.hcomp α₁ β₁ ≍ PseudoDoubleCategoryStruct.hcomp α₂ β₂ := by
+  subst hm hn hm' hn' hf hg hh
+  obtain rfl := eq_of_heq hα
+  obtain rfl := eq_of_heq hβ
   rfl
+
+/-- Associator cells respect equality of their three loose arrows. -/
+theorem associator_heq_of_eq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategoryStruct.{u, v, w, x} D] {a b c d : D}
+    {m m' : PseudoDoubleCategoryStruct.Loose a b}
+    {n n' : PseudoDoubleCategoryStruct.Loose b c}
+    {p p' : PseudoDoubleCategoryStruct.Loose c d}
+    (hm : m = m') (hn : n = n') (hp : p = p') :
+    PseudoDoubleCategoryStruct.associator m n p ≍
+      PseudoDoubleCategoryStruct.associator m' n' p' := by
+  subst hm hn hp; rfl
 
 @[simp]
 theorem hcomp_cast {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
@@ -526,6 +581,32 @@ theorem comp_id {a b : D} {m n : Loose a b} (α : Globular m n) :
 theorem comp_assoc {a b : D} {m n p q : Loose a b}
     (α : Globular m n) (β : Globular n p) (γ : Globular p q) :
     Globular.comp (Globular.comp α β) γ = Globular.comp α (Globular.comp β γ) :=
+  PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
+
+/-- Associativity when a globular composite is followed by an arbitrary framed cell. -/
+@[simp]
+theorem comp_vcomp {a b c d : D} {m n p : Loose a b} {q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Globular m n) (β : Globular n p) (γ : Cell p q f g) :
+    vcomp (Globular.comp α β) γ (Category.id_comp _) (Category.id_comp _) =
+      vcomp α (vcomp β γ (Category.id_comp _) (Category.id_comp _))
+        (Category.id_comp _) (Category.id_comp _) :=
+  PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
+
+/-- Associativity when an arbitrary framed cell is followed by a globular composite. -/
+theorem vcomp_comp {a b c d : D} {m : Loose a b} {n p q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) (β : Globular n p) (γ : Globular p q) :
+    vcomp α (Globular.comp β γ) (Category.comp_id _) (Category.comp_id _) =
+      vcomp (vcomp α β (Category.comp_id _) (Category.comp_id _)) γ
+        (Category.comp_id _) (Category.comp_id _) :=
+  (PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _).symm
+
+/-- Associativity for a framed cell between two globular cells. -/
+theorem vcomp_assoc {a b c d : D} {m n : Loose a b} {p q : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Globular m n) (β : Cell n p f g) (γ : Globular p q) :
+    vcomp (vcomp α β (Category.id_comp _) (Category.id_comp _)) γ
+        (Category.comp_id _) (Category.comp_id _) =
+      vcomp α (vcomp β γ (Category.comp_id _) (Category.comp_id _))
+        (Category.id_comp _) (Category.id_comp _) :=
   PseudoDoubleCategory.vcomp_assoc α β γ _ _ _ _ _ _ _ _
 
 @[simp]

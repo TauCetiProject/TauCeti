@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.Ramsey.Basic
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Nat.Dist
+import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Combinatorics.Ramsey.SmallValues
 
 /-!
 # Schur's theorem from Ramsey numbers
@@ -23,12 +25,30 @@ all of the same colour. The Ramsey-property version `TauCeti.exists_add_eq_of_ra
 finiteness hypothesis on `κ`; for finite `κ`, combining it with
 `TauCeti.ramseyProp_iff_ramseyNumber_le` gives `TauCeti.exists_add_eq_of_ramseyNumber_le`.
 
+For one, two and three colours the bound becomes explicit. With one colour `1 + 1 = 2` is always a
+solution, and `N = 1` admits none. With two colours, `R(3, 3) = 6` gives a solution for `N ≥ 5`,
+and colouring `1, 4` and `2, 3` differently shows that `N = 4` is not enough, so `5` is the least
+such `N`. With three colours, `R(3, 3, 3) = 17` gives a solution for `N ≥ 16`, while the colouring
+of `1, …, 13` by the three sum-free classes `{1, 4, 10, 13}`, `{2, 3, 11, 12}` and `{5, …, 9}` has
+none; the largest `N` admitting a colouring without solutions, the Schur number of three colours, is
+`13`, but this file does not prove that `N = 14` already forces a solution.
+
 ## Main results
 
 * `TauCeti.exists_add_eq_of_ramseyProp`: Schur's theorem from the triangle Ramsey property on
   `N + 1` vertices, for any colour type `κ`.
 * `TauCeti.exists_add_eq_of_ramseyNumber_le`: Schur's theorem with the explicit bound
   `ramseyNumber (fun _ : κ ↦ 3) ≤ N + 1` for finite `κ`.
+* `TauCeti.forall_exists_add_eq_iff_of_card_eq_one`,
+  `TauCeti.forall_exists_add_eq_iff_of_card_eq_two`: with one colour every colouring of
+  `1, …, N` has a monochromatic solution exactly when `N ≥ 2`, and with two colours exactly when
+  `N ≥ 5`.
+* `TauCeti.exists_add_eq_of_card_le_two`, `TauCeti.exists_not_exists_add_eq_of_two_le_card`:
+  with at most two colours `N ≥ 5` forces a solution, and with at least two colours some colouring
+  of `1, …, 4` has none.
+* `TauCeti.exists_add_eq_of_card_le_three`, `TauCeti.exists_not_exists_add_eq_of_three_le_card`:
+  with at most three colours `N ≥ 16` forces a solution, and with at least three colours some
+  colouring of `1, …, 13` has none.
 
 ## References
 
@@ -37,6 +57,9 @@ finiteness hypothesis on `κ`; for finite `κ`, combining it with
   to `x + y = z`).
 * S. P. Radziszowski, *Small Ramsey numbers*, Electronic Journal of Combinatorics, Dynamic Survey
   DS1, §6.2, item (i), p. 58 (the Ramsey-number bound `R(3, …, 3) ≥ S + 2`).
+* R. E. Greenwood and A. M. Gleason, *Combinatorial relations and chromatic graphs*, Canadian
+  Journal of Mathematics 7 (1955), 1–7: the values `R(3, 3) = 6` and `R(3, 3, 3) = 17` used for the
+  explicit bounds.
 -/
 
 public section
@@ -78,5 +101,110 @@ theorem exists_add_eq_of_ramseyNumber_le {κ : Type*} [Finite κ] (c : ℕ → �
     (hN : ramseyNumber (fun _ : κ ↦ 3) ≤ N + 1) :
     ∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧ c x = c y ∧ c (x + y) = c x :=
   exists_add_eq_of_ramseyProp c N (ramseyProp_iff_ramseyNumber_le.2 hN)
+
+/-! ### One, two and three colours -/
+
+section SmallNumbersOfColours
+
+variable {κ κ' : Type*}
+
+/-- Composing a colouring with an injective map of colours does not change its monochromatic
+solutions of `x + y = z`. -/
+private theorem exists_add_eq_comp_iff {c : ℕ → κ'} {N : ℕ} {e : κ' → κ}
+    (he : Function.Injective e) :
+    (∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧ e (c x) = e (c y) ∧ e (c (x + y)) = e (c x)) ↔
+      ∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧ c x = c y ∧ c (x + y) = c x := by
+  simp only [he.eq_iff]
+
+/-- If some colouring `c : ℕ → Fin k` has no positive `x`, `y` with `x + y ≤ N` and `x`, `y`,
+`x + y` of one colour, then for any type `κ` of at least `k` colours, possibly infinite, some
+colouring `ℕ → κ` has none either. The hypothesis on `c` is stated over `Finset.Icc 1 N` so that
+it can be checked by `decide`. -/
+private theorem exists_not_exists_add_eq_of_le_card {k N : ℕ} (hκ : k ≤ ENat.card κ)
+    (c : ℕ → Fin k)
+    (hc : ∀ x ∈ Finset.Icc 1 N, ∀ y ∈ Finset.Icc 1 N, x + y ≤ N → c x = c y → c (x + y) ≠ c x) :
+    ∃ c : ℕ → κ, ¬∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧ c x = c y ∧ c (x + y) = c x := by
+  obtain ⟨e⟩ : Nonempty (Fin k ↪ κ) := by
+    rw [← Cardinal.toENat_mk, Cardinal.natCast_le_toENat] at hκ
+    simpa [← Cardinal.lift_mk_le'.{0}] using hκ
+  refine ⟨e ∘ c, fun h ↦ ?_⟩
+  obtain ⟨x, y, hx, hy, hxy, h₁, h₂⟩ := (exists_add_eq_comp_iff e.injective).1 h
+  exact hc x (Finset.mem_Icc.2 ⟨hx, by omega⟩) y (Finset.mem_Icc.2 ⟨hy, by omega⟩) hxy h₁ h₂
+
+/-- If `R(3, …, 3)` with `k` colours is at most `N + 1`, then every colouring with at most `k`
+colours has positive `x`, `y` with `x + y ≤ N` and `x`, `y`, `x + y` of one colour. -/
+private theorem exists_add_eq_of_card_le [Finite κ] {k N : ℕ} (hκ : Nat.card κ ≤ k)
+    (hN : ramseyNumber (fun _ : Fin k ↦ 3) ≤ N + 1) (c : ℕ → κ) :
+    ∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧ c x = c y ∧ c (x + y) = c x := by
+  let e : κ ↪ Fin k := (Finite.equivFin κ).toEmbedding.trans (Fin.castLEEmb hκ)
+  exact (exists_add_eq_comp_iff e.injective).1 (exists_add_eq_of_ramseyNumber_le (e ∘ c) N hN)
+
+/-- A colouring of `1, …, 4` in two colours, with classes `{1, 4}` and `{2, 3}`. -/
+private def schurColouringTwo (n : ℕ) : Fin 2 :=
+  match n with
+  | 2 | 3 => 1
+  | _ => 0
+
+/-- A colouring of `1, …, 13` in three colours, with the sum-free classes `{1, 4, 10, 13}`,
+`{2, 3, 11, 12}` and `{5, 6, 7, 8, 9}`. -/
+private def schurColouringThree (n : ℕ) : Fin 3 :=
+  match n with
+  | 2 | 3 | 11 | 12 => 1
+  | 5 | 6 | 7 | 8 | 9 => 2
+  | _ => 0
+
+/-- Some colouring with at least two colours has no positive `x`, `y` with `x + y ≤ 4` and `x`,
+`y`, `x + y` of one colour. -/
+theorem exists_not_exists_add_eq_of_two_le_card (hκ : 2 ≤ ENat.card κ) :
+    ∃ c : ℕ → κ, ¬∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ 4 ∧ c x = c y ∧ c (x + y) = c x :=
+  exists_not_exists_add_eq_of_le_card (k := 2) hκ schurColouringTwo (by decide)
+
+/-- Some colouring with at least three colours has no positive `x`, `y` with `x + y ≤ 13` and `x`,
+`y`, `x + y` of one colour. -/
+theorem exists_not_exists_add_eq_of_three_le_card (hκ : 3 ≤ ENat.card κ) :
+    ∃ c : ℕ → κ, ¬∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ 13 ∧ c x = c y ∧ c (x + y) = c x :=
+  exists_not_exists_add_eq_of_le_card (k := 3) hκ schurColouringThree (by decide)
+
+/-- **Schur's theorem in one colour**: every colouring with one colour has positive `x`, `y` with
+`x + y ≤ N` and `x`, `y`, `x + y` of one colour exactly when `N ≥ 2`. -/
+theorem forall_exists_add_eq_iff_of_card_eq_one (hκ : Nat.card κ = 1) {N : ℕ} :
+    (∀ c : ℕ → κ, ∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧ c x = c y ∧ c (x + y) = c x) ↔ 2 ≤ N := by
+  obtain ⟨_, ⟨k⟩⟩ := Nat.card_eq_one_iff_unique.1 hκ
+  refine ⟨fun h ↦ ?_, fun hN c ↦ ⟨1, 1, one_pos, one_pos, hN, rfl, Subsingleton.elim _ _⟩⟩
+  obtain ⟨x, y, hx, hy, hxy, -⟩ := h fun _ ↦ k
+  omega
+
+/-- **Schur's theorem in two colours**: since `R(3, 3) = 6`, every colouring with at most two
+colours has positive `x`, `y` with `x + y ≤ N` and `x`, `y`, `x + y` of one colour as soon as
+`N ≥ 5`. -/
+theorem exists_add_eq_of_card_le_two [Finite κ] (hκ : Nat.card κ ≤ 2) (c : ℕ → κ) {N : ℕ}
+    (hN : 5 ≤ N) : ∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧ c x = c y ∧ c (x + y) = c x :=
+  exists_add_eq_of_card_le hκ (by
+    rw [← Matrix.vecCons_const, ← Matrix.vec_single_eq_const, ramseyNumber_three_three]
+    omega) c
+
+/-- **Schur's theorem in two colours**, sharp form: every colouring with two colours has positive
+`x`, `y` with `x + y ≤ N` and `x`, `y`, `x + y` of one colour exactly when `N ≥ 5`. -/
+theorem forall_exists_add_eq_iff_of_card_eq_two (hκ : Nat.card κ = 2) {N : ℕ} :
+    (∀ c : ℕ → κ, ∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧ c x = c y ∧ c (x + y) = c x) ↔ 5 ≤ N := by
+  have : Finite κ := Nat.finite_of_card_ne_zero (by omega)
+  refine ⟨fun h ↦ ?_, fun hN c ↦ exists_add_eq_of_card_le_two hκ.le c hN⟩
+  by_contra hN
+  obtain ⟨c, hc⟩ := exists_not_exists_add_eq_of_two_le_card (κ := κ) <| by
+    simp [ENat.card_eq_coe_natCard, hκ]
+  obtain ⟨x, y, hx, hy, hxy, h⟩ := h c
+  exact hc ⟨x, y, hx, hy, by omega, h⟩
+
+/-- **Schur's theorem in three colours**: since `R(3, 3, 3) = 17`, every colouring with at most
+three colours has positive `x`, `y` with `x + y ≤ N` and `x`, `y`, `x + y` of one colour as soon
+as `N ≥ 16`. -/
+theorem exists_add_eq_of_card_le_three [Finite κ] (hκ : Nat.card κ ≤ 3) (c : ℕ → κ) {N : ℕ}
+    (hN : 16 ≤ N) : ∃ x y, 0 < x ∧ 0 < y ∧ x + y ≤ N ∧ c x = c y ∧ c (x + y) = c x :=
+  exists_add_eq_of_card_le hκ (by
+    rw [← Matrix.vecCons_const, ← Matrix.vecCons_const, ← Matrix.vec_single_eq_const,
+      ramseyNumber_three_three_three]
+    omega) c
+
+end SmallNumbersOfColours
 
 end TauCeti
