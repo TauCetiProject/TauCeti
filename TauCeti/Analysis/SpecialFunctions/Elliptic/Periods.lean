@@ -50,7 +50,7 @@ variable {L : PeriodPair} {f : ℂ → ℂ}
 /-- Every vector of the lattice is a period of an elliptic function. -/
 theorem IsEllipticFunction.lattice_le_periods (hf : L.IsEllipticFunction f) :
     L.lattice.toAddSubgroup ≤ Function.periods f :=
-  fun l hl ↦ hf.periodic l hl
+  fun l hl ↦ Function.mem_periods.mpr (hf.periodic l hl)
 
 /-- **The period lattice.** The periods of an elliptic function that is not constant off a
 discrete set are the lattice of a period pair `L'`, which may be larger than the lattice of
@@ -69,10 +69,11 @@ theorem IsEllipticFunction.exists_periodPair_periods_eq (hf : L.IsEllipticFuncti
 /-- The periods of the Weierstrass function `℘` are exactly the vectors of the lattice. -/
 @[simp] theorem periods_weierstrassP (L : PeriodPair) :
     Function.periods L.weierstrassP = L.lattice.toAddSubgroup := by
-  refine le_antisymm (fun p hp ↦ ?_) fun l hl ↦ L.periodic_weierstrassP ⟨l, hl⟩
+  refine le_antisymm (fun p hp ↦ ?_) fun l hl ↦
+    Function.mem_periods.mpr (L.periodic_weierstrassP ⟨l, hl⟩)
   by_contra hpL
   -- Translation by the period `p` carries the pole of order `2` at `0` to a pole at `p`.
-  have hcomp : L.weierstrassP ∘ (· + p) = L.weierstrassP := funext hp
+  have hcomp : L.weierstrassP ∘ (· + p) = L.weierstrassP := funext (Function.mem_periods.mp hp)
   have hord := meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt (f := L.weierstrassP)
     (c := p) (x := 0)
   rw [hcomp, zero_add, L.order_weierstrassP 0 (zero_mem _)] at hord

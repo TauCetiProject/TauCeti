@@ -35,17 +35,17 @@ variable {α β : Type*} [AddGroup α] {f : α → β} {p : α}
 
 /-- The **periods** of a function `f` on an additive group: the additive subgroup of the `p`
 with `f (z + p) = f z` for all `z`. -/
-@[expose] def periods (f : α → β) : AddSubgroup α where
+def periods (f : α → β) : AddSubgroup α where
   carrier := {p | Periodic f p}
   add_mem' := fun ha hb ↦ ha.add_period hb
   zero_mem' := fun z ↦ by rw [add_zero]
   neg_mem' := fun ha ↦ ha.neg
 
 /-- An element is a period of `f` exactly when `f` is periodic with that period. -/
-@[simp] theorem mem_periods : p ∈ periods f ↔ Periodic f p := Iff.rfl
+@[simp] theorem mem_periods : p ∈ periods f ↔ Periodic f p := (Iff.rfl)
 
 /-- The periods of `f`, as a set. -/
-theorem coe_periods (f : α → β) : (periods f : Set α) = {p | Periodic f p} := rfl
+theorem coe_periods (f : α → β) : (periods f : Set α) = {p | Periodic f p} := (rfl)
 
 /-- Every element is a period of a constant function. -/
 @[simp] theorem periods_const (c : β) : periods (fun _ : α ↦ c) = ⊤ :=
