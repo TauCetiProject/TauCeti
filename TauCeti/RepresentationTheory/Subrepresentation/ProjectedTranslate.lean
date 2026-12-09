@@ -23,8 +23,8 @@ The construction is the linear-algebra part of `New.Data.normalizedPoincare` in
 idempotent, use Mathlib's `Representation.IntertwiningMap.centralAlgebraMul` as the projection.
 
 An equivariant lift that intertwines endomorphisms of the source and target transports the
-corresponding translates. In the seesaw application, normalization cancels the unit seesaw
-constant while retaining the rational gain factor and group-order multiplier. The transport and
+corresponding translates. When `Θ ∘ P = c • B` with `c` a unit, rescaling by `a * c⁻¹` cancels
+`c`, so the transported translate is `a` times the translate of `B`. The transport and
 cancellation follow `New.Data.lowerChain_goodProjTranslate_apply` in
 `New/UpperBound/Size/ArchimedeanSize.lean` and `New.Data.exists_lowerChain_poincare_eq` in
 `New/Reduction/ShortAndEnough.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1), as used in
@@ -78,8 +78,10 @@ theorem normalizedProjectedTranslate_mul (e : ρ.IntertwiningMap ρ) (P : V →�
 
 end Semiring
 
-/-- A lift `Θ` intertwining the endomorphisms `e` and `d` transports the normalized projected
-translate into the corresponding scaled translated composite in the terminal representation. -/
+/-- A lift `Θ` intertwining the endomorphisms `e` and `d` transports normalized projected
+translates into the target representation `σ`: composed with the inclusion of `e.range` and with
+`Θ`, the normalized translate at scale `s` is `s • d.translateComp (Θ ∘ P) g`, that is
+`u ↦ s • d (σ g (Θ (P u)))`. -/
 theorem comp_normalizedProjectedTranslate_of_comp_eq
     {A G U V W : Type*} [CommSemiring A] [Monoid G]
     [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
