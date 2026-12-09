@@ -28,6 +28,7 @@ the unit circle `Circle` of `ℂ`, through the homeomorphism induced by `t ↦ e
 ## Main definitions
 
 * `TauCeti.FlatTorus.circleMk`: the projection `ℝ → ℝ / ℤ` onto the flat circle.
+* `TauCeti.FlatTorus.circleMkMap`: the projection as a continuous map.
 * `TauCeti.FlatTorus.homeomorphCircle`: the homeomorphism of the flat circle with the unit circle
   `Circle`, induced by `t ↦ exp (2πit)`.
 
@@ -75,6 +76,14 @@ theorem circleMk_def (t : ℝ) : circleMk t = mk (EuclideanSpace.single 0 t) :=
 theorem continuous_circleMk : Continuous circleMk :=
   continuous_mk.comp (Isometry.of_dist_eq fun s t ↦
     PiLp.dist_single_same 2 (fun _ : Fin 1 ↦ ℝ) 0 s t).continuous
+
+/-- The projection `π : ℝ → S¹` as a continuous map. -/
+def circleMkMap : C(ℝ, FlatTorus 1) :=
+  ⟨circleMk, continuous_circleMk⟩
+
+@[simp]
+theorem coe_circleMkMap : ⇑circleMkMap = circleMk :=
+  (rfl)
 
 theorem circleMk_surjective : Surjective circleMk := fun b ↦ by
   obtain ⟨x, rfl⟩ := mk_surjective b

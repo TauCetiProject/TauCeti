@@ -170,15 +170,9 @@ private theorem translateLift_apply (t : ℝ) :
     translateLift hδ q t = liftPoint hδ q (baseLift_add_mem q t) :=
   (rfl)
 
-/-- The projection `ℝ → S¹` as a continuous map. -/
-private def circleMkMap : C(ℝ, FlatTorus 1) :=
-  ⟨circleMk, continuous_circleMk⟩
-
-private theorem isQuotientMap_circleMkMap : IsQuotientMap circleMkMap :=
-  isQuotientMap_circleMk
-
 private theorem factorsThrough_translateLift :
     FactorsThrough (translateLift hδ q) circleMkMap := fun s t h ↦ by
+  rw [coe_circleMkMap] at h
   obtain ⟨n, rfl⟩ := circleMk_eq_circleMk_iff.1 h
   rw [translateLift_apply, translateLift_apply]
   refine liftPoint_eq_liftPoint hδ q (funext fun i ↦ ?_)
@@ -186,14 +180,15 @@ private theorem factorsThrough_translateLift :
 
 /-- The homotopy inverse of evaluation at the first vertex: `π t ↦ π ∘ (y - y₀ + t)`. -/
 private def cutSection : C(FlatTorus 1, pathComponent q) :=
-  isQuotientMap_circleMkMap.lift (translateLift hδ q) (factorsThrough_translateLift hδ q)
+  IsQuotientMap.lift (coe_circleMkMap ▸ isQuotientMap_circleMk) (translateLift hδ q)
+    (factorsThrough_translateLift hδ q)
 
 private theorem cutSection_circleMk (t : ℝ) :
     cutSection hδ q (circleMk t) = liftPoint hδ q (baseLift_add_mem q t) := by
-  have h := ContinuousMap.congr_fun (isQuotientMap_circleMkMap.lift_comp (translateLift hδ q)
+  have h := ContinuousMap.congr_fun (IsQuotientMap.lift_comp
+    (coe_circleMkMap ▸ isQuotientMap_circleMk) (translateLift hδ q)
     (factorsThrough_translateLift hδ q)) t
-  rw [ContinuousMap.comp_apply] at h
-  exact h
+  simpa only [cutSection, ContinuousMap.comp_apply, coe_circleMkMap, translateLift_apply] using h
 
 /-- Evaluation at the first vertex on the path component of `q`. -/
 private def cutEval : C(pathComponent q, FlatTorus 1) :=
@@ -259,25 +254,33 @@ private theorem factorsThrough_segmentLift :
   simp only [comp_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   rw [hi, circleMk_add_intCast]
 
+/-- The straight-line homotopy, descended to the interval times the path component of `q`. -/
+private def cutHomotopyMap : C(I × pathComponent q, pathComponent q) :=
+  (isQuotientMap_prodCompactLiftsProj hδ q).lift (segmentLift hδ q)
+    (factorsThrough_segmentLift hδ q)
+
+private theorem cutHomotopyMap_compactLiftsProj (u : I) (y : compactLifts q) :
+    cutHomotopyMap hδ q (u, compactLiftsProj hδ q y) = segmentLift hδ q (u, y) := by
+  have h := ContinuousMap.congr_fun ((isQuotientMap_prodCompactLiftsProj hδ q).lift_comp
+    (segmentLift hδ q) (factorsThrough_segmentLift hδ q)) (u, y)
+  rw [ContinuousMap.comp_apply, prodCompactLiftsProj_apply] at h
+  rw [cutHomotopyMap, h]
+
 /-- The homotopy from the identity of the path component of `q` to the composite of evaluation at
 the first vertex with its homotopy inverse. -/
 private def cutHomotopy :
     ContinuousMap.Homotopy (.id (pathComponent q)) ((cutSection hδ q).comp (cutEval q)) where
-  toContinuousMap := (isQuotientMap_prodCompactLiftsProj hδ q).lift (segmentLift hδ q)
-    (factorsThrough_segmentLift hδ q)
+  toContinuousMap := cutHomotopyMap hδ q
   map_zero_left x := by
     obtain ⟨y, rfl⟩ := surjective_compactLiftsProj hδ q x
-    refine (ContinuousMap.congr_fun ((isQuotientMap_prodCompactLiftsProj hδ q).lift_comp
-      (segmentLift hδ q) (factorsThrough_segmentLift hδ q)) (0, y)).trans ?_
-    rw [segmentLift_apply, ContinuousMap.id_apply, compactLiftsProj_apply]
+    rw [ContinuousMap.toFun_eq_coe, cutHomotopyMap_compactLiftsProj, segmentLift_apply,
+      ContinuousMap.id_apply, compactLiftsProj_apply]
     refine liftPoint_eq_liftPoint hδ q (funext fun i ↦ ?_)
     simp
   map_one_left x := by
     obtain ⟨y, rfl⟩ := surjective_compactLiftsProj hδ q x
-    refine (ContinuousMap.congr_fun ((isQuotientMap_prodCompactLiftsProj hδ q).lift_comp
-      (segmentLift hδ q) (factorsThrough_segmentLift hδ q)) (1, y)).trans ?_
-    rw [ContinuousMap.comp_apply, compactLiftsProj_apply, cutEval_liftPoint,
-      cutSection_circleMk, segmentLift_apply]
+    rw [ContinuousMap.toFun_eq_coe, cutHomotopyMap_compactLiftsProj, ContinuousMap.comp_apply,
+      compactLiftsProj_apply, cutEval_liftPoint, cutSection_circleMk, segmentLift_apply]
     refine liftPoint_eq_liftPoint hδ q (funext fun i ↦ ?_)
     simp
 
