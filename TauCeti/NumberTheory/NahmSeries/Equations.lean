@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.NumberTheory.Real.GoldenRatio
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # Nahm equations and the Nahm discriminant
@@ -58,12 +59,15 @@ solution of the unsigned equations of a positive definite integral matrix is non
 * `TauCeti.nahmDiscriminant_eq_mul_det_nahmHessian`, `TauCeti.posDef_nahmHessian`,
   `TauCeti.nahmDiscriminant_pos`: the discriminant on the open unit cube is a positive multiple
   of `det H`, and is positive for a positive definite integral matrix.
+* `TauCeti.posDef_nahmHessian_of_posSemidef`: on the open unit cube `H` is positive definite
+  already for positive semidefinite `A`.
 * `TauCeti.NahmEq.toNondegenerateNahmSolution`: a solution of the unsigned equations of a
   positive definite integral matrix is a nondegenerate signed solution.
 
 The file closes with the rank-one examples: `x = 1 / 2` for `A = 1`, the golden solution
-`x = φ⁻¹` for `A = 2` with `δ = φ + 2`, and solutions over `ZMod 5` that distinguish the signed
-from the unsigned equations and show that a solution can be degenerate.
+`x = φ⁻¹` for `A = 2` with `δ = φ + 2`, the solution `x = 1 - φ⁻¹ = φ⁻²` for `A = 1 / 2`, and
+solutions over `ZMod 5` that distinguish the signed from the unsigned equations and show that a
+solution can be degenerate.
 
 ## References
 
@@ -325,6 +329,13 @@ theorem posDef_nahmHessian {A : Matrix ι ι ℝ} (hA : A.PosDef) {x : ι → �
     (hx : ∀ i, 0 ≤ x i ∧ x i ≤ 1) : (nahmHessian A x).PosDef :=
   hA.add_posSemidef <| PosSemidef.diagonal fun i ↦ div_nonneg (hx i).1 (sub_nonneg.2 (hx i).2)
 
+omit [Fintype ι] in
+/-- On the open unit cube `H = A + diag (x / (1 - x))` is positive definite when `A` is positive
+semidefinite. -/
+theorem posDef_nahmHessian_of_posSemidef {A : Matrix ι ι ℝ} (hA : A.PosSemidef) {x : ι → ℝ}
+    (hx : ∀ i, 0 < x i ∧ x i < 1) : (nahmHessian A x).PosDef :=
+  PosDef.posSemidef_add hA <| PosDef.diagonal fun i ↦ div_pos (hx i).1 (sub_pos.2 (hx i).2)
+
 /-- On the closed unit cube `det H > 0` when `A` is positive definite. -/
 theorem det_nahmHessian_pos {A : Matrix ι ι ℝ} (hA : A.PosDef) {x : ι → ℝ}
     (hx : ∀ i, 0 ≤ x i ∧ x i ≤ 1) : 0 < (nahmHessian A x).det :=
@@ -468,11 +479,21 @@ theorem nahmEq_two_goldenRatio_inv : NahmEq !![(2 : ℝ)] fun _ ↦ φ⁻¹ := b
   refine ⟨fun _ ↦ ⟨inv_pos.2 Real.goldenRatio_pos,
     inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio⟩, fun i ↦ ?_⟩
   fin_cases i
-  -- `φ` is reducible to `(1 + √5) / 2`; argue from `φ ^ 2 = φ + 1` for an opaque `t` instead.
-  have key (t : ℝ) (ht : t ^ 2 = t + 1) (h0 : t ≠ 0) : 1 - t⁻¹ = t⁻¹ ^ 2 := by
-    field_simp
-    linear_combination ht
-  simpa [Real.rpow_two] using key φ Real.goldenRatio_sq Real.goldenRatio_ne_zero
+  simpa [Real.rpow_two] using inv_goldenRatio_sq.symm
+
+/-- For `A = 1 / 2` the unsigned Nahm equation `1 - x = x ^ (1 / 2)` has the solution
+`x = 1 - φ⁻¹ = φ⁻²`, whose square root is `φ⁻¹`. -/
+theorem nahmEq_half_one_sub_goldenRatio_inv : NahmEq !![(1 / 2 : ℝ)] fun _ ↦ 1 - φ⁻¹ := by
+  have h0 : 0 < φ⁻¹ := inv_pos.2 Real.goldenRatio_pos
+  -- The square root of `1 - φ⁻¹ = φ⁻¹ ^ 2` is `φ⁻¹`.
+  have hsqrt : (1 - φ⁻¹) ^ (1 / 2 : ℝ) = φ⁻¹ := by
+    rw [← inv_goldenRatio_sq, ← Real.sqrt_eq_rpow, Real.sqrt_sq h0.le]
+  refine ⟨fun _ ↦ ⟨sub_pos.2 (inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio),
+    sub_lt_self 1 h0⟩, fun i ↦ ?_⟩
+  fin_cases i
+  simp only [Fin.prod_univ_one, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_fin_one]
+  rw [hsqrt]
+  ring
 
 /-- The Nahm discriminant of `A = 2` at the golden solution `z = φ⁻¹` is `φ + 2 = (5 + √5) / 2`;
 in particular it differs from `det A = 2`. -/
