@@ -74,7 +74,7 @@ private theorem wordLift_base (s : S₀) (a : A) :
   | add x y hx hy => simp only [mul_add, map_add, hx, hy]
   | homogeneous n a =>
     rw [← G.coe_pieceLeftModule_smul s a]
-    exact (wordLift_piece G h n (s • a)).trans ((h.quadraticWordLift_base n s a).trans
+    exact (wordLift_piece G h n (s • a)).trans ((h.quadraticWordLift_smul n s a).trans
       (congrArg (G.quadraticCoverBase s * ·) (wordLift_piece G h n a).symm))
 
 private theorem wordLift_letter (v : V₁) (a : A) :

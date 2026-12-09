@@ -181,7 +181,7 @@ def IsRightKoszul.quadraticWordLift (h : G.IsRightKoszul)
       adjacent_succ_upper G h n (G.firstLetterTmul v a)
 
 /-- Each homogeneous lift intertwines the left action of the possibly noncentral base. -/
-@[simp] theorem IsRightKoszul.quadraticWordLift_base (h : G.IsRightKoszul)
+@[simp] theorem IsRightKoszul.quadraticWordLift_smul (h : G.IsRightKoszul)
     (n : ℕ) (s : S₀) (a : G.piece (n : ℤ)) :
     DFunLike.coe (F := no_index (_)) (h.quadraticWordLift n) (s • a) =
       G.quadraticCoverBase s * h.quadraticWordLift n a := by
