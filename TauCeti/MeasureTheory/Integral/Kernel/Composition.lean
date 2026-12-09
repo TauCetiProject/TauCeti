@@ -29,6 +29,12 @@ the complete space `C(X × X, 𝕜)`, so the integral equation `s = k + k ⋆ s`
 solution `s`, the resolvent kernel of `k`. The same `s` solves `s = k + s ⋆ k`, since `k + s ⋆ k`
 is again a fixed point, by associativity (`TauCeti.exists_eq_add_kernelComp`).
 
+**Matrices of kernels.** A `κ × κ` matrix of kernels on `X`, for a finite discrete `κ`, is a single
+kernel on `X × κ`. For the product of `μ` and the counting measure on `κ`, composing such kernels
+is multiplying the matrices, with entries composed by `⋆` over `X`
+(`TauCeti.kernelComp_prod_count_apply`). So the Neumann series of a small kernel also solves the
+matrix integral equations.
+
 ## References
 
 * F. Riesz and B. Sz.-Nagy, *Functional Analysis*, Ungar, 1955, §§66–67 (Neumann series of
@@ -131,6 +137,20 @@ theorem kernelComp_sub_right (a b c : C(X × X, 𝕜)) :
   exact integral_sub (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 
+/-- Kernel composition distributes over finite sums in the left kernel. -/
+theorem kernelComp_sum_left {ι : Type*} (t : Finset ι) (a : ι → C(X × X, 𝕜)) (b : C(X × X, 𝕜)) :
+    kernelComp μ (∑ i ∈ t, a i) b = ∑ i ∈ t, kernelComp μ (a i) b := by
+  ext p
+  simp only [kernelComp_apply, ContinuousMap.sum_apply, Finset.sum_mul]
+  exact integral_finsetSum _ fun i _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)
+
+/-- Kernel composition distributes over finite sums in the right kernel. -/
+theorem kernelComp_sum_right {ι : Type*} (a : C(X × X, 𝕜)) (t : Finset ι) (b : ι → C(X × X, 𝕜)) :
+    kernelComp μ a (∑ i ∈ t, b i) = ∑ i ∈ t, kernelComp μ a (b i) := by
+  ext p
+  simp only [kernelComp_apply, ContinuousMap.sum_apply, Finset.mul_sum]
+  exact integral_finsetSum _ fun i _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)
+
 /-- The sup norm of a composed kernel is at most `‖a‖ ‖b‖ μ(X)`. -/
 theorem norm_kernelComp_le (a b : C(X × X, 𝕜)) :
     ‖kernelComp μ a b‖ ≤ ‖a‖ * ‖b‖ * μ.real univ :=
@@ -187,5 +207,69 @@ theorem exists_eq_add_kernelComp (k : C(X × X, 𝕜)) (hk : ‖k‖ * μ.real u
   refine ⟨s, hs, (hΦ.fixedPoint_unique (x := k + kernelComp μ s k) ?_).symm⟩
   simp only [IsFixedPt, Φ, kernelComp_add_right, ← kernelComp_assoc, hks, kernelComp_sub_left]
   abel
+
+/-- **Composition of matrices of kernels.** On `X × κ`, for a finite discrete `κ` with the product
+of `μ` and the counting measure, the composition of two kernels is the product of the matrices of
+kernels on `X` they define, with entries composed over `X`:
+`(a ⋆ b)((x, i), (y, j)) = ∑_c ∫ a((x, i), (z, c)) b((z, c), (y, j)) dμ(z)`. -/
+theorem kernelComp_prod_count_apply {κ : Type*} [Fintype κ] [TopologicalSpace κ]
+    [DiscreteTopology κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+    (a b : C((X × κ) × (X × κ), 𝕜)) (p q : X × κ) :
+    kernelComp (μ.prod Measure.count) a b (p, q) =
+      ∑ c, ∫ z, a (p, (z, c)) * b ((z, c), q) ∂μ := by
+  rw [kernelComp_apply, integral_prod _ (Continuous.integrable_of_compactSpace (by fun_prop)),
+    ← integral_finsetSum _ fun c _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)]
+  refine integral_congr_ae (.of_forall fun z ↦ ?_)
+  simp [integral_fintype]
+
+/-- **Neumann series of a small matrix of kernels.** Let `a` be a `κ × κ` matrix of continuous
+kernels, `κ` finite, with `‖a k l‖ ≤ c` and `c · #κ · μ(X) < 1`. The matrix integral equations
+`s = a + a ⋆ s` and `s = a + s ⋆ a`, with entries `s k l = a k l + ∑ⱼ a k j ⋆ s j l` and
+`s k l = a k l + ∑ⱼ s k j ⋆ a j l`, have a common continuous solution. It is the Neumann series
+of the single kernel on `X × κ` defined by `a`, for the product of `μ` and the counting measure
+(`TauCeti.exists_eq_add_kernelComp`, `TauCeti.kernelComp_prod_count_apply`). -/
+theorem exists_eq_add_sum_kernelComp {κ : Type*} [Fintype κ] (a : κ → κ → C(X × X, 𝕜)) {c : ℝ}
+    (hac : ∀ k l, ‖a k l‖ ≤ c) (hc : c * Fintype.card κ * μ.real univ < 1) :
+    ∃ s : κ → κ → C(X × X, 𝕜), (∀ k l, s k l = a k l + ∑ j, kernelComp μ (a k j) (s j l)) ∧
+      ∀ k l, s k l = a k l + ∑ j, kernelComp μ (s k j) (a j l) := by
+  rcases isEmpty_or_nonempty κ with hκ | ⟨⟨k₀⟩⟩
+  · exact ⟨a, fun k ↦ isEmptyElim k, fun k ↦ isEmptyElim k⟩
+  have hc0 : 0 ≤ c := (norm_nonneg _).trans (hac k₀ k₀)
+  -- The matrix `a` is a single continuous kernel `k` on `X × κ`, for the discrete topology on `κ`.
+  let : TopologicalSpace κ := ⊥
+  have : DiscreteTopology κ := ⟨rfl⟩
+  let : MeasurableSpace κ := ⊤
+  have : MeasurableSingletonClass κ := ⟨fun _ ↦ trivial⟩
+  set ν : Measure (X × κ) := μ.prod Measure.count
+  have hkc : Continuous fun p : (X × κ) × (X × κ) ↦ a p.1.2 p.2.2 (p.1.1, p.2.1) :=
+    ((continuous_prod_of_discrete_right (f := fun q : (X × X) × (κ × κ) ↦ a q.2.1 q.2.2 q.1)).2
+      fun ij ↦ (a ij.1 ij.2).continuous).comp (Homeomorph.prodProdProdComm X κ X κ).continuous
+  let k : C((X × κ) × (X × κ), 𝕜) := ⟨_, hkc⟩
+  have hk1 : ‖k‖ * ν.real univ < 1 := by
+    have hν : ν.real univ = μ.real univ * Fintype.card κ := by
+      simp [ν, measureReal_def, ← univ_prod_univ, Measure.prod_prod, ENNReal.toReal_mul]
+    calc ‖k‖ * ν.real univ ≤ c * ν.real univ :=
+          mul_le_mul_of_nonneg_right ((ContinuousMap.norm_le _ hc0).2 fun p ↦
+            ((a _ _).norm_coe_le_norm _).trans (hac _ _)) measureReal_nonneg
+      _ < 1 := by rw [hν, ← mul_assoc, mul_right_comm]; exact hc
+  obtain ⟨s, hs₁, hs₂⟩ := exists_eq_add_kernelComp ν k hk1
+  -- The entries of `s`, and those of composed kernels on `X × κ`.
+  let entry (b : C((X × κ) × (X × κ), 𝕜)) (i j : κ) : C(X × X, 𝕜) :=
+    b.comp ⟨fun p ↦ ((p.1, i), (p.2, j)), by fun_prop⟩
+  have hentry (b b' : C((X × κ) × (X × κ), 𝕜)) (i j : κ) :
+      entry (kernelComp ν b b') i j = ∑ d, kernelComp μ (entry b i d) (entry b' d j) := by
+    ext p
+    simp only [entry, ContinuousMap.comp_apply, ContinuousMap.coe_mk, ν]
+    rw [kernelComp_prod_count_apply, ContinuousMap.sum_apply]
+    simp only [kernelComp_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  have hadd (b b' : C((X × κ) × (X × κ), 𝕜)) (i j : κ) :
+      entry (b + b') i j = entry b i j + entry b' i j :=
+    ContinuousMap.add_comp _ _ _
+  have hka (i j : κ) : entry k i j = a i j := ContinuousMap.ext fun _ ↦ rfl
+  refine ⟨entry s, fun i j ↦ ?_, fun i j ↦ ?_⟩
+  · conv_lhs => rw [hs₁]
+    simp only [hadd, hentry, hka]
+  · conv_lhs => rw [hs₂]
+    simp only [hadd, hentry, hka]
 
 end TauCeti

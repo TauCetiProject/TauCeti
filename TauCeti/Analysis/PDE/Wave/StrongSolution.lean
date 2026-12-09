@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Wave.WeakSolution
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Basic
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 import TauCeti.Analysis.Distribution.TemperedDistribution.Integral
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp

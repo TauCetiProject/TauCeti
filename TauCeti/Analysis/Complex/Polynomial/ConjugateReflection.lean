@@ -1,0 +1,94 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Polynomial.Basic
+-- Proof-only: the values, roots and root multiplicities of reflected polynomials.
+import TauCeti.Algebra.Polynomial.Reverse
+
+/-!
+# The conjugate reflection of a complex polynomial
+
+For a complex polynomial `P` of degree at most `N`, the conjugate reflection
+`reflect N (P.map conj)` is the polynomial `X ^ N * conj (P ((conj X)⁻¹))`. This file computes its
+values at nonzero points and the root multiplicities of `q * reflect N (q.map conj)`. It also
+records the symmetry of the coefficients and of the roots of a polynomial that is equal to its
+conjugate reflection.
+
+## Main statements
+
+* `Polynomial.eval_reflect_map_conj`: for `P.natDegree ≤ N` and `x ≠ 0`, the conjugate reflection
+  takes the value `x ^ N * conj (P ((conj x)⁻¹))` at `x`.
+* `Polynomial.rootMultiplicity_mul_reflect_map_conj`: for `q.natDegree ≤ N` and `α ≠ 0`, the
+  multiplicity of `α` as a root of `q * reflect N (q.map conj)` is the sum of the multiplicities
+  of `α` and `(conj α)⁻¹` as roots of `q`.
+* `Polynomial.C_mul_mul_reflect_map_conj`: replacing `q` by `C c * q` multiplies
+  `q * reflect N (q.map conj)` by `C (c * conj c)`.
+* `Polynomial.coeff_sub_eq_conj_coeff_of_reflect_map_conj_eq`: if `reflect N (P.map conj) = P`,
+  then `P.coeff (N - i) = conj (P.coeff i)` for `i ≤ N`.
+* `Polynomial.isRoot_inv_conj_of_reflect_map_conj_eq`: if moreover `P.natDegree ≤ N`, then the
+  roots of `P` come in pairs `ζ`, `(conj ζ)⁻¹`.
+-/
+
+public section
+
+open ComplexConjugate
+
+namespace Polynomial
+
+/-- For a complex polynomial `P` of degree at most `N` and `x ≠ 0`, the conjugate reflection
+`reflect N (P.map conj)` takes the value `x ^ N * conj (P ((conj x)⁻¹))` at `x`. -/
+theorem eval_reflect_map_conj {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N) {x : ℂ}
+    (hx : x ≠ 0) :
+    (reflect N (P.map (starRingEnd ℂ))).eval x = x ^ N * conj (P.eval (conj x)⁻¹) := by
+  have h := eval_reflect_comp_X_sub_C (a₀ := 0) (d := N) (P := P.map (starRingEnd ℂ))
+    (by rwa [natDegree_map]) hx
+  simp only [C_0, sub_zero, comp_X] at h
+  rw [h, ← eval_map_apply, map_inv₀, starRingEnd_self_apply]
+
+/-- For `q` of degree at most `N` and `α ≠ 0`, the multiplicity of `α` as a root of
+`q * reflect N (q.map conj)` is the sum of the multiplicities of `α` and `(conj α)⁻¹` as roots
+of `q`. -/
+theorem rootMultiplicity_mul_reflect_map_conj {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) {α : ℂ}
+    (hα : α ≠ 0) :
+    (q * reflect N (q.map (starRingEnd ℂ))).rootMultiplicity α =
+      q.rootMultiplicity α + q.rootMultiplicity (conj α)⁻¹ := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  have hr : reflect N (q.map (starRingEnd ℂ)) ≠ 0 := by
+    rw [Ne, reflect_eq_zero_iff]
+    exact Polynomial.map_ne_zero hq0
+  rw [rootMultiplicity_mul (mul_ne_zero hq0 hr),
+    rootMultiplicity_reflect_eq_inv _ (by rwa [natDegree_map]) hα,
+    eq_rootMultiplicity_map (starRingEnd ℂ).injective (conj α)⁻¹, map_inv₀, starRingEnd_self_apply]
+
+/-- Replacing `q` by `C c * q` multiplies `q * reflect N (q.map conj)` by `C (c * conj c)`. -/
+theorem C_mul_mul_reflect_map_conj (N : ℕ) (c : ℂ) (q : ℂ[X]) :
+    C c * q * reflect N ((C c * q).map (starRingEnd ℂ)) =
+      C (c * conj c) * (q * reflect N (q.map (starRingEnd ℂ))) := by
+  rw [Polynomial.map_mul, map_C, reflect_C_mul, C_mul]
+  ring
+
+/-- A complex polynomial `P` with `reflect N (P.map conj) = P` has
+`P.coeff (N - i) = conj (P.coeff i)` for `i ≤ N`. -/
+theorem coeff_sub_eq_conj_coeff_of_reflect_map_conj_eq {N : ℕ} {P : ℂ[X]}
+    (h : reflect N (P.map (starRingEnd ℂ)) = P) {i : ℕ} (hi : i ≤ N) :
+    P.coeff (N - i) = conj (P.coeff i) := by
+  conv_lhs => rw [← h]
+  rw [coeff_reflect, revAt_le (Nat.sub_le N i), Nat.sub_sub_self hi, coeff_map]
+
+/-- The roots of a complex polynomial `P` of degree at most `N` with
+`reflect N (P.map conj) = P` come in pairs `ζ`, `(conj ζ)⁻¹`. -/
+theorem isRoot_inv_conj_of_reflect_map_conj_eq {N : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ N)
+    (h : reflect N (P.map (starRingEnd ℂ)) = P) {ζ : ℂ} (hζ : P.IsRoot ζ) :
+    P.IsRoot (conj ζ)⁻¹ := by
+  rcases eq_or_ne ζ 0 with rfl | hζ0
+  · simpa using hζ
+  rw [← h, isRoot_reflect_inv_iff _ (by rwa [natDegree_map]) ((_root_.map_ne_zero _).2 hζ0),
+    isRoot_map_iff (starRingEnd ℂ).injective]
+  exact hζ
+
+end Polynomial

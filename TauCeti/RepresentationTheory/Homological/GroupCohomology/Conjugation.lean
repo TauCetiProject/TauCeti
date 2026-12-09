@@ -23,6 +23,8 @@ For a normal subgroup `N`, conjugation preserves `N`, so every `g ∈ G` acts on
 `TauCeti.groupCohomology.conjNormalMap N A g n` is the map induced by `n ↦ g⁻¹ n g` on `N` and by
 `A.ρ g` on coefficients (`TauCeti.groupCohomology.conjNormalCoeff`), and
 `TauCeti.groupCohomology.conjNormalRepresentation N A n` makes `Hⁿ(N, A)` a representation of `G`.
+On one-cocycles, `g` acts by `f ↦ (n ↦ g • f(g⁻¹ n g))`
+(`TauCeti.groupCohomology.conjNormalMap_H1π_apply`).
 -/
 
 open CategoryTheory Rep
@@ -193,5 +195,14 @@ public noncomputable def conjNormalRepresentation (n : ℕ) :
 public theorem conjNormalRepresentation_apply (n : ℕ) (g : G) :
     conjNormalRepresentation N A n g = (conjNormalMap N A g n).hom :=
   (rfl)
+
+variable {N A} in
+/-- On the class of a one-cocycle `f`, `g ∈ G` acts by `n ↦ g • f(g⁻¹ n g)`. -/
+@[simp]
+public theorem conjNormalMap_H1π_apply (g : G) (f : cocycles₁ (res N.subtype A)) :
+    conjNormalMap N A g 1 (H1π _ f) =
+      H1π _ (mapCocycles₁ (MulAut.conjNormal g⁻¹).toMonoidHom (conjNormalCoeff N A g) f) := by
+  rw [conjNormalMap_def]
+  exact H1π_comp_map_apply _ _ f
 
 end TauCeti.groupCohomology

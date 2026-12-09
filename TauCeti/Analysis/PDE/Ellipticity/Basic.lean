@@ -32,7 +32,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
 * `TauCeti.PDE.UniformlyEllipticOn`: uniform lower and upper ellipticity bounds on a set.
 * `TauCeti.PDE.ellipticCLMSet`: the operators on Euclidean space elliptic with given constants,
   a closed convex set (`TauCeti.PDE.convex_ellipticCLMSet`, `TauCeti.PDE.isClosed_ellipticCLMSet`)
-  with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`; `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
+  with membership `TauCeti.PDE.mem_ellipticCLMSet_iff`, monotone in the constants
+  (`TauCeti.PDE.ellipticCLMSet_mono`); `TauCeti.PDE.le_of_mem_ellipticCLMSet`:
   its members have `λ ≤ Λ`; `TauCeti.PDE.toEuclideanCLM_mem_ellipticCLMSet_iff` and
   `TauCeti.PDE.uniformlyEllipticOn_of_forall_toEuclideanCLM_mem` relate it to uniform ellipticity.
 * `TauCeti.PDE.UniformlyEllipticOn.mono_constants`: weakening constants preserves the predicate.
@@ -127,6 +128,17 @@ theorem mem_ellipticCLMSet_iff {lam Lam : ℝ} {M : EuclideanSpace ℝ n →L[�
     M ∈ ellipticCLMSet lam Lam ↔
       (∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪ξ, M ξ⟫_ℝ) ∧ ∀ η ξ, |⟪η, M ξ⟫_ℝ| ≤ Lam * ‖η‖ * ‖ξ‖ :=
   Iff.rfl
+
+omit [DecidableEq n] in
+/-- Weakening the ellipticity constant `λ` or the bound `Λ` enlarges `ellipticCLMSet λ Λ`. -/
+@[gcongr]
+theorem ellipticCLMSet_mono {lam lam' Lam Lam' : ℝ} (hlam : lam' ≤ lam) (hLam : Lam ≤ Lam') :
+    ellipticCLMSet (n := n) lam Lam ⊆ ellipticCLMSet lam' Lam' :=
+  fun M hM => by
+    obtain ⟨h₁, h₂⟩ := mem_ellipticCLMSet_iff.1 hM
+    exact mem_ellipticCLMSet_iff.2
+      ⟨fun ξ => (mul_le_mul_of_nonneg_right hlam (sq_nonneg ‖ξ‖)).trans (h₁ ξ),
+        fun η ξ => (h₂ η ξ).trans (by gcongr)⟩
 
 omit [DecidableEq n] in
 /-- An operator on a nonzero Euclidean space in `ellipticCLMSet λ Λ` has `λ ≤ Λ`. -/

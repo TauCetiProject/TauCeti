@@ -6,18 +6,55 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import Mathlib.RingTheory.RootsOfUnity.Lemmas
+import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # The integral cyclic dilogarithm
 
 At a primitive `n`-th root of unity `ζ`, `cyclicDilog n ζ x` is the cyclic dilogarithm
-`D_ζ(x) = ∏ k ∈ Finset.range n, (1 - ζ ^ k * x) ^ k` of Calegari–Garoufalidis–Zagier,
-*Bloch groups, algebraic K-theory, units, and Nahm’s conjecture*, §2.2 (arXiv v3).
-It enters the Kashaev–Mangazeev–Stroganov identity and the study of finite regulators.
+`D_ζ(x) = ∏ k ∈ Finset.range n, (1 - ζ ^ k * x) ^ k` of Calegari–Garoufalidis–Zagier.
+It enters the Kashaev–Mangazeev–Stroganov identity and the study of finite regulators, which are
+built from the quotients `D_ζ(x) / D_ζ(1)` taken modulo `n`-th powers.
 
 The product and its polynomial form `cyclicDilogPolynomial` are defined for arbitrary `ζ`
 in a commutative ring. They commute with coefficient maps (`map_cyclicDilog` and
 `Polynomial.map_cyclicDilogPolynomial`) and evaluation (`Polynomial.eval_cyclicDilogPolynomial`).
+
+In a ring without zero divisors, `D_ζ(x)` at an `n`-th root of unity `ζ` vanishes only where
+`x ^ n = 1`. For a primitive `n`-th root of unity `ζ` in a domain, quasi-periodicity compares the
+values at `x` and at `ζ ^ s * x`; it is stated with denominators cleared, so it also holds where
+`x ^ n = 1`. At such `ζ` the value at one is nonzero, its square is
+`(-1) ^ (n (n - 1) / 2) * ζ ^ (n (n - 1) (2 n - 1) / 6) * n ^ n`, and its twelfth power is
+`n ^ (6 n)`. For odd `n` and any `n`-th root of unity `ζ`, `D_ζ(1)` is an `n`-th power up to the
+factor `ζ ^ (n / 3)`, which occurs only when `3 ∣ n`.
+
+## Main definitions
+
+* `TauCeti.cyclicDilog`: the finite product `∏ k ∈ Finset.range n, (1 - ζ ^ k * x) ^ k`.
+* `TauCeti.cyclicDilogPolynomial`: the same product as a polynomial in `X`.
+
+## Main results
+
+* `TauCeti.cyclicDilog_ne_zero`: `D_ζ(x) ≠ 0` when `ζ ^ n = 1` and `x ^ n ≠ 1`, in a ring
+  without zero divisors.
+* `TauCeti.cyclicDilog_quasiPeriodicity`: for a primitive `n`-th root `ζ` and every `s`,
+  `(1 - x ^ n) ^ s * D_ζ(ζ ^ s * x) = D_ζ(x) * (∏ k ∈ Finset.range s, (1 - ζ ^ k * x)) ^ n`.
+* `TauCeti.cyclicDilog_one_ne_zero`: `D_ζ(1) ≠ 0` for a primitive `n`-th root of unity `ζ`.
+* `TauCeti.cyclicDilog_one_sq`: the signed value of `D_ζ(1) ^ 2`, at every order `n`.
+* `TauCeti.cyclicDilog_one_pow_twelve`, `TauCeti.cyclicDilog_one_pow_twentyFour`:
+  `D_ζ(1) ^ 12 = n ^ (6 * n)` and `D_ζ(1) ^ 24 = n ^ (12 * n)`.
+* `TauCeti.exists_cyclicDilog_one_eq_pow`, `TauCeti.exists_cyclicDilog_one_eq_pow_mul_pow`: the
+  class of `D_ζ(1)` modulo `n`-th powers for odd `n`.
+
+## References
+
+* F. Calegari, S. Garoufalidis and D. Zagier, *Bloch groups, algebraic K-theory, units, and Nahm's
+  conjecture*, Ann. Sci. Éc. Norm. Supér. 56 (2023); arXiv:1712.04887v3, equation (8), and §2.2,
+  Lemma 2.4 with equations (21) and (23).
 -/
 
 public section
@@ -94,5 +131,182 @@ theorem cyclicDilog_succ (n : ℕ) (ζ x : R) :
     (cyclicDilogPolynomial n ζ).eval x = cyclicDilog n ζ x := by
   simp only [cyclicDilogPolynomial_eq_prod, cyclicDilog_eq_prod, eval_prod, eval_pow, eval_sub,
     eval_one, eval_mul, eval_C, eval_X]
+
+section RootOfUnity
+
+open Finset
+
+variable {n : ℕ} {ζ : R}
+
+/-- At an `n`-th root of unity `ζ`, the cyclic dilogarithm has no zero `x` with `x ^ n ≠ 1` in a
+ring without zero divisors. -/
+theorem cyclicDilog_ne_zero [NoZeroDivisors R] {x : R} (hζ : ζ ^ n = 1) (hx : x ^ n ≠ 1) :
+    cyclicDilog n ζ x ≠ 0 := by
+  have : Nontrivial R := nontrivial_of_ne _ _ hx
+  rw [cyclicDilog_eq_prod]
+  refine prod_ne_zero_iff.mpr fun k _ ↦ pow_ne_zero _ fun h ↦ hx ?_
+  calc x ^ n = (ζ ^ n) ^ k * x ^ n := by rw [hζ, one_pow, one_mul]
+    _ = (ζ ^ k * x) ^ n := by ring
+    _ = 1 := by rw [← sub_eq_zero.mp h, one_pow]
+
+/-- The case `s = 1` of `cyclicDilog_quasiPeriodicity`. -/
+private theorem one_sub_pow_mul_cyclicDilog_mul [IsDomain R] (hζ : IsPrimitiveRoot ζ n)
+    (hn : 0 < n) (x : R) :
+    (1 - x ^ n) * cyclicDilog n ζ (ζ * x) = cyclicDilog n ζ x * (1 - x) ^ n := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hsplit : ∏ k ∈ range m, (1 - ζ ^ (k + 1) * x) ^ (k + 1) =
+      (∏ k ∈ range m, (1 - ζ ^ (k + 1) * x) ^ k) * ∏ k ∈ range m, (1 - ζ ^ (k + 1) * x) := by
+    rw [← prod_mul_distrib]
+    simp only [pow_succ]
+  rw [← hζ.prod_one_sub_pow_mul hn x, cyclicDilog_eq_prod, cyclicDilog_eq_prod,
+    prod_range_succ (fun k ↦ (1 - ζ ^ k * (ζ * x)) ^ k),
+    prod_range_succ' (fun k ↦ (1 - ζ ^ k * x) ^ k), prod_range_succ' (fun k ↦ 1 - ζ ^ k * x)]
+  have hshift (k : ℕ) : ζ ^ k * (ζ * x) = ζ ^ (k + 1) * x := by ring
+  simp only [hshift, hζ.pow_eq_one, pow_zero, one_mul, mul_one]
+  rw [hsplit]
+  ring
+
+/-- **Quasi-periodicity of the cyclic dilogarithm.** For a primitive `n`-th root of unity `ζ` in a
+domain and every `s`, `(1 - x ^ n) ^ s * D_ζ(ζ ^ s * x) = D_ζ(x) * (∏ k < s, (1 - ζ ^ k * x)) ^ n`.
+The identity has no denominators, so it also holds where `x ^ n = 1`. -/
+theorem cyclicDilog_quasiPeriodicity [IsDomain R] (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
+    (s : ℕ) (x : R) :
+    (1 - x ^ n) ^ s * cyclicDilog n ζ (ζ ^ s * x) =
+      cyclicDilog n ζ x * (∏ k ∈ range s, (1 - ζ ^ k * x)) ^ n := by
+  induction s with
+  | zero => simp
+  | succ s ih =>
+    have h := one_sub_pow_mul_cyclicDilog_mul hζ hn (ζ ^ s * x)
+    rw [mul_pow, ← pow_mul, mul_comm s n, pow_mul, hζ.pow_eq_one, one_pow, one_mul,
+      ← mul_assoc, ← pow_succ'] at h
+    calc (1 - x ^ n) ^ (s + 1) * cyclicDilog n ζ (ζ ^ (s + 1) * x)
+        = (1 - x ^ n) ^ s * ((1 - x ^ n) * cyclicDilog n ζ (ζ ^ (s + 1) * x)) := by ring
+      _ = (1 - x ^ n) ^ s * cyclicDilog n ζ (ζ ^ s * x) * (1 - ζ ^ s * x) ^ n := by
+        rw [h, mul_assoc]
+      _ = cyclicDilog n ζ x * (∏ k ∈ range (s + 1), (1 - ζ ^ k * x)) ^ n := by
+        rw [ih, prod_range_succ, mul_pow, mul_assoc]
+
+/-- At order `m + 1`, the value at one is the product of its factors at `1, …, m`. -/
+private theorem cyclicDilog_succ_one (m : ℕ) :
+    cyclicDilog (m + 1) ζ 1 = ∏ k ∈ range m, (1 - ζ ^ (k + 1)) ^ (k + 1) := by
+  rw [cyclicDilog_eq_prod, prod_range_succ']
+  simp
+
+/-- Pairing the factor of `D_ζ(1)` at `k + 1` with the factor at `c - k`, for `k < h ≤ c`, when
+`ζ ^ (c + 1) = 1`. -/
+private theorem prod_one_sub_pow_pow_mul_one_sub_pow_pow {c h : ℕ} (hζ : ζ ^ (c + 1) = 1)
+    (hh : h ≤ c) :
+    ∏ k ∈ range h, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (c - k)) ^ (c - k) =
+      (-1) ^ (∑ i ∈ range (h + 1), i) * ζ ^ (∑ i ∈ range (h + 1), i ^ 2) *
+        (∏ k ∈ range h, (1 - ζ ^ (c - k))) ^ (c + 1) := by
+  have hpair : ∀ k ∈ range h, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (c - k)) ^ (c - k) =
+      (-1) ^ (k + 1) * ζ ^ ((k + 1) ^ 2) * (1 - ζ ^ (c - k)) ^ (c + 1) := by
+    intro k hk
+    have hkc : k + 1 + (c - k) = c + 1 := by have := mem_range.mp hk; omega
+    have hζk : ζ ^ (k + 1) * ζ ^ (c - k) = 1 := by rw [← pow_add, hkc, hζ]
+    have h' : 1 - ζ ^ (k + 1) = -ζ ^ (k + 1) * (1 - ζ ^ (c - k)) := by linear_combination -hζk
+    rw [h', mul_pow, mul_assoc, ← pow_add, hkc, neg_pow, ← pow_mul, sq]
+  rw [prod_congr rfl hpair, prod_mul_distrib, prod_mul_distrib, prod_pow_eq_pow_sum,
+    prod_pow_eq_pow_sum, prod_pow, sum_range_succ' _ h, sum_range_succ' (fun i ↦ i ^ 2) h]
+  simp
+
+/-- `D_ζ(1)` does not vanish at a primitive `n`-th root of unity `ζ` in a domain. -/
+theorem cyclicDilog_one_ne_zero [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :
+    cyclicDilog n ζ 1 ≠ 0 := by
+  rw [cyclicDilog_eq_prod]
+  refine prod_ne_zero_iff.mpr fun k hk ↦ ?_
+  rcases k.eq_zero_or_pos with rfl | hk0
+  · simp
+  · refine pow_ne_zero _ (sub_ne_zero.mpr ?_)
+    rw [mul_one]
+    exact (hζ.pow_ne_one_of_pos_of_lt hk0.ne' (mem_range.mp hk)).symm
+
+/-- **The square of the cyclic dilogarithm at one.** For a primitive `n`-th root of unity `ζ` in
+a domain, `D_ζ(1) ^ 2 = (-1) ^ (n (n - 1) / 2) * ζ ^ (n (n - 1) (2 n - 1) / 6) * n ^ n`. -/
+theorem cyclicDilog_one_sq [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :
+    cyclicDilog n ζ 1 ^ 2 =
+      (-1) ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) * (2 * n - 1) / 6) * (n : R) ^ n := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have hrev := prod_range_add_sub_eq (fun k ↦ (1 - ζ ^ k) ^ k) 0 m
+  have hrev' := prod_range_add_sub_eq (fun k ↦ 1 - ζ ^ k) 0 m
+  simp only [zero_add] at hrev hrev'
+  have hsq : cyclicDilog (m + 1) ζ 1 ^ 2 =
+      ∏ k ∈ range m, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (m - k)) ^ (m - k) := by
+    rw [prod_mul_distrib, hrev, cyclicDilog_succ_one, sq]
+  rw [hsq, prod_one_sub_pow_pow_mul_one_sub_pow_pow hζ.pow_eq_one le_rfl, hrev',
+    hζ.prod_one_sub_pow_eq_order, ← sum_range_id, ← sum_range_id_sq]
+  push_cast
+  ring
+
+/-- **The twelfth power of the cyclic dilogarithm at one.** For a primitive `n`-th root of unity
+`ζ` in a domain, `D_ζ(1) ^ 12 = n ^ (6 * n)`. -/
+theorem cyclicDilog_one_pow_twelve [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :
+    cyclicDilog n ζ 1 ^ 12 = (n : R) ^ (6 * n) := by
+  have hsign : ((-1 : R) ^ (n * (n - 1) / 2)) ^ 6 = 1 := by
+    rw [← pow_mul, Even.neg_one_pow ⟨n * (n - 1) / 2 * 3, by ring⟩]
+  have hphase : (ζ ^ (n * (n - 1) * (2 * n - 1) / 6)) ^ 6 = 1 := by
+    rw [← pow_mul, ← sum_range_id_sq, sum_range_id_sq_mul_six, mul_assoc, pow_mul,
+      hζ.pow_eq_one, one_pow]
+  rw [(by norm_num : (12 : ℕ) = 2 * 6), pow_mul, cyclicDilog_one_sq hζ, mul_pow, mul_pow, hsign,
+    hphase, one_mul, one_mul, ← pow_mul, mul_comm n 6]
+
+/-- The twenty-fourth power of the cyclic dilogarithm at one: `D_ζ(1) ^ 24 = n ^ (12 * n)` for a
+primitive `n`-th root of unity `ζ` in a domain. -/
+theorem cyclicDilog_one_pow_twentyFour [IsDomain R] (hζ : IsPrimitiveRoot ζ n) :
+    cyclicDilog n ζ 1 ^ 24 = (n : R) ^ (12 * n) := by
+  rw [(by norm_num : (24 : ℕ) = 12 * 2), pow_mul, cyclicDilog_one_pow_twelve hζ, ← pow_mul]
+  ring
+
+/-- At odd order `2 h + 1`, `D_ζ(1)` is `ζ ^ (∑ i ≤ h, i ^ 2)` times a `(2 h + 1)`-th power. -/
+private theorem exists_cyclicDilog_two_mul_add_one_one_eq {h : ℕ} (hζ : ζ ^ (2 * h + 1) = 1) :
+    ∃ u : R, cyclicDilog (2 * h + 1) ζ 1 =
+      ζ ^ (∑ i ∈ range (h + 1), i ^ 2) * u ^ (2 * h + 1) := by
+  refine ⟨(-1) ^ (∑ i ∈ range (h + 1), i) * ∏ k ∈ range h, (1 - ζ ^ (2 * h - k)), ?_⟩
+  have hrev := prod_range_add_sub_eq (fun k ↦ (1 - ζ ^ k) ^ k) h h
+  have hsplit : ∏ k ∈ range (2 * h), (1 - ζ ^ (k + 1)) ^ (k + 1) =
+      ∏ k ∈ range h, (1 - ζ ^ (k + 1)) ^ (k + 1) * (1 - ζ ^ (2 * h - k)) ^ (2 * h - k) := by
+    rw [prod_mul_distrib, two_mul, prod_range_add, hrev]
+  rw [cyclicDilog_succ_one, hsplit, prod_one_sub_pow_pow_mul_one_sub_pow_pow hζ (by omega),
+    mul_pow, ← pow_mul, mul_comm _ (2 * h + 1), pow_mul,
+    (Odd.neg_one_pow ⟨h, rfl⟩ : (-1 : R) ^ (2 * h + 1) = -1)]
+  ring
+
+/-- **The class of `D_ζ(1)` at odd orders prime to `3`.** If `ζ ^ n = 1` with `n` odd and not
+divisible by `3`, then `D_ζ(1)` is an `n`-th power. -/
+theorem exists_cyclicDilog_one_eq_pow (hζ : ζ ^ n = 1) (hn : Odd n) (h3 : ¬3 ∣ n) :
+    ∃ u : R, cyclicDilog n ζ 1 = u ^ n := by
+  obtain ⟨h, rfl⟩ := hn
+  obtain ⟨u, hu⟩ := exists_cyclicDilog_two_mul_add_one_one_eq hζ
+  have hcop : Nat.Coprime (2 * h + 1) 6 :=
+    Nat.Coprime.mul_right (Nat.coprime_two_right.mpr ⟨h, rfl⟩)
+      ((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).mpr h3).symm
+  obtain ⟨q, hq⟩ : 2 * h + 1 ∣ ∑ i ∈ range (h + 1), i ^ 2 := by
+    refine hcop.dvd_of_dvd_mul_right ⟨(h + 1) * h, ?_⟩
+    rw [sum_range_id_sq_mul_six, Nat.add_sub_cancel, (by omega : 2 * (h + 1) - 1 = 2 * h + 1)]
+    ring
+  exact ⟨u, by rw [hu, hq, pow_mul, hζ, one_pow, one_mul]⟩
+
+/-- **The class of `D_ζ(1)` at odd orders divisible by `3`.** If `ζ ^ n = 1` with `n` odd and
+divisible by `3`, then `D_ζ(1)` is `ζ ^ (n / 3)` times an `n`-th power. -/
+theorem exists_cyclicDilog_one_eq_pow_mul_pow (hζ : ζ ^ n = 1) (hn : Odd n) (h3 : 3 ∣ n) :
+    ∃ u : R, cyclicDilog n ζ 1 = ζ ^ (n / 3) * u ^ n := by
+  obtain ⟨h, rfl⟩ := hn
+  obtain ⟨u, hu⟩ := exists_cyclicDilog_two_mul_add_one_one_eq hζ
+  obtain ⟨t, rfl⟩ : ∃ t, h = 3 * t + 1 := ⟨h / 3, by omega⟩
+  obtain ⟨w, hw⟩ := Nat.even_mul_succ_self t
+  have hS : ∑ i ∈ range (3 * t + 1 + 1), i ^ 2 =
+      (2 * (3 * t + 1) + 1) / 3 + (2 * (3 * t + 1) + 1) * (3 * w) := by
+    refine Nat.eq_of_mul_eq_mul_right (by norm_num : 0 < 6) ?_
+    rw [sum_range_id_sq_mul_six, (by omega : (2 * (3 * t + 1) + 1) / 3 = 2 * t + 1),
+      (by omega : 3 * t + 1 + 1 - 1 = 3 * t + 1),
+      (by omega : 2 * (3 * t + 1 + 1) - 1 = 2 * (3 * t + 1) + 1)]
+    calc (3 * t + 1 + 1) * (3 * t + 1) * (2 * (3 * t + 1) + 1)
+        = 6 * (2 * t + 1) + 9 * (6 * t + 3) * (t * (t + 1)) := by ring
+      _ = (2 * t + 1 + (2 * (3 * t + 1) + 1) * (3 * w)) * 6 := by rw [hw]; ring
+  exact ⟨u, by rw [hu, hS, pow_add, pow_mul, hζ, one_pow, mul_one]⟩
+
+end RootOfUnity
 
 end TauCeti

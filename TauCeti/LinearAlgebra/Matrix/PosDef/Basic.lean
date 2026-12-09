@@ -73,6 +73,8 @@ its diagonal entries and order-two principal minors are positive.
   with `Tr M = Tr M⁻¹` are equal.
 * `Matrix.PosDef.mul_mul_conjTranspose_same_eq_zero_iff`: for positive definite `S`, the
   congruence `M S Mᴴ` vanishes exactly when `M` does.
+* `Matrix.PosDef.dotProduct_mulVec_eq_zero_iff`: the quadratic form of a positive definite matrix
+  vanishes only at `0`.
 * `Matrix.PosDef.inv_add_conjTranspose_mul_inv_mul`: for positive definite `P` and positive
   semidefinite `R`, the information matrix `P⁻¹ + Cᴴ R⁻¹ C` is positive definite.
 * `Matrix.PosSemidef.mul_mul_transpose_same`: over a ring with trivial star, a congruence
@@ -416,6 +418,36 @@ end TauCeti
 
 namespace Matrix.PosDef
 
+/-- The principal block of a positive definite matrix along an injective map is invertible. -/
+theorem isUnit_det_submatrix {ι m K : Type*} [Fintype m] [DecidableEq m] [Field K]
+    [PartialOrder K] [StarRing K] {M : Matrix ι ι K} (hM : M.PosDef) {e : m → ι}
+    (he : Function.Injective e) : IsUnit (M.submatrix e e).det :=
+  (isUnit_iff_isUnit_det _).mp (hM.submatrix he).isUnit
+
+/-- On an index type covered by two indices, an entry of the inverse of a positive definite
+matrix vanishes exactly when the corresponding entry does. This also covers coinciding indices,
+when both diagonal entries are positive. -/
+theorem inv_apply_eq_zero_iff_of_eq_or_eq {ι K : Type*} [Fintype ι] [DecidableEq ι]
+    [Field K] [PartialOrder K] [StarRing K] {Q : Matrix ι ι K} (hQ : Q.PosDef)
+    (i j : ι) (hι : ∀ k, k = i ∨ k = j) : Q⁻¹ i j = 0 ↔ Q i j = 0 := by
+  by_cases hij : i = j
+  · subst j
+    exact iff_of_false hQ.inv.diag_pos.ne' hQ.diag_pos.ne'
+  have hrow : Q i i * Q⁻¹ i j + Q i j * Q⁻¹ j j = 0 := by
+    have h := congrArg (fun M : Matrix ι ι K ↦ M i j)
+      (mul_nonsing_inv Q ((isUnit_iff_isUnit_det Q).mp hQ.isUnit))
+    rw [Matrix.mul_apply, Finset.sum_eq_add i j hij (fun k _ hk ↦ ?_)
+      (by simp) (by simp), one_apply_ne hij] at h
+    · exact h
+    · exact False.elim ((hι k).elim hk.1 hk.2)
+  constructor
+  · intro h0
+    rw [h0, mul_zero, zero_add] at hrow
+    exact (mul_eq_zero.1 hrow).resolve_right hQ.inv.diag_pos.ne'
+  · intro h0
+    rw [h0, zero_mul, add_zero] at hrow
+    exact (mul_eq_zero.1 hrow).resolve_left hQ.diag_pos.ne'
+
 section TrivialStar
 
 variable {B K : Type*} [CommRing K] [LinearOrder K] [IsStrictOrderedRing K] [StarRing K]
@@ -521,6 +553,13 @@ theorem mul_mul_conjTranspose_same_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef
   have hrow : (Mᴴ)ᵀ i = star (M i) := by ext; simp
   rw [hrow] at hdiag
   simp [hdiag] at hpos
+
+/-- The quadratic form `star w ⬝ᵥ S *ᵥ w` of a positive definite matrix `S` vanishes only at
+`w = 0`. -/
+theorem dotProduct_mulVec_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef) {w : n → R} :
+    star w ⬝ᵥ S *ᵥ w = 0 ↔ w = 0 := by
+  refine ⟨fun h ↦ by_contra fun hw ↦ ?_, fun h ↦ by simp [h]⟩
+  exact (hS.dotProduct_mulVec_pos hw).ne' h
 
 end MulMulConjTranspose
 

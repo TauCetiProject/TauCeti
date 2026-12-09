@@ -46,6 +46,9 @@ allowed.
 * `Graph.isEdgeReachable_iff_exists_paths`: the predicate form, `s` and `t` are `k`-edge-reachable
   exactly when there are `k` pairwise edge-disjoint `s`–`t` paths.
 * `Graph.card_le_encard_of_isEdgeSetSeparator`: set-to-set weak duality.
+* `TauCeti.SetFlow.exists_edgeDisjoint_paths_card_eq_val`: an integer flow between vertex sets of
+  the bidirected arrow family, with at most one unit on every arrow, gives as many pairwise
+  edge-disjoint paths of the multigraph as its value.
 * `Graph.exists_paths_setEdgeSeparator_card_eq`: the corresponding witness theorem between
   disjoint vertex sets.
 * `Graph.forall_exists_reachable_deleteEdges_iff_exists_paths`: its predicate form.
@@ -63,10 +66,11 @@ Attainment starts from `TauCeti.SetFlow.exists_val_eq_arrowSum` over `ℤ` on th
 family `Graph.BidirectedHom G`, with capacity one on every arrow. A maximum set-to-set flow has the
 value of a cut `S`, the number of arrows leaving `S`. It is replaced by an acyclic flow of the same
 value using `TauCeti.SetFlow.exists_isAcyclic`, decomposed into arrow-disjoint unit paths, and
-trimmed so the path interiors avoid `A ∪ B`. Acyclicity prevents two paths from using opposite
-orientations of one edge. Each cut edge supplies exactly one arrow leaving `S`, so the cut arrows
-have distinct underlying edges; deleting those edges separates `B` from `A`. The local theorem is
-the singleton-terminal corollary.
+trimmed so the path interiors avoid `A ∪ B`; this step is
+`TauCeti.SetFlow.exists_edgeDisjoint_paths_card_eq_val`. Acyclicity prevents two paths from using
+opposite orientations of one edge. Each cut edge supplies exactly one arrow leaving `S`, so the
+cut arrows have distinct underlying edges; deleting those edges separates `B` from `A`. The local
+theorem is the singleton-terminal corollary.
 
 ## References
 
@@ -129,6 +133,32 @@ private theorem pairwise_disjoint_edges_toGraphWalk {ι : Type*} {a b : ι → V
     exact hf.not_pos_and_pos (⟨_, hxy⟩ : G.BidirectedHom x y) ⟨_, hxy'⟩
       ⟨(hone i _ hai).symm ▸ one_pos, (hone j _ haj).symm ▸ one_pos⟩
 
+/-- **Unit set flows carry edge-disjoint paths.** An integer flow between two sets of actual
+vertices of a multigraph, carrying at most one unit on every arrow of the bidirected arrow
+family, gives as many pairwise edge-disjoint paths of the multigraph as its value. Each path runs
+from a vertex of `A` to a vertex of `B` and has no internal vertex in either set. The flow may use
+both arrows of an edge, but its acyclic normalization does not, so no edge is shared between two
+paths even in opposite directions. -/
+theorem _root_.TauCeti.SetFlow.exists_edgeDisjoint_paths_card_eq_val [Fintype V(G)]
+    [∀ x y, Fintype (G.BidirectedHom x y)] {cap : Assignment G.BidirectedHom ℤ}
+    {A B : Finset V(G)} (f : SetFlow cap A B) (hf : ∀ ⦃x y : V(G)⦄ (e : G.BidirectedHom x y),
+      f.toFun e ≤ 1) :
+    ∃ (k : ℕ) (a b : Fin k → V(G)) (P : ∀ i, G.Walk (a i) (b i)), (k : ℤ) = f.val ∧
+      (∀ i, a i ∈ A) ∧ (∀ i, b i ∈ B) ∧ (∀ i, (P i).IsPath) ∧
+      (∀ i, ∀ v : V(G), (v : α) ∈ (P i).support → v ≠ a i → v ≠ b i → v ∉ A ∧ v ∉ B) ∧
+      Pairwise fun i j ↦ (P i).edges.Disjoint (P j).edges := by
+  -- Cancel cycles without changing the flow value, then decompose into arrow-disjoint unit paths.
+  obtain ⟨g, hg, hgval, hgf⟩ := f.exists_isAcyclic
+  obtain ⟨k, a, b, P, hk, ha, hb, hP, hint, hone, hdisj⟩ :=
+    g.exists_paths_card_eq_val fun x y e ↦ (hgf x y e).trans (hf e)
+  -- The acyclic assignment cannot support opposite orientations of one edge, so the
+  -- arrow-disjoint paths are also edge-disjoint in the multigraph.
+  refine ⟨k, a, b, fun i ↦ (P i).toGraphWalk, hk.trans hgval, ha, hb,
+    fun i ↦ (ArrowWalk.isPath_toGraphWalk_iff _).2 (hP i), fun i v hv ↦ ?_,
+    pairwise_disjoint_edges_toGraphWalk hg hone hdisj⟩
+  obtain ⟨_, hvP⟩ := (ArrowWalk.mem_support_toGraphWalk_iff _).1 hv
+  exact hint i v hvP
+
 /-- **Menger's theorem for edge-disjoint paths between vertex sets in a multigraph.** Let `A` and
 `B` be disjoint finite vertex sets of a multigraph with finitely many actual vertices and edges.
 Some family of pairwise edge-disjoint paths from `A` to `B`, with no internal vertex in
@@ -153,26 +183,18 @@ theorem exists_paths_setEdgeSeparator_card_eq [Finite V(G)] [Finite E(G)] {A B :
     exact disjoint_left.1 hAB (by simpa [A'] using hvA) (by simpa [B'] using hvB)
   obtain ⟨f, S, hS, hval⟩ := SetFlow.exists_val_eq_arrowSum (Q := G.BidirectedHom)
     (cap := (1 : Assignment G.BidirectedHom ℤ)) hAB' fun _ _ _ ↦ zero_le_one
-  -- Cancel cycles without changing the flow value, then decompose into arrow-disjoint unit paths.
-  obtain ⟨g, hg, hgval, -⟩ := f.exists_isAcyclic
-  obtain ⟨k, a, b, P, hk, ha, hb, hP, hint, hone, hdisj⟩ :=
-    g.exists_paths_card_eq_val fun _ _ e ↦ g.le_cap e
-  -- The acyclic assignment cannot support opposite orientations of one edge, so the trimmed
-  -- arrow-disjoint paths are also edge-disjoint in the multigraph.
-  have hPdisj : Pairwise fun i j ↦ (P i).toGraphWalk.edges.Disjoint (P j).toGraphWalk.edges :=
-    pairwise_disjoint_edges_toGraphWalk hg hone hdisj
+  obtain ⟨k, a, b, P, hk, ha, hb, hP, hint, hPdisj⟩ :=
+    f.exists_edgeDisjoint_paths_card_eq_val fun _ _ e ↦ f.le_cap e
   -- The edges underlying the cut arrows separate the terminal sets.
   let C : Finset (Σ x y, G.BidirectedHom x y) := {e | e.1 ∈ S ∧ e.2.1 ∈ Sᶜ}
-  refine ⟨k, fun i ↦ a i, fun i ↦ b i, fun i ↦ (P i).toGraphWalk,
+  refine ⟨k, fun i ↦ a i, fun i ↦ b i, P,
     C.image fun e ↦ e.2.2.val, fun i ↦ by simpa [A'] using ha i,
-    fun i ↦ by simpa [B'] using hb i,
-    fun i ↦ (ArrowWalk.isPath_toGraphWalk_iff _).2 (hP i), ?_, ?_, ?_, ?_, ?_⟩
+    fun i ↦ by simpa [B'] using hb i, hP, ?_, hPdisj, ?_, ?_, ?_⟩
   · intro i v hv hva hvb
-    obtain ⟨hvG, hvQ⟩ := (ArrowWalk.mem_support_toGraphWalk_iff _).1 hv
-    have hvint := hint i ⟨v, hvG⟩ hvQ
+    have hvG : v ∈ V(G) := (P i).support_subset_vertexSet (a i).property v hv
+    have hvint := hint i ⟨v, hvG⟩ hv
       (fun h ↦ hva (congrArg Subtype.val h)) (fun h ↦ hvb (congrArg Subtype.val h))
     simpa [A', B'] using hvint
-  · exact hPdisj
   · rintro e he
     obtain ⟨a, -, rfl⟩ := mem_image.1 he
     exact a.2.2.property.edge_mem
@@ -190,7 +212,7 @@ theorem exists_paths_setEdgeSeparator_card_eq [Finite V(G)] [Finite E(G)] {A B :
       (by intro v w e hv hw; simpa [C] using ⟨hv, hw⟩)
       ⟨x, hxG⟩ (by simpa [A'] using hx) ⟨y, hyG⟩ (by simpa [B'] using hy) hC
   · -- Cut arrows have distinct underlying edges, giving the cardinality equality.
-    rw [card_image_of_injOn, ← Nat.cast_inj (R := ℤ), hk, hgval, hval, arrowSum_one]
+    rw [card_image_of_injOn, ← Nat.cast_inj (R := ℤ), hk, hval, arrowSum_one]
     rintro e he e' he' h
     simp only [C, coe_filter, mem_univ, true_and, mem_compl, Set.mem_ofPred_eq] at he he'
     exact bidirectedHom_edge_injOn_cut (G := G) (S : Set V(G)) he he' h

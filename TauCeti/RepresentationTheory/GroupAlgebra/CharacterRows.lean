@@ -128,9 +128,7 @@ private theorem isCharacterCocycle_of_mem_functionModule_map [DecidableEq W] [De
     (K := K.restrictScalars O) ?_ (fun r hr ↦ hK r hr)
     (Submodule.functionModule_le_functionModule (N := K.restrictScalars O) (N' := K)
       (fun _ hv ↦ hv) hc)
-  · refine mem_tieIdeal_of_forall_eq_zero fun x ↦ ?_
-    simpa [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, AlgHom.map_smul_of_tower]
-      using congrFun hθ x
+  · exact linearCombination_mem_tieIdeal hθ
   · rintro _ ⟨v, rfl⟩
     exact ⟨Sum.inl v, rfl, by simp [hL]⟩
 
