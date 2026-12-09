@@ -226,6 +226,15 @@ private theorem endChart_mem_plumbedSphere (hq : q ≠ inf) (hL : 0 < L) (t : �
       (by rw [endSign_eq_one hq, one_mul]; linarith)))
     (by rw [re_endCoord_endChart, endSign_eq_one hq, one_mul])
 
+/-- A map continuous on the pair of pants is continuous on the plumbed four-punctured sphere
+`ℂ ∖ {0, 1, ψ(1)}`, so it has the two halves, the neck loop and the seamed pairs of pants of this
+file. -/
+theorem continuousOn_plumbedSphere_of_thricePuncturedSphereReal (q : Puncture) (L : ℝ)
+    (hu : ContinuousOn u thricePuncturedSphereReal) :
+    ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
+      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} :=
+  hu.mono fun _ hz ↦ mem_thricePuncturedSphereReal_iff.2 hz.1
+
 variable (hu : ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
   Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
 include hu

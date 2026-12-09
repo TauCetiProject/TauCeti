@@ -96,26 +96,6 @@ section EndCylinder
 
 variable {X : Type*} [TopologicalSpace X] {q : Puncture} {L : ℝ} {u : ℝ × ℝ → X}
 
-/-- A map continuous on the pair of pants is continuous on the plumbed four-punctured sphere
-`ℂ ∖ {0, 1, ψ(1)}`, whose maps have the two halves of
-`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere`. -/
-theorem continuousOn_plumbedSphere_of_thricePuncturedSphereReal (q : Puncture) (L : ℝ)
-    (hu : ContinuousOn u thricePuncturedSphereReal) :
-    ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
-      Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} :=
-  hu.mono fun _ hz ↦ mem_thricePuncturedSphereReal_iff.2 hz.1
-
-/-- The point of an input end at a height `x ≥ 0` lies in the pair of pants. -/
-private theorem endChart_mem_of_nonneg (hq : q ≠ inf) {x : ℝ} (hx : 0 ≤ x) (t : ℝ) :
-    endChart q (x, t) ∈ thricePuncturedSphereReal :=
-  endChart_mem_thricePuncturedSphereReal (by rw [endSign_eq_one hq, one_mul]; exact hx)
-
-/-- The loop of `u` along an input end at a height `x ≥ 0` is continuous. -/
-private theorem continuous_apply_endChart_of_nonneg (hu : ContinuousOn u thricePuncturedSphereReal)
-    (hq : q ≠ inf) {x : ℝ} (hx : 0 ≤ x) : Continuous fun t : ℝ ↦ u (endChart q (x, t)) :=
-  hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-    (endChart_mem_of_nonneg hq hx)
-
 /-- The part of the input end `q` of `u` beyond the middle circle `s_q = L/2` of the neck, read
 backwards: its loop at `s` is the loop of `u` along the end at the height `max (-s) (L/2)`. -/
 private def endBeyondMap (u : ℝ × ℝ → X) (q : Puncture) (L : ℝ) (z : ℝ × ℝ) : X :=
@@ -124,8 +104,8 @@ private def endBeyondMap (u : ℝ × ℝ → X) (q : Puncture) (L : ℝ) (z : �
 private theorem continuous_endBeyondMap (hu : ContinuousOn u thricePuncturedSphereReal)
     (hq : q ≠ inf) (hL : 0 < L) : Continuous (endBeyondMap u q L) :=
   hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-    fun z ↦ endChart_mem_of_nonneg hq ((by linarith : (0 : ℝ) ≤ L / 2).trans (le_max_right _ _))
-      z.2
+    fun z ↦ endChart_mem_thricePuncturedSphereReal_of_nonneg hq
+      ((by linarith : (0 : ℝ) ≤ L / 2).trans (le_max_right _ _)) z.2
 
 omit [TopologicalSpace X] in
 private theorem endBeyondMap_mk_zero (u : ℝ × ℝ → X) (q : Puncture) (L s : ℝ) :
@@ -253,9 +233,8 @@ private theorem symm_neckPoint_sub_endCenter (q : Puncture) (L μ x t : ℝ) :
       ((1 - μ : ℝ) : ℂ) * (q.cylindricalEndLift (min x (L / 2) + t * Complex.I) - q.endCenter) +
         (μ : ℂ) * (radialClamp q.endCenter (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1))
           (q.cylindricalEndLift (x + t * Complex.I)) - q.endCenter) := by
-  rw [neckPoint, map_add, map_smul, map_smul, Complex.real_smul, Complex.real_smul,
-    plumbedReceivingMap_apply, id, equivRealProdCLM_symm_realChart,
-    equivRealProdCLM_symm_endChart, equivRealProdCLM_symm_endChart]
+  simp only [neckPoint, map_add, map_smul, Complex.real_smul, plumbedReceivingMap_apply, id,
+    equivRealProdCLM_symm_realChart, equivRealProdCLM_symm_endChart]
   simp only [Complex.equivRealProdCLM_symm_apply]
   push_cast
   ring
@@ -337,7 +316,8 @@ private theorem continuous_neckFamily (hu : ContinuousOn u thricePuncturedSphere
     (contDiff_endChart q 0).continuous.comp (by fun_prop)
   have hB : Continuous fun p : I × ℝ × ℝ ↦
       plumbedReceivingMap q L id (endChart q (max (-p.2.1) 0, p.2.2)) :=
-    hR.comp_continuous hE fun p ↦ endChart_mem_of_nonneg hq (le_max_right _ _) _
+    hR.comp_continuous hE fun p ↦
+      endChart_mem_thricePuncturedSphereReal_of_nonneg hq (le_max_right _ _) _
   have hA : Continuous fun p : I × ℝ × ℝ ↦ endChart q (min (max (-p.2.1) 0) (L / 2), p.2.2) :=
     (contDiff_endChart q 0).continuous.comp (by fun_prop)
   exact ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).smul hA).add
