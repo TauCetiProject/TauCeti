@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Topology.Order.Basic
-import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import TauCeti.Analysis.ODE.Gronwall.Power
 
 /-!
 # A Riccati differential inequality
@@ -21,14 +21,16 @@ time.
 
 ## Main results
 
-* `mul_sub_lt_of_sq_le_mul_hasDerivAt`: if `φ` is continuous on `[a, b]`, has derivative `φ'` on
-  `(a, b)` and satisfies `φ ^ 2 ≤ ν * φ'` there, with `ν > 0` and `a ≤ b`, then
+* `TauCeti.mul_sub_lt_of_sq_le_mul_hasDerivAt`: if `φ` is continuous on `[a, b]`, has
+  derivative `φ'` on `(a, b)` and satisfies `φ ^ 2 ≤ ν * φ'` there, with `ν > 0` and `a ≤ b`, then
   `φ a * (b - a) < ν`.
 -/
 
 public section
 
 open Set
+
+namespace TauCeti
 
 /-- **A Riccati differential inequality.** Let `φ` be continuous on `[a, b]`, with derivative
 `φ' s` at every `s ∈ (a, b)`, and suppose `φ s ^ 2 ≤ ν * φ' s` on `(a, b)` for a constant
@@ -49,24 +51,27 @@ theorem mul_sub_lt_of_sq_le_mul_hasDerivAt {φ φ' : ℝ → ℝ} {a b ν : ℝ}
       exact nonneg_of_mul_nonneg_right ((sq_nonneg _).trans (h s hs)) hν
   have hpos : ∀ s ∈ Icc a b, 0 < φ s := fun s hs ↦
     ha.trans_le (hmono (left_mem_Icc.2 hab) hs hs.1)
-  -- `s ↦ -1 / φ s - s / ν` is nondecreasing.
-  have hG : ∀ s ∈ Ioo a b, HasDerivAt (fun s ↦ -(φ s)⁻¹ - s / ν)
-      (-(-φ' s / φ s ^ 2) - 1 / ν) s := fun s hs ↦
-    ((hderiv s hs).fun_inv (hpos s (Ioo_subset_Icc_self hs)).ne').neg.sub
-      ((hasDerivAt_id s).div_const ν)
-  have hGmono : MonotoneOn (fun s ↦ -(φ s)⁻¹ - s / ν) (Icc a b) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Icc a b)
-      ((hcont.inv₀ fun s hs ↦ (hpos s hs).ne').neg.sub (continuous_id.div_const ν).continuousOn)
-      (fun s hs ↦ ?_) fun s hs ↦ ?_
-    · rw [interior_Icc] at hs
-      exact (hG s hs).differentiableAt.differentiableWithinAt
-    · rw [interior_Icc] at hs
-      rw [(hG s hs).deriv, neg_div, neg_neg, sub_nonneg,
-        div_le_div_iff₀ hν (pow_pos (hpos s (Ioo_subset_Icc_self hs)) 2), one_mul, mul_comm]
-      exact h s hs
-  have hle := hGmono (left_mem_Icc.2 hab) (right_mem_Icc.2 hab) hab
+  -- Apply Bihari's power inequality to the time-reversed function, with exponent `2`.
+  have hrev : ∀ s ∈ Icc a b, a + b - s ∈ Icc a b := fun s hs ↦ by
+    constructor <;> linarith [hs.1, hs.2]
+  have hrev' : ∀ s ∈ Ioo a b, a + b - s ∈ Ioo a b := fun s hs ↦ by
+    constructor <;> linarith [hs.1, hs.2]
+  have hle := rpow_one_sub_div_sub_le_of_deriv_le_mul_rpow
+    (y := fun s ↦ φ (a + b - s)) (y' := fun s ↦ -φ' (a + b - s))
+    (p := 2) (C := -ν⁻¹) hab (by norm_num)
+    (hcont.comp (continuous_const.sub continuous_id).continuousOn hrev)
+    (fun s hs ↦ hpos _ (hrev s hs))
+    (fun s hs ↦ by
+      simpa only [Function.comp_def, mul_neg_one] using ((hderiv _ (hrev' s hs)).comp s
+        ((hasDerivAt_id s).const_sub (a + b))).hasDerivWithinAt)
+    (fun s hs ↦ by
+      rw [Real.rpow_two, neg_mul, neg_le_neg_iff, inv_mul_eq_div, div_le_iff₀ hν]
+      simpa [mul_comm] using h _ (hrev' s hs))
+  norm_num [Real.rpow_neg_one] at hle
   have hb : 0 < (φ b)⁻¹ := inv_pos.2 (hpos b (right_mem_Icc.2 hab))
   have hlt : (b - a) / ν < (φ a)⁻¹ := by
-    rw [sub_div]
+    rw [div_eq_mul_inv]
     linarith
   exact (lt_inv_mul_iff₀ ha).1 ((div_lt_iff₀ hν).1 hlt)
+
+end TauCeti

@@ -25,7 +25,7 @@ definition; results that need it assume it separately.
 The main result is the *barrier inequality*: for `ν > 0` and `x, y ∈ U`,
 `DF(x)[y - x] < ν`. Along the segment from `x` to `y` the function `φ s = DF(x + s (y - x))[y - x]`
 satisfies `φ ^ 2 ≤ ν * φ'`, and a function with this property on `[0, 1]` has `φ 0 < ν`
-(`mul_sub_lt_of_sq_le_mul_hasDerivAt`).
+(`TauCeti.mul_sub_lt_of_sq_le_mul_hasDerivAt`).
 
 ## Main definitions
 
@@ -127,9 +127,9 @@ theorem isSelfConcordantBarrier_iff_sq_deriv_le {f : ℝ → ℝ} {U : Set ℝ} 
   refine and_congr_right fun _ ↦ forall₂_congr fun x _ ↦ ⟨fun h ↦ ?_, fun h v ↦ ?_⟩
   · have h1 := h 1
     rwa [fderiv_fderiv_apply_one_one, fderiv_apply_one_eq_deriv] at h1
-  · rw [fderiv_eq_smul_deriv, fderiv_fderiv_apply_eq_smul_iteratedDeriv, iteratedDeriv_succ,
-      iteratedDeriv_one, smul_eq_mul, smul_eq_mul, mul_pow, mul_left_comm, sq v]
-    exact mul_le_mul_of_nonneg_left h (mul_self_nonneg v)
+  · rw [fderiv_fderiv_apply_eq_smul_iteratedDeriv]
+    simp only [fderiv_eq_smul_deriv, iteratedDeriv_succ, iteratedDeriv_zero, smul_eq_mul]
+    nlinarith [mul_nonneg (sq_nonneg v) (sub_nonneg.mpr h)]
 
 /-- **`-log` is a `1`-self-concordant barrier** for `(0, ∞)`, with equality in the barrier
 condition: its first and second derivatives are `-1 / x` and `1 / x ^ 2` (Nesterov,
@@ -139,7 +139,7 @@ theorem isSelfConcordantBarrier_neg_log :
   refine isSelfConcordantBarrier_iff_sq_deriv_le.2 ⟨selfConcordantOn_neg_log, fun x _ ↦ ?_⟩
   have h1 : deriv (fun x : ℝ ↦ -Real.log x) = fun x ↦ -x⁻¹ :=
     funext fun x ↦ by rw [deriv.fun_neg, Real.deriv_log']
-  rw [h1, deriv.fun_neg, deriv_inv, neg_neg, one_mul, neg_sq, inv_pow]
+  simp [h1, deriv.fun_neg, deriv_inv, inv_pow]
 
 /-- The identity of `ℝ` is a self-concordant barrier for no parameter `ν`: a nonconstant linear
 function has vanishing second derivative and nonvanishing first derivative (Nesterov,
@@ -150,7 +150,6 @@ theorem not_isSelfConcordantBarrier_id (ν : ℝ) :
   have hid : fderiv ℝ (fun x : ℝ ↦ x) = fun _ ↦ ContinuousLinearMap.id ℝ ℝ :=
     funext fun _ ↦ fderiv_fun_id
   have h0 := h.fderiv_apply_eq_zero (mem_univ (0 : ℝ)) (v := 1) (by simp [hid])
-  rw [hid] at h0
-  exact one_ne_zero h0
+  simp at h0
 
 end TauCeti
