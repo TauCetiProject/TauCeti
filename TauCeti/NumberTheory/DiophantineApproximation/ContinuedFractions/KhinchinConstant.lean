@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.SpecialFunctions.Log.SumLogDiv.Sq
 
 /-!
