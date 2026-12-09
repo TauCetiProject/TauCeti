@@ -71,6 +71,18 @@ satisfying a column condition on their partial sums are the row counts of a skew
 
 public section
 
+namespace YoungDiagram
+
+/-- For cells `a ≤ b` of the skew shape `outer / inner`, ordered componentwise, the cell in the
+row of `b` and the column of `a` is also a cell of the skew shape. -/
+theorem mk_mem_cells_sdiff_of_le {inner outer : YoungDiagram} {a b : ℕ × ℕ}
+    (ha : a ∈ outer.cells \ inner.cells) (hb : b ∈ outer.cells \ inner.cells) (hab : a ≤ b) :
+    (b.1, a.2) ∈ outer.cells \ inner.cells := by
+  rw [Finset.mem_sdiff] at ha hb ⊢
+  exact ⟨outer.up_left_mem le_rfl hab.2 hb.1, fun h => ha.2 (inner.up_left_mem hab.1 le_rfl h)⟩
+
+end YoungDiagram
+
 namespace TauCeti
 
 /-- A **semistandard Young tableau of skew shape `outer / inner`**: a filling of the cells of

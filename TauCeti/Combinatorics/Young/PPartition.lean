@@ -31,10 +31,6 @@ is strictly monotone for the componentwise order (`TauCeti.SkewStandardYoungTabl
 and inverting its labelling identifies the standard skew tableaux with the linear extensions
 (`TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`).
 
-Finally, the zero-indexed **descents** of a standard skew tableau are the entries `i` such that
-`i + 1` lies in a row strictly below the row of `i`
-(`TauCeti.SkewStandardYoungTableau.descents`).
-
 With the fundamental theorem of P-partitions, these identifications give Gessel's expansion of a
 skew Schur polynomial over the standard tableaux of its shape, in
 `TauCeti.RingTheory.MvPolynomial.Quasisymmetric.SkewSchur`.
@@ -46,7 +42,6 @@ skew Schur polynomial over the standard tableaux of its shape, in
 * `TauCeti.BoundedSkewSSYT.pPartitionEquiv`: bounded semistandard skew tableaux are P-partitions.
 * `TauCeti.SkewStandardYoungTableau.linearExtensionEquiv`: standard skew tableaux are linear
   extensions.
-* `TauCeti.SkewStandardYoungTableau.descents`: the descent set of a standard skew tableau.
 
 ## References
 
@@ -64,18 +59,6 @@ open Function
 
 variable {inner outer : YoungDiagram}
 
-/-- For skew cells `a ≤ b`, the cell in the row of `b` and the column of `a` is a skew cell. -/
-private theorem mem_sdiff_of_le {a b : ℕ × ℕ} (ha : a ∈ outer.cells \ inner.cells)
-    (hb : b ∈ outer.cells \ inner.cells) (hab : a ≤ b) :
-    (b.1, a.2) ∈ outer.cells \ inner.cells := by
-  rw [Finset.mem_sdiff] at ha hb ⊢
-  exact ⟨outer.up_left_mem le_rfl hab.2 hb.1, fun h => ha.2 (inner.up_left_mem hab.1 le_rfl h)⟩
-
-/-- Two cells `a < b` lie in the same row only if `a` is strictly to the left of `b`. -/
-private theorem snd_lt_of_lt_of_fst_eq {a b : ℕ × ℕ} (hab : a < b) (h : a.1 = b.1) :
-    a.2 < b.2 :=
-  (hab.le.2).lt_of_ne fun h' => hab.ne (Prod.ext h h')
-
 namespace SkewSemistandardYoungTableau
 
 variable {L : Type*}
@@ -87,7 +70,7 @@ private theorem apply_le_apply_of_le (T : SkewSemistandardYoungTableau inner out
     (hab : a ≤ b) :
     T a.1 a.2 ≤ T b.1 b.2 ∧ (a.1 < b.1 → T a.1 a.2 < T b.1 b.2) := by
   -- Pass through the cell in the row of `b` and the column of `a`.
-  have hc := (Finset.mem_sdiff.mp (mem_sdiff_of_le ha hb hab)).1
+  have hc := (Finset.mem_sdiff.mp (YoungDiagram.mk_mem_cells_sdiff_of_le ha hb hab)).1
   have hrow : T b.1 a.2 ≤ T b.1 b.2 := T.row_weak_of_le hab.2 (Finset.mem_sdiff.mp hb).1
   have hcol (h : a.1 < b.1) : T a.1 a.2 < T b.1 a.2 :=
     T.col_strict h (Finset.mem_sdiff.mp ha).2 hc
@@ -106,7 +89,7 @@ theorem isPPartition [Preorder L] {γ : ↥(outer.cells \ inner.cells) → L}
   monotone a b hab := (T.apply_le_apply_of_le a.property b.property hab).1
   lt a b hab hγ := by
     refine (T.apply_le_apply_of_le a.property b.property hab.le).2 (hab.le.1.lt_of_ne fun h => ?_)
-    exact (hγ.trans (hrow a b h (snd_lt_of_lt_of_fst_eq hab h))).false
+    exact (hγ.trans (hrow a b h ((Prod.lt_iff.mp hab).resolve_left fun h' => h'.1.ne h).2)).false
 
 /-- **The semistandard skew tableau filled by a P-partition**: for a labelling `γ` of the skew
 cells that decreases down each column, a `(P, γ)`-partition `f` with natural-number values, on
@@ -209,20 +192,6 @@ end BoundedSkewSSYT
 
 namespace SkewStandardYoungTableau
 
-/-- **A standard skew tableau is strictly monotone** on the skew cells, ordered componentwise:
-its labels increase from a cell to every cell weakly below and weakly to the right of it. -/
-theorem strictMono (T : SkewStandardYoungTableau inner outer) : StrictMono T := by
-  intro a b hab
-  rcases hab.le.1.lt_or_eq with h | h
-  · -- Pass through the cell `c` in the row of `b` and the column of `a`.
-    let c : ↥(outer.cells \ inner.cells) :=
-      ⟨(b.val.1, a.val.2), mem_sdiff_of_le a.property b.property hab.le⟩
-    refine (T.col_strict a c rfl h).trans_le ?_
-    rcases hab.le.2.lt_or_eq with h' | h'
-    · exact (T.row_strict c b rfl h').le
-    · exact (congrArg T (Subtype.ext (Prod.ext rfl h') : c = b)).le
-  · exact T.row_strict a b h (snd_lt_of_lt_of_fst_eq hab h)
-
 /-- **Standard skew tableaux are linear extensions**: for `inner ≤ outer`, inverting the labelling
 identifies the standard tableaux of shape `outer / inner` with the linear extensions of the skew
 cells ordered componentwise, that is, with the bijections `w : Fin (|outer| - |inner|) ≃ cells`
@@ -255,34 +224,6 @@ theorem labeling_linearExtensionEquiv_symm_apply (hle : inner ≤ outer)
     (w : {w : Fin (outer.card - inner.card) ≃ ↥(outer.cells \ inner.cells) // StrictMono w.symm}) :
     ((linearExtensionEquiv hle).symm w).labeling = w.val.symm := by
   rfl
-
-/-- The zero-indexed **descents** of a standard skew tableau `T`: the labels `i` such that the
-cell labelled `i + 1` lies in a row strictly below the row of the cell labelled `i`. -/
-def descents (T : SkewStandardYoungTableau inner outer) : Finset ℕ :=
-  (Finset.range (outer.card - inner.card)).filter fun i =>
-    ∃ c c' : ↥(outer.cells \ inner.cells), (T c : ℕ) = i ∧ (T c' : ℕ) = i + 1 ∧ c.val.1 < c'.val.1
-
-/-- `i` is a descent of `T` when the cell labelled `i + 1` lies in a row strictly below the row of
-the cell labelled `i`. -/
-@[simp]
-theorem mem_descents (T : SkewStandardYoungTableau inner outer) {i : ℕ} :
-    i ∈ T.descents ↔ ∃ c c' : ↥(outer.cells \ inner.cells),
-      (T c : ℕ) = i ∧ (T c' : ℕ) = i + 1 ∧ c.val.1 < c'.val.1 := by
-  rw [descents, Finset.mem_filter, Finset.mem_range, and_iff_right_iff_imp]
-  rintro ⟨c, -, rfl, -, -⟩
-  exact (T c).isLt
-
-/-- For consecutive labels `i` and `j = i + 1`, `i` is a descent of `T` exactly when the cell
-labelled `j` lies in a row strictly below the row of the cell labelled `i`. -/
-theorem mem_descents_iff_labeling_symm (T : SkewStandardYoungTableau inner outer)
-    {i j : Fin (outer.card - inner.card)} (hij : (j : ℕ) = i + 1) :
-    (i : ℕ) ∈ T.descents ↔ (T.labeling.symm i).val.1 < (T.labeling.symm j).val.1 := by
-  rw [mem_descents]
-  refine ⟨fun ⟨c, c', hc, hc', h⟩ => ?_, fun h => ⟨_, _,
-    congrArg Fin.val (T.labeling.apply_symm_apply i),
-    (congrArg Fin.val (T.labeling.apply_symm_apply j)).trans hij, h⟩⟩
-  rwa [T.labeling.symm_apply_eq.mpr (Fin.ext hc.symm),
-    T.labeling.symm_apply_eq.mpr (Fin.ext (hc'.trans hij.symm).symm)]
 
 end SkewStandardYoungTableau
 
