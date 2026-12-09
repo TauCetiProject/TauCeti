@@ -439,7 +439,7 @@ theorem exists_forall_isLocalMin_mvfderiv_pos (x : M) :
   set L : E →L[ℝ] ℝ := fderivWithin ℝ (f ∘ (extChartAt I x).symm) (range I) y
   have hL : mvfderiv I f x = L := mvfderiv_eq_fderivWithin_range hf
   -- The zero map on the tangent space at `x` is the zero map on `E`.
-  have hL0 : L ≠ 0 := fun h ↦ hcrit (hL.trans h)
+  have hL0 : L ≠ 0 := fun h ↦ hcrit (mem_criticalPoints.2 (hL.trans h))
   -- The model range is convex, so a local minimum makes `L` nonnegative on its directions.
   have hnonneg : ∀ w ∈ range I, 0 ≤ L (w - y) := fun w hw ↦
     (hmin.comp_extChartAt_symm (I := I)).isLocalMinOn (range I) |>.fderivWithin_nonneg <|
