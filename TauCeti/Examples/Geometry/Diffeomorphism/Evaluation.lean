@@ -99,7 +99,7 @@ example (x : S²) (z : ℝP²) : (fun g : Diff ↦ g (Sum.inl x)) ⁻¹' {Sum.in
   refine eq_empty_of_forall_notMem fun g hg ↦ ?_
   have hmem : g • (Sum.inl x : S² ⊕ ℝP²) ∈ range Sum.inl :=
     orbit_inl_sphere_sum_realProjectiveSpace x ▸ mem_orbit _ g
-  rw [Diffeomorph.smul_def, mem_preimage.1 hg] at hmem
+  rw [Diffeomorph.smul_def, mem_singleton_iff.1 (mem_preimage.1 hg)] at hmem
   simp at hmem
 
 /-- Evaluation at a point of the sphere is trivial over a neighbourhood of every point of the
