@@ -115,11 +115,6 @@ images in the half algebra. -/
 theorem rank_halfWordGram :
     (halfWordGram χ ν).rank = Module.finrank K (degreeWordSpan ν) := by
   let e (w : MultidegreeWords ν) := (w.val.map (halfGenerator χ hχ)).prod
-  have he : degreeWordSpan ν = Submodule.span K (Set.range e) := by
-    rw [GradedAlgebra.wordSpan_def]
-    exact congrArg (Submodule.span K)
-      (Set.image_eq_range (fun w : List I => (w.map (halfGenerator χ hχ)).prod)
-        {w | (w.map fun i => Finsupp.single i 1).sum = ν})
   let evaluate : Half χ hχ →ₗ[K] (MultidegreeWords ν → K) :=
     LinearMap.pi fun w => halfPairing χ hχ (e w)
   -- The word evaluations in this degree determine a vector of the span.
@@ -137,8 +132,9 @@ theorem rank_halfWordGram :
     funext w u
     simp only [Matrix.col, Matrix.transpose_apply, halfWordGram_apply, Function.comp_apply,
       evaluate, e, LinearMap.pi_apply, halfPairing_list_prod_map_halfGenerator]
-  rw [← Matrix.finrank_span_range_col, hcol,
-    Set.range_comp, ← Submodule.map_span, ← he, ← LinearMap.range_domRestrict]
+  rw [← Matrix.finrank_span_range_col, hcol, Set.range_comp, ← Submodule.map_span,
+    ← GradedAlgebra.wordSpan_single_eq_span_range K (halfGenerator χ hχ) ν,
+    ← LinearMap.range_domRestrict]
   exact LinearMap.finrank_range_of_inj heval
 
 end WordSpan

@@ -242,15 +242,19 @@ instance (ν : I →₀ ℕ) : Finite (MultidegreeWords ν) :=
 
 variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
+/-- The multidegree word span is spanned by the products indexed by `MultidegreeWords`. -/
+theorem wordSpan_single_eq_span_range (e : I → A) (ν : I →₀ ℕ) :
+    wordSpan R e (fun i => Finsupp.single i 1) ν =
+      Submodule.span R (Set.range fun w : MultidegreeWords ν => (w.val.map e).prod) := by
+  rw [wordSpan_def]
+  exact congrArg (Submodule.span R)
+    (Set.image_eq_range (fun w : List I => (w.map e).prod)
+      {w | (w.map fun i => Finsupp.single i 1).sum = ν})
+
 /-- For the multidegree grading, each word span is finitely generated. -/
 theorem finite_wordSpan_single (e : I → A) (ν : I →₀ ℕ) :
     Module.Finite R (wordSpan R e (fun i => Finsupp.single i 1) ν) := by
-  rw [wordSpan_def]
-  let eval (w : List I) := (w.map e).prod
-  have he : {a | ∃ l : List I, (l.map fun i => Finsupp.single i 1).sum = ν ∧ eval l = a} =
-      Set.range fun w : MultidegreeWords ν => eval w.val :=
-    Set.image_eq_range eval {w | (w.map fun i => Finsupp.single i 1).sum = ν}
-  rw [he]
+  rw [wordSpan_single_eq_span_range]
   exact Module.Finite.span_of_finite R (Set.finite_range _)
 
 /-- For the multidegree grading, the word span of degree `0` is the line `R ∙ 1`. -/
