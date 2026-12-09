@@ -46,6 +46,9 @@ and semistable when none has negative degree; `TauCeti.DualGraph.IsStable` and
 * `TauCeti.DualGraph.IsStable.card_vertex_le` and `TauCeti.DualGraph.IsStable.card_edge_le`:
   a stable graph of genus `g` with `n` markings has at most `2g - 2 + n` vertices and at most
   `3g - 3 + n` edges.
+* `TauCeti.DualGraph.IsStable.two_mul_genus_add_valence_add_numMarkings_add_card_vertex_le`:
+  in a stable graph of genus `g` with `n` markings, a vertex of genus `g_v` carrying `n_v` special
+  points satisfies `2g_v + n_v + #vertices ≤ 2g + n + 1`.
 * `TauCeti.DualGraph.isStable_iff_forall_not_isRationalTail_and_not_isRationalBridge`: in the
   stable range `2g - 2 + n > 0`, a graph is stable exactly when no vertex is a rational tail with
   at most one marking or an unmarked rational bridge; in particular
@@ -337,10 +340,17 @@ def arithmeticGenus : ℕ :=
 lemma arithmeticGenus_def : G.arithmeticGenus = ∑ v, G.genus v + G.firstBetti :=
   (rfl)
 
-/-- A component's genus is at most the arithmetic genus of the whole graph. -/
-theorem genus_le_arithmeticGenus (v : G.Vertex) : G.genus v ≤ G.arithmeticGenus := by
+/-- A component's genus plus the first Betti number of the graph is at most the arithmetic genus
+of the whole graph. -/
+theorem genus_add_firstBetti_le_arithmeticGenus (v : G.Vertex) :
+    G.genus v + G.firstBetti ≤ G.arithmeticGenus := by
   rw [arithmeticGenus_def]
-  exact le_add_right (single_le_sum (fun x _ ↦ Nat.zero_le (G.genus x)) (mem_univ v))
+  gcongr
+  exact single_le_sum (fun x _ ↦ Nat.zero_le (G.genus x)) (mem_univ v)
+
+/-- A component's genus is at most the arithmetic genus of the whole graph. -/
+theorem genus_le_arithmeticGenus (v : G.Vertex) : G.genus v ≤ G.arithmeticGenus :=
+  (Nat.le_add_right _ _).trans (G.genus_add_firstBetti_le_arithmeticGenus v)
 
 /-- The arithmetic genus in terms of the numbers of vertices and edges. -/
 theorem arithmeticGenus_add_card_vertex :
@@ -448,6 +458,23 @@ theorem IsStable.card_edge_le [Fintype ι] (hG : G.IsStable) :
     (Fintype.card G.Edge : ℤ) ≤ 3 * G.arithmeticGenus - 3 + Fintype.card ι := by
   have := hG.card_vertex_le
   have := G.card_edge_add_one_le_arithmeticGenus_add_card_vertex
+  omega
+
+/-- In a stable graph of arithmetic genus `g` with `n` markings, a vertex of genus `g_v` carrying
+`n_v = val(v) + n(v)` special points satisfies `2g_v + n_v + #vertices ≤ 2g + n + 1`: each of the
+other vertices has log-canonical degree at least one, and the log-canonical degrees add up to
+`2g - 2 + n`. -/
+theorem IsStable.two_mul_genus_add_valence_add_numMarkings_add_card_vertex_le [Fintype ι]
+    (hG : G.IsStable) (v : G.Vertex) :
+    2 * G.genus v + G.valence v + G.numMarkings v + Fintype.card G.Vertex ≤
+      2 * G.arithmeticGenus + Fintype.card ι + 1 := by
+  have hsum := G.sum_logCanonicalDegree
+  rw [← add_sum_erase _ _ (mem_univ v)] at hsum
+  have hrest : (univ.erase v).card • (1 : ℤ) ≤ ∑ w ∈ univ.erase v, G.logCanonicalDegree w :=
+    card_nsmul_le_sum _ _ _ fun w _ ↦ by have := hG w; omega
+  rw [nsmul_eq_mul, mul_one, card_erase_of_mem (mem_univ v), card_univ] at hrest
+  have hcard : 0 < Fintype.card G.Vertex := Fintype.card_pos
+  rw [logCanonicalDegree_def] at hsum
   omega
 
 /-- The stable range: a stable graph of genus `g` with `n` markings has `2g - 2 + n > 0`. -/

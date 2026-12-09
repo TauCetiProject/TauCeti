@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.HodgeStar
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.HodgeStar
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
 
 /-!
 # Codifferential on open submanifolds
@@ -35,9 +37,8 @@ theorem codifferential_mpullback_subtypeVal {m k l : ℕ}
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m)
     (U : Opens M) (a : SmoothForm I M ℝ (k + 1)) :
     codifferential (o.restrict U) hkl (mpullback (Subtype.val : U → M) contMDiff_subtypeVal a) =
-      mpullback (Subtype.val : U → M) contMDiff_subtypeVal (codifferential o hkl a) := by
-  have hlk : l + 1 + k = m := by omega
-  rw [codifferential_apply (o.restrict U) hkl hlk, codifferential_apply o hkl hlk,
-    hodgeStar_mpullback_subtypeVal, mextDerivₗ_mpullback, hodgeStar_mpullback_subtypeVal, map_smul]
+      mpullback (Subtype.val : U → M) contMDiff_subtypeVal (codifferential o hkl a) :=
+  (IsLocalRiemannianIsometry.subtype_val U).codifferential_mpullback
+    (o.isOrientationPreservingAt_restrict U) hkl a
 
 end TauCeti.SmoothForm

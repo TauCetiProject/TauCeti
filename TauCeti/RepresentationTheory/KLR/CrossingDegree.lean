@@ -1,0 +1,200 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.Perm.Coxeter
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Symmetrizable
+
+import TauCeti.Data.Fin.Basic
+
+/-!
+# Degrees of coloured crossing words
+
+A crossing of colours `i,j` has degree minus their symmetrized Cartan entry.
+The degree of a word is the sum of these local degrees, tracking the colours through
+the suffix to the right of each crossing. For a reduced word this is precisely the sum
+over inversions of its permutation, with weights at the original source positions.
+Consequently the degree is independent of the reduced expression.
+
+The length-additive composition law gives the degree of a product of reduced crossings;
+inversion gives the same degree with source and target interchanged. These formulas
+determine the crossing contributions to the degrees of polynomial–crossing basis elements.
+No coefficient ring or polynomial parameters enter these degrees.
+
+## References
+
+* M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
+  §2.1–2.3, for degrees of coloured diagrams and their basis elements.
+* R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2–3.2.3.
+-/
+
+public section
+
+namespace TauCeti.SymmetrizableDatum
+
+open Finset BraidGroup
+
+variable {I : Type*} {n : ℕ} (A : SymmetrizableDatum I)
+
+/-- The degree of a crossing with the specified source colours. -/
+def crossingDegree (i j : I) : ℤ := -A.symmetrizedMatrix i j
+
+/-- A crossing has degree minus the symmetrized Cartan entry. -/
+theorem crossingDegree_def (i j : I) :
+    A.crossingDegree i j = -A.symmetrizedMatrix i j := (rfl)
+
+/-- The local crossing degree in terms of the Cartan matrix and its symmetrizer. -/
+theorem crossingDegree_eq_neg_symmetrizer_mul_cartan (i j : I) :
+    A.crossingDegree i j = -((A.symmetrizer i : ℤ) * A.cartan i j) := by
+  simp only [crossingDegree_def, symmetrizedMatrix_apply]
+
+/-- Crossing degrees are symmetric in the two colours. -/
+theorem crossingDegree_comm (i j : I) : A.crossingDegree i j = A.crossingDegree j i := by
+  simp only [crossingDegree, symmetrizedMatrix_apply, A.symmetrizes i j]
+
+@[simp]
+theorem crossingDegree_self (i : I) : A.crossingDegree i i = -2 * A.symmetrizer i := by
+  simp [crossingDegree, SymmetrizableDatum.symmetrizedMatrix_apply, mul_comm]
+
+/-- The degree of a reduced permutation crossing on a source colour sequence: sum the
+local degrees at the pairs of source positions reversed by the permutation. -/
+def permutationDegree (w : Equiv.Perm (Fin n)) (i : Fin n → I) : ℤ :=
+  ∑ p ∈ univ.inversions w, A.crossingDegree (i p.1) (i p.2)
+
+/-- The permutation degree is the sum of local crossing degrees over its inversions. -/
+theorem permutationDegree_def (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
+    A.permutationDegree w i =
+      ∑ p ∈ univ.inversions w, A.crossingDegree (i p.1) (i p.2) := (rfl)
+
+/-- The inversion-sum formula for the permutation degree. -/
+theorem permutationDegree_eq_sum_symmetrizer_mul_cartan (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
+    A.permutationDegree w i = ∑ p ∈ univ.inversions w,
+      -((A.symmetrizer (i p.1) : ℤ) * A.cartan (i p.1) (i p.2)) := by
+  simp only [permutationDegree_def, crossingDegree_eq_neg_symmetrizer_mul_cartan]
+
+@[simp]
+theorem permutationDegree_one (i : Fin n → I) : A.permutationDegree 1 i = 0 := by
+  simp [permutationDegree, Equiv.Perm.coe_one]
+
+/-- Adding a crossing at the target of a reduced diagram contributes the degree of
+the two colours that have arrived at those target positions. -/
+theorem permutationDegree_transposition_mul (w : Equiv.Perm (Fin n))
+    (r : Fin (n - 1)) (h : w⁻¹ (strand r) < w⁻¹ (strandSucc r)) (i : Fin n → I) :
+    A.permutationDegree (transposition r * w) i =
+      A.crossingDegree (i (w⁻¹ (strand r))) (i (w⁻¹ (strandSucc r))) +
+        A.permutationDegree w i := by
+  classical
+  have hc : strand r ⋖ strandSucc r := Fin.covBy_of_val_add_one_eq (by simp)
+  rw [permutationDegree, transposition_eq_swap,
+    w.inversions_swap_mul_of_lt hc h, sum_insert]
+  · rfl
+  · simp only [mem_inversions, mem_univ, true_and, Equiv.Perm.inv_def,
+      Equiv.apply_symm_apply]
+    exact fun hx => hc.lt.not_gt hx.2
+
+@[simp]
+theorem permutationDegree_transposition (r : Fin (n - 1)) (i : Fin n → I) :
+    A.permutationDegree (transposition r) i =
+      A.crossingDegree (i (strand r)) (i (strandSucc r)) := by
+  simpa using A.permutationDegree_transposition_mul 1 r
+    (by simp [Fin.lt_def]) i
+
+/-- Reading a reduced diagram from its other end preserves its degree, with the target
+colour sequence `i ∘ w⁻¹` as the new source. -/
+theorem permutationDegree_inv (w : Equiv.Perm (Fin n)) (i : Fin n → I) :
+    A.permutationDegree w⁻¹ (i ∘ (w⁻¹ : Equiv.Perm (Fin n))) = A.permutationDegree w i := by
+  unfold permutationDegree
+  simp only [Function.comp_apply]
+  rw [w.sum_inversions_inv (fun a b =>
+    A.crossingDegree (i (w⁻¹ a)) (i (w⁻¹ b)))]
+  simp only [Equiv.Perm.inv_def, Equiv.symm_apply_apply]
+  exact sum_congr rfl fun p _ => A.crossingDegree_comm _ _
+
+/-- The degree of a crossing word, evaluated from right to left on its source colours.
+The leftmost crossing sees the colours permuted by the entire suffix. -/
+noncomputable def wordDegree : List (Fin (n - 1)) → (Fin n → I) → ℤ
+  | [], _ => 0
+  | r :: ω, i =>
+    A.crossingDegree (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+      (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) + wordDegree ω i
+
+@[simp]
+theorem wordDegree_nil (i : Fin n → I) : A.wordDegree [] i = 0 := (rfl)
+
+/-- Prepending a letter adds its local degree after the suffix has permuted the colours. -/
+@[simp]
+theorem wordDegree_cons (r : Fin (n - 1)) (ω : List (Fin (n - 1))) (i : Fin n → I) :
+    A.wordDegree (r :: ω) i =
+      A.crossingDegree (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strand r)))
+        (i (((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r))) + A.wordDegree ω i := (rfl)
+
+/-- Concatenating diagrams adds their degrees, using the target colours of the right
+diagram as the source colours of the left diagram. This holds for all words. -/
+theorem wordDegree_append (ω τ : List (Fin (n - 1))) (i : Fin n → I) :
+    A.wordDegree (ω ++ τ) i =
+      A.wordDegree ω (i ∘ (((permCoxeterSystem n).wordProd τ)⁻¹ : Equiv.Perm (Fin n))) +
+        A.wordDegree τ i := by
+  induction ω with
+  | nil => simp
+  | cons r ω ih =>
+    simp only [List.cons_append, wordDegree_cons, CoxeterSystem.wordProd_append,
+      mul_inv_rev, Equiv.Perm.mul_apply, Function.comp_apply, ih, add_assoc]
+
+/-- The sum of the local crossing degrees along any reduced expression is the inversion
+sum at the source colours. In particular, the inversions are those of `wordProd ω`,
+rather than of its inverse. -/
+theorem wordDegree_eq_permutationDegree (ω : List (Fin (n - 1)))
+    (hω : (permCoxeterSystem n).IsReduced ω) (i : Fin n → I) :
+    A.wordDegree ω i = A.permutationDegree ((permCoxeterSystem n).wordProd ω) i := by
+  induction ω with
+  | nil => simp
+  | cons r ω ih =>
+    have ht : (permCoxeterSystem n).IsReduced ω := by simpa using hω.drop 1
+    have hn : ¬(permCoxeterSystem n).IsLeftDescent
+        ((permCoxeterSystem n).wordProd ω) r := by
+      rw [CoxeterSystem.not_isLeftDescent_iff, ← CoxeterSystem.wordProd_cons,
+        hω.eq, ht.eq, List.length_cons]
+    have hne := (((permCoxeterSystem n).wordProd ω)⁻¹).injective.ne
+      (strand_ne_strandSucc r)
+    have hlt : ((permCoxeterSystem n).wordProd ω)⁻¹ (strand r) <
+        ((permCoxeterSystem n).wordProd ω)⁻¹ (strandSucc r) := by
+      rw [isLeftDescent_permCoxeterSystem_iff] at hn
+      exact lt_of_le_of_ne (not_lt.mp hn) hne
+    rw [wordDegree_cons, ih ht, CoxeterSystem.wordProd_cons,
+      permCoxeterSystem_simple, A.permutationDegree_transposition_mul _ r hlt]
+
+/-- Reduced expressions for the same permutation have the same coloured degree. -/
+theorem wordDegree_eq_of_isReduced {ω τ : List (Fin (n - 1))}
+    (hω : (permCoxeterSystem n).IsReduced ω) (hτ : (permCoxeterSystem n).IsReduced τ)
+    (h : (permCoxeterSystem n).wordProd ω = (permCoxeterSystem n).wordProd τ)
+    (i : Fin n → I) : A.wordDegree ω i = A.wordDegree τ i := by
+  rw [A.wordDegree_eq_permutationDegree ω hω, A.wordDegree_eq_permutationDegree τ hτ, h]
+
+/-- Length-additive products of permutation crossings have additive coloured degrees. -/
+theorem permutationDegree_mul (v w : Equiv.Perm (Fin n))
+    (h : (permCoxeterSystem n).length (v * w) =
+      (permCoxeterSystem n).length v + (permCoxeterSystem n).length w)
+    (i : Fin n → I) :
+    A.permutationDegree (v * w) i =
+      A.permutationDegree v (i ∘ (w⁻¹ : Equiv.Perm (Fin n))) + A.permutationDegree w i := by
+  obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced v
+  obtain ⟨τ, hτ, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
+  have hωτ : (permCoxeterSystem n).IsReduced (ω ++ τ) := by
+    simp only [CoxeterSystem.IsReduced, CoxeterSystem.wordProd_append, h, hω.eq, hτ.eq,
+      List.length_append]
+  rw [← CoxeterSystem.wordProd_append, ← A.wordDegree_eq_permutationDegree _ hωτ,
+    A.wordDegree_append, A.wordDegree_eq_permutationDegree _ hω,
+    A.wordDegree_eq_permutationDegree _ hτ]
+
+/-- For a single colour, each inversion has degree `-2d`, recovering the nilHecke degree. -/
+@[simp]
+theorem permutationDegree_const (w : Equiv.Perm (Fin n)) (i : I) :
+    A.permutationDegree w (fun _ => i) =
+      -2 * A.symmetrizer i * (permCoxeterSystem n).length w := by
+  simp [permutationDegree, permCoxeterSystem_length_eq_card_inversion,
+    inversions_univ, mul_comm]
+
+end TauCeti.SymmetrizableDatum

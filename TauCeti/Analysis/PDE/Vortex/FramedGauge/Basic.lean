@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.Isometry
 import Mathlib.Algebra.Group.Action.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Euclidean.Four
+import TauCeti.Analysis.PDE.Vortex.Zeros
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -29,7 +30,9 @@ unweighted Sobolev space. The smooth group here is not a Banach completion.
 A function `g` that is smooth near infinity and tends to one is made positive near infinity by a
 smooth framed gauge (`TauCeti.Vortex.exists_framedGaugeGroup_mul_eq_norm`). The gauge is `v / |v|`
 for `v = 1 + χ (conj g - 1)`, with `χ` a cutoff equal to one outside a large disc, so no logarithm
-of the phase is chosen.
+of the phase is chosen. When `g` is smooth and nowhere zero on the whole plane, the gauge
+`exp (-i arg g) = |g| / g` makes it positive everywhere
+(`TauCeti.Vortex.exp_neg_arg_mem_framedGaugeGroup`).
 
 The linear part `gaugeLinearAction` fixes the connection variation and rotates its section
 variation. At each point it is the linear isometry `TauCeti.Vortex.gaugeFrame (u z)` of `ℝ⁴`,
@@ -45,7 +48,10 @@ A gauge carries `x` to `y` exactly when its logarithmic derivative is the differ
 connection forms and it carries the section of `x` to that of `y`
 (`TauCeti.Vortex.gaugeTransform_eq_iff`). Since `du = i u Im (u⁻¹ du)`, a differentiable gauge is
 one order smoother than its logarithmic derivative
-(`TauCeti.Vortex.contDiff_coe_of_contDiff_gaugeForm`).
+(`TauCeti.Vortex.contDiff_coe_of_contDiff_gaugeForm`). Two fields satisfying the holomorphicity
+rows `∂bar_a α = 0` whose sections differ by a real factor `g` have connection difference
+determined by `g`: where `g > 0` it is `i ⋆d log g`
+(`TauCeti.Vortex.smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul`).
 
 ## References
 
@@ -736,6 +742,12 @@ theorem sectionValue_gaugeTransform (u : ℂ → Circle)
     sectionValue (gaugeTransform u x) z = (u z : ℂ) * sectionValue x z := by
   apply Complex.ext <;> simp [sectionValue_apply, gaugeTransform] <;> ring
 
+/-- The linear gauge action multiplies the section of a variation by the gauge. -/
+@[simp]
+theorem sectionValue_gaugeLinearAction (u : ℂ → Circle) (y : ℂ → EuclideanSpace ℝ (Fin 4))
+    (z : ℂ) : sectionValue (gaugeLinearAction u y) z = (u z : ℂ) * sectionValue y z := by
+  apply Complex.ext <;> simp [sectionValue_apply, gaugeLinearAction_apply] <;> ring
+
 /-- A gauge transformation preserves `|α|² / 4 = x₂² + x₃²` pointwise. -/
 @[simp]
 theorem gaugeTransform_apply_two_sq_add_apply_three_sq (u : ℂ → Circle)
@@ -823,6 +835,69 @@ theorem gaugeForm_eq_connectionDifferenceCLM {u : ℂ → Circle}
     gaugeForm u z = connectionDifferenceCLM (x z, y z) := by
   rw [connectionDifferenceCLM_apply]
   exact (gaugeTransform_eq_iff.1 h z).1
+
+/-- Component form of `smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul`. -/
+private theorem mul_sub_eq_fderiv_of_sectionValue_eq_ofReal_mul
+    {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {g : ℂ → ℝ} {z : ℂ}
+    (hxp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hxq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
+    (hyp : DifferentiableAt ℝ (fun w ↦ y w 2) z) (hyq : DifferentiableAt ℝ (fun w ↦ y w 3) z)
+    (hg : DifferentiableAt ℝ g z)
+    (hx : equation x z 1 = 0 ∧ equation x z 2 = 0) (hy : equation y z 1 = 0 ∧ equation y z 2 = 0)
+    (hα : sectionValue x =ᶠ[𝓝 z] fun w ↦ (g w : ℂ) * sectionValue y w)
+    (hy₀ : sectionValue y z ≠ 0) :
+    g z * (x z 0 - y z 0) = -fderiv ℝ g z I ∧ g z * (x z 1 - y z 1) = fderiv ℝ g z 1 := by
+  have hg' : DifferentiableAt ℝ (fun w ↦ (g w : ℂ)) z := ofRealCLM.differentiableAt.comp z hg
+  -- The Leibniz rule for `\bar∂` on `α_x = g α_y`, evaluated on `1`.
+  have hD : conjWirtingerDeriv (sectionValue x) z 1 =
+      (g z : ℂ) * conjWirtingerDeriv (sectionValue y) z 1 +
+        sectionValue y z * conjWirtingerDeriv (fun w ↦ (g w : ℂ)) z 1 := by
+    simp only [hα.conjWirtingerDeriv_eq,
+      conjWirtingerDeriv_fun_mul hg' (differentiableAt_sectionValue hyp hyq), add_apply,
+      smul_apply, smul_eq_mul]
+  -- The holomorphicity rows give `\bar∂α = c α` for `x` and `y`; `\bar∂ g` is a line derivative.
+  simp only [conjWirtingerDeriv_apply_one_section_eq_mul hxp hxq hx.1 hx.2,
+    conjWirtingerDeriv_apply_one_section_eq_mul hyp hyq hy.1 hy.2,
+    conjWirtingerDeriv_ofReal_comp_apply_eq_lineDeriv hg, hg.lineDeriv_eq_fderiv,
+    hα.eq_of_nhds, smul_eq_mul, mul_one] at hD
+  -- Dividing by `α_y(z) ≠ 0` leaves `g (c_x - c_y) = \bar∂ g`, with `c = (b₂ - i b₁) / 2`.
+  have hc : ((x z 1 : ℂ) - I * x z 0) / 2 * g z =
+      g z * (((y z 1 : ℂ) - I * y z 0) / 2) +
+        (2 : ℂ)⁻¹ * ((fderiv ℝ g z 1 : ℂ) + I * (fderiv ℝ g z I : ℂ)) :=
+    mul_right_cancel₀ hy₀ (by linear_combination hD)
+  -- The real and imaginary parts of `2 hc` are the two component equations.
+  have hz : (⟨g z * (x z 1 - y z 1) - fderiv ℝ g z 1, -(g z * (x z 0 - y z 0)) - fderiv ℝ g z I⟩ :
+      ℂ) = 0 := by
+    rw [mk_eq_add_mul_I]
+    push_cast
+    linear_combination 2 * hc
+  obtain ⟨hre, him⟩ := Complex.ext_iff.1 hz
+  simp only [zero_re, zero_im] at hre him
+  constructor <;> linarith
+
+/-- **The connections of two holomorphic fields whose sections differ by a real factor.** Let `x`
+and `y` satisfy the holomorphicity rows `∂bar_a α = 0` of the vortex equation at `z`, with
+`α_x = g α_y` near `z` for a real function `g` differentiable at `z`, and `α_y(z) ≠ 0`. Then their
+connection difference `(b₁ - b₁') ds + (b₂ - b₂') dt` satisfies
+
+`g (z) ((b₁ - b₁') ds + (b₂ - b₂') dt) = ∂₁g (z) dt - ∂₂g (z) ds`.
+
+Where `g > 0` this is `a_x - a_y = i ⋆d log g`: two holomorphic structures with the same phase
+differ in their connections only through the modulus ratio. -/
+theorem smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul
+    {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {g : ℂ → ℝ} {z : ℂ}
+    (hxp : DifferentiableAt ℝ (fun w ↦ x w 2) z) (hxq : DifferentiableAt ℝ (fun w ↦ x w 3) z)
+    (hyp : DifferentiableAt ℝ (fun w ↦ y w 2) z) (hyq : DifferentiableAt ℝ (fun w ↦ y w 3) z)
+    (hg : DifferentiableAt ℝ g z)
+    (hx : equation x z 1 = 0 ∧ equation x z 2 = 0) (hy : equation y z 1 = 0 ∧ equation y z 2 = 0)
+    (hα : sectionValue x =ᶠ[𝓝 z] fun w ↦ (g w : ℂ) * sectionValue y w)
+    (hy₀ : sectionValue y z ≠ 0) :
+    g z • connectionDifferenceCLM (x z, y z) =
+      fderiv ℝ g z 1 • imCLM - fderiv ℝ g z I • reCLM := by
+  obtain ⟨h₀, h₁⟩ := mul_sub_eq_fderiv_of_sectionValue_eq_ofReal_mul hxp hxq hyp hyq hg hx hy hα hy₀
+  ext v
+  simp only [connectionDifferenceCLM_apply, smul_add, add_apply, smul_apply, reCLM_apply,
+    smul_eq_mul, imCLM_apply, sub_apply]
+  linear_combination v.re * h₀ + v.im * h₁
 
 /-- Covariant derivatives transform by multiplication by the circle-valued gauge. -/
 theorem covariantDerivative_gaugeTransform {u : ℂ → Circle} {z : ℂ}
@@ -1003,6 +1078,20 @@ theorem exists_framedGaugeGroup_mul_eq_norm {g : ℂ → ℂ}
   rw [hu z, hvz, Complex.norm_conj, div_mul_eq_mul_div, conj_mul',
     div_eq_iff (ofReal_ne_zero.2 (norm_ne_zero_iff.2 hgz))]
   ring
+
+/-- **A framed gauge making a nowhere-vanishing function positive.** If `g : ℂ → ℂ` is smooth,
+nowhere zero and tends to one at infinity, then the gauge `exp (-i arg g) = |g| / g`, which
+satisfies `exp (-i arg g) g = |g|` everywhere (`Circle.exp_neg_arg_mul_self`), is a smooth framed
+gauge, although `arg g` itself need not be continuous. -/
+theorem exp_neg_arg_mem_framedGaugeGroup {g : ℂ → ℂ} (hg : ContDiff ℝ ∞ g) (hg₀ : ∀ z, g z ≠ 0)
+    (hgt : Tendsto g (cocompact ℂ) (𝓝 1)) :
+    (fun z ↦ Circle.exp (-arg (g z))) ∈ framedGaugeGroup := by
+  refine (mem_framedGaugeGroup _).2
+    ⟨Circle.contDiff_coe_of_mul_eq_norm hg hg₀ fun z ↦ Circle.exp_neg_arg_mul_self (g z), ?_⟩
+  have harg : Tendsto (fun z ↦ -arg (g z)) (cocompact ℂ) (𝓝 0) := by
+    simpa only [arg_one, neg_zero, Function.comp_def] using
+      ((continuousAt_arg one_mem_slitPlane).tendsto.comp hgt).neg
+  simpa only [Circle.exp_zero, Function.comp_def] using (Circle.exp.continuous.tendsto 0).comp harg
 
 /-- **The framed gauge action is free at a field with nowhere dense zeros.** If the section of
 `y` is nonzero on a dense set, then a smooth framed gauge is determined by its action on `y`. -/

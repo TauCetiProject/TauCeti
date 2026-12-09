@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Fourier.LpSpace
 public import TauCeti.Analysis.Pseudodifferential.Quantization
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
@@ -38,6 +37,11 @@ bounded together with all its derivatives, or classical symbols with bounded coe
 * `TauCeti.Symbol.exists_quantizeUniformOrderZero`: for finite-dimensional `V` and `W`, the same
   statement on the Bessel-potential space `H⁰ = L²`, in the form of
   `TauCeti.Symbol.exists_quantizeSobolev`.
+* `TauCeti.Symbol.exists_forall_eLpNorm_quantizeSchwartzValue_le`,
+  `TauCeti.Symbol.exists_forall_eLpNorm_quantizeSchwartzValue_le_of_finiteDimensional`: the
+  bound is controlled by finitely many seminorms. There is a constant `K` such that
+  `‖Op(a) u‖_{L²} ≤ K C ‖u‖_{L²}` whenever the derivatives of `a` of order at most `4n` in the
+  position and in the frequency are bounded by `C`, uniformly in the position.
 
 ## Proof
 
@@ -61,7 +65,9 @@ identifies the two
 
 Only the derivatives of order at most `4n` in the position and in the frequency separately
 enter, and their decay in the frequency is not used: this is the argument for the class
-`S⁰_{0,0}`, which contains the uniform symbols of order `0`.
+`S⁰_{0,0}`, which contains the uniform symbols of order `0`. The Schur bounds on the pieces are
+quadratic in a common bound `C` on these derivatives, so the constant of the Cotlar–Stein lemma,
+and with it the norm of the operator, is `K C` for a constant `K` independent of the symbol.
 
 ## References
 
@@ -439,7 +445,7 @@ private theorem norm_integral_adjoint_pieceKernel_comp_le (a : Symbol n V W 0) {
   have hf : ∀ ξ : CoordinateSpace n, ContDiff ℝ (4 * n) fun y ↦ a.coefficient (y, ξ) :=
     fun ξ ↦ contDiff_infty.1 (a.contDiff_coefficient_slice ξ) _
   rw [integral_adjoint_pieceKernel_comp, pairWeight, Prod.fst_sub, Prod.snd_sub]
-  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (adjointCompL (V := V) (W := W))
+  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (adjointCompL (𝕜 := ℂ) (V := V) (W := W))
     (opNorm_le_bound₂ _ zero_le_one fun S T ↦ by
       rw [one_mul]; exact norm_adjointCompL_apply_le S T)
     (hf _) (hf _) hχ (fun p hp x ↦ hC p hp x _) (fun p hp x ↦ hC p hp x _) ν.1 μ.1 ν.2 μ.2 rfl
@@ -464,7 +470,7 @@ private theorem norm_integral_pieceKernel_comp_adjoint_le (a : Symbol n V W 0) {
       (hf z).norm_iteratedFDeriv_comp_const_smul_le (hC · · z) h2π hp ζ
   rw [integral_pieceKernel_comp_adjoint, pairWeight, Prod.fst_sub, Prod.snd_sub,
     mul_comm (latticeWeight _)]
-  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (compAdjointL (V := V) (W := W))
+  exact norm_cutoff_smul_fourier_cutoff_bilinear_le (compAdjointL (𝕜 := ℂ) (V := V) (W := W))
     (opNorm_le_bound₂ _ zero_le_one fun T S ↦ by
       rw [one_mul]; exact norm_compAdjointL_apply_le T S)
     ((hf y).comp (contDiff_const_smul _)) ((hf x).comp (contDiff_const_smul _)) hχ (hfC y)
@@ -546,20 +552,54 @@ private theorem sum_pairWeight_sub_le (ν : (Fin n → ℤ) × (Fin n → ℤ))
   exact ((Equiv.subLeft ν).summable_iff.2 summable_pairWeight).sum_le_tsum s
     fun μ _ ↦ pairWeight_nonneg _
 
-/-- **Cotlar–Stein for the phase-space pieces.** The pieces of a uniform symbol of order `0`
-are almost orthogonal, so their sum converges strongly to a bounded operator on `L²`. -/
-private theorem exists_hasSum_pieceOp (a : Symbol n V W 0) (ha : a.IsUniform) :
-    ∃ (C : ℝ≥0) (hC : ∀ p, ‖a.coefficient p‖ ≤ C)
-      (S : Lp V 2 (volume : Measure (CoordinateSpace n)) →L[ℂ]
-        Lp W 2 (volume : Measure (CoordinateSpace n))),
-      ∀ f, HasSum (fun ν ↦ pieceOp a hC ν f) (S f) := by
+/-- Square roots of bounds by `pairWeight (ν - μ) ^ 2` sum to at most a multiple of the total
+weight, as the Cotlar–Stein lemma requires. -/
+private theorem sum_sqrt_le_mul_tsum_pairWeight {Cχ C : ℝ} {P : (Fin n → ℤ) × (Fin n → ℤ) → ℝ}
+    {ν : (Fin n → ℤ) × (Fin n → ℤ)}
+    (hP : ∀ μ, P μ ≤ pieceConst n Cχ C * pairWeight (ν - μ) ^ 2 * cellVolume n)
+    (s : Finset ((Fin n → ℤ) × (Fin n → ℤ))) :
+    ∑ μ ∈ s, √(P μ) ≤ √(pieceConst n Cχ C * cellVolume n) * ∑' d, pairWeight (n := n) d := by
+  have hle (μ : (Fin n → ℤ) × (Fin n → ℤ)) :
+      √(P μ) ≤ √(pieceConst n Cχ C * cellVolume n) * pairWeight (ν - μ) :=
+    calc √(P μ) ≤ √(pieceConst n Cχ C * cellVolume n * pairWeight (ν - μ) ^ 2) :=
+          Real.sqrt_le_sqrt ((hP μ).trans_eq (by ring))
+      _ = √(pieceConst n Cχ C * cellVolume n) * pairWeight (ν - μ) := by
+          rw [Real.sqrt_mul (mul_nonneg (pieceConst_nonneg _ _ _) (NNReal.coe_nonneg _)),
+            Real.sqrt_sq (pairWeight_nonneg _)]
+  calc ∑ μ ∈ s, √(P μ) ≤ ∑ μ ∈ s, √(pieceConst n Cχ C * cellVolume n) * pairWeight (ν - μ) :=
+        sum_le_sum fun μ _ ↦ hle μ
+    _ ≤ √(pieceConst n Cχ C * cellVolume n) * ∑' d, pairWeight d := by
+        rw [← mul_sum]
+        exact mul_le_mul_of_nonneg_left (sum_pairWeight_sub_le ν s) (Real.sqrt_nonneg _)
+
+/-- The constant of the almost-orthogonality estimates is quadratic in the bound on the symbol. -/
+private theorem pieceConst_eq_mul_sq (n : ℕ) (Cχ C : ℝ) :
+    pieceConst n Cχ C = pieceConst n Cχ 1 * C ^ 2 := by
+  unfold pieceConst
+  ring
+
+/-- **Cotlar–Stein for the phase-space pieces.** The pieces of a symbol of order `0` whose
+derivatives of order at most `4n` in the position and in the frequency are bounded by `C`,
+uniformly in the position, are almost orthogonal, so their sum converges strongly to an operator
+on `L²` of norm at most `K * C`, for a constant `K` independent of the symbol. -/
+private theorem exists_hasSum_pieceOp :
+    ∃ K, 0 ≤ K ∧ ∀ (a : Symbol n V W 0) {Ca : ℝ}, (∀ p ≤ 4 * n, ∀ x ξ,
+      ‖iteratedFDeriv ℝ p (fun y ↦ a.coefficient (y, ξ)) x‖ ≤ Ca ∧
+        ‖iteratedFDeriv ℝ p (fun η ↦ a.coefficient (x, η)) ξ‖ ≤ Ca) →
+      ∃ (C : ℝ≥0) (hC : ∀ p, ‖a.coefficient p‖ ≤ C)
+        (S : Lp V 2 (volume : Measure (CoordinateSpace n)) →L[ℂ]
+          Lp W 2 (volume : Measure (CoordinateSpace n))),
+        ‖S‖ ≤ K * Ca ∧ ∀ f, HasSum (fun ν ↦ pieceOp a hC ν f) (S f) := by
   obtain ⟨Cχ, -, hχ⟩ := hasCompactSupport_latticeBump.exists_bound_iteratedFDeriv
     (contDiff_latticeBump (n := n)) (4 * n)
-  obtain ⟨Ca, hCa⟩ := ha.exists_norm_iteratedFDeriv_le le_rfl (4 * n)
+  set K₀ := √(pieceConst n Cχ 1 * cellVolume n)
+  refine ⟨K₀ * (2 * π) ^ (4 * n) * ∑' d, pairWeight (n := n) d,
+    mul_nonneg (by positivity) (tsum_nonneg pairWeight_nonneg), fun a Ca hCa ↦ ?_⟩
   have hCa0 : 0 ≤ Ca := (norm_nonneg _).trans (hCa 0 (Nat.zero_le _) 0 0).1
   have h0 : ∀ p, ‖a.coefficient p‖ ≤ (⟨Ca, hCa0⟩ : ℝ≥0) := fun p ↦ by
     simpa using (hCa 0 (Nat.zero_le _) p.1 p.2).1
   set C' := (2 * π) ^ (4 * n) * Ca
+  have hC'0 : 0 ≤ C' := by positivity
   have hCaC' : Ca ≤ C' := le_mul_of_one_le_left hCa0 (one_le_pow₀ (by linarith [two_le_pi]))
   have hx : ∀ p ≤ 4 * n, ∀ x ξ,
       ‖iteratedFDeriv ℝ p (fun y ↦ a.coefficient (y, ξ)) x‖ ≤ C' :=
@@ -569,32 +609,22 @@ private theorem exists_hasSum_pieceOp (a : Symbol n V W 0) (ha : a.IsUniform) :
     fun p hp x ξ ↦ (hCa p hp x ξ).2
   set D := √(pieceConst n Cχ C' * cellVolume n)
   have hD : 0 ≤ D := Real.sqrt_nonneg _
-  -- A bound `P ≤ K w² v` gives `√P ≤ √(K v) w`.
-  have sqrt_le_of_le_mul_sq {P K w v : ℝ} (hK : 0 ≤ K) (hw : 0 ≤ w) (hv : 0 ≤ v)
-      (h : P ≤ K * w ^ 2 * v) : √P ≤ √(K * v) * w :=
-    calc √P ≤ √(K * w ^ 2 * v) := Real.sqrt_le_sqrt h
-      _ = √(K * v) * w := by
-          rw [show K * w ^ 2 * v = K * v * w ^ 2 by ring, Real.sqrt_mul (mul_nonneg hK hv),
-            Real.sqrt_sq hw]
-  -- Square roots of bounds by `pairWeight (ν - μ) ^ 2` sum to at most `D * ∑' d, pairWeight d`.
-  have hsum {P : (Fin n → ℤ) × (Fin n → ℤ) → ℝ} {ν : (Fin n → ℤ) × (Fin n → ℤ)}
-      (hP : ∀ μ, P μ ≤ pieceConst n Cχ C' * pairWeight (ν - μ) ^ 2 * cellVolume n)
-      (s : Finset ((Fin n → ℤ) × (Fin n → ℤ))) : ∑ μ ∈ s, √(P μ) ≤ D * ∑' d, pairWeight d :=
-    calc ∑ μ ∈ s, √(P μ) ≤ ∑ μ ∈ s, D * pairWeight (ν - μ) :=
-          sum_le_sum fun μ _ ↦ sqrt_le_of_le_mul_sq (pieceConst_nonneg _ _ _)
-            (pairWeight_nonneg _) (NNReal.coe_nonneg _) (hP μ)
-      _ ≤ D * ∑' d, pairWeight d := by
-          rw [← mul_sum]
-          exact mul_le_mul_of_nonneg_left (sum_pairWeight_sub_le ν s) hD
+  have hDK : D = K₀ * C' := by
+    simp only [D, K₀]
+    rw [pieceConst_eq_mul_sq, show pieceConst n Cχ 1 * C' ^ 2 * cellVolume n =
+      pieceConst n Cχ 1 * cellVolume n * C' ^ 2 by ring,
+      Real.sqrt_mul' _ (sq_nonneg C'), Real.sqrt_sq hC'0]
   have h₁ : ∀ ν (s : Finset ((Fin n → ℤ) × (Fin n → ℤ))),
       ∑ μ ∈ s, √‖adjoint (pieceOp a h0 ν) ∘L pieceOp a h0 μ‖ ≤ D * ∑' d, pairWeight d :=
-    fun ν ↦ hsum (norm_adjoint_pieceOp_comp_pieceOp_le a h0 hχ hx ν)
+    fun ν ↦ sum_sqrt_le_mul_tsum_pairWeight (norm_adjoint_pieceOp_comp_pieceOp_le a h0 hχ hx ν)
   have h₂ : ∀ ν (s : Finset ((Fin n → ℤ) × (Fin n → ℤ))),
       ∑ μ ∈ s, √‖pieceOp a h0 ν ∘L adjoint (pieceOp a h0 μ)‖ ≤ D * ∑' d, pairWeight d :=
-    fun ν ↦ hsum (norm_pieceOp_comp_adjoint_pieceOp_le a h0 hχ hξ ν)
-  obtain ⟨S, -, hS⟩ := exists_hasSum_apply_of_almost_orthogonal (pieceOp a h0)
+    fun ν ↦ sum_sqrt_le_mul_tsum_pairWeight (norm_pieceOp_comp_adjoint_pieceOp_le a h0 hχ hξ ν)
+  obtain ⟨S, hSn, hS⟩ := exists_hasSum_apply_of_almost_orthogonal (pieceOp a h0)
     (mul_nonneg hD (tsum_nonneg pairWeight_nonneg)) h₁ h₂
-  exact ⟨⟨Ca, hCa0⟩, h0, S, hS⟩
+  refine ⟨⟨Ca, hCa0⟩, h0, S, hSn.trans_eq ?_, hS⟩
+  rw [hDK]
+  ring
 
 /-! ### Summing the pieces -/
 
@@ -635,24 +665,34 @@ private theorem hasSum_integral_pieceKernel (a : Symbol n V W 0) {C : ℝ}
 
 /-! ### The Calderón–Vaillancourt theorem -/
 
-/-- **The Calderón–Vaillancourt theorem.** The quantization of a symbol of order `0` whose
-estimates hold uniformly in the position extends from Schwartz functions to a bounded operator on
-`L²(ℝⁿ)`: there is a bounded operator `T` on `L²` with `T u = Op(a) u` almost everywhere for every
-Schwartz function `u`. No support condition in the position is needed. -/
-theorem exists_quantizeUniformOrderZeroLp (a : Symbol n V W 0) (ha : a.IsUniform) :
-    ∃ T : Lp V 2 (volume : Measure (CoordinateSpace n)) →L[ℂ]
-        Lp W 2 (volume : Measure (CoordinateSpace n)),
-      ∀ u : 𝓢(CoordinateSpace n, V),
-        T (u.toLp 2) =ᵐ[volume] quantizeSchwartzValue a.coefficient u := by
-  obtain ⟨C, hC, S, hS⟩ := exists_hasSum_pieceOp a ha
-  refine ⟨S ∘L ((Lp.fourierTransformₗᵢ (CoordinateSpace n) V).toContinuousLinearEquiv :
-    Lp V 2 (volume : Measure (CoordinateSpace n)) →L[ℂ] Lp V 2 volume), fun u ↦ ?_⟩
+/-- **The Calderón–Vaillancourt theorem with a finite-seminorm bound**, on `L²`. There is a
+constant `K` such that the quantization of every symbol `a` of order `0` whose derivatives of order
+at most `4n` in the position and in the frequency are bounded by `C`, uniformly in the position,
+extends to a bounded operator on `L²` of norm at most `K * C`. -/
+private theorem exists_quantizeOrderZeroLp_norm_le :
+    ∃ K, 0 ≤ K ∧ ∀ (a : Symbol n V W 0) {C : ℝ}, (∀ p ≤ 4 * n, ∀ x ξ,
+      ‖iteratedFDeriv ℝ p (fun y ↦ a.coefficient (y, ξ)) x‖ ≤ C ∧
+        ‖iteratedFDeriv ℝ p (fun η ↦ a.coefficient (x, η)) ξ‖ ≤ C) →
+      ∃ T : Lp V 2 (volume : Measure (CoordinateSpace n)) →L[ℂ]
+          Lp W 2 (volume : Measure (CoordinateSpace n)),
+        ‖T‖ ≤ K * C ∧ ∀ u : 𝓢(CoordinateSpace n, V),
+          T (u.toLp 2) =ᵐ[volume] quantizeSchwartzValue a.coefficient u := by
+  obtain ⟨K, hK0, hK⟩ := exists_hasSum_pieceOp (n := n) (V := V) (W := W)
+  refine ⟨K, hK0, fun a C hC ↦ ?_⟩
+  obtain ⟨C₀, hC₀, S, hSn, hS⟩ := hK a hC
+  let F := (Lp.fourierTransformₗᵢ (CoordinateSpace n) V).toLinearIsometry.toContinuousLinearMap
+  have hF : ‖F‖ ≤ 1 := LinearIsometry.norm_toContinuousLinearMap_le _
+  refine ⟨S ∘L F, (opNorm_comp_le S F).trans ?_, fun u ↦ ?_⟩
+  · calc ‖S‖ * ‖F‖ ≤ ‖S‖ * 1 := mul_le_mul_of_nonneg_left hF (norm_nonneg S)
+      _ ≤ K * C := by rwa [mul_one]
   have hu : (Lp.fourierTransformₗᵢ (CoordinateSpace n) V) (u.toLp 2) = (𝓕 u).toLp 2 :=
     SchwartzMap.toLp_fourier_eq u
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    LinearIsometryEquiv.coe_toContinuousLinearEquiv, hu]
+  have hFu : F (u.toLp 2) = (𝓕 u).toLp 2 := by
+    rw [LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry]
+    exact hu
+  rw [ContinuousLinearMap.comp_apply, hFu]
   refine Lp.ae_eq_of_hasSum_of_ae_hasSum (hS _) ?_
-  have h1 : ∀ᵐ x ∂volume, ∀ ν, (pieceOp a hC ν ((𝓕 u).toLp 2) : CoordinateSpace n → W) x =
+  have h1 : ∀ᵐ x ∂volume, ∀ ν, (pieceOp a hC₀ ν ((𝓕 u).toLp 2) : CoordinateSpace n → W) x =
       ∫ ζ, pieceKernel a ν x ζ (𝓕 u ζ) := by
     refine ae_all_iff.2 fun ν ↦ ?_
     filter_upwards [coeFn_integralOperatorLp (K := pieceKernel a ν) (p := 2)
@@ -662,7 +702,49 @@ theorem exists_quantizeUniformOrderZeroLp (a : Symbol n V W 0) (ha : a.IsUniform
       filter_upwards [(𝓕 u).coeFn_toLp 2] with ζ hζ
       rw [hζ])
   filter_upwards [h1] with x hx
-  simpa only [hx] using hasSum_integral_pieceKernel a hC u x
+  simpa only [hx] using hasSum_integral_pieceKernel a hC₀ u x
+
+/-- **The Calderón–Vaillancourt theorem.** The quantization of a symbol of order `0` whose
+estimates hold uniformly in the position extends from Schwartz functions to a bounded operator on
+`L²(ℝⁿ)`: there is a bounded operator `T` on `L²` with `T u = Op(a) u` almost everywhere for every
+Schwartz function `u`. No support condition in the position is needed. -/
+theorem exists_quantizeUniformOrderZeroLp (a : Symbol n V W 0) (ha : a.IsUniform) :
+    ∃ T : Lp V 2 (volume : Measure (CoordinateSpace n)) →L[ℂ]
+        Lp W 2 (volume : Measure (CoordinateSpace n)),
+      ∀ u : 𝓢(CoordinateSpace n, V),
+        T (u.toLp 2) =ᵐ[volume] quantizeSchwartzValue a.coefficient u := by
+  obtain ⟨C, hC⟩ := ha.exists_norm_iteratedFDeriv_le le_rfl (4 * n)
+  obtain ⟨K, -, hK⟩ := exists_quantizeOrderZeroLp_norm_le (n := n) (V := V) (W := W)
+  obtain ⟨T, -, hT⟩ := hK a hC
+  exact ⟨T, hT⟩
+
+/-- **The Calderón–Vaillancourt estimate with finitely many seminorms.** There is a constant `K`
+such that for every symbol `a` of order `0` between complex Hilbert spaces whose derivatives of
+order at most `4n` in the position and in the frequency are bounded by `C`, uniformly in the
+position, `‖Op(a) u‖_{L²} ≤ K C ‖u‖_{L²}` for every Schwartz function `u`.
+
+The symbol need not satisfy the estimates of all orders uniformly in the position
+(`TauCeti.Symbol.IsUniform`), and the decay of its frequency derivatives is not used. -/
+theorem exists_forall_eLpNorm_quantizeSchwartzValue_le :
+    ∃ K, 0 ≤ K ∧ ∀ (a : Symbol n V W 0) {C : ℝ}, (∀ p ≤ 4 * n, ∀ x ξ,
+      ‖iteratedFDeriv ℝ p (fun y ↦ a.coefficient (y, ξ)) x‖ ≤ C ∧
+        ‖iteratedFDeriv ℝ p (fun η ↦ a.coefficient (x, η)) ξ‖ ≤ C) →
+      ∀ u : 𝓢(CoordinateSpace n, V), eLpNorm (quantizeSchwartzValue a.coefficient u) 2 volume ≤
+        ENNReal.ofReal (K * C) * eLpNorm u 2 volume := by
+  obtain ⟨K, hK0, hK⟩ := exists_quantizeOrderZeroLp_norm_le (n := n) (V := V) (W := W)
+  refine ⟨K, hK0, fun a C hC u ↦ ?_⟩
+  obtain ⟨T, hTn, hT⟩ := hK a hC
+  have hTu : eLpNorm (quantizeSchwartzValue a.coefficient u) 2 volume = ‖T (u.toLp 2)‖ₑ := by
+    rw [Lp.eNorm_def]
+    exact eLpNorm_congr_ae (hT u).symm
+  have hu : ‖u.toLp 2‖ₑ = eLpNorm u 2 volume := by
+    rw [Lp.eNorm_def]
+    exact eLpNorm_congr_ae (u.coeFn_toLp 2 volume)
+  rw [hTu, ← hu]
+  have hTe : ‖T‖ₑ ≤ ENNReal.ofReal (K * C) := by
+    rw [← ofReal_norm T]
+    exact ENNReal.ofReal_le_ofReal hTn
+  exact (T.le_opENorm _).trans (mul_le_mul_left hTe _)
 
 section FiniteDimensional
 
@@ -706,6 +788,90 @@ theorem exists_quantizeUniformOrderZero (a : Symbol n V W 0) (ha : a.IsUniform) 
     SchwartzMap.toLp_toBesselPotentialSpaceCLM_zero,
     BesselPotentialSpace.toDistr_toLpₗᵢ_zero_symm_apply, Lp.toTemperedDistribution_apply]
   exact integral_congr_ae (by filter_upwards [hT₀ u] with x hx; rw [hx])
+
+omit [CompleteSpace V] [CompleteSpace W] [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
+/-- An `L²` estimate `c` for the quantization of the conjugated symbol `e₂ a e₁⁻¹` gives the
+estimate `‖e₂⁻¹‖ c ‖e₁‖` for that of `a`, since `Op(a) u = e₂⁻¹ (Op(e₂ a e₁⁻¹) (e₁ u))`. -/
+private theorem eLpNorm_quantizeSchwartzValue_le_of_arrowCongr {V' W' : Type*}
+    [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W'] [NormedSpace ℂ W']
+    (e₁ : V ≃L[ℂ] V') (e₂ : W ≃L[ℂ] W') (a : Symbol n V W 0) {c : ℝ} (hc : 0 ≤ c)
+    (u : 𝓢(CoordinateSpace n, V))
+    (h : eLpNorm (quantizeSchwartzValue
+        (a.map ((e₁.arrowCongr e₂).toContinuousLinearMap.restrictScalars ℝ)).coefficient
+        (u.postcompCLM (e₁ : V →L[ℂ] V'))) 2 volume ≤
+      ENNReal.ofReal c * eLpNorm (u.postcompCLM (e₁ : V →L[ℂ] V')) 2 volume) :
+    eLpNorm (quantizeSchwartzValue a.coefficient u) 2 volume ≤
+      ENNReal.ofReal (‖(e₂.symm : W' →L[ℂ] W)‖ * c * ‖(e₁ : V →L[ℂ] V')‖) *
+        eLpNorm u 2 volume := by
+  have hq : (fun x ↦ e₂ (quantizeSchwartzValue a.coefficient u x)) =
+      quantizeSchwartzValue
+        (a.map ((e₁.arrowCongr e₂).toContinuousLinearMap.restrictScalars ℝ)).coefficient
+        (u.postcompCLM (e₁ : V →L[ℂ] V')) :=
+    funext fun x ↦ by rw [coefficient_map_arrowCongr, quantizeSchwartzValue_arrowCongr]
+  have h₁ : eLpNorm (u.postcompCLM (e₁ : V →L[ℂ] V')) 2 volume ≤
+      ENNReal.ofReal ‖(e₁ : V →L[ℂ] V')‖ * eLpNorm u 2 volume :=
+    eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+      (u.postcompCLM (e₁ : V →L[ℂ] V')).continuous.aestronglyMeasurable
+      (.of_forall fun x ↦ by simpa using (e₁ : V →L[ℂ] V').le_opNorm (u x)) 2
+  calc eLpNorm (quantizeSchwartzValue a.coefficient u) 2 volume
+      ≤ ENNReal.ofReal ‖(e₂.symm : W' →L[ℂ] W)‖ *
+          eLpNorm (fun x ↦ e₂ (quantizeSchwartzValue a.coefficient u x)) 2 volume :=
+        eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+          (contDiff_quantizeSchwartzValue a u).continuous.aestronglyMeasurable
+          (.of_forall fun x ↦ by
+            simpa using (e₂.symm : W' →L[ℂ] W).le_opNorm
+              (e₂ (quantizeSchwartzValue a.coefficient u x))) 2
+    _ ≤ ENNReal.ofReal ‖(e₂.symm : W' →L[ℂ] W)‖ *
+          (ENNReal.ofReal c * (ENNReal.ofReal ‖(e₁ : V →L[ℂ] V')‖ * eLpNorm u 2 volume)) := by
+        rw [hq]
+        gcongr
+        exact h.trans (by gcongr)
+    _ = _ := by
+        rw [ENNReal.ofReal_mul (mul_nonneg (norm_nonneg _) hc),
+          ENNReal.ofReal_mul (norm_nonneg _)]
+        ring
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **The Calderón–Vaillancourt estimate with finitely many seminorms**, for finite-dimensional
+coefficient spaces. There is a constant `K` such that for every symbol `a` of order `0` whose
+derivatives of order at most `4n` in the position and in the frequency are bounded by `C`,
+uniformly in the position, `‖Op(a) u‖_{L²} ≤ K C ‖u‖_{L²}` for every Schwartz function `u`.
+
+The norms of `V` and `W` need not come from inner products; `K` depends only on `n`, `V`
+and `W`. -/
+theorem exists_forall_eLpNorm_quantizeSchwartzValue_le_of_finiteDimensional :
+    ∃ K, 0 ≤ K ∧ ∀ (a : Symbol n V W 0) {C : ℝ}, (∀ p ≤ 4 * n, ∀ x ξ,
+      ‖iteratedFDeriv ℝ p (fun y ↦ a.coefficient (y, ξ)) x‖ ≤ C ∧
+        ‖iteratedFDeriv ℝ p (fun η ↦ a.coefficient (x, η)) ξ‖ ≤ C) →
+      ∀ u : 𝓢(CoordinateSpace n, V), eLpNorm (quantizeSchwartzValue a.coefficient u) 2 volume ≤
+        ENNReal.ofReal (K * C) * eLpNorm u 2 volume := by
+  -- Transport to the Hilbert spaces `ℂ^k` and `ℂ^l` along isomorphisms `e₁` and `e₂`.
+  set V' := EuclideanSpace ℂ (Fin (Module.finrank ℂ V))
+  set W' := EuclideanSpace ℂ (Fin (Module.finrank ℂ W))
+  let e₁ : V ≃L[ℂ] V' := ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  let e₂ : W ≃L[ℂ] W' := ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  set L := (e₁.arrowCongr e₂).toContinuousLinearMap.restrictScalars ℝ
+  obtain ⟨K, hK0, hK⟩ := exists_forall_eLpNorm_quantizeSchwartzValue_le (n := n) (V := V') (W := W')
+  refine ⟨‖(e₂.symm : W' →L[ℂ] W)‖ * (K * ‖L‖) * ‖(e₁ : V →L[ℂ] V')‖,
+    mul_nonneg (mul_nonneg (norm_nonneg _) (mul_nonneg hK0 (norm_nonneg L))) (norm_nonneg _),
+    fun a C hC u ↦ ?_⟩
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 (Nat.zero_le _) 0 0).1
+  -- The conjugated symbol `e₂ a e₁⁻¹` has derivatives bounded by `‖L‖ C`.
+  have hb : ∀ p ≤ 4 * n, ∀ x ξ,
+      ‖iteratedFDeriv ℝ p (fun y ↦ (a.map L).coefficient (y, ξ)) x‖ ≤ ‖L‖ * C ∧
+        ‖iteratedFDeriv ℝ p (fun η ↦ (a.map L).coefficient (x, η)) ξ‖ ≤ ‖L‖ * C := by
+    intro p hp x ξ
+    simp only [coefficient_map]
+    exact ⟨L.norm_iteratedFDeriv_comp_left_le_of_forall_le (f := fun y ↦ a.coefficient (y, ξ))
+        (contDiff_infty.1 (a.contDiff_coefficient_slice ξ) _)
+        (fun q hq y ↦ (hC q hq y ξ).1) p hp x,
+      L.norm_iteratedFDeriv_comp_left_le_of_forall_le (f := fun η ↦ a.coefficient (x, η))
+        (contDiff_infty.1 (a.contDiff_coefficient.comp (contDiff_const.prodMk contDiff_id)) _)
+        (fun q hq η ↦ (hC q hq x η).2) p hp ξ⟩
+  refine (eLpNorm_quantizeSchwartzValue_le_of_arrowCongr e₁ e₂ a
+    (mul_nonneg hK0 (mul_nonneg (norm_nonneg L) hC0)) u (hK (a.map L) hb _)).trans_eq ?_
+  congr 2
+  ring
 
 end FiniteDimensional
 

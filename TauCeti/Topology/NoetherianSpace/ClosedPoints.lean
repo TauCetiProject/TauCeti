@@ -33,10 +33,14 @@ morphism of finite type over a point when no point of the fibre specializes to a
   Noetherian quasi-sober space is closed.
 * `TopologicalSpace.NoetherianSpace.finite_of_t1Space`: a Noetherian quasi-sober `T₁` space is
   finite.
+* `IsClosed.finite_of_subset_closedPoints`: a closed set of closed points of a Noetherian
+  quasi-sober space is finite.
 
 ## References
 
 * The Stacks Project, Tag 0052, *Noetherian topological spaces*.
+* `IsClosed.finite_of_subset_closedPoints` adapts a result in `QPainleve/Topology/NoetherianSpace`
+  from [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -74,3 +78,12 @@ theorem TopologicalSpace.NoetherianSpace.finite_of_t1Space [NoetherianSpace X] [
   have h := genericPoints.closure (α := X)
   rw [hfin.isClosed.closure_eq] at h
   exact Set.finite_univ_iff.mp (h ▸ hfin)
+
+/-- **Closed sets of closed points are finite** in a Noetherian quasi-sober space. -/
+theorem IsClosed.finite_of_subset_closedPoints [NoetherianSpace X] [QuasiSober X] {s : Set X}
+    (hs : IsClosed s) (hcl : s ⊆ closedPoints X) : s.Finite := by
+  have : QuasiSober s := hs.isClosedEmbedding_subtypeVal.quasiSober
+  have : T1Space s := ⟨fun x ↦ by
+    have h := (hcl x.property).preimage (continuous_subtypeVal (p := (· ∈ s)))
+    rwa [← Set.image_singleton, Subtype.val_injective.preimage_image] at h⟩
+  exact Set.finite_coe_iff.mp NoetherianSpace.finite_of_t1Space

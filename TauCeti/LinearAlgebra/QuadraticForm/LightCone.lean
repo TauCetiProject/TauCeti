@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.LinearAlgebra.QuadraticForm.Signature
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
 /-!
 # Vectors orthogonal to a maximal positive-definite subspace, and the light cone
@@ -41,6 +43,13 @@ So for a nonzero class `l` with `l² ≥ 0`, the sign of `l · [ω_g]`, which pl
 Seiberg–Witten chamber, is the same for all metrics whose classes `[ω_g]` are normalized to pair
 positively with a fixed positive class, for instance the class of a symplectic form.
 
+For a symmetric integral form `B` on an abelian group `G`, such as the cup pairing on
+`H²(X; ℤ)`, these statements apply to its scalar extension `B_K` to `K ⊗[ℤ] G`, which sees `G`
+modulo torsion. If `B x x > 0`, or if `B_K` is nondegenerate, `x` has infinite order and
+`B x x ≥ 0`, then `1 ⊗ x` pairs nontrivially with every maximal positive-definite subspace of
+`B_K` (`LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_pos`,
+`LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_nonneg`).
+
 ## Main results
 
 * `QuadraticForm.apply_nonpos_of_mem_orthogonal`: `Q ≤ 0` on the orthogonal complement of a
@@ -52,6 +61,11 @@ positively with a fixed positive class, for instance the class of a symplectic f
 * `QuadraticForm.sign_polar_eq_sign_polar`: for nondegenerate `Q` with `sigPos Q ≤ 1` and a
   nonzero `x` with `Q x ≥ 0`, the sign of `polar Q x y` is constant on each component of the
   positive cone.
+* `LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_pos`,
+  `LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_nonneg`: for the scalar extension
+  `B_K` of a symmetric integral form, a class `x` with `B x x > 0`, or of infinite order with
+  `B x x ≥ 0` when `B_K` is nondegenerate, has `B_K (1 ⊗ x) h ≠ 0` for some `h` in every maximal
+  positive-definite subspace.
 
 ## References
 
@@ -177,3 +191,66 @@ theorem sign_polar_eq_sign_polar (hQ : Q.Nondegenerate) (hsig : sigPos Q ≤ 1) 
   · rw [sign_pos ha', sign_pos (by nlinarith)]
 
 end QuadraticForm
+
+/-! ### Scalar extensions of integral forms -/
+
+namespace LinearMap.BilinForm
+
+open scoped TensorProduct
+
+variable {K G : Type*} [Field K] [AddCommGroup G] [Module ℤ G] {B : LinearMap.BilinForm ℤ G}
+  {P : Submodule K (K ⊗[ℤ] G)}
+
+/-- For a symmetric integral form `B`, a tensor `1 ⊗ x` on which `B_K` vanishes against a subspace
+`P` is polar-orthogonal to `P`. -/
+private theorem one_tmul_mem_orthogonal (hB : LinearMap.IsSymm B) {x : G}
+    (hx : ∀ h ∈ P, B.baseChange K (1 ⊗ₜ x) h = 0) :
+    (1 : K) ⊗ₜ[ℤ] x ∈ orthogonal (B.baseChange K).toQuadraticMap.polarBilin P :=
+  mem_orthogonal_iff.mpr fun h hh ↦ by
+    rw [QuadraticMap.polarBilin_apply_apply, BilinMap.polar_toQuadraticMap,
+      ← (IsSymm.baseChange K hB).eq, RingHom.id_apply, hx h hh, add_zero]
+
+/-- The quadratic form of the scalar extension `B_K` of an integral form takes the value `B x x`
+on `1 ⊗ x`. -/
+private theorem toQuadraticMap_baseChange_one_tmul (x : G) :
+    (B.baseChange K).toQuadraticMap ((1 : K) ⊗ₜ[ℤ] x) = B x x := by
+  simp
+
+variable [LinearOrder K] [IsStrictOrderedRing K] [FiniteDimensional K (K ⊗[ℤ] G)]
+
+/-- **A positive vector meets every maximal positive-definite subspace.** Let `B` be a symmetric
+integral form on an abelian group `G`, with scalar extension `B_K` to an ordered field `K`, and let
+`P` be a subspace of `K ⊗[ℤ] G` on which `B_K` is positive definite, of dimension at least the
+positive index of inertia of `B_K`. If `B x x > 0`, then `B_K (1 ⊗ x) h ≠ 0` for some `h ∈ P`. For
+the intersection form of a four-manifold, `P` is the space of self-dual harmonic forms of a
+metric, and this says that a class of positive square has a nonzero self-dual part. -/
+theorem exists_mem_baseChange_one_tmul_ne_zero_of_pos (hB : LinearMap.IsSymm B)
+    (hP : ((B.baseChange K).toQuadraticMap.restrict P).PosDef)
+    (hsig : sigPos (B.baseChange K).toQuadraticMap ≤ finrank K P) {x : G} (hx : 0 < B x x) :
+    ∃ h ∈ P, B.baseChange K (1 ⊗ₜ x) h ≠ 0 := by
+  by_contra! h
+  have hle := QuadraticForm.apply_nonpos_of_mem_orthogonal hP hsig (one_tmul_mem_orthogonal hB h)
+  rw [toQuadraticMap_baseChange_one_tmul] at hle
+  exact (show (0 : K) < B x x by exact_mod_cast hx).not_ge hle
+
+/-- **A causal vector of infinite order meets every maximal positive-definite subspace.** Let `B`
+be a symmetric integral form on an abelian group `G` whose scalar extension `B_K` to an ordered
+field `K` is nondegenerate, and let `P` be a subspace of `K ⊗[ℤ] G` on which `B_K` is positive
+definite, of dimension at least the positive index of inertia of `B_K`. If `x` has infinite
+additive order and `B x x ≥ 0`, then `B_K (1 ⊗ x) h ≠ 0` for some `h ∈ P`. For the intersection
+form of a four-manifold, `P` is the space of self-dual harmonic forms of a metric, and this says
+that a non-torsion class `l` with `l² ≥ 0` has a nonzero self-dual part `l⁺`. -/
+theorem exists_mem_baseChange_one_tmul_ne_zero_of_nonneg (hB : LinearMap.IsSymm B)
+    (hQ : (B.baseChange K).toQuadraticMap.Nondegenerate)
+    (hP : ((B.baseChange K).toQuadraticMap.restrict P).PosDef)
+    (hsig : sigPos (B.baseChange K).toQuadraticMap ≤ finrank K P) {x : G}
+    (hx : ¬IsOfFinAddOrder x) (hxx : 0 ≤ B x x) :
+    ∃ h ∈ P, B.baseChange K (1 ⊗ₜ x) h ≠ 0 := by
+  by_contra! h
+  refine hx (TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder.mp
+    (QuadraticForm.eq_zero_of_mem_orthogonal_of_nonneg hQ hP hsig (one_tmul_mem_orthogonal hB h)
+      ?_))
+  rw [toQuadraticMap_baseChange_one_tmul]
+  exact_mod_cast hxx
+
+end LinearMap.BilinForm

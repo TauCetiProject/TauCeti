@@ -43,6 +43,95 @@ universe u v w
 
 namespace TauCeti.LocalCoefficientSystem
 
+section Coproduct
+
+variable {R : Type u} [Ring R] {ι : Type v} (X : ι → TopCat.{v})
+  {Y : TopCat.{v}} (f : ∀ i, X i ⟶ Y)
+  (L : LocalCoefficientSystem.{u, v, max v w} R Y)
+
+variable (n : ℕ) (h : Function.Bijective
+  (fun p : Σ i, (TopCat.toSSet.obj (X i)) _⦋n⦌ ↦ (TopCat.toSSet.map (f p.1)).app _ p.2))
+
+/-- Expand each summand's twisted `n`-chains into the coproduct of its simplex fibres. -/
+private def coproductTwistedChainsExpandIso :
+    (∐ fun i ↦ (((pullback (f i).hom).obj L).twistedChainComplex).X n) ≅
+      ∐ fun i ↦ ∐ fun σ : (TopCat.toSSet.obj (X i)) _⦋n⦌ ↦
+        ((pullback (f i).hom).obj L).obj (initialVertex σ) :=
+  Sigma.mapIso fun i ↦ eqToIso (twistedChainComplex_X ((pullback (f i).hom).obj L) n)
+
+@[reassoc]
+private lemma ι_coproductTwistedChainsExpandIso_hom (i : ι) (σ : (TopCat.toSSet.obj (X i)) _⦋n⦌) :
+    ιTwistedChainComplex ((pullback (f i).hom).obj L) n σ ≫
+        Sigma.ι (fun j ↦ (((pullback (f j).hom).obj L).twistedChainComplex).X n) i ≫
+          (coproductTwistedChainsExpandIso X f L n).hom =
+      Sigma.ι (fun τ : (TopCat.toSSet.obj (X i)) _⦋n⦌ ↦
+          ((pullback (f i).hom).obj L).obj (initialVertex τ)) σ ≫
+        Sigma.ι (fun j ↦ ∐ fun τ : (TopCat.toSSet.obj (X j)) _⦋n⦌ ↦
+          ((pullback (f j).hom).obj L).obj (initialVertex τ)) i := by
+  simp only [coproductTwistedChainsExpandIso, Sigma.ι_mapIso_hom, eqToIso.hom,
+    ιTwistedChainComplex_eqToHom_assoc]
+
+/-- Reindex the iterated coproduct of simplex fibres along the simplex bijection `h`. -/
+private def coproductTwistedChainsReindexIso :
+    (∐ fun i ↦ ∐ fun σ : (TopCat.toSSet.obj (X i)) _⦋n⦌ ↦
+        ((pullback (f i).hom).obj L).obj (initialVertex σ)) ≅
+      ∐ fun σ : (TopCat.toSSet.obj Y) _⦋n⦌ ↦ L.obj (initialVertex σ) :=
+  (sigmaSigmaIso (fun i ↦ (TopCat.toSSet.obj (X i)) _⦋n⦌)
+      (fun i σ ↦ ((pullback (f i).hom).obj L).obj (initialVertex σ))) ≪≫
+    (Sigma.whiskerEquiv (g := fun σ ↦ L.obj (initialVertex σ))
+      (Equiv.ofBijective _ h)
+      (fun _ ↦ Iso.refl _))
+
+@[reassoc]
+private lemma ι_coproductTwistedChainsReindexIso_hom (i : ι)
+    (σ : (TopCat.toSSet.obj (X i)) _⦋n⦌) :
+    Sigma.ι (fun τ : (TopCat.toSSet.obj (X i)) _⦋n⦌ ↦
+        ((pullback (f i).hom).obj L).obj (initialVertex τ)) σ ≫
+      Sigma.ι (fun j ↦ ∐ fun τ : (TopCat.toSSet.obj (X j)) _⦋n⦌ ↦
+        ((pullback (f j).hom).obj L).obj (initialVertex τ)) i ≫
+        (coproductTwistedChainsReindexIso X f L n h).hom =
+      Sigma.ι (fun τ : (TopCat.toSSet.obj Y) _⦋n⦌ ↦ L.obj (initialVertex τ))
+        ((TopCat.toSSet.map (f i)).app _ σ) := by
+  -- The pulled-back fibre and the fibre of the included simplex coincide at default
+  -- transparency; this is the coefficient identification used to construct the reindexing.
+  erw [coproductTwistedChainsReindexIso, Iso.trans_hom, sigmaSigmaIso_hom, Sigma.ι_comp_desc_assoc,
+    Sigma.ι_comp_desc_assoc, Sigma.whiskerEquiv_hom, Sigma.ι_comp_map', Category.id_comp]
+  rfl
+
+/-- Reindex the coefficient fibres by the unique source simplex in the family. -/
+private def coproductTwistedChainsIso :
+    (∐ fun i ↦ (((pullback (f i).hom).obj L).twistedChainComplex).X n) ≅
+      L.twistedChainComplex.X n :=
+  coproductTwistedChainsExpandIso X f L n ≪≫
+    coproductTwistedChainsReindexIso X f L n h ≪≫
+    (eqToIso (twistedChainComplex_X L n)).symm
+
+private lemma ι_coproductTwistedChainsIso_hom (i : ι) :
+    Sigma.ι (fun i ↦ (((pullback (f i).hom).obj L).twistedChainComplex).X n) i ≫
+        (coproductTwistedChainsIso X f L n h).hom =
+      (twistedChainComplexMap (f i) L).f n := by
+  apply twistedChainComplex_hom_ext
+  intro σ
+  simp only [coproductTwistedChainsIso, Iso.trans_hom, Iso.symm_hom,
+    ι_coproductTwistedChainsExpandIso_hom_assoc, ι_coproductTwistedChainsReindexIso_hom_assoc,
+    ιTwistedChainComplex_twistedChainComplexMap_f]
+  exact ι_eqToHom_twistedChainComplex_X_symm L n _
+
+/-- If every singular `n`-simplex of `Y` comes from exactly one member of a family of maps,
+then twisted `n`-chains of `Y` are the coproduct of the twisted `n`-chains of that family,
+with coefficient systems pulled back along those maps. -/
+def isColimitCofanTwistedChainComplexXOfBijective :
+    IsColimit (Cofan.mk (L.twistedChainComplex.X n)
+      (fun i ↦ (twistedChainComplexMap (f i) L).f n) :
+      Cofan fun i ↦ (((pullback (f i).hom).obj L).twistedChainComplex).X n) :=
+  IsColimit.ofIsoColimit
+    (coproductIsCoproduct
+      (fun i ↦ (((pullback (f i).hom).obj L).twistedChainComplex).X n))
+    (Cocone.ext (coproductTwistedChainsIso X f L n h) (fun ⟨i⟩ ↦
+      ι_coproductTwistedChainsIso_hom X f L n h i))
+
+end Coproduct
+
 variable {R : Type u} [Ring R] {ι : Type v} (X : ι → TopCat.{v})
   (L : LocalCoefficientSystem.{u, v, max v w} R (TopCat.of (Σ i, X i)))
 

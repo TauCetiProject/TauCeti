@@ -288,16 +288,6 @@ section Boundaryless
 
 variable [I.Boundaryless] [I'.Boundaryless]
 
-omit [FiniteDimensional ℝ V] [FiniteDimensional ℝ E] [FiniteDimensional ℝ P] [IsManifold I ∞ M]
-  [RiemannianBundle (fun y : X ↦ TangentSpace I' y)] [I.Boundaryless] in
-/-- Near the chart image of `f x`, the structure `J` read in the chart at `f x` squares to `-1`. -/
-private theorem eventually_inChart_inChart (x : M) :
-    ∀ᶠ y in 𝓝 (writtenInExtChartAt I I' x f (extChartAt I x x)),
-      ∀ v, J.inChart (f x) y (J.inChart (f x) y v) = -v := by
-  rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]
-  filter_upwards [extChartAt_target_mem_nhds (I := I') (f x)] with y hy v
-  exact J.inChart_inChart (f x) hy v
-
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ P] in
 /-- At a pseudoholomorphic point, the chart linearization is complex antilinear: it anticommutes
 `j_x` on the source with `J_{f x}` on the ambient tangent space, `L (j v) = -J (L v)`. -/
@@ -307,7 +297,8 @@ theorem isComplexAntilinear_normalChartLinearization {x : M}
       (f.normalChartLinearization hn j J ν x).toLinearMap := by
   have h := isComplexAntilinear_cauchyRiemannLinearization (f.normalChartLift hn ν x)
     (fun v ↦ by rw [j.inChart_extChartAt_self]; exact j.apply_apply x v)
-    (eventually_inChart_inChart x) hfx.cauchyRiemannOperator_writtenInExtChartAt_eq_zero
+    (J.eventually_inChart_inChart_writtenInExtChartAt f x)
+    hfx.cauchyRiemannOperator_writtenInExtChartAt_eq_zero
   rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at h
   -- Read `j x` and `J (f x)` as the structures in the charts at their own centres.
   rw [← j.inChart_extChartAt_self, ← J.inChart_extChartAt_self]
@@ -370,16 +361,9 @@ private theorem mdifferentiableAt_section_fiberEquiv (h2 : 2 ≤ n)
       ((f.normalComplexStructure hn J hdim hJ).fiberEquiv y (ν y))) x := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
-  have hJN := ((f.contMDiff_normalComplexStructureAt_hom_bundle (m := 1) hn J
+  have hJN := ((f.contMDiff_normalComplexStructure (m := 1) hn J
     (by rw [one_add_one_eq_two]; exact h2) hdim hJ) x).mdifferentiableAt one_ne_zero
-  -- `J_N` as a section of the endomorphism bundle, read as the normal complex structures.
-  have hJN' : MDifferentiableAt I (I.prod 𝓘(ℝ, P →L[ℝ] P))
-      (fun b ↦ TotalSpace.mk' (P →L[ℝ] P)
-        (E := fun b ↦ f.isImmersion.NormalSpace b hn →L[ℝ] f.isImmersion.NormalSpace b hn) b
-        (f.normalComplexStructure hn J hdim hJ b)) x := by
-    convert hJN using 3 with b
-    exact ContinuousLinearMap.ext fun w ↦ normalComplexStructure_apply f hn J hdim hJ b w
-  exact (f.normalComplexStructure hn J hdim hJ).mdifferentiableAt_section_fiberEquiv G hJN' hν
+  exact (f.normalComplexStructure hn J hdim hJ).mdifferentiableAt_section_fiberEquiv G hJN hν
 
 omit [I'.Boundaryless] in
 /-- A section of the complex normal bundle that is differentiable at `x` has a chart lift that is
@@ -447,8 +431,7 @@ theorem isRealCauchyRiemannOperator_normalCauchyRiemannOperator (h2 : 2 ≤ n)
     refine ContinuousLinearMap.ext fun v ↦ (JN.fiberEquiv x).injective ?_
     rw [add_apply, smul_apply, map_add, map_smul, fiberEquiv_normalCauchyRiemannOperator_apply,
       fiberEquiv_normalCauchyRiemannOperator_apply,
-      SmoothAlmostComplexStructure.dbarSMulRight_apply, map_smul, map_add, map_smul, map_smul,
-      JN.fiberEquiv_I_smul, normalComplexStructure_apply, hsmul,
+      JN.fiberEquiv_dbarSMulRight_apply, normalComplexStructure_apply, hsmul,
       normalChartLinearization_smul_apply hg
         (differentiableAt_normalChartLift_fiberEquiv h2 hdim hJ hν)]
     simp only [map_sub, map_add, map_smul, normalClass_normalRepresentative,

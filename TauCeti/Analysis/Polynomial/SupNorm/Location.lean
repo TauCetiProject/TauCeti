@@ -155,25 +155,14 @@ theorem exists_isRootEnumeration_of_forall_norm_eval_lt {ι : Type*} [Fintype ι
     have htri := norm_sub_le (β i - α i) (β j - α j)
     rw [hij, sub_sub_sub_cancel_right] at htri
     linarith [hsep hne, hij ▸ hdist i, hdist j]
-  let f : ι → p.rootSet ℂ := fun i ↦
-    ⟨α i, (mem_rootSet_of_ne fun hp0 ↦ (heval i).not_ge (by simp [hp0])).2 (hroot i)⟩
-  have hf_inj : Function.Injective f := fun i j h ↦ hinj (Subtype.ext_iff.1 h)
-  have hcard_ge : Fintype.card ι ≤ Fintype.card (p.rootSet ℂ) :=
-    Fintype.card_le_of_injective f hf_inj
-  have hcard_le : Fintype.card (p.rootSet ℂ) ≤ p.natDegree := by
-    simpa [rootSet_def] using
-      (Multiset.toFinset_card_le (p.aroots ℂ)).trans p.card_roots_map_le_natDegree
-  have hdeg : p.natDegree = Fintype.card ι := by omega
-  let e : Fin p.natDegree ≃ ι := (Fintype.equivFinOfCardEq hdeg.symm).symm
-  have hcard : Fintype.card (Fin p.natDegree) = Fintype.card (p.rootSet ℂ) := by
-    rw [Fintype.card_fin]
-    omega
-  have hg_bij : Function.Bijective (f ∘ e) :=
-    (Fintype.bijective_iff_injective_and_card (f ∘ e)).2 ⟨hf_inj.comp e.injective, hcard⟩
-  have henum : p.IsRootEnumeration (α ∘ e) :=
-    isRootEnumeration_numbering (Equiv.ofBijective (f ∘ e) hg_bij)
-  rw [isRootEnumeration_comp_equiv_iff] at henum
-  exact ⟨α, hinj, henum, hdeg, hdist⟩
+  have henum : p.IsRootEnumeration α :=
+    isRootEnumeration_of_injective hinj
+      (fun i ↦ by
+        rw [Algebra.algebraMap_self, Polynomial.map_id, mem_roots fun hp0 ↦
+          (heval i).not_ge (by simp [hp0])]
+        exact hroot i)
+      (by simpa using hn)
+  exact ⟨α, hinj, henum, le_antisymm hn henum.card_le_natDegree, hdist⟩
 
 /-- Evaluating `p.map (algebraMap R ℂ)` at a real point `(x : ℂ)` for a scalar tower `R → ℝ → ℂ`
 has norm `|aeval x p|`. -/

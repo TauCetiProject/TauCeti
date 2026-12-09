@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On
+public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Path
 public import Mathlib.MeasureTheory.Integral.CurveIntegral.Basic
 public import Mathlib.Topology.Homotopy.Path
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import TauCeti.Analysis.Calculus.ContDiff.Approximation
-import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Proximity
 import TauCeti.Analysis.Contour.Winding.Number.Affine
 import Mathlib.Analysis.SpecialFunctions.Bernstein
@@ -21,17 +20,18 @@ import Mathlib.MeasureTheory.Integral.CircleIntegral
 /-!
 # Homotopy invariance of the winding number
 
-Two piecewise-`C¹` paths with the same endpoints, joined by an arbitrary continuous fixed-endpoint
-homotopy through `ℂ \ {w}`, have the same winding number about `w`. The proof regularizes finitely
-many horizontal slices of the homotopy by endpoint-preserving smooth approximations, then chains
-the resulting smooth paths with proximity invariance of the winding number. For closed paths the
-endpoints may move: a homotopy through closed loops in `ℂ \ {w}` becomes a fixed-endpoint homotopy
-of loops based at `1` after replacing each loop `γ` by `t ↦ (γ t - w) / (γ 0 - w)`, whose winding
-number about `0` equals the winding number of `γ` about `w`.
+Two absolutely continuous paths with the same endpoints, joined by an arbitrary continuous
+fixed-endpoint homotopy through `ℂ \ {w}`, have the same winding number about `w`. The proof
+regularizes finitely many horizontal slices of the homotopy by endpoint-preserving smooth
+approximations, then chains the resulting smooth paths with proximity invariance of the winding
+number. For closed paths the endpoints may move: a homotopy through closed loops in `ℂ \ {w}`
+becomes a fixed-endpoint homotopy of loops based at `1` after replacing each loop `γ` by
+`t ↦ (γ t - w) / (γ 0 - w)`, whose winding number about `0` equals the winding number of `γ` about
+`w`.
 
-For closed curves the base point may move. A family of closed piecewise-`C¹` curves avoiding `w`,
-depending jointly continuously on a parameter in a preconnected set, has a constant winding number
-about `w`: nearby curves of the family are uniformly closer to each other than to `w`, so the
+For closed curves the base point may move. A family of closed absolutely continuous curves avoiding
+`w`, depending jointly continuously on a parameter in a preconnected set, has a constant winding
+number about `w`: nearby curves of the family are uniformly closer to each other than to `w`, so the
 winding number is locally constant in the parameter. Shrinking concentric circles gives the
 annulus and disc forms: if a `C¹` map `f` does not take the value `w` on a closed annulus, the
 images of its two boundary circles wind equally often around `w`, and if `f` does not take the
@@ -51,6 +51,8 @@ value `w` on a closed disc, the image of the boundary circle does not wind aroun
   closed curves, with a moving base point.
 * `windingNumber_comp_circleMap_eq_of_annulus` and `windingNumber_comp_circleMap_eq_zero` are the
   annulus and disc forms for the image of a circle under a `C¹` map.
+* `windingNumber_exp_mul` says that a factor `exp u` does not change the winding number about `0`,
+  through the homotopy `exp (s u) v`, `0 ≤ s ≤ 1`.
 
 ## Provenance
 
@@ -107,14 +109,14 @@ private theorem exists_nat_dist_pathHomotopy_stage_lt {x y : ℂ} {p q : Path x 
   exact hmesh
 
 /-- The unit-interval form of the leash lemma used to chain the approximants below: two
-piecewise-`C¹` curves with common endpoints that stay within `c` of one another, one of which
-stays at distance at least `c` from `w`, have the same winding number about `w`. -/
+absolutely continuous curves with common endpoints that stay within `c` of one another, one of
+which stays at distance at least `c` from `w`, have the same winding number about `w`. -/
 private theorem windingNumber_eq_of_dist_lt_of_le_dist {γ δ : ℝ → ℂ} {w : ℂ} {c : ℝ}
-    (hγ : IsPiecewiseC1On γ 0 1) (hδ : IsPiecewiseC1On δ 0 1) (h₀ : γ 0 = δ 0) (h₁ : γ 1 = δ 1)
-    (hclose : ∀ t : I, dist (γ t) (δ t) < c) (hfar : ∀ t : I, c ≤ dist (δ t) w) :
+    (hγ : AbsolutelyContinuousOnInterval γ 0 1) (hδ : AbsolutelyContinuousOnInterval δ 0 1)
+    (h₀ : γ 0 = δ 0) (h₁ : γ 1 = δ 1) (hclose : ∀ t : I, dist (γ t) (δ t) < c)
+    (hfar : ∀ t : I, c ≤ dist (δ t) w) :
     windingNumber γ 0 1 w = windingNumber δ 0 1 w := by
-  refine hδ.absolutelyContinuousOnInterval.windingNumber_eq_of_dist_lt_dist_of_eq_endpoints
-    hγ.absolutelyContinuousOnInterval h₀.symm h₁.symm fun t ht => ?_
+  refine hδ.windingNumber_eq_of_dist_lt_dist_of_eq_endpoints hγ h₀.symm h₁.symm fun t ht => ?_
   rw [Set.uIcc_of_le zero_le_one] at ht
   have hcoe : ((⟨t, ht⟩ : I) : ℝ) = t := rfl
   have hc := hclose ⟨t, ht⟩
@@ -122,11 +124,12 @@ private theorem windingNumber_eq_of_dist_lt_of_le_dist {γ δ : ℝ → ℂ} {w 
   rw [hcoe] at hc hf
   exact hc.trans_le hf
 
-/-- Two piecewise-`C¹` curves with common endpoints that both stay within `ρ / 5` of curves
+/-- Two absolutely continuous curves with common endpoints that both stay within `ρ / 5` of curves
 `f₁` and `f₂` which are `ρ / 5` apart, with `γ₂` at distance more than `4 * ρ / 5` from `w`,
 have the same winding number about `w`: the adjacent step of the chain of approximants below. -/
 private theorem windingNumber_eq_of_dist_lt_of_dist_lt {γ₁ γ₂ : ℝ → ℂ} {f₁ f₂ : I → ℂ} {w : ℂ}
-    {ρ : ℝ} (hρ : 0 ≤ ρ) (hγ₁ : IsPiecewiseC1On γ₁ 0 1) (hγ₂ : IsPiecewiseC1On γ₂ 0 1)
+    {ρ : ℝ} (hρ : 0 ≤ ρ) (hγ₁ : AbsolutelyContinuousOnInterval γ₁ 0 1)
+    (hγ₂ : AbsolutelyContinuousOnInterval γ₂ 0 1)
     (h₀ : γ₁ 0 = γ₂ 0) (h₁ : γ₁ 1 = γ₂ 1) (hclose₁ : ∀ t : I, dist (γ₁ t) (f₁ t) < ρ / 5)
     (hclose₂ : ∀ t : I, dist (γ₂ t) (f₂ t) < ρ / 5) (hf : ∀ t : I, dist (f₁ t) (f₂ t) < ρ / 5)
     (hfar : ∀ t : I, 4 * ρ / 5 < dist (γ₂ t) w) :
@@ -137,11 +140,12 @@ private theorem windingNumber_eq_of_dist_lt_of_dist_lt {γ₁ γ₂ : ℝ → �
       (by linarith [hclose₁ t, hf t, hclose₂ t, dist_comm (f₂ t) (γ₂ t)])
   · linarith [hfar t, hρ]
 
-/-- A piecewise-`C¹` curve `γ` with the endpoints of a path `r` that stays within `ρ / 5` of `r`,
-where `r` stays at distance at least `ρ` from `w`, has the same winding number about `w` as
+/-- An absolutely continuous curve `γ` with the endpoints of a path `r` that stays within `ρ / 5`
+of `r`, where `r` stays at distance at least `ρ` from `w`, has the same winding number about `w` as
 `r.extend`: the endpoint step of the chain of approximants below. -/
 private theorem windingNumber_eq_extend_of_dist_lt {x y w : ℂ} {r : Path x y} {γ : ℝ → ℂ}
-    {ρ : ℝ} (hρ : 0 ≤ ρ) (hγ : IsPiecewiseC1On γ 0 1) (hr : IsPiecewiseC1On r.extend 0 1)
+    {ρ : ℝ} (hρ : 0 ≤ ρ) (hγ : AbsolutelyContinuousOnInterval γ 0 1)
+    (hr : AbsolutelyContinuousOnInterval r.extend 0 1)
     (h₀ : γ 0 = x) (h₁ : γ 1 = y) (hclose : ∀ t : I, dist (γ t) (r t) < ρ / 5)
     (hfar : ∀ t : I, ρ ≤ dist (r t) w) :
     windingNumber γ 0 1 w = windingNumber r.extend 0 1 w := by
@@ -152,11 +156,12 @@ private theorem windingNumber_eq_extend_of_dist_lt {x y w : ℂ} {r : Path x y} 
   · rw [Path.extend_extends']
     linarith [hfar t, hρ]
 
-/-- **Homotopy invariance of the winding number off the curve.** Two piecewise-`C¹` paths with the
-same endpoints, joined through `ℂ \ {w}` by an arbitrary continuous path homotopy, have the same
-winding number about `w`. No differentiability of the homotopy is required. -/
+/-- **Homotopy invariance of the winding number off the curve.** Two absolutely continuous paths
+with the same endpoints, joined through `ℂ \ {w}` by an arbitrary continuous path homotopy, have the
+same winding number about `w`. No differentiability of the homotopy is required. -/
 theorem windingNumber_eq_of_pathHomotopy {x y w : ℂ} {p q : Path x y} (φ : p.Homotopy q)
-    (hp : IsPiecewiseC1On p.extend 0 1) (hq : IsPiecewiseC1On q.extend 0 1)
+    (hp : AbsolutelyContinuousOnInterval p.extend 0 1)
+    (hq : AbsolutelyContinuousOnInterval q.extend 0 1)
     (havoid : ∀ st : I × I, φ st ≠ w) :
     windingNumber p.extend 0 1 w = windingNumber q.extend 0 1 w := by
   obtain ⟨ρ, hρ, hρle⟩ := exists_pathHomotopy_dist_lower_bound φ havoid
@@ -165,8 +170,8 @@ theorem windingNumber_eq_of_pathHomotopy {x y w : ℂ} {p q : Path x y} (φ : p.
   let slice : Fin (N + 1) → C(I, ℂ) := fun k => (φ.eval (bernstein.z k)).toContinuousMap
   choose γ hγ using fun k : Fin (N + 1) =>
     (slice k).exists_contDiff_eq_endpoints_dist_lt (ε := ρ / 5) (div_pos hρ (by norm_num))
-  have hγpw (k : Fin (N + 1)) : IsPiecewiseC1On (γ k) 0 1 :=
-    IsPiecewiseC1On.of_contDiffOn ((hγ k).1.contDiffOn.of_le (by norm_num))
+  have hγpw (k : Fin (N + 1)) : AbsolutelyContinuousOnInterval (γ k) 0 1 :=
+    ((hγ k).1.contDiffOn.of_le (by norm_num)).absolutelyContinuousOnInterval
   have hγclose (k : Fin (N + 1)) (t : I) : dist (γ k t) (φ (bernstein.z k, t)) < ρ / 5 := by
     simpa only [slice, Path.coe_toContinuousMap, Path.Homotopy.eval_apply,
       ContinuousMap.Homotopy.curry_apply, ContinuousMap.HomotopyWith.coe_toHomotopy] using
@@ -222,14 +227,15 @@ private theorem exists_path_one_eq_inv_mul_sub {z w : ℂ} (r : Path z z) (hz : 
   -- `Path.extend` is `Set.IccExtend`, which commutes with postcomposition by `f`.
   simp only [Path.extend, ContinuousMap.coe_mk, Set.IccExtend_apply, hR, f]
 
-/-- **Free homotopy invariance of the winding number.** Two closed piecewise-`C¹` paths joined by
-a continuous homotopy `F` through closed loops in `ℂ \ {w}` have the same winding number about
-`w`. The basepoint `F (s, 0) = F (s, 1)` may move, and no regularity of the intermediate loops is
-required. -/
+/-- **Free homotopy invariance of the winding number.** Two closed absolutely continuous paths
+joined by a continuous homotopy `F` through closed loops in `ℂ \ {w}` have the same winding number
+about `w`. The basepoint `F (s, 0) = F (s, 1)` may move, and no regularity of the intermediate
+loops is required. -/
 theorem windingNumber_eq_of_homotopy {x y w : ℂ} {p : Path x x} {q : Path y y}
     (F : C(I × I, ℂ)) (h₀ : ∀ t, F (0, t) = p t) (h₁ : ∀ t, F (1, t) = q t)
     (hF : ∀ s, F (s, 0) = F (s, 1)) (havoid : ∀ st, F st ≠ w)
-    (hp : IsPiecewiseC1On p.extend 0 1) (hq : IsPiecewiseC1On q.extend 0 1) :
+    (hp : AbsolutelyContinuousOnInterval p.extend 0 1)
+    (hq : AbsolutelyContinuousOnInterval q.extend 0 1) :
     windingNumber p.extend 0 1 w = windingNumber q.extend 0 1 w := by
   have hF₀ (s : I) : F (s, 0) - w ≠ 0 := sub_ne_zero.mpr (havoid (s, 0))
   have hx : x - w ≠ 0 := by simpa only [h₀, Path.source] using hF₀ 0
@@ -250,10 +256,11 @@ theorem windingNumber_eq_of_homotopy {x y w : ℂ} {p : Path x x} {q : Path y y}
         · rw [Set.mem_singleton_iff] at ht
           subst t
           simp [← hF s, hPt, hF₀ s, hx] }
-  have hconst : IsPiecewiseC1On (fun _ ↦ w) 0 1 := .of_contDiffOn contDiffOn_const
+  have hconst : AbsolutelyContinuousOnInterval (fun _ ↦ w) 0 1 :=
+    contDiffOn_const.absolutelyContinuousOnInterval
   have hw := windingNumber_eq_of_pathHomotopy H
-    (by simpa only [hP, smul_eq_mul] using (hp.sub hconst).const_smul (x - w)⁻¹)
-    (by simpa only [hQ, smul_eq_mul] using (hq.sub hconst).const_smul (y - w)⁻¹)
+    (by simpa only [hP, smul_eq_mul] using (hp.fun_sub hconst).const_smul (x - w)⁻¹)
+    (by simpa only [hQ, smul_eq_mul] using (hq.fun_sub hconst).const_smul (y - w)⁻¹)
     fun st ↦ mul_ne_zero (inv_ne_zero (hF₀ st.1)) (sub_ne_zero.mpr (havoid st))
   have hnorm {z : ℂ} {r : Path z z} (hz : z - w ≠ 0) :
       windingNumber (fun t ↦ (z - w)⁻¹ * (r.extend t - w)) 0 1 0 =
@@ -266,11 +273,12 @@ theorem windingNumber_eq_of_homotopy {x y w : ℂ} {p : Path x x} {q : Path y y}
   exact (hnorm hx).symm.trans (hw.trans (hnorm hy))
 
 /-- **A path homotopy avoiding `w` preserves the curve integral of the Cauchy kernel.** Two
-piecewise-`C¹` paths with the same endpoints, joined by an arbitrary continuous homotopy through
-`ℂ \ {w}`, have equal integrals of the `1`-form `z ↦ (z - w)⁻¹ dz`. This is the curve-integral
-restatement of `windingNumber_eq_of_pathHomotopy`. -/
+absolutely continuous paths with the same endpoints, joined by an arbitrary continuous homotopy
+through `ℂ \ {w}`, have equal integrals of the `1`-form `z ↦ (z - w)⁻¹ dz`. This is the
+curve-integral restatement of `windingNumber_eq_of_pathHomotopy`. -/
 theorem curveIntegral_inv_sub_smul_id_eq_of_pathHomotopy {x y w : ℂ} {p q : Path x y}
-    (φ : p.Homotopy q) (hp : IsPiecewiseC1On p.extend 0 1) (hq : IsPiecewiseC1On q.extend 0 1)
+    (φ : p.Homotopy q) (hp : AbsolutelyContinuousOnInterval p.extend 0 1)
+    (hq : AbsolutelyContinuousOnInterval q.extend 0 1)
     (haway : ∀ z ∈ Set.range φ, z ≠ w) :
     (∫ᶜ z in p, (z - w)⁻¹ • ContinuousLinearMap.id ℂ ℂ) =
       ∫ᶜ z in q, (z - w)⁻¹ • ContinuousLinearMap.id ℂ ℂ := by
@@ -278,18 +286,17 @@ theorem curveIntegral_inv_sub_smul_id_eq_of_pathHomotopy {x y w : ℂ} {p q : Pa
     mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero))
       Complex.I_ne_zero
   have hwind := windingNumber_eq_of_pathHomotopy φ hp hq fun st => haway _ ⟨st, rfl⟩
-  rw [hp.absolutelyContinuousOnInterval.windingNumber_eq_two_pi_I_inv_mul_curveIntegral
-      (fun t ↦ haway _ ⟨(0, t), by simp⟩),
-    hq.absolutelyContinuousOnInterval.windingNumber_eq_two_pi_I_inv_mul_curveIntegral
-      (fun t ↦ haway _ ⟨(1, t), by simp⟩)] at hwind
+  rw [hp.windingNumber_eq_two_pi_I_inv_mul_curveIntegral (fun t ↦ haway _ ⟨(0, t), by simp⟩),
+    hq.windingNumber_eq_two_pi_I_inv_mul_curveIntegral (fun t ↦ haway _ ⟨(1, t), by simp⟩)]
+    at hwind
   exact mul_left_cancel₀ (inv_ne_zero hne) hwind
 
 /-- Null-homology in `Ω` is invariant under an arbitrary continuous path homotopy whose image lies
-in `Ω`. The endpoint paths themselves are piecewise `C¹`; no regularity is assumed of the
+in `Ω`. The endpoint paths themselves are absolutely continuous; no regularity is assumed of the
 intermediate paths. -/
 theorem isNullHomologous_iff_of_pathHomotopy {x y : ℂ} {p q : Path x y} {Ω : Set ℂ}
-    (φ : p.Homotopy q)
-    (hp : IsPiecewiseC1On p.extend 0 1) (hq : IsPiecewiseC1On q.extend 0 1)
+    (φ : p.Homotopy q) (hp : AbsolutelyContinuousOnInterval p.extend 0 1)
+    (hq : AbsolutelyContinuousOnInterval q.extend 0 1)
     (hφΩ : ∀ st : I × I, φ st ∈ Ω) :
     IsNullHomologous p.extend 0 1 Ω ↔ IsNullHomologous q.extend 0 1 Ω := by
   constructor
@@ -303,14 +310,15 @@ theorem isNullHomologous_iff_of_pathHomotopy {x y : ℂ} {p q : Path x y} {Ω : 
         (fun st (hst : φ st = z) ↦ hz (hst ▸ hφΩ st))
 
 /-- **Homotopy invariance of the winding number of closed curves.** Let `H p`, for `p` in a
-preconnected set `S` of parameters, be closed piecewise-`C¹` curves on the parameter interval with
-endpoints `a`, `b`, depending jointly continuously on the parameter and the time, and avoiding `w`.
+preconnected set `S` of parameters, be closed absolutely continuous curves on the parameter interval
+with endpoints `a`, `b`, depending jointly continuously on the parameter and the time, and avoiding
+`w`.
 Then all the curves `H p`, `p ∈ S`, have the same winding number about `w`. Unlike
 `windingNumber_eq_of_pathHomotopy`, the base point `H p a` may move with `p`. -/
 theorem windingNumber_eq_of_continuousOn_uncurry {P : Type*} [TopologicalSpace P] {S : Set P}
     (hS : IsPreconnected S) {H : P → ℝ → ℂ} {a b : ℝ} {w : ℂ}
     (hH : ContinuousOn (Function.uncurry H) (S ×ˢ uIcc a b))
-    (hpw : ∀ p ∈ S, IsPiecewiseC1On (H p) a b) (hclosed : ∀ p ∈ S, H p a = H p b)
+    (hpw : ∀ p ∈ S, AbsolutelyContinuousOnInterval (H p) a b) (hclosed : ∀ p ∈ S, H p a = H p b)
     (havoid : ∀ p ∈ S, ∀ t ∈ uIcc a b, H p t ≠ w) {p q : P} (hp : p ∈ S) (hq : q ∈ S) :
     windingNumber (H p) a b w = windingNumber (H q) a b w := by
   -- The curves near `H q` stay closer to it than `H q` stays to `w`, so the winding number is
@@ -323,8 +331,7 @@ theorem windingNumber_eq_of_continuousOn_uncurry {P : Type*} [TopologicalSpace P
     obtain ⟨v, hv, hclose⟩ := isCompact_uIcc.mem_uniformity_of_prod hH hq
       (Metric.dist_mem_uniformity (dist_pos.2 (havoid q hq t₀ ht₀)))
     filter_upwards [hv, self_mem_nhdsWithin] with p hpv hpS
-    exact (hpw q hq).absolutelyContinuousOnInterval.windingNumber_eq_of_dist_lt_dist
-      (hpw p hpS).absolutelyContinuousOnInterval (hclosed q hq) (hclosed p hpS)
+    exact (hpw q hq).windingNumber_eq_of_dist_lt_dist (hpw p hpS) (hclosed q hq) (hclosed p hpS)
       fun t ht ↦ (hclose p hpv t ht).trans_le (hmin ht)
   -- A locally constant function on a preconnected space is constant.
   have := isPreconnected_iff_preconnectedSpace.1 hS
@@ -353,8 +360,8 @@ theorem windingNumber_comp_circleMap_eq_of_annulus {f : ℂ → ℂ} {z₀ w : �
     (left_mem_Icc.2 hr) (right_mem_Icc.2 hr)
   · refine hf.continuousOn.comp (Continuous.continuousOn (by unfold circleMap; fun_prop))
       fun x hx ↦ hmaps hx.1 x.2
-  · exact IsPiecewiseC1On.of_contDiffOn
-      (hf.comp (contDiff_circleMap z₀ s).contDiffOn fun θ _ ↦ hmaps hs θ)
+  · exact (hf.comp (contDiff_circleMap z₀ s).contDiffOn fun θ _ ↦ hmaps hs θ)
+      |>.absolutelyContinuousOnInterval
   · exact congrArg f (periodic_circleMap z₀ s a).symm
 
 /-- **The image of the boundary of a disc missing `w` does not wind around `w`.** If `f` is `C¹`
@@ -369,6 +376,24 @@ theorem windingNumber_comp_circleMap_eq_zero {f : ℂ → ℂ} {z₀ w : ℂ} {r
   rw [← windingNumber_comp_circleMap_eq_of_annulus le_rfl hr hf hw, circleMap_zero_radius,
     Function.comp_const]
   exact windingNumber_const _ _ _ _
+
+/-- **A factor `exp u` does not change the winding number about `0`.** If `u` and `v` are `C¹`
+curves, both closed on the parameter interval with endpoints `a`, `b`, and `v` avoids `0` there,
+then `exp u · v` winds around `0` as often as `v`: the curves `exp (s u) v`, `0 ≤ s ≤ 1`, join
+them and avoid `0`. -/
+theorem windingNumber_exp_mul {u v : ℝ → ℂ} {a b : ℝ} (hu : ContDiff ℝ 1 u)
+    (hv : ContDiff ℝ 1 v) (hua : u a = u b) (hva : v a = v b) (hv₀ : ∀ t ∈ uIcc a b, v t ≠ 0) :
+    windingNumber (fun t ↦ Complex.exp (u t) * v t) a b 0 = windingNumber v a b 0 := by
+  set H : ℝ → ℝ → ℂ := fun s t ↦ Complex.exp (s * u t) * v t with hH
+  have h0 : H 0 = v := funext fun t ↦ by simp [hH]
+  have h1 : H 1 = fun t ↦ Complex.exp (u t) * v t := funext fun t ↦ by simp [hH]
+  rw [← h1, ← h0]
+  refine windingNumber_eq_of_continuousOn_uncurry isPreconnected_Icc ?_
+    (fun s _ ↦ ((contDiff_const.mul hu).cexp.mul hv).contDiffOn.absolutelyContinuousOnInterval)
+    (fun s _ ↦ by simp [hua, hva]) (fun s _ t ht ↦ mul_ne_zero (Complex.exp_ne_zero _)
+      (hv₀ t ht)) (right_mem_Icc.2 zero_le_one) (left_mem_Icc.2 zero_le_one)
+  exact Continuous.continuousOn (((Complex.continuous_ofReal.comp continuous_fst).mul
+    (hu.continuous.comp continuous_snd)).cexp.mul (hv.continuous.comp continuous_snd))
 
 end TauCeti.Contour
 

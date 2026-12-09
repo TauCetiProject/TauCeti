@@ -35,6 +35,8 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
   the trace of a product of endomorphisms is invariant under cyclic rotation of the factors.
 * `LinearMap.trace_list_ofFn_prod_orbit_eq_of_orbitRel`: the trace of the ordered product of
   `f` along a `⟨σ⟩`-orbit does not depend on the starting point of the orbit.
+* `LinearMap.trace_surjective`: the trace is surjective on a nontrivial free module of finite
+  rank.
 * `LinearMap.eq_trace_smul_one_of_finrank_eq_one`: on a free module of rank one, an
   endomorphism is its trace times the identity.
 * `LinearMap.trace_eq_sum_of_range_le_of_apply_single_eq`: the trace of an endomorphism whose
@@ -43,6 +45,8 @@ endomorphism mapping a basis into itself, as the number of basis vectors it fixe
   to a basis vector `b (π i)` has trace the number of fixed points of `π`.
 * `LinearMap.trace_eq_neg_of_toMatrix_eq_neg_transpose`: endomorphisms with matrices `A` and
   `-Aᵀ` have opposite traces.
+* `Matrix.ker_traceLinearMap_eq_comap_toLinAlgEquiv'`: the trace-zero matrices are those whose
+  endomorphism of `n → R` has trace zero.
 -/
 
 public section
@@ -115,6 +119,15 @@ end LinearMap
 
 namespace LinearMap
 
+/-- **The trace is surjective on a nontrivial free module of finite rank.** -/
+theorem trace_surjective {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] [Nontrivial M] :
+    Function.Surjective (LinearMap.trace R M) := fun r ↦ by
+  -- `r` is the trace of `x ↦ φ x • r • v` for a basis vector `v` with coordinate form `φ`.
+  let b := Module.Free.chooseBasis R M
+  obtain ⟨i⟩ := b.index_nonempty
+  exact ⟨(b.coord i).smulRight (r • b i), by simp⟩
+
 /-- On a free module of rank one, an endomorphism is its trace times the identity. -/
 theorem eq_trace_smul_one_of_finrank_eq_one {R V : Type*} [CommSemiring R]
     [AddCommMonoid V] [Module R V] [Module.Free R V]
@@ -158,7 +171,7 @@ theorem trace_eq_sum_of_range_le_of_apply_single_eq {R M ι : Type*} [CommRing R
     ext j l
     have hj : ρ (φ (Pi.single j 1)) = a j := hφ (by rw [← LinearMap.comp_apply, hφρ, hLa])
     simp [hj]
-  rw [← hφρ, LinearMap.trace_comp_comm', hmat, Matrix.trace_toLin'_eq]
+  rw [← hφρ, LinearMap.trace_comp_comm', hmat, Matrix.toLin'_apply', Matrix.trace_mulVecLin_eq]
   simp [Matrix.trace]
 
 /-- **The trace of an endomorphism that maps a basis into itself** is the number of basis vectors
@@ -184,3 +197,20 @@ theorem trace_eq_neg_of_toMatrix_eq_neg_transpose {R M N ι : Type*} [CommRing R
   simp [trace_eq_matrix_trace R b, trace_eq_matrix_trace R b', h]
 
 end LinearMap
+
+namespace Matrix
+
+/-- The trace-zero matrices are those whose endomorphism of `n → R` has trace zero: the trace of
+a matrix is the trace of the endomorphism `Matrix.toLinAlgEquiv'` attaches to it. -/
+theorem ker_traceLinearMap_eq_comap_toLinAlgEquiv' {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommSemiring R] :
+    LinearMap.ker (traceLinearMap n R R) =
+      (LinearMap.ker (LinearMap.trace R (n → R))).comap
+        (toLinAlgEquiv' (R := R) (n := n)).toLinearMap := by
+  ext X
+  have hX : toLinAlgEquiv' X = X.mulVecLin :=
+    LinearMap.ext fun v ↦ by simp [toLinAlgEquiv'_apply]
+  rw [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.mem_ker, traceLinearMap_apply,
+    AlgEquiv.toLinearMap_apply, hX, trace_mulVecLin_eq]
+
+end Matrix

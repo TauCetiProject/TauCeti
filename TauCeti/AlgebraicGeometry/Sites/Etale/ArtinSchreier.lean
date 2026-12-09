@@ -26,6 +26,8 @@ import TauCeti.RingTheory.LocalRing.ArtinSchreier
 import TauCeti.RingTheory.Etale.AdjoinRoot
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.AlgebraicGeometry.Cover.MorphismProperty
+import TauCeti.CategoryTheory.Sites.Sieves.Basic
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 
 /-!
 # The Artin–Schreier sequence
@@ -170,7 +172,7 @@ theorem isLocallySurjective_artinSchreierHom (p : ℕ) [Fact p.Prime]
       MorphismProperty.Over.homMk (𝒰.f i)
     refine (smallEtaleTopology S).superset_covering ?_
       ((ofArrows_mem_smallEtaleTopology_iff f).2 ?_)
-    · rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    · rw [Sieve.ofArrows_le_iff]
       intro i
       obtain ⟨b, hb⟩ := h𝒰 i
       exact ⟨b, (artinSchreierHom_app_apply S p hchar (Etale.mk (𝒰.f i ≫ U.hom)) b).trans hb⟩
@@ -314,7 +316,7 @@ private instance artinSchreierConstToKernel_locallySurjective (p : ℕ) [Fact p.
       MorphismProperty.Over.homMk (V x).ι
     refine (smallEtaleTopology S).superset_covering ?_
       ((ofArrows_mem_smallEtaleTopology_iff f).2 ?_)
-    · rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    · rw [Sieve.ofArrows_le_iff]
       intro x
       refine ⟨ULift.up (c x), artinSchreierKernel_ι_injective S p hchar _ ?_⟩
       have h := DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom (ι.naturality (f x).op)) t
@@ -343,12 +345,8 @@ private theorem artinSchreierConstantToKernel_hom (p : ℕ) [Fact p.Prime]
 
 private theorem artinSchreierConstantToKernel_isIso (p : ℕ) [Fact p.Prime]
     (hchar : (p : Γ(S, ⊤)) = 0) : IsIso (artinSchreierConstantToKernel S p hchar) :=
-  ((smallEtaleTopology S).W_sheafToPresheaf_map_iff_isIso _).1 <|
-    (smallEtaleTopology S).W.of_precomp _ _ ((smallEtaleTopology S).W_toSheafify
-      (artinSchreierConstants S p)) <| by
-      rw [ObjectProperty.ι_map, artinSchreierConstantToKernel_hom]
-      erw [toSheafify_sheafifyLift]
-      exact (smallEtaleTopology S).W_of_isLocallyBijective (artinSchreierConstToKernel S p hchar)
+  isIso_homMk_sheafifyLift (F := kernel (artinSchreierHom S p hchar)) _
+    (artinSchreierConstToKernel S p hchar)
 
 /-- The constant sheaf of prime-field elements is the kernel of Frobenius minus identity. -/
 noncomputable def artinSchreierConstantIsoKernel (p : ℕ) [Fact p.Prime]

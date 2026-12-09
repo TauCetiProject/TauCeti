@@ -22,7 +22,8 @@ exactly of the permutations preserving those blocks.  We identify it with the pr
 symmetric groups on the individual blocks and compute its cardinality and index.  Counting the
 labels lying in the first `k` blocks recovers the partial sums of the decreasing parts
 (`TauCeti.card_filter_youngBlock_lt`), which is the form in which the parts enter the dominance
-order.
+order; since `youngBlock` is monotone, those labels are exactly the ones below that partial sum
+(`TauCeti.youngBlock_lt_iff`).
 
 The Young subgroups of the shapes that have a name are computed here as well: the coarsest shape
 `(n)` gives the whole symmetric group, the finest shape `(1ⁿ)` the trivial subgroup, and the shape
@@ -175,6 +176,16 @@ theorem card_filter_youngBlock_lt {n : ℕ} (μ : n.Partition) (k : ℕ) :
   ext x
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
   exact fun h => h ▸ Finset.mem_range.mp hi
+
+/-- A label lies in one of the first `k` blocks of `μ` exactly when it precedes the sum of the
+first `k` parts. -/
+theorem youngBlock_lt_iff {n : ℕ} (μ : n.Partition) (x : Fin n) (k : ℕ) :
+    (youngBlock μ x : ℕ) < k ↔ (x : ℕ) < ((μ.parts.sort (· ≥ ·)).take k).sum := by
+  classical
+  -- The labels in the first `k` blocks form an initial segment, by monotonicity.
+  rw [← card_filter_youngBlock_lt]
+  exact (Fin.lt_card_filter_univ_iff_apply_of_imp _
+    fun a b hba h => (Fin.le_def.mp (youngBlock_mono μ hba)).trans_lt h).symm
 
 /-- The Young subgroup associated to `μ`, acting independently on the consecutive blocks whose
 sizes are the decreasing parts of `μ`. -/

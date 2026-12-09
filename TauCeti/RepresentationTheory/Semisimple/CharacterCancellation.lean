@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.WeightSpace
+import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.LinearCharacter.Semisimple
 import TauCeti.RepresentationTheory.LinearCharacter.WeightSpace
@@ -101,9 +102,7 @@ theorem weightSpace_ne_bot_of_character_add_eq [CharZero k] [FiniteDimensional k
   rw [weightSpace_prod, h₁] at hmem
   refine fun h0 ↦ hw0 ?_
   rw [h0, Submodule.prod_bot, Submodule.mem_bot] at hmem
-  have h0w := congrArg e hmem
-  rw [Equiv.apply_symm_apply, map_zero] at h0w
-  exact congrArg Prod.snd h0w
+  exact congrArg Prod.snd (EmbeddingLike.map_eq_zero_iff.mp hmem)
 
 /-- **A character to be cancelled is a weight.** Let `ρ₀` and `ρ₁` be finite-dimensional
 representations over a field of characteristic zero, with `ρ₀` semisimple, and let `ψ₀ i` and
