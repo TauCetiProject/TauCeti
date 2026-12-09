@@ -316,6 +316,15 @@ theorem of_stableSchur_toPartition (μ : YoungDiagram) {n : ℕ} (h : μ.card = 
   subst h
   rw [toPartition_eq_shapePartition]
 
+/-- The Schur function of the Young diagram of a partition `ρ` of `n` is the Schur function of
+`ρ`, in degree `n`. -/
+theorem of_stableSchur_shapePartition_ofPartition (ρ : n.Partition) :
+    (DirectSum.of _ (YoungDiagram.ofPartition ρ).card
+        (stableSchur R (shapePartition (YoungDiagram.ofPartition ρ))) : SymmetricFunction R) =
+      DirectSum.of _ n (stableSchur R ρ) := by
+  rw [← of_stableSchur_toPartition _ (YoungDiagram.card_ofPartition ρ),
+    YoungDiagram.toPartition_ofPartition]
+
 end SymmetricFunction
 
 end CommSemiring
