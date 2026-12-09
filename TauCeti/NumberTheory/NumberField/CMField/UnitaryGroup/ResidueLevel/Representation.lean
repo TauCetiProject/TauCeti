@@ -48,7 +48,7 @@ noncomputable def residueLevelRepresentation (hsurj : Function.Surjective (resid
     Representation R (∀ i, GL ι (ResidueField ((w i).adicCompletionIntegers E)))
       (invariants (ρ.comp (residueLevel E ι w ⊥).subtype)) :=
   (ρ.quotientToKerInvariants (residuePi E ι w) hsurj).transport (LinearEquiv.ofEq _ _ (by
-    rw [weightSpace_one, residueLevel_eq_map_comap (H := ⊥), MonoidHom.comap_bot]))
+    rw [weightSpace_one, residueLevel_def (H := ⊥), MonoidHom.comap_bot]))
 
 variable (hsurj : Function.Surjective (residuePi E ι w))
 
@@ -82,7 +82,7 @@ theorem mem_invariants_residueLevelRepresentation_comp_subtype_iff
   have h := (ρ.residueLevelRepresentation hsurj).invariants_comp_comp_subtype (residuePi E ι w)
     (H.comap (residuePi E ι w))
   rw [Subgroup.map_comap_eq_self_of_surjective hsurj] at h
-  rw [← h, residueLevel_eq_map_comap (H := H), ← invariants_comp_comp_subtype]
+  rw [← h, residueLevel_def (H := H), ← invariants_comp_comp_subtype]
   simp only [mem_invariants, MonoidHom.comp_apply, Subgroup.coe_subtype, Subtype.ext_iff,
     coe_residueLevelRepresentation_apply_residuePi]
 

@@ -146,6 +146,16 @@ theorem sectionCutoffPullback_eventuallyEq {ψ : 𝓓(⟨e.target, e.open_target
   filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hψ] with x' hx' hψx'
   rw [sectionCutoffPullback_apply_of_mem he tV hV _ _ _ hx', hψx', Pi.one_apply, one_mul]
 
+/-- Near a point `y` of the chart target such that the cutoff `ψ` is `1` near `y`, the frame
+coefficients of the section `tV⁻¹ ((ψ f) • v) ∘ e` read through the chart are `f • v`. -/
+theorem sectionCutoffPullback_comp_symm_eventuallyEq {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {y : E} (hy : y ∈ e.target) (hψ : (ψ : E → ℝ) =ᶠ[𝓝 y] 1) (v : F) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
+    (fun z ↦ tV.continuousLinearMapAt ℝ (e.symm z)
+      (e.sectionCutoffPullback he tV hV ψ v f (e.symm z))) =ᶠ[𝓝 y] fun z ↦ f z • v := by
+  filter_upwards [e.open_target.mem_nhds hy, hψ] with z hz hψz
+  rw [sectionCutoffPullback_apply_of_mem he tV hV _ _ _ (e.map_target hz), e.right_inv hz, hψz,
+    Pi.one_apply, one_mul, tV.continuousLinearMapAt_symmL (hV (e.map_target hz))]
+
 omit [T2Space M] in
 include he hW in
 /-- The frame coefficients `ℓ (tW (h (e⁻¹ y)))` of a smooth section `h` of `W`, cut off by `φ`, are

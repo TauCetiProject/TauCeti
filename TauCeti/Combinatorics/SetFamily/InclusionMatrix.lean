@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Powerset
+public import Mathlib.Data.Set.PowersetCard
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.StdBasis
 import TauCeti.Algebra.BigOperators.Finset.Powerset
+import TauCeti.Data.Set.PowersetCard
 
 /-!
 # The inclusion matrices of `j`-sets against `k`-sets have full row rank when `j + k ≤ n`
@@ -40,10 +42,15 @@ because a `k`-element set has `C(k, j + 1) ≠ 0` subsets of size `j + 1`.
   for values in a torsion-free additive group.
 * `Finset.containsVec`: the indicator of the `k`-element subsets containing a set `T`.
 * `Finset.containsVec_mul`: the pointwise product of two indicators is the indicator for the union.
+* `Finset.apply_inter_sub_smul_containsVec_mem_span`: a function `B ↦ φ (T ∩ B)` of the
+  `k`-element sets is an explicit multiple of `T.containsVec k` modulo the indicators of the proper
+  subsets of `T`.
 * `Finset.linearIndependent_containsVec`, `Finset.finrank_span_range_containsVec`: for `j ≤ k`
   and `j + k ≤ n`, the vectors `T.containsVec k` with `#T = j` are linearly independent and span a
   space of dimension `C(n, j)`.
 * `Finset.sum_containsVec_insert`, `Finset.span_range_containsVec_mono`: the spans are nested.
+* `Finset.span_image_containsVec_ssubset_le`: for `j ≤ k`, the indicators of the proper subsets
+  of a set with at most `j + 1` elements lie in the span of the indicators of the `j`-sets.
 * `Finset.span_range_containsVec_self_eq_top`: the vectors `T.containsVec k` with `#T = k` span
   everything.
 
@@ -145,11 +152,11 @@ theorem eq_zero_of_forall_sum_powersetCard_eq_zero {M : Type*} [AddCommGroup M]
 
 /-- The indicator of the `k`-element subsets of `α` containing `T`: the row of `T` in the
 inclusion matrix of the `#T`-element subsets against the `k`-element subsets. -/
-def containsVec (T : Finset α) (k : ℕ) : {A : Finset α // #A = k} → ℝ :=
+def containsVec (T : Finset α) (k : ℕ) : Set.powersetCard α k → ℝ :=
   fun A => if T ⊆ A.val then 1 else 0
 
 @[simp]
-theorem containsVec_apply (T : Finset α) (k : ℕ) (A : {A : Finset α // #A = k}) :
+theorem containsVec_apply (T : Finset α) (k : ℕ) (A : Set.powersetCard α k) :
     T.containsVec k A = if T ⊆ A.val then 1 else 0 :=
   (rfl)
 
@@ -166,16 +173,16 @@ theorem containsVec_eq_zero_of_lt_card {T : Finset α} {k : ℕ} (hk : k < #T) :
   simp only [containsVec_apply, Pi.zero_apply, ite_eq_right_iff, one_ne_zero, imp_false]
   intro h
   have := card_le_card h
-  rw [A.property] at this
+  rw [Set.powersetCard.card_eq A] at this
   omega
 
 /-- A `k`-element set is contained in exactly one `k`-element set, itself. -/
 theorem containsVec_eq_single_of_card_eq {T : Finset α} {k : ℕ} (hT : #T = k) :
-    T.containsVec k = Pi.single ⟨T, hT⟩ 1 := by
+    T.containsVec k = Pi.single (Set.powersetCard.ofCard hT) 1 := by
   ext A
   rw [containsVec_apply, Pi.single_apply]
-  refine if_congr ⟨fun h => Subtype.ext (eq_of_subset_of_card_le h (by rw [A.property, hT])).symm,
-    fun h => h ▸ Subset.rfl⟩ rfl rfl
+  refine if_congr ⟨fun h => Subtype.ext (eq_of_subset_of_card_le h
+    (by rw [Set.powersetCard.card_eq A, hT])).symm, fun h => h ▸ Subset.rfl⟩ rfl rfl
 
 /-- The pointwise product of the indicators of the `k`-element sets containing `T` and of those
 containing `T'` is the indicator of the `k`-element sets containing `T ∪ T'`. -/
@@ -184,21 +191,76 @@ theorem containsVec_mul (T T' : Finset α) (k : ℕ) :
   ext A
   simp only [Pi.mul_apply, containsVec_apply, union_subset_iff, ite_zero_mul_ite_zero, mul_one]
 
+/-- **Möbius expansion of a function of `T ∩ B`.** For any `φ : Finset α → ℝ`, the function
+`B ↦ φ (T ∩ B)` on the `k`-element sets is `c • T.containsVec k` plus a combination of the
+indicators `S.containsVec k` of the proper subsets `S ⊂ T`, where
+`c = ∑_{R ⊆ T} (-1)^(#T - #R) φ R`. -/
+theorem apply_inter_sub_smul_containsVec_mem_span (φ : Finset α → ℝ) (T : Finset α) (k : ℕ) :
+    (fun B : Set.powersetCard α k => φ (T ∩ B.val)) -
+        (∑ R ∈ T.powerset, (-1) ^ (#T - #R) * φ R) • T.containsVec k ∈
+      Submodule.span ℝ ((fun S => S.containsVec k) '' {S | S ⊂ T}) := by
+  induction T using Finset.induction_on generalizing φ with
+  | empty =>
+    convert Submodule.zero_mem _
+    ext B
+    simp
+  | insert a T ha ih =>
+    -- `φ (insert a T ∩ B)` is `φ (T ∩ B)` plus `[a ∈ B] ψ (T ∩ B)`, with `ψ` the difference below
+    set ψ : Finset α → ℝ := fun R => φ (insert a R) - φ R
+    set c := ∑ R ∈ T.powerset, (-1) ^ (#T - #R) * φ R
+    have hmono : Submodule.span ℝ ((fun S => S.containsVec k) '' {S | S ⊂ T}) ≤
+        Submodule.span ℝ ((fun S => S.containsVec k) '' {S | S ⊂ insert a T}) :=
+      Submodule.span_mono (Set.image_mono fun S hS => ssubset_of_ssubset_of_subset hS
+        (subset_insert a T))
+    -- multiplying by the indicator of `{a}` sends `S.containsVec k` to `(insert a S).containsVec k`
+    have hmul : ∀ v ∈ Submodule.span ℝ ((fun S => S.containsVec k) '' {S | S ⊂ T}),
+        ({a} : Finset α).containsVec k * v ∈
+          Submodule.span ℝ ((fun S => S.containsVec k) '' {S | S ⊂ insert a T}) := by
+      intro v hv
+      have := Submodule.mem_map_of_mem
+        (f := LinearMap.mulLeft ℝ (({a} : Finset α).containsVec k)) hv
+      rw [Submodule.map_span, ← Set.image_comp] at this
+      refine Submodule.span_mono ?_ this
+      rintro _ ⟨S, hS : S ⊂ T, rfl⟩
+      refine ⟨insert a S, ?_, by simp [containsVec_mul]⟩
+      refine (insert_subset_insert a hS.subset).ssubset_of_not_subset fun h => hS.not_subset ?_
+      intro x hx
+      exact (mem_insert.1 (h (mem_insert_of_mem hx))).resolve_left fun hxa => ha (hxa ▸ hx)
+    have key : (fun B : Set.powersetCard α k => φ (insert a T ∩ B.val)) -
+        (∑ R ∈ (insert a T).powerset, (-1) ^ (#(insert a T) - #R) * φ R) •
+          (insert a T).containsVec k =
+        ({a} : Finset α).containsVec k * ((fun B : Set.powersetCard α k => ψ (T ∩ B.val)) -
+          (∑ R ∈ T.powerset, (-1) ^ (#T - #R) * ψ R) • T.containsVec k) +
+        (((fun B : Set.powersetCard α k => φ (T ∩ B.val)) - c • T.containsVec k) +
+          c • T.containsVec k) := by
+      rw [sum_powerset_insert_neg_one_pow_mul ha, sub_add_cancel, mul_sub, mul_smul_comm,
+        containsVec_mul, ← insert_eq]
+      ext B
+      by_cases haB : a ∈ B.val
+      · by_cases hTB : T ⊆ B.val
+        · simp [ψ, haB, hTB, insert_subset_iff]
+          ring
+        · simp [ψ, haB, hTB, insert_inter_of_mem, insert_subset_iff]
+      · simp [haB, insert_inter_of_notMem, insert_subset_iff]
+    rw [key]
+    refine add_mem (hmul _ (ih ψ)) (add_mem (hmono (ih φ)) (Submodule.smul_mem _ _ ?_))
+    exact Submodule.subset_span ⟨T, ssubset_insert ha, rfl⟩
+
 variable [Fintype α]
 
 /-- **Gottlieb's theorem.** For `j ≤ k` and `j + k ≤ n`, the indicators `T.containsVec k` of the
 `j`-element subsets `T` of an `n`-element type, that is the rows of the inclusion matrix of the
 `j`-element subsets against the `k`-element subsets, are linearly independent. -/
 theorem linearIndependent_containsVec {j k : ℕ} (hjk : j ≤ k) (hk : j + k ≤ Fintype.card α) :
-    LinearIndependent ℝ fun T : {T : Finset α // #T = j} => T.val.containsVec k := by
+    LinearIndependent ℝ fun T : Set.powersetCard α j => T.val.containsVec k := by
   rw [Fintype.linearIndependent_iff]
   intro g hg T
-  let f : Finset α → ℝ := fun T => if h : #T = j then g ⟨T, h⟩ else 0
+  let f : Finset α → ℝ := fun T => if h : #T = j then g (Set.powersetCard.ofCard h) else 0
   have key := eq_zero_of_forall_sum_powersetCard_eq_zero (s := univ) (f := f) hjk
-    (by rwa [card_univ]) ?_ (subset_univ T.val) T.property
-  · simpa [f, T.property] using key
+    (by rwa [card_univ]) ?_ (subset_univ T.val) (Set.powersetCard.card_eq T)
+  · simpa [f, Set.powersetCard.card_eq T] using key
   intro B _ hB
-  have hgB := congrFun hg ⟨B, hB⟩
+  have hgB := congrFun hg (Set.powersetCard.ofCard hB)
   rw [Finset.sum_apply] at hgB
   simp only [Pi.smul_apply, containsVec_apply, smul_eq_mul, mul_ite, mul_one, mul_zero,
     Pi.zero_apply] at hgB
@@ -208,19 +270,19 @@ theorem linearIndependent_containsVec {j k : ℕ} (hjk : j ≤ k) (hk : j + k �
         congr 1
         ext T
         simp [mem_powersetCard, and_comm]
-    _ = ∑ T : {T : Finset α // #T = j}, if T.val ⊆ B then f T.val else 0 :=
+    _ = ∑ T : Set.powersetCard α j, if T.val ⊆ B then f T.val else 0 :=
         sum_subtype _ (by simp) _
-    _ = ∑ T : {T : Finset α // #T = j}, if T.val ⊆ B then g T else 0 :=
-        sum_congr rfl fun T _ => by simp [f, T.property]
+    _ = ∑ T : Set.powersetCard α j, if T.val ⊆ B then g T else 0 :=
+        sum_congr rfl fun T _ => by simp [f, Set.powersetCard.card_eq T]
     _ = 0 := hgB
 
 /-- For `j ≤ k` and `j + k ≤ n`, the span of the indicators `T.containsVec k` of the `j`-element
 subsets `T` of an `n`-element type has dimension `C(n, j)`. -/
 theorem finrank_span_range_containsVec {j k : ℕ} (hjk : j ≤ k) (hk : j + k ≤ Fintype.card α) :
     Module.finrank ℝ
-        (Submodule.span ℝ (Set.range fun T : {T : Finset α // #T = j} => T.val.containsVec k)) =
+        (Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k)) =
       (Fintype.card α).choose j := by
-  rw [finrank_span_eq_card (linearIndependent_containsVec hjk hk), Fintype.card_finset_len]
+  rw [finrank_span_eq_card (linearIndependent_containsVec hjk hk), Set.powersetCard.fintypeCard]
 
 /-- Summing the indicators of the sets obtained by adding one point to `T` counts each
 `k`-element set containing `T` once for each of its `k - #T` points outside `T`. -/
@@ -235,7 +297,7 @@ theorem sum_containsVec_insert (T : Finset α) (k : ℕ) :
       ext a
       simp only [mem_filter, mem_compl, insert_subset_iff, mem_sdiff]
       tauto
-    rw [this, card_sdiff_of_subset h, A.property]
+    rw [this, card_sdiff_of_subset h, Set.powersetCard.card_eq A]
   · rw [filter_false_of_mem fun a _ hA => h ((subset_insert a T).trans hA), card_empty,
       Nat.cast_zero]
 
@@ -243,8 +305,8 @@ omit [Fintype α] in
 /-- The spans of the indicators `T.containsVec k` of the `i`-element and of the `j`-element subsets
 `T` are nested for `i ≤ j ≤ k`. -/
 theorem span_range_containsVec_mono [Finite α] {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
-    Submodule.span ℝ (Set.range fun T : {T : Finset α // #T = i} => T.val.containsVec k) ≤
-      Submodule.span ℝ (Set.range fun T : {T : Finset α // #T = j} => T.val.containsVec k) := by
+    Submodule.span ℝ (Set.range fun T : Set.powersetCard α i => T.val.containsVec k) ≤
+      Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) := by
   have := Fintype.ofFinite α
   induction j, hij using Nat.le_induction with
   | base => exact le_rfl
@@ -252,7 +314,7 @@ theorem span_range_containsVec_mono [Finite α] {i j k : ℕ} (hij : i ≤ j) (h
     refine (ih (by omega)).trans (Submodule.span_le.mpr ?_)
     rintro _ ⟨T, rfl⟩
     have hT : ((k - #T.val : ℕ) : ℝ) ≠ 0 := by
-      rw [T.property]
+      rw [Set.powersetCard.card_eq T]
       exact_mod_cast (by omega : k - j ≠ 0)
     have h : T.val.containsVec k =
         ((k - #T.val : ℕ) : ℝ)⁻¹ • ∑ a ∈ T.valᶜ, (insert a T.val).containsVec k := by
@@ -262,18 +324,35 @@ theorem span_range_containsVec_mono [Finite α] {i j k : ℕ} (hij : i ≤ j) (h
     rw [h]
     refine Submodule.smul_mem _ _ (Submodule.sum_mem _ fun a ha => Submodule.subset_span
       ⟨⟨insert a T.val, ?_⟩, rfl⟩)
-    rw [card_insert_of_notMem (by simpa using ha), T.property]
+    rw [Set.powersetCard.mem_iff, card_insert_of_notMem (by simpa using ha),
+      Set.powersetCard.card_eq T]
+
+omit [Fintype α] in
+/-- For `j ≤ k`, the indicators `S.containsVec k` of the proper subsets `S` of a set with at most
+`j + 1` elements lie in the span of the indicators of the `j`-element subsets. -/
+theorem span_image_containsVec_ssubset_le [Finite α] {T : Finset α} {j k : ℕ}
+    (hT : #T ≤ j + 1) (hjk : j ≤ k) :
+    Submodule.span ℝ ((fun S => S.containsVec k) '' {S | S ⊂ T}) ≤
+      Submodule.span ℝ (Set.range fun S : Set.powersetCard α j => S.val.containsVec k) := by
+  refine Submodule.span_le.mpr ?_
+  rintro _ ⟨S, hS : S ⊂ T, rfl⟩
+  have hS' : #S ≤ j := by
+    have := card_lt_card hS
+    omega
+  exact span_range_containsVec_mono hS' hjk
+    (Submodule.subset_span ⟨Set.powersetCard.ofCard rfl, rfl⟩)
 
 omit [Fintype α] in
 /-- The indicators `T.containsVec k` of the `k`-element subsets `T` are the standard basis of the
 functions on the `k`-element subsets, so they span everything. -/
 theorem span_range_containsVec_self_eq_top [Finite α] (k : ℕ) :
-    Submodule.span ℝ (Set.range fun T : {T : Finset α // #T = k} => T.val.containsVec k) = ⊤ := by
+    Submodule.span ℝ (Set.range fun T : Set.powersetCard α k => T.val.containsVec k) = ⊤ := by
   have := Fintype.ofFinite α
-  have : (fun T : {T : Finset α // #T = k} => T.val.containsVec k) =
-      Pi.basisFun ℝ {T : Finset α // #T = k} := by
+  have : (fun T : Set.powersetCard α k => T.val.containsVec k) =
+      Pi.basisFun ℝ (Set.powersetCard α k) := by
     ext1 T
-    rw [Pi.basisFun_apply, containsVec_eq_single_of_card_eq T.property]
+    rw [Pi.basisFun_apply, containsVec_eq_single_of_card_eq (Set.powersetCard.card_eq T),
+      Set.powersetCard.ofCard_coe]
   rw [this, (Pi.basisFun ℝ _).span_eq]
 
 end Finset

@@ -348,7 +348,9 @@ theorem eventually_surjective_floerConformalSobolevOperator_preglueEnd (ω : Sym
     exact hF q _ hS hc
   -- The cokernel of `D_{w_R}` vanishes for long necks.
   have hperp := eventually_orthogonal_range_floerConformalSobolevOperator_preglueEnd_eq_bot ω hH
-    hHs q (R₁ := max R₁ 1) hJ (hJe q) (fun ζ hζ ↦ hJeq q ζ ((le_max_left _ _).trans hζ)) hKs hKt
+    hHs q (fun p ↦ contDiff_positiveEndChart p 2)
+    (fun p ζ _ ↦ (fst_positiveEndCoord_positiveEndChart p ζ).ge) rfl (R₁ := max R₁ 1) hJ (hJe q)
+    (fun ζ hζ ↦ hJeq q ζ ((le_max_left _ _).trans hζ)) hKs hKt
     (fun z hz hzR ↦ hK q z hz ((le_max_left _ _).trans hzR)) (hx q) (hxp q) hu hFq hv hvp hvF hκ
     hux' hdux' hvx hdvx hT hC₀ hCv hest hestv
   filter_upwards [hperp, eventually_gt_atTop 1] with R hR hR1

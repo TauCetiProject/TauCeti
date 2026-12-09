@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
@@ -18,6 +20,7 @@ This file records elementary facts about the iterated logarithm `log ∘ log` an
 * `TauCeti.log_log_add_one_sub_log_log_le`: for `x > 1`, the increment of `log ∘ log` over
   `[x, x + 1]` is at most `1 / (x * log x)`, the discrete form of
   `d/dx log (log x) = 1 / (x log x)`;
+* `TauCeti.strictMonoOn_mul_log_log`: `x ↦ x * log (log x)` is strictly increasing on `(1, ∞)`;
 * `TauCeti.monotone_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` is monotone on `ℕ`;
 * `TauCeti.tendsto_sqrt_mul_log_log`: the scale `k ↦ √(k * log (log k))` tends to infinity;
 * `TauCeti.eventually_inv_sqrt_mul_log_log_le`: eventually, `(√((k + 1) * log (log (k + 1))))⁻¹`
@@ -43,6 +46,24 @@ theorem log_log_add_one_sub_log_log_le {x : ℝ} (hx : 1 < x) :
   refine (log_le_sub_one_of_pos (div_pos hl1 hl)).trans ?_
   rw [div_sub_one hl.ne', ← div_div]
   exact div_le_div_of_nonneg_right h1 hl.le
+
+/-- The function `x ↦ x * log (log x)` is strictly increasing on `(1, ∞)`, where its derivative
+`log (log x) + 1 / log x` is positive. -/
+theorem strictMonoOn_mul_log_log : StrictMonoOn (fun x : ℝ ↦ x * log (log x)) (Set.Ioi 1) := by
+  have hderiv {x : ℝ} (hx : 1 < x) :
+      HasDerivAt (fun y : ℝ ↦ y * log (log y)) (log (log x) + 1 / log x) x := by
+    have hx0 : x ≠ 0 := by positivity
+    have hl : 0 < log x := log_pos hx
+    convert (hasDerivAt_id' x).fun_mul ((hasDerivAt_log hx0).log hl.ne') using 1
+    field_simp
+  refine strictMonoOn_of_deriv_pos (convex_Ioi 1)
+    (fun x hx ↦ (hderiv hx).continuousAt.continuousWithinAt) fun x hx ↦ ?_
+  rw [interior_Ioi] at hx
+  have hl : 0 < log x := log_pos hx
+  rw [(hderiv hx).deriv]
+  have h := one_sub_inv_le_log_of_pos hl
+  rw [one_div]
+  linarith
 
 /-- The scale `√(k * log (log k))` is monotone on `ℕ`: it is `0` for `k ≤ 2`, where
 `k * log (log k) ≤ 0`, and increasing from there on. -/

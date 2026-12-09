@@ -38,12 +38,19 @@ import Mathlib.Data.Rat.Cast.Order
   and `T ⊆ U` has fewer than `k`, then fewer elements of `T` lie outside `F` than in `F`.
 * `Finset.card_lt_card_of_subset_sdiff`: a subset of `s \ u` has strictly smaller cardinality
   than `s` when `u` meets `s`.
+* `Finset.card_sdiff_lt_card_sdiff_of_ssubset_left` and
+  `Finset.card_sdiff_lt_card_sdiff_of_ssubset_right`: for `S ⊆ U ⊆ T`, raising the bottom or
+  lowering the top of the pair `S ⊆ T` strictly to `U` lowers the number of elements of the top
+  outside the bottom.
 * `Finset.disjoint_and_injOn_of_add_le_card_image_union`: if `#S + #B ≤ #(S.image f ∪ B)`, then
   `S.image f` and `B` are disjoint and `f` is injective on `S`.
 * `Finset.card_filter_lt_lt_of_lt`: lowering the threshold of `{i ∈ s | x < f i}` below `f k`
   (`k ∈ s`) strictly increases its cardinality.
 * `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for elements of a
   set `u` lying below all of `s` leaves at least as many elements in every lower set.
+* `Finset.card_filter_mul_right_eq` and `Finset.card_filter_add_right_eq`: right multiplication
+  (translation) by an element under which a finset is invariant preserves the number of its
+  elements satisfying a predicate.
 -/
 
 public section
@@ -124,6 +131,19 @@ theorem card_lt_card_of_subset_sdiff {t s u : Finset ι}
   card_lt_card (ssubset_iff_exists_subset_erase.2
     ⟨v, hvs, subset_erase.2 ⟨hsub.trans sdiff_subset, fun hv => (mem_sdiff.1 (hsub hv)).2 hvu⟩⟩)
 
+/-- Raising the bottom of a pair `S ⊂ U ⊆ T` shortens it: `#(T \ U) < #(T \ S)`. -/
+theorem card_sdiff_lt_card_sdiff_of_ssubset_left {S U T : Finset ι} (hSU : S ⊂ U)
+    (hUT : U ⊆ T) : #(T \ U) < #(T \ S) := by
+  have := card_lt_card hSU
+  have := card_le_card hUT
+  rw [card_sdiff_of_subset hUT, card_sdiff_of_subset (hSU.subset.trans hUT)]
+  omega
+
+/-- Lowering the top of a pair `S ⊆ U ⊂ T` shortens it: `#(U \ S) < #(T \ S)`. -/
+theorem card_sdiff_lt_card_sdiff_of_ssubset_right {S U T : Finset ι} (hSU : S ⊆ U)
+    (hUT : U ⊂ T) : #(U \ S) < #(T \ S) :=
+  card_lt_card (sdiff_lt_sdiff_right hUT hSU)
+
 /-- If `#S + #B ≤ #(S.image f ∪ B)`, then `S.image f` and `B` are disjoint and `f` is injective
 on `S`. -/
 theorem disjoint_and_injOn_of_add_le_card_image_union {α β : Type*} [DecidableEq β]
@@ -167,6 +187,21 @@ theorem card_filter_le_card_filter_of_subset_union {α : Type*} [Preorder α] [D
           hp (hle a (mem_sdiff.mp ha).1 x (htu hx)) hap⟩
     have := card_sdiff_le_card_sdiff_iff.mpr hcard
     omega
+
+/-- Right multiplication by `g`, under which membership in `B` is invariant, does not change the
+number of elements of `B` satisfying a predicate. -/
+@[to_additive /-- Translation by `g`, under which membership in `B` is invariant, does not change
+the number of elements of `B` satisfying a predicate. -/]
+theorem card_filter_mul_right_eq {G : Type*} [Group G] {B : Finset G} {g : G}
+    (hB : ∀ x, x * g ∈ B ↔ x ∈ B) (p : G → Prop) [DecidablePred p] :
+    #{x ∈ B | p (x * g)} = #{x ∈ B | p x} := by
+  refine card_nbij' (· * g) (· * g⁻¹) (fun x hx ↦ ?_) (fun y hy ↦ ?_) (fun x _ ↦ by simp)
+    (fun y _ ↦ by simp)
+  · rw [mem_coe, mem_filter] at hx ⊢
+    exact ⟨(hB x).mpr hx.1, hx.2⟩
+  · rw [mem_coe, mem_filter] at hy ⊢
+    rw [inv_mul_cancel_right]
+    exact ⟨(hB _).mp (by rw [inv_mul_cancel_right]; exact hy.1), hy.2⟩
 
 end Finset
 

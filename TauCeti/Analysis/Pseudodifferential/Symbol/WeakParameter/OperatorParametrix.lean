@@ -101,6 +101,9 @@ sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
   formal left parametrix.
 * `TauCeti.Symbol.exists_coefficient_eq_one_sub_smul`: the symbol `1 - r p`, whose quantization
   is `u ↦ u - r Op(p) u`.
+* `hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp`, in the namespace
+  `TauCeti.WeakParameterSymbol`: a weakly parameter-dependent symbol cut off on the output by a
+  compactly supported `ψ` has compact spatial support at every parameter.
 
 ## References
 
@@ -123,6 +126,34 @@ namespace TauCeti
 namespace WeakParameterSymbol
 
 variable {n : ℕ} {R : Opens ℂ}
+
+/-! ### A cutoff on the output -/
+
+section OutputSupport
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
+  [NormedSpace ℂ W] {d m : ℝ}
+
+/-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)` vanishes at the positions outside the
+support of `ψ`, at every parameter. -/
+theorem coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (B : WeakParameterSymbol n R V W d m)
+    {r : ℂ} (hr : r ∈ R) {x : CoordinateSpace n} (hx : x ∉ tsupport ψ) (ξ : CoordinateSpace n) :
+    (((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const))).comp B).toSymbol hr).coefficient (x, ξ) = 0 := by
+  simp [toSymbol_comp, toSymbol_ofSymbol, image_eq_zero_of_notMem_tsupport hx]
+
+/-- A weakly parameter-dependent symbol `ψ(x) B(r, x, ξ)` cut off by a compactly supported `ψ` has
+compact spatial support at every parameter. -/
+theorem hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    (B : WeakParameterSymbol n R V W d m) {r : ℂ} (hr : r ∈ R) :
+    (((ofSymbol (Symbol.ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ W)
+      (hψ.smul contDiff_const))).comp B).toSymbol hr).HasCompactSpatialSupport :=
+  Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport ψ, hψc, fun _ hx ξ ↦
+    coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ B hr hx ξ⟩
+
+end OutputSupport
 
 section Parametrix
 
@@ -172,16 +203,15 @@ private def cutoffRightParametrix (N : ℕ) : WeakParameterSymbol n R V V d (0 +
 `ψ₁`. -/
 private theorem coefficient_cutoff_rightNormalizedResolventParametrix_eq_zero {r : ℂ} (hr : r ∈ R)
     {x : CoordinateSpace n} (hx : x ∉ tsupport ψ₁) (ξ : CoordinateSpace n) :
-    ((cutoffRightParametrix hp hψ₁ N).toSymbol hr).coefficient (x, ξ) = 0 := by
-  simp [cutoffRightParametrix, image_eq_zero_of_notMem_tsupport hx]
+    ((cutoffRightParametrix hp hψ₁ N).toSymbol hr).coefficient (x, ξ) = 0 :=
+  coefficient_toSymbol_ofSymbol_ofSpatial_comp_eq_zero_of_notMem_tsupport hψ₁ _ hr hx ξ
 
 /-- The truncated right parametrix cut off by a compactly supported `ψ₁` has compact spatial
 support. -/
 private theorem hasCompactSpatialSupport_cutoff_rightNormalizedResolventParametrix
     (hψ₁c : HasCompactSupport ψ₁) {r : ℂ} (hr : r ∈ R) :
     ((cutoffRightParametrix hp hψ₁ N).toSymbol hr).HasCompactSpatialSupport :=
-  Symbol.hasCompactSpatialSupport_iff.2 ⟨tsupport ψ₁, hψ₁c, fun _ hx ξ ↦
-    coefficient_cutoff_rightNormalizedResolventParametrix_eq_zero hp hψ₁ hr hx ξ⟩
+  hasCompactSpatialSupport_toSymbol_ofSymbol_ofSpatial_comp hψ₁ hψ₁c _ hr
 
 /-- The remainders `R_N(p, ψ₁ Bₙ(r))` of the composition expansion have seminorms bounded uniformly
 in `r ∈ R`, since those of `ψ₁ Bₙ(r)` are. -/
