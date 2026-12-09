@@ -73,6 +73,8 @@ reflection `w ↦ -w` up to sign.
   `∫ h dγ = 0`, then `f_h` has compact support.
 * `TauCeti.Probability.forall_hasDerivAt_iff_eq_steinSolution_add`: the solutions of the Stein
   equation on `ℝ` are exactly the functions `f_h + a e^{w²/2}`.
+* `TauCeti.Probability.steinSolution_measureReal_Ici`: the Stein solution of a finite measure's
+  upper tail is the integral of the Stein solutions of lower half-line indicators.
 
 ## References
 
@@ -121,6 +123,47 @@ theorem steinSolution_eq_integral_gaussianReal (h : ℝ → ℝ) (w : ℝ) :
     ← exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal]
   simp only [mul_comm (gaussianPDFReal 0 1 _) (h _ - _)]
   ring
+
+/-- The Stein solution of an integrable test function, as a difference of Gaussian integrals
+divided by the density. -/
+theorem steinSolution_eq_div {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0 1))
+    (w : ℝ) :
+    steinSolution h w = (∫ t, h t ∂(gaussianReal 0 1).restrict (Iic w) -
+      (gaussianReal 0 1).real (Iic w) * ∫ x, h x ∂gaussianReal 0 1) /
+        gaussianPDFReal 0 1 w := by
+  rw [steinSolution_eq_integral_gaussianReal, integral_sub hh.restrict (integrable_const _),
+    setIntegral_const, smul_eq_mul]
+
+/-- The Stein solution of the indicator of a half-line, as a function of the endpoint. -/
+theorem steinSolution_indicator_Iic_eq_div (s w : ℝ) :
+    steinSolution ((Iic s).indicator 1) w =
+      (((gaussianReal 0 1).restrict (Iic w)).real (Iic s) -
+        (gaussianReal 0 1).real (Iic w) * (gaussianReal 0 1).real (Iic s)) /
+          gaussianPDFReal 0 1 w := by
+  have hi : Integrable ((Iic s).indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) :=
+    (integrable_const (1 : ℝ)).indicator measurableSet_Iic
+  rw [steinSolution_eq_div hi, integral_indicator_one measurableSet_Iic,
+    integral_indicator_one measurableSet_Iic]
+
+/-- The Stein solution of the indicator of a half-line is integrable in the endpoint. -/
+theorem integrable_steinSolution_indicator_Iic (ν : Measure ℝ) [IsFiniteMeasure ν]
+    (w : ℝ) : Integrable (fun s ↦ steinSolution ((Iic s).indicator 1) w) ν := by
+  simp_rw [steinSolution_indicator_Iic_eq_div]
+  exact ((Measure.integrable_measureReal_Iic _ ν).sub
+    ((Measure.integrable_measureReal_Iic _ ν).const_mul _)).div_const _
+
+/-- **The Stein solution of a mixture of half-line indicators.** For a finite measure `ν` on
+`ℝ`, the upper tail `t ↦ ν [t, ∞)` is the `ν`-integral over `s` of the indicators of `(-∞, s]`,
+and its Stein solution is the integral of their Stein solutions. -/
+theorem steinSolution_measureReal_Ici (ν : Measure ℝ) [IsFiniteMeasure ν] (w : ℝ) :
+    steinSolution (fun t ↦ ν.real (Ici t)) w =
+      ∫ s, steinSolution ((Iic s).indicator 1) w ∂ν := by
+  have hh := ν.integrable_measureReal_Ici (gaussianReal 0 1)
+  simp_rw [steinSolution_indicator_Iic_eq_div]
+  rw [steinSolution_eq_div hh, Measure.integral_measureReal_Ici,
+    Measure.integral_measureReal_Ici, integral_div,
+    integral_sub (Measure.integrable_measureReal_Iic _ ν)
+      ((Measure.integrable_measureReal_Iic _ ν).const_mul _), integral_const_mul]
 
 /-- A two-sided representation of the Stein solution in terms of increments of the test
 function from its value at the evaluation point. -/

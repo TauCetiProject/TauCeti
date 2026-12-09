@@ -11,10 +11,10 @@ public import Mathlib.Probability.CDF
 public import TauCeti.Probability.Cdf.KolmogorovDist
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
 
-import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Probability.ConditionalProbability
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Cdf
@@ -57,8 +57,6 @@ so it inherits their bounds; then `ε → 0`.
 * `TauCeti.Probability.exists_mem_tvSteinClass_stein`: for a continuous `h` with values in
   `[0, 1]`, the equation `v f′(x) - x f(x) = h(x) - ∫ h dγ_v` has a solution in the total variation
   class.
-* `TauCeti.Probability.steinSolution_measureReal_Ici`: the Stein solution of the upper tail of a
-  finite measure `ν` is the `ν`-integral of the Stein solutions of half-line indicators.
 * `TauCeti.Probability.exists_mem_kolSteinClass_stein`: the Stein equation of the upper tail of
   an atomless probability measure has a solution in the Kolmogorov class.
 * `TauCeti.Probability.tvDist_le_iSup_tvSteinClass`: the total variation bound.
@@ -111,6 +109,8 @@ theorem mem_kolSteinClass {v : ℝ≥0} {f : ℝ → ℝ} :
 /-- The Kolmogorov Stein class is contained in the total variation Stein class. -/
 theorem kolSteinClass_subset_tvSteinClass (v : ℝ≥0) : kolSteinClass v ⊆ tvSteinClass v := by
   refine fun f hf ↦ ⟨hf.1, fun x ↦ (hf.2.1 x).trans ?_, fun x ↦ (hf.2.2 x).trans ?_⟩
+  -- Express 2π as 4(π/2) to compare both constants using the same square root;
+  -- then express 4 as 2² so that sqrt_sq evaluates its square root.
   · rw [← div_div, show (2 : ℝ) * π = 4 * (π / 2) by ring, Real.sqrt_mul (by norm_num),
       show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
     gcongr
@@ -168,9 +168,7 @@ theorem exists_mem_tvSteinClass_stein {v : ℝ≥0} (hv : v ≠ 0) {h : ℝ → 
   have hs0 : 0 < √(v : ℝ) := Real.sqrt_pos.2 hv0
   have hkc : Continuous fun y ↦ h (√(v : ℝ) * y) := by fun_prop
   have hki : Integrable (fun y ↦ h (√(v : ℝ) * y)) (gaussianReal 0 1) :=
-    Integrable.of_bound hkc.aestronglyMeasurable 1 (ae_of_all _ fun y ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (h01 _).1]
-      exact (h01 _).2)
+    Integrable.of_mem_Icc 0 1 hkc.aemeasurable (ae_of_all _ fun _ ↦ h01 _)
   obtain ⟨ha, hb⟩ := abs_steinSolution_le_of_mem_Icc hkc.aestronglyMeasurable fun y ↦ h01 _
   obtain ⟨h1, h2, h3, h4⟩ := scaled_stein hv hkc
     (fun y ↦ hasDerivAt_steinSolution hki hkc.continuousAt) ha hb
@@ -186,82 +184,6 @@ theorem exists_mem_tvSteinClass_stein {v : ℝ≥0} (hv : v ≠ 0) {h : ℝ → 
 
 /-! ### Mixtures of half-line indicators -/
 
-/-- Fubini for the upper tail of one finite measure integrated against another. -/
-private theorem integral_measureReal_Ici (ν ρ : Measure ℝ) [IsFiniteMeasure ν]
-    [IsFiniteMeasure ρ] : ∫ t, ν.real (Ici t) ∂ρ = ∫ s, ρ.real (Iic s) ∂ν := by
-  have hT : MeasurableSet {p : ℝ × ℝ | p.1 ≤ p.2} :=
-    measurableSet_le measurable_fst measurable_snd
-  have hF : Integrable (Function.uncurry fun t s : ℝ ↦
-      {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s)) (ρ.prod ν) :=
-    (integrable_const (1 : ℝ)).indicator hT
-  calc ∫ t, ν.real (Ici t) ∂ρ
-      = ∫ t, ∫ s, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s) ∂ν ∂ρ := by
-        refine integral_congr_ae (.of_forall fun t ↦ ?_)
-        exact (integral_indicator_one (μ := ν) measurableSet_Ici).symm.trans
-          (integral_congr_ae (.of_forall fun s ↦ by simp [indicator]))
-    _ = ∫ s, ∫ t, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s) ∂ρ ∂ν :=
-        integral_integral_swap hF
-    _ = ∫ s, ρ.real (Iic s) ∂ν := by
-        refine integral_congr_ae (.of_forall fun s ↦ ?_)
-        exact (integral_congr_ae (.of_forall fun t ↦ by simp [indicator])).trans
-          (integral_indicator_one (μ := ρ) measurableSet_Iic)
-
-/-- The mass of a lower half-line is integrable in its endpoint against a finite measure. -/
-private theorem integrable_measureReal_Iic (ρ ν : Measure ℝ) [IsFiniteMeasure ρ]
-    [IsFiniteMeasure ν] : Integrable (fun s ↦ ρ.real (Iic s)) ν := by
-  have hm : Monotone fun s ↦ ρ.real (Iic s) := fun a b hab ↦
-    measureReal_mono (Iic_subset_Iic.2 hab)
-  exact Integrable.of_bound hm.measurable.aestronglyMeasurable (ρ.real univ)
-    (ae_of_all _ fun s ↦ by
-      rw [Real.norm_of_nonneg measureReal_nonneg]
-      exact measureReal_mono (subset_univ _))
-
-/-- The Stein solution of an integrable test function, as a difference of Gaussian integrals
-divided by the density. -/
-private theorem steinSolution_eq_div {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0 1))
-    (w : ℝ) :
-    steinSolution h w = (∫ t, h t ∂(gaussianReal 0 1).restrict (Iic w) -
-      (gaussianReal 0 1).real (Iic w) * ∫ x, h x ∂gaussianReal 0 1) /
-        gaussianPDFReal 0 1 w := by
-  rw [steinSolution_eq_integral_gaussianReal, integral_sub hh.restrict (integrable_const _),
-    setIntegral_const, smul_eq_mul]
-
-/-- The Stein solution of the indicator of a half-line, as a function of the endpoint. -/
-private theorem steinSolution_indicator_Iic_eq_div (s w : ℝ) :
-    steinSolution ((Iic s).indicator 1) w =
-      (((gaussianReal 0 1).restrict (Iic w)).real (Iic s) -
-        (gaussianReal 0 1).real (Iic w) * (gaussianReal 0 1).real (Iic s)) /
-          gaussianPDFReal 0 1 w := by
-  have hi : Integrable ((Iic s).indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) :=
-    (integrable_const (1 : ℝ)).indicator measurableSet_Iic
-  rw [steinSolution_eq_div hi, integral_indicator_one measurableSet_Iic,
-    integral_indicator_one measurableSet_Iic]
-
-/-- The Stein solution of the indicator of a half-line is integrable in the endpoint. -/
-private theorem integrable_steinSolution_indicator_Iic (ν : Measure ℝ) [IsFiniteMeasure ν]
-    (w : ℝ) : Integrable (fun s ↦ steinSolution ((Iic s).indicator 1) w) ν := by
-  simp_rw [steinSolution_indicator_Iic_eq_div]
-  exact ((integrable_measureReal_Iic _ ν).sub
-    ((integrable_measureReal_Iic _ ν).const_mul _)).div_const _
-
-/-- **The Stein solution of a mixture of half-line indicators.** For a finite measure `ν` on
-`ℝ`, the upper tail `t ↦ ν [t, ∞)` is the `ν`-integral over `s` of the indicators of `(-∞, s]`,
-and its Stein solution is the integral of their Stein solutions. -/
-theorem steinSolution_measureReal_Ici (ν : Measure ℝ) [IsFiniteMeasure ν] (w : ℝ) :
-    steinSolution (fun t ↦ ν.real (Ici t)) w =
-      ∫ s, steinSolution ((Iic s).indicator 1) w ∂ν := by
-  have hh : Integrable (fun t ↦ ν.real (Ici t)) (gaussianReal 0 1) := by
-    have hm : Antitone fun t ↦ ν.real (Ici t) := fun a b hab ↦
-      measureReal_mono (Ici_subset_Ici.2 hab)
-    exact Integrable.of_bound hm.measurable.aestronglyMeasurable (ν.real univ)
-      (ae_of_all _ fun t ↦ by
-        rw [Real.norm_of_nonneg measureReal_nonneg]
-        exact measureReal_mono (subset_univ _))
-  simp_rw [steinSolution_indicator_Iic_eq_div]
-  rw [steinSolution_eq_div hh, integral_measureReal_Ici, integral_measureReal_Ici, integral_div,
-    integral_sub (integrable_measureReal_Iic _ ν) ((integrable_measureReal_Iic _ ν).const_mul _),
-    integral_const_mul]
-
 /-- **A Stein solution in the Kolmogorov class.** For an atomless probability measure `ν` on `ℝ`
 and a variance `v > 0`, the Stein equation `v f′(x) - x f(x) = k(x / √v) - ∫ k dN(0, 1)` of the
 continuous test function `k = 1 - cdf ν`, a mixture of half-line indicators, has a solution in
@@ -276,9 +198,8 @@ theorem exists_mem_kolSteinClass_stein {v : ℝ≥0} (hv : v ≠ 0) (ν : Measur
   have hkc : Continuous fun t ↦ 1 - cdf ν t :=
     continuous_const.sub (Measure.continuous_cdf_of_noAtoms ν)
   have hki : Integrable (fun t ↦ 1 - cdf ν t) (gaussianReal 0 1) :=
-    Integrable.of_bound hkc.aestronglyMeasurable 1 (ae_of_all _ fun t ↦ by
-      rw [Real.norm_eq_abs, abs_le]
-      constructor <;> linarith [cdf_nonneg ν t, cdf_le_one ν t])
+    Integrable.of_mem_Icc 0 1 hkc.aemeasurable (ae_of_all _ fun t ↦
+      ⟨sub_nonneg.2 (cdf_le_one ν t), sub_le_self _ (cdf_nonneg ν t)⟩)
   have ha (w : ℝ) : |steinSolution (fun t ↦ 1 - cdf ν t) w| ≤ √(2 * π) / 4 := by
     rw [← hk, steinSolution_measureReal_Ici, ← Real.norm_eq_abs]
     simpa using norm_integral_le_of_norm_le_const (μ := ν)
@@ -307,9 +228,7 @@ private theorem integral_sub_integral_le_of_tvSteinClass (μ : Measure ℝ) [IsP
     ∫ x, h x ∂μ - ∫ y, h y ∂gaussianReal 0 v ≤ T := by
   obtain ⟨f, hf, hfe⟩ := exists_mem_tvSteinClass_stein hv hc h01
   have hD := hT f hf
-  have hi : Integrable h μ := Integrable.of_bound hc.aestronglyMeasurable 1 (ae_of_all _ fun y ↦ by
-    rw [Real.norm_eq_abs, abs_of_nonneg (h01 _).1]
-    exact (h01 _).2)
+  have hi : Integrable h μ := Integrable.of_mem_Icc 0 1 hc.aemeasurable (ae_of_all _ h01)
   simp_rw [hfe] at hD
   rw [integral_sub hi (integrable_const _), integral_const, probReal_univ, one_smul] at hD
   exact (le_abs_self _).trans hD
@@ -330,9 +249,7 @@ private theorem measureReal_le_add_of_tvSteinClass (μ : Measure ℝ) [IsProbabi
     (disjoint_compl_left_iff_subset.2 (hFA.trans hAU))
   have key := integral_sub_integral_le_of_tvSteinClass μ hv hT h.continuous h01
   have hi (ρ : Measure ℝ) [IsProbabilityMeasure ρ] : Integrable h ρ :=
-    Integrable.of_bound h.continuous.aestronglyMeasurable 1 (ae_of_all _ fun y ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (h01 _).1]
-      exact (h01 _).2)
+    Integrable.of_mem_Icc 0 1 h.continuous.aemeasurable (ae_of_all _ h01)
   have hμ : μ.real F ≤ ∫ x, h x ∂μ := by
     rw [← integral_indicator_one hFc.measurableSet]
     refine integral_mono ((integrable_const (1 : ℝ)).indicator hFc.measurableSet) (hi μ)
@@ -371,8 +288,7 @@ theorem tvDist_le_iSup_tvSteinClass (μ : Measure ℝ) [IsProbabilityMeasure μ]
   rcases eq_or_ne S ⊤ with hS | hS
   · simp [hS]
   have hT : ∀ f ∈ tvSteinClass v, |∫ x, ((v : ℝ) * deriv f x - x * f x) ∂μ| ≤ S.toReal :=
-    fun f hf ↦ (ENNReal.ofReal_le_iff_le_toReal hS).1 (le_iSup₂ (f := fun f _ ↦
-      ENNReal.ofReal |∫ x, ((v : ℝ) * deriv f x - x * f x) ∂μ|) f hf)
+    fun _ hf ↦ ENNReal.le_toReal_iSup₂ hS hf
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
   have hreal := measureReal_le_add_of_tvSteinClass μ hv hT hA hε
   calc μ A = ENNReal.ofReal (μ.real A) := (ofReal_measureReal).symm
@@ -384,23 +300,6 @@ theorem tvDist_le_iSup_tvSteinClass (μ : Measure ℝ) [IsProbabilityMeasure μ]
         ENNReal.ofReal_toReal hS, ENNReal.ofReal_coe_nnreal]
 
 /-! ### The Kolmogorov bound -/
-
-/-- A measurable function between the indicators of two lower half-lines has its integral
-against a probability measure between the values of the cumulative distribution function at
-the two endpoints. -/
-private theorem cdf_le_integral_and_integral_le_cdf (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
-    {g : ℝ → ℝ} (hg : AEStronglyMeasurable g ρ) {p q : ℝ}
-    (h1 : ∀ x, (Iic p).indicator (1 : ℝ → ℝ) x ≤ g x)
-    (h2 : ∀ x, g x ≤ (Iic q).indicator (1 : ℝ → ℝ) x) :
-    cdf ρ p ≤ ∫ x, g x ∂ρ ∧ ∫ x, g x ∂ρ ≤ cdf ρ q := by
-  have hi : Integrable g ρ := Integrable.of_bound hg 1 (ae_of_all _ fun x ↦ by
-    rw [Real.norm_eq_abs,
-      abs_of_nonneg ((indicator_nonneg (fun _ _ ↦ zero_le_one) x).trans (h1 x))]
-    exact (h2 x).trans (indicator_le_self' (fun _ _ ↦ zero_le_one) x))
-  have hind (r : ℝ) : Integrable ((Iic r).indicator (1 : ℝ → ℝ)) ρ :=
-    (integrable_const (1 : ℝ)).indicator measurableSet_Iic
-  rw [← Measure.integral_indicator_Iic_one_eq_cdf, ← Measure.integral_indicator_Iic_one_eq_cdf]
-  exact ⟨integral_mono (hind p) hi h1, integral_mono hi (hind q) h2⟩
 
 /-- One smoothing step of the Kolmogorov bound: a bound `T` for the Stein operator on the
 Kolmogorov class compares the cumulative distribution functions of `μ` and of the standard
@@ -435,15 +334,18 @@ private theorem cdf_sub_cdf_le_of_kolSteinClass (μ : Measure ℝ) [IsProbabilit
   obtain ⟨f, hf, hfe⟩ := exists_mem_kolSteinClass_stein hv ν
   have hD := hT f hf
   have hkμ : Continuous fun x ↦ 1 - cdf ν (x / √(v : ℝ)) := hkc.comp (continuous_id.div_const _)
-  obtain ⟨hμ1, hμ2⟩ := cdf_le_integral_and_integral_le_cdf μ hkμ.aestronglyMeasurable
-    (p := √(v : ℝ) * a) (q := √(v : ℝ) * (a + ε)) (fun x ↦ hx x a ▸ hlow _)
-    (fun x ↦ hx x (a + ε) ▸ hupp _)
-  obtain ⟨hγ1, hγ2⟩ := cdf_le_integral_and_integral_le_cdf (gaussianReal 0 1)
-    hkc.aestronglyMeasurable hlow hupp
   have hi : Integrable (fun x ↦ 1 - cdf ν (x / √(v : ℝ))) μ :=
-    Integrable.of_bound hkμ.aestronglyMeasurable 1 (ae_of_all _ fun x ↦ by
-      rw [Real.norm_eq_abs, abs_le]
-      constructor <;> linarith [cdf_nonneg ν (x / √(v : ℝ)), cdf_le_one ν (x / √(v : ℝ))])
+    Integrable.of_mem_Icc 0 1 hkμ.aemeasurable (ae_of_all _ fun x ↦
+      ⟨sub_nonneg.2 (cdf_le_one ν _), sub_le_self _ (cdf_nonneg ν _)⟩)
+  have hiγ : Integrable (fun x ↦ 1 - cdf ν x) (gaussianReal 0 1) :=
+    Integrable.of_mem_Icc 0 1 hkc.aemeasurable (ae_of_all _ fun x ↦
+      ⟨sub_nonneg.2 (cdf_le_one ν x), sub_le_self _ (cdf_nonneg ν x)⟩)
+  have hμ1 := μ.cdf_le_integral_of_indicator_le hi (p := √(v : ℝ) * a)
+    (fun x ↦ hx x a ▸ hlow _)
+  have hμ2 := μ.integral_le_cdf_of_le_indicator hi (q := √(v : ℝ) * (a + ε))
+    (fun x ↦ hx x (a + ε) ▸ hupp _)
+  have hγ1 := (gaussianReal 0 1).cdf_le_integral_of_indicator_le hiγ hlow
+  have hγ2 := (gaussianReal 0 1).integral_le_cdf_of_le_indicator hiγ hupp
   simp_rw [hfe] at hD
   rw [integral_sub hi (integrable_const _), integral_const, probReal_univ, one_smul, abs_le]
     at hD
@@ -462,8 +364,7 @@ theorem abs_cdf_sub_le_iSup_kolSteinClass (μ : Measure ℝ) [IsProbabilityMeasu
   · rw [hS]
     exact le_top
   have hT : ∀ f ∈ kolSteinClass v, |∫ x, ((v : ℝ) * deriv f x - x * f x) ∂μ| ≤ S.toReal :=
-    fun f hf ↦ (ENNReal.ofReal_le_iff_le_toReal hS).1 (le_iSup₂ (f := fun f _ ↦
-      ENNReal.ofReal |∫ x, ((v : ℝ) * deriv f x - x * f x) ∂μ|) f hf)
+    fun _ hf ↦ ENNReal.le_toReal_iSup₂ hS hf
   have hs0 : 0 < √(v : ℝ) := Real.sqrt_pos.2 (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv))
   have hΦ : Continuous (cdf (gaussianReal 0 1)) :=
     continuous_iff_continuousAt.2 fun x ↦

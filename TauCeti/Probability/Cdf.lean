@@ -192,6 +192,58 @@ theorem integral_indicator_Iic_one_eq_cdf (μ : Measure ℝ) [IsProbabilityMeasu
     ∫ y, (Iic x).indicator (1 : ℝ → ℝ) y ∂μ = cdf μ x := by
   rw [integral_indicator_one measurableSet_Iic, cdf_eq_real]
 
+/-- Fubini for the upper tail of one finite measure integrated against another. -/
+theorem integral_measureReal_Ici (ν ρ : Measure ℝ) [IsFiniteMeasure ν]
+    [IsFiniteMeasure ρ] : ∫ t, ν.real (Ici t) ∂ρ = ∫ s, ρ.real (Iic s) ∂ν := by
+  have hT : MeasurableSet {p : ℝ × ℝ | p.1 ≤ p.2} :=
+    measurableSet_le measurable_fst measurable_snd
+  have hF : Integrable (Function.uncurry fun t s : ℝ ↦
+      {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s)) (ρ.prod ν) :=
+    (integrable_const (1 : ℝ)).indicator hT
+  calc ∫ t, ν.real (Ici t) ∂ρ
+      = ∫ t, ∫ s, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s) ∂ν ∂ρ := by
+        refine integral_congr_ae (.of_forall fun t ↦ ?_)
+        exact (integral_indicator_one (μ := ν) measurableSet_Ici).symm.trans
+          (integral_congr_ae (.of_forall fun s ↦ by simp [indicator]))
+    _ = ∫ s, ∫ t, {p : ℝ × ℝ | p.1 ≤ p.2}.indicator (1 : ℝ × ℝ → ℝ) (t, s) ∂ρ ∂ν :=
+        integral_integral_swap hF
+    _ = ∫ s, ρ.real (Iic s) ∂ν := by
+        refine integral_congr_ae (.of_forall fun s ↦ ?_)
+        exact (integral_congr_ae (.of_forall fun t ↦ by simp [indicator])).trans
+          (integral_indicator_one (μ := ρ) measurableSet_Iic)
+
+/-- The mass of a lower half-line is integrable in its endpoint against a finite measure. -/
+theorem integrable_measureReal_Iic (ρ ν : Measure ℝ) [IsFiniteMeasure ρ]
+    [IsFiniteMeasure ν] : Integrable (fun s ↦ ρ.real (Iic s)) ν := by
+  have hm : Monotone fun s ↦ ρ.real (Iic s) := fun a b hab ↦
+    measureReal_mono (Iic_subset_Iic.2 hab)
+  exact Integrable.of_mem_Icc 0 (ρ.real univ) hm.measurable.aemeasurable
+    (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_mono (subset_univ _)⟩)
+
+/-- The mass of an upper half-line is integrable in its endpoint against a finite measure. -/
+theorem integrable_measureReal_Ici (ρ ν : Measure ℝ) [IsFiniteMeasure ρ]
+    [IsFiniteMeasure ν] : Integrable (fun s ↦ ρ.real (Ici s)) ν := by
+  have hm : Antitone fun s ↦ ρ.real (Ici s) := fun a b hab ↦
+    measureReal_mono (Ici_subset_Ici.2 hab)
+  exact Integrable.of_mem_Icc 0 (ρ.real univ) hm.measurable.aemeasurable
+    (ae_of_all _ fun _ ↦ ⟨measureReal_nonneg, measureReal_mono (subset_univ _)⟩)
+
+/-- A function dominating a lower half-line indicator has integral at least the cdf there. -/
+theorem cdf_le_integral_of_indicator_le (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
+    {g : ℝ → ℝ} (hg : Integrable g ρ) {p : ℝ}
+    (h : ∀ x, (Iic p).indicator (1 : ℝ → ℝ) x ≤ g x) :
+    cdf ρ p ≤ ∫ x, g x ∂ρ := by
+  rw [← integral_indicator_Iic_one_eq_cdf]
+  exact integral_mono ((integrable_const (1 : ℝ)).indicator measurableSet_Iic) hg h
+
+/-- A function bounded above by a lower half-line indicator has integral at most the cdf there. -/
+theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
+    {g : ℝ → ℝ} (hg : Integrable g ρ) {q : ℝ}
+    (h : ∀ x, g x ≤ (Iic q).indicator (1 : ℝ → ℝ) x) :
+    ∫ x, g x ∂ρ ≤ cdf ρ q := by
+  rw [← integral_indicator_Iic_one_eq_cdf]
+  exact integral_mono hg ((integrable_const (1 : ℝ)).indicator measurableSet_Iic) h
+
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/
 theorem memLp_cdf_comp (ν : Measure ℝ) {α : Type*} [MeasurableSpace α]
