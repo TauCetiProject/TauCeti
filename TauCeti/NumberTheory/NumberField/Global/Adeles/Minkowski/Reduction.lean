@@ -41,6 +41,9 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.exists_mem_closedAdeleBox_mul_twoInf_zpow_mul_eq_algebraMap`:
+  Minkowski's first theorem in rank one; if `|a|_𝔸 · (2 ^ d) ^ N` exceeds the Minkowski bound,
+  then `a 2_∞ ^ N b` is a nonzero element of `K` for some `b` in the closed unit box.
 * `TauCeti.GlobalNumberFields.isCompact_setOf_mem_and_le_ideleNorm`: the ideles in a compact set
   of adeles with idele norm at least `c > 0` form a compact set.
 * `Matrix.GeneralLinearGroup.isCompact_setOf_mem_and_le_ideleNorm_det`: the same for invertible
@@ -74,6 +77,29 @@ namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
 
+/-- **Minkowski's first theorem in rank one, scaled by a power of `2_∞`.** If an idele `a` and
+`N ∈ ℤ` satisfy `2 ^ r √|disc K| < |a|_𝔸 · (2 ^ [K : ℚ]) ^ N`, where `r` is the number of infinite
+places, then there are `b` in the closed unit adele box and a nonzero `ξ ∈ K` with
+`a · 2_∞ ^ N · b = ξ`. -/
+theorem exists_mem_closedAdeleBox_mul_twoInf_zpow_mul_eq_algebraMap (a : 𝔸[K]ˣ) {N : ℤ}
+    (h : 2 ^ Fintype.card (InfinitePlace K) * √|(discr K : ℝ)| <
+      ((ideleNorm a : ℝ≥0) : ℝ) * ((2 : ℝ) ^ finrank ℚ K) ^ N) :
+    ∃ b ∈ closedAdeleBox K 1, ∃ ξ : K, ξ ≠ 0 ∧
+      (a : 𝔸[K]) * ((twoInf K ^ N : 𝔸[K]ˣ) : 𝔸[K]) * b = algebraMap K 𝔸[K] ξ := by
+  set t : 𝔸[K]ˣ := twoInf K ^ N
+  -- Minkowski's first theorem for the `1 × 1` matrix `a t` gives `0 ≠ ξ ∈ K` with
+  -- `(a t)⁻¹ ξ` in the open unit box
+  obtain ⟨ξ, hξ0, hξ⟩ := Matrix.GeneralLinearGroup.exists_ne_zero_inv_mulVec_mem
+    (diagGL fun _ : Unit ↦ a * t) (by
+      rw [← NNReal.coe_lt_coe]
+      simpa [t, det_diagGL, coe_ideleNorm_twoInf, Int.norm_eq_abs] using h)
+  refine ⟨(((a * t)⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) * algebraMap K 𝔸[K] (ξ ()), ?_, ξ (),
+    fun h ↦ hξ0 (funext fun u ↦ by rwa [Subsingleton.elim u ()]), ?_⟩
+  · have h : _ ∈ adeleBox K 1 := hξ () (mem_univ _)
+    rw [← map_inv, diagGL_coe, mulVec_diagonal, Function.comp_apply] at h
+    exact adeleBox_subset_closedAdeleBox 1 h
+  · rw [← Units.val_mul, Units.mul_inv_cancel_left]
+
 /-- **Ideles in a compact set of adeles with norm bounded below form a compact set.** For a
 compact set `C` of adeles of a number field and `c > 0`, the ideles `a ∈ C` with `|a|_𝔸 ≥ c` form
 a compact subset of the idele group. -/
@@ -81,11 +107,10 @@ theorem isCompact_setOf_mem_and_le_ideleNorm {C : Set 𝔸[K]} (hC : IsCompact C
     (hc : 0 < c) :
     IsCompact {a : 𝔸[K]ˣ | (a : 𝔸[K]) ∈ C ∧ c ≤ ((ideleNorm a : ℝ≥0) : ℝ)} := by
   set B := closedAdeleBox K 1
-  set d := finrank ℚ K
   -- a power `t = 2_∞ ^ N` scales the norm of every such `a` above the bound of Minkowski's
   -- first theorem in rank one
   obtain ⟨N, hN⟩ : ∃ N : ℕ, (2 ^ Fintype.card (InfinitePlace K) * √|(discr K : ℝ)|) / c <
-      ((2 : ℝ) ^ d) ^ N :=
+      ((2 : ℝ) ^ finrank ℚ K) ^ N :=
     pow_unbounded_of_one_lt _ (one_lt_pow₀ one_lt_two finrank_pos.ne')
   set t : 𝔸[K]ˣ := twoInf K ^ (N : ℤ)
   have hB : IsCompact B := isCompact_closedAdeleBox K 1
@@ -101,33 +126,17 @@ theorem isCompact_setOf_mem_and_le_ideleNorm {C : Set 𝔸[K]} (hC : IsCompact C
     ((hC.isClosed.preimage Units.continuous_val).inter (isClosed_le continuous_const
       (NNReal.continuous_coe.comp (Units.continuous_val.comp continuous_ideleNorm)))) ?_
   rintro a ⟨ha, hca⟩
-  -- Minkowski's first theorem for the `1 × 1` matrix `a t` gives `b ∈ B` and `0 ≠ ξ ∈ K`
-  -- with `a t b = ξ`
-  have hnorm : ((ideleNorm (GeneralLinearGroup.det (diagGL fun _ : Unit ↦ a * t)) : ℝ≥0) : ℝ) =
-      ((ideleNorm a : ℝ≥0) : ℝ) * ((2 : ℝ) ^ d) ^ N := by
-    simp only [t, d, det_diagGL, Fintype.prod_unique, map_mul, Units.val_mul, NNReal.coe_mul,
-      coe_ideleNorm_twoInf_zpow]
-    rw [zpow_natCast]
-  obtain ⟨ξ, hξ0, hξ⟩ := Matrix.GeneralLinearGroup.exists_ne_zero_inv_mulVec_mem
-    (diagGL fun _ : Unit ↦ a * t) (by
-      rw [← NNReal.coe_lt_coe, hnorm, Fintype.card_unit, pow_one]
-      push_cast [Int.norm_eq_abs]
+  obtain ⟨b, hb, ξ, hξ0, hab⟩ :=
+    exists_mem_closedAdeleBox_mul_twoInf_zpow_mul_eq_algebraMap a (N := N) (by
+      rw [zpow_natCast]
       calc _ = c * ((2 ^ Fintype.card (InfinitePlace K) * √|(discr K : ℝ)|) / c) := by
             field_simp
-        _ < c * ((2 : ℝ) ^ d) ^ N := by gcongr
+        _ < c * ((2 : ℝ) ^ finrank ℚ K) ^ N := by gcongr
         _ ≤ _ := by gcongr)
-  set b : 𝔸[K] := (((a * t)⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) * algebraMap K 𝔸[K] (ξ ())
-  have hb : b ∈ B := by
-    have h : _ ∈ adeleBox K 1 := hξ () (mem_univ _)
-    rw [← map_inv, diagGL_coe, mulVec_diagonal, Function.comp_apply] at h
-    exact adeleBox_subset_closedAdeleBox 1 h
-  have hξ0' : ξ () ≠ 0 := fun h ↦ hξ0 (funext fun u ↦ by rwa [Subsingleton.elim u ()])
-  have hab : (a : 𝔸[K]) * t * b = algebraMap K 𝔸[K] (ξ ()) := by
-    rw [← Units.val_mul, Units.mul_inv_cancel_left]
-  have hainv : ((a⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) = t * (b * algebraMap K 𝔸[K] (ξ ())⁻¹) :=
+  have hainv : ((a⁻¹ : 𝔸[K]ˣ) : 𝔸[K]) = t * (b * algebraMap K 𝔸[K] ξ⁻¹) :=
     Units.inv_eq_of_mul_eq_one_right (by
-      rw [← mul_assoc, ← mul_assoc, hab, ← map_mul, mul_inv_cancel₀ hξ0', map_one])
-  refine ⟨ha, b * algebraMap K 𝔸[K] (ξ ())⁻¹,
+      rw [← mul_assoc, ← mul_assoc, hab, ← map_mul, mul_inv_cancel₀ hξ0, map_one])
+  refine ⟨ha, b * algebraMap K 𝔸[K] ξ⁻¹,
     mul_mem_mul hb (mem_image_of_mem _ ?_), congrArg MulOpposite.op hainv.symm⟩
   exact ⟨_, mem_image_of_mem _ ha, b, hb, hab⟩
 
