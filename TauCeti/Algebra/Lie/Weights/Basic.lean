@@ -438,8 +438,8 @@ theorem _root_.LinearMap.map_lie_eq_of_forall_mem_rootSpace {M : Type*} [LieRing
   have hle : (⊤ : Submodule K L) ≤
       LinearMap.eqLocus (f.comp (LieAlgebra.ad K L w)) ((LieAlgebra.ad K M (f w)).comp f) := by
     rw [← htop]
-    exact iSup_le fun χ₁ u hu ↦ LinearMap.map_lie_swap (hright χ₁ u hu w)
-  exact LinearMap.map_lie_swap (hle trivial)
+    exact iSup_le fun χ₁ u hu ↦ TauCeti.map_lie_swap (hright χ₁ u hu w)
+  exact TauCeti.map_lie_swap (hle trivial)
 
 omit [LieAlgebra.IsKilling K L] in
 /-- A linear map of `L` that squares to the identity on each root space is an involution. -/

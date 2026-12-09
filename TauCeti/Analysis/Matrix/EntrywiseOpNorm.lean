@@ -25,7 +25,8 @@ constant `n * ε`. The bounds include matrices with empty row or column types.
 * `Matrix.l2_opNorm_le_sqrt_mul_mul_sqrt_of_norm_apply_le`: entries of norm at most `c` give
   operator norm at most `√(card m) * c * √(card n)`; for a square matrix this is `n * c`
   (`Matrix.l2_opNorm_le_card_mul_of_norm_apply_le`).
-* `Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le`: the finite Schur test.
+* `Matrix.l2_opNorm_le_sqrt_mul_of_row_col_sum_le`: the finite Schur test, and its form
+  `Matrix.norm_toEuclideanLin_apply_le_sqrt_mul_of_row_col_sum_le` on a single vector.
 * `Matrix.norm_star_dotProduct_mulVec_le_l2_opNorm`: the sesquilinear form of a matrix is bounded
   by its Euclidean operator norm.
 * `Matrix.norm_sum_sq_le_l2_opNorm_mul_of_inner_le`: vectors whose pairwise inner products are
@@ -243,6 +244,15 @@ theorem l2_opNorm_le_sqrt_mul_of_row_col_sum_le (A : Matrix m n 𝕜) {r c : ℝ
       gcongr with j
       exact hcol j
     _ = r * c * ∑ j, ‖x j‖ ^ 2 := by rw [← Finset.mul_sum, mul_assoc]
+
+/-- The finite Schur test on a single vector: a matrix stretches every Euclidean vector by at most
+the geometric mean of any upper bounds on its absolute row and column sums. -/
+theorem norm_toEuclideanLin_apply_le_sqrt_mul_of_row_col_sum_le (A : Matrix m n 𝕜) {r c : ℝ}
+    (hrow : ∀ i, ∑ j, ‖A i j‖ ≤ r) (hcol : ∀ j, ∑ i, ‖A i j‖ ≤ c) (x : EuclideanSpace 𝕜 n) :
+    ‖toEuclideanLin A x‖ ≤ Real.sqrt (r * c) * ‖x‖ :=
+  (A.l2_opNorm_mulVec x).trans <| by
+    gcongr
+    exact A.l2_opNorm_le_sqrt_mul_of_row_col_sum_le hrow hcol
 
 /-- For a Hermitian matrix, an upper bound on the absolute row sums bounds the Euclidean
 operator norm. Nonnegativity of the bound also covers the empty matrix. -/

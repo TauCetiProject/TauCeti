@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.LinearAlgebra.Center
 
@@ -50,7 +51,9 @@ positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_o
 monotone convergence theorem.
 
 A vector on which the quadratic form of a positive endomorphism vanishes lies in its kernel
-(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`).
+(`LinearMap.IsPositive.apply_eq_zero_of_inner_map_self_eq_zero`). In finite dimension an
+endomorphism is strictly positive exactly when it is positive and injective
+(`LinearMap.isStrictlyPositive_toContinuousLinearMap_iff`).
 -/
 
 public section
@@ -133,6 +136,17 @@ theorem IsPositive.apply_eq_zero_of_inner_map_self_eq_zero {T : E →ₗ[𝕜] E
   -- Evaluate `B x = 0` at `T x`.
   have : RCLike.re ⟪T x, T x⟫_𝕜 = 0 := LinearMap.congr_fun (LinearMap.mem_ker.mp hBx) (T x)
   rwa [inner_self_eq_norm_sq, sq_eq_zero_iff, norm_eq_zero] at this
+
+/-- In finite dimension, an endomorphism is strictly positive exactly when it is positive and
+injective. -/
+theorem isStrictlyPositive_toContinuousLinearMap_iff [FiniteDimensional 𝕜 E] {a : E →ₗ[𝕜] E} :
+    IsStrictlyPositive (LinearMap.toContinuousLinearMap a) ↔
+      a.IsPositive ∧ Function.Injective a := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  rw [IsStrictlyPositive.iff_of_unital, ContinuousLinearMap.nonneg_iff_isPositive,
+    ← ContinuousLinearMap.isPositive_toLinearMap_iff, ContinuousLinearMap.isUnit_iff_bijective,
+    LinearMap.coe_toContinuousLinearMap, LinearMap.coe_toContinuousLinearMap']
+  exact and_congr Iff.rfl ⟨fun h ↦ h.1, fun h ↦ ⟨h, LinearMap.injective_iff_surjective.mp h⟩⟩
 
 end LinearMap
 
