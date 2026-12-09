@@ -184,7 +184,7 @@ theorem IsMorseSmale.manifoldMorseIndex_le_of_tendsto_flow {hX : IsAdaptedPseudo
       (reflTransGen_of_tendsto_flow hf hy₀ hz₀ hy hT hz) hba).le
 
 omit hX in
-/-- **Long orbit segments between critical points of the same index break once.** Under the
+/-- **The limit critical points coincide when the index does not drop.** Under the
 Morse–Smale condition, let `y n` converge to a point of `W^s(a)`, let `T n → +∞`, and let
 `flow (T n) (y n)` converge to a point of `W^u(b)`. If `ind a ≤ ind b`, then `a = b`, so the limit
 of the starting points lies in `W^s(a)` and the limit of the endpoints in `W^u(a)`. -/

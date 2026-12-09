@@ -95,9 +95,9 @@ private theorem exists_first_dist_eq {w : α} {s b : ℝ} {k : ℕ}
     · exact htr
     · exact (hbefore τ ⟨hτ.1, hlt⟩).le
 
-/-- The orbits of points close to `x`, for an orbit `y` converging to `x`, stay in the open ball of
-radius `r` about `x` for the time `k`, after the time `s` at which the orbit of `y` comes close to
-`x`. -/
+/-- The orbits of points `u n` close to a point `y` of the stable set of `x` stay in the open
+ball of radius `r` about `x` on `[s, s + k]`, where `s ≥ 0` is a time at which the orbit of `y` is
+close to `x`. -/
 private theorem exists_forall_Icc_dist_lt {y : α} (hy : y ∈ stableSet φ x) (hr : 0 < r)
     {u : ℕ → α} (hu : Tendsto u atTop (𝓝 y)) (k : ℕ) :
     ∃ s : ℝ, 0 ≤ s ∧ ∀ᶠ n in atTop, ∀ τ ∈ Icc s (s + k), dist (φ τ (u n)) x < r := by
