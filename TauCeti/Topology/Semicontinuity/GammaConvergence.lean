@@ -368,7 +368,10 @@ theorem limsup_iInf_le (h : TendstoGamma F f) :
 /-- **Convergence of almost minimizers.** If `F n` Γ-converges to `f`, the points `u n` are
 eventually minimizers of `F n` up to an error `ε n` that tends to `0`, that is
 `F n (u n) ≤ (⨅ v, F n v) + ε n`, and `u n → x₀`, then `x₀` minimizes `f` and
-`F n (u n) → f x₀`. -/
+`F n (u n) → f x₀`.
+
+See S. Bartels, *Numerical Methods for Nonlinear Partial Differential Equations*, Springer Series
+in Computational Mathematics 47, Springer, 2015, Proposition 4.1(ii), p. 88. -/
 theorem isMinOn_and_tendsto_of_almostMinimizer (h : TendstoGamma F f) {ε : ℕ → ℝ}
     (hε : Tendsto ε atTop (𝓝 0)) (hu : ∀ᶠ n in atTop, F n (u n) ≤ (⨅ v, F n v) + ε n)
     {x₀ : X} (hx₀ : Tendsto u atTop (𝓝 x₀)) :
