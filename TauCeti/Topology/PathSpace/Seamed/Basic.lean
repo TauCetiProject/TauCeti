@@ -42,6 +42,8 @@ the circle (`TauCeti.SeamedPath.sectionHomeomorph`, in `TauCeti.Topology.Mapping
 
 * `TauCeti.SeamedPath.fixedPointsHomeomorph`: the constant `φ`-seamed paths are the fixed points
   of `φ`.
+* `TauCeti.SeamedPath.isEmpty_constant_iff_fixedPoints_eq_empty`: there are no constant
+  `φ`-seamed paths exactly when `φ` has no fixed points.
 * `TauCeti.SeamedPath.idHomeomorph`: the `id`-seamed paths are the closed paths, that is, the free
   loops.
 * `TauCeti.SeamedPath.symmHomeomorph`: reversing paths identifies the `φ`-seamed paths with the
@@ -184,6 +186,12 @@ theorem fixedPointsHomeomorph_symm_apply (γ : {γ : SeamedPath φ // ∀ t, γ.
     ((fixedPointsHomeomorph φ).symm γ).val = γ.val.val 0 :=
   (rfl)
 
+/-- **No constant seamed paths.** There are no constant `φ`-seamed paths exactly when `φ` has no
+fixed points. -/
+theorem isEmpty_constant_iff_fixedPoints_eq_empty :
+    IsEmpty {γ : SeamedPath φ // ∀ t, γ.val t = γ.val 0} ↔ fixedPoints φ = ∅ := by
+  rw [← (fixedPointsHomeomorph φ).toEquiv.isEmpty_congr, Set.isEmpty_coe_sort]
+
 /-! ### The identity seam: free loops -/
 
 variable (X) in
@@ -295,6 +303,23 @@ theorem exists_genLoop_apply_eq_of_apply_add {γ : SeamedPath φ} {u : ℝ × �
   · simpa using h₀ t
   · simpa using (hper 0 t).trans (h₀ t)
   · rw [GenLoop.genLoopEquivOfUnique_symm_apply, ofContinuousFamily_apply]
+
+/-- **A seamed map periodic in `s` traces a circle of seamed paths.** If a continuous map
+`u : ℝ × ℝ → X` satisfies the seam relation `u (s, t + 1) = φ (u (s, t))` and is periodic in `s`
+with period `T`, then `[r] ↦ u (T r, ·)` is a continuous map from the circle `ℝ / ℤ` to the space
+of `φ`-seamed paths. -/
+theorem exists_unitAddCircle_apply_eq_of_apply_add {u : ℝ × ℝ → X} (hu : Continuous u)
+    (hseam : ∀ s t, u (s, t + 1) = φ (u (s, t))) {T : ℝ}
+    (hper : ∀ s t, u (s + T, t) = u (s, t)) :
+    ∃ ℓ : C(UnitAddCircle, SeamedPath φ), ∀ (r : ℝ) (t : I), (ℓ r).val t = u (T * r, t) := by
+  let g := continuousFamily (fun q : ℝ × I ↦ u (T * q.1, q.2)) (hu.comp (by fun_prop))
+    fun r ↦ by simpa using hseam (T * r) 0
+  -- The family `r ↦ u (T r, ·)` has period `1`, so it descends to the circle.
+  have hg : Periodic g 1 := fun r ↦ ext fun t ↦ by simp [g, mul_add, hper]
+  refine ⟨⟨hg.lift, continuous_coinduced_dom.2 ?_⟩, fun r t ↦ ?_⟩
+  · exact g.continuous.congr fun r ↦ (hg.lift_coe r).symm
+  · exact (congrArg (fun γ : SeamedPath φ ↦ γ.val t) (hg.lift_coe r)).trans
+      (continuousFamily_apply _ _ _ r t)
 
 /-! ### Functoriality -/
 

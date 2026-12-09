@@ -19,6 +19,8 @@ Let `R` be a commutative ring, `μ` a Young diagram, and `n ≥ μ.colLen 0`. Th
 
 This map realizes the Weyl lattice inside the dual Weyl lattice:
 
+* `TauCeti.DualWeylModule.gramPoly_eq_sum_tensorEmbedding_mulVec`: expansion of `P(ξ)` over all
+  column-strict fillings via `tensorEmbedding`.
 * `TauCeti.DualWeylModule.gramPoly_mem_dualWeylModule`: `P(ξ)` lies in
   `dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)`.
 * `TauCeti.DualWeylModule.map_gramPoly`: `gramPoly` commutes with base change along any ring
@@ -66,6 +68,19 @@ theorem gramPoly_apply (hμ : μ.colLen 0 ≤ n) (ξ : BoundedSSYT N μ → R) :
     gramPoly R N μ hμ ξ =
       ∑ T : BoundedSSYT N μ, (gramMatrix R N μ *ᵥ ξ) T • bideterminant R μ hμ (ssytFilling T) := by
   simp only [gramPoly, LinearMap.comp_apply, mulVecLin_apply, Fintype.linearCombination_apply]
+
+/-- Expansion of `gramPoly` over all column-strict fillings via `tensorEmbedding`. -/
+theorem gramPoly_eq_sum_tensorEmbedding_mulVec (hμ : μ.colLen 0 ≤ n) (ξ : BoundedSSYT N μ → R) :
+    gramPoly R N μ hμ ξ =
+      ∑ S : ColumnStrictFilling N μ, (tensorEmbedding R N μ *ᵥ ξ) S •
+        bideterminant R μ hμ S.filling := by
+  rw [gramPoly_apply]
+  simp_rw [bideterminant_filling_eq_sum hμ, Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun U _ ↦ ?_
+  rw [← Finset.sum_smul, gramMatrix_def, ← mulVec_mulVec]
+  congr 1
+  simp [mulVec, dotProduct, mul_comm]
 
 /-- Every polynomial in the image of `gramPoly` belongs to the dual Weyl module. -/
 theorem gramPoly_mem_dualWeylModule (hμ : μ.colLen 0 ≤ n) (ξ : BoundedSSYT N μ → R) :

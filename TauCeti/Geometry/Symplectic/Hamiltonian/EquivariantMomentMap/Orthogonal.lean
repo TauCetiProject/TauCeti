@@ -28,7 +28,9 @@ and reflections act by `-1`
 (`TauCeti.coadjointRepresentation_unitary_eq_det_smul_of_finrank_eq_two`). Let `μ` be a
 coadjoint-equivariant moment map of a smooth action of `O(2)` on a manifold with a two-form `σ`,
 for instance the moment map of the cotangent lift of the rotations and reflections of `V` to
-`T*V`, and shift it by a constant `ν ∈ so(2)*`. The shifted map `μ + ν` is again a moment map, and:
+`T*V`. Then `μ(g • x) = det g • μ(x)`: rotations preserve `μ` and reflections negate it
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_smul_eq_det_smul_of_finrank_eq_two`).
+Shift `μ` by a constant `ν ∈ so(2)*`. The shifted map `μ + ν` is again a moment map, and:
 
 * it is equivariant under an element `g` exactly when `g` is a rotation or `ν = 0`, since
   `Ad*_g ν = ν` for a rotation and `Ad*_g ν = -ν` for a reflection
@@ -78,6 +80,15 @@ variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteS
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction O(V) M]
   [ContMDiffSMul (Unitary.model (V →L[ℝ] V)) I' ∞ O(V) M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ 𝔬(V)}
+
+/-- **Equivariant moment maps of `O(2)` transform by the determinant.** For a two-dimensional real
+inner product space `V` and a coadjoint-equivariant moment map `μ` of an action of `O(V)`,
+`μ(g • x) = det g • μ(x)`: rotations preserve `μ` and reflections negate it, since `O(V)` acts on
+`so(V)*` by the determinant. -/
+theorem apply_smul_eq_det_smul_of_finrank_eq_two (h : σ.IsEquivariantMomentMap μ)
+    (hV : finrank ℝ V = 2) (g : O(V)) (x : M) :
+    μ (g • x) = (g : V →L[ℝ] V).det • μ x := by
+  rw [h.apply_smul, coadjointRepresentation_unitary_eq_det_smul_of_finrank_eq_two hV]
 
 /-- **A shifted moment map of `O(2)` has vanishing cocycle.** For a two-dimensional real inner
 product space `V`, a coadjoint-equivariant moment map `μ` of an action of `O(V)` and any constant

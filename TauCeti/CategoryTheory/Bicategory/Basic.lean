@@ -1,14 +1,20 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Jin-Cheng Guu
 -/
 module
 
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
+public import Mathlib.CategoryTheory.Functor.Currying
+public import Mathlib.CategoryTheory.Products.Associator
 
 /-!
-# Coherence of the unitor isomorphisms `X ≫ 𝟙 b ≅ 𝟙 a ≫ X`
+# Congruence and horizontal coherence in bicategories
+
+The associator is natural simultaneously in its three arguments. We bundle this as a
+natural isomorphism between the two bracketings of the horizontal-composition functor
+on a product of three hom-categories.
 
 For a `1`-morphism `X : a ⟶ b` in a bicategory, `ρ_ X ≪≫ (λ_ X).symm : X ≫ 𝟙 b ≅ 𝟙 a ≫ X` is
 the naturality isomorphism of an identity component. This file records the coherence
@@ -23,8 +29,16 @@ sources and targets agree with those of `B` only after unfolding definitions, su
 lemmas apply by unification. For the same reason the unit and composition conditions take the
 comparison `2`-cells `e` and `e'` as arguments, with hypotheses that they are identities.
 
+The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
+`Iso.whiskerLeft_inv_whiskerRight_eq_rightUnitor` reduce whiskering by an arrow isomorphic to an
+identity to left and right unitors.
+
+The whiskering and associator congruence lemmas also compare 2-cells whose boundaries
+agree propositionally, without requiring explicit equality transports.
+
 ## Main statements
 
+* `CategoryTheory.Bicategory.associatorNatIso`: joint naturality of the associator;
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality`: naturality in `X`;
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality_id`,
   `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality_comp`: the unit and
@@ -46,6 +60,34 @@ namespace CategoryTheory.Bicategory
 universe w v u
 
 variable {B : Type u} [Bicategory.{w, v} B]
+
+/-- The associator is natural jointly on the product of three hom-categories. -/
+def associatorNatIso (a b c d : B) :
+    (Functor.uncurry.obj (precomposing a b c)).prod (𝟭 (c ⟶ d)) ⋙
+      Functor.uncurry.obj (precomposing a c d) ≅
+    CategoryTheory.prod.associator (a ⟶ b) (b ⟶ c) (c ⟶ d) ⋙
+      (𝟭 (a ⟶ b)).prod (Functor.uncurry.obj (precomposing b c d)) ⋙
+        Functor.uncurry.obj (precomposing a b d) :=
+  NatIso.ofComponents (fun x => α_ x.1.1 x.1.2 x.2) (by
+    intro X Y η
+    -- Normalize objects and maps together so the hom-category boundaries also reduce.
+    dsimp only [Functor.comp, Functor.uncurry, precomposing, precomp, Functor.prod,
+      prod.associator, Functor.id]
+    simp only [comp_whiskerRight, whiskerLeft_comp, Category.assoc,
+      associator_naturality_right, associator_naturality_middle_assoc,
+      associator_naturality_left_assoc])
+
+/-- The forward component of the jointly natural associator. -/
+@[simp]
+theorem associatorNatIso_hom_app (a b c d : B)
+    (x : ((a ⟶ b) × (b ⟶ c)) × (c ⟶ d)) :
+    (associatorNatIso a b c d).hom.app x = (α_ x.1.1 x.1.2 x.2).hom := (rfl)
+
+/-- The inverse component of the jointly natural associator. -/
+@[simp]
+theorem associatorNatIso_inv_app (a b c d : B)
+    (x : ((a ⟶ b) × (b ⟶ c)) × (c ⟶ d)) :
+    (associatorNatIso a b c d).inv.app x = (α_ x.1.1 x.1.2 x.2).inv := (rfl)
 
 /-- Double whiskering in a bicategory respects equalities of `1`-cells and heterogeneous
 equality of `2`-cells. -/
@@ -115,4 +157,49 @@ lemma rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor {a b : B} (X : a �
         (λ_ (𝟙 a)).hom ▷ X := by
   simp
 
+/-- Left whiskering respects equalities of 1-cells and heterogeneous equality of 2-cells. -/
+theorem whiskerLeft_heq {C : Type*} [Bicategory C] {a b c : C}
+    {u₁ u₂ : a ⟶ b} (hu : u₁ = u₂)
+    {v₁ v₂ w₁ w₂ : b ⟶ c} (hv : v₁ = v₂) (hw : w₁ = w₂)
+    {η₁ : v₁ ⟶ w₁} {η₂ : v₂ ⟶ w₂} (hη : HEq η₁ η₂) :
+    HEq (u₁ ◁ η₁) (u₂ ◁ η₂) := by
+  subst hu hv hw; cases hη; rfl
+
+/-- Right whiskering respects equalities of 1-cells and heterogeneous equality of 2-cells. -/
+theorem whiskerRight_heq {C : Type*} [Bicategory C] {a b c : C}
+    {u₁ u₂ v₁ v₂ : a ⟶ b} (hu : u₁ = u₂) (hv : v₁ = v₂)
+    {η₁ : u₁ ⟶ v₁} {η₂ : u₂ ⟶ v₂} (hη : HEq η₁ η₂)
+    {w₁ w₂ : b ⟶ c} (hw : w₁ = w₂) :
+    HEq (η₁ ▷ w₁) (η₂ ▷ w₂) := by
+  subst hu hv hw; cases hη; rfl
+
+/-- Associator homs respect equalities of their three 1-cells. -/
+theorem associator_hom_heq {C : Type*} [Bicategory C] {a b c d : C}
+    {f₁ f₂ : a ⟶ b} (hf : f₁ = f₂) {g₁ g₂ : b ⟶ c} (hg : g₁ = g₂)
+    {h₁ h₂ : c ⟶ d} (hh : h₁ = h₂) :
+    HEq (α_ f₁ g₁ h₁).hom (α_ f₂ g₂ h₂).hom := by
+  subst hf hg hh; rfl
+
 end CategoryTheory.Bicategory
+
+namespace CategoryTheory.Iso
+
+open Bicategory
+
+/-- Transporting left whiskering along an isomorphism `e : i ≅ 𝟙 a` reduces to left unitors. -/
+theorem inv_whiskerRight_whiskerLeft_eq_leftUnitor {B : Type*} [Bicategory B] {a d : B}
+    {i : a ⟶ a} (e : i ≅ 𝟙 a) {x y : a ⟶ d} (θ : x ⟶ y) :
+    e.inv ▷ x ≫ i ◁ θ ≫ e.hom ▷ y =
+      (λ_ x).hom ≫ θ ≫ (λ_ y).inv := by
+  rw [← whisker_exchange_assoc, ← comp_whiskerRight, Iso.inv_hom_id]
+  bicategory
+
+/-- Transporting right whiskering along an isomorphism `e : i ≅ 𝟙 d` reduces to right unitors. -/
+theorem whiskerLeft_inv_whiskerRight_eq_rightUnitor {B : Type*} [Bicategory B] {a d : B}
+    {i : d ⟶ d} (e : i ≅ 𝟙 d) {x y : a ⟶ d} (θ : x ⟶ y) :
+    x ◁ e.inv ≫ θ ▷ i ≫ y ◁ e.hom =
+      (ρ_ x).hom ≫ θ ≫ (ρ_ y).inv := by
+  rw [whisker_exchange_assoc, ← whiskerLeft_comp, Iso.inv_hom_id]
+  bicategory
+
+end CategoryTheory.Iso

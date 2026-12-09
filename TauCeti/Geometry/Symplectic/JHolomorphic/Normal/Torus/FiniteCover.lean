@@ -70,8 +70,14 @@ by `φ` is the space of `C¹` solutions twisted along `H` by `φ`
   restricting to `φ` on the torus (`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_eq_map`).
 
 For double covers and the twists by restricted characters `χ|ker ι`, the determinant signs are
-compared in `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`;
-for the other characters and for covers of higher degree they are not compared here. For double
+compared in `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`,
+the twists by the other characters have no negative sign
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`), and the
+untwisted operator of the cover `ℂ ⧸ 2Λ` of degree four is treated in
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`. On every cover of degree a
+power of two the twisted determinant signs are the cover signs at nondegenerate twists
+(`TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`); the other covers of higher
+degree are not compared here. For double
 covers the kernels split exactly
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`).
 

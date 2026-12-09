@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DistLEIntegral
 import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Projection
@@ -397,9 +398,7 @@ theorem not_contDiffAt_quadraticSqrtNegLog {e : Fin 2 → E} (he : Orthonormal �
     refine isBigO_norm_rpow_add_one_of_fderiv_of_apply_eq_zero zero_le_one
       ((hφ.eventually (by simp)).mono fun s hs ↦ hs.differentiableAt (by simp)) ?_
       (by simp [hφ_eq])
-    have hf0 : fderiv ℝ φ 0 = 0 := by
-      rw [← toSpanSingleton_deriv, hd0]
-      simp
+    have hf0 : fderiv ℝ φ 0 = 0 := fderiv_eq_zero_iff_deriv_eq_zero.2 hd0
     simpa [hf0] using ((hφ.fderiv_right (m := 1) (by norm_num)).differentiableAt
       (by norm_num)).isBigO_sub.norm_right
   obtain ⟨K, hK⟩ := hO.bound

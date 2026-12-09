@@ -524,38 +524,12 @@ private abbrev lerayIso (q : ℕ) :
   homologyCechComplexIsoCohomology (chartCover b) (isAffineOpen_inf_chartCover b)
     (iSup_chartCover b) (Proj.twistingSheaf 𝒜 m) q
 
-/-- Leray's comparison for the standard cover commutes with multiplication by `r`. -/
-private lemma lerayIso_inv_smul (q : ℕ) (r : R) (y : Cohomology (Proj.twistingSheaf 𝒜 m) q) :
-    (lerayIso b m q).inv (r • y) =
-      HomologicalComplex.homologyMap ((cechComplexFunctor (chartCover b)).map
-        ((SheafOfModules.toSheaf _).map (twistingSheafSmul m r)).hom) q
-        ((lerayIso b m q).inv y) := by
-  have h := homologyCechComplexIsoCohomology_hom_globalSectionsSmul (chartCover b)
-    (isAffineOpen_inf_chartCover b) (iSup_chartCover b) (Proj.twistingSheaf 𝒜 m) q
-    (baseRingToGlobalSections R (Proj 𝒜) r) ((lerayIso b m q).inv y)
-  rw [Iso.inv_hom_id_apply, ← base_smul_cohomology] at h
-  rw [← h, Iso.hom_inv_id_apply]
-
 open scoped Classical in
 /-- Reindexing the Čech complex from the open cover `chartCover b` to finite sets of
 coordinates. -/
 private abbrev cechCompIso :=
   cechComplexCompIso (chartFunctor b) (coordCover κ) (sectionsPresheaf (R := R) (M := M) m)
     fun _ ↦ isIso_piComparison_chartFunctor b
-
-open scoped Classical in
-/-- Indexing the Čech complex by sets of coordinates instead of charts commutes with
-multiplication by `r`. -/
-private lemma homologyMap_smul_comp_homologyMap_cechCompIso_hom (q : ℕ) (r : R) :
-    HomologicalComplex.homologyMap ((cechComplexFunctor (chartCover b)).map
-        ((SheafOfModules.toSheaf _).map (twistingSheafSmul m r)).hom) q ≫
-        HomologicalComplex.homologyMap (cechCompIso b m).hom q =
-      HomologicalComplex.homologyMap (cechCompIso b m).hom q ≫
-        HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
-          (Functor.whiskerLeft (chartFunctor b).op
-            ((SheafOfModules.toSheaf _).map (twistingSheafSmul m r)).hom)) q := by
-  rw [← HomologicalComplex.homologyMap_comp, cechComplexFunctor_map_comp_cechComplexCompIso_hom,
-    HomologicalComplex.homologyMap_comp]
 
 variable [Fintype κ] [DecidableEq κ]
 
@@ -623,22 +597,62 @@ private lemma laurentSmul_comp_laurentToSections (r : R) :
     rw [globalSectionsSmul_app]
     rfl)
 
-/-- Writing sections over the charts as Laurent polynomials commutes with multiplication by
-`r`. -/
-private lemma homologyMap_smul_comp_homologyMapIso_laurentToSections_inv (q : ℕ) (r : R)
-    [IsIso ((cechComplexFunctor (coordCover κ)).map (laurentToSections b m))] :
-    HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
+/-- The comparison of the cohomology of `𝒪(m)` with the Čech cohomology of the Laurent
+polynomials is natural for compatible sheaf and Laurent morphisms. -/
+private lemma cohomologyIsoHomologyLaurentCech_naturality {m' : ℤ}
+    (φ : Proj.twistingSheaf 𝒜 m ⟶ Proj.twistingSheaf 𝒜 m')
+    (ψ : LaurentCech.presheaf (R := R) (κ := κ) m ⟶ LaurentCech.presheaf m')
+    (hcompat : ψ ≫ laurentToSections b m' = laurentToSections b m ≫
+      Functor.whiskerLeft (chartFunctor b).op ((SheafOfModules.toSheaf _).map φ).hom)
+    (q : ℕ) :
+    AddCommGrpCat.ofHom (Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
+        φ q).toAddMonoidHom ≫
+        (cohomologyIsoHomologyLaurentCech b m' q).hom =
+      (cohomologyIsoHomologyLaurentCech b m q).hom ≫ HomologicalComplex.homologyMap
+        ((cechComplexFunctor (coordCover κ)).map ψ) q := by
+  have := isIso_cechComplexFunctor_map_laurentToSections b m
+  have := isIso_cechComplexFunctor_map_laurentToSections b m'
+  have h₁ : AddCommGrpCat.ofHom (Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
+        φ q).toAddMonoidHom ≫
+      (lerayIso b m' q).inv = (lerayIso b m q).inv ≫ HomologicalComplex.homologyMap
+        ((cechComplexFunctor (chartCover b)).map
+          ((SheafOfModules.toSheaf _).map φ).hom) q := by
+    have hφ : AddCommGrpCat.ofHom (Scheme.Modules.cohomologyMapBaseLinear R (Proj 𝒜)
+        φ q).toAddMonoidHom =
+        (cohomologyFunctor (Proj 𝒜) q).map φ :=
+      AddCommGrpCat.ext fun x ↦ Scheme.Modules.cohomologyMapBaseLinear_apply R _ _ q x
+    rw [hφ]
+    refine (Iso.comp_inv_eq _).2 (((Iso.eq_inv_comp _).2 ?_).trans (Category.assoc _ _ _).symm)
+    exact (Scheme.Modules.homologyMap_comp_homologyCechComplexIsoCohomology_hom (chartCover b)
+      (isAffineOpen_inf_chartCover b) (iSup_chartCover b) φ q).symm
+  have h₂ : HomologicalComplex.homologyMap ((cechComplexFunctor (chartCover b)).map
+        ((SheafOfModules.toSheaf _).map φ).hom) q ≫
+        HomologicalComplex.homologyMap (cechCompIso b m').hom q =
+      HomologicalComplex.homologyMap (cechCompIso b m).hom q ≫
+        HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
+          (Functor.whiskerLeft (chartFunctor b).op
+            ((SheafOfModules.toSheaf _).map φ).hom)) q := by
+    rw [← HomologicalComplex.homologyMap_comp, cechComplexFunctor_map_comp_cechComplexCompIso_hom,
+      HomologicalComplex.homologyMap_comp]
+  have h₃ : HomologicalComplex.homologyMap ((cechComplexFunctor (coordCover κ)).map
         (Functor.whiskerLeft (chartFunctor b).op
-          ((SheafOfModules.toSheaf _).map (twistingSheafSmul m r)).hom)) q ≫
+          ((SheafOfModules.toSheaf _).map φ).hom)) q ≫
         (HomologicalComplex.homologyMapIso
-          (asIso ((cechComplexFunctor (coordCover κ)).map (laurentToSections b m))) q).inv =
+          (asIso ((cechComplexFunctor (coordCover κ)).map (laurentToSections b m'))) q).inv =
       (HomologicalComplex.homologyMapIso
           (asIso ((cechComplexFunctor (coordCover κ)).map (laurentToSections b m))) q).inv ≫
         HomologicalComplex.homologyMap
-          ((cechComplexFunctor (coordCover κ)).map (LaurentCech.smul m r)) q := by
-  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, HomologicalComplex.homologyMapIso_hom,
-    asIso_hom, ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
-    ← Functor.map_comp, ← Functor.map_comp, laurentSmul_comp_laurentToSections]
+          ((cechComplexFunctor (coordCover κ)).map ψ) q := by
+    rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp, HomologicalComplex.homologyMapIso_hom,
+      HomologicalComplex.homologyMapIso_hom, asIso_hom, asIso_hom,
+      ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+      ← Functor.map_comp, ← Functor.map_comp, hcompat]
+  simp only [cohomologyIsoHomologyLaurentCech, Iso.trans_hom, Iso.symm_hom,
+    HomologicalComplex.homologyMapIso_hom, Category.assoc]
+  -- the cohomology groups appear both as objects `AddCommGrpCat.of (Cohomology _ q)` and as values
+  -- of the cohomology functor, so the composites only match up to unfolding
+  erw [← Category.assoc _ (lerayIso b m' q).inv, h₁, Category.assoc,
+    ← Category.assoc (HomologicalComplex.homologyMap _ q), h₂, Category.assoc, h₃]
 
 /-- The comparison of the cohomology of `𝒪(m)` with the Čech cohomology of the Laurent polynomials
 is linear over the base ring. -/
@@ -648,13 +662,14 @@ private lemma cohomologyIsoHomologyLaurentCech_hom_smul (q : ℕ) (r : R)
       HomologicalComplex.homologyMap
         ((cechComplexFunctor (coordCover κ)).map (LaurentCech.smul m r)) q
           ((cohomologyIsoHomologyLaurentCech b m q).hom x) := by
-  have := isIso_cechComplexFunctor_map_laurentToSections b m
-  have h := ((reassoc_of% (homologyMap_smul_comp_homologyMap_cechCompIso_hom b m q r)) _).trans
-    (whisker_eq _ (homologyMap_smul_comp_homologyMapIso_laurentToSections_inv b m q r))
-  simp only [cohomologyIsoHomologyLaurentCech, Iso.trans_hom, Iso.symm_hom,
-    HomologicalComplex.homologyMapIso_hom, CategoryTheory.comp_apply]
-  rw [lerayIso_inv_smul]
-  exact ConcreteCategory.congr_hom h _
+  have h := ConcreteCategory.congr_hom
+    (cohomologyIsoHomologyLaurentCech_naturality b m (twistingSheafSmul m r)
+      (LaurentCech.smul m r) (laurentSmul_comp_laurentToSections b m r) q) x
+  -- Expose the cohomology map inside the underlying morphism of abelian groups.
+  change (cohomologyIsoHomologyLaurentCech b m q).hom
+    (cohomologyMapBaseLinear R (Proj 𝒜) (twistingSheafSmul m r) q x) = _ at h
+  simpa only [ConcreteCategory.comp_apply, cohomologyMapBaseLinear_apply, ← cohomology_smul,
+    ← base_smul_cohomology] using h
 
 /-- The top cohomology of `𝒪(m)` as an `R`-module, for an index type in the universe of the
 ring. -/
