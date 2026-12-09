@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Topology.Instances.Matrix
 public import Mathlib.Topology.Algebra.Group.Matrix
+public import Mathlib.GroupTheory.Coset.Defs
+import Mathlib.Topology.Algebra.Group.Quotient
 
 /-!
 # Compact subsets of the orbit of a split frame
@@ -14,7 +16,8 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 Right multiplication of a split rectangular matrix by an invertible matrix can be undone by
 multiplying on the left by a fixed left inverse. On the locus of split frames, the image of this
 orbit map is relatively closed. Thus a compact set of split frames meets the orbit in a compact
-set of changes of basis. This is used to sum local data over integral changes of basis.
+set of changes of basis. In a discrete quotient by an open subgroup, this gives finitely
+many cosets contributing to a character-weighted section.
 -/
 
 public section
@@ -61,5 +64,26 @@ theorem isCompact_preimage_mul_generalLinearGroup
   apply (IsOpenUnits.isOpenEmbedding_unitsVal.isEmbedding.isCompact_iff).mpr
   rw [himage]
   exact (hK.inter_right hZ).image (continuous_const.matrix_mul continuous_id)
+
+/-- For an open subgroup, compact support in the split-frame locus ensures that only finitely
+many cosets contribute. No covariance or choice of a particular set of representatives is
+needed for this finiteness. -/
+theorem finite_support_frameSection_summand
+    {A C m n : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [T2Space A]
+    [IsOpenUnits A] [Fintype m] [Fintype n] [DecidableEq n] [MulZeroOneClass C]
+    (X : Matrix m n A) {H : Subgroup (GL n A)}
+    (hH : IsOpen (H : Set (GL n A))) (χ : GL n A →* C) {Ψ : Matrix m n A → C}
+    (hΨ : IsCompact (Function.support Ψ))
+    (hsplit : ∀ Y ∈ Function.support Ψ, ∃ D : Matrix n m A, D * Y = 1)
+    (r : GL n A ⧸ H → GL n A) (hr : ∀ q, (r q : GL n A ⧸ H) = q) :
+    (Function.support fun q ↦ χ (r q) * Ψ (X * (r q : Matrix n n A))).Finite := by
+  let K := (fun g : GL n A ↦ X * (g : Matrix n n A)) ⁻¹' Function.support Ψ
+  have hK : IsCompact K := isCompact_preimage_mul_generalLinearGroup X hΨ hsplit
+  have := QuotientGroup.discreteTopology hH
+  refine (isCompact_iff_finite.mp (hK.image QuotientGroup.continuous_mk)).subset ?_
+  intro q hq
+  refine ⟨r q, ?_, hr q⟩
+  simp only [K, mem_preimage, Function.mem_support]
+  exact fun h ↦ Function.mem_support.mp hq (by rw [h, mul_zero])
 
 end Matrix
