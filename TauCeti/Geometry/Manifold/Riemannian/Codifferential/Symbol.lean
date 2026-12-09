@@ -42,7 +42,9 @@ term of the Witten Laplacian.
 * `TauCeti.SmoothForm.coe_codifferential_funSMulₗ`, `TauCeti.SmoothForm.codifferential_funSMulₗ`:
   the Leibniz rule `d*(f β) = f d*β - ι_(grad f) β`.
 * `TauCeti.SmoothForm.extDerivWedgeₗ_apply_eq_wedgeCovector`: exterior multiplication by `df` is
-  pointwise exterior multiplication `TauCeti.wedgeCovector` by the gradient of `f`.
+  pointwise exterior multiplication `TauCeti.wedgeCovector` by the gradient of `f`, evaluated on
+  functions and one-forms in `TauCeti.SmoothForm.extDerivWedgeₗ_zero_apply` and
+  `TauCeti.SmoothForm.extDerivWedgeₗ_one_apply`.
 * `TauCeti.SmoothForm.codifferential_lie_lie_funSMulₗ_eq_zero`: `d*` has order one,
   `[[d*, f], g] = 0`.
 * `TauCeti.SmoothForm.extDerivWedgeₗ_gradInteriorₗ_add_apply`,
@@ -162,6 +164,21 @@ theorem extDerivWedgeₗ_apply_eq_wedgeCovector (f : C^∞⟮I, M; ℝ⟯) (α :
     ← ContinuousAlternatingMap.wedge_def, mextDeriv_ofFunction, hdf]
   simp only [wedgeCovector_apply, alternatingFormEquiv_wedgeLeft_apply,
     LinearEquiv.apply_symm_apply]
+
+/-- `(df ∧ c)(v) = c ⟪grad f, v⟫` for a smooth function `c`. -/
+theorem extDerivWedgeₗ_zero_apply (f : C^∞⟮I, M; ℝ⟯) (c : SmoothForm I M ℝ 0) (x : M)
+    (v : TangentSpace I x) :
+    (extDerivWedgeₗ f 0 c).val x ![v] = c.val x 0 * ⟪Manifold.mgradient I f x, v⟫ := by
+  rw [extDerivWedgeₗ_apply_eq_wedgeCovector, wedgeCovector_zero_apply, Subsingleton.elim ![] 0,
+    real_inner_comm, mul_comm]
+
+/-- `(df ∧ σ)(a, b) = ⟪a, grad f⟫ σ(b) - ⟪b, grad f⟫ σ(a)` for a smooth one-form `σ`. -/
+theorem extDerivWedgeₗ_one_apply (f : C^∞⟮I, M; ℝ⟯) (σ : SmoothForm I M ℝ 1) (x : M)
+    (a b : TangentSpace I x) :
+    (extDerivWedgeₗ f 1 σ).val x ![a, b] =
+      ⟪a, Manifold.mgradient I f x⟫ * σ.val x ![b] -
+        ⟪b, Manifold.mgradient I f x⟫ * σ.val x ![a] := by
+  rw [extDerivWedgeₗ_apply_eq_wedgeCovector, wedgeCovector_one_apply]
 
 /-- The Leibniz rule `d (f α) = f dα + df ∧ α` for smooth forms, with `df ∧ ·` written as exterior
 multiplication by the gradient. -/
