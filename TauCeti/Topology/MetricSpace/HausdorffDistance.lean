@@ -34,6 +34,9 @@ Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
 (`Metric.tendsto_hausdorffEDist_of_tendsto_of_tendsto`). If sets `A i` approach a closed set `Z`,
 every limit of points `y i ∈ A i` lies in `Z` (`Metric.mem_of_tendsto_hausdorffEDist`).
+The Hausdorff extended distance between `range T` and `range S` is
+`max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y))`
+(`Metric.hausdorffEDist_range_eq_max`).
 
 The distance functions to two sets with finite Hausdorff extended distance differ pointwise by at
 most their Hausdorff distance (`Metric.abs_infDist_sub_infDist_le_hausdorffDist`). For nonempty
@@ -169,6 +172,14 @@ theorem mem_of_tendsto_hausdorffEDist [l.NeBot] {A : ι → Set X} {Z : Set X} (
   filter_upwards [hy] with i hi
   exact infEDist_le_edist_add_infEDist.trans
     (add_le_add le_rfl (infEDist_le_hausdorffEDist_of_mem hi))
+
+omit [PseudoEMetricSpace X] in
+/-- The Hausdorff edistance between two ranges, expressed using their cross distances. -/
+theorem hausdorffEDist_range_eq_max {Y Z : Type*} [PseudoEMetricSpace Z] (T : X → Z) (S : Y → Z) :
+    hausdorffEDist (range T) (range S) =
+      max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y)) := by
+  simp only [hausdorffEDist_def, iSup_range, infEDist, iInf_range]
+  simp_rw [edist_comm (S _) (T _)]
 
 /-- The distance functions to two sets differ by at most their Hausdorff distance, when their
 Hausdorff extended distance is finite. -/
