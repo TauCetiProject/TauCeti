@@ -307,14 +307,8 @@ theorem siegelCocharacter_mul_JFin_mul_transpose (c : Aˣ) :
 theorem map_siegelCocharacter {B : Type*} [CommRing B] (φ : A →+* B) (c : Aˣ) :
     Matrix.GeneralLinearGroup.map φ (siegelCocharacter m c) =
       siegelCocharacter m (Units.map (φ : A →* B) c) := by
-  ext i j
-  have h := congrArg (fun M : GSp (Fin m) B ↦ ((M : GL (Fin m ⊕ Fin m) B) :
-      Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) B) (finSumFinEquiv.symm i) (finSumFinEquiv.symm j))
-    (GSp.map_siegelCocharacter (l := Fin m) φ c)
-  simp only [GSp.coe_map, Matrix.GeneralLinearGroup.map_apply] at h
-  simpa only [Matrix.GeneralLinearGroup.map_apply, siegelCocharacter, MonoidHom.coe_comp,
-    Function.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype, Equiv.coe_reindexGL,
-    Matrix.submatrix_apply] using h
+  simp only [siegelCocharacter, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    Equiv.map_reindexGL, Subgroup.coe_subtype, ← GSp.coe_map, GSp.map_siegelCocharacter]
 
 end Section
 

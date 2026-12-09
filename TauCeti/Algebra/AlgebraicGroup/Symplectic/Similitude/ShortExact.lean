@@ -227,8 +227,9 @@ isomorphism `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` lies over `𝔾_m`. -/
 theorem tensorCoordinateAlgEquiv_comp_includeLeft :
     (tensorCoordinateAlgEquiv R m).toAlgHom.comp Algebra.TensorProduct.includeLeft =
       ((multiplierCoordinateMap R (m + m) (JFin m R)).hom.toAlgHom :
-        R[T;T⁻¹] →ₐ[R] coordinateHopfAlgebra R m) :=
-  Algebra.TensorProduct.productMap_left _ _
+        R[T;T⁻¹] →ₐ[R] coordinateHopfAlgebra R m) := by
+  rw [tensorCoordinateAlgEquiv, AlgEquiv.toAlgHom_ofAlgHom, toTensor,
+    Algebra.TensorProduct.productMap_left]
 
 /-- **On points, the `Sp₂ₘ` component of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(h, r) ↦ h μ(r)⁻¹`.** -/
 theorem hopfIdealPointsSubgroupMulEquiv_comp_tensorCoordinateAlgEquiv_includeRight
@@ -238,13 +239,9 @@ theorem hopfIdealPointsSubgroupMulEquiv_comp_tensorCoordinateAlgEquiv_includeRig
           Algebra.TensorProduct.includeRight)) : GL (Fin (m + m)) A) =
       (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).1 *
         siegelCocharacter m (pointsMulEquiv R m A (toConv f) : GL (Fin (m + m)) A × Aˣ).2⁻¹ := by
-  rw [AlgHom.comp_assoc]
-  -- `tensorCoordinateAlgEquiv` is by definition `toTensor`, whose restriction to `O(Sp₂ₘ)` is
-  -- `toSymplectic`.
-  exact (congrArg (fun φ ↦ (GeneralLinear.hopfIdealPointsSubgroupMulEquiv (m + m)
-    (Symplectic.definingHopfIdeal R m) (CommAlgCat.of R A) (toConv (f.comp φ)) :
-      GL (Fin (m + m)) A)) (Algebra.TensorProduct.productMap_right _ _)).trans
-    (hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic R m f)
+  rw [tensorCoordinateAlgEquiv, AlgEquiv.toAlgHom_ofAlgHom, AlgHom.comp_assoc, toTensor,
+    Algebra.TensorProduct.productMap_right]
+  exact hopfIdealPointsSubgroupMulEquiv_comp_toSymplectic R m f
 
 /-- **On points, the inverse of `GSp₂ₘ ≅ 𝔾_m × Sp₂ₘ` is `(r, g) ↦ (g μ(r), r)`**, for `r` the unit
 given by the Laurent factor and `g` the symplectic matrix given by the `Sp₂ₘ` factor. -/
