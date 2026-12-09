@@ -41,6 +41,8 @@ term of the Witten Laplacian.
 
 * `TauCeti.SmoothForm.coe_codifferential_funSMulₗ`, `TauCeti.SmoothForm.codifferential_funSMulₗ`:
   the Leibniz rule `d*(f β) = f d*β - ι_(grad f) β`.
+* `TauCeti.SmoothForm.extDerivWedgeₗ_apply_eq_wedgeCovector`: exterior multiplication by `df` is
+  pointwise exterior multiplication `TauCeti.wedgeCovector` by the gradient of `f`.
 * `TauCeti.SmoothForm.codifferential_lie_lie_funSMulₗ_eq_zero`: `d*` has order one,
   `[[d*, f], g] = 0`.
 * `TauCeti.SmoothForm.extDerivWedgeₗ_gradInteriorₗ_add_apply`,
@@ -148,17 +150,18 @@ private theorem gradWedge_gradContr_add (f g : M → ℝ) (j : ℕ) (x : M)
   (add_comm _ _).trans (curryLeftFlipL_wedgeCovector_add _ _ j w)
 
 /-- Exterior multiplication by `df` is exterior multiplication by the gradient of `f`, read through
-the identification of forms with the exterior algebra. -/
-private theorem extDerivWedgeₗ_apply_eq_gradWedge (f : C^∞⟮I, M; ℝ⟯) (α : SmoothForm I M ℝ k)
-    (x : M) : (extDerivWedgeₗ f k α).val x = gradWedge f k x (α.val x) := by
+the identification of forms with the exterior algebra: `(df ∧ α)(x) = ε_(grad f x) (α(x))`. -/
+theorem extDerivWedgeₗ_apply_eq_wedgeCovector (f : C^∞⟮I, M; ℝ⟯) (α : SmoothForm I M ℝ k)
+    (x : M) :
+    (extDerivWedgeₗ f k α).val x = wedgeCovector (Manifold.mgradient I f x) k (α.val x) := by
   have hdf : mvfderiv I f x = innerSL ℝ (Manifold.mgradient I f x) := by
     ext w
     rw [innerSL_apply_apply, Manifold.inner_mgradient]
   ext v
   rw [extDerivWedgeₗ_apply, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
     ← ContinuousAlternatingMap.wedge_def, mextDeriv_ofFunction, hdf]
-  simp only [gradWedge, ContinuousLinearMap.coe_coe, wedgeCovector_apply,
-    alternatingFormEquiv_wedgeLeft_apply, LinearEquiv.apply_symm_apply]
+  simp only [wedgeCovector_apply, alternatingFormEquiv_wedgeLeft_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- The Leibniz rule `d (f α) = f dα + df ∧ α` for smooth forms, with `df ∧ ·` written as exterior
 multiplication by the gradient. -/
@@ -166,7 +169,8 @@ private theorem mextDerivₗ_funSMulₗ_eq_gradWedge (f : C^∞⟮I, M; ℝ⟯) 
     (x : M) :
     (mextDerivₗ I k (funSMulₗ f α)).val x =
       f x • (mextDerivₗ I k α).val x + gradWedge f k x (α.val x) := by
-  rw [mextDerivₗ_funSMulₗ, Submodule.coe_add, Pi.add_apply, extDerivWedgeₗ_apply_eq_gradWedge]
+  rw [mextDerivₗ_funSMulₗ, Submodule.coe_add, Pi.add_apply,
+    extDerivWedgeₗ_apply_eq_wedgeCovector]
   simp only [coe_funSMulₗ]
   exact add_comm _ _
 
@@ -269,8 +273,8 @@ theorem extDerivWedgeₗ_gradInteriorₗ_add_apply (f g : C^∞⟮I, M; ℝ⟯)
     (extDerivWedgeₗ f k (gradInteriorₗ g k α)).val x +
         (gradInteriorₗ g (k + 1) (extDerivWedgeₗ f (k + 1) α)).val x =
       ⟪Manifold.mgradient I g x, Manifold.mgradient I f x⟫ • α.val x := by
-  rw [extDerivWedgeₗ_apply_eq_gradWedge, coe_gradInteriorₗ, coe_gradInteriorₗ, ← gradContr_apply,
-    ← gradContr_apply, extDerivWedgeₗ_apply_eq_gradWedge]
+  rw [extDerivWedgeₗ_apply_eq_wedgeCovector, coe_gradInteriorₗ, coe_gradInteriorₗ,
+    ← gradContr_apply, ← gradContr_apply, extDerivWedgeₗ_apply_eq_wedgeCovector]
   exact gradWedge_gradContr_add f g k x (α.val x)
 
 /-- **The Koszul identity in the top degree**: on a manifold of dimension `k + 1`,
@@ -289,7 +293,7 @@ theorem gradInteriorₗ_extDerivWedgeₗ_zero_apply (f g : C^∞⟮I, M; ℝ⟯)
     (x : M) :
     (gradInteriorₗ g 0 (extDerivWedgeₗ f 0 φ)).val x =
       ⟪Manifold.mgradient I g x, Manifold.mgradient I f x⟫ • φ.val x := by
-  rw [coe_gradInteriorₗ, ← gradContr_apply, extDerivWedgeₗ_apply_eq_gradWedge]
+  rw [coe_gradInteriorₗ, ← gradContr_apply, extDerivWedgeₗ_apply_eq_wedgeCovector]
   exact gradContr_gradWedge_zero f g x (φ.val x)
 
 /-- **The Laplacian of the pair `(df ∧ ·, ι_(grad f))` is multiplication by `|grad f|²`**:

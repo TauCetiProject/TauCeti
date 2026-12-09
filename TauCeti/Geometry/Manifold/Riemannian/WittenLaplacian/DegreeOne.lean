@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.WittenLaplacian
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.LeviCivita
 
 /-!
@@ -78,22 +79,7 @@ namespace TauCeti
 
 section LinearAlgebra
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-/-- A linear functional evaluated on an orthonormal basis, weighted by the coordinates of `w`,
-sums to its value at `w`. -/
-private theorem sum_inner_mul_apply {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
-    (φ : V →L[ℝ] ℝ) (w : V) : ∑ i, ⟪b i, w⟫ * φ (b i) = φ w := by
-  conv_rhs => rw [← b.sum_repr' w]
-  simp only [map_sum, map_smul, smul_eq_mul]
-
-/-- `∑ᵢ ⟪eᵢ, w⟫ ⟪L eᵢ, v⟫ = ⟪L w, v⟫` for a linear map `L`. -/
-private theorem sum_inner_mul_inner_apply {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V)
-    (L : V →L[ℝ] V) (w v : V) : ∑ i, ⟪b i, w⟫ * ⟪L (b i), v⟫ = ⟪L w, v⟫ := by
-  simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, real_inner_comm v] using
-    sum_inner_mul_apply b ((innerSL ℝ v).comp L) w
-
-variable [FiniteDimensional ℝ V]
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- Exterior multiplication by `⟪u, ·⟫` on a one-form:
 `(⟪u, ·⟫ ∧ α)(a, b) = ⟪a, u⟫ α(b) - ⟪b, u⟫ α(a)`. -/
@@ -106,14 +92,19 @@ private theorem wedgeCovector_one_apply (u : V) (α : V [⋀^Fin 1]→L[ℝ] ℝ
     ContinuousAlternatingMap.curryLeft_apply_apply, smul_eq_mul] at h h₀
   linarith
 
-/-- Exterior multiplication by `⟪u, ·⟫` on the function `ι_w α = α(w)`:
-`(⟪u, ·⟫ ∧ ι_w α)(v) = ⟪v, u⟫ α(w)`. -/
-private theorem wedgeCovector_zero_curryLeft_apply (u w v : V) (α : V [⋀^Fin 1]→L[ℝ] ℝ) :
-    wedgeCovector u 0 (α.curryLeft w) ![v] = ⟪v, u⟫ * α ![w] := by
-  have h := congrArg (fun β ↦ β ![]) (curryLeftFlipL_wedgeCovector_zero v u (α.curryLeft w))
+/-- Exterior multiplication by `⟪u, ·⟫` on a function: `(⟪u, ·⟫ ∧ c)(v) = ⟪v, u⟫ c`. -/
+private theorem wedgeCovector_zero_apply (u v : V) (c : V [⋀^Fin 0]→L[ℝ] ℝ) :
+    wedgeCovector u 0 c ![v] = ⟪v, u⟫ * c ![] := by
+  have h := congrArg (fun β ↦ β ![]) (curryLeftFlipL_wedgeCovector_zero v u c)
   simp only [smul_apply, ContinuousAlternatingMap.curryLeftFlipL_apply_apply,
     ContinuousAlternatingMap.curryLeft_apply_apply, smul_eq_mul] at h
   exact h
+
+/-- Exterior multiplication by `⟪u, ·⟫` on the function `ι_w α = α(w)`:
+`(⟪u, ·⟫ ∧ ι_w α)(v) = ⟪v, u⟫ α(w)`. -/
+private theorem wedgeCovector_zero_curryLeft_apply (u w v : V) (α : V [⋀^Fin 1]→L[ℝ] ℝ) :
+    wedgeCovector u 0 (α.curryLeft w) ![v] = ⟪v, u⟫ * α ![w] :=
+  wedgeCovector_zero_apply u v _
 
 end LinearAlgebra
 
@@ -131,11 +122,8 @@ omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 private theorem extDerivWedgeₗ_zero_apply (f : C^∞⟮I, M; ℝ⟯) (c : SmoothForm I M ℝ 0) (x : M)
     (v : TangentSpace I x) :
     (extDerivWedgeₗ f 0 c).val x ![v] = c.val x 0 * ⟪Manifold.mgradient I f x, v⟫ := by
-  have hc : c.val = RoughForm.ofFunction I (fun y ↦ c.val y 0) := RoughForm.eq_ofFunction _
-  rw [extDerivWedgeₗ_apply, hc, RoughForm.wedge_ofFunction]
-  simp only [smul_apply, smul_eq_mul, RoughForm.ofFunction_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, Function.comp_apply,
-    Manifold.inner_mgradient, Fin.cast_zero, Matrix.cons_val_zero]
+  rw [extDerivWedgeₗ_apply_eq_wedgeCovector, wedgeCovector_zero_apply, Subsingleton.elim ![] 0,
+    real_inner_comm, mul_comm]
 
 omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- `(df ∧ σ)(a, b) = ⟪a, grad f⟫ ⟪σ♯, b⟫ - ⟪b, grad f⟫ ⟪σ♯, a⟫` for a smooth one-form `σ`. -/
@@ -144,15 +132,8 @@ private theorem extDerivWedgeₗ_one_apply (f : C^∞⟮I, M; ℝ⟯) (σ : Smoo
     (extDerivWedgeₗ f 1 σ).val y ![a, b] =
       ⟪a, Manifold.mgradient I f y⟫ * ⟪RoughForm.metricDual σ.val y, b⟫ -
         ⟪b, Manifold.mgradient I f y⟫ * ⟪RoughForm.metricDual σ.val y, a⟫ := by
-  have hdf : mvfderiv I f y = innerSL ℝ (Manifold.mgradient I f y) := by
-    ext w
-    rw [innerSL_apply_apply, Manifold.inner_mgradient]
-  rw [extDerivWedgeₗ_apply, RoughForm.wedge_def, RoughForm.wedgeWith_apply',
-    ← ContinuousAlternatingMap.wedge_def, mextDeriv_ofFunction, hdf,
-    ofSubsingleton_innerSL_wedge_apply]
-  have hv : (![a, b] ∘ Fin.cast (Nat.add_comm 1 1)) ∘ Fin.cast (Nat.add_comm 1 1) = ![a, b] := by
-    funext i; fin_cases i <;> rfl
-  rw [hv, wedgeCovector_one_apply, RoughForm.inner_metricDual, RoughForm.inner_metricDual]
+  rw [extDerivWedgeₗ_apply_eq_wedgeCovector, wedgeCovector_one_apply, RoughForm.inner_metricDual,
+    RoughForm.inner_metricDual]
 
 /-- `d(ι_(grad f) σ)(v) = ⟪∇_v σ♯, grad f⟫ + ⟪σ♯, ∇_v grad f⟫`, since the Levi-Civita
 connection is metric. -/
@@ -291,12 +272,14 @@ private theorem wittenHessianTerm_apply_one_of_lt (o : Manifold.Orientation I M 
   have s₁ : ∑ i, ⟪b i, DG (b i)⟫ = Manifold.laplaceBeltrami I f x := by
     rw [Manifold.laplaceBeltrami_def, Manifold.divergence_eq_sum_inner I _ x b]
     simp only [real_inner_comm, DG, G]
-  have s₂ : ∑ i, ⟪b i, G x⟫ * ⟪DY (b i), v⟫ = ⟪DY (G x), v⟫ :=
-    sum_inner_mul_inner_apply b DY (G x) v
+  have s₂ : ∑ i, ⟪b i, G x⟫ * ⟪DY (b i), v⟫ = ⟪DY (G x), v⟫ := by
+    simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, real_inner_comm v,
+      mul_comm] using b.sum_apply_mul_inner ((innerSL ℝ v).comp DY) (G x)
   have s₃ : ∑ i, ⟪v, DG (b i)⟫ * ⟪Y x, b i⟫ = Manifold.hessian I f x (Y x) v := by
-    rw [I.hessian_eq_inner_leviCivitaConnection_mgradient,
-      ← sum_inner_mul_inner_apply b DG (Y x) v]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm v, real_inner_comm (Y x), mul_comm]
+    rw [I.hessian_eq_inner_leviCivitaConnection_mgradient]
+    simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply, real_inner_comm (Y x),
+      real_inner_comm v] using
+      b.sum_apply_mul_inner ((innerSL ℝ v).comp DG) (Y x)
   have s₄ : ∑ i, ⟪DY (b i), b i⟫ = Manifold.divergence I Y x :=
     (Manifold.divergence_eq_sum_inner I Y x b).symm
   have h₅ : ⟪Y x, DG v⟫ = Manifold.hessian I f x (Y x) v := by
@@ -390,16 +373,14 @@ theorem wittenHessianEnd_one_apply (o : Manifold.Orientation I M (Fin m)) (f : C
   set H := I.hessianForm f x
   -- `[eⁱ ∧ ·, ι_{eⱼ}] a = 2 a(eⱼ) eⁱ - δᵢⱼ a`; sum the two parts separately.
   have e₁ : ∑ i, ∑ j, H (b i) (b j) * (⟪v, b i⟫ * ⟪Y, b j⟫) = H Y v := by
-    have h (i : ι) : ∑ j, H (b i) (b j) * (⟪v, b i⟫ * ⟪Y, b j⟫) = ⟪b i, v⟫ * H.flip Y (b i) := by
-      rw [ContinuousLinearMap.flip_apply, ← sum_inner_mul_apply b (H (b i)) Y, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun j _ ↦ by rw [real_inner_comm v, real_inner_comm Y]; ring
-    rw [Finset.sum_congr rfl fun i _ ↦ h i, sum_inner_mul_apply, ContinuousLinearMap.flip_apply,
-      I.hessianForm_apply, I.hessianForm_apply,
+    have h := b.sum_apply_mul_inner_mul_inner b H.toLinearMap₁₂ v Y
+    simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, real_inner_comm v,
+      real_inner_comm Y, mul_assoc] at h
+    rw [h, I.hessianForm_apply, I.hessianForm_apply,
       Manifold.hessian_symm x (f.contMDiff.contMDiffAt.of_le (by simp))]
   have e₂ : ∑ i, ∑ j, H (b i) (b j) * ⟪b j, b i⟫ = Manifold.laplaceBeltrami I f x := by
-    classical
-    simp only [b.inner_eq_ite, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
-      ite_true]
+    simp only [mul_comm (H _ _), ← smul_eq_mul (a := ⟪_, _⟫), b.sum_sum_inner_smul fun i j ↦
+      H (b i) (b j)]
     rw [Manifold.laplaceBeltrami_def, Manifold.divergence_eq_sum_inner I _ x b]
     simp only [H, I.hessianForm_apply, I.hessian_eq_inner_leviCivitaConnection_mgradient]
   have hR : ∑ i, ∑ j, H (b i) (b j) * (⟪v, b i⟫ * ⟪Y, b j⟫ -
