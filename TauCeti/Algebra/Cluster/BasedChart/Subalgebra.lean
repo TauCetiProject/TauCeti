@@ -164,6 +164,40 @@ theorem monomial_mem_of_coordinate_mem {I : Type*}
     rw [← M.val_monomial_mul]
     exact A.mul_mem hn ha
 
+omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
+/-- A subalgebra contains the chart subalgebra on exponents supported in `U` and nonnegative
+outside `V ⊆ U` exactly when it contains the coordinates on `U` and the inverse coordinates on
+`V`. -/
+theorem subalgebra_le_iff_of_mem_iff {I : Type*} {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
+    (M : BasedChart u Λ B) (hΛ : Λ.IsAlt) {S : Type*} [SetLike S (I →₀ ℤ)] (N : S)
+    {U V : Set I} (hVU : V ⊆ U)
+    (hN : ∀ a : I →₀ ℤ, a ∈ N ↔ (∀ i ∉ U, a i = 0) ∧ ∀ i ∉ V, 0 ≤ a i)
+    (A : Subalgebra R B) :
+    M.subalgebra N ≤ A ↔
+      (∀ i ∈ U, (M.monomial (Finsupp.single i 1) : B) ∈ A) ∧
+      ∀ i ∈ V, (((M.monomial (Finsupp.single i 1))⁻¹ : Bˣ) : B) ∈ A := by
+  classical
+  constructor
+  · intro h
+    have hsingle (i : I) (n : ℤ) (hiU : i ∈ U) (hn : i ∉ V → 0 ≤ n) :
+        (M.monomial (Finsupp.single i n) : B) ∈ A := by
+      refine h (M.monomial_mem_subalgebra ((hN _).mpr ⟨fun j hjU ↦ ?_, fun j hjV ↦ ?_⟩))
+      · exact Finsupp.single_eq_of_ne (fun hji ↦ hjU (hji ▸ hiU))
+      · by_cases hji : j = i
+        · subst j; simpa using hn hjV
+        · simp [Finsupp.single_eq_of_ne hji]
+    refine ⟨fun i hi ↦ hsingle i 1 hi (fun _ ↦ zero_le_one), fun i hi ↦ ?_⟩
+    rw [M.monomial_inv hΛ, ← Finsupp.single_neg]
+    exact hsingle i (-1) (hVU hi) fun hnot ↦ (hnot hi).elim
+  · rintro ⟨hU, hV⟩
+    rw [M.subalgebra_eq_adjoin]
+    refine Algebra.adjoin_le ?_
+    rintro _ ⟨a, ha, rfl⟩
+    obtain ⟨hsupp, hnonneg⟩ := (hN a).mp ha
+    refine M.monomial_mem_of_coordinate_mem hΛ A
+      (fun i hi ↦ hU i (by_contra fun hnot ↦ hi.ne' (hsupp i hnot)))
+      (fun i hi ↦ hV i (by_contra fun hnot ↦ hi.not_ge (hnonneg i hnot)))
+
 /-- The monomials of `N`, viewed in the subalgebra of `N`, span it over `R`. -/
 theorem span_range_monomial_subalgebra (M : BasedChart u Λ B) (N : S) :
     Submodule.span R (Set.range fun a : N ↦

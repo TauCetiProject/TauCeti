@@ -134,6 +134,15 @@ theorem IsMutation.monomial_eq_of_apply_eq_zero (h : s.IsMutation k t) {a : I �
   have hmon := congrArg (fun M ↦ M.monomial b) hh
   simpa only [BasedChart.comap_monomial, f, Finsupp.lmapDomain_apply, hb] using hmon
 
+/-- Seed mutation fixes the chart subalgebra on any set of exponents vanishing at the mutated
+coordinate. -/
+theorem IsMutation.subalgebra_eq_of_apply_eq_zero (h : s.IsMutation k t)
+    {E : Type*} [SetLike E (I →₀ ℤ)] (N : E) (hN : ∀ a ∈ N, a (row k) = 0) :
+    t.chart.subalgebra N = s.chart.subalgebra N := by
+  rw [BasedChart.subalgebra_eq_adjoin, BasedChart.subalgebra_eq_adjoin]
+  congr 1
+  exact Set.image_congr fun a ha ↦ congrArg Units.val (h.monomial_eq_of_apply_eq_zero (hN a ha))
+
 /-- Mutation in direction `k` leaves the exchange element in direction `j ≠ k` unchanged
 when the corresponding matrix entry is zero. -/
 theorem IsMutation.exchangeElement_eq_of_matrix_row_eq_zero (h : s.IsMutation k t)

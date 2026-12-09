@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Group.Submonoid.MulAction
 public import TauCeti.Algebra.Ring.Subsemiring.Pointwise
 public import TauCeti.LinearAlgebra.LinearIndependent.Powers
-public import Mathlib.Algebra.Ring.Subsemiring.Basic
 import Mathlib.Tactic.Group
 
 /-!

@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 
 import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.LinearAlgebra.LinearIndependent.Basic
 
 /-!
 # Seed chart algebras with selected frozen inverses
@@ -212,28 +213,26 @@ exponents. -/
 theorem chartAlgebra_eq_subalgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) :
     s.chartAlgebra S = s.chart.subalgebra (chartExponents row S) := by
-  classical
-  have hinv (j : I) (hj : ∀ h : j ∉ Set.range row, ⟨j, h⟩ ∈ S) :
-      (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) ∈
-        s.chart.subalgebra (chartExponents row S) := by
-    rw [s.chart.monomial_inv s.isAlt]
-    refine s.chart.monomial_mem_subalgebra ((mem_chartExponents S).2 fun i hi hS ↦ ?_)
-    have hne : i ≠ j := by
-      rintro rfl
-      exact hS (hj hi)
-    simp [Finsupp.single_eq_of_ne hne]
-  refine le_antisymm ((s.chartAlgebra_le_iff S _).2 ⟨?_, ?_, ?_⟩) ?_
-  · intro j
-    refine s.chart.monomial_mem_subalgebra ((mem_chartExponents S).2 fun i _ _ ↦ ?_)
-    by_cases h : i = j <;> simp [h]
-  · exact fun k ↦ hinv (row k) fun h ↦ (h ⟨k, rfl⟩).elim
-  · exact fun j hj ↦ hinv j fun _ ↦ hj
-  · rw [s.chart.subalgebra_eq_adjoin]
-    refine Algebra.adjoin_le ?_
-    rintro _ ⟨a, ha, rfl⟩
-    refine s.monomial_mem_chartAlgebra S fun i hi hneg ↦ ?_
-    by_contra hS
-    exact (not_lt_of_ge ((mem_chartExponents S).1 ha i hi hS)) hneg
+  have hmem : ∀ a : I →₀ ℤ, a ∈ chartExponents row S ↔
+      (∀ i ∉ (Set.univ : Set I), a i = 0) ∧
+        ∀ i ∉ Set.range row ∪ Subtype.val '' S, 0 ≤ a i := by
+    intro a
+    rw [mem_chartExponents]
+    refine ⟨fun h ↦ ⟨fun _ hi ↦ (hi (Set.mem_univ _)).elim, fun i hi ↦ ?_⟩,
+      fun ⟨_, h⟩ i hm hS ↦ h i (by rintro (hm' | ⟨j, hj, rfl⟩); exacts [hm hm', hS hj])⟩
+    by_cases hm : i ∈ Set.range row
+    · exact (hi (Or.inl hm)).elim
+    · exact h i hm fun hS ↦ hi (Or.inr ⟨⟨i, hm⟩, hS, rfl⟩)
+  have hle := s.chart.subalgebra_le_iff_of_mem_iff s.isAlt (chartExponents row S)
+    (Set.subset_univ _) hmem
+  have hsub := (hle _).mp le_rfl
+  have halg := (s.chartAlgebra_le_iff S _).mp le_rfl
+  refine le_antisymm ((s.chartAlgebra_le_iff S _).mpr ⟨fun i ↦ hsub.1 i (Set.mem_univ _),
+    fun k ↦ hsub.2 (row k) (Or.inl ⟨k, rfl⟩), fun j hj ↦ hsub.2 j.val (Or.inr ⟨j, hj, rfl⟩)⟩)
+    ((hle _).mpr ⟨fun i _ ↦ halg.1 i, fun i hi ↦ ?_⟩)
+  rcases hi with ⟨k, rfl⟩ | ⟨j, hj, rfl⟩
+  · exact halg.2.1 k
+  · exact halg.2.2 j hj
 
 /-- Membership in a selected chart gives a unique finitely supported expansion with allowed
 exponents. Conversely, every such expansion lies in the chart. -/
@@ -355,13 +354,6 @@ theorem exchangeCoefficientAlgebra_def (s : Seed c row u B)
     s.exchangeCoefficientAlgebra S k = s.chart.subalgebra (exchangeCoefficientExponents S k) :=
   (rfl)
 
-/-- Its generators are precisely the allowed normalized monomials that omit the selected row. -/
-theorem exchangeCoefficientAlgebra_eq_adjoin (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
-    s.exchangeCoefficientAlgebra S k = Algebra.adjoin R
-      ((fun a ↦ (s.chart.monomial a : B)) '' (exchangeCoefficientExponents S k : Set (I →₀ ℤ))) :=
-  s.chart.subalgebra_eq_adjoin _
-
 /-- Membership in the exchange coefficient algebra is membership in the `R`-span of its
 allowed monomials. -/
 theorem mem_exchangeCoefficientAlgebra_iff (s : Seed c row u B)
@@ -388,41 +380,38 @@ theorem exchangeCoefficientAlgebra_le_iff (s : Seed c row u B)
       (∀ j, j ≠ k → (((s.chart.monomial (Finsupp.single (row j) 1))⁻¹ : Bˣ) : B) ∈ A) ∧
       ∀ j : {i : I // i ∉ Set.range row}, j ∈ S →
         (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ A := by
-  classical
-  constructor
-  · intro h
-    have hsingle (i : I) (n : ℤ) (hi : i ≠ row k)
-        (hn : ∀ hir : i ∉ Set.range row, ⟨i, hir⟩ ∉ S → 0 ≤ n) :
-        (s.chart.monomial (Finsupp.single i n) : B) ∈ A := by
-      refine h (s.monomial_mem_exchangeCoefficientAlgebra S k
-        ((mem_exchangeCoefficientExponents S k).2 ⟨?_, ?_⟩))
-      · refine (mem_chartExponents S).2 fun j hj hS ↦ ?_
-        by_cases hji : j = i
-        · subst j
-          simpa using hn hj hS
-        · simp [Finsupp.single_eq_of_ne hji]
-      · exact Finsupp.single_eq_of_ne hi.symm
-    refine ⟨fun i hi ↦ hsingle i 1 hi (fun _ _ ↦ zero_le_one), ?_, ?_⟩
-    · intro j hj
-      rw [s.chart.monomial_inv s.isAlt, ← Finsupp.single_neg]
-      exact hsingle (row j) (-1) (row.injective.ne hj) fun hir _ ↦ (hir ⟨j, rfl⟩).elim
-    · intro j hj
-      rw [s.chart.monomial_inv s.isAlt, ← Finsupp.single_neg]
-      exact hsingle j (-1) (fun h ↦ j.property ⟨k, h.symm⟩) fun _ hS ↦ (hS hj).elim
-  · rintro ⟨hc, hm, hf⟩
-    rw [s.exchangeCoefficientAlgebra_eq_adjoin S k]
-    apply Algebra.adjoin_le
-    rintro _ ⟨a, ha, rfl⟩
-    obtain ⟨ha, hk⟩ := (mem_exchangeCoefficientExponents S k).mp ha
-    refine s.chart.monomial_mem_of_coordinate_mem s.isAlt A
-      (fun i hi ↦ hc i (fun h ↦ hi.ne' (h.symm ▸ hk))) ?_
-    intro i hi
-    by_cases hir : i ∈ Set.range row
-    · obtain ⟨j, rfl⟩ := hir
-      exact hm j fun h ↦ hi.ne (h.symm ▸ hk)
-    · apply hf ⟨i, hir⟩
-      by_contra hS
-      exact hi.not_ge ((mem_chartExponents S).mp ha i hir hS)
+  let U : Set I := {i | i ≠ row k}
+  let V : Set I := (fun j ↦ row j) '' {j | j ≠ k} ∪ Subtype.val '' S
+  have hVU : V ⊆ U := by
+    rintro _ (⟨j, hj, rfl⟩ | ⟨j, _, rfl⟩)
+    · exact row.injective.ne hj
+    · exact fun h ↦ j.property ⟨k, h.symm⟩
+  have hmem : ∀ a : I →₀ ℤ, a ∈ exchangeCoefficientExponents S k ↔
+      (∀ i ∉ U, a i = 0) ∧ ∀ i ∉ V, 0 ≤ a i := by
+    intro a
+    rw [mem_exchangeCoefficientExponents, mem_chartExponents]
+    constructor
+    · rintro ⟨hS, hk⟩
+      refine ⟨fun i hiU ↦ ?_, fun i hiV ↦ ?_⟩
+      · have hi : i = row k := by simpa [U] using hiU
+        exact hi ▸ hk
+      · by_cases hm : i ∈ Set.range row
+        · obtain ⟨j, rfl⟩ := hm
+          by_cases hj : j = k
+          · exact hj ▸ hk.ge
+          · exact (hiV (Or.inl ⟨j, hj, rfl⟩)).elim
+        · exact hS i hm fun hS' ↦ hiV (Or.inr ⟨⟨i, hm⟩, hS', rfl⟩)
+    · rintro ⟨hU, hV⟩
+      refine ⟨fun i hm hS ↦ hV i ?_, hU (row k) (by simp [U])⟩
+      rintro (⟨j, _, rfl⟩ | ⟨j, hj, rfl⟩)
+      · exact hm ⟨j, rfl⟩
+      · exact hS hj
+  rw [exchangeCoefficientAlgebra_def, s.chart.subalgebra_le_iff_of_mem_iff s.isAlt _ hVU hmem A]
+  simp only [U, V, Set.mem_ofPred_eq, Set.mem_union, Set.mem_image]
+  exact ⟨fun ⟨h1, h2⟩ ↦ ⟨h1, fun j hj ↦ h2 _ (Or.inl ⟨j, hj, rfl⟩),
+      fun j hj ↦ h2 _ (Or.inr ⟨j, hj, rfl⟩)⟩,
+    fun ⟨h1, h2, h3⟩ ↦ ⟨h1, fun _ ↦ Or.rec (fun ⟨j, hj, h⟩ ↦ h ▸ h2 j hj)
+      (fun ⟨j, hj, h⟩ ↦ h ▸ h3 j hj)⟩⟩
 
 /-- The exchange coefficient algebra is contained in the full seed chart algebra. -/
 theorem exchangeCoefficientAlgebra_le_chartAlgebra (s : Seed c row u B)
@@ -459,14 +448,21 @@ theorem linearIndependent_zpow_coordinate (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (k : K) :
     LinearIndependent (s.exchangeCoefficientAlgebra S k).toSubsemiring
       (fun i : ℤ ↦ (↑(s.chart.monomial (Finsupp.single (row k) 1) ^ i) : B)) := by
-  apply s.chart.linearIndependent_zpow_monomial_of_injective (N := exchangeCoefficientExponents S k)
-  rintro ⟨a, n⟩ ⟨b, m⟩ h
-  have hnm : n = m := by
-    simpa [(mem_exchangeCoefficientExponents S k).mp a.property |>.2,
-      (mem_exchangeCoefficientExponents S k).mp b.property |>.2, zsmul_eq_mul] using
-      congrArg (fun p : I →₀ ℤ ↦ p (row k)) h
-  subst m
-  exact Prod.ext (Subtype.ext (add_right_cancel h)) rfl
+  rw [exchangeCoefficientAlgebra_def]
+  have hli : LinearIndependent (s.chart.subalgebra (exchangeCoefficientExponents S k))
+      (fun i : ℤ ↦ (↑(s.chart.monomial (Finsupp.single (row k) 1) ^ i) : B)) := by
+    apply s.chart.linearIndependent_zpow_monomial_of_injective
+    rintro ⟨a, n⟩ ⟨b, m⟩ h
+    have hnm : n = m := by
+      simpa [(mem_exchangeCoefficientExponents S k).mp a.property |>.2,
+        (mem_exchangeCoefficientExponents S k).mp b.property |>.2, zsmul_eq_mul] using
+        congrArg (fun p : I →₀ ℤ ↦ p (row k)) h
+    subst m
+    exact Prod.ext (Subtype.ext (add_right_cancel h)) rfl
+  exact hli.map_of_injective_injectiveₛ
+    (fun x ↦ ⟨x.val, Subalgebra.mem_toSubsemiring.mp x.property⟩) (AddMonoidHom.id B)
+    (fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h)) Function.injective_id
+    (fun r m ↦ by simp [Subalgebra.smul_def, Subsemiring.smul_def])
 
 end ExchangeCoefficient
 

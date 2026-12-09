@@ -76,8 +76,6 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
 * `Finsupp.apply_linearCombinationₛₗ`: a `σ`-semilinear map `f` sends `∑ᵢ lᵢ • vᵢ` to
   `∑ᵢ σ lᵢ • f vᵢ`.
 * `Finsupp.linearCombination_mapRange_algebraMap`: `∑ᵢ algebraMap R A θᵢ • vᵢ = ∑ᵢ θᵢ • vᵢ`.
-* `Finsupp.sum_mul_smul_eq_linearCombination_mul`: right multiplication of a finite linear
-  combination by an element of a ring or non-unital semiring.
 -/
 
 public section
@@ -333,16 +331,3 @@ theorem Finsupp.linearCombination_mapRange_algebraMap {α R A M : Type*} [CommSe
     (v : α → M) (θ : α →₀ R) :
     linearCombination A v (θ.mapRange (algebraMap R A) (map_zero _)) = linearCombination R v θ := by
   simp only [linearCombination_apply, sum_mapRange_index, zero_smul, implies_true, algebraMap_smul]
-
-/-- If `p i • v i = w i * b` on the support of `f`, then multiplying `linearCombination R w f` on
-the right by `b` equals the sum over any finset containing `f.support` with coefficients
-`f i * p i` and vectors `v i`. -/
-theorem Finsupp.sum_mul_smul_eq_linearCombination_mul {ι R A : Type*}
-    [Semiring R] [NonUnitalNonAssocSemiring A] [Module R A] [IsScalarTower R A A]
-    (f : ι →₀ R) (s : Finset ι) (hs : f.support ⊆ s) (p : ι → R) (v w : ι → A) (b : A)
-    (h : ∀ i ∈ f.support, p i • v i = w i * b) :
-    ∑ i ∈ s, (f i * p i) • v i = Finsupp.linearCombination R w f * b := by
-  rw [← Finset.sum_subset hs (fun i _ hi ↦ by simp [Finsupp.notMem_support_iff.mp hi]),
-    Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [mul_smul, h i hi, smul_mul_assoc]

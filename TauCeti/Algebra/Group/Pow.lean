@@ -36,8 +36,8 @@ import TauCeti.Data.Nat.Periodic.Basic
   times the first factor gives consecutive monomial exponents.
 * `TauCeti.eq_mul_zpow_sub_iff_mul_zpow_eq`: in a group, `a = b * h ^ (n - m)` if and only if
   `a * h ^ m = b * h ^ n`.
-* `TauCeti.pow_mul_pow_mul_zpow`: shifting an ordered power product by an integer power
-  of the right factor pulls the inverse power of the left factor outside.
+* `TauCeti.zpow_sub_mul_zpow_sub_mul_zpow`: shifting an ordered integer-power product by an
+  integer power of the right factor pulls the inverse power of the left factor outside.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
@@ -178,12 +178,10 @@ theorem eq_one_of_pow_pow_eq_one {p k : ℕ} {m : M}
     rw [← pow_mul, ← pow_succ]
     exact hk
 
-/-- Shifting an ordered power product `a ^ (N - i).toNat * b ^ (N - i).toNat` by `b ^ i`
-when `i ≤ N` pulls `a ^ (-i)` to the left of `a ^ N * b ^ N`. -/
-theorem pow_mul_pow_mul_zpow {G : Type*} [Group G] (a b : G) {N : ℕ} {i : ℤ} (hi : i ≤ N) :
-    (a ^ (N - i).toNat * b ^ (N - i).toNat) * b ^ i = a ^ (-i) * (a ^ N * b ^ N) := by
-  have hd : 0 ≤ (N : ℤ) - i := by omega
-  simp only [← zpow_natCast, Int.toNat_of_nonneg hd]
+/-- Shifting an ordered integer-power product `a ^ (N - i) * b ^ (N - i)` by `b ^ i`
+pulls `a ^ (-i)` to the left of `a ^ N * b ^ N`. -/
+theorem zpow_sub_mul_zpow_sub_mul_zpow {G : Type*} [Group G] (a b : G) (N i : ℤ) :
+    (a ^ (N - i) * b ^ (N - i)) * b ^ i = a ^ (-i) * (a ^ N * b ^ N) := by
   group
 
 end TauCeti

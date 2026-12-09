@@ -40,11 +40,9 @@ variable [DecidableEq K] {s t : Seed c row u B} {k : K}
 /-- A mutation preserves the coefficient algebra outside the mutated coordinate. -/
 theorem IsMutation.exchangeCoefficientAlgebra_eq (h : s.IsMutation k t) :
     t.exchangeCoefficientAlgebra S k = s.exchangeCoefficientAlgebra S k := by
-  rw [exchangeCoefficientAlgebra_eq_adjoin, exchangeCoefficientAlgebra_eq_adjoin]
-  congr 1
-  exact Set.image_congr fun a ha ↦
-    congrArg Units.val
-      (h.monomial_eq_of_apply_eq_zero ((mem_exchangeCoefficientExponents S k).mp ha).2)
+  rw [exchangeCoefficientAlgebra_def, exchangeCoefficientAlgebra_def]
+  exact h.subalgebra_eq_of_apply_eq_zero (exchangeCoefficientExponents S k) fun _ ha ↦
+    ((mem_exchangeCoefficientExponents S k).mp ha).2
 
 omit [DecidableEq K] in
 /-- The right exchange numerator belongs to the coefficient algebra outside the mutated
