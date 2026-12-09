@@ -124,6 +124,13 @@ theorem smulCommutator_eq_lie (a : A) (D : Module.End R N) :
   ext x
   simp [Ring.lie_def]
 
+/-- For an `R`-linear endomorphism `D` of a commutative `R`-algebra `B`, the commutator
+`smulCommutator R a D = [D, a]` is `-⁅a, D⁆`, for left multiplication `LinearMap.mulLeft R a`. -/
+theorem smulCommutator_eq_neg_lie_mulLeft {B : Type*} [CommRing B] [Algebra R B] (a : B)
+    (D : Module.End R B) : smulCommutator R a D = -⁅LinearMap.mulLeft R a, D⁆ := by
+  ext x
+  simp [Ring.lie_def]
+
 theorem apply_smul_eq_smulCommutator_add (a : A) (D : M →ₗ[R] N) (x : M) :
     D (a • x) = smulCommutator R a D x + a • D x := by
   simp
@@ -520,6 +527,23 @@ theorem mem_differentialOperators_of_intertwining {ι : Type*} {B M' N' : ι →
     simp [hD, LinearMap.map_smulₛₗ]
 
 end
+
+section Neg
+
+variable {R A M N : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
+  [AddCommMonoid M] [Module A M] [Module R M] [IsScalarTower R A M]
+  [AddCommGroup N] [Module A N] [Module R N] [IsScalarTower R A N]
+
+/-- The commutator with `-a` is the negative of the commutator with `a`. -/
+theorem smulCommutator_neg (a : A) :
+    smulCommutator R (-a) = -(smulCommutator R a : Module.End R (M →ₗ[R] N)) := by
+  ext D x
+  have h : D (-a • x) = -D (a • x) :=
+    eq_neg_of_add_eq_zero_left (by rw [← map_add, ← add_smul, neg_add_cancel, zero_smul, map_zero])
+  simp only [smulCommutator_apply_apply, LinearMap.neg_apply, h, neg_smul]
+  abel
+
+end Neg
 
 /-! ### Sandwiching between intertwining maps -/
 

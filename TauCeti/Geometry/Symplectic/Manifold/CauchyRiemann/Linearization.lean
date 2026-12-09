@@ -298,7 +298,7 @@ theorem normalizedManifoldCauchyRiemannLinearization_smul (J : SmoothAlmostCompl
       c • normalizedManifoldCauchyRiemannLinearization f J ξ x := by
   have h : Manifold.sectionCoord ℝ (F := E) f (c • ξ) (f x) =
       c • Manifold.sectionCoord ℝ (F := E) f ξ (f x) :=
-    Manifold.sectionCoord_const_smul _ _ _ _
+    congrFun (map_smul (Manifold.sectionCoord ℝ (F := E) f) c ξ) (f x)
   rw [normalizedManifoldCauchyRiemannLinearization, normalizedManifoldCauchyRiemannLinearization, h,
     Pi.smul_comp, normalizedCauchyRiemannLinearization_smul, comp_smul]
 
@@ -328,11 +328,11 @@ theorem normalizedManifoldCauchyRiemannLinearization_add (J : SmoothAlmostComple
       (fun y ↦ TotalSpace.mk' E (E := V) y (ζ y)) x) :
       DifferentiableAt ℝ (Manifold.sectionCoord ℝ (F := E) f ζ (f x) ∘
         (extChartAt 𝓘(ℝ, ℂ) x).symm) (extChartAt 𝓘(ℝ, ℂ) x x) :=
-    (Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback (f : C(S, N)) hζ
+    (Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback f.toContinuousMap hζ
       ).differentiableAt_comp_extChartAt_symm
   have h : Manifold.sectionCoord ℝ (F := E) f (ξ + η) (f x) =
       Manifold.sectionCoord ℝ (F := E) f ξ (f x) + Manifold.sectionCoord ℝ (F := E) f η (f x) :=
-    Manifold.sectionCoord_add _ _ _ _
+    congrFun (map_add (Manifold.sectionCoord ℝ (F := E) f) ξ η) (f x)
   rw [normalizedManifoldCauchyRiemannLinearization, normalizedManifoldCauchyRiemannLinearization,
     normalizedManifoldCauchyRiemannLinearization, h, Pi.add_comp,
     normalizedCauchyRiemannLinearization_add _ _ _ _ _ _ (hd hξ) (hd hη), comp_add]
@@ -355,7 +355,7 @@ theorem normalizedManifoldCauchyRiemannLinearization_fun_smul
         J.toEndomorphism (f x) (mvfderiv 𝓘(ℝ, ℂ) g x v • J.toEndomorphism (f x) (ξ x))) := by
   have hdξ : DifferentiableAt ℝ (Manifold.sectionCoord ℝ (F := E) f ξ (f x) ∘
       (extChartAt 𝓘(ℝ, ℂ) x).symm) (extChartAt 𝓘(ℝ, ℂ) x x) :=
-    (Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback (f : C(S, N)) hξ
+    (Manifold.mdifferentiableAt_sectionCoord_of_mdifferentiableAt_pullback f.toContinuousMap hξ
       ).differentiableAt_comp_extChartAt_symm
   have hsec : Manifold.sectionCoord ℝ (F := E) f (fun y ↦ g y • ξ y) (f x) ∘
       (extChartAt 𝓘(ℝ, ℂ) x).symm = fun z ↦ (g ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm) z •

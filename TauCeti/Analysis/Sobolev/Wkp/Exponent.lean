@@ -182,7 +182,8 @@ theorem ofExponentLEL_injective (hpq : p ≤ q) (k : ℕ) :
 /-- At first order, lowering the exponent is the first-order inclusion. -/
 @[simp]
 theorem ofExponentLEL_one (hpq : p ≤ q) :
-    ofExponentLEL (mu := mu) (Omega := Omega) hpq 1 = W1p.ofExponentLEL hpq :=
+    ofExponentLEL (mu := mu) (Omega := Omega) hpq 1 =
+      W1p.ofExponentLEL (mu := mu) (Omega := Omega) hpq :=
   ContinuousLinearMap.ext fun u => (W1p.ofExponentLEL_apply hpq u).symm
 
 /-- At order zero, lowering the exponent is the `Lᵖ` inclusion. -/

@@ -49,6 +49,8 @@ follow from the exact homotopy sequence of the pair `(C, Xⁿ)`.
 * `TauCeti.injective_homotopyGroupMap_skeletonLT`: `π_k(Xⁿ, a) → π_k(C, a)` is injective for
   `k < n`.
 * `TauCeti.isNConnected_inclusion_skeletonLT`: the inclusion `Xⁿ ↪ C` is an `n`-connected map.
+* `TauCeti.isNConnected_of_range_eq_skeletonLT`: an embedding onto the `n`-skeleton of a CW
+  structure on the whole space is `n`-connected.
 
 ## References
 
@@ -86,7 +88,7 @@ theorem subsingleton_relHomotopyGroup_skeletonLT {N : Type v} [Finite N] (hN : N
     rw [finrank_fintype_fun_eq_card, Fintype.card_option, ← Nat.card_eq_fintype_card]
     omega
   let f : C(closedBall (0 : Option N → ℝ) 1, C) :=
-    (p.val : C(I × (I^N), C)).comp (e.symm : C(closedBall (0 : Option N → ℝ) 1, I × (I^N)))
+    (p.val : C(I × (I^N), C)).comp e.symm.toContinuousMap
   obtain ⟨g, ⟨H⟩, hg⟩ := exists_homotopicRel_skeletonLT_finrank (C := C)
     (isCompact_closedBall (0 : Option N → ℝ) 1) hdim f
   have hfe (y : I × (I^N)) : f (e y) = p.val y := congrArg p.val (e.symm_apply_apply y)
@@ -96,9 +98,9 @@ theorem subsingleton_relHomotopyGroup_skeletonLT {N : Type v} [Finite N] (hN : N
     obtain ⟨b, hb⟩ := RelGenLoop.mapsTo_prodBoundary p.property hy
     rw [hfe, ← SetLike.mem_coe, hA, ← hb]
     exact b.property
-  refine ⟨g.comp (e : C(I × (I^N), closedBall (0 : Option N → ℝ) 1)),
+  refine ⟨g.comp e.toContinuousMap,
     ⟨{ toHomotopy := (H.toHomotopy.compContinuousMap
-          (e : C(I × (I^N), closedBall (0 : Option N → ℝ) 1))).cast
+          e.toContinuousMap).cast
           (ContinuousMap.ext fun y ↦ hfe y) rfl
        prop' t y hy := ?_ }⟩, fun y ↦ ⟨⟨_, hA ▸ hg (e y)⟩, rfl⟩⟩
   exact (H.prop t (e y) (hbd hy)).trans (hfe y)
@@ -165,5 +167,23 @@ theorem isNConnected_inclusion_skeletonLT (hA : (skeletonLT C (n + 1) : Set X) =
   exists_joined := exists_joined_skeletonLT hA hAC
   injective k hk := injective_homotopyGroupMap_skeletonLT (by simpa using hk) hA hAC
   surjective k hk := surjective_homotopyGroupMap_skeletonLT (by simpa using hk) hA hAC
+
+/-- **An embedding onto the `n`-skeleton is `n`-connected.** If a CW structure `C`, relative to
+`D`, fills the whole space `X`, and an embedding `f : Z → X` maps onto its `n`-skeleton
+`skeletonLT C (n + 1)`, then `f` is an `n`-connected map: up to homeomorphisms of the source and of
+the target it is the inclusion of the skeleton. -/
+theorem isNConnected_of_range_eq_skeletonLT {Z : Type u} [TopologicalSpace Z] {f : C(Z, X)}
+    (hf : IsEmbedding f) (hC : C = univ) (hA : range f = skeletonLT C (n + 1)) :
+    f.IsNConnected n := by
+  subst hC
+  let e : Z ≃ₜ (skeletonLT (univ : Set X) (n + 1) : Set X) :=
+    hf.toHomeomorph.trans (Homeomorph.setCongr hA)
+  have hfe : f = (Homeomorph.Set.univ X).toContinuousMap.comp
+      ((ContinuousMap.inclusion (subset_univ _)).comp e.toContinuousMap) := by
+    ext z
+    rfl
+  rw [hfe, (Homeomorph.Set.univ X).isWeakHomotopyEquivalence.isNConnected_comp_iff,
+    e.isWeakHomotopyEquivalence.isNConnected_comp_iff']
+  exact isNConnected_inclusion_skeletonLT rfl (subset_univ _)
 
 end TauCeti

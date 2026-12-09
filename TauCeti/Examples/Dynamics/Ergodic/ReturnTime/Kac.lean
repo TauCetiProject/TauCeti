@@ -49,10 +49,6 @@ theorem integral_positiveReturnTime_id_unit :
   refine ⟨h, ?_⟩
   simp [h]
 
-/-- Each point has mass `1 / 2` under the fair bit. -/
-theorem fairBit_singleton (b : Bool) : fairBit {b} = 2⁻¹ := by
-  simp
-
 /-- The flip `not` of `Bool` as a measurable equivalence. -/
 def boolFlip : Bool ≃ᵐ Bool :=
   MeasurableEquiv.ofInvolutive not Bool.involutive_not measurable_from_top

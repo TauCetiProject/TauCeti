@@ -208,7 +208,7 @@ section AssociatedGraded
 /-- The degree-`a` component of a chain for the Alexander grading of `CFK⁻`. -/
 private noncomputable def topPart (a : ℤ) (c : H.Generator →₀ (ZMod 2)[X]) :
     H.Generator →₀ (ZMod 2)[X] :=
-  DirectSum.decompose (H.monomialGrading fun x k => A x - k).piece c a
+  DirectSum.decompose (monomialGrading (ZMod 2) fun x k => A x - k).piece c a
 
 private theorem coeff_topPart (a : ℤ) (c : H.Generator →₀ (ZMod 2)[X]) (x : H.Generator)
     (k : ℕ) : (topPart (A := A) a c x).coeff k = if A x - k = a then (c x).coeff k else 0 :=

@@ -116,7 +116,7 @@ theorem integral_image_affine (L : V →ₗ[ℝ] V) (p : V) (f : V → E) (s : S
         Measure.addHaar_image_linearMap, hdet, abs_zero, ENNReal.ofReal_zero, zero_mul]
     simp [setIntegral_measure_zero _ hnull, hdet]
   obtain ⟨L, rfl⟩ := exists_continuousLinearEquiv_of_det_ne_zero hdet
-  simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
   let e := L.toHomeomorph.toMeasurableEquiv.trans (MeasurableEquiv.addLeft p)
   have he : ⇑e = (fun x ↦ p + L x) := by
     simp only [e, MeasurableEquiv.coe_trans, MeasurableEquiv.coe_addLeft,
@@ -228,7 +228,7 @@ theorem setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one {ι E : Type*} [Fintype
       ext i
       simp [L]
     have h := LinearMap.integral_image_affine (L : (ι → ℝ) →ₗ[ℝ] ι → ℝ) a f (Icc 0 1) volume
-    simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at h
+    simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at h
     rw [himg, hdet, integral_smul] at h
     simpa only [hfun] using h
 

@@ -280,6 +280,14 @@ theorem weightRotation_injective (θ : ι → ℝ) : Function.Injective (weightR
     simpa only [← ContinuousLinearMap.comp_apply, ← weightRotation_add, neg_add_cancel,
       weightRotation_zero, ContinuousLinearMap.id_apply] using congrArg (weightRotation (-θ)) h
 
+/-- The standard symplectic form `ω = Σ dq_j ∧ dp_j` of `ℂ^ι = ℝ^ι × ℝ^ι` in coordinates:
+`ω(a, b) = Σ_j (a_{q,j} b_{p,j} - a_{p,j} b_{q,j})`. -/
+theorem stdSymplecticForm_euclideanSpace_apply (a b : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
+    stdSymplecticForm a b = ∑ j, (a.1 j * b.2 j - a.2 j * b.1 j) := by
+  simp only [stdSymplecticForm_apply, PiLp.inner_apply, RCLike.inner_apply, conj_trivial,
+    ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun j _ ↦ by ring
+
 /-- Rotations preserve the standard symplectic form. -/
 theorem stdSymplecticForm_weightRotation (θ : ι → ℝ)
     (x y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
@@ -776,7 +784,7 @@ theorem finrank_range_weightInfinitesimalAction (α : ι → StrongDual ℝ 𝔱
       -((weightInfinitesimalAction α x).dualMap ∘ₗ D.toLinearMap) := by
     refine LinearMap.ext fun v ↦ LinearMap.ext fun ξ ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.neg_apply, LinearMap.dualMap_apply,
-      LinearEquiv.coe_coe, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
+      LinearEquiv.coe_toLinearMap, LinearMap.BilinForm.toDual_def, ContinuousLinearMap.coeLM_apply,
       ContinuousLinearMap.coe_coe, D, J]
     rw [← stdSymplecticForm_weightInfinitesimalAction, ← SymplecticForm.neg_eq]
   rw [← range_fderiv_weightMomentMap, (Submodule.equivMapOfInjective J hJ _).finrank_eq,

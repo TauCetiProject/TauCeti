@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import TauCeti.Probability.Independence.Integration
 
 /-!
 # Conditioning a function of a known and an independent variable
@@ -28,19 +29,34 @@ The proof checks the defining property on each event `A` of `m`: restricted to `
 of `X` and `Y` is the product of the restricted law of `X` and the law of `Y`, and Fubini's
 theorem integrates `Y` out first.
 
+Information independent of what is already known cannot improve a prediction: let `m₁` and `m₂`
+be sub-σ-algebras of the ambient σ-algebra that are independent under `μ`, and let `m ≤ m₁`. If
+`f` is known to `m₁`, then `E[f | m ⊔ m₂] = E[f | m]` `μ`-almost everywhere. No finiteness of `μ`
+is assumed. The proof compares set integrals over the π-system of intersections generating
+`m ⊔ m₂` (`ProbabilityTheory.Indep.setIntegral_eq_of_measurableSet_sup`). The analogue for
+relative conditional expectations is `TauCeti.IsRelativeCondExp.sup_of_indep`, in a separate
+module.
+
 ## Main declarations
 
 * `TauCeti.Probability.map_restrict_prodMk_eq_prod_of_indep`: on an event of `m`, the joint law
   of `X` and `Y` is a product measure.
 * `TauCeti.Probability.condExp_comp_prodMk_ae_eq_integral_of_indep`: the conditional expectation
   of `f (X, Y)` given `m`.
+* `TauCeti.Probability.integral_comp_prodMk_eq_integral_integral_of_indep`: its expectation,
+  with `Y` integrated out first.
 * `ProbabilityTheory.Indep.condExp_eq_of_le_of_stronglyMeasurable_sup`: extra information
   independent of the future does not change the conditional prediction of a past/future observable.
+* `ProbabilityTheory.Indep.condExp_sup_eq`: **adjoining independent information.** For
+  sub-σ-algebras `m ≤ m₁` and `m₂` of the ambient σ-algebra with `m₁` and `m₂` independent, if
+  `f` is known to `m₁`, then `μ[f | m ⊔ m₂] = μ[f | m]` `μ`-almost everywhere.
 
 ## References
 
 * S. E. Shreve, *Stochastic Calculus for Finance II: Continuous-Time Models*, Springer, 2004,
   Lemma 2.3.4 (the Independence Lemma).
+* D. Williams, *Probability with Martingales*, Cambridge University Press, 1991, §9.7(k)
+  (dropping an independent σ-algebra from the conditioning).
 -/
 
 public section
@@ -95,6 +111,16 @@ theorem condExp_comp_prodMk_ae_eq_integral_of_indep (hm : m ≤ mΩ) (hX : Measu
     (fun A hA _ ↦ (key A hA).1) (fun A hA _ ↦ (key A hA).2)
     (hg.comp_measurable hX).aestronglyMeasurable).symm
 
+/-- **Integrating out an independent variable.** If `X` is `m`-measurable and `Y` is independent
+of `m`, the expectation of `f (X, Y)` is the expectation of `y ↦ f (X ω, y)` integrated against
+the law of `Y`. -/
+theorem integral_comp_prodMk_eq_integral_integral_of_indep (hm : m ≤ mΩ) (hX : Measurable[m] X)
+    (hY : Measurable Y) (hindep : Indep (mβ.comap Y) m μ) {f : α × β → E}
+    (hf : StronglyMeasurable f) (hint : Integrable (fun ω ↦ f (X ω, Y ω)) μ) :
+    ∫ ω, f (X ω, Y ω) ∂μ = ∫ ω, ∫ y, f (X ω, y) ∂(μ.map Y) ∂μ := by
+  rw [← integral_condExp hm,
+    integral_congr_ae (condExp_comp_prodMk_ae_eq_integral_of_indep hm hX hY hindep hf hint)]
+
 end TauCeti.Probability
 
 namespace ProbabilityTheory.Indep
@@ -127,5 +153,37 @@ theorem condExp_eq_of_le_of_stronglyMeasurable_sup (h : Indep m₂ m₃ μ)
     (by simpa using indep_of_indep_of_le_left h h₁₂ |>.symm) hg
     (by simpa only [Function.comp_def, id_eq] using hint)
   exact hbig.trans hsmall.symm
+
+end ProbabilityTheory.Indep
+
+namespace ProbabilityTheory.Indep
+
+variable {Ω E : Type*} {m m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+open scoped ENNReal in
+/-- **Adjoining independent information.** Let `m₁` and `m₂` be sub-σ-algebras of the ambient
+σ-algebra that are independent under `μ`, let `m ≤ m₁`, and let `f` be almost everywhere strongly
+`m₁`-measurable. Then conditioning `f` on `m ⊔ m₂` gives `μ`-almost everywhere the same result as
+conditioning on `m`. One may take `m₁ = σ(f₀) ⊔ m` for a strongly measurable representative `f₀`
+of `f`. The measure `μ` need not be finite: if it has infinite total mass, an integrable `f`
+vanishes almost everywhere (`ProbabilityTheory.Indep.ae_eq_zero_of_measure_univ_eq_top`). -/
+theorem condExp_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (h₁ : m₁ ≤ mΩ) (h₂ : m₂ ≤ mΩ)
+    {f : Ω → E} (hf : AEStronglyMeasurable[m₁] f μ) :
+    μ[f | m ⊔ m₂] =ᵐ[μ] μ[f | m] := by
+  by_cases hint : Integrable f μ
+  swap
+  · simp only [condExp_of_not_integrable hint, Filter.EventuallyEq.rfl]
+  by_cases hμ : μ Set.univ = ∞
+  · have hf0 := h.ae_eq_zero_of_measure_univ_eq_top hμ hint hf
+    exact (condExp_congr_ae hf0).trans (by simp only [condExp_zero, Filter.EventuallyEq.rfl])
+      |>.trans (condExp_congr_ae hf0).symm
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.2 hμ⟩
+  refine (ae_eq_condExp_of_forall_setIntegral_eq (sup_le (hm.trans h₁) h₂) hint
+    (fun _ _ _ ↦ integrable_condExp.integrableOn) (fun s hs _ ↦ ?_)
+    (stronglyMeasurable_condExp.aestronglyMeasurable.mono le_sup_left)).symm
+  exact h.setIntegral_eq_of_measurableSet_sup hm h₁ h₂ integrable_condExp hint
+    (stronglyMeasurable_condExp.aestronglyMeasurable.mono hm) hf
+    (fun t ht ↦ setIntegral_condExp (hm.trans h₁) hint ht) hs
 
 end ProbabilityTheory.Indep

@@ -62,6 +62,56 @@ variable {D₁ : ImplicitDoubleCategory.{s₁} O₁ H₁ V₁}
   {D₂ : ImplicitDoubleCategory.{s₂} O₂ H₂ V₂}
   {D₃ : ImplicitDoubleCategory.{s₃} O₃ H₃ V₃}
 
+section OfUniqueCells
+
+variable
+    [∀ (a b c d : O₂) (p : @Quiver.Path O₂ H₂ a b) (q : @Quiver.Path O₂ H₂ c d)
+      (l : @Quiver.Path O₂ V₂ a c) (r : @Quiver.Path O₂ V₂ b d), Unique (D₂.Cell p q l r)]
+    (obj : O₁ → O₂)
+    (hGen : ∀ {a b : O₁}, @Quiver.Hom O₁ H₁ a b → @Quiver.Hom O₂ H₂ (obj a) (obj b))
+    (vGen : ∀ {a b : O₁}, @Quiver.Hom O₁ V₁ a b → @Quiver.Hom O₂ V₂ (obj a) (obj b))
+
+/-- Generator maps into an implicit double category with a unique cell on each boundary
+extend to an implicit double functor. Its body is exposed so object and generator maps
+compute in dependent boundary types. -/
+@[expose]
+noncomputable def ofUniqueCells :
+    ImplicitDoubleFunctor D₁ D₂ where
+  obj := obj
+  hMap := fun {a b} p ↦ @Prefunctor.mapPath O₁ H₁ O₂ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen) a b p
+  hMap_id := fun a ↦ @Prefunctor.mapPath_nil O₁ H₁ O₂ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen) a
+  hMap_comp := fun {a b c} p q ↦
+    @Prefunctor.mapPath_comp O₁ H₁ O₂ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen) a b p c q
+  vMap := fun {a b} p ↦ @Prefunctor.mapPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a b p
+  vMap_id := fun a ↦ @Prefunctor.mapPath_nil O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a
+  vMap_comp := fun {a b c} p q ↦
+    @Prefunctor.mapPath_comp O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a b p c q
+  map _ := default
+  map_hId _ := Subsingleton.elim _ _
+  map_vId _ := Subsingleton.elim _ _
+  map_hComp _ _ := Subsingleton.elim _ _
+  map_vComp _ _ := Subsingleton.elim _ _
+  hGenerator := hGen
+  vGenerator := vGen
+  hMap_toPath := fun {a b} f ↦
+    @Prefunctor.mapPath_toPath O₁ H₁ O₂ H₂ (@Prefunctor.mk O₁ H₁ O₂ H₂ obj hGen) a b f
+  vMap_toPath := fun {a b} f ↦
+    @Prefunctor.mapPath_toPath O₁ V₁ O₂ V₂ (@Prefunctor.mk O₁ V₁ O₂ V₂ obj vGen) a b f
+
+@[simp]
+theorem ofUniqueCells_obj (a : O₁) :
+    (ofUniqueCells (D₁ := D₁) (D₂ := D₂) obj hGen vGen).obj a = obj a := (rfl)
+
+@[simp]
+theorem ofUniqueCells_hGenerator {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+    (ofUniqueCells (D₁ := D₁) (D₂ := D₂) obj hGen vGen).hGenerator f = hGen f := (rfl)
+
+@[simp]
+theorem ofUniqueCells_vGenerator {a b : O₁} (f : @Quiver.Hom O₁ V₁ a b) :
+    (ofUniqueCells (D₁ := D₁) (D₂ := D₂) obj hGen vGen).vGenerator f = vGen f := (rfl)
+
+end OfUniqueCells
+
 /-- The prefunctor on horizontal generating quivers. -/
 abbrev hPrefunctor (F : ImplicitDoubleFunctor D₁ D₂) : @Prefunctor O₁ H₁ O₂ H₂ :=
   @Prefunctor.mk O₁ H₁ O₂ H₂ F.obj (fun {_ _} f ↦ F.hGenerator f)

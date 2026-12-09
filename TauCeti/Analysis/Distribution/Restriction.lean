@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.SmulLeft
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
 # Restriction of distributions to open subsets
@@ -22,9 +23,13 @@ property is `Distribution.existsUnique_gluing`.
 * `Distribution.restrictCLM`: the restriction `T|_{Ω'}`, with `Distribution.restrictCLM_apply`.
 * `Distribution.restrictCLM_self`, `Distribution.restrictCLM_restrictCLM`: restriction to `Ω`
   itself is the identity, and restrictions compose.
+* `Distribution.restrictCLM_smul`: restriction commutes with scalars acting on the values, such
+  as complex scalars on complex-valued distributions.
 * `Distribution.restrictCLM_smulLeftCLM`, `Distribution.restrictCLM_smulLeftCLMOfContDiffOn`,
   `Distribution.mapCLM_restrictCLM`: restriction commutes with multiplication by smooth functions,
   also by functions smooth on `Ω` only, and with continuous linear maps of the values.
+* `Distribution.restrictCLM_cutoffCLM_of_eqOn_one`: the distribution `φ ↦ T (g φ)` agrees with
+  `T` on an open set where `g = 1`.
 * `Distribution.complexPairing_restrictCLM`: the pairing of `T|_{Ω'}` with a complex test function.
 * `Distribution.exists_opens_le_mem_restrictCLM_eq_zero_of_notMem_dsupport`: a distribution
   restricts to zero on a neighbourhood of each point outside its support.
@@ -75,6 +80,14 @@ theorem restrictCLM_restrictCLM (h₁ : Ω'' ≤ Ω') (h₂ : Ω' ≤ Ω) (T : �
   ext x
   simp [h₁, h₂, h₁.trans h₂]
 
+/-- Restriction commutes with multiplication by scalars acting on the values. -/
+@[simp]
+theorem restrictCLM_smul {𝕜 : Type*} [Monoid 𝕜] [DistribMulAction 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+    [ContinuousConstSMul 𝕜 F] (c : 𝕜) (T : 𝓓'^{n}(Ω, F)) :
+    (restrictCLM (c • T) : 𝓓'^{n}(Ω', F)) = c • restrictCLM T := by
+  ext φ
+  simp
+
 /-- Restriction commutes with multiplication by a smooth function. -/
 @[simp]
 theorem restrictCLM_smulLeftCLM {g : E → ℝ} (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, F)) :
@@ -91,6 +104,23 @@ theorem restrictCLM_smulLeftCLMOfContDiffOn [FiniteDimensional ℝ E] {g : E →
   ext φ
   simp [h]
 
+/-- If `g` is one on an open set `V ≤ Ω'`, the distribution `φ ↦ T (g φ)` on `Ω'`
+(`Distribution.cutoffCLM`) restricts to `V` as `T` does. For a test function `g` on `Ω` and
+`Ω' = ⊤`: the extension by zero of `g T` agrees with `T` on every open set where `g = 1`. -/
+theorem restrictCLM_cutoffCLM_of_eqOn_one {V : Opens E} {g : E → ℝ} (hg : ContDiff ℝ n g)
+    (hgΩ : tsupport g ∩ Ω' ⊆ Ω) (hgV : EqOn g 1 V) (hVΩ' : V ≤ Ω') (T : 𝓓'^{n}(Ω, F)) :
+    (restrictCLM (cutoffCLM hg hgΩ T) : 𝓓'^{n}(V, F)) = restrictCLM T := by
+  -- `V` lies in the support of `g`, hence in `Ω`.
+  have hVΩ : V ≤ Ω := fun x hx ↦
+    hgΩ ⟨subset_tsupport g (by simp [hgV hx]), hVΩ' hx⟩
+  ext φ
+  simp only [restrictCLM_apply, cutoffCLM_apply]
+  congr 1
+  ext x
+  by_cases hx : x ∈ V
+  · simp [hVΩ, hVΩ', hgV hx]
+  · simp [hVΩ, hVΩ', image_eq_zero_of_notMem_tsupport fun h ↦ hx (φ.tsupport_subset h)]
+
 /-- Restriction commutes with applying a continuous linear map to the values. -/
 @[simp]
 theorem mapCLM_restrictCLM {F' : Type*} [AddCommGroup F'] [Module ℝ F'] [TopologicalSpace F']
@@ -104,12 +134,7 @@ as `T` with the extension of `ψ` by zero. -/
 @[simp]
 theorem complexPairing_restrictCLM (T : 𝓓'^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(Ω', ℂ)) :
     (restrictCLM T).complexPairing ψ = T.complexPairing (TestFunction.monoCLM ℝ ψ) := by
-  have hpart (L : ℂ →L[ℝ] ℝ) :
-      TestFunction.postcompCLM (𝕜 := ℝ) L (TestFunction.monoCLM ℝ ψ : 𝓓^{n}(Ω, ℂ)) =
-        TestFunction.monoCLM ℝ (TestFunction.postcompCLM (𝕜 := ℝ) L ψ) := by
-    ext x
-    by_cases h : Ω' ≤ Ω <;> simp [h]
-  simp [complexPairing_apply, hpart]
+  simp [complexPairing_apply, TestFunction.postcompCLM_monoCLM]
 
 /-- A distribution restricts to zero on an open neighbourhood `Ω' ≤ Ω` of each point of `Ω`
 outside its support. -/

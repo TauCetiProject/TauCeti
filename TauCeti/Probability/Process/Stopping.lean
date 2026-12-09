@@ -18,7 +18,12 @@ arguments and localizing sequences when augmenting a filtration. Finite suprema 
 the stopping-time property, as does gluing two stopping times along an event measurable in both
 stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in particular, restricting a
 stopping time to an event known at that time by setting it to `⊤` outside (`piecewise_top`) yields
-a stopping time.
+a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
+either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
+For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
+`{τ ≤ t}` at a natural time `t` are known at time `t`
+(`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
+`P(τ > t) = 1 - P(τ ≤ t)`.
 
 Stopping preserves path continuity, right continuity at each time, and the càdlàg property globally
 (`IsCadlag.stoppedProcess`), including when the stopping time is infinite. These pathwise facts
@@ -37,7 +42,10 @@ random times diverging to `⊤` converge in measure to the unstopped slice
 indistinguishability (`ProbabilityTheory.Indistinguishable.stoppedProcess`). Under a finite
 measure, truncating an almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic
 bound `T : ℝ≥0` yields an integrable finite approximation
-(`MeasureTheory.integrable_untopA_const_min`).
+(`MeasureTheory.integrable_untopA_const_min`). For a real sequence adapted to a discrete filtration,
+the event that its partial sums up to time `j` are at most a `𝒢 j`-measurable threshold lies in
+`𝒢 j` (`TauCeti.MeasureTheory.measurableSet_sum_range_le`), so stopping before these partial sums
+first exceed the threshold is predictable.
 -/
 
 public section
@@ -89,6 +97,42 @@ theorem piecewise_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
     IsStoppingTime ℱ (s.piecewise τ (fun _ ↦ ⊤)) :=
   hτ.piecewise (isStoppingTime_top ℱ) hs
     (hτ.measurableSpace_mono (isStoppingTime_top ℱ) (fun _ ↦ le_top) s hs)
+
+/-- For a stopping time with values in `WithTop ℕ`, the event `{τ = t}` is known at time `t`,
+with `t` cast to `WithTop ℕ` as a natural number. -/
+theorem measurableSet_eq_natCast {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℕ mΩ}
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime ℱ τ) (t : ℕ) :
+    MeasurableSet[ℱ t] {ω | τ ω = t} := by
+  simpa only [Nat.cast_withTop] using hτ.measurableSet_eq t
+
+/-- For a stopping time with values in `WithTop ℕ`, the event `{τ ≤ t}` is known at time `t`,
+with `t` cast to `WithTop ℕ` as a natural number. -/
+theorem measurableSet_le_natCast {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℕ mΩ}
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime ℱ τ) (t : ℕ) :
+    MeasurableSet[ℱ t] {ω | τ ω ≤ t} := by
+  simpa only [Nat.cast_withTop] using hτ.measurableSet_le t
+
+/-- Under a probability measure, the probability that a stopping time with values in `WithTop ℕ`
+has not occurred by time `t` is one minus the probability that it has. -/
+theorem measureReal_setOf_lt_eq_one_sub {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ℕ mΩ} {τ : Ω → WithTop ℕ} {μ : Measure Ω} [IsProbabilityMeasure μ]
+    (hτ : IsStoppingTime ℱ τ) (t : ℕ) :
+    μ.real {ω | ↑t < τ ω} = 1 - μ.real {ω | τ ω ≤ t} := by
+  rw [← probReal_compl_eq_one_sub (ℱ.le t _ (hτ.measurableSet_le_natCast t))]
+  congr 1
+  ext ω
+  simp [not_le]
+
+/-- If the σ-algebra of a filtration at time `i` is trivial, a stopping time is either at most `i`
+at every outcome or at no outcome. -/
+theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {i : ι}
+    (hi : ℱ i = ⊥) : (∀ ω, τ ω ≤ i) ∨ ∀ ω, ¬τ ω ≤ i := by
+  have h := hτ i
+  rw [hi, MeasurableSpace.measurableSet_bot_iff] at h
+  rcases h with h | h
+  · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
+  · exact Or.inl (Set.eq_univ_iff_forall.1 h)
 
 end IsStoppingTime
 
@@ -278,6 +322,23 @@ theorem integrable_untopA_const_min {Ω : Type*} {_ : MeasurableSpace Ω} {P : M
       exact WithTop.untopA_le (min_le_left _ _))
 
 end MeasureTheory
+
+namespace TauCeti.MeasureTheory
+
+open _root_.MeasureTheory Finset
+
+/-- For a real sequence `p` strongly adapted to a filtration `𝒢` indexed by `ℕ` and a
+`𝒢 j`-measurable `δ`, the event `{∑_{i ≤ j} p i ≤ δ}` lies in `𝒢 j`. For a threshold `δ` known at
+time `0`, the decision to keep the term `p j` in the sum stopped before its partial sums first
+exceed `δ` is thus known at time `j`. -/
+theorem measurableSet_sum_range_le {Ω : Type*} {m₀ : MeasurableSpace Ω} {𝒢 : Filtration ℕ m₀}
+    {p : ℕ → Ω → ℝ} (hp : StronglyAdapted 𝒢 p) {δ : Ω → ℝ} {j : ℕ}
+    (hδ : StronglyMeasurable[𝒢 j] δ) :
+    MeasurableSet[𝒢 j] {ω | ∑ i ∈ range (j + 1), p i ω ≤ δ ω} :=
+  measurableSet_le (Finset.measurable_fun_sum _ fun i hi ↦ (hp i).measurable.mono
+      (𝒢.mono (Nat.lt_succ_iff.1 (mem_range.1 hi))) le_rfl) hδ.measurable
+
+end TauCeti.MeasureTheory
 
 namespace ProbabilityTheory.Indistinguishable
 

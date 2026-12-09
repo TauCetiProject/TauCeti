@@ -9,7 +9,7 @@ public import Mathlib.Data.Matrix.Composition
 public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
-public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
@@ -133,9 +133,9 @@ include hd in
 /-- The isomorphisms `towerEquiv` commute with the differentials. -/
 private theorem d_towerEquiv (k j : ι) (x : C.X k) :
     (D.d k j).hom (towerEquiv β c e k x) = towerEquiv β c e j ((C.d k j).hom x) := by
-  have h := Basis.semilinearMap_comp_apply_of_toMatrix_eq (σ := RingHom.id F)
+  have h := LinearMap.toMatrix_eq_map_toMatrix_iff (σ := RingHom.id F)
     (f := (C.d k j).hom.restrictScalars F) (g := (D.d k j).hom)
-    (b := towerBasis β c k) (b' := e k) (c := towerBasis β c j) (c' := e j)
+    (b := towerBasis β c k) (b' := e k) (c := towerBasis β c j) (c' := e j) |>.1
     (by rw [toMatrix_d_eq_leftMulMatrix hd, toMatrix_towerBasis, RingHom.coe_id, Matrix.map_id]) x
   simpa [semilinearMap_towerBasis] using h
 
@@ -237,7 +237,7 @@ private theorem torsionBracket_towerBoundaryBasis {i j k : ι} (hi : cs.prev j =
         towerVec β c e j fun l ↦ (chosenBoundaryBasis C c i j l : C.X j) :=
       funext (coe_towerBoundaryBasis hd i j)
     simp only [Function.comp_apply, hb, append_towerVec j hn hnm,
-      semilinearMap_towerBasis, LinearEquiv.coe_coe, Equiv.symm_apply_apply, V]
+      semilinearMap_towerBasis, LinearEquiv.coe_toLinearMap, Equiv.symm_apply_apply, V]
   rw [torsionBracket_eq_det_append e _ _ _ _ _ _ _ hnm,
     torsionBracket_eq_det_append c _ _ _ _ _ _ _ hn,
     hfam, Basis.det_comp_semilinearMap, RingHom.id_apply, towerBasis, Basis.det_reindex,

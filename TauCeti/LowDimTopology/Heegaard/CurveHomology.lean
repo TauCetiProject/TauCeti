@@ -47,6 +47,10 @@ the class of a cycle in `α ∪ β`, nothing is lost for it.
 * `TauCeti.HeegaardRegionSystem.arcRelations`: boundaries of domains plus whole curves.
 * `TauCeti.HeegaardRegionSystem.CurveHomology`: the `1`-cycles modulo `arcRelations`, with
   its class map `CurveHomology.mk` and universal property `CurveHomology.lift`.
+* `TauCeti.HeegaardRegionSystem.CurveHomology.map`: the homomorphism of curve homology groups
+  induced by a map of `1`-chains preserving cycles and relations.
+* `TauCeti.HeegaardRegionSystem.CurveHomology.mapEquiv`: the identification of curve homology
+  groups induced by an identification of `1`-chains matching cycles and relations.
 * `TauCeti.HeegaardRegionSystem.IsConnectingChain`: a `1`-chain made of paths from `x` to `y`
   along `α` and from `y` to `x` along `β`.
 * `TauCeti.HeegaardRegionSystem.epsilon`: the class `ε(x, y)`.
@@ -239,6 +243,81 @@ theorem CurveHomology.lift_mk {A : Type*} [AddMonoid A] (f : H.arcCycles →+ A)
     (c : H.arcCycles) : CurveHomology.lift H f hf (CurveHomology.mk H c) = f c :=
   (rfl)
 
+section Map
+
+variable {n' : ℕ} {Point' : Type*} {Region' : Type*} {Basepoint' : Type*}
+  (H' : HeegaardRegionSystem n' Point' Region' Basepoint')
+  (f : (Point → ℤ) × (Point → ℤ) →+ (Point' → ℤ) × (Point' → ℤ))
+  (hcyc : ∀ c ∈ H.arcCycles, f c ∈ H'.arcCycles)
+  (hrel : ∀ c ∈ H.arcRelations, f c ∈ H'.arcRelations)
+
+/-- A homomorphism of `1`-chains carrying cycles to cycles and relations to relations, such as
+the map of chains induced by a move of diagrams, induces a homomorphism of curve homology
+groups. -/
+def CurveHomology.map : H.CurveHomology →+ H'.CurveHomology :=
+  CurveHomology.lift H ((CurveHomology.mk H').comp
+    ((f.comp H.arcCycles.subtype).codRestrict _ fun c => hcyc c c.property)) fun c hc =>
+    (CurveHomology.mk_eq_zero_iff H').mpr (hrel c hc)
+
+/-- The induced homomorphism sends the class of a cycle to the class of its image. -/
+@[simp]
+theorem CurveHomology.map_mk (c : H.arcCycles) :
+    CurveHomology.map H H' f hcyc hrel (CurveHomology.mk H c) =
+      CurveHomology.mk H' ⟨f c, hcyc c c.property⟩ :=
+  (rfl)
+
+/-- The induced homomorphism is injective when the map of chains reflects relations: a cycle
+whose image is a relation is a relation. -/
+theorem CurveHomology.map_injective
+    (hrefl : ∀ c ∈ H.arcCycles, f c ∈ H'.arcRelations → c ∈ H.arcRelations) :
+    Function.Injective (CurveHomology.map H H' f hcyc hrel) := by
+  rw [injective_iff_map_eq_zero]
+  intro a ha
+  obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective H a
+  rw [CurveHomology.map_mk, CurveHomology.mk_eq_zero_iff] at ha
+  exact (CurveHomology.mk_eq_zero_iff H).mpr (hrefl c c.property ha)
+
+end Map
+
+section MapEquiv
+
+variable {n' : ℕ} {Point' : Type*} {Region' : Type*} {Basepoint' : Type*}
+  (H' : HeegaardRegionSystem n' Point' Region' Basepoint')
+  (f : (Point → ℤ) × (Point → ℤ) ≃+ (Point' → ℤ) × (Point' → ℤ))
+  (hcyc : ∀ c, f c ∈ H'.arcCycles ↔ c ∈ H.arcCycles)
+  (hrel : ∀ c, f c ∈ H'.arcRelations ↔ c ∈ H.arcRelations)
+
+/-- An identification of `1`-chains matching the cycles and the relations of two diagrams, such as
+the reading of chains after reversing the orientations of some curves, induces an identification
+of their curve homology groups. -/
+def CurveHomology.mapEquiv : H.CurveHomology ≃+ H'.CurveHomology where
+  toFun := CurveHomology.map H H' f (fun c hc => (hcyc c).mpr hc) fun c hc => (hrel c).mpr hc
+  invFun := CurveHomology.map H' H f.symm.toAddMonoidHom
+    (fun _ hc => (hcyc _).mp (by simpa using hc)) fun _ hc => (hrel _).mp (by simpa using hc)
+  left_inv a := by
+    obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective H a
+    exact congrArg (CurveHomology.mk H) (Subtype.ext (f.symm_apply_apply c))
+  right_inv a := by
+    obtain ⟨c, rfl⟩ := CurveHomology.mk_surjective H' a
+    exact congrArg (CurveHomology.mk H') (Subtype.ext (f.apply_symm_apply c))
+  map_add' := map_add _
+
+/-- The identification sends the class of a cycle to the class of its image. -/
+@[simp]
+theorem CurveHomology.mapEquiv_mk (c : H.arcCycles) :
+    CurveHomology.mapEquiv H H' f hcyc hrel (CurveHomology.mk H c) =
+      CurveHomology.mk H' ⟨f c, (hcyc c).mpr c.property⟩ :=
+  (rfl)
+
+/-- The inverse identification sends the class of a cycle to the class of its preimage. -/
+@[simp]
+theorem CurveHomology.mapEquiv_symm_mk (c : H'.arcCycles) :
+    (CurveHomology.mapEquiv H H' f hcyc hrel).symm (CurveHomology.mk H' c) =
+      CurveHomology.mk H ⟨f.symm c, (hcyc _).mp (by simp)⟩ :=
+  (rfl)
+
+end MapEquiv
+
 end CurveHomology
 
 section ConnectingChain
@@ -297,6 +376,18 @@ theorem sub_mem_curveCycles (hc : H.IsConnectingChain x y c) (hd : H.IsConnectin
     c - d ∈ H.curveCycles := by
   rw [mem_curveCycles_iff]
   simp [hc.1, hc.2, hd.1, hd.2]
+
+/-- A domain whose boundary differs from a chain connecting `x` to `y` by a combination of whole
+curves connects `x` to `y`. -/
+theorem isDomainBetween_of_sub_mem_curveCycles (hc : H.IsConnectingChain x y c)
+    {D : Region → ℤ} (h : c - H.domainBoundary D ∈ H.curveCycles) : H.IsDomainBetween x y D := by
+  rw [mem_curveCycles_iff] at h
+  have h_alpha : H.alphaArcBoundary c.1 = H.alphaArcBoundary (H.domainBoundary D).1 :=
+    sub_eq_zero.mp (by simpa only [Prod.fst_sub, map_sub] using h.1)
+  have h_beta : H.betaArcBoundary c.2 = H.betaArcBoundary (H.domainBoundary D).2 :=
+    sub_eq_zero.mp (by simpa only [Prod.snd_sub, map_sub] using h.2)
+  apply isConnectingChain_domainBoundary_iff.mp
+  exact ⟨h_alpha.symm.trans hc.1, h_beta.symm.trans hc.2⟩
 
 end IsConnectingChain
 
@@ -359,14 +450,8 @@ theorem neg_epsilon (x y : H.Generator) : -H.epsilon x y = H.epsilon y x :=
 theorem epsilon_eq_zero_iff : H.epsilon x y = 0 ↔ ∃ D, H.IsDomainBetween x y D := by
   obtain ⟨c, hc⟩ := H.exists_isConnectingChain x y
   rw [hc.epsilon_eq, CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
-  refine exists_congr fun D => ⟨fun h => ?_, fun h => hc.sub_mem_curveCycles h.isConnectingChain⟩
-  rw [mem_curveCycles_iff] at h
-  have h_alpha : H.alphaArcBoundary c.1 = H.alphaArcBoundary (H.domainBoundary D).1 :=
-    sub_eq_zero.mp (by simpa only [Prod.fst_sub, map_sub] using h.1)
-  have h_beta : H.betaArcBoundary c.2 = H.betaArcBoundary (H.domainBoundary D).2 :=
-    sub_eq_zero.mp (by simpa only [Prod.snd_sub, map_sub] using h.2)
-  apply isConnectingChain_domainBoundary_iff.mp
-  exact ⟨h_alpha.symm.trans hc.1, h_beta.symm.trans hc.2⟩
+  exact exists_congr fun D =>
+    ⟨hc.isDomainBetween_of_sub_mem_curveCycles, fun h => hc.sub_mem_curveCycles h.isConnectingChain⟩
 
 /-- If a domain connects `x` to `y`, then `ε(x, y) = 0`. -/
 theorem IsDomainBetween.epsilon_eq_zero {D : Region → ℤ} (hD : H.IsDomainBetween x y D) :

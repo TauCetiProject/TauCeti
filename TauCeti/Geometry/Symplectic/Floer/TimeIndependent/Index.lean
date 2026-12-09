@@ -16,7 +16,6 @@ import TauCeti.Analysis.ODE.EnergyEstimate.Index
 import TauCeti.Analysis.Normed.Operator.MethodOfContinuity
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
-import TauCeti.Geometry.Symplectic.Complex.Module.Exp
 import TauCeti.Geometry.Symplectic.Hamiltonian.Basic
 
 /-!
@@ -53,8 +52,8 @@ the Fredholm equivalence and the equality of indices are proved in a unitary tri
   `‖dX(γ(s))‖` stays at most `max a π < 2π`, so the gap estimate on the nonzero modes
   (`mul_sq_norm_le_mul_sq_norm_floerSobolevOperator_of_sliceAverageL_eq_zero`) holds uniformly.
   At `τ = 1` the operator is `∂s + i ∂t - π`, the stationary cylinder operator over the orbit `0`
-  of `Q`, whose return map `exp (-π i) = -1` has no eigenvalue `1`; it is an
-  isomorphism `W^{1,2} ≃ L²` (`TauCeti.Floer.bijective_stationarySobolevOperator_ofComplexModule`)
+  of `Q`, whose return map `exp (-π i) = -1` has no eigenvalue `1`; it is an isomorphism
+  `W^{1,2} ≃ L²` (`TauCeti.Floer.bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule`)
   that commutes with the slice average, so it maps the nonzero modes onto the nonzero modes.
 * **The range and the cokernel.** Hence the range of `D` is the zero mode of the range of `M` plus
   the nonzero modes (`TauCeti.SymplecticForm.range_floerSobolevOperator_eq_map_sup_ker`), `D` is
@@ -370,28 +369,8 @@ private theorem bijective_floerSobolevOperator_quadratic (hω : ∀ v w, ω v w 
     funext z
     rw [floerJetCoeff_const_eq, hX, ContinuousLinearMap.fderiv]
     ext v <;> simp [Floer.stationaryJetCoeff_apply, B, Jc, sub_eq_add_neg]
-  have hS : ∀ (t : AddCircle (1 : ℝ)) (v w : F),
-      (inner ℂ ((ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t v) w).im +
-        (inner ℂ v ((ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t w)).im = 0 := by
-    intro t v w
-    simp [B, Jc, AlmostComplexStructure.ofComplexModule_apply, inner_smul_left, inner_smul_right,
-      ← Complex.coe_smul]
-  have hdet : LinearMap.det ((1 - dysonSeriesLeft
-      (fun t : ℝ ↦ (ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t) 1 :
-        F →L[ℝ] F) : F →ₗ[ℝ] F) ≠ 0 := by
-    have h2 : (1 - dysonSeriesLeft
-        (fun t : ℝ ↦ (ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t) 1 :
-          F →L[ℝ] F) = (2 : ℝ) • ContinuousLinearMap.id ℝ F := by
-      have hconst : (fun t : ℝ ↦ (ContinuousMap.const _ B : C(AddCircle (1 : ℝ), F →L[ℝ] F)) t) =
-          fun _ ↦ B := rfl
-      rw [hconst, dysonSeriesLeft_const, one_smul,
-        AlmostComplexStructure.exp_neg_pi_smul_ofComplexModule]
-      ext v
-      simp [two_smul]
-    rw [h2, toLinearMap_smul, coe_id, LinearMap.det_smul, LinearMap.det_id, mul_one]
-    exact pow_ne_zero _ two_ne_zero
   rw [floerSobolevOperator_def, hcoeff, ← Floer.stationarySobolevOperator_def]
-  exact Floer.bijective_stationarySobolevOperator_ofComplexModule contDiff_const hS hdet
+  exact Floer.bijective_stationarySobolevOperator_neg_pi_smul_ofComplexModule
 
 /-- **The nonzero modes lie in the range of the linearized operator.** Let `F` be a
 finite-dimensional complex inner product space whose symplectic form `ω` is `Im ⟪·, ·⟫`, let `H_s`

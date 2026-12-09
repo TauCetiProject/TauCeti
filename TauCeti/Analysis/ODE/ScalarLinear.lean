@@ -33,7 +33,9 @@ on an interval `J`, open or closed, is `P t = exp (∫ₛᵗ g) • P s` for all
 at every time between `s` and `t` is `v t = exp (c (t - s)) • v s`
 (`TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul`); in particular, a function with `v' = c • v`
 within `Iic a` at every time `τ ≤ a` is `v τ = exp (c (τ - a)) • v a` for `τ ≤ a`
-(`TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul_of_le`).
+(`TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul_of_le`). For a continuous forcing `g`, the
+function `c exp (K (t - a)) + ∫ s in a..t, exp (K (t - s)) g s` solves the forced equation
+`B' = K B + g` with `B a = c` (`TauCeti.hasDerivAt_mul_exp_add_integral_exp_mul`).
 
 For a complex coefficient `k` with a known primitive `A` on a preconnected set of times `s`, a
 solution of `f' = k • f` within `s` is `f b = exp (A b - A a) • f a` for all `a, b ∈ s`
@@ -176,6 +178,31 @@ theorem eq_exp_smul_of_hasDerivWithinAt_smul_of_le {v : ℝ → V} {c a : ℝ}
     v τ = Real.exp (c * (τ - a)) • v a := by
   have hsub : uIcc a τ ⊆ Iic a := fun ρ hρ ↦ (uIcc_of_ge hτ ▸ hρ).2
   exact eq_exp_smul_of_hasDerivWithinAt_smul fun σ hσ ↦ (hv σ (hsub hσ)).mono hsub
+
+/-- **Variation of constants for a scalar forced equation.** For a continuous forcing `g`, the
+function `r ↦ c exp (K (r - a)) + ∫ s in a..r, exp (K (r - s)) g s` solves the scalar linear
+equation `B' = K B + g`, with `B a = c`. -/
+theorem hasDerivAt_mul_exp_add_integral_exp_mul {g : ℝ → ℝ} (hg : Continuous g) (a c K t : ℝ) :
+    HasDerivAt (fun r ↦ c * Real.exp (K * (r - a)) +
+        ∫ s in a..r, Real.exp (K * (r - s)) * g s)
+      (K * (c * Real.exp (K * (t - a)) + ∫ s in a..t, Real.exp (K * (t - s)) * g s) + g t) t := by
+  -- factor `exp (K r)` out of the integral, leaving an integrand independent of `r`
+  have hfactor (r : ℝ) : ∫ s in a..r, Real.exp (K * (r - s)) * g s =
+      Real.exp (K * r) * ∫ s in a..r, Real.exp (-K * s) * g s := by
+    rw [← intervalIntegral.integral_const_mul]
+    refine intervalIntegral.integral_congr fun s _ ↦ ?_
+    simp only [← mul_assoc, ← Real.exp_add]
+    ring_nf
+  simp only [hfactor]
+  have hc : Continuous fun s ↦ Real.exp (-K * s) * g s := by fun_prop
+  have hF := (hc.integral_hasStrictDerivAt a t).hasDerivAt
+  have h₁ := (((hasDerivAt_id t).sub_const a).const_mul K).exp.const_mul c
+  have h₂ := ((hasDerivAt_id t).const_mul K).exp.mul hF
+  refine (h₁.add h₂).congr_deriv ?_
+  have hcancel : Real.exp (K * t) * Real.exp (-K * t) = 1 := by
+    rw [← Real.exp_add, neg_mul, add_neg_cancel, Real.exp_zero]
+  simp only [id_eq]
+  linear_combination g t * hcancel
 
 end TauCeti
 

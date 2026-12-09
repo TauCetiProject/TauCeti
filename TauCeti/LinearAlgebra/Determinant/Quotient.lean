@@ -46,7 +46,8 @@ theorem det_mapQ_of_isCompl {p q : Submodule R M} (hpq : IsCompl p q) (f : M →
       LinearMap.det (q.projectionOnto p hpq.symm ∘ₗ f ∘ₗ q.subtype) := by
   rw [← LinearMap.det_conj (Submodule.mapQ p p f hf) (Submodule.quotientEquivOfIsCompl p q hpq)]
   refine congrArg LinearMap.det (LinearMap.ext fun x => ?_)
-  simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, Submodule.coe_subtype,
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      Submodule.coe_subtype,
     Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.mapQ_apply,
     Submodule.quotientEquivOfIsCompl_apply_mk]
 
@@ -84,7 +85,7 @@ theorem det_eq_det_mul_det_of_exact [Module.Finite R M] [Module.Free R M'] [Modu
   congr 2
   · ext x
     obtain ⟨y, rfl⟩ := e'.surjective x
-    simp only [restrict_apply, coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [restrict_apply, coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       LinearEquiv.symm_apply_apply, Submodule.coe_mk, e']
     exact congr($hf' y)
   · ext x
