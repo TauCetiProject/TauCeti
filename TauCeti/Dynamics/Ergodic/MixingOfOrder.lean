@@ -12,6 +12,8 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.Dynamics.Ergodic.Action.Mixing
 
+import TauCeti.Data.Fin.Basic
+
 /-!
 # Mixing of higher order for a map
 
@@ -84,9 +86,8 @@ theorem isMixingOfOrder_one_iff : IsMixingOfOrder T μ 1 ↔ MeasurePreserving T
     simp only [Filter.pi, iInf_unique, Fin.default_eq_zero]
   have hset (A : Fin 2 → Set X) (g : Fin 1 → ℕ) :
       ⋂ i, T^[Fin.partialSum g i] ⁻¹' A i = A 0 ∩ T^[g 0] ⁻¹' A 1 := by
-    have h₁ : Fin.partialSum g 1 = g 0 := by simpa using Fin.partialSum_succ g 0
     ext x
-    simp [Fin.forall_fin_two, h₁]
+    simp [Fin.forall_fin_two]
   have htend {F : ℕ → ℝ} {y : ℝ} :
       Tendsto (fun g : Fin 1 → ℕ ↦ F (g 0)) (Filter.pi fun _ ↦ atTop) (𝓝 y) ↔
         Tendsto F atTop (𝓝 y) := by

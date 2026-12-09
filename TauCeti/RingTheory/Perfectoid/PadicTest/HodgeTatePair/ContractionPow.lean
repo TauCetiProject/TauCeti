@@ -36,12 +36,13 @@ This file defines `contractionPow` and proves that `contractionPow p R h`:
 * `TauCeti.PadicTest.HodgeTatePair.exists_contractionPow_eq_directSumOf`: `contractionPow p R h`
   lies in homogeneous degree `h`.
 * `TauCeti.PadicTest.HodgeTatePair.totalExtClass_comp_exteriorScalarEnd`,
-  `TauCeti.PadicTest.HodgeTatePair.commute_totalExtClass_exteriorScalarEnd`: scalar multiplication
-  commutes with the contraction cocycle class.
+  `TauCeti.PadicTest.HodgeTatePair.commute_totalExtClass_exteriorScalarEnd`: scalar
+  multiplication commutes with the contraction cocycle class.
 * `TauCeti.PadicTest.HodgeTatePair.exteriorScalarEnd_comp_contractionPow`: natural scalar linearity
   of `contractionPow p R h`.
-* `TauCeti.PadicTest.HodgeTatePair.scaleModule_comp_contractionPow`: `contractionPow p R h` has
-  weight `h` under `scaleModule`.
+* `TauCeti.PadicTest.HodgeTatePair.scaleModule_comp_totalExtClass`,
+  `TauCeti.PadicTest.HodgeTatePair.scaleModule_comp_contractionPow`: `contractionCocycle` has
+  weight `1` and `contractionPow p R h` has weight `h` under `scaleModule`.
 
 ## Provenance
 
@@ -128,6 +129,21 @@ theorem exteriorScalarEnd_comp_contractionPow
     TotalExt.comp_assoc, TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀, TotalExt.mk₀_comp_mk₀,
     exteriorScalarEnd_comp_exteriorProj]
 
+/-- Precomposing the contraction cocycle class with `scaleModule a ha` equals postcomposing with
+`scaleModule a ha` followed by `exteriorScalarEnd a ha`. -/
+theorem scaleModule_comp_totalExtClass
+    (a : ∀ P : HodgeTatePair p R, P.GenericRing)
+    (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
+      genericRingMap (c := P.test) f.testHom (a P) = a Q) :
+    TotalExt.comp (TotalExt.mk₀ (scaleModule a ha))
+        ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _) =
+      TotalExt.comp (TotalExt.comp ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _)
+        (TotalExt.mk₀ (scaleModule a ha))) (TotalExt.mk₀ (exteriorScalarEnd a ha)) := by
+  rw [TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀]
+  exact ((contractionCocycle p R).totalExtClass_naturality (contractionCocycle p R)
+    (scaleModule a ha) (scaleModule a ha ≫ exteriorScalarEnd a ha)
+    (fun f ↦ scaleModule_app_comp_contractionCocycle_component a ha f)).symm
+
 /-- **Weight-`h` scaling of `contractionPow`.** Precomposing `contractionPow p R h` with the
 module-scaling endomorphism `scaleModule a ha` (`m ↦ a P • m`) equals postcomposing with
 multiplication by `a P ^ h`. -/
@@ -139,14 +155,6 @@ theorem scaleModule_comp_contractionPow
     TotalExt.comp (TotalExt.mk₀ (scaleModule a ha)) (contractionPow.{w} p R h) =
       TotalExt.comp (contractionPow.{w} p R h)
         (TotalExt.mk₀ (genericScalarEnd (fun P ↦ a P ^ h) (fun f ↦ by rw [map_pow, ha f]))) := by
-  have hscale : TotalExt.comp (TotalExt.mk₀ (scaleModule a ha))
-        ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _) =
-      TotalExt.comp (TotalExt.comp ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _)
-        (TotalExt.mk₀ (scaleModule a ha))) (TotalExt.mk₀ (exteriorScalarEnd a ha)) := by
-    rw [TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀]
-    exact ((contractionCocycle p R).totalExtClass_naturality (contractionCocycle p R)
-      (scaleModule a ha) (scaleModule a ha ≫ exteriorScalarEnd a ha)
-      (fun f ↦ scaleModule_app_comp_contractionCocycle_component a ha f)).symm
   have hsπ : TotalExt.comp (TotalExt.mk₀ (scaleModule a ha))
       (TotalExt.mk₀ (exteriorProj p R)) = TotalExt.mk₀ (exteriorProj p R) := by
     rw [TotalExt.mk₀_comp_mk₀, scaleModule_comp_exteriorProj]
@@ -156,7 +164,7 @@ theorem scaleModule_comp_contractionPow
         (TotalExt.mk₀ (genericScalarEnd a ha)) := by
     rw [TotalExt.mk₀_comp_mk₀, TotalExt.mk₀_comp_mk₀, exteriorScalarEnd_comp_exteriorProj]
   rw [contractionPow_def,
-    TotalExt.comp_pow_comp_eq_pow_comp_comp_pow hscale
+    TotalExt.comp_pow_comp_eq_pow_comp_comp_pow (scaleModule_comp_totalExtClass a ha)
       (commute_totalExtClass_exteriorScalarEnd a ha) hsπ hmπ h,
     TotalExt.mk₀_pow (End.of (genericScalarEnd a ha)) h, genericScalarEnd_pow]
 

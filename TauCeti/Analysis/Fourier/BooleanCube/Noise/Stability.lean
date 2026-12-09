@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.BooleanCube.DegreeOne
 public import TauCeti.Analysis.Fourier.BooleanCube.Influence
 public import TauCeti.Analysis.Fourier.BooleanCube.Noise.Basic
+public import TauCeti.Algebra.BigOperators.Finset.Powerset
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -155,10 +156,9 @@ singletons. -/
 theorem hasDerivAt_noiseStability_zero (f : (ι → ZMod 2) → ℝ) :
     HasDerivAt (fun ρ ↦ noiseStability ρ f) (∑ i, walshCoeff f {i} ^ 2) 0 := by
   convert hasDerivAt_noiseStability f 0 using 1
-  have hfilter : ({S | #S = 1} : Finset (Finset ι)) = univ.map ⟨_, singleton_injective⟩ := by
-    rw [← powersetCard_one, powersetCard_eq_filter, powerset_univ]
   -- At `ρ = 0` only the singletons contribute.
-  rw [← sum_filter_of_ne (p := fun S : Finset ι ↦ #S = 1), hfilter, sum_map]
+  rw [← sum_filter_of_ne (p := fun S : Finset ι ↦ #S = 1), univ_filter_card_eq,
+    sum_powersetCard_one]
   · simp
   · intro S _ hS
     by_contra h

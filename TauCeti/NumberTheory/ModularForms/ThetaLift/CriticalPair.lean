@@ -5,17 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 
 /-!
 # Critical pairs for characters of the norm-one torus
 
 At a fixed CM type, a critical pair consists of an automorphic character of weight `-c` with tame
-part supported on `Q` and a point `z` satisfying `1 ≤ z ≤ t` and `z ≤ c(w) ≤ B` at every infinite
-place `w`. The weight and the tame presentation certify criticality; they are not extra data in the
-pair. Lowering the point keeps the same character and weight, as needed to compare ratios at
-successive critical points of the same character.
+part supported on `Q` (in the sense of `TauCeti.CMType.HasWeightTamePart`) and a point `z`
+satisfying `1 ≤ z ≤ t` and `z ≤ c(w) ≤ B` at every infinite place `w`. The weight and the tame
+presentation certify criticality; they are not extra data in the pair. Lowering the point keeps
+the same character and weight, as needed to compare ratios at successive critical points of the
+same character.
 
 The definitions follow `New.Data.CriticalPair` and `New.Data.CriticalPair.lowerPoint` in
 `New/Derivatives/Field/ChosenPlaces.lean` and `New/OneLift/HeckeValues/TwistedRatio.lean` of
@@ -53,10 +53,7 @@ structure CriticalPair (Φ : CMType E) (Q : Finset (HeightOneSpectrum (𝓞 E)))
   /-- The character has an admissible weight and residue characters at the selected places. -/
   exists_presentation : ∃ (c : InfinitePlace E → ℕ)
     (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle),
-    (∀ w, point ≤ c w ∧ c w ≤ B) ∧
-    ∀ (x : U) (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E),
-      character x = Φ.normOneWeightCharacter (fun w ↦ -(c w : ℤ)) x *
-        ∏ v : Q, ψ v (v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩)
+    (∀ w, point ≤ c w ∧ c w ≤ B) ∧ Φ.HasWeightTamePart (fun w ↦ -(c w : ℤ)) ψ character
 
 namespace CriticalPair
 
@@ -74,10 +71,7 @@ theorem negWeight_mem_Icc (p : CriticalPair Φ Q t B) (w : InfinitePlace E) :
 /-- A critical pair has a tame presentation with its intrinsic negative weight. -/
 theorem exists_residueCharacter (p : CriticalPair Φ Q t B) : ∃
     (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle),
-    ∀ (x : U) (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E),
-      p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x *
-        ∏ v : Q, ψ v
-          (v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) := by
+    Φ.HasWeightTamePart (fun w ↦ -(p.negWeight w : ℤ)) ψ p.character := by
   obtain ⟨ψ, -, hψ⟩ := p.exists_presentation.choose_spec
   exact ⟨ψ, hψ⟩
 
@@ -89,7 +83,7 @@ theorem character_apply_of_integralUnitsReduction_eq_one (p : CriticalPair Φ Q 
       v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩ = 1) :
     p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x := by
   obtain ⟨ψ, hψ⟩ := p.exists_residueCharacter
-  rw [hψ x hx]
+  rw [hψ.apply x hx]
   simp [hred]
 
 /-- On ideles with trivial finite part, only the weight contributes to the character. -/
