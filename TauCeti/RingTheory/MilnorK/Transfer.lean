@@ -43,8 +43,9 @@ More generally the transfer is linear over `K_*ᴹ(F)`: the **projection formula
 `N_{a/F}(res x · y) = x · N_{a/F}(y)` holds for `x ∈ K_iᴹ(F)` and `y ∈ K_jᴹ(F⟮a⟯)`
 (`TauCeti.MilnorK.coe_simpleTransfer_map_algebraMap_mul`), and likewise for each `N_π`
 (`TauCeti.MilnorK.coe_ratFuncPlaceTransfer_map_algebraMap_mul`). If `w` has residue `y` at `π` and
-zero at the other finite places, then `x w` has residue `res_π x · y` at `π` and zero elsewhere,
-since the residues are linear over `K_*ᴹ(F)`, and its residue at infinity is `x ∂_∞(w)`.
+zero at the other finite places, then `x w` has residue `res_π x · y` at `π` and zero at the other
+finite places, since the residues are linear over `K_*ᴹ(F)`, and its residue at infinity is
+`x ∂_∞(w)`.
 
 ## Main definitions
 
