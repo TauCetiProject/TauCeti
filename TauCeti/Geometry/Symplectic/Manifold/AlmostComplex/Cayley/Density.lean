@@ -75,8 +75,8 @@ ball, the part of the Cayley ball self-adjoint for the metric `σ(·, J₀ ·)`
 (`TauCeti.ContMDiffAlmostComplexStructure.compatible_cayleyParam_iff`). A smooth section close to
 the coordinate `η` of a compatible `J` need not have this symmetry, so it is first projected onto
 the compatible directions by the compatible part `TauCeti.SmoothTwoForm.compatiblePart`: with
-`A = (C + J₀ C J₀) / 2` the part of `C` anticommuting with `J₀`, it is the `σ`-skew part
-`(A - A^†) / 2` of `A`. For `J₀` compatible with `σ` it anticommutes with `J₀`, is self-adjoint
+`S = (C - C^†) / 2` the `σ`-skew part of `C`, it is the average `(S + J₀ S J₀) / 2`. For `J₀`
+compatible with `σ` it anticommutes with `J₀`, is self-adjoint
 for `σ(·, J₀ ·)`, and fixes every endomorphism with these two properties, such as `η`
 (`TauCeti.ContMDiffAlmostComplexStructure.compatiblePart_cayleyCoord`). It acts on the fibres of
 `End(TM)` by a smooth map of the total space
@@ -86,8 +86,11 @@ smooth sections and is continuous for the `Cⁿ` topologies
 projections of smooth sections near `η` are smooth sections in the compatible directions near `η`;
 their Cayley parametrizations are tame once close to `J`, hence compatible. Both cases are
 instances of one smoothing statement in the Cayley chart, for a continuous map `Q` of sections
-that fixes `η` (`TauCeti.ContMDiffAlmostComplexStructure.exists_cayleyParam_mem_of_continuous`):
-`Q` is the identity for tame structures and the compatible part for compatible ones.
+that fixes `η`: `Q` is the identity for tame structures
+(`TauCeti.ContMDiffAlmostComplexStructure.`
+`mem_closure_setOf_exists_toContMDiff_eq_and_tames_and_eventually_eq_frameTopology`) and the
+compatible part for compatible ones (`TauCeti.ContMDiffAlmostComplexStructure.`
+`mem_closure_setOf_exists_toContMDiff_eq_and_compatible_and_eventually_eq_frameTopology`).
 
 ## Main results
 
@@ -147,7 +150,7 @@ by `σ` and smooth near a closed set `S`, with `J₀ + J` invertible everywhere 
 keeps smooth sections smooth, and keeps every value of `η`: `Q s x = η x` wherever `s x = η x`.
 Then every neighbourhood of `J` contains the Cayley parametrization of `Q s` for some section `s`
 with `Q s` smooth, and this parametrization is tamed by `σ` and equal to `J` near `S`. -/
-theorem exists_cayleyParam_mem_of_continuous (hcover : ∀ x, ∃ i, x ∈ U i) {S : Set M}
+private theorem exists_cayleyParam_mem_of_continuous (hcover : ∀ x, ∃ i, x ∈ U i) {S : Set M}
     (hS : IsClosed S) {J₀ : SmoothAlmostComplexStructure I M}
     {J : ContMDiffAlmostComplexStructure I n M}
     (hJ : ∀ x, (hσ.symplecticFormAt x).Tames (J.almostComplexStructureAt x))
