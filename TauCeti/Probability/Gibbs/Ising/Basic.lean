@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Optimization.QuadraticBinary.Basic
+public import TauCeti.Combinatorics.SimpleGraph.LatticeGraph
 public import TauCeti.Probability.Gibbs.Potential.FKG
 
 /-!
@@ -67,32 +68,6 @@ abbrev Site (d : ℕ) : Type := Fin d → ℤ
 translation. -/
 abbrev IsingConfig (d : ℕ) : Type := (⊤ : Subshift (Multiplicative (Site d)) (Site d) Bool)
 
-/-- The spin at a site is a decreasing function of the configuration, for the order of `Bool`. -/
-theorem antitone_spin {ι : Type*} (i : ι) : Antitone fun x : ι → Bool ↦ spin x i := by
-  have key (a b : Bool) (hab : a ≤ b) : (if b then -1 else 1 : ℝ) ≤ if a then -1 else 1 := by
-    revert hab
-    cases a <;> cases b <;> simp
-  exact fun x y hxy ↦ by simpa only [spin_def] using key (x i) (y i) (hxy i)
-
-/-- The spin at a site is a modular function of the configuration. -/
-theorem spin_sup_add_spin_inf {ι : Type*} (x y : ι → Bool) (i : ι) :
-    spin (x ⊔ y) i + spin (x ⊓ y) i = spin x i + spin y i := by
-  have key (a b : Bool) : ((if a ⊔ b then -1 else 1 : ℝ) + if a ⊓ b then -1 else 1) =
-      (if a then -1 else 1) + if b then -1 else 1 := by
-    cases a <;> cases b <;> norm_num
-  simpa only [spin_def, Pi.sup_apply, Pi.inf_apply] using key (x i) (y i)
-
-/-- The product of the spins at two sites is a supermodular function of the configuration. -/
-theorem spin_mul_spin_add_le {ι : Type*} (x y : ι → Bool) (i j : ι) :
-    spin x i * spin x j + spin y i * spin y j ≤
-      spin (x ⊔ y) i * spin (x ⊔ y) j + spin (x ⊓ y) i * spin (x ⊓ y) j := by
-  have key (a b c d : Bool) :
-      ((if a then -1 else 1 : ℝ) * if b then -1 else 1) + (if c then -1 else 1) *
-        (if d then -1 else 1) ≤ (if a ⊔ c then -1 else 1) * (if b ⊔ d then -1 else 1) +
-          (if a ⊓ c then -1 else 1) * if b ⊓ d then -1 else 1 := by
-    cases a <;> cases b <;> cases c <;> cases d <;> norm_num
-  simpa only [spin_def, Pi.sup_apply, Pi.inf_apply] using key (x i) (x j) (y i) (y j)
-
 /-- The all-plus configuration. -/
 def plusConfig (d : ℕ) : IsingConfig d := ⟨fun _ ↦ false, Subshift.mem_top _⟩
 
@@ -114,7 +89,7 @@ open Classical in
 `-β σ_i σ_j` on nearest-neighbour pairs, `-h σ_i` on singletons. -/
 noncomputable def isingPotential (d : ℕ) (β h : ℝ) : Potential (Site d) Bool where
   toFun B ω :=
-    if ∃ i j : Site d, B = {i, j} ∧ ∑ k, |i k - j k| = 1 then -β * ∏ i ∈ B, spin ω i
+    if ∃ i j : Site d, B = {i, j} ∧ (latticeGraph d).Adj i j then -β * ∏ i ∈ B, spin ω i
     else if ∃ i : Site d, B = {i} then -h * ∏ i ∈ B, spin ω i else 0
   dependsOn' B ω η hωη := by
     have : ∏ i ∈ B, spin ω i = ∏ i ∈ B, spin η i :=
@@ -134,19 +109,17 @@ variable {d : ℕ} {β h : ℝ}
 open Classical in
 theorem isingPotential_apply (B : Finset (Site d)) (ω : Site d → Bool) :
     isingPotential d β h B ω =
-      if ∃ i j : Site d, B = {i, j} ∧ ∑ k, |i k - j k| = 1 then -β * ∏ i ∈ B, spin ω i
+      if ∃ i j : Site d, B = {i, j} ∧ (latticeGraph d).Adj i j then -β * ∏ i ∈ B, spin ω i
       else if ∃ i : Site d, B = {i} then -h * ∏ i ∈ B, spin ω i else 0 :=
   (rfl)
 
 /-- The energy of a nearest-neighbour pair is `-β σ_i σ_j`. -/
-theorem isingPotential_pair {i j : Site d} (hij : ∑ k, |i k - j k| = 1) (ω : Site d → Bool) :
+theorem isingPotential_pair {i j : Site d} (hij : (latticeGraph d).Adj i j) (ω : Site d → Bool) :
     isingPotential d β h {i, j} ω = -β * (spin ω i * spin ω j) := by
-  have hne : i ≠ j := by
-    rintro rfl
-    simp at hij
-  rw [isingPotential_apply, ite_eq_left ⟨i, j, rfl, hij⟩, prod_pair hne]
+  rw [isingPotential_apply, ite_eq_left ⟨i, j, rfl, hij⟩, prod_pair hij.ne]
 
 /-- The energy of a singleton is `-h σ_i`. -/
+@[simp]
 theorem isingPotential_singleton (i : Site d) (ω : Site d → Bool) :
     isingPotential d β h {i} ω = -h * spin ω i := by
   rw [isingPotential_apply, ite_eq_right, ite_eq_left ⟨i, rfl⟩, prod_singleton]
@@ -155,14 +128,14 @@ theorem isingPotential_singleton (i : Site d) (ω : Site d → Bool) :
   have hb : b ∈ ({i} : Finset (Site d)) := hab ▸ mem_insert_of_mem (mem_singleton_self b)
   obtain rfl := mem_singleton.1 ha
   obtain rfl := mem_singleton.1 hb
-  simp at hs
+  exact hs.ne rfl
 
 variable (d β h) in
 /-- A finite set of sites is a nearest-neighbour pair or a singleton, or has energy `0`. -/
 theorem exists_eq_pair_or_exists_eq_singleton_or_isingPotential_eq_zero (B : Finset (Site d)) :
-    (∃ i j : Site d, B = {i, j} ∧ ∑ k, |i k - j k| = 1) ∨ (∃ i : Site d, B = {i}) ∨
+    (∃ i j : Site d, B = {i, j} ∧ (latticeGraph d).Adj i j) ∨ (∃ i : Site d, B = {i}) ∨
       isingPotential d β h B = 0 := by
-  by_cases h₁ : ∃ i j : Site d, B = {i, j} ∧ ∑ k, |i k - j k| = 1
+  by_cases h₁ : ∃ i j : Site d, B = {i, j} ∧ (latticeGraph d).Adj i j
   · exact Or.inl h₁
   by_cases h₂ : ∃ i : Site d, B = {i}
   · exact Or.inr (Or.inl h₂)
@@ -175,7 +148,7 @@ theorem abs_sub_le_one_of_isingPotential_ne_zero {B : Finset (Site d)}
     |x k - y k| ≤ 1 := by
   rcases exists_eq_pair_or_exists_eq_singleton_or_isingPotential_eq_zero d β h B with
     ⟨a, b, rfl, hab⟩ | ⟨a, rfl⟩ | h₀
-  · have hk : |a k - b k| ≤ 1 := hab ▸
+  · have hk : |a k - b k| ≤ 1 := latticeGraph_adj.mp hab ▸
       single_le_sum (f := fun k ↦ |a k - b k|) (fun _ _ ↦ abs_nonneg _) (mem_univ k)
     simp only [mem_insert, mem_singleton] at hx hy
     rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;>
@@ -268,7 +241,8 @@ theorem isingKernel_fkg (hβ : 0 ≤ β) (h : ℝ) (Λ : Finset (Site d)) (ω : 
   rw [integral_isingKernel, integral_isingKernel, integral_isingKernel]
   exact Potential.integral_mul_integral_le_integral_mul_gibbsDistribution_of_antitone
     (isAbsSummable_isingPotential d β h) (isSubmodular_isingPotential d hβ h) Λ ω.val
-    (fun _ _ hab ↦ hf hab) fun _ _ hab ↦ hg hab
+    (hf.comp_monotone fun _ _ hab ↦ Subtype.mk_le_mk.mpr hab)
+    (hg.comp_monotone fun _ _ hab ↦ Subtype.mk_le_mk.mpr hab)
 
 /-- **Monotonicity in the boundary condition.** For `β ≥ 0`, a boundary condition with more
 plus spins (`η ≤ ω` in the order of `Bool`, where `false` is `+1`) gives larger expectations of
@@ -277,9 +251,9 @@ theorem isingKernel_mono_boundary (hβ : 0 ≤ β) (h : ℝ) (Λ : Finset (Site 
     {η ω : IsingConfig d} (hηω : η ≤ ω) {f : IsingConfig d → ℝ} (hf : Antitone f) :
     ∫ x, f x ∂isingKernel d β h Λ ω ≤ ∫ x, f x ∂isingKernel d β h Λ η := by
   rw [integral_isingKernel, integral_isingKernel]
-  exact Potential.integral_gibbsDistribution_mono_of_antitone
+  exact Potential.integral_gibbsDistribution_anti
     (isAbsSummable_isingPotential d β h) (isSubmodular_isingPotential d hβ h) Λ hηω
-    fun _ _ hab ↦ hf hab
+    (hf.comp_monotone fun _ _ hab ↦ Subtype.mk_le_mk.mpr hab)
 
 /-- **The plus boundary condition is antitone in the volume.** For `β ≥ 0` and `Λ₁ ⊆ Λ₂`, the
 expectation of a function nondecreasing in the spins under the plus kernel of `Λ₂` is at most
@@ -288,14 +262,9 @@ theorem isingKernel_plus_antitone (hβ : 0 ≤ β) (h : ℝ) {Λ₁ Λ₂ : Fins
     (hΛ : Λ₁ ⊆ Λ₂) {f : IsingConfig d → ℝ} (hf : Antitone f) :
     ∫ x, f x ∂isingKernel d β h Λ₂ (plusConfig d) ≤
       ∫ x, f x ∂isingKernel d β h Λ₁ (plusConfig d) := by
-  have hΦ := isAbsSummable_isingPotential d β h
-  have hf' : Antitone fun x : Site d → Bool ↦ f ⟨x, Subshift.mem_top x⟩ := fun _ _ hab ↦ hf hab
-  rw [integral_isingKernel, integral_isingKernel,
-    ← Potential.integral_gibbsDistribution_gibbsDistribution hΦ hΛ]
-  refine (integral_mono (Potential.integrable_gibbsDistribution _ _ _ _) (integrable_const _)
-    fun y ↦ Potential.integral_gibbsDistribution_mono_of_antitone hΦ
-      (isSubmodular_isingPotential d hβ h) Λ₁ (fun _ ↦ Bool.false_le _) hf').trans_eq ?_
-  rw [integral_const, probReal_univ, one_smul]
-  rfl
+  rw [integral_isingKernel, integral_isingKernel, plusConfig_def]
+  exact Potential.integral_gibbsDistribution_bot_anti_volume
+    (isAbsSummable_isingPotential d β h) (isSubmodular_isingPotential d hβ h) hΛ
+    (hf.comp_monotone fun _ _ hab ↦ Subtype.mk_le_mk.mpr hab)
 
 end TauCeti
