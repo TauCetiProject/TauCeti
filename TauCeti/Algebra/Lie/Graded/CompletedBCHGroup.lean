@@ -149,6 +149,7 @@ theorem expToCompletion_zero : d.expToCompletion ℒ 0 = 1 := by
 
 /-- The projection of a completed exponential is trivial exactly when its logarithm lies in
 the degree ideal at that cutoff. -/
+@[simp↓]
 theorem projection_expToCompletion_eq_one_iff_mem_degreeIdeal (k : ℕ) (x : L) :
     CompletedGroup.projection k (d.expToCompletion ℒ x) = 1 ↔ x ∈ d.degreeIdeal ℒ k := by
   rw [projection_expToCompletion]
