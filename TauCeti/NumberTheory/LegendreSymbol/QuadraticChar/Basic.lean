@@ -8,7 +8,6 @@ module
 public import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.NumberTheory.JacobiSum.Basic
-import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Sums over a finite field weighted by the quadratic character
@@ -181,10 +180,9 @@ theorem FiniteField.isSquare_neg_one_iff_natCard {K : Type*} [Field K] [Finite K
 
 /-- **The quadratic characters of a finite field**: a multiplicative character of a finite field
 `F` with values in a commutative ring `R` takes values in `{0, 1, -1}` exactly when it is the
-trivial character or the quadratic character of `F` read in `R`. In characteristic two both are
-trivial. In odd characteristic both are determined by their value `±1` at a generator of `Fˣ`,
-and the quadratic character is `-1` there. For `F = ZMod p` this classifies the quadratic
-Dirichlet characters of prime level `p`. -/
+trivial character or the quadratic character of `F` read in `R`. When `F` has characteristic two,
+these two characters coincide. For `F = ZMod p` this classifies the quadratic Dirichlet characters
+of prime level `p`. -/
 theorem _root_.MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar {R : Type*} [CommRing R]
     (χ : MulChar F R) :
     χ.IsQuadratic ↔ χ = 1 ∨ χ = (quadraticChar F).ringHomComp (Int.castRingHom R) := by
@@ -194,8 +192,8 @@ theorem _root_.MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar {R : Type*} [C
       refine Or.inl (MulChar.ext fun u ↦ ?_)
       obtain ⟨s, hs⟩ := FiniteField.isSquare_of_char_two hF (u : F)
       have hs' : IsUnit s := isUnit_of_mul_isUnit_left (by rw [← hs]; exact u.isUnit)
-      rw [MulChar.one_apply_coe, hs, map_mul, ← sq, ← MulChar.pow_apply' χ two_ne_zero,
-        hχ.sq_eq_one, MulChar.one_apply hs']
+      rw [MulChar.one_apply_coe, hs, ← sq]
+      exact MulChar.apply_sq_eq_one_of_sq_eq_one hχ.sq_eq_one hs'
     obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Fˣ)
     -- `χ` is determined by its value `±1` at the generator `g`, and `η(g) = -1`.
     have hη : quadraticChar F g = -1 := by
@@ -205,7 +203,8 @@ theorem _root_.MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar {R : Type*} [C
     rcases hχ.apply_eq_one_or_eq_neg_one g.isUnit with h | h
     · exact Or.inl ((MulChar.eq_iff hg _ _).mpr (by rw [h, MulChar.one_apply_coe]))
     · refine Or.inr ((MulChar.eq_iff hg _ _).mpr ?_)
-      rw [h, MulChar.ringHomComp_apply, hη, map_neg, map_one]
+      rw [h, MulChar.ringHomComp_intCast_apply_of_apply_eq (R' := R) (quadraticChar F) hη,
+        Int.cast_neg, Int.cast_one]
   · rintro (rfl | rfl)
     · exact MulChar.isQuadratic_one
     · exact (quadraticChar_isQuadratic F).comp _

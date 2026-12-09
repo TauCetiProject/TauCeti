@@ -9,9 +9,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.LFunction.FiniteFamily.Bas
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Cotangent
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Dyadic.Classification
-import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
-import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Small bounded families of Dirichlet L-functions
