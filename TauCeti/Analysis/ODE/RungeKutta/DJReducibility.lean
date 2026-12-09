@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.NonlinearStability
-import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # DJ-reducibility and the weights of algebraically stable Runge–Kutta methods
@@ -70,7 +70,7 @@ theorem IsDJReducible.exists_b_eq_zero (hT : T.IsDJReducible) : ∃ j, T.b j = 0
 then every stage `i` of nonzero weight satisfies `A i j = 0`, in the form `b i * A i j = 0`. -/
 theorem b_mul_A_eq_zero_of_b_eq_zero (hM : T.algStabMatrix.PosSemidef) {j : Fin s}
     (hj : T.b j = 0) (i : Fin s) : T.b i * T.A i j = 0 := by
-  simpa [hj] using hM.apply_eq_zero_of_apply_self_eq_zero (j := j) (by simp [hj]) i
+  simpa [hj] using hM.eq_zero_of_apply_self_eq_zero_right (a := i) (b := j) (by simp [hj])
 
 /-- A tableau whose algebraic-stability matrix is positive semidefinite and which has a stage of
 weight zero is DJ-reducible, with `S` the set of stages of weight zero. -/
