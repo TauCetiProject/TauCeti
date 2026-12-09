@@ -8,14 +8,16 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.Path.Basic
 public import TauCeti.Topology.Connected.Adjacency
 
+import TauCeti.Data.Set.Lattice
+
 /-!
 # Chamber adjacency for wall families
 
 The chambers of a region are the connected components of its wall complement.
 Their adjacency graph joins distinct chambers whose closures meet inside the
-region away from singular support. An admissible segment in a convex region
-joins its endpoint chambers by a walk in this graph. For a finite family of
-codimension-one polyhedra, two such segments suffice to connect any pair of
+region away from singular support. For a finite wall family, an admissible segment
+in a convex region joins its endpoint chambers by a walk in this graph. If the
+walls are codimension-one polyhedra, two such segments suffice to connect any pair of
 chambers in an open convex region. This also applies locally to locally finite
 families by retaining the walls that meet a small ball.
 
@@ -63,9 +65,9 @@ open TauCeti
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {W : ι → Set V} {U : Set V}
 
-/-- The endpoint chambers of an admissible segment in a convex region are joined by
-an adjacency walk. Crossings occur at finitely many regular points, and coplanar walls
-can be crossed at the same point. -/
+/-- For a finite wall family, an admissible segment in a convex region joins its endpoint
+chambers by an adjacency walk. Crossings occur at finitely many regular points, and
+coplanar walls can be crossed at the same point. -/
 theorem reachable_chamberAdjacencyGraph_of_admissibleSegment [Finite ι] (hU : Convex ℝ U)
     {x y : WallComplement W} (hx : x.val ∈ U) (hy : y.val ∈ U)
     (e : WallComplement.AdmissibleSegment x y) :
@@ -103,8 +105,8 @@ namespace TauCeti.AdmissiblePLPath
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {W : ι → Set V} {U : Set V} {x y : WallComplement W}
 
-/-- An admissible polygonal path with vertices in a convex region joins its endpoint
-chambers by an adjacency walk. -/
+/-- For a finite wall family, an admissible polygonal path with vertices in a convex region
+joins its endpoint chambers by an adjacency walk. -/
 theorem reachable_chamberAdjacencyGraph [Finite ι] (p : AdmissiblePLPath x y)
     (hU : Convex ℝ U) (hp : ∀ z ∈ p.vertices, z.val ∈ U) :
     (chamberAdjacencyGraph W U).Reachable
@@ -175,9 +177,7 @@ theorem connected_chamberAdjacencyGraph_of_finite (hU : Convex ℝ U) (hopen : I
   let S : Set ι := {i | (W i ∩ U).Nonempty}
   let : Finite S := hfin.to_subtype
   let W' : S → Set V := fun i => W i
-  have hcomp : U \ ⋃ i, W' i = U \ ⋃ i, W i := by
-    rw [sdiff_eq_sdiff_iff_inf_eq_inf, inter_comm U, inter_comm U]
-    simp only [iUnion_inter, W', S, iUnion_subtype, mem_ofPred_eq, iUnion_nonempty_self]
+  have hcomp : U \ ⋃ i, W' i = U \ ⋃ i, W i := sdiff_iUnion_subtype_inter_nonempty U W
   have hreg : U \ singularSupport W' = U \ singularSupport W :=
     sdiff_singularSupport_subtype W U (fun i => (hpoly i).isClosed)
   have hconn := hU.connected_chamberAdjacencyGraph hopen hne
