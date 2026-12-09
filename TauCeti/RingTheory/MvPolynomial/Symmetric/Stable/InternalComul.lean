@@ -116,15 +116,6 @@ noncomputable def internalComul :
 
 variable {R}
 
-/-- The Cauchy element of degree zero is `1 ⊗ 1`. -/
-private theorem map_lof_stableCauchy_zero :
-    TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0)
-      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0) (stableCauchy R 0) = 1 := by
-  -- the only partition of `0` is the one-row partition, whose Schur function is `h₀ = 1`
-  have h : (default : Nat.Partition 0) = .indiscrete 0 := Subsingleton.elim _ _
-  simp [stableCauchy_def, h, stableSchur_indiscrete, stableHsymm_zero, DirectSum.lof_eq_of,
-    of_stableSymmetricOne, Algebra.TensorProduct.one_def]
-
 /-- **The internal coproduct of a complete homogeneous symmetric function** is the Cauchy element:
 `δ(h_n) = Cₙ = ∑_{λ ⊢ n} s_λ ⊗ s_λ`. -/
 @[simp]
@@ -183,18 +174,29 @@ theorem comm_internalComul (x : SymmetricFunction R) :
     Algebra.TensorProduct.comm R _ _ (internalComul R x) = internalComul R x := by
   have h : (Algebra.TensorProduct.comm R (SymmetricFunction R) (SymmetricFunction R)).toAlgHom.comp
       (internalComul R) = internalComul R :=
-    algHom_ext_of_stableHsymm fun n => by simp [stableCauchy_def]
+    algHom_ext_of_stableHsymm fun n => by
+      rw [AlgHom.comp_apply, internalComul_of_stableHsymm, AlgEquiv.coe_toAlgHom,
+        ← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.comm_toLinearEquiv,
+        ← TensorProduct.map_comm, comm_stableCauchy]
   exact DFunLike.congr_fun h x
 
-/-- **The internal coproduct intertwines `ω` with `id ⊗ ω`**: `(id ⊗ ω)(δ(x)) = δ(ω(x))`. On the
-generators this is `(id ⊗ ω)(Cₙ) = C′ₙ = δ(e_n)`. -/
+/-- **The internal coproduct intertwines `ω` with `id ⊗ ω`**: `(id ⊗ ω)(δ(x)) = δ(ω(x))`. -/
 theorem map_omega_internalComul (x : SymmetricFunction R) :
     Algebra.TensorProduct.map (AlgHom.id R _) (omega R).toAlgHom (internalComul R x) =
       internalComul R (omega R x) := by
   have h : (Algebra.TensorProduct.map (AlgHom.id R _) (omega R).toAlgHom).comp (internalComul R) =
       (internalComul R).comp (omega R).toAlgHom :=
     algHom_ext_of_stableHsymm fun n => by
-      simp [stableCauchy_def, stableDualCauchy_def, DirectSum.lof_eq_of, omega_of]
+      rw [AlgHom.comp_apply, internalComul_of_stableHsymm, AlgHom.comp_apply,
+        AlgEquiv.coe_toAlgHom, omega_of_stableHsymm, internalComul_of_stableEsymm,
+        ← lTensor_stableOmega_stableCauchy, ← AlgHom.toLinearMap_apply,
+        Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq,
+        LinearMap.lTensor, ← LinearMap.comp_apply, ← LinearMap.comp_apply, ← TensorProduct.map_comp,
+        ← TensorProduct.map_comp]
+      -- `ω` acts on the degree-`(n + 1)` component through `ωₙ₊₁`
+      congr 2
+      ext f
+      simp [omega_of, DirectSum.lof_eq_of]
   exact DFunLike.congr_fun h x
 
 /-- Contracting the first factor of an element of `Λ_R ⊗ Λ_R` against the evaluation at the single
@@ -241,15 +243,13 @@ against the evaluation at the single variable `1` returns `x`. -/
 theorem rid_map_internalCounit_internalComul (x : SymmetricFunction R) :
     Algebra.TensorProduct.rid R R _
         (Algebra.TensorProduct.map (AlgHom.id R _) (internalCounit R) (internalComul R x)) = x := by
-  have key : ∀ t : SymmetricFunction R ⊗[R] SymmetricFunction R,
-      Algebra.TensorProduct.rid R R _
-          (Algebra.TensorProduct.map (AlgHom.id R _) (internalCounit R) t) =
-        Algebra.TensorProduct.lid R _ (Algebra.TensorProduct.map (internalCounit R) (AlgHom.id R _)
-          (Algebra.TensorProduct.comm R _ _ t)) := fun t => by
-    induction t using TensorProduct.inductionOn with
-    | tmul a b => simp
-    | add a b ha hb => simp only [map_add, ha, hb]
-  rw [key, comm_internalComul, lid_map_internalCounit_internalComul]
+  -- swap the factors of `δ(x)`, then pass from the algebra equivalences to the linear ones
+  rw [← comm_internalComul x, ← Algebra.TensorProduct.comm_comp_map_apply,
+    ← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.rid_toLinearEquiv,
+    TensorProduct.AlgebraTensorModule.rid_eq_rid, ← AlgEquiv.toLinearEquiv_apply,
+    Algebra.TensorProduct.comm_toLinearEquiv, TensorProduct.rid_comm,
+    ← Algebra.TensorProduct.lid_toLinearEquiv, AlgEquiv.toLinearEquiv_apply,
+    lid_map_internalCounit_internalComul]
 
 end CommRing
 

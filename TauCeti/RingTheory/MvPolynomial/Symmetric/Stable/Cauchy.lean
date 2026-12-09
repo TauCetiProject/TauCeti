@@ -72,6 +72,7 @@ specialization off the definition of `C′ₙ` gives the **dual Cauchy identity*
   `⟨u_λ, v_μ⟩ = δ_(λμ)`.
 * `TauCeti.splitSpecialization_map_lof_stableCauchy`: in two finite alphabets `Cₙ` becomes
   `hₙ(x_i y_j)`.
+* `TauCeti.map_lof_stableCauchy_zero`: in `Λ_R ⊗ Λ_R`, `C₀ = 1 ⊗ 1`.
 * `TauCeti.stableCauchy_eq_sum_stableHsymmPart_tmul_stableMsymm`: `Cₙ = ∑_λ h_λ ⊗ m_λ`.
 * `TauCeti.lTensor_stableOmega_stableCauchy`, `TauCeti.rTensor_stableOmega_stableCauchy`:
   `C′ₙ = (id ⊗ ω)(Cₙ) = (ω ⊗ id)(Cₙ)`.
@@ -195,6 +196,16 @@ theorem splitSpecialization_map_lof_stableCauchy (d e : ℕ) :
     (fun i : Fin d => (X (Sum.inl i) : MvPolynomial (Fin d ⊕ Fin e) R)) (fun j => X (Sum.inr j))]
   simp [stableCauchy_def, DirectSum.lof_eq_of, SymmetricFunction.specialization_of, rename_eq_aeval,
     Function.comp_def]
+
+/-- **The Cauchy element of degree zero is `1 ⊗ 1`**: placed in `Λ_R ⊗ Λ_R`, `C₀` is the unit, since
+the only partition of `0` has Schur function `h₀ = 1`. -/
+theorem map_lof_stableCauchy_zero :
+    TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0)
+      (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) 0) (stableCauchy R 0) = 1 := by
+  -- the only partition of `0` is the one-row partition, whose Schur function is `h₀ = 1`
+  have h : (default : Nat.Partition 0) = .indiscrete 0 := Subsingleton.elim _ _
+  simp [stableCauchy_def, h, stableSchur_indiscrete, stableHsymm_zero, DirectSum.lof_eq_of,
+    SymmetricFunction.of_stableSymmetricOne, Algebra.TensorProduct.one_def]
 
 /-- **The dual Cauchy element is the image of the Cauchy element under `id ⊗ ω`**:
 `C′ₙ = (id ⊗ ω)(Cₙ)`, since `ω(s_λ) = s_(λᵗ)`. -/
