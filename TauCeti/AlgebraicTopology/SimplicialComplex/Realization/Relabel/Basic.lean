@@ -241,6 +241,17 @@ theorem ambientHomeomorph_val
   erw [ambientHomeomorph, Homeomorph.trans_apply, Homeomorph.setCongr_apply]
   simp
 
+/-- Changing the ambient complex leaves the barycentric coordinate vector of the inverse unchanged
+as well. -/
+@[simp]
+theorem ambientHomeomorph_symm_val
+    (hK : P ≤ K'.toPreAbstractSimplicialComplex)
+    (hL : P ≤ L'.toPreAbstractSimplicialComplex)
+    (x : {x : Realization L' // x.val.support ∈ P}) :
+    ((P.ambientHomeomorph hK hL).symm x).val.val = x.val.val := by
+  rw [← P.ambientHomeomorph_val hK hL ((P.ambientHomeomorph hK hL).symm x),
+    (P.ambientHomeomorph hK hL).apply_symm_apply]
+
 end Ambient
 
 /-- Changing the ambient abstract complex does not change the polyhedron of a precomplex: the
@@ -262,7 +273,8 @@ theorem topRealizationHomeomorph_val
     (x : {x : Realization (⊤ : AbstractSimplicialComplex α) // x.val.support ∈ P}) :
     ((P.topRealizationHomeomorph hA x).val.val : α → ℝ) = (x.val.val : α → ℝ) := by
   classical
-  exact congrArg _ (P.ambientHomeomorph_val (le_top P) hA x)
+  rw [topRealizationHomeomorph]
+  exact congrArg _ (P.ambientHomeomorph_val _ hA x)
 
 /-- The inverse change of ambient complex also preserves barycentric coordinates. -/
 @[simp]
@@ -271,8 +283,9 @@ theorem topRealizationHomeomorph_symm_val
     (hA : P ≤ A.toPreAbstractSimplicialComplex)
     (x : {x : Realization A // x.val.support ∈ P}) :
     (((P.topRealizationHomeomorph hA).symm x).val.val : α → ℝ) = (x.val.val : α → ℝ) := by
-  rw [← P.topRealizationHomeomorph_val hA ((P.topRealizationHomeomorph hA).symm x),
-    (P.topRealizationHomeomorph hA).apply_symm_apply]
+  classical
+  rw [topRealizationHomeomorph]
+  exact congrArg _ (P.ambientHomeomorph_symm_val _ hA x)
 
 end PreAbstractSimplicialComplex
 
