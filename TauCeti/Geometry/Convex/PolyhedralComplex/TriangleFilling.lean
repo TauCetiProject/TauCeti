@@ -107,10 +107,8 @@ theorem inter_joint_eq_singleton_of_isCompl {x y z : V} {J : Set V} (hJ : J ∈ 
   obtain ⟨q, hq⟩ := AffineSubspace.inter_eq_singleton_of_nonempty_of_isCompl
     ⟨p, subset_affineSpan ℝ _ hpJ⟩ ⟨p, hspan hpT⟩
     (by simpa only [direction_affineSpan] using hcomp)
-  have hpq : p = q := mem_singleton_iff.mp (hq ▸ hsub ⟨hpT, hpJ⟩)
-  subst q
-  have hsingle : convexHull ℝ {z, x, y} ∩ J ⊆ {p} := hq ▸ hsub
-  refine ⟨p, ?_, Subset.antisymm hsingle (singleton_subset_iff.mpr ⟨hpT, hpJ⟩)⟩
+  have hsingle := Set.subsingleton_of_subset_singleton (hq ▸ hsub)
+  refine ⟨p, ?_, hsingle.eq_singleton_of_mem ⟨hpT, hpJ⟩⟩
   rw [← intrinsicClosure_sdiff_intrinsicFrontier]
   exact ⟨subset_intrinsicClosure hpJ, fun hpF => havoid.notMem_of_mem_left hpT
     (C.intrinsicFrontier_subset_support_codimensionGE_succ

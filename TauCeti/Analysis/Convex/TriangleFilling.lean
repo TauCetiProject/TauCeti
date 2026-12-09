@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Affine.Generic
 public import TauCeti.Analysis.Convex.Join
 
+import TauCeti.LinearAlgebra.AffineSpace.Codimension
+
 /-!
 # Generic triangular fillings
 
@@ -72,12 +74,9 @@ theorem exists_affineSubspace_triangle_disjoint_or_isCompl {x y : V} {S : Set V}
     have hW : finrank 𝕜 W = finrank 𝕜 (affineSpan 𝕜 S).direction + 1 :=
       Submodule.finrank_sup_span_singleton hv
     refine ⟨AffineSubspace.mk' x W, ?_, fun z hz => .inr ⟨heq, ?_⟩⟩
-    · intro he
-      have htop : W = ⊤ := by
-        simpa only [AffineSubspace.direction_mk', AffineSubspace.direction_top] using
-          congrArg AffineSubspace.direction he
-      rw [htop, finrank_top] at hW
-      omega
+    · apply (AffineSubspace.mk' x W).ne_top_of_finrank_direction_add_one_eq
+      rw [AffineSubspace.direction_mk', hW, Nat.add_assoc]
+      exact heq
     have hw : z - x ∉ W := by simpa only [AffineSubspace.mem_mk', vsub_eq_sub] using hz
     have hplane : vectorSpan 𝕜 {z, x, y} = (𝕜 ∙ (y - x)) ⊔ 𝕜 ∙ (z - x) := by
       rw [vectorSpan_eq_span_vsub_set_right 𝕜 (by simp : x ∈ ({z, x, y} : Set V))]

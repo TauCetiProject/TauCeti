@@ -133,15 +133,6 @@ theorem lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero (S : AffineSubsp
   simpa only [AffineMap.lineMap_lineMap_right, inv_mul_cancel₀ ht,
     AffineMap.lineMap_apply_one] using AffineMap.lineMap_mem t⁻¹ hxspan htspan
 
-/-- A vertex outside the affine span of an obstacle and an allowed endpoint
-determines a full line avoiding the obstacle. -/
-theorem lineMap_not_mem_of_not_mem_affineSpan_insert (S : AffineSubspace k P)
-    {x z : P} (hx : x ∉ S) (hz : z ∉ affineSpan k (insert x (S : Set P)))
-    (t : k) : AffineMap.lineMap x z t ∉ S := by
-  by_cases ht : t = 0
-  · simpa [ht] using hx
-  · exact S.lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero hz ht
-
 /-- A line avoids a set covered by affine subspaces if its starting point avoids the set
 and its second point avoids the span of the starting point with each covering subspace. -/
 theorem lineMap_notMem_of_subset_iUnion {ι : Type*} (S : ι → AffineSubspace k P)
