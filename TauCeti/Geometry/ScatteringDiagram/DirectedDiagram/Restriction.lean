@@ -48,8 +48,23 @@ def restrict (s : Set ι) : DirectedDiagram (d := d) h H s where
 @[simp]
 theorem restrict_wall (s : Set ι) (j : s) : (D.restrict s).wall j = D.wall j.val := (rfl)
 
+/-- The active indices of a restriction are the preimage of the original active indices. -/
+@[simp]
+theorem active_restrict (s : Set ι) (k : ℕ) :
+    (D.restrict s).active k = Subtype.val ⁻¹' D.active k := by
+  ext j
+  simp only [mem_preimage, mem_active, restrict_wall]
+
 private def activeOfRestrict (s : Set ι) (k : ℕ) (j : (D.restrict s).active k) : D.active k :=
-  ⟨j.val.val, by simpa only [mem_active, restrict_wall] using j.property⟩
+  ⟨j.val.val, by simpa only [active_restrict, mem_preimage] using j.property⟩
+
+private def activeRestrictEquiv {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s) :
+    (D.restrict s).active k ≃ D.active k where
+  toFun := D.activeOfRestrict s k
+  invFun j :=
+    ⟨⟨j.val, hs j.property⟩, by simpa only [active_restrict, mem_preimage] using j.property⟩
+  left_inv _ := Subtype.ext (Subtype.ext rfl)
+  right_inv _ := Subtype.ext rfl
 
 /-- Restriction of a diagram forgets the deleted walls in a polygonal path. -/
 def restrictLevelPath (s : Set ι) (k : ℕ) :
@@ -67,21 +82,26 @@ theorem levelPathProduct_restrict {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
     (D.restrict s).levelPathProduct k ((D.restrictLevelPath s k).mapPath p) =
       D.levelPathProduct k p := by
   rw [levelPathProduct_def, levelPathProduct_def]
-  refine p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
+  let e := D.activeRestrictEquiv hs
+  exact p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
     (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
-    (D.activeOfRestrict s k) ?_ ?_
-  · intro a b hab
-    exact Subtype.ext (Subtype.ext (congrArg (fun j : D.active k => j.val) hab))
-  · intro j hj
-    let a : s := ⟨j.val, hs j.property⟩
-    have ha : a ∈ (D.restrict s).active k := by
-      simpa only [mem_active, restrict_wall] using j.property
-    exact (hj ⟨⟨a, ha⟩, rfl⟩).elim
+    e e.injective (fun j hj => (hj (e.surjective j)).elim)
 
-private def activeToRestrict {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s) (j : D.active k) :
-    (D.restrict s).active k := by
-  refine ⟨⟨j.val, hs j.property⟩, ?_⟩
-  simpa only [mem_active, restrict_wall] using j.property
+private theorem levelPathProduct_restrict_symm {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
+    {x y : WallComplement ((D.restrict s).levelSupport k)} (p : AdmissiblePLPath x y) :
+    D.levelPathProduct k
+        ((WallComplement.restrictPrefunctor ((D.restrict s).levelSupport k)
+          (D.activeRestrictEquiv hs).symm).mapPath p) =
+      (D.restrict s).levelPathProduct k p := by
+  let e := (D.activeRestrictEquiv hs).symm
+  -- The inverse index map retains the underlying wall, so reindexing keeps its data by reduction.
+  have hprod := p.wallPathProduct_restrict
+    (fun j : (D.restrict s).active k => h.realCharacter ((D.restrict s).wall j).normal)
+    (fun j => projection k ((D.restrict s).wall j).label)
+    ((D.restrict s).commute_projection_of_affineSpan_eq k)
+    e e.injective (fun j hj => (hj (e.surjective j)).elim)
+  exact (D.levelPathProduct_def k _).trans
+    (hprod.trans ((D.restrict s).levelPathProduct_def k p).symm)
 
 /-- When all active walls are retained, the restricted and original diagrams are
 consistent at exactly the same cutoffs. -/
@@ -96,23 +116,14 @@ theorem isLevelConsistent_restrict_iff {s : Set ι} {k : ℕ} (hs : D.active k �
   · intro hD
     apply ((D.restrict s).isLevelConsistent_iff k).mpr
     intro x y p q
-    let f := D.activeToRestrict hs
-    let F : WallComplement ((D.restrict s).levelSupport k) ⥤q WallComplement (D.levelSupport k) :=
-      WallComplement.restrictPrefunctor ((D.restrict s).levelSupport k) f
-    have hf : Function.Injective f := by
-      intro a b hab
-      exact Subtype.ext (congrArg (fun j => j.val.val) hab)
-    have hsurj : Function.Surjective f :=
-      fun j => ⟨D.activeOfRestrict s k j, Subtype.ext (Subtype.ext rfl)⟩
-    have hprod {x y : WallComplement ((D.restrict s).levelSupport k)} (r : AdmissiblePLPath x y) :
-        D.levelPathProduct k (F.mapPath r) = (D.restrict s).levelPathProduct k r := by
-      rw [levelPathProduct_def, levelPathProduct_def]
-      exact r.wallPathProduct_restrict
-        (fun j : (D.restrict s).active k => h.realCharacter ((D.restrict s).wall j).normal)
-        (fun j => projection k ((D.restrict s).wall j).label)
-        ((D.restrict s).commute_projection_of_affineSpan_eq k) f hf
-        (fun j hj => (hj (hsurj j)).elim)
-    rw [← hprod p, ← hprod q]
+    rw [← D.levelPathProduct_restrict_symm hs p, ← D.levelPathProduct_restrict_symm hs q]
     exact hD.levelPathProduct_eq _ _
+
+/-- Consistency can be checked on a family of restrictions that retains the active walls
+at each cutoff. -/
+theorem isConsistent_iff_forall_restrict {s : ℕ → Set ι} (hs : ∀ k, D.active k ⊆ s k) :
+    D.IsConsistent ↔ ∀ k, (D.restrict (s k)).IsLevelConsistent k := by
+  rw [isConsistent_iff]
+  exact forall_congr' fun k => (D.isLevelConsistent_restrict_iff (hs k)).symm
 
 end TauCeti.DirectedDiagram

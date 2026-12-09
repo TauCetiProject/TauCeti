@@ -12,7 +12,7 @@ public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.PureBirth
 # Assembly of directed scattering diagrams
 
 Adjoin successive batches of walls to an order-finite initial diagram. At any
-cutoff only the batches born by that cutoff can contribute. The indexed union
+cutoff only the batches scheduled through that cutoff can contribute. The indexed union
 therefore remains order-finite, and its consistency can be checked on the bounded
 stages. This applies to outgoing corrections with pure birth logarithms, including
 corrections to a diagram with infinitely many initial walls.
@@ -61,6 +61,11 @@ section Assembly
 variable {η : ℕ → Type*} (C : ∀ b, DirectedDiagram (d := d) h H (η b))
   (hinvisible : ∀ b k, k ≤ b → ∀ j, projection k ((C b).wall j).label = 1)
 
+include hinvisible in
+private theorem batch_lt_of_mem_active {b k : ℕ} {j : η b} (hj : j ∈ (C b).active k) :
+    b < k :=
+  lt_of_not_ge fun hkb => ((C b).mem_active k j).mp hj (hinvisible b k hkb j)
+
 /-- Adjoin to the initial diagram all batches of walls, where batch `b` first
 contributes at order `b + 1` or later. Each occurrence keeps its original index
 within its batch. -/
@@ -71,12 +76,14 @@ def ofStages : DirectedDiagram (d := d) h H (ι ⊕ Σ b, η b) where
         (C b).active k).Finite :=
       (finite_Iio k).biUnion fun b _ => (Set.toFinite ((C b).active k)).image _
     refine (((Set.toFinite (D.active k)).image Sum.inl).union hfinite).subset ?_
+    -- The finiteness field measures the multiplicative support of the projected labels.
     rintro (j | ⟨b, j⟩) hj
-    · exact Or.inl (mem_image_of_mem Sum.inl ((D.mem_active k j).mpr hj))
-    · have hnontrivial : projection k ((C b).wall j).label ≠ 1 := hj
-      have hlt : b < k := lt_of_not_ge fun hkb => hnontrivial (hinvisible b k hkb j)
+    · simp only [Function.mem_mulSupport, Sum.elim_inl] at hj
+      exact Or.inl (mem_image_of_mem Sum.inl ((D.mem_active k j).mpr hj))
+    · simp only [Function.mem_mulSupport, Sum.elim_inr] at hj
+      have ha := ((C b).mem_active k j).mpr hj
       exact Or.inr (mem_iUnion₂.mpr
-        ⟨b, hlt, mem_image_of_mem _ (((C b).mem_active k j).mpr hnontrivial)⟩)
+        ⟨b, batch_lt_of_mem_active C hinvisible ha, mem_image_of_mem _ ha⟩)
 
 /-- The union preserves each initial wall. -/
 @[simp]
@@ -107,40 +114,47 @@ theorem active_ofStages_subset_stageIndices {k m : ℕ} (hkm : k ≤ m) :
     (D.ofStages C hinvisible).active k ⊆ stageIndices m := by
   rintro (j | ⟨b, j⟩) hj
   · simp
-  · rw [mem_active, ofStages_wall_inr] at hj
+  · have ha : j ∈ (C b).active k := by
+      simpa only [mem_active, ofStages_wall_inr] using hj
     simp only [inr_mem_stageIndices]
-    exact (lt_of_not_ge (fun hkb => hj (hinvisible b k hkb j))).trans_le hkm
+    exact (batch_lt_of_mem_active C hinvisible ha).trans_le hkm
 
 /-- The indexed union is consistent exactly when each correction stage is
 consistent at its own order. -/
 theorem isConsistent_ofStages_iff :
     (D.ofStages C hinvisible).IsConsistent ↔
-      ∀ k, ((D.ofStages C hinvisible).restrict (stageIndices k)).IsLevelConsistent k := by
-  rw [isConsistent_iff]
-  exact forall_congr' fun k =>
-    ((D.ofStages C hinvisible).isLevelConsistent_restrict_iff
-      (D.active_ofStages_subset_stageIndices C hinvisible (le_refl k))).symm
+      ∀ k, ((D.ofStages C hinvisible).restrict (stageIndices k)).IsLevelConsistent k :=
+  (D.ofStages C hinvisible).isConsistent_iff_forall_restrict
+    (fun k => D.active_ofStages_subset_stageIndices C hinvisible (le_refl k))
 
 end Assembly
 
 variable {η : ℕ → Type*}
   {C : ∀ b, DirectedDiagram (d := d) h H (η b)}
 
-/-- Consistent successive correction stages give an outgoing completion. Batch
-`b` contains only outgoing walls with pure birth logarithms of order `b + 1`. -/
+/-- Consistent successive correction stages give an outgoing completion when the walls in
+batch `b` are outgoing and invisible at all cutoffs below `b + 1`. -/
 theorem outgoingCompletion_of_stages
-    (hbirth : ∀ b j, ((C b).wall j).HasPureBirthLog (b + 1))
+    (hinvisible : ∀ b k, k ≤ b → ∀ j, projection k ((C b).wall j).label = 1)
     (hout : ∀ b j, ((C b).wall j).Outgoing)
     (hstage : ∀ k,
-      ((D.ofStages C (fun b a hab j =>
-        (hbirth b j).projection_eq_one_iff.mpr (Nat.lt_succ_of_le hab))).restrict
-        (stageIndices k)).IsLevelConsistent k) :
-    D.IsOutgoingCompletion (D.ofStages C (fun b a hab j =>
-      (hbirth b j).projection_eq_one_iff.mpr (Nat.lt_succ_of_le hab))) where
+      ((D.ofStages C hinvisible).restrict (stageIndices k)).IsLevelConsistent k) :
+    D.IsOutgoingCompletion (D.ofStages C hinvisible) where
   wall_inl := by simp
   outgoing := by
     rintro ⟨b, j⟩
     simpa only [ofStages_wall_inr] using hout b j
-  consistent := (D.isConsistent_ofStages_iff C _).mpr hstage
+  consistent := (D.isConsistent_ofStages_iff C hinvisible).mpr hstage
+
+/-- Outgoing batches with pure birth logarithms of order `b + 1` give an outgoing
+completion when every correction stage is consistent at its own cutoff. -/
+theorem outgoingCompletion_of_pureBirthStages
+    (hbirth : ∀ b j, ((C b).wall j).HasPureBirthLog (b + 1))
+    (hout : ∀ b j, ((C b).wall j).Outgoing) :
+    let hinvisible := fun b _ hkb j =>
+      (hbirth b j).projection_eq_one_iff.mpr (Nat.lt_succ_of_le hkb)
+    (∀ k, ((D.ofStages C hinvisible).restrict (stageIndices k)).IsLevelConsistent k) →
+      D.IsOutgoingCompletion (D.ofStages C hinvisible) :=
+  D.outgoingCompletion_of_stages _ hout
 
 end TauCeti.DirectedDiagram
