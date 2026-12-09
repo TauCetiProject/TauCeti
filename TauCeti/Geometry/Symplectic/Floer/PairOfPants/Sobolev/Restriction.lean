@@ -30,7 +30,13 @@ pre-gluing error estimate use this bound. So the `t`-derivative of a map in the 
 is at most `1 / 2π` times its derivative read in the end chart
 (`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div`).
 Conversely `ρ r² ≤ 20π²` on the part `s ≥ 0` of the end, so `r √ρ ≤ 5π` there
-(`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`), and a
+(`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`). Far out on
+the end, `r √ρ` tends to `2π` on the two input ends
+(`TauCeti.Floer.tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_of_ne_inf`) and to
+`2π √2` on the output end
+(`TauCeti.Floer.tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf`), where `ρ` is
+asymptotic to twice `|w|⁻²`; so the `W^{1,p}` jet coefficient of the transfer, which is
+`(r √ρ)^(2/p - 1)` times that of the transfer, is asymptotically a constant multiple of it. A
 derivative bounded by `B` in the metric is bounded by `10π B` in the end chart
 (`TauCeti.Floer.norm_fderiv_comp_positiveEndChart_le`).
 
@@ -84,6 +90,92 @@ theorem positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi (q 
   refine (positiveEndBandChart q).scale_mul_sqrt_le_of_mul_sq_le (by positivity) ?_
   rw [positiveEndBandChart_scale, positiveEndBandChart_chart]
   nlinarith [cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q hζ, Real.pi_pos]
+
+/-- The weighted conformal scale `r √ρ` of the end chart of `q` at `ζ` is `2π √F(w)` for the point
+`w = φ'_q(ζ)` and `F(w) = |w - c_q|² ρ(w)`. -/
+private theorem positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_eq (q : Puncture)
+    (ζ : ℝ × ℝ) :
+    (positiveEndBandChart q).scale ζ * √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) =
+      2 * π * √(‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ ^ 2 *
+        cylindricalWeight (positiveEndChart q ζ)) := by
+  rw [positiveEndBandChart_scale, positiveEndBandChart_chart, positiveEndChartScale_apply,
+    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _), mul_assoc]
+
+/-- **The weighted conformal scale of an input end tends to `2π`.** Far out on the end `q ≠ ∞`,
+the product `r √ρ(w)` of the conformal scale of the end chart at `ζ` and the square root of the
+cylindrical weight at `w = φ'_q(ζ)` tends to `2π`: there `|w - c_q|² ρ(w)` is `1` plus the ratio of
+`|w - c_q|²` to the squared distance from `w` to the other input, and `w` tends to `c_q`. -/
+theorem tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_of_ne_inf {q : Puncture}
+    (hq : q ≠ inf) :
+    Tendsto (fun ζ ↦ (positiveEndBandChart q).scale ζ *
+        √(cylindricalWeight ((positiveEndBandChart q).chart ζ)))
+      (comap Prod.fst atTop) (𝓝 (2 * π)) := by
+  simp only [positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_eq]
+  -- The point `w = φ'_q(ζ)` lies at the distance `|b_q| e^{-2πs}` from `c_q`.
+  have hw : Tendsto (fun ζ : ℝ × ℝ ↦ Complex.equivRealProdCLM.symm (positiveEndChart q ζ))
+      (comap Prod.fst atTop) (𝓝 q.endCenter) := by
+    rw [tendsto_iff_norm_sub_tendsto_zero]
+    simp only [norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter, endSign_eq_one hq,
+      one_mul]
+    have hs : Tendsto (Prod.fst : ℝ × ℝ → ℝ) (comap Prod.fst atTop) atTop := tendsto_comap
+    simpa using ((tendsto_exp_neg_atTop_nhds_zero.comp
+      (hs.const_mul_atTop (by positivity : (0 : ℝ) < 2 * π))).const_mul ‖q.endScale‖)
+  cases q with
+  | inf => exact absurd rfl hq
+  | zero =>
+    rw [endCenter_zero] at hw
+    have hc : ContinuousAt (fun w : ℂ ↦ 2 * π * √(1 + ‖w‖ ^ 2 * (Complex.normSq (w - 1))⁻¹)) 0 := by
+      fun_prop (disch := simp)
+    have hl := hc.tendsto.comp hw
+    simp only [norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_mul,
+      add_zero, Real.sqrt_one, mul_one] at hl
+    refine hl.congr fun ζ ↦ ?_
+    have h0 := equivRealProdCLM_symm_positiveEndChart_ne_zero (q := zero) (by simp) ζ
+    simp only [comp_apply, endCenter_zero, sub_zero, cylindricalWeight_apply,
+      Complex.normSq_eq_norm_sq, mul_add]
+    rw [mul_inv_cancel₀ (by positivity)]
+  | one =>
+    rw [endCenter_one] at hw
+    have hc : ContinuousAt (fun w : ℂ ↦ 2 * π * √(‖w - 1‖ ^ 2 * (Complex.normSq w)⁻¹ + 1)) 1 := by
+      fun_prop (disch := simp)
+    have hl := hc.tendsto.comp hw
+    simp only [sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+      zero_mul, zero_add, Real.sqrt_one, mul_one] at hl
+    refine hl.congr fun ζ ↦ ?_
+    have h1 := sub_ne_zero.2 (equivRealProdCLM_symm_positiveEndChart_ne_endCenter one ζ)
+    simp only [comp_apply, endCenter_one, cylindricalWeight_apply, Complex.normSq_eq_norm_sq,
+      mul_add]
+    rw [mul_inv_cancel₀ (by simpa using h1)]
+
+/-- **The weighted conformal scale of the output end tends to `2π √2`.** Far out on the end `∞`,
+the product `r √ρ(w)` of the conformal scale of the end chart at `ζ` and the square root of the
+cylindrical weight at `w = φ'_∞(ζ)` tends to `2π √2`: there `ρ(w) = |w|⁻² + |w - 1|⁻²` is
+asymptotic to `2 |w|⁻²`. -/
+theorem tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf :
+    Tendsto (fun ζ ↦ (positiveEndBandChart inf).scale ζ *
+        √(cylindricalWeight ((positiveEndBandChart inf).chart ζ)))
+      (comap Prod.fst atTop) (𝓝 (2 * π * √2)) := by
+  simp only [positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_eq]
+  -- The point `w = φ'_∞(ζ)` has the norm `2 e^{2πs}`, which tends to `∞`.
+  have hn : Tendsto (fun ζ : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖)
+      (comap Prod.fst atTop) atTop := by
+    have hs : Tendsto (Prod.fst : ℝ × ℝ → ℝ) (comap Prod.fst atTop) atTop := tendsto_comap
+    refine ((tendsto_exp_atTop.comp (hs.const_mul_atTop (by positivity : (0 : ℝ) < 2 * π))
+      ).const_mul_atTop (by norm_num : (0 : ℝ) < 2)).congr fun ζ ↦ ?_
+    have h := norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter inf ζ
+    simp only [endCenter_inf, sub_zero, endScale_inf, endSign_inf] at h
+    rw [h]
+    simp
+  -- So the end chart tends to infinity, where `|w|² ρ(w)` tends to `2`.
+  have hz : Tendsto (positiveEndChart inf) (comap Prod.fst atTop) (cocompact (ℝ × ℝ)) := by
+    have h := (tendsto_norm_atTop_iff_cobounded.1 hn)
+    rw [Metric.cobounded_eq_cocompact] at h
+    simpa [Function.comp_def] using
+      Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp h
+  have hl := ((Real.continuous_sqrt.tendsto 2).comp
+    ((tendsto_normSq_mul_cylindricalWeight_add 0).comp hz)).const_mul (2 * π)
+  refine hl.congr fun ζ ↦ ?_
+  simp [endCenter_inf, Complex.normSq_eq_norm_sq]
 
 /-- On the whole end `q`, the conformal scale of the positive end chart and the cylindrical weight
 satisfy `r √ρ ≥ 1`, read through the positive end chart as a band chart: indeed `r √ρ ≥ 2π`
