@@ -12,6 +12,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 The values of the complex exponential at `±π i / 6`, `±π i / 3` and `±2 π i / 3` in Cartesian
 form, through `√3`, and the fact that `ω = exp (2 π i / 3)` and `ω⁻¹` are cube roots of unity.
+The normalized values `exp (±π i / 4) / √2` are `(1 ± i)/2`.
 The squares and fourth powers of `exp (±π i / 4)` give the coefficients in rotations between
 Weber's equation and its oscillatory form.
 
@@ -41,9 +42,26 @@ Weber's equation and its oscillatory form.
 
 public section
 
-open scoped Real
+open scoped Real ComplexConjugate
 
 namespace Complex
+
+/-- The normalized positive quarter-phase in Cartesian form: `e^{πi/4}/√2 = (1 + i)/2`. -/
+theorem exp_pi_mul_I_div_four_div_sqrt_two :
+    cexp (π * I / 4) / (Real.sqrt 2 : ℂ) = (1 + I) / 2 := by
+  have h := exp_ofReal_mul_I (π / 4)
+  rw [Real.cos_pi_div_four, Real.sin_pi_div_four] at h
+  have h2 : (Real.sqrt 2 : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sqrt_ne_zero'.mpr two_pos)
+  have harg : (π : ℂ) * I / 4 = ((π / 4 : ℝ) : ℂ) * I := by push_cast; ring
+  rw [harg, h]
+  push_cast
+  field_simp
+
+/-- The normalized negative quarter-phase in Cartesian form: `e^{−πi/4}/√2 = (1 - i)/2`. -/
+theorem exp_neg_pi_mul_I_div_four_div_sqrt_two :
+    cexp (-(π * I / 4)) / (Real.sqrt 2 : ℂ) = (1 - I) / 2 := by
+  have h := congrArg conj exp_pi_mul_I_div_four_div_sqrt_two
+  simpa [← exp_conj, map_ofNat, neg_div, sub_eq_add_neg] using h
 
 /-- `(e^{πi/4})² = i`. -/
 theorem exp_pi_mul_I_div_four_sq : cexp (π * I / 4) ^ 2 = I := by

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Dawson
-public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The complex error functions
@@ -264,8 +263,7 @@ theorem faddeeva_neg (z : ℂ) : faddeeva (-z) = 2 * cexp (-z ^ 2) - faddeeva z 
 /-- `w(iz) = e^{z²} erfc z`. -/
 theorem faddeeva_I_mul (z : ℂ) : faddeeva (I * z) = cexp (z ^ 2) * Complex.erfc z := by
   have h1 : -I * (I * z) = z := by linear_combination -z * I_sq
-  have h2 : -(I * z) ^ 2 = z ^ 2 := by linear_combination -z ^ 2 * I_sq
-  rw [faddeeva_def, h1, h2]
+  rw [faddeeva_def, h1, mul_pow, I_sq, neg_one_mul, neg_neg]
 
 /-- `w(iy) = e^{y²} erfc y` for real `y`, with `TauCeti.Real.erfc`. -/
 theorem faddeeva_I_mul_ofReal (y : ℝ) :
