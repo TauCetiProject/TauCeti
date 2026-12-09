@@ -196,7 +196,7 @@ theorem of_ringEquiv {S B : Type*} [CommRing S] [CommRing B] [Algebra S B]
   · rw [← hsymm, ← hsymm, hst]
   · obtain ⟨r, hr⟩ := hint (hx.map_of_comp_eq (σ.symm : S →+* R) (τ.symm : B →+* A)
       (RingHom.ext fun s ↦ (hsymm s).symm))
-    exact ⟨σ r, by rw [← hτ, hr, RingEquiv.coe_toRingHom, τ.apply_symm_apply]⟩
+    exact ⟨σ r, by rw [← hτ, hr, RingHom.coe_coe, τ.apply_symm_apply]⟩
 
 omit [IsIntegrallyClosedIn R A] in
 /-- **A ring is integrally closed in its localization at a nonzerodivisor with reduced quotient.**

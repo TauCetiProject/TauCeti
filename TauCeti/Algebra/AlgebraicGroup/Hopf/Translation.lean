@@ -214,7 +214,6 @@ theorem height_kernel_eq_height_augmentation (g : WithConv (H →ₐ[k] k)) :
       (RingHom.ker (_root_.Bialgebra.counitAlgHom k H : H →+* k)).height := by
   have h : (RingHom.ker (_root_.Bialgebra.counitAlgHom k H : H →+* k)).comap
       (rightTranslationAlgAut g).toRingEquiv = RingHom.ker (g.ofConv : H →+* k) := by
-    rw [← Ideal.comap_coe (f := (rightTranslationAlgAut g).toRingEquiv)]
     simpa only [RingHom.comap_ker, AlgHom.comp_toRingHom,
       ← rightTranslationAlgAut_toAlgHom, AlgEquiv.toAlgHom_toRingHom,
       AlgEquiv.toRingEquiv_toRingHom] using

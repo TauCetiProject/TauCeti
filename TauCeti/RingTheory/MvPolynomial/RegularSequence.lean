@@ -119,7 +119,7 @@ theorem isSMulRegular_quotient_span_X_image (s : Set σ) {i : σ} (hi : i ∉ s)
   classical
   rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
   intro p hp
-  rw [span_X_image_eq_ker_aeval_ite_mem, RingHom.mem_ker] at hp ⊢
+  rw [span_X_image_eq_ker_aeval_ite_mem, RingHom.mem_ker, RingHom.coe_coe] at hp ⊢
   simp only [map_mul, aeval_X, Set.mem_compl_iff, hi, not_false_eq_true, ↓reduceIte,
     smul_eq_mul] at hp
   exact isRegular_X.left.mul_left_eq_zero_iff.mp hp

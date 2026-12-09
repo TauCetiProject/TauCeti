@@ -332,7 +332,7 @@ theorem fittingIdeal_eq_of_quadraticPresentation (σ : S ≃+* R) (P : Quadratic
       Ideal.map σ.symm (letI := P.finite; TauCeti.fittingIdeal R M 0) := by
   let := P.finite
   rw [(quadraticPresentation σ P).fittingIdeal_eq, P.fittingIdeal_eq,
-    det_quadraticPresentation_rel, Ideal.map_span, Set.image_singleton]
+    det_quadraticPresentation_rel, Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
 
 /-- For an `m × t` matrix `A` over `R`, the zeroth Fitting ideal over `S` of the transpose of
 `Matrix.toLin' A : (Fin t → R) →ₗ[R] (Fin m → R)` is the ideal of `t × t` minors of the transposed
@@ -362,7 +362,7 @@ theorem fittingIdeal_toLin'_eq_map_minorsIdeal (σ : S ≃+* R) {m t : ℕ}
       Ideal.map σ.symm ((LinearMap.range A.mulVecLin).minorsIdeal t) := by
   rw [fittingIdeal_toLin'_eq_minorsIdeal]
   exact (Matrix.minorsIdeal_range_map_mulVecLin (σ.symm : R →+* S) Aᵀ t).trans
-    (by rw [Matrix.minorsIdeal_range_transpose_mulVecLin, Ideal.map_coe])
+    (by rw [Matrix.minorsIdeal_range_transpose_mulVecLin])
 
 /-- **Free form of the excess-generators Fitting-ideal identity**: if `P₁ →f P₀ →π M → 0` is an
 exact sequence of `R`-modules with `P₁` and `P₀` finite free of ranks `t` and `t + s`, then
@@ -433,7 +433,7 @@ theorem fittingIdeal_eq_of_projective (σ : S ≃+* R) {t s : ℕ}
   rw [← TauCeti.fittingIdeal_baseChange (AuslanderReitenTranspose f) T 0,
     ← TauCeti.fittingIdeal_baseChange M T s, TauCeti.fittingIdeal_congr eT 0, hfree]
   ext x
-  simp [Ideal.mem_map_iff_of_surjective _ (RingEquiv.surjective _)]
+  simp
 
 end PresentationTranspose
 

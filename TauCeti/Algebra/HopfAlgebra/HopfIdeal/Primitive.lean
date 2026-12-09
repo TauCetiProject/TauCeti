@@ -82,8 +82,8 @@ theorem ofPrimitive_le_iff (hp : Bialgebra.IsPrimitiveElem R p) {J : HopfIdeal R
 `(p)` exactly when it kills `p`. -/
 theorem ofPrimitive_le_ker_iff (hp : Bialgebra.IsPrimitiveElem R p)
     {A F : Type*} [Ring A] [FunLike F H A] [RingHomClass F H A] (g : F) :
-    (ofPrimitive hp).toIdeal ≤ RingHom.ker g ↔ g p = 0 := by
-  rw [ofPrimitive_toIdeal, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker]
+    (ofPrimitive hp).toIdeal ≤ RingHom.ker (g : H →+* A) ↔ g p = 0 := by
+  rw [ofPrimitive_toIdeal, Ideal.span_singleton_le_iff_mem, RingHom.mem_ker, RingHom.coe_coe]
 
 end HopfIdeal
 

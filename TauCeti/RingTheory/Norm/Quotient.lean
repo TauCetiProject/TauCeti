@@ -61,9 +61,10 @@ theorem Algebra.norm_mk_map_mkₐ_eq_norm {R k V B : Type*} [CommRing R] [CommRi
     [CommRing B] [Algebra R k] [Algebra R V] [Algebra R B] [Algebra k B] [IsScalarTower R k B]
     {J I : Ideal V} [Algebra k (V ⧸ J)] [IsScalarTower R k (V ⧸ J)]
     (hk : Function.Surjective (algebraMap R k)) (f : V →ₐ[R] B) (hf : Function.Surjective f)
-    (hker : RingHom.ker f = I) (hJI : J ≤ I) (v : V) :
+    (hker : RingHom.ker (f : V →+* B) = I) (hJI : J ≤ I) (v : V) :
     Algebra.norm k (Ideal.Quotient.mk (I.map (Ideal.Quotient.mkₐ R J)) (Ideal.Quotient.mk J v)) =
       Algebra.norm k (f v) := by
+  rw [show (Ideal.Quotient.mkₐ R J : V →+* V ⧸ J) = Ideal.Quotient.mk J from rfl]
   subst hker
   let φ := (DoubleQuot.quotQuotEquivQuotOfLEₐ R hJI).trans
     (Ideal.quotientKerAlgEquivOfSurjective hf)

@@ -37,7 +37,6 @@ theorem bijective_cohomologyMap_iff_isQuasiIso (f : DGAlgHom hA hB) :
     Function.Bijective f.cohomologyMap ↔
       f.toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom.IsQuasiIso := by
   rw [f.bijective_cohomologyMap_iff_forall_cycles, AInfinityHom.isQuasiIso_iff_forall_cycles]
-  simp [AInfinityAlgebra.mem_cycles, IsDGAlgebra.mem_cycles, AInfinityAlgebra.mem_boundaries,
-    LinearMap.mem_range]
+  simp [AInfinityAlgebra.mem_cycles, IsDGAlgebra.mem_cycles, AInfinityAlgebra.mem_boundaries]
 
 end TauCeti.DGAlgHom

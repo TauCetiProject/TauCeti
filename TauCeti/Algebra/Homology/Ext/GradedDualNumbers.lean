@@ -90,11 +90,11 @@ private theorem mem_gradedPositiveMulIdeal_one_iff {x : DualNumber k} :
   constructor
   · intro hx
     have hle : gradedPositiveMulIdeal (dualNumberIntegerGrade k) 1 ≤
-        RingHom.ker (TrivSqZeroExt.fstHom k k k) := by
+        RingHom.ker (TrivSqZeroExt.fstHom k k k : k[ε] →+* k) := by
       refine (gradedPositiveMulIdeal_le_iff _).2 fun p hp y hy => ?_
       obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hp.le
       rw [dualNumberIntegerGrade_ofNat] at hy
-      rw [mul_one, RingHom.mem_ker, TrivSqZeroExt.fstHom_apply]
+      rw [mul_one, RingHom.mem_ker, RingHom.coe_coe, TrivSqZeroExt.fstHom_apply]
       rcases eq_or_ne n 2 with rfl | h2
       · exact (mem_dualNumberGrade_two k).1 hy
       · rw [dualNumberGrade_eq_bot k (by omega) h2, Submodule.mem_bot] at hy

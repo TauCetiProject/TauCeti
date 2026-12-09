@@ -382,7 +382,7 @@ theorem image_add_piCongrRight_smulLeft_Icc {K : Type*} [Field K] [LinearOrder K
     simp [add_comm]
   rw [hmap, ← Set.pi_univ_Icc, Set.piMap_image_univ_pi, ← Set.pi_univ_Icc]
   refine Set.pi_congr rfl fun i _ ↦ ?_
-  simp [Set.image_affine_Icc' (sub_pos.mpr (hab i))]
+  simp [Set.image_affine_Icc (sub_pos.mpr (hab i))]
 
 /-- Regrouping a family of tuples along a bijection of the sigma index, as a continuous linear
 equivalence. The underlying homeomorphism is `TauCeti.piSigmaConstHomeomorph`. -/
