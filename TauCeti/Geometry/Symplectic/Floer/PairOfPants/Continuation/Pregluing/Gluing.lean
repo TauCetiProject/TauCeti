@@ -268,7 +268,7 @@ private theorem floerOperator_continuationNecks_preglueEnd_eq_inv_smul_indicator
         (Complex.equivRealProdCLM.symm z) y 1)
       (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
         (Complex.equivRealProdCLM.symm z) y Complex.I) w z = 0 := by
-    rw [hΦ, scaledEndError_def, hF0, map_zero, smul_zero, smul_zero, add_zero, smul_zero]
+    rw [hΦ, scaledEndError_eq_zero_of_floerOperator_eq_zero ω q hF0]
   exact (smul_eq_zero.1 h0).resolve_left hsc.ne'
 
 /-- **The pre-gluing error with a continuation neck, read back from the neck.** Under the

@@ -89,55 +89,6 @@ open Filter Set Topology Function MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal
 
-namespace TauCeti.Floer
-
-open Real
-
-/-- **Reading a neck function back on `S`, in `Lᵖ` of the cylindrical metric.** Let `Φ` be
-continuous on the neck `N = [R - 1, R + 1] × [0, 1]` of the strip, with `R ≥ 1`, and bounded there
-by `c`. If a function `g` on `S` is almost everywhere `λ⁻¹ 1_N Φ` read in the band coordinates of
-the end `q`, then for every exponent `p` and the cylindrical weight `ρ`, `ρ^(-1/2) g` lies in
-`Lᵖ(S, ρ ds dt)` with norm at most `(40π²)^(1/p) c / (2π)`. -/
-theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator {W : Type*}
-    [NormedAddCommGroup W] [NormedSpace ℝ W] (q : Puncture) {Φ : ℝ × ℝ → W} {R c : ℝ}
-    (hR : 1 ≤ R) (hΦ : ContinuousOn Φ (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1))
-    (hc : ∀ ζ ∈ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1, ‖Φ ζ‖ ≤ c) {g : ℝ × ℝ → W}
-    (hg : g =ᵐ[volume.restrict thricePuncturedSphereReal] fun z ↦
-      (positiveEndChartScale q (endBandCoord q z))⁻¹ •
-        (Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1).indicator Φ (endBandCoord q z)) (p : ℝ≥0∞) :
-    MemLp (fun z ↦ (√(cylindricalWeight z))⁻¹ • g z) p
-        (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) ∧
-      (eLpNorm (fun z ↦ (√(cylindricalWeight z))⁻¹ • g z) p
-        (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ≤
-        (40 * π ^ 2) ^ p.toReal⁻¹ * (c / (2 * π)) := by
-  set N := Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1
-  have hN : MeasurableSet N := measurableSet_Icc.prod measurableSet_Icc
-  have hN2 : StripSobolev.stripMeasure N = ENNReal.ofReal 2 := by
-    rw [StripSobolev.stripMeasure_Icc_prod_Icc]
-    ring_nf
-  have hc0 : 0 ≤ c :=
-    (norm_nonneg _).trans (hc (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
-  -- On the neck, `s ≥ 0`, where `2π ≤ λ √ρ` and `ρ λ² ≤ 20π²` for the cylindrical weight `ρ`.
-  obtain ⟨h₁, h₂⟩ :=
-    ConformalBandChart.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
-    (positiveEndBandChart q) measurable_cylindricalWeight.aemeasurable hN
-    (by rw [hN2]; exact ENNReal.ofReal_ne_top)
-    (a := 2 * π) (b := 20 * π ^ 2) (by positivity)
-    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-    (fun ζ hζ ↦ by
-      simpa only [positiveEndBandChart_scale, positiveEndBandChart_chart] using
-        cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le q
-          (by linarith [hζ.1.1] : (0 : ℝ) ≤ ζ.1))
-    (hΦ.aestronglyMeasurable hN) hc
-    (by simpa only [positiveEndBandChart_scale, positiveEndBandChart_bandCoord] using hg) p
-  have hK : 0 ≤ (40 * π ^ 2) ^ p.toReal⁻¹ := by positivity
-  refine ⟨h₁, ENNReal.toReal_le_of_le_ofReal (mul_nonneg hK (div_nonneg hc0 (by positivity)))
-    (h₂.trans_eq ?_)⟩
-  rw [hN2, ← ENNReal.ofReal_mul (by positivity), show 20 * π ^ 2 * 2 = 40 * π ^ 2 by ring,
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← ENNReal.ofReal_mul hK]
-
-end TauCeti.Floer
-
 namespace TauCeti.SymplecticForm
 
 open Floer
@@ -167,6 +118,13 @@ theorem scaledEndError_def (ω : SymplecticForm V) (q : Puncture) (Je : ℝ → 
         (fderiv ℝ (positiveEndChart q) ζ (1, 0)).2 •
           Je ζ.2 (W ζ) (ω.floerOperator (fun p ↦ Je p.2) (fun _ _ ↦ 0) (fun p ↦ He p.2) W ζ)) :=
   (rfl)
+
+/-- The scaled end error vanishes where the Floer operator of the end data vanishes. -/
+theorem scaledEndError_eq_zero_of_floerOperator_eq_zero (ω : SymplecticForm V) (q : Puncture)
+    {Je : ℝ → V → V →L[ℝ] V} {He : ℝ → V → ℝ} {W : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (h : ω.floerOperator (fun p ↦ Je p.2) (fun _ _ ↦ 0) (fun p ↦ He p.2) W ζ = 0) :
+    scaledEndError ω q Je He W ζ = 0 := by
+  simp [scaledEndError_def, h]
 
 /-- **The Floer operator on the end, from its reading in the positive end chart.** If the Floer
 operator `F'` of the end data `(J_e, 0, H_e)` along `w ∘ φ'_q` at `ζ` is `a F - b J_e F` for a
@@ -405,8 +363,7 @@ private theorem floerOperator_preglueEnd_eq_inv_smul_indicator (ω : SymplecticF
         hvF (by linarith) hζ2
         fun h ↦ by linarith [h.2]
   have h0 := hΦ (by linarith)
-  rw [scaledEndError, hFc, map_zero, smul_zero, smul_zero, add_zero, smul_zero,
-    smul_eq_zero] at h0
+  rw [scaledEndError_eq_zero_of_floerOperator_eq_zero ω q hFc, smul_eq_zero] at h0
   exact h0.resolve_left hsc.ne'
 
 /-- **The pre-gluing error on `S`, read back from the neck.** Under the hypotheses of
