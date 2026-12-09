@@ -293,6 +293,7 @@ theorem frobeniusShufflePerm_apply_val (hn : μ.colLen 0 ≤ n) (x : Fin n) :
 
 /-- The Frobenius shuffle has `b₀ + ⋯ + b_(r-1)` inversions, the total leg length of the diagonal
 cells: one for each cell strictly below the diagonal. -/
+@[simp]
 theorem card_inversions_frobeniusShufflePerm (hn : μ.colLen 0 ≤ n) :
     #(univ.inversions (frobeniusShufflePerm hn)) =
       ∑ i ∈ range μ.durfeeSize, μ.legLength (i, i) := by

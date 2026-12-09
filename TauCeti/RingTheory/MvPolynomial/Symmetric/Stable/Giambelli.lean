@@ -114,8 +114,8 @@ private theorem sum_range_hsymmInt_mul_neg_one_pow_mul_esymmInt_eq_ite (p n : �
   have hk : k ≤ d := Nat.lt_succ_iff.mp (mem_range.mp hk)
   rw [show ((p + k : ℕ) : ℤ) - p = ((k : ℕ) : ℤ) by push_cast; ring, hsymmInt_natCast,
     show ((p + d : ℕ) : ℤ) - ((p + k : ℕ) : ℤ) = ((d - k : ℕ) : ℤ) by omega, esymmInt_natCast,
-    show p + k + (p + d) = (d - k) + 2 * (p + k) by omega, pow_add, pow_mul, neg_one_sq, one_pow,
-    mul_one]
+    show p + k + (p + d) = (d - k) + 2 * (p + k) by omega]
+  simp [pow_add, pow_mul]
 
 /-- A row `i` of the Jacobi--Trudi matrix of `μ` in the Durfee square, multiplied into the signed
 elementary Toeplitz matrix, gives the signed hook Schur functions `(-1)^(c') s_(aᵢ | c')`, where
@@ -158,6 +158,15 @@ private theorem det_neg_one_pow_mul_esymmInt (n : ℕ) :
     simp [esymmInt_of_neg (show ((c' : ℕ) : ℤ) - (c : ℕ) < 0 by
       have := Fin.lt_def.mp h; omega)]]
   exact prod_eq_one fun c _ ↦ by simp [← two_mul, pow_mul]
+
+/-- The sign of the Frobenius shuffle, in `Λ_R`, is the product of the signs `(-1)^(bⱼ)` given
+by the leg lengths `bⱼ` of the diagonal cells. -/
+private theorem intCast_sign_frobeniusShufflePerm {μ : YoungDiagram} {n : ℕ}
+    (hn : μ.colLen 0 ≤ n) :
+    ((Equiv.Perm.sign (frobeniusShufflePerm hn) : ℤ) : SymmetricFunction R) =
+      ∏ j : Fin μ.durfeeSize, (-1) ^ μ.legLength (j, j) := by
+  simp [prod_pow_eq_pow_sum,
+    Fin.prod_univ_eq_prod_range (fun j ↦ (-1 : SymmetricFunction R) ^ μ.legLength (j, j))]
 
 /-- **Giambelli's formula.** The Schur function of a Young diagram `μ` with Durfee size `r` is the
 `r × r` determinant `det (s_(aᵢ | bⱼ))` of Schur functions of hook diagrams, where
@@ -207,17 +216,18 @@ theorem of_stableSchur_shapePartition_eq_det_hookDiagram (μ : YoungDiagram) :
   have h₂₂ : N.toBlocks₂₂ = 1 := Matrix.ext fun i j ↦ by
     simp only [toBlocks₂₂, hN, submatrix_apply, id_eq, of_apply, finSumFinEquiv_apply_right,
       hrow, Matrix.one_apply, τ.injective.eq_iff, Fin.natAdd_inj, eq_comm]
-  have hdetN : (M * E).det = Equiv.Perm.sign τ * N.det := by
-    rw [hN, det_submatrix_equiv_self, det_permute', ← mul_assoc, ← Int.cast_mul, ← Units.val_mul,
-      Int.units_mul_self, Units.val_one, Int.cast_one, one_mul]
-  -- the sign of the Frobenius shuffle cancels the signs `(-1)^(bⱼ)` of the columns
-  rw [of_stableSchur_shapePartition_eq_det_hsymmInt μ hn, ← mul_one (Matrix.det _),
-    ← det_neg_one_pow_mul_esymmInt R (r + ℓ), ← det_mul, hdetN, ← fromBlocks_toBlocks N, h₂₁, h₂₂,
-    det_fromBlocks_zero₂₁, det_one, mul_one, h₁₁, det_mul_row, sign_frobeniusShufflePerm,
-    Fin.prod_univ_eq_prod_range (fun j ↦ (-1 : SymmetricFunction R) ^ μ.legLength (j, j)),
-    prod_pow_eq_pow_sum, ← mul_assoc]
-  push_cast
-  rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+  -- `det M = det (M * E)`, and `M * E` is `N` with its columns permuted back by `τ`
+  have hdetME : M.det = (M * E).det := by rw [det_mul, det_neg_one_pow_mul_esymmInt, mul_one]
+  have hdetN : N.det = Equiv.Perm.sign τ * (M * E).det := by
+    rw [hN, det_submatrix_equiv_self, det_permute']
+  -- `N` is block triangular, and its column signs `(-1)^(bⱼ)` multiply to the sign of `τ`
+  have hblocks : N.det = Equiv.Perm.sign τ * G.det := by
+    rw [intCast_sign_frobeniusShufflePerm R hn, ← fromBlocks_toBlocks N, h₂₁, h₂₂,
+      det_fromBlocks_zero₂₁, det_one, mul_one, h₁₁, det_mul_row]
+  -- the sign of `τ` is a unit, so it cancels
+  rw [of_stableSchur_shapePartition_eq_det_hsymmInt μ hn, hdetME]
+  exact ((Equiv.Perm.sign τ).isUnit.map (Int.castRingHom _)).mul_left_cancel
+    (hdetN.symm.trans hblocks)
 
 end SymmetricFunction
 
