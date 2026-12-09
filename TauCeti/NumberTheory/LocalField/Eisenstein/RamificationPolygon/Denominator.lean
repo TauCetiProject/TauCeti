@@ -45,6 +45,8 @@ height difference `r p ^ a (p ^ d - 1)` by `p ^ a` gives the claim.
 * `TauCeti.den_dvd_ordCompl_count_newtonSlopes_ramificationPolynomial`: **the denominator
   theorem**, for every rational `r` the denominator of `r` divides the prime-to-`p` part of the
   multiplicity of `-r` among the Newton slopes of `ρ`.
+* `TauCeti.count_rams_eq_of_isFiniteFace`: a face of slope `-r` from `p ^ a` to `p ^ (a + d)`
+  carries exactly `d` copies of `r` among the rams.
 * `TauCeti.exists_isFiniteFace_pow_count_rams`: a ram of multiplicity `d` is the negated slope
   of a face from `p ^ a` to `p ^ (a + d)`.
 * `TauCeti.den_dvd_pow_count_rams_sub_one`: a ram of multiplicity `d` has denominator dividing
@@ -162,7 +164,8 @@ theorem exists_int_normalizedRealAddVal_valuation_coeff_pow_eq_pow_mul
   rw [normalizedRealAddVal_valuation_coe_integer] at hformula
   cases hm : IsDiscreteValuationRing.addVal 𝒪[K] ((h.choose (p ^ a) : 𝒪[K]) * φ.coeff h)
     using ENat.recTopCoe with
-  | top => exact (hsum_ne (by rw [hformula, hm]; rfl)).elim
+  | top =>
+    exact (hsum_ne (by rw [hformula, hm, ENat.map_top, WithTop.map_top, WithTop.top_add])).elim
   | coe m =>
     rw [hm, ← hx] at hformula
     simp only [ENat.map_natCast, WithTop.map_coe, ← WithTop.coe_natCast, ← WithTop.coe_add,
@@ -193,7 +196,7 @@ private theorem pos_of_count_newtonSlopes_ramificationPolynomial_pos (hφ : φ.I
 
 /-- **Ram denominators on a face.** Let `p = ringChar 𝓀[K]`. If the ramification polygon has a
 finite face of slope `-r` from `p ^ a` to `p ^ (a + d)`, then the denominator of `r` divides
-`p ^ d - 1`: the height difference `r p ^ a (p ^ d - 1)` of the face is a multiple of `p ^ a`. -/
+`p ^ d - 1`. -/
 theorem den_dvd_pow_sub_one_of_isFiniteFace (hφ : φ.IsEisensteinAt 𝓂[K])
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     {r : ℚ} {a d : ℕ}
@@ -242,16 +245,14 @@ theorem den_dvd_pow_sub_one_of_isFiniteFace (hφ : φ.IsEisensteinAt 𝓂[K])
     linear_combination hzu - hzl
   have hQ : ((zl - p ^ d * zu : ℤ) : ℚ) = r * ((p ^ d - 1 : ℤ) : ℚ) := by exact_mod_cast hR
   have hcast : ((p ^ d - 1 : ℕ) : ℤ) = (p : ℤ) ^ d - 1 := by
-    rw [Nat.cast_sub (Nat.one_le_pow d p hp.pos)]
-    push_cast
-    rfl
+    rw [Nat.cast_sub (Nat.one_le_pow d p hp.pos), Nat.cast_pow, Nat.cast_one]
   exact Int.natCast_dvd_natCast.mp (hcast ▸ Rat.den_dvd_of_intCast_eq_mul_intCast r hQ)
 
 /-- **The denominator theorem for rams.** Let `p = ringChar 𝓀[K]`. For every rational `r`, the
 denominator of `r` divides the prime-to-`p` part `ordCompl[p]` of the multiplicity of `-r` among
 the Newton slopes of the ramification polynomial. For a ram `r` of multiplicity `d`, that
 multiplicity is the width `p ^ a (p ^ d - 1)` of its face, so `(p ^ d - 1) r` is an integer; for
-any other `r` it is `0`. -/
+any other nonzero `r` it is `0`, and for `r = 0` the statement is trivial since `r.den = 1`. -/
 theorem den_dvd_ordCompl_count_newtonSlopes_ramificationPolynomial (hφ : φ.IsEisensteinAt 𝓂[K])
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     (r : ℚ) :
@@ -299,10 +300,11 @@ private theorem getElem_rams_eq_iff (hφ : φ.IsEisensteinAt 𝓂[K])
     ⟨Nat.pow_le_pow_right hp.pos (by omega), Nat.pow_lt_pow_right hp.one_lt (by omega)⟩,
     Rat.cast_inj]
 
-/-- If the ramification polygon has a finite face of slope `-r` from `p ^ a` to `p ^ (a + d)`
-with `a + d ≤ w`, then `r` occurs exactly `d` times among the rams: the rams equal to `r` are those
-whose interval `[p ^ j, p ^ (j + 1)]` has `a ≤ j < a + d`. -/
-private theorem count_rams_eq_of_isFiniteFace (hφ : φ.IsEisensteinAt 𝓂[K])
+/-- **A face is a run of equal rams.** Let `p = ringChar 𝓀[K]` and
+`w = padicValNat p φ.natDegree`. If the ramification polygon has a finite face of slope `-r` from
+`p ^ a` to `p ^ (a + d)` with `a + d ≤ w`, then `r` occurs exactly `d` times among the rams. This is
+the converse of `TauCeti.exists_isFiniteFace_pow_count_rams`. -/
+theorem count_rams_eq_of_isFiniteFace (hφ : φ.IsEisensteinAt 𝓂[K])
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤)
     {r : ℚ} {a d : ℕ} (had : a + d ≤ padicValNat (ringChar 𝓀[K]) φ.natDegree)
     (hface : IsFiniteFace
@@ -314,15 +316,13 @@ private theorem count_rams_eq_of_isFiniteFace (hφ : φ.IsEisensteinAt 𝓂[K])
     (valuation L).normalizedRealAddVal
   have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
   have hlen := length_rams_map φ α
-  have hwn := (isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen).left_le_right
   have hset := hface.setOf_unitSlope_eq (Polynomial.isConvexSeq_newtonPolygon _ _)
   have hiff {j : ℕ} (hj : j < padicValNat (ringChar 𝓀[K]) φ.natDegree) :
       unitSlope N (ringChar 𝓀[K] ^ j) = -(r : ℝ) ↔ j ∈ Finset.Ico a (a + d) := by
     have h1 : (ringChar 𝓀[K] ^ j ∈ finiteEdges N ∧ unitSlope N (ringChar 𝓀[K] ^ j) = -(r : ℝ)) ↔
         ringChar 𝓀[K] ^ j ∈ Set.Ico (ringChar 𝓀[K] ^ a) (ringChar 𝓀[K] ^ (a + d)) :=
       Set.ext_iff.mp hset _
-    rw [and_iff_right (finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen ▸
-      ⟨Nat.one_le_pow _ _ hp.pos, (Nat.pow_lt_pow_right hp.one_lt hj).trans_le hwn⟩),
+    rw [and_iff_right (pow_mem_finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen hj),
       Set.mem_Ico] at h1
     rw [h1, Finset.mem_Ico, Nat.pow_le_pow_iff_right hp.one_lt,
       Nat.pow_lt_pow_iff_right hp.one_lt]
@@ -367,18 +367,15 @@ theorem exists_isFiniteFace_pow_count_rams (hφ : φ.IsEisensteinAt 𝓂[K])
           (valuation L).normalizedRealAddVal)
         (-(r : ℝ)) (ringChar 𝓀[K] ^ a)
         (ringChar 𝓀[K] ^ (a + (rams (φ.map (algebraMap 𝒪[K] K)) α).count r)) := by
-  have hp : (ringChar 𝓀[K]).Prime := CharP.char_is_prime 𝓀[K] _
-  have hwn := (isFiniteFace_zero_newtonPolygon_ramificationPolynomial hφ hroot hgen).left_le_right
   obtain ⟨k, hk, hkr⟩ := List.getElem_of_mem hr
   have : k < padicValNat (ringChar 𝓀[K]) φ.natDegree := length_rams_map φ α ▸ hk
   -- The unit edge of the ram `r` has slope `-r`, so the face of slope `-r` contains it.
   have hedge : ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - k) ∈
       finiteEdges ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
         (valuation L).normalizedRealAddVal) :=
-    finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen ▸
-      ⟨Nat.one_le_pow _ _ hp.pos, (Nat.pow_lt_pow_right hp.one_lt (by omega)).trans_le hwn⟩
+    pow_mem_finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen (by omega)
   obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon
-    (fun h ↦ (mem_finiteEdges.mp hedge).1 (by rw [h]; rfl)) (-(r : ℝ))
+    (fun h ↦ (mem_finiteEdges.mp hedge).1 (by rw [h, Pi.top_apply])) (-(r : ℝ))
   have hmem : ringChar 𝓀[K] ^ (padicValNat (ringChar 𝓀[K]) φ.natDegree - 1 - k) ∈
       Set.Ico l u := by
     rw [← hface.setOf_unitSlope_eq (Polynomial.isConvexSeq_newtonPolygon _ _)]
