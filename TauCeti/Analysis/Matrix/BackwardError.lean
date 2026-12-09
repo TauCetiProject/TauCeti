@@ -37,10 +37,6 @@ With `E = |A|` and `f = |b|` this is the componentwise relative backward error.
 
 public section
 
-noncomputable section
-
-open Matrix
-
 namespace Matrix
 
 /-- Row `i` of a perturbed system `(A + ΔA) y = b + Δb` with `‖ΔA i j‖ ≤ ε E i j` and
