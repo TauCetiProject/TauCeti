@@ -44,6 +44,9 @@ object of `TLDiagCat` to that of its image along the identity
   `cap`.
 * `TauCeti.TLCat.coevaluation_comp_evaluation_one`: the closed circle on the generating object is
   `δ` times the identity of the unit.
+* `TauCeti.TLCat.whiskerLeft_cup_comp_cap_whiskerRight`,
+  `TauCeti.TLCat.cup_whiskerRight_comp_whiskerLeft_cap`: the zigzag identities of the generating
+  object, with the identity structural isomorphisms of `TLCat R δ` removed.
 * `TauCeti.TLCat.linearize_map_coevaluation`, `TauCeti.TLCat.linearize_map_evaluation`,
   `TauCeti.TLCat.linearize_map_rightAdjointMate`: linearization preserves the rigid structure.
 * `TauCeti.TLCat.linearize_mapRightDualIso`: the dual comparison isomorphism of linearization is
@@ -151,6 +154,32 @@ theorem coevaluation_comp_evaluation_one :
   rw [coevaluation_one, evaluation_one, cup_comp_cap]
   -- The monoidal unit of `TLCat R δ` is `of 0` by definition.
   rfl
+
+/-- **The first zigzag identity for one strand**: a cup on the right of a strand followed by a cap
+on the left is a straight strand. -/
+@[reassoc]
+theorem whiskerLeft_cup_comp_cap_whiskerRight :
+    (of 1 : TLCat R δ) ◁ cup ≫ cap ▷ of 1 = 𝟙 (of 1) := by
+  have h := ExactPairing.coevaluation_evaluation (of 1 : TLCat R δ) (of 1)
+  simp only [associator_inv, rightUnitor_hom, leftUnitor_inv, eqToHom_refl, coevaluation_one,
+    evaluation_one] at h
+  -- The structural isomorphisms are now identities of `of 3` and `of (1 + 0)`, which `simp` does
+  -- not cancel against morphisms typed by `of 1 ⊗ of 2` and `of 1`, equal only by unfolding.
+  erw [Category.id_comp, Category.id_comp] at h
+  exact h
+
+/-- **The second zigzag identity for one strand**: a cup on the left of a strand followed by a cap
+on the right is a straight strand. -/
+@[reassoc]
+theorem cup_whiskerRight_comp_whiskerLeft_cap :
+    cup ▷ (of 1 : TLCat R δ) ≫ of 1 ◁ cap = 𝟙 (of 1) := by
+  have h := ExactPairing.evaluation_coevaluation (of 1 : TLCat R δ) (of 1)
+  simp only [associator_hom, rightUnitor_inv, leftUnitor_hom, eqToHom_refl, coevaluation_one,
+    evaluation_one] at h
+  -- As above, the identities left by the structural isomorphisms are typed by objects equal to
+  -- the neighbouring ones only by unfolding the tensor product.
+  erw [Category.id_comp, Category.id_comp] at h
+  exact h
 
 /-- **The linear Temperley–Lieb category is rigid**: every object is its own left and right
 dual. -/
