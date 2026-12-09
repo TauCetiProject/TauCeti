@@ -169,6 +169,18 @@ theorem mapDomain_commute [Mul N] {f : M → N} (hf : ∀ m n, Commute (f m) n)
   | add x z hx hz => rw [mapDomain_add]; exact hx.add_left hz
   | single m s => rw [mapDomain_single]; exact single_commute (hf m) (Commute.all s) y
 
+/-- Over a commutative coefficient semiring, the images of `mapDomain f` and `mapDomain g`
+commute when every value of `f` commutes with every value of `g`. -/
+theorem mapDomain_commute_mapDomain [Mul N] {M' : Type*} [Mul M'] {f : M → N} {g : M' → N}
+    (hfg : ∀ m m', Commute (f m) (g m')) (x : MonoidAlgebra S M) (y : MonoidAlgebra S M') :
+    Commute (mapDomain f x) (mapDomain g y) := by
+  induction y using induction_linear with
+  | zero => rw [mapDomain_zero]; exact Commute.zero_right _
+  | add y z hy hz => rw [mapDomain_add]; exact hy.add_right hz
+  | single m s =>
+    rw [mapDomain_single]
+    exact mapDomain_commute_single (fun _ ↦ hfg _ m) (fun _ ↦ Commute.all _ _) x
+
 end Commute
 
 section SingleSMul
