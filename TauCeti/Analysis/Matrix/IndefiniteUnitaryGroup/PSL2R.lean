@@ -68,7 +68,6 @@ open scoped MatrixGroups
 
 namespace TauCeti.Matrix
 
-
 /-- The homomorphism `M ↦ C⁻¹ M C` from `SL(2, ℝ)` to `U(1, 1)` is continuous. -/
 theorem continuous_cayleyHom : Continuous cayleyHom := by
   have h : Continuous fun M : SL(2, ℝ) =>
@@ -87,27 +86,27 @@ theorem ker_mk_comp_cayleyHom :
   rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
     QuotientGroup.eq_one_iff, cayleyHom_mem_center_iff]
 
-/-- Every element of `U(1, 1)` is a unit scalar times an element of the image of `cayleyHom`:
-divide by a square root of the determinant. -/
+/-- Every element of `U(1, 1)` is a unit scalar times an element of the image of `cayleyHom`. -/
 theorem exists_eq_scalarHom_mul_cayleyHom (g : indefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) :
     ∃ (u : unitary ℂ) (M : SL(2, ℝ)),
       g = unitaryGroupOf.scalarHom (indefiniteDiagonal (Fin 1) (Fin 1) ℂ) u * cayleyHom M := by
+  -- Divide `g` by a square root `μ` of its determinant; `|μ| = 1`.
   obtain ⟨μ, hμ⟩ := Complex.isSquare
     ((g : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ).det
   have hnorm : ‖μ‖ = 1 := by
     have h := Matrix.norm_det_eq_one_of_mem_unitaryGroupOf isUnit_indefiniteDiagonal g.property
     rw [hμ, norm_mul, ← sq] at h
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg μ) two_ne_zero).mp h
-  let u : unitary ℂ := ⟨μ, Unitary.mem_iff_star_mul_self.mpr <| by
-    rw [Complex.star_def, conj_mul', hnorm]; simp⟩
-  have hu : ((u⁻¹ : unitary ℂ) : ℂ) * μ = 1 := congrArg Subtype.val (inv_mul_cancel u)
+  obtain ⟨u, rfl⟩ : ∃ u : unitary ℂ, (u : ℂ) = μ :=
+    ⟨⟨μ, Unitary.mem_iff_star_mul_self.mpr <| by rw [Complex.star_def, conj_mul', hnorm]; simp⟩,
+      Subtype.coe_mk _ _⟩
   obtain ⟨M, hM⟩ := exists_cayleyHom_eq_of_det_eq_one
-    (g := unitaryGroupOf.scalarHom (indefiniteDiagonal (Fin 1) (Fin 1) ℂ) u⁻¹ * g) <| by
+    (g := unitaryGroupOf.scalarHom (indefiniteDiagonal (Fin 1) (Fin 1) ℂ) (star u) * g) <| by
       rw [Subgroup.coe_mul, Units.val_mul, unitaryGroupOf.val_scalarHom, det_mul, scalar_apply,
-        det_diagonal, Finset.prod_const, Finset.card_univ, hμ]
+        det_diagonal, Finset.prod_const, Finset.card_univ, hμ, Unitary.coe_star]
       simp only [Fintype.card_sum, Fintype.card_unique, Nat.reduceAdd]
-      linear_combination (((u⁻¹ : unitary ℂ) : ℂ) * μ + 1) * hu
-  exact ⟨u, M, by rw [hM, ← mul_assoc, ← map_mul, mul_inv_cancel, map_one, one_mul]⟩
+      linear_combination (star (u : ℂ) * u + 1) * Unitary.coe_star_mul_self u
+  exact ⟨u, M, by rw [hM, ← mul_assoc, ← map_mul, Unitary.mul_star_self, map_one, one_mul]⟩
 
 /-- `cayleyHom` followed by the quotient map onto `PU(1, 1)` is surjective. -/
 theorem surjective_mk_cayleyHom :
@@ -137,7 +136,9 @@ noncomputable def pslEquivProjectiveIndefiniteUnitaryGroup :
   (MulEquiv.ofBijective (QuotientGroup.lift _ _ ker_mk_comp_cayleyHom.ge)
     ⟨(QuotientGroup.injective_lift_iff _ _ _).2 ker_mk_comp_cayleyHom.symm, fun x => by
       obtain ⟨M, hM⟩ := surjective_mk_cayleyHom x
-      exact ⟨M, hM⟩⟩).toContinuousMulEquiv fun s => by
+      refine ⟨M, ?_⟩
+      rw [QuotientGroup.lift_mk, MonoidHom.comp_apply, QuotientGroup.mk'_apply]
+      exact hM⟩).toContinuousMulEquiv fun s => by
     rw [← (QuotientGroup.isQuotientMap_mk _).isOpen_preimage, ← Set.preimage_comp]
     exact (IsOpenQuotientMap.mk surjective_mk_cayleyHom
       (QuotientGroup.continuous_mk.comp continuous_cayleyHom)
@@ -150,7 +151,10 @@ theorem pslEquivProjectiveIndefiniteUnitaryGroup_mk (M : SL(2, ℝ)) :
     pslEquivProjectiveIndefiniteUnitaryGroup (M : PSL(2, ℝ)) =
       (cayleyHom M : ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) := by
   rw [pslEquivProjectiveIndefiniteUnitaryGroup, MulEquiv.toContinuousMulEquiv_apply]
-  exact QuotientGroup.lift_mk (Subgroup.center SL(2, ℝ)) ker_mk_comp_cayleyHom.ge M
+  -- `MulEquiv.ofBijective f _` applies `f` (`MulEquiv.ofBijective_apply`, which `rw` cannot match
+  -- here through the coercion of `MulEquiv`), and `QuotientGroup.lift_mk` computes `f`.
+  refine (QuotientGroup.lift_mk (Subgroup.center SL(2, ℝ)) ker_mk_comp_cayleyHom.ge M).trans ?_
+  rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply]
 
 /-- `C⁻¹ M C` sends the vector `(1, (z - i) / (z + i))` to a multiple of
 `(M • z + i, M • z - i)`. -/
@@ -158,15 +162,17 @@ theorem cayleyHom_mulVec_sumElim (M : SL(2, ℝ)) (z : ℍ) {w : Fin 1 → ℂ}
     (hw : w 0 = ((z : ℂ) - I) / (z + I)) :
     ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) *ᵥ
         Sum.elim 1 w =
-      (((M 1 0 : ℝ) * (z : ℂ) + (M 1 1 : ℝ)) / (z + I)) •
+      (denom (SpecialLinearGroup.mapGL ℝ M) z / (z + I)) •
         Sum.elim (fun _ => ((M • z : ℍ) : ℂ) + I) (fun _ => ((M • z : ℍ) : ℂ) - I) := by
   -- `finSumFinEquiv` sends `Sum.inl 0` to `0` and `Sum.inr 0` to `1`
   have e0 : (finSumFinEquiv (Sum.inl 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 0 := (rfl)
   have e1 : (finSumFinEquiv (Sum.inr 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 1 := (rfl)
   have hz : (z : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg z.im_pos.le
-  have hd : ((M 1 0 : ℝ) : ℂ) * z + (M 1 1 : ℝ) ≠ 0 := by
-    simpa [denom] using denom_ne_zero (SpecialLinearGroup.mapGL ℝ M) z
-  rw [coe_cayleyHom_apply, coe_cayleyMatrix_inv, coe_cayleyMatrix, ← mulVec_mulVec,
+  have hden : denom (SpecialLinearGroup.mapGL ℝ M) z = ((M 1 0 : ℝ) : ℂ) * z + (M 1 1 : ℝ) := by
+    simp only [denom, Fin.isValue, SpecialLinearGroup.mapGL_coe_matrix, Algebra.algebraMap_self,
+      SpecialLinearGroup.map_id, MonoidHom.id_apply]
+  have hd : ((M 1 0 : ℝ) : ℂ) * z + (M 1 1 : ℝ) ≠ 0 := hden ▸ denom_ne_zero _ z
+  rw [hden, coe_cayleyHom_apply, coe_cayleyMatrix_inv, coe_cayleyMatrix, ← mulVec_mulVec,
     ← mulVec_mulVec, coe_specialLinearGroup_apply]
   ext (i | i)
   all_goals
@@ -191,13 +197,11 @@ theorem ballMap_cayleyHom_apply_zero (M : SL(2, ℝ)) (z : ℍ) {w : EuclideanSp
     (hw : w 0 = ((z : ℂ) - I) / (z + I)) :
     GeneralLinearGroup.ballMap (cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) w 0 =
       (((M • z : ℍ) : ℂ) - I) / ((M • z : ℍ) + I) := by
-  have hz : (z : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg z.im_pos.le
-  have hd : ((M 1 0 : ℝ) : ℂ) * z + (M 1 1 : ℝ) ≠ 0 := by
-    simpa [denom] using denom_ne_zero (SpecialLinearGroup.mapGL ℝ M) z
   rw [GeneralLinearGroup.ballMap_apply, GeneralLinearGroup.ballMapDenom_def,
     cayleyHom_mulVec_sumElim M z hw]
   simp only [Pi.smul_apply, Sum.elim_inl, Sum.elim_inr, smul_eq_mul]
-  exact mul_div_mul_left _ _ (div_ne_zero hd hz)
+  exact mul_div_mul_left _ _
+    (div_ne_zero (denom_ne_zero _ z) (add_I_ne_zero_of_im_nonneg z.im_pos.le))
 
 /-- **Intertwining.** If `h ∈ U(1, 1)` represents the image of `g ∈ PSL(2, ℝ)` in `PU(1, 1)`,
 then `h` sends the point `(z - i) / (z + i)` of the unit disc to `(g • z - i) / (g • z + i)`. -/

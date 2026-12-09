@@ -5,20 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Complex.Module
-public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
-import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.RealSymplectic
 
 /-!
 # `SL(2, ℝ)` inside `U(1, 1)` through the Cayley matrix
 
 Let `J = [[0, -1], [1, 0]]` be the standard symplectic form `Matrix.J (Fin 1) ℂ` on
-`Fin 1 ⊕ Fin 1`. A real `2 × 2` matrix `M` satisfies `Mᵀ J M = det M • J`, and for a real matrix
-`Mᴴ = Mᵀ`. So a real matrix of determinant one preserves the Hermitian form of Gram matrix
-`-i J`: `SL(2, ℝ)` lies in `Matrix.unitaryGroupOf (-i J)`. Conversely an element of this group of
-determinant one is real: it preserves both `-i J` and, by the determinant identity, the bilinear
-form of `-i J`, so `hᴴ = hᵀ`.
+`Fin 1 ⊕ Fin 1`. A real matrix of determinant one preserves the Hermitian form of Gram matrix
+`-i J`, so `SL(2, ℝ)` lies in `Matrix.unitaryGroupOf (-i J)`, and an element of this group of
+determinant one is real (`TauCeti.LinearAlgebra.Matrix.UnitaryGroup.RealSymplectic`).
 
 The **Cayley matrix** `C = [[i, i], [1, -1]]` (`TauCeti.Matrix.cayleyMatrix`) satisfies
 `Cᴴ (2⁻¹ • (-i J)) C = diag(1, -1)`, the Gram matrix of `U(1, 1)`. So conjugation `g ↦ C⁻¹ g C`
@@ -40,10 +36,6 @@ actions on the unit disc and on the upper half-plane are in
 
 ## Main statements
 
-* `Matrix.SpecialLinearGroup.toGL_map_mem_unitaryGroupOf_smul_J`: a real matrix of determinant
-  one on `l ⊕ l`, with `l` a singleton, preserves the Hermitian form of `c • J`.
-* `Matrix.exists_toGL_map_eq_of_mem_unitaryGroupOf_smul_J`: conversely, for `c ≠ 0`, an element
-  of `Matrix.unitaryGroupOf (c • J)` of determinant one is a real matrix.
 * `TauCeti.Matrix.star_cayleyMatrix_mul_smul_mul_cayleyMatrix`: the congruence
   `Cᴴ (2⁻¹ • (-i J)) C = diag(1, -1)`.
 * `TauCeti.Matrix.cayleyHom_injective`: `cayleyHom` is injective.
@@ -63,51 +55,6 @@ public section
 open Complex LieAlgebra.Orthogonal Matrix
 open scoped MatrixGroups
 
-namespace Matrix
-
-variable {l : Type*} [Fintype l] [Unique l] [DecidableEq l]
-
-/-- A real matrix of determinant one on `l ⊕ l`, for a singleton `l`, read over `ℂ`, preserves
-the Hermitian form of Gram matrix `c • J`, for every `c : ℂ`: for a real matrix `Mᴴ = Mᵀ`, and
-`Mᵀ J M = det M • J` in rank two. -/
-theorem SpecialLinearGroup.toGL_map_mem_unitaryGroupOf_smul_J (c : ℂ)
-    (N : SpecialLinearGroup (l ⊕ l) ℝ) :
-    SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℝ ℂ) N) ∈
-      unitaryGroupOf (c • J l ℂ) := by
-  have hdet : ((N : Matrix (l ⊕ l) (l ⊕ l) ℝ).map (algebraMap ℝ ℂ)).det = 1 := by
-    rw [← RingHom.mapMatrix_apply, ← RingHom.map_det, N.det_coe, map_one]
-  rw [mem_unitaryGroupOf_iff, SpecialLinearGroup.coe_GL_coe_matrix,
-    SpecialLinearGroup.map_apply_coe, star_eq_conjTranspose,
-    ← conjTranspose_map _ fun _ => by simp, conjTranspose_eq_transpose_of_trivial, transpose_map,
-    Matrix.mul_smul, Matrix.smul_mul, transpose_mul_J_mul_eq_det_smul, hdet, one_smul]
-
-/-- **An element of `unitaryGroupOf (c • J)` of determinant one is real**, for `c ≠ 0` and a
-singleton `l`: it preserves the Hermitian form `hᴴ (c J) h = c J` and, since `det h = 1`, the
-bilinear form `hᵀ (c J) h = c J`, so `hᴴ = hᵀ`. -/
-theorem exists_toGL_map_eq_of_mem_unitaryGroupOf_smul_J {c : ℂ} (hc : c ≠ 0)
-    {h : GL (l ⊕ l) ℂ} (hh : h ∈ unitaryGroupOf (c • J l ℂ))
-    (hdet : (h : Matrix (l ⊕ l) (l ⊕ l) ℂ).det = 1) :
-    ∃ N : SpecialLinearGroup (l ⊕ l) ℝ,
-      SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℝ ℂ) N) = h := by
-  set H : Matrix (l ⊕ l) (l ⊕ l) ℂ := (h : Matrix (l ⊕ l) (l ⊕ l) ℂ)
-  have hJ : IsUnit (J l ℂ * H) :=
-    ((isUnit_iff_isUnit_det _).mpr (isUnit_det_J l ℂ)).mul h.isUnit
-  have hu : star H * (c • J l ℂ) * H = c • J l ℂ := mem_unitaryGroupOf_iff.mp hh
-  have hs : Hᵀ * J l ℂ * H = J l ℂ := by rw [transpose_mul_J_mul_eq_det_smul, hdet, one_smul]
-  have hst : star H = Hᵀ := by
-    refine hJ.mul_left_inj.mp (smul_right_injective _ hc ?_)
-    simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc] at hu ⊢
-    rw [hu, ← Matrix.mul_assoc, hs]
-  have hreal : ∀ i j, ((H i j).re : ℂ) = H i j := fun i j => conj_eq_iff_re.mp <| by
-    simpa [star_eq_conjTranspose] using congrFun (congrFun hst j) i
-  have hH : (H.map re).map (algebraMap ℝ ℂ) = H := Matrix.ext fun i j => by simp [hreal]
-  have hdet' := RingHom.map_det (algebraMap ℝ ℂ) (H.map re)
-  rw [RingHom.mapMatrix_apply, hH, hdet, ← map_one (algebraMap ℝ ℂ)] at hdet'
-  -- the matrix of the real element is `(H.map re).map (algebraMap ℝ ℂ)` by definition of `map`
-  exact ⟨⟨H.map re, (algebraMap ℝ ℂ).injective hdet'⟩, Units.ext hH⟩
-
-end Matrix
-
 namespace TauCeti.Matrix
 
 /-- The **Cayley matrix** `C = [[i, i], [1, -1]]` on `Fin 1 ⊕ Fin 1`, with inverse
@@ -119,20 +66,26 @@ noncomputable def cayleyMatrix : GL (Fin 1 ⊕ Fin 1) ℂ where
   val := fromBlocks (scalar (Fin 1) I) (scalar (Fin 1) I) 1 (-1)
   inv := (2⁻¹ : ℂ) • fromBlocks (scalar (Fin 1) (-I)) 1 (scalar (Fin 1) (-I)) (-1)
   val_inv := by
-    refine Matrix.ext fun i j => ?_
-    rcases i with i | i <;> rcases j with j | j <;>
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, Unique.eq_default i, Unique.eq_default j,
-        Matrix.one_apply]
-    all_goals ring_nf
-    simp [I_sq]
+    ext (i | i) (j | j) <;>
+      simp only [scalar_apply, Unique.eq_default i, Fin.default_eq_zero, Fin.isValue,
+        Unique.eq_default j, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
+        Fintype.sum_sum_type, Finset.univ_unique, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+        fromBlocks_apply₂₁, fromBlocks_apply₂₂, Finset.sum_singleton, diagonal_apply_eq,
+        Matrix.one_apply, Matrix.neg_apply, mul_ite, ite_mul, mul_one, one_mul, mul_zero,
+        zero_mul, mul_neg, neg_mul, neg_neg, Finset.sum_ite_eq, Finset.sum_ite_eq',
+        Finset.mem_singleton, ↓reduceIte, Finset.sum_neg_distrib, add_neg_cancel, neg_add_cancel,
+        reduceCtorEq] <;>
+      grind [I_sq]
   inv_val := by
-    refine Matrix.ext fun i j => ?_
-    rcases i with i | i <;> rcases j with j | j <;>
-      simp [Matrix.mul_apply, Fintype.sum_sum_type, Unique.eq_default i, Unique.eq_default j,
-        Matrix.one_apply]
-    all_goals ring_nf
-    all_goals simp [I_sq]
-    all_goals norm_num
+    ext (i | i) (j | j) <;>
+      simp only [scalar_apply, Unique.eq_default i, Fin.default_eq_zero, Fin.isValue,
+        Unique.eq_default j, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
+        Fintype.sum_sum_type, Finset.univ_unique, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
+        fromBlocks_apply₂₁, fromBlocks_apply₂₂, Finset.sum_singleton, diagonal_apply_eq,
+        Matrix.one_apply, Matrix.neg_apply, mul_ite, mul_one, mul_zero, mul_neg, neg_mul,
+        neg_neg, Finset.sum_ite_eq', Finset.mem_singleton, ↓reduceIte, Finset.sum_neg_distrib,
+        reduceCtorEq] <;>
+      grind [I_sq]
 
 /-- The matrix of `TauCeti.Matrix.cayleyMatrix` is `[[i, i], [1, -1]]`. -/
 theorem coe_cayleyMatrix : (cayleyMatrix : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) =
@@ -153,8 +106,17 @@ theorem star_cayleyMatrix_mul_smul_mul_cayleyMatrix :
       indefiniteDiagonal (Fin 1) (Fin 1) ℂ := by
   rw [star_eq_conjTranspose, coe_cayleyMatrix]
   ext (i | i) (j | j) <;>
-    simp [J, indefiniteDiagonal, Matrix.mul_apply, Fintype.sum_sum_type,
-      Unique.eq_default i, Unique.eq_default j] <;> ring_nf <;> simp [I_sq] <;> ring_nf
+    simp only [scalar_apply, J, neg_smul, smul_neg, mul_neg, Algebra.mul_smul_comm,
+      Unique.eq_default i, Fin.default_eq_zero, Fin.isValue, Unique.eq_default j,
+      Matrix.mul_apply, Matrix.neg_apply, Matrix.smul_apply, conjTranspose_apply,
+      Complex.star_def, Fintype.sum_sum_type, Finset.univ_unique, fromBlocks_apply₁₁,
+      fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂, Finset.sum_singleton,
+      diagonal_apply_eq, diagonal_apply_ne, conj_I, neg_mul, map_neg, Finset.sum_neg_distrib,
+      one_apply_eq, map_one, one_mul, smul_eq_mul, real_smul, ofReal_inv, ofReal_ofNat,
+      Matrix.zero_apply, mul_zero, neg_zero, zero_add, mul_one, neg_neg, add_zero, I_mul_I,
+      neg_add_rev, indefiniteDiagonal, Sum.elim_inl, Sum.elim_inr, ne_eq, reduceCtorEq,
+      not_false_eq_true] <;>
+    grind [I_sq]
 
 /-- The homomorphism `M ↦ C⁻¹ M C` from `SL(2, ℝ)` to `U(1, 1)`, for the Cayley matrix `C`: the
 real matrix `M`, read on `Fin 1 ⊕ Fin 1`, lies in `Matrix.unitaryGroupOf (-i J)`
@@ -224,12 +186,11 @@ theorem cayleyHom_mem_center_iff {M : SL(2, ℝ)} :
     (scalar_commute (r : ℂ) (Commute.all _) _).eq, ← Matrix.mul_assoc, Units.inv_mul,
     Matrix.one_mul]
 
-/-- **Every element of `U(1, 1)` of determinant one is `C⁻¹ M C` for some `M ∈ SL(2, ℝ)`**: its
-conjugate `C g C⁻¹` preserves the Hermitian form of `-i J` and has determinant one, so it is
-real (`Matrix.exists_toGL_map_eq_of_mem_unitaryGroupOf_smul_J`). -/
+/-- **Every element of `U(1, 1)` of determinant one is `C⁻¹ M C` for some `M ∈ SL(2, ℝ)`.** -/
 theorem exists_cayleyHom_eq_of_det_eq_one {g : indefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ}
     (hg : ((g : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ).det = 1) :
     ∃ M : SL(2, ℝ), cayleyHom M = g := by
+  -- `C g C⁻¹` preserves the Hermitian form of `-i J` and has determinant one, so it is real.
   obtain ⟨h, rfl⟩ := (unitaryGroupOf.conjEquiv (by norm_num : (2⁻¹ : ℝ) ≠ 0)
       star_cayleyMatrix_mul_smul_mul_cayleyMatrix).surjective g
   rw [unitaryGroupOf.coe_conjEquiv_apply, det_conj' cayleyMatrix.isUnit] at hg
