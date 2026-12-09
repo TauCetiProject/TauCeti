@@ -41,7 +41,7 @@ This file feeds these knot complexes into the truncation theorem for abstract su
   of complexes, so it is a quasi-isomorphism
   (`homologyMap_knotSurgeryVerticalMap_bijective`). When `s` is at most every Alexander grading,
   the horizontal map is an isomorphism of complexes, so `h_s` is a quasi-isomorphism exactly
-  because `Φ` is (`homologyMap_comp_knotSurgeryHorizontalMap_bijective`).
+  because `Φ` is (`homologyMap_comp_knotSurgeryHorizontalMap_bijective_iff`).
 * **Truncation.** Hence for `n > 0` and integers `p ≤ q + 1 - n` with
   `p - 1 ≤ A(x) ≤ q + 1` for every generator `x`, the quotient of the mapping cone of `𝔻` by its
   far components, the coordinates `a_s` outside `[p, q]` and `b_t` outside `[p + n, q]`, is a
@@ -62,8 +62,8 @@ identification of the homology of the cone with `HF⁻` of the surgered manifold
 
 * `TauCeti.HeegaardRegionSystem.homologyMap_knotSurgeryVerticalMap_bijective`: `v_s` is a
   quasi-isomorphism for large `s`.
-* `TauCeti.HeegaardRegionSystem.homologyMap_comp_knotSurgeryHorizontalMap_bijective`: `h_s` is a
-  quasi-isomorphism for small `s`.
+* `TauCeti.HeegaardRegionSystem.homologyMap_comp_knotSurgeryHorizontalMap_bijective_iff`: for
+  small `s`, `h_s` is a quasi-isomorphism exactly when `Φ` is.
 * `TauCeti.HeegaardRegionSystem.toQuotientHomology_knotSurgeryConeTail_bijective`: the truncation
   of the knot surgery mapping cone is a quasi-isomorphism.
 * `TauCeti.HeegaardRegionSystem.exists_toQuotientHomology_knotSurgeryConeTail_bijective`: for
@@ -199,7 +199,7 @@ include hd in
 /-- **`h_s` is a quasi-isomorphism for small `s`.** When `s` is at most the Alexander grading of
 every generator, the horizontal map `A_s → CF⁻(Σ, α, β, z)` is an isomorphism of complexes, so
 `h_s = Φ ∘ (horizontal map)` induces a bijection on homology exactly when `Φ` does. -/
-theorem homologyMap_comp_knotSurgeryHorizontalMap_bijective {s : ℤ} (hs : ∀ x, s ≤ A x) :
+theorem homologyMap_comp_knotSurgeryHorizontalMap_bijective_iff {s : ℤ} (hs : ∀ x, s ≤ A x) :
     Function.Bijective (homologyMap (S := ZMod 2) (T := ZMod 2)
       (M := H.knotInfinitySurgerySubmodule A s) (Φ ∘ₗ H.knotSurgeryHorizontalMap A s)
       (H.knotInfinitySurgeryDifferential_comp_self hA hd s)
@@ -268,7 +268,7 @@ theorem toQuotientHomology_knotSurgeryConeTail_bijective
     (fun _ hs => homologyMap_knotSurgeryVerticalMap_bijective hA hd fun x => by
       have := hq x
       omega)
-    (fun _ hs => (homologyMap_comp_knotSurgeryHorizontalMap_bijective hA hd Φ hΦ fun x => by
+    (fun _ hs => (homologyMap_comp_knotSurgeryHorizontalMap_bijective_iff hA hd Φ hΦ fun x => by
       have := hp x
       omega).mpr hΦb)
 
