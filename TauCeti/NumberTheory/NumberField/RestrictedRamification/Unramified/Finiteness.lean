@@ -108,7 +108,7 @@ theorem finite_setOf_explicitRes1_inertiaGroup_eq_zero (S : Set (HeightOneSpectr
       hNV (hK ((restrictionS_eq_one_iff F _ T).1 hg))
   have hsmul (g : G) (m : V) : r g • m = g • m := smul_distribMulActionOfSurjective _ hr _ g m
   have : ContinuousSMul (galoisGroupS F (AlgebraicClosure F) T) V :=
-    continuousSMul_of_isOpenMap (r := (r : G →* _)) hr (isOpenMap_restrictionS F _ T) hsmul
+    continuousSMul_of_isOpenMap (r := (r : G →* _)) (isOpenMap_restrictionS F _ T) hsmul
   have : Finite (H1 (galoisGroupS F (AlgebraicClosure F) T) V) :=
     have := finite_H1_galoisGroupS (Ω := AlgebraicClosure F) T (hS.union (Finset.finite_toSet _)) V
     Finite.of_equiv _ (explicitH1AddEquivContinuousCohomology _ V).symm.toEquiv

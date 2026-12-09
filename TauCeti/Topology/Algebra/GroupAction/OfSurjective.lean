@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Action.End
 public import Mathlib.Topology.Algebra.MulAction
+public import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
 # Actions descending along a surjective homomorphism
@@ -15,8 +16,9 @@ Let `r : G →* H` be a surjective group homomorphism and `M` a `G`-module on wh
 acts trivially. Then `H` acts on `M` by `r g • m = g • m`
 (`TauCeti.distribMulActionOfSurjective`, assembled by Mathlib's
 `Function.Surjective.distribMulActionLeft`). When `M` is discrete, `H` is a topological group and
-`r` is an open map, the descended action is continuous as soon as the action of `G` is
-(`TauCeti.continuousSMul_of_isOpenMap`): the stabilizers in `H` are the images of those in `G`.
+`r` is an open map, an action of `H` compatible with `r` is continuous as soon as the action of `G`
+is (`TauCeti.continuousSMul_of_isOpenMap`): each stabilizer in `H` contains the image of the
+corresponding open stabilizer in `G`.
 
 ## Main definitions
 
@@ -27,7 +29,7 @@ acts trivially. Then `H` acts on `M` by `r g • m = g • m`
 
 * `TauCeti.smul_distribMulActionOfSurjective`: `r g • m = g • m` for the descended action.
 * `TauCeti.continuousSMul_of_isOpenMap`: an action of `H` on a discrete space compatible with a
-  continuous action of `G` along a surjective open homomorphism `G →* H` is continuous.
+  continuous action of `G` along an open homomorphism `G →* H` is continuous.
 -/
 
 public section
@@ -63,18 +65,18 @@ theorem smul_distribMulActionOfSurjective (g : G) (m : M) :
 
 end Algebraic
 
-/-- Let `r : G →* H` be a surjective open homomorphism into a topological group, and let `G` and
-`H` act on a discrete space `M` with `r g • m = g • m`. If the action of `G` is continuous, so is
-the action of `H`. -/
+/-- Let `r : G →* H` be an open homomorphism into a topological group, and let `G` and `H` act on
+a discrete space `M` with `r g • m = g • m`. If the action of `G` is continuous, so is the action
+of `H`. -/
 theorem continuousSMul_of_isOpenMap [TopologicalSpace G] [TopologicalSpace H]
     [IsTopologicalGroup H] [TopologicalSpace M] [DiscreteTopology M] [MulAction G M]
-    [MulAction H M] [ContinuousSMul G M] {r : G →* H} (hr : Function.Surjective r)
-    (hro : IsOpenMap r) (hsmul : ∀ (g : G) (m : M), r g • m = g • m) : ContinuousSMul H M := by
-  refine continuousSMul_iff_stabilizer_isOpen.2 fun m ↦ ?_
-  have hpre : r ⁻¹' (MulAction.stabilizer H m : Set H) = MulAction.stabilizer G m := by
-    ext g
-    simp [MulAction.mem_stabilizer_iff, hsmul]
-  rw [← Set.image_preimage_eq (MulAction.stabilizer H m : Set H) hr, hpre]
-  exact hro _ (stabilizer_isOpen G m)
+    [MulAction H M] [ContinuousSMul G M] {r : G →* H} (hr : IsOpenMap r)
+    (hsmul : ∀ (g : G) (m : M), r g • m = g • m) : ContinuousSMul H M := by
+  refine continuousSMul_iff_stabilizer_isOpen.2 fun m ↦
+    Subgroup.isOpen_mono (H₁ := (MulAction.stabilizer G m).map r) ?_ ?_
+  · rintro _ ⟨g, hg, rfl⟩
+    simpa [MulAction.mem_stabilizer_iff, hsmul] using hg
+  · rw [Subgroup.coe_map]
+    exact hr _ (stabilizer_isOpen G m)
 
 end TauCeti
