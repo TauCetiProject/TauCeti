@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Basic
 import TauCeti.RingTheory.AdicCompletion.Pi
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
+import TauCeti.RingTheory.Perfectoid.AMax.Theta
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Factorial
 
@@ -19,19 +20,25 @@ Let `S` be a perfect ring of characteristic `p` and `ε : S`. In `A_max = AMax p
 the crystalline period `t = log[ε]` under `toAMax` is congruent to `μ = [ε] - 1` modulo
 `(ξ / p)²`. When `S` is the tilt of a `p`-adically complete ring `A` on which Fontaine's map kills
 `ξ`, `ξ` is regular modulo `p`, and `ε ^ (1 / p)` does not untilt to `1`, the period is nonzero in
-`A_max` and in `B⁺_max`.
+`A_max` and in `B⁺_max`. If moreover `A` is a domain and `ξ` generates the kernel of Fontaine's
+map, the period is a nonzerodivisor of `B⁺_max`.
 
 Since `μ = ξ φ⁻¹(μ) = p (ξ / p) φ⁻¹(μ)`, the congruence gives the factorization
 `t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in `A_max`. Cancelling the nonzerodivisor `ξ / p`, reducing the
 residual factor `p φ⁻¹(μ) + (ξ / p) w` modulo `p` and then applying Fontaine's map shows that it is
 nonzero, hence that `t` is nonzero. Since `ξ / p` is a nonzerodivisor, the same factorization
-reduces the question whether `t` is a nonzerodivisor to the residual factor.
+reduces the question whether `t` is a nonzerodivisor of `B⁺_max` to the residual factor `u`, whose
+image `p θ(φ⁻¹(μ))` under `θ` is a nonzerodivisor of `A[1/p]`. If `u y = 0`, then `θ y = 0`, so `ξ`
+divides `y` by the kernel of `θ` on `B⁺_max`; cancelling `ξ` and repeating shows that every power
+of `ξ` divides `y`, and `B⁺_max` is `ξ`-adically separated.
 
 ## Main results
 
 * `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq`: `t = μ + (ξ / p)² w` in `A_max`.
 * `TauCeti.Perfectoid.toAMax_cyclotomicLogarithm_ne_zero`,
   `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_ne_zero`: `t ≠ 0` in `A_max` and `B⁺_max`.
+* `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors`: `t` is a nonzerodivisor
+  of `B⁺_max`.
 
 ## Provenance
 
@@ -41,7 +48,10 @@ descending from `grh-lean`, https://github.com/lsernau/grh-lean),
 `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` (lines 530-956, where `t` is shown nonzero
 through the domain `B⁺` and the discrete valuation ring `B_dR⁺`). Here it is replaced by the
 factorization `t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in Tau Ceti's `AMax p ε`, the regularity of
-`ξ / p` and the reduction of `A_max` modulo `p`.
+`ξ / p` and the reduction of `A_max` modulo `p`. The nonzerodivisor statement is not in the
+community repository; it is proved here from the kernel of `θ` on `B⁺_max`
+(`BMaxPlus.ker_theta`, adapted from `New.Period.thetaBPlus_eq_zero_iff` in the same file) and the
+`ξ`-adic separatedness `BMaxPlus.eq_zero_of_forall_pow_dvd`.
 -/
 
 public section
@@ -178,6 +188,58 @@ theorem toBMaxPlus_cyclotomicLogarithm_ne_zero (ε : PreTilt A p)
   rw [toBMaxPlus_algebraMap]
   exact (map_ne_zero_iff _ (BMaxPlus.algebraMap_injective p ε)).mpr
     (toAMax_cyclotomicLogarithm_ne_zero p ε hξ hθ hε)
+
+/-- The crystalline period `t = log[ε]` is a nonzerodivisor of `B⁺_max` when `A` is a domain, `ξ`
+is regular modulo `p` and generates the kernel of Fontaine's map, and `ε ^ (1 / p)` does not untilt
+to `1`. -/
+theorem toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors [IsDomain A] (ε : PreTilt A p)
+    (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε))
+    (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε})
+    (hε : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
+    toBMaxPlus p ε (algebraMap _ _ (cyclotomicLogarithm p ε)) ∈ nonZeroDivisors (BMaxPlus p ε) := by
+  have hθ : WittVector.fontaineTheta A p (xi p ε) = 0 := by
+    rw [← RingHom.mem_ker, hker]
+    exact Ideal.mem_span_singleton_self _
+  obtain ⟨w, hw⟩ := exists_toAMax_cyclotomicLogarithm_eq p ε
+  set τ := algebraMap (WittVector p (PreTilt A p)) (AMax p ε)
+    ((frobeniusEquiv p (PreTilt A p)).symm (mu p ε))
+  set X := AMax.xiDivP p ε
+  set ξ := algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (xi p ε)
+  set u := algebraMap (AMax p ε) (BMaxPlus p ε) (p * τ + X * w)
+  -- `t = (ξ / p) u`, and `ξ / p` is regular
+  have ht : toBMaxPlus p ε (algebraMap _ _ (cyclotomicLogarithm p ε)) =
+      algebraMap (AMax p ε) (BMaxPlus p ε) X * u := by
+    rw [toBMaxPlus_algebraMap, hw, mu_eq_xi_mul_frobeniusEquiv_symm, map_mul,
+      ← AMax.natCast_mul_xiDivP, ← map_mul]
+    congr 1
+    ring
+  rw [ht]
+  refine mul_mem (IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : AMax p ε)) _
+    (AMax.xiDivP_mem_nonZeroDivisors p ε hξ)) (mem_nonZeroDivisors_iff_right.mpr fun y hy ↦ ?_)
+  -- `θ u = p θ(φ⁻¹(μ))` is a nonzerodivisor of `A[1/p]`
+  have hu : BMaxPlus.theta p ε hξ hθ u ∈ nonZeroDivisors (Localization.Away (p : A)) := by
+    have hθu : BMaxPlus.theta p ε hξ hθ u = algebraMap A (Localization.Away (p : A)) p *
+        algebraMap A _ (WittVector.fontaineTheta A p ((frobeniusEquiv p (PreTilt A p)).symm
+          (mu p ε))) := by
+      simp [u, τ, X]
+    rw [hθu]
+    exact mul_mem (IsLocalization.Away.algebraMap_isUnit (p : A)).mem_nonZeroDivisors
+      (IsLocalization.nonZeroDivisors_le_comap (Submonoid.powers (p : A)) _
+        (mem_nonZeroDivisors_of_ne_zero
+          (PreTilt.fontaineTheta_frobeniusEquiv_symm_mu_ne_zero ε hε)))
+  -- every power of `ξ` divides `y`
+  refine BMaxPlus.eq_zero_of_forall_pow_dvd p ε hξ 0 fun m ↦ ?_
+  rw [mul_zero, sub_zero]
+  induction m generalizing y with
+  | zero => simp
+  | succ m ih =>
+    obtain ⟨y₁, rfl⟩ : ξ ∣ y := by
+      rw [← Ideal.mem_span_singleton, ← BMaxPlus.ker_theta p ε hξ hθ hker, RingHom.mem_ker]
+      exact mem_nonZeroDivisors_iff_right.mp hu _ (by rw [← map_mul, hy, map_zero])
+    rw [pow_succ']
+    exact mul_dvd_mul_left ξ (ih y₁ (mem_nonZeroDivisors_iff_left.mp
+      (BMaxPlus.algebraMap_xi_mem_nonZeroDivisors p ε hξ) _ (by rw [← mul_assoc, hy])))
 
 end Tilt
 
