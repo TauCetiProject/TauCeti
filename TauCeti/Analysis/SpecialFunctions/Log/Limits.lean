@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.NegLogOneSub
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Limits of the logarithm
@@ -66,10 +66,7 @@ theorem tendsto_rpow_mul_one_add_abs_log_pow_nhdsGT_zero {σ : ℝ} (hσ : 0 < �
     Tendsto (fun x ↦ x ^ σ * (1 + |Real.log x|) ^ k) (𝓝[>] 0) (𝓝 0) := by
   set a := σ / (k + 1)
   have ha : 0 < a := by positivity
-  have h1 : Tendsto (fun x : ℝ ↦ x ^ a) (𝓝[>] 0) (𝓝 0) := by
-    have h := (continuousAt_rpow_const 0 a (Or.inr ha.le)).tendsto.mono_left
-      (nhdsWithin_le_nhds (s := Ioi 0))
-    rwa [zero_rpow ha.ne'] at h
+  have h1 := TauCeti.tendsto_rpow_nhdsGT_zero ha
   have h2 : Tendsto (fun x : ℝ ↦ |Real.log x| * x ^ a) (𝓝[>] 0) (𝓝 0) := by
     have h := (tendsto_log_mul_rpow_nhdsGT_zero ha).abs
     rw [abs_zero] at h

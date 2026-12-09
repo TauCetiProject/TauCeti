@@ -91,21 +91,6 @@ theorem conj_liKernel (n : ℕ) (x : ℝ) : conj (liKernel n x) = liKernel n x :
       conj_ofReal]
   · rw [liKernel_of_notMem hx, map_zero]
 
-/-- The binomial expansion `Gₙ(s) = ∑_{j < n} C(n, j + 1) (-1) ^ j / s ^ (j + 1)`, written with the
-values `(-1) ^ j j! / s ^ (j + 1)` of the Mellin integrals of `(log x) ^ j` over `(0, 1]`. -/
-private theorem liTestFunction_eq_sum (n : ℕ) (s : ℂ) :
-    liTestFunction n s = ∑ j ∈ Finset.range n, (n.choose (j + 1) / j.factorial : ℂ) *
-      ((-1) ^ j * j.factorial / s ^ (j + 1)) := by
-  have h := add_pow (-(1 / s)) 1 n
-  simp only [one_pow, mul_one, Finset.sum_range_succ' _ n, pow_zero, Nat.choose_zero_right,
-    Nat.cast_one] at h
-  rw [liTestFunction_def, show (1 : ℂ) - 1 / s = -(1 / s) + 1 by ring, h,
-    show ∀ a : ℂ, 1 - (a + 1) = -a from fun a ↦ by ring, ← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  have hj : (j.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr j.factorial_ne_zero
-  field_simp
-  ring
-
 /-- The Mellin integrand of Li's kernel, expanded in powers of `log t`. -/
 private theorem cpow_smul_liKernel_sum (n : ℕ) (s : ℂ) (t : ℝ) :
     (t : ℂ) ^ (s - 1) • ∑ j ∈ Finset.range n,
@@ -128,7 +113,7 @@ theorem hasMellin_liKernel (n : ℕ) {s : ℂ} (hs : 0 < s.re) :
     exact integrable_finsetSum _ fun j _ ↦ (hint j).const_mul _
   · rw [liKernel_def, mellin_indicator_of_subset_Ioi _ measurableSet_Ioc Ioc_subset_Ioi_self]
     simp_rw [cpow_smul_liKernel_sum]
-    rw [integral_finsetSum _ fun j _ ↦ (hint j).const_mul _, liTestFunction_eq_sum]
+    rw [integral_finsetSum _ fun j _ ↦ (hint j).const_mul _, liTestFunction_eq_sum_range]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [MeasureTheory.integral_const_mul, integral_cpow_mul_log_pow_Ioc_zero_one hp,
       sub_add_cancel]
@@ -138,8 +123,9 @@ theorem mellin_liKernel (n : ℕ) {s : ℂ} (hs : 0 < s.re) :
     mellin (liKernel n) s = liTestFunction n s :=
   (hasMellin_liKernel n hs).2
 
-/-- For `0 ≤ ε`, the truncated kernel `g_{n, ε}` is the polynomial in `log x` on `(ε, 1]`. -/
-private theorem indicator_Ioi_liKernel (n : ℕ) {ε : ℝ} (hε : 0 ≤ ε) :
+/-- For `0 ≤ ε`, the truncated kernel `g_{n, ε}` is the polynomial in `log x` on `(ε, 1]`, and
+vanishes elsewhere. -/
+theorem indicator_Ioi_liKernel (n : ℕ) {ε : ℝ} (hε : 0 ≤ ε) :
     (Ioi ε).indicator (liKernel n) = (Ioc ε 1).indicator fun x ↦
       ∑ j ∈ Finset.range n, (n.choose (j + 1) / j.factorial : ℂ) * (Real.log x : ℂ) ^ j := by
   rw [liKernel_def, indicator_indicator, inter_comm, Ioc_inter_Ioi, max_eq_right hε]
@@ -208,7 +194,8 @@ theorem norm_mellin_indicator_Ioi_liKernel_sub_liTestFunction_le (n : ℕ) {ε :
   calc ‖mellin ((Ioi ε).indicator (liKernel n)) s - liTestFunction n s‖ =
         ‖∑ j ∈ Finset.range n, c j * ((∫ t in ε..1, (t : ℂ) ^ (s - 1) *
           (Real.log t : ℂ) ^ j) - (-1) ^ j * j.factorial / s ^ (j + 1))‖ := by
-        rw [mellin_indicator_Ioi_liKernel n hε hε1, liTestFunction_eq_sum, ← Finset.sum_sub_distrib]
+        rw [mellin_indicator_Ioi_liKernel n hε hε1, liTestFunction_eq_sum_range,
+          ← Finset.sum_sub_distrib]
         simp only [c, mul_sub]
     _ ≤ ∑ j ∈ Finset.range n, (n.choose (j + 1) : ℝ) * B :=
         (norm_sum_le _ _).trans (Finset.sum_le_sum hterm)

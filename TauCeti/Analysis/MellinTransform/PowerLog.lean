@@ -24,9 +24,11 @@ case evaluates the elementary terms in smoothed prime sums: `y * (c - log y)` at
 one and `a + b * log y` for the contribution at zero.
 
 On `(0, 1]` the substitution `y ↦ y⁻¹` turns the same integral, for `-1 < Re p`, into
-`(-1) ^ k * k! / (p + 1) ^ (k + 1)`. Truncating it to `[ε, 1]` changes it by at most
-`ε ^ (Re p + 1) * k! * (1 + |log ε|) ^ k * max 1 ‖p + 1‖⁻¹ ^ k / ‖p + 1‖` for every `p ≠ -1`,
-by integration by parts in `k`; the bound decays like `1 / ‖p + 1‖` as `‖p + 1‖ → ∞`.
+`(-1) ^ k * k! / (p + 1) ^ (k + 1)`. For every `p ≠ -1`, the integral over `[ε, 1]` differs from
+this closed form by at most
+`ε ^ (Re p + 1) * k! * (1 + |log ε|) ^ k * max 1 ‖p + 1‖⁻¹ ^ k / ‖p + 1‖`, by integration by
+parts in `k`; the bound decays like `1 / ‖p + 1‖` as `‖p + 1‖ → ∞`. When `-1 < Re p` the closed
+form is the integral over `(0, 1]`, so this bounds the effect of the truncation.
 
 The main-term application occurs in Levent Alpöge's `Deduction.mellin_Gchi_modOne`
 (<https://github.com/leanprover-community/riemann-hypothesis>). Here the evaluation uses the
@@ -146,14 +148,18 @@ theorem integral_cpow_mul_log_pow_Ioc_zero_one {p : ℂ} (hp : -1 < p.re) (k : �
   congr 3
   ring
 
+/-- On a set avoiding `0`, `y ↦ y ^ p * (log y) ^ k` is continuous. -/
+theorem continuousOn_cpow_mul_log_pow (p : ℂ) (k : ℕ) {s : Set ℝ} (h : (0 : ℝ) ∉ s) :
+    ContinuousOn (fun y : ℝ ↦ (y : ℂ) ^ p * (Real.log y : ℂ) ^ k) s := fun _ hy ↦
+  ((continuousAt_ofReal_cpow_const _ _ (Or.inr (ne_of_mem_of_not_mem hy h))).mul
+    ((continuous_ofReal.continuousAt.comp
+      (Real.continuousAt_log (ne_of_mem_of_not_mem hy h))).pow k)).continuousWithinAt
+
 /-- On an interval avoiding `0`, `y ↦ y ^ p * (log y) ^ k` is interval integrable. -/
 theorem intervalIntegrable_cpow_mul_log_pow (p : ℂ) (k : ℕ) {a b : ℝ}
     (h : (0 : ℝ) ∉ uIcc a b) :
     IntervalIntegrable (fun y : ℝ ↦ (y : ℂ) ^ p * (Real.log y : ℂ) ^ k) volume a b :=
-  ContinuousOn.intervalIntegrable fun _ hy ↦
-    ((continuousAt_ofReal_cpow_const _ _ (Or.inr (ne_of_mem_of_not_mem hy h))).mul
-      ((continuous_ofReal.continuousAt.comp
-        (Real.continuousAt_log (ne_of_mem_of_not_mem hy h))).pow k)).continuousWithinAt
+  (continuousOn_cpow_mul_log_pow p k h).intervalIntegrable
 
 /-- Integration by parts on `[ε, 1]` lowers the power of the logarithm in
 `∫ y in ε..1, y ^ p * (log y) ^ (k + 1)` by one, at the cost of the boundary term at `ε`. -/
@@ -163,31 +169,27 @@ theorem intervalIntegral_cpow_mul_log_pow_succ {p : ℂ} (hp : p ≠ -1) {ε : �
       -((ε : ℂ) ^ (p + 1) * (Real.log ε : ℂ) ^ (k + 1) / (p + 1)) -
         (k + 1) / (p + 1) * ∫ y in ε..1, (y : ℂ) ^ p * (Real.log y : ℂ) ^ k := by
   have hs : p + 1 ≠ 0 := by rwa [Ne, add_eq_zero_iff_eq_neg]
-  have hpos : ∀ y ∈ uIcc ε 1, 0 < y := fun y hy ↦
-    (lt_min hε one_pos).trans_le (by simpa [uIcc] using hy.1)
+  have hne : (0 : ℝ) ∉ uIcc ε 1 := notMem_uIcc_of_lt hε one_pos
   have hu (y) (hy : y ∈ uIcc ε 1) : HasDerivAt (fun y : ℝ ↦ (Real.log y : ℂ) ^ (k + 1))
       ((k + 1 : ℕ) * (Real.log y : ℂ) ^ k * ((y : ℂ)⁻¹)) y := by
-    have := ((Real.hasDerivAt_log (hpos y hy).ne').ofReal_comp).fun_pow (k + 1)
+    have := ((Real.hasDerivAt_log (ne_of_mem_of_not_mem hy hne)).ofReal_comp).fun_pow (k + 1)
     simpa [mul_comm, mul_left_comm, mul_assoc] using this
   have hv (y) (hy : y ∈ uIcc ε 1) : HasDerivAt (fun y : ℝ ↦ (y : ℂ) ^ (p + 1) / (p + 1))
       ((y : ℂ) ^ p) y := by
-    have := (hasDerivAt_ofReal_cpow_const (hpos y hy).ne' hs).div_const (p + 1)
+    have := (hasDerivAt_ofReal_cpow_const (ne_of_mem_of_not_mem hy hne) hs).div_const (p + 1)
     rwa [mul_div_cancel_left₀ _ hs, add_sub_cancel_right] at this
-  have hcpow : ContinuousOn (fun y : ℝ ↦ (y : ℂ) ^ p) (uIcc ε 1) := fun y hy ↦
-    (continuousAt_ofReal_cpow_const _ _ (Or.inr (hpos y hy).ne')).continuousWithinAt
-  have hlog : ContinuousOn (fun y : ℝ ↦ (Real.log y : ℂ)) (uIcc ε 1) := fun y hy ↦
-    (continuous_ofReal.continuousAt.comp
-      (Real.continuousAt_log (hpos y hy).ne')).continuousWithinAt
+  have hlog : ContinuousOn (fun y : ℝ ↦ (Real.log y : ℂ) ^ k) (uIcc ε 1) := by
+    simpa using continuousOn_cpow_mul_log_pow 0 k hne
   have hinv : ContinuousOn (fun y : ℝ ↦ (y : ℂ)⁻¹) (uIcc ε 1) :=
-    continuous_ofReal.continuousOn.inv₀ fun y hy ↦ ofReal_ne_zero.mpr (hpos y hy).ne'
+    continuous_ofReal.continuousOn.inv₀ fun y hy ↦ ofReal_ne_zero.mpr (ne_of_mem_of_not_mem hy hne)
   have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul hu hv
-    (((continuousOn_const.mul (hlog.pow k)).mul hinv).intervalIntegrable)
-    hcpow.intervalIntegrable
+    (((continuousOn_const.mul hlog).mul hinv).intervalIntegrable)
+    (by simpa using intervalIntegrable_cpow_mul_log_pow p 0 hne)
   have hcongr : (∫ y in ε..1, (k + 1 : ℕ) * (Real.log y : ℂ) ^ k * ((y : ℂ)⁻¹) *
       ((y : ℂ) ^ (p + 1) / (p + 1))) =
       ∫ y in ε..1, (k + 1) / (p + 1) * ((y : ℂ) ^ p * (Real.log y : ℂ) ^ k) := by
     refine intervalIntegral.integral_congr fun y hy ↦ ?_
-    have hy0 : (y : ℂ) ≠ 0 := ofReal_ne_zero.mpr (hpos y hy).ne'
+    have hy0 : (y : ℂ) ≠ 0 := ofReal_ne_zero.mpr (ne_of_mem_of_not_mem hy hne)
     rw [cpow_add _ _ hy0, cpow_one]
     push_cast
     field_simp
@@ -216,10 +218,11 @@ private theorem pow_succ_mul_add_le {a x m : ℝ} (ha : 0 ≤ a) (hx : 0 ≤ x) 
       push_cast [Nat.factorial_succ]
       ring
 
-/-- Integrating `y ^ p * (log y) ^ k` over `[ε, 1]` instead of `(0, 1]` changes the value
-`(-1) ^ k * k! / (p + 1) ^ (k + 1)` by at most
-`ε ^ (Re p + 1) * k! * (1 + |log ε|) ^ k * max 1 ‖p + 1‖⁻¹ ^ k / ‖p + 1‖`, for every `ε > 0`
-and every `p ≠ -1`. For `p = -1` the integral over `(0, 1]` diverges. -/
+/-- For every `ε > 0` and every `p ≠ -1`, the integral of `y ^ p * (log y) ^ k` over `[ε, 1]`
+differs from the closed form `(-1) ^ k * k! / (p + 1) ^ (k + 1)` by at most
+`ε ^ (Re p + 1) * k! * (1 + |log ε|) ^ k * max 1 ‖p + 1‖⁻¹ ^ k / ‖p + 1‖`. When `-1 < Re p` the
+closed form is the integral over `(0, 1]` (`Complex.integral_cpow_mul_log_pow_Ioc_zero_one`), so
+this bounds the error of truncating that integral to `[ε, 1]`. -/
 theorem norm_intervalIntegral_cpow_mul_log_pow_sub_le {p : ℂ} (hp : p ≠ -1) {ε : ℝ}
     (hε : 0 < ε) (k : ℕ) :
     ‖(∫ y in ε..1, (y : ℂ) ^ p * (Real.log y : ℂ) ^ k) -
@@ -257,8 +260,7 @@ theorem norm_intervalIntegral_cpow_mul_log_pow_sub_le {p : ℂ} (hp : p ≠ -1) 
       _ ≤ |Real.log ε| ^ (k + 1) * (ε ^ (p.re + 1) / ‖p + 1‖) +
           (k + 1) * ‖p + 1‖⁻¹ * ‖D‖ := by
           refine (norm_sub_le _ _).trans_eq ?_
-          rw [norm_neg, norm_div, norm_mul, hnε, norm_pow, norm_real, Real.norm_eq_abs,
-            norm_mul, norm_div, hk]
+          simp only [norm_neg, norm_div, norm_mul, norm_pow, hnε, hk, norm_real, Real.norm_eq_abs]
           ring
       _ ≤ |Real.log ε| ^ (k + 1) * (ε ^ (p.re + 1) / ‖p + 1‖) +
           (k + 1) * max 1 ‖p + 1‖⁻¹ * (ε ^ (p.re + 1) / ‖p + 1‖ * k.factorial *
