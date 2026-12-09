@@ -82,6 +82,7 @@ theorem adeleTensorProj_eq_equivFun_symm {κ : Type*} [Finite κ] (b : Basis κ 
       (b.baseChange (v.adicCompletion K)).equivFun.symm
         fun i ↦ ((b.baseChange 𝔸[K]).equivFun x i).2 v := by
   rw [LinearEquiv.eq_symm_apply]
-  exact funext fun i ↦ repr_baseChange_adeleTensorProj b v x i
+  funext i
+  rw [Basis.equivFun_apply, Basis.equivFun_apply, repr_baseChange_adeleTensorProj]
 
 end TauCeti.GlobalNumberFields

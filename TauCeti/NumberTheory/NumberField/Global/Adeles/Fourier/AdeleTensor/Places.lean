@@ -100,8 +100,10 @@ private theorem adicCompletionPiSelfDualFourier_comp_equivFun_symm_adeleTensorPr
         adicCompletionTensorSelfDualFourier K B v f (adeleTensorProj K V v y) := by
   have hr : (NNReal.sqrt (normalizedAbsoluteValue (v.adicCompletion K)
       (algebraMap K (v.adicCompletion K) (LinearMap.BilinForm.toMatrix b B).det)) : ℝ) ≠ 0 := by
-    simpa using (algebraMap K (v.adicCompletion K)).injective.ne
-      ((LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).1 hB)
+    have h := (hB.baseChange (v.adicCompletion K)).sqrt_normalizedAbsoluteValue_det_toMatrix_ne_zero
+      (b.baseChange (v.adicCompletion K))
+    rw [LinearMap.BilinForm.det_toMatrix_baseChange] at h
+    exact NNReal.coe_ne_zero.2 h
   have h := congrFun (adicCompletionTensorSelfDualFourier_comp_equivFun_symm hB b v f)
     fun i ↦ ((b.baseChange 𝔸[K]).equivFun y i).2 v
   rw [comp_apply, ← adeleTensorProj_eq_equivFun_symm, Pi.smul_apply] at h
@@ -129,14 +131,15 @@ theorem hasFiniteMulSupport_adicCompletionTensorSelfDualFourier_adeleTensorProj
       adicCompletionTensorSelfDualFourier K B v (f v) (adeleTensorProj K V v y) := by
   have := Fintype.ofFinite κ
   refine hasFiniteMulSupport_iff_eventually_eq_one.2 ?_
-  filter_upwards [eventually_normalizedAbsoluteValue_det_toMatrix_eq_one hB b,
+  filter_upwards [eventually_adicCompletionTensorSelfDualFourier_comp_equivFun_symm hB b,
     eventually_adicCompletionPiSelfDualFourier_eq_indicator
       (eventually_comp_equivFun_symm_eq_indicator _ hf),
     eventually_all.2 fun i ↦
       ((b.baseChange 𝔸[K]).equivFun y i).2.cofinite_mem_adicCompletionIntegers] with v hv hFv hyv
-  have h := adicCompletionPiSelfDualFourier_comp_equivFun_symm_adeleTensorProj hB b v (f v) y
-  rw [hFv, indicator_of_mem fun i _ ↦ hyv i, Pi.one_apply, hv] at h
-  simpa using h.symm
+  have h := congrFun (hv (f v)) fun i ↦ ((b.baseChange 𝔸[K]).equivFun y i).2 v
+  rw [comp_apply, ← adeleTensorProj_eq_equivFun_symm, hFv, indicator_of_mem fun i _ ↦ hyv i,
+    Pi.one_apply] at h
+  exact h
 
 variable [TopologicalSpace (𝔸[K] ⊗[K] V)] [IsModuleTopology 𝔸[K] (𝔸[K] ⊗[K] V)]
   [MeasurableSpace (𝔸[K] ⊗[K] V)] [BorelSpace (𝔸[K] ⊗[K] V)]
