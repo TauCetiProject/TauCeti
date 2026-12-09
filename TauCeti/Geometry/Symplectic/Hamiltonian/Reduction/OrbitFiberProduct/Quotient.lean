@@ -26,7 +26,8 @@ quotient by `G` as a manifold of its own and identifies it with the reduced spac
 
 The diagonal action `k • (x, o) = (k • x, k • o)` of `G` on `M × O` preserves `W_O`, since
 `μ(k • x) = Ad*_k μ(x)` and `ι_O(k • o) = Ad*_k ι_O(o)`
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductMulAction`). On `W_O` this action
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.smul_mem_orbitFiberProduct`, and the action
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductMulAction`). On `W_O` this action
 is
 
 * smooth, because the inclusion `W_O → M × O` is a smooth embedding
@@ -122,9 +123,10 @@ variable (h : σ.IsEquivariantMomentMap μ) (b : Basis κ ℝ (GroupLieAlgebra I
 
 include h in
 omit [FiniteDimensional ℝ E'] in
-/-- The diagonal action preserves the orbit fibre product:
-`μ(k • x) = Ad*_k μ(x) = Ad*_k ι_O(o) = ι_O(k • o)`. -/
-private theorem smul_mem_orbitFiberProduct (k : G) (p : OrbitFiberProduct μ c b) :
+/-- **The diagonal action preserves the orbit fibre product**: if `(x, o)` lies in `W_O`, so does
+`k • (x, o) = (k • x, k • o)`, since `μ(k • x) = Ad*_k μ(x) = Ad*_k ι_O(o) = ι_O(k • o)`. In
+particular the preimage `μ⁻¹(O)` of the coadjoint orbit `O` is `G`-invariant. -/
+theorem smul_mem_orbitFiberProduct (k : G) (p : OrbitFiberProduct μ c b) :
     (fun i ↦ μ (k • p.val).1 (b i)) =
       fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap c (k • p.val).2 (b i) := by
   refine (components_eq_orbitMap_iff_apply_eq b).2 ?_
