@@ -884,13 +884,22 @@ lemma numBoundaryMarkings_smoothCollapsedCircle [Fintype κ] (x : G.Vertex) :
     (G.smoothCollapsedCircle c).numBoundaryMarkings x = G.numBoundaryMarkings x := by
   rw [numBoundaryMarkings_def, numBoundaryMarkings_def]
 
-/-- Smoothing the collapsed circle `c` removes it from the component carrying it. -/
-theorem collapsedValence_smoothCollapsedCircle (x : G.Vertex) :
+/-- Smoothing the collapsed circle `c` removes it from the component carrying it, in additive
+form. -/
+theorem collapsedValence_smoothCollapsedCircle_add (x : G.Vertex) :
     (G.smoothCollapsedCircle c).collapsedValence x +
       (if G.collapsedEndpoint c = x then 1 else 0) = G.collapsedValence x := by
   simp only [collapsedValence_def, card_filter]
   rw [← add_sum_erase _ _ (mem_univ c), sum_subtype (univ.erase c) (p := (· ≠ c)) (by simp),
     add_comm]
+
+/-- Smoothing the collapsed circle `c` removes it from the component carrying it. -/
+@[simp]
+theorem collapsedValence_smoothCollapsedCircle (x : G.Vertex) :
+    (G.smoothCollapsedCircle c).collapsedValence x =
+      G.collapsedValence x - if G.collapsedEndpoint c = x then 1 else 0 := by
+  have := G.collapsedValence_smoothCollapsedCircle_add c x
+  omega
 
 /-- Smoothing a collapsed circle leaves one collapsed circle fewer. -/
 theorem card_collapsedCircle_smoothCollapsedCircle_add_one :
@@ -918,7 +927,7 @@ collapsed circle and the new boundary circle both count two in the degree of the
 @[simp]
 theorem doubleLogCanonicalDegree_smoothCollapsedCircle [Fintype ι] [Fintype κ] (x : G.Vertex) :
     (G.smoothCollapsedCircle c).doubleLogCanonicalDegree x = G.doubleLogCanonicalDegree x := by
-  have := G.collapsedValence_smoothCollapsedCircle c x
+  have := G.collapsedValence_smoothCollapsedCircle_add c x
   rw [doubleLogCanonicalDegree_def, doubleLogCanonicalDegree_def, numBoundary_smoothCollapsedCircle,
     genus_smoothCollapsedCircle, valence_smoothCollapsedCircle,
     boundaryValence_smoothCollapsedCircle, numMarkings_smoothCollapsedCircle,
@@ -961,8 +970,9 @@ example : collapsedDisc.IsStable ∧ (collapsedDisc.smoothCollapsedCircle ()).nu
     numMarkings_def, numBoundaryMarkings_def]
   decide
 
-/-- Without its collapsed circle the disc with one boundary special point is not stable: it is
-rotated about any interior point. -/
+/-- Without its collapsed circle the disc with one boundary special point is not stable: its
+automorphisms fixing that point, `z ↦ a * z + b` with `a > 0` on the upper half-plane with the
+point at `∞`, form a non-compact group. -/
 example : ¬(smooth.{0} PEmpty.{1} Unit 0 1 fun _ ↦ Nat.one_pos).IsStable := by
   simp [isStable_smooth_zero_one_iff]
 
