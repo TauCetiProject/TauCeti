@@ -1069,7 +1069,7 @@ theorem biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo
 
 /-- The northern band `0 < h < 1` of `h²` lies between the critical level `h = 0` and the north
 pole, and `t ↦ t²` increases on it. -/
-theorem band_zero_one_sq :
+theorem deriv_sq_band_zero_one :
     (∀ c ∈ Ioo (0 : ℝ) 1, 0 < deriv (fun t : ℝ ↦ t ^ 2) c) ∧
       ((0 : ℝ) = -1 ∨ deriv (fun t : ℝ ↦ t ^ 2) 0 = 0) ∧
       ((1 : ℝ) = 1 ∨ deriv (fun t : ℝ ↦ t ^ 2) 1 = 0) :=
@@ -1077,7 +1077,7 @@ theorem band_zero_one_sq :
 
 /-- The southern band `-1 < h < 0` of `h²` lies between the south pole and the critical level
 `h = 0`, and `t ↦ t²` decreases on it. -/
-theorem band_neg_one_zero_sq :
+theorem deriv_sq_band_neg_one_zero :
     (∀ c ∈ Ioo (-1 : ℝ) 0, deriv (fun t : ℝ ↦ t ^ 2) c < 0) ∧
       ((-1 : ℝ) = -1 ∨ deriv (fun t : ℝ ↦ t ^ 2) (-1) = 0) ∧
       ((0 : ℝ) = 1 ∨ deriv (fun t : ℝ ↦ t ^ 2) 0 = 0) :=
@@ -1095,8 +1095,8 @@ theorem unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_zero_on
     Φ.unstableSet v ∩ (⋃ q ∈ sphereHeight v ⁻¹' {0}, Φ.stableSet q) =
       sphereHeight v ⁻¹' Ioo 0 1 := by
   have h := biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_of_deriv_pos
-    hΦ hsymm (by fun_prop) (by norm_num) one_pos le_rfl band_zero_one_sq.1 band_zero_one_sq.2.1
-    band_zero_one_sq.2.2
+    hΦ hsymm (by fun_prop) (by norm_num) one_pos le_rfl deriv_sq_band_zero_one.1
+    deriv_sq_band_zero_one.2.1 deriv_sq_band_zero_one.2.2
   rwa [show sphereHeight v ⁻¹' {1} = {v} from ext fun _ ↦ sphereHeight_eq_one_iff,
     biUnion_singleton] at h
 
@@ -1113,7 +1113,7 @@ theorem unstableSet_neg_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_neg
       sphereHeight v ⁻¹' Ioo (-1) 0 := by
   have h := biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_of_deriv_neg
     (c₁ := -1) (c₂ := 0) hΦ hsymm (by fun_prop) le_rfl (by norm_num) (by norm_num)
-    band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.1 band_neg_one_zero_sq.2.2
+    deriv_sq_band_neg_one_zero.1 deriv_sq_band_neg_one_zero.2.1 deriv_sq_band_neg_one_zero.2.2
   rwa [show sphereHeight v ⁻¹' {-1} = {-v} from ext fun _ ↦ sphereHeight_eq_neg_one_iff,
     biUnion_singleton] at h
 
@@ -1131,8 +1131,8 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_zero_one
       ∀ x : ↥(sphereHeight v ⁻¹' Ioo 0 1), Tendsto (fun t ↦ Φ t x) atBot (𝓝 v) ∧
         Tendsto (fun t ↦ Φ t x) atTop (𝓝 (e (Quotient.mk _ x))) := by
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_pos
-    hΦ hsymm (by fun_prop) (by norm_num) one_pos le_rfl band_zero_one_sq.1 band_zero_one_sq.2.1
-    band_zero_one_sq.2.2
+    hΦ hsymm (by fun_prop) (by norm_num) one_pos le_rfl deriv_sq_band_zero_one.1
+    deriv_sq_band_zero_one.2.1 deriv_sq_band_zero_one.2.2
   have h0 : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   refine ⟨Ψ.trans (latitudeHomeomorphParallel v h0), fun x ↦ ⟨?_, ?_⟩⟩
   · simpa only [latitude_of_one_le v _ le_rfl] using (hΨ x).2.1
@@ -1153,7 +1153,7 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_neg_one_
         Tendsto (fun t ↦ Φ t x) atTop (𝓝 (e (Quotient.mk _ x))) := by
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_neg
     (c₁ := -1) (c₂ := 0) hΦ hsymm (by fun_prop) le_rfl (by norm_num) (by norm_num)
-    band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.1 band_neg_one_zero_sq.2.2
+    deriv_sq_band_neg_one_zero.1 deriv_sq_band_neg_one_zero.2.1 deriv_sq_band_neg_one_zero.2.2
   have h0 : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   refine ⟨Ψ.trans (latitudeHomeomorphParallel v h0), fun x ↦ ⟨?_, ?_⟩⟩
   · simpa only [latitude_of_le_neg_one v _ le_rfl] using (hΨ x).2.1

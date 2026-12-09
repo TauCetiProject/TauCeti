@@ -305,7 +305,7 @@ theorem unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos
 /-- **Nothing flows into the north pole.** Under the hypotheses of
 `TauCeti.unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos`, the stable set of the north pole
 `v` is `{v}`. -/
-theorem stableSet_eq_singleton_of_deriv_pos
+theorem stableSet_eq_singleton_comp_sphereHeight_of_deriv_pos
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv)
@@ -345,7 +345,7 @@ theorem stableSet_eq_preimage_sphereHeight_Ioc_of_deriv_neg
 /-- **Nothing flows out of the north pole.** Under the hypotheses of
 `TauCeti.stableSet_eq_preimage_sphereHeight_Ioc_of_deriv_neg`, the unstable set of the north pole
 `v` is `{v}`. -/
-theorem unstableSet_eq_singleton_of_deriv_neg
+theorem unstableSet_eq_singleton_comp_sphereHeight_of_deriv_neg
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv)
@@ -354,7 +354,7 @@ theorem unstableSet_eq_singleton_of_deriv_neg
     Φ.unstableSet v = {v} := by
   obtain ⟨hd, h₁, -⟩ := deriv_pos_band_of_deriv_neg hneg hcrit₁ (.inl rfl)
   rw [← Flow.stableSet_reverse]
-  exact stableSet_eq_singleton_of_deriv_pos
+  exact stableSet_eq_singleton_comp_sphereHeight_of_deriv_pos
     (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁₁ hd h₁
 
 /-- **The descending manifold of the south pole.** Let the metric be invariant under the
@@ -386,7 +386,7 @@ theorem unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg
 /-- **Nothing flows into the south pole.** Under the hypotheses of
 `TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg`, the stable set of the south
 pole `-v` is `{-v}`. -/
-theorem stableSet_neg_eq_singleton_of_deriv_neg
+theorem stableSet_neg_eq_singleton_comp_sphereHeight_of_deriv_neg
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv)
@@ -427,7 +427,7 @@ theorem stableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_pos
 /-- **Nothing flows out of the south pole.** Under the hypotheses of
 `TauCeti.stableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_pos`, the unstable set of the south
 pole `-v` is `{-v}`. -/
-theorem unstableSet_neg_eq_singleton_of_deriv_pos
+theorem unstableSet_neg_eq_singleton_comp_sphereHeight_of_deriv_pos
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv)
@@ -436,7 +436,7 @@ theorem unstableSet_neg_eq_singleton_of_deriv_pos
     Φ.unstableSet (-v) = {-v} := by
   obtain ⟨hd, -, h₂⟩ := deriv_neg_band_of_deriv_pos hpos (.inl rfl) hcrit₂
   rw [← Flow.stableSet_reverse]
-  exact stableSet_neg_eq_singleton_of_deriv_neg
+  exact stableSet_neg_eq_singleton_comp_sphereHeight_of_deriv_neg
     (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₂₁ hc₂ hd h₂
 
 /-! ### Two caps: the function `h²` -/
@@ -456,7 +456,7 @@ the north pole is the open northern hemisphere `0 < h`. -/
 theorem unstableSet_eq_preimage_sphereHeight_Ioc_zero_one_sq :
     Φ.unstableSet v = sphereHeight v ⁻¹' Ioc 0 1 :=
   unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos hΦ hsymm (by fun_prop) (by norm_num)
-    one_pos band_zero_one_sq.1 band_zero_one_sq.2.1
+    one_pos deriv_sq_band_zero_one.1 deriv_sq_band_zero_one.2.1
 
 /-- **The descending compactification of the north pole for `h²` is a hemispherical disc.** For a
 metric invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
@@ -474,9 +474,9 @@ theorem closure_unstableSet_eq_setOf_inner_nonneg_sq :
 /-- **Nothing flows into the north pole for `h²`.** For a metric invariant under the reflections in
 the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the stable set of the north pole is
 the pole alone. -/
-theorem stableSet_eq_singleton_sq : Φ.stableSet v = {v} :=
-  stableSet_eq_singleton_of_deriv_pos hΦ hsymm (by fun_prop) (by norm_num) one_pos
-    band_zero_one_sq.1 band_zero_one_sq.2.1
+theorem stableSet_eq_singleton_sq_comp_sphereHeight : Φ.stableSet v = {v} :=
+  stableSet_eq_singleton_comp_sphereHeight_of_deriv_pos hΦ hsymm (by fun_prop) (by norm_num) one_pos
+    deriv_sq_band_zero_one.1 deriv_sq_band_zero_one.2.1
 
 /-- **The descending manifold of the south pole for `h²`.** For a metric invariant under the
 reflections in the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the unstable set of
@@ -484,7 +484,7 @@ the south pole is the open southern hemisphere `h < 0`. -/
 theorem unstableSet_neg_eq_preimage_sphereHeight_Ico_neg_one_zero_sq :
     Φ.unstableSet (-v) = sphereHeight v ⁻¹' Ico (-1) 0 :=
   unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg (c₂ := 0) hΦ hsymm (by fun_prop)
-    (by norm_num) (by norm_num) band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.2
+    (by norm_num) (by norm_num) deriv_sq_band_neg_one_zero.1 deriv_sq_band_neg_one_zero.2.2
 
 /-- **The descending compactification of the south pole for `h²` is a hemispherical disc.** For a
 metric invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
@@ -505,9 +505,9 @@ theorem closure_unstableSet_neg_eq_setOf_inner_nonneg_sq :
 /-- **Nothing flows into the south pole for `h²`.** For a metric invariant under the reflections in
 the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the stable set of the south pole is
 the pole alone. -/
-theorem stableSet_neg_eq_singleton_sq : Φ.stableSet (-v) = {-v} :=
-  stableSet_neg_eq_singleton_of_deriv_neg (c₂ := 0) hΦ hsymm (by fun_prop) (by norm_num)
-    (by norm_num) band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.2
+theorem stableSet_neg_eq_singleton_sq_comp_sphereHeight : Φ.stableSet (-v) = {-v} :=
+  stableSet_neg_eq_singleton_comp_sphereHeight_of_deriv_neg (c₂ := 0) hΦ hsymm (by fun_prop)
+    (by norm_num) (by norm_num) deriv_sq_band_neg_one_zero.1 deriv_sq_band_neg_one_zero.2.2
 
 /-- **The ascending manifold of a point of the equator for `h²`.** For a metric invariant under the
 reflections in the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the stable set of the
@@ -515,8 +515,8 @@ point of direction `u` on the equator is the open half great circle from `-v` to
 theorem stableSet_latitude_zero_eq_image_sq (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.stableSet (latitude v u 0) = latitude v u '' Ioo (-1) 1 :=
   stableSet_latitude_eq_image_of_deriv_neg_of_deriv_pos hΦ hsymm (by fun_prop) le_rfl
-    (by norm_num) one_pos le_rfl band_neg_one_zero_sq.1 band_zero_one_sq.1
-    band_neg_one_zero_sq.2.1 band_zero_one_sq.2.2 u
+    (by norm_num) one_pos le_rfl deriv_sq_band_neg_one_zero.1 deriv_sq_band_zero_one.1
+    deriv_sq_band_neg_one_zero.2.1 deriv_sq_band_zero_one.2.2 u
 
 /-- **Nothing flows out of the equator for `h²`.** For a metric invariant under the reflections in
 the hyperplanes containing `v` and a flow `Φ` along `-grad h²`, the unstable set of a point of the
@@ -524,8 +524,8 @@ equator is that point alone. -/
 theorem unstableSet_latitude_zero_eq_singleton_sq (u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1) :
     Φ.unstableSet (latitude v u 0) = {latitude v u 0} :=
   unstableSet_latitude_eq_singleton_of_deriv_neg_of_deriv_pos hΦ hsymm (by fun_prop) le_rfl
-    (by norm_num) one_pos le_rfl band_neg_one_zero_sq.1 band_zero_one_sq.1
-    band_neg_one_zero_sq.2.1 band_zero_one_sq.2.2 u
+    (by norm_num) one_pos le_rfl deriv_sq_band_neg_one_zero.1 deriv_sq_band_zero_one.1
+    deriv_sq_band_neg_one_zero.2.1 deriv_sq_band_zero_one.2.2 u
 
 end Square
 
@@ -558,11 +558,13 @@ theorem unstableSet_neg_eq_preimage_sphereHeight_Ico_mul_sub_pow_three :
 /-- **Nothing flows into the south pole for `b h - h³`.** For `0 < b < 3`, a metric invariant under
 the reflections in the hyperplanes containing `v` and a flow `Φ` along `-grad (b h - h³)`, the
 stable set of the south pole is the pole alone. -/
-theorem stableSet_neg_eq_singleton_mul_sub_pow_three : Φ.stableSet (-v) = {-v} := by
+theorem stableSet_neg_eq_singleton_mul_sub_pow_three_comp_sphereHeight :
+    Φ.stableSet (-v) = {-v} := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
   have h₀ := deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb₀.le
-  exact stableSet_neg_eq_singleton_of_deriv_neg hΦ hsymm (by fun_prop) (by linarith)
-    (by linarith) (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2) (.inr h₀)
+  exact stableSet_neg_eq_singleton_comp_sphereHeight_of_deriv_neg hΦ hsymm (by fun_prop)
+    (by linarith) (by linarith) (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hs.2)
+    (.inr h₀)
 
 /-- **The ascending manifold of a point of the lower critical latitude for `b h - h³`.** For
 `0 < b < 3` put `a = √(b / 3)`. For a metric invariant under the reflections in the hyperplanes
@@ -632,11 +634,11 @@ theorem stableSet_eq_preimage_sphereHeight_Ioc_mul_sub_pow_three :
 /-- **Nothing flows out of the north pole for `b h - h³`.** For `0 < b < 3`, a metric invariant
 under the reflections in the hyperplanes containing `v` and a flow `Φ` along `-grad (b h - h³)`,
 the unstable set of the north pole is the pole alone. -/
-theorem unstableSet_eq_singleton_mul_sub_pow_three : Φ.unstableSet v = {v} := by
+theorem unstableSet_eq_singleton_mul_sub_pow_three_comp_sphereHeight : Φ.unstableSet v = {v} := by
   obtain ⟨ha₀, ha₁⟩ := sqrt_div_three_mem_Ioo hb₀ hb₃
   have h₁ := deriv_mul_sub_pow_three_sqrt_eq_zero hb₀.le
-  exact unstableSet_eq_singleton_of_deriv_neg hΦ hsymm (by fun_prop) (by linarith) ha₁
-    (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₁)
+  exact unstableSet_eq_singleton_comp_sphereHeight_of_deriv_neg hΦ hsymm (by fun_prop)
+    (by linarith) ha₁ (fun _ hs ↦ deriv_mul_sub_pow_three_neg_of_sqrt_lt hs.1) (.inr h₁)
 
 end Cubic
 
