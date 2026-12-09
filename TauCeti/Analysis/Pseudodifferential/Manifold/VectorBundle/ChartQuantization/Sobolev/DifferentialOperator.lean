@@ -17,7 +17,7 @@ import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 # A differential operator after a chart quantization on a vector bundle
 
 Let `V` be a real vector bundle over a manifold `M` modelled on `ℝⁿ`, `b` a basis of its model
-fibre, and `P : Γ(V) → Γ(V)` a real differential operator of order at most `2`, acting on the
+fibre, and `P : Γ(V) → Γ(V)` a real differential operator of order at most `m`, acting on the
 sections of the complexification `ℂ ⊗ V` by complexification. Let `e` be a chart, `t` a frame of
 `V` over its source, `ψ`, `θ` cutoffs in the chart with `θ = 1` on the support of `ψ`, and `p'` the
 symbol of a differential operator on `ℝⁿ` with values in the matrices on `ℂ^ι` that agrees near
@@ -41,7 +41,7 @@ coefficients, which Seeley's resolvent parametrix on `V` uses as well.
 * `TauCeti.complexifyLinearMap_sectionComplexCutoffPullback_quantizeSchwartzValue_eq_sharp`: in one
   chart, `P` applied to the pullback of `Op(c) f` is the pullback of `Op(p' # c) f`.
 * `TauCeti.sectionChartSobolevExtension_comp_sectionChartSobolevQuantization`: on the Sobolev scale
-  of `ℂ ⊗ V`, `P ∘ ∑ᵢ θᵢ Op(cᵢ) φᵢ = ∑ᵢ θᵢ Op(p'ᵢ # cᵢ) φᵢ`.
+  of `ℂ ⊗ V`, `P ∘ ∑ᵢ θᵢ Op(cᵢ) φᵢ = ∑ᵢ θᵢ Op(p'ᵢ # cᵢ) φᵢ`, up to inclusions of Sobolev spaces.
 -/
 
 public section
@@ -67,15 +67,15 @@ section ChartIdentity
 variable {e : OpenPartialHomeomorph M (CoordinateSpace n)}
   (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (t : Trivialization F (π F V)) [MemTrivializationAtlas t] (ht : e.source ⊆ t.baseSet)
-  {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ F)
+  {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ F) {m : ℕ}
   {P : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ 2}
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ m}
 
 /-- The matrix of the compressions of `P` by `θ` to the chart `e`, in the frame `t` along the
 basis `b` and the dual basis of coordinate functionals. -/
 local notation "𝔭" θ => ClassicalSymbol.ofDifferentialOperatorMatrix fun i j ↦
   e.sectionChartCompressionDifferentialOperators he t ht t ht θ θ
-    (LinearMap.toContinuousLinearMap (b.coord i)) (b j) 2 P
+    (LinearMap.toContinuousLinearMap (b.coord i)) (b j) m P
 
 /-- The smooth functions on `ℝⁿ` with values in `ℂ^ι`. -/
 local notation "𝒞ℂ" =>
@@ -229,9 +229,9 @@ end Complexification
 end ChartIdentity
 
 variable [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
-  {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ F)
+  {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ F) {m : ℕ}
   {P : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
-    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ 2}
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ m}
 
 /-- Matrices in `ℂ^ι` transported to operators on `F_ℂ` by the coordinates along `b`. -/
 local notation "Φ" =>
@@ -244,7 +244,7 @@ local notation "Φ" =>
 /-- **`P` after a chart quantization, in one chart.** Let `e` be a chart, `t` a trivialization of
 `V` over its source, `b` a basis of the model fibre, `ψ`, `θ` cutoffs in the chart target with
 `θ = 1` on the support of `ψ`, and `p'` the classical symbol of a differential operator of order at
-most `2` on `ℝⁿ` with values in the matrices on `ℂ^ι` whose symbol equals, near the support of `ψ`,
+most `m` on `ℝⁿ` with values in the matrices on `ℂ^ι` whose symbol equals, near the support of `ψ`,
 that of the matrix of compressions of `P` by `θ` in the frame `t` along `b`. For a matrix symbol `c`
 vanishing at the positions outside the support of `ψ` and a Schwartz function `f` with values in
 `ℂ^ι`, the pullback `g` through `θ` of `Op(c) f` to the sections of `ℂ ⊗ V` satisfies
@@ -257,18 +257,18 @@ theorem complexifyLinearMap_sectionComplexCutoffPullback_quantizeSchwartzValue_e
     {ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hθψ : ∀ x ∈ tsupport ψ, θ x = 1)
     {κ : Type*} {k' : κ → ℕ} {s' : Finset κ} {v' : ∀ α, Fin (k' α) → CoordinateSpace n}
     {b' : κ → CoordinateSpace n → (ι → ℂ) →L[ℂ] (ι → ℂ)} (hb' : ∀ α ∈ s', ContDiff ℝ ∞ (b' α))
-    (hk' : ∀ α ∈ s', k' α ≤ 2)
+    (hk' : ∀ α ∈ s', k' α ≤ m)
     (heq : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ, differentialSymbol s' v' b' (x, ξ) =
       (ClassicalSymbol.ofDifferentialOperatorMatrix fun j l ↦
         e.sectionChartCompressionDifferentialOperators he t ht t ht θ θ
-          (LinearMap.toContinuousLinearMap (b.coord j)) (b l) 2 P).toSymbol.coefficient (x, ξ))
+          (LinearMap.toContinuousLinearMap (b.coord j)) (b l) m P).toSymbol.coefficient (x, ξ))
     {a : ℝ} {c : Symbol n (ι → ℂ) (ι → ℂ) a} (hc : c.HasCompactSpatialSupport)
     (hcψ : ∀ x ∉ tsupport ψ, ∀ ξ, c.coefficient (x, ξ) = 0) (f : 𝓢(CoordinateSpace n, ι → ℂ)) :
     ContMDiffSection.complexifyLinearMap P.val (e.sectionComplexCutoffPullback he t ht b θ
         (ContMDiffMap.ofContDiff (quantizeSchwartzValue c.coefficient f)
           (Symbol.contDiff_quantizeSchwartzValue _ _))) =
       e.sectionComplexCutoffPullback he t ht b θ (ContMDiffMap.ofContDiff (quantizeSchwartzValue
-        ((ClassicalSymbol.ofDifferentialSymbol 2 s' v' b' hb' hk').toSymbol.sharp c
+        ((ClassicalSymbol.ofDifferentialSymbol m s' v' b' hb' hk').toSymbol.sharp c
           hc).coefficient f) (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
   -- `w = Op(c) f`, as a Schwartz function supported in the support of `ψ`.
   set w := (hc.hasCompactSupport_quantizeSchwartzValue f).toSchwartzMap
@@ -286,7 +286,7 @@ theorem complexifyLinearMap_sectionComplexCutoffPullback_quantizeSchwartzValue_e
   -- In the chart, `Op(p) w = Op(p' # c) f` for the matrix symbol `p` of the compressions of `P`.
   have h := complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq he t ht b (P := P) hθψ hwψ
     (z := 0) (h := ContMDiffMap.ofContDiff (quantizeSchwartzValue
-      ((ClassicalSymbol.ofDifferentialSymbol 2 s' v' b' hb' hk').toSymbol.sharp c hc).coefficient
+      ((ClassicalSymbol.ofDifferentialSymbol m s' v' b' hb' hk').toSymbol.sharp c hc).coefficient
         f) (Symbol.contDiff_quantizeSchwartzValue _ _)) fun y ↦ ?_
   · simpa using h
   rw [zero_smul, sub_zero, ContMDiffMap.coe_ofContDiff,
@@ -326,9 +326,10 @@ with `θᵢ = 1` on the support of `ψᵢ`, `ρᵢ` supported in the base set of
 `eᵢ⁻¹(supp θᵢ)` and `eᵢ⁻¹(supp φᵢ)`, and `p'ᵢ` as in
 `TauCeti.complexifyLinearMap_sectionComplexCutoffPullback_quantizeSchwartzValue_eq_sharp` in each
 chart. For matrix symbols `cᵢ` of order `a` vanishing outside the supports of the `ψᵢ`, the
-extension `H^{r - a}(M; ℂ ⊗ V) → H^{r - (2 + a)}(M; ℂ ⊗ V)` of `P`, composed with the chart
-quantization `H^r(M; ℂ ⊗ V) → H^{r - a}(M; ℂ ⊗ V)` of the `cᵢ` through the `θᵢ`, the `φᵢ` and the
-complexified frames, is the chart quantization of the compositions `p'ᵢ # cᵢ`:
+extension `H^s(M; ℂ ⊗ V) → H^q(M; ℂ ⊗ V)` of `P`, composed with the chart quantization
+`H^r(M; ℂ ⊗ V) → H^{r - a}(M; ℂ ⊗ V)` of the `cᵢ` through the `θᵢ`, the `φᵢ` and the complexified
+frames, is the chart quantization `H^r(M; ℂ ⊗ V) → H^{r - (m + a)}(M; ℂ ⊗ V)` of the compositions
+`p'ᵢ # cᵢ`, up to the inclusions of Sobolev spaces:
 `P ∘ ∑ᵢ θᵢ Op(cᵢ) φᵢ = ∑ᵢ θᵢ Op(p'ᵢ # cᵢ) φᵢ`. -/
 theorem sectionChartSobolevExtension_comp_sectionChartSobolevQuantization
     (hφ₀ : ∀ x, ∑ i, (e₀ i).cutoffPullback (he₀ i) (φ₀ i) 1 x = 1)
@@ -336,42 +337,45 @@ theorem sectionChartSobolevExtension_comp_sectionChartSobolevQuantization
     (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1)
     (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1)
     (hρφ : ∀ i, ∀ y ∈ tsupport (φ i), ρ i ((e i).symm y) = 1)
-    (hb' : ∀ i, ∀ α ∈ s' i, ContDiff ℝ ∞ (b' i α)) (hk' : ∀ i, ∀ α ∈ s' i, k' i α ≤ 2)
+    (hb' : ∀ i, ∀ α ∈ s' i, ContDiff ℝ ∞ (b' i α)) (hk' : ∀ i, ∀ α ∈ s' i, k' i α ≤ m)
     (heq : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (ψ i)), ∀ ξ,
       differentialSymbol (s' i) (v' i) (b' i) (x, ξ) =
         (ClassicalSymbol.ofDifferentialOperatorMatrix fun j l ↦
           (e i).sectionChartCompressionDifferentialOperators (he i) (t i) (ht i) (t i) (ht i)
-            (θ i) (θ i) (LinearMap.toContinuousLinearMap (b.coord j)) (b l) 2
+            (θ i) (θ i) (LinearMap.toContinuousLinearMap (b.coord j)) (b l) m
             P).toSymbol.coefficient (x, ξ))
     {a : ℝ} {c : γ → Symbol n (ι → ℂ) (ι → ℂ) a} (hc : ∀ i, (c i).HasCompactSpatialSupport)
-    (hcψ : ∀ i, ∀ x ∉ tsupport (ψ i), ∀ ξ, (c i).coefficient (x, ξ) = 0) (r : ℝ) :
+    (hcψ : ∀ i, ∀ x ∉ tsupport (ψ i), ∀ ξ, (c i).coefficient (x, ξ) = 0) {r s q : ℝ}
+    (hs : s ≤ r - a) (hq : q ≤ s - m) :
     sectionChartSobolevExtension he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he₀ φ₀ t₀ ρ₀ hρ₀
-        b.complexification (ContMDiffSection.complexifyLinearMap P.val) (r - a)
-        (r - ((2 : ℕ) + a)) ∘L
+        b.complexification (ContMDiffSection.complexifyLinearMap P.val) s q ∘L
+      sectionChartSobolevInclusion he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hs ∘L
       sectionChartSobolevQuantization he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he₀ φ₀ t₀ ρ₀ hρ₀
         b.complexification he θ φ (fun i ↦ (t i).complexification) ρ
         (Trivialization.subset_baseSet_complexification t hρ) (fun i ↦ (t i).complexification) ρ
         (Trivialization.subset_baseSet_complexification t hρ) (fun i ↦ (c i).map Φ)
         (fun i ↦ (hc i).map Φ) r =
+      sectionChartSobolevInclusion he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification
+        (by linarith : q ≤ r - (m + a)) ∘L
       sectionChartSobolevQuantization he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification he₀ φ₀ t₀ ρ₀ hρ₀
         b.complexification he θ φ (fun i ↦ (t i).complexification) ρ
         (Trivialization.subset_baseSet_complexification t hρ) (fun i ↦ (t i).complexification) ρ
         (Trivialization.subset_baseSet_complexification t hρ)
-        (fun i ↦ ((ClassicalSymbol.ofDifferentialSymbol 2 (s' i) (v' i) (b' i) (hb' i)
+        (fun i ↦ ((ClassicalSymbol.ofDifferentialSymbol m (s' i) (v' i) (b' i) (hb' i)
           (hk' i)).toSymbol.sharp (c i) (hc i)).map Φ)
         (fun i ↦ (ClassicalSymbol.hasCompactSpatialSupport_ofDifferentialSymbol_sharp (hb' i)
           (hk' i) (hc i) (ψ i).hasCompactSupport.isCompact (hcψ i)).map Φ) r := by
   refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
   have hP := complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators P.property
-  rw [ContinuousLinearMap.comp_apply,
-    sectionChartSobolevQuantization_map_toSectionChartSobolevSpace b he₀ hρ₀ he t ht ρ hρ hφ₀
+  simp only [ContinuousLinearMap.comp_apply]
+  rw [sectionChartSobolevQuantization_map_toSectionChartSobolevSpace b he₀ hρ₀ he t ht ρ hρ hφ₀
       hρ₀φ₀ θ φ hρθ hρφ c hc,
     sectionChartSobolevQuantization_map_toSectionChartSobolevSpace b he₀ hρ₀ he t ht ρ hρ hφ₀
       hρ₀φ₀ θ φ hρθ hρφ _ fun i ↦
         ClassicalSymbol.hasCompactSpatialSupport_ofDifferentialSymbol_sharp (hb' i) (hk' i) (hc i)
           (ψ i).hasCompactSupport.isCompact (hcψ i),
-    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hφ₀ hρ₀φ₀
-      (by push_cast; linarith), map_sum]
+    LinearMap.rangeClosureMap_toRangeClosure, LinearMap.rangeClosureMap_toRangeClosure,
+    sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hφ₀ hρ₀φ₀ hq, map_sum]
   congr 1
   exact sum_congr rfl fun i _ ↦
     complexifyLinearMap_sectionComplexCutoffPullback_quantizeSchwartzValue_eq_sharp b (he i) (t i)

@@ -337,7 +337,10 @@ theorem exists_negPow_add_one_sectionChartSobolevRealization_eq_sectionChartSobo
   choose d hd hcd using fun i ↦ hsharp i (a - s * 2)
   -- On the Sobolev scale, `P ∑ᵢ θᵢ Op(c'ᵢ) φᵢ = ∑ᵢ θᵢ Op(p'ᵢ # c'ᵢ) φᵢ`, and `p'ᵢ # c'ᵢ = cᵢ + dᵢ`.
   have hPQ := sectionChartSobolevExtension_comp_sectionChartSobolevQuantization b he₀ hρ₀ he ht hρ
-    hφ₀ hρ₀φ₀ hθψ hρθ hρφ hb' hk' heq hc' hc'ψ 0
+    hφ₀ hρ₀φ₀ hθψ hρθ hρφ hb' hk' heq hc' hc'ψ (r := 0) le_rfl
+    (q := 0 - (((2 : ℕ) : ℝ) + (a - 2))) (by push_cast; linarith)
+  simp only [sectionChartSobolevInclusion_self, ContinuousLinearMap.one_def,
+    ContinuousLinearMap.id_comp] at hPQ
   have hca : a ≤ ((2 : ℕ) : ℝ) + (a - 2) := by push_cast; linarith
   have hda : a - s * 2 ≤ ((2 : ℕ) : ℝ) + (a - 2) := by push_cast; linarith [s.coe_nonneg]
   have hT (i : γ) := ClassicalSymbol.hasCompactSpatialSupport_ofDifferentialSymbol_sharp
