@@ -136,8 +136,9 @@ def quotientSpanOf'ImageTensorEquiv :
       AddMonoidAlgebra S M ⧸ Ideal.span (of' S M '' D) :=
   (Algebra.TensorProduct.tensorQuotientEquiv S _ S _).trans <|
     Ideal.quotientEquivAlg _ _ (scalarTensorEquiv R S) <| by
-      rw [← Ideal.map_coe Algebra.TensorProduct.includeRight, Ideal.map_map,
-        scalarTensorEquiv_comp_includeRight, map_mapRingHom_ideal_span_of'_image]
+      rw [Ideal.map_map, ← map_mapRingHom_ideal_span_of'_image (algebraMap R S),
+        ← scalarTensorEquiv_comp_includeRight]
+      rfl
 
 /-- The base-change equivalence of monomial quotients sends `s ⊗ [p]` to the class of `s` times
 the image of `p` under the coefficient change `R → S`. -/

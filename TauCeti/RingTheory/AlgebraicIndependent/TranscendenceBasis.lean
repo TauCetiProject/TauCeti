@@ -63,7 +63,7 @@ theorem RingHom.lift_trdeg_bot_le {K : Type u} {L : Type v} [Field K] [Field L] 
       f.comp (algebraMap ↥(⊥ : Subfield K) K) := by
     ext x
     simp only [RingHom.comp_apply, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype,
-      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingHom.botSubfieldEquiv_apply_coe]
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingHom.botSubfieldEquiv_apply_coe]
   obtain ⟨s, hs⟩ := exists_isTranscendenceBasis (↥(⊥ : Subfield K)) K
   rw [← congrArg Cardinal.lift.{v} hs.cardinalMk_eq_trdeg]
   exact (hs.1.ringHom_of_comp_eq f.botSubfieldEquiv.toRingHom f

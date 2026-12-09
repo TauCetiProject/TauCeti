@@ -51,7 +51,7 @@ variable {F R E₁ E₂ : Type*} [Semiring R]
 /-- The positive linear map `PositiveLinearMap.ofClass f` has the same underlying function as
 `f`. -/
 @[simp]
-theorem coe_ofClass (f : F) : ⇑(ofClass f : E₁ →ₚ[R] E₂) = f :=
+theorem coe_ofClass (f : F) : ⇑(PositiveLinearMap.ofClass f : E₁ →ₚ[R] E₂) = f :=
   rfl
 
 end OfClass
