@@ -43,7 +43,8 @@ basis `(eᵢ)` of `V`.
   Its pullback to `U` extends by zero to `V`
   (`TauCeti.compactlySupportedForms.exists_mpullback_subtypeVal_eq`), the quadratic form of `Δ_t`
   and the squared `L²` norm are transported along `φ` and along the inclusion of `U` in `V`
-  (`TauCeti.IsLocalRiemannianIsometry.integralTopForm_inner_wittenLaplacian_mpullback`; both
+  (`TauCeti.IsLocalRiemannianIsometry.integralTopForm_inner_wittenLaplacian_mpullback` and
+  `TauCeti.IsLocalRiemannianIsometry.integralTopForm_inner_mpullback`; both
   transports are combined in
   `IsLocalRiemannianIsometry.integralTopForm_inner_wittenLaplacian_eq_and_inner_eq_of_mpullback_eq`
   in the `TauCeti` namespace), and on
