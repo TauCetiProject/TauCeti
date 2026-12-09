@@ -14,9 +14,9 @@ Worked cases of `TauCeti.Probability.IsBalanced` and `TauCeti.Probability.revers
 
 * The cycle `0 → 1 → 2 → 0` with unit rates: the uniform weights are balanced, the reversed rates
   run the cycle the other way, and detailed balance fails.
-* The converse of Kelly's lemma, `isBalanced_iff_outRate_reverseRate`, needs nonzero weights: on
-  two states with the single rate `q 0 1 = 1`, the weights `(0, 1)` are balanced while the
-  reversed rates leave `0` at total rate `0 ≠ 1`.
+* The converse of Kelly's lemma, `isBalanced_iff_outRate_reverseRate_eq_outRate`, needs nonzero
+  weights: on two states with the single rate `q 0 1 = 1`, the weights `(0, 1)` are balanced while
+  the reversed rates leave `0` at total rate `0 ≠ 1`.
 * It also needs finite weights: with `q 0 1 = q 1 0 = 1`, the weights `(⊤, ⊤)` are balanced
   while the reversed rates `⊤ * 1 / ⊤ = 0` leave each state at total rate `0 ≠ 1`.
 * `isBalanced_truncate_iff` needs finite outflows on `A`: on three states with `q 0 1 = 1`,

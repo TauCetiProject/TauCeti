@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import TauCeti.LinearAlgebra.Matrix.Metzler
-import TauCeti.Algebra.BigOperators.Finset.IteErase
+import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Topology.Algebra.InfiniteSum.Indicator
 
 /-!
@@ -15,8 +15,9 @@ import TauCeti.Topology.Algebra.InfiniteSum.Indicator
 
 Jump rates on a type `S` are a function `q : S → S → ℝ≥0∞`; only the off-diagonal entries
 `q i j` (`j ≠ i`) are rates of jumps from `i` to `j`, and `outRate` and `IsBalanced` ignore the
-diagonal. Weights `π : S → ℝ≥0∞` are not normalised. Nothing is assumed about summability or
-finiteness: zero and infinite rates and weights are allowed, and sums are `tsum`s in `ℝ≥0∞`.
+diagonal (`outRate_congr`, `isBalanced_congr`). Weights `π : S → ℝ≥0∞` are not normalised.
+Nothing is assumed about summability or finiteness: zero and infinite rates and weights are
+allowed, and sums are `tsum`s in `ℝ≥0∞`.
 
 * `TauCeti.Probability.outRate q i` is the total rate `∑_{j ≠ i} q i j` of leaving `i`.
 * `TauCeti.Probability.IsBalanced q π` says that the flow `∑_{i ≠ j} π i * q i j` into every
@@ -32,12 +33,12 @@ is constructed here, and for unbounded rates balance need not describe one.
 * `TauCeti.Probability.isBalanced_of_reversed`: **Kelly's reversal lemma.** If rates `q'` have
   the out-rates of `q` and `π j * q j k = π k * q' k j` for `j ≠ k`, then `π` is balanced for
   `q` and for `q'`. Detailed balance (`isBalanced_of_detailedBalance`) is the case `q' = q`.
-* `TauCeti.Probability.isBalanced_iff_outRate_reverseRate`: for weights that are neither `0`
-  nor `⊤`, `π` is balanced exactly when the reversed rates have the out-rates of `q`; then `π` is
-  balanced for the reversed rates (`isBalanced_reverseRate`, which needs only finite weights,
-  because balance stops all flow into a state of weight `0`:
-  `IsBalanced.mul_eq_zero_of_eq_zero`), and reversing twice gives back `q`
-  (`reverseRate_reverseRate`).
+* `TauCeti.Probability.isBalanced_iff_outRate_reverseRate_eq_outRate`: for weights that are
+  neither `0` nor `⊤`, `π` is balanced exactly when the reversed rates have the out-rates of `q`
+  (state by state: `outRate_reverseRate_eq_outRate_iff`); then `π` is balanced for the reversed
+  rates (`isBalanced_reverseRate`, which needs only finite weights, because balance stops all flow
+  into a state of weight `0`: `IsBalanced.mul_eq_zero_of_eq_zero`), and reversing twice gives
+  back `q` (`reverseRate_reverseRate`).
 * `TauCeti.Probability.isBalanced_ofReal_iff_vecMul_eq_zero`: on a finite state space, for a
   Q-matrix `Q` and a nonnegative row vector `p`, balance of `p` for the rates `Q i j` (`i ≠ j`)
   is stationarity `p ᵥ* Q = 0`.
@@ -88,6 +89,7 @@ theorem mul_reverseRate {j : S} (h₀ : π j ≠ 0) (h : π j ≠ ⊤) (k : S) :
   rw [reverseRate_apply, ENNReal.mul_div_cancel h₀ h]
 
 /-- Reversing twice gives back the original rates at states of nonzero finite weight. -/
+@[simp]
 theorem reverseRate_reverseRate {j k : S} (hj₀ : π j ≠ 0) (hj : π j ≠ ⊤) (hk₀ : π k ≠ 0)
     (hk : π k ≠ ⊤) : reverseRate (reverseRate q π) π j k = q j k := by
   rw [reverseRate_apply, mul_reverseRate hk₀ hk, mul_comm, ENNReal.mul_div_cancel_right hj₀ hj]
@@ -103,6 +105,13 @@ theorem outRate_def (q : S → S → ℝ≥0∞) (i : S) :
     outRate q i = ∑' j, if j = i then 0 else q i j := by
   rw [outRate]
 
+/-- The out-rate at `i` depends only on the rates `q i j` with `j ≠ i`. -/
+theorem outRate_congr {i : S} (h : ∀ j, j ≠ i → q i j = q' i j) : outRate q i = outRate q' i := by
+  rw [outRate_def, outRate_def]
+  refine tsum_congr fun j ↦ ?_
+  split_ifs with hj
+  exacts [rfl, h j hj]
+
 /-- **Global balance** of the weights `π` for the rates `q`: at every state `j`, the flow
 `∑_{i ≠ j} π i * q i j` into `j` equals the flow `π j * outRate q j` out of `j`. The weights need
 not be normalised, finite or positive. -/
@@ -112,6 +121,18 @@ def IsBalanced (q : S → S → ℝ≥0∞) (π : S → ℝ≥0∞) : Prop :=
 theorem isBalanced_iff :
     IsBalanced q π ↔ ∀ j, (∑' i, if i = j then 0 else π i * q i j) = π j * outRate q j := by
   rw [IsBalanced]
+
+/-- Balance depends only on the off-diagonal rates. -/
+theorem isBalanced_congr (h : ∀ i j, i ≠ j → q i j = q' i j) :
+    IsBalanced q π ↔ IsBalanced q' π := by
+  rw [isBalanced_iff, isBalanced_iff]
+  refine forall_congr' fun j ↦ ?_
+  have hin : (∑' i, if i = j then 0 else π i * q i j) =
+      ∑' i, if i = j then 0 else π i * q' i j := by
+    refine tsum_congr fun i ↦ ?_
+    split_ifs with hi
+    exacts [rfl, by rw [h i j hi]]
+  rw [hin, outRate_congr fun k hk ↦ h j k hk.symm]
 
 /-- Balance is preserved by a constant multiple of the weights. -/
 theorem IsBalanced.const_mul (hbal : IsBalanced q π) (c : ℝ≥0∞) :
@@ -158,17 +179,19 @@ theorem outRate_reverseRate (q : S → S → ℝ≥0∞) (π : S → ℝ≥0∞)
   simp_rw [outRate_def, reverseRate_apply, div_eq_mul_inv, ← ENNReal.tsum_mul_right]
   exact tsum_congr fun k ↦ by rw [ite_mul, zero_mul]
 
+/-- At a state `j` of weight neither `0` nor `⊤`, the reversed rates have the out-rate of `q` at
+`j` if and only if `π` satisfies the balance equation of `q` at `j`. -/
+theorem outRate_reverseRate_eq_outRate_iff {j : S} (h₀ : π j ≠ 0) (h : π j ≠ ⊤) :
+    outRate (reverseRate q π) j = outRate q j ↔
+      (∑' i, if i = j then 0 else π i * q i j) = π j * outRate q j := by
+  rw [outRate_reverseRate, eq_comm, ENNReal.eq_div_iff h₀ h, eq_comm]
+
 /-- **The converse of Kelly's lemma.** For weights that are neither `0` nor `⊤`, `π` is balanced
 for `q` if and only if the reversed rates have the out-rates of `q`. -/
-theorem isBalanced_iff_outRate_reverseRate (h₀ : ∀ j, π j ≠ 0) (h : ∀ j, π j ≠ ⊤) :
-    IsBalanced q π ↔ ∀ j, outRate (reverseRate q π) j = outRate q j := by
-  refine forall_congr' fun j ↦ ?_
-  rw [outRate_reverseRate]
-  constructor
-  · intro hj
-    rw [hj, mul_comm, ENNReal.mul_div_cancel_right (h₀ j) (h j)]
-  · intro hj
-    rw [← hj, ENNReal.mul_div_cancel (h₀ j) (h j)]
+theorem isBalanced_iff_outRate_reverseRate_eq_outRate (h₀ : ∀ j, π j ≠ 0) (h : ∀ j, π j ≠ ⊤) :
+    IsBalanced q π ↔ ∀ j, outRate (reverseRate q π) j = outRate q j :=
+  isBalanced_iff.trans <| forall_congr' fun j ↦
+    (outRate_reverseRate_eq_outRate_iff (h₀ j) (h j)).symm
 
 /-- Finite weights balanced for `q` are balanced for the reversed rates. States of weight `0` are
 allowed: balance forces the flow into them to vanish. -/
