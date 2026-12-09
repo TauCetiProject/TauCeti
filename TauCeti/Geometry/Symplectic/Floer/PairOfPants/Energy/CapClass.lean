@@ -56,9 +56,12 @@ identity, and if `∫_S R_K(u) ≥ -C`:
 chart, to a smooth `1`-periodic loop. For a Floer solution this holds as soon as its asymptotic
 orbits are nondegenerate: if beyond some height each end lies in a compact subset of a symplectic
 chart, in which the end Hamiltonian is a smooth Hamiltonian with nondegenerate `1`-periodic orbits
-and the almost complex structure is cylindrical, the end converges exponentially fast in `C¹` to
-such an orbit (`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart`, in the
-namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). So, for a Floer pair of pants whose ends
+and the almost complex structure is cylindrical, the end converges in `C¹` to such an orbit,
+which is a smooth `1`-periodic loop in the target of the chart
+(`exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart`, in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`; the convergence is exponentially fast by
+`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical_of_isOpen`, in
+the same namespace). So, for a Floer pair of pants whose ends
 converge pointwise to loops at such orbits, the energy identity holds with no further hypothesis
 on the ends (`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`), and
 so do the energy cutoff and the lower bound on the capped actions for structures tamed by `ω`
@@ -353,45 +356,6 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action (hω : ω.Is
   simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf]
   ring
 
-omit [I.Boundaryless] [T2Space M] in
-/-- The energy density of a Floer solution `u` on `S` for structures tamed by `ω`, with integrable
-symplectic area density and curvature term and with ends converging pointwise to loops, is
-integrable over `S`: it is nonnegative, and the energy identity over `S` bounds its integral. -/
-private theorem integrableOn_floerEnergyDensity_of_isComplexLinearMap (hω : ω.IsNondegenerate)
-    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
-      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHc : ∀ q, Continuous (uncurry (H q)))
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal)
-    (hA : IntegrableOn (fun z ↦ ω.val (u z)
-      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
-      thricePuncturedSphereReal)
-    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
-      thricePuncturedSphereReal)
-    {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
-    (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedMFDeriv
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
-    IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u) thricePuncturedSphereReal := by
-  have hR' := hR
-  rw [IntegrableOn, Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal] at hR'
-  exact (hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH (hu.of_le (by simp))
-    (fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz))
-    (integrable_eval₂_mfderiv_stdComplexLine hA) hR'
-    (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn hHc hγ₀ hγ₁ hγ)).integrableOn
-
 /-- **The energy cutoff of a Floer pair of pants at cap classes of its asymptotic orbits.** Under
 the hypotheses of `integral_floerEnergyDensity_eq_action_add_action_sub_action`, without
 integrability of the energy density, let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on `S`
@@ -470,8 +434,9 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) + C := by
   -- The energy density is integrable, and the energy over `Ω` is at most that over `S`.
-  have hE := integrableOn_floerEnergyDensity_of_isComplexLinearMap hω hK hKH hH hHc hu hA hR hγ₀ hγ₁
-    hγ hJ hfloer
+  have hE := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap hK hKH hH (hu.of_le (by simp))
+    (integrable_eval₂_mfderiv_stdComplexLine hA).integrableOn hR
+    (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn hHc hγ₀ hγ₁ hγ) hJ hfloer
   have hmono := hω.setIntegral_floerEnergyDensity_mono_set hΩ
     isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer
   rw [hω.integral_floerEnergyDensity_eq_action_add_action_sub_action hK hKH hH hHc hu hE hA hR
@@ -569,7 +534,9 @@ private theorem norm_fderiv_comp_endChart_inf_neg_sub_le {X : Type*} [NormedAddC
         (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight v‖ := by
   set R : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ :=
     (ContinuousLinearEquiv.neg ℝ).prodCongr (ContinuousLinearEquiv.refl ℝ ℝ)
-  have hf : (fun z : ℝ × ℝ ↦ f (endChart .inf (-z.1, z.2))) = (f ∘ endChart .inf) ∘ R := rfl
+  have hf : (fun z : ℝ × ℝ ↦ f (endChart .inf (-z.1, z.2))) = (f ∘ endChart .inf) ∘ R := by
+    funext z
+    simp [R]
   have hR : ‖(R : ℝ × ℝ →L[ℝ] ℝ × ℝ)‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z ↦ by simp [R, Prod.norm_def]
   set A := fderiv ℝ (f ∘ endChart .inf) (Puncture.inf.endSign * s, t)
@@ -684,7 +651,7 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindric
   have hHc : ∀ q, Continuous (uncurry (H q)) := fun q ↦ (hHs q).continuous
   -- Every end has a smooth `C¹` limit in its chart; beyond `max T 0` the ends lie in `S`.
   have hT' : T₀ ≤ max T 0 := hT.trans (le_max_left _ _)
-  choose ξ hξ hξp hξΦ hsrc hconv using fun q ↦
+  choose ξ hξ hξp _ _ hξΦ hsrc hconv using fun q ↦
     hω.exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart q (hKH q) (hH q)
       (hHs q) isOpen_thricePuncturedSphereReal (hu.of_le (by simp)) hfloer
       hE.integrable.lintegral_lt_top.ne hT'
@@ -794,8 +761,10 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cy
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) + C := by
   -- The energy density is integrable, and the energy over `Ω` is at most that over `S`.
-  have hE := integrableOn_floerEnergyDensity_of_isComplexLinearMap hω hK hKH hH
-    (fun q ↦ (hHs q).continuous) hu hA hR hγ₀ hγ₁ hγ hJ hfloer
+  have hE := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap hK hKH hH (hu.of_le (by simp))
+    (integrable_eval₂_mfderiv_stdComplexLine hA).integrableOn hR
+    (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn (fun q ↦ (hHs q).continuous)
+      hγ₀ hγ₁ hγ) hJ hfloer
   have hmono := hω.setIntegral_floerEnergyDensity_mono_set hΩ
     isOpen_thricePuncturedSphereReal.measurableSet hE hJ hfloer
   rw [hω.integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical hK hKH hH hHs

@@ -302,7 +302,7 @@ of `φ` and converges to the stationary cylinder of `ξ` in `C¹`: for every `ε
 
 for every `t`. These are the end hypotheses of the energy identity of a pair of pants at cap
 classes, `integral_floerEnergyDensity_eq_action_add_action_sub_action`. The loop `ξ` is an orbit
-of `F_q`, smooth since `F_q` is, and lies in the image of `B`. -/
+of `F_q`, smooth since `F_q` is, and lies in the image of `B`, hence in the target of `φ`. -/
 theorem exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart
     (hω : ω.IsNondegenerate) (q : Puncture)
     (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
@@ -337,6 +337,7 @@ theorem exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart
       (∀ t, HasDerivAt x (ω₀.hamiltonianVectorField (H' q t) (x t)) t) → (∀ t, x t ∈ φ '' B) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω₀.timeDependentHamiltonianFlow (H' q) hL 0 1) (x 0)) :
     ∃ ξ : ℝ → V, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧
+      (∀ t, HasDerivAt ξ (ω₀.hamiltonianVectorField (H' q t) (ξ t)) t) ∧ (∀ t, ξ t ∈ φ '' B) ∧
       (∀ t, ξ t ∈ φ.target) ∧
       (∀ᶠ s in atTop, ∀ t, u (endChart q (q.endSign * s, t)) ∈ φ.source) ∧
       ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
@@ -375,7 +376,7 @@ theorem exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart
       (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv y t))]
   have hyC : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) y := by
     simpa using ω₀.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) (by simpa using hH') hy
-  refine ⟨y, hyC, hyper, fun t ↦ ?_, hmemB.mono fun s hs t ↦ hBφ (hs t), hconv⟩
+  refine ⟨y, hyC, hyper, hy, hyB, fun t ↦ ?_, hmemB.mono fun s hs t ↦ hBφ (hs t), hconv⟩
   obtain ⟨x, hx, hxy⟩ := hyB t
   exact hxy ▸ φ.map_source (hBφ hx)
 
