@@ -88,6 +88,20 @@ theorem pow_101_le_level : D.b ^ 101 ≤ D.N := by
   exact (pow_le_pow_right₀ D.b_pos (by omega : 101 ≤ (2 : ℕ) ^ D.e)).trans
     D.pow_chainLength_le_level
 
+/-- The rational level prime is coprime to the product of the two auxiliary primes. -/
+theorem coprime_levelPrime_auxiliaryPrimes : D.N.Coprime (D.p₀ * D.p₁) := by
+  have hb : 1 < D.b := by
+    by_contra! h
+    have hl := log_nonpos (Nat.cast_nonneg D.b) (by exact_mod_cast h)
+    linarith [D.sixty_four_le_log_b]
+  have h : D.b ^ 11 < D.N :=
+    (pow_lt_pow_right₀ hb (by decide : 11 < 101)).trans_le D.pow_101_le_level
+  rw [Nat.coprime_mul_iff_right]
+  exact ⟨D.prime_N.coprime_iff_not_dvd.mpr (fun hd ↦
+      (D.p₀_mem.2.trans_lt h).not_ge (Nat.le_of_dvd D.prime_p₀.pos hd)),
+    D.prime_N.coprime_iff_not_dvd.mpr (fun hd ↦
+      (D.p₁_mem.2.trans_lt h).not_ge (Nat.le_of_dvd D.prime_p₁.pos hd))⟩
+
 /-- Even with one ramification condition per cyclotomic place, the fractional codimension
 budget at the level prime is at most `1 / b ^ 8`. -/
 theorem f_div_level_sub_one_le :
