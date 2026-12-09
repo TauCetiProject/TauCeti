@@ -462,6 +462,55 @@ theorem cast_unitCell {a c : D} {f f' : a ⟶ c} (hf : f = f') :
 
 end CompCast
 
+section
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Vertical pasting of two commuting squares of cells. -/
+theorem vcomp_vcomp_eq_vcomp_vcomp {a₀ b₀ a₁ b₁ a₂ b₂ a₃ b₃ c₁ d₁ c₂ d₂ : D}
+    {m₀ : Loose a₀ b₀} {m₁ : Loose a₁ b₁} {m₂ : Loose a₂ b₂} {m₃ : Loose a₃ b₃}
+    {n₁ : Loose c₁ d₁} {n₂ : Loose c₂ d₂}
+    {fa : a₀ ⟶ a₁} {ga : b₀ ⟶ b₁}
+    {fb₁ : a₁ ⟶ a₂} {gb₁ : b₁ ⟶ b₂} {fb₂ : a₂ ⟶ a₃} {gb₂ : b₂ ⟶ b₃}
+    {fc₁ : a₀ ⟶ c₁} {gc₁ : b₀ ⟶ d₁} {fc₂ : c₁ ⟶ c₂} {gc₂ : d₁ ⟶ d₂}
+    {fd : c₂ ⟶ a₃} {gd : d₂ ⟶ b₃}
+    {fmid : c₁ ⟶ a₂} {gmid : d₁ ⟶ b₂}
+    {fb : a₁ ⟶ a₃} {gb : b₁ ⟶ b₃} {fc : a₀ ⟶ c₂} {gc : b₀ ⟶ d₂}
+    {f₁ : a₀ ⟶ a₂} {g₁ : b₀ ⟶ b₂} {f₂ : c₁ ⟶ a₃} {g₂ : d₁ ⟶ b₃}
+    {ftot : a₀ ⟶ a₃} {gtot : b₀ ⟶ b₃}
+    {α : Cell m₀ m₁ fa ga} {β₁ : Cell m₁ m₂ fb₁ gb₁} {β₂ : Cell m₂ m₃ fb₂ gb₂}
+    {γ₁ : Cell m₀ n₁ fc₁ gc₁} {γ₂ : Cell n₁ n₂ fc₂ gc₂} {δ : Cell n₂ m₃ fd gd}
+    {μ : Cell n₁ m₂ fmid gmid}
+    {hfb₁ : fa ≫ fb₁ = f₁} {hgb₁ : ga ≫ gb₁ = g₁}
+    {hfc₁ : fc₁ ≫ fmid = f₁} {hgc₁ : gc₁ ≫ gmid = g₁}
+    {hfb₂ : fmid ≫ fb₂ = f₂} {hgb₂ : gmid ≫ gb₂ = g₂}
+    {hfc₂ : fc₂ ≫ fd = f₂} {hgc₂ : gc₂ ≫ gd = g₂}
+    (h₁ : vcomp α β₁ hfb₁ hgb₁ = vcomp γ₁ μ hfc₁ hgc₁)
+    (h₂ : vcomp μ β₂ hfb₂ hgb₂ = vcomp γ₂ δ hfc₂ hgc₂)
+    (hfb : fb₁ ≫ fb₂ = fb := by cat_disch) (hgb : gb₁ ≫ gb₂ = gb := by cat_disch)
+    (hfc : fc₁ ≫ fc₂ = fc := by cat_disch) (hgc : gc₁ ≫ gc₂ = gc := by cat_disch)
+    (hlf : fa ≫ fb = ftot := by cat_disch) (hlg : ga ≫ gb = gtot := by cat_disch)
+    (hrf : fc ≫ fd = ftot := by cat_disch) (hrg : gc ≫ gd = gtot := by cat_disch) :
+    vcomp α (vcomp β₁ β₂ hfb hgb) hlf hlg = vcomp (vcomp γ₁ γ₂ hfc hgc) δ hrf hrg := by
+  have h1f : f₁ ≫ fb₂ = ftot := by rw [← hfb₁, Category.assoc, hfb, hlf]
+  have h1g : g₁ ≫ gb₂ = gtot := by rw [← hgb₁, Category.assoc, hgb, hlg]
+  have h2f : fc₁ ≫ f₂ = ftot := by rw [← hfb₂, ← Category.assoc, hfc₁, h1f]
+  have h2g : gc₁ ≫ g₂ = gtot := by rw [← hgb₂, ← Category.assoc, hgc₁, h1g]
+  calc vcomp α (vcomp β₁ β₂ hfb hgb) hlf hlg
+      = vcomp (vcomp α β₁ hfb₁ hgb₁) β₂ h1f h1g :=
+        (vcomp_assoc α β₁ β₂ (hf₁₂ := hfb₁) (hg₁₂ := hgb₁) (hf₂₃ := hfb) (hg₂₃ := hgb)
+          (hf := h1f) (hg := h1g) (hf' := hlf) (hg' := hlg)).symm
+    _ = vcomp (vcomp γ₁ μ hfc₁ hgc₁) β₂ h1f h1g := by rw [h₁]
+    _ = vcomp γ₁ (vcomp μ β₂ hfb₂ hgb₂) h2f h2g :=
+        vcomp_assoc γ₁ μ β₂ (hf₁₂ := hfc₁) (hg₁₂ := hgc₁) (hf₂₃ := hfb₂) (hg₂₃ := hgb₂)
+          (hf := h1f) (hg := h1g) (hf' := h2f) (hg' := h2g)
+    _ = vcomp γ₁ (vcomp γ₂ δ hfc₂ hgc₂) h2f h2g := by rw [h₂]
+    _ = vcomp (vcomp γ₁ γ₂ hfc hgc) δ hrf hrg :=
+        (vcomp_assoc γ₁ γ₂ δ (hf₁₂ := hfc) (hg₁₂ := hgc) (hf₂₃ := hfc₂) (hg₂₃ := hgc₂)
+          (hf := hrf) (hg := hrg) (hf' := h2f) (hg' := h2g)).symm
+
+end
+
 end PseudoDoubleCategory
 
 /-! ### Globular cells -/

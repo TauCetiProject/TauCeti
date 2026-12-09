@@ -315,6 +315,32 @@ theorem inv_vcomp_eq_iff {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p :
       hf hg (Category.id_comp f) (Category.id_comp g) hf' hg']
     simp
 
+/-- Commutativity of a square of cells is preserved when passing to inverses of two opposite
+invertible sides. -/
+theorem vcomp_inv_eq_inv_vcomp {a b c d a' b' c' d' : D}
+    {m : Loose a b} {n : Loose c d} {m' : Loose a' b'} {n' : Loose c' d'}
+    {f : a ⟶ c} {g : b ⟶ d} {f' : a' ⟶ c'} {g' : b' ⟶ d'}
+    {e₁ : a ≅ a'} {e₂ : b ≅ b'} {e₃ : c ≅ c'} {e₄ : d ≅ d'}
+    {h₁ : a ⟶ c'} {h₂ : b ⟶ d'} {k₁ : a' ⟶ c} {k₂ : b' ⟶ d}
+    (α : CellIso m m' e₁ e₂) (β : CellIso n n' e₃ e₄)
+    {X : Cell m n f g} {Y : Cell m' n' f' g'}
+    {hf : f ≫ e₃.hom = h₁} {hg : g ≫ e₄.hom = h₂}
+    {hf' : e₁.hom ≫ f' = h₁} {hg' : e₂.hom ≫ g' = h₂}
+    (h : vcomp X β.hom hf hg = vcomp α.hom Y hf' hg')
+    (hk₁ : f' ≫ e₃.inv = k₁ := by cat_disch) (hk₂ : g' ≫ e₄.inv = k₂ := by cat_disch)
+    (hk₁' : e₁.inv ≫ f = k₁ := by cat_disch) (hk₂' : e₂.inv ≫ g = k₂ := by cat_disch) :
+    vcomp Y β.inv hk₁ hk₂ = vcomp α.inv X hk₁' hk₂' := by
+  have h1 : e₁.hom ≫ k₁ = f := by rw [← hk₁', Iso.hom_inv_id_assoc]
+  have h2 : e₂.hom ≫ k₂ = g := by rw [← hk₂', Iso.hom_inv_id_assoc]
+  have h3 : h₁ ≫ e₃.inv = f := by rw [← hf, Category.assoc, e₃.hom_inv_id, Category.comp_id]
+  have h4 : h₂ ≫ e₄.inv = g := by rw [← hg, Category.assoc, e₄.hom_inv_id, Category.comp_id]
+  rw [eq_comm,
+    α.inv_vcomp_eq_iff (hf := h1) (hg := h2) (hf' := hk₁') (hg' := hk₂'),
+    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := h₁) (g₁₂ := h₂) (hf₁₂ := hf') (hg₁₂ := hg')
+      (hf₂₃ := hk₁) (hg₂₃ := hk₂) (hf := h3) (hg := h4) (hf' := h1) (hg' := h2),
+    β.eq_vcomp_inv_iff (hf := hf) (hg := hg) (hf' := h3) (hg' := h4)]
+  exact h
+
 /-- Naturality of inverses follows from naturality of the forward globular isomorphisms,
 including when the intervening cells have nonidentity tight frames. -/
 theorem inv_naturality {a b c d : D} {m m' : Loose a b} {n n' : Loose c d}
@@ -323,13 +349,8 @@ theorem inv_naturality {a b c d : D} {m m' : Loose a b} {n n' : Loose c d}
     (h : vcomp X ψ.hom (Category.comp_id f) (Category.comp_id g) =
       vcomp φ.hom Y (Category.id_comp f) (Category.id_comp g)) :
     vcomp Y ψ.inv (Category.comp_id f) (Category.comp_id g) =
-      vcomp φ.inv X (Category.id_comp f) (Category.id_comp g) := by
-  rw [eq_comm, φ.inv_vcomp_eq_iff (hf := Category.id_comp f) (hg := Category.id_comp g)
-    (hf' := Category.id_comp f) (hg' := Category.id_comp g),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := g),
-    ψ.eq_vcomp_inv_iff (hf := Category.comp_id f) (hg := Category.comp_id g)
-      (hf' := Category.comp_id f) (hg' := Category.comp_id g)]
-  exact h
+      vcomp φ.inv X (Category.id_comp f) (Category.id_comp g) :=
+  vcomp_inv_eq_inv_vcomp φ ψ h
 
 /-- The identity globular isomorphism on a loose arrow. -/
 def refl {a b : D} (m : Loose a b) : GlobularIso m m where

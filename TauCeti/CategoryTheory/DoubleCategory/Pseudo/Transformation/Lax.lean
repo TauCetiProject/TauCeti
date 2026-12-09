@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Functor.ReflectsIso.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Transformation.Prelax
 
@@ -136,71 +135,19 @@ variable {F} {G H : LaxDoubleFunctor D E}
 @[expose] def vcomp (τ : LaxTightTrans F G) (σ : LaxTightTrans G H) : LaxTightTrans F H where
   toPrelaxTightTrans := τ.toPrelaxTightTrans.vcomp σ.toPrelaxTightTrans
   mapUnit_vcomp a := by
-    calc PseudoDoubleCategoryStruct.vcomp (F.mapUnit a)
-          (PseudoDoubleCategoryStruct.vcomp (τ.appLoose (looseId a)) (σ.appLoose (looseId a))
-            rfl rfl)
-          (Category.id_comp _) (Category.id_comp _)
-        = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (F.mapUnit a) (τ.appLoose (looseId a))
-              (Category.id_comp _) (Category.id_comp _))
-            (σ.appLoose (looseId a)) rfl rfl :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (unitCell (τ.app a)) (G.mapUnit a)
-              (Category.comp_id _) (Category.comp_id _))
-            (σ.appLoose (looseId a)) rfl rfl := by
-          rw [τ.mapUnit_vcomp a]
-      _ = PseudoDoubleCategoryStruct.vcomp (unitCell (τ.app a))
-            (PseudoDoubleCategoryStruct.vcomp (G.mapUnit a) (σ.appLoose (looseId a))
-              (Category.id_comp _) (Category.id_comp _))
-            rfl rfl :=
-          PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _
-      _ = PseudoDoubleCategoryStruct.vcomp (unitCell (τ.app a))
-            (PseudoDoubleCategoryStruct.vcomp (unitCell (σ.app a)) (H.mapUnit a)
-              (Category.comp_id _) (Category.comp_id _))
-            rfl rfl := by
-          rw [σ.mapUnit_vcomp a]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (unitCell (τ.app a)) (unitCell (σ.app a)) rfl rfl)
-            (H.mapUnit a) (Category.comp_id _) (Category.comp_id _) :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = PseudoDoubleCategoryStruct.vcomp (unitCell (τ.app a ≫ σ.app a)) (H.mapUnit a)
-            (Category.comp_id _) (Category.comp_id _) := by
-          rw [PseudoDoubleCategory.unitCell_comp (τ.app a) (σ.app a) rfl]
-  mapComp_vcomp {a b c} m n := by
-    calc PseudoDoubleCategoryStruct.vcomp (F.mapComp m n)
-          (PseudoDoubleCategoryStruct.vcomp (τ.appLoose (m ⊙ n)) (σ.appLoose (m ⊙ n)) rfl rfl)
-          (Category.id_comp _) (Category.id_comp _)
-        = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (F.mapComp m n) (τ.appLoose (m ⊙ n))
-              (Category.id_comp _) (Category.id_comp _))
-            (σ.appLoose (m ⊙ n)) rfl rfl :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (hcomp (τ.appLoose m) (τ.appLoose n)) (G.mapComp m n)
-              (Category.comp_id _) (Category.comp_id _))
-            (σ.appLoose (m ⊙ n)) rfl rfl := by
-          rw [τ.mapComp_vcomp m n]
-      _ = PseudoDoubleCategoryStruct.vcomp (hcomp (τ.appLoose m) (τ.appLoose n))
-            (PseudoDoubleCategoryStruct.vcomp (G.mapComp m n) (σ.appLoose (m ⊙ n))
-              (Category.id_comp _) (Category.id_comp _))
-            rfl rfl :=
-          PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _
-      _ = PseudoDoubleCategoryStruct.vcomp (hcomp (τ.appLoose m) (τ.appLoose n))
-            (PseudoDoubleCategoryStruct.vcomp (hcomp (σ.appLoose m) (σ.appLoose n)) (H.mapComp m n)
-              (Category.comp_id _) (Category.comp_id _))
-            rfl rfl := by
-          rw [σ.mapComp_vcomp m n]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (hcomp (τ.appLoose m) (τ.appLoose n))
-              (hcomp (σ.appLoose m) (σ.appLoose n)) rfl rfl)
-            (H.mapComp m n) (Category.comp_id _) (Category.comp_id _) :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (hcomp (PseudoDoubleCategoryStruct.vcomp (τ.appLoose m) (σ.appLoose m) rfl rfl)
-              (PseudoDoubleCategoryStruct.vcomp (τ.appLoose n) (σ.appLoose n) rfl rfl))
-            (H.mapComp m n) (Category.comp_id _) (Category.comp_id _) := by
-          rw [PseudoDoubleCategory.interchange]
+    have h := PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (hlf := Category.id_comp _) (hlg := Category.id_comp _)
+      (hrf := Category.comp_id _) (hrg := Category.comp_id _)
+      (τ.mapUnit_vcomp a) (σ.mapUnit_vcomp a)
+    rw [PseudoDoubleCategory.unitCell_comp (τ.app a) (σ.app a) rfl] at h
+    exact h
+  mapComp_vcomp m n := by
+    have h := PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (hlf := Category.id_comp _) (hlg := Category.id_comp _)
+      (hrf := Category.comp_id _) (hrg := Category.comp_id _)
+      (τ.mapComp_vcomp m n) (σ.mapComp_vcomp m n)
+    rw [← PseudoDoubleCategory.interchange] at h
+    exact h
 
 @[simp]
 theorem vcomp_toPrelaxTightTrans (τ : LaxTightTrans F G) (σ : LaxTightTrans G H) :
@@ -306,67 +253,18 @@ variable {C : Type u₀} [Category.{v₀} C] [PseudoDoubleCategory.{u₀, v₀, 
     (τ : LaxTightTrans F G) : LaxTightTrans (H.comp F) (H.comp G) where
   toPrelaxTightTrans := PrelaxTightTrans.whiskerLeft H.toPrelaxDoubleFunctor τ.toPrelaxTightTrans
   mapUnit_vcomp c := by
-    calc PseudoDoubleCategoryStruct.vcomp
-          (Globular.comp (F.mapUnit (H.obj c)) (F.mapGlobular (H.mapUnit c)))
-          (τ.appLoose (H.mapLoose (looseId c))) (Category.id_comp _) (Category.id_comp _)
-        = PseudoDoubleCategoryStruct.vcomp (F.mapUnit (H.obj c))
-            (PseudoDoubleCategoryStruct.vcomp (F.mapGlobular (H.mapUnit c))
-              (τ.appLoose (H.mapLoose (looseId c))) (Category.id_comp _) (Category.id_comp _))
-            (Category.id_comp _) (Category.id_comp _) :=
-          Globular.comp_vcomp _ _ _
-      _ = PseudoDoubleCategoryStruct.vcomp (F.mapUnit (H.obj c))
-            (PseudoDoubleCategoryStruct.vcomp (τ.appLoose (looseId (H.obj c)))
-              (G.mapGlobular (H.mapUnit c)) (Category.comp_id _) (Category.comp_id _))
-            (Category.id_comp _) (Category.id_comp _) := by
-          rw [τ.toPrelaxTightTrans.naturality_globular (H.mapUnit c)]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (F.mapUnit (H.obj c))
-              (τ.appLoose (looseId (H.obj c))) (Category.id_comp _) (Category.id_comp _))
-            (G.mapGlobular (H.mapUnit c)) (Category.comp_id _) (Category.comp_id _) :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (unitCell (τ.app (H.obj c))) (G.mapUnit (H.obj c))
-              (Category.comp_id _) (Category.comp_id _))
-            (G.mapGlobular (H.mapUnit c)) (Category.comp_id _) (Category.comp_id _) := by
-          rw [τ.mapUnit_vcomp (H.obj c)]
-      _ = PseudoDoubleCategoryStruct.vcomp (unitCell (τ.app (H.obj c)))
-            (Globular.comp (G.mapUnit (H.obj c)) (G.mapGlobular (H.mapUnit c)))
-            (Category.comp_id _) (Category.comp_id _) := by
-          rw [← Globular.vcomp_comp]
-  mapComp_vcomp {a b c} m n := by
-    calc PseudoDoubleCategoryStruct.vcomp
-          (Globular.comp (F.mapComp (H.mapLoose m) (H.mapLoose n))
-            (F.mapGlobular (H.mapComp m n)))
-          (τ.appLoose (H.mapLoose (m ⊙ n))) (Category.id_comp _) (Category.id_comp _)
-        = PseudoDoubleCategoryStruct.vcomp (F.mapComp (H.mapLoose m) (H.mapLoose n))
-            (PseudoDoubleCategoryStruct.vcomp (F.mapGlobular (H.mapComp m n))
-              (τ.appLoose (H.mapLoose (m ⊙ n))) (Category.id_comp _) (Category.id_comp _))
-            (Category.id_comp _) (Category.id_comp _) :=
-          Globular.comp_vcomp _ _ _
-      _ = PseudoDoubleCategoryStruct.vcomp (F.mapComp (H.mapLoose m) (H.mapLoose n))
-            (PseudoDoubleCategoryStruct.vcomp (τ.appLoose (H.mapLoose m ⊙ H.mapLoose n))
-              (G.mapGlobular (H.mapComp m n)) (Category.comp_id _) (Category.comp_id _))
-            (Category.id_comp _) (Category.id_comp _) := by
-          rw [τ.toPrelaxTightTrans.naturality_globular (H.mapComp m n)]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (F.mapComp (H.mapLoose m) (H.mapLoose n))
-              (τ.appLoose (H.mapLoose m ⊙ H.mapLoose n))
-              (Category.id_comp _) (Category.id_comp _))
-            (G.mapGlobular (H.mapComp m n)) (Category.comp_id _) (Category.comp_id _) :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp
-              (hcomp (τ.appLoose (H.mapLoose m)) (τ.appLoose (H.mapLoose n)))
-              (G.mapComp (H.mapLoose m) (H.mapLoose n))
-              (Category.comp_id _) (Category.comp_id _))
-            (G.mapGlobular (H.mapComp m n)) (Category.comp_id _) (Category.comp_id _) := by
-          rw [τ.mapComp_vcomp (H.mapLoose m) (H.mapLoose n)]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (hcomp (τ.appLoose (H.mapLoose m)) (τ.appLoose (H.mapLoose n)))
-            (Globular.comp (G.mapComp (H.mapLoose m) (H.mapLoose n))
-              (G.mapGlobular (H.mapComp m n)))
-            (Category.comp_id _) (Category.comp_id _) := by
-          rw [← Globular.vcomp_comp]
+    dsimp only [LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp,
+      PrelaxTightTrans.whiskerLeft, Functor.whiskerLeft]
+    simp only [Globular.comp_def]
+    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp (τ.mapUnit_vcomp (H.obj c)).symm
+      (τ.toPrelaxTightTrans.naturality_globular (H.mapUnit c)).symm).symm
+  mapComp_vcomp m n := by
+    dsimp only [LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp,
+      PrelaxTightTrans.whiskerLeft, Functor.whiskerLeft]
+    simp only [Globular.comp_def]
+    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (τ.mapComp_vcomp (H.mapLoose m) (H.mapLoose n)).symm
+      (τ.toPrelaxTightTrans.naturality_globular (H.mapComp m n)).symm).symm
 
 @[simp]
 theorem whiskerLeft_toPrelaxTightTrans (H : LaxDoubleFunctor C D) {F G : LaxDoubleFunctor D E}
@@ -391,88 +289,18 @@ theorem whiskerLeft_vcomp (H : LaxDoubleFunctor C D) {F₁ F₂ F₃ : LaxDouble
     (H : LaxDoubleFunctor E K) : LaxTightTrans (F.comp H) (G.comp H) where
   toPrelaxTightTrans := PrelaxTightTrans.whiskerRight τ.toPrelaxTightTrans H.toPrelaxDoubleFunctor
   mapUnit_vcomp a := by
-    calc PseudoDoubleCategoryStruct.vcomp
-          (Globular.comp (H.mapUnit (F.obj a)) (H.mapGlobular (F.mapUnit a)))
-          (H.mapCell (τ.appLoose (looseId a))) (Category.id_comp _) (Category.id_comp _)
-        = PseudoDoubleCategoryStruct.vcomp (H.mapUnit (F.obj a))
-            (PseudoDoubleCategoryStruct.vcomp (H.mapGlobular (F.mapUnit a))
-              (H.mapCell (τ.appLoose (looseId a))) (Category.id_comp _) (Category.id_comp _))
-            (Category.id_comp _) (Category.id_comp _) :=
-          Globular.comp_vcomp _ _ _
-      _ = PseudoDoubleCategoryStruct.vcomp (H.mapUnit (F.obj a))
-            (H.mapCell (PseudoDoubleCategoryStruct.vcomp (F.mapUnit a) (τ.appLoose (looseId a))
-              (Category.id_comp _) (Category.id_comp _)))
-            (Category.id_comp _) (Category.id_comp _) := by
-          rw [H.mapGlobular_vcomp]
-      _ = PseudoDoubleCategoryStruct.vcomp (H.mapUnit (F.obj a))
-            (H.mapCell (PseudoDoubleCategoryStruct.vcomp (unitCell (τ.app a)) (G.mapUnit a)
-              (Category.comp_id _) (Category.comp_id _)))
-            (Category.id_comp _) (Category.id_comp _) := by
-          rw [τ.mapUnit_vcomp a]
-      _ = PseudoDoubleCategoryStruct.vcomp (H.mapUnit (F.obj a))
-            (PseudoDoubleCategoryStruct.vcomp (H.mapCell (unitCell (τ.app a)))
-              (H.mapGlobular (G.mapUnit a)) (Category.comp_id _) (Category.comp_id _))
-            (Category.id_comp _) (Category.id_comp _) := by
-          rw [← H.vcomp_mapGlobular]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (H.mapUnit (F.obj a))
-              (H.mapCell (unitCell (τ.app a))) (Category.id_comp _) (Category.id_comp _))
-            (H.mapGlobular (G.mapUnit a)) (Category.comp_id _) (Category.comp_id _) :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (unitCell (H.map (τ.app a))) (H.mapUnit (G.obj a))
-              (Category.comp_id _) (Category.comp_id _))
-            (H.mapGlobular (G.mapUnit a)) (Category.comp_id _) (Category.comp_id _) := by
-          rw [← H.mapUnit_naturality (τ.app a)]
-      _ = PseudoDoubleCategoryStruct.vcomp (unitCell (H.map (τ.app a)))
-            (Globular.comp (H.mapUnit (G.obj a)) (H.mapGlobular (G.mapUnit a)))
-            (Category.comp_id _) (Category.comp_id _) := by
-          rw [← Globular.vcomp_comp]
-  mapComp_vcomp {a b c} m n := by
-    calc PseudoDoubleCategoryStruct.vcomp
-          (Globular.comp (H.mapComp (F.mapLoose m) (F.mapLoose n))
-            (H.mapGlobular (F.mapComp m n)))
-          (H.mapCell (τ.appLoose (m ⊙ n))) (Category.id_comp _) (Category.id_comp _)
-        = PseudoDoubleCategoryStruct.vcomp (H.mapComp (F.mapLoose m) (F.mapLoose n))
-            (PseudoDoubleCategoryStruct.vcomp (H.mapGlobular (F.mapComp m n))
-              (H.mapCell (τ.appLoose (m ⊙ n))) (Category.id_comp _) (Category.id_comp _))
-            (Category.id_comp _) (Category.id_comp _) :=
-          Globular.comp_vcomp _ _ _
-      _ = PseudoDoubleCategoryStruct.vcomp (H.mapComp (F.mapLoose m) (F.mapLoose n))
-            (H.mapCell (PseudoDoubleCategoryStruct.vcomp (F.mapComp m n) (τ.appLoose (m ⊙ n))
-              (Category.id_comp _) (Category.id_comp _)))
-            (Category.id_comp _) (Category.id_comp _) := by
-          rw [H.mapGlobular_vcomp]
-      _ = PseudoDoubleCategoryStruct.vcomp (H.mapComp (F.mapLoose m) (F.mapLoose n))
-            (H.mapCell (PseudoDoubleCategoryStruct.vcomp
-              (hcomp (τ.appLoose m) (τ.appLoose n)) (G.mapComp m n)
-              (Category.comp_id _) (Category.comp_id _)))
-            (Category.id_comp _) (Category.id_comp _) := by
-          rw [τ.mapComp_vcomp m n]
-      _ = PseudoDoubleCategoryStruct.vcomp (H.mapComp (F.mapLoose m) (F.mapLoose n))
-            (PseudoDoubleCategoryStruct.vcomp (H.mapCell (hcomp (τ.appLoose m) (τ.appLoose n)))
-              (H.mapGlobular (G.mapComp m n)) (Category.comp_id _) (Category.comp_id _))
-            (Category.id_comp _) (Category.id_comp _) := by
-          rw [← H.vcomp_mapGlobular]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (H.mapComp (F.mapLoose m) (F.mapLoose n))
-              (H.mapCell (hcomp (τ.appLoose m) (τ.appLoose n)))
-              (Category.id_comp _) (Category.id_comp _))
-            (H.mapGlobular (G.mapComp m n)) (Category.comp_id _) (Category.comp_id _) :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp
-              (hcomp (H.mapCell (τ.appLoose m)) (H.mapCell (τ.appLoose n)))
-              (H.mapComp (G.mapLoose m) (G.mapLoose n))
-              (Category.comp_id _) (Category.comp_id _))
-            (H.mapGlobular (G.mapComp m n)) (Category.comp_id _) (Category.comp_id _) := by
-          rw [← H.mapComp_naturality (τ.appLoose m) (τ.appLoose n)]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (hcomp (H.mapCell (τ.appLoose m)) (H.mapCell (τ.appLoose n)))
-            (Globular.comp (H.mapComp (G.mapLoose m) (G.mapLoose n))
-              (H.mapGlobular (G.mapComp m n)))
-            (Category.comp_id _) (Category.comp_id _) := by
-          rw [← Globular.vcomp_comp]
+    dsimp only [LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp,
+      PrelaxTightTrans.whiskerRight, Functor.whiskerRight]
+    simp only [Globular.comp_def]
+    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp (H.mapUnit_naturality (τ.app a))
+      (by rw [H.vcomp_mapGlobular, ← τ.mapUnit_vcomp a, ← H.mapGlobular_vcomp])).symm
+  mapComp_vcomp m n := by
+    dsimp only [LaxDoubleFunctor.comp, PrelaxDoubleFunctor.comp, Functor.comp,
+      PrelaxTightTrans.whiskerRight, Functor.whiskerRight]
+    simp only [Globular.comp_def]
+    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (H.mapComp_naturality (τ.appLoose m) (τ.appLoose n))
+      (by rw [H.vcomp_mapGlobular, ← τ.mapComp_vcomp m n, ← H.mapGlobular_vcomp])).symm
 
 @[simp]
 theorem whiskerRight_toPrelaxTightTrans {F G : LaxDoubleFunctor D E} (τ : LaxTightTrans F G)
@@ -553,74 +381,23 @@ components. -/
     LaxTightTrans G F where
   toPrelaxTightTrans := τ.toPrelaxTightTrans.invOfComponents
   mapUnit_vcomp a := by
-    simp only [PrelaxTightTrans.invOfComponents_appLoose]
-    rw [← IsIsoCell.toCellIso_inv (τ.appLoose (looseId a)), eq_comm]
-    refine ((IsIsoCell.toCellIso (τ.appLoose (looseId a))).eq_vcomp_inv_iff _ _
-      (hf := by simp) (hg := by simp) (hf' := by simp) (hg' := by simp)).mpr ?_
-    simp only [IsIsoCell.toCellIso_hom]
-    calc PseudoDoubleCategoryStruct.vcomp
-          (PseudoDoubleCategoryStruct.vcomp (unitCell (inv (τ.app a))) (F.mapUnit a)
-            (Category.comp_id _) (Category.comp_id _))
-          (τ.appLoose (looseId a)) (IsIso.inv_hom_id _) (IsIso.inv_hom_id _)
-        = PseudoDoubleCategoryStruct.vcomp (unitCell (inv (τ.app a)))
-            (PseudoDoubleCategoryStruct.vcomp (F.mapUnit a) (τ.appLoose (looseId a))
-              (Category.id_comp _) (Category.id_comp _))
-            (IsIso.inv_hom_id _) (IsIso.inv_hom_id _) :=
-          PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _
-      _ = PseudoDoubleCategoryStruct.vcomp (unitCell (inv (τ.app a)))
-            (PseudoDoubleCategoryStruct.vcomp (unitCell (τ.app a)) (G.mapUnit a)
-              (Category.comp_id _) (Category.comp_id _))
-            (IsIso.inv_hom_id _) (IsIso.inv_hom_id _) := by
-          rw [τ.mapUnit_vcomp a]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp (unitCell (inv (τ.app a))) (unitCell (τ.app a))
-              (IsIso.inv_hom_id _) (IsIso.inv_hom_id _))
-            (G.mapUnit a) (Category.id_comp _) (Category.id_comp _) :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = G.mapUnit a := by
-          rw [PseudoDoubleCategory.unitCell_comp (inv (τ.app a)) (τ.app a) (IsIso.inv_hom_id _),
-            PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.id_vcomp]
-  mapComp_vcomp {a b c} m n := by
-    simp only [PrelaxTightTrans.invOfComponents_appLoose]
-    rw [← IsIsoCell.toCellIso_inv (τ.appLoose (m ⊙ n)), eq_comm]
-    refine ((IsIsoCell.toCellIso (τ.appLoose (m ⊙ n))).eq_vcomp_inv_iff _ _
-      (hf := by simp) (hg := by simp) (hf' := by simp) (hg' := by simp)).mpr ?_
-    simp only [IsIsoCell.toCellIso_hom]
-    calc PseudoDoubleCategoryStruct.vcomp
-          (PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.hcomp
-              (invCell (τ.appLoose m)) (invCell (τ.appLoose n)))
-            (F.mapComp m n) (Category.comp_id _) (Category.comp_id _))
-          (τ.appLoose (m ⊙ n)) (IsIso.inv_hom_id _) (IsIso.inv_hom_id _)
-        = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.hcomp
-              (invCell (τ.appLoose m)) (invCell (τ.appLoose n)))
-            (PseudoDoubleCategoryStruct.vcomp (F.mapComp m n) (τ.appLoose (m ⊙ n))
-              (Category.id_comp _) (Category.id_comp _))
-            (IsIso.inv_hom_id _) (IsIso.inv_hom_id _) :=
-          PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.hcomp
-              (invCell (τ.appLoose m)) (invCell (τ.appLoose n)))
-            (PseudoDoubleCategoryStruct.vcomp
-              (PseudoDoubleCategoryStruct.hcomp (τ.appLoose m) (τ.appLoose n))
-              (G.mapComp m n) (Category.comp_id _) (Category.comp_id _))
-            (IsIso.inv_hom_id _) (IsIso.inv_hom_id _) := by
-          rw [τ.mapComp_vcomp m n]
-      _ = PseudoDoubleCategoryStruct.vcomp
-            (PseudoDoubleCategoryStruct.vcomp
-              (PseudoDoubleCategoryStruct.hcomp
-                (invCell (τ.appLoose m)) (invCell (τ.appLoose n)))
-              (PseudoDoubleCategoryStruct.hcomp (τ.appLoose m) (τ.appLoose n))
-              (IsIso.inv_hom_id _) (IsIso.inv_hom_id _))
-            (G.mapComp m n) (Category.id_comp _) (Category.id_comp _) :=
-          (PseudoDoubleCategory.vcomp_assoc _ _ _ _ _ _ _ _ _ _ _).symm
-      _ = G.mapComp m n := by
-          rw [← PseudoDoubleCategory.interchange _ _ _ _
-            (IsIso.inv_hom_id (τ.app a)) (IsIso.inv_hom_id (τ.app b))
-            (IsIso.inv_hom_id (τ.app c)),
-            invCell_vcomp (τ.appLoose m), invCell_vcomp (τ.appLoose n),
-            PseudoDoubleCategory.hcomp_cellId, PseudoDoubleCategory.id_vcomp]
+    have h := CellIso.vcomp_inv_eq_inv_vcomp (CellIso.unitCell (asIso (τ.app a)))
+      (IsIsoCell.toCellIso (τ.appLoose (looseId a)))
+      (by simpa only [CellIso.unitCell_hom, IsIsoCell.toCellIso_hom, asIso_hom]
+        using τ.mapUnit_vcomp a)
+      (hk₁ := Category.id_comp _) (hk₂ := Category.id_comp _)
+      (hk₁' := Category.comp_id _) (hk₂' := Category.comp_id _)
+    simp only [CellIso.unitCell_inv, IsIsoCell.toCellIso_inv, asIso_inv] at h
+    exact h
+  mapComp_vcomp m n := by
+    have h := CellIso.vcomp_inv_eq_inv_vcomp
+      ((IsIsoCell.toCellIso (τ.appLoose m)).hcomp (IsIsoCell.toCellIso (τ.appLoose n)))
+      (IsIsoCell.toCellIso (τ.appLoose (m ⊙ n)))
+      (by simpa only [CellIso.hcomp_hom, IsIsoCell.toCellIso_hom] using τ.mapComp_vcomp m n)
+      (hk₁ := Category.id_comp _) (hk₂ := Category.id_comp _)
+      (hk₁' := Category.comp_id _) (hk₂' := Category.comp_id _)
+    simp only [CellIso.hcomp_inv, IsIsoCell.toCellIso_inv, asIso_inv] at h
+    exact h
 
 @[simp]
 theorem invOfComponents_toPrelaxTightTrans (τ : LaxTightTrans F G)
@@ -683,21 +460,9 @@ theorem inv_app (τ : F ⟶ G) [IsIso τ] (a : D) :
 
 @[simp]
 theorem inv_appLoose_cast (τ : F ⟶ G) [IsIso τ] {a b : D} (m : Loose a b) :
-    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) := by
-  have hinv : inv ((LaxDoubleFunctor.forgetToPrelax D E).map τ) =
-      (LaxDoubleFunctor.forgetToPrelax D E).map (inv τ) :=
-    ((LaxDoubleFunctor.forgetToPrelax D E).map_inv τ).symm
-  have hcongr : ∀ φ : (LaxDoubleFunctor.forgetToPrelax D E).obj G ⟶
-      (LaxDoubleFunctor.forgetToPrelax D E).obj F,
-      φ = (LaxDoubleFunctor.forgetToPrelax D E).map (inv τ) →
-        HEq ((inv τ).appLoose m) (φ.appLoose m) := by
-    rintro φ rfl
-    rfl
-  exact eq_of_heq <| (Cell.cast_heq _ _ _).trans <|
-    (hcongr _ hinv).trans <|
-    (Cell.cast_heq _ (PrelaxTightTrans.inv_app _ a) (PrelaxTightTrans.inv_app _ b)).symm.trans <|
-    heq_of_eq (PrelaxTightTrans.inv_appLoose_cast
-      ((LaxDoubleFunctor.forgetToPrelax D E).map τ) m)
+    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) :=
+  PrelaxTightTrans.appLoose_cast_eq_invCell τ.toPrelaxTightTrans (inv τ).toPrelaxTightTrans m
+    (inv_app τ a) (inv_app τ b) (congrArg LaxTightTrans.toPrelaxTightTrans (IsIso.hom_inv_id τ))
 
 end Iso
 
