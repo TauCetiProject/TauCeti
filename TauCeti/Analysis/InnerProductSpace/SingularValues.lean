@@ -676,6 +676,16 @@ theorem singularValues_operatorAbs (A : E →ₗ[𝕜] F) :
     A.operatorAbs.singularValues = A.singularValues :=
   singularValues_eq_of_norm_apply_eq A.norm_operatorAbs_apply
 
+/-- Every eigenvalue of the modulus `|A|` is a singular value of `A`. -/
+theorem exists_singularValues_eq_of_hasEigenvalue_operatorAbs (A : E →ₗ[𝕜] F) {μ : ℝ}
+    (hμ : Module.End.HasEigenvalue A.operatorAbs (μ : 𝕜)) :
+    ∃ i : Fin (finrank 𝕜 E), A.singularValues i = μ := by
+  obtain ⟨i, hi⟩ := A.isSymmetric_operatorAbs.exists_eigenvalues_eq rfl hμ
+  refine ⟨i, ?_⟩
+  rw [← A.singularValues_operatorAbs,
+    ← A.isPositive_operatorAbs.eigenvalues_eq_singularValues rfl i]
+  exact_mod_cast hi
+
 /-- Composing on the left with a linear isometry leaves the singular values unchanged. -/
 @[simp]
 theorem singularValues_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →ₗ[𝕜] F) :
