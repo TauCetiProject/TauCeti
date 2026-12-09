@@ -52,10 +52,12 @@ theorem exists_rescale_eq_mul_lubinTate_normalization {π c : R} {b : Rˣ} {k : 
   have h₂ : c ^ (2 * k + 1) = (π * c) * (π * (↑b⁻¹ : R) ^ 2) := by
     rw [pow_succ, pow_mul', hck]
     ring
+  have h₁C : C (b : R) * C c ^ (k + 1) = -(C π * C c) := by
+    simpa only [map_mul, map_pow, map_neg] using congrArg C h₁
+  have h₂C : C c ^ (2 * k + 1) = (C π * C c) * (C π * C (↑b⁻¹ : R) ^ 2) := by
+    simpa only [map_mul, map_pow] using congrArg C h₂
   simp only [E, map_add, map_mul, map_pow, rescale_C, rescale_X, mul_pow]
-  rw [← C.map_pow, ← C.map_pow, ← mul_assoc (C (b : R)), ← C.map_mul (b : R), h₁, h₂]
-  simp only [map_mul, map_pow, map_neg]
-  ring
+  linear_combination X ^ (k + 1) * h₁C + X ^ (2 * k + 1) * rescale c H * h₂C
 
 /-- Let `T = X + ⋯` satisfy `T(π X) = F(T)` with `F = π X + b X^(k+1) + O(X^(2k+1))`
 over a local coefficient ring `R`. If `π` is a nonunit and acts regularly on the ambient ring,
@@ -65,7 +67,7 @@ over `R` satisfying
 theorem exists_map_eq_and_C_dvd_sub_pow_of_rescale_eq [IsLocalRing R]
     [FaithfulSMul R S] {π c : R} (hπ : π ∈ IsLocalRing.maximalIdeal R)
     (hπS : IsLeftRegular (algebraMap R S π))
-    {b : Rˣ} {k : ℕ} (hk : k ≠ 0) (hc : (b : R) * c ^ k = -π)
+    {b : Rˣ} {k : ℕ} (hc : (b : R) * c ^ k = -π)
     {T : S⟦X⟧} (hT₀ : constantCoeff T = 0) (hT₁ : coeff 1 T = 1) (H : R⟦X⟧)
     (hT : rescale (algebraMap R S π) T =
       (C π * X + C (b : R) * X ^ (k + 1) + X ^ (2 * k + 1) * H).subst T) :
@@ -73,6 +75,10 @@ theorem exists_map_eq_and_C_dvd_sub_pow_of_rescale_eq [IsLocalRing R]
       constantCoeff Y = 0 ∧ coeff 1 Y = 1 ∧ C π ∣ Y - Y ^ (k + 1) - X := by
   let φ := algebraMap R S
   have hφ := FaithfulSMul.algebraMap_injective R S
+  have hk : k ≠ 0 := by
+    rintro rfl
+    have hbπ : (b : R) = -π := by simpa using hc
+    exact IsLocalRing.notMem_maximalIdeal.mpr ((IsUnit.neg_iff π).mp (hbπ ▸ b.isUnit)) hπ
   have hcS : IsLeftRegular (φ c) := by
     apply (IsLeftRegular.pow_iff (Nat.pos_of_ne_zero hk)).mp
     apply IsLeftRegular.of_mul (a := φ b)
@@ -80,12 +86,12 @@ theorem exists_map_eq_and_C_dvd_sub_pow_of_rescale_eq [IsLocalRing R]
     rw [he]
     exact fun x y h ↦ hπS (by simpa only [neg_mul, neg_inj] using h)
   obtain ⟨V, hV₀, hV₁, hV⟩ := exists_rescale_eq_C_mul (c := φ c) hT₀ (by simp [hT₁])
+  have hVs : HasSubst V := .of_constantCoeff_zero' hV₀
   rw [hT₁, one_mul, ← smul_eq_C_mul, algebraMap_smul S] at hV
   let F : R⟦X⟧ := C π * X + C (b : R) * X ^ (k + 1) + X ^ (2 * k + 1) * H
   obtain ⟨G, hG₁, hGπ, hF⟩ := exists_rescale_eq_mul_lubinTate_normalization hk hc H
   -- Conjugate the equation by the scaling `c` and cancel `c` on both sides.
   have hv : rescale (φ π) V = φ π • G.subst V := by
-    have hVs : HasSubst V := .of_constantCoeff_zero' hV₀
     have h : c • rescale (φ π) V = c • (π • G.subst V) := calc
       _ = rescale (φ π) (rescale (φ c) T) := by rw [hV, rescale_smul]
       _ = rescale (φ c) (rescale (φ π) T) := by simp only [rescale_rescale, mul_comm]
@@ -107,8 +113,7 @@ theorem exists_map_eq_and_C_dvd_sub_pow_of_rescale_eq [IsLocalRing R]
       map_subst (.of_constantCoeff_zero' hY₀) G
     rw [← rescale_map, smul_eq_C_mul, map_mul, map_C, ← smul_eq_C_mul, hm, hY]
     have he : map φ G = G.subst (X : S⟦X⟧) := map_algebraMap_eq_subst_X G
-    have hb : HasSubst V := .of_constantCoeff_zero' hV₀
-    rw [he, subst_comp_subst_apply HasSubst.X' hb, subst_X hb]
+    rw [he, subst_comp_subst_apply HasSubst.X' hVs, subst_X hVs]
     exact hv
   refine ⟨Y, by rw [hV, hY, ← smul_eq_C_mul, algebraMap_smul S], hY₀, hY₁, ?_⟩
   refine C_dvd_sub_pow_sub_X_of_rescale_eq_smul_subst (fun x y h ↦ hφ ?_) hGπ hY₀ hY₁ hYeq
