@@ -96,4 +96,94 @@ lemma ofSubsetι_comp_pairQuotientπ (hA : X.basepoint ∈ A) :
     rw [comp_eq_hom_comp, Hom.toContinuousMap_comp, ContinuousMap.comp_apply]
     exact (TopPair.ofSubset (X := TopCat.of X.carrier) A).ordinaryPairQuotientπ_map a
 
+variable {X} {Y Z : BasedTopologicalSpace.{u}} {B : Set Y.carrier}
+
+/-- The ambient map in a commuting square of based subspace inclusions carries the source
+subspace into the target subspace. -/
+lemma _root_.CategoryTheory.Arrow.Hom.mapsTo_ofSubsetι_right
+    {hA : X.basepoint ∈ A} {hB : Y.basepoint ∈ B}
+    (s : Arrow.mk (ofSubsetι X hA) ⟶ Arrow.mk (ofSubsetι Y hB)) :
+    Set.MapsTo (DFunLike.coe (F := Hom X Y) s.right) A B := by
+  intro x hx
+  let a : A := ⟨x, hx⟩
+  let b : B := DFunLike.coe (F := Hom (ofSubset X A hA) (ofSubset Y B hB)) s.left a
+  have hb : (b : Y.carrier) = DFunLike.coe (F := Hom X Y) s.right x := by
+    have w : (ofSubsetι Y hB : Hom (ofSubset Y B hB) Y).comp s.left =
+        (s.right : Hom X Y).comp (ofSubsetι X hA) := Arrow.w s
+    have wa := DFunLike.congr_fun w a
+    rwa [Hom.comp_apply, Hom.comp_apply, ofSubsetι_apply, ofSubsetι_apply] at wa
+  exact hb ▸ b.property
+
+local notation "pair(" S ", " T ")" =>
+  TopPair.ofSubset (X := TopCat.of (BasedTopologicalSpace.carrier S)) T
+
+/-- For a based subspace, every point of the quotient is represented by a point of `X`. -/
+lemma pairQuotientπ_surjective (hA : X.basepoint ∈ A) :
+    Function.Surjective (DFunLike.coe (F := Hom X (pairQuotient X A)) (pairQuotientπ X hA)) :=
+  have : Nonempty pair(X, A).snd := ⟨⟨X.basepoint, hA⟩⟩
+  pair(X, A).isQuotientMap_ordinaryPairQuotientπ.surjective
+
+/-- Descend a based map constant at the basepoint on `A` to a based map out of `X/A`. -/
+def pairQuotientDesc (f : Hom X Z) (hf : ∀ a : A, f a = Z.basepoint) :
+    Hom (pairQuotient X A) Z :=
+  ⟨(pair(X, A).ordinaryPairQuotientDesc
+    (TopCat.ofHom f.toContinuousMap) Z.basepoint hf).hom,
+    TopPair.ordinaryPairQuotientDesc_basepoint _ _ _ _⟩
+
+/-- Evaluating a descended map on the image of `x` recovers its original value at `x`. -/
+@[simp]
+lemma pairQuotientDesc_π (f : Hom X Z) (hf : ∀ a : A, f a = Z.basepoint) (x : X.carrier) :
+    pairQuotientDesc f hf (pair(X, A).ordinaryPairQuotientπ x) = f x :=
+  TopPair.ordinaryPairQuotientπ_desc_apply pair(X, A) (TopCat.ofHom f.toContinuousMap)
+    Z.basepoint hf x
+
+/-- Based maps out of `X/A` are determined by their values on the image of `X`. -/
+lemma pairQuotient_hom_ext {f g : Hom (pairQuotient X A) Z}
+    (h : ∀ x : X.carrier, f (pair(X, A).ordinaryPairQuotientπ x) =
+      g (pair(X, A).ordinaryPairQuotientπ x)) :
+    f = g := by
+  apply Hom.ext
+  exact congrArg TopCat.Hom.hom <| TopPair.ordinaryPairQuotient_hom_ext
+    (f := TopCat.ofHom f.toContinuousMap) (g := TopCat.ofHom g.toContinuousMap)
+    (by ext x; exact h x) (f.map_basepoint.trans g.map_basepoint.symm)
+
+private def subspacePairMap (f : Hom X Y) (hf : Set.MapsTo f A B) : pair(X, A) ⟶ pair(Y, B) :=
+  TopPair.ofHom (TopCat.ofHom f.toContinuousMap)
+    (TopCat.ofHom ⟨fun a : A ↦ ⟨f a, hf a.property⟩,
+      (f.toContinuousMap.continuous.comp continuous_subtypeVal).subtype_mk _⟩) rfl
+
+/-- A based map carrying `A` into `B` induces a based map `X/A ⟶ Y/B`. -/
+def pairQuotientMap (f : Hom X Y) (hf : Set.MapsTo f A B) :
+    Hom (pairQuotient X A) (pairQuotient Y B) :=
+  ⟨(TopPair.ordinaryPairQuotientMap (subspacePairMap f hf)).hom,
+    TopPair.ordinaryPairQuotientMap_basepoint _⟩
+
+/-- The square of quotient projections commutes on points. -/
+@[simp]
+lemma pairQuotientMap_π (f : Hom X Y) (hf : Set.MapsTo f A B) (x : X.carrier) :
+    pairQuotientMap f hf (pair(X, A).ordinaryPairQuotientπ x) =
+      pair(Y, B).ordinaryPairQuotientπ (f x) :=
+  TopPair.ordinaryPairQuotientπ_naturality_apply (subspacePairMap f hf) x
+
+/-- The map on the quotients induced by the identity is the identity. -/
+@[simp]
+lemma pairQuotientMap_id :
+    pairQuotientMap (Hom.id X) (A := A) (B := A)
+      (by simpa only [Hom.coe_id] using Set.mapsTo_id A) = Hom.id (pairQuotient X A) := by
+  apply pairQuotient_hom_ext
+  intro x
+  exact (pairQuotientMap_π _ _ x).trans (by simp)
+
+/-- Maps of pointed quotients respect composition of based maps of pairs. -/
+@[simp]
+lemma pairQuotientMap_comp_pairQuotientMap {D : Set Z.carrier} (f : Hom X Y) (g : Hom Y Z)
+    (hf : Set.MapsTo f A B) (hg : Set.MapsTo g B D) :
+    (pairQuotientMap g hg).comp (pairQuotientMap f hf) =
+      pairQuotientMap (g.comp f) (by simpa only [Hom.coe_comp] using hg.comp hf) := by
+  symm
+  apply pairQuotient_hom_ext
+  intro x
+  rw [Hom.comp_apply, pairQuotientMap_π, pairQuotientMap_π f hf, pairQuotientMap_π g hg,
+    Hom.comp_apply g f]
+
 end TauCeti.BasedTopologicalSpace

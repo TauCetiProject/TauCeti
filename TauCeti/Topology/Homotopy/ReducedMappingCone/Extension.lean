@@ -178,4 +178,54 @@ theorem exists_homotopicRel_comp_collapse_iff :
     rw [Hom.toContinuousMap_comp, ContinuousMap.comp_apply]
     exact ((congrArg d hz).trans (P.ordinaryPairQuotientπ_desc_apply _ _ _ z)).symm
 
+section ConeContraction
+
+variable {X Y : BasedTopologicalSpace.{u}} (f : Hom X Y)
+  (e : Hom Y (trackSpace (reducedMappingCone f)))
+
+-- On a cone line at height `s`, the track advances to height `s + t(1 - s)` at time `t`.
+private def contractingLine : C(I × X.carrier, C(I, (reducedMappingCone f).carrier)) :=
+  ((line f).comp
+    ⟨fun q : (I × X.carrier) × I ↦
+      (projIcc 0 1 zero_le_one (q.1.1 + q.2 * (1 - q.1.1)), q.1.2), by fun_prop⟩).curry
+
+private lemma contractingLine_apply (p : I × X.carrier) (t : I) :
+    contractingLine f p t = line f (projIcc 0 1 zero_le_one (p.1 + t * (1 - p.1)), p.2) :=
+  (rfl)
+
+/-- Extend tracks on the target of a reduced mapping cone by contracting each cone line towards
+its apex. The track of an attaching point must agree with its cone line. -/
+def contractingTrack (he : ∀ (a : X.carrier) (t : I), e (f a) t = line f (t, a)) :
+    Hom (reducedMappingCone f) (trackSpace (reducedMappingCone f)) :=
+  desc f e
+    { toContinuousMap := contractingLine f
+      map_zero_left := fun a ↦ ContinuousMap.ext fun t ↦ by
+        simp only [ContinuousMap.toFun_eq_coe, contractingLine_apply, Icc.coe_zero,
+          sub_zero, mul_one, zero_add, projIcc_val, ContinuousMap.comp_apply]
+        rw [Hom.coe_toContinuousMap e, Hom.coe_toContinuousMap f]
+        exact (he a t).symm
+      map_one_left := fun a ↦ ContinuousMap.ext fun t ↦ by simp [contractingLine_apply]
+      prop' := fun s a ha ↦ ContinuousMap.ext fun t ↦ by
+        obtain rfl := mem_singleton_iff.1 ha
+        simp only [ContinuousMap.toFun_eq_coe, ContinuousMap.coe_mk, contractingLine_apply,
+          ContinuousMap.comp_apply, Hom.coe_toContinuousMap, line_basepoint]
+        exact ((he X.basepoint t).trans (line_basepoint f t)).symm }
+
+variable (he : ∀ (a : X.carrier) (t : I), e (f a) t = line f (t, a))
+
+/-- The extended track restricts to the prescribed track on the target. -/
+@[simp]
+lemma contractingTrack_incl (y : Y.carrier) (t : I) :
+    contractingTrack f e he (incl f y) t = e y t := by
+  rw [contractingTrack, desc_incl]
+
+/-- On a cone line the extended track moves linearly in height to the apex. -/
+lemma contractingTrack_line (p : I × X.carrier) (t : I) :
+    contractingTrack f e he (line f p) t =
+      line f (projIcc 0 1 zero_le_one (p.1 + t * (1 - p.1)), p.2) := by
+  rw [contractingTrack, desc_line]
+  exact contractingLine_apply f p t
+
+end ConeContraction
+
 end TauCeti.BasedTopologicalSpace.reducedMappingCone

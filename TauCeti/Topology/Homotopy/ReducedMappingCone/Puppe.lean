@@ -208,42 +208,9 @@ private lemma mappingConeTrack_incl (y : Y.carrier) (t : I) :
     mappingConeTrack f (incl f y) t = line (incl f) (t, y) := by
   rw [extensionTrack_incl, coneLineHomotopy_apply]
 
-/- The cone line of `Y` through `y` is pushed up towards its apex. -/
-private def inclConeTrackLine :
-    ((mappingConeTrack f).toContinuousMap.comp (incl f).toContinuousMap).HomotopyRel
-      (.const _ (trackSpace (reducedMappingCone (incl f))).basepoint) {Y.basepoint} where
-  toContinuousMap := ((line (incl f)).comp
-    ⟨fun q : (I × Y.carrier) × I ↦
-      (projIcc 0 1 zero_le_one (q.1.1 + q.2 * (1 - q.1.1)), q.1.2), by fun_prop⟩).curry
-  map_zero_left y := ContinuousMap.ext fun t ↦ by
-    rw [ContinuousMap.comp_apply, Hom.coe_toContinuousMap, Hom.coe_toContinuousMap,
-      mappingConeTrack_incl]
-    simp
-  map_one_left y := ContinuousMap.ext fun t ↦ by simp
-  prop' s y hy := ContinuousMap.ext fun t ↦ by
-    obtain rfl := mem_singleton_iff.1 hy
-    rw [ContinuousMap.comp_apply, Hom.coe_toContinuousMap, Hom.coe_toContinuousMap,
-      mappingConeTrack_incl]
-    simp
-
-private lemma inclConeTrackLine_apply (p : I × Y.carrier) (t : I) :
-    inclConeTrackLine f p t =
-      line (incl f) (projIcc 0 1 zero_le_one (p.1 + t * (1 - p.1)), p.2) :=
-  -- By definition: the homotopy is the curried cone line of `Y` after the reparametrization.
-  (rfl)
-
-private def inclConeTrack :
+private abbrev inclConeTrack :
     Hom (reducedMappingCone (incl f)) (trackSpace (reducedMappingCone (incl f))) :=
-  desc (incl f) (mappingConeTrack f) (inclConeTrackLine f)
-
-private lemma inclConeTrack_incl (z : (reducedMappingCone f).carrier) (t : I) :
-    inclConeTrack f (incl (incl f) z) t = mappingConeTrack f z t := by
-  rw [inclConeTrack, desc_incl]
-
-private lemma inclConeTrack_line (p : I × Y.carrier) (t : I) :
-    inclConeTrack f (line (incl f) p) t =
-      line (incl f) (projIcc 0 1 zero_le_one (p.1 + t * (1 - p.1)), p.2) := by
-  rw [inclConeTrack, desc_line, inclConeTrackLine_apply]
+  contractingTrack (incl f) (mappingConeTrack f) (mappingConeTrack_incl f)
 
 /-- **The other composite is homotopic to the identity of `C_i`.** The inverse `ΣX → C_i` after
 collapsing the cone on `Y` is pointed homotopic to the identity of `C_i`. -/
@@ -254,15 +221,15 @@ theorem homotopicRel_suspensionToInclCone_comp_inclConeCollapse :
   refine .symm ⟨trackSpace.homotopyRel (inclConeTrack f) (fun z ↦ ?_) (fun z ↦ ?_)⟩
   · -- At time zero every track starts at its point.
     induction z using ind (incl f) with
-    | target w => rw [inclConeTrack_incl, extensionTrack_zero, Hom.id_apply]
+    | target w => rw [inclConeTrack, contractingTrack_incl, extensionTrack_zero, Hom.id_apply]
     | cone p =>
-      rw [inclConeTrack_line]
+      rw [inclConeTrack, contractingTrack_line]
       simp
   · -- At time one the cone on `Y` is collapsed and the cone lines of `X` are meridians.
     rw [Hom.comp_apply]
     induction z using ind (incl f) with
     | target w =>
-      rw [inclConeTrack_incl, inclConeCollapse_incl]
+      rw [inclConeTrack, contractingTrack_incl, inclConeCollapse_incl]
       induction w using ind f with
       | target y =>
         rw [extensionTrack_incl, coneLineHomotopy_apply, line_one, collapse_incl,
@@ -272,7 +239,7 @@ theorem homotopicRel_suspensionToInclCone_comp_inclConeCollapse :
         congr 2
         ring
     | cone p =>
-      rw [inclConeTrack_line, inclConeCollapse_line, Hom.map_basepoint_apply]
+      rw [inclConeTrack, contractingTrack_line, inclConeCollapse_line, Hom.map_basepoint_apply]
       simp
 
 end TauCeti.BasedTopologicalSpace.reducedMappingCone
