@@ -137,9 +137,11 @@ theorem lipschitzWith_realize_prod {𝕜 : Type*} [NonUnitalSeminormedRing 𝕜]
   obtain ⟨C, hC, hprod⟩ := exists_lipschitzWith_layerActivation hK
   have hlayer (i : Fin L) : LipschitzWith (‖(θ i).1‖₊ * C i)
       (Neuromanifold.activation (A.layerActivation i) () ∘ dense (θ i)) := by
-    rw [mul_comm, show dense (θ i) = fun y ↦ (θ i).1 *ᵥ y + (θ i).2 from funext (dense_apply _)]
-    exact (lipschitzWith_activation (hC i)).comp
-      (lipschitzWith_linfty_opNNNorm_mulVec_add (θ i).1 (θ i).2)
+    rw [mul_comm]
+    convert (lipschitzWith_activation (p := ()) (hC i)).comp
+      (lipschitzWith_linfty_opNNNorm_mulVec_add (θ i).1 (θ i).2) using 1
+    funext y
+    simp only [Function.comp_apply, dense_apply]
   rw [← hprod, ← Finset.prod_mul_distrib]
   simpa only [Equiv.refl_symm, Equiv.refl_apply] using
     lipschitzWith_realize_of_layer (E := fun d ↦ Fin d → 𝕜) (fun d ↦ Equiv.refl (Fin d → 𝕜)) A θ
@@ -172,7 +174,7 @@ example {𝕜 : Type*} [RCLike 𝕜] (A : MLPSpec 𝕜 1) (θ : A.Parameters) (K
     LipschitzWith K (fun x : EuclideanSpace 𝕜 (Fin (A.width 0)) ↦
       WithLp.toLp 2 (A.realize θ (WithLp.ofLp x))) ↔ ∏ i, ‖(θ i).1‖₊ ≤ K := by
   rw [lipschitzWith_toLp_realize_iff_of_activation_eq_id A (fun j ↦ j.elim0),
-    show Fin.last 1 = (0 : Fin 1).succ from rfl, weightProduct_succ]
+    ← Fin.succ_last, weightProduct_succ]
   simp
 
 /-- In depth two with identity activation, the least Lipschitz constant is `‖W₂ W₁‖₂`. For
