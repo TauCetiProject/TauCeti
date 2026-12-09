@@ -24,8 +24,8 @@ sum over odd `n`, which is one half of `π ^ 2 / 6`.
 
 ## References
 
-* [Smyth2020] Lesson 9, digit statistics and problem 2.4. This is the alternating reciprocal
-  squares item of section 4.7 of the `ProbabilisticAndMetricNumberTheory` roadmap.
+* D. Glasscock, C. Merriman, D. Robertson and C. Smyth, *Ergodic Theory with Applications to
+  Continued Fractions*, UNCG summer school lecture notes (2020), Lesson 9 and problem 2.4.
 -/
 
 public section

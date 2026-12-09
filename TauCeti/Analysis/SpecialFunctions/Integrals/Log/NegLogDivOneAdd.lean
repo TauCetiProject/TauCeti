@@ -36,8 +36,8 @@ geometric series on `(0, 1)`, not a uniform bound up to `x = 1`.
 
 ## References
 
-* [Smyth2020] Lesson 9, digit statistics and problem 2.4. These are the interchange and
-  evaluation items of section 4.7 of the `ProbabilisticAndMetricNumberTheory` roadmap.
+* D. Glasscock, C. Merriman, D. Robertson and C. Smyth, *Ergodic Theory with Applications to
+  Continued Fractions*, UNCG summer school lecture notes (2020), Lesson 9 and problem 2.4.
 -/
 
 public section
@@ -54,17 +54,6 @@ theorem intervalIntegrable_neg_log_div_one_add :
     exact ContinuousOn.inv₀ (by fun_prop) fun x hx ↦ by linarith [hx.1]
   simpa only [div_eq_mul_inv, Pi.neg_apply] using
     (intervalIntegral.intervalIntegrable_log' (a := 0) (b := 1)).neg.mul_continuousOn hcont
-
-/-- On `(0, 1]`, the function `-log x / (1 + x)` is the sum of the series
-`∑_{n ≥ 0} (-x) ^ n * -log x`: the geometric series for `x < 1`, and both sides vanish at
-`x = 1`. -/
-private theorem tsum_neg_pow_mul_neg_log {x : ℝ} (hx : x ∈ Ioc (0 : ℝ) 1) :
-    ∑' n : ℕ, (-x) ^ n * -log x = -log x / (1 + x) := by
-  rw [tsum_mul_right]
-  rcases hx.2.lt_or_eq with hx1 | rfl
-  · rw [tsum_geometric_of_abs_lt_one (by rwa [abs_neg, abs_of_pos hx.1]), sub_neg_eq_add,
-      div_eq_inv_mul]
-  · simp
 
 /-- **Interchange for the Gauss logarithmic integral.**
 `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2 = ∫₀¹ -log x / (1 + x) dx`. -/
@@ -90,8 +79,17 @@ theorem hasSum_integral_neg_log_div_one_add :
   have h := hasSum_integral_of_summable_integral_norm
     (fun n ↦ by simpa only [hterm] using (hint n).const_mul ((-1 : ℝ) ^ n))
     (summable_norm_neg_one_pow_div_add_one_sq.congr fun n ↦ (hnorm n).symm)
-  rw [intervalIntegral.integral_of_le zero_le_one,
-    setIntegral_congr_fun measurableSet_Ioc fun x hx ↦ (tsum_neg_pow_mul_neg_log hx).symm]
+  -- On `(0, 1]`, `-log x / (1 + x)` is the sum of the terms: for `x < 1` by the geometric
+  -- series, and at `x = 1` both sides vanish.
+  have htsum : EqOn (fun x : ℝ ↦ -log x / (1 + x)) (fun x ↦ ∑' n : ℕ, (-x) ^ n * -log x)
+      (Ioc 0 1) := fun x hx ↦ by
+    dsimp only
+    rw [tsum_mul_right]
+    rcases hx.2.lt_or_eq with hx1 | rfl
+    · rw [tsum_geometric_of_abs_lt_one (by rwa [abs_neg, abs_of_pos hx.1]), sub_neg_eq_add,
+        div_eq_inv_mul]
+    · simp
+  rw [intervalIntegral.integral_of_le zero_le_one, setIntegral_congr_fun measurableSet_Ioc htsum]
   convert h using 1
   funext n
   simp only [hterm, integral_const_mul, hval]

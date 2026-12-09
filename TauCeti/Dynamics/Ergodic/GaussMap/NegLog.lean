@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Dynamics.Ergodic.GaussMap
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.SpecialFunctions.Integrals.Log.NegLogDivOneAdd
@@ -26,9 +24,8 @@ density `1 / ((1 + x) log 2)`, so the integral is `1 / log 2` times
 
 ## References
 
-* [Smyth2020] Lesson 9, digit statistics and problem 2.4. These are the integrability and
-  evaluation items for `-log x` of section 4.7 of the `ProbabilisticAndMetricNumberTheory`
-  roadmap.
+* D. Glasscock, C. Merriman, D. Robertson and C. Smyth, *Ergodic Theory with Applications to
+  Continued Fractions*, UNCG summer school lecture notes (2020), Lesson 9 and problem 2.4.
 -/
 
 public section
@@ -46,7 +43,8 @@ private theorem eqOn_gaussDensity_smul_neg_log :
     (log_nonneg one_le_two))), smul_eq_mul, one_div, mul_inv]
   ring
 
-/-- **Integrability of the negative logarithm for the Gauss measure.** -/
+/-- **Integrability of the negative logarithm for the Gauss measure.** The function
+`x ↦ -log x` is integrable for the Gauss measure `μ_G`. -/
 theorem integrable_neg_log_gaussMeasure : Integrable (fun x : ℝ ↦ -log x) gaussMeasure := by
   rw [gaussMeasure_def, integrable_withDensity_iff_integrable_smul' (by fun_prop)
     (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
