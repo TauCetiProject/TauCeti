@@ -40,6 +40,13 @@ def colorComparison (I : S.couponSignature.Interpretation C) (H : C ⥤ D)
     (I.ribbonEvaluation ⋙ H).obj (DualitySignature.FreeRigid.of c) ≅ H.obj (I.obj c) :=
   H.mapIso (I.evaluationColor c)
 
+omit [MonoidalCategory D] [RigidCategory D] [BraidedCategory D] [BalancedCategory D]
+  [PivotalCategory D] in
+/-- The chosen colour comparison maps the evaluator's single colour isomorphism. -/
+theorem colorComparison_hom (I : S.couponSignature.Interpretation C) (H : C ⥤ D)
+    (c : S.Color) : (colorComparison I H c).hom = H.map (I.evaluationColor c).hom := by
+  rw [colorComparison, Functor.mapIso_hom]
+
 /-- Native strong-monoidal word comparison followed by the color comparison extension.
 Unit, tensor, left-dual and right-dual comparisons remain the native mapWordIso ones. -/
 def formalComparison (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Monoidal]
@@ -48,6 +55,16 @@ def formalComparison (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.M
       RigidObject.eval (fun c : S.toDualitySignature.Obj => H.obj (I.obj c)) X :=
   DualitySignature.FreeRigid.mapWordIso (I.ribbonEvaluation ⋙ H) X ≪≫
     RigidObject.evalIso (colorComparison I H) X
+
+omit [BraidedCategory D] [BalancedCategory D] [PivotalCategory D] in
+/-- The native word comparison at a generating colour is the chosen colour comparison. -/
+theorem formalComparison_of (I : S.couponSignature.Interpretation C)
+    (H : C ⥤ D) [H.Monoidal] (c : S.Color) :
+    formalComparison I H (RigidObject.of c) = colorComparison I H c := by
+  dsimp only [formalComparison]
+  rw [DualitySignature.FreeRigid.mapWordIso_of (S := S.toDualitySignature)
+    (F := I.ribbonEvaluation ⋙ H) c, RigidObject.evalIso_of]
+  exact Iso.refl_trans (colorComparison I H c)
 
 /-- The complete ordered word comparison at the actual C interpretation of that word. -/
 def interpretedWordComparison (I : S.couponSignature.Interpretation C)
