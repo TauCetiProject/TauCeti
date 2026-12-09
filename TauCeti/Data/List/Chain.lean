@@ -33,10 +33,10 @@ variable {α : Type*} {R : α → α → Prop}
 theorem IsChain.rel_of_mem_consecutivePairs {l : List α} {a b : α}
     (hl : l.IsChain R) (he : (a, b) ∈ l.consecutivePairs) : R a b := by
   induction l with
-  | nil => simp at he
+  | nil => simp [consecutivePairs] at he
   | cons c t ih =>
     cases t with
-    | nil => simp at he
+    | nil => simp [consecutivePairs] at he
     | cons d t =>
       rw [consecutivePairs_cons_cons, mem_cons] at he
       rcases he with he | he
