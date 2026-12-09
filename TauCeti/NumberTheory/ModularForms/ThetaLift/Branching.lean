@@ -116,22 +116,25 @@ theorem definiteTopWeight_apply (k step m a g κ₁ : ℕ) (e : ℤ)
 /-- Entries of the bottom weight are read from the kept and shortened columns. -/
 theorem definiteBottomWeight_apply (k step m a g κ₁ : ℕ) (e : ℤ)
     (i : Fin (k + (m + 1) * (2 * step) - 1)) :
-    let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
-    let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
     definiteBottomWeight k step m a g κ₁ e i =
-      columnHighestWeight (k + (m + 1) * (2 * step) - 1) (branchColumnCount c kept) e i := (rfl)
+      columnHighestWeight (k + (m + 1) * (2 * step) - 1)
+        (branchColumnCount
+          (definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)))
+          (definiteColumnCount k step (m + 1) 0 (g - step) (g - step))) e i := (rfl)
 
 /-- The definite weights interlace if the prescribed kept columns fit within the top weight
 at every positive column height. -/
-theorem interlaces_definiteColumnCount (k step m a g κ₁ : ℕ) (e : ℤ) :
-    let n := k + (m + 1) * (2 * step) - 1
-    let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
-    let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
-    (∀ h ∈ Ioo 0 (n + 1), kept h ≤ c h) →
-      Interlaces (definiteTopWeight k step m a g κ₁ e)
-        (definiteBottomWeight k step m a g κ₁ e) := by
-  intro n c kept hle
-  have hinter := interlaces_iff.mp (interlaces_columnHighestWeight_branchColumnCount hle e)
+theorem interlaces_definiteTopWeight_definiteBottomWeight (k step m a g κ₁ : ℕ) (e : ℤ)
+    (hle : ∀ h ∈ Ioo 0 (k + (m + 1) * (2 * step) - 1 + 1),
+      definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h ≤
+        definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step)) h) :
+    Interlaces (definiteTopWeight k step m a g κ₁ e)
+      (definiteBottomWeight k step m a g κ₁ e) := by
+  let n := k + (m + 1) * (2 * step) - 1
+  let c := definiteColumnCount k step (m + 1) a (κ₁ - (k / 2 + step)) (2 * (g - step))
+  let kept := definiteColumnCount k step (m + 1) 0 (g - step) (g - step)
+  have hinter := interlaces_iff.mp
+    (interlaces_columnHighestWeight_branchColumnCount (n := n) (c := c) (kept := kept) hle e)
   refine interlaces_iff.mpr fun i ↦ ?_
   have hi := i.isLt
   have hkept : kept n = 0 := definiteColumnCount_pred_finalRank (by omega) _ _
@@ -146,13 +149,14 @@ def definiteBranchExponent (k step m a g κ₁ : ℕ) : ℤ :=
 
 /-- The definite branching exponent is the difference of the top and bottom weight sums. -/
 theorem definiteBranchExponent_def (k step m a g κ₁ : ℕ) :
-    let e : ℤ := (k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))
     definiteBranchExponent k step m a g κ₁ =
-      (∑ i, definiteTopWeight k step m a g κ₁ e i) -
-        ∑ i, definiteBottomWeight k step m a g κ₁ e i := (rfl)
+      (∑ i, definiteTopWeight k step m a g κ₁
+        ((k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))) i) -
+      ∑ i, definiteBottomWeight k step m a g κ₁
+        ((k / 2 : ℕ) + (m : ℤ) * step - ((κ₁ : ℤ) + m * (2 * (g : ℤ)))) i := (rfl)
 
 /-- The branching exponent for the last diagonal coordinate is `a - (m + 1) * g`. -/
-theorem branchExponent_eq {k step g κ₁ : ℕ} (hk : 0 < k) (hs : 0 < step)
+theorem definiteBranchExponent_eq {k step g κ₁ : ℕ} (hk : 0 < k) (hs : 0 < step)
     (hg : step ≤ g) (hκ : k / 2 + g ≤ κ₁) (m a : ℕ) :
     definiteBranchExponent k step m a g κ₁ = (a : ℤ) - (m + 1 : ℤ) * g := by
   let n := k + (m + 1) * (2 * step) - 1
