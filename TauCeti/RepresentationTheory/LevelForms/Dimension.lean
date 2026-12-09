@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.DoubleCoset.Mass
 public import TauCeti.RepresentationTheory.LevelForms.Basic
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.RepresentationTheory.Character.Basic
+import TauCeti.RepresentationTheory.LevelForms.Free
 
 /-!
 # Dimensions of spaces of level forms
@@ -194,18 +195,6 @@ theorem natCast_finrank_levelForms_eq_orbitMass_mul_add [CharZero K]
     Subgroup.card_bot]
   simp only [↓reduceIte, Nat.cast_one, one_mul, Subgroup.mem_bot, OneMemClass.coe_eq_one, ne_eq]
 
-/-- With trivial stabilisers the invariants are everything. -/
-private theorem finrank_invariants_of_mackeySubgroup_eq_bot {g : G}
-    (h : mackeySubgroup g J Γ = ⊥) :
-    finrank K (invariants (ρ.comp (MonoidHom.op ((mackeySubgroup g⁻¹ Γ J).subgroupOf J).subtype))) =
-      finrank K M := by
-  have hS : (mackeySubgroup g⁻¹ Γ J).subgroupOf J = ⊥ := Subgroup.card_eq_one.mp (by
-    rw [natCard_mackeySubgroup_inv_subgroupOf, h, Subgroup.card_bot])
-  rw [show invariants (ρ.comp (MonoidHom.op ((mackeySubgroup g⁻¹ Γ J).subgroupOf J).subtype)) = ⊤
-    from eq_top_iff.mpr fun m _ u ↦ by
-      have hu : (u.unop : J) = 1 := Subgroup.mem_bot.mp (hS ▸ u.unop.property)
-      simp [hu], finrank_top]
-
 /-- **The dimension of the level forms with trivial stabilisers.** If `Γ ∩ g J g⁻¹` is trivial
 for every `g` and there are finitely many classes, `dim S_Γ(J, M) = #(Γ \ G / J) · dim M`. No
 assumption on the field is needed. -/
@@ -213,8 +202,9 @@ theorem finrank_levelForms_of_mackeySubgroup_eq_bot [Finite (DoubleCoset.Quotien
     [FiniteDimensional K M] (h : ∀ g : G, mackeySubgroup g J Γ = ⊥) :
     finrank K (ρ.levelForms Γ) = Nat.card (DoubleCoset.Quotient (Γ : Set G) J) * finrank K M := by
   have := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) J)
-  rw [finrank_levelForms ρ Γ (fun q ↦ q.out) DoubleCoset.out_eq', finsum_eq_sum_of_fintype]
-  simp [finrank_invariants_of_mackeySubgroup_eq_bot ρ Γ (h _), Nat.card_eq_fintype_card]
+  rw [(ρ.levelFormsEquivFunOfFree Γ (fun q ↦ q.out) DoubleCoset.out_eq' fun q ↦ h q.out).finrank_eq,
+    Module.finrank_pi_fintype]
+  simp [Nat.card_eq_fintype_card]
 
 /-- **The dimension of the level forms with trivial stabilisers is the mass times the dimension of
 the coefficients**: `dim S_Γ(J, M) = mass J · dim M`. -/
