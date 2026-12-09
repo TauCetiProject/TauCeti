@@ -443,8 +443,8 @@ variable {a : ℝ}
 /-- **The semicircle flow.** The semicircle laws `semicircleReal a t` of variance `t` centred at
 `a` form a Burgers flow. -/
 theorem isBurgersFlow_semicircleReal (a : ℝ) : IsBurgersFlow fun t ↦ semicircleReal a t :=
-  .of_hasDerivWithinAt (fun _ hz ↦ continuous_resolventTransform_semicircleReal_variance hz)
-    (fun _ hz _ ↦ (((continuous_resolventTransform_semicircleReal_variance hz).mul
+  .of_hasDerivWithinAt (fun _ hz ↦ continuous_resolventTransform_semicircleReal_variance hz.ne')
+    (fun _ hz _ ↦ (((continuous_resolventTransform_semicircleReal_variance hz.ne').mul
       (continuous_deriv_resolventTransform_semicircleReal_variance hz.ne')).comp
         continuous_real_toNNReal).intervalIntegrable _ _)
     fun _ hz _ ↦ hasDerivWithinAt_resolventTransform_semicircleReal_variance hz.ne'

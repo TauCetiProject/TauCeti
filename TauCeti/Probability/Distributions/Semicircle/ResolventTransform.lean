@@ -57,7 +57,8 @@ and strictly increasing. These are the facts behind the outliers of spiked Wigne
 * `TauCeti.Probability.eq_resolventTransform_semicircleReal_iff`: in the upper half-plane, `m(z)`
   is the only root of the quadratic with positive imaginary part.
 * `TauCeti.Probability.deriv_resolventTransform_semicircleReal`: the derivative
-  `m'(z) = -m(z) / (2 v m(z) + (z - a))` off the support.
+  `m'(z) = -m(z) / (2 v m(z) + (z - a))` off the support, whose denominator does not vanish
+  (`TauCeti.Probability.two_mul_mul_resolventTransform_semicircleReal_add_ne_zero`).
 * `TauCeti.Probability.hasDerivWithinAt_resolventTransform_semicircleReal_variance`: Burgers'
   equation, the variance derivative of `m(z)` is `m(z) m'(z)`.
 * `TauCeti.Probability.resolventTransform_semicircleReal_zero_one_I`: for the standard law,
@@ -67,6 +68,8 @@ and strictly increasing. These are the facts behind the outliers of spiked Wigne
 * `TauCeti.Probability.two_mul_mul_resolventTransform_semicircleReal_add_eq_sqrt`,
   `TauCeti.Probability.two_mul_mul_resolventTransform_semicircleReal_add_eq_neg_sqrt`: the choice
   of root above and below the support.
+* `TauCeti.Probability.hasDerivAt_resolventTransform_semicircleReal_of_notMem_support`: the
+  derivative `m'(x) = -m(x) / (2 v m(x) + (x - a))` of the real transform off the support.
 * `TauCeti.Probability.hasDerivAt_resolventTransform_semicircleReal_of_lt`,
   `TauCeti.Probability.strictMonoOn_resolventTransform_semicircleReal_Ioi`: the derivative
   `m'(x) = -m(x) / √((x - a)² - 4 v)` and the monotonicity of `m` above the edge.
@@ -301,15 +304,25 @@ theorem norm_resolventTransform_semicircleReal_sub_le
     _ ≤ |(v' : ℝ) - v| * (z.im⁻¹ * z.im⁻¹) / z.im := by gcongr
     _ = _ := by simp only [div_eq_mul_inv, ← inv_pow]; ring
 
-/-- The factor `2 v m(z) + (z - a)` has positive imaginary part in the upper half-plane, so it
+/-- Off the support the transform of `semicircleReal a v` satisfies its quadratic near `z`. -/
+private lemma eventually_resolventTransform_semicircleReal_quadratic_eq_zero
+    (hz : z ∉ ((↑) : ℝ → ℂ) '' (semicircleReal a v).support) :
+    ∀ᶠ w in 𝓝 z, (v : ℂ) * (resolventTransform (semicircleReal a v) w *
+      resolventTransform (semicircleReal a v) w) +
+      (w - a) * resolventTransform (semicircleReal a v) w + 1 = 0 := by
+  rw [support_semicircleReal] at hz
+  filter_upwards [(isCompact_Icc.image continuous_ofReal).isClosed.isOpen_compl.mem_nhds hz]
+    with w hw
+  exact resolventTransform_semicircleReal_quadratic_eq_zero hw
+
+/-- Off the support the factor `2 v m(z) + (z - a)` of the transform `m` of `semicircleReal a v`
 does not vanish. -/
-private lemma im_two_mul_resolventTransform_semicircleReal_add_pos (hz : 0 < z.im) :
-    0 < (2 * (v : ℂ) * resolventTransform (semicircleReal a v) z + (z - a)).im := by
-  have hm := im_resolventTransform_pos (IsProbabilityMeasure.ne_zero (semicircleReal a v)) hz
-  have : 0 ≤ (v : ℝ) * (resolventTransform (semicircleReal a v) z).im := by positivity
-  rw [show (2 : ℂ) * (v : ℂ) = ((2 * (v : ℝ) : ℝ) : ℂ) by push_cast; ring]
-  simp only [add_im, sub_im, ofReal_im, sub_zero, im_ofReal_mul]
-  linarith
+theorem two_mul_mul_resolventTransform_semicircleReal_add_ne_zero
+    (hz : z ∉ ((↑) : ℝ → ℂ) '' (semicircleReal a v).support) :
+    2 * (v : ℂ) * resolventTransform (semicircleReal a v) z + (z - a) ≠ 0 :=
+  (hasDerivAt_resolventTransform z hz).differentiableAt.hasDerivAt
+    |>.two_mul_mul_add_sub_ne_zero_of_quadratic_eq_zero
+      (eventually_resolventTransform_semicircleReal_quadratic_eq_zero hz)
 
 /-- Off the support the derivative of the transform `m` of `semicircleReal a v` is
 `m'(z) = -m(z) / (2 v m(z) + (z - a))`. -/
@@ -317,37 +330,33 @@ theorem deriv_resolventTransform_semicircleReal
     (hz : z ∉ ((↑) : ℝ → ℂ) '' (semicircleReal a v).support) :
     deriv (resolventTransform (semicircleReal a v)) z =
       -resolventTransform (semicircleReal a v) z /
-        (2 * (v : ℂ) * resolventTransform (semicircleReal a v) z + (z - a)) := by
-  refine (hasDerivAt_resolventTransform z hz).differentiableAt.hasDerivAt
-    |>.eq_neg_div_of_quadratic_eq_zero ?_
-  rw [support_semicircleReal] at hz
-  filter_upwards [(isCompact_Icc.image continuous_ofReal).isClosed.isOpen_compl.mem_nhds hz]
-    with w hw
-  exact resolventTransform_semicircleReal_quadratic_eq_zero hw
+        (2 * (v : ℂ) * resolventTransform (semicircleReal a v) z + (z - a)) :=
+  (hasDerivAt_resolventTransform z hz).differentiableAt.hasDerivAt
+    |>.eq_neg_div_of_quadratic_eq_zero
+      (eventually_resolventTransform_semicircleReal_quadratic_eq_zero hz)
 
-/-- At a point of the upper half-plane the transform of `semicircleReal a v` is continuous in the
-variance `v`. -/
-theorem continuous_resolventTransform_semicircleReal_variance (hz : 0 < z.im) :
+/-- At a nonreal point the transform of `semicircleReal a v` is continuous in the variance `v`. -/
+theorem continuous_resolventTransform_semicircleReal_variance (hz : z.im ≠ 0) :
     Continuous fun v : ℝ≥0 ↦ resolventTransform (semicircleReal a v) z := by
+  -- In the lower half-plane, conjugate the statement at `conj z`.
+  wlog hz' : 0 < z.im generalizing z
+  · refine (continuous_conj.comp (this (z := conj z) (by simpa using hz)
+      (by simpa using hz.lt_of_le (not_lt.1 hz')))).congr fun v ↦ ?_
+    simp
   refine (LipschitzWith.of_dist_le_mul fun v' v ↦ ?_).continuous (K := Real.toNNReal (z.im ^ 3)⁻¹)
   rw [dist_eq_norm, NNReal.dist_eq, Real.coe_toNNReal _ (by positivity), ← div_eq_inv_mul]
-  exact norm_resolventTransform_semicircleReal_sub_le hz v'
+  exact norm_resolventTransform_semicircleReal_sub_le hz' v'
 
 /-- At a nonreal point the derivative of the transform of `semicircleReal a v` is continuous in
 the variance `v`. -/
 theorem continuous_deriv_resolventTransform_semicircleReal_variance (hz : z.im ≠ 0) :
     Continuous fun v : ℝ≥0 ↦ deriv (resolventTransform (semicircleReal a v)) z := by
-  -- In the lower half-plane, conjugate the statement at `conj z`.
-  wlog hz' : 0 < z.im generalizing z
-  · refine (continuous_conj.comp (this (z := conj z) (by simpa using hz)
-      (by simpa using hz.lt_of_le (not_lt.1 hz')))).congr fun v ↦ ?_
-    simp [Measure.deriv_resolventTransform_conj]
-  replace hz := hz'
-  simp_rw [deriv_resolventTransform_semicircleReal (notMem_image_ofReal_of_im_ne_zero hz.ne')]
+  have hz' (s : Set ℝ) : z ∉ ((↑) : ℝ → ℂ) '' s := notMem_image_ofReal_of_im_ne_zero hz
+  simp_rw [deriv_resolventTransform_semicircleReal (hz' _)]
   have hm := continuous_resolventTransform_semicircleReal_variance (a := a) hz
   exact hm.neg.div ((continuous_const.mul (continuous_ofReal.comp NNReal.continuous_coe)).mul hm
-    |>.add continuous_const) fun v ↦ fun h ↦
-      (im_two_mul_resolventTransform_semicircleReal_add_pos hz).ne' (by rw [h, zero_im])
+    |>.add continuous_const) fun _ ↦
+      two_mul_mul_resolventTransform_semicircleReal_add_ne_zero (hz' _)
 
 /-- **Burgers' equation for the semicircle laws.** At a nonreal point `z` the transform `m_v(z)`
 of `semicircleReal a v` has right derivative `m_v(z) m_v'(z)` in the variance `v ≥ 0`. -/
@@ -366,7 +375,7 @@ theorem hasDerivWithinAt_resolventTransform_semicircleReal_variance (hz : z.im �
   replace hz := hz'
   set m : ℝ → ℂ := fun s ↦ resolventTransform (semicircleReal a s.toNNReal) z with hm_def
   have hmc : Continuous m :=
-    (continuous_resolventTransform_semicircleReal_variance hz).comp continuous_real_toNNReal
+    (continuous_resolventTransform_semicircleReal_variance hz.ne').comp continuous_real_toNNReal
   have hquad {s : ℝ} (hs : 0 ≤ s) : (s : ℂ) * (m s * m s) + (z - a) * m s + 1 = 0 := by
     simpa [hm_def, Real.coe_toNNReal s hs] using
       ((eq_resolventTransform_semicircleReal_iff (v := s.toNNReal) hz).1 rfl).2
@@ -679,6 +688,18 @@ private lemma hasDerivAt_deriv_resolventTransform_semicircleReal
       (deriv (resolventTransform (semicircleReal a v)) x) x :=
   (hasDerivAt_resolventTransform x (by simpa using hx)).differentiableAt.hasDerivAt
 
+/-- Off the support the real transform `m` of `semicircleReal a v` has derivative
+`m'(x) = -m(x) / (2 v m(x) + (x - a))`. -/
+theorem hasDerivAt_resolventTransform_semicircleReal_of_notMem_support
+    (hx : x ∉ (semicircleReal a v).support) :
+    HasDerivAt (resolventTransform (semicircleReal a v))
+      (-resolventTransform (semicircleReal a v) x /
+        (2 * v * resolventTransform (semicircleReal a v) x + (x - a))) x := by
+  have hd := hasDerivAt_deriv_resolventTransform_semicircleReal hx
+  rwa [← hd.eq_neg_div_of_quadratic_eq_zero ?_]
+  filter_upwards [Measure.isClosed_support.isOpen_compl.mem_nhds hx] with y hy
+  exact resolventTransform_semicircleReal_quadratic_eq_zero_of_notMem_support hy
+
 /-- Above the upper edge `a + 2√v`, the real transform `m` of `semicircleReal a v` is the root of
 `v m² + (x - a) m + 1 = 0` that vanishes at infinity:
 `2 v m(x) + (x - a) = √((x - a)² - 4 v)`. -/
@@ -753,13 +774,9 @@ theorem neg_one_lt_sqrt_mul_resolventTransform_semicircleReal (hx : a + 2 * √(
 theorem hasDerivAt_resolventTransform_semicircleReal_of_lt (hx : a + 2 * √(v : ℝ) < x) :
     HasDerivAt (resolventTransform (semicircleReal a v))
       (-resolventTransform (semicircleReal a v) x / √((x - a) ^ 2 - 4 * v)) x := by
-  have hd := hasDerivAt_deriv_resolventTransform_semicircleReal
+  rw [← two_mul_mul_resolventTransform_semicircleReal_add_eq_sqrt hx]
+  exact hasDerivAt_resolventTransform_semicircleReal_of_notMem_support
     (notMem_support_semicircleReal_of_lt hx)
-  have hD := two_mul_mul_resolventTransform_semicircleReal_add_eq_sqrt hx
-  rwa [← hD, ← hd.eq_neg_div_of_quadratic_eq_zero ?_]
-  filter_upwards [isOpen_Ioi.mem_nhds hx] with y hy
-  exact resolventTransform_semicircleReal_quadratic_eq_zero_of_notMem_support
-    (notMem_support_semicircleReal_of_lt hy)
 
 /-- The real transform of `semicircleReal a v` is strictly increasing above the upper edge. -/
 theorem strictMonoOn_resolventTransform_semicircleReal_Ioi :
@@ -799,14 +816,9 @@ theorem resolventTransform_semicircleReal_pos (hx : x < a - 2 * √(v : ℝ)) :
 theorem hasDerivAt_resolventTransform_semicircleReal_of_lt_sub (hx : x < a - 2 * √(v : ℝ)) :
     HasDerivAt (resolventTransform (semicircleReal a v))
       (resolventTransform (semicircleReal a v) x / √((x - a) ^ 2 - 4 * v)) x := by
-  have hd := hasDerivAt_deriv_resolventTransform_semicircleReal
+  rw [← neg_div_neg_eq, ← two_mul_mul_resolventTransform_semicircleReal_add_eq_neg_sqrt hx]
+  exact hasDerivAt_resolventTransform_semicircleReal_of_notMem_support
     (notMem_support_semicircleReal_of_lt_sub hx)
-  have hD := two_mul_mul_resolventTransform_semicircleReal_add_eq_neg_sqrt hx
-  rw [← neg_div_neg_eq, ← hD, ← hd.eq_neg_div_of_quadratic_eq_zero ?_]
-  · exact hd
-  filter_upwards [isOpen_Iio.mem_nhds hx] with y hy
-  exact resolventTransform_semicircleReal_quadratic_eq_zero_of_notMem_support
-    (notMem_support_semicircleReal_of_lt_sub hy)
 
 /-- The real transform of `semicircleReal a v` is strictly increasing below the lower edge. -/
 theorem strictMonoOn_resolventTransform_semicircleReal_Iio :
