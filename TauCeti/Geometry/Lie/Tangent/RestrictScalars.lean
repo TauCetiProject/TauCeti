@@ -27,16 +27,17 @@ standard `minSmoothness` regularity for their respective fields, with a complete
 No finite-dimensionality hypothesis is needed for this tangent comparison.
 
 For a complex Lie group, use `LieGroup.restrictScalars_self ℝ` locally for the underlying real
-structure. For finite-dimensional smooth complex Lie groups the comparison also identifies
-real left-invariant derivations. The canonical bundled almost complex structure, transported
-through either comparison, squares to minus the identity and commutes with brackets,
-holomorphic differentials and adjoint actions.
+structure. For finite-dimensional complex Lie groups of class `C³` whose underlying real Lie group
+is smooth, the comparison also identifies real left-invariant derivations. The canonical bundled
+almost complex structure, transported through either comparison, squares to minus the identity and
+commutes with brackets, holomorphic differentials and adjoint actions.
 
 ## Main definitions
 
 * `TauCeti.Lie.restrictScalarsLieEquiv`: the tangent Lie equivalence over compatible normed fields.
 * `TauCeti.Lie.realificationDerivationLieEquiv`: the corresponding equivalence with real
-  left-invariant derivations for finite-dimensional smooth complex Lie groups.
+  left-invariant derivations for finite-dimensional complex Lie groups of class `C³` whose
+  underlying real Lie group is smooth.
 
 The canonical `TauCeti.AlmostComplexStructure.ofRestrictScalars` transports multiplication by
 `Complex.I` through the normalized underlying real-linear equivalences using the existing
@@ -279,7 +280,8 @@ variable [FiniteDimensional ℝ E] [Group G]
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- The complex tangent Lie algebra with scalars restricted to `ℝ` is the real
-left-invariant derivation algebra of a finite-dimensional smooth complex Lie group. -/
+left-invariant derivation algebra of a finite-dimensional complex Lie group of class `C³` whose
+underlying real Lie group is smooth. -/
 def realificationDerivationLieEquiv :
     RestrictScalars ℝ ℂ (GroupLieAlgebra 𝓘(ℂ, E) G) ≃ₗ⁅ℝ⁆
       LeftInvariantDerivation 𝓘(ℝ, E) G :=
