@@ -127,15 +127,19 @@ theorem ofReal_le_lqrCostInf (x₀ : n → ℝ) (u : ℕ → m → ℝ) :
   have := (isLeast_lqCost isHermitian_zero (fun _ _ => hQ.isHermitian) hM x₀).2 ⟨u, rfl⟩
   rwa [valueMatrix_const, Nat.sub_zero] at this
 
+/-- If the iterates of the control Riccati map from `0` converge to `P`, then `P` is a positive
+semidefinite solution of the algebraic Riccati equation and `R + Bᵀ P B` is positive definite. -/
+private theorem dare_and_posDef_of_tendsto :
+    P.PosSemidef ∧ riccatiMap Aᵀ Bᵀ Q R P = P ∧ (R + Bᵀ * P * B).PosDef := by
+  obtain ⟨hP, hfix, -⟩ := dare_of_tendsto hQ hR h
+  exact ⟨hP, hfix, by simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov hR Bᵀ⟩
+
 /-- If the iterates of the control Riccati map from `0` converge to `P`, the stationary feedback
 `u k = K x k`, with `K = lqrGain A B R P`, costs at most `x₀ᵀ P x₀`. -/
 private theorem lqrCostInf_le_of_forall_eq
     (hu : ∀ k, u k = lqrGain A B R P *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k) :
     lqrCostInf A B Q R x₀ u ≤ ENNReal.ofReal (x₀ ⬝ᵥ P *ᵥ x₀) := by
-  have hP := (dare_of_tendsto hQ hR h).1
-  have hfix := (dare_of_tendsto hQ hR h).2.1
-  have hM : (R + Bᵀ * P * B).PosDef := by
-    simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov hR Bᵀ
+  obtain ⟨hP, hfix, hM⟩ := dare_and_posDef_of_tendsto hQ hR h
   refine ENNReal.tsum_le_of_sum_range_le fun N => ?_
   have hN := lqrCost_eq_add_sum_of_riccatiMap_eq hP.isHermitian.isSymm hQ.isHermitian.isSymm
     hR.isHermitian.isSymm hfix hM.isUnit N x₀ u
@@ -156,10 +160,7 @@ theorem lqrCostInf_eq_iff (x₀ : n → ℝ) (u : ℕ → m → ℝ) :
       ∀ k, u k = lqrGain A B R P *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u k := by
   refine ⟨fun hopt k => ?_, fun hu =>
     le_antisymm (lqrCostInf_le_of_forall_eq hQ hR h hu) (ofReal_le_lqrCostInf hQ hR h x₀ u)⟩
-  have hP := (dare_of_tendsto hQ hR h).1
-  have hfix := (dare_of_tendsto hQ hR h).2.1
-  have hM : (R + Bᵀ * P * B).PosDef := by
-    simpa [innovationCov_def, add_comm] using hP.posDef_innovationCov hR Bᵀ
+  obtain ⟨hP, hfix, hM⟩ := dare_and_posDef_of_tendsto hQ hR h
   set x := ltvState (fun _ => A) (fun _ => B) x₀ u
   set K := lqrGain A B R P
   set d := fun i => (u i - K *ᵥ x i) ⬝ᵥ (R + Bᵀ * P * B) *ᵥ (u i - K *ᵥ x i)
