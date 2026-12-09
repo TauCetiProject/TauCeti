@@ -15,6 +15,7 @@ import Mathlib.NumberTheory.Padics.ProperSpace
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.UnitSeparation
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
+import TauCeti.NumberTheory.Padics.PadicInt.Multiplicity
 import TauCeti.Topology.Algebra.Group.Generation.PadicCharacter
 
 /-!
@@ -27,11 +28,11 @@ be separated by units. This is the large-prime separation in
 `New.Selmer.exists_isUnit_cyclotomicChar_pow_sub_one` in
 `grh/src/New/Congruences/FirstOrder/DenominatorBound.lean` of lsernau/grh-lean (`72fead1`).
 
-At every prime the powers can be separated up to a bounded power of the prime, by one topological
-generator of the Galois group modulo the kernel of the cyclotomic character: if the powers
-`q ^ a - 1` of the norm `q` of a prime not above `ℓ` divide `N`, then `ℓ ^ v_ℓ(N)` is a common
-multiple of the `χ_ℓ(γ) ^ a - 1`
-(`exists_isGeneratorModKer_localCyclotomicCharacter_pow_sub_one_dvd`).
+At an odd prime `ℓ` (and at `ℓ = 2` under a condition on the image of `χ_2`), the powers can be
+separated up to a bounded power of `ℓ` by one topological generator `γ` of the Galois group
+modulo the kernel of the cyclotomic character: given a prime not above `ℓ` whose norm `q`
+satisfies `q ^ a - 1 ∣ N` for the exponents `a` in question, `ℓ ^ v_ℓ(N)` is a common multiple of
+the `χ_ℓ(γ) ^ a - 1` (`exists_isGeneratorModKer_localCyclotomicCharacter_pow_sub_one_dvd`).
 
 ## Provenance
 
@@ -108,21 +109,9 @@ theorem exists_isGeneratorModKer_localCyclotomicCharacter_pow_sub_one_dvd (F : T
     exact (hg a ha hat).dvd
   -- Otherwise use a Frobenius `σ` at `Q`, whose cyclotomic character is `q`.
   obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q hQ
-  -- `N` is `ℓ ^ v_ℓ(N)` times a unit of `ℤ_ℓ`.
-  have hNℓ : (N : ℤ_[ℓ]) ∣ (ℓ : ℤ_[ℓ]) ^ multiplicity ℓ N := by
-    obtain ⟨c, hc⟩ := pow_multiplicity_dvd ℓ N
-    have hcop : ℓ.Coprime c := (Nat.Prime.coprime_iff_not_dvd Fact.out).mpr fun hℓc ↦
-      pow_succ_multiplicity_not_dvd hN <| calc
-        ℓ ^ (multiplicity ℓ N + 1) = ℓ ^ multiplicity ℓ N * ℓ := pow_succ ℓ _
-        _ ∣ ℓ ^ multiplicity ℓ N * c := mul_dvd_mul_left _ hℓc
-        _ = N := hc.symm
-    have hu : IsUnit (c : ℤ_[ℓ]) :=
-      PadicInt.isUnit_iff.mpr (PadicInt.norm_natCast_eq_one_iff.mpr hcop)
-    have hNc : (N : ℤ_[ℓ]) = (ℓ : ℤ_[ℓ]) ^ multiplicity ℓ N * c := by exact_mod_cast hc
-    rw [hNc]
-    exact hu.mul_right_dvd.mpr dvd_rfl
   refine ⟨multiplicity ℓ N, le_rfl, fun h ↦ absurd h hdeg, γ, hγ, fun a ha hat ↦
-    (hgen a σ).trans (Dvd.dvd.trans ?_ hNℓ)⟩
+    (hgen a σ).trans (Dvd.dvd.trans ?_
+      (PadicInt.associated_natCast_pow_multiplicity hN).dvd)⟩
   rw [coe_localCyclotomicCharacter_eq_absNorm ℓ hσ hℓQ]
   exact_mod_cast map_dvd (Int.castRingHom ℤ_[ℓ]) (hdvd a ha hat)
 
