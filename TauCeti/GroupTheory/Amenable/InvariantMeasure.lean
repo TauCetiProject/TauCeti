@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Amenable.FixedPoint
 public import TauCeti.MeasureTheory.Measure.RadonProbability.Basic
 public import TauCeti.Topology.Algebra.Group.UCB.Orbit
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Action
 
 /-!
 # Invariant probability measures for actions of amenable groups
@@ -100,16 +101,23 @@ theorem map_smul_orbitRadonProbability (g : G) (m : Mean G) (x : X) :
     RadonProbability.map ⟨(g • ·), continuous_const_smul g⟩ (m.orbitRadonProbability x) =
       (g • m).orbitRadonProbability x :=
   RadonProbability.ext_of_integral_eq_on_continuousMap fun h ↦ by
-    rw [RadonProbability.integral_map, integral_orbitRadonProbability, smul_apply,
+    have hg : (⟨(g • ·), continuous_const_smul g⟩ : C(X, X)) =
+        (Homeomorph.smul g).toContinuousMap :=
+      ContinuousMap.ext fun _ ↦ by simp
+    simp only [RadonProbability.integral_map, ← ContinuousMap.comp_apply h, hg]
+    rw [integral_orbitRadonProbability, integral_orbitRadonProbability, smul_apply,
       UCB.leftTranslation_compOrbitAlgHom, inv_inv]
-    exact integral_orbitRadonProbability m x (h.comp ⟨(g • ·), continuous_const_smul g⟩)
 
 /-- The orbit probability of a left-invariant mean is invariant under the action of `G`. -/
 theorem IsLeftInvariant.smulInvariantMeasure_orbitRadonProbability {m : Mean G}
     (hm : m.IsLeftInvariant) (x : X) :
-    SMulInvariantMeasure G X (m.orbitRadonProbability x).toMeasure :=
-  RadonProbability.smulInvariantMeasure_toMeasure_iff.2 fun g ↦ by
-    rw [map_smul_orbitRadonProbability, isLeftInvariant_iff_forall_smul_eq.1 hm g]
+    SMulInvariantMeasure G X (m.orbitRadonProbability x).toMeasure := by
+  rw [← RadonProbability.coe_toProbabilityMeasure,
+    ProbabilityMeasure.smulInvariantMeasure_iff_forall_smul_eq]
+  refine fun g ↦ ProbabilityMeasure.toMeasure_injective ?_
+  rw [ProbabilityMeasure.toMeasure_smul, RadonProbability.coe_toProbabilityMeasure,
+    ← ContinuousMap.coe_mk (g • ·) (continuous_const_smul g), ← RadonProbability.toMeasure_map,
+    map_smul_orbitRadonProbability, isLeftInvariant_iff_forall_smul_eq.1 hm g]
 
 end Mean
 
