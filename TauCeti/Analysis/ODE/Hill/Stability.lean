@@ -114,13 +114,11 @@ theorem IsHillSolution.isBounded_range_of_hillMonodromy_eq_smul (hQ : Continuous
     (hper : Function.Periodic Q π) {s : ℂ}
     (hM : hillMonodromy Q lam = s • (1 : Matrix (Fin 2) (Fin 2) ℂ))
     (hw : IsHillSolution Q lam w) : IsBounded (range w) := by
-  have hs : ‖s‖ ^ 2 = 1 := by
-    have h := det_hillMonodromy hQ lam
-    rw [hM, det_smul, det_one, Fintype.card_fin, mul_one] at h
-    rw [← norm_pow, h, norm_one]
+  have hs : s ^ 2 = 1 := by
+    simpa [hM, det_smul] using det_hillMonodromy hQ lam
   exact Function.isBounded_range_of_forall_add_eq_mul
     ((forall_hillSolution_add_pi_eq_mul_iff hQ hper s).2 hM w hw)
-    ((pow_eq_one_iff_of_nonneg (norm_nonneg s) two_ne_zero).1 hs) Real.pi_ne_zero hw.continuous
+    (Complex.norm_eq_one_of_pow_eq_one hs two_ne_zero) Real.pi_ne_zero hw.continuous
 
 /-- **Unbounded solutions.** For a continuous `π`-periodic potential, if the discriminant `Δ(λ)`
 is not a real number in `[-2, 2]`, every nontrivial solution of Hill's equation is unbounded on
@@ -192,8 +190,7 @@ theorem exists_hillSolution_not_isBounded_range (hQ : Continuous Q)
   refine ⟨w, hw, fun hb ↦ ?_⟩
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hb
   obtain ⟨x₀, hx₀⟩ := Function.ne_iff.1 hP0
-  have hs1 : ‖s‖ = 1 :=
-    (pow_eq_one_iff_of_nonneg (norm_nonneg s) two_ne_zero).1 (by rw [← norm_pow, hs, norm_one])
+  have hs1 : ‖s‖ = 1 := Complex.norm_eq_one_of_pow_eq_one hs two_ne_zero
   have hK : 0 < ‖c‖ * ‖P x₀‖ := mul_pos (norm_pos_iff.2 hc0) (norm_pos_iff.2 hx₀)
   obtain ⟨n, hn⟩ := exists_nat_gt (2 * C / (‖c‖ * ‖P x₀‖))
   rw [div_lt_iff₀ hK] at hn
@@ -202,8 +199,8 @@ theorem exists_hillSolution_not_isBounded_range (hQ : Continuous Q)
   have hle : ((n + 1 : ℕ) : ℝ) * (‖c‖ * ‖P x₀‖) ≤ C + C := by
     calc ((n + 1 : ℕ) : ℝ) * (‖c‖ * ‖P x₀‖)
         = ‖w (x₀ + (n + 1) • π) - s ^ (n + 1) * w x₀‖ := by
-          rw [hit, add_sub_cancel_left, norm_mul, norm_mul, norm_mul, norm_pow, hs1, one_pow,
-            mul_one, Complex.norm_natCast, mul_assoc]
+          rw [hit, add_sub_cancel_left]
+          simp [hs1, mul_assoc, -Nat.cast_add]
       _ ≤ ‖w (x₀ + (n + 1) • π)‖ + ‖s‖ ^ (n + 1) * ‖w x₀‖ := by
           simpa only [norm_mul, norm_pow] using
             norm_sub_le (w (x₀ + (n + 1) • π)) (s ^ (n + 1) * w x₀)
