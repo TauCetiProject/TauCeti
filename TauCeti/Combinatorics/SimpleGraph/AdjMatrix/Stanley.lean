@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 
 /-!
 # Stanley's bound on the largest adjacency eigenvalue
@@ -68,6 +68,11 @@ private theorem sq_mul_sq_add_degree_mul_le {μ : ℝ} {x : V → ℝ}
   rw [mul_pow] at hcs
   linarith
 
+omit [DecidableEq V] in
+/-- The degree sum `∑ d(i) = 2m`, cast to `ℝ`. -/
+private theorem sum_degree_cast_eq : ∑ i, (G.degree i : ℝ) = 2 * #G.edgeFinset := by
+  exact_mod_cast G.sum_degrees_eq_twice_card_edges
+
 /-- Stanley's inequality with its two error terms: if `A x = μ x`, then
 `(μ² + μ) ∑ x_j² + xᵀ L x + ∑_i d(i) ∑_{j ∉ N[i]} x_j² ≤ 2m ∑ x_j²`, where `L` is the Laplacian
 and `N[i]` is the closed neighbourhood of `i`. -/
@@ -81,8 +86,7 @@ private theorem sq_add_mul_sum_sq_add_le {μ : ℝ} {x : V → ℝ}
     rw [toLinearMap₂'_apply', lapMatrix, sub_mulVec, dotProduct_sub, dotProduct_mulVec_degMatrix,
       hx, dotProduct_smul, smul_eq_mul]
     simp only [dotProduct, sq, mul_assoc]
-  have hdeg : ∑ i, (G.degree i : ℝ) = 2 * #G.edgeFinset := by
-    exact_mod_cast G.sum_degrees_eq_twice_card_edges
+  have hdeg := G.sum_degree_cast_eq
   have hsum := sum_le_sum fun i (_ : i ∈ univ) ↦ G.sq_mul_sq_add_degree_mul_le hx i
   simp only [sum_add_distrib, mul_sub, sum_sub_distrib, ← mul_sum, ← sum_mul, hdeg] at hsum
   rw [hq]
@@ -98,10 +102,7 @@ private theorem exists_ne_zero_sq_add_mul_sum_sq_add_le [Nonempty V] :
           (toLinearMap₂' ℝ (G.lapMatrix ℝ) v v +
             ∑ i, G.degree i * ∑ j ∈ (insert i (G.neighborFinset i))ᶜ, v j ^ 2) ≤
         2 * (#G.edgeFinset : ℝ) * ∑ j, v j ^ 2 := by
-  -- An eigenvector for `θ₁`, from the spectrum of the adjacency matrix.
-  obtain ⟨v, hv0, hv⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1
-    (G.adjEigenvalues_mem_spectrum ⟨0, Fintype.card_pos⟩)
-  rw [← largestEigenvalue_def] at hv
+  obtain ⟨v, -, hv0, hv⟩ := G.exists_nonneg_mulVec_eq_largestEigenvalue_smul
   refine ⟨v, hv0, ?_, by positivity, G.sq_add_mul_sum_sq_add_le hv⟩
   rw [lapMatrix_toLinearMap₂']
   positivity
@@ -116,8 +117,8 @@ theorem largestEigenvalue_sq_add_largestEigenvalue_le_two_mul_card_edgeFinset [N
     ⟨j, mem_univ j, (sq_nonneg _).lt_of_ne (pow_ne_zero 2 hj).symm⟩
   exact le_of_mul_le_mul_right (by linarith) hS
 
-/-- If `θ₁² + θ₁ = 2m`, the edges of `G` form a complete graph on the vertices of positive
-degree. -/
+/-- If `θ₁² + θ₁ = 2m`, the edges of `G` form a complete graph on some set `s` of vertices,
+and each vertex outside `s` is isolated. -/
 private theorem exists_adj_iff_of_sq_add_largestEigenvalue_eq [Nonempty V]
     (h : G.largestEigenvalue ^ 2 + G.largestEigenvalue = 2 * #G.edgeFinset) :
     ∃ s : Finset V, ∀ x y, G.Adj x y ↔ x ≠ y ∧ x ∈ s ∧ y ∈ s := by
@@ -169,8 +170,7 @@ private theorem two_mul_card_edgeFinset_le_of_adj_iff [Nonempty V] {s : Finset V
       simp [w, hi]
   have h2m : 2 * (#G.edgeFinset : ℝ) = (#s - 1) * #s := by
     have hcard : ∑ i, w i = #s := by simp [w]
-    calc 2 * (#G.edgeFinset : ℝ) = ∑ i, (G.degree i : ℝ) := by
-          exact_mod_cast G.sum_degrees_eq_twice_card_edges.symm
+    calc 2 * (#G.edgeFinset : ℝ) = ∑ i, (G.degree i : ℝ) := G.sum_degree_cast_eq.symm
       _ = (#s - 1) * #s := by rw [sum_congr rfl fun i _ ↦ hdeg i, ← mul_sum, hcard]
   have hAw : G.adjMatrix ℝ *ᵥ w = ((#s : ℝ) - 1) • w := by
     funext i
