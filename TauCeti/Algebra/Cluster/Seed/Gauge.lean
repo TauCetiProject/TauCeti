@@ -23,6 +23,11 @@ polynomials transform by the inverse character of their divided columns and by i
 unit multiples. This compares seeds in the same ambient algebra even when their coefficient
 systems use different normalizers.
 
+Gauge-equivalent seeds match reachable seeds step by step along mutation paths
+(`GaugeEquivalent.exists_reachable`), and therefore have the same one-step upper bound, frozen
+algebra, cluster algebra, and upper cluster algebra. In particular, realizing coefficients in the
+common scalar semiring (`toScalarSeed`) preserves all four algebras (`*_toScalarSeed`).
+
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras I: Foundations*, Definition 2.1, for
@@ -238,26 +243,37 @@ theorem admissible_toScalarSeed (s : Seed c row u B) :
     s.toScalarSeed.Admissible ↔ s.Admissible :=
   (gaugeEquivalent_toScalarSeed s).admissible_iff
 
-private theorem chartAlgebra_le_of_rescaling (S : Set {i : I // i ∉ Set.range row})
-    (χ : Multiplicative (I →₀ ℤ) →* Rˣ)
-    (hM : ∀ a, t.chart.monomial a =
-      Units.map (algebraMap R B) (χ (ofAdd a)) * s.chart.monomial a) :
+/-- A subalgebra containing a monomial of `s` contains the corresponding monomial of any
+gauge-equivalent seed. -/
+theorem GaugeEquivalent.monomial_mem_of_mem (h : GaugeEquivalent s t) {A : Subalgebra R B}
+    {a : I →₀ ℤ} (ha : (s.chart.monomial a : B) ∈ A) :
+    (t.chart.monomial a : B) ∈ A := by
+  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
+  rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
+  exact A.smul_mem ha _
+
+/-- A subalgebra containing the inverse of a monomial of `s` contains the inverse of the
+corresponding monomial of any gauge-equivalent seed. -/
+theorem GaugeEquivalent.inv_monomial_mem_of_mem (h : GaugeEquivalent s t) {A : Subalgebra R B}
+    {a : I →₀ ℤ} (ha : (((s.chart.monomial a)⁻¹ : Bˣ) : B) ∈ A) :
+    (((t.chart.monomial a)⁻¹ : Bˣ) : B) ∈ A := by
+  rw [t.chart.monomial_inv t.isAlt]
+  rw [s.chart.monomial_inv s.isAlt] at ha
+  exact h.monomial_mem_of_mem ha
+
+private theorem GaugeEquivalent.chartAlgebra_le (h : GaugeEquivalent s t)
+    (S : Set {i : I // i ∉ Set.range row}) :
     t.chartAlgebra S ≤ s.chartAlgebra S := by
   rw [t.chartAlgebra_eq_subalgebra, s.chartAlgebra_eq_subalgebra,
     t.chart.subalgebra_eq_adjoin]
   refine Algebra.adjoin_le ?_
   rintro _ ⟨a, ha, rfl⟩
-  dsimp only
-  rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
-  exact Subalgebra.smul_mem _ (s.chart.monomial_mem_subalgebra ha) _
+  exact h.monomial_mem_of_mem (s.chart.monomial_mem_subalgebra ha)
 
 /-- Gauge-equivalent charts generate the same algebra for any choice of frozen inverses. -/
 theorem GaugeEquivalent.chartAlgebra_eq (h : GaugeEquivalent s t)
-    (S : Set {i : I // i ∉ Set.range row}) : t.chartAlgebra S = s.chartAlgebra S := by
-  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
-  obtain ⟨ψ, _, hM', _⟩ := h.symm.exists_rescaling
-  exact le_antisymm (chartAlgebra_le_of_rescaling S χ hM)
-    (chartAlgebra_le_of_rescaling S ψ hM')
+    (S : Set {i : I // i ∉ Set.range row}) : t.chartAlgebra S = s.chartAlgebra S :=
+  le_antisymm (h.chartAlgebra_le S) (h.symm.chartAlgebra_le S)
 
 /-- Scalar realization preserves the chart algebra with any choice of frozen inverses. -/
 @[simp]
@@ -451,22 +467,10 @@ theorem GaugeEquivalent.upperBound_eq (h : GaugeEquivalent s t)
 omit [DecidableEq K] in
 private theorem GaugeEquivalent.frozenAlgebra_le (h : GaugeEquivalent s t)
     (S : Set {i : I // i ∉ Set.range row}) :
-    t.frozenAlgebra S ≤ s.frozenAlgebra S := by
-  obtain ⟨χ, _, hM, _⟩ := h.exists_rescaling
-  refine (t.frozenAlgebra_le_iff S _).mpr ⟨fun j ↦ ?_, fun j hj ↦ ?_⟩
-  · rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
-    exact (s.frozenAlgebra S).smul_mem (s.frozen_coordinate_mem_frozenAlgebra S j) _
-  · have hinv : ((t.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) =
-        Units.map (algebraMap R B) (χ (ofAdd (Finsupp.single j.val 1)))⁻¹ *
-          (s.chart.monomial (Finsupp.single j.val 1))⁻¹ := by
-      rw [hM, mul_inv_rev, ← map_inv]
-      apply Units.ext
-      simpa only [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-        MonoidHom.coe_ofClass] using
-        (Algebra.commutes (((χ (ofAdd (Finsupp.single j.val 1)))⁻¹ : Rˣ) : R)
-          (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)).symm
-    rw [hinv, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
-    exact (s.frozenAlgebra S).smul_mem (s.inv_frozen_mem_frozenAlgebra S hj) _
+    t.frozenAlgebra S ≤ s.frozenAlgebra S :=
+  (t.frozenAlgebra_le_iff S _).mpr
+    ⟨fun j ↦ h.monomial_mem_of_mem (s.frozen_coordinate_mem_frozenAlgebra S j),
+     fun _ hj ↦ h.inv_monomial_mem_of_mem (s.inv_frozen_mem_frozenAlgebra S hj)⟩
 
 omit [DecidableEq K] in
 /-- Gauge-equivalent seeds have the same frozen algebra. -/
@@ -480,9 +484,7 @@ private theorem GaugeEquivalent.clusterAlgebra_le (h : GaugeEquivalent s t)
     t.clusterAlgebra S ≤ s.clusterAlgebra S := by
   refine (t.clusterAlgebra_le_iff S _).mpr ⟨fun t' ht' k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
   · obtain ⟨s', hs', hs't'⟩ := h.symm.exists_reachable ht'
-    obtain ⟨χ, _, hM, _⟩ := hs't'.symm.exists_rescaling
-    rw [hM, Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, ← Algebra.smul_def]
-    exact (s.clusterAlgebra S).smul_mem (mutable_coordinate_mem_clusterAlgebra hs' S k) _
+    exact hs't'.symm.monomial_mem_of_mem (mutable_coordinate_mem_clusterAlgebra hs' S k)
   · exact s.frozenAlgebra_le_clusterAlgebra S
       (h.frozenAlgebra_eq S ▸ t.frozen_coordinate_mem_frozenAlgebra S j)
   · exact s.frozenAlgebra_le_clusterAlgebra S

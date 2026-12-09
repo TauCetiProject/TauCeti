@@ -22,9 +22,9 @@ Each exchange element belongs to the chart algebra using only the inverse of its
 coordinate.
 
 Increasing the selected frozen set increases the chart algebra. Injective ambient transport
-commutes with its formation. Each element has a unique finite monomial expansion whose
-exponents are nonnegative in every frozen coordinate that is kept polynomial. Inverting all
-frozen coordinates gives the full chart evaluation range.
+commutes with its formation, and morphisms of coefficient systems preserve it. Each element has
+a unique finite monomial expansion whose exponents are nonnegative in every frozen coordinate that
+is kept polynomial. Inverting all frozen coordinates gives the full chart evaluation range.
 -/
 
 public section
@@ -201,6 +201,15 @@ theorem map_mem_chartAlgebra (s : Seed c row u B) (f : B →ₐ[R] C) (hf : Func
     f x ∈ (s.map f hf).chartAlgebra S := by
   rw [s.chartAlgebra_map S f hf]
   exact Subalgebra.mem_map.mpr ⟨x, hx, rfl⟩
+
+/-- Morphisms of coefficient systems preserve the chart algebra with any choice of frozen
+inverses. -/
+@[simp]
+theorem chartAlgebra_mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (g : c.Hom c') :
+    (s.mapCoefficients g).chartAlgebra S = s.chartAlgebra S := by
+  simp only [chartAlgebra_def, mapCoefficients_monomial]
 
 /-- Every selected chart algebra lies in the full based-chart evaluation range. -/
 theorem chartAlgebra_le_range (s : Seed c row u B)
