@@ -335,11 +335,9 @@ theorem innerSL_dataVacuum_smul_dataVacuum (f : W.spaceOfData s) :
     have h1 : W.finVec z' - W.realVec y = W.coordEquiv (-y, z') := by
       rw [finVec_eq_coordEquiv, realVec_eq_coordEquiv, ← map_sub, Prod.mk_sub_mk, zero_sub,
         sub_zero]
-    rw [hv, ReproducingModel.smul_apply, projReal_apply_coordEquiv, dataHeisenbergRep_apply,
-      dataHeisenbergRep_apply, HeisenbergDatum.apply_zero, adelicHeisenbergDatum_realVec_finVec,
-      h0, h1, dataVacuum_apply, dataVacuum_apply, dataVacuum_apply, adelicVacuum_coordEquiv,
-      adelicVacuum_coordEquiv, adelicVacuum_coordEquiv, W.finiteVacuum_of_mem (zero_mem _),
-      semichar_zero, Circle.coe_one]
+    simp only [hv, ReproducingModel.smul_apply, projReal_apply_coordEquiv, dataHeisenbergRep_apply,
+      HeisenbergDatum.apply_zero, adelicHeisenbergDatum_realVec_finVec, h0, h1, dataVacuum_apply,
+      adelicVacuum_coordEquiv, W.finiteVacuum_of_mem (zero_mem _), semichar_zero, Circle.coe_one]
     ring
   -- `⟨vac, f⟩ = ⟨vac, P^{all} f⟩`, so both sides are bounded linear maps of `P^{all} f`, and it
   -- suffices to compare them on the translates of the vacuum
@@ -399,8 +397,8 @@ theorem map_eq_zero_of_map_realIntegrated_polyVector_eq_zero [DecidableEq (Infin
   · -- `ϱ_f(z) vac` is a multiple of `ϱ_f(z - e_T z) vac`, as `e_T z ∈ Ôⁿ` fixes the vacuum
     have hT : -projectPlaces T z ∈ piIntegralAdeles (𝓞 E) E n :=
       neg_mem ((mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles T z).1 hz)
-    rw [← W.finHeisenbergOp_dataVacuum s hT, finHeisenbergOp_finHeisenbergOp, map_smul, map_smul,
-      ← sub_eq_add_neg, hzero _ (by simp) a, smul_zero, smul_zero]
+    rw [W.finHeisenbergOp_dataVacuum_eq_smul_add s z hT, map_smul, map_smul, ← sub_eq_add_neg,
+      hzero _ (by simp) a, smul_zero, smul_zero]
   · rw [map_zero, map_zero, smul_zero]
 
 end TauCeti.WeilData

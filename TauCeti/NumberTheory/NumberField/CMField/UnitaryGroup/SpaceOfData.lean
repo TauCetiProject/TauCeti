@@ -52,7 +52,8 @@ finite vacuum.
 * `TauCeti.WeilData.innerSL_finHeisenbergOp_dataVacuum`: `⟨ϱ_f(y) vac, vac⟩` is the indicator of
   `Ôⁿ` at `y`, and `ϱ_f(y) vac = vac` for `y ∈ Ôⁿ` (`TauCeti.WeilData.finHeisenbergOp_dataVacuum`).
 * `TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp`: `ϱ_f(x) ϱ_f(y)` is a scalar multiple of
-  `ϱ_f(x + y)`.
+  `ϱ_f(x + y)`, so `ϱ_f(z) vac` is a scalar multiple of `ϱ_f(z + w) vac` for `w ∈ Ôⁿ`
+  (`TauCeti.WeilData.finHeisenbergOp_dataVacuum_eq_smul_add`).
 * `TauCeti.WeilData.innerSL_finHeisenbergOp_rep_dataVacuum`,
   `TauCeti.WeilData.span_finHeisenbergOp_rep_dataVacuum`: for representatives `r(q)` of
   `𝔸_fⁿ / Ôⁿ`, the vectors `ϱ_f(r(q)) vac` are orthonormal and span the finite part `𝒮_f(V)`.
@@ -65,8 +66,8 @@ finite vacuum.
 
 The space of data and its operators correspond to `New.𝒮`, `New.Space.ϱ`, `New.Space.vacElem`,
 `New.Space.integrated`, `New.Space.finHeisenbergOp` and `New.Space.projReal` in
-`src/Lib/Weil/Construction/AdelicRepresentation.lean` and to `New.Space.finitePart` in
-`src/Lib/Weil/Construction/VacuumProjections.lean` of grh-lean
+`grh/src/Lib/Weil/Construction/AdelicRepresentation.lean` and to `New.Space.finitePart` in
+`grh/src/Lib/Weil/Construction/VacuumProjections.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, revision 72fead102f663d5c7a407964a13dc0cf9d977207,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The statements and proofs here, through the
 identification of the adelic datum with the product of its infinite and finite parts, were
@@ -79,7 +80,8 @@ written independently. The laws of the finite Heisenberg operators are ported fr
 descended from grh-lean). The orthonormality and span of the translates of the vacuum by
 representatives are ported from `New.Space.dataInner_finHeisenbergOp_rep_vacElem` and
 `New.Space.span_finHeisenbergOp_rep_vacElem` in
-`grh/src/Lib/Weil/Construction/VacuumProjections.lean` of grh-lean at the same revision.
+`grh/src/Lib/Weil/Construction/VacuumProjections.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, revision 72fead102f663d5c7a407964a13dc0cf9d977207).
 
 ## References
 
@@ -362,6 +364,15 @@ theorem finHeisenbergOp_dataVacuum (s : n → ℤˣ) {y : n → 𝔸ᶠ[E]}
   · rw [W.innerSL_finHeisenbergOp, hvac]
   · simpa [hy] using W.innerSL_finHeisenbergOp_dataVacuum s y
 
+/-- Translating by an integral vector moves a translate of the vacuum only by a scalar:
+`ϱ_f(z) vac = (semi(z) semi(w) β_f(z, w) / semi(z + w)) · ϱ_f(z + w) vac` for `w ∈ Ôⁿ`. -/
+theorem finHeisenbergOp_dataVacuum_eq_smul_add (s : n → ℤˣ) (z : n → 𝔸ᶠ[E]) {w : n → 𝔸ᶠ[E]}
+    (hw : w ∈ piIntegralAdeles (𝓞 E) E n) :
+    W.finHeisenbergOp s z (W.dataVacuum s) =
+      ((W.semichar z * W.semichar w / W.semichar (z + w) : Circle) * W.finiteDatum n z w : ℂ) •
+        W.finHeisenbergOp s (z + w) (W.dataVacuum s) := by
+  rw [← finHeisenbergOp_finHeisenbergOp, W.finHeisenbergOp_dataVacuum s hw]
+
 /-- The finite part is the span of the finite Heisenberg translates of the vacuum. -/
 theorem finitePart_def (s : n → ℤˣ) :
     W.finitePart s = Submodule.span ℂ
@@ -431,11 +442,8 @@ theorem span_finHeisenbergOp_rep_dataVacuum (s : n → ℤˣ)
   -- `ϱ_f(z) vac` is a multiple of `ϱ_f(r z) vac`, since `r z - z ∈ Ôⁿ` fixes the vacuum
   rintro _ ⟨z, rfl⟩
   have hmem : r z - z ∈ piIntegralAdeles (𝓞 E) E n := QuotientAddGroup.eq_iff_sub_mem.1 (hr z)
-  have h : W.finHeisenbergOp s z (W.dataVacuum s) =
-      ((W.semichar z * W.semichar (r z - z) / W.semichar (r z) : Circle) *
-        W.finiteDatum n z (r z - z) : ℂ) • W.finHeisenbergOp s (r z) (W.dataVacuum s) := by
-    conv_lhs => rw [← W.finHeisenbergOp_dataVacuum s hmem]
-    rw [finHeisenbergOp_finHeisenbergOp, add_sub_cancel]
+  have h := W.finHeisenbergOp_dataVacuum_eq_smul_add s z hmem
+  rw [add_sub_cancel] at h
   rw [SetLike.mem_coe]
   beta_reduce
   rw [h]
