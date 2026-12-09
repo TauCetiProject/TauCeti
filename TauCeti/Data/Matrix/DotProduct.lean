@@ -16,7 +16,9 @@ import TauCeti.Algebra.BigOperators.Ring.Finset
 # Dot product lemmas
 
 A nonnegative vector paired with strictly positive weights has dot product zero precisely when
-the vector is zero, and strictly positive dot product when the vector is nonzero.
+the vector is zero, and strictly positive dot product when the vector is nonzero. So against
+strictly positive weights a vector that dominates another coordinatewise and has no larger pairing
+equals it.
 
 Over an infinite integral domain, finitely many nonzero vectors are simultaneously paired
 nontrivially with a single vector: no finite union of the hyperplanes `v ⬝ᵥ w = 0` covers the whole
@@ -53,6 +55,12 @@ The dot product of a vector with the characteristic vector of a finset is its su
   nonnegative vector is strictly positive.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
   with strictly positive weights vanishes.
+* `TauCeti.eq_of_le_of_dotProduct_le`: against strictly positive weights, a vector `x ≥ y` whose
+  pairing is at most that of `y` is `y`.
+* `TauCeti.dotProduct_const`: the pairing with a constant vector `t` is the sum of the entries
+  times `t`.
+* `TauCeti.inf'_mul_sum_le_dotProduct`: a nonnegative vector pairs with `v` to at least the least
+  entry of `v` times the sum of its entries.
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
   of total weight `1`, the `p`-average of the differences `v i - c` is `p ⬝ᵥ v - c`, and that of
   the differences `c - v i` is `c - p ⬝ᵥ v`.
@@ -179,6 +187,37 @@ theorem dotProduct_eq_zero_iff_of_pos {ι R : Type*} [Fintype ι] [NonUnitalNonA
     c ⬝ᵥ x = 0 ↔ x = 0 := by
   simp [dotProduct, Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦ mul_nonneg (hc j).le (hx j),
     (hc _).ne', funext_iff]
+
+/-- Against strictly positive weights `v`, a vector `x` dominating `y` coordinatewise whose pairing
+with `v` is at most that of `y` is `y`. -/
+theorem eq_of_le_of_dotProduct_le {n R : Type*} [Fintype n] [Ring R] [PartialOrder R]
+    [IsStrictOrderedRing R] {v x y : n → R} (hv : ∀ j, 0 < v j) (hyx : y ≤ x)
+    (h : v ⬝ᵥ x ≤ v ⬝ᵥ y) : x = y := by
+  by_contra hne
+  have hpos := dotProduct_pos hv (sub_nonneg.2 hyx) (sub_ne_zero.2 hne)
+  rw [dotProduct_sub, sub_pos] at hpos
+  exact (h.trans_lt hpos).false
+
+/-- The pairing of `v` with the constant vector `t` is the sum of the entries of `v` times `t`. -/
+@[simp]
+theorem dotProduct_const {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R] (v : n → R)
+    (t : R) : (v ⬝ᵥ fun _ => t) = (∑ i, v i) * t := by
+  simp [dotProduct, Finset.sum_mul]
+
+/-- The pairing of the constant vector `t` with `v` is `t` times the sum of the entries of `v`. -/
+@[simp]
+theorem const_dotProduct {n R : Type*} [Fintype n] [NonUnitalNonAssocSemiring R] (t : R)
+    (v : n → R) : ((fun _ => t) ⬝ᵥ v) = t * ∑ i, v i := by
+  simp [dotProduct, Finset.mul_sum]
+
+/-- A nonnegative vector `y` pairs with `v` to at least the least entry of `v` times the sum of the
+entries of `y`. -/
+theorem inf'_mul_sum_le_dotProduct {n R : Type*} [Fintype n] [Nonempty n] [Semiring R]
+    [LinearOrder R] [IsOrderedRing R] (v : n → R) {y : n → R} (hy : 0 ≤ y) :
+    Finset.univ.inf' Finset.univ_nonempty v * ∑ i, y i ≤ v ⬝ᵥ y := by
+  rw [Finset.mul_sum, dotProduct]
+  exact Finset.sum_le_sum fun i _ =>
+    mul_le_mul_of_nonneg_right (Finset.inf'_le _ (Finset.mem_univ i)) (hy i)
 
 /-- For weights `p` of total weight `1`, the `p`-average of the differences `v i - c` is
 `p ⬝ᵥ v - c`. -/
