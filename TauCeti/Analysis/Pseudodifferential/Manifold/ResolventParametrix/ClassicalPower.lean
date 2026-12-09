@@ -209,9 +209,9 @@ symbols.** Let `D`, `P`, the charts `eᵢ` and the cutoffs `φᵢ`, `ψᵢ`, `θ
 suppose that the realization `A` of `P` in `L²(M, μ)` with domain `H²(M)` is self-adjoint, strictly
 positive and has compact resolvent, and let `0 < σ < 1`. Then, with `q i` the principal symbol
 of `D` read in the chart `eᵢ`, there are classical symbols `cᵢ` of order `-2 σ`, vanishing at the
-positions outside the support of `ψᵢ`, with principal symbol `ψᵢ(x) q i (x, ξ) ^ (-σ)` at
-frequencies `‖ξ‖ > 2` such that for every
-`s ≥ 0` there is a bounded operator `S : L²(M, μ) → H^{2 s}(M)` with
+positions outside the support of `ψᵢ`, with principal symbol `ψᵢ(x) q i (x, ξ) ^ (-σ)` at every
+nonzero frequency, such that for every `s ≥ 0` there is a bounded operator
+`S : L²(M, μ) → H^{2 s}(M)` with
 
 `A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S`,
 
@@ -247,7 +247,7 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classi
       ∃ (c : ι → ClassicalSymbol n ℂ ℂ (-2 - 2 * σ + 2))
         (hc : ∀ i, (c i).toSymbol.HasCompactSpatialSupport),
         (∀ i, ∀ x ∉ tsupport (ψ i), ∀ ξ, (c i).toSymbol.coefficient (x, ξ) = 0) ∧
-        (∀ i x ξ, 2 < ‖ξ‖ → (c i).principal.coefficient (x, ξ) =
+        (∀ i x ξ, ξ ≠ 0 → (c i).principal.coefficient (x, ξ) =
           (ψ i x * q i (x, ξ) ^ (-(σ : ℝ))) • ContinuousLinearMap.id ℂ ℂ) ∧
         ∀ s : ℝ≥0, ∃ S : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace he φ (s * 2),
           (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
@@ -277,7 +277,7 @@ theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classi
     hcs i fun x hx ξ ↦ hc0 i x (image_eq_zero_of_notMem_tsupport hx) ξ
   refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, c, hc,
     fun i x hx ξ ↦ hc0 i x (image_eq_zero_of_notMem_tsupport hx) ξ,
-    fun i x ξ hξ ↦ hprin i x ξ (norm_pos_iff.1 (two_pos.trans hξ)), fun s ↦ ?_⟩
+    hprin, fun s ↦ ?_⟩
   -- With `N > 2 s` terms, the remainders `Rᵢ` of the Balakrishnan integrals gain `2 s` orders.
   obtain ⟨N, hsN⟩ := exists_nat_gt ((s : ℝ) * 2)
   obtain ⟨Q, hQ, hQdef, S, hS⟩ := hneg s hsN
