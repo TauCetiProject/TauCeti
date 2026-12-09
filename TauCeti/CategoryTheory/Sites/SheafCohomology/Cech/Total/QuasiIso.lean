@@ -85,13 +85,13 @@ variable [Preadditive A] [HasZeroObject A] [HasProducts.{w} A] [HasCoproducts.{0
 
 /-- Whether the augmentation of the total Čech complex is a quasi-isomorphism is invariant under
 isomorphisms of presheaves of complexes. -/
-theorem quasiIso_cechTotalComplexAugmentation_of_iso {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ}
-    (e : P ≅ Q) (h : QuasiIso (cechTotalComplexAugmentation U hT P)) :
-    QuasiIso (cechTotalComplexAugmentation U hT Q) := by
-  have h' : QuasiIso (e.hom.app (op T) ≫ cechTotalComplexAugmentation U hT Q) := by
-    rw [← cechTotalComplexAugmentation_naturality]
-    infer_instance
-  exact (quasiIso_iff_comp_left _ _).1 h'
+theorem quasiIso_cechTotalComplexAugmentation_iff_of_iso {P Q : Cᵒᵖ ⥤ CochainComplex A ℤ}
+    (e : P ≅ Q) :
+    QuasiIso (cechTotalComplexAugmentation U hT P) ↔
+      QuasiIso (cechTotalComplexAugmentation U hT Q) := by
+  rw [← quasiIso_iff_comp_right _ ((cechTotalComplexFunctor U).map e.hom),
+    cechTotalComplexAugmentation_naturality]
+  exact quasiIso_iff_comp_left _ _
 
 end Iso
 

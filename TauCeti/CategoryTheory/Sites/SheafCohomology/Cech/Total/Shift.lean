@@ -229,12 +229,8 @@ theorem cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom {T : C}
   have h₃ : ((shiftFunctor (CochainComplex A ℤ) y).mapHomologicalComplexExtendObjIso
       ComplexShape.embeddingUpNat ((cechComplexFunctor U).obj P)).inv.f 0 =
       e₁.hom ≫ (shiftFunctor (CochainComplex A ℤ) y).map e₀.inv := by
-    rw [← cancel_epi (((shiftFunctor (CochainComplex A ℤ) y).mapHomologicalComplexExtendObjIso
-      ComplexShape.embeddingUpNat ((cechComplexFunctor U).obj P)).hom.f 0),
-      ← HomologicalComplex.comp_f, Iso.hom_inv_id, HomologicalComplex.id_f,
-      Functor.mapHomologicalComplexExtendObjIso_hom_f,
-      Functor.mapHomologicalComplexExtendXIso_hom _ _ (i := 0) (i' := (0 : ℤ)) rfl]
-    simp [e₀, e₁, ← Functor.map_comp]
+    rw [Functor.mapHomologicalComplexExtendObjIso_inv_f,
+      Functor.mapHomologicalComplexExtendXIso_inv _ _ (i := 0) (i' := (0 : ℤ)) rfl]
   have h₄ := congrArg (fun φ ↦ HomologicalComplex.Hom.f φ n) e₁.inv_hom_id
   simp only [HomologicalComplex.comp_f, HomologicalComplex.id_f] at h₄
   rw [h₃, HomologicalComplex.comp_f, CochainComplex.shiftFunctor_map_f', Category.assoc]

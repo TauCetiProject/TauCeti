@@ -174,7 +174,8 @@ theorem quasiIso_cechTotalComplexAugmentation_restrictInf_of_le (b : ℤ)
     (hb : ∀ K q, q < b → IsZero ((F.obj K).X q)) {ι : Type u} (W : ι → Compacts X)
     {Y : Compacts X} {i : ι} (hY : Y ≤ W i) :
     QuasiIso (cechTotalComplexAugmentation W isTerminalTop (F.restrictInf Y)) :=
-  quasiIso_cechTotalComplexAugmentation_of_iso W isTerminalTop (F.prodFunctorCompIsoRestrictInf Y)
+  (quasiIso_cechTotalComplexAugmentation_iff_of_iso W isTerminalTop
+    (F.prodFunctorCompIsoRestrictInf Y)).1
     (quasiIso_cechTotalComplexAugmentation_prod_of_hom W F isTerminalTop b hb Y (homOfLE hY))
 
 /-! ### Global sections compute the total Čech complex of a finite compact cover -/
@@ -275,7 +276,7 @@ theorem quasiIso_cechTotalComplexAugmentation_of_iUnion_eq_univ (h₀ : (F.obj (
     QuasiIso (cechTotalComplexAugmentation W isTerminalTop F) := by
   classical
   let := Fintype.ofFinite ι
-  refine quasiIso_cechTotalComplexAugmentation_of_iso W isTerminalTop F.restrictInfTopIso
+  refine (quasiIso_cechTotalComplexAugmentation_iff_of_iso W isTerminalTop F.restrictInfTopIso).1
     (quasiIso_cechTotalComplexAugmentation_restrictInf_of_le_finsetSup F h₀ hF b hb W Finset.univ
       ⊤ ?_)
   intro x _
