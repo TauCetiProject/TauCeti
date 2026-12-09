@@ -74,6 +74,7 @@ circle is a continuous linear functional on `C(sphere w r, ℂ)`.
 * `Sym.analyticAt_coeffEquiv_map_coeffEquiv_symm_of_analyticAt`: **a holomorphic
   coordinate change acts analytically on elementary symmetric coordinates**, colliding points
   included.
+* `TauCeti.prod_nthRoots`: the product of the `m`-th roots of `s` is `(-1) ^ (m + 1) * s`.
 * `TauCeti.analyticAt_sum_map_nthRoots`: the sum of a holomorphic function over the `m`-th roots
   of `s` is analytic in `s` at `0`, where all the roots collide.
 * `TauCeti.analyticAt_prod_map_nthRoots` and `TauCeti.analyticOrderAt_prod_map_nthRoots`: so is
@@ -431,6 +432,20 @@ namespace TauCeti
 
 /-! ### Sums and products over the roots of `X ^ m - s` -/
 
+/-- **The product of the `m`-th roots.** Over an algebraically closed field and for `0 < m`, the
+product of the `m`-th roots of `s`, counted with multiplicity, is `(-1) ^ (m + 1) * s`: up to the
+sign `(-1) ^ m`, it is the constant coefficient `-s` of `X ^ m - s`. -/
+theorem prod_nthRoots {K : Type*} [Field K] [IsAlgClosed K] {m : ℕ} (hm : 0 < m) (s : K) :
+    (nthRoots m s).prod = (-1) ^ (m + 1) * s := by
+  have hc := (IsAlgClosed.splits (X ^ m - C s)).coeff_zero_eq_prod_roots_of_monic
+    (monic_X_pow_sub_C s hm.ne')
+  simp only [natDegree_X_pow_sub_C, coeff_sub, coeff_X_pow, hm.ne, ↓reduceIte, coeff_C_zero,
+    zero_sub] at hc
+  rw [nthRoots]
+  -- Multiply `hc : -s = (-1) ^ m * ∏ roots` by `(-1) ^ m`, using `(-1) ^ (2 * m) = 1`.
+  linear_combination -(-1 : K) ^ m * hc -
+    (X ^ m - C s).roots.prod * (even_two_mul m).neg_one_pow (α := K)
+
 /-- **Sums over the `m`-th roots depend analytically on the radicand.** If `G` is holomorphic at
 the origin, then `s ↦ ∑ G(w)`, the sum running over the `m`-th roots `w` of `s` counted with
 multiplicity, is analytic at `s = 0`. At `s = 0` all `m` roots collide at the origin, and for
@@ -500,17 +515,6 @@ theorem analyticOrderAt_prod_map_nthRoots {G : ℂ → ℂ} (hG : AnalyticAt ℂ
     exact Multiset.prod_eq_zero (Multiset.mem_map.2 ⟨w, hw', hs w hw'⟩)
   | coe r =>
     obtain ⟨H, hH, hH0, hGH⟩ := hG.analyticOrderAt_eq_natCast.1 h
-    -- The product of the `m`-th roots of `s` is the constant coefficient of `X ^ m - s` up to
-    -- the sign `(-1) ^ m`.
-    have hprod (s : ℂ) : (nthRoots m s).prod = (-1) ^ (m + 1) * s := by
-      have hc := (IsAlgClosed.splits (X ^ m - C s)).coeff_zero_eq_prod_roots_of_monic
-        (monic_X_pow_sub_C s hm.ne')
-      simp only [natDegree_X_pow_sub_C, coeff_sub, coeff_X_pow, hm.ne, ↓reduceIte, coeff_C_zero,
-        zero_sub] at hc
-      rw [nthRoots]
-      calc (X ^ m - C s).roots.prod = ((-1) ^ m * (-1) ^ m) * (X ^ m - C s).roots.prod := by
-            rw [← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
-        _ = (-1) ^ (m + 1) * s := by rw [mul_assoc, ← hc]; ring
     refine (analyticAt_prod_map_nthRoots hG m).analyticOrderAt_eq_natCast.2
       ⟨fun s ↦ (-1) ^ ((m + 1) * r) * ((nthRoots m s).map H).prod,
         analyticAt_const.mul (analyticAt_prod_map_nthRoots hH m), ?_, ?_⟩
@@ -520,7 +524,7 @@ theorem analyticOrderAt_prod_map_nthRoots {G : ℂ → ℂ} (hG : AnalyticAt ℂ
     · filter_upwards [hroots hGH] with s hs
       rw [Multiset.map_congr rfl hs]
       simp only [sub_zero, smul_eq_mul, Multiset.prod_map_mul, Multiset.prod_map_pow,
-        Multiset.map_id', hprod, pow_mul]
+        Multiset.map_id', prod_nthRoots hm, pow_mul]
       ring
 
 end TauCeti

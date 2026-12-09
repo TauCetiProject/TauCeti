@@ -274,8 +274,8 @@ theorem exists_basepointIntersectionOrder_eq_analyticOrderAt_prod (hf : Continuo
   have hℓz : ∀ s ∈ C.source, s ∈ Sym.basepointDivisor z ↔ ℓ (C s) = -φ z ^ m j := by
     intro s hs
     rw [hC] at hs ⊢
-    rw [mem_iff_pow_add_sum_symOpenPartialHomeomorph_mul_pow_eq_zero _ V m hm hVo hVsub hVdisj e
-      hne hzj hs, hℓ, add_comm, add_eq_zero_iff_eq_neg]
+    exact mem_iff_sum_smul_proj_symOpenPartialHomeomorph_eq_neg_pow _ V m hm hVo hVsub hVdisj e
+      hne hzj hs
   -- Its equation `ℓ + φ z ^ m j` is the product, over the points `a ∈ V j` of the tuple, of
   -- `φ z - φ a`.
   have hval : ∀ s ∈ C.source, ℓ (C s) + φ z ^ m j =
