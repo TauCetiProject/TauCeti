@@ -72,6 +72,10 @@ theorem augmentation_surjective : Function.Surjective φ :=
 def congruenceIdeal : Ideal O :=
   (RingHom.ker φ).annihilator.map φ
 
+/-- The congruence ideal is the image under `φ` of the annihilator of `ker φ`. -/
+theorem congruenceIdeal_def : φ.congruenceIdeal = (RingHom.ker φ).annihilator.map φ :=
+  (rfl)
+
 /-- An element of `O` lies in the congruence ideal exactly when it is the value of an element of
 `A` killed by `ker φ`. -/
 theorem mem_congruenceIdeal {x : O} :
