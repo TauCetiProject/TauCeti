@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Real.Basic
 public import Mathlib.Topology.Algebra.Module.Determinant
 
 import TauCeti.LinearAlgebra.Determinant.IdSub
+import TauCeti.LinearAlgebra.Determinant.OneAddCompSelf
 
 /-!
 # Determinants of continuous linear maps read from linear maps
@@ -15,13 +17,15 @@ import TauCeti.LinearAlgebra.Determinant.IdSub
 The determinant of a continuous linear endomorphism is that of its underlying linear map, so the
 determinant identities for linear maps hold for continuous linear maps as well. This file records
 the factorization `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`, from
-`1 - f ∘L f = (1 - f) ∘L (1 + f)` (`LinearMap.det_one_sub_comp_self`), and reads the
+`1 - f ∘L f = (1 - f) ∘L (1 + f)` (`LinearMap.det_one_sub_comp_self`), the nonnegativity of
+`det (1 + f ∘L f)` over the reals (`LinearMap.det_one_add_comp_self_nonneg`), and reads the
 determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the matrices
 `1 ∓ LinearMap.toMatrix' f`.
 
 ## Main results
 
 * `ContinuousLinearMap.det_one_sub_comp_self`: `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`.
+* `ContinuousLinearMap.det_one_add_comp_self_nonneg`: `0 ≤ det (1 + f ∘L f)` over the reals.
 * `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
   `ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'`: `det (1 ∓ f)` is the determinant
   of the matrix `1 ∓ LinearMap.toMatrix' f`.
@@ -42,6 +46,14 @@ theorem det_one_sub_comp_self {M : Type*} [TopologicalSpace M] [AddCommGroup M]
   rw [det, det, det, toLinearMap_sub, toLinearMap_sub, toLinearMap_add, toLinearMap_comp,
     toLinearMap_one]
   exact LinearMap.det_one_sub_comp_self (f : M →ₗ[R] M)
+
+/-- The determinant of `1 + f ∘L f` is nonnegative for a continuous linear endomorphism `f` of a
+real vector space. This is `LinearMap.det_one_add_comp_self_nonneg` for the underlying linear
+map. -/
+theorem det_one_add_comp_self_nonneg {M : Type*} [TopologicalSpace M] [AddCommGroup M]
+    [IsTopologicalAddGroup M] [Module ℝ M] (f : M →L[ℝ] M) : 0 ≤ (1 + f ∘L f).det := by
+  rw [det, toLinearMap_add, toLinearMap_comp, toLinearMap_one]
+  exact LinearMap.det_one_add_comp_self_nonneg (f : M →ₗ[ℝ] M)
 
 section toMatrix'
 
