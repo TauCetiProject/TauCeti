@@ -101,8 +101,8 @@ theorem Hom.fixedMap_comp_cofreeFixedEquiv {N' : Type*} [AddCommMonoid N'] [Modu
     f.fixedMap ∘ₗ (cofreeFixedEquiv R H N).toLinearMap =
       (cofreeFixedEquiv R H N').toLinearMap ∘ₗ g :=
   LinearMap.ext fun n ↦ Subtype.ext <| by
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, Hom.fixedMap_apply, LinearEquiv.coe_coe,
-      LinearEquiv.coe_coe, cofreeFixedEquiv_apply, cofreeFixedEquiv_apply]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, Hom.fixedMap_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, cofreeFixedEquiv_apply, cofreeFixedEquiv_apply]
     exact hfg n
 
 end TauCeti.Comodule
