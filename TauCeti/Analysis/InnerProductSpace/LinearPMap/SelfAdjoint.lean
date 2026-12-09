@@ -60,7 +60,6 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`: the variational inequality of a
   symmetric map bounded below by `t`, with the quadratic form of the real shift `A - t` computed
   by `LinearPMap.re_inner_apply_sub_smul_self`.
-* `LinearPMap.apply_smul_sub`: a partial linear map is linear on its domain.
 * `LinearPMap.sub_mul_norm_le_norm_smul_sub` and `LinearPMap.norm_apply_le_max_mul_norm_smul_sub`:
   for a map bounded below by `γ` and real `t`, the shift `t - A` dominates `(γ - t) ‖x‖`, and
   for `t < γ` also `‖A x‖ / max 1 (|γ| / (γ - t))`.
@@ -780,14 +779,6 @@ theorem IsFormalAdjoint.inner_smul_sub_eq {A B : E →ₗ.[𝕜] E} (hAB : A.IsF
     inner 𝕜 (c • (x : E) - A x) (y : E) =
       inner 𝕜 (x : E) ((starRingEnd 𝕜) c • (y : E) - B y) := by
   rw [inner_sub_left, inner_smul_left, inner_sub_right, inner_smul_right, hAB x y]
-
-/-- A partial linear map is linear on its domain: `T (c • x - y) = c • T x - T y` whenever
-`x`, `y` and `c • x - y` lie in the domain. -/
-theorem apply_smul_sub (T : E →ₗ.[𝕜] E) (c : 𝕜) {x y : E} (hx : x ∈ T.domain)
-    (hy : y ∈ T.domain) (hxy : c • x - y ∈ T.domain) :
-    T ⟨c • x - y, hxy⟩ = c • T ⟨x, hx⟩ - T ⟨y, hy⟩ := by
-  have hsub : (⟨c • x - y, hxy⟩ : T.domain) = c • ⟨x, hx⟩ - ⟨y, hy⟩ := Subtype.ext (by simp)
-  rw [hsub, T.map_sub, T.map_smul]
 
 /-- **Conjugate-shift surjectivity makes the domain dense.** If `B` is a formal adjoint of `A` and
 both `x ↦ c • x - A x` and `y ↦ conj c • y - B y` are surjective, then `A` is densely defined. -/
