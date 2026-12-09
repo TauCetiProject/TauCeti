@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
-public import TauCeti.Algebra.NilHecke.Polynomial
+public import TauCeti.Algebra.NilHecke.Polynomial.Basic
 public import TauCeti.Algebra.NilHecke.Spanning
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 
