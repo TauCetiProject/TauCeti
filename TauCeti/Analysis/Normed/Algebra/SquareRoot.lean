@@ -107,6 +107,29 @@ theorem _root_.IsSelfAdjoint.sqrtNearOne [StarRing A] [ContinuousStar A]
   rw [sqrtNearOne_eq_tsum]
   exact IsSelfAdjoint.tsum fun n ↦ (IsSelfAdjoint.all _).smul ((hx.sub (IsSelfAdjoint.one A)).pow n)
 
+/-- An element commuting with `x` also commutes with the square root of `x` near the identity. -/
+theorem _root_.Commute.sqrtNearOne_right {a x : A} (h : Commute a x) :
+    Commute a (sqrtNearOne A x) := by
+  rw [sqrtNearOne_eq_tsum]
+  exact Commute.tsum_right a fun i ↦ ((h.sub_right (Commute.one_right a)).pow_right i).smul_right _
+
+/-- The square root near the identity of an element self-adjoint relative to `J` is also
+self-adjoint relative to `J`, even when `J` is not invertible. -/
+theorem star_sqrtNearOne_mul [StarRing A] [ContinuousStar A] {x J : A}
+    (h : star x * J = J * x) : star (sqrtNearOne A x) * J = J * sqrtNearOne A x := by
+  let : StarModule ℝ A := ContinuousStar.starModule_real
+  let f (i : ℕ) := Ring.choose (2⁻¹ : ℝ) i • (x - 1) ^ i
+  rw [sqrtNearOne_eq_tsum, tsum_star]
+  by_cases hf : Summable f
+  · have hs : SemiconjBy J (x - 1) (star (x - 1)) := by
+      simp only [SemiconjBy, star_sub, star_one, mul_sub, sub_mul, h, one_mul, mul_one]
+    refine (SemiconjBy.tsum_right J hf hf.star fun i ↦ ?_).eq.symm
+    simpa only [f, star_smul, star_trivial, star_pow] using (hs.pow_right i).smul_right
+      (Ring.choose (2⁻¹ : ℝ) i)
+  -- If the series does not converge, neither does its image under the continuous involution.
+  · rw [tsum_eq_zero_of_not_summable hf, tsum_eq_zero_of_not_summable (mt summable_star_iff.mp hf),
+      zero_mul, mul_zero]
+
 /-- The square root near the identity fixes the identity. -/
 @[simp]
 theorem sqrtNearOne_one : sqrtNearOne A 1 = 1 := by
