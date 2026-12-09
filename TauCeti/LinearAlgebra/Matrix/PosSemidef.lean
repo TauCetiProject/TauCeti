@@ -22,7 +22,8 @@ products of weights over unions and symmetric differences of finite sets, the qu
 characterization, and conversion of quadratic forms to nonnegative reals.
 It also gives block matrix-vector constraints over commutative star-ordered rings with a
 proper star: a null vector of a diagonal block is a null vector of the block above or below it.
-In particular, a zero lower-right diagonal block forces both off-diagonal blocks to vanish.
+In particular, a zero lower-right diagonal block forces both off-diagonal blocks to vanish, and a
+zero diagonal entry forces its column to vanish.
 Over the same rings, `0 ≤ A ≤ B` forces every null vector of `B` to be a null vector of `A`.
 Over an ordered ring with trivial star, the sum of all entries of a positive-semidefinite matrix
 is at most its size times its trace.
@@ -442,6 +443,19 @@ theorem mulVec_eq_zero_of_posSemidef_sub [Fintype ι] {A B : Matrix ι ι R} (hA
   have h := hBA.dotProduct_mulVec_nonneg x
   rw [sub_mulVec, dotProduct_sub, hx, dotProduct_zero, zero_sub, neg_nonneg] at h
   exact hA.dotProduct_mulVec_zero_iff.1 (le_antisymm h (hA.dotProduct_mulVec_nonneg x))
+
+/-- A zero diagonal entry `A j j` of a positive-semidefinite matrix forces its whole column `j`
+to vanish. The index type need not be finite. -/
+theorem apply_eq_zero_of_apply_self_eq_zero {A : Matrix ι ι R} (hA : A.PosSemidef) {j : ι}
+    (hj : A j j = 0) (i : ι) : A i j = 0 := by
+  -- Restrict to the principal submatrix on the indices `j` and `i`, whose first basis vector is
+  -- a null vector of the quadratic form.
+  have h := ((hA.submatrix ![j, i]).dotProduct_mulVec_zero_iff (x := Pi.single 0 1)).1
+    (by rw [mulVec_single_one, ← Pi.single_star, star_one, single_one_dotProduct, col_apply,
+      submatrix_apply, Matrix.cons_val_zero, hj])
+  have h1 := congrFun h 1
+  rwa [mulVec_single_one, col_apply, submatrix_apply, Matrix.cons_val_zero,
+    Matrix.cons_val_one, Matrix.cons_val_zero, Pi.zero_apply] at h1
 
 /-- Adding a positive multiple of the identity to a positive-semidefinite matrix gives a
 positive-definite matrix. -/
