@@ -28,7 +28,9 @@ compact space of extended separation matrices by this ordered partition, recorde
   from the stratum of `b` onto the product, over the blocks, of the spaces of families of times on
   the block modulo a common translation (`TauCeti.separationStratumHomeomorph`). Its inverse
   assembles the separation matrices of the blocks, putting the later blocks infinitely far ahead of
-  the earlier ones (`TauCeti.blockSeparationMatrix`).
+  the earlier ones (`TauCeti.blockSeparationMatrix`). The family recorded on the fibre of an index
+  `c` is the column of `c`, the separations from `c`
+  (`TauCeti.separationStratumHomeomorph_apply_eq_mk`).
 * **The closure of a stratum.** For finite `S`, the closure of the stratum of `b` consists of the
   extended separation matrices in which every block of `b` is still infinitely far ahead of the
   earlier blocks (`TauCeti.closure_separationStratum`): in the limit, the blocks of `b` may only
@@ -327,6 +329,28 @@ theorem separationMatrixHomeomorph_separationStratumHomeomorph_apply (D : separa
     separationMatrixHomeomorph (separationStratumHomeomorph b D m) =
       ⟨fun i j : {i // b i = m} ↦ D.val i j, restrict_mem_range_separationMatrix D.property m⟩ := by
   rw [separationStratumHomeomorph_apply, Homeomorph.apply_symm_apply]
+
+/-- In the stratum of `b`, the restriction of a matrix to the fibre of an index `c` is the
+separation matrix of the column of `c`: the entries within a fibre are finite and add up. -/
+theorem restrict_eq_separationMatrix_of_mem_separationStratum {D : S → S → EReal}
+    (hD : D ∈ separationStratum b) (c : S) :
+    (fun i j : {i // b i = b c} ↦ D i j) =
+      separationMatrix fun i : {i // b i = b c} ↦ (D i c).toReal := by
+  funext i j
+  have hfin (k : {i // b i = b c}) : D k c ≠ ⊤ ∧ D k c ≠ ⊥ :=
+    (apply_ne_top_and_ne_bot_iff_of_mem_separationStratum hD).2 k.property
+  lift D i c to ℝ using hfin i with x hx
+  lift D j c to ℝ using hfin j with y hy
+  rw [hD.1.apply_eq_coe_add hx.symm, hD.1.apply_swap j c]
+  simp [separationMatrix_apply, sub_eq_add_neg, ← hx, ← hy]
+
+/-- The family modulo translation recorded by `TauCeti.separationStratumHomeomorph` on the fibre of
+an index `c` is the column of `c`. -/
+theorem separationStratumHomeomorph_apply_eq_mk (D : separationStratum b) (c : S) :
+    separationStratumHomeomorph b D (b c) =
+      Submodule.Quotient.mk fun i : {i // b i = b c} ↦ (D.val i c).toReal := by
+  rw [separationStratumHomeomorph_apply, Homeomorph.symm_apply_eq, separationMatrixHomeomorph_mk]
+  exact Subtype.ext (restrict_eq_separationMatrix_of_mem_separationStratum D.property c)
 
 @[simp]
 theorem separationStratumHomeomorph_symm_mk (τ : ∀ m, {i // b i = m} → ℝ) :

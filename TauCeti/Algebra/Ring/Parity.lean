@@ -23,7 +23,8 @@ gives a sign `±1` exactly when the other factor is a sign, and that the signs o
 
 Finally, it records that a nonzero even element keeps `2` nonzero: `Even.two_ne_zero_of_ne_zero`.
 Combined with `Even.intCast`, a hypothesis `(n : R) ≠ 0` on an even integer `n` yields
-`(2 : R) ≠ 0`.
+`(2 : R) ≠ 0`. A non-square is nonzero (`TauCeti.ne_zero_of_not_isSquare`), and `2 ≠ 0` gives
+`-1 ≠ 1` (`TauCeti.neg_one_ne_one_of_two_ne_zero`); together, `-1 ≠ 1` when `2` is a non-square.
 -/
 
 public section
@@ -87,6 +88,15 @@ theorem neg_pow_mul_neg_one_pow_sub_one (a : α) {n : ℕ} (hn : n ≠ 0) :
   rw [neg_pow', mul_assoc, ← pow_add, Odd.neg_one_pow ⟨n - 1, by omega⟩, mul_neg_one]
 
 end NegOnePow
+
+/-- A non-square is nonzero, since `0 = 0 * 0` is a square. -/
+theorem ne_zero_of_not_isSquare {M : Type*} [MulZeroClass M] {a : M} (h : ¬IsSquare a) : a ≠ 0 :=
+  fun ha ↦ h (ha ▸ IsSquare.zero)
+
+/-- If `2 ≠ 0`, then `-1 ≠ 1`: otherwise `2 = 1 + 1 = -1 + 1 = 0`. -/
+theorem neg_one_ne_one_of_two_ne_zero {R : Type*} [AddGroupWithOne R] (h : (2 : R) ≠ 0) :
+    (-1 : R) ≠ 1 :=
+  fun h₁ ↦ h (by rw [← one_add_one_eq_two]; nth_rw 1 [← h₁]; exact neg_add_cancel 1)
 
 end TauCeti
 
