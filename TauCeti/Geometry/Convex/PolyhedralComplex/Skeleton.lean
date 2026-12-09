@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 
+import TauCeti.Analysis.Convex.Polyhedron.Facet
+
 /-!
 # Codimension skeleta and local isolation
 
@@ -62,6 +64,19 @@ theorem mem_cells_codimensionGE {C : FinitePolyhedralComplex h} {k : ℕ} {P : S
       Module.finrank ℝ (affineSpan ℝ P).direction + k ≤ Module.finrank ℝ V := by
   classical
   simp [codimensionGE]
+
+/-- The intrinsic frontier of a cell in the codimension-`k` skeleton is in the next skeleton. -/
+theorem intrinsicFrontier_subset_support_codimensionGE_succ (C : FinitePolyhedralComplex h)
+    {k : ℕ} {P : Set V}
+    (hP : P ∈ (C.codimensionGE k).cells) :
+    intrinsicFrontier ℝ P ⊆ (C.codimensionGE (k + 1)).support := by
+  have := h.finiteDimensional
+  obtain ⟨hPC, hdim⟩ := mem_cells_codimensionGE.mp hP
+  intro p hp
+  obtain ⟨F, hF, hpF, hFdim⟩ := (C.isConvexPolyhedron hPC).exists_facet_of_mem_intrinsicFrontier hp
+  have hFC := C.face_closed P hPC F ⟨⟨p, hpF⟩, hF⟩
+  rw [direction_affineSpan] at hdim
+  exact subset_support (mem_cells_codimensionGE.mpr ⟨hFC, by rw [direction_affineSpan]; omega⟩) hpF
 
 /-- The codimension bound zero retains the entire complex. -/
 @[simp]

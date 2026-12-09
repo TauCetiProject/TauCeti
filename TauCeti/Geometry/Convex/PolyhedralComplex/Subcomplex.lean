@@ -63,6 +63,27 @@ theorem generatedSubcomplex_isSubcomplex (C : FinitePolyhedralComplex h)
     (S : Set (Set V)) : (C.generatedSubcomplex S).IsSubcomplex C :=
   isSubcomplex_iff.mpr fun _ hP => (mem_cells_generatedSubcomplex.mp hP).1
 
+/-- The subcomplex consisting of the walls and all of their nonempty faces. -/
+noncomputable def wallSubcomplex (C : FinitePolyhedralComplex h) : FinitePolyhedralComplex h :=
+  C.generatedSubcomplex C.walls
+
+/-- A cell is in the wall subcomplex exactly when it is contained in a wall. -/
+@[simp]
+theorem mem_cells_wallSubcomplex (C : FinitePolyhedralComplex h) {P : Set V} :
+    P ∈ C.wallSubcomplex.cells ↔ P ∈ C.cells ∧ ∃ W ∈ C.walls, P ⊆ W := by
+  simp only [wallSubcomplex, mem_cells_generatedSubcomplex, Finset.mem_coe]
+  exact and_congr_right fun _ => ⟨fun ⟨W, _, hW, hPW⟩ => ⟨W, hW, hPW⟩,
+    fun ⟨W, hW, hPW⟩ => ⟨W, (mem_cellsOfCodimension.mp hW).1, hW, hPW⟩⟩
+
+/-- Generating the subcomplex from the walls retains exactly the original walls. -/
+@[simp]
+theorem walls_wallSubcomplex (C : FinitePolyhedralComplex h) :
+    C.wallSubcomplex.walls = C.walls := by
+  ext P
+  simp only [mem_cellsOfCodimension, mem_cells_wallSubcomplex]
+  exact ⟨fun ⟨⟨hP, _⟩, hd⟩ => ⟨hP, hd⟩, fun hP =>
+    ⟨⟨hP.1, P, hP, Set.Subset.rfl⟩, hP.2⟩⟩
+
 /-- Every chosen ambient cell is retained by generation. -/
 theorem mem_cells_generatedSubcomplex_of_mem {C : FinitePolyhedralComplex h}
     {S : Set (Set V)} {P : Set V} (hP : P ∈ C.cells) (hPS : P ∈ S) :
