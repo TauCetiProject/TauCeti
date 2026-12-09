@@ -116,7 +116,7 @@ theorem orbitHom_mk_one :
     orbitHom ν ((1 : G) : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) =
       (objOf I G ν).back := by
   rw [orbitHom_mk, map_one, one_apply_eq_self]
-  exact (ActionCategory.coe_back _).symm
+  exact ((ActionCategory.objEquiv G _).symm_apply_apply _).symm
 
 /-- The orbit map sends the coset of `g` to `g` acting on the image of the base point. -/
 theorem orbitHom_mk_eq_smul (g : G) :
