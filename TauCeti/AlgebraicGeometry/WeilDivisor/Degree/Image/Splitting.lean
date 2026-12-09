@@ -14,8 +14,9 @@ public import TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting
 This file gives the weight-one counterparts of the general degree-image and degree-quotient
 results of `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Image.Basic`, using the splitting theory of
 `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Splitting`. These corollaries specialise to a
-weight-one base point: the range statement is derived from the general degree-image API, while
-the quotient equivalence keeps the explicit inverse supplied by the splitting section.
+weight-one base point: the range statement is derived from the general degree-image API, and the
+inverse of `classGroupQuotientPicZeroEquivInt` at a weight-one base point is computed explicitly
+as `n ↦ [n • x₀]` using the splitting section.
 
 `TauCeti.AlgebraicGeometry.WeilDivisor.Degree.Image.Basic` computes the image of the descended
 weighted degree unconditionally,
@@ -58,9 +59,7 @@ lemma weightedDegreeClass_range_eq_top_of_weight_one (w : X → ℤ) (h : S.IsWe
 
 /-- **The degree quotient at a weight-one base point.** With a weight-one base point the degree
 section `n ↦ n • [x₀]` is a right inverse of the descended weighted degree, so the inverse of
-`classGroupQuotientPicZeroEquivInt : Cl(X) ⧸ Pic⁰ ≃+ ℤ` sends `n` to the class of `n • [x₀]`.
-Together with the splitting `classGroupAddEquivPicZeroProdInt : Cl(X) ≃+ picZero × ℤ` this
-exhibits the degree as the projection to the `ℤ` factor. -/
+`classGroupQuotientPicZeroEquivInt : Cl(X) ⧸ Pic⁰ ≃+ ℤ` sends `n` to the class of `n • [x₀]`. -/
 lemma classGroupQuotientPicZeroEquivInt_symm_apply_of_weight_one (w : X → ℤ)
     (h : S.IsWeightedDegreeZero w) {x₀ : X} (hx₀ : w x₀ = 1) (n : ℤ) :
     (S.classGroupQuotientPicZeroEquivInt w h (S.weightedDegreeClass_surjective w h hx₀)).symm n =

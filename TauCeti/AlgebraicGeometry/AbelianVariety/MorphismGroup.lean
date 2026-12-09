@@ -88,8 +88,9 @@ homomorphism. -/
 /-- The underlying morphism over `Spec K` of a homomorphism of abelian varieties is the underlying
 morphism of the corresponding commutative-group-object homomorphism. -/
 private lemma toOverHom_eq_homMulEquiv (f : A ⟶ B) :
-    toOverHom f = (homMulEquiv A B f).hom.hom :=
-  toOverHom_eq_forget₂Grp_map f
+    toOverHom f = (homMulEquiv A B f).hom.hom := by
+  rw [homMulEquiv_apply]
+  exact toOverHom_eq_forget₂Grp_map f
 
 /-- The underlying morphism over `Spec K` sends the product of two homomorphisms to the pointwise
 product. -/

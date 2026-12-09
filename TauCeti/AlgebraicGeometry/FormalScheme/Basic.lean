@@ -407,14 +407,18 @@ theorem forgetToLocallyRingedSpace_map_ofSchemeSpecIso_inv (R : Type u) [CommRin
     forgetToLocallyRingedSpace.map (ofSchemeSpecIso R).inv =
       (Spf.discreteIsoSpec R).hom := (rfl)
 
-/-- Every affine open of an ordinary scheme `X` is an affine formal open of `ofScheme.obj X`. -/
-theorem isAffineOpen_ofScheme {X : Scheme.{u}} {U : X.Opens}
-    (hU : AlgebraicGeometry.IsAffineOpen U) : (ofScheme.obj X).IsAffineOpen U := by
-  let R : Type u := X.presheaf.obj (op U)
-  let _ : TopologicalSpace R := ⊥; have : DiscreteTopology R := ⟨rfl⟩
-  exact ((ofScheme.obj X).isAffineOpen_iff U).mpr ⟨R, inferInstance, ⊥, inferInstance,
-    inferInstance, ⟨Scheme.forgetToLocallyRingedSpace.mapIso hU.isoSpec ≪≫
-      (Spf.discreteIsoSpec R).symm⟩⟩
+/-- Every affine open of an ordinary scheme `X` is an affine formal open of `X` regarded as a
+formal scheme, `ofScheme.obj X = X.toFormalScheme` (`ofScheme_obj`). -/
+theorem _root_.AlgebraicGeometry.IsAffineOpen.isAffineOpen_toFormalScheme {X : Scheme.{u}}
+    {U : X.Opens} (hU : AlgebraicGeometry.IsAffineOpen U) : X.toFormalScheme.IsAffineOpen U := by
+  have h : (ofScheme.obj X).IsAffineOpen U := by
+    let R : Type u := X.presheaf.obj (op U)
+    let _ : TopologicalSpace R := ⊥; have : DiscreteTopology R := ⟨rfl⟩
+    exact ((ofScheme.obj X).isAffineOpen_iff U).mpr ⟨R, inferInstance, ⊥, inferInstance,
+      inferInstance, ⟨Scheme.forgetToLocallyRingedSpace.mapIso hU.isoSpec ≪≫
+        (Spf.discreteIsoSpec R).symm⟩⟩
+  -- `ofScheme_obj` holds by `rfl`, and the rewrite is blocked by the dependence of `U` on `X`
+  exact h
 
 /-- Viewing schemes as formal schemes does not change their morphisms. -/
 noncomputable def fullyFaithfulOfScheme : ofScheme.FullyFaithful where

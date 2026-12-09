@@ -289,11 +289,11 @@ noetherian scheme (EGA I, Ch. I, 10.4.2). -/
 @[simp]
 theorem isLocallyNoetherian_toFormalScheme_iff (X : Scheme.{u}) :
     X.toFormalScheme.IsLocallyNoetherian ↔ AlgebraicGeometry.IsLocallyNoetherian X := by
-  refine ⟨fun _ ↦ ⟨fun U ↦ IsAffineOpen.isNoetherianRing (X := X.toFormalScheme)
-    (isAffineOpen_ofScheme U.property)⟩, fun _ ↦ ⟨fun x ↦ ?_⟩⟩
+  refine ⟨fun _ ↦ ⟨fun U ↦ U.property.isAffineOpen_toFormalScheme.isNoetherianRing⟩,
+    fun _ ↦ ⟨fun x ↦ ?_⟩⟩
   obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
   obtain ⟨B, _, _, _, _, f, hf, hrange⟩ :=
-    (isAffineOpen_def X.toFormalScheme U).mp (isAffineOpen_ofScheme hU)
+    (isAffineOpen_def X.toFormalScheme U).mp hU.isAffineOpen_toFormalScheme
   -- the sections of `X.toFormalScheme` over `U` are `Γ(X, U)`, a noetherian ring
   have : IsNoetherianRing (X.toFormalScheme.presheaf.obj (op U)) :=
     IsLocallyNoetherian.component_noetherian ⟨U, hU⟩

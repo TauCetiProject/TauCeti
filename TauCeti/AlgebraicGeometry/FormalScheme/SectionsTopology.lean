@@ -561,12 +561,12 @@ section SpecialCasesAndOpenTopology
 /-- Over an affine open `U` of a scheme `X`, `(ofScheme.obj X).sectionsTopology U _` is discrete. -/
 theorem sectionsTopology_ofScheme {X : Scheme.{u}} {U : X.Opens}
     (hU : AlgebraicGeometry.IsAffineOpen U) :
-    (ofScheme.obj X).sectionsTopology U (isAffineOpen_ofScheme hU) = ⊥ := by
+    (ofScheme.obj X).sectionsTopology U hU.isAffineOpen_toFormalScheme = ⊥ := by
   let R : Type u := X.presheaf.obj (op U)
   let _ : TopologicalSpace R := ⊥; have : DiscreteTopology R := ⟨rfl⟩
   let e : (ofScheme.obj X).toLocallyRingedSpace.restrict U.isOpenEmbedding ≅ Spf R :=
     Scheme.forgetToLocallyRingedSpace.mapIso hU.isoSpec ≪≫ (Spf.discreteIsoSpec R).symm
-  exact (sectionsTopology_eq_induced (ofScheme.obj X) U (isAffineOpen_ofScheme hU) e).trans
+  exact (sectionsTopology_eq_induced (ofScheme.obj X) U hU.isAffineOpen_toFormalScheme e).trans
     (TauCeti.induced_bot_of_injective
       (ConcreteCategory.bijective_of_isIso (chartSectionsIso (ofScheme.obj X) U e).hom).injective)
 
