@@ -178,7 +178,8 @@ private theorem neg_fderiv_mul_primitive_nonneg {a' b' : ℝ} (ha' : a ≤ a') (
       have hτΨ := hκΨ w (by linarith) τ (by linarith) (by linarith)
       nlinarith [tent_nonneg a' b' τ]
 
-/-- The integrand is nonnegative when the curl is nonnegative where `G > a ≤ a'`. -/
+/-- The integrand is nonnegative when `a ≤ a'`, `b' ≤ b`, the curl is nonnegative where `G > a`,
+and `Ψ(x) ∂ₛκ(w) ≤ 0` for `x` in the band `(a, b)` and `G w > a`. -/
 private theorem imIntegrand_nonneg {a' b' : ℝ} (ha' : a ≤ a') (hb' : b' ≤ b)
     (hcurl : ∀ w, a < G w → 0 ≤ fderiv ℝ θt w 1 - fderiv ℝ θs w I)
     (hκΨ : ∀ w, a < G w → ∀ x, a < x → x < b → Ψ x * fderiv ℝ κ w 1 ≤ 0) (w : ℂ) :
