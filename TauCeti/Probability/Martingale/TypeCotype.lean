@@ -22,15 +22,18 @@ the initial value `f 0` and the differences `f (j + 1) - f j`, `j < N`. A Banach
 
 By design, the predicates `TauCeti.MartingaleTypeBound` and `TauCeti.MartingaleCotypeBound` test
 only martingales on finite probability spaces. Hytönen–van Neerven–Veraar–Weis define martingale
-type and cotype through general `Lᵖ` martingale difference sequences; the two notions agree by an
-approximation argument that this file does not prove.
+type and cotype `p` through general `Lᵖ` martingale difference sequences, with a single exponent.
+For equal inner and outer exponents (`r = t` for type, `r = q` for cotype) that notion agrees with
+these predicates by an approximation argument; for `r` different from the inner exponent the
+comparison also needs the change-of-exponent theorem. This file proves neither.
 
 The exponents are meant to be positive (the type and cotype theory uses exponents at least `1`),
 and the space is meant to be complete. As usual, the definitions accept every real exponent and
 every normed space, and the theorems carry the hypotheses they need. On an incomplete space,
 Mathlib's conditional expectation of a function that is not measurable for the smaller σ-algebra
-is `0`, so `MeasureTheory.Martingale` admits fewer sequences and the predicates are only junk
-values there.
+is `0`, so `MeasureTheory.Martingale` tests a different class of sequences, including some that
+are not genuine martingales and excluding some that are; the predicates are only junk values
+there.
 
 We prove the elementary facts about these notions:
 
@@ -65,7 +68,7 @@ We prove the elementary facts about these notions:
   and outer exponents, the constants of a nontrivial space are at least `1`.
 * `MeasureTheory.Martingale.eLpNorm_jumpNorm_two`: for a square-integrable Hilbert-valued
   martingale, the `L²` norm of the jump norm with exponent `2` equals the `L²` norm of the terminal
-  value.
+  value; `MeasureTheory.Martingale.eLpNorm_jumpNorm_two_of_finite` is the case of a finite space.
 * `TauCeti.martingaleTypeBound_two`, `TauCeti.martingaleCotypeBound_two`: a Hilbert space has
   martingale type and cotype `2` with constant `1`.
 
@@ -160,7 +163,8 @@ theorem eLpNorm_jumpNorm_le_of_exponent_le [MeasurableSpace Ω] {μ : Measure Ω
 The exponents are meant to be positive and `X` complete. For `r ≤ 0` both sides are
 `eLpNorm _ 0 _ = 0`, so the predicate holds trivially. For an incomplete `X`, `Martingale` uses
 Mathlib's conditional expectation, which is `0` there off the measurable case, so the predicate
-tests fewer martingales and is only a junk value. Theorems about it assume what they need. -/
+tests a different class of sequences, including some that are not genuine martingales and
+excluding some that are, and is only a junk value. Theorems about it assume what they need. -/
 def MartingaleTypeBound (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X] (t r : ℝ)
     (C : ℝ≥0) : Prop :=
   ∀ (S : Type) [Fintype S] [a : MeasurableSpace S] (ν : Measure S) [IsProbabilityMeasure ν]
@@ -173,7 +177,8 @@ def MartingaleTypeBound (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X] (
 The exponents are meant to be positive and `X` complete. For `r ≤ 0` both sides are
 `eLpNorm _ 0 _ = 0`, so the predicate holds trivially. For an incomplete `X`, `Martingale` uses
 Mathlib's conditional expectation, which is `0` there off the measurable case, so the predicate
-tests fewer martingales and is only a junk value. Theorems about it assume what they need. -/
+tests a different class of sequences, including some that are not genuine martingales and
+excluding some that are, and is only a junk value. Theorems about it assume what they need. -/
 def MartingaleCotypeBound (X : Type*) [NormedAddCommGroup X] [NormedSpace ℝ X] (q r : ℝ)
     (C : ℝ≥0) : Prop :=
   ∀ (S : Type) [Fintype S] [a : MeasurableSpace S] (ν : Measure S) [IsProbabilityMeasure ν]
@@ -309,22 +314,29 @@ theorem _root_.MeasureTheory.Martingale.eLpNorm_jumpNorm_two [MeasurableSpace Ω
           (eLpNorm_two_sq_eq_lintegral (hdiff j hj).aestronglyMeasurable).symm)
     _ = eLpNorm (f n) 2 μ ^ 2 := (hf.eLpNorm_sq_eq_add_sum 𝕜 hf₂).symm
 
+include 𝕜 in
+/-- **Parseval for martingales on a finite space.** For a martingale with values in a Hilbert space
+over `𝕜` on a finite space with a finite measure, the `L²` norm of the jump norm with exponent `2`
+equals the `L²` norm of the terminal value. -/
+theorem _root_.MeasureTheory.Martingale.eLpNorm_jumpNorm_two_of_finite {S : Type*} [Finite S]
+    [a : MeasurableSpace S] {ν : Measure S} [IsFiniteMeasure ν] {F : Filtration ℕ a}
+    {f : ℕ → S → H} (hf : Martingale f F ν) (n : ℕ) :
+    eLpNorm (jumpNorm f n 2) 2 ν = eLpNorm (f n) 2 ν :=
+  hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦ memLp_iff.2 <|
+    eLpNorm_lt_top_of_finite ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable
+
 variable (H) in
 include 𝕜 in
 /-- A Hilbert space over `𝕜` has martingale type `2` with outer exponent `2` and constant `1`. -/
-theorem martingaleTypeBound_two : MartingaleTypeBound H 2 2 1 := by
-  intro S _ _ ν _ F f hf n
-  rw [ENNReal.ofReal_ofNat, ENNReal.coe_one, one_mul, hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦
-    eLpNorm_lt_top_of_finite ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable]
+theorem martingaleTypeBound_two : MartingaleTypeBound H 2 2 1 := fun _ _ _ _ _ _ _ hf n ↦ by
+  rw [ENNReal.ofReal_ofNat, ENNReal.coe_one, one_mul, hf.eLpNorm_jumpNorm_two_of_finite 𝕜 n]
 
 variable (H) in
 include 𝕜 in
 /-- A Hilbert space over `𝕜` has martingale cotype `2` with outer exponent `2` and constant
 `1`. -/
-theorem martingaleCotypeBound_two : MartingaleCotypeBound H 2 2 1 := by
-  intro S _ _ ν _ F f hf n
-  rw [ENNReal.ofReal_ofNat, ENNReal.coe_one, one_mul, hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦
-    eLpNorm_lt_top_of_finite ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable]
+theorem martingaleCotypeBound_two : MartingaleCotypeBound H 2 2 1 := fun _ _ _ _ _ _ _ hf n ↦ by
+  rw [ENNReal.ofReal_ofNat, ENNReal.coe_one, one_mul, hf.eLpNorm_jumpNorm_two_of_finite 𝕜 n]
 
 end Hilbert
 
