@@ -93,6 +93,7 @@ private lemma exists_finite_measure_compl_biUnion_ball_le_of_forall_isOpen [Pseu
   obtain ⟨N, hN, hNfin⟩ :=
     ((eventually_ge_atTop N₀).and ((eventually_all_finite hfin).2 fun i _ => hlim i)).exists
   refine ⟨x '' Set.Iio N, (Set.finite_Iio N).image x, fun i hi' => ?_⟩
+  -- `Set.biUnion_image` leaves the unfolded body of `V N`; `change` folds it back.
   rw [Set.biUnion_image]
   change μ i (V N)ᶜ ≤ τ i
   by_cases hi : μ i (V N₀)ᶜ ≤ τ i
@@ -132,19 +133,20 @@ private lemma tsum_ofReal_exp_neg_add_mul_div_le {e B : ℝ} (he : 0 < e) (heB :
     linarith
   have hk (k : ℕ) : ENNReal.ofReal (Real.exp (-(L + (k + 1) * B) / e)) ≤
       ENNReal.ofReal (Real.exp (-L / e)) * 2⁻¹ ^ (k + 1) := by
-    have hsplit : -(L + (k + 1) * B) / e = -L / e + (k + 1 : ℕ) * (-B / e) := by
-      push_cast
-      ring
-    rw [hsplit, Real.exp_add, Real.exp_natCast_mul, ENNReal.ofReal_mul (Real.exp_pos _).le,
-      ENNReal.ofReal_pow (Real.exp_pos _).le]
-    gcongr
-    rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos]
-    exact ENNReal.ofReal_le_ofReal hhalf
+    have h : Real.exp (-(L + (k + 1) * B) / e) ≤ Real.exp (-L / e) * 2⁻¹ ^ (k + 1) :=
+      calc Real.exp (-(L + (k + 1) * B) / e)
+          = Real.exp (-L / e) * Real.exp (-B / e) ^ (k + 1) := by
+            rw [← Real.exp_natCast_mul, ← Real.exp_add]
+            congr 1
+            push_cast
+            ring
+        _ ≤ Real.exp (-L / e) * 2⁻¹ ^ (k + 1) := by gcongr
+    simpa [ENNReal.ofReal_mul, ENNReal.ofReal_pow, ENNReal.inv_pow, Real.exp_nonneg] using
+      ENNReal.ofReal_le_ofReal h
   calc ∑' k : ℕ, ENNReal.ofReal (Real.exp (-(L + (k + 1) * B) / e))
       ≤ ∑' k : ℕ, ENNReal.ofReal (Real.exp (-L / e)) * 2⁻¹ ^ (k + 1) := tsum_le_tsum hk
     _ = ENNReal.ofReal (Real.exp (-L / e)) := by
-      rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric_add_one, ENNReal.one_sub_inv_two,
-        inv_inv, ENNReal.inv_mul_cancel (by norm_num) (by norm_num), mul_one]
+      simp [ENNReal.tsum_mul_left, ENNReal.tsum_geometric_add_one, ENNReal.inv_mul_cancel]
 
 /-- **A large deviation principle on a Polish space is exponentially tight.** Let `X` be Polish
 with measurable open sets, and `l` a filter coarser than the cofinite filter, for instance `atTop`
