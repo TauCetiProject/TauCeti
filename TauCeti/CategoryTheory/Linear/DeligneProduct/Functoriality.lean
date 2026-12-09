@@ -23,6 +23,11 @@ Two equivalences `e : C ≌ C'` and `e' : D ≌ D'` with `k`-linear functors ind
 `TauCeti.LinearTensor.congr k e e' : LinearTensor k C D ≌ LinearTensor k C' D'`, whose functor and
 inverse are the induced functors and whose unit and counit are the pure tensors of the units and
 counits of `e` and `e'`. Its functor is again `k`-linear.
+
+## References
+
+* B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), §2, pp. 14–15: additive
+  functors `Fᵢ : 𝒞ᵢ ⥤ 𝒟ᵢ` induce `⊗ Fᵢ : ⊗ 𝒞ᵢ ⥤ ⊗ 𝒟ᵢ`, acting on pure tensors factorwise.
 -/
 
 public section
