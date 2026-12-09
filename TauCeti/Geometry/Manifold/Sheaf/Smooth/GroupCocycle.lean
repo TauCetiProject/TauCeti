@@ -457,6 +457,42 @@ theorem contMDiffAdditivePresheaf.forget₂Iso_inv_app (W : (Opens (TopCat.of B)
     (contMDiffAdditivePresheaf.forget₂Iso IB IG B G).inv.app W = 𝟙 _ :=
   (rfl)
 
+/-- **`forget₂Iso` pointwise.** The section of `smoothSheafCommGroup`, read additively, that
+`TauCeti.contMDiffAdditivePresheaf.forget₂Iso` assigns to a section `f` takes the values of `f`.
+Not a simp lemma: `simp` cannot index its left-hand side, so use it with `rw`. -/
+theorem contMDiffAdditivePresheaf.toMul_forget₂Iso_hom_app_apply {W : Opens (TopCat.of B)}
+    (f : (contMDiffAdditivePresheaf IB IG ∞ B G).obj (op W)) (x : W) :
+    Additive.toMul (α := C^∞⟮IB, (W : Opens B); IG, G⟯)
+        ((contMDiffAdditivePresheaf.forget₂Iso IB IG B G).hom.app (op W) f) x =
+      eval f x :=
+  (rfl)
+
+/-- **The inverse of `forget₂Iso` pointwise.** The section of the presheaf of `ℤ`-modules of
+smooth functions that the inverse of `TauCeti.contMDiffAdditivePresheaf.forget₂Iso` assigns to a
+section `g` of `smoothSheafCommGroup`, read additively, takes the values of `g`. Not a simp lemma:
+`simp` cannot index its left-hand side, so use it with `rw`. -/
+theorem contMDiffAdditivePresheaf.eval_forget₂Iso_inv_app {W : Opens (TopCat.of B)}
+    (g : ((smoothSheafCommGroup IB IG B G).obj ⋙ commGroupAddCommGroupEquivalence.functor).obj
+      (op W)) (x : W) :
+    eval ((contMDiffAdditivePresheaf.forget₂Iso IB IG B G).inv.app (op W) g) x =
+      Additive.toMul (α := C^∞⟮IB, (W : Opens B); IG, G⟯) g x :=
+  (rfl)
+
+/-- A section `g` of `smoothSheafCommGroup`, read additively, is the image under
+`TauCeti.contMDiffAdditivePresheaf.forget₂Iso` of a section `f` exactly when they take the same
+values. This discharges the coordinate hypotheses of
+`TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv_toHomology` and
+`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_mk` pointwise. -/
+theorem contMDiffAdditivePresheaf.eq_forget₂Iso_hom_app_iff {W : Opens (TopCat.of B)}
+    (g : ((smoothSheafCommGroup IB IG B G).obj ⋙ commGroupAddCommGroupEquivalence.functor).obj
+      (op W))
+    (f : (contMDiffAdditivePresheaf IB IG ∞ B G).obj (op W)) :
+    g = (contMDiffAdditivePresheaf.forget₂Iso IB IG B G).hom.app (op W) f ↔
+      ∀ x, Additive.toMul (α := C^∞⟮IB, (W : Opens B); IG, G⟯) g x = eval f x :=
+  ⟨fun h x ↦ h ▸ toMul_forget₂Iso_hom_app_apply f x, fun h ↦
+    Additive.toMul.injective (α := C^∞⟮IB, (W : Opens B); IG, G⟯)
+      (ContMDiffMap.ext fun x ↦ (h x).trans (toMul_forget₂Iso_hom_app_apply f x).symm)⟩
+
 variable (U) in
 /-- The isomorphism of Čech cycles underlying
 `TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv`. -/
