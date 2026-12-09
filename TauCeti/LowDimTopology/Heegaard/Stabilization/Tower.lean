@@ -22,13 +22,14 @@ that the identifications respect everything that enters the correction term `d(Y
 
 * **Gradings.** The three identifications have degree zero
   (`TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_minusHomologyStabilizeEquiv` and
-  its two siblings): they are induced by identifications of chain groups of degree zero. So are
-  their inverses (`LinearMap.IsHomogeneous.linearEquiv_mem_piece_iff`), so a class has degree `q`
-  exactly when its image does.
-* **The map `HF^∞ → HF⁺`.** The identifications of `HF^∞` and `HF⁺` commute with the maps
-  `HF^∞ → HF⁺` of the two diagrams
-  (`TauCeti.HeegaardRegionSystem.infinityToPlus_infinityHomologyStabilizeEquiv`), so the
-  identification of `HF⁺` carries the image of `HF^∞(D)` onto that of `HF^∞(D')`.
+  its two siblings): they are induced by identifications of chain groups of degree zero
+  (`TauCeti.InternalGrading.isHomogeneous_homologyEquiv`). So are their inverses
+  (`LinearMap.IsHomogeneous.linearEquiv_mem_piece_iff`), so a class has degree `q` exactly when
+  its image does.
+* **The map `HF^∞ → HF⁺`.** The identification of `HF⁺` carries the image of `HF^∞(D)` onto that
+  of `HF^∞(D')`
+  (`TauCeti.HeegaardRegionSystem.plusHomologyStabilizeEquiv_mem_range_infinityToPlus_iff`, in
+  `TauCeti.LowDimTopology.Heegaard.Stabilization.Flavor`).
 * **The `ε`-classes.** The identification of `HF⁺` intertwines the projections onto the summands
   of corresponding `ε`-classes
   (`TauCeti.HeegaardRegionSystem.plusHomologyProjection_plusHomologyStabilizeEquiv`), so it
@@ -38,7 +39,7 @@ that the identifications respect everything that enters the correction term `d(Y
   (`TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerDegrees_stabilize`), and so are the tower
   degrees of each `ε`-class
   (`TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerDegrees_stabilize`). The bottoms of
-  the towers are therefore unchanged
+  the towers depend only on the tower degrees, so they are unchanged
   (`TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerBottom_stabilize`,
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerBottom_stabilize`).
 
@@ -56,8 +57,6 @@ part of this file.
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_infinityHomologyStabilizeEquiv`,
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_plusHomologyStabilizeEquiv`: the
   identifications of `HF⁻`, `HF^∞` and `HF⁺` have degree zero.
-* `TauCeti.HeegaardRegionSystem.infinityToPlus_infinityHomologyStabilizeEquiv`: they commute with
-  `HF^∞ → HF⁺`.
 * `TauCeti.HeegaardRegionSystem.plusHomologyProjection_plusHomologyStabilizeEquiv`: the
   identification of `HF⁺` intertwines the projections onto the `ε`-class summands.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.towerDegrees_stabilize`,
@@ -94,38 +93,11 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint] (r₀ : Region)
   {χ : Region → ℤ} {hd : H.minusDifferential χ ∘ₗ H.minusDifferential χ = 0}
 
-/-! ### The map `HF^∞ → HF⁺` and the projections onto the summands -/
+/-! ### The projections onto the summands -/
 
 section Homology
 
-variable (hd)
-
-/-- **The identifications of `HF^∞` and `HF⁺` by stabilization commute with `HF^∞ → HF⁺`.** -/
-@[simp]
-theorem infinityToPlus_infinityHomologyStabilizeEquiv (b : H.infinityHomology χ hd) :
-    (H.stabilize r₀).infinityToPlus (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)
-        (H.infinityHomologyStabilizeEquiv r₀ hd b) =
-      H.plusHomologyStabilizeEquiv r₀ hd (H.infinityToPlus hd b) := by
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ b
-  rw [infinityHomologyStabilizeEquiv_mk, infinityToPlus_mk, infinityToPlus_mk,
-    plusHomologyStabilizeEquiv_mk]
-  congr 2
-  exact (stabilizePlusChainEquiv_mk _ _ _).symm
-
-variable {hd} in
-/-- A class of `HF⁺` lies in the image of `HF^∞` exactly when its image under the identification
-by stabilization lies in the image of `HF^∞` of the stabilized diagram. -/
-theorem plusHomologyStabilizeEquiv_mem_range_infinityToPlus_iff {y : H.plusHomology χ hd} :
-    H.plusHomologyStabilizeEquiv r₀ hd y ∈ LinearMap.range
-        ((H.stabilize r₀).infinityToPlus (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)) ↔
-      y ∈ LinearMap.range (H.infinityToPlus hd) := by
-  refine ⟨fun ⟨b', hb'⟩ => ⟨(H.infinityHomologyStabilizeEquiv r₀ hd).symm b', ?_⟩,
-    fun ⟨b, hb⟩ => ⟨H.infinityHomologyStabilizeEquiv r₀ hd b, by
-      rw [infinityToPlus_infinityHomologyStabilizeEquiv, hb]⟩⟩
-  apply (H.plusHomologyStabilizeEquiv r₀ hd).injective
-  rw [← infinityToPlus_infinityHomologyStabilizeEquiv, LinearEquiv.apply_symm_apply, hb']
-
-variable [DecidableEq H.EpsilonClass] [DecidableEq (H.stabilize r₀).EpsilonClass]
+variable (hd) [DecidableEq H.EpsilonClass] [DecidableEq (H.stabilize r₀).EpsilonClass]
 
 /-- **The identification of `HF⁺` by stabilization intertwines the projections onto the
 summands** of corresponding `ε`-classes. -/
@@ -173,17 +145,12 @@ are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_minusHomologyStabilizeEquiv :
     LinearMap.IsHomogeneous (H.minusHomologyStabilizeEquiv r₀ hd).toLinearMap
       (((isMaslovGrading_stabilize_iff r₀).mp h').minusHomologyGrading hd).piece
-      (h'.minusHomologyGrading (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)).piece 0 :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hy => by
-    obtain ⟨z, hz, rfl⟩ :=
-      ((isMaslovGrading_stabilize_iff r₀).mp h').mem_minusHomologyGrading_piece_iff.mp hy
-    rw [add_zero]
-    refine h'.mem_minusHomologyGrading_piece_iff.mpr ⟨⟨H.stabilizeChainEquiv (ZMod 2)[X] r₀ z,
-      LinearMap.map_mem_ker_of_comp_eq (H.stabilizeChainEquiv (ZMod 2)[X] r₀).toLinearMap
-        (H.minusDifferential_comp_stabilizeChainEquiv r₀).symm z.property⟩, ?_, ?_⟩
-    · simpa using (H.isHomogeneous_stabilizeChainEquiv_minusGradedPiece r₀ gr').map_mem hz
-    · rw [LinearEquiv.coe_toLinearMap, LinearMap.homologyπ_apply, LinearMap.homologyπ_apply,
-        minusHomologyStabilizeEquiv_mk]
+      (h'.minusHomologyGrading (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)).piece
+      0 := by
+  have hf := H.isHomogeneous_stabilizeChainEquiv_minusGradedPiece r₀ gr'
+  rw [← minusGrading_piece, ← minusGrading_piece] at hf
+  rw [minusHomologyStabilizeEquiv_def, minusHomologyGrading_def, minusHomologyGrading_def]
+  exact InternalGrading.isHomogeneous_homologyEquiv _ _ _ _ _ _ _ hf
 
 /-- **The identification of `HF^∞` by stabilization has degree zero**, when the original
 generators are graded by `x ↦ gr'(x ∪ {x₀})`. -/
@@ -191,36 +158,21 @@ theorem isHomogeneous_infinityHomologyStabilizeEquiv :
     LinearMap.IsHomogeneous (H.infinityHomologyStabilizeEquiv r₀ hd).toLinearMap
       (((isMaslovGrading_stabilize_iff r₀).mp h').infinityHomologyGrading hd).piece
       (h'.infinityHomologyGrading (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)).piece
-      0 :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hy => by
-    obtain ⟨z, hz, rfl⟩ :=
-      ((isMaslovGrading_stabilize_iff r₀).mp h').mem_infinityHomologyGrading_piece_iff.mp hy
-    rw [add_zero]
-    refine h'.mem_infinityHomologyGrading_piece_iff.mpr
-      ⟨⟨H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀ z, LinearMap.map_mem_ker_of_comp_eq
-        ((H.stabilizeChainEquiv (ZMod 2)[T;T⁻¹] r₀).restrictScalars (ZMod 2)[X]).toLinearMap
-        (H.restrictScalars_infinityDifferential_comp_stabilizeChainEquiv r₀).symm z.property⟩,
-        ?_, ?_⟩
-    · simpa using (H.isHomogeneous_stabilizeChainEquiv_infinityGradedPiece r₀ gr').map_mem hz
-    · rw [LinearEquiv.coe_toLinearMap, LinearMap.homologyπ_apply, LinearMap.homologyπ_apply,
-        infinityHomologyStabilizeEquiv_mk]
+      0 := by
+  have hf := H.isHomogeneous_stabilizeChainEquiv_infinityGradedPiece r₀ gr'
+  rw [← infinityGrading_piece, ← infinityGrading_piece] at hf
+  rw [infinityHomologyStabilizeEquiv_def, infinityHomologyGrading_def, infinityHomologyGrading_def]
+  exact InternalGrading.isHomogeneous_homologyEquiv _ _ _ _ _ _ _ (hf.restrictScalars (ZMod 2)[X])
 
 /-- **The identification of `HF⁺` by stabilization has degree zero**, when the original generators
 are graded by `x ↦ gr'(x ∪ {x₀})`. -/
 theorem isHomogeneous_plusHomologyStabilizeEquiv :
     LinearMap.IsHomogeneous (H.plusHomologyStabilizeEquiv r₀ hd).toLinearMap
       (((isMaslovGrading_stabilize_iff r₀).mp h').plusHomologyGrading hd).piece
-      (h'.plusHomologyGrading (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)).piece 0 :=
-  LinearMap.isHomogeneous_def.2 fun _ _ hy => by
-    obtain ⟨z, hz, rfl⟩ :=
-      ((isMaslovGrading_stabilize_iff r₀).mp h').mem_plusHomologyGrading_piece_iff.mp hy
-    rw [add_zero]
-    refine h'.mem_plusHomologyGrading_piece_iff.mpr ⟨⟨H.stabilizePlusChainEquiv r₀ z,
-      LinearMap.map_mem_ker_of_comp_eq (H.stabilizePlusChainEquiv r₀).toLinearMap
-        (H.plusDifferential_comp_stabilizePlusChainEquiv r₀).symm z.property⟩, ?_, ?_⟩
-    · simpa using (H.isHomogeneous_stabilizePlusChainEquiv r₀ gr').map_mem hz
-    · rw [LinearEquiv.coe_toLinearMap, LinearMap.homologyπ_apply, LinearMap.homologyπ_apply,
-        plusHomologyStabilizeEquiv_mk]
+      (h'.plusHomologyGrading (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)).piece 0 := by
+  rw [plusHomologyStabilizeEquiv_def, plusHomologyGrading_def, plusHomologyGrading_def]
+  exact InternalGrading.isHomogeneous_homologyEquiv _ _ _ _ _ _ _
+    (H.isHomogeneous_stabilizePlusChainEquiv r₀ gr')
 
 /-- **Stabilization does not change the tower degrees**: the tower degrees of the stabilized
 diagram for a Maslov grading `gr'` are those of the original diagram for `x ↦ gr'(x ∪ {x₀})`. -/
@@ -239,16 +191,8 @@ stabilized diagram for a Maslov grading `gr'` is that of the original diagram fo
 `x ↦ gr'(x ∪ {x₀})`. -/
 theorem towerBottom_stabilize :
     h'.towerBottom (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd) =
-      ((isMaslovGrading_stabilize_iff r₀).mp h').towerBottom hd := by
-  have h := (isMaslovGrading_stabilize_iff r₀).mp h'
-  by_cases hne : (h.towerDegrees hd).Nonempty
-  · exact h'.towerBottom_eq_of_isLeast
-      (h'.towerDegrees_stabilize r₀ ▸ h.isLeast_towerBottom hne)
-  · -- Neither image of `HF^∞` meets a nonzero class, and both bottoms are `0` by convention.
-    have hne' := h'.towerDegrees_stabilize (hd := hd) r₀ ▸ hne
-    rw [h.towerBottom_eq_zero_of_range_eq_bot (not_not.mp (mt h.towerDegrees_nonempty_iff.mpr hne)),
-      h'.towerBottom_eq_zero_of_range_eq_bot
-        (not_not.mp (mt h'.towerDegrees_nonempty_iff.mpr hne'))]
+      ((isMaslovGrading_stabilize_iff r₀).mp h').towerBottom hd :=
+  (towerBottom_eq_of_towerDegrees_eq _ _ (h'.towerDegrees_stabilize r₀).symm).symm
 
 variable [DecidableEq H.EpsilonClass] [DecidableEq (H.stabilize r₀).EpsilonClass]
 
@@ -272,17 +216,9 @@ that of `c` for `x ↦ gr'(x ∪ {x₀})`. -/
 theorem epsilonTowerBottom_stabilize (c : H.EpsilonClass) :
     h'.epsilonTowerBottom (H.minusDifferential_stabilize_comp_self_eq_zero r₀ hd)
         (H.stabilizeEpsilonClassEquiv r₀ c) =
-      ((isMaslovGrading_stabilize_iff r₀).mp h').epsilonTowerBottom hd c := by
-  have h := (isMaslovGrading_stabilize_iff r₀).mp h'
-  by_cases hne : (h.epsilonTowerDegrees hd c).Nonempty
-  · exact h'.epsilonTowerBottom_eq_of_isLeast
-      (h'.epsilonTowerDegrees_stabilize r₀ c ▸ h.isLeast_epsilonTowerBottom hne)
-  · -- Neither image of `HF^∞` meets the summand, and both bottoms are `0` by convention.
-    have hne' := h'.epsilonTowerDegrees_stabilize (hd := hd) r₀ c ▸ hne
-    rw [h.epsilonTowerBottom_eq_zero_of_inf_eq_bot
-        (not_not.mp (mt (h.epsilonTowerDegrees_nonempty_iff c).mpr hne)),
-      h'.epsilonTowerBottom_eq_zero_of_inf_eq_bot
-        (not_not.mp (mt (h'.epsilonTowerDegrees_nonempty_iff _).mpr hne'))]
+      ((isMaslovGrading_stabilize_iff r₀).mp h').epsilonTowerBottom hd c :=
+  (epsilonTowerBottom_eq_of_epsilonTowerDegrees_eq _ _
+    (h'.epsilonTowerDegrees_stabilize r₀ c).symm).symm
 
 end IsMaslovGrading
 
