@@ -97,6 +97,11 @@ def toContinuousLinearMap (φ : A →⋆ₙₐ[ℂ] B) : A →L[ℂ] B :=
 theorem coe_toContinuousLinearMap (φ : A →⋆ₙₐ[ℂ] B) : ⇑φ.toContinuousLinearMap = φ :=
   (rfl)
 
+/-- The zero nonunital star algebra homomorphism gives the zero continuous linear map. -/
+@[simp] theorem toContinuousLinearMap_zero : (0 : A →⋆ₙₐ[ℂ] B).toContinuousLinearMap = 0 := by
+  ext a
+  simp only [coe_toContinuousLinearMap, _root_.zero_apply, zero_apply]
+
 /-- A `⋆`-homomorphism between C⋆-algebras has norm at most `1` as a continuous linear map. -/
 theorem norm_toContinuousLinearMap_le (φ : A →⋆ₙₐ[ℂ] B) : ‖φ.toContinuousLinearMap‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
@@ -108,7 +113,7 @@ namespace StarAlgEquiv
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
 
 /-- A star-algebra equivalence between C⋆-algebras preserves the extended norm. -/
-theorem eNorm_map {F : Type*} [EquivLike F A B] [NonUnitalAlgEquivClass F ℂ A B]
+theorem eNorm_map {F : Type*} [EquivLike F A B] [AlgEquivClass F ℂ A B]
     [StarHomClass F A B] (φ : F) (a : A) : ‖φ a‖ₑ = ‖a‖ₑ := by
   simp only [eNorm_eq_nnNorm, StarAlgEquiv.nnNorm_map]
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Basic
+public import TauCeti.Algebra.Homology.DG.Twisted.Invertible
 
 /-!
 # Morphisms of continuation systems and cofinal reindexing
@@ -31,6 +32,13 @@ parametrized cocycles. The Viterbo transfer of an exact embedding of Liouville d
 direct limit of such a morphism, from the system of the larger domain to a reindexing of that of
 the smaller one.
 
+A family of bijections `e i : S.P i ≃ S'.P i` of the generators carrying the gradings, the
+twisting cocycles and the continuation cocycles of `S` to those of `S'` is a morphism by its
+permutation matrices (`TauCeti.ContinuationSystem.homOfEquiv`), with the morphism of the inverse
+bijections (`TauCeti.ContinuationSystem.homOfEquivSymm`) as its inverse, so it induces
+isomorphisms of cohomology functors
+(`TauCeti.ContinuationSystem.homologyIsoOfEquiv`).
+
 A continuation system over `ι'` restricts along a monotone map `f : ι →o ι'`
 (`TauCeti.ContinuationSystem.comap`), with cohomology functors the composites with `f`. When
 `f` is **inflationary**, `i ≤ f i`, the continuation cocycles `ν (i ≤ f i)` form a morphism
@@ -49,6 +57,11 @@ computed along any cofinal sequence of slopes.
   continuation systems over `ι`.
 * `TauCeti.ContinuationSystem.homologyMap`: the natural transformation of cohomology functors
   induced by a morphism.
+* `TauCeti.ContinuationSystem.homOfEquiv`: the morphism of a family of bijections of the
+  generators preserving all the data.
+* `TauCeti.ContinuationSystem.homOfEquivSymm`: the morphism of the inverse bijections.
+* `TauCeti.ContinuationSystem.homologyIsoOfEquiv`: the isomorphism of cohomology functors it
+  induces.
 * `TauCeti.ContinuationSystem.comap`: the restriction of a continuation system along a monotone
   map.
 * `TauCeti.ContinuationSystem.colimitPreComap`: the comparison of the direct limit of a restriction
@@ -173,6 +186,15 @@ theorem hom_ext {φ ψ : S ⟶ S'} (hσ : ∀ i, φ.σ i = ψ.σ i) : φ = ψ :=
 theorem id_σ (i : ι) : Hom.σ (𝟙 S) i = ContinuationCocycle.refl h.map_one_eq_zero (S.m i) :=
   Hom.id_σ i
 
+/-- **The squares of the identity morphism commute on the nose**: they are joined by a
+parametrized cocycle with vanishing entries. -/
+theorem exists_parametrizedCocycle_id_comm {i j : ι} (hij : i ≤ j) :
+    ∃ η : ParametrizedCocycle ((S.ν hij).comp h ((𝟙 S : S ⟶ S).σ j))
+      (((𝟙 S : S ⟶ S).σ i).comp h (S.ν hij)), η.h = 0 :=
+  ⟨ParametrizedCocycle.ofEq (by
+    rw [id_σ, id_σ, ContinuationCocycle.comp_refl, ContinuationCocycle.refl_comp]),
+    ParametrizedCocycle.ofEq_h _⟩
+
 @[simp]
 theorem comp_σ (φ : S ⟶ S') (ψ : S' ⟶ S'') (i : ι) :
     Hom.σ (φ ≫ ψ) i = (φ.σ i).comp h (ψ.σ i) :=
@@ -248,6 +270,91 @@ theorem isIso_homologyMap (φ : S ⟶ S') (ψ : S' ⟶ S)
     rw [← homologyMap_comp, homologyMap_eq_of_nonempty (ψ := 𝟙 S') (by simpa using hψφ) hM,
       homologyMap_id]⟩
 
+/-! ### Bijections of the generators -/
+
+section Equiv
+
+variable (e : ∀ i, S.P i ≃ S'.P i) (hind : ∀ i x, S'.ind i (e i x) = S.ind i x)
+  (hm : ∀ i x y, (S'.m i).m (e i x) (e i y) = (S.m i).m x y)
+  (hν : ∀ ⦃i j : ι⦄ (hij : i ≤ j) x y, (S'.ν hij).ν (e i x) (e j y) = (S.ν hij).ν x y)
+include hν
+
+/-- The permutation matrices of bijections `e i` and `e j` intertwine continuation cocycles whose
+entries correspond under them. -/
+private theorem comp_ofEquiv_eq {i j : ι} (hij : i ≤ j) :
+    (S.ν hij).comp h (ContinuationCocycle.ofEquiv h.map_one_eq_zero (e j) (hind j) (hm j)) =
+      (ContinuationCocycle.ofEquiv h.map_one_eq_zero (e i) (hind i) (hm i)).comp h
+        (S'.ν hij) := by
+  ext x y
+  obtain ⟨y, rfl⟩ := (e j).surjective y
+  simp [Matrix.mul_apply, hν hij]
+
+/-- The **morphism of continuation systems of a bijection of the generators**: if bijections
+`e i : S.P i ≃ S'.P i` carry the gradings, the twisting cocycles and the continuation cocycles of
+`S` to those of `S'`, their permutation matrices form a morphism `S ⟶ S'`. -/
+def homOfEquiv : S ⟶ S' where
+  σ i := ContinuationCocycle.ofEquiv h.map_one_eq_zero (e i) (hind i) (hm i)
+  nonempty_comm _ _ hij := ⟨ParametrizedCocycle.ofEq (comp_ofEquiv_eq e hind hm hν hij)⟩
+
+@[simp]
+theorem homOfEquiv_σ (i : ι) :
+    (homOfEquiv e hind hm hν).σ i =
+      ContinuationCocycle.ofEquiv h.map_one_eq_zero (e i) (hind i) (hm i) :=
+  (rfl)
+
+/-- The morphism `S' ⟶ S` of the inverse bijections `(e i).symm`, which also preserve the
+gradings, the twisting cocycles and the continuation cocycles. -/
+def homOfEquivSymm : S' ⟶ S :=
+  homOfEquiv (fun i ↦ (e i).symm) (fun i y ↦ by rw [← hind, Equiv.apply_symm_apply])
+    (fun i x y ↦ by rw [← hm, Equiv.apply_symm_apply, Equiv.apply_symm_apply])
+    fun i j hij x y ↦ by rw [← hν, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+@[simp]
+theorem homOfEquivSymm_σ (i : ι) :
+    (homOfEquivSymm e hind hm hν).σ i =
+      ContinuationCocycle.ofEquiv h.map_one_eq_zero (e i).symm
+        (fun y ↦ by rw [← hind, Equiv.apply_symm_apply])
+        (fun x y ↦ by rw [← hm, Equiv.apply_symm_apply, Equiv.apply_symm_apply]) :=
+  (rfl)
+
+/-- The morphisms of bijections of the generators and of their inverses compose to the identity
+of `S`: the permutation matrices are mutually inverse. -/
+@[reassoc (attr := simp)]
+theorem homOfEquiv_comp_homOfEquivSymm :
+    homOfEquiv e hind hm hν ≫ homOfEquivSymm e hind hm hν = 𝟙 S :=
+  hom_ext fun i ↦ by simp [comp_σ, id_σ]
+
+/-- The morphisms of the inverses of bijections of the generators and of the bijections compose
+to the identity of `S'`: the permutation matrices are mutually inverse. -/
+@[reassoc (attr := simp)]
+theorem homOfEquivSymm_comp_homOfEquiv :
+    homOfEquivSymm e hind hm hν ≫ homOfEquiv e hind hm hν = 𝟙 S' :=
+  hom_ext fun i ↦ by simp [comp_σ, id_σ]
+
+/-- The **isomorphism of cohomology functors of a bijection of the generators** preserving the
+gradings, the twisting cocycles and the continuation cocycles: the maps induced by the morphisms
+of the bijections `e i` and of their inverses. -/
+noncomputable def homologyIsoOfEquiv (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
+    S.homologyFunctor hM n ≅ S'.homologyFunctor hM n where
+  hom := homologyMap (homOfEquiv e hind hm hν) hM n
+  inv := homologyMap (homOfEquivSymm e hind hm hν) hM n
+  hom_inv_id := by
+    rw [← homologyMap_comp, homOfEquiv_comp_homOfEquivSymm, homologyMap_id]
+  inv_hom_id := by
+    rw [← homologyMap_comp, homOfEquivSymm_comp_homOfEquiv, homologyMap_id]
+
+@[simp]
+theorem homologyIsoOfEquiv_hom (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
+    (homologyIsoOfEquiv e hind hm hν hM n).hom = homologyMap (homOfEquiv e hind hm hν) hM n :=
+  (rfl)
+
+@[simp]
+theorem homologyIsoOfEquiv_inv (hM : IsDGRightModule h ℳ dM) (n : ℤ) :
+    (homologyIsoOfEquiv e hind hm hν hM n).inv = homologyMap (homOfEquivSymm e hind hm hν) hM n :=
+  (rfl)
+
+end Equiv
+
 /-! ### Reindexing -/
 
 variable {ι' : Type w'} [Preorder ι']
@@ -314,6 +421,17 @@ instance isIso_colimitPreComap [f.monotone.functor.Final] (hM : IsDGRightModule 
   Functor.Final.colimit_pre_isIso f.monotone.functor
 
 end Comap
+
+/-- **Restriction along a monotone map keeps the actions non-increasing**: the actions
+`act (f i)` on the restriction of `S` along `f` are not raised. -/
+theorem IsActionNonincreasing.comap {Γ : Type*} [LinearOrder Γ]
+    {S : ContinuationSystem.{w', uR, uA, uP} 𝒜 d h ι'} {act : ∀ i, S.P i → Γ}
+    (hS : S.IsActionNonincreasing act) (f : ι →o ι') :
+    (S.comap f).IsActionNonincreasing fun i ↦ act (f i) where
+  m_eq_zero i := hS.m_eq_zero (f i)
+  ν_eq_zero _ _ hij := hS.ν_eq_zero (f.monotone hij)
+  exists_refl i := hS.exists_refl (f i)
+  exists_comp _ _ _ hij hjk := hS.exists_comp (f.monotone hij) (f.monotone hjk)
 
 section ToComap
 

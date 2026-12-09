@@ -81,7 +81,7 @@ open scoped NNReal
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [StarOrderedRing A]
 
 variable [TopologicalSpace A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [IsSemitopologicalRing A] [T2Space A]
+  [IsSemitopologicalRing A] [T2Space A]
 
 namespace CFC
 
@@ -210,6 +210,18 @@ theorem polarUnitary_mul_sqrt_star_mul :
       Unitary.mul_star_self_of_mem a.polarUnitary.property,
     one_mul, sqrt_mul_star_mul_polarUnitary]
 
+/-- For invertible `x` and strictly positive `b`, the right polar decomposition of
+`sqrt b * x` has positive factor `sqrt (star x * b * x)`. -/
+theorem _root_.IsUnit.exists_unitary_mul_sqrt_star_left_conjugate {b x : A} (hx : IsUnit x)
+    (hb : IsStrictlyPositive b) :
+    ∃ u : unitary A, (u : A) * CFC.sqrt (star x * b * x) = CFC.sqrt b * x := by
+  obtain ⟨y, hy⟩ := hb.sqrt.isUnit.mul hx
+  have hy' : star (y : A) * (y : A) = star x * b * x := by
+    rw [hy, star_mul, hb.sqrt.isSelfAdjoint.star_eq, mul_assoc (star x) (CFC.sqrt b),
+      ← mul_assoc (CFC.sqrt b), CFC.sqrt_mul_sqrt_self _ hb.nonneg, mul_assoc]
+  rw [← hy', ← hy]
+  exact ⟨y.polarUnitary, y.polarUnitary_mul_sqrt_star_mul⟩
+
 /-- **Uniqueness of the right positive factor.** If `a = v q` with `v` unitary and `q ≥ 0`, then
 `q` is `√(a⋆ a)`. -/
 theorem sqrt_star_mul_eq_of_mul_eq {q : A} (hq : 0 ≤ q) {v : unitary A} (h : v * q = a) :
@@ -301,7 +313,7 @@ theorem sqrt_unitary_mul_mul_unitary (v w : unitary A) :
 of `a` to the unitary factor of the image of `a`. -/
 theorem coe_polarUnitary_map {B : Type*} [PartialOrder B] [Ring B] [StarRing B]
     [StarOrderedRing B] [TopologicalSpace B] [Algebra ℝ B]
-    [ContinuousFunctionalCalculus ℝ B IsSelfAdjoint] [NonnegSpectrumClass ℝ B]
+    [ContinuousFunctionalCalculus ℝ B IsSelfAdjoint]
     [IsSemitopologicalRing B] [T2Space B] {F : Type*} [FunLike F A B] [RingHomClass F A B]
     [StarHomClass F A B] (φ : F) :
     ((Units.map (φ : A →* B) a).polarUnitary : B) = φ (a.polarUnitary : A) :=

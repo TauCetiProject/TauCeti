@@ -169,7 +169,7 @@ variable (K Z S) in
 `S(Z × S)^{Z × S} ≃ S(Z) ⊗ S(S)^S` as algebras, through `S(Z × S) ≃ S(Z) ⊗ S(S)`. -/
 noncomputable def lieInvariantsProdEquiv :
     lieInvariants K (Z × S) (Z × S) ≃ₐ[K] SymmetricAlgebra K Z ⊗[K] lieInvariants K S S :=
-  ((AlgEquiv.ofInjective _ lieInvariantsProdHom_injective).trans
+  ((AlgEquiv.ofInjective (lieInvariantsProdHom K Z S) lieInvariantsProdHom_injective).trans
     (Subalgebra.equivOfEq _ _ range_lieInvariantsProdHom)).symm
 
 /-- The inverse of `lieInvariantsProdEquiv` is `lieInvariantsProdHom`. -/

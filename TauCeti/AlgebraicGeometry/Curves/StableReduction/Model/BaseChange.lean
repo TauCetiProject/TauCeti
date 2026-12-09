@@ -168,9 +168,9 @@ private lemma baseChangeMapHom_overBase (E : FiniteDVRExtension R K)
     unfold baseChangeMapHom baseChange
     exact (baseChangeOverMap E f).w
 
-private lemma baseChangeHom_baseChangeMapHom (E : FiniteDVRExtension R K)
+private lemma genericFiberMapOfHom_baseChangeMapHom (E : FiniteDVRExtension R K)
     {M N : Model R K C toK} (f : M ⟶ N) :
-    (baseChange E M).baseChangeHom (baseChangeMapHom E f)
+    genericFiberMapOfHom E.localRing E.extensionField (baseChangeMapHom E f)
         (baseChangeMapHom_overBase E f) =
       ((Over.pullback
         (Spec.map (CommRingCat.ofHom (algebraMap E.localRing E.extensionField)))).map
@@ -180,22 +180,22 @@ private lemma baseChangeHom_baseChangeMapHom (E : FiniteDVRExtension R K)
         baseChangeOverMap E f := by
     ext
     rfl
-  rw [baseChangeHom_def]
+  rw [genericFiberMapOfHom_def]
   exact congrArg (fun g => ((Over.pullback
     (Spec.map (CommRingCat.ofHom (algebraMap E.localRing E.extensionField)))).map g).left) h
 
 private lemma baseChangeMap_genericFiber (E : FiniteDVRExtension R K)
     {M N : Model R K C toK} (f : M ⟶ N) :
-    (baseChange E M).baseChangeHom (baseChangeMapHom E f)
+    genericFiberMapOfHom E.localRing E.extensionField (baseChangeMapHom E f)
         (baseChangeMapHom_overBase E f) ≫
       (baseChange E N).genericFiberIso.hom.left =
         (baseChange E M).genericFiberIso.hom.left := by
-  rw [baseChangeHom_baseChangeMapHom]
+  rw [genericFiberMapOfHom_baseChangeMapHom]
   have hfOver :
       (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap R K)))).map (overHom f) ≫
           N.genericFiberIso.hom = M.genericFiberIso.hom := by
     have hfg := f.genericFiber
-    rw [baseChangeHom_def] at hfg
+    rw [genericFiberMapOfHom_def] at hfg
     ext
     simpa only [overHom, Over.comp_left] using hfg
   have hNatLocal :

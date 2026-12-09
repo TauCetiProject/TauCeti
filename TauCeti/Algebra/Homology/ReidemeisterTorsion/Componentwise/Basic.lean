@@ -9,6 +9,8 @@ public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Ambiguity
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.MatrixBaseChange
 public import TauCeti.RingTheory.Artinian.EquivPi
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # Componentwise torsion over a finite product of fields
@@ -66,6 +68,14 @@ characterization, zero pattern, field case and naturality as that of a `ℤ`-gra
 (`HomologicalComplex.componentwiseParityTorsion_id`,
 `HomologicalComplex.map_componentwiseParityTorsion`,
 `HomologicalComplex.componentwiseParityTorsion_eq_of_toMatrix_eq`).
+The coordinate base change of a two-periodic complex to each residue field also has a
+determinant readout (`HomologicalComplex.parityDetLineEquiv`), defined whether or not it is
+acyclic. On an acyclic component the readout of the standard bases is the component of the
+componentwise torsion times the standard generator of the trivial homology lines
+(`HomologicalComplex.mk_componentwiseParityTorsion` with
+`HomologicalComplex.parityDetLineEquiv_tmul_eq_parityTorsion_smul`). On a component that is not
+acyclic the torsion component is `0`, while the readout is still an isomorphism onto the
+determinant lines of the nonzero homology.
 
 Changing the bases `c i` of `C` to `c' i` multiplies the componentwise torsion by the image under
 `f` of a unit of `A` built from the determinants `[c'ᵢ / cᵢ]` of the new bases with respect to the
@@ -78,7 +88,16 @@ monomials. So the componentwise torsion is well defined as a class modulo signed
 (`TauCeti.TorsionClass`): if every determinant `[c'ᵢ / cᵢ]` has trivial class, the torsions in
 the two bases have the same class, whether or not some of their components vanish
 (`TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`,
-`TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`). The
+`TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`). This is the case
+when the new basis vectors are signed deck monomials times a permutation of the old ones
+(`TauCeti.TorsionClass.mk_det_eq_one_of_eq_smul`), and the images of these determinants under a
+ring homomorphism have trivial classes when the basis is rescaled by units whose images have
+trivial classes (`TauCeti.TorsionClass.mk_map_det_unitsSMul_self_eq_one`,
+`TauCeti.TorsionClass.mk_map_det_unitsSMul_eq_one`). The componentwise torsion of a two-periodic
+complex is invariant under isomorphisms of based complexes
+(`HomologicalComplex.componentwiseParityTorsion_map`), so two isomorphic complexes whose bases
+correspond in this way, possibly indexed by different finite sets, have the same torsion class
+(`TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_iso`). The
 componentwise inverse `a ↦ a⁺` of `Q` (`IsArtinianRing.componentwiseInv`), which inverts each
 nonzero field component and keeps the zero ones, descends to these classes, since it sends
 `± m g * a` to `± m g⁻¹ * a⁺` (`TauCeti.TorsionClass.componentwiseInv`), and it commutes with
@@ -111,15 +130,31 @@ transporting classes along ring homomorphisms (`TauCeti.TorsionClass.map_compone
   `HomologicalComplex.map_componentwiseParityTorsion`: the same results for two-periodic complexes.
 * `HomologicalComplex.componentwiseParityTorsion_eq_one`: the zero two-periodic complex has
   componentwise torsion `1`.
+* `HomologicalComplex.componentwiseParityTorsion_eq_zero_of_ne`: a two-periodic complex whose even
+  and odd bases have different sizes has componentwise torsion `0`.
 * `HomologicalComplex.componentwiseReidemeisterTorsion_eq_mul_finprod_det`,
   `HomologicalComplex.componentwiseParityTorsion_eq_mul_det`: the change of the componentwise
   torsion under a change of the bases.
+* `HomologicalComplex.componentwiseParityTorsion_reindex`: reordering the bases multiplies the
+  componentwise torsion by the signs of the permutations, and so does enumerating the same bases
+  differently (`HomologicalComplex.componentwiseParityTorsion_reindex_eq_reindex_mul_sign`).
 * `TauCeti.TorsionClass.mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one`,
   `TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_mk_det_eq_one`: the class of the
   componentwise torsion modulo signed deck monomials does not change when the bases change by
   signed deck monomials.
 * `TauCeti.TorsionClass.map_componentwiseInv`: naturality of the componentwise inverse of torsion
   classes.
+* `HomologicalComplex.componentwiseParityTorsion_map`: the componentwise torsion of a two-periodic
+  complex is invariant under isomorphisms of based complexes.
+* `TauCeti.TorsionClass.mk_componentwiseParityTorsion_eq_of_iso`: isomorphic two-periodic
+  complexes whose bases correspond up to signed deck monomials and a bijection of the index sets
+  have the same torsion class.
+* `TauCeti.TorsionClass.mk_componentwiseParityTorsion_reindex`: reordering the bases of a based
+  two-periodic complex does not change the class of its componentwise torsion.
+* `TauCeti.TorsionClass.mk_map_det_unitsSMul_self_eq_one`,
+  `TauCeti.TorsionClass.mk_map_det_unitsSMul_eq_one`:
+  rescaling a basis by units whose images have trivial classes changes it by determinants whose
+  images have trivial classes.
 
 ## References
 
@@ -355,6 +390,13 @@ theorem componentwiseParityTorsion_eq_one (h₀ : n 0 = 0) (h₁ : n 1 = 0) :
     C.componentwiseParityTorsion c f = 1 :=
   (eq_componentwiseParityTorsion_iff.2 fun _ ↦ by rw [map_one, parityTorsion_eq_one h₀ h₁]).symm
 
+/-- A based two-periodic complex whose even and odd bases have different sizes has componentwise
+torsion `0`: no coordinate base change to a field is acyclic. -/
+theorem componentwiseParityTorsion_eq_zero_of_ne (h : n 0 ≠ n 1) :
+    C.componentwiseParityTorsion c f = 0 :=
+  componentwiseParityTorsion_eq_zero_iff.2 fun _ ↦
+    parityTorsion_eq_zero_iff.1 (parityTorsion_eq_zero_of_ne (c := C.matrixBaseChangeBasis c _) h)
+
 /-- In a field `F`, the componentwise torsion of a two-periodic complex along `f : A →+* F` is the
 torsion of the coordinate base change of `C` along `f`. -/
 theorem componentwiseParityTorsion_eq_parityTorsion_matrixBaseChange {F : Type*} [Field F]
@@ -417,6 +459,40 @@ theorem componentwiseParityTorsion_eq_mul_det (c' : ∀ i, Basis (Fin (n i)) A (
     rw [map_mul, map_mul, mk_componentwiseParityTorsion,
       parityTorsion_matrixBaseChange_eq_mul_det _ c c', RingHom.comp_apply,
       RingHom.comp_apply]).symm
+
+/-- Reordering the bases `c i` of a two-periodic complex by permutations `σ i` multiplies the
+componentwise torsion by the product of the signs of `σ 0` and `σ 1`. -/
+theorem componentwiseParityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
+    C.componentwiseParityTorsion (fun i ↦ (c i).reindex (σ i)) f =
+      C.componentwiseParityTorsion c f *
+        (((Equiv.Perm.sign (σ 0) * Equiv.Perm.sign (σ 1) : ℤˣ) : ℤ) : Q) := by
+  rw [componentwiseParityTorsion_eq_mul_det (c := c), Basis.det_reindex_self,
+    Basis.reindex_det_self, map_intCast, map_intCast, Units.val_mul, Int.cast_mul]
+
+/-- Enumerating bases `b i` of a two-periodic complex by bijections `σ i` instead of `σ' i`
+multiplies the componentwise torsion by the product of the signs of the permutations
+`(σ' i).symm.trans (σ i)` of `Fin (n i)`, for `i = 0, 1`. -/
+theorem componentwiseParityTorsion_reindex_eq_reindex_mul_sign {κ : ZMod 2 → Type*}
+    (b : ∀ i, Basis (κ i) A (C.X i)) (σ σ' : ∀ i, κ i ≃ Fin (n i)) :
+    C.componentwiseParityTorsion (fun i ↦ (b i).reindex (σ i)) f =
+      C.componentwiseParityTorsion (fun i ↦ (b i).reindex (σ' i)) f *
+        (((Equiv.Perm.sign ((σ' 0).symm.trans (σ 0)) *
+          Equiv.Perm.sign ((σ' 1).symm.trans (σ 1)) : ℤˣ) : ℤ) : Q) := by
+  have h := componentwiseParityTorsion_reindex (c := fun i ↦ (b i).reindex (σ' i)) (f := f)
+    fun i ↦ (σ' i).symm.trans (σ i)
+  simp only [Basis.reindex_reindex, ← Equiv.trans_assoc, Equiv.self_trans_symm,
+    Equiv.refl_trans] at h
+  exact h
+
+/-- **Invariance of the componentwise torsion under isomorphisms of based complexes.** Transporting
+the bases `c i` of a two-periodic complex `C` along an isomorphism `e : C ≅ D` gives bases of `D`
+in which `D` has the componentwise torsion of `C`. -/
+theorem componentwiseParityTorsion_map
+    {D : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} (e : C ≅ D) :
+    D.componentwiseParityTorsion (fun i ↦ (c i).map (Hom.isoApp e i).toLinearEquiv) f =
+      C.componentwiseParityTorsion c f := by
+  rw [componentwiseParityTorsion_eq_of_toMatrix_eq (c := c) (RingHom.id A)
+    (fun i j ↦ by rw [toMatrix_map_isoApp_d, RingHom.coe_id, Matrix.map_id]) f, RingHom.comp_id]
 
 end Periodic
 
@@ -503,5 +579,82 @@ theorem mk_componentwiseReidemeisterTorsion_eq_of_mk_det_eq_one
     finprod_induction (· ∈ signedMonomialSubgroup m) (one_mem _) (fun _ _ ↦ mul_mem)
       fun i ↦ zpow_mem ((mk_coe_eq_one_iff m _).1 (h i)) _
   rw [(mk_coe_eq_one_iff m _).2 hU, map_one, mul_one]
+
+/-- **Signed monomial permutations of a basis.** If each vector `v j` is a signed deck monomial
+times the basis vector `b (τ j)`, for a permutation `τ`, then the determinant of `v` in the basis
+`b` has trivial class modulo signed deck monomials. -/
+theorem mk_det_eq_one_of_eq_smul {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup M]
+    [Module A M] (b : Basis ι A M) {v : ι → M} (τ : Equiv.Perm ι) {u : ι → Aˣ}
+    (hu : ∀ j, u j ∈ signedMonomialSubgroup m) (hv : ∀ j, v j = (u j : A) • b (τ j)) :
+    mk m (b.det v) = 1 := by
+  -- `v` is the basis `b` rescaled by the units `u ∘ τ⁻¹` and permuted by `τ`.
+  have hv' : v = (b.unitsSMul (u ∘ τ.symm)) ∘ τ := funext fun j ↦ by
+    simp [hv, Basis.unitsSMul_apply, Units.smul_def]
+  rw [hv', AlternatingMap.map_perm, Basis.det_unitsSMul_self, Units.smul_def, zsmul_eq_mul]
+  rcases Int.units_eq_one_or (Equiv.Perm.sign τ) with h | h <;>
+  · simp only [h, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_one_mul,
+      mk_neg, ← Units.coe_prod]
+    exact (mk_coe_eq_one_iff m _).2 (prod_mem fun j _ ↦ hu _)
+
+omit [IsArtinianRing Q] [IsReduced Q] in
+/-- **Rescaled bases.** If the images under `f` of the units `w r` have trivial classes modulo
+signed deck monomials, then so does the image of the determinant of a basis `b` rescaled by `w`
+with respect to `b`. -/
+theorem mk_map_det_unitsSMul_self_eq_one {ι M : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommGroup M] [Module A M] (b : Basis ι A M) {w : ι → Aˣ}
+    (hw : ∀ r, mk m' (f (w r)) = 1) :
+    mk m' (f (b.det (b.unitsSMul w))) = 1 := by
+  rw [Basis.det_unitsSMul_self, map_prod, map_prod]
+  exact Finset.prod_eq_one fun r _ ↦ hw r
+
+omit [IsArtinianRing Q] [IsReduced Q] in
+/-- **Rescaled bases.** If the images under `f` of the units `w r` have trivial classes modulo
+signed deck monomials, then so does the image of the determinant of a basis `b` with respect to
+`b` rescaled by `w`. -/
+theorem mk_map_det_unitsSMul_eq_one {ι M : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup M]
+    [Module A M] (b : Basis ι A M) {w : ι → Aˣ} (hw : ∀ r, mk m' (f (w r)) = 1) :
+    mk m' (f ((b.unitsSMul w).det b)) = 1 := by
+  -- The determinant is the inverse of the unit `∏ r, w r`, whose image has trivial class.
+  have h : (b.unitsSMul w).det b = ↑(∏ r, w r)⁻¹ := by
+    rw [Basis.det_unitsSMul, smul_apply, Basis.det_self, smul_eq_mul, mul_one]
+  have h' := (mk_inv_eq_one_iff m' (Units.map (f : A →* Q) (∏ r, w r))).2 <| by
+    rw [Units.coe_map, MonoidHom.coe_ofClass, Units.coe_prod, ← Basis.det_unitsSMul_self b]
+    exact mk_map_det_unitsSMul_self_eq_one b hw
+  rwa [Units.coe_map_inv, MonoidHom.coe_ofClass, ← h] at h'
+
+/-- **Torsion classes of isomorphic based complexes.** Let `e : C ≅ D` be an isomorphism of
+two-periodic complexes with bases `c` and `c'`, which sends each basis vector `c i j` to a signed
+deck monomial times the basis vector `c' i (τ i j)`, along bijections `τ i` of the index sets.
+Then the componentwise torsions of `(C, c)` and `(D, c')` have the same class modulo the signed
+deck monomials of `Q`, for a ring homomorphism `f : A →+* Q` sending deck monomials to deck
+monomials. -/
+theorem mk_componentwiseParityTorsion_eq_of_iso
+    {C D : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} {n n' : ZMod 2 → ℕ}
+    {c : ∀ i, Basis (Fin (n i)) A (C.X i)} {c' : ∀ i, Basis (Fin (n' i)) A (D.X i)}
+    (hf : ∀ g, Units.map f (m g) = m' g) (e : C ≅ D) (τ : ∀ i, Fin (n i) ≃ Fin (n' i))
+    {u : ∀ i, Fin (n i) → Aˣ} (hu : ∀ i j, u i j ∈ signedMonomialSubgroup m)
+    (he : ∀ i j, (e.hom.f i).hom (c i j) = (u i j : A) • c' i (τ i j)) :
+    mk m' (D.componentwiseParityTorsion c' f) = mk m' (C.componentwiseParityTorsion c f) := by
+  obtain rfl : n = n' := funext fun i ↦ by simpa using Fintype.card_congr (τ i)
+  rw [← componentwiseParityTorsion_map (c := c) (f := f) e]
+  refine mk_componentwiseParityTorsion_eq_of_mk_det_eq_one hf fun i ↦ ?_
+  -- The bases `c'` are the transported bases `c` up to signed deck monomials and the bijections.
+  refine mk_det_eq_one_of_eq_smul _ (τ i).symm (u := fun j ↦ (u i ((τ i).symm j))⁻¹)
+    (fun j ↦ inv_mem (hu i _)) fun j ↦ ?_
+  rw [Basis.map_apply, Iso.toLinearEquiv_apply, Hom.isoApp_hom, he, smul_smul,
+    Equiv.apply_symm_apply, Units.inv_mul, one_smul]
+
+/-- **Reordering bases.** Reordering the bases of a based two-periodic complex by permutations
+`π i` does not change the class of its componentwise torsion modulo signed deck monomials: the
+torsion only changes by the signs of the permutations. -/
+theorem mk_componentwiseParityTorsion_reindex
+    {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} {n : ZMod 2 → ℕ}
+    (c : ∀ i, Basis (Fin (n i)) A (C.X i)) (π : ∀ i, Equiv.Perm (Fin (n i))) (f : A →+* Q) :
+    mk m' (C.componentwiseParityTorsion (fun i ↦ (c i).reindex (π i)) f) =
+      mk m' (C.componentwiseParityTorsion c f) := by
+  -- Reordering a basis by `π` multiplies its determinant by `sign π = ±1`.
+  rw [componentwiseParityTorsion_eq_mul_det (c := c), map_mul, map_mul]
+  simp [Basis.coe_reindex, Basis.det_reindex, AlternatingMap.map_perm, Units.smul_def,
+    Basis.det_self]
 
 end TauCeti.TorsionClass

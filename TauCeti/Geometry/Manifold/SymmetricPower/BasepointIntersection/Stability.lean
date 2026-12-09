@@ -18,21 +18,24 @@ import TauCeti.Topology.UniformSpace.HeineCantor
 # Stability of the basepoint intersection number in families
 
 Let `F : P → ℂ → Sym α n` be a family of curves in a symmetric power of a complex curve `α`,
-parametrized by a topological space `P`, with analytic symmetric-chart coordinates on a bounded
-connected open set `U ⊆ ℂ`. If the curve `F p₀` sends the frontier of `U` off the basepoint divisor
-`V_z`, and the family is jointly continuous along `{p₀} × closure U`, then the basepoint
-intersection number of `F p` on `U` equals that of `F p₀` for every `p` near `p₀`
+parametrized by a topological space `P`, continuous on a bounded connected open set `U ⊆ ℂ`. The
+curves need analytic symmetric-chart coordinates only where they pass through a fixed open
+neighbourhood `N` of the basepoint divisor `V_z`; this is what curves that are pseudoholomorphic for
+almost complex structures equal to the complex structure on `N` provide. If the curve `F p₀` sends
+the frontier of `U` off `V_z`, and the family is jointly continuous along `{p₀} × closure U`, then
+the basepoint intersection number of `F p` on `U` equals that of `F p₀` for every `p` near `p₀`
 (`TauCeti.eventually_basepointIntersectionNumber_eq`). For a family that is jointly continuous on
 `P × closure U` and sends the frontier of `U` off `V_z` at every parameter, the intersection number
 is therefore a locally constant function of the parameter
 (`TauCeti.isLocallyConstant_basepointIntersectionNumber`), and so it is constant along any path of
 such curves.
 
-For holomorphic disks in `Sym^g(Σ)` with boundary on the Heegaard tori `T_α ∪ T_β`, and a basepoint
-`z` off the attaching curves, this says that the multiplicity `n_z` of Ozsváth--Szabó, counted
-analytically as the sum of the positive local intersection orders with `V_z`, does not jump under
-deformations of the disk: it is constant on the connected components of a moduli space of disks
-and is preserved under limits that converge uniformly on the closed parameter domain.
+For pseudoholomorphic disks in `Sym^g(Σ)` with boundary on the Heegaard tori `T_α ∪ T_β`, for
+nearly symmetric almost complex structures, and a basepoint `z` off the attaching curves, this
+says that the multiplicity `n_z` of Ozsváth--Szabó, counted analytically as the sum of the positive
+local intersection orders with `V_z`, does not jump under deformations of the disk: it is constant
+on the connected components of a moduli space of disks and is preserved under limits that converge
+uniformly on the closed parameter domain.
 
 The proof is Hurwitz's theorem. Near each of the finitely many intersections of `F p₀` with `V_z`,
 choose a disc whose closure `F p₀` maps into one elementary-symmetric chart, in which `V_z` is an
@@ -183,47 +186,74 @@ theorem eventually_basepointIntersectionNumber_ball_eq_and_finite {s : Sym α n}
 omit [IsManifold 𝓘(ℂ) 1 α] in
 /-- Around the finitely many intersections of `f` with the basepoint divisor in a bounded
 connected open set `U` whose frontier `f` maps off the divisor, there are closed discs of a common
-radius `r > 0` that lie in `U`, are mapped by `f` into the chart at the image of their centres and
-meet the divisor only at their centres, and whose interiors are pairwise disjoint. -/
+radius `r > 0` that lie in `U` and in prescribed neighbourhoods `B w` of their centres `w`, are
+mapped by `f` into the chart at the image of their centres and meet the divisor only at their
+centres, and whose interiors are pairwise disjoint. -/
 private theorem exists_pos_forall_closedBall_basepointDivisor {f : ℂ → Sym α n} {U : Set ℂ}
     (hUo : IsOpen U) (hU : IsPreconnected U) (hUc : IsCompact (closure U))
     (hf : ContinuousOn f (closure U))
-    (ha : ∀ w ∈ U, AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
-    (hfr : ∀ t ∈ frontier U, f t ∉ Sym.basepointDivisor z) :
+    (ha : ∀ w ∈ U, f w ∈ Sym.basepointDivisor z →
+      AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w)
+    (hfr : ∀ t ∈ frontier U, f t ∉ Sym.basepointDivisor z) {B : ℂ → Set ℂ}
+    (hB : ∀ w ∈ U ∩ f ⁻¹' Sym.basepointDivisor z, B w ∈ 𝓝 w) :
     ∃ r > 0, (U ∩ f ⁻¹' Sym.basepointDivisor z).PairwiseDisjoint (ball · r) ∧
-      ∀ w ∈ U ∩ f ⁻¹' Sym.basepointDivisor z, ∀ t ∈ closedBall w r, t ∈ U ∧
+      ∀ w ∈ U ∩ f ⁻¹' Sym.basepointDivisor z, ∀ t ∈ closedBall w r, t ∈ U ∧ t ∈ B w ∧
         f t ∈ (symChartAt (K := ℂ) (f w)).source ∧ (t ≠ w → f t ∉ Sym.basepointDivisor z) := by
   set S := U ∩ f ⁻¹' Sym.basepointDivisor z
   have hfc : ∀ t ∈ U, ContinuousAt f t := fun t ht =>
     hf.continuousAt (mem_of_superset (hUo.mem_nhds ht) subset_closure)
-  have hS : S.Finite := finite_basepointDivisor_intersections_of_frontier z hUo hU hUc hf
-    (fun w hw _ => ha w hw) hfr
-  have hnhds : ∀ w ∈ S, U ∩ f ⁻¹' (symChartAt (K := ℂ) (f w)).source ∩
+  have hS : S.Finite := finite_basepointDivisor_intersections_of_frontier z hUo hU hUc hf ha hfr
+  have hnhds : ∀ w ∈ S, U ∩ B w ∩ f ⁻¹' (symChartAt (K := ℂ) (f w)).source ∩
       {t | t ≠ w → f t ∉ Sym.basepointDivisor z} ∈ 𝓝 w := fun w hw => by
     have hiso := eventually_nhdsWithin_iff.1 <|
-      eventually_notMem_basepointDivisor_of_isPreconnected z hU hfc (fun w hw _ => ha w hw)
-        (exists_mem_notMem_basepointDivisor_of_frontier ⟨w, hw.1⟩ hUc hf hfr) hw.1 hw.2
-    exact inter_mem (inter_mem (hUo.mem_nhds hw.1) ((hfc w hw.1).preimage_mem_nhds
-      ((symChartAt (K := ℂ) (f w)).open_source.mem_nhds (mem_symChartAt_source _)))) hiso
+      eventually_notMem_basepointDivisor_of_isPreconnected z hU hfc ha
+        (exists_mem_notMem_basepointDivisor_of_frontier ⟨w, hw.1⟩ hUc hf hfr) hw.1
+    exact inter_mem (inter_mem (inter_mem (hUo.mem_nhds hw.1) (hB w hw))
+      ((hfc w hw.1).preimage_mem_nhds
+        ((symChartAt (K := ℂ) (f w)).open_source.mem_nhds (mem_symChartAt_source _)))) hiso
   obtain ⟨r, hr, hrS, hsep⟩ := (eventually_mem_nhdsWithin.and
     (nhdsWithin_le_nhds (eventually_closedBall_subset_and_lt_dist hS hnhds))).exists
     (f := 𝓝[>] (0 : ℝ))
   refine ⟨r, hr, fun w hw w' hw' hww' => ball_disjoint_ball ?_, fun w hw t ht => ?_⟩
   · linarith [hsep w hw w' hw' hww']
-  · obtain ⟨⟨htU, hts⟩, hiso⟩ := hrS w hw ht
-    exact ⟨htU, hts, hiso⟩
+  · obtain ⟨⟨⟨htU, htB⟩, hts⟩, hiso⟩ := hrS w hw ht
+    exact ⟨htU, htB, hts, hiso⟩
+
+omit [ChartedSpace ℂ α] [IsManifold 𝓘(ℂ) 1 α] in
+/-- If `F p₀` sends the frontier of a bounded open set `U` off the basepoint divisor, then outside
+the open discs of a radius `r > 0` around the intersections of `F p₀` with the divisor in `U`, the
+curves `F p` for `p` near `p₀` miss the divisor on the closure of `U`. -/
+private theorem eventually_forall_notMem_basepointDivisor_diff_ball {U : Set ℂ} (hUo : IsOpen U)
+    (hUc : IsCompact (closure U))
+    (hF : ∀ t ∈ closure U, ContinuousWithinAt (uncurry F) (univ ×ˢ closure U) (p₀, t))
+    (hfr : ∀ t ∈ frontier U, F p₀ t ∉ Sym.basepointDivisor z) {r : ℝ} (hr : 0 < r) :
+    ∀ᶠ p in 𝓝 p₀, ∀ t ∈ closure U \ ⋃ w ∈ U ∩ F p₀ ⁻¹' Sym.basepointDivisor z, ball w r,
+      F p t ∉ Sym.basepointDivisor z := by
+  refine IsCompact.eventually_forall_mem_of_continuousWithinAt
+    (hUc.diff (isOpen_biUnion fun _ _ => isOpen_ball)) sdiff_subset
+    (Sym.isClosed_basepointDivisor z).isOpen_compl (fun t ht => hF t ht.1) ?_
+  rintro t ⟨htU, htB⟩ htV
+  by_cases ht : t ∈ U
+  · exact htB (mem_biUnion ⟨ht, htV⟩ (mem_ball_self hr))
+  · exact hfr t ⟨htU, by rwa [hUo.interior_eq]⟩ htV
 
 /-- **Stability of the basepoint intersection number.** Let `U ⊆ ℂ` be a bounded connected open
 set and `F` a family of curves in `Sym α n` that is jointly continuous within
 `P × closure U` at every point of `{p₀} × closure U`, such that the curves `F p` for `p` near `p₀`
-are continuous on `U` with analytic symmetric-chart coordinates there. If `F p₀` sends the frontier
-of `U` off the basepoint divisor, then for `p` near `p₀` the basepoint intersection number of
-`F p` on `U` is that of `F p₀`. -/
+are continuous on `U`, with analytic symmetric-chart coordinates at the parameters that they send
+into a fixed open neighbourhood `N` of the basepoint divisor. If `F p₀` sends the frontier of `U`
+off the divisor, then for `p` near `p₀` the basepoint intersection number of `F p` on `U` is that
+of `F p₀`.
+
+Curves with analytic chart coordinates on all of `U` are the case `N = univ`. Curves that are
+pseudoholomorphic for almost complex structures agreeing with the complex structure of `Sym α n`
+on `N`, such as the nearly symmetric ones, satisfy the hypothesis for that `N`. -/
 theorem eventually_basepointIntersectionNumber_eq {U : Set ℂ} (hUo : IsOpen U)
-    (hU : IsPreconnected U) (hUc : IsCompact (closure U))
+    (hU : IsPreconnected U) (hUc : IsCompact (closure U)) {N : Set (Sym α n)} (hN : IsOpen N)
+    (hzN : Sym.basepointDivisor z ⊆ N)
     (hF : ∀ t ∈ closure U, ContinuousWithinAt (uncurry F) (univ ×ˢ closure U) (p₀, t))
     (hFc : ∀ᶠ p in 𝓝 p₀, ContinuousOn (F p) U)
-    (hFa : ∀ᶠ p in 𝓝 p₀, ∀ t ∈ U,
+    (hFa : ∀ᶠ p in 𝓝 p₀, ∀ t ∈ U, F p t ∈ N →
       AnalyticAt ℂ (fun t' => symChartAt (K := ℂ) (F p t) (F p t')) t)
     (hfr : ∀ t ∈ frontier U, F p₀ t ∉ Sym.basepointDivisor z) :
     ∀ᶠ p in 𝓝 p₀, basepointIntersectionNumber z (F p) U =
@@ -233,12 +263,20 @@ theorem eventually_basepointIntersectionNumber_eq {U : Set ℂ} (hUo : IsOpen U)
   have hf : ContinuousOn f (closure U) := fun t ht =>
     (hF t ht).comp (continuousWithinAt_const.prodMk continuousWithinAt_id)
       fun t ht => ⟨mem_univ _, ht⟩
-  -- small disjoint discs around the finitely many intersections of `f` with `V` in `U`
+  have hFU : ∀ t ∈ U, ContinuousAt (uncurry F) (p₀, t) := fun t ht =>
+    (hF t (subset_closure ht)).continuousAt <| prod_mem_nhds univ_mem <|
+      mem_of_superset (hUo.mem_nhds ht) subset_closure
+  have ha : ∀ w ∈ U, f w ∈ V → AnalyticAt ℂ (fun t => symChartAt (K := ℂ) (f w) (f t)) w :=
+    fun w hw hwV => hFa.self_of_nhds w hw (hzN hwV)
+  -- near each intersection `(p₀, w)` of the family with `V`, the curves stay in `N`
   set S := U ∩ f ⁻¹' V
-  have hS : S.Finite := finite_basepointDivisor_intersections_of_frontier z hUo hU hUc hf
-    (fun w hw _ => hFa.self_of_nhds w hw) hfr
+  have hprod : ∀ w ∈ S, ∃ A ∈ 𝓝 p₀, ∃ B ∈ 𝓝 w, A ×ˢ B ⊆ uncurry F ⁻¹' N := fun w hw =>
+    mem_nhds_prod_iff.1 ((hFU w hw.1).preimage_mem_nhds (hN.mem_nhds (hzN hw.2)))
+  choose! A hA B hB hAB using hprod
+  -- small disjoint discs around the finitely many intersections of `f` with `V` in `U`
+  have hS : S.Finite := finite_basepointDivisor_intersections_of_frontier z hUo hU hUc hf ha hfr
   obtain ⟨r, hr, hdisj, hrS⟩ :=
-    exists_pos_forall_closedBall_basepointDivisor hUo hU hUc hf hFa.self_of_nhds hfr
+    exists_pos_forall_closedBall_basepointDivisor hUo hU hUc hf ha hfr hB
   have hball : ∀ w ∈ S, closedBall w r ⊆ U := fun w hw t ht => (hrS w hw t ht).1
   -- on each disc, the intersection number is stable by Hurwitz's theorem
   have hloc : ∀ᶠ p in 𝓝 p₀, ∀ w ∈ S,
@@ -246,21 +284,16 @@ theorem eventually_basepointIntersectionNumber_eq {U : Set ℂ} (hUo : IsOpen U)
         (ball w r ∩ F p ⁻¹' V).Finite :=
     hS.eventually_all.2 fun w hw =>
       eventually_basepointIntersectionNumber_ball_eq_and_finite (s := f w)
-      (fun t ht => (hF t (subset_closure (hball w hw ht))).continuousAt <| prod_mem_nhds univ_mem <|
-        mem_of_superset (hUo.mem_nhds (hball w hw ht)) subset_closure)
+      (fun t ht => hFU t (hball w hw ht))
       (hFc.mono fun p hp t ht => hp.continuousAt (hUo.mem_nhds (hball w hw ht)))
-      (hFa.mono fun p hp t ht => hp t (hball w hw ht)) (fun t ht => (hrS w hw t ht).2.1)
-      fun t ht => (hrS w hw t (sphere_subset_closedBall ht)).2.2 (ne_of_mem_sphere ht hr.ne')
+      ((hFa.and (hA w hw)).mono fun p hp t ht =>
+        hp.1 t (hball w hw ht) (hAB w hw (mk_mem_prod hp.2 (hrS w hw t ht).2.1)))
+      (fun t ht => (hrS w hw t ht).2.2.1)
+      fun t ht => (hrS w hw t (sphere_subset_closedBall ht)).2.2.2 (ne_of_mem_sphere ht hr.ne')
   -- off the discs, `f` misses `V` on a compact set, and so does `F p` for `p` near `p₀`
   set K := closure U \ ⋃ w ∈ S, ball w r
-  have hoff : ∀ᶠ p in 𝓝 p₀, ∀ t ∈ K, F p t ∉ V := by
-    refine IsCompact.eventually_forall_mem_of_continuousWithinAt
-      (hUc.diff (isOpen_biUnion fun _ _ => isOpen_ball)) sdiff_subset
-      (Sym.isClosed_basepointDivisor z).isOpen_compl (fun t ht => hF t ht.1) ?_
-    rintro t ⟨htU, htB⟩ htV
-    by_cases ht : t ∈ U
-    · exact htB (mem_biUnion ⟨ht, htV⟩ (mem_ball_self hr))
-    · exact hfr t ⟨htU, by rwa [hUo.interior_eq]⟩ htV
+  have hoff : ∀ᶠ p in 𝓝 p₀, ∀ t ∈ K, F p t ∉ V :=
+    eventually_forall_notMem_basepointDivisor_diff_ball hUo hUc hF hfr hr
   -- so the intersection number on `U` is the sum of those on the discs
   have hdec : ∀ q, (∀ w ∈ S, (ball w r ∩ F q ⁻¹' V).Finite) → (∀ t ∈ K, F q t ∉ V) →
       basepointIntersectionNumber z (F q) U =
@@ -276,17 +309,19 @@ theorem eventually_basepointIntersectionNumber_eq {U : Set ℂ} (hUo : IsOpen U)
 
 /-- **The basepoint intersection number is locally constant in families.** Let `U ⊆ ℂ` be a bounded
 connected open set and `F` a family of curves in `Sym α n`, jointly continuous on `P × closure U`,
-with analytic symmetric-chart coordinates on `U`, each sending the frontier of `U` off the basepoint
-divisor. Then the basepoint intersection number of `F p` on `U` is a locally constant function of
-`p`; in particular it is constant when `P` is preconnected. -/
+with analytic symmetric-chart coordinates at the parameters of `U` that they send into a fixed open
+neighbourhood `N` of the basepoint divisor, each sending the frontier of `U` off the divisor. Then
+the basepoint intersection number of `F p` on `U` is a locally constant function of `p`; in
+particular it is constant when `P` is preconnected. -/
 theorem isLocallyConstant_basepointIntersectionNumber {U : Set ℂ} (hUo : IsOpen U)
-    (hU : IsPreconnected U) (hUc : IsCompact (closure U))
-    (hF : ContinuousOn (uncurry F) (univ ×ˢ closure U))
-    (hFa : ∀ p, ∀ t ∈ U, AnalyticAt ℂ (fun t' => symChartAt (K := ℂ) (F p t) (F p t')) t)
+    (hU : IsPreconnected U) (hUc : IsCompact (closure U)) {N : Set (Sym α n)} (hN : IsOpen N)
+    (hzN : Sym.basepointDivisor z ⊆ N) (hF : ContinuousOn (uncurry F) (univ ×ˢ closure U))
+    (hFa : ∀ p, ∀ t ∈ U, F p t ∈ N →
+      AnalyticAt ℂ (fun t' => symChartAt (K := ℂ) (F p t) (F p t')) t)
     (hfr : ∀ p, ∀ t ∈ frontier U, F p t ∉ Sym.basepointDivisor z) :
     IsLocallyConstant fun p => basepointIntersectionNumber z (F p) U :=
   (IsLocallyConstant.iff_eventually_eq _).2 fun p₀ =>
-    eventually_basepointIntersectionNumber_eq hUo hU hUc
+    eventually_basepointIntersectionNumber_eq hUo hU hUc hN hzN
       (fun _ ht => hF _ ⟨mem_univ _, ht⟩)
       (Eventually.of_forall fun _ =>
         (hF.comp (continuousOn_const.prodMk continuousOn_id) fun _ ht => ⟨mem_univ _, ht⟩).mono

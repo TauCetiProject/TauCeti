@@ -18,6 +18,7 @@ import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.SetTheory.Cardinal.Order
+import TauCeti.Topology.UniformSpace.UniformConvergence.Weighted
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.Topology.Order.OrderClosed
 import TauCeti.RingTheory.MvPowerSeries.Rename
@@ -45,16 +46,15 @@ largest summand, so Mathlib's dominant-antidiagonal theorem applies.
 * `MvPowerSeries.uniformContinuous_coeff_isRestrictedSubring`: coefficient maps are uniformly
   continuous for the Gauss norm at arbitrary positive polyradii.
 * `MvPowerSeries.norm_eq_gaussNorm`: the norm is the Gauss norm at the chosen polyradii.
-* `Finsupp.prod_pow_le_prod_pow_mul`: shrinking a polyradius from `c` to `c'` divides the
-  monomial weight `∏ cⱼ ^ νⱼ` at least by `(cᵢ / c'ᵢ) ^ νᵢ`.
 * `MvPowerSeries.norm_le_iff`: a norm bound is equivalent to bounds on every weighted coefficient.
 * `MvPowerSeries.IsRestricted.of_norm_coeff_le` and
   `TauCeti.MvPowerSeries.norm_le_mul_of_norm_coeff_le`: a coefficientwise norm bound against a
   restricted series preserves restrictedness and gives the same Gauss-norm bound, even across
   different coefficient rings; `TauCeti.MvPowerSeries.norm_eq_of_norm_coeff_eq`: equal coefficient
   norms give equal Gauss norms.
-* `MvPowerSeries.IsRestricted.of_X_mul`: dividing a restricted series by a variable of nonzero
-  radius keeps it restricted.
+* `MvPowerSeries.IsRestricted.X_mul`: multiplying a restricted series by a variable keeps it
+  restricted, without ultrametricity, and `MvPowerSeries.isRestricted_X_mul_iff`: at a variable of
+  nonzero radius, the converse holds too.
 * `MvPowerSeries.norm_lt_iff`: since the norm is attained, the same holds for strict bounds.
 * `MvPowerSeries.norm_coeff_le_norm` and `MvPowerSeries.exists_norm_coeff_eq_norm`: at unit
   polyradius the norm is the largest coefficient norm, and it is attained.
@@ -147,43 +147,49 @@ theorem IsRestricted.of_norm_coeff_le {S : Type*} [NormedRing S] {c : σ → ℝ
   rw [← mul_assoc]
   exact mul_le_mul_of_nonneg_right (h t) (prod_abs_pow_nonneg t)
 
-/-- Dividing a restricted series by a variable whose radius is nonzero keeps it restricted: the
-weighted coefficients of `f` are those of `Xᵢ f`, shifted by `Xᵢ` and divided by `c i`. -/
-theorem IsRestricted.of_X_mul {c : σ → ℝ} {i : σ} (hc : c i ≠ 0) {f : MvPowerSeries σ R}
-    (h : IsRestricted c (X i * f)) : IsRestricted c f := by
+/-- At an exponent `eᵢ + t` divisible by `Xᵢ`, the weighted coefficient of `Xᵢ f` is `c i` times
+the weighted coefficient of `f` at `t`. -/
+private theorem norm_coeff_single_add_X_mul_mul_prod (c : σ → ℝ) (i : σ) (f : MvPowerSeries σ R)
+    (t : σ →₀ ℕ) : ‖coeff (Finsupp.single i 1 + t) (X i * f)‖ *
+      (Finsupp.single i 1 + t).prod (c · ^ ·) = c i * (‖coeff t f‖ * t.prod (c · ^ ·)) := by
+  classical
+  rw [X, coeff_add_monomial_mul, one_mul,
+    Finsupp.prod_add_index' (h := fun j n ↦ c j ^ n) (fun _ ↦ pow_zero _)
+      fun _ _ _ ↦ pow_add _ _ _, Finsupp.prod_single_index (h := fun j n ↦ c j ^ n) (pow_zero _),
+    pow_one]
+  ring
+
+/-- Multiplying a restricted series by a variable keeps it restricted, at every polyradius and
+without ultrametricity (which Mathlib's `MvPowerSeries.IsRestricted.mul` needs): the weighted
+coefficients of `Xᵢ f` vanish at the exponents not divisible by `Xᵢ`, and at the others they are
+those of `f`, shifted by `Xᵢ` and multiplied by `c i`. -/
+theorem IsRestricted.X_mul {c : σ → ℝ} {f : MvPowerSeries σ R} (hf : IsRestricted c f) (i : σ) :
+    IsRestricted c (X i * f) := by
+  classical
+  intro s hs
+  -- Off the shifted exponents the weighted coefficients of `Xᵢ f` vanish, so only the finitely
+  -- many shifts of exponents with a large weighted coefficient of `f` can leave `s`.
+  have hs' : s ∈ 𝓝 (c i * 0) := by rwa [mul_zero]
+  refine eventually_cofinite.mpr <|
+    ((eventually_cofinite.mp ((hf.const_mul (c i)).eventually hs')).image
+      (Finsupp.single i 1 + ·)).subset fun t ht ↦ ?_
+  by_cases hle : Finsupp.single i 1 ≤ t
+  · refine ⟨t - Finsupp.single i 1, fun hu ↦ ht ?_, add_tsub_cancel_of_le hle⟩
+    rw [← norm_coeff_single_add_X_mul_mul_prod, add_tsub_cancel_of_le hle] at hu
+    exact hu
+  · exact (ht (by simpa [X, coeff_monomial_mul, hle] using mem_of_mem_nhds hs)).elim
+
+/-- Multiplying by a variable whose radius is nonzero neither creates nor destroys restrictedness:
+the weighted coefficients of `f` are those of `Xᵢ f`, shifted by `Xᵢ` and divided by `c i`. The
+direction from `f` to `Xᵢ f` needs no hypothesis on `c i` (`MvPowerSeries.IsRestricted.X_mul`). -/
+theorem isRestricted_X_mul_iff {c : σ → ℝ} {i : σ} (hc : c i ≠ 0) {f : MvPowerSeries σ R} :
+    IsRestricted c (X i * f) ↔ IsRestricted c f := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.X_mul i⟩
   have h' := (h.comp (add_right_injective (Finsupp.single i 1)).tendsto_cofinite).const_mul
     (c i)⁻¹
   rw [mul_zero] at h'
-  refine h'.congr fun t ↦ ?_
-  simp only [Function.comp_apply, X, coeff_add_monomial_mul, one_mul,
-    Finsupp.prod_add_index' (h := fun j n ↦ c j ^ n) (fun _ ↦ pow_zero _)
-      fun _ _ _ ↦ pow_add _ _ _,
-    pow_zero, Finsupp.prod_single_index, pow_one]
-  field_simp
-
-/-- Decreasing the polyradius `c` to `c'`, the weight of an exponent drops at least by the factor
-`(c'ᵢ / cᵢ) ^ νᵢ` coming from the variable `Xᵢ`. -/
-theorem _root_.Finsupp.prod_pow_le_prod_pow_mul {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {c c' : σ → K} {i : σ} (hc' : ∀ j, 0 ≤ c' j)
-    (hle : ∀ j, c' j ≤ c j) (hi : 0 < c i) (n : σ →₀ ℕ) :
-    n.prod (c' · ^ ·) ≤ n.prod (c · ^ ·) * (c' i / c i) ^ n i := by
-  classical
-  calc n.prod (c' · ^ ·)
-      ≤ n.prod fun j k ↦ c j ^ k * (if j = i then (c' i / c i) ^ k else 1) := by
-        refine Finset.prod_le_prod₀ (fun j _ ↦ pow_nonneg (hc' j) _) fun j _ ↦ ?_
-        dsimp only
-        split_ifs with h
-        · subst h
-          rw [← mul_pow, mul_div_cancel₀ _ hi.ne']
-        · rw [mul_one]
-          exact pow_le_pow_left₀ (hc' j) (hle j) _
-    _ = n.prod (c · ^ ·) * (c' i / c i) ^ n i := by
-        rw [Finsupp.prod_mul]
-        congr 1
-        simp only [Finsupp.prod, Finset.prod_ite_eq', Finsupp.mem_support_iff]
-        split_ifs with h
-        · rfl
-        · rw [not_not.1 h, pow_zero]
+  exact h'.congr fun t ↦ by
+    rw [Function.comp_apply, norm_coeff_single_add_X_mul_mul_prod, inv_mul_cancel_left₀ hc]
 
 /-- Restricted series at a polyradius and at its absolute value coincide. -/
 @[simp]
@@ -197,33 +203,6 @@ variable [IsUltrametricDist R] {c : σ → ℝ} [hc : ∀ i, Fact (0 < c i)]
 theorem prod_pow_pos (t : σ →₀ ℕ) : 0 < t.prod (c · ^ ·) :=
   Finset.prod_pos fun i _ ↦ pow_pos (hc i).out _
 
-omit [IsUltrametricDist R] hc in
-/-- A sequence of families that is uniformly Cauchy in the weighted coefficient norms
-`‖A k t‖ * w t` has a family `a` approximating it uniformly in these weighted norms; at indices
-with positive weight `a t` is the coefficientwise limit. No decay, boundedness or positivity
-hypothesis on the weights is needed. -/
-theorem _root_.TauCeti.MvPowerSeries.exists_weighted_uniform_limit {ι E : Type*}
-    [SeminormedAddCommGroup E] [CompleteSpace E] (w : ι → ℝ) (A : ℕ → ι → E)
-    (hC : ∀ ε > 0, ∃ N, ∀ k ≥ N, ∀ l ≥ N, ∀ t, ‖A k t - A l t‖ * w t < ε) :
-    ∃ a : ι → E, ∀ ε > 0, ∃ N, ∀ k ≥ N, ∀ t, ‖A k t - a t‖ * w t ≤ ε := by
-  have hlim : ∀ t, ∃ a : E, 0 < w t → Tendsto (fun k ↦ A k t) atTop (𝓝 a) := fun t ↦ by
-    by_cases ht : 0 < w t
-    · refine (cauchySeq_tendsto_of_complete ?_).imp fun a ha _ ↦ ha
-      refine Metric.cauchySeq_iff.mpr fun ε hε ↦ ?_
-      obtain ⟨N, hN⟩ := hC (ε * w t) (mul_pos hε ht)
-      exact ⟨N, fun k hk l hl ↦ by
-        rw [dist_eq_norm]
-        exact lt_of_mul_lt_mul_right (hN k hk l hl t) ht.le⟩
-    · exact ⟨0, fun h ↦ absurd h ht⟩
-  choose a ha using hlim
-  refine ⟨a, fun ε hε ↦ ?_⟩
-  obtain ⟨N, hN⟩ := hC ε hε
-  refine ⟨N, fun k hk t ↦ ?_⟩
-  by_cases ht : 0 < w t
-  · exact le_of_tendsto (((tendsto_const_nhds.sub (ha t ht)).norm).mul_const (w t))
-      (eventually_atTop.mpr ⟨N, fun l hl ↦ (hN k hk l hl t).le⟩)
-  · exact (mul_nonpos_of_nonneg_of_nonpos (norm_nonneg _) (not_lt.mp ht)).trans hε.le
-
 /-- A sequence of restricted families that is uniformly Cauchy in the
 weighted coefficient norms has a restricted limit, with uniform weighted error estimates.
 This is the common limit construction for scalar and module-valued Gauss completeness. -/
@@ -236,21 +215,10 @@ theorem _root_.TauCeti.MvPowerSeries.exists_weighted_coefficient_limit {σ E : T
     ∃ a : (σ →₀ ℕ) → E,
       Tendsto (fun t ↦ ‖a t‖ * t.prod (c · ^ ·)) cofinite (𝓝 0) ∧
       ∀ ε > 0, ∃ N, ∀ k ≥ N, ∀ t, ‖A k t - a t‖ * t.prod (c · ^ ·) ≤ ε := by
-  obtain ⟨a, hunif⟩ := TauCeti.MvPowerSeries.exists_weighted_uniform_limit _ A hC
+  obtain ⟨a, hunif⟩ := TauCeti.exists_uniform_weighted_error_le _ A hC
   refine ⟨a, ?_, hunif⟩
-  have hw (t : σ →₀ ℕ) : 0 ≤ t.prod (c · ^ ·) := Finset.prod_nonneg fun i _ ↦ pow_nonneg (hc i) _
-  -- A uniform weighted limit again vanishes at infinity.
-  refine tendsto_order.mpr ⟨fun b hb ↦ .of_forall fun t ↦
-    hb.trans_le (mul_nonneg (norm_nonneg _) (hw t)), fun ε hε ↦ ?_⟩
-  obtain ⟨N, hN⟩ := hunif (ε / 2) (half_pos hε)
-  filter_upwards [(hres N).eventually (gt_mem_nhds (half_pos hε))] with t ht
-  calc
-    ‖a t‖ * t.prod (c · ^ ·) ≤ ‖A N t‖ * t.prod (c · ^ ·) +
-        ‖A N t - a t‖ * t.prod (c · ^ ·) := by
-      rw [← add_mul]
-      exact mul_le_mul_of_nonneg_right (norm_le_norm_add_norm_sub _ _) (hw t)
-    _ < ε / 2 + ε / 2 := add_lt_add_of_lt_of_le ht (hN N le_rfl t)
-    _ = ε := add_halves ε
+  exact TauCeti.tendsto_cofinite_zero_of_forall_tendsto_cofinite_zero_of_weighted_uniform_limit _
+    (fun t ↦ Finset.prod_nonneg fun i _ ↦ pow_nonneg (hc i) _) A a hres hunif
 
 /-- At positive polyradii the restricted-series subring carries its Gauss norm. -/
 noncomputable instance instNormedRingIsRestrictedSubring :
@@ -717,7 +685,7 @@ noncomputable def IsRestricted.isEmptyEquiv [IsEmpty σ] :
   right_inv := constantCoeff_C
   map_mul' f g := map_mul constantCoeff (f : MvPowerSeries σ R) g
   map_add' f g := map_add constantCoeff (f : MvPowerSeries σ R) g
-  commutes' := constantCoeff_C
+  map_smul' r f := by simp [Algebra.smul_def]
 
 /-- Without variables, the comparison with the coefficient ring is the constant coefficient. -/
 @[simp]
@@ -826,7 +794,7 @@ an `R`-algebra isomorphism from the series restricted at the reindexed polyradii
 series restricted at `c`. -/
 noncomputable def IsRestricted.renameAlgEquiv (e : σ ≃ τ) (c : τ → ℝ) :
     IsRestricted.subring (R := R) (c ∘ e) ≃ₐ[R] IsRestricted.subring (R := R) c :=
-  AlgEquiv.ofRingEquiv (f := (renameEquiv R e).toRingEquiv.restrict _ _ fun _ ↦
+  AlgEquiv.ofCommutes (e := (renameEquiv R e).toRingEquiv.restrict _ _ fun _ ↦
     (isRestricted_renameEquiv_iff e).symm) fun r ↦ Subtype.ext (rename_C _ r)
 
 /-- The renaming isomorphism of restricted series is `MvPowerSeries.renameEquiv` on the

@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.LegendreSymbol.ZModChar
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.Primary
 public import TauCeti.NumberTheory.NumberField.PowerResidueSymbol.Ideal
 import Mathlib.Algebra.CharP.Lemmas
+import TauCeti.Data.Int.Factorization.Basic
 import TauCeti.Data.Nat.ModEq
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.QuarticReciprocity.IntCast
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Four.RationalResidue
@@ -475,12 +476,7 @@ private theorem powerResidueSymbolIdeal_mk_one_add_toInteger_of_isCoprime {a b :
   have hπ := hζ.isPrimaryGaussian_add_mul_iff.mp hx
   have hζ0 : ζ ≠ 0 := hζ.ne_zero (by decide)
   -- Factor `b = 2 ^ k * b'` with `k ≥ 1` and `b'` odd.
-  obtain ⟨k, m, hm_odd, hm_eq⟩ := Nat.exists_eq_two_pow_mul_odd (Int.natAbs_ne_zero.mpr hb)
-  obtain ⟨b', hb'_odd, hb_eq⟩ : ∃ b' : ℤ, Odd b' ∧ b = (2 : ℤ) ^ k * b' := by
-    have hm_int : Odd (m : ℤ) := by obtain ⟨t, rfl⟩ := hm_odd; exact ⟨t, by push_cast; ring⟩
-    rcases Int.natAbs_eq b with h | h
-    · exact ⟨m, hm_int, by rw [h, hm_eq]; push_cast; ring⟩
-    · exact ⟨-m, hm_int.neg, by rw [h, hm_eq]; push_cast; ring⟩
+  obtain ⟨k, b', hb'_odd, hb_eq⟩ := Int.exists_eq_two_pow_mul_odd hb
   have hk : 1 ≤ k := by
     by_contra hk0
     have hk_eq : k = 0 := by omega

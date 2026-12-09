@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Circle.Cut
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.FreeLoop.HomotopyClass
+public import TauCeti.Topology.PathSpace.Moore.Comparison.FreeLoop
+import TauCeti.AlgebraicTopology.UniversalCover.Torus.LoopSpace
 import TauCeti.Topology.Covering.Convex
 import TauCeti.Topology.PathSpace.Moore.Covering
 
@@ -50,6 +52,13 @@ with the broken geodesics and the maps of the sequence of cuts.
   (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub`), and the equivalence does not
   depend on the cut-offs
   (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv`).
+* **Each path component is homotopy equivalent to the circle**
+  (`TauCeti.FlatTorus.mooreFreeLoopPathComponentHomotopyEquiv`), through evaluation at the base
+  point. The flat circle is homeomorphic to the unit circle `Circle`
+  (`TauCeti.FlatTorus.homeomorphCircle`), a topological group whose contractible loops at `1` form
+  a contractible space, and every path component of the free loop space of such a group is
+  homotopy equivalent to the group (`TauCeti.MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv`).
+  So `𝓛S¹` has one path component for each winding number, each homotopy equivalent to `S¹`.
 
 For the unit circle `Circle` of `ℂ` the same components are read off from the degree of a loop
 (`Circle.mooreFreeLoopComponentsEquivInt`); here they come from the finite-dimensional
@@ -67,6 +76,9 @@ approximation through which Morse homology of the free loop space is defined.
   every free loop by the displacement of its lifts
   (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub`), whatever the cut-offs
   (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv`).
+* `TauCeti.FlatTorus.mooreFreeLoopPathComponentHomotopyEquiv`: every path component of the free
+  loop space of the flat circle is homotopy equivalent to the circle, through evaluation at the
+  base point.
 
 ## References
 
@@ -83,7 +95,7 @@ public section
 noncomputable section
 
 open Bundle CategoryTheory Function Metric Set TauCeti.Manifold
-open scoped NNReal Manifold
+open scoped NNReal Manifold ContinuousMap
 
 namespace TauCeti.FlatTorus
 
@@ -116,9 +128,9 @@ private theorem exists_lift_path {γ γ' : MooreFreeLoopSpace (FlatTorus 1)} (p 
 private theorem exists_circleMk_comp_eq_toMoorePath (γ : MoorePath (FlatTorus 1)) :
     ∃ Γ : C(ℝ≥0, ℝ), circleMk ∘ Γ = γ := by
   obtain ⟨s, hs⟩ := circleMk_surjective γ.source
-  let p : C(ℝ, FlatTorus 1) := ⟨circleMk, continuous_circleMk⟩
-  exact ⟨((isCoveringMap_circleMk : IsCoveringMap p).mooreLiftingFunction.lift s γ
-    hs.symm).toContinuousMap, funext fun t ↦ MooreLiftingFunction.apply_lift (p := p) _ _ _ _ t⟩
+  rw [← coe_circleMkMap] at hs ⊢
+  exact ⟨(isCoveringMap_circleMkMap.mooreLiftingFunction.lift s γ hs.symm).toContinuousMap,
+    funext fun t ↦ MooreLiftingFunction.apply_lift _ _ _ _ t⟩
 
 /-- **Joined free loops of the flat circle have the same winding number**: lifts to `ℝ` of two free
 loops joined by a path in the free loop space have the same displacement over the duration of the
@@ -171,10 +183,10 @@ private theorem lift_apply_partialSum_succ {n : ℕ} (q : Fin (n + 1) → FlatTo
     (h : ∀ i, dist (q i) (q (i - 1)) < r) {Γ : C(ℝ≥0, ℝ)}
     (hΓ : circleMk ∘ Γ = (brokenGeodesicLoop hr n q h).toMoorePath) (i : Fin (n + 1)) {b : ℝ}
     (hb : circleMk b = q (i + 1))
-    (hab : |b - Γ (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc)| < 1 / 2) :
-    Γ (Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.succ) = b := by
-  set T := Fin.partialSum (fun k ↦ nndist (q k) (q (k + 1))) i.castSucc with hT
-  set d := nndist (q i) (q (i + 1)) with hd
+    (hab : |b - Γ (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc)| < 1 / 2) :
+    Γ (Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.succ) = b := by
+  set T := Fin.partialSum (fun k ↦ nnDist (q k) (q (k + 1))) i.castSucc with hT
+  set d := nnDist (q i) (q (i + 1)) with hd
   set p : {p : FlatTorus 1 × FlatTorus 1 // dist p.1 p.2 < r} :=
     ⟨(q i, q (i + 1)), dist_add_one_lt_of_forall_dist_sub_one_lt h i⟩ with hp
   have hlift (t : ℝ≥0) : circleMk (Γ t) = (brokenGeodesicLoop hr n q h).toMoorePath t :=
@@ -190,7 +202,7 @@ private theorem lift_apply_partialSum_succ {n : ℕ} (q : Fin (n + 1) → FlatTo
     rw [← h0, dist_geodesicSegment_apply hr p (by rw [length_geodesicSegment]; exact ht) zero_le,
       NNReal.coe_zero, sub_zero, NNReal.abs_eq]
   have hdlt : (d : ℝ) < 1 / 2 := by
-    rw [hd, coe_nndist, ← ha, ← hb]
+    rw [hd, coe_nnDist, ← ha, ← hb]
     exact (dist_circleMk_circleMk_le _ _).trans_lt (by rwa [abs_sub_comm])
   -- So the lift stays within `1 / 2` of `Γ T` along the arc: otherwise it would reach distance
   -- exactly `1 / 2`, where the projection is isometric, at a time `s ≤ d < 1 / 2`.
@@ -247,7 +259,7 @@ theorem cyclicDistanceCutWinding_eq_sub_of_circleMk_comp_eq {n : ℕ} {δ : Fin 
   rw [mem_cyclicDistanceCutLifts_iff_zero_and_succ] at hy'
   -- The lift runs through the vertices of `y'`, at the partial sums of the edge lengths.
   have hvert (i : Fin (n + 1)) :
-      Γ (Fin.partialSum (fun k ↦ nndist (q.val k) (q.val (k + 1))) i.castSucc) = y' i := by
+      Γ (Fin.partialSum (fun k ↦ nnDist (q.val k) (q.val (k + 1))) i.castSucc) = y' i := by
     induction i using Fin.induction with
     | zero => rw [Fin.castSucc_zero, Fin.partialSum_zero, hc]
     | succ j ih =>
@@ -411,5 +423,43 @@ theorem mooreFreeLoopZerothHomotopyEquiv_eq_mooreFreeLoopZerothHomotopyEquiv {r'
     (mooreFreeLoopZerothHomotopyEquiv_mk_eq_sub hr' hpos' hlt' hhalf' hδ' γ hΓ).symm
 
 end Components
+
+/-! ### The homotopy type of the path components -/
+
+/-- **Every path component of the free loop space of the flat circle is homotopy equivalent to the
+circle**: on the path component of a free Moore loop `γ` of `S¹ = ℝ / ℤ`, evaluation at the base
+point is a homotopy equivalence onto `S¹`. With the indexing of the path components by the
+integers (`TauCeti.FlatTorus.mooreFreeLoopZerothHomotopyEquiv`), `𝓛S¹` has one path component
+for each winding number, each homotopy equivalent to `S¹`. Through the homeomorphism of `S¹` with
+the unit circle (`TauCeti.FlatTorus.homeomorphCircle`) this is the statement for the topological
+group `Circle` (`TauCeti.MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv`). -/
+def mooreFreeLoopPathComponentHomotopyEquiv (γ : MooreFreeLoopSpace (FlatTorus 1)) :
+    pathComponent γ ≃ₕ FlatTorus 1 :=
+  ((MooreFreeLoopSpace.mapHomeomorph homeomorphCircle).pathComponent rfl).toHomotopyEquiv.trans <|
+    (MooreFreeLoopSpace.pathComponentGroupHomotopyEquiv _).trans
+      homeomorphCircle.symm.toHomotopyEquiv
+
+/-- `TauCeti.FlatTorus.mooreFreeLoopPathComponentHomotopyEquiv` is evaluation at the base
+point. -/
+@[simp]
+theorem mooreFreeLoopPathComponentHomotopyEquiv_apply (γ : MooreFreeLoopSpace (FlatTorus 1))
+    (δ : pathComponent γ) :
+    mooreFreeLoopPathComponentHomotopyEquiv γ δ =
+      (δ : MooreFreeLoopSpace (FlatTorus 1)).basepoint := by
+  simp [mooreFreeLoopPathComponentHomotopyEquiv, -Homeomorph.symm_toHomotopyEquiv]
+
+/-- The homotopy inverse of `TauCeti.FlatTorus.mooreFreeLoopPathComponentHomotopyEquiv γ` sends `x`
+to the free loop `t ↦ γ(t) x` of duration one, the product being taken in the unit circle `Circle`
+through `TauCeti.FlatTorus.homeomorphCircle`. -/
+@[simp]
+theorem coe_mooreFreeLoopPathComponentHomotopyEquiv_symm_apply
+    (γ : MooreFreeLoopSpace (FlatTorus 1)) (x : FlatTorus 1) :
+    ((mooreFreeLoopPathComponentHomotopyEquiv γ).symm x : MooreFreeLoopSpace (FlatTorus 1)) =
+      MooreFreeLoopSpace.map homeomorphCircle.symm.toContinuousMap
+        (MooreFreeLoopSpace.ofCircleMap
+          (MooreFreeLoopSpace.toCircleMap
+              (MooreFreeLoopSpace.map homeomorphCircle.toContinuousMap γ) *
+            ContinuousMap.const Circle (homeomorphCircle x))) := by
+  simp [mooreFreeLoopPathComponentHomotopyEquiv, ← Homeomorph.symm_toHomotopyEquiv]
 
 end TauCeti.FlatTorus

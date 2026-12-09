@@ -81,25 +81,6 @@ private theorem exists_forall_ne_infty_and_ne (hs : s.Finite) {x y : X} (hx : x 
     rw [hfin x hx a ha.symm, hfin y hy b hb.symm, Ne, coe_eq_coe, inv_inj, sub_left_inj]
     exact fun h ↦ hg (by rw [← ha, ← hb, h])
 
-/-- Evaluation at a point of `s`, as a linear form on the meromorphic functions without poles on
-`s`. -/
-private def evalFiniteOn {x : X} (hx : x ∈ s) :
-    Module.Dual ℂ (Subalgebra.toSubmodule (holomorphicSubalgebra s)) where
-  toFun f := (f : MeromorphicFunction X).finitePart x
-  map_add' f g := finitePart_of_eq_coe (add_apply
-    (mem_holomorphicSubalgebra.mp ((Subalgebra.mem_toSubmodule _).mp f.property) x hx)
-    (mem_holomorphicSubalgebra.mp ((Subalgebra.mem_toSubmodule _).mp g.property) x hx))
-  map_smul' c f := by
-    refine finitePart_of_eq_coe ?_
-    rw [SetLike.val_smul, Algebra.smul_def, mul_apply (f := algebraMap ℂ _ c) (by simp)
-        (mem_holomorphicSubalgebra.mp ((Subalgebra.mem_toSubmodule _).mp f.property) x hx)]
-    simp
-
-private theorem evalFiniteOn_apply {x : X} (hx : x ∈ s)
-    (f : Subalgebra.toSubmodule (holomorphicSubalgebra s)) :
-    evalFiniteOn hx f = (f : MeromorphicFunction X).finitePart x :=
-  rfl
-
 /-- **Separating finitely many points by one meromorphic function.** On a connected Riemann
 surface, if every two distinct points of a finite set `s` are separated by some meromorphic
 function, then a single meromorphic function without poles on `s` takes pairwise distinct values
@@ -113,18 +94,19 @@ theorem exists_forall_ne_infty_and_injOn (hs : s.Finite)
       q.property.2.1⟩ : ↥(s ×ˢ s)))
     fun _ _ h ↦ Subtype.ext (congrArg Subtype.val h :)
   -- The linear form `f ↦ f(x) - f(y)` attached to a pair `x ≠ y` of points of `s`.
-  let D (q : ι) : Module.Dual ℂ (Subalgebra.toSubmodule (holomorphicSubalgebra s)) :=
-    evalFiniteOn q.property.1 - evalFiniteOn q.property.2.1
+  let D (q : ι) : Module.Dual ℂ ↥(holomorphicSubalgebra s) :=
+    (evalFiniteOn q.property.1).toLinearMap - (evalFiniteOn q.property.2.1).toLinearMap
   obtain ⟨⟨f, hf⟩, hD⟩ := Module.Dual.exists_forall_ne_zero_of_forall_exists D fun q ↦ by
     obtain ⟨g, hg⟩ := hsep q.property.1 q.property.2.1 q.property.2.2
     obtain ⟨h, hh, hxy⟩ := exists_forall_ne_infty_and_ne hs q.property.1 q.property.2.1 hg
-    refine ⟨⟨h, (Subalgebra.mem_toSubmodule _).mpr (mem_holomorphicSubalgebra.mpr hh)⟩,
+    refine ⟨⟨h, mem_holomorphicSubalgebra.mpr hh⟩,
       sub_ne_zero.2 fun he ↦ hxy ?_⟩
     rw [← coe_finitePart (hh _ q.property.1), ← coe_finitePart (hh _ q.property.2.1)]
-    exact congrArg _ he
-  refine ⟨f, mem_holomorphicSubalgebra.mp ((Subalgebra.mem_toSubmodule _).mp hf),
+    apply congrArg OnePoint.some
+    simpa only [AlgHom.toLinearMap_apply, evalFiniteOn_apply] using he
+  refine ⟨f, mem_holomorphicSubalgebra.mp hf,
     fun x hx y hy hxy ↦ by_contra fun hne ↦ hD ⟨(x, y), hx, hy, hne⟩ ?_⟩
-  rw [LinearMap.sub_apply, evalFiniteOn_apply, evalFiniteOn_apply, finitePart_def, finitePart_def,
-    hxy, sub_self]
+  simp only [D, LinearMap.sub_apply, AlgHom.toLinearMap_apply, evalFiniteOn_apply,
+    finitePart_def, hxy, sub_self]
 
 end TauCeti.RiemannSurface.MeromorphicFunction

@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.GraphFlattening.Direction
 public import TauCeti.Analysis.Holder.C2HolderBoundary.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
-import TauCeti.Analysis.InnerProductSpace.GraphPatch
+import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Flattening
 
 /-!

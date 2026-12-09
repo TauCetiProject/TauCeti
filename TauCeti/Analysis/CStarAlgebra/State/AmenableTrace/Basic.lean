@@ -53,9 +53,9 @@ tracial state space `TauCeti.tracialStates A` in the weak-* dual.
   pull back along every star homomorphism `f : A → B`, by composing approximants with `f`, and
   `PositiveContinuousLinearMap.isAmenableTrace_comp_iff` and its siblings: they are invariant
   under star isomorphisms.
-* `CStarMatrix.isQuasidiagonalTrace_normalizedTraceMap`,
-  `CStarMatrix.isUniformAmenableTrace_normalizedTraceMap` and
-  `CStarMatrix.isAmenableTrace_normalizedTraceMap`: the normalized trace of a matrix algebra has
+* `CStarMatrix.isQuasidiagonalTrace_normalizedTrace`,
+  `CStarMatrix.isUniformAmenableTrace_normalizedTrace` and
+  `CStarMatrix.isAmenableTrace_normalizedTrace`: the normalized trace of a matrix algebra has
   all three properties, witnessed by the identity map; composing with `IsAmenableTrace.comp`, so
   does `tr_k ∘ π` for every star homomorphism `π : A → M_k`.
 * `CStarMatrix.admitsFaithfulAmenableTrace`: a nonempty matrix algebra admits a faithful amenable
@@ -342,7 +342,7 @@ private theorem exists_blockDiagonal_approximant {k₁ k₂ : ℕ}
       ρ (blockDiagonal φ b) = ρ (CStarMatrix.ofMatrix (Matrix.blockDiagonal' fun i =>
         CStarMatrix.ofMatrix.symm (φ i (a * b) - φ i a * φ i b))) := by
     rw [← map_mul, ← map_sub, blockDiagonal_map_mul_sub]
-  refine ⟨_, (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap ρ).comp (blockDiagonal φ),
+  refine ⟨_, (CompletelyPositiveMap.ofClass ρ).comp (blockDiagonal φ),
     ?_, ?_, ?_, ?_⟩ <;>
     simp only [CompletelyPositiveMap.comp_apply,
       CompletelyPositiveMapClass.coe_toCompletelyPositiveLinearMap]
@@ -567,44 +567,44 @@ open PositiveContinuousLinearMap
 variable {n : Type*} [Fintype n]
 
 /-- The normalized trace of a nonempty matrix algebra is a tracial state. -/
-theorem isTracialState_normalizedTraceMap [Nonempty n] :
-    (normalizedTraceMap n).IsTracialState :=
-  isTracialState_iff.2 ⟨norm_normalizedTraceMap n, normalizedTraceMap_mul_comm⟩
+theorem isTracialState_normalizedTrace [Nonempty n] :
+    (normalizedTrace (n := n)).IsTracialState :=
+  isTracialState_iff.2 ⟨opNorm_normalizedTrace n, normalizedTrace_mul_comm⟩
 
 /-- The normalized trace of a matrix algebra is a quasidiagonal trace: on `M_k` the identity map
 is an exact approximant, and a general finite index type is reindexed to `Fin k`. -/
-theorem isQuasidiagonalTrace_normalizedTraceMap : (normalizedTraceMap n).IsQuasidiagonalTrace := by
-  have hfin (k : ℕ) : (normalizedTraceMap (Fin k)).IsQuasidiagonalTrace :=
+theorem isQuasidiagonalTrace_normalizedTrace : (normalizedTrace (n := n)).IsQuasidiagonalTrace := by
+  have hfin (k : ℕ) : (normalizedTrace (n := Fin k)).IsQuasidiagonalTrace :=
     isQuasidiagonalTrace_iff_approxBy.2 fun _ ε hε =>
       ApproxBy.id (by simpa using hε) (recoverOn_iff.2
         fun _ _ => by simpa using hε)
-  rw [← normalizedTraceMap_comp_reindexₐ (Fintype.equivFin n)]
+  rw [← normalizedTrace_comp_reindexₐ (Fintype.equivFin n)]
   exact (hfin _).comp _
 
 /-- The normalized trace of a matrix algebra is a uniform amenable trace, recovered exactly by
 the identity map. -/
-theorem isUniformAmenableTrace_normalizedTraceMap :
-    (normalizedTraceMap n).IsUniformAmenableTrace := by
-  have hfin (k : ℕ) : (normalizedTraceMap (Fin k)).IsUniformAmenableTrace :=
+theorem isUniformAmenableTrace_normalizedTrace :
+    (normalizedTrace (n := n)).IsUniformAmenableTrace := by
+  have hfin (k : ℕ) : (normalizedTrace (n := Fin k)).IsUniformAmenableTrace :=
     isUniformAmenableTrace_iff_approxBy.2 fun _ ε hε =>
       ApproxBy.id (by simpa using hε) (recoverUniform_iff.2
         fun _ => by simpa using mul_nonneg hε.le (norm_nonneg _))
-  rw [← normalizedTraceMap_comp_reindexₐ (Fintype.equivFin n)]
+  rw [← normalizedTrace_comp_reindexₐ (Fintype.equivFin n)]
   exact (hfin _).comp _
 
 /-- The normalized trace of a matrix algebra is an amenable trace. -/
-theorem isAmenableTrace_normalizedTraceMap : (normalizedTraceMap n).IsAmenableTrace :=
-  isQuasidiagonalTrace_normalizedTraceMap.isAmenableTrace
+theorem isAmenableTrace_normalizedTrace : (normalizedTrace (n := n)).IsAmenableTrace :=
+  isQuasidiagonalTrace_normalizedTrace.isAmenableTrace
 
 /-- The normalized trace of a matrix algebra is faithful. -/
-theorem isFaithfulTrace_normalizedTraceMap : (normalizedTraceMap n).IsFaithfulTrace :=
+theorem isFaithfulTrace_normalizedTrace : (normalizedTrace (n := n)).IsFaithfulTrace :=
   isFaithfulTrace_iff.2 fun _ h => normalizedTrace_star_mul_self_eq_zero_iff.1 (by simpa using h)
 
 /-- A nonempty matrix algebra admits a faithful amenable trace: its normalized trace. -/
 theorem admitsFaithfulAmenableTrace [Nonempty n] :
     TauCeti.AdmitsFaithfulAmenableTrace (CStarMatrix n n ℂ) :=
-  ⟨_, isTracialState_normalizedTraceMap, isFaithfulTrace_normalizedTraceMap,
-    isAmenableTrace_normalizedTraceMap⟩
+  ⟨_, isTracialState_normalizedTrace, isFaithfulTrace_normalizedTrace,
+    isAmenableTrace_normalizedTrace⟩
 
 end CStarMatrix
 
@@ -751,7 +751,8 @@ private theorem of_mem_closure_image_toWeakDual {d : ∀ k : ℕ, CStarMatrix (F
   refine (hP τ).2 fun F ε hε => ?_
   let U : Set (WeakDual ℂ A) := ⋂ a ∈ F, {y | ‖y a - τ a‖ < ε / 2}
   have hU : IsOpen U := isOpen_biInter_finset fun a _ =>
-    isOpen_lt (continuous_norm.comp ((eval_continuous a).sub continuous_const)) continuous_const
+    isOpen_lt (continuous_norm.comp ((continuous_eval continuous_id a).sub continuous_const))
+        continuous_const
   have hτU : StrongDual.toWeakDual (τ : A →L[ℂ] ℂ) ∈ U :=
     mem_iInter₂.2 fun a _ => by simpa using half_pos hε
   obtain ⟨_, hyU, σ, ⟨-, hσ⟩, rfl⟩ := mem_closure_iff.1 hτ U hU hτU

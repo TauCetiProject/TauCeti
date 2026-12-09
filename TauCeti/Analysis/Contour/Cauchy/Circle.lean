@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.DSlope.Basic
 import TauCeti.Analysis.Contour.Winding.Number.Circle.Basic
+import TauCeti.Topology.MetricSpace.EBall
 
 /-!
 # Cauchy integral lemmas on circles and concentric annuli
@@ -114,18 +115,12 @@ theorem
       (differentiableAt_dslope_of_ne
         (ne_of_mem_of_not_mem (mem_insert w s) hz.2).symm).2
           (hd z (sdiff_subset_sdiff_right (subset_insert w s) hz)))
-  have hRA : sphere c R ⊆ closedBall c R \ ball c r := by
-    intro z hz
-    exact ⟨sphere_subset_closedBall hz, fun hzr =>
-      (not_lt_of_ge hrR) ((mem_sphere.mp hz) ▸ hzr)⟩
-  have hrA : sphere c r ⊆ closedBall c R \ ball c r := by
-    intro z hz
-    exact ⟨closedBall_subset_closedBall hrR (sphere_subset_closedBall hz),
-      fun h => (ne_of_lt h) (mem_sphere.mp hz)⟩
   have hwR : w ∉ sphere c |R| := fun h => (ne_of_lt hw.1) (abs_of_pos hR ▸ mem_sphere.mp h)
   have hwr : w ∉ sphere c |r| := fun h => hw.2 (sphere_subset_closedBall (abs_of_pos hr ▸ h))
-  rw [circleIntegral_dslope_eq ((hc.mono hRA).circleIntegrable hR.le) hwR,
-    circleIntegral_dslope_eq ((hc.mono hrA).circleIntegrable hr.le) hwr,
+  rw [circleIntegral_dslope_eq
+      ((hc.mono (sphere_subset_closedBall_sdiff_ball hrR le_rfl)).circleIntegrable hR.le) hwR,
+    circleIntegral_dslope_eq
+      ((hc.mono (sphere_subset_closedBall_sdiff_ball le_rfl hrR)).circleIntegrable hr.le) hwr,
     circleIntegral.integral_sub_inv_of_mem_ball hw.1,
     Contour.circleIntegral_sub_inv_eq_zero_of_lt_dist hr.le hrw, zero_smul, sub_zero] at hid
   have hdiff : (∮ z in C(c, R), (z - w)⁻¹ • f z) -

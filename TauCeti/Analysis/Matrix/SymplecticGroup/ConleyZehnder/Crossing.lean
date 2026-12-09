@@ -151,7 +151,7 @@ private noncomputable def crossingFormIsometryEquivSymplectic {Ψ : Matrix (n �
         dotProduct_mulVec, vecMul_transpose, zero_vecMul, zero_dotProduct]
     rw [crossingMatrixDeriv, crossingForm_apply, add_mulVec, dotProduct_add, smul_mulVec,
       dotProduct_smul, hextra, smul_zero, add_zero, dotProduct_transpose_mul_J_sub_J_mul_mulVec]
-    simp only [smul_apply, crossingForm_apply, LinearMap.toFun_eq_coe, LinearEquiv.coe_coe,
+    simp only [smul_apply, crossingForm_apply, LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
       LinearEquiv.coe_ofEq_apply, smul_eq_mul]⟩
 
 end Matrix

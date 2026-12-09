@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Fibration
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Section
-public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.TorusBundle.Basic
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMap
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
@@ -79,7 +79,9 @@ for the spherical pendulum.
   form for a Lagrangian section.
 * `IsLagrangianTorusFibration.exists_lagrangian_section_iff_torusBundle`,
   `IsLagrangianTorusFibration.exists_lagrangian_section_iff_periodTorusBundle`: `π` has a smooth
-  Lagrangian section exactly when it is symplectomorphic over `B` to its period torus bundle.
+  Lagrangian section exactly when it is symplectomorphic over `B` to its period torus bundle;
+  `IsLagrangianTorusFibration.exists_isLagrangianMap_iff_exists_periodTorusBundle` states this for
+  sections which are Lagrangian maps.
 
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
@@ -351,5 +353,21 @@ theorem exists_lagrangian_section_iff_periodTorusBundle :
           SmoothForm.mpullback Ψ Ψ.contMDiff σ =
             TorusBundle.symplecticForm _ (h.isClosedLatticeFamily_periodLatticeFamily hσc) :=
   h.exists_lagrangian_section_iff_torusBundle hσc _ (fun _ ↦ rfl) _
+
+/-- **Lagrangian maps and the period torus bundle.** A regular Lagrangian torus fibration
+`π : M → B` has a smooth section which is a Lagrangian map exactly when there is a diffeomorphism
+`T*B/Λ ≃ M` over `B` from its period torus bundle pulling `σ` back to the symplectic form of
+`T*B/Λ`. It follows from `exists_lagrangian_section_iff_periodTorusBundle`, since a smooth
+section is a Lagrangian map exactly when it pulls `σ` back to zero. -/
+theorem exists_isLagrangianMap_iff_exists_periodTorusBundle :
+    (∃ s : B → M, ContMDiff J I ∞ s ∧ (∀ b, π (s b) = b) ∧ hσ.IsLagrangianMap J s) ↔
+      ∃ Ψ : h.periodTorusBundle hσc ≃ₘ⟮J.prod 𝓘(ℝ, F →L[ℝ] ℝ), I⟯ M,
+        (∀ y, π (Ψ y) = TorusBundle.proj _ y) ∧
+          SmoothForm.mpullback Ψ Ψ.contMDiff σ =
+            TorusBundle.symplecticForm _ (h.isClosedLatticeFamily_periodLatticeFamily hσc) := by
+  rw [← h.exists_lagrangian_section_iff_periodTorusBundle hσc]
+  exact exists_congr fun _ ↦ ⟨fun ⟨hsm, hs, hL⟩ ↦
+      ⟨hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL⟩,
+    fun ⟨hsm, hs, hL⟩ ↦ ⟨hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).2 hL⟩⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

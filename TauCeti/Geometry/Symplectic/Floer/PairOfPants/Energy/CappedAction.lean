@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
+import TauCeti.Algebra.Ring.Periodic
 
 /-!
 # The energy of a pair of pants in a manifold in terms of capped actions
@@ -155,7 +156,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_of_isLoop
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 2 u thricePuncturedSphereReal) {D₀ D₁ : ℝ × ℝ → M} {x : M}
     (hD₀ : IsLoopCylinder I D₀ (fun _ ↦ x) fun t ↦ u (endChart Puncture.zero (0, t)))
     (hD₁ : IsLoopCylinder I D₁ (fun _ ↦ x) fun t ↦ u (endChart Puncture.one (0, t)))
-    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) (h₁₀ : ∀ s, D₁ (s, 1) = D₀ (s, 0)) {R : ℝ} (hR : 2 ≤ R)
+    (h₀₁ : ∀ s, D₀ (s, 1) = D₁ (s, 0)) {R : ℝ} (hR : 2 ≤ R)
     {D : ℝ × ℝ → M} {y : M}
     (hD : IsLoopCylinder I D (fun _ ↦ y) fun t ↦ u (endChart Puncture.inf (-R, t))) :
     ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, ω.floerEnergyDensity
@@ -177,7 +178,8 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_of_isLoop
   -- The glued disc followed by the output annulus is a disc of the output loop at height `R`.
   have hann := isLoopCylinder_comp_endAnnulusChart hu Puncture.inf le_rfl (by linarith : 0 ≤ R)
   simp only [mul_zero, Puncture.endSign_inf, neg_one_mul] at hann
-  have hglued := (isLoopCylinder_pairOfPantsGluedDisc hu hD₀ hD₁ h₀₁ h₁₀).trans hann
+  have h₁₀ := Function.apply_seam_symm_of_periodic_snd hD₀.apply_add_one hD₁.apply_add_one h₀₁
+  have hglued := (isLoopCylinder_pairOfPantsGluedDisc hu hD₀ hD₁ h₀₁).trans hann
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_cappedLoopAction hH hHs
       (hu.of_le one_le_two) (hD₀.contMDiff.of_le one_le_two) (hD₁.contMDiff.of_le one_le_two)
       h₀₁ h₁₀ hD₀.apply_one hD₁.apply_one hR,

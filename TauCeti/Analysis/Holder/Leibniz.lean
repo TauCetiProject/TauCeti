@@ -279,13 +279,13 @@ private theorem holderOnWith_iteratedFDerivWithin_comp₂_aux {E : Type uE}
       (fun j hj x hx => by
         rw [norm_iteratedFDerivWithin_fderivWithin hs hx]; exact hgb (j + 1) (by omega) x hx)
       (fun j hj => hfH j (by omega))
-      (fun j hj => (TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff hs).mp
+      (fun j hj => (TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff hs subset_rfl).mp
         (hgH (j + 1) (by omega)))
     have hL := ih (L.precompL E) hf' hg₀
       (fun j hj x hx => by
         rw [norm_iteratedFDerivWithin_fderivWithin hs hx]; exact hfb (j + 1) (by omega) x hx)
       (fun j hj => hgb j (by omega))
-      (fun j hj => (TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff hs).mp
+      (fun j hj => (TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff hs subset_rfl).mp
         (hfH (j + 1) (by omega)))
       (fun j hj => hgH j (by omega))
     have hRdiff : ContDiffOn ℝ k (fun x => L.precompR E (f x) (fderivWithin ℝ g s x)) s :=
@@ -300,7 +300,7 @@ private theorem holderOnWith_iteratedFDerivWithin_comp₂_aux {E : Type uE}
           · exact_mod_cast L.norm_precompL_le E
         _ = _ := by ring)
     -- On `s`, the derivative within `s` of the product is given by the Leibniz rule.
-    rw [TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff hs]
+    rw [TauCeti.holderOnWith_iteratedFDerivWithin_succ_iff hs subset_rfl]
     refine hsum.congr fun x hx => ?_
     rw [iteratedFDerivWithin_congr (fun y hy => L.fderivWithin_of_bilinear
         (hf.differentiableOn (by simp) y hy) (hg.differentiableOn (by simp) y hy) (hs y hy)) hx,

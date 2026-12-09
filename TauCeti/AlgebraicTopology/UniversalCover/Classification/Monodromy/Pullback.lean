@@ -80,8 +80,9 @@ theorem monodromyClass_pullbackSelf {Y : Type u} [TopologicalSpace Y] {y : Y}
   congr 1
   ext g
   simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    Homeomorph.homeomorphMulAutOfPath_apply, FundamentalGroup.homeomorphMulEquivOfEq_apply,
-    FundamentalGroup.mapOfEq_rfl]
+    Homeomorph.homeomorphMulAutOfPath_apply, FundamentalGroup.homeomorphMulEquivOfEq_apply]
+  erw [FundamentalGroup.mapOfEq_rfl]
+  rfl
 
 end ConnectedCoverClass
 

@@ -13,6 +13,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.RingTheory.Binomial
 
 import Mathlib.Algebra.Module.Torsion.Field
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.NatCast
@@ -53,7 +54,8 @@ orthogonality theory consumes.
   by the Chu–Vandermonde identity `Ring.descPochhammer_smeval_add`.
 * `Polynomial.degree_jacobi`: `Pₙ^{(α,β)}` has degree `n` as soon as `(n + α + β + 1)_n ≠ 0`, and
   `Polynomial.degree_jacobi_real`: over `ℝ` this holds for all `n` when `-2 < α + β`, which
-  covers the orthogonality range `-1 < α`, `-1 < β`.
+  covers the orthogonality range `-1 < α`, `-1 < β`, because then `(n + α + β + 1)_n ≠ 0`
+  (`Polynomial.ascPochhammer_smeval_ne_zero_of_neg_two_lt_add`).
 * `Polynomial.jacobi_comp_neg_X`: the reflection symmetry `Pₙ^{(α,β)}(-X) = (-1)ⁿ Pₙ^{(β,α)}(X)`.
 * `Polynomial.eval_one_jacobi`, `Polynomial.eval_neg_one_jacobi`: the values at `±1`.
 
@@ -67,6 +69,7 @@ orthogonality theory consumes.
 public section
 
 open Finset
+open scoped Nat
 
 namespace Polynomial
 
@@ -87,6 +90,26 @@ theorem jacobiCoeff_def (α β : R) (i k : ℕ) :
     jacobiCoeff α β i k = ((1 : ℚ) / (i.factorial * k.factorial)) •
       ((ascPochhammer R i).smeval (β + k + 1) * (ascPochhammer R k).smeval (α + i + 1)) := by
   rw [jacobiCoeff]
+
+/-- At natural parameters the coefficients of the Jacobi polynomial are products of binomial
+coefficients: `(b + k + 1)_i (a + i + 1)_k / (i! k!) = C(b + k + i, i) C(a + i + k, k)`. -/
+theorem jacobiCoeff_natCast (a b i k : ℕ) :
+    jacobiCoeff (a : R) (b : R) i k = ((b + k + i).choose i * (a + i + k).choose k : ℕ) := by
+  -- Identify the arguments as natural casts before evaluating the rising factorials.
+  have hb : (b : R) + k + 1 = ((b + k + 1 : ℕ) : R) := by push_cast; ring
+  have ha : (a : R) + i + 1 = ((a + i + 1 : ℕ) : R) := by push_cast; ring
+  rw [jacobiCoeff_def, ← eval_eq_smeval, ← eval_eq_smeval, hb, ha,
+    ascPochhammer_nat_eq_natCast_ascFactorial, ascPochhammer_nat_eq_natCast_ascFactorial,
+    Nat.ascFactorial_eq_factorial_mul_choose, Nat.ascFactorial_eq_factorial_mul_choose]
+  -- The factorials cancel in `ℚ`, which acts on `R` through `algebraMap`.
+  have hq : (1 : ℚ) / (i ! * k !) * ((i ! * (b + k + i).choose i : ℕ) *
+      (k ! * (a + i + k).choose k : ℕ)) = ((b + k + i).choose i * (a + i + k).choose k : ℕ) := by
+    have hi : (i ! : ℚ) ≠ 0 := Nat.cast_ne_zero.2 i.factorial_ne_zero
+    have hk : (k ! : ℚ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+    push_cast
+    field_simp
+  rw [Algebra.smul_def]
+  simpa only [map_mul, map_natCast] using congrArg (algebraMap ℚ R) hq
 
 /-- Exchanging the two parameters of `Polynomial.jacobiCoeff` exchanges its two indices. This is
 the coefficient form of the reflection `Polynomial.jacobi_comp_neg_X`, which exchanges `X - 1` and
@@ -206,7 +229,8 @@ theorem coeff_jacobi_self (α β : R) (n : ℕ) :
 theorem degree_jacobi_le (α β : R) (n : ℕ) : (jacobi α β n).degree ≤ n :=
   degree_le_of_natDegree_le (natDegree_jacobi_le α β n)
 
-private lemma coeff_jacobi_self_ne_zero {α β : R} {n : ℕ}
+/-- The coefficient of `X^n` in `Pₙ^{(α,β)}` is nonzero as soon as `(n + α + β + 1)_n ≠ 0`. -/
+theorem coeff_jacobi_self_ne_zero {α β : R} {n : ℕ}
     (h : (ascPochhammer R n).smeval (n + α + β + 1) ≠ 0) : (jacobi α β n).coeff n ≠ 0 := by
   rw [coeff_jacobi_self]
   exact smul_ne_zero (by positivity) h
@@ -232,15 +256,20 @@ theorem leadingCoeff_jacobi (α β : R) (n : ℕ)
       ((1 : ℚ) / (2 ^ n * n.factorial)) • (ascPochhammer R n).smeval (n + α + β + 1) := by
   rw [leadingCoeff, natDegree_jacobi α β n h, coeff_jacobi_self]
 
-/-- Over `ℝ`, the Jacobi polynomial `Pₙ^{(α,β)}` has degree `n` for every `n` as soon as
-`-2 < α + β`, in particular on the orthogonality range `-1 < α`, `-1 < β`. -/
-theorem degree_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
-    (jacobi α β n).degree = n := by
-  refine degree_jacobi α β n ?_
+/-- Over `ℝ`, the rising factorial `(n + α + β + 1)_n`, the nondegeneracy hypothesis of
+`degree_jacobi`, is nonzero for every `n` as soon as `-2 < α + β`. -/
+theorem ascPochhammer_smeval_ne_zero_of_neg_two_lt_add {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    (ascPochhammer ℝ n).smeval (n + α + β + 1 : ℝ) ≠ 0 := by
   rw [← eval_eq_smeval]
   rcases n with _ | n
   · simp
   · exact (ascPochhammer_pos _ _ (by push_cast; linarith)).ne'
+
+/-- Over `ℝ`, the Jacobi polynomial `Pₙ^{(α,β)}` has degree `n` for every `n` as soon as
+`-2 < α + β`, in particular on the orthogonality range `-1 < α`, `-1 < β`. -/
+theorem degree_jacobi_real {α β : ℝ} (h : -2 < α + β) (n : ℕ) :
+    (jacobi α β n).degree = n :=
+  degree_jacobi α β n (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add h n)
 
 /-- The Jacobi polynomial of degree `0` is `1`. -/
 @[simp]

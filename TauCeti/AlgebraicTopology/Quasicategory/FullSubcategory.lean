@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicTopology.Quasicategory.InnerFibration
-public import Mathlib.AlgebraicTopology.SimplicialSet.CategoryWithFibrations
-public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
+public import TauCeti.AlgebraicTopology.Quasicategory.Core
+public import TauCeti.AlgebraicTopology.SimplicialSet.CompStruct
 
 /-!
 # Full subcategories of quasicategories
@@ -33,6 +32,8 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
 * `SSet.hasLiftingProperty_fullEnhancedSubcategory_ι`: the inclusion has the right lifting
   property against every map that is surjective on vertices. In particular it is an inner
   fibration, so the full enhanced subcategory of a quasicategory is a quasicategory.
+* `SSet.Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff`: a full enhanced subcategory
+  reflects equivalences even in an arbitrary simplicial set.
 * `CategoryTheory.ObjectProperty.nerveFullSubcategoryIso`: for the nerve of an ordinary
   category, the full enhanced subcategory is the nerve of the full subcategory.
 
@@ -80,6 +81,39 @@ lemma mem_fullEnhancedSubcategory_obj_iff_forall_fin {n : ℕ} (x : X _⦋n⦌) 
 lemma mem_fullEnhancedSubcategory_obj_zero_iff (x : X _⦋0⦌) :
     x ∈ (X.fullEnhancedSubcategory P).obj (op ⦋0⦌) ↔ P x := by
   simp [mem_fullEnhancedSubcategory_obj_iff_forall_fin]
+
+/-- An edge belongs to a full enhanced subcategory exactly when both endpoints do. -/
+@[simp]
+lemma Edge.mem_fullEnhancedSubcategory_obj_iff {x₀ x₁ : X _⦋0⦌} (e : Edge x₀ x₁) :
+    e.edge ∈ (X.fullEnhancedSubcategory P).obj _ ↔ P x₀ ∧ P x₁ := by
+  rw [mem_fullEnhancedSubcategory_obj_iff_forall_fin]
+  constructor
+  · intro h
+    constructor
+    · simpa only [← SimplexCategory.δ_one_eq_const, ← SimplicialObject.δ_def,
+        e.src_eq] using h 0
+    · simpa only [← SimplexCategory.δ_zero_eq_const, ← SimplicialObject.δ_def,
+        e.tgt_eq] using h 1
+  · rintro ⟨h₀, h₁⟩ i
+    fin_cases i <;> simpa [← SimplexCategory.δ_one_eq_const,
+      ← SimplexCategory.δ_zero_eq_const, ← SimplicialObject.δ_def, e.src_eq, e.tgt_eq]
+
+/-- A composition triangle belongs to a full enhanced subcategory exactly when its three
+vertices satisfy the predicate. -/
+@[simp]
+lemma Edge.CompStruct.mem_fullEnhancedSubcategory_obj_iff {x₀ x₁ x₂ : X _⦋0⦌}
+    {e₀₁ : Edge x₀ x₁} {e₁₂ : Edge x₁ x₂} {e₀₂ : Edge x₀ x₂}
+    (c : Edge.CompStruct e₀₁ e₁₂ e₀₂) :
+    c.simplex ∈ (X.fullEnhancedSubcategory P).obj _ ↔ P x₀ ∧ P x₁ ∧ P x₂ := by
+  rw [mem_fullEnhancedSubcategory_obj_iff_forall_fin]
+  constructor
+  · intro h
+    refine ⟨?_, ?_, ?_⟩
+    · simpa only [c.map_const_zero_simplex] using h 0
+    · simpa only [c.map_const_one_simplex] using h 1
+    · simpa only [c.map_const_two_simplex] using h 2
+  · rintro ⟨h₀, h₁, h₂⟩ i
+    fin_cases i <;> simpa
 
 /-- The full enhanced subcategory on `P` is the largest subcomplex all of whose vertices
 satisfy `P`. -/
@@ -199,6 +233,19 @@ instance : InnerFibration (X.fullEnhancedSubcategory P).ι where
 /-- The full enhanced subcategory of a quasicategory is a quasicategory. -/
 instance [Quasicategory X] : Quasicategory (X.fullEnhancedSubcategory P : SSet) :=
   quasicategory_of_innerFibration (X.fullEnhancedSubcategory P).ι
+
+/-- A full enhanced subcategory reflects equivalences, without a quasicategory assumption. -/
+@[simp]
+theorem Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff (P : X _⦋0⦌ → Prop)
+    {x₀ x₁ : (X.fullEnhancedSubcategory P : SSet) _⦋0⦌} (e : Edge x₀ x₁) :
+    (e.map (X.fullEnhancedSubcategory P).ι).IsEquivalence ↔ e.IsEquivalence := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h.map _⟩
+  have h₀ : P x₀.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₀.property
+  have h₁ : P x₁.val := (mem_fullEnhancedSubcategory_obj_zero_iff _ _).1 x₁.property
+  let I := h.invStruct
+  have hη := (I.homInvId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₀, h₁, h₀⟩
+  have hε := (I.invHomId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₁, h₀, h₁⟩
+  exact e.isEquivalence_of_invStruct_map_ι I hη hε
 
 end SSet
 

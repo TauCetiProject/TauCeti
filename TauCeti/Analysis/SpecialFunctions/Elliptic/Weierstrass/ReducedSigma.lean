@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Legendre
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Sigma
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Covolume
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.Addition
 
 /-!
@@ -25,8 +27,13 @@ sigma function `σ_Λ` of the lattice, the only such theta function with derivat
 (proved in the file `TauCeti/Analysis/Complex/AppellHumbert/LatticeSigma.lean`). From the
 formulas for the Weierstrass product it inherits the addition formula
 `σ(u + v) σ(u - v) = (℘(v) - ℘(u)) σ(u)² σ(v)²`
-(`PeriodPair.reducedSigma_add_mul_reducedSigma_sub`) and the duplication formula
-`σ(2 z) = -℘'(z) σ(z)⁴` (`PeriodPair.reducedSigma_two_mul`).
+(`PeriodPair.reducedSigma_add_mul_reducedSigma_sub`), the duplication formula
+`σ(2 z) = -℘'(z) σ(z)⁴` (`PeriodPair.reducedSigma_two_mul`), and lattice-homothety scaling
+`σ_{c • Λ}(c z) = c σ_Λ(z)` (`PeriodPair.reducedSigma_smul`,
+`PeriodPair.twistedTranslate_reducedSigma_smul`), with the Hermitian form of the datum invariant
+under `(u, z) ↦ (c u, c z)` (`PeriodPair.form_sigmaSignData_smul`). Off the
+lattice its logarithmic derivative is `ζ(z) - s₂ z` (`PeriodPair.logDeriv_reducedSigma`), whose
+derivative is `-℘(z) - s₂` (`PeriodPair.hasDerivAt_logDeriv_reducedSigma`).
 
 ## References
 
@@ -212,5 +219,68 @@ theorem reducedSigma_two_mul (z : ℂ) :
   simp only [reducedSigma_def]
   linear_combination L.weierstrassSigma (2 * z) * he +
     exp (-(L.sigmaCorrection * z ^ 2 / 2)) ^ 4 * L.weierstrassSigma_two_mul z
+
+/-- Off the lattice, the logarithmic derivative of `L.reducedSigma` is
+`L.weierstrassZeta z - L.sigmaCorrection * z`. -/
+theorem logDeriv_reducedSigma {z : ℂ} (hz : z ∉ L.lattice) :
+    logDeriv L.reducedSigma z = L.weierstrassZeta z - L.sigmaCorrection * z := by
+  have hq : HasDerivAt (fun w : ℂ ↦ -(L.sigmaCorrection * w ^ 2 / 2))
+      (-(L.sigmaCorrection * z)) z := by
+    convert ((((hasDerivAt_id' z).pow 2).const_mul L.sigmaCorrection).div_const 2).neg using 1
+    ring
+  rw [L.reducedSigma_eq_mul, Pi.mul_def, TauCeti.logDeriv_cexp_mul (L.weierstrassSigma_ne_zero hz)
+    (L.differentiable_weierstrassSigma z) hq.differentiableAt, hq.deriv,
+    L.logDeriv_weierstrassSigma hz]
+  ring
+
+/-- Off the lattice, the second logarithmic derivative of `L.reducedSigma` is
+`-℘[L] z - L.sigmaCorrection`. -/
+theorem hasDerivAt_logDeriv_reducedSigma {z : ℂ} (hz : z ∉ L.lattice) :
+    HasDerivAt (logDeriv L.reducedSigma) (-℘[L] z - L.sigmaCorrection) z := by
+  have h1 : HasDerivAt (fun w ↦ L.weierstrassZeta w - L.sigmaCorrection * w)
+      (-℘[L] z - L.sigmaCorrection) z := by
+    simpa only [mul_one] using
+      (L.hasDerivAt_weierstrassZeta hz).fun_sub ((hasDerivAt_id' z).const_mul L.sigmaCorrection)
+  refine h1.congr_of_eventuallyEq ?_
+  filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w hw using
+    L.logDeriv_reducedSigma hw
+
+/-! ### Scaling under lattice homotheties -/
+
+/-- **Homothety scaling of reduced sigma**: `(c • L).reducedSigma (c * z) = c * L.reducedSigma z`
+for every `c : ℂˣ` and `z : ℂ`. -/
+@[simp]
+theorem reducedSigma_smul (c : ℂˣ) (z : ℂ) :
+    (c • L).reducedSigma ((c : ℂ) * z) = (c : ℂ) * L.reducedSigma z := by
+  simp only [reducedSigma_def, L.sigmaCorrection_smul c, L.weierstrassSigma_smul c]
+  have harg : -((c : ℂ)⁻¹ ^ 2 * L.sigmaCorrection * ((c : ℂ) * z) ^ 2 / 2) =
+      -(L.sigmaCorrection * z ^ 2 / 2) := by
+    field_simp [c.ne_zero]
+  rw [harg]
+  ring
+
+/-- The Hermitian form of `ZLattice.sigmaSignData` satisfies
+`form_{c • L}(c u, c z) = form_L(u, z)` for `c : ℂˣ`, i.e. it is invariant under
+`(L, u, z) ↦ (c • L, c u, c z)`. -/
+theorem form_sigmaSignData_smul (c : ℂˣ) (u z : ℂ) :
+    (ZLattice.sigmaSignData (c • L).lattice).form ((c : ℂ) * u) ((c : ℂ) * z) =
+      (ZLattice.sigmaSignData L.lattice).form u z := by
+  have hcov : (ZLattice.covolume (c • L).lattice : ℂ) =
+      (c : ℂ) * conj (c : ℂ) * (ZLattice.covolume L.lattice : ℂ) := by
+    rw [L.covolume_lattice_smul c, Complex.ofReal_mul, Complex.ofReal_pow, ← Complex.mul_conj']
+  simp only [ZLattice.form_sigmaSignData_apply, map_mul, hcov]
+  have hc : (c : ℂ) ≠ 0 := c.ne_zero
+  have hcc : conj (c : ℂ) ≠ 0 := (map_ne_zero conj).mpr hc
+  field_simp [hc, hcc]
+
+/-- **Homothety scaling of twisted translates of reduced sigma**: for every `c : ℂˣ` and
+`u, z : ℂ`, `(T_{c u} σ_{c • L})(c z) = c * (T_u σ_L)(z)`. -/
+theorem twistedTranslate_reducedSigma_smul (c : ℂˣ) (u z : ℂ) :
+    (ZLattice.sigmaSignData (c • L).lattice).twistedTranslate ((c : ℂ) * u)
+        (c • L).reducedSigma ((c : ℂ) * z) =
+      (c : ℂ) * (ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma z := by
+  simp only [TauCeti.AppellHumbertData.twistedTranslate_apply, L.form_sigmaSignData_smul c,
+    ← mul_add, L.reducedSigma_smul c]
+  ring
 
 end PeriodPair

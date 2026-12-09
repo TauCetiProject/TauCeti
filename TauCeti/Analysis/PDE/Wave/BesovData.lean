@@ -89,17 +89,21 @@ block in `L^r`, which is Bernstein's inequality
 (`ContDiffBump.exists_eLpNorm_fourierMultiplierCLM_littlewoodPaley_le_of_two_le`) applied to the
 continuous `L²` evolution.
 
-The `D⁻¹ sin(tD)` evolution attains the velocity datum `g ∈ \dot B^σ_{2,1}`, `σ ≤ n / 2`, in the
-sense of distributions. If the series `∑ⱼ D⁻¹ sin(tD) Pⱼ g` converges to `U(t)` in `L^r` at every
-time, then for every Schwartz function `ψ` the pairing `t ↦ ∫ conj (ψ(x)) U(t)(x) dx` is
-differentiable, with derivative `∑ⱼ ⟪ψ, cos(tD) Pⱼ g⟫`
+The `D⁻¹ sin(tD)` evolution attains the velocity datum `g ∈ \dot B^σ_{2,b}` in the sense of
+distributions whenever `g` is realised as a tempered distribution, that is for `σ < n / 2`, or
+`σ = n / 2` and `b ≤ 1`: this covers `\dot B^σ_{2,1}` for `σ ≤ n / 2` and the homogeneous Sobolev
+spaces `\dot H^σ = \dot B^σ_{2,2}` for `σ < n / 2`. If the series `∑ⱼ D⁻¹ sin(tD) Pⱼ g`
+converges to `U(t)` in `L^r` at every time, then for every Schwartz function `ψ` the pairing
+`t ↦ ∫ conj (ψ(x)) U(t)(x) dx` is differentiable, with derivative `∑ⱼ ⟪ψ, cos(tD) Pⱼ g⟫`
 (`ContDiffBump.hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block`). At `t = 0`
 this is `∂ₜU(0) = g`: the derivative of `∫ ψ(x) U(t)(x) dx` at `t = 0` is the value at `ψ` of the
 realisation `∑ⱼ Pⱼ g` of `g` as a tempered distribution
 (`ContDiffBump.hasDerivAt_integral_mul_of_tendsto_sum_waveSinPropagator_block`). The series of
 derivatives converges absolutely and uniformly in `t` because the blocks of a Schwartz function
-satisfy `‖Pₖ ψ‖₂ ≤ C 2^{kσ}` for `σ ≤ n / 2`
-(`SchwartzMap.exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le`).
+satisfy `‖Pₖ ψ‖₂ ≤ C 2^{kτ}` for every `τ ≤ n / 2`
+(`SchwartzMap.exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le`), which bounds its
+pairings with `cos(tD) Pⱼ g` by a summable sequence independent of `t`
+(`TauCeti.HomogeneousBesovSpace.exists_summable_norm_inner_apply_block_le`).
 
 Each piece obeys the frequency-localized Strichartz estimate
 `‖cos(tD) Pⱼ x‖_{L^q_t L^r_x} ≤ C 2^{jγ} ‖x‖₂`, and its `D⁻¹ sin(tD)` counterpart with
@@ -396,59 +400,30 @@ end Continuous
 
 /-! ### The initial velocity
 
-The `D⁻¹ sin(tD)` evolution of `g ∈ \dot B^σ_{2,1}` has the initial velocity `g` in the sense of
-distributions. Tested against a Schwartz function `ψ`, the pieces `⟪ψ, D⁻¹ sin(tD) Pⱼ g⟫` are
-differentiable in `t` with derivatives `⟪ψ, cos(tD) Pⱼ g⟫`, and these are bounded uniformly in `t`
-by a summable sequence: the block `Pⱼ g` is reproduced by the blocks `P_{j + d}`, `|d| ≤ L`, which
-are self-adjoint and commute with `cos(tD)`, so
-
-`|⟪ψ, cos(tD) Pⱼ g⟫| ≤ ∑_{|d| ≤ L} ‖P_{j + d} ψ‖₂ ‖Pⱼ g‖₂ ≤ C 2^{jσ} ‖Pⱼ g‖₂`
-
-by the bounds `‖Pₖ ψ‖₂ ≤ C 2^{kσ}` of Schwartz functions for `σ ≤ n / 2`
-(`SchwartzMap.exists_two_rpow_mul_norm_fourierMultiplierCLM_littlewoodPaley_le`). So the series of
+The `D⁻¹ sin(tD)` evolution of `g ∈ \dot B^σ_{2,b}` has the initial velocity `g` in the sense of
+distributions whenever `g` is realised as a tempered distribution, that is for `σ < n / 2`, or
+`σ = n / 2` and `b ≤ 1`. Tested against a Schwartz function `ψ`, the pieces
+`⟪ψ, D⁻¹ sin(tD) Pⱼ g⟫` are differentiable in `t` with derivatives `⟪ψ, cos(tD) Pⱼ g⟫`, and these
+are bounded uniformly in `t` by a summable sequence, since `cos(tD)` has norm at most `1` and
+commutes with the blocks
+(`TauCeti.HomogeneousBesovSpace.exists_summable_norm_inner_apply_block_le`). So the series of
 pairings may be differentiated term by term (`hasDerivAt_tsum`). -/
 
 section Velocity
 
-variable {σ : ℝ}
+variable {σ : ℝ} {b : ℝ≥0∞}
 
-/-- For `g ∈ \dot B^σ_{2,1}` and `σ ≤ n / 2`, the pairings `⟪ψ, cos(tD) Pⱼ g⟫` are bounded,
-uniformly in `t`, by a summable sequence, namely `K 2^{jσ} ‖Pⱼ g‖₂`. -/
-private theorem exists_summable_norm_inner_waveCosPropagator_block_le
-    (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2) (ψ : 𝓢(E, ℂ)) (g : HomogeneousBesovSpace ℂ φ σ 2 1) :
-    ∃ u : ℤ → ℝ, Summable u ∧ ∀ (j : ℤ) (t : ℝ),
-      ‖⟪ψ.toLp 2, waveCosPropagator ℂ t (g.block j)⟫_ℂ‖ ≤ u j := by
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
-  have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
-  obtain ⟨L, hL⟩ := HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq
-    (G := ℂ) (s := σ) (q := 1) φ
-  obtain ⟨K, hK⟩ := ψ.exists_norm_inner_le_of_sum_fourierMultiplierCLM_eq φ hσ L
-  refine ⟨fun j ↦ K * ‖g.weightedBlocks j‖,
-    by simpa using ((lp.memℓp g.weightedBlocks).summable (by simp)).mul_left (K : ℝ),
-    fun j t ↦ ?_⟩
-  -- `cos(tD) Pⱼ g` is reproduced by the blocks that reproduce `Pⱼ g`, and `‖cos(tD)‖ ≤ 1`.
-  have hv : ∑ d ∈ Finset.Ico (-(L : ℤ)) L,
-      Lp.fourierMultiplierCLM ℂ (m (d + j)) (waveCosPropagator ℂ t (g.block j)) =
-        waveCosPropagator ℂ t (g.block j) := by
-    simp_rw [fourierMultiplierCLM_waveCosPropagator_apply, ← map_sum, hL hm g j]
-  have hcos : ‖waveCosPropagator ℂ t (g.block j)‖ ≤ ‖g.block j‖ :=
-    ((waveCosPropagator ℂ t).le_opNorm _).trans
-      (mul_le_of_le_one_left (norm_nonneg _) (norm_waveCosPropagator_le t))
-  refine (hK hm j _ hv).trans ?_
-  dsimp only
-  rw [HomogeneousBesovSpace.norm_weightedBlocks_apply, ← mul_assoc]
-  exact mul_le_mul_of_nonneg_left hcos (by positivity)
-
-/-- **The velocity of the `D⁻¹ sin(tD)` evolution of Besov data.** Let `σ ≤ n / 2`, let
-`g ∈ \dot B^σ_{2,1}`, and let `U : ℝ → L^r` be such that for every `t` the dyadic series
-`∑ⱼ D⁻¹ sin(tD) Pⱼ g` converges to `U(t)` in `L^r`, as for the limits of
-`ContDiffBump.exists_continuous_tendsto_iSup_eLpNorm_sub_sum_waveSinPropagator_block`. Then for
-every Schwartz function `ψ` the pairing `t ↦ ∫ conj (ψ(x)) U(t)(x) dx` is differentiable, with
+/-- **The velocity of the `D⁻¹ sin(tD)` evolution of Besov data.** Let `g ∈ \dot B^σ_{2,b}` with
+`σ < n / 2`, or `σ = n / 2` and `b ≤ 1`, which covers `\dot B^σ_{2,1}` for `σ ≤ n / 2` and the
+homogeneous Sobolev spaces `\dot H^σ = \dot B^σ_{2,2}` for `σ < n / 2`. Let `U : ℝ → L^r` be such
+that for every `t` the dyadic series `∑ⱼ D⁻¹ sin(tD) Pⱼ g` converges to `U(t)` in `L^r`, as for
+the limits of `ContDiffBump.exists_continuous_tendsto_iSup_eLpNorm_sub_sum_waveSinPropagator_block`
+and `ContDiffBump.exists_continuous_tendsto_iSup_eLpNorm_sub_sum_waveSinPropagator_block_sq`. Then
+for every Schwartz function `ψ` the pairing `t ↦ ∫ conj (ψ(x)) U(t)(x) dx` is differentiable, with
 derivative `∑' j, ⟪ψ, cos(tD) Pⱼ g⟫`. -/
 theorem hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block
-    (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2) {g : HomogeneousBesovSpace ℂ φ σ 2 1}
-    {U : ℝ → Lp ℂ r (volume : Measure E)}
+    (hσ : HomogeneousBesovSpace.RealizationCondition E σ 2 b)
+    {g : HomogeneousBesovSpace ℂ φ σ 2 b} {U : ℝ → Lp ℂ r (volume : Measure E)}
     (hU : ∀ t, Tendsto (fun s : Finset ℤ ↦
       eLpNorm (⇑(U t) - ⇑(∑ j ∈ s, waveSinPropagator ℂ t (g.block j))) r volume) atTop (𝓝 0))
     (ψ : 𝓢(E, ℂ)) (t : ℝ) :
@@ -470,7 +445,13 @@ theorem hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block
       ((ψ.memLp 2 volume).integrable_inner_of_holderConjugate (Lp.memLp _))]
     simp_rw [← inner_sub_right]
     exact enorm_integral_inner_le (u := ψ)
-  obtain ⟨u, hu, hK⟩ := φ.exists_summable_norm_inner_waveCosPropagator_block_le hσ ψ g
+  -- The pairings `⟪ψ, cos(τD) Pⱼ g⟫` are bounded, uniformly in `τ`, by a summable sequence.
+  obtain ⟨u, hu, hK⟩ :=
+    HomogeneousBesovSpace.exists_summable_norm_inner_apply_block_le hσ g ψ
+  have hcos (j : ℤ) (τ : ℝ) :
+      ‖⟪ψ.toLp 2, waveCosPropagator ℂ τ (g.block j)⟫_ℂ‖ ≤ u j :=
+    hK (waveCosPropagator ℂ τ) (fun n x ↦ (fourierMultiplierCLM_waveCosPropagator_apply τ n x).symm)
+      (norm_waveCosPropagator_le τ) j
   have hder (j : ℤ) (τ : ℝ) : HasDerivAt
       (fun τ ↦ ⟪ψ.toLp 2, waveSinPropagator ℂ τ (g.block j)⟫_ℂ)
       ⟪ψ.toLp 2, waveCosPropagator ℂ τ (g.block j)⟫_ℂ τ := by
@@ -481,12 +462,14 @@ theorem hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block
       fun τ ↦ ∑' j, ⟪ψ.toLp 2, waveSinPropagator ℂ τ (g.block j)⟫_ℂ :=
     funext fun τ ↦ (hsum τ).tsum_eq.symm
   rw [heq, tsum_congr fun j ↦ ψ.integral_inner_eq_inner_toLp (waveCosPropagator ℂ t (g.block j))]
-  exact hasDerivAt_tsum hu hder hK (hsum 0).summable t
+  exact hasDerivAt_tsum hu hder hcos (hsum 0).summable t
 
-/-- **The `D⁻¹ sin(tD)` evolution of Besov data attains its initial velocity.** Let `σ ≤ n / 2`, let
-`g ∈ \dot B^σ_{2,1}`, and let `U : ℝ → L^r` be such that for every `t` the dyadic series
-`∑ⱼ D⁻¹ sin(tD) Pⱼ g` converges to `U(t)` in `L^r`, as for the limits of
-`ContDiffBump.exists_continuous_tendsto_iSup_eLpNorm_sub_sum_waveSinPropagator_block`. Then
+/-- **The `D⁻¹ sin(tD)` evolution of Besov data attains its initial velocity.** Let
+`g ∈ \dot B^σ_{2,b}` with `σ < n / 2`, or `σ = n / 2` and `b ≤ 1`; this covers `\dot B^σ_{2,1}`
+for `σ ≤ n / 2` and `\dot H^σ = \dot B^σ_{2,2}` for `σ < n / 2`. Let `U : ℝ → L^r` be such that for
+every `t` the dyadic series `∑ⱼ D⁻¹ sin(tD) Pⱼ g` converges to `U(t)` in `L^r`, as for the limits
+of `ContDiffBump.exists_continuous_tendsto_iSup_eLpNorm_sub_sum_waveSinPropagator_block` and
+`ContDiffBump.exists_continuous_tendsto_iSup_eLpNorm_sub_sum_waveSinPropagator_block_sq`. Then
 `∂ₜU(0) = g` in the sense of distributions: for every Schwartz function `ψ`,
 
 `d/dt|_{t = 0} ∫ ψ(x) U(t)(x) dx = ⟨g, ψ⟩`,
@@ -494,14 +477,12 @@ theorem hasDerivAt_integral_inner_of_tendsto_sum_waveSinPropagator_block
 where `g` is realised as the tempered distribution `∑ⱼ Pⱼ g`
 (`TauCeti.HomogeneousBesovSpace.realization`). -/
 theorem hasDerivAt_integral_mul_of_tendsto_sum_waveSinPropagator_block
-    (hσ : σ ≤ (Module.finrank ℝ E : ℝ) / 2) {g : HomogeneousBesovSpace ℂ φ σ 2 1}
-    {U : ℝ → Lp ℂ r (volume : Measure E)}
+    (hσ : HomogeneousBesovSpace.RealizationCondition E σ 2 b)
+    {g : HomogeneousBesovSpace ℂ φ σ 2 b} {U : ℝ → Lp ℂ r (volume : Measure E)}
     (hU : ∀ t, Tendsto (fun s : Finset ℤ ↦
       eLpNorm (⇑(U t) - ⇑(∑ j ∈ s, waveSinPropagator ℂ t (g.block j))) r volume) atTop (𝓝 0))
     (ψ : 𝓢(E, ℂ)) :
-    HasDerivAt (fun t ↦ ∫ x, ψ x * U t x)
-      (HomogeneousBesovSpace.realization
-        (HomogeneousBesovSpace.realizationCondition_two_of_le hσ le_rfl) g ψ) 0 := by
+    HasDerivAt (fun t ↦ ∫ x, ψ x * U t x) (HomogeneousBesovSpace.realization hσ g ψ) 0 := by
   set χ := SchwartzMap.conjCLM ψ
   -- `ψ x * v = ⟪conj (ψ x), v⟫`.
   have hconj (v : E → ℂ) : (fun x ↦ ψ x * v x) = fun x ↦ ⟪χ x, v x⟫_ℂ := by
