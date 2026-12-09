@@ -92,16 +92,14 @@ theorem artinMazurZeta_toralEndomorphism_mul_of_le_abs_trace {A : Matrix (Fin 2)
       (1 - C ((A.trace.sign : ℤ) : ℚ) * X) * (1 - C ((A.trace.sign * A.det : ℤ) : ℚ) * X) := by
   -- The traces `σⁿ tr (A ^ n)` of the powers of `σ A`, a matrix of trace `|τ|` and determinant
   -- `δ`, give the logarithm of `1 - |τ| t + δ t² = det (1 - t σ A)`.
-  have hσ : A.trace.sign ^ 2 = 1 :=
-    Int.isUnit_sq (Int.isUnit_iff_natAbs_eq.2 (Int.natAbs_sign_of_ne_zero htr))
-  have hB (n : ℕ) : ((A.trace.sign • A) ^ n).trace = A.trace.sign ^ n * (A ^ n).trace := by
-    rw [smul_pow, Matrix.trace_smul, smul_eq_mul]
+  have hB (n : ℕ) : (((SignType.sign A.trace : ℤ) • A) ^ n).trace =
+      A.trace.sign ^ n * (A ^ n).trace := by
+    rw [smul_pow, Matrix.trace_smul, smul_eq_mul, Int.sign_eq_sign]
   have hlog := logOf_one_sub_C_mul_X_add_C_mul_X_sq ((|A.trace| : ℤ) : ℚ) ((A.det : ℤ) : ℚ)
     (t := fun n ↦ ((A.trace.sign ^ n * (A ^ n).trace : ℤ) : ℚ)) (by simp [Matrix.trace_one])
     (by simp) fun n ↦ by
-      have h := Matrix.trace_pow_add_two_fin_two (A.trace.sign • A) n
-      simp only [hB, Matrix.trace_smul, smul_eq_mul, Int.sign_mul_self_eq_abs, Matrix.det_smul,
-        Fintype.card_fin, hσ, one_mul] at h
+      have h := Matrix.trace_pow_add_two_fin_two ((SignType.sign A.trace : ℤ) • A) n
+      rw [hB, hB, hB, Matrix.trace_sign_trace_smul, Matrix.det_sign_smul_fin_two htr] at h
       exact_mod_cast h
   rw [← logOf_inj (by simp) (by simp), logOf_mul (by simp) (by simp),
     logOf_mul (by simp) (by simp), logOf_artinMazurZeta, hlog, logOf_one_sub_C_mul_X,

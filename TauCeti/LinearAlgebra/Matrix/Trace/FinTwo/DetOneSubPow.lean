@@ -32,6 +32,9 @@ has `δ = 1` and `τ = 1`.
 
 ## Main results
 
+* `Matrix.trace_sign_trace_smul`, `Matrix.det_sign_smul_fin_two`: with `σ` the sign of
+  `trace A`, the matrix `σ A` has trace `|trace A|`, and for `trace A ≠ 0` and `A` of size `2`
+  determinant `det A`.
 * `Matrix.abs_det_one_sub_pow_fin_two`: if `|det A| = 1`, `trace A ≠ 0` and
   `1 + det A ≤ |trace A|`, then `|det (1 - A ^ n)| = σⁿ (tr (A ^ n) - 1 - (det A)ⁿ)` with `σ` the
   sign of `trace A`.
@@ -51,11 +54,18 @@ section Ordered
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
+/-- Scaling a square matrix `A` by the sign `σ` of its trace makes the trace nonnegative:
+`σ A` has trace `|trace A|`. -/
+theorem trace_sign_trace_smul {n : Type*} [Fintype n] (A : Matrix n n R) :
+    ((SignType.sign A.trace : R) • A).trace = |A.trace| := by
+  rw [trace_smul, smul_eq_mul, sign_mul_self]
+
 omit [IsStrictOrderedRing R] in
-/-- The sign of a nonzero element squares to one. -/
-private theorem sign_mul_sign_of_ne_zero {a : R} (ha : a ≠ 0) :
-    (SignType.sign a : R) * SignType.sign a = 1 := by
-  rcases ha.lt_or_gt with h | h <;> simp [sign_neg, sign_pos, h]
+/-- Scaling a `2 × 2` matrix by the sign of a nonzero element does not change its determinant. -/
+theorem det_sign_smul_fin_two {a : R} (ha : a ≠ 0) (A : Matrix (Fin 2) (Fin 2) R) :
+    ((SignType.sign a : R) • A).det = A.det := by
+  rw [det_smul, Fintype.card_fin, sq, ← SignType.coe_mul,
+    SignType.mul_self_eq_one_iff.2 (sign_ne_zero.2 ha), SignType.coe_one, one_mul]
 
 /-- For a `2 × 2` matrix `A` with `|det A| = 1`, `trace A ≠ 0` and `1 + det A ≤ |trace A|`, the
 traces `sₙ = σⁿ tr (A ^ n)` of the powers of `σ A`, where `σ` is the sign of `trace A`, satisfy
@@ -65,9 +75,8 @@ private theorem one_add_det_pow_le_sign_pow_mul_trace_pow {A : Matrix (Fin 2) (F
     1 + A.det ^ n ≤ (SignType.sign A.trace : R) ^ n * (A ^ n).trace := by
   -- `σ A` has trace `|trace A|` and determinant `det A`, and `σⁿ tr (A ^ n)` is `tr ((σ A) ^ n)`.
   set B := (SignType.sign A.trace : R) • A
-  have hBtr : B.trace = |A.trace| := by rw [trace_smul, smul_eq_mul, sign_mul_self]
-  have hBdet : B.det = A.det := by
-    rw [det_smul, Fintype.card_fin, sq, sign_mul_sign_of_ne_zero htr, one_mul]
+  have hBtr : B.trace = |A.trace| := trace_sign_trace_smul A
+  have hBdet : B.det = A.det := det_sign_smul_fin_two htr A
   rw [← smul_eq_mul, ← trace_smul, ← smul_pow]
   rcases (abs_eq zero_le_one).1 hdet with hδ | hδ
   · rw [hδ] at h hBdet
@@ -121,8 +130,9 @@ theorem abs_det_one_sub_pow_fin_two {A : Matrix (Fin 2) (Fin 2) R} (hdet : |A.de
   have hb := one_add_det_pow_le_sign_pow_mul_trace_pow hdet htr h n
   -- `σⁿ = ± 1` and `(det A)ⁿ = ± 1`.
   have hσ : (SignType.sign A.trace : R) ^ n = 1 ∨ (SignType.sign A.trace : R) ^ n = -1 := by
-    rcases mul_self_eq_one_iff.1 (sign_mul_sign_of_ne_zero htr) with h' | h' <;>
-      simp [h', neg_one_pow_eq_or]
+    have h1 : (SignType.sign A.trace : R) * SignType.sign A.trace = 1 := by
+      rw [← SignType.coe_mul, SignType.mul_self_eq_one_iff.2 (sign_ne_zero.2 htr), SignType.coe_one]
+    rcases mul_self_eq_one_iff.1 h1 with h' | h' <;> simp [h', neg_one_pow_eq_or]
   have hδ : 0 ≤ 1 + A.det ^ n := by
     rcases (abs_eq zero_le_one).1 hdet with hδ | hδ <;> rw [hδ]
     · simp

@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Complex.ReciprocalQuadratic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo
-import TauCeti.NumberTheory.Salem.Basic
 
 /-!
 # Eigenvalues on the unit circle of a `2 × 2` matrix of determinant `± 1`
