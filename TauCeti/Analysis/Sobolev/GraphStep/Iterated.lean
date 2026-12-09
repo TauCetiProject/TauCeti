@@ -80,6 +80,11 @@ weak derivatives.
   characterization and their symmetry.
 * `TauCeti.norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL`: the graph norm is bounded
   by the weak derivatives along all words in a basis.
+* `TauCeti.tendsto_sobolevGraph_iff_sobolevGraphIteratedLineDerivL`: convergence in the graph is
+  convergence of all weak iterated line derivatives of order at most `k`.
+* `TauCeti.exists_sobolevGraph_value_ae_eq_of_contDiffOn`: a `Cᵏ` function on `Ω` whose classical
+  iterated derivatives of order at most `k` lie in `Lᵖ(Ω; X)` is the value of an element of the
+  graph, with its classical iterated derivatives as weak ones.
 * `TauCeti.sobolevGraphCoordinatesL`, `TauCeti.norm_le_mul_sum_norm_sobolevGraphCoordinatesL_apply`,
   `TauCeti.sum_norm_sobolevGraphCoordinatesL_apply_le`,
   `TauCeti.isClosed_range_sobolevGraphCoordinatesL`: the weak partial derivatives in the coordinates
@@ -775,6 +780,28 @@ theorem hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL (h : n ≤ k) 
   rw [sobolevGraph_value_toOrderL] at hw
   exact hw.congr_ae_deriv (coeFn_sobolevGraphIteratedLineDerivL h v u).symm
 
+open Filter Topology in
+/-- **Convergence in the graph.** A family converges in the graph of order `k` exactly when, for
+every order `n ≤ k` and all directions `v : Fin n → E`, its weak iterated line derivatives along
+`v` converge in `Lᵖ(Ω; X)`. -/
+theorem tendsto_sobolevGraph_iff_sobolevGraphIteratedLineDerivL {I : Type*} {l : Filter I}
+    {f : I → (sobolevGraph μ Ω p X k).Carrier} {u : (sobolevGraph μ Ω p X k).Carrier} :
+    Tendsto f l (𝓝 u) ↔ ∀ n (h : n ≤ k) (v : Fin n → E),
+      Tendsto (fun i => sobolevGraphIteratedLineDerivL h v (f i)) l
+        (𝓝 (sobolevGraphIteratedLineDerivL h v u)) := by
+  refine ⟨fun hf n h v => ((sobolevGraphIteratedLineDerivL h v).continuous.tendsto u).comp hf,
+    fun hf => ?_⟩
+  -- The graph norm of `f i - u` is controlled by its derivatives along the words in a basis.
+  set b := Module.finBasis ℝ E
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero (fun _ => norm_nonneg _)
+    (fun i => norm_le_sum_pow_mul_sum_norm_sobolevGraphIteratedLineDerivL b (f i - u)) ?_
+  have hlim := tendsto_finsetSum (Finset.univ : Finset (Fin (k + 1))) fun n _ =>
+    (tendsto_finsetSum (Finset.univ : Finset (Fin n → Fin (Module.finrank ℝ E))) fun w _ =>
+      tendsto_iff_norm_sub_tendsto_zero.1 (hf n n.is_le (b ∘ w))).const_mul
+        (‖(b.equivFunL : E →L[ℝ] Fin (Module.finrank ℝ E) → ℝ)‖ ^ (n : ℕ))
+  simpa only [map_sub, Finset.sum_const_zero, mul_zero] using hlim
+
 variable [BorelSpace E]
 
 /-- **Characterization of the weak iterated line derivative map.** Its value at `u` is the unique
@@ -910,5 +937,37 @@ theorem isClosed_range_sobolevGraphCoordinatesL [Finite ι] (b : Module.Basis ι
 end CoordinateWords
 
 end Coordinates
+
+/-! ### Smooth functions in the graph -/
+
+section Classical
+
+variable [FiniteDimensional ℝ E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+  {Ω : Opens E} {p : ℝ≥0∞} [Fact (1 ≤ p)] [CompleteSpace X] {k : ℕ}
+
+/-- **Smooth functions in the graph.** A `Cᵏ` function `f` on `Ω` whose classical iterated
+derivatives along all directions of every order at most `k` lie in `Lᵖ(Ω; X)` is the value of an
+element of the graph of order `k`, whose weak iterated line derivatives are the classical iterated
+derivatives of `f`. -/
+theorem exists_sobolevGraph_value_ae_eq_of_contDiffOn {f : E → X} (hf : ContDiffOn ℝ k f Ω)
+    (hLp : ∀ n ≤ k, ∀ v : Fin n → E,
+      MemLp (fun x => iteratedFDeriv ℝ n f x v) p (μ.restrict Ω)) :
+    ∃ w : (sobolevGraph μ Ω p X k).Carrier,
+      (sobolevGraph μ Ω p X k).value w =ᵐ[μ.restrict Ω] f ∧
+      ∀ n (h : n ≤ k) (v : Fin n → E),
+        sobolevGraphIteratedLineDerivL h v w =ᵐ[μ.restrict Ω]
+          fun x => iteratedFDeriv ℝ n f x v := by
+  have hf0 : MemLp f p (μ.restrict Ω) := by simpa using hLp 0 k.zero_le Fin.elim0
+  -- The class of `f` has the classical iterated derivatives as weak iterated derivatives.
+  have hweak (n : ℕ) (hn : n ≤ k) (v : Fin n → E) :
+      HasWeakIteratedLineDerivOn μ Ω (hf0.toLp f) (fun x => iteratedFDeriv ℝ n f x v) v :=
+    ((hf.of_le (by exact_mod_cast hn)).hasWeakIteratedLineDerivOn_iteratedFDeriv v).congr_ae
+      hf0.coeFn_toLp.symm
+  obtain ⟨w, hw, -⟩ := (memWkp_iff_existsUnique_sobolevGraph_value_eq (hf0.toLp f)).1
+    (memWkp_iff.2 ⟨Lp.memLp _, fun n hn v => ⟨_, hLp n hn v, hweak n hn v⟩⟩)
+  refine ⟨w, hw ▸ hf0.coeFn_toLp, fun n h v => ?_⟩
+  exact (hasWeakIteratedLineDerivOn_sobolevGraphIteratedLineDerivL h v w).ae_eq (hw ▸ hweak n h v)
+
+end Classical
 
 end TauCeti
