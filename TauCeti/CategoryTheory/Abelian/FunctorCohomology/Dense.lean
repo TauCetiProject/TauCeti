@@ -246,7 +246,8 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
     cokernel.desc _ (((coyoRepr.{w} (c j)).freeHomAddEquiv N).symm (s j)) <| by
       refine AddCommGrpCat.free_natTrans_ext fun d f ↦ ?_
       rw [Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
-        uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk, NatTrans.app_zero, AddCommGrpCat.zero_apply]
+        Functor.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk, NatTrans.app_zero,
+        AddCommGrpCat.zero_apply]
       exact (N.mem_annihilatorSubfunctor_iff _ _).1 (hUs j d f.prop)
   let p : (∐ Q) ⟶ N := Sigma.desc q
   have hιq (j : J) : Sigma.ι Q j ≫ p = q j := Sigma.ι_comp_desc q j
@@ -258,7 +259,7 @@ private lemma subsingleton_ext_of_cover (hL : LocalToGlobal.{t} F n)
     refine (AddSubgroup.closure_le (K := (p.app d).hom.range)).2 ?_ (hgen d x)
     rintro _ ⟨j, f, rfl⟩
     -- the class of `f` in the `j`-th summand maps to `N(f)(s j)`
-    have h := uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk.{max u w} N (s j) (d := d) ⟨f⟩
+    have h := Functor.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk.{max u w} N (s j) (d := d) ⟨f⟩
     rw [← hπq, ← hιq] at h
     simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
     exact ⟨_, h⟩
@@ -363,7 +364,7 @@ equivalence for `F`. -/
 lemma IsDenseFor.isExtEquivFor_homOfLe {A B : Subfunctor Y} (hAB : A ≤ B)
     (h : (A.preimage B.ι).IsDenseFor.{t} F) :
     IsExtEquivFor.{t} F (Functor.whiskerRight (homOfLe hAB) AddCommGrpCat.free) :=
-  (isExtEquivFor_map_iff_of_range_eq ((Functor.whiskeringRight C _ _).obj AddCommGrpCat.free) _
+  (((Functor.whiskeringRight C _ _).obj AddCommGrpCat.free).isExtEquivFor_map_iff_of_range_eq _
     (range_homOfLe hAB)).2 h.isExtEquivFor
 
 /-- If `V` is dense in `Y` and the preimage of `U` in `V` is dense in `V`, then `U` is dense in

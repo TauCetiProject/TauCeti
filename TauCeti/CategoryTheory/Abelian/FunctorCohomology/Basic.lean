@@ -30,8 +30,8 @@ of `U` vanish in `ℤ[V] / ℤ[U]` (`CategoryTheory.Subfunctor.cokernel_π_free_
 the class of a point `y` is annihilated by every map moving `y` into `U`
 (`CategoryTheory.Subfunctor.preimage_le_annihilatorSubfunctor_cokernel`). Whether a functor out of
 `C ⥤ Type w` sends a monomorphism to an equivalence for `F` depends only on its range
-(`CategoryTheory.isExtEquivFor_map_iff_of_range_eq`). When `C` is essentially small these Ext groups
-exist by `CategoryTheory.Functor.isGrothendieckAbelian`.
+(`CategoryTheory.Functor.isExtEquivFor_map_iff_of_range_eq`). When `C` is essentially small these
+Ext groups exist by `CategoryTheory.Functor.isGrothendieckAbelian`.
 
 This file fixes the vocabulary built on these groups and proves the basic facts about them. The
 general notion of a morphism inducing bijections on `Extⁿ(-, F)`
@@ -45,7 +45,8 @@ general notion of a morphism inducing bijections on `Extⁿ(-, F)`
   is corepresented by `A`, morphisms `ℤ[Y] ⟶ F` are the elements of `F(A)`. Hence `ℤ[Y]` is
   projective, so its cohomology vanishes in positive degrees (`Ext.eq_zero_of_projective`). For
   `uliftCoyoneda.obj (op c)`, the morphism attached to `s ∈ F(c)` sends the generator of
-  `f : c ⟶ d` to `F(f)(s)` (`CategoryTheory.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk`).
+  `f : c ⟶ d` to `F(f)(s)`
+  (`CategoryTheory.Functor.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk`).
 * `CategoryTheory.extFreeCoproductAddEquiv`: the cohomology of a disjoint union of functors is
   the product of the cohomology groups of its pieces, by restriction to the summands.
 
@@ -132,9 +133,9 @@ lemma Subfunctor.preimage_le_annihilatorSubfunctor_cokernel {Y : C ⥤ Type (max
 
 /-- Let `L` be a functor out of `C ⥤ Type w`. For a monomorphism `g : E ⟶ Y` with range `U`, the
 morphism `L.map g` is an equivalence for `F` exactly when `L.map U.ι` is. -/
-lemma isExtEquivFor_map_iff_of_range_eq {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜] [HasExt.{t} 𝒜]
-    {F : 𝒜} (L : (C ⥤ Type w) ⥤ 𝒜) {E Y : C ⥤ Type w} (g : E ⟶ Y) [Mono g] {U : Subfunctor Y}
-    (h : Subfunctor.range g = U) :
+lemma Functor.isExtEquivFor_map_iff_of_range_eq {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜]
+    [HasExt.{t} 𝒜] {F : 𝒜} (L : (C ⥤ Type w) ⥤ 𝒜) {E Y : C ⥤ Type w} (g : E ⟶ Y) [Mono g]
+    {U : Subfunctor Y} (h : Subfunctor.range g = U) :
     IsExtEquivFor.{t} F (L.map g) ↔ IsExtEquivFor.{t} F (L.map U.ι) := by
   rw [← Subfunctor.isoOfRangeEq_hom_ι g h, L.map_comp]
   exact (isExtEquivFor_of_isIso _).comp_iff_right _
@@ -185,8 +186,8 @@ lemma Functor.CorepresentableBy.freeHomAddEquiv_symm_apply_app_of {Y : C ⥤ Typ
 /-- For the corepresentation of `uliftCoyoneda.obj (op c)` by `c`, the morphism
 `ℤ[uliftCoyoneda.obj (op c)] ⟶ N` corresponding to `s ∈ N(c)` sends the generator of `f : c ⟶ d`
 to `N(f)(s)`. -/
-lemma uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk (N : C ⥤ AddCommGrpCat.{max w v}) {c : C}
-    (s : N.obj c) {d : C} (f : (uliftCoyoneda.{w}.obj (Opposite.op c)).obj d) :
+lemma Functor.uliftCoyoneda_freeHomAddEquiv_symm_app_freeMk (N : C ⥤ AddCommGrpCat.{max w v})
+    {c : C} (s : N.obj c) {d : C} (f : (uliftCoyoneda.{w}.obj (Opposite.op c)).obj d) :
     (((Functor.corepresentableByUliftFunctorEquiv.{w}.symm
         (Functor.CorepresentableBy.coyoneda (Opposite.op c))).freeHomAddEquiv N).symm s).app d
         (AddCommGrpCat.freeMk f) = N.map f.down s := by
