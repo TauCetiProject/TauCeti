@@ -213,6 +213,46 @@ theorem directedProjectionGap_le_iff {s : ℝ} (hs : 0 ≤ s) :
   · exact (h _ (U.starProjection_apply_mem x)).trans
       (mul_le_mul_of_nonneg_left (U.norm_starProjection_apply_le x) hs)
 
+/-- A cross-multiplied bound on the principal tangent from `U` to `V` is equivalent to the
+same bound on the orthogonal components of each vector of `U`. The equivalence includes
+the case in which the directed gap is `1`. -/
+theorem mul_directedProjectionGap_le_mul_sqrt_iff {a b : ℝ} (hb : 0 ≤ b) :
+    a * U.directedProjectionGap V ≤ b * Real.sqrt (1 - U.directedProjectionGap V ^ 2) ↔
+      ∀ x ∈ U, a * ‖Vᗮ.starProjection x‖ ≤ b * ‖V.starProjection x‖ := by
+  by_cases! ha : a < 0
+  · refine iff_of_true ?_ fun x _ ↦
+        (mul_nonpos_of_nonpos_of_nonneg ha.le (norm_nonneg _)).trans (mul_nonneg hb (norm_nonneg _))
+    exact (mul_nonpos_of_nonpos_of_nonneg ha.le (U.directedProjectionGap_nonneg V)).trans
+      (mul_nonneg hb (Real.sqrt_nonneg _))
+  by_cases hzero : a ^ 2 + b ^ 2 = 0
+  · have hab : a = 0 ∧ b = 0 := by
+      have ha' : a ^ 2 = 0 := by nlinarith only [hzero, sq_nonneg a, sq_nonneg b]
+      have hb' : b ^ 2 = 0 := by nlinarith only [hzero, sq_nonneg a, sq_nonneg b]
+      exact ⟨(pow_eq_zero_iff two_ne_zero).mp ha', (pow_eq_zero_iff two_ne_zero).mp hb'⟩
+    simp [hab.1, hab.2]
+  let r := Real.sqrt (a ^ 2 + b ^ 2)
+  have hr : 0 < r := Real.sqrt_pos_of_pos
+    (lt_of_le_of_ne (add_nonneg (sq_nonneg _) (sq_nonneg _)) (Ne.symm hzero))
+  have hr_sq : r ^ 2 = a ^ 2 + b ^ 2 := Real.sq_sqrt (by positivity)
+  set s := U.directedProjectionGap V
+  have hs₀ : 0 ≤ s := U.directedProjectionGap_nonneg V
+  have hs₁ : s ≤ 1 := U.directedProjectionGap_le_one V
+  have htest : a * s ≤ b * Real.sqrt (1 - s ^ 2) ↔ s ≤ b / r := by
+    rw [le_div_iff₀ hr, ← sq_le_sq₀ (mul_nonneg ha hs₀) (by positivity),
+      ← sq_le_sq₀ (mul_nonneg hs₀ hr.le) hb, mul_pow, mul_pow, mul_pow, hr_sq,
+      Real.sq_sqrt (by nlinarith [mul_nonneg hs₀ (sub_nonneg.mpr hs₁)])]
+    constructor <;> intro h <;> nlinarith only [h]
+  rw [htest, directedProjectionGap_le_iff U V (div_nonneg hb hr.le)]
+  refine forall₂_congr fun x _ ↦ ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ hr]
+  rw [← sq_le_sq₀ (mul_nonneg (norm_nonneg (Vᗮ.starProjection x)) hr.le)
+      (mul_nonneg hb (norm_nonneg x)),
+    ← sq_le_sq₀ (mul_nonneg ha (norm_nonneg (Vᗮ.starProjection x)))
+      (mul_nonneg hb (norm_nonneg (V.starProjection x))),
+    mul_pow, mul_pow, mul_pow, mul_pow, hr_sq,
+    V.norm_sq_eq_add_norm_sq_starProjection x]
+  constructor <;> intro h <;> nlinarith only [h]
+
 /-- If the directed gap `‖P_{Vᗮ} P_U‖` from `U` to `V` is less than `1`, then no nonzero vector of
 `U` is orthogonal to `V`. -/
 theorem disjoint_orthogonal_of_directedProjectionGap_lt_one (h : directedProjectionGap U V < 1) :
