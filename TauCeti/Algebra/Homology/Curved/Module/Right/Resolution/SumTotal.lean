@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Coproduct
 public import TauCeti.Algebra.Homology.Curved.Module.Right.Resolution.Right
 
+import TauCeti.Algebra.Category.ModuleCat.Colimits
+import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+
 /-!
 # Direct-sum totalizations of right resolutions of curved right modules
 
@@ -30,8 +33,10 @@ isomorphic to `cone(K_0 ⟶ ker π_0)`, and `F_{k+1} / F_k` to `cone(K_{k+1} ⟶
 shift; both maps are isomorphisms by exactness, so these cones are contractible and every `F_k` is
 coacyclic by induction on `k`. The telescope sequence
 `0 ⟶ ⨁ₖ F_k ⟶ ⨁ₖ F_k ⟶ C ⟶ 0`, whose first map sends `x ∈ F_k` to `x` minus its image in
-`F_{k+1}`, is short exact in the closed abelian category, so `C` is coacyclic by closure of
-`coacyclic` under coproducts and cokernels of monomorphisms.
+`F_{k+1}`, is short exact in the closed abelian category: on underlying modules it is, after
+reindexing, the telescope sequence of the sequential colimit `F_0 ⊆ F_1 ⊆ ⋯ ⊆ C`
+(`ModuleCat.shortExact_telescopeShortComplex`). So `C` is coacyclic by closure of `coacyclic`
+under coproducts and cokernels of monomorphisms.
 
 Combined with a graded-injective right resolution (`RightResolution.ofGradedInjective`), this
 replaces an arbitrary curved module, up to a coacyclic cone, by a direct sum of shifted
@@ -67,8 +72,8 @@ coderived category.
 * L. Positselski, *Differential graded Koszul duality: an introductory survey*, Bull. Lond. Math.
   Soc. **55** (2023), 1553–1640, Section 7.9, Theorem 7.9(a).
 * J. Milnor, *On axiomatic homology theory*, Pacific J. Math. **12** (1962), 337–341, for the
-  telescope sequence; `ModuleCat.shortExact_telescopeShortComplex` is its version for sequential
-  colimits of modules.
+  telescope sequence; its version for sequential colimits of modules,
+  `ModuleCat.shortExact_telescopeShortComplex`, is applied here.
 * The Tau Ceti contributors, `TauCeti.Algebra.Homology.Curved.Module.Right.Resolution.ProdTotal`:
   the product totalization of left resolutions, dual to this file.
 -/
@@ -762,20 +767,9 @@ sequence. -/
 private noncomputable abbrev telescope : CurvedDGRightModuleCat.{u, u, u} h :=
   directSum fun k : ULift.{u} ℕ ↦ r.truncObj k.down
 
-/-- The `k`-th component `⨁ₖ F_k →ₗ[Aᵐᵒᵖ] F_k`. -/
-private noncomputable abbrev telComp (k : ℕ) : r.telescope →ₗ[Aᵐᵒᵖ] r.truncObj k :=
-  component Aᵐᵒᵖ (ULift.{u} ℕ) (fun k : ULift.{u} ℕ ↦ r.truncObj k.down) ⟨k⟩
-
 /-- The `k`-th summand inclusion `F_k →ₗ[Aᵐᵒᵖ] ⨁ₖ F_k`. -/
 private noncomputable abbrev telLof (k : ℕ) : r.truncObj k →ₗ[Aᵐᵒᵖ] r.telescope :=
   lof Aᵐᵒᵖ (ULift.{u} ℕ) (fun k : ULift.{u} ℕ ↦ r.truncObj k.down) ⟨k⟩
-
-private theorem telComp_telLof_of_ne {j k : ℕ} (hjk : j ≠ k) (c : r.truncObj k) :
-    r.telComp j (r.telLof k c) = 0 := by
-  have hkj : (⟨k⟩ : ULift.{u} ℕ) ≠ ⟨j⟩ := by simpa [ULift.ext_iff] using hjk.symm
-  dsimp only [telComp, telLof]
-  rw [component.of]
-  simp only [hkj, ↓reduceDIte]
 
 /-- The difference map `x_k ↦ x_k - ι_k(x_k)` of the telescope `⨁ₖ F_k ⟶ ⨁ₖ F_k`. -/
 private noncomputable def telDiff :
@@ -808,120 +802,97 @@ private theorem telDiff_comp_telSum : r.telDiff ≫ r.telSum = 0 := by
     closedDirectSumι_desc, closedDirectSumι_desc, truncIncl_comp_kernelι, sub_self,
     Limits.comp_zero]
 
-private theorem telescope_induction {motive : r.telescope → Prop} (zero : motive 0)
-    (lof : ∀ (k : ℕ) (c : r.truncObj k), motive (r.telLof k c))
-    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : r.telescope) : motive x := by
-  induction x using DirectSum.induction_on with
-  | zero => exact zero
-  | of k c =>
-    obtain ⟨k⟩ := k
-    rw [← lof_eq_of Aᵐᵒᵖ]
-    exact lof k c
-  | add x y hx hy => exact add x y hx hy
+/-- The sequence `F_0 ⟶ F_1 ⟶ ⋯` of smart truncations, as a sequence of `Aᵐᵒᵖ`-modules. -/
+private noncomputable abbrev truncSeq : ℕ ⥤ ModuleCat.{u} Aᵐᵒᵖ :=
+  Functor.ofSequence (X := fun k ↦ ModuleCat.of Aᵐᵒᵖ (r.truncObj k))
+    fun k ↦ ModuleCat.ofHom (closedHom (r.truncIncl k))
 
-private theorem telComp_telDiff_zero (x : r.telescope) :
-    r.telComp 0 (closedHom r.telDiff x) = r.telComp 0 x := by
-  induction x using r.telescope_induction with
-  | zero => simp only [map_zero]
-  | lof k c =>
-    rw [closedHom_telDiff_telLof, map_sub, r.telComp_telLof_of_ne (Nat.succ_ne_zero k).symm,
-      sub_zero]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
+/-- The cocone of the inclusions `F_k ⊆ cone(K_0 ⟶ Tot^⊕(r))` of `Aᵐᵒᵖ`-modules. -/
+private noncomputable def truncCocone : Cocone r.truncSeq where
+  pt := ModuleCat.of Aᵐᵒᵖ (cone r.sumTotalCoaugZero)
+  ι := NatTrans.ofSequence (fun k ↦ ModuleCat.ofHom (closedHom (kernelι (r.truncMap k))))
+    fun k ↦ by
+      rw [Functor.ofSequence_map_homOfLE_succ, Functor.const_obj_map]
+      ext c
+      exact r.closedHom_kernelι_truncIncl_apply k c
 
-private theorem telComp_telDiff_succ (j : ℕ) (x : r.telescope) :
-    r.telComp (j + 1) (closedHom r.telDiff x) =
-      r.telComp (j + 1) x - closedHom (r.truncIncl j) (r.telComp j x) := by
-  induction x using r.telescope_induction with
-  | zero => simp only [map_zero, sub_zero]
-  | lof k c =>
-    rw [closedHom_telDiff_telLof, map_sub]
-    by_cases hjk : j = k
-    · subst hjk
-      rw [r.telComp_telLof_of_ne (Nat.succ_ne_self j), telComp, telComp, telLof, telLof,
-        component.lof_self, component.lof_self]
-    · rw [r.telComp_telLof_of_ne hjk, map_zero, sub_zero]
-      by_cases hjk' : j + 1 = k
-      · subst hjk'
-        rw [r.telComp_telLof_of_ne (Nat.succ_ne_self (j + 1)).symm, sub_zero]
-      · rw [r.telComp_telLof_of_ne hjk', r.telComp_telLof_of_ne (by omega), sub_zero]
-  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add, map_add]; abel
+/-- The reindexing `⨁_{k : ULift ℕ} F_k ≃ ⨁_{k : ℕ} F_k` of the telescope. -/
+private noncomputable abbrev telEquiv : r.telescope ≃ₗ[Aᵐᵒᵖ] ⨁ k, r.truncSeq.obj k :=
+  lequivCongrLeft Aᵐᵒᵖ Equiv.ulift
 
-private theorem closedHom_telDiff_injective : Function.Injective (closedHom r.telDiff) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro x hx
-  have hcomp : ∀ k, r.telComp k x = 0 := by
-    intro k
-    induction k with
-    | zero => rw [← telComp_telDiff_zero, hx, map_zero]
-    | succ k ih =>
-      have h := r.telComp_telDiff_succ k x
-      rw [hx, map_zero, ih, map_zero, sub_zero] at h
-      exact h.symm
-  exact ext_component Aᵐᵒᵖ fun ⟨k⟩ ↦ (hcomp k).trans (map_zero _).symm
+private theorem telEquiv_telLof (k : ℕ) (c : r.truncObj k) :
+    r.telEquiv (r.telLof k c) = lof Aᵐᵒᵖ ℕ (fun k ↦ r.truncSeq.obj k) k c :=
+  lequivCongrLeft_lof _ rfl _ _ rfl
 
-private theorem closedHom_telSum_surjective : Function.Surjective (closedHom r.telSum) := by
-  intro u
-  obtain ⟨k, hk⟩ := r.exists_truncMap_eq_zero u
-  exact ⟨r.telLof k (r.truncMk k u hk), by
-    rw [closedHom_telSum_telLof, closedHom_kernelι_truncMk]⟩
+/-- Under the reindexing, `telDiff` is the telescope difference map of the sequence of smart
+truncations. -/
+private theorem telescopeDiff_comp_telEquiv :
+    ModuleCat.telescopeDiff r.truncSeq ∘ₗ r.telEquiv.toLinearMap =
+      r.telEquiv.toLinearMap ∘ₗ closedHom r.telDiff := by
+  refine DirectSum.linearMap_ext _ fun ⟨k⟩ ↦ LinearMap.ext fun c ↦ ?_
+  -- The summand inclusions of `r.telescope` are `telLof`, up to the coercion of the summands.
+  change ModuleCat.telescopeDiff _ (r.telEquiv (r.telLof k c)) =
+    r.telEquiv (closedHom r.telDiff (r.telLof k c))
+  rw [telEquiv_telLof, ModuleCat.telescopeDiff_lof, closedHom_telDiff_telLof, map_sub,
+    telEquiv_telLof, telEquiv_telLof, Functor.ofSequence_map_homOfLE_succ, ModuleCat.ofHom_apply]
 
-/-- An element of a smart truncation `F_j` is congruent, modulo the image of the telescope
-difference map, to its image in any later truncation `F_k`. -/
-private theorem exists_telLof_sub_mem_range {j : ℕ} (c : r.truncObj j) {k : ℕ} (hjk : j ≤ k) :
-    ∃ c' : r.truncObj k, closedHom (kernelι (r.truncMap k)) c' =
-        closedHom (kernelι (r.truncMap j)) c ∧
-      r.telLof j c - r.telLof k c' ∈ LinearMap.range (closedHom r.telDiff) := by
-  induction k, hjk using Nat.le_induction with
-  | base => exact ⟨c, rfl, by rw [sub_self]; exact Submodule.zero_mem _⟩
-  | succ k _ ih =>
-    obtain ⟨c', hc', hmem⟩ := ih
-    refine ⟨closedHom (r.truncIncl k) c', by rw [closedHom_kernelι_truncIncl_apply, hc'], ?_⟩
-    have hsplit : r.telLof j c - r.telLof (k + 1) (closedHom (r.truncIncl k) c') =
-        (r.telLof j c - r.telLof k c') +
-          (r.telLof k c' - r.telLof (k + 1) (closedHom (r.truncIncl k) c')) := by
-      abel
-    rw [hsplit, ← r.closedHom_telDiff_telLof k c']
-    exact Submodule.add_mem _ hmem (LinearMap.mem_range_self _ _)
+/-- Under the reindexing, `telSum` is the map induced by the legs of `truncCocone`. -/
+private theorem toModule_truncCocone_comp_telEquiv :
+    toModule Aᵐᵒᵖ ℕ r.truncCocone.pt (fun k ↦ (r.truncCocone.ι.app k).hom) ∘ₗ
+        r.telEquiv.toLinearMap =
+      (LinearEquiv.refl Aᵐᵒᵖ (cone r.sumTotalCoaugZero)).toLinearMap ∘ₗ closedHom r.telSum := by
+  refine DirectSum.linearMap_ext _ fun ⟨k⟩ ↦ LinearMap.ext fun c ↦ ?_
+  -- The summand inclusions of `r.telescope` are `telLof`, up to the coercion of the summands.
+  change toModule Aᵐᵒᵖ ℕ r.truncCocone.pt (fun k ↦ (r.truncCocone.ι.app k).hom)
+    (r.telEquiv (r.telLof k c)) = closedHom r.telSum (r.telLof k c)
+  rw [telEquiv_telLof, toModule_lof, closedHom_telSum_telLof]
+  -- The legs of `truncCocone` are by definition the kernel inclusions `F_k ⊆ cone`.
+  rfl
 
-/-- Every element of the telescope is congruent, modulo the image of the difference map, to an
-element of a single smart truncation with the same image in the cone. -/
-private theorem exists_telLof_eq (x : r.telescope) :
-    ∃ (k : ℕ) (c : r.truncObj k), closedHom (kernelι (r.truncMap k)) c = closedHom r.telSum x ∧
-      x - r.telLof k c ∈ LinearMap.range (closedHom r.telDiff) := by
-  induction x using r.telescope_induction with
-  | zero => exact ⟨0, 0, by simp only [map_zero], by
-      rw [map_zero, sub_zero]; exact Submodule.zero_mem _⟩
-  | lof k c =>
-    exact ⟨k, c, (r.closedHom_telSum_telLof k c).symm, by
-      rw [sub_self]; exact Submodule.zero_mem _⟩
-  | add x y hx hy =>
-    obtain ⟨k, c, hc, hxc⟩ := hx
-    obtain ⟨l, e, he, hye⟩ := hy
-    obtain ⟨c', hc', hcc'⟩ := r.exists_telLof_sub_mem_range c (le_max_left k l)
-    obtain ⟨e', he', hee'⟩ := r.exists_telLof_sub_mem_range e (le_max_right k l)
-    refine ⟨max k l, c' + e', by rw [map_add, map_add, hc', he', hc, he], ?_⟩
-    convert Submodule.add_mem _ (Submodule.add_mem _ hxc hcc') (Submodule.add_mem _ hye hee')
-      using 1
-    rw [map_add]
-    abel
+/-- `truncCocone` is a colimit cocone: the truncations exhaust the cone and include into it. -/
+private noncomputable def truncCoconeIsColimit : IsColimit r.truncCocone :=
+  TauCeti.ModuleCat.isColimitOfJointlySurjectiveOfMapEqZero _
+    (fun u ↦ by
+      obtain ⟨k, hk⟩ := r.exists_truncMap_eq_zero u
+      exact ⟨k, r.truncMk k u hk, r.closedHom_kernelι_truncMk k u hk⟩)
+    fun k c hc ↦ by
+      obtain rfl : c = 0 := closedHom_kernelι_injective _ (hc.trans (map_zero _).symm)
+      exact ⟨k, le_rfl, map_zero _⟩
 
-private theorem exact_telDiff_telSum :
-    Function.Exact (closedHom r.telDiff) (closedHom r.telSum) := by
-  intro x
-  refine ⟨fun hx ↦ ?_, ?_⟩
-  · obtain ⟨k, c, hc, hxc⟩ := r.exists_telLof_eq x
-    rw [hx] at hc
-    have hc0 : c = 0 := closedHom_kernelι_injective _ (hc.trans (map_zero _).symm)
-    rwa [hc0, map_zero, sub_zero] at hxc
-  · rintro ⟨y, rfl⟩
-    exact closedHom_apply_eq_zero_of_comp_eq_zero r.telDiff_comp_telSum y
+/-- The telescope sequence of the sequence of smart truncations is exact at its middle term. -/
+private theorem exact_telescopeDiff_truncSeq : Function.Exact (ModuleCat.telescopeDiff r.truncSeq)
+    (toModule Aᵐᵒᵖ ℕ r.truncCocone.pt fun k ↦ (r.truncCocone.ι.app k).hom) := by
+  have hS := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (ModuleCat.shortExact_telescopeShortComplex r.truncSeq r.truncCoconeIsColimit).exact
+  -- The definition of `telescopeShortComplex` is not exposed: identify its terms and maps with
+  -- `⨁ₖ F_k`, `telescopeDiff` and the legs of the cocone through its characteristic lemmas.
+  rw [ModuleCat.telescopeShortComplex_f, ModuleCat.telescopeShortComplex_g] at hS
+  generalize ModuleCat.telescopeShortComplex_X₁ r.truncSeq r.truncCocone = h₁,
+    ModuleCat.telescopeShortComplex_X₂ r.truncSeq r.truncCocone = h₂,
+    ModuleCat.telescopeShortComplex_X₃ r.truncSeq r.truncCocone = h₃ at hS
+  generalize (ModuleCat.telescopeShortComplex r.truncSeq r.truncCocone).X₁ = X₁ at h₁ hS
+  generalize (ModuleCat.telescopeShortComplex r.truncSeq r.truncCocone).X₂ = X₂ at h₂ hS
+  generalize (ModuleCat.telescopeShortComplex r.truncSeq r.truncCocone).X₃ = X₃ at h₃ hS
+  subst h₁ h₂ h₃
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id, ModuleCat.hom_ofHom,
+    ConcreteCategory.hom_ofHom] using hS
 
 /-- The telescope sequence `0 ⟶ ⨁ₖ F_k ⟶ ⨁ₖ F_k ⟶ cone(K_0 ⟶ Tot^⊕(r)) ⟶ 0` is short exact in
-the closed abelian category of curved right modules. -/
+the closed abelian category of curved right modules: up to reindexing, it is the telescope
+sequence `ModuleCat.shortExact_telescopeShortComplex` of the sequential colimit `truncCocone`. -/
 private theorem telescope_shortExact :
-    (ShortComplex.mk r.telDiff r.telSum r.telDiff_comp_telSum).ShortExact :=
-  shortExact_iff.2 ⟨r.closedHom_telDiff_injective, r.closedHom_telSum_surjective,
-    r.exact_telDiff_telSum⟩
+    (ShortComplex.mk r.telDiff r.telSum r.telDiff_comp_telSum).ShortExact := by
+  refine shortExact_iff.2 ⟨?_, ?_, ?_⟩
+  · refine Function.Injective.of_comp (f := r.telEquiv) ?_
+    rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, ← r.telescopeDiff_comp_telEquiv,
+      LinearMap.coe_comp]
+    exact (ModuleCat.telescopeDiff_injective _).comp r.telEquiv.injective
+  · intro u
+    obtain ⟨k, hk⟩ := r.exists_truncMap_eq_zero u
+    exact ⟨r.telLof k (r.truncMk k u hk), by
+      rw [closedHom_telSum_telLof, closedHom_kernelι_truncMk]⟩
+  · exact (Function.Exact.iff_of_ladder_linearEquiv r.telescopeDiff_comp_telEquiv
+      r.toModule_truncCocone_comp_telEquiv).1 r.exact_telescopeDiff_truncSeq
 
 
 /-- The corestriction `K_k ⟶ ker π_k` of `ι_k`, an isomorphism by exactness. -/
