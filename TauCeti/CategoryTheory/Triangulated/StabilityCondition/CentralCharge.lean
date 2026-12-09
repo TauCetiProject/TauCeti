@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Topology.Algebra.Module.NegDefKernel
+public import TauCeti.Topology.Algebra.QuadraticForm.NegDefKernel
 public import TauCeti.Topology.Algebra.PointwiseTopology.Module
 import Mathlib.RingTheory.TensorProduct.Finite
 
