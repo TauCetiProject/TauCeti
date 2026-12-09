@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Unique
 public import TauCeti.RingTheory.GeneralizedMatrixAlgebra.Reducibility
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
 public import TauCeti.RingTheory.Pseudocharacter.Basic
-import TauCeti.RingTheory.Pseudocharacter.Realization
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 
 /-!
 # The generalized matrix algebra of a rank-two pseudocharacter with an odd involution
