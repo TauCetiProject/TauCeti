@@ -21,6 +21,7 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.IdeleCharacter
 import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -256,20 +257,13 @@ theorem exists_apply_ideleExtension_ofAdicCompletion_eq_neg_one (hυ : υ.IsSpli
   -- character `(·, δ²)` kills `E⁺^× · N_{E/E⁺}(𝔸_E^×)`, so the idele at `v` with coordinate `u` is
   -- off that subgroup, where `υ` is `-1`.
   obtain ⟨δ, hδ, hconj⟩ := TauCeti.NumberField.IsCMField.exists_ne_zero_complexConj_eq_neg (K := E)
-  have hfix : complexConj E (δ * δ) = δ * δ := by rw [map_mul, hconj, neg_mul_neg]
-  set b : (maximalRealSubfield E)ˣ := Units.mk0 ⟨δ * δ, (complexConj_eq_self_iff E _).mp hfix⟩
-    fun h ↦ hδ (mul_self_eq_zero.mp (congrArg Subtype.val h)) with hbdef
-  have hb : algebraMap (maximalRealSubfield E) E b = δ * δ := by
-    rw [hbdef, Units.val_mk0, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]
+  obtain ⟨b, hb⟩ :=
+    TauCeti.NumberField.IsCMField.exists_unit_algebraMap_eq_mul_self (K := E) hδ hconj
   set v := w.under (𝓞 (maximalRealSubfield E))
   have hns : ¬IsSquare (v.unitAtFinitePlace b) := fun ⟨r, hr⟩ ↦
     not_isSquare_algebraMap_adicCompletion hw hδ hconj b hb
       ⟨r, by rw [← unitAtFinitePlace_apply, hr, Units.val_mul]⟩
-  have h2 : (2 : v.adicCompletion (maximalRealSubfield E)) ≠ 0 := by
-    have : CharZero (v.adicCompletion (maximalRealSubfield E)) :=
-      (RingHom.charZero_iff (algebraMap (maximalRealSubfield E) _).injective).mp inferInstance
-    exact two_ne_zero
-  obtain ⟨c, hc⟩ := TauCeti.exists_hilbertSymbol_eq_neg_one h2 hns
+  obtain ⟨c, hc⟩ := TauCeti.exists_hilbertSymbol_eq_neg_one two_ne_zero hns
   refine ⟨c, (hυ.apply_ideleExtension_eq_neg_one_iff _).mpr fun hmem ↦ ?_⟩
   -- the Hilbert character `(·, δ²)` kills `E⁺^× · N_{E/E⁺}(𝔸_E^×)` but not the idele at `v`
   have hker : IdeleGroup.principalSubgroup (𝓞 (maximalRealSubfield E)) (maximalRealSubfield E) ⊔

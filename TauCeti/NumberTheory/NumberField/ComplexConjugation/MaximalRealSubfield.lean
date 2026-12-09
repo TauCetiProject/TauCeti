@@ -55,6 +55,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   complex embedding it is `φ x * star (φ x)`.
 * `TauCeti.NumberField.IsCMField.exists_ne_zero_complexConj_eq_neg`: a CM field has some
   `d ≠ 0` with `conj d = -d`.
+* `TauCeti.NumberField.IsCMField.exists_unit_algebraMap_eq_mul_self`: the square of a nonzero
+  `d` with `conj d = -d` is the image of a unit of `K⁺`.
 * `TauCeti.NumberField.IsCMField.embedding_of_isReal_neg_of_complexConj_eq_neg`: the square of a
   nonzero `d` with `conj d = -d` is negative at every real place of `K⁺`.
 * `TauCeti.NumberField.IsCMField.exists_isSquare_algebraMap_and_neg`: `K⁺` has an element,
@@ -144,6 +146,15 @@ theorem exists_ne_zero_complexConj_eq_neg : ∃ d : K, d ≠ 0 ∧ complexConj K
   exact ⟨x - complexConj K x, sub_ne_zero.mpr hx.symm,
     by rw [map_sub, complexConj_apply_apply, neg_sub]⟩
 
+/-- **The square of a purely imaginary element is a unit of `K⁺`.** If `d ≠ 0` in a CM field `K`
+satisfies `conj d = -d`, then `d * d` is the image of a unit of the maximal real subfield `K⁺`. -/
+theorem exists_unit_algebraMap_eq_mul_self {d : K} (hd : d ≠ 0) (hconj : complexConj K d = -d) :
+    ∃ b : (maximalRealSubfield K)ˣ, algebraMap (maximalRealSubfield K) K b = d * d := by
+  have hdK : d * d ∈ maximalRealSubfield K := by
+    rw [← complexConj_eq_self_iff, map_mul, hconj, neg_mul_neg]
+  exact ⟨Units.mk0 ⟨d * d, hdK⟩ fun h ↦ hd (mul_self_eq_zero.mp (congrArg Subtype.val h)),
+    by rw [Units.val_mk0, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]⟩
+
 /-- **Squares of purely imaginary elements are totally negative.** If `d ≠ 0` in a CM field `K`
 satisfies `conj d = -d`, then `d * d`, viewed in `K⁺`, is negative at every real place of `K⁺`:
 `φ d` is purely imaginary and nonzero under every complex embedding `φ`. -/
@@ -172,12 +183,8 @@ theorem exists_isSquare_algebraMap_and_neg :
       ∀ v : {v : InfinitePlace (maximalRealSubfield K) // v.IsReal},
         embedding_of_isReal v.property (b : maximalRealSubfield K) < 0 := by
   obtain ⟨d, hd, hconj⟩ := exists_ne_zero_complexConj_eq_neg (K := K)
-  have hdK : d * d ∈ maximalRealSubfield K := by
-    rw [← complexConj_eq_self_iff, map_mul, hconj, neg_mul_neg]
-  refine ⟨Units.mk0 ⟨d * d, hdK⟩ fun h ↦ hd (mul_self_eq_zero.mp (congrArg Subtype.val h)),
-    ⟨d, by rw [Units.val_mk0, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]⟩,
-    embedding_of_isReal_neg_of_complexConj_eq_neg hconj hd
-      (by rw [Units.val_mk0, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype])⟩
+  obtain ⟨b, hb⟩ := exists_unit_algebraMap_eq_mul_self hd hconj
+  exact ⟨b, ⟨d, hb⟩, embedding_of_isReal_neg_of_complexConj_eq_neg hconj hd hb⟩
 
 end TauCeti.NumberField.IsCMField
 

@@ -155,8 +155,6 @@ theorem not_isSquare_algebraMap_adicCompletion {w : HeightOneSpectrum (𝓞 E)}
   have hτd : adicCompletionCongr w w _ hτ (algebraMap E (w.adicCompletion E) δ) =
       -algebraMap E (w.adicCompletion E) δ := by
     rw [adicCompletionCongr_algebraMap, AlgEquiv.coe_toRingEquiv, hconj, map_neg]
-  have : CharZero (w.adicCompletion E) :=
-    (RingHom.charZero_iff (algebraMap E (w.adicCompletion E)).injective).mp inferInstance
   have hd0 : algebraMap E (w.adicCompletion E) δ ≠ 0 := (map_ne_zero _).mpr hδ
   rcases mul_self_eq_mul_self_iff.mp hd with h | h <;> rw [h] at hτs
   · rw [hτd] at hτs
