@@ -45,6 +45,8 @@ follows the sign isomorphism `TauCeti.TemperleyLieb.signEquivOfAddEqZero`.
 
 * `TauCeti.TemperleyLieb.conjEquivOfStarEq`: the conjugate-linear ring isomorphism
   `TemperleyLieb R δ n ≃+* TemperleyLieb R δ' n` fixing every generator, when `star δ = δ'`.
+* `TauCeti.TemperleyLieb.conjTraceOfStarEq`: the conjugate transport of trace families at `δ'` to
+  trace families at `δ`, `x ↦ star (tr' n (κ x))`.
 * `TauCeti.TemperleyLieb.IsMarkovTrace.quotientConjEquivOfStarEq`: the induced ring isomorphism of
   the trace-radical quotients.
 
@@ -60,6 +62,8 @@ follows the sign isomorphism `TauCeti.TemperleyLieb.signEquivOfAddEqZero`.
   `TauCeti.TemperleyLieb.conjEquivOfStarEq_star`: compatibility with the strand inclusion, the
   augmentation, the Jones–Wenzl projections and, for self-adjoint loop parameters, the analytic
   adjoint.
+* `TauCeti.TemperleyLieb.IsMarkovTrace.conjTraceOfStarEq`: the conjugate transport of a Markov
+  trace family is a Markov trace family.
 * `TauCeti.TemperleyLieb.IsMarkovTrace.map_conjEquivOfStarEq`,
   `TauCeti.TemperleyLieb.markovTrace_conjEquivOfStarEq`: `tr' n (κ x) = star (tr n x)`.
 * `TauCeti.TemperleyLieb.IsMarkovTrace.traceSesqForm_conjEquivOfStarEq`: for a self-adjoint loop
@@ -203,6 +207,29 @@ theorem conjEquivOfStarEq_star (h : star δ = δ') {n : ℕ} (x : TemperleyLieb 
 
 end Star
 
+section ConjTrace
+
+variable {R : Type*} [CommSemiring R] [StarRing R] {δ δ' : R}
+
+/-- The **conjugate transport of trace families** along coefficient conjugation, when
+`star δ = δ'`: it sends a family `tr'` at `δ'` to `n ↦ (x ↦ star (tr' n (κ x)))`, where `κ` is
+`conjEquivOfStarEq h n`. It carries Markov traces to Markov traces
+(`IsMarkovTrace.conjTraceOfStarEq`). -/
+def conjTraceOfStarEq (h : star δ = δ') (tr' : ∀ n : ℕ, TemperleyLieb R δ' n →ₗ[R] R) (n : ℕ) :
+    TemperleyLieb R δ n →ₗ[R] R where
+  toFun x := star (tr' n (conjEquivOfStarEq h n x))
+  map_add' x y := by simp only [map_add, star_add]
+  map_smul' r x := by simp [star_mul']
+
+/-- Evaluation of the conjugate transport of a trace family. -/
+@[simp]
+theorem conjTraceOfStarEq_apply (h : star δ = δ') (tr' : ∀ n : ℕ, TemperleyLieb R δ' n →ₗ[R] R)
+    {n : ℕ} (x : TemperleyLieb R δ n) :
+    conjTraceOfStarEq h tr' n x = star (tr' n (conjEquivOfStarEq h n x)) :=
+  (rfl)
+
+end ConjTrace
+
 namespace IsMarkovTrace
 
 section Trace
@@ -210,13 +237,10 @@ section Trace
 variable {R : Type*} [CommSemiring R] [StarRing R] {δ δ' : R}
   {tr : ∀ n : ℕ, TemperleyLieb R δ n →ₗ[R] R} {tr' : ∀ n : ℕ, TemperleyLieb R δ' n →ₗ[R] R}
 
-/-- Conjugating the values of a Markov trace at `δ'` along coefficient conjugation gives a Markov
-trace at `δ`. -/
-private theorem conj_comp_conjEquivOfStarEq (h : star δ = δ') (htr' : IsMarkovTrace R δ' tr') :
-    IsMarkovTrace R δ fun n ↦
-      { toFun x := star (tr' n (conjEquivOfStarEq h n x))
-        map_add' x y := by simp only [map_add, star_add]
-        map_smul' r x := by simp [star_mul'] } := by
+/-- The conjugate transport `conjTraceOfStarEq` of a Markov trace family at `δ'` is a Markov
+trace family at `δ`. -/
+theorem conjTraceOfStarEq (htr' : IsMarkovTrace R δ' tr') (h : star δ = δ') :
+    IsMarkovTrace R δ (TemperleyLieb.conjTraceOfStarEq h tr') := by
   have h' : star δ' = δ := star_eq_iff_star_eq.mp h
   constructor
   · intro n
@@ -233,8 +257,8 @@ the trace at `δ'` of the coefficient conjugate of `x` is the conjugate of the t
 theorem map_conjEquivOfStarEq (htr : IsMarkovTrace R δ tr) (htr' : IsMarkovTrace R δ' tr')
     (h : star δ = δ') {n : ℕ} (x : TemperleyLieb R δ n) :
     tr' n (conjEquivOfStarEq h n x) = star (tr n x) := by
-  have heq := LinearMap.congr_fun (congrFun ((conj_comp_conjEquivOfStarEq h htr').unique htr) n) x
-  simp only [LinearMap.coe_mk, AddHom.coe_mk] at heq
+  have heq := LinearMap.congr_fun (congrFun ((htr'.conjTraceOfStarEq h).unique htr) n) x
+  rw [conjTraceOfStarEq_apply] at heq
   rw [← heq, star_star]
 
 end Trace
