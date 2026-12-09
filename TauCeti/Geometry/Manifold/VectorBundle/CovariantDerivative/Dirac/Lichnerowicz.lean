@@ -299,7 +299,6 @@ Lichnerowicz formula beyond the scalar curvature. -/
 def twistingCurvature (x : M) (u v : TangentSpace I x) : V x →ₗ[ℝ] V x :=
   cov.curvatureTensor x u v - (spinCurvature c x u v : V x →ₗ[ℝ] V x)
 
-@[simp]
 theorem twistingCurvature_apply (x : M) (u v : TangentSpace I x) (s : V x) :
     cov.twistingCurvature c x u v s = cov.curvatureTensor x u v s - spinCurvature c x u v s :=
   (rfl)
