@@ -485,6 +485,9 @@ The identity combines them without division, which is the integral step needed i
   (r + 1 choose k) (r + 1 - k)` of `Nat.choose_mul_succ_eq`.
 * `TauCeti.Ring.add_one_nsmul_multichoose_add_one`: the product recursion
   `(k + 1) (r multichoose (k + 1)) = (r multichoose k) (r + k)`.
+* `TauCeti.Ring.choose_add_two_eq`: the two-step recursion
+  `(x choose (n + 2)) = (x choose n) (x - n) (x - (n + 1)) / ((n + 1) (n + 2))` over a
+  characteristic-zero field.
 * `TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer`: expression of
   `Ring.multichoose x n` as `(n!)⁻¹ * (ascPochhammer R n).eval x` over a characteristic-zero
   division semiring, and its analogue
@@ -601,6 +604,27 @@ theorem choose_two_right {R : Type*} [Field R] [CharZero R] (x : R) :
   rw [choose_eq_inv_factorial_mul_eval_descPochhammer, descPochhammer_eval_eq_prod_range]
   simp [Finset.prod_range_succ]
   ring
+
+/-- Over a field of characteristic zero, two steps of the product recursion give
+`(x choose (n + 2)) = (x choose n) (x - n) (x - (n + 1)) / ((n + 1) (n + 2))`. -/
+theorem choose_add_two_eq {R : Type*} [Field R] [CharZero R] (x : R) (n : ℕ) :
+    _root_.Ring.choose x (n + 2) =
+      _root_.Ring.choose x n * ((x - n) * (x - (n + 1)) / ((n + 1) * (n + 2))) := by
+  have h₁ := _root_.Ring.choose_smul_choose x (n := n + 1) (k := n) (Nat.le_succ n)
+  have h₂ : (n + 2) • _root_.Ring.choose x (n + 2) =
+      _root_.Ring.choose x (n + 1) * (x - (n + 1 : ℕ)) := by
+    have h := _root_.Ring.choose_smul_choose x (n := n + 1 + 1) (k := n + 1) (Nat.le_succ _)
+    simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+      Nat.add_sub_cancel_left] at h
+    exact h
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at h₁
+  rw [nsmul_eq_mul, mul_comm] at h₁ h₂
+  push_cast at h₁ h₂
+  have hn₁ : (n + 1 : R) ≠ 0 := by exact_mod_cast n.succ_ne_zero
+  have hn₂ : (n + 2 : R) ≠ 0 := by exact_mod_cast (n + 1).succ_ne_zero
+  rw [eq_div_of_mul_eq hn₂ h₂, eq_div_of_mul_eq hn₁ h₁]
+  field_simp
 
 /-- In a binomial ring, `n! (x choose n) (-1)ⁿ` is the rising factorial
 `(-x)ₙ = (ascPochhammer R n).eval (-x)`. -/
