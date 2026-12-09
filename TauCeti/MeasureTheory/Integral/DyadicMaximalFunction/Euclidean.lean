@@ -13,6 +13,8 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 -- `TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables` is imported privately: its change of
 -- variables for averages is used only inside the proof of the pointwise comparison.
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+-- `Mathlib.Tactic.Positivity.Finset` lets `positivity` see that `#ι` is positive.
+import Mathlib.Tactic.Positivity.Finset
 
 /-!
 # The dyadic maximal function and Euclidean balls
@@ -108,8 +110,7 @@ theorem dyadicMaximalFunction_comp_toLp_le_mul_maximalFunction (f : EuclideanSpa
       positivity
     simpa only [Fintype.card_eq_zero, pow_zero] using
       setLAverage_dyadicCube_comp_toLp_le one_pos hsub
-  · refine setLAverage_dyadicCube_comp_toLp_le
-      (Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)) fun y hy => ?_
+  · refine setLAverage_dyadicCube_comp_toLp_le (by positivity) fun y hy => ?_
     exact PiLp.preimage_ofLp_ball_subset_ball x (2 ^ k)
       (mem_ball.2 (dist_lt_of_mem_dyadicCube hy hx))
 
@@ -123,18 +124,14 @@ theorem maximalFunction_le_ofReal_mul_maximalFunction_comp_toLp [Nonempty ι]
     (f : EuclideanSpace ℝ ι → F) (x : EuclideanSpace ℝ ι) :
     maximalFunction volume f x ≤ ENNReal.ofReal (√(Fintype.card ι) ^ Fintype.card ι) *
       maximalFunction volume (fun y => f (WithLp.toLp 2 y)) (WithLp.ofLp x) := by
-  have hs : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
   have h := maximalFunction_le_ofReal_mul_maximalFunction_map volume
-    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι => ℝ)) one_pos hs
+    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι => ℝ)) one_pos
+    (by positivity : 0 < √(Fintype.card ι : ℝ))
     (fun y => by
-      rw [PiLp.coe_continuousLinearEquiv, one_mul, ← dist_zero_right, ← dist_zero_right,
-        ← WithLp.ofLp_zero]
-      exact PiLp.dist_ofLp_le y 0)
+      simpa only [PiLp.coe_continuousLinearEquiv, one_mul] using PiLp.norm_ofLp_le y)
     (fun z => by
-      rw [PiLp.coe_symm_continuousLinearEquiv, ← dist_zero_right, ← dist_zero_right,
-        ← WithLp.toLp_zero]
-      simpa only [WithLp.ofLp_toLp] using
-        PiLp.dist_le_sqrt_card_mul_dist_ofLp (WithLp.toLp 2 z) (WithLp.toLp 2 0)) f x
+      simpa only [PiLp.coe_symm_continuousLinearEquiv, WithLp.ofLp_toLp] using
+        PiLp.norm_le_sqrt_card_mul_norm_ofLp (WithLp.toLp 2 z)) f x
   rwa [PiLp.coe_continuousLinearEquiv, PiLp.coe_symm_continuousLinearEquiv,
     (PiLp.volume_preserving_ofLp ι).map_eq, one_mul, finrank_euclideanSpace] at h
 
@@ -157,15 +154,14 @@ theorem volume_lt_maximalFunction_le_mul_volume_lt_dyadicMaximalFunction_comp_to
   set n := Fintype.card ι
   set g : (ι → ℝ) → F := fun y => f (WithLp.toLp 2 y)
   set K := ENNReal.ofReal (√(n : ℝ) ^ n)
-  have hs : 0 < √(n : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
-  have hK : K ≠ 0 := (ENNReal.ofReal_pos.2 (pow_pos hs n)).ne'
+  have hK : K ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
   have hsub : {x | 3 ^ n * K * t < maximalFunction volume f x} ⊆
       WithLp.ofLp ⁻¹' {y | 3 ^ n * t < maximalFunction volume g y} := fun x hx => by
     refine (ENNReal.mul_lt_mul_iff_right hK ENNReal.ofReal_ne_top).1 ?_
     rw [mul_left_comm, ← mul_assoc]
     exact hx.trans_le (maximalFunction_le_ofReal_mul_maximalFunction_comp_toLp f x)
-  have hg : ∫⁻ y, ‖g y‖ₑ ≠ ∞ := by
-    exact ne_of_eq_of_ne ((PiLp.volume_preserving_toLp ι).lintegral_comp_emb
+  have hg : ∫⁻ y, ‖g y‖ₑ ≠ ∞ :=
+    ne_of_eq_of_ne ((PiLp.volume_preserving_toLp ι).lintegral_comp_emb
       (MeasurableEquiv.toLp 2 (ι → ℝ)).measurableEmbedding fun x => ‖f x‖ₑ) hf
   calc volume {x | 3 ^ n * K * t < maximalFunction volume f x}
       ≤ volume (WithLp.ofLp ⁻¹' {y | 3 ^ n * t < maximalFunction volume g y} :

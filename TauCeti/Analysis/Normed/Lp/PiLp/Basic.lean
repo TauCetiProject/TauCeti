@@ -516,6 +516,22 @@ theorem preimage_ofLp_ball_subset_ball [Nonempty ι] (x : PiLp 2 β) (r : ℝ) :
 
 end PseudoMetricSpace
 
+section SeminormedAddCommGroup
+
+variable {β : ι → Type*} [∀ i, SeminormedAddCommGroup (β i)]
+
+/-- The sup norm of the coordinate vector is at most the `Lᵖ` norm, `p ≥ 1`. -/
+theorem norm_ofLp_le [Fact (1 ≤ p)] (x : PiLp p β) : ‖WithLp.ofLp x‖ ≤ ‖x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_ofLp_le x 0
+
+/-- The `L²` norm is at most the square root of the coordinate count times the sup norm of the
+coordinate vector. -/
+theorem norm_le_sqrt_card_mul_norm_ofLp (x : PiLp 2 β) :
+    ‖x‖ ≤ Real.sqrt (Fintype.card ι) * ‖WithLp.ofLp x‖ := by
+  simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_le_sqrt_card_mul_dist_ofLp x 0
+
+end SeminormedAddCommGroup
+
 section UniformSpace
 
 variable {β : ι → Type*} [∀ i, UniformSpace (β i)]
