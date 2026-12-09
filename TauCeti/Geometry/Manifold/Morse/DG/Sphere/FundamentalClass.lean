@@ -17,7 +17,8 @@ Let `X` be a pseudo-gradient adapted to the height function `sphereHeight v` on 
 closed manifold of dimension `ind x - ind y - 1`, and `L(p, q) ≅ Sⁿ⁻¹`. With coefficients in a
 commutative ring `k` whose only unit is `1`, such as `ZMod 2`, each of them has its fundamental
 class relative to the (empty) boundary, and some twisting chain system represents these classes
-(`TauCeti.IsAdaptedPseudoGradient.exists_isRepresenting_of_subsingleton_units_sphereHeight`).
+(`TauCeti.IsAdaptedPseudoGradient.exists_isRepresenting_of_subsingleton_units_sphereHeight`, in
+`TauCeti.Geometry.Manifold.Morse.DG.Sphere.Basic`).
 
 The theorems on the DG Morse complex of the sphere take a twisting chain system `S` together with a
 class `μ` of `L(p, q)`, represented by the chain of `S` from the north to the south pole and
@@ -46,9 +47,6 @@ system representing the fundamental classes. Such a map `θ` exists by
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `exists_isRepresenting_of_subsingleton_units_sphereHeight`: the fundamental classes of the
-  trajectory spaces of the height function are represented by a twisting chain system, in every
-  dimension, when `1` is the only unit.
 * `exists_isRepresentingChain_and_span_eq_top_sphereHeight`: the chain from the north to the south
   pole of such a chain system represents a class generating the local homology of `L(p, q)` at a
   trajectory, the hypothesis of the theorems on the DG Morse complex of the sphere.
@@ -77,54 +75,6 @@ open scoped ContDiff Manifold
 namespace TauCeti
 
 namespace IsAdaptedPseudoGradient
-
-/-! ### Representing chain systems of the fundamental classes -/
-
-section Representing
-
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
-  [Fact (finrank ℝ E = n + 1)] [FiniteDimensional ℝ E] {v : sphere (0 : E) 1}
-  {X : (x : sphere (0 : E) 1) → TangentSpace (𝓡 n) x}
-  (hX : IsAdaptedPseudoGradient (sphereHeight v) X) {ι : Type} [Countable ι] {c : ι → ℝ}
-  (hc : ∀ i (x : criticalPoints (𝓡 n) (sphereHeight v)), c i ≠ sphereHeight v x)
-  (hdense : ∀ x y : criticalPoints (𝓡 n) (sphereHeight v),
-    Ioo (sphereHeight v y) (sphereHeight v x) ⊆ closure (range c))
-  [Fintype (criticalPoints (𝓡 n) (sphereHeight v))] (k : Type) [CommRing k] [Subsingleton kˣ]
-include hdense
-
-/-- **Representing chain systems of the fundamental classes on the sphere.** For every
-pseudo-gradient adapted to the height function on `Sⁿ`, and coefficients in a commutative ring
-`k` whose only unit is `1`, such as `ZMod 2`, every trajectory space `L(x, y)` with
-`ind y < ind x` has its fundamental class `μ x y` relative to the boundary, and some twisting
-chain system represents these classes, in every dimension. -/
-theorem exists_isRepresenting_of_subsingleton_units_sphereHeight :
-    ∃ μ : ∀ x y : criticalPoints (𝓡 n) (sphereHeight v),
-        ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (hX.morseBrokenTrajectorySpaceBoundary c x y)).cubicalChainComplex k).homology
-          ((manifoldMorseIndex (𝓡 n) (sphereHeight v) x : ℤ) -
-            manifoldMorseIndex (𝓡 n) (sphereHeight v) y - 1).toNat,
-      (∀ x y : criticalPoints (𝓡 n) (sphereHeight v),
-        manifoldMorseIndex (𝓡 n) (sphereHeight v) y <
-          manifoldMorseIndex (𝓡 n) (sphereHeight v) x →
-          IsFundamentalClassRel (μ x y)) ∧
-      ∃ S : TwistingChainSystem
-          (M := fun x y : criticalPoints (𝓡 n) (sphereHeight v) ↦
-            TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (fun x : criticalPoints (𝓡 n) (sphereHeight v) ↦
-            (manifoldMorseIndex (𝓡 n) (sphereHeight v) x : ℤ))
-          (hX.morseBrokenTrajectorySpaceComp hc) k,
-        TwistingChainSystem.IsRepresenting
-          (M := fun x y : criticalPoints (𝓡 n) (sphereHeight v) ↦
-            TopCat.of (hX.morseBrokenTrajectorySpace c x y))
-          (ι := hX.morseBrokenTrajectorySpaceComp hc)
-          (fun x y ↦ hX.morseBrokenTrajectorySpaceBoundary c x y) S μ :=
-  hX.isMorseSmale_sphereHeight.exists_isRepresenting_of_subsingleton_units_of_forall_eq_empty
-    (isMorse_sphereHeight v) hc hdense k fun x y _ ↦
-      hX.morseBrokenTrajectorySpaceBoundary_sphereHeight_eq_empty c
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-        (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property)
-
-end Representing
 
 /-! ### The hypotheses of the theorems on the DG Morse complex of the sphere -/
 
