@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Fredholm
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
@@ -87,39 +88,12 @@ open scoped ENNReal NNReal Topology Manifold
 
 namespace TauCeti.Floer
 
-/-- The quantity `|Z|² ρ(Z)` for the cylindrical weight `ρ(Z) = |Z|⁻² + |Z - 1|⁻²` of the pair of
-pants in complex coordinates. Far out it tends to `2`, and the weighted conformal scale `r √ρ` of
-the output end chart is `2π` times its square root. -/
-private def weightNormSq (Z : ℂ) : ℝ := ‖Z‖ ^ 2 * ((‖Z‖ ^ 2)⁻¹ + (‖Z - 1‖ ^ 2)⁻¹)
-
-/-- In terms of the point `z` of the plane, `√(|Z|² ρ(Z)) = |Z| √ρ(z)`. -/
-private theorem sqrt_weightNormSq_eq (z : ℝ × ℝ) :
-    √(weightNormSq (Complex.equivRealProdCLM.symm z)) =
-      ‖Complex.equivRealProdCLM.symm z‖ * √(cylindricalWeight z) := by
-  rw [weightNormSq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (norm_nonneg _),
-    cylindricalWeight_apply, Complex.normSq_eq_norm_sq, Complex.normSq_eq_norm_sq]
-
-/-- The weighted conformal scale `r √ρ` of the output end chart is `2π √(|Z|² ρ(Z))`. -/
-private theorem positiveEndChartScale_inf_mul_sqrt_cylindricalWeight (ζ : ℝ × ℝ) :
-    positiveEndChartScale inf ζ * √(cylindricalWeight (positiveEndChart inf ζ)) =
-      2 * π * √(weightNormSq (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))) := by
-  rw [positiveEndChartScale_apply, endCenter_inf, sub_zero, sqrt_weightNormSq_eq]
-  ring
-
-/-- Far out, `|Z|² ρ(Z)` is `1 + |(1 - Z⁻¹)⁻¹|²`, a continuous function of `Z⁻¹` near `0`. -/
-private theorem weightNormSq_eq {Z : ℂ} (hZ : Z ≠ 0) (hZ1 : Z ≠ 1) :
-    weightNormSq Z = 1 + ‖(1 - Z⁻¹)⁻¹‖ ^ 2 := by
-  have h1 : (1 - Z⁻¹)⁻¹ = Z / (Z - 1) := by
-    field_simp [sub_ne_zero.2 hZ1]
-  have hZn : ‖Z‖ ≠ 0 := norm_ne_zero_iff.2 hZ
-  rw [weightNormSq, h1, norm_div, mul_add, mul_inv_cancel₀ (pow_ne_zero 2 hZn), div_pow,
-    div_eq_mul_inv]
-
 /-- In the variable `w = Z⁻¹` and for `c` near `c₀`, the quantities compared in
-`exists_forall_le_norm_weightNormSq` are close to their values at `w = 0`: there both weights
-`|Z|² ρ(Z) = 1 + |(1 - w)⁻¹|²` and `|Z - c|² ρ(Z - c)` are `2`, and `g = 1 - c w = (Z - c) / Z` is
-`1`. -/
-private theorem eventually_nhds_weightNormSq {η δ : ℝ} (hη : 0 < η) (hδ : 0 < δ) (c₀ : ℝ) :
+`exists_forall_le_norm_normSqMulCylindricalWeight` are close to their values at `w = 0`: there both
+weights `|Z|² ρ(Z) = 1 + |(1 - w)⁻¹|²` and `|Z - c|² ρ(Z - c)` are `2`, and
+`g = 1 - c w = (Z - c) / Z` is `1`. -/
+private theorem eventually_nhds_normSqMulCylindricalWeight {η δ : ℝ} (hη : 0 < η) (hδ : 0 < δ)
+    (c₀ : ℝ) :
     ∀ᶠ p : ℂ × ℝ in 𝓝 ((0 : ℂ), c₀),
       |√(1 + ‖(1 - p.1)⁻¹‖ ^ 2) - √(1 + ‖(1 - p.1 / (1 - (p.2 : ℂ) * p.1))⁻¹‖ ^ 2)| < η ∧
       |1 - √(1 + ‖(1 - p.1)⁻¹‖ ^ 2) / √(1 + ‖(1 - p.1 / (1 - (p.2 : ℂ) * p.1))⁻¹‖ ^ 2) *
@@ -170,13 +144,15 @@ tolerances `η, δ > 0` there is a radius `R` beyond which, for every real `c` w
 `|1 - c Z⁻¹| = |Z - c| / |Z|` (which is `√ρ(Z) / √ρ(Z - c)`) is within `η` of `1`, the directions
 of `Z` and `Z - c` differ by less than `δ`, `|Z|² ρ(Z) ≤ 4` and `|Z| ≥ 2`. In the variable
 `w = Z⁻¹` these quantities are continuous at `w = 0` jointly in `c`
-(`eventually_nhds_weightNormSq`), so the radius can be chosen uniformly on the compact interval
-`|c| ≤ 1`. -/
-private theorem exists_forall_le_norm_weightNormSq {η δ : ℝ} (hη : 0 < η) (hδ : 0 < δ) :
+(`eventually_nhds_normSqMulCylindricalWeight`), so the radius can be chosen uniformly on the compact
+interval `|c| ≤ 1`. -/
+private theorem exists_forall_le_norm_normSqMulCylindricalWeight {η δ : ℝ} (hη : 0 < η)
+    (hδ : 0 < δ) :
     ∃ R, ∀ c : ℝ, |c| ≤ 1 → ∀ Z : ℂ, R ≤ ‖Z‖ →
-      |√(weightNormSq Z) - √(weightNormSq (Z - c))| < η ∧
-      |1 - √(weightNormSq Z) / √(weightNormSq (Z - c)) * ‖1 - c * Z⁻¹‖| < η ∧
-      ‖Z / ‖Z‖ - (Z - c) / ‖Z - c‖‖ < δ ∧ weightNormSq Z ≤ 4 ∧ 2 ≤ ‖Z‖ := by
+      |√(normSqMulCylindricalWeight Z) - √(normSqMulCylindricalWeight (Z - c))| < η ∧
+      |1 - √(normSqMulCylindricalWeight Z) / √(normSqMulCylindricalWeight (Z - c)) *
+        ‖1 - c * Z⁻¹‖| < η ∧
+      ‖Z / ‖Z‖ - (Z - c) / ‖Z - c‖‖ < δ ∧ normSqMulCylindricalWeight Z ≤ 4 ∧ 2 ≤ ‖Z‖ := by
   -- On the compact interval `|c| ≤ 1` this holds uniformly for `w` near `0`.
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.1
     ((isCompact_Icc (a := (-1 : ℝ)) (b := 1)).eventually_forall_of_forall_eventually
@@ -185,7 +161,7 @@ private theorem exists_forall_le_norm_weightNormSq {η δ : ℝ} (hη : 0 < η) 
           ‖1 - (c : ℂ) * w‖| < η ∧
         ‖1 - (1 - (c : ℂ) * w) / (‖1 - (c : ℂ) * w‖ : ℂ)‖ < δ ∧ 1 + ‖(1 - w)⁻¹‖ ^ 2 < 4 ∧
         ‖w‖ < 1 / 2 ∧ ‖w / (1 - (c : ℂ) * w)‖ < 1 / 2 ∧ 1 / 2 < ‖1 - (c : ℂ) * w‖)
-      fun c₀ _ ↦ eventually_nhds_weightNormSq hη hδ c₀)
+      fun c₀ _ ↦ eventually_nhds_normSqMulCylindricalWeight hη hδ c₀)
   refine ⟨2 / r, fun c hc Z hZ ↦ ?_⟩
   have hZpos : 0 < ‖Z‖ := (by positivity : (0 : ℝ) < 2 / r).trans_le hZ
   have hZ0 : Z ≠ 0 := norm_pos_iff.1 hZpos
@@ -207,9 +183,10 @@ private theorem exists_forall_le_norm_weightNormSq {η δ : ℝ} (hη : 0 < η) 
     rwa [inv_lt_comm₀ (norm_pos_iff.2 hZc0) (by norm_num), one_div, inv_inv] at hwg
   have hne1 {W : ℂ} (hW : 2 < ‖W‖) : W ≠ 1 := by rintro rfl; norm_num at hW
   have hne0 {W : ℂ} (hW : 2 < ‖W‖) : W ≠ 0 := by rintro rfl; norm_num at hW
-  have hfZ : weightNormSq Z = 1 + ‖(1 - Z⁻¹)⁻¹‖ ^ 2 := weightNormSq_eq hZ0 (hne1 h2Z)
-  have hfZc : weightNormSq (Z - c) = 1 + ‖(1 - Z⁻¹ / (1 - c * Z⁻¹))⁻¹‖ ^ 2 := by
-    rw [weightNormSq_eq (hne0 h2Zc) (hne1 h2Zc), hinv]
+  have hfZ : normSqMulCylindricalWeight Z = 1 + ‖(1 - Z⁻¹)⁻¹‖ ^ 2 :=
+    normSqMulCylindricalWeight_eq_one_add hZ0 (hne1 h2Z)
+  have hfZc : normSqMulCylindricalWeight (Z - c) = 1 + ‖(1 - Z⁻¹ / (1 - c * Z⁻¹))⁻¹‖ ^ 2 := by
+    rw [normSqMulCylindricalWeight_eq_one_add (hne0 h2Zc) (hne1 h2Zc), hinv]
   refine ⟨by rwa [hfZ, hfZc], by rwa [hfZ, hfZc], ?_, by rw [hfZ]; exact h4.le, h2Z.le⟩
   -- The directions differ by the factor `g / |g|`.
   have hdir : Z / ‖Z‖ - (Z - c) / ‖Z - c‖ =
@@ -225,7 +202,8 @@ private theorem exists_forall_le_norm_weightNormSq {η δ : ℝ} (hη : 0 < η) 
 chart with the cutoff `1` has norm at most `4π + 2`. -/
 private theorem norm_transferCoeff_inf_one_le {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] {ζ : ℝ × ℝ}
-    (h4 : weightNormSq (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) ≤ 4) :
+    (h4 : normSqMulCylindricalWeight (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) ≤
+      4) :
     ‖(positiveEndBandChart inf).transferCoeff (V := V) cylindricalWeight (fun _ ↦ 1) ζ‖ ≤
       4 * π + 2 := by
   have h := (positiveEndBandChart inf).norm_transferCoeff_le (V := V) cylindricalWeight
@@ -233,7 +211,8 @@ private theorem norm_transferCoeff_inf_one_le {V : Type*} [NormedAddCommGroup V]
   simp only [positiveEndBandChart_chart, positiveEndBandChart_scale, abs_one, mul_one,
     fderiv_const_apply, norm_zero, mul_zero, add_zero,
     positiveEndChartScale_inf_mul_sqrt_cylindricalWeight] at h
-  have hs : √(weightNormSq (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))) ≤ 2 := by
+  have hs : √(normSqMulCylindricalWeight
+      (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ))) ≤ 2 := by
     rw [show (2 : ℝ) = √4 by rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]]
     exact Real.sqrt_le_sqrt h4
   nlinarith [Real.pi_pos]
@@ -246,7 +225,7 @@ private theorem norm_transferCoeff_inf_one_sub_le_of_eq_add {V : Type*} [NormedA
     [NormedSpace ℝ V] {c η : ℝ} {ζ ζ' : ℝ × ℝ} {Z : ℂ}
     (hζζ' : positiveEndChart inf ζ = positiveEndChart inf ζ' + (c, 0))
     (hZ : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) = Z)
-    (h1 : |√(weightNormSq Z) - √(weightNormSq (Z - c))| < η)
+    (h1 : |√(normSqMulCylindricalWeight Z) - √(normSqMulCylindricalWeight (Z - c))| < η)
     (he : ‖endUnitTangent inf ζ - endUnitTangent inf ζ'‖ < η) :
     ‖(positiveEndBandChart inf).transferCoeff (V := V) cylindricalWeight (fun _ ↦ 1) ζ -
         (positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ'‖ ≤
@@ -287,11 +266,6 @@ private theorem norm_comp_sub_le_of_le {E F G : Type*} [NormedAddCommGroup E] [N
   have hηε' : η * B * 38 + η ≤ ε / 4 := by nlinarith only [hηε, hηB]
   linarith only [hc1, hc2, h', hg, hsum, hηε', hε]
 
-/-- On the output end the weight `|Z|² ρ(Z) = 1 + |Z|² / |Z - 1|²` is at least `1`. -/
-private theorem one_le_weightNormSq {Z : ℂ} (hZ : Z ≠ 0) : 1 ≤ weightNormSq Z := by
-  rw [weightNormSq, mul_add, mul_inv_cancel₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 hZ))]
-  exact le_add_of_nonneg_right (by positivity)
-
 /-- At every point of the output end, a linear map on jets is controlled by its composition with
 the jet coefficient of the transfer along the end chart with the cutoff `1`: that coefficient
 scales the value slot by `r √ρ = 2π √(|Z|² ρ(Z)) ≥ 1` and rotates the two derivative slots, so it
@@ -317,7 +291,7 @@ private theorem norm_le_two_mul_norm_comp_transferCoeff_inf_one {V W : Type*}
   have hk : 1 ≤ k := by
     have hZ := equivRealProdCLM_symm_positiveEndChart_ne_endCenter inf ζ
     rw [endCenter_inf] at hZ
-    have h1 := Real.one_le_sqrt.2 (one_le_weightNormSq hZ)
+    have h1 := Real.one_le_sqrt.2 (one_le_normSqMulCylindricalWeight hZ)
     simp only [k, r, positiveEndChartScale_inf_mul_sqrt_cylindricalWeight]
     nlinarith [Real.two_le_pi]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
@@ -379,9 +353,11 @@ private theorem norm_floerConformalJetCoeff_comp_transferCoeff_sub_le_of_eq_add
     (hη : 0 < η) (hη1 : η ≤ 1) (hε : 0 < ε) (hηε : η * (40 * B + 1) ≤ ε / 4)
     (hMB : ‖ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u (positiveEndChart inf ζ)‖ ≤ B)
     {Z : ℂ} (hZ : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) = Z)
-    (h1 : |√(weightNormSq Z) - √(weightNormSq (Z - c))| < η)
-    (h2 : |1 - √(weightNormSq Z) / √(weightNormSq (Z - c)) * ‖1 - (c : ℂ) * Z⁻¹‖| < η)
-    (h4 : weightNormSq Z ≤ 4) (he : ‖endUnitTangent inf ζ - endUnitTangent inf ζ'‖ < η)
+    (h1 : |√(normSqMulCylindricalWeight Z) - √(normSqMulCylindricalWeight (Z - c))| < η)
+    (h2 : |1 - √(normSqMulCylindricalWeight Z) / √(normSqMulCylindricalWeight (Z - c)) *
+      ‖1 - (c : ℂ) * Z⁻¹‖| < η)
+    (h4 : normSqMulCylindricalWeight Z ≤ 4)
+    (he : ‖endUnitTangent inf ζ - endUnitTangent inf ζ'‖ < η)
     (hg : ‖G ζ' - G ζ‖ < η)
     (h5 : ‖(ω.floerConformalJetCoeff cylindricalWeight (fun z ↦ J (z + (c, 0)))
         (fun z ↦ Ks (z + (c, 0))) (fun z ↦ Kt (z + (c, 0))) (fun z ↦ u (z + (c, 0)))
@@ -404,15 +380,16 @@ private theorem norm_floerConformalJetCoeff_comp_transferCoeff_sub_le_of_eq_add
     have := equivRealProdCLM_symm_positiveEndChart_ne_endCenter inf ζ'
     rw [endCenter_inf, hW] at this
     exact norm_pos_iff.2 this
-  have hfZ := sqrt_weightNormSq_eq (positiveEndChart inf ζ)
-  have hfW := sqrt_weightNormSq_eq (positiveEndChart inf ζ')
+  have hfZ := sqrt_normSqMulCylindricalWeight_eq (positiveEndChart inf ζ)
+  have hfW := sqrt_normSqMulCylindricalWeight_eq (positiveEndChart inf ζ')
   rw [hW] at hfW
   set Z := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
   have hB0 : 0 ≤ B := (norm_nonneg _).trans hMB
   have hρz := sqrt_cylindricalWeight_positiveEndChart_pos inf ζ
   have hρw := sqrt_cylindricalWeight_positiveEndChart_pos inf ζ'
   -- (a) The weight: `√(f Z) / √(f (Z - c)) |1 - c Z⁻¹| = √ρ(z) / √ρ(w)`.
-  have hq : √(weightNormSq Z) / √(weightNormSq (Z - c)) * ‖1 - (c : ℂ) * Z⁻¹‖ =
+  have hq : √(normSqMulCylindricalWeight Z) / √(normSqMulCylindricalWeight (Z - c)) *
+      ‖1 - (c : ℂ) * Z⁻¹‖ =
       √(cylindricalWeight (positiveEndChart inf ζ)) /
         √(cylindricalWeight (positiveEndChart inf ζ')) := by
     rw [hfZ, hfW, show (1 : ℂ) - c * Z⁻¹ = (Z - c) / Z by field_simp [norm_pos_iff.1 hZ0], norm_div]
@@ -508,9 +485,10 @@ private theorem exists_forall_exists_positiveEndChart_inf_eq_add_and_lt (ω : Sy
       ∀ Z : ℂ, Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) = Z →
       ∃ ζ' : ℝ × ℝ, T < ζ'.1 ∧ ζ'.2 ∈ Ico (0 : ℝ) 1 ∧
         positiveEndChart inf ζ = positiveEndChart inf ζ' + (c, 0) ∧
-        |√(weightNormSq Z) - √(weightNormSq (Z - c))| < η ∧
-        |1 - √(weightNormSq Z) / √(weightNormSq (Z - c)) * ‖1 - (c : ℂ) * Z⁻¹‖| < η ∧
-        weightNormSq Z ≤ 4 ∧ ‖endUnitTangent inf ζ - endUnitTangent inf ζ'‖ < η ∧
+        |√(normSqMulCylindricalWeight Z) - √(normSqMulCylindricalWeight (Z - c))| < η ∧
+        |1 - √(normSqMulCylindricalWeight Z) / √(normSqMulCylindricalWeight (Z - c)) *
+          ‖1 - (c : ℂ) * Z⁻¹‖| < η ∧
+        normSqMulCylindricalWeight Z ≤ 4 ∧ ‖endUnitTangent inf ζ - endUnitTangent inf ζ'‖ < η ∧
         ‖endModelCoeff inf (fun t ↦ Je t (x t))
             (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t)) (x t)) ζ -
           endModelCoeff inf (fun t ↦ Je t (x t))
@@ -519,7 +497,7 @@ private theorem exists_forall_exists_positiveEndChart_inf_eq_add_and_lt (ω : Sy
   obtain ⟨hJxc, hSc⟩ := continuous_endData ω hHs hJe hxc
   obtain ⟨δ, hδpos, hang⟩ := exists_pos_forall_norm_endModelCoeff_sub_lt inf hJxc hSc hJxp
     (fun t ↦ by simp only [hxp t, periodic_positiveEndHamiltonian (hH inf) t]) hη
-  obtain ⟨R, hR⟩ := exists_forall_le_norm_weightNormSq hη hδpos
+  obtain ⟨R, hR⟩ := exists_forall_le_norm_normSqMulCylindricalWeight hη hδpos
   refine ⟨R, fun c hc T hT ζ hζ Z hZ ↦ ?_⟩
   subst hZ
   -- Read the point `z = φ'_∞(ζ)` in the recentred chart: `z = φ'_∞(ζ') + c`; far out
@@ -626,7 +604,8 @@ private theorem norm_floerConformalJetCoeff_comp_sub_le (ω : SymplecticForm V)
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {c : ℝ}
     {ζ ζ' : ℝ × ℝ} (hζζ' : positiveEndChart inf ζ = positiveEndChart inf ζ' + (c, 0)) {η : ℝ}
     (hη : η ≤ 1 / 2) {Z : ℂ} (hZ : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) = Z)
-    (h2 : |1 - √(weightNormSq Z) / √(weightNormSq (Z - c)) * ‖1 - (c : ℂ) * Z⁻¹‖| < η) :
+    (h2 : |1 - √(normSqMulCylindricalWeight Z) / √(normSqMulCylindricalWeight (Z - c)) *
+      ‖1 - (c : ℂ) * Z⁻¹‖| < η) :
     ‖ω.floerConformalJetCoeff cylindricalWeight (fun z ↦ J (z - (c, 0))) (fun z ↦ Ks (z - (c, 0)))
         (fun z ↦ Kt (z - (c, 0))) (fun z ↦ u (z - (c, 0))) (positiveEndChart inf ζ)‖ ≤
       2 * ‖ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u (positiveEndChart inf ζ')‖ := by
@@ -640,14 +619,15 @@ private theorem norm_floerConformalJetCoeff_comp_sub_le (ω : SymplecticForm V)
     have := equivRealProdCLM_symm_positiveEndChart_ne_endCenter inf ζ'
     rw [endCenter_inf, hW] at this
     exact norm_pos_iff.2 this
-  have hfZ := sqrt_weightNormSq_eq (positiveEndChart inf ζ)
-  have hfW := sqrt_weightNormSq_eq (positiveEndChart inf ζ')
+  have hfZ := sqrt_normSqMulCylindricalWeight_eq (positiveEndChart inf ζ)
+  have hfW := sqrt_normSqMulCylindricalWeight_eq (positiveEndChart inf ζ')
   rw [hW] at hfW
   have hρz := sqrt_cylindricalWeight_positiveEndChart_pos inf ζ
   have hρw := sqrt_cylindricalWeight_positiveEndChart_pos inf ζ'
   set Z := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
   -- The ratio of the weights is `q = √ρ(z) / √ρ(z - c)`, within `1/2` of `1`.
-  have hq : √(weightNormSq Z) / √(weightNormSq (Z - c)) * ‖1 - (c : ℂ) * Z⁻¹‖ =
+  have hq : √(normSqMulCylindricalWeight Z) / √(normSqMulCylindricalWeight (Z - c)) *
+      ‖1 - (c : ℂ) * Z⁻¹‖ =
       √(cylindricalWeight (positiveEndChart inf ζ)) /
         √(cylindricalWeight (positiveEndChart inf ζ')) := by
     rw [hfZ, hfW, show (1 : ℂ) - c * Z⁻¹ = (Z - c) / Z by field_simp [norm_pos_iff.1 hZ0], norm_div]
@@ -744,9 +724,11 @@ private theorem norm_floerConformalJetCoeff_comp_sub_sub_le_of_eq_add (ω : Symp
     (hη : 0 < η) (hη2 : η ≤ 1 / 2) (hε : 0 < ε) (hηε : η * (40 * B + 1) ≤ ε / 4 / 4)
     (hMB : 2 * ‖ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u (positiveEndChart inf ζ')‖ ≤ B)
     {Z : ℂ} (hZ : Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) = Z)
-    (h1 : |√(weightNormSq Z) - √(weightNormSq (Z - c))| < η)
-    (h2 : |1 - √(weightNormSq Z) / √(weightNormSq (Z - c)) * ‖1 - (c : ℂ) * Z⁻¹‖| < η)
-    (h4 : weightNormSq Z ≤ 4) (he : ‖endUnitTangent inf ζ - endUnitTangent inf ζ'‖ < η)
+    (h1 : |√(normSqMulCylindricalWeight Z) - √(normSqMulCylindricalWeight (Z - c))| < η)
+    (h2 : |1 - √(normSqMulCylindricalWeight Z) / √(normSqMulCylindricalWeight (Z - c)) *
+      ‖1 - (c : ℂ) * Z⁻¹‖| < η)
+    (h4 : normSqMulCylindricalWeight Z ≤ 4)
+    (he : ‖endUnitTangent inf ζ - endUnitTangent inf ζ'‖ < η)
     (hg : ‖G ζ - G ζ'‖ < η)
     (hζM : ‖(ω.floerConformalJetCoeff cylindricalWeight J Ks Kt u (positiveEndChart inf ζ)).comp
       ((positiveEndBandChart inf).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) - G ζ‖ < ε / 4 / 4)
