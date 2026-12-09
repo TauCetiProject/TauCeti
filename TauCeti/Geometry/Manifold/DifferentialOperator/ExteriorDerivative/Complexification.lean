@@ -194,6 +194,13 @@ theorem complexifiedFormSectionClass_eq_zero_iff
       complexifiedFormSectionEquiv I M k h ∈ complexExactForms I M k := by
   rw [complexifiedFormSectionClass_apply, complexDeRhamCohomology.mk_eq_zero_iff]
 
+/-- On functions, only the zero section killed by `d_ℂ` has zero class. -/
+theorem ker_complexifiedFormSectionClass_zero :
+    LinearMap.ker (complexifiedFormSectionClass I M 0) = ⊥ := by
+  ext h
+  rw [LinearMap.mem_ker, complexifiedFormSectionClass_eq_zero_iff, complexExactForms_zero,
+    Submodule.mem_bot, LinearEquiv.map_eq_zero_iff, Submodule.coe_eq_zero, Submodule.mem_bot]
+
 variable (I M) in
 /-- **The kernel of `d_ℂ` on functions is the complex de Rham cohomology in degree `0`.** The
 smooth sections `h` of `ℂ ⊗ Λ⁰ T*M` with `d_ℂ h = 0` correspond complex-linearly to
@@ -203,12 +210,7 @@ def complexifiedFormSectionCohomologyZeroEquiv :
     LinearMap.ker (complexifyLinearMap (mextDerivSection I M 0)) ≃ₗ[ℂ]
       complexDeRhamCohomology I M 0 :=
   LinearEquiv.ofBijective (complexifiedFormSectionClass I M 0)
-    ⟨by
-      rw [← LinearMap.ker_eq_bot, eq_bot_iff]
-      intro h hh
-      rw [LinearMap.mem_ker, complexifiedFormSectionClass_eq_zero_iff, complexExactForms_zero,
-        Submodule.mem_bot, LinearEquiv.map_eq_zero_iff, Submodule.coe_eq_zero] at hh
-      exact hh ▸ Submodule.zero_mem _,
+    ⟨LinearMap.ker_eq_bot.mp ker_complexifiedFormSectionClass_zero,
       complexifiedFormSectionClass_surjective⟩
 
 /-- `TauCeti.complexifiedFormSectionCohomologyZeroEquiv` sends a section to the class of its
