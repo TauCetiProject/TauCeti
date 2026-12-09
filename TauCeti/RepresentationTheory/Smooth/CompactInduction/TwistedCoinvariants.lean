@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Convolution
+public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
-import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
@@ -125,6 +125,27 @@ theorem compactlySupportedRep_inv_sub_smul_mem_twistedCoinvariantsKer (h : H)
     compactlySupportedRep k G G k (h : G)⁻¹ f - (θ h : k) • f ∈
       (twistedCoinvariantsKer θ).toSubmodule := by
   simpa using compactlySupportedRep_sub_smul_mem_twistedCoinvariantsKer θ h⁻¹ f
+
+/-- The underlying submodule of `TauCeti.twistedCoinvariantsKer θ` is Mathlib's coinvariant
+kernel of the twist by `θ` of left translation by `H`. -/
+theorem twistedCoinvariantsKer_toSubmodule :
+    (twistedCoinvariantsKer θ).toSubmodule =
+      Coinvariants.ker (charTwist θ ((compactlySupportedRep k G G k).comp H.subtype)) :=
+  (rfl)
+
+/-- `TauCeti.twistedCoinvariantsKer θ` lies in a submodule `p` exactly when every function
+`x ↦ f(h x) - θ(h) f(x)` does. -/
+theorem twistedCoinvariantsKer_le_iff {p : Submodule k (compactlySupported k G k)} :
+    (twistedCoinvariantsKer θ).toSubmodule ≤ p ↔
+      ∀ (h : H) (f : compactlySupported k G k),
+        compactlySupportedRep k G G k (h : G)⁻¹ f - (θ h : k) • f ∈ p := by
+  refine ⟨fun hp h f ↦ hp (compactlySupportedRep_inv_sub_smul_mem_twistedCoinvariantsKer θ h f),
+    fun hp ↦ ?_⟩
+  rw [twistedCoinvariantsKer_toSubmodule, Coinvariants.ker, Submodule.span_le]
+  rintro _ ⟨⟨h, f⟩, rfl⟩
+  dsimp only
+  rw [SetLike.mem_coe, charTwist_compactlySupportedRep_sub_eq_smul]
+  exact p.smul_mem _ (by simpa using hp h⁻¹ f)
 
 /-- The **`θ`-twisted coinvariants** `C_c^∞(G, k)_{H, θ}` of the test functions under left
 translation by `H`: the quotient of `C_c^∞(G, k)` by the span of the functions
