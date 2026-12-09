@@ -256,17 +256,18 @@ from $\tilde{B}(F)/B(F)$ onto the group of classes `a ∈ Fˣ/Fˣ²` with `{-1, 
 noncomputable def quotientBlochGroupEquiv :
     exteriorBlochGroup F ⧸ (blochGroup F).addSubgroupOf (exteriorBlochGroup F) ≃+
       (SymbolGroup.negOneSymbol F).ker :=
-  (QuotientAddGroup.quotientAddEquivOfEq (ker_diagClass F).symm).trans <|
-    (QuotientAddGroup.quotientKerEquivRange (diagClass F)).trans <|
-      AddEquiv.addSubgroupCongr (range_diagClass F)
+  (QuotientAddGroup.liftEquiv _ (diagClass F).rangeRestrict_surjective
+    (by rw [AddMonoidHom.ker_rangeRestrict, ker_diagClass])).trans
+      (AddEquiv.addSubgroupCongr (range_diagClass F))
 
 /-- The isomorphism $\tilde{B}(F)/B(F) \simeq \ker(F^\times/F^{\times 2} \to K_2(F))$ sends the
 class of `ξ` to its diagonal class. -/
 @[simp]
 theorem coe_quotientBlochGroupEquiv_mk (ξ : exteriorBlochGroup F) :
     (quotientBlochGroupEquiv F (QuotientAddGroup.mk ξ) : ElementaryTwoQuotient Fˣ) =
-      diagClass F ξ :=
-  (rfl)
+      diagClass F ξ := by
+  rw [quotientBlochGroupEquiv, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply,
+    QuotientAddGroup.liftEquiv_mk, AddMonoidHom.coe_rangeRestrict]
 
 /-- Over a finite field every class in `Fˣ/Fˣ²` is a diagonal class, since `K₂` of a finite field
 vanishes: so $\tilde{B}(F)/B(F)$ is isomorphic to `Fˣ/Fˣ²`. -/
@@ -350,6 +351,7 @@ example : preBlochInvSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
   rw [exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, LinearMap.IsAlt.toAlternatingMap_apply,
     map_zero] at h2
   have hv : padicValRat 2 2 = 1 := by simpa using padicValRat.self (p := 2) one_lt_two
-  simp [ω, s, v, hv, padicValRat.neg, show ¬(2 : ℚ) < 0 by norm_num] at h2
+  have hnonneg : ¬(2 : ℚ) < 0 := by norm_num
+  simp [ω, s, v, hv, hnonneg, padicValRat.neg] at h2
 
 end TauCeti
