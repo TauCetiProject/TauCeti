@@ -12,14 +12,21 @@ import Mathlib.Tactic.Linarith
 /-!
 # Integral tight frames from cleared inverses of `Bᵀ * B`
 
-Let `B` be a matrix with `Bᵀ * B * D = c • 1`. Then `B * (D * Bᵀ)` is `c` times the orthogonal
-projection onto the column space of `B`, and the columns of `D * Bᵀ` form a `c²`-tight frame for
-the quadratic form of `Bᵀ * B`, each of squared length at most `c²` in that form. Over `ℤ` this
-gives an integral tight frame for the complex Hermitian form of `Bᵀ * B`, indexed by the rows of
-`B` even when they are redundant.
+Let `B` be a matrix over a commutative semiring with `Bᵀ * B * D = c • 1`. Then
+`(D * Bᵀ)ᵀ * (Bᵀ * B) = c • B`, and the columns of `D * Bᵀ` form a `c²`-tight frame for the
+quadratic form of `Bᵀ * B`. Over a linearly ordered commutative ring each of these columns has
+squared length at most `c²` in that form; the proof uses that `B * (D * Bᵀ)` satisfies
+`Pᵀ * P = c • P` (for real matrices and `c ≠ 0`, `c⁻¹ • P` is the orthogonal projection onto the
+column space of `B`). Over `ℤ` this gives an integral tight frame for the complex Hermitian form
+of `Bᵀ * B`, indexed by the rows of `B` even when they are redundant.
 
-The application to Weyl modules follows the projection argument of
-`New.GL.exists_tightFrame` in lsernau/grh-lean (`72fead1`, `Lib/GLn/SchurModule/GramMatrix.lean`).
+## References
+
+* The projection argument follows `New.GL.exists_tightFrame` in
+  `Lib/GLn/SchurModule/GramMatrix.lean` of grh-lean (https://github.com/lsernau/grh-lean, at
+  commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* Adapted from [Tau Ceti PR #49900](https://github.com/TauCetiProject/TauCeti/pull/49900) by
+  @sqrt-of-2, at commit `cb6f17964e5743c834ec09f8a4970ab0a4e00192`.
 -/
 
 public section
