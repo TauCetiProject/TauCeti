@@ -79,8 +79,8 @@ theorem exists_conj_smul_U_eq {n : G} (hn : n ∈ D.weylNormalizer) :
   | inv x _ hx =>
     obtain ⟨w, hw⟩ := hx
     refine ⟨w⁻¹, fun i ↦ ?_⟩
-    rw [ConjAct.toConjAct_inv, inv_smul_eq_iff, hw, map_inv, Equiv.Perm.coe_inv,
-      Equiv.apply_symm_apply]
+    rw [ConjAct.toConjAct_inv, inv_smul_eq_iff, hw]
+    simp
 
 variable [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic]
 
@@ -89,8 +89,7 @@ theorem weylGroup_eq_of_forall_U_eq {w w' : P.weylGroup}
     (h : ∀ i, D.U (P.weylGroupToPerm w i) = D.U (P.weylGroupToPerm w' i)) : w = w' := by
   -- The element `u = w w'⁻¹` fixes every root subgroup.
   have hu (i : ι) : D.U (P.weylGroupToPerm (w * w'⁻¹) i) = D.U i := by
-    have hi : P.weylGroupToPerm w' (P.weylGroupToPerm w'⁻¹ i) = i := by
-      rw [map_inv, Equiv.Perm.coe_inv, Equiv.apply_symm_apply]
+    have hi : P.weylGroupToPerm w' (P.weylGroupToPerm w'⁻¹ i) = i := by simp
     rw [map_mul, Equiv.Perm.mul_apply, h, hi]
   -- It keeps the positive roots positive, since `U⁺` and `U⁻` meet trivially.
   let f : Module.Dual R M := P.toLinearMap.flip D.positiveVector
@@ -161,8 +160,7 @@ theorem conj_smul_reflectionCoset_weylGroupHom (n : D.weylNormalizer) (i : ι) :
   · rintro ⟨m', hm', rfl⟩
     rw [ConjAct.toConjAct_smul]
     exact D.mul_mul_inv_mem_reflectionCoset_weylGroupHom n hm'
-  · have := D.mul_mul_inv_mem_reflectionCoset_weylGroupHom n⁻¹ hm
-    rwa [map_inv, map_inv, Equiv.Perm.coe_inv, Equiv.symm_apply_apply] at this
+  · simpa using D.mul_mul_inv_mem_reflectionCoset_weylGroupHom n⁻¹ hm
 
 /-- An element of `M a` acts on the root subgroups as the reflection `s_a`. -/
 theorem weylGroupHom_of_mem_reflectionCoset {i : ι} (m : D.weylNormalizer)

@@ -490,6 +490,10 @@ theorem mul_mul_inv_mem_reflectionCoset {i j : ι} {g m : G}
     rw [inv_smul_eq_iff, h₂]
   -- Write a nontrivial `u ∈ U (-a)` as `x m₁ y` with `x, y ∈ U a` and `m₁ ∈ M a`.
   obtain ⟨u, hu, hne, x, hx, m₁, hm₁, y, hy, rfl⟩ := D.exists_mem_bruhat i
+  -- Conjugating by `g m₁ g⁻¹` is conjugating by `g⁻¹`, then by `m₁`, then by `g`.
+  have hconj (H : Subgroup G) : ConjAct.toConjAct (g * m₁ * g⁻¹) • H =
+      ConjAct.toConjAct g • ConjAct.toConjAct m₁ • (ConjAct.toConjAct g)⁻¹ • H := by
+    simp only [ConjAct.toConjAct_mul, ConjAct.toConjAct_inv, mul_smul]
   -- The conjugate `g m₁ g⁻¹` lies in `U b * M b * U b` and exchanges `U b` and `U (-b)`.
   have hm₁' : g * m₁ * g⁻¹ ∈ D.reflectionCoset j := by
     refine D.mem_reflectionCoset_of_mem_mul ?_ ?_ ?_
@@ -499,10 +503,8 @@ theorem mul_mul_inv_mem_reflectionCoset {i j : ι} {g m : G}
         (D.mul_mul_inv_mem_U_of_conj_smul_eq h₁ (inv_mem hy)) (D.bruhat j hu')
       convert this using 1
       group
-    · rw [ConjAct.toConjAct_mul, ConjAct.toConjAct_mul, mul_smul, mul_smul,
-        ConjAct.toConjAct_inv, h₁', D.reflection_conjugates i m₁ hm₁ i, h₂]
-    · rw [ConjAct.toConjAct_mul, ConjAct.toConjAct_mul, mul_smul, mul_smul,
-        ConjAct.toConjAct_inv, h₂', D.conj_smul_U_neg hm₁, h₁]
+    · rw [hconj, h₁', D.reflection_conjugates i m₁ hm₁ i, h₂]
+    · rw [hconj, h₂', D.conj_smul_U_neg hm₁, h₁]
   -- A general element of `M a` is `t m₁` with `t ∈ T`, and `g t g⁻¹ ∈ T`.
   have ht := Subgroup.mem_normalizer_iff.mp hg _ |>.mp (D.mul_inv_mem_T hm₁ hm)
   have : g * m * g⁻¹ = g * (m * m₁⁻¹) * g⁻¹ * (g * m₁ * g⁻¹) := by group
