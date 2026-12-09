@@ -25,7 +25,7 @@ Type `Aₙ` is the path graph, whose spectrum is known
 (`SimpleGraph.largestEigenvalue_pathGraph`). For the other types we exhibit an eigenvector with
 positive entries for the eigenvalue `λ = 2 cos (π / h)`. On a connected graph a positive
 eigenvector belongs to the index (Perron–Frobenius,
-`SimpleGraph.Connected.eigenvalue_eq_of_nonneg`), so `λ` is the index.
+`SimpleGraph.Connected.largestEigenvalue_eq_of_pos`), so `λ` is the index.
 
 * For `Dₙ` (`h = 2n - 2`), the eigenvector is `sin ((n - j) π / h)` at the node `j` of the long
   arm and `1 / 2` at the two short leaves.
@@ -68,15 +68,6 @@ private lemma two_mul_cos_pi_div_pos_and_three_lt_sq {h : ℝ} (hh : 6 < h) :
   refine ⟨by linarith, ?_⟩
   nlinarith [sq_cos_pi_div_six]
 
-/-- On a connected graph, an eigenvector with positive entries belongs to the index
-(Perron–Frobenius, `SimpleGraph.Connected.eigenvalue_eq_of_nonneg`). This is how the index of each
-non-path diagram is computed below. -/
-private lemma largestEigenvalue_eq_of_pos {n : ℕ} [Nonempty (Fin n)] {G : SimpleGraph (Fin n)}
-    [DecidableRel G.Adj] (hG : G.Connected) {v : Fin n → ℝ} (hv : ∀ i, 0 < v i) {L : ℝ}
-    (h : G.adjMatrix ℝ *ᵥ v = L • v) : G.largestEigenvalue = L :=
-  (hG.eigenvalue_eq_of_nonneg (fun i ↦ (hv i).le)
-    (fun h0 ↦ (hv (Classical.arbitrary _)).ne' (congrFun h0 _)) h).1.symm
-
 /-! ### The exceptional types -/
 
 /-- **The index of `E₆` is `2 cos (π / 12)`.** -/
@@ -91,7 +82,7 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_E6 :
     linear_combination 4 * sq_cos_pi_div_six - (2 * cos (π / 6) + L ^ 2 - 2) * h2
   have hpos : ∀ i, 0 < ![L, L ^ 2 - 1, L ^ 2, L * (L ^ 2 - 1), L ^ 2, L] i := by
     intro i; fin_cases i <;> simp [abs_of_pos hL0] <;> nlinarith
-  refine largestEigenvalue_eq_of_pos
+  refine Connected.largestEigenvalue_eq_of_pos
     (by simpa using connected_diagramGraph_cartanMatrix valid_E6) hpos ?_
   ext i
   -- at each node this is a polynomial identity in `L`, except at the branch node `3`, where it is
@@ -113,7 +104,7 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_E7 :
       L * (L ^ 2 - 1) * (L ^ 2 - 2), (L ^ 2 - 1) ^ 2, L * (L ^ 2 - 1), L ^ 2 - 1] i := by
     intro i; fin_cases i <;> simp [abs_of_pos hL0] <;>
       nlinarith [mul_pos hL0 (by nlinarith : (0 : ℝ) < L ^ 2 - 2)]
-  refine largestEigenvalue_eq_of_pos
+  refine Connected.largestEigenvalue_eq_of_pos
     (by simpa using connected_diagramGraph_cartanMatrix valid_E7) hpos ?_
   ext i
   -- at each node this is a polynomial identity in `L`, except at the branch node `3`, where it is
@@ -151,7 +142,7 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_E8 :
       L * (L ^ 2 - 1) * (L ^ 3 - 2 * L), L * (L ^ 2 - 1) * (L ^ 2 - 1),
       L * (L ^ 2 - 1) * L, L * (L ^ 2 - 1)] i := by
     intro i; fin_cases i <;> simp <;> nlinarith [mul_pos hL0 hU2, mul_pos hL0 hU3, mul_pos hL0 hU4]
-  refine largestEigenvalue_eq_of_pos
+  refine Connected.largestEigenvalue_eq_of_pos
     (by simpa using connected_diagramGraph_cartanMatrix valid_E8) hpos ?_
   ext i
   -- at each node this is a polynomial identity in `L`, except at the branch node `3`, where it is
@@ -161,23 +152,12 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_E8 :
 
 /-! ### Type `D` -/
 
-/-- Adjacency in the diagram of `CartanMatrix.D n`, which numbers the nodes in the reverse of
-Bourbaki's order: the two short leaves `0` and `1` hang off the branch node `2`, and the long arm is
-the path `2, 3, …, n - 1`. -/
-private lemma adj_diagramGraph_D_iff {n : ℕ} {i j : Fin n} :
-    (diagramGraph (CartanMatrix.D n)).Adj i j ↔
-      ((i : ℕ) = 2 ∧ (j : ℕ) < 2) ∨ ((j : ℕ) = 2 ∧ (i : ℕ) < 2) ∨
-        ((i : ℕ) + 1 = j ∧ 2 ≤ (i : ℕ)) ∨ ((j : ℕ) + 1 = i ∧ 2 ≤ (j : ℕ)) := by
-  rw [diagramGraph_adj]
-  simp [CartanMatrix.D]
-  simp only [Fin.ext_iff]
-  omega
-
 /-- In the diagram of `Dₙ`, each short leaf is adjacent only to the branch node `2`. -/
 private lemma neighborFinset_diagramGraph_D_of_lt_two {n j : ℕ} (hn : 3 ≤ n) (hj : j < 2) :
     (diagramGraph (CartanMatrix.D n)).neighborFinset ⟨j, by omega⟩ = {⟨2, by omega⟩} := by
   ext k
-  simp only [mem_neighborFinset, adj_diagramGraph_D_iff, Finset.mem_singleton, Fin.ext_iff]
+  rw [← cartanMatrix_D]
+  simp only [mem_neighborFinset, diagramGraph_D_adj hn, Finset.mem_singleton, Fin.ext_iff]
   omega
 
 /-- In the diagram of `Dₙ`, the branch node `2` is adjacent to the two short leaves and to `3`. -/
@@ -185,7 +165,8 @@ private lemma neighborFinset_diagramGraph_D_two {n : ℕ} (hn : 4 ≤ n) :
     (diagramGraph (CartanMatrix.D n)).neighborFinset ⟨2, by omega⟩ =
       {⟨0, by omega⟩, ⟨1, by omega⟩, ⟨3, by omega⟩} := by
   ext k
-  simp only [mem_neighborFinset, adj_diagramGraph_D_iff, Finset.mem_insert,
+  rw [← cartanMatrix_D]
+  simp only [mem_neighborFinset, diagramGraph_D_adj (by omega : 3 ≤ n), Finset.mem_insert,
     Finset.mem_singleton, Fin.ext_iff, true_and]
   omega
 
@@ -194,7 +175,8 @@ private lemma neighborFinset_diagramGraph_D_of_inner {n j : ℕ} (hj : 3 ≤ j) 
     (diagramGraph (CartanMatrix.D n)).neighborFinset ⟨j, by omega⟩ =
       {⟨j - 1, by omega⟩, ⟨j + 1, hjn⟩} := by
   ext k
-  simp only [mem_neighborFinset, adj_diagramGraph_D_iff, Finset.mem_insert,
+  rw [← cartanMatrix_D]
+  simp only [mem_neighborFinset, diagramGraph_D_adj (by omega : 3 ≤ n), Finset.mem_insert,
     Finset.mem_singleton, Fin.ext_iff]
   omega
 
@@ -202,7 +184,8 @@ private lemma neighborFinset_diagramGraph_D_of_inner {n j : ℕ} (hj : 3 ≤ j) 
 private lemma neighborFinset_diagramGraph_D_last {j : ℕ} (hj : 3 ≤ j) :
     (diagramGraph (CartanMatrix.D (j + 1))).neighborFinset ⟨j, by omega⟩ = {⟨j - 1, by omega⟩} := by
   ext k
-  simp only [mem_neighborFinset, adj_diagramGraph_D_iff,
+  rw [← cartanMatrix_D]
+  simp only [mem_neighborFinset, diagramGraph_D_adj (by omega : 3 ≤ j + 1),
     Finset.mem_singleton, Fin.ext_iff]
   omega
 
@@ -268,7 +251,7 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_D {n : ℕ} (hn : 4 ≤ n) [
     · have hj1 : (j : ℝ) + 1 ≤ n := by exact_mod_cast j.isLt
       have hj2 : (2 : ℝ) ≤ j := by exact_mod_cast not_lt.1 hj
       exact sin_pos_of_pos_of_lt_pi (by nlinarith) (by nlinarith [pi_pos, hj2])
-  exact largestEigenvalue_eq_of_pos
+  exact Connected.largestEigenvalue_eq_of_pos
     (by simpa using connected_diagramGraph_cartanMatrix (valid_D.2 hn)) hpos
     (adjMatrix_D_mulVec_eigenvector hn hθn)
 
