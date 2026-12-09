@@ -124,7 +124,7 @@ theorem isThetaSchemeSolution_inv_two_iff :
 /-! ### Linearity -/
 
 /-- The zero sequence solves the θ-scheme with zero forcing. -/
-theorem isThetaSchemeSolution_zero : IsThetaSchemeSolution ι a S θ k 0 0 :=
+@[simp] theorem isThetaSchemeSolution_zero : IsThetaSchemeSolution ι a S θ k 0 0 :=
   ⟨fun _ => S.zero_mem, fun n χ _ => by simp⟩
 
 /-- The sum of two solutions of the θ-scheme solves the scheme with the sum of the forcings. -/
