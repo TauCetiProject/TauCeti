@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialInterval
+public import TauCeti.AlgebraicTopology.RationalHomotopy.Polynomial.Interval
 
 /-!
 # Periodic polynomial functions and their periods
@@ -85,7 +85,7 @@ variable [CharZero K]
 
 /-- Exact one-forms on the circle have period zero. -/
 @[simp]
-theorem period_differential (p : functions K) : period K (differential K p) = 0 := by
+theorem period_derivative (p : functions K) : period K (derivative (p : K[X])) = 0 := by
   change PolynomialInterval.integral 0 1 (inr (derivative (p : K[X]))) = 0
   rw [PolynomialInterval.integral_inr_derivative, ← (mem_functions _).mp p.property, sub_self]
 
@@ -94,7 +94,7 @@ theorem exists_primitive_iff (q : K[X]) :
     (∃ p : functions K, differential K p = q) ↔ period K q = 0 := by
   constructor
   · rintro ⟨p, rfl⟩
-    exact period_differential p
+    simpa only [differential_apply] using period_derivative p
   · intro hq
     obtain ⟨p, hp⟩ := derivative_surjective q
     have he : p.eval 0 = p.eval 1 := by
