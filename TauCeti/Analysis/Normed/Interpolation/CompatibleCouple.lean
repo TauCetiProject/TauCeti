@@ -113,6 +113,18 @@ instance [T2Space V] : IsClosed (C.inter : Set (X₀ × X₁)) :=
 instance [T2Space V] [CompleteSpace X₀] [CompleteSpace X₁] : CompleteSpace C.inter :=
   IsClosed.completeSpace_coe
 
+/-- For a `T₁` ambient space with continuous addition the intersection is closed: it is the kernel
+of the continuous linear map `(x₀, x₁) ↦ x₀ - x₁` into the ambient space. -/
+instance isClosed_inter_of_t1Space [ContinuousAdd V] [T1Space V] :
+    IsClosed (C.inter : Set (X₀ × X₁)) := by
+  convert (C.embed₀.comp (.fst 𝕜 X₀ X₁) + C.embed₁.comp (-.snd 𝕜 X₀ X₁)).isClosed_ker using 1
+  ext x
+  simp [← sub_eq_add_neg, sub_eq_zero]
+
+instance completeSpace_inter_of_t1Space [ContinuousAdd V] [T1Space V] [CompleteSpace X₀]
+    [CompleteSpace X₁] : CompleteSpace C.inter :=
+  IsClosed.completeSpace_coe
+
 /-- The inclusion of the intersection into the first space. -/
 def interFst : C.inter →L[𝕜] X₀ :=
   (ContinuousLinearMap.fst 𝕜 X₀ X₁).comp C.inter.subtypeL
@@ -310,6 +322,13 @@ theorem sndToSum_injective : Function.Injective C.sndToSum := fun x y h =>
 /-- The two routes from the intersection to the sum agree. -/
 theorem fstToSum_interFst (x : C.inter) : C.fstToSum (C.interFst x) = C.sndToSum (C.interSnd x) :=
   C.sumSpace_ext <| by simpa using C.embed₀_interFst x
+
+/-- Elements `x₀ ∈ X₀` and `x₁ ∈ X₁` have the same image in the sum exactly when they have the same
+image in the ambient space, that is, when `(x₀, x₁)` lies in the intersection. -/
+@[simp]
+theorem fstToSum_eq_sndToSum_iff {x₀ : X₀} {x₁ : X₁} :
+    C.fstToSum x₀ = C.sndToSum x₁ ↔ C.embed₀ x₀ = C.embed₁ x₁ :=
+  ⟨fun h ↦ by simpa using congrArg C.sumSpaceEmbed h, fun h ↦ C.sumSpace_ext (by simpa using h)⟩
 
 section ToSum
 

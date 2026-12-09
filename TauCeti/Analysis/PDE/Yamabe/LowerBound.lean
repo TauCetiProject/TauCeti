@@ -20,7 +20,10 @@ On a compact Riemannian manifold of dimension `n > 2`, the Yamabe quotient satis
 for every `C¹` function `u`. Here `Scal_g⁻ = max (-Scal_g) 0` is the negative part of the
 scalar curvature. Hölder's inequality with conjugate exponents `n / 2` and `n / (n - 2)`
 controls the negative potential energy by the critical norm of `u`; the Dirichlet term is
-nonnegative. In particular, the quotients of nonzero smooth functions are bounded below.
+nonnegative. In particular, the quotients of nonzero smooth functions are bounded below. The bound
+is sharp when `Scal_g` is a constant `c ≤ 0`: then it is `c Vol(g) ^ (2 / n)`, which is the Yamabe
+quotient of the constant functions (`yamabeQuotient_one_of_scalarCurvature_eq`,
+`isLeast_image_yamabeQuotient_of_scalarCurvature_eq`). This covers flat and hyperbolic metrics.
 
 If moreover `M` has no boundary and `Scal_g > 0` everywhere, then `Scal_g` is bounded below by a
 positive constant, and the Sobolev inequality `‖u‖_{pₙ} ≤ K (‖grad u‖₂ + ‖u‖₂)` for the critical
@@ -145,6 +148,46 @@ theorem bddBelow_image_yamabeQuotient (hn : 2 < finrank ℝ E) :
     ((finrank ℝ E : ℝ) / 2) ∂riemannianVolume I M) ^ (2 / (finrank ℝ E : ℝ)), ?_⟩
   rintro _ ⟨u, hu, rfl⟩
   exact neg_integral_scalarCurvature_negPart_rpow_le_yamabeQuotient hn hu.1
+
+/-- **The Yamabe quotient of a constant under constant scalar curvature.** If the scalar curvature
+of a compact Riemannian manifold of dimension `n ≠ 0` is a constant `c`, then the constant function
+`1` has Yamabe quotient `c Vol(g) ^ (2 / n)`. -/
+theorem yamabeQuotient_one_of_scalarCurvature_eq (hn : finrank ℝ E ≠ 0) {c : ℝ}
+    (hS : ∀ x, (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x = c) :
+    yamabeQuotient I (fun _ : M ↦ (1 : ℝ)) =
+      c * riemannianTotalVolume I M ^ (2 / (finrank ℝ E : ℝ)) := by
+  have hn' : (2 : ℝ) / finrank ℝ E ≠ 0 := div_ne_zero two_ne_zero (by exact_mod_cast hn)
+  -- `Q_g(1) = c Vol(g) / Vol(g) ^ (2 / pₙ)` and `1 - 2 / pₙ = 2 / n`
+  rw [yamabeQuotient_one, ← one_sub_two_div_criticalExponent hn,
+    Real.rpow_sub' riemannianTotalVolume_nonneg (by rwa [one_sub_two_div_criticalExponent hn]),
+    Real.rpow_one]
+  simp only [hS, integral_const, smul_eq_mul, ← riemannianTotalVolume_def]
+  ring
+
+/-- **Constant nonpositive scalar curvature.** If the scalar curvature of a nonempty compact
+Riemannian manifold of dimension `n > 2` is a constant `c ≤ 0`, then the least Yamabe quotient of
+a nonzero `C¹` function is `c Vol(g) ^ (2 / n)`, attained by the constant functions. So a flat
+metric has least quotient `0`, and a hyperbolic metric, of scalar curvature `-n (n - 1)`, has
+least quotient `-n (n - 1) Vol(g) ^ (2 / n)`. -/
+theorem isLeast_image_yamabeQuotient_of_scalarCurvature_eq [Nonempty M] (hn : 2 < finrank ℝ E)
+    {c : ℝ} (hc : c ≤ 0)
+    (hS : ∀ x, (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x = c) :
+    IsLeast (yamabeQuotient I '' {u : M → ℝ | ContMDiff I 𝓘(ℝ) 1 u ∧ u ≠ 0})
+      (c * riemannianTotalVolume I M ^ (2 / (finrank ℝ E : ℝ))) := by
+  refine ⟨⟨fun _ ↦ 1, ⟨contMDiff_const,
+    fun h ↦ one_ne_zero (congrFun h (Classical.arbitrary M))⟩,
+    yamabeQuotient_one_of_scalarCurvature_eq (by omega) hS⟩, ?_⟩
+  rintro _ ⟨u, hu, rfl⟩
+  refine le_of_eq_of_le ?_ (neg_integral_scalarCurvature_negPart_rpow_le_yamabeQuotient hn hu.1)
+  -- the lower bound is `-(Vol(g) (-c) ^ (n / 2)) ^ (2 / n) = c Vol(g) ^ (2 / n)`
+  have hc' : 0 ≤ -c := neg_nonneg.2 hc
+  have h1 : (finrank ℝ E : ℝ) / 2 * (2 / finrank ℝ E) = 1 := by
+    have : (finrank ℝ E : ℝ) ≠ 0 := by exact_mod_cast (show finrank ℝ E ≠ 0 by omega)
+    field_simp
+  simp only [hS, negPart_of_nonpos hc, integral_const, smul_eq_mul, ← riemannianTotalVolume_def]
+  rw [Real.mul_rpow riemannianTotalVolume_nonneg (Real.rpow_nonneg hc' _), ← Real.rpow_mul hc',
+    h1, Real.rpow_one]
+  ring
 
 /-- **Positive scalar curvature bounds the Yamabe quotient away from zero.** On a closed manifold
 of dimension `n > 2` with positive scalar curvature, there is a constant `C > 0` such that

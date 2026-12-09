@@ -25,11 +25,12 @@ open MeasureTheory
 
 namespace TauCeti.Probability
 
-variable {Ω α : Type*} [MeasurableSpace α]
+variable {Ω α E : Type*} [MeasurableSpace α] [AddCommMonoid E] [Module ℚ≥0 E]
+  [MeasurableSpace E] [MeasurableAdd₂ E] [MeasurableConstSMul ℚ≥0 E]
 
 /-- A measurable observable averaged over indices at least `r` is `tailFamily X r`-measurable.
 The selection may repeat coordinates or be empty; no ambient measurability of `X` is needed. -/
-theorem measurable_tailFamily_blockAverage {X : ℕ → Ω → α} {f : α → ℝ}
+theorem measurable_tailFamily_blockAverage {X : ℕ → Ω → α} {f : α → E}
     (hf : Measurable f) {r n : ℕ} {k : Fin n → ℕ} (hk : ∀ j, r ≤ k j) :
     Measurable[tailFamily X r] (blockAverage (fun i ω => f (X i ω)) k) :=
   measurable_blockAverage (mΩ := tailFamily X r) k fun j =>

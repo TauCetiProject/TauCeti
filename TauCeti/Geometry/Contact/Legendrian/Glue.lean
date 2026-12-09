@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Geometry.Contact.Isotropic
 public import TauCeti.Geometry.Contact.PrescribedDerivative.Distribution
-import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.PartitionOfUnity.TangentCoordinates
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -26,7 +26,8 @@ namespace `TauCeti.SmoothEmbedding`): if every point of `Q` has an open neighbou
 which `g` extends to a partial diffeomorphism `φ_U` from a neighbourhood of `i(U)`, whose
 differential carries `ξ` onto `ξ'` and induces `c` on contact lines along `i(U)`, then `g` extends
 to one partial diffeomorphism `φ` from a neighbourhood of all of `i(Q)` whose differential carries
-`ξ` onto `ξ'`. Neither `Q` nor the neighbourhoods need be compact.
+`ξ` onto `ξ'` and induces `c` on contact lines along `i(Q)`. Neither `Q` nor the neighbourhoods
+need be compact.
 
 **First-order data form an affine space.** By the neighbourhood theorem with prescribed first-order
 data (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq`), it suffices to
@@ -40,17 +41,19 @@ Levi form in the same way. The tangent image of the Legendrian immersion `g` is 
 (`TauCeti.IsLegendrianImmersion.mem_range_mfderiv_of_distributionLeviForm_eq_zero`), so
 `A₁ - A₀` maps `ξ (i q)` into `d g_q (T_q Q)`, on which the Levi form of `ξ'` vanishes. Expanding
 the Levi form of `ξ'` on `A₀ + t (A₁ - A₀)`, the quadratic term in `t` vanishes, and the linear term
-vanishes because it does at `t = 1`. So the admissible data at each point form a convex set, and
-the local data `A_U(q) = d(φ_U)_{i q}`, which satisfy `A_U(q) ∘ d i_q = d g_q`, glue by a smooth
-partition of unity on `Q`. Admissible data are automatically invertible: a vector killed by `A q`
-lies in `ξ (i q)`, as `c q` is injective, and is Levi-orthogonal to `d i_q (T_q Q)`, so it lies in
-this maximal isotropic tangent image, on which `A q` is the injective `d g_q`; and `T_{i q} M` and
-`T_{g q} N` both have dimension `2 n + 1`.
+vanishes because it does at `t = 1`
+(`TauCeti.distributionLeviForm_one_sub_smul_add_smul_apply`). So the admissible data at each
+point form a convex set, and the local data `A_U(q) = d(φ_U)_{i q}`, which satisfy
+`A_U(q) ∘ d i_q = d g_q`, glue by a smooth partition of unity on `Q`
+(`TauCeti.exists_forall_contMDiffAt_inTangentCoordinates_forall_mem_of_local`). Admissible data
+are automatically invertible: a vector killed by `A q` lies in `ξ (i q)`, as `c q` is injective,
+and is Levi-orthogonal to `d i_q (T_q Q)`, so it lies in this maximal isotropic tangent image, on
+which `A q` is the injective `d g_q`; and `T_{i q} M` and `T_{g q} N` both have dimension
+`2 n + 1`.
 
-The resulting `φ` is not claimed to induce `c` on contact lines along `i(Q)`, since the
-neighbourhood theorem with prescribed first-order data does not control the differential of `φ`
-along `i(Q)`. This file does not build the local germs. The neighbourhood theorem for trivial
-contact lines
+The neighbourhood theorem with prescribed first-order data makes `φ` induce on contact lines the
+map induced by `A q`, which is `c q`. This file does not build the local germs. The neighbourhood
+theorem for trivial contact lines
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_kerDistribution_eq_contactization`) fixes the
 map of contact lines only up to a positive factor and has a one-jet space as source, so local germs
 between `M` and `N` that all induce the same `c` still have to be built from it.
@@ -59,7 +62,7 @@ between `M` and `N` that all induce the same `c` still have to be built from it.
 
 * `exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local`, in the namespace
   `TauCeti.SmoothEmbedding`: contact neighbourhood germs of a Legendrian embedding which induce the
-  same map of contact lines glue to a global contact neighbourhood germ.
+  same map of contact lines glue to a global contact neighbourhood germ inducing that map.
 
 ## References
 
@@ -157,38 +160,16 @@ private theorem convex_legendrianDataSet (hi : IsHorizontalMap J ξ i)
     module
   · simp only [add_apply, smul_apply, map_add, map_smul, hA₀.2.1, hA₁.2.1]
     module
-  -- Write `A u = A₀ u + b (A₁ u - A₀ u)`, with `A₁ u - A₀ u` in the tangent image of `g`.
-  have hm₀ (w : ξ (i q)) : A₀ w ∈ ξ' (g q) := apply_mem_of_mem_legendrianDataSet hA₀ w.property
-  have hm₁ (w : ξ (i q)) : A₁ w ∈ ξ' (g q) := apply_mem_of_mem_legendrianDataSet hA₁ w.property
-  obtain ⟨k, hk⟩ := sub_apply_mem_range_mfderiv hi hg hA₀ hA₁ u
-  obtain ⟨k', hk'⟩ := sub_apply_mem_range_mfderiv hi hg hA₀ hA₁ v
+  -- `A₁ - A₀` takes values in the tangent image of `g`, on which the Levi form of `ξ'` vanishes.
+  refine distributionLeviForm_one_sub_smul_add_smul_apply (A₀ := A₀.toLinearMap)
+    (A₁ := A₁.toLinearMap) (fun w ↦ apply_mem_of_mem_legendrianDataSet hA₀ w.property)
+    (fun w ↦ apply_mem_of_mem_legendrianDataSet hA₁ w.property) hA₀.2.2 hA₁.2.2
+    (fun w w' _ _ ↦ ?_) b u v hu hv
+  obtain ⟨k, hk⟩ := sub_apply_mem_range_mfderiv hi hg hA₀ hA₁ w
+  obtain ⟨k', hk'⟩ := sub_apply_mem_range_mfderiv hi hg hA₀ hA₁ w'
   rw [ContinuousLinearMap.coe_coe] at hk hk'
-  set x : ξ' (g q) := ⟨A₀ u, hm₀ u⟩
-  set x' : ξ' (g q) := ⟨A₀ v, hm₀ v⟩
-  set y : ξ' (g q) := ⟨_, hg.isHorizontalMap.mfderiv_mem q k⟩
-  set y' : ξ' (g q) := ⟨_, hg.isHorizontalMap.mfderiv_mem q k'⟩
-  have hA₁u : (⟨A₁ u, hm₁ u⟩ : ξ' (g q)) = x + y :=
-    Subtype.ext (by simp only [Submodule.coe_add, x, y]; rw [hk]; abel)
-  have hA₁v : (⟨A₁ v, hm₁ v⟩ : ξ' (g q)) = x' + y' :=
-    Subtype.ext (by simp only [Submodule.coe_add, x', y']; rw [hk']; abel)
-  have hcomb (w : TangentSpace I (i q)) :
-      ((1 - b) • A₀ + b • A₁) w = A₀ w + b • (A₁ w - A₀ w) := by
-    rw [add_apply, smul_apply, smul_apply]
-    module
-  have hAu : (⟨((1 - b) • A₀ + b • A₁) u, hu⟩ : ξ' (g q)) = x + b • y :=
-    Subtype.ext (by simp only [Submodule.coe_add, Submodule.coe_smul, x, y]; rw [hcomb, hk])
-  have hAv : (⟨((1 - b) • A₀ + b • A₁) v, hv⟩ : ξ' (g q)) = x' + b • y' :=
-    Subtype.ext (by simp only [Submodule.coe_add, Submodule.coe_smul, x', y']; rw [hcomb, hk'])
-  -- The Levi condition for `A₁` makes the linear term vanish; the quadratic term vanishes.
-  have hyy : distributionLeviForm ξ' (g q) y y' = 0 :=
+  simpa only [ContinuousLinearMap.coe_coe, hk, hk'] using
     hg.distributionLeviForm_mfderiv_eq_zero q k k'
-  have h₁ := hA₁.2.2 u v (hm₁ u) (hm₁ v)
-  rw [hA₁u, hA₁v, ← hA₀.2.2 u v (hm₀ u) (hm₀ v)] at h₁
-  simp only [map_add, LinearMap.add_apply, hyy, add_zero, add_assoc] at h₁
-  rw [hAu, hAv, ← hA₀.2.2 u v (hm₀ u) (hm₀ v)]
-  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hyy, smul_zero,
-    add_zero]
-  rw [add_assoc, ← smul_add, add_eq_left.1 h₁, smul_zero, add_zero]
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 /-- If `c q` is injective, an admissible `A` at `q` has `ξ (i q)` as the preimage of
@@ -251,38 +232,6 @@ private theorem distributionLeviForm_restrict_of_mem_legendrianDataSet
   rw [Submodule.mapQ_eq_of_mkQ_apply_eq hA.2.1]
   exact hA.2.2 u v _ _
 
-/-! ### Gluing the first-order data -/
-
-/-- **Admissible first-order data glue.** If admissible data, smooth in tangent coordinates, exist
-over an open neighbourhood of every point of `Q`, then they exist globally: the local data are
-glued by a smooth partition of unity, the admissible data at each point forming a convex set. -/
-private theorem exists_forall_mem_legendrianDataSet [T2Space Q]
-    [SigmaCompactSpace Q] (hi : IsHorizontalMap J ξ i) (hg : IsLegendrianImmersion J ξ' g)
-    (hloc : ∀ q₀, ∃ U : Set Q, IsOpen U ∧ q₀ ∈ U ∧
-      ∃ A : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (g q),
-        (∀ q ∈ U, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞ (inTangentCoordinates I K i g A q) q) ∧
-        ∀ q ∈ U, A q ∈ legendrianDataSet J ξ ξ' i g c q) :
-    ∃ A : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (g q),
-      (∀ q, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞ (inTangentCoordinates I K i g A q) q) ∧
-      ∀ q, A q ∈ legendrianDataSet J ξ ξ' i g c q := by
-  choose U hUo hqU A hAs hAm using hloc
-  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate J isClosed_univ U hUo
-    fun q _ ↦ mem_iUnion.2 ⟨q, hqU q⟩
-  refine ⟨fun q ↦ ∑ᶠ j, ρ j q • A j q, fun q₀ ↦ ?_, fun q ↦ ?_⟩
-  · -- In tangent coordinates at `q₀`, the glued data are the glued coordinate expressions.
-    have heq : inTangentCoordinates I K i g (fun q ↦ ∑ᶠ j, ρ j q • A j q) q₀ =
-        fun q ↦ ∑ᶠ j, ρ j q • inTangentCoordinates I K i g (A j) q₀ q := by
-      funext q
-      -- The sum runs over the finitely many `j` with `ρ j q ≠ 0`.
-      rw [inTangentCoordinates,
-        ContinuousLinearMap.inCoordinates_finsum (ϕ := fun j ↦ ρ j q • A j q)
-          ((ρ.locallyFinite.point_finite q).subset fun j hj ↦ support_smul_subset_left _ _ hj)]
-      simp only [inTangentCoordinates, ContinuousLinearMap.inCoordinates_smul]
-    rw [heq]
-    exact ρ.contMDiffAt_finsum fun j hj ↦ hAs j q₀ (hρ j hj)
-  · exact (convex_legendrianDataSet hi hg q).finsum_mem (fun j ↦ ρ.nonneg j q)
-      (ρ.sum_eq_one (mem_univ q)) fun j hj ↦ hAm j q (hρ j (subset_tsupport _ hj))
-
 /-! ### Local contact germs give admissible data -/
 
 omit [FiniteDimensional ℝ E'] in
@@ -335,8 +284,9 @@ that every point of `Q` has an open neighbourhood `U` with a partial diffeomorph
 to `N`, whose source contains `i(U)`, with `φ_U ∘ i = g` on `U`, whose differential carries `ξ`
 onto `ξ'` at every point of its source and induces `c q` on contact lines at `i q` for `q ∈ U`.
 Then there is one partial diffeomorphism `φ` from `M` to `N` whose source contains `i(Q)`, with
-`φ ∘ i = g`, whose differential carries `ξ` onto `ξ'` at every point of its source. No contact
-form, coorientation or compactness is needed. -/
+`φ ∘ i = g`, whose differential carries `ξ` onto `ξ'` at every point of its source and induces
+`c q` on contact lines at `i q` for every `q`. No contact form, coorientation or compactness is
+needed. -/
 theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local
     [I.Boundaryless] [T2Space M] [SecondCountableTopology M] [J.Boundaryless]
     [K.Boundaryless] [T2Space N] [SecondCountableTopology N] [Nonempty Q]
@@ -349,7 +299,8 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local
       (∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) ∧
       ∀ q ∈ U, ∀ v, (ξ' (g q)).mkQ (mfderiv I K φ (i q) v) = c q ((ξ (i q)).mkQ v)) :
     ∃ φ : PartialDiffeomorph I K M N ∞, range i ⊆ φ.source ∧ ⇑φ ∘ i = g ∧
-      ∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x) := by
+      (∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) ∧
+      ∀ q v, (ξ' (g q)).mkQ (mfderiv I K φ (i q) v) = c q ((ξ (i q)).mkQ v) := by
   have : T2Space Q := i.isEmbedding.t2Space
   have : SecondCountableTopology Q := i.isEmbedding.isInducing.secondCountableTopology
   have : LocallyCompactSpace Q := Manifold.locallyCompact_of_finiteDimensional J
@@ -358,15 +309,18 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local
     exact (φ.isLocalDiffeomorphAt I K ∞ (hφU q hqU).1).injective_of_mkQ_mfderiv_eq (by simp)
       (hφ _ (hφU q hqU).1) (hφU q hqU).2 (hcφ q hqU)
   -- Glue the differentials of the local germs into global admissible data.
-  obtain ⟨A, hA, hAm⟩ := exists_forall_mem_legendrianDataSet hi.isHorizontalMap hg fun q₀ ↦ by
+  obtain ⟨A, hA, hAm⟩ := exists_forall_contMDiffAt_inTangentCoordinates_forall_mem_of_local
+    (convex_legendrianDataSet hi.isHorizontalMap hg) fun q₀ ↦ by
     obtain ⟨U, hU, hqU, φ, hφU, hφ, hcφ⟩ := hloc q₀
     exact ⟨U, hU, hqU, _, legendrianData_of_partialDiffeomorph hξ hξ' i.contMDiff hU φ hφU hφ hcφ⟩
   have hAξ (q : Q) := eq_comap_of_mem_legendrianDataSet (hc q) (hAm q)
-  exact i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ hξ'
+  obtain ⟨φ, hsrc, hφi, hφ, hφA⟩ := i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ hξ'
     (fun q ↦ hi.isContactDistribution.bijective_distributionLeviForm (i q))
     hg.isImmersion.contMDiff hgi hA
     (fun q ↦ isInvertible_of_mem_legendrianDataSet hi hg (hc q) (hAm q)) (fun q ↦ (hAm q).1) hAξ
     fun q u v ↦ distributionLeviForm_restrict_of_mem_legendrianDataSet (hAm q) (hAξ q) u v
+  -- `φ` induces the map of contact lines of `A q`, which is `c q`.
+  exact ⟨φ, hsrc, hφi, hφ, fun q v ↦ (hφA q v).trans ((hAm q).2.1 v)⟩
 
 end SmoothEmbedding
 

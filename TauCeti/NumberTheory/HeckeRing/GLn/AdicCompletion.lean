@@ -5,33 +5,50 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
+public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
-# Compactness of integral general linear groups over adic completions
+# `GL_n` over the completion of a Dedekind domain at a finite place
 
-If the completed integer ring at a height-one prime is compact, its integral general linear
-subgroup in the adic completion is compact. This applies in particular at finite places of
-number fields.
+Let `R` be a Dedekind domain with fraction field `K`, `v` a height one prime of `R` whose
+completion `K_v` is a nonarchimedean local field (for instance any finite place of a number
+field), and `𝒪_v` the integers of `K_v`. This file records that `GL_n(𝒪_v)` is a compact open
+subgroup of `GL_n(K_v)`, so that it gives a Hecke triple.
+
+## Main results
+
+* `IsDedekindDomain.HeightOneSpectrum.compactSpace_valuationSubring_adicCompletion`: `𝒪_v` is
+  compact, in the form `(Valued.v).valuationSubring` used by the lemmas on `GL_n` over a valued
+  field.
+* `IsDedekindDomain.HeightOneSpectrum.isHeckeTriple_integralGL_adicCompletionIntegers`: every
+  double coset of `GL_n(𝒪_v)` in `GL_n(K_v)` is a finite union of left cosets.
 -/
 
 public section
 
-open HeckeRing.GLn Matrix
-
 namespace IsDedekindDomain.HeightOneSpectrum
 
-/-- `GL_n(𝒪_v)` is compact in `GL_n(K_v)` if the completed integer ring `𝒪_v` is compact. -/
-theorem isCompact_integralGL_adicCompletion {R K : Type*} [CommRing R] [IsDedekindDomain R]
-    [Field K] [Algebra R K] [IsFractionRing R K] (v : HeightOneSpectrum R)
-    [CompactSpace (v.adicCompletionIntegers K)] (ι : Type*) [Fintype ι] [DecidableEq ι] :
-    IsCompact (integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι :
-      Set (GL ι (v.adicCompletion K))) := by
-  -- Supply the instance at the definitionally equal valuation subring of the completion.
-  have : CompactSpace (Valued.v (R := v.adicCompletion K)).valuationSubring :=
-    inferInstanceAs (CompactSpace (v.adicCompletionIntegers K))
-  exact Valued.isCompact_range_generalLinearGroup_map_valuationSubring (K := v.adicCompletion K) ι
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Algebra R K]
+  [IsFractionRing R K] (v : HeightOneSpectrum R) [IsNonarchimedeanLocalField (v.adicCompletion K)]
+  (ι : Type*) [Fintype ι] [DecidableEq ι]
+
+/-- `𝒪_v` is compact, stated for the valuation subring `(Valued.v).valuationSubring` of `K_v` in
+which the lemmas on `GL_n` over a valued field are phrased. `v.adicCompletionIntegers K` is defined
+as that valuation subring, so the instance for `𝒪_v` applies by `inferInstanceAs`. -/
+instance compactSpace_valuationSubring_adicCompletion :
+    CompactSpace (Valued.v (R := v.adicCompletion K)).valuationSubring :=
+  inferInstanceAs (CompactSpace (v.adicCompletionIntegers K))
+
+/-- `GL_n(𝒪_v)` is a compact open subgroup of `GL_n(K_v)`, so every double coset of it is a finite
+union of left cosets. -/
+instance isHeckeTriple_integralGL_adicCompletionIntegers :
+    IsHeckeTriple (⊤ : Submonoid (GL ι (v.adicCompletion K)))
+      (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)
+      (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι) :=
+  .top_of_isCompact_of_isOpen (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _)
+    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
 
 end IsDedekindDomain.HeightOneSpectrum
