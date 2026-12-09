@@ -17,7 +17,7 @@ carries `W(S)[ξ/p]` into `W(S')[ξ'/p]` inside `W(S)[1/p] → W(S')[1/p]`, sinc
 `a + b (ξ' / p)` when `σ(ξ) = a p + b ξ'`. Completing `p`-adically and then inverting `p` extends
 `σ` to `A_max` and to `B⁺_max`. This covers the Witt vector Frobenius, for which
 `φ(ξ) ∈ (p, ξ)` (`TauCeti.Perfectoid.frobenius_xi_mem_span`), and every `σ` with `ξ' ∣ σ(ξ)`, for
-instance the Galois action on `A_inf` once it is available.
+instance the action of a Galois automorphism on `A_inf`, which preserves `ker θ = (ξ)`.
 
 ## Main definitions and results
 
