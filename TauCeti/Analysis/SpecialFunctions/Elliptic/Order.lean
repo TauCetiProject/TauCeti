@@ -85,7 +85,8 @@ theorem ellipticOrder_const (L : PeriodPair) (c : ℂ) : L.ellipticOrder (fun _ 
 theorem ellipticOrder_eq_sum (L : PeriodPair) (f : ℂ → ℂ)
     (hfin : (Function.support (divisor f univ) ∩ L.periodParallelogram 0).Finite) :
     L.ellipticOrder f = ∑ z ∈ hfin.toFinset, (-divisor f univ z).toNat :=
-  TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun z _ h ↦ by simp [h]) hfin
+  (L.ellipticOrder_def f).trans
+    (TauCeti.finsum_mem_eq_sum_of_support_inter_finite (fun z _ h ↦ by simp [h]) hfin)
 
 /-- The pole orders of `f` at the points of a finite subset of the period parallelogram with
 corner `0` add up to at most the order of `f`. -/
@@ -113,11 +114,9 @@ the same orders. -/
 theorem ellipticOrder_add_const (L : PeriodPair) (f : ℂ → ℂ) (c : ℂ) :
     L.ellipticOrder (fun z ↦ f z + c) = L.ellipticOrder f := by
   have h := (analyticOnNhd_const (v := c) (s := univ)).negPart_divisor_fun_add_right f
+  rw [ellipticOrder_def, ellipticOrder_def]
   refine finsum_mem_congr rfl fun z _ ↦ ?_
-  have hz := congrArg (· z) h
-  simp only [Function.locallyFinsuppWithin.negPart_apply] at hz
-  rw [negPart_def, negPart_def] at hz
-  omega
+  simpa only [negPart_divisor_apply_eq_toNat, Nat.cast_inj] using congrArg (· z) h
 
 /-- Subtracting a constant from `f` does not change its order, since `f - c` has the poles of `f`,
 with the same orders. -/
@@ -255,8 +254,8 @@ poles. -/
 private theorem ellipticOrder_deriv_eq_sum (L : PeriodPair) {f : ℂ → ℂ} (hf : Meromorphic f)
     (hfin : (Function.support (divisor f univ) ∩ L.periodParallelogram 0).Finite) :
     L.ellipticOrder (deriv f) = ∑ z ∈ hfin.toFinset, (-divisor (deriv f) univ z).toNat :=
-  TauCeti.finsum_mem_eq_sum_of_support_inter_finite
-    (fun z _ h ↦ by simp [(meromorphicOn_univ.2 hf).toNat_neg_divisor_deriv z, h]) hfin
+  (L.ellipticOrder_def _).trans (TauCeti.finsum_mem_eq_sum_of_support_inter_finite
+    (fun z _ h ↦ by simp [(meromorphicOn_univ.2 hf).toNat_neg_divisor_deriv z, h]) hfin)
 
 /-- The derivative of a meromorphic function `f` has at most twice as many poles as `f` in the
 period parallelogram with corner `0`, counted with multiplicity: a pole of order `k` of `f` is a

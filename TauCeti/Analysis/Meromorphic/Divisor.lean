@@ -64,6 +64,8 @@ of support finite and bounds sums over their subsets by the corresponding closed
   whose closure lies in the meromorphic domain.
 * `MeromorphicOn.divisor_congr_nhdsNE` and `Filter.EventuallyEq.divisor_eq` — divisor congruence
   from punctured-neighbourhood or neighbourhood-of-set germ equality.
+* `MeromorphicOn.negPart_divisor_apply_eq_toNat` — the pole divisor `(divisor f U)⁻ z` is the
+  pole order `(-divisor f U z).toNat`.
 * `MeromorphicOn.negPart_divisor_apply_eq_zero_iff` and
   `MeromorphicOn.toNat_neg_divisor_apply_eq_zero_iff` — at `z ∈ U`, `(divisor f U)⁻ z = 0`, or
   equivalently `(-divisor f U z).toNat = 0`, iff `0 ≤ meromorphicOrderAt f z`.
@@ -453,14 +455,19 @@ theorem AnalyticOnNhd.negPart_divisor_add_left
   rw [add_comm]
   exact hf.negPart_divisor_add_right g
 
+/-- The pole divisor `(MeromorphicOn.divisor f U)⁻` at `z` is the pole order
+`(-MeromorphicOn.divisor f U z).toNat`. -/
+theorem MeromorphicOn.negPart_divisor_apply_eq_toNat (f : 𝕜 → E) (U : Set 𝕜) (z : 𝕜) :
+    (MeromorphicOn.divisor f U)⁻ z = ((-MeromorphicOn.divisor f U z).toNat : ℤ) := by
+  rw [Function.locallyFinsuppWithin.negPart_apply, negPart_def, Int.toNat_eq_max]
+
 /-- At a point `z ∈ U` of a meromorphic domain, `f` has no pole at `z` (its divisor is not
 negative there) iff `f` has nonnegative meromorphic order at `z`. -/
 theorem MeromorphicOn.toNat_neg_divisor_apply_eq_zero_iff {z : 𝕜}
     (hf : MeromorphicOn f U) (hz : z ∈ U) :
     (-MeromorphicOn.divisor f U z).toNat = 0 ↔ 0 ≤ meromorphicOrderAt f z := by
-  rw [← hf.negPart_divisor_apply_eq_zero_iff hz, Function.locallyFinsuppWithin.negPart_apply,
-    negPart_def]
-  omega
+  rw [← hf.negPart_divisor_apply_eq_zero_iff hz, negPart_divisor_apply_eq_toNat,
+    Int.natCast_eq_zero]
 
 /-- The pole order of the derivative of a meromorphic function: a pole of order `k` of `f` is a
 pole of order `k + 1` of `deriv f`, and `deriv f` has no other poles. -/
