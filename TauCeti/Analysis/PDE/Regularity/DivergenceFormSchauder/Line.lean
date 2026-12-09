@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.MeasureTheory.Function.PreciseRepresentative
-import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
 import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
