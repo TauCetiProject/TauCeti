@@ -362,17 +362,17 @@ private theorem integrable_and_apply_eq_integral [MeasurableSpace G] (ν : Measu
         ∫ g, φ (Φ g x (P (σ g s) ((ρ g).symm x))) ∂ν := by
   have hint (q₂ q q₃ qo) := (hA q₂ q q₃ qo (frameCoeff tE hχE bE q₃ s) x).1.mul_const
     (φ (frameSection tF hχF bF qo x))
+  have hint₃ (q₂ q q₃) := integrable_finsetSum Finset.univ fun qo _ ↦ hint q₂ q q₃ qo
+  have hint₂ (q₂ q) := integrable_finsetSum Finset.univ fun q₃ _ ↦ hint₃ q₂ q q₃
+  have hint₁ (q₂) := integrable_finsetSum Finset.univ fun q _ ↦ hint₂ q₂ q
   rw [funext fun g ↦ apply_apply_eq_sum (hχF := hχF) (bF := bF) hχE1 hχF1 hσ hD P g s x φ]
-  refine ⟨integrable_finsetSum _ fun q₂ _ ↦ integrable_finsetSum _ fun q _ ↦
-    integrable_finsetSum _ fun q₃ _ ↦ integrable_finsetSum _ fun qo _ ↦ hint q₂ q q₃ qo, ?_⟩
-  rw [integral_finsetSum _ fun q₂ _ ↦ integrable_finsetSum _ fun q _ ↦
-    integrable_finsetSum _ fun q₃ _ ↦ integrable_finsetSum _ fun qo _ ↦ hint q₂ q q₃ qo]
+  refine ⟨integrable_finsetSum _ fun q₂ _ ↦ hint₁ q₂, ?_⟩
+  rw [integral_finsetSum _ fun q₂ _ ↦ hint₁ q₂]
   simp only [LinearMap.sum_apply, ContMDiffSection.coe_sum, Finset.sum_apply, map_sum]
   refine Finset.sum_congr rfl fun q₂ _ ↦ ?_
-  rw [integral_finsetSum _ fun q _ ↦ integrable_finsetSum _ fun q₃ _ ↦
-    integrable_finsetSum _ fun qo _ ↦ hint q₂ q q₃ qo]
+  rw [integral_finsetSum _ fun q _ ↦ hint₂ q₂ q]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
-  rw [integral_finsetSum _ fun q₃ _ ↦ integrable_finsetSum _ fun qo _ ↦ hint q₂ q q₃ qo]
+  rw [integral_finsetSum _ fun q₃ _ ↦ hint₃ q₂ q q₃]
   refine Finset.sum_congr rfl fun q₃ _ ↦ ?_
   rw [integral_finsetSum _ fun qo _ ↦ hint q₂ q q₃ qo]
   refine Finset.sum_congr rfl fun qo _ ↦ ?_
