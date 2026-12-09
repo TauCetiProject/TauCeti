@@ -47,9 +47,10 @@ converge to the same loop `γ` locally uniformly in `μ`, as along a path in a m
 planes with fixed asymptotics (`TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`,
 `TauCeti.Floer.PSSPlane.capClass_eq_of_continuous`,
 `TauCeti.Floer.PSSPlane.orbitCapClass_eq_of_continuous`): the free homotopies of loops traced by
-the planes form a continuous family (`TauCeti.continuous_asymptoticLoopHomotopy_family`), whose
-starts are the constant loops at the images of the pole, and transport of the trivial cap along
-such a family is constant (`TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`). A sphere
+the planes form a continuous family (`TauCeti.Floer.PSSPlane.continuous_endLoopHomotopy_family`,
+which also allows asymptotic loops moving in a continuous family), whose starts are the constant
+loops at the images of the pole, and transport of the trivial cap along such a family is constant
+(`TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`). A sphere
 bubbling off at the end of the planes would change the cap; the locally uniform convergence at the
 end excludes it.
 
@@ -75,6 +76,8 @@ plane is counted
 
 ## Main results
 
+* `TauCeti.Floer.PSSPlane.continuous_endLoopHomotopy_family`: the end homotopies of a continuous
+  family of planes form a continuous family.
 * `TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`,
   `TauCeti.Floer.PSSPlane.capClass_eq_of_continuous`,
   `TauCeti.Floer.PSSPlane.orbitCapClass_eq_of_continuous`: the cap of a plane is constant along a
@@ -237,6 +240,31 @@ theorem tendsto_endLoopMap_atBot_of_continuous (p : PSSPlane) {Λ : Type*} [Topo
   (hu.tendsto.comp (tendsto_fst.prodMk_nhds ((p.tendsto_endPoint_atBot l).comp
     tendsto_snd))).congr fun q ↦ (p.endLoopMap_apply (u q.1) q.2).symm
 
+/-- **The end loops of a continuous family of planes trace a continuous family of free homotopies
+of loops.** Let `u μ` be maps of the plane, continuous jointly in the member and the point, whose
+end loops converge to loops `γ μ`, locally uniformly in the member. If the loops `γ μ` form a
+continuous family, then so do the free homotopies `TauCeti.Floer.PSSPlane.endLoopHomotopy` from
+the constant loops at the images `u μ (0)` of the pole to the loops `γ μ`. -/
+theorem continuous_endLoopHomotopy_family (p : PSSPlane) {Λ : Type*} [TopologicalSpace Λ]
+    {u : Λ → ℝ × ℝ → X} (hu : Continuous fun q : Λ × ℝ × ℝ ↦ u q.1 q.2) {y : Λ → X}
+    {γ : ∀ μ, Path (y μ) (y μ)} (hγc : Continuous fun q : Λ × unitInterval ↦ γ q.1 q.2)
+    (hum : ∀ μ, Continuous (u μ))
+    (hγm : ∀ μ (t : unitInterval), Tendsto (p.endLoopMap (u μ)) (atTop ×ˢ 𝓝 (t : ℝ))
+      (𝓝 (γ μ t)))
+    (hγu : ∀ μ (t : unitInterval), Tendsto (fun q : Λ × ℝ × ℝ ↦ p.endLoopMap (u q.1) q.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ μ t))) :
+    Continuous fun q : Λ × unitInterval × unitInterval ↦
+      p.endLoopHomotopy (hum q.1) (hγm q.1) q.2 := by
+  simp only [endLoopHomotopy]
+  exact continuous_asymptoticLoopHomotopy_family (γ₀ := fun μ ↦ Path.refl (u μ 0))
+    (γ₁ := γ) (fun μ ↦ p.continuous_endLoopMap (hum μ))
+    (fun μ s ↦ by simpa using (p.periodic_endLoopMap (u μ) s 0).symm)
+    (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot (hum μ).continuousAt _) hγm
+    (p.continuous_endLoopMap_family hu)
+    ((hu.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
+      fun q ↦ (Path.refl_apply _ q.2).symm) hγc
+    (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot_of_continuous hu.continuousAt _) hγu
+
 /-- **The cap of a plane is constant along a continuous family of planes** with a fixed
 asymptotic loop. Let `u μ`, for `μ ∈ [0, 1]`, be maps of the plane, continuous jointly in `μ` and
 the point, whose end loops converge to the loop `γ`, jointly with the angular coordinate and
@@ -257,20 +285,11 @@ theorem rawCap_eq_of_continuous (p : PSSPlane) {u : unitInterval → ℝ × ℝ 
   have hγm (μ : unitInterval) (t : unitInterval) :
       Tendsto (p.endLoopMap (u μ)) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) :=
     (hγu μ t).comp (tendsto_const_nhds.prodMk tendsto_id)
-  have hF : Continuous fun q : unitInterval × unitInterval × unitInterval ↦
-      p.endLoopHomotopy (hum q.1) (hγm q.1) q.2 := by
-    simp only [endLoopHomotopy]
-    exact continuous_asymptoticLoopHomotopy_family (γ₀ := fun μ ↦ Path.refl (u μ 0))
-      (γ₁ := fun _ ↦ γ) (fun μ ↦ p.continuous_endLoopMap (hum μ))
-      (fun μ s ↦ by simpa using (p.periodic_endLoopMap (u μ) s 0).symm)
-      (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot (hum μ).continuousAt _) hγm
-      (p.continuous_endLoopMap_family hu)
-      ((hu.comp (continuous_fst.prodMk (continuous_const : Continuous fun _ ↦ (0 : ℝ × ℝ)))).congr
-        fun q ↦ (Path.refl_apply _ q.2).symm) (γ.continuous.comp continuous_snd)
-      (fun μ t ↦ by simpa using p.tendsto_endLoopMap_atBot_of_continuous hu.continuousAt _) hγu
   rw [rawCap_def, rawCap_def]
   exact RawCap.transportAlong_id_eq_of_continuous (c := fun μ ↦ u μ 0)
-    (fun μ ↦ p.endLoopHomotopy (hum μ) (hγm μ)) hF
+    (fun μ ↦ p.endLoopHomotopy (hum μ) (hγm μ))
+    (p.continuous_endLoopHomotopy_family hu (γ := fun _ ↦ γ) (γ.continuous.comp continuous_snd)
+      hum hγm hγu)
 
 end Raw
 

@@ -89,6 +89,12 @@ here.
   `TauCeti.Floer.plumbedReceivingMap_endChart_of_le`,
   `TauCeti.Floer.plumbedInsertedMap_endChart_of_le`: the two halves are `u` and `u ∘ ψ` off the
   clamp annuli, and beyond the middle circle they take the values of `u` on it.
+* `TauCeti.Floer.plumbedReceivingMap_endChart_of_ne`,
+  `TauCeti.Floer.plumbedReceivingMap_endChart_inf`: the receiving half is `u` on the parts `s ≥ 0`
+  of the other input end and `s ≤ min 0 (L/2 - 1)` of the output end.
+* `TauCeti.Floer.continuousOn_plumbedReceivingMap_family`: the receiving halves of a family of maps
+  continuous jointly in the member and the point are continuous jointly in the member and the
+  point.
 * `SphericalCapClass.vsub_glue₃_plumbedSphereHomLeft_eq_productClass_add_productClass`,
   `SphericalCapClass.vsub_glue₃_plumbedSphereHomRight_eq_productClass_add_productClass`:
   the class of the map is the sum of the classes of its two halves.
@@ -232,17 +238,35 @@ theorem plumbedNeckLoop_apply (hq : q ≠ inf) (hL : 0 < L) (t : I) :
     plumbedNeckLoop hu hq hL t = u (endChart q (L / 2, t)) :=
   (rfl)
 
-/-- The receiving half of a map continuous on the plumbed sphere is continuous on the pair of
-pants. -/
-theorem continuousOn_plumbedReceivingMap (hq : q ≠ inf) (hL : 2 < L) :
-    ContinuousOn (plumbedReceivingMap q L u) thricePuncturedSphereReal := by
-  refine hu.comp (fun z hz ↦ ?_) fun z hz ↦ ?_
-  · exact (contDiffAt_realChart_of_real (n := 0) (contDiffAt_radialClamp _ _ _
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q))).continuousAt.continuousWithinAt
+omit hu in
+/-- The receiving halves of a family of maps continuous jointly in the member and the point of the
+plumbed sphere are continuous jointly in the member and the point of the pair of pants. -/
+theorem continuousOn_plumbedReceivingMap_family {Λ : Type*} [TopologicalSpace Λ]
+    {v : Λ → ℝ × ℝ → X}
+    (hv : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ v z.1 z.2) (univ ×ˢ {z : ℝ × ℝ |
+      (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}))
+    (hq : q ≠ inf) (hL : 2 < L) :
+    ContinuousOn (fun z : Λ × ℝ × ℝ ↦ plumbedReceivingMap q L (v z.1) z.2)
+      (univ ×ˢ thricePuncturedSphereReal) := by
+  have hc : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ (z.1, realChart (radialClamp q.endCenter
+      (q.endRadius (L / 2)) (q.endRadius (L / 2 - 1))) z.2)) (univ ×ˢ thricePuncturedSphereReal) :=
+    continuousOn_fst.prodMk fun z hz ↦ ((contDiffAt_realChart_of_real (n := 0)
+      (contDiffAt_radialClamp _ _ _ (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz.2)
+        q))).continuousAt.comp continuousAt_snd).continuousWithinAt
+  refine hv.comp hc fun z hz ↦ ⟨mem_univ _, ?_⟩
   · rw [Set.mem_ofPred_eq, equivRealProdCLM_symm_realChart]
     exact radialClamp_mem_plumbedSphere hq ((q.endRadius_le_endRadius_iff).2 (by linarith))
       ((q.endRadius_lt_endRadius_iff).2 (by linarith)) (endRadius_lt_half hq (by linarith))
-      (mem_thricePuncturedSphereReal_iff.1 hz)
+      (mem_thricePuncturedSphereReal_iff.1 hz.2)
+
+/-- The receiving half of a map continuous on the plumbed sphere is continuous on the pair of
+pants. -/
+theorem continuousOn_plumbedReceivingMap (hq : q ≠ inf) (hL : 2 < L) :
+    ContinuousOn (plumbedReceivingMap q L u) thricePuncturedSphereReal :=
+  (continuousOn_plumbedReceivingMap_family (v := fun _ : Unit ↦ u)
+    (hu.comp continuousOn_snd fun _ hz ↦ hz.2) hq hL).comp
+      (continuousOn_const.prodMk continuousOn_id) fun _ hz ↦ ⟨mem_univ (), hz⟩
 
 /-- The inserted half of a map continuous on the plumbed sphere is continuous on the pair of
 pants. -/
@@ -268,6 +292,21 @@ theorem tendsto_plumbedReceivingMap_endChart_self (hq : q ≠ inf) (hL : 0 < L) 
   filter_upwards [(eventually_ge_atTop (L / 2)).prod_inl (𝓝 (t : ℝ))] with z hz
   rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_endChart_of_le (u := u) hz]
 
+omit hu [TopologicalSpace X] in
+/-- **The receiving half on another input end**: on the part `s ≥ 0` of the input end `r ≠ q` it
+is `u`. -/
+theorem plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L) {r : Puncture}
+    (hr : r ≠ inf) (hrq : r ≠ q) {z : ℝ × ℝ} (hz : 0 ≤ z.1) :
+    plumbedReceivingMap q L u (endChart r z) = u (endChart r z) := by
+  rw [plumbedReceivingMap_eq_of_le (u := u)]
+  rw [equivRealProdCLM_symm_endChart]
+  have hd := norm_cylindricalEndLift_sub_endCenter r (Complex.equivRealProdCLM.symm z)
+  have h₁ := endRadius_le_half hr (x := (Complex.equivRealProdCLM.symm z).re) (by simpa using hz)
+  have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
+  have := one_sub_norm_sub_endCenter_le hr hq hrq.symm
+    (r.cylindricalEndLift (Complex.equivRealProdCLM.symm z))
+  linarith
+
 omit hu in
 /-- **The receiving half along another input end.** If the loops of `u` along the input end
 `r ≠ q` converge to `γ`, so do those of the receiving half: on the part `s ≥ 0` of that end it is
@@ -278,25 +317,14 @@ theorem tendsto_plumbedReceivingMap_endChart_of_ne (hq : q ≠ inf) (hL : 2 < L)
     Tendsto (plumbedReceivingMap q L u ∘ endChart r) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
   refine hγ.congr' ?_
   filter_upwards [(eventually_ge_atTop (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
-  rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_eq_of_le (u := u)]
-  rw [equivRealProdCLM_symm_endChart]
-  have hd := norm_cylindricalEndLift_sub_endCenter r (Complex.equivRealProdCLM.symm z)
-  have h₁ := endRadius_le_half hr (x := (Complex.equivRealProdCLM.symm z).re) (by simpa using hz)
-  have h₂ := endRadius_le_half hq (x := L / 2 - 1) (by linarith)
-  have := one_sub_norm_sub_endCenter_le hr hq hrq.symm
-    (r.cylindricalEndLift (Complex.equivRealProdCLM.symm z))
-  linarith
+  rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_endChart_of_ne hq hL hr hrq hz]
 
-omit hu in
-/-- **The receiving half along the output end.** If the loops of `u` along the output end converge
-to `γ`, so do those of the receiving half: on the part `s ≤ min 0 (L/2 - 1)` of that end it is
+omit hu [TopologicalSpace X] in
+/-- **The receiving half on the output end**: on the part `s ≤ min 0 (L/2 - 1)` of that end it is
 `u`. -/
-theorem tendsto_plumbedReceivingMap_endChart_inf {y : X} {γ : Path y y} {t : I}
-    (hγ : Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
-    Tendsto (plumbedReceivingMap q L u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
-  refine hγ.congr' ?_
-  filter_upwards [(eventually_le_atBot (min 0 (L / 2 - 1))).prod_inl (𝓝 (t : ℝ))] with z hz
-  rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_eq_of_le (u := u)]
+theorem plumbedReceivingMap_endChart_inf {z : ℝ × ℝ} (hz : z.1 ≤ min 0 (L / 2 - 1)) :
+    plumbedReceivingMap q L u (endChart inf z) = u (endChart inf z) := by
+  rw [plumbedReceivingMap_eq_of_le (u := u)]
   rw [equivRealProdCLM_symm_endChart]
   have hd := two_mul_exp_le_norm_cylindricalEndLift_inf (R := -min 0 (L / 2 - 1))
     (z := Complex.equivRealProdCLM.symm z) (by simpa using hz)
@@ -312,6 +340,17 @@ theorem tendsto_plumbedReceivingMap_endChart_inf {y : X} {γ : Path y y} {t : I}
     Real.one_le_exp (by nlinarith [min_le_left 0 (L / 2 - 1), Real.pi_pos])
   nlinarith [mul_nonneg (sub_nonneg.2 h₅) (by linarith [norm_nonneg q.endCenter] :
     0 ≤ 2 - ‖q.endScale‖)]
+
+omit hu in
+/-- **The receiving half along the output end.** If the loops of `u` along the output end converge
+to `γ`, so do those of the receiving half: on the part `s ≤ min 0 (L/2 - 1)` of that end it is
+`u`. -/
+theorem tendsto_plumbedReceivingMap_endChart_inf {y : X} {γ : Path y y} {t : I}
+    (hγ : Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
+    Tendsto (plumbedReceivingMap q L u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
+  refine hγ.congr' ?_
+  filter_upwards [(eventually_le_atBot (min 0 (L / 2 - 1))).prod_inl (𝓝 (t : ℝ))] with z hz
+  rw [Function.comp_apply, Function.comp_apply, plumbedReceivingMap_endChart_inf hz]
 
 omit hu in
 /-- **The inserted half along an input end.** If the loops of `u ∘ ψ` along the input end `p` of
