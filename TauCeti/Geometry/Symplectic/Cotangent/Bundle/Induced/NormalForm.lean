@@ -283,14 +283,16 @@ theorem exists_partialDiffeomorph_eval₂_balancedProductInducedForm_eq
       (hfK := hfK) (hσK := hσK) (hμ := hμ) hσc hσ hnd hK hF hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
   obtain ⟨hy₀, hΨy₀⟩ := hΨ0 1
   rw [one_smul] at hΨy₀
-  have hli {y} (hy : y ∈ Ψ.source) : Ψ.symm (Ψ y) = y := Ψ.left_inv hy
+  have hli {y} (hy : y ∈ Ψ.source) : Ψ.symm (Ψ y) = y := by
+    rw [PartialDiffeomorph.symm_toPartialEquiv]; exact Ψ.left_inv hy
   refine ⟨Ψ.symm, hΨy₀ ▸ Ψ.map_source hy₀, by rw [← hΨy₀, hli hy₀], fun g x hx ↦ ?_,
     fun x hx v w ↦ (Ψ.isSymplecticMapOn_symm
       (SmoothTwoForm.isSymplecticMapOn_iff.2 hΨσ) (by simp)).apply hx v w⟩
   -- `Ψ⁻¹` is equivariant on the target of `Ψ`, since `Ψ` is on its invariant source.
   obtain ⟨hgs, hgΨ⟩ := hΨG g _ (Ψ.map_target hx)
   rw [Ψ.right_inv hx] at hgΨ
-  exact ⟨hgΨ ▸ Ψ.map_source hgs, by rw [← hgΨ, hli hgs]; rfl⟩
+  exact ⟨hgΨ ▸ Ψ.map_source hgs,
+    by rw [← hgΨ, hli hgs, PartialDiffeomorph.symm_toPartialEquiv]⟩
 
 /-- **The local normal form of a proper Hamiltonian action** (Marle, Guillemin–Sternberg,
 Bates–Lerman). Let a Lie group `G`, not necessarily compact, act smoothly and properly on `M`,
