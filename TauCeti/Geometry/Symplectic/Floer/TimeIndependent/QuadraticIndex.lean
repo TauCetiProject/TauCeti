@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
+public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Neck
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.Order.Floor.Ring
@@ -56,6 +57,9 @@ shifting `c` by `2π k`: reading `∂s + i ∂t - c(s)` in the loop of frames `t
   `2 n (⌊c₋ / 2π⌋ - ⌊c₊ / 2π⌋)`.
 * `TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator`: the index of `∂s + i ∂t - c(s)`,
   which is Fredholm (`TauCeti.CylinderSobolev.isFredholm_scalarCauchyRiemannOperator`).
+* `isFredholm_and_index_floerSobolevOperator_continuationHomotopy_div_two_mul_norm_sq`, in the
+  namespace `TauCeti.SymplecticForm`: along `0`, the continuation cylinder from `(a / 2) ‖y‖²` to
+  `(b / 2) ‖y‖²` is Fredholm of index `2 n (⌊a / 2π⌋ - ⌊b / 2π⌋)`.
 
 ## References
 
@@ -351,3 +355,69 @@ theorem isFredholm_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : ContDiff 
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
 
 end TauCeti.CylinderSobolev
+
+/-! ### The continuation cylinder between quadratic Hamiltonians -/
+
+namespace TauCeti.SymplecticForm
+
+open Floer
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
+
+/-- **The continuation cylinder between quadratic Hamiltonians.** For `a, b ∉ 2πℤ`, the
+realization `W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized operator of the continuation
+homotopy from `(a / 2) ‖y‖²` to `(b / 2) ‖y‖²`, along the constant map `0`, is Fredholm of index
+`2 n (⌊a / 2π⌋ - ⌊b / 2π⌋)`. -/
+theorem isFredholm_and_index_floerSobolevOperator_continuationHomotopy_div_two_mul_norm_sq
+    {a b : ℝ} (ha : ∀ k : ℤ, a ≠ 2 * π * k) (hb : ∀ k : ℤ, b ≠ 2 * π * k) :
+    ((imInnerSymplecticForm F).floerSobolevOperator 2
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0)
+      (continuationHomotopy (fun _ y ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2))
+      (fun _ ↦ 0)).IsFredholm ∧
+    ((imInnerSymplecticForm F).floerSobolevOperator 2
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0)
+      (continuationHomotopy (fun _ y ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2))
+      (fun _ ↦ 0)).index = 2 * finrank ℂ F * (⌊a / (2 * π)⌋ - ⌊b / (2 * π)⌋) := by
+  have hc : ContDiff ℝ 2 fun s ↦ a + smoothTransition s * (b - a) :=
+    contDiff_const.add (smoothTransition.contDiff.mul contDiff_const)
+  have hm : ∀ᶠ s in atBot, a + smoothTransition s * (b - a) = a := by
+    filter_upwards [eventually_le_atBot 0] with s hs
+    simp [smoothTransition.zero_of_nonpos hs]
+  have hp : ∀ᶠ s in atTop, a + smoothTransition s * (b - a) = b := by
+    filter_upwards [eventually_ge_atTop 1] with s hs
+    simp [smoothTransition.one_of_one_le hs]
+  rw [continuationHomotopy_div_two_mul_norm_sq,
+    CylinderSobolev.floerSobolevOperator_div_two_mul_norm_sq
+      (fun s ↦ a + smoothTransition s * (b - a))]
+  exact ⟨CylinderSobolev.isFredholm_scalarCauchyRiemannOperator hc hm hp ha hb,
+    CylinderSobolev.index_scalarCauchyRiemannOperator hc hm hp ha hb⟩
+
+/-- Along the constant map `0`, the coefficient field on jets of the continuation homotopy between
+quadratic Hamiltonians is bounded. -/
+theorem norm_floerJetCoeff_continuationHomotopy_div_two_mul_norm_sq_le (a b : ℝ)
+    (ζ : ℝ × ℝ) :
+    ‖(imInnerSymplecticForm F).floerJetCoeff
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0)
+      (continuationHomotopy (fun _ y ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2))
+      (fun _ ↦ 0) ζ‖ ≤
+      1 + ‖(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap‖ +
+        (|a| + |b|) := by
+  rw [continuationHomotopy_div_two_mul_norm_sq,
+    CylinderSobolev.floerJetCoeff_div_two_mul_norm_sq (fun s ↦ a + smoothTransition s * (b - a))]
+  refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add le_rfl ?_)
+  have h0 := smoothTransition.nonneg ζ.1
+  have h1 := smoothTransition.le_one ζ.1
+  -- The coefficient `a + β (b - a) = (1 - β) a + β b` is at most `|a| + |b|` in absolute value.
+  have hab : |a + smoothTransition ζ.1 * (b - a)| ≤ |a| + |b| := by
+    rw [show a + smoothTransition ζ.1 * (b - a) =
+        (1 - smoothTransition ζ.1) * a + smoothTransition ζ.1 * b by ring]
+    refine (abs_add_le _ _).trans ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg (sub_nonneg.2 h1), abs_of_nonneg h0]
+    nlinarith [abs_nonneg a, abs_nonneg b]
+  rw [norm_smul, norm_neg, Real.norm_eq_abs]
+  exact (mul_le_of_le_one_right (abs_nonneg _) ContinuousLinearMap.norm_id_le).trans hab
+
+end TauCeti.SymplecticForm

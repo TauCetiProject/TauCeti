@@ -53,9 +53,11 @@ namespace `TauCeti.SymplecticForm`).
 The last term is the index of the operator `∂s + i ∂t - c(s)` on the cylinder, with `c` going from
 `±c_q` to `±c'_q` (`TauCeti.CylinderSobolev.index_scalarCauchyRiemannOperator`): the linearized
 operator of the continuation cylinder from the end Hamiltonian `(±c_q / 2) ‖y‖²` to
-`(±c'_q / 2) ‖y‖²` in the positive end chart of `q`, along the constant map `0`. Indeed `0` is
-both a pair of pants for `c` and a continuation cylinder, asymptotic to the same constant orbit
-`0`, and gluing them along a long neck of the end `q` gives `0` again, now a pair of pants for
+`(±c'_q / 2) ‖y‖²` in the positive end chart of `q`, along the constant map `0`
+(`isFredholm_and_index_floerSobolevOperator_continuationHomotopy_div_two_mul_norm_sq`, in the
+namespace `TauCeti.SymplecticForm`). Indeed `0` is both a pair of pants for `c` and a
+continuation cylinder, asymptotic to the same constant orbit `0`, and gluing them along a long
+neck of the end `q` gives `0` again (`TauCeti.Floer.preglueEnd_zero`), now a pair of pants for
 the pair-of-pants perturbation with a continuation neck on `q`. That operator has the index of the
 sum (`eventually_isFredholm_and_index_floerConformalSobolevOperator_continuationNecks_preglueEnd`,
 in the namespace `TauCeti.SymplecticForm`), and it agrees with the model for `c'` beyond the neck,
@@ -96,74 +98,6 @@ attribute [local instance] InnerProductSpace.complexToReal
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-! ### The continuation cylinder between quadratic Hamiltonians -/
-
-omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The continuation homotopy from `(a / 2) ‖y‖²` to `(b / 2) ‖y‖²` is the quadratic Hamiltonian
-of the coefficient `a + β(s) (b - a)`. -/
-private theorem continuationHomotopy_div_two_mul_norm_sq (a b : ℝ) :
-    continuationHomotopy (fun (_ : ℝ) (y : F) ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2) =
-      fun z y ↦ (a + smoothTransition z.1 * (b - a)) / 2 * ‖y‖ ^ 2 := by
-  funext z y
-  rw [continuationHomotopy_def]
-  ring
-
-/-- **The continuation cylinder between quadratic Hamiltonians.** For `a, b ∉ 2πℤ`, the
-realization `W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized operator of the continuation
-homotopy from `(a / 2) ‖y‖²` to `(b / 2) ‖y‖²`, along the constant map `0`, is Fredholm of index
-`2 n (⌊a / 2π⌋ - ⌊b / 2π⌋)`. -/
-private theorem isFredholm_and_index_floerSobolevOperator_continuationHomotopy_div_two_mul_norm_sq
-    {a b : ℝ} (ha : ∀ k : ℤ, a ≠ 2 * π * k) (hb : ∀ k : ℤ, b ≠ 2 * π * k) :
-    ((imInnerSymplecticForm F).floerSobolevOperator 2
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0)
-      (continuationHomotopy (fun _ y ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2))
-      (fun _ ↦ 0)).IsFredholm ∧
-    ((imInnerSymplecticForm F).floerSobolevOperator 2
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0)
-      (continuationHomotopy (fun _ y ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2))
-      (fun _ ↦ 0)).index = 2 * finrank ℂ F * (⌊a / (2 * π)⌋ - ⌊b / (2 * π)⌋) := by
-  have hc : ContDiff ℝ 2 fun s ↦ a + smoothTransition s * (b - a) :=
-    contDiff_const.add (smoothTransition.contDiff.mul contDiff_const)
-  have hm : ∀ᶠ s in atBot, a + smoothTransition s * (b - a) = a := by
-    filter_upwards [eventually_le_atBot 0] with s hs
-    simp [smoothTransition.zero_of_nonpos hs]
-  have hp : ∀ᶠ s in atTop, a + smoothTransition s * (b - a) = b := by
-    filter_upwards [eventually_ge_atTop 1] with s hs
-    simp [smoothTransition.one_of_one_le hs]
-  rw [continuationHomotopy_div_two_mul_norm_sq,
-    CylinderSobolev.floerSobolevOperator_div_two_mul_norm_sq
-      (fun s ↦ a + smoothTransition s * (b - a))]
-  exact ⟨CylinderSobolev.isFredholm_scalarCauchyRiemannOperator hc hm hp ha hb,
-    CylinderSobolev.index_scalarCauchyRiemannOperator hc hm hp ha hb⟩
-
-/-- Along the constant map `0`, the coefficient field on jets of the continuation homotopy between
-quadratic Hamiltonians is bounded. -/
-private theorem norm_floerJetCoeff_continuationHomotopy_div_two_mul_norm_sq_le (a b : ℝ)
-    (ζ : ℝ × ℝ) :
-    ‖(imInnerSymplecticForm F).floerJetCoeff
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0)
-      (continuationHomotopy (fun _ y ↦ a / 2 * ‖y‖ ^ 2) (fun _ y ↦ b / 2 * ‖y‖ ^ 2))
-      (fun _ ↦ 0) ζ‖ ≤
-      1 + ‖(AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap‖ +
-        (|a| + |b|) := by
-  rw [continuationHomotopy_div_two_mul_norm_sq,
-    CylinderSobolev.floerJetCoeff_div_two_mul_norm_sq (fun s ↦ a + smoothTransition s * (b - a))]
-  refine (norm_firstOrderJetCoeff_le _ _).trans (add_le_add le_rfl ?_)
-  have h0 := smoothTransition.nonneg ζ.1
-  have h1 := smoothTransition.le_one ζ.1
-  -- The coefficient `a + β (b - a) = (1 - β) a + β b` is at most `|a| + |b|` in absolute value.
-  have hab : |a + smoothTransition ζ.1 * (b - a)| ≤ |a| + |b| := by
-    rw [show a + smoothTransition ζ.1 * (b - a) =
-        (1 - smoothTransition ζ.1) * a + smoothTransition ζ.1 * b by ring]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul, abs_of_nonneg (sub_nonneg.2 h1), abs_of_nonneg h0]
-    nlinarith [abs_nonneg a, abs_nonneg b]
-  rw [norm_smul, norm_neg, Real.norm_eq_abs]
-  exact (mul_le_of_le_one_right (abs_nonneg _) ContinuousLinearMap.norm_id_le).trans hab
-
 /-! ### Changing the slope of one end -/
 
 omit [FiniteDimensional ℂ F] in
@@ -178,17 +112,17 @@ private theorem endSign_mul_ne_two_pi_mul {c : ℝ} (hc : ∀ k : ℤ, c ≠ 2 *
     rw [h] at h'
     exact hc (-k) (by push_cast; linarith)
 
-omit [FiniteDimensional ℂ F] in
-/-- The pair of pants `0` pre-glued at an end to the cylinder `0` through the orbit `0` is `0`. -/
-private theorem preglueEnd_zero (q : Puncture) (R : ℝ) :
-    preglueEnd q (fun _ ↦ (0 : F)) (fun _ ↦ 0) (fun _ ↦ 0) R = fun _ ↦ 0 := by
-  funext z
-  rw [preglueEnd_def]
-  split_ifs
-  · simpa using preglue_sub (fun _ ↦ (0 : F)) ((fun _ ↦ 0) ∘ positiveEndChart q) (fun _ ↦ 0) R
-      (q.endSign * (q.endCoord (equivRealProdCLM.symm z)).re - R,
-        q.endSign * (q.endCoord (equivRealProdCLM.symm z)).im)
-  · rfl
+/-- Changing one slope of a non-resonant family of slopes to a non-resonant slope gives a
+non-resonant family. -/
+private theorem update_ne_two_pi_mul_intCast {c : Puncture → ℝ}
+    (hc : ∀ r (k : ℤ), c r ≠ 2 * π * k) (q : Puncture) {a : ℝ} (ha : ∀ k : ℤ, a ≠ 2 * π * k) :
+    ∀ r (k : ℤ), update c q a r ≠ 2 * π * k := by
+  intro r k
+  rcases eq_or_ne r q with rfl | hr
+  · rw [update_self]
+    exact ha k
+  · rw [update_of_ne hr]
+    exact hc r k
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- Restoring the Hamiltonian of the slope `c_q` on the end `q` undoes the change of slope. -/
@@ -343,17 +277,11 @@ theorem index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq_upda
         (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index +
       2 * finrank ℂ F * (⌊q.endSign * c q / (2 * π)⌋ - ⌊q.endSign * a / (2 * π)⌋) := by
-  have hc' : ∀ r (k : ℤ), update c q a r ≠ 2 * π * k := by
-    intro r k
-    rcases eq_or_ne r q with rfl | hr
-    · rw [update_self]
-      exact ha k
-    · rw [update_of_ne hr]
-      exact hc r k
   obtain ⟨R, hR⟩ :=
     exists_index_floerConformalSobolevOperator_continuationNecks_div_two_mul_norm_sq (F := F) hc q
       ha
-  rw [← hR, index_floerConformalSobolevOperator_continuationNecks_div_two_mul_norm_sq c hc']
+  rw [← hR, index_floerConformalSobolevOperator_continuationNecks_div_two_mul_norm_sq c
+    (update_ne_two_pi_mul_intCast hc q ha)]
 
 /-! ### The index at every slope -/
 
@@ -382,16 +310,8 @@ theorem index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq_eq
     ne_mul_intCast_of_mem_Ioo two_pi_pos (m := -1) ⟨by push_cast; linarith [pi_pos],
       by push_cast; ring_nf; linarith [pi_pos]⟩
   have hc₀ : ∀ q (k : ℤ), c₀ q ≠ 2 * π * k := fun _ ↦ hpi
-  have hupd (d : Puncture → ℝ) (hd : ∀ q (k : ℤ), d q ≠ 2 * π * k) (r : Puncture) :
-      ∀ q (k : ℤ), update d r (c r) q ≠ 2 * π * k := by
-    intro q k
-    rcases eq_or_ne q r with rfl | hq
-    · rw [update_self]
-      exact hc q k
-    · rw [update_of_ne hq]
-      exact hd q k
-  have hc₁ := hupd c₀ hc₀ zero
-  have hc₂ := hupd c₁ hc₁ one
+  have hc₁ := update_ne_two_pi_mul_intCast hc₀ zero (hc zero)
+  have hc₂ := update_ne_two_pi_mul_intCast hc₁ one (hc one)
   have hc₃ : update c₂ inf (c inf) = c := by
     funext q
     cases q <;> simp [c₂, c₁]
@@ -415,7 +335,7 @@ theorem index_floerConformalSobolevOperator_pairOfPants_div_two_mul_norm_sq_eq
   have hinf : ⌊-c inf / (2 * π)⌋ = -⌊c inf / (2 * π)⌋ - 1 := by
     rw [neg_div, Int.floor_neg, ceil_div_eq_floor_div_add_one two_pi_pos.ne' (hc inf)]
     ring
-  simp only [c₁, c₀, endSign_zero, endSign_one, endSign_inf, one_mul, neg_one_mul,
+  simp only [c₀, endSign_zero, endSign_one, endSign_inf, one_mul, neg_one_mul,
     ne_eq, reduceCtorEq, not_false_eq_true, update_of_ne]
   rw [hneg, hpos, hinf]
   ring
