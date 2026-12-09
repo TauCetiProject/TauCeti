@@ -10,7 +10,6 @@ public import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Coset.RankedEnumeration
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Data.Nat.Digits.Defs
-import Mathlib.Tactic.IntervalCases
 import TauCeti.Data.Nat.BitField
 
 /-!
@@ -88,13 +87,8 @@ private theorem checkRange_table_0 :
 
 /-- Every point of the enumeration passes the check. -/
 private theorem checkPoint_table (j : Fin 8) :
-    table.checkPoint relWords subgroupWords 10 j = true := by
-  have h : ∀ c < 1,
-      table.checkRange relWords subgroupWords 10 (128 * c) 128 = true := by
-    intro c hc
-    interval_cases c
-    exacts [checkRange_table_0]
-  exact table.checkRange_eq_true_iff.1 (h (j.val / 128) (by omega)) j (by omega) (by omega)
+    table.checkPoint relWords subgroupWords 10 j = true :=
+  table.checkRange_eq_true_iff.1 checkRange_table_0 j (Nat.zero_le _) (by omega)
 
 /-- The root of the enumeration is live. -/
 private theorem live_table_zero : table.live 0 = true := by

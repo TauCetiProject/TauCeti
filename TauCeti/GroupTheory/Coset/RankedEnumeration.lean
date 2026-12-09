@@ -71,6 +71,8 @@ inside the next, requires.
 
 ## Main results
 
+* `TauCeti.RankedCosetEnumeration.checkPoint_of_forall_checkRange`: every point passes the check
+  if intervals of one length covering all the points do.
 * `TauCeti.RankedCosetEnumeration.smul_point` and `TauCeti.RankedCosetEnumeration.point_ptr`: if
   every point passes the check, the recorded edges and the pointers hold on the named points.
 * `TauCeti.RankedCosetEnumeration.ncard_orbit_closure_le`: the orbit of the base point under the
@@ -281,8 +283,24 @@ theorem checkRange_eq_true_iff {rels stab : List (List (Fin m))} {r lo len : ℕ
     · next hk => exact h ⟨n, hk⟩ hlo hn
     · rfl
 
+/-- If intervals of length `b` covering all the points pass `checkRange`, every point passes
+`checkPoint`. This assembles the separate computations that check a large enumeration. -/
+theorem checkPoint_of_forall_checkRange {rels stab : List (List (Fin m))} {r b n : ℕ}
+    (hT : ∀ c < n, T.checkRange rels stab r (b * c) b = true) (hk : k ≤ b * n) (j : Fin k) :
+    T.checkPoint rels stab r j = true := by
+  have hj : (j : ℕ) < b * n := j.isLt.trans_le hk
+  exact T.checkRange_eq_true_iff.1 (hT (j / b) (Nat.div_lt_of_lt_mul hj)) j
+    (Nat.mul_div_le j b) (Nat.lt_mul_div_succ j (Nat.pos_of_lt_mul_right hj))
+
 /-- The number of live points counts the points `j` with `T.live j = true`. -/
 theorem liveCount_def : T.liveCount = (List.finRange k).countP T.live := (rfl)
+
+/-- The number of live points is the cardinality of the finite set of live points. -/
+theorem liveCount_eq_card_filter :
+    T.liveCount = (Finset.univ.filter fun j ↦ T.live j = true).card := by
+  rw [liveCount_def, Finset.card_def, Finset.filter_val, ← Multiset.countP_eq_card_filter,
+    Fin.univ_def, Multiset.coe_countP]
+  rfl
 
 /-! ### Packed rows -/
 
@@ -461,8 +479,7 @@ theorem ncard_orbit_closure_le (hrels : ∀ w ∈ rels, (w.map g).prod = 1)
     (hT : ∀ j, T.checkPoint rels stab r j = true) {i : Fin k} (hi : T.live i = true) :
     (MulAction.orbit (Subgroup.closure (Set.range g)) a).ncard ≤ T.liveCount := by
   have hcount : {j | T.live j = true}.ncard = T.liveCount := by
-    rw [Set.ncard_eq_toFinset_card', liveCount_def]
-    simp [Finset.card, Fin.univ_def, List.countP_eq_length_filter]
+    rw [liveCount_eq_card_filter, ← Set.ncard_coe_finset, Finset.coe_filter_univ]
   exact ((Set.ncard_le_ncard (orbit_closure_subset hrels hstab hT hi)
     ((Set.toFinite _).image _)).trans (Set.ncard_image_le (Set.toFinite _))).trans_eq hcount
 

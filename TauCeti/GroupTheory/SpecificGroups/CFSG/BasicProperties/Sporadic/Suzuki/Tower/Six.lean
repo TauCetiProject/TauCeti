@@ -622,13 +622,10 @@ private theorem checkRange_table_5 :
 /-- Every point of the enumeration passes the check. -/
 private theorem checkPoint_table (j : Fin 715) :
     table.checkPoint relWords subgroupWords 2932 j = true := by
-  have h : ∀ c < 6,
-      table.checkRange relWords subgroupWords 2932 (128 * c) 128 = true := by
-    intro c hc
-    interval_cases c
-    exacts [checkRange_table_0, checkRange_table_1, checkRange_table_2, checkRange_table_3,
-      checkRange_table_4, checkRange_table_5]
-  exact table.checkRange_eq_true_iff.1 (h (j.val / 128) (by omega)) j (by omega) (by omega)
+  refine table.checkPoint_of_forall_checkRange (b := 128) (n := 6) (fun c hc ↦ ?_) (by omega) j
+  interval_cases c
+  exacts [checkRange_table_0, checkRange_table_1, checkRange_table_2, checkRange_table_3,
+    checkRange_table_4, checkRange_table_5]
 
 /-- The root of the enumeration is live. -/
 private theorem live_table_zero : table.live 0 = true := by
