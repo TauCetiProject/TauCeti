@@ -62,6 +62,7 @@ def upcrossings (g : ℝ → ℝ) (u T : ℝ) : Set ℝ :=
 variable {g : ℝ → ℝ} {u T T' t : ℝ}
 
 /-- The defining property of an upcrossing. -/
+@[simp]
 theorem mem_upcrossings :
     t ∈ upcrossings g u T ↔ t ∈ Icc 0 T ∧ g t = u ∧
       ∃ ε > 0, (∀ s ∈ Ioo (t - ε) t, g s < u) ∧ ∀ s ∈ Ioo t (t + ε), u < g s :=

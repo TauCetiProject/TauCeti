@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import TauCeti.Analysis.Calculus.Deriv.GridIncrements
 
 /-!
 # Bulinskaya's lemma
@@ -41,8 +41,8 @@ of `[0, 1]` has `f t ω = 1`.
 
 * `TauCeti.measure_exists_eq_and_hasDerivWithinAt_eq_zero`: Bulinskaya's lemma, with the
   tangency stated by `HasDerivWithinAt` and no hypothesis on the paths.
-* `TauCeti.measure_exists_eq_and_deriv_eq_zero`: Bulinskaya's lemma for paths differentiable at
-  the points of `[a, b]`, with the tangency stated by `deriv`.
+* `TauCeti.measure_exists_eq_and_deriv_eq_zero`: Bulinskaya's lemma for paths almost surely
+  differentiable at the points of `[a, b]`, with the tangency stated by `deriv`.
 
 ## References
 
@@ -59,63 +59,6 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- A point `t` of `[a, b]` lies less than one mesh width to the right of a point of the uniform
-grid with `n + 1` cells. -/
-private theorem exists_grid_point {a b t : ℝ} (hab : a < b) (ht : t ∈ Icc a b) (n : ℕ) :
-    ∃ k ∈ Finset.range (n + 2), a + k * ((b - a) / (n + 1)) ∈ Icc a t ∧
-      t - (a + k * ((b - a) / (n + 1))) < (b - a) / (n + 1) := by
-  have hn1 : (0 : ℝ) < n + 1 := by positivity
-  have hh0 : 0 < (b - a) / (n + 1) := div_pos (sub_pos.2 hab) hn1
-  have hta : 0 ≤ (t - a) / ((b - a) / (n + 1)) := div_nonneg (sub_nonneg.2 ht.1) hh0.le
-  have hk1 := (le_div_iff₀ hh0).1 (Nat.floor_le hta)
-  have hk2 := (div_lt_iff₀ hh0).1 (Nat.lt_floor_add_one ((t - a) / ((b - a) / (n + 1))))
-  have hkn : ⌊(t - a) / ((b - a) / (n + 1))⌋₊ ≤ n + 1 := by
-    refine Nat.floor_le_of_le ?_
-    rw [div_le_iff₀ hh0, Nat.cast_add, Nat.cast_one, mul_div_cancel₀ _ hn1.ne']
-    linarith [ht.2]
-  refine ⟨_, Finset.mem_range.2 (Nat.lt_succ_of_le hkn), ⟨?_, ?_⟩, ?_⟩
-  · have := mul_nonneg (Nat.cast_nonneg (α := ℝ) ⌊(t - a) / ((b - a) / (n + 1))⌋₊) hh0.le
-    linarith
-  · linarith
-  · linarith
-
-/-- If `g` has the value `u` and derivative `0` within `[a, b]` at a point of `[a, b]`, then on
-every sufficiently fine uniform grid of `[a, b]` some grid point has a value within `ρ` times the
-reciprocal of the number of cells of `u`. -/
-private theorem exists_forall_exists_abs_sub_le {g : ℝ → ℝ} {a b t u : ℝ} (ht : t ∈ Icc a b)
-    (hgt : g t = u) (hg : HasDerivWithinAt g 0 (Icc a b) t) {ρ : ℝ} (hρ : 0 < ρ) :
-    ∃ N : ℕ, ∀ n ≥ N, ∃ k ∈ Finset.range (n + 2),
-      |g (a + k * ((b - a) / (n + 1))) - u| ≤ ρ / (n + 1) := by
-  rcases (ht.1.trans ht.2).eq_or_lt with rfl | hab
-  · obtain rfl : t = a := le_antisymm ht.2 ht.1
-    exact ⟨0, fun n _ ↦ ⟨0, Finset.mem_range.2 (Nat.succ_pos _), by
-      simpa [hgt] using div_nonneg hρ.le (by positivity : (0 : ℝ) ≤ n + 1)⟩⟩
-  have hL : 0 < b - a := sub_pos.2 hab
-  -- Near `t` in `[a, b]`, `|g s - g t| ≤ ρ / (b - a) * |s - t|`.
-  obtain ⟨δ, hδ, hδg⟩ := Metric.mem_nhdsWithin_iff.1
-    ((hasDerivWithinAt_iff_isLittleO.1 hg).def (div_pos hρ hL))
-  obtain ⟨N, hN⟩ := exists_nat_gt ((b - a) / δ)
-  refine ⟨N, fun n hn ↦ ?_⟩
-  have hn1 : (0 : ℝ) < n + 1 := by positivity
-  have hhδ : (b - a) / (n + 1) < δ := by
-    rw [div_lt_iff₀ hδ] at hN
-    rw [div_lt_iff₀ hn1]
-    have hNn : (N : ℝ) ≤ n := by exact_mod_cast hn
-    nlinarith
-  obtain ⟨k, hk, hs, hts⟩ := exists_grid_point hab ht n
-  refine ⟨k, hk, ?_⟩
-  have hmem : a + k * ((b - a) / (n + 1)) ∈ Metric.ball t δ ∩ Icc a b :=
-    ⟨by rw [Metric.mem_ball, Real.dist_eq, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 hs.2)]
-        linarith, hs.1, hs.2.trans ht.2⟩
-  have hle : ‖g (a + k * ((b - a) / (n + 1))) - g t - (a + k * ((b - a) / (n + 1)) - t) • 0‖ ≤
-      ρ / (b - a) * ‖a + k * ((b - a) / (n + 1)) - t‖ := hδg hmem
-  rw [smul_zero, sub_zero, hgt, Real.norm_eq_abs, Real.norm_eq_abs,
-    abs_sub_comm _ t, abs_of_nonneg (sub_nonneg.2 hs.2)] at hle
-  refine hle.trans ?_
-  calc ρ / (b - a) * (t - (a + k * ((b - a) / (n + 1))))
-      ≤ ρ / (b - a) * ((b - a) / (n + 1)) := by gcongr
-    _ = ρ / (n + 1) := by field_simp
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {f : ℝ → Ω → ℝ} {a b : ℝ} {M : ℝ≥0∞}
 
@@ -159,7 +102,7 @@ private theorem measure_exists_eq_and_hasDerivWithinAt_le
   have hsub : {ω | ∃ t ∈ Icc a b, f t ω = u ∧
       HasDerivWithinAt (fun s ↦ f s ω) 0 (Icc a b) t} ⊆ ⋃ N, ⋂ n, ⋂ (_ : N ≤ n), A n := by
     rintro ω ⟨t, ht, htu, ht'⟩
-    obtain ⟨N, hN⟩ := exists_forall_exists_abs_sub_le ht htu ht' hρ
+    obtain ⟨N, hN⟩ := ht'.exists_forall_exists_grid_abs_sub_le ht htu hρ
     refine mem_iUnion.2 ⟨N, mem_iInter₂.2 fun n hn ↦ ?_⟩
     obtain ⟨k, hk, hle⟩ := hN n hn
     exact mem_iUnion₂.2 ⟨k, hk, hle⟩
@@ -189,16 +132,17 @@ theorem measure_exists_eq_and_hasDerivWithinAt_eq_zero
   exact le_antisymm (ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun ρ hρ ↦
     measure_exists_eq_and_hasDerivWithinAt_le hm hdens u hρ)) zero_le
 
-/-- **Bulinskaya's lemma** for differentiable paths: if the paths `s ↦ f s ω` are differentiable
-at the points of `[a, b]` and the laws of the `f t`, `t ∈ [a, b]`, are bounded by `M • volume`
-with `M < ∞`, then for every level `u` the set of `ω` for which some `t ∈ [a, b]` has `f t ω = u`
-and vanishing derivative of the path at `t` has measure zero. -/
+/-- **Bulinskaya's lemma** for almost surely differentiable paths: if almost every path
+`s ↦ f s ω` is differentiable at the points of `[a, b]` and the laws of the `f t`, `t ∈ [a, b]`,
+are bounded by `M • volume` with `M < ∞`, then for every level `u` the set of `ω` for which some
+`t ∈ [a, b]` has `f t ω = u` and vanishing derivative of the path at `t` has measure zero. -/
 theorem measure_exists_eq_and_deriv_eq_zero (hm : ∀ t ∈ Icc a b, AEMeasurable (f t) P)
-    (hd : ∀ ω, ∀ t ∈ Icc a b, DifferentiableAt ℝ (fun s ↦ f s ω) t) (hM : M ≠ ⊤)
+    (hd : ∀ᵐ ω ∂P, ∀ t ∈ Icc a b, DifferentiableAt ℝ (fun s ↦ f s ω) t) (hM : M ≠ ⊤)
     (hdens : ∀ t ∈ Icc a b, P.map (f t) ≤ M • volume) (u : ℝ) :
     P {ω | ∃ t ∈ Icc a b, f t ω = u ∧ deriv (fun s ↦ f s ω) t = 0} = 0 := by
-  refine measure_mono_null ?_ (measure_exists_eq_and_hasDerivWithinAt_eq_zero hm hM hdens u)
-  rintro ω ⟨t, ht, htu, ht'⟩
-  exact ⟨t, ht, htu, (ht' ▸ (hd ω t ht).hasDerivAt).hasDerivWithinAt⟩
+  refine measure_mono_null_ae ?_ (measure_exists_eq_and_hasDerivWithinAt_eq_zero hm hM hdens u)
+  filter_upwards [hd] with ω hω
+  rintro ⟨t, ht, htu, ht'⟩
+  exact ⟨t, ht, htu, (ht' ▸ (hω t ht).hasDerivAt).hasDerivWithinAt⟩
 
 end TauCeti
