@@ -99,47 +99,47 @@ variable {I I' : Type*}
 
 section Harmonic
 
-variable {K : Type*} [CommSemiring K]
+variable {K S : Type*} [CommSemiring K]
 
 /-- A polynomial `P` on `I × I'` is **termwise harmonic for the rows**, with the signs `ε` on the
-rows, if `∂² P / ∂ z a c ∂ z b c = 0` for every column `c` and all rows `a`, `b` of opposite signs.
-In characteristic zero this says that no monomial of `P` contains two variables of one column from
-rows of opposite signs. -/
-def IsRowTermwiseHarmonic (ε : I → Bool) (P : MvPolynomial (I × I') K) : Prop :=
+rows (valued in any type `S`), if `∂² P / ∂ z a c ∂ z b c = 0` for every column `c` and all rows
+`a`, `b` of opposite signs. In characteristic zero this says that no monomial of `P` contains two
+variables of one column from rows of opposite signs. -/
+def IsRowTermwiseHarmonic (ε : I → S) (P : MvPolynomial (I × I') K) : Prop :=
   ∀ a b, ε a ≠ ε b → ∀ c, pderiv (a, c) (pderiv (b, c) P) = 0
 
 /-- A polynomial `P` on `I × I'` is **termwise harmonic for the columns**, with the signs `ε'` on
-the columns, if `∂² P / ∂ z a c ∂ z a d = 0` for every row `a` and all columns `c`, `d` of opposite
-signs. -/
-def IsColTermwiseHarmonic (ε' : I' → Bool) (P : MvPolynomial (I × I') K) : Prop :=
+the columns (valued in any type `S`), if `∂² P / ∂ z a c ∂ z a d = 0` for every row `a` and all
+columns `c`, `d` of opposite signs. -/
+def IsColTermwiseHarmonic (ε' : I' → S) (P : MvPolynomial (I × I') K) : Prop :=
   ∀ c d, ε' c ≠ ε' d → ∀ a, pderiv (a, c) (pderiv (a, d) P) = 0
 
 /-- `TauCeti.IsRowTermwiseHarmonic` unfolded. -/
-theorem isRowTermwiseHarmonic_iff {ε : I → Bool} {P : MvPolynomial (I × I') K} :
+theorem isRowTermwiseHarmonic_iff {ε : I → S} {P : MvPolynomial (I × I') K} :
     IsRowTermwiseHarmonic ε P ↔ ∀ a b, ε a ≠ ε b → ∀ c, pderiv (a, c) (pderiv (b, c) P) = 0 :=
   Iff.rfl
 
 /-- `TauCeti.IsColTermwiseHarmonic` unfolded. -/
-theorem isColTermwiseHarmonic_iff {ε' : I' → Bool} {P : MvPolynomial (I × I') K} :
+theorem isColTermwiseHarmonic_iff {ε' : I' → S} {P : MvPolynomial (I × I') K} :
     IsColTermwiseHarmonic ε' P ↔ ∀ c d, ε' c ≠ ε' d → ∀ a, pderiv (a, c) (pderiv (a, d) P) = 0 :=
   Iff.rfl
 
 /-- For rows of a single sign, every polynomial is termwise harmonic for the rows. -/
 @[simp]
-theorem isRowTermwiseHarmonic_const (e : Bool) (P : MvPolynomial (I × I') K) :
+theorem isRowTermwiseHarmonic_const (e : S) (P : MvPolynomial (I × I') K) :
     IsRowTermwiseHarmonic (fun _ : I ↦ e) P :=
   fun _ _ h ↦ absurd rfl h
 
 /-- For columns of a single sign, every polynomial is termwise harmonic for the columns. -/
 @[simp]
-theorem isColTermwiseHarmonic_const (e : Bool) (P : MvPolynomial (I × I') K) :
+theorem isColTermwiseHarmonic_const (e : S) (P : MvPolynomial (I × I') K) :
     IsColTermwiseHarmonic (fun _ : I' ↦ e) P :=
   fun _ _ h ↦ absurd rfl h
 
 /-- **A criterion for termwise harmonicity for the rows.** A polynomial in the variables `V` is
 termwise harmonic for the rows if no two variables of `V` lie in one column and in rows of
 opposite signs. -/
-theorem isRowTermwiseHarmonic_of_mem_supported {ε : I → Bool} {V : Set (I × I')}
+theorem isRowTermwiseHarmonic_of_mem_supported {ε : I → S} {V : Set (I × I')}
     (hV : ∀ a b c, (a, c) ∈ V → (b, c) ∈ V → ε a = ε b) {P : MvPolynomial (I × I') K}
     (hP : P ∈ supported K V) : IsRowTermwiseHarmonic ε P := fun a b hab c ↦ by
   by_cases hb : (b, c) ∈ V
@@ -149,7 +149,7 @@ theorem isRowTermwiseHarmonic_of_mem_supported {ε : I → Bool} {V : Set (I × 
 /-- **A criterion for termwise harmonicity for the columns.** A polynomial in the variables `V`
 is termwise harmonic for the columns if no two variables of `V` lie in one row and in columns of
 opposite signs. -/
-theorem isColTermwiseHarmonic_of_mem_supported {ε' : I' → Bool} {V : Set (I × I')}
+theorem isColTermwiseHarmonic_of_mem_supported {ε' : I' → S} {V : Set (I × I')}
     (hV : ∀ a c d, (a, c) ∈ V → (a, d) ∈ V → ε' c = ε' d) {P : MvPolynomial (I × I') K}
     (hP : P ∈ supported K V) : IsColTermwiseHarmonic ε' P := fun c d hcd a ↦ by
   by_cases hd : (a, d) ∈ V
