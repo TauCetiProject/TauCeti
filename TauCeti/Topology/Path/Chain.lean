@@ -33,8 +33,10 @@ theorem exists_injective_path_of_chain {X : Type*} [TopologicalSpace X] {n : ℕ
   classical
   induction n with
   | zero =>
-    exact ⟨γ 0, hγ 0, by simp only [Fin.iUnion_univ_succ, Fin.iUnion_univ_zero,
-      union_empty]⟩
+    refine ⟨γ 0, hγ 0, ?_⟩
+    ext z
+    exact ⟨fun hz => mem_iUnion.mpr ⟨0, hz⟩,
+      fun hz => let ⟨i, hi⟩ := mem_iUnion.mp hz; Subsingleton.elim i 0 ▸ hi⟩
   | succ n ih =>
     obtain ⟨δ, hδ, hr⟩ := ih (fun i => c i.castSucc) (fun i => γ i.castSucc)
       (fun i => hγ i.castSucc) (fun i j hij => hmeet i.castSucc j.castSucc hij)
