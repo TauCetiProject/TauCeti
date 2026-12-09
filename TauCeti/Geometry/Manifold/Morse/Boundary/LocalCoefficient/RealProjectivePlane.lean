@@ -579,23 +579,25 @@ end OrientationTwist
 
 section Homology
 
-/-- A chain on the fibre of the double cover over a line is a combination of a unit vector `e`
-spanning the line and of its antipode. -/
-private theorem eq_single_add_single_fiberNeg {R : Type*} [Ring R] {x : ℙ ℝ (Fin 3 → ℝ)}
+/-- A linear map between the chains on two fibres of the double cover that sends each `[e]` to
+`s ([m(e)] + ε [t m(e)])`, for a map `m` of the fibres commuting with the antipode `t` and an `ε`
+with `ε² = 1`, sends a chain `v` to `s (c [m(e)] + ε c [t m(e)])`, where `c = v(e) + ε v(t e)`,
+for any point `e` of the fibre. -/
+private theorem apply_eq_smul_single_add_single_fiberNeg {R : Type*} [Ring R]
+    {x y : ℙ ℝ (Fin 3 → ℝ)}
+    (A : (sphereProjectivizationCover 2 ⁻¹' {x} →₀ R) →ₗ[R]
+      (sphereProjectivizationCover 2 ⁻¹' {y} →₀ R))
+    {μ : sphereProjectivizationCover 2 ⁻¹' {x} → sphereProjectivizationCover 2 ⁻¹' {y}}
+    (hμ : ∀ e, μ (fiberNeg e) = fiberNeg (μ e)) {s : ℤ} {ε : R} (hε : ε * ε = 1)
+    (hA : ∀ e r, A (Finsupp.single e r) =
+      s • (Finsupp.single (μ e) r + Finsupp.single (fiberNeg (μ e)) (ε * r)))
     (e : sphereProjectivizationCover 2 ⁻¹' {x}) (v : sphereProjectivizationCover 2 ⁻¹' {x} →₀ R) :
-    v = Finsupp.single e (v e) + Finsupp.single (fiberNeg e) (v (fiberNeg e)) := by
-  ext e'
-  rcases eq_or_eq_fiberNeg e e' with rfl | rfl
-  · simp [fiberNeg_ne e']
-  · simp [(fiberNeg_ne e).symm]
-
-/-- A combination of a unit vector and of its antipode vanishes only when both coefficients do. -/
-private theorem single_add_single_fiberNeg_eq_zero_iff {R : Type*} [Ring R]
-    {x : ℙ ℝ (Fin 3 → ℝ)} (e : sphereProjectivizationCover 2 ⁻¹' {x}) (a b : R) :
-    Finsupp.single e a + Finsupp.single (fiberNeg e) b = 0 ↔ a = 0 ∧ b = 0 := by
-  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ by simp [h.1, h.2]⟩
-  · simpa [Finsupp.single_apply, fiberNeg_ne e] using congrArg (· e) h
-  · simpa [Finsupp.single_apply, (fiberNeg_ne e).symm] using congrArg (· (fiberNeg e)) h
+    A v = s • (Finsupp.single (μ e) (v e + ε * v (fiberNeg e)) +
+      Finsupp.single (fiberNeg (μ e)) (ε * (v e + ε * v (fiberNeg e)))) := by
+  nth_rw 1 [eq_single_add_single_fiberNeg e v]
+  rw [map_add, hA, hA, hμ, fiberNeg_fiberNeg, ← smul_add, mul_add, ← mul_assoc, hε, one_mul,
+    Finsupp.single_add, Finsupp.single_add]
+  abel_nf
 
 variable (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
   (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) (R : Type*) [Ring R]
@@ -611,35 +613,34 @@ private theorem exists_twistedMorseBoundaryMap_eq_add_of_eq_two
     ∃ (μ : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →
         sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))}) (s : ℤ),
       (s = 1 ∨ s = -1) ∧ ∀ (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))})
-        (v : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R),
-        hX.twistedMorseBoundaryMap 𝔬
-            ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q v =
-          (s • (Finsupp.single (μ e) (v e + v (fiberNeg e)) +
-            Finsupp.single (fiberNeg (μ e)) (v e + v (fiberNeg e))) :
-              sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) := by
+        (v : ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R).obj
+          (FundamentalGroupoid.mk (p : ℙ ℝ (Fin 3 → ℝ)))),
+        (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R _
+            (hX.twistedMorseBoundaryMap 𝔬
+              ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q v) =
+          letI c := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R _
+            v
+          s • (Finsupp.single (μ e) (c e + c (fiberNeg e)) +
+            Finsupp.single (fiberNeg (μ e)) (c e + c (fiberNeg e))) := by
   obtain ⟨y, s, hs, h⟩ :=
     exists_twistedMorseBoundaryMap_single_of_eq_two_projectiveMomentFunction_real hX hXε hf 𝔬 R
       hp hq
-  set μ := (isCoveringMap_sphereProjectivizationCover 2).monodromy (hX.trajectoryPathClass y)
-  have hμ (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))}) :
-      μ (fiberNeg e) = fiberNeg (μ e) :=
-    monodromy_fiberNeg _ e
-  -- The fibres of the local system are modules of finitely supported functions only after
-  -- unfolding, so the component is computed as a map between those modules.
-  let A : (sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R) →ₗ[R]
-      (sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) :=
-    hX.twistedMorseBoundaryMap 𝔬
-      ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q
-  have hA (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))}) (r : R) :
-      A (Finsupp.single e r) = s • (Finsupp.single (μ e) r + Finsupp.single (fiberNeg (μ e)) r) :=
-    h e r
-  refine ⟨μ, s, hs, fun e v ↦ ?_⟩
-  suffices A v = s • (Finsupp.single (μ e) (v e + v (fiberNeg e)) +
-      Finsupp.single (fiberNeg (μ e)) (v e + v (fiberNeg e))) from this
-  nth_rw 1 [eq_single_add_single_fiberNeg e v]
-  rw [map_add, hA, hA, hμ, fiberNeg_fiberNeg, ← smul_add, Finsupp.single_add,
-    Finsupp.single_add]
-  abel_nf
+  set T := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R
+  refine ⟨(isCoveringMap_sphereProjectivizationCover 2).monodromy (hX.trajectoryPathClass y), s, hs,
+    fun e v ↦ ?_⟩
+  have := apply_eq_smul_single_add_single_fiberNeg (s := s) ((T _).toLinearMap ∘ₗ
+      hX.twistedMorseBoundaryMap 𝔬
+        ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q ∘ₗ
+      (T _).symm.toLinearMap) (monodromy_fiberNeg (hX.trajectoryPathClass y))
+    (mul_one 1) (fun e r ↦ ?_) e (T _ v)
+  · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      one_mul] using this
+  -- The fibres of the local system are the modules of finitely supported functions, so the
+  -- formula for a basis vector is read through the identity `T`.
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, IsCoveringMap.permutationLocalSystemObjEquiv_symm_apply,
+      IsCoveringMap.permutationLocalSystemObjEquiv_apply, one_mul]
+    exact h e r
 
 include hXε hf in
 /-- From the saddle to the minimum, the component of the Morse boundary with coefficients in the
@@ -652,35 +653,35 @@ private theorem exists_twistedMorseBoundaryMap_eq_sub_of_eq_one
     ∃ (μ : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →
         sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))}) (s : ℤ),
       (s = 1 ∨ s = -1) ∧ ∀ (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))})
-        (v : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R),
-        hX.twistedMorseBoundaryMap 𝔬
-            ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q v =
-          (s • (Finsupp.single (μ e) (v e - v (fiberNeg e)) -
-            Finsupp.single (fiberNeg (μ e)) (v e - v (fiberNeg e))) :
-              sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) := by
+        (v : ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R).obj
+          (FundamentalGroupoid.mk (p : ℙ ℝ (Fin 3 → ℝ)))),
+        (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R _
+            (hX.twistedMorseBoundaryMap 𝔬
+              ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q v) =
+          letI c := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R _
+            v
+          s • (Finsupp.single (μ e) (c e - c (fiberNeg e)) -
+            Finsupp.single (fiberNeg (μ e)) (c e - c (fiberNeg e))) := by
   obtain ⟨y, s, hs, h⟩ :=
     exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction_real hX hXε hf 𝔬 R
       hp hq
-  set μ := (isCoveringMap_sphereProjectivizationCover 2).monodromy (hX.trajectoryPathClass y)
-  have hμ (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))}) :
-      μ (fiberNeg e) = fiberNeg (μ e) :=
-    monodromy_fiberNeg _ e
-  -- The fibres of the local system are modules of finitely supported functions only after
-  -- unfolding, so the component is computed as a map between those modules.
-  let A : (sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R) →ₗ[R]
-      (sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) :=
-    hX.twistedMorseBoundaryMap 𝔬
-      ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q
-  have hA (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))}) (r : R) :
-      A (Finsupp.single e r) = s • (Finsupp.single (μ e) r - Finsupp.single (fiberNeg (μ e)) r) :=
-    h e r
-  refine ⟨μ, s, hs, fun e v ↦ ?_⟩
-  suffices A v = s • (Finsupp.single (μ e) (v e - v (fiberNeg e)) -
-      Finsupp.single (fiberNeg (μ e)) (v e - v (fiberNeg e))) from this
-  nth_rw 1 [eq_single_add_single_fiberNeg e v]
-  rw [map_add, hA, hA, hμ, fiberNeg_fiberNeg, ← smul_add, Finsupp.single_sub,
-    Finsupp.single_sub]
-  abel_nf
+  set T := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R
+  refine ⟨(isCoveringMap_sphereProjectivizationCover 2).monodromy (hX.trajectoryPathClass y), s, hs,
+    fun e v ↦ ?_⟩
+  have := apply_eq_smul_single_add_single_fiberNeg (s := s) ((T _).toLinearMap ∘ₗ
+      hX.twistedMorseBoundaryMap 𝔬
+        ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q ∘ₗ
+      (T _).symm.toLinearMap) (monodromy_fiberNeg (hX.trajectoryPathClass y))
+    (by rw [neg_one_mul, neg_neg])
+    (fun e r ↦ ?_) e (T _ v)
+  · simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
+      neg_one_mul, ← sub_eq_add_neg, Finsupp.single_neg] using this
+  -- As above, the formula for a basis vector is read through the identity `T`.
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.coe_toLinearMap, IsCoveringMap.permutationLocalSystemObjEquiv_symm_apply,
+      IsCoveringMap.permutationLocalSystemObjEquiv_apply, neg_one_mul, Finsupp.single_neg,
+      ← sub_eq_add_neg]
+    exact h e r
 
 /-- The only critical point of index `-n` of the moment function, for `-2 ≤ n ≤ 0`, with the
 hypotheses of `IsMorseSmale.twistedMorseComplexXEquivFiber` in cohomological degree `n`. -/
@@ -695,25 +696,10 @@ private theorem exists_morseIndex_eq_neg_and_forall_eq (hw : Function.Injective 
     exists_forall_eq_projectiveMomentFunction_real hw (k := (-n).toNat) (by omega)
   exact ⟨p, by omega, fun q hq ↦ congrArg Subtype.val (hpu ⟨q, by omega⟩)⟩
 
-/-- The fibre over a line of the permutation local system of the double cover is the module of
-finitely supported functions on the two unit vectors spanning the line. The two are equal by
-definition, but their module structures agree only after unfolding, so computations in the fibre
-pass through this equivalence. -/
-private noncomputable def permutationLocalSystemObjLinearEquiv (x : ℙ ℝ (Fin 3 → ℝ)) :
-    ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R).obj
-        (FundamentalGroupoid.mk x) ≃ₗ[R] (sphereProjectivizationCover 2 ⁻¹' {x} →₀ R) :=
-  LinearEquiv.refl R _
-
-private theorem permutationLocalSystemObjLinearEquiv_apply (x : ℙ ℝ (Fin 3 → ℝ))
-    (v : ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R).obj
-      (FundamentalGroupoid.mk x)) :
-    permutationLocalSystemObjLinearEquiv R x v = v :=
-  (rfl)
-
 /-- A point of the fibre of the double cover over a line. -/
 private theorem nonempty_fiber (x : ℙ ℝ (Fin 3 → ℝ)) :
     Nonempty (sphereProjectivizationCover 2 ⁻¹' {x}) :=
-  let ⟨v, hv⟩ := surjective_sphereProjectivizationCover 2 x
+  let ⟨v, hv⟩ := (isQuotientCoveringMap_sphereProjectivizationCover 2).surjective x
   ⟨⟨v, hv⟩⟩
 
 include hXε in
@@ -731,6 +717,7 @@ theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjecti
   have hw := isMorse_projectiveMomentFunction_iff.1 hf
   set h := hX.isMorseSmale_projectiveMomentFunction_real hw
   set L := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R
+  set T := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R
   obtain ⟨p, hp', hpu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -2) le_rfl (by norm_num)
   obtain ⟨q, hq', hqu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -1) (by norm_num)
     (by norm_num)
@@ -744,28 +731,22 @@ theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjecti
   refine ⟨(h.twistedMorseComplex hf 𝔬 L).homologyEquivOfIncomingDEqZero (by simp) (by simp)
       (h.twistedMorseComplexXEquivFiber hf 𝔬 L hp' hpu) hd
       (h.map_ker_d_twistedMorseComplexXEquivFiber (by norm_num) hp' hpu hq' hqu) ≪≫ₗ
-    LinearEquiv.ofBijective (Finsupp.lapply e ∘ₗ (LinearMap.ker _).subtype) ⟨?_, fun r ↦ ?_⟩⟩
-  · refine (injective_iff_map_eq_zero _).2 fun ⟨v, hv⟩ hv₀ ↦ Subtype.ext ?_
-    replace hv₀ : v e = 0 := hv₀
-    have hv' : (Finsupp.single (μ e) (v e + v (fiberNeg e)) +
-        Finsupp.single (fiberNeg (μ e)) (v e + v (fiberNeg e)) :
-          sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0 := by
-      have h₀ : (s • (Finsupp.single (μ e) (v e + v (fiberNeg e)) +
-          Finsupp.single (fiberNeg (μ e)) (v e + v (fiberNeg e))) :
-            sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0 :=
-        (hA e v).symm.trans (LinearMap.mem_ker.1 hv)
-      rcases hs with rfl | rfl
-      · simpa only [one_smul] using h₀
-      · simpa only [neg_smul, one_smul, neg_eq_zero] using h₀
-    have hv₁ : v (fiberNeg e) = 0 := by
-      simpa [hv₀] using ((single_add_single_fiberNeg_eq_zero_iff (μ e) _ _).1 hv').1
-    exact (eq_single_add_single_fiberNeg e v).trans (by simp [hv₀, hv₁])
-  · refine ⟨⟨(Finsupp.single e r + Finsupp.single (fiberNeg e) (-r) :
-      sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R), ?_⟩, ?_⟩
-    · refine LinearMap.mem_ker.2 ((hA e _).trans
-        (?_ : (_ : sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0))
-      simp [fiberNeg_ne e, (fiberNeg_ne e).symm]
-    · simp [(fiberNeg_ne e).symm]
+    LinearEquiv.ofBijective (Finsupp.lapply e ∘ₗ (T _).toLinearMap ∘ₗ (LinearMap.ker _).subtype)
+      ⟨?_, fun r ↦ ?_⟩⟩
+  · refine (injective_iff_map_eq_zero _).2 fun ⟨v, hv⟩ hv₀ ↦
+      Subtype.ext ((T _).map_eq_zero_iff.1 ?_)
+    simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
+      Finsupp.lapply_apply] at hv₀
+    have hv' := (hA e v).symm.trans ((T _).map_eq_zero_iff.2 (LinearMap.mem_ker.1 hv))
+    rw [(Int.isUnit_iff.2 hs).smul_eq_zero, hv₀, zero_add,
+      single_add_single_fiberNeg_eq_zero_iff] at hv'
+    rw [eq_single_add_single_fiberNeg e (T _ v), hv₀, hv'.1, Finsupp.single_zero,
+      Finsupp.single_zero, add_zero]
+  · refine ⟨⟨(T _).symm (Finsupp.single e r + Finsupp.single (fiberNeg e) (-r)),
+      LinearMap.mem_ker.2 ((T _).map_eq_zero_iff.1 ?_)⟩, ?_⟩
+    · rw [hA e, LinearEquiv.apply_symm_apply]
+      simp [fiberNeg_ne e, ne_fiberNeg e]
+    · simp [ne_fiberNeg e]
 
 include hXε in
 /-- **The Morse homology of `ℝℙ²` with coefficients in its double cover vanishes in degree `1`.**
@@ -783,6 +764,7 @@ theorem isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover 
   have hw := isMorse_projectiveMomentFunction_iff.1 hf
   set h := hX.isMorseSmale_projectiveMomentFunction_real hw
   set L := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R
+  set T := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R
   obtain ⟨p, hp', hpu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -2) le_rfl (by norm_num)
   obtain ⟨q, hq', hqu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -1) (by norm_num)
     (by norm_num)
@@ -800,30 +782,18 @@ theorem isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover 
         (h.twistedMorseComplexXEquivFiber hf 𝔬 L hq' hqu).injective ?_))
   rw [h.map_range_d_twistedMorseComplexXEquivFiber (by norm_num) hp' hpu hq' hqu,
     h.map_ker_d_twistedMorseComplexXEquivFiber (by norm_num) hq' hqu hr' hru]
-  refine Submodule.ext fun (v : sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) ↦
-    ⟨fun ⟨x, hx⟩ ↦ LinearMap.mem_ker.2 ?_, fun hv ↦ ?_⟩
-  · rw [← hx, hA e x]
-    refine (hB (μ e) _).trans
-      (?_ : (_ : sphereProjectivizationCover 2 ⁻¹' {(r : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0)
-    simp [fiberNeg_ne (μ e), (fiberNeg_ne (μ e)).symm]
-  · have h₀ : (s' • (Finsupp.single (ν (μ e)) (v (μ e) - v (fiberNeg (μ e))) -
-        Finsupp.single (fiberNeg (ν (μ e))) (v (μ e) - v (fiberNeg (μ e)))) :
-          sphereProjectivizationCover 2 ⁻¹' {(r : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0 :=
-      (hB (μ e) v).symm.trans (LinearMap.mem_ker.1 hv)
-    have hvu : v (fiberNeg (μ e)) = v (μ e) := by
-      have h₁ : (Finsupp.single (ν (μ e)) (v (μ e) - v (fiberNeg (μ e))) -
-          Finsupp.single (fiberNeg (ν (μ e))) (v (μ e) - v (fiberNeg (μ e))) :
-            sphereProjectivizationCover 2 ⁻¹' {(r : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0 := by
-        rcases hs' with rfl | rfl
-        · simpa only [one_smul] using h₀
-        · simpa only [neg_smul, one_smul, neg_eq_zero] using h₀
-      rw [sub_eq_add_neg, ← Finsupp.single_neg, single_add_single_fiberNeg_eq_zero_iff] at h₁
-      exact (sub_eq_zero.1 h₁.1).symm
-    refine ⟨(Finsupp.single e ((s : R) * v (μ e)) :
-      sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R), ?_⟩
-    refine (hA e _).trans ((?_ : (_ : sphereProjectivizationCover 2 ⁻¹'
-      {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = _).trans (eq_single_add_single_fiberNeg (μ e) v).symm)
-    rcases hs with rfl | rfl <;> simp [(fiberNeg_ne e).symm, hvu]
+  refine Submodule.ext fun v ↦ ⟨fun ⟨x, hx⟩ ↦ LinearMap.mem_ker.2 ?_, fun hv ↦ ?_⟩
+  · refine (T _).map_eq_zero_iff.1 ?_
+    rw [hB (μ e), ← hx, hA e x]
+    simp [fiberNeg_ne (μ e), ne_fiberNeg (μ e)]
+  · have h₀ := (hB (μ e) v).symm.trans ((T _).map_eq_zero_iff.2 (LinearMap.mem_ker.1 hv))
+    rw [(Int.isUnit_iff.2 hs').smul_eq_zero, sub_eq_add_neg, ← Finsupp.single_neg,
+      single_add_single_fiberNeg_eq_zero_iff] at h₀
+    have hvu : T _ v (fiberNeg (μ e)) = T _ v (μ e) := (sub_eq_zero.1 h₀.1).symm
+    refine ⟨(T _).symm (Finsupp.single e ((s : R) * T _ v (μ e))), (T _).injective ?_⟩
+    rw [hA e, LinearEquiv.apply_symm_apply]
+    refine Eq.trans ?_ (eq_single_add_single_fiberNeg (μ e) (T _ v)).symm
+    rcases hs with rfl | rfl <;> simp [ne_fiberNeg e, hvu]
 
 include hXε in
 /-- **The Morse homology of `ℝℙ²` with coefficients in its double cover is `R` in degree `0`.**
@@ -840,6 +810,7 @@ theorem nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectiviz
   have hw := isMorse_projectiveMomentFunction_iff.1 hf
   set h := hX.isMorseSmale_projectiveMomentFunction_real hw
   set L := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R
+  set T := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystemObjEquiv R
   obtain ⟨p, hp', hpu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -1) (by norm_num)
     (by norm_num)
   obtain ⟨q, hq', hqu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := 0) (by norm_num) le_rfl
@@ -855,14 +826,13 @@ theorem nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectiviz
   have hε : Function.Surjective ε := fun c ↦ ⟨Finsupp.single (μ e) c, by simp [ε]⟩
   -- The image of the differential into the minimum is the kernel of the augmentation.
   have hrange : (LinearMap.range ((h.twistedMorseComplex hf 𝔬 L).d (-1) 0).hom).map
-      ((h.twistedMorseComplexXEquivFiber hf 𝔬 L hq' hqu).trans
-        (permutationLocalSystemObjLinearEquiv R q) : _ →ₗ[R] _) = LinearMap.ker ε := by
+      ((h.twistedMorseComplexXEquivFiber hf 𝔬 L hq' hqu).trans (T _) : _ →ₗ[R] _) =
+        LinearMap.ker ε := by
     rw [LinearEquiv.coe_trans, Submodule.map_comp,
       h.map_range_d_twistedMorseComplexXEquivFiber (by norm_num) hp' hpu hq' hqu]
     ext v
     refine ⟨fun ⟨_, ⟨x, hx⟩, hxv⟩ ↦ LinearMap.mem_ker.2 ?_, fun hv ↦ ?_⟩
-    · rw [← hxv, ← hx, LinearEquiv.coe_toLinearMap, permutationLocalSystemObjLinearEquiv_apply,
-        hB e x]
+    · rw [← hxv, ← hx, LinearEquiv.coe_toLinearMap, hB e x]
       simp only [ε, map_zsmul, map_sub, Finsupp.linearCombination_single, smul_eq_mul, mul_one,
         sub_self, smul_zero]
     · have hv' : v (fiberNeg (μ e)) = -v (μ e) := by
@@ -870,11 +840,9 @@ theorem nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectiviz
         rw [eq_single_add_single_fiberNeg (μ e) v] at h₀
         simp only [ε, map_add, Finsupp.linearCombination_single, smul_eq_mul, mul_one] at h₀
         exact eq_neg_of_add_eq_zero_right h₀
-      refine ⟨_, ⟨(Finsupp.single e ((s : R) * v (μ e)) :
-        sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R), rfl⟩, ?_⟩
-      rw [LinearEquiv.coe_toLinearMap, permutationLocalSystemObjLinearEquiv_apply, hB e]
-      refine (?_ : (_ : sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = _).trans
-        (eq_single_add_single_fiberNeg (μ e) v).symm
+      refine ⟨_, ⟨(T _).symm (Finsupp.single e ((s : R) * v (μ e))), rfl⟩, ?_⟩
+      rw [LinearEquiv.coe_toLinearMap, hB e, LinearEquiv.apply_symm_apply]
+      refine Eq.trans ?_ (eq_single_add_single_fiberNeg (μ e) v).symm
       rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne (fiberNeg_ne e), sub_zero, hv',
         Finsupp.single_neg, ← sub_eq_add_neg]
       rcases hs with rfl | rfl <;> simp [sub_eq_add_neg]

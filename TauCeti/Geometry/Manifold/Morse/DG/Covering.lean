@@ -17,7 +17,7 @@ adapted pseudo-gradient, and let `S` be a twisting chain system on its trajector
 each trajectory between critical points of consecutive index its sign. Evaluate its Barraud–Cornea
 cocycle into the Moore loops of `M` itself through a map `θ : M → M` homotopic to the identity and
 sending every critical point to `y₀`, such as the collapse of a tree through the critical points
-followed by a homotopy inverse. For a covering map `p : E → M`, the coefficients of the fibration
+followed by a homotopy inverse. For a covering map `p : Z → M`, the coefficients of the fibration
 theorem of Barraud, Damian, Humilière and Oancea are the chains `C_*(F')` on the fibre over `y₀` of
 the Moore-path replacement of `p` (`TauCeti.fibrationLocalSystem`). This file shows that the DG
 Morse homology `H_*(M; C_*(F'))` is the Morse homology of `f` with coefficients in the permutation
@@ -94,7 +94,7 @@ include hS H in
 /-- **DG Morse homology with coefficients in the fibre chains of a covering is Morse homology with
 coefficients in its permutation local system.** Under the Morse–Smale condition, let `S` give each
 trajectory between critical points of consecutive index its sign, with its Barraud–Cornea cocycle
-evaluated through a map `θ : M → M` homotopic to the identity. For a covering map `p : E → M` of
+evaluated through a map `θ : M → M` homotopic to the identity. For a covering map `p : Z → M` of
 the connected manifold `M`, the DG Morse homology with coefficients in the chains `C_*(F')` on the
 fibre of the Moore-path replacement of `p` is, in every degree, the homology of the Morse complex
 with coefficients in the permutation local system of `p`. -/

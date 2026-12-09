@@ -38,6 +38,9 @@ vectors on the other coordinate lines and negates those on its own.
   quotient covering of the antipodal action of `ℤˣ`.
 * `TauCeti.RealProjectiveSpace.eq_or_eq_fiberNeg`: its fibre over a line is a unit vector and its
   antipode.
+* `TauCeti.RealProjectiveSpace.eq_single_add_single_fiberNeg`,
+  `TauCeti.RealProjectiveSpace.single_add_single_fiberNeg_eq_zero_iff`: a chain on that fibre is
+  a combination of a unit vector and its antipode, with unique coefficients.
 * `TauCeti.RealProjectiveSpace.monodromy_fiberNeg`: its monodromy commutes with the antipode.
 * `TauCeti.RealProjectiveSpace.sphereReflection_eq_self_of_ne`,
   `TauCeti.RealProjectiveSpace.sphereReflection_eq_neg`: the sphere reflection on the unit vectors
@@ -122,25 +125,15 @@ theorem fiberNeg_eq_neg_one_smul {x : ℙ ℝ (Fin (n + 1) → ℝ)}
     fiberNeg e = (-1 : ℤˣ) • e :=
   Subtype.ext (by simp)
 
-variable (n) in
-/-- The double cover is surjective: every line is spanned by a unit vector. -/
-theorem surjective_sphereProjectivizationCover : Surjective (sphereProjectivizationCover n) := by
-  rw [coe_sphereProjectivizationCover]
-  exact (homeomorphProjectivization n).surjective.comp (mk_surjective n)
-
 /-- The antipode moves every point of a fibre of the double cover. -/
 theorem fiberNeg_ne {x : ℙ ℝ (Fin (n + 1) → ℝ)} (e : sphereProjectivizationCover n ⁻¹' {x}) :
-    fiberNeg e ≠ e := by
-  intro h
-  set w : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1 := e.val
-  have hw : -w = w := (coe_fiberNeg e).symm.trans (congrArg Subtype.val h)
-  have hv : -(w : EuclideanSpace ℝ (Fin (n + 1))) = w := by
-    rw [← coe_neg_sphere, hw]
-  have h2 : (2 : ℝ) • (w : EuclideanSpace ℝ (Fin (n + 1))) = 0 := by
-    rw [two_smul]
-    nth_rw 1 [← hv]
-    exact neg_add_cancel _
-  exact ne_zero_of_mem_unit_sphere w ((smul_eq_zero.1 h2).resolve_left two_ne_zero)
+    fiberNeg e ≠ e :=
+  fun h ↦ ne_neg_of_mem_unit_sphere ℝ e.val (congrArg Subtype.val h).symm
+
+/-- No point of a fibre of the double cover is its own antipode. -/
+theorem ne_fiberNeg {x : ℙ ℝ (Fin (n + 1) → ℝ)} (e : sphereProjectivizationCover n ⁻¹' {x}) :
+    e ≠ fiberNeg e :=
+  (fiberNeg_ne e).symm
 
 /-- **The fibre of the double cover is a unit vector and its antipode**: every point of the fibre
 over a line is `e` or `-e`, for any point `e` of that fibre. -/
@@ -156,6 +149,24 @@ theorem eq_or_eq_fiberNeg {x : ℙ ℝ (Fin (n + 1) → ℝ)}
     refine Or.inr (Subtype.ext (h.symm.trans ?_))
     rw [fiberNeg_eq_neg_one_smul]
     rfl
+
+/-- A chain on the fibre of the double cover over a line is a combination of a unit vector `e`
+spanning the line and of its antipode. -/
+theorem eq_single_add_single_fiberNeg {R : Type*} [AddCommMonoid R] {x : ℙ ℝ (Fin (n + 1) → ℝ)}
+    (e : sphereProjectivizationCover n ⁻¹' {x}) (v : sphereProjectivizationCover n ⁻¹' {x} →₀ R) :
+    v = Finsupp.single e (v e) + Finsupp.single (fiberNeg e) (v (fiberNeg e)) := by
+  ext e'
+  rcases eq_or_eq_fiberNeg e e' with rfl | rfl
+  · simp [fiberNeg_ne e']
+  · simp [ne_fiberNeg e]
+
+/-- A combination of a unit vector and of its antipode vanishes only when both coefficients do. -/
+theorem single_add_single_fiberNeg_eq_zero_iff {R : Type*} [AddCommMonoid R]
+    {x : ℙ ℝ (Fin (n + 1) → ℝ)} (e : sphereProjectivizationCover n ⁻¹' {x}) (a b : R) :
+    Finsupp.single e a + Finsupp.single (fiberNeg e) b = 0 ↔ a = 0 ∧ b = 0 := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ by simp [h.1, h.2]⟩
+  · simpa [Finsupp.single_apply, fiberNeg_ne e] using congrArg (· e) h
+  · simpa [Finsupp.single_apply, ne_fiberNeg e] using congrArg (· (fiberNeg e)) h
 
 /-- **Monodromy of the double cover commutes with the antipode**: the lift of a path from `-v` is
 the negative of its lift from `v`. This is `IsQuotientCoveringMap.monodromy_smul` for `-1 : ℤˣ`. -/

@@ -60,11 +60,12 @@ vanishes in all other degrees, over any commutative ring `R`
 `nonempty_linearEquiv_homology_neg_two_fibrationLocalSystem_sphereProjectivizationCover`,
 `isZero_homology_fibrationLocalSystem_sphereProjectivizationCover`). Through the
 grading `C^{-n} = C_n` this is the homology of the total space `S²` of the cover, as the fibration
-theorem `H_*(B; C_*(F')) ≅ H_*(E)` predicts, and not the homology `ℤ, ℤ/2, 0` of `ℝℙ²` or
-`R², R², R²` that trivial actions on the fibre would give. The DG Morse homology is the Morse
-homology with coefficients in the permutation local system of the cover
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseComplexCoveringHomologyIso`),
-whose differentials are `±(1 + t)` out of the maximum and `±(1 - t)` out of the saddle, `t` the
+theorem `H_*(B; C_*(F')) ≅ H_*(E)` predicts. Over `ℤ` it is neither the homology `ℤ, ℤ/2, 0` of
+`ℝℙ²` nor the homology `ℤ², (ℤ/2)², 0` that trivial actions on the fibre would give, in degrees
+`0, -1, -2`. The DG Morse homology is the Morse homology with coefficients in the permutation
+local system of the cover
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseComplexCoveringHomologyIso`), whose
+differentials are `±(1 + t)` out of the maximum and `±(1 - t)` out of the saddle, `t` the
 antipode of the fibres
 (`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.RealProjectivePlane`).
 

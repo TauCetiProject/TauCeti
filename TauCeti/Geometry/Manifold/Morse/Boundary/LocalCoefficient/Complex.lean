@@ -47,7 +47,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   and the part of a chain in a given degree.
 * `projective_twistedMorseComplex_X`: its terms are projective when the fibres of `L` are.
 * `twistedMorseComplexXEquivFiber`: the term at the only critical point of an index is the fibre
-  of `L` there.
+  of `L` there, with inverse `twistedMorseComplexXEquivFiber_symm_apply`.
 * `twistedMorseComplexMap`, `twistedMorseComplexIso`: the cochain map of a morphism of local
   systems, and the isomorphism of an isomorphism.
 
@@ -325,6 +325,19 @@ theorem twistedMorseComplexXEquivFiber_apply {n : ℤ} {p : criticalPoints 𝓘(
     h.twistedMorseComplexXEquivFiber hf 𝔬 L hp huniq x =
       h.twistedMorseComplexToChains hf 𝔬 L n x p :=
   (rfl)
+
+/-- The inverse of the identification of the term of degree `n` with the fibre at the only critical
+point `p` of Morse index `-n` sends `a` to the chain with value `a` at `p`. -/
+@[simp]
+theorem twistedMorseComplexXEquivFiber_symm_apply [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
+    {n : ℤ} {p : criticalPoints 𝓘(ℝ, E) f} (hp : (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) = -n)
+    (huniq : ∀ q : criticalPoints 𝓘(ℝ, E) f, (manifoldMorseIndex 𝓘(ℝ, E) f q : ℤ) = -n → q = p)
+    (a : L.obj (FundamentalGroupoid.mk (p : M))) :
+    (h.twistedMorseComplexXEquivFiber hf 𝔬 L hp huniq).symm a =
+      h.twistedMorseComplexOfChains hf 𝔬 L n (Pi.single p a) := by
+  rw [LinearEquiv.symm_apply_eq, twistedMorseComplexXEquivFiber_apply,
+    h.twistedMorseComplexToChains_ofChains, homogeneousComponent_twistedMorseGrading_apply]
+  simp [hp]
 
 /-- **The differential between two critical points alone in their indices.** If `p` is the only
 critical point of Morse index `-n` and `q` the only one of index `-n'`, with `n + 1 = n'`, then
