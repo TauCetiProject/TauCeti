@@ -35,12 +35,16 @@ this file supplies that argument, degree by degree, on the chain carriers:
   (`TauCeti.mem_ker_iff_forall_exists_completedMonomialComponent`), and a boundary exactly when
   its component of degree `a + r` is the boundary of a polynomial chain of degree `a`, for every
   `a` (`TauCeti.mem_range_iff_forall_exists_completedMonomialComponent`).
+* **Boundaries are detected in the completion.** A homogeneous polynomial chain is a boundary
+  exactly when its image is a completed boundary
+  (`TauCeti.coe_polynomial_finsupp_mem_range_iff`), and then it is the boundary of a homogeneous
+  polynomial chain (`TauCeti.exists_mem_monomialGradedPiece_eq_of_coe_mem_range`).
 * **Completed homology is a product.** The homology of `dc` is, as an `S`-module, the product over
-  all degrees `a` of the degree-`a` pieces of the homology of `d`
-  (`TauCeti.completedMonomialHomologyEquivPi`): the degree-`a` entry of the class of a completed
-  cycle is the class of the polynomial cycle which is its degree-`a` component
-  (`TauCeti.completedMonomialHomologyEquivPi_homologyπ`). When `U` lowers every degree by `δ`,
-  `U` acts on the product by moving the entry of degree `a + δ` to degree `a`
+  all degrees `a` of the degree-`a` pieces of the homology of `d`, graded by the classes of the
+  polynomial cycles of each degree (`TauCeti.completedMonomialHomologyEquivPi`): the degree-`a`
+  entry of the class of a completed cycle is the class of the polynomial cycle which is its
+  degree-`a` component (`TauCeti.completedMonomialHomologyEquivPi_homologyπ`). When `U` lowers
+  every degree by `δ`, `U` acts on the product by moving the entry of degree `a + δ` to degree `a`
   (`TauCeti.coe_completedMonomialHomologyEquivPi_X_smul`).
 
 No equality of the completion of the homology of `d` with the homology of the completion is assumed;
@@ -58,6 +62,8 @@ chain a polynomial chain (`TauCeti.exists_mem_monomialGradedPiece_coe_eq`).
   degree.
 * `TauCeti.mem_range_iff_forall_exists_completedMonomialComponent`: completed boundaries, degree
   by degree.
+* `TauCeti.coe_polynomial_finsupp_mem_range_iff`: a homogeneous polynomial chain is a boundary
+  exactly when its image is a completed boundary.
 * `TauCeti.completedMonomialHomologyEquivPi_homologyπ`: the product decomposition on classes of
   cycles.
 * `TauCeti.coe_completedMonomialHomologyEquivPi_X_smul`: the action of `U` on the product.
@@ -139,6 +145,34 @@ theorem mem_range_iff_forall_exists_completedMonomialComponent {c : σ → S⟦X
     rw [hy, completedMonomialComponent_eq_self_iff]
     exact completedMonomialComponent_mem _ _
 
+include hext hcomp hfin in
+/-- **Completed boundaries of polynomial chains are polynomial boundaries.** For a completion `dc`
+of `d`, a polynomial chain of degree `a + r` whose image in the completion is a completed boundary
+is the boundary of a polynomial chain of degree `a`. -/
+theorem exists_mem_monomialGradedPiece_eq_of_coe_mem_range {a : ι} {p : σ →₀ Polynomial S}
+    (hp : p ∈ monomialGradedPiece S deg (a + r))
+    (h : (fun x => (p x : S⟦X⟧)) ∈ LinearMap.range dc) :
+    ∃ y ∈ monomialGradedPiece S deg a, d y = p := by
+  obtain ⟨y, hy, hdy⟩ :=
+    (mem_range_iff_forall_exists_completedMonomialComponent hext hcomp hfin).mp h a
+  refine ⟨y, hy, coe_polynomial_finsupp_injective ?_⟩
+  beta_reduce
+  rw [hdy, completedMonomialComponent_eq_self_iff]
+  exact coe_mem_completedMonomialGradedPiece_iff.mpr hp
+
+include hext hcomp hfin in
+/-- **The completion detects boundaries.** For a completion `dc` of `d`, a homogeneous polynomial
+chain is a boundary exactly when its image in the completion is a completed boundary. -/
+theorem coe_polynomial_finsupp_mem_range_iff {a : ι} {p : σ →₀ Polynomial S}
+    (hp : p ∈ monomialGradedPiece S deg a) :
+    (fun x => (p x : S⟦X⟧)) ∈ LinearMap.range dc ↔ p ∈ LinearMap.range d := by
+  refine ⟨fun h => ?_, ?_⟩
+  · rw [← sub_add_cancel a r] at hp
+    obtain ⟨y, -, rfl⟩ := exists_mem_monomialGradedPiece_eq_of_coe_mem_range hext hcomp hfin hp h
+    exact LinearMap.mem_range_self d y
+  · rintro ⟨y, rfl⟩
+    exact ⟨_, hext y⟩
+
 /-! ### Completed homology is the product of the graded pieces -/
 
 /-- The polynomial chain of degree `a` which is the degree-`a` component of a completed chain. -/
@@ -181,29 +215,28 @@ private theorem componentChain_mem_ker (a : ι) (z : LinearMap.ker dc) :
   rw [← hext, coe_componentChain, ← hcomp, LinearMap.mem_ker.mp z.property, map_zero,
     coe_polynomial_finsupp_zero]
 
-variable {G : InternalGrading S (σ →₀ Polynomial S) ι}
-  (hG : ∀ a, G.piece a = monomialGradedPiece S deg a)
-  (hhom : LinearMap.IsHomogeneous d G.piece G.piece r) (hd : d ∘ₗ d = 0)
+variable {hd : d ∘ₗ d = 0} {K : InternalGrading S (d.homology hd) ι}
+  (hK : ∀ a y, y ∈ K.piece a ↔
+    ∃ z : LinearMap.ker d, (z : σ →₀ Polynomial S) ∈ monomialGradedPiece S deg a ∧
+      d.homologyπ hd z = y)
 
 /-- The class of the degree-`a` component of a completed cycle, in the degree-`a` piece of the
 homology of `d`. -/
-private noncomputable def homologyComponent (a : ι) :
-    LinearMap.ker dc →ₗ[S] (G.homology hhom hd).piece a :=
+private noncomputable def homologyComponent (a : ι) : LinearMap.ker dc →ₗ[S] K.piece a :=
   LinearMap.codRestrict _
     ((d.homologyπ hd).restrictScalars S ∘ₗ
       ((componentChain hfin a ∘ₗ (LinearMap.ker dc).subtype.restrictScalars S).codRestrict
         ((LinearMap.ker d).restrictScalars S) (componentChain_mem_ker hext hcomp hfin a)))
-    fun z => (G.mem_homology_piece_iff hhom hd).mpr
-      ⟨_, by rw [hG]; exact componentChain_mem hfin a (z : σ → S⟦X⟧), rfl⟩
+    fun z => (hK a _).mpr ⟨_, componentChain_mem hfin a (z : σ → S⟦X⟧), rfl⟩
 
 private theorem coe_homologyComponent_apply (a : ι) (z : LinearMap.ker dc) :
-    (homologyComponent hext hcomp hfin hG hhom hd a z : d.homology hd) =
+    (homologyComponent hext hcomp hfin hK a z : d.homology hd) =
       d.homologyπ hd ⟨componentChain hfin a z, componentChain_mem_ker hext hcomp hfin a z⟩ :=
   (rfl)
 
 /-- A completed cycle is a boundary exactly when the classes of all its components vanish. -/
 private theorem forall_homologyComponent_eq_zero_iff (z : LinearMap.ker dc) :
-    (∀ a, homologyComponent hext hcomp hfin hG hhom hd a z = 0) ↔
+    (∀ a, homologyComponent hext hcomp hfin hK a z = 0) ↔
       (z : σ → S⟦X⟧) ∈ LinearMap.range dc := by
   refine ⟨fun h => mem_range_of_forall_exists hext hcomp fun a => ?_, fun h a => ?_⟩
   · -- The component of degree `a + r` is the boundary of some polynomial chain.
@@ -223,36 +256,34 @@ private theorem forall_homologyComponent_eq_zero_iff (z : LinearMap.ker dc) :
 /-- The map from the homology of the completion to the product of the graded pieces of the homology
 of `d`. -/
 private noncomputable def completedMonomialHomologyToPi (hdc : dc ∘ₗ dc = 0) :
-    dc.homology hdc →ₗ[S] ∀ a, (G.homology hhom hd).piece a :=
+    dc.homology hdc →ₗ[S] ∀ a, K.piece a :=
   (dc.boundariesInKer.restrictScalars S).liftQ
-      (LinearMap.pi (homologyComponent hext hcomp hfin hG hhom hd)) (fun z hz => by
+      (LinearMap.pi (homologyComponent hext hcomp hfin hK)) (fun z hz => by
         rw [LinearMap.mem_ker]
         exact funext
-          ((forall_homologyComponent_eq_zero_iff hext hcomp hfin hG hhom hd z).mpr hz)) ∘ₗ
+          ((forall_homologyComponent_eq_zero_iff hext hcomp hfin hK z).mpr hz)) ∘ₗ
     (Submodule.Quotient.restrictScalarsEquiv S dc.boundariesInKer).symm.toLinearMap
 
 private theorem completedMonomialHomologyToPi_homologyπ (hdc : dc ∘ₗ dc = 0)
     (z : LinearMap.ker dc) :
-    completedMonomialHomologyToPi hext hcomp hfin hG hhom hd hdc (dc.homologyπ hdc z) =
-      fun a => homologyComponent hext hcomp hfin hG hhom hd a z := by
+    completedMonomialHomologyToPi hext hcomp hfin hK hdc (dc.homologyπ hdc z) =
+      fun a => homologyComponent hext hcomp hfin hK a z := by
   simp only [completedMonomialHomologyToPi, LinearMap.coe_comp, Function.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearMap.homologyπ_apply,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply]
   exact funext fun a => LinearMap.pi_apply _ _ _
 
 private theorem completedMonomialHomologyToPi_bijective (hdc : dc ∘ₗ dc = 0) :
-    Function.Bijective (completedMonomialHomologyToPi hext hcomp hfin hG hhom hd hdc) := by
+    Function.Bijective (completedMonomialHomologyToPi hext hcomp hfin hK hdc) := by
   refine ⟨(injective_iff_map_eq_zero _).mpr fun y hy => ?_, fun F => ?_⟩
   · -- A class whose graded parts all vanish is the class of a completed boundary.
     obtain ⟨z, rfl⟩ := LinearMap.homologyπ_surjective _ _ y
     rw [completedMonomialHomologyToPi_homologyπ] at hy
     rw [LinearMap.homologyπ_eq_zero_iff]
-    exact (forall_homologyComponent_eq_zero_iff hext hcomp hfin hG hhom hd z).mp
+    exact (forall_homologyComponent_eq_zero_iff hext hcomp hfin hK z).mp
       fun a => congr_fun hy a
   · -- Represent each graded class by a homogeneous polynomial cycle and assemble their images.
-    choose z hz hzF using fun a =>
-      (G.mem_homology_piece_iff hhom hd).mp (F a).property
-    simp only [hG] at hz
+    choose z hz hzF using fun a => (hK a _).mp (F a).property
     obtain ⟨c, hc⟩ := exists_forall_completedMonomialComponent_eq (R := S) (deg := deg) fun a =>
       ⟨fun x => ((z a : σ →₀ Polynomial S) x : S⟦X⟧),
         coe_mem_completedMonomialGradedPiece_iff.mpr (hz a)⟩
@@ -268,24 +299,25 @@ private theorem completedMonomialHomologyToPi_bijective (hdc : dc ∘ₗ dc = 0)
     exact componentChain_eq hfin (hc a).symm
 
 /-- **The homology of a completion is the product of the graded pieces of the homology.** Let
-`d` be a square-zero endomorphism of the polynomial chains, homogeneous of degree `r` for a grading
-`G` whose pieces are the monomial pieces of `deg` (`hG`), with finitely many chains `U ^ k x` of
+`d` be a square-zero endomorphism of the polynomial chains, with finitely many chains `U ^ k x` of
 each degree (`hfin`), and let `dc` be a completion of `d`: it agrees with `d` on polynomial chains
-(`hext`) and commutes with homogeneous components (`hcomp`). Then the homology of `dc` over `S⟦U⟧`
-is, as an `S`-module, the product over all degrees `a` of the degree-`a` pieces of the homology of
-`d` over `S[U]`. The degree-`a` entry of the class of a completed cycle is the class of the
-polynomial cycle which is its degree-`a` component
-(`completedMonomialHomologyEquivPi_homologyπ`). -/
+(`hext`) and commutes with homogeneous components (`hcomp`). Let `K` be a grading of the homology
+of `d` whose degree-`a` piece consists of the classes of the polynomial cycles of degree `a`
+(`hK`), such as the grading `TauCeti.InternalGrading.homology` induced by a grading of the chains
+whose pieces are the monomial pieces of `deg`. Then the homology of `dc` over `S⟦U⟧` is, as an
+`S`-module, the product over all degrees `a` of the degree-`a` pieces of `K`. The degree-`a` entry
+of the class of a completed cycle is the class of the polynomial cycle which is its degree-`a`
+component (`completedMonomialHomologyEquivPi_homologyπ`). -/
 noncomputable def completedMonomialHomologyEquivPi (hdc : dc ∘ₗ dc = 0) :
-    dc.homology hdc ≃ₗ[S] ∀ a, (G.homology hhom hd).piece a :=
-  LinearEquiv.ofBijective _ (completedMonomialHomologyToPi_bijective hext hcomp hfin hG hhom hd hdc)
+    dc.homology hdc ≃ₗ[S] ∀ a, K.piece a :=
+  LinearEquiv.ofBijective _ (completedMonomialHomologyToPi_bijective hext hcomp hfin hK hdc)
 
 /-- The degree-`a` entry of the class of a completed cycle `c` is the class of a polynomial cycle
 `z` whose image in the completion is the degree-`a` component of `c`. -/
 theorem completedMonomialHomologyEquivPi_homologyπ (hdc : dc ∘ₗ dc = 0) {c : σ → S⟦X⟧}
     (hc : c ∈ LinearMap.ker dc) {a : ι} {z : σ →₀ Polynomial S} (hz : z ∈ LinearMap.ker d)
     (hzc : (fun x => (z x : S⟦X⟧)) = completedMonomialComponent S deg a c) :
-    (completedMonomialHomologyEquivPi hext hcomp hfin hG hhom hd hdc (dc.homologyπ hdc ⟨c, hc⟩) a :
+    (completedMonomialHomologyEquivPi hext hcomp hfin hK hdc (dc.homologyπ hdc ⟨c, hc⟩) a :
         d.homology hd) = d.homologyπ hd ⟨z, hz⟩ := by
   rw [completedMonomialHomologyEquivPi, LinearEquiv.ofBijective_apply,
     completedMonomialHomologyToPi_homologyπ,
@@ -298,10 +330,10 @@ by `δ`, the degree-`a` entry of `U` times a class of the homology of the comple
 degree-`(a + δ)` entry of the class. -/
 theorem coe_completedMonomialHomologyEquivPi_X_smul (hdc : dc ∘ₗ dc = 0) {δ : ι}
     (hdeg : ∀ x k, deg x (k + 1) = deg x k - δ) (y : dc.homology hdc) (a : ι) :
-    (completedMonomialHomologyEquivPi hext hcomp hfin hG hhom hd hdc ((X : S⟦X⟧) • y) a :
+    (completedMonomialHomologyEquivPi hext hcomp hfin hK hdc ((X : S⟦X⟧) • y) a :
         d.homology hd) =
       (Polynomial.X : Polynomial S) •
-        (completedMonomialHomologyEquivPi hext hcomp hfin hG hhom hd hdc y (a + δ) :
+        (completedMonomialHomologyEquivPi hext hcomp hfin hK hdc y (a + δ) :
           d.homology hd) := by
   obtain ⟨⟨c, hc⟩, rfl⟩ := LinearMap.homologyπ_surjective _ _ y
   have hz := componentChain_mem_ker hext hcomp hfin (a + δ) ⟨c, hc⟩
@@ -314,9 +346,9 @@ theorem coe_completedMonomialHomologyEquivPi_X_smul (hdc : dc ∘ₗ dc = 0) {δ
     simp only [Finsupp.smul_apply, Pi.smul_apply, smul_eq_mul, Polynomial.coe_mul,
       Polynomial.coe_X]
   rw [LinearMap.smul_homologyπ,
-    completedMonomialHomologyEquivPi_homologyπ hext hcomp hfin hG hhom hd hdc _
+    completedMonomialHomologyEquivPi_homologyπ hext hcomp hfin hK hdc _
       (Submodule.smul_mem _ _ hz) hXc,
-    completedMonomialHomologyEquivPi_homologyπ hext hcomp hfin hG hhom hd hdc hc hz
+    completedMonomialHomologyEquivPi_homologyπ hext hcomp hfin hK hdc hc hz
       (coe_componentChain hfin _ _), LinearMap.smul_homologyπ]
 
 end TauCeti

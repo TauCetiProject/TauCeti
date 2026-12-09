@@ -22,7 +22,9 @@ which this file constructs.
 A completed chain is a function `c : x ↦ c x ∈ 𝔽₂⟦U⟧` on the generators, and the completed
 differential (`TauCeti.HeegaardRegionSystem.completedMinusDifferential`) has the same coefficients:
 
-`(∂̂ c) y = ∑ x, ⟨∂ x, y⟩ c x`.
+`(∂̂ c) y = ∑ x, ⟨∂ x, y⟩ c x`,
+
+the product with the matrix of these coefficients (`Matrix.mulVecLin`).
 
 It extends the minus differential: on polynomial chains read in the completion it is `∂`
 (`TauCeti.HeegaardRegionSystem.completedMinusDifferential_coe`). It squares to zero exactly when
@@ -41,7 +43,9 @@ homogeneous of degree `-1` (`IsMaslovGrading.isHomogeneous_completedMinusDiffere
 both in the namespace `TauCeti.HeegaardRegionSystem`.
 
 **Completed homology.** Only finitely many chains `U ^ k x` have a given degree, one for each
-generator at most (`TauCeti.HeegaardRegionSystem.finite_setOf_sub_two_mul_eq`). So the homology of
+generator at most (`TauCeti.HeegaardRegionSystem.finite_setOf_sub_two_mul_eq`). So a homogeneous
+chain of `CF⁻` is a boundary exactly when its image is a completed boundary
+(`IsMaslovGrading.coe_mem_range_completedMinusDifferential_iff`), and the homology of
 the completed minus complex is, as an `𝔽₂`-vector space, the product over all degrees `q` of the
 degree-`q` pieces of `HF⁻` (`IsMaslovGrading.completedMinusHomologyEquivPi`): the degree-`q` entry
 of the class of a completed cycle is the class of the polynomial cycle which is its degree-`q`
@@ -69,6 +73,8 @@ As for `CF⁻` itself, these are counts of domains rather than of holomorphic di
   exactly when `∂ ∘ ∂ = 0`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_completedMinusDifferential`: the
   completed differential has degree `-1`.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.coe_mem_range_completedMinusDifferential_iff`: the
+  completion detects boundaries of homogeneous chains.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.completedMinusHomologyEquivPi_homologyπ` and
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.coe_completedMinusHomologyEquivPi_X_smul`: the
   product decomposition on classes of cycles and on multiples by `U`.
@@ -102,19 +108,13 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 variable (H χ) in
 /-- The differential of the completed minus complex: the `𝔽₂⟦U⟧`-linear endomorphism of the
-completed chains `H.Generator → 𝔽₂⟦U⟧` whose component at `y` is the sum, over the generators `x`,
-of the coefficient `H.minusCoefficient χ x y ∈ 𝔽₂[U]` of the minus differential, read as a power
-series, times the component at `x` (`completedMinusDifferential_apply`). -/
+completed chains `H.Generator → 𝔽₂⟦U⟧` given by the matrix whose entry at `(y, x)` is the
+coefficient `H.minusCoefficient χ x y ∈ 𝔽₂[U]` of the minus differential, read as a power series.
+Its component at `y` is the sum, over the generators `x`, of that coefficient times the component
+at `x` (`completedMinusDifferential_apply`). -/
 noncomputable def completedMinusDifferential :
-    (H.Generator → (ZMod 2)⟦X⟧) →ₗ[(ZMod 2)⟦X⟧] H.Generator → (ZMod 2)⟦X⟧ where
-  toFun c y := ∑ x, (H.minusCoefficient χ x y : (ZMod 2)⟦X⟧) * c x
-  map_add' c d := by
-    funext y
-    simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib]
-  map_smul' a c := by
-    funext y
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun x _ => mul_left_comm _ _ _
+    (H.Generator → (ZMod 2)⟦X⟧) →ₗ[(ZMod 2)⟦X⟧] H.Generator → (ZMod 2)⟦X⟧ :=
+  (Matrix.of fun y x => (H.minusCoefficient χ x y : (ZMod 2)⟦X⟧)).mulVecLin
 
 /-- **The components of the completed differential.** The component at `y` is the sum, over the
 generators `x`, of the coefficient of the minus differential from `x` to `y` times the component at
@@ -219,6 +219,16 @@ theorem completedMonomialComponent_sub_one_completedMinusDifferential
     (H.minusCoefficient χ) (fun _ => Set.toFinite _) completedMinusDifferential_apply_eq_finsum
     (fun _ _ k _ hj => h.sub_two_mul_eq_of_coeff_minusCoefficient_ne_zero k hj) q c
 
+/-- The completed differential commutes with homogeneous components, shifting the degree by `-1`,
+in the form of the hypothesis of `TauCeti.completedMonomialHomologyEquivPi`. -/
+private theorem completedMonomialComponent_add_neg_one_completedMinusDifferential
+    (h : H.IsMaslovGrading χ gr) (q : ℚ) (c : H.Generator → (ZMod 2)⟦X⟧) :
+    completedMonomialComponent (ZMod 2) (fun x k => gr x - 2 * k) (q + -1)
+        (H.completedMinusDifferential χ c) =
+      H.completedMinusDifferential χ
+        (completedMonomialComponent (ZMod 2) (fun x k => gr x - 2 * k) q c) := by
+  rw [← sub_eq_add_neg, h.completedMonomialComponent_sub_one_completedMinusDifferential]
+
 /-- **The completed differential has degree `-1`** for a Maslov grading `gr`, in which `U ^ k x`
 has degree `gr(x) - 2 k`. -/
 theorem isHomogeneous_completedMinusDifferential (h : H.IsMaslovGrading χ gr) :
@@ -228,6 +238,18 @@ theorem isHomogeneous_completedMinusDifferential (h : H.IsMaslovGrading χ gr) :
   isHomogeneous_completedMonomialGradedPiece _ (H.minusCoefficient χ) (fun _ => Set.toFinite _)
     completedMinusDifferential_apply_eq_finsum
     fun _ _ k _ hj => h.sub_two_mul_eq_of_coeff_minusCoefficient_ne_zero k hj
+
+/-- **The completed differential detects boundaries.** For a Maslov grading `gr`, a homogeneous
+chain of `CF⁻` is a boundary exactly when, read in the completion, it is a boundary of the
+completed differential. -/
+theorem coe_mem_range_completedMinusDifferential_iff (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    {p : H.Generator →₀ (ZMod 2)[X]} (hp : p ∈ H.minusGradedPiece (ZMod 2) gr q) :
+    (fun x => (p x : (ZMod 2)⟦X⟧)) ∈ LinearMap.range (H.completedMinusDifferential χ) ↔
+      p ∈ LinearMap.range (H.minusDifferential χ) := by
+  rw [minusGradedPiece_eq_monomialGradedPiece] at hp
+  exact coe_polynomial_finsupp_mem_range_iff completedMinusDifferential_coe
+    h.completedMonomialComponent_add_neg_one_completedMinusDifferential
+    (H.finite_setOf_sub_two_mul_eq (gr := gr)) hp
 
 /-! ### The completed homology -/
 
@@ -245,15 +267,11 @@ noncomputable def completedMinusHomologyEquivPi (h : H.IsMaslovGrading χ gr) :
     (H.completedMinusDifferential χ).homology
         (completedMinusDifferential_comp_self_eq_zero_iff.mpr hd) ≃ₗ[ZMod 2]
       ∀ q, (h.minusHomologyGrading hd).piece q :=
-  (completedMonomialHomologyEquivPi (completedMinusDifferential_coe (H := H) (χ := χ))
-      (fun q c => by
-        rw [← sub_eq_add_neg]
-        exact h.completedMonomialComponent_sub_one_completedMinusDifferential q c)
-      (H.finite_setOf_sub_two_mul_eq (gr := gr))
-      (fun q => by rw [minusGrading_piece, minusGradedPiece_eq_monomialGradedPiece])
-      h.isHomogeneous_minusDifferential_minusGrading hd _).trans
-    (LinearEquiv.piCongrRight fun q =>
-      LinearEquiv.ofEq _ _ (by rw [h.minusHomologyGrading_eq_homology]))
+  completedMonomialHomologyEquivPi completedMinusDifferential_coe
+    h.completedMonomialComponent_add_neg_one_completedMinusDifferential
+    (H.finite_setOf_sub_two_mul_eq (gr := gr))
+    (fun q _ => by
+      rw [mem_minusHomologyGrading_piece_iff, minusGradedPiece_eq_monomialGradedPiece]) _
 
 /-- The degree-`q` entry of the class of a completed cycle `c` is the class of a cycle `z` of `CF⁻`
 whose image in the completion is the degree-`q` component of `c`. -/
@@ -263,10 +281,8 @@ theorem completedMinusHomologyEquivPi_homologyπ (h : H.IsMaslovGrading χ gr)
     (hzc : (fun x => (z x : (ZMod 2)⟦X⟧)) =
       completedMonomialComponent (ZMod 2) (fun x k => gr x - 2 * k) q c) :
     (h.completedMinusHomologyEquivPi hd ((H.completedMinusDifferential χ).homologyπ _ ⟨c, hc⟩) q :
-        H.minusHomology χ hd) = (H.minusDifferential χ).homologyπ hd ⟨z, hz⟩ := by
-  rw [completedMinusHomologyEquivPi, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply,
-    LinearEquiv.coe_ofEq_apply]
-  exact completedMonomialHomologyEquivPi_homologyπ _ _ _ _ _ _ _ hc hz hzc
+        H.minusHomology χ hd) = (H.minusDifferential χ).homologyπ hd ⟨z, hz⟩ :=
+  completedMonomialHomologyEquivPi_homologyπ _ _ _ _ _ hc hz hzc
 
 /-- **`U` moves the entries down two degrees.** The degree-`q` entry of `U` times a class of the
 completed minus homology is `U` times the degree-`(q + 2)` entry of the class. -/
@@ -276,13 +292,8 @@ theorem coe_completedMinusHomologyEquivPi_X_smul (h : H.IsMaslovGrading χ gr)
       (completedMinusDifferential_comp_self_eq_zero_iff.mpr hd)) (q : ℚ) :
     (h.completedMinusHomologyEquivPi hd ((X : (ZMod 2)⟦X⟧) • y) q : H.minusHomology χ hd) =
       (Polynomial.X : (ZMod 2)[X]) •
-        (h.completedMinusHomologyEquivPi hd y (q + 2) : H.minusHomology χ hd) := by
-  rw [completedMinusHomologyEquivPi, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    LinearEquiv.piCongrRight_apply, LinearEquiv.piCongrRight_apply, LinearEquiv.coe_ofEq_apply,
-    LinearEquiv.coe_ofEq_apply]
-  refine coe_completedMonomialHomologyEquivPi_X_smul _ _ _ _ _ _ _ (fun x k => ?_) y q
-  push_cast
-  ring
+        (h.completedMinusHomologyEquivPi hd y (q + 2) : H.minusHomology χ hd) :=
+  coe_completedMonomialHomologyEquivPi_X_smul _ _ _ _ _ (fun x k => by push_cast; ring) y q
 
 end IsMaslovGrading
 
