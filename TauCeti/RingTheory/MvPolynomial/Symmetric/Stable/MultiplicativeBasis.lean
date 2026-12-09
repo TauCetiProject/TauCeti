@@ -55,6 +55,10 @@ the Hall inner product, `⟨h_μ, m_ν⟩ = δ_(μν)`: projection to `n` variab
 there this is `TauCeti.hallInner_hsymmPart_msymm`. Applying the isometry `ω` gives
 `⟨e_μ, f_ν⟩ = δ_(μν)`.
 
+More generally, pairing with `h_μ` reads off the coordinate at `m_μ`, and for any exponent vector
+`a` on an alphabet `Fin d`, pairing with `∏ᵢ h_(aᵢ)` reads off the coefficient of `x^a` in the
+specialization to `Fin d`.
+
 The `ℚ`-algebra hypothesis for the `p_μ` is needed: over `ℤ`, `p₁² - p₂ = 2 e₂`, while `e₂` is not
 an integral combination of the `p_μ`.
 
@@ -79,6 +83,7 @@ an integral combination of the `p_μ`.
 * `TauCeti.stableHsymmPart_eq_sum_natMatrixCount_smul_stableMsymm`,
   `TauCeti.stableMsymmBasis_repr_stableHsymmPart`: **`h_μ = ∑_ν N_{μν} m_ν`**, so the monomial
   coordinates of `h_μ` are the numbers of matrices of natural numbers with margins `μ` and `ν`.
+* `TauCeti.stableHsymm_eq_sum_stableMsymm`: `h_n = ∑_ν m_ν`.
 * `TauCeti.aeval_monomial_sigmaPartitionEquivFinsupp`: sending `X_r` to `g (r + 1)` evaluates the
   monomial of the multiplicity vector of `μ` to the product of `g` over the parts of `μ`.
 * `TauCeti.SymmetricFunction.esymmAlgHom_monomial_sigmaPartitionEquivFinsupp`,
@@ -104,6 +109,12 @@ an integral combination of the `p_μ`.
 * `TauCeti.stableHallInner_stableHsymmPart_stableMsymm`,
   `TauCeti.stableHallInner_stableEsymmPart_stableForgotten`: `⟨h_μ, m_ν⟩ = δ_(μν)` and
   `⟨e_μ, f_ν⟩ = δ_(μν)`.
+* `TauCeti.stableHallInner_stableHsymmPart_left`: `⟨h_μ, f⟩` is the coordinate of `f` at the
+  monomial symmetric function `m_μ`.
+* `TauCeti.SymmetricFunction.prod_of_stableHsymm`: for an exponent vector `a` on `Fin d`,
+  `∏ᵢ h_(aᵢ) = h_μ` with `μ` the partition of the exponents of `a`.
+* `TauCeti.SymmetricFunction.hallInner_prod_of_stableHsymm`: `⟨∏ᵢ h_(aᵢ), x⟩` is the coefficient
+  of `x^a` in the specialization of `x` to `Fin d`.
 
 ## References
 
@@ -212,6 +223,12 @@ theorem stableHsymmPart_eq_sum_natMatrixCount_smul_stableMsymm (μ : n.Partition
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
     simp [hsymmPart_eq_sum_natMatrixCount_smul_msymm (Fin d) R μ]
 
+variable (n) in
+/-- **The complete homogeneous symmetric function is the sum of the monomial symmetric
+functions**: `h_n = ∑_{ν ⊢ n} m_ν`. -/
+theorem stableHsymm_eq_sum_stableMsymm : stableHsymm R n = ∑ ν : n.Partition, stableMsymm R ν :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp [hsymm_eq_sum_msymm]
+
 namespace SymmetricFunction
 
 /-- **The elementary product symmetric function is the product of the elementary symmetric
@@ -228,6 +245,15 @@ theorem of_stableHsymmPart (μ : n.Partition) :
     of _ n (stableHsymmPart R μ) = (μ.parts.map fun i => of _ i (stableHsymm R i)).prod := by
   refine ext_specialization fun d => ?_
   simp [map_multiset_prod, Multiset.map_map, hsymmPart]
+
+/-- **A product of complete homogeneous symmetric functions over an exponent vector is `h_μ`**:
+for `a` on the alphabet `Fin d` of degree `n`, `∏ᵢ h_(aᵢ) = h_μ` for the partition `μ` of the
+exponents of `a`, since `h₀ = 1`. -/
+theorem prod_of_stableHsymm {d : ℕ} (a : Fin d →₀ ℕ) (ha : a.degree = n) :
+    ∏ i, of _ (a i) (stableHsymm R (a i)) =
+      (of _ n (stableHsymmPart R (weightPartition a ha)) : SymmetricFunction R) := by
+  rw [of_stableHsymmPart, prod_map_weightPartition_parts
+    (φ := fun k => of _ k (stableHsymm R k)) (by rw [stableHsymm_zero, of_stableSymmetricOne])]
 
 /-- **The monomials in the elementary symmetric functions are the elementary products**: the
 monomial `∏ X_r ^ (s r)` is sent to `e_μ` for the partition `μ` with `s r` parts equal to
@@ -265,6 +291,19 @@ end CommSemiring
 section CommRing
 
 variable (R : Type*) [CommRing R] {n : ℕ}
+
+variable {R} in
+/-- **Pairing with `h_μ` reads off the monomial coordinate at `μ`**: `⟨h_μ, f⟩` is the coordinate
+of `f` at the monomial symmetric function `m_μ`. This is the stable form of
+`TauCeti.hallInner_hsymmPart_left`, read in the alphabet `Fin n`. -/
+theorem stableHallInner_stableHsymmPart_left (μ : n.Partition) (f : stableSymmetricSubmodule R n) :
+    stableHallInner R n (stableHsymmPart R μ) f = (stableMsymmBasis R n).repr f μ := by
+  have hμ : μ.parts.card ≤ Fintype.card (Fin n) := by simpa using μ.card_parts_le
+  have h : stableSymmetricProj R n n (stableHsymmPart R μ) =
+      ⟨hsymmPart (Fin n) R μ, hsymmPart_mem_symmetricHomogeneousSubmodule μ⟩ :=
+    Subtype.ext (coe_stableSymmetricProj_stableHsymmPart R μ n)
+  rw [← hallInner_stableSymmetricProj le_rfl, h, hallInner_hsymmPart_left μ hμ,
+    coeff_stableSymmetricProj f _ (degree_partWeight μ hμ), weightPartition_partWeight]
 
 /-- **The monomial coordinates of `e_μ` are the numbers `M_{μν}`**: the coordinate of `e_μ` at
 `m_ν` is the number of `0`-`1` matrices with row sums the parts of `μ` and column sums the parts of
@@ -314,6 +353,15 @@ theorem hsymmPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
   simp [hsymmPartBasis, hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp]
 
 variable {R}
+
+/-- **Pairing with `∏ᵢ h_(aᵢ)` reads off a coefficient**: for an exponent vector `a` on the
+alphabet `Fin d`, `⟨∏ᵢ h_(aᵢ), x⟩` is the coefficient of `x^a` in the specialization of `x` to
+`Fin d`. -/
+theorem hallInner_prod_of_stableHsymm {d : ℕ} (a : Fin d →₀ ℕ) (x : SymmetricFunction R) :
+    hallInner R (∏ i, (of _ (a i) (stableHsymm R (a i)) : SymmetricFunction R)) x =
+      (specialization R d x).coeff a := by
+  rw [prod_of_stableHsymm R a rfl, hallInner_of_left, stableHallInner_stableHsymmPart_left,
+    coeff_specialization, monomialBasis_repr_apply]
 
 /-- **`ω(e_μ) = h_μ`.** -/
 @[simp]
@@ -411,14 +459,8 @@ inner product**: `⟨h_μ, m_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of 
 @[simp]
 theorem stableHallInner_stableHsymmPart_stableMsymm (μ ν : n.Partition) :
     stableHallInner R n (stableHsymmPart R μ) (stableMsymm R ν) = if μ = ν then 1 else 0 := by
-  have hh : stableSymmetricProj R n n (stableHsymmPart R μ) =
-      ⟨hsymmPart (Fin n) R μ, hsymmPart_mem_symmetricHomogeneousSubmodule μ⟩ :=
-    Subtype.ext (coe_stableSymmetricProj_stableHsymmPart R μ n)
-  have hm : stableSymmetricProj R n n (stableMsymm R ν) =
-      ⟨msymm (Fin n) R ν, msymm_mem_symmetricHomogeneousSubmodule ν⟩ :=
-    Subtype.ext (coe_stableSymmetricProj_stableMsymm n ν)
-  rw [← hallInner_stableSymmetricProj le_rfl, hh, hm]
-  exact hallInner_hsymmPart_msymm μ ν (by simpa using μ.card_parts_le)
+  rw [stableHallInner_stableHsymmPart_left, ← stableMsymmBasis_apply, Module.Basis.repr_self,
+    Finsupp.single_eq_pi_single, Pi.single_apply]
 
 /-- **The elementary products and the forgotten symmetric functions are dual for the Hall inner
 product**: `⟨e_μ, f_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of `n`, the image under the isometry

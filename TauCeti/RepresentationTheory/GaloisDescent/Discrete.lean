@@ -413,11 +413,11 @@ smooth semilinear representation `ρ` of `Gal(L/k)` on `V`, the canonical scalar
 theorem liftBaseChange_invariants_bijective [IsGalois k L]
     {ρ : Representation k Gal(L/k) V} [ρ.IsSmooth]
     (hsemi : ∀ (g : Gal(L/k)) (a : L) (v : V), ρ g (a • v) = g a • ρ g v) :
-    Function.Bijective (ρ.invariants.subtype.liftBaseChange L) := by
-  refine ⟨liftBaseChange_injective_of_invariant_of_isGalois (ρ := ρ) Subtype.val_injective
-    fun g a w ↦ by rw [Submodule.coe_subtype, hsemi, (ρ.mem_invariants w.val).mp w.property g], ?_⟩
-  rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, Submodule.range_subtype,
-    span_invariants_eq_top_of_isSmooth hsemi]
+    Function.Bijective (ρ.invariants.subtype.liftBaseChange L) :=
+  liftBaseChange_invariants_bijective_of_span_eq_top hsemi
+    (fun hs ↦ liftBaseChange_injective_of_invariant_of_isGalois (f := ρ.invariants.subtype)
+      Subtype.val_injective hs)
+    (span_invariants_eq_top_of_isSmooth hsemi)
 
 /-- **Smooth semilinear Galois descent from a `Gal(E/k)`-semilinear group action.** For a Galois
 extension `E / k`, if `act g : V →ₛₗ[g.toRingHom] V` is a smooth left group action on an

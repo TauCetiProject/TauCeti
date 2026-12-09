@@ -39,9 +39,10 @@ are never equal: its sum norm is its `C1HolderSpace` norm plus one. By the bound
 
 By contrast `x ↦ x²` lies in no `C_b^{k,α}(ℝ)`, since it is unbounded.
 
-Translating `sin` by `π / 2` and composing with a linear form puts every cosine plane wave
-`x ↦ cos ⟪ξ, x⟫` on a real inner product space in `C_b^{k,α}`; these are the initial data whose
-heat flow is `exp (-t ‖ξ‖²) cos ⟪ξ, x⟫`.
+Translating `sin` by `π / 2` and composing with a continuous linear functional `ℓ` puts every
+cosine plane wave `x ↦ cos (ℓ x)` on a real normed space in `C_b^{k,α}`. On a real inner product
+space these include the waves `x ↦ cos ⟪ξ, x⟫`, the initial data whose heat flow is
+`exp (-t ‖ξ‖²) cos ⟪ξ, x⟫`.
 
 ## Main declarations
 
@@ -54,7 +55,9 @@ heat flow is `exp (-t ‖ξ‖²) cos ⟪ξ, x⟫`.
   `k + 2` when `π^α < 2`.
 * `TauCeti.CkHolderSpace.norm_eq_norm_equivC1HolderSpace_add_one_of_coe_eq_sin`: at `k = 1` the
   sum norm of `sin` is its `C1HolderSpace` norm plus one.
-* `TauCeti.CkHolderSpace.exists_coe_eq_cos_inner`: `cos ⟪ξ, ·⟫ ∈ C_b^{k,α}(E)` for `α ≤ 1`.
+* `TauCeti.CkHolderSpace.exists_coe_eq_cos_comp`: `cos ∘ ℓ ∈ C_b^{k,α}(E)` for a continuous linear
+  functional `ℓ` and `α ≤ 1`, and `TauCeti.CkHolderSpace.exists_coe_eq_cos_inner`, its case
+  `cos ⟪ξ, ·⟫`.
 * `TauCeti.CkHolderSpace.norm_le_of_coe_eq_cos_inner`: its norm is at most
   `(k + 3) max(1, ‖ξ‖)^(k + 1)`.
 * `TauCeti.CkHolderSpace.not_exists_coe_eq_sq`: `x ↦ x²` is not in `C_b^{k,α}(ℝ)`.
@@ -127,14 +130,20 @@ theorem exists_coe_eq_sin (hα : α ≤ 1) : ∃ f : CkHolderSpace k α ℝ ℝ,
   ⟨ofContDiff sin contDiff_sin (fun i _ ↦ ⟨1, norm_iteratedFDeriv_sin_le_one i⟩)
     (holderWith_iteratedFDeriv_sin hα k).memHolder, coe_ofContDiff _ _ _ _⟩
 
+/-- For `α ≤ 1` and a continuous linear functional `ℓ` on a real normed space `E`, the cosine
+plane wave `x ↦ cos (ℓ x)` is a bounded `C^{k,α}` map on `E` for every `k`. -/
+theorem exists_coe_eq_cos_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hα : α ≤ 1) (ℓ : E →L[ℝ] ℝ) : ∃ f : CkHolderSpace k α E ℝ, ⇑f = fun x ↦ cos (ℓ x) := by
+  -- `cos (ℓ x) = sin (ℓ x + π / 2)`: translate `sin`, then compose with `ℓ`.
+  obtain ⟨f, hf⟩ := exists_coe_eq_sin (k := k) hα
+  refine ⟨compLinearL ℓ (translateLIE k α ℝ (π / 2) f), funext fun x ↦ ?_⟩
+  rw [compLinearL_apply, translateLIE_apply, hf, sin_add_pi_div_two]
+
 /-- For `α ≤ 1` and a vector `ξ` of a real inner product space `E`, the cosine plane wave
 `x ↦ cos ⟪ξ, x⟫` is a bounded `C^{k,α}` map on `E` for every `k`. -/
 theorem exists_coe_eq_cos_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hα : α ≤ 1) (ξ : E) : ∃ f : CkHolderSpace k α E ℝ, ⇑f = fun x ↦ cos ⟪ξ, x⟫ := by
-  -- `cos ⟪ξ, x⟫ = sin (⟪ξ, x⟫ + π / 2)`: translate `sin`, then compose with `⟪ξ, ·⟫`.
-  obtain ⟨f, hf⟩ := exists_coe_eq_sin (k := k) hα
-  refine ⟨compLinearL (innerSL ℝ ξ) (translateLIE k α ℝ (π / 2) f), funext fun x ↦ ?_⟩
-  rw [compLinearL_apply, translateLIE_apply, hf, innerSL_apply_apply, sin_add_pi_div_two]
+  simpa only [innerSL_apply_apply] using exists_coe_eq_cos_comp (k := k) hα (innerSL ℝ ξ)
 
 /-- Every derivative field of `sin` in `C_b^{k,α}(ℝ)` has supremum norm `1`. -/
 theorem norm_iteratedFDeriv_eq_one_of_coe_eq_sin {f : CkHolderSpace k α ℝ ℝ} (hf : ⇑f = sin)
@@ -169,7 +178,7 @@ frequency. -/
 theorem norm_le_of_coe_eq_cos_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (hα : α ≤ 1) {ξ : E} {f : CkHolderSpace k α E ℝ} (hf : ⇑f = fun x ↦ cos ⟪ξ, x⟫) :
     ‖f‖ ≤ (k + 3) * max 1 ‖ξ‖ ^ (k + 1) := by
-  -- As in `exists_coe_eq_cos_inner`, `f` is `sin` translated by `π / 2` and composed with
+  -- As in `exists_coe_eq_cos_comp`, `f` is `sin` translated by `π / 2` and composed with
   -- `⟪ξ, ·⟫`, whose operator norm is `‖ξ‖`.
   obtain ⟨g, hg⟩ := exists_coe_eq_sin (k := k) hα
   have hfg : f = compLinearL (innerSL ℝ ξ) (translateLIE k α ℝ (π / 2) g) := ext fun x ↦ by
