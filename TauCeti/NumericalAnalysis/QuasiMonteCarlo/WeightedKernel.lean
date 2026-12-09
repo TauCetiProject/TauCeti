@@ -105,14 +105,11 @@ theorem posSemidef_anchoredEta (c : ℝ) : Matrix.PosSemidef (anchoredEta c) := 
   have hfin (x : ℝ) : volume (uIoc c x) ≠ ⊤ := by
     rw [uIoc]
     exact measure_Ioc_lt_top.ne
-  have h : anchoredEta c = gram ℝ fun x ↦
-      indicatorConstLp 2 (measurableSet_uIoc (a := c) (b := x)) (hfin x) (1 : ℝ) := by
+  have h : anchoredEta c = Matrix.of fun x y ↦ volume.real (uIoc c x ∩ uIoc c y) := by
     ext x y
-    rw [gram_apply, L2.inner_indicatorConstLp_one_indicatorConstLp_one measurableSet_uIoc
-      measurableSet_uIoc (hfin x) (hfin y), anchoredEta_eq_volume_real, RCLike.ofReal_real_eq_id,
-      id]
+    exact anchoredEta_eq_volume_real c x y
   rw [h]
-  exact posSemidef_gram ℝ _
+  exact posSemidef_matrix_measure_inter (fun _ ↦ measurableSet_uIoc) hfin
 
 /-- The unit cube `[0, 1]^s`, as a type. -/
 abbrev Cube (s : ℕ) : Type := Fin s → unitInterval
@@ -272,8 +269,7 @@ theorem posSemidef_unanchoredKernel (s : ℕ) {γ : Finset (Fin s) → ℝ} (hγ
     ext x y
     simp only [unanchoredKernel_def, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   rw [h]
-  refine Finset.sum_induction _ Matrix.PosSemidef (fun _ _ hA hB ↦ hA.add hB) .zero fun u _ ↦ ?_
-  exact (posSemidef_schur_finset_prod fun j _ ↦
+  exact Matrix.posSemidef_sum _ fun u _ ↦ (posSemidef_schur_finset_prod fun j _ ↦
     posSemidef_unanchoredEta.submatrix fun x : Cube s ↦ x j).smul (hγ u)
 
 end TauCeti
