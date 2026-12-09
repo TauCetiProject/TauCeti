@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.TensorProduct
+public import TauCeti.Algebra.Homology.DG.Algebra.Prod
 public import TauCeti.AlgebraicTopology.RationalHomotopy.Polynomial.Interval
 
+import Mathlib.LinearAlgebra.Lagrange
 import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 
 /-!
@@ -35,6 +37,8 @@ ends, so homotopic maps induce the same map on cohomology.
 
 * `TauCeti.PolynomialInterval.tensorEval`: the evaluation `id_A ⊗ ε_a : A ⊗ Λ(t, dt) → A`, a
   morphism of differential graded algebras.
+* `TauCeti.PolynomialInterval.tensorEvalPair`: joint evaluation into the coordinatewise DG
+  product, surjective at distinct points in arbitrary characteristic.
 * `TauCeti.PolynomialInterval.tensorIntegral`: integration along the fibre
   `∫ₐᵇ : A ⊗ Λ(t, dt) → A`.
 * `TauCeti.DGAlgHom.Homotopic`: two morphisms `M → A` are homotopic when they are the two ends of
@@ -103,29 +107,43 @@ theorem tensorEval_surjective (hA : IsDGAlgebra 𝒜 dA) (a : K) :
     Function.Surjective (tensorEval hA a) :=
   fun x ↦ ⟨dgTensorIncludeLeft hA (isDGAlgebra K) x, by simp⟩
 
-/-- Evaluations at two distinct points of the polynomial interval are jointly surjective.
-The affine interpolation formula works in arbitrary characteristic. -/
+/-- Evaluations at distinct points of the polynomial interval are jointly surjective,
+in arbitrary characteristic, by the two Lagrange basis polynomials. This gives interpolation
+of elements; it does not construct a homotopy between arbitrary DG algebra maps. -/
 theorem tensorEval_pair_surjective (hA : IsDGAlgebra 𝒜 dA) {a b : K} (hab : a ≠ b) :
     Function.Surjective (fun z ↦ (tensorEval hA a z, tensorEval hA b z)) := by
-  let u : PolynomialInterval K := (b - a)⁻¹ • (t - TrivSqZeroExt.inl (Polynomial.C a))
-  have hC (c : K) : eval c (TrivSqZeroExt.inl (Polynomial.C a)) = a := by
-    rw [eval_apply, TrivSqZeroExt.fst_inl, Polynomial.eval_C]
-  have hua : eval a u = 0 := by
-    dsimp only [u]
-    rw [map_smul, map_sub, eval_t, hC, sub_self, smul_zero]
-  have hub : eval b u = 1 := by
-    dsimp only [u]
-    rw [map_smul, map_sub, eval_t, hC]
-    exact inv_mul_cancel₀ (sub_ne_zero.mpr hab.symm)
   rintro ⟨x, y⟩
-  refine ⟨x ᵍ⊗ₜ[K] (1 - u) + y ᵍ⊗ₜ[K] u, ?_⟩
-  apply Prod.ext <;> simp only [map_add, tensorEval_tmul, map_sub, map_one, hua, hub,
-    sub_zero, sub_self, one_smul, zero_smul, add_zero, zero_add]
+  refine ⟨x ᵍ⊗ₜ[K] TrivSqZeroExt.inl (Lagrange.basisDivisor a b) +
+    y ᵍ⊗ₜ[K] TrivSqZeroExt.inl (Lagrange.basisDivisor b a), ?_⟩
+  apply Prod.ext <;>
+    simp only [map_add, tensorEval_tmul, eval_apply, TrivSqZeroExt.fst_inl,
+      Lagrange.eval_basisDivisor_right, Lagrange.eval_basisDivisor_left_of_ne hab,
+      Lagrange.eval_basisDivisor_left_of_ne hab.symm, one_smul, zero_smul, add_zero, zero_add]
 
-/-- The two endpoints of a polynomial homotopy form a surjective map to the product. -/
-theorem tensorEval_endpoints_surjective (hA : IsDGAlgebra 𝒜 dA) :
-    Function.Surjective (fun z ↦ (tensorEval hA 0 z, tensorEval hA 1 z)) :=
-  tensorEval_pair_surjective hA zero_ne_one
+/-- Joint evaluation at two points, as a DG algebra map to the coordinatewise product. -/
+@[expose]
+noncomputable def tensorEvalPair (hA : IsDGAlgebra 𝒜 dA) (a b : K) :
+    DGAlgHom (isDGAlgebra_gradedTensorGrading hA (isDGAlgebra K)) (hA.prod hA) :=
+  (tensorEval hA a).prod (tensorEval hA b)
+
+@[simp]
+theorem tensorEvalPair_fst (hA : IsDGAlgebra 𝒜 dA) (a b : K)
+    (z : 𝒜 ᵍ⊗[K] trivSqZeroExtGrading K K[X] K[X]) :
+    (tensorEvalPair hA a b z).1 = tensorEval hA a z := by
+  simp [tensorEvalPair]
+
+@[simp]
+theorem tensorEvalPair_snd (hA : IsDGAlgebra 𝒜 dA) (a b : K)
+    (z : 𝒜 ᵍ⊗[K] trivSqZeroExtGrading K K[X] K[X]) :
+    (tensorEvalPair hA a b z).2 = tensorEval hA b z := by
+  simp [tensorEvalPair]
+
+/-- The bundled joint evaluation is surjective whenever the two evaluation points differ. -/
+theorem tensorEvalPair_surjective (hA : IsDGAlgebra 𝒜 dA) {a b : K} (hab : a ≠ b) :
+    Function.Surjective (tensorEvalPair hA a b) := by
+  intro xy
+  obtain ⟨z, hz⟩ := tensorEval_pair_surjective hA hab xy
+  exact ⟨z, by simpa only [tensorEvalPair, DGAlgHom.prod_apply] using hz⟩
 
 /-- The evaluation of `1 ⊗ y` is the scalar `y (a)`. -/
 @[simp]
