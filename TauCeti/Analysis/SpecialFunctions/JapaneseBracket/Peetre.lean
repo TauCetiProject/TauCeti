@@ -52,6 +52,10 @@ The brackets are written out as `(1 + ‖x‖ ^ 2) ^ (s / 2)`, the weight of Mat
   `r - s` in either variable.
 * `TauCeti.one_add_norm_sq_rpow_le_of_norm_sub_le_one`: for `‖x - y‖ ≤ 1`,
   `⟨x⟩ ^ s ≤ 2 ^ |s| ⟨y⟩ ^ s`.
+* `TauCeti.one_add_norm_sq_le_four_mul_of_norm_sub_le`,
+  `TauCeti.one_add_norm_sq_rpow_le_of_le_four_mul`: for `‖x - y‖ ≤ ⟨y⟩ / 2`, the squared brackets
+  of `x` and `y` are within a factor `4` of each other, so `⟨x⟩ ^ s` and `⟨y⟩ ^ s` are within a
+  factor `2 ^ |s|`; these are the balls of the Planck-scale localization of symbols.
 * `TauCeti.one_add_norm_sq_rpow_le_of_norm_le_mul`: if `‖x‖ ≤ c ‖y‖` and `‖y‖ ≤ c ‖x‖` with
   `c ≥ 1`, then `⟨x⟩ ^ s ≤ c ^ |s| ⟨y⟩ ^ s`; in particular
   (`TauCeti.one_add_norm_sq_rpow_le_of_norm_eq_mul`) rescaling by `c ≥ 1` changes the weight
@@ -230,6 +234,44 @@ theorem one_add_norm_sq_rpow_le_of_norm_sub_le_one [SeminormedAddCommGroup E] {x
     _ = 2 ^ |s| * (1 + ‖y‖ ^ 2) ^ (s / 2) := by
         rw [← Real.rpow_add two_pos]
         ring_nf
+
+omit [SeminormedAddGroup E] in
+/-- Within distance `⟨y⟩ / 2` of `y`, the squares of the Japanese brackets of `x` and `y` are
+comparable: each is at most four times the other. -/
+theorem one_add_norm_sq_le_four_mul_of_norm_sub_le [SeminormedAddCommGroup E] {x y : E}
+    (h : ‖x - y‖ ≤ √(1 + ‖y‖ ^ 2) / 2) :
+    1 + ‖x‖ ^ 2 ≤ 4 * (1 + ‖y‖ ^ 2) ∧ 1 + ‖y‖ ^ 2 ≤ 4 * (1 + ‖x‖ ^ 2) := by
+  have hr : ‖x - y‖ ^ 2 ≤ (1 + ‖y‖ ^ 2) / 4 := by
+    calc ‖x - y‖ ^ 2 ≤ (√(1 + ‖y‖ ^ 2) / 2) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h 2
+      _ = (1 + ‖y‖ ^ 2) / 4 := by
+          rw [div_pow, Real.sq_sqrt (by positivity)]
+          norm_num
+  have h₁ := norm_le_norm_add_norm_sub' x y
+  have h₂ := norm_le_norm_add_norm_sub x y
+  constructor
+  · nlinarith [mul_self_le_mul_self (norm_nonneg x) h₁, sq_nonneg (‖y‖ - ‖x - y‖)]
+  · nlinarith [mul_self_le_mul_self (norm_nonneg y) h₂, sq_nonneg (‖x‖ - ‖x - y‖)]
+
+omit [SeminormedAddGroup E] in
+/-- Japanese brackets whose squares are each at most four times the other are comparable in every
+real power: `⟨x⟩ ^ s ≤ 2 ^ |s| ⟨y⟩ ^ s`. By `TauCeti.one_add_norm_sq_le_four_mul_of_norm_sub_le`
+this applies, in both directions, to `x` within distance `⟨y⟩ / 2` of `y`. -/
+theorem one_add_norm_sq_rpow_le_of_le_four_mul [SeminormedAddCommGroup E] {x y : E}
+    (hxy : 1 + ‖x‖ ^ 2 ≤ 4 * (1 + ‖y‖ ^ 2)) (hyx : 1 + ‖y‖ ^ 2 ≤ 4 * (1 + ‖x‖ ^ 2)) (s : ℝ) :
+    (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ 2 ^ |s| * (1 + ‖y‖ ^ 2) ^ (s / 2) := by
+  have hpow (t : ℝ) : (4 : ℝ) ^ (t / 2) = 2 ^ t := by
+    rw [show (4 : ℝ) = 2 ^ (2 : ℝ) by norm_num, ← Real.rpow_mul zero_le_two]
+    ring_nf
+  rcases le_or_gt 0 s with hs | hs
+  · calc (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (4 * (1 + ‖y‖ ^ 2)) ^ (s / 2) :=
+          Real.rpow_le_rpow (by positivity) hxy (by positivity)
+      _ = 2 ^ |s| * (1 + ‖y‖ ^ 2) ^ (s / 2) := by
+          rw [Real.mul_rpow (by norm_num) (by positivity), hpow, abs_of_nonneg hs]
+  · calc (1 + ‖x‖ ^ 2) ^ (s / 2) ≤ (4⁻¹ * (1 + ‖y‖ ^ 2)) ^ (s / 2) :=
+          Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) (by linarith)
+      _ = 2 ^ |s| * (1 + ‖y‖ ^ 2) ^ (s / 2) := by
+          rw [Real.mul_rpow (by norm_num) (by positivity), Real.inv_rpow (by norm_num),
+            ← Real.rpow_neg (by norm_num), ← neg_div, hpow, abs_of_neg hs]
 
 omit [SeminormedAddGroup E] in
 /-- Comparable norms give comparable Japanese bracket weights: if `‖x‖ ≤ c ‖y‖` and `‖y‖ ≤ c ‖x‖`
