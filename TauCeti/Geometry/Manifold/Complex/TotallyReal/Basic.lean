@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.TotallyReal
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
@@ -27,6 +28,8 @@ assumes half-dimensionality or a nonempty source.
 * `IsTotallyRealEmbedding`: a native `C^n` embedding with maximal totally real tangent images.
 * `IsMaximalTotallyRealMap.mfderiv_injective`: half-dimensionality forces immersion pointwise;
   `IsMaximalTotallyRealMap.fderiv_writtenInExtChartAt_injective` reads this in extended charts.
+* `IsMaximalTotallyRealMap.isMaximalTotallyReal_range_mfderiv`: the tangent images, read with the
+  fibre endomorphisms of an almost complex structure.
 * `isTotallyRealEmbedding_of_contMDiff`: construct embeddings without supplying immersion.
 * `SmoothTwoForm.IsNondegenerate.IsLagrangianMap.isTotallyRealEmbedding`: the pointwise tame
   comparison with an independently supplied `C^n` embedding.
@@ -109,6 +112,15 @@ theorem IsMaximalTotallyRealMap.fderiv_writtenInExtChartAt_injective
     Function.Injective (fderiv ℝ (writtenInExtChartAt I' I x₀ f) (extChartAt I' x₀ x₀)) := by
   rw [writtenInExtChartAt, ← hf.mfderiv_eq_fderiv_extChartAt_conj rfl]
   exact h.mfderiv_injective hdim x₀
+
+/-- For an almost complex structure `J`, every tangent image of a maximal totally real map is
+maximal totally real for the fibre endomorphism of `J`. -/
+theorem IsMaximalTotallyRealMap.isMaximalTotallyReal_range_mfderiv [IsManifold I ∞ M] {n : ℕ∞}
+    {J : ContMDiffAlmostComplexStructure I n M}
+    (h : IsMaximalTotallyRealMap I' I J.almostComplexStructureAt f) (x : N) :
+    IsMaximalTotallyReal (J.toEndomorphism (f x)).toLinearMap
+      (LinearMap.range (mfderiv I' I f x).toLinearMap) := by
+  simpa using isMaximalTotallyRealMap_iff.1 h x
 
 /-- A totally real `C^n` embedding has half the ambient dimension, and its tangent images are
 maximal totally real. The structure field imposes no regularity on the almost complex field. -/

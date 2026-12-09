@@ -7,11 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.TotallyReal.Basic
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Coordinates
-public import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.LinearAlgebra.TotallyReal.Frame
 public import TauCeti.LinearAlgebra.TotallyReal.Normal
-public import TauCeti.Topology.VectorBundle.Riemannian.Basic
 
 /-!
 # The `J`-normal exponential tube of a totally real submanifold
@@ -194,11 +192,12 @@ theorem mfderiv_normalExp_zeroSection_apply (hn : 1 ≤ n) (hι : ContMDiff I' I
 
 variable [FiniteDimensional ℝ F]
 
-/-- **The differential of the tube is invertible along the zero section.** For a totally real
-embedding the map `(u, v) ↦ dι_y u + J dι_y v` is bijective, since the tangent image of `ι` is
-complementary to its `J`-image. -/
-theorem isInvertible_mfderiv_normalExp_zeroSection (hn : 1 ≤ n)
-    (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι) (hk : 1 + 1 ≤ k) (y : N) :
+/-- **The differential of the tube is invertible along the zero section.** For a maximal totally
+real map of half the ambient dimension the map `(u, v) ↦ dι_y u + J dι_y v` is bijective, since
+the tangent image of `ι` is complementary to its `J`-image. No embedding is needed. -/
+theorem isInvertible_mfderiv_normalExp_zeroSection (hn : 1 ≤ n) (hι : ContMDiff I' I k ι)
+    (hJι : IsMaximalTotallyRealMap I' I J.almostComplexStructureAt ι)
+    (hdim : 2 * Module.finrank ℝ F = Module.finrank ℝ E) (hk : 1 + 1 ≤ k) (y : N) :
     (mfderiv I'.tangent I (J.normalExp ι)
       (zeroSection F (TangentSpace I' (M := N)) y)).IsInvertible := by
   let D := mfderiv I'.tangent I (J.normalExp ι) (zeroSection F (TangentSpace I' (M := N)) y)
@@ -208,11 +207,10 @@ theorem isInvertible_mfderiv_normalExp_zeroSection (hn : 1 ≤ n)
   have hD (w : TangentSpace I' y × TangentSpace I' y) :
       D (e.symm w) = A.coprod (Jy.comp A) w := by
     simpa [A, Jy] using
-      J.mfderiv_normalExp_zeroSection_apply ι hn h.isSmoothEmbedding.contMDiff hk y w.1 w.2
-  have hA : Injective A := h.isMaximalTotallyRealMap.mfderiv_injective h.two_mul_finrank y
-  have hL : IsMaximalTotallyReal Jy (LinearMap.range A) := by
-    simpa [Jy, A] using isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap y
-  have hbij := hL.bijective_coprod hA ((J.injective (ι y)).comp hA)
+      J.mfderiv_normalExp_zeroSection_apply ι hn hι hk y w.1 w.2
+  have hA : Injective A := hJι.mfderiv_injective hdim y
+  have hbij := (hJι.isMaximalTotallyReal_range_mfderiv y).bijective_coprod hA
+    ((J.injective (ι y)).comp hA)
   have hDbij : Bijective D := by
     have hcomp : (D : _ → _) = (A.coprod (Jy.comp A)) ∘ e := by
       funext w
@@ -231,30 +229,31 @@ variable [FiniteDimensional ℝ F] [I.Boundaryless] [I'.Boundaryless] [T2Space M
   [IsManifold I' ∞ N] {k : ℕ∞ω}
 
 /-- **The tube is a local diffeomorphism along the zero section.** For a `C^m` almost complex
-structure, `1 ≤ m`, and a `C^(m + 1)` totally real embedding, the `J`-normal exponential is a
-`C^m` local diffeomorphism at every point of the zero section. -/
+structure, `1 ≤ m`, and a `C^(m + 1)` maximal totally real map of half the ambient dimension, the
+`J`-normal exponential is a `C^m` local diffeomorphism at every point of the zero section. No
+embedding is needed. -/
 theorem isLocalDiffeomorphAt_normalExp_zeroSection {m : ℕ∞}
-    (hm : 1 ≤ m) (hmn : m ≤ n) (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι)
-    (hk : (m : ℕ∞ω) + 1 ≤ k) (y : N) :
+    (hm : 1 ≤ m) (hmn : m ≤ n) (hι : ContMDiff I' I k ι)
+    (hJι : IsMaximalTotallyRealMap I' I J.almostComplexStructureAt ι)
+    (hdim : 2 * Module.finrank ℝ F = Module.finrank ℝ E) (hk : (m : ℕ∞ω) + 1 ≤ k) (y : N) :
     IsLocalDiffeomorphAt I'.tangent I m (J.normalExp ι)
       (zeroSection F (TangentSpace I' (M := N)) y) := by
   have : IsManifold I m M := .of_le (n := ∞) (by exact_mod_cast le_top)
   have hm' : (1 : ℕ∞ω) ≤ m := by exact_mod_cast hm
   have hk2 : (1 : ℕ∞ω) + 1 ≤ k := le_trans (by gcongr) hk
-  obtain ⟨e, he⟩ := J.isInvertible_mfderiv_normalExp_zeroSection ι (hm.trans hmn) h hk2 y
-  exact isLocalDiffeomorphAt_of_mfderiv_eq
-    (J.contMDiffOn_normalExp ι hmn h.isSmoothEmbedding.contMDiff hk)
-    (J.isOpen_normalExpDomain ι h.isSmoothEmbedding.contMDiff (le_trans le_add_self hk2))
+  obtain ⟨e, he⟩ := J.isInvertible_mfderiv_normalExp_zeroSection ι (hm.trans hmn) hι hJι hdim hk2 y
+  exact isLocalDiffeomorphAt_of_mfderiv_eq (J.contMDiffOn_normalExp ι hmn hι hk)
+    (J.isOpen_normalExpDomain ι hι (le_trans le_add_self hk2))
     (J.zeroSection_mem_normalExpDomain ι y) BoundarylessManifold.isInteriorPoint hm' he
 
 /-- **Tube coordinates around a totally real submanifold.** For a `C^m` almost complex structure,
-`1 ≤ m`, and a `C^(m + 1)` totally real embedding of a second countable manifold, the `J`-normal
+`1 ≤ m`, and a `C^(m + 1)` totally real embedding into a second countable manifold, the `J`-normal
 exponential restricts to a `C^m` diffeomorphism from an open neighbourhood of the whole zero
 section of `TN`, inside the natural domain, onto an open neighbourhood of `ι (N)` contained in any
 prescribed open neighbourhood `O` of `ι (N)`. Neither compactness nor closedness of `ι (N)` is
 needed. -/
-theorem exists_partialDiffeomorph_normalExp_subset {m : ℕ∞} [SecondCountableTopology N]
-    [SecondCountableTopology M] [Nonempty N]
+theorem exists_partialDiffeomorph_normalExp_subset {m : ℕ∞} [SecondCountableTopology M]
+    [Nonempty N]
     (hm : 1 ≤ m) (hmn : m ≤ n) (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι)
     (hk : (m : ℕ∞ω) + 1 ≤ k) {O : Set M} (hO : IsOpen O) (hιO : range ι ⊆ O) :
     ∃ Φ : PartialDiffeomorph I'.tangent I (TangentBundle I' N) M m,
@@ -262,34 +261,21 @@ theorem exists_partialDiffeomorph_normalExp_subset {m : ℕ∞} [SecondCountable
       Φ.source ⊆ J.normalExpDomain ι ∧ Φ.target ⊆ O ∧
       Φ.target = J.normalExp ι '' Φ.source ∧ ⇑Φ = J.normalExp ι := by
   have : T2Space N := h.isSmoothEmbedding.isEmbedding.t2Space
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
-  have : LocallyCompactSpace H' := I'.locallyCompactSpace
-  have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H' N
-  have : MetrizableSpace M := Manifold.metrizableSpace I M
-  have : MetrizableSpace (TangentBundle I' N) := Manifold.metrizableSpace I'.tangent _
-  have : Nonempty (TangentBundle I' N) :=
-    ⟨zeroSection F (TangentSpace I' (M := N)) (Classical.arbitrary N)⟩
   have hk1 : (1 : ℕ∞ω) ≤ k := le_trans (le_trans (by exact_mod_cast hm) le_self_add) hk
-  obtain ⟨Φ, hzeroΦ, hΦD, hΦO, htarget, hΦ⟩ :=
-    exists_partialDiffeomorph_near_section_of_isLocalDiffeomorphAt
-      (J.isLocalDiffeomorphAt_normalExp_zeroSection ι hm hmn h hk)
-      (J.isOpen_normalExpDomain ι h.isSmoothEmbedding.contMDiff hk1)
-      (range_subset_iff.2 (J.zeroSection_mem_normalExpDomain ι)) hO
-      (by rwa [J.normalExp_comp_zeroSection ι])
-      (_root_.Bundle.Trivialization.continuous_zeroSection ℝ)
-      (π F (TangentSpace I' (M := N))) (FiberBundle.continuous_proj _ _)
-      (fun _ ↦ rfl)
-      (by rw [J.normalExp_comp_zeroSection ι]; exact h.isSmoothEmbedding.isEmbedding.isInducing)
-  exact ⟨Φ, fun y ↦ hzeroΦ (mem_range_self y), hΦD, hΦO, htarget, hΦ⟩
+  exact exists_partialDiffeomorph_near_zeroSection_of_isLocalDiffeomorphAt
+    (J.isLocalDiffeomorphAt_normalExp_zeroSection ι hm hmn h.isSmoothEmbedding.contMDiff
+      h.isMaximalTotallyRealMap h.two_mul_finrank hk)
+    (J.isOpen_normalExpDomain ι h.isSmoothEmbedding.contMDiff hk1)
+    (J.zeroSection_mem_normalExpDomain ι) hO (by rwa [J.normalExp_comp_zeroSection ι])
+    (by rw [J.normalExp_comp_zeroSection ι]; exact h.isSmoothEmbedding.isEmbedding.isInducing)
 
 /-- **Tube coordinates on a disc bundle.** For a continuous fibre metric on `TN`, there is a
 positive smooth radius `r` on `N` such that the `J`-normal exponential restricts to a `C^m`
 diffeomorphism from the open disc bundle `{v ∈ T_y N | ‖v‖ < r y}` onto an open neighbourhood of
 `ι (N)` contained in any prescribed open neighbourhood `O` of `ι (N)`. Here `J` is `C^m`, `1 ≤ m`,
-and `ι` is a `C^(m + 1)` totally real embedding of a second countable manifold. -/
-theorem exists_partialDiffeomorph_normalExp_norm_lt_subset {m : ℕ∞} [SecondCountableTopology N]
-    [SecondCountableTopology M] [Nonempty N]
+and `ι` is a `C^(m + 1)` totally real embedding into a second countable manifold. -/
+theorem exists_partialDiffeomorph_normalExp_norm_lt_subset {m : ℕ∞} [SecondCountableTopology M]
+    [Nonempty N]
     [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
     [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace I' y)]
     (hm : 1 ≤ m) (hmn : m ≤ n) (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt ι)
@@ -299,22 +285,15 @@ theorem exists_partialDiffeomorph_normalExp_norm_lt_subset {m : ℕ∞} [SecondC
       ⇑Φ = J.normalExp ι ∧ (∀ y, 0 < r y) ∧
       Φ.source = {p : TangentBundle I' N | ‖p.snd‖ < r p.proj} ∧ Φ.target ⊆ O := by
   have : T2Space N := h.isSmoothEmbedding.isEmbedding.t2Space
+  have : SecondCountableTopology N :=
+    h.isSmoothEmbedding.isEmbedding.isInducing.secondCountableTopology
   have : LocallyCompactSpace H' := I'.locallyCompactSpace
   have : LocallyCompactSpace N := ChartedSpace.locallyCompactSpace H' N
   obtain ⟨Φ₀, hzero, -, hΦ₀O, -, hΦ₀⟩ :=
     J.exists_partialDiffeomorph_normalExp_subset ι hm hmn h hk hO hιO
-  -- A closed disc bundle of positive smooth radius inside the source; keep its interior.
-  obtain ⟨r, hr, -, hdisc⟩ := Φ₀.open_source.exists_contMDiffMap_norm_le_subset_bundle
-    (I := I') (n := ⊤) hzero continuous_const fun _ ↦ zero_lt_one
-  let D := {p : TangentBundle I' N | ‖p.snd‖ < r p.proj}
-  have hD : IsOpen D := isOpen_lt (TauCeti.continuous_norm_bundle F (TangentSpace I' (M := N)))
-    (r.contMDiff.continuous.comp (FiberBundle.continuous_proj F (TangentSpace I' (M := N))))
-  have hDsource : D ⊆ Φ₀.source := fun p hp ↦ hdisc p.proj p.snd hp.le
-  refine ⟨Φ₀.restrOpen D hD, r, by rw [PartialDiffeomorph.coe_restrOpen, hΦ₀], hr, ?_,
-    fun y hy ↦ hΦ₀O ?_⟩
-  · rw [PartialDiffeomorph.restrOpen_source, inter_eq_right.2 hDsource]
-  · rw [PartialDiffeomorph.restrOpen_target] at hy
-    exact hy.1
+  obtain ⟨Φ, r, hΦ, hr, hsource, htarget⟩ :=
+    Φ₀.exists_source_eq_norm_lt_bundle (I := I') (n := ⊤) hzero
+  exact ⟨Φ, r, hΦ.trans hΦ₀, hr, hsource, htarget.trans hΦ₀O⟩
 
 end Coordinates
 
@@ -324,22 +303,23 @@ section Orthogonal
 
 variable {k : ℕ∞ω}
 
-omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
 /-- **`J` identifies the tangent spaces of a totally real submanifold with its normal spaces.** For
-a totally real embedding `f`, the map `v ↦ [J dι_y v]` from `T_y N` to the normal space of `f` at
-`y`, the quotient of `T_{f y} M` by the tangent image, is bijective. -/
+an embedding `f` that is maximal totally real of half the ambient dimension, the map
+`v ↦ [J df_y v]` from `T_y N` to the normal space of `f` at `y`, the quotient of `T_{f y} M` by
+the tangent image `df_y (T_y N)`, is bijective. -/
 theorem bijective_normalClass_apply_mfderiv [FiniteDimensional ℝ F]
     (f : SmoothEmbedding I' I k N M) (hk : k ≠ 0)
-    (h : IsTotallyRealEmbedding I' I k J.almostComplexStructureAt f) (y : N) :
+    (hJf : IsMaximalTotallyRealMap I' I J.almostComplexStructureAt f)
+    (hdim : 2 * Module.finrank ℝ F = Module.finrank ℝ E) (y : N) :
     Bijective fun v : TangentSpace I' y ↦
       f.isImmersion.normalClass y hk (J (f y) (mfderiv I' I f y v)) := by
   let A := (mfderiv I' I f y).toLinearMap
   let Jy := (J.toEndomorphism (f y)).toLinearMap
-  have hA : Injective A := h.isMaximalTotallyRealMap.mfderiv_injective h.two_mul_finrank y
-  have hL : IsMaximalTotallyReal Jy (LinearMap.range A) := by
-    simpa [Jy, A] using isMaximalTotallyRealMap_iff.1 h.isMaximalTotallyRealMap y
-  -- On the tangent image `L = dι (T_y N)` the map is the normal identification `L ≃ T M ⧸ L`,
+  have hA : Injective A := hJf.mfderiv_injective hdim y
+  have hL : IsMaximalTotallyReal Jy (LinearMap.range A) := hJf.isMaximalTotallyReal_range_mfderiv y
+  -- On the tangent image `L = df (T_y N)` the map is the normal identification `L ≃ T M ⧸ L`,
   -- `w ↦ [J w]`, of a maximal totally real subspace.
   have hJ : Injective (Jy.domRestrict (LinearMap.range A)) :=
     (J.injective (f y)).comp Subtype.val_injective
@@ -356,11 +336,11 @@ theorem bijective_normalClass_apply_mfderiv [FiniteDimensional ℝ F]
   rw [hcomp]
   exact LinearEquiv.bijective _
 
-/-- **The tube is the orthogonal normal exponential.** Suppose the metric of `M` makes `J dι (T N)`
-orthogonal to the tangent image `dι (T N)` of an embedding `f`, as the metrics of
+/-- **The tube is the orthogonal normal exponential.** Suppose the metric of `M` makes `J df (T N)`
+orthogonal to the tangent image `df (T N)` of an embedding `f`, as the metrics of
 `TauCeti.IsTotallyRealEmbedding.exists_contMDiffRiemannianMetric_compatible_totallyReal` do. Then
-`J dι_y v` is the orthogonal representative of its normal class, and the `J`-normal exponential of
-`v` is the normal exponential of the embedding at the normal class `[J dι_y v]`. -/
+`J df_y v` is the orthogonal representative of its normal class, and the `J`-normal exponential of
+`v` is the normal exponential of the embedding at the normal class `[J df_y v]`. -/
 theorem normalExp_eq_smoothEmbedding_normalExp {P : Type*} (f : SmoothEmbedding I' I k N M)
     (hk : k ≠ 0)
     (horth : ∀ y (u v : TangentSpace I' y),
