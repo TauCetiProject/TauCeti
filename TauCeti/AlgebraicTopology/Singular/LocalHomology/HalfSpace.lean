@@ -113,19 +113,6 @@ theorem isZero_localHomology_halfSpace_singleton (hf : f ≠ 0) {x : ↥{x : E |
   isZero_localHomology_halfSpace_of_starConvex R hf (p := x) (by simpa using starConvex_singleton _)
     (by simp) hx (by simp) k
 
-/-- The inclusion of the open half-space `{x | 0 < f x}` of `H = {x | 0 ≤ f x}` into `E` is an
-open embedding. -/
-private lemma isOpenEmbedding_val_val_halfSpace_pos :
-    IsOpenEmbedding fun z : {x : ↥{x : E | 0 ≤ f x} | 0 < f x} ↦ (z.val : E) := by
-  refine ⟨IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal, ?_⟩
-  have : range (fun z : {x : ↥{x : E | 0 ≤ f x} | 0 < f x} ↦ (z.val : E)) = {y : E | 0 < f y} := by
-    ext y
-    refine ⟨?_, fun (hy : 0 < f y) ↦ ⟨⟨⟨y, hy.le⟩, hy⟩, rfl⟩⟩
-    rintro ⟨z, rfl⟩
-    exact z.property
-  rw [this]
-  exact isOpen_lt continuous_const f.continuous
-
 variable [FiniteDimensional ℝ E] {n : ℕ}
 
 /-- Local homology of the half-space along a compact convex set in the open half-space `f > 0`
