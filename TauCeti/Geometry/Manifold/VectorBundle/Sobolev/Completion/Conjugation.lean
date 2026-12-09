@@ -177,18 +177,19 @@ whose basis is real. It extends fibrewise conjugation of smooth sections
 (`TauCeti.sectionChartSobolevConj_involutive`). -/
 def sectionChartSobolevConj (hb : ∀ k, Complexification.conj F (b k) = b k) (s : ℝ) :
     sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s →L[ℝ]
-      sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s where
-  toFun x := ⟨sectionChartPiConj n ι κ s x.val,
-    sectionChartPiConj_mem_sectionChartSobolevSpace he ψ t ρ hρ b hb x.property⟩
-  map_add' x y := Subtype.ext (map_add (sectionChartPiConj n ι κ s) x.val y.val)
-  map_smul' c x := Subtype.ext (map_smul (sectionChartPiConj n ι κ s) c x.val)
-  cont := ((sectionChartPiConj n ι κ s).continuous.comp continuous_subtypeVal).subtype_mk _
+      sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s :=
+  (sectionChartPiConj n ι κ s).restrict
+    (p := Submodule.restrictScalars ℝ
+      (sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s))
+    (q := Submodule.restrictScalars ℝ
+      (sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s))
+    fun _ hx ↦ sectionChartPiConj_mem_sectionChartSobolevSpace he ψ t ρ hρ b hb hx
 
 @[simp]
 theorem coe_sectionChartSobolevConj_apply (hb : ∀ k, Complexification.conj F (b k) = b k)
     (s : ℝ) (x : sectionChartSobolevSpace he ψ (fun i ↦ (t i).complexification) ρ hρ b s) :
     (sectionChartSobolevConj he ψ t ρ hρ b hb s x).val = sectionChartPiConj n ι κ s x.val :=
-  (rfl)
+  ContinuousLinearMap.coe_restrict_apply _ _
 
 /-- On smooth sections, conjugation on `H^s(M; ℂ ⊗ E)` is fibrewise conjugation. -/
 @[simp]
