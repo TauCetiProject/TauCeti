@@ -29,18 +29,28 @@ models.
   neighbourhood of `0` in `C × F`: the points over `C'` are hit, and the others are limits of
   them. For `C = [0, ∞)`, `C' = (0, ∞)` and `e = 1` this is the half-ball chart
   (`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`).
-* **Collars from charts.** If a subset `B` of a space corresponds, under a homeomorphism `χ` from
-  an open set `O` onto a space `Q`, to a subset `A` of `Q` with a collar in `Q`, then the points
-  of `B` in `O` have a collar, in the sense of `TauCeti.IsCollar`, whose points of positive depth
-  lie outside `B` (`TauCeti.exists_isCollar_of_homeomorph`). For the half-ball and its face, push
-  the face into the half-ball along the first coordinate
+* **Collars from charts.** If a subset `B` of a space corresponds, under a homeomorphism from an
+  open set onto a half-ball, to the face of the half-ball, then the points of `B` there have a
+  collar, in the sense of `TauCeti.IsCollar`, whose points of positive depth lie outside `B`: push
+  the face into the half-ball along the first coordinate and pull the collar back along the chart
+  (`TauCeti.exists_isCollar_of_homeomorph`)
   (`TauCeti.exists_isCollar_of_homeomorph_Ico_prod_ball`). This is the local collar of M. Brown's
   collaring theorem (`TauCeti.IsLocallyCollared`).
 
 Together they produce local collars of a boundary from an injective reading of a compact space by
 coordinates near a point of the boundary, which is how compactified spaces of trajectories are
 shown to be collared along their once-broken trajectories. The corner models
-`[0, δ) × [0, δ) × B(0, δ)` are treated in `TauCeti.Geometry.Manifold.Boundary.Collar.CornerBall`.
+`[0, δ)^ι × B(0, δ)` are treated in `TauCeti.Geometry.Manifold.Boundary.Collar.CornerBall`.
+
+## References
+
+* M. Brown, *Locally flat imbeddings of topological manifolds*, Ann. of Math. 75 (1962), 331–341
+  (local collars).
+* J.-F. Barraud, O. Cornea, *Lagrangian intersections and the Serre spectral sequence*, Ann. of
+  Math. 166 (2007), 657–722, Appendix A (the compactified spaces of trajectories as manifolds with
+  boundary and corners).
+* J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Morse homology with differential graded
+  coefficients*, Progress in Mathematics 360, Birkhäuser, 2025, Theorem 5.2.1.
 -/
 
 public section
@@ -51,42 +61,12 @@ namespace TauCeti
 
 variable {L F : Type*} [TopologicalSpace L] [NormedAddCommGroup F]
 
-/-- **A local collar from a chart onto a collared model.** Let `χ` be a homeomorphism from an open
-set `O` of `L` onto a space `Q`, carrying the points of `B` in `O` onto a subset `A` of `Q`, and
-let `c` be a collar of `A` in `Q`. Then the points of `B` in `O` have a collar in `L`, the image of
-`c` under `χ⁻¹`, whose points of positive depth lie outside `B`. -/
-theorem exists_isCollar_of_homeomorph {Q : Type*} [TopologicalSpace Q] {B O : Set L}
-    (hO : IsOpen O) (χ : O ≃ₜ Q) {A : Set Q} (hB : ∀ ρ : O, (ρ : L) ∈ B ↔ χ ρ ∈ A)
-    {c : A × Ico (0 : ℝ) 1 → Q} (hc : IsCollar (Subtype.val : A → Q) c) :
-    ∃ col : (Subtype.val ⁻¹' O : Set B) × Ico (0 : ℝ) 1 → L,
-      IsCollar ((Subtype.val : B → L) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B)) col ∧
-        ∀ q, col q ∈ range (Subtype.val : B → L) → (q.2 : ℝ) = 0 := by
-  -- The points of `B` in `O` are those of `A`, read in `χ`.
-  let e : (Subtype.val ⁻¹' O : Set B) ≃ₜ A :=
-    { toFun u := ⟨χ ⟨u, u.property⟩, (hB _).1 u.val.property⟩
-      invFun a := ⟨⟨χ.symm a, (hB _).2 (by simp)⟩, (χ.symm a).property⟩
-      left_inv u := by simp
-      right_inv a := by simp
-      continuous_toFun := (χ.continuous.comp ((continuous_subtypeVal.comp
-        continuous_subtypeVal).subtype_mk _)).subtype_mk _
-      continuous_invFun := ((continuous_subtypeVal.comp (χ.symm.continuous.comp
-        continuous_subtypeVal)).subtype_mk _).subtype_mk _ }
-  have hg : IsOpenEmbedding ((↑) ∘ χ.symm : Q → L) :=
-    hO.isOpenEmbedding_subtypeVal.comp χ.symm.isOpenEmbedding
-  have hcol := (hc.isOpenEmbedding_comp hg).comp_homeomorph e
-  have hf : ((↑) ∘ χ.symm : Q → L) ∘ Subtype.val ∘ e =
-      (Subtype.val : B → L) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B) := by
-    funext u
-    simp [e]
-  refine ⟨_, hf ▸ hcol, fun q hq ↦ ?_⟩
-  -- A point of the collar on `B` is read in `χ` on `A`, so it has depth `0`.
-  obtain ⟨b, hb⟩ := hq
-  have hbB : ((χ.symm (c (e q.1, q.2)) : O) : L) ∈ B := by
-    have : ((χ.symm (c (e q.1, q.2)) : O) : L) = b := hb.symm
-    exact this ▸ b.property
-  have hA := (hB (χ.symm (c (e q.1, q.2)))).1 hbB
-  rw [Homeomorph.apply_symm_apply] at hA
-  exact hc.apply_mem_range_iff.1 ⟨⟨_, hA⟩, rfl⟩
+/-- On the nonnegative reals, the ball `B(0, δ)` is `[0, δ)`. -/
+theorem Ici_inter_ball_zero_eq_Ico (δ : ℝ) : Ici (0 : ℝ) ∩ ball 0 δ = Ico 0 δ := by
+  ext t
+  simp only [mem_inter_iff, mem_Ici, mem_ball_zero_iff, Real.norm_eq_abs, mem_Ico]
+  exact ⟨fun h ↦ ⟨h.1, (abs_of_nonneg h.1).symm.trans_lt h.2⟩,
+    fun h ↦ ⟨h.1, (abs_of_nonneg h.1).trans_lt h.2⟩⟩
 
 /-- **A local collar from a half-ball chart.** Let `χ` be a homeomorphism from an open set `O` of
 `L` onto the half-ball `[0, δ) × B(0, δ)` that carries the points of `B` in `O` onto its face
@@ -118,8 +98,41 @@ theorem exists_isCollar_of_homeomorph_Ico_prod_ball {B O : Set L} (hO : IsOpen O
         continuous_subtypeVal)).subtype_mk _).subtype_mk _).prodMk
           (((continuous_fst.comp continuous_subtypeVal).div_const δ).subtype_mk _)) }
   refine exists_isCollar_of_homeomorph hO χ hB (A := A) (c := G) ⟨G.isOpenEmbedding, fun a ↦ ?_⟩
-  refine Subtype.ext (Prod.ext ?_ rfl)
-  simpa [G] using a.property.symm
+  -- At depth `0` the face point is unchanged.
+  exact Subtype.ext (Prod.ext ((zero_mul δ).trans a.property.symm) rfl)
+
+/-- **Filling from a cone of directions.** If `s + t • e ∈ C'` for `s ∈ C` and `t > 0`, a closed
+set containing the points of norm `< η` over `C'` contains those over `C`: each is the limit of
+its pushes along `e`. -/
+private theorem mem_of_isClosed_of_forall_mem {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {C C' : Set W} {e : W} (hC : ∀ s ∈ C, ∀ t : ℝ, 0 < t → s + t • e ∈ C')
+    {T : Set (W × F)} (hT : IsClosed T) {η : ℝ}
+    (hη : ∀ s : W × F, s.1 ∈ C' → ‖s‖ < η → s ∈ T) {s : W × F} (hs : s.1 ∈ C) (hsη : ‖s‖ < η) :
+    s ∈ T := by
+  have ht : Tendsto (fun t : ℝ ↦ (s.1 + t • e, s.2)) (𝓝[>] 0) (𝓝 s) := by
+    refine Tendsto.mono_left ?_ nhdsWithin_le_nhds
+    have : Continuous fun t : ℝ ↦ (s.1 + t • e, s.2) := by fun_prop
+    simpa using this.tendsto 0
+  refine hT.mem_of_tendsto ht ?_
+  filter_upwards [self_mem_nhdsWithin, ht.eventually (isOpen_ball.mem_nhds
+    (mem_ball_zero_iff.2 hsη))] with t ht₀ htη
+  exact hη _ (hC s.1 hs t ht₀) (mem_ball_zero_iff.1 htη)
+
+/-- If `Ξ` is continuous and injective on `O₁`, vanishes at `w`, and `N ⊆ O₁` is a closed
+neighbourhood of `w`, then the points of `N` where `Ξ` is near `0` lie in the interior of `N`: the
+image of the compact set `N \ interior N` is closed and misses `0`. -/
+private theorem exists_pos_forall_norm_lt_mem_interior [CompactSpace L] {V : Type*}
+    [NormedAddCommGroup V] {Ξ : L → V} {w : L} {O₁ N : Set L} (hw : w ∈ O₁) (hNw : N ∈ 𝓝 w)
+    (hNc : IsClosed N) (hNO : N ⊆ O₁) (hcont : ContinuousOn Ξ O₁) (hinj : InjOn Ξ O₁)
+    (hw0 : Ξ w = 0) :
+    ∃ η > 0, ∀ ρ ∈ N, ‖Ξ ρ‖ < η → ρ ∈ interior N := by
+  have hK := ((hNc.sdiff (isOpen_interior (s := N))).isCompact.image_of_continuousOn
+    ((hcont.mono hNO).mono sdiff_subset)).isClosed
+  have h0 : (0 : V) ∉ Ξ '' (N \ interior N) := by
+    rintro ⟨ρ, hρ, hρ0⟩
+    exact hρ.2 (hinj (hNO hρ.1) hw (hρ0.trans hw0.symm) ▸ mem_interior_iff_mem_nhds.2 hNw)
+  obtain ⟨η, hη, h⟩ := Metric.isOpen_iff.1 hK.isOpen_compl 0 h0
+  exact ⟨η, hη, fun ρ hρ hρη ↦ by_contra fun h' ↦ h (mem_ball_zero_iff.2 hρη) ⟨ρ, ⟨hρ, h'⟩, rfl⟩⟩
 
 variable [CompactSpace L] [T2Space L]
 
@@ -149,33 +162,17 @@ theorem exists_homeomorph_inter_ball_prod_ball_of_injOn {W : Type*} [NormedAddCo
     have := (hΛ.eventually (interior_mem_nhds.2 hNw)).and hΞΛ
     obtain ⟨η, hη, h⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 this)
     exact ⟨η, hη, fun s hs hsη ↦ h (by rwa [dist_zero_right]) hs⟩
-  -- So are those over `C` near `0`: they are limits of points over `C'` pushed along `e`, and the
-  -- image of `N` is compact.
-  have hfill : ∀ s : W × F, s.1 ∈ C → ‖s‖ < η → s ∈ Ξ '' N := by
-    intro s hs hsη
-    have ht : Tendsto (fun t : ℝ ↦ (s.1 + t • e, s.2)) (𝓝[>] 0) (𝓝 s) := by
-      refine Tendsto.mono_left ?_ nhdsWithin_le_nhds
-      have : Continuous fun t : ℝ ↦ (s.1 + t • e, s.2) := by fun_prop
-      simpa using this.tendsto 0
-    refine (hNc.isCompact.image_of_continuousOn (hcont.mono hNO)).isClosed.mem_of_tendsto ht ?_
-    filter_upwards [self_mem_nhdsWithin, ht.eventually (isOpen_ball.mem_nhds
-      (mem_ball_zero_iff.2 hsη))] with t ht₀ htη
-    have h := hηN _ (hC s.1 hs t ht₀) (mem_ball_zero_iff.1 htη)
-    exact ⟨_, interior_subset h.1, h.2⟩
+  -- So are those over `C` near `0`, since the image of `N` is compact.
+  have hfill (s : W × F) (hs : s.1 ∈ C) (hsη : ‖s‖ < η) : s ∈ Ξ '' N :=
+    mem_of_isClosed_of_forall_mem hC (hNc.isCompact.image_of_continuousOn (hcont.mono hNO)).isClosed
+      (fun s' hs' hs'η ↦ ⟨_, interior_subset (hηN s' hs' hs'η).1, (hηN s' hs' hs'η).2⟩) hs hsη
   -- The points of `N` off its interior stay away from `0`.
-  obtain ⟨η₂, hη₂, hη₂N⟩ : ∃ η₂ > 0, ∀ ρ ∈ N, ‖Ξ ρ‖ < η₂ → ρ ∈ interior N := by
-    have hK := ((hNc.sdiff (isOpen_interior (s := N))).isCompact.image_of_continuousOn
-      ((hcont.mono hNO).mono sdiff_subset)).isClosed
-    have h0 : (0 : W × F) ∉ Ξ '' (N \ interior N) := by
-      rintro ⟨ρ, hρ, hρ0⟩
-      exact hρ.2 (hinj (hNO hρ.1) hw (hρ0.trans hw0.symm) ▸ mem_interior_iff_mem_nhds.2 hNw)
-    obtain ⟨η₂, hη₂, h⟩ := Metric.isOpen_iff.1 hK.isOpen_compl 0 h0
-    exact ⟨η₂, hη₂, fun ρ hρ hρη ↦ by_contra fun h' ↦
-      h (mem_ball_zero_iff.2 hρη) ⟨ρ, ⟨hρ, h'⟩, rfl⟩⟩
+  obtain ⟨η₂, hη₂, hη₂N⟩ :=
+    exists_pos_forall_norm_lt_mem_interior hw hNw hNc hNO hcont hinj hw0
   set δ := min η η₂
   have hδ : 0 < δ := lt_min hη hη₂
   have hball (s : W × F) : s ∈ (C ∩ ball 0 δ) ×ˢ ball (0 : F) δ ↔ s.1 ∈ C ∧ ‖s‖ < δ := by
-    rw [← mem_ball_zero_iff, show (0 : W × F) = (0, 0) from rfl, ← ball_prod_same]
+    rw [← mem_ball_zero_iff, ← Prod.mk_zero_zero, ← ball_prod_same]
     exact ⟨fun h ↦ ⟨h.1.1, h.1.2, h.2⟩, fun h ↦ ⟨⟨h.1, h.2.1⟩, h.2.2⟩⟩
   -- The chart: the points of the interior of `N` whose image lies in `B(0, δ)`.
   set O := interior N ∩ Ξ ⁻¹' ball 0 δ
@@ -213,12 +210,7 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {
     simpa using add_pos_of_nonneg_of_pos (mem_Ici.1 hs) ht
   obtain ⟨O, δ, χ, hO, hwO, hOO₁, hδ, hχ⟩ :=
     exists_homeomorph_inter_ball_prod_ball_of_injOn hC hO₁ hw hcont hinj hnonneg hw0 hΛ hΞΛ
-  -- On the nonnegative reals, the ball `B(0, δ)` is `[0, δ)`.
-  have hIco : Ici (0 : ℝ) ∩ ball 0 δ = Ico 0 δ := by
-    ext t
-    simp only [mem_inter_iff, mem_Ici, mem_ball_zero_iff, Real.norm_eq_abs, mem_Ico]
-    exact ⟨fun h ↦ ⟨h.1, (abs_of_nonneg h.1).symm.trans_lt h.2⟩,
-      fun h ↦ ⟨h.1, (abs_of_nonneg h.1).trans_lt h.2⟩⟩
-  exact ⟨O, δ, χ.trans (Homeomorph.setCongr (by rw [hIco])), hO, hwO, hOO₁, hδ, hχ⟩
+  exact ⟨O, δ, χ.trans (Homeomorph.setCongr (by rw [Ici_inter_ball_zero_eq_Ico])), hO, hwO, hOO₁,
+    hδ, hχ⟩
 
 end TauCeti
