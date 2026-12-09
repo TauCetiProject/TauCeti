@@ -17,18 +17,18 @@ Let `f` be a Banach-valued martingale indexed by `ℕ` and let `τ` be the first
 `‖f n‖ₑ > a`. On every `ℱ 0`-measurable set `s`,
 `∫⁻_s ⨆ n, ‖f (τ ∧ n)‖ₑ ≤ a μ(s) + liminf_N ∫⁻_s ‖f N‖ₑ`
 (`MeasureTheory.Martingale.setLIntegral_iSup_eNorm_stoppedProcess_hittingAfter_le`).
-Taking `s` to be the whole space gives the global estimate. In particular, if `s` has finite
-measure and the integrals of `‖f N‖ₑ` over `s` are bounded, then the maximal function of the
-stopped martingale is integrable on `s`.
+Taking `s` to be the whole space gives the global estimate. In particular, if `a < ∞`, `s` has
+finite measure and the integrals of `‖f N‖ₑ` over `s` are bounded, then the maximal function of
+the stopped martingale is integrable on `s`.
 
 Before the crossing every norm is at most `a`, and from the crossing on the stopped process is
 constant, so the running maximum up to `N` is at most `a + ‖f (τ ∧ N)‖ₑ`. Optional sampling
 bounds the integral of the last term over `s` by that of `‖f N‖ₑ`, and monotone convergence
 passes to the supremum over all times.
 
-This estimate reduces convergence questions for `L¹`-bounded martingales to martingales with
-an integrable maximal function, since `f` and its stopped process agree wherever every
-`‖f n‖ₑ` is at most `a`.
+For a finite level `a`, this estimate reduces convergence questions for `L¹`-bounded
+martingales to martingales with an integrable maximal function, since `f` and its stopped
+process agree wherever every `‖f n‖ₑ` is at most `a`.
 
 ## References
 
@@ -64,8 +64,7 @@ theorem setLIntegral_iSup_eNorm_stoppedProcess_hittingAfter_le [SigmaFiniteFiltr
   have hstop (N : ℕ) :
       ∫⁻ ω in s, ‖stoppedProcess f τ N ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f N ω‖ₑ ∂μ := by
     have hτN := (isStoppingTime_const ℱ N).min hτ
-    have h0 : ℱ 0 ≤ hτN.measurableSpace := by
-      simpa using (isStoppingTime_const ℱ 0).measurableSpace_mono hτN fun ω ↦ zero_le
+    have h0 : ℱ 0 ≤ hτN.measurableSpace := hτN.le_measurableSpace_of_const_le fun ω ↦ zero_le
     have : SigmaFinite (μ.trim (hτN.measurableSpace_le_of_le fun ω ↦ min_le_left _ _)) :=
       sigmaFiniteTrim_mono _ h0
     rw [stoppedProcess_eq_stoppedValue]

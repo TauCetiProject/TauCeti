@@ -22,9 +22,11 @@ target at time `m` hits it after time `m` exactly when it hits it after time `m 
 (`MeasureTheory.hittingAfter_succ_of_notMem`), and likewise for hitting times before a horizon
 (`MeasureTheory.hittingBtwn_succ_of_notMem`). The hitting time `MeasureTheory.hittingBtwn` of a
 set between two times depends only on the path at the times in between
-(`MeasureTheory.hittingBtwn_congr`). Stopping a process when its extended norm first exceeds a
-level `a` keeps the norm of every earlier stopped value at most `a` or equal to a later stopped
-value (`MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`).
+(`MeasureTheory.hittingBtwn_congr`). Stopping a process at its hitting time after time `n` of
+the set where its extended norm exceeds a level `a` (the infimum of the crossing times, which
+need not be attained in a general order) keeps the norm of the stopped value at each time `j`
+with `n ≤ j ≤ k` at most `a` or at most that of the stopped value at `k`
+(`MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`).
 
 ## Main statements
 
@@ -37,8 +39,9 @@ value (`MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`).
   not in.
 * `MeasureTheory.hittingBtwn_congr`: processes agreeing at the times in `[n, m]` have the same
   hitting time between `n` and `m`.
-* `MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`: before the stopping horizon, the
-  process stopped at its first norm crossing of `a` is bounded by `a` or by its later value.
+* `MeasureTheory.eNorm_stoppedProcess_hittingAfter_le_max`: at times `j` with `n ≤ j ≤ k`,
+  the process stopped at its hitting time after `n` of norms above `a` is bounded in norm by the
+  maximum of `a` and its stopped value at `k`.
 -/
 
 public section
@@ -124,10 +127,12 @@ section FirstCrossing
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrder ι] [ENorm E]
 
-/-- Stop `u` at the first time after `n` at which its extended norm exceeds `a`. Between `n`
-and any later time `k`, each stopped value has extended norm at most the maximum of `a` and the
-extended norm of the stopped value at `k`: before the crossing the norm is at most `a`, and from
-the crossing on the stopped process is constant. -/
+/-- Stop `u` at its hitting time after `n` of the set where its extended norm exceeds `a`, that
+is, at the infimum of the times after `n` at which `‖u i ω‖ₑ > a` (which need not itself be a
+crossing time in a general order). Between `n` and any later time `k`, each stopped value has
+extended norm at most the maximum of `a` and the extended norm of the stopped value at `k`:
+strictly before the hitting time the norm is at most `a`, and from the hitting time on the
+stopped process is constant. -/
 theorem eNorm_stoppedProcess_hittingAfter_le_max (u : ι → Ω → E) (a : ℝ≥0∞) {n j k : ι}
     (hnj : n ≤ j) (hjk : j ≤ k) (ω : Ω) :
     ‖stoppedProcess u (hittingAfter (fun i ω ↦ ‖u i ω‖ₑ) (Set.Ioi a) n) j ω‖ₑ ≤
