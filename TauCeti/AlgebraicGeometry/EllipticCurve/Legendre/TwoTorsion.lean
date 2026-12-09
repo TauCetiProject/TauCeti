@@ -26,7 +26,8 @@ affine points, never the origin.
 Since `a₁ = a₃ = 0`, negation is `(x, y) ↦ (x, -y)`, so each of the three points is its own
 negative and is killed by `2`; the line `y = 0` through two of them meets the curve again at the
 third, so their sum is `0`. These facts hold in every characteristic. When moreover `2 ≠ 0`, an
-affine point killed by `2` has `y = 0` (`WeierstrassCurve.y_eq_zero_of_order_two`), so its first
+affine point killed by `2` has `y = 0`
+(`WeierstrassCurve.Affine.Point.two_nsmul_some_eq_zero_iff`), so its first
 coordinate is a root of the cubic: the points killed by `2` are exactly the origin and the three
 labelled points, and there are four of them. The general count
 `WeierstrassCurve.Affine.card_ker_nsmul_two` gives only this number; here the points themselves
@@ -148,7 +149,7 @@ theorem two_nsmul_eq_zero_iff_scaledLegendre (h2 : (2 : K) ≠ 0)
   refine ⟨fun hP ↦ ?_, ?_⟩
   · rcases P with _ | ⟨x, y, h⟩
     · exact Or.inl rfl
-    obtain rfl := y_eq_zero_of_order_two h2 h hP
+    obtain rfl := (Point.two_nsmul_some_eq_zero_iff h2 h).mp hP
     have hx := (equation_scaledLegendre_iff d l x 0).mp h.1
     simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_eq_mul, mul_eq_zero,
       sub_eq_zero] at hx

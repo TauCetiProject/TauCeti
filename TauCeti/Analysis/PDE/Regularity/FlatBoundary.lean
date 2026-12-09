@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder
+public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Interior.Localization
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.PDE.Ellipticity.Extension

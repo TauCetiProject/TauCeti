@@ -97,7 +97,9 @@ the given homogeneous component of internal degree `n`. -/
 def IsRightKoszul.quadraticWordPieceEquiv (h : G.IsRightKoszul)
     (n : ℕ) : G.quadraticWordPiece n ≃ₗ[k] G.piece (n : ℤ) :=
   (h.quadraticCoverEquiv.toLinearEquiv.submoduleMap (G.quadraticWordPiece n)).trans
-    (LinearEquiv.ofEq _ _ (by rw [h.quadraticCoverEquiv_toLinearMap, h.map_quadraticWordPiece]))
+    (LinearEquiv.ofEq _ _ (by
+      rw [AlgEquiv.toLinearEquiv_toLinearMap, h.quadraticCoverEquiv_toLinearMap,
+        h.map_quadraticWordPiece]))
 
 /-- The equivalence on a word-length submodule applies the canonical evaluation. -/
 @[simp] theorem IsRightKoszul.coe_quadraticWordPieceEquiv_apply (h : G.IsRightKoszul) (n : ℕ)

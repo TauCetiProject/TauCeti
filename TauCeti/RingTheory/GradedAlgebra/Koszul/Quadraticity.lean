@@ -167,11 +167,40 @@ def IsRightKoszul.quadraticCoverEquiv : G.quadraticCover ≃ₐ[k] A :=
     h.quadraticCoverEquiv x = G.quadraticCoverEval x :=
   AlgEquiv.ofBijective_apply ..
 
+/-- The underlying algebra homomorphism of the canonical equivalence is evaluation. -/
+@[simp] theorem IsRightKoszul.quadraticCoverEquiv_toAlgHom :
+    (h.quadraticCoverEquiv : G.quadraticCover →ₐ[k] A) = G.quadraticCoverEval :=
+  AlgEquiv.toAlgHom_ofBijective G.quadraticCoverEval
+    ⟨h.quadraticCoverEval_injective, h.quadraticCoverEval_surjective⟩
+
 /-- The underlying linear map of the canonical equivalence is evaluation. -/
 @[simp] theorem IsRightKoszul.quadraticCoverEquiv_toLinearMap :
-    h.quadraticCoverEquiv.toLinearEquiv.toLinearMap = G.quadraticCoverEval.toLinearMap :=
+    h.quadraticCoverEquiv.toLinearMap = G.quadraticCoverEval.toLinearMap :=
   AlgEquiv.toLinearMap_ofBijective G.quadraticCoverEval
     ⟨h.quadraticCoverEval_injective, h.quadraticCoverEval_surjective⟩
+
+/-- Evaluation cancels the inverse of the canonical quadratic-cover equivalence. -/
+@[simp] theorem IsRightKoszul.quadraticCoverEval_quadraticCoverEquiv_symm (a : A) :
+    G.quadraticCoverEval (h.quadraticCoverEquiv.symm a) = a :=
+  AlgEquiv.ofBijective_apply_symm_apply ..
+
+/-- The inverse canonical equivalence cancels evaluation on the quadratic cover. -/
+@[simp] theorem IsRightKoszul.quadraticCoverEquiv_symm_quadraticCoverEval
+    (x : G.quadraticCover) :
+    h.quadraticCoverEquiv.symm (G.quadraticCoverEval x) = x :=
+  AlgEquiv.ofBijective_symm_apply_apply ..
+
+/-- The inverse canonical equivalence sends a degree-zero element to its base image. -/
+@[simp] theorem IsRightKoszul.quadraticCoverEquiv_symm_apply_base (s : G.piece 0) :
+    h.quadraticCoverEquiv.symm s.val = G.quadraticCoverBase s := by
+  simpa only [quadraticCoverEval_base] using
+    h.quadraticCoverEquiv_symm_quadraticCoverEval (G.quadraticCoverBase s)
+
+/-- The inverse canonical equivalence sends a degree-one element to its generator image. -/
+@[simp] theorem IsRightKoszul.quadraticCoverEquiv_symm_apply_generator (v : G.piece 1) :
+    h.quadraticCoverEquiv.symm v.val = G.quadraticCoverGenerator v := by
+  simpa only [quadraticCoverEval_generator] using
+    h.quadraticCoverEquiv_symm_quadraticCoverEval (G.quadraticCoverGenerator v)
 
 /-- Evaluating the recursively constructed lift returns the homogeneous element. -/
 @[simp] theorem IsRightKoszul.quadraticCoverEval_quadraticWordLift (n : ℕ) (a : G.piece (n : ℤ)) :

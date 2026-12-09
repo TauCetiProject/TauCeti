@@ -18,8 +18,17 @@ moments, such as the connection matrices of a homomorphism density.
 
 ## Main results
 
+* `TauCeti.sum_sum_mul_integral_nonneg` — if `∑ a b, R a b * f a b x` is nonnegative for almost
+  every `x`, for a fixed finite matrix `R` and integrable `f a b`, then so is
+  `∑ a b, R a b * ∫ f a b`.
 * `TauCeti.posSemidef_integral` — the entrywise integral of an a.e. positive-semidefinite family of
   finite matrices over an `RCLike` field with integrable entries is positive semidefinite.
+
+## References
+
+* The statement of `TauCeti.sum_sum_mul_integral_nonneg` is that of
+  `New.Floors.sum_sum_mul_integral_nonneg` in the folder `grh` of
+  https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207.
 -/
 
 public section
@@ -28,6 +37,22 @@ namespace TauCeti
 
 open Matrix MeasureTheory
 open scoped ComplexOrder
+
+/-- **Nonnegativity of a matrix pairing passes to integrals.** For a finite matrix `R` over an
+`RCLike` field and integrable functions `f a b`, if `∑ a b, R a b * f a b x` is nonnegative (a
+nonnegative real) for almost every `x`, then so is `∑ a b, R a b * ∫ f a b`. -/
+theorem sum_sum_mul_integral_nonneg {α ι κ 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Fintype ι] [Fintype κ] [RCLike 𝕜] (R : Matrix ι κ 𝕜) {f : ι → κ → α → 𝕜}
+    (hf : ∀ a b, Integrable (f a b) μ) (h : ∀ᵐ x ∂μ, 0 ≤ ∑ a, ∑ b, R a b * f a b x) :
+    0 ≤ ∑ a, ∑ b, R a b * ∫ x, f a b x ∂μ := by
+  -- the pairing commutes with the integral
+  have hint : ∫ x, ∑ a, ∑ b, R a b * f a b x ∂μ = ∑ a, ∑ b, R a b * ∫ x, f a b x ∂μ := by
+    rw [integral_finsetSum _ fun a _ =>
+      integrable_finsetSum _ fun b _ => (hf a b).const_mul (R a b)]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rw [integral_finsetSum _ fun b _ => (hf a b).const_mul (R a b)]
+    simp only [integral_const_mul]
+  exact hint ▸ integral_nonneg_of_ae h
 
 /-- The **entrywise integral of positive-semidefinite matrices** is positive semidefinite: if
 `M x` is positive semidefinite for almost every `x` and every entry of `M` is integrable, then the
@@ -41,15 +66,13 @@ theorem posSemidef_integral {α ι 𝕜 : Type*} [MeasurableSpace α] {μ : Meas
   · refine Matrix.IsHermitian.ext fun i j => ?_
     rw [Matrix.of_apply, Matrix.of_apply, RCLike.star_def, ← integral_conj]
     exact integral_congr_ae (hM.mono fun x hx => hx.isHermitian.apply i j)
-  · have hquad : star c ⬝ᵥ ((Matrix.of fun i j => ∫ x, M x i j ∂μ) *ᵥ c) =
-        ∫ x, star c ⬝ᵥ (M x *ᵥ c) ∂μ := by
-      simp only [dotProduct, Matrix.mulVec, Matrix.of_apply]
-      rw [integral_finsetSum _ fun i _ =>
-        (integrable_finsetSum _ fun j _ => (hint i j).mul_const (c j)).const_mul _]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [integral_const_mul, integral_finsetSum _ fun j _ => (hint i j).mul_const (c j)]
-      simp only [integral_mul_const]
+  · -- the quadratic form of `N` is the pairing of `N` with the matrix `star (c i) * c j`
+    have hquad (N : Matrix ι ι 𝕜) :
+        star c ⬝ᵥ (N *ᵥ c) = ∑ i, ∑ j, star (c i) * c j * N i j := by
+      rw [dot_mulVec_eq_sum_sum, Finset.sum_comm]
+      exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => mul_right_comm _ _ _
     rw [hquad]
-    exact integral_nonneg_of_ae (hM.mono fun x hx => hx.dotProduct_mulVec_nonneg c)
+    simpa using sum_sum_mul_integral_nonneg (Matrix.of fun i j => star (c i) * c j) hint
+      (hM.mono fun x hx => by simpa [hquad] using hx.dotProduct_mulVec_nonneg c)
 
 end TauCeti
