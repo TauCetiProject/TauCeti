@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import TauCeti.Analysis.Matrix.Eigenvalues.ScalarSquare
 public import TauCeti.Combinatorics.SimpleGraph.Hamming
-import TauCeti.InformationTheory.Hamming
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # Huang's signing of the hypercube
@@ -26,8 +26,6 @@ multiplicity `2 ^ (d - 1)`.
 
 ## Main results
 
-* `SimpleGraph.hypercube_adj_iff_exists_update_not`: the neighbours of a word in the hypercube
-  are its coordinate flips.
 * `SimpleGraph.hypercubeSigning_apply_update`, `SimpleGraph.hypercubeSigning_apply_of_not_adj`:
   the entries of the signing on edges and on non-edges.
 * `SimpleGraph.abs_hypercubeSigning`: `|B x y|` is the adjacency matrix of the hypercube.
@@ -73,17 +71,6 @@ theorem hypercubeSigning_apply (d : ℕ) (x y : Fin d → Bool) :
         (-1) ^ (Finset.univ.filter fun j : Fin d ↦ j < i ∧ x j = true).card
       else 0 :=
   (rfl)
-
-/-- The neighbours of a word in the hypercube are its coordinate flips. -/
-theorem hypercube_adj_iff_exists_update_not {x y : Fin d → Bool} :
-    (hypercube d).Adj x y ↔ ∃ i, y = update x i (!x i) := by
-  rw [hammingGraph_adj]
-  refine ⟨fun h ↦ ?_, fun ⟨i, hy⟩ ↦ hy ▸
-    TauCeti.hammingDist_update_eq_one x i (Bool.not_ne_self _).symm⟩
-  obtain ⟨i, hi, hy⟩ := TauCeti.hammingDist_eq_one_iff.1 h
-  have hyi : y i = !x i := by
-    cases hx : x i <;> cases hy' : y i <;> simp [hx, hy'] at hi ⊢
-  exact ⟨i, hyi ▸ hy⟩
 
 /-- The sign `(-1) ^ #{j < i | x j}` that Huang's signing attaches to the flip of the coordinate
 `i` at the word `x`. -/
@@ -142,6 +129,7 @@ private theorem flipSign_mul_add_eq_zero (x : Fin d → Bool) {i k : Fin d} (h :
   ring
 
 /-- The entry of the signing for the edge from `x` that flips the coordinate `i`. -/
+@[simp]
 theorem hypercubeSigning_apply_update (x : Fin d → Bool) (i : Fin d) :
     hypercubeSigning d x (update x i (!x i)) =
       (-1) ^ (Finset.univ.filter fun j : Fin d ↦ j < i ∧ x j = true).card := by
@@ -155,6 +143,7 @@ theorem hypercubeSigning_apply_update (x : Fin d → Bool) (i : Fin d) :
 
 /-- The entry of the signing for the edge into `x` that flips the coordinate `i` back: it equals
 the entry of the opposite edge. -/
+@[simp]
 theorem hypercubeSigning_apply_update_left (x : Fin d → Bool) (i : Fin d) :
     hypercubeSigning d (update x i (!x i)) x =
       (-1) ^ (Finset.univ.filter fun j : Fin d ↦ j < i ∧ x j = true).card := by
@@ -247,13 +236,14 @@ theorem hypercubeSigning_mul_self (d : ℕ) :
       · rw [add_comm]
         exact flipSign_mul_add_eq_zero x h
     · rw [mul_zero, mul_zero, add_zero]
-  -- the off-diagonal paths cancel in pairs, so twice the sum is twice its diagonal part
-  have htwo : (∑ i, ∑ k, f i k) + ∑ i, ∑ k, f i k = (∑ i, f i i) + ∑ i, f i i := by
-    nth_rewrite 2 [Finset.sum_comm]
-    simp only [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    exact Finset.sum_eq_single i (fun k _ hk ↦ hoff i k hk.symm) (fun h ↦ absurd (mem_univ i) h)
-  have hS : ∑ i, ∑ k, f i k = ∑ i, f i i := by linarith
+  -- Split off the diagonal; the off-diagonal paths cancel in pairs.
+  have hS : ∑ i, ∑ k, f i k = ∑ i, f i i := by
+    calc
+      _ = ∑ i, ((∑ k ∈ univ.erase i, f i k) + f i i) :=
+        Finset.sum_congr rfl fun i _ ↦ (Finset.sum_erase_add _ _ (mem_univ i)).symm
+      _ = _ := by
+        rw [Finset.sum_add_distrib,
+          Finset.sum_sum_erase_eq_zero univ (fun i _ k _ hik ↦ hoff i k hik), zero_add]
   rw [hexp, hS]
   simp only [hdiag, Finset.sum_const, card_univ, Fintype.card_fin, Matrix.smul_apply,
     Matrix.one_apply, eq_comm (a := z), nsmul_eq_mul, smul_eq_mul]
