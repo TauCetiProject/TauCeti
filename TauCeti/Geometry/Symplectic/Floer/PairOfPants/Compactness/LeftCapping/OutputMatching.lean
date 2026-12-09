@@ -85,36 +85,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-! ### The recentred output end as an end read through an affine map -/
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
-/-- For the member `K_{L,c}`, `L ≥ 2`, `0 ≤ c ≤ 1`, of the left capping family, read through the
-translation `w ↦ c + 1 w` in the positive end chart of the output end: beyond the height `max T₀ 2`
-the datum is `H_∞(t) dt`, structures equal to `J_∞(t)` beyond `T₀` in the chart
-`(s, t) ↦ φ_∞(-s, t) + (c, 0)` are the end structures `J_∞(-t)`, and the end lies in `S₁ = ℂ ∖ {1}`.
-These are the hypotheses on the data of the matching conditions along ends read through affine
-maps. -/
-private theorem cappedExchange_add_one_mul_positiveEndChart_inf {T₀ L c : ℝ} (hL : 2 ≤ L)
-    (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart inf (-s, t) + (c, 0)) x = Jq t x) :
-    (∀ w x, max T₀ 2 ≤ inf.endSign * (inf.endCoord w).re →
-      (cappedExchangePerturbation H L c (c + 1 * w) x).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
-        H inf (inf.endCoord w).im x • inf.endAngularForm w) ∧
-      (∀ s t x, max T₀ 2 ≤ s →
-        J (TauCeti.Complex.realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf (s, t))) x =
-          Jq (-t) x) ∧
-      ∀ ζ : ℝ × ℝ, max T₀ 2 < ζ.1 →
-        TauCeti.Complex.realChart (fun w ↦ (c : ℂ) + 1 * w) (positiveEndChart inf ζ) ∈
-          {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1} := by
-  refine ⟨fun w x hw ↦ cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀
-    hc₁ w x ((le_max_right T₀ 2).trans hw), fun s t x hs ↦ ?_, fun ζ hζ ↦ ?_⟩
-  · simpa only [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk] using
-      hJe s (-t) x ((le_max_left T₀ 2).trans hs)
-  · rw [TauCeti.Complex.realChart_ofReal_add_one_mul]
-    exact equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one hc₀ hc₁
-      (two_pos.trans_le ((le_max_right T₀ 2).trans hζ.le))
-
 /-! ### The first level of the output end -/
 
 /-- **The first level along the recentred output end of the left capping family starts at the end
@@ -166,8 +136,11 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_endChart_inf_cappedExchan
     {x : ℝ → M}
     (hvx : TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1) := by
-  have hk (k : ℕ) := cappedExchange_add_one_mul_positiveEndChart_inf (H := H) (hL k) (hc₀ k)
-    (hc₁ k) (hJe k)
+  -- Beyond `max T₀ 2` the output end, read through `w ↦ cₖ + 1 w` in its positive end chart
+  -- `ζ ↦ φ_∞(-ζ)`, carries the end data `-H_∞(-t) dt` and `J_∞(-t)`.
+  have hk (k : ℕ) :=
+    cappedExchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_inf_mem
+      (H := H) (hL k) (hc₀ k) (hc₁ k) (hJe k)
   refine tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_add_mul_positiveEndChart
     (q := inf) (Jq := fun t ↦ Jq (-t)) hω hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
@@ -223,8 +196,11 @@ theorem tendstoUniformlyOn_endChart_inf_cappedExchange_of_tendstoUniformlyOn_atB
     {x : ℝ → M}
     (hgx : TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atBot (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  have hk (k : ℕ) := cappedExchange_add_one_mul_positiveEndChart_inf (H := H) (hL k) (hc₀ k)
-    (hc₁ k) (hJe k)
+  -- Beyond `max T₀ 2` the output end, read through `w ↦ cₖ + 1 w` in its positive end chart
+  -- `ζ ↦ φ_∞(-ζ)`, carries the end data `-H_∞(-t) dt` and `J_∞(-t)`.
+  have hk (k : ℕ) :=
+    cappedExchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_inf_mem
+      (H := H) (hL k) (hc₀ k) (hc₁ k) (hJe k)
   refine tendstoUniformlyOn_realChart_add_mul_positiveEndChart_of_tendstoUniformlyOn_atBot
     (q := inf) (Jq := fun t ↦ Jq (-t)) hω hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
@@ -284,8 +260,11 @@ theorem tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_endChart_inf_cappe
       Tendsto (fun k ↦ e (u k (endChart inf (-(s + R k, t)) + (c k, 0)))) atTop
         (𝓝 (e (g (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (g (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  have hk (k : ℕ) := cappedExchange_add_one_mul_positiveEndChart_inf (H := H) (hL k) (hc₀ k)
-    (hc₁ k) (hJe k)
+  -- Beyond `max T₀ 2` the output end, read through `w ↦ cₖ + 1 w` in its positive end chart
+  -- `ζ ↦ φ_∞(-ζ)`, carries the end data `-H_∞(-t) dt` and `J_∞(-t)`.
+  have hk (k : ℕ) :=
+    cappedExchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_inf_mem
+      (H := H) (hL k) (hc₀ k) (hc₁ k) (hJe k)
   refine tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_realChart_add_mul_positiveEndChart
     (q := inf) (Jq := fun t ↦ Jq (-t)) hω hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
@@ -341,8 +320,11 @@ theorem tendstoUniformlyOn_endChart_inf_cappedExchange_of_forall_tendstoUniforml
       Tendsto (fun k ↦ e (u k (endChart inf (-(s, t)) + (c k, 0)))) atTop
         (𝓝 (e (v (s, t))))) :
     TendstoUniformlyOn (fun s t ↦ e (v (s, t))) (fun t ↦ e (x t)) atTop (Icc 0 1) := by
-  have hk (k : ℕ) := cappedExchange_add_one_mul_positiveEndChart_inf (H := H) (hL k) (hc₀ k)
-    (hc₁ k) (hJe k)
+  -- Beyond `max T₀ 2` the output end, read through `w ↦ cₖ + 1 w` in its positive end chart
+  -- `ζ ↦ φ_∞(-ζ)`, carries the end data `-H_∞(-t) dt` and `J_∞(-t)`.
+  have hk (k : ℕ) :=
+    cappedExchangePerturbation_add_one_mul_comp_eq_and_eq_and_realChart_positiveEndChart_inf_mem
+      (H := H) (hL k) (hc₀ k) (hc₁ k) (hJe k)
   refine tendstoUniformlyOn_realChart_add_mul_positiveEndChart_of_forall_tendstoUniformlyOn
     (q := inf) (Jq := fun t ↦ Jq (-t)) hω hH hHs
     (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := fun t : ℝ ↦ -t) (hJq α) contDiff_neg
