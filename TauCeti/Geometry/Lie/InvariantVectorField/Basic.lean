@@ -305,6 +305,9 @@ omit [ContMDiffMul I 1 G] in
 theorem mfderiv_one_inv_mul_apply (u : TangentSpace I (1 : G)) :
     mfderiv I I ((1 : G)⁻¹ * ·) 1 u = u := by
   rw [show ((1 : G)⁻¹ * ·) = id from funext fun _ ↦ by simp, mfderiv_id]
+  -- The identity of `T₁G` now acts on `u` with target fibre `TangentSpace I (id 1)`, so
+  -- `ContinuousLinearMap.id_apply` does not rewrite syntactically; both fibres unfold to the
+  -- model space `E`, and `exact` checks the statement up to that unfolding.
   exact ContinuousLinearMap.id_apply u
 
 /-- Translating the value at `g` of an invariant vector field back to the identity recovers its
