@@ -163,16 +163,9 @@ For `f = j` this is the classical identity `Φ_n(j(τ), j(n τ)) = 0`. -/
 theorem isRoot_cyclicIsogenyPolynomial_scaleGL_smul {f : ℍ → ℂ}
     (hf : ∀ (γ : SL(2, ℤ)) (τ : ℍ), f (γ • τ) = f τ) (τ : ℍ) :
     (cyclicIsogenyPolynomial n f τ).IsRoot (f (scaleGL n • τ)) := by
-  -- `diag(n, 1)` is a primitive integral matrix of determinant `n`, acting as `scaleGL n`
-  let D := TraceFormulaMatrix.diagonal (n : ℤ) 1 (mul_one _)
-  have hD : toGLReal (NeZero.ne (n : ℤ)) D = scaleGL n := by
-    refine Units.ext ?_
-    rw [coe_toGLReal, coe_scaleGL]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [D]
-  rw [← hD]
+  rw [← toGLReal_diagonal_one n]
   exact isRoot_cyclicIsogenyPolynomial hf
-    (isPrimitive_def.2 ⟨(entryAddMonoidHom ℤ 1 1).toIntLinearMap, by simp [D]⟩) τ
+    (isPrimitive_def.2 ⟨(entryAddMonoidHom ℤ 1 1).toIntLinearMap, by simp⟩) τ
 
 /-- **The coefficients of the polynomial over the cyclic `n`-isogenies of a holomorphic function
 are holomorphic.** -/

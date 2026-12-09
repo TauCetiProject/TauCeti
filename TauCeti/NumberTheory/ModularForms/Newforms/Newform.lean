@@ -192,6 +192,11 @@ theorem dirichletLift_apply_neg_one (f : Newform N k) :
   rw [← Units.val_one, ← Units.val_neg, dirichletLift_def, MulChar.ofUnitHom_coe]
   exact TauCeti.char_neg_one_of_mem_cuspFormCharSpace f.mem_charSpace f.ne_zero
 
+/-- The constant Fourier coefficient of a newform vanishes by cuspidality. -/
+@[simp]
+theorem qExpansion_coeff_zero (f : Newform N k) : (qExpansion 1 f.toCuspForm).coeff 0 = 0 :=
+  CuspFormClass.qExpansion_coeff_zero _ one_pos (one_mem_strictPeriods_Gamma1_map N)
+
 /-- The normalisation `a₁ = 1`, as a simp lemma. The eigenvector equation `isEigen` has no simp
 form: its right-hand side depends on the coprimality proof, so no rewrite rule can produce it. -/
 @[simp]
@@ -215,8 +220,7 @@ theorem injective_qExpansion_coeff_pnat :
   refine fun g h hgh ↦ Newform.ext <| CuspForm.qExpansion_injective one_pos h1
     (PowerSeries.ext fun m ↦ ?_)
   rcases Nat.eq_zero_or_pos m with rfl | hm
-  · rw [CuspFormClass.qExpansion_coeff_zero _ one_pos h1,
-      CuspFormClass.qExpansion_coeff_zero _ one_pos h1]
+  · simp
   · exact congrFun hgh ⟨m, hm⟩
 
 end Newform

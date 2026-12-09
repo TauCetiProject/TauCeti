@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 
@@ -215,6 +216,12 @@ theorem minusculeDiag_inv (π : Kˣ) (n j : ℕ) :
   funext i
   by_cases h : (i : ℕ) < j <;> simp [h]
 
+/-- Inverse transpose acts on the minuscule diagonal matrix `η_j` by inversion. -/
+@[simp]
+theorem inverseTranspose_minusculeDiag (π : Kˣ) (n j : ℕ) :
+    GeneralLinearGroup.inverseTranspose (minusculeDiag π n j) = (minusculeDiag π n j)⁻¹ := by
+  rw [minusculeDiag_def, inverseTranspose_diagGL, ← map_inv, Pi.inv_def]
+
 /-- For `j ≤ n` the determinant of `η_j = diag(π^{(j)}, 1^{(n - j)})` is `π ^ j`. -/
 @[simp]
 theorem det_minusculeDiag (π : Kˣ) {n j : ℕ} (hj : j ≤ n) :
@@ -229,6 +236,15 @@ theorem minusculeDiag_of_le (π : Kˣ) {n j : ℕ} (hj : n ≤ j) :
   congr 1
   funext i
   simp only [show (i : ℕ) < j by omega, ite_true]
+
+/-- `η_j` depends only on `min j n`. -/
+@[simp]
+theorem minusculeDiag_min (π : Kˣ) (n j : ℕ) :
+    minusculeDiag π n (min j n) = minusculeDiag π n j := by
+  simp only [minusculeDiag_def]
+  congr 1
+  funext i
+  simp [i.isLt]
 
 /-- `η_0` is the identity. -/
 @[simp]

@@ -9,6 +9,8 @@ public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.HeatKernel.HolderSmoothing
 import TauCeti.Analysis.PDE.HeatKernel.TraceExamples
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # The heat flow of the Lipschitz datum `min ‖x‖ 1` at positive times
@@ -300,44 +302,24 @@ theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow [Nontrivi
   have hC₀ : 0 ≤ C := by
     simpa using (norm_nonneg (iteratedFDeriv ℝ 2
       (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) 1) 0)).trans (hC one_pos le_rfl)
-  set C' : ℝ := C * max 1 (L ^ (-γ))
-  have hp : 0 < 1 / 2 - γ := by linarith
-  -- For small `δ`, `C' δ^(1/2 - γ) < c`.
-  have hlim : Tendsto (fun δ : ℝ => C' * δ ^ (1 / 2 - γ)) (𝓝[>] 0) (𝓝 0) := by
-    have h := ((continuousAt_rpow_const 0 (1 / 2 - γ) (Or.inr hp.le)).tendsto).const_mul C'
-    rw [zero_rpow hp.ne', mul_zero] at h
-    exact h.mono_left nhdsWithin_le_nhds
-  obtain ⟨δ, hδc, hδ⟩ := ((hlim.eventually (gt_mem_nhds hc)).and
-    (Ioo_mem_nhdsGT (lt_min hδ₀ (inv_pos.2 (by linarith : (0 : ℝ) < L))))).exists
-  obtain ⟨t, ht, hct⟩ := hlow hδ.1 (hδ.2.le.trans (min_le_left _ _))
+  -- For small `δ`, `c δ^(-1/2) ≤ C max 1 (L^(-γ)) δ^(-γ)`, which forces `1/2 ≤ γ`.
+  suffices ∀ δ ∈ Ioc 0 (min δ₀ L⁻¹), δ ^ (-(1 / 2 : ℝ)) ≤ C * max 1 (L ^ (-γ)) / c * δ ^ (-γ) by
+    linarith [le_of_forall_mem_Ioc_rpow_le_mul_rpow
+      (lt_min hδ₀ (inv_pos.2 (by linarith : (0 : ℝ) < L))) this]
+  rintro δ ⟨hδ, hδ₁⟩
+  rw [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm _ c]
+  obtain ⟨t, ht, hct⟩ := hlow hδ (hδ₁.trans (min_le_left _ _))
   have hδL : L * δ ≤ 1 := by
-    have := hδ.2.le.trans (min_le_right _ _)
+    have := hδ₁.trans (min_le_right _ _)
     calc L * δ ≤ L * L⁻¹ := by gcongr
       _ = 1 := mul_inv_cancel₀ (by linarith)
-  have ht₀ : 0 < t := hδ.1.trans_le ht.1
+  have ht₀ : 0 < t := hδ.trans_le ht.1
   -- `t^(-γ) ≤ max 1 (L^(-γ)) δ^(-γ)` on the window `[δ, L δ]`.
   have htγ : t ^ (-γ) ≤ max 1 (L ^ (-γ)) * δ ^ (-γ) := by
-    rcases le_or_gt 0 (-γ) with hγ₀ | hγ₀
-    · calc t ^ (-γ) ≤ (L * δ) ^ (-γ) := rpow_le_rpow ht₀.le ht.2 hγ₀
-        _ = L ^ (-γ) * δ ^ (-γ) := mul_rpow (by linarith) hδ.1.le
-        _ ≤ max 1 (L ^ (-γ)) * δ ^ (-γ) :=
-          mul_le_mul_of_nonneg_right (le_max_right _ _) (rpow_nonneg hδ.1.le _)
-    · calc t ^ (-γ) ≤ δ ^ (-γ) := rpow_le_rpow_of_nonpos hδ.1 ht.1 hγ₀.le
-        _ ≤ max 1 (L ^ (-γ)) * δ ^ (-γ) :=
-          le_mul_of_one_le_left (rpow_nonneg hδ.1.le _) (le_max_left _ _)
-  have hbound : c * δ ^ (-(1 / 2 : ℝ)) ≤ C' * δ ^ (-γ) :=
-    calc c * δ ^ (-(1 / 2 : ℝ)) ≤ _ := hct
-      _ ≤ C * t ^ (-γ) := hC ht₀ (ht.2.trans hδL)
-      _ ≤ C * (max 1 (L ^ (-γ)) * δ ^ (-γ)) := by gcongr
-      _ = C' * δ ^ (-γ) := by ring
-  -- Multiplying by `δ^(1/2)` gives `c ≤ C' δ^(1/2 - γ) < c`.
-  have hmul (p : ℝ) : δ ^ (1 / 2 : ℝ) * δ ^ (-p) = δ ^ (1 / 2 - p) := by
-    rw [← rpow_add hδ.1, sub_eq_add_neg]
-  have hc : c ≤ C' * δ ^ (1 / 2 - γ) :=
-    calc c = δ ^ (1 / 2 : ℝ) * (c * δ ^ (-(1 / 2 : ℝ))) := by
-          rw [mul_left_comm, hmul, sub_self, rpow_zero, mul_one]
-      _ ≤ δ ^ (1 / 2 : ℝ) * (C' * δ ^ (-γ)) := by gcongr; exact rpow_nonneg hδ.1.le _
-      _ = C' * δ ^ (1 / 2 - γ) := by rw [mul_left_comm, hmul]
-  linarith
+    simpa using rpow_le_max_mul_rpow one_pos hδ.le (by simpa using ht.1) ht.2 (-γ)
+  calc c * δ ^ (-(1 / 2 : ℝ)) ≤ _ := hct
+    _ ≤ C * t ^ (-γ) := hC ht₀ (ht.2.trans hδL)
+    _ ≤ C * (max 1 (L ^ (-γ)) * δ ^ (-γ)) := by gcongr
+    _ = C * max 1 (L ^ (-γ)) * δ ^ (-γ) := by ring
 
 end TauCeti.Examples.ParabolicLipschitzDatum

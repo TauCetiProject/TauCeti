@@ -41,6 +41,8 @@ to noncommutative ambient algebras, using the same span calculation.
   larger field gives the same rank.
 * `NonUnitalSubalgebra.adjoin_eq_span_one_sup`: adjoining the identity adds the scalar line
   to the underlying submodule.
+* `Algebra.adjoinImageGen`: the generators `x i`, `i ∈ S`, as elements of the subalgebra they
+  generate, which they generate (`Algebra.adjoin_range_adjoinImageGen`).
 -/
 
 public section
@@ -147,6 +149,33 @@ theorem adjoin_eq_span_one_sup (B : NonUnitalSubalgebra R A) :
     ← NonUnitalAlgebra.adjoin_eq_span, NonUnitalAlgebra.adjoin_eq]
 
 end NonUnitalSubalgebra
+
+namespace Algebra
+
+variable (R : Type*) {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] {ι : Type*}
+
+/-- The generators `x i`, `i ∈ S`, of `Algebra.adjoin R (x '' S)`, as elements of it. -/
+def adjoinImageGen (x : ι → A) (S : Set ι) (i : S) : adjoin R (x '' S) :=
+  ⟨x i, subset_adjoin ⟨i, i.property, rfl⟩⟩
+
+variable {R}
+
+@[simp]
+theorem coe_adjoinImageGen (x : ι → A) (S : Set ι) (i : S) : (adjoinImageGen R x S i : A) = x i :=
+  (rfl)
+
+/-- The elements `adjoinImageGen R x S i` generate `Algebra.adjoin R (x '' S)`. -/
+theorem adjoin_range_adjoinImageGen (x : ι → A) (S : Set ι) :
+    adjoin R (Set.range (adjoinImageGen R x S)) = ⊤ := by
+  convert adjoin_adjoin_coe_preimage (R := R) (s := x '' S)
+  ext a
+  constructor
+  · rintro ⟨i, rfl⟩
+    exact ⟨i, i.property, rfl⟩
+  · rintro ⟨i, hi, hia⟩
+    exact ⟨⟨i, hi⟩, Subtype.ext hia⟩
+
+end Algebra
 
 namespace TauCeti
 
