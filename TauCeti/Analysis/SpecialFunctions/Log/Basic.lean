@@ -16,6 +16,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 * `Real.abs_log_sub_log_le_log`: two positive reals within a factor `c` of each other have
   logarithms within `log c`.
 * `Real.log_natCast_floor_le_log`: `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`.
+* `Real.log_natCast_le_log_natCast`: `log` is monotone on the natural numbers, including at `0`.
 * `Real.log_one_add_mul_le` and `Real.log_one_add_mul_add_le`: `log (1 + a b)` and
   `log (1 + a b' + c)` are bounded above by `log (1 + a) + log b` and
   `log (1 + a) + log (b + c)`, for nonnegative `a`, `b'`, `c`, `b ≥ 1` and `b' + 1 ≤ b`.
@@ -52,6 +53,12 @@ theorem log_div_pos {c r : ℝ} (h0 : 0 < r) (hr : r < c) : 0 < log (c / r) :=
 /-- `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`. -/
 theorem log_natCast_floor_le_log {x : ℝ} (hx : 1 ≤ x) : log ⌊x⌋₊ ≤ log x :=
   log_le_log (Nat.cast_pos.mpr (Nat.floor_pos.mpr hx)) (Nat.floor_le (zero_le_one.trans hx))
+
+/-- `log m ≤ log n` for natural numbers `m ≤ n`, including `m = 0`, where `log 0 = 0`. -/
+theorem log_natCast_le_log_natCast {m n : ℕ} (h : m ≤ n) : log m ≤ log n := by
+  rcases m.eq_zero_or_pos with rfl | hm
+  · simpa using log_natCast_nonneg n
+  · exact log_le_log (Nat.cast_pos.2 hm) (Nat.cast_le.2 h)
 
 /-- `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0` (where both sides vanish
 by `Real.log_zero`). -/
