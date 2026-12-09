@@ -69,7 +69,7 @@ theorem exists_common_cycle_eq_add
   have hdz : d (dc z) = 0 := by simpa only [hz, map_zero, add_zero] using hanti z
   obtain ⟨e, he⟩ := LinearMap.mem_range.mp (h
     ⟨⟨LinearMap.mem_ker.mpr hdz, LinearMap.mem_ker.mpr (hdc z)⟩, ⟨z, rfl⟩⟩)
-  change d (dc e) = dc z at he
+  simp only [LinearMap.comp_apply] at he
   refine ⟨z + d e, ?_, ?_, e, rfl⟩
   · rw [map_add, hz, hd, add_zero]
   · rw [map_add, ← he]
@@ -84,7 +84,7 @@ theorem exists_dc_closed_primitive
     ∃ a, dc a = 0 ∧ d a = z := by
   obtain ⟨e, he⟩ := LinearMap.mem_range.mp (h
     ⟨⟨LinearMap.mem_ker.mpr hz, LinearMap.mem_ker.mpr hcz⟩, hex⟩)
-  change d (dc e) = z at he
+  simp only [LinearMap.comp_apply] at he
   exact ⟨dc e, hdc e, he⟩
 
 /-- With `dᶜ = 0`, the `ddᶜ`-lemma forces a square-zero `d` to vanish. -/
@@ -94,8 +94,12 @@ theorem zero_right_iff (hd : ∀ a, d (d a) = 0) : HasDDcLemma d 0 ↔ d = 0 := 
   · intro h
     apply (LinearMap.range_le_bot_iff d).1
     intro z hz
+    have hsq : d ∘ₗ d = 0 := by
+      apply LinearMap.ext
+      intro a
+      simp only [LinearMap.comp_apply, LinearMap.zero_apply, hd]
     have hker : z ∈ LinearMap.ker d :=
-      (LinearMap.range_le_ker_iff.mpr (show d ∘ₗ d = 0 from LinearMap.ext hd)) hz
+      (LinearMap.range_le_ker_iff.mpr hsq) hz
     have hzero := (iff_submodule_le.mp h).1
       ⟨⟨hker, LinearMap.mem_ker.mpr rfl⟩, hz⟩
     simpa only [LinearMap.comp_zero, LinearMap.range_zero] using hzero
