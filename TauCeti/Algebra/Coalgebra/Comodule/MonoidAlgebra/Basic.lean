@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.Coalgebra.MonoidAlgebra
+public import Mathlib.RingTheory.Idempotents
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.PointsAction
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
@@ -138,6 +139,20 @@ noncomputable def monoidCoeff (g : G) : MonoidAlgebra R G →ₗ[R] R :=
 theorem monoidCoeff_apply (g : G) (x : MonoidAlgebra R G) :
     monoidCoeff R G g x = x.coeff g := by
   simp [monoidCoeff]
+
+/-- **The coefficient functionals of `R[G]` are orthogonal idempotents for convolution**, because
+each `single g 1` is group-like. -/
+theorem orthogonalIdempotents_toConv_monoidCoeff :
+    OrthogonalIdempotents fun g : G ↦ WithConv.toConv (monoidCoeff R G g) := by
+  classical
+  refine OrthogonalIdempotents.iff_mul_eq.mpr fun g h ↦ WithConv.ext ?_
+  ext k
+  rcases eq_or_ne g h with rfl | hgh
+  · by_cases hk : k = g <;> simp [hk]
+  · by_cases hk : k = g
+    · subst hk
+      simp [hgh]
+    · simp [hgh, hk]
 
 variable {R G V}
 
