@@ -12,6 +12,7 @@ import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 
 /-!
 # Lowering the Fourier type exponent
@@ -157,12 +158,6 @@ private theorem norm_integral_fourier_pairing_le (h : FourierBound X V p q A)
       · exact ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm (Ioo_subset_Icc_self hθ) ha'
           (eq_top_iff_of_inv_eq hθ ha').1 y
 
-/-- An integrable simple function lies in every `Lᵖ`. -/
-private theorem memLp_simpleFunc_of_integrable {α E : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedAddCommGroup E] {f : SimpleFunc α E} (hf : Integrable f μ) (p : ℝ≥0∞) :
-    MemLp f p μ :=
-  SimpleFunc.memLp_of_finite_measure_preimage p (SimpleFunc.integrable_iff.1 hf)
-
 private theorem norm_integral_fourier_pairing_simpleFunc_le (h : FourierBound X V p q A)
     (hθ : θ ∈ Ioo 0 1)
     (ha : a⁻¹ = ENNReal.ofReal (1 - θ) + ENNReal.ofReal θ * p⁻¹)
@@ -171,9 +166,9 @@ private theorem norm_integral_fourier_pairing_simpleFunc_le (h : FourierBound X 
     ‖∫ ξ, f ξ (𝓕 (g : V → X) ξ)‖ ≤ (A : ℝ) ^ θ *
       (eLpNorm g a volume).toReal * (eLpNorm f a volume).toReal := by
   obtain ⟨x, hx⟩ := (mem_range_lebesgue_interFst_iff (𝕜 := ℂ) (p₁ := p)).2
-    ((memLp_simpleFunc_of_integrable hg p).ae_eq hg.coeFn_toL1.symm)
+    ((SimpleFunc.memLp_of_integrable hg p).ae_eq hg.coeFn_toL1.symm)
   obtain ⟨y, hy⟩ := (mem_range_lebesgue_interFst_iff (𝕜 := ℂ) (p₁ := p)).2
-    ((memLp_simpleFunc_of_integrable hf p).ae_eq hf.coeFn_toL1.symm)
+    ((SimpleFunc.memLp_of_integrable hf p).ae_eq hf.coeFn_toL1.symm)
   have hb := norm_integral_fourier_pairing_le h hθ ha x y
   rw [hx, hy, eLpNorm_congr_ae hg.coeFn_toL1, eLpNorm_congr_ae hf.coeFn_toL1] at hb
   have he : (∫ ξ, (hf.toL1 f) ξ (𝓕 (hg.toL1 g : V → X) ξ)) =
@@ -195,8 +190,8 @@ private theorem eLpNorm_fourier_simpleFunc_strongDual_le (h : FourierBound X V p
   have hself := hf.integral_bilin_fourier_eq hg (ContinuousLinearMap.id ℂ (StrongDual ℂ X))
   simp only [ContinuousLinearMap.id_apply] at hself
   rw [hself]
-  have hfa := memLp_simpleFunc_of_integrable hf a
-  have hga := memLp_simpleFunc_of_integrable hg a
+  have hfa := SimpleFunc.memLp_of_integrable hf a
+  have hga := SimpleFunc.memLp_of_integrable hg a
   have hb' := ENNReal.ofReal_le_ofReal hb
   rw [ENNReal.ofReal_mul (mul_nonneg (Real.rpow_nonneg A.coe_nonneg _) ENNReal.toReal_nonneg),
     ENNReal.ofReal_mul (Real.rpow_nonneg A.coe_nonneg _),
