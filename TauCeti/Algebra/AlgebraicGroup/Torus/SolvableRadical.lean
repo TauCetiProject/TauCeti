@@ -37,8 +37,8 @@ variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k}
 connected and commutative, hence geometrically solvable. Consequently, over an algebraically
 closed field a torus is its own unique Borel subgroup and its only parabolic subgroup, and its only
 proper homogeneous quotient is the point (see
-`TauCeti.HopfIdeal.isParabolicOverAlgClosed_iff_eq_bot` and
-`TauCeti.HopfIdeal.isProper_projectiveOrbitToSpec_iff_eq_bot`). -/
+`HopfIdeal.isParabolicOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot` and
+`HopfIdeal.isProper_projectiveOrbitToSpec_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot`). -/
 @[grind →]
 theorem solvableRadicalDefiningIdeal_eq_bot (hG : torusCommHopfAlgProperty k G) :
     FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G = ⊥ := by

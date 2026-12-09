@@ -43,10 +43,10 @@ to every torus, whose solvable radical is the whole torus
   for solvable `G`, `G/H` is proper exactly when `H` contains a Borel subgroup.
 * `HopfIdeal.isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_isSolvable`:
   for solvable `G` and smooth `H`, `G/H` is proper exactly when `H` is parabolic.
-* `HopfIdeal.isParabolicOverAlgClosed_iff_eq_bot` and
-  `HopfIdeal.isProper_projectiveOrbitToSpec_iff_eq_bot`: if the solvable radical is the
-  whole group, the whole group is its only parabolic subgroup and its only closed subgroup with
-  proper homogeneous quotient.
+* `HopfIdeal.isParabolicOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot` and
+  `HopfIdeal.isProper_projectiveOrbitToSpec_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot`:
+  if the solvable radical is the whole group, the whole group is its only parabolic subgroup and
+  its only closed subgroup with proper homogeneous quotient.
 
 ## References
 
@@ -73,7 +73,7 @@ variable {k : Type u} [Field k] {G : FiniteTypeCommHopfAlgCat.{u, u} k} {I : Hop
 whole group, that is, if the group is smooth, geometrically connected and geometrically solvable,
 then over an algebraically closed field the whole group, cut out by the zero Hopf ideal, is its
 only parabolic subgroup. -/
-theorem isParabolicOverAlgClosed_iff_eq_bot
+theorem isParabolicOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot
     (hG : FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G = ⊥) :
     IsParabolicOverAlgClosed k G I ↔ IsAlgClosed k ∧ I = ⊥ := by
   constructor
@@ -82,7 +82,8 @@ theorem isParabolicOverAlgClosed_iff_eq_bot
     exact ⟨hI.isAlgClosed,
       le_bot_iff.mp (hJ.eq_bot_of_solvableRadicalDefiningIdeal_eq_bot hG ▸ hIJ)⟩
   · rintro ⟨hk, rfl⟩
-    exact ((isBorelOverAlgClosed_iff_eq_bot hG).mpr ⟨hk, rfl⟩).isParabolicOverAlgClosed
+    exact ((isBorelOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot hG).mpr
+      ⟨hk, rfl⟩).isParabolicOverAlgClosed
 
 end Parabolic
 
@@ -153,7 +154,7 @@ theorem isProper_projectiveOrbitToSpec_iff_isParabolicOverAlgClosed_of_isSolvabl
 solvable radical of an affine group of finite type over an algebraically closed field is the whole
 group, a projective orbit scheme representing `G/H` is proper over the base field exactly when the
 closed subgroup `H` cut out by `I` is the whole group. No smoothness of `H` is needed. -/
-theorem isProper_projectiveOrbitToSpec_iff_eq_bot
+theorem isProper_projectiveOrbitToSpec_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot
     (hG : FiniteTypeCommHopfAlgCat.solvableRadicalDefiningIdeal G = ⊥) (I : HopfIdeal k G)
     {m : M} {hm : Module.IsUnimodular k m}
     (e : CommHopfAlgCat.fppfHomogeneousQuotient G.obj I ≅
@@ -164,7 +165,7 @@ theorem isProper_projectiveOrbitToSpec_iff_eq_bot
   have : IsReduced G := isReduced_of_smooth k G
   have := hsolv.isSolvable
   rw [isProper_projectiveOrbitToSpec_iff_exists_isBorelOverAlgClosed_le_of_isSolvable I e]
-  simp only [isBorelOverAlgClosed_iff_eq_bot hG]
+  simp only [isBorelOverAlgClosed_iff_eq_bot_of_solvableRadicalDefiningIdeal_eq_bot hG]
   exact ⟨fun ⟨_, ⟨_, hB⟩, h⟩ ↦ le_bot_iff.mp (hB ▸ h),
     fun h ↦ ⟨⊥, ⟨inferInstance, rfl⟩, h.le⟩⟩
 
