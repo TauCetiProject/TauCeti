@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.DiophantineApproximation.Roth.ApproximationClass
 public import TauCeti.NumberTheory.Height.Independent
-import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 import TauCeti.Algebra.Order.Ring.MulGrowth
 import TauCeti.MeasureTheory.Measure.Lebesgue.SimplexVolume.Basic
 import TauCeti.NumberTheory.DiophantineApproximation.Roth.Auxiliary.NumberField
