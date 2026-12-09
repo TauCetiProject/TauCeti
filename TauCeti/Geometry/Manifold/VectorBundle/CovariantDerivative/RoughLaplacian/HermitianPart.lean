@@ -150,26 +150,22 @@ theorem norm_roughLaplacian_comp_add_comp_sub_le
   set DJ := cov.hom cov J x
   set DK := cov.hom cov K x
   rw [roughLaplacian_comp_add_comp covT cov hJ hK x b, add_sub_assoc, add_sub_cancel_left]
+  -- `‖a b + b a‖ ≤ 2 ‖a‖ ‖b‖`, applied to `∇*∇J, K` and to each term `∇ᵢJ, ∇ᵢK` of the sum.
+  have hcomm (a c : V x →L[ℝ] V x) : ‖a.comp c + c.comp a‖ ≤ 2 * ‖a‖ * ‖c‖ := by
+    calc _ ≤ ‖a‖ * ‖c‖ + ‖c‖ * ‖a‖ :=
+          (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opNorm_comp_le _ _)
+            (ContinuousLinearMap.opNorm_comp_le _ _))
+      _ = _ := by ring
   -- Each term of the sum has norm at most `2 |∇J| |∇K|`, as the `eᵢ` are unit vectors.
   have hD (D : TangentSpace I x →L[ℝ] V x →L[ℝ] V x) (i) : ‖D (b i)‖ ≤ ‖D‖ :=
     (D.le_opNorm _).trans_eq (by rw [b.orthonormal.1 i, mul_one])
   have hterm (i) : ‖(DJ (b i)).comp (DK (b i)) + (DK (b i)).comp (DJ (b i))‖ ≤
-      2 * (‖DJ‖ * ‖DK‖) := by
-    calc _ ≤ ‖DJ (b i)‖ * ‖DK (b i)‖ + ‖DK (b i)‖ * ‖DJ (b i)‖ :=
-          (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opNorm_comp_le _ _)
-            (ContinuousLinearMap.opNorm_comp_le _ _))
-      _ ≤ ‖DJ‖ * ‖DK‖ + ‖DK‖ * ‖DJ‖ := by gcongr <;> exact hD _ i
-      _ = _ := by ring
+      2 * ‖DJ‖ * ‖DK‖ :=
+    (hcomm _ _).trans (by gcongr <;> exact hD _ i)
   have hsum : ‖∑ i, ((DJ (b i)).comp (DK (b i)) + (DK (b i)).comp (DJ (b i)))‖ ≤
-      finrank ℝ E * (2 * (‖DJ‖ * ‖DK‖)) := by
-    refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ hterm i).trans ?_)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      TauCeti.finrank_tangentSpace]
-  have hΔ : ‖ΔJ.comp (K x) + (K x).comp ΔJ‖ ≤ 2 * ‖ΔJ‖ * ‖K x‖ := by
-    calc _ ≤ ‖ΔJ‖ * ‖K x‖ + ‖K x‖ * ‖ΔJ‖ :=
-          (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opNorm_comp_le _ _)
-            (ContinuousLinearMap.opNorm_comp_le _ _))
-      _ = _ := by ring
+      finrank ℝ E * (2 * ‖DJ‖ * ‖DK‖) :=
+    TauCeti.norm_sum_fin_finrank_tangentSpace_le x hterm
+  have hΔ := hcomm ΔJ (K x)
   calc _ ≤ ‖ΔJ.comp (K x) + (K x).comp ΔJ‖ +
         ‖(2 : ℝ) • ∑ i, ((DJ (b i)).comp (DK (b i)) + (DK (b i)).comp (DJ (b i)))‖ :=
         norm_sub_le _ _

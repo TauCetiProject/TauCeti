@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Hom
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Composition
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Composition
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Normal.Extension
@@ -175,25 +175,13 @@ theorem roughLaplacian_clm_comp
       ((cov'.hom cov).roughLaplacian covT B x).comp (C x) -
         (2 : ℝ) • ∑ i, (cov'.hom cov B x (b i)).comp (cov''.hom cov' C x (b i)) +
           (B x).comp ((cov''.hom cov').roughLaplacian covT C x) := by
-  ext u
-  obtain ⟨s, hs, rfl⟩ := exists_contMDiff_section_eq I F'' ∞ u
-  -- Apply the Leibniz rule for `∇*∇(A s)` to `B ∘ C` and `s`, to `B` and `C s`, and to `C`
-  -- and `s`, and compare.
-  have h1 := roughLaplacian_clm_apply covT cov cov'' (hB.clm_bundle_comp hC) hs x b
-  have h2 := roughLaplacian_clm_apply covT cov cov' hB (hC.clm_bundle_apply hs) x b
-  have h3 := roughLaplacian_clm_apply covT cov' cov'' hC hs x b
-  have hd (i : ι) : cov' (fun y ↦ C y (s y)) x (b i) =
-      cov''.hom cov' C x (b i) (s x) + C x (cov'' s x (b i)) :=
-    covariantDerivative_clm_apply cov'' cov' (hC.mdifferentiable (by simp) x)
-      (hs.mdifferentiable (by simp) x) (b i)
-  have hc (i : ι) := hom_comp cov'' cov' cov (hC.mdifferentiable (by simp) x)
-    (hB.mdifferentiable (by simp) x) (b i)
-  simp only [ContinuousLinearMap.comp_apply] at h1
-  rw [h2, h3] at h1
-  simp only [hd, hc, add_apply, ContinuousLinearMap.comp_apply, map_add, map_sub, map_smul,
-    map_sum, Finset.sum_add_distrib] at h1
-  simp only [add_apply, sub_apply, ContinuousLinearMap.comp_apply, smul_apply, sum_apply]
-  linear_combination (norm := module) -h1
+  rw [roughLaplacian_eq_sum _ covT _ x b, (cov'.hom cov).roughLaplacian_eq_sum covT B x b,
+    (cov''.hom cov').roughLaplacian_eq_sum covT C x b]
+  simp only [secondCovariantDerivative_comp cov'' cov' cov covT hC hB x,
+    ContinuousLinearMap.neg_comp, ContinuousLinearMap.comp_neg,
+    ContinuousLinearMap.finsetSum_comp, ContinuousLinearMap.comp_finsetSum,
+    Finset.sum_add_distrib]
+  module
 
 end Algebraic
 
@@ -233,10 +221,8 @@ theorem norm_roughLaplacian_clm_apply_sub_le
           · exact ContinuousLinearMap.le_opNorm _ _
       _ = _ := by rw [b.orthonormal.1 i]; ring
   have hsum : ‖∑ i, cov'.hom cov A x (b i) (cov' s x (b i))‖ ≤
-      finrank ℝ E * (‖cov'.hom cov A x‖ * ‖cov' s x‖) := by
-    refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ hterm i).trans ?_)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      TauCeti.finrank_tangentSpace]
+      finrank ℝ E * (‖cov'.hom cov A x‖ * ‖cov' s x‖) :=
+    TauCeti.norm_sum_fin_finrank_tangentSpace_le x hterm
   calc _ ≤ ‖(cov'.hom cov).roughLaplacian covT A x (s x)‖ +
         ‖(2 : ℝ) • ∑ i, cov'.hom cov A x (b i) (cov' s x (b i))‖ := norm_sub_le _ _
     _ ≤ _ := by
