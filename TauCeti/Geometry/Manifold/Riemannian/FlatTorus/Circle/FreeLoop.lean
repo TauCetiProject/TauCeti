@@ -128,9 +128,8 @@ private theorem exists_lift_path {γ γ' : MooreFreeLoopSpace (FlatTorus 1)} (p 
 private theorem exists_circleMk_comp_eq_toMoorePath (γ : MoorePath (FlatTorus 1)) :
     ∃ Γ : C(ℝ≥0, ℝ), circleMk ∘ Γ = γ := by
   obtain ⟨s, hs⟩ := circleMk_surjective γ.source
-  have hp : IsCoveringMap circleMkMap := coe_circleMkMap ▸ isCoveringMap_circleMk
   rw [← coe_circleMkMap] at hs ⊢
-  exact ⟨(hp.mooreLiftingFunction.lift s γ hs.symm).toContinuousMap,
+  exact ⟨(isCoveringMap_circleMkMap.mooreLiftingFunction.lift s γ hs.symm).toContinuousMap,
     funext fun t ↦ MooreLiftingFunction.apply_lift _ _ _ _ t⟩
 
 /-- **Joined free loops of the flat circle have the same winding number**: lifts to `ℝ` of two free

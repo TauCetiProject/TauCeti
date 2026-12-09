@@ -180,13 +180,13 @@ private theorem factorsThrough_translateLift :
 
 /-- The homotopy inverse of evaluation at the first vertex: `π t ↦ π ∘ (y - y₀ + t)`. -/
 private def cutSection : C(FlatTorus 1, pathComponent q) :=
-  IsQuotientMap.lift (coe_circleMkMap ▸ isQuotientMap_circleMk) (translateLift hδ q)
+  IsQuotientMap.lift isQuotientMap_circleMkMap (translateLift hδ q)
     (factorsThrough_translateLift hδ q)
 
 private theorem cutSection_circleMk (t : ℝ) :
     cutSection hδ q (circleMk t) = liftPoint hδ q (baseLift_add_mem q t) := by
   have h := ContinuousMap.congr_fun (IsQuotientMap.lift_comp
-    (coe_circleMkMap ▸ isQuotientMap_circleMk) (translateLift hδ q)
+    isQuotientMap_circleMkMap (translateLift hδ q)
     (factorsThrough_translateLift hδ q)) t
   simpa only [cutSection, ContinuousMap.comp_apply, coe_circleMkMap, translateLift_apply] using h
 
@@ -273,14 +273,15 @@ private def cutHomotopy :
   toContinuousMap := cutHomotopyMap hδ q
   map_zero_left x := by
     obtain ⟨y, rfl⟩ := surjective_compactLiftsProj hδ q x
-    rw [ContinuousMap.toFun_eq_coe, cutHomotopyMap_compactLiftsProj, segmentLift_apply,
-      ContinuousMap.id_apply, compactLiftsProj_apply]
+    rw [ContinuousMap.toFun_eq_coe, cutHomotopyMap_compactLiftsProj]
+    simp only [segmentLift_apply, ContinuousMap.id_apply, compactLiftsProj_apply]
     refine liftPoint_eq_liftPoint hδ q (funext fun i ↦ ?_)
     simp
   map_one_left x := by
     obtain ⟨y, rfl⟩ := surjective_compactLiftsProj hδ q x
-    rw [ContinuousMap.toFun_eq_coe, cutHomotopyMap_compactLiftsProj, ContinuousMap.comp_apply,
-      compactLiftsProj_apply, cutEval_liftPoint, cutSection_circleMk, segmentLift_apply]
+    rw [ContinuousMap.toFun_eq_coe, cutHomotopyMap_compactLiftsProj]
+    simp only [ContinuousMap.comp_apply, compactLiftsProj_apply, cutEval_liftPoint,
+      cutSection_circleMk, segmentLift_apply]
     refine liftPoint_eq_liftPoint hδ q (funext fun i ↦ ?_)
     simp
 
@@ -352,7 +353,7 @@ private theorem comp_brokenGeodesicPathComponent :
       (brokenGeodesicPathComponent hr hδr q) =
       (cyclicDistanceCutPathComponentHomotopyEquiv hδ q).toFun := by
   ext x
-  rw [ContinuousMap.comp_apply, mooreFreeLoopPathComponentHomotopyEquiv_apply,
+  simp only [ContinuousMap.comp_apply, mooreFreeLoopPathComponentHomotopyEquiv_apply,
     coe_brokenGeodesicPathComponent_apply, cyclicDistanceCutBrokenGeodesic_apply,
     basepoint_brokenGeodesicLoop, cyclicDistanceCutPathComponentHomotopyEquiv_apply]
 
