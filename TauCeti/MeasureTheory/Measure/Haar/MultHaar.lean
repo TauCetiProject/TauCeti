@@ -10,6 +10,8 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.Algebra.Order.Interval.Set.Group
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -90,7 +92,8 @@ union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
 (`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
-integrals against `dt / t`.
+integrals against `dt / t`. For the intervals `[e ^ n, e ^ (n + 1))`, of mass one, a function of
+`⌊log t⌋` integrates to the sum of its values (`TauCeti.lintegral_multHaar_comp_floor_log`).
 -/
 
 public section
@@ -597,6 +600,21 @@ theorem eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count {b c �
       ENNReal.ofReal (|μ| * Real.log b) ^ q.toReal⁻¹ * eLpNorm g q count :=
   eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (fun _ ↦ measurableSet_Ico)
     (fun _ ↦ (multHaar_Ico_mul_rpow hb hc _ μ).le) hf h
+
+/-- A function of `⌊log t⌋` integrates against `dt / t` to the sum of its values:
+`∫ G ⌊log t⌋ dt / t = ∑ₙ G n`, since the intervals `[e ^ n, e ^ (n + 1))` have mass one. -/
+theorem lintegral_multHaar_comp_floor_log (G : ℤ → ℝ≥0∞) :
+    ∫⁻ t, G ⌊Real.log t⌋ ∂multHaar = ∑' n, G n := by
+  have hG : Measurable fun t : ℝ ↦ G ⌊Real.log t⌋ :=
+    Measurable.of_discrete.comp Real.measurable_log.floor
+  rw [← map_volume_exp, lintegral_map hG Real.measurable_exp]
+  simp only [Real.log_exp]
+  rw [← setLIntegral_univ, ← iUnion_Ico_intCast,
+    lintegral_iUnion (fun _ ↦ measurableSet_Ico) (pairwise_disjoint_Ico_intCast ℝ)]
+  refine tsum_congr fun n ↦ ?_
+  rw [setLIntegral_congr_fun (g := fun _ ↦ G n) measurableSet_Ico
+      fun s hs ↦ congrArg G (Int.floor_eq_iff.2 ⟨hs.1, hs.2⟩),
+    setLIntegral_const, Real.volume_Ico, add_sub_cancel_left, ENNReal.ofReal_one, mul_one]
 
 end GeometricIntervals
 
