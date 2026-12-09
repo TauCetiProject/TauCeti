@@ -259,14 +259,10 @@ theorem succ_eq_last_iff_add_one_eq_zero {n : ℕ} [NeZero n] {a : Fin n} :
 /-- Away from the last index (`a + 1 ≠ 0`), `Fin.succ` commutes with adding `1`. -/
 theorem succ_add_one_of_add_one_ne_zero {n : ℕ} [NeZero n] {a : Fin n} (ha : a + 1 ≠ 0) :
     (a + 1).succ = a.succ + 1 := by
-  have halt : (a : ℕ) + 1 < n := by
-    have hne : (a : ℕ) + 1 ≠ n := (Fin.add_one_eq_zero_iff a).not.mp ha
-    have := a.isLt
-    omega
-  apply Fin.ext
-  rw [Fin.val_succ, Fin.val_add, Fin.val_add, Fin.val_one', Fin.val_one', Fin.val_succ,
-    Nat.add_mod_mod, Nat.mod_eq_of_lt halt, Nat.add_mod_mod,
-    Nat.mod_eq_of_lt (by omega : (a : ℕ) + 1 + 1 < n + 1)]
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
+  have hne : a ≠ Fin.last m := fun h ↦ ha (h ▸ Fin.last_add_one m)
+  have hne' : a.succ ≠ Fin.last (m + 1) := by rwa [← Fin.succ_last, ne_eq, Fin.succ_inj]
+  simp [Fin.ext_iff, Fin.val_add_one, hne, hne']
 
 /-- The last index of the initial segment ending at `i` embeds as `i`. -/
 theorem castLE_last {n : ℕ} (i : Fin (n + 1)) :

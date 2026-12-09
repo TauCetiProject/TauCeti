@@ -7,24 +7,26 @@ module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.CartanCompanion
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Basic
-public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Diagram
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Combinatorics.SimpleGraph.Maps
 
+import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
 import TauCeti.Algebra.Order.Ring.PosPart.Mul
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
 # Weighted exchange diagrams and diagram mutation
 
-Following Fomin and Zelevinsky, a real skew-symmetric matrix `Γ.entry` represents a weighted
-directed graph whose directed edges `i → j` correspond to positive entries `0 < Γ.entry i j` with
-nonnegative edge weight `(Γ.entry i j) ^ 2`. Mutation of a diagram is matrix mutation on
-`Γ.entry` over `ℝ`. When `B` is an integer skew-symmetrizable exchange matrix, assigning entry
-`Real.sqrt (s i / s j) * B i j` defines the exchange diagram `h.diagram` of `B`, whose edge
-weights equal `|B i j * B j i|`, whose underlying simple graph is `diagramGraph B.cartanCompanion`,
-and whose diagram mutation satisfies `(h.matrixMutation k).diagram = h.diagram.mutation k`.
+As a real generalization of the diagrams of Fomin and Zelevinsky, a real skew-symmetric matrix
+`Γ.entry` represents a weighted directed graph `ExchangeDiagram` whose directed edges `i → j`
+correspond to positive entries `0 < Γ.entry i j` with arbitrary nonnegative real edge weight
+`(Γ.entry i j) ^ 2`. Mutation of a diagram is matrix mutation on `Γ.entry` over `ℝ`. When `B` is
+an integer skew-symmetrizable exchange matrix, assigning entry `Real.sqrt (s i / s j) * B i j`
+defines the exchange diagram `h.diagram` of `B`, which recovers Fomin–Zelevinsky's integer edge
+weights `|B i j * B j i|` and satisfies `(h.matrixMutation k).diagram = h.diagram.mutation k`.
 
 ## Main definitions
 
@@ -149,19 +151,20 @@ theorem entry_eq_or_neg_of_weight_eq {Γ₁ Γ₂ : ExchangeDiagram K} {i j : K}
 
 /-- A directed edge of weight at least `1` has diagram entry at least `1`. -/
 theorem one_le_entry_of_edge (Γ : ExchangeDiagram K) {i j : K} (h : Γ.edge i j)
-    (hw : 1 ≤ Γ.weight i j) : 1 ≤ Γ.entry i j := by
-  rw [weight_def] at hw
-  nlinarith [(Γ.edge_def i j).mp h]
+    (hw : 1 ≤ Γ.weight i j) : 1 ≤ Γ.entry i j :=
+  (one_le_sq_iff₀ ((Γ.edge_def i j).mp h).le).mp (by simpa only [weight_def] using hw)
+
+private theorem isSkewSymmetrizer_one (Γ : ExchangeDiagram K) :
+    Γ.entry.IsSkewSymmetrizer (fun _ ↦ (1 : ℝ)) :=
+  ⟨fun _ ↦ zero_lt_one, fun a b ↦ by simpa using Γ.skew b a⟩
 
 /-- The underlying undirected simple graph of an exchange diagram. -/
-def graph (Γ : ExchangeDiagram K) : SimpleGraph K where
-  Adj i j := Γ.entry i j ≠ 0
-  symm := ⟨fun _ _ h ↦ (Γ.entry_eq_zero_iff _ _).not.mp h⟩
-  loopless := ⟨fun i h ↦ h (Γ.entry_self i)⟩
+def graph (Γ : ExchangeDiagram K) : SimpleGraph K :=
+  SimpleGraph.fromRel fun i j ↦ Γ.entry i j ≠ 0
 
 @[simp]
-theorem graph_adj (Γ : ExchangeDiagram K) (i j : K) : Γ.graph.Adj i j ↔ Γ.entry i j ≠ 0 := by
-  rfl
+theorem graph_adj (Γ : ExchangeDiagram K) (i j : K) : Γ.graph.Adj i j ↔ Γ.entry i j ≠ 0 :=
+  Γ.isSkewSymmetrizer_one.fromRel_adj_iff i j
 
 theorem graph_adj_iff_edge_or_edge (Γ : ExchangeDiagram K) (i j : K) :
     Γ.graph.Adj i j ↔ Γ.edge i j ∨ Γ.edge j i := by
@@ -404,10 +407,8 @@ theorem mutation_subdiagram [DecidableEq L] (Γ : ExchangeDiagram K) {f : L → 
 theorem mutation_entry_of_isSource_or_isSink (Γ : ExchangeDiagram K) {k : K}
     (hk : Γ.IsSource k ∨ Γ.IsSink k) (i j : K) :
     (Γ.mutation k).entry i j = if i = k ∨ j = k then -Γ.entry i j else Γ.entry i j := by
-  have hs : Γ.entry.IsSkewSymmetrizer (fun _ ↦ (1 : ℝ)) :=
-    ⟨fun _ ↦ zero_lt_one, fun a b ↦ by simpa using Γ.skew b a⟩
   rw [mutation_entry]
-  exact hs.matrixMutation_apply_of_row_nonneg_or_nonpos k i j
+  exact Γ.isSkewSymmetrizer_one.matrixMutation_apply_of_row_nonneg_or_nonpos k i j
     (hk.imp (Γ.isSource_def k).mp (Γ.isSink_def k).mp)
 
 theorem mutation_weight_of_isSource_or_isSink (Γ : ExchangeDiagram K) {k : K}
@@ -532,27 +533,36 @@ variable {K L : Type*} [DecidableEq K]
 def IsTwoFinite (Γ : ExchangeDiagram K) : Prop :=
   ∀ w : List K, ∀ i j : K, (Γ.mutationWord w).weight i j ≤ 3
 
+/-- Characterization of 2-finiteness: every mutated diagram has all edge weights at most `3`. -/
+theorem isTwoFinite_def (Γ : ExchangeDiagram K) :
+    Γ.IsTwoFinite ↔ ∀ w : List K, ∀ i j : K, (Γ.mutationWord w).weight i j ≤ 3 := by
+  rfl
+
 theorem IsTwoFinite.weight_le_three {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite) (i j : K) :
     Γ.weight i j ≤ 3 := by
-  simpa using hΓ [] i j
+  simpa using (Γ.isTwoFinite_def.mp hΓ) [] i j
 
 theorem IsTwoFinite.mutation {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite) (k : K) :
     (Γ.mutation k).IsTwoFinite := by
+  rw [isTwoFinite_def] at hΓ ⊢
   intro w i j
   simpa only [mutationWord_cons] using hΓ (k :: w) i j
 
 theorem IsTwoFinite.mutationWord {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite) (w : List K) :
     (Γ.mutationWord w).IsTwoFinite := by
+  rw [isTwoFinite_def] at hΓ ⊢
   intro w' i j
   simpa only [mutationWord_append] using hΓ (w ++ w') i j
 
 theorem IsTwoFinite.subdiagram [DecidableEq L] {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite)
     {f : L → K} (hf : Function.Injective f) : (Γ.subdiagram f).IsTwoFinite := by
+  rw [isTwoFinite_def] at hΓ ⊢
   intro w i j
   rw [mutationWord_subdiagram Γ hf w, subdiagram_weight]
   exact hΓ (w.map f) (f i) (f j)
 
 theorem IsTwoFinite.neg {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite) : (-Γ).IsTwoFinite := by
+  rw [isTwoFinite_def] at hΓ ⊢
   intro w i j
   rw [mutationWord_neg, neg_weight]
   exact hΓ w i j
@@ -641,14 +651,12 @@ theorem diagram_entry_eq_sqrt_div_mul (h : B.IsSkewSymmetrizer s) (i j : K) :
   have hsj : (0 : ℝ) < s j := Int.cast_pos.mpr (h.pos j)
   rcases lt_trichotomy (B i j) 0 with hij | hij | hij
   · have hbr : (B i j : ℝ) < 0 := Int.cast_lt_zero.mpr hij
-    rw [ite_eq_right_iff.mpr (fun h ↦ False.elim (hij.not_gt h)),
-      ite_eq_left_iff.mpr (fun h ↦ False.elim (h hij)),
+    rw [ite_eq_right hij.not_gt, ite_eq_left hij,
       Real.sqrt_mul (by positivity), Real.sqrt_sq_eq_abs, abs_of_neg hbr]
     ring
   · simp [hij]
   · have hbr : (0 : ℝ) < B i j := Int.cast_pos.mpr hij
-    rw [ite_eq_left_iff.mpr (fun h ↦ False.elim (h hij)),
-      Real.sqrt_mul (by positivity), Real.sqrt_sq hbr.le]
+    rw [ite_eq_left hij, Real.sqrt_mul (by positivity), Real.sqrt_sq hbr.le]
 
 @[simp]
 theorem diagram_edge_iff (h : B.IsSkewSymmetrizer s) (i j : K) :
@@ -677,19 +685,6 @@ theorem one_le_diagram_weight_of_adj (h : B.IsSkewSymmetrizer s) {i j : K}
     have := abs_nonneg (B i j * B j i)
     omega
   exact_mod_cast hpos
-
-@[simp]
-theorem diagram_graph [DecidableEq K] (h : B.IsSkewSymmetrizer s) :
-    h.diagram.graph = diagramGraph B.cartanCompanion := by
-  ext i j
-  rw [ExchangeDiagram.graph_adj, diagramGraph_adj, h.diagram_entry_eq_sqrt_div_mul]
-  have hsqrt : Real.sqrt ((s i : ℝ) / (s j : ℝ)) ≠ 0 := (h.sqrt_div_pos i j).ne'
-  rw [ne_eq, mul_eq_zero, or_iff_right hsqrt, Int.cast_eq_zero]
-  by_cases hij : i = j
-  · subst hij; simp [h.apply_self i]
-  · simp only [ne_eq, cartanCompanion_apply_eq_zero_iff, not_and]
-    exact ⟨fun h0 ↦ ⟨hij, fun _ ↦ h0, fun _ ↦ h.apply_eq_zero_iff.not.mp h0⟩,
-      fun ⟨_, h1, _⟩ ↦ h1 hij⟩
 
 @[simp]
 theorem diagram_isSource_iff (h : B.IsSkewSymmetrizer s) (k : K) :
@@ -788,6 +783,7 @@ theorem isTwoFinite_diagram_iff [DecidableEq K] (h : B.IsSkewSymmetrizer s) :
       ∀ w : List K, ∀ i j : K, i ≠ j →
         |matrixMutationWord (Function.Embedding.refl K) B w i j *
           matrixMutationWord (Function.Embedding.refl K) B w j i| ≤ 3 := by
+  rw [ExchangeDiagram.isTwoFinite_def]
   constructor
   · intro h2 w i j _
     have hw := h2 w i j
