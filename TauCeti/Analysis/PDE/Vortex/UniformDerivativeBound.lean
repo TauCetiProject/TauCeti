@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.AmplitudeForm
-import Mathlib.Analysis.Calculus.ContDiff.RestrictScalars
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
@@ -163,6 +162,19 @@ private theorem amplitudeBound_nonneg (m : ℕ) {R : ℝ} (hR : 1 ≤ R) : 0 ≤
   add_nonneg (mul_nonneg (by positivity) (Real.log_nonneg (by nlinarith))) (by positivity)
 
 /-- The absorbed amplitude `u + log |∏_{a ∈ F} (w - a)|` has the Laplacian of `u` off the points of
+`F`, which is `(exp (2 u) |f|² - 1) / 8` when `u` solves the regularized scalar equation for
+`N + F`. -/
+private theorem laplacian_add_log_norm_prod_sub_eq {N F : Multiset ℂ} {u : ℂ → ℝ}
+    (hu : ContDiff ℝ ∞ u)
+    (hΔ : ∀ z, Δ u z =
+      (Real.exp (2 * u z) * ‖((N + F).map fun a ↦ z - a).prod‖ ^ 2 - 1) / 8) {w : ℂ}
+    (hw : (F.map fun a ↦ w - a).prod ≠ 0) :
+    Δ (u + fun w : ℂ ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖) w =
+      (Real.exp (2 * u w) * ‖((N + F).map fun a ↦ w - a).prod‖ ^ 2 - 1) / 8 := by
+  rw [(hu.contDiffAt.of_le (by simp)).laplacian_add ((contDiffAt_log_norm_prod_sub hw).of_le
+    (by simp)), (harmonicAt_log_norm_prod_sub hw).2.self_of_nhds, Pi.zero_apply, add_zero, hΔ]
+
+/-- The absorbed amplitude `u + log |∏_{a ∈ F} (w - a)|` has the Laplacian of `u` off the points of
 `F`, which lies in `[-1 / 8, 0]` when `u` solves the regularized scalar equation for `N + F` with
 `exp (2 u) |f|² ≤ 1`. -/
 private theorem laplacian_add_log_norm_prod_sub_mem_Icc {N F : Multiset ℂ} {u : ℂ → ℝ}
@@ -173,8 +185,7 @@ private theorem laplacian_add_log_norm_prod_sub_mem_Icc {N F : Multiset ℂ} {u 
     (hw : (F.map fun a ↦ w - a).prod ≠ 0) :
     -(1 / 8) ≤ Δ (u + fun w : ℂ ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖) w ∧
       Δ (u + fun w : ℂ ↦ Real.log ‖(F.map fun a ↦ w - a).prod‖) w ≤ 0 := by
-  rw [(hu.contDiffAt.of_le (by simp)).laplacian_add ((contDiffAt_log_norm_prod_sub hw).of_le
-    (by simp)), (harmonicAt_log_norm_prod_sub hw).2.self_of_nhds, Pi.zero_apply, hΔ]
+  rw [laplacian_add_log_norm_prod_sub_eq hu hΔ hw]
   constructor <;> nlinarith [hle w, Real.exp_pos (2 * u w),
     sq_nonneg ‖((N + F).map fun a ↦ w - a).prod‖]
 
@@ -497,7 +508,7 @@ private theorem norm_iteratedFDeriv_exp_two_mul_le {U : ℂ → ℝ} {w : ℂ} {
   have h2U : ContDiffAt ℝ i (fun y ↦ 2 * U y) w :=
     (contDiffAt_const.mul hU).of_le (by exact_mod_cast hi)
   have hD (j : ℕ) (hj : j ≤ i) : ‖iteratedFDeriv ℝ j (fun y ↦ 2 * U y) w‖ ≤ 2 * C := by
-    rw [show (fun y ↦ 2 * U y) = fun y ↦ (2 : ℝ) • U y from rfl,
+    rw [show (fun y ↦ 2 * U y) = fun y ↦ (2 : ℝ) • U y by funext y; rw [smul_eq_mul],
       iteratedFDeriv_const_smul_apply' (hU.of_le (by exact_mod_cast hj.trans hi)), norm_smul,
       Real.norm_two]
     exact mul_le_mul_of_nonneg_left (hC j (hj.trans hi)) (by norm_num)
@@ -511,7 +522,7 @@ private theorem norm_iteratedFDeriv_exp_two_mul_le {U : ℂ → ℝ} {w : ℂ} {
   gcongr
 
 /-- If `U` is smooth near every point of an open set `s`, then `exp (2 U)` is `Cⁿ` on `s`. -/
-private theorem exp_two_mul_contDiffOn {U : ℂ → ℝ} {s : Set ℂ} {n : ℕ}
+private theorem contDiffOn_exp_two_mul {U : ℂ → ℝ} {s : Set ℂ} {n : ℕ}
     (hU : ∀ w ∈ s, ContDiffAt ℝ ∞ U w) : ContDiffOn ℝ n (fun y ↦ Real.exp (2 * U y)) s :=
   fun w hw ↦ ((Real.contDiff_exp.contDiffAt.comp w (contDiffAt_const.mul (hU w hw))).of_le
     (by simp)).contDiffWithinAt
@@ -543,7 +554,7 @@ private theorem norm_iteratedFDeriv_exp_two_mul_mul_le {U P : ℂ → ℝ} {s : 
     (hC : ∀ i ≤ n, ‖iteratedFDeriv ℝ i U y‖ ≤ C) (hQ : ∀ i ≤ n, ‖iteratedFDeriv ℝ i P y‖ ≤ Q) :
     ‖iteratedFDeriv ℝ n (fun w ↦ Real.exp (2 * U w) * P w) y‖ ≤
       2 ^ n * (n ! * Real.exp (2 * ε) * max 1 (2 * C) ^ (n + 1)) * Q := by
-  have h := norm_iteratedFDeriv_smul_le_of_uniform_bounds hs hy (exp_two_mul_contDiffOn hU)
+  have h := norm_iteratedFDeriv_smul_le_of_uniform_bounds hs hy (contDiffOn_exp_two_mul hU)
     (fun w hw ↦ ((hP w hw).of_le (by simp)).contDiffWithinAt)
     (norm_iteratedFDeriv_exp_two_mul_le ((hU y hy).of_le (by simp)) hε hC) hQ n le_rfl
   simpa only [smul_eq_mul] using h
@@ -663,10 +674,7 @@ private theorem exists_norm_iteratedFDeriv_le_of_annulus (m n : ℕ) {R : ℝ} (
     (exp_two_mul_add_log_norm_prod_sub_mul_sq (hF₀ w hw)).symm
   have hΔU (w : ℂ) (hw : w ∈ ball z₀ (4 * R)) :
       Δ U w = (Real.exp (2 * U w) * P w - 1) / 8 := by
-    rw [hU_def, (hu.contDiffAt.of_le (by simp)).laplacian_add
-      ((contDiffAt_log_norm_prod_sub (hF₀ w hw)).of_le (by simp)),
-      (harmonicAt_log_norm_prod_sub (hF₀ w hw)).2.self_of_nhds, Pi.zero_apply, add_zero, hΔ,
-      hsplit w hw]
+    rw [hU_def, laplacian_add_log_norm_prod_sub_eq hu hΔ (hF₀ w hw), hsplit w hw]
   have hUε (w : ℂ) (hw : w ∈ closedBall z₀ (3 * R)) : |U w| ≤ ε := by
     have h := abs_add_log_norm_prod_sub_le hu hΔ hbc hle hR hN hF hw
     rw [hm] at h
