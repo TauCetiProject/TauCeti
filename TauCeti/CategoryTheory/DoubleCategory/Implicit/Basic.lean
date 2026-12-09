@@ -152,8 +152,12 @@ theorem mulIso_congr {a b c : O} {f f' : @Quiver.Hom O H a b} {g g' : @Quiver.Ho
           (congrArg (@Quiver.Hom.toPath O H a c) (congrArg₂ R.mul hf hg))).symm := by
   subst hf
   subst hg
-  exact ((Iso.refl_trans _).trans (Iso.trans_refl _)).symm.trans
-    (congrArg₂ (· ≪≫ ·) (D.hCompIso_eqToIso _ _).symm (congrArg (_ ≪≫ ·) (eqToIso_refl _).symm))
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  rw [D.hCompIso_eqToIso]
+  dsimp only [Iso.trans, eqToIso]
+  rw [HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  exact eq_of_heq (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ _).symm
 
 /-- Fold a horizontal path `q = [f₁, …, fₙ]` into a generator, starting from the generator `x`:
 the left-associated chosen composite `(⋯((x ⋆ f₁) ⋆ f₂) ⋯) ⋆ fₙ`. Its body is exposed because
