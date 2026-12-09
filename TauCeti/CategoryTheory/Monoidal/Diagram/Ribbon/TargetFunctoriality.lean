@@ -57,6 +57,15 @@ def formalComparison (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.M
     RigidObject.evalIso (colorComparison I H) X
 
 omit [BraidedCategory D] [BalancedCategory D] [PivotalCategory D] in
+/-- The full formal comparison is the native word comparison followed by the colour extension. -/
+theorem formalComparison_hom (I : S.couponSignature.Interpretation C)
+    (H : C ⥤ D) [H.Monoidal] (X : RigidObject S.Color) :
+    (formalComparison I H X).hom =
+      (DualitySignature.FreeRigid.mapWordIso (I.ribbonEvaluation ⋙ H) X).hom ≫
+        (RigidObject.evalIso (colorComparison I H) X).hom := by
+  rw [formalComparison, Iso.trans_hom]
+
+omit [BraidedCategory D] [BalancedCategory D] [PivotalCategory D] in
 /-- The native word comparison at a generating colour is the chosen colour comparison. -/
 theorem formalComparison_of (I : S.couponSignature.Interpretation C)
     (H : C ⥤ D) [H.Monoidal] (c : S.Color) :
