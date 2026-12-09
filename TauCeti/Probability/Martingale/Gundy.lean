@@ -8,11 +8,12 @@ module
 public import Mathlib.Probability.Martingale.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-import Mathlib.Probability.Martingale.OptionalStopping
 import Mathlib.Probability.Process.HittingTime
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.Difference.Series
+import TauCeti.Probability.Martingale.MaximalInequality.Basic
+import TauCeti.Probability.Martingale.OptionalSampling
 
 /-!
 # The Gundy decomposition of a Banach-valued martingale
@@ -136,14 +137,6 @@ private theorem pairwise_disjoint_crossingSet :
   · exact (hj.2 i h).not_ge hi.1
   · exact (hi.2 j h).not_ge hj.1
 
-/-- A point at which `‖f i‖ ≥ a` lies in a first-crossing event at some time `j ≤ i`. -/
-private theorem exists_mem_crossingSet {ω : Ω} {i : ℕ} (h : (a : ℝ) ≤ ‖f i ω‖) :
-    ∃ j ≤ i, ω ∈ crossingSet f a j := by
-  classical
-  have hex : ∃ j, (a : ℝ) ≤ ‖f j ω‖ := ⟨i, h⟩
-  exact ⟨Nat.find hex, Nat.find_min' hex h, Nat.find_spec hex,
-    fun i' hi' ↦ not_le.1 (Nat.find_min hex hi')⟩
-
 private theorem stronglyMeasurable_crossingJump (hf : StronglyAdapted ℱ f) (k : ℕ) :
     StronglyMeasurable[ℱ (k + 1)] (crossingJump f a k) :=
   ((hf (k + 1)).sub ((hf k).mono (ℱ.mono k.le_succ))).indicator
@@ -199,10 +192,14 @@ private theorem goodMain_spec (n : ℕ) (ω : Ω) :
       exact ⟨ih.1, fun h ↦ absurd (h n n.lt_succ_self) hω⟩
     have hlt (j : ℕ) (hj : j ≤ n) : ‖f j ω‖ < a := (mem_runSet_iff.1 hω j hj).1
     obtain ⟨hZn, hGn⟩ := ih.2 fun k hk ↦ runSet_anti hk.le hω
-    have hstep : f n ω + (f (n + 1) - f n) ω = f (n + 1) ω := by
-      rw [Pi.sub_apply, add_sub_cancel]
-    rw [hG, hZ, Set.indicator_of_mem hω, Set.indicator_of_mem hω, hGn hlt, hZn, hstep,
-      Pi.sub_apply _ (crossingJump f a n), ← add_sub_assoc, hstep]
+    have hZ' : stoppedPart μ ℱ f a (n + 1) ω = f (n + 1) ω := by
+      rw [hZ, Set.indicator_of_mem hω, hZn]
+      simp
+    have hG' : goodMain μ ℱ f a (n + 1) ω = f (n + 1) ω - crossingJump f a n ω := by
+      rw [hG, Set.indicator_of_mem hω, hGn hlt]
+      simp only [Pi.sub_apply]
+      abel
+    rw [hG', hZ']
     by_cases hcross : (a : ℝ) ≤ ‖f (n + 1) ω‖
     · -- The height is crossed at `n + 1`: the good part keeps the value at time `n`.
       have hJ : crossingJump f a n ω = f (n + 1) ω - f n ω :=
@@ -308,6 +305,16 @@ private theorem integrable_crossingJump (hf : Martingale f ℱ μ) (k : ℕ) :
   ((hf.integrable (k + 1)).sub (hf.integrable k)).indicator
     (ℱ.le (k + 1) _ (measurableSet_crossingSet hf.stronglyAdapted (k + 1)))
 
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+private theorem stronglyMeasurable_indicator_increment (hf : StronglyAdapted ℱ f) {k : ℕ}
+    {A : Set Ω} (hA : MeasurableSet[ℱ k] A) :
+    StronglyMeasurable[ℱ (k + 1)] (A.indicator (f (k + 1) - f k)) :=
+  ((hf (k + 1)).sub ((hf k).mono (ℱ.mono k.le_succ))).indicator (ℱ.mono k.le_succ _ hA)
+
+private theorem integrable_indicator_increment (hf : Martingale f ℱ μ) {k : ℕ} {A : Set Ω}
+    (hA : MeasurableSet[ℱ k] A) : Integrable (A.indicator (f (k + 1) - f k)) μ :=
+  ((hf.integrable _).sub (hf.integrable _)).indicator (ℱ.le k _ hA)
+
 private theorem condExp_jumpStep (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ] (k : ℕ) :
     μ[jumpStep μ ℱ f a k | ℱ k] =ᵐ[μ] 0 := by
   have hJ := integrable_crossingJump (a := a) hf k
@@ -352,11 +359,9 @@ private theorem martingale_badPart (hf : Martingale f ℱ μ) [SigmaFiniteFiltra
     (TauCeti.MeasureTheory.martingale_sum_range (fun k ↦ ?_) (fun k ↦ ?_) fun k ↦
       (hf.condExp_indicator_sub k.le_succ (measurableSet_runSet hf.stronglyAdapted k).compl
         k).trans (.of_eq (by simp)))
-  · exact ((hf.stronglyAdapted (k + 1)).sub
-      ((hf.stronglyAdapted k).mono (ℱ.mono k.le_succ))).indicator
-      (ℱ.mono k.le_succ _ (measurableSet_runSet hf.stronglyAdapted k).compl)
-  · exact ((hf.integrable _).sub (hf.integrable _)).indicator
-      (ℱ.le k _ (measurableSet_runSet hf.stronglyAdapted k).compl)
+  · exact stronglyMeasurable_indicator_increment hf.stronglyAdapted
+      (measurableSet_runSet hf.stronglyAdapted k).compl
+  · exact integrable_indicator_increment hf (measurableSet_runSet hf.stronglyAdapted k).compl
 
 private theorem martingale_goodPart (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ] :
     Martingale (goodPart μ ℱ f a) ℱ μ := by
@@ -366,14 +371,12 @@ private theorem martingale_goodPart (hf : Martingale f ℱ μ) [SigmaFiniteFiltr
     ((hf.integrable 0).indicator (ℱ.le 0 _ hS))).add
     (TauCeti.MeasureTheory.martingale_sum_range (fun k ↦ ?_) (fun k ↦ ?_) fun k ↦ ?_)
   · rw [goodStep_eq]
-    exact (((hf.stronglyAdapted (k + 1)).sub
-      ((hf.stronglyAdapted k).mono (ℱ.mono k.le_succ))).indicator
-      (ℱ.mono k.le_succ _ (hR k))).sub (stronglyMeasurable_jumpStep hf k)
+    exact (stronglyMeasurable_indicator_increment hf.stronglyAdapted (hR k)).sub
+      (stronglyMeasurable_jumpStep hf k)
   · rw [goodStep_eq]
-    exact (((hf.integrable _).sub (hf.integrable _)).indicator (ℱ.le k _ (hR k))).sub
-      (integrable_jumpStep hf k)
+    exact (integrable_indicator_increment hf (hR k)).sub (integrable_jumpStep hf k)
   · rw [goodStep_eq]
-    refine (condExp_sub (((hf.integrable _).sub (hf.integrable _)).indicator (ℱ.le k _ (hR k)))
+    refine (condExp_sub (integrable_indicator_increment hf (hR k))
       (integrable_jumpStep hf k) _).trans ?_
     filter_upwards [hf.condExp_indicator_sub k.le_succ (hR k) k,
       condExp_jumpStep (a := a) hf k]
@@ -438,11 +441,8 @@ private theorem ae_norm_goodPart_le (n : ℕ) : ∀ᵐ ω ∂μ, ‖goodPart μ 
 /-- Stopping a martingale does not increase its `L¹` norm. -/
 private theorem integral_norm_stoppedPart_le (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ]
     (n : ℕ) : ∫ ω, ‖stoppedPart μ ℱ f a n ω‖ ∂μ ≤ ∫ ω, ‖f n ω‖ ∂μ := by
-  have key := hf.norm.expected_stoppedValue_mono
-    ((isStoppingTime_stopTime (μ := μ) (a := a) hf.stronglyAdapted).min_const n)
-    (isStoppingTime_const ℱ n) (fun ω ↦ min_le_right _ _) (N := n) fun _ ↦ le_rfl
-  rw [stoppedValue_const, stoppedValue_norm] at key
-  rwa [stoppedPart_eq_stoppedValue]
+  rw [stoppedPart_eq_stoppedValue]
+  exact hf.integral_norm_stoppedValue_min_le (isStoppingTime_stopTime hf.stronglyAdapted) n
 
 /-- Jensen's inequality on the disjoint first-crossing events up to time `n`. -/
 private theorem sum_setIntegral_crossingSet_le (hf : Martingale f ℱ μ)
@@ -485,29 +485,6 @@ private theorem sum_integral_norm_crossingJump_le (hf : Martingale f ℱ μ)
     _ ≤ 2 * ∫ ω, ‖f n ω‖ ∂μ :=
         mul_le_mul_of_nonneg_left (sum_setIntegral_crossingSet_le hf n) zero_le_two
 
-/-- Doob's estimate on the first-crossing events: `a · μ {τ ≤ n} ≤ ‖fₙ‖₁`. -/
-private theorem mul_measure_biUnion_crossingSet_le (hf : Martingale f ℱ μ)
-    [SigmaFiniteFiltration μ ℱ] (n : ℕ) :
-    (a : ℝ≥0∞) * μ (⋃ j ∈ range (n + 1), crossingSet f a j) ≤
-      ENNReal.ofReal (∫ ω, ‖f n ω‖ ∂μ) := by
-  calc (a : ℝ≥0∞) * μ (⋃ j ∈ range (n + 1), crossingSet f a j)
-      ≤ ∑ j ∈ range (n + 1), (a : ℝ≥0∞) * μ (crossingSet f a j) := by
-        rw [← mul_sum]
-        gcongr
-        exact measure_biUnion_finset_le _ _
-    _ ≤ ∑ j ∈ range (n + 1), ENNReal.ofReal (∫ ω in crossingSet f a j, ‖f j ω‖ ∂μ) := by
-        refine sum_le_sum fun j _ ↦ ?_
-        rw [ofReal_integral_norm_eq_lintegral_eNorm (hf.integrable j).integrableOn,
-          ← setLIntegral_const]
-        refine setLIntegral_mono'
-          (ℱ.le j _ (measurableSet_crossingSet hf.stronglyAdapted j)) fun ω hω ↦ ?_
-        rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm]
-        exact hω.1
-    _ = ENNReal.ofReal (∑ j ∈ range (n + 1), ∫ ω in crossingSet f a j, ‖f j ω‖ ∂μ) :=
-        (ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ norm_nonneg _).symm
-    _ ≤ ENNReal.ofReal (∫ ω, ‖f n ω‖ ∂μ) :=
-        ENNReal.ofReal_le_ofReal (sum_setIntegral_crossingSet_le hf n)
-
 /-- Markov's inequality for the compensator: `a · μ {Aₙ ≥ a} ≤ 2‖fₙ‖₁`. -/
 private theorem mul_measure_compensator_le (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ]
     (n : ℕ) : (a : ℝ≥0∞) * μ {ω | (a : ℝ) ≤ compensator μ ℱ f a n ω} ≤
@@ -538,16 +515,13 @@ omit [NormedSpace ℝ E] [CompleteSpace E] in
 compensator reaches `a`. -/
 private theorem setOf_badPart_ne_zero_ae_le (n : ℕ) :
     {ω | ∃ j ≤ n, badPart μ ℱ f a j ω ≠ 0} ≤ᵐ[μ]
-      ((⋃ j ∈ range (n + 1), crossingSet f a j) ∪ {ω | (a : ℝ) ≤ compensator μ ℱ f a n ω} :
+      ({ω | ∃ j ≤ n, (a : ℝ) ≤ ‖f j ω‖} ∪ {ω | (a : ℝ) ≤ compensator μ ℱ f a n ω} :
         Set Ω) := by
   filter_upwards [ae_condExp_norm_crossingJump_nonneg (μ := μ) (ℱ := ℱ) (f := f) (a := a)]
     with ω hω ⟨j, hj, hb⟩
   by_contra hcon
-  simp only [mem_union, mem_iUnion, Finset.mem_range, mem_ofPred_eq, not_or, not_exists,
-    not_le] at hcon
-  have hfa (i : ℕ) (hi : i ≤ n) : ‖f i ω‖ < a := not_le.1 fun h ↦ by
-    obtain ⟨j', hj', hmem⟩ := exists_mem_crossingSet h
-    exact hcon.1 j' (by omega) hmem
+  simp only [mem_union, mem_ofPred_eq, not_or, not_exists, not_and, not_le] at hcon
+  have hfa (i : ℕ) (hi : i ≤ n) : ‖f i ω‖ < a := hcon.1 i hi
   have hrun (k : ℕ) (hk : k < n) : ω ∈ runSet μ ℱ f a k := mem_runSet_iff.2 fun i hi ↦
     ⟨hfa i (by omega), (sum_le_sum_of_subset_of_nonneg (range_subset_range.2 (by omega))
       fun k _ _ ↦ hω k).trans_lt hcon.2⟩
@@ -577,8 +551,7 @@ private theorem integral_norm_goodPart_le (hf : Martingale f ℱ μ) [SigmaFinit
     (n : ℕ) : ∫ ω, ‖goodPart μ ℱ f a n ω‖ ∂μ ≤ 3 * ∫ ω, ‖f n ω‖ ∂μ := by
   have hZ : Integrable (stoppedPart μ ℱ f a n) μ :=
     (hf.integrable 0).add (integrable_finsetSum _ fun k _ ↦
-      ((hf.integrable _).sub (hf.integrable _)).indicator
-        (ℱ.le k _ (measurableSet_runSet hf.stronglyAdapted k)))
+      integrable_indicator_increment hf (measurableSet_runSet hf.stronglyAdapted k))
   have hC : Integrable (fun ω ↦ ∑ k ∈ range n, ‖μ[crossingJump f a k | ℱ k] ω‖) μ :=
     integrable_finsetSum _ fun _ _ ↦ integrable_condExp.norm
   calc ∫ ω, ‖goodPart μ ℱ f a n ω‖ ∂μ
@@ -605,13 +578,13 @@ private theorem mul_measure_badPart_ne_zero_le (hf : Martingale f ℱ μ)
       ENNReal.ofReal (3 * ∫ ω, ‖f n ω‖ ∂μ) := by
   have hN : 0 ≤ ∫ ω, ‖f n ω‖ ∂μ := integral_nonneg fun _ ↦ norm_nonneg _
   calc (a : ℝ≥0∞) * μ {ω | ∃ j ≤ n, badPart μ ℱ f a j ω ≠ 0}
-      ≤ (a : ℝ≥0∞) * (μ (⋃ j ∈ range (n + 1), crossingSet f a j) +
+      ≤ (a : ℝ≥0∞) * (μ {ω | ∃ j ≤ n, (a : ℝ) ≤ ‖f j ω‖} +
           μ {ω | (a : ℝ) ≤ compensator μ ℱ f a n ω}) :=
         mul_le_mul_right ((measure_mono_ae (setOf_badPart_ne_zero_ae_le n)).trans
           (measure_union_le _ _)) _
     _ ≤ ENNReal.ofReal (∫ ω, ‖f n ω‖ ∂μ) + ENNReal.ofReal (2 * ∫ ω, ‖f n ω‖ ∂μ) := by
         rw [mul_add]
-        exact add_le_add (mul_measure_biUnion_crossingSet_le hf n)
+        exact add_le_add (hf.mul_measure_exists_le_le_norm_le a n)
           (mul_measure_compensator_le hf n)
     _ = ENNReal.ofReal (3 * ∫ ω, ‖f n ω‖ ∂μ) := by
         rw [← ENNReal.ofReal_add hN (by positivity)]

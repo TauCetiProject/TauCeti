@@ -19,6 +19,8 @@ The bounds on the stopping time need only hold almost surely, and no sigma-finit
 assumption is needed.
 `MeasureTheory.IsStoppingTime.integrable_stoppedValue_of_ae_le` gives integrability
 of a stopped value using only integrability up to its almost-sure bound.
+`MeasureTheory.Martingale.integral_norm_stoppedValue_min_le` shows that stopping a
+Banach-valued martingale at a bounded stopping time does not increase its `L¹` norm.
 -/
 
 public section
@@ -85,5 +87,16 @@ theorem IsStoppingTime.integrable_stoppedValue_of_ae_le {E : Type*} [NormedAddCo
   filter_upwards [hN] with ω hω
   rw [stoppedProcess_eq_of_ge (i := N) hω, stoppedValue]
   exact congrArg (fun k ↦ u k ω) (min_eq_left (WithTop.untopA_le hω))
+
+/-- For a sigma-finite filtration, stopping a Banach-valued martingale `f` at a stopping time `τ`
+capped at `n` does not increase the `L¹` norm at time `n`:
+`∫ ‖f_{τ ∧ n}‖ ≤ ∫ ‖f_n‖`. -/
+theorem Martingale.integral_norm_stoppedValue_min_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] {f : ℕ → Ω → E}
+    (hf : Martingale f ℱ μ) (hτ : IsStoppingTime ℱ τ) (n : ℕ) :
+    ∫ ω, ‖stoppedValue f (fun ω ↦ min (τ ω) n) ω‖ ∂μ ≤ ∫ ω, ‖f n ω‖ ∂μ := by
+  have key := hf.norm.expected_stoppedValue_mono (hτ.min_const n) (isStoppingTime_const ℱ n)
+    (fun ω ↦ min_le_right _ _) (N := n) fun _ ↦ le_rfl
+  rwa [stoppedValue_const, stoppedValue_norm] at key
 
 end MeasureTheory

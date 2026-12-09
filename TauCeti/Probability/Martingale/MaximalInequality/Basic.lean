@@ -67,6 +67,8 @@ this is how the running maximum of an exponential martingale is shown to be inte
   `E[sup_{t ≤ T} √f_t]`, for nonnegative and general real submartingales.
 * `MeasureTheory.Martingale.submartingale_norm`: the norm of a Banach-valued martingale is a
   submartingale, using Mathlib's conditional Jensen inequality `norm_condExp_le`.
+* `MeasureTheory.Martingale.mul_measure_exists_le_le_norm_le`: the weak maximal inequality for
+  the norm of a martingale indexed by `ℕ` on a filtration with σ-finite levels.
 * `MeasureTheory.Martingale.mul_measure_exists_le_norm_lt_le`: the weak maximal inequality for
   martingale norms.
 * `MeasureTheory.Martingale.measure_exists_le_norm_lt_le`: a terminal L¹ bound gives an outer
@@ -458,6 +460,50 @@ theorem ae_biSup_eNorm_lt_top [LinearOrder ι] [IsFiniteMeasure μ] {ℱ : Filtr
     ∀ᵐ ω ∂μ, (⨆ t ∈ S, ‖M t ω‖ₑ) < ∞ := by
   simp_rw [← ofReal_norm]
   exact hM.submartingale_norm.ae_biSup_ofReal_lt_top hS hST
+
+/-- **Doob's weak maximal inequality for the norm of a martingale indexed by `ℕ`** on a filtration
+with σ-finite levels: `ε μ(∃ j ≤ n, ε ≤ ‖M_j‖) ≤ E[‖M_n‖]`. The measure need not be finite. -/
+theorem mul_measure_exists_le_le_norm_le {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltration μ ℱ]
+    {M : ℕ → Ω → E} (hM : Martingale M ℱ μ) (ε : ℝ≥0) (n : ℕ) :
+    ε * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := by
+  classical
+  -- Split the event according to the first time at which the norm reaches `ε`.
+  let C : ℕ → Set Ω := fun j ↦ {ω | (ε : ℝ) ≤ ‖M j ω‖ ∧ ∀ i < j, ‖M i ω‖ < ε}
+  have hC (j : ℕ) : MeasurableSet[ℱ j] (C j) := by
+    simp only [C, ofPred_and, ofPred_forall]
+    exact ((hM.stronglyAdapted j).norm.measurable measurableSet_Ici).inter <|
+      MeasurableSet.iInter fun i ↦ MeasurableSet.iInter fun hi ↦
+        ((hM.stronglyAdapted i).mono (ℱ.mono hi.le)).norm.measurable measurableSet_Iio
+  have hsub : {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖} ⊆ ⋃ j ∈ Finset.range (n + 1), C j := by
+    rintro ω ⟨i, hi, h⟩
+    have hex : ∃ j, (ε : ℝ) ≤ ‖M j ω‖ := ⟨i, h⟩
+    exact mem_biUnion (Finset.mem_range.2 (Nat.lt_succ_of_le ((Nat.find_min' hex h).trans hi)))
+      ⟨Nat.find_spec hex, fun i' hi' ↦ not_le.1 (Nat.find_min hex hi')⟩
+  have hint : ∀ j ∈ Finset.range (n + 1), IntegrableOn (fun ω ↦ ‖M n ω‖) (C j) μ :=
+    fun _ _ ↦ (hM.integrable n).norm.integrableOn
+  calc (ε : ℝ≥0∞) * μ {ω | ∃ j ≤ n, (ε : ℝ) ≤ ‖M j ω‖}
+      ≤ ∑ j ∈ Finset.range (n + 1), (ε : ℝ≥0∞) * μ (C j) := by
+        rw [← Finset.mul_sum]
+        gcongr
+        exact (measure_mono hsub).trans (measure_biUnion_finset_le _ _)
+    _ ≤ ∑ j ∈ Finset.range (n + 1), ENNReal.ofReal (∫ ω in C j, ‖M n ω‖ ∂μ) := by
+        refine Finset.sum_le_sum fun j hj ↦ ?_
+        refine le_trans ?_ (ENNReal.ofReal_le_ofReal (hM.submartingale_norm.setIntegral_le
+          (Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)) (hC j)))
+        rw [ofReal_integral_norm_eq_lintegral_eNorm (hM.integrable j).integrableOn,
+          ← setLIntegral_const]
+        refine setLIntegral_mono' (ℱ.le j _ (hC j)) fun ω hω ↦ ?_
+        rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+        exact ENNReal.ofReal_le_ofReal hω.1
+    _ = ENNReal.ofReal (∫ ω in ⋃ j ∈ Finset.range (n + 1), C j, ‖M n ω‖ ∂μ) := by
+        rw [integral_biUnion_finset _ (fun j _ ↦ ℱ.le j _ (hC j)) (fun i _ j _ hij ↦
+          Set.disjoint_left.2 fun ω hi hj ↦ by
+            rcases hij.lt_or_gt with h | h
+            · exact (hj.2 i h).not_ge hi.1
+            · exact (hi.2 j h).not_ge hj.1) hint,
+          ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ norm_nonneg _]
+    _ ≤ ENNReal.ofReal (∫ ω, ‖M n ω‖ ∂μ) := ENNReal.ofReal_le_ofReal
+        (setIntegral_le_integral (hM.integrable n).norm (ae_of_all _ fun _ ↦ norm_nonneg _))
 
 variable [LinearOrder ι] [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
   [IsFiniteMeasure μ] {ℱ : Filtration ι mΩ} {M : ι → Ω → E}
