@@ -707,20 +707,7 @@ private instance isReduced_foldedPairing : (P.foldedPairing b σ hsl hσ horth).
 private noncomputable def foldedBase : (P.foldedPairing b σ hsl hσ horth).Base :=
   Base.mk' (P.foldedPairing b σ hsl hσ horth)
     {u : P.foldedIndices σ | ∃ j ∈ b.support, P.orbitSum σ j = (u : M)}
-    (b.linearIndepOn_foldedRootEmb hσ) fun u ↦ by
-      obtain ⟨r, hr⟩ := mem_foldedIndices.mp u.property
-      have hu : u = ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩ := Subtype.ext hr.symm
-      rw [hu, foldedPairing_root]
-      by_cases hr_pos : b.IsPos r
-      · exact Or.inl (b.foldedRootEmb_orbitSum_mem_closure_of_isPos hσ hr_pos)
-      · right
-        have hr_neg : b.IsPos (P.reflectionPerm r r) :=
-          (isPos_reflectionPerm_self_iff_mem_negRoots P b r).mpr ((mem_negRoots P b r).mpr hr_pos)
-        have hneg_eq : -(P.foldedRootEmb σ ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩) =
-            P.foldedRootEmb σ
-              ⟨P.orbitSum σ (P.reflectionPerm r r), P.orbitSum_mem_foldedIndices σ _⟩ :=
-          Subtype.ext <| by simp [orbitSum_reflectionPerm_self]
-        exact hneg_eq ▸ b.foldedRootEmb_orbitSum_mem_closure_of_isPos hσ hr_neg
+    (b.linearIndepOn_foldedRootEmb hσ) (b.foldedRootEmb_mem_closure_or_neg_mem_closure hσ)
 
 /-- **Stembridge's Claim 1 (the orthogonal orbit-sum fold).** For a finite reduced crystallographic
 root system `P` over a linearly ordered field `K`, a simply laced base `b`, and an automorphism `σ`
