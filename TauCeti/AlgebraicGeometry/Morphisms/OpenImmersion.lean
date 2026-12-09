@@ -61,6 +61,16 @@ theorem Hom.app_eq_zero_iff {U X : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j]
   -- both sides restrict along the inclusion `j ''ᵁ (j ⁻¹ᵁ W) ≤ W`, with different proofs
   rfl
 
+/-- The section isomorphisms of an open immersion commute with restriction of sections.
+Adapted from [jizhi-de-jichi's formalization](https://github.com/TauCetiProject/TauCeti/pull/46534).
+-/
+theorem Hom.appIso_hom_naturality_apply {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
+    {U V : X.Opens} (i : V ⟶ U) (s : Γ(Y, f ''ᵁ U)) :
+    (f.appIso V).hom (Y.presheaf.map (f.opensFunctor.map i).op s) =
+      X.presheaf.map i.op ((f.appIso U).hom s) := by
+  simpa only [CommRingCat.comp_apply, Quiver.Hom.unop_op] using
+    congrArg (fun g : Γ(Y, f ''ᵁ U) ⟶ Γ(X, V) ↦ g s) (f.appIso_hom_naturality i.op)
+
 /-- An open immersion out of an empty scheme has empty range. -/
 @[simp]
 lemma Hom.opensRange_eq_bot_of_isEmpty {U X : Scheme.{u}} [IsEmpty U] (j : U ⟶ X)
