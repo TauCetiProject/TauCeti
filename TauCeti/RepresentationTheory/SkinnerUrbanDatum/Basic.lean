@@ -71,6 +71,8 @@ injective, and the results below hold for any local `A`. Residual disjointness i
 * `TauCeti.IsSkinnerUrbanDatum.finrank_pos`: the middle rank is positive.
 * `TauCeti.IsSkinnerUrbanDatum.sub_mem_of_algebraMap_eq_trace`: the trace congruence
   `tr σ ≡ χ' + tr ρ + χ` modulo `I`.
+* `TauCeti.IsSkinnerUrbanDatum.exists_algebraMap_eq_trace_asAlgebraHom`: the trace congruence for
+  elements of the group algebra, acting through any monoid homomorphism to `G`.
 * `TauCeti.IsSkinnerUrbanDatum.algebraMap_intertwiningMap_surjective`: the endomorphisms
   commuting with `ρ` are scalars.
 * `TauCeti.isPolarizedSkinnerUrbanDatum_iff`: compatibility may be tested on any perfect
@@ -218,6 +220,38 @@ theorem sub_mem_of_algebraMap_eq_trace (h : IsSkinnerUrbanDatum c ν χ ρ σ I)
     t - algebraMap A R (companionCharacter c ν χ g + LinearMap.trace A V (ρ g) + χ g) ∈ I := by
   obtain ⟨t', ht', hI⟩ := h.exists_algebraMap_eq_trace_and_sub_mem g
   rwa [h.algebraMap_injective (ht.trans ht'.symm)]
+
+/-- **The trace congruence on the group algebra.** For a lattice datum, a monoid homomorphism
+`f : K →* G` and `x ∈ A[K]`, the trace of `x` acting on `M` through `f` lies in `R` and is congruent
+to `χ'(x) + tr(x | V) + χ(x)` modulo `I`. For `f` the identity this extends the trace congruence of
+the datum from `G` to `A[G]`; for `f` the inclusion of a subgroup `D` it is the congruence on
+`A[D]`. -/
+theorem exists_algebraMap_eq_trace_asAlgebraHom
+    (h : IsSkinnerUrbanDatum c ν χ ρ σ I) {K : Type*} [Monoid K] (f : K →* G)
+    (x : MonoidAlgebra A K) :
+    ∃ t : R, algebraMap R S t = LinearMap.trace S M (Representation.asAlgebraHom (σ.comp f)
+        (MonoidAlgebra.mapRingHom K ((algebraMap R S).comp (algebraMap A R)) x)) ∧
+      t - algebraMap A R
+          (MonoidAlgebra.lift A A K ((Units.coeHom A).comp ((companionCharacter c ν χ).comp f)) x +
+            LinearMap.trace A V (Representation.asAlgebraHom (ρ.comp f) x) +
+            MonoidAlgebra.lift A A K ((Units.coeHom A).comp (χ.comp f)) x) ∈ I := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => exact ⟨0, by simp, by simp⟩
+  | add x y hx hy =>
+    obtain ⟨t, ht, htI⟩ := hx
+    obtain ⟨u, hu, huI⟩ := hy
+    refine ⟨t + u, by simp [ht, hu], ?_⟩
+    convert I.add_mem htI huI using 1
+    simp only [map_add]
+    ring
+  | single k a =>
+    obtain ⟨t, ht, htI⟩ := h.exists_algebraMap_eq_trace_and_sub_mem (f k)
+    refine ⟨algebraMap A R a * t, ?_, ?_⟩
+    · rw [MonoidAlgebra.mapRingHom_single, asAlgebraHom_single, map_smul, smul_eq_mul, map_mul,
+        ht, MonoidHom.comp_apply, RingHom.comp_apply]
+    · convert I.mul_mem_left (algebraMap A R a) htI using 1
+      simp [asAlgebraHom_single, MonoidAlgebra.lift_single]
+      ring
 
 /-- Every endomorphism of `V` commuting with `ρ` is a scalar, because the reduction of `ρ` is
 absolutely irreducible. This is the hypothesis of the uniqueness and sign results for the
