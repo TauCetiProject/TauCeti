@@ -190,8 +190,9 @@ private theorem two_mul_card_edgeFinset_le_of_adj_iff [Nonempty V] {s : Finset V
     -- `θ₁² + θ₁ - (k - 1) k = (θ₁ - (k - 1)) (θ₁ + k)`
     nlinarith [mul_nonneg (sub_nonneg.2 hk) (add_nonneg h0 (by positivity : (0 : ℝ) ≤ #s))]
 
-/-- **Stanley's bound.** `θ₁ ≤ (√(8m+1) - 1)/2`, with equality exactly for a complete
-graph together with isolated vertices. -/
+/-- **Stanley's bound.** Let `G` have `m` edges and largest adjacency eigenvalue `θ₁`. Then
+`θ₁ ≤ (√(8m+1) - 1)/2`. Equality holds if and only if, for some set `s` of vertices, `G` is the
+complete graph on `s` and each vertex outside `s` is isolated (`s = ∅` gives the edgeless graph). -/
 theorem largestEigenvalue_le_stanley [Nonempty V] :
     largestEigenvalue G ≤ (√(8 * G.edgeFinset.card + 1) - 1) / 2 ∧
       (largestEigenvalue G = (√(8 * G.edgeFinset.card + 1) - 1) / 2 ↔
