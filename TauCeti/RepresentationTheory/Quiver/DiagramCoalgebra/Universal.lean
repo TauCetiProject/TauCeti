@@ -21,11 +21,11 @@ Let `B` be an essentially small abelian `K`-linear category with a `K`-linear, e
 functor `U : B ⥤ ModuleCat K` with finite-dimensional values, and let `S : D ⥤q B` be a lift of
 `T` through `U`: isomorphisms `e v : U (S v) ≅ T v`, natural along the edges of `D`. This file
 constructs the exact faithful functor
-`L = Prefunctor.diagramUniversalFunctor e he : FGComoduleCat K A(D,T) ⥤ B`
-together with the markings `L ⋙ U ≅ forget` (`Prefunctor.diagramUniversalFunctorCompIso`) and
-`L (T.diagramLift v) ≅ S v` (`Prefunctor.diagramUniversalFunctorObjIso`), the latter natural along
-edges (`Prefunctor.diagramUniversalFunctor_map_diagramLift_map_comp`) and compatible with the
-former (`Prefunctor.diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply`).
+`L = TauCeti.diagramUniversalFunctor e he : FGComoduleCat K A(D,T) ⥤ B`
+together with the markings `L ⋙ U ≅ forget` (`TauCeti.diagramUniversalFunctorCompIso`) and
+`L (T.diagramLift v) ≅ S v` (`TauCeti.diagramUniversalFunctorObjIso`), the latter natural along
+edges (`TauCeti.diagramUniversalFunctor_map_diagramLift_map_comp`) and compatible with the
+former (`TauCeti.diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply`).
 
 This is the existence half of the universal property of the diagram category
 (Huber–Müller-Stach, Theorem 7.1.13). The uniqueness half, that such a marked exact faithful `L`
@@ -39,10 +39,10 @@ the hull of `X`. For a finite set `s` of vertices, let `X` be an object whose hu
 `S v`, `v ∈ s`. An element of `U.hullAlgebra X` acts on each `U (S v)`, these actions commute with
 every `U (S f)`, and transported along `e` they form a compatible family of endomorphisms of the
 `T v`: an algebra map `U.hullAlgebra X → End(T|s)`
-(`Prefunctor.hullAlgebraToCompatibleEnd`). Dualizing and passing to the colimits gives a
-coalgebra map `A(D,T) → B_U` (`Prefunctor.diagramCoalgebraToReconstruction`), under which the
+(`TauCeti.hullAlgebraToCompatibleEnd`). Dualizing and passing to the colimits gives a
+coalgebra map `A(D,T) → B_U` (`TauCeti.diagramCoalgebraToReconstruction`), under which the
 comodule `T v` corestricts to the comodule `U (S v)`
-(`Prefunctor.map_inv_comp_lTensor_comp_diagramComodule_coact`). The functor `L` is corestriction
+(`TauCeti.map_inv_comp_lTensor_comp_diagramComodule_coact`). The functor `L` is corestriction
 along this map followed by the inverse of the reconstruction equivalence
 `U.toReconstructionComodule`. It is exact because
 corestriction is computed on underlying vector spaces, and faithful because `L ⋙ U` is the
@@ -50,22 +50,22 @@ forgetful functor.
 
 ## Main definitions
 
-* `Prefunctor.hullAlgebraToCompatibleEnd`: the algebra map `U.hullAlgebra X → End(T|s)`.
-* `Prefunctor.diagramCoalgebraToReconstruction`: the coalgebra map `A(D,T) → B_U`.
-* `Prefunctor.diagramUniversalFunctor`: the functor `L : FGComoduleCat K A(D,T) ⥤ B`.
-* `Prefunctor.diagramUniversalFunctorCompIso`: the marking `L ⋙ U ≅ forget`.
-* `Prefunctor.diagramUniversalFunctorObjIso`: the marking `L (T.diagramLift v) ≅ S v`.
+* `TauCeti.hullAlgebraToCompatibleEnd`: the algebra map `U.hullAlgebra X → End(T|s)`.
+* `TauCeti.diagramCoalgebraToReconstruction`: the coalgebra map `A(D,T) → B_U`.
+* `TauCeti.diagramUniversalFunctor`: the functor `L : FGComoduleCat K A(D,T) ⥤ B`.
+* `TauCeti.diagramUniversalFunctorCompIso`: the marking `L ⋙ U ≅ forget`.
+* `TauCeti.diagramUniversalFunctorObjIso`: the marking `L (T.diagramLift v) ≅ S v`.
 
 ## Main results
 
-* `Prefunctor.map_inv_comp_lTensor_comp_diagramComodule_coact`: `(e v)⁻¹` is a morphism from the
+* `TauCeti.map_inv_comp_lTensor_comp_diagramComodule_coact`: `(e v)⁻¹` is a morphism from the
   corestriction of the comodule `T v` to the comodule `U (S v)`.
-* `Prefunctor.diagramCoalgebraToReconstruction_matrixCoefficient`: the coalgebra map on the matrix
-  coefficients of the vertex comodules; by `Prefunctor.eq_diagramCoalgebraToReconstruction` this
+* `TauCeti.diagramCoalgebraToReconstruction_matrixCoefficient`: the coalgebra map on the matrix
+  coefficients of the vertex comodules; by `TauCeti.eq_diagramCoalgebraToReconstruction` this
   formula determines it.
-* `Prefunctor.diagramUniversalFunctor_map_diagramLift_map_comp`: naturality of the diagram
+* `TauCeti.diagramUniversalFunctor_map_diagramLift_map_comp`: naturality of the diagram
   marking along edges.
-* `Prefunctor.diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply`: compatibility of
+* `TauCeti.diagramUniversalFunctorCompIso_hom_app_diagramLift_obj_hom_apply`: compatibility of
   the two markings.
 * `L` preserves finite limits and finite colimits, and is faithful.
 
@@ -82,7 +82,7 @@ open scoped TensorProduct
 
 universe u v w u₁ v₁
 
-namespace Prefunctor
+namespace TauCeti
 
 attribute [local instance] Abelian.hasFiniteBiproducts
 
@@ -112,7 +112,7 @@ noncomputable def hullAlgebraToCompatibleEnd {s : Set D} {X : B}
   AlgHom.codRestrict
     (AlgHom.pi fun v : s ↦
       ((e v).toLinearEquiv.conjAlgEquiv K).toAlgHom.comp (U.hullAction (hX v v.property)))
-    _ fun x ↦ mem_compatibleEnd_iff.2 fun ⟨a, b, f⟩ _ ha hb ↦ LinearMap.ext fun m ↦ by
+    _ fun x ↦ Prefunctor.mem_compatibleEnd_iff.2 fun ⟨a, b, f⟩ _ ha hb ↦ LinearMap.ext fun m ↦ by
       -- Move `T f` across `e` with the naturality of the marking, and across the action with
       -- `map_hullAction_apply`.
       have key : (T.map f).hom ((e a).hom.hom (U.hullAction (hX a ha) x ((e a).inv.hom m))) =
@@ -145,7 +145,7 @@ theorem compatibleEndRestrict_comp_hullAlgebraToCompatibleEnd {s t : Set D} (hst
   AlgHom.ext fun x ↦ Subtype.ext <| funext fun v ↦ by
     have h := AlgHom.congr_fun (U.hullAction_comp_hullRestrict hXY (hX v v.property)) x
     simp only [AlgHom.comp_apply] at h
-    simp only [AlgHom.comp_apply, coe_compatibleEndRestrict_apply,
+    simp only [AlgHom.comp_apply, Prefunctor.coe_compatibleEndRestrict_apply,
       coe_hullAlgebraToCompatibleEnd_apply, h]
 
 end HullAlgebra
@@ -213,13 +213,13 @@ private theorem stageCoalgHom_comp_diagramTransition {s t : Finset D} (h : s ≤
   -- Both sides are functionals on the algebra of the stage of `t`; evaluate them.
   refine WithConv.ext (LinearMap.ext fun x ↦ ?_)
   rw [Functor.reconstructionTransition_apply_apply, stageDualHom_apply_apply,
-    stageDualHom_apply_apply, diagramTransition_apply_apply]
+    stageDualHom_apply_apply, Prefunctor.diagramTransition_apply_apply]
   exact congrArg φ.ofConv (AlgHom.congr_fun hψ x)
 
 /-- The coalgebra map `A(D,T) → U.reconstructionCoalgebra` induced by the lift `S` of `T`: on
 the stage `s` it is dual to the algebra map `hullAlgebraToCompatibleEnd` out of a stage of the
 coalgebra of `U` whose hull contains the `S v`, `v ∈ s`. It carries the comodule `T v` to the
-comodule `U (S v)` (`Prefunctor.map_inv_comp_lTensor_comp_diagramComodule_coact`). -/
+comodule `U (S v)` (`TauCeti.map_inv_comp_lTensor_comp_diagramComodule_coact`). -/
 noncomputable def diagramCoalgebraToReconstruction :
     T.DiagramCoalgebra →ₗc[K] U.reconstructionCoalgebra :=
   T.liftDiagramCoalgebra (stageCoalgHom e he) fun _ _ h ↦
@@ -261,8 +261,8 @@ private theorem map_inv_comp_lTensor_stageDualHom_comp_coact (v : D) :
   have := congr($((e v).hom_inv_id).hom (U.hullAction h x ((e v).inv.hom m)))
   simp only [ModuleCat.hom_comp, ModuleCat.hom_id, LinearMap.comp_apply,
     LinearMap.id_coe, id_eq] at this
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.comp_apply, compatibleEndEval_apply,
-    stageAlgHom, coe_hullAlgebraToCompatibleEnd_apply]
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, AlgHom.comp_apply,
+    Prefunctor.compatibleEndEval_apply, stageAlgHom, coe_hullAlgebraToCompatibleEnd_apply]
   exact this
 
 /-- **The vertex comodules.** The inverse of the marking `e v : U (S v) ≅ T v` is a morphism from
@@ -327,7 +327,7 @@ theorem diagramCoalgebraToReconstruction_matrixCoefficient (v : D) (φ : Module.
 
 /-- **Uniqueness.** `diagramCoalgebraToReconstruction` is the only linear map
 `A(D,T) → U.reconstructionCoalgebra` with the matrix coefficient formula
-`Prefunctor.diagramCoalgebraToReconstruction_matrixCoefficient`, since the matrix coefficients of
+`TauCeti.diagramCoalgebraToReconstruction_matrixCoefficient`, since the matrix coefficients of
 the vertex comodules span `A(D,T)`. -/
 theorem eq_diagramCoalgebraToReconstruction
     {ψ : T.DiagramCoalgebra →ₗ[K] U.reconstructionCoalgebra}
@@ -503,4 +503,4 @@ instance : PreservesFiniteColimits (diagramUniversalFunctor e he) := by
 
 end Functor
 
-end Prefunctor
+end TauCeti
