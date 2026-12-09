@@ -106,7 +106,7 @@ private theorem pairwise_commute_xHom_row (t : ι) :
 
 /-- If conjugation by every `x_{ab}(c)` maps a subgroup `H` into itself, then each `x_{ab}(c)`
 normalizes `H`, since `(x_{ab}(c))⁻¹ = x_{ab}(-c)`. -/
-theorem x_mem_normalizer_of_conj_mem {a b : ι} (hab : a ≠ b)
+private theorem x_mem_normalizer_of_conj_mem {a b : ι} (hab : a ≠ b)
     {H : Subgroup (IndexedSteinbergGroup ι R)}
     (h : ∀ c : R, ∀ y ∈ H, x hab c * y * (x hab c)⁻¹ ∈ H) (c : R) :
     x hab c ∈ Subgroup.normalizer (H : Set (IndexedSteinbergGroup ι R)) :=
