@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Conformity
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
+import TauCeti.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.Measure
 
 /-!
 # Sobolev conformity of Lagrange finite element spaces
@@ -54,7 +56,7 @@ public section
 noncomputable section
 
 open Set MeasureTheory TopologicalSpace
-open scoped ENNReal Gradient
+open scoped ENNReal Gradient Topology
 
 namespace TauCeti
 
@@ -118,6 +120,30 @@ theorem mem_lagrangeSubmoduleW1p_iff {u : W1p volume Ω p} :
     u ∈ M.lagrangeSubmoduleW1p k Ω p ↔
       ∃ v ∈ M.lagrangeSpace k, W1p.value u =ᵐ[volume.restrict (Ω : Set _)] v :=
   Iff.rfl
+
+/-- On each closed cell of a mesh, the value and weak gradient of a Sobolev Lagrange function
+on the open mesh domain agree almost everywhere with a polynomial of degree at most `k` and its
+classical gradient, respectively, for `1 ≤ p ≤ ∞`. -/
+theorem exists_cellPolynomial_ae_eq_value_gradient
+    {u : W1p volume M.domainOpens p} (hu : u ∈ M.lagrangeSubmoduleW1p k M.domainOpens p)
+    (i : Fin M.numCells) :
+    ∃ q ∈ polynomialsDegLE (Fin d) k,
+      W1p.value u =ᵐ[volume.restrict (M.cell i).closedInterior] q ∧
+        W1p.gradient u =ᵐ[volume.restrict (M.cell i).closedInterior] ∇ q := by
+  obtain ⟨v, hv, huv⟩ := M.mem_lagrangeSubmoduleW1p_iff.mp hu
+  obtain ⟨w, hw, hg⟩ := M.exists_W1p_of_mem_lagrangeSpace hv (p := p)
+  have hwu : w = u := W1p.ext_value_ae (hw.trans huv.symm)
+  rw [hwu] at hg
+  obtain ⟨q, hq, hvq⟩ := (M.mem_lagrangeSpace_iff.mp hv).2 i
+  refine ⟨q, hq, ?_⟩
+  rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume]
+  have hv' : W1p.value u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] v :=
+    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) huv
+  have hg' : W1p.gradient u =ᵐ[volume.restrict (interior (M.cell i).closedInterior)] ∇ v :=
+    ae_restrict_of_ae_restrict_of_subset (M.interior_closedInterior_subset_domainOpens i) hg
+  refine ⟨hv'.trans ((hvq.mono interior_subset).aeEq_restrict isOpen_interior.measurableSet),
+    hg'.trans (ae_restrict_of_forall_mem isOpen_interior.measurableSet fun x hx => ?_)⟩
+  exact (hvq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.mp hx)).gradient_eq
 
 /-- Membership in `lagrangeSubmoduleW1p0`: the underlying element of `W^{1,p}(Ω)` lies in
 `lagrangeSubmoduleW1p`. -/
