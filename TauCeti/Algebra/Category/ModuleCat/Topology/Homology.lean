@@ -176,11 +176,7 @@ theorem exists_cycle_of_homologyMap_eq_zero {T : ShortComplex (TopModuleCat R)}
 
 /-- The cycles of a short complex of topological modules with discrete middle term are discrete. -/
 theorem discreteTopology_cycles [DiscreteTopology S.X₂] : DiscreteTopology S.cycles :=
-  -- the point of the kernel fork is `TopModuleCat.ker S.g` by definition, but not syntactically,
-  -- so the ascription is what lets the subtype topology be found by instance search
-  let e : S.cycles ≅ TopModuleCat.ker S.g :=
-    (S.isoCyclesOfIsLimit (TopModuleCat.isLimitKer S.g)).symm
-  e.toContinuousLinearEquiv.toHomeomorph.isEmbedding.discreteTopology
+  (IsEmbedding.mk S.isInducing_iCycles S.iCycles_injective).discreteTopology
 
 /-- The homology of a short complex of topological modules with discrete middle term is
 discrete. -/
