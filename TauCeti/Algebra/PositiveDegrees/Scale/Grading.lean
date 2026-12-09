@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.PositiveDegrees.Grading
-public import TauCeti.Algebra.PositiveDegrees.Scale
+public import TauCeti.Algebra.PositiveDegrees.Scale.Basic
 
 /-!
 # Scaling a positive degree function on a grading
@@ -29,11 +29,12 @@ variable {N R M : Type*} [AddCommMonoid N] [Semiring R] [AddCommMonoid M] [Modul
 
 /-- Scaling the degree function preserves the vanishing pieces of a positive grading. -/
 instance IsPositiveGrading.scale [IsPositiveGrading d ℳ] :
-    IsPositiveGrading (d.scale c) ℳ where
-  eq_bot n hn := IsPositiveGrading.eq_bot (d := d) n (by simpa only [d.scale_monoid c] using hn)
+    IsPositiveGrading (d.scale c) ℳ :=
+  IsPositiveGrading.of_monoid_eq (d.scale_monoid c).symm
 
 /-- The pieces of scaled degree greater than `k` are those of original degree greater
 than `⌊k / c⌋`. -/
+@[simp]
 theorem PositiveDegrees.degreeSubmodule_scale (k : ℕ) :
     (d.scale c).degreeSubmodule ℳ k = d.degreeSubmodule ℳ (k / c) := by
   simp only [degreeSubmodule_def, iSup_subtype, d.lt_scale_degree_iff c]

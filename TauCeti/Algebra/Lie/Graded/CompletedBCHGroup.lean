@@ -140,6 +140,36 @@ theorem projection_expToCompletion (k : ℕ) (x : L) :
   rw [CompletedGroup.projection_apply]
   rfl
 
+/-- The completed exponential sends zero to the identity. -/
+@[simp]
+theorem expToCompletion_zero : d.expToCompletion ℒ 0 = 1 := by
+  refine CompletedGroup.ext fun k => ?_
+  rw [projection_expToCompletion, map_zero, map_one]
+  exact BCHGroup.exp_zero
+
+/-- The completed exponential sends negation to inversion. -/
+@[simp]
+theorem expToCompletion_neg (x : L) : d.expToCompletion ℒ (-x) = (d.expToCompletion ℒ x)⁻¹ := by
+  refine CompletedGroup.ext fun k => ?_
+  rw [projection_expToCompletion, map_neg, map_inv, projection_expToCompletion]
+  exact BCHGroup.exp_neg _
+
+/-- The completed exponential sends natural multiples to natural powers. -/
+@[simp]
+theorem expToCompletion_nsmul (n : ℕ) (x : L) :
+    d.expToCompletion ℒ (n • x) = d.expToCompletion ℒ x ^ n := by
+  refine CompletedGroup.ext fun k => ?_
+  rw [projection_expToCompletion, map_nsmul, map_pow, projection_expToCompletion]
+  exact BCHGroup.exp_nsmul _ _
+
+/-- The completed exponential sends integer multiples to integer powers. -/
+@[simp]
+theorem expToCompletion_zsmul (n : ℤ) (x : L) :
+    d.expToCompletion ℒ (n • x) = d.expToCompletion ℒ x ^ n := by
+  refine CompletedGroup.ext fun k => ?_
+  rw [projection_expToCompletion, map_zsmul, map_zpow, projection_expToCompletion]
+  exact BCHGroup.exp_zsmul _ _
+
 /-- At order `m ≤ k + l + 1`, the BCH commutator of two elements that become trivial at orders `k`
 and `l` is trivial. -/
 private theorem commutatorElement_eq_one {k l m : ℕ} (hk : k ≤ m) (hl : l ≤ m)

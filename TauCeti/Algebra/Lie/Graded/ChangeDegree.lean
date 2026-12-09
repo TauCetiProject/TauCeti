@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Graded.CompletedBCHGroup
-public import TauCeti.Algebra.PositiveDegrees.Scale.Grading
 
 /-!
 # Changing the positive degree function of a completed BCH group
@@ -35,50 +34,6 @@ universe u
 namespace TauCeti
 
 namespace PositiveDegrees
-
-section Truncation
-
-variable {N R L : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R] [LieRing L]
-  [LieAlgebra R L] (d : PositiveDegrees N) (ℒ : N → Submodule R L)
-  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] (c : ℕ) [NeZero c]
-
-/-- The order-`k` degree ideal for the scaled degree function is the order-`⌊k / c⌋`
-degree ideal for the original one. -/
-theorem degreeIdeal_scale (k : ℕ) :
-    (d.scale c).degreeIdeal ℒ k = d.degreeIdeal ℒ (k / c) :=
-  LieSubmodule.toSubmodule_injective (by simp only [degreeIdeal_toSubmodule, degreeSubmodule_scale])
-
-/-- The identity on representatives identifies an original truncation with the corresponding
-scaled truncation. -/
-def truncatedScaleEquiv (k : ℕ) : d.truncatedLie ℒ (k / c) ≃ₗ⁅R⁆
-    (d.scale c).truncatedLie ℒ k :=
-  (d.degreeIdeal ℒ (k / c)).quotEquivOfEq _ (d.degreeIdeal_scale ℒ c k).symm
-
-/-- The truncation equivalence sends a class to the class of the same Lie element. -/
-@[simp]
-theorem truncatedScaleEquiv_mk (k : ℕ) (x : L) :
-    d.truncatedScaleEquiv ℒ c k (LieSubmodule.Quotient.mk x) =
-      LieSubmodule.Quotient.mk x :=
-  LieIdeal.quotEquivOfEq_mk _ _ _ _
-
-/-- The inverse truncation equivalence also preserves representatives. -/
-@[simp]
-theorem truncatedScaleEquiv_symm_mk (k : ℕ) (x : L) :
-    (d.truncatedScaleEquiv ℒ c k).symm (LieSubmodule.Quotient.mk x) =
-      LieSubmodule.Quotient.mk x :=
-  LieIdeal.quotEquivOfEq_symm_mk _ _ _ _
-
-/-- At the matching orders, the truncated change-of-degree map is the Lie equivalence
-of the original and scaled truncations. -/
-theorem truncatedMap_changeDegree_scale (k : ℕ) :
-    (GradedLieHom.changeDegree d (d.scale c) (d.scale_monoid c).symm ℒ).truncatedMap k
-      (PositiveDegreeMap.changeDegree_self_scale_modulus_le d c k) =
-      (d.truncatedScaleEquiv ℒ c k).toLieHom := by
-  apply (d.degreeIdeal ℒ (k / c)).lieHom_qext
-  intro x
-  simp [LieIdeal.mkQ_apply]
-
-end Truncation
 
 variable {N : Type*} {L : Type u} [AddCommMonoid N] [DecidableEq N]
   [LieRing L] [LieAlgebra ℚ L] (d e p : PositiveDegrees N) (ℒ : N → Submodule ℚ L)
