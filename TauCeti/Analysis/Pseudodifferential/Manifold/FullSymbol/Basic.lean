@@ -139,9 +139,7 @@ theorem HasChartFullSymbol.of_sub_mem
 /-- The zero symbol is a full symbol of the zero operator in every chart. -/
 theorem hasChartFullSymbol_zero (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) :
     HasChartFullSymbol 0 he (0 : ClassicalSymbol n ℂ ℂ m) := fun φ ψ ↦ by
-  rw [e.chartQuantization_eq_smul he φ ψ (b := (0 : ClassicalSymbol n ℂ ℂ m)) 0
-    (by rw [zero_smul, ClassicalSymbol.toSymbol_zero, Symbol.coefficient_zero]), zero_smul,
-    LinearMap.zero_comp, LinearMap.comp_zero, sub_zero]
+  rw [e.chartQuantization_zero he φ ψ, LinearMap.zero_comp, LinearMap.comp_zero, sub_zero]
   exact zero_mem _
 
 /-- A symbol is a full symbol of the zero operator in a chart exactly when all its chart
@@ -161,9 +159,7 @@ theorem HasChartFullSymbol.add
     {he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
     {a b : ClassicalSymbol n ℂ ℂ m} (ha : HasChartFullSymbol P he a)
     (hb : HasChartFullSymbol Q he b) : HasChartFullSymbol (P + Q) he (a + b) := fun φ ψ ↦ by
-  rw [e.chartQuantization_eq_add he φ ψ (b := a) (c := b)
-    (by rw [ClassicalSymbol.toSymbol_add, Symbol.coefficient_add]), LinearMap.add_comp,
-    LinearMap.comp_add, add_sub_add_comm]
+  rw [e.chartQuantization_add he φ ψ, LinearMap.add_comp, LinearMap.comp_add, add_sub_add_comm]
   exact add_mem (ha φ ψ) (hb φ ψ)
 
 /-- Full symbols in a chart are homogeneous: if `a` is a full symbol of `P` in the chart `e`, then
@@ -172,9 +168,7 @@ theorem HasChartFullSymbol.smul
     {he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M} {a : ClassicalSymbol n ℂ ℂ m}
     (ha : HasChartFullSymbol P he a) (c : ℂ) : HasChartFullSymbol (c • P) he (c • a) :=
   fun φ ψ ↦ by
-  rw [e.chartQuantization_eq_smul he φ ψ (b := a) c
-    (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul]), LinearMap.smul_comp,
-    LinearMap.comp_smul]
+  rw [e.chartQuantization_smul he φ ψ, LinearMap.smul_comp, LinearMap.comp_smul]
   -- `smul_sub` matches the action of `ℂ` on operators only after unfolding instances.
   convert Submodule.smul_mem _ c (ha φ ψ) using 1
   rw [smul_sub]
@@ -228,12 +222,8 @@ theorem IsChartSymbolCompatible.add
     {a' b' : ClassicalSymbol n ℂ ℂ m'} (ha : IsChartSymbolCompatible he a he' a')
     (hb : IsChartSymbolCompatible he b he' b') :
     IsChartSymbolCompatible he (a + b) he' (a' + b') := fun φ ψ ρ τ ↦ by
-  rw [e.chartQuantization_eq_add he φ ψ (b := a) (c := b)
-      (by rw [ClassicalSymbol.toSymbol_add, Symbol.coefficient_add]),
-    e'.chartQuantization_eq_add he' ρ τ (b := a') (c := b')
-      (by rw [ClassicalSymbol.toSymbol_add, Symbol.coefficient_add]),
-    LinearMap.add_comp, LinearMap.comp_add, LinearMap.add_comp, LinearMap.comp_add,
-    add_sub_add_comm]
+  rw [e.chartQuantization_add he φ ψ, e'.chartQuantization_add he' ρ τ, LinearMap.add_comp,
+    LinearMap.comp_add, LinearMap.add_comp, LinearMap.comp_add, add_sub_add_comm]
   exact add_mem (ha φ ψ ρ τ) (hb φ ψ ρ τ)
 
 /-- Compatibility of symbols in two charts is homogeneous: if `a` in `e` is compatible with `a'` in
@@ -243,11 +233,8 @@ theorem IsChartSymbolCompatible.smul
     {he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M}
     {a' : ClassicalSymbol n ℂ ℂ m'} (h : IsChartSymbolCompatible he a he' a') (c : ℂ) :
     IsChartSymbolCompatible he (c • a) he' (c • a') := fun φ ψ ρ τ ↦ by
-  rw [e.chartQuantization_eq_smul he φ ψ (b := a) c
-      (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul]),
-    e'.chartQuantization_eq_smul he' ρ τ (b := a') c
-      (by rw [ClassicalSymbol.toSymbol_smul, Symbol.coefficient_smul]),
-    LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.smul_comp, LinearMap.comp_smul]
+  rw [e.chartQuantization_smul he φ ψ, e'.chartQuantization_smul he' ρ τ, LinearMap.smul_comp,
+    LinearMap.comp_smul, LinearMap.smul_comp, LinearMap.comp_smul]
   -- `smul_sub` matches the action of `ℂ` on operators only after unfolding instances.
   convert Submodule.smul_mem _ c (h φ ψ ρ τ) using 1
   rw [smul_sub]

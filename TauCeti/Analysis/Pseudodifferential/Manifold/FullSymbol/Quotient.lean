@@ -27,8 +27,9 @@ families modulo smoothing families with classical pseudodifferential operators o
 operators of order `-∞`, the composition of operators corresponding to the composition `#` of
 symbols chart by chart:
 
-* `TauCeti.forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem`: a compatible family is the
-  family of full symbols of an operator `P` exactly when `P - Q(a)` has order `-∞`;
+* `forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators`
+  (in the namespace `TauCeti`): a compatible family is the family of full symbols of an
+  operator `P` exactly when `P - Q(a)` has order `-∞`;
 * `TauCeti.patchedQuantization_mem_smoothingPseudodifferentialOperators_iff`: for a compatible
   family `a`, the operator `Q(a)` has order `-∞` exactly when `a` is a smoothing family;
 * `TauCeti.patchedQuantizationQuotientEquiv`: if every operator of order `m` has a full symbol in
@@ -154,7 +155,8 @@ include hφ hψ
 compatible family `aᵢ` of classical symbols of order `m` is the family of full symbols in the
 charts `eᵢ` of a classical pseudodifferential operator `P` of order `m` exactly when `P` differs
 from the patched quantization `∑ᵢ φᵢ Op_{eᵢ}(aᵢ) ψᵢ` by an operator of order `-∞`. -/
-theorem forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem
+theorem
+    forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
     (hP : P ∈ classicalPseudodifferentialOperators m) {a : ι → ClassicalSymbol n ℂ ℂ m}
     (ha : a ∈ compatibleChartSymbols he m) :
     (∀ i, HasChartFullSymbol P (he i) (a i)) ↔
@@ -175,7 +177,8 @@ theorem patchedQuantization_mem_smoothingPseudodifferentialOperators_iff
     patchedQuantization he φ ψ a hS ∈ smoothingPseudodifferentialOperators ↔
       a ∈ smoothingChartSymbols he m := by
   rw [mem_smoothingChartSymbols_iff_forall_hasChartFullSymbol,
-    forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem he hS hφ hψ (zero_mem _) ha,
+    forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
+      he hS hφ hψ (zero_mem _) ha,
     zero_sub, neg_mem_iff]
 
 /-- **The composition of compatible families.** Let `a` and `b` be compatible families of
@@ -222,8 +225,8 @@ theorem patchedQuantization_comp_patchedQuantization_sub_mem_smoothingPseudodiff
       (Symbol.inclusion (by simp) (c i).toSymbol) ((a i).toSymbol.sharpTerm (b i).toSymbol)) :
     patchedQuantization he φ ψ a hS ∘ₗ patchedQuantization he φ ψ b hS -
         patchedQuantization he φ ψ c hS ∈ smoothingPseudodifferentialOperators :=
-  (forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem he hS hφ hψ
-    (comp_mem_classicalPseudodifferentialOperators
+  (forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
+    he hS hφ hψ (comp_mem_classicalPseudodifferentialOperators
       (patchedQuantization_mem_classicalPseudodifferentialOperators he φ ψ a hS)
       (patchedQuantization_mem_classicalPseudodifferentialOperators he φ ψ b hS))
     (mem_compatibleChartSymbols_of_forall_isAsymptoticSum_sharpTerm he hS hφ hψ ha hb hc)).1
@@ -278,8 +281,10 @@ private theorem ker_patchedQuantizationMkQ :
   refine Submodule.ext fun a ↦ ?_
   rw [LinearMap.mem_ker, Submodule.mem_comap, Submodule.subtype_apply,
     ← patchedQuantization_mem_smoothingPseudodifferentialOperators_iff he hS hφ hψ a.property,
-    ← Submodule.Quotient.mk_eq_zero, ← Subtype.coe_inj]
-  rfl
+    ← Submodule.Quotient.mk_eq_zero, ← Subtype.coe_inj, patchedQuantizationMkQ,
+    LinearMap.codRestrict_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+    Submodule.subtype_apply, patchedQuantizationLinearMap_apply, Submodule.mkQ_apply,
+    Submodule.coe_zero]
 
 private theorem surjective_patchedQuantizationMkQ
     (hfull : ∀ i, ∀ P ∈ classicalPseudodifferentialOperators m,
@@ -290,7 +295,10 @@ private theorem surjective_patchedQuantizationMkQ
   have hac := mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he ha
   refine ⟨⟨a, hac⟩, Subtype.ext ((Submodule.Quotient.eq _).2 ?_)⟩
   rw [← neg_mem_iff, neg_sub]
-  exact (forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem he hS hφ hψ hP hac).1 ha
+  refine Iff.mp ?_ ha
+  exact
+    forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
+      he hS hφ hψ hP hac
 
 /-- **Operators modulo order `-∞` are compatible families of full symbols modulo smoothing
 families.** Let `eᵢ` be charts in which every classical pseudodifferential operator of order `m`
@@ -321,8 +329,11 @@ theorem coe_patchedQuantizationQuotientEquiv_mk (a : compatibleChartSymbols he m
     (patchedQuantizationQuotientEquiv he hS hφ hψ hfull (Submodule.Quotient.mk a) :
         (C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
           C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) ⧸ smoothingPseudodifferentialOperators) =
-      Submodule.Quotient.mk (patchedQuantization he φ ψ (a : ι → ClassicalSymbol n ℂ ℂ m) hS) :=
-  (rfl)
+      Submodule.Quotient.mk (patchedQuantization he φ ψ (a : ι → ClassicalSymbol n ℂ ℂ m) hS) := by
+  rw [patchedQuantizationQuotientEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk, patchedQuantizationMkQ,
+    LinearMap.codRestrict_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+    Submodule.subtype_apply, patchedQuantizationLinearMap_apply, Submodule.mkQ_apply]
 
 /-- The class of an operator goes to the class of the family of its full symbols. -/
 theorem patchedQuantizationQuotientEquiv_symm_mk (hP : P ∈ classicalPseudodifferentialOperators m)
@@ -333,7 +344,9 @@ theorem patchedQuantizationQuotientEquiv_symm_mk (hP : P ∈ classicalPseudodiff
   rw [LinearEquiv.symm_apply_eq]
   refine Subtype.ext ?_
   rw [coe_patchedQuantizationQuotientEquiv_mk, Submodule.Quotient.eq]
-  exact (forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem he hS hφ hψ hP
-    (mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he ha)).1 ha
+  refine Iff.mp ?_ ha
+  exact
+    forall_hasChartFullSymbol_iff_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators
+      he hS hφ hψ hP (mem_compatibleChartSymbols_of_forall_hasChartFullSymbol he ha)
 
 end TauCeti
