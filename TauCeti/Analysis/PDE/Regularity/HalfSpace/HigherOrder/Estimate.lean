@@ -92,6 +92,31 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 local notation "E" => EuclideanSpace ℝ ι
 
+omit [DecidableEq ι] in
+/-- The projection onto the hyperplane orthogonal to `e` maps the closed unit ball into itself. -/
+private theorem norm_starProjection_orthogonal_le_one (e : E) {z : E} (hz : ‖z‖ ≤ 1) :
+    ‖(ℝ ∙ e)ᗮ.starProjection z‖ ≤ 1 :=
+  ((ℝ ∙ e)ᗮ.norm_starProjection_apply_le z).trans hz
+
+omit [DecidableEq ι] in
+/-- The component `⟪e, y⟫` of a vector `y` of norm at most one along a unit vector `e` has absolute
+value at most one. -/
+private theorem norm_inner_le_one_of_norm_le_one {e y : E} (he : ‖e‖ = 1) (hy : ‖y‖ ≤ 1) :
+    ‖⟪e, y⟫_ℝ‖ ≤ 1 :=
+  (norm_inner_le_norm e y).trans (by rw [he, one_mul]; exact hy)
+
+omit [DecidableEq ι] in
+/-- A seminorm of a double sum over `ι` whose terms are at most `B` is at most `n² B`. -/
+private theorem seminorm_sum_sum_le {V : Type*} [AddCommGroup V] [Module ℝ V] (p : Seminorm ℝ V)
+    (f : ι → ι → V) {B : ℝ} (h : ∀ i j, p (f i j) ≤ B) :
+    p (∑ i, ∑ j, f i j) ≤ (Fintype.card ι : ℝ) ^ 2 * B :=
+  calc p (∑ i, ∑ j, f i j) ≤ ∑ i, ∑ j, p (f i j) :=
+        (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
+          (Finset.sum_le_sum fun i _ =>
+            Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _)
+    _ ≤ ∑ _i : ι, ∑ _j : ι, B := Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => h i j
+    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+
 /-- The statement of the flat `H^{m+2}` estimate with constant `C`, which the induction on `m`
 carries; it is `TauCeti.PDE.exists_value_eq_value_and_seminorm_le_of_mapsTo`. -/
 private def FlatHigherOrderEstimate (m : ℕ) (M C : ℝ) : Prop :=
@@ -155,7 +180,7 @@ private theorem flatHigherOrderEstimate_zero (M : ℝ) :
     have hK' : (K : ℝ) * N ≤ |M| * lam * N :=
       mul_le_mul_of_nonneg_right (hKM.trans (mul_le_mul_of_nonneg_right (le_abs_self M) hlam.le))
         hN
-    nlinarith
+    linarith [hK', hF0]
   calc N + n ^ 2 * (n + 2) ^ 2 * (1 + Lam / lam) * ((‖Wkp.value 0 F‖ + K * N) / lam)
       ≤ N + c * (D + |M| * N) := by
         simp only [c]
@@ -236,7 +261,7 @@ private theorem seminorm_lineDerivL_le_of_flatHigherOrderEstimate {m : ℕ} {M C
   rw [hTU]
   refine (hTb l hl).trans (mul_le_mul_of_nonneg_left ?_ hC)
   simp only [D']
-  nlinarith
+  linarith [ht2]
 
 /-- The coefficient `ρ = ∑ᵢⱼ eᵢ eⱼ aⁱʲ = ⟪e, a e⟫` of the purely normal second derivative, for a
 unit vector `e`, represents an element of `W^{k,∞}(Ω)` that is at least `λ` almost everywhere on
@@ -255,9 +280,9 @@ private theorem exists_wkp_top_rho {mu : Measure E} [mu.IsAddHaarMeasure] {Omega
   set c : ι → ι → ℝ := fun i j => ⟪e, b i⟫_ℝ * ⟪e, b j⟫_ℝ
   have hc : ∀ i j, ‖c i j‖ ≤ 1 := fun i j => by
     rw [norm_mul]
-    exact (mul_le_mul ((norm_inner_le_norm e (b i)).trans (by simp [he, b]))
-      ((norm_inner_le_norm e (b j)).trans (by simp [he, b])) (norm_nonneg _) zero_le_one).trans_eq
-      (one_mul 1)
+    exact (mul_le_mul (norm_inner_le_one_of_norm_le_one he (b.norm_eq_one i).le)
+      (norm_inner_le_one_of_norm_le_one he (b.norm_eq_one j).le) (norm_nonneg _)
+      zero_le_one).trans_eq (one_mul 1)
   have hval : (Wkp.value k (∑ i, ∑ j, c i j • A i j) : E → ℝ) =ᵐ[mu.restrict Omega]
       fun x => ∑ i, ∑ j, c i j • a x i j := by
     filter_upwards [Wkp.value_finsetSum_ae k Finset.univ fun i => ∑ j, c i j • A i j,
@@ -280,14 +305,7 @@ private theorem exists_wkp_top_rho {mu : Measure E} [mu.IsAddHaarMeasure] {Omega
     rw [map_smul_eq_mul]
     exact (mul_le_of_le_one_left (apply_nonneg _ _) (hc i j)).trans ((hAb i j l hl).trans
       (mul_le_mul_of_nonneg_right (le_abs_self M) ha.pos.le))
-  calc Wkp.seminorm k l hl (∑ i, ∑ j, c i j • A i j)
-      ≤ ∑ i, ∑ j, Wkp.seminorm k l hl (c i j • A i j) :=
-        (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
-          (Finset.sum_le_sum fun i _ =>
-            Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _)
-    _ ≤ ∑ _i : ι, ∑ _j : ι, |M| * lam := Finset.sum_le_sum fun i _ =>
-        Finset.sum_le_sum fun j _ => hterm i j
-    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+  exact (seminorm_sum_sum_le _ _ hterm).trans_eq (mul_assoc _ _ _).symm
 
 omit [DecidableEq ι] in
 /-- The second derivatives `⟪e, y⟫ ∂_e T (P w) + ∂_w T (P y)` of the equation other than the
@@ -302,35 +320,32 @@ private theorem seminorm_smul_lineDerivL_add_lineDerivL_le {mu : Measure E} [mu.
       Wkp.lineDerivL w k (T ((ℝ ∙ e)ᗮ.starProjection y))) ≤ 2 * R := by
   set P := (ℝ ∙ e)ᗮ.starProjection
   have hP : ∀ z, ⟪P z, e⟫_ℝ = 0 := inner_starProjection_orthogonal_singleton_eq_zero ℝ e
-  have hPn : ∀ z, ‖z‖ ≤ 1 → ‖P z‖ ≤ 1 := fun z hz =>
-    ((ℝ ∙ e)ᗮ.norm_starProjection_apply_le z).trans hz
   have hT₁ : Wkp.seminorm k l hl (Wkp.lineDerivL e k (T (P w))) ≤ R :=
     (Wkp.seminorm_lineDerivL_le e hl (T (P w))).trans
-      (by rw [he, one_mul]; exact hR _ (hP _) (hPn w hw) _ _)
+      (by rw [he, one_mul]; exact hR _ (hP _) (norm_starProjection_orthogonal_le_one e hw) _ _)
   have hT₂ : Wkp.seminorm k l hl (Wkp.lineDerivL w k (T (P y))) ≤ R :=
     (Wkp.seminorm_lineDerivL_le w hl (T (P y))).trans
-      ((mul_le_of_le_one_left (apply_nonneg _ _) hw).trans (hR _ (hP _) (hPn y hy) _ _))
-  have hey : ‖⟪e, y⟫_ℝ‖ ≤ 1 := (norm_inner_le_norm e y).trans (by rw [he, one_mul]; exact hy)
+      ((mul_le_of_le_one_left (apply_nonneg _ _) hw).trans
+        (hR _ (hP _) (norm_starProjection_orthogonal_le_one e hy) _ _))
+  have hey : ‖⟪e, y⟫_ℝ‖ ≤ 1 := norm_inner_le_one_of_norm_le_one he hy
   refine (map_add_le_add _ _ _).trans ?_
   rw [map_smul_eq_mul]
   linarith [mul_le_of_le_one_left (apply_nonneg (Wkp.seminorm k l hl)
     (Wkp.lineDerivL e k (T (P w)))) hey]
 
 omit [DecidableEq ι] in
-/-- **The equation solved for the purely normal second derivative.** Let `e` be a unit vector,
-let the entries of `a` be `C^{m+2}` and represent `Aⁱʲ ∈ W^{m+2,∞}(Ω)`, and let `u ∈ H¹₀(Ω)`, the
-value of `U ∈ W^{m+2,2}(Ω)`, solve `-∂ᵢ(aⁱʲ ∂ⱼu) = F`, with derivatives `T τ` along the `τ`
-orthogonal to `e`. If `Y₁ⁱʲ` and `Y₂ⁱʲ` are the products `(∂ⱼU) (∂ᵢAⁱʲ)` and `Rᵢⱼ Aⁱʲ`, where
-`Rᵢⱼ = ⟪e, bⱼ⟫ ∂_e T (P bᵢ) + ∂ᵢ T (P bⱼ)` collects the second derivatives other than `∂_e ∂_e U`,
-then `-F - ∑ᵢⱼ (Y₁ⁱʲ + Y₂ⁱʲ) = ρ ∂_e ∂_e U` almost everywhere for `ρ = ⟪e, a e⟫`. -/
-private theorem ae_value_neg_add_sum_sum_eq_mul {m : ℕ} {mu : Measure E} [mu.IsAddHaarMeasure]
-    {Omega : Opens E} {a : E → Matrix ι ι ℝ} {F : Wkp mu Omega 2 (m + 1)} {u : W1p0 mu Omega 2}
-    {e : E} (he : ‖e‖ = 1) (hsmooth : ∀ i j, ContDiffOn ℝ (m + 2) (fun x => a x i j) Omega)
+/-- The identity `TauCeti.PDE.ae_value_neg_add_sum_sum_eq_mul` for products with coefficients
+`Aⁱʲ ∈ W^{m+2,∞}(Ω)` representing the entries of `a`: if `Y₁ⁱʲ` and `Y₂ⁱʲ` are the products
+`(∂ⱼU) (∂ᵢAⁱʲ)` and `Rᵢⱼ Aⁱʲ`, then `-F - ∑ᵢⱼ (Y₁ⁱʲ + Y₂ⁱʲ) = ρ ∂_e ∂_e U` almost everywhere. -/
+private theorem ae_value_neg_add_sum_sum_eq_mul_of_wkp_top {m : ℕ} {mu : Measure E}
+    [mu.IsAddHaarMeasure] {Omega : Opens E} {a : E → Matrix ι ι ℝ} {F : Wkp mu Omega 2 (m + 1)}
+    {u : W1p0 mu Omega 2} {e : E} (he : ‖e‖ = 1)
+    (hsmooth : ∀ i j, ContDiffOn ℝ (m + 2) (fun x => a x i j) Omega)
     (hu : IsWeakSolutionDirichlet a 0 0 (Wkp.value (m + 1) F) u)
     (A : ι → ι → Wkp mu Omega ∞ (m + 2))
     (hA : ∀ i j, (Wkp.value (m + 2) (A i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x => a x i j)
-    (U : Wkp mu Omega 2 (m + 2)) (hU : Wkp.value (m + 2) U = W1p.value (u : W1p mu Omega 2))
-    (T : E → Wkp mu Omega 2 (m + 2))
+    {U : Wkp mu Omega 2 (m + 2)} (hU : Wkp.value (m + 2) U = W1p.value (u : W1p mu Omega 2))
+    {T : E → Wkp mu Omega 2 (m + 2)}
     (hT : ∀ τ, ⟪τ, e⟫_ℝ = 0 →
       HasWeakLineDerivOn mu Omega (Wkp.value (m + 2) U) (Wkp.value (m + 2) (T τ)) τ)
     {Y₁ Y₂ : ι → ι → Wkp mu Omega 2 (m + 1)}
@@ -347,43 +362,25 @@ private theorem ae_value_neg_add_sum_sum_eq_mul {m : ℕ} {mu : Measure E} [mu.I
       fun x => (∑ i, ∑ j, (⟪e, EuclideanSpace.basisFun ι ℝ i⟫_ℝ *
           ⟪e, EuclideanSpace.basisFun ι ℝ j⟫_ℝ) • a x i j) *
         Wkp.value m (Wkp.lineDerivL e m (Wkp.lineDerivL e (m + 1) U)) x := by
-  set b := EuclideanSpace.basisFun ι ℝ with hb
-  set D' : ι → Wkp mu Omega 2 (m + 1) := fun j => Wkp.lineDerivL (b j) (m + 1) U
-  have hD : ∀ j, HasWeakLineDerivOn mu Omega (W1p.value (u : W1p mu Omega 2))
-      (W1p.value (Wkp.firstOrder m (D' j))) (b j) := fun j => by
-    rw [Wkp.value_firstOrder, ← hU]; exact Wkp.hasWeakLineDerivOn_lineDerivL _ _ _
-  -- The equation holds almost everywhere, since `u ∈ H²(Ω)`.
-  have heq := ae_sum_sum_eq_neg_of_hasWeakLineDerivOn
-    (fun i j => (hsmooth i j).of_le (by norm_cast; omega))
-    (Wkp.locallyIntegrableOn_value (m + 1) F) hu.energyFormH1_ofTestFunctionₗ hD
-  rw [← hb] at heq
-  have hg₁ : ∀ᵐ x ∂mu.restrict Omega, ∀ j, ⟪W1p.gradient (u : W1p mu Omega 2) x, b j⟫_ℝ =
-      Wkp.value (m + 1) (D' j) x := Filter.eventually_all.2 fun j => by
-    filter_upwards [((W1p.hasWeakFDerivOn (u : W1p mu Omega 2)).hasWeakLineDerivOn (b j)).ae_eq
-      (by simpa only [Wkp.value_firstOrder] using hD j)] with x hx
-    rw [← hx, innerSL_apply_apply]
+  set b := EuclideanSpace.basisFun ι ℝ
+  set P := (ℝ ∙ e)ᗮ.starProjection
   -- The products, with the classical derivatives of the entries of `a`.
-  have hY₁' : ∀ i j, (Wkp.value (m + 1) (Y₁ i j) : E → ℝ) =ᵐ[mu.restrict Omega]
-      fun x => fderiv ℝ (fun y => a y i j) x (b i) * Wkp.value (m + 1) (D' j) x := fun i j => by
-    filter_upwards [hY₁ i j, Wkp.value_lineDerivL_ae_eq_of_contDiffOn (m + 1) (A i j) (b i)
-      ((hsmooth i j).of_le (by norm_cast; omega)) (hA i j)] with x h₁ h₂
+  have hY₁' : ∀ i j, (Wkp.value (m + 1) (Y₁ i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+      fderiv ℝ (fun y => a y i j) x (b i) * Wkp.value (m + 1) (Wkp.lineDerivL (b j) (m + 1) U) x :=
+    fun i j => by
+      filter_upwards [hY₁ i j, Wkp.value_lineDerivL_ae_eq_of_contDiffOn (m + 1) (A i j) (b i)
+        ((hsmooth i j).of_le (by norm_cast; omega)) (hA i j)] with x h₁ h₂
+      rw [h₁, h₂, mul_comm]
+  have hY₂' : ∀ i j, (Wkp.value (m + 1) (Y₂ i j) : E → ℝ) =ᵐ[mu.restrict Omega] fun x =>
+      a x i j * Wkp.value (m + 1) (⟪e, b j⟫_ℝ • Wkp.lineDerivL e (m + 1) (T (P (b i))) +
+        Wkp.lineDerivL (b i) (m + 1) (T (P (b j)))) x := fun i j => by
+    have hAi : (Wkp.value (m + 1) (Wkp.lowerOrder (m + 1) (A i j)) : E → ℝ)
+        =ᵐ[mu.restrict Omega] fun x => a x i j := by
+      rw [← Wkp.value_succ]; exact hA i j
+    filter_upwards [hY₂ i j, hAi] with x h₁ h₂
     rw [h₁, h₂, mul_comm]
-  have hY₂' := fun i j => (hY₂ i j).trans (by
-    filter_upwards [(Wkp.value_succ (m + 1) (A i j)) ▸ hA i j] with x h
-    rw [h, mul_comm] : _ =ᵐ[mu.restrict Omega] fun x => a x i j * Wkp.value (m + 1)
-      (⟪e, b j⟫_ℝ • Wkp.lineDerivL e (m + 1) (T ((ℝ ∙ e)ᗮ.starProjection (b i))) +
-        Wkp.lineDerivL (b i) (m + 1) (T ((ℝ ∙ e)ᗮ.starProjection (b j)))) x)
-  -- By the equation, `ρ ∂_e ∂_e u = -F - ∑ᵢⱼ ((∂ᵢaⁱʲ) ∂ⱼu + aⁱʲ Rᵢⱼ)`.
-  filter_upwards [Wkp.ae_value_add_sum_eq (-F) Finset.univ Finset.univ (fun i j => -Y₁ i j)
-      (fun i j => -Y₂ i j) (Wkp.ae_forall_value_neg_eq hY₁' _ _)
-      (Wkp.ae_forall_value_neg_eq hY₂' _ _),
-    Wkp.value_neg_ae (m + 1) F, heq, hg₁, Filter.eventually_all.2 fun i =>
-      Filter.eventually_all.2 fun j =>
-        Wkp.ae_inner_gradient_firstOrder_lineDerivL_eq he hT (b i) (b j)]
-    with x hx hF' hx₀ hx₁ hx₂
-  rw [hx, hF', Pi.neg_apply, ← hx₀]
-  simp only [hx₁, D', hx₂, smul_eq_mul, Finset.sum_mul, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+  exact ae_value_neg_add_sum_sum_eq_mul he (fun i j => (hsmooth i j).of_le (by norm_cast; omega))
+    hu hU hT hY₁' hY₂'
 
 /-- **The normal step.** Let `e` be a unit vector, let `F ∈ W^{m+1,2}(Ω)` have seminorms at most
 `D λ`, let the entries of `a` be `C^{m+2}` and represent elements of `W^{m+2,∞}(Ω)` with seminorms
@@ -429,17 +426,17 @@ private theorem exists_value_ae_eq_mul_and_seminorm_le {m : ℕ} {M : ℝ} {mu :
     (⟪e, b j⟫_ℝ • Wkp.lineDerivL e (m + 1) (T (P (b i))) +
       Wkp.lineDerivL (b i) (m + 1) (T (P (b j)))) (Wkp.lowerOrder (m + 1) (A i j))
   refine ⟨-F + ∑ i, ∑ j, (-Y₁ i j + -Y₂ i j),
-    ae_value_neg_add_sum_sum_eq_mul he hsmooth hu A hA U hU T hT hY₁ hY₂, fun l hl => ?_⟩
+    ae_value_neg_add_sum_sum_eq_mul_of_wkp_top he hsmooth hu A hA hU hT hY₁ hY₂, fun l hl => ?_⟩
   -- The Leibniz estimate bounds each product.
   have hQ0 : 0 ≤ Q := (apply_nonneg _ _).trans (hQ 0 (Nat.zero_le _))
   have hML : |M * lam| = |M| * lam := by rw [abs_mul, abs_of_pos hlam]
-  have hY : ∀ i j, Wkp.seminorm (m + 1) l hl (Y₁ i j) + Wkp.seminorm (m + 1) l hl (Y₂ i j) ≤
+  have hY : ∀ i j, Wkp.seminorm (m + 1) l hl (-Y₁ i j + -Y₂ i j) ≤
       ((Fintype.card ι : ℝ) + 1) ^ (m + 1) * 2 ^ (m + 1) * (|M| * lam) * (Q + 2 * R) :=
-    fun i j => by
-      have hb1 : ∀ k, ‖b k‖ ≤ 1 := fun k => by simp [b]
+    fun i j => (map_add_le_add _ _ _).trans <| by
+      have hb1 : ∀ k, ‖b k‖ ≤ 1 := fun k => (b.norm_eq_one k).le
       have hR0 : 0 ≤ R := (apply_nonneg _ _).trans (hR _
         (inner_starProjection_orthogonal_singleton_eq_zero ℝ e (b i))
-        (((ℝ ∙ e)ᗮ.norm_starProjection_apply_le (b i)).trans (hb1 i)) 0 (Nat.zero_le _))
+        (norm_starProjection_orthogonal_le_one e (hb1 i)) 0 (Nat.zero_le _))
       have h₁ := Wkp.seminorm_le_of_value_ae_eq_mul hl (hY₁ i j) (X := M * lam) (Y := Q)
         (fun s hs => (Wkp.seminorm_lineDerivL_le (b i) _ (A i j)).trans
           ((mul_le_of_le_one_left (apply_nonneg _ _) (hb1 i)).trans (hAb i j _ _)))
@@ -450,21 +447,16 @@ private theorem exists_value_ae_eq_mul_and_seminorm_le {m : ℕ} {M : ℝ} {mu :
         (fun s hs => seminorm_smul_lineDerivL_add_lineDerivL_le he T hR (hb1 i) (hb1 j) _)
         (mul_nonneg zero_le_two hR0)
       rw [finrank_euclideanSpace, hML] at h₁ h₂
+      rw [map_neg_eq_map, map_neg_eq_map]
       linarith
-  calc Wkp.seminorm (m + 1) l hl (-F + ∑ i, ∑ j, (-Y₁ i j + -Y₂ i j))
-      ≤ Wkp.seminorm (m + 1) l hl F + ∑ i, ∑ j,
-          (Wkp.seminorm (m + 1) l hl (Y₁ i j) + Wkp.seminorm (m + 1) l hl (Y₂ i j)) := by
-        refine (map_add_le_add _ _ _).trans (add_le_add (map_neg_eq_map _ _).le ?_)
-        refine (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
-          (Finset.sum_le_sum fun i _ =>
-            (Finset.le_sum_of_subadditive _ (map_zero _).le (map_add_le_add _) _ _).trans
-              (Finset.sum_le_sum fun j _ => ?_))
-        refine (map_add_le_add _ _ _).trans ?_
-        rw [map_neg_eq_map, map_neg_eq_map]
-    _ ≤ D * lam + ∑ _i : ι, ∑ _j : ι,
-          ((Fintype.card ι : ℝ) + 1) ^ (m + 1) * 2 ^ (m + 1) * (|M| * lam) * (Q + 2 * R) :=
-        add_le_add (hF l hl) (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hY i j)
-    _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
+  refine ((map_add_le_add _ _ _).trans (add_le_add (map_neg_eq_map _ _).le
+    (seminorm_sum_sum_le _ _ hY))).trans ?_
+  calc Wkp.seminorm (m + 1) l hl F + (Fintype.card ι : ℝ) ^ 2 *
+        (((Fintype.card ι : ℝ) + 1) ^ (m + 1) * 2 ^ (m + 1) * (|M| * lam) * (Q + 2 * R))
+      ≤ D * lam + (Fintype.card ι : ℝ) ^ 2 *
+        (((Fintype.card ι : ℝ) + 1) ^ (m + 1) * 2 ^ (m + 1) * (|M| * lam) * (Q + 2 * R)) :=
+        add_le_add_left (hF l hl) _
+    _ = _ := by ring
 
 omit [DecidableEq ι] in
 /-- The last part of the induction step: if the derivatives of `U ∈ W^{m+3,2}(Ω)` along the unit
@@ -482,9 +474,9 @@ private theorem seminorm_le_of_normal_of_tangential {mu : Measure E} [mu.IsAddHa
   set P := (ℝ ∙ e)ᗮ.starProjection
   have hP : ∀ z, ⟪P z, e⟫_ℝ = 0 := inner_starProjection_orthogonal_singleton_eq_zero ℝ e
   have hPb : ∀ i, ‖P (b i)‖ ≤ 1 := fun i =>
-    ((ℝ ∙ e)ᗮ.norm_starProjection_apply_le (b i)).trans (by simp [b])
+    norm_starProjection_orthogonal_le_one e (b.norm_eq_one i).le
   have heb : ∀ i, ‖⟪e, b i⟫_ℝ‖ ≤ 1 := fun i =>
-    (norm_inner_le_norm e (b i)).trans (by simp [he, b])
+    norm_inner_le_one_of_norm_le_one he (b.norm_eq_one i).le
   -- Every direction splits into its normal and tangential parts.
   have hdir : ∀ (k : ℕ) (y : E) (V : Wkp mu Omega 2 (k + 1)),
       Wkp.lineDerivL y k V = ⟪e, y⟫_ℝ • Wkp.lineDerivL e k V + Wkp.lineDerivL (P y) k V :=
@@ -593,7 +585,7 @@ private theorem seminorm_lineDerivL_lineDerivL_le {m : ℕ} {M cd : ℝ} {mu : M
     (fun τ _ => by rw [← Wkp.value_succ]; exact Wkp.hasWeakLineDerivOn_lineDerivL τ (m + 2) U) hR
   obtain ⟨Rρ, hRρ, hRlam, hRb⟩ := exists_wkp_top_rho (M := M) he ha
     (fun i j => Wkp.lowerOrder (m + 1) (A i j))
-    (fun i j => (Wkp.value_succ (m + 1) (A i j)) ▸ hA i j)
+    (fun i j => by rw [← Wkp.value_succ]; exact hA i j)
     (fun i j l hl => (Wkp.seminorm_lowerOrder hl (A i j)).trans_le (hAb i j l _))
   have hN : Wkp.value (m + 1) (Wkp.lineDerivL e (m + 1) (Wkp.lineDerivL e (m + 2) U)) =
       Wkp.value m (Wkp.lineDerivL e m (Wkp.lineDerivL e (m + 1) U₁)) := by
