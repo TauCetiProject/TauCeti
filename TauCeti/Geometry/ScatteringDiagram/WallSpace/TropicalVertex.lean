@@ -56,20 +56,19 @@ private theorem wallLine_of_tangent {n : Γ} (hn : n ∈ d.monoid) (hn₀ : n �
 private theorem lie_integralCharacter {n n' : Γ} (hn : n ∈ d.monoid) (hn₀ : n ≠ 0)
     (hn' : n' ∈ d.monoid) (hn₀' : n' ≠ 0) (m m' : Λ →+ ℤ)
     (hm : m (ρ n) = 0) (hm' : m' (ρ n') = 0)
-    (hμ : wallBracketNormal ρ n n' m m' (ρ (n + n')) = 0) :
+    (hμ : bracketCharacter ρ n n' m m' (ρ (n + n')) = 0) :
     ⁅single d ρ n (integralCharacter d ρ hn hn₀ m hm : characters d ρ R n),
       single d ρ n' (integralCharacter (R := R) d ρ hn' hn₀' m' hm')⁆ =
       single d ρ (n + n') (integralCharacter d ρ (d.monoid.add_mem hn hn')
-        (d.add_ne_zero hn hn' hn₀) (wallBracketNormal ρ n n' m m') hμ) := by
+        (d.add_ne_zero hn hn' hn₀) (bracketCharacter ρ n n' m m') hμ) := by
   rw [lie_single_single]
   congr 1
   apply Subtype.ext
-  ext v
-  simp
+  exact bracketCharacter_intCast R ρ n n' m m'
 
 private theorem lie_mem_wallLine {n n' : Γ} {m m' : Λ →+ ℤ} {x y : tropicalVertexLieAlgebra R d ρ}
     (hx : x ∈ wallLine d ρ n m) (hy : y ∈ wallLine d ρ n' m') :
-    ⁅x, y⁆ ∈ wallLine d ρ (n + n') (wallBracketNormal ρ n n' m m') := by
+    ⁅x, y⁆ ∈ wallLine d ρ (n + n') (bracketCharacter ρ n n' m m') := by
   classical
   by_cases hn : (n ∈ d.monoid ∧ n ≠ 0) ∧ m (ρ n) = 0
   swap
@@ -85,7 +84,7 @@ private theorem lie_mem_wallLine {n n' : Γ} {m m' : Λ →+ ℤ} {x y : tropica
   rw [wallLine_of_tangent d ρ hn' hn₀' m' hm', Submodule.mem_span_singleton] at hy
   obtain ⟨r, rfl⟩ := hx
   obtain ⟨s, rfl⟩ := hy
-  have hμ : wallBracketNormal ρ n n' m m' (ρ (n + n')) = 0 := by
+  have hμ : bracketCharacter ρ n n' m m' (ρ (n + n')) = 0 := by
     simp [hm, hm', mul_comm]
   rw [wallLine_of_tangent d ρ (d.monoid.add_mem hn hn') (d.add_ne_zero hn hn' hn₀) _ hμ,
     smul_lie, lie_smul, lie_integralCharacter d ρ hn hn₀ hn' hn₀' m m' hm hm' hμ]

@@ -288,6 +288,22 @@ theorem baseChangeEvaluationEquiv_toLinearMap :
 
 end FiniteProjective
 
+/-- Scalar extension of the dual of a finite projective `ℤ`-module identifies it with the
+additive characters valued in the coefficient ring. -/
+noncomputable def baseChangeAddMonoidHomEquiv (A : Type*) [CommRing A]
+    {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Projective ℤ N] :
+    A ⊗[ℤ] Module.Dual ℤ N ≃ₗ[A] (N →+ A) :=
+  baseChangeLinearMapEquiv ≪≫ₗ (addMonoidHomLequivInt A).symm
+
+/-- On a pure tensor, the extended character is the coefficient times the cast of the
+integral character. -/
+@[simp]
+theorem _root_.Module.Dual.baseChangeAddMonoidHomEquiv_tmul_apply {A N : Type*} [CommRing A]
+    [AddCommGroup N] [Module.Finite ℤ N] [Module.Projective ℤ N] (a : A) (m : Module.Dual ℤ N)
+    (v : N) :
+    baseChangeAddMonoidHomEquiv A (a ⊗ₜ[ℤ] m) v = a * (m v : A) := by
+  simp [baseChangeAddMonoidHomEquiv]
+
 /-- When the target module `N` is finitely generated and projective, scalar-extended evaluation
 carries the range of the base-changed dual map onto the range of the dual of the base-changed map.
 No finiteness or projectivity hypothesis is needed on the source `M`. -/

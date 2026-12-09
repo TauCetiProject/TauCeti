@@ -31,20 +31,9 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M]
 /-- The weight derivation associated to `m`, multiplied by the monomial of degree `n`. -/
 noncomputable def monomialDerivation (n : M) : (M →+ R) →ₗ[R] Derivation R R[M] R[M] where
   toFun m := (single n 1 : R[M]) • weightDerivation m
-  map_add' m m' := by
-    have h : weightDerivation (m + m') = weightDerivation m + weightDerivation m' := by
-      apply Derivation.ext
-      intro x
-      ext p
-      simp [add_mul]
-    rw [h, smul_add]
+  map_add' m m' := by rw [weightDerivation_add, smul_add]
   map_smul' c m := by
-    have h : weightDerivation (c • m) = c • weightDerivation m := by
-      apply Derivation.ext
-      intro x
-      ext p
-      simp [mul_assoc]
-    simpa only [h, RingHom.id_apply] using
+    simpa only [weightDerivation_smul, RingHom.id_apply] using
       (smul_comm (single n 1 : R[M]) c (weightDerivation m))
 
 /-- A monomial derivation sends a monomial to the shifted monomial times its weight. -/

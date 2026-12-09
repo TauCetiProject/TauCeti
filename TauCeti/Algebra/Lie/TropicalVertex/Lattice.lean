@@ -13,11 +13,11 @@ import TauCeti.LinearAlgebra.TensorProduct.Kernel
 /-!
 # Integral tangent characters of the tropical vertex Lie algebra
 
-For a finite free lattice, scalar extension of the integral annihilator of a tangent vector
-recovers its module of coefficient-valued tangent characters. This identifies the character
-module of a positive homogeneous piece with the tensor product of its integral tangent
-characters and the coefficient algebra. It includes the zero vector, whose annihilator is the
-entire dual lattice.
+For a finite free lattice and coefficients flat over `ℤ`, such as a `ℚ`-algebra, scalar extension
+of the integral annihilator of a tangent vector recovers its coefficient-valued tangent characters.
+This identifies the character module of a positive homogeneous piece with the tensor product
+of its integral tangent characters and the coefficient algebra. It includes the zero vector,
+whose annihilator is the entire dual lattice.
 -/
 
 public section
@@ -28,31 +28,26 @@ open scoped TensorProduct
 
 namespace TauCeti.TropicalVertex
 
+open TauCeti.Module.Dual (baseChangeAddMonoidHomEquiv)
+
 variable {Λ : Type*} [AddCommGroup Λ] [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
 variable (R : Type*) [CommRing R]
 
-private def scalarCharacterEquiv : R ⊗[ℤ] Module.Dual ℤ Λ ≃ₗ[R] (Λ →+ R) :=
-  TauCeti.Module.Dual.baseChangeLinearMapEquiv ≪≫ₗ (addMonoidHomLequivInt R).symm
-
-private theorem scalarCharacterEquiv_tmul (r : R) (m : Module.Dual ℤ Λ) (v : Λ) :
-    scalarCharacterEquiv R (r ⊗ₜ[ℤ] m) v = r * (m v : R) := by
-  simp [scalarCharacterEquiv]
-
 private theorem comap_tangentCharacters [Module.Flat ℤ R] (v : Λ) :
-    (tangentCharacters R v).comap (scalarCharacterEquiv R).toLinearMap =
+    (tangentCharacters R v).comap (baseChangeAddMonoidHomEquiv R).toLinearMap =
       (LinearMap.ker (Module.Dual.eval ℤ Λ v)).baseChange R := by
   let eval := Module.Dual.eval ℤ Λ v
   have he : (LinearMap.applyₗ' R (R := ℕ) v).comp
-        ((addMonoidHomLequivNat R).toLinearMap.comp (scalarCharacterEquiv R).toLinearMap) =
+        ((addMonoidHomLequivNat R).toLinearMap.comp (baseChangeAddMonoidHomEquiv R).toLinearMap) =
       (TensorProduct.AlgebraTensorModule.rid ℤ R R).toLinearMap.comp
         (LinearMap.baseChange R eval) := by
     apply TensorProduct.AlgebraTensorModule.ext
     intro r m
-    simp [eval, scalarCharacterEquiv_tmul, ← Int.cast_smul_eq_zsmul R, mul_comm]
+    simp [eval, ← Int.cast_smul_eq_zsmul R, mul_comm]
   rw [← LinearMap.ker_baseChange_of_flat R]
   ext x
   rw [Submodule.mem_comap, mem_tangentCharacters, LinearMap.mem_ker]
-  have hx : scalarCharacterEquiv R x v =
+  have hx : baseChangeAddMonoidHomEquiv R x v =
       TensorProduct.AlgebraTensorModule.rid ℤ R R (LinearMap.baseChange R eval x) :=
     LinearMap.congr_fun he x
   rw [LinearEquiv.coe_toLinearMap, hx]
@@ -64,14 +59,14 @@ def tangentCharactersEquiv [Module.Flat ℤ R] (v : Λ) :
     R ⊗[ℤ] LinearMap.ker (Module.Dual.eval ℤ Λ v) ≃ₗ[R] tangentCharacters R v :=
   (Submodule.toBaseChange.toLinearEquiv R _).trans
     ((LinearEquiv.ofEq _ _ (comap_tangentCharacters R v).symm).trans
-      ((scalarCharacterEquiv R).ofSubmodule' _))
+      ((baseChangeAddMonoidHomEquiv R).ofSubmodule' _))
 
 /-- The extension of a pure tensor is the coefficient times the integral character. -/
 @[simp]
 theorem tangentCharactersEquiv_tmul [Module.Flat ℤ R] (v w : Λ) (r : R)
     (m : LinearMap.ker (Module.Dual.eval ℤ Λ v)) :
     (tangentCharactersEquiv R v (r ⊗ₜ[ℤ] m)).val w = r * (m.val w : R) := by
-  simp [tangentCharactersEquiv, scalarCharacterEquiv_tmul]
+  simp [tangentCharactersEquiv]
 
 variable {Γ : Type*} [AddCommMonoid Γ] (d : PositiveDegrees Γ) (ρ : Γ →+ Λ)
 
@@ -91,7 +86,7 @@ theorem coe_gradingLatticeEquiv [Module.Flat ℤ R] {n : Γ} (hn : n ∈ d.monoi
       single d ρ n ⟨(tangentCharactersEquiv R (ρ n) x).val,
         (mem_characters_of_mem d ρ hn hn₀).mpr (mem_tangentCharacters.mp
           (tangentCharactersEquiv R (ρ n) x).property)⟩ := by
-  simp [gradingLatticeEquiv]
-  congr 1
+  simp only [gradingLatticeEquiv, LinearEquiv.trans_apply, coe_gradingEquiv]
+  exact congrArg (single d ρ n) (Subtype.ext (LinearEquiv.coe_ofEq_apply _ _))
 
 end TauCeti.TropicalVertex

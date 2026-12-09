@@ -45,16 +45,15 @@ private def characterDerivation (n : Γ) : characters d ρ R n →ₗ[R] Derivat
 
 private def actionLinear : tropicalVertexLieAlgebra R d ρ →ₗ[R] Derivation R R[Q] R[Q] := by
   classical
-  exact (DirectSum.toModule R Γ _ (characterDerivation d ρ Q)).comp (sumEquiv d ρ).symm.toLinearMap
+  exact (DirectSum.toModule R Γ _ (characterDerivation d ρ Q)).comp
+    (directSumEquiv d ρ).symm.toLinearMap
 
 private theorem actionLinear_single_of_mem {n : Γ} (hn : n ∈ Q) (m : characters d ρ R n) :
     actionLinear d ρ Q (single d ρ n m) =
       monomialDerivation (⟨n, hn⟩ : Q) (m.val.comp (ρ.comp Q.subtype)) := by
   classical
-  have he : (sumEquiv d ρ).symm (single d ρ n m) = DirectSum.lof R Γ _ n m := by
-    apply (sumEquiv d ρ).injective
-    simp [DirectSum.lof_eq_of]
-  rw [actionLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he, DirectSum.toModule_lof]
+  rw [actionLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, directSumEquiv_symm_single,
+    ← DirectSum.lof_eq_of R, DirectSum.toModule_lof]
   simp [characterDerivation, hn]
 
 private theorem actionLinear_lie_single (hQ : d.monoid ≤ Q) (n n' : Γ)
@@ -63,16 +62,12 @@ private theorem actionLinear_lie_single (hQ : d.monoid ≤ Q) (n n' : Γ)
       ⁅actionLinear d ρ Q (single d ρ n m), actionLinear d ρ Q (single d ρ n' m')⁆ := by
   by_cases hn : n ∈ Q
   swap
-  · have hm : m = 0 := Subtype.ext (by
-      simpa only [characters_eq_bot d ρ (Or.inl (fun h ↦ hn (hQ h))),
-        Submodule.mem_bot, ZeroMemClass.coe_zero] using m.property)
+  · have hm := characters_eq_zero_of d ρ (Or.inl (fun h ↦ hn (hQ h))) m
     simp only [hm, map_zero, zero_lie]
     exact (zero_lie _).symm
   by_cases hn' : n' ∈ Q
   swap
-  · have hm' : m' = 0 := Subtype.ext (by
-      simpa only [characters_eq_bot d ρ (Or.inl (fun h ↦ hn' (hQ h))),
-        Submodule.mem_bot, ZeroMemClass.coe_zero] using m'.property)
+  · have hm' := characters_eq_zero_of d ρ (Or.inl (fun h ↦ hn' (hQ h))) m'
     simp only [hm', map_zero, lie_zero]
     exact (lie_zero (M := Derivation R R[Q] R[Q])
       (actionLinear d ρ Q (single d ρ n m))).symm

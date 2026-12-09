@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Graded
 public import TauCeti.Algebra.DirectSum.Internal
+public import TauCeti.Algebra.Lie.CharacterBracket
 public import TauCeti.Algebra.MonoidAlgebra.MonomialDerivation
 public import TauCeti.Algebra.PositiveDegrees.Grading
 import TauCeti.Algebra.Lie.Basic
@@ -73,14 +74,11 @@ theorem characters_eq_bot {n : Γ} (hn : n ∉ d.monoid ∨ n = 0) :
   · simp [characters, hn]
   · simp [characters]
 
-/-- The character of the bracket of logarithmic fields of degrees `n` and `n'`. -/
-def bracketCharacter (n n' : Γ) (m m' : Λ →+ R) : Λ →+ R :=
-  m (ρ n') • m' - m' (ρ n) • m
-
-/-- Evaluate the bracket character on a tangent vector. -/
-@[simp]
-theorem bracketCharacter_apply (n n' : Γ) (m m' : Λ →+ R) (v : Λ) :
-    bracketCharacter ρ n n' m m' v = m (ρ n') * m' v - m' (ρ n) * m v := (rfl)
+/-- A character in a forbidden degree is zero. -/
+theorem characters_eq_zero_of {n : Γ} (hn : n ∉ d.monoid ∨ n = 0)
+    (m : characters d ρ R n) : m = 0 := by
+  apply Subtype.ext
+  simpa only [characters_eq_bot d ρ hn, Submodule.mem_bot, ZeroMemClass.coe_zero] using m.property
 
 /-- The bracket of two allowed tangent characters is tangent in the sum degree. -/
 theorem bracketCharacter_mem {n n' : Γ} {m m' : Λ →+ R}
@@ -91,26 +89,28 @@ theorem bracketCharacter_mem {n n' : Γ} {m m' : Λ →+ R}
     · rw [mem_characters_of_mem d ρ hn.1 hn.2] at hm
       rw [mem_characters_of_mem d ρ hn'.1 hn'.2] at hm'
       rw [mem_characters_of_mem d ρ (d.monoid.add_mem hn.1 hn'.1) (d.add_ne_zero hn.1 hn'.1 hn.2)]
-      simp [bracketCharacter, hm, hm', mul_comm]
+      simp [hm, hm', mul_comm]
     · rw [characters_eq_bot d ρ (by simpa only [not_not] using not_and_or.mp hn'),
         Submodule.mem_bot] at hm'
-      simp [bracketCharacter, hm']
+      simp [bracketCharacter_def, hm']
   · rw [characters_eq_bot d ρ (by simpa only [not_not] using not_and_or.mp hn),
       Submodule.mem_bot] at hm
-    simp [bracketCharacter, hm]
+    simp [bracketCharacter_def, hm]
 
 -- A second set of variables permits recovery of every character from its action.
 private def graphDerivation (n : Γ) : (Λ →+ R) →ₗ[R] Derivation R R[Γ × Λ] R[Γ × Λ] where
   toFun m := monomialDerivation (n, ρ n) (m.comp (AddMonoidHom.snd Γ Λ))
-  map_add' m m' := by rw [← map_add]; congr 1
-  map_smul' c m := by rw [RingHom.id_apply, ← map_smul]; congr 1
+  map_add' m m' := by rw [AddMonoidHom.add_comp, map_add]
+  map_smul' c m := by rw [AddMonoidHom.smul_comp, map_smul, RingHom.id_apply]
 
 private theorem graphDerivation_lie (n n' : Γ) (m m' : Λ →+ R) :
     ⁅graphDerivation ρ n m, graphDerivation ρ n' m'⁆ =
       graphDerivation ρ (n + n') (bracketCharacter ρ n n' m m') := by
   simp only [graphDerivation, LinearMap.coe_mk, AddHom.coe_mk, lie_monomialDerivation,
     Prod.mk_add_mk, map_add, AddMonoidHom.comp_apply, AddMonoidHom.coe_snd]
-  congr 1
+  apply congrArg (monomialDerivation (n + n', ρ n + ρ n'))
+  ext v
+  simp
 
 private def graphPiece (n : Γ) : Submodule R (Derivation R R[Γ × Λ] R[Γ × Λ]) :=
   (characters d ρ R n).map (graphDerivation ρ n)
@@ -225,20 +225,26 @@ private theorem sumFields_surjective : Function.Surjective (sumFields (R := R) d
     exact ⟨x + y, by rw [map_add]; exact congrArg₂ (· + ·) hx hy⟩
 
 /-- Every field has a unique finite expansion in the homogeneous character modules. -/
-def sumEquiv : (⨁ n, characters d ρ R n) ≃ₗ[R] tropicalVertexLieAlgebra R d ρ :=
+def directSumEquiv : (⨁ n, characters d ρ R n) ≃ₗ[R] tropicalVertexLieAlgebra R d ρ :=
   LinearEquiv.ofBijective (sumFields d ρ) ⟨sumFields_injective d ρ, sumFields_surjective d ρ⟩
 
 /-- The finite-expansion equivalence sends each character inclusion to the corresponding field. -/
 @[simp]
-theorem sumEquiv_of [DecidableEq Γ] (n : Γ) (m : characters d ρ R n) :
-    sumEquiv d ρ (DirectSum.of _ n m) = single d ρ n m := sumFields_of d ρ n m
+theorem directSumEquiv_of [DecidableEq Γ] (n : Γ) (m : characters d ρ R n) :
+    directSumEquiv d ρ (DirectSum.of _ n m) = single d ρ n m := sumFields_of d ρ n m
+
+/-- The finite-expansion inverse sends a single field to its character in the given degree. -/
+@[simp]
+theorem directSumEquiv_symm_single [DecidableEq Γ] (n : Γ) (m : characters d ρ R n) :
+    (directSumEquiv d ρ).symm (single d ρ n m) = DirectSum.of _ n m :=
+  (LinearEquiv.symm_apply_eq _).mpr (directSumEquiv_of d ρ n m).symm
 
 /-- A homogeneous logarithmic field determines its character. -/
 theorem single_injective (n : Γ) : Function.Injective (single (R := R) d ρ n) := by
   classical
   intro m m' h
-  rw [← sumEquiv_of d ρ n m, ← sumEquiv_of d ρ n m'] at h
-  exact DirectSum.of_injective n ((sumEquiv d ρ).injective h)
+  rw [← directSumEquiv_of d ρ n m, ← directSumEquiv_of d ρ n m'] at h
+  exact DirectSum.of_injective n ((directSumEquiv d ρ).injective h)
 
 /-- The degree-`n` homogeneous piece is linearly equivalent to its character module. -/
 def gradingEquiv (n : Γ) : characters d ρ R n ≃ₗ[R] grading (R := R) d ρ n :=
@@ -253,10 +259,10 @@ theorem coe_gradingEquiv (n : Γ) (m : characters d ρ R n) :
 instance [DecidableEq Γ] : GradedLieAlgebra (grading (R := R) d ρ) where
   toDecomposition := by
     apply DirectSum.IsInternal.chooseDecomposition
-    refine TauCeti.DirectSum.isInternal_of_lof (E := sumEquiv d ρ)
+    refine TauCeti.DirectSum.isInternal_of_lof (E := directSumEquiv d ρ)
       (e := gradingEquiv (R := R) d ρ) ?_
     intro n m
-    rw [DirectSum.lof_eq_of, sumEquiv_of, coe_gradingEquiv]
+    rw [DirectSum.lof_eq_of, directSumEquiv_of, coe_gradingEquiv]
   bracket_mem := by
     rintro n n' x y ⟨m, rfl⟩ ⟨m', rfl⟩
     rw [lie_single_single, vadd_eq_add]
@@ -266,11 +272,7 @@ instance : IsPositiveGrading d (grading (R := R) d ρ) where
   eq_bot n hn := by
     apply le_antisymm ?_ bot_le
     rintro x ⟨m, rfl⟩
-    have hm : m = 0 := by
-      apply Subtype.ext
-      simpa only [characters_eq_bot d ρ hn, Submodule.mem_bot, ZeroMemClass.coe_zero] using
-        m.property
-    simp [hm]
+    simp [characters_eq_zero_of d ρ hn m]
 
 end TropicalVertex
 
