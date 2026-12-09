@@ -132,6 +132,8 @@ bounds.
   measurable set `s` and `p ≠ 0`.
 * `MeasureTheory.MemLp.norm_toLp_le_measureReal_rpow_mul`: on a set `s` of finite measure, a
   function bounded by `M` has `Lᵖ(s)` norm at most `μ(s)^{1/p} M`, `1 ≤ p < ∞`.
+* `MeasureTheory.Lp.norm_le_of_ae_eq_of_forall_norm_le`: an `Lᵖ` class, `p = ∞` included, bounded by
+  `M ≥ 0` and vanishing off a set `s` of finite measure has norm at most `μ(s)^{1/p} M`.
 * `MeasureTheory.memLp_and_eLpNorm_le_of_norm_le_add`: a function vanishing off a measurable set
   `s` and dominated there by `c₁ ‖g₁‖ + c₂ ‖g₂‖` with `g₁, g₂ ∈ Lʳ(s)` lies in `Lʳ`, with the
   matching norm bound.
@@ -944,6 +946,29 @@ theorem MemLp.norm_toLp_le_measureReal_rpow_mul {p : ℝ≥0∞} [Fact (1 ≤ p)
     obtain ⟨x, hx⟩ := hgM.exists
     have h := hg.norm_toLp_le_of_ae_bound ((norm_nonneg _).trans hx) hgM
     rwa [← measureReal_restrict_apply_univ]
+
+/-- **An `Lᵖ` bound from a uniform bound on a set of finite measure.** An `Lᵖ(μ)` class, for any
+exponent `p`, `∞` included, represented by a function bounded by `M ≥ 0` and vanishing off a set
+`s` of finite measure has norm at most `μ(s)^{1/p} M`. This is the analogue on the whole space of
+`MeasureTheory.MemLp.norm_toLp_le_measureReal_rpow_mul`, which bounds classes in `Lᵖ(s)` for
+`p < ∞` only and needs no sign condition on `M`; for `p = ∞` that sign condition cannot be dropped
+when `μ s = 0`. -/
+theorem Lp.norm_le_of_ae_eq_of_forall_norm_le {p : ℝ≥0∞} (hs : μ s ≠ ∞)
+    {f : Lp F p μ} (hfg : f =ᵐ[μ] g) {M : ℝ} (hM : 0 ≤ M) (hgM : ∀ x, ‖g x‖ ≤ M)
+    (hgs : ∀ x ∉ s, g x = 0) :
+    ‖f‖ ≤ μ.real s ^ p.toReal⁻¹ * M := by
+  have hg : AEStronglyMeasurable g μ := (Lp.aestronglyMeasurable f).congr hfg
+  have hsupp : Function.support g ⊆ s := fun x hx ↦ by_contra fun h ↦ hx (hgs x h)
+  have hle : eLpNorm g p μ ≤ μ s ^ p.toReal⁻¹ * ENNReal.ofReal M := by
+    rw [← eLpNorm_restrict_eq_of_support_subset hg hsupp]
+    simpa [Measure.restrict_apply_univ] using
+      eLpNorm_le_of_ae_bound (μ := μ.restrict s) (p := p) hg.restrict (.of_forall hgM)
+  rw [Lp.norm_def, eLpNorm_congr_ae hfg]
+  calc (eLpNorm g p μ).toReal
+      ≤ (μ s ^ p.toReal⁻¹ * ENNReal.ofReal M).toReal :=
+        ENNReal.toReal_mono (by finiteness) hle
+    _ = μ.real s ^ p.toReal⁻¹ * M := by
+        rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hM, measureReal_def]
 
 /-- **Gluing `Lᵖ` classes along a finite cover.** For `1 ≤ p`, let finitely many sets `u i` cover
 `s`. If each `f i ∈ Lᵖ(u i)` agrees almost everywhere on `u i` with one function `g`, then some

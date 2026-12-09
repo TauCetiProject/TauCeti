@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Convergence
 public import TauCeti.Geometry.Symplectic.Floer.Pregluing.Gluing
 import TauCeti.Analysis.Sobolev.Cylinder.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Regularity
+import TauCeti.Topology.UniformSpace.UniformConvergence.Rate
 
 /-!
 # Floer cylinders converging to a broken trajectory are glued solutions

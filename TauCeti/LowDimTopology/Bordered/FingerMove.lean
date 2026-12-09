@@ -938,6 +938,14 @@ theorem fingerMoveDomain_inr_one (D : Region → ℤ) :
       D (H.betaLeft P.betaStart) + D (H.alphaRight P.alphaStart) - D (H.alphaLeft P.alphaStart) :=
   (rfl)
 
+/-- On the tip of the finger, a transported domain has the multiplicity of the region beyond the
+`β`-arc, lowered by the coefficient of the `α`-segment of the finger in its boundary. -/
+theorem fingerMoveDomain_inr_one_eq_sub_alphaBoundary (D : Region → ℤ) :
+    H.fingerMoveDomain P D (.inr 1) =
+      D (H.betaLeft P.betaStart) - H.alphaBoundary D P.alphaStart := by
+  rw [fingerMoveDomain_inr_one, alphaBoundary_apply]
+  ring
+
 /-- Restricting a transported domain to the old regions recovers it. -/
 @[simp]
 theorem fingerMoveDomain_comp_inl (D : Region → ℤ) : H.fingerMoveDomain P D ∘ Sum.inl = D :=

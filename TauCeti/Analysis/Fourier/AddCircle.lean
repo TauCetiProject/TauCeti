@@ -69,6 +69,8 @@ becomes that the continuous representations of the circle on `ℂ` are exactly t
 
 * `TauCeti.fourier_injective`: `n ↦ fourier n` is injective, so distinct indices give distinct
   characters.
+* `TauCeti.linearIndependent_fourier`: the Fourier monomials are linearly independent functions
+  on `AddCircle T`.
 * `TauCeti.injective_exp_intCast_mul_mul_I`: the same at period `2π`, read on the real line:
   `ℓ ↦ (θ ↦ e^{iℓθ})` is injective.
 * `TauCeti.fourier_apply_ne_zero`, `TauCeti.fourier_neg_mul_fourier`: the monomials vanish
@@ -317,6 +319,20 @@ theorem fourierPontryaginDual_injective (hT : T ≠ 0) :
 theorem fourierAddChar_injective (hT : T ≠ 0) :
     Function.Injective (fourierAddChar (T := T)) := fun _ _ h =>
   fourier_injective hT (ContinuousMap.ext fun x => DFunLike.congr_fun h x)
+
+/-- **The Fourier monomials are linearly independent** as functions on `AddCircle T`. -/
+theorem linearIndependent_fourier (hT : T ≠ 0) :
+    LinearIndependent ℂ fun n : ℤ => ⇑(AddCircle.fourier (T := T) n) := by
+  -- The monomials are pairwise distinct characters, so this is Dedekind's lemma.
+  have h : LinearIndependent ℂ (M := AddCircle T → ℂ)
+      fun n : ℤ => ⇑(AddChar.toMonoidHomEquiv (fourierAddChar (T := T) n)) :=
+    (linearIndependent_monoidHom (Multiplicative (AddCircle T)) ℂ).comp _
+      (AddChar.toMonoidHomEquiv.injective.comp (fourierAddChar_injective hT))
+  have he : (fun n : ℤ => ⇑(AddCircle.fourier (T := T) n)) =
+      fun n => ⇑(AddChar.toMonoidHomEquiv (fourierAddChar (T := T) n)) := by
+    funext n x
+    exact (fourierAddChar_apply n x).symm
+  rwa [he]
 
 /-- The trigonometric polynomials on `AddCircle T` are exactly the functions of the form
 `x ↦ fourier (-N) x * P.eval (fourier 1 x)` for some `N : ℕ` and `P : Polynomial ℂ`. -/

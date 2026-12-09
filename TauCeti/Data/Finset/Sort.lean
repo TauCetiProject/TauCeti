@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Finset.Sort
+public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import Mathlib.Order.Fin.Tuple
@@ -34,6 +35,11 @@ pairs.
 
 The `m`-th element of a finset `s` in increasing order, `s.orderEmbOfFin h m`, has exactly `m`
 elements of `s` below it.
+
+For a finset `s` of `k` elements of a linear order, the increasing pairs with both endpoints in `s`
+are the images of the increasing pairs of `Fin k` under the increasing enumeration of `s`
+(`Finset.mem_map_prodMap_orderEmbOfFin_iff`). This restricts a function of the entries `i < j` of
+a matrix to a principal minor.
 
 Deleting the elements of a finset `S` of `Fin n` and renumbering the remaining ones in increasing
 order renumbers the positions `0, …, n` by `Finset.collapse S`, the number of remaining elements
@@ -353,6 +359,24 @@ theorem val_le_val_orderEmbOfFin {n : ℕ} (s : Finset (Fin n)) {k : ℕ} (h : #
   calc (m : ℕ) = #{x ∈ s | x < s.orderEmbOfFin h m} := (s.card_filter_lt_orderEmbOfFin h m).symm
     _ ≤ #(Iio (s.orderEmbOfFin h m)) := card_le_card fun _ hx ↦ mem_Iio.2 (mem_filter.1 hx).2
     _ = s.orderEmbOfFin h m := Fin.card_Iio _
+
+/-- **The increasing pairs of a finset.** The images of the pairs `i < j` in `Fin k` under the
+increasing enumeration of a finset `s` of `k` elements of a linear order are the pairs `a < b`
+with both endpoints in `s`. -/
+theorem mem_map_prodMap_orderEmbOfFin_iff (s : Finset α) {k : ℕ} (h : #s = k) {p : α × α} :
+    p ∈ ({q | q.1 < q.2} : Finset (Fin k × Fin k)).map
+        ((s.orderEmbOfFin h).toEmbedding.prodMap (s.orderEmbOfFin h).toEmbedding) ↔
+      p.1 < p.2 ∧ p.1 ∈ s ∧ p.2 ∈ s := by
+  constructor
+  · rintro hp
+    obtain ⟨q, hq, rfl⟩ := mem_map.1 hp
+    simpa using hq
+  · rintro ⟨hlt, h₁, h₂⟩
+    obtain ⟨i, hi⟩ : p.1 ∈ Set.range (s.orderEmbOfFin h) := by simpa using h₁
+    obtain ⟨j, hj⟩ : p.2 ∈ Set.range (s.orderEmbOfFin h) := by simpa using h₂
+    refine mem_map.2 ⟨(i, j), ?_, ?_⟩
+    · simpa [← hi, ← hj] using hlt
+    · simp [hi, hj]
 
 section Collapse
 

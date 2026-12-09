@@ -172,7 +172,7 @@ private theorem areaHom_mapFundamentalClass_comp_sigmaMk_nonneg
   by_cases hnc : ∃ z z', u ⟨i, z⟩ ≠ u ⟨i, z'⟩
   · exact (areaHom_mapFundamentalClass_pos hσ (hu.contMDiff i) (hu.isPseudoholomorphic i) hnc).le
   push Not at hnc
-  rw [mapFundamentalClass_comp_sigmaMk_eq_zero hnc, map_zero]
+  rw [mapFundamentalClass_comp_sigmaMk_eq_zero _ fun z ↦ hnc z (Classical.arbitrary _), map_zero]
 
 /-- **Prestable maps have nonnegative area.** If `σ` tames `J`, the class of a prestable map from a
 nodal curve with finitely many compact connected components has nonnegative area. -/
@@ -197,7 +197,8 @@ theorem areaHom_normalizationClass_pos_iff [Finite ι] (hσ : SmoothTwoForm.Tame
       areaHom_mapFundamentalClass_pos hσ (hu.contMDiff i) (hu.isPseudoholomorphic i) hnc⟩⟩
   by_contra! hconst
   refine hpos.ne' (Finset.sum_eq_zero fun i _ ↦ ?_)
-  rw [mapFundamentalClass_comp_sigmaMk_eq_zero (hconst i), map_zero]
+  rw [mapFundamentalClass_comp_sigmaMk_eq_zero _ fun z ↦ hconst i z (Classical.arbitrary _),
+    map_zero]
 
 /-- **A prestable map of nonzero class has positive area.** If `σ` tames `J` and the class of a
 prestable map from a nodal curve with finitely many compact connected components is not `0`, then
@@ -207,10 +208,8 @@ theorem areaHom_normalizationClass_pos [Finite ι] (hσ : SmoothTwoForm.Tames σ
     0 < areaHom σ (normalizationClass ⟨u, hu.continuous⟩) := by
   refine (areaHom_normalizationClass_pos_iff hσ hu).2 ?_
   by_contra! hconst
-  refine h ?_
-  have := Fintype.ofFinite ι
-  rw [normalizationClass_eq_sum]
-  exact Finset.sum_eq_zero fun i _ ↦ mapFundamentalClass_comp_sigmaMk_eq_zero (hconst i)
+  exact h (normalizationClass_eq_zero_of_forall_exists_eq _ fun i ↦
+    ⟨u ⟨i, Classical.arbitrary _⟩, fun z ↦ hconst i z _⟩)
 
 end Prestable
 
