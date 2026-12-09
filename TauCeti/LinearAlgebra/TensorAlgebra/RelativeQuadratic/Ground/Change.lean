@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Basic
-import Mathlib.RingTheory.TwoSidedIdeal.Kernel
+public import TauCeti.RingTheory.TwoSidedIdeal.BaseChange
 
 /-!
 # Changing the commutative ground ring of a relative quadratic presentation
@@ -53,75 +52,31 @@ theorem groundRelationIdeal_eq_span :
 local notation "I" => TwoSidedIdeal.asIdeal (groundRelationIdeal K R)
 local notation "Z" => E ⧸ I
 
-private def embed : F →ₐ[k] Z :=
-  ((Ideal.Quotient.mkₐ K I).restrictScalars k).comp Algebra.TensorProduct.includeRight
-
-private theorem embed_relation (r) (hr : r ∈ R) : embed K R (deg r) = 0 := by
-  rw [embed, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Algebra.TensorProduct.includeRight_apply, Ideal.Quotient.mkₐ_eq_mk]
-  apply Ideal.Quotient.eq_zero_iff_mem.2
-  exact TwoSidedIdeal.subset_span ⟨r, hr, rfl⟩
-
-private def onQuotient : A →ₐ[k] Z :=
-  Ideal.Quotient.liftₐ _ (embed K R) (by
-    have h : relationIdeal R ≤ TwoSidedIdeal.ker (embed K R) := by
-      rw [relationIdeal_eq_span, TwoSidedIdeal.span_le]
-      rintro _ ⟨r, hr, rfl⟩
-      exact (TwoSidedIdeal.mem_ker _).2 (embed_relation K R r hr)
-    exact fun _ hx ↦ (TwoSidedIdeal.mem_ker _).1 (h (TwoSidedIdeal.mem_asIdeal.mp hx)))
-
-private theorem onQuotient_mk (x : F) : onQuotient K R (mk R x) = embed K R x := by
-  rw [mk_eq_quotient_mk, ← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply,
-    onQuotient, Ideal.Quotient.liftₐ_comp]
-
-private def forwards : B →ₐ[K] Z := AlgHom.liftEquiv k K A Z (onQuotient K R)
-
-private theorem forwards_mk (c : K) (x : F) :
-    forwards K R (c ⊗ₜ[k] mk R x) = (Ideal.Quotient.mkₐ K I) (c ⊗ₜ[k] x) := by
-  rw [forwards, AlgHom.liftEquiv_tmul, onQuotient_mk, embed, AlgHom.comp_apply,
-    AlgHom.restrictScalars_apply, Algebra.TensorProduct.includeRight_apply]
-  rw [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-
-private def fromExtendedFree : E →ₐ[K] B :=
-  AlgHom.liftEquiv k K F B (Algebra.TensorProduct.includeRight.comp (mk R))
-
-private def backwards : Z →ₐ[K] B :=
-  Ideal.Quotient.liftₐ I (fromExtendedFree K R) (by
-    have h : groundRelationIdeal K R ≤ TwoSidedIdeal.ker (fromExtendedFree K R) := by
-      apply TwoSidedIdeal.span_le.2
-      rintro _ ⟨r, hr, rfl⟩
-      apply (TwoSidedIdeal.mem_ker _).2
-      simp [fromExtendedFree, mk_ι₂_eq_zero R hr]
-    exact fun _ hx ↦ (TwoSidedIdeal.mem_ker _).1 (h (TwoSidedIdeal.mem_asIdeal.mp hx)))
-
-private theorem backwards_mk (c : K) (x : F) :
-    backwards K R ((Ideal.Quotient.mkₐ K I) (c ⊗ₜ[k] x)) = c ⊗ₜ[k] mk R x := by
-  rw [← AlgHom.comp_apply, backwards, Ideal.Quotient.liftₐ_comp]
-  simp [fromExtendedFree, TensorProduct.smul_tmul']
-
 /-- Extension of the commutative ground ring commutes with the quadratic presentation,
 including when the original base algebra is noncommutative. -/
 def groundChangeEquiv : B ≃ₐ[K] Z := by
-  apply AlgEquiv.ofAlgHom (forwards K R) (backwards K R)
-  · apply Ideal.Quotient.algHom_ext K
-    apply (AlgHom.liftEquiv k K F Z).symm.injective
-    apply AlgHom.ext
-    intro x
-    simp only [AlgHom.liftEquiv_symm_apply, AlgHom.comp_apply, AlgHom.id_apply,
-      backwards_mk, forwards_mk]
-  · apply (AlgHom.liftEquiv k K A B).symm.injective
-    apply AlgHom.ext
-    intro x
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
-    rw [← mk_eq_quotient_mk]
-    simp only [AlgHom.liftEquiv_symm_apply, AlgHom.comp_apply, AlgHom.id_apply,
-      forwards_mk, backwards_mk]
+  -- Share the categorical ring and algebra structures during instance comparison.
+  letI : Ring F := inferInstance
+  letI : Algebra k F := inferInstance
+  let e := TwoSidedIdeal.baseChangeQuotientEquiv k K («F» := F) (deg '' (R : Set _))
+  -- Identify the original defining ideal through its public characterization.
+  exact (Algebra.TensorProduct.congr (AlgEquiv.refl : K ≃ₐ[K] K)
+    (Ideal.quotientEquivAlgOfEq k
+      (congrArg TwoSidedIdeal.asIdeal (relationIdeal_eq_span R)))).trans
+    (e.trans
+      (Ideal.quotientEquivAlgOfEq K (show
+        (TwoSidedIdeal.span ((fun x : F ↦ (1 : K) ⊗ₜ[k] x) '' (deg '' (R : Set _)))).asIdeal =
+          I by simp only [groundRelationIdeal_eq_span, Set.image_image])))
 
 /-- The comparison on every scalar multiple of a quotient word. -/
 @[simp]
 theorem groundChangeEquiv_tmul_mk (c : K) (x : F) :
     groundChangeEquiv K R (c ⊗ₜ[k] mk R x) = (Ideal.Quotient.mkₐ K I) (c ⊗ₜ[k] x) := by
-  simpa only [groundChangeEquiv, AlgEquiv.ofAlgHom_apply] using forwards_mk K R c x
+  rw [mk_eq_quotient_mk, groundChangeEquiv, AlgEquiv.trans_apply,
+    Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul]
+  simp only [AlgEquiv.coe_toAlgHom, Ideal.quotientEquivAlgOfEq_mk, AlgEquiv.coe_refl, id_eq,
+    AlgEquiv.trans_apply, TwoSidedIdeal.baseChangeQuotientEquiv_tmul_mk,
+    Ideal.Quotient.mkₐ_eq_mk]
 
 /-- The inverse comparison sends the class of a scalar-extended word to that scalar multiple
 of its class in the original quadratic algebra. -/

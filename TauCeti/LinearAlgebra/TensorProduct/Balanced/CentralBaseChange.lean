@@ -21,6 +21,12 @@ identifies the balanced tensor product of `S ⊗[A] M` and `S ⊗[A] N` over `S 
 the scalar extension of the original balanced tensor product. The comparison descends
 `TensorProduct.AlgebraTensorModule.distribBaseChange`. Both constructions use universal
 properties and require no flatness.
+
+`BalancedTensorProduct.includeRight` extends both factors by the unit of the new scalar ring.
+Open `scoped TauCeti.CentralBaseChange` for the ground module structure and scalar tower on
+the extended balanced tensor product, as well as the extended right action. Activate
+`TauCeti.CentralBaseChange.module` with `attribute [local instance low]` for the extended
+left action.
 -/
 
 public section
@@ -187,12 +193,41 @@ theorem baseChangeEquiv_symm_tmul (s : S) (l : Λ') (m : M) :
 
 end TauCeti.BalancedExtension
 
-namespace TauCeti.BalancedTensorProduct
+namespace TauCeti
 
 noncomputable section
 
 open MulOpposite
 open scoped TauCeti.CentralBaseChange
+
+section ScalarRestriction
+
+variable (k K S M N : Type*) [CommSemiring k] [CommRing K] [Algebra k K]
+  [Semiring S] [Algebra k S]
+  [AddCommMonoid M] [Module k M] [Module Sᵐᵒᵖ M] [IsScalarTower k Sᵐᵒᵖ M]
+  [AddCommMonoid N] [Module k N] [Module S N] [IsScalarTower k S N]
+
+attribute [local instance low] CentralBaseChange.module
+
+local notation "B" => K ⊗[k] S
+local notation "U" => BalancedTensorProduct K B (K ⊗[k] M) (K ⊗[k] N)
+
+namespace CentralBaseChange
+
+/-- The ground module structure on the extended balanced tensor product, obtained by restricting
+its `K`-scalars to `k`. Open `scoped TauCeti.CentralBaseChange` to use the unit map as a
+`k`-linear map. -/
+scoped instance balancedTensorModule : Module k U := Module.restrictScalars k K U
+
+/-- The ground and extended scalar actions on the extended balanced tensor product form a
+scalar tower. Open `scoped TauCeti.CentralBaseChange` to use this compatibility. -/
+scoped instance balancedTensorTower : IsScalarTower k K U := IsScalarTower.restrictScalars k K U
+
+end CentralBaseChange
+
+end ScalarRestriction
+
+namespace BalancedTensorProduct
 
 variable (k K S M N : Type*) [CommRing k] [CommRing K] [Algebra k K]
   [Semiring S] [Algebra k S]
@@ -205,14 +240,8 @@ local notation "B" => K ⊗[k] S
 local notation "T" => BalancedTensorProduct k S M N
 local notation "U" => BalancedTensorProduct K B (K ⊗[k] M) (K ⊗[k] N)
 
-/-- View the extended balanced tensor product as a ground module for the unit map. -/
-local instance : Module k U := Module.restrictScalars k K U
-
-/-- Restriction of scalars gives compatible ground and extended scalar actions. -/
-local instance : IsScalarTower k K U := IsScalarTower.restrictScalars k K U
-
 /-- The unit map extends both factors of a balanced tensor by the unit of `K`. -/
-def baseChange : T →ₗ[k] U := by
+def includeRight : T →ₗ[k] U := by
   let f := ((mk K B : (K ⊗[k] M) →ₗ[K] (K ⊗[k] N) →ₗ[K] U).restrictScalars₁₂ k k).compl₁₂
     (TensorProduct.mk k K M 1) (TensorProduct.mk k K N 1)
   refine lift f ?_
@@ -223,9 +252,10 @@ def baseChange : T →ₗ[k] U := by
 
 /-- The unit map inserts the unit scalar into each factor of a pure balanced tensor. -/
 @[simp]
-theorem baseChange_tmul (m : M) (n : N) :
-    baseChange k K S M N (tmul k S m n) = tmul K B ((1 : K) ⊗ₜ[k] m) ((1 : K) ⊗ₜ[k] n) := by
-  simp only [baseChange, lift_tmul, LinearMap.compl₁₂_apply,
+theorem includeRight_tmul (m : M) (n : N) :
+    includeRight k K S M N (tmul k S m n) =
+      tmul K B ((1 : K) ⊗ₜ[k] m) ((1 : K) ⊗ₜ[k] n) := by
+  simp only [includeRight, lift_tmul, LinearMap.compl₁₂_apply,
     LinearMap.restrictScalars₁₂_apply_apply, mk_apply, TensorProduct.mk_apply]
 
 private def baseChangeTensorMap : (K ⊗[k] M) ⊗[K] (K ⊗[k] N) →ₗ[K] K ⊗[k] T :=
@@ -269,24 +299,24 @@ private theorem baseChangeMap_tmul (a b : K) (m : M) (n : N) :
   rw [baseChangeMap, lift_tmul, LinearMap.compr₂_apply, TensorProduct.mk_apply,
     baseChangeTensorMap_tmul]
 
-private theorem liftBaseChange_baseChange_tmul (c : K) (m : M) (n : N) :
-    (baseChange k K S M N).liftBaseChange K (c ⊗ₜ[k] tmul k S m n) =
+private theorem liftBaseChange_includeRight_tmul (c : K) (m : M) (n : N) :
+    (includeRight k K S M N).liftBaseChange K (c ⊗ₜ[k] tmul k S m n) =
       tmul K B (c ⊗ₜ[k] m) ((1 : K) ⊗ₜ[k] n) := by
-  rw [LinearMap.liftBaseChange_tmul, baseChange_tmul, ← smul_tmul, TensorProduct.smul_tmul',
+  rw [LinearMap.liftBaseChange_tmul, includeRight_tmul, ← smul_tmul, TensorProduct.smul_tmul',
     smul_eq_mul, mul_one]
 
 private theorem baseChangeMap_rightInverse :
-    (baseChangeMap k K S M N).comp ((baseChange k K S M N).liftBaseChange K) = LinearMap.id := by
+    (baseChangeMap k K S M N).comp ((includeRight k K S M N).liftBaseChange K) = LinearMap.id := by
   apply TensorProduct.AlgebraTensorModule.ext
   intro c z
   induction z using induction_on with
   | ht m n =>
-    rw [LinearMap.comp_apply, liftBaseChange_baseChange_tmul, baseChangeMap_tmul, mul_one,
+    rw [LinearMap.comp_apply, liftBaseChange_includeRight_tmul, baseChangeMap_tmul, mul_one,
       LinearMap.id_apply]
   | ha z z' hz hz' => simp only [TensorProduct.tmul_add, map_add, hz, hz']
 
 private theorem baseChangeMap_leftInverse :
-    ((baseChange k K S M N).liftBaseChange K).comp (baseChangeMap k K S M N) = LinearMap.id := by
+    ((includeRight k K S M N).liftBaseChange K).comp (baseChangeMap k K S M N) = LinearMap.id := by
   apply hom_ext
   intro x y
   induction x using TensorProduct.inductionOn with
@@ -295,7 +325,7 @@ private theorem baseChangeMap_leftInverse :
     induction y using TensorProduct.inductionOn with
     | add y y' hy hy' => simp only [tmul_add, map_add, hy, hy']
     | tmul b n =>
-      rw [LinearMap.comp_apply, baseChangeMap_tmul, liftBaseChange_baseChange_tmul,
+      rw [LinearMap.comp_apply, baseChangeMap_tmul, liftBaseChange_includeRight_tmul,
         LinearMap.id_apply]
       -- Move the second scalar coefficient to the first factor over `K`.
       rw [TensorProduct.tmul_eq_smul_one_tmul b n, tmul_smul, ← smul_tmul, TensorProduct.smul_tmul',
@@ -304,7 +334,7 @@ private theorem baseChangeMap_leftInverse :
 /-- The balanced tensor product of the extended right and left modules over `K ⊗[k] S`
 is the scalar extension of their balanced tensor product over `S`. -/
 def baseChangeEquiv : U ≃ₗ[K] K ⊗[k] T :=
-  LinearEquiv.ofLinearMap (baseChangeMap k K S M N) ((baseChange k K S M N).liftBaseChange K)
+  LinearEquiv.ofLinearMap (baseChangeMap k K S M N) ((includeRight k K S M N).liftBaseChange K)
     (baseChangeMap_rightInverse k K S M N) (baseChangeMap_leftInverse k K S M N)
 
 /-- The comparison multiplies the two scalar coefficients of a pure balanced tensor. -/
@@ -320,15 +350,17 @@ theorem baseChangeEquiv_symm_tmul (c : K) (m : M) (n : N) :
     (baseChangeEquiv k K S M N).symm (c ⊗ₜ[k] tmul k S m n) =
       tmul K B (c ⊗ₜ[k] m) ((1 : K) ⊗ₜ[k] n) := by
   simp only [baseChangeEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
-    liftBaseChange_baseChange_tmul]
+    liftBaseChange_includeRight_tmul]
 
 /-- Tensoring with the unit scalar corresponds to the unit map on balanced tensors. -/
 @[simp]
-theorem baseChangeEquiv_symm_one_tmul (z : T) :
-    (baseChangeEquiv k K S M N).symm ((1 : K) ⊗ₜ[k] z) = baseChange k K S M N z := by
+theorem baseChangeEquiv_symm_one_tmul_eq_includeRight (z : T) :
+    (baseChangeEquiv k K S M N).symm ((1 : K) ⊗ₜ[k] z) = includeRight k K S M N z := by
   simp only [baseChangeEquiv, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
     LinearMap.liftBaseChange_one_tmul]
 
+end BalancedTensorProduct
+
 end
 
-end TauCeti.BalancedTensorProduct
+end TauCeti

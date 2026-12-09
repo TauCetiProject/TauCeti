@@ -54,7 +54,7 @@ local notation "deg'" => RelativeTensorAlgebra.ι₂ K B M
 
 /-- The free comparison takes the extension of any degree-two tensor `z` to `1 ⊗ ι₂ z`. -/
 theorem tensorAlgebraEquiv_ι₂ (z : T) :
-    tensorAlgebraEquiv k K S V (deg' (BalancedTensorProduct.baseChange k K S V V z)) =
+    tensorAlgebraEquiv k K S V (deg' (BalancedTensorProduct.includeRight k K S V V z)) =
       (1 : K) ⊗ₜ[k] deg z := by
   induction z using BalancedTensorProduct.induction_on with
   | ht x y => simp [_root_.Algebra.TensorProduct.tmul_mul_tmul]
@@ -64,17 +64,18 @@ variable {k S V} (R : Relations k S V)
 
 /-- The extended relations form the subbimodule over the full extended enveloping algebra. -/
 def extendedRelations : Relations K B M := Submodule.span (B ⊗[K] Bᵐᵒᵖ)
-  (BalancedTensorProduct.baseChange k K S V V '' (R : Set T))
+  (BalancedTensorProduct.includeRight k K S V V '' (R : Set T))
 
 /-- The images of the original relations generate the extended relation subbimodule. -/
 theorem extendedRelations_eq_span :
     extendedRelations K R =
-      Submodule.span (B ⊗[K] Bᵐᵒᵖ) (BalancedTensorProduct.baseChange k K S V V '' (R : Set T)) := by
+      Submodule.span (B ⊗[K] Bᵐᵒᵖ)
+        (BalancedTensorProduct.includeRight k K S V V '' (R : Set T)) := by
   rw [extendedRelations]
 
 /-- The extension of an original relation belongs to the extended relation subbimodule. -/
-theorem baseChange_mem_extendedRelations {z : T} (hz : z ∈ R) :
-    BalancedTensorProduct.baseChange k K S V V z ∈ extendedRelations K R := by
+theorem includeRight_mem_extendedRelations {z : T} (hz : z ∈ R) :
+    BalancedTensorProduct.includeRight k K S V V z ∈ extendedRelations K R := by
   rw [extendedRelations_eq_span]
   exact Submodule.subset_span ⟨z, hz, rfl⟩
 
@@ -82,7 +83,7 @@ theorem baseChange_mem_extendedRelations {z : T} (hz : z ∈ R) :
 of all original relations. -/
 theorem extendedRelations_le_iff {P : Relations K B M} :
     extendedRelations K R ≤ P ↔
-      ∀ z ∈ R, BalancedTensorProduct.baseChange k K S V V z ∈ P := by
+      ∀ z ∈ R, BalancedTensorProduct.includeRight k K S V V z ∈ P := by
   rw [extendedRelations_eq_span, Submodule.span_le, Set.image_subset_iff]
   simp only [Set.subset_def, Set.mem_preimage, SetLike.mem_coe]
 
@@ -92,7 +93,7 @@ private def presentationEquiv :
   let e := tensorAlgebraEquiv k K S V
   apply Ideal.quotientEquivAlg _ _ e
   rw [groundRelationIdeal_eq_span, extendedRelations_eq_span, relationIdeal_span]
-  let Z := deg' '' (BalancedTensorProduct.baseChange k K S V V '' (R : Set T))
+  let Z := deg' '' (BalancedTensorProduct.includeRight k K S V V '' (R : Set T))
   have h : e '' Z = (fun r ↦ (1 : K) ⊗ₜ[k] deg r) '' (R : Set T) := by
     dsimp only [Z]
     rw [Set.image_image, Set.image_image]
