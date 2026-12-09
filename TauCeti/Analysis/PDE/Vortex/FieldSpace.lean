@@ -188,7 +188,9 @@ theorem hasCompactSupport_referenceField_zero_sub_vacuumField (f : ContDiffBump 
 
 /-! ### The reference field off a disc -/
 
-private theorem rOut_lt_norm_sq_of_sqrt_lt (f : ContDiffBump (0 : ℝ)) {z : ℂ}
+/-- A point outside the closed disc of radius `√f.rOut` lies off the cutoff disc of squared radius
+`f.rOut`. -/
+theorem rOut_lt_norm_sq_of_sqrt_lt (f : ContDiffBump (0 : ℝ)) {z : ℂ}
     (hz : √f.rOut < ‖z‖) : f.rOut < ‖z‖ ^ 2 :=
   (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hz)).1 hz
 

@@ -97,32 +97,16 @@ variable {f : ContDiffBump (0 : ℝ)} {m k : ℕ} {t : ℝ}
 
 /-! ### The coupled defect of the reference field -/
 
-/-- The curvature row of `coupledEquation c` is that of the normalized equation, corrected by
-`(c - 1) (|α|² - 1) / 8`. -/
-private theorem coupledEquation_apply_zero_eq_equation (c : ℝ) (x : ℂ → EuclideanSpace ℝ (Fin 4))
-    (z : ℂ) :
-    coupledEquation c x z 0 =
-      equation x z 0 + (c - 1) * (4 * (x z 2 ^ 2 + x z 3 ^ 2) - 1) / 8 := by
-  rw [coupledEquation_apply_zero, equation_apply_zero]
-  ring
-
 /-- **The reference field solves the coupled equation off a disc.** Off the disc of squared radius
 `f.rOut`, where the reference field is the vortex `(-i m dθ, (z / |z|) ^ m)` with section of unit
 modulus, it solves the plane vortex equation at every coupling `c`. -/
 theorem coupledEquation_referenceField_eq_zero (f : ContDiffBump (0 : ℝ)) (m : ℕ) (c : ℝ)
     {z : ℂ} (hz : f.rOut < ‖z‖ ^ 2) : coupledEquation c (referenceField f m) z = 0 := by
   have he := equation_referenceField_eq_zero f m hz
-  have hn : (‖z‖ : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (by nlinarith [f.rOut_pos, norm_nonneg z] : 0 < ‖z‖).ne'
   -- The section `(z / |z|) ^ m` has unit modulus.
   have hmod : 4 * (referenceField f m z 2 ^ 2 + referenceField f m z 3 ^ 2) = 1 := by
-    have h₁ : ‖(z / (‖z‖ : ℂ)) ^ m‖ = 1 := by
-      rw [norm_pow, norm_div, norm_real, norm_norm, div_self (by simpa using hn), one_pow]
-    have h₂ := Complex.sq_norm ((z / (‖z‖ : ℂ)) ^ m)
-    rw [h₁, normSq_apply] at h₂
-    rw [referenceField_eq_of_rOut_le f m hz.le]
-    simp only [Matrix.cons_val]
-    linear_combination -h₂
+    rw [← sq_norm_sectionValue, sectionValue_referenceField, norm_referenceSection f m hz.le,
+      one_pow]
   have he' (j : Fin 3) : equation (referenceField f m) z j = 0 := by simp [he]
   ext i
   fin_cases i
@@ -136,8 +120,7 @@ of squared radius `f.rOut`. -/
 theorem hasCompactSupport_coupledEquation_referenceField (f : ContDiffBump (0 : ℝ)) (m : ℕ)
     (c : ℝ) : HasCompactSupport (coupledEquation c (referenceField f m)) :=
   HasCompactSupport.intro (isCompact_closedBall (0 : ℂ) (√f.rOut)) fun _ hz ↦
-    coupledEquation_referenceField_eq_zero f m c
-      ((Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt (by simpa using hz))).1 (by simpa using hz))
+    coupledEquation_referenceField_eq_zero f m c (rOut_lt_norm_sq_of_sqrt_lt f (by simpa using hz))
 
 variable (f m k) in
 /-- The coupled defect `coupledEquation c x_m` of the reference field, as an element of
@@ -266,41 +249,11 @@ theorem fderiv_sobolevCoupledEquation (c : ℝ) (hk : 1 ≤ k) (y : Fin 4 → H^
 spaces `H^(k+1)(ℂ)⁴` and `H^k(ℂ)³`, `sobolevCoupledEquation` is analytic. -/
 theorem contDiff_sobolevCoupledEquation (c : ℝ) (hk : 1 ≤ k) :
     ContDiff ℂ ω (sobolevCoupledEquation f m c hk) := by
-  -- The quadratic term is the equation map minus its constant and linear parts.
-  have hQ : ContDiff ℂ ω (sobolevQuadraticTerm (k := k) hk) := by
-    have he : sobolevQuadraticTerm (k := k) hk = fun y ↦
-        sobolevEquation f m hk y - sobolevReferenceDefect f m k -
-          sobolevLinearizedEquation f m hk 0 y := by
-      funext y
-      rw [sobolevEquation_def]
-      abel
-    rw [he]
-    exact ((contDiff_sobolevEquation hk).sub contDiff_const).sub
-      (sobolevLinearizedEquation f m hk 0).contDiff
   exact (contDiff_const.add (sobolevCoupledLinearizedEquation f m c hk 0).contDiff).add
-    (contDiff_pi.2 fun i ↦ ((contDiff_apply ℂ _ i).comp hQ).const_smul _)
+    (contDiff_pi.2 fun i ↦
+      ((contDiff_apply ℂ _ i).comp (contDiff_sobolevQuadraticTerm hk)).const_smul _)
 
 /-! #### Comparison with the pointwise equation -/
-
-/-- The exact expansion of the coupled equation about a field `x`: row `i` of the coupled defect
-of `x + y` is that of `x`, plus row `i + 1` of the coupled gauge-fixed operator at `x` on `y`,
-plus the quadratic term of `y` with its curvature row multiplied by `c`. -/
-private theorem coupledEquation_add_apply (c : ℝ) {x y : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
-    (hx : ∀ i, DifferentiableAt ℝ (fun w ↦ x w i) z)
-    (hy : ∀ i, DifferentiableAt ℝ (fun w ↦ y w i) z) (i : Fin 3) :
-    coupledEquation c (x + y) z i = coupledEquation c x z i +
-      coupledGaugeFixedOperator c x y z i.succ + ![c, 1, 1] i * quadraticTerm y z i := by
-  have h (j : Fin 3) := congrArg (· j) (equation_add_smul hx hy 1)
-  simp only [one_smul, one_pow, PiLp.add_apply] at h
-  fin_cases i
-  · rw [Fin.zero_eta, coupledEquation_apply_zero_eq_equation,
-      coupledEquation_apply_zero_eq_equation, h 0]
-    simp only [coupledGaugeFixedOperator_apply, Fin.succ_zero_eq_one, PiLp.add_apply,
-      gaugeFixedOperator_apply_one, quadraticTerm_apply_zero, Pi.add_apply]
-    simp
-    ring
-  · simp [h 1, coupledGaugeFixedOperator_apply, gaugeFixedOperator_apply_two]
-  · simp [h 2, coupledGaugeFixedOperator_apply, gaugeFixedOperator_apply_three]
 
 /-- **The Sobolev coupled equation map computes the coupled equation.** For `k ≥ 1`, if the
 coordinates of `u : Fin 4 → H^(k+1)(ℂ)` are almost everywhere those of a real `C¹` field `y`, then
@@ -323,7 +276,7 @@ theorem coeFn_inclusionLp_sobolevCoupledEquation_ae_eq (c : ℝ) (hk : 1 ≤ k)
     (coeFn_inclusionLp_sobolevCoupledLinearizedEquation_ae_eq c hk h₀ hu hy i))
     (coeFn_inclusionLp_smul_ae_eq hs _ (coeFn_inclusionLp_sobolevQuadraticTerm_ae_eq hk hu i))]
     with z hz
-  rw [hz, coupledEquation_add_apply c
+  rw [hz, coupledEquation_add c
     (fun j ↦ (contDiff_euclidean.1 (contDiff_referenceField f m) j).differentiable (by simp) z)
     (fun j ↦ (contDiff_euclidean.1 hy j).differentiable one_ne_zero z) i]
   fin_cases i <;> simp

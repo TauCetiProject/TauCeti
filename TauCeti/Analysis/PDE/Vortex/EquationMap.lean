@@ -58,7 +58,8 @@ are the complexified coordinates of the variation, elements of Mathlib's Bessel-
 * `sobolevEquation f m hk : (Fin 4 → H^(k+1)(ℂ)) → (Fin 3 → H^k(ℂ))` is the sum of the reference
   defect `sobolevReferenceDefect`, the linearized equation `sobolevLinearizedEquation f m hk 0` at
   the reference field, and the quadratic term `sobolevQuadraticTerm`. It is analytic
-  (`contDiff_sobolevEquation`), and its derivative at `y` is the complexified linearized equation
+  (`contDiff_sobolevEquation`, from `contDiff_sobolevQuadraticTerm`), and its derivative at `y` is
+  the complexified linearized equation
   `sobolevLinearizedEquation f m hk y` at `x_m + y` (`hasFDerivAt_sobolevEquation`).
   The derivatives in it are `BesselPotentialSpace.lineDerivCLM`, the coefficients of the reference
   field act by `referenceMulCLM`, and those of `x_m + y` by `fieldMulCLM`, which is the
@@ -586,21 +587,25 @@ theorem fderiv_sobolevEquation (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(�
     fderiv ℂ (sobolevEquation f m hk) y = sobolevLinearizedEquation f m hk y :=
   (hasFDerivAt_sobolevEquation hk y).fderiv
 
-/-- **The vortex equation map is smooth.** As a polynomial map of degree two between the Hilbert
-spaces `H^(k+1)(ℂ)⁴` and `H^k(ℂ)³`, `sobolevEquation` is analytic. -/
-theorem contDiff_sobolevEquation (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevEquation f m hk) := by
+/-- **The quadratic term is smooth.** As a quadratic polynomial in the coordinates, built from the
+bounded bilinear multiplication of `H^(k+1)(ℂ)`, `sobolevQuadraticTerm` is analytic. -/
+theorem contDiff_sobolevQuadraticTerm (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevQuadraticTerm hk) := by
   set μ := mulCLM (finrank_lt_two_mul_natCast_add_one hk)
   have hP (a b : Fin 4) :
       ContDiff ℂ ω fun y : Fin 4 → H^{(k : ℝ) + 1}(ℂ) ↦ μ (y a) (y b) :=
     ((μ.comp (proj (R := ℂ) (φ := fun _ : Fin 4 ↦ H^{(k : ℝ) + 1}(ℂ)) a)).contDiff).clm_apply
       (contDiff_apply ℂ (fun _ : Fin 4 ↦ H^{(k : ℝ) + 1}(ℂ)) b)
-  have hQ : ContDiff ℂ ω (sobolevQuadraticTerm hk) := by
-    refine contDiff_pi' fun i ↦ ?_
-    fin_cases i
-    · exact (inclusion _).contDiff.comp (((hP 2 2).add (hP 3 3)).const_smul _)
-    · exact (inclusion _).contDiff.comp ((hP 0 3).neg.sub (hP 1 2))
-    · exact (inclusion _).contDiff.comp ((hP 0 2).sub (hP 1 3))
-  exact (contDiff_const.add (sobolevLinearizedEquation f m hk 0).contDiff).add hQ
+  refine contDiff_pi' fun i ↦ ?_
+  fin_cases i
+  · exact (inclusion _).contDiff.comp (((hP 2 2).add (hP 3 3)).const_smul _)
+  · exact (inclusion _).contDiff.comp ((hP 0 3).neg.sub (hP 1 2))
+  · exact (inclusion _).contDiff.comp ((hP 0 2).sub (hP 1 3))
+
+/-- **The vortex equation map is smooth.** As a polynomial map of degree two between the Hilbert
+spaces `H^(k+1)(ℂ)⁴` and `H^k(ℂ)³`, `sobolevEquation` is analytic. -/
+theorem contDiff_sobolevEquation (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevEquation f m hk) :=
+  (contDiff_const.add (sobolevLinearizedEquation f m hk 0).contDiff).add
+    (contDiff_sobolevQuadraticTerm hk)
 
 /-- **The linearized equation depends analytically on the field.** As a map from the coordinates
 `y ∈ H^(k+1)(ℂ)⁴` of `x_m + y` to the bounded operators `H^(k+1)(ℂ)⁴ → H^k(ℂ)³`,
