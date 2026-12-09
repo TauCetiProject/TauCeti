@@ -250,7 +250,7 @@ law `TopCat.singularCup_constSingularCocycle_right`. -/
 theorem facetMonomial_eq_zero_of_isNonface {s : Finset ι} (hs : IsNonface i u c s) {l : List ι}
     (hl : ∀ j ∈ s, j ∈ l) : hΔ.facetMonomial hi l = 0 := by
   have hβ := surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination
-  refine TopPair.eq_zero_of_mem_range_singularCohomologyπ ?_
+  refine TopPair.eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ ?_
     (hΔ.facetMonomial_mem_range_singularCohomologyπ hi hβ l)
   -- Every point of `M_Δ` lies off the divisor of one of the facets.
   refine eq_univ_of_forall fun x ↦ ?_

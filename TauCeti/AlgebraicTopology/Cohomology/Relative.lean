@@ -78,7 +78,7 @@ A map of pairs `(X, A) ⟶ (Y, B)` induces maps from the relative cochains and c
   `Hⁿ(X, S) ⟶ Hⁿ(X)` factors through `Hⁿ(X, S')`; and
   `TopPair.singularCohomologyπ_ofSubset_univ`: the map `Hⁿ(X, X) ⟶ Hⁿ(X)` vanishes. Their
   elementwise forms are `TopPair.mem_range_singularCohomologyπ_of_subset` and
-  `TopPair.eq_zero_of_mem_range_singularCohomologyπ`.
+  `TopPair.eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ`.
 * `TopPair.isIso_singularCohomologyπ_of_isEmpty`: for an empty subspace, `Hⁿ(X, ∅) ⟶ Hⁿ(X)` is an
   isomorphism.
 * `TopCat.singularCohomologyComplRestrict`: the restriction `Hⁿ(X, X ∖ S) ⟶ Hⁿ(X, X ∖ T)` for
@@ -760,8 +760,8 @@ lemma mem_range_singularCohomologyπ_of_subset {X : TopCat.{w}} {S S' : Set X} (
       (fun _ hx ↦ h hx) n) a⟩
 
 /-- A class of `Hⁿ(X)` coming from `Hⁿ(X, S)` with `S = X` vanishes. -/
-lemma eq_zero_of_mem_range_singularCohomologyπ {X : TopCat.{w}} {S : Set X} (hS : S = Set.univ)
-    {n : ℕ} {x : X.singularCohomology R k M n}
+lemma eq_zero_of_mem_range_singularCohomologyπ_ofSubset_univ {X : TopCat.{w}} {S : Set X}
+    (hS : S = Set.univ) {n : ℕ} {x : X.singularCohomology R k M n}
     (hx : x ∈ Set.range ((ofSubset S).singularCohomologyπ R k M n)) : x = 0 := by
   subst hS
   obtain ⟨a, rfl⟩ := hx
