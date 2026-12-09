@@ -16,6 +16,9 @@ import TauCeti.MeasureTheory.Measure.Hausdorff
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+import TauCeti.Analysis.Convex.Topology
+import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
 /-!
 # Simplicial cells
@@ -49,12 +52,14 @@ quantities attached to a single cell in finite element analysis:
 * `Affine.Simplex.cellOpen K`, the open cell: the topological interior of the closed cell, as an
   open set. For a cell of positive dimension spanning the space it is the open simplex
   (`Affine.Simplex.coe_cellOpen_eq_interior`). It is bounded and, in a real normed space, convex
-  (`Affine.Simplex.isBounded_cellOpen`, `Affine.Simplex.convex_cellOpen`); for a cell of positive
-  dimension spanning a real inner product space it then contains the inscribed ball
-  (`Affine.Simplex.ball_subset_cellOpen`), so it is star-shaped with respect to every point of
-  that ball, has the closed cell as closure and has diameter `h_K`
-  (`Affine.Simplex.closure_cellOpen`, `Affine.Simplex.diam_cellOpen`). These are the hypotheses
-  under which Sobolev estimates on star-shaped domains apply to the open cell.
+  (`Affine.Simplex.isBounded_cellOpen`, `Affine.Simplex.convex_cellOpen`). It is nonempty when the
+  cell spans the space (`Affine.Simplex.cellOpen_nonempty`), and when nonempty it has the closed
+  cell as closure and has diameter `h_K` (`Affine.Simplex.closure_cellOpen`,
+  `Affine.Simplex.diam_cellOpen`). For a cell of positive dimension spanning a real inner product
+  space it contains the inscribed ball (`Affine.Simplex.ball_subset_cellOpen`), so it is
+  star-shaped with respect to every point of that ball, and a bound `h_K ≤ σ ρ_K` bounds its
+  diameter by `2 σ r_K` (`Affine.Simplex.diam_cellOpen_le_two_mul_inradius`). These are the
+  hypotheses under which Sobolev estimates on star-shaped domains apply to the open cell.
 
 A closed `n`-simplex has finite `n`-dimensional Hausdorff measure
 (`Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`); applied to a facet of a `d`-cell, this
@@ -405,8 +410,41 @@ theorem ball_subset_and_starConvex [NormedAddCommGroup V] [InnerProductSpace ℝ
       ∀ y ∈ ball K.incenter K.inradius, StarConvex ℝ y K.closedInterior := by
   have hball := (K.ball_incenter_inradius_subset_interior hK).trans
     K.interior_subset_closedInterior
-  have hconv : Convex ℝ K.closedInterior := K.convexHull_eq_closedInterior ▸ convex_convexHull ℝ _
-  exact ⟨hball, fun y hy ↦ hconv.starConvex (hball hy)⟩
+  exact ⟨hball, fun y hy ↦ K.convex_closedInterior.starConvex (hball hy)⟩
+
+/-- The closure of a nonempty open cell is the closed simplex. -/
+theorem closure_cellOpen [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (K : Simplex ℝ V n) (hK : (K.cellOpen : Set V).Nonempty) :
+    closure (K.cellOpen : Set V) = K.closedInterior := by
+  rw [coe_cellOpen] at hK ⊢
+  rw [K.convex_closedInterior.closure_interior_eq_closure_of_nonempty_interior hK,
+    K.isCompact_closedInterior.isClosed.closure_eq]
+
+/-- A nonempty open cell has the same diameter as the closed simplex. -/
+theorem diam_cellOpen [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (K : Simplex ℝ V n) (hK : (K.cellOpen : Set V).Nonempty) :
+    diam (K.cellOpen : Set V) = K.cellDiam := by
+  rw [← diam_closure, K.closure_cellOpen hK, K.cellDiam_def]
+
+/-- A simplex spanning the whole space has a nonempty open cell. -/
+theorem cellOpen_nonempty [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (K : Simplex ℝ V n) (hK : affineSpan ℝ (range K.points) = ⊤) :
+    (K.cellOpen : Set V).Nonempty := by
+  let := (K.affineBasis hK).finiteDimensional
+  rw [coe_cellOpen]
+  exact K.interior_closedInterior_nonempty_iff_affineSpan_eq_top.mpr hK
+
+/-- A shape bound in terms of the inball diameter bounds the open-cell diameter in terms of
+the inradius. -/
+theorem diam_cellOpen_le_two_mul_inradius [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [MetricSpace P] [NormedAddTorsor V P] [NeZero n] (K : Simplex ℝ P n) {σ : ℝ}
+    (hK : K.cellDiam ≤ σ * K.cellInball) :
+    diam (K.cellOpen : Set P) ≤ 2 * σ * K.inradius := by
+  calc
+    _ ≤ K.cellDiam := diam_mono K.cellOpen_subset_closedInterior
+      K.isCompact_closedInterior.isBounded
+    _ ≤ σ * K.cellInball := hK
+    _ = _ := by rw [K.cellInball_def]; ring
 
 section CellOpen
 
@@ -417,17 +455,6 @@ include hK
 /-- A simplex spanning a real inner product space contains its inscribed ball in its open cell. -/
 theorem ball_subset_cellOpen : ball K.incenter K.inradius ⊆ K.cellOpen :=
   interior_maximal (K.ball_subset_and_starConvex hK).1 isOpen_ball
-
-/-- The closure of the open cell of a simplex spanning a real inner product space is the closed
-simplex. -/
-theorem closure_cellOpen : closure (K.cellOpen : Set V) = K.closedInterior := by
-  rw [coe_cellOpen, K.convex_closedInterior.closure_interior_eq_closure_of_nonempty_interior
-    ⟨_, K.ball_subset_cellOpen hK (mem_ball_self K.inradius_pos)⟩,
-    K.isClosed_closedInterior.closure_eq]
-
-/-- The open cell of a simplex spanning a real inner product space has diameter `h_K`. -/
-theorem diam_cellOpen : diam (K.cellOpen : Set V) = K.cellDiam := by
-  rw [← diam_closure, K.closure_cellOpen hK, cellDiam_def]
 
 end CellOpen
 

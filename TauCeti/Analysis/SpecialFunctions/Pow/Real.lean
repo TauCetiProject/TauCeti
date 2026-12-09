@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
@@ -98,6 +99,8 @@ exponent.
 
 On `(0, ∞)` every real power `u ↦ u ^ t` is quasiconvex, being monotone for `t ≥ 0` and antitone
 for `t ≤ 0`.
+On the whole real line, the positive part raised to a power, `t ↦ (max t 0) ^ q`, is monotone for
+`0 ≤ q` and convex for `1 ≤ q`.
 
 A two-sided real exponential with positive decay rate is little-o of every real power of
 `|x|` outside compact subsets of the real line.
@@ -235,6 +238,8 @@ with the corresponding integral of `q`-th powers.
 * `Real.le_rpow_inv_mul_of_rpow_le`: `x ≤ r ^ r⁻¹ n` when `x ^ r ≤ (r - 1) y ^ r + z ^ r` with
   `1 ≤ r` and `0 ≤ y, z ≤ n`, the step turning an `Lʳ` trace inequality into a linear bound.
 * `Real.quasiconvexOn_rpow_Ioi`: `u ↦ u ^ t` is quasiconvex on `(0, ∞)`.
+* `Real.monotone_max_zero_rpow`, `Real.convexOn_max_zero_rpow`: `t ↦ (max t 0) ^ q` is monotone
+  for `0 ≤ q` and convex for `1 ≤ q`.
 * `Real.natCast_mul_rpow_sub_one_div_two_le_sum_pow`:
   `q * x ^ ((q - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)` for `0 ≤ x`.
 * `Finsupp.prod_pow_rpow`: `(μ.prod (c · ^ ·)) ^ a = μ.prod fun i k ↦ (c i ^ a) ^ k` for `c`
@@ -898,6 +903,22 @@ theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u :
   · exact ((monotoneOn_rpow_Ici_of_exponent_nonneg ht).mono Set.Ioi_subset_Ici_self).quasiconvexOn
       (convex_Ioi 0)
   · exact (antitoneOn_rpow_Ioi_of_exponent_nonpos ht).quasiconvexOn (convex_Ioi 0)
+
+/-- For `0 ≤ q`, the function `t ↦ (max t 0) ^ q` is monotone. -/
+theorem monotone_max_zero_rpow {q : ℝ} (hq : 0 ≤ q) : Monotone fun t : ℝ ↦ max t 0 ^ q :=
+  fun _ _ hst ↦ rpow_le_rpow (le_max_right _ _) (max_le_max hst le_rfl) hq
+
+/-- For `1 ≤ q`, the function `t ↦ (max t 0) ^ q` is convex, as the composition of the convex
+function `t ↦ max t 0` with the monotone convex function `t ↦ t ^ q` on `[0, ∞)`. -/
+theorem convexOn_max_zero_rpow {q : ℝ} (hq : 1 ≤ q) :
+    ConvexOn ℝ Set.univ fun t : ℝ ↦ max t 0 ^ q := by
+  have himage : (fun t : ℝ ↦ max t 0) '' Set.univ = Set.Ici 0 := by
+    ext t
+    exact ⟨fun ⟨s, _, hs⟩ ↦ hs ▸ le_max_right s 0, fun ht ↦ ⟨t, trivial, max_eq_left ht⟩⟩
+  refine ConvexOn.comp (g := fun t : ℝ ↦ t ^ q) ?_
+    ((convexOn_id convex_univ).sup (convexOn_const 0 convex_univ)) ?_ <;> rw [himage]
+  · exact convexOn_rpow hq
+  · exact fun s hs t _ hst ↦ rpow_le_rpow hs hst (by linarith)
 
 /-- Lower bound for a geometric sum: `(q : ℝ) * x ^ (((q : ℝ) - 1) / 2) ≤ ∑ j : Fin q, x ^ (j : ℕ)`
 for every `q : ℕ` and `0 ≤ x`. -/

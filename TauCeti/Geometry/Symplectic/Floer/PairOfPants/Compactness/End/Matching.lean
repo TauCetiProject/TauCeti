@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Breaking
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
+import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Shift
 
@@ -153,14 +154,14 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart (hω : �
     hc hJc hiso (u := fun k ↦ u k ∘ positiveEndChart q) (σ := fun _ ↦ T₁) (σ' := R)
     (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ hT₁0.trans_lt hs.1) subset_rfl))
     (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1.1.le)
-    (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
+    (tendsto_atTop_add_const_right atTop (-T₁) hR)
+    -- No energy is lost on the neck past the height `T₁`.
+    (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
+      (fun _ ↦ by simpa only [add_zero] using hT₁0) (fun _ ↦ by norm_num)
+      (by simpa only [zero_add] using hE))
     (g := fun z ↦ v (positiveEndChart q (z.1 + T₁, z.2)))
     ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg
     (hvx.comp_tendsto (tendsto_atTop_add_const_right atTop T₁ tendsto_id))
-  -- No energy is lost on the neck past the height `T₁`.
-  obtain ⟨ρ, hρ⟩ := hE δ hδ
-  exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-    (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
 
 /-- **The limit along an end of the pair of pants ends at the start of the first level.** Under the
 hypotheses of `tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_positiveEndChart`, if the loops of
@@ -216,12 +217,12 @@ theorem tendstoUniformlyOn_positiveEndChart_of_tendstoUniformlyOn_atBot (hω : �
       hc hJc hiso (u := fun k ↦ u k ∘ positiveEndChart q) (σ := fun _ ↦ T₁) (σ' := R)
       (fun k ↦ (hr k).1.mono (prod_mono (fun s hs ↦ hT₁0.trans_lt hs.1) subset_rfl))
       (fun k s _ ↦ (hr k).2.1 s) (fun k z hz ↦ (hr k).2.2 z hz.1.1.le)
-      (tendsto_atTop_add_const_right atTop (-T₁) hR) (fun δ hδ ↦ ?_)
+      (tendsto_atTop_add_const_right atTop (-T₁) hR)
+      (forall_exists_eventually_lintegral_Ioo_prod_lt_of_le (a := fun _ ↦ 0) (b := R) (C := 0)
+        (fun _ ↦ by simpa only [add_zero] using hT₁0) (fun _ ↦ by norm_num)
+        (by simpa only [zero_add] using hE))
       (g := fun z ↦ v (positiveEndChart q (z.1 + T₁, z.2)))
       ((tendsto_atTop_add_const_right atTop T₁ tendsto_id).eventually hv) hg hgx
-    obtain ⟨ρ, hρ⟩ := hE δ hδ
-    exact ⟨ρ, hρ.mono fun k hk ↦ (lintegral_mono_set (prod_mono
-      (Ioo_subset_Ioo (by linarith) le_rfl) subset_rfl)).trans_lt hk⟩
   rwa [← tendstoUniformlyOn_atTop_comp_add_const_iff T₁]
 
 /-! ### The end orbit of the solutions -/
