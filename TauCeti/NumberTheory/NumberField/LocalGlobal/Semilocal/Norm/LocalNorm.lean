@@ -34,6 +34,10 @@ power.
 * `TauCeti.GlobalNumberFields.isFiniteLocalNorm_iff` and
   `TauCeti.GlobalNumberFields.isInfiniteLocalNorm_iff`: the local norm conditions as products of
   norms from the completions of `L` above the place.
+* `TauCeti.GlobalNumberFields.isInfiniteLocalNorm_of_pos`: an element positive at an infinite place
+  `w` (a condition only when `w` is real) is a local norm at `w`, and
+  `TauCeti.GlobalNumberFields.isInfiniteLocalNorm_of_isTotallyPositive`: a totally positive element
+  is a local norm at every infinite place.
 
 ## References
 
@@ -192,6 +196,29 @@ theorem isInfiniteLocalNorm_of_isComplex {w : InfinitePlace K} (hw : w.IsComplex
   mem_range_normUnits_completion_of_isComplex L hw _
 
 end Complex
+
+section Positive
+
+variable {K L} [FiniteDimensional K L]
+
+omit [NumberField K] in
+/-- **Positive elements are local norms at an infinite place.** For a finite extension `L/K`, an
+element `x ∈ Kˣ` that is positive at the infinite place `w` when `w` is real is a norm from
+`K_w ⊗[K] L`: it is an `[L : K]`-th power in `K_w`. At a complex place the hypothesis is empty;
+compare `isInfiniteLocalNorm_of_isComplex`. -/
+theorem isInfiniteLocalNorm_of_pos {w : InfinitePlace K} {x : Kˣ}
+    (hx : ∀ hw : w.IsReal, 0 < embedding_of_isReal hw (x : K)) : IsInfiniteLocalNorm K L w x :=
+  mem_range_normUnits_completion_of_pos L _ fun hw ↦ by simpa using hx hw
+
+omit [NumberField K] in
+/-- **Totally positive elements are local norms at every infinite place.** For a finite extension
+`L/K`, an element `x ∈ Kˣ` that is positive at every real place is a norm from `K_w ⊗[K] L` at
+every infinite place `w`. -/
+theorem isInfiniteLocalNorm_of_isTotallyPositive {x : Kˣ} (hx : IsTotallyPositive (x : K))
+    (w : InfinitePlace K) : IsInfiniteLocalNorm K L w x :=
+  isInfiniteLocalNorm_of_pos (isTotallyPositive_iff.1 hx w)
+
+end Positive
 
 variable {K L} [NumberField L]
 

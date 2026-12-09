@@ -62,6 +62,7 @@ element (`TauCeti.diagGL_const`).
 
 ## Main statements
 
+* `TauCeti.diagGL_coe_fin_two`: the matrix underlying `diagGL ![a, b]` is `diagonal ![a, b]`.
 * `TauCeti.diagGL_mul_mul_inv_apply`: conjugation by `diagGL t` acts on the `(i, j)` entry by
   `x ↦ tᵢ x tⱼ⁻¹`, and `TauCeti.diagGL_inv_mul_mul_apply` conjugation by its inverse.
 * `TauCeti.isUnit_apply_of_isDiag`: the diagonal entries of an invertible diagonal matrix are
@@ -122,6 +123,14 @@ def diagGL : (ι → kˣ) →* GL ι k :=
 theorem diagGL_coe (t : ι → kˣ) :
     (diagGL t : Matrix ι ι k) = Matrix.diagonal fun i => (t i : k) := by
   rfl
+
+/-- The matrix underlying `diagGL ![a, b]` is the diagonal matrix with entries `a` and `b`. -/
+theorem diagGL_coe_fin_two (a b : kˣ) :
+    (diagGL ![a, b] : Matrix (Fin 2) (Fin 2) k) = Matrix.diagonal ![(a : k), b] := by
+  rw [diagGL_coe]
+  congr 1
+  ext i
+  fin_cases i <;> simp
 
 /-- The entries of `diagGL t` vanish off the diagonal and equal `t i` on it. -/
 @[simp]

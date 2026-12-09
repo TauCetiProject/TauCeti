@@ -19,6 +19,7 @@ import Mathlib.RingTheory.Localization.Submodule
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # Full submodule lattices
@@ -114,6 +115,8 @@ of `L`.
   `Module.Basis.map_stabilizerMulEquivGL_apply` reads its matrices in the extended `K`-basis.
 * `Module.Basis.mem_stabilizer_iff_exists_map_eq_toMatrix`: an ambient automorphism stabilizes
   `L` exactly when its matrix in the extended basis comes from `GL ι R`.
+* `Module.Basis.exists_mem_stabilizer_det_eq`: every unit of `R` is the determinant of an ambient
+  automorphism stabilizing `L`.
 * `TensorProduct.rationalizationEquiv_baseChange_unitTmulEquiv`: rationalizing that
   unit-tensor lattice returns the scalar extension one started from.
 
@@ -627,22 +630,7 @@ variable {ι : Type*} [Finite ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
 instance IsFullLattice.pi (M : ∀ i, Submodule R (V i)) [∀ i, (M i).IsFullLattice A] :
     (Submodule.pi Set.univ M).IsFullLattice A where
   __ := IsLattice.of_fg A (Submodule.fg_pi fun i ↦ IsLattice.fg A (M i))
-  span_eq_top := by
-    classical
-    cases nonempty_fintype ι
-    rw [eq_top_iff]
-    intro x _
-    rw [← Finset.univ_sum_single x]
-    refine Submodule.sum_mem _ fun i _ ↦ ?_
-    have hx : x i ∈ Submodule.span A (M i : Set (V i)) := by
-      rw [_root_.Submodule.IsFullLattice.span_eq_top]
-      exact Submodule.mem_top
-    have hmap : Submodule.map (LinearMap.single A V i) (Submodule.span A (M i : Set (V i))) ≤
-        Submodule.span A (Submodule.pi Set.univ M : Set (∀ i, V i)) := by
-      rw [Submodule.map_span, Submodule.span_le]
-      rintro _ ⟨v, hv, rfl⟩
-      exact Submodule.subset_span (Submodule.le_comap_single_pi M hv)
-    exact hmap (Submodule.mem_map_of_mem hx)
+  span_eq_top := Submodule.span_pi_eq_top fun _ ↦ _root_.Submodule.IsFullLattice.span_eq_top
 
 end Pi
 
@@ -814,6 +802,20 @@ theorem _root_.Module.Basis.mem_stabilizer_iff_exists_map_eq_toMatrix (b : Basis
     rw [b.stabilizerMulEquivGL_symm_apply, hu, Matrix.toLin_toMatrix]
   rw [← LinearEquiv.toLinearMap_inj.mp h]
   exact ((b.stabilizerMulEquivGL K).symm u).property
+
+omit [Fintype ι] [DecidableEq ι] in
+/-- **Every unit is the determinant of a lattice automorphism.** For a full lattice `L` with a
+nonempty `R`-basis `b` and a unit `u` of `R`, some `K`-linear automorphism of `V` with `g L = L`
+has determinant `u`: the one whose matrix in `b` is an element of `GL ι R` of determinant `u`. -/
+theorem _root_.Module.Basis.exists_mem_stabilizer_det_eq [Finite ι] [Nonempty ι] (b : Basis ι R L)
+    (u : Rˣ) : ∃ g ∈ MulAction.stabilizer (V ≃ₗ[K] V) (L : Set V),
+      LinearMap.det (g : V →ₗ[K] V) = algebraMap R K u := by
+  classical
+  have := Fintype.ofFinite ι
+  obtain ⟨w, hw⟩ := Matrix.GeneralLinearGroup.det_surjective (n := ι) u
+  refine ⟨_, ((b.stabilizerMulEquivGL K).symm w).property, ?_⟩
+  rw [b.stabilizerMulEquivGL_symm_apply, LinearMap.det_toLin, ← RingHom.mapMatrix_apply,
+    ← RingHom.map_det, ← Matrix.GeneralLinearGroup.val_det_apply, hw]
 
 end Stabilizer
 
