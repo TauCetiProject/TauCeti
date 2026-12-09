@@ -78,62 +78,6 @@ namespace TopCat.KPresheaf
 
 variable {X : TopCat.{u}} [T2Space X]
 
-section Restriction
-
-variable {A : Type*} [Category* A] (F : KPresheaf A X)
-
-omit [T2Space X] in
-/-- Two composites of restriction maps of a K-presheaf between the same compact sets agree. -/
-private lemma map_comp_map_eq {K₁ K₂ K₃ K₄ : (Compacts X)ᵒᵖ} (f : K₁ ⟶ K₂) (g : K₂ ⟶ K₄)
-    (f' : K₁ ⟶ K₃) (g' : K₃ ⟶ K₄) : F.map f ≫ F.map g = F.map f' ≫ F.map g' :=
-  -- morphisms of compact sets are inclusions
-  (F.map_opHomOfLE_comp_map_opHomOfLE (leOfHom f.unop) (leOfHom g.unop)).trans
-    (F.map_opHomOfLE_comp_map_opHomOfLE (leOfHom f'.unop) (leOfHom g'.unop)).symm
-
-/-- The restrictions `F(Y ∩ -)` of `F`, as a functor of the compact set `Y`. -/
-private def restrictInfFunctor : (Compacts X)ᵒᵖ ⥤ KPresheaf A X where
-  obj Y := F.restrictInf Y.unop
-  map {Y Y'} f :=
-    { app K := F.map (opHomOfLE (inf_le_inf_right K.unop (leOfHom f.unop)))
-      naturality _ _ _ := map_comp_map_eq F _ _ _ _ }
-  map_id Y := by
-    ext K
-    exact F.map_id _
-  map_comp f g := by
-    ext K
-    exact F.map_comp _ _
-
-/-- The isomorphism `F(K) ≅ F(K')` of a K-presheaf for equal compact sets `K = K'`. -/
-private abbrev mapIsoOfEq {K K' : Compacts X} (h : K = K') : F.obj (op K) ≅ F.obj (op K') :=
-  F.mapIso (eqToIso (congrArg op h.symm)).symm
-
-variable [CompactSpace X]
-
-/-- The restriction of `F` to the intersections with `X` is `F`. -/
-private def restrictInfTopIso : F.restrictInf ⊤ ≅ F :=
-  NatIso.ofComponents (fun K ↦ mapIsoOfEq F (top_inf_eq K.unop))
-    fun _ ↦ map_comp_map_eq F _ _ _ _
-
-/-- The sections of `F(Y ∩ -)` over `X`, as a functor of `Y`, are those of `F`. -/
-private def restrictInfFunctorTopIso :
-    F.restrictInfFunctor ⋙ (evaluation _ _).obj (op ⊤) ≅ F :=
-  NatIso.ofComponents (fun Y ↦ mapIsoOfEq F (inf_top_eq Y.unop))
-    fun _ ↦ map_comp_map_eq F _ _ _ _
-
-/-- The values of `F(Y ∩ -)` at `M`, as a functor of `Y`, form the restriction `F(M ∩ -)`. -/
-private def restrictInfFunctorEvalIso (M : Compacts X) :
-    F.restrictInfFunctor ⋙ (evaluation _ _).obj (op M) ≅ F.restrictInf M :=
-  NatIso.ofComponents (fun Y ↦ mapIsoOfEq F (inf_comm Y.unop M))
-    fun _ ↦ map_comp_map_eq F _ _ _ _
-
-/-- The restriction `F(Y ∩ -)` is the precomposition of `F` with the binary product with `Y`. -/
-private def restrictInfIsoProd (Y : Compacts X) :
-    F.restrictInf Y ≅ (prod.functor.obj Y).op ⋙ F :=
-  NatIso.ofComponents (fun K ↦ mapIsoOfEq F (CompleteLattice.prod_eq_inf Y K.unop).symm)
-    fun _ ↦ map_comp_map_eq F _ _ _ _
-
-end Restriction
-
 section Cech
 
 variable [CompactSpace X] {C : Type u'} [Category.{v'} C] [Abelian C] [HasProducts.{u} C]
@@ -160,18 +104,27 @@ private def orderedCechAugmentation :
     total.map (HomologicalComplex.extendMap
       ((toStrictMonoCechComplex W).app (F.restrictInfFunctor.obj Y))
         ComplexShape.embeddingUpNat) (ComplexShape.up ℤ)
-  naturality _ _ f :=
-    -- both the total Čech augmentation and the restriction to strictly increasing tuples are
-    -- natural in the coefficients
-    (cechTotalComplexAugmentation_naturality_assoc W isTerminalTop _
-      (F.restrictInfFunctor.map f) _).symm.trans <|
-      (_ ≫= ((total.map_comp _ _ _).symm.trans <|
-        (congrArg (total.map · (ComplexShape.up ℤ)) <|
-          (HomologicalComplex.extendMap_comp _ _ _).symm.trans <|
-            (congrArg (HomologicalComplex.extendMap · ComplexShape.embeddingUpNat)
-              ((toStrictMonoCechComplex W).naturality _)).trans
-                (HomologicalComplex.extendMap_comp _ _ _)).trans
-          (total.map_comp _ _ _))).trans (Category.assoc _ _ _).symm
+  naturality _ _ f := by
+    -- the restriction to strictly increasing tuples is natural in the coefficients
+    have h := congrArg (fun g ↦ total.map (HomologicalComplex.extendMap g
+      ComplexShape.embeddingUpNat) (ComplexShape.up ℤ))
+        ((toStrictMonoCechComplex W).naturality (F.restrictInfFunctor.map f))
+    simp only [HomologicalComplex.extendMap_comp, total.map_comp] at h
+    rw [← cechTotalComplexFunctor_map] at h
+    -- and so is the total Čech augmentation; the objects of the two composites agree only up to
+    -- unfolding `cechTotalComplexFunctor`, which blocks `rw`, so they are combined by unification
+    exact (cechTotalComplexAugmentation_naturality_assoc W isTerminalTop _ _ _).symm.trans
+      ((_ ≫= h).trans (Category.assoc _ _ _).symm)
+
+/-- The component of the ordered Čech augmentation at `Y` is the total Čech augmentation of
+`F(Y ∩ -)` followed by restriction to the strictly increasing tuples. -/
+private lemma orderedCechAugmentation_app (Y : Compacts X) :
+    (F.orderedCechAugmentation W).app (op Y) =
+      cechTotalComplexAugmentation W isTerminalTop (F.restrictInf Y) ≫
+        total.map (HomologicalComplex.extendMap
+          ((toStrictMonoCechComplex W).app (F.restrictInf Y))
+            ComplexShape.embeddingUpNat) (ComplexShape.up ℤ) :=
+  rfl
 
 variable {F}
 
@@ -235,16 +188,16 @@ augmentation `F(Y) ⟶ Tot Čₒ(W, F(Y ∩ -))` is a quasi-isomorphism, for any
 complex of `F(Y ∩ -)` is contractible. -/
 private theorem quasiIso_orderedCechAugmentation_app [Finite ι] {Y : Compacts X} {i : ι}
     (hY : Y ≤ W i) : QuasiIso ((F.orderedCechAugmentation W).app (op Y)) := by
-  have : QuasiIso (cechAugmentation W isTerminalTop (F.restrictInfFunctor.obj (op Y))) :=
+  have : QuasiIso (cechAugmentation W isTerminalTop (F.restrictInf Y)) :=
     (quasiIso_cechAugmentation_iff_of_iso W isTerminalTop _ (F.restrictInfIsoProd Y)).2
       (quasiIso_cechAugmentation_prod_of_hom W isTerminalTop F Y (homOfLE hY))
-  have := quasiIso_cechTotalComplexAugmentation_of_quasiIso W isTerminalTop
-    (F.restrictInfFunctor.obj (op Y))
-  have := quasiIso_comp (cechTotalComplexAugmentation W isTerminalTop
-    (F.restrictInfFunctor.obj (op Y))) (total.map (HomologicalComplex.extendMap
-      ((toStrictMonoCechComplex W).app (F.restrictInfFunctor.obj (op Y)))
-        ComplexShape.embeddingUpNat) (ComplexShape.up ℤ))
-  exact this
+  have := quasiIso_cechTotalComplexAugmentation_of_quasiIso W isTerminalTop (F.restrictInf Y)
+  rw [orderedCechAugmentation_app]
+  -- the objects of the composite are those of `orderedCechAugmentation` only up to unfolding, so
+  -- both factors are named for instance search
+  exact quasiIso_comp (cechTotalComplexAugmentation W isTerminalTop (F.restrictInf Y))
+    (total.map (HomologicalComplex.extendMap ((toStrictMonoCechComplex W).app (F.restrictInf Y))
+      ComplexShape.embeddingUpNat) (ComplexShape.up ℤ))
 
 end Ordered
 
@@ -270,21 +223,24 @@ theorem quasiIso_cechTotalComplexAugmentation_of_iUnion_eq_univ (h₀ : (F.obj (
     exact acyclic_of_isZero _ (isZero_cechTotalComplexFunctor_obj W F)
   -- the mapping cones `G(Y)` of `F(Y) ⟶ Tot Čₒ(W, F(Y ∩ -))` satisfy the Mayer–Vietoris axiom
   -- and are acyclic at the compact sets contained in a member of `W`, hence everywhere
-  let G := NatTrans.mappingConeFunctor (F.orderedCechAugmentation W)
-  have hloc (i : ι) (Z : Compacts X) (hZ : Z ≤ W i) : (G.obj (op Z)).Acyclic :=
-    (quasiIso_iff_acyclic_mappingCone _).1 (quasiIso_orderedCechAugmentation_app W hZ)
+  have hloc (i : ι) (Z : Compacts X) (hZ : Z ≤ W i) :
+      ((NatTrans.mappingConeFunctor (F.orderedCechAugmentation W)).obj (op Z)).Acyclic := by
+    rw [NatTrans.mappingConeFunctor_obj]
+    exact (quasiIso_iff_acyclic_mappingCone _).1 (quasiIso_orderedCechAugmentation_app W hZ)
   have hG := (mayerVietorisProperty_iff _).1
     (mayerVietorisProperty_mappingConeFunctor_orderedCechAugmentation W
       ((mayerVietorisProperty_iff F).2 hF))
-  have hGtop : (G.obj (op ⊤)).Acyclic :=
-    acyclic_obj_of_forall_le (hloc i₀ ⊥ bot_le) hG (fun k ↦ W (e.symm k))
-      (fun k ↦ hloc (e.symm k)) ⊤ fun x _ ↦ by
-        obtain ⟨i, hx⟩ := Set.mem_iUnion.1 (hW ▸ Set.mem_univ x)
-        exact Set.mem_iUnion.2 ⟨e i, by simpa using hx⟩
+  have hGtop := acyclic_obj_of_forall_le (hloc i₀ ⊥ bot_le) hG (fun k ↦ W (e.symm k))
+    (fun k ↦ hloc (e.symm k)) ⊤ fun x _ ↦ by
+      obtain ⟨i, hx⟩ := Set.mem_iUnion.1 (hW ▸ Set.mem_univ x)
+      exact Set.mem_iUnion.2 ⟨e i, by simpa using hx⟩
+  rw [NatTrans.mappingConeFunctor_obj] at hGtop
   -- so the augmentation of `F(X ∩ -) ≅ F` is a quasi-isomorphism
+  have hφ := (quasiIso_iff_acyclic_mappingCone _).2 hGtop
+  rw [orderedCechAugmentation_app] at hφ
   have h₁ : QuasiIso (cechTotalComplexAugmentation W isTerminalTop (F.restrictInf ⊤)) :=
     (quasiIso_iff_comp_right (hφ' := quasiIso_total_map_extendMap_toStrictMonoCechComplex W
-      (F.restrictInfFunctor.obj (op ⊤))) _ _).1 ((quasiIso_iff_acyclic_mappingCone _).2 hGtop)
+      (F.restrictInf ⊤)) _ _).1 hφ
   rw [← quasiIso_iff_comp_left (F.restrictInfTopIso.hom.app (op ⊤)),
     ← cechTotalComplexAugmentation_naturality]
   infer_instance

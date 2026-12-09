@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.Embedding.Restriction.Shift
 public import TauCeti.Algebra.Homology.HomologicalComplex.Biprod
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShortExact
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 public import TauCeti.CategoryTheory.ObjectProperty.FunctorCategory.Shift
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
@@ -425,11 +426,8 @@ instance : (mayerVietorisProperty X C).IsClosedUnderExtensions :=
 
 /-- A binary product is a biproduct, an extension of its two factors. -/
 instance : (mayerVietorisProperty X C).IsClosedUnderBinaryProducts :=
-  .mk' <| by
-    rintro _ ⟨F, hF⟩
-    exact ObjectProperty.prop_of_iso _
-      (biprod.isoProd _ _ ≪≫ HasLimit.isoOfNatIso (diagramIsoPair F).symm)
-      (ObjectProperty.prop_biprod _ (hF ⟨.left⟩) (hF ⟨.right⟩))
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun _ _ h₁ h₂ ↦
+    ObjectProperty.prop_biprod _ h₁ h₂
 
 instance : (mayerVietorisProperty X C).IsClosedUnderFiniteProducts :=
   .mk'

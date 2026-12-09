@@ -21,6 +21,8 @@ an arbitrary category.
   morphism between compact neighbourhoods of `K` to the corresponding restriction map.
 * `TopCat.KPresheaf.map_opHomOfLE_comp_map_opHomOfLE` and `TopCat.KPresheaf.map_opHomOfLE_refl`:
   restriction maps compose, and restriction to the same compact set is the identity.
+* `TopCat.KPresheaf.map_comp_map_eq_map_comp_map`: any two composites of restriction maps between
+  the same compact sets agree.
 -/
 
 public section
@@ -49,6 +51,12 @@ theorem map_opHomOfLE_comp_map_opHomOfLE {K L M : Compacts X} (h : L ≤ K) (h' 
 @[elementwise]
 theorem map_opHomOfLE_refl (K : Compacts X) : F.map (opHomOfLE (le_refl K)) = 𝟙 _ := by
   rw [Subsingleton.elim (opHomOfLE (le_refl K)) (𝟙 (op K)), F.map_id]
+
+/-- Two composites of restriction maps of a K-presheaf between the same compact sets agree, since
+morphisms of compact sets are inclusions. -/
+theorem map_comp_map_eq_map_comp_map {K₁ K₂ K₃ K₄ : (Compacts X)ᵒᵖ} (f : K₁ ⟶ K₂) (g : K₂ ⟶ K₄)
+    (f' : K₁ ⟶ K₃) (g' : K₃ ⟶ K₄) : F.map f ≫ F.map g = F.map f' ≫ F.map g' := by
+  rw [← F.map_comp, ← F.map_comp, Subsingleton.elim (f ≫ g) (f' ≫ g')]
 
 variable [T2Space X]
 

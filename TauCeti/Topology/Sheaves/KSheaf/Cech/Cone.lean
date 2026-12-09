@@ -50,6 +50,9 @@ mapping cone, the Čech cone along `W` at `Y`, is acyclic.
 
 * `TopCat.KPresheaf.restrictInf F M`: the restriction `K ↦ F(M ∩ K)` of `F` to the intersections
   with `M`, with the restriction maps `TopCat.KPresheaf.infRestriction F M : F ⟶ F(M ∩ -)`.
+* `TopCat.KPresheaf.restrictInfFunctor F`: the restrictions `F(Y ∩ -)` as a functor of `Y`, with
+  the identifications `F(X ∩ -) ≅ F` (`TopCat.KPresheaf.restrictInfTopIso`) and
+  `F(Y ∩ -) ≅ F(Y × -)` (`TopCat.KPresheaf.restrictInfIsoProd`).
 * `TopCat.KPresheaf.cechCone F W`: the iterated mapping cone of the restrictions of `F` to the
   members of a finite family `W` of compact sets.
 
@@ -126,6 +129,57 @@ def infRestriction : F ⟶ F.restrictInf M where
 theorem infRestriction_app (K : (Compacts X)ᵒᵖ) :
     (F.infRestriction M).app K = F.map (opHomOfLE (inf_le_right : M ⊓ K.unop ≤ K.unop)) :=
   (rfl)
+
+/-- The restrictions `F(Y ∩ -)` of `F`, as a functor of the compact set `Y`. -/
+@[expose, simps obj map_app]
+def restrictInfFunctor : (Compacts X)ᵒᵖ ⥤ KPresheaf A X where
+  obj Y := F.restrictInf Y.unop
+  map {Y Y'} f :=
+    { app K := F.map (opHomOfLE (inf_le_inf_right K.unop (leOfHom f.unop)))
+      naturality _ _ _ := F.map_comp_map_eq_map_comp_map _ _ _ _ }
+  map_id Y := by
+    ext K
+    exact F.map_id _
+  map_comp f g := by
+    ext K
+    exact F.map_comp _ _
+
+section CompactSpace
+
+variable [CompactSpace X]
+
+/-- The restriction of `F` to the intersections with `X` is `F`. -/
+@[expose, simps!]
+def restrictInfTopIso : F.restrictInf ⊤ ≅ F :=
+  NatIso.ofComponents
+    (fun K ↦ F.mapIso (eqToIso (congrArg op (top_inf_eq K.unop).symm)).symm)
+    fun _ ↦ F.map_comp_map_eq_map_comp_map _ _ _ _
+
+/-- The sections of `F(Y ∩ -)` over `X`, as a functor of `Y`, are those of `F`. -/
+@[expose, simps!]
+def restrictInfFunctorTopIso :
+    F.restrictInfFunctor ⋙ (evaluation _ _).obj (op ⊤) ≅ F :=
+  NatIso.ofComponents
+    (fun Y ↦ F.mapIso (eqToIso (congrArg op (inf_top_eq Y.unop).symm)).symm)
+    fun _ ↦ F.map_comp_map_eq_map_comp_map _ _ _ _
+
+/-- The restriction `F(Y ∩ -)` is the precomposition of `F` with the binary product with `Y`. -/
+@[expose, simps!]
+def restrictInfIsoProd (Y : Compacts X) :
+    F.restrictInf Y ≅ (prod.functor.obj Y).op ⋙ F :=
+  NatIso.ofComponents
+    (fun K ↦ F.mapIso (eqToIso (congrArg op (CompleteLattice.prod_eq_inf Y K.unop))).symm)
+    fun _ ↦ F.map_comp_map_eq_map_comp_map _ _ _ _
+
+end CompactSpace
+
+/-- The values of `F(Y ∩ -)` at `M`, as a functor of `Y`, form the restriction `F(M ∩ -)`. -/
+@[expose, simps!]
+def restrictInfFunctorEvalIso :
+    F.restrictInfFunctor ⋙ (evaluation _ _).obj (op M) ≅ F.restrictInf M :=
+  NatIso.ofComponents
+    (fun Y ↦ F.mapIso (eqToIso (congrArg op (inf_comm Y.unop M).symm)).symm)
+    fun _ ↦ F.map_comp_map_eq_map_comp_map _ _ _ _
 
 end Restriction
 

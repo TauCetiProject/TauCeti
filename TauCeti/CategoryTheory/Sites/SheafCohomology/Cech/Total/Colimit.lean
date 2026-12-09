@@ -277,10 +277,15 @@ theorem homologyIsoCechHypercohomology_hom
   -- the inverse of the identification of `Hⁿ(P(T))` with the colimit of the constant diagram is
   -- the insertion at `j`, whose composite with the induced map of colimits is the component at
   -- `j`
-  (Category.id_comp _).symm.trans <| (Category.assoc _ _ _).symm.trans <|
-    (colimit.isoColimitCocone_ι_inv
-      ⟨_, isColimitConstCocone J ((P.obj (op T)).homology n)⟩ j =≫ _).trans
-        (HasColimit.ι_isoOfNatIso_hom _ j)
+  by
+  have hι := colimit.isoColimitCocone_ι_inv
+    ⟨_, isColimitConstCocone J ((P.obj (op T)).homology n)⟩ j
+  rw [constCocone_ι, NatTrans.id_app, Category.id_comp] at hι
+  -- the codomain `(cechHypercohomology A E hE n).obj P` of the identification is the colimit
+  -- only after unfolding, so the composite is split and closed by unification, not by `rw`
+  refine (Iso.trans_hom _ _).trans ?_
+  rw [Iso.symm_hom, hι]
+  exact HasColimit.ι_isoOfNatIso_hom _ j
 
 end Augmentation
 
