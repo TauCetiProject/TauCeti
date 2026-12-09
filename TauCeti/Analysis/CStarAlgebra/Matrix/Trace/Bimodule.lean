@@ -94,6 +94,25 @@ theorem minTensorNorm_eq_norm_normalizedTraceBimoduleEquiv
     (Φ := (normalizedTraceBimoduleEquiv n).toNonUnitalStarAlgHom)
     (normalizedTraceBimoduleEquiv n).bijective t
 
+omit [DecidableEq n] in
+/-- The normalized trace's tensor functional is contractive for the minimal C⋆-norm. -/
+theorem norm_normalizedTrace_gnsTensorFunctional_le
+    (t : CStarMatrix n n ℂ ⊗[ℂ] (CStarMatrix n n ℂ)ᵐᵒᵖ) :
+    ‖(normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).gnsTensorFunctional t‖ ≤
+      TauCeti.minTensorNorm (CStarMatrix n n ℂ) (CStarMatrix n n ℂ)ᵐᵒᵖ t := by
+  classical
+  let f := (normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ)
+  have hsq : ‖f.gnsVector‖ ^ 2 ≤ 1 := by
+    rw [f.norm_gnsVector_sq_eq_opNorm]
+    exact opNorm_normalizedTrace_le n
+  have hΩ : ‖f.gnsVector‖ ≤ 1 := by nlinarith [norm_nonneg f.gnsVector]
+  rw [minTensorNorm_eq_norm_normalizedTraceBimoduleEquiv, f.gnsTensorFunctional_eq_inner
+    normalizedTrace_mul_comm, ← normalizedTraceBimoduleEquiv_apply]
+  refine (norm_inner_le_norm _ _).trans ?_
+  exact (mul_le_mul hΩ ((ContinuousLinearMap.le_opNorm _ _).trans
+    (mul_le_of_le_one_right (norm_nonneg _) hΩ)) (norm_nonneg _) zero_le_one).trans_eq
+    (one_mul _)
+
 /-- The vector functional of the bimodule identification at the GNS vector `Ω = [1]` is
 `x ⊗ yᵒᵖ ↦ tr_k(x y)`. -/
 theorem normalizedTrace_mul_eq_inner_normalizedTraceBimoduleEquiv (x y : CStarMatrix n n ℂ) :
