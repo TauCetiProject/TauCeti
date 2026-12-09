@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic
 public import TauCeti.Analysis.PDE.Regularity.Interior.Localization
+public import TauCeti.Analysis.Sobolev.Wkp.Restriction
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.PDE.Ellipticity.Extension
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
@@ -83,6 +84,8 @@ by induction on `m`, with two changes.
 * `TauCeti.PDE.exists_isWeakSolutionDirichlet_ae_eq_on_of_inter_eq`: near a compact set, a
   solution vanishing on a flat part of the boundary agrees with a solution of a Dirichlet problem
   on the whole flat domain.
+* `TauCeti.PDE.value_restrictL_eq_value_restrictL_of_eqOn_one`: conversely, a Sobolev function on
+  the whole flat domain whose value is `ψ u` extended by zero restricts to `u` where `ψ = 1`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_mapsTo`: local `H²`
   regularity near a part of the boundary along which `Ω` agrees with a domain invariant under
   the translations parallel to a hyperplane.
@@ -315,16 +318,16 @@ private theorem exists_wkp_value_ae_eq_indicator_of_bddDerivOn (hν : ν ≠ 0)
 omit [DecidableEq ι] in
 /-- **Back from the whole flat domain.** Let `Ω₁ ⊆ Ω ∩ H` and let `w ∈ W^{k,2}(H)` agree almost
 everywhere with `ψ u` on `Ω₁` and with `0` off `Ω₁`. If `Ω ∩ V ⊆ Ω₁` and `ψ = 1` on `V`, then the
-restriction of `u` to `Ω ∩ V` is the value of an element of `W^{k,2}(Ω ∩ V)`. -/
-private theorem exists_value_eq_value_restrictL_of_eqOn_one {Ω₁ : Opens (EuclideanSpace ℝ ι)}
+restriction of `w` to `Ω ∩ V` has the value of the restriction of `u`. -/
+theorem value_restrictL_eq_value_restrictL_of_eqOn_one {Ω₁ : Opens (EuclideanSpace ℝ ι)}
     (hΩ₁ : Ω₁ ≤ Omega) (hΩ₁H : Ω₁ ≤ H) (hVΩ₁ : Omega ⊓ V ≤ Ω₁) {ψ : EuclideanSpace ℝ ι → ℝ}
     (hψV : ∀ x ∈ V, ψ x = 1) {u : W1p mu Omega 2} {k : ℕ} {w : Wkp mu H 2 k}
     (hw : ∀ᵐ x ∂mu.restrict H, Wkp.value k w x = (Ω₁ : Set (EuclideanSpace ℝ ι)).indicator
       (fun y => ψ y * W1p.value (W1p.restrictL hΩ₁ u) y) x) :
-    ∃ W : Wkp mu (Omega ⊓ V) 2 k,
-      Wkp.value k W = W1p.value (W1p.restrictL (inf_le_left : Omega ⊓ V ≤ Omega) u) := by
+    Wkp.value k (Wkp.restrictL (hVΩ₁.trans hΩ₁H) k w) =
+      W1p.value (W1p.restrictL (inf_le_left : Omega ⊓ V ≤ Omega) u) := by
   have hVH : Omega ⊓ V ≤ H := hVΩ₁.trans hΩ₁H
-  refine ⟨Wkp.restrictL hVH k w, Lp.ext ?_⟩
+  refine Lp.ext ?_
   filter_upwards [Wkp.value_restrictL_ae hVH k w,
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVH) hw,
     ae_restrict_of_ae_restrict_of_subset (SetLike.coe_subset_coe.mpr hVΩ₁)
@@ -400,9 +403,9 @@ private theorem exists_value_eq_value_restrictL_of_bddDerivOn (hν : ν ≠ 0)
     obtain ⟨W3, hW3⟩ := exists_wkp_value_ae_eq_indicator_of_bddDerivOn hν hHc hH ha hK hM
       hΩ₁H (m + 1) hbd hu₁ hψ hψc (fun x hx => ⟨(hΩH x (hWU' (hψs hx.1))).2 hx.2, hψs hx.1⟩) hN _ _
       (hU2 ▸ hmem)
-    exact exists_value_eq_value_restrictL_of_eqOn_one hΩ₁ hΩ₁H
+    exact ⟨_, value_restrictL_eq_value_restrictL_of_eqOn_one hΩ₁ hΩ₁H
       (fun x hx => ⟨hx.1, subset_closure.trans hVW hx.2⟩)
-      (fun x hx => interior_subset (hψ1 (subset_closure hx))) (hU2 ▸ hW3)
+      (fun x hx => interior_subset (hψ1 (subset_closure hx))) (hU2 ▸ hW3)⟩
 
 /-- **Local `H^{m+2}` regularity near a flat part of the boundary.** Let `ν ≠ 0`, and let `H` be a
 convex open set mapped into itself by every translation orthogonal to `ν`, as a half-space

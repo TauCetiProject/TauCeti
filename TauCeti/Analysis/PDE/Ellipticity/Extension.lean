@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
+import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Topology.Algebra.Support
 
@@ -69,6 +70,13 @@ subsolution on `Ω` to its zero extension on the whole space.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_contDiff_eqOn_inter`: the same for a field with entries
   of class `Cᵏ` near `C`, giving a field with entries of class `Cᵏ` whose derivatives of every
   order at most `k` are bounded.
+* `TauCeti.PDE.exists_lipschitzWith_contDiff_smul_add_one_sub_smul`: blending a field with entries
+  of class `Cᵏ` on `U` with a constant matrix by a cutoff supported in `U` gives entries of class
+  `Cᵏ` on the whole space with bounded derivatives and bounded Lipschitz bilinear forms.
+* `TauCeti.PDE.norm_iteratedFDeriv_smul_add_one_sub_smul_le`: if the field is uniformly elliptic
+  with Lipschitz bilinear forms and entries of class `C^{m+1}` whose derivatives are bounded by
+  multiples of `λ`, then so are those of `χ a + (1 - χ) λ I`, with a factor depending only on `m`,
+  the cutoff and the bounds, not on the field.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lipschitzWith_eqOn`: near a compact subset of `Ω`, a
   locally Lipschitz uniformly elliptic field agrees with a Lipschitz uniformly elliptic field on
   the whole space.
@@ -344,7 +352,7 @@ theorem UniformlyEllipticOn.exists_lipschitzWith_eqOn [DecidableEq ι] {lam Lam 
 `k ≠ 0`, the entries of `a` are of class `Cᵏ` on an open `U` and `χ` is smooth with compact support
 in `U`, then `χ a + (1 - χ) c` has entries of class `Cᵏ` whose derivatives of every order at most
 `k` are bounded, and its bilinear forms are bounded and Lipschitz, for every constant matrix `c`. -/
-private theorem exists_lipschitzWith_contDiff_smul_add_one_sub_smul {k : ℕ} (hk : k ≠ 0)
+theorem exists_lipschitzWith_contDiff_smul_add_one_sub_smul {k : ℕ} (hk : k ≠ 0)
     {U : Opens (EuclideanSpace ℝ ι)} (hsmooth : ∀ i j, ContDiffOn ℝ k (fun x => a x i j) U)
     {χ : EuclideanSpace ℝ ι → ℝ} (hχ : ContDiff ℝ ∞ χ) (hχc : HasCompactSupport χ)
     (hχs : tsupport χ ⊆ U) (c : Matrix ι ι ℝ) :
@@ -414,6 +422,136 @@ theorem UniformlyEllipticOn.exists_contDiff_eqOn_inter [DecidableEq ι] {lam Lam
     exists_lipschitzWith_contDiff_smul_add_one_sub_smul hk hsmooth hχ hχc hχs (lam • 1)
   exact ⟨_, K, M, W, hCW, hWU, hT, hsm, hK, hbd, hM, fun x hx => by
     simp only [hW1 x hx, one_smul, sub_self, zero_smul, add_zero]⟩
+
+/-- **The Leibniz bound for a cutoff.** Let `s` be open, let `χ` be smooth with derivatives of
+order at most `m + 1` bounded by `N`, let `g` be of class `C^{m+1}` on `s` with derivatives of order
+at most `m + 1` bounded by `B ≥ 0` there, and let `tsupport χ ∩ T ⊆ s`. At every point of `T` the
+product `χ g` is of class `Cˡ` for `l ≤ m + 1`, with `‖Dˡ(χ g)‖ ≤ 2 ^ l N B`. -/
+private theorem contDiffAt_and_norm_iteratedFDeriv_mul_le_of_tsupport {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {s T : Set X} (hs : IsOpen s) {χ g : X → ℝ}
+    (hχ : ContDiff ℝ ∞ χ) (hχs : tsupport χ ∩ T ⊆ s) {m : ℕ} {N B : ℝ}
+    (hN : ∀ l ≤ m + 1, ∀ x, ‖iteratedFDeriv ℝ l χ x‖ ≤ N) (hg : ContDiffOn ℝ (m + 1) g s)
+    (hgB : ∀ r ≤ m + 1, ∀ y ∈ s, ‖iteratedFDeriv ℝ r g y‖ ≤ B) (hB : 0 ≤ B) {l : ℕ}
+    (hl : l ≤ m + 1) {x : X} (hx : x ∈ T) :
+    ContDiffAt ℝ l (fun y => χ y * g y) x ∧
+      ‖iteratedFDeriv ℝ l (fun y => χ y * g y) x‖ ≤ 2 ^ l * N * B := by
+  have hN₀ : 0 ≤ N := (norm_nonneg _).trans (hN 0 (Nat.zero_le _) x)
+  by_cases hxs : x ∈ tsupport χ
+  · have hxs' : x ∈ s := hχs ⟨hxs, hx⟩
+    have hχs' : ContDiffOn ℝ (m + 1) χ s := (hχ.of_le (by exact_mod_cast le_top)).contDiffOn
+    refine ⟨(hχs'.mul hg).contDiffAt (hs.mem_nhds hxs') |>.of_le (by exact_mod_cast hl), ?_⟩
+    rw [← iteratedFDerivWithin_of_isOpen l hs hxs']
+    refine (norm_iteratedFDerivWithin_mul_le hχs' hg hs.uniqueDiffOn hxs'
+      (by exact_mod_cast hl)).trans ?_
+    calc ∑ r ∈ Finset.range (l + 1), (l.choose r : ℝ) * ‖iteratedFDerivWithin ℝ r χ s x‖ *
+          ‖iteratedFDerivWithin ℝ (l - r) g s x‖
+        ≤ ∑ r ∈ Finset.range (l + 1), (l.choose r : ℝ) * N * B := by
+          refine Finset.sum_le_sum fun r hr => ?_
+          have hrl : r ≤ l := Nat.lt_succ_iff.1 (Finset.mem_range.1 hr)
+          rw [iteratedFDerivWithin_of_isOpen r hs hxs',
+            iteratedFDerivWithin_of_isOpen (l - r) hs hxs']
+          gcongr
+          · exact hN r (hrl.trans hl) x
+          · exact hgB (l - r) ((Nat.sub_le l r).trans hl) x hxs'
+      _ = 2 ^ l * N * B := by
+          have h2 := congrArg (Nat.cast (R := ℝ)) (Nat.sum_range_choose l)
+          push_cast at h2
+          rw [← Finset.sum_mul, ← Finset.sum_mul, h2]
+  · -- Off the support of `χ`, the product vanishes near `x`.
+    have h0 : (fun y => χ y * g y) =ᶠ[nhds x] fun _ => 0 := by
+      filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hxs] with y hy
+      simp [hy]
+    refine ⟨(contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq h0, ?_⟩
+    rw [(h0.iteratedFDeriv ℝ l).eq_of_nhds]
+    rcases l with _ | l
+    · simp only [norm_iteratedFDeriv_zero, norm_zero]
+      positivity
+    · rw [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero l), Pi.zero_apply, norm_zero]
+      positivity
+
+/-- The entries of a uniformly elliptic field shifted by a constant `c` with `|c| ≤ λ`: if
+`Λ ≤ M λ`, the field is `K`-Lipschitz with `K ≤ M λ` and its derivatives of orders `2` to
+`m + 1` are bounded by `M λ` on the open set `s`, then the derivatives of `aᵢⱼ - c` of every order
+`r ≤ m + 1` are bounded by `(M + 1) λ` there. -/
+private theorem norm_iteratedFDeriv_apply_apply_sub_le [DecidableEq ι] {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {s : Set X} (hs : IsOpen s) {a : X → Matrix ι ι ℝ}
+    {lam Lam M c : ℝ} {K : ℝ≥0} {m : ℕ} (ha : UniformlyEllipticOn s a lam Lam)
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s)
+    (hsmooth : ∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) s) (hΛ : Lam ≤ M * lam)
+    (hKM : (K : ℝ) ≤ M * lam)
+    (hbd : ∀ i j l, 2 ≤ l → l ≤ m + 1 → ∀ x ∈ s,
+      ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ M * lam)
+    (hc : |c| ≤ lam) (i j : ι) {r : ℕ} (hr : r ≤ m + 1) {y : X} (hy : y ∈ s) :
+    ‖iteratedFDeriv ℝ r (fun y => a y i j - c) y‖ ≤ (M + 1) * lam := by
+  have hlam := ha.pos
+  rcases r with _ | r
+  · rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs]
+    calc |a y i j - c| ≤ |a y i j| + |c| := abs_sub _ _
+      _ ≤ Lam + lam := add_le_add (ha.abs_apply_le hy i j) hc
+      _ = Lam + 1 * lam := by ring
+      _ ≤ (M + 1) * lam := by rw [add_mul]; exact add_le_add hΛ le_rfl
+  · -- A constant shift does not change the derivatives of positive order.
+    have h := iteratedFDeriv_add_apply (𝕜 := ℝ) (i := r + 1) (x := y)
+      (f := fun y => a y i j) (g := fun _ => -c)
+      ((hsmooth i j).contDiffAt (hs.mem_nhds hy) |>.of_le (by exact_mod_cast hr))
+      contDiffAt_const
+    rw [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero r), Pi.zero_apply, add_zero] at h
+    rw [show (fun y => a y i j - c) = (fun y => a y i j) + fun _ => -c from
+      funext fun y => sub_eq_add_neg _ _, h]
+    exact (ha.norm_iteratedFDeriv_apply_apply_le_max hs hK hbd i j hr hy).trans
+      (max_le (max_le (by linarith) (by linarith)) (by linarith))
+
+/-- **Derivative bounds for a field blended with `λ I` by a cutoff.** Let `s` be open, let `a`
+be uniformly elliptic on `s` with constants `λ ≤ Λ`, with `x ↦ a(x)` `K`-Lipschitz on `s` as a
+bilinear form and with entries of class `C^{m+1}` on `s`, and suppose that `Λ ≤ M λ`, `K ≤ M λ`
+and `‖Dˡ aⁱʲ‖ ≤ M λ` on `s` for `2 ≤ l ≤ m + 1`. Let `χ` be smooth with values in `[0, 1]` and
+`‖Dˡ χ‖ ≤ N` for `l ≤ m + 1`, and let `T` be a set with `tsupport χ ∩ T ⊆ s`. Then the entries of
+`χ a + (1 - χ) λ I` have their derivatives of every order `l ≤ m + 1` bounded on `T` by
+`(2 ^ (m + 1) N (M + 1) + 1) λ`. The bound is linear in `λ` and otherwise depends only on `m`,
+`N` and `M`, not on the field. -/
+theorem norm_iteratedFDeriv_smul_add_one_sub_smul_le [DecidableEq ι] {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℝ X] {s T : Set X} (hs : IsOpen s) {χ : X → ℝ}
+    (hχ : ContDiff ℝ ∞ χ) (hχs : tsupport χ ∩ T ⊆ s) {m : ℕ} {N : ℝ}
+    (hN : ∀ l ≤ m + 1, ∀ x, ‖iteratedFDeriv ℝ l χ x‖ ≤ N) {a : X → Matrix ι ι ℝ}
+    {lam Lam M : ℝ} {K : ℝ≥0} (ha : UniformlyEllipticOn s a lam Lam)
+    (hK : LipschitzOnWith K (fun x => matrixBilinearForm (a x)) s)
+    (hsmooth : ∀ i j, ContDiffOn ℝ (m + 1) (fun x => a x i j) s) (hΛ : Lam ≤ M * lam)
+    (hKM : (K : ℝ) ≤ M * lam)
+    (hbd : ∀ i j l, 2 ≤ l → l ≤ m + 1 → ∀ x ∈ s,
+      ‖iteratedFDeriv ℝ l (fun y => a y i j) x‖ ≤ M * lam)
+    (i j : ι) {l : ℕ} (hl : l ≤ m + 1) {x : X} (hx : x ∈ T) :
+    ‖iteratedFDeriv ℝ l (fun y => (χ y • a y + (1 - χ y) • (lam • 1 : Matrix ι ι ℝ)) i j) x‖ ≤
+      (2 ^ (m + 1) * N * (M + 1) + 1) * lam := by
+  have hlam := ha.pos
+  have hM : 0 ≤ M + 1 := by nlinarith [ha.le]
+  have hN₀ : 0 ≤ N := (norm_nonneg _).trans (hN 0 (Nat.zero_le _) x)
+  -- The entry is `χ (aᵢⱼ - c) + c` for the entry `c` of `λ I`, with `|c| ≤ λ`.
+  set c : ℝ := (lam • (1 : Matrix ι ι ℝ)) i j
+  have hc : |c| ≤ lam := by
+    simp only [c, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul]
+    split_ifs <;> simp [abs_of_pos hlam, hlam.le]
+  have hfg : (fun y => (χ y • a y + (1 - χ y) • (lam • 1 : Matrix ι ι ℝ)) i j) =
+      (fun y => χ y * (a y i j - c)) + fun _ => c := by
+    funext y
+    simp only [c, Pi.add_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
+    ring
+  obtain ⟨hχgx, hχg⟩ := contDiffAt_and_norm_iteratedFDeriv_mul_le_of_tsupport hs hχ hχs hN
+    ((hsmooth i j).sub contDiffOn_const)
+    (fun r hr y hy => norm_iteratedFDeriv_apply_apply_sub_le hs ha hK hsmooth hΛ hKM hbd hc i j hr
+      hy) (by positivity) hl hx
+  -- The constant `c` contributes only at order `0`.
+  have hconst : ‖iteratedFDeriv ℝ l (fun _ : X => c) x‖ ≤ lam := by
+    rcases l with _ | l
+    · rw [norm_iteratedFDeriv_zero, Real.norm_eq_abs]
+      exact hc
+    · rw [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero l), Pi.zero_apply, norm_zero]
+      exact hlam.le
+  rw [hfg, iteratedFDeriv_add_apply hχgx contDiffAt_const]
+  refine (norm_add_le _ _).trans ((add_le_add hχg hconst).trans ?_)
+  have h2 : (2 : ℝ) ^ l * N * ((M + 1) * lam) ≤ 2 ^ (m + 1) * N * ((M + 1) * lam) := by
+    gcongr
+    · norm_num
+  nlinarith
 
 /-- **Extending a measurable uniformly elliptic field by `λ I`.** A field `a`, measurable and
 uniformly elliptic on `Ω` with constants `λ, Λ`, agrees on `Ω` with a field that is measurable and
