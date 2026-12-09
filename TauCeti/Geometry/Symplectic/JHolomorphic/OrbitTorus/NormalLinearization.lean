@@ -46,13 +46,13 @@ embedded curve, which is built from the normal class of the linearization on a l
 
 Consequently the twisted kernels of the normal linearization are those of the vertical operator
 (`exists_normalCauchyRiemannLinearization_eq_zero_iff_exists_orbitTorusVerticalOperator_eq_zero`).
-For a plane fibre, a twisted lift whose vertical part is nonzero and whose normal linearization
-vanishes everywhere exists exactly when `ε₁ = 1` and `det (ε₂ - P ^ n) = 0`, where `P` is the
-linearized return map
-(`TauCeti.exists_ne_zero_normalCauchyRiemannLinearization_eq_zero_iff_of_finrank_eq_two`), and the
-normal linearization has no nonzero twisted kernel on a cover of degree `n` along the orbit, for all
-four sign characters, exactly when `det (1 - P ^ (2 n)) ≠ 0`
-(`TauCeti.forall_eq_zero_of_normalCauchyRiemannLinearization_eq_zero_iff_of_finrank_eq_two`).
+For a finite-dimensional fibre, a twisted lift whose vertical part is nonzero and whose normal
+linearization vanishes everywhere exists exactly when `ε₁ = 1` and `det (ε₂ - P ^ n) = 0`, where
+`P` is the linearized return map
+(`TauCeti.exists_ne_zero_normalCauchyRiemannLinearization_eq_zero_iff`), and the normal
+linearization has no nonzero twisted kernel on a cover of degree `n` along the orbit, for all four
+sign characters, exactly when `det (1 - P ^ (2 n)) ≠ 0`
+(`TauCeti.forall_eq_zero_of_normalCauchyRiemannLinearization_eq_zero_iff`).
 
 ## References
 
@@ -219,16 +219,16 @@ theorem
 
 variable [FiniteDimensional ℝ V] {σ : V →L[ℝ] V →L[ℝ] ℝ} {P : V →L[ℝ] V} {ℓ d ε₁ ε₂ : ℝ}
 
-/-- **Twisted kernels of the normal linearization of an orbit torus of a surface map.** Let `V`
-be a real plane, and let the structures `K(t) = K(t, y₀)` along the orbit form a `C²` path of
-complex structures preserving an antisymmetric form `σ` which tames `K(0)`, and let the return map
-`P` preserve `σ` and satisfy the seam identity `P K(t + d) = K(t) P`, with `d > 0`. On the cover
-with deck group spanned by `(k ℓ, 0)` and `(a ℓ, n d)`, `k, n ≥ 1`, there is a `C²` lift whose
-vertical part is nonzero, twisted by `ε₁` along `(k ℓ, 0)` and by `ε₂` along `(a ℓ, n d)` through
-`P`, and on which the normal linearization of the orbit torus vanishes everywhere, exactly when
-`ε₁ = 1` and `det (ε₂ - P ^ n) = 0`. -/
-theorem exists_ne_zero_normalCauchyRiemannLinearization_eq_zero_iff_of_finrank_eq_two
-    (hV : Module.finrank ℝ V = 2) (hK2 : ContDiff ℝ 2 fun t => K t y₀)
+/-- **Twisted kernels of the normal linearization of an orbit torus.** Let `V` be a
+finite-dimensional real vector space, and let the structures `K(t) = K(t, y₀)` along the orbit form
+a `C²` path of complex structures preserving an antisymmetric form `σ` which tames `K(0)`, and let
+the return map `P` preserve `σ` and satisfy the seam identity `P K(t + d) = K(t) P`, with `d > 0`.
+On the cover with deck group spanned by `(k ℓ, 0)` and `(a ℓ, n d)`, `k, n ≥ 1`, there is a `C²`
+lift whose vertical part is nonzero, twisted by `ε₁` along `(k ℓ, 0)` and by `ε₂` along `(a ℓ, n d)`
+through `P`, and on which the normal linearization of the orbit torus vanishes everywhere, exactly
+when `ε₁ = 1` and `det (ε₂ - P ^ n) = 0`. -/
+theorem exists_ne_zero_normalCauchyRiemannLinearization_eq_zero_iff
+    (hK2 : ContDiff ℝ 2 fun t => K t y₀)
     (hKsq : ∀ t x, K t y₀ (K t y₀ x) = -x) (hσ : ∀ x y, σ x y = -σ y x)
     (hσK : ∀ t x y, σ (K t y₀ x) (K t y₀ y) = σ x y)
     (htame : ∀ x, x ≠ 0 → 0 < σ x (K 0 y₀ x)) (hPσ : ∀ x y, σ (P x) (P y) = σ x y)
@@ -241,22 +241,22 @@ theorem exists_ne_zero_normalCauchyRiemannLinearization_eq_zero_iff_of_finrank_e
         (fun p : (ℝ × ℝ) × V => ((-snd ℝ ℝ ℝ).prod (fst ℝ ℝ ℝ)).prodMap (K p.1.2 p.2))
         (fun z => (z, y₀)) ξ z = 0) ↔
       ε₁ = 1 ∧ LinearMap.det ((ε₂ • 1 - P ^ n : V →L[ℝ] V) : V →ₗ[ℝ] V) = 0 := by
-  rw [← exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff_of_finrank_eq_two hV hK2 hKsq hσ
-    hσK htame hPσ hPK hℓ hd hε₁ hε₂ hk hn a]
+  rw [← exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff hK2 hKsq hσ hσK htame hPσ hPK hℓ hd
+    hε₁ hε₂ hk hn a]
   have h :=
     exists_normalCauchyRiemannLinearization_eq_zero_iff_exists_orbitTorusVerticalOperator_eq_zero
       hKsq fun v => v ≠ 0 ∧ (∀ s t, v (s + k * ℓ, t) = ε₁ • v (s, t)) ∧
         ∀ s t, (P ^ n) (v (s + a * ℓ, t + n * d)) = ε₂ • v (s, t)
   simpa only [and_assoc] using h
 
-/-- **Nondegeneracy of the normal linearization of an orbit torus of a surface map through twice
-the period.** Under the hypotheses of
-`TauCeti.exists_ne_zero_normalCauchyRiemannLinearization_eq_zero_iff_of_finrank_eq_two`, every
-`C²` lift whose vertical part is twisted by one of the four real sign characters of the cover with
-deck group spanned by `(k ℓ, 0)` and `(a ℓ, n d)`, and on which the normal linearization of the
-orbit torus vanishes everywhere, has zero vertical part, exactly when `det (1 - P ^ (2 n)) ≠ 0`. -/
-theorem forall_eq_zero_of_normalCauchyRiemannLinearization_eq_zero_iff_of_finrank_eq_two
-    (hV : Module.finrank ℝ V = 2) (hK2 : ContDiff ℝ 2 fun t => K t y₀)
+/-- **Nondegeneracy of the normal linearization of an orbit torus through twice the period.**
+Under the hypotheses of `TauCeti.exists_ne_zero_normalCauchyRiemannLinearization_eq_zero_iff`,
+every `C²` lift whose vertical part is twisted by one of the four real sign characters of the cover
+with deck group spanned by `(k ℓ, 0)` and `(a ℓ, n d)`, and on which the normal linearization of
+the orbit torus vanishes everywhere, has zero vertical part, exactly when
+`det (1 - P ^ (2 n)) ≠ 0`. -/
+theorem forall_eq_zero_of_normalCauchyRiemannLinearization_eq_zero_iff
+    (hK2 : ContDiff ℝ 2 fun t => K t y₀)
     (hKsq : ∀ t x, K t y₀ (K t y₀ x) = -x) (hσ : ∀ x y, σ x y = -σ y x)
     (hσK : ∀ t x y, σ (K t y₀ x) (K t y₀ y) = σ x y)
     (htame : ∀ x, x ≠ 0 → 0 < σ x (K 0 y₀ x)) (hPσ : ∀ x y, σ (P x) (P y) = σ x y)
@@ -269,8 +269,8 @@ theorem forall_eq_zero_of_normalCauchyRiemannLinearization_eq_zero_iff_of_finran
         (fun p : (ℝ × ℝ) × V => ((-snd ℝ ℝ ℝ).prod (fst ℝ ℝ ℝ)).prodMap (K p.1.2 p.2))
         (fun z => (z, y₀)) ξ z = 0) → (fun z => (ξ z).2) = 0) ↔
       LinearMap.det ((1 - P ^ (2 * n) : V →L[ℝ] V) : V →ₗ[ℝ] V) ≠ 0 := by
-  rw [← forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff_of_finrank_eq_two hV hK2 hKsq
-    hσ hσK htame hPσ hPK hℓ hd hk hn a]
+  rw [← forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff hK2 hKsq hσ hσK htame hPσ hPK hℓ
+    hd hk hn a]
   refine forall₂_congr fun ε₁ ε₂ => forall₂_congr fun _ _ => ?_
   have h :=
     exists_normalCauchyRiemannLinearization_eq_zero_iff_exists_orbitTorusVerticalOperator_eq_zero

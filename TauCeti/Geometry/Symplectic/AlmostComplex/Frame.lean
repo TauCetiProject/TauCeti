@@ -9,9 +9,12 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Smooth
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Transport
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.CompatibleMetric
+import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.PolarCompatible
+import TauCeti.Geometry.Symplectic.WittExtension
 
 /-!
 # The canonical unitary frame of a compatible complex structure
@@ -48,6 +51,12 @@ on `J` (`ContDiffOn.unitaryFrame`). Hence a `C^n` family `J_t` of compatible str
 `C^n` family of frames `Ψ_{J_t}`, and when `J_t` is periodic in `t` so are its frames. Along a
 Hamiltonian orbit this is a unitary trivialization: it reads the loop of structures `J_t(x(t))`
 in the fixed structure `J₀`, as the analysis of the asymptotic operator requires.
+
+Composed with a linear symplectomorphism (`TauCeti.SymplecticForm.exists_isSymplectomorphism`),
+the unitary frame identifies any complex structure `K₀` on a real vector space, preserving and
+tamed by an antisymmetric form `σ`, with an orthogonal complex structure `J₀` of the same
+dimension: some isomorphism `Φ₀` has `K₀ Φ₀ = Φ₀ J₀` and pulls `σ` back to `⟪J₀ ·, ·⟫`
+(`TauCeti.exists_frame_of_tame`).
 
 ## References
 
@@ -303,3 +312,56 @@ theorem _root_.ContDiff.unitaryFrame {P : Type*} [NormedAddCommGroup P] [NormedS
   contDiffOn_univ.1 (hJ.contDiffOn.unitaryFrame fun x _ ↦ hc x)
 
 end TauCeti.SymplecticForm
+
+namespace TauCeti
+
+open ContinuousLinearMap
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
+
+/-- **Complex symplectic frames of a tame form.** Let `J₀` be an orthogonal complex structure on
+a real inner product space `W`, and let `K₀` be a complex structure on a real vector space `V` of
+the same finite dimension, preserving an antisymmetric bilinear form `σ` which tames it. Then
+there is an isomorphism `Φ₀ : W → V` with `K₀ Φ₀ = Φ₀ J₀` pulling `σ` back to `⟪J₀ ·, ·⟫`. -/
+theorem exists_frame_of_tame (hW : Module.finrank ℝ W = Module.finrank ℝ V) {J₀ : W →L[ℝ] W}
+    (hJ₀ : ∀ x y, ⟪J₀ x, y⟫ = -⟪x, J₀ y⟫) (hJ₀sq : ∀ x, J₀ (J₀ x) = -x)
+    {σ : V →L[ℝ] V →L[ℝ] ℝ} {K₀ : V →L[ℝ] V} (hK₀sq : ∀ x, K₀ (K₀ x) = -x)
+    (hσ : ∀ x y, σ x y = -σ y x) (hσK : ∀ x y, σ (K₀ x) (K₀ y) = σ x y)
+    (htame : ∀ x, x ≠ 0 → 0 < σ x (K₀ x)) :
+    ∃ Φ₀ : W →L[ℝ] V, Φ₀.IsInvertible ∧ K₀ ∘L Φ₀ = Φ₀ ∘L J₀ ∧
+      ∀ x y, σ (Φ₀ x) (Φ₀ y) = ⟪J₀ x, y⟫ := by
+  -- `Φ₀` is a linear symplectomorphism to `(W, ⟪J₀ ·, ·⟫)` followed by the unitary frame of the
+  -- transported structure.
+  let J := AlmostComplexStructure.ofContinuousLinearMap J₀ hJ₀sq
+  have hJ : ∀ x y, ⟪J x, J y⟫ = ⟪x, y⟫ := by
+    simpa [J] using inner_apply_apply_of_skew_of_sq_neg_id hJ₀ hJ₀sq
+  let K := AlmostComplexStructure.ofContinuousLinearMap K₀ hK₀sq
+  let ω : SymplecticForm V := .ofTames σ.toLinearMap₁₂ (J := K)
+    (fun x => by simpa using (CharZero.eq_neg_self_iff.1 (hσ x x))) (by simpa [K] using htame)
+  have hωσ (x y : V) : ω x y = σ x y :=
+    (SymplecticForm.ofTames_apply _ _ x y).trans (by simp)
+  have hω : ω.Compatible K :=
+    .of_tames ((SymplecticForm.invariant_iff _ _).2 fun x y => by simpa [hωσ, K] using hσK x y)
+      (SymplecticForm.tames_ofTames _ _)
+  let ω₀ := J.symplecticForm hJ
+  obtain ⟨e, he⟩ := SymplecticForm.exists_isSymplectomorphism ω ω₀ hW.symm
+  have hc : ω₀.Compatible (K.transport e) := by
+    rw [← SymplecticForm.isSymplectomorphism_iff_transport_eq.1 he]
+    exact hω.transport e
+  have hg (v w : W) : ω₀ v (J w) = ⟪v, w⟫ := by
+    rw [AlmostComplexStructure.symplecticForm_apply, hJ]
+  let E : V ≃L[ℝ] W := e.toContinuousLinearEquiv
+  set Ψ := ω₀.unitaryFrame (K.transport e)
+  refine ⟨(E.symm : W →L[ℝ] V) ∘L Ψ, IsInvertible.comp ⟨E.symm, rfl⟩
+    hc.isInvertible_unitaryFrame, ?_, fun x y => ?_⟩
+  · ext x
+    have h := hc.apply_unitaryFrame hg x
+    rw [AlmostComplexStructure.transport_apply] at h
+    simpa [E, J, K] using congrArg e.symm h
+  · calc σ (E.symm (Ψ x)) (E.symm (Ψ y)) = ω (e.symm (Ψ x)) (e.symm (Ψ y)) := (hωσ _ _).symm
+      _ = ω₀ (Ψ x) (Ψ y) := by rw [← he.apply, e.apply_symm_apply, e.apply_symm_apply]
+      _ = ω₀ x y := hc.apply_unitaryFrame_unitaryFrame hg x y
+      _ = ⟪J₀ x, y⟫ := (AlmostComplexStructure.symplecticForm_apply hJ x y).trans (by simp [J])
+
+end TauCeti

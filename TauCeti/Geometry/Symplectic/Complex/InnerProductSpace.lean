@@ -26,6 +26,8 @@ bounds the components of any vector along them
 (`TauCeti.AlmostComplexStructure.inner_sq_add_inner_sq_le`). Consequently, by
 `TauCeti.AlmostComplexStructure.norm_re_smul_add_im_smul`, the parametrization
 `z ↦ Re z • n + Im z • J n` of the complex line of a unit vector `n` is isometric.
+A map commuting with `J` and preserving the form `⟪J ·, ·⟫` is likewise an isometry
+(`TauCeti.AlmostComplexStructure.norm_map_of_commute`).
 
 Moving `J` across the trace of a bilinear form `β` over an orthonormal basis `f` changes its sign,
 `∑ᵢ β(J fᵢ, fᵢ) = -∑ᵢ β(fᵢ, J fᵢ)` (`TauCeti.AlmostComplexStructure.sum_apply_apply_left_eq_neg`).
@@ -60,6 +62,15 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 theorem norm_apply {J : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
     (v : V) : ‖J v‖ = ‖v‖ :=
   (J.toLinearMap.isometryOfInner hJ).norm_map v
+
+/-- A map `C` commuting with an almost complex structure `J` and preserving the form `⟪J ·, ·⟫`
+is an isometry. -/
+theorem norm_map_of_commute (J : AlmostComplexStructure V) {C : V → V}
+    (hCJ : ∀ v, C (J v) = J (C v)) (hCω : ∀ v w, ⟪J (C v), C w⟫ = ⟪J v, w⟫) (v : V) :
+    ‖C v‖ = ‖v‖ := by
+  have h := hCω (J v) v
+  rw [hCJ, apply_apply, apply_apply, inner_neg_left, inner_neg_left, neg_inj] at h
+  rw [norm_eq_sqrt_real_inner, h, ← norm_eq_sqrt_real_inner]
 
 /-- For an orthogonal almost complex structure, `(v, w) ↦ ⟪J v, w⟫` is antisymmetric:
 `⟪J v, w⟫ = -⟪J w, v⟫`. -/

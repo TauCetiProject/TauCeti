@@ -16,13 +16,19 @@ import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import TauCeti.Analysis.Calculus.Bilinear
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Complex.Inner
-import TauCeti.Analysis.Complex.Isometry
-import TauCeti.Geometry.Symplectic.Complex.Line
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import TauCeti.Analysis.SpecialFunctions.Exponential.BilinForm
+import TauCeti.Geometry.Symplectic.AlmostComplex.Frame
+import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
+import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
+import TauCeti.Geometry.Symplectic.Complex.UnitaryLog
 
 /-!
 # The normal operator of an orbit torus in a unitary trivialization
 
-Let `φ` be a diffeomorphism of a surface `M` and `x` a periodic point of period `d`. In the
+Let `φ` be a diffeomorphism of a manifold `M` preserving a symplectic form `σ`, for example a
+surface with an area form, and `x` a periodic point of period `d`. The fibre `V = T_x M` is a
+finite-dimensional real vector space with the antisymmetric form `σ_x`, again written `σ`. In the
 covering `(ℝ × ℝ) × M` of `(ℝ / ℤ) × Y_φ`, the orbit torus of `x` lifts to the constant section
 `(s, t) ↦ ((s, t), x)`, and an `s`-independent block almost complex structure is
 `J'(a ∂s + b ∂t + w) = -b ∂s + a ∂t + K(t, y) w` at `((s, t), y)`, with `K(t, y)` complex
@@ -45,7 +51,7 @@ isomorphisms `Φ(t) : W → V` from a model space `W` with an orthogonal complex
 such that
 
 * `K(t) Φ(t) = Φ(t) J₀`, so that `Φ(t)` is complex linear;
-* `σ(Φ(t) x, Φ(t) y) = ⟪J₀ x, y⟫` for the area form `σ` of the fibre;
+* `σ(Φ(t) x, Φ(t) y) = ⟪J₀ x, y⟫` for the symplectic form `σ` of the fibre;
 * `P Φ(t + d) = Φ(t)`, so that the frame is compatible with the identification at the seam.
 
 Its *connection* is `S(t) = J₀ Φ(t)⁻¹ Φ'(t)` (`TauCeti.frameConnection`). Then:
@@ -76,13 +82,16 @@ all four twisted operators on such a cover are nondegenerate exactly when
 do not involve the frame. The untwisted operator and the operator twisted along the orbit are thus
 compared with `det (1 - P)` and `det (1 + P)`.
 
-When the fibre is a plane, unitary frames exist (`TauCeti.exists_unitary_frame_of_finrank_eq_two`):
-transporting a complex-linear symplectic frame by `Φ' = -K' K Φ / 2` preserves both properties,
-and the resulting monodromy across the seam is a rotation `exp (i θ)`, removed by the factor
-`exp (-i θ t / d)`. So for orbits of a surface map the kernel criteria hold with hypotheses on
-`K`, `σ` and `P` alone
-(`TauCeti.exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff_of_finrank_eq_two`,
-`TauCeti.forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff_of_finrank_eq_two`).
+Unitary frames exist in every finite dimension, from any model space `W` with an orthogonal
+complex structure `J₀` of the dimension of `V` (`TauCeti.exists_unitary_frame`): transporting a
+complex-linear symplectic frame by `Φ' = -K' K Φ / 2` preserves both properties, and the resulting
+monodromy across the seam is a unitary map `exp L` of `(W, J₀)`, removed by the factor
+`exp (-(t / d) L)`. For a plane fibre and `W = ℂ` the monodromy is a rotation `exp (i θ)`. So the
+kernel criteria hold with hypotheses on `K`, `σ` and `P` alone
+(`TauCeti.exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff`,
+`TauCeti.forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff`), on a fibre of any finite
+dimension: given a `C²` path `K(t)` of complex structures preserving `σ`, with `σ` taming `K(0)`
+and `P K(t + d) = K(t) P`, no unitary frame needs to be supplied.
 
 These are statements about classical `C²` sections over the parameter plane, with the twists
 recorded as quasi-periodicity conditions. The determinant signs of the twisted operators need a
@@ -548,17 +557,17 @@ end Kernel
 
 section FrameExistence
 
-/-! ### Unitary frames along an orbit of a surface map
+/-! ### Unitary frames along an orbit
 
-For a two-dimensional fibre `V` the model space is `ℂ` with `J₀ z = i z`. A unitary frame is
-built in three steps: an initial complex-linear symplectic frame at `t = 0`
-(`TauCeti.exists_frame_of_tame_of_finrank_eq_two`); its transport by the equation `Φ' = A Φ`
-with `A = -K' K / 2`, which preserves `K Φ = Φ J₀` and `σ`; and a rotation `z ↦ exp(-i θ t / d) z`
-removing the monodromy `exp(i θ)` of the transported frame across the seam
-(`TauCeti.exists_apply_eq_mul_exp`). -/
+The model space is a real inner product space `W` with an orthogonal complex structure `J₀`, of
+the dimension of the fibre `V`. A unitary frame is built in three steps: an initial
+complex-linear symplectic frame at `t = 0` (`TauCeti.exists_frame_of_tame`); its transport by the
+equation `Φ' = A Φ` with `A = -K' K / 2`, which preserves `K Φ = Φ J₀` and `σ`; and a correction
+`exp (-(t / d) L)` removing the monodromy `exp L` of the transported frame across the seam, a
+unitary map of `(W, J₀)` (`TauCeti.AlmostComplexStructure.exists_exp_eq_of_commute`). -/
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {K : ℝ → V →L[ℝ] V}
-  {σ : V →L[ℝ] V →L[ℝ] ℝ}
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W]
+  [InnerProductSpace ℝ W] {K : ℝ → V →L[ℝ] V} {σ : V →L[ℝ] V →L[ℝ] ℝ} {J₀ : W →L[ℝ] W}
 
 /-- The transport generator `A = -K' K / 2` satisfies `A K - K A = K'`. -/
 private theorem comp_sub_comp_eq_deriv (hKd : Differentiable ℝ K)
@@ -611,12 +620,11 @@ complex-linear symplectic frame, and across the seam it differs from itself by t
 `C = Φ₀⁻¹ P Φ₁(d)`: `P Φ₁(t + d) = Φ₁(t) C`. -/
 private theorem exists_frame_transport [CompleteSpace V] (hK2 : ContDiff ℝ 2 K)
     (hKsq : ∀ t x, K t (K t x) = -x) (hσK : ∀ t x y, σ (K t x) (K t y) = σ x y)
-    {Φ₀ : ℂ →L[ℝ] V} (hΦ₀ : Φ₀.IsInvertible) (hK₀ : K 0 ∘L Φ₀ = Φ₀ ∘L lsmul ℝ ℂ Complex.I)
-    (hσ₀ : ∀ x y, σ (Φ₀ x) (Φ₀ y) = ⟪lsmul ℝ ℂ Complex.I x, y⟫)
+    {Φ₀ : W →L[ℝ] V} (hΦ₀ : Φ₀.IsInvertible) (hK₀ : K 0 ∘L Φ₀ = Φ₀ ∘L J₀)
+    (hσ₀ : ∀ x y, σ (Φ₀ x) (Φ₀ y) = ⟪J₀ x, y⟫)
     {P : V →L[ℝ] V} {d : ℝ} (hPK : ∀ t, P ∘L K (t + d) = K t ∘L P) :
-    ∃ Φ₁ : ℝ → ℂ →L[ℝ] V, ContDiff ℝ 2 Φ₁ ∧ (∀ t, (Φ₁ t).IsInvertible) ∧
-      (∀ t, K t ∘L Φ₁ t = Φ₁ t ∘L lsmul ℝ ℂ Complex.I) ∧
-      (∀ t x y, σ (Φ₁ t x) (Φ₁ t y) = ⟪lsmul ℝ ℂ Complex.I x, y⟫) ∧
+    ∃ Φ₁ : ℝ → W →L[ℝ] V, ContDiff ℝ 2 Φ₁ ∧ (∀ t, (Φ₁ t).IsInvertible) ∧
+      (∀ t, K t ∘L Φ₁ t = Φ₁ t ∘L J₀) ∧ (∀ t x y, σ (Φ₁ t x) (Φ₁ t y) = ⟪J₀ x, y⟫) ∧
       ∀ t z, P (Φ₁ (t + d) z) = Φ₁ t (Φ₀.inverse (P (Φ₁ d z))) := by
   have hKd : Differentiable ℝ K := hK2.differentiable (by norm_num)
   set A : ℝ → V →L[ℝ] V := fun t => -(1 / 2 : ℝ) • (deriv K t ∘L K t)
@@ -626,27 +634,27 @@ private theorem exists_frame_transport [CompleteSpace V] (hK2 : ContDiff ℝ 2 K
   set Γ := dysonSeriesLeft A
   have hΓ : ContDiff ℝ 2 Γ := contDiff_dysonSeriesLeft (n := 1) hA1
   have hΓ0 : Γ 0 = 1 := dysonSeriesLeft_zero A
-  set Φ₁ : ℝ → ℂ →L[ℝ] V := fun t => Γ t ∘L Φ₀
+  set Φ₁ : ℝ → W →L[ℝ] V := fun t => Γ t ∘L Φ₀
   have hΦ₁0 : Φ₁ 0 = Φ₀ := by simp [Φ₁, hΓ0, one_def]
   -- `Φ₁` and its images of fixed vectors solve the transport equation `Φ' = A Φ`.
-  have hΦ₁' (t : ℝ) (z : ℂ) : HasDerivAt (fun t => Φ₁ t z) (A t (Φ₁ t z)) t := by
+  have hΦ₁' (t : ℝ) (z : W) : HasDerivAt (fun t => Φ₁ t z) (A t (Φ₁ t z)) t := by
     simpa [Φ₁] using hasDerivAt_dysonSeriesLeft_apply hAc (Φ₀ z) t
   refine ⟨Φ₁, hΓ.clm_comp contDiff_const, fun t => ?_, fun t => ?_, fun t x y => ?_,
     fun t z => ?_⟩
   · refine IsInvertible.comp (IsInvertible.of_inverse (g := dysonSeries (-A) t) ?_ ?_) hΦ₀
     · rw [← mul_def, dysonSeriesLeft_mul_dysonSeries_neg hAc, one_def]
     · rw [← mul_def, dysonSeries_neg_mul_dysonSeriesLeft hAc, one_def]
-  · -- `X(t) = K(t) Φ₁(t) z - Φ₁(t) (i z)` solves `X' = A X` and vanishes at `0`.
+  · -- `X(t) = K(t) Φ₁(t) z - Φ₁(t) (J₀ z)` solves `X' = A X` and vanishes at `0`.
     ext z
-    have hX (s : ℝ) : HasDerivAt (fun s => K s (Φ₁ s z) - Φ₁ s (Complex.I • z))
-        (A s (K s (Φ₁ s z) - Φ₁ s (Complex.I • z))) s := by
+    have hX (s : ℝ) : HasDerivAt (fun s => K s (Φ₁ s z) - Φ₁ s (J₀ z))
+        (A s (K s (Φ₁ s z) - Φ₁ s (J₀ z))) s := by
       refine (((hKd s).hasDerivAt.clm_apply (hΦ₁' s z)).sub (hΦ₁' s _)).congr_deriv ?_
       have hcomm := congrArg (· (Φ₁ s z)) (comp_sub_comp_eq_deriv hKd hKsq s)
       simp only [sub_apply, coe_comp, Function.comp_apply] at hcomm
       rw [map_sub, ← hcomm]
       abel
     have h := eq_dysonSeriesLeft_apply hAc hX t
-    have h0 : K 0 (Φ₁ 0 z) - Φ₁ 0 (Complex.I • z) = 0 := by
+    have h0 : K 0 (Φ₁ 0 z) - Φ₁ 0 (J₀ z) = 0 := by
       rw [hΦ₁0, sub_eq_zero]
       simpa using congrArg (· z) hK₀
     rw [h0, map_zero, sub_eq_zero] at h
@@ -669,125 +677,151 @@ private theorem exists_frame_transport [CompleteSpace V] (hK2 : ContDiff ℝ 2 K
     rw [eq_dysonSeriesLeft_apply hAc hY t, zero_add]
     simp only [Φ₁, Γ, coe_comp, Function.comp_apply, hΦ₀.self_apply_inverse]
 
-/-- **Unitary frames along an orbit of a surface map.** Let `V` be a real plane with a `C²` path
-of complex structures `K(t)` preserving an antisymmetric form `σ`, which tames `K(0)`, and let `P`
-preserve `σ` and satisfy the seam identity `P K(t + d) = K(t) P`, with `d ≠ 0`. Then there is a
-unitary frame from `ℂ`, with `J₀ z = i z`: a `C²` path of isomorphisms `Φ(t) : ℂ → V` with
-`K(t) Φ(t) = Φ(t) J₀`, `σ(Φ(t) x, Φ(t) y) = ⟪i x, y⟫` and `P Φ(t + d) = Φ(t)`. -/
-theorem exists_unitary_frame_of_finrank_eq_two [FiniteDimensional ℝ V]
-    (hV : Module.finrank ℝ V = 2) (hK2 : ContDiff ℝ 2 K) (hKsq : ∀ t x, K t (K t x) = -x)
+/-- **Unitary frames along an orbit.** Let `V` be a finite-dimensional real vector space with a
+`C²` path of complex structures `K(t)` preserving an antisymmetric form `σ`, which tames `K(0)`,
+and let `P` preserve `σ` and satisfy the seam identity `P K(t + d) = K(t) P`, with `d ≠ 0`. Let
+`J₀` be an orthogonal complex structure on a real inner product space `W` of the dimension of `V`.
+Then there is a unitary frame from `W`: a `C²` path of isomorphisms `Φ(t) : W → V` with
+`K(t) Φ(t) = Φ(t) J₀`, `σ(Φ(t) x, Φ(t) y) = ⟪J₀ x, y⟫` and `P Φ(t + d) = Φ(t)`. -/
+theorem exists_unitary_frame [FiniteDimensional ℝ V] [FiniteDimensional ℝ W]
+    (hW : Module.finrank ℝ W = Module.finrank ℝ V) (hJ₀ : ∀ x y, ⟪J₀ x, y⟫ = -⟪x, J₀ y⟫)
+    (hJ₀sq : ∀ x, J₀ (J₀ x) = -x) (hK2 : ContDiff ℝ 2 K) (hKsq : ∀ t x, K t (K t x) = -x)
     (hσ : ∀ x y, σ x y = -σ y x) (hσK : ∀ t x y, σ (K t x) (K t y) = σ x y)
     (htame : ∀ x, x ≠ 0 → 0 < σ x (K 0 x)) {P : V →L[ℝ] V} {d : ℝ} (hd : d ≠ 0)
     (hPσ : ∀ x y, σ (P x) (P y) = σ x y) (hPK : ∀ t, P ∘L K (t + d) = K t ∘L P) :
-    ∃ Φ : ℝ → ℂ →L[ℝ] V, ContDiff ℝ 2 Φ ∧ (∀ t, (Φ t).IsInvertible) ∧
-      (∀ t, K t ∘L Φ t = Φ t ∘L lsmul ℝ ℂ Complex.I) ∧
-      (∀ t x y, σ (Φ t x) (Φ t y) = ⟪lsmul ℝ ℂ Complex.I x, y⟫) ∧
+    ∃ Φ : ℝ → W →L[ℝ] V, ContDiff ℝ 2 Φ ∧ (∀ t, (Φ t).IsInvertible) ∧
+      (∀ t, K t ∘L Φ t = Φ t ∘L J₀) ∧ (∀ t x y, σ (Φ t x) (Φ t y) = ⟪J₀ x, y⟫) ∧
       ∀ t, P ∘L Φ (t + d) = Φ t := by
-  obtain ⟨Φ₀, hΦ₀, hK₀, hσ₀⟩ := exists_frame_of_tame_of_finrank_eq_two hV (hKsq 0) hσ htame
+  obtain ⟨Φ₀, hΦ₀, hK₀, hσ₀⟩ := exists_frame_of_tame hW hJ₀ hJ₀sq (hKsq 0) hσ (hσK 0) htame
   obtain ⟨Φ₁, hΦ₁2, hΦ₁, hK₁, hσ₁, hseam₁⟩ := exists_frame_transport hK2 hKsq hσK hΦ₀ hK₀ hσ₀ hPK
-  -- The monodromy `C = Φ₀⁻¹ P Φ₁(d)` is complex linear and unitary, so it is a rotation.
-  set C : ℂ →L[ℝ] ℂ := Φ₀.inverse ∘L P ∘L Φ₁ d
-  have hΦ₀C (z : ℂ) : Φ₀ (C z) = P (Φ₁ d z) := hΦ₀.self_apply_inverse _
-  have hCI (z : ℂ) : C (Complex.I * z) = Complex.I * C z := by
+  -- The monodromy `C = Φ₀⁻¹ P Φ₁(d)` is a unitary map of `(W, J₀)`, so it is `exp L`.
+  set C : W →L[ℝ] W := Φ₀.inverse ∘L P ∘L Φ₁ d
+  have hΦ₀C (z : W) : Φ₀ (C z) = P (Φ₁ d z) := hΦ₀.self_apply_inverse _
+  have hCJ (z : W) : C (J₀ z) = J₀ (C z) := by
     refine hΦ₀.injective ?_
     have h1 := congrArg (· z) (hK₁ d)
     have h2 := congrArg (· (Φ₁ d z)) (hPK 0)
     have h3 := congrArg (· (C z)) hK₀
-    simp only [coe_comp, Function.comp_apply, lsmul_apply, smul_eq_mul, zero_add] at h1 h2 h3
+    simp only [coe_comp, Function.comp_apply, zero_add] at h1 h2 h3
     rw [hΦ₀C, ← h1, h2, ← hΦ₀C, h3]
-  have hCω : ⟪Complex.I * C 1, C Complex.I⟫ = ⟪Complex.I, Complex.I⟫ := by
-    have h := hσ₁ d 1 Complex.I
-    rw [← hPσ, ← hΦ₀C, ← hΦ₀C, hσ₀] at h
-    simpa using h
-  obtain ⟨θ, hθ⟩ := exists_apply_eq_mul_exp (C := (C : ℂ →ₗ[ℝ] ℂ)) (by simpa using hCI 1)
-    (by simpa using hCω)
-  have hC (w : ℂ) : Φ₀.inverse (P (Φ₁ d w)) = w * Complex.exp (θ * Complex.I) := by
-    simpa [C] using hθ w
-  -- Correct the monodromy by the rotation `R(t) z = exp(-i θ t / d) z`.
-  set e : ℝ → ℂ := fun t => Complex.exp (↑(-(θ / d) * t) * Complex.I)
-  have he (t : ℝ) : ‖e t‖ = 1 := Complex.norm_exp_ofReal_mul_I _
-  have he2 : ContDiff ℝ 2 e := by
-    have h : ContDiff ℝ 2 fun t : ℝ => ((-(θ / d) * t : ℝ) : ℂ) :=
-      Complex.ofRealCLM.contDiff.comp (contDiff_const.mul contDiff_id)
-    exact (h.mul contDiff_const).cexp
-  have hR2 : ContDiff ℝ 2 fun t => (lsmul ℝ ℂ (e t) : ℂ →L[ℝ] ℂ) :=
-    (lsmul ℝ ℂ : ℂ →L[ℝ] ℂ →L[ℝ] ℂ).contDiff.comp he2
-  refine ⟨fun t => Φ₁ t ∘L lsmul ℝ ℂ (e t), hΦ₁2.clm_comp hR2, fun t => ?_, fun t => ?_,
-    fun t x y => ?_, fun t => ?_⟩
-  · refine (hΦ₁ t).comp (IsInvertible.of_inverse (g := lsmul ℝ ℂ (e t)⁻¹) ?_ ?_) <;>
-      ext z <;> simp [Complex.exp_ne_zero, e]
-  · ext z
-    have h := congrArg (· (e t * z)) (hK₁ t)
-    simp only [coe_comp, Function.comp_apply, lsmul_apply, smul_eq_mul] at h ⊢
-    rw [h, mul_left_comm]
-  · simp only [coe_comp, Function.comp_apply, lsmul_apply, smul_eq_mul, hσ₁]
-    rw [mul_left_comm, Complex.inner_mul_mul_of_norm_eq_one (he t)]
-  · ext z
-    simp only [coe_comp, Function.comp_apply, lsmul_apply, smul_eq_mul]
-    rw [hseam₁, hC, mul_assoc, mul_comm z, ← mul_assoc, ← Complex.exp_add]
-    have hdC : (d : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hd
-    congr 3
-    push_cast
+  have hCω (x y : W) : ⟪J₀ (C x), C y⟫ = ⟪J₀ x, y⟫ := by
+    rw [← hσ₀, hΦ₀C, hΦ₀C, hPσ, hσ₁]
+  let J := AlmostComplexStructure.ofContinuousLinearMap J₀ hJ₀sq
+  have hJ (v : W) : ‖J v‖ = ‖v‖ := by
+    simpa [J] using norm_apply_of_skew_of_sq_neg_id hJ₀ hJ₀sq v
+  have hCJ' (z : W) : C (J z) = J (C z) := by simpa [J] using hCJ z
+  obtain ⟨L, hLJ, hL, hexp⟩ := J.exists_exp_eq_of_commute hJ
+    (J.norm_map_of_commute (C := C) hCJ' (by simpa [J] using hCω)) hCJ'
+  simp only [J, AlmostComplexStructure.ofContinuousLinearMap_apply] at hLJ
+  -- Correct the monodromy by `R(t) = exp (-(t / d) L)`, isometries commuting with `J₀`.
+  let +nondep : NormedAlgebra ℚ (W →L[ℝ] W) := .restrictScalars ℚ ℝ _
+  have hR (t : ℝ) : NormedSpace.exp ((-d⁻¹ * t) • L) ∘L J₀ =
+      J₀ ∘L NormedSpace.exp ((-d⁻¹ * t) • L) :=
+    (Commute.smul_left (ContinuousLinearMap.ext hLJ) _).exp_left.eq
+  have hCR (t : ℝ) : C ∘L NormedSpace.exp ((-d⁻¹ * (t + d)) • L) =
+      NormedSpace.exp ((-d⁻¹ * t) • L) := by
+    rw [← hexp, ← mul_def, ← NormedSpace.exp_add_of_commute ((Commute.refl L).smul_right _)]
+    congr 1
+    match_scalars
     field_simp
     ring
+  refine ⟨fun t => Φ₁ t ∘L NormedSpace.exp ((-d⁻¹ * t) • L), hΦ₁2.clm_comp
+    ((NormedSpace.contDiff_exp ℝ).comp ((contDiff_const.mul contDiff_id).smul contDiff_const)),
+    fun t => ?_, fun t => ?_, fun t x y => ?_, fun t => ?_⟩
+  · refine (hΦ₁ t).comp (IsInvertible.of_inverse (g := NormedSpace.exp ((d⁻¹ * t) • L)) ?_ ?_) <;>
+    · rw [← mul_def, ← NormedSpace.exp_add_of_commute
+        (((Commute.refl L).smul_left _).smul_right _), ← add_smul]
+      simp [one_def]
+  · rw [comp_assoc, hR t, ← comp_assoc, hK₁, comp_assoc]
+  · simp only [coe_comp, Function.comp_apply, hσ₁]
+    have hskew : (innerₗ W).IsSkewAdjoint ⇑((-d⁻¹ * t) • L) := fun v w ↦ by simp [hL]
+    have hiso := hskew.apply_exp_apply_exp (J₀ x) y
+    rw [innerₗ_apply_apply, innerₗ_apply_apply] at hiso
+    rw [← hiso]
+    exact congrArg (fun z ↦ ⟪z, _⟫) (congrArg (· x) (hR t)).symm
+  · ext z
+    simp only [coe_comp, Function.comp_apply, hseam₁]
+    exact congrArg (Φ₁ t) (congrArg (· z) (hCR t))
 
 end FrameExistence
 
-section Plane
+section Orbit
 
-/-! ### Orbit tori of surface maps
+/-! ### Kernels of the twisted normal operators
 
-For a two-dimensional fibre the unitary frame exists, so the kernels of the twisted normal
-operators are determined by the return map alone. -/
+Unitary frames exist from a Euclidean model, so the kernels of the twisted normal operators are
+determined by the return map alone. -/
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {K : ℝ → V →L[ℝ] V} {σ : V →L[ℝ] V →L[ℝ] ℝ} {P : V →L[ℝ] V} {ℓ d ε₁ ε₂ : ℝ}
 
-/-- **Kernels of the twisted normal operators of an orbit torus of a surface map.** Let `V` be a
-real plane with a `C²` path of complex structures `K(t)` preserving an antisymmetric form `σ`,
-which tames `K(0)`, and let the return map `P` preserve `σ` and satisfy the seam identity
-`P K(t + d) = K(t) P`, with `d > 0`. On the cover with deck group spanned by `(k ℓ, 0)` and
-`(a ℓ, n d)`, `k, n ≥ 1`, the vertical operator `∂s + K(t) ∂t` twisted by `ε₁` along `(k ℓ, 0)`,
-and by `ε₂` along `(a ℓ, n d)` through `P`, has a nonzero `C²` kernel element exactly when
-`ε₁ = 1` and `det (ε₂ - P ^ n) = 0`. -/
-theorem exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff_of_finrank_eq_two
-    (hV : Module.finrank ℝ V = 2) (hK2 : ContDiff ℝ 2 K) (hKsq : ∀ t x, K t (K t x) = -x)
-    (hσ : ∀ x y, σ x y = -σ y x) (hσK : ∀ t x y, σ (K t x) (K t y) = σ x y)
-    (htame : ∀ x, x ≠ 0 → 0 < σ x (K 0 x)) (hPσ : ∀ x y, σ (P x) (P y) = σ x y)
-    (hPK : ∀ t, P ∘L K (t + d) = K t ∘L P) (hℓ : 0 < ℓ) (hd : 0 < d) (hε₁ : ε₁ ^ 2 = 1)
-    (hε₂ : ε₂ ^ 2 = 1) {k n : ℕ} (hk : 0 < k) (hn : 0 < n) (a : ℤ) :
+/-- Unitary frames from the Euclidean space of the dimension of `V`, with some orthogonal complex
+structure `J₀`. -/
+private theorem exists_unitary_frame_euclideanSpace (hK2 : ContDiff ℝ 2 K)
+    (hKsq : ∀ t x, K t (K t x) = -x) (hσ : ∀ x y, σ x y = -σ y x)
+    (hσK : ∀ t x y, σ (K t x) (K t y) = σ x y) (htame : ∀ x, x ≠ 0 → 0 < σ x (K 0 x))
+    (hd : d ≠ 0) (hPσ : ∀ x y, σ (P x) (P y) = σ x y) (hPK : ∀ t, P ∘L K (t + d) = K t ∘L P) :
+    ∃ (J₀ : EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) →L[ℝ]
+        EuclideanSpace ℝ (Fin (Module.finrank ℝ V)))
+      (Φ : ℝ → EuclideanSpace ℝ (Fin (Module.finrank ℝ V)) →L[ℝ] V),
+      (∀ x y, ⟪J₀ x, y⟫ = -⟪x, J₀ y⟫) ∧ (∀ x, J₀ (J₀ x) = -x) ∧ ContDiff ℝ 2 Φ ∧
+      (∀ t, (Φ t).IsInvertible) ∧ (∀ t, K t ∘L Φ t = Φ t ∘L J₀) ∧
+      (∀ t x y, σ (Φ t x) (Φ t y) = ⟪J₀ x, y⟫) ∧ ∀ t, P ∘L Φ (t + d) = Φ t := by
+  set E := EuclideanSpace ℝ (Fin (Module.finrank ℝ V))
+  let K₀ := AlmostComplexStructure.ofContinuousLinearMap (K 0) (hKsq 0)
+  have hE : Module.finrank ℝ E = Module.finrank ℝ V := finrank_euclideanSpace_fin
+  obtain ⟨J, hJ⟩ := AlmostComplexStructure.exists_forall_norm_apply_eq (V := E)
+    (by rw [hE, K₀.finrank_real_eq_two_mul_complexFinrank]; exact even_two_mul _)
+  have hJi (x y : E) : ⟪J x, J y⟫ = ⟪x, y⟫ :=
+    ({ J.toLinearMap with norm_map' := hJ } : E →ₗᵢ[ℝ] E).inner_map_map x y
+  let J₀ : E →L[ℝ] E := LinearMap.toContinuousLinearMap J.toLinearMap
+  have hJ₀ (x y : E) : ⟪J₀ x, y⟫ = -⟪x, J₀ y⟫ := by
+    simpa [J₀] using J.bilinForm_apply_left_eq_neg_apply_right (g := innerₗ E) hJi x y
+  have hJ₀sq (x : E) : J₀ (J₀ x) = -x := by simp [J₀]
+  obtain ⟨Φ, hΦ⟩ := exists_unitary_frame hE hJ₀ hJ₀sq hK2 hKsq hσ hσK htame hd hPσ hPK
+  exact ⟨J₀, Φ, hJ₀, hJ₀sq, hΦ⟩
+
+/-- **Kernels of the twisted normal operators of an orbit torus.** Let `V` be a
+finite-dimensional real vector space with a `C²` path of complex structures `K(t)` preserving an
+antisymmetric form `σ`, which tames `K(0)`, and let the return map `P` preserve `σ` and satisfy
+the seam identity `P K(t + d) = K(t) P`, with `d > 0`. On the cover with deck group spanned by
+`(k ℓ, 0)` and `(a ℓ, n d)`, `k, n ≥ 1`, the vertical operator `∂s + K(t) ∂t` twisted by `ε₁`
+along `(k ℓ, 0)`, and by `ε₂` along `(a ℓ, n d)` through `P`, has a nonzero `C²` kernel element
+exactly when `ε₁ = 1` and `det (ε₂ - P ^ n) = 0`. -/
+theorem exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff (hK2 : ContDiff ℝ 2 K)
+    (hKsq : ∀ t x, K t (K t x) = -x) (hσ : ∀ x y, σ x y = -σ y x)
+    (hσK : ∀ t x y, σ (K t x) (K t y) = σ x y) (htame : ∀ x, x ≠ 0 → 0 < σ x (K 0 x))
+    (hPσ : ∀ x y, σ (P x) (P y) = σ x y) (hPK : ∀ t, P ∘L K (t + d) = K t ∘L P) (hℓ : 0 < ℓ)
+    (hd : 0 < d) (hε₁ : ε₁ ^ 2 = 1) (hε₂ : ε₂ ^ 2 = 1) {k n : ℕ} (hk : 0 < k) (hn : 0 < n)
+    (a : ℤ) :
     (∃ v : ℝ × ℝ → V, ContDiff ℝ 2 v ∧ v ≠ 0 ∧ (∀ s t, v (s + k * ℓ, t) = ε₁ • v (s, t)) ∧
       (∀ s t, (P ^ n) (v (s + a * ℓ, t + n * d)) = ε₂ • v (s, t)) ∧
       ∀ z, orbitTorusVerticalOperator K v z = 0) ↔
       ε₁ = 1 ∧ LinearMap.det ((ε₂ • 1 - P ^ n : V →L[ℝ] V) : V →ₗ[ℝ] V) = 0 := by
-  obtain ⟨Φ, hΦ2, hΦ, hKΦ, hσΦ, hseam⟩ :=
-    exists_unitary_frame_of_finrank_eq_two hV hK2 hKsq hσ hσK htame hd.ne' hPσ hPK
-  exact exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff_eq_one_and_det_eq_zero hℓ hd
-    (fun x y => by simpa using Complex.real_inner_I_mul_left x y) (fun x => by simp) hΦ2 hΦ hKΦ
-    hσΦ hseam hε₁ hε₂ hk hn a
+  obtain ⟨J₀, Φ, hJ₀, hJ₀sq, hΦ2, hΦ, hKΦ, hσΦ, hseam⟩ :=
+    exists_unitary_frame_euclideanSpace hK2 hKsq hσ hσK htame hd.ne' hPσ hPK
+  exact exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff_eq_one_and_det_eq_zero hℓ hd hJ₀
+    hJ₀sq hΦ2 hΦ hKΦ hσΦ hseam hε₁ hε₂ hk hn a
 
-/-- **Nondegeneracy of the orbit tori of a surface map through twice the period.** Under the
-hypotheses of `exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff_of_finrank_eq_two`, the
-vertical operators twisted by all four real sign characters of the cover with deck group spanned
-by `(k ℓ, 0)` and `(a ℓ, n d)` have no nonzero `C²` kernel element exactly when
-`det (1 - P ^ (2 n)) ≠ 0`. -/
-theorem forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff_of_finrank_eq_two
-    (hV : Module.finrank ℝ V = 2) (hK2 : ContDiff ℝ 2 K) (hKsq : ∀ t x, K t (K t x) = -x)
-    (hσ : ∀ x y, σ x y = -σ y x) (hσK : ∀ t x y, σ (K t x) (K t y) = σ x y)
-    (htame : ∀ x, x ≠ 0 → 0 < σ x (K 0 x)) (hPσ : ∀ x y, σ (P x) (P y) = σ x y)
-    (hPK : ∀ t, P ∘L K (t + d) = K t ∘L P) (hℓ : 0 < ℓ) (hd : 0 < d) {k n : ℕ} (hk : 0 < k)
-    (hn : 0 < n) (a : ℤ) :
+/-- **Nondegeneracy of the orbit tori through twice the period.** Under the hypotheses of
+`TauCeti.exists_ne_zero_orbitTorusVerticalOperator_eq_zero_iff`, the vertical operators twisted
+by all four real sign characters of the cover with deck group spanned by `(k ℓ, 0)` and
+`(a ℓ, n d)` have no nonzero `C²` kernel element exactly when `det (1 - P ^ (2 n)) ≠ 0`. -/
+theorem forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff (hK2 : ContDiff ℝ 2 K)
+    (hKsq : ∀ t x, K t (K t x) = -x) (hσ : ∀ x y, σ x y = -σ y x)
+    (hσK : ∀ t x y, σ (K t x) (K t y) = σ x y) (htame : ∀ x, x ≠ 0 → 0 < σ x (K 0 x))
+    (hPσ : ∀ x y, σ (P x) (P y) = σ x y) (hPK : ∀ t, P ∘L K (t + d) = K t ∘L P) (hℓ : 0 < ℓ)
+    (hd : 0 < d) {k n : ℕ} (hk : 0 < k) (hn : 0 < n) (a : ℤ) :
     (∀ ε₁ ε₂ : ℝ, ε₁ ^ 2 = 1 → ε₂ ^ 2 = 1 → ∀ v : ℝ × ℝ → V, ContDiff ℝ 2 v →
       (∀ s t, v (s + k * ℓ, t) = ε₁ • v (s, t)) →
       (∀ s t, (P ^ n) (v (s + a * ℓ, t + n * d)) = ε₂ • v (s, t)) →
       (∀ z, orbitTorusVerticalOperator K v z = 0) → v = 0) ↔
       LinearMap.det ((1 - P ^ (2 * n) : V →L[ℝ] V) : V →ₗ[ℝ] V) ≠ 0 := by
-  obtain ⟨Φ, hΦ2, hΦ, hKΦ, hσΦ, hseam⟩ :=
-    exists_unitary_frame_of_finrank_eq_two hV hK2 hKsq hσ hσK htame hd.ne' hPσ hPK
-  exact forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff_det_ne_zero hℓ hd
-    (fun x y => by simpa using Complex.real_inner_I_mul_left x y) (fun x => by simp) hΦ2 hΦ hKΦ
-    hσΦ hseam hk hn a
+  obtain ⟨J₀, Φ, hJ₀, hJ₀sq, hΦ2, hΦ, hKΦ, hσΦ, hseam⟩ :=
+    exists_unitary_frame_euclideanSpace hK2 hKsq hσ hσK htame hd.ne' hPσ hPK
+  exact forall_eq_zero_of_orbitTorusVerticalOperator_eq_zero_iff_det_ne_zero hℓ hd hJ₀ hJ₀sq hΦ2
+    hΦ hKΦ hσΦ hseam hk hn a
 
-end Plane
+end Orbit
 
 end TauCeti

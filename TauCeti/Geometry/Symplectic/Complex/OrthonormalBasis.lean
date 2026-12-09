@@ -17,6 +17,7 @@ public import TauCeti.Geometry.Symplectic.Orientation
 public import TauCeti.Geometry.Symplectic.Complex.Module.Basic
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Geometry.Symplectic.AlmostComplex.ContinuousLinearMap
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
@@ -387,17 +388,19 @@ line of `a`, the vectors `(a, K a, u, K u)` are orthonormal. -/
 theorem orthonormal_adaptedFourFrame {K : V →L[ℝ] V} (hK : ∀ v w, ⟪K v, K w⟫ = ⟪v, w⟫)
     (hK₂ : ∀ v, K (K v) = -v) {a c : V} (ha : ‖a‖ = 1) (hr : K.complexLineResidual a c ≠ 0) :
     Orthonormal ℝ (K.adaptedFourFrame a c) := by
-  let J : TauCeti.AlmostComplexStructure V :=
-    ⟨K.toLinearMap, LinearMap.ext fun v ↦ by simpa using hK₂ v⟩
-  -- `J` is built from `K.toLinearMap`, so `J v` unfolds to `K v`: `hK` says `J` is orthogonal and
-  -- the family `(a, J a, u, J u)` below is `K.adaptedFourFrame a c`.
-  have hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫ := hK
-  have haK : ⟪a, K a⟫ = 0 := J.inner_self_apply hJ a
-  have hKa : ‖K a‖ = 1 := (J.norm_apply hJ a).trans ha
+  let J := TauCeti.AlmostComplexStructure.ofContinuousLinearMap K hK₂
+  -- `J` acts as `K`: `hK` says `J` is orthogonal and the family `(a, J a, u, J u)` below is
+  -- `K.adaptedFourFrame a c`.
+  have hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫ := fun v w ↦ by simpa [J] using hK v w
+  have haK : ⟪a, K a⟫ = 0 := by simpa [J] using J.inner_self_apply hJ a
+  have hKa : ‖K a‖ = 1 := by simpa [J] using (J.norm_apply hJ a).trans ha
+  rw [adaptedFourFrame_def, ← TauCeti.AlmostComplexStructure.ofContinuousLinearMap_apply K hK₂ a,
+    ← TauCeti.AlmostComplexStructure.ofContinuousLinearMap_apply K hK₂
+      (‖K.complexLineResidual a c‖⁻¹ • _)]
   exact TauCeti.AlmostComplexStructure.orthonormal_of_norm_eq_one_of_inner_eq_zero hJ ha
     (norm_smul_inv_norm hr) (by rw [inner_smul_right, inner_complexLineResidual ha haK, mul_zero])
     (by
-      rw [inner_smul_right]
+      rw [inner_smul_right, TauCeti.AlmostComplexStructure.ofContinuousLinearMap_apply]
       exact mul_eq_zero_of_right _ (inner_apply_complexLineResidual hKa haK c))
 
 variable [Fact (finrank ℝ V = 4)]
@@ -1058,18 +1061,15 @@ private theorem complexCoordsMatrix_eq {A : V →L[ℝ] V} {U : Matrix (Fin 2) (
   rw [complexCoordsMatrix, Matrix.of_apply, hU, LinearEquiv.apply_symm_apply,
     Matrix.mulVec_single_one, Matrix.col_apply]
 
-/-- `J₀` as an almost complex structure on `V`. -/
-private noncomputable def almostComplexStructureOfUnitary : TauCeti.AlmostComplexStructure V :=
-  ⟨(J₀ : V →L[ℝ] V).toLinearMap, LinearMap.ext fun v ↦ by simpa using hJ₀ v⟩
-
 include hJ₀ h₀ h₂ in
 /-- In the complex coordinates `OrthonormalBasis.complexCoords` of a unitary frame `e` of an
 orthogonal complex structure `J₀`, `J₀ e₀ = e₁` and `J₀ e₂ = e₃`, the complex structure `J₀` is
 multiplication by `i`. -/
 theorem complexCoords_two_unitary_apply (v : V) :
-    e.complexCoords 2 ((J₀ : V →L[ℝ] V) v) = Complex.I • e.complexCoords 2 v :=
-  complexCoords_two_almostComplexStructure_apply (J := almostComplexStructureOfUnitary hJ₀) h₀ h₂
-    v
+    e.complexCoords 2 ((J₀ : V →L[ℝ] V) v) = Complex.I • e.complexCoords 2 v := by
+  simpa using complexCoords_two_almostComplexStructure_apply
+    (J := TauCeti.AlmostComplexStructure.ofContinuousLinearMap _ hJ₀) (by simpa using h₀)
+    (by simpa using h₂) v
 
 include hJ₀ h₀ h₂ in
 /-- An orthogonal transformation commuting with `J₀` acts as a unitary matrix in the complex
@@ -1079,9 +1079,10 @@ private theorem exists_complexCoords_apply_eq_mulVec (g : Subgroup.centralizer {
       V →L[ℝ] V) v) = (U : Matrix (Fin 2) (Fin 2) ℂ) *ᵥ e.complexCoords 2 v := by
   have hg := Subgroup.mem_centralizer_singleton_iff.1 g.property
   exact TauCeti.AlmostComplexStructure.exists_complexCoords_apply_eq_mulVec_of_norm_map
-    (J := almostComplexStructureOfUnitary hJ₀) h₀ h₂
-    ((g : unitary (V →L[ℝ] V)) : V →L[ℝ] V).toLinearMap (Unitary.norm_map _)
-    fun v ↦ congrArg (fun A : unitary (V →L[ℝ] V) ↦ (A : V →L[ℝ] V) v) hg
+    (J := TauCeti.AlmostComplexStructure.ofContinuousLinearMap _ hJ₀) (by simpa using h₀)
+    (by simpa using h₂) ((g : unitary (V →L[ℝ] V)) : V →L[ℝ] V).toLinearMap (Unitary.norm_map _)
+    fun v ↦ by
+      simpa using congrArg (fun A : unitary (V →L[ℝ] V) ↦ (A : V →L[ℝ] V) v) hg
 
 include hJ₀ h₀ h₂ in
 private theorem complexCoordsMatrix_mem_unitaryGroup (g : Subgroup.centralizer {J₀}) :
@@ -1184,9 +1185,9 @@ noncomputable def unitaryGroupToCentralizer (U : Matrix.unitaryGroup (Fin 2) ℂ
     Subgroup.mem_centralizer_singleton_iff.2 (Subtype.ext (ContinuousLinearMap.ext fun v ↦ by
       rw [Submonoid.coe_mul, Submonoid.coe_mul, mul_apply_eq_comp, mul_apply_eq_comp,
         Unitary.coe_symm_linearIsometryEquiv_apply]
-      -- `J₀` is the almost complex structure `almostComplexStructureOfUnitary hJ₀` by definition.
-      exact TauCeti.AlmostComplexStructure.frameRotation_apply_almostComplexStructure
-        (J := almostComplexStructureOfUnitary hJ₀) h₀ h₂ U v))⟩
+      simpa using TauCeti.AlmostComplexStructure.frameRotation_apply_almostComplexStructure
+        (J := TauCeti.AlmostComplexStructure.ofContinuousLinearMap _ hJ₀) (by simpa using h₀)
+        (by simpa using h₂) U v))⟩
 
 /-- The complex rotation `unitaryGroupToCentralizer U` is the rotation `frameRotation e U`. -/
 private theorem coe_unitaryGroupToCentralizer_apply (U : Matrix.unitaryGroup (Fin 2) ℂ) (v : V) :
@@ -1286,7 +1287,8 @@ theorem exists_forall_centralizerToUnitaryGroup_eq_mul_mul_inv :
       e'.centralizerToUnitaryGroup hJ₀ h₀' h₂' g =
         U * e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g * U⁻¹ := by
   obtain ⟨U, hU⟩ := TauCeti.AlmostComplexStructure.exists_complexCoords_eq_mulVec_complexCoords
-    (J := almostComplexStructureOfUnitary hJ₀) h₀ h₂ h₀' h₂'
+    (J := TauCeti.AlmostComplexStructure.ofContinuousLinearMap _ hJ₀) (by simpa using h₀)
+    (by simpa using h₂) (by simpa using h₀') (by simpa using h₂')
   refine ⟨U, fun g ↦ eq_mul_inv_iff_mul_eq.2 (Subtype.ext (Matrix.ext_iff_mulVec.2 fun z ↦ ?_))⟩
   -- Both sides act on the coordinates `z = e.complexCoords 2 v` as `v ↦ e'.complexCoords 2 (g v)`.
   obtain ⟨v, rfl⟩ := (e.complexCoords 2).surjective z
