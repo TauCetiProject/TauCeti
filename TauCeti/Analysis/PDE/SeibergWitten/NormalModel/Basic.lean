@@ -471,11 +471,8 @@ theorem familyNormalModelConnection_add (Ξ₁ Ξ₂ Η₁ Η₂ : ℂ × ℂ �
 theorem familyNormalModelConnection_smul (c : ℝ) (Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)) :
     familyNormalModelConnection e (c • Ξ) (c • Η) = c • familyNormalModelConnection e Ξ Η := by
   funext y
-  refine ContinuousAlternatingMap.ext fun v ↦ ?_
-  rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0]]
-  simp only [familyNormalModelConnection_apply, Pi.smul_apply, PiLp.smul_apply, smul_eq_mul,
-    smul_apply]
-  ring
+  simp only [familyNormalModelConnection_eq_ofSubsingletonLIE, Pi.smul_apply, ← map_smul,
+    PiLp.smul_apply, smul_sub, smul_add, smul_smul, smul_eq_mul]
 
 variable {Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {y : V}
 

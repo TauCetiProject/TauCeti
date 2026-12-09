@@ -966,13 +966,11 @@ theorem gaugeVelocityCorrection_comp_smul (h : ℝ) (w z : ℂ) :
   have hd (v : ℂ) : fderiv ℝ (fun w' ↦ σ (h • w')) w v = h • fderiv ℝ σ (h • w) v := by
     rw [fderiv_comp_smul, smul_apply]
   ext i
-  fin_cases i
-  · simp only [Fin.zero_eta, gaugeVelocityCorrection_apply_zero, PiLp.smul_apply, hd, map_smul,
-      Pi.smul_apply, smul_eq_mul, mul_neg]
-  · simp only [Fin.mk_one, gaugeVelocityCorrection_apply_one, PiLp.smul_apply, hd, map_smul,
-      Pi.smul_apply, smul_eq_mul]
-  · simp only [Fin.reduceFinMk, gaugeVelocityCorrection_apply_two, PiLp.smul_apply, smul_zero]
-  · simp only [Fin.reduceFinMk, gaugeVelocityCorrection_apply_three, PiLp.smul_apply, smul_zero]
+  fin_cases i <;>
+    simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, gaugeVelocityCorrection_apply_zero,
+      gaugeVelocityCorrection_apply_one, gaugeVelocityCorrection_apply_two,
+      gaugeVelocityCorrection_apply_three, PiLp.smul_apply, hd, map_smul, Pi.smul_apply,
+      smul_eq_mul, mul_neg, mul_zero]
 
 /-- **`L_x*` of the gauge-velocity correction.** For every plane field `x`, `L_x*` applied to the
 slice over `w` of the gauge-velocity correction is minus `d₀ u(∂_s σ) + J d₀ u(∂_t σ)`, the

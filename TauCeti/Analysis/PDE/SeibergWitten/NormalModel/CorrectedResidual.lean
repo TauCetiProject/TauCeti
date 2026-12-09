@@ -31,13 +31,13 @@ measures it.
 
 **The defect of a normal base coupling.** The base derivative of a paired family enters the rows
 of the flat equations through its normal base coupling `N = normalBaseCoupling (D_w Η)`. The
-continuous linear map `TauCeti.SeibergWitten.normalCouplingDefect` sends it to
+continuous linear map `TauCeti.SeibergWitten.normalBaseCouplingDefect` sends it to
 
 `(N₀, N₁ (e₀ ∧ e₁ + e₂ ∧ e₃), 2 (N₂ + i N₃) c(e₂) u₀)`
 
 in the gauge, curvature and Dirac target of the section; its last two components are the defect of
 a slice with defects `(N₁, N₂, N₃)` (`TauCeti.SeibergWitten.sliceEquationDefect`), and for a unit
-spinor it has norm at most `2 ‖N‖` (`TauCeti.SeibergWitten.norm_normalCouplingDefect_le`).
+spinor it has norm at most `2 ‖N‖` (`TauCeti.SeibergWitten.norm_normalBaseCouplingDefect_le`).
 
 **The residual at the unit scale.** Let `Η` be a paired family with vanishing section whose slice
 over `w(y)` agrees near `z(y)` with the gauge-velocity correction, for example the correction
@@ -90,7 +90,7 @@ and the cutoffs are not treated here.
 
 ## Main definitions
 
-* `TauCeti.SeibergWitten.normalCouplingDefect`: the defect in the target of the physical section
+* `TauCeti.SeibergWitten.normalBaseCouplingDefect`: the defect in the target of the physical section
   carried by a normal base coupling.
 * `TauCeti.SeibergWitten.scaledPairedConnection`: the connection at scale `h` of a paired family,
   the increment carrying a fast correction.
@@ -143,13 +143,13 @@ variable [Fact (finrank ℝ V = 4)]
 variable (ρ e) in
 /-- The **defect of a normal base coupling** in the gauge, curvature and Dirac target of the
 physical section: the continuous linear map sending `N ∈ ℝ⁴` to
-`(N₀, N₁ (e₀ ∧ e₁ + e₂ ∧ e₃), 2 (N₂ + i N₃) c(e₂) u₀)` (`normalCouplingDefect_apply`). Its last two
-components are the defect of a slice with defects `(N₁, N₂, N₃)`
-(`normalCouplingDefect_eq_sliceEquationDefect`). For the normal base coupling
+`(N₀, N₁ (e₀ ∧ e₁ + e₂ ∧ e₃), 2 (N₂ + i N₃) c(e₂) u₀)` (`normalBaseCouplingDefect_apply`). Its
+last two components are the defect of a slice with defects `(N₁, N₂, N₃)`
+(`normalBaseCouplingDefect_eq_sliceEquationDefect`). For the normal base coupling
 `N = normalBaseCoupling (D_w Η)` of a paired family `Η` correcting a moving family of plane
 vortices, it is the part of the residual of the physical section that comes from the base
 derivative of the correction (`flatPhysicalSection_one_normalizedVortex_correction`). -/
-def normalCouplingDefect (u₀ : W) : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ × ⋀[ℝ]^2 V × W :=
+def normalBaseCouplingDefect (u₀ : W) : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ × ⋀[ℝ]^2 V × W :=
   (EuclideanSpace.proj (0 : Fin 4)).prod
     (((EuclideanSpace.proj (1 : Fin 4)).smulRight
         (ιMulti ℝ 2 ![e 0, e 1] + ιMulti ℝ 2 ![e 2, e 3])).prod
@@ -159,19 +159,20 @@ def normalCouplingDefect (u₀ : W) : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ �
 /-- The defect of a normal base coupling `N`:
 `(N₀, N₁ (e₀ ∧ e₁ + e₂ ∧ e₃), 2 (N₂ + i N₃) c(e₂) u₀)`. -/
 @[simp]
-theorem normalCouplingDefect_apply (u₀ : W) (N : EuclideanSpace ℝ (Fin 4)) :
-    normalCouplingDefect ρ e u₀ N =
+theorem normalBaseCouplingDefect_apply (u₀ : W) (N : EuclideanSpace ℝ (Fin 4)) :
+    normalBaseCouplingDefect ρ e u₀ N =
       (N 0, N 1 • (ιMulti ℝ 2 ![e 0, e 1] + ιMulti ℝ 2 ![e 2, e 3]),
         (2 * ((N 2 : ℂ) + N 3 * I)) • ρ (ι Q (e 2)) u₀) := by
-  simp only [normalCouplingDefect, ContinuousLinearMap.prod_apply, smul_apply, add_apply,
+  simp only [normalBaseCouplingDefect, ContinuousLinearMap.prod_apply, smul_apply, add_apply,
     ContinuousLinearMap.smulRight_apply, PiLp.proj_apply, Prod.mk.injEq, true_and]
   rw [← Complex.coe_smul, ← Complex.coe_smul, ← Complex.coe_smul]
   module
 
 /-- The curvature and Dirac components of the defect of a normal base coupling `N` are those of
 the defect of a slice with defects `(N₁, N₂, N₃)`. -/
-theorem normalCouplingDefect_eq_sliceEquationDefect (u₀ : W) (N : EuclideanSpace ℝ (Fin 4)) :
-    normalCouplingDefect ρ e u₀ N = (N 0, (sliceEquationDefect ρ e u₀ !₂[N 1, N 2, N 3]).2) := by
+theorem normalBaseCouplingDefect_eq_sliceEquationDefect (u₀ : W) (N : EuclideanSpace ℝ (Fin 4)) :
+    normalBaseCouplingDefect ρ e u₀ N =
+      (N 0, (sliceEquationDefect ρ e u₀ !₂[N 1, N 2, N 3]).2) := by
   simp
 
 variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2)
@@ -179,14 +180,14 @@ variable [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2)
 
 include hQ hρ in
 /-- For a unit spinor `u₀`, the defect of a normal base coupling `N` has norm at most `2 ‖N‖`. -/
-theorem norm_normalCouplingDefect_le {u₀ : W} (hu₀ : ‖u₀‖ = 1) (N : EuclideanSpace ℝ (Fin 4)) :
-    ‖normalCouplingDefect ρ e u₀ N‖ ≤ 2 * ‖N‖ := by
+theorem norm_normalBaseCouplingDefect_le {u₀ : W} (hu₀ : ‖u₀‖ = 1) (N : EuclideanSpace ℝ (Fin 4)) :
+    ‖normalBaseCouplingDefect ρ e u₀ N‖ ≤ 2 * ‖N‖ := by
   have htail : ‖(!₂[N 1, N 2, N 3] : EuclideanSpace ℝ (Fin 3))‖ ≤ ‖N‖ := by
     rw [EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
     refine Real.sqrt_le_sqrt ?_
     simp [Fin.sum_univ_three, Fin.sum_univ_four]
     nlinarith [sq_nonneg (N 0)]
-  rw [normalCouplingDefect_eq_sliceEquationDefect, Prod.norm_def]
+  rw [normalBaseCouplingDefect_eq_sliceEquationDefect, Prod.norm_def]
   refine max_le ?_ ?_
   · exact (PiLp.norm_apply_le N 0).trans (by linarith [norm_nonneg N])
   · calc ‖(sliceEquationDefect ρ e u₀ !₂[N 1, N 2, N 3]).2‖
@@ -197,9 +198,9 @@ theorem norm_normalCouplingDefect_le {u₀ : W} (hu₀ : ‖u₀‖ = 1) (N : Eu
 
 include hQ hρ in
 /-- For a unit spinor `u₀`, the defect of a normal base coupling has operator norm at most `2`. -/
-theorem opNorm_normalCouplingDefect_le {u₀ : W} (hu₀ : ‖u₀‖ = 1) :
-    ‖normalCouplingDefect ρ e u₀‖ ≤ 2 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_two (norm_normalCouplingDefect_le hQ hρ hu₀)
+theorem opNorm_normalBaseCouplingDefect_le {u₀ : W} (hu₀ : ‖u₀‖ = 1) :
+    ‖normalBaseCouplingDefect ρ e u₀‖ ≤ 2 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_two (norm_normalBaseCouplingDefect_le hQ hρ hu₀)
 
 end Defect
 
@@ -229,7 +230,7 @@ connection of `Η` along the base, is at `y`
 
 with `K = E⁻¹ (∂_s σ + i ∂_t σ)` the kernel field of the slow defect at `z(y)`,
 `N = normalBaseCoupling (D_w Η)` at `(w(y), z(y))`, and `D_base`, `D_normal` the defects of a
-base coupling (`baseCouplingDefect`) and of a normal base coupling (`normalCouplingDefect`). The
+base coupling (`baseCouplingDefect`) and of a normal base coupling (`normalBaseCouplingDefect`). The
 gauge part of the uncorrected residual `D_base (pairedBaseCoupling (D_w Φ))`
 (`flatPhysicalSection_one_familyNormalModel_zero_zero`) is replaced by the base derivative of the
 correction. -/
@@ -248,7 +249,7 @@ theorem flatPhysicalSection_one_normalizedVortex_correction
           (((Vortex.normalizedVortexKernelEquiv hm (σ (baseCoord e y))).symm
             (fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I) :
               ℂ → EuclideanSpace ℝ (Fin 4)) (normalCoord e y)) +
-        normalCouplingDefect ρ e (u₀ : W)
+        normalBaseCouplingDefect ρ e (u₀ : W)
           (normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y))) +
         (0, η, 0) := by
   set Φ : ℂ × ℂ → EuclideanSpace ℝ (Fin 4) := fun p ↦ Vortex.normalizedVortex (σ p.1) p.2
@@ -257,7 +258,7 @@ theorem flatPhysicalSection_one_normalizedVortex_correction
     simpa using (familyNormalModelConnection_add (e := e) Φ 0 0 Η).symm
   have hχ : familyNormalModelSpinor e u₀ Φ 0 + 0 = familyNormalModelSpinor e u₀ Φ Η := by
     rw [add_zero, familyNormalModelSpinor_eq_of_sectionValue_eq_zero u₀ Φ hΗα]
-  rw [flatPhysicalSection_one, hb, hχ, normalCouplingDefect_apply, baseCouplingDefect_apply]
+  rw [flatPhysicalSection_one, hb, hχ, normalBaseCouplingDefect_apply, baseCouplingDefect_apply]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
   · -- The gauge row of the increment `(b_Η, 0)` is the divergence of `b_Η`, the first component
     -- of the normal base coupling of `Η`.
@@ -339,9 +340,7 @@ theorem scaledPairedConnection_blowUp (hh : h ≠ 0) :
   have hc := familyNormalModelConnection_smul (e := e) h 0 fun p ↦ Η (h • p.1, p.2)
   rw [smul_zero] at hc
   funext z
-  rw [scaledPairedConnection_def, inv_smul_smul₀ hh,
-    show (fun p : ℂ × ℂ ↦ h • Η (h • p.1, p.2)) = h • fun p ↦ Η (h • p.1, p.2) from rfl, hc,
-    Pi.smul_apply]
+  rw [scaledPairedConnection_def, inv_smul_smul₀ hh, ← Pi.smul_def, hc, Pi.smul_apply]
 
 variable [Fact (finrank ℝ V = 4)] [FiniteDimensional ℂ W] (hQ : ∀ v, Q v = -‖v‖ ^ 2)
   (hkl : 2 + 2 = finrank ℝ V) (he : e.toBasis.orientation = o) (h₀ : J (e 0) = e 1)
@@ -380,7 +379,7 @@ theorem flatPhysicalSection_scaledFamily_normalizedVortex_scaledPairedConnection
           (((Vortex.normalizedVortexKernelEquiv hm (σ (baseCoord e y))).symm
             (fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I) :
               ℂ → EuclideanSpace ℝ (Fin 4)) (h⁻¹ • normalCoord e y)) +
-        h ^ 2 • (normalCouplingDefect ρ e (u₀ : W) (normalBaseCoupling
+        h ^ 2 • (normalBaseCouplingDefect ρ e (u₀ : W) (normalBaseCoupling
             (fderiv ℝ (fun w ↦ Η (w, h⁻¹ • normalCoord e y)) (baseCoord e y))) +
           (0, η, 0)) := by
   set w := baseCoord e y
@@ -412,8 +411,7 @@ theorem flatPhysicalSection_scaledFamily_normalizedVortex_scaledPairedConnection
     simp only [gaugeVelocityCorrection_comp_smul, hw, hz, hhw]
     exact hΗσ.fun_comp (h • ·)
   have hΗα' (p : ℂ × ℂ) : Vortex.sectionValue (fun z' ↦ h • Η (h • p.1, z')) p.2 = 0 := by
-    rw [show (fun z' ↦ h • Η (h • p.1, z')) = h • fun z' ↦ Η (h • p.1, z') from rfl,
-      Vortex.sectionValue_smul, hΗα (h • p.1, p.2), mul_zero]
+    rw [← Pi.smul_def, Vortex.sectionValue_smul, hΗα (h • p.1, p.2), mul_zero]
   rw [flatPhysicalSection_one_normalizedVortex_correction hQ hkl he h₀ h₂ hρ hu₀ hm hW hu₀₁ _ hσ'
     hΗ' hΗσ' hΗα']
   -- Read the kernel field and the normal base coupling of the dilated family over `y`.
@@ -421,12 +419,11 @@ theorem flatPhysicalSection_scaledFamily_normalizedVortex_scaledPairedConnection
     rw [fderiv_comp_smul, hw, hhw]
   have hdΗ : fderiv ℝ (fun w' ↦ h • Η (h • w', normalCoord e (h⁻¹ • y))) (baseCoord e (h⁻¹ • y)) =
       h ^ 2 • fderiv ℝ (fun w' ↦ Η (w', z)) w := by
-    rw [show (fun w' ↦ h • Η (h • w', normalCoord e (h⁻¹ • y))) =
-        h • fun w' ↦ Η (h • w', normalCoord e (h⁻¹ • y)) from rfl, fderiv_const_smul_field,
+    rw [← Pi.smul_def, fderiv_const_smul_field,
       Pi.smul_apply, fderiv_comp_smul (f := fun w' ↦ Η (w', normalCoord e (h⁻¹ • y))), hw, hhw,
       hz, smul_smul, sq]
-  rw [hdσ, hdΗ, hw, hhw, hz, smul_apply, smul_apply, smul_comm I h, ← smul_add, map_smul,
-    Submodule.coe_smul, Pi.smul_apply, map_smul, map_smul, map_smul]
+  rw [hdσ, hdΗ, hw, hhw, hz]
+  simp only [smul_apply, smul_comm I h, ← smul_add, map_smul, Submodule.coe_smul, Pi.smul_apply]
   simp only [smul_add, Prod.smul_mk, smul_zero, add_assoc]
 
 include hQ hkl he h₀ h₂ hρ hu₀ in
@@ -448,7 +445,7 @@ theorem flatPhysicalSection_scaledFamily_normalizedVortex_gaugeVelocityCorrectio
           ((Vortex.normalizedVortexKernelEquiv hm (σ (baseCoord e y))).symm
             (fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I) :
               ℂ → EuclideanSpace ℝ (Fin 4)) (normalCoord e y)) +
-        h • (normalCouplingDefect ρ e (u₀ : W) ∘ fun y ↦ normalBaseCoupling
+        h • (normalBaseCouplingDefect ρ e (u₀ : W) ∘ fun y ↦ normalBaseCoupling
           (fderiv ℝ (fun w ↦ gaugeVelocityCorrection hm σ (w, normalCoord e y)) (baseCoord e y)))) ∘
         (Submodule.span ℝ {e 2, e 3}).normalDilation h⁻¹ := by
   funext y
@@ -505,7 +502,7 @@ theorem sqrt_rescaledTargetNormSq_flatPhysicalSection_normalizedVortex_gaugeVelo
   set N := fun y ↦ normalBaseCoupling
     (fderiv ℝ (fun w ↦ gaugeVelocityCorrection hm σ (w, normalCoord e y)) (baseCoord e y))
   set DK := baseCouplingDefect ρ e (u₀ : W)
-  set DN := normalCouplingDefect ρ e (u₀ : W)
+  set DN := normalBaseCouplingDefect ρ e (u₀ : W)
   have hu : ‖(u₀ : W)‖ = 1 := by simpa using hu₀₁
   -- The normal dilation contributes the area factor `h²`.
   have hD := rescaledTargetNormSq_comp_normalDilation_inv_le (Submodule.span ℝ {e 2, e 3}) s hh
@@ -521,7 +518,7 @@ theorem sqrt_rescaledTargetNormSq_flatPhysicalSection_normalizedVortex_gaugeVelo
   have hDK := sqrt_rescaledTargetNormSq_clm_comp_le DK hK hKm 1
     (opNorm_baseCouplingDefect_le hQ hρ hu)
   have hDN := sqrt_rescaledTargetNormSq_clm_comp_le DN hN hNm 1
-    (opNorm_normalCouplingDefect_le hQ hρ hu)
+    (opNorm_normalBaseCouplingDefect_le hQ hρ hu)
   rw [flatPhysicalSection_scaledFamily_normalizedVortex_gaugeVelocityCorrection_eq_smul_comp hQ hkl
     he h₀ h₂ hρ hu₀ hm hh.ne' hW hu₀₁ hσ hΗ]
   calc √(rescaledTargetNormSq s h ((h • (DK ∘ K + h • (DN ∘ N))) ∘
