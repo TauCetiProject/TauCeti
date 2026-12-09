@@ -11,11 +11,11 @@ public import TauCeti.Geometry.Convex.PolyhedralComplex.Skeleton
 /-!
 # Triangular fillings transverse to a polyhedral complex
 
-An apex for a family of fixed segments can be chosen in any nonempty open set. The filled
-triangles avoid the codimension-at-least-three skeleton, and each intersection with a joint
-is a single point in its relative interior. The sides from the apex to the fixed endpoints
-avoid the entire codimension-at-least-two skeleton. In a convex open set containing the
-original segments, the triangles give fillings inside that set.
+For a countable family of fixed segments disjoint from the codimension-at-least-two skeleton,
+a common apex can be chosen in any nonempty open set. The filled triangles avoid the
+codimension-at-least-three skeleton, and each intersection with a joint is a single point in its
+relative interior. The sides from the apex to the fixed endpoints also avoid the
+codimension-at-least-two skeleton.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Filling/Basic.lean` in
 [Mei](https://github.com/yuma-mizuno-lean/Mei) at commit
@@ -31,20 +31,6 @@ namespace TauCeti.FinitePolyhedralComplex
 
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : TauCeti.Toric.IsIntegralLattice i} (C : FinitePolyhedralComplex h)
-
-private theorem disjoint_segment_skeleton_of_avoids {v z : V}
-    (hv : v ∉ (C.codimensionGE 2).support)
-    (hz : ∀ P : (C.codimensionGE 2).cells, z ∉ affineSpan ℝ (insert v (P : Set V))) :
-    Disjoint (segment ℝ v z) (C.codimensionGE 2).support := by
-  refine Set.disjoint_left.mpr fun p hp hps => ?_
-  rw [segment_eq_image_lineMap] at hp
-  obtain ⟨t, _, rfl⟩ := hp
-  by_cases ht : t = 0
-  · exact hv (by simpa [ht] using hps)
-  obtain ⟨P, hP, hpP⟩ := mem_support.mp hps
-  exact (affineSpan ℝ P).lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero
-    (by simpa only [affineSpan_insert_affineSpan] using hz ⟨P, hP⟩) ht
-    (subset_affineSpan ℝ _ hpP)
 
 /-- Apex positions are dense for fixed segments avoiding the codimension-two skeleton.
 The two spokes of each triangle also avoid that skeleton. The filled triangle avoids the
@@ -62,11 +48,12 @@ theorem dense_setOf_transverse_triangle_fillings {ι μ : Type*} [Countable ι] 
         IsCompl (affineSpan ℝ J).direction (vectorSpan ℝ {z, x a, y a})} := by
   have := h.finiteDimensional
   let S := (C.codimensionGE 2).cells
-  let B (v : V) (P : S) := affineSpan ℝ (insert v (P : Set V))
-  have hdim (P : S) := (mem_cells_codimensionGE.mp P.property).2
-  have hB (v : V) (P : S) : B v P ≠ ⊤ := by
-    simpa only [B, affineSpan_insert_affineSpan] using
-      (affineSpan ℝ (P : Set V)).affineSpan_insert_ne_top_of_finrank (by have := hdim P; omega) v
+  let F (P : S) := affineSpan ℝ (P : Set V)
+  let B (v : V) (P : S) := affineSpan ℝ (insert v (F P : Set V))
+  have hdim (P : S) : finrank ℝ (F P).direction + 2 ≤ finrank ℝ V :=
+    (mem_cells_codimensionGE.mp P.property).2
+  have hB (v : V) (P : S) : B v P ≠ ⊤ :=
+    (F P).affineSpan_insert_ne_top_of_finrank (by have := hdim P; omega) v
   let E : μ ⊕ ((ι × S) ⊕ (ι × S)) → AffineSubspace ℝ V := Sum.elim A
     (Sum.elim (fun a => B (x a.1) a.2) (fun a => B (y a.1) a.2))
   have hE : ∀ j, E j ≠ ⊤ := by
@@ -77,12 +64,19 @@ theorem dense_setOf_transverse_triangle_fillings {ι μ : Type*} [Countable ι] 
   refine (TauCeti.dense_setOf_transverse_triangle_fillings x y (fun P : S => (P : Set V))
     hdim (fun a P => (hbase a).mono_right (subset_support P.property)) E hE).mono ?_
   rintro z ⟨hzE, hz⟩
+  have hcover : (C.codimensionGE 2).support ⊆ ⋃ P : S, (F P : Set V) := by
+    intro p hp
+    obtain ⟨P, hP, hpP⟩ := mem_support.mp hp
+    exact mem_iUnion.mpr ⟨⟨P, hP⟩, subset_affineSpan ℝ _ hpP⟩
+  have hspoke {v : V} (hv : v ∉ (C.codimensionGE 2).support) (hzv : ∀ P, z ∉ B v P) :
+      Disjoint (segment ℝ v z) (C.codimensionGE 2).support := by
+    rw [segment_eq_image_lineMap, Set.disjoint_left]
+    rintro _ ⟨t, _, rfl⟩
+    exact AffineSubspace.lineMap_notMem_of_subset_iUnion F hcover hv hzv t
   refine ⟨fun j => hzE (.inl j), fun a => ⟨?_, ?_, ?_, ?_⟩⟩
-  · exact C.disjoint_segment_skeleton_of_avoids
-      ((hbase a).notMem_of_mem_left (left_mem_segment ℝ _ _))
+  · exact hspoke ((hbase a).notMem_of_mem_left (left_mem_segment ℝ _ _))
       (fun P => hzE (.inr (.inl (a, P))))
-  · exact C.disjoint_segment_skeleton_of_avoids
-      ((hbase a).notMem_of_mem_left (right_mem_segment ℝ _ _))
+  · exact hspoke ((hbase a).notMem_of_mem_left (right_mem_segment ℝ _ _))
       (fun P => hzE (.inr (.inr (a, P))))
   · refine Set.disjoint_left.mpr fun w hw hws => ?_
     obtain ⟨P, hP, hwP⟩ := mem_support.mp hws

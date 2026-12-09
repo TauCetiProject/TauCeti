@@ -142,4 +142,16 @@ theorem lineMap_not_mem_of_not_mem_affineSpan_insert (S : AffineSubspace k P)
   · simpa [ht] using hx
   · exact S.lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero hz ht
 
+/-- A line avoids a set covered by affine subspaces if its starting point avoids the set
+and its second point avoids the span of the starting point with each covering subspace. -/
+theorem lineMap_notMem_of_subset_iUnion {ι : Type*} (S : ι → AffineSubspace k P)
+    {E : Set P} (hE : E ⊆ ⋃ i, (S i : Set P)) {x z : P} (hx : x ∉ E)
+    (hz : ∀ i, z ∉ affineSpan k (insert x (S i : Set P))) (t : k) :
+    AffineMap.lineMap x z t ∉ E := by
+  by_cases ht : t = 0
+  · simpa only [ht, AffineMap.lineMap_apply_zero] using hx
+  · intro htE
+    obtain ⟨i, hi⟩ := mem_iUnion.mp (hE htE)
+    exact (S i).lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero (hz i) ht hi
+
 end AffineSubspace

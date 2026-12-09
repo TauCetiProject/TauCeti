@@ -208,17 +208,9 @@ theorem exists_mem_open_two_lineMaps_avoid_set {ι κ : Type*} [Countable ι] [C
       · exact (S k).affineSpan_insert_ne_top_of_finrank (hS k) y
     · exact hA i
   obtain ⟨z, hzU, hz⟩ := exists_mem_open_genericLocus B hB hU hne
-  have havoid (p : P) (hp : p ∉ E)
-      (hzp : ∀ k, z ∉ affineSpan ℝ (insert p (S k : Set P))) (t : ℝ) :
-      AffineMap.lineMap p z t ∉ E := by
-    by_cases ht : t = 0
-    · simpa [ht] using hp
-    · intro htE
-      obtain ⟨k, htk⟩ := Set.mem_iUnion.mp (hE htE)
-      exact (S k).lineMap_not_mem_of_not_mem_affineSpan_insert_of_ne_zero (hzp k) ht htk
   exact ⟨z, hzU, fun i => hz (.inr i), fun t =>
-    ⟨havoid x hx (fun k => hz (.inl (.inl k))) t,
-      havoid y hy (fun k => hz (.inl (.inr k))) t⟩⟩
+    ⟨lineMap_notMem_of_subset_iUnion S hE hx (fun k => hz (.inl (.inl k))) t,
+      lineMap_notMem_of_subset_iUnion S hE hy (fun k => hz (.inl (.inr k))) t⟩⟩
 
 /-- Between endpoints outside countably many affine obstacles of codimension at
 least two, an intermediate vertex can be chosen in any nonempty open set so
