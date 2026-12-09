@@ -49,6 +49,7 @@ maps `0` and `∞` both give the rational function `0`, since `1 / 0 = 0` in `K(
 * `TauCeti.RationalMap.mk_comp`: the class of a composite of lifts is the product of the classes.
 * `TauCeti.RationalMap.degree_mul`, `TauCeti.RationalMap.degree_pow`: the degree is
   multiplicative.
+* `TauCeti.RationalMap.ofPolynomial_injective`: distinct polynomials give distinct maps.
 * `TauCeti.RationalMap.ofPolynomial_comp`: `ofPolynomial (p.comp q) = ofPolynomial p *
   ofPolynomial q`.
 * `TauCeti.RationalMap.injOn_toRatFunc`: a map of positive degree is determined by its rational
@@ -165,15 +166,18 @@ noncomputable instance : Monoid (RationalMap K) where
     induction f with | mk d F =>
     simpa only [← mk_id, ← mk_comp] using mk_eq_mk_of_forms_eq F.forms_comp_id
 
+/-- The degree of a composite is the product of the degrees. -/
 @[simp]
 theorem degree_mul (f g : RationalMap K) : (f * g).degree = f.degree * g.degree := by
   induction f with | mk d F => induction g with | mk e G =>
   rw [← mk_comp, degree_mk, degree_mk, degree_mk]
 
+/-- The identity map has degree `1`. -/
 @[simp]
 theorem degree_one : (1 : RationalMap K).degree = 1 :=
   (rfl)
 
+/-- The degree of the `n`-th iterate is `(deg f) ^ n`. -/
 @[simp]
 theorem degree_pow (f : RationalMap K) (n : ℕ) : (f ^ n).degree = f.degree ^ n := by
   induction n with
@@ -188,6 +192,7 @@ map `0`. -/
 noncomputable def ofPolynomial (p : K[X]) : RationalMap K :=
   mk (HomogeneousLift.ofPolynomial p)
 
+/-- The polynomial map `z ↦ p(z)` has degree `natDegree p`. -/
 @[simp]
 theorem degree_ofPolynomial (p : K[X]) : (ofPolynomial p).degree = p.natDegree :=
   (rfl)
@@ -219,8 +224,7 @@ theorem ofPolynomial_X : ofPolynomial (Polynomial.X : K[X]) = 1 := by
 /-- The value `F₀(X, 1) / F₁(X, 1)` in `K(X)` of a homogeneous lift, which only depends on its
 class. -/
 private noncomputable def liftToRatFunc (F : Σ d, HomogeneousLift K d) : RatFunc K :=
-  algebraMap K[X] (RatFunc K) (aeval ![Polynomial.X, 1] (F.2.forms 0)) /
-    algebraMap K[X] (RatFunc K) (aeval ![Polynomial.X, 1] (F.2.forms 1))
+  RatFunc.mk (aeval ![Polynomial.X, 1] (F.2.forms 0)) (aeval ![Polynomial.X, 1] (F.2.forms 1))
 
 /-- The **rational function** `F₀(X, 1) / F₁(X, 1) ∈ K(X)` of a rational map with lift `F`. It
 determines maps of positive degree (`TauCeti.RationalMap.injOn_toRatFunc`); the constant map `∞`
@@ -229,14 +233,14 @@ noncomputable def toRatFunc : RationalMap K → RatFunc K :=
   Quotient.lift liftToRatFunc <| by
     rintro _ ⟨d, F⟩ ⟨c, rfl⟩
     have hc : algebraMap K[X] (RatFunc K) (Polynomial.C (c : K)) ≠ 0 := by simp
-    simp only [liftToRatFunc, Sigma.smul_mk, HomogeneousLift.forms_smul, Pi.smul_apply,
-      smul_eq_C_mul, map_mul, aeval_C, Polynomial.algebraMap_eq]
+    simp only [liftToRatFunc, RatFunc.mk_eq_div, Sigma.smul_mk, HomogeneousLift.forms_smul,
+      Pi.smul_apply, smul_eq_C_mul, map_mul, aeval_C, Polynomial.algebraMap_eq]
     exact mul_div_mul_left _ _ hc
 
 @[simp]
 theorem toRatFunc_mk (F : HomogeneousLift K d) :
-    (mk F).toRatFunc = algebraMap K[X] (RatFunc K) (aeval ![Polynomial.X, 1] (F.forms 0)) /
-      algebraMap K[X] (RatFunc K) (aeval ![Polynomial.X, 1] (F.forms 1)) :=
+    (mk F).toRatFunc =
+      RatFunc.mk (aeval ![Polynomial.X, 1] (F.forms 0)) (aeval ![Polynomial.X, 1] (F.forms 1)) :=
   (rfl)
 
 /-- The rational function of the polynomial map `z ↦ p(z)` is `p`. -/
@@ -247,6 +251,12 @@ theorem toRatFunc_ofPolynomial (p : K[X]) :
     Polynomial.toTupleMvPolynomial_zero_eq, Polynomial.toTupleMvPolynomial_one_eq,
     Polynomial.aeval_homogenize_X_one p le_rfl]
   simp
+
+/-- Distinct polynomials give distinct maps: `p` is the rational function of `ofPolynomial p`. -/
+theorem ofPolynomial_injective : Function.Injective (ofPolynomial (K := K)) := by
+  intro p q h
+  simpa only [toRatFunc_ofPolynomial, (RatFunc.algebraMap_injective K).eq_iff] using
+    congrArg toRatFunc h
 
 /-- If lifts `F` and `G` of positive degree have proportional dehomogenizations,
 `F₀(X, 1) G₁(X, 1) = G₀(X, 1) F₁(X, 1)`, then they define the same rational map. -/
@@ -290,17 +300,12 @@ theorem mk_eq_mk_of_aeval_X_one_mul_eq {F : HomogeneousLift K d} {G : Homogeneou
 
 /-- A rational map of positive degree is determined by its rational function. -/
 theorem injOn_toRatFunc : Set.InjOn (toRatFunc (K := K)) {f | f.degree ≠ 0} := by
-  have hne {k : ℕ} (H : HomogeneousLift K k) (hk : k ≠ 0) :
-      algebraMap K[X] (RatFunc K) (aeval ![Polynomial.X, 1] (H.forms 1)) ≠ 0 :=
-    (map_ne_zero_iff _ (IsFractionRing.injective K[X] (RatFunc K))).mpr
-      (H.aeval_X_one_forms_one_ne_zero hk)
   intro f hf g hg hfg
   induction f with | mk d F => induction g with | mk e G =>
   replace hf : d ≠ 0 := hf
   replace hg : e ≠ 0 := hg
-  rw [toRatFunc_mk, toRatFunc_mk, div_eq_div_iff (hne F hf) (hne G hg),
-    ← map_mul (algebraMap K[X] (RatFunc K)), ← map_mul (algebraMap K[X] (RatFunc K))] at hfg
-  exact mk_eq_mk_of_aeval_X_one_mul_eq hf (IsFractionRing.injective K[X] (RatFunc K) hfg)
+  exact mk_eq_mk_of_aeval_X_one_mul_eq hf ((RatFunc.mk_eq_mk
+    (F.aeval_X_one_forms_one_ne_zero hf) (G.aeval_X_one_forms_one_ne_zero hg)).mp hfg)
 
 end RationalMap
 

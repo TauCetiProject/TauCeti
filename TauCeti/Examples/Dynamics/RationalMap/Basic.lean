@@ -107,11 +107,11 @@ theorem toRatFunc_const_zero_one :
 
 /-! ### Rational functions -/
 
-/-- The map with lift `(X₀² + 2 X₁², X₀ X₁)` is the rational function `(X² + 2) / X`. -/
+/-- The map with lift `(X₀² + 2 X₁², X₀ X₁)` has rational function `(X² + 2) / X`. -/
 theorem toRatFunc_mk_sqAddTwoDiv :
     (mk HomogeneousLift.sqAddTwoDiv).toRatFunc =
       algebraMap ℚ[X] (RatFunc ℚ) (X ^ 2 + 2) / RatFunc.X := by
-  rw [toRatFunc_mk, ← RatFunc.algebraMap_X]
+  rw [toRatFunc_mk, RatFunc.mk_eq_div, ← RatFunc.algebraMap_X]
   congr 2 <;> simp [map_ofNat]
 
 /-- For `n ≠ 1` the map `z ↦ zⁿ` is not the identity: its degree is `n`. Over `𝔽_p` this applies

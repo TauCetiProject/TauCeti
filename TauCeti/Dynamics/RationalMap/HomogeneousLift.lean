@@ -197,8 +197,7 @@ theorem isCoprime_aeval_X_one_forms (F : HomogeneousLift K d) :
   simpa [Fin.sum_univ_two] using congrArg (aeval ![Polynomial.X, (1 : K[X])]) (hq 1)
 
 /-- The degree of a lift is the larger of the degrees of the dehomogenizations `F₀(X, 1)` and
-`F₁(X, 1)` of its forms: as `F(1, 0) ≠ 0`, one of them has the coefficient `Fᵢ(1, 0) ≠ 0` in
-degree `d`. -/
+`F₁(X, 1)` of its forms. -/
 theorem max_natDegree_aeval_X_one_forms (F : HomogeneousLift K d) :
     max (aeval ![Polynomial.X, 1] (F.forms 0) : K[X]).natDegree
       (aeval ![Polynomial.X, 1] (F.forms 1) : K[X]).natDegree = d := by
@@ -210,8 +209,8 @@ theorem max_natDegree_aeval_X_one_forms (F : HomogeneousLift K d) :
   · exact le_max_of_le_left (Polynomial.le_natDegree_of_ne_zero hi)
   · exact le_max_of_le_right (Polynomial.le_natDegree_of_ne_zero hi)
 
-/-- In positive degree, the dehomogenization `F₁(X, 1)` of the second form of a lift is nonzero:
-otherwise `F₁ = 0` and the resultant would vanish. -/
+/-- In positive degree, the dehomogenization `F₁(X, 1)` of the second form of a lift is
+nonzero. -/
 theorem aeval_X_one_forms_one_ne_zero (F : HomogeneousLift K d) (hd : d ≠ 0) :
     (aeval ![Polynomial.X, 1] (F.forms 1) : K[X]) ≠ 0 := by
   intro h
