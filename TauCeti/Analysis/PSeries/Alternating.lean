@@ -1,0 +1,66 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.NumberTheory.ZetaValues
+
+/-!
+# The alternating series of reciprocal squares
+
+The alternating series `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2` is absolutely summable, and its sum is
+`π ^ 2 / 12`. The proof reindexes Mathlib's `hasSum_zeta_two` to the terms `1 / (n + 1) ^ 2`,
+whose sum is `π ^ 2 / 6`. The odd indices `n` contribute `1 / (n + 1) ^ 2` with `n + 1` even, so
+their sum is one fourth of `π ^ 2 / 6`. The alternating sum is the full sum minus two times the
+sum over odd `n`, which is one half of `π ^ 2 / 6`.
+
+## Main statements
+
+* `TauCeti.summable_norm_neg_one_pow_div_add_one_sq`: the series is absolutely summable.
+* `TauCeti.hasSum_neg_one_pow_div_add_one_sq`: `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2 = π ^ 2 / 12`.
+
+## References
+
+* [Smyth2020] Lesson 9, digit statistics and problem 2.4. This is the alternating reciprocal
+  squares item of section 4.7 of the `ProbabilisticAndMetricNumberTheory` roadmap.
+-/
+
+public section
+
+open Real
+
+namespace TauCeti
+
+/-- The alternating series `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2` is absolutely summable. -/
+theorem summable_norm_neg_one_pow_div_add_one_sq :
+    Summable fun n : ℕ ↦ ‖(-1 : ℝ) ^ n / ((n : ℝ) + 1) ^ 2‖ := by
+  have h := (summable_nat_add_iff 1).2 hasSum_zeta_two.summable
+  simpa [norm_div, norm_pow] using h
+
+/-- **Alternating reciprocal squares.** `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2 = π ^ 2 / 12`. -/
+theorem hasSum_neg_one_pow_div_add_one_sq :
+    HasSum (fun n : ℕ ↦ (-1 : ℝ) ^ n / ((n : ℝ) + 1) ^ 2) (π ^ 2 / 12) := by
+  have hg : HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (π ^ 2 / 6) := by
+    simpa using (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
+  -- The terms `(1 - (-1) ^ n) / (n + 1) ^ 2` vanish at even `n` and equal `2 / (n + 1) ^ 2`,
+  -- that is `1 / (2 (k + 1) ^ 2)`, at odd `n = 2 k + 1`.
+  have hodd : HasSum (fun n : ℕ ↦ (1 - (-1 : ℝ) ^ n) / ((n : ℝ) + 1) ^ 2)
+      (0 + π ^ 2 / 6 / 2) := by
+    refine HasSum.even_add_odd ?_ ?_
+    · convert hasSum_zero with k
+      simp [pow_mul]
+    · convert hg.div_const 2 using 1
+      funext k
+      push_cast
+      rw [pow_succ, pow_mul, neg_one_sq, one_pow]
+      field_simp
+      ring
+  convert hg.sub hodd using 1
+  · funext n
+    ring
+  · ring
+
+end TauCeti
