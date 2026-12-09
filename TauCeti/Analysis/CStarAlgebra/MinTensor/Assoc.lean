@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
 import TauCeti.Analysis.CStarAlgebra.Quotient
 import TauCeti.Analysis.CStarAlgebra.Representation.GNS
-import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
+import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Equiv
 
 /-!
 # Associativity of the minimal C*-tensor product

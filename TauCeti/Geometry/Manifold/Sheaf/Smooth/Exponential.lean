@@ -78,9 +78,10 @@ bundle is read off its transition functions. In
 degree zero, every class of `H¹(M; ℤ_M)` is the image of a smooth global function with values in
 the circle.
 
-The comparison of `ℤ_M` with Mathlib's sheafified constant sheaf `constantSheaf`, and of
-`C^∞(-, ℝ / ℤ)` with Mathlib's multiplicative sheaf `smoothSheafCommGroup` of `Circle`-valued
-functions, are not constructed here.
+The comparison of `ℤ_M` with Mathlib's sheafified constant sheaf `constantSheaf` is not
+constructed here. The comparison of `C^∞(-, AddCircle p)` with Mathlib's multiplicative sheaf
+`smoothSheafCommGroup` of `Circle`-valued functions, and the exponential sequence with values in
+`Circle`, are in `TauCeti.Geometry.Manifold.Sheaf.Smooth.Circle`.
 
 ## Main definitions
 
@@ -149,6 +150,14 @@ theorem coeAddCircle_app_apply {U : Opens (TopCat.of M)} (f : C^∞⟮IM, U; �
     @DFunLike.coe (no_index C^∞⟮IM, U; 𝓘(ℝ), AddCircle p⟯) (no_index ↥U) (fun _ ↦ AddCircle p) _
         (no_index ((coeAddCircle IM M p).hom.app (op U) f)) x = (f x : AddCircle p) :=
   (rfl)
+
+variable (IM M p) in
+/-- The morphism `coeAddCircle` is postcomposition with the quotient map `ℝ → AddCircle p`. -/
+theorem coeAddCircle_eq_compLeft :
+    coeAddCircle IM M p = smoothSheafAddCommGroup.compLeft IM 𝓘(ℝ) 𝓘(ℝ) M ℝ (AddCircle p)
+      (QuotientAddGroup.mk' (AddSubgroup.zmultiples p)) (AddCircle.contMDiff_coe p ∞) := by
+  ext U : 3
+  exact AddCommGrpCat.ext fun f ↦ ContMDiffMap.ext fun x ↦ coeAddCircle_app_apply f x
 
 /-- **Smooth circle-valued functions have local logarithms.** The morphism
 `C^∞(-, ℝ) ⟶ C^∞(-, AddCircle p)` is locally surjective: near each point of its domain, a smooth

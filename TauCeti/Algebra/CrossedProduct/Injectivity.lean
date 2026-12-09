@@ -85,13 +85,10 @@ theorem one_cohomologous_of_algHom_end (c : TwoCocycle K L)
   choose b₀ hb₀ using fun σ : L ≃ₐ[K] L ↦ hsurj (ρ (basis c σ) v)
   have hu (σ : L ≃ₐ[K] L) (x : L) : ρ (basis c σ) (φ x) = φ (σ x * b₀ σ) := by
     rw [hφ x, ← hρ, basis_mul_inc, hρ, ← hb₀, hψφ]
-  have hb₀ne (σ : L ≃ₐ[K] L) : b₀ σ ≠ 0 := by
-    intro h0
-    -- `u_{σ⁻¹} · u_σ · v = 0`, but `u_{σ⁻¹} · u_σ` is a unit of `L`
-    have h : ρ (basis c σ⁻¹ * basis c σ) v = 0 := by
-      rw [hρ, ← hb₀, h0, map_zero, map_zero]
-    rw [basis_mul_basis, inv_mul_cancel, basis_one, ← map_mul, ← hφ, ← map_zero φ] at h
-    exact mul_ne_zero (c.toFun σ⁻¹ σ).ne_zero (c.toFun 1 1).ne_zero (hinj h)
+  have hb₀ne (σ : L ≃ₐ[K] L) : b₀ σ ≠ 0 := fun h0 ↦ hv <|
+    -- `u_σ` is a unit, so it acts injectively, and `u_σ · v = ι(b₀(σ)) · v = 0`
+    ((Module.End.isUnit_iff _).1 ((isUnit_basis c σ).map ρ)).injective <| by
+      rw [← hb₀, h0, map_zero, map_zero]
   let b : (L ≃ₐ[K] L) → Lˣ := fun σ ↦ Units.mk0 (b₀ σ) (hb₀ne σ)
   refine cohomologous_iff.2 ⟨b, fun σ τ ↦ ?_⟩
   -- expand `u_σ · u_τ · v = c(σ, τ) · u_{στ} · v` in the coordinate `φ`

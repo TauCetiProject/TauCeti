@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 import Mathlib.LinearAlgebra.Trace
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Schur orthogonality for twisted translates of theta functions
@@ -31,6 +33,14 @@ For a set of representatives of `L^⊥ / L` it reads
 This is the relation that compares modules of functions stable under the twisted translations
 with the theta functions they contain.
 
+Its integral form works over a valuation ring `O` with fraction field `ℂ`, such as a valuation
+subring of `ℂ`. Let `N` be a natural number that is a unit of `O` with `N L^⊥ ⊆ L`, let `f`, `g` be
+finite families of theta functions, each with a nonzero member, and let `c : V → ℂ` be weights such
+that `c (a) c (-a)` has an inverse in `O` for `a ∈ L^⊥`. Then there is `γ ≠ 0` such that an
+`O`-module of functions `V → ℂ` stable under the weighted translations `c (a) • U_a`, `a ∈ L^⊥`,
+contains all `g k` if and only if it contains all `γ • f i`
+(`TauCeti.AppellHumbertData.IsPositive.exists_ne_zero_forall_mem_iff_forall_smul_mem`).
+
 ## Method
 
 The relation is proved without building the theta group. For fixed `g` and `w`, the
@@ -40,12 +50,24 @@ depends on the class of `x` modulo `L`; so the sum commutes with every `U_t`, an
 the irreducibility of `Θ` (`TauCeti.AppellHumbertData.IsPositive.exists_eq_smul_one_of_commute`).
 The trace of `R_x` is `g (w)`, which determines the scalar.
 
+For the integral form, fix `z ∈ V` with `f_i (z) ≠ 0` for some `i`, so that the values at `z` of
+the translates `U_(-q) u` detect a theta function `u`. For theta functions `x ∈ M` and `y`, a
+complex number `δ`, and representatives `q` of `L^⊥ / L`, the relation multiplied by `n` writes
+`[L^⊥ : L] · (x (z) / δ) · y` as an `O`-combination of the weighted translates `c (q) • U_q x`
+as soon as the values `c (-q) (U_(-q) y) (z) / δ` lie in (the image of) `O`; since `[L^⊥ : L]`
+divides a power of `N`, it is a unit of `O`. The scalar `γ` is the quotient of the weighted values
+`c (-q) (U_(-q) u) (z)` of largest valuation in the families `g` and `f`, which are nonzero
+because `c (-q) ≠ 0` and each family has a nonzero member.
+
 ## Provenance
 
 The relation and its method are adapted from `New.IsAppellHumbert.sum_shift_mul_shift` (file
 `src/Lib/Shimura/ThetaNormality/NormalGeneration.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
-The source states it with the factor `√[L^⊥ : L]`, which is `n` by Frobenius' formula.
+The source states it with the factor `√[L^⊥ : L]`, which is `n` by Frobenius' formula. The integral
+form and its method are adapted from `New.IsAppellHumbert.exists_proportional_orbit_lattice` in
+the same file; here the weights are only asked to have `c (a) c (-a)` with a multiplicative inverse
+in the image of `O`.
 
 ## References
 
@@ -232,12 +254,156 @@ theorem IsPositive.sum_dualQuotient_twistedTranslate_mul_twistedTranslate (hD : 
   have h := hD.finrank_mul_sum_twistedTranslate_mul_twistedTranslate
     (fun q : D.DualQuotient ↦ q.out) ha hf hg z w
   have hcard : (Fintype.card D.DualQuotient : ℂ) = finrank ℂ D.thetaSpace ^ 2 := by
-    rw [← Nat.cast_pow, hD.finrank_thetaSpace_sq, ← Submodule.natCard_quotient_submoduleOf,
-      Nat.card_eq_fintype_card]
+    rw [← Nat.cast_pow, ← hD.natCard_dualQuotient, Nat.card_eq_fintype_card]
   have hn : (finrank ℂ D.thetaSpace : ℂ) ≠ 0 := by
     exact_mod_cast hD.finrank_thetaSpace_pos.ne'
   rw [hcard] at h
   exact mul_left_cancel₀ hn (by linear_combination h)
+
+/-! ### Modules stable under weighted twisted translations -/
+
+/-- For a positive datum, the values at `z` of the translates `U_(-q) g`, for representatives `q`
+of `L^⊥ / L`, detect a theta function `g`, provided some theta function `f` has `f (z) ≠ 0`. -/
+private theorem IsPositive.eq_zero_of_forall_twistedTranslate_apply_eq_zero (hD : D.IsPositive)
+    {f g : V → ℂ} (hf : f ∈ D.thetaSpace) (hg : g ∈ D.thetaSpace) {z : V} (hfz : f z ≠ 0)
+    (h : ∀ q : D.DualQuotient, D.twistedTranslate (-(q.out : V)) g z = 0) : g = 0 := by
+  have := D.finite_dualQuotient hD.nondegenerate
+  have := Fintype.ofFinite D.DualQuotient
+  have hn : (finrank ℂ D.thetaSpace : ℂ) ≠ 0 := by exact_mod_cast hD.finrank_thetaSpace_pos.ne'
+  funext w
+  have hsum := hD.sum_dualQuotient_twistedTranslate_mul_twistedTranslate hf hg z w
+  simpa [h, hn, hfz] using hsum.symm
+
+/-- The weighted form of Schur orthogonality: if `algebraMap (e q) · c (q) c (-q) = 1` and
+`algebraMap (b q) = c (-q) (U_(-q) g) (z) / w` for representatives `q` of `L^⊥ / L`, then
+`[L^⊥ : L] • (f (z) / w) • g = n • ∑_q (e q * b q) • c (q) • U_q f`. -/
+private theorem IsPositive.natCard_smul_div_smul_eq_finrank_smul_sum (hD : D.IsPositive)
+    [Fintype D.DualQuotient] {O : Type*} [CommRing O] [Algebra O ℂ] {c : V → ℂ} {f g : V → ℂ}
+    (hf : f ∈ D.thetaSpace) (hg : g ∈ D.thetaSpace) (z : V) (w : ℂ) {b e : D.DualQuotient → O}
+    (hb : ∀ q, algebraMap O ℂ (b q) = c (-(q.out : V)) * D.twistedTranslate (-(q.out : V)) g z / w)
+    (he : ∀ q, algebraMap O ℂ (e q) * (c q.out * c (-(q.out : V))) = 1) :
+    Nat.card D.DualQuotient • (f z / w) • g =
+      finrank ℂ D.thetaSpace • ∑ q, (e q * b q) • c q.out • D.twistedTranslate q.out f := by
+  have hcard : (Nat.card D.DualQuotient : ℂ) = finrank ℂ D.thetaSpace ^ 2 := by
+    rw [hD.natCard_dualQuotient, Nat.cast_pow]
+  funext x
+  -- each weighted summand is the summand of Schur orthogonality divided by `w`
+  have hterm (q : D.DualQuotient) : algebraMap O ℂ (e q * b q) * (c q.out *
+      D.twistedTranslate q.out f x) = D.twistedTranslate (-(q.out : V)) g z *
+        D.twistedTranslate q.out f x / w := by
+    rw [map_mul, hb q]
+    linear_combination D.twistedTranslate (-(q.out : V)) g z * D.twistedTranslate q.out f x / w *
+      he q
+  have hsum := hD.sum_dualQuotient_twistedTranslate_mul_twistedTranslate hf hg z x
+  simp only [Pi.smul_apply, Finset.sum_apply, smul_eq_mul, nsmul_eq_mul,
+    Algebra.smul_def (R := O) (A := ℂ), hterm, ← Finset.sum_div, hsum, hcard]
+  ring
+
+/-- Let `O` be a commutative ring with a map to `ℂ` in which `[L^⊥ : L]` is a unit, and `M` an
+`O`-module of functions `V → ℂ` stable under the weighted twisted translations `c (a) • U_a`,
+`a ∈ L^⊥`, where each `c (a) c (-a)` has an inverse in `O`. If `f ∈ M` and `g` are theta functions
+and the values `c (-q) (U_(-q) g) (z) / w` lie in `O` for representatives `q` of `L^⊥ / L`, then
+`(f (z) / w) • g ∈ M`. -/
+private theorem IsPositive.div_smul_mem (hD : D.IsPositive) {O : Type*} [CommRing O]
+    [Algebra O ℂ] (hcard : IsUnit (Nat.card D.DualQuotient : O)) {c : V → ℂ}
+    (hc : ∀ a ∈ D.riemannForm.dualSubmodule L, ∃ e : O, algebraMap O ℂ e * (c a * c (-a)) = 1)
+    {M : Submodule O (V → ℂ)}
+    (hM : ∀ a ∈ D.riemannForm.dualSubmodule L, ∀ x ∈ M, c a • D.twistedTranslate a x ∈ M)
+    {f g : V → ℂ} (hf : f ∈ D.thetaSpace) (hfM : f ∈ M) (hg : g ∈ D.thetaSpace) (z : V) (w : ℂ)
+    (hgw : ∀ q : D.DualQuotient, ∃ b : O,
+      algebraMap O ℂ b = c (-(q.out : V)) * D.twistedTranslate (-(q.out : V)) g z / w) :
+    (f z / w) • g ∈ M := by
+  have := D.finite_dualQuotient hD.nondegenerate
+  have := Fintype.ofFinite D.DualQuotient
+  choose b hb using hgw
+  choose e he using fun q : D.DualQuotient ↦ hc q.out q.out.property
+  rw [← M.smul_mem_iff_of_isUnit hcard, Nat.cast_smul_eq_nsmul,
+    hD.natCard_smul_div_smul_eq_finrank_smul_sum hf hg z w hb he]
+  exact nsmul_mem (sum_mem fun q _ ↦ M.smul_mem _ (hM _ q.out.property _ hfM)) _
+
+/-- Let `O` be a valuation ring with fraction field `ℂ`, `u` a finite family of theta functions
+with a nonzero member, `c (-q) ≠ 0` for representatives `q` of `L^⊥ / L`, and `z ∈ V` with
+`f (z) ≠ 0` for some theta function `f`. Then one of the weighted values `c (-q) (U_(-q) u_j) (z)`
+is nonzero and every other one divided by it lies in the image of `O`. -/
+private theorem IsPositive.exists_forall_exists_algebraMap_eq_div (hD : D.IsPositive)
+    {O : Type*} [CommRing O] [IsDomain O] [ValuationRing O] [Algebra O ℂ] [IsFractionRing O ℂ]
+    {c : V → ℂ} (hc : ∀ q : D.DualQuotient, c (-(q.out : V)) ≠ 0) {f : V → ℂ}
+    (hf : f ∈ D.thetaSpace) {z : V} (hfz : f z ≠ 0) {ι : Type*} [Finite ι] {u : ι → V → ℂ}
+    (hu : ∀ j, u j ∈ D.thetaSpace) (hu₀ : ∃ j, u j ≠ 0) :
+    ∃ (j : ι) (q : D.DualQuotient),
+      c (-(q.out : V)) * D.twistedTranslate (-(q.out : V)) (u j) z ≠ 0 ∧
+      ∀ (j' : ι) (q' : D.DualQuotient), ∃ b : O, algebraMap O ℂ b =
+        c (-(q'.out : V)) * D.twistedTranslate (-(q'.out : V)) (u j') z /
+          (c (-(q.out : V)) * D.twistedTranslate (-(q.out : V)) (u j) z) := by
+  have := D.finite_dualQuotient hD.nondegenerate
+  have := Fintype.ofFinite D.DualQuotient
+  have := Fintype.ofFinite ι
+  obtain ⟨k, hk⟩ := hu₀
+  -- some weighted value of `u k` is nonzero, as the values at `z` of its translates detect it
+  obtain ⟨q₀, hq₀⟩ :
+      ∃ q : D.DualQuotient, c (-(q.out : V)) * D.twistedTranslate (-(q.out : V)) (u k) z ≠ 0 := by
+    by_contra! h
+    exact hk (hD.eq_zero_of_forall_twistedTranslate_apply_eq_zero hf (hu k) hfz fun q ↦
+      (mul_eq_zero.mp (h q)).resolve_left (hc q))
+  obtain ⟨⟨j, q⟩, -, hjq, hdiv⟩ :=
+    (ValuationRing.valuation O ℂ).valuationSubring.exists_ne_zero_and_div_mem (s := Finset.univ)
+      (g := fun p : ι × D.DualQuotient ↦
+        c (-(p.2.out : V)) * D.twistedTranslate (-(p.2.out : V)) (u p.1) z)
+      ⟨(k, q₀), Finset.mem_univ _, hq₀⟩
+  refine ⟨j, q, hjq, fun j' q' ↦ (ValuationRing.mem_integer_iff O ℂ _).mp ?_⟩
+  rw [Valuation.mem_integer_iff, ← Valuation.mem_valuationSubring_iff]
+  exact hdiv (j', q') (Finset.mem_univ _)
+
+/-- **Schur orthogonality over a valuation ring.** Let `D` be a positive Appell–Humbert datum for a
+full lattice `L`, and `O` a valuation ring with fraction field `ℂ` (for instance a valuation
+subring of `ℂ`). Let `N` be a natural number that is a unit of `O` with `N L^⊥ ⊆ L`, let `f` and `g`
+be finite families of theta functions, each with a nonzero member, and let `c : V → ℂ` be such that
+`c (a) c (-a)` has an inverse in `O` for every `a ∈ L^⊥` (for instance `c (a) c (-a)` is the image
+of a unit of `O`). Then there is `γ ≠ 0` such that every `O`-module `M` of functions `V → ℂ` that is
+stable under the weighted twisted translations `c (a) • U_a`, `a ∈ L^⊥`, contains all `g k` if and
+only if it contains all `γ • f i`. -/
+theorem IsPositive.exists_ne_zero_forall_mem_iff_forall_smul_mem (hD : D.IsPositive)
+    {O : Type*} [CommRing O] [IsDomain O] [ValuationRing O] [Algebra O ℂ] [IsFractionRing O ℂ]
+    {N : ℕ} (hN : IsUnit (N : O)) (hNL : ∀ a ∈ D.riemannForm.dualSubmodule L, N • a ∈ L)
+    {c : V → ℂ}
+    (hc : ∀ a ∈ D.riemannForm.dualSubmodule L, ∃ e : O, algebraMap O ℂ e * (c a * c (-a)) = 1)
+    {ι κ : Type*} [Finite ι] [Finite κ] {f : ι → V → ℂ} {g : κ → V → ℂ}
+    (hf : ∀ i, f i ∈ D.thetaSpace) (hg : ∀ k, g k ∈ D.thetaSpace) (hf₀ : ∃ i, f i ≠ 0)
+    (hg₀ : ∃ k, g k ≠ 0) :
+    ∃ γ : ℂ, γ ≠ 0 ∧ ∀ M : Submodule O (V → ℂ),
+      (∀ a ∈ D.riemannForm.dualSubmodule L, ∀ x ∈ M, c a • D.twistedTranslate a x ∈ M) →
+        ((∀ k, g k ∈ M) ↔ ∀ i, γ • f i ∈ M) := by
+  have hcard := isUnit_natCard_dualQuotient_of_nsmul_mem hD.nondegenerate hN hNL
+  have hc₀ (q : D.DualQuotient) : c (-(q.out : V)) ≠ 0 := by
+    obtain ⟨e, he⟩ := hc q.out q.out.property
+    exact right_ne_zero_of_mul (right_ne_zero_of_mul_eq_one he)
+  obtain ⟨i, hi⟩ := hf₀
+  obtain ⟨z, hz⟩ : ∃ z, f i z ≠ 0 := by
+    by_contra! h
+    exact hi (funext h)
+  -- the weighted values of largest valuation in each family
+  obtain ⟨i₀, s, hs, hs_max⟩ :=
+    hD.exists_forall_exists_algebraMap_eq_div (O := O) hc₀ (hf i) hz hf ⟨i, hi⟩
+  obtain ⟨k₀, t, ht, ht_max⟩ :=
+    hD.exists_forall_exists_algebraMap_eq_div (O := O) hc₀ (hf i) hz hg hg₀
+  -- the translate `x ↦ c (-q) • U_(-q) x` of a member of `M` lies in `M` and is a theta function
+  have hA {x : V → ℂ} (hx : x ∈ D.thetaSpace) (q : D.DualQuotient) :
+      c (-(q.out : V)) • D.twistedTranslate (-(q.out : V)) x ∈ D.thetaSpace :=
+    D.thetaSpace.smul_mem _
+      (twistedTranslate_mem_thetaSpace_of_mem_dualSubmodule (neg_mem q.out.property) hx)
+  set γ := c (-(t.out : V)) * D.twistedTranslate (-(t.out : V)) (g k₀) z /
+    (c (-(s.out : V)) * D.twistedTranslate (-(s.out : V)) (f i₀) z)
+  refine ⟨γ, div_ne_zero ht hs, fun M hM ↦ ⟨fun hgM j ↦ ?_, fun hfM j ↦ ?_⟩⟩
+  · have hmem := hD.div_smul_mem hcard hc hM (hA (hg k₀) t)
+      (hM _ (neg_mem t.out.property) _ (hgM k₀)) (hf j) z _ (hs_max j)
+    simpa only [Pi.smul_apply, smul_eq_mul] using hmem
+  · have hmem := hD.div_smul_mem hcard hc hM (hA (D.thetaSpace.smul_mem γ (hf i₀)) s)
+      (hM _ (neg_mem s.out.property) _ (hfM i₀)) (hg j) z _ (ht_max j)
+    have hγ : c (-(s.out : V)) * D.twistedTranslate (-(s.out : V)) (γ • f i₀) z /
+        (c (-(t.out : V)) * D.twistedTranslate (-(t.out : V)) (g k₀) z) = 1 := by
+      rw [map_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm]
+      exact (div_eq_one_iff_eq ht).mpr (div_mul_cancel₀ _ hs)
+    simpa only [Pi.smul_apply, smul_eq_mul, hγ, one_smul] using hmem
 
 end Orthogonality
 

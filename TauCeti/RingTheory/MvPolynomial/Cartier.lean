@@ -75,6 +75,8 @@ Frobenius splittings are built from anticanonical sections.
   its Cartier components.
 * `MvPolynomial.cartier_cartierDual_mul`, `MvPolynomial.cartierDual_cartier_mul_monomial`:
   the evaluation and reconstruction laws for the top-offset pairing.
+* `TauCeti.MvPolynomial.exists_eq_cartier_mul`: an additive map that is linear along `expand n`,
+  with values in a surjective image of `R[X_i]`, is the top-offset pairing with some polynomial.
 * `MvPolynomial.mem_map_expand_of_forall_cartier_mul_mem`: ideal membership of all top-offset
   tests gives membership in the expanded ideal.
 * `MvPolynomial.cartier_zero_mem_span_prod_X`: the zero-offset operator preserves the ideal
@@ -298,6 +300,22 @@ theorem _root_.MvPolynomial.cartier_cartierDual_mul (f : MvPolynomial σ R)
     mul_left_comm (cartierDual n a),
     cartier_expand_mul (equivFunOnFinite_symm_sub_one_lt (NeZero.ne n)),
     cartier_cartierDual_mul_monomial]
+
+/-- **Representing functionals by the top-offset Cartier pairing.** Let `π` be a surjective ring
+map out of `R[X_i]` and `φ` an additive map out of `R[X_i]` that is linear along `expand n`, in
+the sense that `φ (expand n a * g) = π a * φ g`. Then `φ` is the top-offset Cartier pairing with
+some polynomial, followed by `π`. -/
+theorem exists_eq_cartier_mul {B : Type*} [CommSemiring B] {π : MvPolynomial σ R →+* B}
+    (hπ : Function.Surjective π) (φ : MvPolynomial σ R →+ B)
+    (hφ : ∀ a g, φ (expand n a * g) = π a * φ g) :
+    ∃ F : MvPolynomial σ R, ∀ g, φ g = π (cartier R n ρ (F * g)) := by
+  classical
+  let := Fintype.ofFinite σ
+  choose a ha using fun β : σ →₀ Fin n ↦ hπ (φ (monomial (res β) 1))
+  refine ⟨cartierDual n a, fun g ↦ ?_⟩
+  rw [cartier_cartierDual_mul, finsum_eq_sum_of_fintype]
+  conv_lhs => rw [← sum_monomial_mul_expand_cartier (n := n) g]
+  simp only [map_sum, map_mul, ha, mul_comm (monomial _ _), hφ]
 
 /-- The top-offset Cartier values on the residue monomials recover the original polynomial. -/
 @[simp]

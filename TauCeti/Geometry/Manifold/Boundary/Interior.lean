@@ -67,6 +67,7 @@ For a manifold `M` that is already boundaryless as a `C¹` manifold,
 * `ModelWithCorners.isPreconnected_interior_of_finiteDimensional`: the interior of a preconnected
   `M` is preconnected, with no smoothness assumption, by the topological invariance of the
   boundary.
+* `ModelWithCorners.connectedSpace_interior`: the interior of a connected `M` is connected.
 * `ModelWithCorners.hasMFDerivWithinAt_subtypeVal_comp_iff`,
   `ModelWithCorners.hasMFDerivAt_subtypeVal_comp_iff`: a map into the interior has the same
   derivatives as a map into `M`, since the charts of the interior are those of `M`.
@@ -279,6 +280,14 @@ theorem isPreconnected_interior_of_finiteDimensional [PreconnectedSpace M] :
     IsPreconnected (I.interior M) :=
   isPreconnected_interior_of_chart fun _ _ ↦
     I.mem_interior_iff_extChartAt_mem_interior_range_of_finiteDimensional
+
+/-- **The interior of a connected topological manifold with corners is connected.** It is dense
+(`ModelWithCorners.dense_interior_of_finiteDimensional`), hence nonempty, and preconnected
+(`ModelWithCorners.isPreconnected_interior_of_finiteDimensional`). -/
+instance connectedSpace_interior [ConnectedSpace M] : ConnectedSpace (I.interior M) :=
+  isConnected_iff_connectedSpace.1
+    ⟨(I.dense_interior_of_finiteDimensional (M := M)).nonempty,
+      I.isPreconnected_interior_of_finiteDimensional⟩
 
 /-! ### Derivatives of maps into the interior -/
 

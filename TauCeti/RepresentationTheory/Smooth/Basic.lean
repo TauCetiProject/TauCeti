@@ -44,6 +44,8 @@ case.
   smooth representation into `smoothVectors`.
 * `Representation.IntertwiningMap.restrictSmoothVectors`: restriction of an intertwining map to
   `smoothVectors`.
+* `Representation.invariantsSmoothVectorsEquiv ρ hU`: for an open subgroup `U`, the
+  `U`-invariants of `V^∞` are the `U`-invariants of `V`.
 
 ## Main results
 
@@ -164,6 +166,15 @@ theorem stabilizer_torsionByIdeal (v : Submodule.torsionBySet A V I) :
 /-- Ideal torsion of a smooth representation is smooth over the quotient ring. -/
 instance [IsSmooth ρ] : IsSmooth (ρ.torsionByIdeal I) :=
   ⟨fun v ↦ ρ.stabilizer_torsionByIdeal I v ▸ IsSmooth.isOpen_stabilizer (v : V)⟩
+
+/-- When `I` annihilates `V`, so that every vector is `I`-torsion, the representation on the
+`I`-torsion is smooth exactly when `ρ` is. -/
+theorem isSmooth_torsionByIdeal_iff (hI : I ≤ Module.annihilator A V) :
+    IsSmooth (ρ.torsionByIdeal I) ↔ IsSmooth ρ := by
+  refine ⟨fun _ ↦ ⟨fun v ↦ ?_⟩, fun _ ↦ inferInstance⟩
+  rw [← ρ.stabilizer_torsionByIdeal I
+    ⟨v, Submodule.torsionBySet_eq_top_of_subset_annihilator hI ▸ Submodule.mem_top⟩]
+  exact IsSmooth.isOpen_stabilizer _
 
 end IdealTorsion
 
@@ -542,6 +553,39 @@ theorem toSubmodule_smoothVectors_eq_iSup_invariants (ρ : Representation A G V)
     exact Submodule.mem_iSup_of_mem U hU
   · exact mem_smoothVectors_iff_exists_openSubgroup_mem_invariants.mpr ⟨U, hv⟩
 
+/-- For an open subgroup `U`, every vector of `V^U` is smooth. -/
+theorem invariants_le_toSubmodule_smoothVectors {U : Subgroup G} (hU : IsOpen (U : Set G)) :
+    invariants (ρ.comp U.subtype) ≤ ρ.smoothVectors.toSubmodule := fun _ hv ↦
+  mem_smoothVectors_iff_exists_openSubgroup_mem_invariants.mpr ⟨⟨U, hU⟩, hv⟩
+
+variable (ρ) in
+/-- For an open subgroup `U`, the `U`-invariants of the smooth part of `ρ` are the `U`-invariants
+of `ρ`, since every `U`-invariant vector is smooth. -/
+noncomputable def invariantsSmoothVectorsEquiv {U : Subgroup G} (hU : IsOpen (U : Set G)) :
+    invariants (ρ.smoothVectors.toRepresentation.comp U.subtype) ≃ₗ[A]
+      invariants (ρ.comp U.subtype) where
+  __ := ρ.smoothVectors.invariantsToRepresentationCompToInvariants U.subtype
+  invFun v := ⟨⟨v.val, invariants_le_toSubmodule_smoothVectors hU v.property⟩,
+    Subrepresentation.mem_invariants_toRepresentation_comp_iff.2 v.property⟩
+  left_inv v := Subtype.ext <| Subtype.ext <|
+    Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply _ _ v
+  right_inv _ := Subtype.ext <|
+    Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply _ _ _
+
+/-- The isomorphism `invariantsSmoothVectorsEquiv` does not change the underlying vector. -/
+@[simp]
+theorem coe_invariantsSmoothVectorsEquiv_apply {U : Subgroup G} (hU : IsOpen (U : Set G))
+    (v : invariants (ρ.smoothVectors.toRepresentation.comp U.subtype)) :
+    (ρ.invariantsSmoothVectorsEquiv hU v : V) = v.val.val :=
+  Subrepresentation.coe_invariantsToRepresentationCompToInvariants_apply _ _ v
+
+/-- The inverse of `invariantsSmoothVectorsEquiv` does not change the underlying vector. -/
+@[simp]
+theorem coe_coe_invariantsSmoothVectorsEquiv_symm_apply {U : Subgroup G}
+    (hU : IsOpen (U : Set G)) (v : invariants (ρ.comp U.subtype)) :
+    ((ρ.invariantsSmoothVectorsEquiv hU).symm v : V) = v.val :=
+  (rfl)
+
 end TopologicalGroup
 
 section LocallyProfinite
@@ -611,6 +655,12 @@ instance [IsSmooth ρ] (W : Submodule A V) (le_comap : ∀ g, W ≤ W.comap (ρ 
 /-- The quotient of a smooth representation by a subrepresentation is smooth. -/
 instance [IsSmooth ρ] (ρ' : Subrepresentation ρ) : IsSmooth ρ'.quotient :=
   inferInstanceAs (IsSmooth (ρ.quotient _ _))
+
+/-- The reduction modulo an ideal of a smooth representation is smooth. -/
+instance {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V] (ρ : Representation A G V)
+    (I : Ideal A) [IsSmooth ρ] : IsSmooth (ρ.quotientSMulTop I) := by
+  rw [quotientSMulTop_def]
+  infer_instance
 
 end Quotient
 

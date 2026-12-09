@@ -61,7 +61,7 @@ theorem congr_eq_refl_iff [Nontrivial V] [Nontrivial W] {g : V ≃ₗ[K] V} {h :
     refine ⟨Units.mk0 _ (inv_ne_zero hd), fun v ↦ by rw [Units.val_mk0, hg'], fun w ↦ ?_⟩
     rw [Units.val_mk0, inv_inv, hh', hdc]
   · refine LinearEquiv.toLinearMap_injective (TensorProduct.ext' fun v w ↦ ?_)
-    simp only [LinearEquiv.coe_coe, congr_tmul, LinearEquiv.refl_apply, hg, hh]
+    simp only [LinearEquiv.coe_toLinearMap, congr_tmul, LinearEquiv.refl_apply, hg, hh]
     rw [smul_tmul_smul, mul_inv_cancel₀ a.ne_zero, one_smul]
 
 end TensorProduct

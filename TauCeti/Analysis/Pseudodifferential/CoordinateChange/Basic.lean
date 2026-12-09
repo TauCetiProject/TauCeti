@@ -9,8 +9,9 @@ public import TauCeti.Analysis.Pseudodifferential.Amplitude.Classical
 public import TauCeti.Analysis.Calculus.Hadamard.Basic
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
-import Mathlib.Analysis.Calculus.Deriv.Abs
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.ContDiff.Adjoint
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
@@ -18,7 +19,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 
 /-!
 # Changes of coordinates for pseudodifferential operators
@@ -56,17 +57,46 @@ the amplitude quantization of
 an amplitude of order `m` with proper input support (`TauCeti.Symbol.compAmplitude`). For a
 complete `W`, its left symbol `b` (`TauCeti.Amplitude.leftSymbol`) satisfies
 `b ∼ ∑ₖ leftTerm c k`. The restriction `c(x, x, ξ)` to the diagonal, the leading term of this
-expansion, is the pullback of `a` described above, since `M(x, x) = (Dκ(x)*)⁻¹`.
+expansion, is the pullback of `a` described above, since `M(x, x) = (Dκ(x)*)⁻¹`. The amplitude
+actually used cuts `M = (Φ⁻¹)*` off away from the diagonal, but near the diagonal it is the
+Kuranishi amplitude `TauCeti.kuranishiCoefficient κ ψ a`, which involves no choices; so the terms
+of the expansion depend only on `a`, `κ` and `ψ`
+(`TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq`).
 
 The oscillatory integrals do not converge absolutely, so the substitution is carried out for the
 regularized symbols `ρ(η / t) a(z, η)` with a compactly supported `ρ` equal to `1` at `0`, for
 which all integrals converge absolutely, and `t → ∞`. On the amplitude side the regularization
 becomes `ρ(M(x, y) ξ / t)`, whose position derivatives are bounded uniformly in `t`.
 
+## Families of changes of coordinates
+
+The construction is carried out for a family `κ_p` of homeomorphisms depending smoothly on a
+parameter `p` in a finite-dimensional space, with `p` in a compact set `C`: the cutoffs and the
+frequency map are chosen smooth in `(x, y, p)` jointly, so that the amplitudes `c_p` form the
+family `TauCeti.Symbol.compAmplitudeFamily`, whose estimates are uniform in `p` and whose jets are
+jointly continuous in `p`. These are the hypotheses under which the amplitudes can be integrated
+over a compact parameter space, as for the averages of an operator over a compact group acting by
+diffeomorphisms. A single change of coordinates is the constant family.
+
+## Main definitions
+
+* `TauCeti.kuranishiCoefficient κ ψ f`: the Kuranishi amplitude
+  `ψ(y) |det Dκ(y)| |det N(x, y)| f(κ x, N(x, y) ξ)`, with `N(x, y) = (Φ(x, y)⁻¹)*`.
+  It only depends on `κ` locally near the diagonal (`Filter.EventuallyEq.kuranishiCoefficient`),
+  and it is smooth when all the averaged derivatives of `κ` are invertible
+  (`TauCeti.contDiff_kuranishiCoefficient`).
+
 ## Main results
 
+* `TauCeti.exists_forall_quantizeSchwartzValue_comp_eq_compAmplitudeFamily`: Kuranishi's trick for
+  a family `κ_p` with `p` in a compact set, with the frequency map `M(x, y, p)` and the weight
+  `g(x, y, p)` smooth in `p` and chosen once for all the symbols vanishing outside `K`.
+* `TauCeti.ClassicalSymbol.coefficient_term_zero_compAmplitudeFamily_self`: for such data, the
+  leading term of the amplitude of a classical symbol `a` at `p` restricts on the diagonal to
+  `ψ(x) σ(a)(κ_p x, (Dκ_p(x)*)⁻¹ ξ)`.
 * `TauCeti.exists_forall_quantizeSchwartzValue_comp_eq_compAmplitude`: Kuranishi's trick, with the
-  frequency map `M` and the weight `g` chosen once for all the symbols vanishing outside `K`.
+  frequency map `M` and the weight `g` chosen once for all the symbols vanishing outside `K`; near
+  the diagonal the amplitude is the Kuranishi amplitude.
 * `TauCeti.Symbol.exists_amplitude_quantizeSchwartzValue_comp_eq`: the transported operator is the
   quantization of the amplitude `g(x, y) • a(κ x, M(x, y) ξ)` (`TauCeti.Symbol.compAmplitude`),
   for data `M` and `g` with `g(x, x) = ψ(x)` wherever `κ x ∈ K`, and `M(x, x) = (Dκ(x)*)⁻¹`
@@ -245,19 +275,6 @@ section Limit
 variable {m : ℝ}
 
 omit [CompleteSpace V] [CompleteSpace W] in
-/-- The input-position slices `y ↦ c(x, y, ξ) (u y)` of an amplitude, applied to a Schwartz
-function, are smooth. -/
-private theorem contDiff_coefficient_slice_apply (c : Amplitude n V W m)
-    (x ξ : CoordinateSpace n) (u : 𝓢(CoordinateSpace n, V)) :
-    ContDiff ℝ ∞ fun y ↦ c.coefficient (x, y, ξ) (u y) := by
-  have h := ((ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars
-    ℝ).isBoundedBilinearMap.contDiff.comp
-      ((c.contDiff_coefficient.comp (by fun_prop : ContDiff ℝ ∞
-        fun y : CoordinateSpace n ↦ (x, y, ξ))).prodMk (u.smooth ⊤))
-  simpa only [Function.comp_def, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-    ContinuousLinearMap.id_apply] using h
-
-omit [CompleteSpace V] [CompleteSpace W] in
 /-- The derivatives of `y ↦ r(y) • c(x, y, ξ) (u y)` are bounded by `B ⟨ξ⟩ ^ m` on the input
 support of `c`, if the derivatives of `r` are bounded there. -/
 private theorem exists_norm_iteratedFDeriv_smul_apply_le {c : Amplitude n V W m}
@@ -270,45 +287,14 @@ private theorem exists_norm_iteratedFDeriv_smul_apply_le {c : Amplitude n V W m}
         B * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
   choose D hD0 hD using fun l : ℕ ↦ hc.exists_norm_iteratedFDeriv_slice_le
     (isCompact_singleton (x := x)) l
-  set P : (V →L[ℂ] W) →L[ℝ] V →L[ℝ] W :=
-    (ContinuousLinearMap.id ℂ (V →L[ℂ] W)).bilinearRestrictScalars ℝ
-  set S : ℕ → ℝ := fun j ↦ SchwartzMap.seminorm ℝ 0 j u
-  set G : ℕ → ℝ := fun j ↦ ‖P‖ * ∑ l ∈ Finset.range (j + 1), (j.choose l : ℝ) * D l * S (j - l)
+  choose G _ hG using fun j ↦
+    Amplitude.exists_norm_iteratedFDeriv_slice_apply_le (W := W) (m := m) u j hD0
   refine ⟨∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ) * R i * G (k - i),
     fun i₀ y hy ξ ↦ ?_⟩
-  have hcs : ContDiff ℝ ∞ fun y ↦ c.coefficient (x, y, ξ) :=
-    c.contDiff_coefficient.comp (by fun_prop)
-  have hP : (fun y ↦ c.coefficient (x, y, ξ) (u y)) =
-      fun y ↦ P (c.coefficient (x, y, ξ)) (u y) := funext fun y ↦ by
-    simp only [P, ContinuousLinearMap.bilinearRestrictScalars_apply_apply,
-      ContinuousLinearMap.id_apply]
-  have hg := contDiff_coefficient_slice_apply c x ξ u
+  have hg := c.contDiff_coefficient_slice_apply x ξ u
   -- The derivatives of `y ↦ c(x, y, ξ) (u y)`.
   have hgj : ∀ j, ‖iteratedFDeriv ℝ j (fun y ↦ c.coefficient (x, y, ξ) (u y)) y‖ ≤
-      G j * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-    intro j
-    have h := P.norm_iteratedFDeriv_le_of_bilinear hcs u.smooth' y (n := j) (by simp)
-    rw [hP]
-    refine h.trans ?_
-    have hterm : ∀ l ∈ Finset.range (j + 1), (j.choose l : ℝ) *
-        ‖iteratedFDeriv ℝ l (fun y ↦ c.coefficient (x, y, ξ)) y‖ *
-          ‖iteratedFDeriv ℝ (j - l) u y‖ ≤
-        (j.choose l : ℝ) * D l * S (j - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by
-      intro l _
-      have h1 := hD l x rfl y ξ
-      have h2 := SchwartzMap.norm_iteratedFDeriv_le_seminorm ℝ u (j - l) y
-      have h3 : 0 ≤ D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := mul_nonneg (hD0 l) (by positivity)
-      calc (j.choose l : ℝ) * ‖iteratedFDeriv ℝ l (fun y ↦ c.coefficient (x, y, ξ)) y‖ *
-            ‖iteratedFDeriv ℝ (j - l) u y‖
-          ≤ (j.choose l : ℝ) * (D l * (1 + ‖ξ‖ ^ 2) ^ (m / 2)) * S (j - l) := by gcongr
-        _ = _ := by ring
-    calc ‖P‖ * ∑ l ∈ Finset.range (j + 1), (j.choose l : ℝ) *
-          ‖iteratedFDeriv ℝ l (fun y ↦ c.coefficient (x, y, ξ)) y‖ *
-            ‖iteratedFDeriv ℝ (j - l) u y‖
-        ≤ ‖P‖ * ∑ l ∈ Finset.range (j + 1),
-            (j.choose l : ℝ) * D l * S (j - l) * (1 + ‖ξ‖ ^ 2) ^ (m / 2) :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum hterm) P.opNorm_nonneg
-      _ = G j * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := by simp only [G, Finset.sum_mul, mul_assoc]
+      G j * (1 + ‖ξ‖ ^ 2) ^ (m / 2) := fun j ↦ hG j c x y ξ fun l _ ↦ hD l x rfl y ξ
   refine (norm_iteratedFDeriv_smul_le (hr i₀) hg y (n := k) (by simp)).trans ?_
   rw [Finset.sum_mul]
   refine Finset.sum_le_sum fun i hi ↦ ?_
@@ -339,7 +325,6 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
     Tendsto (fun t ↦ quantizeAmplitudeValue (fun p ↦ r t p.2.1 p.2.2 • c.coefficient p) u x)
       atTop (𝓝 (quantizeAmplitudeValue c.coefficient u x)) := by
   choose R hR using hrb
-  set N : ℕ := ⌈|m|⌉₊ + n + 1
   -- The family of cutoffs, indexed by `t ≥ 1` and the frequency.
   have hρ : ∀ i : {t : ℝ // 1 ≤ t} × CoordinateSpace n, ContDiff ℝ ∞ (fun y ↦ r i.1 y i.2) :=
     fun i ↦ hr i.1 i.2
@@ -347,9 +332,6 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
       ‖iteratedFDeriv ℝ j (fun y ↦ r i.1 y i.2) y‖ ≤ R j :=
     fun _ j _ i y hy ↦ hR j i.1 i.1.property y hy i.2
   choose B hB using fun p ↦ exists_norm_iteratedFDeriv_smul_apply_le hc x u hρ p (hρR p)
-  set B' := ∑ p ∈ Finset.range (N + 1), max (B p) 0
-  have hB' : 0 ≤ B' := Finset.sum_nonneg fun p _ ↦ le_max_right _ _
-  set C := 2 ^ N * B' * volume.real L * (2 * π) ^ |m|
   -- The input slices at the frequency `ξ = 2π ζ`, and their Fourier transforms.
   obtain ⟨g, hg⟩ : ∃ g : ℝ → CoordinateSpace n → CoordinateSpace n → W,
       g = fun t ζ y ↦ r t y ((2 * π) • ζ) • c.coefficient (x, y, (2 * π) • ζ) (u y) := ⟨_, rfl⟩
@@ -361,25 +343,13 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
     closure_minimal (Function.support_subset_iff'.2 (hgL t ζ)) hL.isClosed
   have hgs : ∀ t ζ, ContDiff ℝ ∞ (g t ζ) := fun t ζ ↦ by
     rw [hg]
-    exact (hr t _).smul (contDiff_coefficient_slice_apply c x _ u)
-  -- The derivatives of the slices up to order `N` are bounded by `B' ⟨2π ζ⟩ ^ m`.
-  have hgB : ∀ t, 1 ≤ t → ∀ ζ, ∀ p ≤ N, ∀ y, ‖iteratedFDeriv ℝ p (g t ζ) y‖ ≤
-      B' * (1 + ‖(2 * π) • ζ‖ ^ 2) ^ (m / 2) := by
-    intro t ht ζ p hp y
-    by_cases hy : y ∈ L
-    · have hb := hB p (⟨t, ht⟩, (2 * π) • ζ) y hy ((2 * π) • ζ)
-      simp only at hb
-      rw [hg]
-      refine hb.trans (mul_le_mul_of_nonneg_right ((le_max_left _ 0).trans ?_) (by positivity))
-      exact Finset.single_le_sum (f := fun p ↦ max (B p) 0) (fun _ _ ↦ le_max_right _ _)
-        (Finset.mem_range.2 (Nat.lt_succ_of_le hp))
-    · rw [image_eq_zero_of_notMem_tsupport fun h ↦
-        hy (hgT t ζ (tsupport_iteratedFDeriv_subset p h)), norm_zero]
-      exact mul_nonneg hB' (by positivity)
-  have hN : (finrank ℝ (CoordinateSpace n) : ℝ) < (N : ℝ) - |m| := by
-    simp only [finrank_euclideanSpace, Fintype.card_fin, N]
-    push_cast
-    linarith [Nat.le_ceil |m|]
+    exact (hr t _).smul (c.contDiff_coefficient_slice_apply x _ u)
+  -- The Fourier transforms of the slices decay like `⟨ζ⟩ ^ (-s)` with `s > n`, uniformly in
+  -- `t ≥ 1`.
+  obtain ⟨C, s, hs, hC⟩ := exists_norm_fourier_le_of_tsupport_subset
+    (f := fun (t : {t : ℝ // 1 ≤ t}) ζ ↦ g t ζ) (fun t ζ ↦ hgs t ζ) hL.measure_lt_top.ne
+    (fun t ζ ↦ hgT t ζ) fun p ↦ ⟨B p, fun t ζ y hy ↦ by
+      simpa only [hg] using hB p (t, (2 * π) • ζ) y hy ((2 * π) • ζ)⟩
   -- The integrands converge pointwise.
   have hg₀c : ∀ ζ, Continuous (g₀ ζ) := by
     intro ζ
@@ -422,7 +392,7 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
     rw [quantizeAmplitudeValue_def, hg₀]
   simp only [key, key₀]
   refine tendsto_integral_filter_of_dominated_convergence _ ?_ ?_
-    ((integrable_rpow_neg_one_add_norm_sq hN).const_mul C) (.of_forall hlim)
+    ((integrable_rpow_neg_one_add_norm_sq hs).const_mul C) (.of_forall hlim)
   · refine .of_forall fun t ↦ ?_
     have hgc : Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦ g t q.2 q.1 := by
       have h1 : Continuous fun q : CoordinateSpace n × CoordinateSpace n ↦
@@ -444,8 +414,7 @@ private theorem tendsto_quantizeAmplitudeValue_smul {c : Amplitude n V W m}
   · filter_upwards [eventually_ge_atTop 1] with t ht
     refine .of_forall fun ζ ↦ ?_
     rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul]
-    exact norm_fourier_le_of_tsupport_subset ((hgs t ζ).of_le (by exact_mod_cast le_top))
-      hL.measure_lt_top.ne (hgT t ζ) ζ (hgB t ht ζ)
+    exact hC ⟨t, ht⟩ ζ
 
 end Limit
 
@@ -495,28 +464,6 @@ private theorem tendsto_integral_cutoff_smul_quantizeSchwartzValue' (a : Symbol 
     exact tendsto_const_nhds.smul
       (((ContinuousLinearMap.apply ℂ W (𝓕 v ζ)).continuous.tendsto _).comp h2)
 
-/-- A smooth family of operators on `ℝⁿ × ℝⁿ` agreeing with the inverse adjoint `(Φ⁻¹)*` of a
-smooth family `Φ` on a compact set where `Φ` is invertible. -/
-private theorem exists_contDiff_eqOn_adjoint_ringInverse
-    {Φ : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n →L[ℝ] CoordinateSpace n}
-    (hΦ : ContDiff ℝ ∞ Φ) {S : Set (CoordinateSpace n × CoordinateSpace n)} (hS : IsCompact S)
-    (hSΦ : ∀ w ∈ S, IsUnit (Φ w)) :
-    ∃ M : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n →L[ℝ] CoordinateSpace n,
-      ContDiff ℝ ∞ M ∧ ∀ w ∈ S, M w = ContinuousLinearMap.adjoint (Ring.inverse (Φ w)) := by
-  have hO : IsOpen {w | IsUnit (Φ w)} := Units.isOpen.preimage hΦ.continuous
-  obtain ⟨χ, hχ, -, hχ1, -, hχO⟩ := hS.exists_contDiff_cutoff hO hSΦ
-  have hon : ContDiffOn ℝ ∞ (fun w ↦ ContinuousLinearMap.adjoint (Ring.inverse (Φ w)))
-      {w | IsUnit (Φ w)} := by
-    intro w hw
-    have := (ContinuousLinearMap.adjointRealCLM (𝕜 := ℝ) (V := CoordinateSpace n)
-      (W := CoordinateSpace n)).contDiff.contDiffAt.comp w (hΦ.contDiffAt.inverse hw)
-    simpa only [Function.comp_def, ContinuousLinearMap.adjointRealCLM_apply] using
-      this.contDiffWithinAt
-  refine ⟨fun w ↦ χ w • ContinuousLinearMap.adjoint (Ring.inverse (Φ w)),
-    hon.contDiff_smul_of_tsupport_subset hO hχ.contDiffOn hχO, fun w hw ↦ ?_⟩
-  have h1 : χ w = 1 := interior_subset (hχ1 hw)
-  simp [h1]
-
 /-- **Uniform bounds for the regularizing cutoffs.** If `ρ` vanishes outside the unit ball and
 `M(x, y)` is invertible for `y` in a compact set `L`, the position derivatives of
 `y ↦ ρ(t⁻¹ M(x, y) ξ)` are bounded on `L` uniformly in `t` and `ξ`. -/
@@ -563,29 +510,122 @@ private theorem exists_norm_iteratedFDeriv_cutoff_le
     · rw [iteratedFDeriv_const_of_ne hk.ne']
       simp
 
-/-- The weight `f(x, y) |det Dκ(y)| |det M(x, y)|` is smooth if `f` is smooth and `Dκ(y)` and
-`M(x, y)` are invertible on the support of `f`. -/
-private theorem contDiff_mul_abs_det_mul_abs_det {κ : CoordinateSpace n → CoordinateSpace n}
-    (hκ : ContDiff ℝ ∞ κ)
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **The Kuranishi amplitude** of a coefficient `f(z, η)` under the change of coordinates
+`z = κ x`, cut off by `ψ`: the function
+
+`(x, y, ξ) ↦ ψ(y) |det Dκ(y)| |det N(x, y)| f(κ x, N(x, y) ξ)`,
+
+where `N(x, y) = (Φ(x, y)⁻¹)*` is the inverse adjoint of the averaged derivative
+`Φ(x, y) = hadamardFactor κ y x` of `κ` on the segment from `y` to `x` (`Ring.inverse` gives `0`
+where `Φ(x, y)` is not invertible). It depends only on `κ`, `ψ` and `f`. The amplitude of a
+change of coordinates built by Kuranishi's trick agrees with it near every point `(x, x, ξ)` of
+the diagonal (`TauCeti.exists_forall_quantizeSchwartzValue_comp_eq_compAmplitude`), so the terms of
+the expansion of the transformed symbol are computed from it alone. -/
+def kuranishiCoefficient (κ : CoordinateSpace n → CoordinateSpace n) (ψ : CoordinateSpace n → ℝ)
+    (f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
+    (p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) : V →L[ℂ] W :=
+  (ψ p.2.1 * (|(fderiv ℝ κ p.2.1).det| *
+      |(ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ p.2.1 p.1))).det|)) •
+    f (κ p.1, ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ p.2.1 p.1)) p.2.2)
+
+omit [CompleteSpace V] [CompleteSpace W] in
+@[simp]
+theorem kuranishiCoefficient_apply (κ : CoordinateSpace n → CoordinateSpace n)
+    (ψ : CoordinateSpace n → ℝ) (f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
+    (x y ξ : CoordinateSpace n) :
+    kuranishiCoefficient κ ψ f (x, y, ξ) =
+      (ψ y * (|(fderiv ℝ κ y).det| *
+          |(ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ y x))).det|)) •
+        f (κ x, ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ y x)) ξ) :=
+  (rfl)
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- If `κ₁` and `κ₂` agree near `x`, their Kuranishi amplitudes agree near `(x, x, ξ)`: the
+amplitude at `(x', y, ξ')` only involves `κ` near `x'` and `y` and on the segment between them. -/
+theorem _root_.Filter.EventuallyEq.kuranishiCoefficient
+    {κ₁ κ₂ : CoordinateSpace n → CoordinateSpace n} {x : CoordinateSpace n} (h : κ₁ =ᶠ[𝓝 x] κ₂)
+    (ψ : CoordinateSpace n → ℝ) (f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W)
+    (ξ : CoordinateSpace n) :
+    kuranishiCoefficient κ₁ ψ f =ᶠ[𝓝 (x, x, ξ)] kuranishiCoefficient κ₂ ψ f := by
+  obtain ⟨r, hr, hB⟩ := Metric.eventually_nhds_iff_ball.1 h
+  have hd : ∀ y ∈ Metric.ball x r, fderiv ℝ κ₁ y = fderiv ℝ κ₂ y := fun y hy ↦
+    EventuallyEq.fderiv_eq (Filter.eventually_of_mem (Metric.isOpen_ball.mem_nhds hy) hB)
+  have hΦ : ∀ x' ∈ Metric.ball x r, ∀ y ∈ Metric.ball x r,
+      hadamardFactor κ₁ y x' = hadamardFactor κ₂ y x' := fun x' hx' y hy ↦ by
+    simp only [hadamardFactor_eq_integral_Icc]
+    exact setIntegral_congr_fun measurableSet_Icc fun t ht ↦
+      hd _ ((convex_ball x r).add_smul_sub_mem hy hx' ht)
+  filter_upwards [prod_mem_nhds (Metric.ball_mem_nhds x hr)
+    (prod_mem_nhds (Metric.ball_mem_nhds x hr) univ_mem)] with ⟨x', y, η⟩ ⟨hx', hy, _⟩
+  simp only [kuranishiCoefficient_apply, hd y hy, hΦ x' hx' y hy, hB x' hx']
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- For a smooth map `κ` all of whose Hadamard factors are invertible (in particular all of whose
+derivatives `Dκ(y) = Φ(y, y)` are), the Kuranishi amplitude of a smooth coefficient is smooth. -/
+theorem contDiff_kuranishiCoefficient {κ : CoordinateSpace n → CoordinateSpace n}
+    (hκ : ContDiff ℝ ∞ κ) (hκΦ : ∀ x y, IsUnit (hadamardFactor κ y x)) {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W}
+    (hf : ContDiff ℝ ∞ f) : ContDiff ℝ ∞ (kuranishiCoefficient κ ψ f) := by
+  -- The frequency map `N(x, y) = (Φ(x, y)⁻¹)*` is smooth, hence so is the weight.
+  have hN : ContDiff ℝ ∞ fun w : CoordinateSpace n × CoordinateSpace n ↦
+      ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ w.2 w.1)) :=
+    contDiff_iff_contDiffAt.2 fun w ↦ (((ContDiff.contDiff_hadamardFactor_uncurry κ hκ).comp
+      (contDiff_snd.prodMk contDiff_fst)).contDiffAt.inverse (hκΦ _ _)).adjoint
+  have hw := ((hψ.comp contDiff_snd).mul_abs_det
+    ((hκ.fderiv_right (m := ∞) (by simp)).comp contDiff_snd) fun w _ ↦
+      by simpa using hκΦ w.2 w.2).mul_abs_det hN fun w _ ↦
+    ContinuousLinearMap.isUnit_adjoint_iff.2 (hκΦ _ _).ringInverse
+  have hp : ContDiff ℝ ∞ fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦
+      (p.1, p.2.1) := by fun_prop
+  convert (hw.comp hp).smul (hf.comp ((hκ.comp contDiff_fst).prodMk
+    ((hN.comp hp).clm_apply (contDiff_snd.comp contDiff_snd)))) using 1
+  exact funext fun ⟨x', y, η⟩ ↦ by simp [mul_assoc]
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **The amplitude of a change of coordinates near the diagonal.** Let `a` vanish at positions
+outside a closed set `K`, let `φ = 1` near `κ⁻¹ K`, and let `M = (Φ⁻¹)*` on `supp φ × L` for a
+neighbourhood `L` of the support of `ψ`, where `Φ(x, y) = hadamardFactor κ y x`. Then the amplitude
+`g(x, y) • a(κ x, M(x, y) ξ)` with weight `g(x, y) = φ(x) ψ(y) |det Dκ(y)| |det M(x, y)|` is the
+Kuranishi amplitude `TauCeti.kuranishiCoefficient κ ψ a` near every point `(x, x, ξ)` of the
+diagonal: near positions `x` with `κ x ∉ K` or `x ∉ supp ψ` both vanish, and elsewhere `φ = 1` and
+`M = (Φ⁻¹)*` nearby. -/
+private theorem coefficient_compAmplitude_eventuallyEq_kuranishiCoefficient {m : ℝ}
+    (a : Symbol n V W m) {K : Set (CoordinateSpace n)} (hK : IsClosed K)
+    (haK : ∀ z ∉ K, ∀ η, a.coefficient (z, η) = 0) {κ : CoordinateSpace n → CoordinateSpace n}
+    (hκ : ContDiff ℝ ∞ κ) {φ ψ : CoordinateSpace n → ℝ} (hφ1 : κ ⁻¹' K ⊆ interior (φ ⁻¹' {1}))
+    {L : Set (CoordinateSpace n)} (hψL : tsupport ψ ⊆ interior L)
     {M : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n →L[ℝ] CoordinateSpace n}
-    (hM : ContDiff ℝ ∞ M) {f : CoordinateSpace n × CoordinateSpace n → ℝ} (hf : ContDiff ℝ ∞ f)
-    (hfu : ∀ w ∈ tsupport f, IsUnit (fderiv ℝ κ w.2) ∧ IsUnit (M w)) :
-    ContDiff ℝ ∞ fun w ↦ f w * (|(fderiv ℝ κ w.2).det| * |(M w).det|) := by
-  have hdet : ∀ {A : CoordinateSpace n →L[ℝ] CoordinateSpace n}, IsUnit A → A.det ≠ 0 :=
-    fun hA ↦
-      (LinearMap.isUnit_det _ (ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap.1 hA)).ne_zero
-  have h1 : ContDiff ℝ ∞ fun w : CoordinateSpace n × CoordinateSpace n ↦ (fderiv ℝ κ w.2).det :=
-    ContinuousLinearMap.contDiff_det.comp ((hκ.fderiv_right (m := ∞) (by simp)).comp contDiff_snd)
-  have h2 : ContDiff ℝ ∞ fun w ↦ (M w).det := ContinuousLinearMap.contDiff_det.comp hM
-  -- The determinants do not vanish near the support of `f`.
-  have hO : IsOpen {w | (M w).det ≠ 0 ∧ (fderiv ℝ κ w.2).det ≠ 0} :=
-    (isOpen_ne_fun h2.continuous continuous_const).inter
-      (isOpen_ne_fun h1.continuous continuous_const)
-  have hon : ContDiffOn ℝ ∞ (fun w : CoordinateSpace n × CoordinateSpace n ↦
-      |(fderiv ℝ κ w.2).det| * |(M w).det|) {w | (M w).det ≠ 0 ∧ (fderiv ℝ κ w.2).det ≠ 0} :=
-    fun w hw ↦ ((h1.contDiffAt.abs hw.2).mul (h2.contDiffAt.abs hw.1)).contDiffWithinAt
-  exact hon.contDiff_smul_of_tsupport_subset hO hf.contDiffOn
-    fun w hw ↦ ⟨hdet (hfu w hw).2, hdet (hfu w hw).1⟩
+    (hM : ContDiff ℝ ∞ M) (hML : ∀ w ∈ tsupport φ ×ˢ L,
+      M w = ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ w.2 w.1)))
+    {g : CoordinateSpace n × CoordinateSpace n → ℝ} (hg : ContDiff ℝ ∞ g)
+    (hgc : HasCompactSupport g) (hgM : ∀ w ∈ tsupport g, IsUnit (M w))
+    (hgdef : g = fun w ↦ (φ w.1 * ψ w.2) * (|(fderiv ℝ κ w.2).det| * |(M w).det|))
+    (x ξ : CoordinateSpace n) :
+    (a.compAmplitude hκ hM hg hgc hgM).coefficient =ᶠ[𝓝 (x, x, ξ)]
+      kuranishiCoefficient κ ψ a.coefficient := by
+  have hfst : Tendsto (fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦ p.1)
+      (𝓝 (x, x, ξ)) (𝓝 x) := continuous_fst.tendsto _
+  have hsnd : Tendsto (fun p : CoordinateSpace n × CoordinateSpace n × CoordinateSpace n ↦ p.2.1)
+      (𝓝 (x, x, ξ)) (𝓝 x) := (continuous_fst.comp continuous_snd).tendsto _
+  by_cases hx : κ x ∈ K
+  swap
+  · filter_upwards [hfst.eventually ((hK.isOpen_compl.preimage hκ.continuous).mem_nhds hx)] with
+      ⟨x', y, η⟩ hp
+    simp only [Symbol.coefficient_compAmplitude, kuranishiCoefficient_apply, haK _ hp, smul_zero]
+  by_cases hxψ : x ∈ tsupport ψ
+  · filter_upwards [hfst.eventually (isOpen_interior.mem_nhds (hφ1 hx)),
+      hsnd.eventually (isOpen_interior.mem_nhds (hψL hxψ))] with ⟨x', y, η⟩ hp1 hp2
+    have h1 : φ x' = 1 := interior_subset hp1
+    have hpL : (x', y) ∈ tsupport φ ×ˢ L :=
+      ⟨subset_tsupport _ (by rw [Function.mem_support, h1]; exact one_ne_zero),
+        interior_subset hp2⟩
+    rw [Symbol.coefficient_compAmplitude, kuranishiCoefficient_apply, hgdef]
+    dsimp only
+    rw [h1, one_mul, hML _ hpL]
+  · filter_upwards [hsnd.eventually (notMem_tsupport_iff_eventuallyEq.1 hxψ)] with ⟨x', y, η⟩ hp
+    rw [Symbol.coefficient_compAmplitude, kuranishiCoefficient_apply, hgdef]
+    simp [show ψ y = 0 from hp]
 
 /-- On the diagonal, the weight `g(x, x) = ψ(x)` and the frequency map `M(x, x) = (Dκ(x)*)⁻¹` of
 a change of coordinates turn `g(x, x) • f(κ x, M(x, x) ξ)` into `ψ(x) • f(κ x, (Dκ(x)*)⁻¹ ξ)`, for
@@ -607,6 +647,348 @@ private theorem smul_apply_eq_of_diagonal_eq {F : Type*} [AddCommGroup F] [Modul
     · rw [hg₁ x hx, hM₁ x hx (subset_tsupport _ hψx)]
   · simp [hf _ hx]
 
+omit [CompleteSpace W] in
+/-- **The change of variables for a regularized symbol.** In the setting of Kuranishi's trick at the
+output position `x`, with `κ x ∈ K`, let `ρ` be continuous and vanish outside the unit ball. For
+`t > 0` the regularized symbol `ρ(t⁻¹ η) a(κ x, η)` has compact support in `η`, so all integrals
+converge absolutely, and the substitution `η = M(x, y) ξ` turns its quantization at `κ x` into the
+quantization at `x` of the regularized amplitude `ρ(t⁻¹ M(x, y) ξ) c(x, y, ξ)`. -/
+private theorem quantizeAmplitudeValue_cutoff_smul_eq_integral (a : Symbol n V W m)
+    (κ : CoordinateSpace n ≃ₜ CoordinateSpace n) (hκ : ContDiff ℝ ∞ κ)
+    {ψ : CoordinateSpace n → ℝ} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ)
+    {M : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+    {c : Amplitude n V W m} {x : CoordinateSpace n} (hM : Continuous fun y ↦ M (x, y))
+    (hcx : ∀ y ξ, c.coefficient (x, y, ξ) =
+      (ψ y * (|(fderiv ℝ κ y).det| * |(M (x, y)).det|)) • a.coefficient (κ x, M (x, y) ξ))
+    (hΦ : ∀ y ∈ tsupport ψ, IsUnit (hadamardFactor κ y x) ∧
+      M (x, y) = ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ y x)))
+    {ρ : CoordinateSpace n → ℝ} (hρ : Continuous ρ) (hρs : ∀ η, 1 ≤ ‖η‖ → ρ η = 0) {t : ℝ}
+    (ht : 0 < t) {u v : 𝓢(CoordinateSpace n, V)} (huv : ∀ y, v (κ y) = ψ y • u y) :
+    quantizeAmplitudeValue (fun p ↦ ρ (t⁻¹ • M (x, p.2.1) p.2.2) • c.coefficient p) u x =
+      ∫ ζ, 𝐞 ⟪ζ, κ x⟫ • (ρ (t⁻¹ • (2 * π) • ζ) • a.coefficient (κ x, (2 * π) • ζ)) (𝓕 v ζ) := by
+  have hA : Continuous fun ζ : CoordinateSpace n ↦
+      ρ (t⁻¹ • (2 * π) • ζ) • a.coefficient (κ x, (2 * π) • ζ) :=
+    (hρ.comp ((continuous_const_smul _).comp (continuous_const_smul _))).smul
+      ((a.continuous_coefficient_slice _).comp (continuous_const_smul _))
+  have hAc : HasCompactSupport fun ζ : CoordinateSpace n ↦
+      ρ (t⁻¹ • (2 * π) • ζ) • a.coefficient (κ x, (2 * π) • ζ) := by
+    refine HasCompactSupport.intro (isCompact_closedBall (0 : CoordinateSpace n) (t / (2 * π)))
+      fun ζ hζ ↦ ?_
+    rw [hρs _ ?_, zero_smul]
+    rw [Metric.mem_closedBall, dist_zero_right, not_le] at hζ
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht.le),
+      Real.norm_of_nonneg (by positivity)]
+    rw [div_lt_iff₀ (by positivity)] at hζ
+    calc (1 : ℝ) = t⁻¹ * t := (inv_mul_cancel₀ ht.ne').symm
+      _ ≤ t⁻¹ * (2 * π * ‖ζ‖) := by gcongr; linarith
+  rw [integral_fourierChar_smul_apply_fourier_comp_eq (hκ.of_le (by simp)) x hA hAc hψ hψc
+    hM (fun y hy ζ h ↦ by
+      rw [(hΦ y hy).2, ContinuousLinearMap.adjoint_inner_left,
+        ContinuousLinearMap.ringInverse_apply_apply (hΦ y hy).1]) huv,
+    quantizeAmplitudeValue_def]
+  refine integral_congr_ae (ae_of_all _ fun ζ ↦ ?_)
+  dsimp only
+  congr 1
+  refine congrArg (fun f : CoordinateSpace n → W ↦ 𝓕 f ζ) (funext fun y ↦ ?_)
+  simp only [hcx, map_smul, smul_apply, smul_smul]
+  congr 1
+  ring
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **Kuranishi's trick at one output position.** Let `κ` be a smooth homeomorphism of `ℝⁿ`, `a` a
+symbol vanishing at positions outside `K`, `ψ` a smooth compactly supported cutoff and `M(x, y)` a
+smooth family of linear maps. Let `c` be an amplitude with proper input support which, at the
+output position `x`, is `c(x, y, ξ) = ψ(y) |det Dκ(y)| |det M(x, y)| a(κ x, M(x, y) ξ)` with
+`M(x, y) = (Φ(x, y)⁻¹)*` for the averaged derivative `Φ(x, y) = hadamardFactor κ y x`, invertible
+for `y` in the support of `ψ`; when `κ x ∉ K` it suffices that `c` vanish at `x`. Then, whenever
+`v ∘ κ = ψ • u`, `Op(a) v (κ x) = Op(b) u (x)` for the left symbol `b` of `c`. -/
+private theorem quantizeSchwartzValue_comp_eq_leftSymbol (a : Symbol n V W m)
+    {K : Set (CoordinateSpace n)} (haK : ∀ z ∉ K, ∀ η, a.coefficient (z, η) = 0)
+    (κ : CoordinateSpace n ≃ₜ CoordinateSpace n) (hκ : ContDiff ℝ ∞ κ)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    {M : CoordinateSpace n × CoordinateSpace n → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+    (hM : ContDiff ℝ ∞ M) {c : Amplitude n V W m} (hc : c.HasProperInputSupport)
+    {x : CoordinateSpace n} (hc0 : κ x ∉ K → ∀ y ξ, c.coefficient (x, y, ξ) = 0)
+    (hcx : κ x ∈ K → ∀ y ξ, c.coefficient (x, y, ξ) =
+      (ψ y * (|(fderiv ℝ κ y).det| * |(M (x, y)).det|)) • a.coefficient (κ x, M (x, y) ξ))
+    (hΦ : κ x ∈ K → ∀ y ∈ tsupport ψ, IsUnit (hadamardFactor κ y x) ∧
+      M (x, y) = ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor κ y x)))
+    (u v : 𝓢(CoordinateSpace n, V)) (huv : ∀ y, v (κ y) = ψ y • u y) :
+    quantizeSchwartzValue a.coefficient v (κ x) =
+      quantizeSchwartzValue (c.leftSymbol hc).coefficient u x := by
+  -- Both sides are `0` when `V` is incomplete, where `𝓕 u = 𝓕 v = 0`, or when `W` is.
+  by_cases hV : CompleteSpace V
+  swap
+  · simp [quantizeSchwartzValue_def, SchwartzMap.fourier_eq_zero_of_not_completeSpace hV]
+  by_cases hW : CompleteSpace W
+  swap
+  · simp only [quantizeSchwartzValue_def, integral_of_not_completeSpace hW]
+  rw [Amplitude.quantizeSchwartzValue_leftSymbol hc]
+  by_cases hx : κ x ∈ K
+  swap
+  · -- Both sides vanish, since `a(κ x, ·) = 0`.
+    simp [quantizeSchwartzValue_def, quantizeAmplitudeValue_def, hc0 hx, haK _ hx,
+      Real.fourier_eq]
+  -- A cutoff `ρ` with `ρ 0 = 1`, vanishing outside the unit ball, regularizes the symbol.
+  obtain ⟨ρ, hρ, -, hρ1, hρc, hρU⟩ := IsCompact.exists_contDiff_cutoff
+    (isCompact_singleton (x := (0 : CoordinateSpace n))) Metric.isOpen_ball
+    (by simp : {(0 : CoordinateSpace n)} ⊆ Metric.ball 0 1)
+  have hρ0 : ρ 0 = 1 := interior_subset (hρ1 rfl)
+  have hρs : ∀ η, 1 ≤ ‖η‖ → ρ η = 0 := fun η hη ↦ image_eq_zero_of_notMem_tsupport
+    fun h ↦ (not_lt.2 hη) (by simpa using hρU h)
+  have hMu : ∀ y ∈ tsupport ψ, IsUnit (M (x, y)) := fun y hy ↦ (hΦ hx y hy).2 ▸
+    ContinuousLinearMap.isUnit_adjoint_iff.2 (hΦ hx y hy).1.ringInverse
+  -- The amplitude side: the regularized amplitudes `ρ(t⁻¹ M(x, y) ξ) c(x, y, ξ)`.
+  have hRHS := tendsto_quantizeAmplitudeValue_smul hc x u hψc
+    (fun y hy ξ ↦ by
+      have : ψ y = 0 := image_eq_zero_of_notMem_tsupport hy
+      simp [hcx hx, this])
+    (r := fun t y ξ ↦ ρ (t⁻¹ • M (x, y) ξ))
+    (fun t ξ ↦ hρ.comp ((((hM.comp (contDiff_const.prodMk contDiff_id)).clm_apply
+      contDiff_const).const_smul t⁻¹)))
+    (fun t ↦ hρ.continuous.comp ((((hM.continuous.comp (continuous_const.prodMk
+      continuous_fst)).clm_apply continuous_snd).const_smul t⁻¹)))
+    (fun k ↦ (exists_norm_iteratedFDeriv_cutoff_le hM hρ hρs x hψc hMu k).imp
+      fun _ hR t _ ↦ hR t)
+    (fun y ξ ↦ tendsto_cutoff_inv_smul hρ.continuous hρ0 (M (x, y) ξ))
+  -- The symbol side: the regularized symbols `ρ(t⁻¹ η) a(z, η)`.
+  have hLHS := tendsto_integral_cutoff_smul_quantizeSchwartzValue' a (κ x) v hρ.continuous
+    hρc hρ0
+  refine tendsto_nhds_unique hLHS (hRHS.congr' ?_)
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  -- For fixed `t` all integrals converge absolutely, and the change of variables applies.
+  exact quantizeAmplitudeValue_cutoff_smul_eq_integral a κ hκ hψ.continuous hψc
+    (hM.continuous.comp (continuous_const.prodMk continuous_id)) (hcx hx) (hΦ hx) hρ.continuous
+    hρs ht huv
+
+/-- **The data of Kuranishi's trick for a family.** Let `κ_p` be homeomorphisms of `ℝⁿ`, smooth in
+`(x, p)` jointly with inverses continuous in `(z, p)`, and let `C`, `K` and `supp ψ` be compact.
+Suppose that for `p ∈ C`, `Dκ_p` is invertible on `supp ψ`, and the averaged derivative
+`Φ(x, y, p) = hadamardFactor (κ p) y x` is invertible whenever `κ_p x ∈ K` and `y ∈ supp ψ`. Then
+there are a smooth compactly supported cutoff `φ(x, p)` equal to one near the pairs with `p ∈ C`
+and `κ_p x ∈ K`, a compact neighbourhood `L` of `supp ψ`, and a smooth family `M(x, y, p)` of linear
+maps, such that for `(x, p) ∈ supp φ` and `y ∈ L`, `Φ(x, y, p)` and `Dκ_p(y)` are invertible and
+`M(x, y, p) = (Φ(x, y, p)⁻¹)*`. -/
+private theorem exists_cutoff_eq_adjoint_ringInverse_hadamardFactor_family {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) {C : Set P} (hC : IsCompact C)
+    (κ : P → CoordinateSpace n ≃ₜ CoordinateSpace n)
+    (hκ : ContDiff ℝ ∞ fun q : CoordinateSpace n × P ↦ κ q.2 q.1)
+    (hκs : Continuous fun q : CoordinateSpace n × P ↦ (κ q.2).symm q.1)
+    {ψ : CoordinateSpace n → ℝ} (hψc : HasCompactSupport ψ)
+    (hκ' : ∀ p ∈ C, ∀ y ∈ tsupport ψ, IsUnit (fderiv ℝ (κ p) y))
+    (hΦ : ∀ p ∈ C, ∀ x, κ p x ∈ K → ∀ y ∈ tsupport ψ, IsUnit (hadamardFactor (κ p) y x)) :
+    ∃ (φ : CoordinateSpace n × P → ℝ) (L : Set (CoordinateSpace n))
+      (M : (CoordinateSpace n × CoordinateSpace n) × P →
+        CoordinateSpace n →L[ℝ] CoordinateSpace n),
+      ContDiff ℝ ∞ φ ∧ HasCompactSupport φ ∧
+      (∀ p ∈ C, ∀ x, κ p x ∈ K → (x, p) ∈ interior (φ ⁻¹' {1})) ∧
+      tsupport ψ ⊆ interior L ∧ ContDiff ℝ ∞ M ∧
+      ∀ p x y, (x, p) ∈ tsupport φ → y ∈ L → IsUnit (hadamardFactor (κ p) y x) ∧
+        IsUnit (fderiv ℝ (κ p) y) ∧
+        M ((x, y), p) = ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor (κ p) y x)) := by
+  have hΦs : ContDiff ℝ ∞ fun w : (CoordinateSpace n × CoordinateSpace n) × P ↦
+      hadamardFactor (κ w.2) w.1.2 w.1.1 :=
+    (ContDiff.contDiff_hadamardFactor_param (f := fun p ↦ κ p) (hκ.comp (by fun_prop :
+      ContDiff ℝ ∞ fun q : P × CoordinateSpace n ↦ (q.2, q.1)))).comp
+      (by fun_prop : ContDiff ℝ ∞ fun w : (CoordinateSpace n × CoordinateSpace n) × P ↦
+        (w.2, w.1.2, w.1.1))
+  -- The compact set `S` of the pairs `(x, p)` with `p ∈ C` and `κ_p x ∈ K`.
+  set S : Set (CoordinateSpace n × P) :=
+    (fun q : CoordinateSpace n × P ↦ ((κ q.2).symm q.1, q.2)) '' (K ×ˢ C)
+  have hS : IsCompact S := (hK.prod hC).image (hκs.prodMk continuous_snd)
+  have hSC : ∀ q ∈ S, q.2 ∈ C ∧ κ q.2 q.1 ∈ K := by
+    rintro _ ⟨⟨z, p⟩, ⟨hz, hp⟩, rfl⟩
+    simpa using ⟨hp, hz⟩
+  -- Neighbourhoods `U` of `S` and `U'` of `supp ψ` on which `Φ` and `Dκ` are invertible.
+  have he : Continuous fun s : (CoordinateSpace n × P) × CoordinateSpace n ↦
+      ((s.1.1, s.2), s.1.2) := by fun_prop
+  have hO : IsOpen {s : (CoordinateSpace n × P) × CoordinateSpace n |
+      IsUnit (hadamardFactor (κ s.1.2) s.2 s.1.1) ∧ IsUnit (hadamardFactor (κ s.1.2) s.2 s.2)} :=
+    (Units.isOpen.preimage (hΦs.continuous.comp he)).inter
+      (Units.isOpen.preimage (hΦs.continuous.comp (by fun_prop : Continuous
+        fun s : (CoordinateSpace n × P) × CoordinateSpace n ↦ ((s.2, s.2), s.1.2))))
+  obtain ⟨U, U', hU, hU', hSU, hψU', hUU'⟩ := generalized_tube_lemma hS hψc hO
+    fun s hs ↦ ⟨hΦ _ (hSC s.1 hs.1).1 _ (hSC s.1 hs.1).2 _ hs.2,
+      (hadamardFactor_self (κ s.1.2) s.2).symm ▸ hκ' _ (hSC s.1 hs.1).1 _ hs.2⟩
+  obtain ⟨φ, hφ, -, hφ1, hφc, hφU⟩ := hS.exists_contDiff_cutoff hU hSU
+  obtain ⟨L, hL, hψL, hLU'⟩ := exists_compact_between hψc hU' hψU'
+  have hUΦ (p : P) (x y : CoordinateSpace n) (hx : (x, p) ∈ tsupport φ) (hy : y ∈ L) :=
+    hUU' (a := ((x, p), y)) ⟨hφU hx, hLU' hy⟩
+  -- The frequency map `M = (Φ⁻¹)*` on the compact set where `(x, p) ∈ supp φ` and `y ∈ L`.
+  obtain ⟨M, hM, -, -, -, hMS⟩ := ContDiffOn.exists_contDiff_eventuallyEq_on_isCompact (n := ⊤)
+    (f := fun w ↦ ContinuousLinearMap.adjoint (Ring.inverse (hadamardFactor (κ w.2) w.1.2 w.1.1)))
+    (fun w hw ↦ (hΦs.contDiffAt.inverse hw).adjoint.contDiffWithinAt)
+    ((hφc.prod hL).image he) (Units.isOpen.preimage hΦs.continuous)
+    (by rintro _ ⟨s, hs, rfl⟩; exact (hUΦ _ _ _ hs.1 hs.2).1)
+  exact ⟨φ, L, M, hφ, hφc, fun p hp x hx ↦ hφ1 ⟨(κ p x, p), ⟨hx, hp⟩, by simp⟩, hψL, hM,
+    fun p x y hx hy ↦ ⟨(hUΦ p x y hx hy).1, hadamardFactor_self (κ p) y ▸ (hUΦ p x y hx hy).2,
+      (hMS _ ⟨((x, p), y), ⟨hx, hy⟩, rfl⟩).eq_of_nhds⟩⟩
+
+/-- **The weight of Kuranishi's trick for a family.** The weight
+`g(x, y, p) = φ(x, p) ψ(y) |det Dκ_p(y)| |det M(x, y, p)|` is smooth with compact support, and
+`M(x, y, p)` is invertible on its support, if `φ`, `ψ`, `κ` and `M` are smooth, `φ` and `ψ` have
+compact supports, and `Dκ_p(y)` and `M(x, y, p)` are invertible for `(x, p) ∈ supp φ` and
+`y ∈ supp ψ`. -/
+private theorem contDiff_hasCompactSupport_weight_family {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {κ : P → CoordinateSpace n → CoordinateSpace n}
+    (hκ : ContDiff ℝ ∞ fun q : CoordinateSpace n × P ↦ κ q.2 q.1) {φ : CoordinateSpace n × P → ℝ}
+    (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ) {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    {M : (CoordinateSpace n × CoordinateSpace n) × P → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+    (hM : ContDiff ℝ ∞ M) (hu : ∀ p x y, (x, p) ∈ tsupport φ → y ∈ tsupport ψ →
+      IsUnit (fderiv ℝ (κ p) y) ∧ IsUnit (M ((x, y), p)))
+    {g : (CoordinateSpace n × CoordinateSpace n) × P → ℝ}
+    (hgdef : g = fun w ↦ (φ (w.1.1, w.2) * ψ w.1.2) *
+      (|(fderiv ℝ (κ w.2) w.1.2).det| * |(M w).det|)) :
+    ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧ ∀ w ∈ tsupport g, IsUnit (M w) := by
+  have hD : ContDiff ℝ ∞ fun w : (CoordinateSpace n × CoordinateSpace n) × P ↦
+      fderiv ℝ (κ w.2) w.1.2 :=
+    ContDiff.fderiv (f := fun w : (CoordinateSpace n × CoordinateSpace n) × P ↦ κ w.2)
+      (hκ.comp (by fun_prop : ContDiff ℝ ∞ fun r : ((CoordinateSpace n × CoordinateSpace n) × P) ×
+        CoordinateSpace n ↦ (r.2, r.1.2)))
+      (by fun_prop : ContDiff ℝ ∞ fun w : (CoordinateSpace n × CoordinateSpace n) × P ↦ w.1.2)
+      (by simp)
+  -- The weight is supported where `(x, p) ∈ supp φ` and `y ∈ supp ψ`, a compact set `T`.
+  set T : Set ((CoordinateSpace n × CoordinateSpace n) × P) :=
+    {w | (w.1.1, w.2) ∈ tsupport φ ∧ w.1.2 ∈ tsupport ψ}
+  have hTcl : IsClosed T := ((isClosed_tsupport _).preimage (by fun_prop)).inter
+    ((isClosed_tsupport _).preimage (by fun_prop))
+  have he : Continuous fun s : (CoordinateSpace n × P) × CoordinateSpace n ↦
+      ((s.1.1, s.2), s.1.2) := by fun_prop
+  have hT : IsCompact T := ((hφc.prod hψc).image he).of_isClosed_subset hTcl
+    fun w hw ↦ ⟨((w.1.1, w.2), w.1.2), hw, rfl⟩
+  have hφψ : tsupport (fun w : (CoordinateSpace n × CoordinateSpace n) × P ↦
+      φ (w.1.1, w.2) * ψ w.1.2) ⊆ T :=
+    closure_minimal (fun w hw ↦ ⟨subset_tsupport _ (left_ne_zero_of_mul hw),
+      subset_tsupport _ (right_ne_zero_of_mul hw)⟩) hTcl
+  have hgT : tsupport g ⊆ T := by
+    rw [hgdef]
+    exact tsupport_mul_subset_left.trans hφψ
+  refine ⟨?_, hT.of_isClosed_subset (isClosed_tsupport _) hgT,
+    fun w hw ↦ (hu w.2 w.1.1 w.1.2 (hgT hw).1 (hgT hw).2).2⟩
+  have hu' (w) (hw : w ∈ tsupport fun w : (CoordinateSpace n × CoordinateSpace n) × P ↦
+      φ (w.1.1, w.2) * ψ w.1.2) := hu w.2 w.1.1 w.1.2 (hφψ hw).1 (hφψ hw).2
+  rw [hgdef]
+  simp_rw [← mul_assoc]
+  exact (((hφ.comp (by fun_prop)).mul (hψ.comp (by fun_prop))).mul_abs_det hD
+    fun w hw ↦ (hu' w hw).1).mul_abs_det hM fun w hw ↦ (hu' w (tsupport_mul_subset_left hw)).2
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **Kuranishi's trick for a family of changes of coordinates.** Let `κ_p` be homeomorphisms of
+`ℝⁿ` depending on a parameter `p` in a finite-dimensional real normed space `P`, smooth in `(x, p)`
+jointly, with inverses `(z, p) ↦ κ_p⁻¹ z` continuous. Let `C` be a compact set of parameters, `K` a
+compact set and `ψ` a smooth compactly supported cutoff. Suppose that for `p ∈ C` the derivative
+`Dκ_p` is invertible on the support of `ψ`, and the averaged derivative `hadamardFactor (κ p) y x`
+of `κ_p` on the segment from `y` to `x` is invertible whenever `κ_p x ∈ K` and `y` lies in the
+support of `ψ`. Then there are a smooth family `M(x, y, p)` of linear maps and a smooth weight
+`g(x, y, p)` with compact support in `(x, y, p)`, with `M` invertible on the support of `g`, such
+that for every `p ∈ C` and **every** symbol `a` vanishing at positions outside `K`, whenever
+`v ∘ κ_p = ψ • u`,
+
+`Op(a) v (κ_p x) = Op(b_p) u (x)` for the left symbol `b_p` of the amplitude
+`c_p(x, y, ξ) = g(x, y, p) • a(κ_p x, M(x, y, p) ξ)` (`TauCeti.Symbol.compAmplitudeFamily`).
+
+For `p ∈ C`, on the diagonal `g(x, x, p) = ψ(x)` and `M(x, x, p) = (Dκ_p(x)*)⁻¹` (the latter on the
+support of `ψ`) wherever `κ_p x ∈ K`, and near every point `(x, x, ξ)` of the diagonal the amplitude
+`c_p` is the Kuranishi amplitude `TauCeti.kuranishiCoefficient (κ p) ψ a`. Since the data are
+smooth in `p`, the amplitudes `c_p` have the parameter-uniform estimates and jointly continuous jets
+under which they can be integrated over a compact parameter space; the case of a single change of
+coordinates is `TauCeti.exists_forall_quantizeSchwartzValue_comp_eq_compAmplitude`. -/
+theorem exists_forall_quantizeSchwartzValue_comp_eq_compAmplitudeFamily {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) {C : Set P} (hC : IsCompact C)
+    (κ : P → CoordinateSpace n ≃ₜ CoordinateSpace n)
+    (hκ : ContDiff ℝ ∞ fun q : CoordinateSpace n × P ↦ κ q.2 q.1)
+    (hκs : Continuous fun q : CoordinateSpace n × P ↦ (κ q.2).symm q.1)
+    {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    (hκ' : ∀ p ∈ C, ∀ y ∈ tsupport ψ, IsUnit (fderiv ℝ (κ p) y))
+    (hΦ : ∀ p ∈ C, ∀ x, κ p x ∈ K → ∀ y ∈ tsupport ψ, IsUnit (hadamardFactor (κ p) y x)) :
+    ∃ (M : (CoordinateSpace n × CoordinateSpace n) × P →
+        CoordinateSpace n →L[ℝ] CoordinateSpace n)
+      (g : (CoordinateSpace n × CoordinateSpace n) × P → ℝ) (hM : ContDiff ℝ ∞ M)
+      (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) (hgM : ∀ w ∈ tsupport g, IsUnit (M w)),
+      (∀ p ∈ C, ∀ x, κ p x ∈ K → g ((x, x), p) = ψ x) ∧
+      (∀ p ∈ C, ∀ x, κ p x ∈ K → x ∈ tsupport ψ →
+        M ((x, x), p) = ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ p) x))) ∧
+      (∀ {m : ℝ} (a : Symbol n V W m), (∀ z ∉ K, ∀ η, a.coefficient (z, η) = 0) → ∀ p ∈ C,
+        ∀ x ξ, (a.compAmplitudeFamily hκ hM hg hgc hgM p).coefficient =ᶠ[𝓝 (x, x, ξ)]
+          kuranishiCoefficient (κ p) ψ a.coefficient) ∧
+      ∀ {m : ℝ} (a : Symbol n V W m), (∀ z ∉ K, ∀ η, a.coefficient (z, η) = 0) → ∀ p ∈ C,
+        ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y, v (κ p y) = ψ y • u y) → ∀ x,
+          quantizeSchwartzValue a.coefficient v (κ p x) =
+            quantizeSchwartzValue ((a.compAmplitudeFamily hκ hM hg hgc hgM p).leftSymbol
+              (a.hasProperInputSupport_compAmplitudeFamily hκ hM hg hgc hgM p)).coefficient
+              u x := by
+  obtain ⟨φ, L, M, hφ, hφc, hφ1, hψL, hM, hU⟩ :=
+    exists_cutoff_eq_adjoint_ringInverse_hadamardFactor_family hK hC κ hκ hκs hψc hκ' hΦ
+  have hU' (p : P) {x y : CoordinateSpace n} (hx : (x, p) ∈ tsupport φ) (hy : y ∈ tsupport ψ) :=
+    hU p x y hx (interior_subset (hψL hy))
+  have hφ1' : ∀ p ∈ C, ∀ x, κ p x ∈ K → φ (x, p) = 1 := fun p hp x hx ↦
+    interior_subset (hφ1 p hp x hx)
+  have hφx : ∀ p ∈ C, ∀ x, κ p x ∈ K → (x, p) ∈ tsupport φ := fun p hp x hx ↦
+    subset_tsupport _ (Function.mem_support.2 (by rw [hφ1' p hp x hx]; exact one_ne_zero))
+  -- The weight `g(x, y, p) = φ(x, p) ψ(y) |det Dκ_p(y)| |det M(x, y, p)|`.
+  obtain ⟨g, hgdef⟩ : ∃ g : (CoordinateSpace n × CoordinateSpace n) × P → ℝ,
+      g = fun w ↦ (φ (w.1.1, w.2) * ψ w.1.2) * (|(fderiv ℝ (κ w.2) w.1.2).det| * |(M w).det|) :=
+    ⟨_, rfl⟩
+  obtain ⟨hg, hgc, hgM⟩ := contDiff_hasCompactSupport_weight_family (κ := fun p ↦ κ p) hκ hφ hφc
+    hψ hψc hM (fun p x y hx hy ↦ ⟨(hU' p hx hy).2.1, (hU' p hx hy).2.2 ▸
+      ContinuousLinearMap.isUnit_adjoint_iff.2 (hU' p hx hy).1.ringInverse⟩) hgdef
+  refine ⟨M, g, hM, hg, hgc, hgM, fun p hp x hx ↦ ?_, fun p hp x hx hxψ ↦ ?_,
+    fun {m} a haK p hp x ξ ↦ ?_, fun {m} a haK p hp u v huv x ↦ ?_⟩
+  · -- On the diagonal `φ = 1`, `M = (Dκ_p(x)⁻¹)*` and `|det Dκ_p(x)| |det M| = 1`.
+    rw [hgdef]
+    by_cases hψx : ψ x = 0
+    · simp [hψx]
+    have h := hU' p (hφx p hp x hx) (subset_tsupport _ hψx)
+    rw [hadamardFactor_self] at h
+    simp only
+    rw [h.2.2, hφ1' p hp x hx, ← abs_mul, ContinuousLinearMap.det_mul_det_adjoint_ringInverse h.1]
+    simp
+  · rw [(hU' p (hφx p hp x hx) hxψ).2.2, hadamardFactor_self]
+  · -- Near the diagonal, the amplitude at `p` is the Kuranishi amplitude of `κ_p`.
+    rw [Symbol.compAmplitudeFamily_eq_compAmplitude]
+    refine coefficient_compAmplitude_eventuallyEq_kuranishiCoefficient a hK.isClosed haK _
+      (φ := fun x ↦ φ (x, p)) (fun x hx ↦ preimage_interior_subset_interior_preimage
+        (f := fun x ↦ (x, p)) (t := φ ⁻¹' {1}) (by fun_prop) (hφ1 p hp x hx)) hψL _
+      (fun w hw ↦ (hU p w.1 w.2 (tsupport_comp_subset_preimage (f := fun x ↦ (x, p)) φ
+        (by fun_prop) hw.1) hw.2).2.2) _ _ _ ?_ x ξ
+    rw [hgdef]
+  · -- At `x`, the amplitude at `p` vanishes, or is the Kuranishi amplitude of `κ_p`.
+    exact quantizeSchwartzValue_comp_eq_leftSymbol a haK (κ p) (hκ.comp (contDiff_prodMk_left p))
+      hψ hψc (hM.comp (contDiff_prodMk_left p)) _ (fun hx y ξ ↦ by simp [haK _ hx])
+      (fun hx y ξ ↦ by simp [hgdef, hφ1' p hp x hx])
+      (fun hx y hy ↦ ⟨(hU' p (hφx p hp x hx) hy).1, (hU' p (hφx p hp x hx) hy).2.2⟩) u v huv
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **The leading term of a transported classical symbol on the diagonal.** Let `a` be a classical
+symbol vanishing at positions outside `K`, and suppose that at the parameter `p` the data of the
+amplitudes `g(x, y, p) • a(κ(x, p), M(x, y, p) ξ)` (`TauCeti.ClassicalSymbol.compAmplitudeFamily`)
+satisfy `g(x, x, p) = ψ(x)` and `M(x, x, p) = (Dκ_p(x)*)⁻¹` (the latter on the support of `ψ`)
+wherever `κ(x, p) ∈ K`, as Kuranishi's trick provides
+(`TauCeti.exists_forall_quantizeSchwartzValue_comp_eq_compAmplitudeFamily`). Then the leading term
+of the amplitude at `p` restricts on the diagonal to the pullback
+`ψ(x) σ(a)(κ(x, p), (Dκ_p(x)*)⁻¹ ξ)` of the principal symbol of `a` by the cotangent map. -/
+theorem ClassicalSymbol.coefficient_term_zero_compAmplitudeFamily_self {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P] (a : ClassicalSymbol n V W m)
+    {K : Set (CoordinateSpace n)} (haK : ∀ z ∉ K, ∀ η, a.toSymbol.coefficient (z, η) = 0)
+    {κ : CoordinateSpace n × P → CoordinateSpace n} (hκ : ContDiff ℝ ∞ κ)
+    {M : (CoordinateSpace n × CoordinateSpace n) × P → CoordinateSpace n →L[ℝ] CoordinateSpace n}
+    (hM : ContDiff ℝ ∞ M) {g : (CoordinateSpace n × CoordinateSpace n) × P → ℝ}
+    (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) (hgM : ∀ w ∈ tsupport g, IsUnit (M w))
+    {ψ : CoordinateSpace n → ℝ} {p : P} (hg₁ : ∀ x, κ (x, p) ∈ K → g ((x, x), p) = ψ x)
+    (hM₁ : ∀ x, κ (x, p) ∈ K → x ∈ tsupport ψ →
+      M ((x, x), p) = ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (fun x ↦ κ (x, p)) x)))
+    (x ξ : CoordinateSpace n) :
+    ((a.compAmplitudeFamily hκ hM hg hgc hgM p).term 0).coefficient ((x, x), ξ) =
+      ψ x • a.principal.coefficient (κ (x, p),
+        ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (fun x ↦ κ (x, p)) x)) ξ) := by
+  rw [ClassicalSymbol.coefficient_term_compAmplitudeFamily, ← ClassicalSymbol.coefficient_principal]
+  exact smul_apply_eq_of_diagonal_eq (κ := fun x ↦ κ (x, p)) (g := fun w ↦ g (w, p))
+    (M := fun w ↦ M (w, p)) a.principal.coefficient
+    (fun z hz ξ ↦ a.coefficient_principal_eq_zero_of_forall (haK z hz) ξ) hg₁ hM₁ x ξ
+
 omit [CompleteSpace V] [CompleteSpace W] in
 /-- **Kuranishi's trick.** Let `κ` be a smooth homeomorphism of `ℝⁿ`, `K` a compact set, and `ψ`
 a smooth compactly supported cutoff such that `Dκ` is invertible on the support of `ψ`. Suppose the
@@ -620,10 +1002,12 @@ support of `g`, such that for **every** symbol `a` vanishing at positions outsid
 `c(x, y, ξ) = g(x, y) • a(κ x, M(x, y) ξ)` (`TauCeti.Symbol.compAmplitude`),
 
 and on the diagonal `g(x, x) = ψ(x)` and `M(x, x) = (Dκ(x)*)⁻¹` (the latter on the support of
-`ψ`) wherever `κ x ∈ K`. The data `M` and `g` do not depend on `a` or its order, so the
-transported operators of all the symbols vanishing outside `K` are left quantizations of
-amplitudes of the same form; `TauCeti.Symbol.exists_amplitude_quantizeSchwartzValue_comp_eq` is
-the statement for a single symbol. -/
+`ψ`) wherever `κ x ∈ K`. Near every point `(x, x, ξ)` of the diagonal, the amplitude `c` is the
+Kuranishi amplitude `TauCeti.kuranishiCoefficient κ ψ a`, which does not depend on the choice of
+`M` and `g`. The data `M` and `g` do not depend on `a` or its order, so the transported operators
+of all the symbols vanishing outside `K` are left quantizations of amplitudes of the same form;
+`TauCeti.Symbol.exists_amplitude_quantizeSchwartzValue_comp_eq` is the statement for a single
+symbol. -/
 theorem exists_forall_quantizeSchwartzValue_comp_eq_compAmplitude {K : Set (CoordinateSpace n)}
     (hK : IsCompact K) (κ : CoordinateSpace n ≃ₜ CoordinateSpace n) (hκ : ContDiff ℝ ∞ κ)
     {ψ : CoordinateSpace n → ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
@@ -635,141 +1019,26 @@ theorem exists_forall_quantizeSchwartzValue_comp_eq_compAmplitude {K : Set (Coor
       (∀ x, κ x ∈ K → g (x, x) = ψ x) ∧
       (∀ x, κ x ∈ K → x ∈ tsupport ψ →
         M (x, x) = ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ κ x))) ∧
+      (∀ {m : ℝ} (a : Symbol n V W m), (∀ z ∉ K, ∀ η, a.coefficient (z, η) = 0) → ∀ x ξ,
+        (a.compAmplitude hκ hM hg hgc hgM).coefficient =ᶠ[𝓝 (x, x, ξ)]
+          kuranishiCoefficient κ ψ a.coefficient) ∧
       ∀ {m : ℝ} (a : Symbol n V W m), (∀ z ∉ K, ∀ η, a.coefficient (z, η) = 0) →
         ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y, v (κ y) = ψ y • u y) → ∀ x,
           quantizeSchwartzValue a.coefficient v (κ x) =
             quantizeSchwartzValue ((a.compAmplitude hκ hM hg hgc hgM).leftSymbol
               (a.hasProperInputSupport_compAmplitude hκ hM hg hgc hgM)).coefficient u x := by
-  -- The Kuranishi factor `Φ(x, y)`, with `κ x - κ y = Φ(x, y) (x - y)`.
-  obtain ⟨Φ, hΦdef⟩ : ∃ Φ : CoordinateSpace n × CoordinateSpace n →
-      CoordinateSpace n →L[ℝ] CoordinateSpace n, Φ = fun w ↦ hadamardFactor κ w.2 w.1 :=
-    ⟨_, rfl⟩
-  have hΦs : ContDiff ℝ ∞ Φ := by
-    rw [hΦdef]
-    exact (ContDiff.contDiff_hadamardFactor_uncurry κ hκ).comp (contDiff_snd.prodMk contDiff_fst)
-  -- A cutoff `φ` equal to one on `κ⁻¹ K` such that `Φ` is invertible on `supp φ × supp ψ`.
-  have hKx : IsCompact (κ ⁻¹' K) := by
-    rw [← κ.image_symm]
-    exact hK.image κ.symm.continuous
-  have hO : IsOpen {w | IsUnit (Φ w)} := Units.isOpen.preimage hΦs.continuous
-  obtain ⟨U, U', hU, -, hKU, hψU', hUU'⟩ := generalized_tube_lemma hKx hψc hO
-    (fun w hw ↦ by rw [hΦdef]; exact hΦ w.1 hw.1 w.2 hw.2)
-  obtain ⟨φ, hφ, -, hφ1, hφc, hφU⟩ := hKx.exists_contDiff_cutoff hU hKU
-  have hφ1' : ∀ x, κ x ∈ K → φ x = 1 := fun x hx ↦ interior_subset (hφ1 hx)
-  have hS : IsCompact (tsupport φ ×ˢ tsupport ψ) := hφc.prod hψc
-  have hSΦ : ∀ w ∈ tsupport φ ×ˢ tsupport ψ, IsUnit (Φ w) :=
-    fun w hw ↦ hUU' ⟨hφU hw.1, hψU' hw.2⟩
-  -- The frequency map `M = (Φ⁻¹)*` on `supp φ × supp ψ`.
-  obtain ⟨M, hM, hMS⟩ := exists_contDiff_eqOn_adjoint_ringInverse hΦs hS hSΦ
-  have hMu : ∀ w ∈ tsupport φ ×ˢ tsupport ψ, IsUnit (M w) :=
-    fun w hw ↦ hMS w hw ▸ ContinuousLinearMap.isUnit_adjoint_iff.2 (hSΦ w hw).ringInverse
-  -- The weight `g(x, y) = φ(x) ψ(y) |det Dκ(y)| |det M(x, y)|`.
-  obtain ⟨g, hgdef⟩ : ∃ g : CoordinateSpace n × CoordinateSpace n → ℝ,
-      g = fun w ↦ (φ w.1 * ψ w.2) * (|(fderiv ℝ κ w.2).det| * |(M w).det|) := ⟨_, rfl⟩
-  have hφψ : tsupport (fun w : CoordinateSpace n × CoordinateSpace n ↦ φ w.1 * ψ w.2) ⊆
-      tsupport φ ×ˢ tsupport ψ :=
-    closure_minimal (fun w hw ↦ ⟨subset_tsupport _ (left_ne_zero_of_mul hw),
-      subset_tsupport _ (right_ne_zero_of_mul hw)⟩)
-      ((isClosed_tsupport _).prod (isClosed_tsupport _))
-  have hg : ContDiff ℝ ∞ g := by
-    rw [hgdef]
-    exact contDiff_mul_abs_det_mul_abs_det hκ hM ((hφ.comp contDiff_fst).mul (hψ.comp contDiff_snd))
-      fun w hw ↦ ⟨hκ' w.2 (hφψ hw).2, hMu w (hφψ hw)⟩
-  have hgS : tsupport g ⊆ tsupport φ ×ˢ tsupport ψ := by
-    rw [hgdef]
-    exact tsupport_mul_subset_left.trans hφψ
-  have hgc : HasCompactSupport g := hS.of_isClosed_subset (isClosed_tsupport _) hgS
-  have hgM : ∀ w ∈ tsupport g, IsUnit (M w) := fun w hw ↦ hMu w (hgS hw)
-  have hΦx : ∀ x, Φ (x, x) = fderiv ℝ κ x := fun x ↦ by rw [hΦdef]; exact hadamardFactor_self κ x
-  have hφx : ∀ x, κ x ∈ K → x ∈ tsupport φ := fun x hx ↦
-    subset_tsupport _ (Function.mem_support.2 (by rw [hφ1' x hx]; exact one_ne_zero))
-  refine ⟨M, g, hM, hg, hgc, hgM, fun x hx ↦ ?_, fun x hx hxψ ↦ ?_, fun {m} a haK u v huv x ↦ ?_⟩
-  · -- On the diagonal `φ(x) = 1`, `M(x, x) = (Dκ(x)⁻¹)*` and `|det Dκ(x)| |det M(x, x)| = 1`.
-    rw [hgdef]
-    by_cases hψx : ψ x = 0
-    · simp [hψx]
-    have hxS : (x, x) ∈ tsupport φ ×ˢ tsupport ψ := ⟨hφx x hx, subset_tsupport _ hψx⟩
-    have hu : IsUnit (fderiv ℝ κ x) := hΦx x ▸ hSΦ _ hxS
-    simp only
-    rw [hMS _ hxS, hΦx, hφ1' x hx, ← abs_mul,
-      ContinuousLinearMap.det_mul_det_adjoint_ringInverse hu]
-    simp
-  · have hxS : (x, x) ∈ tsupport φ ×ˢ tsupport ψ := ⟨hφx x hx, hxψ⟩
-    rw [hMS _ hxS, hΦx]
-  · -- Both sides are `0` when `V` is incomplete, where `𝓕 u = 𝓕 v = 0`, or when `W` is.
-    by_cases hV : CompleteSpace V
-    swap
-    · simp [quantizeSchwartzValue_def, SchwartzMap.fourier_eq_zero_of_not_completeSpace hV]
-    by_cases hW : CompleteSpace W
-    swap
-    · simp only [quantizeSchwartzValue_def, integral_of_not_completeSpace hW]
-    set c := a.compAmplitude hκ hM hg hgc hgM with hc_def
-    have hc : c.HasProperInputSupport := a.hasProperInputSupport_compAmplitude hκ hM hg hgc hgM
-    rw [Amplitude.quantizeSchwartzValue_leftSymbol hc]
-    by_cases hx : κ x ∈ K
-    swap
-    · -- Both sides vanish, since `a(κ x, ·) = 0`.
-      simp [quantizeSchwartzValue_def, quantizeAmplitudeValue_def, hc_def, haK _ hx,
-        Real.fourier_eq]
-    -- A cutoff `ρ` with `ρ 0 = 1`, vanishing outside the unit ball, regularizes the symbol.
-    obtain ⟨ρ, hρ, -, hρ1, hρc, hρU⟩ := IsCompact.exists_contDiff_cutoff
-      (isCompact_singleton (x := (0 : CoordinateSpace n))) Metric.isOpen_ball
-      (by simp : {(0 : CoordinateSpace n)} ⊆ Metric.ball 0 1)
-    have hρ0 : ρ 0 = 1 := interior_subset (hρ1 rfl)
-    have hρs : ∀ η, 1 ≤ ‖η‖ → ρ η = 0 := fun η hη ↦ image_eq_zero_of_notMem_tsupport
-      fun h ↦ (not_lt.2 hη) (by simpa using hρU h)
-    have hxS : ∀ y ∈ tsupport ψ, (x, y) ∈ tsupport φ ×ˢ tsupport ψ := fun y hy ↦ ⟨hφx x hx, hy⟩
-    have hMx : Continuous fun y ↦ M (x, y) :=
-      hM.continuous.comp (continuous_const.prodMk continuous_id)
-    -- The amplitude side: the regularized amplitudes `ρ(t⁻¹ M(x, y) ξ) c(x, y, ξ)`.
-    have hRHS := tendsto_quantizeAmplitudeValue_smul hc x u hψc
-      (fun y hy ξ ↦ by
-        have : ψ y = 0 := image_eq_zero_of_notMem_tsupport hy
-        simp [hc_def, hgdef, this])
-      (r := fun t y ξ ↦ ρ (t⁻¹ • M (x, y) ξ))
-      (fun t ξ ↦ hρ.comp ((((hM.comp (contDiff_const.prodMk contDiff_id)).clm_apply
-        contDiff_const).const_smul t⁻¹)))
-      (fun t ↦ hρ.continuous.comp ((((hM.continuous.comp (continuous_const.prodMk
-        continuous_fst)).clm_apply continuous_snd).const_smul t⁻¹)))
-      (fun k ↦ (exists_norm_iteratedFDeriv_cutoff_le hM hρ hρs x hψc
-        (fun y hy ↦ hMu _ (hxS y hy)) k).imp fun _ hR t _ ↦ hR t)
-      (fun y ξ ↦ tendsto_cutoff_inv_smul hρ.continuous hρ0 (M (x, y) ξ))
-    -- The symbol side: the regularized symbols `ρ(t⁻¹ η) a(z, η)`.
-    have hLHS := tendsto_integral_cutoff_smul_quantizeSchwartzValue' a (κ x) v hρ.continuous
-      hρc hρ0
-    refine tendsto_nhds_unique hLHS (hRHS.congr' ?_)
-    filter_upwards [eventually_gt_atTop 0] with t ht
-    -- For fixed `t` all integrals converge absolutely, and the change of variables applies.
-    have hA : Continuous fun ζ : CoordinateSpace n ↦
-        ρ (t⁻¹ • (2 * π) • ζ) • a.coefficient (κ x, (2 * π) • ζ) :=
-      (hρ.continuous.comp ((continuous_const_smul _).comp (continuous_const_smul _))).smul
-        ((a.continuous_coefficient_slice _).comp (continuous_const_smul _))
-    have hAc : HasCompactSupport fun ζ : CoordinateSpace n ↦
-        ρ (t⁻¹ • (2 * π) • ζ) • a.coefficient (κ x, (2 * π) • ζ) := by
-      refine HasCompactSupport.intro (isCompact_closedBall (0 : CoordinateSpace n) (t / (2 * π)))
-        fun ζ hζ ↦ ?_
-      rw [hρs _ ?_, zero_smul]
-      rw [Metric.mem_closedBall, dist_zero_right, not_le] at hζ
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 ht.le),
-        Real.norm_of_nonneg (by positivity)]
-      rw [div_lt_iff₀ (by positivity)] at hζ
-      calc (1 : ℝ) = t⁻¹ * t := (inv_mul_cancel₀ ht.ne').symm
-        _ ≤ t⁻¹ * (2 * π * ‖ζ‖) := by gcongr; linarith
-    rw [integral_fourierChar_smul_apply_fourier_comp_eq (hκ.of_le (by simp)) x hA hAc
-      hψ.continuous hψc hMx (fun y hy ζ h ↦ by
-        have hu := hSΦ _ (hxS y hy)
-        rw [hMS _ (hxS y hy)]
-        simp only [hΦdef] at hu ⊢
-        rw [ContinuousLinearMap.adjoint_inner_left,
-          ContinuousLinearMap.ringInverse_apply_apply hu]) huv, quantizeAmplitudeValue_def]
-    refine integral_congr_ae (ae_of_all _ fun ζ ↦ ?_)
-    dsimp only
-    congr 1
-    refine congrArg (fun f : CoordinateSpace n → W ↦ 𝓕 f ζ) (funext fun y ↦ ?_)
-    simp only [hc_def, Symbol.coefficient_compAmplitude, hgdef, hφ1' x hx, one_mul, map_smul,
-      smul_apply, smul_smul]
-    congr 1
-    ring
+  -- The constant family `p ↦ κ` over the parameter space `ℝ`, at the parameter `0`.
+  obtain ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, hloc, hop⟩ :=
+    exists_forall_quantizeSchwartzValue_comp_eq_compAmplitudeFamily (V := V) (W := W) hK
+      (isCompact_singleton (x := (0 : ℝ))) (fun _ ↦ κ) (hκ.comp contDiff_fst)
+      (κ.symm.continuous.comp continuous_fst) hψ hψc (fun _ _ ↦ hκ') (fun _ _ ↦ hΦ)
+  refine ⟨fun w ↦ M (w, 0), fun w ↦ g (w, 0), hM.comp (contDiff_prodMk_left 0),
+    hg.comp (contDiff_prodMk_left 0), hgc.comp_prodMk_left 0, fun w hw ↦ hgM _
+      (tsupport_comp_subset_preimage (f := fun w ↦ (w, (0 : ℝ))) g (by fun_prop) hw),
+    fun x hx ↦ hg₁ 0 rfl x hx, fun x hx hxψ ↦ hM₁ 0 rfl x hx hxψ,
+    fun {m} a haK x ξ ↦ ?_, fun {m} a haK u v huv x ↦ ?_⟩
+  · simpa only [Symbol.compAmplitudeFamily_eq_compAmplitude] using hloc a haK 0 rfl x ξ
+  · simpa only [Symbol.compAmplitudeFamily_eq_compAmplitude] using hop a haK 0 rfl u v huv x
 
 omit [CompleteSpace V] [CompleteSpace W] in
 /-- **Changes of coordinates for pseudodifferential operators.** Let `κ` be a smooth homeomorphism
@@ -785,9 +1054,14 @@ support of `g`, such that, whenever `v ∘ κ = ψ • u`,
 
 and on the diagonal `g(x, x) = ψ(x)` and `M(x, x) = (Dκ(x)*)⁻¹` (the latter on the support of
 `ψ`) wherever `κ x ∈ K`; so the restriction of `c` to the diagonal is `ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)`.
-In particular the operator `u ↦ Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ` is the quantization of a symbol of order
-`m`. When `W` is complete, the full asymptotic expansion of `b` is `b ∼ ∑ₖ c.leftTerm k`
-(`TauCeti.Amplitude.isAsymptoticSum_leftSymbol`); otherwise both quantizations are `0`. -/
+Near every point of the diagonal, `c` is the Kuranishi amplitude
+`TauCeti.kuranishiCoefficient κ ψ a.coefficient`. In particular the operator
+`u ↦ Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ` is the quantization of a symbol of order `m`. When `W` is complete,
+the full asymptotic expansion of `b` is `b ∼ ∑ₖ c.leftTerm k`
+(`TauCeti.Amplitude.isAsymptoticSum_leftSymbol`), whose terms are computed from the Kuranishi
+amplitude alone
+(`TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq`);
+otherwise both quantizations are `0`. -/
 theorem Symbol.exists_amplitude_quantizeSchwartzValue_comp_eq (a : Symbol n V W m)
     {K : Set (CoordinateSpace n)} (hK : IsCompact K)
     (haK : ∀ z ∉ K, ∀ η, a.coefficient (z, η) = 0)
@@ -801,14 +1075,16 @@ theorem Symbol.exists_amplitude_quantizeSchwartzValue_comp_eq (a : Symbol n V W 
       (∀ x, κ x ∈ K → g (x, x) = ψ x) ∧
       (∀ x, κ x ∈ K → x ∈ tsupport ψ →
         M (x, x) = ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ κ x))) ∧
+      (∀ x ξ, (a.compAmplitude hκ hM hg hgc hgM).coefficient =ᶠ[𝓝 (x, x, ξ)]
+        kuranishiCoefficient κ ψ a.coefficient) ∧
       ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y, v (κ y) = ψ y • u y) → ∀ x,
         quantizeSchwartzValue a.coefficient v (κ x) =
           quantizeSchwartzValue ((a.compAmplitude hκ hM hg hgc hgM).leftSymbol
             (a.hasProperInputSupport_compAmplitude hκ hM hg hgc hgM)).coefficient u x := by
-  obtain ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, hop⟩ :=
+  obtain ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, hloc, hop⟩ :=
     exists_forall_quantizeSchwartzValue_comp_eq_compAmplitude (V := V) (W := W) hK κ hκ hψ hψc hκ'
       hΦ
-  exact ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, hop a haK⟩
+  exact ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, hloc a haK, hop a haK⟩
 
 omit [CompleteSpace V] [CompleteSpace W] in
 /-- **Changes of coordinates, the leading term.** Under the hypotheses of
@@ -831,7 +1107,7 @@ theorem Symbol.exists_quantizeSchwartzValue_comp_eq (a : Symbol n V W m)
           r.coefficient (x, ξ)) ∧
       ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y, v (κ y) = ψ y • u y) → ∀ x,
         quantizeSchwartzValue a.coefficient v (κ x) = quantizeSchwartzValue b.coefficient u x := by
-  obtain ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, hop⟩ :=
+  obtain ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, -, hop⟩ :=
     a.exists_amplitude_quantizeSchwartzValue_comp_eq hK haK κ hκ hψ hψc hκ' hΦ
   have hdiag := smul_apply_eq_of_diagonal_eq a.coefficient haK hg₁ hM₁
   -- For an incomplete `W` both quantizations are `0`, and the restriction of the amplitude to the
@@ -867,7 +1143,7 @@ theorem ClassicalSymbol.exists_quantizeSchwartzValue_comp_eq (a : ClassicalSymbo
       ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y, v (κ y) = ψ y • u y) → ∀ x,
         quantizeSchwartzValue a.toSymbol.coefficient v (κ x) =
           quantizeSchwartzValue b.toSymbol.coefficient u x := by
-  obtain ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, hop⟩ :=
+  obtain ⟨M, g, hM, hg, hgc, hgM, hg₁, hM₁, -, hop⟩ :=
     a.toSymbol.exists_amplitude_quantizeSchwartzValue_comp_eq hK haK κ hκ hψ hψc hκ' hΦ
   have hdiag := smul_apply_eq_of_diagonal_eq a.principal.coefficient
     (fun z hz ξ ↦ a.coefficient_principal_eq_zero_of_forall (haK z hz) ξ) hg₁ hM₁

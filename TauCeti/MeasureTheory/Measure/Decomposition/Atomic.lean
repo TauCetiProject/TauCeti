@@ -50,7 +50,9 @@ finite atoms and an atomless remainder.
 * `MeasureTheory.Measure.lintegral_measure_singleton`: `∫⁻ x, ν {x} ∂μ = ∑' x, ν {x} * μ {x}`.
 * `MeasureTheory.Measure.atomicPart_add_diffusePart`: `atomicPart μ + diffusePart μ = μ`.
 * `MeasureTheory.Measure.eq_atomicPart_and_eq_diffusePart_of_eq_add`: the split is unique among
-  sums of a countably carried measure and a measure with zero singleton masses.
+  sums of a countably carried measure and a measure with zero singleton masses; in particular a
+  measure carried by a countable set is its own atomic part
+  (`MeasureTheory.Measure.atomicPart_eq_self_of_countable`).
 * `MeasureTheory.Measure.mutuallySingular_atomicPart`: the atomic part is mutually singular to
   every measure with zero singleton masses.
 * `MeasureTheory.Measure.not_isAtom_diffusePart`: on a countably separated space, the diffuse part
@@ -69,6 +71,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -167,6 +170,28 @@ theorem countable_positiveSingletons (μ : Measure X) [SFinite μ] :
     (positiveSingletons μ).Countable := by
   simpa [positiveSingletons, pos_iff_ne_zero] using
     (Measure.countable_meas_level_set_pos (μ := μ) (g := id) measurable_id)
+
+/-- A finite measure has only finitely many singletons of mass at least a nonzero threshold. -/
+theorem finite_setOf_le_measure_singleton (μ : Measure X) [IsFiniteMeasure μ]
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) : {x | ε ≤ μ {x}}.Finite := by
+  by_contra hinf
+  exact measure_ne_top μ _ (Set.Infinite.meas_eq_top hinf ⟨ε, hε, fun _ hx ↦ hx⟩)
+
+/-- The number of singletons of mass at least `ε`, multiplied by `ε`, is bounded by the
+mass of the whole space. For an infinite set of such points, `Set.ncard` is zero. -/
+theorem ncard_setOf_le_measure_singleton_mul_le (μ : Measure X) (ε : ℝ≥0∞) :
+    ({x | ε ≤ μ {x}}.ncard : ℝ≥0∞) * ε ≤ μ univ := by
+  classical
+  by_cases hB : {x | ε ≤ μ {x}}.Finite
+  · rw [Set.ncard_eq_toFinset_card _ hB]
+    calc
+      (hB.toFinset.card : ℝ≥0∞) * ε = ∑ _x ∈ hB.toFinset, ε := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ x ∈ hB.toFinset, μ {x} :=
+        Finset.sum_le_sum fun x hx ↦ hB.mem_toFinset.mp hx
+      _ = μ hB.toFinset := sum_measure_singleton
+      _ ≤ μ univ := measure_mono (subset_univ _)
+  · simp [Set.Infinite.ncard hB]
 
 /-- The positive-mass singleton points form a measurable set for an s-finite measure. -/
 theorem measurableSet_positiveSingletons (μ : Measure X) [SFinite μ] :
@@ -276,6 +301,12 @@ theorem eq_atomicPart_and_eq_diffusePart_of_eq_add {μ ν₁ ν₂ : Measure X} 
       restrict_eq_self_of_ae_mem (mem_ae_iff.2 h₁)]
   · rw [diffusePart, hres, restrict_eq_zero.2 h₁, zero_add,
       restrict_eq_self_of_ae_mem (s := (positiveSingletons μ)ᶜ) (compl_mem_ae_iff.2 h₂)]
+
+omit [MeasurableSingletonClass X] in
+/-- A measure carried by a countable set is its own atomic part. -/
+theorem atomicPart_eq_self_of_countable {μ : Measure X} {S : Set X} (hS : S.Countable)
+    (hμ : μ Sᶜ = 0) : atomicPart μ = μ :=
+  (eq_atomicPart_and_eq_diffusePart_of_eq_add hS hμ (add_zero μ).symm).1.symm
 
 omit [MeasurableSingletonClass X] in
 /-- The diffuse part of a σ-finite measure on a countably separated space has no atoms. -/

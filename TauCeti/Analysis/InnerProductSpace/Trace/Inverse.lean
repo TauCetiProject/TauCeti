@@ -8,15 +8,13 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
-import TauCeti.Analysis.InnerProductSpace.Trace.Free
 
 /-!
 # Inverse-metric traces of bilinear forms
 
-On a finite-dimensional real inner product space, raising one index with the inner product
-identifies the ordinary endomorphism trace with the metric trace. For a symmetric bilinear
-form, the trace of the squared raised-index endomorphism is its squared coefficient sum in
-any orthonormal basis, so this sum is independent of the basis.
+On a finite-dimensional real inner product space, raising one index with the inverse metric
+identifies the endomorphism trace with the metric trace. For a symmetric form, the trace of
+the square of the raised endomorphism is the sum of squared coefficients in any orthonormal basis.
 
 ## References
 
@@ -55,17 +53,10 @@ theorem _root_.ContinuousLinearMap.traceCLM_inverse_comp_self_eq_sum_sq
     {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ F) :
     traceCLM ℝ F ((g.inverse ∘L B) ∘L (g.inverse ∘L B)) =
       ∑ i, ∑ j, B (b i) (b j) ^ 2 := by
-  -- The raised map `A` is symmetric, so `A ∘ A = A† ∘ A` and its trace is the Frobenius sum.
-  let A : F →ₗ[ℝ] F := bilinFormToEnd B.toBilinForm
-  have hA : A.IsSymmetric := isSymmetric_bilinFormToEnd_iff.mpr
-    ⟨fun v w ↦ by simpa only [ContinuousLinearMap.toBilinForm_apply] using hB v w⟩
-  have hsq : A ∘ₗ A = A.adjoint ∘ₗ A := by rw [hA.adjoint_eq]
+  have hsymm : B.toBilinForm.IsSymm := ⟨hB⟩
   rw [traceCLM_apply, ContinuousLinearMap.toLinearMap_comp,
-    g.toLinearMap_inverse_comp_eq_bilinFormToEnd hg B, hsq,
-    LinearMap.trace_adjoint_comp_self_eq_sum_norm_apply_sq A b, RCLike.ofReal_real_eq_id, id]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← b.sum_sq_inner_left]
-  simp only [A, LinearMap.BilinForm.inner_bilinFormToEnd_left,
-    ContinuousLinearMap.toBilinForm_apply]
+    g.toLinearMap_inverse_comp_eq_bilinFormToEnd hg B,
+    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm b B.toBilinForm hsymm]
+  simp only [ContinuousLinearMap.toBilinForm_apply, pow_two]
 
 end TauCeti

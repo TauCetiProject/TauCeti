@@ -342,7 +342,8 @@ existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_and_holderOnWith_gradi
       (∫ x in Ω, f x * W1p.value (v : W1p volume Ω 2) x) -
         ∫ x in Ω, ⟪(-G) x, W1p.gradient (v : W1p volume Ω 2) x⟫_ℝ := fun v => by
     rw [hu v]
-    simp only [Pi.neg_apply, inner_neg_left, integral_neg, sub_neg_eq_add, add_comm]
+    simp only [Pi.neg_apply, inner_neg_left, integral_neg, sub_neg_eq_add]
+    exact add_comm _ _
   -- `u` is essentially bounded, by Stampacchia's bound with the boundary values of `g`.
   obtain ⟨r, hr2, hrn, hfr⟩ := exists_two_lt_and_lt_and_memLp_div_two hβ hq hβq hf
   obtain ⟨CS, -, HS⟩ := exists_ae_abs_value_le_add_of_sub_mem_w1p0Submodule (mu := volume)

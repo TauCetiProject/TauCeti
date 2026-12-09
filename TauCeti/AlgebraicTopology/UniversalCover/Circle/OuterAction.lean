@@ -102,9 +102,7 @@ theorem mappingClassOuterAction_surjective :
     Function.Surjective (mappingClassOuterAction x : MappingClassGroupFull Circle →* _) := by
   intro q
   obtain ⟨f, rfl⟩ := homeomorphOuterAction_surjective q
-  let δ := PathConnectedSpace.somePath x (f x)
-  exact ⟨MappingClassGroupFull.mk Circle f, by
-    rw [f.mappingClassOuterAction_mk δ, f.homeomorphOuterAction_apply δ]⟩
+  exact ⟨MappingClassGroupFull.mk Circle f, mappingClassOuterAction_mk_eq_homeomorphOuterAction x f⟩
 
 /-- **`Out(π₁(S¹)) = Out(ℤ)` has two elements**, the classes of the identity and of the
 reflection. -/

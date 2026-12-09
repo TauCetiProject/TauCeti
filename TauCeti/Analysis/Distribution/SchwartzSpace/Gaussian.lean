@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -51,7 +53,13 @@ and `TauCeti.Analysis.SpecialFunctions.Gaussian.Basic`.
 * `SchwartzMap.fourier_gaussian_pi`: at `b = π`, the Gaussian is fixed by Fourier transform.
 * `SchwartzMap.eLpNorm_gaussian`, `SchwartzMap.eLpNorm_gaussian_top`: its `Lᵖ` norms
   `(π / (p b.re))^(n/(2p))`, `0 < p < ∞`, and its `L^∞` norm `1`.
+* `SchwartzMap.eLpNorm_gaussian_pi`: at `b = π`, its `Lʳ` norms `(r^(1/r))^(-n/2)`,
+  `0 < r ≤ ∞`.
 * `TauCeti.norm_toLp_gaussian_sq`: its squared `L²` norm `(π / (2 b.re))^(n/2)`.
+* `TauCeti.fourierInv_gaussian_pi_smul`, `TauCeti.memLp_gaussian_pi_smul`,
+  `TauCeti.integral_gaussian_pi_smul`: the unit Gaussian `ξ ↦ exp (-π ‖ξ‖²) x₀` with values in a
+  complex Banach space is its own inverse Fourier transform, lies in every `Lᵖ`, and has
+  integral `x₀`.
 * `SchwartzMap.eLpNorm_fourier_gaussian`: the `L^q` norms
   `π^(n/2) (π b.re q)^(-n/(2q)) ‖b‖^(n/q - n/2)`, `0 < q < ∞`, of its Fourier transform. For fixed
   `b.re` they grow with `‖b‖` exactly when `q < 2`, while the norms of the Gaussian itself depend
@@ -184,6 +192,33 @@ theorem fourier_gaussian_pi [FiniteDimensional ℝ V] [MeasurableSpace V] [Borel
     field_simp
   simp [hπ₀, hexponent]
 
+/-- The squared modulus of the Fourier transform of the Schwartz Gaussian `exp (-b ‖x‖²)`,
+`0 < b.re`, on a real inner product space of dimension `n` is the real Gaussian
+`(π / |b|)ⁿ exp (-2π² (Re b / |b|²) ‖ξ‖²)`. -/
+theorem norm_fourier_gaussian_apply_sq [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    {b : ℂ} (hb : 0 < b.re) (ξ : V) :
+    ‖𝓕 (gaussian hb : 𝓢(V, ℂ)) ξ‖ ^ 2 =
+      (Real.pi / ‖b‖) ^ Module.finrank ℝ V *
+        Real.exp (-(2 * Real.pi ^ 2 * b.re / ‖b‖ ^ 2) * ‖ξ‖ ^ 2) := by
+  have hprefactor : ‖((Real.pi : ℂ) / b) ^ (Module.finrank ℝ V / 2 : ℂ)‖ ^ 2 =
+      (Real.pi / ‖b‖) ^ Module.finrank ℝ V := by
+    have hexp : (Module.finrank ℝ V / 2 : ℂ) = ((Module.finrank ℝ V / 2 : ℝ) : ℂ) := by
+      push_cast
+      ring
+    rw [hexp, norm_cpow_real, norm_div, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le,
+      ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    norm_num
+  have hexponent : ‖cexp (-Real.pi ^ 2 * ‖ξ‖ ^ 2 / b)‖ ^ 2 =
+      Real.exp (-(2 * Real.pi ^ 2 * b.re / ‖b‖ ^ 2) * ‖ξ‖ ^ 2) := by
+    rw [Complex.norm_exp, ← Real.exp_natCast_mul]
+    congr 1
+    simp only [← Complex.ofReal_pow, ← Complex.ofReal_neg, ← Complex.ofReal_mul, Complex.div_re,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.normSq_eq_norm_sq]
+    push_cast
+    ring
+  rw [fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hb, norm_mul, mul_pow,
+    hprefactor, hexponent]
+
 open MeasureTheory Filter in
 open scoped ENNReal in
 /-- **The Lebesgue norms of the Gaussian.** For `0 < b.re` and `0 < p < ∞`, the Gaussian
@@ -242,6 +277,27 @@ theorem eLpNorm_gaussian_top [MeasurableSpace V] [OpensMeasurableSpace V] {b : �
 
 open MeasureTheory in
 open scoped ENNReal in
+/-- **The Lebesgue norms of the self-dual Gaussian.** On a real inner product space of dimension
+`n`, the Gaussian `exp (-π ‖x‖²)` has `Lʳ` norm `(r ^ (1 / r)) ^ (-n / 2)` for every `0 < r ≤ ∞`,
+with `ENNReal.toReal` reading `∞` and `1 / ∞` as `0`, and `0 ^ 0 = 1`. -/
+theorem eLpNorm_gaussian_pi [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    {r : ℝ≥0∞} (hr : r ≠ 0) :
+    eLpNorm (gaussian (b := Real.pi) (by simpa using Real.pi_pos) : 𝓢(V, ℂ)) r volume =
+      ENNReal.ofReal ((r.toReal ^ (r⁻¹).toReal) ^ (-(Module.finrank ℝ V : ℝ) / 2)) := by
+  rcases eq_or_ne r ∞ with rfl | hr'
+  · simp [eLpNorm_gaussian_top]
+  have hr₀ : 0 < r.toReal := ENNReal.toReal_pos hr hr'
+  -- The real-power identity: both sides are `r ^ (-n / (2 r))`.
+  have key : (Real.pi / (Real.pi * r.toReal)) ^ ((Module.finrank ℝ V : ℝ) / (2 * r.toReal)) =
+      (r.toReal ^ (r⁻¹).toReal) ^ (-(Module.finrank ℝ V : ℝ) / 2) := by
+    have he : -((Module.finrank ℝ V : ℝ) / (2 * r.toReal)) =
+        r.toReal⁻¹ * (-(Module.finrank ℝ V : ℝ) / 2) := by ring
+    rw [div_mul_cancel_left₀ Real.pi_ne_zero, Real.inv_rpow hr₀.le, ← Real.rpow_neg hr₀.le, he,
+      Real.rpow_mul hr₀.le, ENNReal.toReal_inv]
+  rw [eLpNorm_gaussian _ hr hr', ofReal_re, key]
+
+open MeasureTheory in
+open scoped ENNReal in
 /-- **The Lebesgue norms of the Fourier transform of the Gaussian.** For `0 < b.re` and
 `0 < q < ∞`, the Fourier transform of the Gaussian `exp (-b ‖x‖²)` on a real inner product space
 of dimension `n` has `L^q` norm `π^(n/2) (π b.re q)^(-n/(2q)) ‖b‖^(n/q - n/2)`. Indeed it is
@@ -292,7 +348,7 @@ end SchwartzMap
 namespace TauCeti
 
 open MeasureTheory
-open scoped Real
+open scoped Real ENNReal
 
 /-- **The `L²` norm of a Gaussian.** For `g(x) = exp(-b ‖x‖²)`, `0 < Re b`, on a real inner
 product space of dimension `n`,
@@ -306,6 +362,37 @@ theorem norm_toLp_gaussian_sq {V : Type*} [NormedAddCommGroup V] [InnerProductSp
     ← Real.rpow_mul (by positivity), mul_comm b.re]
   congr 1
   ring
+
+section Smul
+
+variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- **The unit Gaussian is its own inverse Fourier transform**, also with values in a complex
+Banach space: `𝓕⁻ (ξ ↦ exp (-π ‖ξ‖²) x₀) = ξ ↦ exp (-π ‖ξ‖²) x₀`. -/
+theorem fourierInv_gaussian_pi_smul [CompleteSpace E] (x₀ : E) :
+    𝓕⁻ (fun ξ : V => cexp (-π * ‖ξ‖ ^ 2) • x₀) = fun ξ => cexp (-π * ‖ξ‖ ^ 2) • x₀ := by
+  ext x
+  have h := congrArg (fun g : 𝓢(V, ℂ) => g (-x)) (SchwartzMap.fourier_gaussian_pi (V := V))
+  simp only [SchwartzMap.fourier_coe, SchwartzMap.coe_gaussian, SchwartzMap.gaussian_apply,
+    norm_neg] at h
+  rw [Real.fourierInv_eq_fourier_neg, fourier_smul_const, h]
+
+/-- The unit Gaussian `ξ ↦ exp (-π ‖ξ‖²) x₀` lies in every `Lᵖ`. -/
+theorem memLp_gaussian_pi_smul (x₀ : E) (p : ℝ≥0∞) :
+    MemLp (fun ξ : V => cexp (-π * ‖ξ‖ ^ 2) • x₀) p volume := by
+  have hπ : 0 < ((π : ℝ) : ℂ).re := by simpa using Real.pi_pos
+  refine ((SchwartzMap.gaussian hπ : 𝓢(V, ℂ)).memLp p volume).of_le_mul (c := ‖x₀‖)
+    (by fun_prop) (.of_forall fun ξ => ?_)
+  rw [norm_smul, SchwartzMap.gaussian_apply, mul_comm]
+
+/-- The integral of the unit Gaussian `ξ ↦ exp (-π ‖ξ‖²) x₀` is `x₀`. -/
+theorem integral_gaussian_pi_smul [CompleteSpace E] (x₀ : E) :
+    ∫ ξ : V, cexp (-π * ‖ξ‖ ^ 2) • x₀ = x₀ := by
+  rw [← Real.fourierInv_apply_zero, fourierInv_gaussian_pi_smul]
+  simp
+
+end Smul
 
 end TauCeti
 

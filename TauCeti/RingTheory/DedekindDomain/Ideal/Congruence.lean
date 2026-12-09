@@ -142,12 +142,14 @@ theorem mem_congruenceSubgroup_iff_sub_one_mem {m : Ideal R} {hm : m ≠ ⊥}
     rw [← Ideal.iInf_maxPowDividing_eq hm, Submodule.mem_iInf]
     intro v
     by_cases hv : v.asIdeal ∣ m
-    · exact h v hv
+    · rw [maxPowDividing, ← count_associates_factors_eq_multiplicity]
+      exact h v hv
     · have hzero : (Associates.mk v.asIdeal).count (Associates.mk m).factors = 0 := by
         by_contra hne
         exact hv ((Associates.count_ne_zero_iff_dvd hm v.irreducible).mp hne)
       -- Mathlib defines maxPowDividing by this prime power.
-      rw [maxPowDividing, hzero, pow_zero, Ideal.one_eq_top]
+      rw [maxPowDividing, ← count_associates_factors_eq_multiplicity, hzero, pow_zero,
+        Ideal.one_eq_top]
       exact Submodule.mem_top
   · intro h v _
     exact ((le_count_associates_iff_le_pow v hm _).mp le_rfl) h

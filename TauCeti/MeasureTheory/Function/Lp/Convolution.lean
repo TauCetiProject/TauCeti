@@ -92,7 +92,7 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
   element of `Lᵖ`.
 * `TauCeti.convolutionLp_nonneg`: convolution with a nonnegative kernel preserves positivity.
 * `TauCeti.integral_convolutionLp`: on `L¹`, `∫ k ⋆ f = (∫ k) • ∫ f`.
-* `TauCeti.integrable_convolution_integrand_restrict`: on a set of finite measure, the
+* `MeasureTheory.Integrable.convolution_integrand_restrict`: on a set of finite measure, the
   convolution integrand `(x, y) ↦ k(y) • f(x - y)` of an `L¹` kernel and an `Lᵖ` function is
   integrable, which justifies local Fubini arguments.
 * `ContinuousLinearMap.map_convolutionLp`: a bounded operator `Lᵖ → Lᵠ` that commutes with
@@ -105,6 +105,8 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
   at the `L¹` class of `k_ε`, and
   `MeasureTheory.Integrable.norm_addConvolutionL_comp_inv_smul_apply_le` is Young's bound
   `‖k_ε ⋆ f‖_p ≤ (∫ ‖k‖) ‖f‖_p`, uniformly in `ε`, for every `1 ≤ p ≤ ∞`.
+  `TauCeti.tendsto_eLpNorm_convolution_comp_inv_smul_sub` is the same convergence read on
+  functions, for the classical pointwise convolution `k_ε ⋆ f`.
 * `TauCeti.tendsto_convolutionLp_comp_inv_smul`: the same convergence for a real kernel and the
   operator `TauCeti.convolutionLp`, and `TauCeti.norm_convolutionLp_comp_inv_smul_le` bounds the
   operator norms of these convolutions by `∫ ‖k‖`, uniformly in `ε`.
@@ -277,15 +279,6 @@ variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace �
   [FiniteDimensional ℝ E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
   {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- For `p < ∞`, weighting the translates `f(· - y)` of an `Lᵖ` function by an integrable real or
-complex kernel gives a Bochner-integrable `Lᵖ`-valued function of `y`. -/
-theorem integrable_smul_translateLp {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F] (hp : p ≠ ∞)
-    {k : E → 𝕜} (hk : Integrable k μ) (f : Lp F p μ) :
-    Integrable (fun y ↦ k y • μ.translateLp p (-y) f) μ :=
-  hk.smul_of_top_left <| memLp_top_of_bound
-    ((Measure.continuous_translateLp hp f).comp continuous_neg).aestronglyMeasurable ‖f‖
-    (ae_of_all _ fun _ ↦ (LinearIsometryEquiv.norm_map _ f).le)
-
 open scoped Classical in
 /-- Convolution with a real kernel `k`, as a continuous linear operator on `Lᵖ` for `p < ∞`:
 for integrable `k` it sends `f` to the `Lᵖ`-valued Bochner integral `∫ y, k y • f(· - y) dμ`
@@ -455,11 +448,12 @@ theorem adjoint_convolutionLp {H : Type*} [NormedAddCommGroup H] [InnerProductSp
   rw [real_inner_comm, ← Measure.translateLp_symm, LinearIsometryEquiv.inner_map_eq_flip]
 
 /-- On a set `s` of finite measure, the convolution integrand `(x, y) ↦ k(y) • f(x - y)` of an
-integrable real or complex kernel `k` and an `Lᵖ` function `f` is integrable: `∫_s ‖f(x - y)‖ dx`
-is bounded uniformly in `y`, by the `Lᵖ` norm of `f`. -/
-theorem integrable_convolution_integrand_restrict {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-    [NormedSpace 𝕜 F] {k : E → 𝕜}
-    (hk : Integrable k μ) {f : E → F} (hf : MemLp f p μ) {s : Set E} (hμs : μ s < ∞) :
+integrable kernel `k` and an `Lᵖ` function `f` is integrable: `∫_s ‖f(x - y)‖ dx` is bounded
+uniformly in `y` by the `Lᵖ` norm of `f` times a constant depending only on `s` and `p`. The
+kernel may be real or complex. -/
+theorem _root_.MeasureTheory.Integrable.convolution_integrand_restrict {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F] {k : E → 𝕜} (hk : Integrable k μ) {f : E → F}
+    (hf : MemLp f p μ) {s : Set E} (hμs : μ s < ∞) :
     Integrable (Function.uncurry fun x y ↦ k y • f (x - y)) ((μ.restrict s).prod μ) := by
   have _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
   have hmeas : AEStronglyMeasurable (Function.uncurry fun x y ↦ k y • f (x - y))
@@ -511,7 +505,7 @@ theorem integral_smul_translateLp_ae_eq_convolution {𝕜 : Type*} [Nontrivially
     (fun s _ hμs ↦ ?_) (fun s _ hμs ↦ ?_) fun s _ hμs ↦ ?_
   · have _ : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs.ne
     exact ((Lp.memLp _).restrict s).integrable Fact.out
-  · have h := (integrable_convolution_integrand_restrict hk hf hμs).integral_prod_left
+  · have h := (hk.convolution_integrand_restrict hf hμs).integral_prod_left
     simp only [Function.uncurry_apply_pair] at h
     exact h.congr (ae_of_all _ fun x ↦ convolution_lsmul.symm)
   -- Integrate over `s` inside the `Lᵖ`-valued integral, then exchange the two integrals.
@@ -529,7 +523,7 @@ theorem integral_smul_translateLp_ae_eq_convolution {𝕜 : Type*} [Nontrivially
           hf.coeFn_translateLp_toLp (-y)] with x h₁ h₂
         rw [h₁, Pi.smul_apply, h₂, sub_eq_add_neg]
     _ = ∫ x in s, (k ⋆[lsmul 𝕜 𝕜, μ] f) x ∂μ := by
-        rw [← integral_integral_swap (integrable_convolution_integrand_restrict hk hf hμs)]
+        rw [← integral_integral_swap (hk.convolution_integrand_restrict hf hμs)]
         simp only [convolution_lsmul]
 
 /-- **The pointwise representative of `convolutionLp`.** For an integrable kernel `k` and
@@ -657,6 +651,21 @@ theorem tendsto_addConvolutionL_comp_inv_smul [CompleteSpace V] (hp : p ≠ ∞)
       (𝓝[>] 0) (𝓝 ((∫ y, k y ∂μ) • f)) :=
   (tendsto_integral_comp_inv_smul_smul_translateLp hp hk f).congr fun _ ↦
     (addConvolutionL_toL1_eq_integral_smul_translateLp hp _ f).symm
+
+/-- **Convolutions with dilations of an integrable kernel converge to `(∫ k) • f`**, read on
+functions. Let `μ` be an additive Haar measure on the finite-dimensional real normed space `E`. For
+an integrable real or complex kernel `k`, `1 ≤ p < ∞` and `f ∈ Lᵖ(μ; V)` with `V` a Banach space,
+the classical convolutions `k_ε ⋆ f` of `f` with the dilations `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` converge
+to `(∫ k) • f` in `Lᵖ` as `ε → 0⁺`; for a kernel of integral one, this limit is `f`. -/
+theorem tendsto_eLpNorm_convolution_comp_inv_smul_sub [CompleteSpace V] (hp : p ≠ ∞) {k : E → 𝕜}
+    (hk : Integrable k μ) {f : E → V} (hf : MemLp f p μ) :
+    Tendsto (fun ε : ℝ ↦ eLpNorm ((fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f -
+      (∫ y, k y ∂μ) • f) p μ) (𝓝[>] 0) (𝓝 0) := by
+  refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1
+    (tendsto_addConvolutionL_comp_inv_smul hp hk (hf.toLp f))).congr fun ε ↦ eLpNorm_congr_ae ?_
+  filter_upwards [Lp.coeFn_addConvolutionL_toL1_toLp (hk.inv_pow_finrank_smul_comp_inv_smul ε) hf,
+    Lp.coeFn_smul (∫ y, k y ∂μ) (hf.toLp f), hf.coeFn_toLp] with x h₁ h₂ h₃
+  rw [Pi.sub_apply, Pi.sub_apply, h₁, h₂, Pi.smul_apply, Pi.smul_apply, h₃]
 
 end Dilation
 

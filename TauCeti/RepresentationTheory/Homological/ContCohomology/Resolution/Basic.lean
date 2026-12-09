@@ -46,6 +46,12 @@ it, and two such cocycles have the same class exactly when they differ by a homo
   additive inverses has the same property.
 * `TopRep.homogeneousCochains.eq_d_zero_apply_of_d_eq_zero`: a homogeneous zero-cocycle is
   constant.
+* `TopRep.homogeneousCochains.zero_apply_eq_ρ_apply_one`: a homogeneous zero-cochain is
+  determined by its value at `1`: `a g = g • a 1`.
+* `TopRep.homogeneousCochains.apply_eq_ρ_apply_one`: a homogeneous one-cochain is determined by
+  its values at `(1, g)`: `a g₀ g₁ = g₀ • a 1 (g₀⁻¹ * g₁)`.
+* `TopRep.homogeneousCochains.d_zero_apply`: the differential of a homogeneous zero-cochain,
+  evaluated, is `(d a) g₀ g₁ = a g₁ - a g₀`.
 * `TopRep.homogeneousCochains.d_one_apply`: the differential of a homogeneous one-cochain,
   evaluated, is `(d a) g₀ g₁ g₂ = a g₁ g₂ - (a g₀ g₂ - a g₀ g₁)`; so a one-cocycle satisfies
   `a g₀ g₂ = a g₀ g₁ + a g₁ g₂` (`TopRep.homogeneousCochains.apply_eq_add_of_d_eq_zero`).
@@ -120,7 +126,7 @@ theorem d_sum_apply_add_sum_d_apply {ι : Type*} [Fintype ι] (σ : ι → G) (m
       ∑ i, ((d X (m + 1)).hom F : C(G, (resolutionX X (m + 1)).V)) (σ i) =
         Fintype.card ι • F := by
   rw [map_sum, ← Finset.sum_add_distrib]
-  simp [hom_d_succ, ContIntertwiningMap.sub_apply]
+  simp [hom_d_succ, sub_apply]
 
 /-- If every coefficient is its own additive inverse, then so is every element of every term of
 the coinduced resolution, the terms being iterated spaces of continuous functions into the
@@ -143,6 +149,31 @@ theorem homogeneousCochains.eq_d_zero_apply_of_d_eq_zero
   rw [hom_d_succ_apply_apply, ContinuousMap.zero_apply] at h
   exact sub_eq_zero.mp h
 
+/-- A homogeneous zero-cochain is determined by its value at `1`: `a g = g • a 1`, by invariance
+under `g`. -/
+theorem homogeneousCochains.zero_apply_eq_ρ_apply_one (a : (homogeneousCochains X).X 0) (g : G) :
+    a.val g = X.ρ g (a.val 1) := by
+  have h := congrArg (fun F : C(G, X.V) ↦ F g) (a.property g)
+  simpa only [ContRepresentation.coind₁_apply_apply, inv_mul_cancel] using h.symm
+
+/-- A homogeneous one-cochain is determined by its values at `(1, g)`:
+`a g₀ g₁ = g₀ • a 1 (g₀⁻¹ * g₁)`, by invariance under `g₀`. -/
+theorem homogeneousCochains.apply_eq_ρ_apply_one (a : (homogeneousCochains X).X 1)
+    (g₀ g₁ : G) : a.val g₀ g₁ = X.ρ g₀ (a.val 1 (g₀⁻¹ * g₁)) := by
+  have h := congrArg (fun F : C(G, C(G, X.V)) ↦ F g₀ g₁) (a.property g₀)
+  simpa only [ContRepresentation.coind₁_apply_apply, inv_mul_cancel] using h.symm
+
+/-- The homogeneous differential of a zero-cochain, evaluated: `(d a) g₀ g₁ = a g₁ - a g₀`. -/
+-- Not a `simp` lemma, for the reason given at `TopRep.homogeneousCochains.d_one_apply`.
+theorem homogeneousCochains.d_zero_apply (a : (homogeneousCochains X).X 0) (g₀ g₁ : G) :
+    ((((homogeneousCochains X).d 0 1).hom a).val : C(G, C(G, X.V))) g₀ g₁ =
+      a.val g₁ - a.val g₀ := by
+  rw [homogeneousCochains.d_apply]
+  simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap,
+    ContIntertwiningMap.toContinuousLinearMap_apply]
+
 /-- The homogeneous differential of a one-cochain, evaluated:
 `(d a) g₀ g₁ g₂ = a g₁ g₂ - (a g₀ g₂ - a g₀ g₁)`. -/
 -- Not a `simp` lemma: `simp` rewrites the differential `(homogeneousCochains X).d 1 (1 + 1)` on
@@ -153,9 +184,10 @@ theorem homogeneousCochains.d_one_apply (a : (homogeneousCochains X).X 1) (g₀ 
     ((((homogeneousCochains X).d 1 (1 + 1)).hom a).val : C(G, C(G, C(G, X.V)))) g₀ g₁ g₂ =
       a.val g₁ g₂ - (a.val g₀ g₂ - a.val g₀ g₁) := by
   rw [homogeneousCochains.d_apply]
-  simp only [hom_d_succ, d_zero, hom_ofHom, ContIntertwiningMap.sub_apply,
+  simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
     ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
-    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+    ContinuousMap.const_apply, ContinuousMap.comp_apply]
+  rfl
 
 /-- A homogeneous one-cocycle satisfies `a g₀ g₂ = a g₀ g₁ + a g₁ g₂`. -/
 theorem homogeneousCochains.apply_eq_add_of_d_eq_zero {a : (homogeneousCochains X).X 1}
@@ -177,9 +209,10 @@ theorem homogeneousCochains.d_two_apply (a : (homogeneousCochains X).X 2) (g₀ 
         g₀ g₁ g₂ g₃ =
       a.val g₁ g₂ g₃ - (a.val g₀ g₂ g₃ - (a.val g₀ g₁ g₃ - a.val g₀ g₁ g₂)) := by
   rw [homogeneousCochains.d_apply]
-  simp only [hom_d_succ, d_zero, hom_ofHom, ContIntertwiningMap.sub_apply,
+  simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
     ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
-    ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+    ContinuousMap.const_apply, ContinuousMap.comp_apply]
+  rfl
 
 /-! ### Classes of homogeneous cocycles -/
 

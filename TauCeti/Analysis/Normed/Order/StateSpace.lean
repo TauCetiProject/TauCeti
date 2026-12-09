@@ -125,7 +125,7 @@ theorem convex_stateSpace : Convex ℝ (stateSpace e) := by
 /-- The state space is weak-* closed. -/
 theorem isClosed_stateSpace : IsClosed (stateSpace e) :=
   (isClosed_monotone.preimage coeFn_continuous).inter
-    (isClosed_eq (eval_continuous e) continuous_const)
+    (isClosed_eq (WeakDual.continuous_eval continuous_id e) continuous_const)
 
 /-- **Pullback of states.** Composing a state of `F` with a monotone continuous linear map
 `T : E →L[ℝ] F` sending `e` to `f` gives a state of `E`. For the inclusion of a subspace
@@ -230,7 +230,7 @@ theorem exists_isMaxOn_isMinOn_apply (h : IsOrderUnitNorm e) (a : E) :
       IsMaxOn (fun θ : WeakDual ℝ E => θ a) (OrderUnit.stateSpace e) φ ∧
         IsMinOn (fun θ : WeakDual ℝ E => θ a) (OrderUnit.stateSpace e) ψ := by
   have hc : ContinuousOn (fun φ : WeakDual ℝ E => φ a) (OrderUnit.stateSpace e) :=
-    (eval_continuous a).continuousOn
+    (WeakDual.continuous_eval continuous_id a).continuousOn
   obtain ⟨φ, hφ, hmax⟩ := h.isCompact_stateSpace.exists_isMaxOn h.stateSpace_nonempty hc
   obtain ⟨ψ, hψ, hmin⟩ := h.isCompact_stateSpace.exists_isMinOn h.stateSpace_nonempty hc
   exact ⟨φ, hφ, ψ, hψ, hmax, hmin⟩

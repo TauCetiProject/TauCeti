@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Subdivision
+public import TauCeti.AlgebraicTopology.SimplicialSet.Colimits
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Finite
 
 /-!
 # The last-vertex map of a simplicial set
@@ -21,6 +23,10 @@ retain Mathlib's subdivision and standard-simplex conventions.
 `TauCeti.SSet.lastVertexIter` gives the iterated maps. Naturality supplies face,
 degeneracy and subcomplex restriction squares. Original vertices are fixed, and
 the new vertex of the subdivided interval maps to its last endpoint.
+
+Subdivision and its iterates preserve finite simplicial sets and every dimension
+bound. Thus repeatedly subdividing a finite simplicial pair retains finite sources
+for the simplexwise extension and approximation arguments.
 
 ## References
 
@@ -293,6 +299,73 @@ lemma sdVertex_symm_apply (n : ℕ) (x : (sd.obj (Δ[n] : SSet.{u})) _⦋0⦌) :
       nerveEquiv ((stdSimplex.sdIso.hom.app ⦋n⦌).app (op ⦋0⦌) x) := (rfl)
 
 end TauCeti.SSet.stdSimplex
+
+namespace SSet
+
+open TauCeti.SSet PartialOrder
+
+/-- Subdivision of a standard simplex has no nondegenerate simplices above
+the dimension of the original simplex. -/
+instance hasDimensionLT_sd_stdSimplex (n : ℕ) :
+    (sd.obj (Δ[n] : SSet.{u})).HasDimensionLT (n + 1) := by
+  classical
+  let P := NonemptyFiniteChains (ULift.{u} (Fin (n + 1)))
+  let r : P → Fin (n + 1) := fun s ↦ ⟨s.finset.card - 1, by
+    have := Finset.card_le_univ s.finset
+    simp only [Fintype.card_ulift, Fintype.card_fin] at this
+    have := Finset.card_pos.mpr s.nonempty
+    omega⟩
+  have hr : StrictMono r := by
+    intro s t hst
+    have hcard := Finset.card_lt_card ((NonemptyFiniteChains.lt_iff s t).mp hst)
+    have := Finset.card_pos.mpr s.nonempty
+    exact Fin.mk_lt_mk.mpr (by omega)
+  have := PartialOrder.hasDimensionLT_nerve_of_strictMono P r hr
+  exact (hasDimensionLT_iff_of_iso (stdSimplex.sdIso.app ⦋n⦌) (n + 1)).mpr this
+
+/-- Subdivision of a standard simplex is a finite simplicial set. -/
+instance finite_sd_stdSimplex (n : ℕ) : (sd.obj (Δ[n] : SSet.{u})).Finite := by
+  have : Finite (NonemptyFiniteChains (ULift.{u} (Fin (n + 1)))) :=
+    Finite.of_injective NonemptyFiniteChains.finset (fun _ _ h ↦
+      NonemptyFiniteChains.ext h)
+  have : (SimplexCategory.sd.obj ⦋n⦌ : SSet.{u}).Finite :=
+    inferInstanceAs (nerve (NonemptyFiniteChains (ULift.{u} (Fin (n + 1))))).Finite
+  exact finite_of_iso (stdSimplex.sdIso.app ⦋n⦌).symm
+
+/-- Subdivision preserves every dimension bound, including dimension `< 0`
+for the empty simplicial set. -/
+instance hasDimensionLT_sd (X : SSet.{u}) (d : ℕ) [X.HasDimensionLT d] :
+    (sd.obj X).HasDimensionLT d := by
+  rw [← hasDimensionLT_subcomplex_top_iff,
+    ← iSup_range_map_yonedaEquiv_symm_eq_top X sd, hasDimensionLT_iSup_iff]
+  intro s
+  have hdim := X.dim_lt_of_nonDegenerate ⟨s.simplex, s.nonDegenerate⟩ d
+  have := hasDimensionLT_of_le (sd.obj (Δ[s.dim] : SSet.{u})) (s.dim + 1) d
+    (by omega)
+  infer_instance
+
+/-- Subdivision of a finite simplicial set is finite. -/
+instance finite_sd (X : SSet.{u}) [X.Finite] : (sd.obj X).Finite := by
+  rw [← finite_subcomplex_top_iff,
+    ← iSup_range_map_yonedaEquiv_symm_eq_top X sd, finite_iSup_iff]
+  intro s
+  infer_instance
+
+/-- Iterated subdivision preserves the dimension bound of its source. -/
+instance hasDimensionLT_sdIter (X : SSet.{u}) (d r : ℕ) [X.HasDimensionLT d] :
+    ((sdIter r).obj X).HasDimensionLT d := by
+  induction r with
+  | zero => exact inferInstanceAs (X.HasDimensionLT d)
+  | succ r ih => exact inferInstanceAs ((sd.obj ((sdIter r).obj X)).HasDimensionLT d)
+
+/-- Every finite iteration of subdivision of a finite simplicial set is finite. -/
+instance finite_sdIter (X : SSet.{u}) (r : ℕ) [X.Finite] :
+    ((sdIter r).obj X).Finite := by
+  induction r with
+  | zero => exact inferInstanceAs X.Finite
+  | succ r ih => exact inferInstanceAs (sd.obj ((sdIter r).obj X)).Finite
+
+end SSet
 
 namespace PartialOrder.NonemptyFiniteChains
 
