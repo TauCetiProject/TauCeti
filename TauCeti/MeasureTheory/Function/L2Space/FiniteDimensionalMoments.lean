@@ -46,8 +46,8 @@ theorem exists_integral_mul_eq_iff (S : Submodule ℝ (X → ℝ)) [FiniteDimens
     (fun c g f ↦ by
       simp only [Submodule.coe_smul, Pi.smul_apply, smul_eq_mul, mul_left_comm]
       exact integral_const_mul _ _)
-  have hB (g f : S) : B g f = ∫ x, (g : X → ℝ) x * (f : X → ℝ) x ∂μ :=
-    rfl
+  have hB (g f : S) : B g f = ∫ x, (g : X → ℝ) x * (f : X → ℝ) x ∂μ := by
+    simp only [B, LinearMap.mk₂_apply]
   constructor
   · rintro ⟨g, hg⟩ f hf
     rw [← hg f]

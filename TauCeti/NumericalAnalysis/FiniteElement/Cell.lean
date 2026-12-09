@@ -470,16 +470,13 @@ theorem eqOn_closedInterior_of_ae_eq_hausdorffMeasure {V P F : Type*}
     exact mapsTo_image _ _
   have heq := Measure.eqOn_of_ae_eq hpre (hf.comp hc hm) (hg.comp hc hm)
     (closure_interior_fullSimplex n).symm.subset
-  intro x hx
-  rw [← K.cellMap_image_fullSimplex] at hx
-  obtain ⟨y, hy, rfl⟩ := hx
-  exact heq hy
+  simpa only [K.cellMap_image_fullSimplex] using (Set.eqOn_comp_right_iff.mp heq)
 
 /-- A function continuous on a closed simplex lies in every Lᵖ with respect to Hausdorff
 measure in the dimension of the simplex, restricted to the simplex. -/
 theorem memLp_hausdorffMeasure_of_continuousOn_closedInterior {V P F : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
-    [MeasurableSpace P] [BorelSpace P] [SeminormedAddCommGroup F]
+    [MeasurableSpace P] [BorelSpace P] [SeminormedAddGroup F]
     {n : ℕ} (K : Simplex ℝ P n) {f : P → F} (hf : ContinuousOn f K.closedInterior)
     (p : ℝ≥0∞) :
     MemLp f p (μH[(n : ℝ)].restrict K.closedInterior) := by

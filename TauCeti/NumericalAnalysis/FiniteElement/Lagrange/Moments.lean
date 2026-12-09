@@ -19,8 +19,8 @@ The averaging degrees of freedom of the Scott–Zhang interpolant use polynomial
 on cells or facets. For any point of a simplex and any degree bound, evaluation of
 polynomials at that point can be represented by integrating against a polynomial of the
 same degree bound with respect to Hausdorff measure in the simplex dimension. This includes
-facets of cells, where the ambient polynomial space has a nontrivial kernel of restriction,
-and zero-dimensional simplices.
+facets of cells, where restriction of ambient polynomials of positive degree bound to a
+proper affine facet has a nontrivial kernel, and zero-dimensional simplices.
 
 ## References
 
@@ -100,12 +100,9 @@ theorem exists_polynomial_moment_functional (K : Simplex ℝ (EuclideanSpace ℝ
           L ((K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hf p).toLp f) = f a := by
   obtain ⟨g, hg, hmoment⟩ := K.exists_polynomial_integral_mul_eq_eval k ha
   let μ := μH[(n : ℝ)].restrict K.closedInterior
-  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
   have hgq := K.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hg p.conjExponent
-  let L := (ContinuousLinearMap.mul ℝ ℝ).lpPairing μ p.conjExponent p (hgq.toLp g)
-  have hL (u : Lp ℝ p μ) : L u = ∫ x, g x * u x ∂μ := by
-    simp only [L, ContinuousLinearMap.lpPairing_mul_eq_integral]
-    exact integral_congr_ae (hgq.coeFn_toLp.mono fun x hx ↦ congrArg (fun y : ℝ ↦ y * u x) hx)
+  let L := hgq.integralMulCLM
+  have hL (u : Lp ℝ p μ) : L u = ∫ x, g x * u x ∂μ := hgq.integralMulCLM_apply u
   refine ⟨g, hg, L, hL, fun f hf ↦ ?_⟩
   rw [hL, ← hmoment f hf]
   exact integral_congr_ae ((MemLp.coeFn_toLp
@@ -113,7 +110,8 @@ theorem exists_polynomial_moment_functional (K : Simplex ℝ (EuclideanSpace ℝ
       fun x hx ↦ congrArg (g x * ·) hx)
 
 /-- Polynomial evaluation on a closed simplex is also represented by a polynomial moment for
-normalized Euclidean Hausdorff measure. For a full-dimensional simplex this is Lebesgue measure. -/
+normalized Euclidean Hausdorff measure. For a full-dimensional simplex this is Lebesgue measure
+by `InnerProductSpace.euclideanHausdorffMeasure_eq_volume`. -/
 theorem exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure
     (K : Simplex ℝ (EuclideanSpace ℝ ι) n) (k : ℕ)
     {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior) :
@@ -135,18 +133,5 @@ theorem exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure
   -- The normalization factor cancels its reciprocal in the weight.
   rw [NNReal.smul_def, smul_eq_mul]
   field_simp
-
-/-- For an n-simplex in n-dimensional Euclidean space, evaluation on bounded-degree polynomials
-is represented by a polynomial moment for Lebesgue measure. -/
-theorem exists_polynomial_integral_mul_eq_eval_volume
-    (K : Simplex ℝ (EuclideanSpace ℝ ι) n) (hn : n = Fintype.card ι) (k : ℕ)
-    {a : EuclideanSpace ℝ ι} (ha : a ∈ K.closedInterior) :
-    ∃ g ∈ polynomialsDegLE ι k, ∀ f ∈ polynomialsDegLE ι k,
-      (∫ x in K.closedInterior, g x * f x ∂volume) = f a := by
-  have hμ : (μHE[n] : Measure (EuclideanSpace ℝ ι)) = volume := by
-    simpa only [finrank_euclideanSpace, ← hn] using
-      (InnerProductSpace.euclideanHausdorffMeasure_eq_volume (V := EuclideanSpace ℝ ι))
-  simpa only [hμ] using
-    K.exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure k ha
 
 end Affine.Simplex

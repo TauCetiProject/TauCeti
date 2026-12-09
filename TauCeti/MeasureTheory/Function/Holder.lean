@@ -240,19 +240,31 @@ namespace ContinuousLinearMap
 
 open MeasureTheory
 
+/-- The continuous linear functional on real Lᵖ given by integration against a fixed function
+in the conjugate Lᵖ space. -/
+noncomputable def _root_.MeasureTheory.MemLp.integralMulCLM {α : Type*} {_ : MeasurableSpace α}
+    {ν : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)] {g : α → ℝ}
+    (hg : MemLp g p.conjExponent ν) : StrongDual ℝ (Lp ℝ p ν) :=
+  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
+  (ContinuousLinearMap.mul ℝ ℝ).lpPairing ν p.conjExponent p (hg.toLp g)
+
+/-- The fixed-weight functional integrates the product with the original weight. -/
+@[simp]
+theorem _root_.MeasureTheory.MemLp.integralMulCLM_apply {α : Type*} {mα : MeasurableSpace α}
+    {ν : Measure α} {p : ℝ≥0∞} [Fact (1 ≤ p)] {g : α → ℝ}
+    (hg : MemLp g p.conjExponent ν) (u : Lp ℝ p ν) :
+    hg.integralMulCLM u = ∫ x, g x * u x ∂ν := by
+  simp only [MemLp.integralMulCLM, lpPairing_mul_eq_integral]
+  exact integral_congr_ae (hg.coeFn_toLp.mono fun x hx ↦ congrArg (fun y : ℝ ↦ y * u x) hx)
+
 /-- Integrating a continuous linear family of real `Lᵖ` functions against a fixed function of the
 conjugate exponent is continuous. -/
 theorem continuous_integral_apply_mul {α X : Type*} {mα : MeasurableSpace α} {ν : Measure α}
     {p : ℝ≥0∞} [Fact (1 ≤ p)] [TopologicalSpace X] [AddCommMonoid X] [Module ℝ X]
     (T : X →L[ℝ] Lp ℝ p ν) {g : α → ℝ} (hg : MemLp g p.conjExponent ν) :
     Continuous fun w ↦ ∫ x, T w x * g x ∂ν := by
-  let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  let P := (mul ℝ ℝ).lpPairing ν p.conjExponent p (hg.toLp _)
-  refine (P.continuous.comp T.continuous).congr fun w ↦ ?_
-  simp only [Function.comp_apply, P, lpPairing_mul_eq_integral]
-  apply integral_congr_ae
-  filter_upwards [hg.coeFn_toLp] with x hx
-  rw [hx, mul_comm]
+  refine (hg.integralMulCLM.continuous.comp T.continuous).congr fun w ↦ ?_
+  simp only [Function.comp_apply, hg.integralMulCLM_apply, mul_comm]
 
 end ContinuousLinearMap
 
