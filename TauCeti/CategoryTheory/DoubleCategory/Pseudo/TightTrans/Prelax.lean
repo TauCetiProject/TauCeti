@@ -19,7 +19,8 @@ all cells of `D`.
 ## Main declarations
 
 * `TauCeti.PrelaxTightTrans`: tight transformations between prelax double functors, with
-  extensionality (`ext`, `ext'`) and the induced category structure on `PrelaxDoubleFunctor D E`.
+  extensionality (`ext`, `ext'`, `hext`) and the induced category structure on
+  `PrelaxDoubleFunctor D E`.
 * `TauCeti.PrelaxTightTrans.whiskerLeft`, `TauCeti.PrelaxTightTrans.whiskerRight`, and
   `TauCeti.PrelaxTightTrans.hcomp`: whiskering, horizontal composition, the interchange law
   (`whisker_exchange`, `hcomp_comp`), and strict associativity/unitality laws.
@@ -98,6 +99,16 @@ theorem ext {F G : PrelaxDoubleFunctor D E} {τ σ : PrelaxTightTrans F G}
     (hloose : ∀ {a b : D} (m : Loose a b), (τ.appLoose m).cast (happ a) (happ b) = σ.appLoose m) :
     τ = σ :=
   ext' happ (fun m => (Cell.cast_eq_iff_heq _ _ (happ _) (happ _)).mp (hloose m))
+
+/-- Two prelax tight transformations between propositionally equal prelax double functors are
+heterogeneously equal when their tight and loose components are heterogeneously equal. -/
+theorem hext {F F' G G' : PrelaxDoubleFunctor D E} (hF : F = F') (hG : G = G')
+    {τ : PrelaxTightTrans F G} {σ : PrelaxTightTrans F' G'}
+    (happ : ∀ a : D, HEq (τ.app a) (σ.app a))
+    (hloose : ∀ {a b : D} (m : Loose a b), HEq (τ.appLoose m) (σ.appLoose m)) :
+    HEq τ σ := by
+  subst hF hG
+  exact heq_of_eq (ext' (fun a => eq_of_heq (happ a)) hloose)
 
 /-- Naturality of a prelax tight transformation against a globular cell. -/
 theorem naturality_globular {F G : PrelaxDoubleFunctor D E} (τ : PrelaxTightTrans F G)
@@ -228,15 +239,6 @@ theorem eqToHom_comp_appLoose_heq {F F' G : PrelaxDoubleFunctor D E} (h : F = F'
 theorem comp_eqToHom_appLoose_heq {F G G' : PrelaxDoubleFunctor D E} (τ : F ⟶ G) (h : G = G')
     {a b : D} (m : Loose a b) : HEq ((τ ≫ eqToHom h).appLoose m) (τ.appLoose m) := by
   cases h; rw [eqToHom_refl, Category.comp_id]
-
-private theorem eq_eqToHom_comp_comp_eqToHom {F F' G G' : PrelaxDoubleFunctor D E}
-    (hF : F = F') (hG : G' = G) {τ : F ⟶ G} {σ : F' ⟶ G'}
-    (happ : ∀ a : D, HEq (τ.app a) (σ.app a))
-    (hloose : ∀ {a b : D} (m : Loose a b), HEq (τ.appLoose m) (σ.appLoose m)) :
-    τ = eqToHom hF ≫ σ ≫ eqToHom hG := by
-  subst hF hG
-  rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
-  exact ext' (fun a => eq_of_heq (happ a)) hloose
 
 end
 
@@ -395,7 +397,7 @@ theorem whisker_exchange {F G : PrelaxDoubleFunctor D E} {H K : PrelaxDoubleFunc
       (heq_of_eq (σ.naturality_cell (τ.appLoose m)))
 
 @[simp]
-theorem id_hcomp (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K) :
+theorem id_hcomp_id (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K) :
     hcomp (𝟙 F) (𝟙 G) = 𝟙 (F.comp G) := by
   simp [hcomp_def]
 
@@ -409,36 +411,46 @@ theorem hcomp_comp {F G G' : PrelaxDoubleFunctor D E} {H K K' : PrelaxDoubleFunc
 theorem id_whiskerLeft {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
     whiskerLeft (PrelaxDoubleFunctor.id D) τ =
       eqToHom (PrelaxDoubleFunctor.id_comp F) ≫ τ ≫ eqToHom (PrelaxDoubleFunctor.id_comp G).symm :=
-  eq_eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl) fun _ => HEq.rfl
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr
+    (hext (PrelaxDoubleFunctor.id_comp F) (PrelaxDoubleFunctor.id_comp G)
+      (fun _ => HEq.rfl) fun _ => HEq.rfl)
 
 theorem whiskerRight_id {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
     whiskerRight τ (PrelaxDoubleFunctor.id E) =
       eqToHom (PrelaxDoubleFunctor.comp_id F) ≫ τ ≫ eqToHom (PrelaxDoubleFunctor.comp_id G).symm :=
-  eq_eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl) fun _ => HEq.rfl
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr
+    (hext (PrelaxDoubleFunctor.comp_id F) (PrelaxDoubleFunctor.comp_id G)
+      (fun _ => HEq.rfl) fun _ => HEq.rfl)
 
-theorem whiskerLeft_comp_functor (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K)
+theorem comp_whiskerLeft (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K)
     {H H' : PrelaxDoubleFunctor K L} (τ : H ⟶ H') :
     whiskerLeft (F.comp G) τ =
       eqToHom (PrelaxDoubleFunctor.comp_assoc F G H) ≫
         whiskerLeft F (whiskerLeft G τ) ≫
           eqToHom (PrelaxDoubleFunctor.comp_assoc F G H').symm :=
-  eq_eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl) fun _ => HEq.rfl
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr
+    (hext (PrelaxDoubleFunctor.comp_assoc F G H) (PrelaxDoubleFunctor.comp_assoc F G H')
+      (fun _ => HEq.rfl) fun _ => HEq.rfl)
 
-theorem whiskerRight_comp_functor {F F' : PrelaxDoubleFunctor D E} (τ : F ⟶ F')
+theorem whiskerRight_comp {F F' : PrelaxDoubleFunctor D E} (τ : F ⟶ F')
     (G : PrelaxDoubleFunctor E K) (H : PrelaxDoubleFunctor K L) :
     whiskerRight τ (G.comp H) =
       eqToHom (PrelaxDoubleFunctor.comp_assoc F G H).symm ≫
         whiskerRight (whiskerRight τ G) H ≫
           eqToHom (PrelaxDoubleFunctor.comp_assoc F' G H) :=
-  eq_eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl) fun _ => HEq.rfl
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr
+    (hext (PrelaxDoubleFunctor.comp_assoc F G H).symm
+      (PrelaxDoubleFunctor.comp_assoc F' G H).symm (fun _ => HEq.rfl) fun _ => HEq.rfl)
 
-theorem whiskerLeft_whiskerRight_assoc (F : PrelaxDoubleFunctor D E)
+theorem whisker_assoc (F : PrelaxDoubleFunctor D E)
     {G G' : PrelaxDoubleFunctor E K} (τ : G ⟶ G') (H : PrelaxDoubleFunctor K L) :
     whiskerRight (whiskerLeft F τ) H =
       eqToHom (PrelaxDoubleFunctor.comp_assoc F G H) ≫
         whiskerLeft F (whiskerRight τ H) ≫
           eqToHom (PrelaxDoubleFunctor.comp_assoc F G' H).symm :=
-  eq_eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl) fun _ => HEq.rfl
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr
+    (hext (PrelaxDoubleFunctor.comp_assoc F G H) (PrelaxDoubleFunctor.comp_assoc F G' H)
+      (fun _ => HEq.rfl) fun _ => HEq.rfl)
 
 end
 
@@ -449,15 +461,6 @@ section LooseArrow
 variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
   {K : Type u₃} [Category.{v₃} K] [PseudoDoubleCategory.{u₃, v₃, w₃, x₃} K]
-
-private theorem natTrans_eq_eqToHom {C₁ : Type*} [Category C₁] {C₂ : Type*} [Category C₂]
-    {F₁ F₂ G₁ G₂ : C₁ ⥤ C₂} (hF : F₁ = F₂) (hG : G₂ = G₁) (η₁ : F₁ ⟶ G₁) (η₂ : F₂ ⟶ G₂)
-    (h : ∀ X, HEq (η₁.app X) (η₂.app X)) :
-    η₁ = eqToHom hF ≫ η₂ ≫ eqToHom hG := by
-  subst hF hG
-  rw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
-  ext X
-  exact eq_of_heq (h X)
 
 /-- The natural transformation `F.mapLooseArrow ⟶ G.mapLooseArrow` induced by a prelax tight
 transformation `τ : F ⟶ G`. -/
@@ -502,8 +505,11 @@ theorem whiskerLeft_toLooseArrowNatTrans (F : PrelaxDoubleFunctor D E)
     (whiskerLeft F τ).toLooseArrowNatTrans =
       eqToHom (PrelaxDoubleFunctor.comp_mapLooseArrow F G) ≫
         Functor.whiskerLeft F.mapLooseArrow τ.toLooseArrowNatTrans ≫
-          eqToHom (PrelaxDoubleFunctor.comp_mapLooseArrow F H).symm :=
-  natTrans_eq_eqToHom _ _ _ _ fun _ => HEq.rfl
+          eqToHom (PrelaxDoubleFunctor.comp_mapLooseArrow F H).symm := by
+  refine NatTrans.ext (funext fun X => ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, CategoryTheory.eqToHom_app,
+    CategoryTheory.eqToHom_app]
+  exact (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
 
 @[simp]
 theorem whiskerRight_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
@@ -511,8 +517,11 @@ theorem whiskerRight_toLooseArrowNatTrans {F G : PrelaxDoubleFunctor D E} (τ : 
     (whiskerRight τ H).toLooseArrowNatTrans =
       eqToHom (PrelaxDoubleFunctor.comp_mapLooseArrow F H) ≫
         Functor.whiskerRight τ.toLooseArrowNatTrans H.mapLooseArrow ≫
-          eqToHom (PrelaxDoubleFunctor.comp_mapLooseArrow G H).symm :=
-  natTrans_eq_eqToHom _ _ _ _ fun _ => HEq.rfl
+          eqToHom (PrelaxDoubleFunctor.comp_mapLooseArrow G H).symm := by
+  refine NatTrans.ext (funext fun X => ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, CategoryTheory.eqToHom_app,
+    CategoryTheory.eqToHom_app]
+  exact (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
 
 @[simp]
 theorem toLooseArrowNatTrans_whiskerRight_src {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) :
@@ -603,30 +612,39 @@ theorem inv_app {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] (a : D
   rw [NatIso.isIso_inv_app] at h
   exact h
 
-instance isIsoCell_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
-    {a b : D} (m : Loose a b) : IsIsoCell (τ.appLoose m) := by
-  refine ⟨⟨((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b), ?_, ?_⟩⟩
-  · simpa only [comp_appLoose, PseudoDoubleCategory.cast_vcomp,
-      PseudoDoubleCategory.vcomp_cast_right, id_appLoose] using
-      appLoose_cast_eq_of_eq (IsIso.hom_inv_id τ) m
-  · simpa only [comp_appLoose, PseudoDoubleCategory.cast_vcomp,
-      PseudoDoubleCategory.vcomp_cast_left, id_appLoose] using
-      appLoose_cast_eq_of_eq (IsIso.inv_hom_id τ) m
-
-@[simp]
-theorem inv_appLoose_cast {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
+/-- Vertical composition of `τ.appLoose m` with the frame-transported inverse component cell
+`((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b)` equals `cellId (F.mapLoose m)`. -/
+theorem vcomp_appLoose_inv_appLoose_cast {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
     {a b : D} (m : Loose a b) :
-    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) := by
-  refine (invCell_eq_of_vcomp_eq_id (τ.appLoose m) _ ?_).symm
+    vcomp (τ.appLoose m) (((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b))
+        (IsIso.hom_inv_id (τ.app a)) (IsIso.hom_inv_id (τ.app b)) =
+      cellId (F.mapLoose m) := by
   simpa only [comp_appLoose, PseudoDoubleCategory.cast_vcomp,
     PseudoDoubleCategory.vcomp_cast_right, id_appLoose] using
     appLoose_cast_eq_of_eq (IsIso.hom_inv_id τ) m
 
-private theorem invOfIsIso_naturality {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G)
-    [∀ a : D, IsIso (τ.app a)] {a b : D} (f : a ⟶ b) :
-    G.map f ≫ inv (τ.app b) = inv (τ.app a) ≫ F.map f :=
-  (IsIso.eq_inv_comp (τ.app a)).mpr (by
-    rw [← Category.assoc, ← τ.naturality, Category.assoc, IsIso.hom_inv_id, Category.comp_id])
+/-- Vertical composition of the frame-transported inverse component cell
+`((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b)` with `τ.appLoose m` equals
+`cellId (G.mapLoose m)`. -/
+theorem vcomp_inv_appLoose_cast_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
+    {a b : D} (m : Loose a b) :
+    vcomp (((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b)) (τ.appLoose m)
+        (IsIso.inv_hom_id (τ.app a)) (IsIso.inv_hom_id (τ.app b)) =
+      cellId (G.mapLoose m) := by
+  simpa only [comp_appLoose, PseudoDoubleCategory.cast_vcomp,
+    PseudoDoubleCategory.vcomp_cast_left, id_appLoose] using
+    appLoose_cast_eq_of_eq (IsIso.inv_hom_id τ) m
+
+instance isIsoCell_appLoose {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
+    {a b : D} (m : Loose a b) : IsIsoCell (τ.appLoose m) :=
+  ⟨⟨((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b),
+    vcomp_appLoose_inv_appLoose_cast τ m, vcomp_inv_appLoose_cast_appLoose τ m⟩⟩
+
+@[simp]
+theorem inv_appLoose_cast {F G : PrelaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ]
+    {a b : D} (m : Loose a b) :
+    ((inv τ).appLoose m).cast (inv_app τ a) (inv_app τ b) = invCell (τ.appLoose m) :=
+  (invCell_eq_of_vcomp_eq_id (τ.appLoose m) _ (vcomp_appLoose_inv_appLoose_cast τ m)).symm
 
 /-- Construct the componentwise inverse of a prelax tight transformation whose tight components
 are isomorphisms and whose loose components are invertible cells. -/
@@ -635,13 +653,14 @@ are isomorphisms and whose loose components are invertible cells. -/
     [∀ a : D, IsIso (τ.app a)] [∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m)] :
     G ⟶ F where
   app a := inv (τ.app a)
-  naturality _ _ f := by exact invOfIsIso_naturality τ f
+  naturality _ _ f := (NatTrans.naturality_inv τ.toNatTrans f).symm
   appLoose m := invCell (τ.appLoose m)
   naturality_cell {a b c d m n f g} α := by
     refine IsIsoCell.vcomp_cancel_left (τ.appLoose m) (f'' := F.map f) (g'' := F.map g)
       (hf := by simp) (hg := by simp) ?_
     calc vcomp (τ.appLoose m) (vcomp (G.mapCell α) (invCell (τ.appLoose n))
-            (invOfIsIso_naturality τ f) (invOfIsIso_naturality τ g)) (by simp) (by simp)
+            (NatTrans.naturality_inv τ.toNatTrans f).symm
+            (NatTrans.naturality_inv τ.toNatTrans g).symm) (by simp) (by simp)
         = vcomp (vcomp (τ.appLoose m) (G.mapCell α) rfl rfl) (invCell (τ.appLoose n))
             (by rw [← τ.naturality, Category.assoc, IsIso.hom_inv_id, Category.comp_id])
             (by rw [← τ.naturality, Category.assoc, IsIso.hom_inv_id, Category.comp_id]) :=
