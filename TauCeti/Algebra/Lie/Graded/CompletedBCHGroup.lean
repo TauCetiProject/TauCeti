@@ -40,6 +40,8 @@ products of families with finite support at each order.
 
 * `TauCeti.PositiveDegrees.bchTower`: the tower `k ↦ G≤k` of BCH groups of truncations.
 * `TauCeti.PositiveDegrees.completedBCHGroup`: its completed group `G`.
+* `TauCeti.PositiveDegrees.expToCompletion`: the family of exponentials of the finite classes
+  of a Lie algebra element.
 * `TauCeti.GradedLieHom.completedMap`: the homomorphism `G → G'` induced by a graded Lie
   homomorphism.
 
@@ -57,6 +59,9 @@ The construction follows `Mei/Algebra/Lie/BCH/Completion.lean` and
 `Mei/Algebra/Lie/BCH/Filtration.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `f56836f6c1c87320bd0dfea701f6028b78830f91` (Apache 2.0).
+The exponential into the completion is adapted from the same completion module at commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex.
 
 ## References
 
@@ -117,6 +122,23 @@ theorem _root_.TauCeti.BCHGroup.truncationMap_projection {k l : ℕ} (h : k ≤ 
     BCHGroup.truncationMap d ℒ h (CompletedGroup.projection l x) =
       CompletedGroup.projection k x :=
   CompletedGroup.map_projection k l h x
+
+/-- The exponential of a Lie algebra element in the completed BCH group, obtained by
+exponentiating its class at each order. -/
+noncomputable def expToCompletion (x : L) : d.completedBCHGroup ℒ :=
+  ⟨fun k => BCHGroup.exp ((d.degreeIdeal ℒ k).mkQ x),
+    (mem_completedGroup_iff _ _).mpr fun k l h => by
+      rw [bchTower_map]
+      exact (BCHGroup.truncationMap_exp d ℒ h _).trans <|
+        congrArg BCHGroup.exp (d.truncationMap_mk ℒ h x)⟩
+
+/-- The projection of the completed exponential is the exponential of the finite class. -/
+@[simp]
+theorem projection_expToCompletion (k : ℕ) (x : L) :
+    CompletedGroup.projection k (d.expToCompletion ℒ x) =
+      BCHGroup.exp ((d.degreeIdeal ℒ k).mkQ x) := by
+  rw [CompletedGroup.projection_apply]
+  rfl
 
 /-- At order `m ≤ k + l + 1`, the BCH commutator of two elements that become trivial at orders `k`
 and `l` is trivial. -/
@@ -219,6 +241,17 @@ theorem projection_completedMap_of_le (f : GradedLieHom T ℒ ℳ) {k a : ℕ} (
       BCHGroup.map (f.truncatedMap k h) (CompletedGroup.projection a x) := by
   rw [projection_completedMap, ← BCHGroup.truncationMap_projection d ℒ h x]
   exact map_truncatedMap_truncationMap f le_rfl h _
+
+/-- The completed map carries an exponential from the original Lie algebra to the
+exponential of its image. -/
+@[simp]
+theorem completedMap_expToCompletion (f : GradedLieHom T ℒ ℳ) (x : L) :
+    f.completedMap (d.expToCompletion ℒ x) = e.expToCompletion ℳ (f x) := by
+  refine CompletedGroup.ext fun k => ?_
+  rw [projection_completedMap, PositiveDegrees.projection_expToCompletion,
+    BCHGroup.map_exp, PositiveDegrees.projection_expToCompletion]
+  exact congrArg BCHGroup.exp (by
+    simpa only [LieIdeal.mkQ_apply] using (f.truncatedMap_mk k le_rfl x))
 
 /-- The completed map depends only on the underlying Lie homomorphism, not on the degree map or its
 cutoff modulus. -/
