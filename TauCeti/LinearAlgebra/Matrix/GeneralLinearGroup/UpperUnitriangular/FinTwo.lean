@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
 
 /-!
 # The upper-unitriangular subgroup of `GL₂`
 
 For a ring `R`, the upper-unitriangular subgroup `U₂(R)` of `GL₂(R)` consists of the matrices
-`!![1, b; 0, 1]`, the values of `Matrix.GeneralLinearGroup.upperRightHom`. Since `0 ⋖ 1` in
-`Fin 2`, the upper right entry of a product is the sum of the upper right entries, so
-`!![1, b; 0, 1] ↦ b` is an injective group homomorphism to the additive group of `R`
+`!![1, b; 0, 1]`, the values of `Matrix.GeneralLinearGroup.upperRightHom`. The upper right entry
+is the only entry of the first superdiagonal, so `TauCeti.UpperUnitriangularGroup.adjacentHom`
+makes `!![1, b; 0, 1] ↦ b` an injective group homomorphism to the additive group of `R`
 (`TauCeti.UpperUnitriangularGroup.finTwoCoord`). In particular `U₂(R)` is commutative. A character
 of `U₂(R)` is therefore the same as an additive character of `R`, which is how the Whittaker
 characters of `GL₂` are built.
@@ -26,7 +26,10 @@ characters of `GL₂` are built.
 ## Main results
 
 * `TauCeti.UpperUnitriangularGroup.finTwoCoord_injective`: the coordinate is injective.
-* `TauCeti.UpperUnitriangularGroup.upperRightHom_mem`: `!![1, b; 0, 1]` lies in `U₂(R)`.
+* `TauCeti.UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup`: `!![1, b; 0, 1]`
+  lies in `U₂(R)`.
+* `TauCeti.UpperUnitriangularGroup.finTwoCoord_upperRightHom`: the coordinate of
+  `!![1, b; 0, 1]` is `b`.
 * `TauCeti.UpperUnitriangularGroup.instIsMulCommutativeFinTwo`: `U₂(R)` is commutative.
 -/
 
@@ -38,20 +41,17 @@ namespace TauCeti.UpperUnitriangularGroup
 
 variable {R : Type*} [Ring R]
 
-private theorem zero_covBy_one : (0 : Fin 2) ⋖ 1 :=
-  ⟨Fin.zero_lt_one, fun c hc₁ hc₂ ↦ by omega⟩
-
 /-- The upper right coordinate `!![1, b; 0, 1] ↦ b` of the upper-unitriangular subgroup of `GL₂`,
-a group homomorphism to the additive group of `R`. -/
-def finTwoCoord : upperUnitriangularGroup (Fin 2) R →* Multiplicative R where
-  toFun u := Multiplicative.ofAdd (((u : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) 0 1)
-  map_one' := by simp
-  map_mul' u v := by rw [mul_apply_of_covBy u v zero_covBy_one, ofAdd_add]
+a group homomorphism to the additive group of `R`: the only coordinate of
+`TauCeti.UpperUnitriangularGroup.adjacentHom`. -/
+def finTwoCoord : upperUnitriangularGroup (Fin 2) R →* Multiplicative R :=
+  (AddMonoidHom.toMultiplicative (Pi.evalAddMonoidHom (fun _ : Fin 1 ↦ R) 0)).comp
+    (adjacentHom R 1)
 
 @[simp]
 theorem finTwoCoord_apply (u : upperUnitriangularGroup (Fin 2) R) :
     finTwoCoord u = Multiplicative.ofAdd (((u : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) 0 1) :=
-  (rfl)
+  congrArg Multiplicative.ofAdd (toAdd_adjacentHom_apply u 0)
 
 /-- An element of the upper-unitriangular subgroup of `GL₂` is determined by its upper right
 entry. -/
@@ -64,11 +64,17 @@ instance instIsMulCommutativeFinTwo : IsMulCommutative (upperUnitriangularGroup 
   ⟨⟨fun u v ↦ finTwoCoord_injective (by rw [map_mul, map_mul, mul_comm])⟩⟩
 
 /-- The matrix `!![1, b; 0, 1]` is upper unitriangular. -/
-theorem upperRightHom_mem (b : R) :
+theorem upperRightHom_mem_upperUnitriangularGroup (b : R) :
     GeneralLinearGroup.upperRightHom b ∈ upperUnitriangularGroup (Fin 2) R := by
   rw [mem_iff, isUpperUnitriangular_def]
   refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
   · fin_cases i <;> fin_cases j <;> simp_all [GeneralLinearGroup.upperRightHom]
   · fin_cases i <;> simp [GeneralLinearGroup.upperRightHom]
+
+/-- The coordinate of `!![1, b; 0, 1]` is `b`. -/
+theorem finTwoCoord_upperRightHom (b : R) :
+    finTwoCoord ⟨GeneralLinearGroup.upperRightHom b, upperRightHom_mem_upperUnitriangularGroup b⟩ =
+      Multiplicative.ofAdd b := by
+  simp
 
 end TauCeti.UpperUnitriangularGroup

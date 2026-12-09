@@ -10,8 +10,10 @@ public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.Topology.Algebra.Group.SmoothCharacter
 import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Smooth.Induction.Invariants
 import TauCeti.Topology.Algebra.Group.LocallyConstant.CompactSupport
+import TauCeti.Topology.ContinuousMap.CocompactMap
 import TauCeti.Topology.LocallyConstant.CompactSupport.Comap
 
 /-!
@@ -32,9 +34,9 @@ form a representation of `G` by right translation (`TauCeti.twistedCoinvariants 
 support modulo `H`, so it is a `G`-map to the compact induction `c-Ind_H^G θ`. It vanishes on the
 twisted span, and the induced map is an isomorphism (`TauCeti.twistedCoinvariantsEquiv`).
 
-For `G = GL₂(F)`, `H` the upper unipotent subgroup and `θ` a nontrivial additive character, this
-identifies the Whittaker representation, the unit of Dor's exotic tensor product, with
-`c-Ind_U^G θ`.
+For `G = GL₂(F)`, `H` the upper unipotent subgroup and `θ` coming from a nontrivial additive
+character, this identifies the Whittaker representation, the unit of Dor's exotic tensor product,
+with `c-Ind_U^G θ`.
 
 The proof fixes a compact open subgroup `K` under which a given test function is right invariant.
 Right `K`-invariant test functions are combinations of indicators of cosets `x K`. Modulo the
@@ -89,31 +91,19 @@ functions `x ↦ f(h x) - θ(h) f(x)` for `h ∈ H` and `f ∈ C_c^∞(G, k)`: M
 translation. -/
 def twistedCoinvariantsKer : Subrepresentation (compactlySupportedRightRep k G k) where
   toSubmodule := Coinvariants.ker (charTwist θ ((compactlySupportedRep k G G k).comp H.subtype))
-  apply_mem_toSubmodule g f hf := by
-    refine Submodule.span_induction (fun F hF ↦ ?_) (by simp) (fun _ _ _ _ h₁ h₂ ↦ ?_)
-      (fun c _ _ h ↦ ?_) hf
-    · obtain ⟨⟨h, f⟩, rfl⟩ := hF
-      refine Coinvariants.mem_ker_of_eq h (compactlySupportedRightRep k G k g f) _ ?_
-      simp [compactlySupportedRightRep_compactlySupportedRep]
-    · rw [map_add]
-      exact Submodule.add_mem _ h₁ h₂
-    · rw [map_smul]
-      exact Submodule.smul_mem _ c h
+  apply_mem_toSubmodule g f hf :=
+    coinvariantsKer_map_le _ id (compactlySupportedRightRep k G k g)
+      (fun h f ↦ by simp [compactlySupportedRightRep_compactlySupportedRep])
+      ⟨f, hf, rfl⟩
 
-/-- The functions `x ↦ f(h x) - θ(h) f(x)` lie in `TauCeti.twistedCoinvariantsKer θ`. -/
-theorem sub_smul_mem_twistedCoinvariantsKer (h : H) (f : compactlySupported k G k) :
-    compactlySupportedRep k G G k (h : G)⁻¹ f - (θ h : k) • f ∈
-      (twistedCoinvariantsKer θ).toSubmodule := by
-  have e : compactlySupportedRep k G G k (h : G)⁻¹ f - (θ h : k) • f = (θ h : k) •
-      (charTwist θ ((compactlySupportedRep k G G k).comp H.subtype) h⁻¹ f - f) := by
-    refine Subtype.ext <| LocallyConstant.ext fun x ↦ ?_
-    have := (θ h).ne_zero
-    simp only [charTwist_apply_apply, Submodule.coe_sub, Submodule.coe_smul,
-      LocallyConstant.coe_sub, LocallyConstant.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-      MonoidHom.comp_apply, Subgroup.subtype_apply, map_inv, Units.val_inv_eq_inv_val]
-    field_simp
-  rw [e]
-  exact Submodule.smul_mem _ _ (Coinvariants.sub_mem_ker _ _)
+/-- The generator `θ(h) f(h⁻¹ x) - f(x)` of `TauCeti.twistedCoinvariantsKer θ` is `θ(h)` times
+`f(h⁻¹ x) - θ(h)⁻¹ f(x)`. -/
+private theorem charTwist_compactlySupportedRep_sub_eq_smul (h : H)
+    (f : compactlySupported k G k) :
+    charTwist θ ((compactlySupportedRep k G G k).comp H.subtype) h f - f =
+      (θ h : k) • (compactlySupportedRep k G G k (h : G) f - (θ h : k)⁻¹ • f) := by
+  rw [charTwist_apply_apply, MonoidHom.comp_apply, Subgroup.subtype_apply, smul_sub, smul_smul,
+    mul_inv_cancel₀ (θ h).ne_zero, one_smul]
 
 /-- Translating on the left by `h ∈ H` multiplies by `θ(h)⁻¹` modulo
 `TauCeti.twistedCoinvariantsKer θ`: `f(h⁻¹ x) - θ(h)⁻¹ f(x)` lies in it. -/
@@ -121,7 +111,17 @@ theorem compactlySupportedRep_sub_smul_mem_twistedCoinvariantsKer (h : H)
     (f : compactlySupported k G k) :
     compactlySupportedRep k G G k (h : G) f - (θ h : k)⁻¹ • f ∈
       (twistedCoinvariantsKer θ).toSubmodule := by
-  simpa using sub_smul_mem_twistedCoinvariantsKer θ h⁻¹ f
+  have e := congrArg ((θ h : k)⁻¹ • ·) (charTwist_compactlySupportedRep_sub_eq_smul θ h f)
+  rw [smul_smul, inv_mul_cancel₀ (θ h).ne_zero, one_smul] at e
+  rw [← e]
+  exact Submodule.smul_mem _ _ (Coinvariants.sub_mem_ker _ _)
+
+/-- The functions `x ↦ f(h x) - θ(h) f(x)` lie in `TauCeti.twistedCoinvariantsKer θ`. -/
+theorem compactlySupportedRep_inv_sub_smul_mem_twistedCoinvariantsKer (h : H)
+    (f : compactlySupported k G k) :
+    compactlySupportedRep k G G k (h : G)⁻¹ f - (θ h : k) • f ∈
+      (twistedCoinvariantsKer θ).toSubmodule := by
+  simpa using compactlySupportedRep_sub_smul_mem_twistedCoinvariantsKer θ h⁻¹ f
 
 /-- The **`θ`-twisted coinvariants** `C_c^∞(G, k)_{H, θ}` of the test functions under left
 translation by `H`: the quotient of `C_c^∞(G, k)` by the span of the functions
@@ -152,12 +152,6 @@ variable {θ} (K : OpenSubgroup G) (hK : IsCompact (K : Set G))
 private def cosetFun : (G ⧸ (K : Subgroup G) →₀ k) →ₗ[k] compactlySupported k G k :=
   Submodule.inclusion (compactlySupportedRightInvariant_le_compactlySupported _) ∘ₗ
     (compactlySupportedRightInvariantEquiv (R := k) (M := k) K hK).symm.toLinearMap
-
-omit [IsTopologicalGroup G] in
-/-- The left translation action of `G` on `G ⧸ K`, read on representatives. -/
-private theorem coe_mul_eq_smul (a b : G) :
-    ((a * b : G) : G ⧸ (K : Subgroup G)) = a • (b : G ⧸ (K : Subgroup G)) :=
-  (rfl)
 
 private theorem cosetFun_apply (φ : G ⧸ (K : Subgroup G) →₀ k) (y : G) :
     (cosetFun K hK φ).val y = φ y := by
@@ -203,7 +197,7 @@ private theorem isCompact_cosetStabilizer (hH : IsClosed (H : Set G)) (x : G) :
       (Homeomorph.mulLeft x⁻¹).isClosedEmbedding).comp hH.isClosedEmbedding_subtypeVal
   refine (he.isCompact_preimage hK).of_isClosed_subset (cosetStabilizer K x).isClosed
     fun u hu ↦ ?_
-  replace hu : u ∈ ((cosetStabilizer (H := H) K x : OpenSubgroup H) : Subgroup H) := hu
+  rw [SetLike.mem_coe, ← OpenSubgroup.mem_toSubgroup] at hu
   simpa [cosetStabilizer] using hu
 
 variable (θ) in
@@ -292,7 +286,7 @@ private theorem exists_cosetFun_sub_doubleCosetFun_mem (φ : G ⧸ (K : Subgroup
     have hy : (y : G ⧸ (K : Subgroup G)) =
         ((⟨h, hh⟩⁻¹ : H) : G) • ((DoubleCoset.mk H K y).out : G ⧸ (K : Subgroup G)) := by
       have : ((⟨h, hh⟩⁻¹ : H) : G) * (h * y * k') = y * k' := by simp [mul_assoc]
-      rw [he, ← coe_mul_eq_smul, this, QuotientGroup.mk_mul_of_mem _ hk']
+      rw [he, MulAction.Quotient.smul_mk, smul_eq_mul, this, QuotientGroup.mk_mul_of_mem _ hk']
     refine ⟨Finsupp.single (DoubleCoset.mk H K y) ((θ ⟨h, hh⟩⁻¹ : k)⁻¹ * a), ?_⟩
     have hs : ∀ (q : G ⧸ (K : Subgroup G)) (c : k), cosetFun K hK (Finsupp.single q c) =
         c • cosetFun K hK (Finsupp.single q 1) := fun q c ↦ by
@@ -310,16 +304,6 @@ end Coset
 
 variable (hH : IsClosed (H : Set G)) (hθ : IsSmoothCharacter θ)
 
-/-- Right multiplication `u ↦ u g` from the closed subgroup `H` to `G`, a closed embedding and so a
-cocompact map. -/
-private def mulRightCocompact (g : G) : CocompactMap H G :=
-  ⟨⟨fun u ↦ (u : G) * g, continuous_subtypeVal.mul continuous_const⟩,
-    ((Homeomorph.mulRight g).isClosedEmbedding.comp
-      hH.isClosedEmbedding_subtypeVal).tendsto_cocompact⟩
-
-private theorem mulRightCocompact_apply (g : G) (u : H) : mulRightCocompact hH g u = u * g :=
-  (rfl)
-
 /-- The locally constant function `u ↦ θ(u)⁻¹` on `H`. -/
 private def invCharacter : LocallyConstant H k :=
   ⟨fun u ↦ ((θ u)⁻¹ : kˣ),
@@ -329,12 +313,12 @@ private def invCharacter : LocallyConstant H k :=
 `H` is closed. -/
 def twistedIntegrand (f : compactlySupported k G k) (g : G) : compactlySupported k H k :=
   compactlySupported.smulLocallyConstant
-    (compactlySupported.comapₗ k k (mulRightCocompact hH g) f) (invCharacter θ hθ)
+    (compactlySupported.comapₗ k k (H.mulRightCocompactMap hH g) f) (invCharacter θ hθ)
 
 @[simp]
 theorem twistedIntegrand_apply (f : compactlySupported k G k) (g : G) (u : H) :
     (twistedIntegrand θ hH hθ f g : LocallyConstant H k) u = f.val (u * g) * (θ u : k)⁻¹ := by
-  simp [twistedIntegrand, invCharacter, mulRightCocompact_apply]
+  simp [twistedIntegrand, invCharacter]
 
 variable {θ hH hθ}
 
@@ -351,7 +335,9 @@ theorem twistedIntegrand_compactlySupportedRep (h : H) (f : compactlySupported k
       (θ h : k)⁻¹ • compactlySupportedRep k H H k h (twistedIntegrand θ hH hθ f g) :=
   Subtype.ext <| LocallyConstant.ext fun u ↦ by
     have := (θ h).ne_zero
-    simp [mul_assoc]
+    simp only [twistedIntegrand_apply, compactlySupportedRep_apply_coe, smul_eq_mul,
+      SetLike.val_smul, coe_smul, Pi.smul_apply, Subgroup.coe_mul, InvMemClass.coe_inv, mul_assoc,
+      map_mul, map_inv, Units.val_mul, Units.val_inv_eq_inv_val, mul_inv_rev, inv_inv]
     field_simp
 
 /-- The integrand vanishes where the test function does. -/
@@ -438,6 +424,7 @@ def twistedIntegral : (compactlySupportedRightRep k G k).IntertwiningMap
     simp [coind_twistedIntegralFun]
 
 /-- The twisted integral: `W f (g) = ∫_H θ(u)⁻¹ f(u g) dμ(u)`. -/
+@[simp]
 theorem twistedIntegral_apply (f : compactlySupported k G k) (g : G) :
     (twistedIntegral θ hH hθ μ f : (ofLinearCharacter θ).coindV H.subtype) g =
       μ.integral (twistedIntegrand θ hH hθ f g) :=
@@ -450,16 +437,7 @@ theorem twistedCoinvariantsKer_le_ker_twistedIntegral :
   refine Submodule.span_le.2 ?_
   rintro _ ⟨⟨h, f⟩, rfl⟩
   dsimp only
-  -- The generator `θ(h) f(h⁻¹ x) - f(x)` is `θ(h)` times `f(h⁻¹ x) - θ(h)⁻¹ f(x)`.
-  have e : charTwist θ ((compactlySupportedRep k G G k).comp H.subtype) h f - f =
-      (θ h : k) • (compactlySupportedRep k G G k (h : G) f - (θ h : k)⁻¹ • f) := by
-    refine Subtype.ext <| LocallyConstant.ext fun x ↦ ?_
-    have := (θ h).ne_zero
-    simp only [charTwist_apply_apply, Submodule.coe_sub, Submodule.coe_smul,
-      LocallyConstant.coe_sub, LocallyConstant.coe_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-      MonoidHom.comp_apply, Subgroup.subtype_apply]
-    field_simp
-  rw [SetLike.mem_coe, e]
+  rw [SetLike.mem_coe, charTwist_compactlySupportedRep_sub_eq_smul]
   refine Submodule.smul_mem _ _ (Subtype.ext <| Subtype.ext <| funext fun g ↦ ?_)
   have := (θ h).ne_zero
   simp [twistedIntegral_apply, twistedIntegrand_compactlySupportedRep]
@@ -477,8 +455,8 @@ private theorem twistedIntegral_cosetFun_single_eq_zero {q : G ⧸ (K : Subgroup
   classical
   rw [twistedIntegral_apply, twistedIntegrand_eq_zero_of_forall, map_zero]
   intro u
-  rw [cosetFun_apply, coe_mul_eq_smul, Finsupp.single_apply,
-    ite_eq_right_iff.2 fun h ↦ absurd h.symm (hq u)]
+  rw [cosetFun_apply, ← smul_eq_mul (a := (u : G)), ← MulAction.Quotient.smul_mk,
+    Finsupp.single_apply, ite_eq_right_iff.2 fun h ↦ absurd h.symm (hq u)]
 
 /-- If `θ` is trivial on the stabilizer `H ∩ x K x⁻¹` of the coset `x K`, then the twisted integral
 of the indicator of `x K` takes the value `μ(H ∩ x K x⁻¹)` at `x`. -/
@@ -494,22 +472,15 @@ private theorem twistedIntegral_cosetFun_single_self {x : G}
         compactOpenIndicator_mem_compactlySupported _ _⟩ :=
     Subtype.ext <| LocallyConstant.ext fun u ↦ by
       by_cases hu : u ∈ cosetStabilizer K x
-      · rw [twistedIntegrand_apply, cosetFun_apply, coe_mul_eq_smul,
-          (mem_cosetStabilizer_iff K x u).1 hu, hθx u hu]
+      · rw [twistedIntegrand_apply, cosetFun_apply, ← smul_eq_mul (a := (u : G)),
+          ← MulAction.Quotient.smul_mk, (mem_cosetStabilizer_iff K x u).1 hu, hθx u hu]
         simp [compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hu)]
-      · rw [twistedIntegrand_apply, cosetFun_apply, coe_mul_eq_smul,
-          Finsupp.single_apply,
+      · rw [twistedIntegrand_apply, cosetFun_apply, ← smul_eq_mul (a := (u : G)),
+          ← MulAction.Quotient.smul_mk, Finsupp.single_apply,
           ite_eq_right_iff.2 fun h ↦ absurd h.symm (mt (mem_cosetStabilizer_iff K x u).2 hu)]
         simp [compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hu)]
   rw [twistedIntegral_apply, this, CompactOpensAddContent.integral_compactOpenIndicator,
     smul_eq_mul, mul_one]
-
-variable (θ hH hθ μ) in
-/-- Evaluation of the twisted integral at a point, as a linear functional. -/
-private def evalTwistedIntegral (y : G) : compactlySupported k G k →ₗ[k] k where
-  toFun f := (twistedIntegral θ hH hθ μ f : (ofLinearCharacter θ).coindV H.subtype) y
-  map_add' f₁ f₂ := by simp
-  map_smul' c f := by simp
 
 /-- At a double coset representative `q.out`, the twisted integral of a combination of the coset
 indicators only sees the term of `q`. -/
@@ -521,15 +492,16 @@ private theorem twistedIntegral_doubleCosetFun_out
       C q * (twistedIntegral θ hH hθ μ
         (cosetFun K hK (Finsupp.single ((q.out : G) : G ⧸ (K : Subgroup G)) 1)) :
         (ofLinearCharacter θ).coindV H.subtype) q.out := by
-  change evalTwistedIntegral θ hH hθ μ q.out (doubleCosetFun H K hK C) = _
-  rw [doubleCosetFun, Finsupp.apply_linearCombination, Finsupp.linearCombination_apply,
-    Finsupp.sum_eq_single q (fun q' _ hq' ↦ ?_) (by simp)]
-  · rfl
+  classical
+  rw [doubleCosetFun, Finsupp.linearCombination_apply, map_finsuppSum, Finsupp.sum,
+    Submodule.coe_sum, Submodule.coe_sum, Finset.sum_apply]
+  rw [Finset.sum_eq_single q (fun q' _ hq' ↦ ?_)
+    (fun hq ↦ by simp [Finsupp.notMem_support_iff.1 hq])]
+  · simp
   -- Distinct double cosets are disjoint, so the term of `q' ≠ q` vanishes at `q.out`.
-  rw [Function.comp_apply, evalTwistedIntegral, LinearMap.coe_mk, AddHom.coe_mk,
-    twistedIntegral_cosetFun_single_eq_zero, smul_zero]
+  rw [← map_smul, Finsupp.smul_single_one, twistedIntegral_cosetFun_single_eq_zero]
   intro u hu
-  rw [← coe_mul_eq_smul, QuotientGroup.eq] at hu
+  rw [MulAction.Quotient.smul_mk, smul_eq_mul, QuotientGroup.eq] at hu
   have hqq' := (DoubleCoset.eq (H := H) (K := K) (a := q.out) (b := q'.out)).2
     ⟨(u : G), u.property, _, hu, by group⟩
   rw [DoubleCoset.out_eq', DoubleCoset.out_eq'] at hqq'
@@ -547,6 +519,15 @@ variable {k G : Type*} [Field k] [CharZero k] [Group G] [TopologicalSpace G] [No
   [WeaklyLocallyCompactSpace G] [T2Space G] {H : Subgroup G} [IsMulCommutative H] (θ : H →* kˣ)
   (hH : IsClosed (H : Set G)) (hθ : IsSmoothCharacter θ) (μ : HaarMeasureWithValues k H)
 
+omit [IsMulCommutative H] [WeaklyLocallyCompactSpace G] [T2Space G] in
+/-- A nonzero Haar measure gives the compact open stabilizer `H ∩ x K x⁻¹` nonzero volume: it has
+invertible pro-order since `k` has characteristic zero. -/
+private theorem apply_cosetStabilizer_ne_zero (hμ : μ ≠ 0) {K : OpenSubgroup G}
+    (hK : IsCompact (K : Set G)) (x : G) :
+    μ ((cosetStabilizer K x).toCompactOpens (isCompact_cosetStabilizer K hK hH x)) ≠ 0 :=
+  have := isCompact_iff_compactSpace.mp (isCompact_cosetStabilizer K hK hH x)
+  μ.apply_toCompactOpens_ne_zero _ (hasUnitProOrder_of_algebra k) hμ
+
 /-- **The kernel of the twisted integral** is spanned by the functions `x ↦ f(h x) - θ(h) f(x)`,
 for a nonzero Haar measure `μ` on `H`. -/
 theorem ker_twistedIntegral (hμ : μ ≠ 0) :
@@ -560,10 +541,9 @@ theorem ker_twistedIntegral (hμ : μ ≠ 0) :
   obtain ⟨φ, rfl⟩ := exists_cosetFun_eq K hK f fun u hu x ↦ (hKf u hu x).2
   obtain ⟨C, hC⟩ := exists_cosetFun_sub_doubleCosetFun_mem (θ := θ) K hK φ
   have hW : twistedIntegral θ hH hθ μ (doubleCosetFun H K hK C) = 0 := by
-    have h := twistedCoinvariantsKer_le_ker_twistedIntegral θ hH hθ μ hC
-    rw [LinearMap.mem_ker, IntertwiningMap.toLinearMap_apply, map_sub,
-      ← IntertwiningMap.toLinearMap_apply, LinearMap.mem_ker.1 hf] at h
-    simpa using h
+    rw [LinearMap.mem_ker, IntertwiningMap.toLinearMap_apply] at hf
+    simpa [hf] using
+      LinearMap.mem_ker.1 (twistedCoinvariantsKer_le_ker_twistedIntegral θ hH hθ μ hC)
   rw [← sub_add_cancel (cosetFun K hK φ) (doubleCosetFun H K hK C)]
   refine Submodule.add_mem _ hC ?_
   -- Each term `C q • 1_{c q K}` lies in the twisted span: either `θ` is nontrivial on the
@@ -574,7 +554,7 @@ theorem ker_twistedIntegral (hμ : μ ≠ 0) :
   · have h := twistedIntegral_doubleCosetFun_out (θ := θ) (hH := hH) (hθ := hθ) (μ := μ) K hK C q
     rw [hW, twistedIntegral_cosetFun_single_self K hK hθq] at h
     have hq : C q = 0 := by
-      simpa [HaarMeasureWithValues.apply_toCompactOpens_ne_zero hμ] using h.symm
+      simpa [apply_cosetStabilizer_ne_zero hH μ hμ hK] using h.symm
     simp [hq]
   · push Not at hθq
     obtain ⟨v, hv, hθv⟩ := hθq
@@ -610,7 +590,7 @@ theorem twistedIntegral_surjective (hμ : μ ≠ 0) :
     by_cases hq : (Φ : (ofLinearCharacter θ).coindV H.subtype) q.out = 0
     · simp [C, Finsupp.ofSupportFinite_coe, hq]
     · rw [twistedIntegral_cosetFun_single_self K hK (forall_cosetStabilizer_eq_one K hΦK hq)]
-      simp [C, Finsupp.ofSupportFinite_coe, HaarMeasureWithValues.apply_toCompactOpens_ne_zero hμ]
+      simp [C, Finsupp.ofSupportFinite_coe, apply_cosetStabilizer_ne_zero hH μ hμ hK]
 
 
 /-- The map from the twisted coinvariants induced by the twisted integral. It is built through

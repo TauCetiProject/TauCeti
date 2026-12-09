@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import TauCeti.NumberTheory.LocalField.Topology
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction.TwistedCoinvariants
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
-public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.TotallyDisconnected
+public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.UpperUnitriangular
 import TauCeti.Topology.Algebra.AddChar
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
@@ -24,8 +24,9 @@ upper-unitriangular subgroup (`TauCeti.upperUnitriangularGroup (Fin 2) K`) and `
 additive character of `K`, giving the character `θ(!![1, b; 0, 1]) = e(b)` of `U`
 (`TauCeti.whittakerCharacter`). The **Whittaker unit**
 `I_unit` (`TauCeti.whittakerUnit`) is the quotient of `C_c^∞(G, ℂ)` by the span of the functions
-`x ↦ f(u x) - θ(u) f(x)`, with `G` acting by right translation. It is the unit object of Dor's
-exotic tensor product of smooth representations of `G`.
+`x ↦ f(u x) - θ(u) f(x)`, with `G` acting by right translation. For a nontrivial `e` it is the unit
+object of Dor's exotic tensor product of smooth representations of `G` (Construction 3.10); the
+unit property itself is not established in this file.
 
 By the general comparison of twisted coinvariants with compact induction
 (`TauCeti.twistedCoinvariantsEquiv`), `I_unit` is isomorphic to `c-Ind_U^G θ`, the smooth functions
@@ -41,6 +42,7 @@ class of `f` to its Whittaker function `g ↦ ∫_U θ(u)⁻¹ f(u g) du` (`TauC
 
 ## Main results
 
+* `TauCeti.coe_whittakerCharacter_upperRightHom`: `θ(!![1, b; 0, 1]) = e(b)`.
 * `TauCeti.isSmoothCharacter_whittakerCharacter`: `θ` is smooth.
 * `TauCeti.whittakerUnitEquiv_mk_apply`: the isomorphism sends `f` to its Whittaker function.
 
@@ -72,6 +74,12 @@ theorem coe_whittakerCharacter_apply (u : upperUnitriangularGroup (Fin 2) R) :
     (whittakerCharacter e u : ℂ) = e (((u : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) 0 1) := by
   simp [whittakerCharacter]
 
+/-- The Whittaker character takes the value `e(b)` at `!![1, b; 0, 1]`. -/
+theorem coe_whittakerCharacter_upperRightHom (b : R) :
+    (whittakerCharacter e ⟨GeneralLinearGroup.upperRightHom b,
+      UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup b⟩ : ℂ) = e b := by
+  simp
+
 /-- The Whittaker character of a continuous additive character of a nonarchimedean ring is
 smooth. -/
 theorem isSmoothCharacter_whittakerCharacter [TopologicalSpace R] [IsTopologicalRing R]
@@ -94,9 +102,10 @@ section Whittaker
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   (e : AddChar K Circle)
 
-/-- The **Whittaker unit** `I_unit` of the exotic product on smooth representations of `GL₂(K)`:
-the quotient of `C_c^∞(GL₂(K), ℂ)` by the span of the functions `x ↦ f(u x) - θ(u) f(x)` for `u`
-upper unitriangular, with `GL₂(K)` acting by right translation. -/
+/-- The **Whittaker unit** `I_unit`: the `θ`-twisted coinvariant quotient of `C_c^∞(GL₂(K), ℂ)`
+by the span of the functions `x ↦ f(u x) - θ(u) f(x)` for `u` upper unitriangular, with `GL₂(K)`
+acting by right translation. When `e` is nontrivial this is the unit of Dor's exotic product on
+smooth representations of `GL₂(K)`. -/
 abbrev whittakerUnit : Representation ℂ (GL (Fin 2) K)
     (compactlySupported ℂ (GL (Fin 2) K) ℂ ⧸
       (twistedCoinvariantsKer (whittakerCharacter e)).toSubmodule) :=
