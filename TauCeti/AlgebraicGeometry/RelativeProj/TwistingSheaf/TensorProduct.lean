@@ -45,6 +45,9 @@ the group of line-bundle classes satisfy `[𝒪(n)] = [𝒪(1)] ^ n` for every `
 
 ## Main results
 
+* `CategoryTheory.CommMon.relativeProjTwistingSheafMul_assoc`,
+  `CategoryTheory.CommMon.relativeProjTwistingSheafMul_comm`: the multiplication of sections is
+  associative and commutative, up to the identifications of twisting sheaves of equal degree.
 * `CategoryTheory.CommMon.lineBundleClass_relativeProjTwistingSheaf_eq_zpow`: when `A` is generated
   in degree one, `[𝒪(n)] = [𝒪(1)] ^ n` in the group of line-bundle classes of the relative `Proj`;
   `CategoryTheory.CommMon.lineBundleClass_relativeProjTwistingSheaf_eq_zpow_of_iSup_eq_top` under
@@ -235,6 +238,52 @@ theorem _root_.CategoryTheory.CommMon.res_relativeProjTwistingSheafMul {W' : A.r
       (congrArg₂ (fun a b ↦ chartMul A W' U m n a b) (chartSection_res A m U i s).symm
         (chartSection_res A n U i t).symm).trans
       (chartSection_relativeProjTwistingSheafMul U _ _).symm
+
+/-- Transporting a section of a twisting sheaf of a relative `Proj` along an equality `k = k'` of
+degrees does not change its values in the charts. -/
+@[simp]
+theorem _root_.CategoryTheory.CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply {k k' : ℤ}
+    (h : k = k') (U : X.AffineZariskiSite) (s : Γ(A.relativeProjTwistingSheaf k, W))
+    (x : colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W) :
+    ((((A.relativeProjTwistingSheafGlueData k').π U).app W
+        (Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf h)) W s) :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k',
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x =
+      ((((A.relativeProjTwistingSheafGlueData k).π U).app W s :
+        Γ(Proj.twistingSheaf (A.gradedSectionsGrading U.toOpens) k,
+          colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))).val x := by
+  subst h
+  rfl
+
+/-- **Multiplication of sections of the twisting sheaves of a relative `Proj` is associative**, up
+to the identification of `𝒪((l + m) + n)` with `𝒪(l + (m + n))`. -/
+theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_assoc {l : ℤ}
+    (s : Γ(A.relativeProjTwistingSheaf l, W)) (t : Γ(A.relativeProjTwistingSheaf m, W))
+    (u : Γ(A.relativeProjTwistingSheaf n, W)) :
+    Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf (add_assoc l m n))) W
+        (A.relativeProjTwistingSheafMul W (l + m) n (A.relativeProjTwistingSheafMul W l m s t) u) =
+      A.relativeProjTwistingSheafMul W l (m + n) s (A.relativeProjTwistingSheafMul W m n t u) :=
+  ext_chartSection A fun U ↦ Proj.twistingSheaf.ext fun x ↦
+    (CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply (add_assoc l m n) U _ x).trans <| by
+      -- the projections to the chart are `chartSection`, the form of the chart product lemma
+      change (chartSection A _ U _).val x = (chartSection A _ U _).val x
+      rw [chartSection_relativeProjTwistingSheafMul, chartSection_relativeProjTwistingSheafMul,
+        chartSection_relativeProjTwistingSheafMul, chartSection_relativeProjTwistingSheafMul]
+      exact Proj.twistingSheaf.mul_assoc_apply _ _ _ x
+
+/-- **Multiplication of sections of the twisting sheaves of a relative `Proj` is commutative**, up
+to the identification of `𝒪(n + m)` with `𝒪(m + n)`. -/
+theorem _root_.CategoryTheory.CommMon.relativeProjTwistingSheafMul_comm
+    (s : Γ(A.relativeProjTwistingSheaf m, W)) (t : Γ(A.relativeProjTwistingSheaf n, W)) :
+    Scheme.Modules.Hom.app (eqToHom (congrArg A.relativeProjTwistingSheaf (add_comm n m))) W
+        (A.relativeProjTwistingSheafMul W n m t s) =
+      A.relativeProjTwistingSheafMul W m n s t :=
+  ext_chartSection A fun U ↦ Proj.twistingSheaf.ext fun x ↦
+    (CommMon.π_app_eqToHom_relativeProjTwistingSheaf_apply (add_comm n m) U _ x).trans <| by
+      -- the projections to the chart are `chartSection`, the form of the chart product lemma
+      change (chartSection A _ U _).val x = (chartSection A _ U _).val x
+      rw [chartSection_relativeProjTwistingSheafMul, chartSection_relativeProjTwistingSheafMul]
+      exact Proj.twistingSheaf.mul_comm_apply _ _ x
 
 end MulCharts
 
