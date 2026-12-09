@@ -423,13 +423,8 @@ theorem isInternal_cohomologyGrading (hM : IsDGRightModule h ℳ dM) :
 /-- **Module cohomology concentrated in one degree**: if module cohomology vanishes in every degree
 but `p`, its homogeneous piece of degree `p` is all of it. -/
 theorem cohomologyGrading_eq_top_of_forall_ne (hM : IsDGRightModule h ℳ dM) {p : ℤ}
-    (hp : ∀ q ≠ p, hM.cohomologyGrading q = ⊥) : hM.cohomologyGrading p = ⊤ := by
-  refine top_unique ?_
-  rw [← hM.isInternal_cohomologyGrading.submodule_iSup_eq_top]
-  refine iSup_le fun q ↦ ?_
-  rcases eq_or_ne q p with rfl | hq
-  · exact le_rfl
-  · exact (hp q hq).trans_le bot_le
+    (hp : ∀ q ≠ p, hM.cohomologyGrading q = ⊥) : hM.cohomologyGrading p = ⊤ :=
+  hM.isInternal_cohomologyGrading.submodule_eq_top_of_forall_ne hp
 
 /-- The decomposition of module cohomology into its homogeneous pieces. -/
 noncomputable instance instDecompositionCohomologyGrading (hM : IsDGRightModule h ℳ dM) :

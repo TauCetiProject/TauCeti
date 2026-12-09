@@ -25,11 +25,14 @@ going to `T ^ n` (`TauCeti.monoidAlgebraRingEquivLaurentPolynomial`). Hence:
   is its homology `H^0` in degree zero
   (`AddCircle.dgLocalSystemDerivedEquivalenceModuleCatObjIso`), on which `T ^ n` acts
   through the monodromy representation `cohomologyGradingRepresentation 0` as the class of winding
-  number `n` (`AddCircle.T_smul_eq_windingNumberIso_symm`), that is, as right
-  multiplication by the class in `H₀(Ω_a S¹; R)` of a loop of winding number `-n`;
+  number `n` (`TauCeti.T_smul_eq_asModuleEquiv_symm_rho` with `e = AddCircle.windingNumberIso a`),
+  that is, as right multiplication by the class in `H₀(Ω_a S¹; R)` of a loop of winding number
+  `-n`;
 * the DG local system of the path fibration `P_a S¹ → S¹`, the chains on the Moore loops at `a`
   acted on by concatenation, gives the regular module `R[T;T⁻¹]`
-  (`AddCircle.dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso`).
+  (`AddCircle.dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso`), `T ^ n` corresponding to
+  the homology class of a loop of winding number `-n`
+  (`AddCircle.coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_pathFibrationIso_inv_T`).
 
 This is the general statement for path-connected spaces
 (`TauCeti.dgLocalSystemDerivedEquivalenceModuleCat`) and for aspherical ones
@@ -71,7 +74,7 @@ modules over `R[T;T⁻¹]`. On the module `H^0(𝓕)` of a DG local system `𝓕
 the monodromy representation as the class of winding number `n`, that is, as right multiplication
 by the class of a loop of winding number `-n`
 (`AddCircle.dgLocalSystemDerivedEquivalenceModuleCatObjIso`,
-`AddCircle.T_smul_eq_windingNumberIso_symm`). -/
+`TauCeti.T_smul_eq_asModuleEquiv_symm_rho`). -/
 def dgLocalSystemDerivedEquivalenceModuleCat :
     (HasCohomologyConcentratedInDegreeZero.{0, w} R (X := TopCat.of (AddCircle p)) a
       ).FullSubcategory ≌
@@ -95,7 +98,7 @@ local system `𝓕` with homology concentrated in degree zero, the module over `
 corresponds to is the homology `H^0(𝓕)`, a module over the group ring of `π₁(S¹, a)` through the
 monodromy representation (`TauCeti.dgLocalSystemDerivedEquivalenceModuleCatObjIso`), on which
 `T ^ n` acts as the class of winding number `n`
-(`AddCircle.T_smul_eq_windingNumberIso_symm`). -/
+(`TauCeti.T_smul_eq_asModuleEquiv_symm_rho`). -/
 def dgLocalSystemDerivedEquivalenceModuleCatObjIso
     (M : DGLocalSystem.{w} (TopCat.of (AddCircle p)) a R)
     (hM : HasCohomologyConcentratedInDegreeZero R (X := TopCat.of (AddCircle p)) a
@@ -107,26 +110,11 @@ def dgLocalSystemDerivedEquivalenceModuleCatObjIso
           (Rep.of (M.isDGRightModule.cohomologyGradingRepresentation 0))) :=
   (ModuleCat.restrictScalars _).mapIso (TauCeti.dgLocalSystemDerivedEquivalenceModuleCatObjIso M hM)
 
-variable {R a} in
-/-- **`T` acts as the generator of `π₁(S¹, a)`**: on the module over `R[T;T⁻¹]` of a
-representation `ρ` of `π₁(S¹, a)`, `T ^ n` acts as the class of winding number `n`. For the
-monodromy representation on the homology of a DG local system, this class acts as right
-multiplication by the class of a loop of winding number `-n`
-(`TauCeti.IsDGRightModule.cohomologyRepresentation_apply`). -/
-theorem T_smul_eq_windingNumberIso_symm {V : Type w} [AddCommGroup V] [Module R V]
-    (ρ : Representation R (FundamentalGroup (TopCat.of (AddCircle p)) a) V) (n : ℤ)
-    (v : (ModuleCat.restrictScalars (monoidAlgebraRingEquivLaurentPolynomial R
-      (AddCircle.windingNumberIso a)).symm.toRingHom).obj
-        (Rep.equivalenceModuleMonoidAlgebra.functor.obj (Rep.of ρ))) :
-    (T n : R[T;T⁻¹]) • v = ρ ((AddCircle.windingNumberIso a).symm (.ofAdd n)) v := by
-  rw [ModuleCat.restrictScalars.smul_def]
-  simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-    monoidAlgebraRingEquivLaurentPolynomial_symm_T]
-  exact (Representation.single_smul (ρ := ρ) 1 _ v).trans (one_smul R _)
-
 /-- **The path fibration of the circle gives the regular module**: the DG local system at `a` of
 the inclusion of `a`, the chains on the fibre of the path fibration `P_a S¹ → S¹`, corresponds to
-the module `R[T;T⁻¹]` over itself. -/
+the module `R[T;T⁻¹]` over itself. `T ^ n` corresponds to the homology class of a loop of winding
+number `-n`
+(`AddCircle.coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_pathFibrationIso_inv_T`). -/
 def dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso :
     (dgLocalSystemDerivedEquivalenceModuleCat R a).functor.obj
         ⟨_, hasCohomologyConcentratedInDegreeZero_Q_obj_pathFibration
@@ -140,5 +128,41 @@ def dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso :
         AddCircle.subsingleton_homotopyGroup p a) ≪≫
     ModuleCat.restrictScalarsIsoOfEquiv
       (monoidAlgebraRingEquivLaurentPolynomial R (AddCircle.windingNumberIso a)).symm
+
+/-- `T ^ n` corresponds to the image under `TauCeti.fibrationLocalSystemSubtypeValSelfIso` of the
+homology class of a loop of winding number `-n`. -/
+theorem coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_pathFibrationIso_inv_T (n : ℤ) :
+    (((fibrationLocalSystem R (ContinuousMap.subtypeVal ({a} : Set (TopCat.of (AddCircle p))))
+          a).isDGRightModule.cohomologyGradingRepresentation 0).asModuleEquiv
+        ((dgLocalSystemDerivedEquivalenceModuleCatObjIso
+            (fibrationLocalSystem R (ContinuousMap.subtypeVal ({a} : Set (TopCat.of (AddCircle p))))
+              a)
+            (hasCohomologyConcentratedInDegreeZero_Q_obj_pathFibration
+              (X := TopCat.of (AddCircle p)) fun _ ↦ AddCircle.subsingleton_homotopyGroup p a)).hom
+          ((dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso R a).inv (T n))) :
+        (fibrationLocalSystem R (ContinuousMap.subtypeVal ({a} : Set (TopCat.of (AddCircle p))))
+          a).isDGRightModule.Cohomology) =
+      DGRightModuleHom.cohomologyMap (fibrationLocalSystemSubtypeValSelfIso R a).inv
+        ((loopChain_isDGAlgebra (TopCat.of (AddCircle p)) a R).cohomologyEquivRegular
+          (groupAlgebraToLoopChainCohomology (TopCat.of (AddCircle p)) a R
+            (MonoidAlgebra.single ((AddCircle.windingNumberIso a).symm (.ofAdd (-n))) 1))) := by
+  -- Restriction of scalars does not change elements, and the inverse of
+  -- `ModuleCat.restrictScalarsIsoOfEquiv` applies the ring isomorphism.
+  change (((fibrationLocalSystem R (ContinuousMap.subtypeVal ({a} : Set (TopCat.of (AddCircle p))))
+          a).isDGRightModule.cohomologyGradingRepresentation 0).asModuleEquiv
+        ((TauCeti.dgLocalSystemDerivedEquivalenceModuleCatObjIso
+            (fibrationLocalSystem R (ContinuousMap.subtypeVal ({a} : Set (TopCat.of (AddCircle p))))
+              a)
+            (hasCohomologyConcentratedInDegreeZero_Q_obj_pathFibration
+              (X := TopCat.of (AddCircle p)) fun _ ↦ AddCircle.subsingleton_homotopyGroup p a)).hom
+          ((TauCeti.dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso
+              fun _ ↦ AddCircle.subsingleton_homotopyGroup p a).inv
+            ((monoidAlgebraRingEquivLaurentPolynomial R (AddCircle.windingNumberIso a)).symm
+              (T n)))) :
+        (fibrationLocalSystem R (ContinuousMap.subtypeVal ({a} : Set (TopCat.of (AddCircle p))))
+          a).isDGRightModule.Cohomology) = _
+  rw [monoidAlgebraRingEquivLaurentPolynomial_symm_T]
+  exact (TauCeti.coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_pathFibrationIso_inv_single
+    _ _ _).trans (by rw [ofAdd_neg, map_inv])
 
 end AddCircle

@@ -24,7 +24,10 @@ file composes the three equivalences
 its homology `H^0(𝓕)` in degree zero, on which `g ∈ π₁(X, x)` acts as the class of `g⁻¹` in
 `H₀(Ω_x X; R) = R[π₁(X, x)]` does from the right
 (`TauCeti.IsDGRightModule.cohomologyRepresentation`,
-`TauCeti.dgLocalSystemDerivedEquivalenceModuleCatObjIso`).
+`TauCeti.dgLocalSystemDerivedEquivalenceModuleCatObjIso`). A DG local system whose homology is
+identified with the left regular representation gives the regular module
+(`TauCeti.dgLocalSystemDerivedEquivalenceModuleCatIsoOfEquiv`), an element going to the homology
+class the identification gives it.
 
 When `X` is aspherical at `x`, the regular DG local system `C_*(Ω_x X; R)`, a right DG module over
 itself, has homology concentrated in degree zero
@@ -33,7 +36,9 @@ itself, has homology concentrated in degree zero
 (`TauCeti.dgLocalSystemDerivedEquivalenceModuleCatRegularIso`). The regular DG local system is
 the DG local system of the path fibration `P_x X → X`, the Moore-path replacement of the inclusion
 of `x` (`TauCeti.fibrationLocalSystemSubtypeValSelfIso`), so **the path fibration gives the
-regular module** (`TauCeti.dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso`). Through the
+regular module** (`TauCeti.dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso`). In both, the
+monomial at `g` corresponds to the homology class of a loop of class `g⁻¹`, read for the path
+fibration through `TauCeti.fibrationLocalSystemSubtypeValSelfIso`. Through the
 grading bridge `C^{-q} = C_q`, cohomological degree `0` is homological degree `0`.
 
 ## Main definitions
@@ -43,6 +48,8 @@ grading bridge `C^{-q} = C_q`, cohomological degree `0` is homological degree `0
   `R[π₁(X, x)]`.
 * `TauCeti.dgLocalSystemDerivedEquivalenceModuleCatObjIso`: the module of a DG local system is its
   homology in degree zero.
+* `TauCeti.dgLocalSystemDerivedEquivalenceModuleCatIsoOfEquiv`: a DG local system with the left
+  regular representation as homology gives the regular module.
 * `TauCeti.dgLocalSystemDerivedEquivalenceModuleCatRegularIso`,
   `TauCeti.dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso`: for aspherical `X`, the
   regular DG local system and the DG local system of the path fibration give the regular module.
@@ -114,6 +121,51 @@ def dgLocalSystemDerivedEquivalenceModuleCatObjIso (M : DGLocalSystem.{w} X x R)
       ((LocalCoefficientSystem.ofRepresentationFunctor x R).asEquivalence.unitIso.app
         (Rep.of (M.isDGRightModule.cohomologyGradingRepresentation 0))).symm
 
+/-- **A DG local system with the regular representation as homology gives the regular module**:
+if the homology of a DG local system `𝓕` is concentrated in degree zero and identified by `E` with
+the left regular representation of `π₁(X, x)`, the module over `R[π₁(X, x)]` it corresponds to is
+`R[π₁(X, x)]` itself, an element going to the homology class `E` gives it
+(`TauCeti.coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_isoOfEquiv_inv`). -/
+def dgLocalSystemDerivedEquivalenceModuleCatIsoOfEquiv (M : DGLocalSystem.{u} X x R)
+    (hM : HasCohomologyConcentratedInDegreeZero R x
+      ((DGRightModuleCat.DerivedCategory.Q _).obj M))
+    (E : (Representation.leftRegular R (FundamentalGroup X x)).Equiv
+      M.isDGRightModule.cohomologyRepresentation) :
+    (dgLocalSystemDerivedEquivalenceModuleCat.{u, u} R x).functor.obj ⟨_, hM⟩ ≅
+      ModuleCat.of (MonoidAlgebra R (FundamentalGroup X x))
+        (MonoidAlgebra R (FundamentalGroup X x)) :=
+  dgLocalSystemDerivedEquivalenceModuleCatObjIso M hM ≪≫
+    Rep.equivalenceModuleMonoidAlgebra.functor.mapIso
+      (Rep.mkIso (E.trans (M.isDGRightModule.cohomologyGradingRepresentationEquivOfForallNe
+        ((hasCohomologyConcentratedInDegreeZero_Q_obj_iff M).1 hM)).symm)).symm ≪≫
+    (Representation.ofMulActionSelfAsModuleEquiv (k := R)
+      (G := FundamentalGroup X x)).toModuleIso
+
+/-- An element of `R[π₁(X, x)]` corresponds to the homology class that `E` gives it. -/
+@[simp]
+theorem coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_isoOfEquiv_inv
+    (M : DGLocalSystem.{u} X x R)
+    (hM : HasCohomologyConcentratedInDegreeZero R x
+      ((DGRightModuleCat.DerivedCategory.Q _).obj M))
+    (E : (Representation.leftRegular R (FundamentalGroup X x)).Equiv
+      M.isDGRightModule.cohomologyRepresentation)
+    (y : MonoidAlgebra R (FundamentalGroup X x)) :
+    ((M.isDGRightModule.cohomologyGradingRepresentation 0).asModuleEquiv
+        ((dgLocalSystemDerivedEquivalenceModuleCatObjIso M hM).hom
+          ((dgLocalSystemDerivedEquivalenceModuleCatIsoOfEquiv M hM E).inv y)) :
+        M.isDGRightModule.Cohomology) = E y := by
+  rw [dgLocalSystemDerivedEquivalenceModuleCatIsoOfEquiv, Iso.trans_inv,
+    ConcreteCategory.comp_apply, Iso.inv_hom_id_apply]
+  -- The module of a representation `ρ` is `ρ.asModule`, `Rep.equivalenceModuleMonoidAlgebra` sends
+  -- a morphism to its underlying linear map, and `Representation.ofMulActionSelfAsModuleEquiv` and
+  -- `Representation.asModuleEquiv` are the identity on elements, so this is `E` followed by the
+  -- inverse of the inclusion of `H^0` into the homology.
+  have hp := (hasCohomologyConcentratedInDegreeZero_Q_obj_iff M).1 hM
+  change ((M.isDGRightModule.cohomologyGradingRepresentationEquivOfForallNe hp).symm (E y) :
+    M.isDGRightModule.Cohomology) = E y
+  rw [← M.isDGRightModule.cohomologyGradingRepresentationEquivOfForallNe_apply hp,
+    Representation.Equiv.apply_symm_apply]
+
 section Aspherical
 
 variable (hX : ∀ n : ℕ, Subsingleton (π_ (n + 2) X x))
@@ -133,20 +185,31 @@ theorem hasCohomologyConcentratedInDegreeZero_Q_obj_regular :
 `π_(n + 2)(X, x)` vanishes for every `n`, the module over `R[π₁(X, x)]` corresponding to the
 regular DG local system `C_*(Ω_x X; R)` is `R[π₁(X, x)]` itself. The monomial at `g` corresponds
 to the homology class of a loop of class `g⁻¹`
-(`TauCeti.regularCohomologyRepresentationEquiv_single`). -/
+(`TauCeti.coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_regularIso_inv_single`). -/
 def dgLocalSystemDerivedEquivalenceModuleCatRegularIso :
     (dgLocalSystemDerivedEquivalenceModuleCat.{u, u} R x).functor.obj
         ⟨_, hasCohomologyConcentratedInDegreeZero_Q_obj_regular hX⟩ ≅
       ModuleCat.of (MonoidAlgebra R (FundamentalGroup X x))
         (MonoidAlgebra R (FundamentalGroup X x)) :=
-  dgLocalSystemDerivedEquivalenceModuleCatObjIso _ _ ≪≫
-    Rep.equivalenceModuleMonoidAlgebra.functor.mapIso
-      (Rep.mkIso ((regularCohomologyRepresentationEquiv R hX).trans
-        ((DGRightModuleCat.of (loopChain_isDGAlgebra X x R).isDGRightModule).isDGRightModule
-          |>.cohomologyGradingRepresentationEquivOfForallNe fun _ hp ↦
-            cohomologyGrading_loopChainRight_eq_bot R hX hp).symm)).symm ≪≫
-    (Representation.ofMulActionSelfAsModuleEquiv (k := R)
-      (G := FundamentalGroup X x)).toModuleIso
+  dgLocalSystemDerivedEquivalenceModuleCatIsoOfEquiv _ _ (regularCohomologyRepresentationEquiv R hX)
+
+/-- The monomial at `g` corresponds to the homology class of a loop of class `g⁻¹`, the class of
+`g⁻¹` in `H₀(Ω_x X; R)`. -/
+@[simp]
+theorem coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_regularIso_inv_single
+    (g : FundamentalGroup X x) (r : R) :
+    (((DGRightModuleCat.of (loopChain_isDGAlgebra X x R).isDGRightModule).isDGRightModule
+        |>.cohomologyGradingRepresentation 0).asModuleEquiv
+        ((dgLocalSystemDerivedEquivalenceModuleCatObjIso
+            (DGRightModuleCat.of (loopChain_isDGAlgebra X x R).isDGRightModule)
+            (hasCohomologyConcentratedInDegreeZero_Q_obj_regular hX)).hom
+          ((dgLocalSystemDerivedEquivalenceModuleCatRegularIso hX).inv
+            (MonoidAlgebra.single g r))) :
+        (loopChain_isDGAlgebra X x R).isDGRightModule.Cohomology) =
+      (loopChain_isDGAlgebra X x R).cohomologyEquivRegular
+        (groupAlgebraToLoopChainCohomology X x R (MonoidAlgebra.single g⁻¹ r)) :=
+  (coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_isoOfEquiv_inv _ _ _ _).trans
+    (regularCohomologyRepresentationEquiv_single R hX g r)
 
 /-- **The DG local system of the path fibration of an aspherical space has homology in degree
 zero**: if `π_(n + 2)(X, x)` vanishes for every `n`, the DG local system at `x` of the inclusion of
@@ -163,19 +226,46 @@ theorem hasCohomologyConcentratedInDegreeZero_Q_obj_pathFibration :
 
 /-- **The path fibration gives the regular module**: if `π_(n + 2)(X, x)` vanishes for every `n`,
 the module over `R[π₁(X, x)]` corresponding to the DG local system at `x` of the inclusion of `x`,
-the chains on the fibre of the path fibration `P_x X → X`, is `R[π₁(X, x)]` itself. -/
+the chains on the fibre of the path fibration `P_x X → X`, is `R[π₁(X, x)]` itself. The monomial
+at `g` corresponds to the image under `TauCeti.fibrationLocalSystemSubtypeValSelfIso` of the
+homology class of a loop of class `g⁻¹`
+(`TauCeti.coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_pathFibrationIso_inv_single`). -/
 def dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso :
     (dgLocalSystemDerivedEquivalenceModuleCat.{u, u} R x).functor.obj
         ⟨_, hasCohomologyConcentratedInDegreeZero_Q_obj_pathFibration hX⟩ ≅
       ModuleCat.of (MonoidAlgebra R (FundamentalGroup X x))
         (MonoidAlgebra R (FundamentalGroup X x)) :=
-  (dgLocalSystemDerivedEquivalenceModuleCat R x).functor.mapIso
-      ((ObjectProperty.fullyFaithfulι _).preimageIso
-        (X := ⟨_, hasCohomologyConcentratedInDegreeZero_Q_obj_pathFibration hX⟩)
-        (Y := ⟨_, hasCohomologyConcentratedInDegreeZero_Q_obj_regular hX⟩)
-        ((DGRightModuleCat.DerivedCategory.Q _).mapIso
-          (fibrationLocalSystemSubtypeValSelfIso R x))) ≪≫
-    dgLocalSystemDerivedEquivalenceModuleCatRegularIso hX
+  dgLocalSystemDerivedEquivalenceModuleCatIsoOfEquiv _ _
+    ((regularCohomologyRepresentationEquiv R hX).trans
+      (DGRightModuleCat.isQuasiIso_of_isIso
+        (fibrationLocalSystemSubtypeValSelfIso R x).inv).cohomologyRepresentationEquiv)
+
+/-- The monomial at `g` corresponds to the image under
+`TauCeti.fibrationLocalSystemSubtypeValSelfIso` of the homology class of a loop of class `g⁻¹`. -/
+@[simp]
+theorem coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_pathFibrationIso_inv_single
+    (g : FundamentalGroup X x) (r : R) :
+    (((fibrationLocalSystem R (ContinuousMap.subtypeVal ({x} : Set X)) x).isDGRightModule
+        |>.cohomologyGradingRepresentation 0).asModuleEquiv
+        ((dgLocalSystemDerivedEquivalenceModuleCatObjIso
+            (fibrationLocalSystem R (ContinuousMap.subtypeVal ({x} : Set X)) x)
+            (hasCohomologyConcentratedInDegreeZero_Q_obj_pathFibration hX)).hom
+          ((dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso hX).inv
+            (MonoidAlgebra.single g r))) :
+        (fibrationLocalSystem R (ContinuousMap.subtypeVal ({x} : Set X)) x).isDGRightModule
+          |>.Cohomology) =
+      DGRightModuleHom.cohomologyMap (fibrationLocalSystemSubtypeValSelfIso R x).inv
+        ((loopChain_isDGAlgebra X x R).cohomologyEquivRegular
+          (groupAlgebraToLoopChainCohomology X x R (MonoidAlgebra.single g⁻¹ r))) :=
+  -- The equivalence of `dgLocalSystemDerivedEquivalenceModuleCatPathFibrationIso` is that of the
+  -- regular DG local system followed by the map on homology of the inverse of
+  -- `fibrationLocalSystemSubtypeValSelfIso`.
+  (coe_dgLocalSystemDerivedEquivalenceModuleCatObjIso_hom_isoOfEquiv_inv _ _ _ _).trans <|
+    (DGRightModuleCat.IsQuasiIso.cohomologyRepresentationEquiv_apply
+      (DGRightModuleCat.isQuasiIso_of_isIso (fibrationLocalSystemSubtypeValSelfIso R x).inv)
+      _).trans <|
+      congrArg (DGRightModuleHom.cohomologyMap (fibrationLocalSystemSubtypeValSelfIso R x).inv)
+        (regularCohomologyRepresentationEquiv_single R hX g r)
 
 end Aspherical
 
