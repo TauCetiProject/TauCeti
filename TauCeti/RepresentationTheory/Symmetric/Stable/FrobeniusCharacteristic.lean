@@ -36,11 +36,15 @@ character to the elementary symmetric function `e_n`.
 
 The monomial coordinates of `ch_n(f)` are the pairings `⟨ψ^ν, f⟩` with the permutation characters
 `ψ^ν` of `Sₙ` on the cosets of the Young subgroups `S_ν`, the characters of the Young permutation
-modules `M^ν`: in every alphabet the coefficient of `m_ν` in `(1 / n!) ∑_π f(π) p_{ρ(π)}` is
-`(1 / n!) ∑_π f(π) ψ^ν(π)`, because `ψ^ν(π)` is the coefficient of `m_ν` in `p_{ρ(π)}`, and this is
-`⟨ψ^ν, f⟩` since `π` and `π⁻¹` fix the same cosets. When `f` is the permutation character of a
-finite `Sₙ`-set `Y`, the pairing `⟨ψ^ν, f⟩` is the number `o_ν` of orbits of `S_ν` on `Y`, so that
-the characteristic of the permutation character of `Y` is `∑_ν o_ν m_ν`.
+modules `M^ν`. In every alphabet `p_{ρ(π)} = ∑_ν ψ^ν(π) m_ν`, where partitions `ν` with more parts
+than the alphabet has letters contribute nothing, their `m_ν` vanishing there; so the projection
+`(1 / n!) ∑_π f(π) p_{ρ(π)}` of `ch_n(f)` expands as `∑_ν ((1 / n!) ∑_π f(π) ψ^ν(π)) m_ν`, and the
+coefficient `(1 / n!) ∑_π f(π) ψ^ν(π)` is `⟨ψ^ν, f⟩` since `π` and `π⁻¹` fix the same cosets.
+As this holds in every alphabet, `ch_n(f) = ∑_ν ⟨ψ^ν, f⟩ m_ν` as symmetric functions, and the
+pairings are the coordinates of `ch_n(f)` in the monomial basis of the symmetric functions of
+degree `n`. When `f` is the permutation character of a finite `Sₙ`-set `Y`, the pairing
+`⟨ψ^ν, f⟩` is the number `o_ν` of orbits of `S_ν` on `Y`, so that the characteristic of the
+permutation character of `Y` is `∑_ν o_ν m_ν`.
 
 The Schur coordinates of `ch_n(f)` are the character pairings `⟨χ^μ, f⟩`, which are the
 multiplicities of the irreducible characters when `f` is a character. Hence `f` is a virtual
