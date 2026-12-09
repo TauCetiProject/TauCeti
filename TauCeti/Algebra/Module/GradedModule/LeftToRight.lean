@@ -30,8 +30,8 @@ tower and the module grading.
   original left action.
 * `GradedOpposite.leftToRight_smul_of_mem_of_even`: a homogeneous scalar of even degree acts by
   the original left action, with no sign.
-* `GradedOpposite.leftToRight_units_smul_smul_of_mem`: the same for a homogeneous scalar scaled
-  by a unit of `ℤ`.
+* `GradedOpposite.leftToRight_units_smul_smul_of_mem`: a homogeneous scalar scaled by a unit `u`
+  of `ℤ` acts by `u` times the Koszul-signed original left action.
 * `GradedOpposite.leftToRight_isScalarTower` and
   `GradedOpposite.leftToRight_gradedSMul`: compatibility with the ground-ring action and the
   module grading.

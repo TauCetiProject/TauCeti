@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.Map
 public import TauCeti.Algebra.Homology.DG.Module.Opposite
 
 /-!
-# The transpose of a twisting cocycle
+# Transposes of twisting, continuation and parametrized cocycles
 
 Let `m` be a twisting cocycle on the generators `P`, graded by `ind`, with values in a
 differential graded algebra `(A, d)`. Its **transpose** `mᵀ`
@@ -135,6 +135,32 @@ namespace TauCeti
 
 universe uR uA uB uP uQ uS uT uM
 
+section TransposeEntry
+
+open GradedOpposite InternalGrading
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {G : InternalGrading R A ℤ}
+
+/-- **The transpose of a product.** For an entry `a` from `i` to `j` and an entry `b` from `j` to
+`k`, of degrees `j - i + c` and `k - j + e`, the transpose sign of `i - k` times `op (a * b)` is the
+product of the transposed factors in reverse order, up to `(-1) ^ (c e + c (j - k) + e (i - j))`.
+Since `(u + v choose 2) = (u choose 2) + (v choose 2) + u v`, the transpose signs absorb the Koszul
+sign of `op b * op a`, up to the degree offsets `c` and `e`. -/
+private theorem transposeSign_smul_op_mul [GradedAlgebra G.piece] {i j k c e : ℤ} {a b : A}
+    (ha : a ∈ G.piece (j - i + c)) (hb : b ∈ G.piece (k - j + e)) :
+    (quadraticExponent (i - k)).negOnePow • op G (a * b) =
+      (c * e + c * (j - k) + e * (i - j)).negOnePow •
+        ((quadraticExponent (j - k)).negOnePow • op G b *
+          (quadraticExponent (i - j)).negOnePow • op G a) := by
+  rw [smul_mul_smul_comm, op_mul G hb ha, smul_smul, smul_smul,
+    show i - k = (i - j) + (j - k) by ring, quadraticExponent_add]
+  congr 1
+  simp only [← Int.negOnePow_add, Int.negOnePow_eq_iff]
+  exact ⟨-(c * e), by ring⟩
+
+end TransposeEntry
+
 namespace TwistingCocycle
 
 open GradedOpposite InternalGrading
@@ -143,18 +169,6 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {G : InternalGrading R A ℤ} [GradedAlgebra G.piece] {d : A →ₗ[R] A}
   {P : Type uP} [Fintype P] {ind : P → ℤ}
 
-/-- The sign identity behind the twisting equation of the transpose, with `a = ind x - ind z` and
-`b = ind z - ind y`: the sign of the twisting equation of `m` times the transpose sign of
-`ind x - ind y` is the sign of the twisting equation of the transpose times the Koszul sign of the
-two entries times the transpose signs of the two factors. -/
-private theorem negOnePow_transposeSign (a b : ℤ) :
-    -((quadraticExponent (a + b)).negOnePow * a.negOnePow) =
-      b.negOnePow * ((quadraticExponent b).negOnePow * (quadraticExponent a).negOnePow) *
-        ((1 - b) * (1 - a)).negOnePow := by
-  rw [← neg_one_mul, ← Int.negOnePow_one]
-  simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
-  exact ⟨a, by ring⟩
-
 /-- **The transpose of a twisting cocycle.** For a twisting cocycle `m` on `P` graded by `ind`,
 with values in `A`, the matrix `mᵀ y x = -(-1) ^ ((ind x - ind y) choose 2) • op (m x y)`, with
 values in the Koszul-signed graded opposite of `A` and its unchanged differential, is a twisting
@@ -162,26 +176,21 @@ cocycle on `P` graded by `-ind`. -/
 noncomputable def transpose (m : TwistingCocycle G.piece d P ind) :
     TwistingCocycle (grading G).piece (GradedOpposite.differential G d) P (fun x ↦ -ind x) where
   m y x := -((quadraticExponent (ind x - ind y)).negOnePow • op G (m.m x y))
-  mem_graded y x := by
-    rw [Units.smul_def]
-    refine neg_mem (zsmul_mem ?_ _)
-    rw [op_mem_piece_iff]
-    convert m.mem_graded x y using 2
-    ring
+  mem_graded y x := neg_mem (by
+    convert units_smul_op_mem_piece G _ (m.mem_graded x y) using 2
+    ring)
   twisting y x := by
     -- Expand the left side by the twisting equation of `m x y`, read through `op`.
     rw [map_neg, LinearMapClass.map_smul_of_tower, differential_op, m.twisting x y, op_sum,
       Finset.smul_sum, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
-    -- Both summands through `z` are signs times `op (m x z * m z y)`; compare the signs.
-    rw [neg_mul_neg, smul_mul_smul_comm, op_mul G (m.mem_graded z y) (m.mem_graded x z),
-      op_units_smul, smul_smul, smul_smul, smul_smul, ← Units.neg_smul]
+    -- The summand through `z`, from `m x z * m z y`.
+    rw [op_units_smul, smul_comm _ (ind x - ind z).negOnePow,
+      transposeSign_smul_op_mul (c := 1) (e := 1) (m.mem_graded x z) (m.mem_graded z y),
+      neg_mul_neg, smul_smul, ← Int.negOnePow_add, ← Units.neg_smul, ← Int.negOnePow_succ]
     congr 1
-    rw [show ind x - ind y = (ind x - ind z) + (ind z - ind y) by ring,
-      show -ind y - -ind z = ind z - ind y by ring,
-      show ind y - ind z + 1 = 1 - (ind z - ind y) by ring,
-      show ind z - ind x + 1 = 1 - (ind x - ind z) by ring]
-    exact negOnePow_transposeSign _ _
+    rw [Int.negOnePow_eq_iff]
+    exact ⟨1 + ind x - ind z, by ring⟩
   one_sided y x h := by
     rw [m.one_sided x y (by omega), op_zero, smul_zero, neg_zero]
 
@@ -246,32 +255,6 @@ end LeftModule
 end TwistingCocycle
 
 /-! ### Transposing continuation and parametrized cocycles -/
-
-section TransposeEntry
-
-open GradedOpposite InternalGrading
-
-variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
-  {G : InternalGrading R A ℤ}
-
-/-- **The transpose of a product.** For an entry `a` from `i` to `j` and an entry `b` from `j` to
-`k`, of degrees `j - i + c` and `k - j + e`, the transpose sign of `i - k` times `op (a * b)` is the
-product of the transposed factors in reverse order, up to `(-1) ^ (c e + c (j - k) + e (i - j))`.
-Since `(u + v choose 2) = (u choose 2) + (v choose 2) + u v`, the transpose signs absorb the Koszul
-sign of `op b * op a`, up to the degree offsets `c` and `e`. -/
-private theorem transposeSign_smul_op_mul [GradedAlgebra G.piece] {i j k c e : ℤ} {a b : A}
-    (ha : a ∈ G.piece (j - i + c)) (hb : b ∈ G.piece (k - j + e)) :
-    (quadraticExponent (i - k)).negOnePow • op G (a * b) =
-      (c * e + c * (j - k) + e * (i - j)).negOnePow •
-        ((quadraticExponent (j - k)).negOnePow • op G b *
-          (quadraticExponent (i - j)).negOnePow • op G a) := by
-  rw [smul_mul_smul_comm, op_mul G hb ha, smul_smul, smul_smul,
-    show i - k = (i - j) + (j - k) by ring, quadraticExponent_add]
-  congr 1
-  simp only [← Int.negOnePow_add, Int.negOnePow_eq_iff]
-  exact ⟨-(c * e), by ring⟩
-
-end TransposeEntry
 
 namespace ContinuationCocycle
 
