@@ -458,8 +458,8 @@ theorem unstableSet_eq_preimage_sphereHeight_Ioc_zero_one_sq :
   unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos hΦ hsymm (by fun_prop) (by norm_num)
     one_pos deriv_sq_band_zero_one.1 deriv_sq_band_zero_one.2.1
 
-/-- **The descending compactification of the north pole for `h²` is a hemispherical disc.** For a
-metric invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
+/-- **The closure of the descending manifold of the north pole for `h²` is the closed hemisphere.**
+For a metric invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
 `-grad h²`, the closure of the unstable set of the north pole is the closed northern hemisphere,
 which `TauCeti.hemisphereHomeomorph v` identifies with the closed unit ball of `(ℝ ∙ v)ᗮ`, its
 boundary the equator. -/
@@ -486,8 +486,8 @@ theorem unstableSet_neg_eq_preimage_sphereHeight_Ico_neg_one_zero_sq :
   unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg (c₂ := 0) hΦ hsymm (by fun_prop)
     (by norm_num) (by norm_num) deriv_sq_band_neg_one_zero.1 deriv_sq_band_neg_one_zero.2.2
 
-/-- **The descending compactification of the south pole for `h²` is a hemispherical disc.** For a
-metric invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
+/-- **The closure of the descending manifold of the south pole for `h²` is the closed hemisphere.**
+For a metric invariant under the reflections in the hyperplanes containing `v` and a flow `Φ` along
 `-grad h²`, the closure of the unstable set of the south pole is the closed southern hemisphere,
 which `TauCeti.hemisphereHomeomorph (-v)` identifies with the closed unit ball of `(ℝ ∙ -v)ᗮ`, its
 boundary the equator. -/
