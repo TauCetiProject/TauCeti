@@ -131,7 +131,7 @@ private theorem deriv_m_quad (hz : 0 < z.im) {d : ℂ} (hdm : HasDerivAt m d z) 
   have hne : 2 * m z + z ≠ 0 := fun h ↦ him.ne' (by rw [h, zero_im])
   have hderiv : d = -m z / (2 * m z + z) := by
     rw [← hdm.deriv]
-    simpa using deriv_resolventTransform_semicircleReal (a := 0) (v := 1) hz
+    simpa using deriv_resolventTransform_semicircleReal (a := 0) (v := 1) hz.ne'
   have h := (eq_div_iff hne).mp hderiv
   linear_combination h
 

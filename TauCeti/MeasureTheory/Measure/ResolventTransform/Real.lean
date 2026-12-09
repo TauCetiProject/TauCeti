@@ -55,8 +55,11 @@ theorem Measure.resolventTransform_ofReal (μ : Measure ℝ) (x : ℝ) :
 negative of the real resolvent transform of `μ` at `x`. -/
 theorem Measure.resolventTransform_map_neg (μ : Measure ℝ) (x : ℝ) :
     resolventTransform (μ.map Neg.neg) (-x) = -resolventTransform μ x := by
+  have hneg : (fun t : ℝ ↦ 0 + -1 * t) = Neg.neg := by
+    ext t
+    simp
   have h := resolventTransform_map_affine (μ := μ) 0 (-1) (by norm_num) ((-x : ℝ) : ℂ)
-  rw [show (fun t : ℝ ↦ 0 + -1 * t) = Neg.neg by ext; simp] at h
+  rw [hneg] at h
   apply Complex.ofReal_injective
   rw [← Measure.resolventTransform_ofReal, h]
   simp
