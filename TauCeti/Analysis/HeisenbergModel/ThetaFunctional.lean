@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Model
-public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Analysis.Complex.Circle
-public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 import TauCeti.Analysis.Fourier.CompactAbelian
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.Analysis.HeisenbergModel.Wiener
 import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -45,7 +45,7 @@ The proof of the summation formula is Fourier inversion at `0` on the compact gr
 (`AddChar.hasSum_addChar_mul`) for the function `x ↦ ℓ (ϱ x f) · conj (ℓ' (ϱ x f'))`, whose
 Fourier coefficients are `c · ⟨f', ϱ (φ γ) f⟩` by Schur's lemma for the invariant form obtained by
 averaging over `W / Λ` (`TauCeti.ReproducingModel.integral_form_eq_mul_innerSL`). The coefficients
-are summable by Wiener's bound (`TauCeti.ReproducingModel.exists_isCompact_tsum_enorm_le`).
+are summable by Wiener's bound (`TauCeti.ReproducingModel.summable_norm_innerSL`).
 Existence follows by averaging the coefficients `⟨u, ϱ (φ γ) f⟩` over the lattice.
 
 ## Main definitions
@@ -146,6 +146,7 @@ theorem isClosed_range : IsClosed (φ.range : Set W) := by
 /-! ### The characters of `W / φ(I)` -/
 
 /-- The character `x ↦ β (φ γ) x²`, read at a representative of the class of `x`. -/
+@[simp]
 theorem sq_apply_out_mk (γ : I) (x : W) :
     β (φ γ) (Quotient.out (x : W ⧸ φ.range)) ^ 2 = β (φ γ) x ^ 2 :=
   QuotientAddGroup.apply_out_mk (f := fun y ↦ β (φ γ) y ^ 2) (hφ.sq_apply_add γ) x
@@ -211,7 +212,7 @@ end HeisenbergDatum
 
 namespace ReproducingModel
 
-variable [MeasurableSpace W] [IsTopologicalAddGroup W] [BorelSpace W] [PolishSpace W]
+variable [MeasurableSpace W] [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W]
   {β : HeisenbergDatum W} {μ : Measure W} {e : W → ℂ}
   [μ.IsAddHaarMeasure] [he : β.IsVacuum μ e] {φ : I →+ W}
 
@@ -222,6 +223,12 @@ variable (φ) in
 `ℓ (ϱ (φ γ) v) = ℓ v` for every `γ` and `v`. -/
 def IsLatticeInvariant (ℓ : ReproducingModel β μ e →L[ℂ] ℂ) : Prop :=
   ∀ γ v, ℓ (heisenbergRep (φ γ) v) = ℓ v
+
+/-- A bounded form is invariant under the lattice exactly when `ℓ (ϱ (φ γ) v) = ℓ v` for every `γ`
+and `v`. -/
+theorem isLatticeInvariant_iff {ℓ : ReproducingModel β μ e →L[ℂ] ℂ} :
+    IsLatticeInvariant φ ℓ ↔ ∀ γ v, ℓ (heisenbergRep (φ γ) v) = ℓ v :=
+  Iff.rfl
 
 variable (φ) in
 /-- A **theta functional** for the lattice `φ(I)` and the measure `ν` on `W / φ(I)`: a bounded
@@ -238,13 +245,19 @@ namespace IsLatticeInvariant
 
 variable {ℓ ℓ' : ReproducingModel β μ e →L[ℂ] ℂ}
 
+/-- A form invariant under the lattice takes the same value at `ϱ (φ γ) v` and at `v`. -/
+@[simp]
+theorem apply_heisenbergRep (hℓ : IsLatticeInvariant φ ℓ) (γ : I) (v : ReproducingModel β μ e) :
+    ℓ (heisenbergRep (φ γ) v) = ℓ v :=
+  hℓ γ v
+
 /-- **Quasi-periodicity**: for a form invariant under the lattice,
 `ℓ (ϱ (x + φ γ) v) = β x (φ γ) · ℓ (ϱ x v)`. -/
 theorem apply_heisenbergRep_add (hℓ : IsLatticeInvariant φ ℓ) (γ : I) (x : W)
     (v : ReproducingModel β μ e) :
     ℓ (heisenbergRep (x + φ γ) v) = β x (φ γ) * ℓ (heisenbergRep x v) := by
   have h := congrArg ℓ (heisenbergRep.apply_apply (φ γ) x v)
-  rw [hℓ, map_smul, smul_eq_mul, add_comm] at h
+  rw [hℓ.apply_heisenbergRep, map_smul, smul_eq_mul, add_comm] at h
   rw [h, ← mul_assoc, β.apply_mul_apply_swap, one_mul]
 
 /-- For forms `ℓ`, `ℓ'` invariant under the lattice, `x ↦ ℓ (ϱ x f) · conj (ℓ' (ϱ x f'))` is
@@ -268,18 +281,17 @@ theorem continuous_apply_mul_conj (hℓ : IsLatticeInvariant φ ℓ) (hℓ' : Is
         (ℓ'.continuous.comp (heisenbergRep.continuous_apply_apply continuous_id continuous_const))))
     (hℓ.apply_mul_conj_add hℓ' f f')
 
-variable [LocallyCompactSpace W] [CompactSpace (W ⧸ φ.range)] {ν : Measure (W ⧸ φ.range)}
+variable [LocallyCompactSpace W] [BorelSpace (W ⧸ φ.range)] {ν : Measure (W ⧸ φ.range)}
   [IsFiniteMeasure ν] [ν.IsAddRightInvariant]
 
-/-- **The mean of an invariant pair of forms**: for a closed lattice `φ(I)` and forms `ℓ`, `ℓ'`
-invariant under it, the mean over `W / φ(I)` of `ℓ (ϱ x f) · conj (ℓ' (ϱ x f'))` is `c · ⟨f', f⟩`,
-where `c` is the same mean for `f = f' = e`. -/
-theorem integral_eq_mul_innerSL (hφ : IsClosed (φ.range : Set W)) (hℓ : IsLatticeInvariant φ ℓ)
+/-- **The mean of an invariant pair of forms**: for forms `ℓ`, `ℓ'` invariant under the lattice
+`φ(I)` and a finite right-invariant measure on `W / φ(I)`, the mean over `W / φ(I)` of
+`ℓ (ϱ x f) · conj (ℓ' (ϱ x f'))` is `c · ⟨f', f⟩`, where `c` is the same mean for `f = f' = e`. -/
+theorem integral_eq_mul_innerSL (hℓ : IsLatticeInvariant φ ℓ)
     (hℓ' : IsLatticeInvariant φ ℓ') (f f' : ReproducingModel β μ e) :
     ∫ q, ℓ (heisenbergRep (Quotient.out q) f) * conj (ℓ' (heisenbergRep (Quotient.out q) f')) ∂ν =
       (∫ q, ℓ (heisenbergRep (Quotient.out q) vacuum) *
         conj (ℓ' (heisenbergRep (Quotient.out q) vacuum)) ∂ν) * innerSL f' f := by
-  have := hφ
   -- Schur's lemma for the forms `(v, w) ↦ conj (ℓ' (ϱ x v)) · ℓ (ϱ x w)`.
   let B (q : W ⧸ φ.range) : ReproducingModel β μ e →L⋆[ℂ] ReproducingModel β μ e →L[ℂ] ℂ :=
     (_root_.innerSL ℂ (E := ℂ)).bilinearComp (ℓ' ∘L heisenbergRep (Quotient.out q))
@@ -290,7 +302,13 @@ theorem integral_eq_mul_innerSL (hφ : IsClosed (φ.range : Set W)) (hℓ : IsLa
     simp [B, mul_comm]
   have h := integral_form_eq_mul_innerSL (ν := ν) B
     (fun v w ↦ by
-      simpa only [hB] using (hℓ.continuous_apply_mul_conj hℓ' w v).integrable_of_compactSpace)
+      -- The integrand is continuous and bounded by `‖ℓ‖ ‖w‖ ‖ℓ'‖ ‖v‖`.
+      simpa only [hB] using Integrable.of_bound
+        (hℓ.continuous_apply_mul_conj hℓ' w v).aestronglyMeasurable (‖ℓ‖ * ‖w‖ * (‖ℓ'‖ * ‖v‖))
+        (.of_forall fun q ↦ by
+          rw [norm_mul, Complex.norm_conj]
+          gcongr <;> exact (ContinuousLinearMap.le_opNorm _ _).trans_eq
+            (by rw [heisenbergRep.norm_apply])))
     (fun x v w ↦ ?_) f' f
   · simpa only [hB] using h
   -- Invariance: the factors `β (x', x)` cancel, and the mean is invariant under translation.
@@ -311,43 +329,9 @@ theorem integral_eq_mul_innerSL (hφ : IsClosed (φ.range : Set W)) (hℓ : IsLa
 
 end IsLatticeInvariant
 
-/-! ### Summability of the lattice coefficients -/
+/-! ### Lattice sums -/
 
-variable [LocallyCompactSpace W]
-
-/-- **Wiener's bound for a lattice**: for `φ` with finite preimages of compact sets and `u` in the
-model, the coefficients `⟨u, ϱ (φ γ) f⟩` are absolutely summable, with sum of norms at most
-`C · ‖f‖` for a constant `C` that depends only on `u`. -/
-theorem exists_summable_norm_innerSL_and_tsum_le (hφ : ∀ K, IsCompact K → (φ ⁻¹' K).Finite)
-    (u : ReproducingModel β μ e) :
-    ∃ C : ℝ, ∀ f : ReproducingModel β μ e,
-      Summable (fun γ ↦ ‖innerSL u (heisenbergRep (φ γ) f)‖) ∧
-        ∑' γ, ‖innerSL u (heisenbergRep (φ γ) f)‖ ≤ C * ‖f‖ := by
-  obtain ⟨B, hB, M, hM⟩ := exists_isCompact_tsum_enorm_le (μ₁ := μ) (innerSL u)
-    (u := vacuum) (by rw [vacuum_apply_zero]; exact one_ne_zero) (ContinuousAddMonoidHom.id W)
-    u.integrable id fun z x ↦ by
-      rw [innerSL_heisenbergRep_vacuum_right, RCLike.eNorm_conj]
-      rfl
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, (φ ⁻¹' B).encard = N :=
-    ⟨_, ((hφ B hB).cast_ncard_eq).symm⟩
-  refine ⟨N * M, fun f ↦ ?_⟩
-  have h := hM φ f
-  simp only [ContinuousAddMonoidHom.id_toFun, hN, eNorm_eq_nnNorm] at h
-  have hs : Summable fun γ ↦ ‖innerSL u (heisenbergRep (φ γ) f)‖₊ :=
-    ENNReal.tsum_coe_ne_top_iff_summable.1 (ne_top_of_le_ne_top
-      (ENNReal.mul_ne_top (ENNReal.mul_ne_top (by simp) (by simp)) (by simp)) h)
-  refine ⟨NNReal.summable_coe.2 hs, ?_⟩
-  rw [← ENNReal.coe_tsum hs] at h
-  have h' := NNReal.coe_le_coe.2 (ENNReal.coe_le_coe.1 (h.trans_eq (by norm_cast)))
-  push_cast [NNReal.coe_tsum] at h'
-  exact h'
-
-/-- For `φ` with finite preimages of compact sets, the coefficients `⟨u, ϱ (φ γ) f⟩` are
-absolutely summable. -/
-theorem summable_norm_innerSL (hφ : ∀ K, IsCompact K → (φ ⁻¹' K).Finite)
-    (u f : ReproducingModel β μ e) :
-    Summable fun γ ↦ ‖innerSL u (heisenbergRep (φ γ) f)‖ :=
-  ((exists_summable_norm_innerSL_and_tsum_le hφ u).choose_spec f).1
+variable [LocallyCompactSpace W] [T2Space W]
 
 /-- The **lattice sum** of `u` in the model, for `φ` with finite preimages of compact sets: the
 bounded form `f ↦ Σ_γ ⟨u, ϱ (φ γ) f⟩`. It is invariant under the lattice when the lattice is
@@ -378,17 +362,17 @@ theorem latticeSum_apply (hφ : ∀ K, IsCompact K → (φ ⁻¹' K).Finite)
 `φ a` reindexes the series, the factors `β (φ γ) (φ a)` being `1`. -/
 theorem isLatticeInvariant_latticeSum (hφ : ∀ K, IsCompact K → (φ ⁻¹' K).Finite)
     (hβ : ∀ a b, β (φ a) (φ b) = 1) (u : ReproducingModel β μ e) :
-    IsLatticeInvariant φ (latticeSum hφ u) := fun a f ↦ by
+    IsLatticeInvariant φ (latticeSum hφ u) := isLatticeInvariant_iff.2 fun a f ↦ by
   simp only [latticeSum_apply, heisenbergRep.apply_apply, hβ, one_smul, ← map_add]
   exact (Equiv.addRight a).tsum_eq fun γ ↦ innerSL u (heisenbergRep (φ γ) f)
 
 /-! ### The summation formula -/
 
-variable [CompactSpace (W ⧸ φ.range)] {ν : Measure (W ⧸ φ.range)} [IsProbabilityMeasure ν]
-  [ν.IsAddRightInvariant]
+variable [CompactSpace (W ⧸ φ.range)] [BorelSpace (W ⧸ φ.range)] {ν : Measure (W ⧸ φ.range)}
+  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant]
 
-omit [LocallyCompactSpace W] [CompactSpace (W ⧸ φ.range)] [IsProbabilityMeasure ν]
-  [ν.IsAddRightInvariant] in
+omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)] [BorelSpace (W ⧸ φ.range)]
+  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] in
 /-- The mean of `ℓ (ϱ x f) · conj (ℓ (ϱ x f))` is the mean of `‖ℓ (ϱ x f)‖²`, as a complex
 number. -/
 theorem integral_mul_conj_self (ℓ : ReproducingModel β μ e →L[ℂ] ℂ) (f : ReproducingModel β μ e) :
@@ -409,7 +393,6 @@ theorem hasSum_mul_innerSL (hφ : β.IsSelfDualLattice φ) (hℓ : IsLatticeInva
     HasSum (fun γ ↦ (∫ q, ℓ (heisenbergRep (Quotient.out q) vacuum) *
         conj (ℓ' (heisenbergRep (Quotient.out q) vacuum)) ∂ν) * innerSL f' (heisenbergRep (φ γ) f))
       (ℓ f * conj (ℓ' f')) := by
-  have := hφ.isClosed_range
   -- Fourier inversion at `0` for `x ↦ ℓ (ϱ x f) · conj (ℓ' (ϱ x f'))`.
   have h := (hφ.characterFamily).hasSum_addChar_mul ν hφ.continuous_characterFamily_apply
     hφ.injective_characterFamily hφ.eq_zero_of_forall_characterFamily_eq_one
@@ -423,7 +406,7 @@ theorem hasSum_mul_innerSL (hφ : β.IsSelfDualLattice φ) (hℓ : IsLatticeInva
     rw [QuotientAddGroup.mk_zero] at h_val
     simpa [h_val] using h
   -- The coefficient at `γ` is the mean for the pair `ϱ (φ γ) f`, `f'`.
-  rw [← hℓ.integral_eq_mul_innerSL hφ.isClosed_range hℓ']
+  rw [← hℓ.integral_eq_mul_innerSL hℓ']
   refine integral_congr_ae (.of_forall fun q ↦ ?_)
   simp only [HeisenbergDatum.IsSelfDualLattice.coe_characterFamily_apply, map_neg, β.neg_apply,
     heisenbergRep.apply_apply, map_smul, smul_eq_mul, hℓ.apply_heisenbergRep_add]
@@ -442,7 +425,9 @@ theorem isThetaFunctional_smul (hφ : β.IsSelfDualLattice φ) (hℓ : IsLattice
       have h' : (‖ℓ f‖ : ℂ) ^ 2 = 0 := by simpa [Complex.mul_conj', eq_comm] using h
       simpa using h'
   have hm_pos := (integral_nonneg fun _ ↦ by positivity).lt_of_ne' hm
-  refine { isLatticeInvariant := fun γ v ↦ by simp [hℓ γ v], integral_norm_sq_eq_one := ?_ }
+  refine
+    { isLatticeInvariant := isLatticeInvariant_iff.2 fun γ v ↦ by simp [hℓ.apply_heisenbergRep],
+      integral_norm_sq_eq_one := ?_ }
   simp only [_root_.smul_apply, smul_eq_mul, norm_mul, mul_pow, norm_inv,
     Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _), inv_pow,
     Real.sq_sqrt hm_pos.le, integral_const_mul]
@@ -454,7 +439,6 @@ end IsLatticeInvariant
 and a right-invariant probability measure `ν` on `W / φ(I)`, there is a theta functional. -/
 theorem exists_isThetaFunctional (hφ : β.IsSelfDualLattice φ) :
     ∃ θ : ReproducingModel β μ e →L[ℂ] ℂ, IsThetaFunctional φ ν θ := by
-  have := hφ.isClosed_range
   -- Some lattice sum `f ↦ Σ_γ ⟨ϱ x e, ϱ (φ γ) f⟩` is nonzero: otherwise its value at `ϱ x e`,
   -- a Fourier series in `x` with constant term `e 0 = 1`, would vanish identically.
   obtain ⟨x, hx⟩ : ∃ x : W, latticeSum hφ.finite_preimage (heisenbergRep x vacuum) ≠ 0 := by
@@ -487,16 +471,16 @@ namespace IsThetaFunctional
 
 variable {ℓ θ : ReproducingModel β μ e →L[ℂ] ℂ}
 
-omit [LocallyCompactSpace W] [CompactSpace (W ⧸ φ.range)] [IsProbabilityMeasure ν]
-  [ν.IsAddRightInvariant] in
+omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)] [BorelSpace (W ⧸ φ.range)]
+  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] in
 /-- For a theta functional `θ`, the mean of `θ (ϱ x e) · conj (θ (ϱ x e))` is `1`. -/
 theorem integral_mul_conj_eq_one (hθ : IsThetaFunctional φ ν θ) :
     ∫ q, θ (heisenbergRep (Quotient.out q) vacuum) *
       conj (θ (heisenbergRep (Quotient.out q) vacuum)) ∂ν = 1 := by
   rw [integral_mul_conj_self, hθ.integral_norm_sq_eq_one, Complex.ofReal_one]
 
-omit [LocallyCompactSpace W] [CompactSpace (W ⧸ φ.range)] [IsProbabilityMeasure ν]
-  [ν.IsAddRightInvariant] in
+omit [LocallyCompactSpace W] [T2Space W] [CompactSpace (W ⧸ φ.range)] [BorelSpace (W ⧸ φ.range)]
+  [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] in
 /-- A theta functional is nonzero. -/
 theorem ne_zero (hθ : IsThetaFunctional φ ν θ) : θ ≠ 0 := by
   rintro rfl
@@ -526,29 +510,28 @@ theorem eq_smul (hφ : β.IsSelfDualLattice φ) (hθ : IsThetaFunctional φ ν �
   rw [_root_.smul_apply, smul_eq_mul]
   exact mul_right_cancel₀ ((map_ne_zero _).2 hu) (h.trans (mul_assoc ..).symm)
 
-omit [IsProbabilityMeasure ν] in
-/-- For a closed lattice `φ(I)`, a finite right-invariant measure `ν` and a theta functional `θ`,
-`⟨f, f'⟩` is the mean of `θ (ϱ x f') · conj (θ (ϱ x f))`. -/
-theorem innerSL_eq_integral [IsFiniteMeasure ν] (hφ : IsClosed (φ.range : Set W))
-    (hθ : IsThetaFunctional φ ν θ) (f f' : ReproducingModel β μ e) :
+omit [T2Space W] [CompactSpace (W ⧸ φ.range)] [IsProbabilityMeasure ν] in
+/-- For a finite right-invariant measure `ν` on `W / φ(I)` and a theta functional `θ`, `⟨f, f'⟩` is
+the mean of `θ (ϱ x f') · conj (θ (ϱ x f))`. -/
+theorem innerSL_eq_integral [IsFiniteMeasure ν] (hθ : IsThetaFunctional φ ν θ)
+    (f f' : ReproducingModel β μ e) :
     innerSL f f' = ∫ q, θ (heisenbergRep (Quotient.out q) f') *
       conj (θ (heisenbergRep (Quotient.out q) f)) ∂ν := by
-  rw [hθ.isLatticeInvariant.integral_eq_mul_innerSL hφ hθ.isLatticeInvariant,
+  rw [hθ.isLatticeInvariant.integral_eq_mul_innerSL hθ.isLatticeInvariant,
     hθ.integral_mul_conj_eq_one, one_mul]
 
-omit [IsProbabilityMeasure ν] in
-/-- **Theta functions determine vectors**: for a closed lattice `φ(I)`, a finite right-invariant
-measure `ν` and a theta functional `θ`, a vector `f` of the model is determined by its theta
-function `x ↦ θ (ϱ x f)`. -/
-theorem injective_apply_heisenbergRep [IsFiniteMeasure ν] (hφ : IsClosed (φ.range : Set W))
-    (hθ : IsThetaFunctional φ ν θ) :
+omit [T2Space W] [CompactSpace (W ⧸ φ.range)] [IsProbabilityMeasure ν] in
+/-- **Theta functions determine vectors**: for a finite right-invariant measure `ν` on `W / φ(I)`
+and a theta functional `θ`, a vector `f` of the model is determined by its theta function
+`x ↦ θ (ϱ x f)`. -/
+theorem injective_apply_heisenbergRep [IsFiniteMeasure ν] (hθ : IsThetaFunctional φ ν θ) :
     Function.Injective fun (f : ReproducingModel β μ e) (x : W) ↦ θ (heisenbergRep x f) := by
   intro f₁ f₂ h
   rw [← sub_eq_zero]
   refine eq_zero_of_innerSL_self ?_
   have h_zero (x : W) : θ (heisenbergRep x (f₁ - f₂)) = 0 := by
     simp [congr_fun h x]
-  rw [hθ.innerSL_eq_integral hφ]
+  rw [hθ.innerSL_eq_integral]
   simp only [h_zero, zero_mul, integral_zero]
 
 end IsThetaFunctional

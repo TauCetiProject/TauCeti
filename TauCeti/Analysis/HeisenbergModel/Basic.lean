@@ -167,7 +167,7 @@ theorem mul_mul_conj_mul (a b : ℂ) : β x y * a * conj (β x y * b) = a * conj
 /-- The phase `β x y` cancels against its conjugate:
 `conj (β x y · a) · (β x y · b) = conj a · b`. -/
 theorem conj_mul_mul_mul (a b : ℂ) : conj (β x y * a) * (β x y * b) = conj a * b := by
-  rw [map_mul, conj_apply, mul_mul_mul_comm, apply_mul_apply_swap, one_mul]
+  rw [mul_comm, mul_mul_conj_mul, mul_comm]
 
 /-- The product `β₁ ⊠ β₂ ((x₁, x₂), (y₁, y₂)) = β₁ x₁ y₁ * β₂ x₂ y₂` of two Heisenberg data, a
 Heisenberg datum on `W₁ × W₂`. -/
