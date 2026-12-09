@@ -102,7 +102,7 @@ theorem moduleInvertible_of_ne_bot (I : Ideal R) [Module.Projective R I]
     (hI : I ≠ ⊥) : Module.Invertible R I := by
   have : Module.Projective R (I : FractionalIdeal R⁰ (FractionRing R)) :=
     .of_equiv (FractionalIdeal.coeIdealEquiv I).symm
-  exact Ideal.moduleInvertible_of_isUnit_fractionalIdeal I
+  exact Ideal.moduleInvertible_of_isUnit_fractionalIdeal (S := R⁰) (P := FractionRing R) I
     (FractionalIdeal.isUnit_of_projective (FractionalIdeal.coeIdeal_ne_zero.mpr hI))
 
 end Ideal
