@@ -21,9 +21,7 @@ lines underlying a Gelfand–Tsetlin basis; choosing vectors and their normaliza
 data.
 
 The intertwining spaces into and out of the restriction both have dimension one for an
-interlacing weight and zero otherwise. Consequently every nonzero intertwiner from `V_μ` into
-the restriction has the same image, and every nonzero intertwiner in the reverse direction
-has the same kernel.
+interlacing weight and zero otherwise.
 
 ## References
 
