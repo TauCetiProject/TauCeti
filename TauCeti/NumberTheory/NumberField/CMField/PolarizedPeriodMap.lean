@@ -103,6 +103,7 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `E_B (a, β₁ u) ≡ -⌊#T / 2⌋ E_B (a, u)` modulo `ℤ`.
 * `TauCeti.PolarizedPeriodMap.semichar_appellHumbertData_apply`:
   `χ_D (l) = exp (πi E_B (β₁ l, l))`.
+* `TauCeti.PolarizedPeriodMap.isAmpleType_appellHumbertData`: `(B, χ_D)` is of ample type.
 * `TauCeti.PolarizedPeriodMap.finrank_thetaSpace_appellHumbertData_lagrangian`: the theta
   functions of `(B, χ_D)` for `Λ_Λ` form a line.
 
@@ -423,6 +424,22 @@ theorem natCard_nsmul_mem_periodLattice {u : V} (hu : u ∈ x.latticeOver S) :
   rw [← AddSubgroup.relIndex_bot_left, ← x.relIndex_latticeOver]
   exact AddSubgroup.nsmul_relIndex_mem _ hu
 
+variable (x) in
+/-- `u ∈ Λ_Λ` whenever `r u ∈ Λ_0`, as `Λ` contains the classes killed by `r`. -/
+theorem mem_latticeOver_lagrangian_of_nsmul_mem {u : V}
+    (hu : D.paddedNorm • u ∈ x.periodLattice) : u ∈ x.latticeOver D.lagrangian := by
+  obtain ⟨y, hy, hyu⟩ := mem_latticeOver.mp hu
+  have hr : D.paddedNorm ≠ 0 := by linarith [D.three_le_paddedNorm]
+  -- `r u = Q y` with `[y]_g = 0`, so `u = Q (r⁻¹ y)` and `r [r⁻¹ y]_g = 0`
+  have hry : D.paddedNorm • ((D.paddedNorm : E)⁻¹ • y) = y := by
+    rw [← Nat.cast_smul_eq_nsmul E, smul_inv_smul₀ (Nat.cast_ne_zero.mpr hr)]
+  refine mem_latticeOver.mpr ⟨(D.paddedNorm : E)⁻¹ • y,
+    D.mem_lagrangian_of_nsmul_eq_zero _ ?_, ?_⟩
+  · rw [← map_nsmul, hry]
+    exact AddSubgroup.mem_bot.mp hy
+  · refine smul_right_injective V (Nat.cast_ne_zero.mpr hr : (D.paddedNorm : ℝ) ≠ 0) ?_
+    simp only [Nat.cast_smul_eq_nsmul, ← map_nsmul, hry, hyu]
+
 /-! ### Multiplication by elements of `E` -/
 
 variable (x) in
@@ -620,11 +637,29 @@ theorem isPositive_appellHumbertData : (x.appellHumbertData L hL).IsPositive := 
   rw [AppellHumbertData.isPositive_iff_hasPositiveRiemannForm, form_appellHumbertData]
   exact x.hasPositiveRiemannForm
 
+/-- `(B, χ_D)` is of ample type: it is positive and `χ_D² = 1`. -/
+theorem isAmpleType_appellHumbertData : (x.appellHumbertData L hL).IsAmpleType :=
+  ⟨x.isPositive_appellHumbertData hL, isOfFinOrder_iff_pow_eq_one.mpr
+    ⟨2, two_pos, funext (x.semichar_appellHumbertData_apply_sq_eq_one hL)⟩⟩
+
 /-- The restriction of `(B, χ_D)` for `L` to a subgroup `K ⊆ L` is `(B, χ_D)` for `K`. -/
 @[simp]
 theorem restrict_appellHumbertData (h : K ≤ L) :
     (x.appellHumbertData L hL).restrict h = x.appellHumbertData K (h.trans hL) :=
   AppellHumbertData.restrict_ofCanonicalSemichar ..
+
+/-- A theta function of `(B, χ_D)` for `L` is a theta function of `(B, χ_D)` for every subgroup
+`K ⊆ L`. -/
+theorem thetaSpace_appellHumbertData_le (h : K ≤ L) :
+    (x.appellHumbertData L hL).thetaSpace ≤ (x.appellHumbertData K (h.trans hL)).thetaSpace := by
+  rw [← x.restrict_appellHumbertData hL h]
+  exact AppellHumbertData.thetaSpace_le_thetaSpace_restrict _ _
+
+/-- The normalised translations of `(B, χ_D)` do not depend on the subgroup `L`. -/
+theorem normalizedTranslate_appellHumbertData_of_le (h : K ≤ L) (b : V →L[ℂ] V) (a : V) :
+    (x.appellHumbertData K (h.trans hL)).normalizedTranslate b a =
+      (x.appellHumbertData L hL).normalizedTranslate b a := by
+  rw [← x.restrict_appellHumbertData hL h, AppellHumbertData.normalizedTranslate_restrict]
 
 variable (x) in
 /-- **The theta functions of `(B, χ_D)` for `Λ_Λ` form a line**, as `Λ_Λ` is a full lattice that is
