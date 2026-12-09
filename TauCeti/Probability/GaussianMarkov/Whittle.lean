@@ -34,7 +34,7 @@ and solves it: for `κ ≠ 0`, the only solution is the measure with the Whittle
 
 * `TauCeti.Probability.isWhittleSpectral_iff`: for `κ ≠ 0`, a measure solves Whittle's equation
   in spectral form if and only if it is the measure with density `whittleDensity d ν κ`.
-* `TauCeti.Probability.IsWhittleSpectral.eq`: for `κ ≠ 0`, the solution is unique.
+* `TauCeti.Probability.IsWhittleSpectral.unique`: for `κ ≠ 0`, the solution is unique.
 
 The exponential solutions `x ↦ exp (κ ⟪e, x⟫)` of `(κ² - Δ) u = 0`, which show that the equation
 itself has nonstationary solutions, are `TauCeti.helmholtz_exp_inner`.
@@ -141,7 +141,7 @@ theorem isWhittleSpectral_iff (hκ : κ ≠ 0) (F : Measure (EuclideanSpace ℝ 
     withDensity_smul _ (by fun_prop)]
 
 /-- For `κ ≠ 0`, Whittle's equation in spectral form has at most one solution. -/
-theorem IsWhittleSpectral.eq (hκ : κ ≠ 0) {F G : Measure (EuclideanSpace ℝ (Fin d))}
+theorem IsWhittleSpectral.unique (hκ : κ ≠ 0) {F G : Measure (EuclideanSpace ℝ (Fin d))}
     (hF : IsWhittleSpectral d ν κ F) (hG : IsWhittleSpectral d ν κ G) : F = G := by
   rw [(isWhittleSpectral_iff hκ F).1 hF, (isWhittleSpectral_iff hκ G).1 hG]
 
