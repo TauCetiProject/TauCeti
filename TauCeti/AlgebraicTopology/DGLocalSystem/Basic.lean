@@ -44,7 +44,6 @@ space do not depend on the chosen basepoints
 * `TauCeti.DGLocalSystem B b R`: DG local systems on `(B, b)`.
 * `TauCeti.DGLocalSystem.pullback R f hf`: the pullback along a based map.
 * `TauCeti.DGLocalSystem.pullbackId`, `TauCeti.DGLocalSystem.pullbackComp`: its functoriality.
-* `TauCeti.DGLocalSystem.pullback_congr`: equal maps have equal pullbacks.
 * `TauCeti.DGLocalSystem.pullbackCompOfEq`: the pullback along a map equal to a composite is the
   composite of the pullbacks.
 * `TauCeti.DGLocalSystemFamily β R`: DG local systems on a space with chosen basepoints.
@@ -127,12 +126,6 @@ scalars along `C_*(Ωf) : C_*(Ω_b B) → C_*(Ω_{b'} B')`. -/
 abbrev pullback (f : C(B, B')) (hf : f b = b') :
     DGLocalSystem.{uM} B' b' R ⥤ DGLocalSystem.{uM} B b R :=
   DGRightModuleCat.restrictScalars (loopChainMap R f hf)
-
-/-- The pullbacks along equal based maps are equal, whatever the proofs that they are based. -/
-theorem pullback_congr {f f' : C(B, B')} (h : f = f') (hf : f b = b') (hf' : f' b = b') :
-    pullback.{uM} R f hf = pullback R f' hf' := by
-  subst h
-  rfl
 
 /-- The pullback along the identity is isomorphic to the identity functor. -/
 def pullbackId : pullback.{uM} R (.id B) (ContinuousMap.id_apply b) ≅ 𝟭 _ :=

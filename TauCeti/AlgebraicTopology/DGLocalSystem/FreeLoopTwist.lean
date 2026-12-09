@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.DGLocalSystem.RankOne
 public import TauCeti.AlgebraicTopology.FundamentalGroup.FreeLoop
 public import TauCeti.Topology.PathSpace.Moore.Rotation
-import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
 /-!
 # The twist of a sign character family on the free loop space
@@ -264,11 +263,10 @@ def tensorPullbackMapConstMapIso (f : C(X, Y)) (x : X)
     Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _ (tensorPullbackIso (constMap X) (constMap_apply x) _) ≪≫
     (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight (DGLocalSystem.pullbackComp R (map f) (constMap X) (map_const f x)
-      (constMap_apply x)).symm _ ≪≫
-    eqToIso (by
-      rw [pullback_constMap_pullback_map,
-        DGLocalSystem.pullback_congr R (map_comp_constMap f) _ (constMap_apply (f x))]) ≪≫
+    Functor.isoWhiskerRight (DGLocalSystem.pullbackCompOfEq R (map f) (constMap X)
+      ((constMap Y).comp f) (map_const f x) (constMap_apply x) (constMap_apply (f x))
+      (map_comp_constMap f)).symm _ ≪≫
+    eqToIso (by rw [pullback_constMap_pullback_map]) ≪≫
     Functor.isoWhiskerRight (DGLocalSystem.pullbackComp R (constMap Y) f (constMap_apply (f x))
       rfl) _ ≪≫
     Functor.associator _ _ _ ≪≫
@@ -285,11 +283,10 @@ theorem tensorPullbackMapConstMapIso_hom_app (f : C(X, Y)) (x : X)
         (tensorPullbackIso (constMap X) (constMap_apply x) _).hom.app
           ((DGLocalSystem.pullback R (map f) (map_const f x)).obj 𝓕) ≫
         (pullback (constMap X) (constMap_apply x) (pullback (map f) (map_const f x) L)).tensor.map
-          ((DGLocalSystem.pullbackComp R (map f) (constMap X) (map_const f x)
-            (constMap_apply x)).inv.app 𝓕) ≫
-        eqToHom (by
-          rw [pullback_constMap_pullback_map,
-            DGLocalSystem.pullback_congr R (map_comp_constMap f) _ (constMap_apply (f x))]) ≫
+          ((DGLocalSystem.pullbackCompOfEq R (map f) (constMap X) ((constMap Y).comp f)
+            (map_const f x) (constMap_apply x) (constMap_apply (f x)) (map_comp_constMap f)).inv.app
+              𝓕) ≫
+        eqToHom (by rw [pullback_constMap_pullback_map]) ≫
         (pullback f rfl (pullback (constMap Y) (constMap_apply (f x)) L)).tensor.map
           ((DGLocalSystem.pullbackComp R (constMap Y) f (constMap_apply (f x)) rfl).hom.app 𝓕) ≫
         (tensorPullbackIso f rfl _).inv.app
@@ -309,12 +306,11 @@ theorem tensorPullbackMapConstMapIso_inv_app (f : C(X, Y)) (x : X)
           ((DGLocalSystem.pullback R (constMap Y) (constMap_apply (f x))).obj 𝓕) ≫
         (pullback f rfl (pullback (constMap Y) (constMap_apply (f x)) L)).tensor.map
           ((DGLocalSystem.pullbackComp R (constMap Y) f (constMap_apply (f x)) rfl).inv.app 𝓕) ≫
-        eqToHom (by
-          rw [pullback_constMap_pullback_map,
-            DGLocalSystem.pullback_congr R (map_comp_constMap f) _ (constMap_apply (f x))]) ≫
+        eqToHom (by rw [pullback_constMap_pullback_map]) ≫
         (pullback (constMap X) (constMap_apply x) (pullback (map f) (map_const f x) L)).tensor.map
-          ((DGLocalSystem.pullbackComp R (map f) (constMap X) (map_const f x)
-            (constMap_apply x)).hom.app 𝓕) ≫
+          ((DGLocalSystem.pullbackCompOfEq R (map f) (constMap X) ((constMap Y).comp f)
+            (map_const f x) (constMap_apply x) (constMap_apply (f x)) (map_comp_constMap f)).hom.app
+              𝓕) ≫
         (tensorPullbackIso (constMap X) (constMap_apply x) _).inv.app
           ((DGLocalSystem.pullback R (map f) (map_const f x)).obj 𝓕) ≫
         (DGLocalSystem.pullback R (constMap X) (constMap_apply x)).map
