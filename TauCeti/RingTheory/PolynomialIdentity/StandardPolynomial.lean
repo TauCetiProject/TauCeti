@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Column
 public import TauCeti.RingTheory.PolynomialIdentity.Basic
-import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.LinearAlgebra.ExteriorPower.Basic
 import Mathlib.LinearAlgebra.Matrix.StdBasis
 import TauCeti.Data.Fin.Basic
@@ -266,8 +265,7 @@ theorem map_lift_standardPolynomial_eq_zero {M : Type*} [AddCommGroup M] (t : A 
       mul_one]
   -- The `m + 1` signs `(-1) ^ j` alternate and `m + 1` is even, so they sum to zero.
   have hsign : ∑ j : Fin (m + 1), (-1 : ℤ) ^ (j : ℕ) = 0 := by
-    rw [Fin.sum_univ_eq_sum_range fun j => (-1 : ℤ) ^ j, neg_one_geom_sum]
-    simp [hn]
+    simp [Fin.sum_neg_one_pow, hn]
   simp only [map_zsmul, hw, Perm.sign_finRotatePowEquiv, Units.val_mul, Units.val_pow_eq_pow_val,
     Units.val_neg, Units.val_one, pow_mul, hm.neg_one_pow]
   rw [← Finset.sum_smul, ← Finset.mul_sum, hsign, mul_zero, zero_smul]
