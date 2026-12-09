@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place
 
 /-!
@@ -13,7 +14,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Place
 
 Let `K` be a number field with adele ring `𝔸_K` and let `V` be a `K`-vector space. For a finite
 place `v` of `K`, the projection `𝔸_K → K_v`, `a ↦ a_v`, is a continuous `K`-algebra homomorphism
-(`NumberField.AdeleRing.proj`, in `TauCeti.NumberTheory.NumberField.Global.Adeles.Place`).
+(`TauCeti.GlobalNumberFields.adeleRingProj`, in
+`TauCeti.NumberTheory.NumberField.Global.Adeles.Place`).
 Tensoring it with `V` gives the component map
 `V_𝔸 = 𝔸_K ⊗[K] V → K_v ⊗[K] V`, `x ↦ x_v` (`TauCeti.GlobalNumberFields.adeleTensorProj`). It
 is compatible with the `𝔸_K`-action, `(a • x)_v = a_v • x_v`, and in the coordinates of a basis `b`
@@ -44,9 +46,9 @@ variable {V : Type*} [AddCommGroup V] [Module K V]
 variable (K V) in
 /-- **The component at a finite place** of `V_𝔸 = 𝔸_K ⊗[K] V`: the `K`-linear map
 `V_𝔸 → K_v ⊗[K] V`, `x ↦ x_v`, obtained by tensoring the projection `𝔸_K → K_v`
-(`NumberField.AdeleRing.proj`) with `V`. -/
+(`adeleRingProj`) with `V`. -/
 def adeleTensorProj (v : HeightOneSpectrum (𝓞 K)) : 𝔸[K] ⊗[K] V →ₗ[K] v.adicCompletion K ⊗[K] V :=
-  (AdeleRing.proj K v).toAlgHom.toLinearMap.rTensor V
+  (adeleRingProj K v).toAlgHom.toLinearMap.rTensor V
 
 @[simp]
 theorem adeleTensorProj_tmul (v : HeightOneSpectrum (𝓞 K)) (a : 𝔸[K]) (x : V) :
@@ -58,9 +60,7 @@ theorem adeleTensorProj_tmul (v : HeightOneSpectrum (𝓞 K)) (a : 𝔸[K]) (x :
 @[simp]
 theorem adeleTensorProj_smul (v : HeightOneSpectrum (𝓞 K)) (a : 𝔸[K]) (x : 𝔸[K] ⊗[K] V) :
     adeleTensorProj K V v (a • x) = a.2 v • adeleTensorProj K V v x := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b x => simp [TensorProduct.smul_tmul', ← AdeleRing.proj_apply]
-  | add x y hx hy => simp [smul_add, hx, hy]
+  simp [adeleTensorProj, AlgHom.rTensor_toLinearMap_apply_smul]
 
 /-- **Coordinates of the component at `v`**: for a basis `b` of `V`, the coordinates of `x_v` in
 the basis `b_v` of `K_v ⊗[K] V` are the `v`-components of the coordinates of `x` in the basis
@@ -70,9 +70,8 @@ theorem repr_baseChange_adeleTensorProj {κ : Type*} (b : Basis κ K V)
     (v : HeightOneSpectrum (𝓞 K)) (x : 𝔸[K] ⊗[K] V) (i : κ) :
     (b.baseChange (v.adicCompletion K)).repr (adeleTensorProj K V v x) i =
       ((b.baseChange 𝔸[K]).repr x i).2 v := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a x => simp [Basis.baseChange_repr_tmul, ← AdeleRing.proj_apply]
-  | add x y hx hy => simp [hx, hy, ← AdeleRing.proj_apply]
+  rw [← adeleRingProj_apply, ← ContinuousAlgHom.coe_coe, ← AlgHom.toLinearMap_apply,
+    Basis.map_baseChange_repr, adeleTensorProj, LinearMap.rTensor_def]
 
 /-- **The component at `v` in coordinates**: for a basis `b` of `V`, `x_v` is the point of
 `K_v ⊗[K] V` whose `b_v`-coordinates are the `v`-components of the `b_𝔸`-coordinates of `x`. -/

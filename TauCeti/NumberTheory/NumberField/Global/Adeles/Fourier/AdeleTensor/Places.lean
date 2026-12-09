@@ -67,17 +67,17 @@ variable {V : Type*} [AddCommGroup V] [Module K V]
 
 /-- **Local factors at almost all places in coordinates**: if `f_v` is the indicator of the
 `𝒪_v`-span of the basis `c_v` of `K_v ⊗[K] V` for all but finitely many `v`, then `f_v` read in the
-coordinates of `c_v` is the indicator of `𝒪_v^ι` for all but finitely many `v`. -/
-theorem eventually_comp_equivFun_symm_eq_indicator {κ : Type*} [Finite κ] (c : Basis κ K V)
+coordinates of `c_v` is the indicator of `𝒪_v^κ` for all but finitely many `v`. -/
+private theorem eventually_comp_equivFun_symm_eq_indicator {κ : Type*} [Finite κ] (c : Basis κ K V)
     {f : ∀ v : HeightOneSpectrum (𝓞 K), v.adicCompletion K ⊗[K] V → ℂ}
     (hf : ∀ᶠ v in cofinite, f v = ((c.baseChange (v.adicCompletion K)).equivFun.symm ''
         univ.pi fun _ ↦ (v.adicCompletionIntegers K : Set (v.adicCompletion K))).indicator 1) :
     ∀ᶠ v in cofinite, f v ∘ (c.baseChange (v.adicCompletion K)).equivFun.symm =
       (univ.pi fun _ ↦ (v.adicCompletionIntegers K : Set (v.adicCompletion K))).indicator 1 := by
-  classical
   filter_upwards [hf] with v hv
   funext t
-  simp [hv, LinearEquiv.image_symm_eq_preimage, Set.indicator_apply]
+  rw [comp_apply, hv, indicator_image (c.baseChange (v.adicCompletion K)).equivFun.symm.injective,
+    Pi.one_comp]
 
 variable [FiniteDimensional K V] {B : LinearMap.BilinForm K V}
 
@@ -107,8 +107,8 @@ private theorem adicCompletionPiSelfDualFourier_comp_equivFun_symm_adeleTensorPr
   have h := congrFun (adicCompletionTensorSelfDualFourier_comp_equivFun_symm hB b v f)
     fun i ↦ ((b.baseChange 𝔸[K]).equivFun y i).2 v
   rw [comp_apply, ← adeleTensorProj_eq_equivFun_symm, Pi.smul_apply] at h
-  rw [h, Complex.real_smul, Complex.ofReal_inv]
-  field_simp [Complex.ofReal_ne_zero.2 hr]
+  rw [← Complex.real_smul]
+  exact ((eq_inv_smul_iff₀ hr).mp h).symm
 
 open scoped Classical in
 /-- **The intrinsic local transforms at `y_v` are almost all `1`**: for a nondegenerate `B`, a
