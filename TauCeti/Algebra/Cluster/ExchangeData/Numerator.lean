@@ -197,8 +197,8 @@ theorem latticeMutation_exchangeExponent_mutation_sub_eq {R : Type*} [CommSemiri
     ring
   · have hscale : ((d.polynomial k).degree : ℤ) * (d.dividedColumn k i)⁺ =
         (d.exchange.matrix i k)⁺ := by
-      rw [← d.mul_dividedColumn k i, posPart_def, posPart_def,
-        mul_max_of_nonneg _ _ (d.degree_pos_int k).le, mul_zero]
+      simpa only [exchangeExponent_apply_of_ne _ _ _ hi, Nat.sub_self, Nat.cast_zero,
+        zero_mul, add_zero] using d.exchangeExponent_degree_apply_of_ne k hi
     have hcol : (d.mutation c k).dividedColumn j i = d.dividedColumn j i +
         (d.exchange.matrix i k)⁺ * d.dividedColumn j (row k) := by
       simp [dividedColumn_mutation, hi, hj, posPart_eq_self.mpr h.le,

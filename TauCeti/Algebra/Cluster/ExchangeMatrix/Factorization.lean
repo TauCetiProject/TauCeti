@@ -167,6 +167,16 @@ theorem matrixMutationLeft_mul_apply {J : Type*} (A : Matrix I J ℤ) (i : I) (j
       by_cases hl : l = row k <;> simp [matrixMutationLeft_apply, hl, hi, Matrix.one_apply]
     simp [Matrix.mul_apply, hrow, add_mul, Finset.sum_add_distrib, ite_mul, hi, Matrix.one_apply]
 
+omit [DecidableEq K] [Fintype K] in
+/-- The left mutation factor is its own inverse, for every integer parameter. -/
+@[simp]
+theorem matrixMutationLeft_mul_self :
+    matrixMutationLeft row B k ε * matrixMutationLeft row B k ε = 1 := by
+  ext i j
+  rw [matrixMutationLeft_mul_apply]
+  by_cases hi : i = row k <;> by_cases hj : j = row k <;>
+    simp [matrixMutationLeft_apply, hi, hj, Matrix.one_apply, eq_comm]
+
 section Lattice
 
 omit [DecidableEq K] [Fintype K]
@@ -205,10 +215,8 @@ theorem latticeMutation_apply_row (a : I →₀ ℤ) :
 @[simp]
 theorem latticeMutation_apply_apply (a : I →₀ ℤ) :
     latticeMutation row B k ε (latticeMutation row B k ε a) = a := by
-  ext i
-  obtain rfl | hi := eq_or_ne i (row k)
-  · simp
-  · simp [latticeMutation_apply, hi, add_assoc]
+  rw [latticeMutation, ← Matrix.toLin_mul_apply, matrixMutationLeft_mul_self, Matrix.toLin_one,
+    LinearMap.id_apply]
 
 /-- The signed lattice map is an involution for every integer parameter. -/
 theorem latticeMutation_involutive : Function.Involutive (latticeMutation row B k ε) :=
@@ -229,16 +237,6 @@ theorem mul_matrixMutationRight_apply {J : Type*} (A : Matrix J K ℤ) (i : J) (
         (1 : Matrix K K ℤ) l j + if l = k then (ε * B (row k) j)⁺ else 0 := by
       by_cases hl : l = k <;> simp_all [Matrix.one_apply, eq_comm]
     simp [Matrix.mul_apply, hcol, mul_add, Finset.sum_add_distrib, mul_ite, hj, Matrix.one_apply]
-
-omit [DecidableEq K] [Fintype K] in
-/-- The left mutation factor is its own inverse, for every integer parameter. -/
-@[simp]
-theorem matrixMutationLeft_mul_self :
-    matrixMutationLeft row B k ε * matrixMutationLeft row B k ε = 1 := by
-  ext i j
-  rw [matrixMutationLeft_mul_apply]
-  by_cases hi : i = row k <;> by_cases hj : j = row k <;>
-    simp [matrixMutationLeft_apply, hi, hj, Matrix.one_apply, eq_comm]
 
 omit [DecidableEq I] [Fintype I] in
 /-- The right mutation factor is its own inverse, for every integer parameter. -/

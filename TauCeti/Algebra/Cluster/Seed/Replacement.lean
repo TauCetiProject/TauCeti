@@ -204,8 +204,6 @@ variable {R I K D : Type*} [CommRing R] [Fintype I] [DecidableEq I] [DecidableEq
   [DivisionRing D] [Algebra R D] {row : K ↪ I} {u : Rˣ}
   {p q : Seed (CoefficientSystem.trivial R) row u D} {k j : K}
 
-open BasedChart (pairLattice pairHalfspace mem_pairLattice mem_pairHalfspace)
-
 omit [DecidableEq K] in
 private theorem pairHalfspace_le_closure (p : Seed (CoefficientSystem.trivial R) row u D)
     (hj : j ≠ k) :
