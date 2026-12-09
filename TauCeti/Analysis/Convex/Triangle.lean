@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Hull
 import Mathlib.Analysis.Convex.Between
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.LinearAlgebra.Dimension.RankNullity
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Transversality from the edges of a triangle
@@ -86,12 +86,12 @@ theorem Submodule.exists_mem_segment_sub_mem_of_not_isCompl [FiniteDimensional K
       have hrange : range v = {a, b, c} := by
         ext u
         simp [v, or_comm, or_left_comm]
-      exact (congrArg (fun S : Set V => finrank K (vectorSpan K S) ≤ 2) hrange).mp
-        (finrank_vectorSpan_range_le K v (n := 2) (by decide))
-    have hnull := W.mkQ.finrank_map_add_finrank_inf_ker D
-    rw [hspan, finrank_top, Submodule.ker_mkQ] at hnull
-    exact hW ⟨disjoint_iff.mpr (inf_comm D W ▸ finrank_eq_zero.mp (by omega)),
-      codisjoint_iff.mpr ((W.map_mkQ_eq_top D).mp hspan)⟩
+      -- Expose the vertex set in the dimension bound and its submodule instances.
+      change finrank K (vectorSpan K ({a, b, c} : Set V)) ≤ 2
+      rw [← hrange]
+      exact finrank_vectorSpan_range_le K v (n := 2) (by decide)
+    exact hW (Submodule.isCompl_of_codisjoint_of_finrank_le (S := D)
+      (codisjoint_iff.mpr ((W.map_mkQ_eq_top D).mp hspan)) (by omega))
   have hp' : f p ∈ convexHull K ({f a, f b, f c} : Set (V ⧸ W)) := by
     simpa only [f.image_convexHull, image_insert_eq, image_singleton] using
       (mem_image_of_mem f hp)

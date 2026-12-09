@@ -18,8 +18,7 @@ Near a relative interior point of a joint contained in a wall, a filled triangle
 admissible edges that meets the joint spans a complementary plane. A nontransverse
 plane would force a boundary encounter with the joint. On a sufficiently small ball
 the filled triangle therefore meets the codimension-two skeleton at one relative
-interior point and meets only cells incident to the joint. This recognizes the local
-triangular meridians that occur in a polygonal filling.
+interior point and meets only cells incident to the joint.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Star.lean` in
 [Mei](https://github.com/yuma-mizuno-lean/Mei) at commit
@@ -81,9 +80,10 @@ theorem isCompl_of_admissible_triangle_inter_joint (hJ : J ∈ C.joints)
   · exact havoid f hz
   · exact havoid g hz
 
-/-- A ball at a relative interior point of a joint contained in a wall recognizes local
-meridians. Every admissible triangle in that ball that meets the joint has complementary
-direction and meets the skeleton only at a relative interior point of the joint. -/
+/-- Around a relative interior point of a joint `J` contained in a wall, there is a ball
+such that every cell meeting it contains `J`. Every filled triangle in that ball with
+admissible edges that meets `J` spans a plane complementary to the direction of `J` and
+meets the codimension-two skeleton in exactly one relative interior point of `J`. -/
 theorem exists_ball_admissible_triangle_inter_joint (hJ : J ∈ C.joints)
     {P : C.walls} (hJP : J ⊆ (P : Set V)) {x : V} (hx : x ∈ intrinsicInterior ℝ J) :
     ∃ r > 0, (∀ Q ∈ C.cells, (Metric.ball x r ∩ Q).Nonempty → J ⊆ Q) ∧
