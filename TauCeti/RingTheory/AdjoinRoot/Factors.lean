@@ -108,7 +108,7 @@ noncomputable def equivPiFactors (hf : f ≠ 0) (hsq : Squarefree f) :
 @[simp]
 lemma equivPiFactors_mk (hf : f ≠ 0) (hsq : Squarefree f) (q : K[X]) (p : f.Factors) :
     equivPiFactors hf hsq (mk f q) p = mk (p : K[X]) q := by
-  letI : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
+  let : Fintype f.Factors := @Fintype.ofFinite _ (Factors.finite hf)
   exact equivPiOfPairwiseCoprime_mk (fun _ _ h ↦ Factors.isCoprime h)
     (Factors.associated_prod hsq).symm q p
 
