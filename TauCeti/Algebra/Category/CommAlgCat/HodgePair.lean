@@ -309,6 +309,7 @@ theorem exteriorAddCommGrp_map_scaleEnd_app (t : k) (X : HodgePair.{u} k)
 theorem scaleEnd_one : scaleEnd (1 : k) = 𝟙 (𝟭 (HodgePair.{u} k)) := by
   ext X : 2
   refine hom_ext rfl fun i ↦ ?_
+  -- `simp` does not see through `(𝟭 _).obj X`, so the module component is rewritten directly.
   rw [scaleEnd_app_mod_apply, map_one, one_smul, NatTrans.id_app, id_mod_apply]
 
 /-- Scaling by `s * t` is scaling by `t`, then by `s`. -/
@@ -316,6 +317,7 @@ theorem scaleEnd_mul (s t : k) :
     scaleEnd (s * t) = scaleEnd t ≫ (scaleEnd s : 𝟭 (HodgePair.{u} k) ⟶ _) := by
   ext X : 2
   refine hom_ext (by simp) fun i ↦ ?_
+  -- `simp` does not see through `(𝟭 _).obj X`, so the module component is rewritten directly.
   rw [NatTrans.comp_app, comp_mod_apply, scaleEnd_app_mod_apply, scaleEnd_app_mod_apply,
     scaleEnd_app_mod_apply, map_mul, mul_smul]
 

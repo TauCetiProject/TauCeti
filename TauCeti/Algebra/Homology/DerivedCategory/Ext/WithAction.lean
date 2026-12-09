@@ -115,15 +115,24 @@ lemma precompLinearMap_mk₀_id {P : C} (n : ℕ) :
   apply (toExt ρ).injective
   rw [toExt_precompLinearMap, mk₀_id_comp, LinearMap.id_apply]
 
-/-- Precomposition reverses composition: precomposing with `f ≫ g` is precomposing with `g`,
-then with `f`. -/
+/-- Precomposition reverses composition: precomposing with `α.comp β` is precomposing with `β`,
+then with `α`. -/
+lemma precompLinearMap_comp {P P' P'' : C} {a b c : ℕ} (α : Ext P P' a) (β : Ext P' P'' b)
+    (h : a + b = c) {n n' n'' : ℕ} (h₁ : b + n = n') (h₂ : a + n' = n'') (h₃ : c + n = n'') :
+    precompLinearMap ρ (α.comp β h) h₃ =
+      (precompLinearMap ρ α h₂).comp (precompLinearMap ρ β h₁) := by
+  ext x
+  apply (toExt ρ).injective
+  rw [LinearMap.comp_apply, toExt_precompLinearMap, toExt_precompLinearMap, toExt_precompLinearMap]
+  exact comp_assoc α β (toExt ρ x) h h₁ (by omega)
+
+/-- Precomposing with `f ≫ g` is precomposing with `g`, then with `f`. -/
 lemma precompLinearMap_mk₀_comp {P P' P'' : C} (f : P ⟶ P') (g : P' ⟶ P'') (n : ℕ) :
     precompLinearMap ρ (mk₀ (f ≫ g)) (zero_add n) =
       (precompLinearMap ρ (mk₀ f) (zero_add n)).comp
         (precompLinearMap ρ (mk₀ g) (zero_add n)) := by
-  ext x
-  apply (toExt ρ).injective
-  simp [mk₀_comp_mk₀_assoc]
+  rw [← mk₀_comp_mk₀]
+  exact precompLinearMap_comp ρ _ _ _ _ _ _
 
 /-- Precomposition with an isomorphism, as an `A`-linear equivalence. -/
 noncomputable def precompLinearEquiv {P P' : C} (e : P ≅ P') (n : ℕ) :

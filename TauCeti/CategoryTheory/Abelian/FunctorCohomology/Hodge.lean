@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import TauCeti.Algebra.Category.CommAlgCat.HodgePair
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction
@@ -32,18 +31,23 @@ made here.
 ## Main definitions
 
 * `CategoryTheory.Functor.HodgeCohomology N q`: the Hodge cohomology `H^q_Hdg(N)`, a `k`-module.
-* `CategoryTheory.Functor.HodgeCohomology.pullback α q`: the `k`-linear pull-back
+* `CategoryTheory.NatTrans.hodgeCohomologyPullback α q`: the `k`-linear pull-back
   `H^q_Hdg(N) → H^q_Hdg(N')` along a natural transformation `α : N' ⟶ N`.
-* `CategoryTheory.Functor.HodgeCohomology.scale t N q`: the scaling `s_t` of `H^q_Hdg(N)`, induced
+* `CategoryTheory.Functor.hodgeCohomologyScale N t q`: the scaling `s_t` of `H^q_Hdg(N)`, induced
   by the scaling `(a, m) ↦ (a, t • m)` of Hodge pairs (`TauCeti.CommAlgCat.HodgePair.scaleEnd`)
   on the square-zero extensions.
 
 ## Main results
 
-* `CategoryTheory.Functor.HodgeCohomology.pullback_comp`,
-  `CategoryTheory.Functor.HodgeCohomology.scale_mul`,
-  `CategoryTheory.Functor.HodgeCohomology.pullback_comp_scale`: pull-backs are functorial, the
-  scalings form an action of the multiplicative monoid of `k`, and they commute with pull-backs.
+* `CategoryTheory.NatTrans.hodgeCohomologyPullback_id`,
+  `CategoryTheory.NatTrans.hodgeCohomologyPullback_comp`: pull-back is the identity along `𝟙 N`
+  and reverses composition; `hodgeCohomologyPullback_add` and `hodgeCohomologyPullback_zero`
+  make it additive in the natural transformation.
+* `CategoryTheory.Functor.hodgeCohomologyScale_one`,
+  `CategoryTheory.Functor.hodgeCohomologyScale_mul`: scaling by `1` is the identity, and scaling
+  by `c * d` is scaling by `c`, then by `d`.
+* `CategoryTheory.NatTrans.hodgeCohomologyPullback_comp_hodgeCohomologyScale`: pull-backs commute
+  with the scalings.
 
 ## References
 
@@ -68,9 +72,11 @@ open CategoryTheory Abelian TauCeti.Abelian TauCeti.CommAlgCat
 
 universe t u
 
-namespace CategoryTheory.Functor
+namespace CategoryTheory
 
 variable {k : Type u} [CommRing k] [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})]
+
+namespace Functor
 
 /-- The *Hodge cohomology* `H^q_Hdg(N)` of a functor `N` from commutative `k`-algebras to abelian
 groups: the `Ext` group `Ext^q((A, A^ι) ↦ N(A ⊕ A^ι), (A, A^ι) ↦ ⋀_A A^ι)` in the category of
@@ -79,81 +85,102 @@ action of `k` on the exterior algebras. -/
 abbrev HodgeCohomology (N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (q : ℕ) : Type t :=
   ExtWithAction (HodgePair.exteriorAction (k := k)) (HodgePair.sqZeroExt ⋙ N) q
 
-namespace HodgeCohomology
-
-variable {N N' N'' : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}} {q : ℕ}
-
-/-! ### Pull-backs -/
-
-/-- The *pull-back* `H^q_Hdg(N) →ₗ[k] H^q_Hdg(N')` along a natural transformation `α : N' ⟶ N`:
-precomposition with `α` evaluated on the square-zero extensions. -/
-noncomputable def pullback (α : N' ⟶ N) (q : ℕ) :
-    N.HodgeCohomology.{t} q →ₗ[k] N'.HodgeCohomology.{t} q :=
-  ExtWithAction.precompLinearMap _ (Ext.mk₀ (whiskerLeft HodgePair.sqZeroExt α)) (zero_add q)
-
-/-- The pull-back is precomposition with `α` on the square-zero extensions. -/
-@[simp]
-lemma toExt_pullback (α : N' ⟶ N) (x : N.HodgeCohomology.{t} q) :
-    ExtWithAction.toExt _ (pullback α q x) =
-      (Ext.mk₀ (whiskerLeft HodgePair.sqZeroExt α)).comp (ExtWithAction.toExt _ x) (zero_add q) :=
-  ExtWithAction.toExt_precompLinearMap _ _ _ x
-
-/-- The pull-back along the identity is the identity. -/
-@[simp]
-lemma pullback_id (N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (q : ℕ) :
-    pullback.{t} (𝟙 N) q = LinearMap.id := by
-  rw [pullback, whiskerLeft_id', ExtWithAction.precompLinearMap_mk₀_id]
-
-/-- Pull-backs are contravariantly functorial. -/
-lemma pullback_comp (α : N'' ⟶ N') (β : N' ⟶ N) (q : ℕ) :
-    pullback.{t} (α ≫ β) q = (pullback α q).comp (pullback β q) := by
-  rw [pullback, whiskerLeft_comp, ExtWithAction.precompLinearMap_mk₀_comp, pullback, pullback]
-
-/-! ### Scaling -/
-
 /-- The *scaling* `s_c : H^q_Hdg(N) →ₗ[k] H^q_Hdg(N)` by `c : k`, induced by the natural
 endomorphism `(a, m) ↦ (a, c • m)` of the square-zero extensions, that is, by the scaling
 `TauCeti.CommAlgCat.HodgePair.scaleEnd c` of Hodge pairs. -/
-noncomputable def scale (c : k) (N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (q : ℕ) :
-    N.HodgeCohomology.{t} q →ₗ[k] N.HodgeCohomology.{t} q :=
+noncomputable def hodgeCohomologyScale (N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (c : k)
+    (q : ℕ) : N.HodgeCohomology.{t} q →ₗ[k] N.HodgeCohomology.{t} q :=
   ExtWithAction.precompLinearMap _
     (Ext.mk₀ (whiskerRight (HodgePair.scaleEnd c) (HodgePair.sqZeroExt ⋙ N))) (zero_add q)
 
+variable (N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) {q : ℕ}
+
 /-- The scaling is precomposition with the scaling of the square-zero extensions. -/
 @[simp]
-lemma toExt_scale (c : k) (x : N.HodgeCohomology.{t} q) :
-    ExtWithAction.toExt _ (scale c N q x) =
+lemma toExt_hodgeCohomologyScale (c : k) (x : N.HodgeCohomology.{t} q) :
+    ExtWithAction.toExt _ (N.hodgeCohomologyScale c q x) =
       (Ext.mk₀ (whiskerRight (HodgePair.scaleEnd c) (HodgePair.sqZeroExt ⋙ N))).comp
         (ExtWithAction.toExt _ x) (zero_add q) :=
   ExtWithAction.toExt_precompLinearMap _ _ _ x
 
 /-- Scaling by `1` is the identity. -/
 @[simp]
-lemma scale_one (N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (q : ℕ) :
-    scale.{t} 1 N q = LinearMap.id := by
-  rw [scale, HodgePair.scaleEnd_one, whiskerRight_id', ExtWithAction.precompLinearMap_mk₀_id]
+lemma hodgeCohomologyScale_one (q : ℕ) : N.hodgeCohomologyScale.{t} 1 q = LinearMap.id := by
+  simp [hodgeCohomologyScale]
 
-/-- The scalings form an action of the multiplicative monoid of `k`. -/
-lemma scale_mul (c d : k) (N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (q : ℕ) :
-    scale.{t} (c * d) N q = (scale d N q).comp (scale c N q) := by
-  rw [scale, HodgePair.scaleEnd_mul, whiskerRight_comp,
-    ExtWithAction.precompLinearMap_mk₀_comp, scale, scale]
+/-- Scaling by `c * d` is scaling by `c`, then by `d`. -/
+lemma hodgeCohomologyScale_mul (c d : k) (q : ℕ) :
+    N.hodgeCohomologyScale.{t} (c * d) q =
+      (N.hodgeCohomologyScale d q).comp (N.hodgeCohomologyScale c q) := by
+  simp [hodgeCohomologyScale, HodgePair.scaleEnd_mul, ExtWithAction.precompLinearMap_mk₀_comp]
+
+end Functor
+
+namespace NatTrans
+
+variable {N N' N'' : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}} {q : ℕ}
+
+/-- The *pull-back* `H^q_Hdg(N) →ₗ[k] H^q_Hdg(N')` along a natural transformation `α : N' ⟶ N`:
+precomposition with `α` evaluated on the square-zero extensions. -/
+noncomputable def hodgeCohomologyPullback (α : N' ⟶ N) (q : ℕ) :
+    N.HodgeCohomology.{t} q →ₗ[k] N'.HodgeCohomology.{t} q :=
+  ExtWithAction.precompLinearMap _ (Ext.mk₀ (Functor.whiskerLeft HodgePair.sqZeroExt α))
+    (zero_add q)
+
+/-- The pull-back is precomposition with `α` on the square-zero extensions. -/
+@[simp]
+lemma toExt_hodgeCohomologyPullback (α : N' ⟶ N) (x : N.HodgeCohomology.{t} q) :
+    ExtWithAction.toExt _ (hodgeCohomologyPullback α q x) =
+      (Ext.mk₀ (Functor.whiskerLeft HodgePair.sqZeroExt α)).comp (ExtWithAction.toExt _ x)
+        (zero_add q) :=
+  ExtWithAction.toExt_precompLinearMap _ _ _ x
+
+/-- The pull-back along the identity is the identity. -/
+@[simp]
+lemma hodgeCohomologyPullback_id (N : _root_.CommAlgCat.{u} k ⥤ AddCommGrpCat.{u}) (q : ℕ) :
+    hodgeCohomologyPullback.{t} (𝟙 N) q = LinearMap.id := by
+  simp [hodgeCohomologyPullback]
+
+/-- Pull-back reverses composition. -/
+lemma hodgeCohomologyPullback_comp (α : N'' ⟶ N') (β : N' ⟶ N) (q : ℕ) :
+    hodgeCohomologyPullback.{t} (α ≫ β) q =
+      (hodgeCohomologyPullback α q).comp (hodgeCohomologyPullback β q) := by
+  simp [hodgeCohomologyPullback, ExtWithAction.precompLinearMap_mk₀_comp]
+
+/-- Pull-back is additive in the natural transformation. -/
+@[simp]
+lemma hodgeCohomologyPullback_add (α β : N' ⟶ N) (q : ℕ) :
+    hodgeCohomologyPullback.{t} (α + β) q =
+      hodgeCohomologyPullback α q + hodgeCohomologyPullback β q := by
+  have h : Functor.whiskerLeft HodgePair.sqZeroExt (α + β) =
+      Functor.whiskerLeft HodgePair.sqZeroExt α + Functor.whiskerLeft HodgePair.sqZeroExt β := by
+    ext
+    simp
+  ext x
+  apply (ExtWithAction.toExt _).injective
+  simp [h, Ext.mk₀_add, Ext.add_comp]
+
+/-- Pull-back along the zero natural transformation is zero. -/
+@[simp]
+lemma hodgeCohomologyPullback_zero (q : ℕ) :
+    hodgeCohomologyPullback.{t} (0 : N' ⟶ N) q = 0 := by
+  have h : Functor.whiskerLeft HodgePair.sqZeroExt (0 : N' ⟶ N) = 0 := by
+    ext
+    simp
+  ext x
+  apply (ExtWithAction.toExt _).injective
+  simp [h, Ext.mk₀_zero, Ext.zero_comp]
 
 /-- Pull-backs commute with the scalings. -/
-lemma pullback_comp_scale (α : N' ⟶ N) (c : k) (q : ℕ) :
-    (pullback.{t} α q).comp (scale c N q) = (scale c N' q).comp (pullback α q) := by
-  rw [pullback, scale, scale, ← ExtWithAction.precompLinearMap_mk₀_comp,
-    ← ExtWithAction.precompLinearMap_mk₀_comp]
-  -- The two composites agree by naturality of `α` at the scalings of the square-zero extensions.
-  congr 2
-  ext X : 2
-  exact (α.naturality _).symm
+lemma hodgeCohomologyPullback_comp_hodgeCohomologyScale (α : N' ⟶ N) (c : k) (q : ℕ) :
+    (hodgeCohomologyPullback.{t} α q).comp (N.hodgeCohomologyScale c q) =
+      (N'.hodgeCohomologyScale c q).comp (hodgeCohomologyPullback α q) := by
+  rw [hodgeCohomologyPullback, Functor.hodgeCohomologyScale, Functor.hodgeCohomologyScale,
+    ← ExtWithAction.precompLinearMap_mk₀_comp, ← ExtWithAction.precompLinearMap_mk₀_comp]
+  exact congrArg (fun f ↦ ExtWithAction.precompLinearMap _ (Ext.mk₀ f) (zero_add q))
+    (Functor.whiskerLeft_comp_whiskerRight (HodgePair.scaleEnd c)
+      (Functor.whiskerLeft HodgePair.sqZeroExt α))
 
-/-- Pull-backs commute with the scalings, evaluated on a class. -/
-lemma pullback_scale (α : N' ⟶ N) (c : k) (x : N.HodgeCohomology.{t} q) :
-    pullback α q (scale c N q x) = scale c N' q (pullback α q x) :=
-  LinearMap.congr_fun (pullback_comp_scale α c q) x
+end NatTrans
 
-end HodgeCohomology
-
-end CategoryTheory.Functor
+end CategoryTheory
