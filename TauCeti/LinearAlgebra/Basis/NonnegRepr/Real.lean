@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Basic.Real.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import TauCeti.LinearAlgebra.Basis.NonnegRepr
 
 /-!
@@ -47,29 +46,6 @@ variable {ι κ V : Type*} [AddCommGroup V] [Module ℝ V]
 
 namespace Module.Basis
 
-/-- The coordinates, in the `ℤ`-basis `Basis.span` of the `ℤ`-span of a real basis `b`, of a
-vector of that span are its real coordinates in `b`. -/
-private theorem cast_repr_span [Finite ι] (b : Basis ι ℝ V)
-    (x : Submodule.span ℤ (Set.range b)) (k : ι) :
-    ((Basis.span (b.linearIndependent.restrict_scalars' ℤ)).repr x k : ℝ) = b.repr x k := by
-  have := Fintype.ofFinite ι
-  set bZ := Basis.span (b.linearIndependent.restrict_scalars' ℤ)
-  have hx : (x : V) = ∑ i, ((bZ.repr x i : ℤ) : ℝ) • b i := by
-    conv_lhs => rw [← bZ.sum_repr x]
-    simp only [Submodule.coe_sum, Submodule.coe_smul, bZ, Basis.coe_span_apply,
-      Int.cast_smul_eq_zsmul]
-  rw [hx, b.repr_sum_self]
-
-/-- A vector with integral coordinates in a real basis `c` lies in the `ℤ`-span of `c`. -/
-private theorem mem_span_int_of_repr_mem_range_intCast [Finite ι] (c : Basis ι ℝ V) {v : V}
-    (hc : ∀ k, c.repr v k ∈ Set.range Int.cast) : v ∈ Submodule.span ℤ (Set.range c) := by
-  have := Fintype.ofFinite ι
-  choose m hm using hc
-  rw [← c.sum_repr v]
-  refine Submodule.sum_mem _ fun k _ ↦ ?_
-  rw [← hm k, Int.cast_smul_eq_zsmul]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self k))
-
 /-- **Real bases with nonnegative integral coordinates in each other agree up to reindexing.** If
 every vector of the real basis `b` has nonnegative integral coordinates in the basis `b'`, and
 every vector of `b'` has nonnegative integral coordinates in `b`, then `b' (e k) = b k` for an
@@ -85,22 +61,19 @@ theorem exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast [Finite �
   have hspan : Submodule.span ℤ (Set.range b') = Submodule.span ℤ (Set.range b) :=
     le_antisymm
       (Submodule.span_le.2 (Set.range_subset_iff.2 fun l ↦
-        mem_span_int_of_repr_mem_range_intCast b (hi l)))
+        (b.mem_span_iff_repr_mem ℤ _).2 (by simpa [eq_intCast] using hi l)))
       (Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦
-        mem_span_int_of_repr_mem_range_intCast b' (hi' k)))
-  set bZ := Basis.span (b.linearIndependent.restrict_scalars' ℤ)
-  set bZ' := (Basis.span (b'.linearIndependent.restrict_scalars' ℤ)).map
-    (LinearEquiv.ofEq _ _ hspan)
+        (b'.mem_span_iff_repr_mem ℤ _).2 (by simpa [eq_intCast] using hi' k)))
+  set bZ := b.restrictScalars ℤ
+  set bZ' := (b'.restrictScalars ℤ).map (LinearEquiv.ofEq _ _ hspan)
   have hbZ' (l : κ) : (bZ' l : V) = b' l := by simp [bZ']
-  have hbZ (k : ι) : (bZ k : V) = b k := Basis.coe_span_apply _ k
+  have hbZ (k : ι) : (bZ k : V) = b k := b.restrictScalars_apply ℤ k
   -- The `ℤ`-coordinates are the real ones, hence nonnegative.
   have hrepr (l : κ) (k : ι) : (bZ.repr (bZ' l) k : ℝ) = b.repr (b' l) k := by
-    rw [cast_repr_span, hbZ']
+    simpa [hbZ'] using b.restrictScalars_repr_apply ℤ (bZ' l) k
   have hrepr' (k : ι) (l : κ) : (bZ'.repr (bZ k) l : ℝ) = b'.repr (b k) l := by
-    have h1 := cast_repr_span b' ((LinearEquiv.ofEq _ _ hspan).symm (bZ k)) l
-    simp only [bZ', Basis.map_repr, LinearEquiv.trans_apply] at h1 ⊢
-    rw [h1]
-    exact congrArg (fun v ↦ b'.repr v l) (hbZ k)
+    simpa [bZ', hbZ] using
+      b'.restrictScalars_repr_apply ℤ ((LinearEquiv.ofEq _ _ hspan).symm (bZ k)) l
   obtain ⟨e, he⟩ := exists_equiv_apply_eq_of_repr_nonneg bZ bZ'
     (fun l k ↦ by exact_mod_cast (hrepr l k).symm ▸ h l k)
     (fun k l ↦ by exact_mod_cast (hrepr' k l).symm ▸ h' k l)

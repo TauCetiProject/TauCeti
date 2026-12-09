@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Face
-import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
 import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Orbit
@@ -46,9 +45,9 @@ gives the symplectomorphism. The weights are pinned down by three properties of 
   (`TauCeti.SmoothTwoForm.HamiltonianTorusData.localCone_eq_of_convexHull_range_eventuallyEq`), so
   on `𝔤_x` every weight of either family is a nonnegative combination of the weights of the other.
 * **The lattice.** The action is effective, so an element of `K` is determined by its characters
-  (`TauCeti.eq_one_of_eventuallyEq_id`). Hence `ξ ∈ 𝔤_x` has `exp ξ = 1` exactly when every
-  `β_k(ξ)` lies in `2πℤ`, and the two families have the same integral points. The same argument
-  shows that each family separates the points of `𝔤_x`.
+  (`TauCeti.SmoothTwoForm.IsMomentMap.eq_of_forall_apply_eq`). Hence `ξ ∈ 𝔤_x` has `exp ξ = 1`
+  exactly when every `β_k(ξ)` lies in `2πℤ`, and the two families have the same integral points.
+  The same argument shows that each family separates the points of `𝔤_x`.
 * **The count.** At most `dim 𝔤_x` characters are nontrivial. The orbit tangent space, of dimension
   `n - dim 𝔤_x`, is isotropic and fixed by `K` because `G` is commutative, so it has no component
   along the planes of the nontrivial characters
@@ -111,6 +110,53 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
   [FaithfulSMul G M] {σ : SmoothTwoForm 𝓘(ℝ, E') M}
   {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} [T2Space G]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace G] [FiniteDimensional ℝ E']
+  [IsManifold 𝓘(ℝ, E') ∞ M] [T2Space M] [CompactSpace M] [PreconnectedSpace M] [FaithfulSMul G M]
+  [T2Space G] in
+/-- Let `L` identify `T_x M` with `ℂⁿ`, intertwining the differentials `dg_x`, `g ∈ G_x`, with the
+rotations by the characters `χₖ(g)`. Then `dg_x` rotates every plane of the preimage under `L` of
+the standard Darboux basis by the character `χₖ(g)`. -/
+private theorem tangentRepresentation_map_stdDarbouxBasis {x : M} {n : ℕ}
+    {χ : Fin n → MulAction.stabilizer G x →ₜ* Circle}
+    (hd : ∀ g ∈ MulAction.stabilizer G x,
+      MDifferentiableAt 𝓘(ℝ, E') 𝓘(ℝ, E') (fun y : M ↦ g • y) x)
+    (L : TangentSpace 𝓘(ℝ, E') x ≃L[ℝ] EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
+    (hequiv : ∀ (g : MulAction.stabilizer G x) v,
+      L (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun y : M ↦ (g : G) • y) x v) =
+        weightRotation (fun k ↦ Complex.arg (χ k g)) (L v))
+    (g : MulAction.stabilizer G x) (k : Fin n) :
+    let b := (stdDarbouxBasis n).map L.symm.toLinearEquiv
+    (tangentRepresentation hd g : E' →L[ℝ] E') (b (k, 0)) =
+        (χ k g : ℂ).re • b (k, 0) + (χ k g : ℂ).im • b (k, 1) ∧
+      (tangentRepresentation hd g : E' →L[ℝ] E') (b (k, 1)) =
+        -(χ k g : ℂ).im • b (k, 0) + (χ k g : ℂ).re • b (k, 1) := by
+  intro b
+  -- The differentials `dg_x` rotate the planes of `b` by the characters.
+  have hrot (i : Fin 2) :
+      L (tangentRepresentation hd g (b (k, i))) =
+        weightRotation (fun k ↦ Complex.arg (χ k g)) (stdDarbouxBasis n (k, i)) := by
+    rw [tangentRepresentation_apply, Basis.map_apply]
+    exact (hequiv g _).trans (by simp)
+  refine ⟨L.injective ?_, L.injective ?_⟩
+  · have key : L ((χ k g : ℂ).re • L.symm (stdDarbouxBasis n (k, 0)) +
+        (χ k g : ℂ).im • L.symm (stdDarbouxBasis n (k, 1))) =
+          (χ k g : ℂ).re • stdDarbouxBasis n (k, 0) +
+            (χ k g : ℂ).im • stdDarbouxBasis n (k, 1) := by
+      simp
+    refine (hrot 0).trans ?_
+    rw [(weightRotation_stdDarbouxBasis _ k).1, Complex.cos_arg (Circle.coe_ne_zero _),
+      Complex.sin_arg, Circle.norm_coe, div_one, div_one]
+    exact key.symm
+  · have key : L (-(χ k g : ℂ).im • L.symm (stdDarbouxBasis n (k, 0)) +
+        (χ k g : ℂ).re • L.symm (stdDarbouxBasis n (k, 1))) =
+          -(χ k g : ℂ).im • stdDarbouxBasis n (k, 0) +
+            (χ k g : ℂ).re • stdDarbouxBasis n (k, 1) := by
+      simp
+    refine (hrot 1).trans ?_
+    rw [(weightRotation_stdDarbouxBasis _ k).2, Complex.cos_arg (Circle.coe_ne_zero _),
+      Complex.sin_arg, Circle.norm_coe, div_one, div_one]
+    exact key.symm
+
 omit [I.Boundaryless] [CompactSpace G] [T2Space M] [FaithfulSMul G M] in
 /-- **At most `dim 𝔤_x` characters are nontrivial.** Let `L` identify `(T_x M, σ_x)`
 symplectically with `ℂⁿ`, intertwining the differentials `dg_x`, `g ∈ G_x`, with the rotations by
@@ -135,58 +181,10 @@ private theorem card_le_finrank_isotropy_of_continuousLinearEquiv
     (e := L.symm.toLinearEquiv) (SymplecticForm.isSymplectomorphism_iff.2 fun u w ↦ by
       rw [IsNondegenerate.symplecticFormAt_apply, hL]
       simp)
-  -- The differentials `dg_x` rotate its planes by the characters.
-  have hrot (g : MulAction.stabilizer G x) (k : Fin n) (i : Fin 2) :
-      L (tangentRepresentation hd g ((stdDarbouxBasis n).map L.symm.toLinearEquiv (k, i))) =
-        weightRotation (fun k ↦ Complex.arg (χ k g)) (stdDarbouxBasis n (k, i)) := by
-    rw [tangentRepresentation_apply, Basis.map_apply]
-    exact (hequiv g _).trans (by simp)
   refine h.toIsMomentMap.card_le_finrank_isotropy hσ hdim.le hd hb (χ := χ)
-    (fun g k ↦ ⟨L.injective ?_, L.injective ?_⟩) fun k hk ↦ ?_
-  · have key : L ((χ k g : ℂ).re • L.symm (stdDarbouxBasis n (k, 0)) +
-        (χ k g : ℂ).im • L.symm (stdDarbouxBasis n (k, 1))) =
-          (χ k g : ℂ).re • stdDarbouxBasis n (k, 0) +
-            (χ k g : ℂ).im • stdDarbouxBasis n (k, 1) := by
-      simp
-    refine (hrot g k 0).trans ?_
-    rw [(weightRotation_stdDarbouxBasis _ k).1, Complex.cos_arg (Circle.coe_ne_zero _),
-      Complex.sin_arg, Circle.norm_coe, div_one, div_one]
-    exact key.symm
-  · have key : L (-(χ k g : ℂ).im • L.symm (stdDarbouxBasis n (k, 0)) +
-        (χ k g : ℂ).re • L.symm (stdDarbouxBasis n (k, 1))) =
-          -(χ k g : ℂ).im • stdDarbouxBasis n (k, 0) +
-            (χ k g : ℂ).re • stdDarbouxBasis n (k, 1) := by
-      simp
-    refine (hrot g k 1).trans ?_
-    rw [(weightRotation_stdDarbouxBasis _ k).2, Complex.cos_arg (Circle.coe_ne_zero _),
-      Complex.sin_arg, Circle.norm_coe, div_one, div_one]
-    exact key.symm
-  · obtain ⟨g, hg⟩ := hs k hk
-    exact ⟨g, fun h' ↦ hg (Circle.ext (by simpa using h'))⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-include I in
-/-- **The characters of a weight chart determine the elements of `G_x`.** An element of `G_x`
-whose characters `χₖ` are all trivial acts as the identity on the source of the weight chart, a
-neighbourhood of `x`, so it is `1` because the action is effective
-(`TauCeti.eq_one_of_eventuallyEq_id`). -/
-private theorem eq_one_of_forall_apply_eq_one {n : ℕ} {x : M}
-    {χ : Fin n → MulAction.stabilizer G x →ₜ* Circle}
-    {chart : PartialDiffeomorph 𝓘(ℝ, E') 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
-      M (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) ∞} (hx : x ∈ chart.source)
-    (hequiv : ∀ g : MulAction.stabilizer G x, ∀ y ∈ chart.source, (g : G) • y ∈ chart.source ∧
-      chart ((g : G) • y) = weightRotation (fun k ↦ Complex.arg (χ k g)) (chart y))
-    (g : MulAction.stabilizer G x) (hg : ∀ k, χ k g = 1) : g = 1 := by
-  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have hrot : weightRotation (fun k ↦ Complex.arg (χ k g)) = ContinuousLinearMap.id ℝ _ :=
-    (weightRotation_eq_id_iff _).2 fun k ↦ ⟨0, by
-      rw [hg k, Circle.coe_one, Complex.arg_one, Int.cast_zero, zero_mul]⟩
-  have heq : (fun y : M ↦ (g : G) • y) =ᶠ[𝓝 x] id :=
-    eventually_of_mem (chart.open_source.mem_nhds hx) fun y hy ↦
-      chart.toPartialEquiv.injOn (hequiv g y hy).1 hy (by
-        rw [(hequiv g y hy).2, hrot, ContinuousLinearMap.id_apply]
-        rfl)
-  exact Subtype.ext (eq_one_of_eventuallyEq_id 𝓘(ℝ, E') I heq)
+    (tangentRepresentation_map_stdDarbouxBasis hd L hequiv) fun k hk ↦ ?_
+  obtain ⟨g, hg⟩ := hs k hk
+  exact ⟨g, fun h' ↦ hg (Circle.ext (by simpa using h'))⟩
 
 /-- The linear data of a weight chart of the stabilizer `G_x` at a point `x` of a symplectic toric
 manifold: its differential `L` at `x` identifies `(T_x M, σ_x)` symplectically with `ℂⁿ`,
@@ -253,7 +251,9 @@ private theorem exists_weightChart_linearData (h : σ.HamiltonianTorusData μ) (
       ContinuousLinearMap.mvfderiv_comp_apply _ hchart] at h1
     exact h1
   exact ⟨n, χ, β, L, hn, hχ, fun v w ↦ hform x hx v w, hequivL,
-    eq_one_of_forall_apply_eq_one (I := I) hx hequiv,
+    fun g hg ↦ IsMomentMap.eq_of_forall_apply_eq (I := I) (fun g _ ↦ hd g)
+      (tangentRepresentation_map_stdDarbouxBasis (fun g _ ↦ hd g) L hequivL) (g' := 1)
+      (by simpa using hg),
     card_le_finrank_isotropy_of_continuousLinearEquiv h hσ hdim L (fun v w ↦ hform x hx v w)
       hequivL, hcone⟩
 

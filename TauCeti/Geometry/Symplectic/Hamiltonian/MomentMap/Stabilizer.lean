@@ -63,6 +63,8 @@ This is the subtorus part of the face and isotropy dictionary of a symplectic to
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
+* `eq_of_forall_apply_eq`: under an effective action, elements of `G_x` with the same characters
+  in a weight decomposition of `T_x M` are equal.
 * `card_le_finrank_isotropy`: in a weight decomposition of `(T_x M, σ_x)` for `G_x`, at most
   `dim 𝔤_x` characters are nontrivial.
 * `exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer`: every element of `G_x` is `exp ξ`
@@ -116,7 +118,7 @@ include I in
 and effectively on a connected manifold, and let the differentials `dg_x` of the stabilizer of `x`
 rotate every plane `span(qⱼ, pⱼ)` of a basis of `T_x M` by a character `χⱼ`. Two elements of the
 stabilizer with the same characters are equal. -/
-private theorem eq_of_forall_apply_eq [FaithfulSMul G M] [SigmaCompactSpace M] {x : M}
+theorem eq_of_forall_apply_eq [FaithfulSMul G M] [SigmaCompactSpace M] {x : M}
     (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
     {n : ℕ} {b : Basis (Fin n × Fin 2) ℝ E'} {χ : Fin n → MulAction.stabilizer G x →ₜ* Circle}
     (hrot : ∀ g k, (tangentRepresentation hd g : E' →L[ℝ] E') (b (k, 0)) =
