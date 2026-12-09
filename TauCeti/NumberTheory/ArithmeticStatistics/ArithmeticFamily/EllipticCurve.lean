@@ -42,8 +42,6 @@ same counts at rescaled cutoffs.
 
 ## Main results
 
-* `WeierstrassCurve.isElliptic_baseChange_iff_of_isShortNF`: an integral short equation is
-  elliptic over a field of characteristic zero exactly when `4A³ + 27B² ≠ 0`.
 * `TauCeti.EllipticFamily.Carrier.toIsoClass_injective` and
   `TauCeti.EllipticFamily.Carrier.exists_toIsoClass_eq`: the carrier is in bijection with the
   `ℚ`-isomorphism classes of elliptic curves over `ℚ`.
@@ -66,15 +64,6 @@ same counts at rescaled cutoffs.
 -/
 
 public section
-
-/-- An integral short equation `y² = x³ + Ax + B` is elliptic over a field of characteristic zero
-exactly when `4A³ + 27B² ≠ 0`. -/
-theorem WeierstrassCurve.isElliptic_baseChange_iff_of_isShortNF {K : Type*} [Field K]
-    [CharZero K] (W : WeierstrassCurve ℤ) [W.IsShortNF] :
-    (W.baseChange K).IsElliptic ↔ 4 * W.a₄ ^ 3 + 27 * W.a₆ ^ 2 ≠ 0 := by
-  rw [isElliptic_iff, baseChange, map_Δ, Δ_of_isShortNF]
-  -- Cast the integral condition into `K`, so that both sides agree once the casts are pushed.
-  norm_num [← Int.cast_eq_zero (α := K)]
 
 namespace TauCeti
 

@@ -62,6 +62,9 @@ with `u = 1`, and this is the canonical representative of the pair.
   scalings are the only changes of variables between short equations
   (`WeierstrassCurve.variableChange_a₄_of_isShortNF`), so this is the whole coefficient freedom
   of a short equation.
+* `WeierstrassCurve.isElliptic_baseChange_iff_of_isShortNF`: an integral short equation is
+  elliptic over a field of characteristic zero exactly when `4A³ + 27B² ≠ 0`, the classical
+  condition that the discriminant `-16(4A³ + 27B²)` is nonzero.
 * `WeierstrassCurve.ofCInvariants_c₄`, `WeierstrassCurve.ofCInvariants_c₆` and
   `WeierstrassCurve.ofCInvariants_Δ`: its invariants are `c₄`, `c₆` and `(c₄³ - c₆²)/1728`.
 * `WeierstrassCurve.smul_ofCInvariants`: every Weierstrass equation is the
@@ -177,6 +180,15 @@ about an arbitrary `[W.IsShortNF]` reaches the explicit `y² = x³ + Ax + B` sha
     (⟨u, 0, 0, 0⟩ : VariableChange R) • shortCurve A B =
       shortCurve (u⁻¹ ^ 4 * A) (u⁻¹ ^ 6 * B) := by
   ext <;> simp [variableChange_def]
+
+/-- An integral short equation `y² = x³ + Ax + B` is elliptic over a field of characteristic zero
+exactly when `4A³ + 27B² ≠ 0`. -/
+theorem isElliptic_baseChange_iff_of_isShortNF {K : Type*} [Field K] [CharZero K]
+    (W : WeierstrassCurve ℤ) [W.IsShortNF] :
+    (W.baseChange K).IsElliptic ↔ 4 * W.a₄ ^ 3 + 27 * W.a₆ ^ 2 ≠ 0 := by
+  rw [isElliptic_iff, baseChange, map_Δ, Δ_of_isShortNF]
+  -- Cast the integral condition into `K`, so that both sides agree once the casts are pushed.
+  norm_num [← Int.cast_eq_zero (α := K)]
 
 section CInvariants
 
