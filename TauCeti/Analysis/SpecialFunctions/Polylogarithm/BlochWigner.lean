@@ -81,6 +81,8 @@ each by the sign of the permutation it induces (the sixfold symmetry).
 * `TauCeti.Polylog.blochWigner_one_sub_inv`, `TauCeti.Polylog.blochWigner_inv_one_sub`,
   `TauCeti.Polylog.blochWigner_div_sub_one`: the rest of the sixfold symmetry.
 * `TauCeti.Polylog.hasFDerivAt_blochWigner`: the real differential of `D` at `z ≠ 0, 1`.
+* `HasDerivAt.hasFDerivAt_blochWigner`, `HasDerivAt.blochWigner`: the chain rules for `D`
+  composed with a complex-differentiable map and along a curve, at values `≠ 0, 1`.
 * `TauCeti.Polylog.continuous_blochWigner`: `D` is continuous on `ℂ`.
 
 ## References
@@ -230,18 +232,34 @@ private lemma hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane {z : ℂ} (h₀ :
   field_simp
   ring
 
-/-- Differentiate `blochWigner` along a complex curve at a nonzero value with `1 - f a`
-off the logarithmic cut. -/
-theorem _root_.HasDerivAt.blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
-    (hf : HasDerivAt f d a) (hs : f a ≠ 0) (ht : 1 - f a ∈ Complex.slitPlane) :
+/-- Transfer a differential of `blochWigner` of the form `Im (c ·)` at `g x` to `D ∘ g` for
+a complex-differentiable `g`: the differential becomes `Im (c g'(x) ·)`. -/
+private lemma hasFDerivAt_comp_of_hasFDerivAt_blochWigner {g : ℂ → ℂ} {g' c x : ℂ}
+    (hD : HasFDerivAt blochWigner (Complex.imCLM.comp (c • ContinuousLinearMap.id ℝ ℂ)) (g x))
+    (hg : HasDerivAt g g' x) :
+    HasFDerivAt (fun w ↦ blochWigner (g w))
+      (Complex.imCLM.comp ((c * g') • ContinuousLinearMap.id ℝ ℂ)) x := by
+  refine (hD.comp x (hg.hasFDerivAt.restrictScalars ℝ)).congr_fderiv
+    (ContinuousLinearMap.ext fun v ↦ ?_)
+  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
+    FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+    Complex.imCLM_apply]
+  ring_nf
+
+/-- Turn the differential of `blochWigner` at `f a ∉ {0, 1}` into its derivative along the
+curve `f`. -/
+private lemma hasDerivAt_comp_of_hasFDerivAt_blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
+    (hD : HasFDerivAt blochWigner (Complex.imCLM.comp
+      ((Real.log ‖f a‖ / (f a - 1) - Real.log ‖1 - f a‖ / f a : ℂ) •
+        ContinuousLinearMap.id ℝ ℂ)) (f a))
+    (hf : HasDerivAt f d a) (hs : f a ≠ 0) (h₁ : f a ≠ 1) :
     HasDerivAt (fun t ↦ blochWigner (f t))
       ((d / (f a - 1)).im * Real.log ‖f a‖ -
         (d / f a).im * Real.log ‖1 - f a‖) a := by
-  refine ((hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane hs ht).comp_hasDerivAt a
-    hf).congr_deriv ?_
+  refine (hD.comp_hasDerivAt a hf).congr_deriv ?_
   have hn : Complex.normSq (f a) ≠ 0 := (Complex.normSq_pos.mpr hs).ne'
-  have hn' : Complex.normSq (f a - 1) ≠ 0 :=
-    (Complex.normSq_pos.mpr (sub_ne_zero.mpr fun e ↦ by simp [e] at ht)).ne'
+  have hn' : Complex.normSq (f a - 1) ≠ 0 := (Complex.normSq_pos.mpr (sub_ne_zero.mpr h₁)).ne'
   simp [Complex.div_re, Complex.div_im]
   field_simp
   ring
@@ -293,7 +311,9 @@ private lemma hasDerivAt_kummer_difference {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
     rw [hi]
     exact div_ne_zero (neg_ne_zero.mpr h) (ne_of_gt (Complex.normSq_pos.mpr hz))
   have ht : 1 - f a ∈ Complex.slitPlane := .inr (by simpa using h)
-  have hd := (((hf.blochWigner hz ht).const_mul 2).sub
+  have hd := (((hasDerivAt_comp_of_hasFDerivAt_blochWigner
+    (hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane hz ht) hf hz
+    (sub_ne_zero.mp hv).symm).const_mul 2).sub
     (hf.blochWigner_div_conj h)).add
     (((hasDerivAt_const a (1 : ℂ)).sub hf).blochWigner_div_conj (by simpa using h))
   refine (hd.sub (((hf.inv hz).sub_const 1).blochWigner_div_conj hw)).congr_deriv ?_
@@ -347,8 +367,10 @@ private lemma kummer_difference_eq_zero {z : ℂ} (h : z.im ≠ 0) :
   have hn : f 1 ≠ 0 := by rw [hb]; norm_num
   have hc₁ : ContinuousAt (fun t ↦ 1 - f t) 1 := continuousAt_const.sub (hf 1).continuousAt
   have hc : ContinuousAt (fun t ↦ blochWigner (f t)) 1 := by
-    exact ((hf 1).blochWigner hn
-      (by rw [hb]; exact .inl (by norm_num))).continuousAt
+    exact (hasDerivAt_comp_of_hasFDerivAt_blochWigner
+      (hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane hn
+        (by rw [hb]; exact .inl (by norm_num)))
+      (hf 1) hn (by rw [hb]; norm_num)).continuousAt
   have hu₁ : (f 1)⁻¹ - 1 ≠ 0 := by rw [hb]; norm_num
   have hcont : ContinuousOn G (Set.Icc 0 1) := by
     intro t ht
@@ -505,24 +527,44 @@ theorem hasFDerivAt_blochWigner {z : ℂ} (h₀ : z ≠ 0) (h₁ : z ≠ 1) :
   have ht' : 1 - z⁻¹ ∈ Complex.slitPlane := by
     rw [hz, ← Complex.ofReal_inv, ← Complex.ofReal_one, ← Complex.ofReal_sub]
     exact Complex.ofReal_mem_slitPlane.mpr (sub_pos.mpr (inv_lt_one_of_one_lt₀ hr))
-  have h := ((hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane (inv_ne_zero h₀) ht').comp z
-    ((hasDerivAt_inv h₀).hasFDerivAt.restrictScalars ℝ)).neg
+  have h := (hasFDerivAt_comp_of_hasFDerivAt_blochWigner
+    (hasFDerivAt_blochWigner_of_one_sub_mem_slitPlane (inv_ne_zero h₀) ht')
+    (hasDerivAt_inv h₀)).neg
   rw [show blochWigner = fun w ↦ -blochWigner (w⁻¹) from
     funext fun w ↦ by rw [blochWigner_inv, neg_neg]]
   have h₁' : z - 1 ≠ 0 := sub_ne_zero.mpr h₁
-  have hc : (Real.log ‖z⁻¹‖ / (z⁻¹ - 1) - Real.log ‖1 - z⁻¹‖ / z⁻¹ : ℂ) * (z ^ 2)⁻¹ =
-      Real.log ‖z‖ / (z - 1) - Real.log ‖1 - z‖ / z := by
+  have hc : (Real.log ‖z⁻¹‖ / (z⁻¹ - 1) - Real.log ‖1 - z⁻¹‖ / z⁻¹ : ℂ) * -(z ^ 2)⁻¹ =
+      -(Real.log ‖z‖ / (z - 1) - Real.log ‖1 - z‖ / z) := by
     rw [show 1 - z⁻¹ = (z - 1) / z by field_simp, norm_div, norm_inv, Real.log_inv,
       Real.log_div (norm_ne_zero_iff.mpr h₁') (norm_ne_zero_iff.mpr h₀), norm_sub_rev z 1]
     push_cast
     field_simp
     ring
+  rw [hc] at h
   refine h.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, neg_apply,
-    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
+  simp only [neg_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
     FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
-    Complex.imCLM_apply, ← hc, ← Complex.neg_im]
-  ring_nf
+    Complex.imCLM_apply, neg_mul, Complex.neg_im, neg_neg]
+
+/-- **The chain rule for the Bloch–Wigner function** composed with a complex-differentiable
+map `g` with `g x ∉ {0, 1}`: `D ∘ g` has real differential `Im ((log |g x| / (g x - 1) -
+log |1 - g x| / g x) g'(x) ·)` at `x`. -/
+theorem _root_.HasDerivAt.hasFDerivAt_blochWigner {g : ℂ → ℂ} {g' x : ℂ}
+    (hg : HasDerivAt g g' x) (h₀ : g x ≠ 0) (h₁ : g x ≠ 1) :
+    HasFDerivAt (fun w ↦ blochWigner (g w)) (Complex.imCLM.comp
+      (((Real.log ‖g x‖ / (g x - 1) - Real.log ‖1 - g x‖ / g x) * g' : ℂ) •
+        ContinuousLinearMap.id ℝ ℂ)) x :=
+  hasFDerivAt_comp_of_hasFDerivAt_blochWigner (TauCeti.Polylog.hasFDerivAt_blochWigner h₀ h₁) hg
+
+/-- Differentiate `blochWigner` along a complex curve at a value `f a ∉ {0, 1}`; the value
+may lie on the cut `(1, ∞)`. -/
+theorem _root_.HasDerivAt.blochWigner {f : ℝ → ℂ} {a : ℝ} {d : ℂ}
+    (hf : HasDerivAt f d a) (hs : f a ≠ 0) (h₁ : f a ≠ 1) :
+    HasDerivAt (fun t ↦ blochWigner (f t))
+      ((d / (f a - 1)).im * Real.log ‖f a‖ -
+        (d / f a).im * Real.log ‖1 - f a‖) a :=
+  hasDerivAt_comp_of_hasFDerivAt_blochWigner (TauCeti.Polylog.hasFDerivAt_blochWigner hs h₁) hf
+    hs h₁
 
 /-- The Bloch–Wigner function is continuous at `0`, where it vanishes. -/
 private lemma continuousAt_blochWigner_zero : ContinuousAt blochWigner 0 := by

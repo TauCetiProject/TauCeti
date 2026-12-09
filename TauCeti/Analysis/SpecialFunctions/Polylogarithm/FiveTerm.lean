@@ -65,20 +65,6 @@ open scoped Topology
 
 namespace TauCeti.Polylog
 
-/-- The chain rule for `D ∘ g` with `g` complex differentiable at `x` and `g x ∉ {0, 1}`. -/
-private lemma hasFDerivAt_blochWigner_comp {g : ℂ → ℂ} {g' x : ℂ} (hg : HasDerivAt g g' x)
-    (h₀ : g x ≠ 0) (h₁ : g x ≠ 1) :
-    HasFDerivAt (fun w ↦ blochWigner (g w)) (Complex.imCLM.comp
-      (((Real.log ‖g x‖ / (g x - 1) - Real.log ‖1 - g x‖ / g x) * g' : ℂ) •
-        ContinuousLinearMap.id ℝ ℂ)) x := by
-  refine ((hasFDerivAt_blochWigner h₀ h₁).comp x
-    (hg.hasFDerivAt.restrictScalars ℝ)).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-  simp only [ContinuousLinearMap.coe_comp, Function.comp_apply,
-    ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.toSpanSingleton_apply,
-    FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
-    Complex.imCLM_apply]
-  ring_nf
-
 /-- The cyclic five-term sum as a function of `x`, for fixed `y`. -/
 private noncomputable def cyclicSum (y x : ℂ) : ℝ :=
   blochWigner x + blochWigner y + blochWigner ((1 - x) / (1 - x * y)) +
@@ -152,9 +138,9 @@ private lemma hasFDerivAt_cyclicSum {x y : ℂ} (hy₀ : y ≠ 0) (hy₁ : y ≠
     exact (mul_ne_zero hy₀ (sub_ne_zero.mpr hx₁)) this
   have n₅' : 1 - x * y ≠ 1 := fun h ↦ mul_ne_zero hx₀ hy₀ (by linear_combination -h)
   have key := cyclicSum_coeff_eq_zero hy₀ hy₁ hx₀ hx₁ hxy
-  have hd := ((((hasFDerivAt_blochWigner_comp (hasDerivAt_id' x) hx₀ hx₁).add
-    (hasFDerivAt_const (blochWigner y) x)).add (hasFDerivAt_blochWigner_comp h₂ n₂ n₂')).add
-    (hasFDerivAt_blochWigner_comp h₅ hxy n₅')).add (hasFDerivAt_blochWigner_comp h₃ n₃ n₃')
+  have hd := (((((hasDerivAt_id' x).hasFDerivAt_blochWigner hx₀ hx₁).add
+    (hasFDerivAt_const (blochWigner y) x)).add (h₂.hasFDerivAt_blochWigner n₂ n₂')).add
+    (h₅.hasFDerivAt_blochWigner hxy n₅')).add (h₃.hasFDerivAt_blochWigner n₃ n₃')
   refine hd.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   have hv := congrArg Complex.im (congrArg (· * v) key)
   simp only [add_mul, zero_mul, Complex.add_im, Complex.zero_im] at hv
