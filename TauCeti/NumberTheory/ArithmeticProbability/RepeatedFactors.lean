@@ -135,14 +135,10 @@ theorem empiricalMeasure_add_one_real_le_cardFactors_sub_cardDistinctFactors_le 
     (ht : 0 < t) :
     (empiricalMeasure (· + 1) m : Measure ℕ).real {n | t ≤ (Ω n : ℝ) - ω n} ≤
       (1 - (m + 1 : ℝ)⁻¹) / t := by
-  -- the empirical measure is a finite sum of Dirac measures, so `D` is integrable
-  have hint : Integrable (fun n : ℕ => (Ω n : ℝ) - ω n) (empiricalMeasure (· + 1) m) := by
-    rw [empiricalMeasure_toMeasure]
-    exact integrable_finsetSum_measure.2 fun _ _ =>
-      (integrable_dirac (by simp)).smul_measure (by simp)
   rw [le_div_iff₀' ht]
   exact (mul_meas_ge_le_integral_of_nonneg
-    (.of_forall natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg) hint t).trans
+    (.of_forall natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg)
+    (integrable_empiricalMeasure _) t).trans
     (integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors_le m)
 
 /-- Under the uniform probability measure on `{1, ..., N}`, the mean of `|(Ω n - ω n) / s|` is at
