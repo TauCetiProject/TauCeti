@@ -42,10 +42,6 @@ The definition is phrased through Mathlib's `CFC.conjSqrt`, like `TauCeti.geomet
   and harmonic means are the operator means of `x ↦ r + s * x` and `x ↦ (r + s * x⁻¹)⁻¹`.
 * `TauCeti.opMean_eq_opMean_iff`: for strictly positive `a`, the operator mean determines `f` on
   the spectrum of `√a⁻¹ * b * √a⁻¹`.
-* `TauCeti.isStrictlyPositive_conjSqrt_ringInverse`: `√a⁻¹ * b * √a⁻¹` is strictly positive for
-  strictly positive `a` and `b`; `TauCeti.ringInverse_conjSqrt_ringInverse`: its inverse is
-  `√a * b⁻¹ * √a`; `TauCeti.eq_of_spectrum_conjSqrt_ringInverse_subset_one`: if its spectrum is
-  contained in `{1}`, then `a = b`.
 * `TauCeti.opMean_le_opMean_of_isStrictlyPositive`: for strictly positive `a` and `b`, the operator
   mean is monotone in a function continuous on `(0, ∞)`.
 * `TauCeti.opMean_sqrt`: the operator mean of the square root is the geometric mean.
@@ -213,16 +209,6 @@ theorem opMean_id (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsSelfAdjoint 
   rw [opMean_def, cfc_id' ℝ _ (isSelfAdjoint_conjSqrt a⁻¹ʳ hb),
     conjSqrt_conjSqrt_ringInverse a b ha]
 
-/-- For strictly positive `a` and `b`, the congruence `√a⁻¹ * b * √a⁻¹` is strictly positive. -/
-theorem isStrictlyPositive_conjSqrt_ringInverse (ha : IsStrictlyPositive a := by cfc_tac)
-    (hb : IsStrictlyPositive b := by cfc_tac) : IsStrictlyPositive (conjSqrt a⁻¹ʳ b) :=
-  (isStrictlyPositive_conjSqrt_iff _ _ ha.ringInverse).2 hb
-
-/-- The spectrum of `√a⁻¹ * b * √a⁻¹` lies in `(0, ∞)` for strictly positive `a` and `b`. -/
-private theorem spectrum_conjSqrt_ringInverse_subset_Ioi (ha : IsStrictlyPositive a)
-    (hb : IsStrictlyPositive b) : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ Set.Ioi 0 :=
-  fun _ ↦ (isStrictlyPositive_conjSqrt_ringInverse ha hb).spectrum_pos
-
 /-- For strictly positive `a` and `b`, the operator mean is monotone in a function continuous on
 `(0, ∞)`. -/
 theorem opMean_le_opMean_of_isStrictlyPositive {g : ℝ → ℝ} (hfg : ∀ x, 0 < x → f x ≤ g x)
@@ -231,11 +217,6 @@ theorem opMean_le_opMean_of_isStrictlyPositive {g : ℝ → ℝ} (hfg : ∀ x, 0
     opMean f a b ≤ opMean g a b := by
   have hs := spectrum_conjSqrt_ringInverse_subset_Ioi ha hb
   exact conjSqrt_le_conjSqrt (cfc_mono (fun x hx ↦ hfg x (hs hx)) (hf.mono hs) (hg.mono hs))
-
-/-- For strictly positive `a`, the inverse of `√a⁻¹ * b * √a⁻¹` is `√a * b⁻¹ * √a`. -/
-theorem ringInverse_conjSqrt_ringInverse (b : A) (ha : IsStrictlyPositive a := by cfc_tac) :
-    (conjSqrt a⁻¹ʳ b)⁻¹ʳ = conjSqrt a b⁻¹ʳ := by
-  rw [ringInverse_conjSqrt _ _ ha.ringInverse, inverse_inverse ha.isUnit]
 
 /-- The operator mean of an affine function `x ↦ r + s * x` is `r • a + s • b`. At `r = 1 - t`,
 `s = t` this is the weighted arithmetic mean. -/
@@ -285,13 +266,6 @@ theorem opMean_eq_opMean_iff {g : ℝ → ℝ} (hf : ContinuousOn f (spectrum �
   · simpa only [opMean_def, conjSqrt_ringInverse_conjSqrt a _ ha] using
       congrArg (conjSqrt a⁻¹ʳ) h
   · rw [opMean_def, opMean_def, cfc_congr h]
-
-/-- For strictly positive `a` and self-adjoint `b`, if the spectrum of `√a⁻¹ * b * √a⁻¹` is
-contained in `{1}`, then that element is `1` and `a = b`. -/
-theorem eq_of_spectrum_conjSqrt_ringInverse_subset_one (h : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ {1})
-    (ha : IsStrictlyPositive a := by cfc_tac) (hb : IsSelfAdjoint b := by cfc_tac) : a = b := by
-  rw [← conjSqrt_conjSqrt_ringInverse a b ha,
-    CFC.eq_one_of_spectrum_subset_one _ h (isSelfAdjoint_conjSqrt _ hb), conjSqrt_one a ha.nonneg]
 
 /-- The operator mean of a nonnegative element and `0` is `f 0 • a`. -/
 @[simp]

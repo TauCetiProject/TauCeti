@@ -252,8 +252,7 @@ theorem ringInverse_one_sub_smul_ringInverse_add_smul_ringInverse_eq_wgm_iff {t 
     (ht₀ : 0 < t) (ht₁ : t < 1) {a b : A} (ha : IsStrictlyPositive a)
     (hb : IsStrictlyPositive b) : ((1 - t) • a⁻¹ʳ + t • b⁻¹ʳ)⁻¹ʳ = wgm t a b ↔ a = b := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have hpos : spectrum ℝ (conjSqrt a⁻¹ʳ b) ⊆ Set.Ioi 0 :=
-      fun _ ↦ (isStrictlyPositive_conjSqrt_ringInverse ha hb).spectrum_pos
+  · have hpos := spectrum_conjSqrt_ringInverse_subset_Ioi ha hb
     rw [← opMean_inv_const_add_mul_inv (sub_nonneg.2 ht₁.le) ht₀.le ha hb, wgm_def,
       opMean_eq_opMean_iff ((continuousOn_inv_one_sub_add_mul_inv ht₀.le ht₁.le).mono hpos)
         (Real.continuous_rpow_const ht₀.le).continuousOn ha hb.isSelfAdjoint] at h
