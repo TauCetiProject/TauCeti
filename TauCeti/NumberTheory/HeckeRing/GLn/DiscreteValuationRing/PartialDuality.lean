@@ -68,7 +68,8 @@ private theorem exists_transpose_factorization (hϖ : ϖ ≠ 0) (hrij : r + i + 
     rw [pow_add]
     exact hA.mul_right _
   refine ⟨C, hEC, hCD, Associated.of_mul_right ?_ hD ?_⟩
-  · rw [hdet, ← pow_add, show i + (j + r) = n by omega]
+  · have hexponent : i + (j + r) = n := by omega
+    rw [hdet, ← pow_add, hexponent]
     exact Associated.refl _
   · exact mul_ne_zero (fun he ↦ (pow_ne_zero j hϖ) (hA.eq_zero_iff.mp he)) (pow_ne_zero r hϖ)
 
