@@ -48,6 +48,7 @@ strictly larger.
 
 * `TauCeti.ibpAffine W b l u`: the lower and upper bounds of the image of the box `Set.Icc l u`
   under `x ↦ W *ᵥ x + b`.
+* `TauCeti.ibpAffine_sub_const_add_const`: these bounds on the box `Set.Icc (x₀ - ε) (x₀ + ε)`.
 * `TauCeti.mulVec_add_mem_ibpAffine`: the soundness of these bounds.
 * `TauCeti.isLeast_ibpAffine_fst`, `TauCeti.isGreatest_ibpAffine_snd`: their coordinatewise
   exactness on a nonempty box.
@@ -122,6 +123,20 @@ theorem ibpAffine_self (W : Matrix m n 𝕜) (b : m → 𝕜) (l : n → 𝕜) :
   have hc : (2 : 𝕜)⁻¹ • (l + l) = l := by
     rw [← two_smul 𝕜 l, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
   simp [ibpAffine, hc]
+
+/-- On the box `Set.Icc (x₀ - ε) (x₀ + ε)`, the closed `ℓ∞` ball of radius `ε` about `x₀` when
+`0 ≤ ε`, the interval bounds of an affine layer are its value at `x₀` minus and plus `|W|` applied
+to the constant radius `ε`. -/
+theorem ibpAffine_sub_const_add_const (W : Matrix m n 𝕜) (b : m → 𝕜) (x₀ : n → 𝕜) (ε : 𝕜) :
+    ibpAffine W b (x₀ - Function.const n ε) (x₀ + Function.const n ε) =
+      (W *ᵥ x₀ + b - W.map abs *ᵥ Function.const n ε,
+        W *ᵥ x₀ + b + W.map abs *ᵥ Function.const n ε) := by
+  have hc : (2 : 𝕜)⁻¹ • (x₀ - Function.const n ε + (x₀ + Function.const n ε)) = x₀ := by
+    rw [sub_add_add_cancel, ← two_smul 𝕜 x₀, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  have hr : (2 : 𝕜)⁻¹ • (x₀ + Function.const n ε - (x₀ - Function.const n ε)) =
+      Function.const n ε := by
+    rw [add_sub_sub_cancel, ← two_smul 𝕜, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+  rw [ibpAffine, hc, hr]
 
 /-- **Soundness of interval bounds for an affine layer.** If `x` lies in the box `Set.Icc l u`,
 then `W *ᵥ x + b` lies between the interval bounds `ibpAffine W b l u`. -/
