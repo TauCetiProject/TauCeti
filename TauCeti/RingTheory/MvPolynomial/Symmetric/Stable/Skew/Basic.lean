@@ -23,7 +23,8 @@ since `Λ_R` is commutative. It lowers degrees by `n` for `f` of degree `n`. It 
 Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)` for `Δ f = ∑ f₁ ⊗ f₂`, because `Δ` is
 multiplicative. For a primitive `f`, such as a power sum `p_n` with `n ≥ 1`, this makes `f^⊥` a
 derivation. For primitive `f` and `p`, moreover, `f^⊥ p = ⟨f, p⟩`, so the commutator of `f^⊥`
-with multiplication by `p` is multiplication by the scalar `⟨f, p⟩`.
+with multiplication by `p` is multiplication by the scalar `⟨f, p⟩`. Since the involution `ω` is
+a ring automorphism and an isometry, it conjugates `f^⊥` into `(ω f)^⊥`.
 
 ## Main definitions
 
@@ -39,6 +40,8 @@ with multiplication by `p` is multiplication by the scalar `⟨f, p⟩`.
 * `TauCeti.SymmetricFunction.commute_skew`: the operators `f^⊥` commute with each other.
 * `TauCeti.SymmetricFunction.skew_of_of_apply_eq_zero`: for `f` of degree `n` and `g` of degree
   `m`, `f^⊥ g` has no component in degrees other than `m - n`.
+* `TauCeti.SymmetricFunction.skew_of_apply_of_eq_sum`: for `f` of degree `r` and `g` of degree
+  `n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν` over the partitions `ν` of `n`.
 * `TauCeti.SymmetricFunction.skew_apply_mul`: the Leibniz rule `f^⊥(g h) = ∑ (f₁^⊥ g)(f₂^⊥ h)`.
 * `TauCeti.SymmetricFunction.skew_apply_mul_of_isPrimitiveElem`,
   `TauCeti.SymmetricFunction.skew_of_stablePsum_apply_mul`: skewing by a primitive element, such as
@@ -47,6 +50,7 @@ with multiplication by `p` is multiplication by the scalar `⟨f, p⟩`.
   primitive `p`.
 * `TauCeti.SymmetricFunction.skew_comp_mulLeft_sub_mulLeft_comp_skew`: for primitive `f` and `p`,
   `f^⊥ ∘ p - p ∘ f^⊥` is multiplication by `⟨f, p⟩`.
+* `TauCeti.SymmetricFunction.omega_skew_apply`: `ω (f^⊥ g) = (ω f)^⊥ (ω g)`.
 
 ## References
 
@@ -129,6 +133,22 @@ theorem skew_of_of_apply_eq_zero {n m k : ℕ} (f : stableSymmetricSubmodule R n
   rw [map_zero, Finsupp.zero_apply, ← hallInner_of_stableSchur_right, hallInner_skew, of_mul_of,
     hallInner_of_of_of_ne (by omega)]
 
+/-- **Skewing a homogeneous symmetric function, in Schur coordinates**: for `f` of degree `r` and
+`g` of degree `m = n + r`, `f^⊥ g = ∑_ν ⟨g, f s_ν⟩ s_ν`, the sum running over the partitions `ν`
+of `n`. -/
+theorem skew_of_apply_of_eq_sum {n r m : ℕ} (f : stableSymmetricSubmodule R r)
+    (g : stableSymmetricSubmodule R m) (h : n + r = m) :
+    skew R (of _ r f) (of _ m g) =
+      ∑ ν : n.Partition, hallInner R (of _ m g) (of _ r f * of _ n (stableSchur R ν)) •
+        of _ n (stableSchur R ν) := by
+  refine hallInner_injective ((schurBasis R).ext fun ⟨k, κ⟩ => ?_)
+  simp only [schurBasis_apply, hallInner_skew, map_sum, LinearMap.sum_apply, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
+  by_cases hk : n = k
+  · subst hk
+    simp [Finsupp.single_apply]
+  · simp [of_mul_of, hallInner_of_of_of_ne hk, hallInner_of_of_of_ne (by omega : m ≠ r + k)]
+
 /-- Pairing with `g ⊗ h` turns multiplication by `a ⊗ b` into skewing by `a` and `b`:
 `⟨g ⊗ h, (a ⊗ b) t⟩ = ⟨a^⊥ g ⊗ b^⊥ h, t⟩`. -/
 private theorem tmul_hallInner_tmul_mul (a b g h : SymmetricFunction R)
@@ -194,5 +214,16 @@ theorem skew_comp_mulLeft_sub_mulLeft_comp_skew {f p : SymmetricFunction R}
   ext g
   simp [skew_apply_mul_of_isPrimitiveElem hf, skew_apply_of_isPrimitiveElem f hp,
     hf.counit_eq_zero]
+
+/-- **`ω` conjugates skewing operators**: `ω (f^⊥ g) = (ω f)^⊥ (ω g)` for all symmetric functions
+`f` and `g`. -/
+theorem omega_skew_apply (f g : SymmetricFunction R) :
+    omega R (skew R f g) = skew R (omega R f) (omega R g) := by
+  refine hallInner_injective (LinearMap.ext fun h => ?_)
+  calc hallInner R (omega R (skew R f g)) h
+      = hallInner R g (f * omega R h) := by
+        rw [← hallInner_omega_omega, omega_omega, hallInner_skew]
+    _ = hallInner R (skew R (omega R f) (omega R g)) h := by
+        rw [hallInner_skew, ← hallInner_omega_omega, map_mul, omega_omega]
 
 end TauCeti.SymmetricFunction
