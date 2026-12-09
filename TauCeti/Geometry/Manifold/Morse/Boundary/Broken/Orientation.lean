@@ -70,12 +70,14 @@ second factor, has orientation `(-1) ^ (m₁ + 1) = (-1) ^ (ind p - ind r)` time
 eventually, are the nearby bases of the tangent spaces of `𝓜(p, q)` at the points `yₙ` (in the
 namespace `TauCeti.IsAdaptedPseudoGradient`,
 `eventually_basis_orientation_eq_trajectorySpaceOrientation_of_broken`).
-As `g` points outward, this is the sign of the face `𝓜(p, r) × 𝓜(r, q)`, outward first, in the
+When `g` points outward, this is the sign of the face `𝓜(p, r) × 𝓜(r, q)`, outward first, in the
 convention of `TauCeti.IsAdaptedPseudoGradient.trajectorySpaceOrientation`, which reads the line
 `ℝ` through `df`. Reading it through the flow, that is through `-df`, reverses the orientations of
 all three spaces of trajectories, and turns the sign into
-`(-1) ^ (ind p - ind r - 1) = (-1) ^ (ind p + ind r - 1)`, the outward-first sign of the face
-`𝓜(p, r) × 𝓜(r, q)` in `∂ 𝓜(p, q)`.
+`(-1) ^ (ind p - ind r - 1) = (-1) ^ (ind p + ind r - 1)`. That `g` points outward is proved in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Broken.Direction` only when `B` is injective, that is
+when `m₂ = 0`; for `m₂ > 0` the vector `w₀` is determined only up to `ker B`, and the outward-first
+reading of these signs is not established here.
 
 ## Main results
 
@@ -372,10 +374,10 @@ to `b₀`. Then eventually every basis of the tangent space of `𝓜(p, q)` at `
 unstable frame, with vectors `wₙ`, has orientation `(-1) ^ (m₁ + 1) = (-1) ^ (ind p - ind r)` times
 the orientation `TauCeti.IsAdaptedPseudoGradient.trajectorySpaceOrientation` of `𝓜(p, q)`.
 
-The gluing direction points out of the space of unbroken trajectories
-(`TauCeti.Geometry.Manifold.Morse.Boundary.Broken.Direction`), so this is the sign of the face
-`𝓜(p, r) × 𝓜(r, q)` of the compactified space of trajectories, outward first. It is the analogue
-in every dimension of
+When `B` is injective, that is when `m₂ = 0`, the gluing direction points out of the space of
+unbroken trajectories (`TauCeti.Geometry.Manifold.Morse.Boundary.Broken.Direction`), so the basis
+starts with an outward vector; for `m₂ > 0` outwardness is not proved here. The theorem is the
+analogue in every dimension of
 `TauCeti.IsAdaptedPseudoGradient.eventually_trajectorySpaceOrientation_eq_iff_of_broken`, where
 `ind p = ind r + 1 = ind q + 2` and the spaces `𝓜(p, r)` and `𝓜(r, q)` are points. -/
 theorem eventually_basis_orientation_eq_trajectorySpaceOrientation_of_broken
@@ -422,18 +424,13 @@ theorem eventually_basis_orientation_eq_trajectorySpaceOrientation_of_broken
     (tendsto_trajectoryComparison_of_broken hφp hφr hφq hf hy₀.1 hy₀.2 ha hz₀.1 ha' hz₀.2 hy hyl
       hT hz)
     (surjective_prodMap_comp_trajectoryComparison_of_surjective hA hB) b₀ hw
-    φq.finrank_prod_negativeWeight_fun (Orientation.reindex ℝ _ (finCongr (by omega)) op)
+    φq.finrank_prod_negativeWeight_fun
+    ((-1 : ℝˣ) ^ (m₁ + 1) • Orientation.reindex ℝ _ (finCongr (by omega)) op)
     ((Basis.singleton (Fin 1) ℝ).orientation.prod oq (finrank_self ℝ)
       φq.finrank_negativeWeight_fun)] with n hn hC b hb
-  have h := hn hC (finrank_ker_trajectoryComparison hC (by omega)) b hb
-  rw [trajectorySpaceOrientation_def]
-  rcases neg_one_pow_eq_or ℝˣ (m₁ + 1) with hε | hε <;> rw [hε] at h₀ ⊢
-  · rw [one_smul] at h₀ ⊢
-    exact h.2 h₀
-  · rw [Module.Ray.units_smul_of_neg _ (by simp)] at h₀ ⊢
-    have hne : b.orientation ≠ _ := fun h' ↦ Module.Ray.ne_neg_self _ ((h.1 h').symm.trans h₀)
-    rw [(b.orientation_eq_or_eq_neg _).resolve_left hne.symm]
-    exact (neg_neg b.orientation).symm
+  rw [← Orientation.shortExactLeft_units_smul_left] at h₀
+  rw [trajectorySpaceOrientation_def, ← Orientation.shortExactLeft_units_smul_left]
+  exact (hn hC (finrank_ker_trajectoryComparison hC (by omega)) b hb).2 h₀
 
 end AnyIndex
 

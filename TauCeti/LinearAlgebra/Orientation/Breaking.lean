@@ -433,9 +433,8 @@ the kernel of `G = (id × B₂) ∘ A` made of a vector `g` with `A g = (0, w₀
 vectors `v` with `A v = (0, b₂ j)`, has orientation `(-1) ^ (m₁ + 1)` times the orientation
 `[P] = [ker G][K][Q]` of `ker G`: moving `g` to the front costs `(-1) ^ (m₁ + m₂)`.
 
-For comparison maps of Morse trajectories, `g` is the gluing direction, which points out of the
-space of unbroken trajectories, so this is the orientation of the boundary face
-`𝓜(p, r) × 𝓜(r, q)`, outward first. -/
+For comparison maps of Morse trajectories, `b₁` and `b₂` are positive bases of the tangent spaces
+of `𝓜(p, r)` and `𝓜(r, q)` and `g` is the gluing direction. -/
 theorem basis_orientation_eq_shortExactLeft_ker_prodMap_comp_ker_prod_cons
     (hA : Function.Surjective A) (hB : Function.Surjective B) (hB₂ : ∀ x, B₂ x = (B x).2)
     (op : Orientation K P (Fin a)) (or : Orientation K R (Fin d)) (oq : Orientation K Q (Fin c))
