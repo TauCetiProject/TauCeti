@@ -255,7 +255,7 @@ public theorem conjRes_mul_of_mem (a : A) (n : ℕ) :
       simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
         conjResCoeff_hom_toLinearMap, LinearMap.comp_apply]
       dsimp only [ι]
-      rw [innerConjCoeff_hom_apply]
+      rw [Representation.IntertwiningMap.toLinearMap_apply, innerConjCoeff_hom_apply]
       simp only [map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply]
       rfl
     _ = _ := by rw [hi, Category.id_comp]
