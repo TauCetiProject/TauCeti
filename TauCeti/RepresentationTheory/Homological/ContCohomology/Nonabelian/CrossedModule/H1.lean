@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ContinuousMap.Algebra
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.Basic
+public import TauCeti.RepresentationTheory.Homological.ContCohomology.Nonabelian.ExactSequence
 public import TauCeti.Topology.Algebra.ConstMulAction.Discrete
 public import TauCeti.Topology.Algebra.Group.CrossedModule
 public import TauCeti.Topology.Discrete
@@ -50,6 +50,16 @@ the map is a bijection `H¹(G, H) ≃ H¹(G, 1 → H)`. When `H` is discrete and
 bijective, as for the identity crossed module `H → H`, the pointed set `H¹(G, T → H)` is a single
 point.
 
+A continuous `G`-equivariant homomorphism `p : H → Q` that kills the boundary sends the class of a
+`1`-cocycle to the class of the composite of its map `G → H` with `p`. This is a map
+`H¹(G, T → H) → H¹(G, Q)` of pointed sets, and its composite with `H¹(G, H) → H¹(G, T → H)` is the
+map induced by `p`. When `1 → T → H → Q → 1` is a short exact sequence of topological `G`-groups
+(`TauCeti.NonabelianH1.IsGroupExtension`), as for the crossed module of a `G`-stable normal
+subgroup, the map is injective, and it is bijective as soon as `p` has a continuous section, for
+instance when `Q` is discrete. So the degree-one cohomology of the crossed module of a normal
+subgroup is the nonabelian cohomology of the quotient, as in degree zero
+(`TauCeti.CrossedModule.H0.mulEquivOfIsGroupExtension`).
+
 ## Main definitions
 
 * `TauCeti.CrossedModule.OneCocycle G M`: the `1`-cocycles of `G` with values in the crossed module
@@ -63,6 +73,11 @@ point.
   `TauCeti.CrossedModule.H1.mk` the class of a `1`-cocycle.
 * `TauCeti.CrossedModule.H1.ofH1`: the map `H¹(G, H) → H¹(G, T → H)` of pointed sets.
 * `TauCeti.CrossedModule.H1.ofH1Equiv`: `H¹(G, H) ≃ H¹(G, 1 → H)` for trivial `T`.
+* `TauCeti.CrossedModule.OneCocycle.mapCocycle`: the cocycle of `Q` obtained by composing the map
+  `G → H` of a `1`-cocycle with a homomorphism `p : H →ₜ* Q` that kills the boundary.
+* `TauCeti.CrossedModule.H1.toNonabelianH1`: the induced map `H¹(G, T → H) → H¹(G, Q)`.
+* `TauCeti.CrossedModule.H1.equivOfIsGroupExtension`: `H¹(G, T → H) ≃ H¹(G, Q)` when
+  `1 → T → H → Q → 1` is a short exact sequence of `G`-groups and `p` has a continuous section.
 
 ## Main results
 
@@ -75,6 +90,12 @@ point.
 * `TauCeti.CrossedModule.H1.ofH1_eq_one_iff`: exactness at `H¹(G, H)`.
 * `TauCeti.CrossedModule.H1.subsingleton_of_bijective`: `H¹(G, T → H)` is a point when `H` is
   discrete and the boundary is bijective.
+* `TauCeti.CrossedModule.H1.toNonabelianH1_ofH1`: the composite
+  `H¹(G, H) → H¹(G, T → H) → H¹(G, Q)` is the map induced by `p`.
+* `TauCeti.CrossedModule.H1.toNonabelianH1_injective`,
+  `TauCeti.CrossedModule.H1.toNonabelianH1_surjective`: for a short exact sequence
+  `1 → T → H → Q → 1`, the map `H¹(G, T → H) → H¹(G, Q)` is injective, and surjective when `p` has a
+  continuous section.
 
 ## Implementation notes
 
@@ -605,6 +626,158 @@ end Subsingleton
 end H1
 
 end H1
+
+section Extension
+
+variable {M : CrossedModule T H} {Q : Type*} [Group Q] [TopologicalSpace Q]
+  [MulDistribMulAction G Q]
+
+/-- The cocycle `g ↦ p (c g)` of `Q` of a `1`-cocycle `(c, u)`, for a continuous `G`-equivariant
+homomorphism `p : H →ₜ* Q` that kills the boundary. -/
+def OneCocycle.mapCocycle (p : H →ₜ* Q) (hp : ∀ (g : G) (h : H), p (g • h) = g • p h)
+    (hpb : ∀ t, p (M.boundary t) = 1) (z : OneCocycle G M) : Cocycle G Q where
+  toFun g := p (z.cochain g)
+  continuous_toFun := p.continuous.comp z.continuous_cochain
+  map_mul' g k := by
+    rw [← hp, ← map_mul, ← z.boundary_defect_mul, map_mul, hpb, one_mul]
+
+@[simp]
+theorem OneCocycle.mapCocycle_apply (p : H →ₜ* Q) (hp : ∀ (g : G) (h : H), p (g • h) = g • p h)
+    (hpb : ∀ t, p (M.boundary t) = 1) (z : OneCocycle G M) (g : G) :
+    z.mapCocycle p hp hpb g = p (z.cochain g) :=
+  (rfl)
+
+namespace H1
+
+variable [DiscreteTopology T] [M.IsEquivariant G]
+
+/-- The map `H¹(G, T → H) → H¹(G, Q)` of pointed sets, `[(c, u)] ↦ [p ∘ c]`, for a continuous
+`G`-equivariant homomorphism `p : H →ₜ* Q` that kills the boundary. -/
+def toNonabelianH1 (p : H →ₜ* Q) (hp : ∀ (g : G) (h : H), p (g • h) = g • p h)
+    (hpb : ∀ t, p (M.boundary t) = 1) : H1 G M → NonabelianH1 G Q :=
+  lift (fun z ↦ NonabelianH1.mk (z.mapCocycle p hp hpb)) fun z z' h ↦ by
+    obtain ⟨a, v, hc, -⟩ := OneCocycle.equiv_iff.mp h
+    exact NonabelianH1.mk_eq_mk_iff.mpr ⟨p a, fun g ↦ by simp [hc, hp, hpb]⟩
+
+section Map
+
+variable {p : H →ₜ* Q} {hp : ∀ (g : G) (h : H), p (g • h) = g • p h}
+  {hpb : ∀ t, p (M.boundary t) = 1}
+
+@[simp]
+theorem toNonabelianH1_mk (z : OneCocycle G M) :
+    toNonabelianH1 p hp hpb (mk z) = NonabelianH1.mk (z.mapCocycle p hp hpb) :=
+  (rfl)
+
+@[simp]
+theorem toNonabelianH1_one : toNonabelianH1 p hp hpb (1 : H1 G M) = 1 := by
+  rw [one_def, toNonabelianH1_mk, NonabelianH1.one_def]
+  exact congrArg NonabelianH1.mk (Cocycle.ext fun g ↦ by simp)
+
+/-- The composite `H¹(G, H) → H¹(G, T → H) → H¹(G, Q)` is the map induced by `p`. -/
+@[simp]
+theorem toNonabelianH1_ofH1 (c : NonabelianH1 G H) :
+    toNonabelianH1 p hp hpb (ofH1 c : H1 G M) =
+      NonabelianH1.map (ContinuousMonoidHom.id G) p hp c := by
+  induction c using NonabelianH1.induction_on with | mk f =>
+  rw [ofH1_mk, toNonabelianH1_mk]
+  exact (congrArg NonabelianH1.mk (Cocycle.ext fun g ↦ by
+    rw [OneCocycle.mapCocycle_apply, OneCocycle.ofCocycle_cochain]
+    exact (Cocycle.map_apply (ContinuousMonoidHom.id G) p _ f g).symm)).trans
+    (NonabelianH1.map_mk (ContinuousMonoidHom.id G) p _ f).symm
+
+end Map
+
+section GroupExtension
+
+variable [IsTopologicalGroup H] [ContinuousSMul G H] {p : H →ₜ* Q}
+
+/-- When `1 → T → H → Q → 1` is a short exact sequence of `G`-groups, the map
+`H¹(G, T → H) → H¹(G, Q)` is injective. -/
+theorem toNonabelianH1_injective (hE : IsGroupExtension G M.continuousBoundary p) :
+    Function.Injective (toNonabelianH1 (G := G) (M := M) p hE.map_smul_right
+      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) := by
+  intro x y hxy
+  induction x using induction_on with | mk z =>
+  induction y using induction_on with | mk z' =>
+  rw [toNonabelianH1_mk, toNonabelianH1_mk, NonabelianH1.mk_eq_mk_iff] at hxy
+  obtain ⟨q, hq⟩ := hxy
+  simp only [OneCocycle.mapCocycle_apply] at hq
+  obtain ⟨a, rfl⟩ := hE.surjective q
+  -- Lift `p a = q`. The quotients of `z'.cochain g` by the twist `a⁻¹ * z.cochain g * g • a` lie
+  -- in the kernel of `p`, so they are the boundaries of the values of a continuous map
+  -- `v : G → T`, which gauges the twist of `z` by `a` into `z'`. The defects then agree because
+  -- the boundary is injective.
+  have hmem (g : G) : z'.cochain g * (a⁻¹ * z.cochain g * g • a)⁻¹ ∈
+      Set.range M.continuousBoundary :=
+    (hE.mulExact _).mp <| by
+      simp only [map_mul, map_inv, hE.map_smul_right, hq g]
+      group
+  choose v hv using hmem
+  simp only [continuousBoundary_apply] at hv
+  have hvc : Continuous v := hE.isEmbedding.continuous_iff.mpr <| by
+    simp only [Function.comp_def, continuousBoundary_apply, hv]
+    exact z'.continuous_cochain.mul
+      ((continuous_const.mul z.continuous_cochain).mul (continuous_id.smul continuous_const)).inv
+  refine mk_eq_mk_iff.mpr ⟨a, ⟨v, hvc⟩, fun g ↦ ?_, fun g k ↦ hE.isEmbedding.injective ?_⟩
+  · rw [ContinuousMap.coe_mk, hv, inv_mul_cancel_right]
+  · simp only [ContinuousMap.coe_mk, continuousBoundary_apply, map_mul M.boundary,
+      map_inv M.boundary, boundary_act]
+    simp only [IsEquivariant.boundary_smul, hv, OneCocycle.boundary_defect, smul_mul', smul_inv',
+      smul_smul]
+    group
+
+/-- When `1 → T → H → Q → 1` is a short exact sequence of `G`-groups and `p` has a continuous
+section, for instance when `Q` is discrete, the map `H¹(G, T → H) → H¹(G, Q)` is surjective. -/
+theorem toNonabelianH1_surjective [ContinuousMul G]
+    (hE : IsGroupExtension G M.continuousBoundary p)
+    (hσ : ∃ σ : Q → H, Continuous σ ∧ Function.RightInverse σ p) :
+    Function.Surjective (toNonabelianH1 (G := G) (M := M) p hE.map_smul_right
+      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) := by
+  intro c
+  induction c using NonabelianH1.induction_on with | mk f =>
+  obtain ⟨σ, hσc, hσp⟩ := hσ
+  -- Lift `f` along the section to `σ ∘ f`. The failure of the cocycle identity for `σ ∘ f` lies
+  -- in the kernel of `p`, so it is the boundary of a continuous defect `u : G × G → T`, whose
+  -- coherence holds because the boundary is injective.
+  have hmem (g k : G) : σ (f g) * g • σ (f k) * (σ (f (g * k)))⁻¹ ∈
+      Set.range M.continuousBoundary :=
+    (hE.mulExact _).mp <| by simp [hσp _, hE.map_smul_right, f.apply_mul]
+  choose u hu using hmem
+  simp only [continuousBoundary_apply] at hu
+  have hc : Continuous fun g ↦ σ (f g) := hσc.comp f.continuous
+  have huc : Continuous fun x : G × G ↦ u x.1 x.2 := hE.isEmbedding.continuous_iff.mpr <| by
+    simp only [Function.comp_def, continuousBoundary_apply, hu]
+    exact ((hc.comp continuous_fst).mul (continuous_fst.smul (hc.comp continuous_snd))).mul
+      (hc.comp continuous_mul).inv
+  refine ⟨mk ⟨fun g ↦ σ (f g), u, hc, huc, hu, fun g k l ↦ hE.isEmbedding.injective ?_⟩, ?_⟩
+  · simp only [continuousBoundary_apply, map_mul M.boundary, boundary_act]
+    simp only [IsEquivariant.boundary_smul, hu, smul_mul', smul_inv', smul_smul, mul_assoc g k l]
+    group
+  · rw [toNonabelianH1_mk]
+    exact congrArg NonabelianH1.mk (Cocycle.ext fun g ↦ hσp _)
+
+/-- **The cohomology of the crossed module of a normal subgroup is the cohomology of the
+quotient**: when `1 → T → H → Q → 1` is a short exact sequence of `G`-groups and `p` has a
+continuous section, for instance when `Q` is discrete, `H¹(G, T → H) ≃ H¹(G, Q)`. -/
+noncomputable def equivOfIsGroupExtension [ContinuousMul G]
+    (hE : IsGroupExtension G M.continuousBoundary p)
+    (hσ : ∃ σ : Q → H, Continuous σ ∧ Function.RightInverse σ p) : H1 G M ≃ NonabelianH1 G Q :=
+  Equiv.ofBijective _ ⟨toNonabelianH1_injective hE, toNonabelianH1_surjective hE hσ⟩
+
+@[simp]
+theorem equivOfIsGroupExtension_mk [ContinuousMul G]
+    (hE : IsGroupExtension G M.continuousBoundary p)
+    (hσ : ∃ σ : Q → H, Continuous σ ∧ Function.RightInverse σ p) (z : OneCocycle G M) :
+    equivOfIsGroupExtension hE hσ (mk z) = NonabelianH1.mk (z.mapCocycle p hE.map_smul_right
+      fun t ↦ by simpa using hE.mulExact.apply_apply_eq_one t) :=
+  (rfl)
+
+end GroupExtension
+
+end H1
+
+end Extension
 
 end CrossedModule
 
