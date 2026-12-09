@@ -29,6 +29,10 @@ functors on cores) are fully faithful.
 
 ## Main declarations
 
+* `CategoryTheory.Functor.map_braiding_inv`, `CategoryTheory.Functor.map_signed_braiding`, and
+  `CategoryTheory.Functor.map_δ_signed_braiding_μ_comp`: inverse and signed braiding formulas for
+  unbundled strong braided functors and their actual monoidal composites;
+
 * `TauCeti.BraidedFunctor`: bundled strong braided monoidal functors, with category structure given
   by monoidal natural transformations and extensionality `TauCeti.BraidedFunctor.ext`;
 * `TauCeti.BraidedFunctor.homMk`, `TauCeti.BraidedFunctor.isoMk`, and
@@ -50,6 +54,86 @@ functors on cores) are fully faithful.
 public section
 
 open CategoryTheory MonoidalCategory Functor.LaxMonoidal
+
+open CategoryTheory MonoidalCategory
+
+namespace CategoryTheory
+
+variable {C : Type*} [Category C] [MonoidalCategory C] [BraidedCategory C]
+
+/-- Both braiding directions retain the equality casts at their tensor endpoints. -/
+theorem signed_braiding_eq_eqToHom_comp {A A' B B' : C} (eA : A = A') (eB : B = B')
+    (positive : Bool) :
+    (if positive then (β_ A B).hom else (β_ B A).inv) =
+      eqToHom (congrArg₂ (fun X Y : C => X ⊗ Y) eA eB) ≫
+        (if positive then (β_ A' B').hom else (β_ B' A').inv) ≫
+          eqToHom (congrArg₂ (fun X Y : C => X ⊗ Y) eB eA).symm := by
+  cases eA
+  cases eB
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+
+namespace Functor
+
+variable {D : Type*} [Category D] [MonoidalCategory D] [BraidedCategory D]
+
+/-- A strong braided functor carries the inverse braiding through its chosen δ and μ. -/
+theorem map_braiding_inv (H : C ⥤ D) [H.Braided] (A B : C) :
+    H.map (β_ B A).inv =
+      OplaxMonoidal.δ H A B ≫ (β_ (H.obj B) (H.obj A)).inv ≫ LaxMonoidal.μ H B A := by
+  apply (cancel_epi (H.map (β_ B A).hom)).1
+  rw [← H.map_comp, Iso.hom_inv_id, H.map_id, map_braiding]
+  simp only [Category.assoc, Monoidal.μ_δ_assoc, Iso.hom_inv_id_assoc, Monoidal.δ_μ]
+
+/-- The chosen forward or inverse braiding is preserved by a strong braided functor. -/
+theorem map_signed_braiding (H : C ⥤ D) [H.Braided] (positive : Bool) (A B : C) :
+    H.map (if positive then (β_ A B).hom else (β_ B A).inv) =
+      OplaxMonoidal.δ H A B ≫
+        (if positive then (β_ (H.obj A) (H.obj B)).hom
+          else (β_ (H.obj B) (H.obj A)).inv) ≫ LaxMonoidal.μ H B A := by
+  cases positive with
+  | false =>
+    simpa only [Bool.false_eq_true, ↓reduceIte] using map_braiding_inv H A B
+  | true =>
+    simpa only [↓reduceIte] using map_braiding H A B
+
+variable {E : Type*} [Category E] [MonoidalCategory E]
+
+/-- Signed structural crossings compose through the actual strong monoidal data. -/
+theorem map_δ_signed_braiding_μ_comp (F : E ⥤ C) [F.Monoidal] (H : C ⥤ D) [H.Braided]
+    (positive : Bool) (U V : E) :
+    H.map (OplaxMonoidal.δ F U V ≫
+      (if positive then (β_ (F.obj U) (F.obj V)).hom else (β_ (F.obj V) (F.obj U)).inv) ≫
+        LaxMonoidal.μ F V U) =
+      OplaxMonoidal.δ (F ⋙ H) U V ≫
+        (if positive then (β_ ((F ⋙ H).obj U) ((F ⋙ H).obj V)).hom
+          else (β_ ((F ⋙ H).obj V) ((F ⋙ H).obj U)).inv) ≫
+            LaxMonoidal.μ (F ⋙ H) V U := by
+  let a := if positive then (β_ (F.obj U) (F.obj V)).hom
+    else (β_ (F.obj V) (F.obj U)).inv
+  let b := if positive then (β_ (H.obj (F.obj U)) (H.obj (F.obj V))).hom
+    else (β_ (H.obj (F.obj V)) (H.obj (F.obj U))).inv
+  have split : H.map (OplaxMonoidal.δ F U V ≫ a ≫ LaxMonoidal.μ F V U) =
+      H.map (OplaxMonoidal.δ F U V) ≫ H.map a ≫ H.map (LaxMonoidal.μ F V U) :=
+    (H.map_comp _ _).trans
+      (congrArg (H.map (OplaxMonoidal.δ F U V) ≫ ·) (H.map_comp _ _))
+  have hb := map_signed_braiding H positive (F.obj U) (F.obj V)
+  have expand := congrArg (H.map (OplaxMonoidal.δ F U V) ≫ ·)
+    (congrArg (· ≫ H.map (LaxMonoidal.μ F V U)) hb)
+  have merge := congrArg₂ (· ≫ ·) (OplaxMonoidal.comp_δ F H U V)
+    (congrArg (b ≫ ·) (LaxMonoidal.comp_μ F H V U))
+  calc
+    _ = H.map (OplaxMonoidal.δ F U V) ≫ H.map a ≫
+        H.map (LaxMonoidal.μ F V U) := split
+    _ = (H.map (OplaxMonoidal.δ F U V) ≫
+        OplaxMonoidal.δ H (F.obj U) (F.obj V)) ≫ b ≫
+          (LaxMonoidal.μ H (F.obj V) (F.obj U) ≫ H.map (LaxMonoidal.μ F V U)) := by
+      simpa only [Category.assoc] using expand
+    _ = _ := by
+      simpa only [Category.assoc, Functor.comp_obj] using merge.symm
+
+end Functor
+
+end CategoryTheory
 
 namespace TauCeti
 

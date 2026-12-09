@@ -140,6 +140,30 @@ variable {S : RibbonSignature}
   | .pivotal true c => (RigidObject.of c).rightDual.rightDual
   | .pivotal false c => RigidObject.of c
 
+/-- A coupon retains its complete ordered source word. -/
+@[simp] theorem sourceObject_coupon (g : S.Coupon) :
+    (Generator.coupon (S := S) g).sourceObject = S.wordObject (S.source g) := rfl
+
+/-- A coupon retains its complete ordered target word. -/
+@[simp] theorem targetObject_coupon (g : S.Coupon) :
+    (Generator.coupon (S := S) g).targetObject = S.wordObject (S.target g) := rfl
+
+/-- A crossing has the input ports in their original order for either sign. -/
+@[simp] theorem sourceObject_cross (positive : Bool) (p q : RibbonPort S.Color) :
+    (Generator.cross (S := S) positive p q).sourceObject = S.wordObject [p, q] := rfl
+
+/-- A crossing reverses the ordered pair for either sign. -/
+@[simp] theorem targetObject_cross (positive : Bool) (p q : RibbonPort S.Color) :
+    (Generator.cross (S := S) positive p q).targetObject = S.wordObject [q, p] := rfl
+
+/-- A twist has the single input port for either sign. -/
+@[simp] theorem sourceObject_twist (positive : Bool) (p : RibbonPort S.Color) :
+    (Generator.twist (S := S) positive p).sourceObject = S.wordObject [p] := rfl
+
+/-- A twist retains the single output port for either sign. -/
+@[simp] theorem targetObject_twist (positive : Bool) (p : RibbonPort S.Color) :
+    (Generator.twist (S := S) positive p).targetObject = S.wordObject [p] := rfl
+
 /-- The positive pivotal source is the formal generating object. -/
 @[simp] theorem sourceObject_pivotal_positive (c : S.Color) :
     (Generator.pivotal (S := S) true c).sourceObject = RigidObject.of c := rfl
@@ -251,7 +275,7 @@ def wordAppendIso (S : RibbonSignature) : (a b : List (RibbonPort S.Color)) →
   rfl
 
 /-- Longer concatenation is the same recursive comparison followed by the inverse associator. -/
-theorem wordAppendIso_cons_cons (S : RibbonSignature) (p q : RibbonPort S.Color)
+@[simp] theorem wordAppendIso_cons_cons (S : RibbonSignature) (p q : RibbonPort S.Color)
     (a b : List (RibbonPort S.Color)) :
     S.wordAppendIso (p :: q :: a) b =
       whiskerLeftIso (⟨p.object⟩ : S.toDualitySignature.FreeRigid)
