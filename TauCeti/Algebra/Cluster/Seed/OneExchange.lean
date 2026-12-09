@@ -56,10 +56,8 @@ theorem exchangeElement_mul_coordinate_mem_otherChartAlgebra (s : Seed c row u B
   refine (mem_otherChartExponents S k).mpr ⟨(mem_chartExponents S).mpr ?_, by simp⟩
   intro i hi _
   have hne : i ≠ row k := fun h ↦ hi ⟨k, h.symm⟩
-  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne, add_zero,
-    s.state.exchangeExponent_apply_of_ne k l hne]
-  exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
-    (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _))
+  rw [Finsupp.add_apply, Finsupp.single_eq_of_ne hne, add_zero]
+  exact s.state.exchangeExponent_nonneg_of_ne k l hne
 
 /-- Conjugation by the mutated coordinate preserves the common coefficient subsemiring
 outside the mutated row. -/

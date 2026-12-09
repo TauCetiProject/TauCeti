@@ -314,6 +314,33 @@ theorem mem_otherChartExponents (S : Set {i : I // i ∉ Set.range row}) (k : K)
     a ∈ otherChartExponents S k ↔ a ∈ chartExponents row S ∧ a (row k) = 0 := by
   simp [otherChartExponents]
 
+omit [Fintype I] [DecidableEq I] in
+/-- Adjoining all integer multiples of the selected mutable row to `otherChartExponents`
+recovers `chartExponents`. -/
+theorem otherChartExponents_sup_zmultiples (S : Set {i : I // i ∉ Set.range row})
+    (k : K) :
+    otherChartExponents S k ⊔
+      (AddSubgroup.zmultiples (Finsupp.single (row k) (1 : ℤ))).toAddSubmonoid =
+      chartExponents row S := by
+  classical
+  ext a
+  rw [AddSubmonoid.mem_sup]
+  constructor
+  · rintro ⟨b, hb, d, hd, rfl⟩
+    obtain ⟨n, rfl⟩ := AddSubgroup.mem_zmultiples_iff.mp hd
+    refine add_mem ((mem_otherChartExponents S k).mp hb).1 ((mem_chartExponents S).mpr ?_)
+    intro i hi _
+    have hne : i ≠ row k := fun h ↦ hi ⟨k, h.symm⟩
+    simp [Finsupp.smul_single, Finsupp.single_eq_of_ne hne]
+  · intro ha
+    refine ⟨a.erase (row k), (mem_otherChartExponents S k).mpr ⟨?_, Finsupp.erase_same⟩,
+      Finsupp.single (row k) (a (row k)), ?_, ?_⟩
+    · refine (mem_chartExponents S).mpr fun i hi hS ↦ ?_
+      have hne : i ≠ row k := fun h ↦ hi ⟨k, h.symm⟩
+      simpa only [Finsupp.erase_ne hne] using (mem_chartExponents S).mp ha i hi hS
+    · exact AddSubgroup.mem_zmultiples_iff.mpr ⟨a (row k), Finsupp.smul_single_one _ _⟩
+    · rw [add_comm, Finsupp.single_add_erase]
+
 /-- The common coefficient algebra for exchange at `k`, with the same frozen inverses
 as the full seed chart. -/
 noncomputable def otherChartAlgebra (s : Seed c row u B)
@@ -342,6 +369,32 @@ theorem mem_otherChartAlgebra_iff (s : Seed c row u B)
       b ∈ Submodule.span R
         ((fun a ↦ (s.chart.monomial a : B)) '' (otherChartExponents S k : Set (I →₀ ℤ))) :=
   s.chart.mem_subalgebra_iff (otherChartExponents S k)
+
+/-- Every normalized monomial with exponent in `otherChartExponents` belongs to the
+other-coordinate chart algebra. -/
+theorem monomial_mem_otherChartAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) {a : I →₀ ℤ}
+    (ha : a ∈ otherChartExponents S k) :
+    (s.chart.monomial a : B) ∈ s.otherChartAlgebra S k :=
+  s.chart.monomial_mem_subalgebra ha
+
+/-- The other-coordinate chart algebra is contained in the full seed chart algebra. -/
+theorem otherChartAlgebra_le_chartAlgebra (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    s.otherChartAlgebra S k ≤ s.chartAlgebra S := by
+  rw [otherChartAlgebra_eq_adjoin, chartAlgebra_eq_subalgebra, s.chart.subalgebra_eq_adjoin]
+  exact Algebra.adjoin_mono (Set.image_mono (SetLike.coe_subset_coe.mpr inf_le_left))
+
+/-- Selecting more frozen inverses enlarges the other-coordinate chart algebra. -/
+theorem otherChartAlgebra_mono (s : Seed c row u B)
+    {S T : Set {i : I // i ∉ Set.range row}} (hST : S ⊆ T) (k : K) :
+    s.otherChartAlgebra S k ≤ s.otherChartAlgebra T k := by
+  rw [otherChartAlgebra_eq_adjoin, otherChartAlgebra_eq_adjoin]
+  refine Algebra.adjoin_mono (Set.image_mono fun a ha ↦ ?_)
+  obtain ⟨ha₁, ha₂⟩ := (mem_otherChartExponents S k).mp ha
+  exact (mem_otherChartExponents T k).mpr
+    ⟨(mem_chartExponents T).mpr fun i hi hT ↦
+      (mem_chartExponents S).mp ha₁ i hi fun hS ↦ hT (hST hS), ha₂⟩
 
 open scoped Pointwise in
 /-- Conjugation by the selected mutable coordinate preserves the other-coordinate chart

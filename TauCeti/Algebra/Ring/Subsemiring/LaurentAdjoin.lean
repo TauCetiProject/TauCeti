@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Ring.Subsemiring.Pointwise
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.Algebra.Group.Submonoid.MulAction
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Skew Laurent adjunctions to a subsemiring
@@ -88,11 +89,6 @@ theorem linearCombination_zpow_mem_laurentAdjoin (f : ℤ →₀ C) :
   rw [TauCeti.setLike_smul_def, smul_eq_mul]
   exact mul_mem (C.le_laurentAdjoin x (f i).property) (C.zpow_mem_laurentAdjoin i)
 
-private theorem mul_zpow_mul_zpow (a b : B) (x : Bˣ) (i j : ℤ) :
-    (a * ↑(x ^ i)) * (b * ↑(x ^ j)) =
-      (a * (↑(x ^ i) * b * ↑(x ^ (-i)))) * ↑(x ^ (i + j)) := by
-  simp only [zpow_add, zpow_neg, Units.val_mul, mul_assoc, Units.inv_mul_cancel_left]
-
 /-- The Laurent adjunction of a normalizing unit is the span of its integer powers
 with left coefficients. -/
 theorem mem_laurentAdjoin_iff (hx : toConjAct x • C = C) {b : B} :
@@ -114,7 +110,7 @@ theorem mem_laurentAdjoin_iff (hx : toConjAct x • C = C) {b : B} :
         let d : C := ⟨_, C.zpow_mul_mul_zpow_neg_mem_of_toConjAct_smul_eq hx i (g j).property⟩
         have h := hs (f i * d) (i + j)
         simpa only [TauCeti.setLike_smul_def, smul_eq_mul, coe_mul, d,
-          mul_zpow_mul_zpow] using h }
+          Units.mul_zpow_mul_zpow] using h }
   -- `T` has the same carrier as `V`.
   have mem_T {a : B} : a ∈ T ↔ a ∈ V := Iff.rfl
   have hC : C ≤ T := fun b hb ↦ mem_T.mpr <| by

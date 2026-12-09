@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Cluster.OneExchange.Independence
 public import TauCeti.Algebra.Ring.Subsemiring.LaurentAdjoin
 
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Pow
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # Normal forms for one skew Laurent exchange
@@ -36,22 +38,6 @@ namespace Subsemiring
 
 variable {B : Type*} [Semiring B] (C : Subsemiring B) {x y : Bˣ}
 
-private theorem pow_mul_pow_mul_zpow (x y : Bˣ) {N : ℕ} {i : ℤ} (hi : i ≤ N) :
-    (y ^ (N - i).toNat * x ^ (N - i).toNat) * x ^ i = y ^ (-i) * (y ^ N * x ^ N) := by
-  have hd : 0 ≤ (N : ℤ) - i := by omega
-  rw [← zpow_natCast y, ← zpow_natCast x, ← zpow_natCast y, ← zpow_natCast x,
-    Int.toNat_of_nonneg hd]
-  group
-
-private theorem sum_mul_eq_linearCombination_mul (f : ℤ →₀ C) (s : Finset ℤ)
-    (hs : f.support ⊆ s) (p : ℤ → C) (v w : ℤ → B) (b : B)
-    (h : ∀ i ∈ f.support, (p i : B) * v i = w i * b) :
-    ∑ i ∈ s, (f i * p i) • v i = linearCombination C w f * b := by
-  rw [← Finset.sum_subset hs (fun i _ hi ↦ by simp [notMem_support_iff.mp hi]),
-    linearCombination_apply, Finsupp.sum, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  simp only [TauCeti.setLike_smul_def, smul_eq_mul, coe_mul, mul_assoc, h i hi]
-
 /-- Comparing Laurent expansions in the old and exchanged coordinates identifies the
 `-n` coefficient as the `n`-coefficient multiplied on the right by `y ^ n * x ^ n`. -/
 theorem coeff_neg_eq_mul_of_linearCombination_eq (hx : toConjAct x • C = C)
@@ -70,18 +56,18 @@ theorem coeff_neg_eq_mul_of_linearCombination_eq (hx : toConjAct x • C = C)
   let q (i : ℤ) : C := ⟨P (N - i).toNat, C.pow_mul_pow_mem_of_mul_mem hx hE _⟩
   let g' := equivMapDomain (Equiv.neg ℤ) g
   let s := f.support ∪ g'.support
-  have hp := C.sum_mul_eq_linearCombination_mul f s Finset.subset_union_left p
+  have hp := Finsupp.sum_mul_smul_eq_linearCombination_mul f s Finset.subset_union_left p
     (fun i ↦ (↑(x ^ i) : B)) (fun i ↦ (↑(x ^ i) : B)) (P N : B) fun i _ ↦ by
-      simp [p, P, mul_assoc, ← Units.val_mul]
+      simp [p, P, TauCeti.setLike_smul_def, mul_assoc, ← Units.val_mul]
   have hq : ∑ i ∈ s, (g' i * q i) • (↑(x ^ i) : B) =
       linearCombination C (fun i ↦ (↑(y ^ i) : B)) g * (P N : B) := by
-    rw [C.sum_mul_eq_linearCombination_mul g' s Finset.subset_union_right q
+    rw [Finsupp.sum_mul_smul_eq_linearCombination_mul g' s Finset.subset_union_right q
       (fun i ↦ (↑(x ^ i) : B)) (fun i ↦ (↑(y ^ (-i)) : B)) (P N : B) fun i hi ↦ ?_]
     · simp [g', linearCombination_equivMapDomain, Function.comp_def, Equiv.neg_apply]
     · have hN : (-(-i)).toNat ≤ N := Finset.le_sup (f := fun j : ℤ ↦ (-j).toNat)
         (by simpa [g', mem_support_iff, equivMapDomain_apply] using hi)
-      have hmul := congrArg Units.val (pow_mul_pow_mul_zpow x y (by omega : i ≤ N))
-      simpa only [q, P, ← Units.val_mul] using hmul
+      have hmul := congrArg Units.val (TauCeti.pow_mul_pow_mul_zpow y x (by omega : i ≤ N))
+      simpa only [q, P, TauCeti.setLike_smul_def, smul_eq_mul, ← Units.val_mul] using hmul
   have hm := linearIndependent_iff''ₛ.mp hli s (fun i ↦ f i * p i) (fun i ↦ g' i * q i)
     (fun i hi ↦ by
       have hfi : i ∉ f.support := fun h ↦ hi (Finset.mem_union_left _ h)
@@ -92,7 +78,7 @@ theorem coeff_neg_eq_mul_of_linearCombination_eq (hx : toConjAct x • C = C)
   simp only [coe_mul, p, q, g', equivMapDomain_apply, Equiv.neg_symm, Equiv.neg_apply,
     neg_neg] at he
   have hP : P (N - -(n : ℤ)).toNat = P n * (x ^ (-(n : ℤ)) * P N * x ^ (n : ℤ)) := by
-    have hmul := pow_mul_pow_mul_zpow x y (by omega : -(n : ℤ) ≤ N)
+    have hmul := TauCeti.pow_mul_pow_mul_zpow y x (by omega : -(n : ℤ) ≤ N)
     calc P (N - -(n : ℤ)).toNat
         = (P (N - -(n : ℤ)).toNat * x ^ (-(n : ℤ))) * x ^ (n : ℤ) := by group
       _ = (y ^ (-(-(n : ℤ))) * P N) * x ^ (n : ℤ) := by rw [hmul]
@@ -132,11 +118,13 @@ theorem exchangeNormalMonomial_of_neg (x y : Bˣ) {i : ℤ} (hi : i < 0) :
   simp [exchangeNormalMonomial, not_le.mpr hi]
 
 /-- The zeroth normal-form exchange monomial is `1`. -/
+@[simp high]
 theorem exchangeNormalMonomial_zero (x y : Bˣ) :
     exchangeNormalMonomial x y 0 = 1 := by
   simp
 
 /-- A normal-form exchange monomial at a natural number index is a power of the old coordinate. -/
+@[simp high]
 theorem exchangeNormalMonomial_natCast (x y : Bˣ) (n : ℕ) :
     exchangeNormalMonomial x y n = x ^ n := by
   simp
