@@ -84,15 +84,8 @@ theorem firstVariation_smulTestField_sub (a : E) (φ : 𝓓^{1}(W, ℝ)) :
       (k : ℝ) * ∫ x, φ x ∂weight V +
         ∫ p : W × grassmannian ℝ E k,
           fderiv ℝ φ p.1 (p.2.val ((p.1 : E) - a)) ∂V := by
-  have hφweight : Integrable φ (weight V) := by
-    refine IntegrableOn.integrable_of_forall_notMem_eq_zero
-      (s := tsupport φ) ?_ (fun _ hx ↦ image_eq_zero_of_notMem_tsupport hx)
-    exact φ.continuous.continuousOn.integrableOn_of_subset_isCompact φ.hasCompactSupport
-      φ.hasCompactSupport.measurableSet Subset.rfl
-      (weight_lt_top_of_isCompact φ.hasCompactSupport φ.tsupport_subset).ne
-  have hφint : Integrable (fun p : W × grassmannian ℝ E k ↦ φ p.1) V := by
-    rw [weight_def] at hφweight
-    exact hφweight.comp_measurable (measurable_subtypeVal.comp measurable_fst)
+  have hφint := integrable_comp_coe_fst_of_hasCompactSupport (V := V)
+    φ.continuous φ.hasCompactSupport φ.tsupport_subset
   have hpoint (p : W × grassmannian ℝ E k) :
       tangentialDivergence (TauCeti.smulTestField (b := fun x : E ↦ x - a)
         (contDiff_id.sub contDiff_const).contDiffOn φ) p.1 p.2 =
@@ -102,12 +95,13 @@ theorem firstVariation_smulTestField_sub (a : E) (φ : 𝓓^{1}(W, ℝ)) :
       (φ.contDiff.differentiable one_ne_zero).differentiableAt a p.2
   have hderiv : Integrable (fun p : W × grassmannian ℝ E k ↦
       fderiv ℝ φ p.1 (p.2.val ((p.1 : E) - a))) V := by
-    convert (integrable_tangentialDivergence (V := V)
-      (TauCeti.smulTestField (b := fun x : E ↦ x - a)
-        (contDiff_id.sub contDiff_const).contDiffOn φ)).sub
-      (hφint.const_mul (k : ℝ)) using 1
-    funext p
-    simp [hpoint p]
+    refine ((integrable_tangentialDivergence (V := V)
+        (TauCeti.smulTestField (b := fun x : E ↦ x - a)
+          (contDiff_id.sub contDiff_const).contDiffOn φ)).sub
+        (hφint.const_mul (k : ℝ))).congr (Filter.Eventually.of_forall fun p ↦ ?_)
+    dsimp only [Pi.sub_apply]
+    rw [hpoint p]
+    exact add_sub_cancel_left _ _
   simp_rw [firstVariation_apply, hpoint]
   rw [integral_add (hφint.const_mul (k : ℝ)) hderiv, integral_const_mul,
     integral_weight φ.continuous.aestronglyMeasurable]

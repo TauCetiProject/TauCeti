@@ -52,7 +52,7 @@ total variation of a function and the perimeter of a set are suprema of the pair
   is the translate of its divergence.
 * `TauCeti.integral_divergenceCLM_mul_congr_ae`: the pairing `∫ u div φ` only depends on `u`
   almost everywhere on `Ω`.
-* `TauCeti.smulTestField`: a scalar test function times a vector field smooth on `Ω`.
+* `TauCeti.smulTestField`: a `Cⁿ` scalar test function times a vector field of class `Cⁿ` on `Ω`.
 * `TauCeti.divergenceCLM_smulTestField`: the divergence product rule for this test field.
 * `TauCeti.trace_fderiv_smul` and `TauCeti.trace_fderiv_smul_const`: the Leibniz rule
   `div (χ φ) = χ div φ + Dχ φ` for the divergence `tr (D ·)` of a vector field multiplied by a
@@ -229,6 +229,7 @@ theorem smulTestField_apply {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b 
 
 omit [FiniteDimensional ℝ E] in
 /-- The test field `φ b`, as a function. -/
+@[simp]
 theorem coe_smulTestField {n : ℕ∞} {b : E → E} (hb : ContDiffOn ℝ n b Ω)
     (φ : 𝓓^{n}(Ω, ℝ)) : ⇑(smulTestField hb φ) = fun x ↦ φ x • b x :=
   (rfl)
@@ -278,10 +279,7 @@ theorem divergenceCLM_smulTestField {F : Type*} [NormedAddCommGroup F]
     TestFunction.divergenceCLM (smulTestField hb φ) x =
       φ x * LinearMap.trace ℝ F (fderiv ℝ b x : F →ₗ[ℝ] F) +
         ⟪∇ (φ : F → ℝ) x, b x⟫_ℝ := by
-  have hcoe : (smulTestField hb φ : F → F) = fun y ↦ φ y • b y := by
-    funext y
-    exact smulTestField_apply hb φ y
-  rw [TestFunction.divergenceCLM_apply, hcoe, trace_fderiv_smul
+  rw [TestFunction.divergenceCLM_apply, coe_smulTestField, trace_fderiv_smul
       (φ.contDiff.differentiable (by simp) x)
       ((hb.contDiffAt (Ω.isOpen.mem_nhds hx)).differentiableAt (by simp)), gradient,
     InnerProductSpace.toDual_symm_apply]
