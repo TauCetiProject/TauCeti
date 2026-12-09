@@ -79,11 +79,8 @@ theorem toConv_expPoint_add_of_commute
     (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e)) :
     toConv (expPoint (d + e) (exists_iterate_leftInvariantDerivation_add_eq_zero hde hd he)) =
       toConv (expPoint d hd) * toConv (expPoint e he) := by
-  rw [toConv_expPoint_mul_toConv_expPoint]
-  congr 1
-  ext h
-  rw [AlgHom.comp_apply, expPoint_apply, expPoint_apply, ← AlgHom.comp_apply,
-    ← Derivation.taylorExp_add_of_commute _ hd hde he]
+  rw [toConv_expPoint_mul_toConv_expPoint, expPoint_def d hd, AlgHom.comp_assoc,
+    ← Derivation.taylorExp_add_of_commute _ hd hde he, expPoint_def]
   simp only [map_add]
 
 /-- The exponentials of two commuting tangent vectors commute. -/
@@ -115,10 +112,10 @@ private theorem mapValue_aevalAeval_mapValue_CAlgHom {B : Type*} [CommRing B] [A
     (s t : B) :
     AlgHom.mapValue (aevalAeval s t)
         (AlgHom.mapValue CAlgHom (toConv (expPointPolynomial d hd))) = expPointAt d hd s := by
-  rw [AlgHom.mapValue_mapValue, expPointAt_def, AlgHom.mapValue_apply, ofConv_toConv]
-  congr 2
-  ext
-  simp
+  have hs : (aevalAeval s t).comp (CAlgHom (R := R) (A := R[X])) = aeval s := by
+    ext
+    simp
+  rw [AlgHom.mapValue_mapValue, hs, mapValue_aeval_toConv_expPointPolynomial]
 
 /-- The curve `t ↦ exp (t d)` as a point with values in polynomials in two parameters, placed in
 the outer variable, evaluates to the curve at the second parameter. -/
@@ -127,35 +124,56 @@ private theorem mapValue_aevalAeval_mapValue_mapAlgHom {B : Type*} [CommRing B] 
     AlgHom.mapValue (aevalAeval s t)
         (AlgHom.mapValue (mapAlgHom (Algebra.ofId R R[X])) (toConv (expPointPolynomial d hd))) =
       expPointAt d hd t := by
-  rw [AlgHom.mapValue_mapValue, expPointAt_def, AlgHom.mapValue_apply, ofConv_toConv]
-  congr 2
-  ext
-  simp
+  have ht : (aevalAeval s t).comp (mapAlgHom (Algebra.ofId R R[X])) = aeval t := by
+    ext
+    simp
+  rw [AlgHom.mapValue_mapValue, ht, mapValue_aeval_toConv_expPointPolynomial]
+
+/-- Two points with values in polynomials over the base ring are equal when they agree at every
+natural number parameter: their coordinates are polynomials over a `ℚ`-algebra. -/
+private theorem eq_of_forall_mapValue_aeval_natCast_eq {f g : WithConv (H →ₐ[R] R[X])}
+    (hfg : ∀ n : ℕ, AlgHom.mapValue (aeval (n : R)) f = AlgHom.mapValue (aeval (n : R)) g) :
+    f = g := by
+  have := hasUniqueDiv_of_algebra_rat R H R
+  refine WithConv.ext (AlgHom.ext fun h => sub_eq_zero.mp ?_)
+  refine eq_zero_of_eval_natCast_eq_zero (R := R) _ fun n _ => ?_
+  -- The coordinate `h` of the two points evaluated at `n`.
+  have key := congrArg (fun k : WithConv (H →ₐ[R] R) => k.ofConv h) (hfg n)
+  simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, coe_aeval_eq_eval] at key
+  rw [eval_sub, key, sub_self]
+
+/-- Two points with values in polynomials in two parameters over the base ring are equal when
+they agree at every pair of natural number parameters: polynomial extensionality in the outer
+variable and then in the inner one. -/
+private theorem eq_of_forall_mapValue_aevalAeval_natCast_eq {f g : WithConv (H →ₐ[R] R[X][X])}
+    (hfg : ∀ m n : ℕ, AlgHom.mapValue (aevalAeval (m : R) (n : R)) f =
+      AlgHom.mapValue (aevalAeval (m : R) (n : R)) g) :
+    f = g := by
+  have := hasUniqueDiv_of_algebra_rat R H R
+  have := hasUniqueDiv_of_algebra_rat R H R[X]
+  refine WithConv.ext (AlgHom.ext fun h => sub_eq_zero.mp ?_)
+  refine eq_zero_of_eval_natCast_eq_zero (R := R[X]) _ fun n _ =>
+    eq_zero_of_eval_natCast_eq_zero (R := R) _ fun m _ => ?_
+  -- The coordinate `h` of the two points evaluated at `(m, n)`: the outer variable at `n` and
+  -- then the inner one at `m`.
+  have key := congrArg (fun k : WithConv (H →ₐ[R] R) => k.ofConv h) (hfg m n)
+  simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, coe_aevalAeval_eq_evalEval,
+    evalEval, C_eq_natCast] at key
+  rw [eval_sub, eval_sub, key, sub_self]
 
 /-- The polynomial curves of two commuting tangent vectors, in independent parameters, commute as
-points with values in polynomials in two parameters: their coordinates are polynomials over a
-`ℚ`-algebra which agree at all pairs of natural numbers. -/
+points with values in polynomials in two parameters: they commute at all pairs of natural number
+parameters, by the statement on points over the base ring. -/
 private theorem commute_mapValue_expPointPolynomial
     (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e)) :
     Commute (AlgHom.mapValue CAlgHom (toConv (expPointPolynomial d hd)))
       (AlgHom.mapValue (mapAlgHom (Algebra.ofId R R[X]))
         (toConv (expPointPolynomial e he))) := by
-  have := hasUniqueDiv_of_algebra_rat R H R
-  have := hasUniqueDiv_of_algebra_rat R H R[X]
   rw [commute_iff_eq]
-  apply WithConv.ext
-  ext h : 1
-  rw [← sub_eq_zero]
-  refine eq_zero_of_eval_natCast_eq_zero (R := R[X]) _ fun n _ =>
-    eq_zero_of_eval_natCast_eq_zero (R := R) _ fun m _ => ?_
-  -- Evaluating both parameters at natural numbers gives commuting points over the base ring.
-  have key := (commute_expPointAt_base hd he hde m n).eq
-  rw [← mapValue_aevalAeval_mapValue_CAlgHom hd (m : R) (n : R),
-    ← mapValue_aevalAeval_mapValue_mapAlgHom he (m : R) (n : R), ← map_mul, ← map_mul] at key
-  -- The goal evaluates the outer variable at `n` and then the inner one at `m`, which is
-  -- `aevalAeval m n` applied to the difference of the two coordinates.
-  simpa [coe_aevalAeval_eq_evalEval, evalEval, sub_eq_zero] using
-    congrArg (fun g : WithConv (H →ₐ[R] R) => g h) key
+  refine eq_of_forall_mapValue_aevalAeval_natCast_eq fun m n => ?_
+  simp only [map_mul, mapValue_aevalAeval_mapValue_CAlgHom,
+    mapValue_aevalAeval_mapValue_mapAlgHom]
+  exact (commute_expPointAt_base hd he hde m n).eq
 
 /-- **The one-parameter subgroups of two commuting tangent vectors commute**: `exp (s d)` and
 `exp (t e)` commute for all parameters `s` and `t` in every commutative value algebra. -/
@@ -179,25 +197,16 @@ private theorem expPointAt_add_of_commute_base
   exact toConv_expPoint_add_of_commute _ _ (commute_leftInvariantDerivation_smul hde t t)
 
 /-- The polynomial curve of a sum of commuting tangent vectors is the product of their polynomial
-curves: the coordinates of both sides are polynomials over a `ℚ`-algebra which agree at all
-natural numbers. -/
+curves: the two sides agree at all natural number parameters, by the statement on points over
+the base ring. -/
 private theorem toConv_expPointPolynomial_add_of_commute
     (hde : Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e)) :
     toConv (expPointPolynomial (d + e)
         (exists_iterate_leftInvariantDerivation_add_eq_zero hde hd he)) =
       toConv (expPointPolynomial d hd) * toConv (expPointPolynomial e he) := by
-  have := hasUniqueDiv_of_algebra_rat R H R
-  apply WithConv.ext
-  ext h : 1
-  rw [← sub_eq_zero]
-  refine eq_zero_of_eval_natCast_eq_zero (R := R) _ fun m _ => ?_
-  -- At a natural number parameter this is the statement on points over the base ring.
-  have key := expPointAt_add_of_commute_base hd he hde (m : R)
-  rw [← mapValue_aeval_toConv_expPointPolynomial hd, ← mapValue_aeval_toConv_expPointPolynomial he,
-    ← map_mul] at key
-  -- The goal evaluates the difference of the two coordinates at `m`.
-  simpa [sub_eq_zero, coe_aeval_eq_eval] using
-    congrArg (fun g : WithConv (H →ₐ[R] R) => g h) key
+  refine eq_of_forall_mapValue_aeval_natCast_eq fun n => ?_
+  simp only [map_mul, mapValue_aeval_toConv_expPointPolynomial]
+  exact expPointAt_add_of_commute_base hd he hde n
 
 /-- **The one-parameter subgroup of a sum of commuting tangent vectors** is the product of their
 one-parameter subgroups: `exp (t (d + e)) = exp (t d) * exp (t e)`, for every parameter `t` in

@@ -82,6 +82,14 @@ theorem expPoint_apply (d : Derivation R H (CounitAlgebra R H R))
     expPoint d hd h = Coalgebra.counit (R := R) ((leftInvariantDerivation d).taylorExp hd h) :=
   (rfl)
 
+/-- The exponential point is the counit after the Taylor exponential of the invariant vector
+field, as a composite of algebra homomorphisms. -/
+theorem expPoint_def (d : Derivation R H (CounitAlgebra R H R))
+    (hd : ∀ h, ∃ n, (leftInvariantDerivation d)^[n] h = 0) :
+    expPoint d hd =
+      (_root_.Bialgebra.counitAlgHom R H).comp ((leftInvariantDerivation d).taylorExp hd) :=
+  (rfl)
+
 /-- The exponential of the zero tangent vector is the identity point, the counit. -/
 @[simp]
 theorem expPoint_zero (hd : ∀ h, ∃ n, (leftInvariantDerivation (0 : Derivation R H

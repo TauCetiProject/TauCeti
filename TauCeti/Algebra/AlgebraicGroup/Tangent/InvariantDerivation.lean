@@ -64,6 +64,8 @@ tangent space as the ambient group. This is the infinitesimal input to Cartier's
   is invariant under a bialgebra isomorphism.
 * `TauCeti.Bialgebra.exists_iterate_leftInvariantDerivation_smul_eq_zero`: scaling preserves local
   nilpotence of `leftInvariantDerivation`.
+* `TauCeti.Bialgebra.leftInvariantDerivation_injective`: a tangent vector is determined by its
+  left-invariant derivation.
 * `TauCeti.Bialgebra.commute_leftInvariantDerivation_iff`: two tangent vectors commute exactly
   when their left-invariant derivations commute.
 * `TauCeti.Bialgebra.commute_leftInvariantDerivation_smul`: rescaling two tangent vectors keeps
@@ -226,24 +228,23 @@ theorem exists_iterate_leftInvariantDerivation_smul_eq_zero
   simpa only [leftInvariantDerivation_smul] using
     (leftInvariantDerivation d).exists_iterate_smul_eq_zero hd t
 
+/-- **The left-invariant extension is injective**: a tangent vector is recovered from its
+left-invariant derivation as the value `ε ∘ D` at the identity. -/
+theorem leftInvariantDerivation_injective :
+    Function.Injective (leftInvariantDerivation (R := R) (H := H)) := fun d e hde =>
+  Derivation.ext fun h => (CounitAlgebra.algEquivSelf R H R).injective <| by
+    rw [← counit_leftInvariantDerivation, hde, counit_leftInvariantDerivation]
+
 /-- **Two tangent vectors commute exactly when their left-invariant derivations commute**: the
 left-invariant extension is an injective homomorphism of Lie algebras. -/
 theorem commute_leftInvariantDerivation_iff {d e : Derivation R H (CounitAlgebra R H R)} :
     Commute (leftInvariantDerivation d : Module.End R H) (leftInvariantDerivation e) ↔
       ⁅d, e⁆ = 0 := by
-  have hlie (h : H) : leftInvariantDerivation ⁅d, e⁆ h =
-      leftInvariantDerivation d (leftInvariantDerivation e h) -
-        leftInvariantDerivation e (leftInvariantDerivation d h) := by
-    rw [LieHom.map_lie, Derivation.commutator_apply]
-  refine ⟨fun hDE => Derivation.ext fun h => ?_, fun hde => LinearMap.ext fun h => ?_⟩
-  · have hcomm := LinearMap.congr_fun hDE.eq h
-    simp only [mul_apply_eq_comp, Derivation.coeFn_coe] at hcomm
-    apply (CounitAlgebra.algEquivSelf R H R).injective
-    rw [← counit_leftInvariantDerivation, hlie, hcomm, sub_self, map_zero, _root_.zero_apply,
-      map_zero]
-  · have h0 := hlie h
-    rw [hde, map_zero, _root_.zero_apply] at h0
-    simpa only [mul_apply_eq_comp, Derivation.coeFn_coe] using sub_eq_zero.mp h0.symm
+  rw [commute_iff_lie_eq, ← Derivation.commutator_coe_linear_map, ← LieHom.map_lie,
+    ← map_eq_zero_iff _ (leftInvariantDerivation_injective (R := R) (H := H))]
+  -- A derivation vanishes exactly when its underlying endomorphism does.
+  simp only [LinearMap.ext_iff, Derivation.ext_iff, Derivation.coeFn_coe, LinearMap.zero_apply,
+    _root_.zero_apply]
 
 /-- Rescaling two tangent vectors with commuting left-invariant derivations keeps the
 left-invariant derivations commuting. -/
