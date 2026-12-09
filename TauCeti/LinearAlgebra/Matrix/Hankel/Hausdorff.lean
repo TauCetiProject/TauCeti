@@ -28,7 +28,7 @@ represents `m`. For `m 0 = 0` the sequence is `0`, because it is antitone and no
 
 ## Main statements
 
-* `TauCeti.represents_map_subtypeVal`: the image in `ℝ` of a finite measure on a compact set
+* `TauCeti.represents_map_subtypeVal`: the image in `ℝ` of a finite measure on a bounded set
   represents its moment sequence.
 * `TauCeti.isCompletelyMonotoneSeq_iff_exists_represents`: Hausdorff's theorem.
 
@@ -56,18 +56,20 @@ theorem Represents.isCompletelyMonotoneSeq {μ : Measure ℝ} (h : Represents μ
   simp only [eval_mul, eval_pow, eval_X, eval_sub, eval_one, Pi.zero_apply]
   exact mul_nonneg (pow_nonneg hx.1 _) (pow_nonneg (sub_nonneg.mpr hx.2) _)
 
-/-- The image in `ℝ` of a finite measure on a compact set `s` represents its moment
+/-- The image in `ℝ` of a finite measure on a bounded set `s` represents its moment
 sequence `k ↦ ∫ y ^ k dν`. -/
-theorem represents_map_subtypeVal {s : Set ℝ} [CompactSpace s] (ν : Measure s)
+theorem represents_map_subtypeVal {s : Set ℝ} (hs : Bornology.IsBounded s) (ν : Measure s)
     [IsFiniteMeasure ν] : Represents (ν.map Subtype.val) fun k => ∫ y, (y : ℝ) ^ k ∂ν :=
   represents_iff.mpr fun k => by
     have hf : Continuous fun x : ℝ => x ^ k := continuous_pow k
+    obtain ⟨C, hC⟩ := hs.exists_norm_le
     refine ⟨(integrable_map_measure hf.aestronglyMeasurable
       measurable_subtypeVal.aemeasurable).mpr ?_,
       integral_map measurable_subtypeVal.aemeasurable hf.aestronglyMeasurable⟩
-    exact ((BoundedContinuousFunction.mkOfCompact
-      ⟨fun y : s => (y : ℝ) ^ k, by fun_prop⟩).integrable ν).congr
-        (ae_of_all _ fun y => BoundedContinuousFunction.mkOfCompact_apply _ y)
+    refine Integrable.of_bound (hf.comp continuous_subtypeVal).aestronglyMeasurable (C ^ k)
+      (ae_of_all _ fun y => ?_)
+    rw [Function.comp_apply, norm_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hC y y.property) k
 
 /-- The atomic measure `∑_{j ≤ n} (L_m (bernsteinPolynomial ℝ n j) / m 0) δ_{j / n}` on
 `[0, 1]`. -/
@@ -146,7 +148,8 @@ theorem IsCompletelyMonotoneSeq.exists_represents (h : IsCompletelyMonotoneSeq m
   obtain ⟨ν, hν⟩ := h.exists_probabilityMeasure h0
   refine ⟨ENNReal.ofReal (m 0) • (ν : Measure (Set.Icc (0 : ℝ) 1)).map Subtype.val, ?_,
     Measure.ae_smul_measure ?_ _⟩
-  · convert (represents_map_subtypeVal (ν : Measure (Set.Icc (0 : ℝ) 1))).smul
+  · convert (represents_map_subtypeVal (Metric.isBounded_Icc 0 1)
+      (ν : Measure (Set.Icc (0 : ℝ) 1))).smul
       (ENNReal.ofReal_ne_top (r := m 0)) using 1
     ext k
     rw [Pi.smul_apply, hν k, ENNReal.toReal_ofReal h0.le, smul_eq_mul, mul_div_cancel₀ _ h0.ne']
