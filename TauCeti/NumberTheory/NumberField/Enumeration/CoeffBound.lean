@@ -35,6 +35,11 @@ inequality gives `‖e_k(α)‖ ≤ e_k(‖α‖)`. Maclaurin's bound
   polynomial.
 * `Polynomial.Monic.abs_coeff_le_choose_mul_t2_rpow`: the bound for a monic integer
   polynomial.
+
+## References
+
+* G. H. Hardy, J. E. Littlewood, G. Pólya, *Inequalities*, 2nd ed., Cambridge 1952, Ch. II
+  (symmetric-mean inequalities).
 -/
 
 public section
