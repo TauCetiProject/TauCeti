@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 
-import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
@@ -118,6 +117,16 @@ theorem compressiveWidth_mono (h : K ⊆ K') (m : ℕ) :
     compressiveWidth K m ≤ compressiveWidth K' m :=
   iInf₂_mono fun _ _ ↦ biSup_mono fun _ hx ↦ h hx
 
+/-- The compressive width is nonincreasing in the number of measurements. -/
+theorem compressiveWidth_anti (K : Set E) (h : m ≤ n) :
+    compressiveWidth K n ≤ compressiveWidth K m := by
+  refine le_compressiveWidth_iff.mpr fun A Δ ↦ ?_
+  let B := (Function.ExtendByZero.linearMap ℝ ℝ (Fin.castLE h)).comp A
+  have hB (x : E) : B x ∘ Fin.castLE h = A x := by
+    ext i
+    simp [B, Function.ExtendByZero.linearMap, (Fin.castLE_injective h).extend_apply]
+  simpa only [hB] using compressiveWidth_le (K := K) B (fun y ↦ Δ (y ∘ Fin.castLE h))
+
 /-- The Gelfand widths of the empty set are `0`. -/
 @[simp]
 theorem gelfandWidth_empty (m : ℕ) : gelfandWidth (∅ : Set E) m = 0 :=
@@ -152,7 +161,7 @@ theorem gelfandWidth_le_compressiveWidth (hK : ∀ x ∈ K, -x ∈ K) (m : ℕ) 
   have hA : Module.rank ℝ (E ⧸ LinearMap.ker A) ≤ m := by
     simpa using A.lift_rank_quotient_ker_le
   refine (gelfandWidth_le hA).trans (iSup₂_le fun x hx ↦ ?_)
-  have hAx : A x = 0 := hx.2
+  have hAx : A x = 0 := LinearMap.mem_ker.mp hx.2
   have h1 : ‖x - Δ 0‖ₑ ≤ ⨆ y ∈ K, ‖y - Δ (A y)‖ₑ :=
     hAx ▸ le_iSup₂ (f := fun y _ ↦ ‖y - Δ (A y)‖ₑ) x hx.1
   have h2 : ‖-x - Δ 0‖ₑ ≤ ⨆ y ∈ K, ‖y - Δ (A y)‖ₑ := by
@@ -160,8 +169,8 @@ theorem gelfandWidth_le_compressiveWidth (hK : ∀ x ∈ K, -x ∈ K) (m : ℕ) 
     rwa [map_neg, hAx, neg_zero] at h
   have h : 2 * ‖x‖ₑ ≤ 2 * ⨆ y ∈ K, ‖y - Δ (A y)‖ₑ :=
     calc 2 * ‖x‖ₑ = ‖(x - Δ 0) - (-x - Δ 0)‖ₑ := by
-          rw [sub_sub_sub_cancel_right, sub_neg_eq_add, ← two_smul ℝ x, eNorm_smul,
-            Real.eNorm_eq_ofReal zero_le_two, ENNReal.ofReal_ofNat]
+          simp [sub_sub_sub_cancel_right, ← two_smul ℝ x, eNorm_smul,
+            Real.eNorm_eq_ofReal zero_le_two]
       _ ≤ ‖x - Δ 0‖ₑ + ‖-x - Δ 0‖ₑ := eNorm_sub_le
       _ ≤ 2 * ⨆ y ∈ K, ‖y - Δ (A y)‖ₑ := (add_le_add h1 h2).trans_eq (two_mul _).symm
   exact (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).mp h
@@ -183,7 +192,8 @@ theorem compressiveWidth_le_mul_iSup_of_sub_mem (a : ℝ≥0)
   obtain ⟨hzK, hz⟩ := h.choose_spec
   obtain ⟨k, hk, hkx⟩ := hKa x hx _ hzK
   have hkx' : (a : ℝ) • k = x - h.choose := hkx
-  rw [← hkx', eNorm_smul, Real.eNorm_eq_ofReal a.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+  rw [← hkx']
+  simp only [eNorm_smul, Real.eNorm_eq_ofReal a.coe_nonneg, ENNReal.ofReal_coe_nnreal]
   rcases eq_or_ne a 0 with rfl | ha
   · simp
   · refine mul_le_mul_right (le_iSup₂ (f := fun x _ ↦ ‖x‖ₑ) k ⟨hk, ?_⟩) _
