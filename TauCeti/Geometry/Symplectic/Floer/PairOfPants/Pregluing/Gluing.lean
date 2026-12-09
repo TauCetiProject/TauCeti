@@ -30,17 +30,22 @@ weight `ρ = TauCeti.Floer.cylindricalWeight` and `2 < p < ∞`). Its inputs mus
   this file proves;
 * **uniformly bounded right inverses** of the linearized operator
   `D_{w_R} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)`
-  (`TauCeti.SymplecticForm.floerConformalW1pOperator`), which is a hypothesis here.
+  (`TauCeti.SymplecticForm.floerConformalW1pOperator`), which is a hypothesis here. They exist,
+  under the hypotheses of the `W^{1,2}` result (in the namespace `TauCeti.SymplecticForm`,
+  `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`), when the
+  operators of the pieces `u` and `v` on `W^{1,p}` have bounded right inverses (in the namespace
+  `TauCeti.SymplecticForm`,
+  `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`).
 
 The main result, in the namespace `TauCeti.SymplecticForm`,
 `exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, is the resulting conditional
 gluing theorem: if `D_{w_R}` has right inverses of norm at most `C₁` for every large `R`, then for
 every large `R` some `ξ ∈ W^{1,p}_0(S)` of norm at most `C' e^{-κ R}` makes `w_R + ξ` a solution
 of the Floer equation in jet form, read in the orthonormal frame of the cylindrical metric, almost
-everywhere on `S`. The uniform right inverses on `W^{1,2}_0(S)` are in
+everywhere on `S`. The uniform right inverses on `W^{1,2}_0(S)` and on `W^{1,p}_0(S)` are in
 the namespace `TauCeti.SymplecticForm`,
-`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`; their `W^{1,p}`
-counterpart for `p > 2` is not treated here.
+`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd` and
+`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`.
 
 **Classical glued pairs of pants.** By elliptic regularity for the Floer equation in the orthonormal
 frame (`TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_ae_floerConformal`), which needs
