@@ -39,8 +39,8 @@ between the two sides of a weak equation.
   the Hölder bound `TauCeti.integrable_const_add_norm_mul_norm_mul_norm`.
 * `TauCeti.PDE.lowerOrderL`: the lower-order part `u ↦ ⟪b, ∇u⟫ + c u` as a bounded operator
   `H¹(Ω) → L²(Ω)`, with norm at most `(‖b‖_∞ + ‖c‖_∞) ‖J‖` for the jet map `J`
-  (`TauCeti.PDE.norm_lowerOrderL_le_eLpNorm`), hence at most `(|β| + |γ|) ‖J‖` for bounds
-  `‖b‖ ≤ β`, `|c| ≤ γ` (`TauCeti.PDE.norm_lowerOrderL_le`), and
+  (`TauCeti.PDE.norm_lowerOrderL_le_eLpNorm`), and at most `|β| + |γ|` for bounds `‖b‖ ≤ β`,
+  `|c| ≤ γ` (`TauCeti.PDE.norm_lowerOrderL_le`), and
   `TauCeti.PDE.energyFormH1_eq_principal_add_inner_lowerOrderL`: tested against `H¹₀(Ω)`, the
   energy form is that of its principal part plus the `L²` pairing of `TauCeti.PDE.lowerOrderL`
   with the value.
@@ -410,21 +410,29 @@ theorem lowerOrderL_apply_ae (hb : MemLp b ⊤ (mu.restrict Omega))
       fun x => ⟪b x, W1p.gradient u x⟫_ℝ + c x * W1p.value u x :=
   (memLp_lowerOrder hb hc u).coeFn_toLp
 
-/-- The operator norm of the lower-order operator is at most `(|β| + |γ|) ‖J‖` when `‖b‖ ≤ β` and
-`|c| ≤ γ` almost everywhere on `Ω`, where `J = TauCeti.PDE.jetLpL` sends an `H¹` function to its
-value-gradient jet in `L²`. -/
+/-- The operator norm of the lower-order operator is at most `|β| + |γ|` when `‖b‖ ≤ β` and
+`|c| ≤ γ` almost everywhere on `Ω`: pointwise, `|⟪b, ∇v⟫ + c v|` is at most `|β| + |γ|` times the
+Euclidean norm of the value-gradient jet of `v`. -/
 theorem norm_lowerOrderL_le (hb : MemLp b ⊤ (mu.restrict Omega))
     (hc : MemLp c ⊤ (mu.restrict Omega)) {beta gamma : ℝ}
     (hb_bound : ∀ᵐ x ∂mu.restrict Omega, ‖b x‖ ≤ beta)
     (hc_bound : ∀ᵐ x ∂mu.restrict Omega, ‖c x‖ ≤ gamma) :
-    ‖lowerOrderL hb hc‖ ≤ (|beta| + |gamma|) *
-      ‖(jetLpL : W1p mu Omega 2 →L[ℝ] Lp (ℝ × EuclideanSpace ℝ ι) 2 (mu.restrict Omega))‖ := by
-  have hb' := (toReal_eLpNorm_top_le_max_of_ae_bound hb.aestronglyMeasurable hb_bound).trans
-    (max_le (le_abs_self _) (abs_nonneg _))
-  have hc' := (toReal_eLpNorm_top_le_max_of_ae_bound hc.aestronglyMeasurable hc_bound).trans
-    (max_le (le_abs_self _) (abs_nonneg _))
-  exact (norm_lowerOrderL_le_eLpNorm hb hc).trans
-    (mul_le_mul_of_nonneg_right (add_le_add hb' hc') (ContinuousLinearMap.opNorm_nonneg _))
+    ‖lowerOrderL hb hc‖ ≤ |beta| + |gamma| := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
+  refine Lp.norm_le_mul_norm_of_ae_le_mul (g := (v : Sobolev1JetLp mu Omega 2)) ?_
+  filter_upwards [lowerOrderL_apply_ae hb hc v, W1p.coe_ae_eq_toLp_value_gradient v, hb_bound,
+    hc_bound] with x h1 h2 hbx hcx
+  rw [h1, h2]
+  set J := WithLp.toLp 2 (W1p.value v x, W1p.gradient v x)
+  have hfst : ‖W1p.value v x‖ ≤ ‖J‖ := WithLp.norm_fst_le (x := J)
+  have hsnd : ‖W1p.gradient v x‖ ≤ ‖J‖ := WithLp.norm_snd_le (x := J)
+  calc ‖⟪b x, W1p.gradient v x⟫_ℝ + c x * W1p.value v x‖
+      ≤ ‖b x‖ * ‖W1p.gradient v x‖ + ‖c x‖ * ‖W1p.value v x‖ :=
+        (norm_add_le _ _).trans (add_le_add (norm_inner_le_norm _ _) (norm_mul_le _ _))
+    _ ≤ |beta| * ‖J‖ + |gamma| * ‖J‖ := by
+        gcongr
+        exacts [hbx.trans (le_abs_self _), hcx.trans (le_abs_self _)]
+    _ = (|beta| + |gamma|) * ‖J‖ := by ring
 
 /-- Paired with the value of a function in `H¹₀(Ω)`, the lower-order operator gives the
 lower-order terms of the energy form. -/
