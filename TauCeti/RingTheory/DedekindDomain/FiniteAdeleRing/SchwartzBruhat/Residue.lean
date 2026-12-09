@@ -53,23 +53,6 @@ namespace TauCeti
 variable {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [Finite ι]
 
-/-- An integral finite idele `t` scales the box into itself: `t B_S ≤ B_S`. -/
-theorem scaledIntegralBox_le_integralBox {S : Set (HeightOneSpectrum R)}
-    {t : (FiniteAdeleRing R K)ˣ} (ht : (t : FiniteAdeleRing R K) ∈ integralAdeles R K) :
-    scaledIntegralBox (K := K) (ι := ι) S t ≤ integralBox S := by
-  intro x hx
-  obtain ⟨v, hv, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
-  refine (mem_integralBox_iff S x).mpr fun i ↦ ?_
-  rw [hpr, Pi.smul_apply, smul_eq_mul]
-  exact mul_mem ht (hv i)
-
-/-- The finite idele of a nonzero `r ∈ R` is integral. -/
-private theorem unitEmbedding_mk0_mem_integralAdeles {r : R} (hr : algebraMap R K r ≠ 0) :
-    ((unitEmbedding R K (Units.mk0 _ hr) : (FiniteAdeleRing R K)ˣ) : FiniteAdeleRing R K) ∈
-      integralAdeles R K := by
-  rw [unitEmbedding_apply, Units.val_mk0, ← IsScalarTower.algebraMap_apply]
-  exact Subalgebra.algebraMap_mem _ r
-
 /-- The reduction modulo `N Ô` of the `S`-projection of a vector of the integral box `B_S`. -/
 def integralBoxResidue (S : Set (HeightOneSpectrum R)) (N : Ideal R)
     (x : integralBox (K := K) (ι := ι) S) : ι → integralAdeles R K ⧸ completedIdeal K N :=
@@ -204,7 +187,7 @@ theorem integralBoxResidueIndicator_integralBoxResidue (S : Set (HeightOneSpectr
         Set.indicator_of_notMem (mt (integralBoxResidue_eq_iff S hr ⟨x, hx⟩ y).mpr h)]
   · rw [integralBoxResidueIndicator_of_notMem _ _ _ hx, Set.indicator_of_notMem]
     have hle := scaledIntegralBox_le_integralBox (K := K) (ι := ι) (S := S)
-      (unitEmbedding_mk0_mem_integralAdeles hr)
+      (unitEmbedding_mk0_algebraMap_mem_integralAdeles hr)
     exact fun h ↦ hx <| by simpa using add_mem (hle h) y.property
 
 /-- For a nonzero ideal `N`, the residue indicators modulo `N Ô` are Schwartz–Bruhat above `S`,
@@ -217,7 +200,7 @@ theorem isSchwartzBruhatAbove_integralBoxResidueIndicator (S : Set (HeightOneSpe
   obtain ⟨r, hrN, hr₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
   have hr : algebraMap R K r ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hr₀
   have hle := scaledIntegralBox_le_integralBox (K := K) (ι := ι) (S := S)
-    (unitEmbedding_mk0_mem_integralAdeles hr)
+    (unitEmbedding_mk0_algebraMap_mem_integralAdeles hr)
   refine isSchwartzBruhatAbove_iff.mpr ⟨(IsLocallyConstant.iff_eventually_eq _).mpr fun x ↦ ?_,
     integralBoxResidueIndicator_projectPlaces S N a, _,
     isCompact_projectPlaces_piIntegralAdeles S, ?_⟩
