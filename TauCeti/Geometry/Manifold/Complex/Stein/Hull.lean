@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Topology
 public import TauCeti.Geometry.Manifold.Complex.Stein.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Analysis.Convex.Caratheodory
 
 /-!
 # Holomorphic hulls on Stein manifolds and in complex normed spaces
@@ -26,18 +28,23 @@ a continuous complex-linear functional whose real part strictly separates the po
 real convex hull; composing with the complex exponential shows that
 `mholomorphicHull 𝓘(ℂ, E) K ⊆ closedConvexHull ℝ K`
 (`TauCeti.mholomorphicHull_subset_closedConvexHull`). Consequently, every closed real-convex set
-equals its holomorphic hull (`IsClosed.mholomorphicHull_eq_of_convex`), including all closed balls
+equals its holomorphic hull (`Convex.mholomorphicHull_eq`), including all closed balls
 (`TauCeti.mholomorphicHull_closedBall`) and finite products of closed balls such as closed
 polydiscs (`TauCeti.mholomorphicHull_pi_closedBall`). Conversely, when `E` is nontrivial, the
 maximum modulus principle on open balls shows that the holomorphic hull of any sphere is the
 corresponding closed ball (`TauCeti.mholomorphicHull_sphere`).
+
+The planar hull comparisons `TauCeti.holomorphicHull_subset_closedConvexHull`,
+`IsCompact.holomorphicHull_subset_convexHull`, and `Convex.holomorphicHull_eq_inter` follow by
+specializing to `ℂ` and restricting the domain. In particular, the entire holomorphic hull of the
+real axis is the real axis itself (`TauCeti.holomorphicHull_univ_range_ofReal`).
 
 ## Main results
 
 * `TauCeti.mholomorphicHull_singleton`: on a Stein manifold, `mholomorphicHull I {a} = {a}`.
 * `TauCeti.mholomorphicHull_subset_closedConvexHull`: in a complex normed space `E`,
   `mholomorphicHull 𝓘(ℂ, E) K ⊆ closedConvexHull ℝ K`.
-* `IsClosed.mholomorphicHull_eq_of_convex`: a closed real-convex set `K ⊆ E` satisfies
+* `Convex.mholomorphicHull_eq`: a closed real-convex set `K ⊆ E` satisfies
   `mholomorphicHull 𝓘(ℂ, E) K = K`.
 * `TauCeti.mholomorphicHull_closedBall` and `TauCeti.mholomorphicHull_pi_closedBall`: closed balls
   and finite products of closed balls equal their holomorphic hulls.
@@ -103,8 +110,8 @@ theorem mholomorphicHull_subset_closedConvexHull (K : Set E) :
   exact hlx.not_ge hle
 
 /-- A closed real-convex subset of a complex normed space equals its holomorphic hull. -/
-theorem _root_.IsClosed.mholomorphicHull_eq_of_convex {K : Set E} (hK : IsClosed K)
-    (hc : Convex ℝ K) : mholomorphicHull 𝓘(ℂ, E) K = K :=
+theorem _root_.Convex.mholomorphicHull_eq {K : Set E} (hc : Convex ℝ K)
+    (hK : IsClosed K) : mholomorphicHull 𝓘(ℂ, E) K = K :=
   subset_antisymm
     ((mholomorphicHull_subset_closedConvexHull K).trans (closedConvexHull_min Subset.rfl hc hK))
     ((mholomorphicHull 𝓘(ℂ, E)).le_closure _)
@@ -114,7 +121,7 @@ itself. -/
 @[simp]
 theorem mholomorphicHull_closedBall (a : E) (r : ℝ) :
     mholomorphicHull 𝓘(ℂ, E) (Metric.closedBall a r) = Metric.closedBall a r :=
-  isClosed_closedBall.mholomorphicHull_eq_of_convex (convex_closedBall a r)
+  (convex_closedBall a r).mholomorphicHull_eq isClosed_closedBall
 
 /-- In a nontrivial complex normed space, the holomorphic hull of a sphere of any real radius is
 the corresponding closed ball. -/
@@ -141,7 +148,51 @@ theorem mholomorphicHull_pi_closedBall {ι : Type*} {F : ι → Type*} [Fintype 
     [∀ i, NormedAddCommGroup (F i)] [∀ i, NormedSpace ℂ (F i)] (a : ∀ i, F i) (r : ι → ℝ) :
     mholomorphicHull 𝓘(ℂ, ∀ i, F i) (Set.pi Set.univ fun i ↦ Metric.closedBall (a i) (r i)) =
       Set.pi Set.univ fun i ↦ Metric.closedBall (a i) (r i) :=
-  (isClosed_set_pi fun _ _ ↦ isClosed_closedBall).mholomorphicHull_eq_of_convex
-    (convex_pi fun i _ ↦ convex_closedBall (a i) (r i))
+  (convex_pi fun i _ ↦ convex_closedBall (a i) (r i)).mholomorphicHull_eq
+    (isClosed_set_pi fun _ _ ↦ isClosed_closedBall)
+
+/-! ### Convex hull comparison -/
+
+/-- The `Ω`-holomorphic hull of any set lies in its closed real convex hull. -/
+theorem holomorphicHull_subset_closedConvexHull (Ω K : Set ℂ) :
+    holomorphicHull Ω K ⊆ closedConvexHull ℝ K :=
+  (holomorphicHull_mono_left (subset_univ Ω)).trans
+    ((mholomorphicHull_eq_holomorphicHull_univ K).symm ▸ mholomorphicHull_subset_closedConvexHull K)
+
+/-- For compact `K ⊆ ℂ`, the `Ω`-holomorphic hull of `K` lies in its ordinary convex hull
+`convexHull ℝ K`. -/
+theorem _root_.IsCompact.holomorphicHull_subset_convexHull {Ω K : Set ℂ} (hK : IsCompact K) :
+    holomorphicHull Ω K ⊆ convexHull ℝ K := by
+  have hcl : closedConvexHull ℝ K = convexHull ℝ K := by
+    rw [closedConvexHull_eq_closure_convexHull, (hK.convexHull (𝕜 := ℝ)).isClosed.closure_eq]
+  exact hcl ▸ holomorphicHull_subset_closedConvexHull Ω K
+
+/-- For a closed real-convex set `K ⊆ ℂ`, the `Ω`-holomorphic hull of `K` is `K ∩ Ω`. -/
+theorem _root_.Convex.holomorphicHull_eq_inter {Ω K : Set ℂ} (hconv : Convex ℝ K)
+    (hcl : IsClosed K) :
+    TauCeti.holomorphicHull Ω K = K ∩ Ω :=
+  Subset.antisymm
+    (subset_inter
+      ((holomorphicHull_mono_left (subset_univ Ω)).trans_eq
+        ((mholomorphicHull_eq_holomorphicHull_univ K).symm.trans (hconv.mholomorphicHull_eq hcl)))
+      (holomorphicHull_subset_left Ω K))
+    (inter_subset_holomorphicHull Ω K)
+
+/-- For a closed real-convex set `K ⊆ Ω`, the `Ω`-holomorphic hull of `K` is `K` itself. -/
+theorem _root_.Convex.holomorphicHull_eq {Ω K : Set ℂ} (hconv : Convex ℝ K) (hcl : IsClosed K)
+    (hKΩ : K ⊆ Ω) :
+    TauCeti.holomorphicHull Ω K = K := by
+  rw [hconv.holomorphicHull_eq_inter hcl, inter_eq_left.mpr hKΩ]
+
+/-- The entire holomorphic hull of the real axis `ℝ ⊆ ℂ` is `ℝ` itself. -/
+@[simp]
+theorem holomorphicHull_univ_range_ofReal :
+    holomorphicHull univ (range Complex.ofReal) = range Complex.ofReal := by
+  have hrange : (LinearMap.range Complex.ofRealLI.toLinearMap : Set ℂ) = range Complex.ofReal := by
+    ext z
+    simp
+  exact Convex.holomorphicHull_eq
+    (hrange ▸ (LinearMap.range Complex.ofRealLI.toLinearMap).convex)
+    Complex.isometry_ofReal.isClosedEmbedding.isClosed_range (subset_univ _)
 
 end TauCeti
