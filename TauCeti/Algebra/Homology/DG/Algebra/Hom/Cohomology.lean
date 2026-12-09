@@ -12,7 +12,8 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 # Functoriality of the cohomology algebra
 
 A morphism of differential graded algebras induces a graded algebra homomorphism on cohomology,
-compatibly with identities and composition.
+compatibly with identities and composition. Cohomology, viewed with zero differential, is itself
+a DG algebra; the bundled cohomology morphisms provide the maps used in strict span formality.
 
 The induced map is obtained in two stages.  Commutation with the differentials first restricts the
 underlying algebra homomorphism to cycles and sends boundaries to boundaries.  The quotient
@@ -28,8 +29,17 @@ cohomology of the comparison between differential graded algebras and `A∞` alg
 
 * `TauCeti.DGAlgHom.cyclesMap`: the induced graded algebra homomorphism on cycles.
 * `TauCeti.DGAlgHom.cohomologyMap`: the induced graded algebra homomorphism on cohomology.
+* `TauCeti.DGAlgHom.cohomologyDGAlgHom`: the cohomology map bundled as a morphism of
+  zero-differential DG algebras.
+* `TauCeti.dgAlgHomCohomologyOfZero`: the DG morphism from a zero-differential algebra to its
+  cohomology.
 
 ## Main results
+
+* `TauCeti.DGAlgHom.bijective_cohomologyMap_of_bijective`: a bijective DG morphism induces a
+  bijective cohomology map.
+* `TauCeti.bijective_cohomologyMap_dgAlgHomCohomologyOfZero`: the canonical morphism from a
+  zero-differential algebra to its cohomology induces a bijective cohomology map.
 
 * `TauCeti.DGAlgHom.cohomologyMap_mk`: the cohomology map sends the class of a cycle to the class
   of its image.
