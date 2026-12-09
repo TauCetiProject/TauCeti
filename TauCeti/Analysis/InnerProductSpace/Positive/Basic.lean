@@ -391,19 +391,15 @@ namespace LinearIsometryEquiv
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
 
-private theorem conjStarAlgEquiv_le_conjStarAlgEquiv (e : E ≃ₗᵢ[𝕜] F) {A B : E →L[𝕜] E}
-    (h : A ≤ B) : e.conjStarAlgEquiv A ≤ e.conjStarAlgEquiv B := by
-  rw [ContinuousLinearMap.le_def, ← _root_.map_sub e.conjStarAlgEquiv, conjStarAlgEquiv_apply,
-    ← e.adjoint_eq_symm]
-  exact (ContinuousLinearMap.le_def.1 h).conj_adjoint _
-
 /-- Conjugation by a linear isometric equivalence of Hilbert spaces is an order embedding for the
 Loewner order. Over `ℂ` this is an instance of `map_le_map_iff`, since the operators then form a
 `StarOrderedRing`; this statement covers every `RCLike` field, real scalars included. -/
 @[simp]
 theorem conjStarAlgEquiv_le_conjStarAlgEquiv_iff (e : E ≃ₗᵢ[𝕜] F) {A B : E →L[𝕜] E} :
-    e.conjStarAlgEquiv A ≤ e.conjStarAlgEquiv B ↔ A ≤ B :=
-  ⟨fun h ↦ by simpa [← symm_conjStarAlgEquiv] using conjStarAlgEquiv_le_conjStarAlgEquiv e.symm h,
-    conjStarAlgEquiv_le_conjStarAlgEquiv e⟩
+    e.conjStarAlgEquiv A ≤ e.conjStarAlgEquiv B ↔ A ≤ B := by
+  rw [ContinuousLinearMap.le_def, ContinuousLinearMap.le_def, ← _root_.map_sub,
+    ← ContinuousLinearMap.isPositive_toLinearMap_iff,
+    ← ContinuousLinearMap.isPositive_toLinearMap_iff, conjStarAlgEquiv_apply]
+  exact LinearMap.isPositive_linearIsometryEquiv_conj_iff e
 
 end LinearIsometryEquiv

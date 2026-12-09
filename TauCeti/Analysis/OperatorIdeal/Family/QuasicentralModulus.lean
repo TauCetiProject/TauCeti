@@ -42,6 +42,9 @@ liminf is taken along the order filter, not as an infimum: the infimum over all 
   (`TauCeti.starProjection_mem_finiteRankPositiveContractions`).
 * `TauCeti.mem_finiteRankCutoffFilter_iff`: the sets of the order filter are those containing
   every cutoff above some cutoff `B₀`.
+* `TauCeti.quasicentralModulus_le_of_forall_exists`,
+  `TauCeti.le_quasicentralModulus_of_exists_forall`: upper and lower bounds for `k_Φ(t)` from
+  estimates on the cutoffs above a given cutoff.
 * `TauCeti.quasicentralModulus_eq_zero_of_finiteDimensional`: on a finite-dimensional space the
   cutoff `1` is admissible and `k_Φ(t) = 0`.
 * `TauCeti.quasicentralModulus_conjStarAlgEquiv`: unitary invariance, `k_Φ(U t U⁻¹) = k_Φ(t)` for
@@ -97,7 +100,7 @@ theorem starProjection_mem_finiteRankPositiveContractions (K : Submodule 𝕜 H)
     [FiniteDimensional 𝕜 K] : K.starProjection ∈ finiteRankPositiveContractions 𝕜 H := by
   refine ⟨?_, nonneg_iff_isPositive.2 (.of_isStarProjection isStarProjection_starProjection), ?_⟩
   · rw [mem_finiteRankOperators, LinearMap.HasFiniteRange]
-    rw [show LinearMap.range (K.starProjection : H →ₗ[𝕜] H) = K from K.range_starProjection]
+    rw [K.range_starProjection]
     exact Module.Finite.iff_fg.1 inferInstance
   · simpa [Submodule.starProjection_top'] using
       (Submodule.starProjection_le_starProjection_iff (U := K) (V := ⊤)).2 le_top
@@ -166,6 +169,27 @@ theorem quasicentralModulus_def (Φ : OperatorIdealFamily.{u, v, v} 𝕜) {ι : 
       liminf (fun B ↦ ⨆ j, Φ.gauge ⁅B, t j⁆) (finiteRankCutoffFilter 𝕜 H) :=
   (rfl)
 
+/-- **Upper bound from cutoff estimates.** If above every cutoff `B₀` there is a cutoff `B` with
+`sup_j Φ([B, t_j]) ≤ c`, then `k_Φ(t) ≤ c`. -/
+theorem quasicentralModulus_le_of_forall_exists {Φ : OperatorIdealFamily.{u, v, v} 𝕜} {ι : Type*}
+    {t : ι → H →L[𝕜] H} {c : ℝ≥0∞}
+    (h : ∀ B₀ ∈ finiteRankPositiveContractions 𝕜 H, ∃ B ∈ finiteRankPositiveContractions 𝕜 H,
+      B₀ ≤ B ∧ ⨆ j, Φ.gauge ⁅B, t j⁆ ≤ c) :
+    quasicentralModulus Φ t ≤ c := by
+  refine liminf_le_of_frequently_le' (frequently_iff.2 fun {U} hU ↦ ?_)
+  obtain ⟨B₀, hB₀, hU⟩ := mem_finiteRankCutoffFilter_iff.1 hU
+  obtain ⟨B, hB, hB₀B, hBc⟩ := h B₀ hB₀
+  exact ⟨B, hU B hB hB₀B, hBc⟩
+
+/-- **Lower bound from cutoff estimates.** If `c ≤ sup_j Φ([B, t_j])` for every cutoff `B` above
+some cutoff `B₀`, then `c ≤ k_Φ(t)`. -/
+theorem le_quasicentralModulus_of_exists_forall {Φ : OperatorIdealFamily.{u, v, v} 𝕜} {ι : Type*}
+    {t : ι → H →L[𝕜] H} {c : ℝ≥0∞}
+    (h : ∃ B₀ ∈ finiteRankPositiveContractions 𝕜 H, ∀ B ∈ finiteRankPositiveContractions 𝕜 H,
+      B₀ ≤ B → c ≤ ⨆ j, Φ.gauge ⁅B, t j⁆) :
+    c ≤ quasicentralModulus Φ t :=
+  le_liminf_of_le (by isBoundedDefault) (mem_finiteRankCutoffFilter_iff.2 h)
+
 /-- On a finite-dimensional space the cutoff `1` is admissible and commutes with everything, so
 the quasicentral modulus vanishes. -/
 @[simp]
@@ -219,6 +243,7 @@ theorem map_conjStarAlgEquiv_finiteRankCutoffFilter (e : H ≃ₗᵢ[𝕜] K) :
 
 /-- **Unitary invariance.** Conjugating every operator of the family by an isometric isomorphism
 of Hilbert spaces does not change the quasicentral modulus. -/
+@[simp]
 theorem quasicentralModulus_conjStarAlgEquiv (Φ : OperatorIdealFamily.{u, v, v} 𝕜)
     (e : H ≃ₗᵢ[𝕜] K) {ι : Type*} (t : ι → H →L[𝕜] H) :
     quasicentralModulus Φ (fun j ↦ e.conjStarAlgEquiv (t j)) = quasicentralModulus Φ t := by
@@ -304,7 +329,7 @@ private theorem tendsto_enorm_one_sub_mul_starProjection {α : Type*}
     {l : Filter α} {R : α → H →L[𝕜] H} (hRx : ∀ x, Tendsto (fun a ↦ R a x) l (𝓝 x)) :
     Tendsto (fun a ↦ ‖(1 - R a) * K.starProjection‖ₑ) l (𝓝 0) := by
   have : FiniteDimensional 𝕜 (LinearMap.range (K.starProjection : H →ₗ[𝕜] H)) := by
-    rw [show LinearMap.range (K.starProjection : H →ₗ[𝕜] H) = K from K.range_starProjection]
+    rw [K.range_starProjection]
     infer_instance
   have h := tendsto_comp_of_tendsto_apply (T₀ := 1) hRx K.starProjection
   have h' := ENNReal.tendsto_ofReal (tendsto_iff_norm_sub_tendsto_zero.1 h)
@@ -327,11 +352,8 @@ theorem quasicentralModulus_le_liminf_of_tendsto {Φ : OperatorIdealFamily.{u, v
   refine le_of_forall_gt_imp_ge_of_dense fun b hb ↦ ?_
   -- For each finite-rank projection `P`, the cutoff `P + (1 - P) R a (1 - P)` lies above `P` and
   -- differs from `R a` by an operator of gauge at most `2 Φ(P) ‖(1 - R a) P‖ → 0`.
-  rw [quasicentralModulus_def]
-  refine liminf_le_of_frequently_le' (frequently_iff.2 fun {U} hU ↦ ?_)
-  -- A basic set of the cutoff filter consists of the cutoffs above some `B₀`; the projection `P`
-  -- onto the range of `B₀` lies above `B₀`.
-  obtain ⟨B₀, hB₀, hU⟩ := mem_finiteRankCutoffFilter_iff.1 hU
+  -- Above a cutoff `B₀` lies the projection `P` onto the range of `B₀`.
+  refine quasicentralModulus_le_of_forall_exists fun B₀ hB₀ ↦ ?_
   set K := LinearMap.range (B₀ : H →ₗ[𝕜] H)
   have : FiniteDimensional 𝕜 K := Module.Finite.iff_fg.2 (mem_finiteRankOperators.1 hB₀.1)
   set P := K.starProjection
@@ -352,8 +374,8 @@ theorem quasicentralModulus_le_liminf_of_tendsto {Φ : OperatorIdealFamily.{u, v
   have hev := herr.eventually (gt_mem_nhds (tsub_pos_of_lt hb'b))
   obtain ⟨a, hfa, hRa, hea⟩ := (hfreq.and_eventually (hR.and hev)).exists
   set R' := P + (1 - P) * R a * (1 - P)
-  refine ⟨R', hU R' (starProjection_add_mem_finiteRankPositiveContractions K hRa)
-    (hB₀P.trans (starProjection_le_starProjection_add K hRa)), ?_⟩
+  refine ⟨R', starProjection_add_mem_finiteRankPositiveContractions K hRa,
+    hB₀P.trans (starProjection_le_starProjection_add K hRa), ?_⟩
   have hD := gauge_starProjection_add_sub_le K Φ hRa
   calc ⨆ j, Φ.gauge ⁅R', t j⁆ ≤ b' + c * ‖(1 - R a) * P‖ₑ := iSup_le fun j ↦ ?_
     _ ≤ b' + (b - b') := by gcongr
