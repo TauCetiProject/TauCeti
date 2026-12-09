@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.TuringMachine.Scan
-public import TauCeti.Logic.Propositional.Encoding
+public import TauCeti.Computability.SAT.Encoding
 
 /-!
 # Searching a SAT certificate by binary digits

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.Language
-public import TauCeti.Logic.Propositional.Encoding
+public import TauCeti.Computability.SAT.Encoding
 
 /-!
 # The language of satisfiable CNF formulas
