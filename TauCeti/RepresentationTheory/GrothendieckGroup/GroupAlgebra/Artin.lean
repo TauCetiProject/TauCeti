@@ -173,7 +173,7 @@ theorem eq_of_comp_indK0_eq_of_cyclic {M : Type*} [AddCommGroup M] [IsAddTorsion
   have hx := hker (modularArtin_natCard_nsmul_mem_indCyclic k G x)
   change (f - g) (Nat.card G • x) = 0 at hx
   refine eq_of_nsmul_eq_nsmul_of_addCommute (Nat.card_pos (α := G)).ne' (.all _ _) ?_
-  simpa only [AddMonoidHom.sub_apply, map_nsmul, sub_eq_zero] using hx
+  simpa only [AddMonoidHom.sub_apply, map_nsmul, nsmul_sub, sub_eq_zero] using hx
 
 end Field
 
