@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import TauCeti.Analysis.InnerProductSpace.GramSchmidt.BlockTriangular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.QR
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.GroupOf
 
 /-!
@@ -206,12 +206,11 @@ theorem isOpen_openFlagOrbit (ε : n → ℤˣ) (o : n → ℤ) : IsOpen (openFl
 triangular for `o`, that is, lies in `U(n) B`. -/
 theorem coe_mem_openFlagOrbit_one (o : n → ℤ) (y : GL n ℂ) :
     (y : Matrix n n ℂ) ∈ openFlagOrbit 1 o := by
-  obtain ⟨b, hb, hb_unit⟩ := exists_blockTriangular_conjTranspose_mul_self_eq_one_of_injective o
-    (X := (y : Matrix n n ℂ)) (mulVec_injective_iff_isUnit.2 y.isUnit)
-  have h_G : y * b ∈ Fock.unitaryGroup (1 : n → ℤˣ) := by
-    rw [mem_unitaryGroupOf_iff, Fock.signMatrix_eq_diagonal]
-    simpa [star_eq_conjTranspose] using hb_unit
-  simpa using coe_mul_mem_openFlagOrbit h_G (inv_mem (mem_blockTriangularGroup_iff.2 hb))
+  obtain ⟨U, b, hb, h⟩ := GeneralLinearGroup.exists_mem_blockTriangularGroup_toUnits_mul_eq y o
+  have hU : Unitary.toUnits U ∈ Fock.unitaryGroup (1 : n → ℤˣ) := by
+    rw [Fock.unitaryGroup, Fock.signMatrix_eq_diagonal]
+    simp [unitaryGroupOf_one]
+  exact h ▸ coe_mul_mem_openFlagOrbit hU hb
 
 /-- **The derivative of the unitary factor.** Let `o` be injective and write each `y` of `G B` as
 `y = Φ y * B y` with `Φ y` in `U(diag ε)` and `B y` upper triangular for `o` with positive diagonal
