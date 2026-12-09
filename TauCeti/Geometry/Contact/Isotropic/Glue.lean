@@ -31,9 +31,10 @@ neighbourhood of all of `i(Q)` whose differential carries `ξ` onto `ξ'`. The d
 *admissible* when `A q ∘ d i_q = d g_q`, `A q` induces `c q` on contact lines, and `A q` carries
 the Levi form of `ξ` to that of `ξ'` through `c q`. Such data force `i` to be isotropic, since
 `A q` carries `d i_q (T_q Q)` onto `d g_q (T_q Q) ⊆ ξ' (g q)` and `c q` is injective. Neither `Q`
-nor the neighbourhoods need be compact. The intended source of such data is local contact forms
-over open sets where the contact lines are trivial; constructing them there, compatibly with a
-common `B`, is not done here.
+nor the neighbourhoods need be compact. Such data come from local contact forms over open sets
+where the contact lines are trivial; they are built there, compatibly with a common `B`, in
+`TauCeti.Geometry.Contact.Isotropic.Distribution`, which proves the isotropic neighbourhood theorem
+(`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isHorizontalMap`).
 
 **Admissible data agreeing on the Levi orthogonal form a convex set.** By the neighbourhood
 theorem with prescribed first-order data
@@ -57,7 +58,7 @@ this is the gluing of `TauCeti.Geometry.Contact.Legendrian.Glue`.
 
 The resulting `φ` is not claimed to induce `c` on contact lines along `i(Q)`, since the
 neighbourhood theorem with prescribed first-order data does not control the differential of `φ`
-along `i(Q)`. This file does not build the local data from local contact forms.
+along `i(Q)`.
 
 ## Main results
 
