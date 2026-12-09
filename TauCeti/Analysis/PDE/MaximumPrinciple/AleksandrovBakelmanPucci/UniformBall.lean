@@ -122,10 +122,40 @@ private theorem strongSolution_abp_le_of_le_boundary
   let c := diam (ball z r) /
     ((Fintype.card ι : ℝ) * (volume.real (ball (0 : E) 1)) ^ (Fintype.card ι : ℝ)⁻¹)
   have hc : 0 ≤ c := by dsimp [c]; positivity
+  -- Express the contact-set estimate using the local norm and measure abbreviations;
+  -- this only unfolds B, G, m, F, μ, ν and c to match the two sides.
   change b + c * (eLpNorm F (Fintype.card ι) μ).toReal ≤
     b + c / lam * (eLpNorm (fun y ↦ (f y)⁻) (Fintype.card ι) ν).toReal
   rw [div_eq_mul_inv, mul_assoc]
   exact add_le_add (le_refl b) (mul_le_mul_of_nonneg_left hNorm hc)
+
+/-- The pointwise Aleksandrov–Bakelman–Pucci estimate on a ball with boundary values
+bounded above by `b`. The forcing is measured by the Lebesgue norm of its negative part
+on the whole ball. -/
+theorem strongSolution_abp_le_of_forall_sphere_le
+    {z : E} {r lam Lam b : ℝ} (hr : 0 < r)
+    {u f : E → ℝ} {a : E → Matrix ι ι ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : (Fintype.card ι : ℝ≥0∞) ≤ p)
+    (huc : ContinuousOn u (closedBall z r))
+    (ha : AEStronglyMeasurable a (volume.restrict (ball z r)))
+    (hell : UniformlyEllipticOn (ball z r) a lam Lam)
+    (hsymm : ∀ x ∈ ball z r, (a x).IsSymm)
+    (hf : MemLp (fun x ↦ (f x)⁻) (Fintype.card ι) (volume.restrict (ball z r)))
+    (hu : ∀ K ⊆ ball z r, IsCompact K →
+      ∃ (V : Opens E) (v : Wkp (volume : Measure E) V p 2), K ⊆ V ∧ (V : Set E) ⊆ ball z r ∧
+        (Wkp.value 2 v : E → ℝ) =ᵐ[volume.restrict V] u ∧
+        ∀ᵐ y ∂volume.restrict V,
+          f y ≤ ∑ i, ∑ j, a y i j * Wkp.iteratedGradient 1 v y (EuclideanSpace.single j 1) i)
+    (hboundary : ∀ y ∈ sphere z r, u y ≤ b) {x : E} (hx : x ∈ ball z r) :
+    u x ≤ b + diam (ball z r) /
+      ((Fintype.card ι : ℝ) * (volume.real (ball (0 : E) 1)) ^ (Fintype.card ι : ℝ)⁻¹) / lam *
+        (eLpNorm (fun y ↦ (f y)⁻) (Fintype.card ι) (volume.restrict (ball z r))).toReal := by
+  have hM : AEStronglyMeasurable (fun y ↦ (f y)⁻ / (a y).det ^ (Fintype.card ι : ℝ)⁻¹)
+      (volume.restrict (ball z r)) :=
+    (hf.aestronglyMeasurable.aemeasurable.div
+      (((Real.continuous_rpow_const (by positivity)).comp
+        (continuous_id.matrix_det)).comp_aestronglyMeasurable ha).aemeasurable).aestronglyMeasurable
+  exact strongSolution_abp_le_of_le_boundary hr hp huc hM hell hsymm hf hu hboundary hx
 
 /-- The upper Aleksandrov–Bakelman–Pucci estimate on a ball for continuous local strong
 subsolutions. The forcing is measured by the Lebesgue norm of its negative part on the ball. -/
@@ -152,17 +182,12 @@ theorem strongSolution_abp_maximumPrinciple
     ((isCompact_sphere z r).image_of_continuousOn hbc).bddAbove
   refine csSup_le ((nonempty_ball.2 hr).image u) ?_
   rintro _ ⟨x, hx, rfl⟩
-  have hM : AEStronglyMeasurable (fun y ↦ (f y)⁻ / (a y).det ^ (Fintype.card ι : ℝ)⁻¹)
-      (volume.restrict (ball z r)) :=
-    (hf.aestronglyMeasurable.aemeasurable.div
-      (((Real.continuous_rpow_const (by positivity)).comp
-        (continuous_id.matrix_det)).comp_aestronglyMeasurable ha).aemeasurable).aestronglyMeasurable
-  exact strongSolution_abp_le_of_le_boundary hr hp huc hM hell hsymm hf hu
+  exact strongSolution_abp_le_of_forall_sphere_le hr hp huc ha hell hsymm hf hu
     (fun y hy ↦ (le_max_left (u y) 0).trans (le_csSup hb (mem_image_of_mem _ hy))) hx
 
 /-- A continuous boundary-zero local strong solution of the homogeneous equation vanishes on
 the ball. The local Sobolev exponent can be any exponent at least the dimension. -/
-theorem strongSolution_eq_zero_of_eq_zero_on_sphere
+theorem eqOn_zero_ball_of_eqOn_zero_sphere
     {z : E} {r lam Lam : ℝ} (hr : 0 < r)
     {u : E → ℝ} {a : E → Matrix ι ι ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     (hp : (Fintype.card ι : ℝ≥0∞) ≤ p)
