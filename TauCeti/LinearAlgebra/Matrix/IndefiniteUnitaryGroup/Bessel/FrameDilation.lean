@@ -47,7 +47,7 @@ theorem besselFrameDilation_coe (d : Fin (r + 1) → Rˣ) :
   rw [besselFrameDilation, diagGL_coe]
   congr 1
   funext i
-  rcases i with i | ((i | i) | i) <;> rfl
+  rcases i with _ | ((_ | _) | _) <;> simp only [Sum.elim_inl, Sum.elim_inr, Units.val_one]
 
 /-- Inverting the frame dilation inverts the scales at each frame vector. -/
 @[simp] theorem besselFrameDilation_inv (d : Fin (r + 1) → Rˣ) :
@@ -83,10 +83,12 @@ theorem besselFrameDilation_conjTranspose_mul_mul
       Units.ext (by simpa only [Units.coe_star] using hd i)]
   simp only [besselFrameDilation_coe, diagonal_conjTranspose]
   ext (i | (i | ⟨⟩) | i) (j | (j | ⟨⟩) | j) <;>
-    simp [mul_diagonal, diagonal_mul, hd, hdi, Matrix.one_apply]
-  · split <;> simp_all
-  · ring
-  · split <;> simp_all
+    simp only [mul_diagonal, diagonal_mul, Pi.star_apply, Sum.elim_inl, Sum.elim_inr,
+      splitGram_inl_inl, splitGram_inl_middle, splitGram_middle_inl, splitGram_middle_middle,
+      splitGram_inl_eStar, splitGram_eStar_inl, splitGram_middle_eStar, splitGram_eStar_middle,
+      splitGram_eStar_eStar, middleGram_inl_inl, middleGram_inl_inr, middleGram_inr_inl,
+      middleGram_inr_inr, Matrix.one_apply, star_one, mul_zero, zero_mul, one_mul, mul_one] <;>
+    first | (split <;> simp_all) | ring
 
 end Ring
 

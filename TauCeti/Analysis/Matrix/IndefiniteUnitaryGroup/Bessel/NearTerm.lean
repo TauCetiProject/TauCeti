@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 
 If a point and its translate both lie in a frame box, the two families of frame columns
 are simultaneously bounded in Euclidean norm. Pairing them in the normalized split form
-bounds the entries of the cross Gram matrix, and hence its leading principal minors.
+bounds both the entries and the leading principal minors of the cross Gram matrix.
 An inverse dilation transfers these estimates to the original (unnormalized) basis.
 
 The application and its constants are those of `New.Filling.IsNear.norm_frameProducts_le`
@@ -84,11 +84,13 @@ theorem one_le_norm_col_besselFrame_last
   rw [hcol, toLp_smul, norm_smul]
 
 /-- Move the two frames by the same isometry in normalized coordinates, then absorb the
-normalized form into the second matrix without enlarging its column bounds. -/
+normalized form into the second matrix without enlarging its column bounds. The two factors
+then have squared column norms at most `S * L ^ 2`. -/
 private theorem exists_frameGram_eq_conjTranspose_mul
     (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜)
     (d : Fin (r + 1) → 𝕜ˣ) (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
-    (y : unitaryGroupOf (splitGram r (middleGram (κ := X) (1 : 𝕜)))) {L : ℝ}
+    {L S : ℝ} (hscale : ∀ i, ‖(d i : 𝕜)‖ ^ 2 ≤ S)
+    (y : unitaryGroupOf (splitGram r (middleGram (κ := X) (1 : 𝕜))))
     (hL : ∀ i, ‖toLp 2 ((y.val : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜).col
       (besselFrame i))‖ ≤ L)
     (hM : ∀ i, ‖toLp 2 ((((y.val * besselFrameDilation d : GL (BesselIndex r X) 𝕜) :
@@ -96,8 +98,13 @@ private theorem exists_frameGram_eq_conjTranspose_mul
       ((besselFrameDilation d)⁻¹ : GL (BesselIndex r X) 𝕜)).col (besselFrame i))‖ ≤ L) :
     ∃ U V : Matrix (BesselIndex r X) (Fin (r + 1)) 𝕜,
       frameGram (middleGram (star (d (Fin.last r) : 𝕜) * d (Fin.last r))) g = Uᴴ * V ∧
-        (∀ i, ‖toLp 2 (U.col i)‖ ≤ ‖(d i : 𝕜)‖ * L) ∧
-        ∀ i, ‖toLp 2 (V.col i)‖ ≤ ‖(d i : 𝕜)‖ * L := by
+        (∀ i, ‖toLp 2 (U.col i)‖ ^ 2 ≤ S * L ^ 2) ∧
+        ∀ i, ‖toLp 2 (V.col i)‖ ^ 2 ≤ S * L ^ 2 := by
+  have hsq (a : ℝ) (ha : 0 ≤ a) (i : Fin (r + 1)) (h : a ≤ ‖(d i : 𝕜)‖ * L) :
+      a ^ 2 ≤ S * L ^ 2 :=
+    (pow_le_pow_left₀ ha h 2).trans (by
+      rw [mul_pow]
+      exact mul_le_mul_of_nonneg_right (hscale i) (sq_nonneg L))
   let J := splitGram r (middleGram (κ := X) (1 : 𝕜))
   let D : GL (BesselIndex r X) 𝕜 := besselFrameDilation d
   let C : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜 := ↑(y.val * D)
@@ -115,10 +122,12 @@ private theorem exists_frameGram_eq_conjTranspose_mul
     rw [frameGram_apply, ← hC, Matrix.mul_assoc (Cᴴ * J) C g, Matrix.mul_assoc Cᴴ J (C * g)]
     simp only [conjTranspose_submatrix, Matrix.mul_apply, submatrix_apply, id_eq]
   · intro i
+    apply hsq _ (norm_nonneg _) i
     have h := (norm_col_mul_besselFrameDilation Y d i).trans_le
       (mul_le_mul_of_nonneg_left (hL i) (norm_nonneg _))
     simpa only [col_apply', submatrix_apply, id_eq, C, D, Y, Units.val_mul] using h
   · intro i
+    apply hsq _ (norm_nonneg _) i
     have he : C * g = (C * g * (↑D⁻¹ : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜)) * B := by
       simp only [B, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
     have hV : ‖toLp 2 ((C * g).col (besselFrame i))‖ ≤ ‖(d i : 𝕜)‖ * L := by
@@ -131,13 +140,70 @@ private theorem exists_frameGram_eq_conjTranspose_mul
       exact norm_toLp_splitGram_mulVec_le _
     simpa only [col_apply', submatrix_apply, id_eq] using h.trans hV
 
-/-- Suppose a point with inverse `y` and its translate by the inverse of the normalized `g`
-have frame columns bounded by `b^(6n+29)`, with `n = r+1`. If the squared norm of each inverse
-frame scale is at most
-`b^(60n)`, then every unnormalized cross Gram entry is at most `b^(134n)` in norm and every
-leading principal minor has squared norm at most `b^(270n²)`. The scale bound holds for inverse
-frame scales `√N/κ^(r-i)` when `|κ| ≥ 1` and `N ≤ b^(60n)`. -/
-theorem norm_frameGram_apply_and_norm_det_submatrix_castLE_sq_le_of_near
+/-- If the normalized columns of `y` and `y * D * g * D⁻¹` have Euclidean norm at most `L`,
+where `D` is the frame dilation, and the squared norms of the scales are at most `S`, then the
+unnormalized cross Gram entries have norm at most `S * L ^ 2`. -/
+theorem norm_frameGram_apply_le
+    (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
+    (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
+    {L S : ℝ} (hscale : ∀ i, ‖(d i : 𝕜)‖ ^ 2 ≤ S)
+    (y : unitaryGroupOf (splitGram r (middleGram (κ := X) (1 : 𝕜))))
+    (hbox : ∀ i, ‖toLp 2 ((y.val : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜).col
+      (besselFrame i))‖ ≤ L)
+    (hbox' : ∀ i, ‖toLp 2 ((((y.val * besselFrameDilation d : GL (BesselIndex r X) 𝕜) :
+      Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) * g *
+      ((besselFrameDilation d)⁻¹ : GL (BesselIndex r X) 𝕜)).col (besselFrame i))‖ ≤ L)
+    (i j : Fin (r + 1)) :
+    ‖frameGram (middleGram (star (d (Fin.last r) : 𝕜) * d (Fin.last r))) g i j‖ ≤ S * L ^ 2 := by
+  obtain ⟨U, V, hZ, hU, hV⟩ := exists_frameGram_eq_conjTranspose_mul g d hd hscale y hbox hbox'
+  rw [hZ, ← inner_matrix_col_col U V i j]
+  refine (norm_inner_le_norm (𝕜 := 𝕜) (toLp 2 (U.col i)) (toLp 2 (V.col j))).trans ?_
+  nlinarith only [hU i, hV j, sq_nonneg (‖toLp 2 (U.col i)‖ - ‖toLp 2 (V.col j)‖)]
+
+/-- With both normalized frame column families bounded by `L` and squared scale norms
+bounded by `S`, the squared norm of the leading `l`-minor of the unnormalized cross Gram
+matrix is at most `(S * L ^ 2) ^ (2 * l)`. -/
+theorem norm_det_submatrix_castLE_frameGram_sq_le
+    (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
+    (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
+    {L S : ℝ} (hscale : ∀ i, ‖(d i : 𝕜)‖ ^ 2 ≤ S)
+    (y : unitaryGroupOf (splitGram r (middleGram (κ := X) (1 : 𝕜))))
+    (hbox : ∀ i, ‖toLp 2 ((y.val : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜).col
+      (besselFrame i))‖ ≤ L)
+    (hbox' : ∀ i, ‖toLp 2 ((((y.val * besselFrameDilation d : GL (BesselIndex r X) 𝕜) :
+      Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) * g *
+      ((besselFrameDilation d)⁻¹ : GL (BesselIndex r X) 𝕜)).col (besselFrame i))‖ ≤ L)
+    {l : ℕ} (hl : l ≤ r + 1) :
+    ‖((frameGram (middleGram (star (d (Fin.last r) : 𝕜) * d (Fin.last r))) g).submatrix
+      (Fin.castLE hl) (Fin.castLE hl)).det‖ ^ 2 ≤ (S * L ^ 2) ^ (2 * l) := by
+  obtain ⟨U, V, hZ, hU, hV⟩ := exists_frameGram_eq_conjTranspose_mul g d hd hscale y hbox hbox'
+  let e := Fin.castLE hl
+  rw [hZ, submatrix_mul _ _ e id e Function.bijective_id, ← conjTranspose_submatrix]
+  refine (norm_det_conjTranspose_mul_sq_le_prod _ _).trans ?_
+  calc
+    _ ≤ (∏ _ : Fin l, S * L ^ 2) * ∏ _ : Fin l, S * L ^ 2 := by
+      apply mul_le_mul
+      · exact Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) (fun i _ ↦ hU (e i))
+      · exact Finset.prod_le_prod₀ (fun _ _ ↦ sq_nonneg _) (fun i _ ↦ hV (e i))
+      · positivity
+      · apply Finset.prod_nonneg
+        intro i _
+        exact (sq_nonneg _).trans (hU (e i))
+    _ = _ := by simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, two_mul, pow_add]
+
+/-- The box bound implies `1 ≤ b` and controls the product of the scale bound and the squared
+box radius at the exponents used in the near-term estimates. -/
+private theorem frameBox_pow_bounds {b : ℝ} {r : ℕ} (h : 1 ≤ b ^ (6 * (r + 1) + 29)) :
+    1 ≤ b ∧ b ^ (60 * (r + 1)) * (b ^ (6 * (r + 1) + 29)) ^ 2 ≤ b ^ (134 * (r + 1)) := by
+  have hodd : Odd (6 * (r + 1) + 29) := ⟨3 * (r + 1) + 14, by omega⟩
+  have hb : 1 ≤ b := hodd.pow_le_pow.mp (by simpa only [one_pow] using h)
+  refine ⟨hb, ?_⟩
+  rw [← pow_mul, ← pow_add]
+  exact pow_le_pow_right₀ hb (by omega)
+
+/-- For `n = r + 1`, box radius `b^(6n+29)` and squared inverse frame scales bounded by
+`b^(60n)` give a norm bound of `b^(134n)` for each unnormalized cross Gram entry. -/
+theorem norm_frameGram_apply_le_pow_of_box
     (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
     (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
     {b : ℝ} (hscale : ∀ i, ‖(d i : 𝕜)‖ ^ 2 ≤ b ^ (60 * (r + 1)))
@@ -147,43 +213,39 @@ theorem norm_frameGram_apply_and_norm_det_submatrix_castLE_sq_le_of_near
     (hbox' : ∀ i, ‖toLp 2 ((((y.val * besselFrameDilation d : GL (BesselIndex r X) 𝕜) :
       Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) * g *
       ((besselFrameDilation d)⁻¹ : GL (BesselIndex r X) 𝕜)).col (besselFrame i))‖ ≤
-        b ^ (6 * (r + 1) + 29)) :
-    let Z := frameGram (middleGram (star (d (Fin.last r) : 𝕜) * d (Fin.last r))) g
-    (∀ i j, ‖Z i j‖ ≤ b ^ (134 * (r + 1))) ∧
-      ∀ l (hl : l ≤ r + 1), ‖(Z.submatrix (Fin.castLE hl) (Fin.castLE hl)).det‖ ^ 2 ≤
-        b ^ (270 * (r + 1) ^ 2) := by
-  have hpow := (one_le_norm_col_besselFrame_last y).trans (hbox (Fin.last r))
-  have hodd : Odd (6 * (r + 1) + 29) := ⟨3 * (r + 1) + 14, by omega⟩
-  have hb₀ : 0 ≤ b := hodd.pow_nonneg_iff.mp (zero_le_one.trans hpow)
-  have hb : 1 ≤ b := le_of_not_gt fun h ↦ (pow_lt_one₀ hb₀ h (by omega)).not_ge hpow
-  obtain ⟨U, V, hZ, hU, hV⟩ := exists_frameGram_eq_conjTranspose_mul g d hd y hbox hbox'
-  dsimp only
-  rw [hZ]
-  have hcol (A : Matrix (BesselIndex r X) (Fin (r + 1)) 𝕜)
-      (hA : ∀ i, ‖toLp 2 (A.col i)‖ ≤ ‖(d i : 𝕜)‖ * b ^ (6 * (r + 1) + 29)) (i : Fin (r + 1)) :
-      ‖toLp 2 (A.col i)‖ ^ 2 ≤ b ^ (134 * (r + 1)) := by
-    calc
-      _ ≤ (‖(d i : 𝕜)‖ * b ^ (6 * (r + 1) + 29)) ^ 2 := by gcongr; exact hA i
-      _ ≤ b ^ (60 * (r + 1)) * (b ^ (6 * (r + 1) + 29)) ^ 2 := by
-        rw [mul_pow]
-        gcongr
-        exact hscale i
-      _ ≤ _ := by simp only [← pow_mul, ← pow_add]; exact pow_le_pow_right₀ hb (by omega)
-  refine ⟨fun i j ↦ ?_, fun l hl ↦ ?_⟩
-  · have he : (Uᴴ * V) i j = ⟪toLp 2 (U.col i), toLp 2 (V.col j)⟫_𝕜 := by
-      simp [Matrix.mul_apply, EuclideanSpace.inner_toLp_toLp, col_apply, dotProduct, mul_comm]
-    rw [he]
-    refine (norm_inner_le_norm _ _).trans ?_
-    nlinarith only [hcol U hU i, hcol V hV j, sq_nonneg (‖toLp 2 (U.col i)‖ - ‖toLp 2 (V.col j)‖)]
-  · let e := Fin.castLE hl
-    rw [submatrix_mul _ _ e id e Function.bijective_id, ← conjTranspose_submatrix]
-    refine (norm_det_conjTranspose_mul_sq_le_prod _ _).trans ?_
-    calc
-      _ ≤ (∏ _ : Fin l, b ^ (134 * (r + 1))) * ∏ _ : Fin l, b ^ (134 * (r + 1)) := by
-        gcongr with i _ i _ <;> first | exact hcol U hU (e i) | exact hcol V hV (e i)
-      _ ≤ _ := by
-        simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← pow_mul, ← pow_add]
-        apply pow_le_pow_right₀ hb
-        nlinarith only [Nat.mul_le_mul_left (134 * (r + 1)) hl]
+        b ^ (6 * (r + 1) + 29)) (i j : Fin (r + 1)) :
+    ‖frameGram (middleGram (star (d (Fin.last r) : 𝕜) * d (Fin.last r))) g i j‖ ≤
+      b ^ (134 * (r + 1)) :=
+  (norm_frameGram_apply_le g d hd hscale y hbox hbox' i j).trans
+    (frameBox_pow_bounds ((one_le_norm_col_besselFrame_last y).trans (hbox (Fin.last r)))).2
+
+/-- For `n = r + 1`, box radius `b^(6n+29)` and squared inverse frame scales bounded by
+`b^(60n)` give a squared norm bound of `b^(270n²)` for each unnormalized leading principal
+minor, including the empty minor and the full determinant. -/
+theorem norm_det_submatrix_castLE_frameGram_sq_le_pow_of_box
+    (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
+    (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
+    {b : ℝ} (hscale : ∀ i, ‖(d i : 𝕜)‖ ^ 2 ≤ b ^ (60 * (r + 1)))
+    (y : unitaryGroupOf (splitGram r (middleGram (κ := X) (1 : 𝕜))))
+    (hbox : ∀ i, ‖toLp 2 ((y.val : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜).col
+      (besselFrame i))‖ ≤ b ^ (6 * (r + 1) + 29))
+    (hbox' : ∀ i, ‖toLp 2 ((((y.val * besselFrameDilation d : GL (BesselIndex r X) 𝕜) :
+      Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) * g *
+      ((besselFrameDilation d)⁻¹ : GL (BesselIndex r X) 𝕜)).col (besselFrame i))‖ ≤
+        b ^ (6 * (r + 1) + 29)) {l : ℕ} (hl : l ≤ r + 1) :
+    ‖((frameGram (middleGram (star (d (Fin.last r) : 𝕜) * d (Fin.last r))) g).submatrix
+      (Fin.castLE hl) (Fin.castLE hl)).det‖ ^ 2 ≤ b ^ (270 * (r + 1) ^ 2) := by
+  obtain ⟨hb, hbound⟩ :=
+    frameBox_pow_bounds ((one_le_norm_col_besselFrame_last y).trans (hbox (Fin.last r)))
+  have hb₀ : 0 ≤ b := zero_le_one.trans hb
+  calc
+    _ ≤ (b ^ (60 * (r + 1)) * (b ^ (6 * (r + 1) + 29)) ^ 2) ^ (2 * l) :=
+      norm_det_submatrix_castLE_frameGram_sq_le g d hd hscale y hbox hbox' hl
+    _ ≤ (b ^ (134 * (r + 1))) ^ (2 * l) :=
+      pow_le_pow_left₀ (mul_nonneg (pow_nonneg hb₀ _) (sq_nonneg _)) hbound _
+    _ ≤ _ := by
+      rw [← pow_mul]
+      apply pow_le_pow_right₀ hb
+      nlinarith only [Nat.mul_le_mul_left (134 * (r + 1)) hl]
 
 end Matrix
