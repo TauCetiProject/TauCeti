@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
-import TauCeti.MeasureTheory.Function.AEEqOfIntegralContinuous
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Continuous
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!

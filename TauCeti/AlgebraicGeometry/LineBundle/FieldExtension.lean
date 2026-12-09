@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
@@ -29,8 +30,8 @@ of `T`.
 
 Over a field extension, flat base change in degree zero gives nonzero global sections of both
 the line bundle and its dual, which trivialize it because `Γ(X, 𝒪_X)` is a field
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_ne_zero_of_ne_zero`). No dimension
-bound or cohomological finiteness assumption is needed.
+(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField`).
+No dimension bound or cohomological finiteness assumption is needed.
 
 The scheme need not be smooth, geometrically integral or have a rational point, and `X_K` need
 not be reduced or irreducible. Without universal closedness the statement fails: the Picard group
@@ -107,7 +108,9 @@ private theorem pullback_injective_of_algebraMap : Function.Injective (pullback 
   have hdual : pullback g (mk L.dual) = 1 := by
     rw [← inv_mk, pullback_inv, ha, inv_one]
   obtain ⟨t, ht⟩ := exists_ne_zero_section_of_pullback_eq_one H L.dual hdual
-  exact L.mk_eq_one_of_ne_zero_of_ne_zero (isField_of_universallyClosed k fX) hs ht
+  have hinv : mk L * mk L.dual = 1 := by rw [← inv_mk, mul_inv_cancel]
+  exact (InvertibleSheaf.mk_eq_one_iff_exists_ne_zero_of_isField
+    (isField_of_universallyClosed k fX) hinv).mpr ⟨⟨s, hs⟩, ⟨t, ht⟩⟩
 
 omit [Algebra k K] in
 /-- **Line-bundle classes are detected after any nonempty base change.** Let `X` be integral,

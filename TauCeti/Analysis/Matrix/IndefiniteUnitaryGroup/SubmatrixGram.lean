@@ -72,6 +72,8 @@ theorem frobenius_norm_conjTranspose_submatrix_mul_self_sub_one_le
   rw [hA, h_one] at h_split
   have h_diff : Bᴴ * B - 1 = -(Cᴴ * (JY * C)) := by rw [h_split, sub_add_cancel_left]
   rw [h_diff, norm_neg, ← Matrix.mul_assoc]
-  exact Matrix.frobenius_norm_conjTranspose_mul_diagonal_mul_self_le (fun y ↦ ε (e (.inr y))) C
+  refine Matrix.frobenius_norm_conjTranspose_mul_diagonal_mul_self_le
+    (d := fun y ↦ (ε (e (.inr y)) : 𝕜)) (fun y x ↦ ?_) C
+  rcases Int.units_eq_one_or (ε (e (.inr y))) with h | h <;> simp [h]
 
 end TauCeti

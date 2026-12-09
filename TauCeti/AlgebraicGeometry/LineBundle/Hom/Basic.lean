@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
-public import TauCeti.AlgebraicGeometry.LineBundle.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Dual
-public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Germ
 
 /-!
@@ -19,12 +17,6 @@ subset. A nonzero functional on a line bundle is injective, so it embeds the lin
 as an ideal of the structure sheaf. This is the injectivity input for constructing the
 ideal of an effective Cartier divisor from a nonzero section of the dual. These statements
 do not require Noetherianity or regularity.
-
-When moreover the global functions form a field, as on an integral scheme universally closed over
-a field (`AlgebraicGeometry.isField_of_universallyClosed`), a line bundle is trivial as soon as it
-and its dual both have nonzero global sections
-(`TauCeti.AlgebraicGeometry.InvertibleSheaf.mk_eq_one_of_ne_zero_of_ne_zero`): the composite of
-the two sections is a nonzero global function, hence a unit.
 
 ## References
 
@@ -144,26 +136,5 @@ theorem mono_evaluationEquiv {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
     fun hz ↦ hφ₀ ((Limits.comp_eq_zero_iff_of_epi e.hom).mp hz)
   have := (dual L).mono_of_ne_zero_to_unit _ hφ
   simpa only [Iso.inv_hom_id_assoc] using mono_comp e.inv (e.hom ≫ L.evaluationEquiv s)
-
-/-- **Sections of a line bundle and of its dual trivialize it.** On an integral scheme whose
-global functions form a field, for instance an integral scheme universally closed over a field,
-a line bundle is trivial if both it and its dual have nonzero global sections. -/
-theorem mk_eq_one_of_ne_zero_of_ne_zero (hX : IsField Γ(X, ⊤)) {s : Γ(L.obj, ⊤)} (hs : s ≠ 0)
-    {t : Γ((dual L).obj, ⊤)} (ht : t ≠ 0) : LineBundleClass.mk L = 1 := by
-  -- Evaluation at `s` embeds the dual in the structure sheaf.
-  let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
-  let β : (dual L).obj ⟶ 𝟙_ X.Modules := e.hom ≫ L.evaluationEquiv s
-  have := L.mono_evaluationEquiv hs
-  let τ : 𝟙_ X.Modules ⟶ (dual L).obj := (dual L).obj.unitHomEquivTop.symm t
-  have hτ : τ ≠ 0 := fun hz ↦ ht <| by
-    simpa only [τ, Equiv.apply_symm_apply, Scheme.Modules.unitHomEquivTop_zero] using
-      congrArg (dual L).obj.unitHomEquivTop hz
-  -- The composite `τ ≫ β` is a nonzero global function, hence invertible, so `β` is also epi.
-  have hτβ : τ ≫ β ≠ 0 := fun hz ↦ hτ ((cancel_mono β).mp (hz.trans Limits.zero_comp.symm))
-  have := (τ ≫ β).isIso_of_ne_zero_of_isField_of_isInvertible hX hτβ
-  have : Epi β := epi_of_epi τ β
-  have : IsIso β := isIso_of_mono_of_epi β
-  have hdual : LineBundleClass.mk (dual L) = 1 := LineBundleClass.mk_eq_one_iff.mpr ⟨asIso β⟩
-  rwa [← LineBundleClass.inv_mk, inv_eq_one] at hdual
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

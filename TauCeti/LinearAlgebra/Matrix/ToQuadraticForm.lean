@@ -30,6 +30,7 @@ kept apart from the signature theory so that consumers needing only these rules 
 ## Main results
 
 * `Matrix.toQuadraticForm'_apply`: the form evaluated at a vector is `x ⬝ᵥ A *ᵥ x`.
+* `Matrix.toQuadraticForm'_apply_eq_sum_sum`: the same as the double sum `∑ᵢⱼ Aᵢⱼ xᵢ xⱼ`.
 * `Matrix.toQuadraticForm'_smul`: scaling a matrix scales its quadratic form.
 * `Matrix.toQuadraticForm'_add`: the quadratic form is additive in the matrix.
 * `Matrix.toQuadraticForm'_transpose`: a matrix and its transpose carry the same form.
@@ -53,6 +54,13 @@ variable {R : Type*} [CommRing R] {ι κ : Type*} [Fintype ι] [DecidableEq ι]
 theorem toQuadraticForm'_apply (A : Matrix ι ι R) (x : ι → R) :
     A.toQuadraticForm' x = x ⬝ᵥ A *ᵥ x := by
   simp [Matrix.toQuadraticForm', Matrix.toLinearMap₂'_apply']
+
+/-- The quadratic form attached to a matrix, evaluated at a vector, as the double sum
+`∑ᵢⱼ Aᵢⱼ xᵢ xⱼ`. -/
+theorem toQuadraticForm'_apply_eq_sum_sum (A : Matrix ι ι R) (x : ι → R) :
+    A.toQuadraticForm' x = ∑ i, ∑ j, A i j * (x i * x j) := by
+  simp only [toQuadraticForm'_apply, dotProduct, mulVec, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
 /-- Scaling a matrix scales its quadratic form. -/
 @[simp]

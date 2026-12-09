@@ -159,6 +159,17 @@ theorem coe_toModCat_map_app_apply (φ : M ⟶ N) (X : Cᵒᵖ)
     Subtype.val ((((toModCat C).map φ).hom.app X).hom m) = φ m :=
   coe_smulTopMap_apply _ φ.hom m
 
+/-- When `C` is linear over `R`, the scalar endomorphism `r • 𝟙 X` acts on the piece at `X` as the
+scalar `algebraMap R Λ r` of the category algebra: Mitchell's functor matches the `R`-actions. -/
+theorem coe_toModCat_obj_map_smul_id_apply {R : Type*} [CommSemiring R] [Linear R C] (r : R)
+    (X : Cᵒᵖ) (m : ↥(single X.unop X.unop (𝟙 X.unop) • (⊤ : Submodule ℤ M))) :
+    Subtype.val ((((toModCat C).obj M).obj.map (r • 𝟙 X)).hom m) =
+      algebraMap R (CategoryAlgebra C) r • (m : M) := by
+  rw [coe_toModCat_obj_map_apply, Linear.unop_smul, unop_id, ← smul_single,
+    ← (isIdempotentElem_single_id X.unop).smul_eq_self_of_mem_smul_top m.property, smul_smul,
+    smul_smul, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, smul_mul_assoc, one_mul,
+    (isIdempotentElem_single_id X.unop).eq]
+
 /-- Left multiplication by the matrix unit of `f : y ⟶ z` sends `M` into the piece `e_y M`, as
 `f` acts on the pieces of `(toModCat C).obj M`. -/
 theorem smulTopRetraction_single_id_single_smul {y z : C} (f : y ⟶ z) (m : M) :
