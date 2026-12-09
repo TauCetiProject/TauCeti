@@ -70,9 +70,8 @@ variable {k : Type u} [Field k]
 coordinate algebra of `SL₂`. -/
 private theorem isReduced_quotient_bot :
     IsReduced (CommHopfAlgCat.quotient (SpecialLinear.coordinateHopfAlgebra k 2) ⊥) :=
-  isReduced_of_smoothCommHopfAlgProperty <| (smoothCommHopfAlgProperty k).prop_of_iso
-    (CommHopfAlgCat.quotientBotIso (SpecialLinear.coordinateHopfAlgebra k 2)).symm
-    ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
+  (CommHopfAlgCat.isReduced_quotient_bot_iff _).mpr <|
+    isReduced_of_smoothCommHopfAlgProperty ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
 
 /-- **Reduced closed overgroups of the standard Borel subgroup of `SL₂`.** Over a field, a
 reduced closed subgroup scheme of `SL₂` containing the upper-triangular subgroup `B` is either
