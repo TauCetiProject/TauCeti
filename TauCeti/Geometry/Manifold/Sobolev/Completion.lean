@@ -96,6 +96,7 @@ Such families of cutoffs exist on every compact manifold
 * `TauCeti.isCompactOperator_chartSobolevInclusion`: the Rellich theorem, `H^s(M) ⊆ H^r(M)` is
   compact for `r < s`.
 * `TauCeti.chartSobolevInclusion_injective`: the inclusion `H^s(M) ⊆ H^r(M)` is injective.
+* `TauCeti.norm_chartReading_le_of_le`: the chart-reading norms increase with the order.
 * `TauCeti.chartSobolevExtension_eq_chartSobolevSpaceCongr_comp`: the extension of an operator does
   not depend on the chart partitions.
 * `TauCeti.exists_norm_chartReading_le`: chart readings in any family of charts are bounded by
@@ -184,6 +185,15 @@ theorem norm_chartSobolevInclusion_apply_le (h : r ≤ s) (x : chartSobolevSpace
   simpa only [one_mul] using (chartSobolevInclusion he ψ h).le_of_opNorm_le
     ((LinearMap.norm_rangeClosureMap_le _).trans
       (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h)) x
+
+/-- **The chart-reading norms increase with the order.** For `r ≤ s` and every smooth `u`,
+`‖u‖_{H^r(M)} ≤ ‖u‖_{H^s(M)}`. -/
+theorem norm_chartReading_le_of_le (h : r ≤ s) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ‖chartReading he ψ r u‖ ≤ ‖chartReading he ψ s u‖ := by
+  rw [← piMap_inclusion_chartReading he ψ h]
+  exact (ContinuousLinearMap.le_of_opNorm_le _
+    (PiLp.norm_piMap_le zero_le_one fun _ ↦ BesselPotentialSpace.norm_inclusion_le h) _).trans_eq
+      (one_mul _)
 
 /-- The inclusion `H^s(M) ⊆ H^s(M)` is the identity. -/
 @[simp]

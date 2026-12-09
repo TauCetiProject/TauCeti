@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.ShortOrbit
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Data.Nat.Log
 
@@ -18,12 +19,20 @@ at that cutoff gives a `1 / x` budget uniformly in the host, prime cutoff and di
 set. This is the scale comparison in the short-orbit part of Levent Alpöge's
 `Formalism.RankGapBounds.WeightedMeanData.Data.LoP` in [`MeanBoundSecondForm.lean`][alpoege].
 
+For signed Artin orders on a host containing the real cyclotomic subfield of level
+`2 ^ (n + 2)`, the finite bound holds by
+`TauCeti.IsCyclotomicExtension.Rat.sum_log_div_le_of_not_two_pow_dvd_orderOf_cyclotomicArtin`,
+so the `1 / x` budget needs no further input
+(`eventually_sum_log_div_le_one_div_of_short_orbit_cyclotomicArtin`).
+
 [alpoege]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/RankGapBounds/MeanBoundSecondForm.lean
 -/
 
 public section
 
-open Filter Finset Real
+open Filter Finset Real IntermediateField
+
+universe u
 
 namespace TauCeti
 
@@ -102,5 +111,45 @@ theorem eventually_sum_log_div_le_one_div_of_short_orbit_bound (A α δ : ℝ)
       ring
     _ ≤ x ^ (1 : ℝ) / x ^ 2 := div_le_div_of_nonneg_right hbudget (sq_nonneg _)
     _ = 1 / x := by rw [rpow_one]; field_simp
+
+/-- The discarded short or odd signed Artin orbits have total `log p / p` weight at most `1 / x`.
+Let the exponents satisfy `max α 0 + 2 * max δ 0 < 1`. For all large `x`, take a layer `n` with
+`x ^ 2 ≤ 2 ^ n` and a cutoff `X` with `log (2 * X) ≤ A * x ^ δ`. Let the host `E` contain the real
+cyclotomic subfield of level `2 ^ (n + 2)`, and let each index `p ≥ 2` be at most `X`, coprime to
+`N`, and have signed Artin order on `E` either at most `x ^ α`, or odd. The threshold is
+independent of the layer, cutoff, host, and discarded set. -/
+theorem eventually_sum_log_div_le_one_div_of_short_orbit_cyclotomicArtin (A α δ : ℝ)
+    (hsmall : max α 0 + 2 * max δ 0 < 1) :
+    ∀ᶠ x : ℝ in atTop,
+      ∀ {n : ℕ}, x ^ 2 ≤ (2 : ℝ) ^ n → ∀ {X : ℝ}, log (2 * X) ≤ A * x ^ δ →
+        ∀ {N : ℕ} [NeZero N] {L : Type u} [Field L] [NumberField L]
+          [_root_.IsCyclotomicExtension {N} ℚ L] (h : 2 ^ (n + 2) ∣ N) (E : IntermediateField ℚ L),
+        IsCyclotomicExtension.Rat.realCyclotomicSubfield h ≤ E → ∀ {P : Finset ℕ},
+        (∀ p ∈ P, 2 ≤ p → (p : ℝ) ≤ X ∧ ∃ hp : p.Coprime N,
+          (orderOf (E.cyclotomicArtin N (-ZMod.unitOfCoprime p hp)) : ℝ) ≤ x ^ α ∨
+          Odd (orderOf (E.cyclotomicArtin N (-ZMod.unitOfCoprime p hp)))) →
+        ∑ p ∈ P, log p / (p : ℝ) ≤ 1 / x := by
+  filter_upwards [eventually_sum_log_div_le_one_div_of_short_orbit_bound A α δ hsmall]
+    with x hx
+  intro n hn X hX N _ L _ _ _ h E hE P hP
+  classical
+  -- The order function is irrelevant off the coprime indices, which the hypotheses exclude.
+  let r (p : ℕ) : ℕ :=
+    if hp : p.Coprime N then orderOf (E.cyclotomicArtin N (-ZMod.unitOfCoprime p hp)) else 0
+  have hr (p : ℕ) (hp : p.Coprime N) :
+      r p = orderOf (E.cyclotomicArtin N (-ZMod.unitOfCoprime p hp)) :=
+    dite_eq_left hp
+  refine hx hn hX (r := r) (fun p hp hp₂ ↦ ?_) fun j hj hX₂ hdvd ↦ ?_
+  · obtain ⟨hpX, hcop, hord⟩ := hP p hp hp₂
+    rw [hr p hcop]
+    exact ⟨hpX, hord.imp_left (⟨orderOf_pos _, ·⟩)⟩
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hj
+    rw [Nat.add_sub_cancel]
+    refine IsCyclotomicExtension.Rat.sum_log_div_le_of_not_two_pow_dvd_orderOf_cyclotomicArtin
+      h E hE (by linarith) fun p hp hp₂ ↦ ?_
+    obtain ⟨hpX, hcop, -⟩ := hP p hp hp₂
+    have hd := hdvd p hp hp₂
+    rw [hr p hcop] at hd
+    exact ⟨hpX, hcop, hd⟩
 
 end TauCeti

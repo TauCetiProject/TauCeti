@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Int.CardIntervalMod
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Nat.Totient
 public import Mathlib.Data.ZMod.QuotientRing
 public import Mathlib.GroupTheory.Index
 public import Mathlib.NumberTheory.Harmonic.Defs
@@ -85,6 +86,14 @@ open scoped Function -- for the `on` notation in `Pairwise (Nat.Coprime on a)`
 namespace ZMod
 
 variable {m n : ℕ}
+
+/-- There are `φ(n)` unit residues modulo a nonzero natural number `n`. -/
+@[simp]
+theorem card_filter_isUnit (n : ℕ) [NeZero n] : #{b : ZMod n | IsUnit b} = n.totient := by
+  classical
+  simpa only [Fintype.card_subtype, IsUnit.mem_submonoid_iff] using (Fintype.card_congr
+    (Submonoid.unitsTypeEquivIsUnitSubmonoid (M := ZMod n)).toEquiv).symm.trans
+      (card_units_eq_totient n)
 
 /-- **Summing a function of the reduction modulo a divisor.** For `m ∣ n`, a function of the
 reduction modulo `m` summed over the residues modulo `n` is `n / m` times its sum over the residues

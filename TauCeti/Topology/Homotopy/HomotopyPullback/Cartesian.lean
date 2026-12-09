@@ -455,13 +455,10 @@ theorem isHomotopyCartesian_iff_pullbackLift_of_right (sq : CommSq α p' p h)
     sq.IsHomotopyCartesian ↔
       ((_root_.TopCat.pullbackConeIsLimit h p).lift
         (Limits.PullbackCone.mk p' α sq.w.symm)).hom.IsWeakHomotopyEquivalence := by
-  let hc : IsPullback (_root_.TopCat.pullbackSnd h p) (_root_.TopCat.pullbackFst h p) p h :=
-    (IsPullback.of_isLimit (_root_.TopCat.pullbackConeIsLimit h p)).flip
-  have hcanon : hc.toCommSq.IsHomotopyCartesian := by
-    rw [hc.toCommSq.isHomotopyCartesian_iff_forall_fiberMap hp
-      (mem_serreFibrations_pullbackFst hp h)]
-    intro b'; rw [hc.toCommSq.fiberMap_pullbackSnd b']
-    exact (mem_weakEquivalences_iff _).1 (weakEquivalences.of_isIso _)
+  let hc := _root_.TopCat.isPullback_pullbackSnd_pullbackFst h p
+  have hcanon : hc.toCommSq.IsHomotopyCartesian :=
+    (hc.toCommSq.isHomotopyCartesian_iff_forall_fiberMap hp
+      (mem_serreFibrations_pullbackFst hp h)).2 (isWeakHomotopyEquivalence_fiberMap_pullbackSnd h p)
   have hlift : hc.lift α p' sq.w =
       (_root_.TopCat.pullbackConeIsLimit h p).lift (Limits.PullbackCone.mk p' α sq.w.symm) :=
     Limits.PullbackCone.IsLimit.hom_ext (_root_.TopCat.pullbackConeIsLimit h p)
@@ -515,8 +512,7 @@ map `HomotopyPullback.ofPullback p.hom g.hom` from `(⇑p.hom).Pullback ⇑g.hom
 theorem isWeakHomotopyEquivalence_ofPullback_of_left {A B C : _root_.TopCat.{u}}
     {p : A ⟶ B} (hp : serreFibrations p) (g : C ⟶ B) :
     (HomotopyPullback.ofPullback p.hom g.hom).IsWeakHomotopyEquivalence := by
-  have hc : IsPullback (_root_.TopCat.pullbackSnd g p) (_root_.TopCat.pullbackFst g p) p g :=
-    (IsPullback.of_isLimit (_root_.TopCat.pullbackConeIsLimit g p)).flip
+  have hc := _root_.TopCat.isPullback_pullbackSnd_pullbackFst g p
   have hcomp : HomotopyPullback.ofPullback p.hom g.hom =
       (HomotopyPullback.liftStrict hc.toCommSq.hom_comp_eq).comp
         (Homeomorph.pullbackComm ⇑p.hom ⇑g.hom).toContinuousMap := by

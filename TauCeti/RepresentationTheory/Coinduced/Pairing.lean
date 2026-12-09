@@ -168,7 +168,7 @@ theorem isInvariantSesqForm_coindPairing (hK : HasFiniteType φ.range K)
     IsInvariantSesqForm S.toRepresentation (coindPairing B S hS hK hB) :=
   isInvariantSesqForm_iff.2 fun u f f' ↦ by
     simp only [coindPairing_apply, Subrepresentation.coe_toRepresentation_apply,
-      coind_apply_coe_apply]
+      coe_coind_apply]
     exact classIntegral_comp_mul_right hK (fun _ hγ g ↦ hB.apply_coindV_mul _ _ hγ g)
       (isOpen_rightTranslationStabilizer_apply_coindV (hS f.property) (hS f'.property)) u
 
