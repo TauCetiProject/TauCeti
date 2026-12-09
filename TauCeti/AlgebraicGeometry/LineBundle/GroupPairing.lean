@@ -28,7 +28,8 @@ class `x^*c = LineBundleClass.pullback x.left c` on `T`. This file defines
   `T`-points `x`, `y`, `(x y)^*c · (x / y)^*c · (1^*c)² = (x^*c · y^*c)²`; additively,
   `(x + y)^*c + (x − y)^*c + 2·0^*c = 2(x^*c + y^*c)`.
 
-The pairing is natural in `T` (`LineBundleClass.pullback_pairing`), trivial when one point is the
+The pairing is natural in `T` (`LineBundleClass.pullback_pairing`) and along homomorphisms of
+monoid objects (`LineBundleClass.pairing_pullback_of_isMonHom`), trivial when one point is the
 unit (`LineBundleClass.pairing_one_left`, `LineBundleClass.pairing_one_right`), and a group
 homomorphism in the class (`LineBundleClass.pairingClassHom`). Pullback along the inverse of a
 point is pullback along the point of the pullback along the inversion
@@ -133,6 +134,13 @@ lemma pairing_one_right (c : LineBundleClass G.left) {T : Over S} (x : T ⟶ G) 
 lemma pairing_pullback_hom (d : LineBundleClass S) (x y : T ⟶ G) :
     pairing (pullback G.hom d) x y = 1 := by
   simp only [pairing_def, pullback_comp, Over.w, mul_inv_cancel, _root_.one_mul, inv_mul_cancel]
+
+/-- Pairing the pullback of a class along a homomorphism of monoid objects `f : H ⟶ G` is pairing
+the class at the composite points: `⟨x, y⟩_{f^*c} = ⟨x ≫ f, y ≫ f⟩_c`. -/
+lemma pairing_pullback_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
+    (c : LineBundleClass G.left) (x y : T ⟶ H) :
+    pairing (pullback f.left c) x y = pairing c (x ≫ f) (y ≫ f) := by
+  simp only [pairing_def, pullback_comp, ← Over.comp_left, MonObj.mul_comp, MonObj.one_comp]
 
 /-- The pairing of the trivial class is trivial. -/
 @[simp]

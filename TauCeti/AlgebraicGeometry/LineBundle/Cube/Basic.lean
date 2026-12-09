@@ -24,8 +24,9 @@ of their individual pairings. If the cube class is trivial, the pairing is multi
 both arguments on all test schemes over `S`; on a group scheme, the pairing of a point with
 itself is then determined by pullbacks along the point and its inverse, and a symmetric class
 satisfies the parallelogram law, and translating a class by a section of `G` does not
-change its pairing. Trivial cube classes are preserved by pullback along homomorphisms. Cube
-classes are compatible with arbitrary base change of a monoid scheme.
+change its pairing. Cube classes are natural along homomorphisms of monoid schemes, so trivial
+cube classes are preserved by pullback along them. Cube classes are compatible with arbitrary
+base change of a monoid scheme.
 
 ## References
 
@@ -139,16 +140,21 @@ lemma cubeClass_mul_pullback (c : LineBundleClass G.left) (d : LineBundleClass S
     cubeClass (c * pullback G.hom d) = cubeClass c := by
   simp only [map_mul, cubeClass_pullback_hom, mul_one]
 
+/-- The cube class is natural along homomorphisms of monoid schemes: the cube of the pullback
+of `c` along `f : H ⟶ G` is the pullback of the cube of `c` along `f × f × f`. -/
+lemma cubeClass_pullback_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
+    (c : LineBundleClass G.left) :
+    cubeClass (pullback f.left c) = pullback ((f ⊗ₘ f) ⊗ₘ f).left (cubeClass c) := by
+  simp only [cubeClass, MonoidHom.div_apply, MonoidHom.mul_apply, pairingClassHom_apply]
+  simp only [div_eq_mul_inv, pullback_mul, pullback_inv, pullback_pairing,
+    pairing_pullback_of_isMonHom, MonObj.comp_mul, MonObj.mul_comp, Category.assoc, tensorHom_fst,
+    tensorHom_snd, tensorHom_fst_assoc]
+
 /-- A trivial cube class stays trivial under pullback along a homomorphism of monoid schemes. -/
 lemma cubeClass_pullback_eq_one_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
     {c : LineBundleClass G.left} (hc : cubeClass c = 1) :
     cubeClass (pullback f.left c) = 1 := by
-  rw [cubeClass_eq_one_iff] at hc ⊢
-  intro T x y z
-  have h := hc T (x ≫ f) (y ≫ f) (z ≫ f)
-  simp only [← MonObj.mul_comp] at h
-  simpa only [pairing_def, pullback_comp, ← Over.comp_left, MonObj.mul_comp, MonObj.one_comp]
-    using h
+  rw [cubeClass_pullback_of_isMonHom, hc, pullback_one]
 
 end Monoid
 
