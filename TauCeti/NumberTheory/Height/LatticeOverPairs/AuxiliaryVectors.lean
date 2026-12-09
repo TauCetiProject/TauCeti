@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Field.PowerModulus
-public import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
-public import TauCeti.NumberTheory.Height.LatticeOverPairs.Basic
-import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Completion
+public import TauCeti.NumberTheory.Height.LatticeOverPairs.Covolume
+
+import TauCeti.LinearAlgebra.Basis.SumExtend
 
 /-!
 # Auxiliary vectors of a twisted lattice
@@ -27,8 +27,7 @@ those of `New.Data.IsAuxiliaryForm`, `New.Data.exists_span_isAuxiliaryForm_eq_to
 
 public section
 
-open Matrix Set Submodule
-open scoped ComplexOrder
+open Set Submodule
 
 namespace TauCeti.TwistedLattice
 
@@ -84,20 +83,20 @@ theorem exists_basis_completion_of_auxiliary_vectors {U : Type*} [AddCommGroup U
     {I : Type*} [Fintype I] [DecidableEq I] {v : I → U} (hv : LinearIndependent ℂ v)
     {γ : T → ℂ} {h c : ℝ}
     (hspan : span ℂ (range v ∪ L.auxiliaryVectors γ h) = ⊤)
-    (hc : (of fun j i ↦ L.coord (L.lift 1 (v i)) j).CovolumeLE L.gram c) :
+    (hc : L.CovolumeLE v c) :
     let k := Module.finrank ℂ U - Fintype.card I
     ∃ b : Module.Basis (I ⊕ Fin k) ℂ U,
       (∀ i, b (.inl i) = v i) ∧ (∀ j, b (.inr j) ∈ L.auxiliaryVectors γ h) ∧
-      (of fun j i ↦ L.coord (L.lift 1 (b i)) j).CovolumeLE L.gram (c + k * h) := by
-  dsimp only
-  refine hv.exists_basis_completion_of_covolumeLE hspan
-    (fun x ↦ L.coord (L.lift 1 x)) L.posDef_gram.posSemidef hc ?_
-  intro x hx σ
-  let w : C → ℂ := fun j ↦ σ (L.coord (L.lift 1 x) j)
-  have hnonneg := L.posDef_gram.posSemidef.dotProduct_mulVec_nonneg w
-  have heq : ‖star w ⬝ᵥ (L.gram.map (algebraMap ℚ ℂ) *ᵥ w)‖ = L.normSqAt σ x := by
-    rw [L.normSqAt_def]
-    simpa only [Complex.ofReal_re] using congrArg Complex.re (Complex.norm_of_nonneg' hnonneg)
-  exact heq.trans_le ((L.mem_auxiliaryVectors_iff.mp hx).2 σ)
+      L.CovolumeLE b (c + k * h) := by
+  intro k
+  obtain ⟨b, hinl, hinr⟩ := hv.exists_basis_sum_fin_of_span_union_eq_top hspan
+  have hb : ⇑b = Sum.elim v (fun j ↦ b (.inr j)) :=
+    funext fun | .inl i => hinl i | .inr _ => rfl
+  refine ⟨b, hinl, hinr, ?_⟩
+  rw [hb]
+  apply hc.sumElim
+  simpa only [Fintype.card_fin] using
+    (covolumeLE_of_normSqAt_le (y := fun j : Fin k ↦ b (.inr j)) fun σ j ↦
+      (L.mem_auxiliaryVectors_iff.mp (hinr j)).2 σ)
 
 end TauCeti.TwistedLattice
