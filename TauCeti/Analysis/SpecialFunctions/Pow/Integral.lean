@@ -115,6 +115,9 @@ leaving the Sobolev space.
   specialized to an almost everywhere nonnegative real function without a measurability assumption.
 * `TauCeti.lintegral_rpow_le_of_measure_lt_le_rpow_mul`: a power tail bound
   `ν {u > t} ≤ t ^ (-ε) W` above a level `m` bounds `∫⁻ u ^ p` for `p < ε`.
+* `TauCeti.lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow`: **Kolmogorov's inequality**
+  `∫⁻ u ^ p ∂ν ≤ ε / (ε - p) W ^ (p / ε) ν(univ) ^ (1 - p / ε)` under the tail bound at every
+  height.
 * `TauCeti.exists_contDiff_deriv_eq_rpow`: a `C¹` primitive of `γ (min (t⁺, K)) ^ (γ - 1)` with
   bounded derivative, vanishing on `(-∞, 0]` and dominating `(min (t⁺, K)) ^ γ`.
 * `TauCeti.sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top`: a function with finite positive
@@ -822,6 +825,82 @@ theorem lintegral_rpow_le_of_measure_lt_le_rpow_mul (ν : Measure β) {u : β �
       rw [ENNReal.ofReal_mul hp.le, ENNReal.ofReal_mul hp.le]
       ring
     _ = _ := by rw [mul_div_cancel₀ _ hp.ne', mul_div_assoc', div_mul_eq_mul_div]
+
+/-- The two terms of `TauCeti.lintegral_rpow_le_of_measure_lt_le_rpow_mul` at the level
+`m = (w / M) ^ (1 / ε)`, where `m ^ p M = m ^ (p - ε) w`, add up to
+`ε / (ε - p) w ^ (p / ε) M ^ (1 - p / ε)`. -/
+private theorem balance_level_rpow {p ε w M : ℝ} (hp : 0 < p) (hpε : p < ε) (hw : 0 < w)
+    (hM : 0 < M) :
+    ((w / M) ^ (1 / ε)) ^ p * M + p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε) * w =
+      ε / (ε - p) * w ^ (p / ε) * M ^ (1 - p / ε) := by
+  have hε : 0 < ε := hp.trans hpε
+  have hεp : ε - p ≠ 0 := (sub_pos.2 hpε).ne'
+  rw [← Real.rpow_mul (by positivity), ← Real.rpow_mul (by positivity),
+    show 1 / ε * (p - ε) = p / ε - 1 by field_simp, show 1 / ε * p = p / ε by ring,
+    Real.rpow_sub (by positivity), Real.rpow_sub hM, Real.rpow_one, Real.rpow_one,
+    Real.div_rpow hw.le hM.le]
+  field_simp
+  ring
+
+/-- **Kolmogorov's inequality.** Let `0 ≤ p < ε`, and suppose that the superlevel sets of `u`
+decay like `ν {u > t} ≤ t ^ (-ε) W` at every height `t > 0`. Then
+
+`∫⁻ u ^ p ∂ν ≤ ε / (ε - p) W ^ (p / ε) ν(univ) ^ (1 - p / ε)`.
+
+This is `TauCeti.lintegral_rpow_le_of_measure_lt_le_rpow_mul` at the level `m` that balances its
+two terms, `m ^ ε = W / ν(univ)`. For `u = ‖f‖` and `ν` the restriction of a measure to a set
+`A`, it bounds the `Lᵖ` norm of a weak `L^ε` function on `A` by
+`(ε / (ε - p)) ^ (1 / p) |A| ^ (1 / p - 1 / ε) ‖f‖_{ε, ∞}`. No measurability of `u` is needed. -/
+theorem lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow (ν : Measure β) {u : β → ℝ≥0∞}
+    {p ε : ℝ} (hp : 0 ≤ p) (hpε : p < ε) {W : ℝ≥0∞}
+    (h : ∀ t, 0 < t → ν {y | ENNReal.ofReal t < u y} ≤ ENNReal.ofReal (t ^ (-ε)) * W) :
+    ∫⁻ y, u y ^ p ∂ν ≤
+      ENNReal.ofReal (ε / (ε - p)) * W ^ (p / ε) * ν univ ^ (1 - p / ε) := by
+  have hε : 0 < ε := hp.trans_lt hpε
+  rcases hp.eq_or_lt with rfl | hp
+  · simp [hε.ne']
+  have hpε' : 0 < p / ε := div_pos hp hε
+  have h1 : 0 < 1 - p / ε := sub_pos.2 ((div_lt_one hε).2 hpε)
+  have hc : ENNReal.ofReal (ε / (ε - p)) ≠ 0 :=
+    (ENNReal.ofReal_pos.2 (div_pos hε (sub_pos.2 hpε))).ne'
+  rcases eq_or_ne (ν univ) 0 with hM | hM
+  · rw [Measure.measure_univ_eq_zero.1 hM, lintegral_zero_measure]
+    exact zero_le
+  have hMr : ν univ ^ (1 - p / ε) ≠ 0 := by simp [ENNReal.rpow_eq_zero_iff, hM, h1.not_gt]
+  rcases eq_or_ne W 0 with rfl | hW
+  · -- Every superlevel set is null, so the layer cake integrand vanishes.
+    refine (ν.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul hp).trans (le_of_eq_of_le ?_ zero_le)
+    refine mul_eq_zero_of_right _ (setLIntegral_eq_zero measurableSet_Ioi fun t ht => ?_)
+    have h0 := h t ht
+    rw [mul_zero, nonpos_iff_eq_zero] at h0
+    simp [h0]
+  rcases eq_or_ne W ∞ with rfl | hWt
+  · rw [ENNReal.top_rpow_of_pos hpε', ENNReal.mul_top hc, ENNReal.top_mul hMr]
+    exact le_top
+  rcases eq_or_ne (ν univ) ∞ with hMt | hMt
+  · rw [hMt, ENNReal.top_rpow_of_pos h1, ENNReal.mul_top (mul_ne_zero hc (by
+      simp [ENNReal.rpow_eq_zero_iff, hW, hpε'.not_gt]))]
+    exact le_top
+  -- Replace `u` by a measurable minorant with the same integral of `u ^ p`.
+  obtain ⟨g, hg, hgu, hint⟩ := exists_measurable_le_lintegral_eq ν (fun y ↦ u y ^ p)
+  have hpow (y) : (g y ^ p⁻¹) ^ p = g y := by simp [← ENNReal.rpow_mul, hp.ne']
+  have hle (y) : g y ^ p⁻¹ ≤ u y := (ENNReal.rpow_le_rpow_iff hp).1 ((hpow y).trans_le (hgu y))
+  rw [hint, ← funext hpow]
+  -- Balance the two terms at the level `m = (W / ν(univ)) ^ (1 / ε)`.
+  obtain ⟨w, hw, rfl⟩ : ∃ w : ℝ, 0 < w ∧ W = ENNReal.ofReal w :=
+    ⟨W.toReal, ENNReal.toReal_pos hW hWt, (ENNReal.ofReal_toReal hWt).symm⟩
+  obtain ⟨M, hM0, hMM⟩ : ∃ M : ℝ, 0 < M ∧ ν univ = ENNReal.ofReal M :=
+    ⟨(ν univ).toReal, ENNReal.toReal_pos hM hMt, (ENNReal.ofReal_toReal hMt).symm⟩
+  have hm : 0 < (w / M) ^ (1 / ε) := by positivity
+  refine (lintegral_rpow_le_of_measure_lt_le_rpow_mul ν (hg.pow_const _).aemeasurable hp.le hpε hm
+    fun t ht => (measure_mono fun y hy => (mem_ofPred.1 hy).trans_le (hle y)).trans
+      (h t (hm.trans ht))).trans_eq ?_
+  rw [hMM, ← ENNReal.ofReal_mul (p := ((w / M) ^ (1 / ε)) ^ p) (by positivity),
+    ← ENNReal.ofReal_mul (p := p / (ε - p) * ((w / M) ^ (1 / ε)) ^ (p - ε)) (by positivity),
+    ← ENNReal.ofReal_add (by positivity) (by positivity), balance_level_rpow hp hpε hw hM0,
+    ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_rpow_of_pos hw,
+    ENNReal.ofReal_rpow_of_pos hM0]
 
 /-! ### A `C¹` primitive of a truncated power -/
 
