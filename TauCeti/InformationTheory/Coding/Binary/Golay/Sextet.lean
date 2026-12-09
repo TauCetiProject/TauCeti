@@ -68,12 +68,12 @@ namespace IsSextet
 variable {τ : Fin 24 → Fin 6}
 
 /-- **A Golay codeword meets the six tetrads of a sextet in the same parity**: the sums in `ZMod 2`
-of the coordinates of a codeword over any two tetrads are equal. This holds because the union of
-two tetrads is a codeword and the code is self-orthogonal. -/
+of the coordinates of a codeword over any two tetrads are equal. -/
 theorem sum_filter_eq (hτ : IsSextet τ) {c : Fin 24 → ZMod 2} (hc : c ∈ code) (k l : Fin 6) :
     ∑ i with τ i = k, c i = ∑ i with τ i = l, c i := by
   obtain rfl | hkl := eq_or_ne k l
   · rfl
+  -- The union of the two tetrads is a codeword, and the code is self-orthogonal.
   have h := Submodule.isSelfOrthogonal_iff.mp isSelfDual_code.isSelfOrthogonal c hc _
     (hτ.ite_mem_code k l hkl)
   have hdisj : Disjoint (univ.filter fun i ↦ τ i = k) (univ.filter fun i ↦ τ i = l) :=
@@ -101,10 +101,10 @@ theorem comp_mem_code (hτ : IsSextet τ) {a : Fin 6 → ZMod 2} (ha : ∑ k, a 
     Submodule.smul_mem _ _ (hτ.ite_mem_code k 0 (ne_of_mem_erase hk))
 
 /-- A function which is constant on the tetrads of a sextet sums to four times the sum of its six
-values. This is `TauCeti.sum_card_filter_nsmul_eq_sum_comp`, which counts a sum along any map by
-the sizes of its fibres, for the six fibres of size four. -/
+values. -/
 theorem sum_comp {M : Type*} [AddCommMonoid M] (hτ : IsSextet τ) (g : Fin 6 → M) :
     ∑ i, g (τ i) = 4 • ∑ k, g k := by
+  -- Count the sum along `τ` by the sizes of its fibres, which are all four.
   simp only [← sum_card_filter_nsmul_eq_sum_comp (fun i _ ↦ mem_univ (τ i)) g, hτ.card_filter_eq,
     smul_sum]
 
@@ -151,11 +151,12 @@ theorem standardSextet_def : standardSextet =
 
 /-- **The six tetrads of `standardSextet` form a sextet** of the extended binary Golay code: each
 fibre of the labelling has four coordinates, and the union of any two distinct fibres is the
-support of a Golay codeword. The fifteen unions are checked against the parity-check matrix of
-the code, with the entries of `block` given by `block_apply`. -/
+support of a Golay codeword. -/
 theorem isSextet_standardSextet : IsSextet standardSextet where
   card_filter_eq := by decide
   ite_mem_code := by
+    -- Check the fifteen unions against the parity-check matrix of the code, with the entries of
+    -- `block` given by `block_apply`.
     have key : ∀ k l : Fin 6, k ≠ l →
         generator *ᵥ (fun i ↦ if standardSextet i = k ∨ standardSextet i = l then (1 : ZMod 2)
           else 0) = 0 := by

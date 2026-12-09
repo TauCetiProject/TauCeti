@@ -219,9 +219,7 @@ private theorem sextetMap_mem_of_mem_constructionBLattice (hτ : IsSextet τ) (k
       ConstructionB.intCast_mem_lattice]
     exact ⟨intCast_shiftedImage_mem_code hτ k hc (by omega),
       four_dvd_sum_shiftedImage hτ k (hu k) h4⟩
-  have h := add_mem (constructionBLattice_carrier_le_leechLattice_carrier hmem)
-    (leechLattice.carrier.smul_mem m leechShift_mem_leechLattice_carrier)
-  rwa [sub_add_cancel] at h
+  exact mem_leechLattice_carrier_of_sub_zsmul_leechShift_mem hmem
 
 /-! ### The image of the odd shift -/
 
@@ -273,11 +271,8 @@ private theorem sextetMap_leechShift_sub_mem (hτ : IsSextet τ) (k : Fin 6) :
 /-- Conway's map preserves the Leech lattice. -/
 private theorem sextetMap_mem_leechLattice (hτ : IsSextet τ) (k : Fin 6) {x : Fin 24 → ℚ}
     (hx : x ∈ leechLattice.carrier) : sextetMap τ k x ∈ leechLattice.carrier := by
-  have hs : sextetMap τ k leechShift ∈ leechLattice.carrier := by
-    have h := add_mem
-      (constructionBLattice_carrier_le_leechLattice_carrier (sextetMap_leechShift_sub_mem hτ k))
-      leechShift_mem_leechLattice_carrier
-    rwa [sub_add_cancel] at h
+  have hs : sextetMap τ k leechShift ∈ leechLattice.carrier :=
+    (mem_leechLattice_carrier_iff _).mpr (Or.inr (sextetMap_leechShift_sub_mem hτ k))
   rcases (mem_leechLattice_carrier_iff x).mp hx with hx | hx
   · exact sextetMap_mem_of_mem_constructionBLattice hτ k hx
   · have h := add_mem (sextetMap_mem_of_mem_constructionBLattice hτ k hx) hs
