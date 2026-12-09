@@ -109,12 +109,10 @@ theorem singletonFunctor_mapIso_horizontalGeneratorFunctor {a b : O₁}
         eqToIso (HorizontalGlobular.ext (F.hMap_toPath g)) := by
   apply Iso.ext
   have hnat := (F.horizontalGeneratorComparison a b).hom.naturality e.hom
-  dsimp only [Functor.comp_map] at hnat
-  simp only [horizontalGeneratorComparison_hom_app] at hnat
-  dsimp only [Functor.mapIso, Iso.trans, eqToIso]
-  -- Unfold `horizontalGlobularFunctor` and `singletonFunctor` object maps to reassociate.
-  erw [← Category.assoc]
-  exact (eqToIso (HorizontalGlobular.ext (F.hMap_toPath g))).symm.eq_comp_inv.mpr hnat
+  simp only [Functor.comp_map, horizontalGeneratorComparison_hom_app] at hnat
+  have hgoal := (eqToIso (HorizontalGlobular.ext (F.hMap_toPath g))).symm.eq_comp_inv.mpr hnat
+  simp only [Functor.mapIso_hom, Iso.trans_hom, Iso.symm_inv, eqToIso.hom] at hgoal ⊢
+  exact hgoal.trans (Category.assoc _ _ _)
 
 /-- The identity double functor acts identically on generator hom-categories. -/
 @[simp]

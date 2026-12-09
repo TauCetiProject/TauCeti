@@ -55,6 +55,17 @@ abbrev HorizontalGenerator (a b : O) :=
 abbrev singletonFunctor (a b : O) : D.HorizontalGenerator a b ⥤ D.HorizontalGlobular a b :=
   inducedFunctor _
 
+/-- Mapping an equality isomorphism of horizontal generators by `singletonFunctor` gives the
+equality isomorphism of their singleton paths. -/
+@[simp]
+theorem singletonFunctor_mapIso_eqToIso {a b : O}
+    {x y : D.HorizontalGenerator a b} (h : x = y) :
+    (D.singletonFunctor a b).mapIso (@eqToIso (D.HorizontalGenerator a b) inferInstance x y h) =
+      eqToIso (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a b) h)) := by
+  subst h
+  apply Iso.ext
+  exact (D.singletonFunctor a b).map_id x
+
 namespace HorizontalRepresentation
 
 variable {D} (R : D.HorizontalRepresentation)

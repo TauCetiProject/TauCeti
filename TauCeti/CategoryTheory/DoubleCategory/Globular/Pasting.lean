@@ -122,11 +122,15 @@ theorem hCompIso_refl_left (p : Edge H a b) (eq : D.HorizontalIso q q') :
 
 /-- Pasting two equality isomorphisms gives the equality isomorphism on the composite edges. -/
 @[simp]
-theorem hCompIso_eqToIso {p p' : Edge H a b} {q q' : Edge H b c} (hp : p = p') (hq : q = q') :
-    D.hCompIso (eqToIso (HorizontalGlobular.ext hp)) (eqToIso (HorizontalGlobular.ext hq)) =
-      eqToIso (HorizontalGlobular.ext (congrArg₂ (edgeComp H) hp hq)) := by
-  subst hp
-  subst hq
+theorem hCompIso_eqToIso {p p' : Edge H a b} {q q' : Edge H b c}
+    (hp : (⟨p⟩ : D.HorizontalGlobular a b) = ⟨p'⟩)
+    (hq : (⟨q⟩ : D.HorizontalGlobular b c) = ⟨q'⟩) :
+    D.hCompIso (eqToIso hp) (eqToIso hq) =
+      eqToIso (HorizontalGlobular.ext
+        (congrArg₂ (edgeComp H) (congrArg HorizontalGlobular.edge hp)
+          (congrArg HorizontalGlobular.edge hq))) := by
+  cases hp
+  cases hq
   apply Iso.ext
   exact D.id_hCompHom_id p q
 

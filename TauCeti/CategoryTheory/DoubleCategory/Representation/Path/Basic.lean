@@ -192,8 +192,7 @@ theorem repCompIso_eq_eqToIso {a b c : O} (p : D.HorizontalGlobular a b)
     R.repCompIso p q =
       @eqToIso (D.HorizontalGenerator a c) inferInstance _ _ (R.rep_comp p.edge q.edge) := by
   refine (R.repCompIso_eq_iff p q _).mpr ?_
-  -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `singletonFunctor`.
-  erw [eqToIso_map (D.singletonFunctor a c)]
+  rw [D.singletonFunctor_mapIso_eqToIso]
   exact (R.repIso_comp p.edge q.edge).symm
 
 /-- Reducing the top of a horizontal pasting agrees with reducing both tops
@@ -207,9 +206,8 @@ theorem changeTop_repIso_comp {a b c d e f : O}
       (D.changeTop (R.mulIso (R.rep p) (R.rep q))
         (D.hComp (D.changeTop (R.repIso p) α) (D.changeTop (R.repIso q) β))).cast
           (congrArg (@Quiver.Hom.toPath O H a c) (R.rep_comp p q).symm) rfl rfl rfl := by
-  rw [R.changeTop_repIso_hComp_repCompIso α β, R.repCompIso_eq_eqToIso]
-  -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `singletonFunctor`.
-  erw [eqToIso_map (D.singletonFunctor a c)]
+  rw [R.changeTop_repIso_hComp_repCompIso α β, R.repCompIso_eq_eqToIso,
+    D.singletonFunctor_mapIso_eqToIso]
   exact D.changeTop_eqToIso
     (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a c) (R.rep_comp p q).symm)) _
 
@@ -224,9 +222,8 @@ theorem changeBottom_repIso_comp {a b c d e f : O}
       (D.changeBottom (R.mulIso (R.rep r) (R.rep t))
         (D.hComp (D.changeBottom (R.repIso r) α) (D.changeBottom (R.repIso t) β))).cast
           rfl (congrArg (@Quiver.Hom.toPath O H d f) (R.rep_comp r t).symm) rfl rfl := by
-  rw [R.changeBottom_repIso_hComp_repCompIso α β, R.repCompIso_eq_eqToIso]
-  -- Unfold `Bicategory.homCategory` wrappers on `eqToIso_map` along `singletonFunctor`.
-  erw [eqToIso_map (D.singletonFunctor d f)]
+  rw [R.changeBottom_repIso_hComp_repCompIso α β, R.repCompIso_eq_eqToIso,
+    D.singletonFunctor_mapIso_eqToIso]
   exact D.changeBottom_eqToIso
     (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H d f) (R.rep_comp r t).symm)) _
 

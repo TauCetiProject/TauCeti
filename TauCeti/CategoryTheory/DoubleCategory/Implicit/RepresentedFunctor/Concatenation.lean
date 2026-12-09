@@ -47,25 +47,56 @@ variable {F : ImplicitDoubleFunctor D₁ D₂}
   {R₁ : D₁.HorizontalRepresentation} {R₂ : D₂.HorizontalRepresentation}
   (hF : F.PreservesHorizontalRepresentation R₁ R₂)
 
-private theorem singletonFunctor_mapIso_eqToIso {a b : O₂}
-    {x y : D₂.HorizontalGenerator a b} (h : x = y) :
-    (D₂.singletonFunctor a b).mapIso
-        (@eqToIso (D₂.HorizontalGenerator a b) inferInstance _ _ h) =
-      eqToIso (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) h)) := by
-  subst h
-  apply Iso.ext
-  exact (D₂.singletonFunctor a b).map_id x
+include hF in
+private theorem map_repIso_inv_cell_heq {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
+    F.toStrictDoubleFunctor.map (R₁.repIso p).inv.cell ≍
+      (R₂.repIso (F.hMap p)).inv.cell := by
+  have h := congrArg (fun g ↦ g.cell) (hF.map_repIso_inv p)
+  rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
+    HorizontalGlobular.eqToHom_comp_cell] at h
+  exact (Cell.cast_heq _ _ _ _ _).symm.trans ((heq_of_eq h).trans (Cell.cast_heq _ _ _ _ _))
 
 include hF in
-private theorem repIso_hMap_eq {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
-    R₂.repIso (F.hMap p) =
-      (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).mapIso (R₁.repIso p) ≪≫
-        eqToIso (HorizontalGlobular.ext (F.hMap_toPath (R₁.rep p))) ≪≫
-        eqToIso (HorizontalGlobular.ext
-          (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p))) := by
-  rw [hF.map_repIso p]
-  -- Unfold `toStrictDoubleFunctor` vs `F.hMap` across `eqToIso_trans`.
-  erw [Iso.trans_assoc, eqToIso_trans, eqToIso_trans, eqToIso_refl, Iso.trans_refl]
+private theorem repFunctorComparison_naturality {a b : O₁}
+    {p q : D₁.HorizontalGlobular a b} (α : p ⟶ q) :
+    ((R₁.repFunctor a b ⋙ F.horizontalGeneratorFunctor a b).map α) ≫
+        (@eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
+          (hF.map_rep q.edge)) =
+      (@eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
+          (hF.map_rep p.edge)) ≫
+        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b ⋙
+          R₂.repFunctor (F.obj a) (F.obj b)).map α) := by
+  have hmid :
+      F.toStrictDoubleFunctor.map α.cell ≍
+        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α).cell := by
+    rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
+    exact (Cell.cast_heq _ _ _ _ _).symm
+  have hhom :
+      F.toStrictDoubleFunctor.map (R₁.repIso q.edge).hom.cell ≍
+        (R₂.repIso (F.hMap q.edge)).hom.cell :=
+    (heq_of_eq (hF.map_repIso_hom q.edge)).trans (Cell.cast_heq _ _ _ _ _)
+  have hcomp :
+      F.toStrictDoubleFunctor.map ((R₁.repIso p.edge).inv ≫ α ≫ (R₁.repIso q.edge).hom).cell ≍
+        ((R₂.repIso (F.hMap p.edge)).inv ≫
+          (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
+            (R₂.repIso (F.hMap q.edge)).hom).cell := by
+    refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
+      (by simp [hF.map_rep]) rfl (by simp [hF.map_rep]) (hF.map_repIso_inv_cell_heq p.edge) ?_
+    refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
+      rfl rfl (by simp [hF.map_rep]) hmid hhom
+  have hcompR : ∀ {x y z : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
+      (f : x ⟶ y) (h : y = z), (f ≫ eqToHom h).hom.cell ≍ f.hom.cell := by
+    rintro x y z f rfl; simp
+  have hcompL : ∀ {x y z : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
+      (h : x = y) (f : y ⟶ z), (eqToHom h ≫ f).hom.cell ≍ f.hom.cell := by
+    rintro x y z rfl f; simp
+  apply InducedCategory.hom_ext
+  apply HorizontalGlobular.hom_ext
+  refine eq_of_heq ((hcompR _ _).trans (HEq.trans ?_ (hcompL _ _).symm))
+  dsimp only [Functor.comp_map]
+  rw [F.horizontalGeneratorFunctor_map_hom_cell, R₁.repFunctor_map_hom α,
+    R₂.repFunctor_map_hom ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)]
+  exact (Cell.cast_heq _ _ _ _ _).trans hcomp
 
 include hF in
 /-- A functor preserving a horizontal representation commutes with the recursive path
@@ -77,43 +108,7 @@ def repFunctorComparison (a b : O₁) :
   NatIso.ofComponents
     (fun p ↦ @eqToIso (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
       (hF.map_rep p.edge))
-    (by
-      intro p q α
-      apply (D₂.singletonFunctor (F.obj a) (F.obj b)).map_injective
-      have hnat := (F.horizontalGeneratorComparison a b).hom.naturality
-        ((R₁.repFunctor a b).map α)
-      have hq := congrArg Iso.hom (hF.map_repIso q.edge)
-      have hpInv := hF.map_repIso_inv p.edge
-      dsimp only [Functor.comp_map, HorizontalRepresentation.repFunctor_obj] at hnat
-      simp only [horizontalGeneratorComparison_hom_app] at hnat
-      dsimp only [singletonFunctor, inducedFunctor_map] at hnat
-      simp only [Iso.trans_hom, eqToIso.hom, Functor.mapIso_hom] at hq
-      rw [R₁.repFunctor_map_hom α] at hnat
-      have hF0 :=
-        (eqToIso (HorizontalGlobular.ext (F.hMap_toPath (R₁.rep q.edge)))).symm.eq_comp_inv.mpr
-          hnat
-      -- Unfold `horizontalGeneratorFunctor.obj` inside `eqToHom` to reassociate `hF0`.
-      erw [Iso.symm_inv, eqToIso.hom, Category.assoc] at hF0
-      dsimp only [Functor.comp_map, Functor.comp_obj, HorizontalRepresentation.repFunctor_obj,
-        horizontalGeneratorFunctor_obj]
-      rw [Functor.map_comp, Functor.map_comp]
-      -- Unfold `horizontalGlobularFunctor.obj` inside the equality-map endpoints.
-      erw [(Functor.mapIso_hom (D₂.singletonFunctor (F.obj a) (F.obj b)) _).symm.trans
-          (congrArg Iso.hom (singletonFunctor_mapIso_eqToIso (D₂ := D₂) (hF.map_rep q.edge))),
-        (Functor.mapIso_hom (D₂.singletonFunctor (F.obj a) (F.obj b)) _).symm.trans
-          (congrArg Iso.hom (singletonFunctor_mapIso_eqToIso (D₂ := D₂) (hF.map_rep p.edge)))]
-      dsimp only [singletonFunctor, inducedFunctor_map]
-      rw [hF0, R₂.repFunctor_map_hom
-        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)]
-      -- Unfold `horizontalGlobularFunctor.obj` inside `repFunctor_map_hom`.
-      erw [Functor.map_comp, Functor.map_comp, hpInv, hq]
-      -- Cancel boundary `eqToHom`s via `Category.assoc` and `eqToHom_trans`.
-      erw [Category.assoc, Category.assoc, Category.assoc, Category.assoc, Category.assoc,
-        Category.assoc, eqToHom_trans_assoc, eqToHom_trans_assoc, eqToHom_trans,
-        eqToHom_refl, Category.comp_id]
-      · congr 1
-      · exact HorizontalGlobular.ext
-          (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q.edge)))
+    (fun α ↦ hF.repFunctorComparison_naturality α)
 
 @[simp]
 theorem repFunctorComparison_hom_app (a b : O₁) (p : D₁.HorizontalGlobular a b) :
@@ -130,53 +125,42 @@ theorem repFunctorComparison_inv_app (a b : O₁) (p : D₁.HorizontalGlobular a
   (rfl)
 
 include hF in
-private theorem map_repCompIso_conj {a b c : O₁} (p : D₁.HorizontalGlobular a b)
+private theorem map_repCompIso_hom_cell_heq {a b c : O₁} (p : D₁.HorizontalGlobular a b)
     (q : D₁.HorizontalGlobular b c) :
-    @eqToIso (D₂.HorizontalGenerator (F.obj a) (F.obj c)) inferInstance _ _
-          ((hF.map_rep (@Quiver.Path.comp O₁ H₁ a b c p.edge q.edge)).trans
-            (congrArg R₂.rep (F.hMap_comp p.edge q.edge))).symm ≪≫
-        (F.horizontalGeneratorFunctor a c).mapIso (R₁.repCompIso p q) ≪≫
-        @eqToIso (D₂.HorizontalGenerator (F.obj a) (F.obj c)) inferInstance _ _
-          ((congrArg₂ R₂.mul (hF.map_rep p.edge) (hF.map_rep q.edge)).symm.trans
-            (hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).symm).symm =
-      R₂.repCompIso ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩ := by
-  refine ((R₂.repCompIso_eq_iff ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩ _).mpr ?_).symm
-  -- Unfold `Bicategory.homCategory` / `hGenerator` across `mapIso_trans`,
-  -- `singletonFunctor_mapIso_eqToIso`, and `singletonFunctor_mapIso_horizontalGeneratorFunctor`.
-  erw [Functor.mapIso_trans, Functor.mapIso_trans,
-    singletonFunctor_mapIso_eqToIso (D₂ := D₂) _,
-    singletonFunctor_mapIso_eqToIso (D₂ := D₂) _,
-    F.singletonFunctor_mapIso_horizontalGeneratorFunctor (R₁.repCompIso p q)]
-  let hc : F.hMap (@Quiver.Path.comp O₁ H₁ a b c p.edge q.edge) =
-      @Quiver.Path.comp O₂ H₂ _ _ _ (F.hMap p.edge) (F.hMap q.edge) := F.hMap_comp p.edge q.edge
-  dsimp only [HorizontalGlobular.edge]
-  rw [R₂.repIso_congr hc.symm, hF.repIso_hMap_eq (@Quiver.Path.comp O₁ H₁ a b c p.edge q.edge)]
-  apply Iso.ext
-  -- Cancel the interior transports so `(F.horizontalGlobularFunctor a c).mapIso` composes cleanly.
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom,
-    Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, eqToIso.hom, eqToIso.hom, eqToIso.hom,
-    eqToIso.hom, eqToIso.hom, eqToIso.hom, eqToIso.hom, Category.assoc, Category.assoc,
-    Category.assoc, Category.assoc, Category.assoc, Category.assoc, eqToHom_trans_assoc,
-    eqToHom_trans_assoc, eqToHom_trans_assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  erw [← Category.assoc ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a c).mapIso
-      (R₁.repIso (@Quiver.Path.comp O₁ H₁ a b c p.edge q.edge))).hom,
-    ← Iso.trans_hom, ← Functor.mapIso_trans, R₁.repIso_comp_trans_mapIso_repCompIso p q,
-    Functor.mapIso_trans, Iso.trans_hom, F.toStrictDoubleFunctor.map_hCompIso,
-    hF.map_repIso p.edge, hF.map_repIso q.edge, hF.map_mulIso,
-    R₂.mulIso_congr (hF.map_rep p.edge) (hF.map_rep q.edge), D₂.hCompIso_trans]
-  let hp := congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p.edge)
-  let hq := congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q.edge)
-  erw [D₂.hCompIso_eqToIso ((F.hMap_toPath (R₁.rep p.edge)).trans hp).symm
-      ((F.hMap_toPath (R₁.rep q.edge)).trans hq).symm,
-    D₂.hCompIso_eqToIso hp hq]
-  erw [Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom,
-    Iso.trans_hom, eqToIso.hom, eqToIso.hom, eqToIso.hom, eqToIso.hom, eqToIso.hom, eqToIso.hom,
-    eqToIso.hom]
-  dsimp only [StrictDoubleFunctor.horizontalGlobularFunctor, edgeComp]
-  simp only [Iso.trans_hom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-  -- Cancel the remaining generator-equality `eqToHom` transports across `R₂.mulIso`.
-  erw [eqToIso.hom, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, eqToHom_trans_assoc,
-    eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
+    F.toStrictDoubleFunctor.map (R₁.repCompIso p q).hom.hom.cell ≍
+      (R₂.repCompIso ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩).hom.hom.cell := by
+  have hcInv : ∀ {x y : @Quiver.Path O₂ H₂ (F.obj a) (F.obj c)}, x = y →
+      (R₂.repIso x).inv.cell ≍ (R₂.repIso y).inv.cell := by
+    rintro x y rfl; rfl
+  have hinv := (hF.map_repIso_inv_cell_heq (@Quiver.Path.comp O₁ H₁ a b c p.edge q.edge)).trans
+    (hcInv (F.hMap_comp p.edge q.edge))
+  have hhc :
+      F.toStrictDoubleFunctor.map (D₁.hCompIso (R₁.repIso p.edge) (R₁.repIso q.edge)).hom.cell ≍
+        (D₂.hCompIso (R₂.repIso (F.hMap p.edge)) (R₂.repIso (F.hMap q.edge))).hom.cell := by
+    rw [D₁.hCompIso_hom_cell, D₂.hCompIso_hom_cell, F.toStrictDoubleFunctor.map_hComp]
+    refine (Cell.cast_heq _ _ _ _ _).trans (D₂.hComp_heq rfl rfl rfl rfl rfl rfl
+      (by simp) (by simp)
+      (by simp [hF.map_rep]) (by simp [hF.map_rep])
+      (by simp) (by simp) (by simp) ?_ ?_)
+    · exact (heq_of_eq (hF.map_repIso_hom p.edge)).trans (Cell.cast_heq _ _ _ _ _)
+    · exact (heq_of_eq (hF.map_repIso_hom q.edge)).trans (Cell.cast_heq _ _ _ _ _)
+  have hmul :
+      F.toStrictDoubleFunctor.map (R₁.mulIso (R₁.rep p.edge) (R₁.rep q.edge)).hom.cell ≍
+        (R₂.mulIso (R₂.rep (F.hMap p.edge)) (R₂.rep (F.hMap q.edge))).hom.cell := by
+    have hcMul : ∀ {f₁ f₂ : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
+        {g₁ g₂ : D₂.HorizontalGenerator (F.obj b) (F.obj c)}, f₁ = f₂ → g₁ = g₂ →
+        (R₂.mulIso f₁ g₁).hom.cell ≍ (R₂.mulIso f₂ g₂).hom.cell := by
+      rintro f₁ f₂ g₁ g₂ rfl rfl; rfl
+    exact (heq_of_eq (hF.map_mulIso_hom (R₁.rep p.edge) (R₁.rep q.edge))).trans
+      ((Cell.cast_heq _ _ _ _ _).trans (hcMul (hF.map_rep p.edge) (hF.map_rep q.edge)))
+  rw [R₁.repCompIso_hom_hom p q,
+    R₂.repCompIso_hom_hom ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩]
+  refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
+    (by simp [hF.map_rep]) (F.hMap_comp p.edge q.edge)
+    (by simp [hF.map_rep, hF.map_mul]) hinv ?_
+  exact F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
+    (F.hMap_comp p.edge q.edge) (by simp [hF.map_rep])
+    (by simp [hF.map_rep, hF.map_mul]) hhc hmul
 
 include hF in
 /-- An implicit double functor preserving a horizontal representation preserves the recursive
@@ -191,10 +175,18 @@ theorem map_repCompIso {a b c : O₁} (p : D₁.HorizontalGlobular a b)
         @eqToIso (D₂.HorizontalGenerator (F.obj a) (F.obj c)) inferInstance _ _
           ((congrArg₂ R₂.mul (hF.map_rep p.edge) (hF.map_rep q.edge)).symm.trans
             (hF.map_mul (R₁.rep p.edge) (R₁.rep q.edge)).symm) := by
-  erw [← hF.map_repCompIso_conj p q,
-    Iso.trans_assoc _ _ (@eqToIso (D₂.HorizontalGenerator (F.obj a) (F.obj c)) inferInstance _ _ _),
-    ← Iso.trans_assoc, eqToIso_trans, eqToIso_refl, Iso.refl_trans, Iso.trans_assoc,
-    eqToIso_trans, eqToIso_refl, Iso.trans_refl]
+  apply Iso.ext
+  apply InducedCategory.hom_ext
+  apply HorizontalGlobular.hom_ext
+  have hgen : ∀ {x y : D₂.HorizontalGenerator (F.obj a) (F.obj c)} (h : x = y),
+      (@eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj c)) inferInstance x y h).hom =
+        eqToHom (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) h)) :=
+    fun h ↦ congrArg Iso.hom (D₂.singletonFunctor_mapIso_eqToIso h)
+  simp only [Functor.mapIso_hom, Iso.trans_hom, InducedCategory.comp_hom, eqToIso.hom, hgen,
+    HorizontalGlobular.eqToHom_comp_eqToHom_cell]
+  rw [F.horizontalGeneratorFunctor_map_hom_cell]
+  exact eq_of_heq ((Cell.cast_heq _ _ _ _ _).trans
+    ((hF.map_repCompIso_hom_cell_heq p q).trans (Cell.cast_heq _ _ _ _ _).symm))
 
 end PreservesHorizontalRepresentation
 
