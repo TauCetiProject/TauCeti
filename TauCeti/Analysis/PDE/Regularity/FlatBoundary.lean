@@ -84,6 +84,8 @@ by induction on `m`, with two changes.
 * `TauCeti.PDE.exists_isWeakSolutionDirichlet_ae_eq_on_of_inter_eq`: near a compact set, a
   solution vanishing on a flat part of the boundary agrees with a solution of a Dirichlet problem
   on the whole flat domain.
+* `TauCeti.PDE.norm_coe_le_of_value_ae_eq_indicator`: a function in `H¹₀(H)` whose value is
+  `ψ u` extended by zero has norm at most `2 N ‖u‖` when `|ψ|, ‖∇ψ‖ ≤ N`.
 * `TauCeti.PDE.value_restrictL_eq_value_restrictL_of_eqOn_one`: conversely, a Sobolev function on
   the whole flat domain whose value is `ψ u` extended by zero restricts to `u` where `ψ = 1`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_mapsTo`: local `H²`
@@ -276,6 +278,25 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_halfSpace (hν : �
       Wkp.lowerOrder 1 W = W1p.restrictL (inf_le_left : Omega ⊓ V ≤ Omega) u :=
   ha.exists_lowerOrder_eq_restrictL_of_mapsTo hν
     (fun _ hτ => TauCeti.mapsTo_add_smul_of_halfSpace hH hτ) hΩU hK hb hc hu hu0 hV hVU
+
+omit [DecidableEq ι] in
+/-- **The norm of a cutoff extended by zero.** If `Ω ≤ H` and `w ∈ H¹₀(H)` agrees almost
+everywhere on `H` with `ψ u` extended by zero, where `u ∈ H¹(Ω)`, `ψ u ∈ H¹₀(Ω)` and
+`|ψ|, ‖∇ψ‖ ≤ N` on `Ω`, then `‖w‖ ≤ 2 N ‖u‖`. -/
+theorem norm_coe_le_of_value_ae_eq_indicator (hΩH : Omega ≤ H) {ψ : EuclideanSpace ℝ ι → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) {N : ℝ} (hN : 0 ≤ N) (hψN : ∀ x ∈ Omega, |ψ x| ≤ N)
+    (hgradN : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ N) {u : W1p mu Omega 2}
+    (hmem : W1p.contDiffSMul ψ hψ hN hψN hgradN u ∈ w1p0Submodule mu Omega 2) {w : W1p0 mu H 2}
+    (hwv : W1p.value (w : W1p mu H 2) =ᵐ[mu.restrict H]
+      (Omega : Set (EuclideanSpace ℝ ι)).indicator fun x => ψ x * W1p.value u x) :
+    ‖(w : W1p mu H 2)‖ ≤ 2 * N * ‖u‖ := by
+  have hweq : w = W1p0.extendByZeroL hΩH ⟨_, hmem⟩ := by
+    refine Subtype.ext (W1p.ext_value (Lp.ext ?_))
+    filter_upwards [hwv, W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ hN _ _ _ hmem]
+      with x h₁ h₂
+    exact h₁.trans h₂.symm
+  rw [Submodule.norm_coe, hweq, W1p0.norm_extendByZeroL]
+  exact W1p.norm_contDiffSMul_le hψ hN _ _ _
 
 /-! ### `H^{m+2}` regularity near a flat part of the boundary -/
 

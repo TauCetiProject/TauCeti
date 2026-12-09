@@ -13,7 +13,6 @@ import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Estimate
 import TauCeti.Analysis.PDE.Regularity.Interior.SobolevCoefficients
 import TauCeti.Analysis.Sobolev.W1p.Localization
-import TauCeti.Analysis.Sobolev.Wkp.Extension.Estimate
 
 /-!
 # The local `H^{m+2}` estimate at a flat boundary, uniformly in the coefficients
@@ -85,22 +84,6 @@ section Localization
 
 variable {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
   {Omega H U V W : Opens (EuclideanSpace ℝ ι)} {ν : EuclideanSpace ℝ ι}
-
-/-- The zero extension `w` of a cutoff `ψ u` with `|ψ|, ‖∇ψ‖ ≤ N` has `‖w‖ ≤ 2 N ‖u‖`. -/
-private theorem norm_coe_le_of_value_ae_eq_indicator (hΩH : Omega ≤ H) {ψ : E → ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) {N : ℝ} (hN : 0 ≤ N) (hψN : ∀ x ∈ Omega, |ψ x| ≤ N)
-    (hgradN : ∀ x ∈ Omega, ‖∇ ψ x‖ ≤ N) {u : W1p mu Omega 2}
-    (hmem : W1p.contDiffSMul ψ hψ hN hψN hgradN u ∈ w1p0Submodule mu Omega 2) {w : W1p0 mu H 2}
-    (hwv : W1p.value (w : W1p mu H 2) =ᵐ[mu.restrict H]
-      (Omega : Set E).indicator fun x => ψ x * W1p.value u x) :
-    ‖(w : W1p mu H 2)‖ ≤ 2 * N * ‖u‖ := by
-  have hweq : w = W1p0.extendByZeroL hΩH ⟨_, hmem⟩ := by
-    refine Subtype.ext (W1p.ext_value (Lp.ext ?_))
-    filter_upwards [hwv, W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ hN _ _ _ hmem]
-      with x h₁ h₂
-    exact h₁.trans h₂.symm
-  rw [Submodule.norm_coe, hweq, W1p0.norm_extendByZeroL]
-  exact W1p.norm_contDiffSMul_le hψ hN _ _ _
 
 /-- **One localization step of the flat estimate.** Let `Ω` agree inside `U` with an open set
 `H` as in `TauCeti.PDE.exists_value_eq_value_and_seminorm_le_of_mapsTo`, let `W ⊆ U` be open and
@@ -343,15 +326,8 @@ Let `F ∈ W^{m,2}(Ω)` with `‖F‖ ≤ D λ`, and let `u ∈ H¹(Ω)` be a we
 The constant depends only on the dimension, `m`, `M`, `H`, `U` and `V`, not on `λ` or on the
 field beyond these bounds. The regularity alone is
 `TauCeti.PDE.UniformlyEllipticOn.exists_value_eq_value_restrictL_of_mapsTo`, and the case
-`m = 0` with fixed `λ, Λ, K` is `TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo`.
-
-Near `closure V` the field agrees with `χ a + (1 - χ) λ I` for a fixed cutoff `χ`, whose
-derivatives are bounded on `H` in terms of `M λ`
-(`TauCeti.PDE.norm_iteratedFDeriv_smul_add_one_sub_smul_le`). For that field the estimate is
-proved by induction on `m`: a fixed cutoff `ψ u` of the solution solves an equation on `H`
-whose forcing is bounded by `TauCeti.PDE.exists_value_ae_eq_localizedForcing_and_norm_le`, using
-the estimate of order `m - 1` on a larger neighbourhood, and the flat estimate
-`TauCeti.PDE.exists_value_eq_value_and_seminorm_le_of_mapsTo` applies to it. -/
+`m = 0` with fixed `λ, Λ, K` is
+`TauCeti.PDE.exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo`. -/
 theorem exists_value_eq_value_restrictL_and_norm_le_of_mapsTo [DecidableEq ι] (hν : ν ≠ 0)
     (hHc : Convex ℝ (H : Set E)) (hH : ∀ τ, ⟪τ, ν⟫_ℝ = 0 → ∀ t : ℝ, MapsTo (· + t • τ) H H)
     (hΩU : (Omega : Set E) ∩ U = (H : Set E) ∩ U) (hV : IsCompact (closure (V : Set E)))

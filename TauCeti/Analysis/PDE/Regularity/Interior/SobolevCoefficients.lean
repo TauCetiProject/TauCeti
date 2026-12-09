@@ -751,8 +751,7 @@ private theorem exists_wkp_top_mass_localizedForcing {k : ℕ} {a : E → Matrix
         (Omega.isOpen.mem_nhds hx))
       ((hψ.fderiv_right (m := 1) (by simp)).differentiable (by simp)).differentiableAt,
       ← Finset.sum_add_distrib]
-    simp only [h₁, h₂, ← Finset.sum_add_distrib, h₃, Pi.add_apply, h₄, h₅, h₆, h₇, h₈, h₉]
-    rfl
+    simp only [h₁, h₂, ← Finset.sum_add_distrib, h₃, Pi.add_apply, h₄, h₅, h₆, h₇, h₈, h₉, e]
   · have hYs : ∀ i j, Wkp.seminorm k l hl (Y i j) ≤ c₁ * N * A := fun i j =>
       (Wkp.seminorm_le_of_value_ae_eq_mul hl (hY i j) (X := N) (Y := A)
         (fun r hr => hQs i j r _) (fun r hr => hlow i j r _) hA).trans
