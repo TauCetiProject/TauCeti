@@ -248,13 +248,10 @@ theorem heightPrime_def : E.heightPrime = BinaryQuartic.pairHeight E.invI E.invJ
 /-- **The invariant height is a constant multiple of the height**: `27 H(E) = 4 H'(E)`. -/
 theorem twentySeven_mul_height_eq_four_mul_heightPrime :
     27 * (E.height : ℝ) = 4 * E.heightPrime := by
-  -- `4 H'(E)` is the natural number `max (4|I|³, J²)`, by `four_mul_pairHeight_intCast`.
-  have h : 27 * E.height = max (4 * E.invI.natAbs ^ 3) (E.invJ.natAbs ^ 2) := by
-    rw [height_def, invI_def, invJ_def, Int.natAbs_mul, Int.natAbs_mul,
-      mul_max_of_nonneg _ _ (Nat.zero_le 27)]
-    congr 1 <;> ring
-  rw [heightPrime_def, BinaryQuartic.four_mul_pairHeight_intCast, ← h, Nat.cast_mul,
-    Nat.cast_ofNat]
+  -- `4 H(-3A, -27B) = 27 max (4|A|³, 27B²)`, with `H(E)` cast from `ℕ` to `ℝ`.
+  simpa [heightPrime_def, invI_def, invJ_def, height_def, Nat.cast_natAbs, sq_abs] using
+    (BinaryQuartic.four_mul_pairHeight_neg_three_mul_neg_twentySeven_mul
+      (E.model.a₄ : ℝ) E.model.a₆).symm
 
 /-- The invariant height is `27/4` times the height. -/
 theorem heightPrime_eq_mul_height : E.heightPrime = 27 / 4 * E.height := by
