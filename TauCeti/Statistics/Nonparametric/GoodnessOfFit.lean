@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Statistics.Samples.EmpiricalCdf
 import TauCeti.Probability.Distributions.Uniform.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 
 /-!
 # Distribution-free goodness-of-fit statistics
@@ -250,8 +251,9 @@ theorem map_cvmStatistic_pi (P : Measure ℝ) [IsProbabilityMeasure P] (hP : Con
   have hQ : Measurable fun (u : κ → ℝ) (i : κ) ↦ P.quantile (u i) := by fun_prop
   rw [Measure.restrict_congr_set (Ioo_ae_eq_Icc (a := (0 : ℝ)) (b := 1)).symm,
     ← map_pi_quantile_volume_Ioo P κ, Measure.map_map (measurable_cvmStatistic P) hQ]
-  exact Measure.map_congr ((ae_forall_mem_Ioo_pi κ).mono fun u hu ↦
-    cvmStatistic_quantile_comp P hP hu)
+  exact Measure.map_congr
+    ((Measure.ae_pi_of_ae fun _ ↦ ae_restrict_mem measurableSet_Ioo).mono fun u hu ↦
+      cvmStatistic_quantile_comp P hP hu)
 
 /-- For a probability law `P` without atoms, the law of the two-sample Kolmogorov–Smirnov
 statistic of two samples from `P` is its law for two samples from the uniform law on the open
@@ -269,8 +271,10 @@ theorem map_ksTwoSample_pi_eq_volume_Ioo (P : Measure ℝ) [IsProbabilityMeasure
   rw [← map_pi_quantile_volume_Ioo P κ, ← map_pi_quantile_volume_Ioo P κ',
     Measure.map_prod_map _ _ hQ hQ', Measure.map_map (g := fun z ↦ ksTwoSample z.1 z.2)
       measurable_uncurry_ksTwoSample (hQ.prodMap hQ')]
-  exact Measure.map_congr (((Measure.quasiMeasurePreserving_fst.ae (ae_forall_mem_Ioo_pi κ)).and
-    (Measure.quasiMeasurePreserving_snd.ae (ae_forall_mem_Ioo_pi κ'))).mono fun z hz ↦
+  exact Measure.map_congr (((Measure.quasiMeasurePreserving_fst.ae
+    (Measure.ae_pi_of_ae fun _ ↦ ae_restrict_mem measurableSet_Ioo)).and
+    (Measure.quasiMeasurePreserving_snd.ae
+      (Measure.ae_pi_of_ae fun _ ↦ ae_restrict_mem measurableSet_Ioo))).mono fun z hz ↦
       ksTwoSample_quantile_comp P (continuous_cdf_of_noAtoms P) hz.1 hz.2)
 
 /-- **The two-sample Kolmogorov–Smirnov statistic is distribution-free.** The law of the

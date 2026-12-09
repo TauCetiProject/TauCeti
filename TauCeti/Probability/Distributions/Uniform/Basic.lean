@@ -13,7 +13,6 @@ public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-public import Mathlib.MeasureTheory.Constructions.Pi
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Measure.Real
 
@@ -613,16 +612,3 @@ theorem measurable_uniformMeasure : Measurable fun p : ℝ × ℝ => uniformMeas
 end Probability
 
 end TauCeti
-
-namespace MeasureTheory
-
-/-- Almost every sample from the uniform law on the open unit interval has all its values in the
-open unit interval. -/
-theorem ae_forall_mem_Ioo_pi (κ : Type*) [Fintype κ] :
-    ∀ᵐ u ∂(Measure.pi fun _ : κ ↦ volume.restrict (Set.Ioo (0 : ℝ) 1)),
-      ∀ i, u i ∈ Set.Ioo (0 : ℝ) 1 := by
-  rw [← Measure.restrict_pi_pi]
-  exact (ae_restrict_mem (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioo)).mono
-    fun u hu i ↦ hu i (Set.mem_univ i)
-
-end MeasureTheory
