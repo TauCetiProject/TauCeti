@@ -450,7 +450,7 @@ theorem isOfFinAddOrder_smul_add_smul_integralCup_integralBasisAddCircleProd_iff
   set eY := (TopCat.of (MappingTorus φ)).integralCohomologyEquiv 2
   -- No nonzero multiple of `v` has finite order: it pairs to `m` with the fibre class.
   have hv' : ∀ m : ℤ, IsOfFinAddOrder (m • eY v) → m = 0 := fun m hm ↦ by
-    have h := (isOfFinAddOrder_iff_evalFundamentalClass_eq_zero φ o hn hφ hdet (m • v)).1
+    have h := (isOfFinAddOrder_iff_evalFundamentalClass_eq_zero φ o hn hφ hdet _ (m • v)).1
       (by simpa [eY] using eY.symm.toLinearMap.toAddMonoidHom.isOfFinAddOrder hm)
     simpa [hv] using h
   -- No nonzero multiple of the base class has finite order: it is a basis vector.

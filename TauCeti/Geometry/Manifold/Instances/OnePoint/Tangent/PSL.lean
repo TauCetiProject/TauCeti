@@ -89,9 +89,7 @@ private theorem tripleOrbitDerivative (b : OnePoint.distinctTriples ℂ) (v : Gr
 private theorem pslFundamentalMap_injective : Injective pslFundamentalMap := by
   apply (injective_iff_map_eq_zero pslFundamentalMap).2
   intro v hv
-  let b : OnePoint.distinctTriples ℂ :=
-    ⟨OnePoint.zeroOneInftyTriple ℂ,
-      OnePoint.mem_distinctTriples.2 (OnePoint.zeroOneInftyTriple ℂ).property⟩
+  let b := OnePoint.zeroOneInftyDistinctTriples ℂ
   let Φ := OnePoint.pslDiffeomorphDistinctTriples b
   let dΦ := Φ.mfderivToContinuousLinearEquiv (by simp) (1 : G)
   let e := TauCeti.Manifold.tangentSpaceOpenEquiv (I := IT) (Φ 1)

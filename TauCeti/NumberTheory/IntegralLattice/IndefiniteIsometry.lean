@@ -96,12 +96,13 @@ into itself. -/
 private theorem isometryGroupExtend_mem_carrier {L : IntegralLattice V} {S : Submodule ℤ L}
     (hS : (L.restrict S).form.Nondegenerate) {d : ℤ} (hd : d ≠ 0)
     (hdπ : ∀ x ∈ L.carrier,
-      d • (L.restrictIsometry S).orthogonalProjection hS x ∈ (L.restrict S).carrier)
+      d • L.form.leftAdjoint (L.restrictIsometry S).toLinearMap hS x ∈
+        (L.restrict S).carrier)
     {g : Isometry (L.restrict S) (L.restrict S)}
     (hg : g ∈ Isometry.congruenceSubgroup (L.restrict S) d) {x : V} (hx : x ∈ L.carrier) :
     ((L.restrictIsometry S).isometryGroupExtend L.isSymm hS (Isometry.toIsometryGroup _ g) :
       V ≃ₗ[ℚ] V) x ∈ L.carrier := by
-  set p := (L.restrictIsometry S).orthogonalProjection hS x
+  set p := L.form.leftAdjoint (L.restrictIsometry S).toLinearMap hS x
   rw [LinearMap.BilinForm.Isometry.isometryGroupExtend_apply, Isometry.toIsometryGroup_apply]
   obtain ⟨y, hy⟩ := Isometry.mem_congruenceSubgroup_iff.mp hg ⟨d • p, hdπ x hx⟩
   -- Dividing the congruence by `d`, the displacement `g p - p` is the lattice vector `y`.
@@ -135,7 +136,8 @@ theorem infinite_isometry_of_isIndefinite_of_anisotropic {L : IntegralLattice V}
   set ι := L.restrictIsometry S
   -- A single nonzero integer `d` carries the orthogonal projection of `L` into `M`.
   obtain ⟨d, hd, hdπ⟩ := ((Module.Finite.fg_top (M := L)).map
-    ((ι.orthogonalProjection hS).restrictScalars ℤ ∘ₗ L.carrier.subtype)).exists_smul_mem_of_le_span
+    ((L.form.leftAdjoint ι.toLinearMap hS).restrictScalars ℤ ∘ₗ
+      L.carrier.subtype)).exists_smul_mem_of_le_span
       (F := ℚ) (M := M.carrier) (nonZeroDivisors ℤ) fun _ _ ↦ by
         simp [Submodule.IsFullLattice.span_eq_top]
   replace hd : d ≠ 0 := nonZeroDivisors.ne_zero hd

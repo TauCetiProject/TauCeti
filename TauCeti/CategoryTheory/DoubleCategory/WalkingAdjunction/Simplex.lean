@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Basic
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
 public import TauCeti.CategoryTheory.Monad.SimplicialResolution.Augmented
 public import Mathlib.CategoryTheory.Adjunction.Opposites
 public import TauCeti.AlgebraicTopology.SimplexCategory.Augmented
@@ -60,23 +60,31 @@ theorem plusComonad_obj (p : plus ⟶ plus) :
 theorem plusComonad_map {p q : plus ⟶ plus} (α : p ⟶ q) :
     (plusComonad.map α.op).unop = (α ▷ f) ▷ g := (rfl)
 
+/-- The opposite comonad counit is the unit of the postcomposition adjunction. -/
+theorem plusComonad_ε_app_eq_unit (p : plus ⟶ plus) :
+    (plusComonad.ε.app (op p)).unop =
+      (adjunction.postcomp plus).unit.app p := (rfl)
+
+/-- The opposite comonad comultiplication is the postcomposition counit whiskered by `g`. -/
+theorem plusComonad_δ_app_eq_counit (p : plus ⟶ plus) :
+    (plusComonad.δ.app (op p)).unop =
+      ((adjunction.postcomp plus).counit.app (p ≫ f)) ▷ g := (rfl)
+
 /-- Its counit is insertion of the generating adjunction unit. -/
 @[simp]
 theorem plusComonad_ε_app (p : plus ⟶ plus) :
     (plusComonad.ε.app (op p)).unop =
       (ρ_ p).inv ≫ p ◁ unit ≫ (α_ p f g).inv := by
-  -- Reduce the opposite comonad component to the hom-category adjunction unit.
-  change (adjunction.postcomp plus).unit.app p = _
-  rw [CategoryTheory.Bicategory.Adjunction.postcomp_unit_app, adjunction_unit]
+  rw [plusComonad_ε_app_eq_unit,
+    CategoryTheory.Bicategory.Adjunction.postcomp_unit_app, adjunction_unit]
 
 /-- Its comultiplication removes a middle `g,f` using the generating counit. -/
 @[simp]
 theorem plusComonad_δ_app (p : plus ⟶ plus) :
     (plusComonad.δ.app (op p)).unop =
       ((α_ (p ≫ f) g f).hom ≫ (p ≫ f) ◁ counit ≫ (ρ_ (p ≫ f)).hom) ▷ g := by
-  -- Reduce the opposite comonad component to a whiskered hom-category counit.
-  change ((adjunction.postcomp plus).counit.app (p ≫ f)) ▷ g = _
-  rw [CategoryTheory.Bicategory.Adjunction.postcomp_counit_app, adjunction_counit]
+  rw [plusComonad_δ_app_eq_counit,
+    CategoryTheory.Bicategory.Adjunction.postcomp_counit_app, adjunction_counit]
   rfl
 
 /-- Iterating the comonad at the empty path gives the alternating endopath. -/

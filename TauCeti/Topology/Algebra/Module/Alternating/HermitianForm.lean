@@ -291,10 +291,10 @@ multiplication by `i` in both arguments: `α(i u, i v) = α(u, v)`. -/
 def realOneOneForms : Submodule ℝ (E [⋀^Fin 2]→L[ℝ] ℝ) where
   carrier := {α | ∀ u v : E, α ![I • u, I • v] = α ![u, v]}
   add_mem' {α β} hα hβ u v := by
-    rw [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.add_apply, hα u v, hβ u v]
+    rw [add_apply, add_apply, hα u v, hβ u v]
   zero_mem' _ _ := rfl
   smul_mem' c α hα u v := by
-    rw [ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply, hα u v]
+    rw [smul_apply, smul_apply, hα u v]
 
 variable {E}
 

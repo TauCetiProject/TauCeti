@@ -86,10 +86,12 @@ theorem range_toLin'_bottProjection (z : ℂ) :
     LinearMap.range (Matrix.toLin' (bottProjection z)) = Submodule.span ℂ {![z, 1]} := by
   refine le_antisymm ?_ (Submodule.span_le.2 ?_)
   · rintro _ ⟨v, rfl⟩
-    rw [Matrix.toLin'_apply, bottProjection_def, rankOneHermitianProjector_mulVec]
+    rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, bottProjection_def,
+      rankOneHermitianProjector_mulVec]
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   · rintro _ rfl
-    exact ⟨![z, 1], by rw [Matrix.toLin'_apply, bottProjection_mulVec_vec2_one]⟩
+    exact ⟨![z, 1], by
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, bottProjection_mulVec_vec2_one]⟩
 
 /-- At the origin the Bott projection is `diag(0, 1)`. -/
 @[simp]

@@ -197,6 +197,30 @@ noncomputable def doubleAlong (C : FiniteRankBundleCore ℂ X) (hC : C.IsRealAlo
         doubleAlongCoordChange_comp hC i j k y hy.1.1 hy.1.2 hy.2 v }
   indexAt_eq := fun _ => rfl
 
+/-- Any core over the double has the same restriction to the glued subset through either sheet,
+since the two sheet inclusions agree there (`DoubleAlong.inl_comp_subtypeVal`). -/
+theorem pullback_inl_subtypeVal_eq_inr {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (D : FiniteRankBundleCore 𝕜 (DoubleAlong A)) :
+    (D.pullback (DoubleAlong.inl A)).pullback (ContinuousMap.subtypeVal A) =
+      (D.pullback (DoubleAlong.inr A)).pullback (ContinuousMap.subtypeVal A) := by
+  rw [pullback_comp, pullback_comp, DoubleAlong.inl_comp_subtypeVal]
+
+/-- The comparison of the two seam restrictions is the identity on every fibre. -/
+@[simp] theorem fiberMap_eqToHom_pullback_inl_subtypeVal_eq_inr {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] (D : FiniteRankBundleCore 𝕜 (DoubleAlong A)) (x : A) :
+    (eqToHom (pullback_inl_subtypeVal_eq_inr D)).fiberMap x =
+      ContinuousLinearMap.id 𝕜 (Fin D.rank → 𝕜) := by
+  ext v i
+  exact fiberMap_eqToHom_apply _ x v i
+
+/-- The inverse comparison of the two seam restrictions is the identity on every fibre. -/
+@[simp] theorem fiberMap_eqToHom_pullback_inl_subtypeVal_eq_inr_symm {𝕜 : Type*}
+    [NontriviallyNormedField 𝕜] (D : FiniteRankBundleCore 𝕜 (DoubleAlong A)) (x : A) :
+    (eqToHom (pullback_inl_subtypeVal_eq_inr D).symm).fiberMap x =
+      ContinuousLinearMap.id 𝕜 (Fin D.rank → 𝕜) := by
+  ext v i
+  exact fiberMap_eqToHom_apply _ x v i
+
 section Double
 
 variable (C : FiniteRankBundleCore ℂ X) (hC : C.IsRealAlong A)

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.TotallyReal
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
 /-!
@@ -211,8 +212,8 @@ images. -/
 theorem _root_.Diffeomorph.isMaximalTotallyRealMap_comp_diffeomorph_iff
     (φ : P ≃ₘ^n⟮I', I'⟯ N) (hn : n ≠ 0) :
     IsMaximalTotallyRealMap I' I A (f ∘ φ) ↔ IsMaximalTotallyRealMap I' I A f := by
-  simp only [isMaximalTotallyRealMap_iff, φ.range_mfderiv_comp_diffeomorph hn,
-    Function.comp_apply]
+  simp only [isMaximalTotallyRealMap_iff,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x

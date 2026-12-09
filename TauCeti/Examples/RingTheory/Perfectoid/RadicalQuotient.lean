@@ -29,12 +29,12 @@ variable (p : ℕ) [Fact p.Prime] (R : Type*) [CommRing R] [CharP R p] [PerfectR
 -- The quotient by the unit ideal is the zero ring, which is integral perfectoid although it does
 -- not have characteristic `p`.
 example : IsIntegralPerfectoid p (R ⧸ (⊤ : Ideal R)) :=
-  isIntegralPerfectoid_quotient_iff_isRadical.mpr fun _ _ ↦ Submodule.mem_top
+  (isIntegralPerfectoid_quotient_iff_isRadical (by simp)).mpr fun _ _ ↦ Submodule.mem_top
 
 -- The zero ideal of a perfect ring is radical, since a perfect ring is reduced.
 example : IsIntegralPerfectoid p (R ⧸ (⊥ : Ideal R)) :=
   have := isReduced_of_perfectRing R p
-  isIntegralPerfectoid_quotient_iff_isRadical.mpr Ideal.isRadical_bot
+  (isIntegralPerfectoid_quotient_iff_isRadical (by simp)).mpr Ideal.isRadical_bot
 
 /-! ### The universal property -/
 

@@ -52,9 +52,9 @@ with the convergence of the jets in `Lᵖ` of the strip
 `W^{1,p}` of `C²` sections of period one with `Lᵖ` jets
 (`TauCeti.CylinderSobolev.toLp_jet_mem_W1p`).
 
-That the necks of a sequence converging to a broken trajectory have small energy and stay near
-`x` is not proved here: it is the energy accounting and the isolation of the orbits along the
-sequence.
+That the necks and ends of a sequence converging to a broken trajectory have small energy and
+stay near the orbits is proved in `TauCeti.Geometry.Symplectic.Floer.Pregluing.ThinNeck`, by the
+energy accounting and the isolation of the orbits along the sequence.
 
 ## References
 

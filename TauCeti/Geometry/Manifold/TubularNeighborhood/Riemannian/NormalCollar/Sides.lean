@@ -74,7 +74,7 @@ theorem coordinate_def (y : N) : coordinate c y = (c.symm y).2 := by
   rw [coordinate]
 
 /-- The source of a collar consists of the points with depth in `(-ε, ε)`. -/
-private theorem mem_source_iff (hc : c.source = univ ×ˢ Ioo (-ε) ε) {p : M × ℝ} :
+theorem mem_source_iff (hc : c.source = univ ×ˢ Ioo (-ε) ε) {p : M × ℝ} :
     p ∈ c.source ↔ p.2 ∈ Ioo (-ε) ε := by
   simp [hc]
 
@@ -188,6 +188,23 @@ theorem isPreconnected_sideNeg [PreconnectedSpace M] (hc : c.source = univ ×ˢ 
     IsPreconnected (sideNeg c ε) :=
   (isPreconnected_univ.prod isPreconnected_Ioo).image _
     (c.continuousOn.mono (prod_Ioo_neg_subset_source hc))
+
+/-- A closed depth interval lying strictly inside the collar gives a subset of its source. -/
+theorem band_subset_source (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+    {a b : ℝ} (ha : -ε < a) (hb : b < ε) : univ ×ˢ Icc a b ⊆ c.source :=
+  hc ▸ prod_mono_right (Icc_subset_Ioo ha hb)
+
+/-- A closed collar band lying in the source maps into the target. -/
+theorem image_band_subset_target (hc : c.source = univ ×ˢ Ioo (-ε) ε)
+    {a b : ℝ} (ha : -ε < a) (hb : b < ε) : c '' (univ ×ˢ Icc a b) ⊆ c.target :=
+  image_subset_iff.2 fun _ h ↦ c.map_source (band_subset_source hc ha hb h)
+
+/-- A closed collar band over a compact base has closed image in a Hausdorff space. -/
+theorem isClosed_image_band [CompactSpace M] [T2Space N]
+    (hc : c.source = univ ×ˢ Ioo (-ε) ε) {a b : ℝ} (ha : -ε < a) (hb : b < ε) :
+    IsClosed (c '' (univ ×ˢ Icc a b)) :=
+  ((isCompact_univ.prod isCompact_Icc).image_of_continuousOn
+    (c.continuousOn.mono (band_subset_source hc ha hb))).isClosed
 
 end Topological
 

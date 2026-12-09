@@ -72,7 +72,9 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   (`TauCeti.singularRelativeCross_eq_singularRelativeCupPullback`).  With coefficients in a
   commutative ring, its Kronecker pairing with the image of a homology cross product is the
   product of the Kronecker pairings
-  (`TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCross`).
+  (`TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCross`), a case
+  of the same statement for any diagonal of the chain coefficients
+  (`TopCat.singularKronecker_singularRelativeCupPullback_fst_snd_of_map_eq_singularHomologyCross`).
 
 ## References
 
@@ -601,6 +603,43 @@ section Kronecker
 
 variable {K : Type w} [CommRing K]
 
+/-- **The Kronecker pairing of a relative cup product of pullbacks with a cross product.** Let
+`u : T ⟶ R ⊗ S` be a diagonal of the chain coefficients and `μ : M ⊗ N ⟶ L` a pairing of the
+cochain values, in modules over a commutative ring `K`, linear over any ring `k`. For open `A ⊆ X`
+and `B ⊆ Y`, classes `a ∈ Hᵖ(X, A; R, M)` and `b ∈ H^q(Y, B; S, N)`, absolute classes
+`x ∈ Hₚ(X; R)` and `y ∈ H_q(Y; S)`, and a class `c ∈ Hₙ(X × Y; T)` which `u` carries to the
+homology cross product `x × y`, the relative cup product `pr₁^* a ⌣ pr₂^* b` along `u` and `μ`,
+restricted to `(X × Y, Z)` for `Z ⊆ A × Y ∪ X × B`, evaluates on the image of `c` in
+`Hₙ(X × Y, Z; T)` to `μ (⟨a, x⟩ ⊗ ⟨b, y⟩)`, where `x` and `y` are read in `Hₚ(X, A; R)` and
+`H_q(Y, B; S)`. -/
+theorem singularKronecker_singularRelativeCupPullback_fst_snd_of_map_eq_singularHomologyCross
+    {k : Type*} [CommRing k] [Linear k (ModuleCat.{w} K)] [MonoidalLinear k (ModuleCat.{w} K)]
+    (X Y : TopCat.{w}) {A : Set X} {B : Set Y} (hA : IsOpen A) (hB : IsOpen B) {Z : Set ↑(X ⊗ Y)}
+    (hZ : Z ⊆ fst X Y ⁻¹' A ∪ snd X Y ⁻¹' B) {R S T M N L : ModuleCat.{w} K} (u : T ⟶ R ⊗ S)
+    (μ : M ⊗ N ⟶ L) {p q n : ℕ} (h : p + q = n)
+    (a : (TopPair.ofSubset A).singularCohomology R k M p)
+    (b : (TopPair.ofSubset B).singularCohomology S k N q)
+    (x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) p).obj R).obj X)
+    (y : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) q).obj S).obj Y)
+    (c : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) n).obj T).obj (X ⊗ Y))
+    (hc : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) n).map u).app (X ⊗ Y) c =
+      singularHomologyCross X Y R S p q n h (x ⊗ₜ y)) :
+    (TopPair.ofSubset Z).singularKronecker k n
+        (singularRelativeCupPullback k u μ (fst X Y) (snd X Y) hA hB hZ p q n h a b)
+        ((TopPair.ofSubset Z).singularHomologyπ T n c) =
+      μ ((TopPair.ofSubset A).singularKronecker k p a
+          ((TopPair.ofSubset A).singularHomologyπ R p x) ⊗ₜ
+        (TopPair.ofSubset B).singularKronecker k q b
+          ((TopPair.ofSubset B).singularHomologyπ S q y)) := by
+  -- Evaluating on the image of an absolute class is evaluating the image in absolute cohomology,
+  -- where the relative cup product becomes the cup product of the pull-backs along the projections.
+  refine (TopPair.singularKronecker_singularCohomologyπ_apply _ k n _ _).symm.trans ?_
+  rw [singularCohomologyπ_singularRelativeCupPullback]
+  exact (singularKronecker_singularCup_fst_snd_of_map_eq_singularHomologyCross X Y u μ h _ _ x y c
+    hc).trans (congrArg μ.hom (congrArg₂ (· ⊗ₜ ·)
+      (TopPair.singularKronecker_singularCohomologyπ_apply _ k p a x)
+      (TopPair.singularKronecker_singularCohomologyπ_apply _ k q b y)))
+
 /-- **The Kronecker pairing of a relative cross product with an absolute cross product.** For open
 `A ⊆ X` and `B ⊆ Y`, classes `a ∈ Hᵖ(X, A; K)` and `b ∈ H^q(Y, B; K)`, and absolute classes
 `x ∈ Hₚ(X; K)` and `y ∈ H_q(Y; K)`, the relative cup product `pr₁^* a ⌣ pr₂^* b`, restricted to
@@ -627,14 +666,12 @@ theorem singularKronecker_singularRelativeCupPullback_fst_snd_singularHomologyCr
       (TopPair.ofSubset A).singularKronecker K p a
           ((TopPair.ofSubset A).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) p x) *
         (TopPair.ofSubset B).singularKronecker K q b
-          ((TopPair.ofSubset B).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) q y) := by
-  -- Evaluating on the image of an absolute class is evaluating the image in absolute cohomology,
-  -- where the relative cup product becomes the cup product of the pull-backs along the projections.
-  refine (TopPair.singularKronecker_singularCohomologyπ_apply _ K n _ _).symm.trans ?_
-  rw [singularCohomologyπ_singularRelativeCupPullback]
-  exact (singularKronecker_singularCup_fst_snd_singularHomologyCross X Y h _ _ x y).trans
-    (congrArg₂ (· * ·) (TopPair.singularKronecker_singularCohomologyπ_apply _ K p a x)
-      (TopPair.singularKronecker_singularCohomologyπ_apply _ K q b y))
+          ((TopPair.ofSubset B).singularHomologyπ (𝟙_ (ModuleCat.{w} K)) q y) :=
+  (singularKronecker_singularRelativeCupPullback_fst_snd_of_map_eq_singularHomologyCross X Y hA hB
+    hZ _ _ h a b x y _ (Iso.hom_inv_id_apply
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} K) n).mapIso
+        (λ_ (𝟙_ (ModuleCat.{w} K)))).app (X ⊗ Y)) _)).trans
+    (ModuleCat.MonoidalCategory.leftUnitor_hom_apply (M := 𝟙_ (ModuleCat.{w} K)) _ _)
 
 end Kronecker
 

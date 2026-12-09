@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.PathLaw.Basic
+public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Process.HittingTime
+public import Mathlib.Dynamics.BirkhoffSum.Average
 import Mathlib.Dynamics.FixedPoints.Basic
 
 /-!
@@ -25,6 +27,12 @@ beyond the altered prefix the reindexing agrees with a fixed shift iterate. That
 set-theoretic statement — it assumes no measurability — and it is what lets a block argument move
 an invariant event through a reindexing; the complementary fact, that a contractable law is
 preserved by such a reindexing, needs strict monotonicity and lives with `ContractableLaw`.
+
+Along the shift, the Birkhoff average of an observable of the coordinate `r` is the average of
+that observable over the coordinates `r, r + 1, …` (`birkhoffAverage_shift_comp_eval`).
+
+A process whose path law the shift preserves is stationary; in particular its coordinates are
+identically distributed (`identDistrib_of_measurePreserving_shift`).
 
 Hitting times of the coordinate process commute with the shift up to a delay of one step:
 entrance after time `m + 1` is entrance after time `m` by the shifted path, plus one
@@ -86,6 +94,15 @@ theorem aemeasurable_shift_iterate (n : ℕ) (μ : Measure (ℕ → α)) :
     AEMeasurable ((shift α)^[n]) μ :=
   (measurable_shift_iterate n).aemeasurable
 
+omit [MeasurableSpace α] in
+/-- Along the one-sided shift, the Birkhoff average of an observable `f` of the coordinate `r` is
+the average of `f` over the coordinates `r, r + 1, …, r + n - 1`. -/
+theorem birkhoffAverage_shift_comp_eval {R M : Type*} [DivisionSemiring R] [AddCommMonoid M]
+    [Module R M] (f : α → M) (r n : ℕ) (x : ℕ → α) :
+    birkhoffAverage R (shift α) (fun y ↦ f (y r)) n x =
+      (n : R)⁻¹ • ∑ j ∈ Finset.range n, f (x (r + j)) := by
+  simp only [birkhoffAverage, birkhoffSum, shift_iterate_apply]
+
 /-- The zeroth coordinates of the shift iterates generate the product σ-algebra on path space:
 the zeroth coordinate after `k` shifts is the `k`th coordinate. -/
 theorem iSup_comap_shift_iterate_apply_zero :
@@ -133,6 +150,25 @@ theorem map_prefixProj_shift_iterate_pathLaw_apply (μ : Measure Ω) {X : ℕ �
     ((pathLaw μ X).map ((shift α)^[n])).map (prefixProj α m) s =
       blockLaw μ X (fun i : Fin m => i.val + n) s := by
   rw [map_prefixProj_shift_iterate_pathLaw μ hX n m]
+
+/-- **The coordinates of a stationary process are identically distributed.** If the one-sided
+shift preserves the path law of `X`, then every `X n` has the law of `X 0`. -/
+theorem identDistrib_of_measurePreserving_shift {μ : Measure Ω} {X : ℕ → Ω → α}
+    (hX : ∀ i, AEMeasurable (X i) μ)
+    (hshift : MeasurePreserving (shift α) (pathLaw μ X) (pathLaw μ X)) (n : ℕ) :
+    ProbabilityTheory.IdentDistrib (X n) (X 0) μ μ where
+  aemeasurable_fst := hX n
+  aemeasurable_snd := hX 0
+  map_eq := by
+    have hcoord (i : ℕ) : μ.map (X i) = (pathLaw μ X).map fun x ↦ x i := by
+      rw [pathLaw_def, AEMeasurable.map_map_of_aemeasurable (measurable_pi_apply i).aemeasurable
+        (AEMeasurable.of_eval hX)]
+      rfl
+    -- The `n`-th coordinate is the `0`-th coordinate after `n` shifts.
+    rw [hcoord, hcoord]
+    conv_rhs => rw [← (hshift.iterate n).map_eq,
+      Measure.map_map (measurable_pi_apply 0) (measurable_shift_iterate n)]
+    simp only [Function.comp_def, shift_iterate_apply, zero_add]
 
 omit [MeasurableSpace α] in
 /-- **Shift-fixed sets are fixed by an eventually-translating reindexing.** If `φ` is eventually

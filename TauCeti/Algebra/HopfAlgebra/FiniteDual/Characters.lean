@@ -19,7 +19,10 @@ Evaluation identifies the group-like elements of a finite projective coalgebra w
 algebra homomorphisms from its convolution dual to the base. No multiplication on the
 coalgebra is required. Over a commutative ring integrally closed in an extension, every
 extension-valued character descends uniquely to the base, so it too is evaluation at a
-unique group-like element.
+unique group-like element. Dually, the algebra homomorphisms from a finite projective bialgebra
+to the base are exactly the group-like elements of its convolution dual
+(`TauCeti.ConvolutionDual.algHomMulEquivGroupLike`): the points of a finite locally free group are
+the characters of its Cartier dual.
 
 ## References
 
@@ -36,23 +39,6 @@ namespace TauCeti.ConvolutionDual
 section Coalgebra
 
 variable (R A : Type*) [CommSemiring R] [AddCommMonoid A] [Module R A] [Coalgebra R A]
-
-/-- Evaluation at a group-like element is a character of the coefficient-valued convolution
-algebra. -/
-noncomputable def evalGroupLike {S : Type*} [CommSemiring S] [Algebra R S]
-    (u : GroupLike R A) : WithConv (A →ₗ[R] S) →ₐ[S] S where
-  toFun f := f.ofConv u.val
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  map_one' := by simp [LinearMap.convOne_apply]
-  map_mul' f g := u.isGroupLikeElem_val.ofConv_convMul_apply f g
-  commutes' s := by simp
-
-/-- The character associated to a group-like element evaluates the underlying functional. -/
-@[simp, grind =]
-theorem evalGroupLike_apply {S : Type*} [CommSemiring S] [Algebra R S]
-    (u : GroupLike R A) (f : WithConv (A →ₗ[R] S)) :
-    evalGroupLike R A u f = f.ofConv u.val := (rfl)
 
 variable [Module.Finite R A] [Module.Projective R A]
 
@@ -98,23 +84,24 @@ private theorem characterGroupLike_apply (f : ConvolutionDual R A →ₐ[R] R)
 convolution dual, by evaluation. -/
 noncomputable def groupLikeEquivAlgHom :
     GroupLike R A ≃ (ConvolutionDual R A →ₐ[R] R) where
-  toFun := evalGroupLike R A (S := R)
+  toFun u := u.isGroupLikeElem_val.evalConv
   invFun := characterGroupLike R A
   left_inv u := by
     apply GroupLike.val_injective
     apply (Module.evalEquiv R A).injective
     ext φ
-    simpa only [WithConv.ofConv_toConv, evalGroupLike_apply, Module.evalEquiv_apply,
+    simpa only [WithConv.ofConv_toConv, IsGroupLikeElem.evalConv_apply, Module.evalEquiv_apply,
       Module.Dual.eval_apply] using
-      characterGroupLike_apply R A (evalGroupLike R A u) (WithConv.toConv φ)
+      characterGroupLike_apply R A u.isGroupLikeElem_val.evalConv (WithConv.toConv φ)
   right_inv f := by
     ext φ
-    simp only [evalGroupLike_apply, characterGroupLike_apply]
+    simp only [IsGroupLikeElem.evalConv_apply, characterGroupLike_apply]
 
 /-- The group-like/character equivalence sends a group-like element to evaluation at it. -/
 @[simp, grind =]
 theorem groupLikeEquivAlgHom_apply (u : GroupLike R A) (f : ConvolutionDual R A) :
-    groupLikeEquivAlgHom R A u f = f.ofConv u.val := (rfl)
+    groupLikeEquivAlgHom R A u f = f.ofConv u.val :=
+  u.isGroupLikeElem_val.evalConv_apply f
 
 /-- The inverse character correspondence is characterized by evaluation. -/
 @[simp, grind =]
@@ -163,7 +150,8 @@ noncomputable def groupLikeMulEquivAlgHom :
 /-- The multiplicative character correspondence is evaluation. -/
 @[simp, grind =]
 theorem groupLikeMulEquivAlgHom_apply (u : GroupLike R A) (φ : ConvolutionDual R A) :
-    (groupLikeMulEquivAlgHom R A u).ofConv φ = φ.ofConv u.val := (rfl)
+    (groupLikeMulEquivAlgHom R A u).ofConv φ = φ.ofConv u.val :=
+  groupLikeEquivAlgHom_apply R A u φ
 
 /-- Evaluation at the inverse multiplicative character correspondence recovers the character. -/
 @[simp, grind =]
@@ -175,6 +163,64 @@ theorem groupLikeMulEquivAlgHom_symm_apply_apply
       (congrArg WithConv.ofConv ((groupLikeMulEquivAlgHom R A).apply_symm_apply f)) φ
 
 end Bialgebra
+
+section Points
+
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Bialgebra R A]
+  [Module.Finite R A] [Module.Projective R A]
+
+/-- An algebra homomorphism `A → R` is a group-like element of the convolution dual: the dual
+comultiplication transposes multiplication, and the dual counit is evaluation at one. -/
+theorem isGroupLikeElem_toConv_toLinearMap (x : A →ₐ[R] R) :
+    IsGroupLikeElem R (WithConv.toConv x.toLinearMap : ConvolutionDual R A) where
+  counit_eq_one := by simp
+  comul_eq_tmul_self := by
+    apply (dualDistribEquiv R A).injective
+    apply TensorProduct.ext'
+    intro a b
+    simp
+
+/-- The algebra homomorphism underlying a group-like element of the convolution dual. -/
+private noncomputable def algHomOfGroupLike (g : GroupLike R (ConvolutionDual R A)) :
+    A →ₐ[R] R :=
+  AlgHom.ofLinearMap g.val.ofConv
+    (by simpa only [counit_apply] using g.isGroupLikeElem_val.counit_eq_one)
+    (fun a b ↦ by
+      rw [← dualDistribEquiv_comul_apply, g.isGroupLikeElem_val.comul_eq_tmul_self,
+        dualDistribEquiv_tmul_apply])
+
+/-- **Points of `Spec A` are characters of its dual.** The `R`-points of the affine monoid
+represented by a finite projective bialgebra `A`, with convolution multiplication, are the
+group-like elements of the convolution dual of `A`. For a finite locally free commutative group
+`H = Spec A` these are the characters of the Cartier dual of `H`. -/
+noncomputable def algHomMulEquivGroupLike :
+    WithConv (A →ₐ[R] R) ≃* GroupLike R (ConvolutionDual R A) where
+  toFun x := ⟨WithConv.toConv x.ofConv.toLinearMap, isGroupLikeElem_toConv_toLinearMap R A x.ofConv⟩
+  invFun g := WithConv.toConv (algHomOfGroupLike R A g)
+  left_inv x := by
+    apply WithConv.ofConv_injective
+    ext a
+    rfl
+  right_inv g := by
+    apply GroupLike.val_injective
+    apply WithConv.ofConv_injective
+    ext a
+    rfl
+  map_mul' x y := GroupLike.val_injective (AlgHom.toLinearMap_convMul x y)
+
+/-- The group-like element attached to a point is the point itself, as a functional. -/
+@[simp, grind =]
+theorem val_algHomMulEquivGroupLike (x : WithConv (A →ₐ[R] R)) :
+    (algHomMulEquivGroupLike R A x).val = WithConv.toConv x.ofConv.toLinearMap :=
+  (rfl)
+
+/-- The point attached to a group-like element of the dual evaluates as that functional. -/
+@[simp, grind =]
+theorem algHomMulEquivGroupLike_symm_apply_apply (g : GroupLike R (ConvolutionDual R A))
+    (a : A) : ((algHomMulEquivGroupLike R A).symm g).ofConv a = g.val.ofConv a :=
+  (rfl)
+
+end Points
 
 section Rationality
 

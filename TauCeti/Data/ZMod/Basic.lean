@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.Perm.Fin
 
@@ -18,6 +19,10 @@ public import Mathlib.GroupTheory.Perm.Fin
 * `ZMod.sign_addRight_one`: the shift `i ↦ i + 1` of `ZMod n` is a cycle of length `n`, so its
   sign is `(-1) ^ (n - 1)`. Mathlib computes this sign only for `finRotate n` on `Fin n`
   (`sign_finRotate`); the proof transports that along `ZMod.finEquiv`.
+* `ZMod.sub_one_nsmul_eq_neg`: `(n - 1) • i = -i` in `ZMod n` for `n ≠ 0`, the form in which
+  inversion in a cyclic group of order `n` is the `(n - 1)`-st power.
+* `ZMod.sum_eq_zero_of_forall_neg_mem`: for odd `n`, a finite set of residues modulo `n` that is
+  stable under negation sums to zero, since its sum is its own negative and `2` is invertible.
 -/
 
 public section
@@ -36,5 +41,18 @@ theorem sign_addRight_one (n : ℕ) [NeZero n] :
     ext i
     simp [Equiv.permCongr_apply, finRotate_apply]
   rw [← h, Equiv.Perm.sign_permCongr, sign_finRotate]
+
+/-- `(n - 1) • i = -i` in `ZMod n` for `n ≠ 0`: negation is the `(n - 1)`-st multiple. -/
+theorem sub_one_nsmul_eq_neg {n : ℕ} [NeZero n] (i : ZMod n) : (n - 1) • i = -i := by
+  rw [nsmul_eq_mul, Nat.cast_sub NeZero.one_le, natCast_self, Nat.cast_one, zero_sub, neg_one_mul]
+
+/-- For odd `n`, a finite set of residues modulo `n` that is stable under `x ↦ -x` sums to zero:
+the sum is its own negative, and `x + x = 0` forces `x = 0` modulo an odd number. -/
+theorem sum_eq_zero_of_forall_neg_mem {n : ℕ} (hn : Odd n) {s : Finset (ZMod n)}
+    (hs : ∀ x ∈ s, -x ∈ s) : ∑ x ∈ s, x = 0 := by
+  have h : ∑ x ∈ s, x = ∑ x ∈ s, -x :=
+    Finset.sum_nbij' (fun x ↦ -x) (fun x ↦ -x) hs hs (by simp) (by simp) (by simp)
+  rw [Finset.sum_neg_distrib, eq_neg_iff_add_eq_zero] at h
+  exact (add_self_eq_zero_iff_eq_zero hn).1 h
 
 end ZMod

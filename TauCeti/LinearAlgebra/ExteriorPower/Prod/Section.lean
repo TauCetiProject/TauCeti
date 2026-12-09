@@ -57,7 +57,7 @@ theorem prodEquivOfSection_wedgeTensor_eq (hs : F.mkQ ∘ₗ s = LinearMap.id)
   refine TensorProduct.ext (linearMap_ext (AlternatingMap.ext fun u ↦
     linearMap_ext (AlternatingMap.ext fun v ↦ ?_)))
   simp only [LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply, LinearMap.compAlternatingMap_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_coe, wedgeTensor_tmul_ιMulti, Fin.cast_refl,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, wedgeTensor_tmul_ιMulti, Fin.cast_refl,
     Function.comp_id, LinearEquiv.exteriorPower_apply_ιMulti]
   -- The first `p` factors are those of `u`, in `F`; the others differ by `s (v j) - s' (v j)`.
   refine F.ιMulti_eq_of_sub_mem (Finset.univ.map (Fin.castAddEmb q)) (by simpa using hp)

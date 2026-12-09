@@ -97,7 +97,7 @@ theorem triangle :
         (fun a z ↦ rid_smul_right k A M (op a) z) (fun _ _ ↦ rfl) := by
   apply ext_threefold
   intro m a n
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, assoc_tmul, map_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, assoc_tmul, map_tmul,
     LinearMap.id_apply, lid_tmul, rid_tmul]
   exact (balance k A a m n).symm
 

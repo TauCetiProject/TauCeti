@@ -6,16 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Algebra.Exponential
+public import Mathlib.Algebra.Star.StarProjection
+public import Mathlib.Algebra.Star.Unitary
+import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.Algebra.Star.Unitary.Basic
 
 /-!
 # Bott loops of idempotents
 
-The **positive Bott loop** of an element `e` of a normed complex algebra is
-`f_e(t) = exp(2πit) e + (1 − e)` (`TauCeti.bottLoop`). For an idempotent `e` of a complete
-algebra it is the exponential `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`, from
-`IsIdempotentElem.exp_smul`); it starts and ends at `1`, is periodic and continuous, and
-`f_e(t) f_e(−t) = 1` for every idempotent `e`. These loops are the ones the Bott map of operator
-K-theory sends a projection to.
+The **positive Bott loop** of an element `e` of a complex algebra is
+`f_e(t) = exp(2πit) e + (1 − e)` (`TauCeti.bottLoop`). It starts and ends at `1`, is periodic,
+and is continuous for any topology making addition and scalar multiplication continuous, and
+`f_e(t) f_e(−t) = 1` for every idempotent `e` (`TauCeti.bottLoop_mul_bottLoop_neg`, from the scalar
+identity `exp(2πit) exp(−2πit) = 1`, `TauCeti.exp_two_pi_mul_I_mul_mul_exp_neg`). For a star
+projection every value is unitary (`IsStarProjection.bottLoop_mem_unitary`), because `exp(2πit)` is
+a unitary scalar (`TauCeti.exp_two_pi_mul_I_mul_mem_unitary`). For an idempotent `e` of a complete
+normed algebra it is the exponential `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`, from
+`IsIdempotentElem.exp_smul`). These loops are the ones the Bott map of operator K-theory sends a
+projection to.
 
 The exponential boundary of the cone extension is compared with the Bott map through the homotopy
 `H(r, s) = exp(2πi[s e + (1 − r)(1 − s) p]) exp(2πi r (1 − s) p)` for idempotents `e` and `p`
@@ -37,21 +45,30 @@ open Complex NormedSpace Real
 
 namespace TauCeti
 
-variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
+/-- `exp(2πit) exp(−2πit) = 1`. -/
+theorem exp_two_pi_mul_I_mul_mul_exp_neg (t : ℝ) :
+    Complex.exp (2 * π * I * t) * Complex.exp (2 * π * I * ↑(-t)) = 1 := by
+  rw [← Complex.exp_add, ofReal_neg, mul_neg, add_neg_cancel, Complex.exp_zero]
+
+/-- `exp(2πit)` is a unitary scalar. -/
+theorem exp_two_pi_mul_I_mul_mem_unitary (t : ℝ) : Complex.exp (2 * π * I * t) ∈ unitary ℂ := by
+  rw [Unitary.mem_iff_self_mul_star, Complex.star_def, ← Complex.exp_conj]
+  convert exp_two_pi_mul_I_mul_mul_exp_neg t using 3
+  simp only [map_mul, map_ofNat, conj_ofReal, conj_I, ofReal_neg]
+  ring
+
+section Algebra
+
+variable {𝔸 : Type*} [Ring 𝔸] [Algebra ℂ 𝔸]
 
 /-- The **positive Bott loop** `f_e(t) = exp(2πit) e + (1 − e)` of an element `e`, which for an
-idempotent is `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`). -/
+idempotent of a complete normed algebra is `exp (2πit e)` (`TauCeti.exp_smul_eq_bottLoop`). -/
 def bottLoop (e : 𝔸) (t : ℝ) : 𝔸 :=
   Complex.exp (2 * π * I * t) • e + (1 - e)
 
 theorem bottLoop_def (e : 𝔸) (t : ℝ) :
     bottLoop e t = Complex.exp (2 * π * I * t) • e + (1 - e) :=
   (rfl)
-
-/-- For an idempotent `e`, the Bott loop is the exponential `exp (2πit e)`. -/
-theorem exp_smul_eq_bottLoop [CompleteSpace 𝔸] {e : 𝔸} (he : IsIdempotentElem e) (t : ℝ) :
-    exp ((2 * π * I * t) • e) = bottLoop e t := by
-  rw [he.exp_smul, bottLoop_def, Complex.exp_eq_exp_ℂ]
 
 /-- The Bott loop starts at `1`. -/
 @[simp]
@@ -76,18 +93,29 @@ theorem bottLoop_one_sub (e : 𝔸) (t : ℝ) : bottLoop e (1 - t) = bottLoop e 
 `t ↦ f_e(−t)`. -/
 theorem bottLoop_mul_bottLoop_neg {e : 𝔸} (he : IsIdempotentElem e) (t : ℝ) :
     bottLoop e t * bottLoop e (-t) = 1 := by
-  -- `(a e + (1 - e)) (b e + (1 - e)) = a b e + (1 - e)` with `a b = 1`.
-  have hab : Complex.exp (2 * π * I * ↑(-t)) * Complex.exp (2 * π * I * t) = 1 := by
-    rw [← Complex.exp_add, ofReal_neg, mul_neg, neg_add_cancel, Complex.exp_zero]
-  simp only [bottLoop_def, add_mul, mul_add, smul_mul_assoc, mul_smul_comm, he.eq,
-    he.mul_one_sub_self, he.one_sub_mul_self, he.one_sub.eq, smul_zero, smul_smul, hab, one_smul,
-    add_zero, zero_add, add_sub_cancel]
+  rw [bottLoop_def, bottLoop_def, he.smul_add_one_sub_mul_smul_add_one_sub,
+    exp_two_pi_mul_I_mul_mul_exp_neg, one_smul, add_sub_cancel]
+
+/-- For a star projection `e`, every value `f_e(t)` of the Bott loop is unitary. -/
+theorem _root_.IsStarProjection.bottLoop_mem_unitary [StarRing 𝔸] [StarModule ℂ 𝔸] {e : 𝔸}
+    (he : IsStarProjection e) (t : ℝ) : bottLoop e t ∈ unitary 𝔸 :=
+  he.smul_add_one_sub_mem_unitary (exp_two_pi_mul_I_mul_mem_unitary t)
 
 /-- The Bott loop is continuous. -/
 @[fun_prop]
-theorem continuous_bottLoop (e : 𝔸) : Continuous (bottLoop e) := by
+theorem continuous_bottLoop [TopologicalSpace 𝔸] [ContinuousAdd 𝔸] [ContinuousSMul ℂ 𝔸]
+    (e : 𝔸) : Continuous (bottLoop e) := by
   simp only [funext (bottLoop_def e)]
   fun_prop
+
+end Algebra
+
+variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℂ 𝔸]
+
+/-- For an idempotent `e`, the Bott loop is the exponential `exp (2πit e)`. -/
+theorem exp_smul_eq_bottLoop [CompleteSpace 𝔸] {e : 𝔸} (he : IsIdempotentElem e) (t : ℝ) :
+    exp ((2 * π * I * t) • e) = bottLoop e t := by
+  rw [he.exp_smul, bottLoop_def, Complex.exp_eq_exp_ℂ]
 
 /-- The homotopy `H(r, s) = exp(2πi[s e + (1 − r)(1 − s) p]) exp(2πi r (1 − s) p)` comparing the
 exponential loop along the path `x(s) = p + s(e − p)` with the Bott loop `f_e f_p⁻¹`. -/
