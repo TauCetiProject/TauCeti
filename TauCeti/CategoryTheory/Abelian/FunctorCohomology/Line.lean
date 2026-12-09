@@ -128,6 +128,7 @@ lemma prodNatFst_app_apply (X : C ⥤ Type w) (c : TimesBNat C) (x : X.obj c.1) 
   (rfl)
 
 /-- The projection `X × ℕ ⟶ X` is natural in `X`. -/
+@[reassoc]
 lemma prodNat_map_comp_prodNatFst {X X' : C ⥤ Type w} (φ : X ⟶ X') :
     (prodNat C).map φ ≫ prodNatFst X' = prodNatFst X ≫ (proj C).whiskerLeft φ :=
   NatTrans.ext (funext fun _ ↦ rfl)
@@ -160,7 +161,17 @@ lemma prodNatCompFreeIso_hom_app_of (X : C ⥤ Type w) (c : TimesBNat C) (x : X.
       (Finsupp.single k (FreeAddCommGroup.of x) : ((ind C).obj (X ⋙ AddCommGrpCat.free)).obj c) :=
   FreeAddCommGroup.lift_apply_of _ _
 
+/-- The coefficient `single k x` corresponds to the generator of `(x, k)`. -/
+lemma prodNatCompFreeIso_inv_app_single (X : C ⥤ Type w) (c : TimesBNat C) (x : X.obj c.1)
+    (k : ℕ) :
+    (prodNatCompFreeIso X).inv.app c
+        (Finsupp.single k (FreeAddCommGroup.of x) : ((ind C).obj (X ⋙ AddCommGrpCat.free)).obj c) =
+      FreeAddCommGroup.of (x, k) := by
+  rw [← prodNatCompFreeIso_hom_app_of]
+  exact ConcreteCategory.congr_hom ((prodNatCompFreeIso X).hom_inv_id_app c) _
+
 /-- Under `prodNatCompFreeIso`, the counit `indProj ℤ[X]` becomes the projection `X × ℕ ⟶ X`. -/
+@[reassoc]
 lemma prodNatCompFreeIso_hom_comp_indProj (X : C ⥤ Type w) :
     (prodNatCompFreeIso X).hom ≫ indProj (X ⋙ AddCommGrpCat.free) =
       whiskerRight (prodNatFst X) AddCommGrpCat.free :=
