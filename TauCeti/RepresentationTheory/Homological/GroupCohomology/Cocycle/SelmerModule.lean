@@ -49,9 +49,10 @@ subgroup `I`, a cocycle vanishing on `I` is the cocycle form of the unramified l
 Conditions of parity are relations too. For a map `σ : G → G` and a scalar `a ∈ A`, the
 *eigen-relations* `single (σ g) 1 - single g a` (`TauCeti.eigenRelations σ a`) are obeyed exactly by
 the maps with `c (σ g) = a • c g`. If `σ` is a continuous multiplicative involution preserving `ρ`
-and `X`, as conjugation by a complex conjugation is on a Galois group, every member `c` of the
-Selmer module without relations splits into its even part `c + c ∘ σ`, which obeys the
-eigen-relations for `1`, and its odd part `c - c ∘ σ`, which obeys those for `-1`.
+and `X`, as conjugation by a complex conjugation is on a Galois group, then for every member `c` of
+the Selmer module without relations the even part `c + c ∘ σ` obeys the eigen-relations for `1`
+and the odd part `c - c ∘ σ` obeys those for `-1`. The two parts add up to `2 • c`, not to `c`:
+only when `2` is invertible on `V` do their halves split `c` into an even and an odd member.
 
 Every defining condition is a condition on the values of `c`, so an injective `A`-linear map
 `f : V → W` of coefficients preserves and reflects membership

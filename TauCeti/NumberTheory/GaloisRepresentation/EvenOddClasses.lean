@@ -18,13 +18,15 @@ import TauCeti.NumberTheory.Padics.RingHoms
 # Even and odd classes in the Tate twists of a CM field
 
 Let `E` be a CM field inside a field `Ω`, `G_E = Gal(Ω/E)`, `ℓ` a prime and `cyc` the `ℓ`-adic
-cyclotomic character of `G_E` (Mathlib's `cyclotomicCharacter Ω ℓ`, which is meaningful when `Ω`
-contains the roots of unity of `ℓ`-power order, for instance when `Ω` is algebraically closed). Let
-`c` be a ring automorphism of `Ω` restricting to the complex conjugation of `E`, for instance a
-complex conjugation of `Ω`; then `g ↦ g^c = c g c⁻¹` is an automorphism of the topological group
-`G_E` (`RingEquiv.algAutCongr` along `c` and the conjugation of `E`, continuous by
-`RingEquiv.continuous_algAutCongr`), and `cyc(g^c) = cyc(g)`. For a `ℤ_ℓ`-algebra `O` and `e ≥ 0`,
-`G_E` acts on the Tate twist `(O/ℓ^ν)(−e)` through the character `cyc^{−e}`
+cyclotomic character of `G_E` (Mathlib's `cyclotomicCharacter Ω ℓ`). Mathlib defines `cyc` for
+every field, as the trivial character when `Ω` lacks the roots of unity of some `ℓ`-power order, so
+the Tate twists, the local set above `ℓ` and the classes below assume that `Ω` contains all of them
+(`∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)`), as an algebraically closed `Ω` does, its characteristic
+being `0`. Let `c` be a ring automorphism of `Ω` restricting to the complex conjugation of `E`, for
+instance a complex conjugation of `Ω`; then `g ↦ g^c = c g c⁻¹` is an automorphism of the
+topological group `G_E` (`RingEquiv.algAutCongr` along `c` and the conjugation of `E`, continuous
+by `RingEquiv.continuous_algAutCongr`), and `cyc(g^c) = cyc(g)`. For a `ℤ_ℓ`-algebra `O` and
+`e ≥ 0`, `G_E` acts on the Tate twist `(O/ℓ^ν)(−e)` through the character `cyc^{−e}`
 (`TauCeti.GaloisRep.tateTwistChar`). A place `v` of `E` *lies above* `ℓ` when `ℓ ∈ v`, and
 `conj S` is the set of conjugates of a set `S` of finite places.
 
@@ -45,16 +47,18 @@ cocycles (`TauCeti.cocycleSelmerModule`): the parity conditions are the eigen-re
 such as functoriality in the coefficients and the comparison of the coefficients `O/a` and `K/O`,
 applies to them.
 
-A cocycle `z` with the local conditions of the even classes splits, when `c` is an involution,
-into its even part `z + z ∘ (g ↦ g^c)`, which is an even class, and its odd part
-`z − z ∘ (g ↦ g^c)`, which is an odd class when `S = ∅` and `e ≠ 0`. Finally, the additive maps
-`u : O/ℓ^ν → ℤ/ℓ^ν` turn a cocycle for `cyc^{−e}` into cocycles for `cyc^{−e} mod ℓ^ν`, and they
-detect the elements of `O/ℓ^ν`.
+Let `z` be a cocycle with the local conditions of the even classes and `c` an involution. Its even
+part `z + z ∘ (g ↦ g^c)` is an even class, and its odd part `z − z ∘ (g ↦ g^c)` is an odd class
+when `S = ∅` and `e ≠ 0`. The two parts add up to `2 • z`, not to `z`: only when `2` is invertible
+on the coefficients, for instance when `ℓ` is odd, do their halves split `z` into an even and an odd
+cocycle. Finally, the additive maps `u : O/ℓ^ν → ℤ/ℓ^ν` turn a cocycle for `cyc^{−e}` into
+cocycles for `cyc^{−e} mod ℓ^ν`, and they detect the elements of `O/ℓ^ν`.
 
 ## Main definitions
 
 * `TauCeti.GaloisRep.tateTwistChar ℓ E Ω Λ e`: the character `cyc^{−e}` of `G_E` with values in a
-  `ℤ_ℓ`-algebra `Λ`, by which `G_E` acts on `Λ(−e)`.
+  `ℤ_ℓ`-algebra `Λ`, by which `G_E` acts on `Λ(−e)`, for `Ω` containing the roots of unity of
+  `ℓ`-power order.
 * `TauCeti.GaloisRep.cyclotomicKerAbove ℓ E Ω`: the elements of the decomposition groups at the
   places of `Ω` above `ℓ` with trivial cyclotomic character.
 * `TauCeti.GaloisRep.evenClasses ℓ hc O e ν S`: the even classes `Ev_e(O, S, ν)`, where `hc`
@@ -96,9 +100,10 @@ The definitions and the even part follow the statements of `New.Selmer.evenClass
 `src/New/Congruences/FirstOrder/TateTwistCocycles.lean` and
 `src/Lib/GaloisRep/Main/SelmerModules.lean`) in grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC). **Adapted, not copied**: here `Ω` is any field
-containing `E`, `c` any ring automorphism of `Ω` restricting to the conjugation of `E`, `O` any
-`ℤ_ℓ`-algebra, the parity conditions are relations of a Selmer module of cocycles, the even part
-needs no condition on `e`, and the detection statement holds for any cocycle.
+containing `E` and the roots of unity of `ℓ`-power order, `c` any ring automorphism of `Ω`
+restricting to the conjugation of `E`, `O` any `ℤ_ℓ`-algebra, the parity conditions are relations
+of a Selmer module of cocycles, the even part needs no condition on `e`, and the detection
+statement holds for any cocycle.
 -/
 
 public section
@@ -114,12 +119,14 @@ variable (ℓ : ℕ) [Fact ℓ.Prime] (E Ω : Type*) [Field E] [Field Ω] [Algeb
 
 /-- **The character of the Tate twist `Λ(−e)`**: `g ↦ cyc(g)^{−e}`, for the `ℓ`-adic cyclotomic
 character `cyc` of `Gal(Ω/E)` and a `ℤ_ℓ`-algebra `Λ`. The group `Gal(Ω/E)` acts on `Λ(−e)`, and
-on `(Λ/ℓ^ν)(−e)`, by multiplication by these scalars. -/
-noncomputable def tateTwistChar (e : ℕ) : (Ω ≃ₐ[E] Ω) →* Λ :=
+on `(Λ/ℓ^ν)(−e)`, by multiplication by these scalars. The field `Ω` contains the roots of unity of
+`ℓ`-power order, without which Mathlib's `cyc` is trivial and so is every twist. -/
+noncomputable def tateTwistChar [_hΩ : ∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] (e : ℕ) :
+    (Ω ≃ₐ[E] Ω) →* Λ :=
   (Units.coeHom Λ).comp ((Units.map (algebraMap ℤ_[ℓ] Λ : ℤ_[ℓ] →* Λ)).comp
     (((cyclotomicCharacter Ω ℓ).comp (MulSemiringAction.toRingAut (Ω ≃ₐ[E] Ω) Ω))⁻¹ ^ e))
 
-variable {ℓ E Ω Λ}
+variable {ℓ E Ω Λ} [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)]
 
 /-- The Tate twist `Λ(−e)` multiplies by `cyc(g)^{−e}`. -/
 @[simp]
@@ -143,12 +150,15 @@ variable (ℓ : ℕ) [Fact ℓ.Prime] (E Ω : Type*) [Field E] [Field Ω] [Algeb
 
 /-- **The local set above `ℓ`**: the elements of the decomposition groups at the places of `Ω`
 above `ℓ` with trivial `ℓ`-adic cyclotomic character. Vanishing on it is the local condition above
-`ℓ` of the even classes, and of the odd classes of nonzero exponent. -/
-noncomputable def cyclotomicKerAbove : Set (Ω ≃ₐ[E] Ω) :=
+`ℓ` of the even classes, and of the odd classes of nonzero exponent. The field `Ω` contains the
+roots of unity of `ℓ`-power order, without which Mathlib's cyclotomic character is trivial and the
+set is the whole of the decomposition groups. -/
+noncomputable def cyclotomicKerAbove [_hΩ : ∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] :
+    Set (Ω ≃ₐ[E] Ω) :=
   decompositionAbove E Ω {v | (ℓ : 𝓞 E) ∈ v.asIdeal} ∩
     {g | cyclotomicCharacter Ω ℓ g.toRingEquiv = 1}
 
-variable {ℓ E Ω}
+variable {ℓ E Ω} [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)]
 
 /-- `g` lies in the local set above `ℓ` exactly when it lies in a decomposition group above `ℓ`
 and has trivial cyclotomic character. -/
@@ -174,7 +184,7 @@ end LocalSet
 section Classes
 
 variable {ℓ : ℕ} [Fact ℓ.Prime] {E Ω : Type*} [Field E] [NumberField E] [IsCMField E] [Field Ω]
-  [Algebra E Ω] {c : Ω ≃+* Ω}
+  [Algebra E Ω] [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] {c : Ω ≃+* Ω}
 
 omit [Fact ℓ.Prime] in
 /-- Conjugation of finite places maps the places outside `ℓ`, `S` and `conj S` to themselves. -/
@@ -340,8 +350,8 @@ end Classes
 
 section Detection
 
-variable {ℓ : ℕ} [Fact ℓ.Prime] {E Ω : Type*} [Field E] [Field Ω] [Algebra E Ω] {O : Type*}
-  [CommRing O] [Algebra ℤ_[ℓ] O] {ν : ℕ}
+variable {ℓ : ℕ} [Fact ℓ.Prime] {E Ω : Type*} [Field E] [Field Ω] [Algebra E Ω]
+  [∀ i, HasEnoughRootsOfUnity Ω (ℓ ^ i)] {O : Type*} [CommRing O] [Algebra ℤ_[ℓ] O] {ν : ℕ}
 
 /-- `ℓ ^ ν` kills `O/ℓ^ν`, for the action of `ℤ_ℓ`. -/
 private theorem pow_smul_quotient_eq_zero (x : O ⧸ Ideal.span {(ℓ : O) ^ ν}) :
