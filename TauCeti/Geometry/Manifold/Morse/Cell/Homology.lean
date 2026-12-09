@@ -173,11 +173,7 @@ theorem IsMorse.exists_finrank_singularHomology_sublevelPair_eq
   obtain ⟨e⟩ := hiso V n
   -- The critical points on the level `c` lie in the compact band, so there are finitely many.
   have := (hf.finite_criticalPoints_inter_level hδ.le hcompact).to_subtype
-  have := Fintype.ofFinite {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = n}
-  have := ModuleCat.finite_biproduct
-    fun _ : {p : ↥(criticalPoints I f ∩ f ⁻¹' {c}) // manifoldMorseIndex I f p = n} ↦ V
-  exact ⟨Module.Finite.equiv (e ≪≫ (biproduct.isoCoproduct _).symm).symm.toLinearEquiv,
-    ModuleCat.finrank_eq_natCard_mul_of_iso_sigma_const e⟩
+  exact ⟨ModuleCat.finite_of_iso_sigma e, ModuleCat.finrank_eq_natCard_mul_of_iso_sigma_const e⟩
 
 /-- **Vanishing above the indices across a critical level.** Let `f` be a Morse function whose
 critical points on the level `c` all have index at most `d`, and let the band `f⁻¹[c - δ, c + δ]`
