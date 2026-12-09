@@ -93,9 +93,10 @@ private theorem exists_hasProd_jacobiSnTau (hζ : jacobiThetaFour ζ τ ≠ 0) :
   rw [jacobiSnTau_jacobiThetaThree_zero_sq_mul, jacobiThetaOne_eq_mul_sin_mul_tprod_cos hτ ζ,
     jacobiThetaFour_eq_mul_tprod_cos hτ ζ]
   simp only [← pow_mul, Nat.mul_add, mul_one]
-  rw [mul_assoc (2 * _), mul_left_comm (2 * _),
-    mul_div_mul_left _ _ (left_ne_zero_of_mul hζ)]
-  simp only [← mul_div_assoc, mul_assoc]
+  -- Keep the theta-constant quotient intact while cancelling the shared Euler product.
+  generalize jacobiThetaThree 0 τ / jacobiThetaTwo 0 τ = A
+  field_simp [left_ne_zero_of_mul hζ, right_ne_zero_of_mul hζ]
+  ring_nf
 
 /-- **The product of `cn`** (Whittaker–Watson §22.5): where `θ₄(ζ|τ) ≠ 0`, with `q = e^{iπτ}`,
 `cn(θ₃²(0|τ) ζ | τ) = θ₄(0|τ)/θ₂(0|τ) · 2 q^{1/4} cos ζ ·
@@ -114,9 +115,10 @@ private theorem exists_hasProd_jacobiCnTau (hζ : jacobiThetaFour ζ τ ≠ 0) :
   rw [jacobiCnTau_jacobiThetaThree_zero_sq_mul, jacobiThetaTwo_eq_mul_cos_mul_tprod_cos hτ ζ,
     jacobiThetaFour_eq_mul_tprod_cos hτ ζ]
   simp only [← pow_mul, Nat.mul_add, mul_one]
-  rw [mul_assoc (2 * _), mul_left_comm (2 * _),
-    mul_div_mul_left _ _ (left_ne_zero_of_mul hζ)]
-  simp only [← mul_div_assoc, mul_assoc]
+  -- Keep the theta-constant quotient intact while cancelling the shared Euler product.
+  generalize jacobiThetaFour 0 τ / jacobiThetaTwo 0 τ = A
+  field_simp [left_ne_zero_of_mul hζ, right_ne_zero_of_mul hζ]
+  ring_nf
 
 /-- **The product of `dn`** (Whittaker–Watson §22.5): where `θ₄(ζ|τ) ≠ 0`, with `q = e^{iπτ}`,
 `dn(θ₃²(0|τ) ζ | τ) = θ₄(0|τ)/θ₃(0|τ) ·
