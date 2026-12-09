@@ -47,15 +47,19 @@ theorem exists_measurePreserving_complexEquiv (hK : finrank ℚ K = 2) (σ : K �
   let hUnique : Unique {v : InfinitePlace K // IsComplex v} :=
     ⟨⟨w⟩, fun v ↦ (Fintype.card_le_one_iff_subsingleton.mp
       (le_of_eq (nrComplexPlaces_eq_one_of_finrank_eq_two hK))).allEq v w⟩
+  have hw : (default : {v : InfinitePlace K // IsComplex v}) = w := Subsingleton.elim _ _
   let e := (ContinuousLinearEquiv.uniqueProd ℝ
     ({v : InfinitePlace K // IsComplex v} → ℂ) ({v : InfinitePlace K // IsReal v} → ℝ)).trans
-      (ContinuousLinearEquiv.piUnique ℝ fun _ : {v : InfinitePlace K // IsComplex v} ↦ ℂ)
-  have hfst : (volume : Measure ({v : InfinitePlace K // IsReal v} → ℝ)) Set.univ = 1 := by
-    rw [volume_pi, Measure.pi_univ, Finset.univ_eq_empty, Finset.prod_empty]
+      (ContinuousLinearEquiv.funUnique {v : InfinitePlace K // IsComplex v} ℝ ℂ)
+  have he_apply (z : mixedSpace K) : e z = z.2 w := by
+    simp only [e, ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.uniqueProd_apply,
+      ContinuousLinearEquiv.coe_funUnique, Function.eval]
+    rw [hw]
+  let : IsProbabilityMeasure (volume : Measure ({v : InfinitePlace K // IsReal v} → ℝ)) :=
+    ⟨by rw [volume_pi, Measure.pi_empty_univ]⟩
   have hproj : MeasurePreserving (Prod.snd : mixedSpace K → _) volume volume := by
-    constructor
-    · exact measurable_snd
-    · rw [Measure.volume_eq_prod, Measure.map_snd_prod, hfst, one_smul]
+    rw [Measure.volume_eq_prod]
+    exact measurePreserving_snd
   have hEval : MeasurePreserving
       (MeasurableEquiv.funUnique {v : InfinitePlace K // IsComplex v} ℂ)
       (volume : Measure ({v : InfinitePlace K // IsComplex v} → ℂ)) volume := by
@@ -63,9 +67,12 @@ theorem exists_measurePreserving_complexEquiv (hK : finrank ℚ K = 2) (σ : K �
     convert volume_preserving_funUnique {v : InfinitePlace K // IsComplex v} ℂ using 2
     congr 1
     exact Subsingleton.elim _ _
-  have he : MeasurePreserving e volume volume := hEval.comp hproj
-  have happ (x : K) : e (mixedEmbedding K x) = (InfinitePlace.mk σ).embedding x :=
-    mixedEmbedding_apply_isComplex K x w
+  have he : MeasurePreserving e volume volume := by
+    refine (hEval.comp hproj).congr e.continuous.measurable (Filter.Eventually.of_forall fun z ↦ ?_)
+    rw [he_apply, Function.comp_apply, MeasurableEquiv.funUnique_apply, hw]
+  have happ (x : K) : e (mixedEmbedding K x) = (InfinitePlace.mk σ).embedding x := by
+    rw [he_apply]
+    exact mixedEmbedding_apply_isComplex K x w
   rcases embedding_mk_eq σ with h | h
   · exact ⟨e, he, fun x ↦ h ▸ happ x⟩
   · refine ⟨e.trans Complex.conjLIE.toContinuousLinearEquiv,
