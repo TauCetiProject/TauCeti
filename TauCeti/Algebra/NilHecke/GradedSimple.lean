@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.SimpleFamily
-public import TauCeti.Algebra.NilHecke.Coinvariant
+public import TauCeti.Algebra.NilHecke.Coinvariant.Basic
 public import TauCeti.Algebra.NilHecke.Polynomial.Grading
 public import TauCeti.Algebra.NilHecke.Scalars
 

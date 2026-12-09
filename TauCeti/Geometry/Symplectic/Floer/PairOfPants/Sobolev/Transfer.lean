@@ -162,6 +162,16 @@ theorem exists_forall_le_abs_positiveEndBandChart_chart_notMem (q : Puncture) {K
   rw [positiveEndBandChart_chart, fst_positiveEndCoord_positiveEndChart, Real.norm_eq_abs] at h
   linarith
 
+/-- **The end chart leaves every compact subset of `S` far out on the end.** For a compact subset
+`K` of `S` there is an `N` such that the end chart misses `K` wherever `s ≥ N`: the one-sided form
+of `TauCeti.Floer.exists_forall_le_abs_positiveEndBandChart_chart_notMem`. -/
+theorem exists_forall_le_fst_positiveEndBandChart_chart_notMem (q : Puncture) {K : Set (ℝ × ℝ)}
+    (hKS : K ⊆ thricePuncturedSphereReal) (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → (positiveEndBandChart q).chart ζ ∉ K :=
+  (exists_forall_le_abs_positiveEndBandChart_chart_notMem q
+    (fun _ hz ↦ ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hKS hz)) q) hK).imp
+      fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _))
+
 /-- **The positive end chart is quasi-measure-preserving** from the strip to `S`: the
 quasi-measure-preservation of a conformal band chart, for the positive end chart of `q`. -/
 theorem quasiMeasurePreserving_positiveEndChart (q : Puncture) :

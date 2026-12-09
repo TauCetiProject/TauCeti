@@ -28,10 +28,11 @@ uniform in `R`:
 Under these hypotheses, for every large `R` some `ξ ∈ W^{1,p}_0(S)` of norm at most `C' e^{-κ R}`
 makes `w_R + ξ` a solution of the Floer equation in jet form almost everywhere on `S`. By elliptic
 regularity for the Floer equation in the orthonormal frame
-(`TauCeti.SymplecticForm.contDiffOn_add_continuousValue_of_ae_floerConformal`), which needs no
-equation for the reference map `w_R`, these weak solutions are classical for data of class `C^ℓ`,
-`1 ≤ ℓ ≤ ∞`, with Hamiltonians of class `C^(ℓ+1)`, and they lie within `C'' e^{-κ R}` of `w_R` at
-every point, by the bound of the continuous representative of `ξ` by its `W^{1,p}` norm. The
+(`TauCeti.SymplecticForm.exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal`),
+which needs no equation for the reference map `w_R`, these weak solutions are classical for data of
+class `C^ℓ`, `1 ≤ ℓ ≤ ∞`, with Hamiltonians of class `C^(ℓ+1)`, and they lie within `C'' e^{-κ R}`
+of `w_R` at every point, by the bound of the continuous representative of `ξ` by its `W^{1,p}`
+norm. The
 pre-glued pair of pants (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Gluing`) and the
 map pre-glued at the recentred output end of the input-exchange family
 (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Gluing`) are such families.
@@ -196,10 +197,6 @@ theorem exists_eventually_exists_floerOperator_eq_zero (ω : SymplecticForm V) {
       (∀ z ∈ thricePuncturedSphereReal,
         ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w' z = 0) ∧
       ∀ z, ‖w' z - w R z‖ ≤ C' * exp (-(κ * R)) := by
-  have hℓ' : ((1 : ℕ∞) : WithTop ℕ∞) ≤ ℓ := by exact_mod_cast hℓ
-  have h2 : (2 : ℕ∞) ≤ ℓ + 1 := by
-    calc (2 : ℕ∞) = 1 + 1 := by norm_num
-      _ ≤ ℓ + 1 := by gcongr
   have hρ := hasBoundedGeometry_cylindricalWeight
   -- The continuity hypotheses of the Newton iteration follow from the regularity of the data.
   have hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder cylindricalWeight
@@ -212,32 +209,10 @@ theorem exists_eventually_exists_floerOperator_eq_zero (ω : SymplecticForm V) {
     hJ'L hG hG'K hG'L hKs hKt hQ
   refine ⟨‖continuousValue (V := V) p hρ‖ * C', ?_⟩
   filter_upwards [hC', hw] with R ⟨ξ, hξn, hξ⟩ hwR
-  have hJ2 (z : ℝ × ℝ) (y : V) := (J z y).toContinuousLinearMap_mul_self
-  -- The Newton iteration applies `J` as a linear map; the regularity theorems take it as a
-  -- continuous linear map.
-  have hξ' : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      (√(cylindricalWeight z))⁻¹ • fderiv ℝ (w R) z (1, 0) +
-          ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-            z).2.1 +
-        (J z (w R z + continuousValue p hρ ξ z)).toLinearMap.toContinuousLinearMap
-          ((√(cylindricalWeight z))⁻¹ • fderiv ℝ (w R) z (0, 1) +
-            ((ξ : Lp (V × V × V) p (areaMeasure thricePuncturedSphereReal cylindricalWeight))
-              z).2.2) +
-        ω.floerConformalZerothOrder cylindricalWeight
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z
-          (w R z + continuousValue p hρ ξ z) = 0 :=
-    hξ.mono fun z hz ↦ by rwa [LinearMap.coe_toContinuousLinearMap']
   -- Elliptic regularity: the weak solution `w_R + ξ` is a classical `C^ℓ` solution on `S`.
-  refine ⟨fun z ↦ w R z + continuousValue p hρ ξ z,
-    contDiffOn_add_continuousValue_of_ae_floerConformal hρ hp hpt hJℓ hKsℓ hKtℓ (hwR.of_le hℓ')
-      (.of_forall fun z ↦ hJ2 z _) hξ',
-    fun z hz ↦ floerOperator_add_continuousValue_eq_zero_of_ae_floerConformal hρ hp hpt
-      (hJℓ.of_le hℓ') (hKsℓ.of_le (WithTop.coe_le_coe.2 h2))
-      (hKtℓ.of_le (WithTop.coe_le_coe.2 h2)) (hwR.of_le hℓ') (.of_forall fun z ↦ hJ2 z _) hξ' hz,
-    fun z ↦ ?_⟩
-  rw [add_sub_cancel_left, mul_assoc]
-  calc ‖continuousValue p hρ ξ z‖ ≤ ‖continuousValue (V := V) p hρ‖ * ‖ξ‖ :=
-        ((continuousValue p hρ ξ).norm_coe_le_norm z).trans ((continuousValue p hρ).le_opNorm ξ)
-    _ ≤ _ := by gcongr
+  obtain ⟨w', hw'ℓ, hw'F, hw'n⟩ :=
+    exists_contDiffOn_floerOperator_eq_zero_norm_sub_le_of_ae_floerConformal hρ hp hpt hℓ hJℓ hKsℓ
+      hKtℓ hwR hξn hξ
+  exact ⟨w', hw'ℓ, hw'F, fun z ↦ (hw'n z).trans_eq (mul_assoc _ _ _).symm⟩
 
 end TauCeti.SymplecticForm

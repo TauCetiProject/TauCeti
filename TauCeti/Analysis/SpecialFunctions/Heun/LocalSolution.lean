@@ -33,6 +33,7 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
 
 * `TauCeti.mul_heunLocalCoeff_one`, `TauCeti.heunR_mul_heunLocalCoeff_add_two`: the recurrence.
 * `TauCeti.heunLocalCoeff_zero_left_succ`: for `a = 0`, every `cⱼ` with `j ≥ 1` vanishes.
+* `TauCeti.heunLocal_zero_left`: `Hl(0, q; α, β, γ, δ; z) = 1` for every `z`.
 * `TauCeti.le_radius_heunLocalSeries`, `TauCeti.hasSum_heunLocal`,
   `TauCeti.analyticOnNhd_heunLocal`: the series converges on `‖z‖ < min 1 ‖a‖` and its sum is
   analytic there.
@@ -173,6 +174,14 @@ theorem heunLocalCoeff_zero_left_succ (n : ℕ) : heunLocalCoeff 0 q α β γ δ
   rcases n with _ | n
   · simp
   · simp [heunLocalCoeff_add_two, heunR]
+
+/-- For `a = 0` every coefficient of `Hl` of positive index is `x / 0 = 0`, so
+`Hl(0, q; α, β, γ, δ; z) = 1` for every `z`. -/
+@[simp] theorem heunLocal_zero_left (q α β γ δ z : ℂ) : heunLocal 0 q α β γ δ z = 1 := by
+  rw [heunLocal_def, tsum_eq_single 0 fun j hj ↦ by
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj
+    rw [heunLocalCoeff_zero_left_succ, zero_mul]]
+  rw [heunLocalCoeff_zero, pow_zero, mul_one]
 
 /-- `Hl(a, q; α, β, γ, δ; 0) = 1`. -/
 @[simp] theorem heunLocal_zero : heunLocal a q α β γ δ 0 = 1 := by
