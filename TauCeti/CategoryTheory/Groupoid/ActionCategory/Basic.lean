@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Module.PUnit
 public import Mathlib.CategoryTheory.Action
 public import Mathlib.CategoryTheory.Groupoid.VertexGroup
@@ -58,6 +59,9 @@ orbits of the action.
   all of `G`.
 * `CategoryTheory.ActionCategory.orbitQuotientEquivIsomorphismClasses`: orbits are isomorphism
   classes.
+* `CategoryTheory.ActionCategory.finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful`:
+  through a fully faithful functor out of `G ⋉ X`, injective on objects, the arrows out of the
+  image of `x` that land in the image of the functor are labelled by `G`, one for each element.
 * `CategoryTheory.ActionCategory.commSq_inl_inr`: for a semidirect product `N ⋊[φ] K`, arrows
   labelled `n` then `k` compose to the same arrow as arrows labelled `k` then `φ k n`.
 
@@ -307,6 +311,52 @@ theorem orbitRel_iff_isIsomorphic_obj_of_full {C : Type*} [Category C]
   rw [← isIsomorphic_iff_orbitRel]
   exact ⟨fun ⟨e⟩ => ⟨F.mapIso e⟩, fun ⟨e⟩ => (Groupoid.isIsomorphic_iff_nonempty_hom).mpr
     ⟨F.preimage e.hom⟩⟩
+
+/-- Let `F` be a fully faithful functor out of the action groupoid, injective on objects. The
+arrows out of the image of `x` whose target lies in the image of `F` are the images of the arrows
+out of `x`, one for each label `g`, with target the image of `g • x`. So a sum over the arrows out
+of the image of `x` of a function of the target that vanishes off the image of `F` is a sum over
+the group. For an orbifold chart `G ⋉ U` of a groupoid, this counts the arrows from a point of the
+chart back into the chart: there are `|G|` of them, ineffective isotropy included. -/
+theorem finsum_mem_preimage_left_singleton_eq_finsum_of_fullyFaithful {C : Type*} [Category C]
+    (F : ActionCategory G X ⥤ C) [F.Full] [F.Faithful] (hF : Function.Injective F.obj)
+    {R : Type*} [AddCommMonoid R] {φ : C → R} (hφ : ∀ y ∉ Set.range F.obj, φ y = 0) (x : X) :
+    ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {F.obj (objEquiv G X x)}, φ a.right =
+      ∑ᶠ g : G, φ (F.obj (objEquiv G X (g • x))) := by
+  -- The image under `F` of the arrow labelled `g` out of `x`.
+  let ψ (g : G) : Quiver.Total C :=
+    ⟨_, _, F.map (Functor.Elements.homMk g rfl : objEquiv G X x ⟶ objEquiv G X (g • x))⟩
+  -- Arrows out of `x` with the same label have the same target, so their images agree.
+  have hlabel : ∀ (b b' : ActionCategory G X) (q : objEquiv G X x ⟶ b)
+      (q' : objEquiv G X x ⟶ b'), (q.hom : G) = q'.hom →
+      (⟨_, _, F.map q⟩ : Quiver.Total C) = ⟨_, _, F.map q'⟩ := by
+    intro b b' q q' h
+    obtain rfl : b = b' := back_injective ((hom_smul q).symm.trans (h ▸ hom_smul q'))
+    rw [Functor.Elements.hom_ext h]
+  have hbij : Set.BijOn ψ Set.univ (Quiver.Total.left ⁻¹' {F.obj (objEquiv G X x)} ∩
+      Quiver.Total.right ⁻¹' Set.range F.obj) := by
+    refine ⟨fun g _ ↦ ⟨rfl, _, rfl⟩, fun g _ g' _ h ↦ ?_, ?_⟩
+    · -- Equal images have equal targets, and `F` is faithful.
+      have hinj : ∀ (b b' : ActionCategory G X) (q : objEquiv G X x ⟶ b)
+          (q' : objEquiv G X x ⟶ b'), b = b' → HEq (F.map q) (F.map q') →
+          (q.hom : G) = q'.hom := by
+        rintro b _ q q' rfl h
+        rw [F.map_injective (eq_of_heq h)]
+      obtain ⟨-, hr, hh⟩ := Quiver.Total.mk.inj h
+      exact hinj _ _ _ _ (hF hr) hh
+    · -- An arrow between images is the image of its preimage under `F`.
+      rintro ⟨l, r, u⟩ ⟨hl, b, rfl⟩
+      obtain rfl : l = F.obj (objEquiv G X x) := hl
+      exact ⟨(F.preimage u).hom, trivial, (hlabel (objEquiv G X ((F.preimage u).hom • x)) b
+        (Functor.Elements.homMk _ rfl) (F.preimage u) rfl).trans (by simp)⟩
+  rw [← finsum_mem_univ (fun g : G ↦ φ (F.obj (objEquiv G X (g • x)))),
+    finsum_mem_eq_of_bijOn ψ hbij (g := fun a ↦ φ a.right) fun _ _ ↦ rfl]
+  -- Arrows landing outside the image of `F` do not contribute.
+  refine finsum_mem_inter_support_eq _ _ _ ?_
+  ext a
+  refine ⟨fun ⟨h, ha⟩ ↦ ⟨⟨h, ?_⟩, ha⟩, fun ⟨⟨h, _⟩, ha⟩ ↦ ⟨h, ha⟩⟩
+  by_contra hr
+  exact ha (hφ _ hr)
 
 variable (G X)
 
