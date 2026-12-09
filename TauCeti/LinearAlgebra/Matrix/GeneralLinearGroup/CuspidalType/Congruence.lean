@@ -23,6 +23,7 @@ import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Integral
+import TauCeti.RingTheory.Idempotents.Radical
 
 /-!
 # Cuspidal types of principal congruence subgroups
@@ -151,27 +152,24 @@ theorem isCuspidalType_congruenceChar [IsDedekindDomain R] {𝔭 : Ideal R} [�
       rw [sub_eq_zero] at h'
       simpa [← h'] using hεe))
   obtain ⟨r, i, hi, hri⟩ := h𝔭.exists_inv hY
-  -- The element `k = 1 + Z` of the congruence subgroup, `Z = e * ((x * r) • Y) * (1 - e)`: it has
-  -- `e * Z = Z` and `Z * e = 0`, so `Z ^ 2 = Z * e * Z = 0`.
+  -- The element `u = 1 + Z` of the unipotent radical attached to `e`, for
+  -- `Z = e * ((x * r) • Y) * (1 - e)`: it has `e * Z = Z` and `Z * e = 0`.
+  obtain ⟨heZ, hZe⟩ := mem_upperBlocks_iff.mp
+    (he.mul_mul_one_sub_mem_upperBlocks (k := R) ((x * r) • Y))
   set Z := e * ((x * r) • Y) * (1 - e) with hZ
-  have heZ : e * Z = Z := by rw [hZ, ← mul_assoc, ← mul_assoc, he.eq]
-  have hZe : Z * e = 0 := by rw [hZ, mul_assoc, he.one_sub_mul_self, mul_zero]
-  have hZZ : IsNilpotent Z := ⟨2, by
-    rw [pow_two]
-    nth_rw 2 [← heZ]
-    rw [← mul_assoc, hZe, zero_mul]⟩
-  have hk : hZZ.isUnit_one_add.unit ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk 𝔭)).ker := by
+  obtain ⟨u, hu⟩ : ∃ u : GL n R, (u : Matrix n n R) = 1 + Z :=
+    ⟨he.radicalHom (Multiplicative.ofAdd ((x * r) • Y)), he.coe_radicalHom _⟩
+  have hk : u ∈ (GeneralLinearGroup.map (Ideal.Quotient.mk 𝔭)).ker := by
     refine (GeneralLinearGroup.mem_ker_map_quotientMk_iff 𝔭).mpr fun a c ↦ ?_
-    rw [IsUnit.unit_spec, ← Matrix.sub_apply, add_sub_cancel_left]
+    rw [hu, ← Matrix.sub_apply, add_sub_cancel_left]
     exact mul_mul_apply_mem (fun _ _ ↦ by simpa [mul_assoc] using 𝔭.mul_mem_right _ hx) _ _ a c
-  -- Over `K`, `k - 1` is the image of `Z`, which has values in the column space of `e`, that of
+  -- Over `K`, `u - 1` is the image of `Z`, which has values in the column space of `e`, that of
   -- `ε`, and vanishes on it.
-  have hkZ : ((hZZ.isUnit_one_add.unit : GL n R) : Matrix n n R).map (algebraMap R K) - 1 =
-      Z.map (algebraMap R K) := by
-    simp [Matrix.map_add]
-  refine ⟨⟨_, hk⟩, ?_, ?_, ?_⟩
-  · rw [hkZ, ← heZ, Matrix.map_mul, ← mul_assoc, hεe]
-  · rw [hkZ, ← heε, ← mul_assoc, ← Matrix.map_mul, hZe]
+  have huZ : (u : Matrix n n R).map (algebraMap R K) - 1 = Z.map (algebraMap R K) := by
+    simp [hu, Matrix.map_add]
+  refine ⟨⟨u, hk⟩, ?_, ?_, ?_⟩
+  · rw [huZ, ← heZ, Matrix.map_mul, ← mul_assoc, hεe]
+  · rw [huZ, ← heε, ← mul_assoc, ← Matrix.map_mul, hZe]
     simp
   · have hbZ : b * Z = (x * r) • (b * (e * Y) * (1 - e)) := by
       simp only [hZ, mul_smul_comm, smul_mul_assoc, mul_assoc]
@@ -180,7 +178,7 @@ theorem isCuspidalType_congruenceChar [IsDedekindDomain R] {𝔭 : Ideal R} [�
       simp only [mul_assoc]
     have hxr : x * r * ((1 - e) * b * e * Y).trace - x = x * -i := by
       linear_combination x * hri
-    rw [Matrix.congruenceChar_apply, IsUnit.unit_spec, add_sub_cancel_left, htr]
+    rw [Matrix.congruenceChar_apply, hu, add_sub_cancel_left, htr]
     convert hψx using 2
     refine Ideal.Quotient.eq.mpr ?_
     rw [hxr, pow_two]

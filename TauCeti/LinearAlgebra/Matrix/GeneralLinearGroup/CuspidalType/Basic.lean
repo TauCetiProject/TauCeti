@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+import TauCeti.RingTheory.Idempotents.Radical
 
 /-!
 # Cuspidal types
@@ -74,8 +75,8 @@ theorem isCuspidalType_iff {χ : J →* M} :
   Iff.rfl
 
 /-- A cuspidal type in terms of `X = j - 1`: for an idempotent `ε`, the matrices
-`ε * Y * (1 - ε)` are those `X` with `ε * X = X` and `X * ε = 0`, the endomorphisms with values in
-the column space of `ε` that vanish on it. -/
+`ε * Y * (1 - ε)` are those `X` with `ε * X = X` and `X * ε = 0` (`TauCeti.upperBlocks`), the
+endomorphisms with values in the column space of `ε` that vanish on it. -/
 theorem isCuspidalType_iff_mul_eq {χ : J →* M} :
     IsCuspidalType K χ ↔ ∀ ε : Matrix n n K, IsIdempotentElem ε → ε ≠ 0 → ε ≠ 1 →
       ∃ j : J, ε * (((j : GL n R) : Matrix n n R).map (algebraMap R K) - 1) =
@@ -87,8 +88,7 @@ theorem isCuspidalType_iff_mul_eq {χ : J →* M} :
   refine and_congr_left' ⟨?_, fun ⟨h₁, h₂⟩ ↦ ⟨A - 1, ?_⟩⟩
   · rintro ⟨Y, hY⟩
     rw [hY, add_sub_cancel_left]
-    exact ⟨by rw [← mul_assoc, ← mul_assoc, hε.eq],
-      by rw [mul_assoc, one_sub_mul, hε.eq, sub_self, mul_zero]⟩
+    exact mem_upperBlocks_iff.mp (hε.mul_mul_one_sub_mem_upperBlocks (k := R) Y)
   · rw [mul_sub, mul_one, h₁, h₂, sub_zero, add_sub_cancel]
 
 /-- If the composite of `χ` with a homomorphism `f` is a cuspidal type, so is `χ`. -/
