@@ -172,6 +172,18 @@ theorem fourierMultiplierLinftyCLM_conjPostcomp {m : Lp ℂ ∞ (volume : Measur
 def truncationSymbol (N a : ℝ) (ξ : E) : ℂ :=
   (Metric.closedBall (0 : E) N).indicator (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (a / 2) : ℝ) : ℂ)) ξ
 
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The truncation symbol inside the ball `‖ξ‖ ≤ N`. -/
+theorem truncationSymbol_of_mem {N : ℝ} {ξ : E} (hξ : ξ ∈ Metric.closedBall (0 : E) N) (a : ℝ) :
+    truncationSymbol N a ξ = (((1 + ‖ξ‖ ^ 2) ^ (a / 2) : ℝ) : ℂ) :=
+  Set.indicator_of_mem hξ _
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The truncation symbol vanishes outside the ball `‖ξ‖ ≤ N`. -/
+theorem truncationSymbol_of_notMem {N : ℝ} {ξ : E} (hξ : ξ ∉ Metric.closedBall (0 : E) N)
+    (a : ℝ) : truncationSymbol N a ξ = 0 :=
+  Set.indicator_of_notMem hξ _
+
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 theorem measurable_truncationSymbol (N a : ℝ) : Measurable (truncationSymbol (E := E) N a) :=
   Measurable.indicator (by fun_prop) Metric.isClosed_closedBall.measurableSet
@@ -419,6 +431,19 @@ theorem truncationCLM_conjPostcomp (N : ℝ) (L : F →L⋆[ℂ] G) (u : H^{s}(E
 /-- The symbol `2π ‖ξ‖` of `(-Δ) ^ (1 / 2)`, cut off to the closed ball `‖ξ‖ ≤ N`. -/
 def sqrtNegLaplacianTruncationSymbol (N : ℝ) (ξ : E) : ℂ :=
   (Metric.closedBall (0 : E) N).indicator (fun ξ ↦ ((2 * π * ‖ξ‖ : ℝ) : ℂ)) ξ
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The symbol of `(-Δ_N) ^ (1 / 2)` inside the ball `‖ξ‖ ≤ N`. -/
+theorem sqrtNegLaplacianTruncationSymbol_of_mem {N : ℝ} {ξ : E}
+    (hξ : ξ ∈ Metric.closedBall (0 : E) N) :
+    sqrtNegLaplacianTruncationSymbol N ξ = ((2 * π * ‖ξ‖ : ℝ) : ℂ) :=
+  Set.indicator_of_mem hξ _
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The symbol of `(-Δ_N) ^ (1 / 2)` vanishes outside the ball `‖ξ‖ ≤ N`. -/
+theorem sqrtNegLaplacianTruncationSymbol_of_notMem {N : ℝ} {ξ : E}
+    (hξ : ξ ∉ Metric.closedBall (0 : E) N) : sqrtNegLaplacianTruncationSymbol N ξ = 0 :=
+  Set.indicator_of_notMem hξ _
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The symbol of `(-Δ_N) ^ (1 / 2)` is even. -/
