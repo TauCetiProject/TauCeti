@@ -18,20 +18,21 @@ import TauCeti.LinearAlgebra.Dual.Lemmas
 
 Let `K` be a number field, `L v` a system of linear forms on `ι → K` linearly independent at every
 infinite place and every place of `S₀`, with `formCount S₀ L` distinct forms, and `c` exponents
-with `approxWeight S₀ c ≤ -ε` and absolute weight at most `A`. Fix a chain length `m + 1`, and
-`η`, `σ` with
+with `approxWeight S₀ c ≤ -ε` and absolute weight at most `A`. Assume `ε > 0` and `card ι ≥ 2`.
+Fix a chain length `m + 1`, and `η`, `σ` with
 
 ```text
 4 log (2 formCount S₀ L) < card ι (card ι + 1) η² (m + 1),   4 card ι (card ι - 1) η A ≤ ε,
 0 < σ ≤ 1 / 2,   4 σ ^ (1 / 2 ^ m) < η.
 ```
 
-Then above some level there is no chain of `m + 1` levels `Q h`, with `log Q` growing by the
-factor `2 / σ` from one level to the next, at which the spans `V(Q h)` of the approximation
-domains are hyperplanes of height at least `α log Q h - C₅`
-(`TauCeti.NumberField.exists_not_exists_chain_le_relativeSubspaceLogHeight`), whatever `α > 0`
-and `C₅`. By the bounds on the heights of hyperplane spans, every hyperplane span at a large level
-other than one exceptional subspace `W₀` has such a height, so no such chain avoids `W₀`
+Fix a linear order on the coordinates to define `relativeSubspaceLogHeight`. For any
+`α > 0` and `C₅`, above some threshold there is no chain of `m + 1` levels `Q h`, with `log Q`
+growing by at least the factor `2 / σ` at each step, whose spans `V(Q h)` are hyperplanes of
+relative logarithmic height at least `α log Q h - C₅`
+(`TauCeti.NumberField.exists_not_exists_chain_le_relativeSubspaceLogHeight`). At every large level,
+the exceptional-subspace estimate gives this lower bound outside `W₀` for one fixed positive
+slope `α` and intercept `-C₅`. Thus no such chain of hyperplane spans avoids `W₀`
 (`TauCeti.NumberField.exists_ne_top_not_exists_chain_approxSpan`). The conditions on the chain
 length and the ratio involve `c` only through `ε` and `A` and the forms only through `card ι` and
 their number `formCount S₀ L`, which is at most `card ι · s` when the forms are drawn from
@@ -110,21 +111,17 @@ private theorem exists_degrees_of_chain {m : ℕ} {a : Fin (m + 1) → ℝ} {q�
       rw [le_div_iff₀ (ha₀ h)]
       linarith
     exact_mod_cast h2.trans (Nat.le_ceil _)
-  · -- `d h' < D / a h' + 1 ≤ σ (D / a h) / 2 + 1 ≤ σ (D / a h) ≤ σ d h`, since `σ D ≥ 2 a h`.
-    have h1 : 2 / σ * a h ≤ D := by
+  · have hscale : 2 / σ * a h ≤ D := by
       have := mul_le_mul_of_nonneg_left (hT h) hσ'
       linarith
-    have h2 : 2 ≤ σ * (D / a h) := by
-      have := mul_le_mul_of_nonneg_left h1 hσ.le
-      rw [mul_div_assoc', le_div_iff₀ (ha₀ h)]
-      field_simp at this ⊢
-      linarith
-    have h3 : D / a h' ≤ σ * (D / a h) / 2 := by
-      calc D / a h' ≤ D / (2 / σ * a h) :=
-            div_le_div_of_nonneg_left hD (by positivity [ha₀ h]) (hchain' h h' hh')
-        _ = σ * (D / a h) / 2 := by field_simp
-    have h4 : σ * (D / a h) ≤ σ * ⌈D / a h⌉₊ := mul_le_mul_of_nonneg_left (Nat.le_ceil _) hσ.le
-    linarith [hceil h']
+    have hstep : 0 < 2 / σ * a h := mul_pos (div_pos (by norm_num) hσ) (ha₀ h)
+    have hratio {x : ℝ} (hx : 2 / σ * a h ≤ x) : a h / x ≤ σ / 2 := by
+      calc
+        _ ≤ a h / (2 / σ * a h) := div_le_div_of_nonneg_left (ha₀ h).le hstep hx
+        _ = _ := by field_simp [(ha₀ h).ne']
+    exact (TauCeti.natCast_ceil_div_lt_mul_ceil_div (ha₀ h) (ha₀ h')
+      (hstep.trans_le hscale)).le.trans (mul_le_mul_of_nonneg_right
+        (by linarith [hratio hscale, hratio (hchain' h h' hh')]) (Nat.cast_nonneg _))
   · exact TauCeti.le_ceil_div_mul (ha₀ h)
   · exact (TauCeti.ceil_div_mul_lt_add hD (ha₀ h)).le
   · calc ∑ h, (⌈D / a h⌉₊ : ℝ) ≤ ∑ _h : Fin (m + 1), (D / q₀ + 1) := sum_le_sum fun h _ ↦
@@ -228,8 +225,9 @@ infinite place and every place of `S₀` and `η`, `σ`, `m` as in
 `TauCeti.NumberField.exists_not_exists_chain_le_relativeSubspaceLogHeight`, there are constants
 `C₃`, `C`, `D₀` and `Γ` with the following property. Let `d` be a multidegree with `D₀ ≤ d h` and
 `d (h + 1) ≤ σ d h`, let `D ≥ 0`, and let `Q h ≥ 1` be levels whose spans `V(Q h)` are hyperplanes
-with `C ∑ h', d h' ≤ d h · h(V(Q h))` and `D ≤ d h log Q h ≤ D + log Q h`. Then, with `n = card ι`,
-`W` the weight and `A'` the absolute weight of `c`,
+with `C ∑ h', d h' ≤ d h · h(V(Q h))` and `D ≤ d h log Q h ≤ D + log Q h`, where
+`h(V) = V.relativeSubspaceLogHeight`. Then, with `n = card ι`, `W` the weight and `A'` the absolute
+weight of `c`,
 `0 ≤ (C₃ + Γ) ∑ h, d h + D ((m + 1) / n · W + 2 (m + 1) (n - 1) η A') + A' ∑ h, log Q h`. -/
 private theorem exists_zero_le_mul_sum_add_of_chain [Nontrivial ι]
     {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
@@ -300,13 +298,14 @@ private theorem exists_zero_le_mul_sum_add_of_chain [Nontrivial ι]
 
 /-- **No long chain of hyperplane approximation spans of large height** (Bombieri–Gubler,
 Theorem 7.5.13, Steps IV–VI). Let the forms `L v` be linearly independent at every infinite place
-and every place of `S₀`, and let `approxWeight S₀ c ≤ -ε` and `approxAbsWeight S₀ c ≤ A`. Let
-`η`, `σ` and the chain length `m + 1` satisfy
+and every place of `S₀`, and let `ε > 0`, `approxWeight S₀ c ≤ -ε` and
+`approxAbsWeight S₀ c ≤ A`. Assume `card ι ≥ 2` and fix a linear order on the coordinates to
+define `relativeSubspaceLogHeight`. Let `η`, `σ` and the chain length `m + 1` satisfy
 `4 log (2 formCount S₀ L) < card ι (card ι + 1) η² (m + 1)`, `4 card ι (card ι - 1) η A ≤ ε`,
 `0 < σ ≤ 1 / 2` and `4 σ ^ (1 / 2 ^ m) < η`. For every `α > 0` and `C₅` there is a level `q₀`
 such that no `m + 1` levels `Q h ≥ 1` with `q₀ ≤ log Q h` and
-`(2 / σ) log Q h ≤ log Q (h + 1)` have hyperplane spans `approxSpan S₀ L c (Q h)` of height at
-least `α log Q h - C₅`. -/
+`(2 / σ) log Q h ≤ log Q (h + 1)` have hyperplane spans `approxSpan S₀ L c (Q h)` of relative
+logarithmic height at least `α log Q h - C₅`. -/
 theorem exists_not_exists_chain_le_relativeSubspaceLogHeight [Nontrivial ι]
     {S₀ : Finset (FinitePlace K)} {L : AbsoluteValue K ℝ → ι → Dual K (ι → K)}
     (hLInf : ∀ v : InfinitePlace K, LinearIndependent K (L v.val))
@@ -354,7 +353,8 @@ theorem exists_not_exists_chain_le_relativeSubspaceLogHeight [Nontrivial ι]
 omit [LinearOrder ι] in
 /-- **No long chain of hyperplane approximation spans other than the exceptional subspace**
 (Bombieri–Gubler, Theorem 7.5.13, Steps IV–VI; Evertse–Schlickewei 2002, Lemmas 12.3–12.4). Under
-the hypotheses of `TauCeti.NumberField.exists_not_exists_chain_le_relativeSubspaceLogHeight`,
+the same dimension, independence, weight and chain parameter hypotheses as in
+`TauCeti.NumberField.exists_not_exists_chain_le_relativeSubspaceLogHeight`,
 there are a proper subspace `W₀` and a level `q₀` such that no `m + 1` levels `Q h ≥ 1` with
 `q₀ ≤ log Q h` and `(2 / σ) log Q h ≤ log Q (h + 1)` have hyperplane spans
 `approxSpan S₀ L c (Q h)` other than `W₀`. -/

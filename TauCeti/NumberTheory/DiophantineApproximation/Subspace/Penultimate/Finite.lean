@@ -14,15 +14,16 @@ public import TauCeti.Order.Interval.Set.GreedyCover
 Let `K` be a number field and `L v` a system of linear forms on `ι → K` linearly independent at
 every infinite place and every place of `S₀`, and `c` exponents of negative weight. The
 penultimate-minimum theorem (Bombieri–Gubler, Theorem 7.5.13) says that the spans
-`V(Q) = approxSpan S₀ L c Q` of the approximation domains that are hyperplanes form a finite set
-(`TauCeti.NumberField.finite_setOf_approxSpan`).
+`V(Q) = approxSpan S₀ L c Q` of the approximation domains at levels `Q ≥ 1` that are hyperplanes
+form a finite set (`TauCeti.NumberField.finite_setOf_approxSpan`).
 
 It is read off from its *interval form*
 (`TauCeti.NumberField.exists_ne_top_forall_approxSpan_eq_or_mem_Ico`): when
-`approxWeight S₀ c ≤ -ε`, `approxAbsWeight S₀ c ≤ A` and the chain length `m + 1` and the ratio
-`σ` satisfy the conditions of the chain contradiction, there is a proper subspace `W₀` such that
-above every large threshold `q` the levels `Q` at which `V(Q)` is a hyperplane other than `W₀`
-have `log Q` in at most `m` windows `[t, 4 σ⁻¹ t)` with `q ≤ t`. The cover is the greedy one of
+`ε > 0`, `card ι ≥ 2`, `approxWeight S₀ c ≤ -ε`, `approxAbsWeight S₀ c ≤ A` and the chain length
+`m + 1` and ratio `σ` satisfy the conditions of the chain contradiction, there is a proper
+subspace `W₀` such that above every large threshold `q` the levels `Q` at which `V(Q)` is a
+hyperplane other than `W₀` have `log Q` in at most `m` windows `[t, 4 σ⁻¹ t)` with `q ≤ t`.
+The cover is the greedy one of
 `Set.exists_forall_mem_Ico_of_not_exists_chain`, applied to the absence of long chains
 (`TauCeti.NumberField.exists_ne_top_not_exists_chain_approxSpan`). The window count `m` and the
 ratio `σ` see `c` only through `ε` and `A` and the forms only through `card ι` and
@@ -34,8 +35,8 @@ spans arise from a bounded interval of levels (`TauCeti.NumberField.finite_image
 ## Main results
 
 * `TauCeti.NumberField.exists_ne_top_forall_approxSpan_eq_or_mem_Ico`: the interval form.
-* `TauCeti.NumberField.exists_chain_parameters`: a window count and ratio for the interval form
-  that serve every system with a bounded number of forms.
+* `TauCeti.NumberField.chain_parameters`: an explicit window count and ratio for the interval
+  form that serve every system with a bounded number of forms.
 * `TauCeti.NumberField.finite_setOf_approxSpan`: the hyperplane spans of the
   approximation domains are finitely many.
 
@@ -57,9 +58,10 @@ namespace TauCeti.NumberField
 variable {K ι : Type*} [Field K] [NumberField K] [Fintype ι]
 
 /-- **The penultimate-minimum theorem, interval form** (Bombieri–Gubler, Theorem 7.5.13). Let
-the forms `L v` be linearly independent at every infinite place and every place of `S₀`, and let
-`approxWeight S₀ c ≤ -ε` and `approxAbsWeight S₀ c ≤ A`. Let `η`, `σ` and `m` satisfy
-`4 log (2 formCount S₀ L) < card ι (card ι + 1) η² (m + 1)`, `4 card ι (card ι - 1) η A ≤ ε`,
+the forms `L v` be linearly independent at every infinite place and every place of `S₀`. Assume
+`ε > 0`, `card ι ≥ 2`, `approxWeight S₀ c ≤ -ε` and `approxAbsWeight S₀ c ≤ A`.
+Let `η`, `σ` and `m` satisfy `4 log (2 formCount S₀ L) < card ι (card ι + 1) η² (m + 1)`,
+`4 card ι (card ι - 1) η A ≤ ε`,
 `0 < σ ≤ 1 / 2` and `4 σ ^ (1 / 2 ^ m) < η`. Then there are a proper subspace `W₀` and a level
 `q₀` such that for every `q ≥ q₀` at most `m` windows `[t, 4 σ⁻¹ t)` with `q ≤ t` contain
 `log Q` for every level `Q ≥ 1` with `q ≤ log Q` whose span `approxSpan S₀ L c Q` is a
@@ -105,26 +107,25 @@ theorem exists_ne_top_forall_approxSpan_eq_or_mem_Ico [Nontrivial ι]
   · exact Or.inr (hT _ ⟨Q, hQ1, hQq, hrank, hne, rfl⟩)
 
 variable (ι) in
-/-- **Parameters for the chain contradiction.** For `ε > 0`, `A ≥ 0`, a nontrivial `ι` and a bound
-`F` on the number of forms, there are `η`, a chain length `m + 1` and a ratio `σ` satisfying the
-conditions of `TauCeti.NumberField.exists_ne_top_forall_approxSpan_eq_or_mem_Ico` for every system
-with at most `F` forms: `4 log (2 F') < card ι (card ι + 1) η² (m + 1)` for every `F' ≤ F`,
-`4 card ι (card ι - 1) η A ≤ ε`, `0 < σ ≤ 1 / 2` and `4 σ ^ (1 / 2 ^ m) < η`. One choice thus
-serves all the systems whose `formCount` is at most `F`. -/
-theorem exists_chain_parameters [Nontrivial ι] {ε A : ℝ} (hε : 0 < ε) (hA : 0 ≤ A)
-    (F : ℕ) :
-    ∃ m : ℕ, ∃ η σ : ℝ,
-      (∀ F' : ℕ, F' ≤ F →
-        4 * Real.log (2 * F') < Fintype.card ι * (Fintype.card ι + 1) * η ^ 2 * (m + 1)) ∧
-      4 * Fintype.card ι * (Fintype.card ι - 1) * η * A ≤ ε ∧
-      0 < σ ∧ σ ≤ 1 / 2 ∧ 4 * σ ^ ((1 : ℝ) / 2 ^ m) < η := by
-  set n : ℝ := ((Fintype.card ι : ℕ) : ℝ)
+/-- **Explicit parameters for the chain contradiction.** For `ε > 0`, `A ≥ 0` and
+`n = card ι ≥ 2`, choose `η = ε / (4 n (n - 1) (A + 1))`,
+`m = ⌈4 log (2 F) / (n (n + 1) η²)⌉₊` and `σ = min (1 / 2) ((η / 8) ^ (2 ^ m))`.
+These satisfy the parameter conditions of
+`TauCeti.NumberField.exists_ne_top_forall_approxSpan_eq_or_mem_Ico` for every system with at
+most `F` forms. -/
+theorem chain_parameters [Nontrivial ι] {ε A : ℝ} (hε : 0 < ε) (hA : 0 ≤ A) (F : ℕ) :
+    let n : ℝ := Fintype.card ι
+    let η := ε / (4 * n * (n - 1) * (A + 1))
+    let m := ⌈4 * Real.log (2 * F) / (n * (n + 1) * η ^ 2)⌉₊
+    let σ := min (1 / 2) ((η / 8) ^ 2 ^ m)
+    (∀ F' : ℕ, F' ≤ F → 4 * Real.log (2 * F') < n * (n + 1) * η ^ 2 * (m + 1)) ∧
+      4 * n * (n - 1) * η * A ≤ ε ∧ 0 < σ ∧ σ ≤ 1 / 2 ∧ 4 * σ ^ ((1 : ℝ) / 2 ^ m) < η := by
+  extract_lets n η m σ
   have hn : (2 : ℝ) ≤ n := by
     have : 2 ≤ Fintype.card ι := Fintype.one_lt_card
     simp only [n]
     exact_mod_cast this
   have hk : 0 < 4 * n * (n - 1) := by nlinarith
-  set η := ε / (4 * n * (n - 1) * (A + 1))
   have hη : 0 < η := by positivity
   have hηA : 4 * n * (n - 1) * η * A ≤ ε := by
     have : 4 * n * (n - 1) * η * (A + 1) = ε := by
@@ -132,12 +133,10 @@ theorem exists_chain_parameters [Nontrivial ι] {ε A : ℝ} (hε : 0 < ε) (hA 
         _ = ε := div_mul_cancel₀ ε (by positivity)
     nlinarith
   have hpos : 0 < n * (n + 1) * η ^ 2 := by positivity
-  obtain ⟨m, hm⟩ := exists_nat_gt (4 * Real.log (2 * F) / (n * (n + 1) * η ^ 2))
-  refine ⟨m, η, min (1 / 2) ((η / 8) ^ 2 ^ m), fun F' hF' ↦ ?_, hηA, by positivity,
-    min_le_left _ _, ?_⟩
-  · rw [div_lt_iff₀ hpos] at hm
-    -- The bound is monotone in the number of forms; no forms at all give `log 0 = 0`.
-    rcases Nat.eq_zero_or_pos F' with rfl | hF'₀
+  have hm : 4 * Real.log (2 * F) / (n * (n + 1) * η ^ 2) ≤ (m : ℝ) := Nat.le_ceil _
+  rw [div_le_iff₀ hpos, mul_comm (m : ℝ)] at hm
+  refine ⟨fun F' hF' ↦ ?_, hηA, by positivity, min_le_left _ _, ?_⟩
+  · rcases Nat.eq_zero_or_pos F' with rfl | hF'₀
     · simp only [Nat.cast_zero, mul_zero, Real.log_zero]
       positivity
     have hlog : Real.log (2 * F') ≤ Real.log (2 * F) :=
@@ -171,8 +170,10 @@ theorem finite_setOf_approxSpan {S₀ : Finset (FinitePlace K)}
       have := Fintype.card_le_one_iff_subsingleton.2 hι
       omega
     exact Set.mem_singleton_iff.2 (Submodule.finrank_eq_zero.1 (hQ.trans this))
-  obtain ⟨m, η, σ, hm, hηA, hσ₀, hσ, hση⟩ := exists_chain_parameters ι (neg_pos.2 hc)
+  have hparams := chain_parameters ι (neg_pos.2 hc)
     (approxAbsWeight_nonneg S₀ c) (formCount S₀ L)
+  extract_lets n η m σ at hparams
+  obtain ⟨hm, hηA, hσ₀, hσ, hση⟩ := hparams
   obtain ⟨W₀, -, q₀, hq₀⟩ := exists_ne_top_forall_approxSpan_eq_or_mem_Ico hLInf hLFin
     (neg_pos.2 hc) (neg_neg _).ge le_rfl (hm _ le_rfl) hηA hσ₀ hσ hση
   obtain ⟨T, -, hTq, hT⟩ := hq₀ (max q₀ 0) (le_max_left _ _)
