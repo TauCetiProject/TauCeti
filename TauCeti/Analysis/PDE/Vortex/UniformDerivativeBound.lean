@@ -387,6 +387,42 @@ private theorem contDiff_apply_and_equation_eq_zero {x : ℂ → EuclideanSpace 
   ⟨hxi, (hxi 2).differentiable (by simp), (hxi 3).differentiable (by simp),
     fun w ↦ ⟨by simp [hsol w], by simp [hsol w]⟩⟩
 
+/-- **Amplitude form of a framed plane vortex.** A smooth plane vortex `x` with the degree-`m`
+end framing has, up to a framed gauge, the amplitude form `α = exp u · f`, where
+`f(w) = ∏_{a ∈ D} (w - a)`, `card D = m`, and `u` is smooth and solves the regularized scalar
+equation with the boundary condition `u + m log |z| → 0`. Then `|α| = exp u · |f|` and
+`|α|² = exp (2 u) |f|² ≤ 1`. -/
+private theorem exists_amplitude_of_framed {x : ℂ → EuclideanSpace ℝ (Fin 4)} {m : ℕ}
+    (hx : ContDiff ℝ ∞ x) (hsol : ∀ z, equation x z = 0)
+    (hframe : Tendsto (fun z ↦ sectionValue x z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1)) :
+    ∃ (D : Multiset ℂ) (u : ℂ → ℝ), Multiset.card D = m ∧ ContDiff ℝ ∞ u ∧
+      (∀ z, Δ u z = (Real.exp (2 * u z) * ‖(D.map fun a ↦ z - a).prod‖ ^ 2 - 1) / 8) ∧
+      Tendsto (fun z ↦ u z + Multiset.card D * Real.log ‖z‖) (cocompact ℂ) (𝓝 0) ∧
+      (∀ w, Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 ≤ 1) ∧
+      (∀ w, ‖sectionValue x w‖ = Real.exp (u w) * ‖(D.map fun a ↦ w - a).prod‖) ∧
+      ∀ w, 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
+        Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 := by
+  obtain ⟨hxi, hp, hq, hhol⟩ := contDiff_apply_and_equation_eq_zero hx hsol
+  obtain ⟨⟨D, hm⟩, hD⟩ :=
+    exists_sym_isZeroMultiplicity_sectionValue (k := ⊤) le_top (hxi 0) (hxi 1) hp hq hhol hframe
+  subst hm
+  simp only [Sym.coe_mk] at hD
+  obtain ⟨u, hu, hΔ, hbc, g, hg⟩ := exists_framedGaugeGroup_smul_amplitudeField_eq hx hsol hframe hD
+  have hsv (w : ℂ) := (exp_mul_norm_eq_norm_sectionValue hg w).symm
+  have hs (w : ℂ) : 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
+      Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 := by
+    rw [← sq_norm_sectionValue, hsv w, mul_pow, sq (Real.exp _), ← Real.exp_add, ← two_mul]
+  refine ⟨D, u, rfl, hu, hΔ, hbc, fun w ↦ ?_, hsv, hs⟩
+  rw [← hs]
+  exact normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hsol hframe w
+
+/-- Of the annuli `4ᵏ ≤ |z - a| < 4ᵏ⁺¹`, `k ≤ card D`, one contains no point of `D`. -/
+private theorem exists_le_card_forall_not_annulus (D : Multiset ℂ) (z : ℂ) :
+    ∃ k ≤ Multiset.card D, ∀ a ∈ D, ¬((4 : ℝ) ^ k ≤ ‖z - a‖ ∧ ‖z - a‖ < 4 * 4 ^ k) := by
+  obtain ⟨k, hk, hann⟩ := Multiset.exists_le_card_forall_notMem_Ico_pow D (‖z - ·‖)
+    (b := (4 : ℝ)) (by norm_num)
+  exact ⟨k, hk, fun a ha h ↦ hann a ha ⟨h.1, by rw [pow_succ, mul_comm]; exact h.2⟩⟩
+
 /-- **Uniform bound on the gradient of `|α|²` relative to `|α|`.** For every degree `m` there is a
 constant `K ≥ 0` such that every smooth plane vortex with the degree-`m` end framing satisfies
 `|∇ |α|²| ≤ K |α|` on the whole plane. -/
@@ -398,27 +434,10 @@ theorem exists_norm_fderiv_normSq_le_mul_norm_sectionValue (m : ℕ) :
   refine ⟨∑ k ∈ Finset.range (m + 1), localBound m (4 ^ k),
     Finset.sum_nonneg fun k _ ↦ localBound_nonneg m (one_le_pow₀ (by norm_num)),
     fun x hx hsol hframe z ↦ ?_⟩
-  obtain ⟨hxi, hp, hq, hhol⟩ := contDiff_apply_and_equation_eq_zero hx hsol
-  obtain ⟨⟨D, hm⟩, hD⟩ :=
-    exists_sym_isZeroMultiplicity_sectionValue (k := ⊤) le_top (hxi 0) (hxi 1) hp hq hhol hframe
-  subst hm
-  simp only [Sym.coe_mk] at hD
-  obtain ⟨u, hu, hΔ, hbc, g, hg⟩ := exists_framedGaugeGroup_smul_amplitudeField_eq hx hsol hframe hD
-  -- `|α|² = exp (2 u) |f|²` for the amplitude form `α = g · exp u · f`.
-  have hs (w : ℂ) : 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
-      Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 := by
-    rw [← sq_norm_sectionValue, ← exp_mul_norm_eq_norm_sectionValue hg w, mul_pow, sq (Real.exp _),
-      ← Real.exp_add, ← two_mul]
-  have hle (w : ℂ) : Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 ≤ 1 := by
-    rw [← hs]
-    exact normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hsol hframe w
-  -- Choose a radius `R = 4ᵏ`, `k ≤ m`, whose annulus `R ≤ |z - a| < 4 R` is free of zeros.
-  obtain ⟨k, hk, hann⟩ := Multiset.exists_le_card_forall_notMem_Ico_pow D (‖z - ·‖)
-    (b := (4 : ℝ)) (by norm_num)
-  have h := norm_fderiv_le_localBound_mul hu hΔ hbc hle (z₀ := z) (R := 4 ^ k)
-    (one_le_pow₀ (by norm_num)) fun a ha h ↦
-      hann a ha ⟨h.1, by rw [pow_succ, mul_comm]; exact h.2⟩
-  rw [funext hs, ← exp_mul_norm_eq_norm_sectionValue hg z]
+  obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, hsv, hs⟩ := exists_amplitude_of_framed hx hsol hframe
+  obtain ⟨k, hk, hann⟩ := exists_le_card_forall_not_annulus D z
+  have h := norm_fderiv_le_localBound_mul hu hΔ hbc hle (one_le_pow₀ (by norm_num)) hann
+  rw [funext hs, hsv z]
   exact h.trans (mul_le_mul_of_nonneg_right (Finset.single_le_sum
     (f := fun j ↦ localBound (Multiset.card D) (4 ^ j))
     (fun j _ ↦ localBound_nonneg _ (one_le_pow₀ (by norm_num)))
@@ -709,25 +728,9 @@ theorem exists_norm_iteratedFDeriv_normSq_le (m n : ℕ) :
   choose B hB₀ hB using h
   refine ⟨∑ k ∈ Finset.range (m + 1), B k, Finset.sum_nonneg fun k _ ↦ hB₀ k,
     fun x hx hsol hframe z ↦ ?_⟩
-  obtain ⟨hxi, hp, hq, hhol⟩ := contDiff_apply_and_equation_eq_zero hx hsol
-  obtain ⟨⟨D, hm⟩, hD⟩ :=
-    exists_sym_isZeroMultiplicity_sectionValue (k := ⊤) le_top (hxi 0) (hxi 1) hp hq hhol hframe
-  subst hm
-  simp only [Sym.coe_mk] at hD
-  obtain ⟨u, hu, hΔ, hbc, g, hg⟩ := exists_framedGaugeGroup_smul_amplitudeField_eq hx hsol hframe hD
-  -- `|α|² = exp (2 u) |f|²` for the amplitude form `α = g · exp u · f`.
-  have hs (w : ℂ) : 4 * (x w 2 ^ 2 + x w 3 ^ 2) =
-      Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 := by
-    rw [← sq_norm_sectionValue, ← exp_mul_norm_eq_norm_sectionValue hg w, mul_pow, sq (Real.exp _),
-      ← Real.exp_add, ← two_mul]
-  have hle (w : ℂ) : Real.exp (2 * u w) * ‖(D.map fun a ↦ w - a).prod‖ ^ 2 ≤ 1 := by
-    rw [← hs]
-    exact normSq_le_one_of_tendsto_sectionValue_mul_inv_pow (hx.of_le (by simp)) hsol hframe w
-  -- Choose a radius `R = 4ᵏ`, `k ≤ m`, whose annulus `R ≤ |z - a| < 4 R` is free of zeros.
-  obtain ⟨k, hk, hann⟩ := Multiset.exists_le_card_forall_notMem_Ico_pow D (‖z - ·‖)
-    (b := (4 : ℝ)) (by norm_num)
-  have h := hB k D u z rfl hu hΔ hbc hle fun a ha h ↦
-    hann a ha ⟨h.1, by rw [pow_succ, mul_comm]; exact h.2⟩
+  obtain ⟨D, u, rfl, hu, hΔ, hbc, hle, -, hs⟩ := exists_amplitude_of_framed hx hsol hframe
+  obtain ⟨k, hk, hann⟩ := exists_le_card_forall_not_annulus D z
+  have h := hB k D u z rfl hu hΔ hbc hle hann
   rw [funext hs]
   exact h.trans (Finset.single_le_sum (f := B) (fun j _ ↦ hB₀ j)
     (Finset.mem_range.2 (Nat.lt_succ_of_le hk)))
