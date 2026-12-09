@@ -69,6 +69,7 @@ theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_submatrix_mul_self_eq (s
   -- `U` is the block diagonal matrix of these unitary matrices.
   let U : Matrix n n 𝕜 := (blockDiagonal' G).submatrix e e
   have hzero (i j : n) (hij : s i ≠ s j) : U i j = 0 := by
+    -- Unfold `U` to its entry of the block diagonal matrix.
     change blockDiagonal' G (e i) (e j) = 0
     rw [he', he']
     exact blockDiagonal'_apply_ne G _ _ fun h ↦ hij (congrArg Subtype.val h)
@@ -85,6 +86,7 @@ theorem exists_mem_unitaryGroup_mul_eq_of_conjTranspose_submatrix_mul_self_eq (s
     have hfiber :
         U.submatrix (Subtype.val : {j // s j = s i} → n) Subtype.val = G ⟨s i, i, rfl⟩ := by
       ext a b
+      -- Unfold `U` to its entry of the block diagonal matrix.
       change blockDiagonal' G (e a) (e b) = _
       rw [he ⟨s i, i, rfl⟩ a, he ⟨s i, i, rfl⟩ b, blockDiagonal'_apply_eq]
     calc (U * X) i k
