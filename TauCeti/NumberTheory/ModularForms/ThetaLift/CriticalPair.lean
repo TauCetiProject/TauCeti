@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMType.IdeleWeight
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Ray
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Critical pairs for characters of the norm-one torus
@@ -172,7 +171,7 @@ end CriticalPair
 
 section Finiteness
 
-open IsDedekindDomain.FiniteAdeleRing Set
+open Set
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
@@ -187,30 +186,6 @@ theorem CriticalPair.finite (Φ : CMType E) (Q : Finset (HeightOneSpectrum (𝓞
   let 𝔪 : Modulus E := Modulus.ofIdeal I hI
   let N := (ideleNormMap (maximalRealSubfield E) E).toMonoidHom.ker
   let V := (ideleCongruenceSubgroup 𝔪).subgroupOf N
-  -- Reduction on the norm-one congruence subgroup kills every tame factor.
-  have hInt (x : V) : IdeleGroup.toFiniteIdele (𝓞 E) E x.val.val ∈ integralUnits (𝓞 E) E := by
-    rw [mem_integralUnits_iff]
-    intro v
-    have hx : x.val.val ∈ ideleCongruenceSubgroup 𝔪 := x.property
-    simpa only [IdeleGroup.coe_toFiniteIdele, ← HeightOneSpectrum.coe_ideleFiniteCoord] using
-      ideleCongruenceSubgroup.valued_ideleFiniteCoord_eq_one hx v
-  have hRed (x : V) (v : Q) : v.val.integralUnitsReduction ⟨_, hInt x⟩ = 1 := by
-    let A := v.val.adicCompletionIntegers E
-    let u : A.unitGroup := ⟨unitsProj E v.val (IdeleGroup.toFiniteIdele (𝓞 E) E x.val.val),
-      (Valuation.mem_unitGroup_iff _ Valued.v _).mpr (by
-        rw [coe_unitsProj_apply]
-        exact mem_integralUnits_iff.mp (hInt x) v)⟩
-    rw [v.val.integralUnitsReduction_eq_of_unitsProj_eq _ u rfl, Units.ext_iff,
-      ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, Units.val_one]
-    change IsLocalRing.residue A (A.unitGroupMulEquiv u : A) = 1
-    rw [← map_one (IsLocalRing.residue A), ← sub_eq_zero, ← map_sub]
-    rw [IsLocalRing.residue_eq_zero_iff, ← pow_one (IsLocalRing.maximalIdeal A),
-      v.val.mem_maximalIdeal_pow_iff, AddSubgroupClass.coe_sub, OneMemClass.coe_one,
-      ValuationSubring.coe_unitGroupMulEquiv_apply, coe_unitsProj_apply,
-      IdeleGroup.coe_toFiniteIdele]
-    exact ideleCongruenceSubgroup.valued_snd_sub_one_le_of_pow_dvd x.property
-      (by simpa only [𝔪, Modulus.ofIdeal_finitePart, pow_one] using
-        Finset.dvd_prod_of_mem (fun w ↦ w.asIdeal) v.property)
   let W := InfinitePlace E → Iic B
   have : Finite W := Pi.finite
   let ρ (c : W) (x : V) := Φ.normOneWeightCharacter (fun w ↦ -((c w : ℕ) : ℤ)) x.val
@@ -225,7 +200,12 @@ theorem CriticalPair.finite (Φ : CMType E) (Q : Finset (HeightOneSpectrum (𝓞
   have hmem (p : CriticalPair Φ Q t B) : p.character ∈ ⋃ c, S c := by
     refine mem_iUnion.mpr ⟨fun w ↦ ⟨p.negWeight w, (p.negWeight_mem_Icc w).2⟩,
       fun x ↦ p.apply_principal x x.property, fun x ↦ ?_⟩
-    exact p.character_apply_of_integralUnitsReduction_eq_one x.val (hInt x) (hRed x)
+    have hx : x.val.val ∈ ideleCongruenceSubgroup 𝔪 := x.property
+    refine p.character_apply_of_integralUnitsReduction_eq_one x.val
+      (ideleCongruenceSubgroup.toFiniteIdele_mem_integralUnits hx) fun v ↦ ?_
+    exact ideleCongruenceSubgroup.integralUnitsReduction_eq_one hx
+      (by simpa only [𝔪, Modulus.ofIdeal_finitePart] using
+        Finset.dvd_prod_of_mem (fun w ↦ w.asIdeal) v.property)
   have := hfin.to_subtype
   exact Finite.of_injective
     (fun p : CriticalPair Φ Q t B ↦
