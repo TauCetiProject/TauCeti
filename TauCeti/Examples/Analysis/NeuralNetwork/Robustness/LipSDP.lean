@@ -81,14 +81,24 @@ theorem posSemidef_lipSDPMatrix :
     posSemidef_iff_exists_LDL.2 ⟨1, ![1, 0], blockTriangular_one, fun _ ↦ one_apply_eq _,
       by simp [Pi.le_def, Fin.forall_fin_two], by simp⟩
   convert hQ.map_ratCast (F := ℝ) using 1
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp
+  simp [diagonal_map]
 
 /-- The difference of the two rows of `W₂ = [[1, -1], [0, 0]]` is the output row `(1, -1)` of the
 gap. -/
 private theorem row_sub_row : !![(1 : ℝ), -1; 0, 0] 0 - !![(1 : ℝ), -1; 0, 0] 1 = ![1, -1] := by
   ext p
   fin_cases p <;> simp
+
+/-- Every feasible point `(ρ, t)` of the LipSDP matrix for the output row `(1, -1)` makes the gap
+of the network with `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` `√ρ`-Lipschitz. -/
+private theorem lipschitzWith_gap_of_posSemidef {ρ : ℝ} {t : Fin 2 → ℝ}
+    (hM : (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] (replicateRow Unit ![(1 : ℝ), -1]) 0 1 ρ
+      t).PosSemidef) :
+    LipschitzWith (NNReal.sqrt ρ.toNNReal) fun x : EuclideanSpace ℝ (Fin 2) ↦
+      (!![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q)) 0 -
+        (!![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q)) 1 := by
+  simpa only [add_zero] using lipschitzWith_gap_of_posSemidef_lipSDPMatrix slopeRestricted_relu
+    (i := 0) (j := 1) (W₂ := !![(1 : ℝ), -1; 0, 0]) (row_sub_row ▸ hM) 0 0
 
 /-- **The gap is `√2`-Lipschitz.** The gap `x ↦ f x 0 - f x 1` of the network
 `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is
@@ -97,9 +107,7 @@ theorem lipschitzWith_gap :
     LipschitzWith (NNReal.sqrt 2) fun x : EuclideanSpace ℝ (Fin 2) ↦
       (!![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q)) 0 -
         (!![(1 : ℝ), -1; 0, 0] *ᵥ fun q ↦ max 0 ((!![(1 : ℝ), 0; 1, 1] *ᵥ x) q)) 1 := by
-  have h := lipschitzWith_gap_of_posSemidef_lipSDPMatrix slopeRestricted_relu (i := 0) (j := 1)
-    (W₂ := !![(1 : ℝ), -1; 0, 0]) (row_sub_row ▸ posSemidef_lipSDPMatrix) 0 0
-  simpa only [Real.toNNReal_ofNat, add_zero] using h
+  simpa only [Real.toNNReal_ofNat] using lipschitzWith_gap_of_posSemidef posSemidef_lipSDPMatrix
 
 /-- **The constant `√2` is sharp.** If the gap `x ↦ f x 0 - f x 1` of the network
 `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is
@@ -130,10 +138,8 @@ theorem isLeast_setOf_posSemidef_lipSDPMatrix :
       (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] (replicateRow Unit ![(1 : ℝ), -1]) 0 1 ρ t).PosSemidef}
       2 := by
   refine ⟨⟨_, posSemidef_lipSDPMatrix⟩, fun ρ ⟨t, hM⟩ ↦ ?_⟩
-  have h := lipschitzWith_gap_of_posSemidef_lipSDPMatrix slopeRestricted_relu (i := 0) (j := 1)
-    (W₂ := !![(1 : ℝ), -1; 0, 0]) (row_sub_row ▸ hM) 0 0
-  simp only [add_zero] at h
-  have h2 := NNReal.sqrt_le_sqrt.1 (sqrt_two_le_of_lipschitzWith_gap h)
+  have h2 := NNReal.sqrt_le_sqrt.1
+    (sqrt_two_le_of_lipschitzWith_gap (lipschitzWith_gap_of_posSemidef hM))
   exact (Real.le_toNNReal_iff_coe_le' two_pos).1 h2
 
 /-- **The LipSDP certified radius.** The network `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with
