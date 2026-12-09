@@ -12,10 +12,9 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
 /-!
 # Determinant-weighted hyperplane sums
 
-For a finite commutative ring `K`, a row `l : r → K` and `ψ : Kˣ →* Oˣ`, the matrices
-`s = 1 + v l` in `GL_r(K)` fix `{x | l ⬝ᵥ x = 0}` pointwise and form the subgroup
-`TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l`. Every element acts on the averaging
-idempotent `e_1` by its augmentation (`TauCeti.mul_charIdempotent_one`), so a product of
+For a finite commutative ring `K`, a row `l : r → K` and `ψ : Kˣ →* Oˣ`, the matrices `s = 1 + v l`
+of `GL_r(K)` fix `{x | l ⬝ᵥ x = 0}` and form `hyperplaneFixingSubgroup l`. Every element acts on the
+averaging idempotent `e_1` by its augmentation (`TauCeti.mul_charIdempotent_one`), so a product of
 hyperplane sums kills `e_1` as soon as the augmentation of one factor vanishes.
 
 ## Main definitions
@@ -25,18 +24,16 @@ hyperplane sums kills `e_1` as soon as the augmentation of one factor vanishes.
 
 ## Main results
 
-* `TauCeti.augmentation_hyperplaneSum_eq_zero`: the augmentation vanishes for a unimodular row and
-  a nontrivial character, over a domain `O`.
-* `TauCeti.augmentation_piHyperplaneSum`: the augmentation of the product is the product.
+* `TauCeti.augmentation_hyperplaneSum_eq_zero`: over a domain `O`, the augmentation vanishes for a
+  unimodular row and a nontrivial character; the product's augmentation is the product.
 * `TauCeti.piHyperplaneSum_mul_charIdempotent_one_eq_zero` (`..._of_ne_zero` over fields): the
   product kills `e_1` once one row is unimodular (nonzero) with a nontrivial character.
 
 ## Provenance
 
-* Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0):
-  `New.DescentPair.HyperplaneSumsAnnihilate` (`New/OneLift/FalseLifts/BottomOfTower.lean`) and
-  `New.Rows.hyperplaneSum_apply_eq_zero_of_rank_one` (`.../PeriodsOfFalseLifts.lean`),
-  generalised from `GL_1` over fields to `GL_r` over finite commutative rings.
+* Adapted from `New.DescentPair.HyperplaneSumsAnnihilate` (`New/OneLift/FalseLifts/BottomOfTower`)
+  and `New.Rows.hyperplaneSum_apply_eq_zero_of_rank_one` (`.../PeriodsOfFalseLifts`) of `grh-lean`
+  (https://github.com/lsernau/grh-lean, `72fead1`), from `GL_1` over fields to `GL_r` over rings.
 * Ports the approach of @sqrt-of-2,
   [Tau Ceti PR #50619](https://github.com/TauCetiProject/TauCeti/pull/50619).
 -/
@@ -72,6 +69,13 @@ theorem hyperplaneSum_coeff (ψ : Kˣ →* Oˣ) (l : r → K) (g : GL r K) :
       (((ψ (_root_.Matrix.GeneralLinearGroup.det g))⁻¹ : Oˣ) : O) else 0 := by
   simp [hyperplaneSum_def]
 
+/-- At the zero row every matrix of the subgroup is `1`, so the hyperplane sum is `1`. -/
+@[simp]
+theorem hyperplaneSum_zero (ψ : Kˣ →* Oˣ) : hyperplaneSum ψ (0 : r → K) = 1 :=
+  subgroupCharSum_eq_one _ _ <| (Subgroup.eq_bot_iff_forall _).2 fun s hs ↦ by
+    obtain ⟨v, hv⟩ := mem_hyperplaneFixingSubgroup_iff.1 hs
+    exact Units.ext (by simpa using hv)
+
 /-- The augmentation of a hyperplane sum is the scalar sum `∑_s ψ(det s)⁻¹`. -/
 @[simp]
 theorem augmentation_hyperplaneSum (ψ : Kˣ →* Oˣ) (l : r → K) :
@@ -80,8 +84,7 @@ theorem augmentation_hyperplaneSum (ψ : Kˣ →* Oˣ) (l : r → K) :
         (((ψ (_root_.Matrix.GeneralLinearGroup.det (s : GL r K)))⁻¹ : Oˣ) : O) := by
   simp [hyperplaneSum]
 
-/-- The augmentation of the hyperplane sum of a unimodular row and a nontrivial character
-vanishes. -/
+/-- The augmentation vanishes for a unimodular row and a nontrivial character. -/
 theorem augmentation_hyperplaneSum_eq_zero [IsDomain O] {ψ : Kˣ →* Oˣ} {l : r → K}
     (hl : ∃ w : r → K, l ⬝ᵥ w = 1) (hψ : ψ ≠ 1) :
     augmentation O (GL r K) (hyperplaneSum ψ l) = 0 := by
@@ -89,8 +92,7 @@ theorem augmentation_hyperplaneSum_eq_zero [IsDomain O] {ψ : Kˣ →* Oˣ} {l :
     simpa using congr($h a⁻¹)
   simpa using sum_hom_det_hyperplaneFixingSubgroup_eq_zero hl hψ'
 
-/-- Over a field, the augmentation of the hyperplane sum of a nonzero row and a nontrivial
-character vanishes. -/
+/-- Over a field, the augmentation vanishes for a nonzero row and a nontrivial character. -/
 theorem augmentation_hyperplaneSum_eq_zero_of_ne_zero {K : Type*} [Field K] [Fintype K]
     [DecidableEq K] [IsDomain O] {ψ : Kˣ →* Oˣ} {l : r → K} (hl : l ≠ 0) (hψ : ψ ≠ 1) :
     augmentation O (GL r K) (hyperplaneSum ψ l) = 0 := by
@@ -128,8 +130,7 @@ theorem piHyperplaneSum_def [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* O�
       ((pairwise_commute_mapDomain_hyperplaneSum ψ l).set_pairwise _) :=
   (rfl)
 
-/-- The augmentation of `piHyperplaneSum ψ l` is the product of the augmentations of the
-hyperplane sums. -/
+/-- The augmentation of `piHyperplaneSum ψ l` is the product of the factors' augmentations. -/
 @[simp]
 theorem augmentation_piHyperplaneSum [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ)
     (l : ∀ i, r → K i) :
@@ -149,8 +150,7 @@ theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero [IsDomain O] [∀ i, Comm
   rw [mul_charIdempotent_one, augmentation_piHyperplaneSum,
     Finset.prod_eq_zero (Finset.mem_univ i) (augmentation_hyperplaneSum_eq_zero hl hψ), zero_smul]
 
-/-- **Hyperplane sums kill the averaging idempotent, over fields.** If `l i` is nonzero and `ψ i`
-is nontrivial, then `piHyperplaneSum ψ l` kills the averaging idempotent `e_1`. -/
+/-- **Hyperplane sums kill `e_1`, over fields**, once some `l i ≠ 0` has `ψ i ≠ 1`. -/
 theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero_of_ne_zero [IsDomain O]
     [∀ i, Field (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) {i : ι} (hl : l i ≠ 0)
     (hψ : ψ i ≠ 1) :
