@@ -9,9 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Tactic.NormNum.RealSqrt
-import Mathlib.Tactic.FunProp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 
 /-!
 # The moving saddle cutoff in Atkinson's formula
@@ -23,7 +20,8 @@ lower endpoint of the integral. With height `T` and squared lower endpoint `b`, 
 This file characterizes the cutoff by the saddle condition, retaining equality at the
 endpoint. It also proves continuity, scaling, strict decrease in `b`, and bounds when
 `b / T` ranges over a fixed positive interval. In particular, a sum truncated here has
-no zero denominator `log (T / (2 * π * n))`.
+strictly positive denominator `log (T / (2 * π * n))` for included indices `n > 0`
+when `T > 0` and `b > 0`.
 
 ## References
 
@@ -72,11 +70,11 @@ theorem two_mul_sqrt_cutoff {T b : ℝ} (hT : 0 ≤ T) :
     2 * √(cutoff T b) = √(b + 2 * T / π) - √b := by
   have hd : 0 ≤ √(b + 2 * T / π) - √b :=
     sub_nonneg.mpr (sqrt_le_sqrt (le_add_of_nonneg_right (by positivity)))
-  rw [cutoff_def, sqrt_div (sq_nonneg _), sqrt_sq hd]
-  norm_num
+  have hsqrt : √(4 : ℝ) = 2 := by norm_num
+  rw [cutoff_def, sqrt_div (sq_nonneg _), sqrt_sq hd, hsqrt]
   ring
 
-/-- The positive root determining the cutoff satisfies the saddle's quadratic equation. -/
+/-- The nonnegative root determining the cutoff satisfies the saddle's quadratic equation. -/
 theorem sub_cutoff_eq_sqrt_mul_sqrt {T b : ℝ} (hT : 0 ≤ T) (hb : 0 ≤ b) :
     T / (2 * π) - cutoff T b = √b * √(cutoff T b) := by
   have hd := two_mul_sqrt_cutoff (b := b) hT
@@ -131,37 +129,39 @@ theorem cutoff_lt_iff {T b n : ℝ} (hT : 0 < T) (hb : 0 < b) (hn : 0 < n) :
 
 /-- In square-root coordinates the cutoff tests the actual saddle position. -/
 theorem le_cutoff_iff_sqrt_le {T b n : ℝ} (hT : 0 < T) (hb : 0 < b) (hn : 0 < n) :
-    n ≤ cutoff T b ↔ n < T / (2 * π) ∧ √b ≤ (T / (2 * π) - n) / √n := by
+    n ≤ cutoff T b ↔ √b ≤ (T / (2 * π) - n) / √n := by
   rw [le_cutoff_iff hT hb hn]
-  have hsn := sqrt_pos.mpr hn
-  have hsn2 := sq_sqrt hn.le
-  have hsb := sqrt_nonneg b
-  have hsb2 := sq_sqrt hb.le
   constructor
   · rintro ⟨hnu, h⟩
-    refine ⟨hnu, (le_div_iff₀ hsn).mpr ?_⟩
-    rw [le_div_iff₀ hn] at h
-    nlinarith [sq_nonneg (√b * √n + (T / (2 * π) - n))]
-  · rintro ⟨hnu, h⟩
-    refine ⟨hnu, (le_div_iff₀ hn).mpr ?_⟩
-    rw [le_div_iff₀ hsn] at h
-    have hdiff : 0 ≤ T / (2 * π) - n - √b * √n := by linarith
-    have hsum : 0 ≤ T / (2 * π) - n + √b * √n := by positivity
-    nlinarith [mul_nonneg hsb hsn.le, mul_nonneg hdiff hsum]
+    apply sqrt_le_iff.mpr
+    exact ⟨div_nonneg (sub_nonneg.mpr hnu.le) (sqrt_nonneg n),
+      by simpa only [div_pow, sq_sqrt hn.le] using h⟩
+  · intro h
+    have hratio := (sqrt_pos.mpr hb).trans_le h
+    refine ⟨sub_pos.mp ((div_pos_iff_of_pos_right (sqrt_pos.mpr hn)).mp hratio), ?_⟩
+    simpa only [div_pow, sq_sqrt hn.le] using (sqrt_le_iff.mp h).2
 
 /-- Increasing the squared lower endpoint strictly lowers the cutoff at positive height. -/
 theorem strictAntiOn_cutoff {T : ℝ} (hT : 0 < T) :
-    StrictAntiOn (cutoff T) (Ioi 0) := by
+    StrictAntiOn (cutoff T) (Ici 0) := by
   intro b₁ hb₁ b₂ hb₂ hlt
-  have hz₂ := cutoff_pos hT hb₂.le
-  have hu₂ := cutoff_lt hT hb₂
-  have heq₂ := sub_cutoff_sq hT.le hb₂.le
+  have hb₂pos : 0 < b₂ := hb₁.trans_lt hlt
+  by_cases hb₁pos : 0 < b₁
+  swap
+  · have hb₁zero : b₁ = 0 := le_antisymm (le_of_not_gt hb₁pos) hb₁
+    subst b₁
+    have heq₁ := sub_cutoff_eq_sqrt_mul_sqrt hT.le (le_refl 0)
+    rw [sqrt_zero, zero_mul] at heq₁
+    linarith [cutoff_lt hT hb₂pos]
+  have hz₂ := cutoff_pos hT hb₂
+  have hu₂ := cutoff_lt hT hb₂pos
+  have heq₂ := sub_cutoff_sq hT.le hb₂
   have hle : cutoff T b₂ ≤ cutoff T b₁ := by
-    apply (le_cutoff_iff hT hb₁ hz₂).mpr
+    apply (le_cutoff_iff hT hb₁pos hz₂).mpr
     exact ⟨hu₂, (le_div_iff₀ hz₂).mpr (by nlinarith)⟩
   refine lt_of_le_of_ne hle ?_
   intro heq
-  have heq₁ := sub_cutoff_sq hT.le hb₁.le
+  have heq₁ := sub_cutoff_sq hT.le hb₁
   rw [← heq] at heq₁
   nlinarith [mul_pos (sub_pos.mpr hlt) hz₂]
 
@@ -170,9 +170,8 @@ by that factor. No domain condition on the unscaled parameters is needed. -/
 theorem cutoff_mul {c : ℝ} (hc : 0 ≤ c) (T b : ℝ) :
     cutoff (c * T) (c * b) = c * cutoff T b := by
   have heq : c * b + 2 * (c * T) / π = c * (b + 2 * T / π) := by ring
-  rw [cutoff_def, cutoff_def, heq, sqrt_mul hc, sqrt_mul hc, ← mul_sub, mul_pow,
-    sq_sqrt hc]
-  ring
+  simp only [cutoff_def, heq, sqrt_mul hc]
+  nlinarith [sq_sqrt hc]
 
 /-- The normalized cutoff depends only on the ratio of squared endpoint to height. -/
 theorem cutoff_eq_mul_cutoff_one {T : ℝ} (hT : 0 < T) (b : ℝ) :
@@ -187,12 +186,24 @@ theorem cutoff_bounds_of_mul_le {T b A B : ℝ} (hT : 0 < T) (hA : 0 < A)
   have hb : 0 < b := (mul_pos hA hT).trans_le hlower
   have hB : 0 < B := pos_of_mul_pos_left (hb.trans_le hupper) hT.le
   have hanti := (strictAntiOn_cutoff hT).antitoneOn
-  have hlo := hanti hb (mul_pos hB hT) hupper
-  have hhi := hanti (mul_pos hA hT) hb hlower
+  have hlo := hanti hb.le (mul_pos hB hT).le hupper
+  have hhi := hanti (mul_pos hA hT).le hb.le hlower
   have hscale (a : ℝ) : cutoff T (a * T) = cutoff 1 a * T := by
-    simpa only [mul_one, mul_comm] using cutoff_mul hT.le 1 a
+    rw [cutoff_eq_mul_cutoff_one hT, mul_div_cancel_right₀ _ hT.ne', mul_comm T]
   rw [hscale] at hlo hhi
   exact ⟨hlo, hhi⟩
+
+/-- For a squared endpoint proportional to height, the gap below the logarithmic
+singularity lies between fixed multiples of height, with a positive lower coefficient. -/
+theorem sub_cutoff_bounds_of_mul_le {T b A B : ℝ} (hT : 0 < T) (hA : 0 < A)
+    (hlower : A * T ≤ b) (hupper : b ≤ B * T) :
+    0 < 1 / (2 * π) - cutoff 1 A ∧
+      (1 / (2 * π) - cutoff 1 A) * T ≤ T / (2 * π) - cutoff T b ∧
+      T / (2 * π) - cutoff T b ≤ (1 / (2 * π) - cutoff 1 B) * T := by
+  obtain ⟨hlo, hhi⟩ := cutoff_bounds_of_mul_le hT hA hlower hupper
+  refine ⟨sub_pos.mpr (cutoff_lt zero_lt_one hA), ?_⟩
+  simp only [sub_mul, div_mul_eq_mul_div, one_mul]
+  exact ⟨sub_le_sub_left hhi _, sub_le_sub_left hlo _⟩
 
 /-- The logarithmic denominator of each positive index included by the cutoff is
 strictly positive. -/
@@ -206,19 +217,37 @@ theorem log_div_pos_of_le_cutoff {T b n : ℝ} (hT : 0 < T) (hb : 0 < b)
 
 /-- The saddle at the cutoff is exactly the lower endpoint, rather than a discarded
 boundary case. -/
-theorem saddle_cutoff_eq {T b : ℝ} (hT : 0 < T) (hb : 0 ≤ b) :
+theorem sub_cutoff_div_sqrt_cutoff_eq_sqrt {T b : ℝ} (hT : 0 < T) (hb : 0 ≤ b) :
     (T / (2 * π) - cutoff T b) / √(cutoff T b) = √b := by
   rw [sub_cutoff_eq_sqrt_mul_sqrt hT.le hb,
     mul_div_cancel_right₀ _ (sqrt_pos.mpr (cutoff_pos hT hb)).ne']
 
+/-- The height determined by a nonnegative index and squared endpoint has exactly that
+index as its cutoff. -/
+theorem cutoff_two_mul_pi_mul_add_sqrt_mul_sqrt {b n : ℝ} (hb : 0 ≤ b) (hn : 0 ≤ n) :
+    cutoff (2 * π * (n + √b * √n)) b = n := by
+  have harg : b + 2 * (2 * π * (n + √b * √n)) / π = (√b + 2 * √n) ^ 2 := by
+    calc
+      _ = b + 4 * (n + √b * √n) := by field_simp; ring
+      _ = (√b + 2 * √n) ^ 2 := by nlinarith [sq_sqrt hb, sq_sqrt hn]
+  rw [cutoff_def, harg, sqrt_sq (by positivity)]
+  nlinarith [sq_sqrt hn]
+
 /-- At height `4π` and squared endpoint `1`, the cutoff includes the index `1`. -/
 theorem cutoff_four_pi_one : cutoff (4 * π) 1 = 1 := by
-  have h : 2 * (4 * π) / π = (8 : ℝ) := by field_simp; ring
-  norm_num [cutoff_def, h]
+  have hheight : 4 * π = 2 * π * (1 + √(1 : ℝ) * √1) := by
+    rw [sqrt_one]
+    ring
+  rw [hheight]
+  exact cutoff_two_mul_pi_mul_add_sqrt_mul_sqrt (by norm_num) (by norm_num)
 
 /-- At height `12π` and squared endpoint `1`, the cutoff is `4`. -/
 theorem cutoff_twelve_pi_one : cutoff (12 * π) 1 = 4 := by
-  have h : 2 * (12 * π) / π = (24 : ℝ) := by field_simp; ring
-  norm_num [cutoff_def, h]
+  have hsqrt : √(4 : ℝ) = 2 := by norm_num
+  have hheight : 12 * π = 2 * π * (4 + √(1 : ℝ) * √4) := by
+    rw [sqrt_one, hsqrt]
+    ring
+  rw [hheight]
+  exact cutoff_two_mul_pi_mul_add_sqrt_mul_sqrt (by norm_num) (by norm_num)
 
 end TauCeti.atkinson
