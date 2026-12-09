@@ -65,7 +65,7 @@ end Semiring
 
 /-- Applying `a ↦ a - counit a • g` to both factors of the coproduct gives the reduced
 coproduct formula relative to `g`. -/
-theorem map_comul_sub_counit {R A : Type*} [CommRing R] [AddCommGroup A] [Module R A]
+theorem map_comul_sub_counit {R A : Type*} [CommSemiring R] [AddCommGroup A] [Module R A]
     [Coalgebra R A] (g x : A) :
     TensorProduct.map (LinearMap.id - (counit (R := R)).smulRight g)
         (LinearMap.id - counit.smulRight g) (comul x) =
