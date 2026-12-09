@@ -38,7 +38,7 @@ which `G` still agrees almost everywhere with no `m`-measurable set
 measure, since otherwise `G` would agree almost everywhere with `S ∩ {h > 0}`
 (`TauCeti.MeasureTheory.measure_inter_condExp_indicator_mem_Ioo_ne_zero`). It contains an
 `m`-measurable band `A` of positive measure in which both `h` and `1 - h` vary by at most the
-factor `r` (`TauCeti.MeasureTheory.exists_measure_inter_zpow_bands_ne_zero`). The function
+factor `r` (`TauCeti.MeasureTheory.exists_measure_inter_preimage_Ioc_zpow_ne_zero`). The function
 `d = 𝟙_A (𝟙_G - h)` takes two nearly constant absolute values, and
 `TauCeti.eLpNorm_le_mul_eLorentzNorm_top_of_bands` gives the norm comparison.
 
@@ -48,7 +48,7 @@ factor `r` (`TauCeti.MeasureTheory.exists_measure_inter_zpow_bands_ne_zero`). Th
 * `TauCeti.MeasureTheory.measure_inter_condExp_indicator_mem_Ioo_ne_zero`: a set that is not
   measurable modulo null sets has conditional probability strictly between `0` and `1` on a set
   of positive measure.
-* `TauCeti.MeasureTheory.exists_measure_inter_zpow_bands_ne_zero`: two positive functions lie
+* `TauCeti.MeasureTheory.exists_measure_inter_preimage_Ioc_zpow_ne_zero`: two positive functions lie
   simultaneously in geometric bands on a set of positive measure.
 
 ## References
@@ -102,7 +102,7 @@ theorem measure_inter_condExp_indicator_mem_Ioo_ne_zero (hm : m ≤ m₀)
 /-- **Simultaneous geometric bands.** If `f` and `g` are positive on a set `U` of positive measure
 and `r > 1`, then for some integers `n` and `l` the points `x ∈ U` with
 `f x ∈ (r ^ n, r ^ (n + 1)]` and `g x ∈ (r ^ l, r ^ (l + 1)]` form a set of positive measure. -/
-theorem exists_measure_inter_zpow_bands_ne_zero {K : Type*} [Semifield K] [LinearOrder K]
+theorem exists_measure_inter_preimage_Ioc_zpow_ne_zero {K : Type*} [Semifield K] [LinearOrder K]
     [IsStrictOrderedRing K] [Archimedean K] [ExistsAddOfLE K] {U : Set Ω} {f g : Ω → K}
     (hU : μ U ≠ 0) (hf : ∀ x ∈ U, 0 < f x) (hg : ∀ x ∈ U, 0 < g x) {r : K} (hr : 1 < r) :
     ∃ n l : ℤ, μ (U ∩ f ⁻¹' Ioc (r ^ n) (r ^ (n + 1)) ∩ g ⁻¹' Ioc (r ^ l) (r ^ (l + 1))) ≠ 0 := by
@@ -165,7 +165,7 @@ private lemma exists_difference_on_split_of_measure_ne_top (hmm' : m ≤ m') (hm
   have hm := hmm'.trans hm'
   set h := μ[G.indicator (1 : Ω → ℝ) | m]
   have hhm : StronglyMeasurable[m] h := stronglyMeasurable_condExp
-  obtain ⟨n, l, hk⟩ := exists_measure_inter_zpow_bands_ne_zero
+  obtain ⟨n, l, hk⟩ := exists_measure_inter_preimage_Ioc_zpow_ne_zero
     (measure_inter_condExp_indicator_mem_Ioo_ne_zero hm hF hμF (hm' G hG) hGF hsplit)
     (fun x hx ↦ hx.2.1) (fun x hx ↦ sub_pos.2 hx.2.2) hr
   set A := F ∩ h ⁻¹' Ioo 0 1 ∩ h ⁻¹' Ioc (r ^ n) (r ^ (n + 1)) ∩
