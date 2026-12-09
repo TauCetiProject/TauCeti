@@ -20,7 +20,8 @@ Lagrangian class (`IsLagrangianTorusFibration.lagrangianClass`), the class of th
 `δ : H¹(B; Z¹/Λ) → H²(B; Λ)`, and `δ[t]` is the class with coefficients in the period lattice
 attached to `π` through this sequence.
 
-The class `δ[t]` is exactly the obstruction to a smooth section of `π`
+Over a σ-compact base, such as a Hausdorff second-countable one, the class `δ[t]` is exactly the
+obstruction to a smooth section of `π`
 (`IsLagrangianTorusFibration.exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero`).
 
 * If `π` has a smooth section `s₀`, then `δ[t] = 0`
@@ -28,11 +29,12 @@ The class `δ[t]` is exactly the obstruction to a smooth section of `π`
   Lagrangian class is then the class `[s₀^* σ]_Λ` of a closed two-form
   (`IsLagrangianTorusFibration.lagrangianClass_eq_primitiveCechClass`), and the connecting map
   kills the classes of closed two-forms (`TauCeti.cechCohomologyδ_primitiveCechClass`).
-* Conversely, if `δ[t] = 0`, exactness of the long exact sequence makes `[t]` the image of a class
-  of `H¹(B; Z¹)`, which is the class of a closed two-form `η` by the Čech–de Rham isomorphism
-  `H²_dR(B) ≅ H¹(B; Z¹)` (`TauCeti.deRhamCohomologyTwoEquivCech`). Then `[t] = [η]_Λ`, and the
-  torsor cocycle of local Lagrangian sections differs from the primitive cocycle of `η` by a
-  coboundary, which glues local sections into a smooth section `s₀` with `s₀^* σ = η`
+* Conversely, over a σ-compact base, if `δ[t] = 0`, exactness of the long exact sequence makes
+  `[t]` the image of a class of `H¹(B; Z¹)`, which is the class of a closed two-form `η` by the
+  Čech–de Rham isomorphism `H²_dR(B) ≅ H¹(B; Z¹)` (`TauCeti.deRhamCohomologyTwoEquivCech`).
+  Then `[t] = [η]_Λ`, and the torsor cocycle of local Lagrangian sections differs from the
+  primitive cocycle of `η` by a coboundary, which glues local sections into a smooth section `s₀`
+  with `s₀^* σ = η`
   (`IsLagrangianTorusFibration.exists_mpullback_eq_iff_lagrangianClass_eq_primitiveCechClass`).
 
 The comparison of `δ[t]` with the topological Chern class of `π` in `H²(B; Λ)`, the class `-δ[t']`
@@ -45,10 +47,10 @@ universe of the space, so for these sheaves of `ℤ`-modules `B` and its model s
 
 ## Main results
 
-* `IsLagrangianTorusFibration.cechCohomologyδ_lagrangianClass_eq_zero_of_section`: `δ[t] = 0` when
-  `π` has a smooth section.
-* `IsLagrangianTorusFibration.exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero`: `π` has
-  a smooth section exactly when `δ[t] = 0`.
+* `IsLagrangianTorusFibration.cechCohomologyδ_lagrangianClass_eq_zero_of_section`: over a
+  paracompact base, `δ[t] = 0` when `π` has a smooth section.
+* `IsLagrangianTorusFibration.exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero`: over a
+  σ-compact base, `π` has a smooth section exactly when `δ[t] = 0`.
 
 ## References
 
@@ -96,7 +98,11 @@ exactness of the long exact sequence of `0 → Λ → Z¹ → Z¹/Λ → 0`, thi
 Lagrangian class comes from `H¹(B; Z¹) ≅ H²_dR(B)`, that is, when it is the class of a closed
 two-form `η`, and then `π` has a smooth section pulling `σ` back to `η`. The σ-compactness is that
 of the smooth partitions of unity behind `H¹(B; Z¹) ≅ H²_dR(B)`; it is not implied by the
-paracompactness of `B`, which allows uncountably many components. -/
+paracompactness of `B`, which allows uncountably many components. Conversely, on this manifold base
+σ-compactness implies paracompactness (`paracompact_of_locallyCompact_sigmaCompact` with
+`Manifold.locallyCompact_of_finiteDimensional`), but the statement keeps `[ParacompactSpace B]`
+because the connecting map in it is only defined over a paracompact base, and local compactness of
+`B` is not an instance inferred from its charts. -/
 theorem exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero [SigmaCompactSpace B] :
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔
       (formModSequence_shortExact J (closedAtForms J 1)
