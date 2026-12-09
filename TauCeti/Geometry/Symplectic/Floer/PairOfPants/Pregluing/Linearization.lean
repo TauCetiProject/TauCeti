@@ -25,11 +25,14 @@ and `v` converges to `x` as `s → -∞`, both in `C¹` at an exponential rate. 
 configuration `(u, v)` starts from the pre-glued pair of pants `w_R = preglueEnd q x u v R`
 (`TauCeti.Floer.preglueEnd`), which is `u` up to the height `R - 1` of the end `q` and the
 translate `v(s - 2R, t)` beyond `R + 1`. The Newton iteration that corrects `w_R` to a solution
-needs a right inverse of the linearized operator `D_{w_R} : W^{1,2}_0(S) → L²(S)` of the
-cylindrical weight (`TauCeti.SymplecticForm.floerConformalSobolevOperator`) whose norm does not
-depend on `R`.
+works on `W^{1,p}` for `p > 2`, and needs a right inverse of the linearized operator
+`D_{w_R} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical metric
+(`TauCeti.SymplecticForm.floerConformalW1pOperator`) whose norm does not depend on `R`.
 
-This file proves that if `D_u` and the linearized operator `D_v : W^{1,2}(ℝ × S¹) → L²` of the
+This file first develops the `L²` theory of the linearized operator
+`D_{w_R} : W^{1,2}_0(S) → L²(S)` of the cylindrical weight
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator`): its right inverses, index and kernel.
+It proves that if `D_u` and the linearized operator `D_v : W^{1,2}(ℝ × S¹) → L²` of the
 end datum along `v` (`TauCeti.SymplecticForm.floerSobolevOperator`) have bounded right inverses,
 as they do for regular `u` and `v`, then so does `D_{w_R}` for every large `R`, with a bound
 independent of `R`
@@ -64,12 +67,10 @@ of the linearized operator along a cylinder of an `s`-dependent Hamiltonian
 pre-glued pair of pants with fixed data is one instance; a pair of pants glued to a continuation
 cylinder is another (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.Pregluing`).
 
-Uniformly bounded right inverses also exist on `W^{1,p}`, `2 ≤ p < ∞`, the Sobolev setting of
-the Newton iteration of gluing for `p > 2`: if the realizations
-`D_u : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the cylindrical metric
-(`TauCeti.SymplecticForm.floerConformalW1pOperator`) and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have bounded
-right inverses, then so does `D_{w_R} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` for every large `R`, with a
-bound independent of `R`
+The file then proves the uniformly bounded right inverses that the Newton iteration uses, on
+`W^{1,p}` for `2 ≤ p < ∞`: if the realizations `D_u : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` of the
+cylindrical metric and `D_v : W^{1,p}(ℝ × S¹) → Lᵖ` have bounded right inverses, then so does
+`D_{w_R} : W^{1,p}_0(S) → Lᵖ(S, ρ ds dt)` for every large `R`, with a bound independent of `R`
 (`SymplecticForm.exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`). These
 are the right inverses that the conditional gluing theorem
 `TauCeti.SymplecticForm.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add` takes as
