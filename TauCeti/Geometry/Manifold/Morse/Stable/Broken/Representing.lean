@@ -235,6 +235,55 @@ private theorem isOpenEmbedding_codRestrict_morseBrokenTrajectorySpaceComp [Coun
   funext r
   exact Subtype.ext (ContinuousMap.coe_codRestrict_apply _ _ _ _)
 
+omit h hf in
+/-- The concatenations at different intermediate critical points `z' ≠ z` have disjoint images
+on pairs of unbroken trajectories. -/
+private theorem disjoint_range_morseBrokenTrajectorySpaceComp_compl_prod_compl
+    {x z z' y : criticalPoints 𝓘(ℝ, E) f} (hz : z' ≠ z) :
+    Disjoint (range (hX.morseBrokenTrajectorySpaceComp hc x z' y))
+      (range fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
+          ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ ↦
+        hX.morseBrokenTrajectorySpaceComp hc x z y (r.1.val, r.2.val)) := by
+  rw [hX.range_morseBrokenTrajectorySpaceComp_compl_prod_compl hc]
+  exact hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense hz
+
+omit h hf in
+open MonoidalCategory in
+/-- The composition map sends the boundary of the product of the trajectory spaces outside the
+image of the pairs of unbroken trajectories: a point of the boundary of the product is not a pair
+of unbroken trajectories. -/
+private theorem mapsTo_codRestrict_morseBrokenTrajectorySpaceComp
+    (x z y : criticalPoints 𝓘(ℝ, E) f) :
+    MapsTo (TopCat.ofHom
+        (X := ↑((TopPair.ofSubset ((range (Subtype.val :
+              ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ →
+                TopCat.of (hX.morseBrokenTrajectorySpace c x z)))ᶜ :
+              Set (TopCat.of (hX.morseBrokenTrajectorySpace c x z)))).fst ⊗
+          (TopPair.ofSubset ((range (Subtype.val :
+              ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ →
+                TopCat.of (hX.morseBrokenTrajectorySpace c z y)))ᶜ :
+              Set (TopCat.of (hX.morseBrokenTrajectorySpace c z y)))).fst))
+        ((hX.morseBrokenTrajectorySpaceComp hc x z y).codRestrict _
+          (morseBrokenTrajectorySpaceComp_mem_compl_range hc hdense x z y)))
+      ((TopPair.ofSubset ((range (Subtype.val :
+            ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ →
+              TopCat.of (hX.morseBrokenTrajectorySpace c x z)))ᶜ :
+            Set (TopCat.of (hX.morseBrokenTrajectorySpace c x z)))).prodSubspace
+        (TopPair.ofSubset ((range (Subtype.val :
+            ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ →
+              TopCat.of (hX.morseBrokenTrajectorySpace c z y)))ᶜ :
+            Set (TopCat.of (hX.morseBrokenTrajectorySpace c z y)))))
+      (Subtype.val ⁻¹' range fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
+          ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ ↦
+        hX.morseBrokenTrajectorySpaceComp hc x z y (r.1.val, r.2.val))ᶜ := by
+  rintro p hp ⟨r, hr⟩
+  obtain rfl : p = (r.1.val, r.2.val) :=
+    (hX.isEmbedding_morseBrokenTrajectorySpaceComp hc x z y).injective
+      ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
+  rcases hp with hp | hp <;> rw [TopPair.range_ofSubset_map] at hp
+  · exact hp (mem_range_self r.1)
+  · exact hp (mem_range_self r.2)
+
 end Boundary
 
 end IsMorseSmale
@@ -357,17 +406,9 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
     (fun x z y _ _ ↦
       h.isOpenEmbedding_codRestrict_morseBrokenTrajectorySpaceComp hf hc hdense x z y)
     (fun x y _ ↦ h.dense_setOf_mem_range_morseBrokenTrajectorySpaceComp hf hc (hind x y))
-    (fun x z z' y _ _ hz ↦ by
-      rw [hX.range_morseBrokenTrajectorySpaceComp_compl_prod_compl hc]
-      exact hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense hz)
-    (fun x z y _ _ p hp ⟨r, hr⟩ ↦ by
-      -- A point of the boundary of the product is not a pair of unbroken trajectories.
-      obtain rfl : p = (j x z r.1, j z y r.2) :=
-        (hX.isEmbedding_morseBrokenTrajectorySpaceComp hc x z y).injective
-          ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
-      rcases hp with hp | hp
-      · exact (TopPair.range_ofSubset_map (B := (range (j x z))ᶜ) ▸ hp) (mem_range_self r.1)
-      · exact (TopPair.range_ofSubset_map (B := (range (j z y))ᶜ) ▸ hp) (mem_range_self r.2))⟩
+    (fun x z z' y _ _ hz ↦
+      disjoint_range_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hdense hz)
+    (fun x z y _ _ ↦ mapsTo_codRestrict_morseBrokenTrajectorySpaceComp hc hdense x z y)⟩
 
 /-- **Representing chain systems of the Morse trajectory spaces in index difference at most
 two.** Let `X` satisfy the Morse–Smale condition, record the broken trajectories on countably many
@@ -767,17 +808,9 @@ private theorem exists_isRepresentingChain_cubicalFundamentalClassRel [Countable
     (fun x z y _ _ ↦
       h.isOpenEmbedding_codRestrict_morseBrokenTrajectorySpaceComp hf hc hdense x z y)
     (fun x y _ ↦ h.dense_setOf_mem_range_morseBrokenTrajectorySpaceComp hf hc (hind x y))
-    (fun x z z' y _ _ hz ↦ by
-      rw [hX.range_morseBrokenTrajectorySpaceComp_compl_prod_compl hc]
-      exact hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense hz)
-    (fun x z y _ _ p hp ⟨r, hr⟩ ↦ by
-      -- A point of the boundary of the product is not a pair of unbroken trajectories.
-      obtain rfl : p = (j x z r.1, j z y r.2) :=
-        (hX.isEmbedding_morseBrokenTrajectorySpaceComp hc x z y).injective
-          ((ContinuousMap.coe_codRestrict_apply _ _ _ _).symm.trans hr.symm)
-      rcases hp with hp | hp
-      · exact (TopPair.range_ofSubset_map (B := (range (j x z))ᶜ) ▸ hp) (mem_range_self r.1)
-      · exact (TopPair.range_ofSubset_map (B := (range (j z y))ᶜ) ▸ hp) (mem_range_self r.2))
+    (fun x z z' y _ _ hz ↦
+      disjoint_range_morseBrokenTrajectorySpaceComp_compl_prod_compl hc hdense hz)
+    (fun x z y _ _ ↦ mapsTo_codRestrict_morseBrokenTrajectorySpaceComp hc hdense x z y)
     hor
   refine ⟨S, fun x y hyx ↦ ?_⟩
   have hμ := (TwistingChainSystem.isRepresenting_iff _ _).1 hS x y hyx
