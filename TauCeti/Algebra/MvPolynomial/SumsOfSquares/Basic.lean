@@ -34,9 +34,10 @@ semidefinite `Q` is `Bᴴ B` for a *square* matrix `B` indexed by `M`
 squares of the polynomials `∑_{α ∈ M} B_{βα} x^α` for `β ∈ M`
 (`MvPolynomial.exists_eq_sum_sq_of_posSemidef`).
 
-Two squares do not suffice in two variables: over a formally real field, `x² + y² + 1` is not a
-sum of two squares of polynomials (`MvPolynomial.X_sq_add_X_sq_add_one_ne_sq_add_sq`). If
-`x² + y² + 1 = a² + b²`, Reznick's theorem on Newton polytopes, in the form of its degree bound
+Two squares do not suffice in two variables: over a nontrivial formally real commutative ring,
+`x² + y² + 1` is not a sum of two squares of polynomials
+(`MvPolynomial.X_sq_add_X_sq_add_one_ne_sq_add_sq`). If `x² + y² + 1 = a² + b²`, Reznick's theorem
+on Newton polytopes, in the form of its degree bound
 (`MvPolynomial.two_mul_totalDegree_le_totalDegree_sum_sq`), makes `a` and `b` affine; the
 coefficients of `1, x, y` in `a` and `b` then form three orthonormal vectors `(aᵢ, bᵢ)` of the
 plane, and the determinant of their Gram matrix, the identity matrix, would be `0`.
@@ -129,11 +130,10 @@ section TwoSquares
 variable {R : Type*}
 
 /-- **Two squares do not suffice in two variables**: `x² + y² + 1` is not a sum of two squares of
-polynomials over a formally real field, such as `ℝ`. -/
-theorem X_sq_add_X_sq_add_one_ne_sq_add_sq [Field R] [IsFormallyReal R]
+polynomials over a nontrivial formally real commutative ring, such as `ℤ` or `ℝ`. -/
+theorem X_sq_add_X_sq_add_one_ne_sq_add_sq [CommRing R] [Nontrivial R] [IsFormallyReal R]
     (a b : MvPolynomial (Fin 2) R) : X 0 ^ 2 + X 1 ^ 2 + 1 ≠ a ^ 2 + b ^ 2 := by
   intro hab
-  have : CharZero R := CharZero.of_hasUniqueDiv R R
   have hsum : (X 0 ^ 2 + X 1 ^ 2 + 1 : MvPolynomial (Fin 2) R) = ∑ i, ![a, b] i ^ 2 := by
     simp [Fin.sum_univ_two, hab]
   -- By Reznick's theorem, `a` and `b` have total degree at most `1`.
@@ -153,8 +153,10 @@ theorem X_sq_add_X_sq_add_one_ne_sq_add_sq [Field R] [IsFormallyReal R]
   set b₂ := m.linear (Pi.single 1 1)
   have hev (x y : R) :
       x ^ 2 + y ^ 2 + 1 = (a₁ * x + a₂ * y + a₀) ^ 2 + (b₁ * x + b₂ * y + b₀) ^ 2 := by
-    have := congrArg (eval ![x, y]) hab
-    simpa [AffineMap.toMvPolynomial_eq_sum, Fin.sum_univ_two] using this
+    simpa [AffineMap.toMvPolynomial_eq_sum, Fin.sum_univ_two] using congrArg (eval ![x, y]) hab
+  -- A formally real ring has no `2`-torsion, which replaces the divisions by `2`.
+  have h₂ (x : R) (hx : 2 * x = 0) : x = 0 :=
+    IsFormallyReal.eq_zero_of_nsmul_eq_zero two_ne_zero (by rwa [two_nsmul, ← two_mul])
   -- The values at `(0, 0)`, `(±1, 0)`, `(0, ±1)` and `(1, 1)` show that the Gram matrix of the
   -- three vectors `(aᵢ, bᵢ)` of `R²` is the identity matrix.
   have h₀₀ := hev 0 0
@@ -162,14 +164,15 @@ theorem X_sq_add_X_sq_add_one_ne_sq_add_sq [Field R] [IsFormallyReal R]
   have h₁₀' := hev (-1) 0
   have h₀₁ := hev 0 1
   have h₀₁' := hev 0 (-1)
-  have h₁₁ := hev 1 1
   have g₀₀ : a₀ ^ 2 + b₀ ^ 2 = 1 := by linear_combination -h₀₀
-  have g₁₁ : a₁ ^ 2 + b₁ ^ 2 = 1 := by linear_combination (-(1 : R) / 2) * (h₁₀ + h₁₀') + h₀₀
-  have g₂₂ : a₂ ^ 2 + b₂ ^ 2 = 1 := by linear_combination (-(1 : R) / 2) * (h₀₁ + h₀₁') + h₀₀
-  have g₀₁ : a₀ * a₁ + b₀ * b₁ = 0 := by linear_combination (-(1 : R) / 4) * (h₁₀ - h₁₀')
-  have g₀₂ : a₀ * a₂ + b₀ * b₂ = 0 := by linear_combination (-(1 : R) / 4) * (h₀₁ - h₀₁')
-  have g₁₂ : a₁ * a₂ + b₁ * b₂ = 0 := by
-    linear_combination (-(1 : R) / 2) * h₁₁ - g₀₀ / 2 - g₁₁ / 2 - g₂₂ / 2 - g₀₁ - g₀₂
+  have g₁₁ : a₁ ^ 2 + b₁ ^ 2 = 1 :=
+    sub_eq_zero.mp <| h₂ _ <| by linear_combination -(h₁₀ + h₁₀') + 2 * h₀₀
+  have g₂₂ : a₂ ^ 2 + b₂ ^ 2 = 1 :=
+    sub_eq_zero.mp <| h₂ _ <| by linear_combination -(h₀₁ + h₀₁') + 2 * h₀₀
+  have g₀₁ : a₀ * a₁ + b₀ * b₁ = 0 := h₂ _ <| h₂ _ <| by linear_combination -(h₁₀ - h₁₀')
+  have g₀₂ : a₀ * a₂ + b₀ * b₂ = 0 := h₂ _ <| h₂ _ <| by linear_combination -(h₀₁ - h₀₁')
+  have g₁₂ : a₁ * a₂ + b₁ * b₂ = 0 := h₂ _ <| by
+    linear_combination -hev 1 1 - g₀₀ - g₁₁ - g₂₂ - 2 * g₀₁ - 2 * g₀₂
   -- The Gram matrix of three vectors of `R²` has determinant `0`.
   have hdet : ∀ e₀₀ e₁₁ e₂₂ e₀₁ e₀₂ e₁₂ : R, a₀ ^ 2 + b₀ ^ 2 = e₀₀ → a₁ ^ 2 + b₁ ^ 2 = e₁₁ →
       a₂ ^ 2 + b₂ ^ 2 = e₂₂ → a₀ * a₁ + b₀ * b₁ = e₀₁ → a₀ * a₂ + b₀ * b₂ = e₀₂ →
