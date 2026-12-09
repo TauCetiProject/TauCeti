@@ -54,8 +54,10 @@ omit [DistribMulAction H M] in
 /-- The lift of a continuous `1`-cocycle `z` along `r` takes the value `z g` at `r g`. -/
 private theorem lift_toContinuousMap_apply (z : Z1 G M)
     (hz : ∀ g : G, r g = 1 → (z : G → M) g = 0) (g : G) :
+    -- `⇑r.toContinuousMap` is `⇑r` by `rfl` (`ContinuousMonoidHom.coe_toContinuousMap`).
     (show IsQuotientMap r.toContinuousMap from hr).lift ⟨(z : G → M), (mem_Z1_iff.1 z.property).1⟩
       (factorsThrough_of_apply_eq_zero z hz) (r g) = (z : G → M) g :=
+  -- `⇑r.toContinuousMap` is `⇑r` by `rfl` (`ContinuousMonoidHom.coe_toContinuousMap`).
   DFunLike.congr_fun ((show IsQuotientMap r.toContinuousMap from hr).lift_comp
     ⟨(z : G → M), (mem_Z1_iff.1 z.property).1⟩ (factorsThrough_of_apply_eq_zero z hz)) g
 
@@ -64,6 +66,7 @@ the kernel of `r`, a continuous `1`-cocycle on `H` whose value at `σ` is the va
 preimage of `σ`. Its underlying map is the lift `Topology.IsQuotientMap.lift` of `z` along `r`. -/
 noncomputable def descendZ1Along (z : Z1 G M) (hz : ∀ g : G, r g = 1 → (z : G → M) g = 0) :
     Z1 H M :=
+  -- `⇑r.toContinuousMap` is `⇑r` by `rfl` (`ContinuousMonoidHom.coe_toContinuousMap`).
   ⟨(show IsQuotientMap r.toContinuousMap from hr).lift ⟨(z : G → M), (mem_Z1_iff.1 z.property).1⟩
       (factorsThrough_of_apply_eq_zero z hz), by
     refine mem_Z1_iff.2 ⟨ContinuousMap.continuous _, fun σ τ ↦ ?_⟩
