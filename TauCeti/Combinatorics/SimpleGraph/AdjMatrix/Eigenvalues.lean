@@ -474,10 +474,11 @@ theorem minDegree_le_largestEigenvalue [Nonempty V] : (G.minDegree : ℝ) ≤ G.
     _ ≤ Fintype.card V * G.largestEigenvalue :=
       G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
 
-/-- **Hofmeister's bound.** `θ₁ ≥ √(∑ d(x)² / n)`: the bound `‖A x‖² ≤ θ₁² ‖x‖²` at the all-ones
-vector, whose image is the degree vector. -/
+/-- **Hofmeister's bound.** A graph on `n` vertices with degrees `d(x)` has largest adjacency
+eigenvalue `θ₁ ≥ √(∑ d(x)² / n)`. -/
 theorem sqrt_sum_sq_degree_le_largestEigenvalue [Nonempty V] :
     √((∑ x, (G.degree x : ℝ) ^ 2) / Fintype.card V) ≤ largestEigenvalue G := by
+  -- The bound `‖A x‖² ≤ θ₁² ‖x‖²` at the all-ones vector, whose image is the degree vector.
   have h := G.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le 1
   have hA : G.adjMatrix ℝ *ᵥ (1 : V → ℝ) = fun v ↦ (G.degree v : ℝ) := by
     ext v

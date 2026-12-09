@@ -16,10 +16,9 @@ import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 # The largest eigenvalue of a triangle-free graph
 
 Let `G` be a finite simple graph with `m` edges and adjacency matrix `A`. If `G` has no triangle,
-then `‖A x‖² ≤ m ‖x‖²` for every vector `x`. By Cauchy-Schwarz over the neighbourhood of `u`,
-`((A x)_u)² ≤ d(u) ∑_{v ∼ u} x_v²`; summing over `u` gives `‖A x‖² ≤ ∑_v x_v² ∑_{u ∼ v} d(u)`,
-and the neighbourhood of `v` is independent, so `∑_{u ∼ v} d(u) ≤ m`. At an eigenvector for the
-largest eigenvalue `θ₁` this is Nosal's bound `θ₁ ≤ √m`.
+then `‖A x‖² ≤ m ‖x‖²` for every vector `x`, because the neighbourhood of each vertex is an
+independent set. At an eigenvector for the largest eigenvalue `θ₁` this gives Nosal's bound
+`θ₁ ≤ √m`.
 
 ## Main statements
 
@@ -48,6 +47,8 @@ omit [DecidableEq V] in
 theorem CliqueFree.adjMatrix_mulVec_dotProduct_adjMatrix_mulVec_le {R : Type*} [Semiring R]
     [LinearOrder R] [IsStrictOrderedRing R] [ExistsAddOfLE R] (hG : G.CliqueFree 3) (x : V → R) :
     (G.adjMatrix R *ᵥ x) ⬝ᵥ (G.adjMatrix R *ᵥ x) ≤ #G.edgeFinset * (x ⬝ᵥ x) := by
+  -- Cauchy-Schwarz over each neighbourhood, an exchange of the double sum, and the degree-sum
+  -- bound for the independent neighbourhood of each vertex.
   calc (G.adjMatrix R *ᵥ x) ⬝ᵥ (G.adjMatrix R *ᵥ x)
       = ∑ u, (∑ v ∈ G.neighborFinset u, x v) ^ 2 := by
         simp only [dotProduct, adjMatrix_mulVec_apply, sq]
