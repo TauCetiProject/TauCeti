@@ -41,8 +41,9 @@ open MvPolynomial
 
 variable {σ R : Type*} [CommRing R]
 
-/-- Integer-graded polynomials with positive variable weights have finite free pieces,
-vanishing in negative degrees, over every commutative coefficient ring. -/
+/-- Integer-graded polynomials with positive variable weights have finite free pieces and a
+lower degree bound, over every commutative coefficient ring. The pieces in negative degrees are
+in fact zero: see `MvPolynomial.weightedHomogeneousSubmodule_eq_bot_of_neg`. -/
 theorem hasLaurentSeriesSupport_weightedHomogeneousSubmodule_natCast [Finite σ]
     (w : σ → ℕ) (hw : ∀ i, 0 < w i) :
     HasLaurentSeriesSupport R
