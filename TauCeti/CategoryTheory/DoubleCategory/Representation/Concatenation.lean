@@ -122,21 +122,6 @@ theorem repCompComparison_inv_app {a b c : O}
     (p : D.HorizontalGlobular a b) (q : D.HorizontalGlobular b c) :
     (R.repCompComparison a b c).inv.app (p, q) = (R.repCompIso p q).inv := (rfl)
 
-/-- Transporting `R.mulIso` along equal generators agrees with conjugating by the equality
-isomorphisms on the factors and their chosen composite. -/
-theorem mulIso_congr {a b c : O} {f f' : @Quiver.Hom O H a b} {g g' : @Quiver.Hom O H b c}
-    (hf : f = f') (hg : g = g') :
-    R.mulIso f g =
-      D.hCompIso (eqToIso (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a b) hf)))
-          (eqToIso (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H b c) hg))) ≪≫
-        R.mulIso f' g' ≪≫
-        eqToIso (HorizontalGlobular.ext
-          (congrArg (@Quiver.Hom.toPath O H a c) (congrArg₂ R.mul hf hg))).symm := by
-  subst hf
-  subst hg
-  exact ((Iso.refl_trans _).trans (Iso.trans_refl _)).symm.trans
-    (congrArg₂ (· ≪≫ ·) (D.hCompIso_eqToIso _ _).symm (congrArg (_ ≪≫ ·) (eqToIso_refl _).symm))
-
 /-- The recursive comparison of a concatenation factors through the separate
 path reductions and the binary comparison. The correction between the two
 resulting generators is retained as an isomorphism. -/
@@ -418,24 +403,39 @@ private theorem singletonFunctor_mapIso_whiskerRightIso_assoc {a b c d : O}
             (R.repCompIso p q) (R.rep r.edge)) ≪≫
           (@Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩
             (R.rep p.edge) (R.rep q.edge) (R.rep r.edge))) =
-      (R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge)).symm ≪≫
+      ((R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge)).symm ≪≫
         D.hCompIso ((D.singletonFunctor a c).mapIso (R.repCompIso p q))
           (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d)) ≪≫
-        R.mulIso (R.mul (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge) ≪≫
-        (R.mulIso (R.mul (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge)).symm ≪≫
-        ((D.hWhiskerRight (@Quiver.Hom.toPath O H _ _ (R.rep r.edge))).mapIso
-            (R.mulIso (R.rep p.edge) (R.rep q.edge))).symm ≪≫
+        (D.hCompIso (R.mulIso (R.rep p.edge) (R.rep q.edge))
+          (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d))).symm) ≪≫
         R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge) := by
   refine ((D.singletonFunctor a d).mapIso_trans _ _).trans ?_
   have hassoc := (R.singletonFunctor_mapIso_associator (R.rep p.edge) (R.rep q.edge)
     (R.rep r.edge)).trans (congrArg (· ≪≫ R.rightReductionIso _ _ _)
-      ((congrArg Iso.symm (R.repIso_triple _ _ _)).trans (Iso.trans_symm _ _)))
+      ((congrArg Iso.symm ((R.repIso_triple (R.rep p.edge) (R.rep q.edge) (R.rep r.edge)).trans
+        (congrArg (· ≪≫ R.mulIso _ _)
+          (D.hCompIso_refl_right (R.mulIso (R.rep p.edge) (R.rep q.edge))
+            (R.rep r.edge).toPath).symm))).trans
+        (Iso.trans_symm _ _)))
   refine (congrArg₂ (· ≪≫ ·)
     (R.singletonFunctor_mapIso_whiskerRightIso (R.repCompIso p q) (R.rep r.edge)) hassoc).trans ?_
-  refine (Iso.trans_assoc _ _ _).trans (congrArg (_ ≪≫ ·) ?_)
-  refine (Iso.trans_assoc _ _ _).trans (congrArg (_ ≪≫ ·) ?_)
-  exact congrArg (R.mulIso (R.mul (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge) ≪≫ ·)
-    (Iso.trans_assoc _ _ _)
+  refine (Iso.trans_assoc _ _ _).symm.trans (congrArg (· ≪≫ R.rightReductionIso _ _ _) ?_)
+  have hpref :
+      ((R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge)).symm ≪≫
+          D.hCompIso ((D.singletonFunctor a c).mapIso (R.repCompIso p q))
+            (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d)) ≪≫
+          R.mulIso (R.mul (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge)) ≪≫
+        (R.mulIso (R.mul (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge)).symm ≪≫
+        (D.hCompIso (R.mulIso (R.rep p.edge) (R.rep q.edge))
+          (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d))).symm =
+        (R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge)).symm ≪≫
+          D.hCompIso ((D.singletonFunctor a c).mapIso (R.repCompIso p q))
+            (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d)) ≪≫
+          (D.hCompIso (R.mulIso (R.rep p.edge) (R.rep q.edge))
+            (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d))).symm := by
+    apply Iso.ext
+    simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.hom_inv_id_assoc]
+  exact hpref
 
 private theorem repCompIso_assoc_lhs {a b c d : O} (p : D.HorizontalGlobular a b)
     (q : D.HorizontalGlobular b c) (r : D.HorizontalGlobular c d) :
@@ -450,50 +450,24 @@ private theorem repCompIso_assoc_lhs {a b c d : O} (p : D.HorizontalGlobular a b
         R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge) := by
   refine Eq.trans (congrArg (D.hCompIso _ _ ≪≫ R.mulIso _ _ ≪≫ ·)
     (R.singletonFunctor_mapIso_whiskerRightIso_assoc p q r)) ?_
-  have hmerge := congrArg Iso.hom
-    (R.repIso_hCompIso_singletonFunctor_repCompIso_left p q (R.repIso r.edge))
-  have hrefl := congrArg Iso.hom
-    (D.hCompIso_refl_right (R.mulIso (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge).toPath)
-  apply Iso.ext
-  have hlhs :
-      (D.hCompIso (R.repIso (p.edge.comp q.edge)) (R.repIso r.edge) ≪≫
-        R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge) ≪≫
-        (R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge)).symm ≪≫
-        D.hCompIso ((D.singletonFunctor a c).mapIso (R.repCompIso p q))
-          (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d)) ≪≫
-        R.mulIso (R.mul (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge) ≪≫
-        (R.mulIso (R.mul (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge)).symm ≪≫
-        ((D.hWhiskerRight (@Quiver.Hom.toPath O H _ _ (R.rep r.edge))).mapIso
-          (R.mulIso (R.rep p.edge) (R.rep q.edge))).symm ≪≫
-        R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge)).hom =
-      (D.hCompIso (R.repIso (p.edge.comp q.edge)) (R.repIso r.edge)).hom ≫
-        (R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge)).hom ≫
-        (R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge)).inv ≫
-        (D.hCompIso ((D.singletonFunctor a c).mapIso (R.repCompIso p q))
-          (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d))).hom ≫
-        (R.mulIso (R.mul (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge)).hom ≫
-        (R.mulIso (R.mul (R.rep p.edge) (R.rep q.edge)) (R.rep r.edge)).inv ≫
-        ((D.hWhiskerRight (@Quiver.Hom.toPath O H _ _ (R.rep r.edge))).mapIso
-          (R.mulIso (R.rep p.edge) (R.rep q.edge))).inv ≫
-        (R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge)).hom :=
-    rfl
-  have hwhisk :
-      (D.hCompIso (R.mulIso (R.rep p.edge) (R.rep q.edge))
-          (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d))).hom ≫
-        ((D.hWhiskerRight (@Quiver.Hom.toPath O H _ _ (R.rep r.edge))).mapIso
-          (R.mulIso (R.rep p.edge) (R.rep q.edge))).inv ≫
-        (R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge)).hom =
-      (R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge)).hom :=
-    (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ (R.rightReductionIso _ _ _).hom)
-        ((congrArg (· ≫ _) hrefl).trans
-          ((D.hWhiskerRight _).mapIso (R.mulIso (R.rep p.edge) (R.rep q.edge))).hom_inv_id)).trans
-        (Category.id_comp _))
-  refine hlhs.trans ?_
-  simp only [Iso.trans_hom] at hmerge ⊢
-  rw [Iso.hom_inv_id_assoc, ← Category.assoc (D.hCompIso (R.repIso (p.edge.comp q.edge)) _).hom,
-    hmerge, Category.assoc, Iso.hom_inv_id_assoc, hwhisk]
-  exact (Iso.trans_hom _ _).symm
+  refine (congrArg (D.hCompIso _ _ ≪≫ ·) (Iso.trans_assoc _ _ _).symm).trans ?_
+  refine (Iso.trans_assoc _ _ _).symm.trans (congrArg (· ≪≫ R.rightReductionIso _ _ _) ?_)
+  have hpref :
+      D.hCompIso (R.repIso (p.edge.comp q.edge)) (R.repIso r.edge) ≪≫
+          R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge) ≪≫
+          (R.mulIso (R.rep (p.edge.comp q.edge)) (R.rep r.edge)).symm ≪≫
+          D.hCompIso ((D.singletonFunctor a c).mapIso (R.repCompIso p q))
+            (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d)) ≪≫
+          (D.hCompIso (R.mulIso (R.rep p.edge) (R.rep q.edge))
+            (Iso.refl (⟨(R.rep r.edge).toPath⟩ : D.HorizontalGlobular c d))).symm =
+        D.hCompIso (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)) (R.repIso r.edge) := by
+    have hmerge := congrArg Iso.hom
+      (R.repIso_hCompIso_singletonFunctor_repCompIso_left p q (R.repIso r.edge))
+    apply Iso.ext
+    simp only [Iso.trans_hom, Iso.symm_hom, Iso.hom_inv_id_assoc] at hmerge ⊢
+    rw [← Category.assoc, hmerge]
+    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  exact hpref
 
 private theorem singletonFunctor_mapIso_assoc_rhs {a b c d : O} (p : D.HorizontalGlobular a b)
     (q : D.HorizontalGlobular b c) (r : D.HorizontalGlobular c d) :
@@ -528,22 +502,7 @@ private theorem repCompIso_assoc_rhs {a b c d : O} (p : D.HorizontalGlobular a b
       eqToIso (HorizontalGlobular.ext (Quiver.Path.comp_assoc p.edge q.edge r.edge)) ≪≫
         D.hCompIso (R.repIso p.edge) (D.hCompIso (R.repIso q.edge) (R.repIso r.edge)) ≪≫
           R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge) := by
-  refine Eq.trans (congrArg (R.repIso _ ≪≫ ·) (R.singletonFunctor_mapIso_assoc_rhs p q r)) ?_
-  rw [R.repIso_congr (Quiver.Path.comp_assoc p.edge q.edge r.edge)]
-  refine (Iso.trans_assoc _ _ _).trans (congrArg (eqToIso _ ≪≫ ·) ?_)
-  have hcancel :
-      (R.repIso (p.edge.comp (q.edge.comp r.edge)) ≪≫
-          eqToIso (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a d)
-            (congrArg R.rep (Quiver.Path.comp_assoc p.edge q.edge r.edge)))).symm) ≪≫
-        eqToIso (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a d)
-          (congrArg R.rep (Quiver.Path.comp_assoc p.edge q.edge r.edge)))) =
-        R.repIso (p.edge.comp (q.edge.comp r.edge)) := by
-    refine (Iso.trans_assoc _ _ _).trans ?_
-    exact (congrArg (fun x ↦ R.repIso (p.edge.comp (q.edge.comp r.edge)) ≪≫ x)
-      ((eqToIso_trans _ _).trans (eqToIso_refl _))).trans (Iso.trans_refl _)
-  refine Eq.trans (Iso.trans_assoc _ _ _).symm ?_
-  refine Eq.trans (congrArg (· ≪≫ _) hcancel) ?_
-  suffices hrest :
+  have hmid :
       R.repIso (p.edge.comp (q.edge.comp r.edge)) ≪≫
           (D.singletonFunctor a d).mapIso (R.repCompIso p ⟨q.edge.comp r.edge⟩) ≪≫
           (R.mulIso (R.rep p.edge) (R.rep (q.edge.comp r.edge))).symm ≪≫
@@ -551,27 +510,35 @@ private theorem repCompIso_assoc_rhs {a b c d : O} (p : D.HorizontalGlobular a b
             ((D.singletonFunctor b d).mapIso (R.repCompIso q r)) ≪≫
           R.mulIso (R.rep p.edge) (R.mul (R.rep q.edge) (R.rep r.edge)) =
         D.hCompIso (R.repIso p.edge) (D.hCompIso (R.repIso q.edge) (R.repIso r.edge)) ≪≫
-          R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge) by
-    exact hrest
-  have hcomp := congrArg Iso.hom
-    (R.repIso_comp_trans_mapIso_repCompIso p ⟨q.edge.comp r.edge⟩)
-  have hmerge := congrArg Iso.hom
-    (R.repIso_hCompIso_singletonFunctor_repCompIso_right (R.repIso p.edge) q r)
-  have hrefl := congrArg Iso.hom
-    (D.hCompIso_refl_left (R.rep p.edge).toPath (R.mulIso (R.rep q.edge) (R.rep r.edge)))
-  apply Iso.ext
-  dsimp only [HorizontalGlobular.edge] at hcomp
-  simp only [Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom] at hcomp hmerge hrefl ⊢
-  rw [← Category.assoc (R.repIso _).hom, hcomp, Category.assoc,
-    Iso.hom_inv_id_assoc, ← Category.assoc (D.hCompIso _ _).hom, hmerge, Category.assoc, hrefl]
+          D.hCompIso (Iso.refl (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a b))
+            (R.mulIso (R.rep q.edge) (R.rep r.edge)) ≪≫
+          R.mulIso (R.rep p.edge) (R.mul (R.rep q.edge) (R.rep r.edge)) := by
+    have hcomp := congrArg Iso.hom
+      (R.repIso_comp_trans_mapIso_repCompIso p ⟨q.edge.comp r.edge⟩)
+    have hmerge := congrArg Iso.hom
+      (R.repIso_hCompIso_singletonFunctor_repCompIso_right (R.repIso p.edge) q r)
+    dsimp only [HorizontalGlobular.edge] at hcomp
+    apply Iso.ext
+    simp only [Iso.trans_hom, Iso.symm_hom] at hcomp hmerge ⊢
+    rw [← Category.assoc, hcomp]
+    simp only [Category.assoc, Iso.hom_inv_id_assoc]
+    rw [← Category.assoc, hmerge, Category.assoc]
   have hright :
-      (D.hCompIso (R.repIso p.edge) (D.hCompIso (R.repIso q.edge) (R.repIso r.edge)) ≪≫
-          R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge)).hom =
-        (D.hCompIso (R.repIso p.edge) (D.hCompIso (R.repIso q.edge) (R.repIso r.edge))).hom ≫
-          (D.hWhiskerLeft (R.rep p.edge).toPath).map (R.mulIso (R.rep q.edge) (R.rep r.edge)).hom ≫
-          (R.mulIso (R.rep p.edge) (R.mul (R.rep q.edge) (R.rep r.edge))).hom :=
-    (Iso.trans_hom _ _).trans (congrArg (_ ≫ ·) (R.rightReductionIso_hom _ _ _))
-  exact hright.symm
+      D.hCompIso (Iso.refl (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a b))
+          (R.mulIso (R.rep q.edge) (R.rep r.edge)) ≪≫
+        R.mulIso (R.rep p.edge) (R.mul (R.rep q.edge) (R.rep r.edge)) =
+      R.rightReductionIso (R.rep p.edge) (R.rep q.edge) (R.rep r.edge) := by
+    apply Iso.ext
+    rw [Iso.trans_hom, D.hCompIso_refl_left, Functor.mapIso_hom, R.rightReductionIso_hom]
+    rfl
+  refine Eq.trans (congrArg (R.repIso _ ≪≫ ·) (R.singletonFunctor_mapIso_assoc_rhs p q r)) ?_
+  rw [R.repIso_congr (Quiver.Path.comp_assoc p.edge q.edge r.edge)]
+  refine (Iso.trans_assoc _ _ _).trans (congrArg (eqToIso _ ≪≫ ·) ?_)
+  refine (Iso.trans_assoc _ _ _).symm.trans ?_
+  refine Eq.trans (congrArg (· ≪≫ _) ((Iso.trans_assoc _ _ _).trans
+    ((congrArg (R.repIso _ ≪≫ ·) ((eqToIso_trans _ _).trans (eqToIso_refl _))).trans
+      (Iso.trans_refl _)))) ?_
+  exact hmid.trans (congrArg (D.hCompIso _ _ ≪≫ ·) hright)
 
 /-- Associativity of `repCompIso` identifies the two parenthesized comparisons of a
 triple path concatenation via the associator of the represented generator bicategory. -/

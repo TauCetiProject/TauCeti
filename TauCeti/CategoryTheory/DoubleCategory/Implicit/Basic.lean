@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
 public import TauCeti.CategoryTheory.PathCategory.Basic
 
 /-!
@@ -138,6 +139,21 @@ theorem mulIso_hom_cell_congr_heq {a b c a' b' c' : O}
   cases hf
   cases hg
   rfl
+
+/-- Transporting `R.mulIso` along equal generators agrees with conjugating by the equality
+isomorphisms on the factors and their chosen composite. -/
+theorem mulIso_congr {a b c : O} {f f' : @Quiver.Hom O H a b} {g g' : @Quiver.Hom O H b c}
+    (hf : f = f') (hg : g = g') :
+    R.mulIso f g =
+      D.hCompIso (eqToIso (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a b) hf)))
+          (eqToIso (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H b c) hg))) ≪≫
+        R.mulIso f' g' ≪≫
+        eqToIso (HorizontalGlobular.ext
+          (congrArg (@Quiver.Hom.toPath O H a c) (congrArg₂ R.mul hf hg))).symm := by
+  subst hf
+  subst hg
+  exact ((Iso.refl_trans _).trans (Iso.trans_refl _)).symm.trans
+    (congrArg₂ (· ≪≫ ·) (D.hCompIso_eqToIso _ _).symm (congrArg (_ ≪≫ ·) (eqToIso_refl _).symm))
 
 /-- Fold a horizontal path `q = [f₁, …, fₙ]` into a generator, starting from the generator `x`:
 the left-associated chosen composite `(⋯((x ⋆ f₁) ⋆ f₂) ⋯) ⋆ fₙ`. Its body is exposed because

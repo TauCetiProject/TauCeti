@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
+public import TauCeti.CategoryTheory.DoubleCategory.Implicit.GeneratorFunctor
 
 /-!
 # Double functors preserving representations
@@ -14,6 +15,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 A represented implicit double functor preserves the chosen identity and binary composite
 of generators, together with their globular comparison isomorphisms. Preservation of the
 comparisons for arbitrary paths follows recursively; it is not additional structure.
+On globular hom-categories, horizontal preservation yields the natural isomorphism
+`repFunctorComparison` commuting with `repFunctor`.
 
 The horizontal preservation condition makes sense on its own, so it can also be used when
 only one direction has a representation. Applying it to the transposed functor supplies the
@@ -231,6 +234,85 @@ theorem map_repIso_inv {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
         (R₂.repIso (F.hMap p)).inv := by
   have h := congrArg Iso.inv (hF.map_repIso p)
   simpa only [Functor.mapIso_inv, Iso.trans_inv, eqToIso.inv] using h
+
+include hF in
+/-- The image of the inverse cell of `repIso` is heterogeneously equal to the inverse cell of
+`repIso` on the mapped path. -/
+theorem map_repIso_inv_cell_heq {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
+    F.toStrictDoubleFunctor.map (R₁.repIso p).inv.cell ≍
+      (R₂.repIso (F.hMap p)).inv.cell := by
+  have h := congrArg (fun g ↦ g.cell) (hF.map_repIso_inv p)
+  rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
+    HorizontalGlobular.eqToHom_comp_cell] at h
+  exact (Cell.cast_heq _ _ _ _ _).symm.trans ((heq_of_eq h).trans (Cell.cast_heq _ _ _ _ _))
+
+include hF in
+private theorem repFunctorComparison_naturality {a b : O₁}
+    {p q : D₁.HorizontalGlobular a b} (α : p ⟶ q) :
+    ((R₁.repFunctor a b ⋙ F.horizontalGeneratorFunctor a b).map α) ≫
+        (@eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
+          (hF.map_rep q.edge)) =
+      (@eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
+          (hF.map_rep p.edge)) ≫
+        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b ⋙
+          R₂.repFunctor (F.obj a) (F.obj b)).map α) := by
+  have hmid :
+      F.toStrictDoubleFunctor.map α.cell ≍
+        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α).cell := by
+    rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
+    exact (Cell.cast_heq _ _ _ _ _).symm
+  have hhom :
+      F.toStrictDoubleFunctor.map (R₁.repIso q.edge).hom.cell ≍
+        (R₂.repIso (F.hMap q.edge)).hom.cell :=
+    (heq_of_eq (hF.map_repIso_hom q.edge)).trans (Cell.cast_heq _ _ _ _ _)
+  have hcomp :
+      F.toStrictDoubleFunctor.map ((R₁.repIso p.edge).inv ≫ α ≫ (R₁.repIso q.edge).hom).cell ≍
+        ((R₂.repIso (F.hMap p.edge)).inv ≫
+          (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
+            (R₂.repIso (F.hMap q.edge)).hom).cell := by
+    refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
+      (by simp [hF.map_rep]) rfl (by simp [hF.map_rep]) (hF.map_repIso_inv_cell_heq p.edge) ?_
+    refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
+      rfl rfl (by simp [hF.map_rep]) hmid hhom
+  have hcompR : ∀ {x y z : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
+      (f : x ⟶ y) (h : y = z), (f ≫ eqToHom h).hom.cell ≍ f.hom.cell := by
+    rintro x y z f rfl; simp
+  have hcompL : ∀ {x y z : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
+      (h : x = y) (f : y ⟶ z), (eqToHom h ≫ f).hom.cell ≍ f.hom.cell := by
+    rintro x y z rfl f; simp
+  apply InducedCategory.hom_ext
+  apply HorizontalGlobular.hom_ext
+  refine eq_of_heq ((hcompR _ _).trans (HEq.trans ?_ (hcompL _ _).symm))
+  dsimp only [Functor.comp_map]
+  rw [F.horizontalGeneratorFunctor_map_hom_cell, R₁.repFunctor_map_hom α,
+    R₂.repFunctor_map_hom ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)]
+  exact (Cell.cast_heq _ _ _ _ _).trans hcomp
+
+include hF in
+/-- A functor preserving a horizontal representation commutes with the recursive path
+reduction functor via the equality of mapped representing generators. -/
+def repFunctorComparison (a b : O₁) :
+    R₁.repFunctor a b ⋙ F.horizontalGeneratorFunctor a b ≅
+      F.toStrictDoubleFunctor.horizontalGlobularFunctor a b ⋙
+        R₂.repFunctor (F.obj a) (F.obj b) :=
+  NatIso.ofComponents
+    (fun p ↦ @eqToIso (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
+      (hF.map_rep p.edge))
+    (fun α ↦ hF.repFunctorComparison_naturality α)
+
+@[simp]
+theorem repFunctorComparison_hom_app (a b : O₁) (p : D₁.HorizontalGlobular a b) :
+    (hF.repFunctorComparison a b).hom.app p =
+      @eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
+        (hF.map_rep p.edge) :=
+  (rfl)
+
+@[simp]
+theorem repFunctorComparison_inv_app (a b : O₁) (p : D₁.HorizontalGlobular a b) :
+    (hF.repFunctorComparison a b).inv.app p =
+      @eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
+        (hF.map_rep p.edge).symm :=
+  (rfl)
 
 /-- The identity implicit double functor preserves every horizontal representation. -/
 protected theorem id (R : D₁.HorizontalRepresentation) :

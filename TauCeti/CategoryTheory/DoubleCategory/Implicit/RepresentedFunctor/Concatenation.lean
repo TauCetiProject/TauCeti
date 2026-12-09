@@ -13,9 +13,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Representation.Concatenation
 # Preservation of path-concatenation comparisons
 
 An implicit double functor preserving chosen horizontal nullary and binary generator composites
-together with their comparisons commutes with the recursive path reduction functor `repFunctor`
-via a canonical natural isomorphism `repFunctorComparison`, and preserves the recursive
-concatenation comparisons `repCompIso` up to boundary transports.
+together with their comparisons preserves the recursive concatenation comparisons `repCompIso`
+up to boundary transports.
 
 Applying the horizontal results to the transposed represented functor supplies the vertical
 preservation law `map_vertical_repCompIso`.
@@ -46,83 +45,6 @@ namespace PreservesHorizontalRepresentation
 variable {F : ImplicitDoubleFunctor D₁ D₂}
   {R₁ : D₁.HorizontalRepresentation} {R₂ : D₂.HorizontalRepresentation}
   (hF : F.PreservesHorizontalRepresentation R₁ R₂)
-
-include hF in
-private theorem map_repIso_inv_cell_heq {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
-    F.toStrictDoubleFunctor.map (R₁.repIso p).inv.cell ≍
-      (R₂.repIso (F.hMap p)).inv.cell := by
-  have h := congrArg (fun g ↦ g.cell) (hF.map_repIso_inv p)
-  rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
-    HorizontalGlobular.eqToHom_comp_cell] at h
-  exact (Cell.cast_heq _ _ _ _ _).symm.trans ((heq_of_eq h).trans (Cell.cast_heq _ _ _ _ _))
-
-include hF in
-private theorem repFunctorComparison_naturality {a b : O₁}
-    {p q : D₁.HorizontalGlobular a b} (α : p ⟶ q) :
-    ((R₁.repFunctor a b ⋙ F.horizontalGeneratorFunctor a b).map α) ≫
-        (@eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
-          (hF.map_rep q.edge)) =
-      (@eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
-          (hF.map_rep p.edge)) ≫
-        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b ⋙
-          R₂.repFunctor (F.obj a) (F.obj b)).map α) := by
-  have hmid :
-      F.toStrictDoubleFunctor.map α.cell ≍
-        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α).cell := by
-    rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
-    exact (Cell.cast_heq _ _ _ _ _).symm
-  have hhom :
-      F.toStrictDoubleFunctor.map (R₁.repIso q.edge).hom.cell ≍
-        (R₂.repIso (F.hMap q.edge)).hom.cell :=
-    (heq_of_eq (hF.map_repIso_hom q.edge)).trans (Cell.cast_heq _ _ _ _ _)
-  have hcomp :
-      F.toStrictDoubleFunctor.map ((R₁.repIso p.edge).inv ≫ α ≫ (R₁.repIso q.edge).hom).cell ≍
-        ((R₂.repIso (F.hMap p.edge)).inv ≫
-          (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
-            (R₂.repIso (F.hMap q.edge)).hom).cell := by
-    refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
-      (by simp [hF.map_rep]) rfl (by simp [hF.map_rep]) (hF.map_repIso_inv_cell_heq p.edge) ?_
-    refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
-      rfl rfl (by simp [hF.map_rep]) hmid hhom
-  have hcompR : ∀ {x y z : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
-      (f : x ⟶ y) (h : y = z), (f ≫ eqToHom h).hom.cell ≍ f.hom.cell := by
-    rintro x y z f rfl; simp
-  have hcompL : ∀ {x y z : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
-      (h : x = y) (f : y ⟶ z), (eqToHom h ≫ f).hom.cell ≍ f.hom.cell := by
-    rintro x y z rfl f; simp
-  apply InducedCategory.hom_ext
-  apply HorizontalGlobular.hom_ext
-  refine eq_of_heq ((hcompR _ _).trans (HEq.trans ?_ (hcompL _ _).symm))
-  dsimp only [Functor.comp_map]
-  rw [F.horizontalGeneratorFunctor_map_hom_cell, R₁.repFunctor_map_hom α,
-    R₂.repFunctor_map_hom ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)]
-  exact (Cell.cast_heq _ _ _ _ _).trans hcomp
-
-include hF in
-/-- A functor preserving a horizontal representation commutes with the recursive path
-reduction functor via the equality of mapped representing generators. -/
-def repFunctorComparison (a b : O₁) :
-    R₁.repFunctor a b ⋙ F.horizontalGeneratorFunctor a b ≅
-      F.toStrictDoubleFunctor.horizontalGlobularFunctor a b ⋙
-        R₂.repFunctor (F.obj a) (F.obj b) :=
-  NatIso.ofComponents
-    (fun p ↦ @eqToIso (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
-      (hF.map_rep p.edge))
-    (fun α ↦ hF.repFunctorComparison_naturality α)
-
-@[simp]
-theorem repFunctorComparison_hom_app (a b : O₁) (p : D₁.HorizontalGlobular a b) :
-    (hF.repFunctorComparison a b).hom.app p =
-      @eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
-        (hF.map_rep p.edge) :=
-  (rfl)
-
-@[simp]
-theorem repFunctorComparison_inv_app (a b : O₁) (p : D₁.HorizontalGlobular a b) :
-    (hF.repFunctorComparison a b).inv.app p =
-      @eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
-        (hF.map_rep p.edge).symm :=
-  (rfl)
 
 include hF in
 private theorem map_repCompIso_hom_cell_heq {a b c : O₁} (p : D₁.HorizontalGlobular a b)
