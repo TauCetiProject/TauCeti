@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.UpperBound
-public import TauCeti.AlgebraicGeometry.Cluster.FiniteLaurentFamily
+public import TauCeti.AlgebraicGeometry.Modules.CoherentHartogs.Intersection
+import TauCeti.RingTheory.Localization.Away.AdjoinInv
 import TauCeti.RingTheory.Localization.Normal
 import TauCeti.RingTheory.SerreCondition.Normal
 import Mathlib.Algebra.MvPolynomial.Division
 
 /-!
-# The Starfish lemma and classical algebra realizations
+# The Starfish lemma
 
 Let `R` be a Noetherian domain with fraction field `F`, `C ⊆ R` a coefficient subsemiring, and
 `s` a realized cluster seed at unit parameter in `F` whose initial mutable coordinates `x_i` and
@@ -72,15 +73,8 @@ theorem chartAlgebra_le_adjoin_inv (s : Seed c row (1 : Cˣ) F)
     rw [← hx i]
     exact Subalgebra.algebraMap_mem (Algebra.adjoin R {(algebraMap R F a)⁻¹}) (x i)
   · intro k
-    obtain ⟨b, hb⟩ := ha k
-    have hxk : (s.chart.monomial (Finsupp.single (row k) 1) : F) ≠ 0 := Units.ne_zero _
-    have hinv : (((s.chart.monomial (Finsupp.single (row k) 1))⁻¹ : Fˣ) : F) =
-        algebraMap R F b * (algebraMap R F a)⁻¹ := by
-      apply mul_left_cancel₀ hxk
-      rw [Units.mul_inv, ← mul_assoc, ← hx (row k), ← map_mul, ← hb, mul_inv_cancel₀ ha0]
-    rw [hinv]
-    exact Subalgebra.mul_mem (Algebra.adjoin R {(algebraMap R F a)⁻¹})
-      (Subalgebra.algebraMap_mem _ b) (Algebra.subset_adjoin (Set.mem_singleton _))
+    rw [Units.val_inv_eq_inv_val, ← hx (row k)]
+    exact inv_algebraMap_mem_adjoin_inv_of_dvd ha0 (ha k)
   · intro j hj
     obtain ⟨u, hu⟩ := hS j hj
     have hinv : (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Fˣ) : F) =
@@ -172,15 +166,17 @@ theorem compl_starfishOpen_eq_zeroLocus (row : K ↪ I) (x : I → R) (x' : K �
   simp only [Set.mem_union, Set.mem_iUnion, PrimeSpectrum.mem_zeroLocus, Set.insert_subset_iff,
     Set.singleton_subset_iff, SetLike.mem_coe, exists_prop]
 
-private lemma starfishOpen_eq_iSup_option (row : K ↪ I) (x : I → R) (x' : K → R) :
-    let a : Option {k : K // x' k ≠ 0} → R := fun
-      | none => ∏ k : K, x (row k)
-      | some k => x' k.val * ∏ j ∈ Finset.univ.erase k.val, x (row j)
-    ⨆ t, PrimeSpectrum.basicOpen (a t) = starfishOpen row x x' := by
-  intro a
+/-- The mutable product of the initial chart or of an adjacent chart with nonzero replacement. -/
+private def starfishProduct (row : K ↪ I) (x : I → R) (x' : K → R) :
+    Option {k : K // x' k ≠ 0} → R
+  | none => ∏ k : K, x (row k)
+  | some k => x' k.val * ∏ j ∈ Finset.univ.erase k.val, x (row j)
+
+private lemma iSup_basicOpen_starfishProduct (row : K ↪ I) (x : I → R) (x' : K → R) :
+    ⨆ t, PrimeSpectrum.basicOpen (starfishProduct row x x' t) = starfishOpen row x x' := by
   ext p
   simp only [SetLike.mem_coe, TopologicalSpace.Opens.mem_iSup, mem_starfishOpen_iff,
-    PrimeSpectrum.mem_basicOpen, Option.exists]
+    PrimeSpectrum.mem_basicOpen, Option.exists, starfishProduct]
   constructor
   · rintro (h0 | ⟨⟨k, _⟩, hk⟩)
     · exact Or.inl h0
@@ -255,26 +251,24 @@ theorem upperBound_le_of_two_le_depth [Fintype K] [DecidableEq K]
     (IsFractionRing.isDomain_iff_isField (R := R) (K := F)).mpr (Field.toIsField F)
   have hfx : ∀ i, algebraMap R F (x i) ≠ 0 := fun i ↦ hx i ▸ Units.ne_zero _
   have hx_ne : ∀ i, x i ≠ 0 := fun i h0 ↦ hfx i (by simp [h0])
-  let a : Option {k : K // x' k ≠ 0} → R := fun
-    | none => ∏ k : K, x (row k)
-    | some k => x' k.val * ∏ j ∈ Finset.univ.erase k.val, x (row j)
-  have ha : ∀ t, a t ≠ 0 := by
+  have ha : ∀ t, starfishProduct row x x' t ≠ 0 := by
     rintro (_ | ⟨k, hk⟩)
     · exact Finset.prod_ne_zero_iff.mpr fun k _ ↦ hx_ne (row k)
     · exact mul_ne_zero hk (Finset.prod_ne_zero_iff.mpr fun j _ ↦ hx_ne (row j))
-  have haF : ∀ t, algebraMap R F (a t) ≠ 0 := fun t ↦
+  have haF : ∀ t, algebraMap R F (starfishProduct row x x' t) ≠ 0 := fun t ↦
     (map_ne_zero_iff _ (IsFractionRing.injective R F)).mpr (ha t)
-  have hint := TauCeti.iInf_adjoin_inv_eq_range_of_two_le_depth (F := F) a ha fun p hp ↦
-    hdepth p ((starfishOpen_eq_iSup_option row x x') ▸ hp)
+  have hint := TauCeti.iInf_adjoin_inv_eq_range_of_two_le_depth (F := F)
+    (starfishProduct row x x') ha fun p hp ↦
+    hdepth p ((iSup_basicOpen_starfishProduct row x x') ▸ hp)
   have hle : ∀ t, s.upperBound S ≤
-      (Algebra.adjoin R {(algebraMap R F (a t))⁻¹}).restrictScalars C := by
+      (Algebra.adjoin R {(algebraMap R F (starfishProduct row x x' t))⁻¹}).restrictScalars C := by
     rintro (_ | ⟨k, hk⟩)
     · exact (s.upperBound_le_chartAlgebra S).trans
         (s.chartAlgebra_le_adjoin_inv S x hx hS (haF none)
           fun k ↦ Finset.dvd_prod_of_mem _ (Finset.mem_univ k))
     · exact adjacent_chartAlgebra_le_adjoin_inv s S x x' hx hx' hS k hk (haF (some ⟨k, hk⟩))
   intro z hz
-  have hmem : z ∈ ⨅ t, Algebra.adjoin R {(algebraMap R F (a t))⁻¹} :=
+  have hmem : z ∈ ⨅ t, Algebra.adjoin R {(algebraMap R F (starfishProduct row x x' t))⁻¹} :=
     Algebra.mem_iInf.mpr fun t ↦ hle t hz
   rw [hint] at hmem
   simpa only [AlgHom.mem_range, Algebra.ofId_apply, IsScalarTower.coe_toAlgHom'] using hmem
@@ -306,7 +300,7 @@ theorem upperBound_le_of_starfish [DecidableEq K]
     refine Or.inl ?_
     simpa [PrimeSpectrum.asIdeal_bot] using Finset.prod_ne_zero_iff.mpr fun k _ ↦ hx_ne (row k)
   refine s.upperBound_le_of_two_le_depth S x x' hx hx' hS
-    (TauCeti.two_le_depth_of_satisfiesSerreS_two_of_forall_height_eq_one hS₂ _ hbot
+    (hS₂.two_le_depth_of_forall_height_eq_one _ hbot
       fun p hp hp1 ↦ ?_)
   by_contra hnot
   obtain ⟨hpair, hexch⟩ := hcover p hp hp1
@@ -334,121 +328,6 @@ theorem upperBound_le_of_starfish_of_isIntegrallyClosed [DecidableEq K]
   exact s.upperBound_le_of_starfish S hS₂ x x' hx hx' hS hcover
 
 end Starfish
-
-section Realization
-
-variable {𝕂 C R B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring C] [CommRing R]
-  [Semiring B] [Algebra C R] [Algebra C B] [Algebra R B] [IsScalarTower C R B]
-  [Fintype I] [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 C} {row : K ↪ I}
-  {u : Cˣ}
-
-/-- Restricting the ambient inclusion `R → B` when `s.upperBound S ≤ range (R → B)` gives an
-injective `C`-algebra homomorphism `s.upperBound S →ₐ[C] R`. -/
-noncomputable def upperBoundToRing (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hinj : Function.Injective (algebraMap R B))
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom C R B).range) :
-    s.upperBound S →ₐ[C] R :=
-  ((AlgEquiv.ofInjective (IsScalarTower.toAlgHom C R B) hinj).symm.toAlgHom).comp
-    (Subalgebra.inclusion hle)
-
-/-- Applying `algebraMap R B` after `upperBoundToRing` recovers the subtype inclusion into `B`. -/
-@[simp]
-theorem algebraMap_upperBoundToRing (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hinj : Function.Injective (algebraMap R B))
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom C R B).range)
-    (z : s.upperBound S) :
-    algebraMap R B (s.upperBoundToRing S hinj hle z) = z :=
-  congrArg Subtype.val <|
-    AlgEquiv.apply_symm_apply (AlgEquiv.ofInjective (IsScalarTower.toAlgHom C R B) hinj)
-      ⟨z, hle z.property⟩
-
-/-- `upperBoundToRing` is injective. -/
-theorem upperBoundToRing_injective (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hinj : Function.Injective (algebraMap R B))
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom C R B).range) :
-    Function.Injective (s.upperBoundToRing S hinj hle) := by
-  intro x y hxy
-  apply Subtype.ext
-  have := congrArg (algebraMap R B) hxy
-  simpa only [algebraMap_upperBoundToRing] using this
-
-/-- On an initial coordinate `x_i ∈ R`, `upperBoundToRing` evaluates to `x_i`. -/
-theorem upperBoundToRing_coordinate (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hinj : Function.Injective (algebraMap R B))
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom C R B).range)
-    {i : I} {r : R} (hr : algebraMap R B r = (s.chart.monomial (Finsupp.single i 1) : B)) :
-    s.upperBoundToRing S hinj hle
-      ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.coordinate_mem_upperBound S i⟩ = r :=
-  hinj ((s.algebraMap_upperBoundToRing S hinj hle _).trans hr.symm)
-
-/-- If a `C`-algebra generating set of `R` lies in `s.upperBound S`, and `s.upperBound S ≤ R`,
-then `s.upperBound S` equals the image of `R` in `B`. -/
-theorem upperBound_eq_range_of_adjoin_eq_top (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom C R B).range)
-    {T : Set R} (hT : Algebra.adjoin C T = ⊤)
-    (hmem : ∀ r ∈ T, algebraMap R B r ∈ s.upperBound S) :
-    s.upperBound S = (IsScalarTower.toAlgHom C R B).range := by
-  refine le_antisymm hle ?_
-  rintro _ ⟨r, rfl⟩
-  have hr : r ∈ Algebra.adjoin C T := hT ▸ Algebra.mem_top
-  refine Algebra.adjoin_induction ?_ (fun c ↦ ?_) (fun _ _ _ _ ha hb ↦ ?_)
-    (fun _ _ _ _ ha hb ↦ ?_) hr
-  · exact fun x hx ↦ hmem x hx
-  · rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsScalarTower.coe_toAlgHom',
-      ← IsScalarTower.algebraMap_apply]
-    exact Subalgebra.algebraMap_mem (s.upperBound S) c
-  · simp only [map_add] at ha hb ⊢
-    exact Subalgebra.add_mem _ ha hb
-  · simp only [map_mul] at ha hb ⊢
-    exact Subalgebra.mul_mem _ ha hb
-
-/-- When `s.upperBound S ≤ R` and a `C`-algebra generating set of `R` lies in `s.upperBound S`,
-the upper bound is isomorphic to `R` as a `C`-algebra. -/
-noncomputable def upperBoundEquivOfAdjoinEqTop (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hinj : Function.Injective (algebraMap R B))
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom C R B).range)
-    {T : Set R} (hT : Algebra.adjoin C T = ⊤)
-    (hmem : ∀ r ∈ T, algebraMap R B r ∈ s.upperBound S) :
-    s.upperBound S ≃ₐ[C] R :=
-  AlgEquiv.ofBijective (s.upperBoundToRing S hinj hle)
-    ⟨s.upperBoundToRing_injective S hinj hle, fun r ↦ by
-      have hr : algebraMap R B r ∈ s.upperBound S :=
-        (s.upperBound_eq_range_of_adjoin_eq_top S hle hT hmem).symm ▸ ⟨r, rfl⟩
-      exact ⟨⟨algebraMap R B r, hr⟩, hinj (s.algebraMap_upperBoundToRing S hinj hle _)⟩⟩
-
-/-- Applying `upperBoundEquivOfAdjoinEqTop` agrees with `upperBoundToRing`. -/
-@[simp]
-theorem coe_upperBoundEquivOfAdjoinEqTop (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hinj : Function.Injective (algebraMap R B))
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom C R B).range)
-    {T : Set R} (hT : Algebra.adjoin C T = ⊤)
-    (hmem : ∀ r ∈ T, algebraMap R B r ∈ s.upperBound S) (z : s.upperBound S) :
-    s.upperBoundEquivOfAdjoinEqTop S hinj hle hT hmem z = s.upperBoundToRing S hinj hle z :=
-  (rfl)
-
-/-- The inverse of `upperBoundEquivOfAdjoinEqTop` sends `r ∈ R` to its image in `B`. -/
-@[simp]
-theorem coe_upperBoundEquivOfAdjoinEqTop_symm (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
-    (hinj : Function.Injective (algebraMap R B))
-    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom C R B).range)
-    {T : Set R} (hT : Algebra.adjoin C T = ⊤)
-    (hmem : ∀ r ∈ T, algebraMap R B r ∈ s.upperBound S) (r : R) :
-    ((s.upperBoundEquivOfAdjoinEqTop S hinj hle hT hmem).symm r : B) = algebraMap R B r := by
-  have h := s.algebraMap_upperBoundToRing S hinj hle
-    ((s.upperBoundEquivOfAdjoinEqTop S hinj hle hT hmem).symm r)
-  rw [← coe_upperBoundEquivOfAdjoinEqTop (hT := hT) (hmem := hmem),
-    AlgEquiv.apply_symm_apply] at h
-  exact h.symm
-
-end Realization
 
 section Examples
 

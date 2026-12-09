@@ -17,6 +17,9 @@ family this agrees with `Mutation.upperBound`. Thus three-chart inclusions in th
 identify the upper bound with the intersection of the charts along all mutation words
 and give Laurent membership of their coordinates.
 
+An inclusion of the upper bound in the image of an embedded algebra gives an injective
+realization map. The map is an isomorphism when the upper bound contains algebra generators.
+
 The initial and adjacent chart intersection follows Berenstein–Fomin–Zelevinsky,
 *Cluster algebras III: Upper bounds and double Bruhat cells*, Definition 1.1, and
 Berenstein–Zelevinsky, *Quantum cluster algebras*, §5. The word argument uses the
@@ -162,6 +165,118 @@ theorem upperBound_eq_mutation_upperBound {V : Type*} (seed : V → Seed c row u
   · refine le_upperBound_iff.mpr ⟨Mutation.upperBound_le _ _ _, fun k t ht ↦ ?_⟩
     rw [ht.eq (hμ k v)]
     exact Mutation.upperBound_le_mutation _ _ v k
+
+section Realization
+
+variable {A : Type*} [CommRing A] [Algebra R A] [Algebra A B] [IsScalarTower R A B]
+
+/-- Restricting the ambient inclusion `A → B` when `s.upperBound S ≤ range (A → B)` gives an
+injective `R`-algebra homomorphism `s.upperBound S →ₐ[R] A`. -/
+noncomputable def upperBoundToRing (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range) :
+    s.upperBound S →ₐ[R] A :=
+  ((AlgEquiv.ofInjective (IsScalarTower.toAlgHom R A B) hinj).symm.toAlgHom).comp
+    (Subalgebra.inclusion hle)
+
+/-- Applying `algebraMap A B` after `upperBoundToRing` recovers the subtype inclusion into `B`. -/
+@[simp]
+theorem algebraMap_upperBoundToRing (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    (z : s.upperBound S) :
+    algebraMap A B (s.upperBoundToRing S hinj hle z) = z :=
+  congrArg Subtype.val <|
+    AlgEquiv.apply_symm_apply (AlgEquiv.ofInjective (IsScalarTower.toAlgHom R A B) hinj)
+      ⟨z, hle z.property⟩
+
+/-- `upperBoundToRing` is injective. -/
+theorem upperBoundToRing_injective (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range) :
+    Function.Injective (s.upperBoundToRing S hinj hle) := by
+  intro x y hxy
+  apply Subtype.ext
+  have := congrArg (algebraMap A B) hxy
+  simpa only [algebraMap_upperBoundToRing] using this
+
+/-- On an initial coordinate `x_i ∈ A`, `upperBoundToRing` evaluates to `x_i`. -/
+theorem upperBoundToRing_coordinate (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {i : I} {r : A} (hr : algebraMap A B r = (s.chart.monomial (Finsupp.single i 1) : B)) :
+    s.upperBoundToRing S hinj hle
+      ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.coordinate_mem_upperBound S i⟩ = r :=
+  hinj ((s.algebraMap_upperBoundToRing S hinj hle _).trans hr.symm)
+
+/-- If an `R`-algebra generating set of `A` lies in `s.upperBound S`, and `s.upperBound S ≤ A`,
+then `s.upperBound S` equals the image of `A` in `B`. -/
+theorem upperBound_eq_range_of_adjoin_eq_top (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) :
+    s.upperBound S = (IsScalarTower.toAlgHom R A B).range := by
+  refine le_antisymm hle ?_
+  rintro _ ⟨r, rfl⟩
+  have hr : r ∈ Algebra.adjoin R T := hT ▸ Algebra.mem_top
+  refine Algebra.adjoin_induction ?_ (fun c ↦ ?_) (fun _ _ _ _ ha hb ↦ ?_)
+    (fun _ _ _ _ ha hb ↦ ?_) hr
+  · exact fun x hx ↦ hmem x hx
+  · rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsScalarTower.coe_toAlgHom',
+      ← IsScalarTower.algebraMap_apply]
+    exact Subalgebra.algebraMap_mem (s.upperBound S) c
+  · simp only [map_add] at ha hb ⊢
+    exact Subalgebra.add_mem _ ha hb
+  · simp only [map_mul] at ha hb ⊢
+    exact Subalgebra.mul_mem _ ha hb
+
+/-- When `s.upperBound S ≤ A` and an `R`-algebra generating set of `A` lies in `s.upperBound S`,
+the upper bound is isomorphic to `A` as an `R`-algebra. -/
+noncomputable def upperBoundEquivOfAdjoinEqTop (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) :
+    s.upperBound S ≃ₐ[R] A :=
+  AlgEquiv.ofBijective (s.upperBoundToRing S hinj hle)
+    ⟨s.upperBoundToRing_injective S hinj hle, fun r ↦ by
+      have hr : algebraMap A B r ∈ s.upperBound S :=
+        (s.upperBound_eq_range_of_adjoin_eq_top S hle hT hmem).symm ▸ ⟨r, rfl⟩
+      exact ⟨⟨algebraMap A B r, hr⟩, hinj (s.algebraMap_upperBoundToRing S hinj hle _)⟩⟩
+
+/-- Applying `upperBoundEquivOfAdjoinEqTop` agrees with `upperBoundToRing`. -/
+@[simp]
+theorem upperBoundEquivOfAdjoinEqTop_apply (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) (z : s.upperBound S) :
+    s.upperBoundEquivOfAdjoinEqTop S hinj hle hT hmem z = s.upperBoundToRing S hinj hle z :=
+  (rfl)
+
+/-- The inverse of `upperBoundEquivOfAdjoinEqTop` sends `r ∈ A` to its image in `B`. -/
+@[simp]
+theorem coe_upperBoundEquivOfAdjoinEqTop_symm_apply (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) (r : A) :
+    ((s.upperBoundEquivOfAdjoinEqTop S hinj hle hT hmem).symm r : B) = algebraMap A B r := by
+  have h := s.algebraMap_upperBoundToRing S hinj hle
+    ((s.upperBoundEquivOfAdjoinEqTop S hinj hle hT hmem).symm r)
+  rw [← upperBoundEquivOfAdjoinEqTop_apply (hT := hT) (hmem := hmem),
+    AlgEquiv.apply_symm_apply] at h
+  exact h.symm
+
+end Realization
 
 section Total
 
