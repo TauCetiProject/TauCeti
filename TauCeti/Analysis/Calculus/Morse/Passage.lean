@@ -197,8 +197,8 @@ theorem norm_fst_le_and_norm_snd_le_splitQuadraticFlow {T s : ℝ} (hz : ‖z.fs
 
 /-- For a time `|s| ≤ log 2`, the flow keeps a point of the box `‖x‖ ≤ ε, ‖y‖ ≤ ε` in the box of
 radius `2 ε`. -/
-theorem norm_splitQuadraticFlow_le_two_mul (hz₁ : ‖z.fst‖ ≤ ε) (hz₂ : ‖z.snd‖ ≤ ε) {s : ℝ}
-    (hs : |s| ≤ Real.log 2) :
+theorem norm_fst_le_and_norm_snd_le_splitQuadraticFlow_of_abs_le (hz₁ : ‖z.fst‖ ≤ ε)
+    (hz₂ : ‖z.snd‖ ≤ ε) {s : ℝ} (hs : |s| ≤ Real.log 2) :
     ‖(splitQuadraticFlow s z).fst‖ ≤ 2 * ε ∧ ‖(splitQuadraticFlow s z).snd‖ ≤ 2 * ε := by
   have h2 : ∀ u, |u| ≤ Real.log 2 → Real.exp u ≤ 2 := fun u hu ↦
     (Real.exp_le_exp.2 ((le_abs_self u).trans hu)).trans_eq (Real.exp_log two_pos)

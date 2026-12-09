@@ -117,7 +117,7 @@ theorem flow_toChart_symm_splitCoord_symm_of_abs_le (hX : IsAdaptedPseudoGradien
     hX.flow s (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm a))) =
       φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (splitQuadraticFlow s a))) :=
   hX.flow_toChart_symm_splitCoord_symm φ hφ hε₂ fun s' hs' ↦
-    norm_splitQuadraticFlow_le_two_mul ha₁ ha₂ <| by
+    norm_fst_le_and_norm_snd_le_splitQuadraticFlow_of_abs_le ha₁ ha₂ <| by
       simpa using (abs_sub_left_of_mem_uIcc hs').trans (by simpa using hs)
 
 /-- **Passage through a Morse box.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart
