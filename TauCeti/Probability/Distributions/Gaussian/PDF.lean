@@ -102,22 +102,36 @@ theorem sqrt_gaussianPDFReal_mul_gaussianPDFReal (a b : ℝ) (v w : ℝ≥0) (x 
   · simp
   rcases eq_or_ne w 0 with rfl | hw
   · simp
-  have hs2 : √((v : ℝ) * w) ^ 2 = v * w := Real.sq_sqrt (by positivity)
   rw [Real.sqrt_eq_iff_eq_sq (mul_nonneg (gaussianPDFReal_nonneg _ _ _)
     (gaussianPDFReal_nonneg _ _ _)) (mul_nonneg (by positivity) (gaussianPDFReal_nonneg _ _ _)),
     gaussianPDFReal, gaussianPDFReal, gaussianPDFReal]
   push_cast
-  -- Square the right side, and combine the normalizing constants and the exponentials of each side.
-  rw [mul_pow, mul_pow, mul_pow, inv_pow, Real.sq_sqrt (by positivity),
-    Real.sq_sqrt (by positivity), ← Real.exp_natCast_mul, ← Real.exp_natCast_mul,
-    mul_mul_mul_comm, ← Real.exp_add, ← mul_inv, ← Real.sqrt_mul (by positivity),
-    show 2 * π * v * (2 * π * w) = (2 * π * √((v : ℝ) * w)) ^ 2 by rw [mul_pow, hs2]; ring,
-    Real.sqrt_sq (by positivity), mul_mul_mul_comm, ← Real.exp_add]
-  congr 1
-  · field_simp
+  have hV : 0 < (v : ℝ) := by positivity
+  have hW : 0 < (w : ℝ) := by positivity
+  set V : ℝ := (v : ℝ)
+  set W : ℝ := (w : ℝ)
+  set U : ℝ := 2 * V * W / (V + W)
+  set c : ℝ := (W * a + V * b) / (V + W)
+  -- The normalizing constants match.
+  have hconst : (√(2 * π * V))⁻¹ * (√(2 * π * W))⁻¹ =
+      (√(2 * √(V * W) / (V + W)) * (√(2 * π * U))⁻¹) ^ 2 := by
+    have hs2 : √(V * W) ^ 2 = V * W := Real.sq_sqrt (by positivity)
+    rw [mul_pow, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), ← mul_inv,
+      ← Real.sqrt_mul (by positivity),
+      show 2 * π * V * (2 * π * W) = (2 * π * √(V * W)) ^ 2 by rw [mul_pow, hs2]; ring,
+      Real.sqrt_sq (by positivity)]
+    simp only [U]
+    field_simp
     rw [hs2]
-  · congr 1
+  -- The exponents match after completing the square.
+  have hexp : rexp (-(x - a) ^ 2 / (2 * V)) * rexp (-(x - b) ^ 2 / (2 * W)) =
+      (rexp (-(a - b) ^ 2 / (4 * (V + W))) * rexp (-(x - c) ^ 2 / (2 * U))) ^ 2 := by
+    rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_natCast_mul]
+    congr 1
+    simp only [U, c]
     field_simp
     ring
+  linear_combination rexp (-(x - a) ^ 2 / (2 * V)) * rexp (-(x - b) ^ 2 / (2 * W)) * hconst +
+    (√(2 * √(V * W) / (V + W)) * (√(2 * π * U))⁻¹) ^ 2 * hexp
 
 end TauCeti.Probability
