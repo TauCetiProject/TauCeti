@@ -43,7 +43,9 @@ commutes with it; this is the reduction map used to define congruence level subg
 
 * `TauCeti.GSp l R`: the symplectic similitude group, as a subgroup of `GL (l ⊕ l) R`.
 * `TauCeti.GSp.multiplier`: the similitude multiplier `GSp l R →* Rˣ`, for nonempty `l`.
-* `TauCeti.GSp.siegelCocharacter`: the cocharacter `c ↦ diag(1, c)`, a section of the multiplier.
+* `TauCeti.GSp.siegelCocharacter`: the cocharacter `c ↦ diag(1, c)`, a section of the multiplier;
+  `TauCeti.GSp.siegelCocharacterFin` is the same cocharacter in `Fin (m + m)` coordinates, scaling
+  `TauCeti.JFin` by `c` (`TauCeti.GSp.siegelCocharacterFin_mul_JFin_mul_transpose`).
 * `TauCeti.GSp.map`: the morphism induced by a ring morphism of value rings.
 * `TauCeti.GSp.ofSymplecticGroup`: Mathlib's symplectic group, read into the similitude group.
 
@@ -413,6 +415,53 @@ theorem multiplier_eq_det (M : GSp l R) :
   exact (Matrix.transpose_mul_J_mul_eq_smul_iff.1 (transpose_mul_J_mul M)).symm
 
 end GenusOne
+
+/-! ### The `Fin`-indexed presentation
+
+The coordinate ring of `GLₙ` is indexed by `Fin n`, so the symplectic similitude group scheme
+cuts its points out of `GL (Fin (m + m)) R`, with the alternating form `TauCeti.JFin`. This
+section transports the Siegel cocharacter there along `finSumFinEquiv`. -/
+
+section FinIndex
+
+variable (m : ℕ)
+
+/-- **The Siegel cocharacter in `Fin (m + m)` coordinates**: `TauCeti.GSp.siegelCocharacter`,
+`c ↦ diag(1, c)` with blocks `1` and `c • 1`, reindexed along `finSumFinEquiv` as `TauCeti.JFin`
+is. Its matrix is `diag(1, …, 1, c, …, c)`, with `m` entries `1` followed by `m` entries `c`. -/
+def siegelCocharacterFin : Rˣ →* GL (Fin (m + m)) R :=
+  (Equiv.reindexGL finSumFinEquiv R).toMonoidHom.comp
+    ((GSp (Fin m) R).subtype.comp (siegelCocharacter (Fin m) R))
+
+variable {m}
+
+/-- The matrix of the Siegel cocharacter is the reindexed block matrix `diag(1, c • 1)`. -/
+@[simp]
+theorem coe_siegelCocharacterFin (c : Rˣ) :
+    (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R) =
+      (fromBlocks 1 0 0 ((c : R) • 1)).submatrix finSumFinEquiv.symm finSumFinEquiv.symm := by
+  simp only [siegelCocharacterFin, MonoidHom.coe_comp, Function.comp_apply,
+    MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype, Equiv.coe_reindexGL, coe_siegelCocharacter]
+
+/-- **The Siegel cocharacter scales `Jₘ` by `c`**: `μ(c) Jₘ μ(c)ᵀ = c Jₘ`. -/
+theorem siegelCocharacterFin_mul_JFin_mul_transpose (c : Rˣ) :
+    (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R) * JFin m R *
+        (siegelCocharacterFin m c : Matrix (Fin (m + m)) (Fin (m + m)) R)ᵀ =
+      (c : R) • JFin m R := by
+  rw [coe_siegelCocharacterFin, JFin_eq_submatrix, transpose_submatrix, submatrix_mul_equiv,
+    submatrix_mul_equiv, fromBlocks_one_smul_one_mul_J_mul_transpose]
+  -- `(c • X).submatrix e e` is `c • X.submatrix e e`.
+  exact congrFun (congrFun (submatrix_smul (c : R) (J (Fin m) R)) _) _
+
+/-- The Siegel cocharacter in `Fin (m + m)` coordinates commutes with change of value ring. -/
+@[simp]
+theorem map_siegelCocharacterFin {S : Type*} [CommRing S] (f : R →+* S) (c : Rˣ) :
+    Matrix.GeneralLinearGroup.map f (siegelCocharacterFin m c) =
+      siegelCocharacterFin m (Units.map (f : R →* S) c) := by
+  simp only [siegelCocharacterFin, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    Equiv.map_reindexGL, Subgroup.coe_subtype, ← coe_map, map_siegelCocharacter]
+
+end FinIndex
 
 end GSp
 

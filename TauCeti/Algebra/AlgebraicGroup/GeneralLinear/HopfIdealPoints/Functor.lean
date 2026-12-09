@@ -211,7 +211,8 @@ theorem hopfIdealPointsSubgroupMulEquiv_comp {A B : Type w} [CommRing A] [Algebr
         (hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of R A) (WithConv.toConv f)) := by
   have h := congrArg Subtype.val
     (hopfIdealPointsSubgroupMulEquiv_mapPoints n I (CommAlgCat.ofHom φ) (WithConv.toConv f))
-  rw [HopfAlgebra.mapPoints_apply, coe_mapHopfIdealPointsSubgroup] at h
+  rw [HopfAlgebra.mapPoints_apply, CommAlgCat.hom_ofHom, WithConv.ofConv_toConv,
+    coe_mapHopfIdealPointsSubgroup] at h
   exact h
 
 /-- Algebra homomorphisms out of the quotient coordinate Hopf algebra are determined by their
