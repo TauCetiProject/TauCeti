@@ -124,7 +124,7 @@ private theorem contMDiff_zeroSectionTangentEquiv_symm_prod :
           (mfderiv I (I.prod 𝓘(ℝ, Fin r → ℝ)) (zeroSection (Fin r → ℝ) W) p.proj
             (symplecticTangentialPart θ i p.proj p.snd))) :=
     ((contMDiff_zeroSection (n := ∞) ℝ W).contMDiff_tangentMap (m := ∞) (by simp)).comp
-      (contMDiff_symplecticTangentialPart i hi)
+      (contMDiff_symplecticTangentialPart i hi hn hm hm)
   have h₂ : ContMDiff (I.prod 𝓘(ℝ, V)) ((I.prod 𝓘(ℝ, Fin r → ℝ)).prod 𝓘(ℝ, E × (Fin r → ℝ))) ∞
       (fun p : TotalSpace V ((i : Q → M) *ᵖ (TangentSpace J)) ↦
         TotalSpace.mk' (E × (Fin r → ℝ)) (E := TangentSpace (I.prod 𝓘(ℝ, Fin r → ℝ)))

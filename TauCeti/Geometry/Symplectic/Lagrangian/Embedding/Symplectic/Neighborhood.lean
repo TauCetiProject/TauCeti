@@ -299,7 +299,8 @@ theorem contMDiff_symplecticNormalExtension (i : SmoothEmbedding I J ∞ Q M)
             (mfderiv I I' f p.proj (symplecticTangentialPart θ i p.proj p.snd)))) :=
     (j.contMDiff.contMDiff_tangentMap (m := ∞) (by simp)).comp
       ((hf.contMDiff_tangentMap (m := ∞) (by simp)).comp
-        (contMDiff_symplecticTangentialPart i hi))
+        (contMDiff_symplecticTangentialPart i hi hn ENat.coe_top_add_one.le
+          ENat.coe_top_add_one.le))
   exact (ContMDiff.add_sectionAlong ht hC).congr fun p ↦ congrArg (TotalSpace.mk (j (f p.proj)))
     (symplecticNormalExtension_apply i j hj f hn hn C p.proj p.snd)
 

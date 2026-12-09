@@ -518,18 +518,23 @@ theorem contMDiff_symplecticNormalRepresentative_normalClass (f : SmoothEmbeddin
       f.symplecticNormalRepresentative_normalClass_eq_sub_mfderiv_inverse h x hn (a x) (ha x) v
 
 omit [FiniteDimensional ℝ V] in
-/-- **Smoothness of the tangential part.** Along a smooth symplectic submanifold embedding, the
-tangential part of an ambient tangent vector is a smooth map from the pulled-back ambient tangent
-bundle to the tangent bundle of the submanifold. -/
-theorem contMDiff_symplecticTangentialPart (f : SmoothEmbedding I J ∞ M N)
-    (h : hσ.HasSymplecticTangentImages I f) :
-    ContMDiff (I.prod 𝓘(ℝ, V)) (I.prod 𝓘(ℝ, E)) ∞
+/-- **Smoothness of the tangential part.** Along a `C^n` symplectic submanifold embedding, the
+tangential part of an ambient tangent vector is a `C^m` map from the pulled-back ambient tangent
+bundle to the tangent bundle of the submanifold, for `m + 1 ≤ n` and `m + 1 ≤ ∞` (so `m` is
+finite or `∞`, not analytic). -/
+theorem contMDiff_symplecticTangentialPart (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (hn : n ≠ 0) (hm : m + 1 ≤ n) (hm' : m + 1 ≤ ∞) :
+    ContMDiff (I.prod 𝓘(ℝ, V)) (I.prod 𝓘(ℝ, E)) m
       (fun p : TotalSpace V ((f : M → N) *ᵖ (TangentSpace J)) ↦
-        (⟨p.proj, symplecticTangentialPart σ f p.proj p.snd⟩ : TangentBundle I M)) :=
-  (f.contMDiff_inverse_comp_mfderiv (m := ∞) (by simp)
-    (f.contMDiff_of_eval₂_mfderiv (by simp) (by simp) (f.tangentPairing_comp_apply σ))
-    (fun x ↦ f.isInvertible_of_eval₂_mfderiv h x (by simp) _ (f.tangentPairing_comp_apply σ x))
-    (contMDiff_flat σ)).congr fun p ↦
+        (⟨p.proj, symplecticTangentialPart σ f p.proj p.snd⟩ : TangentBundle I M)) := by
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  have : IsManifold I (m + 1) M := .of_le hm'
+  have : IsManifold J (m + 1) N := .of_le hm'
+  exact (f.contMDiff_inverse_comp_mfderiv hm
+    (f.contMDiff_of_eval₂_mfderiv hm hm' (f.tangentPairing_comp_apply σ))
+    (fun x ↦ f.isInvertible_of_eval₂_mfderiv h x hn _ (f.tangentPairing_comp_apply σ x))
+    ((contMDiff_flat σ).of_le (le_self_add.trans hm'))).congr fun p ↦
     congrArg (TotalSpace.mk p.proj) (symplecticTangentialPart_apply σ f p.proj p.snd)
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
