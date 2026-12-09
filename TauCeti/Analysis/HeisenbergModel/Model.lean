@@ -51,6 +51,8 @@ sesquilinear form invariant under every `ϱ y` is a multiple of `⟨·, ·⟩`.
 
 * `TauCeti.ReproducingModel.norm_apply_le`, `TauCeti.ReproducingModel.continuous`: elements of
   the model are continuous and bounded by their norm.
+* `TauCeti.ReproducingModel.eq_zero_of_innerSL_self`, `TauCeti.ReproducingModel.innerSL_self_pos`:
+  the form `⟨·, ·⟩` is positive definite.
 * The `ContinuousEval` instance: `v x` is jointly continuous in `v` and `x`.
 * `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum`,
   `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum_right`: `⟨ϱ x e, v⟩ = v x` and
@@ -463,6 +465,13 @@ theorem eq_of_innerSL_eq_one {u v : ReproducingModel β μ e} (hu : innerSL u u 
   have hvu : innerSL v u = 1 := by rw [← conj_innerSL, huv, map_one]
   refine sub_eq_zero.1 (eq_zero_of_innerSL_self ?_)
   simp only [map_sub, _root_.sub_apply, hu, hv, huv, hvu, sub_self]
+
+open scoped ComplexOrder in
+/-- The form `⟨·, ·⟩` is positive definite: `⟨v, v⟩` is a positive real number for `v ≠ 0`. -/
+theorem innerSL_self_pos {v : ReproducingModel β μ e} (hv : v ≠ 0) : 0 < innerSL v v := by
+  rw [innerSL_self]
+  refine Complex.zero_lt_real.2 ((integral_nonneg fun _ ↦ by positivity).lt_of_ne fun h ↦ hv ?_)
+  exact eq_zero_of_innerSL_self (by rw [innerSL_self, ← h, Complex.ofReal_zero])
 
 section Inner
 
