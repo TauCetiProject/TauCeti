@@ -16,8 +16,10 @@ public import TauCeti.Examples.Combinatorics.ElectricalNetwork.CommuteTime
 
 Three small networks illustrate the hitting time identity `E_a τ_z = ∑ x, c x * v x`
 (`TauCeti.ElectricalNetwork.meanHittingTime_walk_eq_sum`), where `v` is the voltage of the unit
-current from `a` to `z`. Each voltage is computed from an explicit potential, through
-`TauCeti.ElectricalNetwork.apply_eq_add_div_effResistance_mul_voltage`.
+current from `a` to `z`. The unit-path voltage is computed from an explicit potential through
+`TauCeti.ElectricalNetwork.apply_eq_add_div_effResistance_mul_voltage`, and the edge-with-loop
+voltage from its effective resistance through `TauCeti.ElectricalNetwork.effResistance_eq_div`.
+The voltage on the network with no edge is never computed: its weights vanish.
 
 * The unit path `0 — 1 — 2`: the voltage from `0` to `2` is `(2, 1, 0)` and the weights are
   `(1, 2, 1)`, so `E_0 τ_2 = 2 + 2 = 4`. By symmetry also `E_2 τ_0 = 4`, and the two add up to the
