@@ -155,7 +155,7 @@ theorem assoc_rTensor_coact_lTensor_coact {Q : Type*} [AddCommMonoid Q] [Module 
     rw [← LinearMap.comp_assoc, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
       LinearMap.comp_assoc]
   rw [e, LinearMap.lTensor_tensor]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     coassoc_apply, LinearMap.lTensor_comp]
 
 /-- The coaction is injective: contracting against the counit is a left inverse. -/
