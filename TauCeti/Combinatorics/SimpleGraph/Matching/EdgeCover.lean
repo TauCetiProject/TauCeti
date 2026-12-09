@@ -7,18 +7,16 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Basic
 
-import TauCeti.Combinatorics.SimpleGraph.Matching.Konig
-
 /-!
 # Edge covers and Gallai's identity `ν + ρ = n`
 
 An *edge cover* of a simple graph `G` is a set of edges of `G` such that every vertex lies on one
 of them. This file defines edge covers and the edge cover number `ρ(G)`, and proves Gallai's
 identity relating it to the matching number `ν(G) = G.matchingNum`: if every vertex of `G` has a
-neighbour, then `ν(G) + ρ(G) = n`, where `n = ENat.card V`. Together with Kőnig's theorem
-`ν = τ` for finite bipartite graphs and Gallai's identity `α + τ = n` for the independence and
-vertex cover numbers, it gives Kőnig's edge cover theorem `α = ρ` for finite bipartite graphs
-without isolated vertices.
+neighbour, then `ν(G) + ρ(G) = n`, where `n = ENat.card V`. Kőnig's edge cover theorem `α = ρ`
+for finite bipartite graphs without isolated vertices, which combines this identity with Kőnig's
+theorem `ν = τ`, is `SimpleGraph.IsBipartite.indepNum_eq_edgeCoverNum` in
+`TauCeti.Combinatorics.SimpleGraph.Matching.Konig`.
 
 Like `SimpleGraph.vertexCoverNum` and `SimpleGraph.matchingNum`, the edge cover number is valued
 in `ℕ∞`. It is the infimum of the sizes of the edge covers, so it is `⊤` when `G` has an isolated
@@ -30,10 +28,11 @@ The two inequalities of Gallai's identity come from two constructions, neither o
 * A matching `M` extends to an edge cover by adding, at each vertex it leaves unmatched, one edge of
   `G` at that vertex; this cover has at most `|M| + |V \ V(M)|` edges, and for a maximum matching
   that number is `n − ν(G)`.
-* Every finite set `F` of edges of `G` contains a matching `M` with
-  `|V(F)| ≤ |M| + |F|`, where `V(F)` is the set of vertices lying on an edge of `F`. Adding the
-  edges of `F` one at a time, an edge with both ends new to `V(F)` extends the matching, and any
-  other edge adds at most one vertex to `V(F)`. For an edge cover `V(F)` is all of `V`.
+* Every set `F` of edges of `G` contains a matching `M` with `|V(F)| ≤ |M| + |F|`, where `V(F)` is
+  the set of vertices lying on an edge of `F`. The bound is trivial when `F` is infinite. When `F`
+  is finite, add its edges one at a time: an edge with both ends new to `V(F)` extends the
+  matching, and any other edge adds at most one vertex to `V(F)`. For an edge cover `V(F)` is all
+  of `V`.
 
 ## Main definitions
 
@@ -50,16 +49,13 @@ The two inequalities of Gallai's identity come from two constructions, neither o
   isolated vertex or `V` is infinite.
 * `SimpleGraph.matchingNum_add_edgeCoverNum`: **Gallai's identity** `ν(G) + ρ(G) = n` for a graph
   in which every vertex has a neighbour.
-* `SimpleGraph.IsBipartite.indepNum_eq_edgeCoverNum`: **Kőnig's edge cover theorem** `α(G) = ρ(G)`
-  for a finite bipartite graph in which every vertex has a neighbour.
 
 ## References
 
 * T. Gallai, *Über extreme Punkt- und Kantenmengen*, Ann. Univ. Sci. Budapest. Eötvös Sect. Math.
   2 (1959), 133–138.
 * A. Schrijver, *A Course in Combinatorial Optimization*, lecture notes, CWI/UvA, version of
-  March 23, 2017: §3.1, (2) and Theorem 3.1, pp. 39–40 (Gallai's identities), and Corollary 3.3a,
-  p. 42 (Kőnig's edge cover theorem).
+  March 23, 2017: §3.1, (2) and Theorem 3.1, pp. 39–40 (Gallai's identities).
 -/
 
 public section
@@ -317,14 +313,5 @@ theorem matchingNum_add_edgeCoverNum (h : ∀ v, ∃ w, G.Adj v w) :
         _ = ENat.card V := encard_add_encard_compl _
   · obtain ⟨F, hF, hFnum⟩ := edgeCoverNum_exists h
     exact hFnum ▸ hF.card_le_matchingNum_add_encard
-
-/-- **Kőnig's edge cover theorem.** In a finite bipartite graph in which every vertex has a
-neighbour, the independence number equals the edge cover number: `α(G) = ρ(G)`. -/
-theorem IsBipartite.indepNum_eq_edgeCoverNum [Finite V] (hG : G.IsBipartite)
-    (h : ∀ v, ∃ w, G.Adj v w) : (G.indepNum : ℕ∞) = G.edgeCoverNum := by
-  have hsum : (G.indepNum : ℕ∞) + G.vertexCoverNum = G.edgeCoverNum + G.vertexCoverNum := by
-    rw [indepNum_add_vertexCoverNum_eq_enatCard, ← hG.matchingNum_eq_vertexCoverNum, add_comm,
-      matchingNum_add_edgeCoverNum h]
-  exact (ENat.add_left_injective_of_ne_top vertexCoverNum_ne_top_of_finite) hsum
 
 end SimpleGraph
