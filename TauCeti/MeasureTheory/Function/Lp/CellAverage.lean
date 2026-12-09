@@ -24,12 +24,15 @@ pairwise disjoint, this operator `P` is a contractive projection: `‖P f‖_p �
 (`TauCeti.norm_cellAverageLp_le`), it fixes the indicator classes `𝟙_{s j} c`
 (`TauCeti.cellAverageLp_indicatorConstLp`) and hence is idempotent
 (`TauCeti.isIdempotentElem_cellAverageLp`), and it keeps the integral of `f` on every cell
-(`TauCeti.setIntegral_cellAverageLp`). On each cell the contraction is Hölder's inequality for the
-average, `μ s * ‖⨍_s f‖ₑ ^ p ≤ ∫⁻_s ‖f‖ₑ ^ p` (`TauCeti.measure_mul_enorm_setAverage_rpow_le`); the
-cells being disjoint, these bounds add up. For disjoint cells covering a space of finite measure,
-`P` is the conditional expectation onto the σ-algebra they generate, which
-`TauCeti.MeasureTheory.condExpLp` provides on finite measure spaces; the operator here is built
-directly from set averages and needs no finiteness of the ambient measure.
+(`TauCeti.setIntegral_cellAverageLp`). For finite `p`, on each cell the contraction is Hölder's
+inequality for the average, `μ s * ‖⨍_s f‖ₑ ^ p ≤ ∫⁻_s ‖f‖ₑ ^ p`
+(`TauCeti.measure_mul_enorm_setAverage_rpow_le`); the cells being disjoint, these bounds add up.
+For `p = ∞`, each cell average is bounded by the essential supremum of `f` on that cell,
+`‖⨍_s f‖ₑ ≤ ‖f‖_{L^∞(μ|_s)}` (`TauCeti.enorm_setAverage_le_eLpNorm_top`), hence by `‖f‖_∞`.
+For disjoint cells covering a space of finite measure, `P` is the conditional expectation onto the
+σ-algebra they generate, which `TauCeti.MeasureTheory.condExpLp` provides on finite measure spaces;
+the operator here is built directly from set averages and needs no finiteness of the ambient
+measure.
 
 The representative of `P f` is `∑ i, 𝟙_{s i} ⨍_{s i} f` almost everywhere
 (`TauCeti.coeFn_cellAverageLp`), which does not involve the exponent. Hence, for a fixed fibre `E`,
