@@ -65,7 +65,7 @@ every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgrou
   (`GLPadicInt.mem_openSubgroup`), as is membership in
   `GLPadicInt.compactOpenSubgroup p` (`GLPadicInt.mem_compactOpenSubgroup`),
   and its underlying subgroup is
-  `integralGL ℤ_[p] ℚ_[p] n` (`GLPadicInt.coe_openSubgroup`).
+  `integralGL ℤ_[p] ℚ_[p] n` (`GLPadicInt.toSubgroup_openSubgroup_eq_integralGL`).
 * `HeckeRing.GLn.integralGL_valuationSubring_normedFieldValuation_eq`: the integral
   points at the norm valuation subring of `ℚ_[p]` are the integral points at `ℤ_[p]`.
 
@@ -384,7 +384,7 @@ namespace TauCeti.GLPadicInt
 
 /-- The subgroup underlying `GLPadicInt.openSubgroup p` is `integralGL ℤ_[p] ℚ_[p] n`. -/
 @[simp]
-theorem coe_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+theorem toSubgroup_openSubgroup_eq_integralGL {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] :
     (GLPadicInt.openSubgroup (n := n) p : Subgroup (GL n ℚ_[p])) =
       HeckeRing.GLn.integralGL ℤ_[p] ℚ_[p] n :=
@@ -397,7 +397,7 @@ theorem mem_openSubgroup {n : Type u} [Fintype n] [DecidableEq n]
     (p : ℕ) [Fact p.Prime] {g : GL n ℚ_[p]} :
     g ∈ GLPadicInt.openSubgroup (n := n) p ↔
       g ∈ HeckeRing.GLn.integralGL ℤ_[p] ℚ_[p] n := by
-  rw [← OpenSubgroup.mem_toSubgroup, coe_openSubgroup]
+  rw [← OpenSubgroup.mem_toSubgroup, toSubgroup_openSubgroup_eq_integralGL]
 
 /-- Membership in `GLPadicInt.compactOpenSubgroup p` is membership in
 `integralGL ℤ_[p] ℚ_[p] n`. -/
