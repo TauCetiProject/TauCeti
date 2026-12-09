@@ -53,18 +53,19 @@ is how Manolescu and Ozsváth relate the two descriptions; that comparison is no
   vertical map of `s` factors (`linkSurgeryVerticalMap_comp_linkSurgeryInclusion`). These maps
   compose (`linkSurgeryInclusion_comp`, `linkSurgeryInclusion_self`), so for every family of values
   of `s` they form a commuting diagram. For a knot they correspond to the inclusions
-  `A_s ⊆ A_{s'}`, and the vertical map to the map `v_s`. For a link, raising `s` beyond every
-  Alexander grading on a sublink `M` (`linkSurgeryInclusion_eq_linkSurgeryVerticalMap` when `M` is
-  the whole link) gives the inclusion maps of Manolescu and Ozsváth along the edges of the surgery
-  hypercube that increase `M`.
+  `A_s ⊆ A_{s'}`, and the vertical map to the map `v_s`. For a link, the inclusion that raises `s`
+  beyond every Alexander grading on a sublink `M` is the first step of the map of Manolescu and
+  Ozsváth along an edge of the surgery hypercube that increases `M`. Their map then identifies the
+  target with a complex of the sublink `L - M`; that identification is not formalized here, except
+  when `M` is the whole link, where the inclusion is the vertical map
+  (`linkSurgeryInclusion_eq_linkSurgeryVerticalMap`).
 * **Truncation.** On the components where `s` is at least every Alexander grading the complex no
   longer depends on `s`, and on the components where it is at most every Alexander grading the
   exponent of `U_q` counts the `z`'s instead of the `w`'s. Precisely, `A⁻(H, s) = A⁻(H, s')`
   whenever `s` and `s'` differ only on components where both are at least every Alexander grading
   (`linkSurgeryDifferential_eq_of_forall`), and if every component is beyond the Alexander gradings
   on one side, `A⁻(H, s)` is the minus complex of the diagram pointed, on each component, at its
-  `w`'s or at its `z`'s (`linkSurgeryDifferential_eq_aevalFullDifferential`). This is what
-  localizes `A⁻(H, s)` to the sublink `L - M` when `s` is large on `M`.
+  `w`'s or at its `z`'s (`linkSurgeryDifferential_eq_aevalFullDifferential`).
 
 As for the other differentials of `TauCeti.HeegaardRegionSystem`, the coefficients count
 nonnegative domains rather than holomorphic disks, and `∂ ∘ ∂ = 0` is a hypothesis rather than a
@@ -79,6 +80,7 @@ the polynomial ones, over `𝔽₂[U_q]`, as for the minus complex.
 * `TauCeti.HeegaardRegionSystem.linkSurgeryCoefficient` and
   `TauCeti.HeegaardRegionSystem.linkSurgeryDifferential`: the differential of `A⁻(H, s)`.
 * `TauCeti.HeegaardRegionSystem.linkSurgeryVerticalMap`: the vertical map `x ↦ U^{a(x)} x`.
+* `TauCeti.HeegaardRegionSystem.linkSurgeryInclusionShift`: the monomial `U^{a_s(x) - a_{s'}(x)}`.
 * `TauCeti.HeegaardRegionSystem.linkSurgeryInclusion`: the inclusion `A⁻(H, s) → A⁻(H, s')`.
 
 ## References
@@ -107,6 +109,25 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 private theorem prod_X_pow_ne_zero [Fintype K] (e : K → ℕ) :
     ∏ q, (X q : MvPolynomial K (ZMod 2)) ^ e q ≠ 0 :=
   Finset.prod_ne_zero_iff.2 fun q _ => pow_ne_zero _ (X_ne_zero q)
+
+/-- A product of powers of the variables `U_q` is `1` exactly when every exponent is `0`. -/
+private theorem prod_X_pow_eq_one_iff [Fintype K] {e : K → ℕ} :
+    ∏ q, (X q : MvPolynomial K (ZMod 2)) ^ e q = 1 ↔ ∀ q, e q = 0 := by
+  rw [prod_X_pow, ← C_1, C_apply, monomial_left_inj one_ne_zero, Finsupp.ext_iff]
+  refine forall_congr' fun q => ?_
+  rw [Finsupp.indicator_of_mem (Finset.mem_univ q), Finsupp.coe_zero, Pi.zero_apply]
+
+/-- A product of powers of the variables `U_q` is a unit exactly when it is `1`. -/
+private theorem isUnit_prod_X_pow_iff [Fintype K] {e : K → ℕ} :
+    IsUnit (∏ q, (X q : MvPolynomial K (ZMod 2)) ^ e q) ↔
+      ∏ q, (X q : MvPolynomial K (ZMod 2)) ^ e q = 1 := by
+  refine ⟨fun hu => ?_, fun h => h ▸ isUnit_one⟩
+  obtain ⟨r, -, hr⟩ := isUnit_iff_eq_C_of_isReduced.mp hu
+  rw [hr]
+  rw [prod_X_pow, C_apply, monomial_eq_monomial_iff] at hr
+  rcases hr with ⟨-, rfl⟩ | ⟨h1, -⟩
+  · exact C_1
+  · exact absurd h1 one_ne_zero
 
 section Variable
 
@@ -167,24 +188,52 @@ theorem linkSurgeryShift_ne_zero (x : H.Generator) : H.linkSurgeryShift A s x �
 /-- `U^{a(x)} = 1` exactly when `s` is at least every Alexander grading of `x`. -/
 theorem linkSurgeryShift_eq_one_iff {x : H.Generator} :
     H.linkSurgeryShift A s x = 1 ↔ ∀ q, A q x ≤ s q := by
-  rw [linkSurgeryShift_def, prod_X_pow, ← C_1, C_apply, monomial_left_inj one_ne_zero,
-    Finsupp.ext_iff]
-  refine forall_congr' fun q => ?_
-  rw [Finsupp.indicator_of_mem (Finset.mem_univ q), Finsupp.coe_zero, Pi.zero_apply]
-  omega
+  rw [linkSurgeryShift_def, prod_X_pow_eq_one_iff]
+  exact forall_congr' fun q => by omega
 
 /-- `U^{a(x)}` is a unit exactly when it is `1`, that is, when `s` is at least every Alexander
 grading of `x`. -/
 theorem isUnit_linkSurgeryShift_iff {x : H.Generator} :
     IsUnit (H.linkSurgeryShift A s x) ↔ ∀ q, A q x ≤ s q := by
-  refine ⟨fun hu => linkSurgeryShift_eq_one_iff.mp ?_,
-    fun h => linkSurgeryShift_eq_one_iff.mpr h ▸ isUnit_one⟩
-  obtain ⟨r, -, hr⟩ := isUnit_iff_eq_C_of_isReduced.mp hu
-  have hr' := hr
-  rw [linkSurgeryShift_def, prod_X_pow, C_apply, monomial_eq_monomial_iff] at hr'
-  rcases hr' with ⟨-, rfl⟩ | ⟨h1, -⟩
-  · rw [hr, C_1]
-  · exact absurd h1 one_ne_zero
+  rw [← linkSurgeryShift_eq_one_iff]
+  exact isUnit_prod_X_pow_iff
+
+variable (H) in
+/-- The monomial `U^{a_s(x) - a_{s'}(x)} = ∏_q U_q ^ (max(A_q(x) - s_q, 0) - max(A_q(x) - s'_q, 0))`
+of a generator `x`, the exponents being subtracted in `ℕ`: the power of the variables by which the
+inclusion of `A⁻(H, s)` into `A⁻(H, s')` multiplies `x`. -/
+noncomputable def linkSurgeryInclusionShift (A : K → H.Generator → ℤ) (s s' : K → ℤ)
+    (x : H.Generator) : MvPolynomial K (ZMod 2) :=
+  ∏ q, X q ^ ((A q x - s q).toNat - (A q x - s' q).toNat)
+
+theorem linkSurgeryInclusionShift_def (x : H.Generator) :
+    H.linkSurgeryInclusionShift A s s' x =
+      ∏ q, X q ^ ((A q x - s q).toNat - (A q x - s' q).toNat) :=
+  (rfl)
+
+theorem linkSurgeryInclusionShift_ne_zero (x : H.Generator) :
+    H.linkSurgeryInclusionShift A s s' x ≠ 0 :=
+  prod_X_pow_ne_zero _
+
+/-- `U^{a_s(x) - a_{s'}(x)} = 1` exactly when, on every component, `s` is at least the Alexander
+grading of `x` or at least `s'`. -/
+theorem linkSurgeryInclusionShift_eq_one_iff {x : H.Generator} :
+    H.linkSurgeryInclusionShift A s s' x = 1 ↔ ∀ q, A q x ≤ s q ∨ s' q ≤ s q := by
+  rw [linkSurgeryInclusionShift_def, prod_X_pow_eq_one_iff]
+  exact forall_congr' fun q => by omega
+
+/-- `U^{a_s(x) - a_{s'}(x)} U^{a_{s'}(x)} = U^{a_s(x)} U^{a_{s'}(x) - a_s(x)}`: both are
+`∏_q U_q ^ max(a_{s,q}(x), a_{s',q}(x))`. For `s ≤ s'` the right-hand factor
+`U^{a_{s'}(x) - a_s(x)}` is `1` (`linkSurgeryInclusionShift_eq_one_iff`). -/
+theorem linkSurgeryInclusionShift_mul_linkSurgeryShift (x : H.Generator) :
+    H.linkSurgeryInclusionShift A s s' x * H.linkSurgeryShift A s' x =
+      H.linkSurgeryShift A s x * H.linkSurgeryInclusionShift A s' s x := by
+  rw [linkSurgeryInclusionShift_def, linkSurgeryInclusionShift_def, linkSurgeryShift_def,
+    linkSurgeryShift_def, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun q _ => ?_
+  rw [← pow_add, ← pow_add]
+  congr 1
+  omega
 
 end Shift
 
@@ -256,47 +305,34 @@ to the inclusion `A_s ⊆ A_{s'}` of subcomplexes of `CFK^∞`. It is a chain ma
 noncomputable def linkSurgeryInclusion (A : K → H.Generator → ℤ) (s s' : K → ℤ) :
     (H.Generator →₀ MvPolynomial K (ZMod 2)) →ₗ[MvPolynomial K (ZMod 2)]
       H.Generator →₀ MvPolynomial K (ZMod 2) :=
-  Finsupp.linearCombination _ fun x =>
-    Finsupp.single x (∏ q, X q ^ ((A q x - s q).toNat - (A q x - s' q).toNat))
+  Finsupp.linearCombination _ fun x => Finsupp.single x (H.linkSurgeryInclusionShift A s s' x)
 
 @[simp]
 theorem linkSurgeryInclusion_single (x : H.Generator) (a : MvPolynomial K (ZMod 2)) :
     H.linkSurgeryInclusion A s s' (Finsupp.single x a) =
-      Finsupp.single x (a * ∏ q, X q ^ ((A q x - s q).toNat - (A q x - s' q).toNat)) := by
+      Finsupp.single x (a * H.linkSurgeryInclusionShift A s s' x) := by
   rw [linkSurgeryInclusion, Finsupp.linearCombination_single, Finsupp.smul_single, smul_eq_mul]
 
 /-- The inclusion multiplies the coefficient of each generator `x` by `U^{a_s(x) - a_{s'}(x)}`. -/
 theorem linkSurgeryInclusion_apply (c : H.Generator →₀ MvPolynomial K (ZMod 2))
     (x : H.Generator) :
-    H.linkSurgeryInclusion A s s' c x =
-      c x * ∏ q, X q ^ ((A q x - s q).toNat - (A q x - s' q).toNat) :=
+    H.linkSurgeryInclusion A s s' c x = c x * H.linkSurgeryInclusionShift A s s' x :=
   Finsupp.linearCombination_single_apply_eq_mul _ c x
 
 /-- The inclusion is injective. -/
 theorem linkSurgeryInclusion_injective : Function.Injective (H.linkSurgeryInclusion A s s') :=
   Finsupp.linearCombination_single_injective fun _ =>
-    (IsRegular.of_ne_zero (prod_X_pow_ne_zero _)).right
+    (IsRegular.of_ne_zero (linkSurgeryInclusionShift_ne_zero _)).right
 
 /-- **The vertical map factors through the inclusions.** For `s ≤ s'`, the vertical map of
 `A⁻(H, s)` is the inclusion into `A⁻(H, s')` followed by the vertical map of `A⁻(H, s')`. -/
 theorem linkSurgeryVerticalMap_comp_linkSurgeryInclusion (h : s ≤ s') :
     H.linkSurgeryVerticalMap A s' ∘ₗ H.linkSurgeryInclusion A s s' =
-      H.linkSurgeryVerticalMap A s := by
-  refine Finsupp.lhom_ext fun x a => ?_
-  rw [LinearMap.comp_apply, linkSurgeryInclusion_single, linkSurgeryVerticalMap_single,
-    linkSurgeryVerticalMap_single, linkSurgeryShift_def, linkSurgeryShift_def, mul_assoc,
-    ← Finset.prod_mul_distrib]
-  congr 2
-  refine Finset.prod_congr rfl fun q _ => ?_
-  rw [← pow_add]
-  have : s q ≤ s' q := h q
-  congr 1
-  omega
-
-/-- The inclusion of `A⁻(H, s)` into itself is the identity. -/
-@[simp]
-theorem linkSurgeryInclusion_self : H.linkSurgeryInclusion A s s = LinearMap.id :=
-  Finsupp.lhom_ext fun x a => by simp
+      H.linkSurgeryVerticalMap A s :=
+  Finsupp.lhom_ext fun x a => by
+    rw [LinearMap.comp_apply, linkSurgeryInclusion_single, linkSurgeryVerticalMap_single,
+      linkSurgeryVerticalMap_single, mul_assoc, linkSurgeryInclusionShift_mul_linkSurgeryShift,
+      linkSurgeryInclusionShift_eq_one_iff.mpr fun q => .inr (h q), mul_one]
 
 /-- **The inclusions compose.** For `s ≤ s' ≤ s''`, the inclusion of `A⁻(H, s)` into
 `A⁻(H, s'')` is the composite of the inclusions through `A⁻(H, s')`. -/
@@ -314,23 +350,24 @@ theorem linkSurgeryInclusion_comp (h : s ≤ s') (h' : s' ≤ s'') :
 theorem linkSurgeryInclusion_eq_linkSurgeryVerticalMap (h : ∀ q x, A q x ≤ s' q) :
     H.linkSurgeryInclusion A s s' = H.linkSurgeryVerticalMap A s :=
   Finsupp.lhom_ext fun x a => by
-    rw [linkSurgeryInclusion_single, linkSurgeryVerticalMap_single, linkSurgeryShift_def]
-    congr 2
-    refine Finset.prod_congr rfl fun q _ => ?_
-    have := h q x
-    rw [show (A q x - s' q).toNat = 0 by omega, Nat.sub_zero]
+    have hx := linkSurgeryInclusionShift_mul_linkSurgeryShift (H := H) (A := A) (s := s)
+      (s' := s') x
+    rw [linkSurgeryShift_eq_one_iff.mpr fun q => h q x,
+      linkSurgeryInclusionShift_eq_one_iff.mpr fun q => .inl (h q x), mul_one, mul_one] at hx
+    rw [linkSurgeryInclusion_single, linkSurgeryVerticalMap_single, hx]
 
 /-- **Localization.** If `s` and `s'` agree except on components where `s` is at least every
 Alexander grading, the inclusion of `A⁻(H, s)` into `A⁻(H, s')` is the identity. -/
 theorem linkSurgeryInclusion_eq_id (h : ∀ q, s q = s' q ∨ ∀ x, A q x ≤ s q) :
     H.linkSurgeryInclusion A s s' = LinearMap.id :=
   Finsupp.lhom_ext fun x a => by
-    rw [linkSurgeryInclusion_single, LinearMap.id_apply, Finset.prod_eq_one, mul_one]
-    intro q _
-    rcases h q with hq | hq
-    · rw [hq, Nat.sub_self, pow_zero]
-    · have := hq x
-      rw [show (A q x - s q).toNat - (A q x - s' q).toNat = 0 by omega, pow_zero]
+    rw [linkSurgeryInclusion_single, LinearMap.id_apply,
+      linkSurgeryInclusionShift_eq_one_iff.mpr fun q => (h q).symm.imp (· x) Eq.ge, mul_one]
+
+/-- The inclusion of `A⁻(H, s)` into itself is the identity. -/
+@[simp]
+theorem linkSurgeryInclusion_self : H.linkSurgeryInclusion A s s = LinearMap.id :=
+  linkSurgeryInclusion_eq_id fun _ => .inl rfl
 
 end Inclusion
 
@@ -473,14 +510,15 @@ theorem aevalFullDifferential_comp_linkSurgeryVerticalMap
 /-- **`∂_s ∘ ∂_s = 0` exactly when the minus differential squares to zero.** For an Alexander
 multigrading `A`, the differential of the generalized Floer complex `A⁻(H, s)` squares to zero
 exactly when the minus differential of the diagram pointed at the `w`'s, with the variables of
-the `w`'s of each component identified, does: the vertical map intertwines them and is injective,
-and every chain becomes a chain in its image after multiplication by a monomial. -/
+the `w`'s of each component identified, does. -/
 theorem linkSurgeryDifferential_comp_self_eq_zero_iff
     (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
       ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q) :
     H.linkSurgeryDifferential χ ws A s ∘ₗ H.linkSurgeryDifferential χ ws A s = 0 ↔
       H.aevalFullDifferential χ (componentVariable ws) ∘ₗ
         H.aevalFullDifferential χ (componentVariable ws) = 0 := by
+  -- The vertical map intertwines the two differentials and is injective, and every chain becomes
+  -- a chain in its image after multiplication by a monomial.
   have hV := aevalFullDifferential_comp_linkSurgeryVerticalMap (χ := χ) (s := s) hA
   -- The vertical map intertwines the squares of the two differentials.
   have key (c : H.Generator →₀ MvPolynomial K (ZMod 2)) :
