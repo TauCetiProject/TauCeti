@@ -39,8 +39,8 @@ land in `I` times their targets, the hypothesis of
 
 * A. Grothendieck, *Éléments de géométrie algébrique III*, Publ. Math. IHÉS 11 (1961),
   Ch. 0, (13.7.4) and Ch. III, (3.3.1).
-* The Stacks Project, [Tag 00JM](https://stacks.math.columbia.edu/tag/00JM), for the filtration
-  case.
+* The Stacks Project, Lemma 10.51.2 (Artin–Rees),
+  [Tag 00IN](https://stacks.math.columbia.edu/tag/00IN), whose proof treats the filtration case.
 -/
 
 public section
