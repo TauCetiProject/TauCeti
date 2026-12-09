@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ExponentialDecay.Manifold
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 
 /-!
 # The energy of a Floer pair of pants with nondegenerate ends at cap classes of its orbits
@@ -20,9 +18,11 @@ Let `u` be a finite-energy solution of a Floer equation `(du - X_K)^{0,1} = 0` o
 on the ends. The energy identity at cap classes
 (`integral_floerEnergyDensity_eq_action_add_action_sub_action`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`, like the theorems below) holds for maps whose end loops
-converge in `C¹`, through charts of `M`, to smooth loops. This file shows that the ends of such a
-Floer solution do so when its asymptotic orbits are nondegenerate, and so removes these `C¹`
-hypotheses from the energy identity, the energy cutoff and the action bound for Floer solutions.
+converge in `C¹`, through charts of `M`, to smooth loops. The ends of such a Floer solution do so
+when its asymptotic orbits are nondegenerate
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.ExponentialDecay.Manifold`), and this file
+uses this to remove these `C¹` hypotheses from the energy identity, the energy cutoff and the
+action bound for Floer solutions.
 
 **The ends in charts.** Suppose that, beyond some height, the end `q` of `u` lies in a compact set
 `B_q` in the source of a symplectic chart `φ_q` which reads `H_q` as a smooth `1`-periodic
@@ -86,24 +86,13 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace G M]
   {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ} {u : ℝ × ℝ → M}
   {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
 
-/-- **The ends of a Floer pair of pants converge in `C¹` to smooth orbits in symplectic charts.**
-Let `K` be equal to `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic `C¹` Hamiltonians
-`H_q`, and let `u` be `C³` on `S`, solving the Floer equation `(du - X_K)^{0,1} = 0` on `S` with
-finite energy. Suppose that on each end `q`, beyond some `s₀ ≥ T₀`, the end lies in a compact set
-`B_q` and the structure is cylindrical, `J(φ_q'(±s, t)) = J_q(t, u(φ_q'(±s, t)))` with `J_q(t, y)`
-tamed by `ω` on `B_q`, and that `B_q` lies in the source of a symplectic chart `φ_q` reading `H_q`
-as a smooth `1`-periodic Hamiltonian `F_q` and `J_q` as a `1`-periodic family `J'_q`, `C²` on an
-open set `W_q ⊇ ℝ × φ_q(B_q)`. If the suspended Hamiltonian vector field of each `F_q` is globally
-Lipschitz and every `1`-periodic orbit of `F_q` in `φ_q(B_q)` starts at a nondegenerate fixed
-point of the time-one map, then there are smooth `1`-periodic orbits `ξ_q` of the `F_q` in the
-targets of the charts such that, for the end chart `φ_q'`, eventually the end lies in the source
-of `φ_q`, and for every `ε > 0`, for all large `s` and all `t`,
-
-`‖φ_q(u(φ_q'(±s, t))) - ξ_q(t)‖ + ‖d(φ_q ∘ u ∘ φ_q')(±s, t) - dt ⊗ ξ_q'(t)‖ ≤ ε`.
-
-Here `ξ_q'(t) = X_{F_q(t)}(ξ_q(t))`, so `dt ⊗ ξ_q'(t)` is the derivative of the stationary cylinder
-over `ξ_q`. -/
-theorem exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical
+/-- The ends of a Floer pair of pants that are cylindrical and nondegenerate in symplectic charts
+satisfy the end hypotheses of the energy identity at cap classes: by
+`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical`, there
+are smooth `1`-periodic loops `ξ_q` in the targets of the charts to which the ends converge in `C¹`.
+On the input ends the height is `s`; on the output end it is `-s` and the derivative is taken in
+the reflected coordinates. -/
+private theorem exists_endHypotheses_of_cylindrical
     (hω : ω.IsNondegenerate)
     (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
@@ -140,70 +129,34 @@ theorem exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endCha
       (∀ t, HasDerivAt x (ω₀.hamiltonianVectorField (H' q t) (x t)) t) →
       (∀ t, x t ∈ φ q '' B q) →
       IsNondegenerateFixedPt 𝓘(ℝ, V) (ω₀.timeDependentHamiltonianFlow (H' q) (hL q) 0 1) (x 0)) :
-    ∃ ξ : Puncture → ℝ → V, ∀ q, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (ξ q) ∧
-      Periodic (ξ q) 1 ∧ (∀ t, HasDerivAt (ξ q) (ω₀.hamiltonianVectorField (H' q t) (ξ q t)) t) ∧
-      (∀ t, ξ q t ∈ (φ q).target) ∧
-      (∀ᶠ s in atTop, ∀ t, u (endChart q (q.endSign * s, t)) ∈ (φ q).source) ∧
-      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ q (u (endChart q (q.endSign * s, t))) - ξ q t‖ +
-        ‖fderiv ℝ (φ q ∘ u ∘ endChart q) (q.endSign * s, t) -
-          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ q) t)‖ ≤ ε := by
-  obtain ⟨y, hy, κ, hκ, C, hdecay⟩ :=
-    hω.exists_pos_forall_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical
-      hKH hH hHs hu hfloer hE hs₀ hB huB hJ hJt φ hBφ hφ hHH' (fun q ↦ (hH' q).of_le (by simp))
-      hH'per hJJ' hW hJ' hJ'per hBW hL hnd
-  have hlim : Tendsto (fun s : ℝ ↦ C * exp (-(κ * s))) atTop (𝓝 0) := by
-    simpa using tendsto_mul_add_mul_exp_neg_mul_atTop_nhds_zero hκ 0 C
-  -- Beyond `s₀` the end lies in `B_q`, in the source of the chart.
-  have hsrc (q : Puncture) : ∀ᶠ s in atTop, ∀ t, u (endChart q (q.endSign * s, t)) ∈ B q := by
-    filter_upwards [eventually_gt_atTop s₀] with s hs t
-    rw [endChart_eq_positiveEndChart]
-    exact huB q _ hs
-  refine ⟨y, fun q ↦ ⟨?_, (hy q).1, (hy q).2, fun t ↦ ?_, (hsrc q).mono fun s hs t ↦ hBφ q (hs t),
-    fun ε hε ↦ ?_⟩⟩
-  · -- The orbits of a smooth Hamiltonian are smooth.
-    exact ω₀.contDiff_of_hasDerivAt_hamiltonianVectorField (n := ⊤) (by simpa using hH' q)
-      (hy q).2
-  · -- The orbit is the limit of the end in the compact set `φ_q(B_q)`.
-    have hT : Tendsto (fun s ↦ φ q (u (endChart q (q.endSign * s, t)))) atTop (𝓝 (y q t)) := by
-      rw [tendsto_iff_norm_sub_tendsto_zero]
-      refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hlim
-      filter_upwards [hdecay] with s hs
-      exact (le_add_of_nonneg_right (norm_nonneg _)).trans (hs q t)
-    obtain ⟨x, hx, hxy⟩ :=
-      ((hB q).image_of_continuousOn ((φ q).contMDiffOn.continuousOn.mono (hBφ q))).isClosed
-        |>.mem_of_tendsto hT ((hsrc q).mono fun s hs ↦ mem_image_of_mem _ (hs t))
-    exact hxy ▸ (φ q).map_source (hBφ q hx)
-  · filter_upwards [hdecay, hlim.eventually (ge_mem_nhds hε)] with s hs hsε t
-    rw [((hy q).2 t).deriv, ← comp_assoc]
-    exact (hs q t).trans hsε
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
-/-- The conclusion of
-`exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical` in the
-form of the end hypotheses of the energy identity at cap classes: on the input ends the height is
-`s`, on the output end it is `-s` and the derivative is taken in the reflected coordinates. -/
-private theorem endHypotheses_of_forall {φ : Puncture → PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞)}
-    {ξ : Puncture → ℝ → V}
-    (h : ∀ q, (∀ᶠ s in atTop, ∀ t, u (endChart q (q.endSign * s, t)) ∈ (φ q).source) ∧
-      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ q (u (endChart q (q.endSign * s, t))) - ξ q t‖ +
-        ‖fderiv ℝ (φ q ∘ u ∘ endChart q) (q.endSign * s, t) -
-          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ q) t)‖ ≤ ε) :
-    ((∀ᶠ s in atTop, ∀ t, u (endChart .zero (s, t)) ∈ (φ .zero).source) ∧
-      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ .zero (u (endChart .zero (s, t))) - ξ .zero t‖ +
-        ‖fderiv ℝ (φ .zero ∘ u ∘ endChart .zero) (s, t) -
-          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .zero) t)‖ ≤ ε) ∧
-    ((∀ᶠ s in atTop, ∀ t, u (endChart .one (s, t)) ∈ (φ .one).source) ∧
-      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ .one (u (endChart .one (s, t))) - ξ .one t‖ +
-        ‖fderiv ℝ (φ .one ∘ u ∘ endChart .one) (s, t) -
-          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .one) t)‖ ≤ ε) ∧
-    ((∀ᶠ s in atTop, ∀ t, u (endChart .inf (-s, t)) ∈ (φ .inf).source) ∧
-      ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ .inf (u (endChart .inf (-s, t))) - ξ .inf t‖ +
-        ‖fderiv ℝ (fun z : ℝ × ℝ ↦ φ .inf (u (endChart .inf (-z.1, z.2)))) (s, t) -
-          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .inf) t)‖ ≤ ε) := by
-  refine ⟨by simpa using h .zero, by simpa using h .one, ?_⟩
-  obtain ⟨hsrc, hconv⟩ := h .inf
-  refine ⟨by simpa using hsrc, fun ε hε ↦ (hconv ε hε).mono fun s hs t ↦ ?_⟩
+    ∃ ξ : Puncture → ℝ → V,
+      (ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (ξ .zero) ∧ Periodic (ξ .zero) 1 ∧
+        (∀ t, ξ .zero t ∈ (φ .zero).target) ∧
+        (∀ᶠ s in atTop, ∀ t, u (endChart .zero (s, t)) ∈ (φ .zero).source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ .zero (u (endChart .zero (s, t))) - ξ .zero t‖ +
+          ‖fderiv ℝ (φ .zero ∘ u ∘ endChart .zero) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .zero) t)‖ ≤ ε) ∧
+      (ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (ξ .one) ∧ Periodic (ξ .one) 1 ∧
+        (∀ t, ξ .one t ∈ (φ .one).target) ∧
+        (∀ᶠ s in atTop, ∀ t, u (endChart .one (s, t)) ∈ (φ .one).source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ .one (u (endChart .one (s, t))) - ξ .one t‖ +
+          ‖fderiv ℝ (φ .one ∘ u ∘ endChart .one) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .one) t)‖ ≤ ε) ∧
+      ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (ξ .inf) ∧ Periodic (ξ .inf) 1 ∧
+        (∀ t, ξ .inf t ∈ (φ .inf).target) ∧
+        (∀ᶠ s in atTop, ∀ t, u (endChart .inf (-s, t)) ∈ (φ .inf).source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖φ .inf (u (endChart .inf (-s, t))) - ξ .inf t‖ +
+          ‖fderiv ℝ (fun z : ℝ × ℝ ↦ φ .inf (u (endChart .inf (-z.1, z.2)))) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .inf) t)‖ ≤ ε := by
+  obtain ⟨ξ, hξ⟩ :=
+    hω.exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical hKH
+      hH hHs hu hfloer hE hs₀ hB huB hJ hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL hnd
+  obtain ⟨hξ₀, hp₀, -, ht₀, hsrc₀, hconv₀⟩ := hξ .zero
+  obtain ⟨hξ₁, hp₁, -, ht₁, hsrc₁, hconv₁⟩ := hξ .one
+  obtain ⟨hξ', hp, -, ht, hsrc, hconv⟩ := hξ .inf
+  refine ⟨ξ, ⟨hξ₀, hp₀, ht₀, by simpa using hsrc₀, by simpa using hconv₀⟩,
+    ⟨hξ₁, hp₁, ht₁, by simpa using hsrc₁, by simpa using hconv₁⟩, hξ', hp, ht,
+    by simpa using hsrc, fun ε hε ↦ (hconv ε hε).mono fun s hs t ↦ ?_⟩
   -- Reversing the height precomposes the derivative with the isometry `(s, t) ↦ (-s, t)`, which
   -- fixes `dt ⊗ v`, so it does not change the distance to a stationary cylinder.
   set S := (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv (ξ .inf) t)
@@ -323,18 +276,14 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindric
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
-  have hE' := (hE.lintegral_lt_top).ne
-  obtain ⟨ξ, hξ⟩ :=
-    hω.exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical hKH
-      hH hHs (hu.of_le (by simp)) hfloer hE' hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW
-      hJ' hJ'per hBW hL hnd
-  obtain ⟨⟨hsrc₀, hconv₀⟩, ⟨hsrc₁, hconv₁⟩, ⟨hsrc, hconv⟩⟩ :=
-    endHypotheses_of_forall fun q ↦ (hξ q).2.2.2.2
+  obtain ⟨ξ, ⟨hξ₀, hp₀, ht₀, hsrc₀, hconv₀⟩, ⟨hξ₁, hp₁, ht₁, hsrc₁, hconv₁⟩,
+      hξ, hp, ht, hsrc, hconv⟩ :=
+    exists_endHypotheses_of_cylindrical hω hKH hH hHs (hu.of_le (by simp)) hfloer
+      hE.lintegral_lt_top.ne hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL
+      hnd
   exact hω.integral_floerEnergyDensity_eq_action_add_action_sub_action hK hKH hH
     (fun q ↦ (hHs q).continuous) hu hE hA hR hγ₀ hγ₁ hγ
-      (hξ .zero).1 (hξ .zero).2.1 (hξ .zero).2.2.2.1 hsrc₀ hconv₀
-      (hξ .one).1 (hξ .one).2.1 (hξ .one).2.2.2.1 hsrc₁ hconv₁
-      (hξ .inf).1 (hξ .inf).2.1 (hξ .inf).2.2.2.1 hsrc hconv
+      hξ₀ hp₀ ht₀ hsrc₀ hconv₀ hξ₁ hp₁ ht₁ hsrc₁ hconv₁ hξ hp ht hsrc hconv
     ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
 
 /-- **The energy cutoff of a Floer pair of pants with nondegenerate ends at cap classes of its
@@ -421,18 +370,13 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cy
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) + C := by
-  have hE' := hE
-  obtain ⟨ξ, hξ⟩ :=
-    hω.exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical hKH
-      hH hHs (hu.of_le (by simp)) hfloer hE' hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW
-      hJ' hJ'per hBW hL hnd
-  obtain ⟨⟨hsrc₀, hconv₀⟩, ⟨hsrc₁, hconv₁⟩, ⟨hsrc, hconv⟩⟩ :=
-    endHypotheses_of_forall fun q ↦ (hξ q).2.2.2.2
+  obtain ⟨ξ, ⟨hξ₀, hp₀, ht₀, hsrc₀, hconv₀⟩, ⟨hξ₁, hp₁, ht₁, hsrc₁, hconv₁⟩,
+      hξ, hp, ht, hsrc, hconv⟩ :=
+    exists_endHypotheses_of_cylindrical hω hKH hH hHs (hu.of_le (by simp)) hfloer hE hs₀ hB huB hJq
+      hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL hnd
   exact hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add hK hKH hH
     (fun q ↦ (hHs q).continuous) hu hA hR hγ₀ hγ₁ hγ
-      (hξ .zero).1 (hξ .zero).2.1 (hξ .zero).2.2.2.1 hsrc₀ hconv₀
-      (hξ .one).1 (hξ .one).2.1 (hξ .one).2.2.2.1 hsrc₁ hconv₁
-      (hξ .inf).1 (hξ .inf).2.1 (hξ .inf).2.2.2.1 hsrc hconv
+      hξ₀ hp₀ ht₀ hsrc₀ hconv₀ hξ₁ hp₁ ht₁ hsrc₁ hconv₁ hξ hp ht hsrc hconv
     ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hC hJ hfloer hΩ
 
 /-- **The capped actions of a Floer pair of pants with nondegenerate ends are bounded below.** Under
@@ -518,19 +462,11 @@ theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap_of_cylindrical
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) := by
-  have hE' := hE
-  obtain ⟨ξ, hξ⟩ :=
-    hω.exists_contDiff_forall_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_of_cylindrical hKH
-      hH hHs (hu.of_le (by simp)) hfloer hE' hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW
-      hJ' hJ'per hBW hL hnd
-  obtain ⟨⟨hsrc₀, hconv₀⟩, ⟨hsrc₁, hconv₁⟩, ⟨hsrc, hconv⟩⟩ :=
-    endHypotheses_of_forall fun q ↦ (hξ q).2.2.2.2
-  exact hω.neg_le_action_add_action_sub_action_of_isComplexLinearMap hK hKH hH
-    (fun q ↦ (hHs q).continuous) hu hA hR hγ₀ hγ₁ hγ
-      (hξ .zero).1 (hξ .zero).2.1 (hξ .zero).2.2.2.1 hsrc₀ hconv₀
-      (hξ .one).1 (hξ .one).2.1 (hξ .one).2.2.2.1 hsrc₁ hconv₁
-      (hξ .inf).1 (hξ .inf).2.1 (hξ .inf).2.2.2.1 hsrc hconv
-    ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hC hJ hfloer
+  have hcut := setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical hω
+    hK hKH hH hHs hu hfloer hE hA hR hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per
+    hBW hL hnd hγ₀ hγ₁ hγ ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hC hJ (empty_subset _)
+  rw [Measure.restrict_empty, integral_zero_measure] at hcut
+  linarith
 
 end CapClass
 
