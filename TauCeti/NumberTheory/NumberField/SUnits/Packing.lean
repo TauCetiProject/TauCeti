@@ -43,8 +43,6 @@ at positive distance.
 ## Main results
 
 * `TauCeti.NumberField.SUnit.card_le_of_scalarSumHeight_le`: the packing bound.
-* `TauCeti.NumberField.SUnit.exists_finset_scalarSumHeight_div_lt`: at most `(1 + 2 C / δ) ^ r`
-  centres in `Γ` for the tuples of `Γ` with `h_s ≤ C`.
 * `TauCeti.encard_le_floor_of_scalarSumHeight_le`: the packing bound for separated sets of
   algebraic tuples in a group of tuples of units of rank at most `r`.
 * `TauCeti.exists_finset_scalarSumHeight_div_lt`: at most `(1 + 2 C / δ) ^ r` centres drawn from
@@ -124,35 +122,6 @@ theorem card_le_of_scalarSumHeight_le
   · rw [← ofMul_toMul x, ← ofMul_toMul y, scalarSumHeightSeminorm_tupleLogEmbedding_sub]
     refine hsδ _ (hmem hx) _ (hmem hy) fun h ↦ hxy ?_
     exact Additive.toMul.injective (Subtype.ext h)
-
-/-- **Centres for the tuples of bounded scalar height.** In a group `Γ` of tuples of `S`-units of
-rank at most `r`, for `C ≥ 0` and `δ > 0`, there are at most `(1 + 2 C / δ) ^ r` tuples `b ∈ Γ`
-of scalar-sum height at most `C` such that every `x ∈ Γ` of scalar-sum height at most `C` has
-`h_s(x / b) < δ` for one of them. -/
-theorem exists_finset_scalarSumHeight_div_lt
-    {Γ : Subgroup (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} {r : ℕ}
-    (hr : Module.rank ℤ (Additive Γ) ≤ r) {C δ : ℝ} (hC : 0 ≤ C) (hδ : 0 < δ) :
-    ∃ B : Finset (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K),
-      (∀ b ∈ B, b ∈ Γ ∧ scalarSumHeight (fun k ↦ ((b k : Kˣ) : K)) ≤ C) ∧
-      (B.card : ℝ) ≤ (1 + 2 * C / δ) ^ r ∧
-      ∀ x ∈ Γ, scalarSumHeight (fun k ↦ ((x k : Kˣ) : K)) ≤ C →
-        ∃ b ∈ B, scalarSumHeight (fun k ↦ (((x / b) k : Kˣ) : K)) < δ := by
-  let A : Set (Additive Γ) :=
-    {x | scalarSumHeight (fun k ↦ ((x.toMul.val k : Kˣ) : K)) ≤ C}
-  obtain ⟨B, hBA, hB, hcover⟩ := Seminorm.exists_finset_card_le_of_rank_le
-    (scalarSumHeightSeminorm S) (tupleLogEmbedding S Γ) hr (A := A) hC hδ fun x hx ↦ by
-      rw [← ofMul_toMul x, scalarSumHeightSeminorm_tupleLogEmbedding]
-      exact hx
-  let e : Additive Γ ↪ (κ → (S : Set (HeightOneSpectrum (𝓞 K))).unit K) :=
-    Additive.toMul.toEmbedding.trans (Function.Embedding.subtype _)
-  have he (b : Additive Γ) : e b = b.toMul.val := rfl
-  refine ⟨B.map e, fun b hb ↦ ?_, by rwa [Finset.card_map], fun x hxΓ hx ↦ ?_⟩
-  · obtain ⟨b, hbB, rfl⟩ := Finset.mem_map.1 hb
-    rw [he]
-    exact ⟨b.toMul.property, hBA hbB⟩
-  · obtain ⟨b, hb, hxb⟩ := hcover (Additive.ofMul ⟨x, hxΓ⟩) hx
-    refine ⟨e b, Finset.mem_map_of_mem e hb, ?_⟩
-    rwa [← ofMul_toMul b, scalarSumHeightSeminorm_tupleLogEmbedding_sub, ← he] at hxb
 
 end TauCeti.NumberField.SUnit
 
