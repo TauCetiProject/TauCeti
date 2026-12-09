@@ -34,8 +34,8 @@ The second moment is also stated as a lower Lebesgue integral in `ℝ≥0∞`.
 
 ## Main results
 
-* `TauCeti.Probability.moorePenroseInverse_ae_eq_transpose_mul_inv`: for `k ≤ l`, almost surely
-  `Γ† = Γᵀ (Γ Γᵀ)⁻¹`.
+* `TauCeti.Probability.moorePenroseInverse_ae_eq_transpose_mul_inv_ginibreReal`: for `k ≤ l`,
+  almost surely `Γ† = Γᵀ (Γ Γᵀ)⁻¹`.
 * `TauCeti.Probability.integral_frobenius_norm_moorePenroseInverse_sq_ginibreReal` and
   `TauCeti.Probability.lintegral_frobenius_norm_moorePenroseInverse_sq_ginibreReal`: for
   `k + 2 ≤ l`, `E ‖Γ†‖_F² = k / (l - k - 1)`.
@@ -63,7 +63,7 @@ variable {k l : ℕ}
 
 /-- Almost surely, the Moore–Penrose inverse of a real Ginibre matrix with `k ≤ l` is the right
 inverse `Xᵀ (X Xᵀ)⁻¹`. -/
-theorem moorePenroseInverse_ae_eq_transpose_mul_inv (hkl : k ≤ l) :
+theorem moorePenroseInverse_ae_eq_transpose_mul_inv_ginibreReal (hkl : k ≤ l) :
     (fun X : Matrix (Fin k) (Fin l) ℝ ↦ X.moorePenroseInverse) =ᵐ[ginibreReal k l]
       fun X ↦ Xᵀ * (X * Xᵀ)⁻¹ := by
   filter_upwards [ae_posDef_mul_transpose_self_ginibreReal hkl] with X hX
