@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
 public import Mathlib.AlgebraicTopology.SimplicialSet.SubcomplexColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Cylinder
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
 public import TauCeti.AlgebraicTopology.SimplicialSet.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.PiZero
@@ -41,6 +42,8 @@ structure.
 
 * `SSet.Shrinking p`: a section of `p` together with a homotopy over `Y` from `p ≫ s` to `𝟙 X`.
 * `SSet.isSplitEpi_of_rlp_monomorphisms`: a trivial fibration is a split epimorphism.
+* `SSet.surjective_app_of_rlp_monomorphisms`, `SSet.exists_edge_map_eq_of_rlp_monomorphisms`: a
+  trivial fibration is surjective on simplices, and lifts edges with prescribed endpoints.
 * `SSet.exists_homotopy_of_rlp_monomorphisms`: maps into the source of a trivial fibration which
   agree after composing with it are homotopic over its target.
 * `SSet.Shrinking.ofRLP`: every section of a trivial fibration extends to a shrinking.
@@ -84,6 +87,32 @@ lemma isSplitEpi_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u
   have sq : CommSq (Subcomplex.isInitialBot.to X) (⊥ : Y.Subcomplex).ι p (𝟙 Y) :=
     ⟨Subcomplex.isInitialBot.hom_ext _ _⟩
   exact ⟨⟨sq.lift, sq.fac_right⟩⟩
+
+/-- A morphism with the right lifting property with respect to all monomorphisms is surjective on
+simplices. -/
+lemma surjective_app_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
+    (n : SimplexCategoryᵒᵖ) : Function.Surjective (p.app n) := by
+  have := isSplitEpi_of_rlp_monomorphisms hp
+  exact (epi_iff_surjective _).1 inferInstance
+
+/-- A morphism with the right lifting property with respect to all monomorphisms lifts edges with
+prescribed endpoints. -/
+lemma exists_edge_map_eq_of_rlp_monomorphisms {p : X ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp p)
+    {x₀ x₁ : X _⦋0⦌} (e : Y.Edge (p.app _ x₀) (p.app _ x₁)) :
+    ∃ e' : X.Edge x₀ x₁, e'.map p = e := by
+  have := hp ∂Δ[1].ι (monomorphisms.infer_property _)
+  have sq : CommSq (boundary.descOne x₀ x₁) ∂Δ[1].ι p (yonedaEquiv.symm e.edge) := ⟨by
+    refine (boundary.eq_ι_comp_iff _ _).2 fun j ↦ ?_
+    rw [boundary.ι_descOne_assoc]
+    fin_cases j
+    · simpa [const_comp, e.tgt_eq] using yonedaEquiv_const _
+    · simpa [const_comp, e.src_eq] using yonedaEquiv_const _⟩
+  have h := (boundary.eq_ι_comp_iff _ _).1 sq.fac_left.symm
+  refine ⟨Edge.mk (yonedaEquiv sq.lift) ((h 1).symm.trans ?_) ((h 0).symm.trans ?_), ?_⟩
+  · simpa using yonedaEquiv_const _
+  · simpa using yonedaEquiv_const _
+  · apply Edge.ext
+    simp [← yonedaEquiv_comp]
 
 /-- Two morphisms `f g : Z ⟶ X` which agree after composing with a morphism `p : X ⟶ Y` having
 the right lifting property with respect to all monomorphisms are homotopic over `Y`. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.Limits.Preorder
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
@@ -290,6 +291,20 @@ theorem isTerminalVertex_iff_of_isStrictSegal [X.IsStrictSegal] (x : X _⦋0⦌)
     · exact c.d₁.symm
     · exact c.d₂.symm
   | n + 2 => exact IsStrictSegal.exists_boundary_extension σ₀
+
+namespace HomotopyCategory
+
+/-- Parallel edges into a terminal vertex have the same class. -/
+lemma edgeClass_eq_of_isTerminalVertex {Q T : SSet.{u}} (q : Q ⟶ T) {a b b' : Q _⦋0⦌}
+    (ha : IsTerminalVertex a) (η : Q.Edge b a) (η' : Q.Edge b' a) (hb : b = b') {z z' : T _⦋0⦌}
+    (h h' h'') :
+    (edgeClass q η h h' : mk z ⟶ mk z') = edgeClass q η' h'' h' := by
+  subst hb h h'
+  obtain ⟨s⟩ := ha.nonempty_compStruct η (.id a) η'
+  rw [← edgeClass_comp q s rfl rfl rfl, edgeClass_eq_id q _ _ (by
+    rw [Edge.id_edge, σ_naturality_apply]), Category.comp_id]
+
+end HomotopyCategory
 
 end SSet
 
