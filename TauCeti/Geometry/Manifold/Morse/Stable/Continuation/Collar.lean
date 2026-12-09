@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.ChainMap
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
-import all TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
+import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Rigid
 import TauCeti.Topology.Homeomorph.Closure
 import TauCeti.Topology.Order.OrderClosed
 
@@ -209,7 +209,9 @@ private theorem mem_brokenRecords_of_mem_morseContinuationSpaceBoundary
       mem_morseLatourCellBoundary.1 ((mem_morseContinuationSpaceBoundary.1 huv).resolve_left
         (notMem_morseLatourCellBoundary.2 hu'))
     have hrb' := hv hv'
-    have hn := manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem hf₁ r hb
+    have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
+      (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
     obtain ⟨hbr, z, hz, hzi⟩ :=
       (h₁.neg hf₁).exists_mem_unstableSet_inter_stableSet_of_notMem_morseUnstableRecords hf₁.neg
         (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.2.property) hv'
@@ -297,7 +299,9 @@ private theorem eq_of_reading_eq_of_mem_morseContinuationSpaceBoundary
   · exact (hdisj (hR ▸ hs) ht').elim
   · exact (hdisj hs' (hR ▸ ht)).elim
   · -- Broken at the target, at `b`: the half-trajectories of `X₁` agree on the level `c₁ j₁`.
-    have hn := manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_of_mem hf₁ r hb
+    have hn := (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      hb).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq
+      (hf₁.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints r.property)
     have hyb' := (mem_stableSet_iff_mem_unstableSet_neg uv).1 hyb
     have hbr := ((h₁.neg hf₁).exists_mem_unstableSet_inter_stableSet_of_notMem_morseUnstableRecords
       hf₁.neg (fun i ↦ i.property) (mem_morseLatourCell.1 uv.val.2.property) hv hyb' (by omega)).1
