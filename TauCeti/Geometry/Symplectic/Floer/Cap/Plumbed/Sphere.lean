@@ -250,14 +250,18 @@ private theorem mapsTo_realChart_radialClamp_receiving (hq : q ≠ inf) (hL : 2 
     ((q.endRadius_lt_endRadius_iff).2 (by linarith)) (endRadius_lt_half hq (by linarith))
     (mem_thricePuncturedSphereReal_iff.1 hz)
 
-/-- The plumbing map followed by the radial clamp of the inserted half is continuous on the pair
-of pants. -/
-private theorem continuousOn_realChart_radialClamp_inserted (q : Puncture) (L : ℝ) :
-    ContinuousOn (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
-      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) thricePuncturedSphereReal := fun _ hz ↦
-  (contDiffAt_realChart_of_real (n := 0) ((contDiffAt_radialClamp _ _ _
-    (q.plumbingMap_ne_endCenter L (mem_thricePuncturedSphereReal_iff.1 hz).1)).comp _
-    ((q.contDiff_plumbingMap L).restrict_scalars ℝ).contDiffAt)).continuousAt.continuousWithinAt
+/-- The real chart of the clamped plumbing map of the inserted half is continuous. -/
+theorem continuous_realChart_radialClamp_plumbingMap (q : Puncture) (L : ℝ) :
+    Continuous (realChart (radialClamp q.endCenter (q.endRadius (L / 2))
+      (q.endRadius (L / 2 + 1)) ∘ q.plumbingMap L)) := by
+  have hab := (q.endRadius_lt_endRadius_iff (x := L / 2 + 1) (y := L / 2)).2 (by linarith)
+  have hclamp := continuous_radialClamp q.endCenter (q.endRadius_pos (L / 2 + 1)) hab
+  have hψ : Continuous (q.plumbingMap L) :=
+    ((q.contDiff_plumbingMap L (n := 0)).restrict_scalars ℝ).continuous
+  -- the real chart of the clamped plumbing map is a composition of continuous maps
+  exact (Complex.equivRealProdCLM.continuous.comp ((hclamp.comp hψ).comp
+    Complex.equivRealProdCLM.symm.continuous)).congr fun z ↦
+      (TauCeti.Complex.realChart_apply _ z).symm
 
 /-- The plumbing map followed by the radial clamp of the inserted half maps the pair of pants into
 the plumbed sphere. -/
@@ -318,7 +322,7 @@ theorem continuousOn_plumbedReceivingMap (hq : q ≠ inf) (hL : 2 < L) :
 pants. -/
 theorem continuousOn_plumbedInsertedMap (hq : q ≠ inf) (hL : 4 < L) :
     ContinuousOn (plumbedInsertedMap q L u) thricePuncturedSphereReal :=
-  hu.comp (continuousOn_realChart_radialClamp_inserted q L)
+  hu.comp (continuous_realChart_radialClamp_plumbingMap q L).continuousOn
     (mapsTo_realChart_radialClamp_inserted hq hL)
 
 /-- **The receiving half along the end `q` converges to the neck loop**: beyond the middle circle
@@ -531,8 +535,8 @@ theorem continuousOn_plumbedInsertedMap_family
     (hq : q ≠ inf) (hL : 4 < L) :
     ContinuousOn (fun z : Λ × ℝ × ℝ ↦ plumbedInsertedMap q L (u z.1) z.2)
       (univ ×ˢ thricePuncturedSphereReal) :=
-  hU.comp (continuousOn_fst.prodMk ((continuousOn_realChart_radialClamp_inserted q L).comp
-      continuousOn_snd fun (z : Λ × ℝ × ℝ) (hz : z ∈ univ ×ˢ thricePuncturedSphereReal) ↦ hz.2))
+  hU.comp (continuousOn_fst.prodMk
+      ((continuous_realChart_radialClamp_plumbingMap q L).comp_continuousOn continuousOn_snd))
     fun _ hz ↦ ⟨mem_univ _, mapsTo_realChart_radialClamp_inserted hq hL hz.2⟩
 
 omit [TopologicalSpace Λ] in
