@@ -37,7 +37,8 @@ For `p < ∞`, `W^{2,p}(Ω)` is reflexive (`TauCeti.Wkp.surjective_inclusionInDo
 every bounded sequence of such solutions has a weakly convergent subsequence, whose limit solves the
 limit equation; when the `uₙ` vanish on `∂Ω` in the sense `uₙ ∈ W^{1,p}_0(Ω)`, so does the limit,
 since `W^{1,p}_0(Ω)` is closed and convex, hence weakly closed
-(`TauCeti.PDE.exists_subseq_tendsto_toWeakSpace_and_firstOrder_mem_w1p0Submodule_and_ae_eq`).
+(`TauCeti.PDE.firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace`,
+`TauCeti.PDE.exists_subseq_tendsto_toWeakSpace_and_firstOrder_mem_w1p0Submodule_and_ae_eq`).
 
 This is the closure step of the compactness argument that makes a priori `W^{2,p}` estimates for
 the Dirichlet problem uniform over a class of coefficients (Chiarenza–Frasca–Longo, Theorem 4.4,
@@ -229,6 +230,22 @@ theorem ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace (hp : 1 < p
     (hcκ' n) hS.ne]
   exact integral_congr_ae ((ae_restrict_of_ae (heq n)).mono fun x hx ↦ hx.symm)
 
+/-- **The boundary condition passes to weak limits.** If `uₙ → u` weakly in `W^{k+1,p}(Ω)` and
+the first-order part of every `uₙ` lies in `W^{1,p}_0(Ω)`, then so does that of `u`: `W^{1,p}_0(Ω)`
+is closed and convex, hence weakly closed. -/
+theorem firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace {ι : Type*} {l : Filter ι} [l.NeBot]
+    {k : ℕ} {u : ι → Wkp mu Omega p (k + 1)} {u₀ : Wkp mu Omega p (k + 1)}
+    (hu : Tendsto (fun n ↦ toWeakSpace ℝ _ (u n)) l (𝓝 (toWeakSpace ℝ _ u₀)))
+    (hu0 : ∀ n, firstOrder k (u n) ∈ w1p0Submodule mu Omega p) :
+    firstOrder k u₀ ∈ w1p0Submodule mu Omega p := by
+  have hclosed := (w1p0Submodule mu Omega p).convex.isClosed_toWeakSpace_image ℝ
+    (w1p0Submodule mu Omega p).isClosed
+  -- The first-order parts converge weakly, `firstOrderL` being continuous and linear.
+  have hW := (firstOrderL (mu := mu) (Omega := Omega) (p := p) k).tendsto_toWeakSpace_comp hu
+  obtain ⟨w, hw, hweq⟩ := hclosed.mem_of_tendsto hW
+    (Eventually.of_forall fun n ↦ ⟨_, hu0 n, (congrArg _ (firstOrderL_apply k _)).symm⟩)
+  rwa [(toWeakSpace ℝ _).injective hweq, firstOrderL_apply] at hw
+
 /-- **Bounded sequences of strong solutions of the Dirichlet problem have convergent
 subsequences.** Let `1 < p < ∞`. Let `uₙ ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)`
 be bounded in `W^{2,p}(Ω)` and solve `tr (Aₙ ∘ D²uₙ) + ⟪bₙ, ∇uₙ⟫ + cₙ uₙ = fₙ` almost everywhere in
@@ -266,17 +283,11 @@ theorem exists_subseq_tendsto_toWeakSpace_and_firstOrder_mem_w1p0Submodule_and_a
   obtain ⟨u₀, φ, hφ, hlim⟩ := tendsto_subseq_toWeakSpace_of_isBounded
     (Wkp.surjective_inclusionInDoubleDual hp hp_top 2) hbdd
   have hφt := hφ.tendsto_atTop
-  refine ⟨u₀, φ, hφ, hlim, ?_, ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace hp hlim
-    (fun n ↦ hA (φ n)) (fun n ↦ hAΛ (φ n)) (hAlim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hb (φ n))
-    (fun n ↦ hbβ (φ n)) (hblim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hc (φ n)) (fun n ↦ hcκ (φ n))
-    (hclim.mono fun _ h ↦ h.comp hφt) (hf.comp hφt) fun n ↦ heq (φ n)⟩
-  -- `W^{1,p}_0(Ω)` is closed and convex, hence weakly closed, and the first-order part of the
-  -- subsequence converges weakly to that of `u₀`.
-  have hclosed := (w1p0Submodule mu Omega p).convex.isClosed_toWeakSpace_image ℝ
-    (w1p0Submodule mu Omega p).isClosed
-  have hW := (firstOrderL (mu := mu) (Omega := Omega) (p := p) 1).tendsto_toWeakSpace_comp hlim
-  obtain ⟨w, hw, hweq⟩ := hclosed.mem_of_tendsto hW
-    (Eventually.of_forall fun n ↦ ⟨_, hu0 (φ n), (congrArg _ (firstOrderL_apply 1 _)).symm⟩)
-  rwa [(toWeakSpace ℝ _).injective hweq, firstOrderL_apply] at hw
+  exact ⟨u₀, φ, hφ, hlim,
+    firstOrder_mem_w1p0Submodule_of_tendsto_toWeakSpace hlim fun n ↦ hu0 (φ n),
+    ae_traceCLM_comp_add_inner_add_mul_eq_of_tendsto_toWeakSpace hp hlim
+      (fun n ↦ hA (φ n)) (fun n ↦ hAΛ (φ n)) (hAlim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hb (φ n))
+      (fun n ↦ hbβ (φ n)) (hblim.mono fun _ h ↦ h.comp hφt) (fun n ↦ hc (φ n)) (fun n ↦ hcκ (φ n))
+      (hclim.mono fun _ h ↦ h.comp hφt) (hf.comp hφt) fun n ↦ heq (φ n)⟩
 
 end TauCeti.PDE
