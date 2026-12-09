@@ -596,7 +596,6 @@ theorem smul_fSymbols_toPreFSymbols (P : FSymbols R N) :
   rw [smul_eq_changeFSymbols, changeFSymbols_toPreFSymbols, smul_eq_changePreFSymbols]
 
 /-- Gauge scalar multiplication changes coherent forward matrices by the basis change. -/
-@[simp]
 theorem smul_fSymbols_F (P : FSymbols R N) :
     (g • P).F = change g P.F := by
   rw [smul_eq_changeFSymbols, changeFSymbols_F]
