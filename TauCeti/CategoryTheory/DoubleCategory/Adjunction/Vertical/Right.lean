@@ -274,8 +274,8 @@ theorem verticalEvaluation_map_associator_hom {a b c d : B}
       F₁ F₂ F₃))).trans
     (leftAdjointDoubleCategory.verticalEvaluation_map_associator_hom F₁ F₂ F₃)
 
-/-- The vertical left unitor cell in `R(B)` evaluates to the right unitor of `F.r` flanked
-by the vertical globular unitors. -/
+/-- The vertical left unitor cell in `R(B)` is `(ρ_ F.r).hom` flanked by the right unitor of
+`(𝟙 ⟨a⟩ ≫ F).r` and the inverse left unitor of `F.r`. -/
 theorem verticalLeftUnitor_hom_cell {a b : B} (F : Adj.Hom a b) :
     (((rightAdjointDoubleCategory B).transpose.singletonFunctor a b).map
         (@CategoryTheory.Bicategory.leftUnitor

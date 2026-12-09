@@ -444,8 +444,9 @@ theorem verticalCellEquiv_verticalLeftUnitor_hom {a b : B} (F : Adj.Hom a b) :
             (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (λ_ F.l).inv := by
   have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_leftUnitor_hom F)
-  erw [verticalEvaluation_map_τl,
-    VerticalGlobular.homEquiv_apply, Co.unop_leftUnitor_hom, Adj.leftUnitor_inv_τl] at hτ
+  -- `singletonFunctor`, `verticalEvaluation`, and `Co` wrap endpoints semireducibly.
+  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply,
+    Co.unop_leftUnitor_hom, Adj.leftUnitor_inv_τl] at hτ
   exact hτ
 
 /-- The reversed left component of the vertical right unitor cell of `L(B)` on a specified
@@ -460,8 +461,9 @@ theorem verticalCellEquiv_verticalRightUnitor_hom {a b : B} (F : Adj.Hom a b) :
             (verticalRepresentation B).GeneratorBicategory _ ⟨a⟩ ⟨b⟩ F).hom).cell =
       (ρ_ F.l).inv := by
   have hτ := congrArg (fun σ ↦ σ.unop.τl) (verticalEvaluation_map_rightUnitor_hom F)
-  erw [verticalEvaluation_map_τl,
-    VerticalGlobular.homEquiv_apply, Co.unop_rightUnitor_hom, Adj.rightUnitor_inv_τl] at hτ
+  -- `singletonFunctor`, `verticalEvaluation`, and `Co` wrap endpoints semireducibly.
+  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply,
+    Co.unop_rightUnitor_hom, Adj.rightUnitor_inv_τl] at hτ
   exact hτ
 
 variable (B)

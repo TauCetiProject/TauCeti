@@ -270,13 +270,11 @@ theorem cellEquiv_verticalGlobular
       (λ_ r.edge.evalAdjunction.l).hom ≫
         ((verticalEvaluation B a b).map α).unop.τl ≫
         (ρ_ l.edge.evalAdjunction.l).inv := by
+  have h := cellEquiv_verticalCellEquiv_symm l.edge r.edge
+    (verticalCellEquiv l.edge r.edge (VerticalGlobular.homEquiv l r α))
+  rw [Equiv.symm_apply_apply, ← verticalEvaluation_map_τl] at h
   exact (congrArg (cellEquiv Path.nil Path.nil l.edge r.edge)
-      ((verticalCellEquiv l.edge r.edge).symm_apply_apply α.cell).symm).trans
-    ((cellEquiv_verticalCellEquiv_symm l.edge r.edge _).trans
-      (congrArg (fun τ ↦ (λ_ r.edge.evalAdjunction.l).hom ≫ τ ≫ (ρ_ l.edge.evalAdjunction.l).inv)
-        ((congrArg (verticalCellEquiv l.edge r.edge)
-          (VerticalGlobular.homEquiv_apply α).symm).trans
-          (verticalEvaluation_map_τl B α).symm)))
+    (VerticalGlobular.homEquiv_apply α).symm).trans h
 
 /-- Represent vertical paths by identity and composite specified adjunctions. The two
 comparison isomorphisms evaluate to identities on the full adjunction data. The body is
