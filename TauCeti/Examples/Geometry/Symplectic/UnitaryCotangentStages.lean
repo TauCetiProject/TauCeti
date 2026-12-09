@@ -12,7 +12,6 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.Reduce
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Stages.ReducedSpace
 import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.GroupTheory.Coset.Fiber
-import TauCeti.Geometry.Manifold.Instances.PUnit
 import TauCeti.Geometry.Manifold.Submersion.Split
 
 -- Elaboration performance: the statements about `U(2)` below are about smooth forms on manifolds
@@ -102,9 +101,9 @@ with `T*U(1)` as well.
   stage is presented by the reduction map along the determinant onto `T*U(1)`, a submersion whose
   fibres are the `SU(2)`-orbits. The second stage, by `U(1)` on `T*U(1)` at zero, and the direct
   reduction, by `U(2)` on `T*U(2)` at zero, are presented by the maps to a point: each zero level is
-  a single orbit (`TauCeti.CotangentBundle.exists_smul_eq_of_levelSubMulAction_zero`) on which the
+  a single orbit (`TauCeti.CotangentBundle.exists_smul_eq_of_stabilizer_eq_top`) on which the
   canonical form restricts to zero
-  (`TauCeti.CotangentBundle.mpullback_coe_levelSubMulAction_zero_symplecticForm`).
+  (`TauCeti.CotangentBundle.mpullback_coe_levelSubMulAction_zero_symplecticForm_eq_zero`).
 
 The proof is cotangent reduction at zero along the determinant
 (`TauCeti.CotangentBundle.exists_diffeomorph_comp_eq_reductionMap_comp`), applied to the
@@ -721,48 +720,7 @@ private theorem isSubmersion_reductionMap_comp_firstStage :
       (reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → T*U₂)) := by
   obtain ⟨Φ, hΦ, -⟩ := exists_diffeomorph_comp_quotientMk_firstStage
   rw [← hΦ]
-  have hq := isSubmersion_quotientMk_firstStage
-  refine (ContMDiff.isSubmersionOfComplement_of_surjective_mfderiv
-    (Φ.contMDiff.comp hq.contMDiff) (by simp) fun z ↦ ?_).isSubmersion
-  rw [mfderiv_comp z (Φ.contMDiff.mdifferentiableAt (by simp))
-    (hq.contMDiff.mdifferentiableAt (by simp)), ContinuousLinearMap.coe_comp,
-    ← Φ.mfderivToContinuousLinearEquiv_coe (by simp)]
-  exact (Φ.mfderivToContinuousLinearEquiv (by simp) _).surjective.comp
-    (hq.surjective_mfderiv (by simp) z)
-
-/-- The zero level `μ⁻¹(0)` of `U(1)` on `T*U(1)`. -/
-local notation "Z₂" => SmoothTwoForm.IsEquivariantMomentMap.levelSubMulAction 0 hμU₁
-
-/-- The atlas of the zero level of `U(1)` on `T*U(1)`, a regular level of dimension `2 - 1 = 1`. -/
-local notation "circleAtlas" =>
-  SmoothTwoForm.IsEquivariantMomentMap.levelSubMulActionChartedSpace 0 hμU₁
-    (fun y _ ↦ differential_momentMap_surjective hμU₁ y) finrank_sub_finrank_circle
-
-/-- The zero level `μ⁻¹(0)` of `U(2)` on `T*U(2)`. -/
-local notation "Zc" => SmoothTwoForm.IsEquivariantMomentMap.levelSubMulAction 0 hμ
-
-/-- The atlas of the zero level of `U(2)` on `T*U(2)`, a regular level of dimension `8 - 4 = 4`. -/
-local notation "unitaryAtlas" =>
-  SmoothTwoForm.IsEquivariantMomentMap.levelSubMulActionChartedSpace 0 hμ
-    (fun z _ ↦ differential_momentMap_surjective hμ z) finrank_sub_finrank_unitary
-
-/-- The map from the zero level of `U(1)` on `T*U(1)` to the point is a submersion. -/
-private theorem isSubmersion_circleLevel_const :
-    letI := circleAtlas
-    IsSubmersion 𝓘(ℝ, Fin 1 → ℝ) 𝓘(ℝ, PUnit.{1}) ∞ fun _ : Z₂ ↦ PUnit.unit := by
-  let := circleAtlas
-  have := (hμU₁).isManifold_levelSubMulAction (c := 0)
-    (fun y _ ↦ differential_momentMap_surjective hμU₁ y) finrank_sub_finrank_circle
-  exact Manifold.isSubmersion_punit _
-
-/-- The map from the zero level of `U(2)` on `T*U(2)` to the point is a submersion. -/
-private theorem isSubmersion_unitaryLevel_const :
-    letI := unitaryAtlas
-    IsSubmersion 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, PUnit.{1}) ∞ fun _ : Zc ↦ PUnit.unit := by
-  let := unitaryAtlas
-  have := (hμ).isManifold_levelSubMulAction (c := 0)
-    (fun z _ ↦ differential_momentMap_surjective hμ z) finrank_sub_finrank_unitary
-  exact Manifold.isSubmersion_punit _
+  exact isSubmersion_quotientMk_firstStage.diffeomorph_comp Φ (by simp)
 
 -- `SU(2)` acts on `T*U(2)` by restricting the action of `U(2)`, as for the `SMul` above: the
 -- stages theorem takes the action as an instance, and its smoothness instance is stated for the
@@ -792,44 +750,6 @@ private theorem reductionMap_comp_firstStage_smul (g : U₂) (z z' : Z₁)
   rw [Function.comp_apply, Function.comp_apply, h]
   exact reductionMap_detCircle_smul g (snd_eq_zero_of_mfderiv_detCircle_eq_zero z)
 
-/-- The zero level of `U(1)` on `T*U(1)` is nonempty. -/
-private theorem surjective_circleLevel_const : Surjective fun _ : Z₂ ↦ PUnit.unit.{1} := by
-  obtain ⟨y, hy, -⟩ := exists_momentMap_eq_and_proj_eq (I := 𝓡 1) (G := Circle) 0 1
-  exact fun _ ↦ ⟨⟨y, (hμU₁).mem_levelSubMulAction.2 hy⟩, rfl⟩
-
-/-- The zero level of `U(2)` on `T*U(2)` is nonempty. -/
-private theorem surjective_unitaryLevel_const : Surjective fun _ : Zc ↦ PUnit.unit.{1} := by
-  obtain ⟨z, hz, -⟩ := exists_momentMap_eq_and_proj_eq (I := 𝓤) (G := U₂) 0 1
-  exact fun _ ↦ ⟨⟨z, (hμ).mem_levelSubMulAction.2 hz⟩, rfl⟩
-
-/-- The zero level of `U(1)` on `T*U(1)` is isotropic, so the zero form on the point pulls back to
-the restriction of the canonical form. -/
-private theorem mpullback_circleLevel_const :
-    letI := circleAtlas
-    haveI := (hμU₁).isManifold_levelSubMulAction (c := 0)
-      (fun y _ ↦ differential_momentMap_surjective hμU₁ y) finrank_sub_finrank_circle
-    SmoothForm.mpullback (fun _ : Z₂ ↦ PUnit.unit.{1}) isSubmersion_circleLevel_const.contMDiff
-        (0 : SmoothTwoForm 𝓘(ℝ, PUnit.{1}) PUnit.{1}) =
-      SmoothForm.mpullback Subtype.val ((hμU₁).isSmoothEmbedding_coe_levelSubMulAction
-        (fun y _ ↦ differential_momentMap_surjective hμU₁ y)
-          finrank_sub_finrank_circle).contMDiff (symplecticForm (𝓡 1) Circle) :=
-  (map_zero _).trans (mpullback_coe_levelSubMulAction_zero_symplecticForm (h := hμU₁)
-    (fun y _ ↦ differential_momentMap_surjective hμU₁ y) finrank_sub_finrank_circle).symm
-
-/-- The zero level of `U(2)` on `T*U(2)` is isotropic, so the zero form on the point pulls back to
-the restriction of the canonical form. -/
-private theorem mpullback_unitaryLevel_const :
-    letI := unitaryAtlas
-    haveI := (hμ).isManifold_levelSubMulAction (c := 0)
-      (fun z _ ↦ differential_momentMap_surjective hμ z) finrank_sub_finrank_unitary
-    SmoothForm.mpullback (fun _ : Zc ↦ PUnit.unit.{1}) isSubmersion_unitaryLevel_const.contMDiff
-        (0 : SmoothTwoForm 𝓘(ℝ, PUnit.{1}) PUnit.{1}) =
-      SmoothForm.mpullback Subtype.val ((hμ).isSmoothEmbedding_coe_levelSubMulAction
-        (fun z _ ↦ differential_momentMap_surjective hμ z)
-          finrank_sub_finrank_unitary).contMDiff (symplecticForm 𝓤 U₂) :=
-  (map_zero _).trans (mpullback_coe_levelSubMulAction_zero_symplecticForm (h := hμ)
-    (fun z _ ↦ differential_momentMap_surjective hμ z) finrank_sub_finrank_unitary).symm
-
 open SmoothTwoForm.IsEquivariantMomentMap in
 /-- **Reduction in stages for `T*U(2)`.** Reducing `T*U(2)` first by the normal subgroup `SU(2)` at
 zero, presented by the reduction map along the determinant onto `T*U(1)` with its residual action
@@ -852,13 +772,17 @@ example : ∃ Φ : PUnit.{1} ≃ₘ⟮𝓘(ℝ, PUnit.{1}), 𝓘(ℝ, PUnit.{1})
     reductionMap_comp_firstStage_eq_iff reductionMap_comp_firstStage_smul
     (fun z ↦ momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap
       (snd_eq_zero_of_mfderiv_detCircle_eq_zero z))
-    surjective_circleLevel_const
-    (fun y y' ↦ ⟨fun _ ↦ exists_smul_eq_of_levelSubMulAction_zero y y', fun _ ↦ rfl⟩)
-    surjective_unitaryLevel_const
-    (fun z z' ↦ ⟨fun _ ↦ exists_smul_eq_of_levelSubMulAction_zero z z', fun _ ↦ rfl⟩)
-    isSubmersion_reductionMap_comp_firstStage isSubmersion_circleLevel_const
-    isSubmersion_unitaryLevel_const mpullback_reductionMap_comp_firstStage_symplecticForm
-    mpullback_circleLevel_const mpullback_unitaryLevel_const
+    (fun _ ↦ ⟨Classical.arbitrary _, rfl⟩)
+    (fun y y' ↦ ⟨fun _ ↦ exists_smul_eq_of_stabilizer_eq_top
+      (Representation.stabilizer_zero _) y y', fun _ ↦ rfl⟩)
+    (fun _ ↦ ⟨Classical.arbitrary _, rfl⟩)
+    (fun z z' ↦ ⟨fun _ ↦ exists_smul_eq_of_stabilizer_eq_top
+      (Representation.stabilizer_zero _) z z', fun _ ↦ rfl⟩)
+    isSubmersion_reductionMap_comp_firstStage (isSubmersion_levelSubMulAction_punit _ _ _)
+    (isSubmersion_levelSubMulAction_punit _ _ _)
+    mpullback_reductionMap_comp_firstStage_symplecticForm
+    (by rw [map_zero, mpullback_coe_levelSubMulAction_zero_symplecticForm_eq_zero])
+    (by rw [map_zero, mpullback_coe_levelSubMulAction_zero_symplecticForm_eq_zero])
   exact ⟨Φ, hΦ⟩
 
 end TauCeti.Examples.UnitaryCotangentStages.UnitaryTwo

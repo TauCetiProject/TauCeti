@@ -369,8 +369,9 @@ theorem surjective_groupLieAlgebraMap_detCircle :
 /-- **The Lie algebra sequence `0 → 𝔰𝔲(n) → 𝔲(n) → 𝔲(1) → 0` is exact in the middle.** The image
 of the differential of the inclusion of `SU(n)`, the kernel of the determinant with its
 closed-subgroup structure, is the kernel of the differential of the determinant at the identity.
-The image lies in the kernel since the determinant is trivial on `SU(n)`, and both have dimension
-`n² - 1`. -/
+This is the case of the determinant in
+`Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype`, as the determinant is onto
+with surjective Lie map. -/
 theorem range_groupLieAlgebraMap_subtype_ker_detCircle :
     letI := (TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (I := Unitary.model (Matrix n n ℂ))
       (isClosed_ker_detCircle (n := n))).chartedSpace
@@ -379,35 +380,9 @@ theorem range_groupLieAlgebraMap_subtype_ker_detCircle :
           (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule)
         (Unitary.model (Matrix n n ℂ))).toLinearMap =
       LinearMap.ker ((detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap
-        (Unitary.model (Matrix n n ℂ)) (𝓡 1)).toLinearMap := by
-  let d := TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed (I := Unitary.model (Matrix n n ℂ))
-    (isClosed_ker_detCircle (n := n))
-  let _ := d.chartedSpace
-  refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
-  · -- `det ∘ ι = 1`, so the differential of the inclusion lands in the kernel.
-    rintro _ ⟨ξ, rfl⟩
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe,
-      ← ContinuousLinearMap.comp_apply,
-      MonoidHom.groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero _ _ (MonoidHom.ext fun k ↦
-        (MonoidHom.mem_ker.1 k.property)), zero_apply]
-  -- Both sides have dimension `n² - 1`.
-  have hrange := LinearMap.finrank_range_of_inj (d.injective_groupLieAlgebraMap_subtype)
-  have hker := LinearMap.finrank_range_add_finrank_ker
-    ((detCircle : unitaryGroup n ℂ →* Circle).groupLieAlgebraMap
-      (Unitary.model (Matrix n n ℂ)) (𝓡 1)).toLinearMap
-  rw [LinearMap.range_eq_top.2 (surjective_groupLieAlgebraMap_detCircle (n := n)),
-    finrank_top] at hker
-  -- `GroupLieAlgebra I G` is by definition the model space of `I`: `𝔰𝔲(n)` for the closed-subgroup
-  -- structure of `SU(n)`, and `𝔲(n)` for `U(n)`.
-  have hSU : Module.finrank ℝ (GroupLieAlgebra 𝓘(ℝ, (TauCeti.Lie.lieSubalgebraOfSubgroup
-      (I := Unitary.model (Matrix n n ℂ)) (detCircle : unitaryGroup n ℂ →* Circle).ker).toSubmodule)
-      (detCircle : unitaryGroup n ℂ →* Circle).ker) + 1 = Fintype.card n * Fintype.card n :=
-    finrank_lieSubalgebraOfSubgroup_ker_detCircle_add_one (n := n)
-  have hU : Module.finrank ℝ (GroupLieAlgebra (Unitary.model (Matrix n n ℂ)) (unitaryGroup n ℂ)) =
-      Fintype.card n * Fintype.card n :=
-    TauCeti.finrank_groupLieAlgebra_unitaryGroup (ι := n)
-  have hC : Module.finrank ℝ (GroupLieAlgebra (𝓡 1) Circle) = 1 := finrank_euclideanSpace_fin
-  omega
+        (Unitary.model (Matrix n n ℂ)) (𝓡 1)).toLinearMap :=
+  (Subgroup.ker_groupLieAlgebraMap_eq_range_groupLieAlgebraMap_subtype detCircleSmoothHom rfl
+    detCircle_surjective surjective_lieMap_detCircleSmoothHom _).symm
 
 end Quotient
 
