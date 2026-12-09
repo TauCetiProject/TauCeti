@@ -288,7 +288,8 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglue_le_of_eventual
       (floerOperator_preglue_eq_indicator ω h₁ h₂ h₃ huF hvF)
   have hle' : eLpNorm F p stripMeasure ≤ ENNReal.ofReal (2 * max C' 0 * Real.exp (-(κ * R))) := by
     rw [eLpNorm_congr_ae hFae, mul_assoc]
-    exact ω.eLpNorm_indicator_floerOperator_preglue_le hH hJ hx huc hvc
+    exact ω.eLpNorm_indicator_floerOperator_preglue_le (hH.of_le one_le_two) hJ
+      (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) huc hvc
       (fun z hz ↦ (hR z hz).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
         (Real.exp_pos _).le)) hp
   exact ⟨hle'.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal (by positivity) hle'⟩

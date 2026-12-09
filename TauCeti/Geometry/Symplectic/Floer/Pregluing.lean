@@ -830,15 +830,14 @@ theorem exists_eventually_norm_floerOperator_preglue_le_of_floerOperator_eq_zero
   exact ⟨C', hC'.mono fun R hR z hz ↦ hR z hz.2 (fun _ ↦ ⟨mem_univ _, by simpa using hz.2⟩)
     fun _ ↦ ⟨mem_univ _, by simpa using hz.2⟩⟩
 
-/-- **The pre-gluing error on the neck in `Lᵖ`.** Let `H` be a `C²` Hamiltonian, `J_t(y)` a
-continuous family of endomorphisms, `x` an orbit of `X_{H_t}`, and `u`, `v` continuous. If the Floer
+/-- **The pre-gluing error on the neck in `Lᵖ`.** Let `H` be a `C¹` Hamiltonian, `J_t(y)` a
+continuous family of endomorphisms, and `x`, `u`, `v` continuous. If the Floer
 operator of the pre-glued map `w_R` is at most `c` on the neck `[-1, 1] × [0, 1]`, then its
 restriction to the neck has `Lᵖ` norm at most `2 c` on the strip `ℝ × [0, 1]`, for every
 `1 ≤ p ≤ ∞`: the neck has area `2`. -/
 theorem eLpNorm_indicator_floerOperator_preglue_le (ω : SymplecticForm V)
     {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V} {u v : ℝ × ℝ → V} {R c : ℝ}
-    (hH : ContDiff ℝ 2 (uncurry H)) (hJ : Continuous (uncurry J))
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hH : ContDiff ℝ 1 (uncurry H)) (hJ : Continuous (uncurry J)) (hxc : Continuous x)
     (huc : Continuous u) (hvc : Continuous v)
     (hR : ∀ z ∈ Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
       ‖ω.floerOperator (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) (preglue x u v R) z‖ ≤ c)
@@ -846,13 +845,11 @@ theorem eLpNorm_indicator_floerOperator_preglue_le (ω : SymplecticForm V)
     eLpNorm ((Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).indicator
         (ω.floerOperator (fun z ↦ J z.2) (fun _ _ ↦ 0) (fun z ↦ H z.2) (preglue x u v R))) p
         (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1)) ≤ ENNReal.ofReal (2 * c) := by
-  have hxc : ContDiff ℝ 0 x :=
-    contDiff_zero.2 (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
   have hFm := (ω.aestronglyMeasurable_floerOperator (J := fun z ↦ J z.2) (Ks := fun _ _ ↦ 0)
     (Kt := fun z ↦ H z.2) (μ := volume.restrict (univ ×ˢ Icc (0 : ℝ) 1))
     (hJ.comp (continuous_fst.snd.prodMk continuous_snd)) contDiff_const
-    (hH.of_le (by norm_num)).uncurry_comp_snd
-    (contDiff_zero.1 (contDiff_preglue (R := R) hxc (contDiff_zero.2 huc)
+    hH.uncurry_comp_snd
+    (contDiff_zero.1 (contDiff_preglue (R := R) (contDiff_zero.2 hxc) (contDiff_zero.2 huc)
       (contDiff_zero.2 hvc))).aestronglyMeasurable).indicator
     (measurableSet_Icc.prod measurableSet_Icc : MeasurableSet (Icc (-1 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))
   have hc : 0 ≤ c :=
@@ -911,7 +908,8 @@ theorem exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_z
       exact ω.floerOperator_preglue_eq_zero J H x R (fun _ ↦ huF _ (by simpa [S] using hz))
         (fun _ ↦ hvF _ (by simpa [S] using hz)) fun h ↦ hzN ⟨h, hz.2⟩
   rw [eLpNorm_congr_ae hFN, mul_assoc]
-  exact ω.eLpNorm_indicator_floerOperator_preglue_le hH hJ hx huc hvc hR hp
+  exact ω.eLpNorm_indicator_floerOperator_preglue_le (hH.of_le one_le_two) hJ
+    (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt) huc hvc hR hp
 
 /-- **The pre-gluing error lies in `Lᵖ`.** Under the hypotheses of `TauCeti.SymplecticForm.`
 `exists_eventually_eLpNorm_floerOperator_preglue_le_of_floerOperator_eq_zero`, for every large
