@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 /-!

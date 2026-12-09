@@ -12,16 +12,13 @@ import TauCeti.Algebra.Ring.Units
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Bimultiplicativity
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-import TauCeti.NumberTheory.NumberField.CMField.ConjCompletion
+import TauCeti.NumberTheory.LocalField.Unramified.Character
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisDescent
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
-import TauCeti.NumberTheory.QuadraticForm.Global.IdeleCharacter
 import TauCeti.NumberTheory.QuadraticForm.Global.SignPrescription
-import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -175,6 +172,44 @@ theorem apply_ideleExtension_ofCompletion_neg_one_eq_neg_one (hυ : υ.IsSplitti
   rw [Finset.prod_congr rfl fun w' _ ↦ hterm w', Finset.prod_ite_eq' Finset.univ w]
   simp
 
+/-- **A splitting character is quadratic at a place fixed by conjugation.** If `conj w = w`, the
+component `υ_w` of a splitting character at `w` satisfies `υ_w(t)² = 1` for every `t ∈ E_w^×`. -/
+theorem finiteComponent_apply_sq_eq_one (hυ : υ.IsSplitting Φ) {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace = w) (t : (w.adicCompletion E)ˣ) : υ.finiteComponent w t ^ 2 = 1 := by
+  -- The idele `x` concentrated at `w` and its conjugate have coordinates of the same valuation,
+  -- so `υ(conj x) = υ(x)` as `υ` is unramified, while `υ(conj x) = υ(x)⁻¹`.
+  set x := IdeleGroup.ofAdicCompletion (𝓞 E) E w t
+  have hint : IdeleGroup.toFiniteIdele (𝓞 E) E (complexConj E • x / x) ∈
+      FiniteAdeleRing.integralUnits (𝓞 E) E := by
+    refine FiniteAdeleRing.mem_integralUnits_iff.mpr fun w' ↦ ?_
+    rw [IdeleGroup.coe_toFiniteIdele, ← HeightOneSpectrum.coe_ideleFiniteCoord, map_div,
+      Units.val_div_eq_div_val, map_div₀,
+      HeightOneSpectrum.valued_ideleFiniteCoord_complexConj_smul,
+      div_eq_one_iff_eq ((Valuation.ne_zero_iff _).mpr (Units.ne_zero _))]
+    by_cases h : w' = w
+    · subst h
+      rw [hw]
+    · have h' : w'.conjPlace ≠ w := fun h' ↦
+        h (by rw [← HeightOneSpectrum.conjPlace_conjPlace w', h', hw])
+      rw [HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne _ h,
+        HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne _ h', Units.val_one,
+        Units.val_one, map_one, map_one]
+  have hinf (w'' : InfinitePlace E) : w''.ideleInfiniteCoord (complexConj E • x / x) = 1 := by
+    have hx : w''.ideleInfiniteCoord x = 1 := InfinitePlace.ideleInfiniteCoord_ofAdicCompletion ..
+    have hcx : w''.ideleInfiniteCoord (complexConj E • x) = 1 := Units.ext <|
+      (InfinitePlace.Completion.extensionEmbedding w'').injective (by
+        rw [w''.extensionEmbedding_ideleInfiniteCoord_complexConj_smul, hx, Units.val_one,
+          map_one, map_one])
+    rw [map_div, hx, hcx, div_one]
+  have hone : υ ((complexConj E • x / x : IdeleGroup (𝓞 E) E) : IdeleClassGroup (𝓞 E) E) = 1 := by
+    refine Units.ext ?_
+    rw [hυ.apply_of_mem_integralUnits _ hint]
+    simp [hinf]
+  rw [QuotientGroup.mk_div, map_div, div_eq_one, ← ideleClass_smul_mk, hυ.apply_conj] at hone
+  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, sq]
+  nth_rewrite 1 [← hone]
+  exact inv_mul_cancel _
+
 end HeckeCharacter.IsSplitting
 
 end CMField
@@ -269,44 +304,6 @@ theorem exists_apply_ideleExtension_ofAdicCompletion_eq_neg_one (hυ : υ.IsSpli
     hc] at h
   exact absurd h (by decide)
 
-/-- **A splitting character is quadratic at a place fixed by conjugation.** If `conj w = w`, the
-component `υ_w` of a splitting character at `w` satisfies `υ_w(t)² = 1` for every `t ∈ E_w^×`. -/
-theorem finiteComponent_apply_sq_eq_one (hυ : υ.IsSplitting Φ) {w : HeightOneSpectrum (𝓞 E)}
-    (hw : w.conjPlace = w) (t : (w.adicCompletion E)ˣ) : υ.finiteComponent w t ^ 2 = 1 := by
-  -- The idele `x` concentrated at `w` and its conjugate have coordinates of the same valuation,
-  -- so `υ(conj x) = υ(x)` as `υ` is unramified, while `υ(conj x) = υ(x)⁻¹`.
-  set x := IdeleGroup.ofAdicCompletion (𝓞 E) E w t
-  have hint : IdeleGroup.toFiniteIdele (𝓞 E) E (complexConj E • x / x) ∈
-      FiniteAdeleRing.integralUnits (𝓞 E) E := by
-    refine FiniteAdeleRing.mem_integralUnits_iff.mpr fun w' ↦ ?_
-    rw [IdeleGroup.coe_toFiniteIdele, ← HeightOneSpectrum.coe_ideleFiniteCoord, map_div,
-      Units.val_div_eq_div_val, map_div₀,
-      HeightOneSpectrum.valued_ideleFiniteCoord_complexConj_smul,
-      div_eq_one_iff_eq ((Valuation.ne_zero_iff _).mpr (Units.ne_zero _))]
-    by_cases h : w' = w
-    · subst h
-      rw [hw]
-    · have h' : w'.conjPlace ≠ w := fun h' ↦
-        h (by rw [← HeightOneSpectrum.conjPlace_conjPlace w', h', hw])
-      rw [HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne _ h,
-        HeightOneSpectrum.ideleFiniteCoord_ofAdicCompletion_of_ne _ h', Units.val_one,
-        Units.val_one, map_one, map_one]
-  have hinf (w'' : InfinitePlace E) : w''.ideleInfiniteCoord (complexConj E • x / x) = 1 := by
-    have hx : w''.ideleInfiniteCoord x = 1 := InfinitePlace.ideleInfiniteCoord_ofAdicCompletion ..
-    have hcx : w''.ideleInfiniteCoord (complexConj E • x) = 1 := Units.ext <|
-      (InfinitePlace.Completion.extensionEmbedding w'').injective (by
-        rw [w''.extensionEmbedding_ideleInfiniteCoord_complexConj_smul, hx, Units.val_one,
-          map_one, map_one])
-    rw [map_div, hx, hcx, div_one]
-  have hone : υ ((complexConj E • x / x : IdeleGroup (𝓞 E) E) : IdeleClassGroup (𝓞 E) E) = 1 := by
-    refine Units.ext ?_
-    rw [hυ.apply_of_mem_integralUnits _ hint]
-    simp [hinf]
-  rw [QuotientGroup.mk_div, map_div, div_eq_one, ← ideleClass_smul_mk, hυ.apply_conj] at hone
-  rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, sq]
-  nth_rewrite 1 [← hone]
-  exact inv_mul_cancel _
-
 /-- **A splitting character is `-1` at a uniformizer of a place fixed by conjugation.** If
 `conj w = w` and `ϖ ∈ E_w` has valuation `exp (-1)`, the component of a splitting character at `w`
 takes the value `-1` at `ϖ`. -/
@@ -315,30 +312,21 @@ theorem finiteComponent_apply_eq_neg_one (hυ : υ.IsSplitting Φ) {w : HeightOn
     (hϖ : Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1)) :
     υ.finiteComponent w ϖ = -1 := by
   -- The component is unramified and squares to `1`, so it is `±1` at `ϖ` and its value at `ϖ`
-  -- determines its value everywhere; it is `-1` at the image `t` of a suitable `u ∈ E⁺_v^×`.
+  -- determines its value everywhere; it is `-1` at the image of a suitable `u ∈ E⁺_v^×`.
   obtain ⟨u, hu⟩ := hυ.exists_apply_ideleExtension_ofAdicCompletion_eq_neg_one hw
   rw [ideleExtension_ofAdicCompletion_under hw, ← IdeleClassGroup.ofAdicCompletion_apply,
     ← finiteComponent_apply] at hu
-  set t : (w.adicCompletion E)ˣ := Units.map (HeightOneSpectrum.adicCompletionExtension
-    (maximalRealSubfield E) E
-      (w.under (𝓞 (maximalRealSubfield E))) w).toMonoidHom u
-  have hv0 (z : (w.adicCompletion E)ˣ) : Valued.v (z : w.adicCompletion E) ≠ 0 :=
-    (Valuation.ne_zero_iff _).mpr z.ne_zero
-  -- `t` has the valuation of `ϖ ^ (-m)`
-  set m := WithZero.log (Valued.v (t : w.adicCompletion E))
-  have hval : Valued.v ((t / ϖ ^ (-m) : (w.adicCompletion E)ˣ) : w.adicCompletion E) = 1 := by
-    rw [Units.val_div_eq_div_val, map_div₀, div_eq_one_iff_eq (hv0 _)]
-    simp [hϖ, ← WithZero.exp_zsmul, m, WithZero.exp_log (hv0 t)]
-  have ht : υ.finiteComponent w t = υ.finiteComponent w ϖ ^ (-m) := by
-    have h := hυ.finiteComponent_apply_eq_one w hval
-    rw [map_div, div_eq_one, map_zpow] at h
-    exact h
-  rw [hu] at ht
-  have hsq := hυ.finiteComponent_apply_sq_eq_one hw ϖ
+  have hunr := TauCeti.apply_eq_unramifiedCharacter_of_isUniformizer
+    (δ := (υ.finiteComponent w : (w.adicCompletion E)ˣ →* ℂˣ))
+    (fun z hz ↦ hυ.finiteComponent_apply_eq_one w <|
+      w.mem_unitFiltration_zero_adicCompletion_iff.mp <| (TauCeti.mem_unitFiltration_zero z).mpr hz)
+    (w.isUniformizer_iff_valued_eq_exp_neg_one.mpr hϖ)
+  simp only [MonoidHom.coe_ofClass] at hunr
+  rw [hunr, TauCeti.unramifiedCharacter_apply] at hu
   rcases (Units.inv_eq_self_iff (υ.finiteComponent w ϖ)).mp
-    (inv_eq_of_mul_eq_one_right (by rwa [← sq])) with h | h
-  · rw [h, one_zpow] at ht
-    exact (Units.ne_neg_self_of_two_ne_zero (R := ℂ) two_ne_zero 1 ht.symm).elim
+    (inv_eq_of_mul_eq_one_right (by rw [← sq, hυ.finiteComponent_apply_sq_eq_one hw])) with h | h
+  · rw [h, one_zpow] at hu
+    exact (Units.ne_neg_self_of_two_ne_zero (R := ℂ) two_ne_zero 1 hu).elim
   · exact h
 
 end HeckeCharacter.IsSplitting
