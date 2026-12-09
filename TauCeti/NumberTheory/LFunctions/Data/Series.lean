@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.GammaFactor.Order
+public import TauCeti.NumberTheory.LFunctions.Data.Comparison
 public import TauCeti.Analysis.Meromorphic.Continuation
 public import TauCeti.NumberTheory.LSeries.Meromorphic
+import TauCeti.Analysis.Meromorphic.Continuation.Conjugate
 
 /-!
 # Canonical analytic cards from Dirichlet series
@@ -25,6 +27,10 @@ divisor, or a functional equation. The comparison theorem `ofSeries_eq_normalize
 with any card having those properties, up to replacing the completed function by its meromorphic
 normal form. That replacement matters at poles: arbitrary meromorphic representatives need not
 have the canonical value zero there. `ofSeries_eq` gives exact recovery for a normal-form card.
+
+The card reads its coefficients only through `LSeries`, so coefficients that agree away from
+zero give cards that agree away from zero (`ofSeries_eqOffZero`), and the dual of a series card
+is the series card of the conjugate data (`ofSeries_dual`).
 
 The root-number extraction uses the functional equation at a regular point where the completed
 function is nonzero. No Euler-product or gamma-factor nonvanishing assumption is hidden in the
@@ -105,6 +111,54 @@ theorem hasDirichletAgreement_ofSeries (ha : a 1 = 1) (hdeg : 0 < μ.card + 2 * 
   completed_eq s hs := by
     rw [ofSeries_completed]
     exact meromorphicContinuation_eqOn h hs
+
+/-- The series card reads its coefficients only through `LSeries`, which ignores the
+coefficient at zero: coefficients that agree away from zero give cards that agree away from
+zero. -/
+theorem ofSeries_eqOffZero {b : ℕ → ℂ} (h : ∀ n, n ≠ 0 → a n = b n) :
+    (ofSeries a N μ ν p).EqOffZero (ofSeries b N μ ν p) := by
+  have hL : LSeries a = LSeries b := funext (LSeries_congr fun hn ↦ h _ hn)
+  have hc : (ofSeries a N μ ν p).completed = (ofSeries b N μ ν p).completed := by
+    simp only [ofSeries_completed, gammaFactor_def, ofSeries_gammaR, ofSeries_gammaC, hL]
+  exact ⟨h, rfl, rfl, rfl, by simp only [ofSeries_rootNumber, hc], hc, rfl⟩
+
+/-- **The dual of a series card is the series card of the conjugate data.** Canonical
+continuation from `Re s > 1` commutes with the reflection `F ↦ conj ∘ F ∘ conj`, which carries
+the completed series of the coefficients `a` to that of `conj ∘ a` with conjugate gamma shifts.
+This holds whether or not a continuation exists. -/
+theorem ofSeries_dual :
+    (ofSeries a N μ ν p).dual =
+      ofSeries (conj ∘ a) N (μ.map conj) (ν.map conj) (p.mapDomain conj) := by
+  set d := ofSeries a N μ ν p
+  set e := ofSeries (conj ∘ a) N (μ.map conj) (ν.map conj) (p.mapDomain conj)
+  have hγ (s : ℂ) : e.gammaFactor s = conj (d.gammaFactor (conj s)) := by
+    have h := d.gammaFactor_dual s
+    simp only [gammaFactor_def, dual_gammaR, dual_gammaC, d, e, ofSeries_gammaR,
+      ofSeries_gammaC] at h ⊢
+    exact h
+  have hN (s : ℂ) : ((N : ℕ) : ℂ) ^ (s / 2) = conj (((N : ℕ) : ℂ) ^ (conj s / 2)) := by
+    have h := TauCeti.ofReal_cpow_conj (N : ℕ).cast_nonneg (conj s / 2)
+    rwa [Complex.ofReal_natCast, map_div₀, map_ofNat, Complex.conj_conj] at h
+  have hL (s : ℂ) : LSeries (conj ∘ a) s = conj (LSeries a (conj s)) := by
+    have hstar : (conj ∘ a : ℕ → ℂ) = star a := funext fun _ ↦ by simp
+    simpa [hstar, Complex.star_def] using TauCeti.LSeries.LSeries_star a (conj s)
+  have hc : e.completed = d.dual.completed := by
+    rw [dual_completed, ofSeries_completed, ofSeries_completed,
+      ← meromorphicContinuation_conj_conj]
+    congr 1
+    funext s
+    simp only [Function.comp_apply, map_mul]
+    rw [hγ, hN s, hL]
+  have hroot : d.dual.rootNumber = e.rootNumber := by
+    rw [dual_rootNumber, ofSeries_rootNumber, ofSeries_rootNumber, hc, dual_completed_apply,
+      dual_completed_apply, map_div₀, map_neg, map_one, map_ofNat]
+  have hpolar : d.dual.polarOrder = e.polarOrder := by
+    ext s
+    rw [dual_polarOrder_apply, ofSeries_polarOrder, ofSeries_polarOrder]
+    conv_rhs => rw [← Complex.conj_conj s]
+    exact (Finsupp.mapDomain_apply_of_injective (starRingEnd ℂ).injective _ _).symm
+  exact AnalyticLFunctionData.ext (funext fun n ↦ by simp [d, e]) (by simp [d, e])
+    (by simp [d, e]) (by simp [d, e]) hroot hc.symm hpolar
 
 variable {d : AnalyticLFunctionData}
 
