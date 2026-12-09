@@ -40,8 +40,10 @@ def leadingBlock (p : α → Prop) [DecidablePred p] (hp : IsLowerSet {a | p a})
   MonoidHom.toHomUnits
     { toFun := fun g ↦ (g.val : Matrix ι ι R).toBlock (fun i ↦ p (b i)) fun i ↦ p (b i)
       map_one' := toBlock_one_self _
-      map_mul' := fun g h ↦ (mem_blockTriangularGroup_iff.mp h.property).toSquareBlockProp_mul
-        (p := p ∘ b) (fun _ _ hle hi ↦ hp hle hi) (g.val : Matrix ι ι R) }
+      map_mul' := fun g h ↦ by
+        simpa only [Subgroup.coe_mul, Units.val_mul] using
+          (mem_blockTriangularGroup_iff.mp h.property).toSquareBlockProp_mul
+            (p := fun i ↦ p (b i)) (fun _ _ hle hi ↦ hp hle hi) (g.val : Matrix ι ι R) }
 
 /-- The matrix of a leading block is the principal submatrix on the selected indices. -/
 @[simp] theorem coe_leadingBlock (p : α → Prop) [DecidablePred p]
@@ -96,8 +98,8 @@ on block `a`. This is an identity of units, without a domain hypothesis on the c
   apply div_eq_iff_eq_mul.mpr
   apply Units.ext
   simp only [GeneralLinearGroup.val_det_apply, Units.val_mul, coe_leadingBlock, coe_diagBlock]
-  let A := (g.val : Matrix ι ι R)
-  let B := A.toBlock (fun i ↦ b i ≤ a) fun i ↦ b i ≤ a
+  set A := (g.val : Matrix ι ι R)
+  set B := A.toBlock (fun i ↦ b i ≤ a) fun i ↦ b i ≤ a
   have hA : A.BlockTriangular b := mem_blockTriangularGroup_iff.mp g.property
   have hdet := twoBlockTriangular_det B (fun i ↦ b (i : ι) < a) (fun i hi j hj ↦ by
     simpa only [B, toBlock_apply] using hA (hj.trans_le (le_of_not_gt hi)))
@@ -110,9 +112,11 @@ on block `a`. This is an identity of units, without a domain hypothesis on the c
       _ = (B.toBlock (fun i ↦ b (i : ι) = a) fun i ↦ b (i : ι) = a).det :=
         det_toBlock_congr rfl fun i ↦
           ⟨fun h ↦ i.property.antisymm (le_of_not_gt h), fun h ↦ h.not_lt⟩
-      _ = _ := A.det_toBlock_toBlock_of_imp (p := fun i ↦ b i = a) (q := fun i ↦ b i ≤ a)
-        fun _ h ↦ h.le
-  simpa only [hlt, heq, mul_comm] using hdet
+      _ = _ := by
+        rw [toSquareBlock_def]
+        exact A.det_toBlock_toBlock_of_imp (p := fun i ↦ b i = a) (q := fun i ↦ b i ≤ a)
+          fun _ h ↦ h.le
+  rw [hdet, hlt, heq, mul_comm]
 
 /-- For adjacent block labels, the ratio of their closed leading-block determinants is the
 determinant of the block at the larger label. -/
