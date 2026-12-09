@@ -147,9 +147,7 @@ theorem lineCurvatureForm_pullback [ContMDiffCovariantDerivative cov ∞]
     intro z v
     refine Eq.trans ?_ (phaseForm_pullback_comp (f := ContinuousMap.ofClass f) J
       (f.contMDiff.mdifferentiableAt (by simp)) ((hu (f z)).mdifferentiableAt (by simp)) v).symm
-    -- `ContinuousMap.ofClass f` and `f` have the same underlying function.
-    change _ = cov.phaseForm J u (f z) (mfderiv IN I f z v)
-    rw [← hθ, SmoothForm.coe_mpullback, mpullback_apply]
+    rw [ContinuousMap.coe_ofClass, ← hθ, SmoothForm.coe_mpullback, mpullback_apply]
     congr 1
     ext i
     fin_cases i
