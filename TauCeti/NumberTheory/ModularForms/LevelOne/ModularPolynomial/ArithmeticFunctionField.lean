@@ -70,26 +70,17 @@ theorem adjoin_jMeromorphicFunction_scaledJMeromorphicFunction_eq_coeffIntermedi
     (adjoin_jMeromorphicFunction_scaledJMeromorphicFunction_eq_top n)
 
 /-- Among functions with Laurent coefficients in `K`, the functions with no pole on the
-upper half-plane are exactly those integral over the polynomial ring in the first invariant. -/
-theorem isIntegral_adjoin_jMeromorphicFunction_iff_of_mem_coeffSubfield {K : Subfield ℂ}
-    {f : MeromorphicFunction ((Gamma0 n).map sl2zToPSL2R).CompactifiedQuotient}
-    (hf : f ∈ coeffSubfield (cuspDatumGamma0 n 1) K) :
-    IsIntegral (Algebra.adjoin K {J}) f ↔ ∀ τ : ℍ, f (ofQuotient (Quotient.mk _ τ)) ≠ ∞ :=
-  (isIntegral_adjoin_singleton_iff_of_mem_coeffSubfield
-    (pair_subset_coeffSubfield n K (Set.mem_insert _ _)) hf).trans
-    ((Gamma0 n).isIntegral_adjoin_jMeromorphicFunction_iff f)
-
-/-- Among functions with Laurent coefficients in `K`, the functions with no pole on the
 upper half-plane are exactly those integral over the algebra generated over `K` by the two
 degeneracy invariants. -/
 theorem isIntegral_adjoin_jMeromorphicFunction_scaledJMeromorphicFunction_iff_of_mem_coeffSubfield
     {K : Subfield ℂ} {f : MeromorphicFunction ((Gamma0 n).map sl2zToPSL2R).CompactifiedQuotient}
     (hf : f ∈ coeffSubfield (cuspDatumGamma0 n 1) K) :
     IsIntegral (Algebra.adjoin K {J, JN}) f ↔ ∀ τ : ℍ, f (ofQuotient (Quotient.mk _ τ)) ≠ ∞ := by
+  have hJ {g} (hg : g ∈ coeffSubfield (cuspDatumGamma0 n 1) K) :=
+    (Gamma0 n).isIntegral_adjoin_jMeromorphicFunction_iff_of_mem_coeffSubfield
+      (pair_subset_coeffSubfield n K (Set.mem_insert _ _)) hg
   have hN : IsIntegral (Algebra.adjoin K {J}) JN :=
-    (isIntegral_adjoin_jMeromorphicFunction_iff_of_mem_coeffSubfield n
-      (scaledJMeromorphicFunction_mem_coeffSubfield n K)).mpr fun τ ↦ by simp
-  exact hN.adjoin_pair_iff_of_isIntegral.trans
-    (isIntegral_adjoin_jMeromorphicFunction_iff_of_mem_coeffSubfield n hf)
+    (hJ (scaledJMeromorphicFunction_mem_coeffSubfield n K)).mpr fun τ ↦ by simp
+  exact hN.adjoin_pair_iff_of_isIntegral.trans (hJ hf)
 
 end TauCeti.ModularForm

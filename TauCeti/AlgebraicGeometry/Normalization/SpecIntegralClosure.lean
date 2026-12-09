@@ -21,7 +21,9 @@ import TauCeti.AlgebraicGeometry.Normalization.IsIso
   morphism of spectra with the spectrum of its integral closure, compatibly with both maps
   in the normalization factorization.
 * `TauCeti.AlgebraicGeometry.overNormalizationSpecIso` states the same identification as an
-  isomorphism of schemes over `Spec A`, for any morphism equal to the structure morphism.
+  isomorphism of schemes over `Spec A`, for any morphism equal to the structure morphism, and
+  `TauCeti.AlgebraicGeometry.toNormalization_overNormalizationSpecIso_hom_left` computes it on the
+  map from `Spec B`.
 
 The comparison uses Mathlib's `Scheme.Hom.normalizationDesc`, `Scheme.ΓSpecIso`,
 and `arrowIsoSpecΓOfIsAffine`, together with Tau Ceti's
@@ -183,5 +185,16 @@ noncomputable def overNormalizationSpecIso (A B C : Type u) [CommRing A] [CommRi
     Over.mk f.fromNormalization ≅ Over.mk (Spec.algebraMap A C) := by
   subst h
   exact Over.isoMk (normalizationSpecIso A B C) normalizationSpecIso_hom_algebraMap
+
+/-- The identification `overNormalizationSpecIso` sends the map from `Spec B` to the relative
+normalization to the spectrum of the inclusion of the integral closure `C` into `B`. -/
+@[reassoc (attr := simp)]
+theorem toNormalization_overNormalizationSpecIso_hom_left (A B C : Type u) [CommRing A]
+    [CommRing B] [CommRing C] [Algebra A B] [Algebra A C] [Algebra C B] [IsScalarTower A C B]
+    [IsIntegralClosure C A B] {f : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of A)}
+    [QuasiCompact f] [QuasiSeparated f] (h : f = Spec.algebraMap A B) :
+    f.toNormalization ≫ (overNormalizationSpecIso A B C h).hom.left = Spec.algebraMap C B := by
+  subst h
+  exact toNormalization_normalizationSpecIso_hom
 
 end TauCeti.AlgebraicGeometry

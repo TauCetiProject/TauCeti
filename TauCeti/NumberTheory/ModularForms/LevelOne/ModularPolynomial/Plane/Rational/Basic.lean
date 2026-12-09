@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Module.Rat
 public import Mathlib.RingTheory.AdjoinRoot
-public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Basic
 
 /-!

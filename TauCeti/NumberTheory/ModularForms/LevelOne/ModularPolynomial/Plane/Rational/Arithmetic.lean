@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.ArithmeticFunctionField
 public import TauCeti.NumberTheory.ModularForms.LevelOne.ModularPolynomial.Plane.Rational.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.RestrictScalars
+import TauCeti.FieldTheory.PrimeField
 
 /-!
 # The rational modular equation and rational Fourier coefficients
@@ -43,7 +44,8 @@ local notation "Φℚ" => map (mapRingHom (Int.castRingHom ℚ)) (modularPolynom
 private theorem map_rationalCoeffIntermediateField :
     ((F₀).restrictScalars ℚ).map ((resH).restrictScalars ℚ) = adjoin ℚ {J, JN} := by
   rw [← adjoin_jMeromorphicFunction_scaledJMeromorphicFunction_eq_coeffIntermediateField,
-    restrictScalars_adjoin_of_surjective (Subfield.algebraMap_rat_bot_surjective ℂ), adjoin_map,
+    TauCeti.IntermediateField.restrictScalars_adjoin_of_surjective
+      (TauCeti.algebraMap_rat_bot_surjective ℂ), adjoin_map,
     Set.image_pair]
   simp
 
@@ -60,11 +62,9 @@ private theorem resH_rationalModularPolynomialPlaneFourierEquiv
     resH (rationalModularPolynomialPlaneFourierEquiv n z : MeromorphicFunction
       (Γ₀).CompactifiedQuotient) =
         (rationalModularPolynomialPlaneFunctionFieldEquiv n z : MeromorphicFunction ℍ) := by
-  have h := coe_equivMap_apply ((F₀).restrictScalars ℚ) ((resH).restrictScalars ℚ)
-    (rationalModularPolynomialPlaneFourierEquiv n z)
-  rw [AlgHom.restrictScalars_apply] at h
-  rw [← h, rationalModularPolynomialPlaneFourierEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
-    AlgEquiv.apply_symm_apply, equivOfEq_apply]
+  simp only [rationalModularPolynomialPlaneFourierEquiv, AlgEquiv.trans_apply]
+  rw [← AlgHom.restrictScalars_apply ℚ, ← coe_equivMap_apply, AlgEquiv.apply_symm_apply,
+    equivOfEq_apply]
 
 /-- In the rational Fourier function field, every polynomial coordinate is evaluated
 at the pullback of the modular invariant and the scaled modular invariant. -/

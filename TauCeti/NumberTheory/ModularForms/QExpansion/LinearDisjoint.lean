@@ -48,6 +48,9 @@ generated over `ℚ(ζ_N)(j)` by explicit modular functions.
   the form taken by the lemmas on linearly disjoint extensions of constants.
 * `Subgroup.CompactifiedQuotient.linearIndependent_of_mem_coeffSubfield`: functions with
   coefficients in `K` that are linearly independent over `K` are linearly independent over `ℂ`.
+* `Subgroup.CompactifiedQuotient.adjoin_eq_coeffIntermediateField_of_adjoin_eq_top`: functions with
+  coefficients in `K` that generate the function field over `ℂ` generate the field of functions
+  with coefficients in `K` over `K`.
 
 ## References
 
@@ -156,31 +159,13 @@ theorem linearIndependent_of_mem_coeffSubfield {ι : Type*}
     (.of_comp (coeffIntermediateField D K).val.toLinearMap hli)
 
 /-- A set of modular functions with coefficients in `K` that generates the complex function
-field also generates the entire coefficient field over `K`. -/
+field also generates the entire coefficient field over `K`. This is
+`IntermediateField.LinearDisjoint.adjoin_eq_of_adjoin_eq_top` for the linear disjointness
+`Subgroup.CompactifiedQuotient.linearDisjoint_fieldRange_coeffIntermediateField`. -/
 theorem adjoin_eq_coeffIntermediateField_of_adjoin_eq_top
     {s : Set (MeromorphicFunction Γ.CompactifiedQuotient)} (hs : s ⊆ coeffSubfield D K)
     (hgen : IntermediateField.adjoin ℂ s = ⊤) :
-    IntermediateField.adjoin K s = coeffIntermediateField D K := by
-  let B := coeffIntermediateField D K
-  have hAB : IntermediateField.adjoin K s ≤ B := IntermediateField.adjoin_le_iff.mpr hs
-  let A := IntermediateField.restrict hAB
-  have hrange : Set.range (algebraMap A (MeromorphicFunction Γ.CompactifiedQuotient)) =
-      IntermediateField.adjoin K s := by
-    rw [← IntermediateField.lift_restrict hAB, IntermediateField.lift,
-      ← IntermediateField.fieldRange_comp_val, AlgHom.coe_fieldRange]
-    refine congrArg Set.range (funext fun f ↦ ?_)
-    rw [IsScalarTower.algebraMap_apply A B]
-    simp
-  have h := (linearDisjoint_fieldRange_coeffIntermediateField
-    (D := D) (K := K)).lift_rank_le_lift_rank_adjoin_algebraMap A
-  rw [hrange, IntermediateField.adjoin_adjoin_right, hgen, IntermediateField.rank_top,
-    Cardinal.lift_one, Cardinal.lift_le_one_iff] at h
-  have hA : A = ⊤ := IntermediateField.finrank_eq_one_iff_eq_top.mp <|
-    Module.rank_eq_one_iff_finrank_eq_one.mp <| le_antisymm h <|
-      Cardinal.one_le_iff_ne_zero.mpr (rank_pos (R := A) (M := B)).ne'
-  calc
-    IntermediateField.adjoin K s = IntermediateField.lift A :=
-      (IntermediateField.lift_restrict hAB).symm
-    _ = B := by rw [hA, IntermediateField.lift_top]
+    IntermediateField.adjoin K s = coeffIntermediateField D K :=
+  linearDisjoint_fieldRange_coeffIntermediateField.adjoin_eq_of_adjoin_eq_top hs hgen
 
 end Subgroup.CompactifiedQuotient

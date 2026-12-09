@@ -49,13 +49,13 @@ theorem isIntegral_adjoin_singleton_iff_exists_mem_span {R A : Type*}
     exact iff_of_true isIntegral_zero ⟨1, by simp⟩
   let S := Algebra.adjoin R {g}
   let x : S := ⟨g, Algebra.self_mem_adjoin_singleton R g⟩
+  have htop : Algebra.adjoin R {x} = ⊤ := by
+    apply Subalgebra.map_injective (f := S.val) Subtype.val_injective
+    rw [AlgHom.map_adjoin, Set.image_singleton, Algebra.map_top, Subalgebra.range_val,
+      Subalgebra.coe_val]
   have hx : span R (Set.range fun i : ℕ ↦ x ^ i) = ⊤ := by
-    apply top_unique
-    intro a _
-    induction a using Algebra.adjoin_singleton_induction with
-    | f p =>
-      rw [Algebra.adjoin_aeval_self, aeval_eq_sum_range]
-      exact sum_mem fun i _ ↦ smul_mem _ _ (subset_span ⟨i, rfl⟩)
+    rw [← Submonoid.coe_powers, Submonoid.powers_eq_closure, ← Algebra.adjoin_eq_span, htop,
+      Algebra.top_toSubmodule]
   have hspan (t : Set A) : span R ((Submonoid.powers g : Set A) * t) =
       (span S t).restrictScalars R := by
     rw [← span_smul_of_span_eq_top hx, Submonoid.coe_powers]
