@@ -246,6 +246,20 @@ theorem disjoint_weightFiltrationLT_weightedHomogeneousSubmodule (n : ℕ) :
   exact (mem_weightFiltrationLT_iff.mp hlt u hu).ne
     ((mem_weightedHomogeneousSubmodule R w n p).mp hhom (mem_support_iff.mp hu))
 
+/-- Removing the weighted homogeneous component of top weight `n` from a polynomial of
+weight at most `n` leaves a polynomial of weight less than `n`. -/
+theorem sub_weightedHomogeneousComponent_mem_weightFiltrationLT {S : Type*} [CommRing S] {n : ℕ}
+    {p : MvPolynomial σ S} (hp : p ∈ weightFiltration S w n) :
+    p - weightedHomogeneousComponent w n p ∈ weightFiltrationLT S w n := by
+  classical
+  refine mem_weightFiltrationLT_iff.mpr fun u hu ↦ ?_
+  have hu' := mem_support_iff.mp hu
+  rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_weightedHomogeneousComponent] at hu'
+  by_cases h : Finsupp.weight w u = n
+  · simp [h] at hu'
+  · simp only [h, ↓reduceIte, sub_zero] at hu'
+    exact lt_of_le_of_ne (mem_weightFiltration_iff.mp hp u (mem_support_iff.mpr hu')) h
+
 end Filtration
 
 section ReesAeval

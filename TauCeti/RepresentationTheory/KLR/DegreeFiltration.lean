@@ -81,6 +81,11 @@ instance : SetLike.GradedMonoid (degreeFiltration P n) where
 instance : IsRingFiltration (degreeFiltration P n) (fun d => degreeFiltration P n (d - 1)) :=
   IsRingFiltration.mk_int _ (degreeFiltration_mono P n)
 
+/-- The unit has filtration degree at most one, so the Rees parameter of the degree filtration
+is defined. -/
+theorem one_mem_degreeFiltration_one : (1 : QuiverHeckeAlgebra P n) ∈ degreeFiltration P n 1 :=
+  degreeFiltration_mono P n zero_le_one (SetLike.one_mem_graded _)
+
 variable {P n}
 
 /-- Sequence idempotents have filtration degree at most zero. -/
