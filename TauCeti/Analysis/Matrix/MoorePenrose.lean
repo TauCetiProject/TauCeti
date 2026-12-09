@@ -41,6 +41,7 @@ inverse-Wishart matrix.
 * `Matrix.moorePenroseInverse_moorePenroseInverse`, `Matrix.conjTranspose_moorePenroseInverse`
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
   transpose, and is the inverse of an invertible square matrix.
+* `Matrix.moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose`: `A⁺ = (Aᴴ A)⁺ Aᴴ`.
 * `Matrix.moorePenroseInverse_eq_conjTranspose_mul_inv` and
   `Matrix.moorePenroseInverse_eq_inv_mul_conjTranspose`: the full-row-rank and full-column-rank
   formulas.
@@ -124,41 +125,52 @@ theorem eq_moorePenroseInverse_of_penrose {A : Matrix m n 𝕜} {D : Matrix n m 
 /-- The Moore–Penrose inverse of the zero matrix is zero. -/
 @[simp]
 theorem moorePenroseInverse_zero : (0 : Matrix m n 𝕜).moorePenroseInverse = 0 :=
-  (eq_moorePenroseInverse_of_penrose (by simp) (by simp) (by simp [IsHermitian])
-    (by simp [IsHermitian])).symm
+  toEuclideanLin.injective <| by simp
 
 /-- The Moore–Penrose inverse is involutive: `(A⁺)⁺ = A`. -/
 @[simp]
 theorem moorePenroseInverse_moorePenroseInverse (A : Matrix m n 𝕜) :
     A.moorePenroseInverse.moorePenroseInverse = A :=
-  (eq_moorePenroseInverse_of_penrose (moorePenroseInverse_mul_self_mul A)
-    (mul_moorePenroseInverse_mul_self A) (isHermitian_moorePenroseInverse_mul A)
-    (isHermitian_mul_moorePenroseInverse A)).symm
+  toEuclideanLin.injective <| by simp
 
 /-- The Moore–Penrose inverse commutes with the conjugate transpose: `(A⁺)ᴴ = (Aᴴ)⁺`. -/
 theorem conjTranspose_moorePenroseInverse (A : Matrix m n 𝕜) :
-    A.moorePenroseInverseᴴ = Aᴴ.moorePenroseInverse := by
-  refine eq_moorePenroseInverse_of_penrose ?_ ?_ ?_ ?_
-  · rw [← conjTranspose_mul, ← conjTranspose_mul, ← Matrix.mul_assoc,
-      mul_moorePenroseInverse_mul_self]
-  · rw [← conjTranspose_mul, ← conjTranspose_mul, ← Matrix.mul_assoc,
-      moorePenroseInverse_mul_self_mul]
-  · rw [← conjTranspose_mul]
-    exact (isHermitian_moorePenroseInverse_mul A).conjTranspose
-  · rw [← conjTranspose_mul]
-    exact (isHermitian_mul_moorePenroseInverse A).conjTranspose
+    A.moorePenroseInverseᴴ = Aᴴ.moorePenroseInverse :=
+  toEuclideanLin.injective <| by
+    simp [toEuclideanLin_conjTranspose_eq_adjoint]
 
 /-- The Moore–Penrose inverse of an invertible square matrix is its inverse. -/
 theorem moorePenroseInverse_eq_inv {A : Matrix n n 𝕜} (h : IsUnit A) :
     A.moorePenroseInverse = A⁻¹ := by
   have hdet := (isUnit_iff_isUnit_det A).mp h
-  refine (eq_moorePenroseInverse_of_penrose ?_ ?_ ?_ ?_).symm
-  · rw [mul_nonsing_inv A hdet, Matrix.one_mul]
-  · rw [nonsing_inv_mul A hdet, Matrix.one_mul]
-  · rw [mul_nonsing_inv A hdet]
-    exact isHermitian_one
-  · rw [nonsing_inv_mul A hdet]
-    exact isHermitian_one
+  refine toEuclideanLin.injective ?_
+  rw [toEuclideanLin_moorePenroseInverse]
+  exact LinearEquiv.moorePenroseInverse_eq_symm
+    (.ofLinearMap (toEuclideanLin A) (toEuclideanLin A⁻¹)
+      (by rw [← toLpLin_mul_same, mul_nonsing_inv A hdet, toLpLin_one])
+      (by rw [← toLpLin_mul_same, nonsing_inv_mul A hdet, toLpLin_one]))
+
+/-- The Moore–Penrose inverse of `A` is `(Aᴴ A)⁺ Aᴴ`, with the Moore–Penrose inverse of the
+positive semidefinite square matrix `Aᴴ A`. -/
+theorem moorePenroseInverse_conjTranspose_mul_self_mul_conjTranspose (A : Matrix m n 𝕜) :
+    (Aᴴ * A).moorePenroseInverse * Aᴴ = A.moorePenroseInverse := by
+  have hA : A.moorePenroseInverseᴴ * (Aᴴ * A) = A := by
+    rw [← Matrix.mul_assoc, ← conjTranspose_mul, (isHermitian_mul_moorePenroseInverse A).eq,
+      mul_moorePenroseInverse_mul_self]
+  have h₁ := mul_moorePenroseInverse_mul_self (Aᴴ * A)
+  have h₂ := moorePenroseInverse_mul_self_mul (Aᴴ * A)
+  have h₄ := isHermitian_moorePenroseInverse_mul (Aᴴ * A)
+  have hP : (Aᴴ * A).moorePenroseInverseᴴ = (Aᴴ * A).moorePenroseInverse := by
+    rw [conjTranspose_moorePenroseInverse, conjTranspose_mul, conjTranspose_conjTranspose]
+  generalize (Aᴴ * A).moorePenroseInverse = P at h₁ h₂ h₄ hP ⊢
+  refine eq_moorePenroseInverse_of_penrose ?_ ?_ ?_ ?_
+  · calc A * (P * Aᴴ) * A = A.moorePenroseInverseᴴ * (Aᴴ * A) * (P * Aᴴ) * A := by rw [hA]
+      _ = A.moorePenroseInverseᴴ * (Aᴴ * A * P * (Aᴴ * A)) := by simp only [Matrix.mul_assoc]
+      _ = A := by rw [h₁, hA]
+  · calc P * Aᴴ * A * (P * Aᴴ) = P * (Aᴴ * A) * P * Aᴴ := by simp only [Matrix.mul_assoc]
+      _ = P * Aᴴ := by rw [h₂]
+  · simp only [IsHermitian, conjTranspose_mul, conjTranspose_conjTranspose, hP, Matrix.mul_assoc]
+  · simpa only [Matrix.mul_assoc] using h₄
 
 /-- **Full row rank.** When `A Aᴴ` is invertible, the Moore–Penrose inverse of `A` is the right
 inverse `Aᴴ (A Aᴴ)⁻¹`. -/

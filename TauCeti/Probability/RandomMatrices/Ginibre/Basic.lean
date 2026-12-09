@@ -49,6 +49,9 @@ which we reuse instead of redefining.
   independent standard Gaussians.
 * `TauCeti.Probability.map_columns_ginibreReal`: its columns are independent standard Gaussian
   vectors.
+* `TauCeti.Probability.map_wishartGram_columns_ginibreReal`: the Gram sum of the columns of a
+  real Ginibre matrix has the Wishart law, and `TauCeti.Probability.coe_wishartGram_columns`
+  identifies that Gram sum with `X Xᵀ`.
 * `TauCeti.Probability.gaussianGramReal_eq_map_ginibreReal`: the real Gaussian Gram law is the
   pushforward of the real Ginibre law under `X ↦ X * Xᵀ`.
 * `TauCeti.Probability.map_apply_ginibreComplex` and
@@ -160,20 +163,36 @@ theorem map_columns_ginibreReal (m n : ℕ) :
     ext i
     simp)
 
+/-- The Gram sum of the columns of `X`, as a symmetric matrix, is `X Xᵀ`. -/
+theorem coe_wishartGram_columns {m n : ℕ} (X : Matrix (Fin m) (Fin n) ℝ) :
+    ((wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j :
+        selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) ℝ)) : Matrix (Fin m) (Fin m) ℝ) =
+      X * Xᵀ := by
+  ext i k
+  simp [Matrix.mul_apply, Matrix.transpose_apply, coe_wishartGram, Matrix.sum_apply,
+    Matrix.vecMulVec_apply]
+
+/-- The Gram sum of the columns of a matrix is measurable in the matrix. -/
+theorem measurable_wishartGram_columns {m n : ℕ} :
+    Measurable fun X : Matrix (Fin m) (Fin n) ℝ ↦ wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j :=
+  measurable_wishartGram.comp (by fun_prop)
+
+/-- The Gram sum of the columns of a real Ginibre matrix has the Wishart law of identity scale. -/
+theorem map_wishartGram_columns_ginibreReal (m n : ℕ) :
+    (ginibreReal m n).map (fun X ↦ wishartGram fun j ↦ WithLp.toLp 2 fun i ↦ X i j) =
+      wishartGramMeasure n (1 : Matrix (Fin m) (Fin m) ℝ) := by
+  rw [wishartGramMeasure_eq_map_pi, ← map_columns_ginibreReal,
+    Measure.map_map measurable_wishartGram (by fun_prop)]
+  rfl
+
 /-- The real Gaussian Gram law is the pushforward of the real Ginibre law under
 `X ↦ X * Xᵀ`. -/
 theorem gaussianGramReal_eq_map_ginibreReal (m n : ℕ) :
     gaussianGramReal m n =
       (ginibreReal m n).map fun X ↦ X * Xᵀ := by
-  rw [gaussianGramReal_def, wishartGramMeasure_eq_map_pi,
-    Measure.map_map measurable_subtypeVal measurable_wishartGram]
-  rw [← map_columns_ginibreReal m n]
-  rw [Measure.map_map (by fun_prop) (by fun_prop)]
-  congr 1
-  funext X
-  ext i k
-  simp [Matrix.mul_apply, Matrix.transpose_apply, coe_wishartGram, Matrix.sum_apply,
-    Matrix.vecMulVec_apply]
+  rw [gaussianGramReal_def, ← map_wishartGram_columns_ginibreReal,
+    Measure.map_map measurable_subtypeVal measurable_wishartGram_columns]
+  exact congrArg (fun f ↦ Measure.map f _) (funext coe_wishartGram_columns)
 
 /-- The complex Gaussian Gram law: the law of `X * Xᴴ` for `X` with the complex Ginibre law. -/
 def gaussianGramComplex (m n : ℕ) : Measure (Matrix (Fin m) (Fin m) ℂ) :=
