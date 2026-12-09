@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.ShortOrbit
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Data.ZMod.DyadicOrder
+import TauCeti.Data.ZMod.ExactDivisor
+import TauCeti.Data.ZMod.Units
 import Mathlib.Data.Nat.Log
+import Mathlib.RingTheory.ZMod.UnitsCyclic
 
 /-!
 # Uniform transfer for the short Frobenius orbit budget
@@ -25,7 +30,17 @@ For signed Artin orders on a host containing the real cyclotomic subfield of lev
 so the `1 / x` budget needs no further input
 (`eventually_sum_log_div_le_one_div_of_short_orbit_cyclotomicArtin`).
 
+The same holds for the signed Frobenius `f (-1) * g p` of a homomorphism `f` from the units
+modulo `N` whose kernel reduces into the signs modulo `2 ^ (n + 2)`, with `g p` in the Frobenius
+coset of an unramified prime `p`: such a `p` is odd, and `f (-1) * g p` is the image of a lift of
+`-p`, so it is the signed Artin class of `p`
+(`eventually_sum_log_div_le_one_div_of_short_orbit_frobeniusCoset`). The identification of the
+signed Frobenius with the class of `-p` is that of `New.Parameters.q_eq_pow_lcm_of_inert` in
+[`src/New/Derivatives/Field/PrimeDecomposition.lean`][community], ported to the Frobenius
+cosets of `TauCeti.NumberTheory.DirichletCharacter.FrobeniusCoset`.
+
 [alpoege]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/RankGapBounds/MeanBoundSecondForm.lean
+[community]: https://github.com/leanprover-community/riemann-hypothesis/blob/bc0e48a9c6/src/New/Derivatives/Field/PrimeDecomposition.lean
 -/
 
 public section
@@ -151,5 +166,105 @@ theorem eventually_sum_log_div_le_one_div_of_short_orbit_cyclotomicArtin (A α �
     have hd := hdvd p hp hp₂
     rw [hr p hcop] at hd
     exact ⟨hpX, hcop, hd⟩
+
+end TauCeti
+
+namespace MonoidHom
+
+variable {N n : ℕ} [NeZero N] {G : Type*} [Group G] {f : (ZMod N)ˣ →* G}
+
+/-- If the kernel of `f` reduces into the signs modulo `2 ^ (n + 2)` with `n ≠ 0`, then the
+prime `2` is ramified for `f`: its inertia image is nontrivial. -/
+theorem cyclotomicInertia_two_ne_bot_of_ker_le (h : 2 ^ (n + 2) ∣ N) (hn : n ≠ 0)
+    (hf : f.ker ≤ (Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 2)))ˣ)).comap (ZMod.unitsMap h)) :
+    f.cyclotomicInertia 2 ≠ ⊥ := by
+  -- A unit that is `5` modulo `2 ^ (n + 2)` and `1` modulo the odd part of `N` lies in the inertia.
+  have : Subsingleton (ZMod (ordCompl[2] (2 ^ (n + 2)))) := by
+    rw [Nat.ordCompl_self_pow Nat.prime_two]
+    infer_instance
+  obtain ⟨w, hw, hw'⟩ := (ZMod.exists_unitsMap_eq_and_eq_ordCompl_iff h 2 ZMod.unitFive 1).mpr
+    (Subsingleton.elim _ _)
+  intro hbot
+  have hin : f w ∈ f.cyclotomicInertia 2 := (mem_cyclotomicInertia_iff f).mpr ⟨w, hw', rfl⟩
+  rw [hbot, Subgroup.mem_bot] at hin
+  have hsign : ZMod.unitFive ∈ Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 2)))ˣ) := by
+    rw [← hw, ← Subgroup.mem_comap]
+    exact hf hin
+  have hfive := Subgroup.disjoint_def.mp (ZMod.disjoint_zpowers_unitFive_neg_one _)
+    (Subgroup.mem_zpowers _) hsign
+  have hord := ZMod.orderOf_unitFive (n + 2)
+  rw [hfive, orderOf_one, Nat.add_sub_cancel] at hord
+  exact hn (Nat.pow_eq_one.mp hord.symm |>.resolve_left (by decide))
+
+/-- Let the kernel of `f` reduce into the signs modulo `2 ^ (n + k + 2)`, and let `g` lie in the
+Frobenius coset of an odd prime `p`. If the signed Frobenius `f (-1) * g` has order not divisible by
+`2 ^ (k + 1)`, then `p ≡ ±1` modulo `2 ^ (n + 2)`. -/
+theorem natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_neg_one_mul {k p : ℕ}
+    (h : 2 ^ (n + k + 2) ∣ N)
+    (hf : f.ker ≤ (Subgroup.zpowers (-1 : (ZMod (2 ^ (n + k + 2)))ˣ)).comap (ZMod.unitsMap h))
+    (hp : p.Prime) (hp₂ : p ≠ 2) {g : G} (hg : g ∈ f.frobeniusCoset hp 1)
+    (hord : ¬ 2 ^ (k + 1) ∣ orderOf (f (-1) * g)) :
+    (p : ZMod (2 ^ (n + 2))) = 1 ∨ (p : ZMod (2 ^ (n + 2))) = -1 := by
+  obtain ⟨u, hu, rfl⟩ := (mem_frobeniusCoset_iff f hp).mp hg
+  rw [pow_one] at hu
+  rw [← map_mul, neg_one_mul] at hord
+  -- The prime-to-`p` part of `N` keeps the whole dyadic level, where `u` is the class of `p`.
+  have hd : 2 ^ (n + 2) ∣ ordCompl[p] N := Nat.dvd_ordCompl_of_dvd_not_dvd
+    ((pow_dvd_pow 2 (by omega)).trans h)
+    fun hdvd ↦ hp₂ ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow hdvd))
+  have hs := ZMod.unitsMap_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf h hf hord
+  rw [ZMod.unitsMap_neg, ← ZMod.unitsMap_comp hd (Nat.ordCompl_dvd N p), MonoidHom.comp_apply, hu,
+    ZMod.unitsMap_unitOfCoprime, Units.ext_iff, Units.ext_iff] at hs
+  simpa only [Units.val_neg, ZMod.coe_unitOfCoprime, Units.val_one, neg_eq_iff_eq_neg, neg_neg,
+    or_comm] using hs
+
+end MonoidHom
+
+namespace TauCeti
+
+/-- The discarded short or odd signed Frobenius orbits have total `log p / p` weight at most
+`1 / x`. Let `max α 0 + 2 * max δ 0 < 1`. For all large `x`, take a layer `n` with
+`x ^ 2 ≤ 2 ^ n`, a cutoff `X` with `log (2 * X) ≤ A * x ^ δ`, and a homomorphism `f` from the units
+modulo `N` whose kernel reduces into the signs modulo `2 ^ (n + 2)`. Let each `p ∈ P` be a prime
+at most `X` with trivial inertia for `f`, and let `g p` lie in its Frobenius coset, with the order
+of the signed Frobenius `f (-1) * g p` either at most `x ^ α`, or odd. The threshold is
+independent of the layer, cutoff, level, homomorphism, Frobenius choice and discarded set. -/
+theorem eventually_sum_log_div_le_one_div_of_short_orbit_frobeniusCoset (A α δ : ℝ)
+    (hsmall : max α 0 + 2 * max δ 0 < 1) :
+    ∀ᶠ x : ℝ in atTop,
+      ∀ {n : ℕ}, x ^ 2 ≤ (2 : ℝ) ^ n → ∀ {X : ℝ}, log (2 * X) ≤ A * x ^ δ →
+        ∀ {N : ℕ} [NeZero N] {G : Type u} [Group G] {f : (ZMod N)ˣ →* G}
+          (h : 2 ^ (n + 2) ∣ N),
+        f.ker ≤ (Subgroup.zpowers (-1 : (ZMod (2 ^ (n + 2)))ˣ)).comap (ZMod.unitsMap h) →
+        ∀ {g : ℕ → G} {P : Finset ℕ},
+        (∀ p ∈ P, ∃ hp : p.Prime, (p : ℝ) ≤ X ∧ f.cyclotomicInertia p = ⊥ ∧
+          g p ∈ f.frobeniusCoset hp 1 ∧
+          ((orderOf (f (-1) * g p) : ℝ) ≤ x ^ α ∨ Odd (orderOf (f (-1) * g p)))) →
+        ∑ p ∈ P, log p / (p : ℝ) ≤ 1 / x := by
+  filter_upwards [eventually_sum_log_div_le_one_div_of_short_orbit_bound A α δ hsmall,
+    eventually_ge_atTop (2 : ℝ)] with x hx hx₂
+  intro n hn X hX N _ G _ f h hf g P hP
+  -- Since `x ≥ 2`, the layer is positive, so `2` is ramified and every `p ∈ P` is odd.
+  have hn₀ : n ≠ 0 := by
+    rintro rfl
+    nlinarith
+  have hodd {p : ℕ} (hp : p ∈ P) : p ≠ 2 := by
+    rintro rfl
+    obtain ⟨-, -, hI, -⟩ := hP 2 hp
+    exact f.cyclotomicInertia_two_ne_bot_of_ker_le h hn₀ hf hI
+  refine hx hn hX (r := fun p ↦ orderOf (f (-1) * g p)) (fun p hp _ ↦ ?_)
+    fun j hj hX₂ hdvd ↦ ?_
+  · obtain ⟨hpp, hpX, -, hg, hord⟩ := hP p hp
+    obtain ⟨u, -, hu⟩ := (f.mem_frobeniusCoset_iff hpp).mp hg
+    have hpos : 0 < orderOf (f (-1) * g p) := by
+      rw [← hu, ← map_mul]
+      exact (f.isOfFinOrder (isOfFinOrder_of_finite _)).orderOf_pos
+    exact ⟨hpX, hord.imp_left (⟨hpos, ·⟩)⟩
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hj
+    rw [Nat.add_sub_cancel]
+    refine sum_log_div_le_of_natCast_eq_one_or_neg_one_two_pow (by linarith) fun p hp hp₂ ↦ ?_
+    obtain ⟨hpp, hpX, -, hg, -⟩ := hP p hp
+    exact ⟨hpX, f.natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_neg_one_mul h hf hpp
+      (hodd hp) hg (hdvd p hp hp₂)⟩
 
 end TauCeti
