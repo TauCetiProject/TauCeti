@@ -323,14 +323,14 @@ theorem exists_sUnion_eq_some_of_isGeneric (G : PFilter (FinitePartialFunction f
   exact ⟨i, sUnion_eq_some_of_mem G.isCentered.isLinked hp hi⟩
 
 /-- **Generic surjections.** Over infinitely many coordinates, for a countable nonempty set of
-values `A`, every condition is extended by a surjection onto `A`. The coordinate set may be
-uncountable: the surjection is the union of a filter through the condition meeting the countably
-many range requirements, completed by an arbitrary value at the coordinates that union leaves
-undefined. -/
+values `A`, every condition is extended by a surjection onto `A`, even when the coordinate set `ι`
+is uncountable. -/
 theorem exists_surjective_forall_lookup_eq_some [Infinite ι] [Countable A] [Nonempty A]
     (p : FinitePartialFunction fun _ : ι => A) :
     ∃ g : ι → A, Function.Surjective g ∧
       ∀ ⦃i⦄ ⦃a : A⦄, p.lookup i = some a → g i = a := by
+  -- Take the union of a filter through `p` meeting the countably many range requirements, and
+  -- complete it by an arbitrary value at the coordinates that union leaves undefined.
   obtain ⟨G, hpG, hG⟩ := PFilter.exists_mem_isGeneric_range (p := p)
     (fun a : A => {q : FinitePartialFunction (fun _ : ι => A) | ∃ i, q.lookup i = some a})
     fun a q _ => isCoinitial_setOf_exists_lookup_eq_some a q
@@ -360,14 +360,15 @@ theorem isCoinitial_setOf_exists_lookup_eq_some_ne [Infinite ι] [Nontrivial A] 
   exact ⟨p.insert i a, ⟨i, a, lookup_insert_self, ha⟩, insert_le_self_of_notMem hi⟩
 
 /-- **Diagonalization.** Over infinitely many coordinates and with at least two values, every
-condition is extended by a total function differing from each member of a countable family `F`.
-The coordinate set may be uncountable: the function is the union of a filter through the condition
-meeting the countably many disagreement requirements of the members of `F`, completed by an
-arbitrary value at the coordinates that union leaves undefined. -/
+condition is extended by a total function differing from each member of a countable family `F`,
+even when the coordinate set `ι` is uncountable. -/
 theorem exists_forall_ne_forall_lookup_eq_some [Infinite ι] [Nontrivial A] {F : Set (ι → A)}
     (hF : F.Countable) (p : FinitePartialFunction fun _ : ι => A) :
     ∃ g : ι → A, (∀ f ∈ F, g ≠ f) ∧
       ∀ ⦃i⦄ ⦃a : A⦄, p.lookup i = some a → g i = a := by
+  -- Take the union of a filter through `p` meeting the countably many disagreement requirements
+  -- of the members of `F`, and complete it by an arbitrary value at the coordinates that union
+  -- leaves undefined.
   have : Countable F := hF.to_subtype
   obtain ⟨G, hpG, hG⟩ := PFilter.exists_mem_isGeneric_range (p := p)
     (fun f : F => {q : FinitePartialFunction (fun _ : ι => A) |
