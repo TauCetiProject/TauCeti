@@ -113,6 +113,7 @@ theorem verschiebung_one : verschiebung R 1 = AlgHom.id R (SymmetricFunction R) 
     rw [verschiebung_of_stableHsymm, ite_eq_left (one_dvd _), Nat.div_one, AlgHom.id_apply]
 
 /-- **`V_n ∘ V_m = V_(nm)`**, as algebra homomorphisms. -/
+@[simp]
 theorem verschiebung_comp_verschiebung (m : ℕ) :
     (verschiebung R n).comp (verschiebung R m) = verschiebung R (n * m) := by
   refine algHom_ext_of_stableHsymm fun r => ?_
@@ -125,6 +126,7 @@ theorem verschiebung_comp_verschiebung (m : ℕ) :
     simp [hm, hnm]
 
 /-- **`V_n ∘ V_m = V_(nm)`.** -/
+@[simp]
 theorem verschiebung_verschiebung (m : ℕ) (x : SymmetricFunction R) :
     verschiebung R n (verschiebung R m x) = verschiebung R (n * m) x :=
   DFunLike.congr_fun (verschiebung_comp_verschiebung R n m) x
