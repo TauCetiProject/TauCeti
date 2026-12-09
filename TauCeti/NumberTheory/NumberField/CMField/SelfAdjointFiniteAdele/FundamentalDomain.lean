@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.AddChar
 public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Embedding
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.FundamentalDomain
 import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.CMField.Different
@@ -13,7 +15,6 @@ import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Discriminant.Different
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 
 /-!
@@ -23,7 +24,8 @@ Let `E` be a CM field with maximal real subfield `E⁺`. The self-adjoint adeles
 part of the adeles of `E⁺`; here they are written in coordinates as `ℝ^f × 𝔸_f⁺`, with one real
 coordinate at each of the `f` infinite places of `E` and `𝔸_f⁺ = selfAdjoint 𝔸ᶠ[E]`. The field `E⁺`
 acts on them by translation through `a ↦ ((Re Φ_v(a))_v, a)`
-(`TauCeti.selfAdjointAdeleEmbedding`).
+(`TauCeti.selfAdjointAdeleEmbedding`, from
+`TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Embedding`).
 
 Always `E⁺ + 𝔡 = 𝔸_f⁺`, for the dual lattice `𝔡 = {z ∈ 𝔸_f⁺ : ψ_f(zÔ) = 1}`; if `E` has an
 algebraic integer `c` with `c + conj c = 1`, then `E⁺` meets `𝔡` in the inverse different of `E⁺`.
@@ -33,9 +35,9 @@ exists and `|D_E| = D_{E⁺}²`, so this reads `|D_E|^{1/4} · vol(Ω) = 1`. The
 measure on `ℝ^f` times the Haar measure `TauCeti.selfAdjointFiniteAdeleHaar` with `vol(𝔡) = 1`.
 
 For `β ∈ E⁺` the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles, with `ψ` the standard
-character of the adeles of `E`, is `TauCeti.selfAdjointAdeleAddChar`; it is trivial on `E⁺`, so
-its integral over a fundamental domain of `E⁺` is the measure of the domain when `β = 0` and `0`
-otherwise.
+character of the adeles of `E`, is `TauCeti.selfAdjointAdeleAddChar` (from
+`TauCeti.NumberTheory.NumberField.CMField.AddChar`); it is trivial on `E⁺`, so its integral over a
+fundamental domain of `E⁺` is the measure of the domain when `β = 0` and `0` otherwise.
 
 The fundamental domain is the general one of
 `NumberField.mixedEmbedding.exists_existsUnique_add_mem_prod` for `E⁺` acting on `ℝ^f × 𝔸_f⁺`,
@@ -44,19 +46,18 @@ with `ℝ^f` the Minkowski space of `E⁺`
 
 ## Main declarations
 
-* `TauCeti.selfAdjointAdeleEmbedding`: the embedding `E⁺ → ℝ^f × 𝔸_f⁺`.
 * `TauCeti.selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual_iff`,
   `TauCeti.exists_sub_selfAdjointAdeleEmbedding_mem_selfAdjointFiniteAdeleDual`: `E⁺ ∩ 𝔡` is the
   inverse different of `E⁺`, and `E⁺ + 𝔡 = 𝔸_f⁺`.
 * `TauCeti.exists_isAddFundamentalDomain_selfAdjointAdele`,
   `TauCeti.exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top`: the
   fundamental domain `Ω × 𝔡` and its volume.
-* `TauCeti.selfAdjointAdeleAddChar`: the character `z ↦ ψ(zβ/2)` in coordinates.
-* `TauCeti.setIntegral_selfAdjointAdeleAddChar`: its integral over a fundamental domain of `E⁺`.
+* `TauCeti.setIntegral_selfAdjointAdeleAddChar`: the integral of the character `z ↦ ψ(zβ/2)`
+  over a fundamental domain of `E⁺`.
 
 ## Provenance
 
-Ported from `New.exists_fundamentalDomain_real`, `New.realAdele` and
+Ported from `New.exists_fundamentalDomain_real` and
 `New.exists_isAddFundamentalDomain_realAdele` in `src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean`
 of https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, descended
 from https://github.com/lsernau/grh-lean), restated on Tau Ceti's self-adjoint finite adeles, their
@@ -77,48 +78,9 @@ open scoped NumberField.AdeleRing nonZeroDivisors Real
 
 namespace TauCeti
 
-variable (E : Type*) [Field E] [NumberField E] [IsCMField E]
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
 local notation3 "E⁺" => maximalRealSubfield E
-
-/-- The embedding of the maximal real subfield `E⁺` of a CM field `E` in its self-adjoint adeles,
-written as `ℝ^f × 𝔸_f⁺`: `a ↦ ((Re Φ_v(a))_v, a)`, with `Φ_v` the embedding at the infinite
-place `v` of `E`. -/
-def selfAdjointAdeleEmbedding : E⁺ →+ (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E] :=
-  AddMonoidHom.prod
-    { toFun a v := (v.embedding (a : E)).re
-      map_zero' := by ext; simp
-      map_add' _ _ := by ext; simp }
-    { toFun a := ⟨algebraMap E 𝔸ᶠ[E] a, by
-        rw [selfAdjoint.mem_iff, ← algebraMap_complexConj, complexConj_apply_eq_self]⟩
-      map_zero' := by ext; simp
-      map_add' _ _ := by ext; simp }
-
-variable {E}
-
-/-- The real coordinate of `a ∈ E⁺` at the infinite place `v` is `Re Φ_v(a)`. -/
-@[simp]
-theorem selfAdjointAdeleEmbedding_fst (a : E⁺) (v : InfinitePlace E) :
-    (selfAdjointAdeleEmbedding E a).1 v = (v.embedding (a : E)).re :=
-  (rfl)
-
-/-- The finite coordinate of `a ∈ E⁺` is its image in the finite adeles of `E`. -/
-@[simp]
-theorem coe_selfAdjointAdeleEmbedding_snd (a : E⁺) :
-    ((selfAdjointAdeleEmbedding E a).2 : 𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] a :=
-  (rfl)
-
-/-- The embedding of `E⁺` in its self-adjoint adeles is injective. -/
-theorem selfAdjointAdeleEmbedding_injective :
-    Function.Injective (selfAdjointAdeleEmbedding E) := fun a b h ↦ by
-  have h2 := congrArg (fun z ↦ (z.2 : 𝔸ᶠ[E])) h
-  simp only [coe_selfAdjointAdeleEmbedding_snd] at h2
-  exact Subtype.ext (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E) h2)
-
-/-- The image of `E⁺` in its self-adjoint adeles is countable. -/
-instance countable_range_selfAdjointAdeleEmbedding :
-    Countable (selfAdjointAdeleEmbedding E).range :=
-  (selfAdjointAdeleEmbedding E).rangeRestrict_surjective.countable
 
 /-- **`E⁺` meets the dual lattice in its inverse different.** If `E` has an algebraic integer `c`
 with `c + conj c = 1`, an element `a` of `E⁺` lies in `𝔡 = {z ∈ 𝔸_f⁺ : ψ_f(zÔ) = 1}` exactly when
@@ -230,56 +192,7 @@ theorem exists_isAddFundamentalDomain_selfAdjointAdele_of_differentIdeal_eq_top
   rw [h]
   exact exists_isAddFundamentalDomain_selfAdjointAdele E c.isIntegral_coe hc
 
-/-! ### The character `z ↦ ψ(zβ/2)` -/
-
-variable (E) in
-/-- For `β ∈ E⁺`, the character `z ↦ ψ(zβ/2)` of the self-adjoint adeles `ℝ^f × 𝔸_f⁺` of a CM
-field, with `ψ = ψ_∞ ψ_f` the standard character of the adeles of `E`: at a self-adjoint adele with
-real components `x_v` and finite part `y` it is `exp(-2πi ∑_v x_v Re Φ_v(β)) · ψ_f(β y / 2)`, the
-local trace at the complex place `v` of `x_v Φ_v(β) / 2` being `x_v Re Φ_v(β)`. -/
-def selfAdjointAdeleAddChar (β : E⁺) :
-    AddChar ((InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) Circle where
-  toFun z := Real.fourierChar (-∑ v, z.1 v * (v.embedding (β : E)).re) *
-    finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (2⁻¹ * β) * z.2)
-  map_zero_eq_one' := by simp
-  map_add_eq_mul' z w := by
-    simp only [Prod.fst_add, Pi.add_apply, add_mul, Finset.sum_add_distrib, neg_add,
-      AddChar.map_add_eq_mul, Prod.snd_add, AddMemClass.coe_add, mul_add]
-    exact mul_mul_mul_comm _ _ _ _
-
-/-- The defining formula of `selfAdjointAdeleAddChar`. -/
-theorem selfAdjointAdeleAddChar_apply (β : E⁺) (z : (InfinitePlace E → ℝ) × selfAdjoint 𝔸ᶠ[E]) :
-    selfAdjointAdeleAddChar E β z = Real.fourierChar (-∑ v, z.1 v * (v.embedding (β : E)).re) *
-      finiteAdeleAddChar E (algebraMap E 𝔸ᶠ[E] (2⁻¹ * β) * z.2) :=
-  (rfl)
-
-/-- For `β = 0` the character `z ↦ ψ(zβ/2)` is trivial. -/
-@[simp]
-theorem selfAdjointAdeleAddChar_zero : selfAdjointAdeleAddChar E 0 = 1 := by
-  ext z
-  simp [selfAdjointAdeleAddChar_apply]
-
-/-- **`z ↦ ψ(zβ/2)` is trivial on `E⁺`**: at `a ∈ E⁺` its two factors are
-`exp(∓2πi Tr_{E/ℚ}(aβ/2))`. -/
-@[simp]
-theorem selfAdjointAdeleAddChar_selfAdjointAdeleEmbedding (β a : E⁺) :
-    selfAdjointAdeleAddChar E β (selfAdjointAdeleEmbedding E a) = 1 := by
-  -- the real part is `Tr_{E/ℚ}(β a / 2)`: every place of `E` is complex, `Φ_v` is real on `E⁺`
-  have h_sum : ∑ v : InfinitePlace E, (v.embedding (a : E)).re * (v.embedding (β : E)).re =
-      (Algebra.trace ℚ E (2⁻¹ * β * a) : ℝ) := by
-    -- `2⁻¹ ∈ E` is the image of `2⁻¹ ∈ ℚ`, so `Tr_{E/ℚ}(2⁻¹ x) = 2⁻¹ Tr_{E/ℚ}(x)`
-    have h_half : (2⁻¹ : E) = algebraMap ℚ E 2⁻¹ := by rw [map_inv₀, map_ofNat]
-    calc ∑ v : InfinitePlace E, (v.embedding (a : E)).re * (v.embedding (β : E)).re
-        = (Algebra.trace ℚ E (a * β) : ℝ) / 2 :=
-          NumberField.InfinitePlace.sum_re_embedding_mul_re_embedding_eq_trace_div_two a β
-      _ = (Algebra.trace ℚ E (2⁻¹ * β * a) : ℝ) := by
-          rw [h_half, mul_assoc, ← Algebra.smul_def, map_smul, smul_eq_mul, mul_comm (β : E)]
-          push_cast
-          ring
-  rw [selfAdjointAdeleAddChar_apply, coe_selfAdjointAdeleEmbedding_snd, ← map_mul,
-    finiteAdeleAddChar_algebraMap, numberFieldTraceChar_apply]
-  simp only [selfAdjointAdeleEmbedding_fst, h_sum, ← AddChar.map_add_eq_mul, neg_add_cancel,
-    AddChar.map_zero_eq_one]
+/-! ### Orthogonality of the character `z ↦ ψ(zβ/2)` -/
 
 open scoped Classical in
 /-- **Orthogonality on a fundamental domain of `E⁺`.** For `β ∈ E⁺` and a fundamental domain `D`

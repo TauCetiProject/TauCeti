@@ -7,9 +7,9 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Discriminant.Different
+import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.Discriminant.QuadraticExtension
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
-import TauCeti.RingTheory.Norm.Quadratic
 
 /-!
 # Relative different and discriminant of CM extensions
@@ -97,11 +97,12 @@ theorem NumberField.IsCMField.exists_add_ringOfIntegersComplexConj_eq_one_of_dif
     TauCeti.intTrace_surjective_of_differentIdeal_eq_top
       (𝓞 (NumberField.maximalRealSubfield E)) hd 1
   refine ⟨β, (NumberField.IsCMField.add_ringOfIntegersComplexConj_eq_one_iff β).mpr ?_⟩
+  -- the integral trace of `β` is its field trace `Tr_{E/E⁺}(β) = β + conj β`
   have h := Algebra.algebraMap_intTrace (A := 𝓞 (NumberField.maximalRealSubfield E))
     (K := NumberField.maximalRealSubfield E) (L := E) β
   rw [hβ, map_one] at h
-  rw [← Algebra.IsQuadraticExtension.algebraMap_trace_eq_add _ _
-      (NumberField.IsCMField.complexConj_ne_one E), ← h, map_one]
+  rw [← NumberField.IsCMField.coe_trace_maximalRealSubfield_eq_add_complexConj, ← h,
+    OneMemClass.coe_one]
 
 /-- If a CM field `E` has trivial relative different over its maximal real subfield, then the
 absolute value of the discriminant of `E` equals the square of the discriminant of its maximal real

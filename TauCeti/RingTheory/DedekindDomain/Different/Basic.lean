@@ -402,13 +402,20 @@ theorem intTrace_ne_zero [Algebra.IsSeparable (FractionRing A) (FractionRing B)]
   have : FiniteDimensional K L := .of_isLocalization A B A⁰
   -- the integral trace is the restriction of the nonzero trace of `L / K`, and `L` is the
   -- localization of `B` at the nonzero elements of `A`:
-  -- write `l` with `Tr_{L/K}(l) = 1` as `b / a`; then `Tr_{L/K}(b) = a ≠ 0`
+  -- write `l` with `Tr_{L/K}(l) = 1` as `b / a`, with `b : B` and `0 ≠ a : A`
   obtain ⟨l, hl⟩ := Algebra.trace_surjective K L 1
   obtain ⟨⟨b, ⟨_, a, ha, rfl⟩⟩, hbs⟩ := IsLocalization.surj (Algebra.algebraMapSubmonoid B A⁰) l
+  -- clearing the denominator, `b = a • l`, so `Tr_{L/K}(b) = a • Tr_{L/K}(l) = a`
+  have hb : algebraMap B L b = algebraMap A K a • l := by
+    rw [← hbs, Algebra.smul_def, mul_comm, ← IsScalarTower.algebraMap_apply,
+      ← IsScalarTower.algebraMap_apply]
+  have htr : Algebra.trace K L (algebraMap B L b) = algebraMap A K a := by
+    rw [hb, map_smul, hl, smul_eq_mul, mul_one]
+  -- if the integral trace vanishes, then so does `Tr_{L/K}(b)`, so `a = 0`
   intro h0
-  have h := Algebra.algebraMap_intTrace (A := A) (K := K) (L := L) b
-  simp [← hbs, ← IsScalarTower.algebraMap_apply, mul_comm l, ← Algebra.smul_def, h0, hl,
-    ← Algebra.algebraMap_eq_smul_one, eq_comm (a := (0 : K)), nonZeroDivisors.ne_zero ha] at h
+  rw [← Algebra.algebraMap_intTrace (A := A), h0, LinearMap.zero_apply, map_zero, eq_comm,
+    map_eq_zero_iff _ (IsFractionRing.injective A K)] at htr
+  exact nonZeroDivisors.ne_zero ha htr
 
 /-- **Trivial different, surjective trace.** For an extension `B / A` of Dedekind domains with
 separable fraction fields, if the different ideal `differentIdeal A B` is the unit ideal, then the
