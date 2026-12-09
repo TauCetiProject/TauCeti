@@ -54,30 +54,6 @@ namespace TauCeti.GridPentagonRectangleDecomposition
 
 variable {n : ℕ} {a s : Fin n} {x z : GridState n}
 
-/-- A pentagon followed by a rectangle starting on the pentagon's terminal side has exactly one
-common side column when its two other sides differ. -/
-private theorem hasOneCommonSide_of_left_eq_right (E : GridPentagonRectangleDecomposition a s x z)
-    (hcommon : E.rectangle.left = E.pentagon.right)
-    (hother : E.rectangle.right ≠ E.pentagon.left) :
-    E.toRectangleDecomposition.HasOneCommonSide :=
-  E.toRectangleDecomposition.hasOneCommonSide_of_right_eq_left
-    (by simpa only [toRectangleDecomposition_first_right,
-      toRectangleDecomposition_second_left] using hcommon.symm)
-    (by simpa only [toRectangleDecomposition_first_left,
-      toRectangleDecomposition_second_right] using hother.symm)
-
-/-- A pentagon followed by a rectangle ending on the pentagon's initial side has exactly one
-common side column when its two other sides differ. -/
-private theorem hasOneCommonSide_of_right_eq_left (E : GridPentagonRectangleDecomposition a s x z)
-    (hcommon : E.rectangle.right = E.pentagon.left)
-    (hother : E.rectangle.left ≠ E.pentagon.right) :
-    E.toRectangleDecomposition.HasOneCommonSide :=
-  E.toRectangleDecomposition.hasOneCommonSide_of_left_eq_right
-    (by simpa only [toRectangleDecomposition_first_left,
-      toRectangleDecomposition_second_right] using hcommon.symm)
-    (by simpa only [toRectangleDecomposition_first_right,
-      toRectangleDecomposition_second_left] using hother.symm)
-
 /-- If the intermediate state of a two-step decomposition exchanges two rows of the source state,
 the second rectangle ends on the column of its top row, when that row is neither of the two. -/
 private theorem second_right_eq_of_middle_eq_swapRows {D : GridRectangleDecomposition x z}
@@ -426,7 +402,14 @@ theorem mem_initialOverlapPartners_iff_sides
         GridPentagonRectangleDecomposition.toRectangleDecomposition_second_toGridRectangle] using
         (((G.swapColumns C.column (finRotate n C.column)).mem_unblockedRectangles _).1 hR).1
     rcases hsides with ⟨hcommon, hother, hturn⟩ | ⟨hcommon, hother, hrow⟩
-    · have hone := E.hasOneCommonSide_of_left_eq_right hcommon hother
+    · have hone : E.toRectangleDecomposition.HasOneCommonSide :=
+        E.toRectangleDecomposition.hasOneCommonSide_of_right_eq_left
+          (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_right,
+            GridPentagonRectangleDecomposition.toRectangleDecomposition_second_left] using
+            hcommon.symm)
+          (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_left,
+            GridPentagonRectangleDecomposition.toRectangleDecomposition_second_right] using
+            hother.symm)
       obtain ⟨hfl, hsl, hright, hsb, hst, hrow, hs⟩ :=
         E.recut_geometry_of_left_eq_right hcommon hone hfirst hsecond hturn
       refine G.mem_initialOverlapPartners_of_recut C hE hone hfirst hsecond (hfl.trans hsl.symm)
@@ -447,7 +430,14 @@ theorem mem_initialOverlapPartners_iff_sides
         ← GridRectangleBetween.bottom_def, ← GridRectangleBetween.top_def, hbottom, hsb,
         false_and, true_and, ↓reduceIte, zero_add]
       exact Grid.ite_mem_cIco_eq_add_of_mem_cIoo hrow hs t
-    · have hone := E.hasOneCommonSide_of_right_eq_left hcommon hother
+    · have hone : E.toRectangleDecomposition.HasOneCommonSide :=
+        E.toRectangleDecomposition.hasOneCommonSide_of_left_eq_right
+          (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_left,
+            GridPentagonRectangleDecomposition.toRectangleDecomposition_second_right] using
+            hcommon.symm)
+          (by simpa only [GridPentagonRectangleDecomposition.toRectangleDecomposition_first_right,
+            GridPentagonRectangleDecomposition.toRectangleDecomposition_second_left] using
+            hother.symm)
       obtain ⟨hfl, hsl, hright, hsb, hst⟩ :=
         E.recut_geometry_of_right_eq_left hcommon hone hfirst hsecond hrow
       refine G.mem_initialOverlapPartners_of_recut C hE hone hfirst hsecond (hfl.trans hsl.symm)
