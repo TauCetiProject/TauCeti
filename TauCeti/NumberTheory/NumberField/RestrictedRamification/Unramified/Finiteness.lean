@@ -44,7 +44,7 @@ that these inertia groups generate
 kernel of `G_F → G_{F,T}` (`TauCeti.RestrictedRamification.fixingSubgroup_maxUnramifiedOutside_le`).
 Applied to the closed normal subgroup of elements acting trivially on `V`, the same lemma shows that
 the kernel of `G_F → G_{F,T}` acts trivially on `V`, so `G_{F,T}` acts continuously on `V`
-(`TauCeti.distribMulActionOfSurjective`, `TauCeti.continuousSMul_of_isOpenMap`), and `z` descends
+(`MonoidHom.distribMulActionOfSurjective`, `TauCeti.continuousSMul_of_isOpenMap`), and `z` descends
 to a cocycle of `G_{F,T}` (`TauCeti.ContCohomology.descendZ1Along`). Finally `H¹(G_{F,T}, V)` is
 finite (`TauCeti.RestrictedRamification.finite_H1_galoisGroupS`).
 
@@ -103,9 +103,10 @@ theorem finite_setOf_explicitRes1_inertiaGroup_eq_zero (S : Set (HeightOneSpectr
       (Subgroup.isClosed_of_isOpen _ (isOpen_ker_toPermHom G V))
       fun v hv Q hQ hQv ↦ (hI v hv Q hQ hQv).trans hE
   let _ : DistribMulAction (galoisGroupS F (AlgebraicClosure F) T) V :=
-    distribMulActionOfSurjective (r : G →* _) hr fun g hg ↦
+    (r : G →* _).distribMulActionOfSurjective hr fun g hg ↦
       (MulAction.mem_ker_toPermHom_iff (G := G)).1 (hK ((restrictionS_eq_one_iff F _ T).1 hg))
-  have hsmul (g : G) (m : V) : r g • m = g • m := smul_distribMulActionOfSurjective _ hr _ g m
+  have hsmul (g : G) (m : V) : r g • m = g • m :=
+    MonoidHom.smul_distribMulActionOfSurjective _ hr _ g m
   have : ContinuousSMul (galoisGroupS F (AlgebraicClosure F) T) V :=
     continuousSMul_of_isOpenMap (r := (r : G →* _)) (isOpenMap_restrictionS F _ T) hsmul
   have : Finite (H1 (galoisGroupS F (AlgebraicClosure F) T) V) :=
