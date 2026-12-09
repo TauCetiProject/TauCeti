@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.SphereCove
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Cochain
 public import TauCeti.Geometry.Manifold.Morse.Boundary.RealProjectivePlane
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 
 /-!
 # The Morse boundary of `ℝℙ²` with coefficients in its double cover
@@ -50,6 +51,16 @@ Humilière and Oancea on the double cover `S² → ℝℙ²`, with the fibre `C�
 swapped by `t`. With the integral boundary, where `t` acts trivially, the two components are `±2`
 and `0` (`signedMorseBoundary_single_eq_two_or_eq_neg_two_projectiveMomentFunction_real`,
 `signedMorseBoundary_single_eq_zero_projectiveMomentFunction_real`).
+
+**The homology.** Each fibre is the free module on a unit vector `e` and its antipode `t e`. The
+kernel of `±(1 + t)` is spanned by `[e] - [t e]`, its image is the chains invariant under `t`,
+which are the kernel of `±(1 - t)`, and the image of `±(1 - t)` is the kernel of the augmentation
+summing the coefficients. So the Morse complex with coefficients in the double cover has homology
+`R` in cohomological degree `-2`, `0` in degree `-1` and `R` in degree `0`, over any ring `R`
+(`nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjectivizationCover`,
+`isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover`,
+`nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectivizationCover`): through the
+grading `C^{-n} = C_n`, the homology of the total space `S²` of the cover.
 
 **The twist by the orientation system.** `ℝℙ²` is not orientable, and in the example the twist by
 its orientation local system `o(Tℝℙ²)` changes the differential out of the top cell to `1 - t`, so
@@ -93,6 +104,11 @@ All in the namespace `TauCeti.IsAdaptedPseudoGradient`.
   `exists_eval_twistedMorseBoundaryMap_neg_dual_of_eq_two_projectiveMomentFunction_real`:
   twisted by the orientation system, the Morse boundary of `-f` with coefficients in the dual of
   the double cover is `±(1 - t)` from its maximum and `±(1 + t)` from its saddle.
+* `nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjectivizationCover`,
+  `isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover`,
+  `nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectivizationCover`: the Morse
+  homology of `ℝℙ²` with coefficients in its double cover is `R`, `0`, `R` in degrees `2`, `1`,
+  `0`.
 * `twistedMorseBoundaryMap_neg_dual_eq_zero_iff_projectiveMomentFunction_real`:
   the twisted component out of the maximum of `-f` vanishes exactly on the forms invariant under
   the antipode.
@@ -558,6 +574,314 @@ theorem twistedMorseBoundaryMap_neg_dual_linearCombination_eq_zero_projectiveMom
         (LinearEquiv.apply_symm_apply _ _)).symm)
 
 end OrientationTwist
+
+/-! ### Homology with coefficients in the double cover -/
+
+section Homology
+
+/-- A chain on the fibre of the double cover over a line is a combination of a unit vector `e`
+spanning the line and of its antipode. -/
+private theorem eq_single_add_single_fiberNeg {R : Type*} [Ring R] {x : ℙ ℝ (Fin 3 → ℝ)}
+    (e : sphereProjectivizationCover 2 ⁻¹' {x}) (v : sphereProjectivizationCover 2 ⁻¹' {x} →₀ R) :
+    v = Finsupp.single e (v e) + Finsupp.single (fiberNeg e) (v (fiberNeg e)) := by
+  ext e'
+  rcases eq_or_eq_fiberNeg e e' with rfl | rfl
+  · simp [fiberNeg_ne e']
+  · simp [(fiberNeg_ne e).symm]
+
+/-- A combination of a unit vector and of its antipode vanishes only when both coefficients do. -/
+private theorem single_add_single_fiberNeg_eq_zero_iff {R : Type*} [Ring R]
+    {x : ℙ ℝ (Fin 3 → ℝ)} (e : sphereProjectivizationCover 2 ⁻¹' {x}) (a b : R) :
+    Finsupp.single e a + Finsupp.single (fiberNeg e) b = 0 ↔ a = 0 ∧ b = 0 := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ by simp [h.1, h.2]⟩
+  · simpa [Finsupp.single_apply, fiberNeg_ne e] using congrArg (· e) h
+  · simpa [Finsupp.single_apply, (fiberNeg_ne e).symm] using congrArg (· (fiberNeg e)) h
+
+variable (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+  (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) (R : Type*) [Ring R]
+
+include hXε hf in
+/-- From the maximum to the saddle, the component of the Morse boundary with coefficients in the
+double cover sends a chain `v` on the fibre over the maximum to `±c ([m(e)] + [t m(e)])`, for any
+point `e` of that fibre, where `c = v(e) + v(t e)` and `m` is a map of the fibres. -/
+private theorem exists_twistedMorseBoundaryMap_eq_add_of_eq_two
+    {p q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)}
+    (hp : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = 2)
+    (hq : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q = 1) :
+    ∃ (μ : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →
+        sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))}) (s : ℤ),
+      (s = 1 ∨ s = -1) ∧ ∀ (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))})
+        (v : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R),
+        hX.twistedMorseBoundaryMap 𝔬
+            ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q v =
+          (s • (Finsupp.single (μ e) (v e + v (fiberNeg e)) +
+            Finsupp.single (fiberNeg (μ e)) (v e + v (fiberNeg e))) :
+              sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) := by
+  obtain ⟨y, s, hs, h⟩ :=
+    exists_twistedMorseBoundaryMap_single_of_eq_two_projectiveMomentFunction_real hX hXε hf 𝔬 R
+      hp hq
+  set μ := (isCoveringMap_sphereProjectivizationCover 2).monodromy (hX.trajectoryPathClass y)
+  have hμ (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))}) :
+      μ (fiberNeg e) = fiberNeg (μ e) :=
+    monodromy_fiberNeg _ e
+  -- The fibres of the local system are modules of finitely supported functions only after
+  -- unfolding, so the component is computed as a map between those modules.
+  let A : (sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R) →ₗ[R]
+      (sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) :=
+    hX.twistedMorseBoundaryMap 𝔬
+      ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q
+  have hA (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))}) (r : R) :
+      A (Finsupp.single e r) = s • (Finsupp.single (μ e) r + Finsupp.single (fiberNeg (μ e)) r) :=
+    h e r
+  refine ⟨μ, s, hs, fun e v ↦ ?_⟩
+  suffices A v = s • (Finsupp.single (μ e) (v e + v (fiberNeg e)) +
+      Finsupp.single (fiberNeg (μ e)) (v e + v (fiberNeg e))) from this
+  nth_rw 1 [eq_single_add_single_fiberNeg e v]
+  rw [map_add, hA, hA, hμ, fiberNeg_fiberNeg, ← smul_add, Finsupp.single_add,
+    Finsupp.single_add]
+  abel_nf
+
+include hXε hf in
+/-- From the saddle to the minimum, the component of the Morse boundary with coefficients in the
+double cover sends a chain `v` on the fibre over the saddle to `±c ([m(e)] - [t m(e)])`, for any
+point `e` of that fibre, where `c = v(e) - v(t e)` and `m` is a map of the fibres. -/
+private theorem exists_twistedMorseBoundaryMap_eq_sub_of_eq_one
+    {p q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)}
+    (hp : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p = 1)
+    (hq : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q = 0) :
+    ∃ (μ : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →
+        sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))}) (s : ℤ),
+      (s = 1 ∨ s = -1) ∧ ∀ (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))})
+        (v : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R),
+        hX.twistedMorseBoundaryMap 𝔬
+            ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q v =
+          (s • (Finsupp.single (μ e) (v e - v (fiberNeg e)) -
+            Finsupp.single (fiberNeg (μ e)) (v e - v (fiberNeg e))) :
+              sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) := by
+  obtain ⟨y, s, hs, h⟩ :=
+    exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction_real hX hXε hf 𝔬 R
+      hp hq
+  set μ := (isCoveringMap_sphereProjectivizationCover 2).monodromy (hX.trajectoryPathClass y)
+  have hμ (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))}) :
+      μ (fiberNeg e) = fiberNeg (μ e) :=
+    monodromy_fiberNeg _ e
+  -- The fibres of the local system are modules of finitely supported functions only after
+  -- unfolding, so the component is computed as a map between those modules.
+  let A : (sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R) →ₗ[R]
+      (sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) :=
+    hX.twistedMorseBoundaryMap 𝔬
+      ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R) p q
+  have hA (e : sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))}) (r : R) :
+      A (Finsupp.single e r) = s • (Finsupp.single (μ e) r - Finsupp.single (fiberNeg (μ e)) r) :=
+    h e r
+  refine ⟨μ, s, hs, fun e v ↦ ?_⟩
+  suffices A v = s • (Finsupp.single (μ e) (v e - v (fiberNeg e)) -
+      Finsupp.single (fiberNeg (μ e)) (v e - v (fiberNeg e))) from this
+  nth_rw 1 [eq_single_add_single_fiberNeg e v]
+  rw [map_add, hA, hA, hμ, fiberNeg_fiberNeg, ← smul_add, Finsupp.single_sub,
+    Finsupp.single_sub]
+  abel_nf
+
+/-- The only critical point of index `-n` of the moment function, for `-2 ≤ n ≤ 0`, with the
+hypotheses of `IsMorseSmale.twistedMorseComplexXEquivFiber` in cohomological degree `n`. -/
+private theorem exists_morseIndex_eq_neg_and_forall_eq (hw : Function.Injective w) {n : ℤ}
+    (hn₀ : -2 ≤ n) (hn₁ : n ≤ 0) :
+    ∃ p : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w),
+      (manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p : ℤ) = -n ∧
+      ∀ q : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w),
+        (manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) q : ℤ) = -n →
+          q = p := by
+  obtain ⟨⟨p, hp⟩, hpu⟩ :=
+    exists_forall_eq_projectiveMomentFunction_real hw (k := (-n).toNat) (by omega)
+  exact ⟨p, by omega, fun q hq ↦ congrArg Subtype.val (hpu ⟨q, by omega⟩)⟩
+
+/-- The fibre over a line of the permutation local system of the double cover is the module of
+finitely supported functions on the two unit vectors spanning the line. The two are equal by
+definition, but their module structures agree only after unfolding, so computations in the fibre
+pass through this equivalence. -/
+private noncomputable def permutationLocalSystemObjLinearEquiv (x : ℙ ℝ (Fin 3 → ℝ)) :
+    ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R).obj
+        (FundamentalGroupoid.mk x) ≃ₗ[R] (sphereProjectivizationCover 2 ⁻¹' {x} →₀ R) :=
+  LinearEquiv.refl R _
+
+private theorem permutationLocalSystemObjLinearEquiv_apply (x : ℙ ℝ (Fin 3 → ℝ))
+    (v : ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R).obj
+      (FundamentalGroupoid.mk x)) :
+    permutationLocalSystemObjLinearEquiv R x v = v :=
+  (rfl)
+
+/-- A point of the fibre of the double cover over a line. -/
+private theorem nonempty_fiber (x : ℙ ℝ (Fin 3 → ℝ)) :
+    Nonempty (sphereProjectivizationCover 2 ⁻¹' {x}) :=
+  let ⟨v, hv⟩ := surjective_sphereProjectivizationCover 2 x
+  ⟨⟨v, hv⟩⟩
+
+include hXε in
+/-- **The Morse homology of `ℝℙ²` with coefficients in its double cover is `R` in degree `2`.**
+For an adapted pseudo-gradient of the moment function commuting with the sign changes of the
+homogeneous coordinates, the Morse complex with coefficients in the permutation local system of the
+double cover `S² → ℝℙ²` has homology `R` in cohomological degree `-2`, over any ring `R`: the
+differential out of the maximum is `±(1 + t)`, whose kernel is spanned by `[e] - [t e]`. This is
+the homology `H₂(S²) = R` of the total space of the cover. -/
+theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjectivizationCover :
+    Nonempty (((hX.isMorseSmale_projectiveMomentFunction_real
+      (isMorse_projectiveMomentFunction_iff.1 hf)).twistedMorseComplex hf 𝔬
+        ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R)).homology
+          (-2) ≃ₗ[R] R) := by
+  have hw := isMorse_projectiveMomentFunction_iff.1 hf
+  set h := hX.isMorseSmale_projectiveMomentFunction_real hw
+  set L := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R
+  obtain ⟨p, hp', hpu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -2) le_rfl (by norm_num)
+  obtain ⟨q, hq', hqu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -1) (by norm_num)
+    (by norm_num)
+  obtain ⟨μ, s, hs, hA⟩ :=
+    exists_twistedMorseBoundaryMap_eq_add_of_eq_two hX hXε hf 𝔬 R (p := p) (q := q) (by omega)
+      (by omega)
+  obtain ⟨e⟩ := nonempty_fiber (p : ℙ ℝ (Fin 3 → ℝ))
+  -- No critical point has index `3`, so the incoming differential vanishes.
+  have hd : (h.twistedMorseComplex hf 𝔬 L).d (-3) (-2) = 0 :=
+    (h.isZero_twistedMorseComplex_X_of_lt_neg_finrank hf (by simp)).eq_of_src _ _
+  refine ⟨(h.twistedMorseComplex hf 𝔬 L).homologyEquivOfIncomingDEqZero (by simp) (by simp)
+      (h.twistedMorseComplexXEquivFiber hf 𝔬 L hp' hpu) hd
+      (h.map_ker_d_twistedMorseComplexXEquivFiber (by norm_num) hp' hpu hq' hqu) ≪≫ₗ
+    LinearEquiv.ofBijective (Finsupp.lapply e ∘ₗ (LinearMap.ker _).subtype) ⟨?_, fun r ↦ ?_⟩⟩
+  · refine (injective_iff_map_eq_zero _).2 fun ⟨v, hv⟩ hv₀ ↦ Subtype.ext ?_
+    replace hv₀ : v e = 0 := hv₀
+    have hv' : (Finsupp.single (μ e) (v e + v (fiberNeg e)) +
+        Finsupp.single (fiberNeg (μ e)) (v e + v (fiberNeg e)) :
+          sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0 := by
+      have h₀ : (s • (Finsupp.single (μ e) (v e + v (fiberNeg e)) +
+          Finsupp.single (fiberNeg (μ e)) (v e + v (fiberNeg e))) :
+            sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0 :=
+        (hA e v).symm.trans (LinearMap.mem_ker.1 hv)
+      rcases hs with rfl | rfl
+      · simpa only [one_smul] using h₀
+      · simpa only [neg_smul, one_smul, neg_eq_zero] using h₀
+    have hv₁ : v (fiberNeg e) = 0 := by
+      simpa [hv₀] using ((single_add_single_fiberNeg_eq_zero_iff (μ e) _ _).1 hv').1
+    exact (eq_single_add_single_fiberNeg e v).trans (by simp [hv₀, hv₁])
+  · refine ⟨⟨(Finsupp.single e r + Finsupp.single (fiberNeg e) (-r) :
+      sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R), ?_⟩, ?_⟩
+    · refine LinearMap.mem_ker.2 ((hA e _).trans
+        (?_ : (_ : sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0))
+      simp [fiberNeg_ne e, (fiberNeg_ne e).symm]
+    · simp [(fiberNeg_ne e).symm]
+
+include hXε in
+/-- **The Morse homology of `ℝℙ²` with coefficients in its double cover vanishes in degree `1`.**
+For an adapted pseudo-gradient of the moment function commuting with the sign changes of the
+homogeneous coordinates, the Morse complex with coefficients in the permutation local system of the
+double cover `S² → ℝℙ²` has no homology in cohomological degree `-1`, over any ring `R`: the
+image `±(1 + t)` of the differential out of the maximum is the kernel of the differential
+`±(1 - t)` out of the saddle, the chains invariant under the antipode. This is the homology
+`H₁(S²) = 0` of the total space of the cover. -/
+theorem isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover :
+    Limits.IsZero (((hX.isMorseSmale_projectiveMomentFunction_real
+      (isMorse_projectiveMomentFunction_iff.1 hf)).twistedMorseComplex hf 𝔬
+        ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R)).homology
+          (-1)) := by
+  have hw := isMorse_projectiveMomentFunction_iff.1 hf
+  set h := hX.isMorseSmale_projectiveMomentFunction_real hw
+  set L := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R
+  obtain ⟨p, hp', hpu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -2) le_rfl (by norm_num)
+  obtain ⟨q, hq', hqu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -1) (by norm_num)
+    (by norm_num)
+  obtain ⟨r, hr', hru⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := 0) (by norm_num) le_rfl
+  obtain ⟨μ, s, hs, hA⟩ :=
+    exists_twistedMorseBoundaryMap_eq_add_of_eq_two hX hXε hf 𝔬 R (p := p) (q := q) (by omega)
+      (by omega)
+  obtain ⟨ν, s', hs', hB⟩ :=
+    exists_twistedMorseBoundaryMap_eq_sub_of_eq_one hX hXε hf 𝔬 R (p := q) (q := r) (by omega)
+      (by omega)
+  obtain ⟨e⟩ := nonempty_fiber (p : ℙ ℝ (Fin 3 → ℝ))
+  refine ((h.twistedMorseComplex hf 𝔬 L).exactAt_iff_isZero_homology (-1)).1
+    (((h.twistedMorseComplex hf 𝔬 L).exactAt_iff_range_eq_ker (i := -2) (k := 0) (by simp)
+      (by simp)).2 (Submodule.map_injective_of_injective
+        (h.twistedMorseComplexXEquivFiber hf 𝔬 L hq' hqu).injective ?_))
+  rw [h.map_range_d_twistedMorseComplexXEquivFiber (by norm_num) hp' hpu hq' hqu,
+    h.map_ker_d_twistedMorseComplexXEquivFiber (by norm_num) hq' hqu hr' hru]
+  refine Submodule.ext fun (v : sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) ↦
+    ⟨fun ⟨x, hx⟩ ↦ LinearMap.mem_ker.2 ?_, fun hv ↦ ?_⟩
+  · rw [← hx, hA e x]
+    refine (hB (μ e) _).trans
+      (?_ : (_ : sphereProjectivizationCover 2 ⁻¹' {(r : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0)
+    simp [fiberNeg_ne (μ e), (fiberNeg_ne (μ e)).symm]
+  · have h₀ : (s' • (Finsupp.single (ν (μ e)) (v (μ e) - v (fiberNeg (μ e))) -
+        Finsupp.single (fiberNeg (ν (μ e))) (v (μ e) - v (fiberNeg (μ e)))) :
+          sphereProjectivizationCover 2 ⁻¹' {(r : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0 :=
+      (hB (μ e) v).symm.trans (LinearMap.mem_ker.1 hv)
+    have hvu : v (fiberNeg (μ e)) = v (μ e) := by
+      have h₁ : (Finsupp.single (ν (μ e)) (v (μ e) - v (fiberNeg (μ e))) -
+          Finsupp.single (fiberNeg (ν (μ e))) (v (μ e) - v (fiberNeg (μ e))) :
+            sphereProjectivizationCover 2 ⁻¹' {(r : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = 0 := by
+        rcases hs' with rfl | rfl
+        · simpa only [one_smul] using h₀
+        · simpa only [neg_smul, one_smul, neg_eq_zero] using h₀
+      rw [sub_eq_add_neg, ← Finsupp.single_neg, single_add_single_fiberNeg_eq_zero_iff] at h₁
+      exact (sub_eq_zero.1 h₁.1).symm
+    refine ⟨(Finsupp.single e ((s : R) * v (μ e)) :
+      sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R), ?_⟩
+    refine (hA e _).trans ((?_ : (_ : sphereProjectivizationCover 2 ⁻¹'
+      {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = _).trans (eq_single_add_single_fiberNeg (μ e) v).symm)
+    rcases hs with rfl | rfl <;> simp [(fiberNeg_ne e).symm, hvu]
+
+include hXε in
+/-- **The Morse homology of `ℝℙ²` with coefficients in its double cover is `R` in degree `0`.**
+For an adapted pseudo-gradient of the moment function commuting with the sign changes of the
+homogeneous coordinates, the Morse complex with coefficients in the permutation local system of the
+double cover `S² → ℝℙ²` has homology `R` in cohomological degree `0`, over any ring `R`: the image
+of the differential `±(1 - t)` into the minimum is the kernel of the augmentation summing the
+coefficients. This is the homology `H₀(S²) = R` of the total space of the cover. -/
+theorem nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectivizationCover :
+    Nonempty (((hX.isMorseSmale_projectiveMomentFunction_real
+      (isMorse_projectiveMomentFunction_iff.1 hf)).twistedMorseComplex hf 𝔬
+        ((isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R)).homology
+          0 ≃ₗ[R] R) := by
+  have hw := isMorse_projectiveMomentFunction_iff.1 hf
+  set h := hX.isMorseSmale_projectiveMomentFunction_real hw
+  set L := (isCoveringMap_sphereProjectivizationCover 2).permutationLocalSystem R
+  obtain ⟨p, hp', hpu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -1) (by norm_num)
+    (by norm_num)
+  obtain ⟨q, hq', hqu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := 0) (by norm_num) le_rfl
+  obtain ⟨μ, s, hs, hB⟩ :=
+    exists_twistedMorseBoundaryMap_eq_sub_of_eq_one hX hXε hf 𝔬 R (p := p) (q := q) (by omega)
+      (by omega)
+  obtain ⟨e⟩ := nonempty_fiber (p : ℙ ℝ (Fin 3 → ℝ))
+  -- No critical point has negative index, so the outgoing differential vanishes.
+  have hd : (h.twistedMorseComplex hf 𝔬 L).d 0 1 = 0 :=
+    (h.isZero_twistedMorseComplex_X_of_pos hf one_pos).eq_of_tgt _ _
+  let ε : (sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) →ₗ[R] R :=
+    Finsupp.linearCombination R fun _ ↦ 1
+  have hε : Function.Surjective ε := fun c ↦ ⟨Finsupp.single (μ e) c, by simp [ε]⟩
+  -- The image of the differential into the minimum is the kernel of the augmentation.
+  have hrange : (LinearMap.range ((h.twistedMorseComplex hf 𝔬 L).d (-1) 0).hom).map
+      ((h.twistedMorseComplexXEquivFiber hf 𝔬 L hq' hqu).trans
+        (permutationLocalSystemObjLinearEquiv R q) : _ →ₗ[R] _) = LinearMap.ker ε := by
+    rw [LinearEquiv.coe_trans, Submodule.map_comp,
+      h.map_range_d_twistedMorseComplexXEquivFiber (by norm_num) hp' hpu hq' hqu]
+    ext v
+    refine ⟨fun ⟨_, ⟨x, hx⟩, hxv⟩ ↦ LinearMap.mem_ker.2 ?_, fun hv ↦ ?_⟩
+    · rw [← hxv, ← hx, LinearEquiv.coe_toLinearMap, permutationLocalSystemObjLinearEquiv_apply,
+        hB e x]
+      simp only [ε, map_zsmul, map_sub, Finsupp.linearCombination_single, smul_eq_mul, mul_one,
+        sub_self, smul_zero]
+    · have hv' : v (fiberNeg (μ e)) = -v (μ e) := by
+        have h₀ : ε v = 0 := LinearMap.mem_ker.1 hv
+        rw [eq_single_add_single_fiberNeg (μ e) v] at h₀
+        simp only [ε, map_add, Finsupp.linearCombination_single, smul_eq_mul, mul_one] at h₀
+        exact eq_neg_of_add_eq_zero_right h₀
+      refine ⟨_, ⟨(Finsupp.single e ((s : R) * v (μ e)) :
+        sphereProjectivizationCover 2 ⁻¹' {(p : ℙ ℝ (Fin 3 → ℝ))} →₀ R), rfl⟩, ?_⟩
+      rw [LinearEquiv.coe_toLinearMap, permutationLocalSystemObjLinearEquiv_apply, hB e]
+      refine (?_ : (_ : sphereProjectivizationCover 2 ⁻¹' {(q : ℙ ℝ (Fin 3 → ℝ))} →₀ R) = _).trans
+        (eq_single_add_single_fiberNeg (μ e) v).symm
+      rw [Finsupp.single_eq_same, Finsupp.single_eq_of_ne (fiberNeg_ne e), sub_zero, hv',
+        Finsupp.single_neg, ← sub_eq_add_neg]
+      rcases hs with rfl | rfl <;> simp [sub_eq_add_neg]
+  exact ⟨((h.twistedMorseComplex hf 𝔬 L).homologyEquivQuotOfOutgoingDEqZero (by simp) (by simp)
+    _ hd hrange).trans (ε.quotKerEquivOfSurjective hε)⟩
+
+end Homology
 
 end IsAdaptedPseudoGradient
 
