@@ -486,7 +486,9 @@ theorem coefficient_principal_frequencyCoord (j : Fin n)
   simp [frequencyCoord, ← Complex.coe_smul]
 
 /-- All homogeneous terms of `frequencyCoord j` after the principal one vanish. -/
-example (j : Fin n) (k : ℕ) : (frequencyCoord (V := V) j).term (k + 1) = 0 :=
+@[simp]
+theorem term_frequencyCoord_succ (j : Fin n) (k : ℕ) :
+    (frequencyCoord (V := V) j).term (k + 1) = 0 :=
   ClassicalSymbol.term_ofLinear_succ _ k
 
 /-- After any positive number of terms, the remainder of `ξⱼ` is `(1 - χ(ξ)) ξⱼ`. -/

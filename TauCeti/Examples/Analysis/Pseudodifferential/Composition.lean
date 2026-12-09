@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Pseudodifferential.Adjoint.Expansion
+public import TauCeti.Analysis.Pseudodifferential.Composition.Classical
 public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
 public import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 public import TauCeti.Analysis.Pseudodifferential.Frequency.Multiplier
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
+public import TauCeti.Examples.Analysis.Pseudodifferential.AsymptoticSum
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 
 /-!
@@ -38,6 +42,20 @@ factor would get wrong.
   dimension is a symbol of no negative order (`not_exists_coefficient_eq_diagonal`): since the
   leading symbols do not commute, the commutator of these two operators of order `0` is not of
   lower order.
+* **Commuting principal symbols.** If the principal symbols of two classical symbols `a`, `b`
+  commute, their commutator `a # b - b # a` drops one order, and its next symbol is the Poisson
+  bracket term plus the commutators `[a_{m'}, b_{m-1}] + [a_{m'-1}, b_m]` of each principal
+  symbol with the next term of the other
+  (`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator`). These commutators remain even
+  when one principal symbol is a scalar times the identity. For a cutoff `ψ` equal to `1` near `x`,
+  `a = ψ(x) (ξⱼ + e₁₂)` (`cutoffFreqAddSingle`) has the principal symbol `ψ(x) ξⱼ`, which commutes
+  with everything, and `b = ψ(x) e₂₁` (`cutoffSingle`). Near `x` the Poisson bracket term vanishes,
+  while the commutator has principal symbol `[e₁₂, e₂₁] = diag(1, -1)` of order `0`
+  (`coefficient_principal_eq_diagonal_of_inclusion_eq_sharpCommutator`). So the Poisson bracket
+  formula (`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator_of_forall_commute`), which
+  assumes that every value of the full symbol of `a` is central, fails when only its principal
+  symbol is central (`not_exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq`,
+  `exists_commute_principal_not_exists_inclusion_eq_sharpCommutator`).
 * **A position-dependent adjoint.** For `p(x, ξ) = e^{i xⱼ} ξⱼ` (`expMulFreq j`), the adjoint
   expansion is `e^{-i xⱼ} (ξⱼ - 1)` (`sum_coefficient_adjointTerm_expMulFreq`): besides the
   pointwise adjoint `e^{-i xⱼ} ξⱼ` it has the correction `-i (∂_{xⱼ} ∂_{ξⱼ} p)† = -e^{-i xⱼ}`, so
@@ -49,6 +67,8 @@ factor would get wrong.
 
 * M. Taylor, *Pseudodifferential Operators: Four Lectures at MSRI* (2008), Lecture I, (2.3) for
   the adjoint expansion and (2.5)–(2.7) for the composition expansion.
+* L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Theorem 18.1.8 and
+  the remarks following it, for the commutator of classical symbols.
 -/
 
 public section
@@ -238,18 +258,201 @@ theorem sum_coefficient_single_sharpTerm_single_sub (N : ℕ)
   ext i k
   fin_cases i <;> fin_cases k <;> simp
 
+/-- The commutator `diag(1, -1)` of `e₁₂` and `e₂₁` is not zero. -/
+private theorem toEuclideanCLM_diagonal_ne_zero :
+    toEuclideanCLM (𝕜 := ℂ) (diagonal ![(1 : ℂ), -1]) ≠ 0 := by
+  intro h
+  have h' := congrArg (fun T ↦ T (EuclideanSpace.single 0 1) 0) h
+  simp at h'
+
 /-- **The commutator of `e₁₂` and `e₂₁` keeps order `0`**: in positive dimension no symbol of
 negative order has the constant coefficient `diag(1, -1)`. -/
 theorem not_exists_coefficient_eq_diagonal [NeZero n] {μ : ℝ} (hμ : μ < 0) :
     ¬∃ a : Symbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) μ,
-      ∀ p, a.coefficient p = toEuclideanCLM (𝕜 := ℂ) (diagonal ![1, -1]) := by
-  have hD : toEuclideanCLM (𝕜 := ℂ) (diagonal ![(1 : ℂ), -1]) ≠ 0 := by
-    intro h
-    have h' := congrArg (fun T ↦ T (EuclideanSpace.single 0 1) 0) h
-    simp at h'
-  exact not_exists_coefficient_eq_const hD hμ
+      ∀ p, a.coefficient p = toEuclideanCLM (𝕜 := ℂ) (diagonal ![1, -1]) :=
+  not_exists_coefficient_eq_const toEuclideanCLM_diagonal_ne_zero hμ
 
 end MatrixUnits
+
+/-! ### Commuting principal symbols and the subprincipal commutators -/
+
+section SubprincipalCommutator
+
+open Matrix ClassicalSymbol Examples.AsymptoticSum
+
+variable {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) (j : Fin n)
+
+/-- The classical symbol `ψ(x) (ξⱼ + e₁₂)` of order `1` on `ℂ²`: its principal symbol
+`ψ(x) ξⱼ` is a scalar times the identity, and its term of degree `0` is `ψ(x) e₁₂`. -/
+def cutoffFreqAddSingle :
+    ClassicalSymbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) 1 :=
+  smulLeft hψ (frequencyCoord j + inclusion 1 (by norm_num)
+    (ofSpatial (fun _ ↦ toEuclideanCLM (𝕜 := ℂ) (single 0 1 1)) contDiff_const))
+
+/-- The classical symbol `ψ(x) e₂₁` of order `0` on `ℂ²`. -/
+def cutoffSingle :
+    ClassicalSymbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) 0 :=
+  smulLeft hψ (ofSpatial (fun _ ↦ toEuclideanCLM (𝕜 := ℂ) (single 1 0 1)) contDiff_const)
+
+/-- The principal symbol of `ψ(x) (ξⱼ + e₁₂)` is `ψ(x) ξⱼ` times the identity. -/
+theorem coefficient_principal_cutoffFreqAddSingle (x ξ : CoordinateSpace n) :
+    (cutoffFreqAddSingle hψ j).principal.coefficient (x, ξ) =
+      ψ x • ξ j • ContinuousLinearMap.id ℂ (EuclideanSpace ℂ (Fin 2)) := by
+  simp [cutoffFreqAddSingle, coefficient_principal_smulLeft, coefficient_principal_frequencyCoord]
+
+/-- The term of degree `0` of `ψ(x) (ξⱼ + e₁₂)` is `ψ(x) e₁₂`. -/
+theorem coefficient_term_one_cutoffFreqAddSingle {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
+    ((cutoffFreqAddSingle hψ j).term 1).coefficient (x, ξ) =
+      ψ x • toEuclideanCLM (𝕜 := ℂ) (single 0 1 1) := by
+  simp [cutoffFreqAddSingle, term_inclusion, ← coefficient_principal,
+    coefficient_principal_ofSpatial _ _ hξ]
+
+/-- The principal symbol of `ψ(x) e₂₁` is `ψ(x) e₂₁`. -/
+theorem coefficient_principal_cutoffSingle {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
+    (cutoffSingle hψ).principal.coefficient (x, ξ) =
+      ψ x • toEuclideanCLM (𝕜 := ℂ) (single 1 0 1) := by
+  rw [cutoffSingle, coefficient_principal_smulLeft, coefficient_principal_ofSpatial _ _ hξ]
+
+/-- The symbol `ψ(x) e₂₁` has no term of degree `-1`. -/
+theorem coefficient_term_one_cutoffSingle (z : CoordinateSpace n × CoordinateSpace n) :
+    ((cutoffSingle hψ).term 1).coefficient z = 0 := by
+  obtain ⟨x, ξ⟩ := z
+  simp [cutoffSingle]
+
+/-- The principal symbols of `ψ(x) (ξⱼ + e₁₂)` and `ψ(x) e₂₁` commute, since the first is a scalar
+times the identity. -/
+theorem commute_coefficient_principal_cutoffFreqAddSingle_cutoffSingle
+    (z : CoordinateSpace n × CoordinateSpace n) :
+    ((cutoffFreqAddSingle hψ j).principal.coefficient z).comp
+        ((cutoffSingle hψ).principal.coefficient z) =
+      ((cutoffSingle hψ).principal.coefficient z).comp
+        ((cutoffFreqAddSingle hψ j).principal.coefficient z) := by
+  obtain ⟨x, ξ⟩ := z
+  simp [coefficient_principal_cutoffFreqAddSingle]
+
+/-- For a compactly supported cutoff `ψ`, the symbol `ψ(x) (ξⱼ + e₁₂)` has compact spatial
+support. -/
+theorem hasCompactSpatialSupport_cutoffFreqAddSingle (hψc : HasCompactSupport ψ) :
+    (cutoffFreqAddSingle hψ j).toSymbol.HasCompactSpatialSupport :=
+  hasCompactSpatialSupport_smulLeft hψ _ hψc
+
+/-- For a compactly supported cutoff `ψ`, the symbol `ψ(x) e₂₁` has compact spatial support. -/
+theorem hasCompactSpatialSupport_cutoffSingle (hψc : HasCompactSupport ψ) :
+    (cutoffSingle hψ).toSymbol.HasCompactSpatialSupport :=
+  hasCompactSpatialSupport_smulLeft hψ _ hψc
+
+variable {hψ j}
+
+/-- Near a point where `ψ = 1`, the principal symbol of `ψ(x) (ξⱼ + e₁₂)` does not depend on the
+position. -/
+theorem coefficient_spatialDeriv_principal_cutoffFreqAddSingle {x : CoordinateSpace n}
+    (hψx : ∀ᶠ y in nhds x, ψ y = 1) (v ξ : CoordinateSpace n) :
+    ((cutoffFreqAddSingle hψ j).principal.spatialDeriv v).coefficient (x, ξ) = 0 := by
+  rw [cutoffFreqAddSingle, coefficient_spatialDeriv_principal_smulLeft_of_eventually_eq_one hψ _
+    hψx, HomogeneousSymbol.coefficient_spatialDeriv]
+  simp [coefficient_principal_frequencyCoord]
+
+/-- Near a point where `ψ = 1`, the principal symbol of `ψ(x) e₂₁` does not depend on the
+position. -/
+theorem coefficient_spatialDeriv_principal_cutoffSingle {x : CoordinateSpace n}
+    (hψx : ∀ᶠ y in nhds x, ψ y = 1) (v ξ : CoordinateSpace n) :
+    ((cutoffSingle hψ).principal.spatialDeriv v).coefficient (x, ξ) = 0 := by
+  rw [cutoffSingle, coefficient_spatialDeriv_principal_smulLeft_of_eventually_eq_one hψ _ hψx,
+    HomogeneousSymbol.coefficient_spatialDeriv]
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  · simp [coefficient_principal_ofSpatial _ _ hξ]
+
+/-- **The subprincipal commutator survives.** Although the principal symbols of
+`a = ψ(x) (ξⱼ + e₁₂)` and `b = ψ(x) e₂₁` commute, the principal symbol of order `0` of their
+commutator `a # b - b # a` is `[e₁₂, e₂₁] = diag(1, -1)` at every nonzero frequency over a point
+near which `ψ = 1`. There the Poisson bracket term vanishes, and only the commutator `[a₀, b₀]` of
+the term of degree `0` of `a` with the principal symbol of `b` remains. -/
+theorem coefficient_principal_eq_diagonal_of_inclusion_eq_sharpCommutator
+    (hψc : HasCompactSupport ψ)
+    {c : ClassicalSymbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) (1 + 0 - 1)}
+    (hc : inclusion 1 (by simp) c = sharpCommutator (cutoffFreqAddSingle hψ j) (cutoffSingle hψ)
+      (hasCompactSpatialSupport_cutoffFreqAddSingle hψ j hψc)
+      (hasCompactSpatialSupport_cutoffSingle hψ hψc))
+    {x ξ : CoordinateSpace n} (hψx : ∀ᶠ y in nhds x, ψ y = 1) (hξ : ξ ≠ 0) :
+    c.principal.coefficient (x, ξ) = toEuclideanCLM (𝕜 := ℂ) (diagonal ![1, -1]) := by
+  obtain ⟨c₀, hc₀, hσ⟩ := exists_inclusion_eq_sharpCommutator _ _ _ _
+    (commute_coefficient_principal_cutoffFreqAddSingle_cutoffSingle hψ j)
+  obtain rfl := inclusion_injective _ _ (hc.trans hc₀.symm)
+  have h1 : ψ x = 1 := hψx.self_of_nhds
+  rw [hσ, coefficient_term_one_cutoffSingle, coefficient_term_one_cutoffFreqAddSingle _ _ hξ,
+    coefficient_principal_cutoffSingle _ hξ, h1]
+  simp only [coefficient_spatialDeriv_principal_cutoffFreqAddSingle hψx,
+    coefficient_spatialDeriv_principal_cutoffSingle hψx, ContinuousLinearMap.comp_zero, sub_zero,
+    Finset.sum_const_zero, smul_zero, ContinuousLinearMap.zero_comp, zero_add, one_smul]
+  rw [← ContinuousLinearMap.mul_def, ← ContinuousLinearMap.mul_def, ← map_mul, ← map_mul,
+    single_mul_single_same, single_mul_single_same, ← map_sub]
+  congr 1
+  ext i k
+  fin_cases i <;> fin_cases k <;> simp
+
+/-- **Commuting principal symbols do not give the Poisson bracket formula.** For a cutoff `ψ`
+equal to `1` near some point, the principal symbols of `a = ψ(x) (ξⱼ + e₁₂)` and `b = ψ(x) e₂₁`
+commute, but no classical symbol `c` of order `0` with `a # b - b # a = c` has the principal symbol
+`-i ∑ₖ (∂_{ξₖ} a₁ ∂_{xₖ} b₀ - ∂_{xₖ} a₁ ∂_{ξₖ} b₀)` of the Poisson bracket formula
+(`TauCeti.ClassicalSymbol.exists_inclusion_eq_sharpCommutator_of_forall_commute`), which requires
+every value of the full symbol of `a`, not only of its principal symbol, to commute with
+everything. -/
+theorem not_exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq
+    (hψc : HasCompactSupport ψ) {x : CoordinateSpace n} (hψx : ∀ᶠ y in nhds x, ψ y = 1) :
+    ¬∃ c : ClassicalSymbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) (1 + 0 - 1),
+      inclusion 1 (by simp) c = sharpCommutator (cutoffFreqAddSingle hψ j) (cutoffSingle hψ)
+        (hasCompactSpatialSupport_cutoffFreqAddSingle hψ j hψc)
+        (hasCompactSpatialSupport_cutoffSingle hψ hψc) ∧
+      ∀ z, c.principal.coefficient z =
+        -Complex.I • ∑ k,
+          (((((cutoffFreqAddSingle hψ j).principal.frequencyDeriv
+              (EuclideanSpace.single k 1)).coefficient z).comp
+            (((cutoffSingle hψ).principal.spatialDeriv
+              (EuclideanSpace.single k 1)).coefficient z)) -
+          ((((cutoffFreqAddSingle hψ j).principal.spatialDeriv
+              (EuclideanSpace.single k 1)).coefficient z).comp
+            (((cutoffSingle hψ).principal.frequencyDeriv
+              (EuclideanSpace.single k 1)).coefficient z))) := by
+  rintro ⟨c, hc, hP⟩
+  have hξ : (EuclideanSpace.single j 1 : CoordinateSpace n) ≠ 0 := by simp
+  -- At `(x, eⱼ)` the Poisson bracket term vanishes, but `c` has principal symbol `diag(1, -1)`.
+  have h := (coefficient_principal_eq_diagonal_of_inclusion_eq_sharpCommutator hψc hc hψx
+    hξ).symm.trans (hP (x, _))
+  rw [Finset.sum_eq_zero fun k _ ↦ by
+    rw [coefficient_spatialDeriv_principal_cutoffFreqAddSingle hψx,
+      coefficient_spatialDeriv_principal_cutoffSingle hψx, ContinuousLinearMap.comp_zero,
+      ContinuousLinearMap.zero_comp, sub_zero], smul_zero] at h
+  exact toEuclideanCLM_diagonal_ne_zero h
+
+/-- In every positive dimension there are classical symbols of compact spatial support, of orders
+`1` and `0` on `ℂ²`, whose principal symbols commute but whose commutator does not have the
+principal symbol given by the Poisson bracket formula: the commutators of the principal symbols
+with the terms of the next degree remain. -/
+theorem exists_commute_principal_not_exists_inclusion_eq_sharpCommutator (j : Fin n) :
+    ∃ (a : ClassicalSymbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) 1)
+      (b : ClassicalSymbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) 0)
+      (ha : a.toSymbol.HasCompactSpatialSupport) (hb : b.toSymbol.HasCompactSpatialSupport),
+      (∀ z, (a.principal.coefficient z).comp (b.principal.coefficient z) =
+        (b.principal.coefficient z).comp (a.principal.coefficient z)) ∧
+      ¬∃ c : ClassicalSymbol n (EuclideanSpace ℂ (Fin 2)) (EuclideanSpace ℂ (Fin 2)) (1 + 0 - 1),
+        inclusion 1 (by simp) c = sharpCommutator a b ha hb ∧
+        ∀ z, c.principal.coefficient z =
+          -Complex.I • ∑ k,
+            ((((a.principal.frequencyDeriv (EuclideanSpace.single k 1)).coefficient z).comp
+              ((b.principal.spatialDeriv (EuclideanSpace.single k 1)).coefficient z)) -
+            (((a.principal.spatialDeriv (EuclideanSpace.single k 1)).coefficient z).comp
+              ((b.principal.frequencyDeriv (EuclideanSpace.single k 1)).coefficient z))) := by
+  let f : ContDiffBump (0 : CoordinateSpace n) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hψ : ContDiff ℝ ∞ fun x ↦ (f x : ℂ) := Complex.ofRealCLM.contDiff.comp f.contDiff
+  have hψc : HasCompactSupport fun x ↦ (f x : ℂ) :=
+    f.hasCompactSupport.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero
+  have hψx : ∀ᶠ y in nhds (0 : CoordinateSpace n), (f y : ℂ) = 1 :=
+    f.eventuallyEq_one.mono fun y hy ↦ by simp [hy]
+  exact ⟨_, _, _, _, commute_coefficient_principal_cutoffFreqAddSingle_cutoffSingle hψ j,
+    not_exists_inclusion_eq_sharpCommutator_and_coefficient_principal_eq hψc hψx⟩
+
+end SubprincipalCommutator
 
 /-! ### The adjoint of `e^{i xⱼ} Dⱼ` -/
 
