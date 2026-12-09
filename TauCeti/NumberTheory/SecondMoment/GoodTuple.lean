@@ -102,6 +102,14 @@ theorem isGoodTuple_iff {M : ℕ} {c : ∀ w, (K w)[X]} :
     IsGoodTuple M c ↔ (∀ w, IsAllowedLabel M (c w)) ∧ ∃ w, (c w).IsPrimitivePolynomial :=
   Iff.rfl
 
+variable [Finite ι] [∀ w, Finite (K w)] in
+/-- There are only finitely many good tuples of any fixed degree over finite fields. -/
+theorem finite_setOf_natDegree_eq_and_isGoodTuple (M r : ℕ) :
+    {c : ∀ w, (K w)[X] | (∀ w, (c w).natDegree = r) ∧ IsGoodTuple M c}.Finite := by
+  refine (Set.Finite.pi' (fun w ↦ finite_setOf_monic_natDegree_eq (K w) r)).subset ?_
+  intro c hc w
+  exact ⟨((isGoodTuple_iff.mp hc.2).1 w).monic, hc.1 w⟩
+
 variable [Fintype ι] [∀ w, Finite (K w)]
 
 /-- The good tuples of degree `r` are the tuples of allowed labels of degree `r` less those in
