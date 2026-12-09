@@ -93,8 +93,7 @@ theorem abs_le_rpow_of_pairHeight_le {I J X : ℝ} (h : pairHeight I J ≤ X) :
     |I| ≤ X ^ (1 / 3 : ℝ) := by
   have hX : 0 ≤ X := (pairHeight_nonneg I J).trans h
   have hI : |I| ^ 3 ≤ (X ^ (1 / 3 : ℝ)) ^ 3 := by
-    rw [← Real.rpow_natCast (X ^ _), ← Real.rpow_mul hX]
-    norm_num
+    rw [one_div, ← Nat.cast_ofNat (R := ℝ) (n := 3), Real.rpow_inv_natCast_pow hX three_ne_zero]
     exact (le_max_left _ _).trans h
   exact (pow_le_pow_iff_left₀ (abs_nonneg I) (by positivity) three_ne_zero).mp hI
 
@@ -124,7 +123,8 @@ instance instNorthcottPairHeight :
     -- `4 H(I, J) = max (4|I|³, J²) ≤ 4X` bounds both `|I|` and `|J|` by `N = ⌊4X⌋₊`.
     set N := ⌊4 * X⌋₊
     refine ((Set.finite_Icc (-(N : ℤ)) N).prod (Set.finite_Icc (-(N : ℤ)) N)).subset ?_
-    rintro ⟨I, J⟩ (hX : pairHeight I J ≤ X)
+    rintro ⟨I, J⟩ hX
+    rw [Set.mem_ofPred_eq] at hX
     have hmax : max (4 * I.natAbs ^ 3) (J.natAbs ^ 2) ≤ N := by
       refine Nat.le_floor ?_
       rw [← four_mul_pairHeight_intCast]
@@ -143,8 +143,7 @@ height `max (4|A|³, 27B²)`. -/
 theorem four_mul_pairHeight_neg_three_mul_neg_twentySeven_mul (A B : ℝ) :
     4 * pairHeight (-3 * A) (-27 * B) = 27 * max (4 * |A| ^ 3) (27 * B ^ 2) := by
   rw [pairHeight_def, mul_max_of_nonneg _ _ (by norm_num), mul_max_of_nonneg _ _ (by norm_num),
-    abs_mul]
-  norm_num
+    abs_mul, abs_neg, abs_of_nonneg (zero_le_three : (0 : ℝ) ≤ 3)]
   congr 1 <;> ring
 
 example : pairHeight 1 2 = 1 := by norm_num [pairHeight_def]

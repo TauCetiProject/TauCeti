@@ -133,9 +133,11 @@ theorem height_def : E.height = max (4 * E.model.a₄.natAbs ^ 3) (27 * E.model.
 
 /-- Only finitely many members have bounded height. -/
 instance instNorthcottHeight : Northcott height where
-  finite_le b := ((finite_minimalPairEquations_bounded_height b).preimage
-    model_injective.injOn).subset fun E (hE : E.height ≤ b) ↦
-      ⟨E.isMinimalPairNF, E.height_def ▸ hE⟩
+  finite_le b := by
+    refine ((finite_minimalPairEquations_bounded_height b).preimage
+      model_injective.injOn).subset fun E hE ↦ ?_
+    rw [Set.mem_ofPred_eq, height_def] at hE
+    exact ⟨E.isMinimalPairNF, hE⟩
 
 /-- The height of a member is the naïve height of every elliptic curve over `ℚ` in its
 isomorphism class. -/
@@ -240,11 +242,13 @@ theorem heightPrime_def : E.heightPrime = BinaryQuartic.pairHeight E.invI E.invJ
 /-- **The invariant height is a constant multiple of the height**: `27 H(E) = 4 H'(E)`. -/
 theorem twentySeven_mul_height_eq_four_mul_heightPrime :
     27 * (E.height : ℝ) = 4 * E.heightPrime := by
-  rw [heightPrime_def, invI_def, invJ_def, Int.cast_mul, Int.cast_mul,
-    show ((-3 : ℤ) : ℝ) = -3 by norm_num, show ((-27 : ℤ) : ℝ) = -27 by norm_num,
-    BinaryQuartic.four_mul_pairHeight_neg_three_mul_neg_twentySeven_mul, height_def]
-  push_cast
-  rw [Nat.cast_natAbs, Nat.cast_natAbs, Int.cast_abs, Int.cast_abs, sq_abs]
+  -- `4 H'(E)` is the natural number `max (4|I|³, J²)`, by `four_mul_pairHeight_intCast`.
+  have h : 27 * E.height = max (4 * E.invI.natAbs ^ 3) (E.invJ.natAbs ^ 2) := by
+    rw [height_def, invI_def, invJ_def, Int.natAbs_mul, Int.natAbs_mul,
+      mul_max_of_nonneg _ _ (Nat.zero_le 27)]
+    congr 1 <;> ring
+  rw [heightPrime_def, BinaryQuartic.four_mul_pairHeight_intCast, ← h, Nat.cast_mul,
+    Nat.cast_ofNat]
 
 /-- The invariant height is `27/4` times the height. -/
 theorem heightPrime_eq_mul_height : E.heightPrime = 27 / 4 * E.height := by
