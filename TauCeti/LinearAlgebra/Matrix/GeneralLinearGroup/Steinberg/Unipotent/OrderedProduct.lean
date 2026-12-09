@@ -40,6 +40,11 @@ None of this needs `R` to be commutative.
 
 ## Main results
 
+* `TauCeti.IndexedSteinbergGroup.orderedProd_def`: the ordered product as a product of row
+  elements `TauCeti.IndexedSteinbergGroup.rowHom`.
+* `TauCeti.IndexedSteinbergGroup.orderedProd_single`,
+  `TauCeti.IndexedSteinbergGroup.upperUnipotentEquivFun_x`: the generator `x_{ij}(r)` is the
+  ordered product of the family that is `r` at `(i, j)` and `0` elsewhere.
 * `TauCeti.IndexedSteinbergGroup.exists_orderedProd_eq`,
   `TauCeti.IndexedSteinbergGroup.orderedProd_injective`: every element of `T_ι(R)` is an ordered
   product, of a unique family.
@@ -125,6 +130,16 @@ product of the row elements `∏_{j > i} x_{ij}(a_{ij})` in increasing order of 
 row commute, so this is the product of the `x_{ij}(a_{ij})` in lexicographic order of `(i, j)`. -/
 noncomputable def orderedProd (a : {p : ι × ι // p.1 < p.2} → R) : IndexedSteinbergGroup ι R :=
   rowsProd Finset.univ.sort (rowVec a)
+
+/-- The ordered product of `a` is the product, in increasing order of `i`, of the row elements
+`rowHom i v`, where the row vector `v` carries the coordinates `a_{ij}` at the indices `j > i` and
+vanishes at the indices `j < i`. Each row element is the product of its generators `x_{ij}(v j)`
+(`TauCeti.IndexedSteinbergGroup.rowHom_ofAdd_eq_noncommProd`). -/
+theorem orderedProd_def (a : {p : ι × ι // p.1 < p.2} → R) :
+    orderedProd a = (Finset.univ.sort.map fun i ↦
+      rowHom i (.ofAdd fun j ↦ if h : i < (j : ι) then a ⟨(i, j), h⟩ else 0)).prod := by
+  unfold orderedProd rowsProd rowVec
+  rfl
 
 private theorem pairwise_sort_univ : (Finset.univ.sort : List ι).Pairwise (· < ·) :=
   List.sortedLT_iff_pairwise.1 (Finset.sortedLT_sort _)
@@ -316,6 +331,31 @@ theorem orderedProd_upperUnipotentEquivFun (t : upperUnipotentSubgroup ι R) :
 theorem exists_orderedProd_eq {t : IndexedSteinbergGroup ι R}
     (ht : t ∈ upperUnipotentSubgroup ι R) : ∃ a, orderedProd a = t :=
   ⟨upperUnipotentEquivFun ⟨t, ht⟩, orderedProd_upperUnipotentEquivFun ⟨t, ht⟩⟩
+
+/-- The ordered coordinates of a generator `x_{ij}(r)`, `i < j`, are `r` at `(i, j)` and `0` at
+every other pair. -/
+@[simp]
+theorem upperUnipotentEquivFun_x {i j : ι} (hij : i < j) (r : R) :
+    upperUnipotentEquivFun ⟨x hij.ne r, x_mem_upperUnipotentSubgroup hij r⟩ =
+      Pi.single ⟨(i, j), hij⟩ r := by
+  ext ⟨⟨k, l⟩, hkl⟩
+  rw [upperUnipotentEquivFun_apply, upperUnipotentEquiv_x hij,
+    UpperUnitriangularGroup.transvection_inv, Pi.neg_apply, upperUnitriangularEntries_apply]
+  by_cases h : i = k ∧ j = l
+  · obtain ⟨rfl, rfl⟩ := h
+    rw [UpperUnitriangularGroup.coe_transvection_apply_same, neg_neg, Pi.single_eq_same]
+  · have hne : (⟨(k, l), hkl⟩ : {p : ι × ι // p.1 < p.2}) ≠ ⟨(i, j), hij⟩ := by
+      rintro ⟨⟩
+      exact h ⟨rfl, rfl⟩
+    rw [UpperUnitriangularGroup.coe_transvection_apply_of_ne hij _ h, Matrix.one_apply_ne hkl.ne,
+      neg_zero, Pi.single_eq_of_ne hne]
+
+/-- The ordered product of the family that is `r` at `(i, j)` and `0` at every other pair is the
+generator `x_{ij}(r)`. -/
+@[simp]
+theorem orderedProd_single {i j : ι} (hij : i < j) (r : R) :
+    orderedProd (Pi.single ⟨(i, j), hij⟩ r) = x hij.ne r := by
+  rw [← upperUnipotentEquivFun_x hij r, orderedProd_upperUnipotentEquivFun]
 
 /-! ### Covering pairs -/
 
