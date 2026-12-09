@@ -46,9 +46,7 @@ theorem qPochhammer_nonneg (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1)
     0 ≤ qPochhammer x q n := by
   rw [qPochhammer_def]
   refine prod_nonneg fun i _ ↦ sub_nonneg.2 ?_
-  rcases le_total 0 x with hx₀ | hx₀
-  · exact mul_pow_le_one hx₀ hx₁ hq₀ hq₁ i
-  · exact (mul_nonpos_of_nonpos_of_nonneg hx₀ (pow_nonneg hq₀ i)).trans zero_le_one
+  exact Bound.mul_le_one hx₁ (pow_le_one₀ hq₀ hq₁) (Or.inr (pow_nonneg hq₀ i))
 
 /-- For `x < 1` and `0 ≤ q ≤ 1`, the q-Pochhammer product `(x; q)_n` is positive. No lower bound
 on `x` is needed: for `x ≤ 0` every factor `1 - x q ^ i` is at least `1`. -/
