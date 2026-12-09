@@ -433,8 +433,9 @@ almost everywhere on `B'`, `βR ≤ σλ` and `γR² ≤ σλ`, then for almost 
 
 `(⨍_{B(x₀, R)} u^s)^{1/s} ≤ C (u(x) + (R^(2 - n/r) ‖f‖_{Lʳ(B')} + R^(1 - n/q) ‖F‖_{L^q(B')}) / λ)`,
 
-and `u^s` is integrable on `B(x₀, R)`. For `f = 0` and `F = 0` it is the case `c ≥ 0` of
-`TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value_lowerOrder`. -/
+and `u^s` is integrable on `B(x₀, R)`. For `f = 0` and `F = 0` it strengthens the case `c ≥ 0`
+of `TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value_lowerOrder`, which assumes
+`B(x₀, 8√n R) ⊆ Ω`, to balls with `B(x₀, 2R) ⊆ Ω`. -/
 theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_add_divergence
     [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
     (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (σ : ℝ) {s : ℝ} (hs : 0 < s)
@@ -529,7 +530,8 @@ everywhere on `B'`, then for almost every `x ∈ B(x₀, R)`
 
 and `u^s` is integrable on `B(x₀, R)`. This is the case `b = 0`, `c = 0` of
 `exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_of_memLp_add_divergence`; for
-`f = 0` and `F = 0` it is `TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value`. -/
+`f = 0` and `F = 0` it strengthens `TauCeti.PDE.exists_ae_setAverage_rpow_rpow_inv_le_mul_value`,
+which assumes `B(x₀, 8√n R) ⊆ Ω`, to balls with `B(x₀, 2R) ⊆ Ω`. -/
 theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_of_memLp_add_divergence [Nonempty ι]
     {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
     (hqn : (Fintype.card ι : ℝ) < q) {s : ℝ} (hs : 0 < s)
