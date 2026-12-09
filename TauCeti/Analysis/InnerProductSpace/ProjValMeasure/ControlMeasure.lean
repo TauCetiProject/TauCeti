@@ -6,7 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
-public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
+public import Mathlib.MeasureTheory.Measure.WithDensityFinite
 
 /-!
 # Finite control measures for projection-valued measures
@@ -39,17 +39,9 @@ theorem exists_isFiniteMeasure_ae_eq_of_dense_span [Countable J] (P : ProjValMea
     ∃ ν : Measure X, IsFiniteMeasure ν ∧
       MeasureTheory.ae ν = P.ae := by
   let ρ : Measure X := Measure.sum (fun j => P.diag (u j))
-  obtain ⟨ν, hfinite, hρν, hνρ⟩ := exists_isFiniteMeasure_absolutelyContinuous ρ
-  have hnull (s : Set X) : ν s = 0 ↔ ∀ x : H, P.diag x s = 0 := by
-    refine ⟨fun hs x => ((P.absolutelyContinuous_diag_sum_of_dense_span u htotal x).trans hρν)
-      hs, fun hs => hνρ ?_⟩
-    dsimp only [ρ]
-    exact Measure.sum_apply_eq_zero.mpr fun j => hs (u j)
-  refine ⟨ν, hfinite, ?_⟩
-  apply Filter.ext
-  intro s
-  rw [MeasureTheory.mem_ae_iff, P.mem_ae_iff]
-  exact hnull sᶜ
+  refine ⟨ρ.toFinite, inferInstance, ?_⟩
+  rw [MeasureTheory.ae_toFinite]
+  exact P.ae_diag_sum_eq_ae_of_dense_span u htotal
 
 /-- Every PVM on a separable Hilbert space has a finite measure with exactly
 its null sets and almost-everywhere filter; the zero Hilbert space is included. -/
