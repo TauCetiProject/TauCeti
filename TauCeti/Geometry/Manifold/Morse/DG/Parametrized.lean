@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Twisted.Equivalence
 public import TauCeti.Geometry.Manifold.Morse.DG.Continuation
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Parametrized
 
@@ -41,17 +40,17 @@ the evaluation is multiplicative along the composition maps
 (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedEvaluation_morseParametrizedSpaceSourceComp`,
 `TauCeti.IsAdaptedPseudoGradient.morseParametrizedEvaluation_morseParametrizedSpaceTargetComp`).
 
-Hence the push-forwards of the chains of a parametrized chain system `η` between continuation
-chain systems `T₀` along `Φ 0` and `T₁` along `Φ 1` form a parametrized cocycle
+Hence the push-forwards of the chains of a parametrized chain system `η` between continuation chain
+systems `T₀` along `Φ 0` and `T₁` along `Φ 1` form a parametrized cocycle
 (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedCocycle`) between the continuation cocycles of
-`T₀` and of `T₁`, read through `ψ` on `M`
-(`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSliceCocycle`). Its homotopy
-(`TauCeti.ParametrizedCocycle.homotopy`) is a chain homotopy between the continuation maps of DG
-Morse complexes of `T₀` and of `T₁`, for every DG local system on `(Y, y₀)`. The entries of the
-two ends are those of the continuation cocycles of `T₀` along `Φ 0` and of `T₁` along `Φ 1`
-(`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSliceCocycle_ν`); only their source, the
-Barraud–Cornea cocycle of the trajectories of `X₀`, is read through `ψ` rather than through
-`θ ∘ Φ 0` and `θ ∘ Φ 1`, which are the same map.
+`T₀` along `Φ 0` and of `T₁` along `Φ 1`
+(`TauCeti.IsAdaptedPseudoGradient.morseContinuationCocycle`), both with the trajectories of `X₀`
+evaluated through `ψ`. Its homotopy (`TauCeti.ParametrizedCocycle.homotopy`) is a chain homotopy
+between the continuation maps of these two cocycles, for every DG local system on `(Y, y₀)`. These
+maps start from the DG Morse complex of `M` evaluated through `ψ`; the maps
+`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom` along `Φ 0` and `Φ 1` start from the
+complexes evaluated through `θ ∘ Φ 0` and `θ ∘ Φ 1`, which are equal to `ψ` but not definitionally,
+and this file does not transport them.
 
 The parametrized chain system is an input here, as the continuation chain systems are for the
 continuation maps: this file does not construct fundamental chains of the parametrized spaces.
@@ -62,8 +61,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `morseParametrizedEvaluation`: the evaluation of the parametrized space along `Φ` from `p` to `r`
   into the Moore loops at `y₀`.
-* `morseParametrizedSliceCocycle`: the continuation cocycle of a continuation chain system along
-  `Φ λ`, read through `ψ` on `M`.
 * `morseParametrizedCocycle`: the parametrized cocycle of push-forwards of a parametrized chain
   system, between the continuation cocycles at the two ends.
 
@@ -76,8 +73,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseParametrizedEvaluation_morseParametrizedSpaceSourceComp` and
   `morseParametrizedEvaluation_morseParametrizedSpaceTargetComp`: the evaluation into Moore loops
   is multiplicative along the composition maps.
-* `morseParametrizedSliceCocycle_ν`: the entries of the continuation cocycle at the parameter `λ`
-  are the push-forwards of the chains along the evaluation of the continuation spaces along `Φ λ`.
 
 ## References
 
@@ -242,26 +237,6 @@ theorem morseParametrizedEvaluation_morseParametrizedSpaceTargetComp
 
 /-! ### The parametrized cocycle -/
 
-/-- The evaluation of the continuation space along `Φ λ` is multiplicative when breaking at the
-source, with the broken trajectory of `X₀` evaluated through `ψ`: the hypothesis `hκ` of the
-continuation cocycle at the parameter `λ`. -/
-private theorem morseContinuationEvaluation_curry_morseContinuationSpaceSourceComp (t : I)
-    (x z : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁)
-    (u : hX₀.morseBrokenTrajectorySpace c₀ x z)
-    (v : hX₀.morseContinuationSpace (Φ.curry t) hX₁ hf₁ c₀ c₁ z y) :
-    hX₀.morseContinuationEvaluation (Φ.curry t) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-        (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁ x y
-        (hX₀.morseContinuationSpaceSourceComp (Φ.curry t) hX₁ hf₁ hc₀ x z y (u, v)) =
-      (hX₀.morseLoopEvaluation hf₀ hdense₀ hψ x z).comp
-          (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _)) u *
-        hX₀.morseContinuationEvaluation (Φ.curry t) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-          (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁ z y v := by
-  rw [← morseParametrizedEvaluation_morseParametrizedSpaceIncl hX₀ Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-      hdense₀ hdense₁ hΦ hψ hθ₁,
-    morseParametrizedSpaceIncl_morseContinuationSpaceSourceComp,
-    morseParametrizedEvaluation_morseParametrizedSpaceSourceComp,
-    morseParametrizedEvaluation_morseParametrizedSpaceIncl]
-
 section Cocycle
 
 variable {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
@@ -269,55 +244,6 @@ variable {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
   {ind₁ : criticalPoints 𝓘(ℝ, E') f₁ → ℤ}
   {S₀ : TwistingChainSystem ind₀ (hX₀.morseBrokenTrajectorySpaceComp hc₀) R}
   {S₁ : TwistingChainSystem ind₁ (hX₁.morseBrokenTrajectorySpaceComp hc₁) R}
-
-/-- **The continuation cocycle at a parameter of the homotopy, read through `ψ`.** For a
-continuation chain system `T` from `S₀` to `S₁` on the continuation spaces along `Φ λ`, the
-push-forwards of its chains along the evaluation into the Moore loops at `y₀` form a continuation
-cocycle from the Barraud–Cornea cocycle of `S₀`, evaluated through `ψ`, to that of `S₁`, evaluated
-through `θ`. Its entries are those of the continuation cocycle of `T` along `Φ λ`
-(`TauCeti.IsAdaptedPseudoGradient.morseContinuationCocycle`), whose source evaluates the
-trajectories of `X₀` through `θ ∘ Φ λ`, the same map as `ψ`; reading the source through `ψ` puts
-the cocycles at all parameters between the same two twisting cocycles. -/
-def morseParametrizedSliceCocycle (t : I)
-    (T : ContinuationChainSystem
-      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
-        hX₀.morseContinuationSpaceSourceComp (Φ.curry t) hX₁ hf₁ hc₀ x y z)
-      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
-        hX₀.morseContinuationSpaceTargetComp (Φ.curry t) hX₁ hf₁ hc₁ x y z) S₀ S₁) :
-    ContinuationCocycle (hX₀.barraudCorneaCocycle hf₀ hdense₀ hψ hc₀ S₀)
-      (hX₁.barraudCorneaCocycle hf₁ hdense₁ hθ₁ hc₁ S₁) :=
-  let ν := T.continuationCocycle
-    (hX₀.morseContinuationEvaluation (Φ.curry t) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-      (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁)
-    (hX₀.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hψ hc₀)
-    (hX₁.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf₁ hdense₁ hθ₁ hc₁)
-    (hX₀.morseContinuationEvaluation_curry_morseContinuationSpaceSourceComp Φ hX₁ h₀ h₁ hf₀ hf₁
-      hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁ t)
-    (hX₀.morseContinuationEvaluation_morseContinuationSpaceTargetComp (Φ.curry t) hX₁ h₀ h₁ hf₀
-      hf₁ hc₀ hc₁ hdense₀ hdense₁ _ hθ₁)
-  { ν := ν.ν
-    mem_graded := ν.mem_graded
-    continuation := fun x y ↦ by
-      simpa only [barraudCorneaCocycle_eq_twistingCocycle] using ν.continuation x y }
-
-/-- The entries of the continuation cocycle at the parameter `λ` are the push-forwards of the
-chains of the continuation chain system along the evaluation of the continuation spaces along
-`Φ λ` into Moore loops. -/
-@[simp]
-theorem morseParametrizedSliceCocycle_ν (t : I)
-    (T : ContinuationChainSystem
-      (fun (x y : criticalPoints 𝓘(ℝ, E) f₀) (z : criticalPoints 𝓘(ℝ, E') f₁) ↦
-        hX₀.morseContinuationSpaceSourceComp (Φ.curry t) hX₁ hf₁ hc₀ x y z)
-      (fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y z : criticalPoints 𝓘(ℝ, E') f₁) ↦
-        hX₀.morseContinuationSpaceTargetComp (Φ.curry t) hX₁ hf₁ hc₁ x y z) S₀ S₁)
-    (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) :
-    (hX₀.morseParametrizedSliceCocycle Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁ t
-        T).ν x y =
-      cubicalChainSumMap R
-        (hX₀.morseContinuationEvaluation (Φ.curry t) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
-          (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁ x y)
-        (T.chain x y) :=
-  ContinuationChainSystem.continuationCocycle_ν ..
 
 variable
   {T₀ : ContinuationChainSystem
@@ -343,24 +269,32 @@ variable
 /-- **The parametrized cocycle along the homotopy `Φ`.** For a parametrized chain system `η` on
 the parametrized spaces along `Φ`, between continuation chain systems `T₀` along `Φ 0` and `T₁`
 along `Φ 1`, the push-forwards of its chains along the evaluation into Moore loops form a
-parametrized cocycle between the continuation cocycles of `T₀` and of `T₁`. Its homotopy
-(`TauCeti.ParametrizedCocycle.homotopy`) is a chain homotopy between their continuation maps of
-DG Morse complexes, for every DG local system on `(Y, y₀)`. -/
+parametrized cocycle between the continuation cocycles of `T₀` along `Φ 0` and of `T₁` along `Φ 1`
+(`TauCeti.IsAdaptedPseudoGradient.morseContinuationCocycle`), both with the trajectories of `X₀`
+evaluated through `ψ`. Its homotopy (`TauCeti.ParametrizedCocycle.homotopy`) is a chain homotopy
+between the continuation maps of these two cocycles, for every DG local system on `(Y, y₀)`. These
+continuation maps start from the DG Morse complex of `M` evaluated through `ψ`; the maps
+`TauCeti.IsAdaptedPseudoGradient.dgMorseComplexContinuationHom` along `Φ 0` and `Φ 1` instead
+start from the complexes evaluated through `θ ∘ Φ 0` and `θ ∘ Φ 1`, which are equal to `ψ` but
+not definitionally, and this file does not transport them. -/
 def morseParametrizedCocycle :
     ParametrizedCocycle
-      (hX₀.morseParametrizedSliceCocycle Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁ 0 T₀)
-      (hX₀.morseParametrizedSliceCocycle Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁ 1
+      (hX₀.morseContinuationCocycle (Φ.curry 0) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+        (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁ ψ (fun x ↦ by rw [Φ.curry_apply, hΦ])
+        T₀)
+      (hX₀.morseContinuationCocycle (Φ.curry 1) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁
+        (fun x ↦ by rw [Φ.curry_apply, hΦ, hψ]) hθ₁ ψ (fun x ↦ by rw [Φ.curry_apply, hΦ])
         T₁) :=
   let η' := η.parametrizedCocycle
     (hX₀.morseParametrizedEvaluation Φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁)
     (hX₀.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf₀ hdense₀ hψ hc₀)
     (hX₁.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf₁ hdense₁ hθ₁ hc₁)
-    (hX₀.morseContinuationEvaluation_curry_morseContinuationSpaceSourceComp Φ hX₁ h₀ h₁ hf₀ hf₁
-      hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁ 0)
+    (hX₀.morseContinuationEvaluation_morseContinuationSpaceSourceComp (Φ.curry 0) hX₁ h₀ h₁ hf₀
+      hf₁ hc₀ hc₁ hdense₀ hdense₁ _ hθ₁ ψ (fun x ↦ by rw [Φ.curry_apply, hΦ]))
     (hX₀.morseContinuationEvaluation_morseContinuationSpaceTargetComp (Φ.curry 0) hX₁ h₀ h₁ hf₀
       hf₁ hc₀ hc₁ hdense₀ hdense₁ _ hθ₁)
-    (hX₀.morseContinuationEvaluation_curry_morseContinuationSpaceSourceComp Φ hX₁ h₀ h₁ hf₀ hf₁
-      hc₀ hc₁ hdense₀ hdense₁ hΦ hψ hθ₁ 1)
+    (hX₀.morseContinuationEvaluation_morseContinuationSpaceSourceComp (Φ.curry 1) hX₁ h₀ h₁ hf₀
+      hf₁ hc₀ hc₁ hdense₀ hdense₁ _ hθ₁ ψ (fun x ↦ by rw [Φ.curry_apply, hΦ]))
     (hX₀.morseContinuationEvaluation_morseContinuationSpaceTargetComp (Φ.curry 1) hX₁ h₀ h₁ hf₀
       hf₁ hc₀ hc₁ hdense₀ hdense₁ _ hθ₁)
     (fun x y ↦ ContinuousMap.ext (morseParametrizedEvaluation_morseParametrizedSpaceIncl hX₀ Φ
@@ -374,7 +308,7 @@ def morseParametrizedCocycle :
   { h := η'.h
     mem_graded := η'.mem_graded
     parametrized := fun x y ↦ by
-      simpa only [barraudCorneaCocycle_eq_twistingCocycle, morseParametrizedSliceCocycle_ν,
+      simpa only [barraudCorneaCocycle_eq_twistingCocycle, morseContinuationCocycle_ν,
         ContinuationChainSystem.continuationCocycle_ν] using η'.parametrized x y }
 
 /-- The entries of the parametrized cocycle along `Φ` are the push-forwards of the chains of the
