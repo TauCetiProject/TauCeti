@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Forms
-import Mathlib.Algebra.CharP.CharAndCard
 import TauCeti.RingTheory.LocalRing.Multinomial
-import TauCeti.RingTheory.MvPolynomial.JetPairing.Polynomial
+import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 
 /-!
 # Integral edge pairings for a Frobenius cycle
@@ -99,19 +98,6 @@ private theorem factorial_mul_letterRep (g : GL (Fin k) W) (α β : Exponent N k
   simpa only [hrows, transpose_transpose] using
     (blockDiagonal fun s ↦ T.letterMatrix s g)ᵀ.factorial_mul_coeff_aeval_toMvPolynomial α.val β.val
 
--- Clear the denominators in the source ring, then map them to the target.
-private theorem not_isUnit_natCast_p (T : FrobeniusCycle W R N) : ¬ IsUnit (T.p : W) := by
-  have := T.neZero
-  have : Finite (IsLocalRing.ResidueField W) :=
-    Nat.finite_of_card_ne_zero (T.card_residueField_eq_q ▸ (zero_lt_one.trans T.one_lt_q).ne')
-  let : Fintype (IsLocalRing.ResidueField W) := Fintype.ofFinite _
-  have : Fact T.p.Prime := ⟨T.prime⟩
-  have hdvd : T.p ∣ Fintype.card (IsLocalRing.ResidueField W) := by
-    rw [← Nat.card_eq_fintype_card, T.card_residueField, ← pow_mul]
-    exact dvd_pow_self _ (mul_ne_zero T.e_ne_zero (NeZero.ne N))
-  intro h
-  exact not_isUnit_prime_of_dvd_card hdvd (by simpa using h.map (IsLocalRing.residue W))
-
 /-- The diagonal pairing with the prescribed prime power as clearing scalar exists over
 any characteristic-zero domain when the degree in each letter is at most `T.q`. -/
 theorem nonempty_edgePairing (T : FrobeniusCycle W R N) [IsDomain R] [CharZero R]
@@ -123,6 +109,7 @@ theorem nonempty_edgePairing (T : FrobeniusCycle W R N) [IsDomain R] [CharZero R
     rw [q_def, P_def, ← pow_mul] at hn
     exact (Nat.log_mono_right hn).trans_eq (Nat.log_pow T.prime.one_lt _)
   have hk : k - 1 ≤ k ^ 2 := (Nat.sub_le _ _).trans (Nat.le_self_pow (by decide) _)
+  -- Clear the denominators in the source ring, then map them to the target.
   have hb (α : Exponent N k n) (s : ZMod N) :
       ∃ a : R, (Nat.multinomial univ (fun i ↦ α.val (i, s)) : R) * a =
         (T.p : R) ^ (k ^ 2 * (T.e * N)) := by
