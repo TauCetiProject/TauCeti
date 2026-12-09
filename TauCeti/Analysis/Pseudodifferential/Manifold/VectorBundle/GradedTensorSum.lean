@@ -641,36 +641,33 @@ theorem prodTmul_toLp_mem_graph_lpSectionExternalProductBlock
           LpSection.prodTmul (ContMDiffSection.toLp 2 μ (P' u₁))
             (ContMDiffSection.toLp 2 ν v₁))) ∈
       (v.lpSectionExternalProductBlock w lam mu).graph := by
+  -- The `L²` classes of the four smooth sections lie in the domains of the realizations.
+  have hu₀ := toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ
+    b' hφ hχφ P hm u₀
+  have hv₀ := toLp_mem_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂
+    t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ Q hm₂ v₀
+  have hu₁ := toLp_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ
+    b hψ hρψ P' hm u₁
+  have hv₁ := toLp_mem_domain_sectionChartSobolevRealization hν he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ he₂
+    ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ Q' hm₂ v₁
   -- The realizations of `P'` and `Q'` lie below the adjoints of those of `P` and `Q`.
   have hTle := sectionChartSobolevRealization_le_adjoint hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b'
     hφ hχφ hm hP hP' hPP'
   have hSle := sectionChartSobolevRealization_le_adjoint hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂
     t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ hm₂ hQ hQ' hQQ'
-  have hx' := hTle.2 (x := ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b'
-      hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm u₁⟩)
-    (y := ⟨_, hTle.1 (toLp_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ
-      he ψ t ρ hρ b hψ hρψ P' hm u₁)⟩) rfl
-  have hy' := hSle.2 (x := ⟨_, toLp_mem_domain_sectionChartSobolevRealization hν he₂' φ₂ t₂' χ₂
-      hχ₂ b₂' hφ₂ hχφ₂ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ Q' hm₂ v₁⟩)
-    (y := ⟨_, hSle.1 (toLp_mem_domain_sectionChartSobolevRealization hν he₂' φ₂ t₂' χ₂ hχ₂ b₂'
-      hφ₂ hχφ₂ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ Q' hm₂ v₁)⟩) rfl
+  have hx' := hTle.2 (x := ⟨_, hu₁⟩) (y := ⟨_, hTle.1 hu₁⟩) rfl
+  have hy' := hSle.2 (x := ⟨_, hv₁⟩) (y := ⟨_, hSle.1 hv₁⟩) rfl
   rw [sectionChartSobolevRealization_toLp hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm
     hP' u₁] at hx'
   rw [sectionChartSobolevRealization_toLp hν he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ he₂ ψ₂ t₂ ρ₂ hρ₂ b₂
     hψ₂ hρψ₂ Q' hm₂ hQ' v₁] at hy'
+  -- The abstract action on pointwise tensors, read through the realizations.
   have h := HilbertBasis.prodTmul_mem_graph_lpSectionExternalProductBlock
     (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
       P hm) hv
     (dense_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂
       hχ₂ b₂' hφ₂ hχφ₂ Q hm₂) hw
-    ⟨_, toLp_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
-      hχφ P hm u₀⟩
-    ⟨_, toLp_mem_domain_sectionChartSobolevRealization hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂
-      t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂ Q hm₂ v₀⟩
-    ⟨_, hTle.1 (toLp_mem_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t
-      ρ hρ b hψ hρψ P' hm u₁)⟩
-    ⟨_, hSle.1 (toLp_mem_domain_sectionChartSobolevRealization hν he₂' φ₂ t₂' χ₂ hχ₂ b₂' hφ₂ hχφ₂
-      he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ Q' hm₂ v₁)⟩
+    ⟨_, hu₀⟩ ⟨_, hv₀⟩ ⟨_, hTle.1 hu₁⟩ ⟨_, hSle.1 hv₁⟩
   rwa [sectionChartSobolevRealization_toLp hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm
       hP u₀,
     sectionChartSobolevRealization_toLp hν he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ hψ₂ hρψ₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂'

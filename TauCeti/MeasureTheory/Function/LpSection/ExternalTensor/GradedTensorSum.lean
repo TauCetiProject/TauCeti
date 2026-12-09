@@ -44,6 +44,9 @@ operator `D⁺` whose index is the product of the indices
 * `HilbertBasis.mem_graph_lpSectionExternalProductBlock_iff`: its graph is that of the abstract
   external product block, read through the four unitaries.
 * `HilbertBasis.dense_lpSectionExternalProductBlock_domain`: it is densely defined.
+* `HilbertBasis.adjoint_lpSectionExternalProductBlock` and
+  `HilbertBasis.mem_graph_adjoint_lpSectionExternalProductBlock_iff`: its adjoint is that of the
+  abstract external product block, read through the same unitaries.
 * `HilbertBasis.prodTmul_mem_graph_lpSectionExternalProductBlock`: its action on pointwise tensors.
 * `HilbertBasis.finrank_ker_lpSectionExternalProductBlock` and
   `HilbertBasis.finrank_ker_adjoint_lpSectionExternalProductBlock`: the dimensions of `ker K` and
@@ -92,8 +95,9 @@ open TauCeti TauCeti.LpSection
 variable {ι κ : Type*}
 
 /-- **The external product block on `L²` sections of external tensor products.** For Hilbert
-bases `b` of `L²(V₀) ⊕ L²(V₁)` and `c` of `L²(W₀) ⊕ L²(W₁)` and real `λ`, `μ`, the external
-product block `K` of the graded tensor sum `D = b.gradedTensorSum c λ μ (1 ⊕ -1)`
+bases `b` of `L²(V₀) ⊕ L²(V₁)` and `c` of `L²(W₀) ⊕ L²(W₁)` and real eigenvalue families
+`lam : ι → ℝ` and `mu : κ → ℝ`, the external product block `K` of the graded tensor sum
+`D = b.gradedTensorSum c lam mu (1 ⊕ -1)`
 (`HilbertBasis.externalProductBlock`), read on the `L²` sections of the external tensor products
 through `TauCeti.LpSection.completedTensorProdEquiv` in each of the four summands: the operator
 
@@ -113,9 +117,9 @@ def lpSectionExternalProductBlock
         LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν)) :=
   (b.externalProductBlock c lam mu).arrowCongr
     (LinearIsometryEquiv.withLpProdCongr 2 completedTensorProdEquiv
-      completedTensorProdEquiv).toLinearEquiv
+      completedTensorProdEquiv).toContinuousLinearEquiv.toLinearEquiv
     (LinearIsometryEquiv.withLpProdCongr 2 completedTensorProdEquiv
-      completedTensorProdEquiv).toLinearEquiv
+      completedTensorProdEquiv).toContinuousLinearEquiv.toLinearEquiv
 
 variable {b : HilbertBasis ι 𝕜 (WithLp 2 (LpSection 𝕜 F₀ V₀ 2 μ × LpSection 𝕜 F₁ V₁ 2 μ))}
   {c : HilbertBasis κ 𝕜 (WithLp 2 (LpSection 𝕜 G₀ W₀ 2 ν × LpSection 𝕜 G₁ W₁ 2 ν))}
@@ -134,7 +138,8 @@ theorem mem_graph_lpSectionExternalProductBlock_iff
         WithLp.toLp 2 (completedTensorProdEquiv.symm y.fst, completedTensorProdEquiv.symm y.snd)) ∈
         (b.externalProductBlock c lam mu).graph := by
   rw [lpSectionExternalProductBlock, mem_graph_arrowCongr_iff]
-  simp only [LinearIsometryEquiv.coe_symm_toLinearEquiv,
+  simp only [ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
     LinearIsometryEquiv.withLpProdCongr_symm_apply]
 
 /-- **The external product block on `L²` sections is densely defined.** -/
@@ -148,6 +153,40 @@ theorem dense_lpSectionExternalProductBlock_domain
         LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν)))) := by
   rw [lpSectionExternalProductBlock, dense_arrowCongr_domain_iff]
   exact dense_externalProductBlock_domain hΓb hΓ'c
+
+/-- **The adjoint of the external product block on `L²` sections** is the adjoint of the abstract
+external product block, read on the `L²` sections through the same four unitaries
+`TauCeti.LpSection.completedTensorProdEquiv`. -/
+theorem adjoint_lpSectionExternalProductBlock :
+    (b.lpSectionExternalProductBlock c lam mu)† =
+      ((b.externalProductBlock c lam mu)†.arrowCongr
+        (LinearIsometryEquiv.withLpProdCongr 2 completedTensorProdEquiv
+          completedTensorProdEquiv).toContinuousLinearEquiv.toLinearEquiv
+        (LinearIsometryEquiv.withLpProdCongr 2 completedTensorProdEquiv
+          completedTensorProdEquiv).toContinuousLinearEquiv.toLinearEquiv :
+        WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₀) (ExternalTensor 𝕜 V₁ W₀) 2 (μ.prod ν) ×
+            LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν)) →ₗ.[𝕜]
+          WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
+            LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν))) := by
+  rw [lpSectionExternalProductBlock, adjoint_arrowCongr]
+
+/-- **The graph of the adjoint of the external product block on `L²` sections.** `K† y = x` exactly
+when the adjoint of the abstract external product block sends the components of `y`, read back in
+the completed tensor products through `TauCeti.LpSection.completedTensorProdEquiv`, to those of
+`x`. -/
+theorem mem_graph_adjoint_lpSectionExternalProductBlock_iff
+    {y : WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₀) (ExternalTensor 𝕜 V₁ W₀) 2 (μ.prod ν) ×
+      LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₁) (ExternalTensor 𝕜 V₀ W₁) 2 (μ.prod ν))}
+    {x : WithLp 2 (LpSection 𝕜 (ProjectiveTensor 𝕜 F₀ G₀) (ExternalTensor 𝕜 V₀ W₀) 2 (μ.prod ν) ×
+      LpSection 𝕜 (ProjectiveTensor 𝕜 F₁ G₁) (ExternalTensor 𝕜 V₁ W₁) 2 (μ.prod ν))} :
+    (y, x) ∈ (b.lpSectionExternalProductBlock c lam mu)†.graph ↔
+      (WithLp.toLp 2 (completedTensorProdEquiv.symm y.fst, completedTensorProdEquiv.symm y.snd),
+        WithLp.toLp 2 (completedTensorProdEquiv.symm x.fst, completedTensorProdEquiv.symm x.snd)) ∈
+        (b.externalProductBlock c lam mu)†.graph := by
+  rw [adjoint_lpSectionExternalProductBlock, mem_graph_arrowCongr_iff]
+  simp only [ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+    LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv,
+    LinearIsometryEquiv.withLpProdCongr_symm_apply]
 
 /-- **The kernel of the external product block on `L²` sections** has the dimension of the even
 part of the kernel of the graded tensor sum `D`, the vectors of `ker D` fixed by the total grading
@@ -190,8 +229,8 @@ theorem finrank_ker_adjoint_lpSectionExternalProductBlock
             (-ContinuousLinearMap.id 𝕜 (LpSection 𝕜 G₁ W₁ 2 ν))) :
             Module.End 𝕜 (Completion (WithLp 2 (LpSection 𝕜 F₀ V₀ 2 μ × LpSection 𝕜 F₁ V₁ 2 μ) ⊗[𝕜]
               WithLp 2 (LpSection 𝕜 G₀ W₀ 2 ν × LpSection 𝕜 G₁ W₁ 2 ν)))) (-1)) := by
-  rw [lpSectionExternalProductBlock, adjoint_arrowCongr, ker_arrowCongr,
-    LinearEquiv.finrank_map_eq, finrank_ker_adjoint_externalProductBlock hΓb hΓ'c]
+  rw [adjoint_lpSectionExternalProductBlock, ker_arrowCongr, LinearEquiv.finrank_map_eq,
+    finrank_ker_adjoint_externalProductBlock hΓb hΓ'c]
 
 /-- **The external product block on pointwise tensors.** Let `T : L²(V₀) → L²(V₁)` and
 `S : L²(W₀) → L²(W₁)` be densely defined operators whose Hermitian dilations have Hilbert bases `b`

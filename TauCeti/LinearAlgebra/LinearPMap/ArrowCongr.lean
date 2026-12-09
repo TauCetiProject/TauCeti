@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.LinearPMap.Conj
+public import Mathlib.LinearAlgebra.LinearPMap
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # Transporting a partial linear map along linear equivalences
@@ -13,10 +14,11 @@ public import TauCeti.LinearAlgebra.LinearPMap.Conj
 For a partial linear map `T : E →ₗ.[R] F` and linear equivalences `a : E ≃ₗ[R] E'` and
 `c : F ≃ₗ[R] F'`, the transport `T.arrowCongr a c` is the partial linear map `c T a⁻¹` from `E'` to
 `F'`: its domain is the image `a (dom T)` and it sends `a x` to `c (T x)`. This is the partial-map
-counterpart of Mathlib's `LinearEquiv.arrowCongr`, and conjugation `LinearPMap.conj` is the case
-`a = c` (`LinearPMap.arrowCongr_self`). It is the form in which an operator between two spaces is
-read in other models of its source and target, for instance an operator on completed tensor
-products of `L²` spaces read on `L²` sections of external tensor products.
+counterpart of Mathlib's `LinearEquiv.arrowCongr`, and conjugation `LinearPMap.conj` (in
+`TauCeti.LinearAlgebra.LinearPMap.Conj`) is defined as the case `a = c`. It is the form in which
+an operator between two spaces is read in other models of its source and target, for instance an
+operator on completed tensor products of `L²` spaces read on `L²` sections of external tensor
+products.
 
 Its graph is the image of the graph of `T` under `a × c`, so the transport is functorial in `a` and
 `c`, preserves the extension order and carries the kernel of `T` to its image under `a`.
@@ -27,8 +29,8 @@ Its graph is the image of the graph of `T` under `a × c`, so the transport is f
 
 ## Main results
 
-* `LinearPMap.mem_arrowCongr_domain_iff` and `LinearPMap.arrowCongr_apply`: the domain and the
-  action.
+* `LinearPMap.mem_arrowCongr_domain_iff`, `LinearPMap.arrowCongr_apply` and
+  `LinearPMap.arrowCongr_apply_map`: the domain and the action.
 * `LinearPMap.mem_graph_arrowCongr_iff`: a pair lies on the graph of the transport exactly when its
   image under `a⁻¹ × c⁻¹` lies on the graph of `T`.
 * `LinearPMap.arrowCongr_arrowCongr` and `LinearPMap.arrowCongr_arrowCongr_symm`: functoriality.
@@ -65,11 +67,22 @@ theorem mem_arrowCongr_domain_iff {x : E'} :
     x ∈ (T.arrowCongr a c).domain ↔ a.symm x ∈ T.domain := by
   rw [arrowCongr_domain, Submodule.mem_map_equiv]
 
+/-- `a` maps the domain of `T` into the domain of `c T a⁻¹`. -/
+theorem map_mem_arrowCongr_domain (x : T.domain) : a x ∈ (T.arrowCongr a c).domain := by
+  simp
+
 /-- The transport acts as `x ↦ c (T (a⁻¹ x))`. -/
 @[simp]
 theorem arrowCongr_apply (x : (T.arrowCongr a c).domain) :
     T.arrowCongr a c x = c (T ⟨a.symm x, mem_arrowCongr_domain_iff.1 x.property⟩) :=
   (rfl)
+
+/-- The transport sends `a x` to `c (T x)`. -/
+theorem arrowCongr_apply_map (x : T.domain) {h : a x ∈ (T.arrowCongr a c).domain} :
+    T.arrowCongr a c ⟨a x, h⟩ = c (T x) := by
+  rw [arrowCongr_apply]
+  congr 2
+  exact Subtype.ext (a.symm_apply_apply _)
 
 /-- A pair lies on the graph of `c T a⁻¹` exactly when its image under `a⁻¹ × c⁻¹` lies on the
 graph of `T`. -/
@@ -85,10 +98,6 @@ theorem graph_arrowCongr (T : E →ₗ.[R] F) (a : E ≃ₗ[R] E') (c : F ≃ₗ
       T.graph.comap ((a.symm : E' →ₗ[R] E).prodMap (c.symm : F' →ₗ[R] F)) := by
   ext p
   exact mem_graph_arrowCongr_iff
-
-/-- Conjugation is transport along the same equivalence on both sides. -/
-theorem arrowCongr_self (A : E →ₗ.[R] E) (e : E ≃ₗ[R] E') : A.arrowCongr e e = A.conj e :=
-  eq_of_eq_graph <| by ext p; rw [mem_graph_arrowCongr_iff, mem_graph_conj_iff]
 
 /-- Transporting along the identities does nothing. -/
 @[simp]
@@ -123,10 +132,8 @@ theorem arrowCongr_le_arrowCongr_iff : T.arrowCongr a c ≤ T'.arrowCongr a c �
 theorem ker_arrowCongr (T : E →ₗ.[R] F) (a : E ≃ₗ[R] E') (c : F ≃ₗ[R] F') :
     (T.arrowCongr a c).ker = T.ker.map (a : E →ₗ[R] E') := by
   ext y
-  have hT (x : E) : x ∈ T.ker ↔ (x, 0) ∈ T.graph := by simp [mem_ker_iff, eq_comm]
-  have hTa : y ∈ (T.arrowCongr a c).ker ↔ (y, 0) ∈ (T.arrowCongr a c).graph := by
-    simp [mem_ker_iff, eq_comm]
-  rw [Submodule.mem_map_equiv, hT, hTa, mem_graph_arrowCongr_iff]
+  rw [Submodule.mem_map_equiv, mem_ker_iff_mem_graph, mem_ker_iff_mem_graph,
+    mem_graph_arrowCongr_iff]
   simp
 
 end LinearPMap

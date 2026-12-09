@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.LinearPMap
 public import TauCeti.LinearAlgebra.LinearPMap.Conj
+public import TauCeti.Topology.Algebra.Module.LinearPMap.ArrowCongr
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 
 /-!
@@ -60,8 +61,8 @@ of the original partial map is. -/
 @[simp]
 theorem dense_conj_domain_iff :
     Dense ((A.conj (e : E ≃ₗ[R] F)).domain : Set F) ↔ Dense (A.domain : Set E) := by
-  rw [conj_domain, Submodule.map_coe]
-  exact e.toHomeomorph.isDenseEmbedding.dense_image
+  rw [← arrowCongr_self]
+  exact dense_arrowCongr_domain_iff e (e : E ≃ₗ[R] F)
 
 /-- If `T : E →L[R] E` preserves the domain of `A`, then `e ∘L T ∘L e⁻¹` preserves the domain of
 `A.conj e`. -/
