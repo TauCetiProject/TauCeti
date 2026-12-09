@@ -61,7 +61,7 @@ open MvPolynomial Module
 
 namespace Ideal
 
-variable {σ k : Type*} [Field k] [Fintype k] {I : Ideal (MvPolynomial σ k)}
+variable {σ k : Type*} [Field k] [Fintype k] (I : Ideal (MvPolynomial σ k))
 
 /-- **Every element of the quotient by an ideal containing the field equations is fixed by the
 `q`-power map**, where `q` is the number of elements of the finite field `k`. -/
@@ -80,7 +80,7 @@ theorem isRadical_of_forall_X_pow_card_sub_X_mem (hI : ∀ i, X i ^ Fintype.card
     I.IsRadical := by
   rw [Ideal.isRadical_iff_quotient_reduced,
     isReduced_iff_pow_one_lt (Fintype.card k) Fintype.one_lt_card]
-  exact fun y hy ↦ (pow_card_eq_self_of_forall_X_pow_card_sub_X_mem hI y).symm.trans hy
+  exact fun y hy ↦ (I.pow_card_eq_self_of_forall_X_pow_card_sub_X_mem hI y).symm.trans hy
 
 /-- The quotient by an ideal containing the field equations over a finite field is integral:
 each of its elements is a root of the monic polynomial `X ^ q - X`. -/
@@ -88,13 +88,13 @@ theorem isIntegral_quotient_of_forall_X_pow_card_sub_X_mem
     (hI : ∀ i, X i ^ Fintype.card k - X i ∈ I) : Algebra.IsIntegral k (MvPolynomial σ k ⧸ I) :=
   ⟨fun y ↦ ⟨Polynomial.X ^ Fintype.card k - Polynomial.X,
     Polynomial.monic_X_pow_sub (by simpa using Fintype.one_lt_card),
-    by simp [pow_card_eq_self_of_forall_X_pow_card_sub_X_mem hI]⟩⟩
+    by simp [I.pow_card_eq_self_of_forall_X_pow_card_sub_X_mem hI]⟩⟩
 
 /-- For finitely many variables, the quotient by an ideal containing the field equations over a
 finite field is finite-dimensional, being integral and of finite type. -/
 theorem moduleFinite_quotient_of_forall_X_pow_card_sub_X_mem [Finite σ]
     (hI : ∀ i, X i ^ Fintype.card k - X i ∈ I) : Module.Finite k (MvPolynomial σ k ⧸ I) :=
-  have := isIntegral_quotient_of_forall_X_pow_card_sub_X_mem hI
+  have := I.isIntegral_quotient_of_forall_X_pow_card_sub_X_mem hI
   have : Algebra.FiniteType k (MvPolynomial σ k ⧸ I) :=
     .of_surjective (Ideal.Quotient.mkₐ k I) (Ideal.Quotient.mkₐ_surjective k I)
   Algebra.IsIntegral.finite
@@ -128,7 +128,7 @@ the finite field `k` as over `k`. -/
 theorem card_zeroLocus_eq_card_zeroLocus_of_forall_X_pow_card_sub_X_mem
     (hI : ∀ i, X i ^ Fintype.card k - X i ∈ I) :
     Nat.card (zeroLocus K I) = Nat.card (zeroLocus k I) := by
-  rw [zeroLocus_eq_image_of_forall_X_pow_card_sub_X_mem K hI]
+  rw [I.zeroLocus_eq_image_of_forall_X_pow_card_sub_X_mem K hI]
   exact Nat.card_image_of_injective
     (fun a b h ↦ funext fun i ↦ (algebraMap k K).injective (congrFun h i)) _
 
@@ -140,10 +140,10 @@ extension `K` of `k`. The quotient is finite-dimensional when there are finitely
 theorem card_zeroLocus_eq_finrank_of_forall_X_pow_card_sub_X_mem
     [Module.Finite k (MvPolynomial σ k ⧸ I)] (hI : ∀ i, X i ^ Fintype.card k - X i ∈ I) :
     Nat.card (zeroLocus K I) = finrank k (MvPolynomial σ k ⧸ I) := by
-  rw [card_zeroLocus_eq_card_zeroLocus_of_forall_X_pow_card_sub_X_mem K hI,
-    ← card_zeroLocus_eq_card_zeroLocus_of_forall_X_pow_card_sub_X_mem (AlgebraicClosure k) hI]
+  rw [I.card_zeroLocus_eq_card_zeroLocus_of_forall_X_pow_card_sub_X_mem K hI,
+    ← I.card_zeroLocus_eq_card_zeroLocus_of_forall_X_pow_card_sub_X_mem (AlgebraicClosure k) hI]
   exact (TauCeti.card_zeroLocus_eq_finrank_iff_isRadical _ I).mpr
-    (isRadical_of_forall_X_pow_card_sub_X_mem hI)
+    (I.isRadical_of_forall_X_pow_card_sub_X_mem hI)
 
 omit [Algebra k K] in
 /-- **A generator of the quotient by an ideal containing the field equations bounds its
@@ -156,7 +156,7 @@ theorem finrank_le_card_of_aeval_mk_surjective (hI : ∀ i, X i ^ Fintype.card k
   have hq : 1 < Fintype.card k := Fintype.one_lt_card
   have hroot : Polynomial.aeval (R := k) (Ideal.Quotient.mk I f)
       (Polynomial.X ^ Fintype.card k - Polynomial.X) = 0 := by
-    simp [pow_card_eq_self_of_forall_X_pow_card_sub_X_mem hI]
+    simp [I.pow_card_eq_self_of_forall_X_pow_card_sub_X_mem hI]
   have htop : Algebra.adjoin k {Ideal.Quotient.mk I f} = ⊤ := by
     rwa [Algebra.adjoin_singleton_eq_range_aeval, AlgHom.range_eq_top]
   calc finrank k (MvPolynomial σ k ⧸ I)
@@ -195,9 +195,9 @@ finite field `k` with `q` elements has dimension `q ^ |σ|`. -/
 theorem finrank_quotient_span_X_pow_card_sub_X [Finite σ] :
     finrank k (MvPolynomial σ k ⧸ Ideal.span (Set.range fun i : σ ↦
       (X i ^ Fintype.card k - X i : MvPolynomial σ k))) = Fintype.card k ^ Nat.card σ := by
-  have := Ideal.moduleFinite_quotient_of_forall_X_pow_card_sub_X_mem
+  have := Ideal.moduleFinite_quotient_of_forall_X_pow_card_sub_X_mem _
     (X_pow_card_sub_X_mem_span σ k)
-  rw [← Ideal.card_zeroLocus_eq_finrank_of_forall_X_pow_card_sub_X_mem k
+  rw [← Ideal.card_zeroLocus_eq_finrank_of_forall_X_pow_card_sub_X_mem _ k
       (X_pow_card_sub_X_mem_span σ k),
     zeroLocus_span_X_pow_card_sub_X,
     Nat.card_univ, Nat.card_fun, Nat.card_eq_fintype_card]
@@ -222,7 +222,7 @@ theorem not_surjective_aeval_mk_span_X_pow_card_sub_X [Nontrivial σ] (f : MvPol
   have hI : ∀ i, X i ^ Fintype.card k - X i ∈ J := TauCeti.X_pow_card_sub_X_mem_span σ k
   -- A generated quotient is of finite type, hence finite-dimensional, so it has finitely many
   -- points, and the points are all of `k ^ σ`: so `σ` is finite.
-  have := Ideal.isIntegral_quotient_of_forall_X_pow_card_sub_X_mem hI
+  have := J.isIntegral_quotient_of_forall_X_pow_card_sub_X_mem hI
   have : Algebra.FiniteType k (MvPolynomial σ k ⧸ J) := .of_surjective _ hf
   have : Module.Finite k (MvPolynomial σ k ⧸ J) := Algebra.IsIntegral.finite
   have hfin := J.finite_zeroLocus k
@@ -231,7 +231,7 @@ theorem not_surjective_aeval_mk_span_X_pow_card_sub_X [Nontrivial σ] (f : MvPol
   have : Finite σ := .of_injective (fun i ↦ (Pi.single i 1 : σ → k)) fun i j h ↦ by
     by_contra hij
     simpa [Pi.single_apply, hij] using congrFun h i
-  have h := Ideal.finrank_le_card_of_aeval_mk_surjective hI hf
+  have h := J.finrank_le_card_of_aeval_mk_surjective hI hf
   rw [TauCeti.finrank_quotient_span_X_pow_card_sub_X] at h
   exact h.not_gt (by simpa using Nat.pow_lt_pow_right Fintype.one_lt_card Finite.one_lt_card)
 
@@ -255,10 +255,10 @@ theorem infinite_iff_forall_exists_surjective_aeval_linearForm {σ k : Type*} (K
   by_contra hk
   rw [not_infinite_iff_finite] at hk
   have := Fintype.ofFinite k
-  have := Ideal.moduleFinite_quotient_of_forall_X_pow_card_sub_X_mem
+  have := Ideal.moduleFinite_quotient_of_forall_X_pow_card_sub_X_mem _
     (X_pow_card_sub_X_mem_span σ k)
   obtain ⟨c, hc⟩ := h _ this
-    (Ideal.card_zeroLocus_eq_finrank_of_forall_X_pow_card_sub_X_mem K
+    (Ideal.card_zeroLocus_eq_finrank_of_forall_X_pow_card_sub_X_mem _ K
       (X_pow_card_sub_X_mem_span σ k)).ge
   exact not_surjective_aeval_mk_span_X_pow_card_sub_X _ hc
 
