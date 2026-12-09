@@ -76,8 +76,9 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   integral curve of `ξ_M`, so `ξ_M` generates the flow `(t, x) ↦ exp(t ξ) • x`.
 * `TauCeti.isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField`: the
   one-parameter subgroup `t ↦ exp (t v)` is an integral curve of the right-invariant field `v^R`.
-* `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasDerivAt`: a map sends `ξ_M(x)` to the
-  derivative at `t = 0` of its values along `t ↦ exp(t ξ) • x`.
+* `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt`: a map between manifolds sends
+  `ξ_M(x)` to the velocity at `t = 0` of its values along `t ↦ exp(t ξ) • x`, and
+  `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasDerivAt` is the case of a map to a normed space.
 * `TauCeti.mulInvariantExp_smul_smul_eq_iff`: `exp (t ξ) • x = x` for every `t` exactly when
   `ξ_M(x) = 0`.
 * `TauCeti.mlieBracket_fundamentalVectorField`: `[ξ_M, η_M] = -⁅ξ, η⁆_M`, so `ξ ↦ ξ_M` is an
@@ -645,31 +646,44 @@ theorem isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorFi
   simpa only [smul_eq_mul, mul_one, mulInvariantExp_smul,
     fundamentalVectorField_eq_mulRightInvariantVectorField] using h
 
-/-- **Fundamental vector fields are read off along the exponential flow.** If `f : M → F` is
-differentiable at `x` and `t ↦ f (exp (t ξ) • x)` has derivative `v` at `t = 0`, then the
+/-- **Fundamental vector fields are read off along the exponential flow.** If `f : M → N` is
+differentiable at `x` and the curve `t ↦ f (exp (t ξ) • x)` has velocity `v` at `t = 0`, then the
 differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
-theorem mfderiv_fundamentalVectorField_eq_of_hasDerivAt [CompleteSpace E]
+theorem mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt [CompleteSpace E]
     [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
-    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → F} {x : M}
-    (hf : MDifferentiableAt I' 𝓘(ℝ, F) f x) {ξ : GroupLieAlgebra I G} {v : F}
-    (hv : HasDerivAt (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) v 0) :
-    mfderiv I' 𝓘(ℝ, F) f x (fundamentalVectorField I' ξ x) = v := by
+    {F HN : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace HN]
+    {J : ModelWithCorners ℝ F HN} {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
+    {f : M → N} {x : M} (hf : MDifferentiableAt I' J f x) {ξ : GroupLieAlgebra I G}
+    {v : TangentSpace J (f x)}
+    (hv : HasMFDerivAt 𝓘(ℝ, ℝ) J (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) 0
+      ((1 : ℝ →L[ℝ] ℝ).smulRight v)) :
+    mfderiv I' J f x (fundamentalVectorField I' ξ x) = v := by
   have hx : mulInvariantExp (I := I) ((0 : ℝ) • ξ) • x = x := by
     rw [zero_smul, mulInvariantExp_zero, one_smul]
   -- Differentiate `t ↦ f (exp (t ξ) • x)` at `t = 0` along the integral curve of `ξ_M`.
   have hcomp := (hx ▸ hf).hasMFDerivAt.comp 0
     (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ x 0)
-  have hd := congrArg (fun T ↦ T (1 : ℝ))
-    (hcomp.mfderiv.symm.trans hv.hasFDerivAt.hasMFDerivAt.mfderiv)
+  have hd := congrArg (fun T ↦ T (1 : ℝ)) (hcomp.mfderiv.symm.trans hv.mfderiv)
   beta_reduce at hd
   rw [hx] at hd
-  have e₁ : ((mfderiv I' 𝓘(ℝ, F) f x).comp
+  have e₁ : ((mfderiv I' J f x).comp
       ((1 : ℝ →L[ℝ] ℝ).smulRight (fundamentalVectorField I' ξ x))) (1 : ℝ) =
-      mfderiv I' 𝓘(ℝ, F) f x (fundamentalVectorField I' ξ x) := by
+      mfderiv I' J f x (fundamentalVectorField I' ξ x) := by
     simp
-  have e₂ : ContinuousLinearMap.toSpanSingleton ℝ v (1 : ℝ) = v := by
+  have e₂ : (1 : ℝ →L[ℝ] ℝ).smulRight v (1 : ℝ) = v := by
     simp
   exact e₁.symm.trans (hd.trans e₂)
+
+/-- **Fundamental vector fields are read off along the exponential flow, for maps to a normed
+space.** If `f : M → F` is differentiable at `x` and `t ↦ f (exp (t ξ) • x)` has derivative `v` at
+`t = 0`, then the differential of `f` at `x` sends `ξ_M(x)` to `v`. -/
+theorem mfderiv_fundamentalVectorField_eq_of_hasDerivAt [CompleteSpace E]
+    [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {f : M → F} {x : M}
+    (hf : MDifferentiableAt I' 𝓘(ℝ, F) f x) {ξ : GroupLieAlgebra I G} {v : F}
+    (hv : HasDerivAt (fun t : ℝ ↦ f (mulInvariantExp (t • ξ) • x)) v 0) :
+    mfderiv I' 𝓘(ℝ, F) f x (fundamentalVectorField I' ξ x) = v :=
+  mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt hf hv.hasFDerivAt.hasMFDerivAt
 
 end Real
 
