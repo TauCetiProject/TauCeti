@@ -5,7 +5,9 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Analysis.VonNeumannAlgebra.Affiliated.Spectral
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
+public import TauCeti.LinearAlgebra.LinearPMap.Intertwining
+import TauCeti.Analysis.VonNeumannAlgebra.Affiliated.Spectral
 
 /-!
 # Bounded commutants on maximal spectral domains
@@ -15,10 +17,10 @@ projection into `LinearPMap.Intertwines` on the original maximal spectral domain
 Its `mem_domain` field admits the transformed vector; its `apply_eq` field then
 identifies the original spectral action. Both fields concern the original partial map.
 
-The proof uses `VonNeumannAlgebra.subset_adjoin` and
-`VonNeumannAlgebra.mem_commutant_adjoin_iff_of_star_subset` for the self-adjoint projection
-set, then `isAffiliated_spectralIntegral` and
-`LinearPMap.IsAffiliated.intertwines_of_mem_commutant` for the generated algebra.
+The bounded map preserves the maximal domain and commutes with the spectral integral there.
+This is forward domain preservation: the domain need not equal its inverse image under the
+bounded map. For example, the zero map has the whole Hilbert space as that inverse image,
+even when the original maximal spectral domain is proper.
 
 ## References
 
