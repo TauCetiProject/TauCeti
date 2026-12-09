@@ -1,0 +1,782 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Tits.PermutationModel
+public import TauCeti.GroupTheory.GroupAction.Stabilizer.Chain
+import TauCeti.Data.Nat.BitField
+import TauCeti.GroupTheory.GroupAction.Closure
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Closure
+import Mathlib.Algebra.Group.Action.Pointwise.Finset
+import Mathlib.Algebra.Group.Submonoid.BigOperators
+import Mathlib.Data.Set.Card
+
+/-!
+# The order of the Tits group model
+
+The ATLAS permutation model `TauCeti.TitsGroup` of the Tits group `²F₄(2)′` on `1600` points has
+order `17971200 = 2¹¹ · 3³ · 5² · 13` (`TauCeti.card_titsGroup`). The proof computes a base and
+its basic orbits: along the points `0, 64, 4` the stabilizer chain of the model has basic orbits
+of lengths `1600`, `312` and `36`, and only the identity fixes all three points, so the order is
+`1600 * 312 * 36` by the order formula `Subgroup.prod_ncard_orbit_stabilizerChain_eq_card`. In
+particular the stabilizer of a point has order `11232`, the order of `L₃(3):2`.
+
+## The certificate
+
+*Lower bounds.* For the second and the third basic orbit, two explicit words in the generators
+fix the earlier base points, and a table of ranks decreases along one of them at every point of
+the orbit other than the base point (`MulAction.subset_orbit_closure_of_forall_exists_lt`).
+
+*Upper bounds.* The stabilizer of `0` has an orbit of length `312`. Moving it around gives a
+graph of valency `312` on the points that the whole group preserves. The file stores a table
+of `1600` lists of `312` neighbours, which the kernel computes from the list at `0` by
+transporting it along the generators, and the kernel checks that the two generators map the
+neighbours of each point onto the neighbours of its image. Only this check is used, not the
+way the table was produced. A permutation in the group that fixes `0` therefore preserves the
+neighbours of `0`, which bounds the second orbit. For the other two levels the points are
+coloured by iterated counting: a point is first coloured by its adjacencies to the base points
+fixed so far, and then by its own colour together with the colours of its neighbours. Every
+element of the group fixing those base points preserves each such colouring. With `0` and `64`
+fixed, the points coloured like `4` are the `36` points reached by the explicit words. With
+`0`, `64` and `4` fixed, seven points get a colour of their own, so they are fixed as well, and
+the adjacencies to them separate all `1600` points.
+
+The tables are numbers read as arrays of bit fields (`Nat.bitField`). The loops evaluated by the
+kernel are written with the binary operations of `ℕ` and with recursors, which the kernel
+reduces directly on binary representations; each of them is related once to an ordinary list
+function, and the mathematical argument only uses those list functions. All tables and loops
+are private proof data.
+
+## Main declarations
+
+* `TauCeti.TitsGroup.basePoint`: the base `0, 64, 4`.
+* `TauCeti.TitsGroup.ncard_orbit_stabilizerChain_zero`,
+  `TauCeti.TitsGroup.ncard_orbit_stabilizerChain_one`,
+  `TauCeti.TitsGroup.ncard_orbit_stabilizerChain_two`: the basic orbits have lengths `1600`,
+  `312` and `36`.
+* `TauCeti.TitsGroup.stabilizerChain_three_eq_bot`: the three points form a base.
+* `TauCeti.card_titsGroup`: the model has order `17971200`.
+* `TauCeti.TitsGroup.card_stabilizerChain_one`: a point stabilizer has order `11232`.
+
+## References
+
+* R. A. Wilson, R. A. Parker, J. N. Bray et al., *ATLAS of Finite Group Representations*,
+  version 3, representation `TF42G1-p1600B0`, <https://brauer.maths.qmul.ac.uk/Atlas/v3/>.
+* Á. Seress, *Permutation Group Algorithms*, Cambridge Tracts in Mathematics 152,
+  Cambridge University Press, 2003, §4.1 (bases, basic orbits and the order formula).
+* B. D. McKay and A. Piperno, *Practical graph isomorphism, II*, J. Symbolic Comput. 60 (2014),
+  94–112 (individualisation of points and refinement of colourings).
+-/
+
+public section
+
+namespace TauCeti.TitsGroup
+
+open MulAction
+open scoped Pointwise
+
+/-- The points `0, 64, 4`, continued by `0`, along which the stabilizer chain of the Tits group
+model is computed. -/
+def basePoint : ℕ → Fin 1600
+  | 0 => 0
+  | 1 => 64
+  | 2 => 4
+  | _ => 0
+
+theorem basePoint_zero : basePoint 0 = 0 := (rfl)
+
+theorem basePoint_one : basePoint 1 = 64 := (rfl)
+
+theorem basePoint_two : basePoint 2 = 4 := (rfl)
+
+private theorem apply_basePoint {g : Equiv.Perm (Fin 1600)} {n : ℕ}
+    (hg : g ∈ TitsGroup.stabilizerChain basePoint n) {j : ℕ} (hj : j < n) :
+    g (basePoint j) = basePoint j :=
+  ((Subgroup.mem_stabilizerChain_iff _ _).mp hg).2 j hj
+
+/-! ### Bit tables evaluated by the kernel
+
+The definitions of this section are evaluated by the kernel on closed terms. They use the
+binary operations of `ℕ` directly rather than through notation, and recursors rather than
+compiled recursion where a loop runs several hundred thousand times: this keeps the number of
+reduction steps, and with it the memory used by the kernel, within reach. -/
+
+noncomputable section
+
+/-- Field `z` of width `w` of the table `Φ`; see `readField_eq_bitField`. -/
+private def readField (w Φ z : ℕ) : ℕ :=
+  Nat.land (Nat.shiftRight Φ (Nat.mul w z)) (Nat.sub (Nat.shiftLeft 1 w) 1)
+
+/-- Field `x` of width `12` of the table `T`. -/
+private def entry (T x : ℕ) : ℕ := Nat.land (Nat.shiftRight T (Nat.mul 12 x)) 4095
+
+/-- Write `f k` into field `k` of width `w` for all `k < n`, starting from the table `M`. The
+`match` forces each intermediate table to a numeral before the next step. -/
+private def packAux (w : ℕ) (f : ℕ → ℕ) : ℕ → ℕ → ℕ
+  | 0, M => M
+  | k + 1, M =>
+    match Nat.setBitField w M k (f k) with
+    | 0 => packAux w f k 0
+    | v + 1 => packAux w f k (v + 1)
+
+/-- The table with `1600` fields of width `w` whose field `k` is `f k`. -/
+private def pack (w : ℕ) (f : ℕ → ℕ) : ℕ := packAux w f 1600 0
+
+/-- The images under `a`, as a table of twelve-bit fields. -/
+private def aTable : ℕ := pack 12 fun k ↦ (a (Fin.ofNat 1600 k)).val
+
+/-- The images under `b`, as a table of twelve-bit fields. -/
+private def bTable : ℕ := pack 12 fun k ↦ (b (Fin.ofNat 1600 k)).val
+
+/-- `force v k` is `k v`, written so that the kernel reduces `v` to a numeral before it
+continues, and evaluates it once however often `k` uses it. -/
+private def force {α : Type} (v : ℕ) (k : ℕ → α) : α := Nat.rec (k 0) (fun n _ ↦ k (Nat.succ n)) v
+
+private theorem force_eq {α : Type} (v : ℕ) (k : ℕ → α) : force v k = k v := by
+  cases v <;> rfl
+
+/-! ### The tables of the generators -/
+
+private theorem readField_eq_bitField (w Φ z : ℕ) : readField w Φ z = Nat.bitField w Φ z := by
+  change Φ >>> (w * z) &&& (1 <<< w - 1) = _
+  rw [Nat.one_shiftLeft, Nat.and_two_pow_sub_one_eq_mod, Nat.shiftRight_eq_div_pow, Nat.bitField]
+
+private theorem entry_eq_bitField (T x : ℕ) : entry T x = Nat.bitField 12 T x :=
+  readField_eq_bitField 12 T x
+
+private theorem packAux_succ (w : ℕ) (f : ℕ → ℕ) (k M : ℕ) :
+    packAux w f (k + 1) M = packAux w f k (Nat.setBitField w M k (f k)) := by
+  rw [packAux]
+  split <;> simp_all
+
+private theorem bitField_packAux (w : ℕ) (f : ℕ → ℕ) (hf : ∀ k, f k < 2 ^ w) (n M z : ℕ) :
+    Nat.bitField w (packAux w f n M) z = if z < n then f z else Nat.bitField w M z := by
+  induction n generalizing M with
+  | zero => simp [packAux]
+  | succ n ih =>
+    rw [packAux_succ, ih, Nat.bitField_setBitField]
+    grind
+
+private theorem readField_pack {w : ℕ} {f : ℕ → ℕ} (hf : ∀ k, f k < 2 ^ w) (z : Fin 1600) :
+    readField w (pack w f) z.val = f z.val := by
+  simp only [readField_eq_bitField, pack, bitField_packAux w f hf, z.isLt, ↓reduceIte]
+
+private theorem entry_pack (g : Equiv.Perm (Fin 1600)) (x : Fin 1600) :
+    entry (pack 12 fun k ↦ (g (Fin.ofNat 1600 k)).val) x.val = (g x).val := by
+  rw [entry_eq_bitField, ← readField_eq_bitField,
+    readField_pack fun k ↦ (Fin.isLt _).trans (by norm_num), Fin.ofNat_eq_cast,
+    Fin.cast_val_eq_self]
+
+private theorem entry_aTable (x : Fin 1600) : entry aTable x.val = (a x).val := entry_pack a x
+
+private theorem entry_bTable (x : Fin 1600) : entry bTable x.val = (b x).val := entry_pack b x
+
+/-! ### Explicit orbit witnesses -/
+
+/-- The product of the generators named by a word: `0` stands for `a` and `1` for `b`. -/
+private def word (w : List (Fin 2)) : Equiv.Perm (Fin 1600) :=
+  (w.map fun i ↦ if i = 0 then a else b).prod
+
+private theorem word_mem (w : List (Fin 2)) : word w ∈ TitsGroup := by
+  apply list_prod_mem
+  simp only [List.mem_map]
+  rintro _ ⟨i, _, rfl⟩
+  split
+  · exact a_mem
+  · exact b_mem
+
+/-- The image of the point `x` under `word w`, computed on the tables of the generators. -/
+private def wordAt : List (Fin 2) → ℕ → ℕ
+  | [], x => x
+  | i :: w, x => entry (if i = 0 then aTable else bTable) (wordAt w x)
+
+private theorem wordAt_eq (w : List (Fin 2)) (x : Fin 1600) :
+    wordAt w x.val = (word w x).val := by
+  induction w with
+  | nil => rfl
+  | cons i w ih =>
+    have hcons : word (i :: w) x = (if i = 0 then a else b) (word w x) := rfl
+    rw [wordAt, ih, hcons]
+    by_cases hi : i = 0
+    · simp only [hi, ↓reduceIte, entry_aTable]
+    · simp only [hi, ↓reduceIte, entry_bTable]
+
+/-- A descent certificate for a basic orbit: `R` is a table of ranks with four bits per point,
+rank `15` marking the points outside the orbit, and `W` is a list of words fixing the first `n`
+base points, one of which lowers the rank of every point of the orbit other than `c`. -/
+private theorem subset_orbit_stabilizerChain {n R : ℕ} {W : List (List (Fin 2))} {c : Fin 1600}
+    (hfix : ∀ w ∈ W, ∀ j < n, wordAt w (basePoint j).val = (basePoint j).val)
+    (hdesc : ∀ k ∈ List.range 1600, Nat.bitField 4 R k < 15 → k ≠ c.val →
+      ∃ w ∈ W, Nat.bitField 4 R (wordAt w k) < Nat.bitField 4 R k) :
+    {x : Fin 1600 | Nat.bitField 4 R x.val < 15} ⊆
+      orbit (TitsGroup.stabilizerChain basePoint n) c := by
+  have hS : Subgroup.closure (word '' {w | w ∈ W}) ≤ TitsGroup.stabilizerChain basePoint n := by
+    rw [Subgroup.closure_le]
+    rintro _ ⟨w, hw, rfl⟩
+    exact (Subgroup.mem_stabilizerChain_iff _ _).mpr
+      ⟨word_mem w, fun j hj ↦ Fin.ext ((wordAt_eq w _).symm.trans (hfix w hw j hj))⟩
+  refine (subset_orbit_closure_of_forall_exists_lt (S := word '' {w | w ∈ W})
+    (fun x : Fin 1600 ↦ Nat.bitField 4 R x.val) fun x hx hxc ↦ ?_).trans
+    (orbit_subgroup_mono hS c)
+  obtain ⟨w, hw, hlt⟩ := hdesc x.val (List.mem_range.mpr x.isLt) hx (Fin.val_ne_of_ne hxc)
+  rw [wordAt_eq] at hlt
+  exact ⟨word w, ⟨w, hw, rfl⟩, hlt.trans hx, hlt⟩
+
+private theorem ncard_setOf_bitField_lt {R k : ℕ}
+    (h : ((Finset.range 1600).filter fun j ↦ Nat.bitField 4 R j < 15).card = k) :
+    {x : Fin 1600 | Nat.bitField 4 R x.val < 15}.ncard = k := by
+  rw [← h, ← Set.ncard_coe_finset, ← Set.ncard_image_of_injective _ Fin.val_injective]
+  refine congrArg Set.ncard (Set.ext fun j ↦ ?_)
+  simp only [Set.mem_image, Set.mem_ofPred_eq, Finset.coe_filter, Finset.mem_range]
+  exact ⟨fun ⟨x, hx, hxj⟩ ↦ hxj ▸ ⟨x.isLt, hx⟩, fun ⟨hj, hP⟩ ↦ ⟨⟨j, hj⟩, hP, rfl⟩⟩
+
+-- Ranks for the second basic orbit: one less than the length of a shortest product of the two
+-- words below taking the point to `64`, and `15` at the points outside the orbit.
+private def rankOne : ℕ :=
+  Nat.ofDigits (2 ^ 360) [
+    0xfffffffffffffffffffff89fa0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    0xff66fff89f5687fffff9afff67fffff78ff9ff78f1f56ffffffff8fffffffffff7ffff9fffffffffffffffffff,
+    0xfffffffffff9ffffff57ffffffffffff878ffff6fffffff8fffffffffffff56945ff6fffff45fa9fff6f8978ff,
+    0xffff7ff8ffff89affff57fff1ffff7fff8a9ff9f8ffffffff3fffff6f7799ff9ff69fff2f5ffff7ff788ff7ff7,
+    0xfff4ffffffffffff77ff4ffffff8fffffffff7fff6ff9fffffff75f4fffffff6ff6ffffffff8ff2fff6fffffff,
+    0xf8f78f9ffff9ffffffffffffff9ff89f7f23f79fffffff9ffffffff8ffffffffffffffff6ffff8ff8ff8ffffff,
+    0xff82fffff78fffffffffffff8affffff6ffffffff45fffffffffff7fff8f8fffffffffffffffffffffff56ff87,
+    0xfffff6ffffffffffffffff5664fffff7ffffff73fffafffffffffffffffffff3f7ffffffffff8a7fff7ff8ffff,
+    0xf8ffffffffffff34ffffffffff897fffff8f8ffffff5689fffffffffffffff7fffff9ff7f8f6fffffff98fff8f,
+    0xfffffffffffff8fffffffff67ffffffffffffffff45ffffff7ffffff9ffff87fffffffffffffffff67fffffff8,
+    0xfffffff6fffffffff4ff5ffff8fffff79fffffffffffff9fffffffffff5ffffff67ffffffff9ffffff63fff9ff,
+    0x89ffff8faafaffffffffff7ff94ff7ffffffffffffffffffff6fffff8ff9fffffffff9bffff8fffffffffff67f,
+    0xffffffffffffff67fffffff5fffffffff67ff67ffff97ffffffffffff5fffff9753fffffff7f4fff9fffffffff,
+    0x786f5ff8ff9f6ffffffffff3fffffffffff7ff6fffffff67ff5fff9af6fff86ffffffffffff7ffffffffffffff,
+    0x8ff54fffff9fffffffffffff7fffff88f9ffffffffffffffff4ffffffffff88fffffffffff8ffffff568ffff76,
+    0x6fffffffff89ff7f9ffffff6fff99ffffffff7fffff9afffffffffffffffffffffffffffff75fff8ffffffffff,
+    0xff66ffffffff77ff68ffffffffafffff8ffffffffffffffff7ffffffffffff5fff65f7fffffffff6ffff7fff4f,
+    0x000000000000000000008f78fffff89ffff6ffffffffafff7fffaf8ffffff5f8ffffff9ffff8fff8ff7ff7ffff]
+
+-- Two elements of the stabilizer of `0`, found among its Schreier generators.
+private def wordsOne : List (List (Fin 2)) := [
+    [1, 0],
+    [1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0,
+      1, 0, 1, 0, 1]]
+
+private theorem card_rankOne :
+    ((Finset.range 1600).filter fun j ↦ Nat.bitField 4 rankOne j < 15).card = 312 := by
+  decide +kernel
+
+-- Ranks for the third basic orbit, as for the second, with base point `4`.
+private def rankTwo : ℕ :=
+  Nat.ofDigits (2 ^ 360) [
+    0x7fffffffffffffffffffffffffffffffff3ffffffffffffffffffffffffffffffffffffffffffffffffff0ffff,
+    0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7fffffff6ff,
+    0xf5fffffffffffffffffff1ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff6f7fffffffffffffffff,
+    0xffffffffff2fffffffffffffffffffffffffffffffffffffff4fffffffffff3ffffffffffffffffffff5ffffff,
+    0xffffffffffffffffffffffff7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    0xffffffffffffff4fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff4ffffff4fffffffffffffffffffff,
+    0xffffffffffffffffffffffffffffff6ffffffffffffffffffffffffffffffffffffff6ffffffffffffffffffff,
+    0xfffffffffff4ffffffffffffffffffffffffffffffffff8ffffffff4ffffffffffffffffffffffffffffffffff,
+    0xf5fffffffffffffffff3fff5ffffffffffffffffffffffffffffffff5ffffffffffffffff3ffffffffffffffff,
+    0xffffffffffffffffffffffffffffffffffff6fffffffffffffffffffffffff1fff3fffffffffffffffffffffff,
+    0xfffffffffffffffffffffffffffff64fffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    0xfffffffffff5fff5ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff,
+    0x00000000000000000000fffffffffff2ffffffffff2fffffffffffffffffffffffffffffffffffffffffffffff]
+
+-- Two elements of the stabilizer of `0` and `64`, found among its Schreier generators.
+private def wordsTwo : List (List (Fin 2)) := [
+    [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0,
+      1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1],
+    [1, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0,
+      1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1]]
+
+private theorem words_spec :
+    (∀ w ∈ wordsOne, ∀ j < 1, wordAt w (basePoint j).val = (basePoint j).val) ∧
+    (∀ k ∈ List.range 1600, Nat.bitField 4 rankOne k < 15 → k ≠ (basePoint 1).val →
+      ∃ w ∈ wordsOne, Nat.bitField 4 rankOne (wordAt w k) < Nat.bitField 4 rankOne k) ∧
+    (∀ w ∈ wordsTwo, ∀ j < 2, wordAt w (basePoint j).val = (basePoint j).val) ∧
+      ∀ k ∈ List.range 1600, Nat.bitField 4 rankTwo k < 15 → k ≠ (basePoint 2).val →
+        ∃ w ∈ wordsTwo, Nat.bitField 4 rankTwo (wordAt w k) < Nat.bitField 4 rankTwo k := by
+  decide +kernel
+
+private theorem card_rankTwo :
+    ((Finset.range 1600).filter fun j ↦ Nat.bitField 4 rankTwo j < 15).card = 36 := by
+  decide +kernel
+
+/-! ### The table of neighbour lists -/
+
+-- The orbit of `64` under the stabilizer of `0`, computed offline: `312` points in increasing
+-- order, twelve bits each. Only the invariance checked below is used.
+private def seedRow : ℕ :=
+  Nat.ofDigits (2 ^ 360) [
+    0x0b80b70b60b10b00ac0ab0a90a80a70a60a009f09b09a09409309008d08c08a08808707e07206d044043041040,
+    0x12512412011e11911611511411110e1020fb0fa0ed0ec0eb0e60de0d00cf0ce0cd0cc0c90c30c20c00bf0bb0b9,
+    0x19518d18c18a18217f17617316f16316015b15a15915415314f14a14614514414113f13613012e12d12c12b128,
+    0x22122021d21c21a2182172152102011fe1fd1fb1f91f81f61f51ed1e41d31ce1cb1c81be1b11b01ad1a619c198,
+    0x2d52d12ca2b92b82b72b62b02a92a82a429028e28328228127d27a27327226c26b25d25c25524c24b23f23b239,
+    0x37636c36b35a35935234b34634533333232a32831b31a30f30e30d3073052fe2fd2fc2fb2eb2e52e22e02de2d6,
+    0x43142f42e42c42141e41d41a4053ff3fc3f23f13ec3e03df3d63cc3c93c43be3bd3af3a339c39b39238b38a386,
+    0x4c84c54bd4bc4b94b54b44b24ae4ad4a048348247a47046f46c46b46646545845245145044f447445441437436,
+    0x57457355555455054554254153b52d5275265245135085074fb4f44f34f24ed4ec4eb4ea4e94e74e44e14df4d4,
+    0x60d6086046015fe5f75f65ed5ec5e95e85df5d95c85bb5b75b65b45aa5a55a159f59559459158f58858458357a,
+    0x00000000000000000000000000000000000000000000000000000063f63d63c63663563062762361f61d616614]
+
+/-- Row `x` of a table of rows of `312` twelve-bit fields. -/
+private def rowAt (S x : ℕ) : ℕ :=
+  Nat.land (Nat.shiftRight S (Nat.mul 3744 x)) (Nat.sub (Nat.shiftLeft 1 3744) 1)
+
+/-- The row whose first `n` fields are the images under the table `T` of those of `r`. -/
+private def mapRow (T : ℕ) : ℕ → ℕ → ℕ :=
+  Nat.rec (fun _ ↦ 0) fun _ ih r ↦
+    Nat.lor (entry T (Nat.land r 4095)) (Nat.shiftLeft (ih (Nat.shiftRight r 12)) 12)
+
+/-- If the image of `x` under the table `T` has no row yet, according to the bit mask `D`, give
+it the image under `T` of the row `r` of `x`; then continue with `k`. -/
+private def pushStep (T x r S D : ℕ) (k : ℕ → ℕ → ℕ) : ℕ :=
+  bif Nat.beq (Nat.land 1 (Nat.shiftRight D (entry T x))) 0 then
+    k (Nat.lor S (Nat.shiftLeft (mapRow T 312 r) (Nat.mul 3744 (entry T x))))
+      (Nat.lor D (Nat.shiftLeft 1 (entry T x)))
+  else k S D
+
+/-- Visit the points `1600 - n, …, 1599` in turn, giving a row to the images under `a` and `b`
+of each of them that have none. -/
+private def buildRows : ℕ → ℕ → ℕ → ℕ
+  | 0, S, _ => S
+  | k + 1, S, D =>
+    pushStep aTable (Nat.sub 1599 k) (rowAt S (Nat.sub 1599 k)) S D fun S' D' ↦
+      pushStep bTable (Nat.sub 1599 k) (rowAt S (Nat.sub 1599 k)) S' D' fun S'' D'' ↦
+        buildRows k S'' D''
+
+/-- The table of neighbour lists: the row of `0` is `seedRow`, and the row of every other point
+is the image of the row of an earlier point under a generator. -/
+private def rowTable : ℕ := buildRows 1600 seedRow 1
+
+/-- The neighbour list of the point `x`, as `312` twelve-bit fields. The index is forced first,
+so that the kernel builds the table only for a row whose index is a numeral. -/
+private def row (x : ℕ) : ℕ := force x (rowAt rowTable)
+
+/-- The first `n` fields of a row, read as points. -/
+private def rowList : ℕ → ℕ → List (Fin 1600)
+  | 0, _ => []
+  | n + 1, r => Fin.ofNat 1600 (Nat.land r 4095) :: rowList n (Nat.shiftRight r 12)
+
+/-- Set the bits named by the first `n` fields of the row `r` in the mask `m`, or return `none`
+if one of them is set already; see `maskRow_eq`. -/
+private def maskRow : ℕ → ℕ → ℕ → Option ℕ :=
+  Nat.rec (fun _ m ↦ some m) fun _ ih r m ↦
+    bif Nat.beq (Nat.land 1 (Nat.shiftRight m (Nat.mod (Nat.land r 4095) 1600))) 0 then
+      ih (Nat.shiftRight r 12) (Nat.lor m (Nat.shiftLeft 1 (Nat.mod (Nat.land r 4095) 1600)))
+    else none
+
+/-- Whether the images under the table `T` of the first `n` fields of the row `r` are all set in
+the mask `m`; see `testRow_eq`. -/
+private def testRow (T m : ℕ) : ℕ → ℕ → Bool :=
+  Nat.rec (fun _ ↦ true) fun _ ih r ↦
+    bif Nat.beq (Nat.land 1 (Nat.shiftRight m (entry T (Nat.mod (Nat.land r 4095) 1600)))) 0 then
+      false
+    else ih (Nat.shiftRight r 12)
+
+/-- The row of `x` has no repeated entry, and it contains the images under `a` of the row of
+`a x` and the images under `b` of the row of `b (b x)`. -/
+private def checkRow (x : ℕ) : Bool :=
+  match maskRow 312 (row x) 0 with
+  | none => false
+  | some m =>
+    (force (entry aTable x) fun y ↦ testRow aTable m 312 (row y)) &&
+      force (entry bTable (entry bTable x)) fun y ↦ testRow bTable m 312 (row y)
+
+/-- The neighbours of `x` as a bit mask. -/
+private def maskOf (x : ℕ) : ℕ := (maskRow 312 (row x) 0).getD 0
+
+/-- The sum of `f` over the colours, in the table `Φ` of fields of width `w`, of the first `n`
+fields of the row `r`; see `sumRow_eq`. -/
+private def sumRow (f : ℕ → ℕ) (w Φ : ℕ) : ℕ → ℕ → ℕ :=
+  Nat.rec (fun _ ↦ 0) fun _ ih r ↦
+    Nat.add (f (readField w Φ (Nat.mod (Nat.land r 4095) 1600))) (ih (Nat.shiftRight r 12))
+
+/-- The refined colour of `z`: its colour in `Φ` and the sum of `f` over the colours of its
+neighbours, reduced modulo `1048573`. -/
+private def refineAt (f : ℕ → ℕ) (w Φ z : ℕ) : ℕ :=
+  Nat.mod (Nat.add (Nat.mul 3 (readField w Φ z)) (sumRow f w Φ 312 (row z))) 1048573
+
+/-- The table of refined colours, in fields of width `20`. -/
+private def refine (f : ℕ → ℕ) (w Φ : ℕ) : ℕ := pack 20 (refineAt f w Φ)
+
+/-- The adjacency pattern of `z` relative to a list of points: two binary digits per point `p`
+of the list, recording whether `z = p` and whether `z` is a neighbour of `p`. -/
+private def pattern : List ℕ → ℕ → ℕ
+  | [], _ => 0
+  | p :: l, z =>
+    Nat.add (Nat.add (bif Nat.beq z p then 1 else 0)
+      (Nat.mul 2 (Nat.land 1 (Nat.shiftRight (maskOf p) z)))) (Nat.mul 4 (pattern l z))
+
+/-- The table, in fields of width `w'`, colouring `z` by its colour in `Φ` and its adjacency
+pattern relative to `ps`. -/
+private def mark (w Φ : ℕ) (ps : List ℕ) (w' : ℕ) : ℕ :=
+  pack w' fun z ↦
+    Nat.mod (Nat.add (Nat.mul 3 (readField w Φ z)) (pattern ps z)) (Nat.shiftLeft 1 w')
+
+/-- Set the bits named by a list in the mask `m`, or return `none` if one of them is set
+already. -/
+private def maskList : List ℕ → ℕ → Option ℕ
+  | [], m => some m
+  | p :: l, m => if m.testBit p then none else maskList l (m ||| 1 <<< p)
+
+/-! ### Kernel checks -/
+
+private theorem checkRow_all :
+    (maskOf (basePoint 0).val).testBit (basePoint 1).val = true ∧
+      ∀ k ∈ List.range 1600, force k checkRow = true := by
+  decide +kernel
+
+/-- The colouring for the stabilizer of `0` and `64`: adjacency to the two points, refined once
+by counting the neighbours of each colour. -/
+private def tableTwo : ℕ :=
+  refine (fun v ↦ Nat.shiftLeft 1 (Nat.mul 9 v)) 4 (mark 0 0 [0, 64] 4)
+
+/-- The colouring for the stabilizer of `0`, `64` and `4`, formed as `tableTwo`. -/
+private def tableThree : ℕ :=
+  refine (fun v ↦ Nat.shiftLeft 1 (Nat.mul 9 v)) 8 (mark 0 0 [0, 64, 4] 8)
+
+/-- Seven points whose colours in `tableThree` occur once, and the adjacencies to which
+separate all points. -/
+private def markers : List ℕ := [313, 142, 1153, 32, 1333, 96, 5]
+
+private theorem table_spec :
+    (∀ k ∈ List.range 1600, readField 20 tableTwo k = readField 20 tableTwo (basePoint 2).val →
+      refineAt (fun v ↦ Nat.pow v 2) 20 tableTwo k =
+        refineAt (fun v ↦ Nat.pow v 2) 20 tableTwo (basePoint 2).val →
+      Nat.bitField 4 rankTwo k < 15) ∧
+    (∀ p ∈ markers, ∀ k ∈ List.range 1600,
+      readField 20 tableThree k = readField 20 tableThree p → k = p) ∧
+      (maskList ((List.range 1600).map
+        (readField 20 (mark 20 tableThree markers 20))) 0).isSome := by
+  decide +kernel
+
+/-! ### Semantics of the tables -/
+
+private theorem land_one_shiftRight (m p : ℕ) :
+    Nat.land 1 (Nat.shiftRight m p) = (m.testBit p).toNat := by
+  change 1 &&& m >>> p = _
+  rw [Nat.toNat_testBit, Nat.one_and_eq_mod_two, Nat.shiftRight_eq_div_pow]
+
+private theorem beq_land_one_shiftRight (m p : ℕ) :
+    Nat.beq (Nat.land 1 (Nat.shiftRight m p)) 0 = !m.testBit p := by
+  rw [land_one_shiftRight]
+  cases m.testBit p <;> rfl
+
+private theorem maskList_eq_some {l : List ℕ} {m m' : ℕ} (h : maskList l m = some m') :
+    l.Nodup ∧ (∀ p ∈ l, m.testBit p = false) ∧
+      ∀ p, m'.testBit p = (m.testBit p || decide (p ∈ l)) := by
+  induction l generalizing m with
+  | nil =>
+    obtain rfl : m = m' := by simpa [maskList] using h
+    simp
+  | cons q l ih =>
+    rw [maskList] at h
+    split at h
+    · simp at h
+    · rename_i hq
+      obtain ⟨hl, hm, hm'⟩ := ih h
+      have hql : q ∉ l := fun hmem ↦ by
+        simpa [Nat.testBit_or, Nat.one_shiftLeft, Nat.testBit_two_pow] using hm q hmem
+      refine ⟨List.nodup_cons.mpr ⟨hql, hl⟩, fun p hp ↦ ?_, fun p ↦ ?_⟩
+      · rcases List.mem_cons.mp hp with rfl | hp
+        · simpa using hq
+        · have := hm p hp
+          rw [Nat.testBit_or, Bool.or_eq_false_iff] at this
+          exact this.1
+      · rw [hm' p, Nat.testBit_or, Nat.one_shiftLeft, Nat.testBit_two_pow]
+        simp [Bool.or_assoc, eq_comm]
+
+private theorem length_rowList (n r : ℕ) : (rowList n r).length = n := by
+  induction n generalizing r with
+  | zero => rfl
+  | succ n ih => rw [rowList, List.length_cons, ih]
+
+private theorem maskRow_eq (n r m : ℕ) :
+    maskRow n r m = maskList ((rowList n r).map fun y ↦ y.val) m := by
+  induction n generalizing r m with
+  | zero => rfl
+  | succ n ih =>
+    change (bif Nat.beq (Nat.land 1 (Nat.shiftRight m (Nat.land r 4095 % 1600))) 0 then
+      maskRow n (Nat.shiftRight r 12) (Nat.lor m (Nat.shiftLeft 1 (Nat.land r 4095 % 1600)))
+        else none) = _
+    rw [beq_land_one_shiftRight, ih, rowList, List.map_cons, maskList, Fin.val_ofNat]
+    cases m.testBit (Nat.land r 4095 % 1600) <;> rfl
+
+private theorem testRow_eq (T m n r : ℕ) :
+    testRow T m n r = (rowList n r).all fun y ↦ m.testBit (entry T y.val) := by
+  induction n generalizing r with
+  | zero => rfl
+  | succ n ih =>
+    change (bif Nat.beq (Nat.land 1 (Nat.shiftRight m (entry T (Nat.land r 4095 % 1600)))) 0 then
+      false else testRow T m n (Nat.shiftRight r 12)) = _
+    rw [beq_land_one_shiftRight, ih, rowList, List.all_cons, Fin.val_ofNat]
+    cases m.testBit (entry T (Nat.land r 4095 % 1600)) <;> rfl
+
+private theorem sumRow_eq (f : ℕ → ℕ) (w Φ n r : ℕ) :
+    sumRow f w Φ n r = ((rowList n r).map fun y ↦ f (readField w Φ y.val)).sum := by
+  induction n generalizing r with
+  | zero => rfl
+  | succ n ih =>
+    change f (readField w Φ (Nat.land r 4095 % 1600)) + sumRow f w Φ n (Nat.shiftRight r 12) = _
+    rw [ih, rowList, List.map_cons, List.sum_cons]
+    rfl
+
+/-! ### The invariant graph -/
+
+/-- The neighbours of `x` in the invariant graph, in the order of the table. -/
+private def neighborList (x : Fin 1600) : List (Fin 1600) := rowList 312 (row x.val)
+
+/-- The set of neighbours of `x` in the invariant graph. -/
+private def neighbors (x : Fin 1600) : Finset (Fin 1600) := (neighborList x).toFinset
+
+private theorem checkRow_eq_true (x : Fin 1600) : checkRow x.val = true :=
+  (force_eq x.val checkRow).symm.trans (checkRow_all.2 x.val (List.mem_range.mpr x.isLt))
+
+private theorem checkRow_spec (x : Fin 1600) : ∃ m, maskRow 312 (row x.val) 0 = some m ∧
+    testRow aTable m 312 (row (entry aTable x.val)) = true ∧
+      testRow bTable m 312 (row (entry bTable (entry bTable x.val))) = true := by
+  have h := checkRow_eq_true x
+  rw [checkRow] at h
+  cases hm : maskRow 312 (row x.val) 0 with
+  | none =>
+    rw [hm] at h
+    exact Bool.noConfusion h
+  | some m =>
+    rw [hm] at h
+    exact ⟨m, rfl, by simpa only [force_eq, Bool.and_eq_true] using h⟩
+
+private theorem nodup_neighborList (x : Fin 1600) : (neighborList x).Nodup := by
+  obtain ⟨m, hm, -⟩ := checkRow_spec x
+  rw [maskRow_eq] at hm
+  exact (maskList_eq_some hm).1.of_map _
+
+private theorem card_neighbors (x : Fin 1600) : (neighbors x).card = 312 := by
+  rw [neighbors, List.toFinset_card_of_nodup (nodup_neighborList x), neighborList, length_rowList]
+
+private theorem testBit_eq_true_iff_mem_neighbors {x : Fin 1600} {m : ℕ}
+    (hm : maskRow 312 (row x.val) 0 = some m) (y : Fin 1600) :
+    m.testBit y.val = true ↔ y ∈ neighbors x := by
+  rw [maskRow_eq] at hm
+  rw [(maskList_eq_some hm).2.2 y.val, neighbors, List.mem_toFinset, neighborList]
+  simp [Fin.val_inj]
+
+private theorem smul_neighbors_eq {g : Equiv.Perm (Fin 1600)} {T : ℕ}
+    (hT : ∀ x : Fin 1600, entry T x.val = (g x).val) {x x' : Fin 1600} {m : ℕ}
+    (hm : maskRow 312 (row x.val) 0 = some m) (ht : testRow T m 312 (row x'.val) = true) :
+    g • neighbors x' = neighbors x := by
+  refine Finset.eq_of_subset_of_card_le (fun y hy ↦ ?_) ?_
+  · obtain ⟨y', hy', rfl⟩ := Finset.mem_smul_finset.mp hy
+    rw [testRow_eq, List.all_eq_true] at ht
+    have := ht y' (List.mem_toFinset.mp hy')
+    rw [hT] at this
+    exact (testBit_eq_true_iff_mem_neighbors hm _).mp this
+  · rw [Finset.card_smul_finset, card_neighbors, card_neighbors]
+
+private theorem a_apply_a (x : Fin 1600) : a (a x) = x := by
+  have h : a ^ 2 = 1 := orderOf_a ▸ pow_orderOf_eq_one a
+  simpa [pow_succ] using congrArg (fun g : Equiv.Perm (Fin 1600) ↦ g x) h
+
+private theorem b_apply_b_apply_b (x : Fin 1600) : b (b (b x)) = x := by
+  have h : b ^ 3 = 1 := orderOf_b ▸ pow_orderOf_eq_one b
+  simpa [pow_succ] using congrArg (fun g : Equiv.Perm (Fin 1600) ↦ g x) h
+
+private theorem neighbors_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ TitsGroup) (x : Fin 1600) :
+    neighbors (h x) = h • neighbors x := by
+  rw [titsGroup_def] at hh
+  refine apply_smul_eq_of_mem_closure (f := neighbors) ?_ hh x
+  rintro _ (rfl | rfl) p
+  · obtain ⟨m, hm, ht, -⟩ := checkRow_spec (a p)
+    rw [entry_aTable, a_apply_a] at ht
+    exact (smul_neighbors_eq entry_aTable hm ht).symm
+  · obtain ⟨m, hm, -, ht⟩ := checkRow_spec (b p)
+    rw [entry_bTable, entry_bTable, b_apply_b_apply_b] at ht
+    exact (smul_neighbors_eq entry_bTable hm ht).symm
+
+private theorem mem_neighbors_apply_iff {h : Equiv.Perm (Fin 1600)} (hh : h ∈ TitsGroup)
+    {p : Fin 1600} (hp : h p = p) (z : Fin 1600) : h z ∈ neighbors p ↔ z ∈ neighbors p := by
+  conv_lhs => rw [← hp, neighbors_apply hh]
+  exact Finset.smul_mem_smul_finset_iff h
+
+/-! ### Colourings fixed by point stabilizers -/
+
+private theorem land_one_shiftRight_maskOf (p z : Fin 1600) :
+    Nat.land 1 (Nat.shiftRight (maskOf p.val) z.val) = if z ∈ neighbors p then 1 else 0 := by
+  obtain ⟨m, hm, -⟩ := checkRow_spec p
+  rw [land_one_shiftRight, maskOf, hm, Option.getD_some]
+  by_cases hz : z ∈ neighbors p
+  · simp [hz, (testBit_eq_true_iff_mem_neighbors hm z).mpr hz]
+  · have hbit : m.testBit z.val = false := by
+      simpa using (testBit_eq_true_iff_mem_neighbors hm z).not.mpr hz
+    simp [hz, hbit]
+
+private theorem pattern_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ TitsGroup)
+    {ps : List (Fin 1600)} (hps : ∀ p ∈ ps, h p = p) (z : Fin 1600) :
+    pattern (ps.map fun p ↦ p.val) (h z).val = pattern (ps.map fun p ↦ p.val) z.val := by
+  induction ps with
+  | nil => rfl
+  | cons p ps ih =>
+    have hp := hps p List.mem_cons_self
+    have hbeq : Nat.beq (h z).val p.val = Nat.beq z.val p.val := by
+      rw [Bool.eq_iff_iff, Nat.beq_eq, Nat.beq_eq, Fin.val_inj, Fin.val_inj]
+      exact ⟨fun hz ↦ h.injective (hz.trans hp.symm), fun hz ↦ hz ▸ hp⟩
+    simp only [List.map_cons, pattern, hbeq, land_one_shiftRight_maskOf,
+      mem_neighbors_apply_iff hh hp, ih fun q hq ↦ hps q (List.mem_cons_of_mem p hq)]
+
+private theorem readField_mark_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ TitsGroup)
+    {w Φ : ℕ} (hΦ : ∀ z : Fin 1600, readField w Φ (h z).val = readField w Φ z.val)
+    {ps : List (Fin 1600)} (hps : ∀ p ∈ ps, h p = p) (w' : ℕ) (z : Fin 1600) :
+    readField w' (mark w Φ (ps.map fun p ↦ p.val) w') (h z).val =
+      readField w' (mark w Φ (ps.map fun p ↦ p.val) w') z.val := by
+  have hlt (k : ℕ) : Nat.mod
+      (Nat.add (Nat.mul 3 (readField w Φ k)) (pattern (ps.map fun p ↦ p.val) k))
+      (Nat.shiftLeft 1 w') < 2 ^ w' := by
+    change _ % 1 <<< w' < _
+    rw [Nat.one_shiftLeft]
+    exact Nat.mod_lt _ (Nat.two_pow_pos w')
+  rw [mark, readField_pack hlt, readField_pack hlt, hΦ, pattern_apply hh hps]
+
+private theorem refineAt_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ TitsGroup)
+    {w Φ : ℕ} (hΦ : ∀ z : Fin 1600, readField w Φ (h z).val = readField w Φ z.val) (f : ℕ → ℕ)
+    (z : Fin 1600) : refineAt f w Φ (h z).val = refineAt f w Φ z.val := by
+  have key (x : Fin 1600) :
+      sumRow f w Φ 312 (row x.val) = ∑ y ∈ neighbors x, f (readField w Φ y.val) := by
+    rw [sumRow_eq, neighbors, List.sum_toFinset _ (nodup_neighborList x), neighborList]
+  rw [refineAt, refineAt, key, key, hΦ, neighbors_apply hh, Finset.smul_finset_def,
+    Finset.sum_image fun _ _ _ _ hxy ↦ MulAction.injective h hxy]
+  simp only [Equiv.Perm.smul_def, hΦ]
+
+private theorem readField_refine_apply {h : Equiv.Perm (Fin 1600)} (hh : h ∈ TitsGroup)
+    {w Φ : ℕ} (hΦ : ∀ z : Fin 1600, readField w Φ (h z).val = readField w Φ z.val) (f : ℕ → ℕ)
+    (z : Fin 1600) : readField 20 (refine f w Φ) (h z).val = readField 20 (refine f w Φ) z.val := by
+  have hlt (k : ℕ) : refineAt f w Φ k < 2 ^ 20 :=
+    (Nat.mod_lt _ (by norm_num)).trans (by norm_num)
+  rw [refine, readField_pack hlt, readField_pack hlt, refineAt_apply hh hΦ]
+
+private theorem readField_zero (w z : ℕ) : readField w 0 z = 0 := by
+  rw [readField_eq_bitField, Nat.bitField_zero]
+
+/-! ### Basic orbits -/
+
+/-- The first basic orbit of the Tits group model consists of all `1600` points. -/
+theorem ncard_orbit_stabilizerChain_zero :
+    (orbit (TitsGroup.stabilizerChain basePoint 0) (basePoint 0)).ncard = 1600 := by
+  rw [Subgroup.stabilizerChain_zero]
+  simp [orbit_eq_univ]
+
+/-- The second basic orbit of the Tits group model, the orbit of `64` under the stabilizer of
+`0`, has `312` points. -/
+theorem ncard_orbit_stabilizerChain_one :
+    (orbit (TitsGroup.stabilizerChain basePoint 1) (basePoint 1)).ncard = 312 := by
+  have hsub : orbit (TitsGroup.stabilizerChain basePoint 1) (basePoint 1) ⊆
+      (neighbors (basePoint 0) : Set (Fin 1600)) := by
+    rintro _ ⟨g, rfl⟩
+    have hg := (Subgroup.stabilizerChain_le _ _ _) g.property
+    have h0 : (g : Equiv.Perm (Fin 1600)) (basePoint 0) = basePoint 0 :=
+      apply_basePoint g.property zero_lt_one
+    obtain ⟨m, hm, -⟩ := checkRow_spec (basePoint 0)
+    have hmem : basePoint 1 ∈ neighbors (basePoint 0) := by
+      rw [← testBit_eq_true_iff_mem_neighbors hm]
+      have ht := checkRow_all.1
+      rwa [maskOf, hm, Option.getD_some] at ht
+    exact Finset.mem_coe.mpr ((mem_neighbors_apply_iff hg h0 _).mpr hmem)
+  apply le_antisymm
+  · calc
+      _ ≤ (neighbors (basePoint 0) : Set (Fin 1600)).ncard :=
+        Set.ncard_le_ncard hsub (Finset.finite_toSet _)
+      _ = 312 := by rw [Set.ncard_coe_finset, card_neighbors]
+  · rw [← ncard_setOf_bitField_lt card_rankOne]
+    exact Set.ncard_le_ncard (subset_orbit_stabilizerChain words_spec.1 words_spec.2.1)
+      (Set.toFinite _)
+
+private theorem readField_mark_basePoint_apply {g : Equiv.Perm (Fin 1600)} {n : ℕ}
+    (hg : g ∈ TitsGroup.stabilizerChain basePoint n) (w' : ℕ) (z : Fin 1600) :
+    readField w' (mark 0 0 (((List.range n).map basePoint).map fun p ↦ p.val) w') (g z).val =
+      readField w' (mark 0 0 (((List.range n).map basePoint).map fun p ↦ p.val) w') z.val := by
+  refine readField_mark_apply (Subgroup.stabilizerChain_le _ _ _ hg)
+    (fun z ↦ by rw [readField_zero, readField_zero]) (fun p hp ↦ ?_) w' z
+  obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hp
+  exact apply_basePoint hg (List.mem_range.mp hj)
+
+/-- The third basic orbit of the Tits group model, the orbit of `4` under the stabilizer of `0`
+and `64`, has `36` points. -/
+theorem ncard_orbit_stabilizerChain_two :
+    (orbit (TitsGroup.stabilizerChain basePoint 2) (basePoint 2)).ncard = 36 := by
+  rw [← ncard_setOf_bitField_lt card_rankTwo]
+  congr 1
+  refine Set.Subset.antisymm ?_
+    (subset_orbit_stabilizerChain words_spec.2.2.1 words_spec.2.2.2)
+  rintro _ ⟨g, rfl⟩
+  have hg := (Subgroup.stabilizerChain_le _ _ _) g.property
+  have hΦ (z : Fin 1600) : readField 20 tableTwo ((g : Equiv.Perm (Fin 1600)) z).val =
+      readField 20 tableTwo z.val :=
+    readField_refine_apply hg (readField_mark_basePoint_apply g.property 4) _ z
+  exact table_spec.1 _ (List.mem_range.mpr (Fin.isLt _)) (hΦ (basePoint 2))
+    (refineAt_apply hg hΦ _ (basePoint 2))
+
+/-- The points `0, 64, 4` form a base of the Tits group model: only the identity fixes all
+three. -/
+theorem stabilizerChain_three_eq_bot : TitsGroup.stabilizerChain basePoint 3 = ⊥ := by
+  apply (Subgroup.eq_bot_iff_forall _).mpr
+  intro g hg
+  have hG := (Subgroup.stabilizerChain_le _ _ _) hg
+  have hΦ (z : Fin 1600) : readField 20 tableThree (g z).val = readField 20 tableThree z.val :=
+    readField_refine_apply hG (readField_mark_basePoint_apply hg 8) _ z
+  obtain ⟨hmark, hinj⟩ := table_spec.2
+  have hval : ∀ q ∈ markers, (Fin.ofNat 1600 q).val = q := by decide
+  have hfix : ∀ p ∈ markers.map (Fin.ofNat 1600), g p = p := by
+    intro p hp
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    apply Fin.ext
+    rw [hval q hq]
+    exact hmark q hq _ (List.mem_range.mpr (Fin.isLt _)) (by rw [hΦ, hval q hq])
+  have hF (z : Fin 1600) := readField_mark_apply hG hΦ hfix 20 z
+  have hmap : (markers.map (Fin.ofNat 1600)).map (fun p ↦ p.val) = markers := by decide
+  rw [hmap] at hF
+  obtain ⟨m, hm⟩ := Option.isSome_iff_exists.mp hinj
+  have hnodup := (maskList_eq_some hm).1
+  ext z : 1
+  rw [Equiv.Perm.one_apply]
+  exact Fin.ext (List.inj_on_of_nodup_map hnodup (List.mem_range.mpr (g z).isLt)
+    (List.mem_range.mpr z.isLt) (hF z))
+
+end
+
+end TauCeti.TitsGroup
+
+namespace TauCeti
+
+open MulAction
+
+/-- The ATLAS degree-`1600` permutation model of the Tits group `²F₄(2)′` has order
+`17971200 = 1600 * 312 * 36 = 2¹¹ · 3³ · 5² · 13`. -/
+theorem card_titsGroup : Nat.card TitsGroup = 17971200 := by
+  rw [← TitsGroup.prod_ncard_orbit_stabilizerChain_eq_card _
+    TitsGroup.stabilizerChain_three_eq_bot, Finset.prod_range_succ, Finset.prod_range_succ,
+    Finset.prod_range_one, TitsGroup.ncard_orbit_stabilizerChain_zero,
+    TitsGroup.ncard_orbit_stabilizerChain_one, TitsGroup.ncard_orbit_stabilizerChain_two]
+  norm_num
+
+namespace TitsGroup
+
+/-- The stabilizer of the point `0` in the Tits group model has order `11232`, the order of
+`L₃(3):2`. -/
+theorem card_stabilizerChain_one : Nat.card (TitsGroup.stabilizerChain basePoint 1) = 11232 := by
+  have h : (orbit (TitsGroup.stabilizerChain basePoint 0) (basePoint 0)).ncard *
+      Nat.card (TitsGroup.stabilizerChain basePoint 1) =
+        Nat.card (TitsGroup.stabilizerChain basePoint 0) :=
+    TitsGroup.ncard_orbit_mul_card_stabilizerChain_succ basePoint 0
+  rw [ncard_orbit_stabilizerChain_zero, Subgroup.stabilizerChain_zero, card_titsGroup] at h
+  omega
+
+end TitsGroup
+
+end TauCeti
