@@ -12,16 +12,19 @@ public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # The dual Doob inequality
 
 Let `ℱ` be a filtration on a linearly ordered index set such that the restriction of `μ` to each
-`ℱ i` is σ-finite, and let `gᵢ ≥ 0`. For `1 ≤ p ≤ ∞`, the **dual Doob inequality** states
+`ℱ i` is σ-finite, and let `gᵢ ≥ 0`. For `1 ≤ p < ∞`, the **dual Doob inequality** states
 
 `‖∑ᵢ E[gᵢ | ℱ i]‖ₚ ≤ p ‖∑ᵢ gᵢ‖ₚ`
 
-for finite and for countable families. The ambient measure may be infinite and no integrability
+for finite and for countable families. The statements also allow `p = ∞`, but there the constant
+is infinite and the inequality only asserts that the left side vanishes when `∑ᵢ gᵢ` does. The
+ambient measure may be infinite and no integrability
 of the summands is assumed: the conditional expectations are Mathlib's nonnegative conditional
 expectations `MeasureTheory.condLExp`. For real summands the same bound holds for relative
 conditional expectations `TauCeti.IsRelativeCondExp`, which agree with `condLExp` by
@@ -61,40 +64,6 @@ open scoped ENNReal Topology
 
 namespace TauCeti
 
-/-- Telescoping the power `x ↦ min x M ^ r` along the partial sums of a finite family bounds the
-truncated power of the total sum by the increments weighted with the slope at each partial
-sum. -/
-private theorem min_sum_rpow_le {ι : Type*} [LinearOrder ι] (s : Finset ι) (b : ι → ℝ≥0∞)
-    (M : ℝ≥0∞) {r : ℝ} (hr : 1 ≤ r) :
-    min (∑ i ∈ s, b i) M ^ r ≤
-      ENNReal.ofReal r * ∑ j ∈ s, min (∑ i ∈ s with i ≤ j, b i) M ^ (r - 1) * b j := by
-  classical
-  induction s using Finset.induction_on_max with
-  | empty => simp [ENNReal.zero_rpow_of_pos (by linarith : (0 : ℝ) < r)]
-  | insert a s ha ih =>
-    have has : a ∉ s := fun h ↦ lt_irrefl a (ha a h)
-    -- The partial sums of the earlier indices do not see the new, largest index `a`.
-    have hfilter : ∀ j ∈ s, ∑ i ∈ insert a s with i ≤ j, b i = ∑ i ∈ s with i ≤ j, b i :=
-      fun j hj ↦ by simp [Finset.filter_insert, not_le.2 (ha j hj)]
-    have hfull : ∑ i ∈ insert a s with i ≤ a, b i = b a + ∑ i ∈ s, b i := by
-      rw [Finset.filter_true_of_mem fun i hi ↦ ?_, Finset.sum_insert has]
-      rcases Finset.mem_insert.1 hi with rfl | hi
-      exacts [le_rfl, (ha i hi).le]
-    have hinc : min (b a + ∑ i ∈ s, b i) M - min (∑ i ∈ s, b i) M ≤ b a := by
-      rw [tsub_le_iff_left, ← min_add_add_right]
-      exact min_le_min (add_comm _ _).le le_self_add
-    have hsum : ∑ j ∈ s, min (∑ i ∈ insert a s with i ≤ j, b i) M ^ (r - 1) * b j =
-        ∑ j ∈ s, min (∑ i ∈ s with i ≤ j, b i) M ^ (r - 1) * b j :=
-      Finset.sum_congr rfl fun j hj ↦ by rw [hfilter j hj]
-    rw [Finset.sum_insert has, Finset.sum_insert has, hfull, hsum, mul_add]
-    calc min (b a + ∑ i ∈ s, b i) M ^ r
-        ≤ min (∑ i ∈ s, b i) M ^ r + ENNReal.ofReal r * min (b a + ∑ i ∈ s, b i) M ^ (r - 1) *
-            (min (b a + ∑ i ∈ s, b i) M - min (∑ i ∈ s, b i) M) :=
-          ENNReal.rpow_le_rpow_add_ofReal_mul_rpow_sub_one_mul_tsub hr _ _
-      _ ≤ _ := by
-          rw [add_comm, ← mul_assoc]
-          gcongr
-
 variable {Ω ι : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι]
   {ℱ : Filtration ι m₀} [SigmaFiniteFiltration μ ℱ] {g : ι → Ω → ℝ≥0∞}
 
@@ -112,7 +81,7 @@ private theorem setLIntegral_min_sum_condLExp_rpow_le_mul {s : Finset ι}
       (ℱ.mono (Finset.mem_filter.1 hi).2) le_rfl).min measurable_const).pow_const _
   calc ∫⁻ ω in S, min (∑ i ∈ s, μ⁻[g i | ℱ i] ω) M ^ r ∂μ
       ≤ ∫⁻ ω in S, ENNReal.ofReal r * ∑ j ∈ s, W j ω * μ⁻[g j | ℱ j] ω ∂μ :=
-        lintegral_mono fun ω ↦ min_sum_rpow_le s (fun i ↦ μ⁻[g i | ℱ i] ω) M hr
+        lintegral_mono fun ω ↦ ENNReal.min_sum_rpow_le s (fun i ↦ μ⁻[g i | ℱ i] ω) M hr
     _ = ENNReal.ofReal r * ∑ j ∈ s, ∫⁻ ω in S, W j ω * g j ω ∂μ := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_finsetSum' _ fun j _ ↦
           (((hW j).mono (ℱ.le j) le_rfl).fun_mul (measurable_condLExp' _ _ _)).aemeasurable]
@@ -211,7 +180,7 @@ private theorem lintegral_sum_condLExp_rpow_le (s : Finset ι) (hg : ∀ i ∈ s
 /-- Passage from the integrated form to `Lᵖ` seminorms, including the exponent `∞`, at which the
 inequality only asserts that `F` vanishes almost everywhere when `G` does. -/
 private theorem eLpNorm_le_mul_eLpNorm_of_lintegral_rpow_le {F G : Ω → ℝ≥0∞}
-    (hF : AEMeasurable F μ) (hG : AEMeasurable G μ)
+    (hF : AEMeasurable F μ)
     (h : ∀ r : ℝ, 1 ≤ r → ∫⁻ ω, F ω ^ r ∂μ ≤ ENNReal.ofReal r ^ r * ∫⁻ ω, G ω ^ r ∂μ)
     (h0 : G =ᵐ[μ] 0 → F =ᵐ[μ] 0) {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm F p μ ≤ p * eLpNorm G p μ := by
@@ -224,26 +193,22 @@ private theorem eLpNorm_le_mul_eLpNorm_of_lintegral_rpow_le {F G : Ω → ℝ≥
     exact le_top
   have hr : 1 ≤ p.toReal := by
     simpa using ENNReal.toReal_mono hp_top hp
-  have hr0 : 0 < p.toReal := by linarith
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hF.aestronglyMeasurable,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hG.aestronglyMeasurable]
-  simp only [eNorm_eq_self]
-  calc (∫⁻ ω, F ω ^ p.toReal ∂μ) ^ (1 / p.toReal)
-      ≤ (ENNReal.ofReal p.toReal ^ p.toReal * ∫⁻ ω, G ω ^ p.toReal ∂μ) ^ (1 / p.toReal) :=
-        ENNReal.rpow_le_rpow (h _ hr) (by positivity)
-    _ = p * (∫⁻ ω, G ω ^ p.toReal ∂μ) ^ (1 / p.toReal) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
-          mul_one_div_cancel hr0.ne', ENNReal.rpow_one, ENNReal.ofReal_toReal hp_top]
+  have h' := eLpNorm_le_eLpNorm_of_lintegral_rpow_le (w := G) (ν := μ) ENNReal.toReal_nonneg hp_top
+    hF.aestronglyMeasurable
+    (by simpa [ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg] using h _ hr)
+  rwa [ENNReal.ofReal_toReal hp_top] at h'
 
 /-- **The dual Doob inequality.** For a finite family of nonnegative functions `gᵢ` and
 `1 ≤ p ≤ ∞`, the sum of the conditional expectations `E[gᵢ | ℱ i]` has `Lᵖ` seminorm at most `p`
-times that of `∑ᵢ gᵢ`. The measure need not be finite and the `gᵢ` need not be integrable. -/
+times that of `∑ᵢ gᵢ`. The measure need not be finite and the `gᵢ` need not be integrable. At
+`p = ∞` the factor `p` is infinite, so the bound only asserts that the left side vanishes when
+`∑ᵢ gᵢ` does. -/
 theorem eLpNorm_sum_condLExp_le {s : Finset ι} (hg : ∀ i ∈ s, AEMeasurable (g i) μ) {p : ℝ≥0∞}
     (hp : 1 ≤ p) :
     eLpNorm (fun ω ↦ ∑ i ∈ s, μ⁻[g i | ℱ i] ω) p μ ≤ p * eLpNorm (fun ω ↦ ∑ i ∈ s, g i ω) p μ := by
   refine eLpNorm_le_mul_eLpNorm_of_lintegral_rpow_le
     (Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' (ℱ i) μ (g i)).aemeasurable
-    (Finset.aemeasurable_fun_sum _ hg) (fun r hr ↦ lintegral_sum_condLExp_rpow_le s hg hr)
+    (fun r hr ↦ lintegral_sum_condLExp_rpow_le s hg hr)
     (fun hG ↦ ?_) hp
   -- If `∑ᵢ gᵢ` vanishes, so does every `gᵢ` and hence every conditional expectation.
   have hgi : ∀ i ∈ s, μ⁻[g i | ℱ i] =ᵐ[μ] 0 := fun i hi ↦
@@ -255,13 +220,14 @@ theorem eLpNorm_sum_condLExp_le {s : Finset ι} (hg : ∀ i ∈ s, AEMeasurable 
 
 /-- **The dual Doob inequality for countable families.** For a countable family of nonnegative
 functions `gᵢ` and `1 ≤ p ≤ ∞`, the sum of the conditional expectations `E[gᵢ | ℱ i]` has `Lᵖ`
-seminorm at most `p` times that of `∑ᵢ gᵢ`. -/
+seminorm at most `p` times that of `∑ᵢ gᵢ`. At `p = ∞` the factor `p` is infinite, so the bound
+only asserts that the left side vanishes when `∑ᵢ gᵢ` does. -/
 theorem eLpNorm_tsum_condLExp_le [Countable ι] (hg : ∀ i, AEMeasurable (g i) μ) {p : ℝ≥0∞}
     (hp : 1 ≤ p) :
     eLpNorm (fun ω ↦ ∑' i, μ⁻[g i | ℱ i] ω) p μ ≤ p * eLpNorm (fun ω ↦ ∑' i, g i ω) p μ := by
   refine eLpNorm_le_mul_eLpNorm_of_lintegral_rpow_le
     (Measurable.tsum fun i ↦ measurable_condLExp' (ℱ i) μ (g i)).aemeasurable
-    (AEMeasurable.tsum hg) (fun r hr ↦ ?_) (fun hG ↦ ?_) hp
+    (fun r hr ↦ ?_) (fun hG ↦ ?_) hp
   · -- Monotone convergence along the directed family of finite partial sums.
     have hr0 : 0 < r := by linarith
     simp_rw [tsum_eq_iSup_sum, ENNReal.iSup_rpow_of_pos hr0]
@@ -277,10 +243,23 @@ theorem eLpNorm_tsum_condLExp_le [Countable ι] (hg : ∀ i, AEMeasurable (g i) 
     filter_upwards [ae_all_iff.2 hgi] with ω hω
     simp [hω]
 
+/-- The `Lᵖ` seminorm of a finite sum of almost everywhere nonnegative real functions is that of the
+sum of their `ℝ≥0∞`-valued versions. -/
+private theorem eLpNorm_sum_eq_eLpNorm_sum_ofReal {κ : Type*} {s : Finset κ} {f : κ → Ω → ℝ}
+    (hf : ∀ i ∈ s, AEStronglyMeasurable (f i) μ) (hf0 : ∀ i ∈ s, 0 ≤ᵐ[μ] f i) (p : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ ∑ i ∈ s, f i ω) p μ =
+      eLpNorm (fun ω ↦ ∑ i ∈ s, ENNReal.ofReal (f i ω)) p μ := by
+  refine eLpNorm_congr_eNorm_ae (Finset.aestronglyMeasurable_fun_sum _ hf)
+    (Finset.aemeasurable_fun_sum _ fun i hi ↦
+      (hf i hi).aemeasurable.ennreal_ofReal).aestronglyMeasurable ?_
+  filter_upwards [(eventually_all_finset s).2 hf0] with ω hω
+  rw [Real.eNorm_of_nonneg (Finset.sum_nonneg hω), ENNReal.ofReal_sum_of_nonneg hω, eNorm_eq_self]
+
 /-- **The dual Doob inequality for relative conditional expectations.** If `hᵢ` is a relative
 conditional expectation of an almost everywhere nonnegative real function `fᵢ` with respect to
 `ℱ i` for each `i` in a finite set, and `1 ≤ p ≤ ∞`, then `‖∑ᵢ hᵢ‖ₚ ≤ p ‖∑ᵢ fᵢ‖ₚ`. No
-integrability of the `fᵢ` is assumed. -/
+integrability of the `fᵢ` is assumed. At `p = ∞` the factor `p` is infinite, so the bound only
+asserts that `∑ᵢ hᵢ` vanishes almost everywhere when `∑ᵢ fᵢ` does. -/
 theorem eLpNorm_sum_le_of_isRelativeCondExp {s : Finset ι} {f h : ι → Ω → ℝ}
     (hf : ∀ i ∈ s, AEStronglyMeasurable (f i) μ) (hf0 : ∀ i ∈ s, 0 ≤ᵐ[μ] f i)
     (hh : ∀ i ∈ s, IsRelativeCondExp (ℱ.le i) μ (f i) (h i)) {p : ℝ≥0∞} (hp : 1 ≤ p) :
@@ -301,23 +280,14 @@ theorem eLpNorm_sum_le_of_isRelativeCondExp {s : Finset ι} {f h : ι → Ω →
     (hh i hi).ofReal_ae_eq_condLExp (hσ i hi) (hf0 i hi)
   calc eLpNorm (fun ω ↦ ∑ i ∈ s, h i ω) p μ
       = eLpNorm (fun ω ↦ ∑ i ∈ s, μ⁻[fun ω ↦ ENNReal.ofReal (f i ω) | ℱ i] ω) p μ := by
-        refine eLpNorm_congr_eNorm_ae (Finset.aestronglyMeasurable_fun_sum _ fun i hi ↦
-          (hh i hi).aestronglyMeasurable.mono (ℱ.le i))
-          (Finset.measurable_sum _ fun i _ ↦ measurable_condLExp' _ _ _).aestronglyMeasurable ?_
-        filter_upwards [(eventually_all_finset s).2 hh0, (eventually_all_finset s).2 hcond]
-          with ω h0 hω
-        rw [Real.eNorm_of_nonneg (Finset.sum_nonneg h0), ENNReal.ofReal_sum_of_nonneg h0,
-          eNorm_eq_self]
+        rw [eLpNorm_sum_eq_eLpNorm_sum_ofReal
+          (fun i hi ↦ (hh i hi).aestronglyMeasurable.mono (ℱ.le i)) hh0]
+        refine eLpNorm_congr_ae ?_
+        filter_upwards [(eventually_all_finset s).2 hcond] with ω hω
         exact Finset.sum_congr rfl hω
     _ ≤ p * eLpNorm (fun ω ↦ ∑ i ∈ s, ENNReal.ofReal (f i ω)) p μ :=
         eLpNorm_sum_condLExp_le (fun i hi ↦ (hf i hi).aemeasurable.ennreal_ofReal) hp
     _ = p * eLpNorm (fun ω ↦ ∑ i ∈ s, f i ω) p μ := by
-        refine congrArg _ (eLpNorm_congr_eNorm_ae
-          (Finset.aemeasurable_fun_sum _ fun i hi ↦
-            (hf i hi).aemeasurable.ennreal_ofReal).aestronglyMeasurable
-          (Finset.aestronglyMeasurable_fun_sum _ hf) ?_)
-        filter_upwards [(eventually_all_finset s).2 hf0] with ω hω
-        rw [Real.eNorm_of_nonneg (Finset.sum_nonneg hω), ENNReal.ofReal_sum_of_nonneg hω,
-          eNorm_eq_self]
+        rw [eLpNorm_sum_eq_eLpNorm_sum_ofReal hf hf0]
 
 end TauCeti

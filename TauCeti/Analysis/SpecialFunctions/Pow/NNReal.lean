@@ -26,7 +26,8 @@ Sobolev–Poincaré inequalities.
 
 For `1 ≤ r`, the tangent-line inequality `v ^ r ≤ u ^ r + r v ^ (r - 1) (v - u)` holds for all
 `u, v` in `ℝ≥0∞`, with truncated subtraction; summed along partial sums it bounds the `r`-th power
-of a sum by its increments weighted with the slope at each partial sum.
+of a sum, truncated at any height `M`, by its increments weighted with the slope at each partial
+sum (`ENNReal.min_sum_rpow_le`).
 
 The product `x ^ y * x ^ z` is at most `x ^ (y + z)` for all real exponents `y` and `z`, with no
 hypothesis on `x`; this combines the powers of a function at two exponents when one of them may be
@@ -258,21 +259,57 @@ theorem rpow_le_rpow_add_ofReal_mul_rpow_sub_one_mul_tsub {r : ℝ} (hr : 1 ≤ 
   · rcases eq_or_ne u ∞ with rfl | hu
     · exact le_self_add
     have hslope : ENNReal.ofReal r * ∞ ^ (r - 1) ≠ 0 :=
-      mul_ne_zero (by simp; linarith) (by simp [rpow_eq_zero_iff]; linarith)
+      mul_ne_zero (ofReal_pos.2 (by linarith)).ne'
+        (rpow_pos_of_nonneg zero_lt_top (by linarith)).ne'
     rw [top_sub hu, mul_top hslope, add_top]
     exact le_top
   lift v to ℝ≥0 using hv
   lift u to ℝ≥0 using ne_top_of_le_ne_top coe_ne_top huv
-  have huv' : (u : ℝ) ≤ v := mod_cast coe_le_coe.1 huv
+  have huv' : u ≤ v := coe_le_coe.1 huv
+  have hr0 : (0 : ℝ) ≤ r := by linarith
   have h := Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow hr u.coe_nonneg v.coe_nonneg
-  have hslope : 0 ≤ r * (v : ℝ) ^ (r - 1) := by positivity
-  simp only [← ofReal_coe_nnreal]
-  rw [ofReal_rpow_of_nonneg v.coe_nonneg (by linarith),
-    ofReal_rpow_of_nonneg u.coe_nonneg (by linarith),
-    ofReal_rpow_of_nonneg v.coe_nonneg (by linarith), ← ofReal_sub _ u.coe_nonneg,
-    ← ofReal_mul (by linarith), ← ofReal_mul hslope,
-    ← ofReal_add (by positivity) (mul_nonneg hslope (by linarith))]
-  exact ofReal_le_ofReal (by nlinarith)
+  -- The inequality in `ℝ≥0`, checked in `ℝ`, then cast to `ℝ≥0∞`.
+  have key : v ^ r ≤ u ^ r + r.toNNReal * v ^ (r - 1) * (v - u) := by
+    rw [← NNReal.coe_le_coe]
+    push_cast [NNReal.coe_sub huv', Real.coe_toNNReal _ hr0]
+    nlinarith
+  simpa [ENNReal.ofReal, coe_sub, coe_rpow_of_nonneg _ hr0,
+    coe_rpow_of_nonneg _ (sub_nonneg.2 hr)] using coe_le_coe.2 key
+
+/-- Telescoping the power `x ↦ min x M ^ r` along the partial sums of a finite family indexed by a
+linear order bounds the truncated power of the total sum by the increments weighted with the slope
+at each partial sum: `min (∑ᵢ bᵢ) M ^ r ≤ r ∑ⱼ min (∑_{i ≤ j} bᵢ) M ^ (r - 1) bⱼ` for `1 ≤ r`.
+With `M = ∞` this is the untruncated estimate. -/
+theorem min_sum_rpow_le {ι : Type*} [LinearOrder ι] (s : Finset ι) (b : ι → ℝ≥0∞)
+    (M : ℝ≥0∞) {r : ℝ} (hr : 1 ≤ r) :
+    min (∑ i ∈ s, b i) M ^ r ≤
+      ENNReal.ofReal r * ∑ j ∈ s, min (∑ i ∈ s with i ≤ j, b i) M ^ (r - 1) * b j := by
+  classical
+  induction s using Finset.induction_on_max with
+  | empty => simp [ENNReal.zero_rpow_of_pos (by linarith : (0 : ℝ) < r)]
+  | insert a s ha ih =>
+    have has : a ∉ s := fun h ↦ lt_irrefl a (ha a h)
+    -- The partial sums of the earlier indices do not see the new, largest index `a`.
+    have hfilter : ∀ j ∈ s, ∑ i ∈ insert a s with i ≤ j, b i = ∑ i ∈ s with i ≤ j, b i :=
+      fun j hj ↦ by simp [Finset.filter_insert, not_le.2 (ha j hj)]
+    have hfull : ∑ i ∈ insert a s with i ≤ a, b i = b a + ∑ i ∈ s, b i := by
+      rw [Finset.filter_true_of_mem fun i hi ↦ ?_, Finset.sum_insert has]
+      rcases Finset.mem_insert.1 hi with rfl | hi
+      exacts [le_rfl, (ha i hi).le]
+    have hinc : min (b a + ∑ i ∈ s, b i) M - min (∑ i ∈ s, b i) M ≤ b a := by
+      rw [tsub_le_iff_left, ← min_add_add_right]
+      exact min_le_min (add_comm _ _).le le_self_add
+    have hsum : ∑ j ∈ s, min (∑ i ∈ insert a s with i ≤ j, b i) M ^ (r - 1) * b j =
+        ∑ j ∈ s, min (∑ i ∈ s with i ≤ j, b i) M ^ (r - 1) * b j :=
+      Finset.sum_congr rfl fun j hj ↦ by rw [hfilter j hj]
+    rw [Finset.sum_insert has, Finset.sum_insert has, hfull, hsum, mul_add]
+    calc min (b a + ∑ i ∈ s, b i) M ^ r
+        ≤ min (∑ i ∈ s, b i) M ^ r + ENNReal.ofReal r * min (b a + ∑ i ∈ s, b i) M ^ (r - 1) *
+            (min (b a + ∑ i ∈ s, b i) M - min (∑ i ∈ s, b i) M) :=
+          rpow_le_rpow_add_ofReal_mul_rpow_sub_one_mul_tsub hr _ _
+      _ ≤ _ := by
+          rw [add_comm, ← mul_assoc]
+          gcongr
 
 /-- If `m ≤ K * m ^ p` for a finite `m` and an exponent `p < 1`, then `m ^ (1 - p) ≤ K`: the
 factor `m ^ p` cancels. -/
