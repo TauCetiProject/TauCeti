@@ -117,7 +117,7 @@ theorem mem_closedAdeleBox {r : ℝ≥0} {a : 𝔸[K]} :
 variable {K} in
 /-- The open box of radius `r` lies in the closed box of radius `r`. -/
 theorem adeleBox_subset_closedAdeleBox (r : ℝ≥0) : adeleBox K r ⊆ closedAdeleBox K r :=
-  fun _ ha ↦ ⟨fun w ↦ ((mem_adeleBox.1 ha).1 w).le, (mem_adeleBox.1 ha).2⟩
+  fun _ ha ↦ mem_closedAdeleBox.2 ⟨fun w ↦ ((mem_adeleBox.1 ha).1 w).le, (mem_adeleBox.1 ha).2⟩
 
 /-- The closed box of radius `r` of adeles is compact. -/
 theorem isCompact_closedAdeleBox (r : ℝ≥0) : IsCompact (closedAdeleBox K r) := by
