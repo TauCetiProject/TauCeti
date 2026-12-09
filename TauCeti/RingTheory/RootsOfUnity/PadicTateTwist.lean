@@ -153,6 +153,25 @@ theorem coe_tateModuleProj_succ_pow (x : PadicTateTwist p K) (n : ℕ) :
 theorem ext {x y : PadicTateTwist p K} (h : ∀ n, proj n x = proj n y) : x = y :=
   TateModule.ext fun n ↦ (levelAddEquivRootsOfUnity n).injective (h n)
 
+/-- A point of the `n`-th level of `ℤ_p(1)` is determined by its value in `K`. -/
+theorem tateModuleLevel_ext {n : ℕ} {a b : TateModuleLevel p (Additive Kˣ) n}
+    (h : ((a : Additive Kˣ).toMul : K) = ((b : Additive Kˣ).toMul : K)) : a = b :=
+  Subtype.ext <| Additive.toMul.injective <| Units.ext h
+
+/-- A point of `ℤ_p(1)` is determined by the values in `K` of its components. -/
+theorem ext_coe_tateModuleProj {x y : PadicTateTwist p K}
+    (h : ∀ n, ((TateModule.proj n x : Additive Kˣ).toMul : K) =
+      ((TateModule.proj n y : Additive Kˣ).toMul : K)) : x = y :=
+  TateModule.ext fun n ↦ tateModuleLevel_ext (h n)
+
+/-- The `n`-th component of `c • x` is the `n`-th component of `x` raised to the residue of `c`
+modulo `p ^ n`. -/
+theorem coe_tateModuleProj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist p K) (n : ℕ) :
+    ((TateModule.proj n (c • x) : Additive Kˣ).toMul : K) =
+      ((TateModule.proj n x : Additive Kˣ).toMul : K) ^ (c.toZModPow n).val := by
+  have : NeZero p := ⟨Fact.out (p := p.Prime) |>.ne_zero⟩
+  rw [TateModule.proj_smul, TateModule.coe_zmod_smul, toMul_nsmul, Units.val_pow_eq_pow_val]
+
 end Basic
 
 section Compact

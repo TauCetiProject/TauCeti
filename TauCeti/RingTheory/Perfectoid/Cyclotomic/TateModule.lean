@@ -71,19 +71,6 @@ theorem mem_tateSubgroup {u : (PreTilt A p)ˣ} :
 
 variable {A p}
 
-omit hp [Fact ¬IsUnit (p : A)] [IsAdicComplete (span {(p : A)}) A] in
-/-- An element of a level of the Tate module of `A` is determined by its value in `A`. -/
-private theorem tateModuleLevel_ext {n : ℕ} {a b : TateModuleLevel p (Additive Aˣ) n}
-    (h : ((a : Additive Aˣ).toMul : A) = ((b : Additive Aˣ).toMul : A)) : a = b :=
-  Subtype.ext <| Additive.toMul.injective <| Units.ext h
-
-omit hp [Fact ¬IsUnit (p : A)] [IsAdicComplete (span {(p : A)}) A] in
-/-- An element of the Tate module of `A` is determined by its levels in `A`. -/
-private theorem tateModule_ext_val {y z : TateModule p (Additive Aˣ)}
-    (h : ∀ n, ((TateModule.proj n y : Additive Aˣ).toMul : A) =
-      ((TateModule.proj n z : Additive Aˣ).toMul : A)) : y = z :=
-  TateModule.ext fun n ↦ tateModuleLevel_ext (h n)
-
 /-- The `n`-th level of a tilt unit untilting to one: the untilt of its `p ^ n`-th root, a
 `p ^ n`-th root of unity in `A`. -/
 private def toTateModuleLevel (n : ℕ) :
@@ -93,7 +80,7 @@ private def toTateModuleLevel (n : ℕ) :
       (by rw [untilt_iterate_frobeniusEquiv_symm_pow, mem_tateSubgroup.mp x.toMul.property])
       (pow_ne_zero n hp.out.ne_zero)), by
         rw [AddSubgroup.torsionBy.nsmul_iff, ← ofMul_pow, Units.pow_ofPowEqOne, ofMul_one]⟩)
-    fun x y ↦ tateModuleLevel_ext <| by
+    fun x y ↦ PadicTateTwist.tateModuleLevel_ext <| by
       simp only [toMul_add, toMul_ofMul, AddSubgroup.coe_add, Units.val_mul,
         Units.val_ofPowEqOne, Subgroup.coe_mul, iterate_map_mul, map_mul]
 
@@ -104,10 +91,11 @@ private theorem val_toTateModuleLevel (n : ℕ) (x : Additive (tateSubgroup A p)
 
 /-- The levels of a tilt unit untilting to one, as an element of the Tate module of `A`. -/
 private def toTateModule : Additive (tateSubgroup A p) →+ TateModule p (Additive Aˣ) :=
-  TateModule.lift toTateModuleLevel fun n ↦ AddMonoidHom.ext fun x ↦ tateModuleLevel_ext <| by
-    simp only [AddMonoidHom.comp_apply, tateModuleTransition_apply, toMul_nsmul,
-      Units.val_pow_eq_pow_val, val_toTateModuleLevel]
-    exact untilt_iterate_frobeniusEquiv_symm_succ_pow _ n
+  TateModule.lift toTateModuleLevel fun n ↦ AddMonoidHom.ext fun x ↦
+    PadicTateTwist.tateModuleLevel_ext <| by
+      simp only [AddMonoidHom.comp_apply, tateModuleTransition_apply, toMul_nsmul,
+        Units.val_pow_eq_pow_val, val_toTateModuleLevel]
+      exact untilt_iterate_frobeniusEquiv_symm_succ_pow _ n
 
 private theorem val_proj_toTateModule (x : Additive (tateSubgroup A p)) (n : ℕ) :
     ((TateModule.proj n (toTateModule x) : Additive Aˣ).toMul : A) =
@@ -142,7 +130,7 @@ def tateModuleEquiv : Additive (tateSubgroup A p) ≃+ TateModule p (Additive A�
   .mk' ⟨toTateModule, ofTateModule,
     fun x ↦ Additive.toMul.injective <| Subtype.ext <| Units.ext <|
       ext_untilt_iterate fun n ↦ by rw [untilt_iterate_ofTateModule, val_proj_toTateModule],
-    fun y ↦ tateModule_ext_val fun n ↦ by
+    fun y ↦ PadicTateTwist.ext_coe_tateModuleProj fun n ↦ by
       rw [val_proj_toTateModule, untilt_iterate_ofTateModule]⟩
     (map_add toTateModule)
 
@@ -162,15 +150,6 @@ theorem untilt_iterate_tateModuleEquiv_symm (y : TateModule p (Additive Aˣ)) (n
       ((TateModule.proj n y : Additive Aˣ).toMul : A) := by
   rw [← val_proj_tateModuleEquiv, AddEquiv.apply_symm_apply]
 
-omit [Fact ¬IsUnit (p : A)] [IsAdicComplete (span {(p : A)}) A] in
-/-- The `n`-th level of `c • y` is the `n`-th level of `y` raised to the residue of `c` modulo
-`p ^ n`. -/
-private theorem val_proj_smul (c : ℤ_[p]) (y : TateModule p (Additive Aˣ)) (n : ℕ) :
-    ((TateModule.proj n (c • y) : Additive Aˣ).toMul : A) =
-      ((TateModule.proj n y : Additive Aˣ).toMul : A) ^ (c.toZModPow n).val := by
-  have : NeZero p := ⟨hp.out.ne_zero⟩
-  rw [TateModule.proj_smul, TateModule.coe_zmod_smul, toMul_nsmul, Units.val_pow_eq_pow_val]
-
 /-- `y = c • x` exactly when every level of the tilt element corresponding to `y` is the
 corresponding level for `x` raised to the residue of `c` modulo `p ^ n`. -/
 theorem eq_smul_iff_untilt_iterate {x y : TateModule p (Additive Aˣ)} {c : ℤ_[p]} :
@@ -178,8 +157,8 @@ theorem eq_smul_iff_untilt_iterate {x y : TateModule p (Additive Aˣ)} {c : ℤ_
       ((tateModuleEquiv A p).symm y).toMul.val.val).untilt =
       (((frobeniusEquiv (PreTilt A p) p).symm^[n])
         ((tateModuleEquiv A p).symm x).toMul.val.val).untilt ^ (c.toZModPow n).val := by
-  simp only [untilt_iterate_tateModuleEquiv_symm, ← val_proj_smul]
-  exact ⟨by rintro rfl n; rfl, tateModule_ext_val⟩
+  simp only [untilt_iterate_tateModuleEquiv_symm, ← PadicTateTwist.coe_tateModuleProj_smul]
+  exact ⟨by rintro rfl n; rfl, PadicTateTwist.ext_coe_tateModuleProj⟩
 
 section PrimitiveRootSystem
 
@@ -254,8 +233,8 @@ theorem padicIntEquivTateModule_one [IsDomain A] :
 theorem val_proj_padicIntEquivTateModule [IsDomain A] (c : ℤ_[p]) (n : ℕ) :
     ((TateModule.proj n (padicIntEquivTateModule hε c) : Additive Aˣ).toMul : A) =
       (((frobeniusEquiv (PreTilt A p) p).symm^[n]) ε).untilt ^ (c.toZModPow n).val := by
-  rw [padicIntEquivTateModule_apply, val_proj_smul, val_proj_tateModuleEquiv,
-    hε.val_toTateSubgroup]
+  rw [padicIntEquivTateModule_apply, PadicTateTwist.coe_tateModuleProj_smul,
+    val_proj_tateModuleEquiv, hε.val_toTateSubgroup]
 
 end PrimitiveRootSystem
 
