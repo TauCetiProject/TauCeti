@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 public import TauCeti.RingTheory.Polynomial.Gauss.Valuation.Basic
 import Mathlib.Algebra.Polynomial.BigOperators
-import TauCeti.Algebra.Polynomial.BigOperators
 
 /-!
 # Euler factor congruences on a cyclotomic line
@@ -19,12 +18,13 @@ A norm relation evaluated at finite-order characters along a line has factors of
 roots of unity. This gives a polynomial congruence over the original coefficient ring,
 to which Gauss valuation estimates can be applied.
 
-This is the congruence step of `New.Selmer.StickelbergerSystem.exists_congruence_lineChar_element`
-in `New/Congruences/Selmer/StickelbergerLine.lean` of grh-lean
-(https://github.com/lsernau/grh-lean, at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC). Adapted from
-[Tau Ceti PR #51607](https://github.com/TauCetiProject/TauCeti/pull/51607) by @sqrt-of-2, at
-commit `9173d61ce6ddaa47194a1bc771acc526b96d65d1`.
+The cleared factors, their Gauss bound and the congruence generalize
+`exists_polynomial_one_sub_mul_one_sub_inv`, `exists_polynomial_eulerFactor` and the congruence
+step of `New.Selmer.StickelbergerSystem.exists_congruence_lineChar_element` in
+`New/Congruences/Selmer/StickelbergerLine.lean` of grh-lean (https://github.com/lsernau/grh-lean,
+at commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+Adapted from [Tau Ceti PR #51607](https://github.com/TauCetiProject/TauCeti/pull/51607) by
+@sqrt-of-2, at commit `9173d61ce6ddaa47194a1bc771acc526b96d65d1`.
 -/
 
 public section
@@ -39,6 +39,9 @@ values. The algebraic construction does not require that relation. -/
 noncomputable def clearedEulerProduct {R ι : Type*} [CommRing R]
     (s : Finset ι) (a b : ι → R) : R[X] :=
   ∏ i ∈ s, (1 - C (a i) * (1 + X)) * ((1 + X) - C (b i))
+
+theorem clearedEulerProduct_def {R ι : Type*} [CommRing R] (s : Finset ι) (a b : ι → R) :
+    clearedEulerProduct s a b = ∏ i ∈ s, (1 - C (a i) * (1 + X)) * ((1 + X) - C (b i)) := (rfl)
 
 @[simp]
 theorem clearedEulerProduct_empty {R ι : Type*} [CommRing R] (a b : ι → R) :
@@ -59,28 +62,26 @@ theorem eval₂_sub_one_clearedEulerProduct {R K ι : Type*} [CommRing R] [Field
     (f : R →+* K) (s : Finset ι) (a b : ι → R) {z : K} (hz : z ≠ 0) :
     (clearedEulerProduct s a b).eval₂ f (z - 1) =
       z ^ s.card * ∏ i ∈ s, (1 - f (a i) * z) * (1 - f (b i) / z) := by
-  rw [clearedEulerProduct, eval₂_finsetProd, ← Finset.prod_const, ← Finset.prod_mul_distrib]
+  rw [clearedEulerProduct_def, eval₂_finsetProd, ← Finset.prod_const, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   simp only [eval₂_mul, eval₂_sub, eval₂_add, eval₂_one, eval₂_C, eval₂_X, add_sub_cancel]
   field_simp
 
 private theorem natDegree_eulerPair_factors_le {R : Type*} [CommRing R] (a b : R) :
     ((1 : R[X]) - C a * (1 + X)).natDegree ≤ 1 ∧ ((1 + X : R[X]) - C b).natDegree ≤ 1 := by
-  have hX : (1 + X : R[X]).natDegree ≤ 1 := by
-    simpa only [add_comm (1 : R[X]), C_1] using
-      ((natDegree_add_C (p := (X : R[X])) (a := 1)).trans_le natDegree_X_le)
+  have hX : (1 + X : R[X]).natDegree ≤ 1 := by simpa only [natDegree_one_add] using natDegree_X_le
   exact ⟨(natDegree_sub_le _ _).trans (max_le (by simp) ((natDegree_C_mul_le _ _).trans hX)),
     by simpa only [natDegree_sub_C] using hX⟩
 
 private theorem natDegree_eulerPair_le {R : Type*} [CommRing R] (a b : R) :
     ((1 - C a * (1 + X)) * ((1 + X) - C b) : R[X]).natDegree ≤ 2 :=
-  natDegree_mul_le.trans (add_le_add (natDegree_eulerPair_factors_le a b).1
-    (natDegree_eulerPair_factors_le a b).2)
+  natDegree_mul_le_of_le (natDegree_eulerPair_factors_le a b).1
+    (natDegree_eulerPair_factors_le a b).2
 
 /-- The cleared product has degree at most `2 * s.card`. -/
 theorem natDegree_clearedEulerProduct_le {R ι : Type*} [CommRing R]
     (s : Finset ι) (a b : ι → R) : (clearedEulerProduct s a b).natDegree ≤ 2 * s.card := by
-  rw [clearedEulerProduct]
+  rw [clearedEulerProduct_def]
   refine (natDegree_prod_le s _).trans ?_
   simpa [mul_comm] using Finset.sum_le_sum fun i (_ : i ∈ s) ↦ natDegree_eulerPair_le (a i) (b i)
 
@@ -88,30 +89,27 @@ theorem natDegree_clearedEulerProduct_le {R ι : Type*} [CommRing R]
 negatives of `a i`. This formula still holds when some `a i` vanishes. -/
 theorem coeff_two_mul_card_clearedEulerProduct {R ι : Type*} [CommRing R] (s : Finset ι)
     (a b : ι → R) : (clearedEulerProduct s a b).coeff (2 * s.card) = ∏ i ∈ s, -a i := by
-  have hcoeff (i : ι) :
-      ((1 - C (a i) * (1 + X)) * ((1 + X) - C (b i)) : R[X]).coeff 2 = -a i := by
-    rw [coeff_mul_add_eq_of_natDegree_le (natDegree_eulerPair_factors_le (a i) (b i)).1
-      (natDegree_eulerPair_factors_le (a i) (b i)).2]
-    simp [coeff_one, coeff_C_mul, coeff_X]
-  rw [clearedEulerProduct, ← show ∑ _ ∈ s, (2 : ℕ) = 2 * s.card by simp [Nat.mul_comm],
-    coeff_prod_sum_eq_of_natDegree_le s _ (fun _ ↦ 2)
-    fun i _ ↦ natDegree_eulerPair_le _ _]
-  exact Finset.prod_congr rfl fun i _ ↦ hcoeff i
+  rw [clearedEulerProduct_def, mul_comm,
+    coeff_prod_of_natDegree_le s _ 2 fun i _ ↦ natDegree_eulerPair_le _ _]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [coeff_mul_add_eq_of_natDegree_le (natDegree_eulerPair_factors_le (a i) (b i)).1
+    (natDegree_eulerPair_factors_le (a i) (b i)).2]
+  simp [coeff_one, coeff_C_mul, coeff_X]
 
-/-- If the `a i` are valuation units, the Gauss valuation of the cleared product at radius
+/-- If `1 ≤ v (a i)` for all `i`, the Gauss valuation of the cleared product at radius
 `r` is at least `r ^ (2 * s.card)`, regardless of the constant terms. -/
 theorem pow_le_gaussValuation_clearedEulerProduct {R ι Γ₀ : Type*} [CommRing R]
     [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) (r : Γ₀)
-    (s : Finset ι) (a b : ι → R) (ha : ∀ i ∈ s, v (a i) = 1) :
+    (s : Finset ι) (a b : ι → R) (ha : ∀ i ∈ s, 1 ≤ v (a i)) :
     r ^ (2 * s.card) ≤ (clearedEulerProduct s a b).gaussValuation v r := by
-  simpa only [coeff_two_mul_card_clearedEulerProduct, map_prod, Valuation.map_neg,
-    Finset.prod_eq_one ha, one_mul] using
-    le_gaussValuation v r (clearedEulerProduct s a b) (2 * s.card)
+  have h := le_gaussValuation v r (clearedEulerProduct s a b) (2 * s.card)
+  simp only [coeff_two_mul_card_clearedEulerProduct, map_prod, Valuation.map_neg] at h
+  exact (le_mul_of_one_le_left' (Finset.one_le_prod ha)).trans h
 
 /-- The Euler-factor norm relation at all `n`th roots of unity is equivalent to a congruence
 of polynomials modulo `(1 + X)^n - 1`. The power of `1 + X` in the congruence represents the
 inverse of the denominators that were cleared, and needs no inverse in the coefficient ring. -/
-theorem one_add_X_pow_sub_one_dvd_sub_clearedEulerProduct_iff
+theorem one_add_X_pow_sub_one_dvd_sub_mul_mul_clearedEulerProduct_iff
     {R K ι : Type*} [CommRing R] [Field K] (f : R →+* K) (hf : Function.Injective f)
     {n : ℕ} (hn : 0 < n) {ζ : K} (hζ : IsPrimitiveRoot ζ n)
     (P P₀ : R[X]) (s : Finset ι) (a b : ι → R) :
@@ -122,12 +120,11 @@ theorem one_add_X_pow_sub_one_dvd_sub_clearedEulerProduct_iff
   refine forall_congr' fun z ↦ imp_congr_right fun hz ↦ ?_
   have hz₀ : z ≠ 0 := fun h ↦ by simp [h, hn.ne'] at hz
   have hpow : z ^ ((n - 1) * s.card) * z ^ s.card = 1 := by
-    rw [← pow_add, ← Nat.succ_mul, show (n - 1).succ = n by omega, pow_mul, hz, one_pow]
+    rw [pow_mul, ← mul_pow, pow_sub_one_mul hn.ne', hz, one_pow]
   simp only [eval₂_sub, eval₂_mul, eval₂_pow, eval₂_add, eval₂_one, eval₂_X,
     add_comm (1 : K) (z - 1), sub_add_cancel, eval₂_sub_one_clearedEulerProduct f s a b hz₀,
     sub_eq_zero]
   -- The cleared powers of `z` cancel, as `z ^ n = 1`.
-  rw [show ∀ Q E : K, z ^ ((n - 1) * s.card) * (Q * (z ^ s.card * E)) = Q * E from
-    fun Q E ↦ by linear_combination Q * E * hpow]
+  rw [mul_left_comm _ (z ^ s.card), ← mul_assoc, hpow, one_mul]
 
 end TauCeti.Stickelberger

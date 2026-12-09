@@ -11,9 +11,11 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 # Testing polynomial divisibility by roots of unity
 
 If a domain contains a primitive `n`th root, evaluation at its `n`th roots of unity detects
-polynomial divisibility by `X ^ n - 1`. The tested polynomial can have coefficients in a
-smaller ring: monicity lets the divisibility descend along an injective coefficient map.
-
+polynomial divisibility by `X ^ n - 1`, even for coefficients in a smaller ring (monicity lets
+the divisibility descend along an injective coefficient map). The shifted test generalizes
+`New.Selmer.one_add_X_pow_sub_one_dvd` in `New/Congruences/Selmer/StickelbergerLine.lean` of
+grh-lean (https://github.com/lsernau/grh-lean, at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 Adapted from [Tau Ceti PR #51607](https://github.com/TauCetiProject/TauCeti/pull/51607) by
 @sqrt-of-2, at commit `9173d61ce6ddaa47194a1bc771acc526b96d65d1`.
 -/
