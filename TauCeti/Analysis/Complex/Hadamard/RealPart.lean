@@ -304,13 +304,6 @@ theorem OrderLE.re_logDeriv_eq_tsum_of_reflect (h : OrderLE f 1) (hf : Different
     h.re_logDeriv_zero_eq_neg_tsum_of_reflect hf hf0 hdiv hlog hre]
   ring
 
-/-- The weighted summand `m_ρ Re (1 / (s - ρ))` at a zero `ρ` with `Re ρ < Re s` is positive. -/
-theorem divisor_mul_re_one_div_sub_pos {s ρ : ℂ} (hρ : 0 < MeromorphicOn.divisor f Set.univ ρ)
-    (hre : ρ.re < s.re) :
-    0 < ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℝ) * (1 / (s - ρ)).re := by
-  refine mul_pos (Nat.cast_pos.mpr (Int.pos_iff_toNat_pos.mp hρ)) ?_
-  rwa [one_div, Complex.inv_re_pos, sub_re, sub_pos]
-
 /-- Under the hypotheses of `TauCeti.OrderLE.re_logDeriv_eq_tsum_of_reflect`, if every zero
 satisfies `Re ρ ≤ Re s` and `f s ≠ 0`, then `0 ≤ Re (logDeriv f s)`. -/
 theorem OrderLE.re_logDeriv_nonneg_of_reflect (h : OrderLE f 1) (hf : Differentiable ℂ f)

@@ -234,7 +234,7 @@ theorem divisor_dirichletData_entireCompletion_mul_re_one_div_sub_pos {s ρ : �
     (hρ : 0 < MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ) :
     0 < ((MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ).toNat : ℝ) *
       (1 / (s - ρ)).re :=
-  divisor_mul_re_one_div_sub_pos hρ
+  divisor_toNat_mul_re_one_div_sub_pos hρ
     ((re_mem_Ioo_of_divisor_dirichletData_entireCompletion_pos χ hχ hρ).2.trans_le hs)
 
 /-- **Positivity of the sum over zeros.** For `1 ≤ Re s`, `0 ≤ ∑_ρ m_ρ Re (1 / (s - ρ))`, an

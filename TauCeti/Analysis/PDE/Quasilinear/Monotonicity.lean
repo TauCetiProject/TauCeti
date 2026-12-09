@@ -298,14 +298,6 @@ private theorem energyFormH1_sub_le_opNorm_mul_norm {u v w : W1p mu Omega 2}
     _ ≤ ‖ℓ - ℓ'‖ * ‖W‖ := (ℓ - ℓ').le_opNorm W
     _ = ‖ℓ - ℓ'‖ * ‖w‖ := by rw [hW]
 
-/-- The arithmetic of the Lipschitz estimate: if `c > 0`, `Q, D, N ≥ 0`, `c G² ≤ D N` and
-`N² ≤ Q G²`, then `N ≤ Q D / c`. -/
-private theorem le_div_of_mul_sq_le {c G D N Q : ℝ} (hc : 0 < c) (hQ : 0 ≤ Q) (hD : 0 ≤ D)
-    (hN : 0 ≤ N) (hmono : c * G ^ 2 ≤ D * N) (hnorm : N ^ 2 ≤ Q * G ^ 2) : N ≤ Q * D / c :=
-  -- `c N² ≤ c Q G² ≤ Q D N`.
-  le_div_of_mul_sq_le_mul hc (mul_nonneg hQ hD) hN <| by
-    nlinarith [mul_le_mul_of_nonneg_left hnorm hc.le, mul_le_mul_of_nonneg_left hmono hQ]
-
 /-- **Lipschitz dependence on the forcing and the boundary values for quasilinear equations.**
 Let `A(x, s)` be uniformly elliptic with constants `λ, Λ` on `Ω` for every `s` and Lipschitz in
 `s` with constant `L ≥ 0`, uniformly in `x ∈ Ω`, and let `Ω` carry the Poincaré inequality

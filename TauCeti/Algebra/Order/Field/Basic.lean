@@ -147,6 +147,8 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
   `0 ≤ a + k * b ≤ c`.
 * `TauCeti.le_div_of_mul_sq_le_mul`: `x ≤ F / C` from `C x² ≤ F x` for `0 < C`, `0 ≤ F` and
   `0 ≤ x`, the last step of an energy estimate.
+* `TauCeti.le_div_of_mul_sq_le`: `N ≤ Q * D / c` from `c G² ≤ D N` and `N² ≤ Q G²` for `0 < c` and
+  `0 ≤ Q, D, N`, the arithmetic of a Lipschitz estimate.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 -/
 
@@ -652,6 +654,15 @@ theorem le_div_of_mul_sq_le_mul {K : Type*} [Field K] [LinearOrder K] [IsStrictO
   · positivity
   · rw [le_div_iff₀ hC]
     nlinarith
+
+/-- The arithmetic of a Lipschitz estimate: if `c > 0`, `Q, D, N ≥ 0`, `c G² ≤ D N` and
+`N² ≤ Q G²`, then `N ≤ Q D / c`. -/
+theorem le_div_of_mul_sq_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {c G D N Q : K} (hc : 0 < c) (hQ : 0 ≤ Q) (hD : 0 ≤ D) (hN : 0 ≤ N)
+    (hmono : c * G ^ 2 ≤ D * N) (hnorm : N ^ 2 ≤ Q * G ^ 2) : N ≤ Q * D / c :=
+  -- `c N² ≤ c Q G² ≤ Q D N`.
+  le_div_of_mul_sq_le_mul hc (mul_nonneg hQ hD) hN <| by
+    nlinarith [mul_le_mul_of_nonneg_left hnorm hc.le, mul_le_mul_of_nonneg_left hmono hQ]
 
 /-- The truncation `w / (1 + ε w)` of `w ≥ 0`, `ε ≥ 0`, is nonnegative. -/
 theorem div_one_add_mul_nonneg {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
