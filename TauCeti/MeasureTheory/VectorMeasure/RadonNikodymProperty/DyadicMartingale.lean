@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
-import Mathlib.MeasureTheory.Function.UniformIntegrable
+import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.L1Operator
 import TauCeti.Probability.Martingale.Convergence
 
@@ -238,20 +238,14 @@ theorem integrable_and_eq_withDensityᵥ_of_tendstoInMeasure_dyadicMartingale [C
   -- `g` in `L¹`.
   have hmeas (n : ℕ) : AEStronglyMeasurable (m.dyadicMartingale n) volume :=
     (m.integrable_dyadicMartingale n).aestronglyMeasurable
-  have hunif : UnifIntegrable m.dyadicMartingale 1 volume := by
-    refine unifIntegrable_of le_rfl ENNReal.one_ne_top hmeas fun ε _ => ⟨C + 1, fun n => ?_⟩
-    have hempty : {x | C + 1 ≤ ‖m.dyadicMartingale n x‖₊} = ∅ :=
-      Set.eq_empty_of_forall_notMem fun x hx => by
-        have hx' : (C : ℝ) + 1 ≤ ‖m.dyadicMartingale n x‖ := by exact_mod_cast hx
-        linarith [m.norm_dyadicMartingale_le hm n x]
-    simp [hempty]
-  have hbdd : ⨆ n, eLpNorm (m.dyadicMartingale n) 1 volume < ∞ :=
-    (iSup_le fun n => eLpNorm_le_of_ae_bound (hmeas n)
-      (ae_of_all _ (m.norm_dyadicMartingale_le hm n))).trans_lt (by simp)
-  have hg : Integrable g := UniformIntegrable.integrable_of_tendstoInMeasure ⟨hunif, hbdd⟩ h
+  have hUI : UniformIntegrable m.dyadicMartingale 1 volume :=
+    (memLp_const (C : ℝ)).uniformIntegrable_of_eNorm_le le_rfl ENNReal.one_ne_top hmeas
+      fun n => ae_of_all _ fun x => eNorm_le_iff_norm_le.2 <| by
+        simpa using m.norm_dyadicMartingale_le hm n x
+  have hg : Integrable g := hUI.integrable_of_tendstoInMeasure h
   exact m.integrable_and_eq_withDensityᵥ_of_tendsto_eLpNorm_dyadicMartingale
     (tendsto_Lp_finite_of_tendstoInMeasure le_rfl ENNReal.one_ne_top hmeas
-      (memLp_one_iff_integrable.2 hg) hunif h)
+      (memLp_one_iff_integrable.2 hg) hUI.unifIntegrable h)
 
 /-- **Densities of vector measures on the unit interval.** A vector measure `m` on `I` has an
 integrable density if and only if its dyadic martingale converges in `L¹`; the limit is then a
