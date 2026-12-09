@@ -31,6 +31,9 @@ vector of means.
 
 ## Main results
 
+* `TauCeti.affineMSE_smul_measure`, `TauCeti.isBestAffinePredictor_smul_measure_iff`: scaling
+  the measure scales the mean squared error and, for a positive finite factor, preserves the
+  best affine predictors.
 * `TauCeti.affineMSE_eq`: `E(Z(x₀) − c − wᵀ𝐙)² = (m(x₀) − c − wᵀ𝐦)² + k₀ − 2wᵀ𝐤 + wᵀ𝐊w`.
 * `TauCeti.exists_obsCov_mulVec_eq_crossCov`: `𝐤` lies in the column space of `𝐊`, whatever
   the rank of `𝐊`.
@@ -121,6 +124,11 @@ theorem affineMSE_def (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ)
     affineMSE P Y ψ c w = ∫ ω, (ψ ω - c - ∑ i, w i * Y i ω) ^ 2 ∂P :=
   (rfl)
 
+/-- Scaling the measure by `r` scales the mean squared error by `r` (by `0` for `r = ∞`). -/
+theorem affineMSE_smul_measure (r : ENNReal) (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) (c : ℝ)
+    (w : ι → ℝ) : affineMSE (r • P) Y ψ c w = r.toReal * affineMSE P Y ψ c w := by
+  rw [affineMSE_def, affineMSE_def, integral_smul_measure, smul_eq_mul]
+
 /-- `c + ∑ wᵢ Yᵢ` is a **best affine predictor** of `ψ`: its mean squared error is least among
 all affine predictors `c' + ∑ w'ᵢ Yᵢ`. -/
 def IsBestAffinePredictor (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) (c : ℝ) (w : ι → ℝ) :
@@ -131,6 +139,15 @@ theorem isBestAffinePredictor_iff_forall_le {P : Measure Ω} {Y : ι → Ω → 
     {c : ℝ} {w : ι → ℝ} :
     IsBestAffinePredictor P Y ψ c w ↔ ∀ c' w', affineMSE P Y ψ c w ≤ affineMSE P Y ψ c' w' :=
   Iff.rfl
+
+/-- Best affine predictors do not change when the measure is scaled by a positive finite
+constant. -/
+theorem isBestAffinePredictor_smul_measure_iff {P : Measure Ω} {r : ENNReal} (hr : r ≠ 0)
+    (hr' : r ≠ ⊤)
+    {Y : ι → Ω → ℝ} {ψ : Ω → ℝ} {c : ℝ} {w : ι → ℝ} :
+    IsBestAffinePredictor (r • P) Y ψ c w ↔ IsBestAffinePredictor P Y ψ c w := by
+  simp only [isBestAffinePredictor_iff_forall_le, affineMSE_smul_measure]
+  exact forall₂_congr fun c' w' ↦ mul_le_mul_iff_right₀ (ENNReal.toReal_pos hr hr')
 
 /-- A chosen best affine predictor of `ψ` from `Y`, as intercept and weights. It is best for
 square-integrable `Y` and `ψ` by `isBestAffinePredictor_bestAffineWeights`; the choice is

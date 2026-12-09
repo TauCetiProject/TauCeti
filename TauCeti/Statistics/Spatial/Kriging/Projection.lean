@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.Probability.Moments.Covariance
 public import TauCeti.Statistics.Spatial.Kriging.Simple
 
 /-!
@@ -22,20 +22,14 @@ centred observations.
 
 ## Main results
 
-* `TauCeti.inner_toLp_sub_integral`: the `L²(P)` inner product of two centred square-integrable
-  random variables is their covariance.
-* `TauCeti.covariance_sub_sub_sum_mul_right`,
-  `TauCeti.covariance_sub_sub_sum_mul_eq_crossCov_sub`: the covariance of `X` with the error
-  `ψ − c − ∑ wⱼ Yⱼ` is `Cov(X, ψ) − ∑ wⱼ Cov(X, Yⱼ)`; for an observation `X = Z(xᵢ)` of a field
-  it is the entry `(𝐤 − 𝐊w)ᵢ`.
+* `TauCeti.covariance_sub_sub_sum_mul_eq_crossCov_sub`: the covariance of an observation `Z(xᵢ)`
+  with the error `ψ − c − ∑ wⱼ Yⱼ` is the entry `(𝐤 − 𝐊w)ᵢ`.
 * `TauCeti.isBestAffinePredictor_iff_cov_eq_zero`,
   `TauCeti.isBestAffinePredictor_iff_cov_eq_zero_of_memLp`: orthogonality characterization.
 * `TauCeti.IsBestAffinePredictor.variance_eq_add`,
   `TauCeti.IsBestAffinePredictor.variance_eq_add_of_memLp`: Pythagoras,
   `Var ψ = Var(∑ wᵢ Yᵢ) + E(ψ − c − ∑ wᵢ Yᵢ)²`.
-* `TauCeti.IsBestAffinePredictor.add_smul`: linearity in the predictand, for a finite measure;
-  `TauCeti.isBestAffinePredictor_smul_measure_iff`: best affine predictors do not change when the
-  measure is scaled.
+* `TauCeti.IsBestAffinePredictor.add_smul`: linearity in the predictand, for a finite measure.
 * `TauCeti.starProjection_span_eq_of_isBestAffinePredictor`,
   `TauCeti.starProjection_span_eq_of_isBestAffinePredictor_of_memLp`: the projection in `L²(P)`.
 
@@ -58,31 +52,7 @@ namespace TauCeti
 
 variable {Ω T ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- In `L²(P)`, the inner product of the centred versions of two square-integrable random
-variables is their covariance. -/
-theorem inner_toLp_sub_integral [IsFiniteMeasure P] {X Y : Ω → ℝ} (hX : MemLp X 2 P)
-    (hY : MemLp Y 2 P) :
-    ⟪(hX.sub (memLp_const P[X])).toLp, (hY.sub (memLp_const P[Y])).toLp⟫ = cov[X, Y; P] := by
-  rw [L2.inner_def, covariance]
-  refine integral_congr_ae ?_
-  filter_upwards [(hX.sub (memLp_const P[X])).coeFn_toLp,
-    (hY.sub (memLp_const P[Y])).coeFn_toLp] with ω h₁ h₂
-  rw [h₁, h₂, Pi.sub_apply, Pi.sub_apply, Real.inner_apply]
-
 variable [Fintype ι]
-
-/-- Scaling the measure by `r` scales the mean squared error by `r` (by `0` for `r = ∞`). -/
-theorem affineMSE_smul_measure (r : ENNReal) (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ : Ω → ℝ) (c : ℝ)
-    (w : ι → ℝ) : affineMSE (r • P) Y ψ c w = r.toReal * affineMSE P Y ψ c w := by
-  rw [affineMSE_def, affineMSE_def, integral_smul_measure, smul_eq_mul]
-
-/-- Best affine predictors do not change when the measure is scaled by a positive finite
-constant. -/
-theorem isBestAffinePredictor_smul_measure_iff {r : ENNReal} (hr : r ≠ 0) (hr' : r ≠ ⊤)
-    {Y : ι → Ω → ℝ} {ψ : Ω → ℝ} {c : ℝ} {w : ι → ℝ} :
-    IsBestAffinePredictor (r • P) Y ψ c w ↔ IsBestAffinePredictor P Y ψ c w := by
-  simp only [isBestAffinePredictor_iff_forall_le, affineMSE_smul_measure]
-  exact forall₂_congr fun c' w' ↦ mul_le_mul_iff_right₀ (ENNReal.toReal_pos hr hr')
 
 /-- Linearity in the predictand, on a probability space. -/
 private theorem IsBestAffinePredictor.add_smul_of_isProbabilityMeasure [IsProbabilityMeasure P]
@@ -124,20 +94,6 @@ theorem IsBestAffinePredictor.add_smul [IsFiniteMeasure P] {Y : ι → Ω → �
   rw [← isBestAffinePredictor_smul_measure_iff hr hr'] at h h' ⊢
   exact h.add_smul_of_isProbabilityMeasure (fun i ↦ (hY i).smul_measure hr')
     (hψ.smul_measure hr') (hψ'.smul_measure hr') h' a b
-
-/-- The covariance of `X` with the error `ψ − c − ∑ wⱼ Yⱼ` of an affine predictor is
-`Cov(X, ψ) − ∑ wⱼ Cov(X, Yⱼ)`. -/
-theorem covariance_sub_sub_sum_mul_right [IsProbabilityMeasure P] {X ψ : Ω → ℝ}
-    {Y : ι → Ω → ℝ} (hX : MemLp X 2 P) (hψ : MemLp ψ 2 P) (hY : ∀ j, MemLp (Y j) 2 P) (c : ℝ)
-    (w : ι → ℝ) :
-    cov[X, fun ω ↦ ψ ω - c - ∑ j, w j * Y j ω; P] = cov[X, ψ; P] - ∑ j, w j * cov[X, Y j; P] := by
-  have hS : MemLp (fun ω ↦ ∑ j, w j * Y j ω) 2 P :=
-    memLp_finsetSum _ fun j _ ↦ (hY j).const_mul (w j)
-  have hψc : MemLp (fun ω ↦ ψ ω - c) 2 P := hψ.sub (memLp_const c)
-  rw [covariance_fun_sub_right hX hψc hS,
-    covariance_fun_sum_right (fun j ↦ (hY j).const_mul (w j)) hX]
-  simp only [covariance_const_mul_right]
-  rw [← covariance_sub_const_right (hψ.integrable one_le_two) c]
 
 variable [IsProbabilityMeasure P] {Z : T → Ω → ℝ} (x : ι → T) (x₀ : T)
 
