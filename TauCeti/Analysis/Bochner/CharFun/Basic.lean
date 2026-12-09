@@ -25,7 +25,9 @@ against a finite measure is the real part of its characteristic function at `t`
 integral of `cos (t * (x - v))` is the real part of the characteristic function at `t` after
 rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`). These facts
 support integral manipulations in characteristic-function formulas and positive-definiteness
-proofs.
+proofs. Since the characteristic function of a nonzero finite measure on `ℝ` does not vanish near
+the origin, such a measure is not invariant under a nontrivial translation
+(`MeasureTheory.Measure.eq_of_map_add_const_eq`).
 -/
 
 public section
@@ -133,5 +135,41 @@ theorem integral_cos_mul_sub_eq_re_exp_mul_charFun (v t : ℝ) :
   simp [mul_comm]
 
 end Real
+
+/-- **No nonzero finite measure on `ℝ` is invariant under a nontrivial translation**: if the
+translates of `μ` by `b` and by `b'` agree, then `b = b'`. -/
+theorem _root_.MeasureTheory.Measure.eq_of_map_add_const_eq (μ : Measure ℝ) [IsFiniteMeasure μ]
+    [NeZero μ] {b b' : ℝ} (h : μ.map (· + b) = μ.map (· + b')) : b = b' := by
+  -- The phases `exp (i b t)` and `exp (i b' t)` agree where `charFun μ` does not vanish.
+  obtain ⟨δ, hδ, hδne⟩ := Metric.eventually_nhds_iff.1
+    ((continuous_charFun_of_opensMeasurableSpace (μ := μ)).continuousAt.eventually_ne
+      (by simp [charFun_zero, measureReal_univ_ne_zero] : charFun μ 0 ≠ 0))
+  by_contra hbb
+  set β := b - b'
+  set t := δ / (2 * (|β| * δ + 1)) with ht
+  have ht0 : 0 < t := by positivity
+  have htδ : dist t 0 < δ := by
+    rw [Real.dist_eq, sub_zero, abs_of_pos ht0, div_lt_iff₀ (by positivity)]
+    nlinarith [mul_nonneg (mul_nonneg (abs_nonneg β) hδ.le) hδ.le]
+  have hβt : |β * t| < 2 * Real.pi := by
+    have : |β| * t < 1 := by
+      rw [ht, mul_div_assoc', div_lt_one (by positivity)]
+      nlinarith [mul_nonneg (abs_nonneg β) hδ.le]
+    rw [abs_mul, abs_of_pos ht0]
+    linarith [Real.two_le_pi]
+  have hexp : cexp (↑(b * t) * I) = cexp (↑(b' * t) * I) := by
+    have := congrArg (fun ν ↦ charFun ν t) h
+    simp only [charFun_map_add_const] at this
+    simpa [mul_comm] using mul_left_cancel₀ (hδne htδ) this
+  obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.1 hexp
+  have hk' : β * t = k * (2 * Real.pi) := by
+    have : b * t = b' * t + k * (2 * Real.pi) := by simpa using congrArg Complex.im hk
+    linarith [sub_mul b b' t]
+  have hk0 : k = 0 := by
+    rw [hk', abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hβt
+    have : |(k : ℝ)| < 1 := by nlinarith [Real.pi_pos]
+    exact Int.abs_lt_one_iff.1 (by exact_mod_cast this)
+  rw [hk0, Int.cast_zero, zero_mul] at hk'
+  exact hbb (sub_eq_zero.1 ((mul_eq_zero.1 hk').resolve_right ht0.ne'))
 
 end TauCeti

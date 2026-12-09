@@ -18,6 +18,11 @@ A submodule whose only element is zero is a zero object of `ModuleCat R`
 An endomorphism that an isomorphism intertwines with an endomorphism acting by a scalar acts by
 the same scalar (`ModuleCat.apply_eq_smul_of_iso`).
 
+A linear map `g`, read as a morphism `eqToHom h ≫ ofHom g ≫ eqToHom h'` between objects equal to
+its source and target, is injective or surjective exactly when `g` is
+(`ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_injective_iff`,
+`ModuleCat.hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff`).
+
 Whiskering `ModuleCat.smulNatTrans S` with a functor `Φ : C ⥤ ModuleCat S` defines the natural
 `S`-action `CategoryTheory.Functor.moduleScalarAction Φ` on the underlying abelian-group functor
 `Φ ⋙ forget₂ (ModuleCat S) AddCommGrpCat`.
@@ -27,6 +32,9 @@ The underlying abelian-group functor of a module-valued coefficient functor `Φ`
 coefficient map `CategoryTheory.Functor.moduleCoeffMap β`, whose components are the underlying
 additive maps of the components of `β` (`moduleCoeffMap_app`, `moduleCoeffMap_app_apply`) and
 which commutes with the scalar actions (`whiskerLeft_moduleScalarAction_comp_moduleCoeffMap`).
+Conversely, an isomorphism of coefficient functors whose components commute with the scalar
+actions lifts to an isomorphism of module-valued functors with the same underlying maps
+(`CategoryTheory.Functor.isoOfModuleCoeffIso`).
 -/
 
 public section
@@ -57,6 +65,24 @@ theorem apply_eq_smul_of_iso {R : Type u} [Ring R] {M N : ModuleCat.{v} R} (e : 
     f z = e.inv ((f ≫ e.hom) z) := (e.hom_inv_id_apply (f z)).symm
     _ = e.inv (g (e.hom z)) := by rw [hnat, comp_apply]
     _ = r • z := by rw [hg, map_smul, e.hom_inv_id_apply]
+
+/-- A linear map, read as a morphism of `ModuleCat` between objects equal to its source and
+target, is injective exactly when the linear map is injective. -/
+theorem hom_eqToHom_comp_ofHom_comp_eqToHom_injective_iff {R : Type u} [Ring R]
+    {A B : ModuleCat.{v} R} {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W]
+    [Module R W] (h : A = of R V) (h' : of R W = B) (g : V →ₗ[R] W) :
+    Function.Injective (eqToHom h ≫ ofHom g ≫ eqToHom h').hom ↔ Function.Injective g := by
+  subst h h'
+  simp
+
+/-- A linear map, read as a morphism of `ModuleCat` between objects equal to its source and
+target, is surjective exactly when the linear map is surjective. -/
+theorem hom_eqToHom_comp_ofHom_comp_eqToHom_surjective_iff {R : Type u} [Ring R]
+    {A B : ModuleCat.{v} R} {V W : Type v} [AddCommGroup V] [Module R V] [AddCommGroup W]
+    [Module R W] (h : A = of R V) (h' : of R W = B) (g : V →ₗ[R] W) :
+    Function.Surjective (eqToHom h ≫ ofHom g ≫ eqToHom h').hom ↔ Function.Surjective g := by
+  subst h h'
+  simp
 
 end ModuleCat
 
@@ -133,5 +159,36 @@ lemma whiskerLeft_moduleScalarAction_comp_moduleCoeffMap {C : Type u} [Category.
       moduleCoeffMap β ≫ (moduleScalarAction Φ' a).asHom := by
   exact CategoryTheory.NatTrans.ext
     (funext fun A => (ModuleCat.smul_naturality (β.app A) a).symm)
+
+/-- A natural isomorphism of the underlying abelian-group functors of `Φ Φ' : C ⥤ ModuleCat S`
+whose components commute with the scalar actions lifts to a natural isomorphism `Φ ≅ Φ'`, with
+the same underlying maps (`isoOfModuleCoeffIso_hom_app_apply`). -/
+def isoOfModuleCoeffIso {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    {Φ Φ' : C ⥤ ModuleCat.{w} S} (e : moduleCoeff Φ ≅ moduleCoeff Φ')
+    (he : ∀ (X : C) (s : S) (x : Φ.obj X), e.hom.app X (s • x) =
+      HSMul.hSMul (β := Φ'.obj X) s (e.hom.app X x)) :
+    Φ ≅ Φ' :=
+  NatIso.ofComponents
+    (fun X ↦ ModuleCat.isoMk (e.app X) fun s ↦ ConcreteCategory.hom_ext _ _ fun x ↦ (he X s x).symm)
+    fun f ↦ ModuleCat.hom_ext <| LinearMap.ext fun x ↦ ConcreteCategory.congr_hom
+      (e.hom.naturality f) x
+
+/-- The lift `isoOfModuleCoeffIso e he` has the underlying maps of `e`. -/
+@[simp]
+lemma isoOfModuleCoeffIso_hom_app_apply {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    {Φ Φ' : C ⥤ ModuleCat.{w} S} (e : moduleCoeff Φ ≅ moduleCoeff Φ')
+    (he : ∀ (X : C) (s : S) (x : Φ.obj X), e.hom.app X (s • x) =
+      HSMul.hSMul (β := Φ'.obj X) s (e.hom.app X x)) (X : C)
+    (x : Φ.obj X) : (isoOfModuleCoeffIso e he).hom.app X x = e.hom.app X x :=
+  (rfl)
+
+/-- The inverse of the lift `isoOfModuleCoeffIso e he` has the underlying maps of `e.inv`. -/
+@[simp]
+lemma isoOfModuleCoeffIso_inv_app_apply {C : Type u} [Category.{v} C] {S : Type*} [Ring S]
+    {Φ Φ' : C ⥤ ModuleCat.{w} S} (e : moduleCoeff Φ ≅ moduleCoeff Φ')
+    (he : ∀ (X : C) (s : S) (x : Φ.obj X), e.hom.app X (s • x) =
+      HSMul.hSMul (β := Φ'.obj X) s (e.hom.app X x)) (X : C)
+    (x : Φ'.obj X) : (isoOfModuleCoeffIso e he).inv.app X x = e.inv.app X x :=
+  (rfl)
 
 end CategoryTheory.Functor

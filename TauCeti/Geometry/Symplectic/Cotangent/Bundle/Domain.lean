@@ -28,7 +28,10 @@ cosphere bundle `S*M = {‖p‖ = 1}`. Hence `(D*M, -λ)` is a Liouville domain 
 Liouville field `p ∂_p` (`TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`). It is the
 Liouville domain on which the symplectic homology and the capacities of cotangent bundles are
 computed; its boundary is `S*M` (`TauCeti.CotangentBundle.frontier_codiscBundle`), of restricted
-contact type (`TauCeti.CotangentBundle.isRestrictedContactType_cosphereBundle`).
+contact type (`TauCeti.CotangentBundle.isRestrictedContactType_cosphereBundle`). The flow of
+`p ∂_p` multiplies the norm of covectors by `e^t`
+(`TauCeti.CotangentBundle.norm_snd_flowOf_vectorBundleEulerField`), so the codisc bundle
+`{‖p‖ ≤ c}` of any radius `c > 0` is a Liouville domain too.
 
 The flow of `p ∂_p` is the fibre dilation `p ↦ e^t p`, defined for all time, and it shrinks every
 covector into `D*M`. So `T*M` is the completion of `D*M`
@@ -57,6 +60,9 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
 * `TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`: `D*M` is a Liouville domain for the
   canonical symplectic form, with primitive `-λ`.
 * `TauCeti.CotangentBundle.frontier_codiscBundle`: the boundary of `D*M` is `S*M`.
+* `TauCeti.CotangentBundle.isLiouvilleDomain_setOf_norm_snd_le`,
+  `TauCeti.CotangentBundle.frontier_setOf_norm_snd_le`: the same for the codisc bundle
+  `{‖p‖ ≤ c}` of any radius `c > 0`, with boundary `{‖p‖ = c}`.
 * `TauCeti.CotangentBundle.isLiouvilleCompletion_codiscBundle`: `T*M` is its completion.
 * `TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`: the radial coordinate of the
   completion is the norm of covectors outside `D*M`.
@@ -118,8 +124,7 @@ of covectors. -/
 theorem isLiouvilleDomain_codiscBundle [CompactSpace M] :
     IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M) (codiscBundle I M) where
   isNondegenerate := isSymplectic_symplecticForm.isNondegenerate
-  mextDeriv_eq := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv]
+  mextDeriv_eq := mextDeriv_neg_liouvilleForm
   isCompact := isCompact_codiscBundle
   subset_interior := by simp [ModelWithCorners.interior_eq_univ]
   exists_liouville_outward :=
@@ -129,12 +134,22 @@ theorem isLiouvilleDomain_codiscBundle [CompactSpace M] :
         ⟨contMDiffAt_norm_snd_of_mem_cosphereBundle z hz,
           mvfderiv_norm_snd_vectorBundleEulerField_pos hz⟩⟩
 
+/-- **The boundary of the codisc bundle of radius `c > 0` is the cosphere bundle of radius `c`**:
+the radial field `p ∂_p` crosses the level `‖p‖ = c` of the norm of covectors outwards, since the
+norm of covectors differentiates it to `‖p‖`. -/
+theorem frontier_setOf_norm_snd_le {c : ℝ} (hc : 0 < c) :
+    frontier {z : CotangentBundle I M | ‖z.snd‖ ≤ c} = {z | ‖z.snd‖ = c} :=
+  frontier_setOf_le_eq_of_mvfderiv_pos (Z := vectorBundleEulerField I) continuous_norm_snd
+    fun z hz ↦ by
+      rw [mvfderiv_apply_eq_mfderiv_apply,
+        mfderiv_norm_snd_vectorBundleEulerField ((norm_pos_iff (a := z.snd)).1 (hz ▸ hc)), hz]
+      exact hc
+
 /-- **The boundary of the unit codisc bundle is the unit cosphere bundle**: the radial field
 `p ∂_p` crosses the level `‖p‖ = 1` of the norm of covectors outwards. -/
 theorem frontier_codiscBundle : frontier (codiscBundle I M) = cosphereBundle I M := by
   rw [show codiscBundle I M = {z | ‖z.snd‖ ≤ 1} from Set.ext fun _ ↦ mem_codiscBundle]
-  exact frontier_setOf_le_eq_of_mvfderiv_pos (Z := vectorBundleEulerField I) continuous_norm_snd
-    fun _ hz ↦ mvfderiv_norm_snd_vectorBundleEulerField_pos (mem_cosphereBundle.2 hz)
+  exact frontier_setOf_norm_snd_le one_pos
 
 /-- A unit covector lies on the boundary of the unit codisc bundle. -/
 theorem coe_mem_frontier_codiscBundle (s : cosphereBundle I M) :
@@ -158,6 +173,29 @@ theorem isLiouvilleCompletion_codiscBundle [CompactSpace M] [T2Space M] :
     rw [flowOf_vectorBundleEulerField, mem_codiscBundle, norm_smul_snd,
       Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_neg, inv_mul_le_one₀ (Real.exp_pos _)]
     linarith [Real.add_one_le_exp ‖z.snd‖]
+
+omit [FiniteDimensional ℝ E]
+  [IsContMDiffRiemannianBundle I (⊤ : ℕ∞) E (fun x : M ↦ TangentSpace I x)] in
+/-- **The radial flow scales the norm of covectors**: the flow `p ↦ e^t p` of the radial field
+`p ∂_p` multiplies the norm of covectors by `e^t`. -/
+theorem norm_snd_flowOf_vectorBundleEulerField [T2Space M] (t : ℝ) (z : CotangentBundle I M) :
+    ‖(flowOf (vectorBundleEulerField I) t z).snd‖ = Real.exp t * ‖z.snd‖ := by
+  rw [flowOf_vectorBundleEulerField, norm_smul_snd, Real.norm_of_nonneg (Real.exp_pos t).le]
+
+/-- **The codisc bundle of radius `c > 0` is a Liouville domain.** For a compact smooth Riemannian
+manifold `M` without boundary, the closed codisc bundle `{‖p‖ ≤ c}` is a Liouville domain for the
+canonical form and the primitive `-λ`: it is the preimage of the unit codisc bundle under the
+radial flow at time `-log c`. -/
+theorem isLiouvilleDomain_setOf_norm_snd_le [CompactSpace M] [T2Space M] {c : ℝ} (hc : 0 < c) :
+    IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M)
+      {z : CotangentBundle I M | ‖z.snd‖ ≤ c} := by
+  have h := (isLiouvilleDomain_codiscBundle (I := I) (M := M)).preimage_flowOf
+    symplecticForm_interior_vectorBundleEulerField_eq_coe_neg
+    isCompleteVectorField_vectorBundleEulerField (-Real.log c)
+  convert h using 1
+  ext z
+  rw [Set.mem_preimage, mem_codiscBundle, norm_snd_flowOf_vectorBundleEulerField, Real.exp_neg,
+    Real.exp_log hc, inv_mul_le_one₀ hc, Set.mem_ofPred_eq]
 
 /-- **The radial coordinate of the cotangent bundle is the norm of covectors.** In the completion
 `T*M` of the unit codisc bundle, the radial coordinate `r` of the cylindrical end
@@ -205,7 +243,7 @@ theorem not_isLiouvilleDomain_liouvilleForm [Nonempty M] [Nontrivial E]
   have : Nonempty (CotangentBundle I M) := ⟨⟨Classical.arbitrary M, 0⟩⟩
   have := not_isLiouvilleDomain_neg_of_mextDeriv_eq (α := -liouvilleForm I M)
     (ω := symplecticForm I M)
-    (by rw [NegMemClass.coe_neg, mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv]) W
+    mextDeriv_neg_liouvilleForm W
   rwa [neg_neg] at this
 
 variable [I.Boundaryless] [T2Space M]
@@ -255,18 +293,8 @@ theorem not_isLiouvilleDomain_shell [RiemannianBundle (fun x : M ↦ TangentSpac
     ¬ IsLiouvilleDomain (symplecticForm I M) (-liouvilleForm I M)
       {z : CotangentBundle I M | a ≤ ‖z.snd‖ ∧ ‖z.snd‖ ≤ b} := by
   refine not_isLiouvilleDomain_of_forall_snd_ne_zero ?_ fun z hz h0 ↦ ?_
-  · -- A nonzero covector, normalized and scaled by `a`, has norm `a`.
-    obtain ⟨v, hv⟩ := exists_ne (0 : E)
-    obtain ⟨g, -, hg⟩ := exists_dual_vector ℝ v (norm_ne_zero_iff.2 hv)
-    set z₀ : CotangentBundle I M := ⟨Classical.arbitrary M, g⟩
-    -- The covector `z₀.snd` is `g` by definition of `z₀`.
-    have hz₀ : z₀.snd ≠ 0 := fun h ↦ by
-      rw [show g = 0 from h, zero_apply] at hg
-      exact hv (norm_eq_zero.1 (RCLike.ofReal_eq_zero.1 hg.symm))
-    refine ⟨⟨(normalize z₀).proj, a • (normalize z₀).snd⟩, ?_⟩
-    rw [Set.mem_ofPred_eq, norm_smul_snd, Real.norm_of_nonneg ha.le, norm_snd_normalize hz₀,
-      mul_one]
-    exact ⟨le_rfl, hab⟩
+  · obtain ⟨z, hz⟩ := exists_norm_snd_eq (I := I) (M := M) ha.le
+    exact ⟨z, hz.ge, hz ▸ hab⟩
   · rw [Set.mem_ofPred_eq, h0, (ContinuousLinearMap.opNorm_zero_iff _).2 rfl] at hz
     exact ha.not_ge hz.1
 

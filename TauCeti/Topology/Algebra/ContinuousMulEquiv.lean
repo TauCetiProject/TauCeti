@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Constructions
+public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Algebra.Group.ULift
 
@@ -31,6 +32,8 @@ upgraded to a `ContinuousMulEquiv`; it lets a universal property whose target mu
 universe be applied to a group in a smaller one.
 Postcomposition with a topological isomorphism `N ≃ₜ* N'` identifies the continuous homomorphisms
 into `N` with those into `N'`, as `MulEquiv.monoidHomCongrRightEquiv` does without topologies.
+A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
+isomorphism, since its inverse is automatically continuous.
 
 ## Main definitions
 
@@ -58,6 +61,9 @@ into `N` with those into `N'`, as `MulEquiv.monoidHomCongrRightEquiv` does witho
   `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with `N ≃ₜ* N'` (with additive version
   `ContinuousAddEquiv.continuousAddMonoidHomCongrRightEquiv`), with its evaluation lemma
   `continuousMonoidHomCongrRightEquiv_apply_apply`.
+* `ContinuousMulEquiv.ofBijectiveOfCompact`: a continuous bijective homomorphism from a compact
+  space to a Hausdorff space, as a topological isomorphism (with additive version
+  `ContinuousAddEquiv.ofBijectiveOfCompact`), with its coercion lemma `coe_ofBijectiveOfCompact`.
 -/
 
 public section
@@ -282,5 +288,30 @@ theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_symm (e : N
   (rfl)
 
 end HomCongr
+
+section OfBijective
+
+variable {G H F : Type*} [Mul G] [Mul H] [TopologicalSpace G] [TopologicalSpace H] [CompactSpace G]
+  [T2Space H] [FunLike F G H] [MulHomClass F G H]
+
+/-- A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
+isomorphism. This is `MulEquiv.ofBijective` as a `ContinuousMulEquiv`: its inverse is continuous
+by `Continuous.continuous_symm_of_equiv_compact_to_t2`. -/
+@[to_additive /-- A continuous bijective additive homomorphism from a compact space to a Hausdorff
+space is a topological isomorphism. This is `AddEquiv.ofBijective` as a `ContinuousAddEquiv`: its
+inverse is continuous by `Continuous.continuous_symm_of_equiv_compact_to_t2`. -/]
+noncomputable def _root_.ContinuousMulEquiv.ofBijectiveOfCompact (f : F) (hf : Continuous f)
+    (hb : Function.Bijective f) : G ≃ₜ* H where
+  toMulEquiv := MulEquiv.ofBijective f hb
+  continuous_toFun := hf
+  continuous_invFun :=
+    hf.continuous_symm_of_equiv_compact_to_t2 (f := (MulEquiv.ofBijective f hb).toEquiv)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.coe_ofBijectiveOfCompact (f : F) (hf : Continuous f)
+    (hb : Function.Bijective f) : ⇑(ContinuousMulEquiv.ofBijectiveOfCompact f hf hb) = f :=
+  (rfl)
+
+end OfBijective
 
 end TauCeti

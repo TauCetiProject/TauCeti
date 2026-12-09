@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Linear.DeligneProduct.Currying
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
 
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
+import TauCeti.CategoryTheory.Linear.FullSubcategory
 
 /-!
 # Bimodules over preadditive categories
@@ -20,7 +21,9 @@ The tensor product over a commutative semiring `R` identifies the two actions of
 The tensor product over `ℤ` gives arbitrary preadditive bimodules.
 
 Fixing either argument restricts a bimodule to a one-sided module. Currying the underlying
-two-variable functor assembles these slices into functors in the other argument.
+two-variable functor assembles these slices into functors in the other argument. Conversely, an
+additive functor `Φ : C ⥤ ModCat D` assembles into the bimodule `ofLeftSlices Φ`, whose left
+slices are the values of `Φ`.
 The regular bimodule of `C` is its Hom bifunctor, with the two actions given by
 precomposition and postcomposition. The regular bimodule is the ambient object for
 two-sided ideals of `C`. Its slices are representable modules on `C` and on `Cᵒᵖ`, and
@@ -199,6 +202,21 @@ variable {D : Type u₁} [Category.{v₁} D] [Preadditive D]
   {C : Type u₂} [Category.{v₂} C] [Preadditive C]
   {E : Type u₃} [Category.{v₃} E] [Preadditive E]
 
+/-- Two morphisms of bimodules agree if their components at every `(d, c)` agree. -/
+theorem hom_ext {M N : Bimod.{w} D C} {f g : M ⟶ N}
+    (h : ∀ (d : D) (c : C), f.hom.app (op ⟨d, op c⟩) = g.hom.app (op ⟨d, op c⟩)) : f = g := by
+  apply ObjectProperty.hom_ext
+  apply NatTrans.ext
+  funext q
+  rcases q with ⟨⟨d, ⟨c⟩⟩⟩
+  exact h d c
+
+/-- A bimodule is zero if all of its values are zero. -/
+theorem isZero_of_isZero_eval (M : Bimod.{w} D C) (h : ∀ d c, IsZero (M.eval d c)) :
+    IsZero M :=
+  IsZero.of_full_of_faithful_of_isZero (additiveFunctor _ _).ι M
+    (Functor.isZero _ fun ⟨⟨d, ⟨c⟩⟩⟩ ↦ h d c)
+
 /-- The right slices `M(d, -)` of a `(D, C)`-bimodule `M`, as a functor in the left
 variable `d`, obtained by currying the underlying two-variable functor. -/
 -- Expose the construction so the component formulas have the original source and target.
@@ -251,6 +269,160 @@ instance (N : Bimod.{w} C E) : (leftSlices N).Additive where
     apply NatTrans.ext
     funext c
     exact (((LinearTensor.curryLeft C Eᵒᵖ AddCommGrpCat).obj N).obj.obj c).obj.map_add
+
+section OfLeftSlices
+
+variable (Φ : C ⥤ ModCat.{w} D) [Φ.Additive]
+
+/-- The bifunctor `(d, c) ↦ Φ(c)(d)` with arrows reversed in the target, whose extension to
+`LinearTensor ℤ D Cᵒᵖ` is `ofLeftSlices Φ`. -/
+@[expose]
+def ofLeftSlicesBifunctor : D ⥤ Cᵒᵖ ⥤ AddCommGrpCat.{w}ᵒᵖ where
+  obj d :=
+    { obj c := op ((Φ.obj c.unop).obj.obj (op d))
+      map g := ((Φ.map g.unop).hom.app (op d)).op
+      map_id c := by simp
+      map_comp f g := by simp [← op_comp] }
+  map h :=
+    { app c := ((Φ.obj c.unop).obj.map h.op).op
+      naturality c c' g := Quiver.Hom.unop_inj ((Φ.map g.unop).hom.naturality h.op) }
+  map_id d := NatTrans.ext (funext fun c ↦ Quiver.Hom.unop_inj (by simp))
+  map_comp h h' := NatTrans.ext (funext fun c ↦ Quiver.Hom.unop_inj (by simp [op_comp]))
+
+instance (d : D) : ((ofLeftSlicesBifunctor Φ).obj d).Additive where
+  map_add {c c' f g} := Quiver.Hom.unop_inj (by
+    simp only [ofLeftSlicesBifunctor, unop_add, Φ.map_add, ObjectProperty.add_hom, NatTrans.app_add,
+      Quiver.Hom.unop_op]
+    -- `unop_add` applies only after unfolding the objects of `ofLeftSlicesBifunctor Φ`.
+    exact (unop_add _ _ _).symm)
+
+instance : (ofLeftSlicesBifunctor Φ).Additive where
+  map_add {d d' f g} := by
+    refine NatTrans.ext (funext fun c ↦ Quiver.Hom.unop_inj ?_)
+    simp only [ofLeftSlicesBifunctor, op_add, CategoryTheory.Functor.map_add]
+    -- `NatTrans.app_add` and `unop_add` apply only after unfolding the objects of
+    -- `ofLeftSlicesBifunctor Φ`.
+    exact ((congrArg Quiver.Hom.unop (NatTrans.app_add c _ _)).trans (unop_add _ _ _)).symm
+
+/-- The `(D, C)`-bimodule `(d, c) ↦ Φ(c)(d)` whose left slices are the values of
+`Φ : C ⥤ ModCat D`: a morphism of `D` acts through the values of `Φ`, and a morphism of `C`
+acts through `Φ`. The value at `(d, c)` is definitionally `Φ(c)(d)`, so that elements of
+`Φ(c)(d)` can be used as elements of the bimodule. -/
+@[expose]
+def ofLeftSlices : Bimod.{w} D C :=
+  AdditiveFunctor.of (LinearTensor.lift ℤ (ofLeftSlicesBifunctor Φ)).leftOp
+
+@[simp]
+theorem ofLeftSlices_eval (d : D) (c : C) :
+    (ofLeftSlices Φ).eval d c = (Φ.obj c).obj.obj (op d) := (rfl)
+
+/-- A morphism of `C` acts on `ofLeftSlices Φ` through `Φ`. -/
+@[simp]
+theorem ofLeftSlices_obj_map_id_tmul_op (d : D) {c c' : Cᵒᵖ} (g : c ⟶ c') :
+    (ofLeftSlices Φ).obj.map (LinearTensor.tmul (𝟙 d) g).op = (Φ.map g.unop).hom.app (op d) := by
+  -- `ofLeftSlices Φ` is the `leftOp` of a `LinearTensor.lift`, which `lift_map_tmul` computes.
+  change ((LinearTensor.lift ℤ (ofLeftSlicesBifunctor Φ)).map (LinearTensor.tmul (𝟙 d) g)).unop = _
+  rw [LinearTensor.lift_map_tmul]
+  simp only [LinearTensor.lift_obj, CategoryTheory.Functor.map_id, NatTrans.id_app,
+    Category.id_comp]
+  -- The two sides have the same value of `ofLeftSlices Φ` only up to unfolding it.
+  exact Quiver.Hom.unop_op _
+
+/-- A morphism of `D` acts on `ofLeftSlices Φ` through the values of `Φ`. -/
+@[simp]
+theorem ofLeftSlices_obj_map_tmul_id_op (c : C) {d d' : D} (h : d ⟶ d') :
+    (ofLeftSlices Φ).obj.map (LinearTensor.tmul h (𝟙 (op c))).op = (Φ.obj c).obj.map h.op := by
+  -- `ofLeftSlices Φ` is the `leftOp` of a `LinearTensor.lift`, which `lift_map_tmul` computes.
+  change ((LinearTensor.lift ℤ (ofLeftSlicesBifunctor Φ)).map
+    (LinearTensor.tmul h (𝟙 (op c)))).unop = _
+  rw [LinearTensor.lift_map_tmul]
+  simp only [LinearTensor.lift_obj, CategoryTheory.Functor.map_id, Category.comp_id]
+  -- The two sides have the same value of `ofLeftSlices Φ` only up to unfolding it.
+  exact Quiver.Hom.unop_op _
+
+/-- The right slices of `ofLeftSlices Φ` are acted on through `Φ`. -/
+theorem ofLeftSlices_sliceRight_obj_map (d : D) {c c' : Cᵒᵖᵒᵖ} (g : c ⟶ c') :
+    ((ofLeftSlices Φ).sliceRight d).obj.map g = (Φ.map g.unop.unop).hom.app (op d) :=
+  ofLeftSlices_obj_map_id_tmul_op Φ d g.unop
+
+/-- The left slices of `ofLeftSlices Φ` are the values of `Φ`, as modules. -/
+theorem ofLeftSlices_sliceLeft_obj_map (c : C) {d d' : Dᵒᵖ} (h : d ⟶ d') :
+    ((ofLeftSlices Φ).sliceLeft c).obj.map h = (Φ.obj c).obj.map h :=
+  ofLeftSlices_obj_map_tmul_id_op Φ c h.unop
+
+/-- The left slice of `ofLeftSlices Φ` at `c` is `Φ(c)`, through the identity of its values. -/
+def ofLeftSlicesSliceLeftIso (c : C) : (ofLeftSlices Φ).sliceLeft c ≅ Φ.obj c :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents (fun _ ↦ Iso.refl _) fun h ↦
+    (Category.comp_id _).trans ((ofLeftSlices_sliceLeft_obj_map Φ c h).trans
+      (Category.id_comp _).symm))
+
+@[simp]
+theorem ofLeftSlicesSliceLeftIso_hom_hom_app (c : C) (d : Dᵒᵖ) :
+    (ofLeftSlicesSliceLeftIso Φ c).hom.hom.app d = 𝟙 ((Φ.obj c).obj.obj d) := (rfl)
+
+@[simp]
+theorem ofLeftSlicesSliceLeftIso_inv_hom_app (c : C) (d : Dᵒᵖ) :
+    (ofLeftSlicesSliceLeftIso Φ c).inv.hom.app d = 𝟙 ((Φ.obj c).obj.obj d) := (rfl)
+
+/-- The left slices of `ofLeftSlices Φ` are the values of `Φ`, naturally in the right
+variable: `ofLeftSlices` is a converse of `leftSlices`. -/
+def leftSlicesOfLeftSlicesIso : leftSlices (ofLeftSlices Φ) ≅ unopUnop C ⋙ Φ :=
+  NatIso.ofComponents (fun c ↦ ofLeftSlicesSliceLeftIso Φ c.unop.unop) fun g ↦ by
+    apply ObjectProperty.hom_ext
+    apply NatTrans.ext
+    funext d
+    -- `g` acts on both sides through `Φ`, and the components are identities.
+    simp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+      ofLeftSlicesSliceLeftIso_hom_hom_app, leftSlices_map_hom_app, Functor.comp_map,
+      unopUnop_map, ofLeftSlices_obj_map_id_tmul_op, op_unop]
+    exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+@[simp]
+theorem leftSlicesOfLeftSlicesIso_hom_app (c : Cᵒᵖᵒᵖ) :
+    (leftSlicesOfLeftSlicesIso Φ).hom.app c = (ofLeftSlicesSliceLeftIso Φ c.unop.unop).hom :=
+  (rfl)
+
+@[simp]
+theorem leftSlicesOfLeftSlicesIso_inv_app (c : Cᵒᵖᵒᵖ) :
+    (leftSlicesOfLeftSlicesIso Φ).inv.app c = (ofLeftSlicesSliceLeftIso Φ c.unop.unop).inv :=
+  (rfl)
+
+variable {Φ} {Φ' : C ⥤ ModCat.{w} D} [Φ'.Additive]
+
+/-- An isomorphism `Φ ≅ Φ'` gives an isomorphism `ofLeftSlices Φ ≅ ofLeftSlices Φ'` whose
+component at `(d, c)` is that of `Φ(c) ≅ Φ'(c)` at `d`. -/
+def ofLeftSlicesMapIso (α : Φ ≅ Φ') : ofLeftSlices Φ ≅ ofLeftSlices Φ' :=
+  ObjectProperty.isoMk _ (NatIso.ofComponents
+    (fun p ↦ ((ObjectProperty.ι _).mapIso (α.app p.unop.snd.unop)).app (op p.unop.fst))
+    (fun {p q} t ↦ Quiver.Hom.op_inj <| by
+      -- This is the naturality of the opposite components between the extensions to
+      -- `LinearTensor ℤ D Cᵒᵖ`, checked on the generating morphisms `h ⊗ 𝟙` and `𝟙 ⊗ g`.
+      refine (LinearTensor.naturality_of_tmul
+        (G := LinearTensor.lift ℤ (ofLeftSlicesBifunctor Φ'))
+        (G' := LinearTensor.lift ℤ (ofLeftSlicesBifunctor Φ))
+        (fun P ↦ ((α.hom.app P.snd.unop).hom.app (op P.fst)).op) ?_ ?_ t.unop).symm
+      · intro d d' h c
+        rw [LinearTensor.lift_map_tmul, LinearTensor.lift_map_tmul]
+        simp only [ofLeftSlicesBifunctor, CategoryTheory.Functor.map_id, Category.comp_id]
+        -- After `unop`, this is the naturality of `α(c) : Φ(c) ⟶ Φ'(c)` in `d`.
+        exact Quiver.Hom.unop_inj ((α.hom.app c.unop).hom.naturality h.op).symm
+      · intro d c c' g
+        rw [LinearTensor.lift_map_tmul, LinearTensor.lift_map_tmul]
+        simp only [ofLeftSlicesBifunctor, CategoryTheory.Functor.map_id, NatTrans.id_app,
+          Category.id_comp]
+        -- After `unop`, this is the naturality of `α` in `c`, evaluated at `d`.
+        exact Quiver.Hom.unop_inj
+          (congrArg (fun f ↦ f.hom.app (op d)) (α.hom.naturality g.unop)).symm))
+
+@[simp]
+theorem ofLeftSlicesMapIso_hom_hom_app (α : Φ ≅ Φ') (d : D) (c : C) :
+    (ofLeftSlicesMapIso α).hom.hom.app (op ⟨d, op c⟩) = (α.hom.app c).hom.app (op d) := (rfl)
+
+@[simp]
+theorem ofLeftSlicesMapIso_inv_hom_app (α : Φ ≅ Φ') (d : D) (c : C) :
+    (ofLeftSlicesMapIso α).inv.hom.app (op ⟨d, op c⟩) = (α.inv.app c).hom.app (op d) := (rfl)
+
+end OfLeftSlices
 
 end Bimod
 

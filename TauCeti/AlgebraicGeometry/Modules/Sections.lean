@@ -32,8 +32,10 @@ preimage as modules over the base ring.
 The sections of a sheaf of modules on a scheme over `R` are thus `R`-modules, and the restriction
 maps are `R`-linear: this is the presheaf of `R`-modules
 `(Scheme.Modules.sectionsBasePresheafFunctor R).obj M`. Its underlying presheaf of abelian groups
-is the presheaf of sections (`Scheme.Modules.sectionsBasePresheafCompForget₂Iso`), and
-multiplication by `r : R` on it is induced by multiplication by the global function `r`
+is the presheaf of sections (`Scheme.Modules.sectionsBasePresheafCompForget₂Iso`), its top
+component is the module of global sections
+(`Scheme.Modules.globalSectionsLinearEquivSectionsBaseTop`), and multiplication by `r : R` on
+it is induced by multiplication by the global function `r`
 (`Scheme.Modules.sectionsBasePresheafFunctor_map_globalSectionsSmul`).
 
 For a family of opens `V i` covering `W`, restriction to the cover
@@ -265,6 +267,34 @@ lemma isSheaf_sectionsBasePresheafFunctor_obj (M : X.Modules) :
     Presheaf.IsSheaf (Opens.grothendieckTopology X) ((sectionsBasePresheafFunctor R).obj M) := by
   rw [Presheaf.isSheaf_iff_isSheaf_comp _ _ (forget₂ (ModuleCat.{u} R) Ab)]
   exact (Presheaf.isSheaf_of_iso_iff (sectionsBasePresheafCompForget₂Iso R M)).2 M.isSheaf
+
+/-- The global sections of `M`, with `R` acting through `Scheme.Modules.baseRingToGlobalSections`,
+are the top component of the presheaf of `R`-modules of sections: the carriers are equal and the
+two actions of `R` agree
+(`Scheme.Modules.base_smul_globalSections_eq_baseRingToStructurePresheaf_smul`). -/
+def globalSectionsLinearEquivSectionsBaseTop (M : X.Modules) :
+    Γ(M, ⊤) ≃ₗ[R] ((sectionsBasePresheafFunctor R).obj M).obj (op ⊤) where
+  toFun := id
+  invFun := id
+  left_inv _ := rfl
+  right_inv _ := rfl
+  map_add' _ _ := rfl
+  map_smul' r s := base_smul_globalSections_eq_baseRingToStructurePresheaf_smul R X M r s
+
+/-- The identification of global sections with the top sections of the presheaf of `R`-modules
+is the identity on sections. -/
+@[simp]
+lemma globalSectionsLinearEquivSectionsBaseTop_apply (M : X.Modules) (s : Γ(M, ⊤)) :
+    globalSectionsLinearEquivSectionsBaseTop R M s = s :=
+  (rfl)
+
+/-- The inverse identification of the top sections of the presheaf of `R`-modules with global
+sections is the identity on sections. -/
+@[simp]
+lemma globalSectionsLinearEquivSectionsBaseTop_symm_apply (M : X.Modules)
+    (s : ((sectionsBasePresheafFunctor R).obj M).obj (op ⊤)) :
+    (globalSectionsLinearEquivSectionsBaseTop R M).symm s = s :=
+  (rfl)
 
 /-- The identification `sectionsBasePresheafCompForget₂Iso` is natural in the sheaf of modules. -/
 @[reassoc]
@@ -615,6 +645,17 @@ section. -/
 lemma unitHomEquivTop_comp {N : X.Modules} (f : SheafOfModules.unit X.ringCatSheaf ⟶ M)
     (p : M ⟶ N) : N.unitHomEquivTop (f ≫ p) = p.app ⊤ (M.unitHomEquivTop f) :=
   (rfl)
+
+variable {M} in
+/-- If a map of module sheaves is surjective on global sections, every morphism from the
+structure sheaf to its target lifts through it. -/
+theorem exists_unitHom_comp_eq_of_surjective_app_top
+    {N : X.Modules} {p : M ⟶ N}
+    (h : Function.Surjective (p.app ⊤)) (u : SheafOfModules.unit X.ringCatSheaf ⟶ N) :
+    ∃ t : SheafOfModules.unit X.ringCatSheaf ⟶ M, t ≫ p = u := by
+  obtain ⟨s, hs⟩ := h (N.unitHomEquivTop u)
+  refine ⟨M.unitHomEquivTop.symm s, N.unitHomEquivTop.injective ?_⟩
+  rwa [unitHomEquivTop_comp, Equiv.apply_symm_apply]
 
 end UnitHom
 

@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 -- The statements only need the public imports above.
+import Mathlib.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Integrally closed algebras and subrings
@@ -55,6 +57,8 @@ of `u`.
   `a ^ n ∣ b ^ n ↔ a ∣ b` in `R`.
 * `IsIntegrallyClosedIn.exists_algebraMap_eq_of_pow_eq_algebraMap`: an element of `A` some nonzero
   power of which is the image of a unit of `R` is itself the image of a unit of `R`.
+* `IsIntegrallyClosedIn.exists_algebraMap_eq_of_add_eq_of_mul_eq`: an element of `A` which,
+  together with some `y ∈ A`, has sum and product in the image of `R` is itself in that image.
 * `IsIntegrallyClosedIn.exists_units_map_eq_of_zpow_eq`: the same for unit groups and integer
   exponents, i.e. `Rˣ` is saturated in `Aˣ`.
 * `IsIntegrallyClosedIn.of_ringEquiv`: transport along a semilinear ring isomorphism.
@@ -63,6 +67,8 @@ of `u`.
 * `IsIntegrallyClosedIn.of_isLocalization_away`: the case of the localization `R[1/x]`.
 * `IsIntegrallyClosedIn.of_isLocalization_away_of_radical_eq_span`: the same conclusion if
   the radical of `(x)` has a nonzerodivisor generator.
+* `IsIntegrallyClosedIn.of_isLocalization_of_le_nonZeroDivisors`: an integrally closed ring is
+  integrally closed in its localization at any submonoid of nonzerodivisors.
 * `Subring.isIntegrallyClosedIn_comap`: the preimage of an integrally closed subring is integrally
   closed.
 * `Subring.integralClosure_adjoin_toSubring_le_iff`: for a subring `U` integrally closed in `K`
@@ -139,6 +145,17 @@ theorem exists_algebraMap_eq_of_pow_eq_algebraMap {n : ℕ} (hn : n ≠ 0) {x : 
     (h ▸ isIntegral_algebraMap)
   have ha : a ^ n = w := IsIntegralClosure.algebraMap_injective R R A (by rw [map_pow, h])
   exact ⟨((isUnit_pow_iff hn).mp (ha ▸ w.isUnit)).unit, rfl⟩
+
+open Polynomial in
+/-- If `R` is integrally closed in `A` and `x, y ∈ A` have sum and product in the image of `R`,
+then `x` is itself the image of an element of `R`: it is a root of the monic polynomial
+`X ^ 2 - (x + y) X + x y` over `R`. -/
+theorem exists_algebraMap_eq_of_add_eq_of_mul_eq {x y : A} {s p : R}
+    (hs : x + y = algebraMap R A s) (hp : x * y = algebraMap R A p) :
+    ∃ r : R, algebraMap R A r = x := by
+  refine isIntegral_iff.mp ⟨X ^ 2 - C s * X + C p, by monicity!, ?_⟩
+  simp only [eval₂_add, eval₂_sub, eval₂_pow, eval₂_X, eval₂_mul, eval₂_C, ← hs, ← hp]
+  ring
 
 /-- If `R` is integrally closed in `A`, a unit of `A` some nonzero integer power of which comes from
 `Rˣ` itself comes from `Rˣ`: the image of `Rˣ` in `Aˣ` is saturated. This is the unit-group,
@@ -239,6 +256,17 @@ theorem of_isLocalization_away_of_radical_eq_span {R A : Type*} [CommRing R] [Co
   have : IsReduced (R ⧸ Ideal.span {g}) :=
     (Ideal.isRadical_iff_quotient_reduced _).mp (h ▸ Ideal.radical_isRadical _)
   exact of_isLocalization_away hg
+
+omit [IsIntegrallyClosedIn R A] in
+/-- **An integrally closed ring is integrally closed in its localizations.** If `R` is integrally
+closed and `M` consists of nonzerodivisors, then `R` is integrally closed in its localization at
+`M`. -/
+theorem of_isLocalization_of_le_nonZeroDivisors [IsIntegrallyClosed R]
+    {M : Submonoid R} (hM : M ≤ nonZeroDivisors R) [IsLocalization M A] :
+    IsIntegrallyClosedIn R A :=
+  (Localization.mapToFractionRing (FractionRing R) M A hM).isIntegrallyClosedIn
+    (IsLocalization.lift_injective_of_injective _ (IsFractionRing.injective R (FractionRing R)))
+    ‹IsIntegrallyClosed R›
 
 end IsIntegrallyClosedIn
 

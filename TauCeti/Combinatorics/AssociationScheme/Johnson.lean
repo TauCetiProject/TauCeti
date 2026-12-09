@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Combinatorics.AssociationScheme.Basic
 public import Mathlib.Data.Set.PowersetCard
+public import TauCeti.Combinatorics.SetFamily.InclusionMatrix
+import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Combinatorics.SetFamily.ConstantWeight
 import TauCeti.Data.Finset.Equiv
 import TauCeti.Data.Set.PowersetCard
@@ -24,14 +27,33 @@ Permutations of the ground type preserve the relations and act transitively on p
 each class; this makes the intersection counts independent of the chosen pair. These
 relations provide the adjacency matrices whose spectra are the Eberlein values.
 
+The eigenspaces come from the filtration `U_0 ⊆ U_1 ⊆ ⋯ ⊆ U_k` of the functions on the
+`k`-sets, where `U_j` is spanned by the indicators `T.containsVec k` of the `k`-sets containing
+a `j`-set `T`. The value of `A_i (T.containsVec k)` at `B` counts the `k`-sets containing `T` in
+class `i` from `B`, and by symmetry this count depends only on `#(T ∩ B)`. Expanding a function of
+`T ∩ B` over the subsets of `T` shows that every adjacency matrix `A_i` maps each `U_j` into
+itself and acts on `U_(j + 1) / U_j` as multiplication by a scalar that depends only on `i` and
+`j`.
+
+## Main results
+
+* `TauCeti.isAssocScheme_johnsonRel_iff`: the Johnson relations on the `k`-sets form a scheme
+  exactly when the ground type has at least `2 * k` elements.
+* `TauCeti.valency_johnsonRel`: the valencies are `C(k, i) C(n - k, i)`.
+* `TauCeti.adjMat_johnsonRel_mulVec_mem_span_containsVec`: each `A_i` maps `U_j` into itself.
+* `TauCeti.exists_adjMat_johnsonRel_mulVec_sub_smul_mem_span_containsVec`: each `A_i` acts on
+  `U_(j + 1) / U_j` as a scalar.
+
 ## References
 
 * C. Godsil, *Association Schemes*, lecture notes, 2010, Example 1.1.1.
+* P. Delsarte, *An algebraic approach to the association schemes of coding theory*, Philips Res.
+  Rep. Suppl. 10 (1973), §4.2.
 -/
 
 public section
 
-open Finset
+open Finset Matrix
 
 namespace TauCeti
 
@@ -146,15 +168,8 @@ theorem card_filter_johnsonRel_and_eq_of_johnsonRel_eq (i j : Fin (k + 1))
     #{C | johnsonRel A C = i ∧ johnsonRel C B = j} =
       #{C | johnsonRel A' C = i ∧ johnsonRel C B' = j} := by
   obtain ⟨σ, hA, hB⟩ := exists_perm_map_eq_of_johnsonRel_eq A B A' B' h
-  let e : Set.powersetCard α k ≃ Set.powersetCard α k :=
-    σ.finsetCongr.subtypeEquiv (by intro s; simp)
-  have he (C : Set.powersetCard α k) : e C = Set.powersetCard.map k σ.toEmbedding C :=
-    Subtype.ext (by simp only [e, Equiv.subtypeEquiv_apply, Equiv.finsetCongr_apply,
-      Set.powersetCard.val_map])
-  apply card_equiv e
-  intro C
-  rw [mem_filter, mem_filter]
-  simp only [mem_univ, true_and, he, ← hA, ← hB, johnsonRel_map]
+  rw [eq_comm, ← Set.powersetCard.card_filter_map_equiv k σ]
+  simp only [← hA, ← hB, johnsonRel_map]
 
 /-- The Johnson relations form a symmetric association scheme whenever `2 * k ≤ |α|`. -/
 theorem isAssocScheme_johnsonRel (hn : 2 * k ≤ Fintype.card α) :
@@ -189,21 +204,106 @@ the relation need not have all its classes nonempty. -/
 theorem valency_johnsonRel (hk : k ≤ Fintype.card α) (i : Fin (k + 1)) :
     valency (johnsonRel (α := α) (k := k)) i =
       (k.choose i.val * (Fintype.card α - k).choose i.val : ℕ) := by
-  have hpos : 0 < Fintype.card (Set.powersetCard α k) := by
-    rw [Set.powersetCard.fintypeCard]
+  have : Nonempty (Set.powersetCard α k) := by
+    rw [← Fintype.card_pos_iff, Set.powersetCard.fintypeCard]
     exact Nat.choose_pos hk
-  have hne : (Fintype.card (Set.powersetCard α k) : ℝ) ≠ 0 := by
-    exact_mod_cast hpos.ne'
-  apply (mul_left_cancel₀ hne)
-  rw [card_mul_valency]
-  have hcount : #{p : Set.powersetCard α k × Set.powersetCard α k | johnsonRel p.1 p.2 = i} =
-      Fintype.card (Set.powersetCard α k) *
-        (k.choose i.val * (Fintype.card α - k).choose i.val) := by
-    calc
-      _ = ∑ A : Set.powersetCard α k, #{B | johnsonRel A B = i} := by
-        simp only [card_filter, Fintype.sum_prod_type]
-      _ = _ := by simp [card_filter_johnsonRel]
-  exact_mod_cast hcount
+  exact valency_eq_of_forall_card_filter_eq _ fun A ↦ by simp [card_filter_johnsonRel]
+
+/-- The value of `A_i (T.containsVec k)` at `B` is the number of `k`-sets containing `T` in
+Johnson class `i` from `B`. -/
+theorem adjMat_johnsonRel_mulVec_containsVec_apply (i : Fin (k + 1)) (T : Finset α)
+    (B : Set.powersetCard α k) :
+    (adjMat johnsonRel i *ᵥ T.containsVec k) B =
+      #{C : Set.powersetCard α k | johnsonRel B C = i ∧ T ⊆ C.val} := by
+  simp only [mulVec, dotProduct, adjMat_apply, containsVec_apply, ite_zero_mul_ite_zero, mul_one]
+  rw [← sum_boole]
+
+/-- The number of `k`-sets containing `T` in a given Johnson class from `B` depends only on `#T`
+and `#(T ∩ B)`. -/
+theorem card_filter_johnsonRel_and_subset_eq_of_card_inter_eq (i : Fin (k + 1))
+    {T T' : Finset α} {B B' : Set.powersetCard α k} (hT : #T = #T')
+    (h : #(T ∩ B.val) = #(T' ∩ B'.val)) :
+    #{C | johnsonRel B C = i ∧ T ⊆ C.val} = #{C | johnsonRel B' C = i ∧ T' ⊆ C.val} := by
+  obtain ⟨σ, hT', hB'⟩ := exists_perm_map_eq_and_map_eq hT
+    ((Set.powersetCard.card_eq B).trans (Set.powersetCard.card_eq B').symm) h
+  have hB : Set.powersetCard.map k σ.toEmbedding B = B' := Subtype.ext hB'
+  rw [eq_comm, ← Set.powersetCard.card_filter_map_equiv k σ]
+  simp only [← hB, johnsonRel_map, ← hT', Set.powersetCard.val_map, map_subset_map]
+
+/-- `A_i (T.containsVec k)` is a function of `#(T ∩ B)` alone, the same function for every
+`j`-set `T`. -/
+private theorem exists_adjMat_johnsonRel_mulVec_containsVec_eq (i : Fin (k + 1)) (j : ℕ) :
+    ∃ f : ℕ → ℝ, ∀ (T : Set.powersetCard α j) (B : Set.powersetCard α k),
+      (adjMat johnsonRel i *ᵥ T.val.containsVec k) B = f #(T.val ∩ B.val) := by
+  let κ : Set.powersetCard α j × Set.powersetCard α k → ℕ := fun p => #(p.1.val ∩ p.2.val)
+  let g : Set.powersetCard α j × Set.powersetCard α k → ℝ := fun p =>
+    (adjMat johnsonRel i *ᵥ p.1.val.containsVec k) p.2
+  have hg : g.FactorsThrough κ := fun p q h => by
+    simp only [g, adjMat_johnsonRel_mulVec_containsVec_apply]
+    rw [card_filter_johnsonRel_and_subset_eq_of_card_inter_eq i
+      ((Set.powersetCard.card_eq p.1).trans (Set.powersetCard.card_eq q.1).symm) h]
+  exact ⟨Function.extend κ g 0, fun T B => (hg.extend_apply 0 (T, B)).symm⟩
+
+/-- `A_i` sends the indicator `T.containsVec k` of a `j`-set `T` to a multiple of itself, the same
+multiple for every `T`, plus a combination of the indicators of the proper subsets of `T`. -/
+private theorem exists_adjMat_johnsonRel_mulVec_containsVec_sub_smul_mem_span
+    (i : Fin (k + 1)) (j : ℕ) :
+    ∃ c : ℝ, ∀ T : Set.powersetCard α j,
+      adjMat johnsonRel i *ᵥ T.val.containsVec k - c • T.val.containsVec k ∈
+        Submodule.span ℝ ((fun S => S.containsVec k) '' {S | S ⊂ T.val}) := by
+  obtain ⟨f, hf⟩ := exists_adjMat_johnsonRel_mulVec_containsVec_eq (α := α) i j
+  refine ⟨∑ r ∈ range (j + 1), j.choose r • ((-1) ^ (j - r) * f r), fun T => ?_⟩
+  have hc : ∑ R ∈ T.val.powerset, (-1) ^ (#T.val - #R) * f #R =
+      ∑ r ∈ range (j + 1), j.choose r • ((-1) ^ (j - r) * f r) := by
+    rw [sum_powerset_apply_card (fun r => (-1) ^ (#T.val - r) * f r), Set.powersetCard.card_eq T]
+  rw [funext (hf T), ← hc]
+  exact apply_inter_sub_smul_containsVec_mem_span (fun R => f #R) T.val k
+
+/-- **The Johnson matrices preserve the filtration.** Every adjacency matrix `A_i` of the Johnson
+relations on the `k`-sets maps `U_j`, the span of the indicators `T.containsVec k` of the `j`-sets
+`T`, into itself. -/
+theorem adjMat_johnsonRel_mulVec_mem_span_containsVec (i : Fin (k + 1)) {j : ℕ}
+    {v : Set.powersetCard α k → ℝ}
+    (hv : v ∈ Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k)) :
+    adjMat johnsonRel i *ᵥ v ∈
+      Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) := by
+  obtain ⟨c, hc⟩ := exists_adjMat_johnsonRel_mulVec_containsVec_sub_smul_mem_span (α := α) i j
+  have key : Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) ≤
+      (Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k)).comap
+        (adjMat johnsonRel i).mulVecLin := by
+    rw [Submodule.span_le]
+    rintro _ ⟨T, rfl⟩
+    rcases le_or_gt j k with hjk | hjk
+    · have hT : T.val.containsVec k ∈
+          Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) :=
+        Submodule.subset_span ⟨T, rfl⟩
+      simpa using add_mem (span_image_containsVec_ssubset_le
+        (by rw [Set.powersetCard.card_eq T]; omega) hjk (hc T)) (Submodule.smul_mem _ c hT)
+    · simp [containsVec_eq_zero_of_lt_card ((Set.powersetCard.card_eq T).symm ▸ hjk)]
+  simpa using key hv
+
+/-- **The Johnson matrices act on the layers of the filtration by scalars.** For each class `i`
+and each `j` there is a real `c` such that `A_i v - c • v ∈ U_j` for every `v ∈ U_(j + 1)`, where
+`U_j` is the span of the indicators `T.containsVec k` of the `j`-sets `T`: on `U_(j + 1) / U_j`
+the adjacency matrix `A_i` of the Johnson relations is multiplication by `c`. -/
+theorem exists_adjMat_johnsonRel_mulVec_sub_smul_mem_span_containsVec (i : Fin (k + 1)) (j : ℕ) :
+    ∃ c : ℝ, ∀ v ∈ Submodule.span ℝ
+        (Set.range fun T : Set.powersetCard α (j + 1) => T.val.containsVec k),
+      adjMat johnsonRel i *ᵥ v - c • v ∈
+        Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) := by
+  obtain ⟨c, hc⟩ :=
+    exists_adjMat_johnsonRel_mulVec_containsVec_sub_smul_mem_span (α := α) i (j + 1)
+  have key : Submodule.span ℝ
+        (Set.range fun T : Set.powersetCard α (j + 1) => T.val.containsVec k) ≤
+      (Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k)).comap
+        ((adjMat johnsonRel i).mulVecLin - c • LinearMap.id) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨T, rfl⟩
+    rcases le_or_gt (j + 1) k with hjk | hjk
+    · simpa using span_image_containsVec_ssubset_le (Set.powersetCard.card_eq T).le (by omega)
+        (hc T)
+    · simp [containsVec_eq_zero_of_lt_card ((Set.powersetCard.card_eq T).symm ▸ hjk)]
+  exact ⟨c, fun v hv => by simpa using key hv⟩
 
 end Finite
 

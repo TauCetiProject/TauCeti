@@ -129,6 +129,9 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
 * `TauCeti.hasDerivAt_slice_left`, `TauCeti.hasDerivAt_slice_right`: the partial derivatives of
   a function in a scalar first or second variable are its derivative applied to `(1, 0)` and
   `(0, 1)`.
+* `TauCeti.eventually_deriv_eq_fderiv_slice`: near `a`, the partial derivative in a scalar second
+  variable of a family that is `C¹` at `(a, t)` is the derivative of the uncurried family applied
+  to `(0, 1)`.
 * `TauCeti.hasDerivAt_slice_right_left`, `TauCeti.hasDerivAt_slice_right_right`: the partial
   derivatives of a function on a triple product in a scalar middle or last variable are its
   derivative applied to `(0, 1, 0)` and `(0, 0, 1)`.
@@ -181,6 +184,8 @@ In the same algebra setting, the map `(y, w) ↦ (y, f y * w)`, which rescales t
   of the fibre rescaling `(y, w) ↦ (y, f y * w)`.
 * `TauCeti.fderiv_clm_apply_comp_inr`: the derivative of `(z, v) ↦ g z v` along the second factor
   is `g x`.
+* `HasFDerivAt.clm_comp_fst_apply`, `HasStrictFDerivAt.clm_comp_fst_apply`: the derivative of
+  `v ↦ π v.1 (S v)` for a family `π` of continuous linear maps depending on the first variable.
 -/
 
 public section
@@ -613,6 +618,17 @@ theorem hasDerivAt_slice_right {u : E × 𝕜 → G} {a : E} {t : 𝕜}
     HasDerivAt (fun t ↦ u (a, t)) (fderiv 𝕜 u (a, t) (0, 1)) t :=
   hu.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_prodMk_right a t)
 
+/-- Near `a`, the partial derivative `(f s)'(t)` in the scalar second variable of a family `f`
+whose uncurried form is `C¹` at `(a, t)` is the derivative of `uncurry f` at `(s, t)` applied to
+`(0, 1)`. -/
+theorem eventually_deriv_eq_fderiv_slice {f : E → 𝕜 → G} {a : E} {t : 𝕜}
+    (hf : ContDiffAt 𝕜 1 (Function.uncurry f) (a, t)) :
+    (fun s ↦ deriv (f s) t) =ᶠ[nhds a] fun s ↦ fderiv 𝕜 (Function.uncurry f) (s, t) (0, 1) := by
+  have hdiff : ∀ᶠ s in nhds a, DifferentiableAt 𝕜 (Function.uncurry f) (s, t) :=
+    ((continuous_id.prodMk continuous_const).continuousAt (x := a)).preimage_mem_nhds
+      ((hf.eventually (by simp)).mono fun z hz ↦ hz.differentiableAt one_ne_zero)
+  exact hdiff.mono fun s hs ↦ (hasDerivAt_slice_right hs).deriv
+
 /-- Where `v = (v₁, v₂)` is differentiable, the partial derivative of `v₁` in the second variable
 is the first component of the derivative of `v` applied to `(0, 1)`. -/
 theorem hasDerivAt_fst_slice_right {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
@@ -877,6 +893,27 @@ theorem fderiv_clm_apply_comp_inr {g : E → F →L[𝕜] G} {x : E} (hg : Diffe
   dsimp only [Function.comp_def] at hd
   ext w
   simp [hd]
+
+/-- The derivative of `v ↦ π v.1 (S v)` at `u`, for a family `π : E → F →L[𝕜] G` of continuous
+linear maps with derivative `π'` at `u.1` and `S : E × X → F` with derivative `S'` at `u`:
+`π u.1 ∘ S' + (v ↦ π' v.1 (S u))`. -/
+theorem _root_.HasFDerivAt.clm_comp_fst_apply {π : E → F →L[𝕜] G} {π' : E →L[𝕜] F →L[𝕜] G}
+    {S : E × X → F} {S' : E × X →L[𝕜] F} {u : E × X} (hπ : HasFDerivAt π π' u.1)
+    (hS : HasFDerivAt S S' u) :
+    HasFDerivAt (fun v ↦ π v.1 (S v))
+      (π u.1 ∘L S' + π'.flip (S u) ∘L ContinuousLinearMap.fst 𝕜 E X) u :=
+  (HasFDerivAt.clm_apply (hπ.comp u hasFDerivAt_fst) hS).congr_fderiv (by ext <;> simp)
+
+/-- The strict derivative of `v ↦ π v.1 (S v)` at `u`, for a family `π : E → F →L[𝕜] G` of
+continuous linear maps with strict derivative `π'` at `u.1` and `S : E × X → F` with strict
+derivative `S'` at `u`: `π u.1 ∘ S' + (v ↦ π' v.1 (S u))`. -/
+theorem _root_.HasStrictFDerivAt.clm_comp_fst_apply {π : E → F →L[𝕜] G}
+    {π' : E →L[𝕜] F →L[𝕜] G} {S : E × X → F} {S' : E × X →L[𝕜] F} {u : E × X}
+    (hπ : HasStrictFDerivAt π π' u.1) (hS : HasStrictFDerivAt S S' u) :
+    HasStrictFDerivAt (fun v ↦ π v.1 (S v))
+      (π u.1 ∘L S' + π'.flip (S u) ∘L ContinuousLinearMap.fst 𝕜 E X) u :=
+  (HasStrictFDerivAt.clm_apply (hπ.comp u hasStrictFDerivAt_fst) hS).congr_fderiv
+    (by ext <;> simp)
 
 end FstClmApplySnd
 

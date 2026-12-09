@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Flow
-public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel.Torus
 import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 
 /-!

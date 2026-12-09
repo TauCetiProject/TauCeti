@@ -37,7 +37,10 @@ on the end, up to constants, with the `W^{1,2}` norm of the cylinder.
 * **The weight on the end.** The Jacobian of the end lift is `4π² |φ|²`
   (`TauCeti.Floer.PSSPlane.det_fderiv_realChart_cylindricalEndLift`), and the weight times the
   Jacobian is at most `4π²`
-  (`TauCeti.Floer.PSSPlane.cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le`).
+  (`TauCeti.Floer.PSSPlane.cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le`),
+  and at least `2π²` on the part `ε s ≥ 0` of the end
+  (`two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift`, in the
+  namespace `TauCeti.Floer.PSSPlane`).
   Pointwise, `ρ(w)^(-1/2) ≤ 1 + |w|`
   (`TauCeti.Floer.PSSPlane.inv_sqrt_cylindricalWeight_le`), hence `ρ(w)^(-1/2) ≤ 2 |w|` on the part
   `ε s ≥ 2` of the end
@@ -173,6 +176,23 @@ theorem inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm (p : PSSPl
     exact Real.one_le_exp (by nlinarith [Real.two_pi_pos])
   linarith [inv_sqrt_cylindricalWeight_le (realChart p.cylindricalEndLift ζ)]
 
+/-- **The cylindrical weight on the end, from below.** On the part `ε s ≥ 0` of the end, the
+cylindrical weight times the Jacobian of the end lift is at least `2π²`: there `|w| ≥ 1`, and the
+area factor `4π² |w|² / (1 + |w|²)` of the conformal metric `ρ |dw|²` in the coordinates of the end
+increases to `4π²`. -/
+theorem two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift
+    (p : PSSPlane) {ζ : ℝ × ℝ} (hζ : 0 ≤ p.endSign * ζ.1) :
+    2 * π ^ 2 ≤ cylindricalWeight (realChart p.cylindricalEndLift ζ) *
+        (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det := by
+  have hn : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
+    rw [norm_symm_realChart_cylindricalEndLift]
+    exact Real.one_le_exp (by positivity)
+  rw [det_fderiv_realChart_cylindricalEndLift, cylindricalWeight_apply, inv_mul_eq_div,
+    le_div_iff₀ (by positivity)]
+  set n := ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖
+  have h1 : 1 ≤ n ^ 2 := by nlinarith
+  nlinarith [mul_nonneg (sq_nonneg π) (sub_nonneg.2 h1)]
+
 /-! ### Comparing the weighted energy with the energies on a disc and on the end -/
 
 section Energy
@@ -289,10 +309,8 @@ private theorem sq_add_sq_fderiv_realChart_cylindricalEndLift (p : PSSPlane) (ζ
   constructor
   · have hab : (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det =
         (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).1 ^ 2 +
-          (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 ^ 2 := by
-      rw [ContinuousLinearMap.det,
-        (isComplexLinearMap_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)).det_eq_sq_add_sq,
-        ContinuousLinearMap.coe_coe]
+          (fderiv ℝ (realChart p.cylindricalEndLift) ζ stdComplexLineReal).2 ^ 2 :=
+      (TauCeti.Complex.sq_add_sq_fderiv_realChart (p.hasDerivAt_cylindricalEndLift _)).symm
     rw [← hab, det_fderiv_realChart_cylindricalEndLift]
   · have hne : Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ) ≠ 0 := by
       rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
@@ -329,14 +347,12 @@ theorem floerLinearizationCoeff_comp_realChart_cylindricalEndLift_apply (ω : Sy
               (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
               (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
               u (realChart p.cylindricalEndLift ζ) v) := by
-  -- On constant sections the two linearized operators are their zeroth-order parts, so the
-  -- end-coordinate identity `D_end = a D - b J D` becomes `C_end = (a - b J) C`.
-  have h := ω.floerLinearization_comp_realChart_cylindricalEndLift hH hHs (ξ := fun _ ↦ v) hζ hu
-    (differentiableAt_const v) hfl
-  have hc : (fun _ : ℝ × ℝ ↦ v) ∘ realChart p.cylindricalEndLift = fun _ ↦ v := rfl
-  rw [hc, floerLinearization_eq_add, floerLinearization_eq_add] at h
-  simpa only [fderiv_const_apply, FunLike.coe_zero, Pi.zero_apply, map_zero, zero_add,
-    Function.comp_apply] using h
+  -- The off-solution identity, where the Floer operator vanishes.
+  have h := congrArg (fun A : V →L[ℝ] V ↦ A v)
+    (ω.floerLinearizationCoeff_comp_realChart_cylindricalEndLift_eq_sub hH hHs (J := J) hζ hu)
+  rw [(floerOperator_eq_zero_iff ω J _ _ u _).2 hfl, map_zero, smul_zero, sub_zero] at h
+  simpa only [sub_apply, smul_apply,
+    ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap'] using h
 
 /-- **The zeroth-order part of the linearized operator on the end.** Let `u` solve the Floer
 equation for the perturbation of the PSS plane `p` at the point `w = φ(ζ)` of the end, with

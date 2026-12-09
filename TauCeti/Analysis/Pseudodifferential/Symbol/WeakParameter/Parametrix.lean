@@ -441,12 +441,12 @@ private theorem remainderTerms_order_le (L j l : ℕ) :
   linarith
 
 omit [CompleteSpace V] in
-/-- The bookkeeping shared by the truncated left and right parametrices. Let `σⱼₖ` be weakly
+/-- The bookkeeping shared by the truncated parametrices. Let `σⱼₖ` be weakly
 parameter-dependent symbols of frequency order `d - (j + k)`. There is a weakly
 parameter-dependent symbol `σ` of frequency order `d - min N K` such that for any values `gⱼₖ`
 solving the formal composition equations `∑_{j + k = L} gⱼₖ = δ_{L,0}`, with `gⱼₖ = r σⱼₖ(r)` for
 `j + k ≥ 1`, the sum of the `gⱼₖ` over `j < N`, `k < K` is `1 + r σ(r)`. -/
-private theorem exists_sum_range_sum_range_eq_id_add_smul {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0)
+theorem exists_sum_range_sum_range_eq_id_add_smul {N K : ℕ} (hN : N ≠ 0) (hK : K ≠ 0)
     (σ : (j k : ℕ) → WeakParameterSymbol n R V V d (d - ((j + k : ℕ) : ℝ))) :
     ∃ σ' : WeakParameterSymbol n R V V d (d - ((min N K : ℕ) : ℝ)),
       ∀ {r : ℂ} (q : CoordinateSpace n × CoordinateSpace n) {g : ℕ → ℕ → V →L[ℂ] V},
@@ -470,7 +470,7 @@ omit [CompleteSpace V] in
 first `K` composition terms with `Bₖ` add up to `1 + r σ(r)`, and those with `c` to
 `c(r) - r ∑_{k < K} τₖ(r)`, then the first `K` composition terms with `b` add up to
 `1 + c(r) + r σ'(r)` for a weakly parameter-dependent symbol `σ'` of frequency order `d - K`. -/
-private theorem exists_sum_add_eq_id_add_add_smul {K : ℕ} {μ : ℝ}
+theorem exists_sum_add_eq_id_add_add_smul {K : ℕ} {μ : ℝ}
     (c : WeakParameterSymbol n R V V d μ)
     (σ : WeakParameterSymbol n R V V d (d - ((min K K : ℕ) : ℝ)))
     (τ : ℕ → WeakParameterSymbol n R V V d (d - (K : ℝ))) :
