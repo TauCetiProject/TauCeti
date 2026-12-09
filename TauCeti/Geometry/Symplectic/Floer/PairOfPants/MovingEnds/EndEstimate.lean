@@ -58,8 +58,9 @@ and by `∫ |w|² ‖D_u^* η‖²` on the output end, by
 both in the namespace `TauCeti.SymplecticForm`. Both are instances of the estimate of the adjoint
 in a holomorphic end chart,
 `exists_forall_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_of_chart`.
-Only the end matters: `u` and `J` are assumed regular on the part `s > 2` of the end alone, so no
-regularity at the other punctures is needed. The sections are compactly supported in the image of
+Only the end matters: `u` and `J` are assumed regular only far out on the end, beyond a height
+`R₁` for the estimates of `D_u` and beyond `s = 2` for those of `D_u^*`, so no regularity at the
+other punctures is needed. The sections are compactly supported in the image of
 the far part of the end; they vanish in the chart outside a band, because a continuous function of
 the point, the distance to the center of an input end or the norm on the output end, reads in the
 chart as a strictly monotone function of the longitudinal coordinate
