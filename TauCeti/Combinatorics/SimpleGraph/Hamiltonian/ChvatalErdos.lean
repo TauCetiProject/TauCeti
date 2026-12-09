@@ -8,12 +8,12 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.VertexConnectivity
-import Mathlib.GroupTheory.Perm.List
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Data.List.Chain
+import TauCeti.Data.List.Rotate
 
 /-!
-# The Chvátal–Erdős theorem
+# The Chvátal-Erdős theorem
 
 A graph on at least three vertices whose independence number is at most its vertex connectivity
 is Hamiltonian.
@@ -39,7 +39,7 @@ independence number `1` and vertex connectivity `1`, but it is not Hamiltonian.
 
 ## Main statements
 
-* `SimpleGraph.isHamiltonian_of_indepNum_le_vertexConnectivity`: the Chvátal–Erdős theorem.
+* `SimpleGraph.isHamiltonian_of_indepNum_le_vertexConnectivity`: the Chvátal-Erdős theorem.
 
 ## References
 
@@ -98,6 +98,7 @@ private theorem false_of_adj_formPerm {L : List V} (hLc : (L ++ L).IsChain G.Adj
   rw [← List.formPerm_eq_of_isRotated (hrot.nodup_iff.2 hL) hrot] at hd'
   refine false_of_perm hL hmax hrot.perm
     (hrot.isChain_append_self_iff.2 hLc).left_of_append (by simp) p hpL (by simpa using had) ?_
+  rw [List.formPerm_concat_apply_last] at hd'
   generalize t ++ s = l at hd' ⊢
   cases l <;> simpa using hd'
 
@@ -127,10 +128,9 @@ private theorem false_of_adj_formPerm_formPerm {L : List V} (hLc : (L ++ L).IsCh
       ((t' ++ [a] ++ s' ++ [b]).formPerm b) := by
     rwa [List.formPerm_eq_of_isRotated (hrot.nodup_iff.2 hL) hrot,
       List.formPerm_eq_of_isRotated ((hrot'.trans hrot).nodup_iff.2 hL) (hrot'.trans hrot)]
-  -- The successor of the last entry of a list `l ++ [x]` is the head of `l`, or `x` itself.
-  have hf (l : List V) (x : V) : (l ++ [x]).formPerm x = l.headD x := by cases l <;> simp
-  rw [show s' ++ [b] ++ (t' ++ [a]) = s' ++ b :: t' ++ [a] by simp, hf,
-    show t' ++ [a] ++ s' ++ [b] = t' ++ a :: s' ++ [b] by simp, hf] at hadj
+  rw [show s' ++ [b] ++ (t' ++ [a]) = s' ++ b :: t' ++ [a] by simp,
+    List.formPerm_concat_apply_last, show t' ++ [a] ++ s' ++ [b] = t' ++ a :: s' ++ [b] by simp,
+    List.formPerm_concat_apply_last] at hadj
   have hc := (hrot.isChain_append_self_iff.2 hLc).left_of_append
   -- The new cycle runs backward along `X`, crosses to `Y`, runs along `Y` to `a`, and returns
   -- through `p` to `b`.
@@ -218,7 +218,7 @@ private theorem mem_of_forall_length_le [Finite V] (hk : G.IsVertexConnected G.i
     obtain ⟨p, hpL⟩ := hpath d hd d' hd'
     exact false_of_adj_formPerm_formPerm hLc hL hmax ha hb p hpL had hbd'.symm hadj
 
-/-- **The Chvátal–Erdős theorem.** A graph on at least three vertices whose independence number
+/-- **The Chvátal-Erdős theorem.** A graph on at least three vertices whose independence number
 is at most its vertex connectivity is Hamiltonian. The hypothesis `3 ≤ Fintype.card V` is
 necessary: the graph on two adjacent vertices satisfies the other hypothesis. -/
 theorem isHamiltonian_of_indepNum_le_vertexConnectivity (hn : 3 ≤ Fintype.card V)
