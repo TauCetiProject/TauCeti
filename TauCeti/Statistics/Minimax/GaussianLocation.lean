@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Distributions.Gaussian.Location
+public import TauCeti.InformationTheory.KullbackLeibler.Gaussian
 public import TauCeti.Statistics.Minimax.Fano
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.InformationTheory.KullbackLeibler.Gaussian
 import TauCeti.Statistics.Minimax.LeCam
 
 /-!
@@ -46,16 +45,6 @@ open MeasureTheory ProbabilityTheory InformationTheory
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] {σ : ℝ}
-
-/-- The relative entropy between two laws of the Gaussian location experiment on Euclidean space
-with a common scale `σ ≠ 0` is `‖a - b‖ ^ 2 / (2 σ ^ 2)`. -/
-theorem klDiv_gaussianLocationKernel (hσ : σ ≠ 0) (a b : EuclideanSpace ℝ ι) :
-    klDiv (gaussianLocationKernel (EuclideanSpace ℝ ι) σ a)
-        (gaussianLocationKernel (EuclideanSpace ℝ ι) σ b) =
-      ENNReal.ofReal (‖a - b‖ ^ 2 / (2 * σ ^ 2)) := by
-  classical
-  rw [gaussianLocationKernel_eq_multivariateGaussian,
-    gaussianLocationKernel_eq_multivariateGaussian, klDiv_multivariateGaussian a b (by positivity)]
 
 variable {p : EuclideanSpace ℝ ι → Prop}
 

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.InformationTheory.Hamming
-import TauCeti.Statistics.HighDimensional.Minimax.SparseRegressionPacking
+import TauCeti.Statistics.HighDimensional.Minimax.SparseRegression.Packing
 
 /-!
 # The minimax lower bound for sparse regression
@@ -22,9 +22,9 @@ with at most `2 D` nonzero coordinates. In the Gaussian model `Y = f + σ ξ` wi
 
 The proof has two regimes. If `(D / 2) log (p / (5 D)) ≥ 4 log 2`, Fano's method is applied to
 the images `X (a ω)` of a packing `ω` of the `D`-sparse binary vectors, with
-`a² = σ² log (p / (5 D)) / (4 chi²)`: the images are separated by `clo² a² D`, their divergence
-to the law at `0` is at most a quarter of the logarithm of their number, and there are at least
-`16` of them, which gives the risk `(clo / chi)² σ² D log (p / (5 D)) / 32`. Otherwise
+`a² = σ² log (p / (5 D)) / (4 chi²)`: the images have squared distances greater than `clo² a² D`,
+their divergence to the law at `0` is at most a quarter of the logarithm of their number, and there
+are at least `16` of them, which gives the risk `(clo / chi)² σ² D log (p / (5 D)) / 32`. Otherwise
 `D log (p / (5 D)) < 8 log 2`, and Le Cam's two-point method is applied to `X β₀` and
 `X (β₀ + (σ / chi) eⱼ)` with `j` in the support of `β₀`, of divergence at most `1 / 2`, which
 gives the risk `(clo / chi)² σ² / 16`.
@@ -44,31 +44,6 @@ gives the risk `(clo / chi)² σ² / 16`.
 -/
 
 public section
-
-namespace TauCeti
-
-open Function in
-/-- For `1 ≤ D ≤ card ι` and `0 ≤ t` there are two vectors with exactly `D` nonzero coordinates
-that differ by `t` in one coordinate. -/
-private theorem exists_hammingNorm_eq_sub_eq_single {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {D : ℕ} (hD1 : 1 ≤ D) (hD : D ≤ Fintype.card ι) {t : ℝ} (ht : 0 ≤ t) :
-    ∃ (β₀ β₁ : EuclideanSpace ℝ ι) (j : ι), hammingNorm (WithLp.ofLp β₀) = D ∧
-      hammingNorm (WithLp.ofLp β₁) = D ∧ β₁ - β₀ = EuclideanSpace.single j t := by
-  obtain ⟨C, ⟨x, hx⟩, hmem, -, -⟩ := exists_sparse_packing hD
-  obtain ⟨h01, hxD⟩ := hmem x hx
-  obtain ⟨j, hj⟩ : ∃ j, x j ≠ 0 := Function.ne_iff.1 (hammingNorm_ne_zero_iff.1 (by omega))
-  have hj1 : x j = 1 := (h01 j).resolve_left hj
-  refine ⟨WithLp.toLp 2 x, WithLp.toLp 2 (x + Pi.single j t), j, hxD, ?_, ?_⟩
-  · rw [← hxD]
-    refine hammingNorm_eq_hammingNorm_of_support_eq (Set.ext fun i ↦ ?_)
-    rcases eq_or_ne i j with rfl | hij
-    · simp only [mem_support, Pi.add_apply, Pi.single_eq_same, hj1]
-      exact iff_of_true (by positivity) one_ne_zero
-    · simp only [mem_support, Pi.add_apply, Pi.single_eq_of_ne hij, add_zero]
-  · rw [← WithLp.toLp_sub, add_sub_cancel_left]
-    rfl
-
-end TauCeti
 
 namespace LinearMap
 
