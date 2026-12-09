@@ -40,7 +40,9 @@ On a general measurable space, a measure `μ` invariant under a Markov kernel `�
 averaging operator `f ↦ (x ↦ ∫ y, f y ∂κ x)` a contraction of every `L^p(μ)` with `1 ≤ p ≤ ∞`,
 and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`. A measurable map that
 sends the rows of `κ` to the rows of a kernel `η` sends `κ`-invariant measures to `η`-invariant
-measures.
+measures. A kernel whose rows have a symmetric density with respect to `π` satisfies detailed
+balance, and detailed balance with respect to a finite `π` makes the averaging operator symmetric
+on `L²(π)` and carries a law `f · π` to the law with the averaged density.
 
 On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
 `∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
@@ -80,6 +82,14 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   symmetry of the two-time law under exchanging coordinates.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
+* `ProbabilityTheory.Kernel.isReversible_id`: every measure satisfies detailed balance for the
+  identity kernel.
+* `ProbabilityTheory.Kernel.isReversible_of_ae_eq_withDensity`: a kernel whose rows have a
+  symmetric density with respect to `π` satisfies detailed balance with respect to `π`.
+* `ProbabilityTheory.Kernel.IsReversible.withDensity_bind`: under detailed balance, the law
+  `f · π` moves to the law whose density is `f` averaged against the kernel.
+* `ProbabilityTheory.Kernel.IsReversible.integral_mul_integral_comm`: a Markov kernel satisfying
+  detailed balance with respect to a finite measure `π` is symmetric on `L²(π)`.
 * `ProbabilityTheory.Kernel.Invariant.compProd_prod_compl_comm`: for an invariant finite measure
   `π` of a Markov kernel `κ`, the edge measure `π ⊗ₘ κ` gives the transitions out of a measurable
   set the same mass as the transitions into it.
@@ -244,6 +254,81 @@ theorem Invariant.map_of_map_apply {β : Type*} [MeasurableSpace β] {κ : Kerne
   rw [Invariant, Measure.bind_map hf.aemeasurable η.aemeasurable]
   simp_rw [← h]
   rw [← Measure.map_bind κ.aemeasurable hf.aemeasurable, hμ]
+
+/-- Every measure satisfies detailed balance for the identity kernel. -/
+@[simp]
+theorem isReversible_id (π : Measure α) : Kernel.id.IsReversible π := by
+  intro A B hA hB
+  simp only [Kernel.id_apply, Measure.dirac_apply' _ hA, Measure.dirac_apply' _ hB,
+    lintegral_indicator_one hA, lintegral_indicator_one hB, Measure.restrict_apply hA,
+    Measure.restrict_apply hB, Set.inter_comm]
+
+/-- A kernel whose rows have a symmetric density with respect to `π`, `κ x = π.withDensity (k x)`
+for `π`-almost every `x` with `k x y = k y x`, satisfies detailed balance with respect to `π`. -/
+theorem isReversible_of_ae_eq_withDensity {κ : Kernel α α} {π : Measure α} [SFinite π]
+    {k : α → α → ℝ≥0∞} (hk : Measurable (Function.uncurry k)) (hsymm : ∀ x y, k x y = k y x)
+    (hκ : ∀ᵐ x ∂π, κ x = π.withDensity (k x)) : κ.IsReversible π := by
+  -- Both fluxes are the integral of `k` over the product of the two sets, by Tonelli's theorem.
+  have hflux {A B : Set α} (hB : MeasurableSet B) :
+      ∫⁻ x in A, κ x B ∂π = ∫⁻ x in A, ∫⁻ y in B, k x y ∂π ∂π :=
+    lintegral_congr_ae (ae_restrict_of_ae (hκ.mono fun x hx ↦ by
+      simp only [hx, withDensity_apply _ hB]))
+  intro A B hA hB
+  rw [hflux hB, hflux hA, lintegral_lintegral_swap hk.aemeasurable]
+  exact lintegral_congr fun y ↦ lintegral_congr fun x ↦ hsymm x y
+
+/-- Under a kernel satisfying detailed balance with respect to a finite measure `π`, the law
+`f · π` moves to `(x ↦ ∫⁻ y, f y ∂κ x) · π`: the density is averaged against the kernel. -/
+theorem IsReversible.withDensity_bind {κ : Kernel α α} [IsFiniteKernel κ] {π : Measure α}
+    [IsFiniteMeasure π] (h : κ.IsReversible π) {f : α → ℝ≥0∞} (hf : Measurable f) :
+    (π.withDensity f).bind κ = π.withDensity fun x ↦ ∫⁻ y, f y ∂κ x := by
+  have hpres : MeasurePreserving Prod.swap (π ⊗ₘ κ) (π ⊗ₘ κ) :=
+    ⟨measurable_swap, isReversible_iff_map_swap_compProd_eq.1 h⟩
+  ext B hB
+  have hB1 : Measurable (B.indicator (1 : α → ℝ≥0∞)) := measurable_one.indicator hB
+  have hfB : Measurable fun p : α × α ↦ f p.1 * B.indicator 1 p.2 :=
+    (hf.comp measurable_fst).mul (hB1.comp measurable_snd)
+  have hBf : Measurable fun p : α × α ↦ B.indicator 1 p.1 * f p.2 :=
+    (hB1.comp measurable_fst).mul (hf.comp measurable_snd)
+  -- Both masses are integrals over the two-time law, which is symmetric under the swap.
+  have hleft : (π.withDensity f).bind κ B = ∫⁻ p, f p.1 * B.indicator 1 p.2 ∂(π ⊗ₘ κ) := by
+    rw [Measure.bind_apply hB κ.aemeasurable,
+      lintegral_withDensity_eq_lintegral_mul _ hf (κ.measurable_coe hB),
+      Measure.lintegral_compProd hfB]
+    refine lintegral_congr fun x ↦ ?_
+    dsimp only [Pi.mul_apply]
+    rw [lintegral_const_mul _ hB1, lintegral_indicator_one hB]
+  have hright : π.withDensity (fun x ↦ ∫⁻ y, f y ∂κ x) B =
+      ∫⁻ p, B.indicator 1 p.1 * f p.2 ∂(π ⊗ₘ κ) := by
+    rw [withDensity_apply _ hB, ← lintegral_indicator hB, Measure.lintegral_compProd hBf]
+    refine lintegral_congr fun x ↦ ?_
+    by_cases hx : x ∈ B <;> simp [hx]
+  rw [hleft, hright, ← hpres.lintegral_comp hfB]
+  simp only [Prod.fst_swap, Prod.snd_swap, mul_comm]
+
+/-- A Markov kernel satisfying detailed balance with respect to a finite measure `π` is symmetric
+on `L²(π)`: `∫ f · Kg dπ = ∫ g · Kf dπ`, where `Kf x = ∫ y, f y ∂κ x`. -/
+theorem IsReversible.integral_mul_integral_comm {κ : Kernel α α} [IsMarkovKernel κ]
+    {π : Measure α} [IsFiniteMeasure π] (h : κ.IsReversible π) {f g : α → ℝ}
+    (hf : MemLp f 2 π) (hg : MemLp g 2 π) :
+    ∫ x, f x * ∫ y, g y ∂κ x ∂π = ∫ x, g x * ∫ y, f y ∂κ x ∂π := by
+  have hpres : MeasurePreserving Prod.swap (π ⊗ₘ κ) (π ⊗ₘ κ) :=
+    ⟨measurable_swap, isReversible_iff_map_swap_compProd_eq.1 h⟩
+  -- The two-time law has both marginals equal to `π`, so it pairs `L²(π)` functions of the two
+  -- coordinates into an integrable product.
+  have hrepr {u v : α → ℝ} (hu : MemLp u 2 π) (hv : MemLp v 2 π) :
+      ∫ x, u x * ∫ y, v y ∂κ x ∂π = ∫ p, u p.1 * v p.2 ∂(π ⊗ₘ κ) := by
+    have hu' : MemLp (fun p : α × α ↦ u p.1) 2 (π ⊗ₘ κ) :=
+      MemLp.comp_of_map (by rwa [← Measure.fst, Measure.fst_compProd]) measurable_fst.aemeasurable
+    have hv' : MemLp (fun p : α × α ↦ v p.2) 2 (π ⊗ₘ κ) :=
+      MemLp.comp_of_map (by rwa [← Measure.snd, Measure.snd_compProd, h.invariant.def])
+        measurable_snd.aemeasurable
+    rw [Measure.integral_compProd (f := fun p : α × α ↦ u p.1 * v p.2)
+      (hu'.integrable_mul hv')]
+    simp_rw [integral_const_mul]
+  rw [hrepr hf hg, hrepr hg hf,
+    ← hpres.integral_comp MeasurableEquiv.prodComm.measurableEmbedding]
+  simp only [Prod.fst_swap, Prod.snd_swap, mul_comm]
 
 end Basic
 
