@@ -346,11 +346,8 @@ theorem mkQuotient_comp_frobeniusKernelVerschiebung (n m : ℕ) :
 surjective: like the Verschiebung of Witt groups (`TauCeti.WittGroup.verschiebung_surjective`), it
 is a closed immersion. -/
 theorem frobeniusKernelVerschiebung_surjective (n m : ℕ) :
-    Function.Surjective (frobeniusKernelVerschiebung p R n m).hom := by
-  intro y
-  obtain ⟨x, rfl⟩ := (mkQuotient_surjective _ _).comp (verschiebung_surjective p R n) y
-  exact ⟨(mkQuotient _ _).hom x,
-    congr(($(mkQuotient_comp_frobeniusKernelVerschiebung p R n m)).hom x)⟩
+    Function.Surjective (frobeniusKernelVerschiebung p R n m).hom :=
+  quotientMap_surjective _ _ _ _ (verschiebung_surjective p R n)
 
 /-- **The inclusion `i : W_n^m ↪ W_n^{m'}`** of finite Witt groups, for `m ≤ m'`, as a morphism
 of coordinate Hopf algebras from `W_n^{m'}` to `W_n^m`: it is compatible with the inclusions of
