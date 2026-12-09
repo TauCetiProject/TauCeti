@@ -61,7 +61,7 @@ variable {a b : ℤ} {p : ℕ} {r : ℤ}
 
 /-- An integer root `r` of `X² - b X - a` modulo `p`, as a root in `ℤ/p` of the defining relation
 of `QuadraticAlgebra ℤ a b`. -/
-private theorem intCast_mul_self_of_dvd (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
+theorem intCast_mul_self_of_dvd (hr : (p : ℤ) ∣ r ^ 2 - b * r - a) :
     (r : ZMod p) * r = a • (1 : ZMod p) + b • (r : ZMod p) := by
   have h := (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mpr hr
   push_cast at h
