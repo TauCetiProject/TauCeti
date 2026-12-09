@@ -207,7 +207,7 @@ theorem mul_derivative_formalCpow {P : ℂ⟦X⟧} {ℓ : ℂ} (hP : constantCoe
     (r : ℂ) : P * d⁄dX (P.formalCpow ℓ r) = r • (P.formalCpow ℓ r * d⁄dX P) := by
   have h := mul_derivative_binomialPow (constantCoeff_C_cexp_neg_mul hP) r
   have hc : C (Complex.exp ℓ) * C (Complex.exp (-ℓ)) = (1 : ℂ⟦X⟧) := by
-    rw [← map_mul, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, map_one]
+    simp [← map_mul, ← Complex.exp_add]
   simp only [formalCpow_def, Derivation.leibniz, derivative_C, mul_zero, add_zero,
     smul_eq_C_mul, smul_eq_mul] at h ⊢
   linear_combination C (Complex.exp (r * ℓ)) * C (Complex.exp ℓ) * h +

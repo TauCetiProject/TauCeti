@@ -217,8 +217,7 @@ private lemma subst_mul_derivative_of_eq_X_mul_subst_formalCpow {μ : ℝ} (hμ 
   have hPΦ : P * d⁄dX Φ = (-1 / μ : ℂ) • (Φ * d⁄dX P) := mul_derivative_formalCpow hP _
   have hDΦ : (C (μ : ℂ) * P + X * d⁄dX P) * Φ = C (μ : ℂ) * P * (Φ - X * d⁄dX Φ) := by
     rw [smul_eq_C_mul] at hPΦ
-    have hc : C (μ : ℂ) * C (-1 / μ : ℂ) = -1 := by
-      rw [← map_mul, mul_div_assoc', mul_neg_one, neg_div, div_self hμc, map_neg, map_one]
+    have hc : C (μ : ℂ) * C (-1 / μ : ℂ) = -1 := by simp [← map_mul, mul_div_assoc', hμc]
     linear_combination (C (μ : ℂ) * X) * hPΦ + X * Φ * d⁄dX P * hc
   -- Differentiating `U = X Φ(U)` gives `U′ = Φ(U) + X Φ′(U) U′`.
   have hU' : d⁄dX U = Φ.subst U + X * ((d⁄dX Φ).subst U * d⁄dX U) := by

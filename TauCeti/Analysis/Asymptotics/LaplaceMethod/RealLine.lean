@@ -13,6 +13,7 @@ import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
+import TauCeti.Topology.Order.IntermediateValue
 
 /-!
 # Laplace's method on the real line
@@ -60,6 +61,20 @@ open scoped Topology
 
 namespace Asymptotics
 
+/-- The coercion `ℝ → ℂ` tends to `0` as `u → 0+`. -/
+private lemma tendsto_ofReal_nhdsGT_zero : Tendsto (fun u : ℝ => (u : ℂ)) (𝓝[>] 0) (𝓝 0) :=
+  (Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero).mono_left nhdsWithin_le_nhds
+
+/-- The shift `u ↦ c + u` maps `u → 0+` to the right of `c`. -/
+private lemma tendsto_add_nhdsGT_zero (c : ℝ) : Tendsto (fun u : ℝ => c + u) (𝓝[>] 0) (𝓝[>] c) :=
+  tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add continuous_id).tendsto' 0 c
+    (by simp)).mono_left nhdsWithin_le_nhds,
+    eventually_nhdsWithin_of_forall fun u (hu : 0 < u) => by simpa using hu⟩
+
+/-- `exp (log x) = x` for real `x > 0`, in `ℂ`. -/
+private lemma cexp_ofReal_log {x : ℝ} (hx : 0 < x) : Complex.exp (Real.log x : ℂ) = x := by
+  rw [← Complex.ofReal_exp, Real.exp_log hx]
+
 /-- An expansion `g(t) ∼ ∑ cₛ (t - a) ^ (s + κ)` as `t → a+` makes `g(a + u) / u ^ κ` an
 asymptotic power series in `u` as `u → 0+`. -/
 private lemma hasAsymptoticExpansion_div_cpow {g : ℝ → ℂ} {a : ℝ} {c : ℕ → ℂ} {κ : ℂ}
@@ -68,13 +83,10 @@ private lemma hasAsymptoticExpansion_div_cpow {g : ℝ → ℂ} {a : ℝ} {c : �
     HasAsymptoticExpansion (𝓝[>] 0) (fun n (u : ℝ) => (u : ℂ) ^ n) (fun n => coeff n (mk c))
       fun u => g (a + u) / (u : ℂ) ^ κ := by
   refine .of_isBigO fun N => ?_
-  have htend : Tendsto (fun u : ℝ => a + u) (𝓝[>] 0) (𝓝[>] a) :=
-    tendsto_nhdsWithin_iff.2 ⟨((continuous_const.add continuous_id).tendsto' 0 a
-      (by simp)).mono_left nhdsWithin_le_nhds,
-      eventually_nhdsWithin_of_forall fun u (hu : 0 < u) => by simpa using hu⟩
   have hgN : (fun u : ℝ => g (a + u) - ∑ s ∈ range N, c s * (u : ℂ) ^ ((s : ℂ) + κ))
       =O[𝓝[>] 0] fun u => u ^ ((N : ℝ) + κ.re) := by
-    simpa only [Function.comp_def, add_sub_cancel_left] using (hg N).comp_tendsto htend
+    simpa only [Function.comp_def, add_sub_cancel_left] using
+      (hg N).comp_tendsto (tendsto_add_nhdsGT_zero a)
   have h1 : (fun u : ℝ => (u : ℂ) ^ (-κ)) =O[𝓝[>] 0] fun u => u ^ (-κ.re) := by
     refine IsBigO.of_bound 1 ?_
     filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
@@ -105,40 +117,9 @@ private lemma hasAsymptoticExpansion_div_rpow {g : ℝ → ℝ} {a : ℝ} {c : �
     fun N => ?_).congr' ?_
   · refine (Complex.isBigO_ofReal_left.2 (hg N)).congr' ?_ (by simp)
     filter_upwards [self_mem_nhdsWithin] with t (ht : a < t)
-    push_cast [Complex.ofReal_cpow (sub_pos.2 ht).le]
-    rfl
+    simp [Complex.ofReal_cpow (sub_pos.2 ht).le]
   · filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
-    push_cast [Complex.ofReal_cpow hu.le]
-    rfl
-
-/-- A continuous, strictly increasing `p` on `[a, b]` with a left inverse `T` there: for small
-`v > 0`, `T (p a + v) - a` is the unique `u ∈ (0, b - a)` with `p (a + u) = p a + v`, and it tends
-to `0+` with `v`. -/
-private lemma eventually_apply_and_tendsto_of_leftInvOn {p T : ℝ → ℝ} {a b : ℝ} (hab : a < b)
-    (hpc : ContinuousOn p (Icc a b)) (hmono : StrictMonoOn p (Icc a b))
-    (hT : ∀ t ∈ Icc a b, T (p t) = t) :
-    (∀ᶠ v in 𝓝[>] (0 : ℝ), p (T (p a + v)) = p a + v) ∧
-      Tendsto (fun v => T (p a + v) - a) (𝓝[>] 0) (𝓝[>] 0) := by
-  -- For `c ∈ (a, b]` and `v ∈ (0, p c - p a)`, `T (p a + v) ∈ (a, c)` solves `p t = p a + v`.
-  have key : ∀ c ∈ Ioc a b, ∀ᶠ v in 𝓝[>] (0 : ℝ),
-      T (p a + v) ∈ Ioo a c ∧ p (T (p a + v)) = p a + v := by
-    intro c hc
-    have hpc' : p a < p c :=
-      hmono (left_mem_Icc.2 hab.le) ⟨hc.1.le, hc.2⟩ hc.1
-    filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hpc')] with v hv
-    obtain ⟨t, ht, hpt⟩ := intermediate_value_Ioo hc.1.le (hpc.mono (Icc_subset_Icc_right hc.2))
-      (show p a + v ∈ Ioo (p a) (p c) from ⟨by linarith [hv.1], by linarith [hv.2]⟩)
-    rw [← hpt, hT t ⟨ht.1.le, ht.2.le.trans hc.2⟩]
-    exact ⟨ht, rfl⟩
-  refine ⟨(key b ⟨hab, le_rfl⟩).mono fun v hv => hv.2, tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩⟩
-  · refine tendsto_order.2 ⟨fun c hc => ?_, fun c hc => ?_⟩
-    · filter_upwards [key b ⟨hab, le_rfl⟩] with v hv
-      linarith [hv.1.1]
-    · filter_upwards [key (a + min c (b - a))
-        ⟨by linarith [lt_min hc (sub_pos.2 hab)], by linarith [min_le_right c (b - a)]⟩] with v hv
-      linarith [hv.1.2, min_le_left c (b - a)]
-  · filter_upwards [key b ⟨hab, le_rfl⟩] with v hv
-    exact sub_pos.2 hv.1.1
+    simp [Complex.ofReal_cpow hu.le]
 
 /-- Near the endpoint, the phase of Laplace's method is continuous and increasing: if
 `p(t) - p(a) ∼ ∑ pₛ (t - a) ^ (s + μ)` and `p′(t) ∼ ∑ (s + μ) pₛ (t - a) ^ (s + μ - 1)` as
@@ -155,9 +136,8 @@ private lemma exists_continuousOn_Icc_and_deriv_pos {p p' : ℝ → ℝ} {a ε �
   -- `p′(a + u) / u ^ (μ - 1) → μ p₀ > 0`, so `p′ > 0` on some `(a, a + δ)`.
   have hD := hasAsymptoticExpansion_div_rpow (g := p') (κ := μ - 1)
     (c := fun s => ((s : ℝ) + μ) * pc s) fun N => by simpa only [add_sub_assoc] using hp' N
-  have hw : Tendsto (fun u : ℝ => (u : ℂ)) (𝓝[>] 0) (𝓝 0) :=
-    (Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero).mono_left nhdsWithin_le_nhds
-  have hlim := (Complex.continuous_re.tendsto _).comp (hD.tendsto_constantCoeff hw)
+  have hlim := (Complex.continuous_re.tendsto _).comp
+    (hD.tendsto_constantCoeff tendsto_ofReal_nhdsGT_zero)
   simp only [Function.comp_def, Complex.ofReal_re, constantCoeff_mk, CharP.cast_eq_zero,
     zero_add] at hlim
   obtain ⟨δ, hδ, hδs⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
@@ -197,11 +177,9 @@ private lemma exists_hasAsymptoticExpansion_inverse {Pr y : ℝ → ℝ} {μ p�
       HasAsymptoticExpansion (𝓝[>] 0) (fun n (v : ℝ) => ((v ^ μ⁻¹ : ℝ) : ℂ) ^ n)
         (fun n => coeff n U) fun v => (y v : ℂ) := by
   set ℓ : ℂ := (Real.log p₀ : ℂ)
-  have hPℓ : constantCoeff P = Complex.exp ℓ := by
-    rw [hP, ← Complex.ofReal_exp, Real.exp_log hp₀]
+  have hPℓ : constantCoeff P = Complex.exp ℓ := hP.trans (cexp_ofReal_log hp₀).symm
   have hlog : Complex.log (constantCoeff P) = ℓ := by rw [hP, ← Complex.ofReal_log hp₀.le]
-  have hw0 : Tendsto (fun u : ℝ => (u : ℂ)) (𝓝[>] 0) (𝓝 0) :=
-    (Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero).mono_left nhdsWithin_le_nhds
+  have hw0 := tendsto_ofReal_nhdsGT_zero
   have hPos : ∀ᶠ u in 𝓝[>] (0 : ℝ), 0 < Pr u := by
     have h := (Complex.continuous_re.tendsto _).comp (hPr.tendsto_constantCoeff hw0)
     simp only [Function.comp_def, Complex.ofReal_re, hP] at h
@@ -225,12 +203,9 @@ private lemma exists_hasAsymptoticExpansion_inverse {Pr y : ℝ → ℝ} {μ p�
   have heq : ∀ᶠ v in 𝓝[>] (0 : ℝ), ((y v * Pr (y v) ^ μ⁻¹ : ℝ) : ℂ) = ((v ^ μ⁻¹ : ℝ) : ℂ) := by
     filter_upwards [hyv, hy.eventually self_mem_nhdsWithin, self_mem_nhdsWithin] with v hv
       (hyp : 0 < y v) (hvp : 0 < v)
-    have hPy : 0 ≤ Pr (y v) := by
-      by_contra h
-      have := mul_neg_of_pos_of_neg (Real.rpow_pos_of_pos hyp μ) (not_le.1 h)
-      linarith
+    have hPy : 0 < Pr (y v) := pos_of_mul_pos_right (hv.symm ▸ hvp) (Real.rpow_nonneg hyp.le μ)
     have h : (y v ^ μ * Pr (y v)) ^ μ⁻¹ = y v * Pr (y v) ^ μ⁻¹ := by
-      rw [Real.mul_rpow (Real.rpow_nonneg hyp.le _) hPy, Real.rpow_rpow_inv hyp.le hμ.ne']
+      rw [Real.mul_rpow (Real.rpow_nonneg hyp.le _) hPy.le, Real.rpow_rpow_inv hyp.le hμ.ne']
     rw [← h, hv]
   refine ⟨Ψ.substInvOfIsUnit hΨ1.isUnit, ?_,
     hasAsymptoticExpansion_pow_substInv hw0 hH hΨ0 hΨ1 hy heq⟩
@@ -277,10 +252,9 @@ private lemma hasAsymptoticExpansion_amplitude_of_inverse {Pr Dr y : ℝ → ℝ
     HasAsymptoticExpansion (𝓝[>] 0) (fun s (v : ℝ) => (v : ℂ) ^ (((s : ℂ) + lam - μ) / μ))
       (laplaceCoeff μ lam (Real.log p₀) P Q)
       fun v => (y v : ℂ) ^ (lam - μ) * Qc (y v) / Dr (y v) := by
-  have hPℓ : constantCoeff P = Complex.exp (Real.log p₀ : ℂ) := by
-    rw [hP, ← Complex.ofReal_exp, Real.exp_log hp₀]
-  have hw0 : Tendsto (fun u : ℝ => (u : ℂ)) (𝓝[>] 0) (𝓝 0) :=
-    (Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero).mono_left nhdsWithin_le_nhds
+  have hPℓ : constantCoeff P = Complex.exp (Real.log p₀ : ℂ) :=
+    hP.trans (cexp_ofReal_log hp₀).symm
+  have hw0 := tendsto_ofReal_nhdsGT_zero
   have hw : Tendsto (fun v : ℝ => ((v ^ μ⁻¹ : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0) := by
     have h := ((Real.continuousAt_rpow_const 0 μ⁻¹ (Or.inr (inv_nonneg.2 hμ.le))).tendsto.comp
       (tendsto_id (x := 𝓝[>] (0 : ℝ)) |>.mono_right nhdsWithin_le_nhds))
@@ -302,10 +276,7 @@ private lemma hasAsymptoticExpansion_amplitude_of_inverse {Pr Dr y : ℝ → ℝ
     ?_)
   · filter_upwards [hyv, hy.eventually self_mem_nhdsWithin, self_mem_nhdsWithin] with v hv
       (hyp : 0 < y v) (hvp : 0 < v)
-    have hPy : 0 < Pr (y v) := by
-      by_contra h
-      have := mul_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg hyp.le μ) (not_lt.1 h)
-      linarith
+    have hPy : 0 < Pr (y v) := pos_of_mul_pos_right (hv.symm ▸ hvp) (Real.rpow_nonneg hyp.le μ)
     simp only [Pi.div_apply, Pi.mul_apply, smul_eq_mul, mul_sub, Finset.mul_sum,
       cpow_add_div_eq_mul_pow hvp lam, cpow_eq_cpow_div_mul_cpow hyp hPy hμ.ne' hv]
     ring_nf
@@ -339,8 +310,14 @@ theorem hasAsymptoticExpansion_laplace_amplitude {T : ℝ → ℝ} (hε : 0 < ε
   obtain ⟨b, hab, hbε, hpc, hpos⟩ := exists_continuousOn_Icc_and_deriv_pos hε hμ hp0 hp hp' hpd
   have hmono := TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos hpc
     (fun t ht => hpd t ⟨ht.1, ht.2.trans hbε⟩) hpos
-  obtain ⟨hpT, hy⟩ := eventually_apply_and_tendsto_of_leftInvOn hab hpc hmono
+  obtain ⟨hpT, hTt⟩ := hmono.eventually_apply_and_tendsto_of_leftInvOn hpc hab
     fun t ht => hT t ⟨ht.1, ht.2.trans_lt hbε⟩
+  -- With `v = p(t) - p(a)`, `T(p(a) + v)` solves `p(t) = p(a) + v` and `T(p(a) + v) - a → 0+`.
+  replace hpT := (tendsto_add_nhdsGT_zero (p a)).eventually hpT
+  replace hTt := hTt.comp (tendsto_add_nhdsGT_zero (p a))
+  have hy : Tendsto (fun v => T (p a + v) - a) (𝓝[>] 0) (𝓝[>] 0) :=
+    tendsto_nhdsWithin_iff.2 ⟨tendsto_sub_nhds_zero_iff.2 (hTt.mono_right nhdsWithin_le_nhds),
+      (hTt.eventually self_mem_nhdsWithin).mono fun v (hv : a < _) => sub_pos.2 hv⟩
   -- The expansions of `p(a + u) - p(a)`, `p′(a + u)` and `q(a + u)` in powers of `u`.
   have hPr := hasAsymptoticExpansion_div_rpow (g := fun t => p t - p a) hp
   have hDr : HasAsymptoticExpansion (𝓝[>] 0) (fun n (u : ℝ) => (u : ℂ) ^ n)

@@ -58,8 +58,11 @@ in small balls takes intermediate values at arbitrarily small radii unless it te
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
-`StrictMonoOn.continuousOn_invFunOn_Icc`. If `γ = Γ ∘ θ` on `[[a, b]]` with `θ` continuous there,
-then `Γ` maps `[[θ a, θ b]]` into `γ '' [[a, b]]`, `Set.EqOn.image_uIcc_subset_image`.
+`StrictMonoOn.continuousOn_invFunOn_Icc`. A left inverse `g` of such an `f` on `[a, b]` is also a
+right inverse just to the right of `f a`, and tends to `a` there,
+`StrictMonoOn.eventually_apply_and_tendsto_of_leftInvOn`. If `γ = Γ ∘ θ` on `[[a, b]]` with `θ`
+continuous there, then `Γ` maps `[[θ a, θ b]]` into `γ '' [[a, b]]`,
+`Set.EqOn.image_uIcc_subset_image`.
 
 A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[[a, a + c]]` for
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`.
@@ -381,6 +384,32 @@ theorem StrictMonoOn.continuousOn_invFunOn_Icc {α β : Type*} [ConditionallyCom
   · -- On an empty interval the inverse is constant.
     refine continuousOn_const.congr fun y _ ↦ Function.invFunOn_neg ?_
     simp [Icc_eq_empty hba.not_ge]
+
+/-- If `f` is continuous and strictly increasing on `[a, b]`, with `a < b`, and `g` is a left
+inverse of `f` there, then `g` is also a right inverse of `f` just to the right of `f a`, and
+`g y` tends to `a` from the right as `y` tends to `f a` from the right. -/
+theorem StrictMonoOn.eventually_apply_and_tendsto_of_leftInvOn {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderTopology β] {f : α → β} {g : β → α} {a b : α}
+    (hf : StrictMonoOn f (Icc a b)) (hcont : ContinuousOn f (Icc a b)) (hab : a < b)
+    (hg : LeftInvOn g f (Icc a b)) :
+    (∀ᶠ y in 𝓝[>] (f a), f (g y) = y) ∧ Tendsto g (𝓝[>] (f a)) (𝓝[>] a) := by
+  -- For `c ∈ (a, b]` and `y ∈ (f a, f c)`, `g y ∈ (a, c)` solves `f x = y`.
+  have key : ∀ c ∈ Ioc a b, ∀ᶠ y in 𝓝[>] (f a), g y ∈ Ioo a c ∧ f (g y) = y := by
+    intro c hc
+    filter_upwards [Ioo_mem_nhdsGT (hf (left_mem_Icc.2 hab.le) ⟨hc.1.le, hc.2⟩ hc.1)] with y hy
+    obtain ⟨x, hx, rfl⟩ :=
+      intermediate_value_Ioo hc.1.le (hcont.mono (Icc_subset_Icc_right hc.2)) hy
+    rw [hg ⟨hx.1.le, hx.2.le.trans hc.2⟩]
+    exact ⟨hx, rfl⟩
+  refine ⟨(key b ⟨hab, le_rfl⟩).mono fun y hy ↦ hy.2, tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩⟩
+  · refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
+    · filter_upwards [key b ⟨hab, le_rfl⟩] with y hy
+      exact hc.trans hy.1.1
+    · filter_upwards [key (min c b) ⟨lt_min hc hab, min_le_right c b⟩] with y hy
+      exact hy.1.2.trans_le (min_le_left c b)
+  · filter_upwards [key b ⟨hab, le_rfl⟩] with y hy
+    exact hy.1.1
 
 /-- If `γ = Γ ∘ θ` on `[[a, b]]` with `θ` continuous there, then `Γ` maps `[[θ a, θ b]]` into the
 image `γ '' [[a, b]]`: by the intermediate value theorem, every point of `[[θ a, θ b]]` is a value
