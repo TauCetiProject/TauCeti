@@ -133,8 +133,6 @@ theorem exists_weylGroup_smul_isDominantIntegral_of_genWeightSpace_ne_bot
       genWeightSpace M ((w • mu : Dual K H) : H → K) ≠ ⊥ ∧
         IsDominantIntegral b (w • mu) := by
   classical
-  -- The root system of `H` pairs a weight with a coroot by evaluation, so its `coroot'` is
-  -- evaluation at the coroot; this is the boundary between the two coroot interfaces.
   have hweyl : ∀ (w : (IsKilling.rootSystem H).weylGroup) (chi : Dual K H),
       genWeightSpace M ((w • chi : Dual K H) : H → K) = ⊥ ↔
         genWeightSpace M (chi : H → K) = ⊥ := fun w chi ↦ by
@@ -151,6 +149,8 @@ theorem exists_weylGroup_smul_isDominantIntegral_of_genWeightSpace_ne_bot
     obtain ⟨z, hz⟩ := (isIntegralWeight_of_formalCharacter_coeff_ne_zero
       ((not_congr formalCharacter_coeff_eq_zero_iff).mpr hchi)).exists_int_apply_coroot
       (i : Weight K H L)
+    -- The root system of `H` pairs a weight with a coroot by evaluation, so its `coroot'` is
+    -- evaluation at the coroot (`rootSystem_coroot'_apply`).
     exact ⟨z, by rw [rootSystem_coroot'_apply, IsKilling.rootSystem_coroot_apply, hz]⟩
   have hrefl : ∀ chi ∈ S, ∀ i ∈ b.support,
       (IsKilling.rootSystem H).reflection i chi ∈ S := by
