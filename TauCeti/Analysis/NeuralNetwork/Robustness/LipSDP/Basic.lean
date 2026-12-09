@@ -46,6 +46,8 @@ ReLU for `β = 1`, can use these parameters.
 * `TauCeti.toBlocks₁₁_lipSDPMatrix` and the other block lemmas, `TauCeti.isSymm_lipSDPMatrix`:
   the blocks of `M(ρ, t)`, which is symmetric. The four block lemmas with
   `Matrix.fromBlocks_toBlocks` give the full block formula.
+* `TauCeti.lipSDPMatrix_eq_of_transpose_mul_self_eq`: `M(ρ, t)` depends on `W₂` only through
+  `W₂ᵀ W₂`.
 * `Matrix.PosSemidef.lipSDPMatrix_weights_nonneg`: the weights of a feasible point are
   nonnegative.
 * `TauCeti.dotProduct_mulVec_lipSDPMatrix`: the quadratic form of `M(ρ, t)` at a block vector.
@@ -144,6 +146,14 @@ omit [Fintype n] in
 theorem lipSDPMatrix_zero_zero_zero (W₁ : Matrix m n ℝ) (α β : ℝ) :
     lipSDPMatrix W₁ (0 : Matrix o m ℝ) α β 0 0 = 0 := by
   simp [lipSDPMatrix]
+
+omit [Fintype n] in
+/-- The LipSDP matrix depends on the output weights `W₂` only through their Gram matrix
+`W₂ᵀ W₂`: output matrices with the same Gram matrix, possibly with different numbers of outputs,
+have the same LipSDP matrix. -/
+theorem lipSDPMatrix_eq_of_transpose_mul_self_eq {o' : Type*} [Fintype o'] {W₂' : Matrix o' m ℝ}
+    (h : W₂ᵀ * W₂ = W₂'ᵀ * W₂') : lipSDPMatrix W₁ W₂ α β ρ t = lipSDPMatrix W₁ W₂' α β ρ t := by
+  rw [lipSDPMatrix, lipSDPMatrix, h]
 
 omit [Fintype n] in
 /-- The weights of a positive semidefinite LipSDP matrix are nonnegative: the diagonal entry
