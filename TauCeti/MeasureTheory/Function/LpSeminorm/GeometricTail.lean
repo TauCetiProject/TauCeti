@@ -109,9 +109,9 @@ theorem eLpNorm_le_of_measure_lt_add_le (hf : AEMeasurable f μ) (ha : 0 < a)
           (fun j ↦ (measurableSet_toMeasurable _ _).nullMeasurableSet) _ hp
     _ ≤ ∑' j : ℕ, (a : ℝ≥0∞) * ((η ^ (1 / p.toReal)) ^ j * μ {x | 0 < f x} ^ (1 / p.toReal)) := by
         refine tsum_le_tsum fun j ↦ mul_le_mul_right ?_ _
-        rw [measure_toMeasurable, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
-          mul_comm (1 / p.toReal), ENNReal.rpow_mul, ENNReal.rpow_natCast,
-          ← ENNReal.mul_rpow_of_nonneg _ _ hpow]
+        have hcomm : (η ^ (1 / p.toReal)) ^ j = (η ^ j) ^ (1 / p.toReal) := by
+          rw [← ENNReal.rpow_mul_natCast, mul_comm, ENNReal.rpow_natCast_mul]
+        rw [measure_toMeasurable, hcomm, ← ENNReal.mul_rpow_of_nonneg _ _ hpow]
         exact ENNReal.rpow_le_rpow (measure_natCast_mul_lt_le_pow_mul h j) hpow
     _ = a * (1 - η ^ (1 / p.toReal))⁻¹ * μ {x | 0 < f x} ^ (1 / p.toReal) := by
         rw [ENNReal.tsum_mul_left, ENNReal.tsum_mul_right, ENNReal.tsum_geometric, mul_assoc]

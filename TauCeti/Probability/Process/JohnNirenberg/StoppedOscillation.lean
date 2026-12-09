@@ -85,25 +85,35 @@ theorem StoppedOscillationBound.measure_inter_le (h : StoppedOscillationBound μ
     μ (A ∩ {ω | ∃ j : ℤ, τ ω = j ∧ (a : ℝ≥0∞) < ‖f j ω - f (k - 1) ω‖ₑ}) ≤ η * μ A :=
   h k A hA τ hτ hk
 
+/-- The first time after `k` at which the oscillation `‖fₙ - fₖ₋₁‖` exceeds `t` is a stopping
+time. -/
+private theorem isStoppingTime_firstCrossing (hf : StronglyAdapted F f) (k : ℤ) (t : ℝ≥0∞) :
+    IsStoppingTime F (hittingAfter (fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ) (Ioi t) k) :=
+  isStoppingTime_hittingAfter_int fun n hn ↦
+    measurableSet_lt measurable_const (hf.measurable_eNorm_sub_of_le le_rfl (by omega))
+
+/-- Where the running oscillation after `k` exceeds `t`, the first time after `k` at which the
+oscillation `‖fₙ - fₖ₋₁‖` exceeds `t` is finite. -/
+private theorem exists_firstCrossing_eq {k : ℤ} {t : ℝ≥0∞} {ω : Ω}
+    (h : t < ⨆ n ≥ k, ‖f n ω - f (k - 1) ω‖ₑ) :
+    ∃ j : ℤ, hittingAfter (fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ) (Ioi t) k ω = j := by
+  simp only [lt_iSup_iff, exists_prop] at h
+  obtain ⟨n, hkn, hn⟩ := h
+  have hne : hittingAfter (fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ) (Ioi t) k ω ≠ ⊤ := fun htop ↦
+    hittingAfter_eq_top_iff.1 htop n hkn hn
+  obtain ⟨j, hj⟩ := WithTop.ne_top_iff_exists.1 hne
+  exact ⟨j, hj.symm⟩
+
 /-- A stopped oscillation bound controls the running oscillation itself: test it with the first
 time the oscillation exceeds `a`. -/
 theorem StoppedOscillationBound.measure_inter_lt_iSup_le (hf : StronglyAdapted F f)
     (h : StoppedOscillationBound μ F f a η) {k : ℤ} {A : Set Ω} (hA : MeasurableSet[F k] A) :
     μ (A ∩ {ω | (a : ℝ≥0∞) < ⨆ n ≥ k, ‖f n ω - f (k - 1) ω‖ₑ}) ≤ η * μ A := by
-  set u : ℤ → Ω → ℝ≥0∞ := fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ
-  have hτ : IsStoppingTime F (hittingAfter u (Ioi (a : ℝ≥0∞)) k) :=
-    isStoppingTime_hittingAfter_int fun n hn ↦
-      measurableSet_lt measurable_const (hf.measurable_eNorm_sub_of_le le_rfl (by omega))
-  refine le_trans (measure_mono ?_) (h.measure_inter_le hA hτ fun ω _ ↦ le_hittingAfter ω)
+  refine le_trans (measure_mono ?_) (h.measure_inter_le hA (isStoppingTime_firstCrossing hf k a)
+    fun ω _ ↦ le_hittingAfter ω)
   rintro ω ⟨hωA, hω⟩
-  simp only [mem_ofPred_eq, lt_iSup_iff, exists_prop] at hω
-  have hω' : ∃ n, k ≤ n ∧ u n ω ∈ Ioi (a : ℝ≥0∞) := hω
-  have hne : hittingAfter u (Ioi (a : ℝ≥0∞)) k ω ≠ ⊤ := fun htop ↦
-    hω'.elim fun n hn ↦ hittingAfter_eq_top_iff.1 htop n hn.1 hn.2
-  have hmem := hittingAfter_mem_set_int hω'
-  obtain ⟨x, hx⟩ := WithTop.ne_top_iff_exists.1 hne
-  rw [← hx] at hmem
-  exact ⟨hωA, x, hx.symm, by simpa [u] using hmem⟩
+  obtain ⟨j, hj⟩ := exists_firstCrossing_eq hω
+  exact ⟨hωA, j, hj, (hittingAfter_eq_iff_int.1 hj).2.1⟩
 
 /-- The running-oscillation bound implies the stopped oscillation bound, since the stopped
 oscillation is one of the values over which the running oscillation is a supremum. -/
@@ -134,10 +144,7 @@ private theorem measurableSet_firstCrossing (hf : StronglyAdapted F f) {k : ℤ}
     (hA : MeasurableSet[F k] A) (t : ℝ≥0∞) (j : ℤ) :
     MeasurableSet[F j] (firstCrossing f k t A j) := by
   by_cases hkj : k ≤ j
-  · have hτ : IsStoppingTime F (hittingAfter (fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ) (Ioi t) k) :=
-      isStoppingTime_hittingAfter_int fun n hn ↦
-        measurableSet_lt measurable_const (hf.measurable_eNorm_sub_of_le le_rfl (by omega))
-    exact (F.mono hkj _ hA).inter (hτ.measurableSet_eq j)
+  · exact (F.mono hkj _ hA).inter ((isStoppingTime_firstCrossing hf k t).measurableSet_eq j)
   · have hB : firstCrossing f k t A j = ∅ :=
       eq_empty_of_forall_notMem fun ω hω ↦ hkj (hittingAfter_eq_iff_int.1 hω.2).1
     simp [hB]
@@ -152,15 +159,10 @@ private theorem iUnion_firstCrossing (k : ℤ) (t : ℝ≥0∞) (A : Set Ω) :
   simp only [firstCrossing, ← inter_iUnion]
   congr 1
   ext ω
-  simp only [mem_iUnion, mem_ofPred_eq, lt_iSup_iff, exists_prop]
-  constructor
-  · rintro ⟨j, hj⟩
-    exact ⟨j, (hittingAfter_eq_iff_int.1 hj).1, (hittingAfter_eq_iff_int.1 hj).2.1⟩
-  · rintro ⟨n, hkn, hn⟩
-    have hne : hittingAfter (fun n ω ↦ ‖f n ω - f (k - 1) ω‖ₑ) (Ioi t) k ω ≠ ⊤ := fun htop ↦
-      hittingAfter_eq_top_iff.1 htop n hkn hn
-    obtain ⟨j, hj⟩ := WithTop.ne_top_iff_exists.1 hne
-    exact ⟨j, hj.symm⟩
+  simp only [mem_iUnion, mem_ofPred_eq]
+  refine ⟨fun ⟨j, hj⟩ ↦ ?_, exists_firstCrossing_eq⟩
+  obtain ⟨hkj, hjt, -⟩ := hittingAfter_eq_iff_int.1 hj
+  exact lt_of_lt_of_le hjt (le_iSup₂_of_le j hkj le_rfl)
 
 /-- After the first crossing of `t` at time `j`, exceeding `t + a` forces the oscillation
 restarted at `j` above `a`. -/
