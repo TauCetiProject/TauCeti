@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
+public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.GroupWithZero.Pi
+
+/-
+Adapted from stage 08 of the unpublished DGAInfinity-11.1-remaining-milestones formalisation by
+The Tau Ceti contributors.
+-/
+
+/-!
+# Vertex components of a bimodule dual over a product of commutative semirings
+
+For the coordinate idempotents of the vertex algebra, the component of the right
+dual from one vertex to another is the scalar dual of the reversed component of the
+original bimodule. The identification evaluates a right form at the original right
+vertex; its inverse extends by the two endpoint projections.
+-/
+
+public section
+
+noncomputable section
+
+open MulOpposite
+
+namespace TauCeti.BimoduleRightDual
+
+open scoped TauCeti.BimoduleRightDual
+
+variable (k I : Type*) [CommSemiring k]
+local notation "S" => I → k
+local notation "ε" => (fun i : I ↦ (Pi.single i (1 : k) : I → k))
+
+/-- Classical equality for the vertex coordinates. -/
+local instance vertexComponentsDecidableEq : DecidableEq I := Classical.decEq I
+
+variable (M : Type*) [AddCommMonoid M] [Module k M] [Module (I → k) M] [Module (I → k)ᵐᵒᵖ M]
+  [IsScalarTower k (I → k) M] [IsScalarTower k (I → k)ᵐᵒᵖ M]
+
+/-- Vectors fixed by the left idempotent at the target and the right idempotent at the source. -/
+def vertexComponent (i j : I) : Submodule k M where
+  carrier := {x | ε i • x = x ∧ op (ε j) • x = x}
+  zero_mem' := by simp
+  add_mem' hx hy := ⟨by rw [smul_add, hx.1, hy.1], by rw [smul_add, hx.2, hy.2]⟩
+  smul_mem' c x hx :=
+    ⟨(smul_comm _ c x).trans (congrArg (c • ·) hx.1),
+     (smul_comm _ c x).trans (congrArg (c • ·) hx.2)⟩
+
+/-- A vector belongs to the component when both endpoint idempotents fix it. -/
+theorem mem_vertexComponent_iff [decEq : DecidableEq I] (i j : I) (x : M) :
+    x ∈ vertexComponent k I M i j ↔
+      @Pi.single I (fun _ ↦ k) _ decEq i 1 • x = x ∧
+        op (@Pi.single I (fun _ ↦ k) _ decEq j 1) • x = x := by
+  obtain rfl : decEq = vertexComponentsDecidableEq I := Subsingleton.elim _ _
+  exact Iff.rfl
+
+variable [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M]
+
+/-- Compress a vector to its two chosen endpoints. -/
+def projectVertex (i j : I) : M →ₗ[k] vertexComponent k I M i j where
+  toFun x := ⟨ε i • (op (ε j) • x), by
+    constructor
+    · rw [← mul_smul, (IsIdempotentElem.piSingle_one (α := fun _ : I ↦ k) i).eq]
+    · rw [← smul_comm (ε i) (op (ε j)), ← mul_smul, ← op_mul,
+        (IsIdempotentElem.piSingle_one (α := fun _ : I ↦ k) j).eq]⟩
+  map_add' x y := Subtype.ext (by simp [smul_add])
+  map_smul' c x := Subtype.ext (by
+    simp only [Submodule.coe_smul, RingHom.id_apply]
+    rw [smul_comm (op (ε j)) c, smul_comm (ε i) c])
+
+/-- Compression acts by the right and left endpoint idempotents on the underlying vector. -/
+@[simp] theorem coe_projectVertex [decEq : DecidableEq I] (i j : I) (x : M) :
+    (projectVertex k I M i j x : M) =
+      @Pi.single I (fun _ ↦ k) _ decEq i 1 • (op (@Pi.single I (fun _ ↦ k) _ decEq j 1) • x) := by
+  obtain rfl : decEq = vertexComponentsDecidableEq I := Subsingleton.elim _ _
+  rfl
+
+/-- Compression fixes vectors already in the selected component. -/
+@[simp] theorem projectVertex_coe (i j : I) (x : vertexComponent k I M i j) :
+    projectVertex k I M i j x = x := by
+  apply Subtype.ext
+  rw [coe_projectVertex, x.property.2, x.property.1]
+
+/-- The right action on the compressed vector uses only its source coordinate. -/
+theorem projectVertex_op_smul (i j : I) (s : Sᵐᵒᵖ) (x : M) :
+    projectVertex k I M i j (s • x) = s.unop j • projectVertex k I M i j x := by
+  apply Subtype.ext
+  rw [Submodule.coe_smul, coe_projectVertex, coe_projectVertex]
+  rw [← mul_smul, ← smul_comm (ε i) (s.unop j), ← smul_assoc (s.unop j) (op (ε j)) x]
+  congr 1
+  apply congrArg (· • x)
+  apply unop_injective
+  rw [unop_mul, unop_smul, unop_op, Pi.smul_single_one, ← Pi.single_mul_right, mul_one]
+
+local notation "D" => BimoduleRightDual S M
+
+private def fromVertexDual (i j : I) (h : Module.Dual k (vertexComponent k I M i j)) : D where
+  toFun x := Pi.single (M := fun _ : I ↦ k) j (h (projectVertex k I M i j x))
+  map_add' x y := by ext l; by_cases hl : l = j <;> simp [hl]
+  map_smul' a x := by
+    ext l
+    simp only [projectVertex_op_smul, map_smul, RingHom.id_apply, MulOpposite.smul_eq_mul_unop,
+      Pi.mul_apply, smul_eq_mul]
+    by_cases hl : l = j <;> simp [hl, mul_comm]
+
+private theorem fromVertexDual_mem (i j : I) (h : Module.Dual k (vertexComponent k I M i j)) :
+    fromVertexDual k I M i j h ∈ vertexComponent k I D j i := by
+  constructor
+  · apply LinearMap.ext
+    intro x
+    ext l
+    by_cases hl : l = j <;> simp [fromVertexDual, LinearMap.smul_apply, hl]
+  · apply LinearMap.ext
+    intro x
+    rw [op_smul_apply]
+    have hp : projectVertex k I M i j (ε i • x) = projectVertex k I M i j x := by
+      apply Subtype.ext
+      rw [coe_projectVertex, coe_projectVertex, ← smul_comm (ε i) (op (ε j)), ← mul_smul,
+        (IsIdempotentElem.piSingle_one (α := fun _ : I ↦ k) i).eq]
+    simp [fromVertexDual, hp]
+
+/-- The vertex component of a right bimodule dual is the ordinary dual of the reversed
+component. In quiver notation an arrow from the source to the target changes direction. -/
+def vertexDualEquiv (i j : I) :
+    vertexComponent k I D j i ≃ₗ[k] Module.Dual k (vertexComponent k I M i j) where
+  toFun f := (LinearMap.proj j).comp
+    ((f.val.restrictScalars k).comp (vertexComponent k I M i j).subtype)
+  invFun h := ⟨fromVertexDual k I M i j h, fromVertexDual_mem k I M i j h⟩
+  left_inv f := by
+    apply Subtype.ext
+    apply LinearMap.ext
+    intro x
+    have hval := LinearMap.congr_fun f.property.1 x
+    have harg (y : M) : f.val (ε i • y) = f.val y :=
+      (op_smul_apply S M (ε i) f.val y).symm.trans (LinearMap.congr_fun f.property.2 y)
+    ext l
+    simp only [fromVertexDual, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
+      LinearMap.proj_apply, LinearMap.restrictScalars_apply, Submodule.coe_subtype,
+      coe_projectVertex]
+    rw [harg, map_smul]
+    have hh := congrFun hval l
+    simp only [LinearMap.smul_apply, smul_eq_mul, Pi.mul_apply] at hh
+    by_cases hl : l = j
+    · subst l
+      simp [MulOpposite.smul_eq_mul_unop]
+    · simpa [hl] using hh
+  right_inv h := by
+    apply LinearMap.ext
+    intro x
+    simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.restrictScalars_apply,
+      Submodule.coe_subtype, fromVertexDual, LinearMap.coe_mk, AddHom.coe_mk, Pi.single_eq_same,
+      projectVertex_coe]
+  map_add' _ _ := by apply LinearMap.ext; intro x; rfl
+  map_smul' _ _ := by apply LinearMap.ext; intro x; rfl
+
+/-- The component equivalence evaluates a right form at the original source coordinate. -/
+@[simp]
+theorem vertexDualEquiv_apply (i j : I) (f : vertexComponent k I D j i)
+    (x : vertexComponent k I M i j) : vertexDualEquiv k I M i j f x = f.val x j := (rfl)
+
+end TauCeti.BimoduleRightDual

@@ -3,6 +3,8 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- The opposite lift is adapted from The Tau Ceti contributors' unpublished
+DGAInfinity-11.1-remaining-milestones formalisation, stage 12 (12-native-quiver-dual.patch). -/
 module
 
 public import TauCeti.Algebra.Homology.DG.Bimodule.AlgebraMonoid
@@ -10,6 +12,7 @@ public import TauCeti.Algebra.Homology.DG.Bimodule.DegreeZero
 public import TauCeti.Algebra.Homology.DG.Bimodule.Monoid
 public import TauCeti.Algebra.Homology.DG.Bimodule.TensorProduct.Coproducts
 public import TauCeti.CategoryTheory.Monoidal.TensorAlgebra.Lift
+import Mathlib.Algebra.Algebra.Opposite
 import Mathlib.Algebra.Algebra.Shrink
 import Mathlib.RingTheory.FreeRing
 
@@ -28,6 +31,9 @@ base actions over `j` extends uniquely to a `k`-algebra homomorphism (`lift`, `e
 Evaluate it with `lift_base` and `lift_ι_apply`. The map `ιLength` includes any tensor length,
 and `ιLength_concat` computes multiplication of two length summands. Use `ι₂` directly on
 the ordinary balanced square of the generating bimodule.
+
+Over a commutative base algebra, `flipLift` extends a generator map that exchanges the two
+base actions to an algebra map into the opposite tensor algebra.
 -/
 
 public section
@@ -390,6 +396,38 @@ theorem existsUnique_lift :
   intro g hg
   exact hom_ext (AlgHom.ext fun s ↦ (hg.1 s).trans (lift_base j f hl hr s).symm)
     (LinearMap.ext fun x ↦ (hg.2 x).trans (lift_ι_apply j f hl hr x).symm)
+
+section OppositeLift
+
+universe uR uW uW'
+
+variable {R : Type uR} {W : Type uW} {W' : Type uW'} [CommRing R] [Algebra k R]
+  [AddCommGroup W] [Module k W] [Module R W] [Module Rᵐᵒᵖ W]
+  [IsScalarTower k R W] [IsScalarTower k Rᵐᵒᵖ W] [SMulCommClass R Rᵐᵒᵖ W]
+  [AddCommGroup W'] [Module k W'] [Module R W'] [Module Rᵐᵒᵖ W']
+  [IsScalarTower k R W'] [IsScalarTower k Rᵐᵒᵖ W'] [SMulCommClass R Rᵐᵒᵖ W']
+  (g : W →ₗ[k] W') (hleft : ∀ (r : R) x, g (r • x) = op r • g x)
+  (hright : ∀ (r : R) x, g (op r • x) = r • g x)
+
+/-- Extend an action-swapping generator map to the opposite tensor algebra, sending each base
+element to the opposite of its structural image. The base map is multiplicative by commutativity. -/
+def flipLift : RelativeTensorAlgebra k R W →ₐ[k] (RelativeTensorAlgebra k R W')ᵐᵒᵖ := by
+  let b := (base k R W').op.comp (AlgEquiv.toOpposite k R).toAlgHom
+  let i := (opLinearEquiv k).toLinearMap ∘ₗ ι k R W' ∘ₗ g
+  exact lift b i (fun r x ↦ by simp [b, i, hleft, op_mul])
+    (fun r x ↦ by simp [b, i, hright, op_mul])
+
+/-- On the coefficients, the opposite lift gives the opposite of the structural map. -/
+@[simp]
+theorem flipLift_base (r : R) : flipLift g hleft hright (base k R W r) = op (base k R W' r) := by
+  simp [flipLift]
+
+/-- On the generators, the opposite lift gives the opposite of the mapped generator. -/
+@[simp]
+theorem flipLift_ι (x : W) : flipLift g hleft hright (ι k R W x) = op (ι k R W' (g x)) := by
+  simp [flipLift]
+
+end OppositeLift
 
 end RelativeTensorAlgebra
 
