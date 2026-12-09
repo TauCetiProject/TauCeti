@@ -50,6 +50,11 @@ of an odd string is killed by its norm `-N`
 (`TauCeti.star_apply_inr_inl_mul_gradedGram_eq_zero_of_mem_gradedBesselGroup`), and the columns of
 negative grade agree with the identity in all grades up to their own, as the columns of grade
 `≥ 0` do by definition (`TauCeti.apply_inr_inr_eq_one_apply_of_mem_gradedBesselGroup`).
+Consequently the string columns agree with the identity in every row of grade at most their own
+(`TauCeti.apply_inr_eq_one_apply_of_mem_gradedBesselGroup`), every element of the Bessel group
+raises the grade by at least `0` (`TauCeti.raisesDegree_of_mem_gradedBesselGroup`), and in a
+column indexed by `X`, `J g` vanishes along the string vectors of grade `≥ 0`
+(`TauCeti.gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup`).
 
 For a string of odd length, `U` is the unipotent Bessel group `TauCeti.besselU` of the split form,
 read through the reordering `TauCeti.gradedSplitEquiv`
@@ -87,6 +92,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
   `RingHom.card_map_gradedBesselGroup`: the corresponding factorization, membership and
   cardinality results after entrywise reduction.
 * `TauCeti.continuous_gradedBesselProj`: the projection is continuous.
+* `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
+  grade by at least `0`.
 * `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`: the comparison with `besselU`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
@@ -98,7 +105,8 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `grh-lean`, https://github.com/lsernau/grh-lean, file `src/Lib/Weil/Periods/Grading.lean`
   (declarations `New.Grading.unipotent`, `New.Grading.besselGroup`, `New.Grading.inclX`,
   `New.Grading.besselProj`, `New.Grading.exists_besselGroup_proj`,
-  `New.Grading.exists_unipotent_mul_inclX`, `New.Grading.hasDegreeGe_two_of_odd`) and file
+  `New.Grading.exists_unipotent_mul_inclX`, `New.Grading.hasDegreeGe_two_of_odd`,
+  `New.Grading.mem_besselGroup_iff`, `New.Grading.hasDegreeGe_zero_of_mem_besselGroup`) and file
   `src/Lib/Weil/Periods/Equivariant.lean` (`New.Grading.hasDegreeGe_conj`); Apache 2.0, Copyright
   2026 Anthropic, PBC. The groups and the statements about the projection follow these
   declarations; the degree filtration as a family of subgroups is new here.
@@ -456,6 +464,42 @@ theorem apply_inr_inr_eq_one_apply_of_mem_gradedBesselGroup
       rw [gradedGram_mul_apply_inr, ih c'.rev (gradedGrade_inr_lt_iff.mp h'') (by omega),
         one_apply_ne (fun h ↦ by rw [Sum.inr.inj h] at h''; omega), mul_zero, mul_zero]
 
+/-- The string columns of an element `g` of the Bessel group agree with the identity in every
+row of grade at most their own. -/
+theorem apply_inr_eq_one_apply_of_mem_gradedBesselGroup
+    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N)
+    {i : X ⊕ Fin s} {b : Fin s} (hib : gradedGrade X s i ≤ gradedGrade X s (.inr b)) :
+    ((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) i (.inr b) =
+      (1 : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) i (.inr b) := by
+  rcases le_or_gt 0 (gradedGrade X s (.inr b)) with hb | hb
+  · exact mem_gradedBesselGroup_iff.mp hg i b hb hib
+  · obtain x | a := i
+    · rw [gradedGrade_inl] at hib
+      omega
+    · exact apply_inr_inr_eq_one_apply_of_mem_gradedBesselGroup hg hib
+
+/-- In a column indexed by `X` of an element `g` of the Bessel group, the component of `J g`
+along a string vector of grade `≥ 0` vanishes, where `J` is the graded Gram matrix. -/
+theorem gradedGram_mul_apply_inr_inl_eq_zero_of_mem_gradedBesselGroup
+    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N) (x : X)
+    {b : Fin s} (hb : 0 ≤ gradedGrade X s (.inr b)) :
+    (gradedGram X s N * ((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R))
+      (.inr b) (.inl x) = 0 := by
+  -- The entry `(e_b, x)` of `gᴴ J g = J`: the column `e_b` of `g` agrees with the identity up to
+  -- grade `grade e_b`, and above it `J g` reads the column `x` of `g` in negative grade.
+  have h := congrFun (congrFun (mem_unitaryGroupOf_iff.mp g.property) (.inr b)) (.inl x)
+  rw [Matrix.mul_assoc, Matrix.mul_apply, Fintype.sum_eq_single (.inr b)] at h
+  · simpa [apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg le_rfl] using h
+  intro k hk
+  rcases le_or_gt (gradedGrade X s k) (gradedGrade X s (.inr b)) with hkb | hkb
+  · rw [star_apply, apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg hkb, one_apply_ne hk,
+      star_zero, zero_mul]
+  obtain y | c := k
+  · rw [gradedGrade_inl] at hkb
+    omega
+  · rw [gradedGram_mul_apply_inr, apply_inr_inl_eq_zero_of_mem_gradedBesselGroup hg x
+      (by rw [gradedGrade_inr_rev]; omega), mul_zero, mul_zero]
+
 /-! ### The projection onto `U(X)` -/
 
 /-- The `X`-block of an element of the Bessel group is unitary. -/
@@ -552,6 +596,24 @@ theorem gradedInclusion_mem_gradedUnipotent_iff {a : unitaryGroup X R} :
   refine ⟨fun h ↦ Subtype.ext ?_, fun h ↦ by rw [h, map_one]; exact one_mem _⟩
   ext x y
   simpa [Matrix.one_apply] using mem_gradedUnipotent_iff.mp h (.inl x) (.inl y) (by simp)
+
+/-- An element of the Bessel group raises the grade by at least `0`: its entry `(i, k)` vanishes
+whenever the grade of `i` is less than that of `k`. -/
+theorem raisesDegree_of_mem_gradedBesselGroup
+    {g : unitaryGroupOf (gradedGram X s N)} (hg : g ∈ gradedBesselGroup X s N) :
+    RaisesDegree (gradedGrade X s) 0
+      ((g : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) := by
+  refine raisesDegree_iff.2 fun i k hik ↦ ?_
+  by_contra hlt
+  rw [add_zero, not_le] at hlt
+  obtain y | b := k
+  · obtain x | a := i
+    · rw [gradedGrade_inl, gradedGrade_inl] at hlt
+      omega
+    · exact hik (apply_inr_inl_eq_zero_of_mem_gradedBesselGroup hg y (by simpa using hlt))
+  · rw [apply_inr_eq_one_apply_of_mem_gradedBesselGroup hg hlt.le,
+      one_apply_ne (fun h ↦ by rw [h] at hlt; omega)] at hik
+    exact hik rfl
 
 /-- The image of `U(X)` raises the grade by at least `0`: it is block diagonal for the
 grades. -/

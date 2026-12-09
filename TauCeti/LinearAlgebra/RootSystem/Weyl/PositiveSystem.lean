@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Balanced.Finite
+import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.WeylGroup
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -19,6 +21,9 @@ file proves that the Weyl group `W` acts simply transitively on the positive sys
 forms `f` and `g` there is exactly one `w ∈ W` carrying the roots positive for `f` onto the roots
 positive for `g` (`RootPairing.existsUnique_weylGroup_forall_pos_iff`). In particular only the
 identity of `W` preserves a positive system (`RootPairing.eq_one_of_forall_pos_apply_smul_root`).
+The last statement holds for every finite crystallographic root pairing, whose roots need not span
+the weight space: the Weyl group is unchanged by restricting to the span of the roots
+(`RootPairing.weylGroupRestrictScalars'Equiv`), where the roots form a root system.
 
 For a reduced root system this is the simple transitivity of `W` on the bases
 (`RootPairing.Base.existsUnique_map_eq`). The general case reduces to the indivisible subsystem
@@ -34,7 +39,7 @@ that of `g` as soon as it does so on the indivisible roots
 ## Main results
 
 * `RootPairing.eq_one_of_forall_pos_apply_smul_root`: a Weyl-group element preserving a positive
-  system is the identity.
+  system is the identity, for any finite crystallographic root pairing.
 * `RootPairing.existsUnique_weylGroup_forall_pos_iff`: **the Weyl group acts simply transitively
   on the positive systems.**
 
@@ -52,6 +57,8 @@ namespace RootPairing
 
 /-! ### Positive systems -/
 
+section IsRootSystem
+
 variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
   [Module K M] [AddCommGroup N] [Module K N] (P : RootPairing ι K M N) [Finite ι]
   [P.IsCrystallographic] [P.IsRootSystem]
@@ -65,9 +72,9 @@ private theorem exists_base_indivisible_mem_posRoots_iff (f : Dual K M)
   exact ⟨b, fun j ↦ by
     rw [TauCeti.mem_posRoots, b.isPos_iff_root_mem_closure, hb, indivisible_root]⟩
 
-/-- **A Weyl-group element preserving a positive system is the identity.** If a linear form `f`
-vanishes on no root and `w ∈ W` keeps every root positive for `f` positive, then `w = 1`. -/
-theorem eq_one_of_forall_pos_apply_smul_root (f : Dual K M) (hf : ∀ i, f (P.root i) ≠ 0)
+/-- The root-system case of `RootPairing.eq_one_of_forall_pos_apply_smul_root`. -/
+private theorem eq_one_of_forall_pos_apply_smul_root_of_isRootSystem (f : Dual K M)
+    (hf : ∀ i, f (P.root i) ≠ 0)
     {w : P.weylGroup} (h : ∀ i, 0 < f (P.root i) → 0 < f (w • P.root i)) : w = 1 := by
   obtain ⟨b, hb⟩ := P.exists_base_indivisible_mem_posRoots_iff f hf
   obtain ⟨w', hw'⟩ := P.exists_weylGroup_indivisible_smul_eq w
@@ -98,9 +105,36 @@ theorem existsUnique_weylGroup_forall_pos_iff (f g : Dual K M) (hf : ∀ i, f (P
         rwa [root_indivisible_weylGroupToPerm, ← hw] at this) i
   refine ⟨w, hwf, fun v hv ↦ ?_⟩
   -- If `v` also does, then `w⁻¹ v` preserves the positive system of `f`.
-  refine (inv_mul_eq_one.mp (P.eq_one_of_forall_pos_apply_smul_root f hf fun i hi ↦ ?_)).symm
+  refine (inv_mul_eq_one.mp
+    (P.eq_one_of_forall_pos_apply_smul_root_of_isRootSystem f hf fun i hi ↦ ?_)).symm
   have := (hwf (P.weylGroupToPerm w⁻¹ (P.weylGroupToPerm v i))).mp
   simp only [← weylGroup_apply_root, smul_inv_smul, mul_smul] at this ⊢
   exact this ((hv i).mpr hi)
+
+end IsRootSystem
+
+variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
+  [Module K M] [AddCommGroup N] [Module K N] (P : RootPairing ι K M N) [Finite ι]
+  [P.IsCrystallographic]
+
+/-- **A Weyl-group element preserving a positive system is the identity.** If a linear form `f`
+vanishes on no root and `w ∈ W` keeps every root positive for `f` positive, then `w = 1`. The roots
+need not span the weight space. -/
+theorem eq_one_of_forall_pos_apply_smul_root (f : Dual K M) (hf : ∀ i, f (P.root i) ≠ 0)
+    {w : P.weylGroup} (h : ∀ i, 0 < f (P.root i) → 0 < f (w • P.root i)) : w = 1 := by
+  -- Restrict to the span of the roots, where the roots form a root system with the same Weyl
+  -- group acting in the same way on root indices.
+  let Q := P.restrictScalars' K
+  let g : Dual K (Submodule.span K (range P.root)) := f ∘ₗ (Submodule.span K (range P.root)).subtype
+  have hg (i : ι) : g (Q.root i) = f (P.root i) := by
+    rw [LinearMap.comp_apply, Submodule.subtype_apply, restrictScalars_coe_root]
+  set w' := P.weylGroupRestrictScalars'Equiv K w
+  have hw' (i : ι) : w' • Q.root i = Q.root (P.weylGroupToPerm w i) := by
+    rw [weylGroup_apply_root, weylGroupToPerm_weylGroupRestrictScalars'Equiv]
+  have h1 : w' = 1 := Q.eq_one_of_forall_pos_apply_smul_root_of_isRootSystem g
+    (fun i ↦ by rw [hg]; exact hf i) fun i hi ↦ by
+      rw [hw', hg, ← weylGroup_apply_root]
+      exact h i (by rwa [← hg])
+  exact (map_eq_one_iff _ (P.weylGroupRestrictScalars'Equiv K).injective).mp h1
 
 end RootPairing
