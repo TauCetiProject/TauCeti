@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Constructions.UnitInterval
-import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Nat.Log
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.Probability.Martingale.Convergence
@@ -53,9 +52,6 @@ Conditioning on it replaces a function on each atom by its average there.
   (for `N = 0` the atom is constant, with value `1`).
 * `TauCeti.unitInterval.condExp_dyadicFiltration_ae_eq`: the dyadic conditional expectations are
   the averages over the atoms.
-* `TauCeti.unitInterval.condExp_comap_cellIdx_comp_cellIdx_mul_ae_eq`: conditioning a function of
-  the cells of the `m * n`-fold equipartition on the `m`-fold one averages it over the `n` finer
-  cells of each coarser cell.
 * `TauCeti.unitInterval.iSup_dyadicFiltration`: the dyadic cells generate the σ-algebra of `I`.
 * `TauCeti.unitInterval.tendsto_eLpNorm_condExp_dyadicFiltration`: the dyadic conditional
   expectations of a real or complex `f ∈ Lᵖ` converge to `f` in `Lᵖ` for `1 ≤ p < ∞`.
@@ -511,51 +507,6 @@ theorem tendsto_ae_condExp_dyadicFiltration {f : I → ℝ} (hf : Integrable f) 
   filter_upwards [tendsto_ae_condExp (ℱ := dyadicFiltration) f,
     condExp_iSup_dyadicFiltration_ae_eq hf] with x hx hfx
   rwa [hfx] at hx
-
-/-- **Conditioning a finer cell index on a coarser one.** For `0 < m` and `0 < n`, conditioning a
-function of the cell index of the `m * n`-fold equipartition of `[0, 1]` on the cells of the
-`m`-fold one averages it over the `n` finer cells `cellIdx m x * n + j`, `j < n`, that make up the
-coarser cell of `x`. -/
-theorem condExp_comap_cellIdx_comp_cellIdx_mul_ae_eq {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (F : ℕ → E) :
-    volume[fun x => F (cellIdx (m * n) x) | MeasurableSpace.comap (cellIdx m) ⊤] =ᵐ[volume]
-      fun x => (n : ℝ)⁻¹ • ∑ j ∈ Finset.range n, F (cellIdx m x * n + j) := by
-  set G : ℕ → E := fun i => (n : ℝ)⁻¹ • ∑ j ∈ Finset.range n, F (i * n + j)
-  have hmeas : StronglyMeasurable[MeasurableSpace.comap (cellIdx m) ⊤] fun x => G (cellIdx m x) :=
-    (StronglyMeasurable.of_discrete (f := G)).comp_measurable (comap_measurable _)
-  refine (MeasureTheory.ae_eq_condExp_of_forall_setIntegral_fiber_eq measurable_cellIdx
-    (integrable_comp_cellIdx _ F) (integrable_comp_cellIdx _ G)
-    hmeas.aestronglyMeasurable fun i => ?_).symm
-  -- Both set integrals over the cell `i` are integrals of functions of a cell index.
-  have hG : (cellIdx m ⁻¹' {i}).indicator (fun x => G (cellIdx m x)) =
-      fun x => (fun k => if k = i then G k else 0) (cellIdx m x) := by
-    ext x
-    by_cases h : cellIdx m x = i <;> simp [h]
-  have hF : (cellIdx m ⁻¹' {i}).indicator (fun x => F (cellIdx (m * n) x)) =
-      fun x => (fun k => if k / n = i then F k else 0) (cellIdx (m * n) x) := by
-    ext x
-    by_cases h : cellIdx m x = i <;> simp [h, cellIdx_mul_div hn]
-  have hsplit (g : ℕ → E) : ∑ k ∈ Finset.range (m * n), g k =
-      ∑ q ∈ Finset.range m, ∑ j ∈ Finset.range n, g (q * n + j) := by
-    simpa only [Nat.mul_comm] using Finset.sum_range_mul_eq_sum_sum g n m
-  rw [← integral_indicator (measurableSet_preimage_cellIdx m i),
-    ← integral_indicator (measurableSet_preimage_cellIdx m i), hG, hF,
-    integral_comp_cellIdx hm, integral_comp_cellIdx (Nat.mul_pos hm hn), Finset.sum_ite_eq',
-    hsplit]
-  -- Only the block `q = i` of the finer indices lies in the cell `i`.
-  have hblock (q : ℕ) : (∑ j ∈ Finset.range n,
-      if (q * n + j) / n = i then F (q * n + j) else 0) =
-      if q = i then ∑ j ∈ Finset.range n, F (q * n + j) else 0 := by
-    have hdiv (j : ℕ) (hj : j ∈ Finset.range n) : (q * n + j) / n = q := by
-      rw [Nat.add_comm, Nat.add_mul_div_right _ _ hn, Nat.div_eq_of_lt (Finset.mem_range.1 hj),
-        zero_add]
-    split_ifs with h
-    · exact Finset.sum_congr rfl fun j hj => by rw [hdiv j hj]; simp [h]
-    · exact Finset.sum_eq_zero fun j hj => by rw [hdiv j hj]; simp [h]
-  rw [Finset.sum_congr rfl fun q _ => hblock q, Finset.sum_ite_eq']
-  split_ifs
-  · simp only [G, smul_smul, Nat.cast_mul, mul_inv]
-  · simp
 
 /-- **Dyadic conditional expectations are averages over the atoms.** The conditional
 expectation of an integrable function with respect to the dyadic filtration at step `N` is a.e. its

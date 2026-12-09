@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.MeasureTheory.Constructions.UnitInterval.ConditionalExpectation
 
 /-!
 # Doob's constant is sharp on the dyadic filtration of the unit interval
@@ -73,13 +74,13 @@ private theorem leadLength_le (M : ℕ) : ∀ d n, leadLength M d n ≤ d
     · exact Nat.succ_le_succ (leadLength_le M d _)
 
 /-- Reading off the top digit `q` of a `d + 1`-digit index. -/
-private theorem leadLength_succ_mul_add {M : ℕ} (hM : 0 < M) (d q : ℕ) {s : ℕ}
+private theorem leadLength_succ_mul_add {M : ℕ} (d q : ℕ) {s : ℕ}
     (hs : s < M ^ d) :
     leadLength M (d + 1) (q * M ^ d + s) =
       if q = M - 1 then 0 else leadLength M d s + 1 := by
-  have hpos : 0 < M ^ d := pow_pos hM d
-  rw [leadLength, Nat.add_comm, Nat.add_mul_div_right _ _ hpos, Nat.div_eq_of_lt hs, zero_add,
-    Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hs]
+  rw [leadLength, Nat.mul_add_mod_of_lt hs, Nat.div_eq_of_lt_le (Nat.le_add_right _ _) (by
+    rw [Nat.add_one_mul]
+    exact Nat.add_lt_add_left hs _)]
 
 /-- The leading digits of an index with prefix `i` and suffix `j`: they continue into the suffix
 exactly when no digit of the prefix is `M - 1`. -/
@@ -101,8 +102,10 @@ private theorem leadLength_mul_add {M : ℕ} (hM : 0 < M) (b : ℕ) {j : ℕ} (h
     have hsplit : (q * M ^ a + i') * M ^ b + j = q * M ^ (a + b) + (i' * M ^ b + j) := by
       rw [pow_add]
       ring
-    rw [show a + 1 + b = (a + b) + 1 by omega, hsplit, leadLength_succ_mul_add hM _ _ hlt,
-      leadLength_mul_add hM b hj a i' hi', leadLength_succ_mul_add hM _ _ hi']
+    -- `Nat.add_right_comm` exposes the successor `(a + b) + 1`, so that
+    -- `leadLength_succ_mul_add` peels off the top digit `q` on both sides.
+    rw [Nat.add_right_comm a 1 b, hsplit, leadLength_succ_mul_add _ _ hlt,
+      leadLength_mul_add hM b hj a i' hi', leadLength_succ_mul_add _ _ hi']
     clear hsplit hlt hi
     split_ifs <;> first | contradiction | omega
 
@@ -120,7 +123,7 @@ private theorem sum_leadLength {M : ℕ} (hM : 0 < M) (d : ℕ) (φ : ℕ → �
     have hinner (q : ℕ) : ∑ s ∈ range (M ^ d), φ (leadLength M (d + 1) (M ^ d * q + s)) =
         if q = M - 1 then (M : ℝ) ^ d * φ 0 else ∑ s ∈ range (M ^ d), φ (leadLength M d s + 1) := by
       rw [sum_congr rfl fun s hs => by
-        rw [Nat.mul_comm, leadLength_succ_mul_add hM d q (mem_range.1 hs)]]
+        rw [Nat.mul_comm, leadLength_succ_mul_add d q (mem_range.1 hs)]]
       split_ifs <;> simp
     have hsum : ∑ n ∈ range (M ^ (d + 1)), φ (leadLength M (d + 1) n) =
         (M : ℝ) ^ d * φ 0 + ((M : ℝ) - 1) * ∑ s ∈ range (M ^ d), φ (leadLength M d s + 1) := by
@@ -146,28 +149,34 @@ private theorem sum_leadLength {M : ℕ} (hM : 0 < M) (d : ℕ) (φ : ℕ → �
 
 /-! ### The parameters -/
 
-/-- The base `M = 2 ^ m` can be chosen with `C (1 - 1 / p) < 1 - 1 / M` for `C < p / (p - 1)`. -/
-private theorem exists_two_pow_inv {p C : ℝ} (hp : 1 < p) (hC : C < p / (p - 1)) :
-    ∃ m : ℕ, C * (1 - p⁻¹) < 1 - ((2 : ℝ) ^ m)⁻¹ := by
+/-- **Choosing the base.** For `1 < p` and `C < p / (p - 1)` there is a base `M = 2 ^ m` such that,
+for `r = 1 - 1 / M` and `ρ = r ^ (-1 / p)`, `r ρ < 1` and `λ = (1 - r) / (1 - r ρ)` exceeds `C`. The
+lower bound on `λ` is Bernoulli's inequality `r ^ (1 / p) ≤ 1 + (r - 1) / p`. -/
+private theorem exists_base {p : ℝ} (hp : 1 < p) (C : ℝ≥0) (hC : (C : ℝ) < p / (p - 1)) :
+    ∃ m : ℕ, 0 < 1 - ((2 ^ m : ℕ) : ℝ)⁻¹ ∧
+      (1 - ((2 ^ m : ℕ) : ℝ)⁻¹) * ((1 - ((2 ^ m : ℕ) : ℝ)⁻¹) ^ p⁻¹)⁻¹ < 1 ∧
+      (C : ℝ) < (1 - (1 - ((2 ^ m : ℕ) : ℝ)⁻¹)) /
+        (1 - (1 - ((2 ^ m : ℕ) : ℝ)⁻¹) * ((1 - ((2 ^ m : ℕ) : ℝ)⁻¹) ^ p⁻¹)⁻¹) := by
   have hp0 : 0 < p := by linarith
-  have hlt : C * (1 - p⁻¹) < 1 := by
+  have hpinv0 : 0 < p⁻¹ := inv_pos.2 hp0
+  have hpinv1 : p⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp
+  have hC0 : (0 : ℝ) ≤ C * (1 - p⁻¹) := mul_nonneg C.coe_nonneg (by linarith)
+  have hlt : (C : ℝ) * (1 - p⁻¹) < 1 := by
     rw [lt_div_iff₀ (by linarith)] at hC
-    have : C * (1 - p⁻¹) = C * (p - 1) / p := by field_simp
+    have : (C : ℝ) * (1 - p⁻¹) = C * (p - 1) / p := by field_simp
     rw [this, div_lt_one hp0]
     linarith
   obtain ⟨m, hm⟩ := exists_pow_lt_of_lt_one (sub_pos.2 hlt) (by norm_num : (1 / 2 : ℝ) < 1)
-  refine ⟨m, ?_⟩
   rw [one_div, inv_pow] at hm
-  linarith
-
-/-- **Bernoulli's inequality bounds the ratio `λ` from below.** For `0 < r < 1`, `ρ = r ^ (-1 / p)`
-satisfies `r ρ < 1`, and `λ = (1 - r) / (1 - r ρ)` exceeds every `C ≥ 0` with
-`C (1 - 1 / p) < r`. -/
-private theorem lt_one_sub_div_one_sub_mul {p r C : ℝ} (hp : 1 < p) (hr0 : 0 < r) (hr1 : r < 1)
-    (hC0 : 0 ≤ C) (hC : C * (1 - p⁻¹) < r) :
-    r * (r ^ p⁻¹)⁻¹ < 1 ∧ C < (1 - r) / (1 - r * (r ^ p⁻¹)⁻¹) := by
-  have hpinv0 : 0 < p⁻¹ := inv_pos.2 (by linarith)
-  have hpinv1 : p⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp
+  refine ⟨m, ?_⟩
+  set r := 1 - ((2 ^ m : ℕ) : ℝ)⁻¹ with hr
+  have hCr : (C : ℝ) * (1 - p⁻¹) < r := by
+    rw [hr, Nat.cast_pow, Nat.cast_ofNat]
+    linarith
+  have hr0 : 0 < r := hC0.trans_lt hCr
+  have hr1 : r < 1 := by
+    rw [hr, sub_lt_self_iff]
+    positivity
   set u := r ^ p⁻¹
   have hu0 : 0 < u := Real.rpow_pos_of_pos hr0 _
   have hru : r < u := by
@@ -177,33 +186,18 @@ private theorem lt_one_sub_div_one_sub_mul {p r C : ℝ} (hp : 1 < p) (hr0 : 0 <
       hpinv1.le
   have hx : r * u⁻¹ = r / u := by ring
   have hx1 : r / u < 1 := (div_lt_one hu0).2 hru
-  refine ⟨by rwa [hx], ?_⟩
+  refine ⟨hr0, by rwa [hx], ?_⟩
   rw [hx, lt_div_iff₀ (by linarith), one_sub_div hu0.ne', mul_div_assoc', div_lt_iff₀ hu0]
   have h1 : u - r ≤ (1 - r) * (1 - p⁻¹) := by nlinarith
-  calc C * (u - r) ≤ C * ((1 - r) * (1 - p⁻¹)) := mul_le_mul_of_nonneg_left h1 hC0
+  calc (C : ℝ) * (u - r) ≤ C * ((1 - r) * (1 - p⁻¹)) := mul_le_mul_of_nonneg_left h1 C.coe_nonneg
     _ = C * (1 - p⁻¹) * (1 - r) := by ring
-    _ < r * (1 - r) := mul_lt_mul_of_pos_right hC (by linarith)
+    _ < r * (1 - r) := mul_lt_mul_of_pos_right hCr (by linarith)
     _ < u * (1 - r) := mul_lt_mul_of_pos_right hru (by linarith)
     _ = (1 - r) * u := by ring
 
-/-- The conditional expectation of the extremal terminal value on a cell of the `k`-th base-`M`
-generation all of whose digits are below `M - 1`: the geometric tail sums to `λ ρ ^ k`. -/
-private theorem sum_geom_tail {δ r ρ lam : ℝ} (hlam : lam * (1 - r * ρ) = δ) {K k d : ℕ}
-    (hK : k + d = K) (c : ℕ → ℝ) (hc : ∀ t < K, c t = ρ ^ t) (hcK : c K = lam * ρ ^ K) :
-    ∑ t ∈ range d, δ * r ^ t * c (k + t) + r ^ d * c (k + d) = lam * ρ ^ k := by
-  have hterm (t : ℕ) (ht : t ∈ range d) : δ * r ^ t * c (k + t) = δ * ρ ^ k * (r * ρ) ^ t := by
-    rw [hc _ (by rw [mem_range] at ht; omega)]
-    ring
-  rw [sum_congr rfl hterm, ← mul_sum, hK, hcK, ← hK, ← hlam]
-  linear_combination (lam * ρ ^ k) * geom_sum_mul_neg (r * ρ) d
-
-/-- The `p`-th power of `ρ ^ t`, `ρ = r ^ (-1 / p)`, cancels the weight `r ^ t`. -/
-private theorem pow_mul_rpow_pow_eq_one {p r : ℝ} (hp : p ≠ 0) (hr : 0 < r) (t : ℕ) :
-    r ^ t * ((r ^ p⁻¹)⁻¹ ^ t) ^ p = 1 := by
-  rw [← Real.rpow_pow_comm (by positivity), Real.inv_rpow (by positivity),
-    Real.rpow_inv_rpow hr.le hp, inv_pow, mul_inv_cancel₀ (by positivity)]
-
-/-- The `p`-th moment of a function of the leading digits of a uniform point, as a sum. -/
+/-- The expectation of a nonnegative function of the number of leading base-`M` digits below
+`M - 1` of a uniform point: the weighted sum for a geometric variable with success probability
+`1 / M`, truncated at `K`. -/
 private theorem lintegral_ofReal_leadLength {M : ℕ} (hM : 0 < M) (K : ℕ) (φ : ℕ → ℝ)
     (hφ : ∀ t, 0 ≤ φ t) :
     ∫⁻ x, ENNReal.ofReal (φ (leadLength M K (cellIdx (M ^ K) x))) =
@@ -215,52 +209,43 @@ private theorem lintegral_ofReal_leadLength {M : ℕ} (hM : 0 < M) (K : ℕ) (φ
     integral_comp_cellIdx hpos (fun n => φ (leadLength M K n)), smul_eq_mul, Nat.cast_pow,
     sum_leadLength hM]
 
-/-- Taking `p`-th roots turns a strict comparison of `p`-th moments into one of norms. -/
-private theorem mul_ofReal_rpow_lt {p A B : ℝ} (hp : 0 < p) (C : ℝ≥0) (hA : 0 ≤ A)
-    (h : (C : ℝ) ^ p * A < B) :
-    (C : ℝ≥0∞) * ENNReal.ofReal A ^ (1 / p) < ENNReal.ofReal B ^ (1 / p) := by
-  have hCA : 0 ≤ (C : ℝ) ^ p * A := by positivity
-  have hp' : 0 ≤ 1 / p := by positivity
-  rw [ENNReal.ofReal_rpow_of_nonneg hA hp', ENNReal.ofReal_rpow_of_nonneg (hCA.trans h.le) hp',
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul C.coe_nonneg,
-    ENNReal.ofReal_lt_ofReal_iff (Real.rpow_pos_of_pos (hCA.trans_lt h) _)]
-  calc (C : ℝ) * A ^ (1 / p) = ((C : ℝ) ^ p * A) ^ (1 / p) := by
-        rw [Real.mul_rpow (by positivity) hA, one_div, Real.rpow_rpow_inv C.coe_nonneg hp.ne']
-    _ < B ^ (1 / p) := Real.rpow_lt_rpow hCA h (by positivity)
-
 /-! ### The extremal martingale -/
 
 /-- The parameters of the extremal martingale: a base `2 ^ m`, a number `K` of digits, `ρ` and `λ`
 with `λ (1 - r ρ) = 1 - r` and `r ^ t ρ ^ (t p) = 1` for `r = 1 - 2 ^ (-m)`, and a strict
-comparison of the two `p`-th moments. -/
+comparison of the `p`-th roots of the two `p`-th moments, one scaled by `C`. -/
 private theorem exists_parameters {p : ℝ} (hp : 1 < p) (C : ℝ≥0) (hC : (C : ℝ) < p / (p - 1)) :
     ∃ (m K : ℕ) (ρ lam : ℝ), 0 < ρ ∧ 0 < lam ∧
       lam * (1 - (1 - ((2 ^ m : ℕ) : ℝ)⁻¹) * ρ) = ((2 ^ m : ℕ) : ℝ)⁻¹ ∧
       (∀ t : ℕ, (1 - ((2 ^ m : ℕ) : ℝ)⁻¹) ^ t * (ρ ^ t) ^ p = 1) ∧
-      (C : ℝ) ^ p * (K * ((2 ^ m : ℕ) : ℝ)⁻¹ + lam ^ p) <
-        lam ^ p * (K * ((2 ^ m : ℕ) : ℝ)⁻¹ + 1) := by
+      (C : ℝ≥0∞) * ENNReal.ofReal (K * ((2 ^ m : ℕ) : ℝ)⁻¹ + lam ^ p) ^ (1 / p) <
+        ENNReal.ofReal (lam ^ p * (K * ((2 ^ m : ℕ) : ℝ)⁻¹ + 1)) ^ (1 / p) := by
   have hp0 : 0 < p := by linarith
-  obtain ⟨m, hm⟩ := exists_two_pow_inv hp hC
-  set δ : ℝ := ((2 ^ m : ℕ) : ℝ)⁻¹ with hδ
+  obtain ⟨m, hr0, hx1, hlam⟩ := exists_base hp C hC
+  set δ : ℝ := ((2 ^ m : ℕ) : ℝ)⁻¹
   have hδ0 : 0 < δ := by positivity
-  have hr0 : 0 < 1 - δ := by
-    have : 0 ≤ (C : ℝ) * (1 - p⁻¹) :=
-      mul_nonneg C.coe_nonneg (sub_nonneg.2 (inv_le_one_of_one_le₀ hp.le))
-    simp only [hδ, Nat.cast_pow, Nat.cast_ofNat]
-    linarith
-  obtain ⟨hx1, hlam⟩ := lt_one_sub_div_one_sub_mul hp hr0 (by linarith) C.coe_nonneg
-    (by simpa [hδ] using hm)
   set lam : ℝ := (1 - (1 - δ)) / (1 - (1 - δ) * ((1 - δ) ^ p⁻¹)⁻¹)
   have hlam0 : 0 < lam := C.coe_nonneg.trans_lt hlam
   have hCl : (C : ℝ) ^ p < lam ^ p := Real.rpow_lt_rpow C.coe_nonneg hlam hp0
   obtain ⟨K, hK⟩ := exists_nat_gt ((C : ℝ) ^ p * lam ^ p / (δ * (lam ^ p - (C : ℝ) ^ p)))
   rw [div_lt_iff₀ (mul_pos hδ0 (sub_pos.2 hCl))] at hK
   refine ⟨m, K, ((1 - δ) ^ p⁻¹)⁻¹, lam, inv_pos.2 (Real.rpow_pos_of_pos hr0 _), hlam0, ?_,
-    pow_mul_rpow_pow_eq_one hp0.ne' hr0, ?_⟩
+    fun t => ?_, ?_⟩
   · rw [div_mul_cancel₀ _ (by linarith)]
     ring
-  · have : 0 ≤ lam ^ p := by positivity
+  · -- The `p`-th power of `ρ ^ t`, `ρ = r ^ (-1 / p)`, cancels the weight `r ^ t`.
+    rw [← Real.rpow_pow_comm (by positivity), Real.inv_rpow (by positivity),
+      Real.rpow_inv_rpow hr0.le hp0.ne', inv_pow, mul_inv_cancel₀ (by positivity)]
+  -- Take `p`-th roots of the comparison `C ^ p (K δ + λ ^ p) < λ ^ p (K δ + 1)` of the moments.
+  have hmoment : (C : ℝ) ^ p * (K * δ + lam ^ p) < lam ^ p * (K * δ + 1) := by
+    have : 0 ≤ lam ^ p := by positivity
     nlinarith
+  rw [← ENNReal.rpow_rpow_inv hp0.ne' (C : ℝ≥0∞), ← one_div,
+    ← ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
+  refine ENNReal.rpow_lt_rpow ?_ (by positivity)
+  rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_rpow_of_nonneg C.coe_nonneg hp0.le,
+    ← ENNReal.ofReal_mul (by positivity)]
+  exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)).2 hmoment
 
 /-- The terminal value of the extremal martingale as a function of the number of leading base-`M`
 digits below `M - 1`: `ρ ^ t` below the full length `K`, and `λ ρ ^ K` at it. -/
@@ -339,29 +324,39 @@ private theorem average_extremalValue {M m : ℕ} (hM : M = 2 ^ m) {K k : ℕ} {
     sum_congr rfl fun j hj => by rw [leadLength_cellIdx_mul_add hM hk (mem_range.1 hj)]
   rw [hsum, smul_eq_mul, Nat.cast_pow,
     sum_leadLength hM0 (K - k) fun t => extremalValue K ρ lam (k + t)]
-  exact sum_geom_tail hlam (Nat.add_sub_cancel' hkK) _ (fun t ht => extremalValue_of_lt ρ lam ht)
-    (extremalValue_self K ρ lam)
+  -- The geometric tail sums to `λ ρ ^ k`, by `λ (1 - r ρ) = 1 - r`.
+  set r : ℝ := 1 - (M : ℝ)⁻¹
+  clear_value r
+  have hterm (t : ℕ) (ht : t ∈ range (K - k)) :
+      (M : ℝ)⁻¹ * r ^ t * extremalValue K ρ lam (k + t) = (M : ℝ)⁻¹ * ρ ^ k * (r * ρ) ^ t := by
+    rw [extremalValue_of_lt ρ lam (by rw [mem_range] at ht; omega)]
+    ring
+  have hlast : extremalValue K ρ lam (k + (K - k)) = lam * ρ ^ k * ρ ^ (K - k) := by
+    rw [Nat.add_sub_cancel' hkK, extremalValue_self, mul_assoc, ← pow_add, Nat.add_sub_cancel' hkK]
+  rw [sum_congr rfl hterm, ← mul_sum, hlast]
+  linear_combination (lam * ρ ^ k) * geom_sum_mul_neg (r * ρ) (K - k) -
+    ρ ^ k * (∑ i ∈ range (K - k), (r * ρ) ^ i) * hlam
 
 /-- The `p`-th moment of the extremal terminal value is `K (1 - r) + λ ^ p`. -/
-private theorem lintegral_extremalValue {M : ℕ} (hM : 0 < M) (K : ℕ) {p ρ lam : ℝ} (hp : 0 < p)
-    (hρ : 0 ≤ ρ) (hlam : 0 < lam) (hnorm : ∀ t : ℕ, (1 - (M : ℝ)⁻¹) ^ t * (ρ ^ t) ^ p = 1) :
+private theorem lintegral_extremalValue {M : ℕ} (hM : 0 < M) (K : ℕ) {p ρ lam : ℝ} (hp : 0 ≤ p)
+    (hρ : 0 ≤ ρ) (hlam : 0 ≤ lam) (hnorm : ∀ t : ℕ, (1 - (M : ℝ)⁻¹) ^ t * (ρ ^ t) ^ p = 1) :
     ∫⁻ x, ‖extremalValue K ρ lam (leadLength M K (cellIdx (M ^ K) x))‖ₑ ^ p =
       ENNReal.ofReal (K * (M : ℝ)⁻¹ + lam ^ p) := by
-  have hnn := extremalValue_nonneg K hρ hlam.le
+  have hnn := extremalValue_nonneg K hρ hlam
   have hpow : (fun x => ‖extremalValue K ρ lam (leadLength M K (cellIdx (M ^ K) x))‖ₑ ^ p) =
       fun x => ENNReal.ofReal
         ((fun t => extremalValue K ρ lam t ^ p) (leadLength M K (cellIdx (M ^ K) x))) := by
     ext x
-    rw [Real.eNorm_eq_ofReal (hnn _), ENNReal.ofReal_rpow_of_nonneg (hnn _) hp.le]
+    rw [Real.eNorm_eq_ofReal (hnn _), ENNReal.ofReal_rpow_of_nonneg (hnn _) hp]
   rw [hpow, lintegral_ofReal_leadLength hM K _ fun t => Real.rpow_nonneg (hnn t) _,
     sum_congr rfl fun t ht => by rw [extremalValue_of_lt ρ lam (mem_range.1 ht), mul_assoc,
       hnorm, mul_one], sum_const, card_range, nsmul_eq_mul, extremalValue_self,
-    Real.mul_rpow hlam.le (by positivity), mul_left_comm, hnorm, mul_one]
+    Real.mul_rpow hlam (by positivity), mul_left_comm, hnorm, mul_one]
 
 /-- The `p`-th moment of the maximal function of the extremal martingale over the binary
 generations is at least `λ ^ p (K (1 - r) + 1)`. -/
-private theorem lintegral_iSup_condExp_extremalValue {M m : ℕ} (hM : M = 2 ^ m) (K : ℕ)
-    {p ρ lam : ℝ} (hp : 0 < p) (hρ : 0 ≤ ρ) (hlam : 0 < lam)
+private theorem le_lintegral_iSup_condExp_extremalValue {M m : ℕ} (hM : M = 2 ^ m) (K : ℕ)
+    {p ρ lam : ℝ} (hp : 0 ≤ p) (hρ : 0 ≤ ρ) (hlam : 0 ≤ lam)
     (hlam_eq : lam * (1 - (1 - (M : ℝ)⁻¹) * ρ) = (M : ℝ)⁻¹)
     (hnorm : ∀ t : ℕ, (1 - (M : ℝ)⁻¹) ^ t * (ρ ^ t) ^ p = 1) :
     ENNReal.ofReal (lam ^ p * (K * (M : ℝ)⁻¹ + 1)) ≤
@@ -378,14 +373,14 @@ private theorem lintegral_iSup_condExp_extremalValue {M m : ℕ} (hM : M = 2 ^ m
     have hkK := leadLength_le M K (cellIdx (M ^ K) x)
     have hj : m * leadLength M K (cellIdx (M ^ K) x) < m * K + 1 :=
       Nat.lt_succ_of_le (Nat.mul_le_mul_left m hkK)
-    rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) hp.le]
-    refine ENNReal.rpow_le_rpow (le_trans ?_ (le_iSup _ ⟨_, hj⟩)) hp.le
+    rw [← ENNReal.ofReal_rpow_of_nonneg (by positivity) hp]
+    refine ENNReal.rpow_le_rpow (le_trans ?_ (le_iSup _ ⟨_, hj⟩)) hp
     rw [Fin.val_mk, hx _ hkK, average_extremalValue hM rfl hlam_eq,
       Real.eNorm_eq_ofReal (by positivity)]
   refine le_trans (le_of_eq ?_) (lintegral_mono_ae hpt)
   rw [lintegral_ofReal_leadLength hM0 K (fun t => (lam * ρ ^ t) ^ p) fun t => by positivity,
-    sum_congr rfl fun t _ => by rw [Real.mul_rpow hlam.le (by positivity), mul_left_comm,
-      mul_assoc, hnorm, mul_one], Real.mul_rpow hlam.le (by positivity), mul_left_comm, hnorm,
+    sum_congr rfl fun t _ => by rw [Real.mul_rpow hlam (by positivity), mul_left_comm,
+      mul_assoc, hnorm, mul_one], Real.mul_rpow hlam (by positivity), mul_left_comm, hnorm,
     mul_one, sum_const, card_range, nsmul_eq_mul]
   congr 1
   ring
@@ -434,12 +429,10 @@ theorem exists_binary_doob_counterexample (p : ℝ) (hp : 1 < p) (C : ℝ≥0)
   rw [hgN, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne ENNReal.ofReal_ne_top
       hint.aestronglyMeasurable,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp_ne ENNReal.ofReal_ne_top hmeas,
-    ENNReal.toReal_ofReal hp0.le, lintegral_extremalValue hM0 K hp0 hρ.le hlam0 hnorm]
+    ENNReal.toReal_ofReal hp0.le, lintegral_extremalValue hM0 K hp0.le hρ.le hlam0.le hnorm]
   simp only [eNorm_eq_self]
-  calc (C : ℝ≥0∞) * ENNReal.ofReal (K * (M : ℝ)⁻¹ + lam ^ p) ^ (1 / p)
-      < ENNReal.ofReal (lam ^ p * (K * (M : ℝ)⁻¹ + 1)) ^ (1 / p) :=
-        mul_ofReal_rpow_lt hp0 C (by positivity) hmoment
-    _ ≤ _ := ENNReal.rpow_le_rpow
-        (lintegral_iSup_condExp_extremalValue hM K hp0 hρ.le hlam0 hlam_eq hnorm) (by positivity)
+  exact hmoment.trans_le (ENNReal.rpow_le_rpow
+    (le_lintegral_iSup_condExp_extremalValue hM K hp0.le hρ.le hlam0.le hlam_eq hnorm)
+    (by positivity))
 
 end TauCeti.unitInterval

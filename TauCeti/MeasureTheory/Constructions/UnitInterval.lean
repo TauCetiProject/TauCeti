@@ -310,8 +310,9 @@ theorem integrable_comp_cellIdx (n : ℕ) (F : ℕ → E) : Integrable fun x => 
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp [cellIdx]
   · have : NeZero n := ⟨hn.ne'⟩
-    exact measurePreserving_cellFin.integrable_comp_of_integrable
-      (g := fun i : Fin n => F i) Integrable.of_finite
+    simpa only [Function.comp_def, coe_cellFin] using
+      measurePreserving_cellFin.integrable_comp_of_integrable
+        (g := fun i : Fin n => F i) Integrable.of_finite
 
 /-- **Integrals of functions of one cell index.** For `0 < n`, a function of the cell index of the
 `n`-fold equipartition of `[0, 1]`, with values in a complete real normed space, integrates to the
@@ -319,12 +320,13 @@ average of its values at the `n` indices. -/
 theorem integral_comp_cellIdx (hn : 0 < n) (F : ℕ → E) :
     ∫ x, F (cellIdx n x) = (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, F i := by
   have : NeZero n := ⟨hn.ne'⟩
-  calc ∫ x, F (cellIdx n x) = ∫ x, (fun i : Fin n => F i) (cellFin n x) := rfl
-    _ = ∫ i : Fin n, F i ∂ProbabilityTheory.uniformOn univ :=
-        measurePreserving_cellFin.hasLaw.integral_comp (f := fun i : Fin n => F i) .of_discrete
-    _ = (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, F i := by
-        rw [Probability.integral_uniformOn_univ, Fintype.card_fin,
-          Fin.sum_univ_eq_sum_range (fun i => F i)]
+  have hlaw : ProbabilityTheory.HasLaw (cellFin n)
+      (ProbabilityTheory.uniformOn ((Finset.univ : Finset (Fin n)) : Set (Fin n))) volume := by
+    rw [Finset.coe_univ]
+    exact measurePreserving_cellFin.hasLaw
+  simpa only [coe_cellFin, Finset.card_univ, Fintype.card_fin,
+    Fin.sum_univ_eq_sum_range (fun i => F i)] using
+    hlaw.integral_comp_uniformOn_finset fun i : Fin n => F i
 
 end unitInterval
 
