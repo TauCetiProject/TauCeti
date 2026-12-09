@@ -7,7 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Fintype.BigOperators
+public import TauCeti.LinearAlgebra.Pi.Blocks
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Finite chains of linear kernels
@@ -55,8 +56,8 @@ theorem kernelPath_succ (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1
     kernelPath K (n + 1) c b =
       (K n b (c (Fin.last n))).comp (kernelPath K n (Fin.init c) (c (Fin.last n))) := (rfl)
 
-/-- A change of coordinates at each label passes through a path composite when the
-individual kernel blocks intertwine the coordinate maps. -/
+/-- Label-wise maps `e j a : V j → W j` (arbitrary functions) that intertwine each block of `K`
+with the corresponding block of `L` also intertwine every path composite. -/
 theorem kernelPath_intertwine {W : ℕ → Type*} [∀ j, AddCommMonoid (W j)] [∀ j, Module R (W j)]
     {K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)}
     {L : ∀ j, C (j + 1) → C j → W j →ₗ[R] W (j + 1)}
@@ -70,14 +71,12 @@ theorem kernelPath_intertwine {W : ℕ → Type*} [∀ j, AddCommMonoid (W j)] [
 
 variable [∀ j, Fintype (C j)]
 
-/-- Compose the class-sum operators up to stage `n`, in the order of the chain. -/
+/-- The chain of kernel-sum operators up to stage `n`: stage `j` sends `x` to
+`b ↦ ∑ a, K j b a (x a)`; stage `0` is the identity. -/
 noncomputable def kernelChain (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) :
     (n : ℕ) → (C 0 → V 0) →ₗ[R] (C n → V n)
   | 0 => LinearMap.id
-  | n + 1 => by
-    classical
-    exact (LinearMap.pi fun b ↦ LinearMap.lsum R (fun _ : C n ↦ V n) ℕ (K n b)).comp
-      (kernelChain K n)
+  | n + 1 => (LinearMap.ofBlocks fun a b ↦ K n b a).comp (kernelChain K n)
 
 /-- The empty kernel chain is the identity operator. -/
 @[simp]
@@ -89,22 +88,19 @@ theorem kernelChain_zero (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 
 theorem kernelChain_succ_apply (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) (n : ℕ)
     (v : C 0 → V 0) (b : C (n + 1)) :
     kernelChain K (n + 1) v b = ∑ a, K n b a (kernelChain K n v a) := by
-  classical
-  simp [kernelChain, LinearMap.sum_apply]
+  simp [kernelChain]
 
 /-- Evaluating a chain of finite kernel sums is a single sum over tuples of earlier labels.
 There is no choice of basis in the coefficient modules. -/
 theorem kernelChain_apply_eq_sum (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1))
     (n : ℕ) (v : C 0 → V 0) (b : C n) :
     kernelChain K n v b = ∑ c : (i : Fin n) → C i, kernelPath K n c b v := by
-  classical
   induction n with
   | zero => simp
   | succ n ih =>
     simp only [kernelChain_succ_apply, ih, map_sum]
-    let e := Fin.snocEquiv (fun i : Fin (n + 1) ↦ C i)
-    rw [← e.sum_comp (fun c ↦ kernelPath K (n + 1) c b v), Fintype.sum_prod_type]
-    simp [e, Fin.snocEquiv_apply]
+    rw [Fintype.sum_fin_snoc, Finset.sum_comm]
+    simp [Fin.init_snoc, Fin.snoc_last]
 
 /-- A weighted combination of kernel chains is the sum over paths of the weighted
 composites on each path. Thus the sum over chain data can be taken separately on each
