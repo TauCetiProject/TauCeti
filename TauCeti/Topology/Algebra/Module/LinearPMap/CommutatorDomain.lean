@@ -86,6 +86,7 @@ def commutatorSubalgebra (S : Subalgebra 𝕜 (E →L[𝕜] E)) : Subalgebra �
 
 variable {A}
 
+@[simp]
 theorem mem_commutatorSubalgebra_iff {S : Subalgebra 𝕜 (E →L[𝕜] E)} {T : E →L[𝕜] E} :
     T ∈ A.commutatorSubalgebra S ↔ T ∈ S ∧ ∃ C ∈ S, SylvesterEquation A A T C :=
   Iff.rfl
@@ -148,7 +149,7 @@ theorem SylvesterEquation.commutator_eq (hA : Dense (A.domain : Set E)) {T C : E
     (h : SylvesterEquation A A T C) : A.commutator T = C :=
   (sylvesterEquation_commutator h.mem_commutatorDomain).eq_of_dense h hA
 
-theorem sylvesterEquation_iff (hA : Dense (A.domain : Set E)) {T C : E →L[𝕜] E} :
+theorem sylvesterEquation_iff_commutator_eq (hA : Dense (A.domain : Set E)) {T C : E →L[𝕜] E} :
     SylvesterEquation A A T C ↔ T ∈ A.commutatorDomain ∧ A.commutator T = C :=
   ⟨fun h ↦ ⟨h.mem_commutatorDomain, h.commutator_eq hA⟩,
     fun ⟨hT, hC⟩ ↦ hC ▸ sylvesterEquation_commutator hT⟩
@@ -259,6 +260,7 @@ lies in the domain of `δ_A` (`LinearPMap.mem_smoothCommutatorDomain_iff_forall_
 def smoothCommutatorDomain : Subalgebra 𝕜 (E →L[𝕜] E) :=
   ⨅ k, A.iterCommutatorDomain k
 
+@[simp]
 theorem mem_smoothCommutatorDomain_iff {T : E →L[𝕜] E} :
     T ∈ A.smoothCommutatorDomain ↔ ∀ k, T ∈ A.iterCommutatorDomain k :=
   Algebra.mem_iInf
@@ -321,7 +323,8 @@ graph `{(T, δ_A T)}` over the domain of `δ_A` is closed. -/
 theorem isClosed_setOf_commutator (hA : A.IsClosed) (hd : Dense (A.domain : Set E)) :
     _root_.IsClosed {p : (E →L[𝕜] E) × (E →L[𝕜] E) |
       p.1 ∈ A.commutatorDomain ∧ A.commutator p.1 = p.2} := by
-  simpa only [sylvesterEquation_iff hd] using isClosed_setOf_sylvesterEquation (B := A) hA
+  simpa only [sylvesterEquation_iff_commutator_eq hd] using
+    isClosed_setOf_sylvesterEquation (B := A) hA
 
 end Closed
 

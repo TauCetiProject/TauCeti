@@ -15,10 +15,9 @@ by `‖T‖ * ‖x‖ ^ 2`. Conversely, the Rayleigh quotient identifies the ope
 continuous linear map with the supremum of the absolute real part of its quadratic form on unit
 vectors.
 
-For an invertible operator `u` on a nontrivial Hilbert space, the quadratic form of
-`1 - ‖u‖⁻² u* u` is `‖x‖² - ‖u‖⁻² ‖u x‖²`, which lies between `0` and
-`(1 - (‖u‖ ‖u⁻¹‖)⁻²) ‖x‖²`. So `‖1 - ‖u‖⁻² u* u‖ < 1`
-(`ContinuousLinearMap.norm_one_sub_smul_star_mul_self_lt_one`): the positive invertible operator
+For an invertible operator `u` on a Hilbert space, the quadratic form of `1 - ‖u‖⁻² u* u` gives
+`‖1 - ‖u‖⁻² u* u‖ < 1` (`ContinuousLinearMap.norm_one_sub_smul_star_mul_self_lt_one`): the
+positive invertible operator
 `‖u‖⁻² u* u` is inverted by a Neumann series, which writes `u⁻¹ = (u* u)⁻¹ u*` as a convergent
 series in `u` and `u*`.
 -/
@@ -61,11 +60,13 @@ theorem norm_le_of_forall_norm_eq_one_abs_re_inner_map_self_le {𝕜 E : Type*} 
     rw [← hxy, hquotient]
     exact h y hy_norm
 
-/-- For an invertible operator `u` on a nontrivial Hilbert space, `c u* u` with `c = ‖u‖⁻²` is
-within distance less than `1` of the identity: `‖1 - c u* u‖ ≤ 1 - (‖u‖ ‖u⁻¹‖)⁻² < 1`. -/
+/-- For an invertible operator `u` on a Hilbert space, `c u* u` with `c = ‖u‖⁻²` is within
+distance less than `1` of the identity: `‖1 - c u* u‖ < 1`. -/
 theorem norm_one_sub_smul_star_mul_self_lt_one {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] [CompleteSpace E] [Nontrivial E] (u : (E →L[𝕜] E)ˣ) :
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] (u : (E →L[𝕜] E)ˣ) :
     ‖1 - (((‖(u : E →L[𝕜] E)‖ ^ 2)⁻¹ : ℝ) : 𝕜) • (star (u : E →L[𝕜] E) * u)‖ < 1 := by
+  obtain _ | _ := subsingleton_or_nontrivial E
+  · simp [Subsingleton.elim _ (0 : E →L[𝕜] E)]
   set U : E →L[𝕜] E := ↑u
   set V : E →L[𝕜] E := ↑u⁻¹
   set c : ℝ := (‖U‖ ^ 2)⁻¹

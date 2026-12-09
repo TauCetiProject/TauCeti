@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CompactResolvent
 public import TauCeti.Topology.Algebra.Module.LinearPMap.CommutatorDomain
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommutatorDomain
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 
 /-!
@@ -161,43 +162,23 @@ theorem eq_commutator_of_domain {a : A} {C : H →L[ℂ] H}
 /-- The commutator of `D` with the unit `π(1) = 1` vanishes. -/
 @[simp]
 theorem commutator_one : S.commutator 1 = 0 := by
-  refine (S.eq_commutator_of_domain fun x ↦ ?_).symm
-  have h1 : (⟨S.rep 1 x, S.rep_mem_domain 1 x.property⟩ : S.operator.domain) = x :=
-    Subtype.ext (by simp)
-  rw [h1, map_one, one_apply_eq_self, sub_self, zero_apply]
+  rw [← S.operator_commutator_rep, map_one]
+  exact LinearPMap.commutator_one S.dense_domain
 
 /-- **Leibniz rule.** The commutator map satisfies
 `[D, π(a b)] = [D, π(a)] π(b) + π(a) [D, π(b)]`. -/
 theorem commutator_mul (a b : A) :
     S.commutator (a * b) = S.commutator a * S.rep b + S.rep a * S.commutator b := by
-  refine (S.eq_commutator_of_domain fun x ↦ ?_).symm
-  have h1 := S.commutator_apply_domain a ⟨S.rep b x, S.rep_mem_domain b x.property⟩
-  have h2 := S.commutator_apply_domain b x
-  simp only [add_apply, ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, map_mul]
-  dsimp only at h1; rw [← h1, ← h2, map_sub]; abel
+  rw [← S.operator_commutator_rep, ← S.operator_commutator_rep, ← S.operator_commutator_rep,
+    map_mul]
+  exact LinearPMap.commutator_mul S.dense_domain (S.rep_mem_commutatorDomain a)
+    (S.rep_mem_commutatorDomain b)
 
 /-- **Adjoint identity.** For every `a : A`, `[D, π(a*)] = -[D, π(a)]*`. -/
 theorem commutator_star (a : A) :
     S.commutator (star a) = -star (S.commutator a) := by
-  refine (S.eq_commutator_of_domain fun x ↦ ?_).symm
-  refine ext_inner_right ℂ fun y ↦ DFunLike.congr_fun
-    (S.ext_of_eqOn_domain (T₁ := innerSL ℂ _) (T₂ := innerSL ℂ _) fun z hz ↦ ?_) y
-  simp only [innerSL_apply_apply]
-  have hπ_adj : S.rep (star a) = (S.rep a).adjoint := by
-    rw [map_star, ContinuousLinearMap.star_eq_adjoint]
-  have h1 : ⟪S.operator ⟨S.rep (star a) x, S.rep_mem_domain (star a) x.property⟩, z⟫_ℂ =
-      ⟪(x : H), S.rep a (S.operator ⟨z, hz⟩)⟫_ℂ := by
-    rw [S.isSelfAdjoint_operator.isFormalAdjoint
-      ⟨S.rep (star a) x, S.rep_mem_domain (star a) x.property⟩ ⟨z, hz⟩]
-    dsimp only
-    rw [hπ_adj, ContinuousLinearMap.adjoint_inner_left]
-  have h2 : ⟪S.rep (star a) (S.operator x), z⟫_ℂ =
-      ⟪(x : H), S.operator ⟨S.rep a z, S.rep_mem_domain a hz⟩⟫_ℂ := by
-    rw [hπ_adj, ContinuousLinearMap.adjoint_inner_left,
-      S.isSelfAdjoint_operator.isFormalAdjoint x ⟨S.rep a z, S.rep_mem_domain a hz⟩]
-  rw [inner_sub_left, h1, h2, neg_apply, inner_neg_left, ContinuousLinearMap.star_eq_adjoint,
-    ContinuousLinearMap.adjoint_inner_left, ← S.commutator_apply_domain a ⟨z, hz⟩,
-    inner_sub_right, neg_sub]
+  rw [← S.operator_commutator_rep, ← S.operator_commutator_rep, map_star]
+  exact LinearPMap.commutator_star S.isSelfAdjoint_operator _
 
 /-- Taking the adjoint preserves the norm of the commutator `[D, π(a)]`. -/
 @[simp]

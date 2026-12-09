@@ -14,9 +14,9 @@ import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 # The commutator derivation of a self-adjoint operator
 
 For a self-adjoint, possibly unbounded, operator `A` on a Hilbert space, the commutator
-derivation `δ_A = [A, ·]` of `LinearPMap.commutator` is a closed `*`-derivation whose domain is
-closed under inversion. These are the rules used for the derivation `δ = [|D|, ·]` of a spectral
-triple.
+derivation `δ_A = [A, ·]` of `LinearPMap.commutator` is a closed derivation satisfying
+`δ_A(T*) = -δ_A(T)*` (so `i δ_A` is a `*`-derivation), whose domain is closed under inversion.
+These are the rules used for the derivation `δ = [|D|, ·]` of a spectral triple.
 
 * **Adjoints.** Taking adjoints turns a domain-aware Sylvester equation `A X - X B = C` between
   densely defined operators into `B† X† - X† A† = -C†`
@@ -95,9 +95,9 @@ theorem star_mem_iterCommutatorDomain (hA : IsSelfAdjoint A) {k : ℕ} {T : E �
     exact star_mem_commutatorSubalgebra hA (fun _ ↦ ih) hT
 
 theorem star_mem_commutatorDomain (hA : IsSelfAdjoint A) {T : E →L[𝕜] E}
-    (hT : T ∈ A.commutatorDomain) : star T ∈ A.commutatorDomain := by
-  rw [← iterCommutatorDomain_one] at hT ⊢
-  exact star_mem_iterCommutatorDomain hA hT
+    (hT : T ∈ A.commutatorDomain) : star T ∈ A.commutatorDomain :=
+  let ⟨_, h⟩ := mem_commutatorDomain_iff.1 hT
+  (h.star hA).mem_commutatorDomain
 
 theorem star_mem_smoothCommutatorDomain (hA : IsSelfAdjoint A) {T : E →L[𝕜] E}
     (hT : T ∈ A.smoothCommutatorDomain) : star T ∈ A.smoothCommutatorDomain :=
@@ -106,6 +106,7 @@ theorem star_mem_smoothCommutatorDomain (hA : IsSelfAdjoint A) {T : E →L[𝕜]
 
 /-- For self-adjoint `A`, `δ_A(T*) = -δ_A(T)*`; both sides vanish when `T` is outside the domain
 of `δ_A`. -/
+@[simp]
 theorem commutator_star (hA : IsSelfAdjoint A) (T : E →L[𝕜] E) :
     A.commutator (star T) = -star (A.commutator T) := by
   by_cases hT : T ∈ A.commutatorDomain
@@ -131,10 +132,6 @@ domain of `δ_A`, so does `u⁻¹`. -/
 theorem units_inv_mem_commutatorDomain (hA : IsSelfAdjoint A) (u : (E →L[𝕜] E)ˣ)
     (hu : (u : E →L[𝕜] E) ∈ A.commutatorDomain) :
     ((u⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) ∈ A.commutatorDomain := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · have : ((u⁻¹ : (E →L[𝕜] E)ˣ) : E →L[𝕜] E) = u :=
-      ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim _ _
-    rwa [this]
   set c : 𝕜 := (((‖(u : E →L[𝕜] E)‖ ^ 2)⁻¹ : ℝ) : 𝕜)
   set X : E →L[𝕜] E := 1 - c • (star (u : E →L[𝕜] E) * u)
   have hstar := star_mem_commutatorDomain hA hu
