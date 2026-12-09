@@ -505,7 +505,7 @@ theorem indStandardBlockEquiv_indFrobenius (y : IndSpace σ f (Fin r → L)) :
       rw [Nat.mul_comm r f, hsucc]
       exact Nat.mul_left_cancel_iff (by omega)
     simp only [hj1, ↓reduceIte, iterate_zero_apply, standardBlockFrobenius_apply_finRotate, hcond]
-    rw [← RingEquiv.coe_toRingHom ρ, apply_eq_iterate_of_eq_pow hρ, RingHom.coe_coe,
+    rw [← RingHom.coe_coe ρ, apply_eq_iterate_of_eq_pow hρ, RingHom.coe_coe,
       ← iterate_succ_apply' σ, Nat.succ_eq_add_one, hj1]
   · have hne : (j : ℕ) + f * k + 1 ≠ r * f := by omega
     simp only [hj1, ↓reduceIte, iterate_succ_apply', hne, one_mul]

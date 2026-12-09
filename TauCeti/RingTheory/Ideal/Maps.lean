@@ -251,8 +251,8 @@ theorem pow_map_le_map_pow_of_surjective {R S : Type*} [Semiring R] [Semiring S]
 the same power of its preimage, enlarged by the kernel. -/
 theorem comap_pow_of_surjective {R S F : Type*} [CommRing R] [CommRing S] [FunLike F R S]
     [RingHomClass F R S] {f : F} (hf : Function.Surjective f) (J : Ideal S) (n : ℕ) :
-    (J ^ n).comap f = J.comap f ^ n ⊔ RingHom.ker f := by
-  rw [← comap_map_of_surjective' f hf, Ideal.map_pow, map_comap_of_surjective f hf]
+    (J ^ n).comap (f : R →+* S) = J.comap (f : R →+* S) ^ n ⊔ RingHom.ker (f : R →+* S) := by
+  rw [← comap_map_of_surjective' (f : R →+* S) hf, Ideal.map_pow, map_comap_of_surjective _ hf]
 
 /-- A ring endomorphism `φ` that is congruent modulo a radical ideal `P` to a power map
 `a ↦ a ^ q` with `q ≠ 0`, as a Frobenius lift is, has `φ⁻¹ P = P`. -/

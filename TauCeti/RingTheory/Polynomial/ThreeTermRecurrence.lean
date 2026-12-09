@@ -282,7 +282,7 @@ theorem monicThreeTerm_natCast_eq_map_hermite (n : ℕ) :
   | one => simp
   | more n ih₀ ih₁ =>
     rw [monicThreeTerm_add_two, ih₀, ih₁, hermite_add_two]
-    simp [nsmul_eq_mul]
+    simp
 
 end Polynomial
 

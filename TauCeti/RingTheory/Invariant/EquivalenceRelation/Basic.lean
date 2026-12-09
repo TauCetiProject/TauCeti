@@ -345,7 +345,7 @@ private noncomputable def shear :
     map_add' := map_add _
     map_smul' b y := by
       simp only [Algebra.smul_def, map_mul, Algebra.TensorProduct.algebraMap_apply,
-        Algebra.algebraMap_self, RingHom.id_apply, shearHom_tmul_one, RingEquiv.coe_toRingHom]
+        Algebra.algebraMap_self, RingHom.id_apply, shearHom_tmul_one, RingHom.coe_coe]
     left_inv := shearHom_shearHom h
     right_inv := shearHom_shearHom h }
 
@@ -488,7 +488,7 @@ private theorem exists_mem_forall_notMem_primesOver {q q' : PrimeSpectrum A}
   -- there are finitely many primes over `q'`, so prime avoidance applies
   have hF := Algebra.QuasiFinite.finite_primesOver (S := B) q'.asIdeal
   have hav := (Ideal.subset_union_prime (s := hF.toFinset) (f := fun P ↦ P.comap t) ⊥ ⊥
-    (fun P hP _ _ ↦ have := (hF.mem_toFinset.mp hP).1; Ideal.comap_isPrime t P)
+    (fun P hP _ _ ↦ have := (hF.mem_toFinset.mp hP).1; Ideal.comap_isPrime P t)
     (I := q.asIdeal)).not.mpr (by simpa using hnle)
   simp only [Set.subset_def, not_forall] at hav
   obtain ⟨f, hfq, hf⟩ := hav

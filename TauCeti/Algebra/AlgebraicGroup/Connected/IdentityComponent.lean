@@ -85,18 +85,12 @@ theorem map_antipodeAlgHom_connectedComponentIdeal_augmentationPoint_eq_self :
         (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) =
       PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H) := by
   calc
-    Ideal.map (_root_.HopfAlgebra.antipodeAlgHom k H)
+    Ideal.map (_root_.HopfAlgebra.antipodeAlgHom k H : H →+* H)
         (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) =
-      Ideal.map (_root_.HopfAlgebra.antipodeAlgHom k H : H →+* H)
-        (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) :=
-      (Ideal.map_coe (_root_.HopfAlgebra.antipodeAlgHom k H) _).symm
-    _ = Ideal.map
+      Ideal.map
         ((antipodeAlgEquiv (R := k) (A := H)).toRingEquiv : H →+* H)
         (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) := by
       rw [AlgEquiv.toRingEquiv_toRingHom, antipodeAlgEquiv_toRingHom]
-    _ = Ideal.map (antipodeAlgEquiv (R := k) (A := H)).toRingEquiv
-        (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) :=
-      Ideal.map_coe (antipodeAlgEquiv (R := k) (A := H)).toRingEquiv _
     _ = PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H) :=
       PrimeSpectrum.map_connectedComponentIdeal_eq_self
         (antipodeAlgEquiv (R := k) (A := H)).toRingEquiv
