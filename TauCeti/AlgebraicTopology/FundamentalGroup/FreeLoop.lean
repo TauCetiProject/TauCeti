@@ -69,6 +69,8 @@ The Moore free loop space `MooreFreeLoopSpace X` is homotopy equivalent to `C(S�
 * `TauCeti.MooreFreeLoopSpace.signExponent`: for a family of characters with values in `ℤˣ`, the
   exponent `0` or `-1` of a free Moore loop, constant on path components
   (`TauCeti.MooreFreeLoopSpace.signExponent_eq_of_joined`).
+* `TauCeti.MooreLoopSpace.apply_fundamentalGroupHom_congr_map`: characters of Moore loops are
+  natural under maps, for the character pulled back along the map.
 * `TauCeti.MooreFreeLoopSpace.apply_fundamentalGroupHom_toMooreLoop_map`,
   `TauCeti.MooreFreeLoopSpace.signExponent_map`: characters of free Moore loops and their sign
   exponents are natural under free loop maps, for the family of characters pulled back along the
@@ -319,6 +321,22 @@ theorem freeLoopComponentsEquivSigma_apply_fst (B : PathComponentBasepoints X)
   rw [freeLoopComponentsEquivSigma_symm_apply, freeLoopComponentBase_freeLoopComponentOfConjClass,
     B.mk_point]
 
+namespace MooreLoopSpace
+
+/-- **Characters of Moore loops are natural under maps.** For a family `χ` of homomorphisms out of
+the fundamental groups of `Y` and a map `f : X → Y`, the value of `χ` on a Moore loop `α` with the
+same underlying Moore path as the image of a loop `β` at `x` is the value at `β` of the pulled-back
+character `χ (f x) ∘ f_*`. -/
+theorem apply_fundamentalGroupHom_congr_map {Y : Type*} [TopologicalSpace Y] {G : Type*}
+    [MulOneClass G] (χ : ∀ y : Y, FundamentalGroup Y y →* G) (f : C(X, Y)) {y : Y}
+    {α : MooreLoopSpace Y y} {β : MooreLoopSpace X x}
+    (h : α.toMoorePath = (MooreLoopSpace.map f rfl β).toMoorePath) :
+    χ y (fundamentalGroupHom y α) =
+      χ (f x) (FundamentalGroup.map f x (fundamentalGroupHom x β)) := by
+  rw [apply_fundamentalGroupHom_congr χ h, fundamentalGroupHom_map, FundamentalGroup.mapOfEq_rfl]
+
+end MooreLoopSpace
+
 namespace MooreFreeLoopSpace
 
 variable (x) in
@@ -373,10 +391,8 @@ theorem apply_fundamentalGroupHom_toMooreLoop_map {Y : Type*} [TopologicalSpace 
     (γ : MooreFreeLoopSpace X) :
     χ (map f γ).basepoint (MooreLoopSpace.fundamentalGroupHom _ (map f γ).toMooreLoop) =
       χ (f γ.basepoint) (FundamentalGroup.map f γ.basepoint
-        (MooreLoopSpace.fundamentalGroupHom γ.basepoint γ.toMooreLoop)) := by
-  rw [MooreLoopSpace.apply_fundamentalGroupHom_congr χ
-      (β := MooreLoopSpace.map f rfl γ.toMooreLoop) (by simp),
-    MooreLoopSpace.fundamentalGroupHom_map, FundamentalGroup.mapOfEq_rfl]
+        (MooreLoopSpace.fundamentalGroupHom γ.basepoint γ.toMooreLoop)) :=
+  MooreLoopSpace.apply_fundamentalGroupHom_congr_map χ f (by simp)
 
 variable (χ : ∀ x : X, FundamentalGroup X x →* ℤˣ)
 
@@ -425,6 +441,7 @@ theorem signExponent_const (x : X) : signExponent χ (const x) = 0 := by
 /-- **The sign exponent is natural under free loop maps**: the sign exponent of `χ` at the image of
 `γ` under the free loop map of `f : X → Y` is the sign exponent at `γ` of the pulled-back family
 `χ (f x) ∘ f_*`. -/
+@[simp]
 theorem signExponent_map {Y : Type*} [TopologicalSpace Y] (χ : ∀ y : Y, FundamentalGroup Y y →* ℤˣ)
     (f : C(X, Y)) (γ : MooreFreeLoopSpace X) :
     signExponent χ (map f γ) =

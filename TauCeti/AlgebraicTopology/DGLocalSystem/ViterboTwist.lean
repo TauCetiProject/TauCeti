@@ -293,6 +293,26 @@ def viterboTwistTensorPullbackMapConstMapIso {P : Type*} [TopologicalSpace P] (f
         (orientation R hd (f x)).tensor ⋙ DGLocalSystem.pullback R f rfl :=
   tensorPullbackMapConstMapIso f x _ ≪≫ eqToIso (by rw [pullback_constMap_viterboTwist])
 
+/-- The component of `viterboTwistTensorPullbackMapConstMapIso` at `𝓕`. -/
+@[simp]
+theorem viterboTwistTensorPullbackMapConstMapIso_hom_app {P : Type*} [TopologicalSpace P]
+    (f : C(P, M)) (x : P) (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) (const (f x)) R) :
+    (viterboTwistTensorPullbackMapConstMapIso hd c f x).hom.app 𝓕 =
+      (tensorPullbackMapConstMapIso f x _).hom.app 𝓕 ≫
+        eqToHom (by rw [pullback_constMap_viterboTwist]) := by
+  rw [viterboTwistTensorPullbackMapConstMapIso, Iso.trans_hom, NatTrans.comp_app, eqToIso.hom,
+    eqToHom_app]
+
+/-- The component of the inverse of `viterboTwistTensorPullbackMapConstMapIso` at `𝓕`. -/
+@[simp]
+theorem viterboTwistTensorPullbackMapConstMapIso_inv_app {P : Type*} [TopologicalSpace P]
+    (f : C(P, M)) (x : P) (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) (const (f x)) R) :
+    (viterboTwistTensorPullbackMapConstMapIso hd c f x).inv.app 𝓕 =
+      eqToHom (by rw [pullback_constMap_viterboTwist]) ≫
+        (tensorPullbackMapConstMapIso f x _).inv.app 𝓕 := by
+  rw [viterboTwistTensorPullbackMapConstMapIso, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv,
+    eqToHom_app]
+
 end RankOneLocalSystem
 
 namespace HomologicalOrientation

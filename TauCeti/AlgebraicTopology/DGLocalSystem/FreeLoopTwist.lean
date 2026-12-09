@@ -197,9 +197,7 @@ theorem freeLoopTwist_eq_one_of_two_eq_zero (h2 : (2 : R) = 0) (γ : MooreFreeLo
 /-- **The twist is natural under free loop maps**: the pullback of the twist of a family `ψ` of
 sign characters of `Y` along the free loop map of `f : X → Y` (`TauCeti.MooreFreeLoopSpace.map`) is
 the twist of the pulled-back family `ψ (f x) ∘ f_*` of characters of the fundamental groups of
-`X`. A loop of free loops of `X` and its
-image have base points tracing loops that correspond under `f`, and the free loops at which they
-are based have the same sign exponent (`TauCeti.MooreFreeLoopSpace.signExponent_map`). -/
+`X`. -/
 theorem pullback_map_freeLoopTwist {Y : Type*} [TopologicalSpace Y]
     (ψ : ∀ y : Y, FundamentalGroup Y y →* ℤˣ) (f : C(X, Y)) {γ : MooreFreeLoopSpace X}
     {δ : MooreFreeLoopSpace Y} (hf : map f γ = δ) :
@@ -207,18 +205,12 @@ theorem pullback_map_freeLoopTwist {Y : Type*} [TopologicalSpace Y]
       freeLoopTwist R (fun x ↦ (ψ (f x)).comp (FundamentalGroup.map f x)) γ := by
   subst hf
   refine RankOneLocalSystem.ext <| MonoidHom.ext fun Λ ↦ ?_
-  -- The base points of `Λ`, pushed forward along `f`, trace the base points of its image.
-  have hΛ : ψ (map f γ).basepoint (MooreLoopSpace.fundamentalGroupHom _
-        (MooreLoopSpace.map (basepointMap Y) (basepointMap_apply _)
-          (MooreLoopSpace.map (map f) rfl Λ))) =
-      ψ (f γ.basepoint) (FundamentalGroup.map f γ.basepoint (MooreLoopSpace.fundamentalGroupHom _
-        (MooreLoopSpace.map (basepointMap X) (basepointMap_apply γ) Λ))) := by
-    rw [MooreLoopSpace.apply_fundamentalGroupHom_congr ψ (β := MooreLoopSpace.map f rfl
-        (MooreLoopSpace.map (basepointMap X) (basepointMap_apply γ) Λ))
-        (by simp [MoorePath.map_map, basepointMap_comp_map]),
-      MooreLoopSpace.fundamentalGroupHom_map, FundamentalGroup.mapOfEq_rfl]
   simp only [pullback_ρ_apply, freeLoopTwist_ρ_apply, apply_fundamentalGroupHom_toMooreLoop_map,
-    MonoidHom.comp_apply, hΛ]
+    MonoidHom.comp_apply]
+  -- The base points of `Λ`, pushed forward along `f`, trace the base points of its image.
+  rw [MooreLoopSpace.apply_fundamentalGroupHom_congr_map ψ f
+    (β := MooreLoopSpace.map (basepointMap X) (basepointMap_apply γ) Λ)
+    (by simp [MoorePath.map_map, basepointMap_comp_map])]
 
 /-! ### Constant loops -/
 
@@ -275,18 +267,62 @@ def tensorPullbackMapConstMapIso (f : C(X, Y)) (x : X)
     Functor.isoWhiskerRight (DGLocalSystem.pullbackComp R (map f) (constMap X) (map_const f x)
       (constMap_apply x)).symm _ ≪≫
     eqToIso (by
-      rw [pullback_constMap_pullback_map]
-      -- the two composites `X → 𝓛Y` are the same map, through the same constant loop
-      have key : ∀ (g : C(X, MooreFreeLoopSpace Y)) (_ : g = (constMap Y).comp f)
-          (h₁ : g x = const (f x)) (h₂ : ((constMap Y).comp f) x = const (f x)),
-          DGLocalSystem.pullback.{uM} R g h₁ = DGLocalSystem.pullback R _ h₂ := by
-        rintro _ rfl _ _
-        rfl
-      exact congrArg (· ⋙ _) (key _ (map_comp_constMap f) _ _)) ≪≫
+      rw [pullback_constMap_pullback_map,
+        DGLocalSystem.pullback_congr R (map_comp_constMap f) _ (constMap_apply (f x))]) ≪≫
     Functor.isoWhiskerRight (DGLocalSystem.pullbackComp R (constMap Y) f (constMap_apply (f x))
       rfl) _ ≪≫
     Functor.associator _ _ _ ≪≫
     Functor.isoWhiskerLeft _ (tensorPullbackIso f rfl _).symm
+
+/-- The component of `tensorPullbackMapConstMapIso` at `𝓕`. -/
+@[simp]
+theorem tensorPullbackMapConstMapIso_hom_app (f : C(X, Y)) (x : X)
+    (L : RankOneLocalSystem (MooreFreeLoopSpace Y) (const (f x)) R)
+    (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace Y) (const (f x)) R) :
+    (tensorPullbackMapConstMapIso f x L).hom.app 𝓕 =
+      (DGLocalSystem.pullback R (constMap X) (constMap_apply x)).map
+          ((tensorPullbackIso (map f) (map_const f x) L).hom.app 𝓕) ≫
+        (tensorPullbackIso (constMap X) (constMap_apply x) _).hom.app
+          ((DGLocalSystem.pullback R (map f) (map_const f x)).obj 𝓕) ≫
+        (pullback (constMap X) (constMap_apply x) (pullback (map f) (map_const f x) L)).tensor.map
+          ((DGLocalSystem.pullbackComp R (map f) (constMap X) (map_const f x)
+            (constMap_apply x)).inv.app 𝓕) ≫
+        eqToHom (by
+          rw [pullback_constMap_pullback_map,
+            DGLocalSystem.pullback_congr R (map_comp_constMap f) _ (constMap_apply (f x))]) ≫
+        (pullback f rfl (pullback (constMap Y) (constMap_apply (f x)) L)).tensor.map
+          ((DGLocalSystem.pullbackComp R (constMap Y) f (constMap_apply (f x)) rfl).hom.app 𝓕) ≫
+        (tensorPullbackIso f rfl _).inv.app
+          ((DGLocalSystem.pullback R (constMap Y) (constMap_apply (f x))).obj 𝓕) := by
+  simp only [tensorPullbackMapConstMapIso, Iso.trans_hom, NatTrans.comp_app,
+    Functor.isoWhiskerRight_hom, Functor.isoWhiskerLeft_hom, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, Functor.associator_hom_app, Functor.associator_inv_app, Iso.symm_hom,
+    eqToIso.hom, eqToHom_app, Category.id_comp]
+
+/-- The component of the inverse of `tensorPullbackMapConstMapIso` at `𝓕`. -/
+@[simp]
+theorem tensorPullbackMapConstMapIso_inv_app (f : C(X, Y)) (x : X)
+    (L : RankOneLocalSystem (MooreFreeLoopSpace Y) (const (f x)) R)
+    (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace Y) (const (f x)) R) :
+    (tensorPullbackMapConstMapIso f x L).inv.app 𝓕 =
+      (tensorPullbackIso f rfl _).hom.app
+          ((DGLocalSystem.pullback R (constMap Y) (constMap_apply (f x))).obj 𝓕) ≫
+        (pullback f rfl (pullback (constMap Y) (constMap_apply (f x)) L)).tensor.map
+          ((DGLocalSystem.pullbackComp R (constMap Y) f (constMap_apply (f x)) rfl).inv.app 𝓕) ≫
+        eqToHom (by
+          rw [pullback_constMap_pullback_map,
+            DGLocalSystem.pullback_congr R (map_comp_constMap f) _ (constMap_apply (f x))]) ≫
+        (pullback (constMap X) (constMap_apply x) (pullback (map f) (map_const f x) L)).tensor.map
+          ((DGLocalSystem.pullbackComp R (map f) (constMap X) (map_const f x)
+            (constMap_apply x)).hom.app 𝓕) ≫
+        (tensorPullbackIso (constMap X) (constMap_apply x) _).inv.app
+          ((DGLocalSystem.pullback R (map f) (map_const f x)).obj 𝓕) ≫
+        (DGLocalSystem.pullback R (constMap X) (constMap_apply x)).map
+          ((tensorPullbackIso (map f) (map_const f x) L).inv.app 𝓕) := by
+  simp only [tensorPullbackMapConstMapIso, Iso.trans_inv, NatTrans.comp_app,
+    Functor.isoWhiskerRight_inv, Functor.isoWhiskerLeft_inv, Functor.whiskerRight_app,
+    Functor.whiskerLeft_app, Functor.associator_hom_app, Functor.associator_inv_app, Iso.symm_inv,
+    eqToIso.inv, eqToHom_app, Category.id_comp, Category.assoc]
 
 end ConstMap
 
