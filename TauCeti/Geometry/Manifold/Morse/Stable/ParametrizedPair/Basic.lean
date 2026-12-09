@@ -14,11 +14,14 @@ import TauCeti.LinearAlgebra.Submodule.Prod.Basic
 /-!
 # The Morse–Smale condition for a one-parameter family of pairs
 
-Let `f₀` and `f₁` be Morse functions on a compact boundaryless manifold `M` of dimension `n`, with
-pseudo-gradients `X₀` and `X₁` adapted to them, and let `Φ : ℝ → M → M` be a family of maps. For
-points `a` and `b`, the **parametrized intersection**
+Let `f₀` and `f₁` be Morse functions on compact boundaryless manifolds `M` and `M'`, with
+pseudo-gradients `X₀` and `X₁` adapted to them, and let `Φ : ℝ → M → M'` be a family of maps. For
+points `a` of `M` and `b` of `M'`, the **parametrized intersection**
 (`TauCeti.IsAdaptedPseudoGradient.parametrizedPairSlice`) is the set of pairs `(λ, y)` with
-`λ ∈ [0, 1]`, `y ∈ W^u_{X₀}(a)` and `Φ λ y ∈ W^s_{X₁}(b)`. When each `Φ λ` is a diffeomorphism,
+`λ ∈ [0, 1]`, `y ∈ W^u_{X₀}(a)` and `Φ λ y ∈ W^s_{X₁}(b)`. Its points with `0 < λ < 1` are the
+unbroken configurations of the spaces of continuation trajectories along the homotopy `Φ`
+(`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSpace`), whose chains compare the continuation
+maps along `Φ 0` and `Φ 1`. When `M' = M` and each `Φ λ` is a diffeomorphism,
 `(Φ λ)⁻¹ (W^s_{X₁}(b))` is the stable manifold of `(Φ λ)⁻¹ b` for the pullback `(Φ λ)^* X₁`, so
 its slice at `λ` is an intersection for the pair `(X₀, (Φ λ)^* X₁)`, as for a single continuation;
 for the transition maps of a
@@ -29,7 +32,7 @@ the digon homotopy between the two continuations counts
 The family is **Morse–Smale** (`TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`)
 when the map `(λ, y) ↦ Φ λ y`, restricted to `ℝ × W^u_{X₀}(a)`, is transverse to `W^s_{X₁}(b)` at
 every point of the parametrized intersection: the image of `ℝ × T_y W^u_{X₀}(a)` under its
-derivative and the tangent space of `W^s_{X₁}(b)` span the tangent space of `M`. This is the
+derivative and the tangent space of `W^s_{X₁}(b)` span the tangent space of `M'`. This is the
 transversality condition of a one-parameter family. The pairs `(X₀, (Φ λ)^* X₁)` need not be
 Morse–Smale, since the derivative in the parameter direction contributes, and the parametrized
 intersection has expected dimension `ind a - ind b + 1`, one more than for a single pair. For a
@@ -109,7 +112,11 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M]
-  {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x} {Φ : ℝ → M → M} {a b p q : M}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℝ, E') ∞ M']
+  [CompactSpace M'] [T2Space M']
+  {f₀ : M → ℝ} {f₁ : M' → ℝ} {X₀ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
+  {X₁ : (x : M') → TangentSpace 𝓘(ℝ, E') x} {Φ : ℝ → M → M'} {a p : M} {b q : M'}
   {z : ℝ × M}
 
 namespace IsAdaptedPseudoGradient
@@ -118,7 +125,7 @@ namespace IsAdaptedPseudoGradient
 of the stable manifold of `b` for `X₁` under a family of maps `Φ λ`: the pairs `(λ, y)` with
 `λ ∈ [0, 1]`, `y ∈ W^u_{X₀}(a)` and `Φ λ y ∈ W^s_{X₁}(b)`. -/
 def parametrizedPairSlice (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Φ : ℝ → M → M) (a b : M) : Set (ℝ × M) :=
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Φ : ℝ → M → M') (a : M) (b : M') : Set (ℝ × M) :=
   {z | z.1 ∈ Icc 0 1 ∧ z.2 ∈ hX₀.flow.unstableSet a ∧ Φ z.1 z.2 ∈ hX₁.flow.stableSet b}
 
 /-- Membership in a parametrized intersection. -/
@@ -148,62 +155,62 @@ theorem mem_parametrizedPairSlice_of_edge {hX₀ : IsAdaptedPseudoGradient f₀ 
 /-- **The Morse–Smale condition for a one-parameter family of pairs.** At every point `z = (λ, y)`
 of every parametrized intersection `hX₀.parametrizedPairSlice hX₁ Φ a b`, the derivative of
 `(λ, y) ↦ Φ λ y` carries `ℝ × T_y W^u_{X₀}(a)` onto a subspace which, together with the tangent
-space of `W^s_{X₁}(b)` at `Φ λ y`, spans the tangent space of `M`. -/
+space of `W^s_{X₁}(b)` at `Φ λ y`, spans the tangent space of `M'`. -/
 def IsParametrizedMorseSmalePair (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Φ : ℝ → M → M) : Prop :=
-  ∀ ⦃a b : M⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b →
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Φ : ℝ → M → M') : Prop :=
+  ∀ ⦃a : M⦄ ⦃b : M'⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b →
     (((⊤ : Submodule ℝ ℝ).prod
         (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap : Submodule ℝ E') ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤
 
 /-- The unfolding of `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`. -/
 theorem isParametrizedMorseSmalePair_iff {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
     {hX₁ : IsAdaptedPseudoGradient f₁ X₁} :
     IsParametrizedMorseSmalePair hX₀ hX₁ Φ ↔
-      ∀ ⦃a b : M⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b →
+      ∀ ⦃a : M⦄ ⦃b : M'⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b →
         (((⊤ : Submodule ℝ ℝ).prod
             (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-              (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
+              (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap : Submodule ℝ E') ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
   Iff.rfl
 
 /-- **Transverse edges of a family of pairs.** At every point `z = (λ, y)` with `λ = 0` or `λ = 1`
 of every parametrized intersection `hX₀.parametrizedPairSlice hX₁ Φ a b`, the derivative of
 `y ↦ Φ λ y` carries `T_y W^u_{X₀}(a)` onto a subspace which, together with the tangent space of
-`W^s_{X₁}(b)` at `Φ λ y`, spans the tangent space of `M`: the pairs along `Φ 0` and `Φ 1` are
+`W^s_{X₁}(b)` at `Φ λ y`, spans the tangent space of `M'`: the pairs along `Φ 0` and `Φ 1` are
 transverse. -/
 def HasTransverseEdges (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Φ : ℝ → M → M) : Prop :=
-  ∀ ⦃a b : M⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b → z.1 = 0 ∨ z.1 = 1 →
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (Φ : ℝ → M → M') : Prop :=
+  ∀ ⦃a : M⦄ ⦃b : M'⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b → z.1 = 0 ∨ z.1 = 1 →
     (((⊥ : Submodule ℝ ℝ).prod
         (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap : Submodule ℝ E') ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤
 
 /-- The unfolding of `TauCeti.IsAdaptedPseudoGradient.HasTransverseEdges`. -/
 theorem hasTransverseEdges_iff {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
     {hX₁ : IsAdaptedPseudoGradient f₁ X₁} :
     HasTransverseEdges hX₀ hX₁ Φ ↔
-      ∀ ⦃a b : M⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b → z.1 = 0 ∨ z.1 = 1 →
+      ∀ ⦃a : M⦄ ⦃b : M'⦄ ⦃z : ℝ × M⦄, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b → z.1 = 0 ∨ z.1 = 1 →
         (((⊥ : Submodule ℝ ℝ).prod
             (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-              (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
+              (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap : Submodule ℝ E') ⊔
+          Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
   Iff.rfl
 
 /-- **The pointwise elimination rule for `HasTransverseEdges`.** At a point `z` of a parametrized
 intersection from `a` to `b` on an edge `λ = 0` or `λ = 1`, the derivative of `y ↦ Φ λ y` carries
 `T W^u_{X₀}(a)` onto a subspace which, with the tangent space of `W^s_{X₁}(b)`, spans the tangent
-space of `M`. -/
+space of `M'`. -/
 theorem HasTransverseEdges.map_sup_span_mtangentConeAt_eq_top
     {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
     (h : HasTransverseEdges hX₀ hX₁ Φ) (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
     (he : z.1 = 0 ∨ z.1 = 1) :
     (((⊥ : Submodule ℝ ℝ).prod
         (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap : Submodule ℝ E') ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
   h hz he
 
 /-- **Transverse pairs at the edges give transverse edges.** Suppose that `(λ, y) ↦ Φ λ y` is
@@ -215,26 +222,26 @@ stable manifolds, and is onto. -/
 theorem hasTransverseEdges_of_span_mtangentConeAt_sup_eq_top
     {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGradient f₁ X₁}
     (hΦ : ∀ ⦃z : ℝ × M⦄, z.1 = 0 ∨ z.1 = 1 →
-      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z)
+      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z)
     (hsurj : ∀ ⦃z : ℝ × M⦄, z.1 = 0 ∨ z.1 = 1 →
-      Surjective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ z.1) z.2))
-    (h : ∀ ⦃l : ℝ⦄, l = 0 ∨ l = 1 → ∀ ⦃a b y : M⦄,
+      Surjective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (Φ z.1) z.2))
+    (h : ∀ ⦃l : ℝ⦄, l = 0 ∨ l = 1 → ∀ ⦃a : M⦄ ⦃b : M'⦄ ⦃y : M⦄,
       y ∈ hX₀.flow.unstableSet a ∩ Φ l ⁻¹' hX₁.flow.stableSet b →
         Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) y) ⊔
           Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ l ⁻¹' hX₁.flow.stableSet b) y) = ⊤) :
     HasTransverseEdges hX₀ hX₁ Φ := by
   rintro a b ⟨l, y⟩ ⟨-, hya, hyb⟩ (he : l = 0 ∨ l = 1)
-  have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y :=
+  have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E') (Φ l) y :=
     (hΦ (z := (l, y)) he).comp y (mdifferentiableAt_const.prodMk mdifferentiableAt_id)
   -- The tangent spaces are the model space `E`, so the derivatives are linear maps of `E`.
-  let D : E →ₗ[ℝ] E := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y).toLinearMap
-  let F : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (l, y)).toLinearMap
+  let D : E →ₗ[ℝ] E' := (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E') (Φ l) y).toLinearMap
+  let F : ℝ × E →ₗ[ℝ] E' := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) (l, y)).toLinearMap
   -- On vertical vectors `(0, v)` the derivative of the family is that of `Φ l`.
   have hFD : F ∘ₗ LinearMap.inr ℝ ℝ E = D :=
     LinearMap.ext fun v ↦ (hΦ (z := (l, y)) he).mfderiv_uncurry_apply_zero_mk v
   -- The derivative of `Φ l` maps the tangent cone of the preimage into that of the stable set.
   have hpre : (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (Φ l ⁻¹' hX₁.flow.stableSet b) y)).map D ≤
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ l y)) := by
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ l y)) := by
     rw [Submodule.map_span]
     refine Submodule.span_mono ((hd.hasMFDerivAt.hasMFDerivWithinAt.mapsTo_mtangentConeAt
       (s := Φ l ⁻¹' hX₁.flow.stableSet b)).image_subset.trans ?_)
@@ -256,8 +263,8 @@ of `(-X₁, -X₀)` along `Ψ` exactly when `(λ, Ψ λ w)` lies in the parametr
 to `b` of `(X₀, X₁)` along `Φ`: the conditions `w ∈ W^u_{-X₁}(b) = W^s_{X₁}(b)` and
 `Ψ λ w ∈ W^s_{-X₀}(a) = W^u_{X₀}(a)` are those on `(λ, Ψ λ w)`, since `Φ λ (Ψ λ w) = w`. -/
 theorem mem_parametrizedPairSlice_neg_iff (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    {Ψ : ℝ → M → M} (hΦΨ : ∀ s w, Φ s (Ψ s w) = w) :
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    {Ψ : ℝ → M' → M} (hΦΨ : ∀ s w, Φ s (Ψ s w) = w) {z : ℝ × M'} :
     z ∈ (hX₁.neg hf₁).parametrizedPairSlice (hX₀.neg hf₀) Ψ b a ↔
       (z.1, Ψ z.1 z.2) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b := by
   rw [mem_parametrizedPairSlice, mem_parametrizedPairSlice, hΦΨ,
@@ -270,8 +277,8 @@ of `Φ λ` for every `λ`. Reversing both fields, `(λ, y)` lies in the parametr
 `(-X₁, -X₀)` along `Ψ`. Unlike `mem_parametrizedPairSlice_neg_iff`, only `Ψ λ ∘ Φ λ = id` is
 needed. -/
 theorem mk_apply_mem_parametrizedPairSlice_neg_iff (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
-    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁)
-    {Ψ : ℝ → M → M} (hΨΦ : ∀ s y, Ψ s (Φ s y) = y) {s : ℝ} {y : M} :
+    (hX₁ : IsAdaptedPseudoGradient f₁ X₁) (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁)
+    {Ψ : ℝ → M' → M} (hΨΦ : ∀ s y, Ψ s (Φ s y) = y) {s : ℝ} {y : M} :
     (s, Φ s y) ∈ (hX₁.neg hf₁).parametrizedPairSlice (hX₀.neg hf₀) Ψ b a ↔
       (s, y) ∈ hX₀.parametrizedPairSlice hX₁ Φ a b := by
   simp only [mem_parametrizedPairSlice, hΨΦ, ← hX₁.stableSet_eq_unstableSet_neg hf₁,
@@ -295,11 +302,11 @@ and `(λ, y) ↦ Φ λ y` continuous. A limit `z` of points of the parametrized 
 for `f₁` at `b`, `q`. -/
 theorem exists_mem_parametrizedPairSlice_of_mem_closure {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
     {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale)
-    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hΦ : Continuous (uncurry Φ))
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (hΦ : Continuous (uncurry Φ))
     (hz : z ∈ closure (hX₀.parametrizedPairSlice hX₁ Φ p q)) :
     ∃ a b, z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b ∧
       (a = p ∨ manifoldMorseIndex 𝓘(ℝ, E) f₀ a < manifoldMorseIndex 𝓘(ℝ, E) f₀ p) ∧
-      (b = q ∨ manifoldMorseIndex 𝓘(ℝ, E) f₁ q < manifoldMorseIndex 𝓘(ℝ, E) f₁ b) := by
+      (b = q ∨ manifoldMorseIndex 𝓘(ℝ, E') f₁ q < manifoldMorseIndex 𝓘(ℝ, E') f₁ b) := by
   -- The parameter stays in `[0, 1]`, the point in the closure of `W^u_{X₀}(p)`, and its image in
   -- the closure of `W^s_{X₁}(q)`.
   have hz₁ : z.1 ∈ Icc 0 1 :=
@@ -330,34 +337,34 @@ theorem finrank_prod_span_mtangentConeAt_unstableSet (hX₀ : IsAdaptedPseudoGra
 
 /-- The quotient of `E` by `T_y W^s(b)` has dimension `ind b`. -/
 theorem finrank_quotient_span_mtangentConeAt_stableSet (hX₁ : IsAdaptedPseudoGradient f₁ X₁)
-    {y : M} (hy : y ∈ hX₁.flow.stableSet b) :
-    Module.finrank ℝ (E ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y)) =
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ b := by
+    {y : M'} (hy : y ∈ hX₁.flow.stableSet b) :
+    Module.finrank ℝ (E' ⧸ Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) y)) =
+      manifoldMorseIndex 𝓘(ℝ, E') f₁ b := by
   have hS := hX₁.finrank_span_mtangentConeAt_stableSet_add_manifoldMorseIndex hy
   have hQ := Submodule.finrank_quotient_add_finrank
-    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) y))
+    (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) y))
   omega
 
 /-- **Rigid points lie off transverse edges.** Let `z = (λ, y)` be a point of the parametrized
 intersection from `a` to `b`, where `ind b = ind a + 1`. If at `λ = 0` and at `λ = 1` the
 derivative of `y ↦ Φ λ y` carries `T_y W^u_{X₀}(a)` onto a subspace which, with the tangent space
-of `W^s_{X₁}(b)`, spans the tangent space of `M`, then `0 < λ < 1`: on an edge, a space of dimension
-`ind a` would map onto the quotient by `T W^s_{X₁}(b)`, of dimension `ind b`. -/
+of `W^s_{X₁}(b)`, spans the tangent space of `M'`, then `0 < λ < 1`: on an edge, a space of
+dimension `ind a` would map onto the quotient by `T W^s_{X₁}(b)`, of dimension `ind b`. -/
 theorem fst_mem_Ioo_of_manifoldMorseIndex_eq_add_one (hX₀ : IsAdaptedPseudoGradient f₀ X₀)
     {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
+    (hab : manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
     (hedge : z.1 = 0 ∨ z.1 = 1 →
       (((⊥ : Submodule ℝ ℝ).prod
           (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-            (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤) :
+            (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap : Submodule ℝ E') ⊔
+        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤) :
     z.1 ∈ Ioo 0 1 := by
   obtain ⟨hz₁, hza, hzb⟩ := mem_parametrizedPairSlice.1 hz
   set W := (⊥ : Submodule ℝ ℝ).prod
     (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))
-  set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))
-  set d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap
+  set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2))
+  set d : ℝ × E →ₗ[ℝ] E' := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap
   have hne : ¬(z.1 = 0 ∨ z.1 = 1) := fun he ↦ by
     have hsurj : Surjective (S.mkQ ∘ₗ d ∘ₗ W.subtype) :=
       Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top (hedge he)
@@ -376,13 +383,13 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
 /-- **The pointwise elimination rule for `IsParametrizedMorseSmalePair`.** At a point `z` of a
 parametrized intersection from `a` to `b`, the derivative of `(λ, y) ↦ Φ λ y` carries
 `ℝ × T W^u_{X₀}(a)` onto a subspace which, with the tangent space of `W^s_{X₁}(b)`, spans the
-tangent space of `M`. -/
+tangent space of `M'`. -/
 theorem map_sup_span_mtangentConeAt_eq_top (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
     (((⊤ : Submodule ℝ ℝ).prod
         (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).map
-          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : Submodule ℝ E) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap : Submodule ℝ E') ⊔
+      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2)) = ⊤ :=
   h hz
 
 /-- **Reversing a Morse–Smale family.** Let `Ψ λ` be inverse to `Φ λ` for every `λ`, with
@@ -390,10 +397,10 @@ theorem map_sup_span_mtangentConeAt_eq_top (h : IsParametrizedMorseSmalePair hX�
 pair `(X₀, X₁)` of pseudo-gradients adapted to Morse functions `f₀` and `f₁`, then the family `Ψ`
 is Morse–Smale for the reversed pair `(-X₁, -X₀)`, adapted to `(-f₁, -f₀)`. -/
 theorem neg (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) {Ψ : ℝ → M → M} (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
+    (hf₁ : IsMorse 𝓘(ℝ, E') f₁) {Ψ : ℝ → M' → M} (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
     (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)
-    (hΦ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ))
-    (hΨ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Ψ)) :
+    (hΦ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ))
+    (hΨ : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E')) 𝓘(ℝ, E) (uncurry Ψ)) :
     IsParametrizedMorseSmalePair (hX₁.neg hf₁) (hX₀.neg hf₀) Ψ := by
   -- The parametrized intersections of `Ψ` are those of `Φ` read through `(λ, y) ↦ (λ, Φ λ y)`,
   -- and the derivative of `(λ, w) ↦ Ψ λ w` undoes that of `(λ, y) ↦ Φ λ y` in the parameter
@@ -411,8 +418,8 @@ private theorem surjective_mkQ_comp_mfderiv_comp_subtype
     (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
     Surjective
-      ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))).mkQ ∘ₗ
-        ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap : ℝ × E →ₗ[ℝ] E) ∘ₗ
+      ((Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2))).mkQ ∘ₗ
+        ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap : ℝ × E →ₗ[ℝ] E') ∘ₗ
         ((⊤ : Submodule ℝ ℝ).prod
           (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))).subtype) :=
   Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top
@@ -423,7 +430,7 @@ intersection from `a` to `b` is nonempty, then the index of `b` for `f₁` is at
 `a` for `f₀` plus one. -/
 theorem manifoldMorseIndex_le_add_one (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b) :
-    manifoldMorseIndex 𝓘(ℝ, E) f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
+    manifoldMorseIndex 𝓘(ℝ, E') f₁ b ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 := by
   -- The quotient of `E` by `T W^s(b)`, of dimension `ind b`, is the image of `ℝ × T W^u(a)`, of
   -- dimension `1 + ind a`.
   have hle := LinearMap.finrank_le_finrank_of_surjective
@@ -435,7 +442,7 @@ theorem manifoldMorseIndex_le_add_one (h : IsParametrizedMorseSmalePair hX₀ hX
 /-- **The parametrized intersection is empty when the index rises by more than one.** -/
 theorem parametrizedPairSlice_eq_empty (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 < manifoldMorseIndex 𝓘(ℝ, E) f₁ b) :
+    (hab : manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 < manifoldMorseIndex 𝓘(ℝ, E') f₁ b) :
     hX₀.parametrizedPairSlice hX₁ Φ a b = ∅ :=
   eq_empty_iff_forall_notMem.2 fun _ hz ↦ (h.manifoldMorseIndex_le_add_one hf₀ hz).not_gt hab
 
@@ -445,16 +452,16 @@ parametrized intersection from `a` to `b`, then `z` is not an accumulation point
 intersection. -/
 theorem not_accPt_parametrizedPairSlice (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ b)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ b)
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b)
-    (hΦ : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z) :
+    (hΦ : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z) :
     ¬AccPt z (Filter.principal (hX₀.parametrizedPairSlice hX₁ Φ a b)) := by
   intro hacc
   set D := hX₀.parametrizedPairSlice hX₁ Φ a b
-  let d : ℝ × E →ₗ[ℝ] E := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z).toLinearMap
+  let d : ℝ × E →ₗ[ℝ] E' := (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z).toLinearMap
   set W := (⊤ : Submodule ℝ ℝ).prod
     (Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₀.flow.unstableSet a) z.2))
-  set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX₁.flow.stableSet b) (Φ z.1 z.2))
+  set S := Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E') (hX₁.flow.stableSet b) (Φ z.1 z.2))
   -- A nonzero tangent vector `v` of `D` at `z` lies in `ℝ × T W^u(a)` and is carried into
   -- `T W^s(b)`.
   obtain ⟨v, hv, hv0⟩ := mtangentConeAt_nonempty_of_properSpace (I := 𝓘(ℝ).prod 𝓘(ℝ, E)) hacc
@@ -470,7 +477,7 @@ theorem not_accPt_parametrizedPairSlice (h : IsParametrizedMorseSmalePair hX₀ 
       (hΦ.hasMFDerivAt.hasMFDerivWithinAt.mapsTo_mtangentConeAt hv))
   -- The derivative followed by the quotient by `T W^s(b)` is onto from `W`, by transversality, and
   -- the two spaces have the same dimension, so it is injective.
-  have hdim : Module.finrank ℝ W = Module.finrank ℝ (E ⧸ S) := by
+  have hdim : Module.finrank ℝ W = Module.finrank ℝ (E' ⧸ S) := by
     have hle := h.manifoldMorseIndex_le_add_one hf₀ hz
     rw [hX₀.finrank_prod_span_mtangentConeAt_unstableSet hf₀ hz.2.1,
       hX₁.finrank_quotient_span_mtangentConeAt_stableSet hz.2.2]
@@ -486,8 +493,8 @@ exactly one. -/
 theorem isDiscrete_parametrizedPairSlice (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
     (hΦ : ∀ z ∈ hX₀.parametrizedPairSlice hX₁ Φ a b,
-      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z)
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ b) :
+      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ b) :
     IsDiscrete (hX₀.parametrizedPairSlice hX₁ Φ a b) :=
   isDiscrete_iff_discreteTopology.2 <| discreteTopology_of_noAccPts fun z hz ↦
     h.not_accPt_parametrizedPairSlice hf₀ hind hz (hΦ z hz)
@@ -497,8 +504,8 @@ pseudo-gradients, with `(λ, y) ↦ Φ λ y` continuous, if the index of `q` for
 index of `p` for `f₀` plus one, then the parametrized intersection from `p` to `q` is closed. -/
 theorem isClosed_parametrizedPairSlice (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hΦ : Continuous (uncurry Φ))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (hΦ : Continuous (uncurry Φ))
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ q) :
     IsClosed (hX₀.parametrizedPairSlice hX₁ Φ p q) := by
   refine isClosed_of_closure_subset fun z hz ↦ ?_
   -- A limit can break neither at the source nor at the target: either would make the index rise by
@@ -518,10 +525,10 @@ For the transition maps of a family of continuations, these are the trajectories
 counted by the digon homotopy. -/
 theorem finite_parametrizedPairSlice (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hΦc : Continuous (uncurry Φ))
+    (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (hΦc : Continuous (uncurry Φ))
     (hΦ : ∀ z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q,
-      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z)
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+      MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E') (uncurry Φ) z)
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ q) :
     (hX₀.parametrizedPairSlice hX₁ Φ p q).Finite :=
   ((isCompact_Icc.prod isCompact_univ).of_isClosed_subset
     (h.isClosed_parametrizedPairSlice h₀ h₁ hf₀ hf₁ hΦc hind)
@@ -541,14 +548,14 @@ For the transition maps of a family of continuations, these are the digon trajec
 the source and at the target. -/
 theorem closure_parametrizedPairSlice_subset (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
     (h₀ : hX₀.IsMorseSmale) (h₁ : hX₁.IsMorseSmale) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hΦ : Continuous (uncurry Φ))
-    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    (hf₁ : IsMorse 𝓘(ℝ, E') f₁) (hΦ : Continuous (uncurry Φ))
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E') f₁ q) :
     closure (hX₀.parametrizedPairSlice hX₁ Φ p q) ⊆
       hX₀.parametrizedPairSlice hX₁ Φ p q ∪
-        (⋃ a ∈ {a | manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 = manifoldMorseIndex 𝓘(ℝ, E) f₁ q ∧
+        (⋃ a ∈ {a | manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 = manifoldMorseIndex 𝓘(ℝ, E') f₁ q ∧
             (hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a).Nonempty},
           hX₀.parametrizedPairSlice hX₁ Φ a q) ∪
-        (⋃ b ∈ {b | manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ∧
+        (⋃ b ∈ {b | manifoldMorseIndex 𝓘(ℝ, E') f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ∧
             (hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet q).Nonempty},
           hX₀.parametrizedPairSlice hX₁ Φ p b) := by
   intro z hz
