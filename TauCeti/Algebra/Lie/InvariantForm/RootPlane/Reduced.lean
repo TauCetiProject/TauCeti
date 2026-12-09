@@ -284,9 +284,8 @@ theorem two_smul_notMem {γ : Dual ℝ t} (hγ : γ ∈ range α ∪ -range α) 
 a real root `γ` are `±γ`. With `TauCeti.IsRootPlaneDecomposition.isCrystallographic_rootPairing`,
 the real roots form a finite crystallographic reduced root pairing, and so, by
 `RootPairing.instFlipIsReduced`, do their coroots. -/
-instance isReduced_rootPairing : (hD.rootPairing hBs hBp hB hE hα).IsReduced := by
-  have : Finite ↥(range α ∪ -range α) := ((finite_range α).union (finite_range α).neg).to_subtype
-  exact RootPairing.isReduced_of_forall_isIndivisible _ fun δ ↦
+instance isReduced_rootPairing : (hD.rootPairing hBs hBp hB hE hα).IsReduced :=
+  RootPairing.isReduced_of_forall_isIndivisible _ fun δ ↦
     RootPairing.isIndivisible_iff.mpr fun γ h ↦
       hD.two_smul_notMem hBs hBp hB hE hα γ.property (by
         rw [← rootPairing_root hD hBs hBp hB hE hα γ, ← h, rootPairing_root]

@@ -57,8 +57,6 @@ level) and under the Ramanujan–Deligne bound, both have absolute value `p^{(k-
 * `HeckeRing.GL2.Newform.prod_map_one_sub_mul_satakeParameters`: they factor the Euler factor
   at `p`, and `HeckeRing.GL2.Newform.LSeries_eulerProduct_hasProd_satakeParameters` writes the
   Euler product of `L(s, f)` through them.
-* `HeckeRing.GL2.Newform.qExpansion_coeff_eq_dirichletLift_mul_conj`: `a_p = χ(p) · conj a_p`
-  at a prime not dividing the level.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_eq_two_mul_rpow_mul_cos_satakeAngle`: when `a_p` is real
   and satisfies the Ramanujan–Deligne bound, `a_p = 2 p^{(k-1)/2} cos θ_p`, and
   `HeckeRing.GL2.Newform.satakeAngle_eq_of_qExpansion_coeff_eq` says that `θ_p` is the only
@@ -199,26 +197,6 @@ theorem LSeries_eulerProduct_hasProd_satakeParameters (f : Newform N k) {s : ℂ
   rw [prod_map_one_sub_mul_satakeParameters, hs_neg, Complex.cpow_ofNat_mul]
 
 /-! ### The Satake angle -/
-
-/-- At a good prime, the nebentypus evaluated on the residue class of the prime relates
-the coefficient to its complex conjugate. -/
-theorem qExpansion_coeff_eq_χ_mul_conj (f : Newform N k) {p : ℕ} (hp : p.Prime)
-    (hpN : p.Coprime N) :
-    (qExpansion 1 f.toCuspForm).coeff p =
-      (f.χ (ZMod.unitOfCoprime p hpN) : ℂ) * conj ((qExpansion 1 f.toCuspForm).coeff p) := by
-  have hcoeff := f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN
-  simp only [PNat.mk_coe] at hcoeff
-  rw [hcoeff]
-  exact f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN
-
-/-- **The coefficients of a newform are real up to the nebentypus**: at a prime `p ∤ N`,
-`a_p = χ(p) · conj a_p`. In particular `a_p` is real when `χ(p) = 1`. -/
-theorem qExpansion_coeff_eq_dirichletLift_mul_conj (f : Newform N k) {p : ℕ} (hp : p.Prime)
-    (hpN : p.Coprime N) :
-    (qExpansion 1 f.toCuspForm).coeff p =
-      f.dirichletLift p * conj ((qExpansion 1 f.toCuspForm).coeff p) := by
-  rw [f.dirichletLift_apply_of_coprime hpN]
-  exact f.qExpansion_coeff_eq_χ_mul_conj hp hpN
 
 /-- At a prime with `χ(p) = 1`, the `p`-th coefficient of a newform is real. -/
 theorem conj_qExpansion_coeff_eq_self_of_dirichletLift_eq_one (f : Newform N k) {p : ℕ}

@@ -30,6 +30,11 @@ identifies the changes of orthonormal frame with the unitary group
 preserves and reflects orthonormality (`TauCeti.orthonormal_sum_smul_iff_of_mem_unitaryGroup`).
 In particular two real orthonormal frames of the same subspace differ by the orthogonal overlap
 matrix `(⟪τ i, τ' j⟫)`, of determinant `±1` (`Orthonormal.det_inner_eq_one_or_eq_neg_one`).
+
+A `k`-dimensional subspace `U` that meets each member `X j` of a family of subspaces in dimension
+at least `j + 1` is spanned by an orthonormal family `v` with `v j ∈ X j`
+(`TauCeti.exists_orthonormal_mem_span_eq`): choose the vectors one at a time, each orthogonal to
+the ones before.
 -/
 
 public section
@@ -251,3 +256,57 @@ theorem OrthonormalBasis.synthesisMapIsometry_orthonormal (b : OrthonormalBasis 
     b.orthonormal.synthesisMapIsometry = b.repr.symm.toLinearIsometry := by
   ext x
   simp [Orthonormal.synthesisMapIsometry_apply, OrthonormalBasis.sum_repr_symm]
+
+namespace TauCeti
+
+open Module (finrank)
+
+/-- If a `k`-dimensional subspace `U` meets each member of a family `X` of `k` subspaces in
+dimension at least `j + 1`, then `U` is spanned by an orthonormal family `v` with
+`v j ∈ X j`. -/
+theorem exists_orthonormal_mem_span_eq :
+    ∀ {k : ℕ} {U : Submodule 𝕜 E} [FiniteDimensional 𝕜 U] {X : Fin k → Submodule 𝕜 E},
+    (hU : finrank 𝕜 U = k) →
+    (h : ∀ j : Fin k, (j : ℕ) + 1 ≤ finrank 𝕜 (U ⊓ X j : Submodule 𝕜 E)) →
+    ∃ v : Fin k → E, Orthonormal 𝕜 v ∧ (∀ j, v j ∈ X j) ∧
+      Submodule.span 𝕜 (Set.range v) = U
+  | 0, U, _, _, hU, _ => ⟨Fin.elim0, by simp [Orthonormal], fun j ↦ j.elim0, by
+      simpa [eq_comm] using hU⟩
+  | k + 1, U, _, X, hU, h => by
+    have h0 := h 0
+    obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (p := U ⊓ X 0) fun hb ↦ by
+      rw [hb, finrank_bot] at h0
+      simp at h0
+    set v₀ : E := (‖x‖⁻¹ : 𝕜) • x
+    have hv₀ : ‖v₀‖ = 1 := norm_smul_inv_norm hx0
+    have hv₀ne : v₀ ≠ 0 := by rintro h; simp [h] at hv₀
+    have hv₀UX : v₀ ∈ U ⊓ X 0 := Submodule.smul_mem _ _ hx
+    have hLU : 𝕜 ∙ v₀ ≤ U :=
+      (Submodule.span_singleton_le_iff_mem _ _).2 (Submodule.mem_inf.1 hv₀UX).1
+    have hdim := Submodule.finrank_add_inf_finrank_orthogonal hLU
+    rw [finrank_span_singleton hv₀ne] at hdim
+    -- Recurse inside the orthogonal complement of `v₀` in `U`.
+    obtain ⟨v, hvo, hvX, hvspan⟩ := exists_orthonormal_mem_span_eq (U := (𝕜 ∙ v₀)ᗮ ⊓ U)
+      (X := X ∘ Fin.succ) (by omega) fun j ↦ by
+        -- Both `(𝕜 ∙ v₀)ᗮ ⊓ U` and `U ⊓ X j.succ` lie in `U`, so they meet in dimension
+        -- at least `k + (j + 2) - (k + 1)`.
+        have h1 := Submodule.finrank_sup_add_finrank_inf_eq ((𝕜 ∙ v₀)ᗮ ⊓ U) (U ⊓ X j.succ)
+        have h2 := Submodule.finrank_mono (sup_le (inf_le_right : (𝕜 ∙ v₀)ᗮ ⊓ U ≤ U)
+          (inf_le_left : U ⊓ X j.succ ≤ U))
+        have h3 := Submodule.finrank_mono
+          (inf_le_inf_left ((𝕜 ∙ v₀)ᗮ ⊓ U) (inf_le_right : U ⊓ X j.succ ≤ X j.succ))
+        have h4 := h j.succ
+        simp only [Fin.val_succ] at h4
+        simp only [Function.comp_apply]
+        omega
+    have hvperp (j : Fin k) : v j ∈ (𝕜 ∙ v₀)ᗮ :=
+      (Submodule.mem_inf.1 (hvspan ▸ Submodule.subset_span ⟨j, rfl⟩ : v j ∈ (𝕜 ∙ v₀)ᗮ ⊓ U)).1
+    refine ⟨Matrix.vecCons v₀ v, orthonormal_vecCons_iff.2 ⟨hv₀, fun j ↦
+      Submodule.mem_orthogonal_singleton_iff_inner_right.1 (hvperp j), hvo⟩, fun j ↦ ?_, ?_⟩
+    · refine Fin.cases ?_ (fun j ↦ ?_) j
+      · simpa using (Submodule.mem_inf.1 hv₀UX).2
+      · simpa using hvX j
+    · rw [Matrix.range_cons, Submodule.span_union, hvspan]
+      exact Submodule.sup_orthogonal_inf_of_hasOrthogonalProjection hLU
+
+end TauCeti

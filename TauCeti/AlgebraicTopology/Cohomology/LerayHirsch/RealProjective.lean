@@ -164,9 +164,7 @@ private theorem exists_trivializations [CompactSpace B] {N : ℕ} (hN : finrank 
     ∃ (s : Finset B) (t : B → Bundle.Trivialization (TopCat.of (RealProjectiveSpace N))
       (projHom ℝ F E V)), ⋃ b ∈ s, (t b).baseSet = Set.univ := by
   let h : ℙ ℝ V ≃ₜ RealProjectiveSpace N :=
-    (ContinuousLinearEquiv.ofFinrankEq (𝕜 := ℝ) (E := V) (F := Fin (N + 1) → ℝ)
-      (by rw [hV.out, hN, Module.finrank_fin_fun])).mapProjectivization.trans
-        (RealProjectiveSpace.homeomorphProjectivization N).symm
+    (RealProjectiveSpace.homeomorphProjectivizationOfFinrankEq (hV.out.trans hN)).symm
   obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover
     (fun b : B ↦ (trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V) b).baseSet)
     (fun b ↦ (trivializationAt (ℙ ℝ V) (ProjectiveBundle ℝ F E V) b).open_baseSet)

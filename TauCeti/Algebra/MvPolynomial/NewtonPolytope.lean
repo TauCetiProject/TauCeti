@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Topology.Algebra.Ring.Real
@@ -26,7 +26,8 @@ The main result is Reznick's theorem on the Newton polytope of a sum of squares
 (`MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`): if `f = ∑_{i ∈ s} qᵢ²` over a
 formally real coefficient semiring, such as `ℝ`, then twice every exponent of every `qᵢ` lies in
 the Newton polytope of `f`, so the Newton polytope of each `qᵢ` lies in half that of `f`
-(`MvPolynomial.two_smul_newtonPolytope_subset`).
+(`MvPolynomial.two_smul_newtonPolytope_subset`). Comparing coordinate sums, twice the total degree
+of each `qᵢ` is at most that of `f` (`MvPolynomial.two_mul_totalDegree_le_totalDegree_sum_sq`).
 
 ## Main definitions
 
@@ -38,11 +39,15 @@ the Newton polytope of `f`, so the Newton polytope of each `qᵢ` lies in half t
   exactly when it contains every exponent of `f`.
 * `MvPolynomial.newtonPolytope_eq_empty_iff`: the Newton polytope of `f` is empty exactly when
   `f = 0`.
+* `MvPolynomial.coeff_sum_sq_of_forall_add_eq`: the coefficient of `x^(β + β)` in a sum of
+  squares, when `β + β` is the sum of no other pair of exponents of the summands.
 * `MvPolynomial.coeff_sum_sq_of_mem_extremePoints`: the coefficient of `x^(β + β)` in a sum of
   squares, at an extreme exponent `β`.
 * `MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`: twice an exponent of a summand of a
   sum of squares lies in the Newton polytope of the sum.
 * `MvPolynomial.two_smul_newtonPolytope_subset`: `New(qₖ) ⊆ ½ New(∑ qᵢ²)`.
+* `MvPolynomial.two_mul_totalDegree_le_totalDegree_sum_sq`: twice the total degree of each
+  polynomial `qₖ` squared in `∑ᵢ qᵢ²` is at most the total degree of the sum.
 
 ## References
 
@@ -109,6 +114,21 @@ theorem newtonPolytope_monomial {α : σ →₀ ℕ} {r : R} (hr : r ≠ 0) :
   classical
   simp [newtonPolytope_def, support_monomial, hr]
 
+/-- Let the set `S` contain the exponents of all the polynomials `q i`, `i ∈ s`, and suppose that
+the only pair of elements of `S` adding up to `β + β` is `(β, β)`. Then the monomial `x^(β + β)`
+arises in `∑ i ∈ s, q i ^ 2` only as the square of the monomials `x^β`: its coefficient is
+`∑ i ∈ s, (q i).coeff β ^ 2`. -/
+theorem coeff_sum_sq_of_forall_add_eq {ι : Type*} (s : Finset ι) (q : ι → MvPolynomial σ R)
+    {S : Set (σ →₀ ℕ)} (hS : ∀ i ∈ s, ∀ γ ∈ (q i).support, γ ∈ S) {β : σ →₀ ℕ}
+    (hβ : ∀ a ∈ S, ∀ b ∈ S, a + b = β + β → a = β ∧ b = β) :
+    (∑ i ∈ s, q i ^ 2).coeff (β + β) = ∑ i ∈ s, (q i).coeff β ^ 2 := by
+  rw [coeff_sum]
+  refine sum_congr rfl fun i hi ↦ ?_
+  rw [sq, sq]
+  refine AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd fun ⦃a b⦄ ha hb he ↦ ?_
+  rw [finsupp_support_eq_support] at ha hb
+  exact hβ a (hS i hi a ha) b (hS i hi b hb) he
+
 /-- Let the set `T` contain the exponents of all the polynomials `q i`, `i ∈ s`. If the exponent
 `β` is an extreme point of `T`, the monomial `x^(β + β)` arises in `∑ i ∈ s, q i ^ 2` only as the
 square of the monomials `x^β`: its coefficient is `∑ i ∈ s, (q i).coeff β ^ 2`. -/
@@ -116,17 +136,13 @@ theorem coeff_sum_sq_of_mem_extremePoints {ι : Type*} (s : Finset ι) (q : ι �
     {T : Set (σ → ℝ)} (hT : ∀ i ∈ s, ∀ γ ∈ (q i).support, exponentVector γ ∈ T) {β : σ →₀ ℕ}
     (hβ : exponentVector β ∈ T.extremePoints ℝ) :
     (∑ i ∈ s, q i ^ 2).coeff (β + β) = ∑ i ∈ s, (q i).coeff β ^ 2 := by
-  rw [coeff_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [sq, sq]
-  -- A pair of exponents of `q i` adding up to `β + β` has `β` as its midpoint, so it is `(β, β)`.
-  refine AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd fun ⦃a b⦄ ha hb he ↦ ?_
-  rw [finsupp_support_eq_support] at ha hb
+  refine coeff_sum_sq_of_forall_add_eq s q (S := exponentVector ⁻¹' T) hT fun a ha b hb he ↦ ?_
+  -- A pair of exponents in `T` adding up to `β + β` has `β` as its midpoint, so it is `(β, β)`.
   have hmid : exponentVector β ∈ openSegment ℝ (exponentVector a) (exponentVector b) := by
     convert midpoint_mem_openSegment (𝕜 := ℝ) (exponentVector a) (exponentVector b)
     rw [midpoint_eq_smul_add, ← map_add, he, map_add]
     simp [← two_smul ℝ]
-  obtain ⟨ha', hb'⟩ := (mem_extremePoints.1 hβ).2 _ (hT i hi a ha) _ (hT i hi b hb) hmid
+  obtain ⟨ha', hb'⟩ := (mem_extremePoints.1 hβ).2 _ ha _ hb hmid
   exact ⟨exponentVector_injective ha', exponentVector_injective hb'⟩
 
 /-- **Reznick's theorem on Newton polytopes.** Over a formally real coefficient semiring, such as
@@ -175,5 +191,42 @@ theorem two_smul_newtonPolytope_subset [IsFormallyReal R] {ι : Type*} (s : Fins
     (newtonPolytope_subset_iff ((convex_newtonPolytope _).smul_preimage 2)).2 fun α hα ↦
       Set.mem_preimage.2 (two_smul_exponentVector_mem_newtonPolytope s q hk hα)
   exact Set.smul_set_subset_iff.2 fun x hx ↦ Set.mem_preimage.1 (h hx)
+
+/-- Over a formally real coefficient semiring, such as `ℝ`, twice the total degree of each
+polynomial `qₖ` squared in `∑_{i ∈ s} qᵢ²` is at most the total degree of the sum. The variables
+need not be finite. -/
+theorem two_mul_totalDegree_le_totalDegree_sum_sq [IsFormallyReal R] {ι : Type*} (s : Finset ι)
+    (q : ι → MvPolynomial σ R) {k : ι} (hk : k ∈ s) :
+    2 * (q k).totalDegree ≤ (∑ i ∈ s, q i ^ 2).totalDegree := by
+  classical
+  set f := ∑ i ∈ s, q i ^ 2
+  -- It suffices to bound twice the degree of every exponent of `q k`.
+  suffices h : ∀ α ∈ (q k).support, 2 * ∑ j ∈ α.support, α j ≤ f.totalDegree by
+    have hk : (q k).totalDegree ≤ f.totalDegree / 2 := by
+      rw [totalDegree]
+      refine Finset.sup_le fun α hα ↦ (Nat.le_div_iff_mul_le two_pos).2 ?_
+      rw [Finsupp.sum, mul_comm]
+      exact h α hα
+    have := Nat.mul_div_le f.totalDegree 2
+    omega
+  intro α hα
+  -- The linear functional `L` sums the coordinates in `α.support`; it is at most
+  -- `f.totalDegree` on the Newton polytope of `f`, which contains `2 • exponentVector α`.
+  let L : (σ → ℝ) →ₗ[ℝ] ℝ := ∑ j ∈ α.support, LinearMap.proj j
+  have hL (x : σ → ℝ) : L x = ∑ j ∈ α.support, x j := by
+    simp only [L, LinearMap.sum_apply, LinearMap.proj_apply]
+  have hN : newtonPolytope f ⊆ {x | L x ≤ (f.totalDegree : ℝ)} := by
+    refine (newtonPolytope_subset_iff (convex_halfSpace_le L.isLinear _)).2 fun β hβ ↦ ?_
+    have hle : ∑ j ∈ α.support, β j ≤ f.totalDegree :=
+      (sum_le_sum_of_ne_zero fun j _ hj ↦ Finsupp.mem_support_iff.2 hj).trans
+        (le_totalDegree hβ)
+    rw [Set.mem_ofPred_eq, hL]
+    simp only [exponentVector_apply]
+    exact_mod_cast hle
+  have h2 : L ((2 : ℝ) • exponentVector α) ≤ f.totalDegree :=
+    hN (two_smul_exponentVector_mem_newtonPolytope s q hk hα)
+  rw [hL] at h2
+  simp only [Pi.smul_apply, exponentVector_apply, smul_eq_mul, ← Finset.mul_sum] at h2
+  exact_mod_cast h2
 
 end MvPolynomial

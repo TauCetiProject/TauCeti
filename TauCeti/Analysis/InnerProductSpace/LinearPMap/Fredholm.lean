@@ -52,7 +52,6 @@ theorem IsSelfAdjoint.isFredholm_graphSnd_iff (hD : IsSelfAdjoint D) :
 
 /-- **A self-adjoint operator with compact resolvent is Fredholm** as a bounded operator on its
 graph space. -/
-theorem IsSelfAdjoint.isFredholm_graphSnd_of_hasCompactResolvent {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {A : H →ₗ.[ℂ] H}
-    (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) : A.graphSnd.IsFredholm :=
-  hA.isFredholm_graphSnd_iff.2 ⟨h.finiteDimensional_ker, hA.isClosed_range h⟩
+theorem IsSelfAdjoint.isFredholm_graphSnd_of_hasCompactResolvent (hD : IsSelfAdjoint D)
+    (h : D.HasCompactResolvent) : D.graphSnd.IsFredholm :=
+  hD.isFredholm_graphSnd_iff.2 ⟨h.finiteDimensional_ker, h.isClosed_range⟩

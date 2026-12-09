@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Dynamics.FixedPoints.Defs
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
@@ -22,6 +23,7 @@ import TauCeti.LinearAlgebra.Determinant.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Basic
 import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Topology.DiscreteSubset
+import TauCeti.Geometry.Manifold.ExtChartAt.PuncturedNhds
 
 /-!
 # Nondegenerate fixed points of maps of manifolds
@@ -326,12 +328,8 @@ theorem eventually_not_isFixedPt (h : IsNondegenerateFixedPt I f x) :
   -- The chart sends points `y ≠ x` near `x` to points `≠ φ x` of `range I`.
   have hsource : (extChartAt I x).source ∈ 𝓝[≠] x :=
     mem_nhdsWithin_of_mem_nhds (extChartAt_source_mem_nhds x)
-  have htends : Tendsto φ (𝓝[≠] x) (𝓝[range I \ {φ x}] (φ x)) := by
-    refine tendsto_nhdsWithin_iff.2 ⟨(continuousAt_extChartAt x).tendsto.mono_left
-      nhdsWithin_le_nhds, ?_⟩
-    filter_upwards [hsource, self_mem_nhdsWithin] with y hy hyx
-    exact ⟨extChartAt_target_subset_range x ((extChartAt I x).map_source hy),
-      fun hφy ↦ hyx ((extChartAt I x).injOn hy (mem_extChartAt_source x) hφy)⟩
+  have htends : Tendsto φ (𝓝[≠] x) (𝓝[range I \ {φ x}] (φ x)) :=
+    tendsto_extChartAt_nhdsWithin_range_sdiff_singleton x
   have hfsource : f ⁻¹' (extChartAt I x).source ∈ 𝓝[≠] x :=
     mem_nhdsWithin_of_mem_nhds (hf.continuousAt.preimage_mem_nhds
       (by rw [hfx]; exact extChartAt_source_mem_nhds x))
@@ -875,6 +873,13 @@ theorem _root_.HasMFDerivAt.fixedPointDet_eq {D : E →L[𝕜] E} (hD : HasMFDer
   rw [fixedPointDet_def, hD.mfderiv]
   -- The two sides differ only in reading the tangent spaces at `x` and `f x` as `E`.
   rfl
+
+/-- If `f` has differential `D` at `x`, then `fixedPointDet I f x` is the determinant
+`ContinuousLinearMap.det (1 - D)` of the continuous endomorphism `1 - D`. -/
+theorem _root_.HasMFDerivAt.fixedPointDet_eq_det_one_sub {D : E →L[𝕜] E}
+    (hD : HasMFDerivAt I I f x D) : fixedPointDet I f x = (1 - D).det := by
+  rw [hD.fixedPointDet_eq, ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_sub,
+    ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id]
 
 /-- Where `f` is not differentiable its differential is zero, so `fixedPointDet I f x = 1`. -/
 theorem fixedPointDet_eq_one_of_not_mdifferentiableAt (hf : ¬MDifferentiableAt I I f x) :

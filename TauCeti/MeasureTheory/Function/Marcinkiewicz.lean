@@ -69,7 +69,7 @@ def marcinkiewicz (hw : ∃ t > 0, w t ≠ 0) : FunctionNorm μ where
     have h : μ.integratedDecreasingRearrangement (f + g : α →ₘ[μ] ℝ≥0∞) t ≤
         μ.integratedDecreasingRearrangement f t + μ.integratedDecreasingRearrangement g t := by
       rw [μ.integratedDecreasingRearrangement_congr_ae (AEEqFun.coeFn_add f g)]
-      exact μ.integratedDecreasingRearrangement_add_le f.aemeasurable g.aemeasurable t
+      exact μ.integratedDecreasingRearrangement_add_le _ _ t
     exact (mul_le_mul_right h _).trans <| by
       rw [mul_add]
       exact add_le_add (le_rearrangementGauge μ w f ht) (le_rearrangementGauge μ w g ht)
