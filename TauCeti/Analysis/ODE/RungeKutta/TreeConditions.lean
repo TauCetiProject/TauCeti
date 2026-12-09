@@ -90,27 +90,23 @@ theorem treeConditions_congr {T' : ButcherTableau s} (hA : T.A = T'.A) (hb : T.b
 
 /-- The tree conditions through order one are the consistency condition `∑ i, b i = 1`. -/
 theorem treeConditions_one_iff : T.TreeConditions 1 ↔ ∑ i, T.b i = 1 := by
-  have h1 : (ButcherTree.node 0).weight T = ∑ i, T.b i := by
-    simp
   refine ⟨fun h ↦ ?_, fun h t ht ↦ ?_⟩
-  · simpa [h1] using h (ButcherTree.node 0) (by simp)
+  · simpa using h (ButcherTree.node 0) (by simp)
   · obtain rfl := ButcherTree.order_eq_one_iff.1 (le_antisymm ht t.one_le_order)
-    simp [h1, h]
+    simp [h]
 
 /-- The tree conditions through order two are `∑ i, b i = 1` and
 `∑ i, b i * ∑ j, A i j = 1 / 2`. -/
 theorem treeConditions_two_iff :
     T.TreeConditions 2 ↔ ∑ i, T.b i = 1 ∧ ∑ i, T.b i * ∑ j, T.A i j = 1 / 2 := by
-  have h1 : (ButcherTree.node 0).weight T = ∑ i, T.b i := by
-    simp
   have h2 : (ButcherTree.tall 1).weight T = ∑ i, T.b i * ∑ j, T.A i j := by
     simpa [ButcherTree.bushy_one] using ButcherTree.weight_bushy T 1
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h t ht ↦ ?_⟩
-  · simpa [h1] using h (ButcherTree.node 0) (by simp)
+  · simpa using h (ButcherTree.node 0) (by simp)
   · simpa [h2] using h (ButcherTree.tall 1) (by simp)
   · rcases Nat.lt_or_ge t.order 2 with h' | h'
     · obtain rfl := ButcherTree.order_eq_one_iff.1 (le_antisymm (by omega) t.one_le_order)
-      simp [h1, h.1]
+      simp [h.1]
     · obtain rfl := ButcherTree.order_eq_two_iff.1 (le_antisymm ht h')
       simp [h2, h.2]
 

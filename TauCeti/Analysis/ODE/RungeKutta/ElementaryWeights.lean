@@ -191,36 +191,36 @@ theorem weight_congr {s : ℕ} {T T' : ButcherTableau s} (hA : T.A = T'.A) (hb :
 
 /-- The stage weights of the bushy tree with `q` leaves below the root are the `q`-th powers of
 the row sums of `A`. -/
+@[simp]
 theorem stageWeight_out_bushy {s : ℕ} (T : ButcherTableau s) (q : ℕ) (j : Fin s) :
     (bushy q).out.stageWeight T j = (∑ l, T.A j l) ^ q := by
-  have h0 (l : Fin s) : (node 0).out.stageWeight T l = 1 := by
-    rw [stageWeight_out_node, Multiset.map_zero, Multiset.prod_zero]
-  rw [bushy_def, stageWeight_out_node, Multiset.map_replicate, Multiset.prod_replicate]
-  simp only [h0, mul_one]
+  simp [bushy_def]
 
 /-- The elementary weight of the bushy tree with `q` leaves below the root is
 `∑ j, b j * (∑ l, A j l) ^ q`. -/
+@[simp]
 theorem weight_bushy {s : ℕ} (T : ButcherTableau s) (q : ℕ) :
     (bushy q).weight T = ∑ j, T.b j * (∑ l, T.A j l) ^ q := by
   simp only [weight_def, OrderedTree.weight_def, stageWeight_out_bushy]
 
 /-- The stage weights of the tall tree with `k` edges are the entries of `A ^ k 𝟙`. -/
+@[simp]
 theorem stageWeight_out_tall {s : ℕ} (T : ButcherTableau s) (k : ℕ) :
     (tall k).out.stageWeight T = T.A ^ k *ᵥ fun _ ↦ 1 := by
   induction k with
   | zero =>
     funext j
-    rw [tall_zero, stageWeight_out_node, Multiset.map_zero, Multiset.prod_zero, pow_zero,
-      Matrix.one_mulVec]
+    simp
   | succ k ih =>
     funext j
-    rw [tall_succ, stageWeight_out_node, Multiset.map_singleton, Multiset.prod_singleton, ih,
-      pow_succ', ← Matrix.mulVec_mulVec, Matrix.mulVec, dotProduct]
+    rw [pow_succ', ← Matrix.mulVec_mulVec]
+    simp [tall_succ, ih, Matrix.mulVec_apply_eq_sum]
 
 /-- The elementary weight of the tall tree with `k` edges is `bᵀ A ^ k 𝟙`. -/
+@[simp]
 theorem weight_tall {s : ℕ} (T : ButcherTableau s) (k : ℕ) :
     (tall k).weight T = T.b ⬝ᵥ (T.A ^ k *ᵥ fun _ ↦ 1) := by
-  rw [weight_def, OrderedTree.weight_def, stageWeight_out_tall, dotProduct]
+  simp only [weight_def, OrderedTree.weight_def, stageWeight_out_tall, dotProduct]
 
 end ButcherTree
 

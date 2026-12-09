@@ -13,7 +13,8 @@ public import TauCeti.Combinatorics.ButcherTree.Basic
 Two families of rooted trees carry the simplest order conditions of a Runge–Kutta method.
 
 * The *bushy tree* `[•, …, •]` is a root with `q` leaves. It has order `q + 1` and density
-  `q + 1`; its order condition is the quadrature condition `∑ b_i c_i^q = 1 / (q + 1)`.
+  `q + 1`; its order condition is `∑ b_j (∑_l a_jl)^q = 1 / (q + 1)`. Under the row-sum
+  condition `c = A 𝟙`, this is the quadrature condition `∑ b_i c_i^q = 1 / (q + 1)`.
 * The *tall tree* `[[⋯[•]⋯]]` is a path. The tall tree with `k` edges has order `k + 1` and
   density `(k + 1)!`; its order condition is `bᵀ A^k 𝟙 = 1 / (k + 1)!`.
 
