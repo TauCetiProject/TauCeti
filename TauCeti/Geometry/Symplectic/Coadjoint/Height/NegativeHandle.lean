@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex.Pi
 public import TauCeti.Geometry.Symplectic.Coadjoint.Height.RootPlane
 public import TauCeti.Geometry.Symplectic.Orientation
 public import TauCeti.Geometry.Symplectic.Transport
+import TauCeti.Geometry.Symplectic.Complex.TwoDim
 
 /-!
 # The oriented negative spaces of heights on coadjoint orbits
@@ -106,10 +107,10 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-- **The negative root-plane sum** of the height `f_X` at a point `x` of the coadjoint orbit, for
 `q, X ∈ t`: the subspace of `T_x O` of the generators `ξ_O(x)` of the vectors `ξ` of the root
-planes `F_i` with `α_i(q) α_i(X) > 0`. When `μ x = B q`, the Hessian of `f_X` at `x` is negative
-definite on it
-(`TauCeti.IsRootPlaneDecomposition.criticalHessian_apply_self_neg_of_mem_negativeRootPlaneSum`) and
-its dimension is the Morse index
+planes `F_i` with `α_i(q) α_i(X) > 0`. For an invariant `B` with `μ x = B q`, the Hessian of `f_X`
+at `x` is negative definite on it
+(`TauCeti.IsRootPlaneDecomposition.criticalHessian_apply_self_neg_of_mem_negativeRootPlaneSum`), and
+for a separating such `B` its dimension is the Morse index
 (`TauCeti.IsRootPlaneDecomposition.finrank_negativeRootPlaneSum`). -/
 def negativeRootPlaneSum (α : ι → Dual ℝ t) (F : ι → Submodule ℝ (GroupLieAlgebra I G)) (q X : t)
     (x : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :
@@ -122,6 +123,7 @@ def negativeRootPlaneSum (α : ι → Dual ℝ t) (F : ι → Submodule ℝ (Gro
 
 /-- A tangent vector lies in the negative root-plane sum exactly when it is the generator `ξ_O(x)`
 of a vector `ξ` of the planes `F_i` with `α_i(q) α_i(X) > 0`. -/
+@[simp]
 theorem mem_negativeRootPlaneSum_iff {v : TangentSpace
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) x} :
     v ∈ negativeRootPlaneSum α F q X x ↔
@@ -132,6 +134,13 @@ theorem mem_negativeRootPlaneSum_iff {v : TangentSpace
   simp only [negativeRootPlaneSum, Submodule.mem_map, InfinitesimalAction.eval_apply,
     InfinitesimalAction.fundamental_apply]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] in
+/-- A vector of a plane `F_i` with `α_i(q) α_i(X) > 0` lies in the sum of these planes. -/
+private theorem mem_biSup_negativePlanes {i : ι} (hi : 0 < α i q * α i X)
+    {ξ : GroupLieAlgebra I G} (hξ : ξ ∈ F i) :
+    ξ ∈ ⨆ i ∈ ({i | 0 < α i q * α i X} : Finset ι), F i :=
+  le_biSup F (Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩) hξ
+
 /-- The generator `ξ_O(x)` of a vector `ξ` of a plane `F_i` with `α_i(q) α_i(X) > 0` lies in the
 negative root-plane sum. -/
 theorem fundamentalVectorField_mem_negativeRootPlaneSum {i : ι} (hi : 0 < α i q * α i X)
@@ -139,8 +148,7 @@ theorem fundamentalVectorField_mem_negativeRootPlaneSum {i : ι} (hi : 0 < α i 
     fundamentalVectorField
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) ξ x ∈
       negativeRootPlaneSum α F q X x :=
-  mem_negativeRootPlaneSum_iff.2
-    ⟨ξ, (le_biSup F (Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩)) hξ, rfl⟩
+  mem_negativeRootPlaneSum_iff.2 ⟨ξ, mem_biSup_negativePlanes hi hξ, rfl⟩
 
 namespace IsRootPlaneDecomposition
 
@@ -211,10 +219,10 @@ theorem finrank_negativeRootPlaneSum (hD : IsRootPlaneDecomposition B t α F J)
       (hD.eq_zero_of_fundamentalVectorField_eq_zero hB hsep hq ξ.property (by
         simpa only [ha, LinearMap.domRestrict_apply, InfinitesimalAction.eval_apply,
           InfinitesimalAction.fundamental_apply] using hξ))
-  rw [hD.manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_eq_sum hB hq,
+  rw [negativeRootPlaneSum, ← ha,
+    hD.manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_eq_sum hB hq,
     ← finrank_biSup_eq_sum_finrank_of_iSupIndep hD.iSupIndep, ← LinearMap.finrank_range_of_inj hinj,
     LinearMap.range_domRestrict]
-  rfl
 
 /-! ### The complex structure and the orientation -/
 
@@ -240,7 +248,7 @@ private def toNegativeRootPlaneSum (q X : t)
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
       (∑ i, (u i : GroupLieAlgebra I G)) x,
     mem_negativeRootPlaneSum_iff.2 ⟨_, Submodule.sum_mem _ fun i _ ↦
-      (le_biSup F (Finset.mem_filter.2 ⟨Finset.mem_univ _, i.property⟩)) (u i).property, rfl⟩⟩
+      mem_biSup_negativePlanes i.property (u i).property, rfl⟩⟩
   map_add' u w := Subtype.ext <| by
     simp [Finset.sum_add_distrib, fundamentalVectorField_add]
   map_smul' c u := Subtype.ext <| by
@@ -275,8 +283,7 @@ private def negativeRootPlaneSumEquiv (hD : IsRootPlaneDecomposition B t α F J)
   · -- A vanishing generator comes from a vanishing sum, whose terms vanish by independence.
     refine (injective_iff_map_eq_zero _).2 fun u hu ↦ funext fun i ↦ Subtype.ext ?_
     have hsum := hD.eq_zero_of_fundamentalVectorField_eq_zero hB hsep hq
-      (Submodule.sum_mem _ fun j _ ↦
-        (le_biSup F (Finset.mem_filter.2 ⟨Finset.mem_univ _, j.property⟩)) (u j).property)
+      (Submodule.sum_mem _ fun j _ ↦ mem_biSup_negativePlanes j.property (u j).property)
       (congrArg Subtype.val hu)
     exact (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1
       (hD.iSupIndep.comp Subtype.val_injective) Finset.univ (fun j ↦ (u j : GroupLieAlgebra I G))
@@ -323,16 +330,7 @@ theorem coe_negativeRootPlaneComplexStructure_apply (hD : IsRootPlaneDecompositi
       negativeRootPlaneSum α F q X x) = e (Pi.single ⟨i, hi⟩ v) :=
     Subtype.ext (toNegativeRootPlaneSum_single ⟨i, hi⟩ v).symm
   rw [hv, negativeRootPlaneComplexStructure, AlmostComplexStructure.transport_apply,
-    LinearEquiv.symm_apply_apply]
-  have hpi : AlmostComplexStructure.pi (fun j : {i // 0 < α i q * α i X} ↦
-      hD.planeComplexStructure j) (Pi.single ⟨i, hi⟩ v) = Pi.single ⟨i, hi⟩ (J i v) := by
-    funext j
-    rw [AlmostComplexStructure.pi_apply]
-    by_cases hj : j = ⟨i, hi⟩
-    · subst hj
-      simp only [Pi.single_eq_same, planeComplexStructure_apply]
-    · simp [Pi.single_eq_of_ne hj]
-  rw [hpi]
+    LinearEquiv.symm_apply_apply, AlmostComplexStructure.pi_single, planeComplexStructure_apply]
   exact toNegativeRootPlaneSum_single ⟨i, hi⟩ (J i v)
 
 /-- **The orientation of the negative handle.** In a root-plane decomposition of `𝔤` for a
@@ -396,23 +394,6 @@ theorem negativeRootPlaneOrientation_eq_basis_orientation
 
 /-! ### Frames of the negative planes -/
 
-/-- A nonzero vector `v` of a root plane of dimension two and its rotation `J_i v` form a basis of
-the plane. -/
-private def planeBasis (hD : IsRootPlaneDecomposition B t α F J) {i : ι} (hF : finrank ℝ (F i) = 2)
-    {v : F i} (hv : v ≠ 0) : Basis (Fin 2) ℝ (F i) :=
-  basisOfLinearIndependentOfCardEqFinrank ((hD.planeComplexStructure i).linearIndependent_pair hv)
-    (by simp [hF])
-
-omit [I.Boundaryless] [Fintype ι] in
-private theorem planeBasis_zero (hD : IsRootPlaneDecomposition B t α F J) {i : ι}
-    (hF : finrank ℝ (F i) = 2) {v : F i} (hv : v ≠ 0) : hD.planeBasis hF hv 0 = v := by
-  simp [planeBasis]
-
-omit [I.Boundaryless] [Fintype ι] in
-private theorem planeBasis_one (hD : IsRootPlaneDecomposition B t α F J) {i : ι}
-    (hF : finrank ℝ (F i) = 2) {v : F i} (hv : v ≠ 0) : hD.planeBasis hF hv 1 = J i v := by
-  simp [planeBasis, planeComplexStructure_apply]
-
 /-- The **frame of the negative planes** for an ordering `e : Fin n ≃ {i // α_i(q) α_i(X) > 0}` of
 the negative planes, all of dimension two, and a nonzero vector `vᵢ` in each: the basis
 `(v_(e 0), J v_(e 0), …, v_(e (n - 1)), J v_(e (n - 1)))` of the negative root-plane sum, read
@@ -428,14 +409,16 @@ def negativeRootPlaneFrame (hD : IsRootPlaneDecomposition B t α F J)
     {v : (i : {i // 0 < α i q * α i X}) → F i} (hv : ∀ i, v i ≠ 0) :
     Basis (Fin (2 * n)) ℝ (negativeRootPlaneSum α F q X x) := by
   classical
-  exact ((Pi.basis fun i : {i // 0 < α i q * α i X} ↦ hD.planeBasis (hF i) (hv i)).map
+  exact ((Pi.basis fun i : {i // 0 < α i q * α i X} ↦
+    haveI : Fact (finrank ℝ (F i) = 2) := ⟨hF i⟩
+    (hD.planeComplexStructure i).basisPair (hv i)).map
     (hD.negativeRootPlaneSumEquiv hB hsep hq X)).reindex
       ((Equiv.sigmaEquivProd _ _).trans ((e.symm.prodCongr (Equiv.refl _)).trans
         (finProdFinEquiv.trans (finCongr (Nat.mul_comm n 2)))))
 
 open scoped Classical in
 /-- The frame of the negative planes at the index `(k, j)`, `k < n`, `j < 2`: the image of the
-`j`-th vector of the basis `(v_(e k), J v_(e k))` placed in the plane `e k`. -/
+`j`-th vector of the pair `(v_(e k), J v_(e k))` placed in the plane `e k`. -/
 private theorem negativeRootPlaneFrame_apply (hD : IsRootPlaneDecomposition B t α F J)
     (hB : B.lieInvariant (GroupLieAlgebra I G)) (hsep : B.SeparatingLeft)
     (hq : (coadjointRepresentation ℝ I G).orbitMap ν x = B q) (X : t)
@@ -444,7 +427,7 @@ private theorem negativeRootPlaneFrame_apply (hD : IsRootPlaneDecomposition B t 
     {v : (i : {i // 0 < α i q * α i X}) → F i} (hv : ∀ i, v i ≠ 0) (k : Fin n) (j : Fin 2) :
     hD.negativeRootPlaneFrame hB hsep hq X hF e hv ⟨2 * k.val + j.val, by omega⟩ =
       hD.negativeRootPlaneSumEquiv hB hsep hq X
-        (Pi.single (e k) (hD.planeBasis (hF (e k)) (hv (e k)) j)) := by
+        (Pi.single (e k) (![v (e k), J (e k) (v (e k))] j)) := by
   classical
   have hidx : (⟨2 * k.val + j.val, by omega⟩ : Fin (2 * n)) =
       ((Equiv.sigmaEquivProd _ _).trans ((e.symm.prodCongr (Equiv.refl _)).trans
@@ -452,6 +435,7 @@ private theorem negativeRootPlaneFrame_apply (hD : IsRootPlaneDecomposition B t 
     Fin.ext <| by simp [finProdFinEquiv_apply_val, Nat.add_comm, Nat.mul_comm]
   rw [hidx, negativeRootPlaneFrame, Basis.reindex_apply, Equiv.symm_apply_apply, Basis.map_apply,
     Pi.basis_apply]
+  simp only [AlmostComplexStructure.coe_basisPair, planeComplexStructure_apply]
 
 /-- The even vectors of the frame of the negative planes are the generators of the chosen vectors:
 `b_(2k) = (v_(e k))_O(x)`. -/
@@ -468,8 +452,8 @@ theorem coe_negativeRootPlaneFrame_two_mul (hD : IsRootPlaneDecomposition B t α
         (v (e k) : GroupLieAlgebra I G) x := by
   classical
   have h := hD.negativeRootPlaneFrame_apply hB hsep hq X hF e hv k 0
-  simp only [Fin.val_zero, Nat.add_zero] at h
-  rw [h, planeBasis_zero]
+  simp only [Fin.val_zero, Nat.add_zero, Matrix.cons_val_zero] at h
+  rw [h]
   exact toNegativeRootPlaneSum_single (e k) (v (e k))
 
 /-- The odd vectors of the frame of the negative planes are the generators of the rotated chosen
@@ -487,8 +471,8 @@ theorem coe_negativeRootPlaneFrame_two_mul_add_one (hD : IsRootPlaneDecompositio
         (J (e k) (v (e k)) : GroupLieAlgebra I G) x := by
   classical
   have h := hD.negativeRootPlaneFrame_apply hB hsep hq X hF e hv k 1
-  simp only [Fin.val_one] at h
-  rw [h, planeBasis_one]
+  simp only [Fin.val_one, Matrix.cons_val_one, Matrix.cons_val_fin_one] at h
+  rw [h]
   exact toNegativeRootPlaneSum_single (e k) (J (e k) (v (e k)))
 
 /-- **The frame of the negative planes is positive.** For every ordering of the negative planes,
