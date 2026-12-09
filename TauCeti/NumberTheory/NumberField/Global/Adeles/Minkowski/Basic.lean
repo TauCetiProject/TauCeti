@@ -84,6 +84,20 @@ theorem ringEquiv_mixedSpace_mem_convexBodyLT_iff (f : InfinitePlace K → ℝ�
   · exact hr w hw
   · exact hc w (InfinitePlace.not_isReal_iff_isComplex.mp hw)
 
+open scoped Classical in
+/-- Every component of an infinite adele has absolute value at most the norm of the adele in the
+mixed space, the largest absolute value of its components. -/
+theorem norm_apply_le_norm_ringEquiv_mixedSpace [NumberField K] (x : K∞) (w : InfinitePlace K) :
+    ‖x w‖ ≤ ‖ringEquiv_mixedSpace K x‖ := by
+  by_cases hw : w.IsReal
+  · calc ‖x w‖ = ‖(ringEquiv_mixedSpace K x).1 ⟨w, hw⟩‖ := by
+          simp [InfinitePlace.Completion.abs_extensionEmbeddingOfIsReal]
+      _ ≤ ‖ringEquiv_mixedSpace K x‖ := (norm_le_pi_norm _ _).trans (norm_fst_le _)
+  · have hw' := InfinitePlace.not_isReal_iff_isComplex.mp hw
+    calc ‖x w‖ = ‖(ringEquiv_mixedSpace K x).2 ⟨w, hw'⟩‖ := by
+          simp [InfinitePlace.Completion.norm_extensionEmbedding]
+      _ ≤ ‖ringEquiv_mixedSpace K x‖ := (norm_le_pi_norm _ _).trans (norm_snd_le _)
+
 end NumberField.InfiniteAdeleRing
 
 namespace TauCeti.GlobalNumberFields
@@ -224,9 +238,6 @@ theorem ideleNorm_det_le_mul_encard (y : GL ι 𝔸[K]) :
     Set.univ.pi fun _ ↦ adeleBox K 1}.encard
   -- a Haar measure on `𝔸^ι`: Lebesgue measure at infinity, any Haar measure at the finite places
   set μf : Measure 𝔸ᶠ[K] := Measure.addHaar
-  have : (volume.map (ringEquiv_mixedSpace K).symm).IsAddHaarMeasure :=
-    (ringEquiv_mixedSpace K).symm.toAddEquiv.isAddHaarMeasure_map _
-      (continuous_ringEquiv_mixedSpace_symm K) (continuous_ringEquiv_mixedSpace K)
   have : SigmaFinite ((volume.map (ringEquiv_mixedSpace K).symm).prod μf) := inferInstance
   have : (Measure.pi fun _ : ι ↦
       (volume.map (ringEquiv_mixedSpace K).symm).prod μf).IsAddHaarMeasure :=
