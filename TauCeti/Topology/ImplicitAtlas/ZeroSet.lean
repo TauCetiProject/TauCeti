@@ -8,13 +8,13 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Implicit
 public import TauCeti.Topology.ImplicitAtlas.Basic
+public import TauCeti.Topology.Algebra.Module.ExtendByZero
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Linear
 import TauCeti.Analysis.Normed.Operator.Surjective
-import TauCeti.Topology.Algebra.Module.ExtendByZero
 
 /-!
 # The zero-set atlas of a smooth map
@@ -58,9 +58,10 @@ case for the *standard thickening* `E = F`, `λ = id` over `V_α = V`
 zero the atlas is regular without thickening.
 
 Only a trivial bundle over an open subset of a vector space is treated here, without boundary.
-The zero-set atlas of a section of a vector bundle over a manifold, with or without boundary, its
-smooth enhancement and the comparison of its virtual class with the Euler class are not
-constructed here.
+For smooth `s` and `λ_α` the regular loci carry a smooth enhancement of the atlas, constructed in
+`TauCeti.Topology.ImplicitAtlas.ZeroSet.Smooth`. The zero-set atlas of a section of a vector bundle
+over a manifold, with or without boundary, and the comparison of its virtual class with the Euler
+class are not constructed here.
 
 ## References
 
@@ -164,13 +165,15 @@ theorem isOpen_thickeningDomain (hU : IsOpen U) (I : Finset A) :
   exact (hU.inter (isOpen_iInter_of_finite fun α : I ↦ D.isOpen_domain α)).preimage
     continuous_fst
 
-/-- The thickened section is `C¹` near every point of the domain of the thickening. -/
-theorem contDiffAt_thickenedSection (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U) {I : Finset A}
+/-- The thickened section is `C^n` near every point of the domain of the thickening when `s` and
+the maps `λ_α` are `C^n`; for `n = 1` the maps are `C¹` by `ThickeningData.contDiffOn_map`. -/
+theorem contDiffAt_thickenedSection {n : WithTop ℕ∞} (hU : IsOpen U) (hs : ContDiffOn ℝ n s U)
+    (hmap : ∀ α, ContDiffOn ℝ n (D.map α) (D.domain α)) {I : Finset A}
     {p : V × ((α : I) → E α)} (hp : p ∈ D.thickeningDomain U I) :
-    ContDiffAt ℝ 1 (D.thickenedSection s I) p := by
+    ContDiffAt ℝ n (D.thickenedSection s I) p := by
   refine ((hs.contDiffAt (hU.mem_nhds hp.1)).comp p contDiffAt_fst).add
     (ContDiffAt.sum fun α _ ↦ ?_)
-  exact (((D.contDiffOn_map α).contDiffAt ((D.isOpen_domain α).mem_nhds (hp.2 α))).comp p
+  exact (((hmap α).contDiffAt ((D.isOpen_domain α).mem_nhds (hp.2 α))).comp p
     contDiffAt_fst).clm_apply
       ((ContinuousLinearMap.proj (R := ℝ) (φ := fun β : I ↦ E β) α).contDiff.comp
         contDiff_snd).contDiffAt
@@ -180,7 +183,7 @@ surjectivity onto the finite-dimensional space `F` is an open condition. -/
 theorem isOpen_regLocus [FiniteDimensional ℝ F] (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
     (I : Finset A) : IsOpen (D.regLocus U s I) := by
   have hcd : ContDiffOn ℝ 1 (D.thickenedSection s I) (D.thickeningDomain U I) :=
-    fun p hp ↦ (contDiffAt_thickenedSection hU hs hp).contDiffWithinAt
+    fun p hp ↦ (contDiffAt_thickenedSection hU hs D.contDiffOn_map hp).contDiffWithinAt
   have hc := hcd.continuousOn_fderiv_of_isOpen (isOpen_thickeningDomain hU I) le_rfl
   exact isOpen_setOf_surjective.preimage
     (hc.comp_continuous continuous_subtypeVal fun x ↦ x.property.1)
@@ -234,7 +237,7 @@ theorem mem_regLocus_empty_iff (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
 
 variable (D s) in
 /-- Extending the obstruction coordinates by zero does not change the thickened section. -/
-private theorem thickenedSection_extendByZero₂ [DecidableEq A] {I J : Finset A} (h : I ⊆ J)
+theorem thickenedSection_extendByZero₂ [DecidableEq A] {I J : Finset A} (h : I ⊆ J)
     (b : V) (e : (α : I) → E α) :
     D.thickenedSection s J (b, Finset.extendByZero₂ J e) = D.thickenedSection s I (b, e) := by
   simp only [thickenedSection]
@@ -377,7 +380,8 @@ private theorem fderiv_footprintMap_eq_comp [DecidableEq A] (hU : IsOpen U)
   have hpx : ι (D.footprintMap U s h x).val = x.val.val := Prod.ext rfl
     ((Finset.extendByZero₂L_apply ℝ J _).trans (Finset.extendByZero₂_restrict₂ h fun α hα ↦
       mem_kuranishiZeroSet.1 x.property α hα))
-  have hd := (contDiffAt_thickenedSection hU hs x.val.property.1).differentiableAt one_ne_zero
+  have hd := (contDiffAt_thickenedSection hU hs D.contDiffOn_map
+    x.val.property.1).differentiableAt one_ne_zero
   rw [← hpx] at hd
   rw [← hcomp, fderiv_comp _ hd ι.differentiableAt, ι.fderiv, hpx]
 
@@ -398,13 +402,13 @@ variable [DecidableEq A]
 
 /-- The extra obstruction `E_J → E_(J \ I)`, the coordinates indexed by `J \ I`: Mathlib's
 `Pi.compRightL` along the inclusion, the bundled `Finset.restrict₂ Finset.sdiff_subset`. -/
-private abbrev sdiffProj (I J : Finset A) :
+abbrev sdiffProj (I J : Finset A) :
     ((α : J) → E α) →L[ℝ] ((α : ↥(J \ I)) → E α) :=
   Pi.compRightL ℝ (fun β : J ↦ E β) fun α : ↥(J \ I) ↦ ⟨α.val, Finset.sdiff_subset α.property⟩
 
 /-- At a point of `Z_IJ` over the regular locus of `X_I`, the derivative of the thickened section
 `s_J` together with the extra obstruction `E_J → E_(J \ I)` is surjective. -/
-private theorem surjective_fderiv_prod_sdiffProj (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
+theorem surjective_fderiv_prod_sdiffProj (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
     {I J : Finset A} (h : I ⊆ J) (x : kuranishiZeroSet (D.kuranishi U s) I J)
     (hx : D.footprintMap U s h x ∈ D.regLocus U s I) :
     Surjective ((fderiv ℝ (D.thickenedSection s J) x.val.val).prod
@@ -462,7 +466,7 @@ theorem exists_openPartialHomeomorph_zeroSet [FiniteDimensional ℝ V] [FiniteDi
   set G' := (fderiv ℝ (D.thickenedSection s J) x.val.val).prod P
   have hsurj : Surjective G' := surjective_fderiv_prod_sdiffProj hU hs h x hx
   have hG : HasStrictFDerivAt (fun q ↦ (D.thickenedSection s J q, P q)) G' x.val.val :=
-    ((contDiffAt_thickenedSection hU hs x.val.property.1).hasStrictFDerivAt_fderiv
+    ((contDiffAt_thickenedSection hU hs D.contDiffOn_map x.val.property.1).hasStrictFDerivAt_fderiv
       one_ne_zero).prodMk P.hasStrictFDerivAt
   set n := finrank ℝ (G'.ker)
   let κ : G'.ker ≃L[ℝ] EuclideanSpace ℝ (Fin n) :=
@@ -582,6 +586,27 @@ theorem regLocus_zeroSetAtlas [FiniteDimensional ℝ V] [FiniteDimensional ℝ F
     (hcover : ∀ b ∈ U, s b = 0 → ∃ I : Finset A, (∀ α ∈ I, b ∈ D.domain α) ∧
       Surjective (fderiv ℝ (D.thickenedSection s I) (b, 0))) (I : Finset A) :
     (D.zeroSetAtlas hU hs hcover).regLocus I = D.regLocus U s I :=
+  (rfl)
+
+/-- The Kuranishi map `s_α` of the zero-set atlas is the coordinate `e_α`. -/
+@[simp]
+theorem kuranishi_zeroSetAtlas [FiniteDimensional ℝ V] [FiniteDimensional ℝ F]
+    [∀ α, FiniteDimensional ℝ (E α)] (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
+    (hcover : ∀ b ∈ U, s b = 0 → ∃ I : Finset A, (∀ α ∈ I, b ∈ D.domain α) ∧
+      Surjective (fderiv ℝ (D.thickenedSection s I) (b, 0))) (J : Finset A) (α : J)
+    (x : D.thickening U s J) :
+    (D.zeroSetAtlas hU hs hcover).kuranishi J α x = x.val.2 α :=
+  (rfl)
+
+/-- The footprint map of the zero-set atlas keeps the base point and the coordinates `e_I`. -/
+@[simp]
+theorem coe_footprintMap_zeroSetAtlas [FiniteDimensional ℝ V] [FiniteDimensional ℝ F]
+    [∀ α, FiniteDimensional ℝ (E α)] (hU : IsOpen U) (hs : ContDiffOn ℝ 1 s U)
+    (hcover : ∀ b ∈ U, s b = 0 → ∃ I : Finset A, (∀ α ∈ I, b ∈ D.domain α) ∧
+      Surjective (fderiv ℝ (D.thickenedSection s I) (b, 0))) {I J : Finset A} (h : I ⊆ J)
+    (x : kuranishiZeroSet (D.zeroSetAtlas hU hs hcover).kuranishi I J) :
+    ((D.zeroSetAtlas hU hs hcover).footprintMap h x : V × ((α : I) → E α)) =
+      (x.val.val.1, Finset.restrict₂ (π := E) h x.val.val.2) :=
   (rfl)
 
 variable (V F) in
