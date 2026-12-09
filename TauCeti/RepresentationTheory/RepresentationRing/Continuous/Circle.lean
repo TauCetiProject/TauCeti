@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.RepresentationTheory.Compact.Circle
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
 
-import TauCeti.RepresentationTheory.Irreducible
-
 /-!
 # The representation ring of the circle group is the ring of Laurent polynomials
 
@@ -28,13 +26,10 @@ indices. Both bijectivity statements are read off characters, which detect the r
 of a compact group (`TauCeti.repRingCharacter_contRepRingToRepRing_injective`):
 
 * it is injective because the Fourier monomials, being distinct characters of the group, are
-  linearly independent functions (Dedekind's lemma, `linearIndependent_monoidHom`);
+  linearly independent functions (`TauCeti.linearIndependent_fourier`);
 * it is surjective because the character of every continuous finite-dimensional representation is
   a nonnegative integer combination of Fourier monomials
-  (`Representation.exists_character_eq_sum_fourier`). Complete reducibility splits off an
-  irreducible subrepresentation with an invariant complement, and the irreducible piece, a
-  representation of a commutative group, acts by a continuous character, which is a Fourier
-  character (`Representation.IsIrreducible.exists_character_eq_fourier`).
+  (`Representation.exists_character_eq_sum_fourier`).
 
 ## Main definitions
 
@@ -42,13 +37,6 @@ of a compact group (`TauCeti.repRingCharacter_contRepRingToRepRing_injective`):
 
 ## Main statements
 
-* `Representation.IsIrreducible.exists_character_eq_fourier`: the character of an irreducible
-  continuous finite-dimensional representation of the circle group is a Fourier monomial.
-* `Representation.exists_character_eq_sum_fourier`: the character of a continuous
-  finite-dimensional representation of the circle group is a nonnegative integer combination of
-  Fourier monomials.
-* `TauCeti.linearIndependent_fourier_toAdd`: the Fourier monomials are linearly independent
-  functions on the circle group.
 * `TauCeti.contRepRingAddCircleEquiv_symm_T` and `TauCeti.contRepRingAddCircleEquiv_of_fourierRep`:
   the isomorphism matches `t ^ n` with the class of `fourierRep T n`.
 
@@ -62,100 +50,9 @@ of a compact group (`TauCeti.repRingCharacter_contRepRingToRepRing_injective`):
 
 public section
 
-namespace Representation
-
-open TauCeti
-
-variable {T : ℝ} [hT : Fact (0 < T)] {V : Type*} [AddCommGroup V] [Module ℂ V]
-  [FiniteDimensional ℂ V]
-
-include hT in
-/-- **An irreducible continuous representation of the circle group has a Fourier character.** The
-group is commutative and `ℂ` is algebraically closed, so by Schur's lemma each group element acts by
-a scalar; these scalars form a continuous linear character, which is a Fourier character
-(`MonoidHom.exists_fourierChar_eq`), and on the line that carries the representation the character
-is that scalar.
-
-This is the form of `ContRepresentation.exists_nonempty_equiv_fourierRep` for a carrier without a
-chosen norm, with continuity expressed through the matrix coefficients. -/
-theorem IsIrreducible.exists_character_eq_fourier
-    (ρ : Representation ℂ (Multiplicative (AddCircle T)) V) [ρ.IsIrreducible]
-    (hρ : ∀ (f : Module.Dual ℂ V) (v : V), Continuous fun g => f (ρ g v)) :
-    ∃ n : ℤ, ∀ x, ρ.character x = AddCircle.fourier n x.toAdd := by
-  have := IsIrreducible.nontrivial ‹ρ.IsIrreducible›
-  choose c hc using fun g => IsIrreducible.exists_forall_apply_eq_smul (ρ := ρ) (ρ g)
-    fun h v => by simpa only [map_mul, mul_apply_eq_comp] using congrArg (ρ · v) (mul_comm g h)
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one ℂ hv
-  let χ : Multiplicative (AddCircle T) →* ℂ :=
-    { toFun := c
-      map_one' := map_one_of_forall_apply_eq_smul ρ hc
-      map_mul' := map_mul_of_forall_apply_eq_smul ρ hc }
-  -- The scalar `c x` is the matrix coefficient `f (ρ x v)`, hence continuous in `x`.
-  have hχ : Continuous fun x => (χ.toHomUnits x : ℂ) := by
-    have h (x : Multiplicative (AddCircle T)) : (χ.toHomUnits x : ℂ) = f (ρ x v) := by
-      simp [χ, hc, hf]
-    simpa only [h] using hρ f v
-  obtain ⟨n, hn⟩ := MonoidHom.exists_fourierChar_eq χ.toHomUnits hχ
-  refine ⟨n, fun x => ?_⟩
-  have hρx : ρ x = c x • LinearMap.id := LinearMap.ext (hc x)
-  rw [← coe_fourierChar, hn, character, hρx, map_smul, LinearMap.trace_id,
-    IsIrreducible.finrank_eq_one_of_isMulCommutative ρ]
-  simp [χ]
-
-include hT in
-/-- **The character of a continuous representation of the circle group is a sum of Fourier
-monomials.** For a finite-dimensional representation of `Multiplicative (AddCircle T)` over `ℂ`
-with continuous matrix coefficients there are multiplicities `m n : ℕ`, finitely many nonzero, with
-`χ_ρ(x) = ∑ₙ m n • fourier n x`. -/
-theorem exists_character_eq_sum_fourier (ρ : Representation ℂ (Multiplicative (AddCircle T)) V)
-    (hρ : ∀ (f : Module.Dual ℂ V) (v : V), Continuous fun g => f (ρ g v)) :
-    ∃ m : ℤ →₀ ℕ, ∀ x, ρ.character x = m.sum fun n k => k * AddCircle.fourier n x.toAdd := by
-  -- Strong induction on the dimension: split off an irreducible subrepresentation, whose character
-  -- is a Fourier monomial, together with an invariant complement, which is again continuous.
-  induction hd : Module.finrank ℂ V using Nat.strong_induction_on generalizing V with
-  | _ d ih =>
-  rcases subsingleton_or_nontrivial V with hV | hV
-  · exact ⟨0, fun x => by simp [character, Subsingleton.elim (ρ x) 0]⟩
-  obtain ⟨σ, hσ⟩ := exists_isAtom ρ
-  have := isSemisimpleRepresentation_of_continuous ρ hρ
-  obtain ⟨τ, hστ⟩ := exists_isCompl σ
-  have := isIrreducible_toRepresentation_of_isAtom hσ
-  obtain ⟨n, hn⟩ := IsIrreducible.exists_character_eq_fourier σ.toRepresentation
-    (σ.continuous_dual_apply_toRepresentation hρ)
-  have hlt : Module.finrank ℂ τ.toSubmodule < d := by
-    have hadd := Submodule.finrank_add_eq_of_isCompl
-      (Subrepresentation.isCompl_toSubmodule.mpr hστ)
-    have hpos : 0 < Module.finrank ℂ σ.toSubmodule := Nat.pos_of_ne_zero fun h =>
-      hσ.1 (Subrepresentation.toSubmodule_injective (Submodule.finrank_eq_zero.mp h))
-    omega
-  obtain ⟨m, hm⟩ := ih _ hlt τ.toRepresentation (τ.continuous_dual_apply_toRepresentation hρ) rfl
-  refine ⟨Finsupp.single n 1 + m, fun x => ?_⟩
-  rw [← Subrepresentation.char_add_eq_of_isCompl hστ, Pi.add_apply, hn, hm,
-    Finsupp.sum_add_index' (by simp) (by intros; push_cast; ring),
-    Finsupp.sum_single_index (by simp)]
-  simp
-
-end Representation
-
 namespace TauCeti
 
 variable (T : ℝ) [hT : Fact (0 < T)]
-
-include hT in
-/-- **The Fourier monomials are linearly independent** as functions on the circle group: they are
-pairwise distinct characters (`TauCeti.fourier_injective`), so this is Dedekind's lemma
-`linearIndependent_monoidHom`. -/
-theorem linearIndependent_fourier_toAdd :
-    LinearIndependent ℂ fun (n : ℤ) (x : Multiplicative (AddCircle T)) =>
-      AddCircle.fourier n x.toAdd := by
-  have hinj : Function.Injective fun n : ℤ => (Units.coeHom ℂ).comp (fourierChar T n) := by
-    intro m n h
-    refine fourier_injective hT.out.ne' (ContinuousMap.ext fun x => ?_)
-    simpa using DFunLike.congr_fun h (Multiplicative.ofAdd x)
-  convert (linearIndependent_monoidHom (Multiplicative (AddCircle T)) ℂ).comp _ hinj using 1
-  funext n x
-  simp
 
 /-- The class `[fourierRep T n]` in the representation ring of the circle group. -/
 private noncomputable def fourierClass (n : ℤ) : contRepRing ℂ (Multiplicative (AddCircle T)) :=
@@ -196,10 +93,9 @@ private noncomputable def laurentPolynomialToContRepRing :
 
 private theorem laurentPolynomialToContRepRing_T (n : ℤ) :
     laurentPolynomialToContRepRing T (LaurentPolynomial.T n) = fourierClass T n := by
-  rw [← one_mul (LaurentPolynomial.T n), ← map_one LaurentPolynomial.C,
-    ← LaurentPolynomial.single_eq_C_mul_T, laurentPolynomialToContRepRing,
-    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, AddMonoidAlgebra.lift_single, one_smul,
-    fourierClassHom_apply, toAdd_ofAdd]
+  rw [LaurentPolynomial.T]
+  simp only [laurentPolynomialToContRepRing, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    AddMonoidAlgebra.lift_single, one_smul, fourierClassHom_apply, toAdd_ofAdd]
 
 private theorem character_laurentPolynomialToContRepRing (p : LaurentPolynomial ℤ) :
     repRingCharacter ℂ _ (contRepRingToRepRing ℂ _ (laurentPolynomialToContRepRing T p)) =
@@ -215,7 +111,11 @@ private theorem laurentPolynomialToContRepRing_injective :
   have h := congrArg (fun y => repRingCharacter ℂ _ (contRepRingToRepRing ℂ _ y)) hp
   simp only [character_laurentPolynomialToContRepRing, map_zero] at h
   -- Read the integer coefficients as complex ones: the Fourier monomials are independent.
-  have h0 := linearIndependent_iff.1 (linearIndependent_fourier_toAdd T)
+  -- `Multiplicative (AddCircle T)` is `AddCircle T`, so these are the functions `fourier n`.
+  have hli : LinearIndependent ℂ fun (n : ℤ) (x : Multiplicative (AddCircle T)) =>
+      AddCircle.fourier n x.toAdd :=
+    linearIndependent_fourier hT.out.ne'
+  have h0 := linearIndependent_iff.1 hli
     (p.coeff.mapRange (Int.cast) Int.cast_zero) (by
       rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp), ← h]
       simp only [Int.cast_smul_eq_zsmul])
@@ -236,8 +136,13 @@ private theorem laurentPolynomialToContRepRing_surjective :
     funext x
     simp only [map_finsuppSum, map_nsmul, laurentPolynomialToContRepRing_T, character_fourierClass,
       contRepRingToRepRing_of, repRingCharacter_of]
-    rw [← FDRep.character_ρ, hm, Finsupp.sum, Finsupp.sum, Finset.sum_apply]
-    simp only [Pi.smul_apply, nsmul_eq_mul]
+    rw [← FDRep.character_ρ, hm]
+    -- Evaluate the sum of functions at `x` through the evaluation homomorphism.
+    have he := map_finsuppSum (Pi.evalAddMonoidHom (fun _ : Multiplicative (AddCircle T) => ℂ) x)
+      m fun n k => k • fun y => AddCircle.fourier n y.toAdd
+    simp only [Pi.evalAddMonoidHom_apply, Pi.smul_apply] at he
+    rw [he]
+    simp only [nsmul_eq_mul]
   intro x
   obtain ⟨V, W, rfl⟩ := SplitK0.exists_eq_sub x
   obtain ⟨p, hp⟩ := h V
