@@ -250,14 +250,6 @@ open scoped InnerProductSpace Matrix
 
 variable {𝕜 : Type*} {E : Type u} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
-/-- For the orthogonal projection `Π` onto a subspace, the pairings of `v` with `f` and with
-`Π f` differ by at most `‖v - Π v‖ ‖f‖`. -/
-theorem norm_inner_sub_inner_starProjection_le (S : Submodule 𝕜 E)
-    [S.HasOrthogonalProjection] (v f : E) :
-    ‖⟪v, f⟫_𝕜 - ⟪v, S.starProjection f⟫_𝕜‖ ≤ ‖v - S.starProjection v‖ * ‖f‖ := by
-  rw [← Submodule.inner_starProjection_left_eq_right, ← inner_sub_left]
-  exact norm_inner_le_norm _ _
-
 /-- Equal subspaces have equal orthogonal projections. This transports `starProjection` along an
 equation of subspaces, where `rw` fails because the `HasOrthogonalProjection` instance depends on
 the subspace. -/

@@ -136,17 +136,25 @@ theorem powerFunction_nonneg (K : X → X → ℝ) (x : Fin N → X) (z : X) :
 /-! ### The interpolant and the cardinal functions -/
 
 /-- For a singular Gram matrix, every cardinal function is zero. -/
-theorem cardinalFunction_of_not_isUnit (K : X → X → ℝ) (x : Fin N → X)
+theorem cardinalFunction_eq_zero_of_not_isUnit_det (K : X → X → ℝ) (x : Fin N → X)
     (hA : ¬IsUnit (gramMatrix K x).det) (j : Fin N) (z : X) :
     cardinalFunction K x j z = 0 := by
   simp [cardinalFunction_def, nonsing_inv_apply_not_isUnit _ hA]
 
 /-- For a singular Gram matrix, `kernelInterpolant` returns the zero function for any data. -/
-theorem kernelInterpolant_of_not_isUnit (K : X → X → ℝ) (x : Fin N → X)
+theorem kernelInterpolant_eq_zero_of_not_isUnit_det (K : X → X → ℝ) (x : Fin N → X)
     (hA : ¬IsUnit (gramMatrix K x).det) (y : Fin N → ℝ) :
     kernelInterpolant K x y = 0 := by
   funext z
   simp [kernelInterpolant_def, nonsing_inv_apply_not_isUnit _ hA]
+
+/-- For a singular Gram matrix, the power function is the square root of the diagonal
+kernel value. -/
+theorem powerFunction_of_not_isUnit (K : X → X → ℝ) (x : Fin N → X)
+    (hA : ¬IsUnit (gramMatrix K x).det) (z : X) :
+    powerFunction K x z = √(K z z) := by
+  simp [powerFunction_def, powerQuadraticForm_def,
+    cardinalFunction_eq_zero_of_not_isUnit_det K x hA]
 
 /-- `∑ⱼ βⱼ K(xᵢ, xⱼ)` is the entry `i` of `A β` for the Gram matrix `A`. -/
 theorem sum_mul_apply_eq_gramMatrix_mulVec (K : X → X → ℝ) (x : Fin N → X) (β : Fin N → ℝ)
@@ -246,7 +254,7 @@ theorem powerQuadraticForm_cardinalFunction (K : X → X → ℝ) (x : Fin N →
     rw [dotProduct_comm (fun j ↦ cardinalFunction K x j z)]
     simp only [dotProduct]
     ring
-  · simp [powerQuadraticForm_def, cardinalFunction_of_not_isUnit K x hA]
+  · simp [powerQuadraticForm_def, cardinalFunction_eq_zero_of_not_isUnit_det K x hA]
 
 /-- The augmented Gram pairing is `Q_z(u)` when the entries linking `z` to the centers
 are symmetric. This is the kernel form at the coefficient vector `(1, -u)`. -/

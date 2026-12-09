@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov
 public import TauCeti.NumericalAnalysis.KernelInterpolation.Interpolant
-import Mathlib.Analysis.Normed.Module.FiniteDimension
-import TauCeti.Analysis.InnerProductSpace.OrthonormalSplitting
 
 /-!
 # Kernel interpolation in the native space
@@ -24,8 +22,6 @@ The minimum-norm results also allow complex kernels and arbitrary centre indices
 
 ## Main results
 
-* `Submodule.norm_inner_sub_inner_starProjection_le`: in an inner product space,
-  `‖⟪v, f⟫ - ⟪v, Π f⟫‖ ≤ ‖v - Π v‖ ‖f‖` for the orthogonal projection `Π` onto a subspace.
 * `Matrix.PosSemidef.starProjection_apply_eq_kernelInterpolant`: the projection of `f` onto `S`,
   as a
   function, is the kernel interpolant of `(f(xⱼ))ⱼ`.
@@ -60,70 +56,6 @@ open scoped InnerProductSpace ComplexOrder
 namespace TauCeti
 
 variable {X : Type*} {N : ℕ} {K : X → X → ℝ}
-
-/-! ### The projection has the least norm
-
-For finite centres with an invertible Gram matrix this projection is `kernelInterpolant`,
-by `Matrix.PosSemidef.starProjection_apply_eq_kernelInterpolant` below.
--/
-
-section MinimalNorm
-
-variable {ι 𝕜 : Type*} [RCLike 𝕜] {K : X → X → 𝕜}
-
-/-- Projection onto the closed span of the kernel sections preserves every centre value,
-for arbitrary centre indices and without a Gram-matrix hypothesis. -/
-theorem _root_.Matrix.PosSemidef.starProjection_apply_center (hK : Matrix.PosSemidef K)
-    (x : ι → X) (f : hK.KolmogorovSpace) (i : ι) :
-    ((Submodule.span 𝕜 (range fun j ↦
-      hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f : hK.KolmogorovSpace)
-        (x i) = f (x i) := by
-  have hi : hK.kolmogorovFeature (x i) ∈
-      (Submodule.span 𝕜 (range fun j ↦ hK.kolmogorovFeature (x j))).topologicalClosure :=
-    Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨i, rfl⟩)
-  rw [← hK.inner_kolmogorovFeature_left, ← Submodule.inner_starProjection_left_eq_right,
-    Submodule.starProjection_eq_self_iff.2 hi, hK.inner_kolmogorovFeature_left]
-
-/-- Two elements of the native space that agree at the centres have the same orthogonal
-projection onto the closed span of the kernel sections at the centres. -/
-theorem _root_.Matrix.PosSemidef.starProjection_eq_of_forall_apply_eq
-    (hK : Matrix.PosSemidef K) (x : ι → X)
-    {f g : hK.KolmogorovSpace} (h : ∀ j, g (x j) = f (x j)) :
-    (Submodule.span 𝕜 (range fun j ↦
-        hK.kolmogorovFeature (x j))).topologicalClosure.starProjection g =
-      (Submodule.span 𝕜 (range fun j ↦
-        hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f := by
-  rw [← sub_eq_zero, ← map_sub, Submodule.starProjection_apply_eq_zero_iff,
-    Submodule.orthogonal_closure, Submodule.mem_orthogonal_span_range_iff]
-  intro j
-  rw [inner_sub_right, hK.inner_kolmogorovFeature_left, hK.inner_kolmogorovFeature_left, h j,
-    sub_self]
-
-/-- **The projection has the least norm.** Among the elements `g` of the native space that
-agree with `f` at the centres, the orthogonal projection of `f` onto the closed span of the
-kernel sections at the centres has the least norm. -/
-theorem _root_.Matrix.PosSemidef.norm_starProjection_le_of_forall_apply_eq
-    (hK : Matrix.PosSemidef K) (x : ι → X)
-    {f g : hK.KolmogorovSpace} (h : ∀ j, g (x j) = f (x j)) :
-    ‖(Submodule.span 𝕜 (range fun j ↦
-      hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f‖ ≤ ‖g‖ := by
-  rw [← hK.starProjection_eq_of_forall_apply_eq x h]
-  exact Submodule.norm_starProjection_apply_le _ g
-
-/-- **The minimum-norm projection is unique.** An element `g` of the native space that agrees
-with `f` at the centres and whose norm is at most that of the orthogonal projection of `f` onto
-the closed span of the kernel sections at the centres is that projection. -/
-theorem _root_.Matrix.PosSemidef.eq_starProjection_of_forall_apply_eq_of_norm_le
-    (hK : Matrix.PosSemidef K) (x : ι → X)
-    {f g : hK.KolmogorovSpace} (h : ∀ j, g (x j) = f (x j))
-    (hn : ‖g‖ ≤ ‖(Submodule.span 𝕜 (range fun j ↦
-      hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f‖) :
-    g = (Submodule.span 𝕜 (range fun j ↦
-      hK.kolmogorovFeature (x j))).topologicalClosure.starProjection f := by
-  rw [← hK.starProjection_eq_of_forall_apply_eq x h] at hn ⊢
-  exact Submodule.eq_starProjection_of_norm_le _ hn
-
-end MinimalNorm
 
 /-- **The interpolant is an orthogonal projection** (Wendland, Lemma 11.3). In the native space
 of a positive semidefinite kernel with invertible Gram matrix at the centres, the orthogonal
@@ -196,20 +128,17 @@ theorem _root_.Matrix.PosSemidef.abs_apply_sub_kernelInterpolant_le
     (f : hK.KolmogorovSpace) :
     |f z - kernelInterpolant K x (fun j ↦ f (x j)) z| ≤ powerFunction K x z * ‖f‖ := by
   by_cases hA : IsUnit (gramMatrix K x).det
-  · simpa only [hK.inner_kolmogorovFeature_left,
+  · set S := (Submodule.span ℝ (range fun j ↦ hK.kolmogorovFeature (x j))).topologicalClosure
+    have h := norm_inner_le_norm (𝕜 := ℝ) (hK.kolmogorovFeature z -
+      S.starProjection (hK.kolmogorovFeature z)) f
+    rw [inner_sub_left, Submodule.inner_starProjection_left_eq_right] at h
+    simpa only [S, hK.inner_kolmogorovFeature_left,
       hK.starProjection_apply_eq_kernelInterpolant x hA,
-      ← hK.powerFunction_eq_norm_sub_starProjection x hA, Real.norm_eq_abs] using
-        Submodule.norm_inner_sub_inner_starProjection_le
-          (Submodule.span ℝ (range fun j ↦
-            hK.kolmogorovFeature (x j))).topologicalClosure (hK.kolmogorovFeature z) f
-  · have hP : powerFunction K x z = ‖hK.kolmogorovFeature z‖ := by
-      rw [hK.norm_kolmogorovFeature, powerFunction_def,
-        powerQuadraticForm_cardinalFunction K x z fun j ↦
-          (hK.isHermitian.isSymm.apply z (x j)).symm]
-      simp [cardinalFunction_of_not_isUnit K x hA]
-    rw [hP, kernelInterpolant_of_not_isUnit K x hA, Pi.zero_apply, sub_zero,
-      ← hK.inner_kolmogorovFeature_left]
-    exact abs_real_inner_le_norm _ _
+      ← hK.powerFunction_eq_norm_sub_starProjection x hA, Real.norm_eq_abs] using h
+  · rw [powerFunction_of_not_isUnit K x hA, kernelInterpolant_eq_zero_of_not_isUnit_det K x hA,
+      Pi.zero_apply, sub_zero, ← hK.inner_kolmogorovFeature_left]
+    simpa only [hK.norm_kolmogorovFeature, RCLike.re_to_real] using
+      abs_real_inner_le_norm (hK.kolmogorovFeature z) f
 
 /-- (Wendland, Lemma 11.3 and Theorem 11.4 (without derivatives)) In the native space
 `hK.KolmogorovSpace` of `K`, the interpolant of `f` is the orthogonal projection of `f` onto the
