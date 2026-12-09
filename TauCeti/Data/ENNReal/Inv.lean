@@ -42,6 +42,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
   `n ≠ 0`, `1 / r = 1 / n` exactly when `r = n` and `1 / r ≤ 1 / n` exactly when `n ≤ r`.
 * `ENNReal.one_sub_one_div_toReal_nonneg`, `ENNReal.toReal_inv_lt_one`: for `1 ≤ p` (resp.
   `1 < p`), the Hölder exponent `1 - 1 / p.toReal` is nonnegative (resp. `p.toReal⁻¹ < 1`).
+* `ENNReal.toReal_inv_lt_toReal_inv`: for `0 < a < b`, the reciprocal exponents satisfy
+  `b.toReal⁻¹ < a.toReal⁻¹`.
 * `ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`, `ENNReal.toReal_inv_sub_toReal_inv_le_one`,
   `ENNReal.toReal_inv_sub_toReal_inv_lt_one`: bounds in `[0, 1]` and `[0, 1)` on the reciprocal
   exponent gap `p.toReal⁻¹ - q.toReal⁻¹`.
@@ -208,6 +210,12 @@ theorem toReal_inv_lt_one {p : ℝ≥0∞} (hp : 1 < p) : p.toReal⁻¹ < 1 := b
   simpa only [toReal_inv, toReal_one] using
     (toReal_lt_toReal (inv_ne_top.2 (zero_lt_one.trans hp).ne') one_ne_top).2
       (ENNReal.inv_lt_one.2 hp)
+
+/-- For `a ≠ 0` and `a < b`, the reciprocal exponents read in `ℝ` satisfy
+`b.toReal⁻¹ < a.toReal⁻¹` (with `b = ∞` giving `0`). -/
+theorem toReal_inv_lt_toReal_inv {a b : ℝ≥0∞} (ha : a ≠ 0) (hab : a < b) :
+    b.toReal⁻¹ < a.toReal⁻¹ := by
+  simpa only [toReal_inv] using toReal_strict_mono (inv_ne_top.2 ha) (ENNReal.inv_lt_inv' hab)
 
 /-- For `1 ≤ p` and any `q`, the difference `p.toReal⁻¹ - q.toReal⁻¹` is at most `1`. -/
 theorem toReal_inv_sub_toReal_inv_le_one {p : ℝ≥0∞} (hp : 1 ≤ p) (q : ℝ≥0∞) :

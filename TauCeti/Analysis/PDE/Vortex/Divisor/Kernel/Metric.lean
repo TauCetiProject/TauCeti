@@ -49,6 +49,9 @@ vanishing on the orthogonal complement of the kernel, gives the divisor coordina
 * `κ_c` is smooth in `c`
   (`TauCeti.Vortex.contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame`), because the
   orthogonal left inverse is a smooth function of the operator (`ContDiff.orthogonalLeftInverse`).
+* `κ_c (J u) = i κ_c u` for the complex structure `J` of variations acting on `L²` fields
+  (`TauCeti.Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_compLpL_apply`), because
+  `K_c` reduces `J` (`TauCeti.Vortex.isReducing_weakGaugeFixedKernel_compLpL`).
 
 These are the coordinates in which the slow component of an `L²` field is read as a tangent vector
 of the divisor space. The projection `Π_c = F_c ∘ κ_c` itself is smooth in `c`
@@ -86,6 +89,8 @@ moving divisor `σ` and a family `u` of `L²` fields, the derivative of the slow
   orthogonal projection onto the weak kernel.
 * `TauCeti.Vortex.contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame`: `κ_c` is smooth in
   `c`.
+* `TauCeti.Vortex.orthogonalLeftInverse_normalizedVortexKernelFrame_compLpL_apply`: the kernel
+  coordinates carry the complex structure of variations to multiplication by `i`.
 * `TauCeti.Vortex.contDiff_starProjection_weakGaugeFixedKernel_normalizedVortex`: the projection
   `Π_c` onto the weak kernel is smooth in `c`.
 * `TauCeti.Vortex.exists_norm_normalizedVortexKernelFrame_apply_le_and_norm_le`,
@@ -113,6 +118,10 @@ open scoped RealInnerProductSpace ContDiff
 namespace TauCeti.Vortex
 
 local notation "L²ℝ⁴" => Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)
+
+/-- The complex structure `J` of variations as a bounded operator on `ℝ⁴`. -/
+local notation "Jℝ⁴" =>
+  (variationComplexStructure : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
 
 variable {m : ℕ} (hm : 0 < m)
 
@@ -190,6 +199,22 @@ theorem normalizedVortexKernelFrame_orthogonalLeftInverse_apply (c : Fin m → �
   have := h.hasOrthogonalProjection_range
   simp only [← range_normalizedVortexKernelFrame hm c]
   exact congr($(ContinuousLinearMap.comp_orthogonalLeftInverse_eq_starProjection h) u)
+
+/-- **The kernel coordinates carry the complex structure of variations to multiplication by `i`.**
+For the orthogonal left inverse `κ_c` of the kernel frame at `y_c`, `κ_c (J u) = i κ_c u` for
+every `L²` field `u`: the projection onto the weak kernel commutes with `J`, which acts on the
+kernel as `i` does on divisor coordinates. -/
+theorem orthogonalLeftInverse_normalizedVortexKernelFrame_compLpL_apply (c : Fin m → ℂ)
+    (u : L²ℝ⁴) :
+    (normalizedVortexKernelFrame hm c).orthogonalLeftInverse ((Jℝ⁴).compLpL 2 volume u) =
+      Complex.I • (normalizedVortexKernelFrame hm c).orthogonalLeftInverse u := by
+  refine normalizedVortexKernelFrame_injective hm c ?_
+  have hcomm := (Submodule.isReducing_coe_iff_commute_starProjection.1
+    (isReducing_weakGaugeFixedKernel_compLpL hm c)).eq
+  rw [normalizedVortexKernelFrame_orthogonalLeftInverse_apply,
+    ← compLpL_normalizedVortexKernelFrame_apply,
+    normalizedVortexKernelFrame_orthogonalLeftInverse_apply]
+  exact congr($hcomm u)
 
 /-- The kernel coordinates only see the kernel component: the orthogonal left inverse `κ_c` of the
 kernel frame is unchanged by the orthogonal projection onto the weak kernel. -/

@@ -151,6 +151,14 @@ theorem coeAddCircle_app_apply {U : Opens (TopCat.of M)} (f : C^∞⟮IM, U; �
         (no_index ((coeAddCircle IM M p).hom.app (op U) f)) x = (f x : AddCircle p) :=
   (rfl)
 
+variable (IM M p) in
+/-- The morphism `coeAddCircle` is postcomposition with the quotient map `ℝ → AddCircle p`. -/
+theorem coeAddCircle_eq_compLeft :
+    coeAddCircle IM M p = smoothSheafAddCommGroup.compLeft IM 𝓘(ℝ) 𝓘(ℝ) M ℝ (AddCircle p)
+      (QuotientAddGroup.mk' (AddSubgroup.zmultiples p)) (AddCircle.contMDiff_coe p ∞) := by
+  ext U : 3
+  exact AddCommGrpCat.ext fun f ↦ ContMDiffMap.ext fun x ↦ coeAddCircle_app_apply f x
+
 /-- **Smooth circle-valued functions have local logarithms.** The morphism
 `C^∞(-, ℝ) ⟶ C^∞(-, AddCircle p)` is locally surjective: near each point of its domain, a smooth
 function with values in `AddCircle p` is the class of a smooth real function. -/
