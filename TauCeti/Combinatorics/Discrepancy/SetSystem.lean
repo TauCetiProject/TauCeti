@@ -19,7 +19,9 @@ zero is not a colour. For a family `S : ι → Finset V` of finite sets, indexed
 occur several times, the imbalance of a colouring `x` on the set `S i` is `|∑ v ∈ S i, x v|`, and
 the discrepancy of the family is the least, over all colourings, of the largest imbalance of a set
 of the family. It measures how evenly a two-colouring of the points can split every set of the
-family at once.
+family at once. This description holds when `ι` is finite, or more generally when every colouring
+has bounded imbalances; otherwise the real supremum takes its junk value `0`, so the definition is
+meaningful only for such families.
 
 When `V` is finite there are finitely many colourings, so the infimum is attained, and the
 discrepancy is at most `c ≥ 0` exactly when some colouring has imbalance at most `c` on every set.
@@ -54,7 +56,9 @@ variable {ι V : Type*}
 
 /-- The discrepancy of a family `S : ι → Finset V` of finite sets: the least, over colourings
 `x : V → ℤˣ`, of the largest imbalance `|∑ v ∈ S i, x v|` of a set of the family. With no sets the
-largest imbalance is `0`. -/
+largest imbalance is `0`. This description holds for finite `ι`, or when every colouring has
+bounded imbalances; for a colouring with unbounded imbalances the real supremum `⨆ i` takes its
+junk value `0`, so the definition is meaningful only for such families. -/
 noncomputable def setSystemDisc (S : ι → Finset V) : ℝ :=
   ⨅ x : V → ℤˣ, ⨆ i, |∑ v ∈ S i, ((x v : ℤ) : ℝ)|
 

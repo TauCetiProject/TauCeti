@@ -29,13 +29,13 @@ of its points still move, each by less than `2`. So the final imbalance of every
 
 The induction is carried out from an arbitrary starting point of the cube: every `y ∈ [-1, 1]^V`
 can be rounded to a colouring which agrees with `y` on its frozen points and changes the sum over
-every set by less than `2t` (`TauCeti.exists_colouring_abs_sum_sub_lt`).
+every set by less than `2t` (`TauCeti.exists_coloring_abs_sum_sub_lt`).
 
 ## Main results
 
 * `TauCeti.card_filter_lt_card_inter_lt_card`: for a nonempty set `P` of points, each in at most
   `t` sets, fewer than `#P` sets meet `P` in more than `t` points.
-* `TauCeti.exists_colouring_abs_sum_sub_lt`: the rounding of a fractional colouring.
+* `TauCeti.exists_coloring_abs_sum_sub_lt`: the rounding of a fractional colouring.
 * `TauCeti.setSystemDisc_le_two_mul_sub_one`: the Beck–Fiala theorem.
 
 ## References
@@ -149,7 +149,7 @@ private theorem abs_sum_sub_lt_two_mul [DecidableEq V] {s P : Finset V} {x : V �
 Every `y ∈ [-1, 1]^V` can be rounded to a colouring `x : V → ℤˣ` which agrees with `y` wherever
 `y v = ±1` and changes the sum over every set by less than `2t`:
 `|∑ v ∈ S i, (x v - y v)| < 2t`. -/
-theorem exists_colouring_abs_sum_sub_lt [Fintype ι] [Finite V] [DecidableEq V]
+theorem exists_coloring_abs_sum_sub_lt [Fintype ι] [Finite V] [DecidableEq V]
     (S : ι → Finset V) {t : ℕ} (ht : 1 ≤ t) (hdeg : ∀ v, #{i | v ∈ S i} ≤ t) {y : V → ℝ}
     (hy : ∀ v, |y v| ≤ 1) :
     ∃ x : V → ℤˣ, (∀ v, |y v| = 1 → ((x v : ℤ) : ℝ) = y v) ∧
@@ -205,7 +205,7 @@ theorem setSystemDisc_le_two_mul_sub_one [Finite ι] [Finite V] (S : ι → Fins
     setSystemDisc S ≤ 2 * t - 1 := by
   classical
   have := Fintype.ofFinite ι
-  obtain ⟨x, -, hx⟩ := exists_colouring_abs_sum_sub_lt S ht
+  obtain ⟨x, -, hx⟩ := exists_coloring_abs_sum_sub_lt S ht
     (fun v ↦ by simpa [Nat.card_eq_fintype_card, Fintype.card_subtype] using hdeg v)
     (y := 0) (by simp)
   have ht' : (1 : ℝ) ≤ t := by exact_mod_cast ht
