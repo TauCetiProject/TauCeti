@@ -99,7 +99,7 @@ theorem signedContinuationCoeff_circleCosTwoMaxCrit (hδ₀ : 0 < δ₀) (hδ₁
   rw [hX₀.signedContinuationCoeff_of_morseIndex_eq_finrank hX₁ 𝔬₀ 𝔬₁ Φ
     (isMorse_circleCosTwo hδ₀.ne' r₀) (isMorse_circleCosTwo hδ₁.ne' r₁) oM
     (by rwa [coe_circleCosTwoMaxCrit])
-    ((manifoldMorseIndex_circleCosTwoMaxCrit hδ₁ r₁ j).trans (finrank_self ℝ).symm)]
+    (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ₁ r₁ j)]
   simp only [coe_circleCosTwoMaxCrit]
   -- `Φ⁻¹ p_j(r₁)` lies on the unstable manifold of the maximum `p_j(r₁) - c` of `f₀`.
   obtain ⟨e, he, hΦj⟩ := hmax

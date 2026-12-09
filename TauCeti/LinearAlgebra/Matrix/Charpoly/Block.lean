@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 
@@ -25,6 +27,10 @@ diagonal, its characteristic polynomial is `(X - M i i)` times that of the squar
 other indices (`Matrix.charpoly_eq_X_sub_C_mul_charpoly_toBlock`), and a matrix over a commutative
 ring with irreducible characteristic polynomial has a nonzero entry across every nontrivial
 bipartition of its index set (`Matrix.exists_ne_zero_of_irreducible_charpoly`).
+
+For a constant block map, the only diagonal block is the whole matrix, up to reindexing along
+`{i // a = a} ≃ n`, so it has the same characteristic polynomial
+(`Matrix.charpoly_toSquareBlock_const`).
 
 ## Provenance
 
@@ -85,6 +91,14 @@ theorem charpoly_eq_X_sub_C_mul_charpoly_toBlock {M : Matrix n n R} {i : n}
   change (M.toSquareBlock id i).charpoly = _
   rw [charpoly, charmatrix_toSquareBlock, det_toSquareBlock_id, charmatrix_apply_eq]
 
+/-- If column `i` of a matrix vanishes off the diagonal, its characteristic roots consist of
+the diagonal entry `M i i` and the roots of the square block omitting `i`, with multiplicity. -/
+theorem roots_charpoly_eq_cons_of_column [IsDomain R] (M : Matrix n n R) {i : n}
+    (hM : ∀ j ≠ i, M j i = 0) :
+    M.charpoly.roots = M i i ::ₘ (M.toBlock (· ≠ i) (· ≠ i)).charpoly.roots := by
+  have h := charpoly_eq_X_sub_C_mul_charpoly_toBlock hM
+  rw [h, roots_mul (h ▸ (charpoly_monic M).ne_zero), roots_X_sub_C, Multiset.singleton_add]
+
 /-- A matrix over a commutative ring with irreducible characteristic polynomial is not block
 triangular: for every nontrivial bipartition `p` of its index set, some entry in a row satisfying
 `p` and a column not satisfying `p` is nonzero. -/
@@ -108,5 +122,12 @@ theorem exists_ne_zero_of_irreducible_charpoly {A : Matrix n n R} (hA : Irreduci
     exact not_isUnit_charpoly _ h_unit
 
 end ColumnBlock
+
+/-- For a constant block map, the only diagonal block has the characteristic polynomial of the
+whole matrix: it is the matrix reindexed along `{i // a = a} ≃ n`. -/
+theorem charpoly_toSquareBlock_const {n α : Type*} [Fintype n] [DecidableEq n] [DecidableEq α]
+    (M : Matrix n n R) (a : α) : (M.toSquareBlock (fun _ ↦ a) a).charpoly = M.charpoly := by
+  rw [← charpoly_reindex (Equiv.subtypeUnivEquiv fun _ ↦ rfl)]
+  exact congrArg charpoly (ext fun i j ↦ by simp [toSquareBlock_def])
 
 end Matrix

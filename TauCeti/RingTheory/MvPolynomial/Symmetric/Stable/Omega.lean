@@ -48,6 +48,8 @@ this holds over every commutative ring.
   `TauCeti.SymmetricFunction.omega_of_stableHsymm`: `ω(e_r) = h_r` and `ω(h_r) = e_r`.
 * `TauCeti.SymmetricFunction.omega_omega`, `TauCeti.SymmetricFunction.omega_symm`: `ω² = id`.
 * `TauCeti.SymmetricFunction.omega_of_stablePsum`: `ω(pₙ) = (-1)ⁿ⁺¹ pₙ` for `n ≠ 0`.
+* `TauCeti.SymmetricFunction.omega_of_stablePsumPart`: `ω(p_μ) = (-1)^(|μ| - ℓ(μ)) p_μ` for the
+  power-sum product `p_μ` of a partition `μ`.
 * `TauCeti.SymmetricFunction.hsymmAlgHom_injective`,
   `TauCeti.SymmetricFunction.hsymmAlgHom_surjective`: the `h_r` are algebraically independent
   generators of `Λ_R`.
@@ -388,6 +390,30 @@ theorem omega_of_stablePsum {n : ℕ} (hn : n ≠ 0) :
   rw [RingHom.coe_coe] at h
   rw [h, pow_succ]
   ring
+
+/-- **`ω(p_μ) = ε_μ p_μ`**: the involution `ω` multiplies the power-sum product of a partition `μ`
+of `n` by the sign `(-1)^(n - ℓ(μ))` of a permutation of cycle type `μ`, over every commutative
+ring. -/
+@[simp]
+theorem omega_of_stablePsumPart (μ : n.Partition) :
+    omega R (of _ n (stablePsumPart R μ)) =
+      (-1) ^ (n - μ.parts.card) * of _ n (stablePsumPart R μ) := by
+  have hsign (s : Multiset ℕ) : (s.map fun i => (-1 : SymmetricFunction R) ^ (i + 1)).prod =
+      (-1) ^ (s.sum + Multiset.card s) := by
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih =>
+      rw [Multiset.map_cons, Multiset.prod_cons, ih, Multiset.sum_cons, Multiset.card_cons,
+        ← pow_add]
+      congr 1
+      ring
+  have hn : n + μ.parts.card = n - μ.parts.card + 2 * μ.parts.card := by
+    have := μ.card_parts_le
+    omega
+  rw [of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
+  simp only [omega_of_stablePsum, Multiset.pmap_eq_map_attach, Multiset.prod_map_mul,
+    Multiset.attach_map_val' _ fun i => (-1 : SymmetricFunction R) ^ (i + 1)]
+  rw [hsign, μ.parts_sum, hn, pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
 
 end CommRing
 

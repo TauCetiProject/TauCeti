@@ -56,7 +56,8 @@ odd polynomial, `p(-X) = -p` (`LinearMap.IsSkewAdjoint.aeval_of_comp_neg_X_eq_ne
   of `p(f)` and of `q(f)` are `B`-orthogonal when `p` and `q(-X)` are coprime
   (`LinearMap.IsSkewAdjoint.apply_eq_zero_of_mem_maxGenEigenspace_aeval`);
 * for a bilinear form `B`, `f` preserves the `B`-orthogonal complement of every submodule it
-  preserves (`LinearMap.IsSkewAdjoint.apply_mem_orthogonal`);
+  preserves (`LinearMap.IsSkewAdjoint.apply_mem_orthogonal`), by transport along an adjoint pair
+  (`LinearMap.IsAdjointPair.apply_mem_orthogonalBilin`);
 * for nondegenerate `B`, the maximal generalized `μ`- and `-μ`-eigenspaces are paired
   nondegenerately (`LinearMap.IsSkewAdjoint.nondegenerate_domRestrict₁₂_maxGenEigenspace`);
 * more generally, for any polynomial `p`, `B` pairs the vectors killed by a power of `p(f)`
@@ -164,6 +165,17 @@ theorem apply_eq_zero_of_pow_apply_eq_zero (hB : ∀ v, B v v = 0 → v = 0) {c 
     have hffv : f (f v) = 0 :=
       apply_eq_zero_of_pow_apply_eq_zero hB hf k (by rwa [← mul_apply_eq_comp, ← pow_succ])
     exact hB _ (by rw [hf, hffv, map_zero, smul_zero])
+
+/-- If `f` maps `N` into `N'` and `g` is right adjoint to `f` for `B` and `B'`,
+then `g` maps the right orthogonal complement of `N'` into that of `N`. -/
+theorem IsAdjointPair.apply_mem_orthogonalBilin {M' : Type*} [AddCommMonoid M'] [Module R M']
+    {σ : R →+* R} {B : M →ₗ[R] M →ₛₗ[σ] M₂} {B' : M' →ₗ[R] M' →ₛₗ[σ] M₂}
+    {f : M → M'} {g : M' → M} {N : Submodule R M} {N' : Submodule R M'}
+    (h : IsAdjointPair B B' f g)
+    (hN : Set.MapsTo f N N') {v : M'} (hv : v ∈ N'.orthogonalBilin B') :
+    g v ∈ N.orthogonalBilin B :=
+  Submodule.mem_orthogonalBilin.mpr fun y hy ↦
+    (h y v).symm.trans (Submodule.mem_orthogonalBilin.mp hv _ (hN hy))
 
 end CommSemiring
 
@@ -377,11 +389,11 @@ theorem apply_eq_zero_of_mem_genEigenspace_self (h : B.IsSkewAdjoint f) {μ : R}
 complement of every submodule it preserves. -/
 theorem apply_mem_orthogonal {B : LinearMap.BilinForm R M} (h : B.IsSkewAdjoint f)
     {N : Submodule R M} (hN : ∀ v ∈ N, f v ∈ N) {v : M} (hv : v ∈ B.orthogonal N) :
-    f v ∈ B.orthogonal N :=
-  LinearMap.BilinForm.mem_orthogonal_iff.2 fun y hy ↦ by
-    have := h y v
-    rw [hv _ (hN y hy)] at this
-    simpa using this.symm
+    f v ∈ B.orthogonal N := by
+  have hpair : IsAdjointPair B B f (-f) := h
+  have hneg : (-f) v ∈ B.orthogonal N :=
+    hpair.apply_mem_orthogonalBilin (fun _ hy ↦ hN _ hy) hv
+  simpa only [LinearMap.neg_apply, neg_neg] using (B.orthogonal N).neg_mem hneg
 
 section Fitting
 

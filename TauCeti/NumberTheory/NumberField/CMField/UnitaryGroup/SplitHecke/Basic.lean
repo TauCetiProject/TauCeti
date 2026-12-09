@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 public import TauCeti.RepresentationTheory.HeckeOperator
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
@@ -56,6 +57,8 @@ commutes with `T_{w,j}`.
 * `Representation.splitHeckeOperator_apply_mem_splitSphericalVectors`,
   `Representation.splitHeckeOperator_zero_apply`,
   `Representation.splitHeckeOperator_apply_eq_finsum`: `T_{w,j}` on spherical vectors.
+* `HeckeRing.GLn.natCard_quotient_conjAct_minusculeDiag`: for `j ≤ n` that sum has `[n, j]_q`
+  terms.
 * `Representation.apply_ofSplitPlace_comm`, `Representation.map_splitHeckeOperator_apply`,
   `Representation.splitHeckeOperator_apply_comm`: intertwiners and commutation.
 
@@ -116,9 +119,9 @@ theorem sphericalSubgroup_eq :
     exact ⟨(ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2 hk,
       ofSplitPlace_mem_supportedOn hw k⟩
   · rintro ⟨hK, hS⟩
-    obtain ⟨h, rfl⟩ : g ∈ Set.range (ofSplitPlace E ι w hw) := by
-      rw [range_ofSplitPlace]
-      exact fun u hu hu' ↦ mem_supportedOn_iff.1 hS u (by simp [hu, hu'])
+    have hg : g ∈ (ofSplitPlace E ι w hw).range := by
+      rwa [range_ofSplitPlace_eq_supportedOn hw]
+    obtain ⟨h, rfl⟩ := hg
     exact (ofSplitPlace_mem_sphericalSubgroup_iff hw).2
       ((ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).1 hK)
 
@@ -142,6 +145,32 @@ theorem isCompact_sphericalSubgroup :
     ι).image (continuous_ofSplitPlace hw)
 
 end TauCeti.finiteAdelicUnitaryGroup
+
+namespace HeckeRing.GLn
+
+variable {E : Type*} [Field E] [NumberField E] {w : HeightOneSpectrum (𝓞 E)}
+
+/-- **The number of single cosets in `K η_j K` at a place `w`**, with `K = GL_n(𝒪_w)` and
+`η_j = diag(π 1_j, 1_{n-j})` for a uniformizer `π` of `E_w`: for `j ≤ n` it is the Gaussian
+binomial `[n, j]_q` with `q = Nat.card (𝓞 E ⧸ w.asIdeal)`. These cosets index the sums of
+`Representation.splitHeckeOperator_apply_eq_finsum`. -/
+theorem natCard_quotient_conjAct_minusculeDiag {n : ℕ} {ϖ : w.adicCompletionIntegers E}
+    {π : (w.adicCompletion E)ˣ} (hϖ : Irreducible ϖ)
+    (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n) :
+    Nat.card (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n) ⧸
+      (ConjAct.toConjAct (minusculeDiag π n j) •
+        integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)).subgroupOf
+        (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))) =
+      gaussianBinomial (Nat.card (𝓞 E ⧸ w.asIdeal)) n j := by
+  have hres : Nat.card (IsLocalRing.ResidueField (w.adicCompletionIntegers E)) =
+      Nat.card (𝓞 E ⧸ w.asIdeal) :=
+    Nat.card_congr (w.residueFieldEquivAdicCompletionIntegers (K := E)).symm.toEquiv
+  have hdeg := degree_minusculeCoset (n := n) hϖ hπ hj
+  rw [minusculeCoset_def, HeckeCoset.degree_mk, hres] at hdeg
+  -- `Subgroup.relIndex H K` is defined as `(H.subgroupOf K).index`, a `Nat.card`
+  exact (Subgroup.index_eq_card _).symm.trans hdeg
+
+end HeckeRing.GLn
 
 /-! ### Spherical vectors and Hecke operators -/
 
@@ -209,9 +238,26 @@ theorem weightSpace_le_splitSphericalVectors {S : Set (HeightOneSpectrum (𝓞 E
 theorem apply_ofSplitPlace_comm {g : finiteAdelicUnitaryGroup E ι}
     (hg : g ∈ supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
     (x : GL ι (w.adicCompletion E)) (y : W) :
-    ρ g (ρ (ofSplitPlace E ι w hw x) y) = ρ (ofSplitPlace E ι w hw x) (ρ g y) := by
-  rw [← mul_apply_eq_comp, ← map_mul, (commute_ofSplitPlace hw hg x).eq, map_mul,
-    mul_apply_eq_comp]
+    ρ g (ρ (ofSplitPlace E ι w hw x) y) = ρ (ofSplitPlace E ι w hw x) (ρ g y) :=
+  ((commute_ofSplitPlace hw hg x).map ρ).apply_apply y
+
+/-- A linear map intertwining `ρ ∘ ι_w` and `ρ' ∘ ι_w` preserves vectors spherical at `w`. -/
+theorem map_mem_splitSphericalVectors {W' : Type*} [AddCommMonoid W'] [Module A W']
+    {ρ' : Representation A (finiteAdelicUnitaryGroup E ι) W'} (L : W →ₗ[A] W')
+    (hL : ∀ (x : GL ι (w.adicCompletion E)) (y : W),
+      L (ρ (ofSplitPlace E ι w hw x) y) = ρ' (ofSplitPlace E ι w hw x) (L y))
+    (hv : v ∈ ρ.splitSphericalVectors w hw) :
+    L v ∈ ρ'.splitSphericalVectors w hw := by
+  rw [mem_splitSphericalVectors_iff_mem_weightSpace, mem_weightSpace] at hv ⊢
+  intro k
+  simpa [MonoidHom.comp_apply] using (hL k.val v).symm.trans (congrArg L (hv k))
+
+/-- Elements of `G_f` trivial at `w` and `w.conjPlace` preserve vectors spherical at `w`. -/
+theorem apply_mem_splitSphericalVectors {g : finiteAdelicUnitaryGroup E ι}
+    (hg : g ∈ supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
+    (hv : v ∈ ρ.splitSphericalVectors w hw) :
+    ρ g v ∈ ρ.splitSphericalVectors w hw :=
+  map_mem_splitSphericalVectors hw (ρ g) (apply_ofSplitPlace_comm hw hg) hv
 
 /-! ### The Hecke operators `T_{w,j}` -/
 

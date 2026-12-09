@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
+public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.MvPowerSeries.Inverse
@@ -16,11 +17,14 @@ import TauCeti.RingTheory.MvPowerSeries.Inverse
 
 `TauCeti.chernPolynomial c` is the normalized polynomial `1 + c₁ t + ⋯ + cₐ tᵃ`.
 Its coefficients vanish above `a`, and coefficient homomorphisms preserve this construction.
+Its reflection `X^a + c₁ X^(a-1) + ⋯ + cₐ` is monic of degree `a`; it is the relation of the
+projective bundle formula.
 Products of these polynomials express the relations between elementary generators of
 Grassmannian-type quotient algebras. The complete series of a difference alphabet is
 `E(e,-t) / E(c,-t)`. A factorization of the Chern polynomials computes this series
 and all its integer-indexed coefficients from the complementary family, without
-inverting elements of the coefficient ring.
+inverting elements of the coefficient ring. The quotient `E(e,t) / E(c,t)` is unchanged when both
+polynomials are multiplied by a common total Chern polynomial.
 
 The generating-series convention is Macdonald, *Symmetric Functions and Hall
 Polynomials*, Chapter I, (2.6′).
@@ -93,6 +97,30 @@ theorem natDegree_chernPolynomial_le {R : Type*} [Semiring R] {a : ℕ}
     (c : Fin a → R) : (chernPolynomial c).natDegree ≤ a := by
   classical
   exact Nat.le_of_lt_succ (Polynomial.ofFn_natDegree_lt (n := a + 1) (by omega) (Fin.cons 1 c))
+
+/-- The leading coefficient `1` of the reflected total Chern polynomial
+`X^k + c₁ X^(k-1) + ⋯ + c_k`. -/
+theorem coeff_reflect_chernPolynomial_self {R : Type*} [Semiring R] {k : ℕ}
+    (c : Fin k → R) : (Polynomial.reflect k (chernPolynomial c)).coeff k = 1 := by
+  rw [Polynomial.coeff_reflect, Polynomial.revAt_le le_rfl, Nat.sub_self,
+    chernPolynomial_coeff_zero]
+
+/-- The reflected total Chern polynomial `X^k + c₁ X^(k-1) + ⋯ + c_k` has degree at most `k`. -/
+theorem natDegree_reflect_chernPolynomial_le {R : Type*} [Semiring R] {k : ℕ}
+    (c : Fin k → R) : (Polynomial.reflect k (chernPolynomial c)).natDegree ≤ k :=
+  Polynomial.natDegree_reflect_le.trans (max_le le_rfl (natDegree_chernPolynomial_le c))
+
+/-- The reflected total Chern polynomial `X^k + c₁ X^(k-1) + ⋯ + c_k` is monic. -/
+theorem monic_reflect_chernPolynomial {R : Type*} [Semiring R] {k : ℕ} (c : Fin k → R) :
+    (Polynomial.reflect k (chernPolynomial c)).Monic :=
+  Polynomial.monic_of_natDegree_le_of_coeff_eq_one k (natDegree_reflect_chernPolynomial_le c)
+    (coeff_reflect_chernPolynomial_self c)
+
+/-- The reflected total Chern polynomial `X^k + c₁ X^(k-1) + ⋯ + c_k` has degree `k`. -/
+@[simp] theorem natDegree_reflect_chernPolynomial {R : Type*} [Semiring R] [Nontrivial R] {k : ℕ}
+    (c : Fin k → R) : (Polynomial.reflect k (chernPolynomial c)).natDegree = k :=
+  Polynomial.natDegree_eq_of_le_of_coeff_ne_zero (natDegree_reflect_chernPolynomial_le c)
+    (by rw [coeff_reflect_chernPolynomial_self]; exact one_ne_zero)
 
 /-- Total Chern polynomials commute with coefficient homomorphisms. -/
 @[simp] theorem _root_.RingHom.map_chernPolynomial {R S : Type*} [Semiring R] [Semiring S]
@@ -224,6 +252,27 @@ theorem chernQuotientSeries_eq_of_mul {R : Type*} [CommRing R] {a b n : ℕ}
   rw [chernQuotientSeries, ← h, Polynomial.coe_mul, mul_right_comm,
     PowerSeries.mul_invOfUnit, one_mul]
   simp
+
+/-- With an empty numerator family, the Chern quotient is the inverse `E(c,t)⁻¹` of the
+denominator. -/
+@[simp] theorem chernQuotientSeries_fin_zero {R : Type*} [CommRing R] {a : ℕ} (c : Fin a → R)
+    (e : Fin 0 → R) :
+    chernQuotientSeries c e = PowerSeries.invOfUnit (chernPolynomial c) 1 := by
+  simp [chernQuotientSeries]
+
+/-- The quotient of total Chern polynomials is unchanged when numerator and denominator are both
+multiplied by a common total Chern polynomial `E(v,t)`: it is invariant under stabilization. -/
+theorem chernQuotientSeries_eq_of_mul_of_mul {R : Type*} [CommRing R] {a b n a' n' : ℕ}
+    (c : Fin a → R) (e : Fin n → R) (v : Fin b → R) (c' : Fin a' → R) (e' : Fin n' → R)
+    (hc : chernPolynomial c * chernPolynomial v = chernPolynomial c')
+    (he : chernPolynomial e * chernPolynomial v = chernPolynomial e') :
+    chernQuotientSeries c' e' = chernQuotientSeries c e := by
+  have hu : IsUnit (chernPolynomial c' : PowerSeries R) :=
+    PowerSeries.isUnit_iff_constantCoeff.mpr (by simp)
+  refine hu.mul_left_injective ?_
+  dsimp only
+  rw [chernQuotientSeries_mul, ← hc, ← he, Polynomial.coe_mul, Polynomial.coe_mul, ← mul_assoc,
+    chernQuotientSeries_mul]
 
 /-- The complete-symmetric series of a difference alphabet with elementary families
 `c` and `e`: the quotient `E(e,-t) / E(c,-t)`. The denominator has constant term one,

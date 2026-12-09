@@ -27,6 +27,9 @@ fields and global functions over a field.
   residue field of the base, `κ(y) ≅ κ(s y)`, with inverse the residue-field map of `s`.
 * `residueDegree_comp_of_section`: residue degrees over a further base are computed on the base,
   `[κ(s y) : κ(g y)] = [κ(y) : κ(g y)]` for `g : S ⟶ Z`.
+* `residueFieldMap_bijective_of_section_comp`: a morphism `g : X ⟶ Y` over `S` induces a bijection
+  of residue fields at a point in the image of a section of the source; over `S = Spec k`, `g` maps
+  a `k`-rational point of `X` to one of `Y` with the same residue field `k`.
 * `residueFieldRingEquivOfSection`: over a base `Spec K` with `K` a field, the residue field at a
   `K`-rational point *is* `K`, through the evaluation map that Mathlib attaches to any `K`-point,
   `X.descResidueField (Scheme.stalkClosedPointTo s)`. The section hypothesis makes that map
@@ -176,6 +179,44 @@ lemma residueFieldIsoOfSection_inv (hs : s ≫ f = 𝟙 S) (y : S) :
   Iso.inv_ext <| by
     rw [residueFieldIsoOfSection_hom, Category.assoc,
       residueFieldMap_comp_residueFieldMap_of_section hs y]
+
+/-! ### Morphisms over the base at sections
+
+Let `g : X ⟶ Y` be a morphism over `S`, with structure morphism `h : Y ⟶ S`, and let `s` be a
+section of `g ≫ h`, so that `s ≫ g` is a section of `h`. Then `g` has residue degree one at the
+marked point `s y`, so its residue-field map `κ(g (s y)) ⟶ κ(s y)` is an isomorphism. It is
+compatible with the identifications of both residue fields with `κ(y)`: their inverses are the
+residue-field maps of `s` and `s ≫ g` (`residueFieldIsoOfSection_inv`), related by Mathlib's
+`Scheme.residueFieldMap_comp`. Over `S = Spec k`, at a `k`-rational point `c` of `X` and its image
+`c ≫ g`, the evaluation maps to `k` are related by Mathlib's
+`Scheme.descResidueField_stalkClosedPointTo_comp`, so `g` induces the identity of `k` on residue
+fields at the two marks. -/
+
+section CompSection
+
+variable {Y : Scheme.{u}} {g : X ⟶ Y} {h : Y ⟶ S}
+
+/-- A morphism over the base has residue degree one at a point in the image of a section of the
+source: if `s` is a section of `g ≫ h`, then `[κ(s y) : κ(g (s y))] = 1`. -/
+theorem residueDegree_eq_one_of_section_comp (hs : s ≫ g ≫ h = 𝟙 S) (y : S) :
+    g.residueDegree (s y) = 1 := by
+  have key := residueDegree_eq_one_of_section hs y
+  rw [Scheme.Hom.residueDegree_comp] at key
+  exact Nat.eq_one_of_mul_eq_one_left key
+
+/-- The residue-field map of a morphism over the base is bijective at a point in the image of a
+section of the source. -/
+theorem residueFieldMap_bijective_of_section_comp (hs : s ≫ g ≫ h = 𝟙 S) (y : S) :
+    Function.Bijective (g.residueFieldMap (s y)) :=
+  (g.residueDegree_eq_one_iff (s y)).mp (residueDegree_eq_one_of_section_comp hs y)
+
+/-- The residue-field map of a morphism over the base is an isomorphism at a point in the image of
+a section of the source. -/
+lemma isIso_residueFieldMap_of_section_comp (hs : s ≫ g ≫ h = 𝟙 S) (y : S) :
+    IsIso (g.residueFieldMap (s y)) :=
+  (ConcreteCategory.isIso_iff_bijective _).mpr (residueFieldMap_bijective_of_section_comp hs y)
+
+end CompSection
 
 /-! ### Field-valued points through a section -/
 

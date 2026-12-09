@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Invariant.Galois
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Decomposition
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # The inertia group and inertia field of a place, and the residue action

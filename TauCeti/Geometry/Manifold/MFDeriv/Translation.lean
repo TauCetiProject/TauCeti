@@ -26,6 +26,8 @@ derivative is constant.
 
 * `TauCeti.mfderiv_comp_add_right`, `HasMFDerivAt.comp_add_right`: the derivative of a translate
   of `u` is the translate of the derivative of `u`.
+* `HasMFDerivAt.comp_const_sub`: the derivative of the reflection `w ↦ u (c - w)` at `z` is minus
+  the derivative of `u` at `c - z`.
 * `TauCeti.mfderiv_comp_neg`: the derivative of the reflection `w ↦ u (-w)` at `z` is minus the
   derivative of `u` at `-z`.
 * `MDifferentiableAt.hasMFDerivAt_comp_add_smul`,
@@ -97,6 +99,13 @@ theorem comp_add_right {u : E → M} {z c : E} {f' : E →L[ℝ] F}
     HasMFDerivAt 𝓘(ℝ, E) I (fun w ↦ u (w + c)) z f' :=
   -- The translation has derivative `id`, and `f'` composed with `id` is `f'`.
   (h.comp z ((hasFDerivAt_id z).add_const c).hasMFDerivAt).congr_mfderiv (f'.comp_id)
+
+/-- A reflection `w ↦ u (c - w)` has at `z` minus the derivative that `u` has at `c - z`. -/
+theorem comp_const_sub {u : E → M} {z c : E} {f' : E →L[ℝ] F}
+    (h : HasMFDerivAt 𝓘(ℝ, E) I u (c - z) f') :
+    HasMFDerivAt 𝓘(ℝ, E) I (fun w ↦ u (c - w)) z (-f') :=
+  -- The reflection has derivative `-id`, and `f'` composed with `-id` is `-f'`.
+  (h.comp z ((hasFDerivAt_id z).const_sub c).hasMFDerivAt).congr_mfderiv (f'.comp_neg _)
 
 end HasMFDerivAt
 

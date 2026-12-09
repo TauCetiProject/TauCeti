@@ -273,10 +273,7 @@ theorem isAdicComplete_span_singleton_of_dvd_untilt_pow {ϖ : PreTilt A p} {n : 
     exact mem_span_singleton.mpr hdvd
   have : IsAdicComplete (span {ϖ ^ n}) (PreTilt A p) :=
     Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero h0
-  refine .of_pow_le_of_pow_le (I := span {ϖ ^ n}) (k := n) (l := 1) ?_ ?_
-  · rw [span_singleton_pow]
-  · rw [pow_one, span_singleton_le_span_singleton]
-    exact dvd_pow_self ϖ hn
+  exact .of_span_singleton_pow_eq hn rfl
 
 end PreTilt
 

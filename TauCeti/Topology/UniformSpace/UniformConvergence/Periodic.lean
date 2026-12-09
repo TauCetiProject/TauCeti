@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.UniformSpace.UniformApproximation
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 
 /-!
 # Uniform convergence of maps periodic in the second variable
@@ -16,6 +18,8 @@ import Mathlib.Topology.UniformSpace.UniformApproximation
 A family of functions of period `c > 0` that converges uniformly on one period `[0, c]` to a
 function of period `c` converges uniformly on the whole line, or more generally on any Archimedean
 linearly ordered additive group (`Function.Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc`).
+For normed targets, a bound on `[0, c]` by a rate tending to zero suffices
+(`Function.Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le`).
 
 In particular, let `u : α × ℝ → V` have period `c > 0` in its second variable, and let the loops
 `t ↦ u (s, t)` converge uniformly on one period `[0, c]` to a continuous loop `x` of period `c`
@@ -46,6 +50,20 @@ theorem Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc {ι α β : Type*} [
   obtain ⟨y, hy, he⟩ := hp.exists_mem_Ico₀ hc x
   rw [he]
   exact hi y (Ico_subset_Icc_self hy)
+
+/-- A family of functions of period `p > 0` which, eventually along `l`, are within `c i` of a
+function of period `p` on one period `[0, p]`, for a rate `c` tending to zero along `l`, converges
+uniformly. The domain may be any Archimedean linearly ordered additive group. -/
+theorem Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le {ι β E : Type*}
+    [AddCommGroup β] [LinearOrder β] [IsOrderedAddMonoid β] [Archimedean β]
+    [SeminormedAddCommGroup E] {f : ι → β → E} {g : β → E} {p : β} (hp : 0 < p)
+    (hf : ∀ i, Periodic (f i) p) (hg : Periodic g p) {l : Filter ι} {c : ι → ℝ}
+    (hc : Tendsto c l (𝓝 0)) (h : ∀ᶠ i in l, ∀ t ∈ Icc 0 p, ‖f i t - g t‖ ≤ c i) :
+    TendstoUniformly f g l := by
+  refine Periodic.tendstoUniformly_of_tendstoUniformlyOn_Icc hf hg hp
+    (TauCeti.tendstoUniformlyOn_of_dist_le hc (h.mono fun _ hi t ht ↦ ?_))
+  rw [dist_eq_norm]
+  exact hi t ht
 
 end Function
 

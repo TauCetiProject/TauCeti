@@ -8,6 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace
 
+import TauCeti.Geometry.Manifold.GroupAction.InvariantExtension
+import TauCeti.Geometry.Manifold.Immersion.Basic
+
 /-!
 # Hamiltonian dynamics on the Marsden–Weinstein–Meyer reduced space
 
@@ -24,7 +27,10 @@ here are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
   map `f'` on `Z / G_c` with `f ∘ i = f' ∘ π`
   (`existsUnique_contMDiff_comp_coe_eq_comp_quotientMk`). Conversely, any map `f'` with
   `f ∘ i = f' ∘ π` is `C^m` when `f` is (`contMDiff_of_comp_coe_eq_comp_quotientMk`), so the
-  reduced function of a smooth function needs no separate smoothness hypothesis below.
+  reduced function of a smooth function needs no separate smoothness hypothesis below. For a
+  compact group `G`, a σ-compact `M` and a value `c` fixed by the coadjoint action, every `C^k` map
+  `f'` on `Z / G` arises in this way from a `G`-invariant `C^k` map `f` on `M`
+  (`exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk`).
 * For a `G`-invariant differentiable function `f`, every Hamiltonian vector field `X` of `f` is
   tangent to the level (**Noether's theorem**,
   `mem_range_mfderiv_coe_levelSubMulAction_of_smul_invariant`), and for a `C¹` function `f` with
@@ -137,6 +143,40 @@ theorem existsUnique_contMDiff_comp_coe_eq_comp_quotientMk (hm : m ≤ ∞) {f :
           MulAction.mem_orbit_iff.1 (MulAction.orbitRel_apply.1 (Quotient.exact hzz'.symm))
         exact (hfc k z).symm)
   exact ⟨f', ⟨hf', hcomp.symm⟩, fun f'' hf'' ↦ huniq f'' ⟨hf''.1, hf''.2.symm⟩⟩
+
+/-- **Every smooth function on the reduced space is a reduced function.** Let `G` be compact,
+let `M` be σ-compact, and let `c` be fixed by the coadjoint action of `G`, as is every value for
+a torus, so that `G_c = G` preserves the level `μ⁻¹(c)`. Then every `C^k` map `f'` on the reduced
+space `μ⁻¹(c) / G`, with values in a Banach space, is the reduced function of a `G`-invariant
+`C^k` map `f` on `M`: `f ∘ i = f' ∘ π`. -/
+theorem exists_contMDiff_smul_invariant_comp_coe_eq_comp_quotientMk [CompactSpace G] [T2Space G]
+    [SigmaCompactSpace M] (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g c = c)
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [CompleteSpace V] {k : ℕ∞}
+    {f' : MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+      (h.levelSubMulAction c) → V} :
+    letI := h.orbitRelQuotientChartedSpace c hreg hn d
+    ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace E₀ (Fin n → ℝ)) 𝓘(ℝ, V) k f' →
+      ∃ f : M → V, ContMDiff I' 𝓘(ℝ, V) k f ∧ (∀ (g : G) (x : M), f (g • x) = f x) ∧
+        f ∘ Subtype.val = f' ∘ Quotient.mk
+          (MulAction.orbitRel ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
+            (h.levelSubMulAction c)) := by
+  let := h.levelSubMulActionChartedSpace c hreg hn
+  let := h.orbitRelQuotientChartedSpace c hreg hn d
+  intro hf'
+  have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
+  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
+  have hk : (k : WithTop ℕ∞) ≤ ∞ := mod_cast le_top
+  -- Extend `f' ∘ π` invariantly from the level, which is a closed invariant submanifold.
+  refine ((h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).of_le hk
+    |>.exists_contMDiff_smul_invariant_comp_eq I ?_ (fun g z ↦ ?_)
+    (hf'.comp ((h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff.of_le hk))
+    fun g z z' hzz' ↦ ?_)
+  · rw [Subtype.range_coe_subtype, SetLike.setOfPred_mem_eq, coe_levelSubMulAction]
+    exact h.toIsMomentMap.isClosed_preimage_singleton c
+  · refine ⟨⟨g • (z : M), ?_⟩, rfl⟩
+    rw [mem_levelSubMulAction]
+    exact h.apply_smul_eq_of_mem_stabilizer (hc g) ((h.mem_levelSubMulAction).1 z.property)
+  · exact congrArg f' ((h.quotientMk_eq_quotientMk_iff_levelSubMulAction z' z).2 ⟨g, hzz'.symm⟩)
 
 end Descent
 

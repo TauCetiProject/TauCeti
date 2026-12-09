@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Distribution.TestFunction
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Topology.Algebra.Support
@@ -25,6 +26,8 @@ invariance of weak derivatives and distributional variation.
 * `TauCeti.translateTestFunction_apply`: evaluation of a translated test function.
 * `TauCeti.fderiv_translateTestFunction`: Fréchet derivatives commute with translation.
 * `TauCeti.lineDeriv_translateTestFunction`: directional derivatives commute with translation.
+* `TauCeti.gradient_translateTestFunction`, `TauCeti.fderiv_gradient_translateTestFunction`: the
+  gradient and its derivative, the Hessian, commute with translation.
 * `TauCeti.exists_testFunction_eq_intervalIntegral`: segment averages of a test function are test
   functions.
 * `TauCeti.reflectTranslateTestFunction`: the reflected translate `t ↦ ρ (y - t)` of a smooth
@@ -165,5 +168,28 @@ theorem lineDeriv_reflectTranslateTestFunction (ρ : E → F) (y : E)
       -fderiv ℝ ρ (y - t) v := by
   rw [((reflectTranslateTestFunction ρ y hρ hρc hy).contDiff.differentiable (by simp)
     t).lineDeriv_eq_fderiv, fderiv_reflectTranslateTestFunction, neg_apply]
+
+end TauCeti
+
+namespace TauCeti
+
+open Set TopologicalSpace
+open scoped Distributions Gradient
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+  {Omega V : Opens E} {h : E}
+
+/-- The gradient of a translated test function is the translated gradient. -/
+theorem gradient_translateTestFunction (hVO : MapsTo (· + h) V Omega) (phi : 𝓓(V, ℝ)) (y : E) :
+    ∇ (translateTestFunction hVO phi : E → ℝ) y = ∇ (phi : E → ℝ) (y - h) := by
+  simp only [gradient, fderiv_translateTestFunction]
+
+/-- The derivative of the gradient of a translated test function, its Hessian, is the translated
+derivative of the gradient. -/
+theorem fderiv_gradient_translateTestFunction (hVO : MapsTo (· + h) V Omega) (phi : 𝓓(V, ℝ))
+    (y : E) :
+    fderiv ℝ (∇ (translateTestFunction hVO phi : E → ℝ)) y =
+      fderiv ℝ (∇ (phi : E → ℝ)) (y - h) := by
+  rw [funext (gradient_translateTestFunction hVO phi), fderiv_comp_sub]
 
 end TauCeti

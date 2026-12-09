@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.CoefficientSystem.Hom
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Divisibility
+public import Mathlib.Data.Finsupp.Defs
 
 import Mathlib.Algebra.Field.Rat
 import Mathlib.Algebra.Order.Ring.NNRat
@@ -24,6 +25,9 @@ Mutation in direction `k` with respect to a `CoefficientSystem` mutates `B`, rev
 dilates and normalizes every other `H_j` by `(H_k).dilationFactor (b_{kj} / r_j)`. On normalized
 exchange data, state mutation is involutive and commutes with coefficient-system homomorphisms and
 index equivalences, with no finiteness assumption on `I` or `K`.
+
+Coefficient maps between different scalar rings commute with mutation and mutation words when they
+preserve normalization. This holds for every coefficient map between trivial coefficient systems.
 
 ## References
 
@@ -86,6 +90,15 @@ theorem dividedColumn_eq_zero_iff (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumn k i = 0 ↔ d.exchange.matrix i k = 0 := by
   rw [← mul_right_inj' (d.degree_ne_zero_int k), mul_dividedColumn, mul_zero]
 
+/-- The divided exchange column as a finitely supported lattice vector. -/
+noncomputable def dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    I →₀ ℤ :=
+  Finsupp.equivFunOnFinite.symm (d.dividedColumn k)
+
+@[simp]
+theorem dividedColumnVector_apply [Finite I] (d : ExchangeData 𝕂 row) (k : K) (i : I) :
+    d.dividedColumnVector k i = d.dividedColumn k i := (rfl)
+
 /-- All exchange polynomials of `d` have normalizer `1` with respect to `c`. -/
 def IsNormalized (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) : Prop :=
   ∀ k, c.normalizer (d.polynomial k) = 1
@@ -136,11 +149,18 @@ theorem valueAtOne_def (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row
       ∑ l ∈ Finset.range ((d.polynomial k).degree + 1), c.toScalar ((d.polynomial k).coeff l) :=
   (rfl)
 
+/-- For a scaled binomial exchange polynomial `a (1 + y T)`, the value at one is
+`φ(a) * (1 + φ(y))`. -/
+theorem valueAtOne_of_scale_binomial (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
+    {k : K} (y a : 𝕂ˣ) (hk : d.polynomial k = (ExchangePolynomial.binomial y).scale a) :
+    d.valueAtOne c k = c.toScalar (a : 𝕂) * (1 + c.toScalar (y : 𝕂)) := by
+  rw [valueAtOne_def, hk]
+  simp [Finset.sum_range_succ, mul_add]
+
 theorem valueAtOne_of_binomial (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K}
     (y : 𝕂ˣ) (hk : d.polynomial k = ExchangePolynomial.binomial y) :
     d.valueAtOne c k = 1 + c.toScalar (y : 𝕂) := by
-  rw [valueAtOne_def, hk]
-  simp [Finset.sum_range_succ]
+  simpa using d.valueAtOne_of_scale_binomial c y 1 (by simpa using hk)
 
 theorem valueAtOne_of_binary (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K}
     (hk : d.polynomial k = ExchangePolynomial.binary) : d.valueAtOne c k = 2 := by
@@ -451,15 +471,38 @@ theorem valueAtOne_map {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem �
     (d.map f.toMonoidWithZeroHom).valueAtOne c' k = d.valueAtOne c k :=
   d.valueAtOne_map_of_toScalar_comp f.toScalar_comp k
 
+/-- A coefficient map commuting with normalization intertwines state mutation, even when
+the two coefficient systems take their scalars in different rings. -/
+theorem map_mutation_of_normalize [DecidableEq I] [DecidableEq K]
+    {S : Type*} [CommSemiring S] {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' S}
+    (f : 𝕂 →*₀ 𝕂') (hf : ∀ H, (c.normalize H).map f = c'.normalize (H.map f))
+    (d : ExchangeData 𝕂 row) (k : K) :
+    (d.mutation c k).map f = (d.map f).mutation c' k := by
+  ext : 1
+  · simp only [map_exchange, mutation_exchange]
+  funext j
+  obtain rfl | hj := eq_or_ne j k
+  · simp [mutatedPolynomial_self]
+  · simp [mutatedPolynomial_of_ne _ _ hj, hf]
+
 /-- Homomorphisms of coefficient systems commute with state mutation. -/
 @[simp]
 theorem map_mutation [DecidableEq I] [DecidableEq K]
     {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' R}
     (f : c.Hom c') (d : ExchangeData 𝕂 row) (k : K) :
     (d.mutation c k).map f.toMonoidWithZeroHom =
-      (d.map f.toMonoidWithZeroHom).mutation c' k := by
-  ext : 1; · rfl
-  funext j; by_cases hj : j = k <;> simp [mutatedPolynomial, hj]
+      (d.map f.toMonoidWithZeroHom).mutation c' k :=
+  map_mutation_of_normalize _ f.map_normalize d k
+
+/-- A coefficient map commuting with normalization intertwines every mutation word,
+including between coefficient systems over different scalar rings. -/
+theorem map_mutationWord_of_normalize [DecidableEq I] [DecidableEq K]
+    {S : Type*} [CommSemiring S] {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' S}
+    (f : 𝕂 →*₀ 𝕂') (hf : ∀ H, (c.normalize H).map f = c'.normalize (H.map f))
+    (d : ExchangeData 𝕂 row) (w : List K) :
+    (d.mutationWord c w).map f = (d.map f).mutationWord c' w :=
+  (List.foldl_hom (fun s : ExchangeData 𝕂 row ↦ s.map f)
+    (fun s k ↦ (map_mutation_of_normalize f hf s k).symm)).symm
 
 @[simp]
 theorem map_mutationWord [DecidableEq I] [DecidableEq K]
@@ -467,8 +510,24 @@ theorem map_mutationWord [DecidableEq I] [DecidableEq K]
     (f : c.Hom c') (d : ExchangeData 𝕂 row) (w : List K) :
     (d.mutationWord c w).map f.toMonoidWithZeroHom =
       (d.map f.toMonoidWithZeroHom).mutationWord c' w :=
-  (List.foldl_hom (fun s : ExchangeData 𝕂 row ↦ s.map f.toMonoidWithZeroHom)
-    (fun s k ↦ (s.map_mutation f k).symm)).symm
+  map_mutationWord_of_normalize _ f.map_normalize d w
+
+/-- Mutation in the trivial coefficient system commutes with applying a multiplicative
+coefficient map. -/
+@[simp]
+theorem map_mutation_trivial [DecidableEq I] [DecidableEq K] {S : Type*} [CommSemiring S]
+    (d : ExchangeData R row) (f : R →*₀ S) (k : K) :
+    (d.mutation (CoefficientSystem.trivial R) k).map f =
+      (d.map f).mutation (CoefficientSystem.trivial S) k :=
+  map_mutation_of_normalize f (fun _ ↦ by simp only [CoefficientSystem.trivial_normalize]) d k
+
+/-- A coefficient map intertwines every mutation word in the trivial coefficient system. -/
+@[simp]
+theorem map_mutationWord_trivial [DecidableEq I] [DecidableEq K] {S : Type*} [CommSemiring S]
+    (d : ExchangeData R row) (f : R →*₀ S) (w : List K) :
+    (d.mutationWord (CoefficientSystem.trivial R) w).map f =
+      (d.map f).mutationWord (CoefficientSystem.trivial S) w :=
+  map_mutationWord_of_normalize f (fun _ ↦ by simp only [CoefficientSystem.trivial_normalize]) d w
 
 end Map
 
@@ -582,6 +641,93 @@ theorem reindex_mutationWord [DecidableEq I] [DecidableEq I'] [DecidableEq K] [D
   exact (List.foldl_hom (reindex eI eK h) fun s k ↦ s.mutation_reindex eI eK h c k).symm
 
 end Reindex
+
+/-! ### Row restriction -/
+
+section RestrictRows
+
+variable {𝕂 : Type*} [CommMonoidWithZero 𝕂] {R : Type*} [CommSemiring R]
+  {I I' K : Type*} {row : K ↪ I}
+
+variable (e : I ↪ I') in
+/-- Restrict the rows of an exchange datum along an embedding containing all mutable rows.
+The coefficients and column labels are unchanged. -/
+def restrictRows (d : ExchangeData 𝕂 (row.trans e)) : ExchangeData 𝕂 row where
+  exchange := d.exchange.submatrix e id (by intro k; simp)
+  polynomial := d.polynomial
+  degree_dvd i k := by
+    simpa only [ExchangeMatrix.submatrix_matrix, Matrix.submatrix_apply, id_eq] using
+      d.degree_dvd (e i) k
+
+/-- Row restriction takes the corresponding submatrix. -/
+@[simp]
+theorem restrictRows_exchange (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) :
+    (d.restrictRows e).exchange = d.exchange.submatrix e id (by intro k; simp) :=
+  (rfl)
+
+/-- Row restriction leaves the exchange polynomials unchanged. -/
+@[simp]
+theorem restrictRows_polynomial (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) :
+    (d.restrictRows e).polynomial = d.polynomial :=
+  (rfl)
+
+/-- Restricting along the identity embedding leaves the exchange data unchanged. -/
+@[simp]
+theorem restrictRows_refl (d : ExchangeData 𝕂 row) :
+    d.restrictRows (Function.Embedding.refl I) = d := by
+  ext : 1
+  · rw [restrictRows_exchange (row := row) (Function.Embedding.refl I) d]
+    exact ExchangeMatrix.submatrix_id _ _
+  · exact restrictRows_polynomial (row := row) (Function.Embedding.refl I) d
+
+/-- Restricting rows twice agrees with restricting along the composite embedding. -/
+@[simp]
+theorem restrictRows_restrictRows {I'' : Type*} (e : I ↪ I') (f : I' ↪ I'')
+    (d : ExchangeData 𝕂 ((row.trans e).trans f)) :
+    (d.restrictRows f).restrictRows e = d.restrictRows (e.trans f) := by
+  ext : 1
+  · rw [restrictRows_exchange, restrictRows_exchange, ExchangeMatrix.submatrix_submatrix,
+      restrictRows_exchange (row := row) (e.trans f) d]
+    simp only [Function.Embedding.coe_trans, Function.comp_id]
+    rfl
+  · rw [restrictRows_polynomial, restrictRows_polynomial,
+      restrictRows_polynomial (row := row) (e.trans f) d]
+
+/-- Dividing columns commutes with row restriction. -/
+@[simp]
+theorem restrictRows_dividedColumn (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e))
+    (k : K) (i : I) : (d.restrictRows e).dividedColumn k i = d.dividedColumn k (e i) := by
+  simp [dividedColumn_def, ExchangeMatrix.submatrix_matrix]
+
+section Mutation
+
+variable [DecidableEq I] [DecidableEq I'] [DecidableEq K] {c : CoefficientSystem 𝕂 R}
+
+/-- Restricting rows which retain every mutable row commutes with polynomial mutation. -/
+@[simp]
+theorem restrictRows_mutation (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e)) (k : K) :
+    (d.mutation c k).restrictRows e = (d.restrictRows e).mutation c k := by
+  ext : 1
+  · simpa only [restrictRows_exchange, mutation_exchange, id_eq] using
+      d.exchange.submatrix_mutation (g := id) e.injective (by intro k; simp) k
+  · funext j
+    obtain rfl | hj := eq_or_ne j k
+    · simp
+    · simp [mutatedPolynomial_of_ne _ _ hj]
+
+/-- Restricting rows which retain every mutable row commutes with polynomial mutation along
+any word. -/
+@[simp]
+theorem restrictRows_mutationWord (e : I ↪ I') (d : ExchangeData 𝕂 (row.trans e))
+    (w : List K) :
+    (d.mutationWord c w).restrictRows e = (d.restrictRows e).mutationWord c w := by
+  induction w generalizing d with
+  | nil => simp
+  | cons k w ih => simp only [mutationWord_cons, ih, restrictRows_mutation]
+
+end Mutation
+
+end RestrictRows
 
 /-! ### Checks -/
 
