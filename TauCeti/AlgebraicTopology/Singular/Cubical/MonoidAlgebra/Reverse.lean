@@ -51,12 +51,19 @@ with its graded opposite.
   `C^□_*(G; R) → C^□_*(G'; R)ᵒᵖ` induced by a continuous anti-homomorphism `φ`.
 * `TauCeti.cubicalChainOpReverseDGAlgHom R φ`: the morphism of DG algebras
   `C^□_*(G; R)ᵒᵖ → C^□_*(G'; R)` induced by `φ`.
+* `TauCeti.cubicalChainSumReverse X R`: the signed reversal of the coordinates on the direct sum
+  `⨁ n, C^□_n(X; R)` of the chains of a space.
 
 ## Main results
 
 * `TauCeti.NormalizedCubicalChain.map_reverse_mul`: the pushed-forward signed reversal reverses
   the Pontryagin product with the Koszul sign.
+* `TauCeti.cubicalChainDifferential_cubicalChainSumReverse`,
+  `TauCeti.cubicalChainSumMap_cubicalChainSumReverse`: the signed reversal of the direct sum is a
+  chain map, natural in the space.
 * `TauCeti.cubicalChainReverseDGAlgHom_lof`: the morphism on a chain of dimension `n`.
+* `TauCeti.unop_cubicalChainReverseDGAlgHom`: read out of the graded opposite, it is the
+  push-forward along `φ` of the signed reversal.
 * `TauCeti.cubicalChainReverseDGAlgHom_cubicalChainPoint`: it sends `[g]` to `op [φ g]`.
 * `TauCeti.cubicalChainReverseDGAlgHom_cubicalChainDGAlgHom`: it is natural in continuous monoid
   homomorphisms intertwining the anti-homomorphisms.
@@ -110,6 +117,72 @@ theorem map_reverse_mul (φ : G →ₜ* G'ᵐᵒᵖ) {p q : ℕ} (a : Normalized
 end NormalizedCubicalChain
 
 open NormalizedCubicalChain
+
+/-! ### The signed reversal on the direct sum of chains -/
+
+section SumReverse
+
+/-- The **signed reversal** of the coordinates on the direct sum `⨁ n, C^□_n(X; R)`, dimension by
+dimension: a cube `c` of dimension `n` goes to `(-1) ^ (n choose 2) • reverse c`. -/
+def cubicalChainSumReverse (X : Type*) [TopologicalSpace X] (R : Type*) [CommRing R] :
+    normalizedCubicalChainAlgebra X R →ₗ[R] normalizedCubicalChainAlgebra X R :=
+  DirectSum.lmap fun n ↦ reverse X R n
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+
+/-- The signed reversal on a chain of dimension `n`. -/
+@[simp]
+theorem cubicalChainSumReverse_lof {n : ℕ} (c : NormalizedCubicalChain X R n) :
+    cubicalChainSumReverse X R (cubicalChainLof X R n c) =
+      cubicalChainLof X R n (reverse X R n c) :=
+  DirectSum.lmap_lof _ n c
+
+/-- **The signed reversal is an involution** on the direct sum. -/
+@[simp]
+theorem cubicalChainSumReverse_cubicalChainSumReverse (a : normalizedCubicalChainAlgebra X R) :
+    cubicalChainSumReverse X R (cubicalChainSumReverse X R a) = a := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of n c => rw [← DirectSum.lof_eq_of R, cubicalChainSumReverse_lof, cubicalChainSumReverse_lof,
+      reverse_reverse]
+  | add a b ha hb => rw [map_add, map_add, ha, hb]
+
+/-- The signed reversal preserves the cohomological degree. -/
+theorem cubicalChainSumReverse_mem {i : ℤ} {a : normalizedCubicalChainAlgebra X R}
+    (ha : a ∈ cubicalChainGrading X R i) :
+    cubicalChainSumReverse X R a ∈ cubicalChainGrading X R i := by
+  rcases (mem_cubicalChainGrading_iff X R).1 ha with rfl | ⟨n, c, hn, rfl⟩
+  · rw [map_zero]
+    exact zero_mem _
+  · exact (mem_cubicalChainGrading_iff X R).2
+      (Or.inr ⟨n, _, hn, (cubicalChainSumReverse_lof c).symm⟩)
+
+/-- **The signed reversal is natural** in the space. -/
+theorem cubicalChainSumMap_cubicalChainSumReverse (f : C(X, Y))
+    (a : normalizedCubicalChainAlgebra X R) :
+    cubicalChainSumMap R f (cubicalChainSumReverse X R a) =
+      cubicalChainSumReverse Y R (cubicalChainSumMap R f a) := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of n c => rw [← DirectSum.lof_eq_of R, cubicalChainSumReverse_lof, cubicalChainSumMap_lof,
+      cubicalChainSumMap_lof, cubicalChainSumReverse_lof, map_reverse]
+  | add a b ha hb => rw [map_add, map_add, ha, hb, map_add, map_add]
+
+/-- **The signed reversal is a chain map** on the direct sum. -/
+theorem cubicalChainDifferential_cubicalChainSumReverse (a : normalizedCubicalChainAlgebra X R) :
+    cubicalChainDifferential X R (cubicalChainSumReverse X R a) =
+      cubicalChainSumReverse X R (cubicalChainDifferential X R a) := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of n c =>
+    rw [← DirectSum.lof_eq_of R, cubicalChainSumReverse_lof]
+    cases n with
+    | zero => rw [cubicalChainDifferential_lof_zero, cubicalChainDifferential_lof_zero, map_zero]
+    | succ k => rw [cubicalChainDifferential_lof_succ, cubicalChainDifferential_lof_succ,
+        cubicalChainSumReverse_lof, boundary_reverse]
+  | add a b ha hb => simp only [map_add, ha, hb]
+
+end SumReverse
 
 section AlgHom
 
@@ -291,6 +364,18 @@ theorem cubicalChainReverseDGAlgHom_cubicalChainOpReverseDGAlgHom (φ : G →ₜ
   rw [← GradedOpposite.op_unop _ x, cubicalChainOpReverseDGAlgHom_op,
     ← GradedOpposite.op_unop _ (cubicalChainReverseDGAlgHom R φ _),
     unop_cubicalChainReverseDGAlgHom_unop_cubicalChainReverseDGAlgHom φ hφ]
+
+/-- The morphism `C^□_*(G; R) → C^□_*(G'; R)ᵒᵖ` induced by a continuous anti-homomorphism `φ`,
+read out of the graded opposite, is the push-forward along `φ` of the signed reversal. -/
+theorem unop_cubicalChainReverseDGAlgHom (φ : G →ₜ* G'ᵐᵒᵖ)
+    (a : normalizedCubicalChainAlgebra G R) :
+    GradedOpposite.unop (cubicalChainInternalGrading G' R) (cubicalChainReverseDGAlgHom R φ a) =
+      cubicalChainSumMap R φ.unopContinuousMap (cubicalChainSumReverse G R a) := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | of n c => rw [← DirectSum.lof_eq_of R, cubicalChainReverseDGAlgHom_lof, GradedOpposite.unop_op,
+      cubicalChainSumReverse_lof, cubicalChainSumMap_lof]
+  | add a b ha hb => rw [map_add, GradedOpposite.unop_add, ha, hb, map_add, map_add]
 
 end AlgHom
 
