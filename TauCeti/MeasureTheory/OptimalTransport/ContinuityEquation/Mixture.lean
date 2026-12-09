@@ -11,7 +11,7 @@ import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.Composition.MeasureComp
 import TauCeti.Analysis.Calculus.FDeriv.Integrable
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.MeasureTheory.Function.AEEqOfIntegral
+import TauCeti.MeasureTheory.Function.AEEqOfIntegral.Basic
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Integral.Measurable
 import TauCeti.Probability.Kernel.Finite
@@ -26,10 +26,12 @@ curves at time `t` is the measure `∫ μ z t dρ(z)`, that is `ρ.bind (μ · t
 the mixture is the mixture of the conditional fluxes: for almost every time `t` and every
 measurable set `s`,
 `∫ x in s, w t x ∂(mixture ρ μ t) = ∫ z, ∫ x in s, u z t x ∂(μ z t) ∂ρ`
-(`TauCeti.IsMarginalVelocity`). When every `μ z t` has a density `p_t(· | z)`, this says that
-`w t x = ∫ u z t x p_t(x | z) dρ(z) / ∫ p_t(x | z) dρ(z)` wherever the denominator is positive and
-finite: the marginal velocity is the average of the conditional velocities, weighted by the
-conditional densities. In generative modelling the
+(`TauCeti.IsMarginalVelocity`). When every `μ z t` has a density `p_t(· | z)` with respect to a
+common reference measure, this says that, for almost every `t`,
+`w t x = ∫ u z t x p_t(x | z) dρ(z) / ∫ p_t(x | z) dρ(z)` for almost every `x` (for the reference
+measure) at which the denominator is positive and finite: the marginal velocity is determined
+almost everywhere, as the average of the conditional velocities weighted by the conditional
+densities. In generative modelling the
 curves `μ z` are the conditional probability paths of flow matching and `w` is the velocity field
 that a network is trained to regress.
 
@@ -56,6 +58,11 @@ being a bounded function of the position, comes out of the conditional expectati
 * `TauCeti.IsMarginalVelocity.ae_eq`: conversely two marginal velocities agree in this sense.
 * `TauCeti.IsMarginalVelocity.lintegral_lintegral_eNorm_rpow_le`: the `p`-action of a marginal
   velocity is at most the expected `p`-action of the conditional velocities, for every `p ≥ 1`.
+* `TauCeti.IsMarginalVelocity.ae_integrable`,
+  `TauCeti.IsMarginalVelocity.ae_lintegral_eNorm_rpow_le` and
+  `TauCeti.IsMarginalVelocity.ae_integral_fderiv_eq`: at almost every time, a marginal velocity is
+  integrable against the mixture, its `p`-action is at most that of the conditional velocities,
+  and it may replace them in the integrand of the continuity equation.
 * `TauCeti.IsMarginalVelocity.isContinuityEquation_mixture`: **the mixture theorem**. If almost
   every curve `μ z` solves the continuity equation with its field `u z`, then the mixture solves
   the continuity equation with every marginal velocity.
@@ -88,6 +95,7 @@ noncomputable def mixture (ρ : Measure Z) (μ : Z → ℝ → Measure E) (t : �
 
 theorem mixture_def : mixture ρ μ t = ρ.bind fun z ↦ μ z t := (rfl)
 
+@[simp]
 theorem mixture_apply (hμ : AEMeasurable (fun z ↦ μ z t) ρ) {s : Set E} (hs : MeasurableSet s) :
     mixture ρ μ t s = ∫⁻ z, μ z t s ∂ρ :=
   Measure.bind_apply hs hμ
@@ -107,6 +115,7 @@ theorem measurable_mixture [SFinite ρ] (hμ : Measurable (uncurry μ)) :
   exact ((Measure.measurable_coe hs).comp hμ).lintegral_prod_left'
 
 /-- The mixture of the curves against a Dirac mass at `z` is the curve `μ z`. -/
+@[simp]
 theorem mixture_dirac (hμ : ∀ t, Measurable fun z ↦ μ z t) (z : Z) :
     mixture (Measure.dirac z) μ = μ z :=
   funext fun t ↦ Measure.dirac_bind (hμ t) z
@@ -154,19 +163,31 @@ theorem isMarginalVelocity_dirac [CompleteSpace E] [MeasurableSingletonClass Z]
   setIntegral_eq := .of_forall fun t s _ ↦ by rw [mixture_dirac hμ, integral_dirac]
 
 omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- The total masses of a jointly measurable family of curves are a measurable function of
+`(z, t)`. -/
+private lemma measurable_measure_univ (hμ : Measurable (uncurry μ)) :
+    Measurable fun q : Z × ℝ ↦ μ q.1 q.2 univ :=
+  (Measure.measurable_coe .univ).comp hμ
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- Under the integrability of the masses, `μ z t` is finite for `ρ ⊗ dt`-almost every `(z, t)`. -/
+private lemma ae_measure_univ_ne_top (hμ : Measurable (uncurry μ))
+    (hmass : ∫⁻ z, (∫⁻ t in Ioo a b, μ z t univ) ∂ρ < ∞) :
+    ∀ᵐ q ∂ρ.prod (volume.restrict (Ioo a b)), μ q.1 q.2 univ ≠ ∞ :=
+  (ae_lt_top (measurable_measure_univ hμ) ((lintegral_prod _
+    (measurable_measure_univ hμ).aemeasurable).trans_lt hmass).ne).mono fun _ h ↦ h.ne
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- Integrating a jointly measurable function of `(z, t, x)` against the curves gives an almost
 everywhere measurable function of `(z, t)`, under the integrability of the masses. -/
 private lemma aemeasurable_lintegral_slice (hμ : Measurable (uncurry μ))
     (hmass : ∫⁻ z, (∫⁻ t in Ioo a b, μ z t univ) ∂ρ < ∞) {g : Z × ℝ × E → ℝ≥0∞}
     (hg : Measurable g) :
     AEMeasurable (fun q : Z × ℝ ↦ ∫⁻ x, g (q.1, q.2, x) ∂μ q.1 q.2)
-      (ρ.prod (volume.restrict (Ioo a b))) := by
-  have hm : Measurable fun q : Z × ℝ ↦ μ q.1 q.2 univ := (Measure.measurable_coe .univ).comp hμ
-  refine Measurable.aemeasurable_lintegral_measure (μ := uncurry μ)
-    (f := fun q x ↦ g (q.1, q.2, x))
-    (hg.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd))) hμ ?_
-  refine (ae_lt_top hm ?_).mono fun _ h ↦ h.ne
-  exact ((lintegral_prod _ hm.aemeasurable).trans_lt hmass).ne
+      (ρ.prod (volume.restrict (Ioo a b))) :=
+  Measurable.aemeasurable_lintegral_measure (μ := uncurry μ) (f := fun q x ↦ g (q.1, q.2, x))
+    (hg.comp (measurable_fst.fst.prodMk (measurable_fst.snd.prodMk measurable_snd))) hμ
+    (ae_measure_univ_ne_top hμ hmass)
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [SFinite ρ]
 
@@ -177,10 +198,18 @@ identity defining a marginal velocity identifies the velocity, read at the posit
 conditional expectation of the conditional velocity given the position, for the measure
 `ρ ⊗ κ` on `Z × E`. -/
 
+/-- Conditional velocities with finite expected speed are integrable for `ρ ⊗ η`. -/
+private lemma integrable_uncurry_compProd (η : Kernel Z E) [IsSFiniteKernel η] {U : Z → E → E}
+    (hU : Measurable (uncurry U)) (hint : ∫⁻ z, ∫⁻ x, ‖U z x‖ₑ ∂η z ∂ρ < ∞) :
+    Integrable (uncurry U) (ρ ⊗ₘ η) :=
+  ⟨hU.aestronglyMeasurable, by
+    rw [hasFiniteIntegral_iff_eNorm, Measure.lintegral_compProd hU.eNorm]; exact hint⟩
+
 /-- At a fixed time `t`, for a kernel `η` with finite values: a field `w` with the fluxes of the
 conditional velocities `U` is, read at the position, the conditional expectation of `U` given the
 time and the position `(t, x)`, for the finite measure `ρ ⊗ η` on `Z × E`. The conditional
-expectation is written `v ∘ G` with `v` measurable. -/
+expectation is written `v ∘ G` with `v` measurable, and `v (t, ·)` is integrable against the
+mixture. -/
 private lemma exists_condExp_eq_comp (η : Kernel Z E) [IsSFiniteKernel η]
     [IsFiniteMeasure (ρ ⊗ₘ η)] {U : Z → E → E} (hU : Measurable (uncurry U))
     (hint : ∫⁻ z, ∫⁻ x, ‖U z x‖ₑ ∂η z ∂ρ < ∞) {w : E → E} (hw : Measurable w)
@@ -188,15 +217,15 @@ private lemma exists_condExp_eq_comp (η : Kernel Z E) [IsSFiniteKernel η]
     (t : ℝ) :
     ∃ v : ℝ × E → E, Measurable v ∧
       (ρ ⊗ₘ η)[uncurry U | MeasurableSpace.comap (fun q : Z × E ↦ (t, q.2)) inferInstance] =
-        v ∘ (fun q : Z × E ↦ (t, q.2)) ∧ w =ᵐ[ρ.bind η] fun x ↦ v (t, x) := by
+        v ∘ (fun q : Z × E ↦ (t, q.2)) ∧ Integrable (fun x ↦ v (t, x)) (ρ.bind η) ∧
+      w =ᵐ[ρ.bind η] fun x ↦ v (t, x) := by
   set Λ := ρ ⊗ₘ η
   have hν : ρ.bind η = Λ.map Prod.snd := (Measure.snd_compProd ρ η).symm
   have : IsFiniteMeasure (ρ.bind η) := by rw [hν]; infer_instance
   set G : Z × E → ℝ × E := fun q ↦ (t, q.2)
   have hG : Measurable G := measurable_const.prodMk measurable_snd
   have hm : MeasurableSpace.comap G inferInstance ≤ _ := hG.comap_le
-  have hWint : Integrable (uncurry U) Λ := ⟨hU.aestronglyMeasurable, by
-    rw [hasFiniteIntegral_iff_eNorm, Measure.lintegral_compProd hU.eNorm]; exact hint⟩
+  have hWint : Integrable (uncurry U) Λ := integrable_uncurry_compProd η hU hint
   obtain ⟨v, hv, hcv⟩ := (stronglyMeasurable_condExp (μ := Λ) (f := uncurry U)
     (m := MeasurableSpace.comap G inferInstance)).exists_eq_measurable_comp
   have hvt : Measurable fun x ↦ v (t, x) := hv.measurable.comp measurable_prodMk_left
@@ -204,7 +233,7 @@ private lemma exists_condExp_eq_comp (η : Kernel Z E) [IsSFiniteKernel η]
     rw [hν]
     exact (integrable_map_measure hvt.aestronglyMeasurable measurable_snd.aemeasurable).2
       (hcv ▸ integrable_condExp)
-  refine ⟨v, hv.measurable, hcv, ?_⟩
+  refine ⟨v, hv.measurable, hcv, hvint, ?_⟩
   -- `v (t, ·)` has the fluxes of `w`, so it is a version of `w`
   refine ae_eq_of_forall_setIntegral_eq_of_integrableOn_right hw.aestronglyMeasurable
     (fun s _ _ ↦ hvint.integrableOn) fun s hs _ ↦ ?_
@@ -242,14 +271,10 @@ private lemma slice_of_kernel (η : Kernel Z E) [∀ z, IsFiniteMeasure (η z)]
   have hν : ρ.bind η = Λ.map Prod.snd := (Measure.snd_compProd ρ η).symm
   set G : Z × E → ℝ × E := fun q ↦ (t, q.2)
   have hG : Measurable G := measurable_const.prodMk measurable_snd
-  have hWint : Integrable (uncurry U) Λ := ⟨hU.aestronglyMeasurable, by
-    rw [hasFiniteIntegral_iff_eNorm, Measure.lintegral_compProd hU.eNorm]; exact hint⟩
-  obtain ⟨v, hv, hcv, hae⟩ := exists_condExp_eq_comp η hU hint hw hset t
+  have hWint : Integrable (uncurry U) Λ := integrable_uncurry_compProd η hU hint
+  obtain ⟨v, hv, hcv, hvint, hae⟩ := exists_condExp_eq_comp η hU hint hw hset t
   have hvt : Measurable fun x ↦ v (t, x) := hv.comp measurable_prodMk_left
   have hcint : Integrable (v ∘ G) Λ := hcv ▸ integrable_condExp
-  have hvint : Integrable (fun x ↦ v (t, x)) (ρ.bind η) := by
-    rw [hν]
-    exact (integrable_map_measure hvt.aestronglyMeasurable measurable_snd.aemeasurable).2 hcint
   refine ⟨hvint.congr hae.symm, fun p hp ↦ ?_, fun φ hφ hφc ↦ ?_⟩
   -- Jensen's inequality for the conditional expectation
   · calc ∫⁻ x, ‖w x‖ₑ ^ p ∂ρ.bind η = ∫⁻ x, ‖v (t, x)‖ₑ ^ p ∂ρ.bind η :=
@@ -320,7 +345,7 @@ private lemma ae_lintegral_lt_top (hμ : Measurable (uncurry μ))
     (hint : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t) ∂ρ < ∞) :
     ∀ᵐ t ∂volume.restrict (Ioo a b),
       ∫⁻ z, μ z t univ ∂ρ < ∞ ∧ ∫⁻ z, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t ∂ρ < ∞ := by
-  have hm : Measurable fun q : Z × ℝ ↦ μ q.1 q.2 univ := (Measure.measurable_coe .univ).comp hμ
+  have hm := measurable_measure_univ hμ
   have hv := aemeasurable_lintegral_slice hμ hmass hu.eNorm
   rw [lintegral_lintegral_swap hm.aemeasurable] at hmass
   rw [lintegral_lintegral_swap hv] at hint
@@ -334,8 +359,7 @@ private lemma IsMarginalVelocity.ae_slice (hμ : Measurable (uncurry μ))
     (hmass : ∫⁻ z, (∫⁻ t in Ioo a b, μ z t univ) ∂ρ < ∞)
     (hint : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t) ∂ρ < ∞)
     (hw : IsMarginalVelocity ρ μ u w a b) :
-    ∀ᵐ t ∂volume.restrict (Ioo a b), IsFiniteMeasure (mixture ρ μ t) ∧
-      Integrable (w t) (mixture ρ μ t) ∧
+    ∀ᵐ t ∂volume.restrict (Ioo a b), Integrable (w t) (mixture ρ μ t) ∧
       (∀ p : ℝ, 1 ≤ p →
         ∫⁻ x, ‖w t x‖ₑ ^ p ∂mixture ρ μ t ≤ ∫⁻ z, ∫⁻ x, ‖u z t x‖ₑ ^ p ∂μ z t ∂ρ) ∧
       ∀ ⦃φ : ℝ × E → ℝ⦄, ContDiff ℝ 1 φ → HasCompactSupport φ →
@@ -343,11 +367,46 @@ private lemma IsMarginalVelocity.ae_slice (hμ : Measurable (uncurry μ))
           ∫ z, ∫ x, fderiv ℝ φ (t, x) (1, u z t x) ∂μ z t ∂ρ := by
   filter_upwards [ae_lintegral_lt_top hμ hu hmass hint, hw.setIntegral_eq] with t ⟨h₁, h₂⟩ hset
   have hμt : Measurable fun z ↦ μ z t := hμ.comp measurable_prodMk_right
-  refine ⟨⟨by rwa [mixture_apply hμt.aemeasurable .univ]⟩, ?_⟩
   simp only [mixture_def] at hset ⊢
   exact slice hμt h₁ (U := fun z x ↦ u z t x)
     (hu.comp (measurable_fst.prodMk (measurable_const.prodMk measurable_snd))) h₂
     (hw.measurable.comp measurable_prodMk_left) hset t
+
+/-- At almost every time `t ∈ (a, b)`, a marginal velocity `w t` is integrable against the mixture
+`mixture ρ μ t`, under the standing hypotheses. -/
+theorem IsMarginalVelocity.ae_integrable (hμ : Measurable (uncurry μ))
+    (hu : Measurable fun q : Z × ℝ × E ↦ u q.1 q.2.1 q.2.2)
+    (hmass : ∫⁻ z, (∫⁻ t in Ioo a b, μ z t univ) ∂ρ < ∞)
+    (hint : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t) ∂ρ < ∞)
+    (hw : IsMarginalVelocity ρ μ u w a b) :
+    ∀ᵐ t ∂volume.restrict (Ioo a b), Integrable (w t) (mixture ρ μ t) :=
+  (hw.ae_slice hμ hu hmass hint).mono fun _ h ↦ h.1
+
+/-- At almost every time `t ∈ (a, b)`, for every `p ≥ 1`, the `p`-action of a marginal velocity
+against the mixture is at most the `ρ`-average of the `p`-actions of the conditional velocities,
+under the standing hypotheses. This is Jensen's inequality for the conditional expectation. -/
+theorem IsMarginalVelocity.ae_lintegral_eNorm_rpow_le (hμ : Measurable (uncurry μ))
+    (hu : Measurable fun q : Z × ℝ × E ↦ u q.1 q.2.1 q.2.2)
+    (hmass : ∫⁻ z, (∫⁻ t in Ioo a b, μ z t univ) ∂ρ < ∞)
+    (hint : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t) ∂ρ < ∞)
+    (hw : IsMarginalVelocity ρ μ u w a b) :
+    ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ p : ℝ, 1 ≤ p →
+      ∫⁻ x, ‖w t x‖ₑ ^ p ∂mixture ρ μ t ≤ ∫⁻ z, ∫⁻ x, ‖u z t x‖ₑ ^ p ∂μ z t ∂ρ :=
+  (hw.ae_slice hμ hu hmass hint).mono fun _ h ↦ h.2.1
+
+/-- At almost every time `t ∈ (a, b)`, a marginal velocity may replace the conditional velocities
+in the space integrand of the continuity equation: for every `C¹` compactly supported test
+function `φ`, `∫ Dφ (t, x) (1, w t x) d(mixture ρ μ t) = ∫ ∫ Dφ (t, x) (1, u z t x) d(μ z t) dρ`,
+under the standing hypotheses. -/
+theorem IsMarginalVelocity.ae_integral_fderiv_eq (hμ : Measurable (uncurry μ))
+    (hu : Measurable fun q : Z × ℝ × E ↦ u q.1 q.2.1 q.2.2)
+    (hmass : ∫⁻ z, (∫⁻ t in Ioo a b, μ z t univ) ∂ρ < ∞)
+    (hint : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t) ∂ρ < ∞)
+    (hw : IsMarginalVelocity ρ μ u w a b) :
+    ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ ⦃φ : ℝ × E → ℝ⦄, ContDiff ℝ 1 φ → HasCompactSupport φ →
+      ∫ x, fderiv ℝ φ (t, x) (1, w t x) ∂mixture ρ μ t =
+        ∫ z, ∫ x, fderiv ℝ φ (t, x) (1, u z t x) ∂μ z t ∂ρ :=
+  (hw.ae_slice hμ hu hmass hint).mono fun _ h ↦ h.2.2
 
 /-- **Uniqueness of the marginal velocity.** Under the standing hypotheses, two marginal velocities
 of the same family agree `mixture ρ μ t`-almost everywhere, for almost every time `t ∈ (a, b)`. -/
@@ -357,8 +416,8 @@ theorem IsMarginalVelocity.ae_eq (hμ : Measurable (uncurry μ))
     (hint : ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ∂μ z t) ∂ρ < ∞)
     (hw : IsMarginalVelocity ρ μ u w a b) (hw' : IsMarginalVelocity ρ μ u w' a b) :
     ∀ᵐ t ∂volume.restrict (Ioo a b), w t =ᵐ[mixture ρ μ t] w' t := by
-  filter_upwards [hw.ae_slice hμ hu hmass hint, hw'.ae_slice hμ hu hmass hint, hw.setIntegral_eq,
-    hw'.setIntegral_eq] with t ⟨_, h, _⟩ ⟨_, h', _⟩ hs hs'
+  filter_upwards [hw.ae_integrable hμ hu hmass hint, hw'.ae_integrable hμ hu hmass hint,
+    hw.setIntegral_eq, hw'.setIntegral_eq] with t h h' hs hs'
   exact Integrable.ae_eq_of_forall_setIntegral_eq _ _ h h' fun s hs₀ _ ↦
     (hs s hs₀).trans (hs' s hs₀).symm
 
@@ -374,7 +433,7 @@ theorem IsMarginalVelocity.lintegral_lintegral_eNorm_rpow_le (hμ : Measurable (
       ∫⁻ z, (∫⁻ t in Ioo a b, ∫⁻ x, ‖u z t x‖ₑ ^ p ∂μ z t) ∂ρ := by
   rw [lintegral_lintegral_swap (aemeasurable_lintegral_slice hμ hmass (hu.eNorm.pow_const p))]
   refine lintegral_mono_ae ?_
-  filter_upwards [hw.ae_slice hμ hu hmass hint] with t ⟨_, _, h, _⟩
+  filter_upwards [hw.ae_lintegral_eNorm_rpow_le hμ hu hmass hint] with t h
   exact h p hp
 
 omit [SFinite ρ] in
@@ -390,12 +449,11 @@ private lemma integrable_integral_fderiv_slice (hμ : Measurable (uncurry μ))
   obtain ⟨C, hC⟩ :=
     (hφ.continuous_fderiv one_ne_zero).bounded_above_of_compact_support (hφc.fderiv ℝ)
   set P := ρ.prod (volume.restrict (Ioo a b))
-  have hm : Measurable fun q : Z × ℝ ↦ μ q.1 q.2 univ := (Measure.measurable_coe .univ).comp hμ
-  have hfin : ∀ᵐ q ∂P, uncurry μ q univ ≠ ∞ :=
-    (ae_lt_top hm ((lintegral_prod _ hm.aemeasurable).trans_lt hmass).ne).mono fun _ h ↦ h.ne
+  have hm := measurable_measure_univ hμ
   have hv := aemeasurable_lintegral_slice hμ hmass hu.eNorm
   refine ⟨StronglyMeasurable.aestronglyMeasurable_integral_measure (μ := uncurry μ)
-    (f := fun (q : Z × ℝ) (x : E) ↦ fderiv ℝ φ (q.2, x) (1, u q.1 q.2 x)) ?_ hμ hfin, ?_⟩
+    (f := fun (q : Z × ℝ) (x : E) ↦ fderiv ℝ φ (q.2, x) (1, u q.1 q.2 x)) ?_ hμ
+    (ae_measure_univ_ne_top hμ hmass), ?_⟩
   · exact ((measurable_fderiv_apply ℝ φ).comp
       ((measurable_fst.snd.prodMk measurable_snd).prodMk
         (measurable_const.prodMk (hu.comp (measurable_fst.fst.prodMk
@@ -425,7 +483,7 @@ theorem IsMarginalVelocity.isContinuityEquation_mixture (hμ : Measurable (uncur
   measurable := measurable_mixture hμ
   measurable_velocity := hw.measurable
   lintegral_measure_univ_lt_top := by
-    have hm : Measurable fun q : Z × ℝ ↦ μ q.1 q.2 univ := (Measure.measurable_coe .univ).comp hμ
+    have hm := measurable_measure_univ hμ
     have h (t : ℝ) : mixture ρ μ t univ = ∫⁻ z, μ z t univ ∂ρ :=
       mixture_apply (hμ.comp measurable_prodMk_right).aemeasurable .univ
     simp_rw [h]
@@ -441,7 +499,7 @@ theorem IsMarginalVelocity.isContinuityEquation_mixture (hμ : Measurable (uncur
     calc ∫ t in Ioo a b, ∫ x, fderiv ℝ φ (t, x) (1, w t x) ∂mixture ρ μ t
         = ∫ t in Ioo a b, ∫ z, ∫ x, fderiv ℝ φ (t, x) (1, u z t x) ∂μ z t ∂ρ := by
           refine integral_congr_ae ?_
-          filter_upwards [hw.ae_slice hμ hu hmass hint] with t ⟨_, _, _, h⟩
+          filter_upwards [hw.ae_integral_fderiv_eq hμ hu hmass hint] with t h
           exact h hφ1 hφc
       _ = ∫ z, (∫ t in Ioo a b, ∫ x, fderiv ℝ φ (t, x) (1, u z t x) ∂μ z t) ∂ρ :=
           (integral_integral_swap hFint).symm
