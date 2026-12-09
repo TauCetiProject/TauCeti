@@ -67,6 +67,8 @@ All declarations are in the `TauCeti.ParabolicC2HolderSpace` namespace.
   terminal-value problem solves the reversed Cauchy problem, and
   `timeReverseLIE_comp_euclideanTerminalDataCLE_symm` states this as an identity of continuous
   linear maps.
+* `norm_euclideanTerminalDataCLE_symm_eq_norm_euclideanInitialDataCLE_symm`: the backward solution
+  operator has the operator norm of the reversed forward one.
 * `exists_norm_euclideanTerminalDataCLE_symm_le` and
   `exists_norm_euclideanTerminalDataCLE_symm_sub_le`: the uniform bound on the backward solution
   operators and their Lipschitz dependence on the coefficients.
@@ -388,6 +390,71 @@ private theorem norm_prodMap_neg_compLipschitzL_slabTimeReverse_le :
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun d ↦ by
     simpa [Prod.norm_def] using max_le_max (HolderSpace.norm_compLipschitzL_apply_le _ d.1) le_rfl
 
+omit [DecidableEq ι] in
+/-- The data reversal `(f, g) ↦ (-f ∘ R, g)` of the reversed Cauchy problem is an involution,
+since `R ∘ R` is the identity. -/
+private theorem prodMap_neg_compLipschitzL_slabTimeReverse_comp_self :
+    ((-HolderSpace.compLipschitzL (α := α) (Y := ℝ) _ (slabTimeReverse (E := EuclideanSpace ℝ ι)
+      (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm).isometry.lipschitzWith).prodMap
+        (ContinuousLinearMap.id ℝ (CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ))).comp
+      ((-HolderSpace.compLipschitzL (α := α) (Y := ℝ) _ (slabTimeReverse (E := EuclideanSpace ℝ ι)
+        (T : ℝ) (sub_self (T : ℝ)).symm (sub_zero (T : ℝ)).symm).isometry.lipschitzWith).prodMap
+          (ContinuousLinearMap.id ℝ (CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ))) =
+      ContinuousLinearMap.id ℝ _ := by
+  refine ContinuousLinearMap.ext fun d ↦ Prod.ext (HolderSpace.ext fun p ↦ ?_) rfl
+  simp
+
+/-- **The terminal-value solution operator has the norm of the reversed Cauchy solution
+operator.** With `R (x, s) = (x, T - s)`, the solution operator of the terminal-value problem
+`P_back u = f`, `u(·, T) = g` on `ℝⁿ × [0, T]` has the same operator norm as the solution operator
+of the Cauchy problem `P_R v = f`, `v(·, 0) = g` for the forward operator `P_R` with the reversed
+coefficients `aⁱʲ ∘ R`, `bⁱ ∘ R`, `c ∘ R`. -/
+theorem norm_euclideanTerminalDataCLE_symm_eq_norm_euclideanInitialDataCLE_symm
+    (hα₀ : 0 < α) (hα₁ : α < 1) (hT : (0 : ℝ) < T)
+    (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (ha : ∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ) :
+    ‖(euclideanTerminalDataCLE hα₀ hα₁ hT a b c ha).symm.toContinuousLinearMap‖ =
+      ‖(euclideanInitialDataCLE hα₀ hα₁ hT
+        (fun i j ↦ HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+          (sub_zero (T : ℝ)).symm).isometry.lipschitzWith (a i j))
+        (fun i ↦ HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+          (sub_zero (T : ℝ)).symm).isometry.lipschitzWith (b i))
+        (HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+          (sub_zero (T : ℝ)).symm).isometry.lipschitzWith c)
+        (ha.imp fun _ h ↦ ⟨h.1,
+          mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ h.2⟩)).symm.toContinuousLinearMap‖ := by
+  set S := (euclideanInitialDataCLE hα₀ hα₁ hT
+    (fun i j ↦ HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith (a i j))
+    (fun i ↦ HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith (b i))
+    (HolderSpace.compLipschitzL _ (slabTimeReverse (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith c)
+    (ha.imp fun _ h ↦
+      ⟨h.1, mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ h.2⟩)).symm.toContinuousLinearMap
+  set D := (-HolderSpace.compLipschitzL (α := α) (Y := ℝ) _ (slabTimeReverse
+    (E := EuclideanSpace ℝ ι) (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).isometry.lipschitzWith).prodMap
+        (ContinuousLinearMap.id ℝ (CkHolderSpace 2 α (EuclideanSpace ℝ ι) ℝ))
+  -- Time reversal is an isometry, so the terminal solution operator has the norm of `S ∘ D`,
+  -- where `D` is the data reversal; as `D` is an involution of norm at most `1`, `S ∘ D` has the
+  -- norm of `S`.
+  rw [← (timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm
+      (sub_zero (T : ℝ)).symm).toLinearIsometry.norm_toContinuousLinearMap_comp,
+    timeReverseLIE_comp_euclideanTerminalDataCLE_symm]
+  refine le_antisymm ((ContinuousLinearMap.opNorm_comp_le S D).trans
+    (mul_le_of_le_one_right (norm_nonneg _) norm_prodMap_neg_compLipschitzL_slabTimeReverse_le))
+    ?_
+  calc ‖S‖ = ‖(S.comp D).comp D‖ := by
+        rw [ContinuousLinearMap.comp_assoc, prodMap_neg_compLipschitzL_slabTimeReverse_comp_self,
+          ContinuousLinearMap.comp_id]
+    _ ≤ ‖S.comp D‖ * ‖D‖ := ContinuousLinearMap.opNorm_comp_le _ _
+    _ ≤ ‖S.comp D‖ :=
+        mul_le_of_le_one_right (norm_nonneg _) norm_prodMap_neg_compLipschitzL_slabTimeReverse_le
+
 /-- **The Schauder estimate for the terminal-value problem.** For `0 < α < 1`, an ellipticity
 constant `λ > 0`, a bound `K` on the Hölder norms of the coefficients and a bound `T₀` on the
 horizon, the solution operators of the terminal-value problems on `ℝⁿ × [0, T]`, `T ≤ T₀`, are
@@ -410,15 +477,9 @@ theorem exists_norm_euclideanTerminalDataCLE_symm_le (hα₀ : 0 < α) (hα₁ :
     (slabTimeReverse (E := EuclideanSpace ℝ ι) (T : ℝ) (sub_self (T : ℝ)).symm
       (sub_zero (T : ℝ)).symm).isometry.lipschitzWith
   -- The Cauchy problem with the reversed coefficients satisfies the same bounds.
-  have h := hest T hT hTT₀ _ _ _
-    (mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ ha)
-    (fun i j ↦ (hR (a i j)).trans (hak i j)) (fun i ↦ (hR (b i)).trans (hbk i))
-    ((hR c).trans hck)
-  rw [← (timeReverseLIE (T : ℝ) (sub_self (T : ℝ)).symm
-      (sub_zero (T : ℝ)).symm).toLinearIsometry.norm_toContinuousLinearMap_comp,
-    timeReverseLIE_comp_euclideanTerminalDataCLE_symm]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans <| (mul_le_mul h
-    norm_prodMap_neg_compLipschitzL_slabTimeReverse_le (norm_nonneg _) hC).trans_eq (mul_one C)
+  rw [norm_euclideanTerminalDataCLE_symm_eq_norm_euclideanInitialDataCLE_symm]
+  exact hest T hT hTT₀ _ _ _ (mul_norm_sq_le_toQuadraticForm'_compLipschitzL _ ha)
+    (fun i j ↦ (hR (a i j)).trans (hak i j)) (fun i ↦ (hR (b i)).trans (hbk i)) ((hR c).trans hck)
 
 /-- **Lipschitz dependence of the terminal-value solution operator on the coefficients.** Under
 the bounds of `exists_norm_euclideanTerminalDataCLE_symm_le`, the solution operators of two
