@@ -123,7 +123,7 @@ private abbrev generatorPairing {P E' : Type} [TopologicalSpace P] [T2Space P] [
     (o : HomologicalOrientation P E' 2) (hP : finrank ℝ E' = 2)
     (h : P ≃ₜ TopCat.sphere.{0} 2) : ℤ :=
   ((TopCat.sphere.{0} 2).singularKronecker ℤ 2 (singularCohomologyTopCatSphereGenerator ℤ 1)).hom
-    ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
+    ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (𝟙_ (ModuleCat.{0} ℤ))).map
       (TopCat.ofHom h.toContinuousMap)).hom (o.intFundamentalClass hP))
 
 private theorem generatorPairing_mul_self {P E' : Type} [TopologicalSpace P] [T2Space P]
@@ -195,8 +195,6 @@ private theorem intersectionForm_factorClass_zero_one :
     (map_prodMap_intFundamentalClass_prod hE hF o₁ o₂ h₁.toContinuousMap h₂.toContinuousMap).trans
       (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 2 2 (2 + 2) rfl _ _)
   rw [intersectionForm_secondPoincareDualEquiv, TopCat.singularCupPairing_naturality, hX]
-  -- The coefficient modules `𝟙_ (ModuleCat ℤ)` and `ModuleCat.of ℤ ℤ` of the two evaluations agree
-  -- by definition.
   exact singularCupPairing_sphereSelfProd_basis_zero_one_singularHomologyCross ℤ 1 _ _
 
 include hF in
@@ -207,18 +205,10 @@ private theorem intersectionForm_factorClass_one_zero :
         ((prod hE o₁ o₂).secondPoincareDualEquiv (by rw [finrank_prod, hE, hF]) rfl
           (factorClass h₁ h₂ 0)) =
       generatorPairing o₁ hE h₁ * generatorPairing o₂ hF h₂ := by
-  -- `h₁ × h₂` carries `[M × N] = [M] × [N]` to `h₁_*[M] × h₂_*[N]`.
-  have hX : (((singularHomologyFunctor (ModuleCat.{0} ℤ) (2 + 2)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
-      (sphereProdHom h₁ h₂)).hom
-      ((prod hE o₁ o₂).intFundamentalClass (by rw [finrank_prod, hE, hF])) = _ :=
-    (map_prodMap_intFundamentalClass_prod hE hF o₁ o₂ h₁.toContinuousMap h₂.toContinuousMap).trans
-      (TopCat.singularHomologyCrossBilinear_apply ℤ _ _ 2 2 (2 + 2) rfl _ _)
-  rw [intersectionForm_secondPoincareDualEquiv, TopCat.singularCupPairing_naturality,
-    TopCat.singularCupPairing_gradedComm _ ℤ rfl rfl, hX,
-    show (-1 : ℤ) ^ (2 * 2) = 1 by norm_num, one_mul]
-  -- The coefficient modules `𝟙_ (ModuleCat ℤ)` and `ModuleCat.of ℤ ℤ` of the two evaluations agree
-  -- by definition.
-  exact singularCupPairing_sphereSelfProd_basis_zero_one_singularHomologyCross ℤ 1 _ _
+  -- The intersection form is symmetric for the `ℤ`-module structure `AddCommGroup.toIntModule`.
+  let := AddCommGroup.toIntModule (secondHomology (M × N))
+  exact (((prod hE o₁ o₂).isSymm_intersectionForm _ _).eq _ _).symm.trans
+    (intersectionForm_factorClass_zero_one o₁ o₂ hE hF h₁ h₂)
 
 omit [ChartedSpace (E × F) (M × N)] [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N] in
 /-- The Kronecker pairing of a factor class with the class of a map `f : P → M × N` from a closed
@@ -234,13 +224,14 @@ private theorem kronecker_factorClass_mapFundamentalClass {P E' : Type} [Topolog
         ((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (𝟙_ (ModuleCat.{0} ℤ))).map
           (TopCat.ofHom f ≫ sphereProdHom h₁ h₂)).hom (o.intFundamentalClass hP)) := by
   have hf : (uliftIntHomologyIso (TopCat.of (M × N)) 2).hom.hom (o.mapFundamentalClass hP f) =
-      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (𝟙_ (ModuleCat.{0} ℤ))).map
         (TopCat.ofHom f)).hom (o.intFundamentalClass hP) := by
     rw [uliftIntHomologyIso_hom]
+    -- `map_uliftIntIso_mapFundamentalClass` states this with coefficients `ModuleCat.of ℤ ℤ`, which
+    -- is the monoidal unit `𝟙_ (ModuleCat ℤ)` by definition.
     exact o.map_uliftIntIso_mapFundamentalClass hP f
   rw [hf, factorClass, TopCat.singularKronecker_naturality, Functor.map_comp]
-  -- The coefficient modules `𝟙_ (ModuleCat ℤ)` and `ModuleCat.of ℤ ℤ` agree by definition.
-  rfl
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
 
 include hF in
 /-- Every class `y` of `H₂(M × N; ℤ)` has coordinates `σ (a₁ · y)` and `σ (a₀ · y)` in the
@@ -305,11 +296,7 @@ private theorem mapFundamentalClass_prodMk_const_eq (q : N) :
   rw [intersectionForm_secondPoincareDualEquiv_left, intersectionForm_secondPoincareDualEquiv_left,
     kronecker_factorClass_mapFundamentalClass, kronecker_factorClass_mapFundamentalClass, h₀, h₁']
   simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, mul_zero, zero_smul, zero_add]
-  rw [mul_right_comm]
-  -- The remaining pairing is `generatorPairing o₁ hE h₁`, whose coefficient module
-  -- `ModuleCat.of ℤ ℤ` agrees with `𝟙_ (ModuleCat ℤ)` by definition.
-  exact congrArg (· • _) ((congrArg (· * generatorPairing o₂ hF h₂)
-    (generatorPairing_mul_self o₁ hE h₁)).trans (one_mul _))
+  rw [mul_right_comm, generatorPairing_mul_self, one_mul]
 
 /-- The class `B = [{p} × N]` is `t₁ a₀`, for `t₁ = ⟨θ, h₁_*[M]⟩`. -/
 private theorem mapFundamentalClass_const_prodMk_eq (p : M) :
@@ -343,11 +330,7 @@ private theorem mapFundamentalClass_const_prodMk_eq (p : M) :
   rw [intersectionForm_secondPoincareDualEquiv_left, intersectionForm_secondPoincareDualEquiv_left,
     kronecker_factorClass_mapFundamentalClass, kronecker_factorClass_mapFundamentalClass, h₀, h₁']
   simp only [ModuleCat.hom_zero, LinearMap.zero_apply, map_zero, mul_zero, zero_smul, add_zero]
-  rw [mul_assoc]
-  -- The remaining pairing is `generatorPairing o₂ hF h₂`, whose coefficient module
-  -- `ModuleCat.of ℤ ℤ` agrees with `𝟙_ (ModuleCat ℤ)` by definition.
-  exact congrArg (· • _) ((congrArg (generatorPairing o₁ hE h₁ * ·)
-    (generatorPairing_mul_self o₂ hF h₂)).trans (mul_one _))
+  rw [mul_assoc, generatorPairing_mul_self, mul_one]
 
 include h₁ h₂ in
 /-- **Distinct horizontal slices of a product of two spheres do not intersect homologically.**

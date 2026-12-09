@@ -209,10 +209,9 @@ theorem exists_isFundamentalClass_sphere {E : Type w} [NormedAddCommGroup E] [No
   ⟨_, (isFundamentalClass_singularHomologyTopCatSphereGenerator k d).map_homeomorph
     (Homeomorph.ulift.trans (sphereHomeomorphOfFinrankEq (by rw [finrank_euclideanSpace_fin, hd])))⟩
 
-
 namespace HomologicalOrientation
 
-open AlgebraicTopology
+open AlgebraicTopology MonoidalCategory
 
 variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
   [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [ChartedSpace E M] {d : ℕ}
@@ -223,14 +222,14 @@ compact oriented `(d + 1)`-manifold `M` and a homeomorphism `h` of `M` with the 
 `Sᵈ⁺¹`, the image `h_*[M]_ℤ` of the integral fundamental class is the standard generator `γ` of
 `H_{d+1}(Sᵈ⁺¹; ℤ)` or its negative. -/
 theorem map_intFundamentalClass_eq_or_eq_neg (h : M ≃ₜ TopCat.sphere.{0} (d + 1)) :
-    (((singularHomologyFunctor (ModuleCat.{0} ℤ) (d + 1)).obj (ModuleCat.of ℤ ℤ)).map
+    (((singularHomologyFunctor (ModuleCat.{0} ℤ) (d + 1)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
         (TopCat.ofHom h.toContinuousMap)).hom (o.intFundamentalClass hn) =
         singularHomologyTopCatSphereGenerator ℤ d ∨
-      (((singularHomologyFunctor (ModuleCat.{0} ℤ) (d + 1)).obj (ModuleCat.of ℤ ℤ)).map
+      (((singularHomologyFunctor (ModuleCat.{0} ℤ) (d + 1)).obj (𝟙_ (ModuleCat.{0} ℤ))).map
         (TopCat.ofHom h.toContinuousMap)).hom (o.intFundamentalClass hn) =
         -singularHomologyTopCatSphereGenerator ℤ d := by
   have : ConnectedSpace M := h.symm.surjective.connectedSpace h.symm.continuous
-  set H := (singularHomologyFunctor (ModuleCat.{0} ℤ) (d + 1)).obj (ModuleCat.of ℤ ℤ)
+  set H := (singularHomologyFunctor (ModuleCat.{0} ℤ) (d + 1)).obj (𝟙_ (ModuleCat.{0} ℤ))
   -- `(h⁻¹)_* γ` is a fundamental class of `M`, so it is `± [M]_ℤ`, and `h_* (h⁻¹)_* γ = γ`.
   have hγ : (H.map (TopCat.ofHom h.toContinuousMap)).hom
       ((H.map (TopCat.ofHom h.symm.toContinuousMap)).hom
@@ -241,8 +240,6 @@ theorem map_intFundamentalClass_eq_or_eq_neg (h : M ≃ₜ TopCat.sphere.{0} (d 
   rcases (o.isFundamentalClass_iff_eq_intFundamentalClass_or_eq_neg hn _).1
       ((isFundamentalClass_singularHomologyTopCatSphereGenerator ℤ d).map_homeomorph h.symm) with
     h' | h'
-  -- The coefficient modules `𝟙_ (ModuleCat ℤ)` of `h'` and `ModuleCat.of ℤ ℤ` of `hγ` agree by
-  -- definition.
   · exact Or.inl (by rw [← h']; exact hγ)
   · exact Or.inr (by rw [← neg_neg (o.intFundamentalClass hn), ← h', map_neg]; exact congrArg _ hγ)
 
