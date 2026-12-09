@@ -16,16 +16,19 @@ public import TauCeti.Topology.PathSpace.Moore.Comparison.Between
 /-!
 # Brown's semi-free model of the chains on the based path space of a CW complex
 
-Let `B` be a space with a point `b`, and `C` a CW complex in `B` containing the path component of
-`b`, for instance all of `B` when `B` is a path-connected CW complex. The normalized cubical chains
+Let `B` be a space with a point `b`, and `C` a CW complex in `B`. The normalized cubical chains
 `C_*(P_b B; R)` on the Moore paths starting at `b` form a differential graded left module over the
 chain algebra `C_*(Ω_b B; R)` of the Moore loops at `b`, which act by concatenation in front
-(`TauCeti.pathFromChain_isDGLeftModule`). Brown's twisted tensor product models this module by a
-semi-free one with one free generator for each cell of `C`: there are a row-finite twisting cocycle
-`m` on the cells, the generator of an `n`-cell having index `n`, and a map `g` from its free module
-`K_m` to `C_*(P_b B; R)`, linear over `C_*(Ω_b B; R)`, which commutes with the differentials and is
-a quasi-isomorphism, that is a Brown model `TauCeti.BrownModel`
-(`TauCeti.exists_semifreeModel_pathFromChain`). `TauCeti.brownModel` is a choice of it.
+(`TauCeti.pathFromChain_isDGLeftModule`). Brown's twisted tensor product models the chains on the
+paths ending in `C` by a semi-free module with one free generator for each cell of `C`: there are a
+row-finite twisting cocycle `m` on the cells, the generator of an `n`-cell having index `n`, and a
+map `g` from its free module `K_m` to `C_*(P_b B; R)`, linear over `C_*(Ω_b B; R)`, which commutes
+with the differentials and is a quasi-isomorphism onto the chains on the paths ending in `C`
+(`TauCeti.exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage`). When `C`
+contains the path component of `b`, for instance when it is all of `B` and `B` is a path-connected
+CW complex, every path from `b` ends in `C`, and this is a Brown model `TauCeti.BrownModel` of
+`C_*(P_b B; R)` (`TauCeti.exists_semifreeModel_pathFromChain`). `TauCeti.brownModel` is a choice
+of it.
 
 The model is built along the filtration of `C_*(P_b B; R)` by the chains over the skeleta of `C`
 (`TauCeti.pathFromChainSkeleton`), one dimension of cells at a time. For this, choose a Moore path
@@ -57,8 +60,9 @@ with `D u = 0` and `g(u) = d w`, is a relative boundary `(D u', g(u') + d w')`. 
 (`TauCeti.exists_pathFromChainDifferential_eq_of_augmentation_eq_zero`); this is why Brown's model
 resolves `R` over `C_*(Ω_b B; R)`.
 
-The construction only needs the CW complex to contain the path component of `b`, where the paths
-from `b` stay. When `B` is not path connected, there are no paths from `b` to the cells of the
+The construction runs on any CW complex in `B` and models the chains on the paths from `b` ending
+in it; containing the path component of `b`, where the paths from `b` stay, is what makes these all
+of `C_*(P_b B; R)`. When `B` is not path connected, there are no paths from `b` to the cells of the
 other path components, and the model is built on the cells of the path component of `b`, a
 subcomplex (`Topology.CWComplex.pathComponentInSubcomplex`), as
 `TauCeti.pathComponentBrownModel`. With a basepoint chosen in each path component, these models
@@ -68,9 +72,11 @@ together have one generator for each cell of `B`
 The construction also runs relative to a base. For a relative CW complex `(C, D)`, the stage below
 the `0`-skeleton is the chains on the paths from `b` ending in `D`, and the chains of the cells of
 `C` are quasi-isomorphic to the successive quotients of the filtration as before. So a semi-free
-model of the chains over `D`, on base generators `P`, extends to a Brown model of `C_*(P_b B; R)` on
-`P` together with the cells of `C`, which keeps the rows and images of the base generators, and
-whose cells are attached along cycles involving the base generators and the lower cells
+model of the chains over `D`, on base generators `P`, extends to a semi-free model of the chains on
+the paths ending in `C` on `P` together with the cells of `C`, which keeps the rows and images of
+the base generators, and whose cells are attached along cycles involving the base generators and
+the lower cells (`TauCeti.exists_relSemifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage`).
+When `C` contains the path component of `b`, it is a Brown model of `C_*(P_b B; R)`
 (`TauCeti.exists_relSemifreeModel_pathFromChain`). This is the attaching step
 `TauCeti.exists_rowFiniteTwistingCocycle_sum_of_forall_exists` relative to the base model, in
 place of its case `TauCeti.exists_semifreeModel_of_filtration` with no base generators. The cell
@@ -89,6 +95,9 @@ chains and the quasi-isomorphisms of the quotients are stated for relative CW co
 * `TauCeti.exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage`: the semi-free
   model of the chains on the paths ending in a CW complex, on its cells.
 * `TauCeti.exists_semifreeModel_pathFromChain`: Brown's semi-free model of `C_*(P_b B; R)`.
+* `TauCeti.exists_relSemifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage`: the semi-free
+  model of the chains on the paths ending in a relative CW complex `(C, D)`, extending a semi-free
+  model of the chains on the paths ending in `D`.
 * `TauCeti.exists_relSemifreeModel_pathFromChain`: Brown's model relative to a base `D`, extending
   a semi-free model of the chains on the paths ending in `D`.
 * `TauCeti.brownModel_comparison_mem_pathFromChainSkeleton`,
@@ -241,6 +250,162 @@ private theorem exists_mapRange_eq_and_linearCombination_cellPathChain_add_diffe
 
 /-! ### Brown's model relative to a base -/
 
+/-- The stages `k - 1` of the skeletal filtration, for natural numbers `k`, together are the chains
+on the paths ending in the complex. -/
+private theorem mem_iSup_pathFromChainSkeleton_natCast_sub_one_iff
+    {w : cubicalChainModule (MoorePathFrom B b) H R} :
+    w ∈ ⨆ k : ℕ, pathFromChainSkeleton b C H R ((k : ℤ) - 1) ↔
+      w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) := by
+  rw [(monotone_pathFromChainSkeleton b C H R).iSup_comp_eq fun q ↦ ⟨q.toNat + 1, by lia⟩,
+    mem_iSup_pathFromChainSkeleton_iff]
+
+/-- **Brown's semi-free model of the chains over a relative CW complex, relative to a base.** Let
+`(C, D)` be a relative CW complex in `B`, and choose a Moore path `τ n j` from `b` to the centre of
+every `n`-cell `j` of `C`. The stage `-1` of the skeletal filtration consists of the chains on the
+paths from `b` ending in `D` (`TauCeti.mem_pathFromChainSkeleton_of_neg`). Suppose that these are
+modelled by a semi-free twisting cocycle `m₀` on base generators `P`, with images `g p` of the
+generators: `g` lands in the chains over `D`, commutes with the differentials, and is a
+quasi-isomorphism onto the chains over `D`, in the elementwise form of relative cycles and
+relative boundaries.
+
+Then there are a semi-free twisting cocycle `m` on the base generators together with the cells of
+`C`, the cell `⟨n, j⟩` having index `n`, and images `g' x` of the generators, such that
+`g' : K_m → C_*(P_b B; R)` commutes with the differentials and is a quasi-isomorphism onto the
+chains on the paths from `b` ending in `C`: relative cycles `(u, w)` with `w` supported on those
+paths are relative boundaries `(D u', g'(u') + d w')` with `w'` supported on them too. Moreover:
+
+* the rows and images of the base generators are those of `m₀` and `g`;
+* the image of the cell `⟨n, j⟩` is a chain over the `n`-skeleton, congruent to the chain of the
+  cell `TauCeti.cellPathChain τ n j` modulo the chains over the `(n - 1)`-skeleton;
+* the row of an `n`-cell only involves base generators and cells of dimension `< n`;
+* for every `k`, the restriction of `g'` to the base generators and the cells of dimension `< k`
+  is a quasi-isomorphism onto the chains over the `(k - 1)`-skeleton: relative cycles `(u, w)`
+  with `w` over the `(k - 1)`-skeleton are relative boundaries `(D u', g'(u') + d w')` with `u'`
+  on the same generators and `w'` over the same skeleton.
+
+When `C` contains the path component of `b`, every path from `b` ends in `C`, and this is a Brown
+model of `C_*(P_b B; R)` (`TauCeti.exists_relSemifreeModel_pathFromChain`). Otherwise it models
+the chains on the paths ending in `C`, as for a subcomplex of a larger complex. -/
+theorem exists_relSemifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage {P : Type*}
+    {indP : P → ℤ}
+    (m₀ : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R) (cubicalChainDifferential (MooreLoopSpace B b) R)
+      P indP)
+    (hm₀ : WellFounded fun y x ↦ y ∈ (m₀.m x).support)
+    {g : P → cubicalChainModule (MoorePathFrom B b) H R}
+    (hgD : ∀ p, g p ∈ pathFromChainSkeleton b C H R (-1))
+    (hgdeg : ∀ p, g p ∈ cubicalChainModuleGrading (MoorePathFrom B b) H R (-indP p))
+    (hg : ∀ p, linearCombination (loopChainAlgebra B b R) g (m₀.m p) =
+      cubicalChainModuleDifferential (MoorePathFrom B b) H R (g p))
+    (hK : ∀ (u : P →₀ loopChainAlgebra B b R) (w : cubicalChainModule (MoorePathFrom B b) H R),
+      rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+        (d := cubicalChainDifferential (MooreLoopSpace B b) R) m₀.m u = 0 →
+      linearCombination (loopChainAlgebra B b R) g u =
+        cubicalChainModuleDifferential (MoorePathFrom B b) H R w →
+      w ∈ pathFromChainSkeleton b C H R (-1) →
+      ∃ (u' : P →₀ loopChainAlgebra B b R) (w' : cubicalChainModule (MoorePathFrom B b) H R),
+        w' ∈ pathFromChainSkeleton b C H R (-1) ∧
+          rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+            (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+            (d := cubicalChainDifferential (MooreLoopSpace B b) R) m₀.m u' = u ∧
+          linearCombination (loopChainAlgebra B b R) g u' +
+            cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w) :
+    ∃ (m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+        (cubicalChainGrading (MooreLoopSpace B b) R)
+        (cubicalChainDifferential (MooreLoopSpace B b) R) (P ⊕ Σ n, cell C n)
+        (Sum.elim indP fun x ↦ (x.1 : ℤ)))
+      (g' : (P ⊕ Σ n, cell C n) → cubicalChainModule (MoorePathFrom B b) H R),
+      WellFounded (fun y x ↦ y ∈ (m.m x).support) ∧
+      (∀ x, g' x ∈ cubicalChainModuleGrading (MoorePathFrom B b) H R
+        (-Sum.elim indP (fun x ↦ (x.1 : ℤ)) x)) ∧
+      (∀ x, linearCombination (loopChainAlgebra B b R) g' (m.m x) =
+        cubicalChainModuleDifferential (MoorePathFrom B b) H R (g' x)) ∧
+      (∀ p, m.m (.inl p) = mapDomain Sum.inl (m₀.m p)) ∧
+      (∀ p, g' (.inl p) = g p) ∧
+      (∀ x, g' (.inr x) ∈ pathFromChainSkeleton b C H R x.1) ∧
+      (∀ x, g' (.inr x) - cellPathChain H R τ x.1 x.2 ∈
+        pathFromChainSkeleton b C H R ((x.1 : ℤ) - 1)) ∧
+      (∀ x y, .inr y ∈ (m.m (.inr x)).support → y.1 < x.1) ∧
+      (∀ (k : ℕ) (u : (P ⊕ Σ n, cell C n) →₀ loopChainAlgebra B b R)
+          (w : cubicalChainModule (MoorePathFrom B b) H R),
+        (∀ x, .inr x ∈ u.support → x.1 < k) →
+        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+          (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.m u = 0 →
+        linearCombination (loopChainAlgebra B b R) g' u =
+          cubicalChainModuleDifferential (MoorePathFrom B b) H R w →
+        w ∈ pathFromChainSkeleton b C H R ((k : ℤ) - 1) →
+        ∃ (u' : (P ⊕ Σ n, cell C n) →₀ loopChainAlgebra B b R)
+          (w' : cubicalChainModule (MoorePathFrom B b) H R),
+          (∀ x, .inr x ∈ u'.support → x.1 < k) ∧
+            w' ∈ pathFromChainSkeleton b C H R ((k : ℤ) - 1) ∧
+            rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+              (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+              (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.m u' = u ∧
+            linearCombination (loopChainAlgebra B b R) g' u' +
+              cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w) ∧
+      ∀ (u : (P ⊕ Σ n, cell C n) →₀ loopChainAlgebra B b R)
+          (w : cubicalChainModule (MoorePathFrom B b) H R),
+        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+          (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+          (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.m u = 0 →
+        linearCombination (loopChainAlgebra B b R) g' u =
+          cubicalChainModuleDifferential (MoorePathFrom B b) H R w →
+        w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) →
+        ∃ (u' : (P ⊕ Σ n, cell C n) →₀ loopChainAlgebra B b R)
+          (w' : cubicalChainModule (MoorePathFrom B b) H R),
+          w' ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) ∧
+            rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
+              (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
+              (d := cubicalChainDifferential (MooreLoopSpace B b) R) m.m u' = u ∧
+            linearCombination (loopChainAlgebra B b R) g' u' +
+              cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w := by
+  classical
+  -- The filtration: the stage `k` is the chains over the `(k - 1)`-skeleton, starting from the
+  -- chains over the base.
+  set F : ℕ → Submodule (loopChainAlgebra B b R) (cubicalChainModule (MoorePathFrom B b) H R) :=
+    fun k ↦ pathFromChainSkeleton b C H R ((k : ℤ) - 1) with hF
+  have hF₀ : F 0 = pathFromChainSkeleton b C H R (-1) := by
+    simp only [hF, Nat.cast_zero, zero_sub]
+  have hFsucc (k : ℕ) : F (k + 1) = pathFromChainSkeleton b C H R k := by
+    simp only [hF, Nat.cast_succ, add_sub_cancel_right]
+  have hFmono : Monotone F := fun k l hkl ↦
+    monotone_pathFromChainSkeleton b C H R (by simpa using hkl)
+  -- The cells of dimension `n` are quasi-isomorphic to the `n`-th quotient of the filtration.
+  have hQ (n : ℕ) := exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_of_equiv
+    (Equiv.sigmaSubtype n)
+    (d := cubicalChainDifferential (MooreLoopSpace B b) R)
+    (dM := cubicalChainModuleDifferential (MoorePathFrom B b) H R)
+    (c' := fun x : {x : Σ k, cell C k // x.1 = n} ↦ cellPathChain H R τ x.val.1 x.val.2)
+    (N := F n) (N' := F (n + 1)) (fun _ ↦ rfl) fun y w hy hw hyw ↦ by
+      rw [hFsucc] at hw ⊢
+      exact exists_mapRange_eq_and_linearCombination_cellPathChain_add_differential_sub_mem
+        τ n y w hy hw hyw
+  -- Attach the cells to the base model, one dimension at a time.
+  obtain ⟨m, c, hm, hlt, hcdeg, hcF, hcc₀, hc, hstage, hK'⟩ :=
+    exists_rowFiniteTwistingCocycle_sum_of_forall_exists
+      (ind := fun x : Σ n, cell C n ↦ (x.1 : ℤ)) (pathFromChain_isDGLeftModule B b H R) m₀
+      Sigma.fst hFmono (fun k ↦ isHomogeneous_pathFromChainSkeleton b C H R _)
+      (fun p ↦ hF₀ ▸ hgD p) hgdeg hg (fun u w hu huw hw ↦ hF₀ ▸ hK u w hu huw (hF₀ ▸ hw))
+      (c₀ := fun x ↦ cellPathChain H R τ x.1 x.2)
+      (fun x ↦ cellPathChain_mem_cubicalChainModuleGrading τ x.1 x.2)
+      (fun x ↦ hFsucc x.1 ▸ cellPathChain_mem_pathFromChainSkeleton τ x.1 x.2)
+      (fun x ↦ cubicalChainModuleDifferential_cellPathChain_mem_pathFromChainSkeleton τ x.1 x.2)
+      hQ
+  refine ⟨m, Sum.elim g c, wellFounded_mem_support_sum hm₀ Sigma.fst hm hlt, ?_, ?_, hm,
+    fun _ ↦ rfl, fun x ↦ hFsucc x.1 ▸ hcF x, hcc₀, hlt, hstage, fun u w hu huw hw ↦ ?_⟩
+  · rintro (p | x)
+    exacts [hgdeg p, hcdeg x]
+  · rintro (p | x)
+    · rw [hm, linearCombination_mapDomain, Sum.elim_comp_inl]
+      exact hg p
+    · exact hc x
+  -- A chain on the paths ending in `C` lies in some stage `F k`.
+  obtain ⟨u', w', hw', hu', huw'⟩ :=
+    hK' u w hu huw (mem_iSup_pathFromChainSkeleton_natCast_sub_one_iff.2 hw)
+  exact ⟨u', w', mem_iSup_pathFromChainSkeleton_natCast_sub_one_iff.1 hw', hu', huw'⟩
+
 /-- **Brown's semi-free model of the chains on the based path space, relative to a base.** Let
 `(C, D)` be a relative CW complex in `B` containing the path component of `b`, and choose a Moore
 path `τ n j` from `b` to the centre of every `n`-cell `j` of `C`. The stage `-1` of the skeletal
@@ -314,53 +479,15 @@ theorem exists_relSemifreeModel_pathFromChain (hC : pathComponent b ⊆ C) {P : 
               (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m u' = u ∧
             linearCombination (loopChainAlgebra B b R) M.comparison u' +
               cubicalChainModuleDifferential (MoorePathFrom B b) H R w' = w := by
-  classical
-  -- The filtration: the stage `k` is the chains over the `(k - 1)`-skeleton, starting from the
-  -- chains over the base.
-  set F : ℕ → Submodule (loopChainAlgebra B b R) (cubicalChainModule (MoorePathFrom B b) H R) :=
-    fun k ↦ pathFromChainSkeleton b C H R ((k : ℤ) - 1) with hF
-  have hF₀ : F 0 = pathFromChainSkeleton b C H R (-1) := by
-    simp only [hF, Nat.cast_zero, zero_sub]
-  have hFsucc (k : ℕ) : F (k + 1) = pathFromChainSkeleton b C H R k := by
-    simp only [hF, Nat.cast_succ, add_sub_cancel_right]
-  have hFmono : Monotone F := fun k l hkl ↦
-    monotone_pathFromChainSkeleton b C H R (by simpa using hkl)
-  -- The cells of dimension `n` are quasi-isomorphic to the `n`-th quotient of the filtration.
-  have hQ (n : ℕ) := exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_of_equiv
-    (Equiv.sigmaSubtype n)
-    (d := cubicalChainDifferential (MooreLoopSpace B b) R)
-    (dM := cubicalChainModuleDifferential (MoorePathFrom B b) H R)
-    (c' := fun x : {x : Σ k, cell C k // x.1 = n} ↦ cellPathChain H R τ x.val.1 x.val.2)
-    (N := F n) (N' := F (n + 1)) (fun _ ↦ rfl) fun y w hy hw hyw ↦ by
-      rw [hFsucc] at hw ⊢
-      exact exists_mapRange_eq_and_linearCombination_cellPathChain_add_differential_sub_mem
-        τ n y w hy hw hyw
-  -- Attach the cells to the base model, one dimension at a time.
-  obtain ⟨m, c, hm, hlt, hcdeg, hcF, hcc₀, hc, hstage, hK'⟩ :=
-    exists_rowFiniteTwistingCocycle_sum_of_forall_exists
-      (ind := fun x : Σ n, cell C n ↦ (x.1 : ℤ)) (pathFromChain_isDGLeftModule B b H R) m₀
-      Sigma.fst hFmono (fun k ↦ isHomogeneous_pathFromChainSkeleton b C H R _)
-      (fun p ↦ hF₀ ▸ hgD p) hgdeg hg (fun u w hu huw hw ↦ hF₀ ▸ hK u w hu huw (hF₀ ▸ hw))
-      (c₀ := fun x ↦ cellPathChain H R τ x.1 x.2)
-      (fun x ↦ cellPathChain_mem_cubicalChainModuleGrading τ x.1 x.2)
-      (fun x ↦ hFsucc x.1 ▸ cellPathChain_mem_pathFromChainSkeleton τ x.1 x.2)
-      (fun x ↦ cubicalChainModuleDifferential_cellPathChain_mem_pathFromChainSkeleton τ x.1 x.2)
-      hQ
-  -- A chain on the based path space lies over a finite skeleton, so in some stage `F k`.
-  have hFex (w : cubicalChainModule (MoorePathFrom B b) H R) : w ∈ ⨆ k, F k := by
-    obtain ⟨n, hn⟩ := exists_mem_pathFromChainSkeleton b H R hC w
-    exact Submodule.mem_iSup_of_mem (n + 1) (hFsucc n ▸ hn)
-  refine ⟨⟨m, wellFounded_mem_support_sum hm₀ Sigma.fst hm hlt, Sum.elim g c, ?_, ?_,
-    fun u w hu huw ↦ ?_⟩, hm, fun _ ↦ rfl,
-    fun x ↦ hFsucc x.1 ▸ hcF x, hcc₀, hlt, hstage⟩
-  · rintro (p | x)
-    exacts [hgdeg p, hcdeg x]
-  · rintro (p | x)
-    · rw [hm, linearCombination_mapDomain, Sum.elim_comp_inl]
-      exact hg p
-    · exact hc x
-  · obtain ⟨u', w', -, hu', huw'⟩ := hK' u w hu huw (hFex w)
-    exact ⟨u', w', hu', huw'⟩
+  obtain ⟨m, g', hwf, hgdeg', hg', hm, hgg, hgF, hgc, hlt, hstage, hK'⟩ :=
+    exists_relSemifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage τ m₀ hm₀ hgD hgdeg hg
+      hK
+  refine ⟨⟨m, hwf, g', hgdeg', hg', fun u w hu huw ↦ ?_⟩, hm, hgg, hgF, hgc, hlt, hstage⟩
+  -- Every path from `b` ends in `C`, so every chain is supported on the paths ending in `C`.
+  obtain ⟨u', w', -, hu', huw'⟩ := hK' u w hu huw
+    (mem_iSup_pathFromChainSkeleton_iff.1 (iSup_pathFromChainSkeleton_eq_top b H R hC ▸
+      Submodule.mem_top))
+  exact ⟨u', w', hu', huw'⟩
 
 end Cell
 
@@ -439,14 +566,6 @@ theorem exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage :
     simp only [hF, Nat.cast_succ, add_sub_cancel_right]
   have hFmono : Monotone F := fun k l hkl ↦
     monotone_pathFromChainSkeleton b C H R (by simpa using hkl)
-  -- The stages together are the chains on the paths ending in `C`.
-  have hFC (w : cubicalChainModule (MoorePathFrom B b) H R) :
-      w ∈ ⨆ k, F k ↔ w ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint B b ⁻¹' C) := by
-    have h : ⨆ k, F k = ⨆ q, pathFromChainSkeleton b C H R q :=
-      le_antisymm (iSup_le fun k ↦ le_iSup (pathFromChainSkeleton b C H R) _) <| iSup_le fun q ↦
-        (monotone_pathFromChainSkeleton b C H R (by lia : q ≤ ((q.toNat + 1 : ℕ) : ℤ) - 1)).trans
-          (le_iSup F (q.toNat + 1))
-    rw [h, mem_iSup_pathFromChainSkeleton_iff]
   obtain ⟨m, g, hgdeg, hgF, hgc, hgm, hms, hwf, hK⟩ :=
     exists_semifreeModel_of_filtration (pathFromChain_isDGLeftModule B b H R) hFmono
       (fun k ↦ isHomogeneous_pathFromChainSkeleton b C H R _)
@@ -467,8 +586,9 @@ theorem exists_semifreeModel_cubicalChainModuleSupportedIn_endpoint_preimage :
   obtain ⟨u', w', hw', hu', huw'⟩ := exists_rowFiniteTwistedDifferential_eq_of_forall_mem_supported
     m.m Sigma.fst hFmono (fun k f w hf hDf hfw hw ↦ by
       obtain ⟨f', w', -, hw', hf', hfw'⟩ := hK k f w hf hDf hfw hw
-      exact ⟨f', w', hw', hf', hfw'⟩) hu huw ((hFC w).2 hw)
-  exact ⟨u', w', (hFC w').1 hw', hu', huw'⟩
+      exact ⟨f', w', hw', hf', hfw'⟩) hu huw
+    (mem_iSup_pathFromChainSkeleton_natCast_sub_one_iff.2 hw)
+  exact ⟨u', w', mem_iSup_pathFromChainSkeleton_natCast_sub_one_iff.1 hw', hu', huw'⟩
 
 /-- **Brown's semi-free model of the chains on the based path space of a CW complex.** Let `C` be
 a CW complex in `B` containing the path component of a point `b`, for instance all of `B` when `B`
