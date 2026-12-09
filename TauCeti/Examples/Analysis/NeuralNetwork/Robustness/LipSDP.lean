@@ -170,8 +170,9 @@ theorem posSemidef_lipSDPMatrix_logits :
   -- `W₂ᵀ W₂` is the Gram matrix of the row `(1, -1)`, so the LipSDP matrix is the per-pair one.
   rw [lipSDPMatrix_eq_of_transpose_mul_self_eq (W₂' := replicateRow Unit ![(1 : ℝ), -1])]
   · exact posSemidef_lipSDPMatrix
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
+  · rw [eta_fin_two !![(1 : ℝ), -1; 0, 0]ᵀ, mul_fin_two, transpose_replicateRow,
+      ← vecMulVec_eq Unit, eta_fin_two (vecMulVec _ _)]
+    simp [vecMulVec_apply]
 
 /-- **The logits are `√2`-Lipschitz.** The network `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with
 `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is `√2`-Lipschitz between Euclidean planes,
@@ -195,7 +196,7 @@ theorem sqrt_two_le_of_lipschitzWith_logits {K : ℝ≥0}
   simp only [one_mul] at h
   refine sqrt_two_le_of_lipschitzWith_gap ?_
   convert h using 2 with x
-  simp [mulVec, dotProduct, Fin.sum_univ_two]
+  simp
 
 /-- **The least Lipschitz constant of the logits.** The least `K` for which the network
 `f x = W₂ *ᵥ relu (W₁ *ᵥ x)` with `W₁ = [[1, 0], [1, 1]]` and `W₂ = [[1, -1], [0, 0]]` is
