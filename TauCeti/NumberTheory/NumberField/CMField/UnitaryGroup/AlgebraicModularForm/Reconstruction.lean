@@ -163,7 +163,7 @@ theorem _root_.ContRepresentation.adelicFunction_adelicReconstruction
   rw [π.adelicFunction_innerSL_apply hu, ← integral_coefficient_mul_eq π hu hvm hF g, hfix]
 
 /-- **Reconstruction gives an algebraic modular form.** If right convolution with the normalized
-diagonal coefficient of a unit vector `v` fixes `F`, and `F` is invariant under the rational
+diagonal coefficient of a nonzero vector `v` fixes `F`, and `F` is invariant under the rational
 points and the open level `K`, then the reconstruction of `F` is an algebraic modular form of
 level `K`. -/
 theorem exists_val_eq_adelicReconstruction (V : FramedHermitianSpace E s)
@@ -192,11 +192,10 @@ theorem exists_val_eq_adelicReconstruction (V : FramedHermitianSpace E s)
   have hφK (k : K) : (fun g ↦ φ (g * k)) = φ := by
     refine π.adelicFunction_innerSL_injective (hi := hi) hu hv (funext fun g ↦ ?_)
     rw [← adelicFunction_mul_ofFinite, hφ, hK k k.property]
-  refine ⟨⟨⟨φ, hcov⟩, (V.mem_algebraicModularFormsOfLevel_iff _).2
-    ⟨(V.mem_algebraicModularForms_iff _).2 ⟨K, fun k hk g ↦ congrFun (hφK ⟨k, hk⟩) g⟩,
-      fun k g ↦ by
-        simpa only [MonoidHom.one_apply, one_smul] using congrFun (hφK ⟨k, k.property⟩) g⟩⟩,
-    rfl⟩
+  refine ⟨⟨⟨φ, hcov⟩, ?_⟩, rfl⟩
+  rw [V.algebraicModularFormsOfLevel_one_of_isOpen π.toRepresentation K.isOpen',
+    mem_weightSpace_coind_comp_subtype_iff]
+  exact fun k g ↦ by simpa only [MonoidHom.one_apply, one_smul] using congrFun (hφK k) g
 
 /-- At compact infinity, a scalar function invariant under the rational points and an open
 finite level, and integrable on archimedean slices, comes from a unique algebraic modular form
