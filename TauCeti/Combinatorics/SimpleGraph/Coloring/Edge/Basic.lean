@@ -58,6 +58,44 @@ theorem ne_of_mem (c : G.EdgeColoring C) {e f : G.edgeSet} (hef : e ≠ f) {x : 
     (he : x ∈ (e : Sym2 V)) (hf : x ∈ (f : Sym2 V)) : c e ≠ c f :=
   c.valid (lineGraph_adj_iff_exists.2 ⟨hef, x, he, hf⟩)
 
+/-- In a proper edge-colouring, the edges at a vertex `v` receive pairwise distinct colours. -/
+theorem injective_neighborSet (c : G.EdgeColoring C) (v : V) :
+    Function.Injective fun w : G.neighborSet v ↦ c ⟨s(v, w), w.property⟩ := by
+  intro w₁ w₂ h
+  by_contra hne
+  exact c.ne_of_mem (fun heq ↦ hne (Subtype.ext (Sym2.congr_right.1 (congrArg Subtype.val heq))))
+    (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _) h
+
+/-- The spanning subgraph of the edges of colour `i` in an edge-colouring `c`. -/
+def colorClassSubgraph (c : G.EdgeColoring C) (i : C) : G.Subgraph where
+  verts := Set.univ
+  Adj u w := ∃ h : G.Adj u w, c ⟨s(u, w), h⟩ = i
+  adj_sub := fun ⟨h, _⟩ ↦ h
+  edge_vert := fun _ ↦ Set.mem_univ _
+  symm := ⟨fun u w ⟨h, hc⟩ ↦ ⟨h.symm, by
+    -- `s(w, u)` and `s(u, w)` are the same edge, but the membership proof in the subtype depends
+    -- on the pair, so `rw [Sym2.eq_swap]` cannot rewrite it; equate the two subtype elements.
+    rwa [show (⟨s(w, u), h.symm⟩ : G.edgeSet) = ⟨s(u, w), h⟩ from
+      Subtype.ext Sym2.eq_swap]⟩⟩
+
+@[simp]
+theorem colorClassSubgraph_verts (c : G.EdgeColoring C) (i : C) :
+    (c.colorClassSubgraph i).verts = Set.univ :=
+  (rfl)
+
+@[simp]
+theorem colorClassSubgraph_adj (c : G.EdgeColoring C) (i : C) {u w : V} :
+    (c.colorClassSubgraph i).Adj u w ↔ ∃ h : G.Adj u w, c ⟨s(u, w), h⟩ = i :=
+  (Iff.rfl)
+
+/-- An edge lies in the colour class of `i` exactly when it has colour `i`. -/
+@[simp]
+theorem mem_edgeSet_colorClassSubgraph (c : G.EdgeColoring C) (i : C) (e : G.edgeSet) :
+    (e : Sym2 V) ∈ (c.colorClassSubgraph i).edgeSet ↔ c e = i := by
+  obtain ⟨e, he⟩ := e
+  induction e using Sym2.ind with
+  | _ u w => exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨he, h⟩⟩
+
 /-- Pull a proper edge-colouring back along a copy of a graph. -/
 def ofCopy (f : Copy G G') (c : G'.EdgeColoring C) : G.EdgeColoring C :=
   c.comp f.lineGraph.toHom
