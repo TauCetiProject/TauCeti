@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Combinatorics.SimpleGraph.RootedForest
+public import TauCeti.InformationTheory.Coding.Equivalence
 public import TauCeti.LinearAlgebra.SumZeroLattice
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.MatrixTree
@@ -33,6 +34,7 @@ number of spanning trees of `G`. For a disconnected graph both sides are `0`.
 * `SimpleGraph.reducedLapMatrix`: the Laplacian with the row and the column of `q` deleted.
 * `SimpleGraph.criticalGroupEquivReduced`: the reduced-Laplacian presentation as a linear
   equivalence.
+* `SimpleGraph.Iso.criticalGroupEquiv`: isomorphic graphs have isomorphic critical groups.
 
 ## Main statements
 
@@ -152,5 +154,44 @@ theorem IsTree.subsingleton_criticalGroup (hG : G.IsTree) : Subsingleton G.criti
   have : Nonempty V := hG.connected.nonempty
   exact (Nat.card_eq_one_iff_unique.1
     (G.natCard_criticalGroup.trans hG.numSpanningTrees_eq_one)).1
+
+section Iso
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-- Relabelling the coordinates along a graph isomorphism carries the image of the Laplacian of
+`G` in `sumZeroLattice V` onto the image of the Laplacian of `H` in `sumZeroLattice W`. -/
+theorem Iso.map_permutationCodeEquiv_comap_range_lapMatrix (e : G ≃g H) :
+    ((LinearMap.range (G.lapMatrix ℤ).mulVecLin).comap (sumZeroLattice V).subtype).map
+        (permutationCodeEquiv e.toEquiv (map_funCongrLeft_sumZeroLattice e.toEquiv) :
+          sumZeroLattice V →ₗ[ℤ] sumZeroLattice W) =
+      (LinearMap.range (H.lapMatrix ℤ).mulVecLin).comap (sumZeroLattice W).subtype := by
+  rw [Submodule.map_equiv_eq_comap_symm]
+  ext z
+  simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply,
+    coe_permutationCodeEquiv_symm_apply, LinearMap.mem_range, mulVecLin_apply]
+  constructor
+  · rintro ⟨v, hv⟩
+    refine ⟨v ∘ e.symm, ?_⟩
+    rw [e.lapMatrix_mulVec_comp_symm, hv]
+    ext x
+    simp
+  · rintro ⟨u, hu⟩
+    refine ⟨u ∘ e, ?_⟩
+    have hu' : (u ∘ e) ∘ e.symm = u := funext fun x ↦ by simp
+    have h := e.lapMatrix_mulVec_comp_symm (u ∘ e)
+    rw [hu', hu] at h
+    ext x
+    simpa using (congrFun h (e x)).symm
+
+/-- **Isomorphic graphs have isomorphic critical groups**, by relabelling the coordinates along
+the isomorphism. -/
+noncomputable def Iso.criticalGroupEquiv (e : G ≃g H) :
+    G.criticalGroup ≃ₗ[ℤ] H.criticalGroup :=
+  Submodule.Quotient.equiv _ _
+    (permutationCodeEquiv e.toEquiv (map_funCongrLeft_sumZeroLattice e.toEquiv))
+    e.map_permutationCodeEquiv_comap_range_lapMatrix
+
+end Iso
 
 end SimpleGraph

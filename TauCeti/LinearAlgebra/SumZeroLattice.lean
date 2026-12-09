@@ -25,6 +25,8 @@ minus the sum of the others.
 ## Main statements
 
 * `TauCeti.mem_sumZeroLattice`: membership means coordinate sum `0`.
+* `TauCeti.map_funCongrLeft_sumZeroLattice`: a relabelling of the coordinates preserves the
+  lattice.
 * `TauCeti.sumZeroLattice_eq_singleParityCheckCode`: the lattice is the single-parity-check code
   over `ℤ`.
 
@@ -59,6 +61,15 @@ theorem sumZeroLattice_eq_singleParityCheckCode :
     sumZeroLattice V = singleParityCheckCode ℤ V := by
   ext z
   rw [mem_sumZeroLattice, mem_singleParityCheckCode]
+
+/-- Relabelling the coordinates along a bijection `e : V ≃ W` carries `sumZeroLattice V` onto
+`sumZeroLattice W`. -/
+theorem map_funCongrLeft_sumZeroLattice {W : Type*} [Fintype W] (e : V ≃ W) :
+    (sumZeroLattice V).map (LinearEquiv.funCongrLeft ℤ ℤ e.symm : (V → ℤ) →ₗ[ℤ] W → ℤ) =
+      sumZeroLattice W := by
+  rw [Submodule.map_equiv_eq_comap_symm]
+  ext z
+  simp [LinearEquiv.funCongrLeft_symm, LinearEquiv.funCongrLeft_apply, Equiv.sum_comp]
 
 variable [DecidableEq V]
 
