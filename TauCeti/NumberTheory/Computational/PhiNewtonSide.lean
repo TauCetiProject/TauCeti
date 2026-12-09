@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.NumberTheory.Computational.PhiExpansion
+import TauCeti.Algebra.Polynomial.Coeff.IntDiv
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
@@ -39,14 +40,15 @@ that `p` is prime or that `φ mod p` is irreducible.
 
 ## Main statements
 
-* `TauCeti.Computational.IsPhiNewtonSide.e_pos`, `TauCeti.Computational.IsPhiNewtonSide.mul_pos`,
+* `TauCeti.Computational.IsPhiNewtonSide.e_pos`,
+  `TauCeti.Computational.IsPhiNewtonSide.e_mul_d_pos`,
   `TauCeti.Computational.IsPhiNewtonSide.phiExpansion_left_ne_zero`: the slope denominator and
   the horizontal length are positive, and the left endpoint coefficient is not zero.
 * `TauCeti.Computational.not_isPhiNewtonSide_zero`: the zero polynomial has no side.
 * `TauCeti.Computational.IsPhiNewtonSide.ne_one`, `TauCeti.Computational.IsPhiNewtonSide.monic`:
   a side exists only for `p ≠ 1` and monic `φ`.
-* `TauCeti.Computational.IsPhiNewtonSide.dvd_coeff`: on a side, `p ^ (u - h * j)` divides every
-  coefficient of `phiExpansion φ f (s + e * j)`.
+* `TauCeti.Computational.IsPhiNewtonSide.pow_dvd_coeff`: on a side, `p ^ (u - h * j)` divides
+  every coefficient of `phiExpansion φ f (s + e * j)`.
 * `TauCeti.Computational.coeff_phiResidualPolynomial`,
   `TauCeti.Computational.natDegree_phiResidualPolynomial_le`: the coefficients of the residual
   polynomial, and its degree is at most `d`.
@@ -109,7 +111,7 @@ theorem coprime (hS : IsPhiNewtonSide p φ f s u e h d) : Nat.Coprime e h :=
   (isPhiNewtonSide_iff.1 hS).2.2.2.1
 
 /-- The right endpoint of a side has a nonnegative ordinate: `h * d ≤ u`. -/
-theorem mul_le (hS : IsPhiNewtonSide p φ f s u e h d) : h * d ≤ u :=
+theorem h_mul_d_le (hS : IsPhiNewtonSide p φ f s u e h d) : h * d ≤ u :=
   (isPhiNewtonSide_iff.1 hS).2.2.2.2.1
 
 /-- The left endpoint `(s, u)` of a side is a point of the polygon. -/
@@ -135,7 +137,7 @@ theorem le_and_le_of_mul_add_eq (hS : IsPhiNewtonSide p φ f s u e h d) {i v : �
   ((isPhiNewtonSide_iff.1 hS).2.2.2.2.2.2.2 i v hv).2 heq
 
 /-- A side has positive horizontal length `e * d`. -/
-theorem mul_pos (hS : IsPhiNewtonSide p φ f s u e h d) : 0 < e * d :=
+theorem e_mul_d_pos (hS : IsPhiNewtonSide p φ f s u e h d) : 0 < e * d :=
   Nat.mul_pos hS.e_pos hS.d_pos
 
 /-- The coefficient at the left endpoint of a side is not zero. -/
@@ -148,8 +150,9 @@ theorem phiExpansion_right_ne_zero (hS : IsPhiNewtonSide p φ f s u e h d) :
     phiExpansion φ f (s + e * d) ≠ 0 := fun h0 ↦ by
   simpa [h0] using hS.coefficientValuation_right
 
-/-- A side exists only for `p ≠ 1`: for `p = 1` every coefficient valuation of a nonzero
-polynomial is `0`, while the left endpoint has ordinate `u ≥ h * d > 0`. -/
+/-- A side exists only for `p ≠ 1`. This uses the junk value `padicValInt 1 c = 0`: for `p = 1`
+every coefficient valuation of a nonzero polynomial is `0`, while the left endpoint has ordinate
+`u ≥ h * d > 0`. -/
 theorem ne_one (hS : IsPhiNewtonSide p φ f s u e h d) : p ≠ 1 := by
   rintro rfl
   obtain ⟨i, hi⟩ : ∃ i, (phiExpansion φ f s).coeff i ≠ 0 := by
@@ -160,26 +163,26 @@ theorem ne_one (hS : IsPhiNewtonSide p φ f s u e h d) : p ≠ 1 := by
   rw [hS.coefficientValuation_left] at hle
   have hu : u = 0 := by simpa [padicValInt] using hle
   have := Nat.mul_pos hS.h_pos hS.d_pos
-  have := hS.mul_le
+  have := hS.h_mul_d_le
   omega
 
 /-- On a side, the coefficient of index `s + e * j` has valuation at least `u - h * j`, the
 ordinate of the line of the side at that index. -/
 theorem sub_le_coefficientValuation (hS : IsPhiNewtonSide p φ f s u e h d) (j : ℕ) :
     ((u - h * j : ℕ) : WithTop ℕ) ≤ coefficientValuation p (phiExpansion φ f (s + e * j)) := by
-  rcases eq_or_ne (coefficientValuation p (phiExpansion φ f (s + e * j))) ⊤ with htop | htop
-  · rw [htop]
-    exact le_top
-  obtain ⟨v, hv⟩ := WithTop.ne_top_iff_exists.1 htop
-  -- `WithTop.some v` and the cast `(v : WithTop ℕ)` agree by unfolding `Nat.cast`.
-  have hv' : coefficientValuation p (phiExpansion φ f (s + e * j)) = (v : WithTop ℕ) := hv.symm
-  have h1 := hS.le_of_coefficientValuation_eq hv'
-  have h2 : e * u ≤ e * (v + h * j) := by nlinarith
-  have h3 := Nat.le_of_mul_le_mul_left h2 hS.e_pos
-  rw [hv', Nat.cast_le]
-  omega
+  generalize hw : coefficientValuation p (phiExpansion φ f (s + e * j)) = w
+  induction w using WithTop.recTopCoe with
+  | top => exact le_top
+  | coe v =>
+    have h1 := hS.le_of_coefficientValuation_eq (hw.trans (Nat.cast_withTop v).symm)
+    have h2 : e * v + h * (s + e * j) = e * (v + h * j) + h * s := by ring
+    have h3 : e * u ≤ e * (v + h * j) := by omega
+    have h4 := Nat.le_of_mul_le_mul_left h3 hS.e_pos
+    rw [← Nat.cast_withTop, Nat.cast_le]
+    omega
 
-/-- A side exists only for monic `φ`. For `φ` not monic, `%ₘ φ` is the identity, so the
+/-- A side exists only for monic `φ`. This uses the junk values of `%ₘ` and `/ₘ` for a divisor
+that is not monic: `%ₘ` is the identity and `/ₘ` is `0`. So for `φ` not monic the
 coefficient of index `s + e * d` is the coefficient of index `s` divided by `φ ^ (e * d)`, and this
 division keeps the divisibility of all coefficients by `p ^ u`; so the right endpoint would have
 valuation at least `u > u - h * d`. -/
@@ -202,12 +205,12 @@ theorem monic (hS : IsPhiNewtonSide p φ f s u e h d) : φ.Monic := by
     exact dvd_mul_right _ _
   rw [hS.coefficientValuation_right, Nat.cast_le] at hr
   have := Nat.mul_pos hS.h_pos hS.d_pos
-  have := hS.mul_le
+  have := hS.h_mul_d_le
   omega
 
 /-- **The divisions are exact.** On a side, `p ^ (u - h * j)` divides every coefficient of
 `phiExpansion φ f (s + e * j)`. -/
-theorem dvd_coeff (hS : IsPhiNewtonSide p φ f s u e h d) (j n : ℕ) :
+theorem pow_dvd_coeff (hS : IsPhiNewtonSide p φ f s u e h d) (j n : ℕ) :
     (p : ℤ) ^ (u - h * j) ∣ (phiExpansion φ f (s + e * j)).coeff n :=
   (le_coefficientValuation_iff hS.ne_one).1 (hS.sub_le_coefficientValuation j) n
 
@@ -217,16 +220,6 @@ end IsPhiNewtonSide
 theorem not_isPhiNewtonSide_zero (p : ℕ) (φ : ℤ[X]) (s u e h d : ℕ) :
     ¬IsPhiNewtonSide p φ 0 s u e h d :=
   fun hS ↦ hS.phiExpansion_left_ne_zero (phiExpansion_zero_poly φ s)
-
-/-- The `n`-th coefficient of the coefficientwise quotient `∑ i, monomial i (a.coeff i / c)` of
-`a ∈ ℤ[X]` by `c` is `a.coeff n / c`. -/
-theorem coeff_sum_monomial_coeff_div (a : ℤ[X]) (c : ℤ) (n : ℕ) :
-    (∑ i ∈ a.support, monomial i (a.coeff i / c)).coeff n = a.coeff n / c := by
-  rw [finsetSum_coeff]
-  simp only [coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', mem_support_iff]
-  split_ifs with hn
-  · rfl
-  · rw [not_not.1 hn, Int.zero_ediv]
 
 /-- The residual coefficient of `a ∈ ℤ[X]` at the ordinate `N`: divide each coefficient of `a` by
 `p ^ N`, reduce modulo `p`, and take the class in `AdjoinRoot (φ mod p)`. -/
@@ -348,7 +341,7 @@ theorem coeff_zero_phiResidualPolynomial_ne_zero
     hS.coefficientValuation_left
 
 /-- The residual polynomial of a side has a nonzero coefficient at `Y ^ d`. -/
-theorem coeff_phiResidualPolynomial_d_ne_zero
+theorem coeff_phiResidualPolynomial_self_ne_zero
     (hS : IsPhiNewtonSide p φ f s u e h d) :
     (phiResidualPolynomial p φ f s u e h d).coeff d ≠ 0 := by
   rw [coeff_phiResidualPolynomial_of_le p φ f s u e h le_rfl]
@@ -359,7 +352,7 @@ theorem coeff_phiResidualPolynomial_d_ne_zero
 theorem natDegree_phiResidualPolynomial (hS : IsPhiNewtonSide p φ f s u e h d) :
     (phiResidualPolynomial p φ f s u e h d).natDegree = d :=
   le_antisymm (natDegree_phiResidualPolynomial_le p φ f s u e h d)
-    (le_natDegree_of_ne_zero (hS.coeff_phiResidualPolynomial_d_ne_zero))
+    (le_natDegree_of_ne_zero (hS.coeff_phiResidualPolynomial_self_ne_zero))
 
 /-- `Y` does not divide the residual polynomial of a side. -/
 theorem not_X_dvd_phiResidualPolynomial (hS : IsPhiNewtonSide p φ f s u e h d) :
