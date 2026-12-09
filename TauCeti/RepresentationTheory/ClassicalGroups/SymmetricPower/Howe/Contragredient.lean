@@ -43,7 +43,7 @@ theorem nonempty_equiv_rectangularHomogeneousMatrixRepInvLeft_unitary (m n d : �
           Unitary.toUnits) ((weylRepOfShape ℂ n (YoungDiagram.ofPartition μ.val)).comp
           Unitary.toUnits))) := by
   obtain ⟨e⟩ := nonempty_equiv_rectangularHomogeneousMatrixRep_unitary m n d
-  let α := (unitaryGroup.inverseTranspose (n := Fin m) (R := ℂ)).toMonoidHom.prodMap
+  let α := (UnitaryGroup.inverseTranspose (n := Fin m) (R := ℂ)).toMonoidHom.prodMap
     (MonoidHom.id (unitaryGroup (Fin n) ℂ))
   have he := e.res α
   have hleft : ((rectangularHomogeneousMatrixRep d).comp
