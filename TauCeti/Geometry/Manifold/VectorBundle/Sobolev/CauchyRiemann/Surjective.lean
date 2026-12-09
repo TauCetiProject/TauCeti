@@ -17,7 +17,7 @@ smooth real Cauchy–Riemann operator on `L`, realized as
 `D : W^{1,p}(M, L) → Lᵖ(M, Λ^{0,1} ⊗ L)`, `1 < p < ∞`
 (`TauCeti.IsRealCauchyRiemannOperator.sobolevL`). If `c₁(L)[M] + χ(M) > 0`, then `D` is onto
 (`TauCeti.IsRealCauchyRiemannOperator.`
-`surjective_sobolevL_of_evalFundamentalClass_add_eulerChar_pos`).
+`sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos`).
 
 This is the surjectivity half of the vanishing theorem for line bundles, McDuff–Salamon,
 Theorem C.1.10 (iii), whose injectivity half is
@@ -74,7 +74,7 @@ C.1.10 (iii), on a closed surface). On a compact connected Riemann surface `M`, 
 metrics, a smooth metric connection, the Riemannian volume and `1 < p < ∞`, a smooth real
 Cauchy–Riemann operator `D : W^{1,p}(M, L) → Lᵖ(M, Λ^{0,1} ⊗ L)` on a complex line bundle `L` with
 `c₁(L)[M] + χ(M) > 0` is onto. -/
-theorem surjective_sobolevL_of_evalFundamentalClass_add_eulerChar_pos [CompactSpace M]
+theorem sobolevL_surjective_of_evalFundamentalClass_add_eulerChar_pos [CompactSpace M]
     [ConnectedSpace M]
     (hp : 1 < p) (hp_top : p ≠ ⊤) (hcov : cov.IsMetricCompatible)
     (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
