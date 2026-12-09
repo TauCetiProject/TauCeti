@@ -66,6 +66,11 @@ private def activeRestrictEquiv {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s) :
   left_inv _ := Subtype.ext (Subtype.ext rfl)
   right_inv _ := Subtype.ext rfl
 
+private theorem restrict_wall_activeRestrictEquiv {s : Set ι} {k : ℕ}
+    (hs : D.active k ⊆ s) (j : (D.restrict s).active k) :
+    (D.restrict s).wall j = D.wall (D.activeRestrictEquiv hs j) :=
+  D.restrict_wall s j.val
+
 /-- Restriction of a diagram forgets the deleted walls in a polygonal path. -/
 def restrictLevelPath (s : Set ι) (k : ℕ) :
     WallComplement (D.levelSupport k) ⥤q WallComplement ((D.restrict s).levelSupport k) :=
@@ -76,6 +81,13 @@ def restrictLevelPath (s : Set ι) (k : ℕ) :
 theorem restrictLevelPath_obj_val (s : Set ι) (k : ℕ) (x : WallComplement (D.levelSupport k)) :
     ((D.restrictLevelPath s k).obj x).val = x.val := (rfl)
 
+/-- Restriction preserves the ambient vertex list of the polygonal path. -/
+theorem vertices_restrictLevelPath (s : Set ι) (k : ℕ)
+    {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
+    ((D.restrictLevelPath s k).mapPath p).vertices.map WallComplement.val =
+      p.vertices.map WallComplement.val :=
+  WallComplement.vertices_restrictPrefunctor (D.levelSupport k) (D.activeOfRestrict s k) p
+
 /-- Restricting a diagram while retaining every active wall preserves path products. -/
 theorem levelPathProduct_restrict {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
     {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
@@ -83,9 +95,14 @@ theorem levelPathProduct_restrict {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
       D.levelPathProduct k p := by
   rw [levelPathProduct_def, levelPathProduct_def]
   let e := D.activeRestrictEquiv hs
-  exact p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
+  have hprod := p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
     (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
     e e.injective (fun j hj => (hj (e.surjective j)).elim)
+  refine (Quiver.Path.wallPathProduct_congr _ ?_ ?_).trans hprod
+  · exact funext fun j => congrArg (fun W => h.realCharacter W.normal)
+      (D.restrict_wall_activeRestrictEquiv hs j)
+  · exact funext fun j => congrArg (fun W => projection k W.label)
+      (D.restrict_wall_activeRestrictEquiv hs j)
 
 private theorem levelPathProduct_restrict_symm {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
     {x y : WallComplement ((D.restrict s).levelSupport k)} (p : AdmissiblePLPath x y) :
@@ -94,14 +111,18 @@ private theorem levelPathProduct_restrict_symm {s : Set ι} {k : ℕ} (hs : D.ac
           (D.activeRestrictEquiv hs).symm).mapPath p) =
       (D.restrict s).levelPathProduct k p := by
   let e := (D.activeRestrictEquiv hs).symm
-  -- The inverse index map retains the underlying wall, so reindexing keeps its data by reduction.
+  have hwall (j : D.active k) : D.wall j = (D.restrict s).wall (e j) := by
+    simpa only [e, Equiv.apply_symm_apply] using (D.restrict_wall_activeRestrictEquiv hs (e j)).symm
   have hprod := p.wallPathProduct_restrict
     (fun j : (D.restrict s).active k => h.realCharacter ((D.restrict s).wall j).normal)
     (fun j => projection k ((D.restrict s).wall j).label)
     ((D.restrict s).commute_projection_of_affineSpan_eq k)
     e e.injective (fun j hj => (hj (e.surjective j)).elim)
-  exact (D.levelPathProduct_def k _).trans
-    (hprod.trans ((D.restrict s).levelPathProduct_def k p).symm)
+  refine (D.levelPathProduct_def k _).trans
+    ((Quiver.Path.wallPathProduct_congr _ ?_ ?_).trans
+      (hprod.trans ((D.restrict s).levelPathProduct_def k p).symm))
+  · exact funext fun j => congrArg (fun W => h.realCharacter W.normal) (hwall j)
+  · exact funext fun j => congrArg (fun W => projection k W.label) (hwall j)
 
 /-- When all active walls are retained, the restricted and original diagrams are
 consistent at exactly the same cutoffs. -/

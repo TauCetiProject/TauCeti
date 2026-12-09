@@ -59,12 +59,12 @@ structure IsOutgoingCompletion (F : DirectedDiagram (d := d) h H (ι ⊕ κ)) : 
 section Assembly
 
 variable {η : ℕ → Type*} (C : ∀ b, DirectedDiagram (d := d) h H (η b))
-  (hinvisible : ∀ b k, k ≤ b → ∀ j, projection k ((C b).wall j).label = 1)
+  (hinvisible : ∀ b j, projection b ((C b).wall j).label = 1)
 
 include hinvisible in
 private theorem batch_lt_of_mem_active {b k : ℕ} {j : η b} (hj : j ∈ (C b).active k) :
     b < k :=
-  lt_of_not_ge fun hkb => ((C b).mem_active k j).mp hj (hinvisible b k hkb j)
+  lt_of_not_ge fun hkb => ((C b).mem_active b j).mp ((C b).active_mono hkb hj) (hinvisible b j)
 
 /-- Adjoin to the initial diagram all batches of walls, where batch `b` first
 contributes at order `b + 1` or later. Each occurrence keeps its original index
@@ -109,15 +109,23 @@ theorem inl_mem_stageIndices (k : ℕ) (j : ι) : Sum.inl j ∈ stageIndices (η
 theorem inr_mem_stageIndices (k : ℕ) (a : Σ b, η b) :
     (Sum.inr a : ι ⊕ Σ b, η b) ∈ stageIndices k ↔ a.1 < k := (Iff.rfl)
 
+/-- Every later stage retains the indices of every earlier stage. -/
+theorem stageIndices_mono : Monotone (stageIndices (ι := ι) (η := η)) := by
+  intro k m hkm j hj
+  rcases j with j | a
+  · exact inl_mem_stageIndices m j
+  · exact (inr_mem_stageIndices m a).mpr (((inr_mem_stageIndices k a).mp hj).trans_le hkm)
+
 /-- At cutoff `k` every active wall lies in the stage through any order `m ≥ k`. -/
 theorem active_ofStages_subset_stageIndices {k m : ℕ} (hkm : k ≤ m) :
     (D.ofStages C hinvisible).active k ⊆ stageIndices m := by
+  refine Set.Subset.trans ?_ (stageIndices_mono hkm)
   rintro (j | ⟨b, j⟩) hj
   · simp
   · have ha : j ∈ (C b).active k := by
       simpa only [mem_active, ofStages_wall_inr] using hj
     simp only [inr_mem_stageIndices]
-    exact (batch_lt_of_mem_active C hinvisible ha).trans_le hkm
+    exact batch_lt_of_mem_active C hinvisible ha
 
 /-- The indexed union is consistent exactly when each correction stage is
 consistent at its own order. -/
@@ -133,9 +141,9 @@ variable {η : ℕ → Type*}
   {C : ∀ b, DirectedDiagram (d := d) h H (η b)}
 
 /-- Consistent successive correction stages give an outgoing completion when the walls in
-batch `b` are outgoing and invisible at all cutoffs below `b + 1`. -/
+batch `b` are outgoing and invisible at cutoff `b`. -/
 theorem outgoingCompletion_of_stages
-    (hinvisible : ∀ b k, k ≤ b → ∀ j, projection k ((C b).wall j).label = 1)
+    (hinvisible : ∀ b j, projection b ((C b).wall j).label = 1)
     (hout : ∀ b j, ((C b).wall j).Outgoing)
     (hstage : ∀ k,
       ((D.ofStages C hinvisible).restrict (stageIndices k)).IsLevelConsistent k) :
@@ -151,8 +159,7 @@ completion when every correction stage is consistent at its own cutoff. -/
 theorem outgoingCompletion_of_pureBirthStages
     (hbirth : ∀ b j, ((C b).wall j).HasPureBirthLog (b + 1))
     (hout : ∀ b j, ((C b).wall j).Outgoing) :
-    let hinvisible := fun b _ hkb j =>
-      (hbirth b j).projection_eq_one_iff.mpr (Nat.lt_succ_of_le hkb)
+    let hinvisible := fun b j => (hbirth b j).projection_eq_one_iff.mpr (Nat.lt_succ_self b)
     (∀ k, ((D.ofStages C hinvisible).restrict (stageIndices k)).IsLevelConsistent k) →
       D.IsOutgoingCompletion (D.ofStages C hinvisible) :=
   D.outgoingCompletion_of_stages _ hout
