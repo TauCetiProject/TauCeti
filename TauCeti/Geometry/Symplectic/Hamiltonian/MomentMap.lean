@@ -56,6 +56,15 @@ This file proves the basic laws of moment maps:
   (`TauCeti.SmoothTwoForm.IsMomentMap.forall_isMomentMap_exists_eq_add_iff_preconnectedSpace`).
   On two disjoint copies of a manifold, the map equal to `μ` on the first copy and to `μ + ν`
   with `ν ≠ 0` on the second is a moment map but no constant shift of `μ`;
+* the sign in `ι_{Z_M} σ = d⟨μ, Z⟩` cannot be reversed: `-μ` is a moment map of the same action
+  only when `σ` annihilates every `Z_M`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isMomentMap_neg_iff_forall_eval₂_eq_zero`), so only for
+  the zero action when `σ` is nondegenerate
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isMomentMap_neg_iff_forall_eq_zero`), and only for a
+  constant `μ` on a preconnected manifold
+  (`TauCeti.SmoothTwoForm.IsMomentMap.isMomentMap_neg_iff_forall_eq`). Equivalently, `μ` is a
+  moment map for `-σ` exactly when `-μ` is one for `σ`
+  (`TauCeti.SmoothTwoForm.isMomentMap_neg_iff`);
 * a moment map is compared with a model Hamiltonian `Q` on a symplectic vector space `(V, ω)`
   through a map `f : M → V` pulling `ω` back to `σ`: where `f` sends `Z_M` to `X` and
   `dQ = ω(X, ·)`, the component `μ_Z` and `Q ∘ f` have the same differential
@@ -86,7 +95,10 @@ Hence the moment map is conserved along the integral curves of `X` on which `df`
 (`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn`). For a nondegenerate form
 and a subspace `S` of `𝔤`, the `σ_x`-orthogonal of the orbit directions `S · x` consists of the
 `v` with `dμ_x(v)` vanishing on `S`
-(`TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_eval_iff`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_eval_iff`). Differentials of moment
+maps related along maps `i : Z → M` and `p : Z → Q` by `ν' ∘ p = ν ∘ i` agree:
+`dν'_(p z) ∘ dp_z = dν_(i z) ∘ di_z`
+(`TauCeti.SmoothTwoForm.IsMomentMap.differential_mfderiv_eq_of_comp_eq`).
 
 The failure of a moment map to be infinitesimally equivariant is measured by its **cocycle**, the
 Lie algebra `2`-cochain `c(Z, Z') = σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` on `𝔤` at each point, with values
@@ -409,6 +421,48 @@ theorem forall_isMomentMap_exists_eq_add_iff_preconnectedSpace [Nontrivial 𝔤]
   rw [Set.indicator_of_notMem hy] at hy'
   exact hν₀ (by rw [hx', ← hy', LinearMap.zero_apply])
 
+/-- **The opposite sign of a moment map.** If `μ` is a moment map, then `-μ` is a moment map of the
+same action exactly when `σ` annihilates every generated vector field: `σ(Z_M x, v) = 0` for all
+`Z`, `x` and `v`. Indeed `ι_{Z_M} σ` is both `d μ_Z` and `d (-μ_Z) = -d μ_Z`. -/
+theorem isMomentMap_neg_iff_forall_eval₂_eq_zero (h : σ.IsMomentMap a μ) :
+    (σ.IsMomentMap a fun x ↦ -μ x) ↔
+      ∀ Z x (v : TangentSpace I x), SmoothBundleForm.eval₂ σ x (a Z x) v = 0 := by
+  refine ⟨fun h' Z x v ↦ ?_, fun h0 ↦ ⟨fun Z ↦ ?_, fun Z ↦ isHamiltonianVectorField_iff.2 ?_⟩⟩
+  · have h1 := h'.eval₂_apply Z x v
+    simp only [LinearMap.neg_apply] at h1
+    rw [mvfderiv_fun_neg, _root_.neg_apply, ← h.eval₂_apply] at h1
+    linarith
+  · simp only [LinearMap.neg_apply]
+    exact (h.contMDiff Z).neg
+  · intro x v
+    simp only [LinearMap.neg_apply]
+    rw [mvfderiv_fun_neg, _root_.neg_apply, ← h.eval₂_apply, h0, neg_zero]
+
+/-- **For a nondegenerate form, the opposite sign of a moment map is a moment map only of the zero
+action.** If `μ` is a moment map for a nondegenerate `σ`, then `-μ` is a moment map of the same
+action exactly when every generated vector field `Z_M` vanishes. -/
+theorem isMomentMap_neg_iff_forall_eq_zero (h : σ.IsMomentMap a μ) (hσ : σ.IsNondegenerate) :
+    (σ.IsMomentMap a fun x ↦ -μ x) ↔ ∀ Z x, a Z x = 0 := by
+  rw [h.isMomentMap_neg_iff_forall_eval₂_eq_zero]
+  refine ⟨fun h0 Z x ↦ isNondegenerate_iff_separatingLeft.1 hσ x _ (h0 Z x), fun h0 Z x v ↦ ?_⟩
+  rw [h0, SmoothBundleForm.eval₂_zero_left]
+
+/-- **On a preconnected manifold, the opposite sign of a moment map is a moment map only of a
+constant one.** If `μ` is a moment map, then `-μ` is a moment map of the same action exactly when
+`μ` is constant. Connectedness is needed: on a disconnected manifold a locally constant `μ` and
+its negative are both moment maps of the zero action. -/
+theorem isMomentMap_neg_iff_forall_eq [PreconnectedSpace M] (h : σ.IsMomentMap a μ) :
+    (σ.IsMomentMap a fun x ↦ -μ x) ↔ ∀ x y, μ x = μ y := by
+  rw [h.isMomentMap_iff_exists_eq_add]
+  refine ⟨fun ⟨ν, hν⟩ x y ↦ LinearMap.ext fun Z ↦ ?_, fun hμ ↦ ?_⟩
+  · have hx := LinearMap.congr_fun (congrFun hν x) Z
+    have hy := LinearMap.congr_fun (congrFun hν y) Z
+    simp only [LinearMap.neg_apply, LinearMap.add_apply] at hx hy
+    linarith
+  · rcases isEmpty_or_nonempty M with hM | ⟨⟨x₀⟩⟩
+    · exact ⟨0, funext fun x ↦ isEmptyElim x⟩
+    exact ⟨-(μ x₀ + μ x₀), funext fun x ↦ by rw [hμ x x₀]; abel⟩
+
 section Nondegenerate
 
 variable [FiniteDimensional ℝ E]
@@ -504,6 +558,27 @@ theorem differential_eq_differential (h : σ.IsMomentMap a μ) (h' : σ.IsMoment
 theorem differential_add_const (h : σ.IsMomentMap a μ) (ν : Module.Dual ℝ 𝔤) :
     (h.add_const ν).differential = h.differential :=
   (h.add_const ν).differential_eq_differential h
+
+/-- **Differentials of related moment maps.** Let `i : Z → M` and `p : Z → Q`. If `ν` and `ν'` are
+moment maps on `M` and on `Q` with `ν' ∘ p = ν ∘ i`, then their differentials agree along `Z`:
+`dν'_(p z) (dp v) = dν_(i z) (di v)` for every tangent vector `v` of `Z` at `z`. For the moment
+map of a symmetry descended to a reduced space, this computes the differential of the reduced
+moment map; for `p = id`, it is the chain rule `dν'_z = dν_(i z) ∘ di_z` for `ν' = ν ∘ i`. -/
+theorem differential_mfderiv_eq_of_comp_eq {E' H' Q E₀ H₀ Z : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace Q]
+    [ChartedSpace H' Q] [IsManifold J ∞ Q] [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
+    [TopologicalSpace H₀] {I₀ : ModelWithCorners ℝ E₀ H₀} [TopologicalSpace Z] [ChartedSpace H₀ Z]
+    {η : SmoothTwoForm J Q} {b : InfinitesimalAction 𝔤 J Q} {ν : M → Module.Dual ℝ 𝔤}
+    {ν' : Q → Module.Dual ℝ 𝔤} {i : Z → M} {p : Z → Q}
+    (hν : σ.IsMomentMap a ν) (hν' : η.IsMomentMap b ν') (hνν' : ν' ∘ p = ν ∘ i) (z : Z)
+    (hi : MDifferentiableAt I₀ I i z) (hp : MDifferentiableAt I₀ J p z) (v : TangentSpace I₀ z) :
+    hν'.differential (p z) (mfderiv I₀ J p z v) = hν.differential (i z) (mfderiv I₀ I i z v) := by
+  ext ξ
+  have hcomp : (fun q ↦ ν' q ξ) ∘ p = (fun x ↦ ν x ξ) ∘ i :=
+    funext fun y ↦ congrArg (· ξ) (congrFun hνν' y)
+  rw [differential_apply, differential_apply,
+    ← mvfderiv_comp_apply z (hν'.mdifferentiableAt ξ (p z)) hp, hcomp,
+    mvfderiv_comp_apply z (hν.mdifferentiableAt ξ (i z)) hi]
 
 /-- **Regular values transfer between moment maps along an inclusion of levels.** Two moment
 maps of the same action have the same differential, so if the level `μ⁻¹(c)` lies in the level
@@ -627,6 +702,11 @@ theorem finrank_range_differential [FiniteDimensional ℝ E] (h : σ.IsMomentMap
     InfinitesimalAction.orbitTangent_eq_range]
 
 end IsMomentMap
+
+/-- A map is a moment map for the opposite form `-σ` exactly when its negative is a moment map of
+the same action for `σ`. -/
+theorem isMomentMap_neg_iff : (-σ).IsMomentMap a μ ↔ σ.IsMomentMap a fun x ↦ -μ x :=
+  ⟨fun h ↦ by simpa only [neg_neg] using h.neg, fun h ↦ by simpa only [neg_neg] using h.neg⟩
 
 /-! ### The cocycle of a moment map -/
 

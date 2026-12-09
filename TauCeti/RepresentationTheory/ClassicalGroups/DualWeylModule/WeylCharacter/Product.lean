@@ -16,7 +16,7 @@ product of the representations of weights `(μ v, e v)` is recorded factorwise: 
 defined as the product over `v` of the factor traces. The corresponding product-group
 representation object `TauCeti.DualWeylModule.prodSchurRep` and the identification
 `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar` are proved in
-`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep`.
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep`.
 
 ## Main results
 
@@ -53,7 +53,7 @@ factorwise as the product over `v` of the traces of the representations of weigh
 at `g v`. This equals the trace of the product-group representation
 `TauCeti.DualWeylModule.prodSchurRep` (see
 `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar` in
-`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep`). -/
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep`). -/
 noncomputable def prodSchurChar (N : ι → ℕ) (μ : ι → YoungDiagram) (e : ι → ℤ)
     [∀ v, DecidableEq (BoundedSSYT (N v) (μ v))]
     (g : ∀ v, GL (Fin (N v)) R) : R :=

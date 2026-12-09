@@ -19,7 +19,6 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.RingTheory.Binomial
 
 /-!
 # Principal complex powers: scaling, sector inversion, and estimates
@@ -54,6 +53,10 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 
 * `Multiset.prod_map_cpow_sub` -- a product of `w ^ (x - c)` over a multiset `a` equals
   `w ^ (a.sum - a.card * c)` for `w ≠ 0`.
+* `TauCeti.arg_cpow_of_arg_mul_mem_Ioc` -- the argument of a real principal power when its
+  phase stays in the principal range, including at zero.
+* `TauCeti.ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc` -- separate a nonnegative real scaling and
+  composed principal powers under the same phase condition.
 * `TauCeti.div_ofReal_cpow` -- a principal power splits across division by a nonnegative real.
 * `TauCeti.ofReal_prod_cpow` -- a principal power splits across a finite product of nonnegative
   reals.
@@ -85,8 +88,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   base `w`.
 * `TauCeti.hasDerivAt_sub_div_sub_cpow` -- the derivative of `w ↦ ((w - α) / (w - γ)) ^ a` where
   the quotient lies in the slit plane.
-* `TauCeti.hasDerivAt_factorial_mul_choose_mul_cpow` -- the derivatives of `x ↦ x ^ α` on
-  `x > 0`: `i! C(α, i) x ^ (α - i)` has derivative `(i + 1)! C(α, i + 1) x ^ (α - (i + 1))`.
+* `TauCeti.hasDerivAt_factorial_mul_choose_mul_cpow` -- the derivatives of `x ↦ x ^ α` at
+  `x ≠ 0`: `i! C(α, i) x ^ (α - i)` has derivative `(i + 1)! C(α, i + 1) x ^ (α - (i + 1))`.
 * `TauCeti.exists_norm_ofReal_add_cpow_le_mul_rpow`, `TauCeti.exists_norm_ofReal_add_cpow_le`,
   `TauCeti.exists_norm_ofReal_add_cpow_le_mul_one_add_rpow` -- bounds on `(t + x) ^ r` for
   real `r` along the positive real axis; only the last allows `r > 0`.
@@ -201,6 +204,27 @@ theorem div_ofReal_cpow {r : ℝ} (hr : 0 ≤ r) (z w : ℂ) :
     (z / r) ^ w = z ^ w / (r : ℂ) ^ w := by
   rw [div_eq_inv_mul, ← Complex.ofReal_inv, Complex.ofReal_mul_cpow (inv_nonneg.mpr hr),
     Complex.ofReal_inv, Complex.inv_cpow_ofReal_nonneg hr, inv_mul_eq_div]
+
+/-- The argument of a principal real power is multiplied by its exponent when that
+product stays in the principal range `(-π, π]`. -/
+theorem arg_cpow_of_arg_mul_mem_Ioc {z : ℂ} {r : ℝ}
+    (harg : arg z * r ∈ Set.Ioc (-Real.pi) Real.pi) :
+    arg (z ^ (r : ℂ)) = arg z * r := by
+  by_cases hz : z = 0
+  · subst z; by_cases hr : r = 0 <;> simp [hr]
+  rw [cpow_def_of_ne_zero hz, arg_exp]
+  simp only [mul_im, log_im, ofReal_im, ofReal_re, mul_zero, zero_add]
+  apply (toIocMod_eq_self _).2
+  convert harg using 1; congr 1; ring
+
+/-- A nonnegative real scaling and two principal powers separate when the intermediate
+phase lies in `(-π, π]`. No nonvanishing hypothesis is needed. -/
+theorem ofReal_mul_cpow_cpow_of_arg_mul_mem_Ioc {a r : ℝ} {z : ℂ} (ha : 0 ≤ a)
+    (harg : arg z * r ∈ Set.Ioc (-Real.pi) Real.pi) (ν : ℂ) :
+    ((a : ℂ) * z ^ (r : ℂ)) ^ ν = (a : ℂ) ^ ν * z ^ ((r : ℂ) * ν) := by
+  rw [ofReal_mul_cpow ha, ← cpow_mul]
+  · simpa [log_im] using harg.1
+  · simpa [log_im] using harg.2
 
 /-- A principal complex power splits across a finite product of nonnegative reals:
 `((∏ i ∈ s, f i : ℝ) : ℂ) ^ z = ∏ i ∈ s, (f i : ℂ) ^ z`. -/
@@ -361,16 +385,22 @@ theorem hasDerivAt_sub_div_sub_cpow {α γ a z : ℂ} (h : (z - α) / (z - γ) �
   field_simp
   ring
 
-/-- The derivatives of `x ↦ x ^ α` on `x > 0`: `i! C(α, i) x ^ (α - i)` has derivative
+/-- The derivatives of `x ↦ x ^ α` at a nonzero real point: `i! C(α, i) x ^ (α - i)` has derivative
 `(i + 1)! C(α, i + 1) x ^ (α - (i + 1))`, where `C(α, i) = Ring.choose α i`. -/
-theorem hasDerivAt_factorial_mul_choose_mul_cpow (α : ℂ) (i : ℕ) {x : ℝ} (hx : 0 < x) :
+theorem hasDerivAt_factorial_mul_choose_mul_cpow (α : ℂ) (i : ℕ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (fun y : ℝ => (i.factorial : ℂ) * Ring.choose α i * (y : ℂ) ^ (α - i))
       (((i + 1).factorial : ℂ) * Ring.choose α (i + 1) * (x : ℂ) ^ (α - (i + 1 : ℕ))) x := by
-  have h := ((hasStrictDerivAt_cpow_const (c := α - i)
-    (ofReal_mem_slitPlane.2 hx)).hasDerivAt.comp_ofReal).const_mul
-    ((i.factorial : ℂ) * Ring.choose α i)
+  have hpow : HasDerivAt (fun y : ℝ => (y : ℂ) ^ (α - i))
+      ((α - i) * (x : ℂ) ^ (α - i - 1)) x := by
+    by_cases hzero : α - i = 0
+    · simp only [hzero, cpow_zero, zero_mul]
+      exact hasDerivAt_const x (1 : ℂ)
+    · exact hasDerivAt_ofReal_cpow_const hx hzero
+  have h := hpow.const_mul ((i.factorial : ℂ) * Ring.choose α i)
   convert h using 1
-  have hrec := Ring.add_one_nsmul_choose_add_one α i
+  have hrec := _root_.Ring.choose_smul_choose α (n := i + 1) (k := i) (Nat.le_succ i)
+  simp only [Nat.choose_succ_self_right, _root_.Ring.choose_one_right,
+    Nat.add_sub_cancel_left] at hrec
   rw [nsmul_eq_mul] at hrec
   push_cast at hrec ⊢
   have hexp : α - (i + 1) = α - i - 1 := by ring

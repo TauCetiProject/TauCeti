@@ -28,6 +28,11 @@ symbols, modulo order `-∞` on both sides. Unlike
 `TauCeti.classicalPrincipalSymbol_comp`, which only gives the product `σ(P) σ(Q)` of the leading
 terms, this keeps all the lower order terms of the composition.
 
+Applied to the two bracketings of a composition `P ∘ Q ∘ R` of three operators, this shows that the
+composition of full symbols is associative modulo order `-∞`: the two bracketings
+`(a # b) # c` and `a # (b # c)` of their full symbols are full symbols of the same operator, so they
+are compatible (`TauCeti.HasChartFullSymbol.isChartSymbolCompatible_sharpTerm_assoc`).
+
 ## Proof outline
 
 Fix cutoffs `φ`, `ψ` in the chart target, a cutoff `χ` equal to `1` near the support of `φ` and a
@@ -40,8 +45,8 @@ by `χ`, `ψ`, whose composition is the chart quantization of `a # (χ b)` by
 `φ`, `ψ` (`OpenPartialHomeomorph.chartQuantization_comp_chartQuantization`). For a smooth `θ` equal
 to `1` on the support of `φ` and with `χ = 1` near the support of `θ`, the symbol `a # (χ b)` may be
 replaced by `(θ a) # (χ b)` where `φ ≠ 0`, and this is `θ c` up to a smoothing symbol
-(`TauCeti.Symbol.isSmoothing_sharp_sub_of_isAsymptoticSum`), since `χ b = b` near the support of
-`θ`. Chart quantizations of smoothing symbols have order `-∞`
+(`TauCeti.Symbol.isSmoothing_smulLeft_sharp_sub_of_isAsymptoticSum`), since `χ b = b` near the
+support of `θ`. Chart quantizations of smoothing symbols have order `-∞`
 (`OpenPartialHomeomorph.chartQuantization_mem_smoothingPseudodifferentialOperators`).
 
 ## Main results
@@ -54,6 +59,8 @@ replaced by `(θ a) # (χ b)` where `φ ≠ 0`, and this is `θ c` up to a smoot
   chart quantizations of `a # (χ b)` and of `c` by `φ`, `ψ` differ by an operator of order `-∞`.
 * `TauCeti.HasChartFullSymbol.comp`: the full symbol of a composition in a chart is an asymptotic
   sum of the terms of the composition expansion of the full symbols of the factors.
+* `TauCeti.HasChartFullSymbol.isChartSymbolCompatible_sharpTerm_assoc`: **associativity** of the
+  composition of full symbols in a chart, modulo order `-∞`.
 
 ## References
 
@@ -154,20 +161,14 @@ theorem chartQuantization_sharp_smulLeft_sub_mem_smoothingPseudodifferentialOper
         (by rw [ClassicalSymbol.toSymbol_sub, Symbol.coefficient_sub, add_sub_cancel]),
       add_sub_cancel_left]]
   refine e.chartQuantization_mem_smoothingPseudodifferentialOperators he φ ψ ?_
-  -- `(θ a) # (χ b)` is `θ c` up to a smoothing symbol, since `χ b = b` near the support of `θ`.
+  -- `θ (a # (χ b) - c)` is a smoothing symbol, since `χ = 1` near the support of `θ`.
   have hχθ : ∀ᶠ y in 𝓝ˢ (tsupport (Complex.ofRealCLM ∘ θ)), (Complex.ofRealCLM ∘ χ) y = 1 :=
     mem_nhdsSet_iff_exists.2 ⟨N, hN, (tsupport_comp_subset Complex.ofReal_zero _).trans hθN,
       fun y hy ↦ by simp [hNχ hy]⟩
-  have hs := Symbol.isSmoothing_sharp_sub_of_isAsymptoticSum le_rfl hc hθc
-    (q := Symbol.smulLeft hθc a.toSymbol) (fun x ξ ↦ Symbol.coefficient_smulLeft hθc _ (x, ξ)) hcs
-    (hχθ.mono fun y hy ξ ↦ by
-      rw [ClassicalSymbol.toSymbol_smulLeft, Symbol.coefficient_smulLeft, hy, one_smul])
-    (e := Symbol.smulLeft hθc c.toSymbol) fun x ξ ↦ Symbol.coefficient_smulLeft hθc _ (x, ξ)
-  refine hs.of_coefficient_eq (funext fun ⟨x, ξ⟩ ↦ ?_).symm
-  rw [Symbol.coefficient_sub, Pi.sub_apply, Symbol.inclusion_self,
-    Symbol.coefficient_sharp_of_coefficient_eq_smul (t := (Complex.ofRealCLM ∘ θ) x) _
-      fun η ↦ Symbol.coefficient_smulLeft hθc a.toSymbol (x, η)]
-  simp [d, ClassicalSymbol.toSymbol_sharp, smul_sub]
+  rw [ClassicalSymbol.toSymbol_smulLeft, ClassicalSymbol.toSymbol_sub,
+    ClassicalSymbol.toSymbol_sharp]
+  exact Symbol.isSmoothing_smulLeft_sharp_sub_of_isAsymptoticSum hc hθc hχθ hcs fun x ξ ↦ by
+    rw [ClassicalSymbol.toSymbol_smulLeft, Symbol.coefficient_smulLeft]
 
 end OpenPartialHomeomorph
 
@@ -230,5 +231,39 @@ theorem HasChartFullSymbol.comp (hP : P ∈ classicalPseudodifferentialOperators
       (e.chartQuantization_mem_classicalPseudodifferentialOperators he φ χ₂ a)
       ((hasChartFullSymbol_iff he b).1 hb χ ψ)))
     (e.chartQuantization_sharp_smulLeft_sub_mem_smoothingPseudodifferentialOperators he hχ a b hc)
+
+/-- **Associativity of the composition of full symbols.** Let `P`, `Q` and `R` be classical
+pseudodifferential operators with full symbols `a`, `b` and `c` in the chart `e`, and let
+`d ∼ ∑ₖ sharpTerm a b k` and `d' ∼ ∑ₖ sharpTerm b c k` be asymptotic sums of the composition
+expansions of `a` with `b` and of `b` with `c`. Then every asymptotic sum `f ∼ ∑ₖ sharpTerm d c k`,
+a bracketing `(a # b) # c`, is compatible in `e` with every asymptotic sum
+`f' ∼ ∑ₖ sharpTerm a d' k`, a bracketing `a # (b # c)`: their chart quantizations agree modulo order
+`-∞`. Both are full symbols of `P ∘ Q ∘ R`. -/
+theorem HasChartFullSymbol.isChartSymbolCompatible_sharpTerm_assoc {μ'' m'' : ℝ}
+    {R : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hP : P ∈ classicalPseudodifferentialOperators μ'')
+    (hQ : Q ∈ classicalPseudodifferentialOperators μ')
+    (hR : R ∈ classicalPseudodifferentialOperators μ) {a : ClassicalSymbol n ℂ ℂ m''}
+    {b : ClassicalSymbol n ℂ ℂ m'} {c : ClassicalSymbol n ℂ ℂ m}
+    {d : ClassicalSymbol n ℂ ℂ (m'' + m')} {d' : ClassicalSymbol n ℂ ℂ (m' + m)}
+    {f : ClassicalSymbol n ℂ ℂ (m'' + m' + m)} {f' : ClassicalSymbol n ℂ ℂ (m'' + (m' + m))}
+    (ha : HasChartFullSymbol P he a) (hb : HasChartFullSymbol Q he b)
+    (hc : HasChartFullSymbol R he c)
+    (hd : Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m'' + m' - k)
+      (Symbol.inclusion (by simp) d.toSymbol) (a.toSymbol.sharpTerm b.toSymbol))
+    (hd' : Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k)
+      (Symbol.inclusion (by simp) d'.toSymbol) (b.toSymbol.sharpTerm c.toSymbol))
+    (hf : Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m'' + m' + m - k)
+      (Symbol.inclusion (by simp) f.toSymbol) (d.toSymbol.sharpTerm c.toSymbol))
+    (hf' : Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m'' + (m' + m) - k)
+      (Symbol.inclusion (by simp) f'.toSymbol) (a.toSymbol.sharpTerm d'.toSymbol)) :
+    IsChartSymbolCompatible he f he f' := by
+  have hf₁ := (ha.comp hP hQ hb hd).comp (comp_mem_classicalPseudodifferentialOperators hP hQ)
+    hR hc hf
+  have hf₂ := ha.comp hP (comp_mem_classicalPseudodifferentialOperators hQ hR)
+    (hb.comp hQ hR hc hd') hf'
+  rw [LinearMap.comp_assoc] at hf₁
+  exact hf₁.isChartSymbolCompatible hf₂
 
 end TauCeti

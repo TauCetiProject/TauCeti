@@ -32,8 +32,9 @@ import Mathlib.Tactic.Ring
 This file collects elementary facts about finite ordinal types, including the classification of
 permutations of `Fin 2`, the consecutive pair `(castSucc i, succ i)` that is the extreme pair
 `(0, n)` of `Fin (n + 1)`, sums of indices and of reversed indices, indicator sums indexed by
-`Fin n`, the final value of a partial product, sums of families vanishing beyond an index, and the
-cyclic index arithmetic of `Fin 3`.
+`Fin n`, the final value of a partial product, sums of families vanishing beyond an index, the
+signed count `Fin.card_filter_lt_sub_card_filter_gt` of indices above versus below `i : Fin N`,
+and the cyclic index arithmetic of `Fin 3`.
 
 `Fintype.sum_ite_eq` evaluates a sum whose indicator compares two elements of the index type.
 When the comparison is instead between a natural number and the `Fin.val` of the index — as it is
@@ -82,7 +83,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
   interacts with the cyclic successor and predecessor.
 * `Fin.castSucc_last_add_one`: adding one to the penultimate index gives the last index.
-* `Fin.zero_sub_one_eq_last`: subtracting one from `0` gives the last index.
+* `Fin.zero_sub_one_eq_last`, `Fin.neg_one_eq_last`: subtracting one from `0`, or negating one,
+  gives the last index.
 * `Fin.succ_sub_one_eq_castSucc`: subtracting one from `i.succ` gives `i.castSucc`.
 * `Fin.eq_castSucc_last_or_eq_last`: an index `≥ n` of `Fin (n + 2)` is the penultimate or the
   last one.
@@ -702,6 +704,11 @@ theorem castSucc_sub_one_of_ne_zero {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ 0) :
 /-- Subtracting one from `0` gives the last index. -/
 theorem zero_sub_one_eq_last {n : ℕ} : (0 : Fin (n + 1)) - 1 = last n :=
   (eq_sub_of_add_eq (last_add_one n)).symm
+
+/-- In `Fin (n + 1)`, `-1` is the last index. It is not a simp lemma: rewriting `-1` in every
+`Fin (n + 1)` would change the simp normal form of existing proofs. -/
+theorem neg_one_eq_last {n : ℕ} : (-1 : Fin (n + 1)) = last n :=
+  (neg_eq_iff_eq_neg.1 (neg_last n)).symm
 
 /-- Subtracting one from a successor gives the corresponding `Fin.castSucc`. -/
 @[simp]
@@ -1397,3 +1404,11 @@ theorem Fin.val_add_one_eq_of_covBy {n : ℕ} {a b : Fin n} (h : a ⋖ b) : (a :
 /-- `i.castSucc` is covered by `i.succ` in `Fin (n + 1)`. -/
 theorem Fin.castSucc_covBy_succ {n : ℕ} (i : Fin n) : i.castSucc ⋖ i.succ :=
   Fin.covBy_of_val_add_one_eq rfl
+
+/-- For `i : Fin N`, the difference between the number of indices strictly above `i` and strictly
+below `i` is `(N : ℤ) - 1 - 2 * i`. -/
+theorem Fin.card_filter_lt_sub_card_filter_gt {N : ℕ} (i : Fin N) :
+    ((Finset.univ.filter fun k : Fin N ↦ i < k).card : ℤ) -
+      (Finset.univ.filter fun k : Fin N ↦ k < i).card = (N : ℤ) - 1 - 2 * (i : ℤ) := by
+  rw [Finset.filter_lt_eq_Ioi, Finset.filter_gt_eq_Iio, Fin.card_Ioi, Fin.card_Iio]
+  omega

@@ -179,8 +179,8 @@ theorem nondegenerate_smul_iff {a : R} (ha : IsUnit a) (Q : QuadraticMap R M P) 
     (a • Q).Nondegenerate ↔ Q.Nondegenerate := by
   have hker : (a • Q).polarBilin.ker = Q.polarBilin.ker := by
     ext x
-    simp only [LinearMap.mem_ker, LinearMap.ext_iff, polarBilin_apply_apply, LinearMap.zero_apply,
-      FunLike.coe_smul, polar_smul, ha.smul_eq_zero]
+    simp only [polarBilin_smul, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.smul_apply,
+      LinearMap.zero_apply, ha.smul_eq_zero]
   constructor
   · rintro ⟨h, hrank⟩
     exact ⟨radical_smul ha Q ▸ h, hker ▸ hrank⟩
@@ -388,13 +388,16 @@ theorem separatingLeft_polarQuotientBilin (Q : QuadraticMap R M P) :
     (polarQuotientBilin Q).SeparatingLeft :=
   (isRefl_polarBilin Q).separatingLeft_liftQ₂_ker
 
-/-- The polar form on the quotient by the polar kernel is reflexive. -/
-theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin Q).IsRefl := by
-  intro x y
+/-- The polar form on the quotient by the polar kernel is symmetric. -/
+theorem polarQuotientBilin_comm (Q : QuadraticMap R M P) (x y : M ⧸ LinearMap.ker (polarBilin Q)) :
+    polarQuotientBilin Q x y = polarQuotientBilin Q y x := by
   induction x using Submodule.Quotient.induction_on with | H x => ?_
   induction y using Submodule.Quotient.induction_on with | H y => ?_
   rw [polarQuotientBilin_mk, polarQuotientBilin_mk, polar_comm]
-  exact id
+
+/-- The polar form on the quotient by the polar kernel is reflexive. -/
+theorem isRefl_polarQuotientBilin (Q : QuadraticMap R M P) : (polarQuotientBilin Q).IsRefl :=
+  fun x y h ↦ by rwa [polarQuotientBilin_comm]
 
 /-- The polar form on the quotient by the polar kernel is nondegenerate. -/
 theorem nondegenerate_polarQuotientBilin (Q : QuadraticMap R M P) :

@@ -627,6 +627,12 @@ theorem tsupport_complexCutoffPullback_subset (ψ : 𝓓(⟨e.target, e.open_tar
     tsupport (e.complexCutoffPullback he ψ f) ⊆ e.symm '' tsupport ψ :=
   (tsupport_complexCutoffPullback_subset_inter he ψ f).trans (image_mono inter_subset_left)
 
+/-- The complex pullback `(ψ f) ∘ e` has compact support. -/
+theorem hasCompactSupport_complexCutoffPullback (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (f : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯) : HasCompactSupport (e.complexCutoffPullback he ψ f) :=
+  (e.isCompact_symm_image_tsupport ψ).of_isClosed_subset (isClosed_tsupport _)
+    (tsupport_complexCutoffPullback_subset he ψ f)
+
 /-- If a cutoff `χ` in a chart `e` is `1` near the support of a cutoff `ρ`, then on `M` the
 supports of `ρ` and of `1 - χ`, read through the chart, are disjoint. -/
 theorem disjoint_tsupport_complexCutoffPullback_one_sub {ρ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
@@ -811,6 +817,19 @@ theorem complexCutoffPullback_congr {e' : OpenPartialHomeomorph M E}
         image_eq_zero_of_notMem_tsupport fun h ↦ hχ ⟨hxs, h⟩, zero_smul]
     · exact complexCutoffPullback_apply_of_notMem he'' _ _ hxs
   rw [hzero he ψ hx, hzero he' ψ' hx']
+
+/-- **Changing the chart of a real pullback.** If two charts have the same inverse on the support
+of the cutoff `ψ`, read as a test function on both chart targets, then pulling a real-valued
+function back through either chart gives the same function on `M`: the real part of
+`complexCutoffPullback_congr`. -/
+theorem cutoffPullback_congr {e' : OpenPartialHomeomorph M E}
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hψ : (ψ : E → ℝ) = ψ')
+    (h : EqOn e.symm e'.symm (tsupport ψ)) :
+    e.cutoffPullback he ψ = e'.cutoffPullback he' ψ' := by
+  ext f : 1
+  rw [← ContMDiffMap.ofReal_re f, ← complexCutoffPullback_re, ← complexCutoffPullback_re,
+    complexCutoffPullback_congr he he' hψ h]
 
 omit [T2Space M] in
 /-- **Changing the chart of a pushforward.** If two charts have the same inverse on the support of

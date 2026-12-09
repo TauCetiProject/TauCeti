@@ -240,26 +240,13 @@ theorem pointTwoCochain_d_one (g h : WithConv (H →ₐ[R] A)) (b : V ⊗[R] H) 
   induction b using TensorProduct.inductionOn with
   | add b b' hb hb' => simp only [map_add, hb, hb']; abel
   | tmul v x =>
-    rw [Cohomology.d_succ_tmul, Cohomology.d_zero_apply]
+    rw [Cohomology.d_succ_tmul, Cohomology.d_zero_apply, endOfPoint_pointCochain,
+      pointCochain_convMul]
     simp only [Nat.zero_add, pow_one, neg_smul, one_smul, map_sub, map_add, map_neg,
-      TensorProduct.sub_tmul, pointCochain_tmul]
-    have hcoact :
-        pointTwoCochain V g.ofConv h.ofConv ((coact (R := R) (C := H) v) ⊗ₜ[R] x) =
-          endOfPoint V g.ofConv (h.ofConv x ⊗ₜ[R] v) := by
-      rw [endOfPoint_tmul]
-      induction coact (R := R) (C := H) v using TensorProduct.inductionOn with
-      | tmul w y => simp [TensorProduct.smul_tmul', mul_comm]
-      | add c c' hc hc' => simp_all only [TensorProduct.add_tmul, map_add, smul_add]
-    have hcomul :
-        pointTwoCochain V g.ofConv h.ofConv
-            ((TensorProduct.assoc R V H H).symm (v ⊗ₜ[R] Coalgebra.comul x)) =
-          (g * h).ofConv x ⊗ₜ[R] v := by
-      simp only [pointTwoCochain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.apply_symm_apply, pointCochain_tmul]
-      have hh := (Algebra.TensorProduct.lift g.ofConv h.ofConv
-        (fun _ _ ↦ Commute.all _ _)).toConv_comp_comulAlgHom
-      simpa using congrArg (fun q ↦ q.ofConv x ⊗ₜ[R] v) hh
-    simp only [hcoact, hcomul, pointTwoCochain_tmul, map_one, one_mul, mul_one]
+      TensorProduct.sub_tmul, pointTwoCochain, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul,
+      TensorProduct.assoc_tmul, pointCochain_tmul, Algebra.TensorProduct.lift_tmul, map_one,
+      one_mul, mul_one]
     abel
 
 /-- Evaluation of the degree-two differential is the inhomogeneous cocycle expression. -/
@@ -273,16 +260,10 @@ theorem pointThreeCochain_d_two (g h j : WithConv (H →ₐ[R] A))
   induction c using TensorProduct.inductionOn with
   | add c c' hc hc' => simp only [map_add, hc, hc']; abel
   | tmul b y =>
-    have hcomul :
-        Algebra.TensorProduct.lift h.ofConv j.ofConv (fun _ _ ↦ Commute.all _ _)
-            (Coalgebra.comul y) = (h * j).ofConv y := by
-      have hh := (Algebra.TensorProduct.lift h.ofConv j.ofConv
-        (fun _ _ ↦ Commute.all _ _)).toConv_comp_comulAlgHom
-      simpa using congrArg (fun q ↦ q.ofConv y) hh
     rw [Cohomology.d_succ_tmul]
     simp only [Nat.reduceAdd, neg_one_sq, one_smul, map_add, map_sub,
       pointThreeCochain_tmul_right,
-      pointThreeCochain_assoc_symm, hcomul, pointTwoCochain_tmul_right, map_one,
+      pointThreeCochain_assoc_symm, ← AlgHom.convMul_apply, pointTwoCochain_tmul_right, map_one,
       one_smul, map_smul, smul_sub]
     rw [pointTwoCochain_d_one V g h]
     simp only [smul_add, smul_sub]

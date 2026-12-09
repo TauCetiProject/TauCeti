@@ -14,6 +14,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.Topology.MetricSpace.Bounded
 import TauCeti.Analysis.Normed.Module.InfDist
+import TauCeti.LinearAlgebra.Span.NatIndexed
 
 /-!
 # Kolmogorov widths and the weak greedy algorithm
@@ -208,14 +209,12 @@ theorem greedySpace_zero (g : ℕ → V) : greedySpace g 0 = ⊥ := by
 /-- The greedy space `V_(n+1)` is `V_n` with `g n` adjoined. -/
 theorem greedySpace_succ (g : ℕ → V) (n : ℕ) :
     greedySpace g (n + 1) = greedySpace g n ⊔ Submodule.span ℝ {g n} := by
-  simp only [greedySpace_def, ← Order.succ_eq_add_one, Order.Iio_succ_eq_insert,
-    image_insert_eq, Submodule.span_insert, sup_comm]
+  rw [greedySpace_def, greedySpace_def, Submodule.span_image_Iio_succ]
 
 /-- The greedy space `V_n` has rank at most `n`. -/
 theorem rank_greedySpace_le (g : ℕ → V) (n : ℕ) : Module.rank ℝ (greedySpace g n) ≤ n := by
-  classical
-  rw [greedySpace_def, ← Finset.coe_range, ← Finset.coe_image]
-  exact (rank_span_finset_le _).trans (by exact_mod_cast Finset.card_image_le.trans (by simp))
+  rw [greedySpace_def]
+  exact Submodule.rank_span_image_Iio_le g n
 
 /-- The greedy spaces are finite-dimensional. -/
 instance finiteDimensional_greedySpace (g : ℕ → V) (n : ℕ) :
