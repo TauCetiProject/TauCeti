@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
-public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter
+public import TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.NegativePower
@@ -178,6 +178,7 @@ private theorem exists_chartSobolevQuantization_eq
 /-- **The resolvent parametrix on smooth functions.** For a spectral parameter `z` whose reciprocal
 `r = z⁻¹` lies in every parameter set, the resolvent parametrix on the Sobolev scale sends a smooth
 function `u` to `-r G(r) u`, where `G(r)` is the patched parametrix of `1 - r P`. -/
+@[simp]
 theorem chartSobolevResolventParametrix_toChartSobolevSpace
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1) {z : ℂ} (hz : ∀ i, z⁻¹ ∈ R i)
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
@@ -447,10 +448,13 @@ theorem exists_negPow_eq_integral_Ioi_chartSobolevResolventParametrix_add_sum_su
     ∀ i, z⁻¹ ∈ (R ⊓ ⟨Metric.ball 0 (r₀ i), Metric.isOpen_ball⟩ : Opens ℂ)}
   have hΛ (t : ℝ) (ht : T < t) : -(t : ℂ) ∈ Λ := by
     have ht0 : 0 < t := hT.trans_lt ht
-    refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht0.ne'), fun i ↦ ⟨?_, ?_⟩⟩
+    refine ⟨neg_ne_zero.2 (Complex.ofReal_ne_zero.2 ht0.ne'), fun i ↦ ?_⟩
+    rw [← SetLike.mem_coe, Opens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe, Opens.coe_mk]
+    refine ⟨?_, ?_⟩
     · rw [← Complex.ofReal_neg, ← Complex.ofReal_inv]
       exact hRneg _ (inv_neg''.2 (neg_neg_iff_pos.2 ht0))
-    · suffices t⁻¹ < r₀ i by simpa [abs_of_pos ht0]
+    · simp only [Metric.mem_ball, dist_zero_right, inv_neg, norm_neg, norm_inv, Complex.norm_real,
+        Real.norm_of_nonneg ht0.le]
       refine (inv_lt_comm₀ ht0 (hr₀ i)).2 (lt_of_le_of_lt ?_ ht)
       exact Finset.single_le_sum (fun j _ ↦ (inv_pos.2 (hr₀ j)).le) (Finset.mem_univ i)
   obtain ⟨S, hS⟩ := hPe.exists_negPow_eq_integral_Ioi_add_sum_sub_of_sub_smul_eq_add hA h hpos hP
