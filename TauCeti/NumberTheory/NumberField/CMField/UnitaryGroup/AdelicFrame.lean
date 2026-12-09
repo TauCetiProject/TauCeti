@@ -201,22 +201,18 @@ embedding of `w` transposes the Hermitian matrix. -/
 theorem posDef_map_gram (V : FramedHermitianSpace E (1 : ι → ℤˣ)) (φ : E →+* ℂ) :
     (V.gram.map φ).PosDef := by
   let w := InfinitePlace.mk φ
-  let f : InfiniteAdeleRing E →+* ℂ :=
-    (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
-  have hf (a : InfiniteAdeleRing E) : f (star a) = star (f a) :=
-    InfiniteAdeleRing.extensionEmbedding_star_apply a w
-  have hw : f.comp (algebraMap E (InfiniteAdeleRing E)) = w.embedding :=
-    InfiniteAdeleRing.extensionEmbedding_comp_evalRingHom_comp_algebraMap w
   let A := (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))
   have hA : star A * V.gram.map (algebraMap E (InfiniteAdeleRing E)) * A = 1 := by
     simpa [A] using V.star_mul_gram_mul_fst
-  have heq : star (A.map f) * V.gram.map w.embedding * A.map f = 1 := by
-    have h := congrArg (Matrix.map · f) hA
-    simpa only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp, hw,
-      Matrix.map_one f (map_zero f) (map_one f), star_eq_conjTranspose,
-      Matrix.conjTranspose_map f hf] using h
+  have heq : star (A.map (infiniteAdeleToComplex E w)) * V.gram.map w.embedding *
+      A.map (infiniteAdeleToComplex E w) = 1 := by
+    have h := congrArg (Matrix.map · (infiniteAdeleToComplex E w)) hA
+    simpa only [Matrix.map_mul, Matrix.map_map, ← RingHom.coe_comp,
+      infiniteAdeleToComplex_comp_algebraMap, Matrix.map_one _ (map_zero _) (map_one _),
+      star_eq_conjTranspose, Matrix.conjTranspose_map _ (infiniteAdeleToComplex_star w)] using h
   have hpos : (V.gram.map w.embedding).PosDef := by
-    apply (V.frame.1.isUnit.map f.mapMatrix).posDef_star_left_conjugate_iff.mp
+    apply (V.frame.1.isUnit.map
+      (infiniteAdeleToComplex E w).mapMatrix).posDef_star_left_conjugate_iff.mp
     simpa only [RingHom.mapMatrix_apply, A, heq] using (Matrix.PosDef.one :
       (1 : Matrix ι ι ℂ).PosDef)
   -- The conjugate embedding transposes the Hermitian matrix, preserving positivity.
