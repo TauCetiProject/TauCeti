@@ -88,13 +88,6 @@ theorem coe_apply_ideleClassNormSection_of_isComplex (χ : HeckeCharacter K)
   rw [hval, ← Complex.cpow_mul_ofReal_nonneg (by positivity), div_eq_inv_mul, Complex.ofReal_inv,
     Complex.ofReal_ofNat]
 
-/-- Every complex power of the idele class norm is trivial on the norm-one subgroup. -/
-@[simp]
-theorem normPow_apply_normOne (s : ℂ) (x : IdeleClassGroup.normOne K) : normPow K s x = 1 := by
-  apply Units.val_eq_one.mp
-  rw [normPow_apply, IdeleClassGroup.mem_normOne_iff.mp x.property]
-  simp
-
 /-- A Hecke character is trivial on the norm-one idele class subgroup exactly when it is a
 complex power of the idele class norm. -/
 theorem forall_apply_normOne_eq_one_iff (χ : HeckeCharacter K) :
