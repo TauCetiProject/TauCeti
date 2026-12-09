@@ -15,6 +15,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.Order.Filter.CountableSeparatingOn
 
 import TauCeti.MeasureTheory.MeasurableSpace.CountablyGenerated
+import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 import TauCeti.MeasureTheory.Measure.ZeroOne
 
 /-!
@@ -60,6 +61,10 @@ atom while vanishing on every singleton.
   `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a measure on a countably separated
   space with zero mass on every singleton has no finite-mass atoms, and in particular no atoms on
   which the measure is σ-finite;
+* `MeasureTheory.Measure.exists_subset_measure_eq_of_nullSingleton` — a measure on a countably
+  separated space with zero mass on every singleton takes every value between `0` and `μ s` on
+  measurable subsets of a measurable set `s` of finite measure, a case of Sierpiński's theorem
+  `MeasureTheory.NoAtoms.exists_subset_measure_eq`;
 * `TauCeti.exists_countable_subset_biUnion_of_le_generateFrom` — if pairwise disjoint
   sets of positive measure, such as atoms, cover the space and generate its σ-algebra, then every
   set of finite measure lies in the union of countably many of them.
@@ -260,6 +265,20 @@ atoms on which the measure is σ-finite. -/
 theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [NullSingletonClass μ] (s : Set X)
     [SigmaFinite (μ.restrict s)] : ¬ μ.IsAtom s := fun hs ↦
   not_isAtom_of_nullSingletonClass_of_measure_ne_top hs.measure_ne_top hs
+
+variable (μ) in
+/-- **Sierpiński's theorem.** A measure on a countably separated measurable space with zero mass
+on every singleton takes every value between `0` and `μ s` on measurable subsets of a measurable
+set `s` of finite measure. -/
+theorem exists_subset_measure_eq_of_nullSingleton [CountablySeparated X] [NullSingletonClass μ]
+    {s : Set X} (hs : MeasurableSet s) (hμs : μ s ≠ ∞) {a : ℝ≥0∞} (ha : a ≤ μ s) :
+    ∃ t ⊆ s, MeasurableSet t ∧ μ t = a := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
+  have : NoAtoms (μ.restrict s) :=
+    ⟨fun t ↦ not_isAtom_of_nullSingletonClass_of_measure_ne_top (measure_ne_top _ t)⟩
+  obtain ⟨t, hts, ht, hμt⟩ := NoAtoms.exists_subset_measure_eq (μ := μ.restrict s) hs
+    (ha.trans_eq (restrict_apply_self μ s).symm)
+  exact ⟨t, hts, ht, by rwa [restrict_eq_self μ hts] at hμt⟩
 
 end MeasureTheory.Measure
 

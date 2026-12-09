@@ -9,9 +9,6 @@ public import TauCeti.MeasureTheory.Measure.AtomlessStandardBorel
 public import TauCeti.MeasureTheory.Measure.UnitIntervalMap
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 
-import TauCeti.MeasureTheory.Measure.Atom
-import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
-
 /-!
 # Transport from atomless standard Borel spaces
 
@@ -23,10 +20,7 @@ The resulting map may collapse sets of positive measure when the target has atom
 
 Normalization extends this to finite measures of equal mass, including zero mass when the
 target is nonempty. On a countable measurable source partition, one measurable map can
-simultaneously realize a prescribed law of matching mass on each cell. An atomless measure on a
-standard Borel space takes every value between `0` and `μ s` on measurable subsets of a set `s` of
-finite measure, the standard Borel case of Sierpiński's theorem
-`MeasureTheory.NoAtoms.exists_subset_measure_eq`.
+simultaneously realize a prescribed law of matching mass on each cell.
 
 This is the nonatomic feasibility result for the Monge transport problem. It also supplies
 the map realization needed when approximating couplings by graph plans.
@@ -113,18 +107,5 @@ theorem exists_measurePreserving_sum_of_nullSingleton
     rw [← Measure.restrict_iUnion hAd hAm, hAu, Measure.restrict_univ]
   rw [hμ, Measure.map_sum hSm.aemeasurable]
   exact congrArg Measure.sum (funext fun i ↦ (hS i).map_eq)
-
-/-- **Sierpiński's theorem.** An atomless measure on a standard Borel space takes every value
-between `0` and `μ s` on measurable subsets of a measurable set `s` of finite measure. -/
-theorem exists_subset_measure_eq_of_nullSingleton {X : Type*} [MeasurableSpace X]
-    [StandardBorelSpace X] (μ : Measure X) [NullSingletonClass μ] {s : Set X}
-    (hs : MeasurableSet s) (hμs : μ s ≠ ∞) {a : ℝ≥0∞} (ha : a ≤ μ s) :
-    ∃ t ⊆ s, MeasurableSet t ∧ μ t = a := by
-  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
-  have : NoAtoms (μ.restrict s) :=
-    ⟨fun t ↦ not_isAtom_of_nullSingletonClass_of_measure_ne_top (measure_ne_top _ t)⟩
-  obtain ⟨t, hts, ht, hμt⟩ := NoAtoms.exists_subset_measure_eq (μ := μ.restrict s) hs
-    (ha.trans_eq (restrict_apply_self μ s).symm)
-  exact ⟨t, hts, ht, by rwa [restrict_eq_self μ hts] at hμt⟩
 
 end MeasureTheory.Measure
