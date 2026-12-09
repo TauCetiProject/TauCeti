@@ -59,6 +59,12 @@ def finiteBesselVector (χ : H →* Circle) (hN : N ≤ H) (hχ : N.subgroupOf H
     χ.finiteBesselVector hN hχ Z y (QuotientGroup.mk a) =
       H.inflateSubgroup χ Circle.coeHom (y * (a : G)) := (rfl)
 
+/-- Evaluate a Bessel coordinate at an arbitrary coset using its chosen representative. -/
+theorem finiteBesselVector_apply (χ : H →* Circle) (hN : N ≤ H)
+    (hχ : N.subgroupOf H ≤ χ.ker) (y : G) (a : Z ⧸ N.subgroupOf Z) :
+    χ.finiteBesselVector hN hχ Z y a = H.inflateSubgroup χ Circle.coeHom (y * (a.out : G)) := by
+  rw [← finiteBesselVector_mk χ hN hχ y a.out, QuotientGroup.out_eq']
+
 /-- The conjugacy summand used to unfold a Bessel correlation is constant on the left cosets
 in the character subgroup. -/
 private theorem besselSummand_inv_mul (χ : H →* Circle) (x z : G) (k : H) (hk : (k : G) ∈ Z) :
@@ -92,6 +98,14 @@ def besselConjugacyTerm (χ : H →* Circle) (hNZ : N ⊓ H ≤ Z) (y x : G) :
     χ.besselConjugacyTerm hNZ y x (QuotientGroup.mk b) =
       (Z : Set G).indicator (fun z ↦ H.inflateSubgroup χ Circle.coeHom (z * x * z⁻¹))
         ((b : G)⁻¹ * y) := (rfl)
+
+/-- Evaluate the conjugacy summand at an arbitrary coset using its chosen representative. -/
+theorem besselConjugacyTerm_apply (χ : H →* Circle) (hNZ : N ⊓ H ≤ Z)
+    (y x : G) (b : H ⧸ N.subgroupOf H) :
+    χ.besselConjugacyTerm hNZ y x b =
+      (Z : Set G).indicator (fun z ↦ H.inflateSubgroup χ Circle.coeHom (z * x * z⁻¹))
+        ((b.out : G)⁻¹ * y) := by
+  rw [← besselConjugacyTerm_mk χ hNZ y x b.out, QuotientGroup.out_eq']
 
 -- Replacing a representative by `out` only multiplies it on the right by a level element.
 private theorem besselCoord_out_mem_iff (hNH : N ⊓ Z ≤ H) (y : G) (a : Z) :
@@ -135,17 +149,8 @@ theorem inner_finiteBesselVector (χ : H →* Circle) (hNH : N ≤ H) (hNZ : N �
     ⟪χ.finiteBesselVector hNH hχ Z y, χ.finiteBesselVector hNH hχ Z (y * x)⟫_ℂ =
       ∑ b : H ⧸ N.subgroupOf H, χ.besselConjugacyTerm (inf_le_left.trans hNZ) y x b := by
   classical
-  have hcoord (z : G) (a : Z ⧸ N.subgroupOf Z) :
-      χ.finiteBesselVector hNH hχ Z z a = H.inflateSubgroup χ Circle.coeHom (z * (a.out : G)) :=
-    (congrArg (fun q ↦ χ.finiteBesselVector hNH hχ Z z q) a.out_eq'.symm).trans
-      (finiteBesselVector_mk χ hNH hχ z a.out)
-  have hterm (b : H ⧸ N.subgroupOf H) : χ.besselConjugacyTerm (inf_le_left.trans hNZ) y x b =
-      (Z : Set G).indicator (fun z ↦ H.inflateSubgroup χ Circle.coeHom (z * x * z⁻¹))
-        ((b.out : G)⁻¹ * y) :=
-    (congrArg (χ.besselConjugacyTerm (inf_le_left.trans hNZ) y x) b.out_eq'.symm).trans
-      (besselConjugacyTerm_mk χ (inf_le_left.trans hNZ) y x b.out)
   rw [PiLp.inner_apply]
-  simp only [RCLike.inner_apply, hcoord]
+  simp only [RCLike.inner_apply, finiteBesselVector_apply]
   rw [← sum_filter_of_ne (s := univ) (p := fun a : Z ⧸ N.subgroupOf Z ↦ y * (a.out : G) ∈ H),
       ← sum_filter_of_ne (s := univ) (p := fun b : H ⧸ N.subgroupOf H ↦ (b.out : G)⁻¹ * y ∈ Z)]
   · -- Left multiplication by `y` bijects the contributing cosets on the two sides.
@@ -177,7 +182,8 @@ theorem inner_finiteBesselVector (χ : H →* Circle) (hNH : N ≤ H) (hNZ : N �
       exact besselCorrelation_term χ (inf_le_left.trans hNZ) y x a.out _ rfl
   · intro b _ hb
     by_contra hn
-    exact hb ((hterm b).trans (Set.indicator_of_notMem hn _))
+    exact hb ((besselConjugacyTerm_apply χ (inf_le_left.trans hNZ) y x b).trans
+      (Set.indicator_of_notMem hn _))
   · intro a _ ha
     by_contra hn
     exact ha (by simp [hn])
