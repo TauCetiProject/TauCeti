@@ -71,8 +71,8 @@ theorem kernelPath_intertwine {W : ℕ → Type*} [∀ j, AddCommMonoid (W j)] [
 
 variable [∀ j, Fintype (C j)]
 
-/-- The chain of kernel-sum operators up to stage `n`: stage `j` sends `x` to
-`b ↦ ∑ a, K j b a (x a)`; stage `0` is the identity. -/
+/-- `kernelChain K n` applies the kernel sums for `K 0, …, K (n - 1)` in turn, where the stage
+for `K j` sends `x` to `b ↦ ∑ a, K j b a (x a)`; the chain of length `0` is the identity. -/
 noncomputable def kernelChain (K : ∀ j, C (j + 1) → C j → V j →ₗ[R] V (j + 1)) :
     (n : ℕ) → (C 0 → V 0) →ₗ[R] (C n → V n)
   | 0 => LinearMap.id
