@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.ResidueKernel
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.InverseTranspose
 import TauCeti.RingTheory.DiscreteValuationRing.Basic

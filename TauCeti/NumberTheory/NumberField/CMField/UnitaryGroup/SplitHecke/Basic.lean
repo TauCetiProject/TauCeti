@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.Group.DoubleCoset
@@ -319,9 +319,7 @@ variable {ρ}
 theorem splitHeckeOperator_apply_mem_splitSphericalVectors (hv : v ∈ ρ.splitSphericalVectors w hw)
     (j : ℕ) : ρ.splitHeckeOperator w hw j v ∈ ρ.splitSphericalVectors w hw := by
   rw [mem_splitSphericalVectors_iff_mem_weightSpace] at hv ⊢
-  exact doubleCosetOperator_apply_mem_weightSpace
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _ hv
+  exact doubleCosetOperator_apply_mem_weightSpace _ hv
 
 /-- **`T_{w,j}` on spherical vectors.** For a uniformizer `π` of `E_w` and
 `K = GL_n(𝒪_w)`, `T_{w,j} v` is the sum of the translates `ρ(ι_w(q η_j)) v` over representatives
