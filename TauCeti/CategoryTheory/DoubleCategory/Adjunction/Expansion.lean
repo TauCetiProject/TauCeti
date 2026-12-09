@@ -55,28 +55,6 @@ variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
 namespace leftAdjointDoubleCategory
 
-private theorem verticalCellEquiv_repIso_hom {b d : B} (r : @Path B (adjunctionQuiver B) b d) :
-    verticalCellEquiv r
-      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep r))
-      ((verticalRepresentation B).repIso r).hom.cell =
-      eqToHom (by
-        rw [Path.evalAdjunction_toPath]
-        exact congrArg Adj.Hom.l (verticalRepresentation_rep B r)) := by
-  exact verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B _ (by
-    simpa only [Path.evalAdjunction_toPath] using verticalRepresentation_rep B r)
-    (verticalRepresentation_repIso_hom r)
-
-private theorem verticalCellEquiv_repIso_inv {a c : B} (l : @Path B (adjunctionQuiver B) a c) :
-    verticalCellEquiv
-      (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ ((verticalRepresentation B).rep l)) l
-      ((verticalRepresentation B).repIso l).inv.cell =
-      eqToHom (by
-        rw [Path.evalAdjunction_toPath]
-        exact congrArg Adj.Hom.l (verticalRepresentation_rep B l).symm) := by
-  exact verticalCellEquiv_eq_eqToHom_of_verticalEvaluation_map_eq B _ (by
-    simpa only [Path.evalAdjunction_toPath] using (verticalRepresentation_rep B l).symm)
-    (verticalRepresentation_repIso_inv l)
-
 /-- Reducing all four path boundaries of a left-adjoint square to their chosen
 representatives preserves the evaluated 2-cell up to the evaluation equalities. -/
 theorem cellEquiv_reduceCellEquiv
@@ -99,7 +77,8 @@ theorem cellEquiv_reduceCellEquiv
   -- Unfold `horizontalEvaluation` object wrappers to match `horizontalRepresentation_repIso_*`
   -- and the whiskering lemmas.
   erw [horizontalRepresentation_repIso_inv, horizontalRepresentation_repIso_hom]
-  rw [verticalCellEquiv_repIso_hom, verticalCellEquiv_repIso_inv]
+  rw [verticalCellEquiv_verticalRepresentation_repIso_hom,
+    verticalCellEquiv_verticalRepresentation_repIso_inv]
   erw [eqToHom_whiskerRight, eqToHom_whiskerRight, whiskerLeft_eqToHom, whiskerLeft_eqToHom]
   apply eq_of_heq
   refine HEq.trans (b := cellEquiv p q l r α) ?_

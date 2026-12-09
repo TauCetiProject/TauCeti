@@ -30,6 +30,8 @@ tower and the module grading.
   original left action.
 * `GradedOpposite.leftToRight_smul_of_mem_of_even`: a homogeneous scalar of even degree acts by
   the original left action, with no sign.
+* `GradedOpposite.leftToRight_units_smul_smul_of_mem`: a homogeneous scalar scaled by a unit `u`
+  of `ℤ` acts by `u` times the Koszul-signed original left action.
 * `GradedOpposite.leftToRight_isScalarTower` and
   `GradedOpposite.leftToRight_gradedSMul`: compatibility with the ground-ring action and the
   module grading.
@@ -175,6 +177,27 @@ theorem leftToRight_gradedSMul (G : InternalGrading R A ℤ) (H : InternalGradin
   exact Submodule.smul_mem _ _ (SetLike.GradedSMul.smul_mem ha hx)
 
 end Action
+
+section UnitsAction
+
+variable {R : Type uR} {A : Type uA} {M : Type uM}
+  [CommRing R] [Ring A] [Algebra R A]
+  [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+
+/-- A signed homogeneous scalar `u • op a` of degree `p` acts on a homogeneous module element of
+degree `q` by the original left action of `a`, multiplied by `u` and the Koszul sign
+`(-1) ^ (p * q)`. -/
+theorem leftToRight_units_smul_smul_of_mem (G : InternalGrading R A ℤ)
+    (H : InternalGrading R M ℤ) [SetLike.GradedSMul G.piece H.piece] (u : ℤˣ) {p q : ℤ} {a : A}
+    (ha : a ∈ G.piece p) {x : M} (hx : x ∈ H.piece q) :
+    letI : Module (GradedOpposite G)ᵐᵒᵖ M := leftToRightModule G H
+    MulOpposite.op (u • op G a) • x = (u * (p * q).negOnePow) • (a • x) := by
+  let _ : Module (GradedOpposite G)ᵐᵒᵖ M := leftToRightModule G H
+  have _ := leftToRight_isScalarTower G H
+  simp only [MulOpposite.op_smul, smul_assoc, leftToRight_smul_of_mem G H ha hx,
+    Int.cast_smul_eq_zsmul, ← Units.smul_def, smul_smul]
+
+end UnitsAction
 
 section Differential
 

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.EdgeSign
 import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.Boundary.EndpointCoordinate
 import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.OrientingCoordinates
+import TauCeti.Topology.Closure
 
 /-!
 # The oriented ends of the one-dimensional parametrized intersections
@@ -217,11 +218,9 @@ private theorem parametrizedRecordClosure_localModels :
   have hcpt : CompactSpace (closure (ρ '' S)) :=
     isCompact_iff_compactSpace.1 (hX₀.isCompact_closure_image_parametrizedRecord hX₁ Φ)
   have hfin := finite_of_forall_exists_homeomorph_Ico (F := ℝ) (Module.finrank_self ℝ) hBc hX
-  refine ⟨hcpt, hBc, hX, fun w hw ↦ (hends w hw).1, hfin, hint, fun y ↦ ?_⟩
-  -- The other ends are finitely many, so they avoid a neighbourhood of `y`.
-  have hBy := (hfin.sdiff (t := {y})).isClosed.isOpen_compl.mem_nhds fun hy ↦ hy.2 rfl
-  filter_upwards [nhdsWithin_le_nhds hBy, self_mem_nhdsWithin] with w hw hwy hwB
-  exact hw ⟨hwB, hwy⟩
+  -- The ends are finitely many, so near every point the other points are not ends.
+  exact ⟨hcpt, hBc, hX, fun w hw ↦ (hends w hw).1, hfin, hint,
+    mem_codiscrete_iff_forall_mem_nhdsNE.1 hfin.compl_mem_codiscrete⟩
 
 include h h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁ in
 /-- **The records of points of the parametrized intersection in the compactification.** The
@@ -239,44 +238,26 @@ private theorem parametrizedRecords_facts :
           hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁ ↔
         (w : M × (ℝ × M) × M).2.1 ∉ hX₀.parametrizedPairSlice hX₁ Φ p q := by
   have hΦc : Continuous (uncurry Φ) := hΦ.continuous
-  set S := hX₀.parametrizedPairSlice hX₁ Φ p q
-  set ρ := hX₀.parametrizedRecord hX₁ Φ c₀ c₁ with hρ
-  have hcl := h.closure_parametrizedRecords_subset h₀ h₁ hf₀ hf₁ hΦc hind (p := (p : M))
-    (q := (q : M)) hc₀ hgap₀ hc₁ hgap₁
-  -- Records of broken configurations do not have their middle component in `S`.
-  have hB : ∀ w : closure (ρ '' S), (w : M × (ℝ × M) × M) ∈
-      hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
-        hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁ ↔ (w : M × (ℝ × M) × M).2.1 ∉ S := by
-    intro w
-    refine ⟨fun hw hwS ↦ ?_, fun hw ↦ ?_⟩
-    · rcases hw with hw | hw
-      · obtain ⟨a, hpa, -, -, -, hz, -⟩ := (mem_parametrizedSourceBrokenRecords_iff hX₀ hX₁ Φ).1 hw
-        exact (Flow.disjoint_unstableSet (x := (p : M)) (y := a)
-          (by rintro rfl; omega)).notMem_of_mem_left
-            (mem_parametrizedPairSlice.1 hwS).2.1 (mem_parametrizedPairSlice.1 hz).2.1
-      · obtain ⟨b, -, hbq, hz, -⟩ := (mem_parametrizedTargetBrokenRecords_iff hX₀ hX₁ Φ).1 hw
-        exact (Flow.disjoint_stableSet (x := (q : M)) (y := b)
-          (by rintro rfl; omega)).notMem_of_mem_left
-            (mem_parametrizedPairSlice.1 hwS).2.2 (mem_parametrizedPairSlice.1 hz).2.2
-    · rcases hcl w.property with ⟨x, hx, hxw⟩ | hw'
-      · exact absurd (by rw [← hxw, parametrizedRecord_apply]; exact hx) hw
-      · exact hw'
-  have hfin : ((↑) ⁻¹' (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
-      hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) : Set (closure (ρ '' S))).Finite :=
+  -- Records of broken configurations do not have their middle component in the intersection.
+  have hBS : ∀ w ∈ hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
+      hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁,
+      w.2.1 ∉ hX₀.parametrizedPairSlice hX₁ Φ p q := by
+    rintro w (hw | hw) hwS
+    · obtain ⟨a, hpa, -, -, -, hz, -⟩ := (mem_parametrizedSourceBrokenRecords_iff hX₀ hX₁ Φ).1 hw
+      exact (Flow.disjoint_unstableSet (x := (p : M)) (y := a)
+        (by rintro rfl; omega)).notMem_of_mem_left
+          (mem_parametrizedPairSlice.1 hwS).2.1 (mem_parametrizedPairSlice.1 hz).2.1
+    · obtain ⟨b, -, hbq, hz, -⟩ := (mem_parametrizedTargetBrokenRecords_iff hX₀ hX₁ Φ).1 hw
+      exact (Flow.disjoint_stableSet (x := (q : M)) (y := b)
+        (by rintro rfl; omega)).notMem_of_mem_left
+          (mem_parametrizedPairSlice.1 hwS).2.2 (mem_parametrizedPairSlice.1 hz).2.2
+  obtain ⟨hSo, hrec, hBr, -⟩ := isOpen_setOf_mem_and_eventually_mem_of_closure_image_subset
+    (π := fun w : M × (ℝ × M) × M ↦ w.2.1) (fun _ _ ↦ by simp [parametrizedRecord_apply])
+    (h.closure_parametrizedRecords_subset h₀ h₁ hf₀ hf₁ hΦc hind (p := (p : M)) (q := (q : M))
+      hc₀ hgap₀ hc₁ hgap₁) hBS
     (h.finite_parametrizedBrokenRecords h₀ h₁ hf₀ hf₁ hΦc hc₀ hgap₀ hc₁ hgap₁
-      (hΦ.mdifferentiable (by simp)) p.property q.property).preimage Subtype.val_injective.injOn
-  refine ⟨?_, fun w hw ↦ ?_, hB⟩
-  · have : {w : closure (ρ '' S) | (w : M × (ℝ × M) × M).2.1 ∈ S} =
-        ((↑) ⁻¹' (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
-          hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁))ᶜ := by
-      ext w
-      exact ((not_congr (hB w)).trans not_not).symm
-    rw [this]
-    exact hfin.isClosed.isOpen_compl
-  · rcases hcl w.property with ⟨x, -, hxw⟩ | hw'
-    · rw [← hxw]
-      simp only [hρ, parametrizedRecord_apply]
-    · exact absurd hw ((hB w).1 hw')
+      (hΦ.mdifferentiable (by simp)) p.property q.property)
+  exact ⟨hSo, hrec, hBr⟩
 
 variable (hX₀ hX₁ Φ) in
 /-- Coordinates of the compactified parametrized intersection near the records of points with
@@ -652,19 +633,9 @@ private theorem exists_recordCoordinates :
   obtain ⟨US, g, hg, hgp⟩ := exists_isOrientingCoordinates (𝔬₀.coord_mfderiv_chart p)
     (𝔬₁.coord_mfderiv_chart q) h hf₀ hΦ₁ (𝔬₀.orientation p) (𝔬₁.orientation q)
     (congrArg (1 + ·) hind)
-  classical
-  set G : ℝ × M → ℝ × M → ℝ := fun z ↦ if hz : z ∈ S then g ⟨z, hz⟩ else fun _ ↦ 0 with hG_def
-  have hG (z : ℝ × M) (hz : z ∈ S) : G z = g ⟨z, hz⟩ := by
-    rw [hG_def]
-    dsimp only
-    split_ifs
-    rfl
-  have hgG : IsOrientingCoordinates US fun x z ↦ G x z := by
-    convert hg using 3 with x z
-    rw [hG x x.property]
-  obtain ⟨Uref, hUref, hcoh⟩ := exists_pullback_orientingCoordinates
+  obtain ⟨G, Uref, hG, hUref, hcoh⟩ := exists_extend_pullback_orientingCoordinates
     (Y := parametrizedRecordClosure hX₀ hX₁ Φ p q c₀ c₁) (π := fun w ↦ (w : M × (ℝ × M) × M).2.1)
-    hgG (fun x z hz ↦ by rw [hG x x.property]; exact (hgp x z hz).1.continuousAt)
+    hg (fun x z hz ↦ (hgp x z hz).1.continuousAt)
     ((continuous_fst.comp continuous_snd).comp continuous_subtypeVal) hSo
     fun w hw w' hw' hww' ↦ by
       -- `hww'` equates the middle components of `w` and `w'`, applied as functions.
