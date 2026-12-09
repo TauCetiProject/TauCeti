@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Product
-import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Convex.Intrinsic
 
 /-!
@@ -36,41 +35,66 @@ namespace TauCeti.WallComplement
 variable {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {W : ι → Set V} {x y x' y' : WallComplement W}
 
+/-- At an admissible crossing, the wall direction is proper and contains the kernel
+of a nonzero normal, so it equals that kernel. -/
+private theorem ker_eq_direction_of_mem_crossings (e : x ⟶ y) {i : ι} {t : ℝ}
+    (ht : (i, t) ∈ crossings x y) {ν : V →ₗ[ℝ] ℝ}
+    (hν : LinearMap.ker ν ≤ (affineSpan ℝ (W i)).direction) :
+    LinearMap.ker ν = (affineSpan ℝ (W i)).direction := by
+  have hne := e.down.apply_sub_ne_zero_of_mem_crossings ht hν
+  have hνne : ν ≠ 0 := by
+    intro h
+    simp [h] at hne
+  have hcoatom := LinearMap.isCoatom_ker_of_surjective (ν.surjective_of_ne_zero hνne)
+  have htrans := e.down.transverse i ⟨t, (mem_crossings x y i t).mp ht⟩
+  exact ((hcoatom.le_iff.mp hν).resolve_left fun h => htrans (by simp [h])).symm
+
 section Geometry
 
 variable [FiniteDimensional ℝ V]
+
+/-- The normal velocity is continuous and stays nonzero near the endpoints of an
+admissible segment crossing the wall. -/
+private theorem continuousAt_normalVelocity_of_mem_crossings (e : x ⟶ y) {i : ι} {t : ℝ}
+    (ht : (i, t) ∈ crossings x y) {ν : V →ₗ[ℝ] ℝ}
+    (hν : LinearMap.ker ν ≤ (affineSpan ℝ (W i)).direction) :
+    ContinuousAt (fun q : V × V => ν (q.2 - q.1)) (x.val, y.val) ∧
+      ∀ᶠ q in 𝓝 (x.val, y.val), ν (q.2 - q.1) ≠ 0 := by
+  have hc : ContinuousAt (fun q : V × V => ν (q.2 - q.1)) (x.val, y.val) :=
+    (ν.continuous_of_finiteDimensional.comp (continuous_snd.sub continuous_fst)).continuousAt
+  exact ⟨hc, hc.eventually_ne (e.down.apply_sub_ne_zero_of_mem_crossings ht hν)⟩
 
 /-- At a crossed wall, the contact parameter varies continuously with the endpoints.
 The moved contact stays in the relative interior of the wall for sufficiently small moves. -/
 private theorem exists_continuousAt_crossingParameter (e : x ⟶ y)
     {i : ι} {t : ℝ} (ht : (i, t) ∈ crossings x y) (ν : V →ₗ[ℝ] ℝ)
-    (hν : LinearMap.ker ν = (affineSpan ℝ (W i)).direction) :
+    (hν : LinearMap.ker ν ≤ (affineSpan ℝ (W i)).direction) :
     ∃ τ : V × V → ℝ, ContinuousAt τ (x.val, y.val) ∧ τ (x.val, y.val) = t ∧
       ∀ᶠ q in 𝓝 (x.val, y.val),
         τ q ∈ Icc (0 : ℝ) 1 ∧ AffineMap.lineMap q.1 q.2 (τ q) ∈ W i := by
   obtain ⟨hIcc, hwall⟩ := (mem_crossings x y i t).mp ht
   obtain ⟨hIoo, hinterior⟩ := e.down.crossing_mem_intrinsicInterior hIcc hwall
+  have hker := ker_eq_direction_of_mem_crossings e ht hν
   let z := AffineMap.lineMap x.val y.val t
   let velocity : V × V → ℝ := fun q => ν (q.2 - q.1)
   let τ : V × V → ℝ := fun q => (ν z - ν q.1) / velocity q
-  have hvel : Continuous velocity := ν.continuous_of_finiteDimensional.comp
-    (continuous_snd.sub continuous_fst)
-  have hne : velocity (x.val, y.val) ≠ 0 :=
-    e.down.apply_sub_ne_zero_of_mem_crossings ht hν.le
+  obtain ⟨hvel, hnearNe⟩ := continuousAt_normalVelocity_of_mem_crossings e ht hν
+  have hne : velocity (x.val, y.val) ≠ 0 := hnearNe.self_of_nhds
   have hc : ContinuousAt τ (x.val, y.val) :=
     (continuous_const.sub (ν.continuous_of_finiteDimensional.comp continuous_fst)).continuousAt.div
-      hvel.continuousAt hne
+      hvel hne
   have hτ : τ (x.val, y.val) = t := by
     symm
     apply ν.eq_div_of_apply_add_smul_eq hne
     simp [z, AffineMap.lineMap_apply_module', add_comm]
   have hspan : ∀ᶠ q in 𝓝 (x.val, y.val),
       AffineMap.lineMap q.1 q.2 (τ q) ∈ affineSpan ℝ (W i) := by
-    filter_upwards [hvel.continuousAt.eventually_ne hne] with q hq
-    rw [← AffineSubspace.vsub_right_mem_direction_iff_mem (subset_affineSpan ℝ _ hwall),
-      ← hν, LinearMap.mem_ker, vsub_eq_sub, map_sub, AffineMap.lineMap_apply_module',
-      map_add, map_smul, smul_eq_mul, div_mul_cancel₀ _ hq]
-    ring
+    filter_upwards [hnearNe] with q hq
+    have hz : z ∈ affineSpan ℝ (W i) := subset_affineSpan ℝ _ hwall
+    rw [← AffineSubspace.vsub_right_mem_direction_iff_mem hz, ← hker, LinearMap.mem_ker,
+      vsub_eq_sub]
+    have hq' : ν q.2 - ν q.1 ≠ 0 := by simpa only [map_sub] using hq
+    simp [AffineMap.lineMap_apply_module', τ, velocity, hq']
   have hpoint : Tendsto (fun q : V × V => AffineMap.lineMap q.1 q.2 (τ q))
       (𝓝 (x.val, y.val)) (𝓝 z) := by
     simpa only [hτ] using (continuousAt_fst.lineMap continuousAt_snd hc).tendsto
@@ -106,7 +130,7 @@ private theorem eventually_crossingParameter_lt_iff (e : x ⟶ y) {i j : ι} {s 
       AffineMap.lineMap q.1 q.2 (σ q) ∈ W i)
     (hτmem : ∀ᶠ q in 𝓝 (x.val, y.val),
       AffineMap.lineMap q.1 q.2 (τ q) ∈ W j)
-    (ν : V →ₗ[ℝ] ℝ) (hν : LinearMap.ker ν = (affineSpan ℝ (W j)).direction) :
+    (ν : V →ₗ[ℝ] ℝ) (hν : LinearMap.ker ν ≤ (affineSpan ℝ (W j)).direction) :
     ∀ᶠ q in 𝓝 (x.val, y.val), σ q < τ q ↔ s < t := by
   rcases lt_trichotomy s t with hlt | rfl | hgt
   · filter_upwards [hcσ.eventually_lt hcτ (by rwa [hσ, hτ])] with q hq
@@ -115,12 +139,11 @@ private theorem eventually_crossingParameter_lt_iff (e : x ⟶ y) {i j : ι} {s 
     obtain ⟨hsI, hsi⟩ := (mem_crossings x y i s).mp hs
     have hspan := affineSpan_eq_of_notMem_singularSupport (e.down.regular s hsI) hsi
       ((mem_crossings x y j s).mp ht).2
-    have hc : Continuous (fun q : V × V => ν (q.2 - q.1)) :=
-      ν.continuous_of_finiteDimensional.comp (continuous_snd.sub continuous_fst)
-    have hne := e.down.apply_sub_ne_zero_of_mem_crossings ht hν.le
-    filter_upwards [hσmem, hτmem, hc.continuousAt.eventually_ne hne] with q hi hj hq
+    have hker := ker_eq_direction_of_mem_crossings e ht hν
+    have hnearNe := (continuousAt_normalVelocity_of_mem_crossings e ht hν).2
+    filter_upwards [hσmem, hτmem, hnearNe] with q hi hj hq
     have htrans : q.2 - q.1 ∉ (affineSpan ℝ (W j)).direction := by
-      rwa [← hν, LinearMap.mem_ker]
+      rwa [← hker, LinearMap.mem_ker]
     have he := (affineSpan ℝ (W j)).subsingleton_preimage_lineMap htrans
       (hspan ▸ subset_affineSpan ℝ _ hi) (subset_affineSpan ℝ _ hj)
     simp [he]
@@ -201,7 +224,7 @@ variable [FiniteDimensional ℝ V]
 /-- Continuous contact parameters can be chosen for all walls met by an admissible
 segment. Nearby admissible segments cross exactly those walls, at the chosen times. -/
 private theorem exists_crossingParameters (e : x ⟶ y) (hclosed : ∀ i, IsClosed (W i))
-    (ν : ι → V →ₗ[ℝ] ℝ) (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction) :
+    (ν : ι → V →ₗ[ℝ] ℝ) (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
     ∃ τ : ι → V × V → ℝ, (∀ i, ContinuousAt (τ i) (x.val, y.val)) ∧
       (∀ i t, (i, t) ∈ crossings x y → τ i (x.val, y.val) = t) ∧
       ∀ᶠ q in 𝓝 (x.val, y.val), ∀ i t,
@@ -216,17 +239,16 @@ private theorem exists_crossingParameters (e : x ⟶ y) (hclosed : ∀ i, IsClos
     by_cases h : ∃ t, (i, t) ∈ crossings x y
     · obtain ⟨t, ht⟩ := h
       obtain ⟨τ, hc, hτ, hq⟩ := exists_continuousAt_crossingParameter e ht (ν i) (hν i)
-      have hne := e.down.apply_sub_ne_zero_of_mem_crossings ht (hν i).le
-      have hv : Continuous (fun q : V × V => ν i (q.2 - q.1)) :=
-        (ν i).continuous_of_finiteDimensional.comp (continuous_snd.sub continuous_fst)
+      have hker := ker_eq_direction_of_mem_crossings e ht (hν i)
+      have hnearNe := (continuousAt_normalVelocity_of_mem_crossings e ht (hν i)).2
       refine ⟨τ, hc, fun s hs => hτ.trans (e.down.subsingleton_crossing i
         ((mem_crossings x y i t).mp ht) ((mem_crossings x y i s).mp hs)), ?_⟩
-      filter_upwards [hq, hv.continuousAt.eventually_ne hne] with q hq hqne
+      filter_upwards [hq, hnearNe] with q hq hqne
       intro s
       refine ⟨fun hs => ⟨⟨t, ht⟩, ?_⟩, fun hs => hs.2.symm ▸ hq⟩
       apply (affineSpan ℝ (W i)).subsingleton_preimage_lineMap ?_
         (subset_affineSpan ℝ _ hs.2) (subset_affineSpan ℝ _ hq.2)
-      rwa [vsub_eq_sub, ← hν i, LinearMap.mem_ker]
+      rwa [vsub_eq_sub, ← hker, LinearMap.mem_ker]
     · refine ⟨fun _ => 0, continuousAt_const, fun t ht => (h ⟨t, ht⟩).elim, ?_⟩
       filter_upwards [eventually_no_crossings i (hclosed i) h] with q hq
       exact fun t => iff_of_false (fun hs => hq t hs.1 hs.2) (fun hs => h hs.1)
@@ -242,23 +264,19 @@ private theorem eventually_normalVelocity_pos_iff (e : x ⟶ y)
   refine eventually_all.mpr fun i => ?_
   by_cases hi : ∃ t, (i, t) ∈ crossings x y
   · obtain ⟨t, ht⟩ := hi
-    let f : V × V → ℝ := fun q => ν i (q.2 - q.1)
-    have hc : ContinuousAt f (x.val, y.val) :=
-      ((ν i).continuous_of_finiteDimensional.comp (continuous_snd.sub continuous_fst)).continuousAt
-    have hne : f (x.val, y.val) ≠ 0 := e.down.apply_sub_ne_zero_of_mem_crossings ht (hν i)
-    have hsign := (continuousAt_sign_of_ne_zero hne).comp hc
-    have hsignEq : ∀ᶠ q in 𝓝 (x.val, y.val),
-        SignType.sign (f q) = SignType.sign (f (x.val, y.val)) :=
-      hsign.eventually_mem ((isOpen_discrete {SignType.sign (f (x.val, y.val))}).mem_nhds rfl)
-    filter_upwards [hsignEq] with q hq _ _
-    exact (sign_eq_one_iff.symm.trans (congrArg (· = 1) hq).to_iff).trans sign_eq_one_iff
+    obtain ⟨hc, hnearNe⟩ := continuousAt_normalVelocity_of_mem_crossings e ht (hν i)
+    rcases hnearNe.self_of_nhds.lt_or_gt with hneg | hpos
+    · filter_upwards [hc.eventually_lt continuousAt_const hneg] with q hq _ _
+      exact iff_of_false hq.not_gt hneg.not_gt
+    · filter_upwards [continuousAt_const.eventually_lt hc hpos] with q hq _ _
+      exact iff_of_true hq hpos
   · exact Eventually.of_forall fun _ t ht => (hi ⟨t, ht⟩).elim
 
 /-- Admissible segments with endpoints sufficiently close to those of a given
 admissible segment have the same ordered signed crossing events. Intersections
 with several coplanar walls remain a single event. -/
 theorem eventually_segmentCrossingEvents_eq (e : x ⟶ y) (hclosed : ∀ i, IsClosed (W i))
-    (ν : ι → V →ₗ[ℝ] ℝ) (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction) :
+    (ν : ι → V →ₗ[ℝ] ℝ) (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
     ∀ᶠ q in 𝓝 (x.val, y.val), ∀ (x' y' : WallComplement W) (e' : x' ⟶ y'),
       x'.val = q.1 → y'.val = q.2 → segmentCrossingEvents ν e' = segmentCrossingEvents ν e := by
   obtain ⟨τ, hc, hτ, hnear⟩ := exists_crossingParameters e hclosed ν hν
@@ -276,7 +294,7 @@ theorem eventually_segmentCrossingEvents_eq (e : x ⟶ y) (hclosed : ∀ i, IsCl
       rwa [hsame hs' hs, hsame ht' ht]
     · exact Eventually.of_forall fun _ s t hs ht => (hij ⟨⟨s, hs⟩, ⟨t, ht⟩⟩).elim
   filter_upwards [hnear, eventually_all.mpr fun i => eventually_all.mpr (hpair i),
-    eventually_normalVelocity_pos_iff e ν (fun i => (hν i).le)] with ⟨a, b⟩ hm ho hn
+    eventually_normalVelocity_pos_iff e ν hν] with ⟨a, b⟩ hm ho hn
   rintro x' y' e' rfl rfl
   exact segmentCrossingEvents_eq_of_crossingParameters ν e e' (fun i => τ i (x'.val, y'.val))
     (fun i t => (mem_crossings x' y' i t).trans (hm i t)) ho hn
@@ -297,7 +315,7 @@ preserves the ordered list of signed events of any resulting admissible path, wi
 simultaneous crossings grouped together. Both endpoints may move. -/
 theorem exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y)
     (hclosed : ∀ i, IsClosed (W i)) (ν : ι → V →ₗ[ℝ] ℝ)
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction) :
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction) :
     ∃ ε > 0, ∀ {x' y' : WallComplement W} (q : AdmissiblePLPath x' y'),
       List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
         (q.vertices.map WallComplement.val) →
@@ -339,7 +357,7 @@ theorem exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt (p : AdmissibleP
 an admissible polygonal path to those of another admissible path. -/
 theorem exists_pos_wallPathProduct_eq_of_forall₂_dist_lt {G : Type*} [Group G]
     (p : AdmissiblePLPath x y) (hclosed : ∀ i, IsClosed (W i)) (ν : ι → V →ₗ[ℝ] ℝ)
-    (hν : ∀ i, LinearMap.ker (ν i) = (affineSpan ℝ (W i)).direction)
+    (hν : ∀ i, LinearMap.ker (ν i) ≤ (affineSpan ℝ (W i)).direction)
     (label : ι → G) (hcomm : ∀ i j, affineSpan ℝ (W i) = affineSpan ℝ (W j) →
       Commute (label i) (label j)) :
     ∃ ε > 0, ∀ {x' y' : WallComplement W} (q : AdmissiblePLPath x' y'),
