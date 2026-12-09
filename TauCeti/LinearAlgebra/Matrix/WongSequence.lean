@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.IterateMapComap
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -16,10 +17,14 @@ increasing sequence of submodules of the domain
   `𝒲₀ = 0`, `𝒲ₖ₊₁ = B⁻¹ (A 𝒲ₖ)`,
 
 where `B⁻¹` is the preimage under `x ↦ B x`. Its first term after `0` is the kernel of `B`. The
-sequence depends on the pencil only, so quantities computed from it are invariants of the pencil
-under `(B, A) ↦ (P B Q, P A Q)` up to the change of coordinates `Q`; for a regular pencil of
-square matrices its union is the space of the nilpotent part of the Weierstrass form, and the
-index at which it becomes stationary is the nilpotency index.
+sequence transforms under `(B, A) ↦ (P B Q, P A Q)` by the change of coordinates `Q` when
+`P` and `Q` are invertible. Quantities preserved by this coordinate isomorphism are therefore
+invariants of the pencil. For a regular pencil of square matrices over a field, its union is
+the space of the nilpotent part of the Weierstrass form, and the index at which it becomes
+stationary is the nilpotency index.
+
+This matrix specialization uses the general construction `LinearMap.iterateMapComap` for
+linear maps between arbitrary modules.
 
 ## Main definitions
 
@@ -48,9 +53,8 @@ variable {K m n : Type*} [CommSemiring K] [Fintype n]
 /-- The *Wong sequence* of the pencil `λ B + A`: the submodules `𝒲₀ = 0` and
 `𝒲ₖ₊₁ = B⁻¹ (A 𝒲ₖ)` of the domain, the preimage under `x ↦ B x` of the image of `𝒲ₖ` under
 `x ↦ A x`. -/
-def wongSequence (B A : Matrix m n K) : ℕ → Submodule K (n → K)
-  | 0 => ⊥
-  | k + 1 => ((wongSequence B A k).map A.mulVecLin).comap B.mulVecLin
+def wongSequence (B A : Matrix m n K) (k : ℕ) : Submodule K (n → K) :=
+  B.mulVecLin.iterateMapComap A.mulVecLin k ⊥
 
 variable (B A : Matrix m n K)
 
@@ -60,7 +64,8 @@ theorem wongSequence_zero : wongSequence B A 0 = ⊥ := (rfl)
 
 /-- The recursion of the Wong sequence: `𝒲ₖ₊₁ = B⁻¹ (A 𝒲ₖ)`. -/
 theorem wongSequence_succ (k : ℕ) :
-    wongSequence B A (k + 1) = ((wongSequence B A k).map A.mulVecLin).comap B.mulVecLin := (rfl)
+    wongSequence B A (k + 1) = ((wongSequence B A k).map A.mulVecLin).comap B.mulVecLin := by
+  simp only [wongSequence, LinearMap.iterateMapComap, Function.iterate_succ_apply']
 
 variable {B A} in
 /-- A vector `x` lies in `𝒲ₖ₊₁` exactly when `B x = A z` for some `z ∈ 𝒲ₖ`. -/
@@ -75,11 +80,6 @@ theorem wongSequence_one : wongSequence B A 1 = LinearMap.ker B.mulVecLin := by
 
 /-- The Wong sequence is increasing. -/
 theorem monotone_wongSequence : Monotone (wongSequence B A) := by
-  refine monotone_nat_of_le_succ fun k ↦ ?_
-  induction k with
-  | zero => exact bot_le
-  | succ k ih =>
-    rw [wongSequence_succ B A (k + 1), wongSequence_succ B A k]
-    exact Submodule.comap_mono (Submodule.map_mono ih)
+  exact monotone_nat_of_le_succ (B.mulVecLin.iterateMapComap_le_succ A.mulVecLin ⊥ (by simp))
 
 end Matrix

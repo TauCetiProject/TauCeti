@@ -30,12 +30,14 @@ and the algebraic part `N w' + w = ·`. Over a field, every regular pencil, one 
 Fitting decomposition of `D⁻¹ B` (`Module.End.exists_basis_toMatrix_eq_fromBlocks`) gives the two
 blocks, which are then normalized.
 
-The form is not unique, but the size `q` of the nilpotent block and the nilpotency index of `N`
-are: in the coordinates of any Weierstrass form, the `k`-th term of the Wong sequence
+Over a nontrivial coefficient ring, the size `q` of the nilpotent block is independent of the
+form. The nilpotency index of `N` is independent of the form even over the trivial ring.
+Following the Wong-sequence approach of Berger–Ilchmann–Trenn, in the coordinates of any
+Weierstrass form, the `k`-th term of the Wong sequence
 `𝒲₀ = 0`, `𝒲ₖ₊₁ = B⁻¹ (A 𝒲ₖ)` of the pencil (`Matrix.wongSequence`) is the kernel of `Nᵏ`,
 embedded by the columns of `Q` that belong to the nilpotent block. So the sequence, which is
 defined by `B` and `A` alone, becomes stationary exactly at the nilpotency index, and its union
-has rank `q`.
+has rank `q` when the coefficient ring is nontrivial.
 
 ## Main definitions
 
@@ -60,8 +62,10 @@ has rank `q`.
   Definition 2.1.9 and Lemma 2.1.10.
 * K.-T. Wong, *The eigenvalue problem `λ T x + S x`*, J. Differential Equations 16 (1974),
   270–280.
+* T. Berger, A. Ilchmann, S. Trenn, *The quasi-Weierstraß form for regular matrix pencils*,
+  Linear Algebra Appl. 436 (2012), 4052–4069.
 
-The proof is adapted from `NASC.exists_weierstrassDecomposition` in
+The existence proof is adapted from `NASC.exists_weierstrassDecomposition` in
 `NASC/StiffAndGeometric/StiffEquations.lean` of lean-NASC (https://github.com/bjbraams/lean-NASC).
 -/
 
@@ -189,9 +193,8 @@ theorem B_mulVec_eq_A_mulVec_iff {y y' : Fin W.r → K} {w w' : Fin W.q → K} :
 theorem exists_eq_Q_mulVec (x : Fin n → K) :
     ∃ (y : Fin W.r → K) (w : Fin W.q → K), x = W.Q *ᵥ (Sum.elim y w ∘ W.e.symm) := by
   refine ⟨(W.Q⁻¹ *ᵥ x) ∘ W.e ∘ Sum.inl, (W.Q⁻¹ *ᵥ x) ∘ W.e ∘ Sum.inr, ?_⟩
-  rw [← Function.comp_assoc, ← Function.comp_assoc, Sum.elim_comp_inl_inr, Function.comp_assoc,
-    Equiv.self_comp_symm, Function.comp_id, mulVec_mulVec, mul_nonsing_inv _ W.isUnit_det_Q,
-    one_mulVec]
+  rw [← Function.comp_assoc, ← Function.comp_assoc, Sum.elim_comp_inl_inr]
+  simp [Function.comp_assoc, mulVec_mulVec, mul_nonsing_inv _ W.isUnit_det_Q]
 
 /-- The columns of `Q` that belong to the nilpotent block, as a matrix, send `w` to
 `Q (0 ⊕ w)`. -/
@@ -251,7 +254,7 @@ theorem N_pow_eq_zero_iff (k : ℕ) :
     W.N ^ k = 0 ↔ wongSequence B A k = ⨆ j, wongSequence B A j := by
   rw [W.iSup_wongSequence, W.wongSequence_eq, LinearMap.range_eq_map,
     (Submodule.map_injective_of_injective W.mulVec_submatrix_Q_injective).eq_iff,
-    LinearMap.ker_eq_top, ← toLin'_apply', LinearEquiv.map_eq_zero_iff]
+    LinearMap.ker_eq_top, ← mulVecLin_zero, mulVecLin_inj]
 
 /-- The nilpotency index of the nilpotent block of a Weierstrass form is the first index at which
 the Wong sequence of the pencil reaches its union. The right side does not mention the form. -/
