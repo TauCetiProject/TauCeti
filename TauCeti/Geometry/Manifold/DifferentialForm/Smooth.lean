@@ -830,6 +830,13 @@ theorem coe_funSMulₗ {k : ℕ} (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M
     (funSMulₗ g φ : RoughForm I M F k) = fun x ↦ g x • φ.val x :=
   (rfl)
 
+/-- The product `g φ` of a smooth form with a smooth function is supported in the support of
+`g`. -/
+theorem tsupport_funSMulₗ_subset_left {k : ℕ} (g : C^∞⟮I, M; ℝ⟯) (φ : SmoothForm I M F k) :
+    _root_.tsupport (α := E [⋀^Fin k]→L[ℝ] F) (funSMulₗ g φ).val ⊆ _root_.tsupport g := by
+  rw [coe_funSMulₗ]
+  exact tsupport_smul_subset_left _ _
+
 /-- Multiplying twice by the members of a partition by squares, `∑ₐ Jₐ² = 1`, and summing gives
 back the form: `∑ₐ Jₐ (Jₐ φ) = φ`. -/
 theorem sum_funSMulₗ_funSMulₗ {ι : Type*} [Fintype ι] {J : ι → C^∞⟮I, M; ℝ⟯}
