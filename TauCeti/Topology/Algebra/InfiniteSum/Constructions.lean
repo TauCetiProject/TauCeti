@@ -20,7 +20,8 @@ product or sum over `β × γ` to the single fiber outside which the family is t
 
 * `HasProd.prod_fiberwise_of_fintype`, `HasSum.sum_fiberwise_of_fintype`: a family on `β × γ` for
   a finite type `γ` has the same product (sum) as the products (sums) of its finite fibers.
-* `tprod_prod_eq_tprod_of_forall_snd_ne`, `tsum_prod_eq_tsum_of_forall_snd_ne`: a product (sum)
+* `TauCeti.tprod_prod_eq_tprod_of_forall_snd_ne`, `TauCeti.tsum_prod_eq_tsum_of_forall_snd_ne`:
+  a product (sum)
   over `β × γ` of a family equal to one (zero) off the fiber `β × {c}` is the product (sum) over
   that fiber.
 -/
@@ -44,6 +45,8 @@ theorem HasProd.prod_fiberwise_of_fintype {β γ E : Type*} [CommMonoid E] [Topo
   rw [HasProd, SummationFilter.unconditional_filter] at hf ⊢
   exact (hf.comp h).congr fun T ↦ by simp [Finset.prod_product]
 
+namespace TauCeti
+
 /-- **A product over a product type with one nontrivial fiber**: if a family `f` on `β × γ` is one
 off the fiber `β × {c}`, its product is the product of `b ↦ f (b, c)`. Nothing is assumed about
 convergence or the topology. -/
@@ -56,3 +59,5 @@ theorem tprod_prod_eq_tprod_of_forall_snd_ne {β γ E : Type*} [CommMonoid E] [T
   refine ((Prod.mk_left_injective c).tprod_eq fun p hp ↦ ⟨p.1, Prod.ext rfl ?_⟩).symm
   by_contra hne
   exact hp (h p.1 p.2 (Ne.symm hne))
+
+end TauCeti

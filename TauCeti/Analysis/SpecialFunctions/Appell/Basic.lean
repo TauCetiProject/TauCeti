@@ -330,11 +330,13 @@ theorem appellF4Coeff_zero_left (a b c c' : ℂ) (n : ℕ) :
   rw [appellF4Coeff_swap, appellF4Coeff_zero_right]
 
 /-- For `β′ = 0` the coefficients of `𝐅₁` with `n ≠ 0` vanish, since `(0)ₙ = 0`. -/
+@[simp]
 theorem appellF1Coeff_param_zero_of_ne_zero (a b c : ℂ) (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
     appellF1Coeff a b 0 c m n = 0 := by
   rw [appellF1Coeff_def, ascPochhammer_ne_zero_eval_zero ℂ hn, mul_zero, zero_mul, zero_div]
 
 /-- For `β′ = 0` the coefficients of `𝐅₃` with `n ≠ 0` vanish, since `(0)ₙ = 0`. -/
+@[simp]
 theorem appellF3Coeff_param_zero_of_ne_zero (a a' b c : ℂ) (m : ℕ) {n : ℕ} (hn : n ≠ 0) :
     appellF3Coeff a a' b 0 c m n = 0 := by
   rw [appellF3Coeff_def, ascPochhammer_ne_zero_eval_zero ℂ hn, mul_zero, zero_mul, zero_div]
