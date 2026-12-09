@@ -172,6 +172,11 @@ section EulerProduct
 
 open Finset
 
+/-- The jet of the full Euler denominator product only uses the factors through degree `N`. -/
+theorem jet_eulerDenominator (N : ℕ) (a : ℕ → R) :
+    jet R (N + 1) (eulerDenominator a) = jet R (N + 1) (prodOneSubCMulXPow N a) :=
+  jet_eq_jet_iff.mpr fun _ hd ↦ coeff_eulerDenominator (Nat.le_of_lt_succ hd) a
+
 /-- Taking a jet of an Euler denominator product gives the product of the jets of its factors. -/
 @[simp] theorem jet_prodOneSubCMulXPow (M N : ℕ) (a : ℕ → R) :
     jet R M (prodOneSubCMulXPow N a) =

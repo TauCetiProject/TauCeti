@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Intervals
@@ -255,18 +256,20 @@ theorem prodOneSubCMulXPow_succ (n : ℕ) (a : ℕ → R) :
   rw [map_prodOneSubCMulXPow]
   exact prod_eq_one fun d hd ↦ by simp [(mem_Ioc.mp hd).1.ne']
 
+/-- Euler denominator factors above degree `n` do not affect the coefficient of degree `n`. -/
+theorem coeff_prodOneSubCMulXPow_cutoff {N n : ℕ} (hN : n ≤ N) (a : ℕ → R) :
+    coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow n a) := by
+  simp only [prodOneSubCMulXPow_eq_prod]
+  apply coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one (Ioc_subset_Ioc_right hN)
+  intro d hd
+  have hd' : n + 1 ≤ d := by grind
+  simpa using (pow_dvd_pow (X : R⟦X⟧) hd').mul_left (C (a d))
+
 /-- At a positive index `n ≤ N`, the coefficient of `prodOneSubCMulXPow N a` is the contribution
 from indices strictly below `n` minus the coordinate `a n`. -/
 theorem coeff_prodOneSubCMulXPow (N n : ℕ) (hn : 0 < n) (hN : n ≤ N) (a : ℕ → R) :
     coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow (n - 1) a) - a n := by
-  have hc : coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow n a) := by
-    simp only [prodOneSubCMulXPow_eq_prod]
-    apply coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one
-    · exact Ioc_subset_Ioc_right hN
-    · intro d hd
-      have hd' : n + 1 ≤ d := by grind
-      simpa using (pow_dvd_pow (X : R⟦X⟧) hd').mul_left (C (a d))
-  rw [hc]
+  rw [coeff_prodOneSubCMulXPow_cutoff hN]
   have hprod := prodOneSubCMulXPow_succ (n - 1) a
   rw [Nat.sub_add_cancel hn] at hprod
   rw [hprod, sub_mul, map_sub]
@@ -279,6 +282,63 @@ theorem coeff_prodOneSubCMulXPow (N n : ℕ) (hn : 0 < n) (hN : n ≤ N) (a : �
 theorem prodOneSubCMulXPow_congr (N : ℕ) {a b : ℕ → R}
     (h : ∀ d ∈ Ioc 0 N, a d = b d) : prodOneSubCMulXPow N a = prodOneSubCMulXPow N b :=
   prod_congr rfl fun d hd ↦ by rw [h d hd]
+
+/-- The coefficientwise product of the Euler denominators `1 - C (a d) * X ^ d`, over
+all positive integers `d`. Each coefficient is computed by a finite product. -/
+noncomputable def eulerDenominator (a : ℕ → R) : R⟦X⟧ :=
+  PowerSeries.mk fun n ↦ coeff n (prodOneSubCMulXPow n a)
+
+/-- The coefficient of degree `n` in the Euler denominator product is computed by any
+partial product with cutoff at least `n`. -/
+theorem coeff_eulerDenominator {N n : ℕ} (hN : n ≤ N) (a : ℕ → R) :
+    coeff n (eulerDenominator a) = coeff n (prodOneSubCMulXPow N a) := by
+  rw [eulerDenominator, coeff_mk, coeff_prodOneSubCMulXPow_cutoff hN]
+
+/-- The Euler denominator product has constant coefficient one. -/
+@[simp] theorem constantCoeff_eulerDenominator (a : ℕ → R) :
+    constantCoeff (eulerDenominator a) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff, coeff_eulerDenominator (N := 0) le_rfl,
+    coeff_zero_eq_constantCoeff, constantCoeff_prodOneSubCMulXPow]
+
+/-- Applying a ring map to an Euler denominator product maps each coordinate. -/
+@[simp] theorem map_eulerDenominator {S : Type*} [CommRing S] (f : R →+* S) (a : ℕ → R) :
+    PowerSeries.map f (eulerDenominator a) = eulerDenominator (f ∘ a) := by
+  ext n
+  rw [coeff_map, coeff_eulerDenominator le_rfl, coeff_eulerDenominator le_rfl, ← coeff_map,
+    map_prodOneSubCMulXPow, prodOneSubCMulXPow_eq_prod]
+  simp
+
+/-- Substitution `X ↦ X ^ p` moves each Euler denominator to the index multiplied by `p`. -/
+theorem expand_eulerDenominator {p : ℕ} (hp : p ≠ 0) (a : ℕ → R) :
+    expand p hp (eulerDenominator a) =
+      eulerDenominator (fun d ↦ if p ∣ d then a (d / p) else 0) := by
+  have hp₀ := Nat.pos_of_ne_zero hp
+  apply PowerSeries.ext
+  intro n
+  have hcoeff : coeff n (expand p hp (eulerDenominator a)) =
+      coeff n (expand p hp (prodOneSubCMulXPow (n / p) a)) := by
+    simp only [coeff_expand, coeff_eulerDenominator le_rfl]
+  rw [hcoeff, coeff_eulerDenominator le_rfl]
+  congr 1
+  simp only [prodOneSubCMulXPow_eq_prod, map_prod, map_sub, map_one, map_mul, map_pow,
+    expand_C, expand_X, ← pow_mul]
+  have himage : (Ioc 0 (n / p)).image (p * ·) = (Ioc 0 n).filter (p ∣ ·) := by
+    ext d
+    simp only [mem_image, mem_Ioc, mem_filter]
+    constructor
+    · rintro ⟨e, ⟨he, hen⟩, rfl⟩
+      exact ⟨⟨Nat.mul_pos hp₀ he, by simpa [Nat.mul_comm] using
+        (Nat.le_div_iff_mul_le hp₀).mp hen⟩, dvd_mul_right p e⟩
+    · rintro ⟨⟨hd, hdn⟩, e, rfl⟩
+      exact ⟨e, ⟨Nat.pos_of_mul_pos_left hd, (Nat.le_div_iff_mul_le hp₀).mpr
+        (by simpa [Nat.mul_comm] using hdn)⟩, rfl⟩
+  rw [← prod_filter_of_ne (s := Ioc 0 n)
+    (f := fun d ↦ 1 - C (if p ∣ d then a (d / p) else 0) * X ^ d) (p := (p ∣ ·)) (by
+    intro d _ hd
+    by_contra hn
+    simp [hn] at hd), ← himage, prod_image (fun d _ e _ h ↦ Nat.eq_of_mul_eq_mul_left hp₀ h)]
+  exact prod_congr rfl fun d _ ↦ by
+    simp [Nat.mul_div_cancel_left _ hp₀]
 
 /-- After the substitution `t = 1 - X`, the factor `(1 - t ^ d) / (1 - t) = ∑_{j < d} t ^ j` has
 constant coefficient `d` and twice its linear coefficient is `-d (d - 1)`, so twice the linear
