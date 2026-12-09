@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.Probability.Process.Indistinguishable
 public import Mathlib.Topology.Bases
 
@@ -19,6 +20,8 @@ indistinguishable. Neither finiteness of the measure nor measurability of the pr
 
 * `TauCeti.indist_of_ae_continuous`: almost surely continuous modifications on a separable index
   space into a `T₂` space are indistinguishable.
+* `ProbabilityTheory.Indistinguishable.ae_eq_uncurry`: indistinguishable processes agree
+  almost everywhere for a product measure on time and outcomes.
 -/
 
 public section
@@ -41,3 +44,12 @@ theorem indist_of_ae_continuous {ι Ω E : Type*} [TopologicalSpace ι] [Separab
   exact fun t ↦ congr_fun (Continuous.ext_on hDd hXω hYω hDω) t
 
 end TauCeti
+
+/-- Indistinguishability implies almost-everywhere equality for any product of a time measure
+with the sample measure, even for nonmeasurable processes. -/
+theorem ProbabilityTheory.Indistinguishable.ae_eq_uncurry
+    {ι Ω E : Type*} [MeasurableSpace ι] [MeasurableSpace Ω] {P : Measure Ω}
+    {X Y : ι → Ω → E} (h : X ≡ᵐ[P] Y) (μ : Measure ι) :
+    Function.uncurry X =ᵐ[μ.prod P] Function.uncurry Y :=
+  ((Measure.quasiMeasurePreserving_snd (μ := μ) (ν := P)).ae h).mono
+    fun p hp ↦ hp p.1
