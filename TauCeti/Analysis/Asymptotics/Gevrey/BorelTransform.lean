@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.OfScalars
-public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.Asymptotics.Gevrey.Basic
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import TauCeti.Analysis.SpecialFunctions.Gamma.Growth
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Growth
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 
 /-!
 # The formal Borel transform of level `k`
@@ -56,77 +55,6 @@ public section
 
 open scoped Nat
 
-namespace Real
-
-/-- The power `n / k` of `c n / k`, split into a geometric factor and a power of `n ^ n`. -/
-private theorem mul_natCast_div_rpow {c k : ℝ} (hc : 0 ≤ c) (hk : 0 < k) (n : ℕ) :
-    (c * (n / k)) ^ ((n : ℝ) / k) = ((c / k) ^ (1 / k)) ^ n * ((n : ℝ) ^ n) ^ (1 / k) := by
-  have h : c * (n / k) = c / k * n := by ring
-  rw [h, mul_rpow (by positivity) (Nat.cast_nonneg n)]
-  congr 1
-  · rw [← rpow_natCast, ← rpow_mul (by positivity)]
-    congr 1
-    ring
-  · rw [← rpow_natCast, ← rpow_mul (Nat.cast_nonneg n)]
-    congr 1
-    ring
-
-/-- For `k ≥ 0`, `Γ(1 + n / k)` is at most a geometric multiple of `(n!)^(1 / k)`. -/
-theorem Gamma_one_add_natCast_div_le {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
-    Gamma (1 + n / k) ≤ 2 * ((2 / k) ^ (1 / k)) ^ n * (n ! : ℝ) ^ (1 / k) := by
-  rcases hk.eq_or_lt with rfl | hk
-  · simp
-  have hexp : exp (-((n : ℝ) / k)) = exp (-n) ^ (1 / k) := by
-    rw [← exp_mul]
-    congr 1
-    ring
-  have hfac : (n : ℝ) ^ n * exp (-n) ≤ n ! := by
-    rw [exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _), mul_comm]
-    exact (div_le_iff₀ (by positivity)).1 (pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n)
-  rw [add_comm]
-  refine (Gamma_add_one_le_two_mul_rpow_mul_exp_neg (by positivity)).trans ?_
-  rw [mul_natCast_div_rpow zero_le_two hk, hexp, mul_assoc _ _ (exp (-n) ^ (1 / k)),
-    ← mul_rpow (by positivity) (exp_pos _).le, mul_assoc]
-  gcongr
-
-/-- For `k ≥ 0`, `Γ(1 + n / k)` is at least a geometric multiple of `(n!)^(1 / k)`. -/
-theorem pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
-    ((1 / k) ^ (1 / k) * exp (-(1 / k))) ^ n * (n ! : ℝ) ^ (1 / k) ≤ Gamma (1 + n / k) := by
-  rcases hk.eq_or_lt with rfl | hk
-  · simp
-  have h := mul_natCast_div_rpow zero_le_one hk n
-  rw [one_mul] at h
-  have hexp : exp (-(1 / k)) ^ n = exp (-((n : ℝ) / k)) := by
-    rw [← exp_natCast_mul]
-    congr 1
-    ring
-  have hfac : (n ! : ℝ) ^ (1 / k) ≤ ((n : ℝ) ^ n) ^ (1 / k) :=
-    rpow_le_rpow (by positivity) (by exact_mod_cast n.factorial_le_pow) (by positivity)
-  rw [add_comm]
-  refine le_trans ?_ (rpow_mul_exp_neg_le_Gamma_add_one (by positivity))
-  rw [h, mul_pow, hexp, mul_right_comm]
-  gcongr
-
-/-- For `x > 0`, the inverse of `Γ(1 - x)` is at most `Γ(x)` in absolute value, by the
-reflection formula. -/
-theorem abs_inv_Gamma_one_sub_le {x : ℝ} (hx : 0 < x) : |(Gamma (1 - x))⁻¹| ≤ Gamma x := by
-  have hΓ := Gamma_pos_of_pos hx
-  by_cases h0 : Gamma (1 - x) = 0
-  · simpa [h0] using hΓ.le
-  have h := Gamma_mul_Gamma_one_sub x
-  have hs : sin (π * x) ≠ 0 := fun hs ↦ by
-    rw [hs, div_zero] at h
-    exact h0 ((mul_eq_zero.1 h).resolve_left hΓ.ne')
-  have h' : (Gamma (1 - x))⁻¹ = Gamma x * sin (π * x) / π := by
-    rw [eq_div_iff hs] at h
-    rw [eq_div_iff pi_pos.ne', inv_mul_eq_iff_eq_mul₀ h0]
-    linear_combination -h
-  rw [h', abs_div, abs_mul, abs_of_pos hΓ, abs_of_pos pi_pos, div_le_iff₀ pi_pos]
-  calc Gamma x * |sin (π * x)| ≤ Gamma x * 1 := by gcongr; exact abs_sin_le_one _
-    _ ≤ Gamma x * π := by gcongr; linarith [two_le_pi]
-
-end Real
-
 namespace TauCeti
 
 open Real
@@ -169,7 +97,7 @@ theorem isGevrey_inv_Gamma_one_add_div (k : ℝ) :
   rcases lt_or_ge k 0 with hk | hk
   · obtain ⟨κ, rfl⟩ : ∃ κ, k = -κ := ⟨-k, (neg_neg k).symm⟩
     have hκ : 0 < κ := neg_neg_iff_pos.1 hk
-    rw [show -(1 / -κ) = 1 / κ by rw [div_neg, neg_neg]]
+    rw [div_neg, neg_neg]
     refine isGevrey_iff.2 ⟨1 + 2 * κ, (2 / κ) ^ (1 / κ), fun n ↦ ?_⟩
     rcases n.eq_zero_or_pos with rfl | hn
     · simpa using by linarith
@@ -178,7 +106,7 @@ theorem isGevrey_inv_Gamma_one_add_div (k : ℝ) :
     have h2 : (2 : ℝ) ≤ (1 + 2 * κ) * (n / κ) := by
       rw [← mul_div_assoc, le_div_iff₀ hκ]
       nlinarith
-    rw [show 1 + (n : ℝ) / -κ = 1 - n / κ by rw [div_neg, sub_eq_add_neg], Real.norm_eq_abs]
+    rw [div_neg, ← sub_eq_add_neg, Real.norm_eq_abs]
     refine (abs_inv_Gamma_one_sub_le hx).trans ?_
     rw [← mul_div_cancel_left₀ (Real.Gamma (n / κ)) hx.ne', ← Gamma_add_one hx.ne', add_comm,
       div_le_iff₀ hx]
@@ -204,7 +132,8 @@ theorem IsGevrey.borelTransform (k : ℝ) (h : IsGevrey (s + 1 / k) a) :
     IsGevrey s (TauCeti.borelTransform k a) := by
   have h' : IsGevrey (-(1 / k) + (s + 1 / k)) (TauCeti.borelTransform k a) :=
     (isGevrey_inv_Gamma_one_add_div k).smul h
-  rwa [show -(1 / k) + (s + 1 / k) = s by ring] at h'
+  have horder : -(1 / k) + (s + 1 / k) = s := by ring
+  rwa [horder] at h'
 
 /-- The Borel transform of level `k ≥ 0` lowers the Gevrey order by `1 / k`: the transform of `a`
 is Gevrey of order `s` exactly when `a` is Gevrey of order `s + 1 / k`. -/

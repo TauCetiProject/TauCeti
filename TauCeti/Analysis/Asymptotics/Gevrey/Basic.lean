@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-import Mathlib.Data.Nat.Choose.Bounds
+public import TauCeti.Analysis.SpecialFunctions.Pow.Factorial
 
 /-!
 # Gevrey series
@@ -52,35 +51,6 @@ open scoped Nat
 open Finset
 
 namespace TauCeti
-
-/-- A real number between `1` and `2 ^ n`, raised to a real power `t`, is at most
-`(2 ^ |t|) ^ n`. -/
-private theorem rpow_le_two_rpow_abs_pow {c : ℝ} {n : ℕ} (h₁ : 1 ≤ c) (h₂ : c ≤ 2 ^ n) (t : ℝ) :
-    c ^ t ≤ ((2 : ℝ) ^ |t|) ^ n := by
-  calc c ^ t ≤ c ^ |t| := Real.rpow_le_rpow_of_exponent_le h₁ (le_abs_self t)
-    _ ≤ ((2 : ℝ) ^ n) ^ |t| := Real.rpow_le_rpow (by linarith) h₂ (abs_nonneg t)
-    _ = ((2 : ℝ) ^ |t|) ^ n := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, mul_comm,
-        Real.rpow_mul zero_le_two, Real.rpow_natCast]
-
-/-- The product of the powers `s` of `i !` and `(n - i)!` is at most `(2 ^ |s|) ^ n` times the
-power `s` of `n !`: the two factorials differ from `n !` by a binomial coefficient, which lies
-between `1` and `2 ^ n`. -/
-private theorem factorial_rpow_mul_factorial_rpow_le {i n : ℕ} (hi : i ≤ n) (s : ℝ) :
-    (i ! : ℝ) ^ s * ((n - i)! : ℝ) ^ s ≤ ((2 : ℝ) ^ |s|) ^ n * (n ! : ℝ) ^ s := by
-  have hc₁ : (1 : ℝ) ≤ n.choose i := by exact_mod_cast Nat.choose_pos hi
-  have hc₂ : (n.choose i : ℝ) ≤ 2 ^ n := by exact_mod_cast Nat.choose_le_two_pow n i
-  have hn : (n ! : ℝ) = n.choose i * (i ! * (n - i)!) := by
-    rw [← mul_assoc]
-    exact_mod_cast (Nat.choose_mul_factorial_mul_factorial hi).symm
-  have h := rpow_le_two_rpow_abs_pow hc₁ hc₂ (-s)
-  rw [abs_neg, Real.rpow_neg (by positivity)] at h
-  rw [hn, Real.mul_rpow (by positivity) (by positivity), ← Real.mul_rpow (by positivity)
-    (by positivity), ← mul_assoc]
-  refine le_mul_of_one_le_left (by positivity) ?_
-  have hpos : (0 : ℝ) < (n.choose i : ℝ) ^ s := by positivity
-  calc (1 : ℝ) = ((n.choose i : ℝ) ^ s)⁻¹ * (n.choose i : ℝ) ^ s := (inv_mul_cancel₀ hpos.ne').symm
-    _ ≤ ((2 : ℝ) ^ |s|) ^ n * (n.choose i : ℝ) ^ s := by gcongr
 
 section Norm
 
@@ -128,7 +98,7 @@ theorem IsGevrey.succ (h : IsGevrey s a) : IsGevrey s (fun n ↦ a (n + 1)) := b
   obtain ⟨C, A, hC, hA, h⟩ := h.exists_nonneg_one_le
   refine ⟨C * A, A * 2 ^ |s|, fun n ↦ (h (n + 1)).trans ?_⟩
   have hn : ((n + 1 : ℕ) : ℝ) ^ s ≤ ((2 : ℝ) ^ |s|) ^ n :=
-    rpow_le_two_rpow_abs_pow (by exact_mod_cast Nat.succ_pos n)
+    Real.rpow_le_two_rpow_abs_pow (by exact_mod_cast Nat.succ_pos n)
       (by exact_mod_cast n.lt_two_pow_self) s
   rw [Nat.factorial_succ, Nat.cast_mul, Real.mul_rpow (by positivity) (by positivity), pow_succ,
     mul_pow]
@@ -168,15 +138,15 @@ order `s`. -/
 theorem IsGevrey.succ_nsmul_succ (h : IsGevrey s a) :
     IsGevrey s (fun n ↦ (n + 1) • a (n + 1)) := by
   obtain ⟨C, A, h⟩ := h.succ
-  refine ⟨C, 2 * A, fun n ↦ (norm_nsmul_le.trans (mul_le_mul
-    (show ((n + 1 : ℕ) : ℝ) ≤ 2 ^ n by exact_mod_cast n.lt_two_pow_self) (h n) (norm_nonneg _)
+  have hn (n : ℕ) : ((n + 1 : ℕ) : ℝ) ≤ 2 ^ n := by exact_mod_cast n.lt_two_pow_self
+  refine ⟨C, 2 * A, fun n ↦ (norm_nsmul_le.trans (mul_le_mul (hn n) (h n) (norm_nonneg _)
     (by positivity))).trans_eq ?_⟩
   rw [mul_pow]
   ring
 
 /-- The termwise scalar product of a sequence of scalars that is Gevrey of order `s` and a
 sequence of vectors that is Gevrey of order `t` is Gevrey of order `s + t`. -/
-theorem IsGevrey.smul {𝕜 : Type*} [SeminormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+theorem IsGevrey.smul {𝕜 : Type*} [SeminormedAddGroup 𝕜] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
     {c : ℕ → 𝕜} (hc : IsGevrey s c) (ha : IsGevrey t a) :
     IsGevrey (s + t) (fun n ↦ c n • a n) := by
   obtain ⟨C, A, hC, hA, hc⟩ := hc.exists_nonneg_one_le
@@ -210,7 +180,7 @@ theorem IsGevrey.sum_range_mul (ha : IsGevrey s a) (hb : IsGevrey s b) :
         mul_le_mul (ha i) (hb _) (norm_nonneg _) (by positivity)
       _ = C * C' * (A ^ i * A' ^ (n - i)) * ((i ! : ℝ) ^ s * ((n - i)! : ℝ) ^ s) := by ring
       _ ≤ C * C' * (A ^ n * A' ^ n) * (((2 : ℝ) ^ |s|) ^ n * (n ! : ℝ) ^ s) := by
-        have := factorial_rpow_mul_factorial_rpow_le hi' s
+        have := Real.factorial_rpow_mul_factorial_rpow_le hi' s
         gcongr
       _ = C * C' * (A * A' * 2 ^ |s|) ^ n * (n ! : ℝ) ^ s := by rw [mul_pow, mul_pow]; ring
   calc ‖∑ i ∈ range (n + 1), a i * b (n - i)‖

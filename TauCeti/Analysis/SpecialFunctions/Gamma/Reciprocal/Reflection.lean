@@ -20,6 +20,7 @@ formula enters series with reciprocal Gamma factors.
 ## Main results
 
 * `Complex.inv_Gamma_mul_inv_Gamma_one_sub`: `Γ(x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π` (DLMF 5.5.3).
+* `Real.abs_inv_Gamma_one_sub_le`: `|Γ(1 - x)⁻¹| ≤ Γ(x)` for `x > 0`.
 * `Int.inv_Gamma_one_half_sub`: `Γ(1/2 - k)⁻¹ = (-1)ᵏ Γ(1/2 + k) / π` for `k ∈ ℤ`.
 * `Complex.mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub`:
   `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π`.
@@ -74,3 +75,25 @@ theorem Int.inv_Gamma_one_half_sub (k : ℤ) :
         ((Gamma (1 / 2 + k))⁻¹ * (Gamma (1 / 2 - k))⁻¹) :=
       (mul_inv_cancel_left₀ hΓ _).symm
     _ = (-1 : ℂ) ^ k * Gamma (1 / 2 + k) / π := by rw [h]; ring
+
+namespace Real
+
+/-- For `x > 0`, the inverse of `Γ(1 - x)` is at most `Γ(x)` in absolute value, by the
+reflection formula. -/
+theorem abs_inv_Gamma_one_sub_le {x : ℝ} (hx : 0 < x) : |(Gamma (1 - x))⁻¹| ≤ Gamma x := by
+  have hΓ := Gamma_pos_of_pos hx
+  by_cases h0 : Gamma (1 - x) = 0
+  · simpa [h0] using hΓ.le
+  have h := Gamma_mul_Gamma_one_sub x
+  have hs : sin (π * x) ≠ 0 := fun hs ↦ by
+    rw [hs, div_zero] at h
+    exact h0 ((mul_eq_zero.1 h).resolve_left hΓ.ne')
+  have h' : (Gamma (1 - x))⁻¹ = Gamma x * sin (π * x) / π := by
+    rw [eq_div_iff hs] at h
+    rw [eq_div_iff pi_pos.ne', inv_mul_eq_iff_eq_mul₀ h0]
+    linear_combination -h
+  rw [h', abs_div, abs_mul, abs_of_pos hΓ, abs_of_pos pi_pos, div_le_iff₀ pi_pos]
+  calc Gamma x * |sin (π * x)| ≤ Gamma x * 1 := by gcongr; exact abs_sin_le_one _
+    _ ≤ Gamma x * π := by gcongr; linarith [two_le_pi]
+
+end Real

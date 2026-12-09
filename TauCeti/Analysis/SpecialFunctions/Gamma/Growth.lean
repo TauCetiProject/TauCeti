@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 public import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Geometric
 
 /-!
 # Elementary Gamma upper bounds on the positive real axis
@@ -23,6 +24,7 @@ They require no sectorial asymptotic expansion.
 
 The Gamma integral also gives the two-sided bound
 `(x / e) ^ x ≤ Γ(x + 1) ≤ 2 (2 x / e) ^ x` for `x ≥ 0`, without the monotonicity argument.
+Consequently, `Γ(1 + n / k)` and `(n!)^(1 / k)` agree up to explicit geometric factors for `k ≥ 0`.
 
 ## References
 
@@ -31,6 +33,7 @@ The Gamma integral also gives the two-sided bound
 
 public section
 
+open scoped Nat
 open Real Set
 
 namespace Real
@@ -186,5 +189,41 @@ theorem Gamma_add_one_le_two_mul_rpow_mul_exp_neg {x : ℝ} (hx : 0 ≤ x) :
       ring
 
 end Stirling
+
+/-- For `k ≥ 0`, `Γ(1 + n / k)` is at most a geometric multiple of `(n!)^(1 / k)`. -/
+theorem Gamma_one_add_natCast_div_le {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
+    Gamma (1 + n / k) ≤ 2 * ((2 / k) ^ (1 / k)) ^ n * (n ! : ℝ) ^ (1 / k) := by
+  rcases hk.eq_or_lt with rfl | hk
+  · simp
+  have hexp : exp (-((n : ℝ) / k)) = exp (-n) ^ (1 / k) := by
+    rw [← exp_mul]
+    congr 1
+    ring
+  have hfac : (n : ℝ) ^ n * exp (-n) ≤ n ! := by
+    rw [exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _), mul_comm]
+    exact (div_le_iff₀ (by positivity)).1 (pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n)
+  rw [add_comm]
+  refine (Gamma_add_one_le_two_mul_rpow_mul_exp_neg (by positivity)).trans ?_
+  rw [mul_natCast_div_rpow zero_le_two hk, hexp, mul_assoc _ _ (exp (-n) ^ (1 / k)),
+    ← mul_rpow (by positivity) (exp_pos _).le, mul_assoc]
+  gcongr
+
+/-- For `k ≥ 0`, `Γ(1 + n / k)` is at least a geometric multiple of `(n!)^(1 / k)`. -/
+theorem pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
+    ((1 / k) ^ (1 / k) * exp (-(1 / k))) ^ n * (n ! : ℝ) ^ (1 / k) ≤ Gamma (1 + n / k) := by
+  rcases hk.eq_or_lt with rfl | hk
+  · simp
+  have h := mul_natCast_div_rpow zero_le_one hk n
+  rw [one_mul] at h
+  have hexp : exp (-(1 / k)) ^ n = exp (-((n : ℝ) / k)) := by
+    rw [← exp_natCast_mul]
+    congr 1
+    ring
+  have hfac : (n ! : ℝ) ^ (1 / k) ≤ ((n : ℝ) ^ n) ^ (1 / k) :=
+    rpow_le_rpow (by positivity) (by exact_mod_cast n.factorial_le_pow) (by positivity)
+  rw [add_comm]
+  refine le_trans ?_ (rpow_mul_exp_neg_le_Gamma_add_one (by positivity))
+  rw [h, mul_pow, hexp, mul_right_comm]
+  gcongr
 
 end Real
