@@ -149,7 +149,9 @@ theorem covariantDerivative_equivOfEquivariant (ρ : G →* H) (hρ : MDifferent
       SmoothForm.coe_mapCoeff (F := EG) (G := EH) (ρ.groupLieAlgebraMap IG IH) A,
       TauCeti.mpullback_mapCoeff (F := EG) (G := EH) (ρ.groupLieAlgebraMap IG IH) _ A.val,
       RoughForm.mapCoeff_apply (F := EG) (G := EH) (ρ.groupLieAlgebraMap IG IH)]
-    rfl
+    -- Left: `dρ` of the pulled-back value read in `EG`; right: `dρ ξ` with `ξ` that value read in
+    -- `GroupLieAlgebra IG G`. The arguments agree once `GroupLieAlgebra IG G` unfolds to `EG`.
+    exact congrArg (ρ.groupLieAlgebraMap IG IH) rfl
   -- Both sides are the class of the same coefficient, in the frame `s'`; `dρ ξ` acts on `F` as
   -- `ξ` does.
   rw [covariantDerivative_apply_of_eventuallyEq_mk hA' hs' hw hφσ,

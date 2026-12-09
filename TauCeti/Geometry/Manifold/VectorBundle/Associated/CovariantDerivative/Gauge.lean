@@ -26,8 +26,9 @@ at every point where `σ` is differentiable
 
 The proof needs no computation in the Lie algebra. The automorphism `Φ_u` of `P` is equivariant
 along the identity of `G`, `ρ(u)` is the identification `[p, v] ↦ [Φ_u p, v]` it induces, and
-`Φ_u^* (u · A) = A`. So the result is the case `ρ = id` of the naturality of induced covariant
-derivatives along morphisms of principal bundles
+`Φ_u^* (u · A) = A`. So the result is the case of the naturality of induced covariant derivatives
+along morphisms of principal bundles where the structure-group homomorphism `G →* G` is the
+identity (`MonoidHom.id G`) and the bundle map is `Φ_u`
 (`TauCeti.AssociatedBundle.covariantDerivative_equivOfEquivariant`).
 
 For a commutative structure group, such as the circle group of a Hermitian line bundle, the
@@ -89,10 +90,8 @@ theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction
       gaugeAction ℝ F x u (covariantDerivative A σ x v) := by
   -- This is naturality along `Φ_u`, an equivariant map along the identity of `G`.
   set φ : ∀ b, P b → P b := fun b ↦ (gaugeEquiv u).toEquiv b
-  have hφu : fiberwiseMap (F := G) (F' := G) φ = gaugeMap (u : ManifoldTotalSpace G P → G) := by
-    funext z
-    obtain ⟨p, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective z
-    rw [fiberwiseMap_homeomorph, homeomorph_gaugeEquiv_toEquiv]
+  have hφu : fiberwiseMap (F := G) (F' := G) φ = gaugeMap (u : ManifoldTotalSpace G P → G) :=
+    fiberwiseMap_gaugeEquiv_toEquiv u
   have hφs : ContMDiff (IB.prod IG) (IB.prod IG) ∞ (fiberwiseMap (F := G) (F' := G) φ) :=
     hφu ▸ contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)
   -- `Φ_u^* (Φ_{u⁻¹})^* A = A`.
