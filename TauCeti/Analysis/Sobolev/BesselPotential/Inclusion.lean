@@ -80,8 +80,13 @@ common compact support, are statements about this map.
   (`BesselPotentialSpace.inclusionLp_injective`; a.e. form
   `BesselPotentialSpace.ext_of_ae_eq_inclusionLp`). Its normal forms are
   `BesselPotentialSpace.toLp_inclusion`, `BesselPotentialSpace.inclusionLp_zero`,
-  `BesselPotentialSpace.inclusionLp_inclusion` and
+  `BesselPotentialSpace.inclusionLp_inclusion`, `BesselPotentialSpace.inclusionLp_copy` and
   `BesselPotentialSpace.inclusionLp_toBesselPotentialSpaceCLM`.
+* `BesselPotentialSpace.copy_zero`, `BesselPotentialSpace.copy_neg`,
+  `BesselPotentialSpace.copy_add`, `BesselPotentialSpace.copy_sub`,
+  `BesselPotentialSpace.copy_smul`: transferring an element along `s = s'` is linear.
+* `BesselPotentialSpace.hasDerivWithinAt_inclusionLp`: a path differentiable in `H^{r,p}`,
+  `0 ≤ r ≤ s`, is differentiable in `Lᵖ`.
 * `BesselPotentialSpace.toLp_inclusion_injective`: an element is determined by the `Lᵖ` function
   of its inclusion, and `BesselPotentialSpace.coeFn_toLp_inclusion_add`,
   `BesselPotentialSpace.coeFn_toLp_inclusion_smul`: that function is additive and homogeneous
@@ -289,6 +294,54 @@ theorem inclusionLp_zero (u : H^{0, p}(E, G)) : inclusionLp le_rfl u = u.toLp :=
 theorem inclusionLp_inclusion (h : r ≤ s) (hr : 0 ≤ r) (u : H^{s, p}(E, G)) :
     inclusionLp hr (inclusion h u) = inclusionLp (hr.trans h) u := by
   rw [← toLp_inclusion, inclusion_inclusion, toLp_inclusion]
+
+section copy
+
+variable {s' : ℝ} (h : s = s')
+
+/-- Transferring along `s = s'` commutes with `0`. -/
+@[simp]
+theorem copy_zero : (0 : H^{s, p}(E, G)).copy s' h = 0 :=
+  ext (by simp [toDistr_copy _ h])
+
+/-- Transferring along `s = s'` commutes with negation. -/
+@[simp]
+theorem copy_neg (u : H^{s, p}(E, G)) : (-u).copy s' h = -u.copy s' h :=
+  ext (by simp [toDistr_copy _ h])
+
+/-- Transferring along `s = s'` commutes with addition. -/
+@[simp]
+theorem copy_add (u v : H^{s, p}(E, G)) : (u + v).copy s' h = u.copy s' h + v.copy s' h :=
+  ext (by simp [toDistr_copy _ h])
+
+/-- Transferring along `s = s'` commutes with subtraction. -/
+@[simp]
+theorem copy_sub (u v : H^{s, p}(E, G)) : (u - v).copy s' h = u.copy s' h - v.copy s' h :=
+  ext (by simp [toDistr_copy _ h])
+
+/-- Transferring along `s = s'` commutes with complex scalar multiplication. -/
+@[simp]
+theorem copy_smul (c : ℂ) (u : H^{s, p}(E, G)) : (c • u).copy s' h = c • u.copy s' h :=
+  ext (by simp [toDistr_copy _ h])
+
+end copy
+
+/-- The inclusion into `Lᵖ` of `u.copy` is that of `u`. -/
+@[simp]
+theorem inclusionLp_copy {s' : ℝ} (hs' : 0 ≤ s') (h : s = s') (u : H^{s, p}(E, G)) :
+    inclusionLp hs' (u.copy s' h) = inclusionLp (h ▸ hs') u := by
+  rw [inclusionLp_eq_iff, toTemperedDistribution_inclusionLp]
+  exact (toDistr_copy u h).symm
+
+/-- **Differentiability in `Lᵖ`.** For `0 ≤ r ≤ s`, if a path `w` in `H^{s,p}` has the derivative
+`w₀'` in `H^{r,p}`, then it has the derivative `w₀'` in `Lᵖ`. -/
+theorem hasDerivWithinAt_inclusionLp (h : r ≤ s) (hr : 0 ≤ r) {w : ℝ → H^{s, p}(E, G)}
+    {w₀' : H^{r, p}(E, G)} {I : Set ℝ} {t : ℝ}
+    (hd : HasDerivWithinAt (fun τ ↦ inclusion h (w τ)) w₀' I t) :
+    HasDerivWithinAt (fun τ ↦ inclusionLp (hr.trans h) (w τ)) (inclusionLp hr w₀') I t := by
+  have := ((inclusionLp (E := E) (G := G) (p := p) hr).restrictScalars ℝ).hasFDerivAt
+    (x := inclusion h (w t))
+  simpa [Function.comp_def] using this.comp_hasDerivWithinAt t hd
 
 /-- On Schwartz functions the inclusion `H^{s,p} ⊆ Lᵖ` is the inclusion of `𝓢` into `Lᵖ`. -/
 @[simp]
