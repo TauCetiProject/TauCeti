@@ -113,74 +113,14 @@ variable (F : OplaxDoubleFunctor D E) in
   __ := PrelaxTightTrans.comp τ.toPrelaxTightTrans σ.toPrelaxTightTrans
   mapUnit_compat a := by
     dsimp only [PrelaxTightTrans.comp, NatTrans.vcomp]
-    calc
-      vcomp (vcomp (τ.appLoose _) (σ.appLoose _) rfl rfl) (H.mapUnit a)
-          (Category.comp_id _) (Category.comp_id _)
-          = vcomp (τ.appLoose _)
-              (vcomp (σ.appLoose _) (H.mapUnit a) (Category.comp_id _) (Category.comp_id _))
-              rfl rfl :=
-        PseudoDoubleCategory.vcomp_assoc (τ.appLoose _) (σ.appLoose _) (H.mapUnit a)
-          rfl rfl (Category.comp_id _) (Category.comp_id _)
-          (Category.comp_id _) (Category.comp_id _) rfl rfl
-      _ = vcomp (τ.appLoose _)
-              (vcomp (G.mapUnit a) (unitCell (σ.app a))
-                (Category.id_comp _) (Category.id_comp _)) rfl rfl := by
-        rw [σ.mapUnit_compat a]
-      _ = vcomp (vcomp (τ.appLoose _) (G.mapUnit a)
-              (Category.comp_id _) (Category.comp_id _)) (unitCell (σ.app a)) rfl rfl :=
-        (PseudoDoubleCategory.vcomp_assoc (τ.appLoose _) (G.mapUnit a) (unitCell (σ.app a))
-          (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
-          rfl rfl rfl rfl).symm
-      _ = vcomp (vcomp (F.mapUnit a) (unitCell (τ.app a))
-              (Category.id_comp _) (Category.id_comp _)) (unitCell (σ.app a)) rfl rfl := by
-        rw [τ.mapUnit_compat a]
-      _ = vcomp (F.mapUnit a) (vcomp (unitCell (τ.app a)) (unitCell (σ.app a)) rfl rfl)
-              (Category.id_comp _) (Category.id_comp _) :=
-        PseudoDoubleCategory.vcomp_assoc (F.mapUnit a) (unitCell (τ.app a)) (unitCell (σ.app a))
-          (Category.id_comp _) (Category.id_comp _) rfl rfl
-          rfl rfl (Category.id_comp _) (Category.id_comp _)
-      _ = vcomp (F.mapUnit a) (unitCell (τ.app a ≫ σ.app a))
-              (Category.id_comp _) (Category.id_comp _) := by
-        rw [PseudoDoubleCategory.unitCell_comp (τ.app a) (σ.app a) rfl]
+    rw [← PseudoDoubleCategory.unitCell_comp (τ.app a) (σ.app a) rfl]
+    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (τ.mapUnit_compat a).symm (σ.mapUnit_compat a).symm).symm
   mapComp_compat m n := by
     dsimp only [PrelaxTightTrans.comp, NatTrans.vcomp]
-    calc
-      vcomp (vcomp (τ.appLoose _) (σ.appLoose _) rfl rfl) (H.mapComp m n)
-          (Category.comp_id _) (Category.comp_id _)
-          = vcomp (τ.appLoose _)
-              (vcomp (σ.appLoose _) (H.mapComp m n) (Category.comp_id _) (Category.comp_id _))
-              rfl rfl :=
-        PseudoDoubleCategory.vcomp_assoc (τ.appLoose _) (σ.appLoose _) (H.mapComp m n)
-          rfl rfl (Category.comp_id _) (Category.comp_id _)
-          (Category.comp_id _) (Category.comp_id _) rfl rfl
-      _ = vcomp (τ.appLoose _)
-              (vcomp (G.mapComp m n) (hcomp (σ.appLoose m) (σ.appLoose n))
-                (Category.id_comp _) (Category.id_comp _)) rfl rfl := by
-        rw [σ.mapComp_compat m n]
-      _ = vcomp (vcomp (τ.appLoose _) (G.mapComp m n)
-              (Category.comp_id _) (Category.comp_id _))
-              (hcomp (σ.appLoose m) (σ.appLoose n)) rfl rfl :=
-        (PseudoDoubleCategory.vcomp_assoc (τ.appLoose _) (G.mapComp m n)
-          (hcomp (σ.appLoose m) (σ.appLoose n))
-          (Category.comp_id _) (Category.comp_id _) (Category.id_comp _) (Category.id_comp _)
-          rfl rfl rfl rfl).symm
-      _ = vcomp (vcomp (F.mapComp m n) (hcomp (τ.appLoose m) (τ.appLoose n))
-              (Category.id_comp _) (Category.id_comp _))
-              (hcomp (σ.appLoose m) (σ.appLoose n)) rfl rfl := by
-        rw [τ.mapComp_compat m n]
-      _ = vcomp (F.mapComp m n)
-              (vcomp (hcomp (τ.appLoose m) (τ.appLoose n))
-                (hcomp (σ.appLoose m) (σ.appLoose n)) rfl rfl)
-              (Category.id_comp _) (Category.id_comp _) :=
-        PseudoDoubleCategory.vcomp_assoc (F.mapComp m n)
-          (hcomp (τ.appLoose m) (τ.appLoose n)) (hcomp (σ.appLoose m) (σ.appLoose n))
-          (Category.id_comp _) (Category.id_comp _) rfl rfl
-          rfl rfl (Category.id_comp _) (Category.id_comp _)
-      _ = vcomp (F.mapComp m n)
-              (hcomp (vcomp (τ.appLoose m) (σ.appLoose m) rfl rfl)
-                (vcomp (τ.appLoose n) (σ.appLoose n) rfl rfl))
-              (Category.id_comp _) (Category.id_comp _) := by
-        rw [← PseudoDoubleCategory.interchange _ _ _ _ rfl rfl rfl]
+    rw [PseudoDoubleCategory.interchange _ _ _ _ rfl rfl rfl]
+    exact (PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+      (τ.mapComp_compat m n).symm (σ.mapComp_compat m n).symm).symm
 
 /-- The category of oplax double functors and oplax tight transformations. -/
 instance category :
@@ -458,30 +398,31 @@ theorem isIso_of_components {F G : OplaxDoubleFunctor D E} (τ : F ⟶ G)
     IsIso τ :=
   (isoOfComponents τ).isIso_hom
 
+variable (D E) in
+private def forgetToPrelax :
+    OplaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E ⥤
+      PrelaxDoubleFunctor.{u₁, v₁, w₁, x₁, u₂, v₂, w₂, x₂} D E where
+  obj F := F.toPrelaxDoubleFunctor
+  map τ := τ.toPrelaxTightTrans
+  map_id _ := rfl
+  map_comp _ _ := rfl
+
 instance isIso_toPrelaxTightTrans {F G : OplaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
     @IsIso (PrelaxDoubleFunctor D E) _ _ _ τ.toPrelaxTightTrans :=
-  ⟨⟨(inv τ).toPrelaxTightTrans, congrArg toPrelaxTightTrans (IsIso.hom_inv_id τ),
-    congrArg toPrelaxTightTrans (IsIso.inv_hom_id τ)⟩⟩
+  (forgetToPrelax D E).map_isIso τ
 
 @[simp]
 theorem inv_toPrelaxTightTrans {F G : OplaxDoubleFunctor D E} (τ : F ⟶ G) [IsIso τ] :
     (inv τ).toPrelaxTightTrans =
       @CategoryTheory.inv (PrelaxDoubleFunctor D E) _ _ _ τ.toPrelaxTightTrans
-        (isIso_toPrelaxTightTrans τ) := by
-  let : @IsIso (PrelaxDoubleFunctor D E) _ _ _ τ.toPrelaxTightTrans :=
-    isIso_toPrelaxTightTrans τ
-  have h : @CategoryStruct.comp (PrelaxDoubleFunctor D E) _ _ _ _
-      τ.toPrelaxTightTrans (inv τ).toPrelaxTightTrans =
-      @CategoryStruct.id (PrelaxDoubleFunctor D E) _ F.toPrelaxDoubleFunctor :=
-    congrArg toPrelaxTightTrans (IsIso.hom_inv_id τ)
-  exact (@IsIso.inv_eq_of_hom_inv_id (PrelaxDoubleFunctor D E) _ _ _
-    τ.toPrelaxTightTrans (isIso_toPrelaxTightTrans τ) _ h).symm
+        (isIso_toPrelaxTightTrans τ) :=
+  (forgetToPrelax D E).map_inv τ
 
 /-- An oplax tight transformation is an isomorphism iff its underlying prelax tight transformation
 is an isomorphism. -/
-theorem isIso_iff_toPrelax {F G : OplaxDoubleFunctor D E} (τ : F ⟶ G) :
-    IsIso τ ↔ @IsIso (PrelaxDoubleFunctor D E) _ _ _ τ.toPrelaxTightTrans := by
-  refine ⟨fun _ => inferInstance, fun h => ?_⟩
+theorem isIso_toPrelaxTightTrans_iff {F G : OplaxDoubleFunctor D E} (τ : F ⟶ G) :
+    @IsIso (PrelaxDoubleFunctor D E) _ _ _ τ.toPrelaxTightTrans ↔ IsIso τ := by
+  refine ⟨fun h => ?_, fun _ => inferInstance⟩
   let := h
   have : ∀ a : D, IsIso (τ.app a) := fun a =>
     PrelaxTightTrans.isIso_app τ.toPrelaxTightTrans a
@@ -494,7 +435,7 @@ every loose component cell is invertible. -/
 theorem isIso_iff {F G : OplaxDoubleFunctor D E} (τ : F ⟶ G) :
     IsIso τ ↔ ∃ (_ : ∀ a : D, IsIso (τ.app a)),
       ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) :=
-  (isIso_iff_toPrelax τ).trans (PrelaxTightTrans.isIso_iff τ.toPrelaxTightTrans)
+  (isIso_toPrelaxTightTrans_iff τ).symm.trans (PrelaxTightTrans.isIso_iff τ.toPrelaxTightTrans)
 
 end
 

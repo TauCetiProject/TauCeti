@@ -795,6 +795,40 @@ theorem vcomp_assoc_right_globular_left {a b c d e f : D}
         (Category.id_comp _) (Category.id_comp _) :=
   vcomp_assoc α β γ hl hr _ _ hl' hr' (Category.id_comp _) (Category.id_comp _)
 
+/-- Vertical pasting of two commuting squares of cells commutes. -/
+theorem vcomp_vcomp_eq_vcomp_vcomp
+    {a₁ b₁ c₁ d₁ a₂ b₂ c₂ d₂ a₃ b₃ c₃ d₃ : D}
+    {m₁ : Loose a₁ b₁} {n₁ : Loose c₁ d₁}
+    {m₂ : Loose a₂ b₂} {n₂ : Loose c₂ d₂}
+    {m₃ : Loose a₃ b₃} {n₃ : Loose c₃ d₃}
+    {u₁ : a₁ ⟶ c₁} {v₁ : b₁ ⟶ d₁} {u₂ : a₂ ⟶ c₂} {v₂ : b₂ ⟶ d₂} {u₃ : a₃ ⟶ c₃} {v₃ : b₃ ⟶ d₃}
+    {f₁ : a₁ ⟶ a₂} {f₂ : b₁ ⟶ b₂} {f₁' : a₂ ⟶ a₃} {f₂' : b₂ ⟶ b₃}
+    {g₁ : c₁ ⟶ c₂} {g₂ : d₁ ⟶ d₂} {g₁' : c₂ ⟶ c₃} {g₂' : d₂ ⟶ d₃}
+    {f₁₂ : a₁ ⟶ a₃} {f₂₂ : b₁ ⟶ b₃} {g₁₂ : c₁ ⟶ c₃} {g₂₂ : d₁ ⟶ d₃}
+    {h₁L : a₁ ⟶ c₂} {h₁R : b₁ ⟶ d₂} {h₂L : a₂ ⟶ c₃} {h₂R : b₂ ⟶ d₃}
+    {hL : a₁ ⟶ c₃} {hR : b₁ ⟶ d₃}
+    {X : Cell m₁ n₁ u₁ v₁} {Y : Cell m₂ n₂ u₂ v₂} {Z : Cell m₃ n₃ u₃ v₃}
+    {φ : Cell m₁ m₂ f₁ f₂} {φ' : Cell m₂ m₃ f₁' f₂'}
+    {ψ : Cell n₁ n₂ g₁ g₂} {ψ' : Cell n₂ n₃ g₁' g₂'}
+    {hu₁ : u₁ ≫ g₁ = h₁L} {hv₁ : v₁ ≫ g₂ = h₁R}
+    {hf₁ : f₁ ≫ u₂ = h₁L} {hg₁ : f₂ ≫ v₂ = h₁R}
+    {hu₂ : u₂ ≫ g₁' = h₂L} {hv₂ : v₂ ≫ g₂' = h₂R}
+    {hf₂ : f₁' ≫ u₃ = h₂L} {hg₂ : f₂' ≫ v₃ = h₂R}
+    {hgl : g₁ ≫ g₁' = g₁₂} {hgr : g₂ ≫ g₂' = g₂₂}
+    {hfl : f₁ ≫ f₁' = f₁₂} {hfr : f₂ ≫ f₂' = f₂₂}
+    {hL₁ : u₁ ≫ g₁₂ = hL} {hR₁ : v₁ ≫ g₂₂ = hR}
+    {hL₂ : f₁₂ ≫ u₃ = hL} {hR₂ : f₂₂ ≫ v₃ = hR}
+    (h₁ : vcomp X ψ hu₁ hv₁ = vcomp φ Y hf₁ hg₁)
+    (h₂ : vcomp Y ψ' hu₂ hv₂ = vcomp φ' Z hf₂ hg₂) :
+    vcomp X (vcomp ψ ψ' hgl hgr) hL₁ hR₁ = vcomp (vcomp φ φ' hfl hfr) Z hL₂ hR₂ := by
+  have hmidL : h₁L ≫ g₁' = hL := by rw [← hu₁, Category.assoc, hgl, hL₁]
+  have hmidR : h₁R ≫ g₂' = hR := by rw [← hv₁, Category.assoc, hgr, hR₁]
+  have hmid₂L : f₁ ≫ h₂L = hL := by rw [← hu₂, ← Category.assoc, hf₁, hmidL]
+  have hmid₂R : f₂ ≫ h₂R = hR := by rw [← hv₂, ← Category.assoc, hg₁, hmidR]
+  rw [← vcomp_assoc X ψ ψ' hu₁ hv₁ hgl hgr hmidL hmidR hL₁ hR₁, h₁,
+    vcomp_assoc φ Y ψ' hf₁ hg₁ hu₂ hv₂ hmidL hmidR hmid₂L hmid₂R, h₂,
+    ← vcomp_assoc φ φ' Z hfl hfr hf₂ hg₂ hL₂ hR₂ hmid₂L hmid₂R]
+
 end Reassociate
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
