@@ -8,8 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.Enumeration.T2
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.RingTheory.Polynomial.Vieta
-import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Polynomial.Monic.RootBound
+import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonMaclaurin
 
 /-!
 # Coefficient bounds from the `T₂` norm
@@ -31,9 +31,9 @@ inequality gives `‖e_k(α)‖ ≤ e_k(‖α‖)`. Maclaurin's bound
 
 ## Main statements
 
-* `Polynomial.Monic.norm_coeff_sub_le_choose_mul_complexT2_rpow`: the bound for a monic complex
+* `Polynomial.Monic.norm_coeff_le_choose_mul_complexT2_rpow`: the bound for a monic complex
   polynomial.
-* `Polynomial.Monic.abs_coeff_sub_le_choose_mul_t2_rpow`: the bound for a monic integer
+* `Polynomial.Monic.abs_coeff_le_choose_mul_t2_rpow`: the bound for a monic integer
   polynomial.
 -/
 
@@ -43,22 +43,20 @@ namespace Polynomial
 
 /-- **Coefficient bound from `T₂`.** If `P` is a monic complex polynomial of degree `n` and
 `k ≤ n`, then `‖P.coeff (n - k)‖ ≤ binom(n, k) * (complexT2 P / n) ^ (k / 2)`. -/
-theorem Monic.norm_coeff_sub_le_choose_mul_complexT2_rpow {P : ℂ[X]} (hP : P.Monic) {n k : ℕ}
+theorem Monic.norm_coeff_le_choose_mul_complexT2_rpow {P : ℂ[X]} (hP : P.Monic) {n k : ℕ}
     (hn : P.natDegree = n) (hk : k ≤ n) :
     ‖P.coeff (n - k)‖ ≤ (n.choose k : ℝ) * (complexT2 P / n) ^ ((k : ℝ) / 2) := by
-  have hcard : Multiset.card P.roots = n :=
-    (splits_iff_card_roots.mp (IsAlgClosed.splits P)).trans hn
+  have hroots : Multiset.card P.roots = P.natDegree :=
+    splits_iff_card_roots.mp (IsAlgClosed.splits P)
   set a := P.roots.map norm with ha
   have ha0 : ∀ x ∈ a, 0 ≤ x := fun x hx ↦ by
     obtain ⟨z, -, rfl⟩ := Multiset.mem_map.mp hx
     exact norm_nonneg z
-  have hacard : Multiset.card a = n := by rw [ha, Multiset.card_map, hcard]
+  have hacard : Multiset.card a = n := by rw [ha, Multiset.card_map, hroots, hn]
   -- Vieta's formula and the triangle inequality
   have h1 : ‖P.coeff (n - k)‖ ≤ a.esymm k := by
-    rw [coeff_eq_esymm_roots_of_card (hcard.trans hn.symm) (hn ▸ Nat.sub_le n k),
-      hP.leadingCoeff, hn, Nat.sub_sub_self hk, one_mul, norm_mul, norm_pow, norm_neg, norm_one,
-      one_pow, one_mul]
-    exact P.roots.norm_esymm_le_esymm_map_norm k
+    rw [coeff_eq_esymm_roots_of_card hroots (by omega), hP.leadingCoeff, hn, Nat.sub_sub_self hk]
+    simpa using P.roots.norm_esymm_le_esymm_map_norm k
   -- Maclaurin's bound
   have h2 := a.esymm_div_choose_le_sum_div_card_pow_of_nonneg ha0 k
   rw [hacard, div_le_iff₀ (Nat.cast_pos.mpr (Nat.choose_pos hk))] at h2
@@ -88,10 +86,10 @@ theorem Monic.norm_coeff_sub_le_choose_mul_complexT2_rpow {P : ℂ[X]} (hP : P.M
 /-- **Coefficient bound from `T₂` for integer polynomials.** If `P` is a monic integer
 polynomial of degree `n` and `k ≤ n`, then `|P.coeff (n - k)| ≤ binom(n, k) * (t2 P / n) ^ (k / 2)`.
 -/
-theorem Monic.abs_coeff_sub_le_choose_mul_t2_rpow {P : ℤ[X]} (hP : P.Monic) {n k : ℕ}
+theorem Monic.abs_coeff_le_choose_mul_t2_rpow {P : ℤ[X]} (hP : P.Monic) {n k : ℕ}
     (hn : P.natDegree = n) (hk : k ≤ n) :
     |(P.coeff (n - k) : ℝ)| ≤ (n.choose k : ℝ) * (t2 P / n) ^ ((k : ℝ) / 2) := by
-  have h := (hP.map (Int.castRingHom ℂ)).norm_coeff_sub_le_choose_mul_complexT2_rpow
+  have h := (hP.map (Int.castRingHom ℂ)).norm_coeff_le_choose_mul_complexT2_rpow
     ((hP.natDegree_map _).trans hn) hk
   rwa [coeff_map, eq_intCast, Complex.norm_intCast, complexT2_map_intCast] at h
 

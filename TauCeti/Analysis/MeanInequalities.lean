@@ -120,8 +120,6 @@ inequality of arithmetic and geometric means.
 * `Multiset.esymm_div_choose_rpow_le_rpow`,
   `Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg`: Maclaurin's inequalities in root form, on
   the cone `σ_1, …, σ_l > 0` and for nonnegative reals.
-* `Multiset.esymm_div_choose_le_sum_div_card_pow_of_nonneg`: Maclaurin's bound
-  `σ_k(s) / binom(card s, k) ≤ (∑ s / card s) ^ k` for nonnegative reals and every `k`.
 
 ## References
 
@@ -762,21 +760,5 @@ theorem esymm_div_choose_rpow_le_rpow_of_nonneg {k l : ℕ} (hk : 1 ≤ k) (hkl 
   have hlR : (1 / (l : ℝ)) ≠ 0 := one_div_ne_zero (by have := hk.trans hkl; positivity)
   rw [hl, zero_div, Real.zero_rpow hlR]
   exact Real.rpow_nonneg (div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg _)) _
-
-/-- **Maclaurin's bound** for nonnegative reals: if every element of `s` is nonnegative, then
-`σ_k(s) / binom(card s, k) ≤ (∑ s / card s) ^ k` for every `k`. This is the case `k = 1` of
-`Multiset.esymm_div_choose_rpow_le_rpow_of_nonneg`, raised to the power `k`. -/
-theorem esymm_div_choose_le_sum_div_card_pow_of_nonneg (hs : ∀ a ∈ s, 0 ≤ a) (k : ℕ) :
-    s.esymm k / (card s).choose k ≤ (s.sum / card s) ^ k := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp
-  have h := s.esymm_div_choose_rpow_le_rpow_of_nonneg le_rfl hk hs
-  rw [Nat.cast_one, div_one, Real.rpow_one, esymm_one, Nat.choose_one_right, one_div] at h
-  have hx : 0 ≤ s.esymm k / (card s).choose k :=
-    div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg _)
-  calc s.esymm k / (card s).choose k
-      = ((s.esymm k / (card s).choose k) ^ ((k : ℝ)⁻¹)) ^ k :=
-        (Real.rpow_inv_natCast_pow hx hk.ne').symm
-    _ ≤ (s.sum / card s) ^ k := pow_le_pow_left₀ (Real.rpow_nonneg hx _) h k
 
 end Multiset
