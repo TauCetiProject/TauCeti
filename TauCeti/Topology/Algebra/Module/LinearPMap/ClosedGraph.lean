@@ -1,0 +1,63 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Normed.Operator.Banach
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Basic
+
+/-!
+# Closed partial linear maps with full domain
+
+A closed partial linear map between Banach spaces whose domain is the whole source
+is the entire partial map of a continuous linear map. Equality retains both the
+original domain and action, so the result applies to spectral integrals and generators.
+
+## References
+
+* The closed graph theorem in `Mathlib.Analysis.Normed.Operator.Banach`.
+-/
+
+public noncomputable section
+
+namespace LinearPMap
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- A closed full-domain partial linear map between Banach spaces equals the entire partial
+map of a continuous linear map, with its original domain and action. -/
+theorem exists_continuousLinearMap_eq_toPMap_of_domain_eq_top {T : E →ₗ.[𝕜] F}
+    (hT : IsClosed (T.graph : Set (E × F))) (h : T.domain = ⊤) :
+    ∃ C : E →L[𝕜] F, T = (C : E →ₗ[𝕜] F).toPMap ⊤ := by
+  let L : E →ₗ[𝕜] F := T.toFun.comp (LinearEquiv.ofTop T.domain h).symm.toLinearMap
+  have heq : T = L.toPMap ⊤ := by
+    apply LinearPMap.ext h
+    intro x hx hL
+    simp only [LinearMap.toPMap_apply, L, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.ofTop_symm_apply]
+  have hgraph : L.graph = T.graph := by
+    ext z
+    rw [LinearMap.mem_graph_iff, LinearPMap.mem_graph_iff]
+    constructor
+    · intro hz
+      refine ⟨(LinearEquiv.ofTop T.domain h).symm z.1,
+        LinearEquiv.coe_ofTop_symm_apply z.1, ?_⟩
+      exact hz.symm
+    · rintro ⟨x, hx, hTx⟩
+      have hrep : (LinearEquiv.ofTop T.domain h).symm z.1 = x :=
+        Subtype.ext ((LinearEquiv.coe_ofTop_symm_apply z.1).trans hx.symm)
+      calc
+        z.2 = T x := hTx.symm
+        _ = L z.1 := by simp only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hrep]
+  have hclosed : IsClosed (L.graph : Set (E × F)) := by
+    rw [hgraph]
+    exact hT
+  refine ⟨ContinuousLinearMap.ofIsClosedGraph hclosed, ?_⟩
+  rw [ContinuousLinearMap.coe_ofIsClosedGraph]
+  exact heq
+
+end LinearPMap

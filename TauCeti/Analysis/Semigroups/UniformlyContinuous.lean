@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Semigroups.Generator.Closed
 import TauCeti.Analysis.Semigroups.BoundedGenerator.Basic
-import Mathlib.Analysis.Normed.Operator.Banach
+import TauCeti.Topology.Algebra.Module.LinearPMap.ClosedGraph
 
 /-!
 # Uniformly continuous semigroups
@@ -173,60 +173,6 @@ theorem domain_eq_top_of_continuous (S : StronglyContinuousSemigroup X)
     (hS : Continuous fun t : NNReal ↦ S t) : S.domain = ⊤ :=
   S.domain_eq_top_of_continuousAt_zero hS.continuousAt
 
-private noncomputable def generatorDomainEquivOfDomainEqTop
-    (S : StronglyContinuousSemigroup X) (hS : S.domain = ⊤) : X ≃ₗ[ℝ] S.generator.domain :=
-  Submodule.topEquiv.symm.trans <| LinearEquiv.ofEq _ _ ((S.generator_domain.trans hS).symm)
-
-private noncomputable def generatorLinearMapOfDomainEqTop (S : StronglyContinuousSemigroup X)
-    (hS : S.domain = ⊤) : X →ₗ[ℝ] X :=
-  S.generator.toFun.comp (S.generatorDomainEquivOfDomainEqTop hS).toLinearMap
-
-omit [CompleteSpace X] in
-@[simp]
-private theorem generatorLinearMapOfDomainEqTop_apply (S : StronglyContinuousSemigroup X)
-    (hS : S.domain = ⊤) (x : X) (hx : x ∈ S.generator.domain) :
-    S.generatorLinearMapOfDomainEqTop hS x =
-      S.generator ⟨x, hx⟩ := by
-  -- The domain equivalence sends `x` to the same underlying vector; its subtype proof is built
-  -- from `hS` rather than `hx`. Exposing the generator applications leaves only proof-irrelevant
-  -- equality of these two subtype values.
-  change S.generator _ = S.generator _
-  congr
-
-omit [CompleteSpace X] in
-private theorem generator_eq_toPMap_generatorLinearMapOfDomainEqTop
-    (S : StronglyContinuousSemigroup X) (hS : S.domain = ⊤) :
-    S.generator = (S.generatorLinearMapOfDomainEqTop hS).toPMap ⊤ := by
-  apply LinearPMap.ext
-  · simp [hS]
-  · intro x hx hg
-    simp only [LinearMap.toPMap_domain, LinearMap.toPMap_apply] at hg ⊢
-    exact (S.generatorLinearMapOfDomainEqTop_apply hS x hx).symm
-
-private theorem isClosed_graph_generatorLinearMapOfDomainEqTop
-    (S : StronglyContinuousSemigroup X) (hS : S.domain = ⊤) :
-    IsClosed ((S.generatorLinearMapOfDomainEqTop hS).graph : Set (X × X)) := by
-  have hclosed : ((S.generatorLinearMapOfDomainEqTop hS).toPMap ⊤).IsClosed := by
-    rw [← S.generator_eq_toPMap_generatorLinearMapOfDomainEqTop hS]
-    exact S.isClosed_generator
-  rw [LinearPMap.IsClosed] at hclosed
-  have hgraph : (((S.generatorLinearMapOfDomainEqTop hS).toPMap ⊤).graph : Set (X × X)) =
-      (S.generatorLinearMapOfDomainEqTop hS).graph := by
-    ext p
-    -- The two graph-membership lemmas use different coercions, so expose their propositions
-    -- before applying the corresponding characteristic lemmas.
-    change p ∈ ((S.generatorLinearMapOfDomainEqTop hS).toPMap ⊤).graph ↔
-      p ∈ (S.generatorLinearMapOfDomainEqTop hS).graph
-    rw [LinearPMap.mem_graph_iff, LinearMap.mem_graph_iff]
-    constructor
-    · rintro ⟨x, hxval, hx⟩
-      rw [← hx]
-      exact (LinearMap.toPMap_apply (S.generatorLinearMapOfDomainEqTop hS) ⊤ x).trans
-        (congrArg (S.generatorLinearMapOfDomainEqTop hS) hxval)
-    · intro hp
-      exact ⟨⟨p.1, Submodule.mem_top⟩, rfl, hp.symm⟩
-  rwa [hgraph] at hclosed
-
 /-- A strongly continuous semigroup is continuous in operator norm at zero if and only if its
 generator has full domain. Equivalently, the generator is a bounded operator and the semigroup is
 its operator exponential. -/
@@ -235,11 +181,8 @@ theorem continuousAt_zero_iff_domain_eq_top (S : StronglyContinuousSemigroup X) 
   constructor
   · exact S.domain_eq_top_of_continuousAt_zero
   · intro hS
-    let A : X →L[ℝ] X := ContinuousLinearMap.ofIsClosedGraph
-      (S.isClosed_graph_generatorLinearMapOfDomainEqTop hS)
-    have hgen : S.generator = (A : X →ₗ[ℝ] X).toPMap ⊤ := by
-      rw [S.generator_eq_toPMap_generatorLinearMapOfDomainEqTop hS]
-      rw [ContinuousLinearMap.coe_ofIsClosedGraph]
+    obtain ⟨A, hgen⟩ := LinearPMap.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top
+      S.isClosed_generator (S.generator_domain.trans hS)
     rw [S.eq_ofBounded_of_generator_eq A hgen]
     exact (ofBounded_continuous A).continuousAt
 
