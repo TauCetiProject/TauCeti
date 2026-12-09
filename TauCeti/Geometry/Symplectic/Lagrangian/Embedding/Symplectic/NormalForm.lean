@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Neighborhood
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Connection
 public import TauCeti.Geometry.Symplectic.MinimalCoupling.Bundle
-import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
+import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Quotient
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongMap.Connector
 import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Connector
@@ -59,6 +59,11 @@ symplectic neighbourhood theorem
 gives `φ`, with the ambient extension of the identity of `Q` and of `K` as its differential along
 the zero section.
 
+The assembly follows the coisotropic normal form,
+`exists_diffeomorph_opens_coisotropicModelForm_of_isCoisotropicEmbedding_of_isCompl` in
+`TauCeti.CotangentBundle` (`Coisotropic/NormalForm.lean`), including its choice of an `Opens` model
+neighbourhood of the zero section, since the model form is symplectic only near the zero section.
+
 ## Main results
 
 * `TauCeti.SmoothEmbedding.exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate`: for
@@ -99,6 +104,22 @@ variable {E V H G Q M : Type*}
   [TopologicalSpace M] [ChartedSpace G M] [IsManifold J ∞ M]
   {θ : SmoothTwoForm J M} {hθ : θ.IsNondegenerate} {r : ℕ}
 
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
+/-- A symplectic embedding pulls `θ` back to a nondegenerate form `σ = i^* θ`. -/
+private theorem isNondegenerate_mpullback_of_hasSymplecticTangentImages
+    {i : SmoothEmbedding I J ∞ Q M} (hi : hθ.HasSymplecticTangentImages I i) :
+    SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback i i.contMDiff θ) :=
+  ((IsNondegenerate.isSymplecticSubmanifoldEmbedding_iff_of_isSmoothEmbedding
+    i.isSmoothEmbedding).2 hi).isNondegenerate_mpullback
+
+omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] [IsManifold I ∞ Q] in
+/-- The fibre form `Ω = θ|TQ^θ` of the symplectic normal bundle is skew-symmetric. -/
+private theorem symplecticNormalSpaceFlat_neg_eq (i : SmoothEmbedding I J ∞ Q M) (q : Q)
+    (hn : (∞ : ℕ∞ω) ≠ 0) (a b : i.symplecticNormalSpace hθ q hn) :
+    i.symplecticNormalSpaceFlat hθ q hn a b = -i.symplecticNormalSpaceFlat hθ q hn b a := by
+  rw [symplecticNormalSpaceFlat_apply, symplecticNormalSpaceFlat_apply,
+    SmoothBundleForm.eval₂_swap]
+
 /-! ### The zero section of the model and its normal bundle -/
 
 section Model
@@ -125,9 +146,22 @@ variable [I.Boundaryless] [T2Space Q] {i : SmoothEmbedding I J ∞ Q M} {hn : (�
 /-- The zero section of the symplectic normal bundle, as a smooth embedding into the open
 neighbourhood `U` of the zero section. -/
 private def modelZeroSection : SmoothEmbedding I (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ Q U :=
-  have hz : IsSmoothEmbedding I (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ fun q ↦ (⟨_, hζU q⟩ : U) :=
-    isSmoothEmbedding_subtypeVal_comp_iff.1 (Bundle.isSmoothEmbedding_zeroSection _ (by simp))
-  ⟨⟨_, hz.isImmersion.contMDiff⟩, hz⟩
+  (Bundle.zeroSectionSmoothEmbedding (n := ∞) (I := I) _ (by simp)).codRestrict U fun q ↦ by
+    simpa using hζU q
+
+omit [FiniteDimensional ℝ V] [T2Space Q] in
+/-- The zero section into `U` sends `q` to the zero vector over `q`. -/
+private theorem modelZeroSection_apply (q : Q) : modelZeroSection hζU q = ⟨_, hζU q⟩ :=
+  Subtype.ext <| by
+    rw [modelZeroSection, SmoothEmbedding.val_codRestrict_apply,
+      Bundle.coe_zeroSectionSmoothEmbedding]
+
+omit [FiniteDimensional ℝ V] [T2Space Q] in
+/-- Followed by the inclusion of `U`, the zero section into `U` is the zero section. -/
+private theorem val_comp_modelZeroSection :
+    Subtype.val ∘ modelZeroSection hζU =
+      zeroSection (Fin r → ℝ) fun q ↦ i.symplecticNormalSpace hθ q hn :=
+  funext fun q ↦ congrArg Subtype.val (modelZeroSection_apply hζU q)
 
 variable (hθ i hn) in
 /-- The canonical splitting of the tangent space of the model at the zero vector over `q`. -/
@@ -143,7 +177,7 @@ private theorem mpullback_modelZeroSection :
           (cov.minimalCouplingForm (fun q ↦ i.symplecticNormalSpaceFlat hθ q hn) hΩ
             (SmoothForm.mpullback i i.contMDiff θ))) =
       SmoothForm.mpullback i i.contMDiff θ := by
-  rw [SmoothForm.mpullback_mpullback]
+  simp only [SmoothForm.mpullback_mpullback, val_comp_modelZeroSection]
   exact cov.mpullback_zeroSection_minimalCouplingForm _ _
 
 omit [FiniteDimensional ℝ V] in
@@ -153,10 +187,9 @@ private theorem hasSymplecticTangentImages_modelZeroSection :
     hU.HasSymplecticTangentImages I (modelZeroSection hζU) :=
   ((IsNondegenerate.isNondegenerate_mpullback_iff (modelZeroSection hζU).contMDiff).1
     ((mpullback_modelZeroSection (cov := cov) (hΩ := hΩ) hζU).symm ▸
-      (IsNondegenerate.isNondegenerate_mpullback_iff i.contMDiff).2
-        ⟨hi, fun q ↦ i.isImmersion.mfderiv_injective hn q⟩)).1
+      isNondegenerate_mpullback_of_hasSymplecticTangentImages hi)).1
 
-include hi in
+omit [FiniteDimensional ℝ V] in
 /-- Along the zero section, the model form is `σ` on base components plus `θ` on fibre
 components. -/
 private theorem eval₂_modelZeroSection (q : Q)
@@ -169,29 +202,29 @@ private theorem eval₂_modelZeroSection (q : Q)
         SmoothBundleForm.eval₂ θ (i q) (modelSplitting hθ i hn q ξ).2
           (modelSplitting hθ i hn q η).2 := by
   rw [SmoothForm.eval₂_mpullback, Manifold.mfderiv_subtype_val_apply,
-    Manifold.mfderiv_subtype_val_apply]
-  refine (cov.eval₂_minimalCouplingForm_zeroSection _ _ (fun a b ↦ ?_) ξ η).trans
-    (congrArg _ (i.symplecticNormalSpaceFlat_apply hθ q hn _ _))
-  simpa using ((i.symplecticNormalSpaceForm hi q hn).neg_eq b a).symm
+    Manifold.mfderiv_subtype_val_apply, modelZeroSection_apply]
+  exact (cov.eval₂_minimalCouplingForm_zeroSection _ _ (symplecticNormalSpaceFlat_neg_eq i q hn)
+    ξ η).trans (congrArg _ (i.symplecticNormalSpaceFlat_apply hθ q hn _ _))
 
 omit [FiniteDimensional ℝ V] [T2Space Q] in
 /-- The differential of the zero section is the base summand of the canonical splitting. -/
 private theorem modelSplitting_mfderiv_modelZeroSection (q : Q) (u : TangentSpace I q) :
     modelSplitting hθ i hn q (mfderiv I (I.prod 𝓘(ℝ, Fin r → ℝ)) (modelZeroSection hζU) q u) =
       (u, 0) := by
-  rw [← Manifold.mfderiv_subtype_val_comp_apply]
+  rw [← Manifold.mfderiv_subtype_val_comp_apply, val_comp_modelZeroSection]
   exact TauCeti.Bundle.zeroSectionTangentEquiv_mfderiv_zeroSection q u
 
+omit [FiniteDimensional ℝ V] in
 include hi in
 /-- A vector `ω_∇`-orthogonal to the zero section is vertical. -/
 private theorem fst_modelSplitting_eq_zero (q : Q)
     {ξ : TangentSpace (I.prod 𝓘(ℝ, Fin r → ℝ)) (modelZeroSection hζU q)}
     (hξ : ξ ∈ (modelZeroSection hζU).symplecticNormalSpace hU q hn) :
     (modelSplitting hθ i hn q ξ).1 = 0 := by
-  refine isNondegenerate_iff_separatingLeft.1 ((IsNondegenerate.isNondegenerate_mpullback_iff
-    i.contMDiff).2 ⟨hi, fun q ↦ i.isImmersion.mfderiv_injective hn q⟩) q _ fun u ↦ ?_
+  refine isNondegenerate_iff_separatingLeft.1
+    (isNondegenerate_mpullback_of_hasSymplecticTangentImages hi) q _ fun u ↦ ?_
   have h := mem_symplecticNormalSpace_iff.1 hξ u
-  rw [eval₂_modelZeroSection hi, modelSplitting_mfderiv_modelZeroSection, ZeroMemClass.coe_zero,
+  rw [eval₂_modelZeroSection, modelSplitting_mfderiv_modelZeroSection, ZeroMemClass.coe_zero,
     SmoothBundleForm.eval₂_zero_left, add_zero] at h
   rw [SmoothBundleForm.eval₂_swap, h, neg_zero]
 
@@ -259,7 +292,7 @@ private theorem symplecticNormalForm_modelNormalMap (q : Q) (ν ν') :
         (hasSymplecticTangentImages_modelZeroSection hi hζU hU) q hn ν ν' := by
   rw [symplecticNormalForm_apply, symplecticNormalForm_apply,
     symplecticNormalRepresentative_modelNormalMap, symplecticNormalRepresentative_modelNormalMap,
-    eval₂_modelZeroSection hi, fst_modelSplitting_eq_zero hi hζU hU q
+    eval₂_modelZeroSection, fst_modelSplitting_eq_zero hi hζU hU q
       (symplecticNormalRepresentative_mem_symplecticNormalSpace ..),
     fst_modelSplitting_eq_zero hi hζU hU q
       (symplecticNormalRepresentative_mem_symplecticNormalSpace ..),
@@ -332,7 +365,10 @@ private theorem contMDiff_modelNormalMap
       ((modelZeroSection hζU).contMDiff_symplecticNormalRepresentative
         (hasSymplecticTangentImages_modelZeroSection hi hζU hU) hn (m := ∞) (by simp) (by simp)
         hdim)).congr fun p ↦
-      congrArg (TotalSpace.mk _) (Manifold.mfderiv_subtype_val_apply _ _).symm
+      congrArg₂ (fun x (v : E × (Fin r → ℝ)) ↦
+          TotalSpace.mk' (E × (Fin r → ℝ)) (E := TangentSpace (I.prod 𝓘(ℝ, Fin r → ℝ))) x v)
+        (congrArg Subtype.val (modelZeroSection_apply hζU p.proj)).symm
+        (Manifold.mfderiv_subtype_val_apply _ _).symm
   -- Apply the connector, a smooth section of `Hom(T(TQ^θ), π^* TQ^θ)`, and read the result in
   -- the intrinsic normal bundle of `i`.
   have hϕ := (cov.contMDiff_connector (n := ∞)).comp ((contMDiff_zeroSection ℝ _).comp
@@ -448,7 +484,7 @@ theorem exists_diffeomorph_opens_minimalCouplingForm_of_isNondegenerate [I.Bound
       (i.contMDiff_symplecticNormalSpace_inclusion hi hn (m := ∞) (by simp) (by simp) hr) hdim
       hdim')
   refine ⟨U₀, U₁, φ, fun q ↦ ?_, hpull⟩
-  obtain ⟨h, hφq, hdφ⟩ := hφ q
+  obtain ⟨h, hφq, hdφ⟩ := modelZeroSection_apply hζU q ▸ hφ q
   exact ⟨h, hφq, fun ξ ↦
     (hdφ ξ).trans (symplecticNormalExtension_modelNormalMap_apply hi hζU hU q ξ)⟩
 
@@ -504,9 +540,8 @@ theorem exists_diffeomorph_opens_minimalCouplingForm [I.Boundaryless]
       hn le_rfl hr
   obtain ⟨U, hUo, hζ, hnd⟩ := cov.exists_isOpen_nondegenerate_bilinFormAt_minimalCouplingForm
     (i.contMDiff_symplecticNormalSpaceFlat hi hn (by simp) (by simp) hr)
-    ((IsNondegenerate.isNondegenerate_mpullback_iff i.contMDiff).2
-      ⟨hi, fun q ↦ i.isImmersion.mfderiv_injective hn q⟩)
-    (fun q a b ↦ by simpa using ((i.symplecticNormalSpaceForm hi q hn).neg_eq b a).symm)
+    (isNondegenerate_mpullback_of_hasSymplecticTangentImages hi)
+    (fun q ↦ symplecticNormalSpaceFlat_neg_eq i q hn)
     (fun q a ha ↦ (injective_iff_map_eq_zero _).1 (i.symplecticNormalSpaceFlat_injective hi q hn) a
       (ContinuousLinearMap.ext ha))
   have hU : SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (Subtype.val : (⟨U, hUo⟩ :
