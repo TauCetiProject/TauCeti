@@ -10,14 +10,18 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.Ideal.Span
+public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs
+public import Mathlib.RingTheory.Noetherian.Defs
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.CategoryTheory.ObjectProperty.Syzygy
 import Mathlib.Algebra.Category.ModuleCat.Ext.DimensionShifting
 import Mathlib.Algebra.Category.ModuleCat.Projective
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Regular.Category
+import Mathlib.RingTheory.Regular.ProjectiveDimension
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Module.Projective.Quotient
+import TauCeti.CategoryTheory.Abelian.Projective.Dimension
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.QuotSMulTop
 
@@ -75,6 +79,10 @@ until it reaches one.
 * `ModuleCat.hasProjectiveDimensionLE_quotient_smul_top`: if `x` is regular on an `R`-module `M`
   of projective dimension at most `n`, then `M ⧸ x M` has projective dimension at most `n` over
   `R ⧸ (x)`.
+* `ModuleCat.projectiveDimension_quotient_smul_top` and
+  `ModuleCat.hasProjectiveDimensionLE_quotient_smul_top_iff`: over a Noetherian local ring, if
+  `x ∈ 𝔪` is a nonzerodivisor which is regular on a finite module `M`, then `M ⧸ x M` has the
+  same projective dimension over `R ⧸ (x)` as `M` has over `R`.
 * `ModuleCat.hasProjectiveDimensionLE_restrictScalars_of_isSyzygy`: if every `R`-module has
   projective dimension at most `r + 1 + k`, every `k`-th projective syzygy over `R ⧸ (x)` has
   projective dimension at most `r + 1` over `R`.
@@ -82,11 +90,25 @@ until it reaches one.
   projective dimension at most `d` and `d ≤ k + 1`, every `k`-th projective syzygy over `R ⧸ (x)`
   has projective dimension at most one over `R`.
 
-No finiteness or locality is assumed: the bounds hold for all modules.
+Over a Noetherian local ring `R` with `x` in the maximal ideal, the reduction is an equality for
+a finite module `M`:
+
+```text
+pd_{R ⧸ (x)} (M ⧸ x M) = pd_R M.
+```
+
+Indeed `pd_R (M ⧸ x M) = pd_R M + 1` (Mathlib's
+`ModuleCat.projectiveDimension_quotSMulTop_eq_succ_of_isSMulRegular`), and the first bound
+applied to `L = M ⧸ x M` gives `pd_R (M ⧸ x M) ≤ pd_{R ⧸ (x)} (M ⧸ x M) + 1`. If `M ⧸ x M` is zero,
+then so is `M`, by Nakayama's lemma.
+
+Apart from this equality, no finiteness or locality is assumed: the bounds hold for all modules.
 
 ## References
 
 * H. Matsumura, *Commutative Ring Theory*, Section 19, the lemmas preceding Theorem 19.2.
+* W. Bruns and J. Herzog, *Cohen–Macaulay Rings*, Lemma 1.3.5, for the equality over a Noetherian
+  local ring.
 * D. Eisenbud, *Homological algebra on a complete intersection, with an application to group
   representations*, Trans. Amer. Math. Soc. **260** (1980), Section 5.
 -/
@@ -280,5 +302,61 @@ theorem hasProjectiveDimensionLE_one_restrictScalars_of_isSyzygy
   hasProjectiveDimensionLE_restrictScalars_of_isSyzygy (r := 0) hx hM fun N ↦
     haveI := hd N
     hasProjectiveDimensionLT_of_ge N (d + 1) (0 + 1 + k + 1) (by omega)
+
+section IsLocalRing
+
+open IsLocalRing
+
+variable [IsLocalRing R] [IsNoetherianRing R]
+
+/-- **Reduction modulo a regular element preserves projective dimension.** Over a Noetherian local
+ring `R`, let `x ∈ 𝔪` be a nonzerodivisor which is regular on a finite `R`-module `M`. Then
+`M ⧸ x M` has the same projective dimension over `R ⧸ (x)` as `M` has over `R`. -/
+theorem projectiveDimension_quotient_smul_top (hx : x ∈ nonZeroDivisors R)
+    (hxm : x ∈ maximalIdeal R) (M : ModuleCat.{v} R) [Module.Finite R M] (hM : IsSMulRegular M x) :
+    projectiveDimension (of (R ⧸ span {x}) (M ⧸ span {x} • (⊤ : Submodule R M))) =
+      projectiveDimension M := by
+  let e : (M ⧸ span {x} • (⊤ : Submodule R M)) ≃ₗ[R] QuotSMulTop x M :=
+    Submodule.quotEquivOfEq _ _ (Submodule.ideal_span_singleton_smul x ⊤)
+  -- By Nakayama's lemma, `M` vanishes exactly when `M ⧸ x M` does.
+  have hzero : Subsingleton (M ⧸ span {x} • (⊤ : Submodule R M)) ↔ Subsingleton M := by
+    refine ⟨fun h ↦ ?_, fun _ ↦ inferInstance⟩
+    by_contra hM'
+    have := not_subsingleton_iff_nontrivial.mp hM'
+    have := nontrivial_quotSMulTop_of_mem_maximalIdeal M hxm
+    exact not_subsingleton _ (e.subsingleton_congr.mp h)
+  refine le_antisymm (projectiveDimension_le_projectiveDimension_iff.2 fun n hn ↦ ?_)
+    (projectiveDimension_le_projectiveDimension_iff.2 fun n hn ↦ ?_)
+  · cases n with
+    | zero =>
+      rw [hasProjectiveDimensionLT_zero_iff_isZero, isZero_iff_subsingleton] at hn ⊢
+      exact hzero.mpr hn
+    | succ n => exact hasProjectiveDimensionLE_quotient_smul_top hx n M hM
+  · cases n with
+    | zero =>
+      rw [hasProjectiveDimensionLT_zero_iff_isZero, isZero_iff_subsingleton] at hn ⊢
+      exact hzero.mp hn
+    | succ n =>
+      -- `pd_R M + 1 = pd_R (M ⧸ x M) ≤ pd_{R ⧸ (x)} (M ⧸ x M) + 1 ≤ n + 1`.
+      have := hasProjectiveDimensionLE_of_isScalarTower_quotient hx n
+        (M ⧸ span {x} • (⊤ : Submodule R M))
+      have h := (projectiveDimension_le_iff _ (n + 1)).mpr
+        (hasProjectiveDimensionLT_of_iso e.toModuleIso (n + 1 + 1))
+      rw [projectiveDimension_quotSMulTop_eq_succ_of_isSMulRegular M x hM hxm, Nat.cast_add,
+        ← Nat.cast_one, ENat.WithBot.add_le_add_natCast_right_iff] at h
+      exact (projectiveDimension_le_iff M n).mp h
+
+/-- Over a Noetherian local ring `R`, if `x ∈ 𝔪` is a nonzerodivisor which is regular on a finite
+`R`-module `M`, then `M ⧸ x M` has projective dimension at most `n` over `R ⧸ (x)` if and only if
+`M` has projective dimension at most `n` over `R`. -/
+theorem hasProjectiveDimensionLE_quotient_smul_top_iff (hx : x ∈ nonZeroDivisors R)
+    (hxm : x ∈ maximalIdeal R) (M : ModuleCat.{v} R) [Module.Finite R M] (hM : IsSMulRegular M x)
+    (n : ℕ) :
+    HasProjectiveDimensionLE (of (R ⧸ span {x}) (M ⧸ span {x} • (⊤ : Submodule R M))) n ↔
+      HasProjectiveDimensionLE M n := by
+  rw [← projectiveDimension_le_iff, ← projectiveDimension_le_iff,
+    projectiveDimension_quotient_smul_top hx hxm M hM]
+
+end IsLocalRing
 
 end ModuleCat
