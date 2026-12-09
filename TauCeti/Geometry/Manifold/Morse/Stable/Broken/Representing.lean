@@ -543,8 +543,12 @@ private theorem localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_negO
         (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge
           (p + q) (localHomologyCross {r.1} {r.2} p q (a₁ ⊗ₜ a₂))) =
       ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z).negOnePow • w := by
-  refine localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_smul hp hq hφ r _ h₁ h₂ hw ?_
-  rw [brokenTrajectorySign_of_morseIndex_eq_add_one hxz hzy,
+  subst hp hq
+  obtain rfl := eq_of_heq h₁
+  obtain rfl := eq_of_heq h₂
+  obtain rfl := eq_of_heq hw
+  rw [localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_eq_smul, Units.smul_def, smul_smul,
+    brokenTrajectorySign_of_morseIndex_eq_add_one hxz hzy,
     show (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f z = 1 by omega,
     Int.negOnePow_one]
   simp
@@ -875,13 +879,9 @@ trajectory, and some twisting chain system with integral coefficients represents
 counts the rigid trajectories with their signs: its `0`-chain from `x` to `y`, for
 `ind x = ind y + 1`, gives every trajectory `u` its sign `ε(u)` for `𝔬`.
 
-The statement only asserts that some such classes exist. The proof takes them to be the relative
-fundamental classes of the orientations of Barraud, Damian, Humilière and Oancea (their §5.2): by
-the signs of the trajectories in index difference one, and in index difference two the orientation
-whose boundary orientation at a broken trajectory `u · v` is `(-1) ^ (ind x - ind z) = -1` times
-the product orientation `ε(u) ε(v)` of its face, their relation (5.11). The signed counts are the
-hypothesis under which the Barraud–Cornea cocycle acts in degree zero as the integral Morse
-boundary (`IsMorseSmale.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap`, in
+The statement only asserts that some such classes exist. The signed counts are the hypothesis
+under which the Barraud–Cornea cocycle acts in degree zero as the integral Morse boundary
+(`IsMorseSmale.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap`, in
 `TauCeti.Geometry.Manifold.Morse.DG.Classical`). The analogue with coefficients in a ring whose
 only unit is `1` is `IsMorseSmale.exists_isRepresenting_of_subsingleton_units`. -/
 theorem exists_isRepresenting_of_morseOrientation [Fintype (criticalPoints 𝓘(ℝ, E) f)]
