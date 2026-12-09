@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Basic
-public import TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic
 import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
 import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
@@ -24,8 +24,8 @@ codifferentials `d*_ℂ` and whose Laplacian is the complexified Hodge Laplacian
 (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.Basic`). This file
 applies to it the smooth Hodge theory of elliptic complexes
 (`TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.SmoothHodge.Basic`), and
-identifies the resulting harmonic sections and cohomology with the harmonic forms and the de Rham
-cohomology of `M` (`TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem`).
+identifies the resulting harmonic sections with the harmonic forms of `M`
+(`TauCeti.Geometry.Manifold.DeRham.Harmonic`).
 
 The fibres of `ℂ ⊗ Λʲ T*M` carry the Hermitian metric complexifying the Gram metric of
 `j`-forms (`Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace`), for which
@@ -58,12 +58,13 @@ smooth forms, are harmonic forms, in the kernel of the Hodge Laplacian (`TauCeti
 (`TauCeti.mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff`). So the complex dimension
 of these sections is the real dimension of the harmonic forms
 (`TauCeti.finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms`).
-In the degrees `0 < k + 1 < m`, by the Hodge theorem for de Rham cohomology
-(`TauCeti.harmonicFormsEquivDeRhamCohomology`) the cohomology of the complexified complex of smooth
-sections has complex dimension the Betti number `dim H^{k+1}_{dR}(M)`
-(`TauCeti.finrank_complexifiedDeRhamCohomologySucc_eq_finrank_deRhamCohomology`). The Hodge theory
-of elliptic complexes and the Hodge theory of the Hodge Laplacian on forms thus describe the same
-objects.
+In every degree the cohomology of the complexified complex of smooth sections is the de Rham
+cohomology with complex coefficients, so it has complex dimension the Betti number
+`dim H^{k+1}_{dR}(M)`
+(`finrank_ker_quotient_range_complexifyLinearMap_mextDerivSection_eq_finrank_deRhamCohomology`,
+in `TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative.Complexification`). The
+Hodge theory of elliptic complexes and the Hodge theory of the Hodge Laplacian on forms thus
+describe the same objects.
 
 At the two ends of the complex only one of `d_ℂ` and `d*_ℂ` acts nontrivially: the Hodge Laplacian
 is `Δ_ℂ = d*_ℂ d_ℂ` on functions and `Δ_ℂ = d_ℂ d*_ℂ` on `m`-forms, and the same theory applies
@@ -106,10 +107,8 @@ cohomology in degree `m` is the quotient `Γ(ℂ ⊗ Λᵐ T*M) ⧸ range d_ℂ`
   sections.
 * `TauCeti.mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff`: harmonic sections are
   complexified harmonic forms.
-* `TauCeti.finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms`,
-  `TauCeti.finrank_complexifiedDeRhamCohomologySucc_eq_finrank_deRhamCohomology`: the harmonic
-  sections have the dimension of the harmonic forms, and the cohomology of the complexified complex
-  that of the de Rham cohomology.
+* `TauCeti.finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms`:
+  the harmonic sections have the dimension of the harmonic forms.
 
 ## References
 
@@ -461,19 +460,6 @@ theorem finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank
   rw [mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff, Submodule.mem_map_equiv,
     Submodule.mem_map_equiv, SmoothBundleForm.toContMDiffSectionEquiv_symm_apply,
     SmoothBundleForm.toContMDiffSectionEquiv_symm_apply]
-
-include o in
-/-- **The cohomology of the complexified de Rham complex has the dimension of the de Rham
-cohomology.** On a compact oriented Riemannian manifold of dimension `m`, in a degree `k + 1` with
-`0 < k + 1 < m`, the cohomology `ker d_ℂ ⧸ range d_ℂ` at `ℂ ⊗ Λᵏ⁺¹ T*M` of the complex of smooth
-sections has complex dimension the Betti number `dim H^{k+1}_{dR}(M)`. -/
-theorem finrank_complexifiedDeRhamCohomologySucc_eq_finrank_deRhamCohomology
-    (hkl : k + 1 + (l + 1) = m) :
-    finrank ℂ (complexifiedDeRhamCohomologySucc n M k) =
-      finrank ℝ (deRhamCohomology I₀ M (k + 1)) := by
-  rw [(complexifiedDeRhamCohomologySuccEquivHarmonic o hkl).finrank_eq,
-    finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms,
-    (harmonicFormsEquivDeRhamCohomology o hkl).finrank_eq]
 
 end HarmonicForms
 
