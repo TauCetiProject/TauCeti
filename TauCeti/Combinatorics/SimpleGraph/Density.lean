@@ -24,7 +24,10 @@ two finsets splits along the traces of the parts of finite partitions on them. T
 `SimpleGraph` results are specializations to the adjacency relation. Edge densities are invariant
 under relabelling the vertices along an equivalence (`SimpleGraph.edgeDensity_comap_symm`). The
 edge count from `s` to `t` is the sum over `x ∈ s` of the number of points of `t` related to `x`
-(`Rel.card_interedges_eq_sum`), and the edge count of a finset with itself is even
+(`Rel.card_interedges_eq_sum`), the edge count less `c` times the size product is the sum over
+the pairs of the adjacency indicator less `c`
+(`SimpleGraph.card_interedges_sub_mul_card_mul_card`), and the edge count of a finset with itself
+is even
 (`SimpleGraph.even_card_interedges_self`). The edge count of the whole vertex type with itself is
 twice the number of edges (`SimpleGraph.card_interedges_univ_univ`), and in the complete graph the
 edge count between `s` and `t` misses from `#s * #t` exactly the diagonal pairs, of which there
@@ -157,6 +160,15 @@ neighbours of `x` in `t`. -/
 theorem card_interedges_eq_sum (s t : Finset V) :
     #(G.interedges s t) = ∑ x ∈ s, #{y ∈ t | G.Adj x y} :=
   Rel.card_interedges_eq_sum G.Adj s t
+
+/-- The number of ordered adjacent pairs from `s` to `t`, less `c` times the number `#s * #t` of
+all ordered pairs, is the sum over `s ×ˢ t` of the adjacency indicator less `c`. -/
+theorem card_interedges_sub_mul_card_mul_card {R : Type*} [Ring R] (c : R) (s t : Finset V) :
+    (#(G.interedges s t) : R) - c * #s * #t =
+      ∑ x ∈ s, ∑ y ∈ t, ((if G.Adj x y then 1 else 0) - c) := by
+  simp_rw [sum_sub_distrib, card_interedges_eq_sum, Nat.cast_sum, natCast_card_filter, sum_const,
+    nsmul_eq_mul]
+  rw [Nat.cast_comm #t, ← mul_assoc, Nat.cast_comm #s]
 
 /-- Between two singletons, `G.interedges` has cardinality `1` if the vertices are adjacent and `0`
 otherwise. -/
