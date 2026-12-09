@@ -197,9 +197,8 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
         GL ι 𝔸[K]) : Matrix ι ι 𝔸[K]) i j =
         ((twoInf K ^ (-x j) : 𝔸[K]ˣ) : 𝔸[K]) *
           ((↑y⁻¹ : Matrix ι ι 𝔸[K]) *ᵥ (algebraMap K 𝔸[K] ∘ (Y : Matrix ι ι K).col j)) i := by
-      rw [Units.val_mul, Units.val_mul, ← map_inv, diagGL_coe, mul_diagonal, Pi.inv_apply,
-        ← _root_.zpow_neg, mul_comm]
-      simp [Matrix.mul_apply, mulVec, dotProduct, map_apply]
+      simp only [Units.val_mul, ← map_inv, diagGL_coe, mul_diagonal]
+      simp [← _root_.zpow_neg, mul_comm, Matrix.mul_apply, mulVec, dotProduct, map_apply]
     rw [hentry]
     refine mem_closedAdeleBox.2 ⟨fun w ↦ ?_, ?_⟩
     · rw [norm_fst_twoInf_zpow_mul_apply, _root_.zpow_neg, inv_mul_le_iff₀ (by positivity),
