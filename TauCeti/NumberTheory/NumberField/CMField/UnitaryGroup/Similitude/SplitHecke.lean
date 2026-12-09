@@ -26,16 +26,16 @@ with component `(hᵀ)⁻¹` at `w`, the conjugate of `h` at `conj w` and `1` el
 * Hence the `K(𝔑)`-fixed vectors of a representation `ρ` of `GL_n(𝔸_f)` are fixed by
   `j_w(GL_n(𝒪_w))`, and on them the Hecke operator `[GL_n(𝒪_w) η_j GL_n(𝒪_w)]` of `GL_n(E_w)`,
   `η_j = diag(ϖ_w 1_j, 1_{n - j})`, acting through `j_w`, is the action of the element
-  `∑_{dim A = j} [j_w(γ_Aᵀ)]` of the group ring `k[GL_n(𝔸_f)]`, where `γ_A ∈ GL_n(E_w)` is the
-  image of an integral matrix `M` with `M N = ϖ_w 1` for an integral `N`, whose reduction has
-  kernel `A ⊆ k_wⁿ`.
+  `∑_{dim U = j} [j_w(γ_Uᵀ)]` of the group ring `A[GL_n(𝔸_f)]` over a coefficient semiring `A`,
+  where `γ_U ∈ GL_n(E_w)` is the image of an integral matrix `A` with `A B = ϖ_w 1` for an
+  integral `B`, whose reduction has kernel `U ⊆ k_wⁿ`.
 
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace_mem_similitudePrincipalLevel`:
   `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
 * `TauCeti.finiteAdelicUnitaryGroup.asAlgebraHom_sum_dualOfSplitPlace_apply`: on `K(𝔑)`-fixed
-  vectors, `∑_{dim A = j} [j_w(γ_Aᵀ)]` acts as the Hecke operator of `η_j` through `j_w`.
+  vectors, `∑_{dim U = j} [j_w(γ_Uᵀ)]` acts as the Hecke operator of `η_j` through `j_w`.
 
 ## References
 
@@ -75,11 +75,11 @@ theorem dualOfSplitPlace_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} (h
 
 /-- **The Hecke operators of `GL_n(E_w)` on `K(𝔑)`-fixed vectors, through the group ring.** Let
 `𝔑` be contained in neither `w` nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π`, `j ≤ n`,
-`s` the set of `j`-dimensional subspaces `A` of `k_wⁿ`, and for `A ∈ s` let `γ_A ∈ GL_n(E_w)` be
-the image of an integral matrix `M` with `M N = ϖ 1` for an integral `N`, such that the reduction
-of `M` has kernel `A`. On a `K(𝔑)`-fixed vector `v` of a representation `ρ` of `GL_n(𝔸_f)`, the
-element `∑_{A ∈ s} [j_w(γ_Aᵀ)]` of the group ring acts as the Hecke operator `[K_w η_j K_w]` of
-`K_w = GL_n(𝒪_w)` and `η_j = diag(π 1_j, 1_{n - j})` for `ρ ∘ j_w`. -/
+`s` the set of `j`-dimensional subspaces `U` of `k_wⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(E_w)` be
+the image of an integral matrix `A` with `A B = ϖ 1` for an integral `B`, such that the reduction
+of `A` has kernel `U`. On a `K(𝔑)`-fixed vector `v` of a representation `ρ` of `GL_n(𝔸_f)` over a
+coefficient semiring `A`, the element `∑_{U ∈ s} [j_w(γ_Uᵀ)]` of the group ring acts as the Hecke
+operator `[GL_n(𝒪_w) η_j GL_n(𝒪_w)]` of `η_j = diag(π 1_j, 1_{n - j})` for `ρ ∘ j_w`. -/
 theorem asAlgebraHom_sum_dualOfSplitPlace_apply {A V : Type*} [CommSemiring A] [AddCommMonoid V]
     [Module A V] {n : ℕ} (ρ : Representation A (GL (Fin n) 𝔸ᶠ[E]) V) {𝔑 : Ideal (𝓞 E)}
     (h𝔑 : ¬ 𝔑 ≤ w.asIdeal) (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) {v : V}

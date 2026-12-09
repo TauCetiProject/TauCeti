@@ -21,8 +21,8 @@ Let `R` be a commutative ring with an algebra map to a field `K`, let `K₀ = in
 and let `η_j = diag(π^{(j)}, 1^{(n - j)})` (`HeckeRing.GLn.minusculeDiag`) for `π ∈ Kˣ` and `j : ℕ`.
 The inverse-transpose automorphism `θ(g) = (g⁻¹)ᵀ` (`Matrix.GeneralLinearGroup.inverseTranspose`)
 preserves `K₀` and inverts diagonal matrices, so `g ↦ η_n · θ(g)` swaps `K₀ η_j K₀` and
-`K₀ η_{n - j} K₀`. Since the transpose is `g ↦ θ(g⁻¹)`, it preserves `K₀ η_j K₀` and swaps left
-and right cosets of `K₀`. On any representation `ρ` of `GL_n(K)` and `K₀`-invariant vector `v`,
+`K₀ η_{n - j} K₀`. Since the transpose is `g ↦ θ(g⁻¹)`, it preserves `K₀ η_j K₀`. On any
+representation `ρ` of `GL_n(K)` and `K₀`-invariant vector `v`,
 `[K₀ η_j K₀]` for `ρ ∘ θ` equals `ρ(η_n⁻¹) ∘ [K₀ η_{n - j} K₀]`.
 
 ## Main results
@@ -31,8 +31,6 @@ and right cosets of `K₀`. On any representation `ρ` of `GL_n(K)` and `K₀`-i
   `g ↦ η_n · θ(g)` on minuscule double cosets.
 * `HeckeRing.GLn.transpose_mem_doubleCoset_minusculeDiag_iff`: transposition preserves
   `K₀ η_j K₀`.
-* `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
-  right cosets of `GL_ι(R)`, `gᵀ K₀ = hᵀ K₀` exactly when `K₀ g = K₀ h`.
 * `HeckeRing.GLn.doubleCosetOperator_comp_inverseTranspose_minusculeDiag`: representation-theoretic
   duality of minuscule double coset operators under inverse transpose.
 
@@ -86,17 +84,6 @@ theorem transpose_mem_doubleCoset_minusculeDiag_iff (π : Kˣ) (j : ℕ) (g : GL
   conv_lhs => rw [hη]
   rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
     inverseTranspose_mem_doubleCoset_integralGL_iff, inv_mem_doubleCoset_inv_iff]
-
-/-- **Transposition swaps left and right cosets of `GL_ι(R)`**: `gᵀ K₀ = hᵀ K₀` exactly when
-`K₀ g = K₀ h`. -/
-theorem transpose_inv_mul_transpose_mem_integralGL_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (g h : GL ι K) :
-    ((GeneralLinearGroup.transposeMulEquiv ι g).unop)⁻¹ *
-        (GeneralLinearGroup.transposeMulEquiv ι h).unop ∈ integralGL R K ι ↔
-      h * g⁻¹ ∈ integralGL R K ι := by
-  simp only [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv, ← map_inv,
-    ← map_mul, inverseTranspose_mem_integralGL_iff, ← inv_mem_iff (x := h * g⁻¹),
-    _root_.mul_inv_rev, inv_inv]
 
 end MatrixDuality
 
