@@ -30,17 +30,19 @@ inequalities: they need no continuity assumption and they are not a convergence 
 
 ## Main statements
 
-* `TauCeti.Probability.integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors`:
+All names are in the namespace `TauCeti.Probability`.
+
+* `integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors`:
   the exact mean of `D` under `μ_N`.
-* `TauCeti.Probability.integral_cardFactors_sub_cardDistinctFactors_nonneg`: `0 ≤ ∫ D ∂μ`.
-* `TauCeti.Probability.integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors_le`:
+* `integral_cardFactors_sub_cardDistinctFactors_nonneg`: `0 ≤ ∫ D ∂μ`.
+* `integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors_le`:
   `∫ D ∂μ_N ≤ 1 - 1 / N`.
-* `TauCeti.Probability.empiricalMeasure_add_one_real_le_cardFactors_sub_cardDistinctFactors_le`:
+* `empiricalMeasure_add_one_real_le_cardFactors_sub_cardDistinctFactors_le`:
   `μ_N {t ≤ D} ≤ (1 - 1 / N) / t` for `t > 0`.
-* `TauCeti.Probability.integral_empiricalMeasure_add_one_abs_cardFactors_sub_div_le`:
+* `integral_empiricalMeasure_add_one_abs_cardFactors_sub_cardDistinctFactors_div_le`:
   `∫ |D / s| ∂μ_N ≤ (1 - 1 / N) / s` for `s ≥ 0`.
-* `TauCeti.Probability.measureReal_cardFactors_sub_div_le_le`: `μ {Y ≤ x} ≤ μ {X ≤ x}`.
-* `TauCeti.Probability.empiricalMeasure_add_one_real_cardDistinctFactors_sub_div_le_sub_le`:
+* `measureReal_cardFactors_sub_div_le_le`: `μ {Y ≤ x} ≤ μ {X ≤ x}`.
+* `empiricalMeasure_add_one_real_cardDistinctFactors_sub_div_le_sub_le`:
   `μ_N {X ≤ x - δ} - (1 - 1 / N) / (s δ) ≤ μ_N {Y ≤ x}`.
 
 ## References
@@ -80,26 +82,31 @@ theorem integral_cardFactors_sub_cardDistinctFactors_nonneg (μ : Measure ℕ) :
     0 ≤ ∫ n, ((Ω n : ℝ) - ω n) ∂μ :=
   integral_nonneg natCast_cardFactors_sub_natCast_cardDistinctFactors_nonneg
 
+/-- For `p ≥ 2`, the sum over `2 ≤ j ≤ N` of the probabilities `⌊N / p ^ j⌋ / N` that `p ^ j`
+divides the sample is at most `1 / (p (p - 1)) = 1 / (p - 1) - 1 / p`. -/
+private lemma sum_Icc_two_div_pow_div_le (m : ℕ) {p : ℕ} (hp : 2 ≤ p) :
+    ∑ j ∈ Icc 2 (m + 1), ((m + 1) / p ^ j : ℕ) / (m + 1 : ℝ) ≤ ((p : ℝ) - 1)⁻¹ - (p : ℝ)⁻¹ := by
+  have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp
+  -- the divisibility probability of `p ^ j` is at most `(1 / p) ^ j`
+  calc _ ≤ ∑ j ∈ Ico 2 (m + 1 + 1), (p : ℝ)⁻¹ ^ j := by
+        rw [Finset.Ico_add_one_right_eq_Icc]
+        refine sum_le_sum fun j _ => ?_
+        rw [← empiricalMeasure_add_one_real_dvd, inv_pow, ← Nat.cast_pow]
+        exact empiricalMeasure_add_one_real_dvd_le_inv m _
+    _ ≤ (p : ℝ)⁻¹ ^ 2 / (1 - (p : ℝ)⁻¹) :=
+        geom_sum_Ico_le_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ (by linarith))
+    _ = ((p : ℝ) - 1)⁻¹ - (p : ℝ)⁻¹ := by
+        have : (p : ℝ) - 1 ≠ 0 := by linarith
+        field_simp
+        ring
+
 /-- The mean of `Ω n - ω n` under the uniform probability measure on `{1, …, N}` is at most
 `1 - 1 / N`. -/
 theorem integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors_le (m : ℕ) :
     ∫ n, ((Ω n : ℝ) - ω n) ∂(empiricalMeasure (· + 1) m : Measure ℕ) ≤ 1 - (m + 1 : ℝ)⁻¹ := by
   rw [integral_empiricalMeasure_add_one_cardFactors_sub_cardDistinctFactors]
-  calc _ ≤ ∑ p ∈ (m + 1).primesLE, (((p : ℝ) - 1)⁻¹ - (p : ℝ)⁻¹) := by
-        refine sum_le_sum fun p hp => ?_
-        have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast Nat.two_le_of_mem_primesLE hp
-        -- the divisibility probability of `p ^ j` is at most `(1 / p) ^ j`
-        calc _ ≤ ∑ j ∈ Ico 2 (m + 1 + 1), (p : ℝ)⁻¹ ^ j := by
-              rw [Finset.Ico_add_one_right_eq_Icc]
-              refine sum_le_sum fun j _ => ?_
-              rw [← empiricalMeasure_add_one_real_dvd, inv_pow, ← Nat.cast_pow]
-              exact empiricalMeasure_add_one_real_dvd_le_inv m _
-          _ ≤ (p : ℝ)⁻¹ ^ 2 / (1 - (p : ℝ)⁻¹) :=
-              geom_sum_Ico_le_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ (by linarith))
-          _ = ((p : ℝ) - 1)⁻¹ - (p : ℝ)⁻¹ := by
-              have : (p : ℝ) - 1 ≠ 0 := by linarith
-              field_simp
-              ring
+  calc _ ≤ ∑ p ∈ (m + 1).primesLE, (((p : ℝ) - 1)⁻¹ - (p : ℝ)⁻¹) :=
+        sum_le_sum fun p hp => sum_Icc_two_div_pow_div_le m (Nat.two_le_of_mem_primesLE hp)
     _ ≤ ∑ r ∈ Ico 2 (m + 2), (((r : ℝ) - 1)⁻¹ - (r : ℝ)⁻¹) := by
         refine sum_le_sum_of_subset_of_nonneg (fun p hp => ?_) fun r hr _ => ?_
         · have := Nat.mem_primesLE.1 hp
@@ -137,8 +144,8 @@ theorem empiricalMeasure_add_one_real_le_cardFactors_sub_cardDistinctFactors_le 
 
 /-- Under the uniform probability measure on `{1, …, N}`, the mean of `|(Ω n - ω n) / s|` is at
 most `(1 - 1 / N) / s` for `s ≥ 0`. -/
-theorem integral_empiricalMeasure_add_one_abs_cardFactors_sub_div_le (m : ℕ) {s : ℝ}
-    (hs : 0 ≤ s) :
+theorem integral_empiricalMeasure_add_one_abs_cardFactors_sub_cardDistinctFactors_div_le (m : ℕ)
+    {s : ℝ} (hs : 0 ≤ s) :
     ∫ n, |((Ω n : ℝ) - ω n) / s| ∂(empiricalMeasure (· + 1) m : Measure ℕ) ≤
       (1 - (m + 1 : ℝ)⁻¹) / s := by
   have h : (fun n => |((Ω n : ℝ) - ω n) / s|) = fun n => ((Ω n : ℝ) - ω n) / s :=
