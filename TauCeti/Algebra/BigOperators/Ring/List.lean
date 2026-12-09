@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Algebra.Module.Basic
+import Mathlib.GroupTheory.Perm.Fin
 
 /-!
 # Varying and permuting the factors of a list product in a ring
@@ -48,6 +49,8 @@ be nonzero.
   negates the product.
 * `List.prod_ofFn_comp_perm`: for pairwise anticommuting factors,
   `(ofFn (x ∘ σ)).prod = sign σ • (ofFn x).prod`.
+* `List.mul_prod_ofFn_comp_succAbove`: for pairwise anticommuting factors, moving `x j` from the
+  front of the product of the others to its position `j` costs the sign `(-1) ^ j`.
 * `TauCeti.sum_pow_eq_sum_prod_ofFn`: in a noncommutative semiring, `(∑ i, f i) ^ n` is the sum
   over all words `w : Fin n → ι` of the ordered products `f (w 0) * ⋯ * f (w (n - 1))`.
 -/
@@ -118,6 +121,16 @@ theorem prod_ofFn_comp_perm {n : ℕ} {x : Fin n → A}
         fun i j hij ↦ hx _ _ (σ.injective.ne hij)
       rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, hτ hxσ, hσ hx, Equiv.Perm.sign_mul,
         mul_comm, mul_smul]
+
+/-- **Moving a factor into place.** If the members of a tuple `x 0, …, x m` in a ring pairwise
+anticommute, then moving `x j` from the front of the ordered product of the others to its position
+`j` gives the sign `(-1) ^ j`. -/
+theorem mul_prod_ofFn_comp_succAbove {m : ℕ} {x : Fin (m + 1) → A}
+    (hx : ∀ i j, i ≠ j → x i * x j = -(x j * x i)) (j : Fin (m + 1)) :
+    x j * (ofFn (x ∘ j.succAbove)).prod = (-1 : ℤ) ^ (j : ℕ) • (ofFn x).prod := by
+  have h := prod_ofFn_comp_perm hx j.cycleRange.symm
+  rw [Equiv.Perm.sign_symm, Fin.sign_cycleRange, ofFn_succ, prod_cons] at h
+  simpa [Fin.cycleRange_symm_succ, Function.comp_def, Units.smul_def] using h
 
 end Anticommute
 

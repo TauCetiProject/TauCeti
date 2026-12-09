@@ -11,7 +11,10 @@ public import TauCeti.Topology.Sheaves.KSheaf.Cech.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
 public import TauCeti.Topology.Sheaves.KSheaf.Module
 import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.LongExactSequence
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.MappingCone
+import TauCeti.Topology.Sheaves.KSheaf.Kernel
 import TauCeti.Topology.Sheaves.KSheaf.ShortExact
 
 /-!
@@ -50,6 +53,13 @@ inverts morphisms whose mapping cone has none
 condition at `∅` cannot be dropped: the Čech complexes of a cover by two disjoint compact sets see
 the values on their empty intersection.
 
+For a morphism `τ : F ⟶ G` of K-presheaves of modules satisfying the colimit axiom which is an
+isomorphism on every stalk and at `∅`, the kernel and the cokernel of `τ` satisfy the colimit axiom
+(`TopCat.KPresheaf.nonempty_isColimit_coconeOfCompacts_kernel` and its cokernel analogue) and have
+zero stalks, so they have no Čech cohomology, and `τ` induces isomorphisms on compact-cover Čech
+cohomology
+(`TopCat.KPresheaf.isIso_compactCoverCechCohomology_map_of_forall_isIso_app_singleton`).
+
 The argument chases elements through filtered colimits, so it is stated for modules over a ring.
 
 ## Main results
@@ -65,6 +75,10 @@ The argument chases elements through filtered colimits, so it is stated for modu
   a morphism of bounded-below K-presheaves of complexes satisfying the colimit axiom which is a
   quasi-isomorphism on all stalks and at `∅` induces isomorphisms on compact-cover Čech
   hypercohomology (Pardon, Proposition A.4.18, Čech half).
+* `TopCat.KPresheaf.isIso_compactCoverCechCohomology_map_of_forall_isIso_app_singleton`: a
+  morphism of K-presheaves of modules satisfying the colimit axiom which is an isomorphism on all
+  stalks and at `∅` induces isomorphisms on compact-cover Čech cohomology (Pardon, Proposition
+  A.4.18, Čech half, for K-presheaves).
 
 ## References
 
@@ -191,5 +205,30 @@ theorem isIso_compactCoverCechHypercohomology_map_of_forall_quasiIso_app_singlet
       ((CochainComplex.quasiIso_iff_acyclic_mappingCone _).1 hbot)
       (fun K ↦ exists_isColimit_quasiIso_desc_mappingConeFunctor τ K (hFcolim K) (hGcolim K))
       (fun x ↦ (CochainComplex.quasiIso_iff_acyclic_mappingCone _).1 (hstalk x))) n
+
+/-- **Pardon, Proposition A.4.18, Čech half, for K-presheaves.** Let `τ : F ⟶ G` be a morphism of
+K-presheaves of modules on a compact Hausdorff space whose values are colimits over compact
+neighbourhoods. If `τ` is an isomorphism `F({x}) ≅ G({x})` on every stalk and `F(∅) ≅ G(∅)` at the
+empty set, then it induces isomorphisms on compact-cover Čech cohomology in every degree. -/
+theorem isIso_compactCoverCechCohomology_map_of_forall_isIso_app_singleton
+    {F G : KPresheaf (ModuleCat.{u} R) X} (τ : F ⟶ G)
+    (hF : ∀ K : Compacts X, Nonempty (IsColimit (F.coconeOfCompacts K)))
+    (hG : ∀ K : Compacts X, Nonempty (IsColimit (G.coconeOfCompacts K)))
+    (hbot : IsIso (τ.app (op ⊥))) (hstalk : ∀ x : X, IsIso (τ.app (op {x}))) (n : ℕ) :
+    IsIso ((compactCoverCechCohomology X (ModuleCat.{u} R) n).map τ) := by
+  -- the kernel and the cokernel of `τ` vanish at `∅` and on every stalk
+  have hK (L : Compacts X) [IsIso (τ.app (op L))] : IsZero ((kernel τ).obj (op L)) :=
+    have : Mono (((evaluation _ _).obj (op L)).map τ) := inferInstanceAs (Mono (τ.app (op L)))
+    ((evaluation _ _).obj (op L)).isZero_obj_kernel_of_mono_map τ
+  have hC (L : Compacts X) [IsIso (τ.app (op L))] : IsZero ((cokernel τ).obj (op L)) :=
+    have : Epi (((evaluation _ _).obj (op L)).map τ) := inferInstanceAs (Epi (τ.app (op L)))
+    ((evaluation _ _).obj (op L)).isZero_obj_cokernel_of_epi_map τ
+  exact isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel _ _ τ
+    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton (hK ⊥)
+      (fun K ↦ nonempty_isColimit_coconeOfCompacts_kernel τ K (hF K) (hG K))
+      (fun x ↦ have := hstalk x; hK {x}))
+    (isZero_compactCoverCechCohomology_obj_of_forall_isZero_singleton (hC ⊥)
+      (fun K ↦ nonempty_isColimit_coconeOfCompacts_cokernel τ K (hF K) (hG K))
+      (fun x ↦ have := hstalk x; hC {x})) n
 
 end TopCat.KPresheaf

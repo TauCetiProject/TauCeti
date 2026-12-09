@@ -25,6 +25,10 @@ is all of its endomorphisms over them, the nilHecke algebra maps onto the `R`-li
 endomorphisms of the coinvariants, a free `R`-module of rank `n!`. Hence over a field the
 coinvariant module is a simple nilHecke module of dimension `n!`.
 
+A vector `m` of a nilHecke module killed by every crossing gives the module map `p ↦ p(x) m`
+out of the polynomial representation, and it factors through the coinvariants when the positive
+symmetric polynomials in the dots also kill `m`. These maps hold over every commutative ring.
+
 Each dot acts on the coinvariants with `n`-th power zero, so for `n ≤ ℓ` the action factors
 through the level `ℓ` cyclotomic quotient. In particular that cyclotomic nilHecke algebra is
 nonzero over every nonzero ring.
@@ -35,6 +39,8 @@ nonzero over every nonzero ring.
   endomorphism of the coinvariants is the action of a nilHecke element.
 * `TauCeti.NilHeckeAlgebra.instIsSimpleModulePolynomialCoinvariant`: over a field
   the coinvariant module is simple.
+* `TauCeti.NilHeckeAlgebra.polynomialLift`, `TauCeti.NilHeckeAlgebra.coinvariantLift`: the maps
+  `p ↦ p(x) m` out of the polynomial and coinvariant modules.
 * `TauCeti.CyclotomicNilHeckeAlgebra.nontrivial_of_le`: the level `ℓ` cyclotomic nilHecke
   algebra on `n ≤ ℓ` strands is nonzero.
 
@@ -205,6 +211,106 @@ instance instIsSimpleModulePolynomialCoinvariant {K : Type*} [Field K] :
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun a q ↦ by simp [Module.End.smul_def] }
   exact (l.isSimpleModule_iff_of_bijective Function.bijective_id).2 inferInstance
+
+/-! ### Maps out of the polynomial and coinvariant modules -/
+
+section Lift
+
+open BraidGroup
+
+variable {M : Type*} [AddCommGroup M] [Module (NilHeckeAlgebra R n) M]
+
+/-- Polynomials in the dots, acting on a vector killed by every crossing, intertwine the
+polynomial representation. -/
+private theorem polynomialMap_smul_smul {m : M} (hm : ∀ r : Fin (n - 1), d (R := R) r • m = 0)
+    (a : NilHeckeAlgebra R n) (p : MvPolynomial (Fin n) R) :
+    polynomialMap R n (a • p) • m = a • polynomialMap R n p • m := by
+  have ha : a ∈ Algebra.adjoin R (Set.range (x (R := R) (n := n)) ∪ Set.range d) := by
+    rw [adjoin_range_x_union_range_d]
+    trivial
+  induction ha using Algebra.adjoin_induction generalizing p with
+  | mem a ha =>
+    rcases ha with ⟨i, rfl⟩ | ⟨r, rfl⟩
+    · simp [mul_smul]
+    · have hs : strand r = (⟨r, by omega⟩ : Fin n) := Fin.ext (val_strand r)
+      have ht : strandSucc r = (⟨r + 1, by omega⟩ : Fin n) := Fin.ext (val_strandSucc r)
+      rw [← mul_smul, d_mul_polynomialMap, add_smul, mul_smul, hm, smul_zero, zero_add]
+      simp [demazureSymmetric_apply, hs, ht]
+  | algebraMap c => simp [Algebra.algebraMap_eq_smul_one, ← mul_smul]
+  | add a b _ _ ha hb => rw [add_smul, map_add, add_smul, ha, hb, add_smul]
+  | mul a b _ _ ha hb => rw [mul_smul, ha, hb, mul_smul]
+
+variable (n) in
+/-- **A vector killed by the crossings gives a map out of the polynomial module.** A vector `m`
+of a nilHecke module killed by every crossing gives the module map `p ↦ p(x) m` out of the
+polynomial representation. -/
+def polynomialLift (m : M) (hm : ∀ r : Fin (n - 1), d (R := R) r • m = 0) :
+    MvPolynomial (Fin n) R →ₗ[NilHeckeAlgebra R n] M where
+  toFun p := polynomialMap R n p • m
+  map_add' p q := by rw [map_add, add_smul]
+  map_smul' a p := polynomialMap_smul_smul hm a p
+
+@[simp]
+theorem polynomialLift_apply (m : M) (hm : ∀ r : Fin (n - 1), d (R := R) r • m = 0)
+    (p : MvPolynomial (Fin n) R) : polynomialLift n m hm p = polynomialMap R n p • m :=
+  (rfl)
+
+/-- The polynomials whose evaluation at the dots kills `m` form an ideal. -/
+private def dotAnnihilator (m : M) : Ideal (MvPolynomial (Fin n) R) where
+  carrier := {p | polynomialMap R n p • m = 0}
+  add_mem' {p q} hp hq := by
+    simp only [Set.mem_ofPred_eq, map_add, add_smul] at hp hq ⊢
+    rw [hp, hq, add_zero]
+  zero_mem' := by simp
+  smul_mem' c p hp := by
+    simp only [Set.mem_ofPred_eq, smul_eq_mul, map_mul, mul_smul] at hp ⊢
+    rw [hp, smul_zero]
+
+/-- The additive map `[p] ↦ p(x) m` on coinvariants, for `m` killed by the positive symmetric
+polynomials. -/
+private def coinvariantLiftAux (m : M) (hm : ∀ r : Fin (n - 1), d (R := R) r • m = 0)
+    (hs : ∀ s : MvPolynomial (Fin n) R, s.IsSymmetric → constantCoeff s = 0 →
+      polynomialMap R n s • m = 0) :
+    (MvPolynomial (Fin n) R ⧸ symmetricAugmentationIdeal R (Fin n)) →ₗ[ℤ] M :=
+  ((symmetricAugmentationIdeal R (Fin n)).restrictScalars ℤ |>.liftQ
+    (polynomialLift n m hm).toAddMonoidHom.toIntLinearMap fun _ hp ↦
+      (symmetricAugmentationIdeal_le_iff (J := dotAnnihilator m)).2 hs hp).comp
+    (Submodule.Quotient.restrictScalarsEquiv ℤ _).symm.toLinearMap
+
+private theorem coinvariantLiftAux_mk (m : M) (hm : ∀ r : Fin (n - 1), d (R := R) r • m = 0)
+    (hs : ∀ s : MvPolynomial (Fin n) R, s.IsSymmetric → constantCoeff s = 0 →
+      polynomialMap R n s • m = 0) (p : MvPolynomial (Fin n) R) :
+    coinvariantLiftAux m hm hs (mk R (Fin n) p) = polynomialMap R n p • m := by
+  rw [mk_eq_quotient_mk, coinvariantLiftAux, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    Submodule.Quotient.restrictScalarsEquiv_symm_mk]
+  -- `rw` cannot use `liftQ_apply` here: the kernel condition is stated through `dotAnnihilator`.
+  exact Submodule.liftQ_apply _ _ p
+
+variable (n) in
+/-- **A vector killed by the crossings and the positive symmetric polynomials gives a map out of
+the coinvariant module.** A vector `m` of a nilHecke module which is killed by every crossing and
+by every symmetric polynomial in the dots with zero constant coefficient gives the module map
+`[p] ↦ p(x) m` out of the coinvariant module. -/
+def coinvariantLift (m : M) (hm : ∀ r : Fin (n - 1), d (R := R) r • m = 0)
+    (hs : ∀ s : MvPolynomial (Fin n) R, s.IsSymmetric → constantCoeff s = 0 →
+      polynomialMap R n s • m = 0) :
+    PolynomialCoinvariant R (Fin n) →ₗ[NilHeckeAlgebra R n] M where
+  toFun q := coinvariantLiftAux m hm hs q
+  map_add' := (coinvariantLiftAux m hm hs).map_add
+  map_smul' a q := by
+    obtain ⟨p, rfl⟩ := mk_surjective q
+    simp only [smul_eq_coinvariantRepresentation, coinvariantRepresentation_mk,
+      coinvariantLiftAux_mk, RingHom.id_apply]
+    exact (polynomialLift n m hm).map_smul a p
+
+@[simp]
+theorem coinvariantLift_mk (m : M) (hm : ∀ r : Fin (n - 1), d (R := R) r • m = 0)
+    (hs : ∀ s : MvPolynomial (Fin n) R, s.IsSymmetric → constantCoeff s = 0 →
+      polynomialMap R n s • m = 0) (p : MvPolynomial (Fin n) R) :
+    coinvariantLift n m hm hs (mk R (Fin n) p) = polynomialMap R n p • m :=
+  coinvariantLiftAux_mk m hm hs p
+
+end Lift
 
 end TauCeti.NilHeckeAlgebra
 

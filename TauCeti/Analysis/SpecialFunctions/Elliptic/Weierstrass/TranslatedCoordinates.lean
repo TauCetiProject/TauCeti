@@ -44,6 +44,9 @@ half-period `2 * t ∈ Λ`, analyticity off `-t + Λ`, the differential relation
 * `PeriodPair.hasDerivAt_translatedX`, `PeriodPair.deriv_translatedX`,
   `PeriodPair.deriv_translatedX_zero`: `x'(z) = 2 y(z) + a₁ x(z)` for `z + t ∉ Λ`, and
   `x'(0) = 0` when `t ∉ Λ` and `2 * t ∈ Λ`.
+* `PeriodPair.hasDerivAt_translatedY`: `y' = 1 + 3x² - a₁y` under the two normalization equations.
+* `PeriodPair.hasDerivAt_translatedY_zero`: `y'(0) = 1` at a half-period with `℘''(t) = 2`,
+  for any `a₁`.
 * `PeriodPair.translatedX_eq_translatedX_iff`, `PeriodPair.translatedX_eq_zero_iff`: value
   separation and zero set of `x` at a half-period `2 * t ∈ Λ` off `-t + Λ`.
 
@@ -55,6 +58,8 @@ Parity and reflection identities adapted from `New.CMLattice.translatedX_neg` an
 `grh/src/Lib/CM/FormalGroup/IntegralParameter.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC), generalized from `CMLattice d` to an arbitrary `PeriodPair`.
+The differential equation for `y` follows `New.CMLattice.deriv_translatedY_eq` in
+`grh/src/Lib/CM/Sigma/ThetaSections.lean` at the same revision.
 -/
 
 public section
@@ -94,6 +99,20 @@ theorem hasDerivAt_translatedX (L : PeriodPair) {t z : ℂ} (a₁ : ℂ) (hzt : 
 theorem deriv_translatedX (L : PeriodPair) {t z : ℂ} (a₁ : ℂ) (hzt : z + t ∉ L.lattice) :
     deriv (L.translatedX t) z = 2 * L.translatedY t a₁ z + a₁ * L.translatedX t z :=
   (L.hasDerivAt_translatedX a₁ hzt).deriv
+
+/-- Under the two normalization equations, `y = L.translatedY t a₁` has derivative
+`1 + 3x² - a₁y` off the translated lattice. The point `t` need not be a half-period. -/
+theorem hasDerivAt_translatedY (L : PeriodPair) {t z a₁ : ℂ}
+    (hg₂ : L.g₂ = 12 * ℘[L] t ^ 2 - 4) (ha₁ : a₁ ^ 2 = 12 * ℘[L] t)
+    (hzt : z + t ∉ L.lattice) :
+    HasDerivAt (L.translatedY t a₁)
+      (1 + 3 * L.translatedX t z ^ 2 - a₁ * L.translatedY t a₁ z) z := by
+  have hy := ((L.hasDerivAt_derivWeierstrassP hzt).comp_add_const z t).fun_sub
+    ((L.hasDerivAt_translatedX a₁ hzt).const_mul a₁)
+  rw [funext (L.translatedY_apply t a₁)]
+  convert hy.div_const 2 using 1
+  simp only [translatedY_apply, translatedX_apply]
+  linear_combination hg₂ / 4 + (℘[L] (z + t) - ℘[L] t) * ha₁ / 2
 
 /-- `L.translatedX t` vanishes at `0`. -/
 theorem translatedX_zero (L : PeriodPair) (t : ℂ) : L.translatedX t 0 = 0 := by
@@ -175,6 +194,20 @@ theorem deriv_translatedX_zero (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice)
     (h2t : 2 * t ∈ L.lattice) : deriv (L.translatedX t) 0 = 0 := by
   rw [L.deriv_translatedX 0 (by simpa using ht), L.translatedY_zero 0 h2t]
   ring
+
+/-- At a half-period normalized by `℘''(t) = 2`, the translated `y`-coordinate has derivative
+`1` at `0` for any choice of `a₁`. -/
+theorem hasDerivAt_translatedY_zero (L : PeriodPair) {t a₁ : ℂ} (ht : t ∉ L.lattice)
+    (h2t : 2 * t ∈ L.lattice) (hg₂ : L.g₂ = 12 * ℘[L] t ^ 2 - 4) :
+    HasDerivAt (L.translatedY t a₁) 1 0 := by
+  have hp : HasDerivAt ℘'[L] 2 (0 + t) := by
+    rw [zero_add, ← L.deriv_derivWeierstrassP_eq_two ht hg₂]
+    exact (L.hasDerivAt_derivWeierstrassP ht).differentiableAt.hasDerivAt
+  have hx := (L.analyticAt_translatedX (z := 0) (by simpa using ht)).differentiableAt.hasDerivAt
+  rw [L.deriv_translatedX_zero ht h2t] at hx
+  rw [funext (L.translatedY_apply t a₁)]
+  convert (((hp.comp_add_const 0 t).fun_sub (hx.const_mul a₁)).div_const 2) using 1
+  norm_num
 
 /-- At a half-period `2 * t ∈ Λ`, `x(z) = x(w)` holds off `-t + Λ` if and only if
 `z - w ∈ Λ` or `z + w ∈ Λ`. -/
