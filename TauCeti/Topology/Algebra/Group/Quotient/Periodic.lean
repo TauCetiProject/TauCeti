@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
-public import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
+public import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Continuous periodic functions read on representatives

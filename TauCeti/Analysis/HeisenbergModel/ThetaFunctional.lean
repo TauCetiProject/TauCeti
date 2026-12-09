@@ -148,7 +148,7 @@ theorem isClosed_range : IsClosed (φ.range : Set W) := by
 /-- The character `x ↦ β (φ γ) x²`, read at a representative of the class of `x`. -/
 theorem sq_apply_out_mk (γ : I) (x : W) :
     β (φ γ) (Quotient.out (x : W ⧸ φ.range)) ^ 2 = β (φ γ) x ^ 2 :=
-  QuotientAddGroup.apply_out_mk (g := fun y ↦ β (φ γ) y ^ 2) (hφ.sq_apply_add γ) x
+  QuotientAddGroup.apply_out_mk (f := fun y ↦ β (φ γ) y ^ 2) (hφ.sq_apply_add γ) x
 
 /-- The character `q ↦ β (φ γ) x²` of `W / φ(I)`, `x` a representative of `q`; a helper for
 `characterFamily`. -/
@@ -303,7 +303,7 @@ theorem integral_eq_mul_innerSL (hφ : β.IsSelfDualLattice φ) (hℓ : IsLattic
     rw [heisenbergRep.apply_apply, heisenbergRep.apply_apply, map_smul, map_smul, smul_eq_mul,
       smul_eq_mul, β.mul_mul_conj_mul, QuotientAddGroup.add_mk_eq_mk_out_add,
       QuotientAddGroup.apply_out_mk
-        (g := fun y ↦ ℓ (heisenbergRep y w) * conj (ℓ' (heisenbergRep y v)))
+        (f := fun y ↦ ℓ (heisenbergRep y w) * conj (ℓ' (heisenbergRep y v)))
         (hℓ.apply_mul_conj_add hℓ' w v)]
   simp only [h_shift]
   exact integral_add_right_eq_self (fun q : W ⧸ φ.range ↦
@@ -418,7 +418,7 @@ theorem hasSum_mul_innerSL (hφ : β.IsSelfDualLattice φ) (hℓ : IsLatticeInva
       (∫ q, ℓ (heisenbergRep (Quotient.out q) vacuum) *
         conj (ℓ' (heisenbergRep (Quotient.out q) vacuum)) ∂ν)) (fun γ ↦ ?_) 0
   · have h_val := QuotientAddGroup.apply_out_mk
-      (g := fun y ↦ ℓ (heisenbergRep y f) * conj (ℓ' (heisenbergRep y f')))
+      (f := fun y ↦ ℓ (heisenbergRep y f) * conj (ℓ' (heisenbergRep y f')))
       (hℓ.apply_mul_conj_add hℓ' f f') (0 : W)
     rw [QuotientAddGroup.mk_zero] at h_val
     simpa [h_val] using h
