@@ -56,10 +56,43 @@ Transposition is natural in the algebra (`TauCeti.TwistingCocycle.transpose_map`
 with the image of a twisting cocycle under a morphism of differential graded algebras and the
 induced morphism of graded opposites.
 
+Continuation cocycles and their homotopies transpose as well, against their direction. For a
+continuation cocycle `ν : mP → mQ` (`TauCeti.ContinuationCocycle`) the matrix
+
+`νᵀ y x = (-1) ^ (k choose 2) • op (ν x y)`,  `k = ind x - indQ y`,
+
+is a continuation cocycle `mQᵀ → mPᵀ` (`TauCeti.ContinuationCocycle.transpose`), and for a
+parametrized cocycle `η` from `ν₀` to `ν₁` (`TauCeti.ParametrizedCocycle`) the matrix with the same
+sign is a parametrized cocycle from `ν₀ᵀ` to `ν₁ᵀ` (`TauCeti.ParametrizedCocycle.transpose`). The
+sign carries no extra `-1`, unlike that of `mᵀ`: a twisting cocycle raises the twisted degree by
+one, a continuation cocycle preserves it, and a parametrized cocycle lowers it by one, and with the
+same quadratic sign `(-1) ^ (k choose 2)` the three equations transpose to the equations of the
+same kind. Transposition fixes the Kronecker cocycles and reverses composition,
+`(ν₁ ν₂)ᵀ = ν₂ᵀ ν₁ᵀ` (`TauCeti.ContinuationCocycle.transpose_refl`,
+`TauCeti.ContinuationCocycle.transpose_comp`), and commutes with reversing and composing
+parametrized cocycles.
+
+With coefficients in a left module, the continuation map of `νᵀ` sends `α ⊗ y`, with `α` of
+degree `q`, to `Σ_x (-1) ^ ((k choose 2) + q * k) • (ν x y • α) ⊗ x`
+(`TauCeti.ContinuationCocycle.continuationMap_transpose_single_apply`), and the homotopy map of
+`ηᵀ` has the same form (`TauCeti.ParametrizedCocycle.homotopyMap_transpose_single_apply`). This is
+the cochain side of the functoriality of twisted complexes: where the continuation map of a
+direct map `f : X → Y` of Morse complexes is the pushforward `f_*` on homology with differential
+graded coefficients, the continuation map of its transpose is the pullback `f^*` on the cochains
+with coefficients in a left module. This cochain pullback is the one from which the Umkehr map
+`f_! = D_X ∘ f^* ∘ D_Y⁻¹` of Barraud–Damian–Humilière–Oancea is built through Poincaré duality.
+Since `η` transposes to a parametrized cocycle, homotopic continuation cocycles have chain
+homotopic transposed continuation maps
+(`TauCeti.ParametrizedCocycle.homotopyMap_twistedDifferential` applied to `ηᵀ`).
+
 ## Main definitions
 
 * `TauCeti.TwistingCocycle.transpose`: the transpose `mᵀ` over the graded opposite, on the
   reversed grading.
+* `TauCeti.ContinuationCocycle.transpose`: the transpose `νᵀ : mQᵀ → mPᵀ` of a continuation
+  cocycle `ν : mP → mQ`.
+* `TauCeti.ParametrizedCocycle.transpose`: the transpose of a parametrized cocycle, between the
+  transposed continuation cocycles.
 
 ## Main results
 
@@ -70,6 +103,17 @@ induced morphism of graded opposites.
   graded algebras.
 * `TauCeti.TwistingCocycle.twistedDifferential_transpose_single_apply`: the twisted differential of
   the transpose with coefficients in a left module, on homogeneous elementary tensors.
+* `TauCeti.ContinuationCocycle.transpose_refl`, `TauCeti.ContinuationCocycle.transpose_comp`:
+  transposition fixes the Kronecker cocycles and reverses composition.
+* `TauCeti.ContinuationCocycle.unop_unop_transpose_transpose_ν`: transposing a continuation cocycle
+  twice returns the original entries.
+* `TauCeti.ContinuationCocycle.transpose_map_ν`: transposition of continuation cocycles commutes
+  with morphisms of differential graded algebras.
+* `TauCeti.ParametrizedCocycle.transpose_symm`, `TauCeti.ParametrizedCocycle.transpose_trans`:
+  transposition commutes with reversing and composing parametrized cocycles.
+* `TauCeti.ContinuationCocycle.continuationMap_transpose_single_apply`,
+  `TauCeti.ParametrizedCocycle.homotopyMap_transpose_single_apply`: the continuation and homotopy
+  maps of transposes with coefficients in a left module, on homogeneous elementary tensors.
 
 ## References
 
@@ -83,7 +127,7 @@ public section
 
 namespace TauCeti
 
-universe uR uA uB uP uM
+universe uR uA uB uP uQ uS uM
 
 namespace TwistingCocycle
 
@@ -196,5 +240,246 @@ theorem twistedDifferential_transpose_single_apply [DecidableEq P]
 end LeftModule
 
 end TwistingCocycle
+
+/-! ### Transposing continuation and parametrized cocycles -/
+
+namespace ContinuationCocycle
+
+open GradedOpposite InternalGrading
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {G : InternalGrading R A ℤ} [GradedAlgebra G.piece] {d : A →ₗ[R] A}
+  {P : Type uP} [Fintype P] {ind : P → ℤ} {Q : Type uQ} [Fintype Q] {indQ : Q → ℤ}
+  {mP : TwistingCocycle G.piece d P ind} {mQ : TwistingCocycle G.piece d Q indQ}
+
+/-- **The transpose of a continuation cocycle.** For a continuation cocycle `ν` from `mP` to `mQ`,
+the matrix `νᵀ y x = (-1) ^ ((ind x - indQ y) choose 2) • op (ν x y)`, with values in the
+Koszul-signed graded opposite of `A`, is a continuation cocycle from `mQᵀ` to `mPᵀ`. -/
+noncomputable def transpose (ν : ContinuationCocycle mP mQ) :
+    ContinuationCocycle mQ.transpose mP.transpose where
+  ν y x := (quadraticExponent (ind x - indQ y)).negOnePow • op G (ν.ν x y)
+  mem_graded y x := by
+    rw [Units.smul_def]
+    refine zsmul_mem ?_ _
+    rw [op_mem_piece_iff]
+    convert ν.mem_graded x y using 2
+    ring
+  continuation y x := by
+    rw [LinearMapClass.map_smul_of_tower, differential_op, ν.continuation x y, op_add, op_sum,
+      op_sum, smul_add, Finset.smul_sum, Finset.smul_sum, add_comm]
+    congr 1
+    · refine Finset.sum_congr rfl fun w _ ↦ ?_
+      rw [TwistingCocycle.transpose_m, op_units_smul, smul_smul, neg_mul, smul_mul_smul_comm,
+        op_mul G (mQ.mem_graded w y) (ν.mem_graded x w), smul_smul, ← Units.neg_smul]
+      congr 1
+      rw [show ind x - indQ y = (ind x - indQ w) + (indQ w - indQ y) by ring, ← neg_one_mul,
+        ← Int.negOnePow_one]
+      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
+      exact ⟨ind x - indQ w - 1, by ring⟩
+    · refine Finset.sum_congr rfl fun z _ ↦ ?_
+      rw [TwistingCocycle.transpose_m, mul_neg, smul_mul_smul_comm,
+        op_mul G (ν.mem_graded z y) (mP.mem_graded x z), smul_smul, smul_neg, smul_smul,
+        ← Units.neg_smul]
+      congr 1
+      rw [show ind x - indQ y = (ind x - ind z) + (ind z - indQ y) by ring, ← neg_one_mul,
+        ← Int.negOnePow_one]
+      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
+      exact ⟨0, by ring⟩
+
+/-- The entries of the transpose of a continuation cocycle. -/
+@[simp]
+theorem transpose_ν (ν : ContinuationCocycle mP mQ) (y : Q) (x : P) :
+    ν.transpose.ν y x = (quadraticExponent (ind x - indQ y)).negOnePow • op G (ν.ν x y) :=
+  (rfl)
+
+/-- Transposing twice returns the original entries, read through the two graded opposites: the
+two transpose signs cancel. -/
+theorem unop_unop_transpose_transpose_ν (ν : ContinuationCocycle mP mQ) (x : P) (y : Q) :
+    unop G (unop (grading G) (ν.transpose.transpose.ν x y)) = ν.ν x y := by
+  simp [neg_add_eq_sub, smul_smul]
+
+/-- The transpose of the zero continuation cocycle is zero. -/
+@[simp]
+theorem transpose_zero : (0 : ContinuationCocycle mP mQ).transpose = 0 := by
+  refine ext fun y x ↦ ?_
+  simp [op_zero]
+
+/-- The transpose of the Kronecker continuation cocycle of `m` is the Kronecker continuation
+cocycle of the transpose of `m`. -/
+@[simp]
+theorem transpose_refl [DecidableEq P] (h : IsDGAlgebra G.piece d)
+    (m : TwistingCocycle G.piece d P ind) :
+    (refl h.map_one_eq_zero m).transpose = refl h.gradedOpposite.map_one_eq_zero m.transpose := by
+  refine ext fun y x ↦ ?_
+  rw [transpose_ν, refl_ν, refl_ν, Matrix.one_apply, Matrix.one_apply]
+  by_cases hxy : x = y
+  · subst hxy
+    simp [op_one]
+  · simp [hxy, Ne.symm hxy, op_zero]
+
+/-- **Transposition reverses composition**: the transpose of the composite of `ν₁ : mP → mQ` and
+`ν₂ : mQ → mS` is the composite of `ν₂ᵀ : mSᵀ → mQᵀ` and `ν₁ᵀ : mQᵀ → mPᵀ`. -/
+@[simp]
+theorem transpose_comp {S : Type uS} [Fintype S] {indS : S → ℤ}
+    {mS : TwistingCocycle G.piece d S indS} (h : IsDGAlgebra G.piece d)
+    (ν₁ : ContinuationCocycle mP mQ) (ν₂ : ContinuationCocycle mQ mS) :
+    (ν₁.comp h ν₂).transpose = ν₂.transpose.comp h.gradedOpposite ν₁.transpose := by
+  refine ext fun y x ↦ ?_
+  rw [transpose_ν, comp_ν, comp_ν, Matrix.mul_apply, Matrix.mul_apply, op_sum, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  rw [Matrix.of_apply, Matrix.of_apply, Matrix.of_apply, Matrix.of_apply, transpose_ν, transpose_ν,
+    smul_mul_smul_comm, op_mul G (ν₂.mem_graded z y) (ν₁.mem_graded x z), smul_smul]
+  congr 1
+  rw [show ind x - indS y = (ind x - indQ z) + (indQ z - indS y) by ring]
+  simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
+  exact ⟨0, by ring⟩
+
+section Map
+
+variable {B : Type uB} [Ring B] [Algebra R B] {G' : InternalGrading R B ℤ} [GradedAlgebra G'.piece]
+  {d' : B →ₗ[R] B} {hA : IsDGAlgebra G.piece d} {hB : IsDGAlgebra G'.piece d'}
+
+/-- **Transposition of continuation cocycles is natural** in the algebra: the entries of the
+transpose of the image of `ν` under a morphism `f` of differential graded algebras are the images
+of the entries of the transpose of `ν` under the induced morphism `f.gradedOpposite`. -/
+theorem transpose_map_ν (f : DGAlgHom hA hB) (ν : ContinuationCocycle mP mQ) (y : Q) (x : P) :
+    (ν.map f).transpose.ν y x = f.gradedOpposite (ν.transpose.ν y x) := by
+  rw [transpose_ν, map_ν, transpose_ν, map_zsmul_unit, DGAlgHom.gradedOpposite_apply, unop_op]
+
+end Map
+
+section LeftModule
+
+variable {M : Type uM} [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+  {H : InternalGrading R M ℤ} [SetLike.GradedSMul G.piece H.piece]
+
+/-- **The continuation map of the transpose, with coefficients in a left module.** A graded left
+`A`-module `M` is a right module over the graded opposite of `A`
+(`TauCeti.GradedOpposite.leftToRightModule`). The transpose of a continuation cocycle
+`ν : mP → mQ` sends a homogeneous elementary tensor `α ⊗ y`, with `α` of degree `q`, to the sum
+over `x` of `(-1) ^ ((k choose 2) + q * k) • (ν x y • α) ⊗ x` for `k = ind x - indQ y`: the
+entry `ν x y` acts on `α` on the left, against the direction of `ν`. -/
+theorem continuationMap_transpose_single_apply [DecidableEq Q] (ν : ContinuationCocycle mP mQ)
+    (y : Q) {q : ℤ} {α : M} (hα : α ∈ H.piece q) (x : P) :
+    letI := leftToRightModule G H
+    haveI := leftToRight_isScalarTower G H
+    continuationMap R M ν.transpose.ν (Pi.single y α) x =
+      (quadraticExponent (ind x - indQ y) + q * (ind x - indQ y)).negOnePow • (ν.ν x y • α) := by
+  let _ := leftToRightModule G H
+  have _ := leftToRight_isScalarTower G H
+  rw [continuationMap_single_apply, transpose_ν]
+  simp only [MulOpposite.op_smul, smul_assoc, leftToRight_smul_of_mem G H (ν.mem_graded x y) hα,
+    Int.cast_smul_eq_zsmul, ← Units.smul_def, smul_smul]
+  congr 1
+  rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
+  exact ⟨-(q * (ind x - indQ y)), by ring⟩
+
+end LeftModule
+
+end ContinuationCocycle
+
+namespace ParametrizedCocycle
+
+open GradedOpposite InternalGrading
+
+variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
+  {G : InternalGrading R A ℤ} [GradedAlgebra G.piece] {d : A →ₗ[R] A}
+  {P : Type uP} [Fintype P] {ind : P → ℤ} {Q : Type uQ} [Fintype Q] {indQ : Q → ℤ}
+  {mP : TwistingCocycle G.piece d P ind} {mQ : TwistingCocycle G.piece d Q indQ}
+  {ν₀ ν₁ ν₂ : ContinuationCocycle mP mQ}
+
+/-- **The transpose of a parametrized cocycle.** For a parametrized cocycle `η` from `ν₀` to `ν₁`,
+the matrix `ηᵀ y x = (-1) ^ ((ind x - indQ y) choose 2) • op (η x y)` is a parametrized cocycle
+from `ν₀ᵀ` to `ν₁ᵀ`. -/
+noncomputable def transpose (η : ParametrizedCocycle ν₀ ν₁) :
+    ParametrizedCocycle ν₀.transpose ν₁.transpose where
+  h y x := (quadraticExponent (ind x - indQ y)).negOnePow • op G (η.h x y)
+  mem_graded y x := by
+    rw [Units.smul_def]
+    refine zsmul_mem ?_ _
+    rw [op_mem_piece_iff]
+    convert η.mem_graded x y using 2
+    ring
+  parametrized y x := by
+    rw [LinearMapClass.map_smul_of_tower, differential_op, η.parametrized x y, op_add, op_add,
+      op_sub, op_sum, op_sum, smul_add, smul_add, smul_sub, Finset.smul_sum, Finset.smul_sum,
+      add_assoc, add_comm (Finset.sum _ _) (Finset.sum _ _), ← add_assoc]
+    congr 1
+    · -- The difference of the transposed continuation cocycles matches on the nose.
+      congr 1
+      refine Finset.sum_congr rfl fun w _ ↦ ?_
+      rw [TwistingCocycle.transpose_m, op_units_smul, smul_smul, neg_mul, smul_mul_smul_comm,
+        op_mul G (mQ.mem_graded w y) (η.mem_graded x w), smul_smul, smul_neg, smul_smul,
+        ← Units.neg_smul]
+      congr 1
+      rw [show ind x - indQ y = (ind x - indQ w) + (indQ w - indQ y) by ring, ← neg_one_mul,
+        ← Int.negOnePow_one]
+      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
+      exact ⟨ind x - indQ w - (indQ w - indQ y), by ring⟩
+    · refine Finset.sum_congr rfl fun z _ ↦ ?_
+      rw [TwistingCocycle.transpose_m, op_units_smul, smul_smul, mul_neg, smul_mul_smul_comm,
+        op_mul G (η.mem_graded z y) (mP.mem_graded x z), smul_smul, smul_neg, smul_smul,
+        ← Units.neg_smul]
+      congr 1
+      rw [show ind x - indQ y = (ind x - ind z) + (ind z - indQ y) by ring, ← neg_one_mul,
+        ← Int.negOnePow_one]
+      simp only [← Int.negOnePow_add, quadraticExponent_add, Int.negOnePow_eq_iff]
+      exact ⟨0, by ring⟩
+
+/-- The entries of the transpose of a parametrized cocycle. -/
+@[simp]
+theorem transpose_h (η : ParametrizedCocycle ν₀ ν₁) (y : Q) (x : P) :
+    η.transpose.h y x = (quadraticExponent (ind x - indQ y)).negOnePow • op G (η.h x y) :=
+  (rfl)
+
+/-- The transpose of the zero parametrized cocycle between equal continuation cocycles is zero. -/
+@[simp]
+theorem transpose_ofEq (hν : ν₀ = ν₁) : (ofEq hν).transpose = ofEq (congrArg _ hν) := by
+  refine ext fun y x ↦ ?_
+  simp [op_zero]
+
+/-- Transposition commutes with reversing a parametrized cocycle. -/
+@[simp]
+theorem transpose_symm (η : ParametrizedCocycle ν₀ ν₁) : η.symm.transpose = η.transpose.symm := by
+  refine ext fun y x ↦ ?_
+  simp [op_neg]
+
+/-- Transposition commutes with composing parametrized cocycles. -/
+@[simp]
+theorem transpose_trans (η₁ : ParametrizedCocycle ν₀ ν₁) (η₂ : ParametrizedCocycle ν₁ ν₂) :
+    (η₁.trans η₂).transpose = η₁.transpose.trans η₂.transpose := by
+  refine ext fun y x ↦ ?_
+  simp [op_add]
+
+section LeftModule
+
+variable {M : Type uM} [AddCommGroup M] [Module R M] [Module A M] [IsScalarTower R A M]
+  {H : InternalGrading R M ℤ} [SetLike.GradedSMul G.piece H.piece]
+
+/-- **The homotopy map of the transpose, with coefficients in a left module.** For a parametrized
+cocycle `η` and a homogeneous elementary tensor `α ⊗ y`, with `α` of degree `q`, the homotopy map
+of `ηᵀ` has `x`-component `(-1) ^ ((k choose 2) + q * k) • (η x y • α)` for
+`k = ind x - indQ y`. The sign is that of the continuation map of a transpose
+(`TauCeti.ContinuationCocycle.continuationMap_transpose_single_apply`): the Koszul sign `(-1) ^ q`
+of the homotopy map and the sign `(-1) ^ (q * (-k - 1))` of the left action of `η x y`, of degree
+`-k - 1`, multiply to `(-1) ^ (q * k)`. -/
+theorem homotopyMap_transpose_single_apply [DecidableEq Q] (η : ParametrizedCocycle ν₀ ν₁)
+    (y : Q) {q : ℤ} {α : M} (hα : α ∈ H.piece q) (x : P) :
+    letI := leftToRightModule G H
+    haveI := leftToRight_isScalarTower G H
+    homotopyMap η.transpose.h H.piece (Pi.single y α) x =
+      (quadraticExponent (ind x - indQ y) + q * (ind x - indQ y)).negOnePow • (η.h x y • α) := by
+  let _ := leftToRightModule G H
+  have _ := leftToRight_isScalarTower G H
+  rw [homotopyMap_single_apply _ y hα, transpose_h]
+  simp only [MulOpposite.op_smul, smul_assoc, leftToRight_smul_of_mem G H (η.mem_graded x y) hα,
+    Int.cast_smul_eq_zsmul, ← Units.smul_def, smul_smul]
+  congr 1
+  simp only [← Int.negOnePow_add, Int.negOnePow_eq_iff]
+  exact ⟨-(q * (ind x - indQ y)), by ring⟩
+
+end LeftModule
+
+end ParametrizedCocycle
 
 end TauCeti
