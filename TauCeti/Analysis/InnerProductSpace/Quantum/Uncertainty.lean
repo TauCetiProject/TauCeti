@@ -23,13 +23,13 @@ on a complex inner-product space. The exclusion uses
 
 ## ii. Key results
 
-- `TauCeti.Quantum.commutator_uncertainty` :
+- `LinearPMap.IsFormalAdjoint.commutator_uncertainty` :
   `(1 / 2) * ‖⟪ψ, A (B ψ) - B (A ψ)⟫‖ ≤ ‖A ψ - a • ψ‖ * ‖B ψ - b • ψ‖` on `D(AB) ∩ D(BA)`
   for formally self-adjoint `A, B`.
-- `TauCeti.Quantum.canonical_commutator_lower_bound` :
-  `(1 / 2) * ‖ψ‖ ^ 2 ≤ ‖P ψ‖ * ‖Q ψ‖` for formally self-adjoint `P, Q` with
-  `P (Q ψ) - Q (P ψ) = I • ψ` on `D(PQ) ∩ D(QP)`.
-- `TauCeti.Quantum.canonical_commutator_not_eigenvector` :
+- `LinearPMap.IsFormalAdjoint.canonical_commutator_lower_bound` :
+  `(1 / 2) * ‖ψ‖ ^ 2 ≤ ‖P ψ - a • ψ‖ * ‖Q ψ - b • ψ‖` for all real `a, b`, for formally
+  self-adjoint `P, Q` with `P (Q ψ) - Q (P ψ) = I • ψ` on `D(PQ) ∩ D(QP)`.
+- `LinearPMap.IsFormalAdjoint.canonical_commutator_not_eigenvector` :
   no nonzero vector in `D(PQ) ∩ D(QP)` with `[P, Q] ψ = I • ψ` for formally self-adjoint
   `P, Q` is an eigenvector of `P` or `Q`.
 
@@ -49,14 +49,7 @@ section ComplexSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
-namespace TauCeti.Quantum
-
-private lemma inner_shift_self_adjoint (T : E →ₗ.[ℂ] E) (hT : T.IsFormalAdjoint T)
-    (c : ℝ) {x y : E} (hx : x ∈ T.domain) (hy : y ∈ T.domain) :
-    ⟪T ⟨x, hx⟩ - (c : ℂ) • x, y⟫_ℂ = ⟪x, T ⟨y, hy⟩ - (c : ℂ) • y⟫_ℂ := by
-  simp only [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
-    Complex.conj_ofReal]
-  rw [← hT ⟨x, hx⟩ ⟨y, hy⟩]
+namespace LinearPMap.IsFormalAdjoint
 
 private lemma map_sub_smul_mem (T : E →ₗ.[ℂ] E) (c : ℝ) {x y : E}
     (hx : x ∈ T.domain) (hy : y ∈ T.domain) (hxy : x - (c : ℂ) • y ∈ T.domain) :
@@ -66,7 +59,7 @@ private lemma map_sub_smul_mem (T : E →ₗ.[ℂ] E) (c : ℝ) {x y : E}
   rw [hsub]
   exact (T.map_sub _ _).trans (by rw [T.map_smul])
 
-private lemma two_mul_im_inner_sub_eq_norm_commutator (A B : E →ₗ.[ℂ] E)
+private lemma two_mul_im_inner_sub_eq_norm_commutator {A B : E →ₗ.[ℂ] E}
     (hA : A.IsFormalAdjoint A) (hB : B.IsFormalAdjoint B) (a b : ℝ) {ψ : E}
     (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
     (hAB : B ⟨ψ, hψB⟩ ∈ A.domain) (hBA : A ⟨ψ, hψA⟩ ∈ B.domain) :
@@ -76,10 +69,14 @@ private lemma two_mul_im_inner_sub_eq_norm_commutator (A B : E →ₗ.[ℂ] E)
   set v := B ⟨ψ, hψB⟩ - (b : ℂ) • ψ
   have hvA : v ∈ A.domain := A.domain.sub_mem hAB (A.domain.smul_mem _ hψA)
   have huB : u ∈ B.domain := B.domain.sub_mem hBA (B.domain.smul_mem _ hψB)
-  have hu : ⟪u, v⟫_ℂ = ⟪ψ, A ⟨v, hvA⟩ - (a : ℂ) • v⟫_ℂ :=
-    inner_shift_self_adjoint A hA a hψA hvA
-  have hv : ⟪v, u⟫_ℂ = ⟪ψ, B ⟨u, huB⟩ - (b : ℂ) • u⟫_ℂ :=
-    inner_shift_self_adjoint B hB b hψB huB
+  have hu : ⟪u, v⟫_ℂ = ⟪ψ, A ⟨v, hvA⟩ - (a : ℂ) • v⟫_ℂ := by
+    have h := hA.inner_smul_sub_eq (a : ℂ) ⟨ψ, hψA⟩ ⟨v, hvA⟩
+    rwa [Complex.conj_ofReal, ← neg_sub, inner_neg_left, ← neg_sub (A ⟨v, hvA⟩),
+      inner_neg_right, neg_inj] at h
+  have hv : ⟪v, u⟫_ℂ = ⟪ψ, B ⟨u, huB⟩ - (b : ℂ) • u⟫_ℂ := by
+    have h := hB.inner_smul_sub_eq (b : ℂ) ⟨ψ, hψB⟩ ⟨u, huB⟩
+    rwa [Complex.conj_ofReal, ← neg_sub, inner_neg_left, ← neg_sub (B ⟨u, huB⟩),
+      inner_neg_right, neg_inj] at h
   have hAv : A ⟨v, hvA⟩ = A ⟨B ⟨ψ, hψB⟩, hAB⟩ - (b : ℂ) • A ⟨ψ, hψA⟩ :=
     map_sub_smul_mem A b hAB hψA hvA
   have hBu : B ⟨u, huB⟩ = B ⟨A ⟨ψ, hψA⟩, hBA⟩ - (a : ℂ) • B ⟨ψ, hψB⟩ :=
@@ -101,33 +98,34 @@ private lemma two_mul_im_inner_sub_eq_norm_commutator (A B : E →ₗ.[ℂ] E)
 /-- **Commutator uncertainty inequality** (Teschl, Theorem 8.2): for formally self-adjoint
 operators `A, B` and `ψ` in the common product domain `D(AB) ∩ D(BA)`,
 `(1 / 2) * ‖⟪ψ, [A, B] ψ⟫‖ ≤ ‖A ψ - a • ψ‖ * ‖B ψ - b • ψ‖`. -/
-public theorem commutator_uncertainty (A B : E →ₗ.[ℂ] E)
+public theorem commutator_uncertainty {A B : E →ₗ.[ℂ] E}
     (hA : A.IsFormalAdjoint A) (hB : B.IsFormalAdjoint B) (a b : ℝ) {ψ : E}
     (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
     (hAB : B ⟨ψ, hψB⟩ ∈ A.domain) (hBA : A ⟨ψ, hψA⟩ ∈ B.domain) :
     (1 / 2 : ℝ) * ‖⟪ψ, A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩⟫_ℂ‖ ≤
       ‖A ⟨ψ, hψA⟩ - (a : ℂ) • ψ‖ * ‖B ⟨ψ, hψB⟩ - (b : ℂ) • ψ‖ := by
-  rw [← two_mul_im_inner_sub_eq_norm_commutator A B hA hB a b hψA hψB hAB hBA]
+  rw [← two_mul_im_inner_sub_eq_norm_commutator hA hB a b hψA hψB hAB hBA]
   linarith [TauCeti.abs_im_inner_le_norm_mul (A ⟨ψ, hψA⟩ - (a : ℂ) • ψ)
     (B ⟨ψ, hψB⟩ - (b : ℂ) • ψ)]
 
 /-- **Homogeneous canonical commutator bound**: if `P, Q` are formally self-adjoint with
-`P (Q ψ) - Q (P ψ) = I • ψ` on `D(PQ) ∩ D(QP)`, then `(1 / 2) * ‖ψ‖ ^ 2 ≤ ‖P ψ‖ * ‖Q ψ‖`. -/
-public theorem canonical_commutator_lower_bound (P Q : E →ₗ.[ℂ] E)
-    (hP : P.IsFormalAdjoint P) (hQ : Q.IsFormalAdjoint Q) {ψ : E}
+`P (Q ψ) - Q (P ψ) = I • ψ` on `D(PQ) ∩ D(QP)`, then for all real `a, b`,
+`(1 / 2) * ‖ψ‖ ^ 2 ≤ ‖P ψ - a • ψ‖ * ‖Q ψ - b • ψ‖`. Taking `a, b` the expectations of `P, Q`
+gives the lower bound `½‖ψ‖²` on the uncertainty product `Δ_ψ P · Δ_ψ Q`. -/
+public theorem canonical_commutator_lower_bound {P Q : E →ₗ.[ℂ] E}
+    (hP : P.IsFormalAdjoint P) (hQ : Q.IsFormalAdjoint Q) (a b : ℝ) {ψ : E}
     (hψP : ψ ∈ P.domain) (hψQ : ψ ∈ Q.domain)
     (hPQ_dom : Q ⟨ψ, hψQ⟩ ∈ P.domain) (hQP_dom : P ⟨ψ, hψP⟩ ∈ Q.domain)
     (hPQ : P ⟨Q ⟨ψ, hψQ⟩, hPQ_dom⟩ - Q ⟨P ⟨ψ, hψP⟩, hQP_dom⟩ = Complex.I • ψ) :
-    (1 / 2 : ℝ) * ‖ψ‖ ^ 2 ≤ ‖P ⟨ψ, hψP⟩‖ * ‖Q ⟨ψ, hψQ⟩‖ := by
-  have h := commutator_uncertainty P Q hP hQ 0 0 hψP hψQ hPQ_dom hQP_dom
-  simp only [Complex.ofReal_zero, zero_smul, sub_zero] at h
+    (1 / 2 : ℝ) * ‖ψ‖ ^ 2 ≤ ‖P ⟨ψ, hψP⟩ - (a : ℂ) • ψ‖ * ‖Q ⟨ψ, hψQ⟩ - (b : ℂ) • ψ‖ := by
+  have h := commutator_uncertainty hP hQ a b hψP hψQ hPQ_dom hQP_dom
   rw [hPQ, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_mul, Complex.norm_I, one_mul] at h
   simpa using h
 
 /-- **Eigenvector exclusion for canonical pairs**: a nonzero vector `ψ` in `D(PQ) ∩ D(QP)` with
 `P (Q ψ) - Q (P ψ) = I • ψ` for formally self-adjoint `P, Q` cannot be an eigenvector of `P` or
 of `Q`. -/
-public theorem canonical_commutator_not_eigenvector (P Q : E →ₗ.[ℂ] E)
+public theorem canonical_commutator_not_eigenvector {P Q : E →ₗ.[ℂ] E}
     (hP : P.IsFormalAdjoint P) (hQ : Q.IsFormalAdjoint Q) {ψ : E}
     (hψ : ψ ≠ 0) (hψP : ψ ∈ P.domain) (hψQ : ψ ∈ Q.domain)
     (hPQ_dom : Q ⟨ψ, hψQ⟩ ∈ P.domain) (hQP_dom : P ⟨ψ, hψP⟩ ∈ Q.domain)
@@ -142,12 +140,10 @@ public theorem canonical_commutator_not_eigenvector (P Q : E →ₗ.[ℂ] E)
       neg_ne_zero]
     exact h1
   exact ⟨fun ⟨_, h⟩ =>
-      h1 (LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul
-        hP hψP hψQ hPQ_dom hQP_dom h),
+      h1 (hP.inner_commutator_eq_zero_of_apply_eq_smul hψP hψQ hPQ_dom hQP_dom h),
     fun ⟨_, h⟩ =>
-      h2 (LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul
-        hQ hψQ hψP hQP_dom hPQ_dom h)⟩
+      h2 (hQ.inner_commutator_eq_zero_of_apply_eq_smul hψQ hψP hQP_dom hPQ_dom h)⟩
 
-end TauCeti.Quantum
+end LinearPMap.IsFormalAdjoint
 
 end ComplexSpace
