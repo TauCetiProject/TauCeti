@@ -84,6 +84,11 @@ private theorem gaussianInterp_mem_Icc (hg : ContDiff ℝ 1 g)
   exact ⟨by simpa [gaussianInterp] using integral_mono (integrable_const ε) hint fun _ ↦ hlo _,
     by simpa [gaussianInterp] using integral_mono hint (integrable_const M) fun _ ↦ hhi _⟩
 
+private theorem gaussianInterp_pos (hg : ContDiff ℝ 1 g)
+    (hε : 0 < ε) (hlo : ∀ x, ε ≤ g x) (hhi : ∀ x, g x ≤ M) (θ x : ℝ) :
+    0 < gaussianInterp g θ x :=
+  hε.trans_le (gaussianInterp_mem_Icc hg hε hlo hhi θ x).1
+
 private theorem abs_log_gaussianInterp_add_one_le (hg : ContDiff ℝ 1 g)
     (hε : 0 < ε) (hlo : ∀ x, ε ≤ g x) (hhi : ∀ x, g x ≤ M) (θ x : ℝ) :
     |log (gaussianInterp g θ x) + 1| ≤ max |log ε + 1| |log M + 1| := by
@@ -181,7 +186,7 @@ private theorem hasDerivAt_integral_gaussianInterp_mul_log (hg : ContDiff ℝ 1 
   let CΦ := max |log ε + 1| |log M + 1|
   let Φ : ℝ → ℝ → ℝ := fun t x ↦ log (gaussianInterp g t x) + 1
   have hP_pos (t x : ℝ) : 0 < gaussianInterp g t x :=
-    hε.trans_le (gaussianInterp_mem_Icc hg hε hlo hhi t x).1
+    gaussianInterp_pos hg hε hlo hhi t x
   have hP_cont (t : ℝ) : Continuous (gaussianInterp g t) :=
     (contDiff_gaussianInterp_x hg hε hlo hhi hdg t).continuous
   have hΦ_le (t x : ℝ) : |Φ t x| ≤ CΦ :=
@@ -252,7 +257,7 @@ private theorem integral_sq_deriv_div_gaussianInterp_pointwise_le
       4 * ∫ y, deriv f (cos θ * x + sin θ * y) ^ 2 ∂γ := by
   have hg := contDiff_sq_add_and_bounds hf hA hB ε
   have hP_pos : 0 < gaussianInterp (fun z ↦ f z ^ 2 + ε) θ x :=
-    hε.trans_le (gaussianInterp_mem_Icc hg.1 hε hg.2.1 hg.2.2.1 θ x).1
+    gaussianInterp_pos hg.1 hε hg.2.1 hg.2.2.1 θ x
   have hu : MemLp (fun y ↦ f (cos θ * x + sin θ * y)) 2 γ :=
     MemLp.of_bound (by fun_prop : Continuous _).aestronglyMeasurable A <|
       ae_of_all _ fun _ ↦ (Real.norm_eq_abs _).trans_le (hA _)
@@ -288,7 +293,7 @@ private theorem integral_sq_deriv_div_gaussianInterp_le
   obtain ⟨hg, hg_lo, hg_hi, _, hdsq_int⟩ := contDiff_sq_add_and_bounds hf hA hB ε
   let g : ℝ → ℝ := fun z ↦ f z ^ 2 + ε
   have hP_pos (x : ℝ) : 0 < gaussianInterp g θ x :=
-    hε.trans_le (gaussianInterp_mem_Icc hg hε hg_lo hg_hi θ x).1
+    gaussianInterp_pos hg hε hg_lo hg_hi θ x
   have hpt (x : ℝ) :=
     integral_sq_deriv_div_gaussianInterp_pointwise_le hf hA hB hε θ x
   have hmp := (measurePreserving_fst (μ := γ) (ν := γ)).comp
@@ -327,7 +332,7 @@ private theorem hasDerivAt_integral_gaussianInterp_mul_log_fisher
   have := hg.continuous_deriv le_rfl
   let Φ : ℝ → ℝ := fun x ↦ log (gaussianInterp g θ x) + 1
   have hP_pos (x : ℝ) : 0 < gaussianInterp g θ x :=
-    hε.trans_le (gaussianInterp_mem_Icc hg hε hlo hhi θ x).1
+    gaussianInterp_pos hg hε hlo hhi θ x
   have hΦ_cd : ContDiff ℝ 1 Φ :=
     ((contDiff_gaussianInterp_x hg hε hlo hhi hdg θ).log fun x ↦ (hP_pos x).ne').add contDiff_const
   have hΦ_deriv (x : ℝ) :
@@ -336,11 +341,10 @@ private theorem hasDerivAt_integral_gaussianInterp_mul_log_fisher
   have hΦ_db (x : ℝ) : |deriv Φ x| ≤ L / ε := by
     rw [hΦ_deriv, abs_div, abs_of_pos (hP_pos x), abs_mul]
     have hint_le : |∫ y, deriv g (cos θ * x + sin θ * y) ∂γ| ≤ L := by
-      have hi : Integrable (fun y ↦ ‖deriv g (cos θ * x + sin θ * y)‖) γ :=
-        (Integrable.of_bound (by fun_prop : Continuous _).aestronglyMeasurable L <|
-          ae_of_all _ fun _ ↦ (Real.norm_eq_abs _).trans_le (hdg _)).norm
-      simpa using (norm_integral_le_integral_norm _).trans <|
-        integral_mono hi (integrable_const L) fun _ ↦ (Real.norm_eq_abs _).trans_le (hdg _)
+      have hnorm_le : ∀ᵐ y ∂γ, ‖deriv g (cos θ * x + sin θ * y)‖ ≤ L :=
+        ae_of_all _ fun y ↦ (Real.norm_eq_abs _).trans_le (hdg _)
+      simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using
+        norm_integral_le_of_norm_le_const hnorm_le
     exact (div_le_div_of_nonneg_right (by
         simpa only [one_mul] using
           mul_le_mul (abs_cos_le_one θ) hint_le (abs_nonneg _) zero_le_one) (hP_pos x).le).trans <|
