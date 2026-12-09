@@ -436,6 +436,7 @@ theorem cIndFunctor_map_hom_hom_apply_val_val {A : Type u} [Ring A] {H : Subgrou
   Representation.compactInductionMap_apply_apply _ _ _
 
 /-- Two vectors of `c-Ind_H^G σ` are equal if they are equal as functions on `G`. -/
+@[ext]
 theorem cIndFunctor_obj_ext {A : Type u} [Ring A] {H : Subgroup G} {X : SmoothRep.{max v w} A H}
     {f f' : ((cIndFunctor A H).obj X).obj} (h : ∀ g, f.val.val g = f'.val.val g) : f = f' :=
   Subtype.ext (Subtype.ext (funext h))
