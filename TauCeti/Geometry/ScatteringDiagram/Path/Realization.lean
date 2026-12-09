@@ -48,15 +48,8 @@ the last edge. -/
 theorem toContinuousPath_cons_apply_of_ge (p : AdmissiblePLPath x y) (e : y ⟶ z)
     {s : I} (hs : 1 / 2 ≤ (s : ℝ)) :
     toContinuousPath (p.cons e) s = AffineMap.lineMap y.val z.val (2 * (s : ℝ) - 1) := by
-  rcases hs.lt_or_eq with hs | hs
-  · rw [toContinuousPath_cons, Path.trans_apply]
-    simp only [not_le.mpr hs, ↓reduceDIte, Path.segment_apply]
-  · rw [toContinuousPath_cons_apply_of_le p e hs.ge]
-    have h1 :
-        (⟨2 * s, (unitInterval.mul_pos_mem_iff zero_lt_two).2 ⟨s.property.1, hs.ge⟩⟩ : I) = 1 :=
-      Subtype.ext (by simp only [Set.Icc.coe_one]; linarith)
-    rw [h1, Path.target, ← hs]
-    norm_num
+  rw [← Path.extend_apply _ s.property, toContinuousPath_cons, Path.extend_trans_of_half_le _ _ hs,
+    Path.extend_apply _ ⟨by linarith, by linarith [s.property.2]⟩, Path.segment_apply]
 
 /-- At every dyadic time `1/2^(k+1)` the realization of an admissible chain is at an allowed
 point: a vertex of the chain, or its initial point on the constant initial piece. -/
@@ -101,11 +94,10 @@ theorem countable_setOf_toContinuousPath_mem [Countable ι] (p : AdmissiblePLPat
       refine Or.inr ⟨(i, 2 * s - 1), (WallComplement.mem_crossings u v i _).mpr
         ⟨⟨by linarith, by linarith [hs.2]⟩, hi⟩, by ring⟩
 
-/-- Two allowed samples of a polygonal path give an admissible edge if no dyadic
-breakpoint lies strictly between their times. The wall sets are closed so that the
-constant initial part also gives an admissible edge. -/
+/-- Two allowed samples of a polygonal path starting outside singular support give
+an admissible edge if no dyadic breakpoint lies strictly between their times. -/
 theorem admissibleSegment_of_toContinuousPath (p : AdmissiblePLPath x y)
-    (hclosed : ∀ i, IsClosed (W i)) {s t : I} (hst : s ≤ t)
+    (hx : x.val ∉ TauCeti.singularSupport W) {s t : I} (hst : s ≤ t)
     (hsep : ∀ k < p.length, 1 / 2 ^ (k + 1) ≤ (s : ℝ) ∨ (t : ℝ) ≤ 1 / 2 ^ (k + 1))
     {a b : WallComplement W} (ha : a.val = p.toContinuousPath s)
     (hb : b.val = p.toContinuousPath t) : WallComplement.AdmissibleSegment a b := by
@@ -114,7 +106,7 @@ theorem admissibleSegment_of_toContinuousPath (p : AdmissiblePLPath x y)
     simp only [toContinuousPath_nil, Path.refl_apply] at ha hb
     have hab : a = b := WallComplement.ext (ha.trans hb.symm)
     subst b
-    exact .refl a (a.val_notMem_singularSupport hclosed)
+    exact .refl a (ha.symm ▸ hx)
   | @cons u v p e ih =>
     have hst' : (s : ℝ) ≤ t := hst
     rcases hsep 0 (by simp) with hs | ht

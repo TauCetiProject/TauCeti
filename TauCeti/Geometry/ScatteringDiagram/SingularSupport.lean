@@ -92,6 +92,13 @@ theorem singularSupport_subset_iUnion (W : ι → Set V) (hclosed : ∀ i, IsClo
   · exact Set.mem_iUnion.mpr ⟨i, intrinsicFrontier_subset (hclosed i) hxi⟩
   · exact Set.mem_iUnion.mpr ⟨i, hxi⟩
 
+/-- A point off every member of a closed wall family avoids its singular support. -/
+theorem notMem_singularSupport_of_forall_notMem {W : ι → Set V} {x : V}
+    (hclosed : ∀ i, IsClosed (W i)) (hx : ∀ i, x ∉ W i) : x ∉ singularSupport W := by
+  intro hs
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (singularSupport_subset_iUnion W hclosed hs)
+  exact hx i hi
+
 /-- Restricting or reindexing a wall family introduces no new singular points. -/
 theorem singularSupport_comp_subset {κ : Type*} (W : ι → Set V) (f : κ → ι) :
     singularSupport (W ∘ f) ⊆ singularSupport W := by

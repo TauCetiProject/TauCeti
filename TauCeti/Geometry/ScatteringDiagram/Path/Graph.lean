@@ -32,18 +32,6 @@ namespace TauCeti.WallComplement
 variable {V ι A : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {W : ι → Set V}
 
-/-- One vertex in a prescribed open set can be joined by admissible segments to every
-vertex of a countable family. A prescribed endpoint may lie in an affine subspace covering
-singular support, provided it avoids the walls themselves. -/
-theorem exists_mem_open_admissible_spokes [Countable ι] [Countable A]
-    (hpoly : ∀ i, IsConvexPolyhedron (W i))
-    (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
-    (p : A → WallComplement W) {U : Set V} (hU : IsOpen U) (hne : U.Nonempty) :
-    ∃ z : WallComplement W, z.val ∈ U ∧ ∀ a, AdmissibleSegment (p a) z := by
-  obtain ⟨z, hzU, hz, htrans, hreg⟩ := exists_mem_open_transverse_lineMaps W hpoly hdim
-    (fun a => (p a).val) (fun a => (p a).notMem) hU hne
-  exact ⟨⟨z, hz⟩, hzU, fun a => ⟨fun i _ => htrans a i, fun t _ => hreg a t⟩⟩
-
 open Classical in
 /-- Place the finitely many free vertices of a directed graph in prescribed nonempty open
 sets, keeping the other vertices fixed and making every edge admissible. Edges between
@@ -70,7 +58,8 @@ theorem exists_admissible_graph_placement [Countable ι] [Countable A]
       intro b c hbc
       by_cases hb : b.val = a <;> by_cases hc : c.val = a
       · simp only [fixed, hb, hc, dite_true]
-        exact .refl z (z.val_notMem_singularSupport fun i => (hpoly i).isClosed)
+        exact .refl z
+          (notMem_singularSupport_of_forall_notMem (fun i => (hpoly i).isClosed) z.notMem)
       · simpa only [fixed, hb, hc, dite_true, dite_false] using
           (hspoke ⟨c.val, by simp [hc, c.property]⟩).symm
       · simpa only [fixed, hb, hc, dite_true, dite_false] using

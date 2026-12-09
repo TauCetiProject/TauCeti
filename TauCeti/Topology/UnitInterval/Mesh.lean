@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UnitInterval
-import Mathlib.Data.Finset.Sort
+import TauCeti.Data.Finset.Sort
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Topology.UnitInterval
 
@@ -75,31 +75,25 @@ theorem exists_monotone_refinement (t : ℕ → I) (ht0 : t 0 = 0) {m : ℕ}
     rcases le_total a m with h | h
     · rw [min_eq_left h]
     · rw [min_eq_right h, htail a h, htail m le_rfl]
-  have hk : 0 < A.card := Finset.card_pos.mpr ⟨_, hmemA 0⟩
-  let g := A.orderEmbOfFin rfl
-  -- Enumerate the ordered union of vertices and clip the index at its final element.
-  let t' (n : ℕ) : I := g ⟨min n (A.card - 1), by omega⟩
-  have ht'_eq (j : Fin A.card) : t' j = g j := by
-    have hj : j.val ≤ A.card - 1 := by omega
-    simp [t', min_eq_left hj]
+  obtain ⟨t', hmono, -, hmem, hsurj, hmin, hmax⟩ :=
+    A.exists_strictMonoOn_Iic_surj ⟨_, hmemA 0⟩
   have hfirst : t' 0 = 0 := by
-    have hz : t' 0 = g ⟨0, hk⟩ := ht'_eq ⟨0, hk⟩
-    rw [hz, A.orderEmbOfFin_zero rfl hk]
+    rw [hmin]
     exact le_antisymm (ht0 ▸ A.min'_le _ (hmemA 0)) (nonneg _)
   have hlast (n : ℕ) (hn : A.card - 1 ≤ n) : t' n = 1 := by
-    simp only [t', g, min_eq_right hn, A.orderEmbOfFin_last rfl hk]
-    exact le_antisymm (le_one _) (htail m le_rfl ▸ A.le_max' _ (hmemA m))
+    refine le_antisymm (le_one _) ((?_ : 1 ≤ t' (A.card - 1)).trans (hmono hn))
+    rw [hmax]
+    exact htail m le_rfl ▸ A.le_max' _ (hmemA m)
+  have henumerate {x : I} (hx : x ∈ A) : x ∈ t' '' Iic (A.card - 1) := by
+    rw [hsurj]
+    exact hx
   have hnext (a : ℕ) {x : I} (hx : x ∈ A) (hax : t' a < x) : t' (a + 1) ≤ x := by
-    obtain ⟨j, rfl⟩ : x ∈ Set.range g := by rwa [A.range_orderEmbOfFin rfl]
-    have hj : min a (A.card - 1) < j.val := g.lt_iff_lt.mp hax
-    exact g.monotone (Fin.mk_le_mk.mpr (by omega))
-  refine ⟨A.card - 1, t', hfirst, fun a b hab => g.monotone (Fin.mk_le_mk.mpr (by omega)),
-    hlast, fun n => Finset.mem_union.mp (A.orderEmbOfFin_mem rfl _) |>.imp
-      (fun h => (Finset.mem_image.mp h).imp fun _ h => h.2.symm) id, fun τ hτ => ?_, fun a => ?_⟩
-  · obtain ⟨j, hj⟩ : τ ∈ Set.range g := by
-      rw [A.range_orderEmbOfFin rfl]
-      exact Finset.mem_union_right _ hτ
-    exact ⟨j.val, (ht'_eq j).trans hj⟩
+    obtain ⟨j, -, rfl⟩ := henumerate hx
+    exact hmono (Nat.succ_le_of_lt (lt_of_not_ge fun h => hax.not_ge (hmono h)))
+  refine ⟨A.card - 1, t', hfirst, hmono, hlast, fun n => Finset.mem_union.mp (hmem n) |>.imp
+    (fun h => (Finset.mem_image.mp h).imp fun _ h => h.2.symm) id, fun τ hτ => ?_, fun a => ?_⟩
+  · obtain ⟨j, -, hj⟩ := henumerate (Finset.mem_union_right _ hτ)
+    exact ⟨j, hj⟩
   · -- The last original vertex below the new one bounds its cell on the left.
     let c := Nat.findGreatest (fun c => t c ≤ t' a) m
     have hc : t c ≤ t' a :=

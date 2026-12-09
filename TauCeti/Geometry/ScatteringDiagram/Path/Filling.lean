@@ -254,9 +254,11 @@ theorem exists_admissible_filling_grid [Countable ι] {κ : Sort*}
       obtain ⟨τ, hτ, he⟩ := hbreak k hk
       rw [← he]
       exact hsep τ hτ
-    exact ⟨(p c).admissibleSegment_of_toContinuousPath (fun i => (hpoly i).isClosed) hst
+    have hreg (a : Fin 2 × Fin 2) :=
+      notMem_singularSupport_of_forall_notMem (fun i => (hpoly i).isClosed) (x a).notMem
+    exact ⟨(p c).admissibleSegment_of_toContinuousPath (hreg (0, c)) hst
         (fun k hk => hsplit k (hk.trans_le (hpL c))) (hc s) (hc t),
-      (q d).admissibleSegment_of_toContinuousPath (fun i => (hpoly i).isClosed) hst
+      (q d).admissibleSegment_of_toContinuousPath (hreg (d, 0)) hst
         (fun k hk => hsplit k (hk.trans_le (hqL d))) (hd s) (hd t)⟩
   obtain ⟨n, t, hn, ht0, hmono, ht1, -, htT, rest⟩ :=
     exists_admissible_filling_grid_of_sides hpoly hdim f S hS h0 h1 hallowed T hT hsample U hU hη

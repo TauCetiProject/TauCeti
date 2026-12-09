@@ -403,7 +403,8 @@ theorem exists_vertices_eq_cons_wallPathProduct_eq
     ∃ q : AdmissiblePLPath x y,
       q.vertices.map WallComplement.val = x.val :: x.val :: p.vertices.map WallComplement.val ∧
       q.wallPathProduct ν label comm = p.wallPathProduct ν label comm := by
-  let e : x ⟶ x := ⟨AdmissibleSegment.refl x (x.val_notMem_singularSupport hclosed)⟩
+  let e : x ⟶ x := ⟨AdmissibleSegment.refl x
+    (notMem_singularSupport_of_forall_notMem hclosed x.notMem)⟩
   refine ⟨(e.toPath.cons e).comp p, ?_, ?_⟩
   · simp only [vertices_comp, vertices_cons, vertices_toPath, List.concat_eq_append,
       List.cons_append, List.nil_append, List.dropLast_cons_cons,

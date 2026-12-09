@@ -65,11 +65,8 @@ theorem exists_mem_open_transverse_lineMaps {α : Type*} [Countable ι] [Countab
     intro p hp
     obtain ⟨B, hB, hpB⟩ := Set.mem_iUnion₂.mp (hcover hp)
     exact Set.mem_iUnion.mpr ⟨⟨B, hB⟩, hpB⟩
-  have hxE (a : α) : x a ∉ singularSupport W := by
-    intro hp
-    obtain ⟨i, hi⟩ := mem_iUnion.mp (singularSupport_subset_iUnion W
-      (fun i => (hpoly i).isClosed) hp)
-    exact hx a i hi
+  have hxE (a : α) : x a ∉ singularSupport W :=
+    notMem_singularSupport_of_forall_notMem (fun i => (hpoly i).isClosed) (hx a)
   obtain ⟨z, hzU, hzA, hzE⟩ := AffineSubspace.exists_mem_open_lineMaps_avoid_set
     (fun k : S => k.val) (fun k => hS k.val k.property) A hA hcover' x hxE hU hne
   refine ⟨z, hzU, ?_, ?_, hzE⟩
