@@ -48,6 +48,9 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.mapDomain_commute`: over a commutative coefficient semiring, the image of
   `mapDomain f` is central when the values of `f` are, with additive form
   `AddMonoidAlgebra.mapDomain_commute`.
+* `MonoidAlgebra.mapDomain_commute_mapDomain`: over a commutative coefficient semiring, the images
+  of `mapDomain f` and `mapDomain g` commute when the values of `f` and `g` do, with additive form
+  `AddMonoidAlgebra.mapDomain_commute_mapDomain`.
 * `MonoidHom.singleSMulLinearMap`: for `ι : M →* N` and `n` commuting with the image of `ι`, the
   action of `single n 1` on an `R[N]`-module on which `R[M]` acts through `mapDomain ι`, as an
   `R[M]`-linear endomorphism.
@@ -171,7 +174,10 @@ theorem mapDomain_commute [Mul N] {f : M → N} (hf : ∀ m n, Commute (f m) n)
 
 /-- Over a commutative coefficient semiring, the images of `mapDomain f` and `mapDomain g`
 commute when every value of `f` commutes with every value of `g`. -/
-theorem mapDomain_commute_mapDomain [Mul N] {M' : Type*} [Mul M'] {f : M → N} {g : M' → N}
+@[to_additive (dont_translate := S) mapDomain_commute_mapDomain
+/-- Over a commutative coefficient semiring, the images of `mapDomain f` and `mapDomain g`
+commute when every value of `f` additively commutes with every value of `g`. -/]
+theorem mapDomain_commute_mapDomain [Mul N] {M' : Type*} {f : M → N} {g : M' → N}
     (hfg : ∀ m m', Commute (f m) (g m')) (x : MonoidAlgebra S M) (y : MonoidAlgebra S M') :
     Commute (mapDomain f x) (mapDomain g y) := by
   induction y using induction_linear with

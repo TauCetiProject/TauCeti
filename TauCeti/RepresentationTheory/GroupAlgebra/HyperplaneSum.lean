@@ -16,14 +16,14 @@ For a finite commutative ring `K`, a row `l : r → K` and a character `ψ : Kˣ
 matrices `s = 1 + v l` fix the hyperplane `{x | l ⬝ᵥ x = 0}` pointwise and form the subgroup
 `TauCeti.Matrix.GeneralLinearGroup.hyperplaneFixingSubgroup l` of `GL_r(K)`. The **hyperplane
 sum** `TauCeti.hyperplaneSum ψ l` is the element `∑_s ψ(det s)⁻¹ s` of `O[GL_r(K)]`. Its
-augmentation `∑_s ψ(det s)⁻¹` vanishes when `l` is unimodular (over a field: nonzero) and `ψ` is
-nontrivial.
+augmentation `∑_s ψ(det s)⁻¹` vanishes when `O` is a domain, `l` is unimodular (over a field:
+nonzero) and `ψ` is nontrivial.
 
 For finite families `K i`, `l i`, `ψ i`, the hyperplane sums pushed to `O[∏_i GL_r(K i)]` along
 `Pi.mulSingle` commute, and `TauCeti.piHyperplaneSum ψ l` is their product. Every element acts on
-the averaging idempotent `e_1` by its augmentation, so `piHyperplaneSum ψ l` acts on `e_1` by the
-product of the augmentations of the hyperplane sums, and kills `e_1` as soon as one of them
-vanishes.
+the averaging idempotent `e_1` by its augmentation (`TauCeti.mul_charIdempotent_one`), and the
+augmentation of `piHyperplaneSum ψ l` is the product of those of the hyperplane sums
+(`TauCeti.augmentation_piHyperplaneSum`), so it kills `e_1` as soon as one of them vanishes.
 
 ## Main definitions
 
@@ -72,13 +72,6 @@ noncomputable def hyperplaneSum (ψ : Kˣ →* Oˣ) (l : r → K) : MonoidAlgebr
   subgroupCharSum ((Units.coeHom O).comp (ψ⁻¹.comp _root_.Matrix.GeneralLinearGroup.det))
     (hyperplaneFixingSubgroup l)
 
-/-- The hyperplane sum as the `ψ(det ·)⁻¹`-weighted sum of the elements of the subgroup. -/
-theorem hyperplaneSum_def (ψ : Kˣ →* Oˣ) (l : r → K) :
-    hyperplaneSum ψ l = ∑ s : hyperplaneFixingSubgroup l,
-      (((ψ (_root_.Matrix.GeneralLinearGroup.det (s : GL r K)))⁻¹ : Oˣ) : O) •
-        of O (GL r K) s := by
-  simp [hyperplaneSum, subgroupCharSum_def]
-
 /-- The augmentation of a hyperplane sum is the scalar sum `∑_s ψ(det s)⁻¹`. -/
 @[simp]
 theorem augmentation_hyperplaneSum (ψ : Kˣ →* Oˣ) (l : r → K) :
@@ -114,10 +107,10 @@ variable {ι O r : Type*} [Fintype ι] [DecidableEq ι] [CommRing O] [Fintype r]
 omit [Fintype ι] in
 /-- The pushed-forward hyperplane sums at distinct places commute. -/
 theorem pairwise_commute_mapDomain_hyperplaneSum [∀ i, CommRing (K i)]
-    (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) (s : Finset ι) :
-    (s : Set ι).Pairwise (Function.onFun Commute fun i ↦ mapDomainRingHom O
+    (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) :
+    Pairwise (Function.onFun Commute fun i ↦ mapDomainRingHom O
       (MonoidHom.mulSingle (fun i ↦ GL r (K i)) i) (hyperplaneSum (ψ i) (l i))) := by
-  intro i _ j _ hij
+  intro i j hij
   simpa [Function.onFun] using mapDomain_commute_mapDomain
     (Pi.mulSingle_commute (f := fun i ↦ GL r (K i)) hij)
     (hyperplaneSum (ψ i) (l i)) (hyperplaneSum (ψ j) (l j))
@@ -128,7 +121,7 @@ noncomputable def piHyperplaneSum [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ �
     (l : ∀ i, r → K i) : MonoidAlgebra O (∀ i, GL r (K i)) :=
   Finset.univ.noncommProd (fun i ↦ mapDomainRingHom O
       (MonoidHom.mulSingle (fun i ↦ GL r (K i)) i) (hyperplaneSum (ψ i) (l i)))
-    (pairwise_commute_mapDomain_hyperplaneSum ψ l _)
+    ((pairwise_commute_mapDomain_hyperplaneSum ψ l).set_pairwise _)
 
 /-- The augmentation of `piHyperplaneSum ψ l` is the product of the augmentations of the
 hyperplane sums. -/

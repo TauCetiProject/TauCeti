@@ -160,7 +160,7 @@ theorem charIdempotent_mul_single (χ : H →* Oˣ) (h : H) :
 
 /-- **Every element acts on a character idempotent by its value under the character**:
 `x e_χ = χ(x) e_χ`, where `χ(x)` is the image of `x` under the algebra homomorphism
-`O[H] → O` extending `χ`. For a commutative group, after base change, this is
+`O[H] → O` extending `χ`. The base-changed analogue for a commutative group is
 `MonoidHom.mul_mapAlgHom_charIdempotent`. -/
 theorem mul_charIdempotent (χ : H →* Oˣ) (x : MonoidAlgebra O H) :
     x * charIdempotent χ = lift O O H ((Units.coeHom O).comp χ) x • charIdempotent χ := by
