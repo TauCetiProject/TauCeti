@@ -51,6 +51,15 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 namespace LinearPMap.IsFormalAdjoint
 
+/-- For a symmetric `A` and a real `c`, the shift `A - c` is symmetric: this is
+`LinearPMap.IsFormalAdjoint.inner_smul_sub_eq` with the shift written as `A x - c • x`. -/
+private lemma inner_sub_ofReal_smul_eq {A : E →ₗ.[ℂ] E} (hA : A.IsFormalAdjoint A) (c : ℝ)
+    (x y : A.domain) :
+    ⟪A x - (c : ℂ) • (x : E), y⟫_ℂ = ⟪(x : E), A y - (c : ℂ) • (y : E)⟫_ℂ := by
+  have h := hA.inner_smul_sub_eq (c : ℂ) x y
+  rwa [Complex.conj_ofReal, ← neg_sub, inner_neg_left, ← neg_sub (A y), inner_neg_right,
+    neg_inj] at h
+
 private lemma map_sub_smul_mem (T : E →ₗ.[ℂ] E) (c : ℝ) {x y : E}
     (hx : x ∈ T.domain) (hy : y ∈ T.domain) (hxy : x - (c : ℂ) • y ∈ T.domain) :
     T ⟨x - (c : ℂ) • y, hxy⟩ = T ⟨x, hx⟩ - (c : ℂ) • T ⟨y, hy⟩ := by
@@ -69,14 +78,10 @@ private lemma two_mul_im_inner_sub_eq_norm_commutator {A B : E →ₗ.[ℂ] E}
   set v := B ⟨ψ, hψB⟩ - (b : ℂ) • ψ
   have hvA : v ∈ A.domain := A.domain.sub_mem hAB (A.domain.smul_mem _ hψA)
   have huB : u ∈ B.domain := B.domain.sub_mem hBA (B.domain.smul_mem _ hψB)
-  have hu : ⟪u, v⟫_ℂ = ⟪ψ, A ⟨v, hvA⟩ - (a : ℂ) • v⟫_ℂ := by
-    have h := hA.inner_smul_sub_eq (a : ℂ) ⟨ψ, hψA⟩ ⟨v, hvA⟩
-    rwa [Complex.conj_ofReal, ← neg_sub, inner_neg_left, ← neg_sub (A ⟨v, hvA⟩),
-      inner_neg_right, neg_inj] at h
-  have hv : ⟪v, u⟫_ℂ = ⟪ψ, B ⟨u, huB⟩ - (b : ℂ) • u⟫_ℂ := by
-    have h := hB.inner_smul_sub_eq (b : ℂ) ⟨ψ, hψB⟩ ⟨u, huB⟩
-    rwa [Complex.conj_ofReal, ← neg_sub, inner_neg_left, ← neg_sub (B ⟨u, huB⟩),
-      inner_neg_right, neg_inj] at h
+  have hu : ⟪u, v⟫_ℂ = ⟪ψ, A ⟨v, hvA⟩ - (a : ℂ) • v⟫_ℂ :=
+    hA.inner_sub_ofReal_smul_eq a ⟨ψ, hψA⟩ ⟨v, hvA⟩
+  have hv : ⟪v, u⟫_ℂ = ⟪ψ, B ⟨u, huB⟩ - (b : ℂ) • u⟫_ℂ :=
+    hB.inner_sub_ofReal_smul_eq b ⟨ψ, hψB⟩ ⟨u, huB⟩
   have hAv : A ⟨v, hvA⟩ = A ⟨B ⟨ψ, hψB⟩, hAB⟩ - (b : ℂ) • A ⟨ψ, hψA⟩ :=
     map_sub_smul_mem A b hAB hψA hvA
   have hBu : B ⟨u, huB⟩ = B ⟨A ⟨ψ, hψA⟩, hBA⟩ - (a : ℂ) • B ⟨ψ, hψB⟩ :=
@@ -105,7 +110,7 @@ public theorem commutator_uncertainty {A B : E →ₗ.[ℂ] E}
     (1 / 2 : ℝ) * ‖⟪ψ, A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩⟫_ℂ‖ ≤
       ‖A ⟨ψ, hψA⟩ - (a : ℂ) • ψ‖ * ‖B ⟨ψ, hψB⟩ - (b : ℂ) • ψ‖ := by
   rw [← two_mul_im_inner_sub_eq_norm_commutator hA hB a b hψA hψB hAB hBA]
-  linarith [TauCeti.abs_im_inner_le_norm_mul (A ⟨ψ, hψA⟩ - (a : ℂ) • ψ)
+  linarith [TauCeti.abs_im_inner_le_norm (A ⟨ψ, hψA⟩ - (a : ℂ) • ψ)
     (B ⟨ψ, hψB⟩ - (b : ℂ) • ψ)]
 
 /-- **Homogeneous canonical commutator bound**: if `P, Q` are formally self-adjoint with

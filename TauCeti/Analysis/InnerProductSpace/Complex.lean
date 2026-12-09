@@ -70,7 +70,7 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.apply_apply_eq_neg_of_isometry`: such an endomorphism squares to `-1`.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
-* `TauCeti.abs_im_inner_le_norm_mul` and `TauCeti.abs_im_inner_eq_norm_mul_iff`: imaginary-part
+* `TauCeti.abs_im_inner_le_norm` and `TauCeti.abs_im_inner_eq_norm_iff`: imaginary-part
   Cauchy–Schwarz inequality `|Im ⟪u, v⟫_ℂ| ≤ ‖u‖ * ‖v‖` and its imaginary-proportionality equality
   criterion.
 -/
@@ -319,13 +319,13 @@ open Complex InnerProductSpace
 
 /-- The imaginary part of a complex inner product is bounded by the product of the norms:
 `|im ⟪u, v⟫_ℂ| ≤ ‖u‖ * ‖v‖`. -/
-theorem abs_im_inner_le_norm_mul {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+theorem abs_im_inner_le_norm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     (u v : E) : |(⟪u, v⟫_ℂ).im| ≤ ‖u‖ * ‖v‖ :=
   (Complex.abs_im_le_norm ⟪u, v⟫_ℂ).trans (norm_inner_le_norm u v)
 
-/-- Equality in `abs_im_inner_le_norm_mul` holds iff `v = 0` or `u = (I * μ) • v` for some
+/-- Equality in `abs_im_inner_le_norm` holds iff `v = 0` or `u = (I * μ) • v` for some
 `μ : ℝ`. -/
-theorem abs_im_inner_eq_norm_mul_iff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+theorem abs_im_inner_eq_norm_iff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     (u v : E) :
     |(⟪u, v⟫_ℂ).im| = ‖u‖ * ‖v‖ ↔ v = 0 ∨ ∃ μ : ℝ, u = (Complex.I * (μ : ℂ)) • v := by
   constructor
