@@ -39,6 +39,8 @@ that `[n]` is an isogeny must assume `n ≠ 0` for positive-dimensional abelian 
 * `AbelianVariety.mulBy_eq_id_of_dim_eq_zero`: in dimension zero every `[n]` is the identity.
 * `AbelianVariety.mulBy_eq_one_iff_dim_eq_zero`: for `(n : K) ≠ 0`, multiplication by `n` is zero
   exactly on abelian varieties of dimension zero.
+* `AbelianVariety.not_isIsogeny_one`: the zero homomorphism into an abelian variety of nonzero
+  dimension is not an isogeny.
 * `AbelianVariety.isIsogeny_mulBy_zero_iff`: `[0]` is an isogeny if and only if `A` has dimension
   zero.
 
@@ -128,15 +130,21 @@ theorem mulBy_eq_one_iff_dim_eq_zero {n : ℤ} (hn : (n : K) ≠ 0) : mulBy A n 
     exact (smul_eq_zero.mp hnv).resolve_left hn
   rw [← finrank_tangentSpace_eq_dim, Module.finrank_zero_of_subsingleton, Nat.cast_zero]
 
+/-- The zero homomorphism, written `1`, into an abelian variety of nonzero dimension is not an
+isogeny. -/
+theorem not_isIsogeny_one {B : AbelianVariety K} (hB : B.dim ≠ 0) : ¬ IsIsogeny (1 : A ⟶ B) := by
+  intro hf
+  have := hf.surjective
+  rw [Hom.toSchemeHom_one] at this
+  exact hB ((surjective_zeroSection_iff B).mp (Surjective.of_comp A.toOver.hom B.zeroSection))
+
 variable (A)
 
 /-- Multiplication by `0` is an isogeny if and only if the abelian variety has dimension zero. In
 particular `[0]` is not an isogeny of a positive-dimensional abelian variety. -/
-theorem isIsogeny_mulBy_zero_iff : IsIsogeny (mulBy A 0) ↔ A.dim = 0 := by
-  refine ⟨fun hf ↦ ?_, fun h ↦ mulBy_eq_id_of_dim_eq_zero h 0 ▸ isIsogeny_id A⟩
-  have := hf.surjective
-  rw [mulBy_zero, Hom.toSchemeHom_one] at this
-  exact (surjective_zeroSection_iff A).mp (Surjective.of_comp A.toOver.hom A.zeroSection)
+theorem isIsogeny_mulBy_zero_iff : IsIsogeny (mulBy A 0) ↔ A.dim = 0 :=
+  ⟨fun hf ↦ not_not.mp fun h ↦ not_isIsogeny_one h (mulBy_zero A ▸ hf),
+    fun h ↦ mulBy_eq_id_of_dim_eq_zero h 0 ▸ isIsogeny_id A⟩
 
 end AbelianVariety
 
