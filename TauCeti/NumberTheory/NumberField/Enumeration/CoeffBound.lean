@@ -61,7 +61,7 @@ theorem Monic.norm_coeff_le_choose_mul_complexT2_rpow {P : ℂ[X]} (hP : P.Monic
   -- Vieta's formula and the triangle inequality
   have h1 : ‖P.coeff (n - k)‖ ≤ a.esymm k := by
     rw [coeff_eq_esymm_roots_of_card hroots (by omega), hP.leadingCoeff, hn, Nat.sub_sub_self hk]
-    simpa using P.roots.norm_esymm_le_esymm_map_norm k
+    simpa [ha] using P.roots.norm_esymm_le_esymm_map_norm k
   -- Maclaurin's bound
   have h2 := a.esymm_div_choose_le_sum_div_card_pow_of_nonneg ha0 k
   rw [hacard, div_le_iff₀ (Nat.cast_pos.mpr (Nat.choose_pos hk))] at h2
