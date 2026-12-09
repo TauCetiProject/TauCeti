@@ -12,10 +12,10 @@ public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Centers
 # The full gap of the theta-lift grid parameters
 
 Parameters of both theta-lift grid center systems satisfy `HasGap (2 * g)` for any subset of
-inserted blocks. This full gap, stronger than the gap supplied by separation alone, is used to
-construct discrete-series cusp types for the spaces of forms, including the target forms on the
-base node. The proof compares oppositely signed entries to an omitted center, shifting its
-threshold by one on the enlarged grid to match the shift of the doubled stem.
+inserted blocks. This full gap, stronger than the gap supplied by separation alone, gives the
+parameter gap needed to construct discrete-series cusp kernels of order `g`. The proof compares
+oppositely signed entries to an omitted center, shifting its threshold by one on the enlarged
+grid to match the shift of the doubled stem.
 
 The full-gap statement is `New.Data.hasGap_gridParam` in `New/UpperBound/Objects/Parameters.lean`
 of [lsernau/grh-lean][short-proof].
