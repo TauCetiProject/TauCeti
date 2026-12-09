@@ -50,6 +50,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `integral_comp_mul_eq_of_forall_setIntegral_preimage_eq`: the regression identity
   `E[f(X) Y] = E[f(X) g(X)]` when `g(X)` is a version of `E[Y | X]`, given by its set integrals
   over the events `{X ∈ A}`.
+- `condExp_sub_condExp`: the residual `f - μ[f | m]` has conditional expectation `0`.
 - `integral_mul_sub_condExp`: the residual `g - μ[g | m]` of an integrable `g` is orthogonal to
   every a.e. `m`-measurable `f`, `∫ f * (g - μ[g | m]) = 0`.
 - `integral_condExp_smul` and `integral_condExpL1CLM_smul`: integrating against an
@@ -405,6 +406,22 @@ theorem integral_comp_mul_eq_of_forall_setIntegral_preimage_eq {Ω α : Type*}
   rintro _ ⟨A, hA, rfl⟩
   exact (hreg A hA).symm
 
+/-- **The conditional-expectation residual has conditional expectation zero.** For every
+`f`, `μ[f - μ[f | m] | m] = 0` almost everywhere. -/
+theorem condExp_sub_condExp {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {mΩ : MeasurableSpace Ω} {μ : Measure Ω} (m : MeasurableSpace Ω)
+    (f : Ω → E) : μ[f - μ[f | m] | m] =ᵐ[μ] 0 := by
+  by_cases hf : Integrable f μ
+  swap
+  · simp [condExp_of_not_integrable hf]
+  refine (condExp_sub hf integrable_condExp m).trans ?_
+  by_cases hm : m ≤ mΩ
+  swap
+  · simp [condExp_of_not_le hm]
+  by_cases hσ : SigmaFinite (μ.trim hm)
+  · rw [condExp_of_stronglyMeasurable hm stronglyMeasurable_condExp integrable_condExp, sub_self]
+  · simp [condExp_of_not_sigmaFinite hm hσ]
+
 /-- **Orthogonality of the conditional-expectation residual.** If `f` is a.e. `m`-measurable and
 `g` is integrable, then the residual `g - μ[g | m]` is orthogonal to `f`:
 `∫ f * (g - μ[g | m]) = 0`. No integrability of the product is assumed: without it the integral
@@ -416,14 +433,10 @@ theorem integral_mul_sub_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : M
   by_cases hfg : Integrable (fun ω ↦ f ω * (g ω - μ[g | m] ω)) μ
   swap
   · exact integral_undef hfg
-  -- The residual has conditional expectation `0`.
-  have hres : μ[g - μ[g | m] | m] =ᵐ[μ] 0 := by
-    refine (condExp_sub hg integrable_condExp m).trans ?_
-    rw [condExp_of_stronglyMeasurable hm stronglyMeasurable_condExp integrable_condExp, sub_self]
   have hpull : μ[f * (g - μ[g | m]) | m] =ᵐ[μ] f * μ[g - μ[g | m] | m] :=
     condExp_mul_of_aestronglyMeasurable_left hf hfg (hg.sub integrable_condExp)
   have hzero : μ[f * (g - μ[g | m]) | m] =ᵐ[μ] 0 := by
-    filter_upwards [hpull, hres] with ω h1 h2
+    filter_upwards [hpull, condExp_sub_condExp (μ := μ) m g] with ω h1 h2
     simp [h1, h2]
   calc ∫ ω, f ω * (g ω - μ[g | m] ω) ∂μ = ∫ ω, μ[f * (g - μ[g | m]) | m] ω ∂μ :=
         (integral_condExp hm).symm
