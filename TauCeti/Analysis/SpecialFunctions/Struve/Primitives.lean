@@ -37,8 +37,6 @@ recurrence in the order. The derivative formulas use the slit plane except for t
   `(z^{−ν} 𝐇_ν)′ = 2^{−ν}/(√π Γ(ν + 3/2)) − z^{−ν} 𝐇_{ν+1}` and
   `(z^{−ν} 𝐋_ν)′ = 2^{−ν}/(√π Γ(ν + 3/2)) + z^{−ν} 𝐋_{ν+1}` (DLMF 11.7.2, 11.7.4, which are the
   primitives of `z^{−ν} 𝐇_{ν+1}` and `z^{−ν} 𝐋_{ν+1}`).
-* `Complex.cpow_neg_mul_struveH`, `Complex.cpow_neg_mul_struveL`: entire expressions for the
-  products `z^{−ν} 𝐇_ν(z)` and `z^{−ν} 𝐋_ν(z)`, including at zero.
 * `Complex.hasDerivAt_struveHPrimitive`: the derivative is `z^ν 𝐇_ν(z)` on the slit plane for
   `Re ν > −1`; `Complex.struveHPrimitive_zero` gives the normalization at the origin.
 * `Complex.struveHPrimitive_add_one`: the recurrence
@@ -102,24 +100,6 @@ theorem hasDerivAt_cpow_mul_struveL (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) 
   rw [cpow_sub _ _ hz0, cpow_one]
   field_simp
   ring
-
-/-- The branch powers in `z^{−ν} 𝐇_ν(z)` cancel, including at zero, giving an entire function. -/
-theorem cpow_neg_mul_struveH (ν z : ℂ) :
-    z ^ (-ν) * struveH ν z = z / 2 ^ (ν + 1) *
-      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) := by
-  have hp : z ^ (-ν) * (z / 2) ^ (ν + 1) = z / 2 ^ (ν + 1) := by
-    simpa only [ofReal_ofNat, cpow_one] using
-      cpow_neg_mul_div_ofReal_cpow_add ν 1 z zero_le_two (Or.inr one_ne_zero)
-  rw [struveH_def, ← mul_assoc, hp]
-
-/-- The branch powers in `z^{−ν} 𝐋_ν(z)` cancel, including at zero, giving an entire function. -/
-theorem cpow_neg_mul_struveL (ν z : ℂ) :
-    z ^ (-ν) * struveL ν z = z / 2 ^ (ν + 1) *
-      regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2) := by
-  have hp : z ^ (-ν) * (z / 2) ^ (ν + 1) = z / 2 ^ (ν + 1) := by
-    simpa only [ofReal_ofNat, cpow_one] using
-      cpow_neg_mul_div_ofReal_cpow_add ν 1 z zero_le_two (Or.inr one_ne_zero)
-  rw [struveL_def, ← mul_assoc, hp]
 
 /-- **DLMF 11.7.2**: the derivative of `z^{−ν} 𝐇_ν(z)` is
 `2^{−ν}/(√π Γ(ν + 3/2)) - z^{−ν} 𝐇_{ν+1}(z)`, including on the cut and at zero. -/
