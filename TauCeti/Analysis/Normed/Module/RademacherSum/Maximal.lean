@@ -138,7 +138,7 @@ theorem norm_le_rademacherMaximalNorm (x : ι → E) (i : ι) :
   have hx : (fun j ↦ (Pi.single i (1 : 𝕜) : ι → 𝕜) j • x j) = Pi.single i (x i) := by
     ext j
     rcases eq_or_ne j i with rfl | hj <;> simp [*]
-  rwa [hx, ← rademacherMoment_two, rademacherMoment_single two_ne_zero] at h
+  rwa [hx, rademacherSecondMoment_single] at h
 
 /-- The maximum of the norms of the members is at most the Rademacher maximal norm. -/
 theorem iSup_norm_le_rademacherMaximalNorm (x : ι → E) :
@@ -234,7 +234,7 @@ theorem rademacherMaximalNorm_comp_le {e : κ → ι} (he : Function.Injective e
       simp [b, he.extend_apply]
     · simp [b, Function.extend_apply' _ _ _ hi]
   have h := rademacherSecondMoment_smul_le_rademacherMaximalNorm x hb
-  rwa [hbx, ← rademacherMoment_two, rademacherMoment_extend_zero he, rademacherMoment_two] at h
+  rwa [hbx, rademacherSecondMoment_extend_zero he] at h
 
 /-- Reindexing a family along an equivalence preserves its Rademacher maximal norm. -/
 theorem rademacherMaximalNorm_comp_equiv (e : κ ≃ ι) (x : ι → E) :

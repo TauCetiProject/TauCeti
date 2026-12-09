@@ -10,8 +10,9 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasur
 /-!
 # Strong measurability into finite products
 
-A function into a finite product of topological additive monoids is (a.e.) strongly measurable as
-soon as each of its coordinates is. This is the strong-measurability analogue of
+A function into a finite product of topological spaces is (a.e.) strongly measurable as soon as
+each of its coordinates is: the coordinatewise approximating simple functions assemble into simple
+functions with values in the product. This is the strong-measurability analogue of
 `measurable_pi_lambda`, and needs no second countability of the factors.
 
 ## Main results
@@ -26,27 +27,28 @@ public section
 namespace MeasureTheory
 
 variable {α ι : Type*} [Finite ι] {E : ι → Type*} [∀ i, TopologicalSpace (E i)]
-  [∀ i, AddCommMonoid (E i)] [∀ i, ContinuousAdd (E i)]
 
-/-- A function into a finite product of topological additive monoids is strongly measurable when
-each of its coordinates is. -/
+/-- A function into a finite product of topological spaces is strongly measurable when each of its
+coordinates is. -/
 theorem stronglyMeasurable_pi_lambda {m : MeasurableSpace α} (f : α → ∀ i, E i)
     (hf : ∀ i, StronglyMeasurable fun a ↦ f a i) : StronglyMeasurable f := by
-  have := Fintype.ofFinite ι
-  classical
-  simpa only [Finset.univ_sum_single] using Finset.stronglyMeasurable_fun_sum
-    (f := fun i a ↦ Pi.single i (f a i)) Finset.univ fun i _ ↦
-      (continuous_single i).comp_stronglyMeasurable (hf i)
+  refine ⟨fun n ↦ ⟨fun a i ↦ (hf i).approx n a, fun x ↦ ?_, ?_⟩,
+    fun a ↦ tendsto_pi_nhds.2 fun i ↦ (hf i).tendsto_approx a⟩
+  · have hx : (fun a i ↦ (hf i).approx n a) ⁻¹' {x} = ⋂ i, (hf i).approx n ⁻¹' {x i} := by
+      ext a
+      simp [funext_iff]
+    rw [hx]
+    exact .iInter fun i ↦ SimpleFunc.measurableSet_fiber _ _
+  · refine (Set.Finite.pi fun i ↦ ((hf i).approx n).finite_range).subset ?_
+    rintro _ ⟨a, rfl⟩
+    simp
 
-/-- A function into a finite product of topological additive monoids is a.e. strongly measurable
-when each of its coordinates is. -/
-theorem aestronglyMeasurable_pi_lambda {m : MeasurableSpace α} {μ : Measure α}
+/-- A function into a finite product of topological spaces is a.e. strongly measurable when each
+of its coordinates is. -/
+theorem aestronglyMeasurable_pi_lambda {_ : MeasurableSpace α} {μ : Measure α}
     (f : α → ∀ i, E i) (hf : ∀ i, AEStronglyMeasurable (fun a ↦ f a i) μ) :
-    AEStronglyMeasurable f μ := by
-  have := Fintype.ofFinite ι
-  classical
-  simpa only [Finset.univ_sum_single] using Finset.aestronglyMeasurable_fun_sum
-    (f := fun i a ↦ Pi.single i (f a i)) Finset.univ fun i _ ↦
-      (continuous_single i).comp_aestronglyMeasurable (hf i)
+    AEStronglyMeasurable f μ :=
+  ⟨fun a i ↦ (hf i).mk _ a, stronglyMeasurable_pi_lambda _ fun i ↦ (hf i).stronglyMeasurable_mk,
+    (ae_all_iff.2 fun i ↦ (hf i).ae_eq_mk).mono fun _ ha ↦ funext ha⟩
 
 end MeasureTheory

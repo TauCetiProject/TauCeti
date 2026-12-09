@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Maximal
 public import TauCeti.Probability.Martingale.MaximalInequality.Lp
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.PartialSups
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 
 /-!
@@ -29,17 +30,17 @@ the terminal value of a martingale, for `1 < p < ∞`.
 ## Main declarations
 
 * `TauCeti.rademacherMaximalFunction`: the Rademacher maximal function `R_N f`.
-* `TauCeti.rademacherMaximalFunction_mono`: `R_N f` increases with the horizon `N`.
+* `TauCeti.rademacherMaximalFunction_monotone`: `R_N f` increases with the horizon `N`.
 * `TauCeti.partialSups_norm_le_rademacherMaximalFunction` and
   `TauCeti.eLpNorm_partialSups_norm_le_eLpNorm_rademacherMaximalFunction`: domination of the
   running maximum.
 * `TauCeti.rademacherMaximalFunction_eq_partialSups_norm`: in an inner product space `R_N f` is
   the running maximum.
-* `MeasureTheory.StronglyMeasurable.rademacherMaximalFunction`,
-  `MeasureTheory.AEStronglyMeasurable.rademacherMaximalFunction` and
+* `TauCeti.stronglyMeasurable_rademacherMaximalFunction`,
+  `TauCeti.aestronglyMeasurable_rademacherMaximalFunction` and
   `MeasureTheory.StronglyAdapted.rademacherMaximalFunction`: measurability.
-* `MeasureTheory.MemLp.rademacherMaximalFunction`: the Rademacher maximal function of a path in
-  `Lᵖ` is in `Lᵖ`.
+* `TauCeti.memLp_rademacherMaximalFunction`: the Rademacher maximal function of a path in `Lᵖ` is
+  in `Lᵖ`.
 * `MeasureTheory.Martingale.eLpNorm_rademacherMaximalFunction_le`: Doob's inequality for the
   Rademacher maximal function of a martingale with values in an inner product space.
 
@@ -88,7 +89,7 @@ theorem norm_le_rademacherMaximalFunction (f : ℕ → Ω → E) {j N : ℕ} (hj
   norm_le_rademacherMaximalNorm (fun i : Fin (N + 1) ↦ f i ω) ⟨j, Nat.lt_succ_of_le hj⟩
 
 /-- The Rademacher maximal function increases with the horizon. -/
-theorem rademacherMaximalFunction_mono (f : ℕ → Ω → E) (ω : Ω) :
+theorem rademacherMaximalFunction_monotone (f : ℕ → Ω → E) (ω : Ω) :
     Monotone fun N ↦ rademacherMaximalFunction 𝕜 f N ω := fun _ _ hMN ↦
   rademacherMaximalNorm_comp_le (Fin.castLE_injective (Nat.succ_le_succ hMN))
     (fun j : Fin (_ + 1) ↦ f j ω)
@@ -104,11 +105,8 @@ theorem eLpNorm_partialSups_norm_le_eLpNorm_rademacherMaximalFunction [Measurabl
     (p : ℝ≥0∞) :
     eLpNorm (partialSups (fun j ω ↦ ‖f j ω‖) N) p μ ≤
       eLpNorm (rademacherMaximalFunction 𝕜 f N) p μ := by
-  have hsup : AEStronglyMeasurable (partialSups (fun j ω ↦ ‖f j ω‖) N) μ := by
-    rw [partialSups_apply]
-    exact Finset.sup'_induction (p := fun g ↦ AEStronglyMeasurable g μ) _ _
-      (fun _ h₁ _ h₂ ↦ h₁.sup h₂) fun j hj ↦ (hf j (Finset.mem_Iic.1 hj)).norm
-  refine eLpNorm_mono_real hsup fun ω ↦ ?_
+  refine eLpNorm_mono_real (aestronglyMeasurable_partialSups fun j hj ↦ (hf j hj).norm)
+    fun ω ↦ ?_
   have h0 : 0 ≤ partialSups (fun j ω ↦ ‖f j ω‖) N ω :=
     (norm_nonneg _).trans (le_partialSups_of_le (fun j ω ↦ ‖f j ω‖) (Nat.zero_le N) ω)
   rw [Real.norm_of_nonneg h0]
@@ -127,6 +125,46 @@ theorem rademacherMaximalFunction_eq_partialSups_norm {𝕜 H : Type*} [RCLike �
     le_partialSups_of_le (fun j ω ↦ ‖f j ω‖) (Nat.le_of_lt_succ j.isLt) ω
   exact Real.iSup_le hle ((norm_nonneg _).trans (hle 0))
 
+section Measurability
+
+variable {m : MeasurableSpace Ω} {μ : Measure Ω}
+
+section SeminormedAddCommGroup
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {f : ℕ → Ω → E} {N : ℕ}
+
+/-- The Rademacher maximal function of strongly measurable functions is strongly measurable. -/
+theorem stronglyMeasurable_rademacherMaximalFunction
+    (hf : ∀ j ≤ N, StronglyMeasurable (f j)) :
+    StronglyMeasurable (rademacherMaximalFunction 𝕜 f N) :=
+  (continuous_rademacherMaximalNorm 𝕜).comp_stronglyMeasurable <|
+    stronglyMeasurable_pi_lambda _ fun j ↦ hf j (Nat.le_of_lt_succ j.isLt)
+
+/-- The Rademacher maximal function of a.e. strongly measurable functions is a.e. strongly
+measurable. -/
+theorem aestronglyMeasurable_rademacherMaximalFunction
+    (hf : ∀ j ≤ N, AEStronglyMeasurable (f j) μ) :
+    AEStronglyMeasurable (rademacherMaximalFunction 𝕜 f N) μ :=
+  (continuous_rademacherMaximalNorm 𝕜).comp_aestronglyMeasurable <|
+    aestronglyMeasurable_pi_lambda _ fun j ↦ hf j (Nat.le_of_lt_succ j.isLt)
+
+end SeminormedAddCommGroup
+
+/-- The Rademacher maximal function of a path in `Lᵖ` is in `Lᵖ`. -/
+theorem memLp_rademacherMaximalFunction {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {f : ℕ → Ω → E} {N : ℕ} {p : ℝ≥0∞} (hf : ∀ j ≤ N, MemLp (f j) p μ) :
+    MemLp (rademacherMaximalFunction 𝕜 f N) p μ := by
+  have hsum : MemLp (fun ω ↦ ∑ j : Fin (N + 1), ‖f j ω‖) p μ :=
+    memLp_finsetSum _ fun j _ ↦ (hf j (Nat.le_of_lt_succ j.isLt)).norm
+  refine hsum.of_le (aestronglyMeasurable_rademacherMaximalFunction fun j hj ↦
+    (hf j hj).aestronglyMeasurable) (Filter.Eventually.of_forall fun ω ↦ ?_)
+  rw [Real.norm_of_nonneg (rademacherMaximalFunction_nonneg f N ω),
+    Real.norm_of_nonneg (Finset.sum_nonneg fun j _ ↦ norm_nonneg _)]
+  exact rademacherMaximalNorm_le_sum_norm _
+
+end Measurability
+
 end TauCeti
 
 namespace MeasureTheory
@@ -135,52 +173,11 @@ open TauCeti
 
 variable {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
 
-section SeminormedAddCommGroup
-
-variable {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {f : ℕ → Ω → E} {N : ℕ}
-
-/-- The Rademacher maximal function of strongly measurable functions is strongly measurable. -/
-theorem StronglyMeasurable.rademacherMaximalFunction
-    (hf : ∀ j ≤ N, StronglyMeasurable (f j)) :
-    StronglyMeasurable (TauCeti.rademacherMaximalFunction 𝕜 f N) :=
-  (continuous_rademacherMaximalNorm 𝕜).comp_stronglyMeasurable <|
-    stronglyMeasurable_pi_lambda _ fun j ↦ hf j (Nat.le_of_lt_succ j.isLt)
-
-/-- The Rademacher maximal function of a.e. strongly measurable functions is a.e. strongly
-measurable. -/
-theorem AEStronglyMeasurable.rademacherMaximalFunction
-    (hf : ∀ j ≤ N, AEStronglyMeasurable (f j) μ) :
-    AEStronglyMeasurable (TauCeti.rademacherMaximalFunction 𝕜 f N) μ :=
-  (continuous_rademacherMaximalNorm 𝕜).comp_aestronglyMeasurable <|
-    aestronglyMeasurable_pi_lambda _ fun j ↦ hf j (Nat.le_of_lt_succ j.isLt)
-
 /-- The Rademacher maximal function of a strongly adapted sequence is strongly adapted. -/
-theorem StronglyAdapted.rademacherMaximalFunction
-    {ℱ : Filtration ℕ m} (hf : StronglyAdapted ℱ f) :
-    StronglyAdapted ℱ (TauCeti.rademacherMaximalFunction 𝕜 f) := fun _ ↦
-  StronglyMeasurable.rademacherMaximalFunction fun j hj ↦ (hf j).mono (ℱ.mono hj)
-
-end SeminormedAddCommGroup
-
-section NormedAddCommGroup
-
-variable {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {f : ℕ → Ω → E} {N : ℕ}
-
-/-- The Rademacher maximal function of a path in `Lᵖ` is in `Lᵖ`. -/
-theorem MemLp.rademacherMaximalFunction {p : ℝ≥0∞}
-    (hf : ∀ j ≤ N, MemLp (f j) p μ) :
-    MemLp (TauCeti.rademacherMaximalFunction 𝕜 f N) p μ := by
-  have hsum : MemLp (fun ω ↦ ∑ j : Fin (N + 1), ‖f j ω‖) p μ :=
-    memLp_finsetSum _ fun j _ ↦ (hf j (Nat.le_of_lt_succ j.isLt)).norm
-  refine hsum.of_le (AEStronglyMeasurable.rademacherMaximalFunction fun j hj ↦
-    (hf j hj).aestronglyMeasurable) (Filter.Eventually.of_forall fun ω ↦ ?_)
-  rw [Real.norm_of_nonneg (rademacherMaximalFunction_nonneg f N ω),
-    Real.norm_of_nonneg (Finset.sum_nonneg fun j _ ↦ norm_nonneg _)]
-  exact rademacherMaximalNorm_le_sum_norm _
-
-end NormedAddCommGroup
+theorem StronglyAdapted.rademacherMaximalFunction {𝕜 E : Type*} [NormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {f : ℕ → Ω → E} {ℱ : Filtration ℕ m}
+    (hf : StronglyAdapted ℱ f) : StronglyAdapted ℱ (TauCeti.rademacherMaximalFunction 𝕜 f) :=
+  fun _ ↦ stronglyMeasurable_rademacherMaximalFunction fun j hj ↦ (hf j).mono (ℱ.mono hj)
 
 /-- **Doob's inequality for the Rademacher maximal function in an inner product space.** For a
 martingale with values in an inner product space on a finite measure space and `1 < p < ∞`, the
