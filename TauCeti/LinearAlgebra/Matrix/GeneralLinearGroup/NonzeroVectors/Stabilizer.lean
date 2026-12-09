@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 
 If simultaneous reduction can carry a specified tuple of nonzero vectors to every such tuple,
 the index of its stabilizer is the product of the nonzero-vector counts at the individual places.
-For finite residue fields the index gives the ratio of the Haar volumes of a compact group and
+For finite residue fields the index is used to compare the Haar volumes of a compact group and
 its open subgroup cut out by the point stabilizer conditions at split places.
 
 ## Provenance
@@ -68,7 +68,8 @@ theorem index_comap_pi_stabilizer_generalLinearGroup
 
 /-- Over finite semirings, for a tuple of nonzero vectors whose orbit under `ρ` contains all such
 tuples, the simultaneous point stabilizer index is at least the product of the residue sizes
-raised to the prescribed exponents, provided each exponent is strictly below its matrix rank. -/
+raised to the prescribed exponents, provided each exponent is strictly below the dimension
+`Nat.card (n i)`. -/
 theorem prod_pow_le_index_comap_pi_stabilizer_generalLinearGroup [∀ i, Finite (R i)]
     (ρ : G →* (∀ i, GL (n i) (R i))) {v : ∀ i, n i → R i} (hv : ∀ i, v i ≠ 0)
     (horbit : ∀ w : (∀ i, n i → R i), (∀ i, w i ≠ 0) → ∃ g : G, ∀ i, ρ g i • v i = w i)
@@ -83,14 +84,14 @@ theorem prod_pow_le_index_comap_pi_stabilizer_generalLinearGroup [∀ i, Finite 
 
 section DivisionRing
 
-variable {G ι : Type*} [Group G] [Fintype ι] {n D : ι → Type*}
-  [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)] [∀ i, DivisionRing (D i)]
+variable {D : ι → Type*} [∀ i, DivisionRing (D i)]
 
 omit [Fintype ι] in
 /-- Over division rings, a surjective `ρ` carries any tuple of nonzero vectors to any other,
 since `GL (n i) (D i)` acts transitively on the nonzero vectors in each coordinate. -/
-theorem exists_forall_smul_eq_of_surjective {ρ : G →* (∀ i, GL (n i) (D i))}
-    (hρ : Function.Surjective ρ) {v w : ∀ i, n i → D i} (hv : ∀ i, v i ≠ 0) (hw : ∀ i, w i ≠ 0) :
+theorem exists_forall_generalLinearGroup_smul_eq_of_surjective
+    (ρ : G →* (∀ i, GL (n i) (D i))) (hρ : Function.Surjective ρ) {v w : ∀ i, n i → D i}
+    (hv : ∀ i, v i ≠ 0) (hw : ∀ i, w i ≠ 0) :
     ∃ g : G, ∀ i, ρ g i • v i = w i := by
   choose h hh using fun i ↦ TauCeti.exists_smul_eq_of_ne_zero (hv i) (hw i)
   obtain ⟨g, hg⟩ := hρ h
@@ -99,23 +100,23 @@ theorem exists_forall_smul_eq_of_surjective {ρ : G →* (∀ i, GL (n i) (D i))
 /-- Over division rings, the simultaneous point stabilizer of a tuple of nonzero vectors under a
 surjective `ρ` has index the product of the nonzero-vector counts. -/
 theorem index_comap_pi_stabilizer_generalLinearGroup_of_surjective
-    {ρ : G →* (∀ i, GL (n i) (D i))} (hρ : Function.Surjective ρ) {v : ∀ i, n i → D i}
+    (ρ : G →* (∀ i, GL (n i) (D i))) (hρ : Function.Surjective ρ) {v : ∀ i, n i → D i}
     (hv : ∀ i, v i ≠ 0) :
     ((Subgroup.pi Set.univ fun i ↦ stabilizer (GL (n i) (D i)) (v i)).comap ρ).index =
       ∏ i, (Nat.card (D i) ^ Nat.card (n i) - 1) :=
   ρ.index_comap_pi_stabilizer_generalLinearGroup hv fun _ hw ↦
-    exists_forall_smul_eq_of_surjective hρ hv hw
+    ρ.exists_forall_generalLinearGroup_smul_eq_of_surjective hρ hv hw
 
 /-- Over finite division rings, the simultaneous point stabilizer index of a tuple of nonzero
 vectors under a surjective `ρ` is at least `∏ i, Nat.card (D i) ^ e i` when each exponent is
-strictly below its matrix rank. -/
+strictly below the dimension `Nat.card (n i)`. -/
 theorem prod_pow_le_index_comap_pi_stabilizer_generalLinearGroup_of_surjective
-    [∀ i, Finite (D i)] {ρ : G →* (∀ i, GL (n i) (D i))} (hρ : Function.Surjective ρ)
+    [∀ i, Finite (D i)] (ρ : G →* (∀ i, GL (n i) (D i))) (hρ : Function.Surjective ρ)
     {v : ∀ i, n i → D i} (hv : ∀ i, v i ≠ 0) {e : ι → ℕ} (he : ∀ i, e i < Nat.card (n i)) :
     (∏ i, Nat.card (D i) ^ e i) ≤
       ((Subgroup.pi Set.univ fun i ↦ stabilizer (GL (n i) (D i)) (v i)).comap ρ).index :=
   ρ.prod_pow_le_index_comap_pi_stabilizer_generalLinearGroup hv
-    (fun _ hw ↦ exists_forall_smul_eq_of_surjective hρ hv hw) he
+    (fun _ hw ↦ ρ.exists_forall_generalLinearGroup_smul_eq_of_surjective hρ hv hw) he
 
 end DivisionRing
 
