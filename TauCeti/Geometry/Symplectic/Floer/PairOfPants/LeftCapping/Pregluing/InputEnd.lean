@@ -596,16 +596,6 @@ private theorem tendstoUniformlyOn_preglueEnd_one_ends (ω : SymplecticForm V)
       (fun ζ hζ ↦ preglueEnd_one_eventuallyEq_add hc₀ hc₁ hR
         (by rwa [fst_positiveEndCoord_positiveEndChart])) hδ_inf
 
-/-- A statement about the punctures other than `0`, the ends `1` and `∞` of the capped surface,
-holds at each of them once it holds at `1` and at `∞`. -/
-private theorem forall_ne_zero_of_one_of_inf {P : ∀ q : Puncture, q ≠ zero → Prop}
-    (h₁ : P one (by decide)) (h_inf : P inf (by decide)) (q : Puncture) (hq : q ≠ zero) :
-    P q hq :=
-  match q with
-  | zero => absurd rfl hq
-  | one => h₁
-  | inf => h_inf
-
 /-- **The coefficient field along the capped input-exchange family pre-glued at its input end is
 essentially bounded.** Let `H_q` be jointly `C²` period-one Hamiltonians, `L > 4` and
 `0 ≤ c ≤ 1`, and let `J` be `C¹` on the capped surface `ℂ ∖ {1}` times `V`, equal beyond the height
@@ -667,8 +657,9 @@ theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueEnd
   -- The limit loops of `w_R` are `y` on the input end and those of `u` on the output end.
   have hends := tendstoUniformlyOn_preglueEnd_one_ends ω hc₀ hc₁ hxp hux_inf hδ_inf hvp hvy hδv hR
   refine ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation hH hHs hL hc₀ hc₁
-    (x := update x one y) (forall_ne_zero_of_one_of_inf (by simpa using hy) (by simpa using hxc))
-    hJe (R₁ := max R₁ (R + 2))
+    (x := update x one y)
+    (Puncture.forall_ne_zero_of_one_of_inf (by simpa using hy) (by simpa using hxc)) hJe
+    (R₁ := max R₁ (R + 2))
     (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
     (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz))) hFw hFw_inf
@@ -749,11 +740,11 @@ theorem isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_
     positiveEndHamiltonian_of_endSign_eq_one H endSign_one
   have hx' : ∀ q, q ≠ zero → ∀ t, HasDerivAt (update x one y q)
       (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (update x one y q t)) t :=
-    forall_ne_zero_of_one_of_inf (by simpa [h1] using hy) (by simpa using hx_inf)
+    Puncture.forall_ne_zero_of_one_of_inf (by simpa [h1] using hy) (by simpa using hx_inf)
   have hnd' : ∀ q (hq : q ≠ zero), IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q hq) 0 1)
       (update x one y q 0) :=
-    forall_ne_zero_of_one_of_inf (by simpa using hndy) (by simpa using hnd_inf)
+    Puncture.forall_ne_zero_of_one_of_inf (by simpa using hndy) (by simpa using hnd_inf)
   have hends := tendstoUniformlyOn_preglueEnd_one_ends ω hc₀ hc₁ hxp hux_inf hδ_inf hvp hvy hδv hR
   refine ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀
     hc₁ hX hx' hnd' hJe

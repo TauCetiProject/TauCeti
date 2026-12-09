@@ -144,7 +144,8 @@ theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd
   have hR₁ {r : ℝ} (hr : max R₁ (R + 2) ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
   -- The limit loops of `w_R` are those of `u` on the input end and `y` on the output end.
   refine ω.memLp_floerConformalJetCoeff_cappedExchangePerturbation hH hHs hL hc₀ hc₁
-    (x := update x inf y) (fun q hq ↦ ?_) hJe (R₁ := max R₁ (R + 2))
+    (x := update x inf y) (Puncture.forall_ne_zero_of_one_of_inf (by simpa using hxc)
+      (by simpa using hy)) hJe (R₁ := max R₁ (R + 2))
     (fun ζ hζ ↦ hJeq ζ (hR₁ hζ)) (fun ζ hζ ↦ hJeq_inf ζ (hR₁ hζ))
     (fun z hz ↦ hJ z (mem_cappedDomain.2 hz) _)
     (fun z hz ↦ hw.contDiffAt (isOpen_cappedDomain.mem_nhds (mem_cappedDomain.2 hz))) hFw hFw_inf
@@ -152,10 +153,6 @@ theorem memLp_floerConformalJetCoeff_cappedExchangePerturbation_preglueAffineEnd
       (by decide) _ hδ hR)
     (tendstoUniformlyOn_sliceDefect_preglueAffineEnd_positiveEndChart_inf_add hxp hvp _ hδv
       (by linarith))
-  · match q with
-    | zero => exact absurd rfl hq
-    | one => rwa [update_of_ne (by decide : Puncture.one ≠ inf)]
-    | inf => rwa [update_self]
   · rw [update_of_ne (by decide : Puncture.one ≠ inf)]
     exact tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_of_ne_inf hc₀ hc₁ (by decide) hux hR
   · rw [update_self]
@@ -241,12 +238,8 @@ theorem isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation_
     · simpa only [update_of_ne hqi] using hx q hq
   have hnd' : ∀ q (hq : q ≠ zero), IsNondegenerateFixedPt 𝓘(ℝ, V)
       (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q hq) 0 1)
-      (update x inf y q 0) := by
-    intro q hq
-    match q with
-    | zero => exact absurd rfl hq
-    | one => rwa [update_of_ne (by decide : Puncture.one ≠ inf)]
-    | inf => rwa [update_self]
+      (update x inf y q 0) :=
+    Puncture.forall_ne_zero_of_one_of_inf (by simpa using hnd) (by simpa using hndy)
   refine ω.isClosed_range_floerConformalSobolevOperator_cappedExchangePerturbation hH hHs hL hc₀
     hc₁ hX hx' hnd' hJe
     (fun q hq t ↦ ω.compatible_of_forall_compatible_cappedDomain hc₀ hc₁ hJc hJeq hJeq_inf q hq t _)
