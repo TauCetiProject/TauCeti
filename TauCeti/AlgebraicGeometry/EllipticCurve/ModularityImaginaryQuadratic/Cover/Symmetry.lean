@@ -186,8 +186,12 @@ theorem coverReflection_mul_coverRotation_mul_coverReflection (ζ : rootsOfUnity
         coverReflection hgen hy hS hR hnegR =
       (coverRotation hgen hy hS hR hnegR ζ⁻¹).restrictScalars F := by
   have := neZero_of_pow_eq_coverFunction hy hS hR hnegR
-  exact kummerReflection_mul_kummerRotation_mul_kummerReflection hy hgen _ _ _
-    W.negFunctionFieldEquiv_apply_apply _ (AlgEquiv.commutes _ _)
+  simp only [coverReflection, coverRotation, MonoidHom.comp_apply,
+    map_inv (restrictRootsOfUnity (algebraMap F W.FunctionField) m)]
+  refine kummerReflection_mul_kummerRotation_mul_kummerReflection hy hgen _ _ _
+    W.negFunctionFieldEquiv_apply_apply _ ?_
+  rw [restrictRootsOfUnity_coe_apply]
+  exact AlgEquiv.commutes _ _
 
 end Reflection
 
