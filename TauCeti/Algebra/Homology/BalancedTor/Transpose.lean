@@ -100,14 +100,37 @@ private def moduleCatEquivModCatObjIsoCokernel (hπ : Function.Exact u.hom.hom �
   (moduleCatEquivModCat A).functor.mapIso
       (IsColimit.coconePointUniqueUpToIso (ModuleCat.isColimitCokernelCofork u.hom π hπ hπ')
         (colimit.isColimit _)) ≪≫
-    PreservesCokernel.iso _ _
+    PreservesCokernel.iso _ _ ≪≫
+      cokernel.mapIso _ _ (eqToIso (finiteProjectiveModulesEquivProj_functor_obj_obj A P).symm)
+        (eqToIso (finiteProjectiveModulesEquivProj_functor_obj_obj A Q).symm)
+        (by simp [finiteProjectiveModulesEquivProj_functor_map_hom])
 
 end Cokernel
 
 section Stable
 
+/-- The equivalence `moduleCatEquivModCat` pulls the projective stable ideal over
+`SingleObj Aᵐᵒᵖ` back to the projective stable ideal over `A`. -/
+private theorem projectiveStableIdeal_eq_comap_moduleCatEquivModCat :
+    (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableIdeal =
+      (ExactStructure.abelian (ModCat.{u} (SingleObj Aᵐᵒᵖ))).projectiveStableIdeal.comap
+        (moduleCatEquivModCat A).functor :=
+  ExactStructure.projectiveStableIdeal_eq_comap_of_equivalence _ _ _ fun _ ↦ by
+    rw [ExactStructure.abelian_isProjective_iff, ExactStructure.abelian_isProjective_iff,
+      Equivalence.map_projective_iff]
+
+/-- The functor of the stable equivalence induced by `moduleCatEquivModCat` sends the stable
+image of `X` to the stable image of the corresponding module over `SingleObj Aᵐᵒᵖ`. -/
+private theorem mapEquivalence_functor_obj_projectiveStableFunctor_obj (X : ModuleCat.{u} A) :
+    (MorphismIdeal.mapEquivalence _ _ _
+        (projectiveStableIdeal_eq_comap_moduleCatEquivModCat (A := A))).functor.obj
+        ((ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X) =
+      (ExactStructure.abelian (ModCat.{u} (SingleObj Aᵐᵒᵖ))).projectiveStableFunctor.obj
+        ((moduleCatEquivModCat A).functor.obj X) := by
+  rw [MorphismIdeal.mapEquivalence_functor, MorphismIdeal.map_obj_quotientFunctor_obj]
+
 /-- The equivalence `moduleCatEquivModCat` identifies the stable Hom groups over `A` with those
-over `SingleObj Aᵐᵒᵖ`. -/
+over `SingleObj Aᵐᵒᵖ`, through the induced equivalence of projective stable categories. -/
 private def stableHomAddEquivModCat (X N : ModuleCat.{u} A) :
     ((ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
         (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) ≃+
@@ -115,18 +138,32 @@ private def stableHomAddEquivModCat (X N : ModuleCat.{u} A) :
           ((moduleCatEquivModCat A).functor.obj X) ⟶
         (ExactStructure.abelian (ModCat.{u} (SingleObj Aᵐᵒᵖ))).projectiveStableFunctor.obj
           ((moduleCatEquivModCat A).functor.obj N)) :=
-  MorphismIdeal.mapHomAddEquiv (moduleCatEquivModCat A).fullyFaithfulFunctor
-    (ExactStructure.projectiveStableIdeal_eq_comap_of_equivalence _ _ _ fun _ ↦ by
-      rw [ExactStructure.abelian_isProjective_iff, ExactStructure.abelian_isProjective_iff,
-        Equivalence.map_projective_iff]) X N
+  let e := MorphismIdeal.mapEquivalence _ _ _
+    (projectiveStableIdeal_eq_comap_moduleCatEquivModCat (A := A))
+  (AddEquiv.ofBijective e.functor.mapAddHom (by
+      rw [Functor.coe_mapAddHom]
+      exact e.fullyFaithfulFunctor.map_bijective _ _)).trans
+    (Linear.homCongr ℤ (eqToIso (mapEquivalence_functor_obj_projectiveStableFunctor_obj X))
+      (eqToIso (mapEquivalence_functor_obj_projectiveStableFunctor_obj N))).toAddEquiv
 
-/-- Precomposition with the inverse of an isomorphism commutes with postcomposition. -/
-private theorem homCongr_refl_comp {𝒞 : Type*} [Category* 𝒞] [Preadditive 𝒞] {Y Y' Z Z' : 𝒞}
-    (α : Y ≅ Y') (ψ : Y ⟶ Z) (h : Z ⟶ Z') :
-    (Linear.homCongr ℤ α (Iso.refl Z')).toAddEquiv (ψ ≫ h) =
-      (Linear.homCongr ℤ α (Iso.refl Z)).toAddEquiv ψ ≫ h := by
-  change (α.inv ≫ ψ ≫ h) ≫ 𝟙 _ = ((α.inv ≫ ψ) ≫ 𝟙 _) ≫ h
-  simp
+/-- The identification `stableHomAddEquivModCat` is natural in the target. -/
+private theorem stableHomAddEquivModCat_comp (X : ModuleCat.{u} A) {N N' : ModuleCat.{u} A}
+    (g : N ⟶ N')
+    (φ : (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj X ⟶
+      (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.obj N) :
+    stableHomAddEquivModCat X N'
+        (φ ≫ (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.map g) =
+      stableHomAddEquivModCat X N φ ≫
+        (ExactStructure.abelian (ModCat.{u} (SingleObj Aᵐᵒᵖ))).projectiveStableFunctor.map
+          ((moduleCatEquivModCat A).functor.map g) := by
+  simp only [stableHomAddEquivModCat, AddEquiv.trans_apply, AddEquiv.ofBijective_apply,
+    Functor.coe_mapAddHom, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+    Linear.homCongr_apply, eqToIso.inv, eqToIso.hom, Functor.map_comp, Category.assoc]
+  rw [Functor.congr_hom (MorphismIdeal.mapEquivalence_functor _ _ _ _)
+    ((ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.map g)]
+  simp only [Category.assoc, eqToHom_trans]
+  rw [MorphismIdeal.map_map_quotientFunctor_map]
+  simp only [eqToHom_trans_assoc]
 
 end Stable
 
@@ -198,8 +235,9 @@ theorem stableHomAddEquivBalancedTorTranspose_naturality (hfπ : Function.Exact 
         (φ ≫ (ExactStructure.abelian (ModuleCat.{u} A)).projectiveStableFunctor.map g) =
       ((BalancedTor R A 1).obj (ModuleCat.of Aᵐᵒᵖ (AuslanderReitenTranspose f))).map g
         (stableHomAddEquivBalancedTorTranspose R hfπ hπ N φ) := by
-  simp only [stableHomAddEquivBalancedTorTranspose, AddEquiv.trans_apply, stableHomAddEquivModCat,
-    MorphismIdeal.mapHomAddEquiv_comp_quotientFunctor_map, homCongr_refl_comp,
+  simp only [stableHomAddEquivBalancedTorTranspose, AddEquiv.trans_apply,
+    stableHomAddEquivModCat_comp, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+    Linear.homCongr_apply, Iso.refl_hom, Category.comp_id, ← Category.assoc,
     ModCat.stableHomAddEquivTorTranspose_naturality]
   rw [Iso.addCommGroupIsoToAddEquiv_apply, Iso.addCommGroupIsoToAddEquiv_apply]
   exact torTransposeIso_app_hom_naturality R _ g _
