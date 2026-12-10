@@ -8,9 +8,10 @@ module
 public import Mathlib.RingTheory.OreLocalization.Ring
 public import Mathlib.Algebra.Algebra.Hom
 public import Mathlib.Algebra.Field.Opposite
+public import TauCeti.Algebra.Ring.Opposite
 
 /-!
-# Algebra maps out of Ore localizations
+# Algebra maps and anti-automorphisms of Ore localizations
 
 For a commutative semiring `R₀`, an `R₀`-algebra `R` and a left Ore set `S ⊆ R`, Mathlib gives the
 Ore localization `OreLocalization S R` an `R₀`-algebra structure and proves the universal property
@@ -24,7 +25,9 @@ When `R` is a nontrivial ring with no zero divisors and its nonzero elements for
 nontrivial semiring `R` whose non-zero-divisors form a left Ore set, an injective `R₀`-algebra map
 from `R` into a division ring sends non-zero-divisors to units, so it extends uniquely to an
 `R₀`-algebra map out of `OreLocalization R⁰ R` (`OreLocalization.liftAlgHom`), the noncommutative
-analogue of `IsFractionRing.liftAlgHom`.
+analogue of `IsFractionRing.liftAlgHom`. The construction over `ℕ` also lifts injective
+ring maps to division rings. In particular, `OreLocalization.ringEquivOp` extends
+anti-automorphisms to the division ring of fractions, as used for quantum torus bars.
 -/
 
 public section
@@ -161,66 +164,21 @@ theorem liftAlgHom_unique (f : R →ₐ[R₀] D) (hf : Function.Injective f)
 
 end DivisionRing
 
-section RingHomLift
-
-variable {R D : Type*} [Semiring R] [Nontrivial R] [OreSet R⁰] [DivisionRing D]
-
-/-- An injective ring homomorphism `f` from a nontrivial semiring `R`, whose non-zero-divisors
-form a left Ore set, into a division ring extends to `OreLocalization R⁰ R`, as
-`r /ₒ s ↦ (f s)⁻¹ * f r`. -/
-noncomputable def liftRingHom (f : R →+* D) (hf : Function.Injective f) :
-    OreLocalization R⁰ R →+* D :=
-  universalHom f
-    { toFun s := Units.mk0 (f s) ((map_ne_zero_iff f hf).2 (nonZeroDivisors.ne_zero s.property))
-      map_one' := Units.ext (map_one f)
-      map_mul' _ _ := Units.ext (map_mul f _ _) } fun _ ↦ rfl
-
-@[simp]
-theorem liftRingHom_apply (f : R →+* D) (hf : Function.Injective f) (r : R) (s : R⁰) :
-    liftRingHom f hf (r /ₒ s) = (f s)⁻¹ * f r := by
-  refine (universalHom_apply f _ _).trans ?_
-  simp
-
-theorem liftRingHom_numeratorHom (f : R →+* D) (hf : Function.Injective f) (r : R) :
-    liftRingHom f hf (numeratorHom r) = f r :=
-  universalHom_commutes f _ _
-
-@[simp]
-theorem liftRingHom_comp_numeratorRingHom (f : R →+* D) (hf : Function.Injective f) :
-    (liftRingHom f hf).comp numeratorRingHom = f :=
-  RingHom.ext <| liftRingHom_numeratorHom f hf
-
-/-- The lift is the only ring homomorphism extending `f`. -/
-theorem eq_liftRingHom (f : R →+* D) (hf : Function.Injective f)
-    (φ : OreLocalization R⁰ R →+* D) (hφ : ∀ r : R, φ (numeratorHom r) = f r) :
-    φ = liftRingHom f hf :=
-  ringHom_ext <| RingHom.ext fun r ↦ (hφ r).trans (liftRingHom_numeratorHom f hf r).symm
-
-end RingHomLift
-
 section OppositeEquiv
-
-private def ringEquivOpSymmAux {R : Type*} [Semiring R] (e : R ≃+* Rᵐᵒᵖ) : R ≃+* Rᵐᵒᵖ where
-  toFun r := MulOpposite.op (e.symm (MulOpposite.op r))
-  invFun x := MulOpposite.unop (e (MulOpposite.unop x))
-  left_inv r := by simp
-  right_inv x := by simp
-  map_mul' r₁ r₂ := by simp
-  map_add' r₁ r₂ := by simp
 
 private noncomputable def liftRingHomOp {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R]
     [OreSet R⁰] (e : R ≃+* Rᵐᵒᵖ) :
     OreLocalization R⁰ R →+* (OreLocalization R⁰ R)ᵐᵒᵖ :=
-  liftRingHom (numeratorRingHom.op.comp e.toRingHom) fun {_ _} hr ↦
+  (liftAlgHom (numeratorRingHom.op.comp e.toRingHom).toNatAlgHom fun {_ _} hr ↦
     e.injective <| MulOpposite.unop_injective <|
       (numeratorHom_inj fun _ h ↦ (mem_nonZeroDivisors_iff'.1 h).left) <|
-        MulOpposite.op_injective hr
+        MulOpposite.op_injective hr).toRingHom
 
 private theorem liftRingHomOp_numeratorHom {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R]
     [OreSet R⁰] (e : R ≃+* Rᵐᵒᵖ) (r : R) :
     liftRingHomOp e (numeratorHom r) =
       MulOpposite.op (numeratorHom (MulOpposite.unop (e r))) :=
-  (liftRingHom_numeratorHom _ _ r).trans rfl
+  liftAlgHom_numeratorHom _ _ r
 
 private theorem comp_liftRingHomOp {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R]
     [OreSet R⁰] (e₁ e₂ : R ≃+* Rᵐᵒᵖ)
@@ -228,18 +186,15 @@ private theorem comp_liftRingHomOp {R : Type*} [Ring R] [Nontrivial R] [NoZeroDi
     (x : OreLocalization R⁰ R) :
     MulOpposite.unop (liftRingHomOp e₂ (MulOpposite.unop (liftRingHomOp e₁ x))) = x := by
   let φ : OreLocalization R⁰ R →+* OreLocalization R⁰ R :=
-    { toFun y := MulOpposite.unop (liftRingHomOp e₂ (MulOpposite.unop (liftRingHomOp e₁ y)))
-      map_one' := by simp
-      map_mul' y z := by simp
-      map_zero' := by simp
-      map_add' y z := by simp }
+    (RingEquiv.opOp _).symm.toRingHom.comp ((liftRingHomOp e₂).op.comp (liftRingHomOp e₁))
   have hφ : φ = RingHom.id _ := by
     apply ringHom_ext
     ext r
-    simp only [RingHom.comp_apply, RingHom.id_apply, RingHom.coe_mk, MonoidHom.coe_mk,
-      OneHom.coe_mk, φ]
-    rw [← numeratorHom_apply, liftRingHomOp_numeratorHom,
-      MulOpposite.unop_op, liftRingHomOp_numeratorHom, MulOpposite.unop_op, h r]
+    -- Evaluating the composite on a numerator unwraps the two opposite maps.
+    change MulOpposite.unop (liftRingHomOp e₂
+      (MulOpposite.unop (liftRingHomOp e₁ (numeratorHom r)))) = numeratorHom r
+    rw [liftRingHomOp_numeratorHom, MulOpposite.unop_op, liftRingHomOp_numeratorHom,
+      MulOpposite.unop_op, h r]
   exact RingHom.congr_fun hφ x
 
 /-- Lift an anti-automorphism `R ≃+* Rᵐᵒᵖ` to an anti-automorphism of the skew field of fractions
@@ -247,30 +202,32 @@ private theorem comp_liftRingHomOp {R : Type*} [Ring R] [Nontrivial R] [NoZeroDi
 noncomputable def ringEquivOp {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R] [OreSet R⁰]
     (e : R ≃+* Rᵐᵒᵖ) : OreLocalization R⁰ R ≃+* (OreLocalization R⁰ R)ᵐᵒᵖ where
   toFun := liftRingHomOp e
-  invFun x := MulOpposite.unop (liftRingHomOp (ringEquivOpSymmAux e) (MulOpposite.unop x))
-  left_inv x := comp_liftRingHomOp e (ringEquivOpSymmAux e) (fun r ↦ by simp [ringEquivOpSymmAux]) x
+  invFun x := MulOpposite.unop (liftRingHomOp (e.opSymm) (MulOpposite.unop x))
+  left_inv x := comp_liftRingHomOp e (e.opSymm) (fun r ↦ by simp) x
   right_inv x := by
     obtain ⟨y, rfl⟩ := MulOpposite.op_surjective x
     exact congrArg MulOpposite.op <|
-      comp_liftRingHomOp (ringEquivOpSymmAux e) e (fun r ↦ by simp [ringEquivOpSymmAux]) y
+      comp_liftRingHomOp (e.opSymm) e (fun r ↦ by simp) y
   map_mul' x y := map_mul (liftRingHomOp e) x y
   map_add' x y := map_add (liftRingHomOp e) x y
 
-theorem ringEquivOp_numeratorHom {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R]
+@[simp]
+theorem ringEquivOp_oreDiv_one {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R]
     [OreSet R⁰] (e : R ≃+* Rᵐᵒᵖ) (r : R) :
-    ringEquivOp e (numeratorHom r) =
-      MulOpposite.op (numeratorHom (MulOpposite.unop (e r))) :=
+    ringEquivOp e (r /ₒ (1 : R⁰)) = MulOpposite.op (MulOpposite.unop (e r) /ₒ (1 : R⁰)) :=
   liftRingHomOp_numeratorHom e r
 
-theorem unop_ringEquivOp_numeratorHom {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R]
-    [OreSet R⁰] (e : R ≃+* Rᵐᵒᵖ) (r : R) :
-    MulOpposite.unop (ringEquivOp e (numeratorHom r)) =
-      numeratorHom (MulOpposite.unop (e r)) := by
-  rw [ringEquivOp_numeratorHom, MulOpposite.unop_op]
+/-- The inverse of the lifted anti-automorphism is obtained by lifting the opposite-valued
+inverse. -/
+@[simp]
+theorem ringEquivOp_symm_apply {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R]
+    [OreSet R⁰] (e : R ≃+* Rᵐᵒᵖ) (x : (OreLocalization R⁰ R)ᵐᵒᵖ) :
+    (ringEquivOp e).symm x = MulOpposite.unop (ringEquivOp e.opSymm (MulOpposite.unop x)) :=
+  (rfl)
 
 /-- An involutive anti-automorphism of `R` lifts to an involutive anti-automorphism of
 `OreLocalization R⁰ R`. -/
-theorem ringEquivOp_involutive {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R]
+theorem unop_ringEquivOp_unop_ringEquivOp {R : Type*} [Ring R] [Nontrivial R] [NoZeroDivisors R]
     [OreSet R⁰] (e : R ≃+* Rᵐᵒᵖ)
     (he : ∀ r, MulOpposite.unop (e (MulOpposite.unop (e r))) = r)
     (x : OreLocalization R⁰ R) :

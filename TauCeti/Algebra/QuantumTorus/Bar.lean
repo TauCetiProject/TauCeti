@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.QuantumTorus.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import Mathlib.Algebra.Ring.Opposite
-public import Mathlib.Data.ZMod.Basic
 
 /-!
 # Bar involutions on based quantum tori
@@ -45,11 +44,16 @@ variable {R L : Type*} [CommSemiring R] [AddCommGroup L] {u : Rˣ}
 
 section Condition
 
+/-- Scalar compatibility for the bar map: applying `σ` to a multiplication coefficient
+gives the coefficient with the arguments of the bilinear form exchanged. -/
+abbrev BarCondition (σ : R → R) (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L) : Prop :=
+  ∀ a b, σ ↑(u ^ Λ a b) = ↑(u ^ Λ b a)
+
 /-- For an alternating form `Λ`, a scalar map sending `u` to `u⁻¹` satisfies the bar
 compatibility condition `σ (u ^ Λ a b) = u ^ Λ b a`. -/
 theorem barCondition_of_map_eq_inv (hΛ : Λ.IsAlt) {σ : R →+* R}
-    (hu : σ (u : R) = ((u⁻¹ : Rˣ) : R)) (a b : L) :
-    σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R) := by
+    (hu : σ (u : R) = ((u⁻¹ : Rˣ) : R)) : BarCondition σ u Λ := by
+  intro a b
   have hunit : Units.map σ.toMonoidHom u = u⁻¹ := Units.ext hu
   have hz : Units.map σ.toMonoidHom (u ^ Λ a b) = u ^ Λ b a := by
     rw [map_zpow, hunit, inv_zpow, ← zpow_neg, hΛ.neg_eq a b]
@@ -60,8 +64,8 @@ theorem barCondition_of_map_eq_inv (hΛ : Λ.IsAlt) {σ : R →+* R}
 /-- The inverse of a bar-compatible scalar automorphism also satisfies the bar
 compatibility condition. -/
 theorem barCondition_symm {σ : R ≃+* R}
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R)) (a b : L) :
-    σ.symm ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R) := by
+    (hσu : BarCondition σ u Λ) : BarCondition σ.symm u Λ := by
+  intro a b
   apply σ.injective
   rw [RingEquiv.apply_symm_apply, hσu b a]
 
@@ -86,7 +90,7 @@ private theorem barLinear_monomial (a : L) :
   simp [barLinear]
 
 private theorem barLinear_mul
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R))
+    (hσu : BarCondition σ u Λ)
     (f g : QuantumTorus R L u Λ) :
     barLinear σ (f * g) = barLinear σ g * barLinear σ f := by
   have hL (a : L) :
@@ -109,7 +113,7 @@ private theorem barLinear_mul
 /-- The `σ`-semilinear bar anti-homomorphism `QuantumTorus R L u Λ →+* (QuantumTorus R L u Λ)ᵐᵒᵖ`,
 sending `Σ rₐ Xᵃ` to `op (Σ σ(rₐ) Xᵃ)`. -/
 noncomputable def barHom
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R)) :
+    (hσu : BarCondition σ u Λ) :
     QuantumTorus R L u Λ →+* (QuantumTorus R L u Λ)ᵐᵒᵖ where
   toFun f := MulOpposite.op (barLinear σ f)
   map_one' := by
@@ -124,11 +128,11 @@ noncomputable def barHom
 /-- The unopped `σ`-semilinear bar anti-endomorphism `Σ rₐ Xᵃ ↦ Σ σ(rₐ) Xᵃ` on
 `QuantumTorus R L u Λ`. -/
 noncomputable def bar
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R))
+    (hσu : BarCondition σ u Λ)
     (f : QuantumTorus R L u Λ) : QuantumTorus R L u Λ :=
   MulOpposite.unop (barHom σ hσu f)
 
-variable {σ} (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R))
+variable {σ} (hσu : BarCondition σ u Λ)
 
 theorem bar_def (f : QuantumTorus R L u Λ) :
     bar σ hσu f = MulOpposite.unop (barHom σ hσu f) :=
@@ -165,8 +169,7 @@ theorem bar_add (f g : QuantumTorus R L u Λ) :
 @[simp]
 theorem bar_mul (f g : QuantumTorus R L u Λ) :
     bar σ hσu (f * g) = bar σ hσu g * bar σ hσu f := by
-  rw [bar_def, map_mul, MulOpposite.unop_mul]
-  rfl
+  simp only [bar_def, map_mul, MulOpposite.unop_mul]
 
 @[simp]
 theorem bar_smul (r : R) (f : QuantumTorus R L u Λ) :
@@ -201,28 +204,21 @@ theorem basis_repr_bar (f : QuantumTorus R L u Λ) (a : L) :
 
 @[simp]
 theorem bar_neg {R : Type*} [CommRing R] {u : Rˣ} (σ : R →+* R)
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R))
+    (hσu : BarCondition σ u Λ)
     (f : QuantumTorus R L u Λ) :
     bar σ hσu (-f) = -bar σ hσu f :=
   (barLinear σ).map_neg f
 
 @[simp]
 theorem bar_sub {R : Type*} [CommRing R] {u : Rˣ} (σ : R →+* R)
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R))
+    (hσu : BarCondition σ u Λ)
     (f g : QuantumTorus R L u Λ) :
     bar σ hσu (f - g) = bar σ hσu f - bar σ hσu g :=
   (barLinear σ).map_sub f g
 
-/-- Composing two bar maps composes their scalar endomorphisms on coefficients. -/
-theorem basis_repr_bar_bar {τ : R →+* R}
-    (hτu : ∀ a b, τ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R))
-    (f : QuantumTorus R L u Λ) (a : L) :
-    (basis u Λ).repr (bar τ hτu (bar σ hσu f)) a = τ (σ ((basis u Λ).repr f a)) := by
-  simp
-
 /-- If `τ ∘ σ = id`, then `bar τ ∘ bar σ = id`. -/
 theorem bar_bar_of_comp {τ : R →+* R}
-    (hτu : ∀ a b, τ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R))
+    (hτu : BarCondition τ u Λ)
     (hcomp : ∀ r, τ (σ r) = r) (f : QuantumTorus R L u Λ) :
     bar τ hτu (bar σ hσu f) = f := by
   apply (basis u Λ).repr.injective
@@ -269,7 +265,7 @@ section BarRingEquiv
 /-- When `σ` is a scalar ring automorphism satisfying the bar condition, `barHom` upgrades
 to a ring equivalence `QuantumTorus R L u Λ ≃+* (QuantumTorus R L u Λ)ᵐᵒᵖ`. -/
 noncomputable def barRingEquiv (σ : R ≃+* R)
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R)) :
+    (hσu : BarCondition σ u Λ) :
     QuantumTorus R L u Λ ≃+* (QuantumTorus R L u Λ)ᵐᵒᵖ where
   toFun := barHom σ.toRingHom hσu
   invFun x := bar σ.symm.toRingHom (barCondition_symm hσu) (MulOpposite.unop x)
@@ -283,7 +279,7 @@ noncomputable def barRingEquiv (σ : R ≃+* R)
 
 @[simp]
 theorem toRingHom_barRingEquiv (σ : R ≃+* R)
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R)) :
+    (hσu : BarCondition σ u Λ) :
     (barRingEquiv (u := u) (Λ := Λ) σ hσu :
       QuantumTorus R L u Λ →+* (QuantumTorus R L u Λ)ᵐᵒᵖ) =
       barHom σ.toRingHom hσu :=
@@ -291,14 +287,14 @@ theorem toRingHom_barRingEquiv (σ : R ≃+* R)
 
 @[simp]
 theorem barRingEquiv_apply (σ : R ≃+* R)
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R))
+    (hσu : BarCondition σ u Λ)
     (f : QuantumTorus R L u Λ) :
     barRingEquiv σ hσu f = MulOpposite.op (bar σ.toRingHom hσu f) :=
   (op_bar hσu f).symm
 
 @[simp]
 theorem barRingEquiv_symm_op (σ : R ≃+* R)
-    (hσu : ∀ a b, σ ((u ^ Λ a b : Rˣ) : R) = ((u ^ Λ b a : Rˣ) : R))
+    (hσu : BarCondition σ u Λ)
     (f : QuantumTorus R L u Λ) :
     (barRingEquiv σ hσu).symm (MulOpposite.op f) =
       bar σ.symm.toRingHom (barCondition_symm hσu) f :=
@@ -312,13 +308,9 @@ variable {A : Type*} [CommSemiring A]
 
 /-- In `LaurentPolynomial A`, the inversion `T ↦ T⁻¹` satisfies the bar compatibility
 condition for every alternating form `Λ`. -/
-theorem laurentBarCondition (hΛ : Λ.IsAlt) (a b : L) :
-    (LaurentPolynomial.invert (R := A))
-      ((LaurentPolynomial.genericUnit A ^ Λ a b : (LaurentPolynomial A)ˣ) :
-        LaurentPolynomial A) =
-      ((LaurentPolynomial.genericUnit A ^ Λ b a : (LaurentPolynomial A)ˣ) :
-        LaurentPolynomial A) := by
-  refine barCondition_of_map_eq_inv hΛ (σ := (LaurentPolynomial.invert (R := A)).toRingHom) ?_ a b
+theorem barCondition_invert_genericUnit (hΛ : Λ.IsAlt) :
+    BarCondition (LaurentPolynomial.invert (R := A)) (LaurentPolynomial.genericUnit A) Λ := by
+  apply barCondition_of_map_eq_inv hΛ (σ := (LaurentPolynomial.invert (R := A)).toRingHom)
   simp
 
 /-- The canonical involutive bar anti-automorphism on a quantum torus over `A[T;T⁻¹]`
@@ -326,94 +318,72 @@ with alternating form `Λ`, twisting scalars by `T ↦ T⁻¹`. -/
 noncomputable def laurentBarRingEquiv (hΛ : Λ.IsAlt) :
     QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ ≃+*
       (QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ)ᵐᵒᵖ :=
-  barRingEquiv (LaurentPolynomial.invert (R := A)).toRingEquiv (laurentBarCondition hΛ)
+  barRingEquiv (LaurentPolynomial.invert (R := A)).toRingEquiv (barCondition_invert_genericUnit hΛ)
 
 /-- The canonical involutive bar map on a quantum torus over `A[T;T⁻¹]` with
 alternating form `Λ`. -/
 noncomputable def laurentBar (hΛ : Λ.IsAlt)
     (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
     QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ :=
-  bar (LaurentPolynomial.invert (R := A)).toRingHom (laurentBarCondition hΛ) f
+  bar (LaurentPolynomial.invert (R := A)).toRingHom (barCondition_invert_genericUnit hΛ) f
+
+theorem laurentBar_def (hΛ : Λ.IsAlt)
+    (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
+    laurentBar hΛ f =
+      bar (LaurentPolynomial.invert (R := A)).toRingHom (barCondition_invert_genericUnit hΛ) f :=
+  (rfl)
+
+@[simp]
+theorem laurentBarRingEquiv_apply (hΛ : Λ.IsAlt)
+    (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
+    laurentBarRingEquiv hΛ f = MulOpposite.op (laurentBar hΛ f) :=
+  barRingEquiv_apply ..
+
+@[simp]
+theorem laurentBar_one (hΛ : Λ.IsAlt) :
+    laurentBar hΛ (1 : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) =
+      1 :=
+  bar_one (barCondition_invert_genericUnit hΛ)
+
+@[simp]
+theorem laurentBar_add (hΛ : Λ.IsAlt)
+    (f g : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
+    laurentBar hΛ (f + g) = laurentBar hΛ f + laurentBar hΛ g :=
+  bar_add (barCondition_invert_genericUnit hΛ) f g
+
+@[simp]
+theorem laurentBar_algebraMap (hΛ : Λ.IsAlt) (r : LaurentPolynomial A) :
+    laurentBar hΛ (algebraMap (LaurentPolynomial A)
+        (QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) r) =
+      algebraMap (LaurentPolynomial A)
+        (QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ)
+        (LaurentPolynomial.invert r) :=
+  bar_algebraMap (barCondition_invert_genericUnit hΛ) r
 
 @[simp]
 theorem laurentBar_monomial (hΛ : Λ.IsAlt) (a : L) :
     laurentBar (A := A) hΛ (monomial (LaurentPolynomial.genericUnit A) Λ a) =
       monomial (LaurentPolynomial.genericUnit A) Λ a :=
-  bar_monomial (laurentBarCondition hΛ) a
+  bar_monomial (barCondition_invert_genericUnit hΛ) a
 
 @[simp]
 theorem laurentBar_laurentBar (hΛ : Λ.IsAlt)
     (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
     laurentBar hΛ (laurentBar hΛ f) = f :=
-  bar_bar (laurentBarCondition hΛ) LaurentPolynomial.involutive_invert f
+  bar_bar (barCondition_invert_genericUnit hΛ) LaurentPolynomial.involutive_invert f
 
 @[simp]
 theorem laurentBar_mul (hΛ : Λ.IsAlt)
     (f g : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
     laurentBar hΛ (f * g) = laurentBar hΛ g * laurentBar hΛ f :=
-  bar_mul (laurentBarCondition hΛ) f g
+  bar_mul (barCondition_invert_genericUnit hΛ) f g
 
 @[simp]
 theorem laurentBar_smul (hΛ : Λ.IsAlt) (r : LaurentPolynomial A)
     (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
     laurentBar hΛ (r • f) = LaurentPolynomial.invert r • laurentBar hΛ f :=
-  bar_smul (laurentBarCondition hΛ) r f
+  bar_smul (barCondition_invert_genericUnit hΛ) r f
 
 end GenericLaurent
-
-section ZModSevenCheck
-
-/-- The scalar parameter `u = 2` in `𝔽₇ = ZMod 7`. -/
-def twoUnitZMod7 : (ZMod 7)ˣ := ⟨2, 4, by decide, by decide⟩
-
-@[simp]
-theorem val_twoUnitZMod7 : (twoUnitZMod7 : ZMod 7) = 2 := (rfl)
-
-/-- Over `𝔽₇`, `u = 2` has multiplicative order `3`. -/
-theorem orderOf_twoUnitZMod7 : orderOf twoUnitZMod7 = 3 := by
-  rw [orderOf_eq_iff (by decide)]
-  refine ⟨by rw [Units.ext_iff]; simp only [Units.val_pow_eq_pow_val, val_twoUnitZMod7,
-      Units.val_one]; decide, fun m hm0 hm3 ↦ ?_⟩
-  intro hm
-  rw [Units.ext_iff] at hm
-  simp only [Units.val_pow_eq_pow_val, val_twoUnitZMod7, Units.val_one] at hm
-  interval_cases m <;> exact absurd hm (by decide)
-
-/-- The adjacent-chart cubic identity `(1 + 2X)(1 + X)(1 + 4X) = 1 + X^3` over `𝔽₇`. -/
-theorem zmod_seven_exchange_product :
-    ((1 + 2 * Polynomial.X) * (1 + Polynomial.X) * (1 + 4 * Polynomial.X) :
-      Polynomial (ZMod 7)) = 1 + Polynomial.X ^ 3 := by
-  have h7 : (7 : Polynomial (ZMod 7)) = 0 := by
-    rw [← map_ofNat (Polynomial.C : ZMod 7 →+* Polynomial (ZMod 7)) 7,
-      (by decide : (7 : ZMod 7) = 0), Polynomial.C_0]
-  have h14 : (14 : Polynomial (ZMod 7)) = 0 := by
-    rw [← map_ofNat (Polynomial.C : ZMod 7 →+* Polynomial (ZMod 7)) 14,
-      (by decide : (14 : ZMod 7) = 0), Polynomial.C_0]
-  have h8 : (8 : Polynomial (ZMod 7)) = 1 := by
-    rw [← map_ofNat (Polynomial.C : ZMod 7 →+* Polynomial (ZMod 7)) 8,
-      (by decide : (8 : ZMod 7) = 1), Polynomial.C_1]
-  calc
-    ((1 + 2 * Polynomial.X) * (1 + Polynomial.X) * (1 + 4 * Polynomial.X) : Polynomial (ZMod 7))
-      = 1 + 7 * Polynomial.X + 14 * Polynomial.X ^ 2 + 8 * Polynomial.X ^ 3 := by ring
-    _ = 1 + Polynomial.X ^ 3 := by
-        rw [h7, h14, h8]
-        ring
-
-/-- Over `𝔽₇`, no ring endomorphism sends `u = 2` to `u⁻¹ = 4`, so the bar compatibility
-condition fails whenever `Λ a b = 1` and `Λ b a = -1`. -/
-theorem not_exists_barCondition_zmod_seven {L : Type*} [AddCommGroup L]
-    (Λ : LinearMap.BilinForm ℤ L) {a b : L} (hab : Λ a b = 1) (hba : Λ b a = -1) :
-    ¬ ∃ σ : ZMod 7 →+* ZMod 7,
-      ∀ x y, σ ((twoUnitZMod7 ^ Λ x y : (ZMod 7)ˣ) : ZMod 7) =
-        ((twoUnitZMod7 ^ Λ y x : (ZMod 7)ˣ) : ZMod 7) := by
-  rintro ⟨σ, hσ⟩
-  have h := hσ a b
-  rw [hab, hba, zpow_one, zpow_neg_one, val_twoUnitZMod7] at h
-  have hinv : ((twoUnitZMod7⁻¹ : (ZMod 7)ˣ) : ZMod 7) = 4 := (rfl)
-  have h2 : (2 : ZMod 7) = 1 + 1 := rfl
-  rw [hinv, h2, map_add, map_one] at h
-  exact absurd h (by decide)
-
-end ZModSevenCheck
 
 end TauCeti.QuantumTorus

@@ -16,7 +16,8 @@ The canonical equivalence `RingEquiv.opOp A` identifies a semiring with its doub
 The inverse-pair instances here allow semilinear maps along this equivalence to invert and compose.
 The lemma `RingHom.surjective_op_iff` transfers surjectivity between a ring homomorphism and its
 opposite. The lemma `TauCeti.op_mul_op_eq_add_neg_op` transports a commutator relation to the
-opposite ring.
+opposite ring. The inverse of a ring anti-equivalence can also be written as an
+opposite-valued map using `RingEquiv.opSymm`.
 -/
 
 public section
@@ -56,3 +57,24 @@ theorem surjective_op_iff {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S
     fun h ↦ MulOpposite.op_surjective.comp (h.comp MulOpposite.unop_surjective)⟩
 
 end RingHom
+
+namespace RingEquiv
+
+open MulOpposite
+
+variable {A B : Type*} [Add A] [Mul A] [Add B] [Mul B]
+
+/-- The inverse of a ring anti-equivalence, written as a map into the opposite ring. -/
+def opSymm (e : A ≃+* Bᵐᵒᵖ) : B ≃+* Aᵐᵒᵖ :=
+  (RingEquiv.opOp B).trans (RingEquiv.op e.symm)
+
+@[simp]
+theorem opSymm_apply (e : A ≃+* Bᵐᵒᵖ) (x : B) : e.opSymm x = op (e.symm (op x)) :=
+  (rfl)
+
+@[simp]
+theorem opSymm_symm_apply (e : A ≃+* Bᵐᵒᵖ) (x : Aᵐᵒᵖ) :
+    e.opSymm.symm x = unop (e (unop x)) :=
+  (rfl)
+
+end RingEquiv

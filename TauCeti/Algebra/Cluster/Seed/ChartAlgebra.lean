@@ -251,6 +251,13 @@ theorem mem_chartExponents (S : Set {i : I // i ∉ Set.range row}) {a : I →�
     a ∈ chartExponents row S ↔ ∀ i (hi : i ∉ Set.range row), ⟨i, hi⟩ ∉ S → 0 ≤ a i :=
   (Iff.rfl)
 
+/-- Every exchange element of a seed lies in the evaluation range of its chart. -/
+theorem exchangeElement_mem_range (s : Seed c row u B) (k : K) :
+    s.exchangeElement k ∈ s.chart.eval.range := by
+  rw [exchangeElement_def]
+  refine Subalgebra.sum_mem _ fun l _ ↦ Subalgebra.smul_mem _ ?_ _
+  exact s.chart.monomial_mem_range _
+
 /-- The coordinate-generated chart algebra is the based-chart subalgebra on the allowed
 exponents. -/
 theorem chartAlgebra_eq_subalgebra (s : Seed c row u B)

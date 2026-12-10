@@ -92,6 +92,14 @@ theorem subalgebra_eq_adjoin (M : BasedChart u Λ B) (N : S) :
     M.subalgebra N = Algebra.adjoin R ((fun a ↦ (M.monomial a : B)) '' N) :=
   (rfl)
 
+/-- Every exponent-submonoid subalgebra lies in the range of `M.eval`. -/
+theorem subalgebra_le_range {S : Type*} [SetLike S L] (M : BasedChart u Λ B) (N : S) :
+    M.subalgebra N ≤ M.eval.range := by
+  rw [M.subalgebra_eq_adjoin N]
+  refine Algebra.adjoin_le ?_
+  rintro _ ⟨a, _, rfl⟩
+  exact M.monomial_mem_range a
+
 omit [AddSubmonoidClass S L] in
 /-- Enlarging the set of exponents enlarges the corresponding chart subalgebra. -/
 theorem subalgebra_mono (M : BasedChart u Λ B) {N N' : S} (h : (N : Set L) ⊆ N') :
