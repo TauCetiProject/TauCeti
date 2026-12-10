@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
@@ -48,6 +49,8 @@ there too. At `p = 1` the dual inequality is an equality for every nonnegative f
 * `TauCeti.unitInterval.exists_binary_dual_doob_counterexample`: for `1 ≤ p < ∞` and `C < p`
   there are a horizon `N` and nonnegative functions `g j`, `j ≤ N`, on `[0, 1]` with
   `C ‖∑ⱼ g j‖ₚ < ‖∑ⱼ E[g j | ℱ (2 ^ j)]‖ₚ` for the dyadic filtration `ℱ`.
+* `TauCeti.unitInterval.exists_real_binary_dual_doob_counterexample`: the same with real inputs
+  that are measurable for a finite dyadic level, by conditioning on that level.
 
 ## References
 
@@ -245,5 +248,66 @@ theorem exists_binary_dual_doob_counterexample (p : ℝ) (hp : 1 ≤ p) (C : ℝ
   refine ⟨N, fun j ↦ g (2 ^ j), fun j ↦ hg _, ?_, ?_⟩
   · simpa only [s, Finset.sum_image fun _ hi _ hj hij ↦ hinj hi hj hij] using hfin
   · simpa only [s, Finset.sum_image fun _ hi _ hj hij ↦ hinj hi hj hij] using hgC
+
+/-- **Real inputs on a finite dyadic level suffice for the sharpness of the dual Doob constant.**
+For `1 ≤ p < ∞` and `C < p` there are a horizon `K` and real functions `a j` on `[0, 1]`, all
+measurable for the σ-algebra `ℱ (2 ^ K)` of the dyadic intervals of length `2 ^ (-K)`, with
+
+`C ‖∑_{j < K} |a j|‖ₚ < ‖∑_{j < K} |E[a j | ℱ (2 ^ j)]|‖ₚ`.
+
+In particular each `a j` takes finitely many values. -/
+theorem exists_real_binary_dual_doob_counterexample (p : ℝ) (hp : 1 ≤ p) (C : ℝ≥0)
+    (hC : (C : ℝ) < p) :
+    ∃ (K : ℕ) (a : ℕ → I → ℝ), (∀ j, StronglyMeasurable[dyadicFiltration (2 ^ K)] (a j)) ∧
+      (C : ℝ≥0∞) * eLpNorm (fun ω ↦ ∑ j ∈ Finset.range K, ‖a j ω‖ₑ) (.ofReal p) volume <
+        eLpNorm (fun ω ↦ ∑ j ∈ Finset.range K, ‖volume[a j | dyadicFiltration (2 ^ j)] ω‖ₑ)
+          (.ofReal p) volume := by
+  obtain ⟨N, g, hg, hfin, hlt⟩ := exists_binary_dual_doob_counterexample p hp C hC
+  set s := Finset.range (N + 1)
+  have hp1 : (1 : ℝ≥0∞) ≤ .ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
+  have hsum : Measurable fun ω ↦ ∑ j ∈ s, g j ω := Finset.measurable_sum _ fun j _ ↦ hg j
+  -- Each `g j` with `j ≤ N` has finite integral, at most the `Lᵖ` norm of the sum.
+  have hint (j : ℕ) (hj : j ∈ s) : ∫⁻ ω, g j ω ≠ ∞ := by
+    refine ne_top_of_le_ne_top hfin ?_
+    calc ∫⁻ ω, g j ω ≤ ∫⁻ ω, ∑ i ∈ s, g i ω :=
+          lintegral_mono fun ω ↦ Finset.single_le_sum (f := fun i ↦ g i ω) (fun _ _ ↦ bot_le) hj
+      _ = eLpNorm (fun ω ↦ ∑ i ∈ s, g i ω) 1 volume := by
+          simp [eLpNorm_one_eq_lintegral_eNorm hsum.aestronglyMeasurable]
+      _ ≤ _ := eLpNorm_le_eLpNorm_of_exponent_le hp1
+  -- The inputs are the conditional expectations `b j` onto the level `N + 1` of the nonnegative
+  -- inputs `g j` of `exists_binary_dual_doob_counterexample`.
+  set b : ℕ → I → ℝ≥0∞ := fun j ↦ volume⁻[g j | dyadicFiltration (2 ^ (N + 1))] with hb
+  have hbm (j : ℕ) : Measurable (b j) := measurable_condLExp' _ _ _
+  -- The conditional expectations of the real inputs at the earlier levels are those of `g j`.
+  have hcond (j : ℕ) (hj : j ∈ s) :
+      (fun ω ↦ ‖volume[fun ω ↦ (b j ω).toReal | dyadicFiltration (2 ^ j)] ω‖ₑ) =ᵐ[volume]
+        volume⁻[g j | dyadicFiltration (2 ^ j)] := by
+    have hjG : dyadicFiltration (2 ^ j) ≤ dyadicFiltration (2 ^ (N + 1)) :=
+      dyadicFiltration.mono (Nat.pow_le_pow_right two_pos (by simp [s] at hj; omega))
+    filter_upwards [toReal_condLExp (dyadicFiltration (2 ^ j)) (hbm j).aemeasurable
+        (by rw [hb, lintegral_condLExp (dyadicFiltration.le _)]; exact hint j hj),
+      MeasureTheory.condLExp_condLExp_of_le (P := volume) (X := g j) hjG (dyadicFiltration.le _),
+      condLExp_lt_top (mΩ := dyadicFiltration (2 ^ j)) (hint j hj)] with ω h₁ h₂ h₃
+    rw [← h₁, h₂, Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, ENNReal.ofReal_toReal h₃.ne]
+  refine ⟨N + 1, fun j ω ↦ (b j ω).toReal,
+    fun j ↦ (measurable_condLExp (dyadicFiltration (2 ^ (N + 1))) _ _).ennreal_toReal
+      |>.stronglyMeasurable, ?_⟩
+  refine lt_of_le_of_lt ?_ (hlt.trans_eq (eLpNorm_congr_ae ?_))
+  swap
+  · filter_upwards [(Filter.eventually_all_finset s).2 hcond] with ω hω
+    exact (Finset.sum_congr rfl hω).symm
+  gcongr
+  -- Conditioning on the level `N + 1` does not increase the `Lᵖ` norm of the sum.
+  refine (eLpNorm_mono_eNorm_ae
+    (g := volume⁻[fun ω ↦ ∑ j ∈ s, g j ω | dyadicFiltration (2 ^ (N + 1))])
+    (Finset.aemeasurable_fun_sum _ fun j _ ↦
+      (hbm j).ennreal_toReal.aemeasurable.eNorm).aestronglyMeasurable ?_).trans
+    (MeasureTheory.eLpNorm_condLExp_le (dyadicFiltration.le _) hsum.aemeasurable hp1)
+  filter_upwards [condLExp_finsetSum (dyadicFiltration (2 ^ (N + 1))) s
+    (fun j ↦ (hg j).aemeasurable) (P := volume)] with ω hω
+  rw [eNorm_eq_self, eNorm_eq_self, ← Finset.sum_fn, hω, Finset.sum_apply]
+  exact Finset.sum_le_sum fun j _ ↦ by
+    rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg]
+    exact ENNReal.ofReal_toReal_le
 
 end TauCeti.unitInterval
