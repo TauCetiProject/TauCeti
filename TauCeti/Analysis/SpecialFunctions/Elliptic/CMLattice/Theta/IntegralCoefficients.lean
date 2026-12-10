@@ -85,9 +85,9 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
       simp [AppellHumbertData.torsionValue_eq]
     rw [AppellHumbertData.torsionValue_nsmul,
       h_eq u (h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθu)] at hval
-    rw [hθ1, map_mul, norm_mul] at hθu
-    rwa [← mul_assoc, ← mul_pow, map_mul, norm_mul, map_pow, norm_pow, map_mul, norm_mul, hθu,
-      one_pow, one_mul] at hval
+    -- `‖ι (twistedTranslate u θ 0)‖ = ‖ι (torsionValue 1 u)‖ * ‖ι (θ u)‖ = 1`.
+    have hθu' : ‖ι (D.torsionValue 1 u)‖ * ‖ι (θ u)‖ = 1 := by simpa [hθ1] using hθu
+    simpa [← mul_assoc, ← mul_pow, hθu'] using hval
   have hvt (i : Fin N) := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι (hθ i)
   have hdeg (P : ℂ[X]) (hP : P.natDegree < N) : (P.map ι).degree < Fintype.card (Fin N) := by
     rw [Fintype.card_fin]
