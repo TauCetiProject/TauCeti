@@ -55,10 +55,11 @@ section Supremum
 
 variable {φ : StrongDual ℝ E} {I : AddSubmonoid E}
 
-private theorem apply_le_opNorm_mul_norm_of_nonneg_of_le {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) :
+/-- Bound the evaluation at a nonnegative vector by the norm of an upper bound. -/
+theorem apply_le_opNorm_mul_norm_of_nonneg_of_le {x y : E} (hy : 0 ≤ y) (hyx : y ≤ x) :
     φ y ≤ ‖φ‖ * ‖x‖ :=
   (le_abs_self _).trans <| (φ.le_opNorm y).trans <|
-    mul_le_mul_of_nonneg_left (norm_le_norm_of_nonneg_of_le hy hyx) (norm_nonneg φ)
+    mul_le_mul_of_nonneg_left (TauCeti.norm_le_norm_of_le_of_nonneg hyx hy) (norm_nonneg φ)
 
 private theorem bddAbove_posPartSupOn (x : E) :
     BddAbove ((fun y => φ y) '' {y | 0 ≤ y ∧ y ≤ x ∧ y ∈ I}) :=
@@ -146,20 +147,22 @@ private theorem posPartAddOn_apply (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) (x : E) :
     posPartAddOn φ hI x = posPartSupOn φ I x⁺ - posPartSupOn φ I x⁻ := rfl
 
+private theorem posPartAddOn_apply_of_nonneg (φ : StrongDual ℝ E) {I : AddSubmonoid E}
+    (hI : TauCeti.IsHereditary I) {x : E} (hx : 0 ≤ x) :
+    posPartAddOn φ hI x = posPartSupOn φ I x := by
+  rw [posPartAddOn_apply, posPart_of_nonneg hx, negPart_eq_zero.2 hx, posPartSupOn_zero, sub_zero]
+
 private theorem norm_posPartAddOn_le (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I)
     (x : E) :
     ‖posPartAddOn φ hI x‖ ≤ ‖φ‖ * ‖x‖ := by
   rw [posPartAddOn_apply, Real.norm_eq_abs]
-  have hx₁ : ‖x⁺‖ ≤ ‖x‖ := by simpa [posPart_def] using norm_sup_sub_sup_le_norm x 0 0
-  have hx₂ : ‖x⁻‖ ≤ ‖x‖ := by
-    simpa [negPart_def] using norm_sup_sub_sup_le_norm (-x) 0 0
   have h₁ := posPartSupOn_nonneg (φ := φ) (I := I) (posPart_nonneg x)
   have h₂ := posPartSupOn_nonneg (φ := φ) (I := I) (negPart_nonneg x)
   have h₃ := (posPartSupOn_le_opNorm_mul_norm (φ := φ) (I := I) (posPart_nonneg x)).trans
-    (mul_le_mul_of_nonneg_left hx₁ (norm_nonneg φ))
+    (mul_le_mul_of_nonneg_left (TauCeti.norm_posPart_le x) (norm_nonneg φ))
   have h₄ := (posPartSupOn_le_opNorm_mul_norm (φ := φ) (I := I) (negPart_nonneg x)).trans
-    (mul_le_mul_of_nonneg_left hx₂ (norm_nonneg φ))
+    (mul_le_mul_of_nonneg_left (TauCeti.norm_negPart_le x) (norm_nonneg φ))
   rw [abs_le]
   constructor <;> linarith
 
@@ -178,8 +181,7 @@ this is the positive part of `φ`. -/
 def posPartOn (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) : E →P[ℝ] ℝ :=
   PositiveContinuousLinearMap.mk₀ (posPartContinuousOn φ hI) fun x hx ↦ by
-    rw [posPartContinuousOn_apply, posPartAddOn_apply, posPart_of_nonneg hx, negPart_eq_zero.2 hx,
-      posPartSupOn_zero, sub_zero]
+    rw [posPartContinuousOn_apply, posPartAddOn_apply_of_nonneg φ hI hx]
     exact posPartSupOn_nonneg hx
 
 /-- Evaluate the positive part on an arbitrary vector using its positive and negative parts. -/
@@ -193,7 +195,8 @@ theorem posPartOn_apply (φ : StrongDual ℝ E) {I : AddSubmonoid E}
 theorem posPartOn_apply_of_nonneg (φ : StrongDual ℝ E) {I : AddSubmonoid E}
     (hI : TauCeti.IsHereditary I) {x : E}
     (hx : 0 ≤ x) : φ.posPartOn hI x = posPartSupOn φ I x := by
-  rw [posPartOn_apply, posPart_of_nonneg hx, negPart_eq_zero.2 hx, posPartSupOn_zero, sub_zero]
+  rw [posPartOn, PositiveContinuousLinearMap.mk₀_apply, posPartContinuousOn_apply]
+  exact posPartAddOn_apply_of_nonneg φ hI hx
 
 /-- The positive part dominates `φ` on nonnegative elements of the hereditary submonoid. -/
 theorem le_posPartOn_apply (φ : StrongDual ℝ E) {I : AddSubmonoid E}
@@ -241,7 +244,7 @@ theorem negPart_apply (φ : StrongDual ℝ E) (x : E) :
     PositiveContinuousLinearMap.coe_toContinuousLinearMap]
 
 /-- Subtracting the negative part from the positive part recovers the original functional. -/
-theorem posPart_sub_negPart (φ : StrongDual ℝ E) :
+@[simp] theorem posPart_sub_negPart (φ : StrongDual ℝ E) :
     φ.posPart.toContinuousLinearMap - φ.negPart.toContinuousLinearMap = φ := by
   rw [negPart, PositiveContinuousLinearMap.toContinuousLinearMap_mk₀, sub_sub_cancel]
 

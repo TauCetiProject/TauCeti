@@ -15,8 +15,27 @@ A solid norm is monotone on the nonnegative cone.
 
 public section
 
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [HasSolidNorm E]
+
 /-- A solid norm is monotone on the nonnegative cone. -/
-theorem norm_le_norm_of_nonneg_of_le {E : Type*} [NormedAddCommGroup E] [Lattice E]
-    [IsOrderedAddMonoid E] [HasSolidNorm E] {x y : E} (hx : 0 ≤ x) (hxy : x ≤ y) :
+theorem norm_le_norm_of_le_of_nonneg {x y : E} (hxy : x ≤ y) (hx : 0 ≤ x) :
     ‖x‖ ≤ ‖y‖ :=
   norm_le_norm_of_abs_le_abs (by rwa [abs_of_nonneg hx, abs_of_nonneg (hx.trans hxy)])
+
+/-- Taking the positive part is norm nonincreasing. -/
+theorem norm_posPart_le (x : E) : ‖x⁺‖ ≤ ‖x‖ := by
+  rw [← norm_abs_eq_norm x]
+  exact norm_le_norm_of_le_of_nonneg (by
+    rw [← posPart_add_negPart]
+    exact le_add_of_nonneg_right (negPart_nonneg x)) (posPart_nonneg x)
+
+/-- Taking the negative part is norm nonincreasing. -/
+theorem norm_negPart_le (x : E) : ‖x⁻‖ ≤ ‖x‖ := by
+  rw [← norm_abs_eq_norm x]
+  exact norm_le_norm_of_le_of_nonneg (by
+    rw [← posPart_add_negPart]
+    exact le_add_of_nonneg_left (posPart_nonneg x)) (negPart_nonneg x)
+
+end TauCeti
