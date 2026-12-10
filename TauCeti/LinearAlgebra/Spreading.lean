@@ -71,6 +71,17 @@ theorem isSpread_iff {B : Θ → V →ₗ[K] W} {η : ℝ} :
 theorem IsSpread.mono {B : Θ → V →ₗ[K] W} {η η' : ℝ} (hB : IsSpread B η) (h : η ≤ η') :
     IsSpread B η' := fun F ↦ (hB F).imp fun _ hs ↦ hs.trans (by gcongr)
 
+/-- A nonempty family on a finite-dimensional source spreads with any error `η ≥ 1/2`: every
+preimage has dimension at most `dim V`. -/
+theorem isSpread_of_one_half_le [Nonempty Θ] [FiniteDimensional K V] (B : Θ → V →ₗ[K] W)
+    {η : ℝ} (hη : 1 / 2 ≤ η) : IsSpread B η := by
+  refine fun F ↦ ⟨Classical.arbitrary Θ, ?_⟩
+  have h₁ : (finrank K (F.comap (B (Classical.arbitrary Θ))) : ℝ) ≤ finrank K V := by
+    exact_mod_cast Submodule.finrank_le _
+  have h₂ : (0 : ℝ) ≤ finrank K F / finrank K W := by positivity
+  nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ (1 + finrank K F / finrank K W) / 2 + η - 1)
+    (Nat.cast_nonneg (α := ℝ) (finrank K V))]
+
 /-- Changing coordinates in the source preserves the spreading error. -/
 theorem IsSpread.comp_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V']
     {B : Θ → V →ₗ[K] W} {η : ℝ} (hB : IsSpread B η) (e : V' ≃ₗ[K] V) :

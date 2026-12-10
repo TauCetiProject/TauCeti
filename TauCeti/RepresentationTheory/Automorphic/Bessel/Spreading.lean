@@ -27,7 +27,7 @@ normalization, and neither `e` nor the scales change the preimage dimensions.
 * `Representation.IntertwiningMap.normalizedProjectedTranslate_eq_orthogonalProjectionOnto_comp`:
   the normalized projected translates as orthogonal projections of translates.
 * `Representation.IntertwiningMap.isSpread_normalizedProjectedTranslate_of_isNearIsometry`: a
-  near isometry with error `ε < 1` and moment excess `ε` give spreading with error `3ε/2`.
+  near isometry with error `ε` and moment excess `ε` give spreading with error `3ε/2`.
 * `Representation.IntertwiningMap.isSpread_normalizedProjectedTranslate_of_seventyTwo_le_sq`: the
   constants `5/b⁴`, `9/b⁴` and `3/(16 b²)` of the spanning theorem, for `72 ≤ b²`.
 
@@ -86,11 +86,11 @@ variable [Fintype G]
 /-- **Spreading of projected translates from a second moment.** Let `p` be an intertwining
 symmetric projection for a unitary action of a finite group, `e : V ≃ S` coordinates, `a` a
 normalization and `Q = a • P ∘ e⁻¹`. If the projected map at `1` is a near isometry with error
-`ε < 1` and `dim (range p) · ∑_g ‖Q† ρ(g) Q‖² ≤ #G (1 + ε) (dim S)²`, then the projected translates
+`ε ≥ 0` and `dim (range p) · ∑_g ‖Q† ρ(g) Q‖² ≤ #G (1 + ε) (dim S)²`, then the projected translates
 of `P` at any nonzero scale spread with error `3ε/2`. -/
 theorem isSpread_normalizedProjectedTranslate_of_isNearIsometry (hρ : ∀ g x, ‖ρ g x‖ = ‖x‖)
     (hp : p.toLinearMap.IsSymmetricProjection) (P : V →ₗ[𝕜] T) (e : V ≃ₗ[𝕜] S) {a c : 𝕜}
-    (hc : c ≠ 0) {ε : ℝ} (hε : 0 ≤ ε) (hε₁ : ε < 1)
+    (hc : c ≠ 0) {ε : ℝ} (hε : 0 ≤ ε)
     (hnear : (p.normalizedProjectedTranslate (P ∘ₗ e.symm.toLinearMap) a 1).IsNearIsometry ε)
     (hmoment : finrank 𝕜 p.range.toSubmodule * ∑ g : G,
       frobenius 𝕜 S S ((a • (P ∘ₗ e.symm.toLinearMap)).adjoint ∘ₗ ρ g ∘ₗ
@@ -104,13 +104,17 @@ theorem isSpread_normalizedProjectedTranslate_of_isNearIsometry (hρ : ∀ g x, 
     have hF := Nat.eq_zero_of_le_zero ((F.comap
       (p.normalizedProjectedTranslate P c 1)).finrank_le.trans_eq hV)
     simp [hV, hF]
+  have : FiniteDimensional 𝕜 V := e.symm.finiteDimensional
+  -- For `ε ≥ 1/3` the error `3ε/2` is at least `1/2`, and spreading holds trivially.
+  rcases le_or_gt (1 / 3) ε with hε₃ | hε₃
+  · exact isSpread_of_one_half_le _ (by linarith)
   have : Nontrivial S := Module.nontrivial_of_finrank_pos (Nat.pos_of_ne_zero hS)
   have hnear' := hnear
   rw [normalizedProjectedTranslate_eq_orthogonalProjectionOnto_comp hp, map_one,
     Module.End.one_eq_id, LinearMap.id_comp] at hnear'
   have ha : a ≠ 0 := by
     rintro rfl
-    exact hnear'.ne_zero hε₁ (by rw [zero_smul, LinearMap.comp_zero])
+    exact hnear'.ne_zero (by linarith) (by rw [zero_smul, LinearMap.comp_zero])
   have hspread := (isSpread_of_sum_sq_frobenius_le hρ (starProjection_range_apply_comm hp) hε
     hnear' hmoment).comp_linearEquiv e
   rw [isSpread_normalizedProjectedTranslate_iff p P hc,
@@ -135,10 +139,7 @@ theorem isSpread_normalizedProjectedTranslate_of_seventyTwo_le_sq (hρ : ∀ g x
   have hb₂ : 0 < b ^ 2 := by linarith
   have hpow : b ^ 4 = b ^ 2 * b ^ 2 := by ring
   have hb₄ : 0 < b ^ 4 := by rw [hpow]; exact mul_pos hb₂ hb₂
-  have h₁ : 9 / b ^ 4 < 1 := by
-    rw [div_lt_iff₀ hb₄, one_mul, hpow]
-    nlinarith [mul_le_mul_of_nonneg_right hb hb₂.le]
-  refine (isSpread_normalizedProjectedTranslate_of_isNearIsometry hρ hp P e hc (by positivity) h₁
+  refine (isSpread_normalizedProjectedTranslate_of_isNearIsometry hρ hp P e hc (by positivity)
     (hnear.mono (div_le_div_of_nonneg_right (by norm_num) hb₄.le)) hmoment).mono ?_
   rw [← mul_div_assoc, div_le_div_iff₀ hb₄ (mul_pos (by norm_num) hb₂), hpow]
   nlinarith [mul_le_mul_of_nonneg_right hb hb₂.le]
