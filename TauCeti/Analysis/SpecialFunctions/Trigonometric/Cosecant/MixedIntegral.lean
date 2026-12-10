@@ -36,12 +36,11 @@ private noncomputable def mixedPrimitive (a x : ℝ) : ℝ :=
 private theorem hasDerivAt_mixedPrimitive {a x : ℝ}
     (ha : sin a ≠ 0) (hx : sin x ≠ 0) (hxa : sin (x - a) ≠ 0) :
     HasDerivAt (mixedPrimitive a) ((sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) x := by
-  have hsub := (hasDerivAt_id x).sub_const a
-  have hs := ((hasDerivAt_sin (x - a)).comp x hsub)
-  have ht := ((hasDerivAt_cot hxa).comp x hsub)
-  simp only [id_eq, mul_one, Function.comp_def] at hs ht
-  refine (((hasDerivAt_cot hx).neg.sub ht).add
-    ((((hasDerivAt_sin x).log hx).sub (hs.log hxa)).const_mul (2 * cot a))).div_const
+  unfold mixedPrimitive
+  have hs := (hasDerivAt_sin (x - a)).comp_sub_const x a
+  have ht := (hasDerivAt_cot hxa).comp_sub_const x a
+  refine (((hasDerivAt_cot hx).fun_neg.fun_sub ht).fun_add
+    ((((hasDerivAt_sin x).log hx).fun_sub (hs.log hxa)).const_mul (2 * cot a))).div_const
     (sin a ^ 2) |>.congr_deriv ?_
   simp only [neg_neg, ← cot_eq_cos_div_sin, ← div_eq_mul_inv]
   -- The cotangent subtraction identity reduces the derivative to a polynomial identity.
@@ -52,28 +51,43 @@ private theorem hasDerivAt_mixedPrimitive {a x : ℝ}
   linear_combination (2 * cot a ^ 2 + 1 - cot x * cot (x - a) -
     cot a * (cot (x - a) - cot x)) * hprod
 
-private theorem integral_mixed_eq_sub {a l u : ℝ} (ha : sin a ≠ 0)
+/-- The mixed squared-cosecant kernel is continuous where neither sine vanishes. -/
+theorem continuousOn_inv_sin_sq_mul_inv_sin_sub_sq (a : ℝ) :
+    ContinuousOn (fun x ↦ (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹)
+      {x | sin x ≠ 0 ∧ sin (x - a) ≠ 0} := by
+  let s := {x : ℝ | sin x ≠ 0 ∧ sin (x - a) ≠ 0}
+  have hs : Continuous (fun x : ℝ ↦ sin (x - a)) := by fun_prop
+  have h₁ : ContinuousOn (fun x ↦ (sin x ^ 2)⁻¹) s :=
+    (continuous_sin.pow 2).continuousOn.fun_inv₀ (fun _ hx ↦ pow_ne_zero _ hx.1)
+  have h₂ : ContinuousOn (fun x ↦ (sin (x - a) ^ 2)⁻¹) s :=
+    (hs.pow 2).continuousOn.fun_inv₀ (fun _ hx ↦ pow_ne_zero _ hx.2)
+  exact h₁.fun_mul h₂
+
+/-- The oriented integral of the mixed squared-cosecant kernel on a pole-free interval,
+for a shift that is not a multiple of `π`, is the difference of the displayed primitive
+at the two endpoints. -/
+theorem integral_inv_sin_sq_mul_inv_sin_sub_sq {a l u : ℝ} (ha : sin a ≠ 0)
     (h : ∀ x ∈ uIcc l u, sin x ≠ 0 ∧ sin (x - a) ≠ 0) :
-    (∫ x in l..u, (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) =
-      mixedPrimitive a u - mixedPrimitive a l := by
-  apply intervalIntegral.integral_eq_sub_of_hasDerivAt
+    let F (x : ℝ) :=
+      (-cot x - cot (x - a) + 2 * cot a * (log (sin x) - log (sin (x - a)))) / sin a ^ 2
+    (∫ x in l..u, (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) = F u - F l := by
+  simpa only [mixedPrimitive] using intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun x hx ↦ hasDerivAt_mixedPrimitive ha (h x hx).1 (h x hx).2)
-  exact ((continuous_sin.continuousOn.pow 2).inv₀ (fun x hx ↦ pow_ne_zero _ (h x hx).1) |>.mul
-    (((continuous_sin.comp (continuous_id.sub continuous_const)).continuousOn.pow 2).inv₀
-      (fun x hx ↦ pow_ne_zero _ (h x hx).2))).intervalIntegrable
+    ((continuousOn_inv_sin_sq_mul_inv_sin_sub_sq a).mono h).intervalIntegrable
 
 private theorem mixed_cut_correction_nonpos {a b : ℝ} (hb : 0 < b)
     (hba : b < a) (hab : a + b < π) :
     cot (a + b) - cot (a - b) +
       2 * cot a * (log (sin (a - b)) - log (sin (a + b))) ≤ 0 := by
-  have hm := sin_pos_of_pos_of_lt_pi (show 0 < a - b by linarith) (by linarith)
-  have hp := sin_pos_of_pos_of_lt_pi (show 0 < a + b by linarith) hab
-  have ha := sin_pos_of_pos_of_lt_pi (hb.trans hba) (by linarith)
+  have hm : 0 < sin (a - b) := sin_pos_of_pos_of_lt_pi (sub_pos.mpr hba) (by linarith)
+  have hp : 0 < sin (a + b) := sin_pos_of_pos_of_lt_pi (by linarith) hab
+  have ha : 0 < sin a := sin_pos_of_pos_of_lt_pi (hb.trans hba) (by linarith)
   have hcot : cot (a + b) ≤ cot (a - b) := by
     simp only [cot_eq_cos_div_sin]
     apply (div_le_div_iff₀ hp hm).2
-    have hs := sin_pos_of_pos_of_lt_pi (show 0 < 2 * b by positivity) (by linarith)
-    rw [show 2 * b = (a + b) - (a - b) by ring, sin_sub] at hs
+    have hs : 0 < sin ((a + b) - (a - b)) :=
+      sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    rw [sin_sub] at hs
     linarith
   have hs : sin (a + b) - sin (a - b) = 2 * cos a * sin b := by
     rw [sin_add, sin_sub]
@@ -100,9 +114,10 @@ private theorem mixed_cut_endpoints_le {a b c : ℝ} (hb : 0 < b) (hc : 0 < c)
   -- Pair the two endpoints of each cut, using reflection and periodicity at the first cut.
   have hb' := mixed_cut_correction_nonpos hb hba hab
   have hc' := mixed_cut_correction_nonpos hc hca hac
+  have hneg : b - a = -(a - b) := neg_sub a b |>.symm
+  have hreflect : π - b - a = π - (a + b) := by ring
   simp only [mixedPrimitive, sub_sub_cancel_left, cot_neg, cot_pi_sub, sin_neg, sin_pi_sub,
-    log_neg_eq_log, add_sub_cancel_left,
-    show b - a = -(a - b) by ring, show π - b - a = π - (a + b) by ring]
+    log_neg_eq_log, add_sub_cancel_left, hneg, hreflect]
   simp only [← sub_div, ← add_div]
   apply div_le_div_of_nonneg_right _ (sq_nonneg _)
   linarith
@@ -119,19 +134,30 @@ theorem integral_inv_sin_sq_mul_inv_sin_sub_sq_add_integral_le {a b c : ℝ}
       (2 * cot b + 2 * cot c) / sin a ^ 2 := by
   obtain ⟨hb1, hb2⟩ := lt_min_iff.mp hba
   obtain ⟨hc1, hc2⟩ := lt_min_iff.mp hca
-  have ha := sin_pos_of_pos_of_lt_pi (show 0 < a by linarith) (by linarith)
+  have ha : 0 < a := hb.trans hb1
+  have haπ : a < π := by linarith
+  have hsin := (sin_pos_of_pos_of_lt_pi ha haπ).ne'
   have h₁ : ∀ x ∈ uIcc b (a - c), sin x ≠ 0 ∧ sin (x - a) ≠ 0 := by
+    have hgap : uIcc b (a - c) ⊆ Ioo 0 a :=
+      ordConnected_Ioo.uIcc_subset ⟨hb, hb1⟩ ⟨sub_pos.mpr hc1, sub_lt_self _ hc⟩
     intro x hx
-    rcases mem_uIcc.mp hx with hx | hx <;>
-      exact ⟨(sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)).ne',
-        (sin_neg_of_neg_of_neg_pi_lt (by linarith) (by linarith)).ne⟩
+    have h := hgap hx
+    exact ⟨(sin_pos_of_pos_of_lt_pi h.1 (h.2.trans haπ)).ne',
+      (sin_neg_of_neg_of_neg_pi_lt (sub_neg.mpr h.2) (by linarith [h.1])).ne⟩
   have h₂ : ∀ x ∈ uIcc (a + c) (π - b), sin x ≠ 0 ∧ sin (x - a) ≠ 0 := by
+    have hgap : uIcc (a + c) (π - b) ⊆ Ioo a π :=
+      ordConnected_Ioo.uIcc_subset ⟨by linarith, by linarith⟩ ⟨by linarith, sub_lt_self _ hb⟩
     intro x hx
-    rcases mem_uIcc.mp hx with hx | hx <;>
-      exact ⟨(sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)).ne',
-        (sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)).ne'⟩
-  rw [integral_mixed_eq_sub ha.ne' h₁, integral_mixed_eq_sub ha.ne' h₂]
-  exact mixed_cut_endpoints_le hb hc hb1 hc1 (by linarith) (by linarith)
+    have h := hgap hx
+    exact ⟨(sin_pos_of_pos_of_lt_pi (ha.trans h.1) h.2).ne',
+      (sin_pos_of_pos_of_lt_pi (sub_pos.mpr h.1) (by linarith [h.2])).ne'⟩
+  calc
+    _ = (mixedPrimitive a (a - c) - mixedPrimitive a b) +
+        (mixedPrimitive a (π - b) - mixedPrimitive a (a + c)) := by
+      simpa only [mixedPrimitive] using congrArg₂ (· + ·)
+        (integral_inv_sin_sq_mul_inv_sin_sub_sq hsin h₁)
+        (integral_inv_sin_sq_mul_inv_sin_sub_sq hsin h₂)
+    _ ≤ _ := mixed_cut_endpoints_le hb hc hb1 hc1 (by linarith) (by linarith)
 
 /-- The mixed squared-cosecant integral on the unit circle, with angular cut radii
 `π * b` and `π * c`. The right-hand side has inverse-linear dependence on each radius. -/

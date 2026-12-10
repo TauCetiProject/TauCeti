@@ -81,18 +81,20 @@ end Complex
 
 namespace Real
 
+private theorem cot_eq_reflected_tan : cot = fun t ↦ tan (π / 2 - t) :=
+  funext fun t ↦ by rw [tan_pi_div_two_sub, tan_inv_eq_cot]
+
 /-- The derivative of real cotangent where the sine is nonzero. -/
 theorem hasDerivAt_cot {x : ℝ} (hx : sin x ≠ 0) : HasDerivAt cot (-(sin x ^ 2)⁻¹) x := by
-  have hz : Complex.sin (x : ℂ) ≠ 0 := by exact_mod_cast hx
-  simpa only [← Complex.ofReal_sin, ← Complex.ofReal_pow, ← Complex.ofReal_div,
-    ← Complex.ofReal_neg, ← Complex.ofReal_one, Complex.ofReal_re, ← Complex.ofReal_cot,
-    neg_div, one_div] using (Complex.hasDerivAt_cot hz).real_of_complex
+  have hcos : cos (π / 2 - x) ≠ 0 := by rwa [cos_pi_div_two_sub]
+  rw [cot_eq_reflected_tan]
+  simpa only [cos_pi_div_two_sub, one_div] using
+    (hasDerivAt_tan hcos).comp_const_sub (π / 2) x
 
 /-- The derivative function of real cotangent, with value `0` at its poles. -/
+@[simp]
 theorem deriv_cot (x : ℝ) : deriv cot x = -(sin x ^ 2)⁻¹ := by
-  have hcot : cot = fun t ↦ tan (π / 2 - t) := funext fun t ↦ by
-    rw [tan_pi_div_two_sub, tan_inv_eq_cot]
-  rw [hcot, deriv_comp_const_sub, deriv_tan, cos_pi_div_two_sub, one_div]
+  rw [cot_eq_reflected_tan, deriv_comp_const_sub, deriv_tan, cos_pi_div_two_sub, one_div]
 
 end Real
 
