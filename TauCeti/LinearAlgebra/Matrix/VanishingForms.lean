@@ -68,7 +68,8 @@ theorem eq_smul_vecMul_inv_of_vecMul_eq (e : Fin r ⊕ Fin l ≃ κ) (U : GL κ 
     ext p
     obtain ⟨i | i, rfl⟩ := e.surjective p
     · rw [Pi.smul_apply, Function.comp_apply, e.symm_apply_apply, Sum.elim_inl]
-      exact congrFun h_s i
+      simpa only [vecMul, submatrix_apply, id_eq, Function.comp_apply, Pi.smul_apply] using
+        congrFun h_s i
     · rw [Pi.smul_apply, Function.comp_apply, e.symm_apply_apply, Sum.elim_inr]
       exact h_rest i
   rw [← smul_vecMul, ← h_values, vecMul_vecMul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
@@ -94,9 +95,10 @@ theorem encard_le_of_vecMul_eq_smul {α : Type*} (e : Fin r ⊕ Fin l ≃ κ) (U
   have hf : Set.InjOn f B := by
     intro a ha b hb hab
     obtain ⟨h_W, h_rest⟩ := Prod.mk.inj hab
+    rw [Submodule.mkQ_apply, Submodule.mkQ_apply] at h_W h_rest
     obtain ⟨s, hs⟩ := (Submodule.Quotient.eq _).1 h_W
-    choose t ht using fun i ↦
-      Ideal.mem_span_singleton'.1 ((Submodule.Quotient.eq _).1 h_rest i trivial)
+    have h_rest := Submodule.mem_pi.mp ((Submodule.Quotient.eq _).1 h_rest)
+    choose t ht using fun i ↦ Ideal.mem_span_singleton'.1 (h_rest i (Set.mem_univ i))
     refine h_incongruent a ha b hb ⟨_, eq_smul_vecMul_inv_of_vecMul_eq e U hA (s := s) (t := t) ?_
       fun i ↦ ?_⟩
     · rw [sub_vecMul, hW a ha, hW b hb, ← smul_sub, ← hs, vecMulLinear_apply]

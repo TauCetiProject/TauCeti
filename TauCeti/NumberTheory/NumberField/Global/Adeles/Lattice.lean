@@ -35,9 +35,10 @@ An `Ô`-submodule `L` of `𝔸_f^κ` is a *lattice of rank `r`* if it is the `Ô
   (`NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`). This follows from
   `Module.submoduleZeta_pi_le` together with
   `IsDedekindDomain.FiniteAdeleRing.isPrincipal_of_cardQuot_ne_zero`.
-* **Forms vanishing on a sublattice.** At most `[det A]·[d]^l` integral forms, pairwise
-  incongruent modulo `d`, vanish modulo `d` on a sublattice with basis `m A` of a direct summand
-  of corank `l` with basis `m` (`Matrix.encard_le_of_vecMul_eq_smul`,
+* **Forms vanishing on a sublattice.** If `det A` and `d` are units of `𝔸_f`, at most
+  `[det A]·[d]^l` integral forms, pairwise incongruent modulo `d`, vanish modulo `d` on a
+  sublattice with basis `m A` of a direct summand of corank `l` with basis `m`
+  (`Matrix.encard_le_of_vecMul_eq_smul`,
   `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul`).
 
 The discriminant of a lattice, for a CM field, is in
@@ -58,9 +59,10 @@ The discriminant of a lattice, for a CM field, is in
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.of_le`: sublattices of finite index.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`: the bound on sums over
   sublattices.
-* `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul`: at most
-  `[det A] [d] ^ l` integral forms, pairwise incongruent modulo `d`, vanish modulo `d` on the
-  sublattice with basis `m A` of a direct summand of corank `l` with basis `m`.
+* `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul`: if `det A` and
+  `d` are units of `𝔸_f`, at most `[det A] [d] ^ l` integral forms, pairwise incongruent modulo
+  `d`, vanish modulo `d` on the sublattice with basis `m A` of a direct summand of corank `l` with
+  basis `m`.
 
 ## References
 
