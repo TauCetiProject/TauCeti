@@ -38,6 +38,10 @@ the intersection with the weighted homogeneous polynomials,
 
 * `MvPolynomial.IsSymmetric.weightedHomogeneousComponent`: for a common weight of the variables,
   the weighted homogeneous components of a symmetric polynomial are symmetric.
+* `TauCeti.symmetricWeightedHomogeneousSubmodule_const_mul`: for a nonzero common weight `c`,
+  the symmetric piece of degree `c * m` is the ordinary symmetric piece of degree `m`.
+* `TauCeti.symmetricWeightedHomogeneousSubmodule_const_eq_bot`: the symmetric pieces outside
+  `c • ℕ` vanish.
 * `Multiset.prod_map_mem_symmetricHomogeneousSubmodule`: a multiset product of symmetric
   homogeneous factors is symmetric and homogeneous of degree the sum of their degrees.
 
@@ -219,14 +223,14 @@ theorem symmetricWeightedHomogeneousSubmodule_mul_le (c d e : ℤ) :
 /-- For a nonzero common degree `c` of the variables, the symmetric polynomials of degree `c * m`
 are the symmetric polynomials homogeneous of degree `m`. -/
 @[simp]
-theorem symmetricWeightedHomogeneousSubmodule_mul {c : ℤ} (hc : c ≠ 0) (m : ℕ) :
+theorem symmetricWeightedHomogeneousSubmodule_const_mul {c : ℤ} (hc : c ≠ 0) (m : ℕ) :
     symmetricWeightedHomogeneousSubmodule σ R c (c * m) = symmetricHomogeneousSubmodule σ R m := by
   ext p
   simp [isWeightedHomogeneous_const_mul_iff hc]
 
 /-- If every variable has degree `c`, there are no nonzero symmetric polynomials of a degree
 outside `c • ℕ`. -/
-theorem symmetricWeightedHomogeneousSubmodule_eq_bot {c d : ℤ} (hd : ∀ m : ℕ, c * m ≠ d) :
+theorem symmetricWeightedHomogeneousSubmodule_const_eq_bot {c d : ℤ} (hd : ∀ m : ℕ, c * m ≠ d) :
     symmetricWeightedHomogeneousSubmodule σ R c d = ⊥ := by
   rw [symmetricWeightedHomogeneousSubmodule_def, weightedHomogeneousSubmodule_const_eq_bot hd,
     inf_bot_eq]

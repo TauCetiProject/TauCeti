@@ -79,8 +79,8 @@ degree form a finite free module, and there are none in negative degree. -/
 theorem hasLaurentSeriesSupport_symmetricWeightedHomogeneousSubmodule (hc : 0 < c) :
     HasLaurentSeriesSupport R fun d ↦ symmetricWeightedHomogeneousSubmodule σ R c d :=
   HasLaurentSeriesSupport.of_const_mul (R := R) hc _
-    (symmetricWeightedHomogeneousSubmodule_mul hc.ne')
-    fun _ ↦ symmetricWeightedHomogeneousSubmodule_eq_bot
+    (symmetricWeightedHomogeneousSubmodule_const_mul hc.ne')
+    fun _ ↦ symmetricWeightedHomogeneousSubmodule_const_eq_bot
 
 end LaurentSeriesSupport
 
