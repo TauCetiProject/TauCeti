@@ -354,16 +354,20 @@ variable {R : Type*} [NormedRing R] [Module R A] [IsBoundedSMul R A]
 /-- Scalars on the left kernel pull out of the product kernel. -/
 @[simp] theorem prodKernel_smul_left [IsScalarTower R A A] (c : R) (K : Lp A p (μ.prod ν))
     (L : Lp A p (ξ.prod η)) : prodKernel (c • K) L = c • prodKernel K L := by
-  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_left]
-  -- `compMeasurePreservingₗ R _ h` is `compMeasurePreserving _ h` by definition.
-  exact map_smul (compMeasurePreservingₗ R _ (measurePreserving_prodProdProdComm μ ξ ν η)) c _
+  have h := map_smul (compMeasurePreservingₗ R _ (measurePreserving_prodProdProdComm μ ξ ν η)) c
+    (prodMul K L)
+  simp only [compMeasurePreservingₗ_apply, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] at h
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_left,
+    h]
 
 /-- Scalars on the right kernel pull out of the product kernel. -/
 @[simp] theorem prodKernel_smul_right [SMulCommClass R A A] (c : R) (K : Lp A p (μ.prod ν))
     (L : Lp A p (ξ.prod η)) : prodKernel K (c • L) = c • prodKernel K L := by
-  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_right]
-  -- `compMeasurePreservingₗ R _ h` is `compMeasurePreserving _ h` by definition.
-  exact map_smul (compMeasurePreservingₗ R _ (measurePreserving_prodProdProdComm μ ξ ν η)) c _
+  have h := map_smul (compMeasurePreservingₗ R _ (measurePreserving_prodProdProdComm μ ξ ν η)) c
+    (prodMul K L)
+  simp only [compMeasurePreservingₗ_apply, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] at h
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_right,
+    h]
 
 end Kernel
 

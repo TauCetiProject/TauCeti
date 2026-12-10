@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.L2.TensorProduct
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Tensor products of square-integrable kernels
@@ -55,9 +56,7 @@ private theorem inner_prodMul_integralOperatorL2_prodKernel
       ⟪a, integralOperatorL2 μ ν K u⟫_𝕜 * ⟪b, integralOperatorL2 ξ η L v⟫_𝕜 := by
   simp only [inner_integralOperatorL2, star_prodMul, prodMul_prodMul_eq_prodKernel]
   rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving]
-  -- `compMeasurePreservingₗᵢ 𝕜 _ h x` is `compMeasurePreserving _ h x` by definition; Mathlib has
-  -- no `apply` lemma for this linear isometry.
-  exact ((compMeasurePreservingₗᵢ (E := 𝕜) (p := 2) 𝕜 _
+  simpa only [compMeasurePreservingₗᵢ_apply] using ((compMeasurePreservingₗᵢ (E := 𝕜) (p := 2) 𝕜 _
     (measurePreserving_prodProdProdComm μ ξ ν η)).inner_map_map _ _).trans (inner_prodMul _ _ _ _)
 
 /-- Under the canonical `L²` product isometries, the operator of a product kernel is the
