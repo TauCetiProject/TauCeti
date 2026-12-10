@@ -35,6 +35,9 @@ when it is multiplicative on the universal pair of points `fst, snd` of `G ×_S 
 `S`-point (`mumfordPicardMap_pullback_mulLeft_of_cubeClass_eq_one`). The theorem of the cube
 says that the cube class of a line bundle on an abelian scheme is trivial.
 
+Its kernel at `T` is the subgroup `K(L)(T)` of `T`-points in the kernel of the pairing of `L`
+(`mumfordPicardMap_app_eq_one_iff`).
+
 For an abelian variety this is the family underlying the map to the dual abelian variety.
 
 ## References
@@ -357,6 +360,25 @@ theorem mumfordPicardMap_pullback_mulLeft_of_cubeClass_eq_one {L : InvertibleShe
     mumfordClass_pullback_mulLeft_of_cubeClass_eq_one G hc]
 
 end Cube
+
+section Group
+
+variable {G : Over S} [GrpObj G]
+
+/-- **The kernel of the Mumford family.** The Mumford family of `L` sends a `T`-point `a` to the
+trivial rigidified class exactly when `a` is in the kernel of the pairing of the class of `L`:
+the kernel of `φ_L` is `K(L)`. -/
+theorem mumfordPicardMap_app_eq_one_iff (L : InvertibleSheaf G.left) {T : Over S} (a : T ⟶ G) :
+    ((mumfordPicardMap L).app (op T) ⟨a⟩ : RigidifiedLineBundleClass
+        (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) = 1 ↔
+      a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T := by
+  rw [mem_pairingKernel_iff_pullback_mumfordClass,
+    ← toLineBundleClass_mumfordPicardMap_app_eq_pullback,
+    ← RigidifiedLineBundleClass.toLineBundleClass_one]
+  exact (toLineBundleClass_injective_baseChangeUnit (G := G) T).eq_iff.symm
+
+end Group
+
 
 section BaseChange
 
