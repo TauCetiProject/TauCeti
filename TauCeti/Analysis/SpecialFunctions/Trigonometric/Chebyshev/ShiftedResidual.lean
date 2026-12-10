@@ -97,7 +97,7 @@ theorem abs_add_div_sub_sub_div_mul_le_one {α β t : ℝ} (ht : t ∈ Set.Icc �
   · simp
 
 /-- For `0 ≤ α < β`, the Chebyshev residual polynomial has value `1` at `0`. -/
-@[simp]
+@[simp high]
 theorem eval_zero_chebyshevResidual {α β : ℝ} (hα : 0 ≤ α) (hαβ : α < β) (k : ℕ) :
     (chebyshevResidual α β k).eval 0 = 1 := by
   rw [eval_chebyshevResidual, mul_zero, sub_zero,
