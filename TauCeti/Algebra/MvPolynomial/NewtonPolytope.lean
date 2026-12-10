@@ -17,6 +17,7 @@ import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Tactic.Linarith
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Division
+import TauCeti.Data.Finsupp.AddEqOrEq
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.Algebra.Ring.SumsOfSquares
 import TauCeti.Analysis.Convex.Extreme
@@ -41,7 +42,10 @@ zero divisors, the Newton polytope of `f g` is the Minkowski sum of those of `f`
 inclusion `⊆` holds over every commutative semiring (`MvPolynomial.newtonPolytope_mul_subset`). At
 an extreme point `a + b` of the sum, the coefficient of `f g` is `f_a g_b`
 (`MvPolynomial.coeff_mul_of_mem_extremePoints`), which gives the reverse inclusion by the
-Krein–Milman theorem.
+Krein–Milman theorem. A consequence is the segment criterion
+(`MvPolynomial.irreducible_of_newtonPolytope_eq_segment`): over a field, a polynomial whose Newton
+polytope is a segment without interior lattice points, and which no variable divides, is
+irreducible.
 
 As a consequence, a square monomial factor can be cancelled from a sum of squares
 (`MvPolynomial.isSumSq_monomial_sq_mul_iff`): if `(x^α)² g = ∑ₖ qₖ²`, twice every exponent of
@@ -66,6 +70,8 @@ divides every `qₖ` and cancelling `(x^α)²` writes `g` as a sum of squares.
 * `MvPolynomial.newtonPolytope_pow`: `New(fⁿ) = n • New(f)` for `f ≠ 0`, without zero divisors.
 * `MvPolynomial.vectorSpan_newtonPolytope_mul`: the direction space of `New(f g)` is the sum of
   those of `New(f)` and `New(g)` for `f, g ≠ 0`, without zero divisors.
+* `MvPolynomial.irreducible_of_newtonPolytope_eq_segment`: the segment criterion for
+  irreducibility over a field.
 * `MvPolynomial.coeff_sum_sq_of_mem_extremePoints`: the coefficient of `x^(β + β)` in a sum of
   squares, at an extreme exponent `β`.
 * `MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`: twice an exponent of a summand of a
@@ -242,6 +248,42 @@ theorem vectorSpan_newtonPolytope_mul [NoZeroDivisors R] {f g : MvPolynomial σ 
       vectorSpan ℝ (newtonPolytope f) ⊔ vectorSpan ℝ (newtonPolytope g) := by
   rw [newtonPolytope_mul,
     vectorSpan_add (newtonPolytope_nonempty_iff.2 hf) (newtonPolytope_nonempty_iff.2 hg)]
+
+/-- **The segment criterion** (a corollary of Ostrowski's theorem: Schinzel, §1.10, Theorem 18,
+p. 89): over a field, a polynomial whose Newton polytope is a segment between the distinct exponent
+vectors of `a` and `b`, with no lattice points other than its endpoints, and which no variable
+divides, is irreducible. For example `x² + y³` is irreducible. The lattice condition fails for
+`x² - y² = (x - y)(x + y)`, and the divisibility condition for `xy + x = x(y + 1)`. -/
+theorem irreducible_of_newtonPolytope_eq_segment {K : Type*} [Field K] {f : MvPolynomial σ K}
+    {a b : σ →₀ ℕ} (hab : a ≠ b)
+    (hf : newtonPolytope f = segment ℝ (exponentVector a) (exponentVector b))
+    (hlat : ∀ d : σ →₀ ℕ,
+      exponentVector d ∈ segment ℝ (exponentVector a) (exponentVector b) → d = a ∨ d = b)
+    (hX : ∀ i, ¬ X i ∣ f) : Irreducible f := by
+  have hf0 : f ≠ 0 :=
+    newtonPolytope_nonempty_iff.1 (by rw [hf]; exact ⟨_, left_mem_segment ℝ _ _⟩)
+  refine ⟨fun hu ↦ ?_, fun g h hgh ↦ ?_⟩
+  · -- If `f u = 1`, then `New(f) + New(u) = {0}`, which forces `a = b`.
+    obtain ⟨u, hu⟩ := hu.exists_right_inv
+    obtain ⟨q, hq⟩ := newtonPolytope_nonempty_iff.2 (right_ne_zero_of_mul_eq_one hu)
+    have hpt (x : σ → ℝ) (hx : x ∈ newtonPolytope f) : x + q = 0 := by
+      simpa [← newtonPolytope_mul, hu] using Set.add_mem_add hx hq
+    exact hab (exponentVector_injective (add_right_cancel
+      ((hpt _ (by rw [hf]; exact left_mem_segment ℝ _ _)).trans
+        (hpt _ (by rw [hf]; exact right_mem_segment ℝ _ _)).symm)))
+  · -- Every sum of an exponent of `g` and an exponent of `h` is `a` or `b`, so one factor has
+    -- only one exponent.
+    subst hgh
+    have hsum : ∀ d ∈ (g.support : Set (σ →₀ ℕ)), ∀ e ∈ (h.support : Set (σ →₀ ℕ)),
+        d + e = a ∨ d + e = b := fun d hd e he ↦ hlat _ (by
+      rw [← hf, newtonPolytope_mul, map_add]
+      exact Set.add_mem_add (exponentVector_mem_newtonPolytope hd)
+        (exponentVector_mem_newtonPolytope he))
+    rcases Finsupp.subsingleton_or_subsingleton_of_forall_add_eq_or_eq hsum with hs | hs
+    · exact Or.inl (isUnit_of_subsingleton_support (left_ne_zero_of_mul hf0) hs
+        fun i hi ↦ hX i (dvd_mul_of_dvd_left hi h))
+    · exact Or.inr (isUnit_of_subsingleton_support (right_ne_zero_of_mul hf0) hs
+        fun i hi ↦ hX i (dvd_mul_of_dvd_right hi g))
 
 /-- Let the set `T` contain the exponents of all the polynomials `q i`, `i ∈ s`. If the exponent
 `β` is an extreme point of `T`, the monomial `x^(β + β)` arises in `∑ i ∈ s, q i ^ 2` only as the
