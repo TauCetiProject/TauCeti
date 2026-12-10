@@ -84,9 +84,9 @@ private theorem single_mul_padicScalarUnit_pow (g : GL (Fin n) ℚ_[p]) (k : ℕ
   rw [← HeckeCosetModule.smul_single_one (b := b), ← HeckeCosetModule.smul_single_one (b := b)]
   -- Pull `b` out of the left factor; the coefficient-`1` product is the normalizer product
   -- `[K g K] [K (p^k I) K] = [K (g p^k) K]` for the central `(p I)^k`.
-  refine (HeckeCosetModule.smul_mul S b _ _).trans ?_
-  rw [← HeckeCosetModule.mul_def, HeckeCosetModule.single_mul_single_of_mem_normalizer_right S
-    (center_le_normalizer _ (pow_mem (padicScalar_mem_center n p) k))]
+  rw [HeckeCosetModule.mul_def, HeckeCosetModule.smul_mul, ← HeckeCosetModule.mul_def,
+    HeckeCosetModule.single_mul_single_of_mem_normalizer_right S
+      (center_le_normalizer _ (pow_mem (padicScalar_mem_center n p) k))]
   -- Both sides are the double coset of the matrix `g (p I)^k`.
   exact congrArg (b • HeckeCosetModule.single S · 1) (HeckeCoset.mk_congr_val (by simp))
 
