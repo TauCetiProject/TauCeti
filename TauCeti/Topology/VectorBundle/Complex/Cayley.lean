@@ -265,6 +265,12 @@ theorem cayleyPath_self (t : ℝ) : cayleyPath h₀ (fun b ↦ (h₀ b).tames) t
       SymplecticForm.Compatible.cayleyPath_self]
     simp
 
+/-- **The Cayley path is constant where its endpoints agree.** At a point `b` where `J₁ b = J₀ b`,
+every structure on the Cayley path from `J₀` to `J₁` takes the value `J₀ b`. -/
+theorem cayleyPath_apply_of_apply_eq {b : B} (hb : J₁ b = J₀ b) (t : ℝ) :
+    cayleyPath h₀ h₁ t b = J₀ b := by
+  rw [cayleyPath_apply, hb, ← cayleyPath_apply h₀ fun b ↦ (h₀ b).tames, cayleyPath_self]
+
 /-! ### Continuity -/
 
 section Continuity
