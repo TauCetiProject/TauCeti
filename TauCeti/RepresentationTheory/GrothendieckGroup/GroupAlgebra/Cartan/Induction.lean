@@ -18,7 +18,7 @@ scalars (`TauCeti.projIndK0`, in
 `TauCeti/RepresentationTheory/GrothendieckGroup/GroupAlgebra/Induction.lean`), and it
 commutes with the Cartan map: the key module identification is that extending a
 `k[S]`-module `M` along the inclusion gives the induced representation of `M`, viewed as a
-balanced extension (`Subgroup.indAsModuleEquivBalancedExtension`, in
+balanced extension (`MonoidHom.indAsModuleEquivBalancedExtension`, in
 `TauCeti/RepresentationTheory/Induction/BalancedExtension.lean`). Restriction of projective
 modules (`TauCeti.resProjK0`, in
 `TauCeti/RepresentationTheory/GrothendieckGroup/GroupAlgebra/Restriction.lean`), defined
@@ -35,7 +35,7 @@ through the split Grothendieck group, likewise commutes with the Cartan map.
   §14.1, for the induction and restriction homomorphisms on Grothendieck groups and the
   compatibility of the Cartan homomorphism with them; the identification of the induced
   module with the balanced extension `k[G] ⊗_{k[S]} M` is
-  `Subgroup.indAsModuleEquivBalancedExtension`.
+  `MonoidHom.indAsModuleEquivBalancedExtension`.
 -/
 
 public section
@@ -88,7 +88,7 @@ variable {k G : Type u} [CommRing k] [Group G] [Finite G] (S : Subgroup G)
 /-- The Cartan map of a group algebra commutes with induction of projective modules:
 inducing a projective `k[S]`-module and then applying the Cartan map of `k[G]` agrees with
 applying the Cartan map of `k[S]` and then inducing finite modules. The module-level input
-is `Subgroup.indAsModuleEquivBalancedExtension`. -/
+is `MonoidHom.indAsModuleEquivBalancedExtension`. -/
 theorem _root_.Subgroup.cartanMap_comp_projIndK0 :
     (cartanMap k[G]).comp (projIndK0 k S) = (indK0 k S).comp (cartanMap k[S]) := by
   apply ExactK0.hom_ext
@@ -124,7 +124,7 @@ theorem _root_.Subgroup.cartanMap_comp_projIndK0 :
       (eqToIso (RingHom.finiteProjectiveModulesExtendScalars_obj_obj
         (MonoidAlgebra.mapDomainRingHom k S.subtype) P) ≪≫ eG.symm.toModuleIso))
   · -- Second leg: the class is induction of the Cartan map, via the representation
-    -- equivalence `Subgroup.indEquivBalancedExtension`.
+    -- equivalence `MonoidHom.indEquivBalancedExtension`.
     rw [cartanMap_of]
     have hconv : (ExactK0.of (⟨P.obj, (ModuleCat.isFG_iff P.obj).mpr
             (finiteProjectiveModules_iff.mp P.property).1⟩ :
@@ -134,7 +134,7 @@ theorem _root_.Subgroup.cartanMap_comp_projIndK0 :
           (Representation.ofModule' (k := k) (G := S) P.obj).asModule) :=
       ExactK0.of_congr (ObjectProperty.isoMk _ eS.symm.toModuleIso)
     rw [hconv, ← indK0_of_asModule_of_equiv k S _ _
-      (Subgroup.indEquivBalancedExtension S.subtype)]
+      (MonoidHom.indEquivBalancedExtension S.subtype)]
 
 end CartanInduction
 
