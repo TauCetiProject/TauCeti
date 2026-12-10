@@ -17,10 +17,6 @@ images `α⁻¹ γ` of rational vectors `γ ∈ E^n` are dense in `𝔸_f^n`, ev
 is a translate by such an image, which can moreover be chosen in `x + Ôⁿ`
 (`TauCeti.WeilData.exists_finImage_approx`).
 
-The translates of the vacuum are handled first: for `w ∈ Ôⁿ`,
-`ϱ_f(y) vac = c(y, w) · ϱ_f(y + w) vac` with a scalar `c(y, w)` that is locally constant in `w`
-and equal to `1` at `w = 0`.
-
 The local constancy is the part of the smoothness of the finite part that does not involve the
 Weil representation. Both results are adapted from `New.exists_finiteImage_approx` in
 `src/Lib/Weil/Construction/ThetaJets.lean` and `New.Space.isLocallyConstant_rho_finVec` in
@@ -48,16 +44,14 @@ variable {Φ : CMType E} (W : WeilData Φ) {n : Type*} [Fintype n] [DecidableEq 
 omit [Fintype n] [DecidableEq n] in
 /-- The self-dual character `ψ₀` is locally constant. -/
 theorem isLocallyConstant_selfDualAddChar : IsLocallyConstant W.selfDualAddChar := by
-  -- eta-expand so that `simp` can rewrite the values
-  change IsLocallyConstant fun z ↦ W.selfDualAddChar z
+  change IsLocallyConstant fun z ↦ W.selfDualAddChar z -- eta-expand for `simp`
   simp only [selfDualAddChar_apply]
   exact isLocallyConstant_finiteAdeleAddChar.comp_continuous (continuous_const.mul continuous_id)
 
 omit [DecidableEq n] in
 /-- The semicharacter `semi(z) = ψ₀(½ c₀ z* z)` is locally constant. -/
 theorem isLocallyConstant_semichar : IsLocallyConstant (W.semichar (n := n)) := by
-  -- eta-expand so that `simp` can rewrite the values
-  change IsLocallyConstant fun z ↦ W.semichar z
+  change IsLocallyConstant fun z ↦ W.semichar z -- eta-expand for `simp`
   simp only [semichar_apply]
   exact W.isLocallyConstant_selfDualAddChar.comp_continuous (by fun_prop)
 
