@@ -25,26 +25,25 @@ unity. The uniformiser and the root may depend on `n`, and the primitive root is
 
 ## Main results
 
-* `ValuationSubring.LiesOver.natCast_notMem_iff`: for `A` over `v`, `n` is prime to `v` exactly
-  when `A.valuation n = 1`.
-* `ValuationSubring.IsTameGeneratorAt.exists_root_of_valuation_eq_one`: the defining property
-  with the condition on `n` read at `A`.
-* `ValuationSubring.IsTameGeneratorAt.exists_apply_ne`: for `n ≥ 2` prime to `v`, a tame generator
-  moves an `n`-th root of a uniformiser of `K` at `v`.
-* `ValuationSubring.IsTameGeneratorAt.ne_one`: a tame generator is not the identity.
-* `ValuationSubring.IsTameGeneratorAt.mem_inertiaAbove`: a tame generator at a place above
-  `v ∈ T` lies in `I_T` (`TauCeti.GaloisRep.inertiaAbove`).
+* `ValuationSubring.isTameGeneratorAt_iff_of_liesOver`: for `A` over `v`, the predicate with the
+  condition on `n` read at `A` (`A.valuation n = 1`).
+* `ValuationSubring.IsTameGeneratorAt.exists_root_apply_ne_self`: for `n ≥ 2` prime to `v`, a
+  tame generator moves an `n`-th root of a uniformiser of `K` at `v`.
+* `ValuationSubring.IsTameGeneratorAt.ne_one`, `ValuationSubring.not_isTameGeneratorAt_one`: a
+  tame generator is not the identity.
 
 ## Implementation notes
 
 The place `v` is a parameter, not read off `A`: the predicate makes sense for any `A`, and the
 consumers assume `A.LiesOver v`. Being prime to the residue characteristic is `(n : 𝓞 K) ∉ v`,
-which for `A` over `v` is `A.valuation n = 1` (`ValuationSubring.LiesOver.natCast_notMem_iff`,
-from `ValuationSubring.IsCenteredAt.valuation_algebraMap_eq_one_iff`); it excludes
+which for `A` over `v` is `A.valuation n = 1` (`ValuationSubring.IsCenteredAt.natCast_notMem_iff`);
+it excludes
 `n = 0`. A uniformiser at `v` is `v.valuation K π = exp (-1)`, which for `A` over `v` is
 irreducibility in `A ∩ K` (`ValuationSubring.LiesOver.irreducible_iff`). Inertia membership is
-stated in `Gal(Ω/K)`, as in `TauCeti.GaloisRep.inertiaAbove`. The existence of a tame generator
-(the roadmap's §1.4(d), via the transitivity of inertia on the roots of `X ^ n - π`) is not here.
+stated in `Gal(Ω/K)`, as in `TauCeti.GaloisRep.inertiaAbove`, so a tame generator at `A` over
+`v ∈ T` lies in `I_T` (`TauCeti.GaloisRep.map_inertiaSubgroup_subset_inertiaAbove`). Tame
+generators are used to prescribe the value of a tamely ramified character on inertia. Their
+existence, via the transitivity of inertia on the roots of `X ^ n - π`, is not proved here.
 
 ## References
 
@@ -84,46 +83,20 @@ structure IsTameGeneratorAt (γ : Ω ≃ₐ[K] Ω) : Prop where
     v.valuation K π = WithZero.exp (-1) ∧
       ∃ y : Ω, y ^ n = algebraMap K Ω π ∧ IsPrimitiveRoot (γ y / y) n
 
-omit [NumberField K] in
-/-- For `A` over `v`, a natural number is prime to `v` exactly when it is a unit at `A`. -/
-theorem LiesOver.natCast_notMem_iff {A : ValuationSubring Ω} {v : HeightOneSpectrum (𝓞 K)}
-    (hA : A.LiesOver v) (n : ℕ) : (n : 𝓞 K) ∉ v.asIdeal ↔ A.valuation (n : Ω) = 1 := by
-  rw [← map_natCast (algebraMap (𝓞 K) Ω) n, IsCenteredAt.valuation_algebraMap_eq_one_iff hA]
-
 namespace IsTameGeneratorAt
 
 variable {A v} {γ : Ω ≃ₐ[K] Ω}
 
 /-- **A tame generator moves roots of uniformisers.** For `n ≥ 2` prime to `v`, a tame generator
-moves some `n`-th root of a uniformiser of `K` at `v`: otherwise `γ y / y = 1` would be a
-primitive `n`-th root of unity. -/
-theorem exists_apply_ne (h : A.IsTameGeneratorAt v γ) {n : ℕ} (hn : (n : 𝓞 K) ∉ v.asIdeal)
-    (hn1 : 1 < n) : ∃ π : K, v.valuation K π = WithZero.exp (-1) ∧
+moves some `n`-th root of a uniformiser of `K` at `v`. -/
+theorem exists_root_apply_ne_self (h : A.IsTameGeneratorAt v γ) {n : ℕ}
+    (hn : (n : 𝓞 K) ∉ v.asIdeal) (hn1 : 1 < n) : ∃ π : K, v.valuation K π = WithZero.exp (-1) ∧
       ∃ y : Ω, y ^ n = algebraMap K Ω π ∧ γ y ≠ y := by
   obtain ⟨π, hπ, y, hy, hprim⟩ := h.exists_root n hn
-  refine ⟨π, hπ, y, hy, fun hγ ↦ ?_⟩
-  -- A uniformiser is nonzero, hence so is its root `y`.
-  have hπ0 : π ≠ 0 := by
-    rintro rfl
-    exact WithZero.exp_ne_zero (hπ.symm.trans (map_zero _))
-  have hn0 : n ≠ 0 := by omega
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    rw [zero_pow hn0, eq_comm, map_eq_zero_iff _ (algebraMap K Ω).injective] at hy
-    exact hπ0 hy
-  have h1 : γ y / y = 1 := by rw [hγ, div_self hy0]
-  exact hprim.ne_one hn1 h1
+  have hy0 : y ≠ 0 := (div_ne_zero_iff.mp (hprim.ne_zero (by omega))).2
+  exact ⟨π, hπ, y, hy, fun hγ ↦ hprim.ne_one hn1 (by rw [hγ, div_self hy0])⟩
 
-/-- For `A` over `v`, the defining property of a tame generator in terms of `A`: for every `n`
-that is a unit at `A`, `γ` multiplies an `n`-th root of a uniformiser at `v` by a primitive
-`n`-th root of unity. -/
-theorem exists_root_of_valuation_eq_one (h : A.IsTameGeneratorAt v γ) (hA : A.LiesOver v)
-    {n : ℕ} (hn : A.valuation (n : Ω) = 1) : ∃ π : K, v.valuation K π = WithZero.exp (-1) ∧
-      ∃ y : Ω, y ^ n = algebraMap K Ω π ∧ IsPrimitiveRoot (γ y / y) n :=
-  h.exists_root n ((hA.natCast_notMem_iff n).mpr hn)
-
-/-- **A tame generator is not the identity.** One of `2` and `3` is prime to `v`, and a tame
-generator moves a root of a uniformiser of that degree. -/
+/-- **A tame generator is not the identity.** -/
 theorem ne_one (h : A.IsTameGeneratorAt v γ) : γ ≠ 1 := by
   have h23 : ((2 : ℕ) : 𝓞 K) ∉ v.asIdeal ∨ ((3 : ℕ) : 𝓞 K) ∉ v.asIdeal := by
     by_contra! hc
@@ -133,18 +106,29 @@ theorem ne_one (h : A.IsTameGeneratorAt v γ) : γ ≠ 1 := by
     exact v.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr hmem)
   rintro rfl
   rcases h23 with h2 | h3
-  · obtain ⟨_, _, y, _, hy⟩ := h.exists_apply_ne h2 one_lt_two
+  · obtain ⟨_, _, y, _, hy⟩ := h.exists_root_apply_ne_self h2 one_lt_two
     exact hy (AlgEquiv.one_apply y)
-  · obtain ⟨_, _, y, _, hy⟩ := h.exists_apply_ne h3 (by norm_num)
+  · obtain ⟨_, _, y, _, hy⟩ := h.exists_root_apply_ne_self h3 (by norm_num)
     exact hy (AlgEquiv.one_apply y)
-
-/-- A tame generator at a place of `Ω` above a place of `T` lies in the inertia `I_T` above
-`T`. -/
-theorem mem_inertiaAbove (h : A.IsTameGeneratorAt v γ) (hA : A.LiesOver v)
-    {T : Set (HeightOneSpectrum (𝓞 K))} (hv : v ∈ T) :
-    γ ∈ TauCeti.GaloisRep.inertiaAbove K Ω T :=
-  TauCeti.GaloisRep.map_inertiaSubgroup_subset_inertiaAbove hv hA h.mem_inertia
 
 end IsTameGeneratorAt
+
+/-- The identity is not a tame generator. -/
+@[simp]
+theorem not_isTameGeneratorAt_one : ¬ A.IsTameGeneratorAt v (1 : Ω ≃ₐ[K] Ω) :=
+  fun h ↦ h.ne_one rfl
+
+/-- For `A` over `v`, `γ` is a tame generator exactly when it lies in the inertia group of `A`
+and, for every `n` with `A.valuation n = 1`, it multiplies an `n`-th root of a uniformiser at `v`
+by a primitive `n`-th root of unity. -/
+theorem isTameGeneratorAt_iff_of_liesOver {A : ValuationSubring Ω}
+    {v : HeightOneSpectrum (𝓞 K)} (hA : A.LiesOver v) {γ : Ω ≃ₐ[K] Ω} :
+    A.IsTameGeneratorAt v γ ↔
+      γ ∈ (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype ∧
+        ∀ n : ℕ, A.valuation (n : Ω) = 1 → ∃ π : K, v.valuation K π = WithZero.exp (-1) ∧
+          ∃ y : Ω, y ^ n = algebraMap K Ω π ∧ IsPrimitiveRoot (γ y / y) n :=
+  ⟨fun h ↦ ⟨h.mem_inertia, fun n hn ↦
+      h.exists_root n ((IsCenteredAt.natCast_notMem_iff hA n).mpr hn)⟩,
+    fun h ↦ ⟨h.1, fun n hn ↦ h.2 n ((IsCenteredAt.natCast_notMem_iff hA n).mp hn)⟩⟩
 
 end ValuationSubring
