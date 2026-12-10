@@ -124,7 +124,7 @@ lemma evalCons_cons (p : Path a b) (g : b ⟶ c) (f : c ⟶ d) :
     evalCons (p.cons g) f = Iso.refl _ := (rfl)
 
 /-- `Quiver.Path.evalCons` is compatible with equalities of paths. -/
-private lemma evalCons_hom_congr {P P' : Path a b} (h : P = P') (f : b ⟶ c) :
+lemma evalCons_hom_congr {P P' : Path a b} (h : P = P') (f : b ⟶ c) :
     (evalCons P f).hom = eqToHom (congrArg (fun P => (P.cons f).eval) h) ≫ (evalCons P' f).hom ≫
       eqToHom (congrArg eval h.symm) ▷ f := by
   subst h; simp
@@ -143,6 +143,13 @@ lemma evalComp_nil (p : Path a b) : evalComp p nil = (ρ_ p.eval).symm := (rfl)
 lemma evalComp_cons (p : Path a b) (q : Path b c) (f : c ⟶ d) :
     evalComp p (q.cons f) = evalCons (p.comp q) f ≪≫ whiskerRightIso (evalComp p q) f ≪≫
       α_ _ _ _ ≪≫ whiskerLeftIso p.eval (evalCons q f).symm := (rfl)
+
+/-- `Quiver.Path.evalComp` is compatible with equalities of paths. -/
+lemma evalComp_hom_congr {p p' : Path a b} {q q' : Path b c} (hp : p = p') (hq : q = q') :
+    (evalComp p q).hom =
+      eqToHom (congrArg eval (congrArg₂ Path.comp hp hq)) ≫ (evalComp p' q').hom ≫
+        eqToHom (congrArg₂ (· ≫ ·) (congrArg eval hp.symm) (congrArg eval hq.symm)) := by
+  subst hp hq; simp
 
 /-- With a right factor of length one, the comparison is `Quiver.Path.evalCons`. -/
 @[simp]
@@ -232,6 +239,40 @@ lemma whiskerLeftEval_def (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.e
 
 lemma whiskerRightEval_def {p p' : Path a b} (θ : p.eval ⟶ p'.eval) (q : Path b c) :
     whiskerRightEval θ q = (evalComp p q).hom ≫ θ ▷ q.eval ≫ (evalComp p' q).inv := (rfl)
+
+@[reassoc]
+lemma evalComp_hom_whiskerLeft (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :
+    (evalComp p q).hom ≫ p.eval ◁ θ = p.whiskerLeftEval θ ≫ (evalComp p q').hom := by
+  simp [whiskerLeftEval]
+
+@[reassoc]
+lemma evalComp_hom_whiskerRight {p p' : Path a b} (θ : p.eval ⟶ p'.eval) (q : Path b c) :
+    (evalComp p q).hom ≫ θ ▷ q.eval = whiskerRightEval θ q ≫ (evalComp p' q).hom := by
+  simp [whiskerRightEval]
+
+@[reassoc]
+lemma whiskerLeft_evalComp_inv (p : Path a b) {q q' : Path b c} (θ : q.eval ⟶ q'.eval) :
+    p.eval ◁ θ ≫ (evalComp p q').inv = (evalComp p q).inv ≫ p.whiskerLeftEval θ := by
+  simp [whiskerLeftEval]
+
+@[reassoc]
+lemma whiskerRight_evalComp_inv {p p' : Path a b} (θ : p.eval ⟶ p'.eval) (q : Path b c) :
+    θ ▷ q.eval ≫ (evalComp p' q).inv = (evalComp p q).inv ≫ whiskerRightEval θ q := by
+  simp [whiskerRightEval]
+
+@[reassoc]
+lemma evalComp_hom_hcomp {p p' : Path a b} {q q' : Path b c}
+    (η : p.eval ⟶ p'.eval) (θ : q.eval ⟶ q'.eval) :
+    (evalComp p q).hom ≫ (η ▷ q.eval ≫ p'.eval ◁ θ) =
+      (whiskerRightEval η q ≫ p'.whiskerLeftEval θ) ≫ (evalComp p' q').hom := by
+  simp [whiskerRightEval, whiskerLeftEval]
+
+@[reassoc]
+lemma hcomp_evalComp_inv {p p' : Path a b} {q q' : Path b c}
+    (η : p.eval ⟶ p'.eval) (θ : q.eval ⟶ q'.eval) :
+    (η ▷ q.eval ≫ p'.eval ◁ θ) ≫ (evalComp p' q').inv =
+      (evalComp p q).inv ≫ (whiskerRightEval η q ≫ p'.whiskerLeftEval θ) := by
+  simp [whiskerRightEval, whiskerLeftEval]
 
 @[simp]
 lemma whiskerLeftEval_id (p : Path a b) (q : Path b c) :
