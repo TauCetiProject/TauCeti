@@ -116,9 +116,8 @@ theorem exists_one_sub_two_mul_exp_le_measureReal_abs_abs_magnetization_sub_lt (
   obtain ⟨b, hb, hev⟩ := exists_pos_eventually_one_sub_exp_le_measureReal_magnetization_mem
     (β := β) (U := {m | |(|m| - spontaneousMagnetization β)| < ε}) (isOpen_lt (by fun_prop)
       continuous_const) fun m hm₁ h₀ ↦ by
-    rcases (rateFunction_zero_middle_eq_zero_iff hm₁).1 h₀ with rfl | rfl
-    · simp [abs_of_nonneg hm, hε]
-    · simp [abs_of_nonneg hm, hε]
+    rcases (rateFunction_zero_middle_eq_zero_iff hm₁).1 h₀ with rfl | rfl <;>
+      simp [abs_of_nonneg hm, hε]
   refine ⟨b, hb, hev.mono fun N hN ↦ ?_⟩
   simp only [mem_ofPred_eq] at hN
   linarith [exp_pos (-(b * N))]
