@@ -19,8 +19,10 @@ on the composite of the algebra maps through `RatFunc k`. The completion is defi
 `Mathlib.FieldTheory.RatFunc.Valuation`; see `TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic`
 for the place at infinity underlying this completion.
 
-The `adjointCoefficientLattice` uses `Matrix.GeneralLinearGroup.inverseTranspose`. Both lattice
-formulas are invariant under right multiplication by an invertible coefficient matrix, and
+The `adjointCoefficientLattice` uses `Matrix.GeneralLinearGroup.inverseTranspose`. It is
+characterized as the dual lattice with respect to the standard dot product
+(`Matrix.GeneralLinearGroup.mem_adjointCoefficientLattice_iff_forall_dotProduct_mem_range`). Both
+lattice formulas are invariant under right multiplication by an invertible coefficient matrix, and
 applying the adjoint formula twice recovers the original lattice.
 
 The matrices preserving `coefficientLattice g` are the conjugate `g M_n(R) g⁻¹` of the matrices
@@ -92,6 +94,16 @@ theorem coefficientLattice_mul (M : GL n K) (γ : GL n R) :
   simpa only [Matrix.mulVecLin_apply] using
     (hsurj.exists (p := fun y ↦ (M : Matrix n n K) *ᵥ (algebraMap R K ∘ y) = v)).symm
 
+/-- Right multiplication by `Matrix.GeneralLinearGroup.map (algebraMap R K) γ` preserves
+`coefficientLattice`. -/
+@[simp]
+theorem coefficientLattice_mul_map {R K n : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    [Fintype n] [DecidableEq n] (M : GL n K) (γ : GL n R) :
+    coefficientLattice (R := R) (M * map (algebraMap R K) γ) = coefficientLattice M := by
+  simpa only [show map (algebraMap R K) γ =
+      Units.map (MonoidHom.ofClass ((algebraMap R K).mapMatrix (m := n))) γ from
+        Units.ext rfl] using coefficientLattice_mul M γ
+
 /-- **The stabilizer of a coefficient lattice.** The conjugate `g M_n(R) g⁻¹` of the matrices with
 entries in `R` consists of the matrices preserving the column lattice `g Rⁿ`. -/
 theorem mem_map_innerAut_bot_matrix_iff (g : GL n K) {x : Matrix n n K} :
@@ -141,11 +153,58 @@ theorem adjointCoefficientLattice_mul (M : GL n K) (γ : GL n R) :
   simp only [← coefficientLattice_inverseTranspose, map_mul, ← map_inverseTranspose]
   exact coefficientLattice_mul (inverseTranspose M) (inverseTranspose γ)
 
+/-- Right multiplication by `Matrix.GeneralLinearGroup.map (algebraMap R K) γ` preserves
+`adjointCoefficientLattice`. -/
+@[simp]
+theorem adjointCoefficientLattice_mul_map {R K n : Type*} [CommRing R] [CommRing K] [Algebra R K]
+    [Fintype n] [DecidableEq n] (M : GL n K) (γ : GL n R) :
+    adjointCoefficientLattice (R := R) (M * map (algebraMap R K) γ) =
+      adjointCoefficientLattice M := by
+  simpa only [show map (algebraMap R K) γ =
+      Units.map (MonoidHom.ofClass ((algebraMap R K).mapMatrix (m := n))) γ from
+        Units.ext rfl] using adjointCoefficientLattice_mul M γ
+
 /-- Taking the adjoint of the lattice represented by the inverse transpose of `M` recovers
 `coefficientLattice M`. -/
 @[simp]
 theorem adjointCoefficientLattice_inverseTranspose (M : GL n K) :
     adjointCoefficientLattice (R := R) (inverseTranspose M) = coefficientLattice M := by
   rw [← coefficientLattice_inverseTranspose, inverseTranspose_inverseTranspose]
+
+/-- The adjoint lattice is the dual lattice for the standard dot product: a vector `w` lies in
+`adjointCoefficientLattice M` iff `w ⬝ᵥ v` lies in the image of `R` for every `v` in
+`coefficientLattice M`. -/
+theorem mem_adjointCoefficientLattice_iff_forall_dotProduct_mem_range (M : GL n K) {w : n → K} :
+    w ∈ (adjointCoefficientLattice M : Submodule R (n → K)) ↔
+      ∀ v ∈ (coefficientLattice M : Submodule R (n → K)),
+        dotProduct w v ∈ Set.range (algebraMap R K) := by
+  rw [mem_adjointCoefficientLattice_iff]
+  constructor
+  · rintro ⟨y, rfl⟩ v hv
+    obtain ⟨x, rfl⟩ := (mem_coefficientLattice_iff M).mp hv
+    refine ⟨dotProduct y x, ?_⟩
+    rw [coe_inverseTranspose, dotProduct_mulVec, ← vecMul_transpose, transpose_transpose,
+      vecMul_vecMul, ← Units.val_mul, inv_mul_cancel, Units.val_one, vecMul_one]
+    simp [dotProduct]
+  · intro hw
+    have hdot (j : n) : ((M : Matrix n n K)ᵀ *ᵥ w) j ∈ Set.range (algebraMap R K) := by
+      have hv : (M : Matrix n n K) *ᵥ (algebraMap R K ∘ Pi.single j (1 : R)) ∈
+          (coefficientLattice M : Submodule R (n → K)) :=
+        (mem_coefficientLattice_iff M).mpr ⟨Pi.single j 1, rfl⟩
+      have hsingle : (algebraMap R K ∘ Pi.single j (1 : R) : n → K) = Pi.single j 1 :=
+        funext fun k ↦ by
+          simpa using Pi.apply_single (fun _ ↦ algebraMap R K) (fun _ ↦ map_zero _) j 1 k
+      rw [hsingle] at hv
+      have hmul : ((M : Matrix n n K)ᵀ *ᵥ w) j =
+          dotProduct w ((M : Matrix n n K) *ᵥ Pi.single j 1) := by
+        rw [dotProduct_mulVec, ← vecMul_transpose]
+        simp
+      rw [hmul]
+      exact hw _ hv
+    choose y hy using hdot
+    refine ⟨y, ?_⟩
+    have hy' : (M : Matrix n n K)ᵀ *ᵥ w = algebraMap R K ∘ y := funext fun j ↦ (hy j).symm
+    rw [coe_inverseTranspose, ← hy', mulVec_mulVec, ← Matrix.transpose_mul,
+      ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.transpose_one, one_mulVec]
 
 end Matrix.GeneralLinearGroup
