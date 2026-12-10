@@ -120,8 +120,8 @@ theorem naturality_globular {F G : PrelaxDoubleFunctor D E} (τ : PrelaxTightTra
   simpa only [PseudoDoubleCategory.cast_vcomp, PrelaxDoubleFunctor.mapGlobular_def,
     PseudoDoubleCategory.vcomp_cast_left, PseudoDoubleCategory.vcomp_cast_right] using h
 
-/-- Naturality of a prelax tight transformation against a cell, transported to arbitrary target
-tight frames `hf`, `hg`. -/
+/-- Naturality of a prelax tight transformation against a cell, with resulting tight boundaries
+`f'` and `g'` identified with the naturality composites via `hf` and `hg`. -/
 theorem appLoose_vcomp_mapCell {F G : PrelaxDoubleFunctor D E} (τ : PrelaxTightTrans F G)
     {a b c d : D} {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
     (α : Cell m n f g) {f' : F.obj a ⟶ G.obj c} {g' : F.obj b ⟶ G.obj d}

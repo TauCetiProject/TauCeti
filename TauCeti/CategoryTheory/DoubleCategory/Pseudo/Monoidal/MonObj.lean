@@ -7,10 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Oplax
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Terminal
 public import Mathlib.CategoryTheory.Monoidal.Comon_
-public import Mathlib.CategoryTheory.Monoidal.Mon
 
 /-!
 # Lax and oplax double functors from monoid and comonoid objects
@@ -53,7 +52,8 @@ section
 variable {C : Type w} [Category.{x} C] [MonoidalCategory C]
 
 /-- The lax double functor from the terminal pseudo double category into `MonoidalDouble C`
-picking a monoid object `X` in `C`. -/
+picking a monoid object `X` in `C`.
+Exposed solely so `obj` and `mapLoose` reduce definitionally in dependent signatures. -/
 @[expose] def ofMonObj (X : C) [MonObj X] :
     @LaxDoubleFunctor (Discrete PUnit.{1}) _ instPseudoDoubleCategoryDiscretePUnit.{0, 0, 0}
       (MonoidalDouble.{u} C) _ _ where
@@ -97,11 +97,22 @@ picking a monoid object `X` in `C`. -/
 @[simp] theorem ofMonObj_obj (X : C) [MonObj X] (a : Discrete PUnit.{1}) :
     (ofMonObj.{u} X).obj a = MonoidalDouble.star C := rfl
 
+@[simp] theorem ofMonObj_map (X : C) [MonObj X] {a b : Discrete PUnit.{1}} (f : a ⟶ b) :
+    (ofMonObj.{u} X).map f = 𝟙 (MonoidalDouble.star C) := rfl
+
 @[simp] theorem ofMonObj_mapLoose (X : C) [MonObj X] {a b : Discrete PUnit.{1}}
     (m : Loose.{0, 0, 0, 0} a b) : (ofMonObj.{u} X).mapLoose m = X := rfl
 
+@[simp] theorem ofMonObj_mapCell (X : C) [MonObj X] {a b c d : Discrete PUnit.{1}}
+    {m : Loose.{0, 0, 0, 0} a b} {n : Loose.{0, 0, 0, 0} c d} {f : a ⟶ c} {g : b ⟶ d}
+    (α : Cell m n f g) : (ofMonObj.{u} X).mapCell α = 𝟙 X := rfl
+
 @[simp] theorem ofMonObj_mapUnit (X : C) [MonObj X] (a : Discrete PUnit.{1}) :
     (ofMonObj.{u} X).mapUnit a = η[X] := rfl
+
+@[simp] theorem ofMonObj_mapComp (X : C) [MonObj X] {a b c : Discrete PUnit.{1}}
+    (m : Loose.{0, 0, 0, 0} a b) (n : Loose.{0, 0, 0, 0} b c) :
+    (ofMonObj.{u} X).mapComp m n = μ[X] := rfl
 
 /-- `ofMonObj X` is normal if and only if the unit `η[X] : 𝟙_ C ⟶ X` is an isomorphism. -/
 theorem isNormal_ofMonObj_iff (X : C) [MonObj X] :
@@ -136,7 +147,8 @@ section
 variable {C : Type w} [Category.{x} C] [MonoidalCategory C]
 
 /-- The oplax double functor from the terminal pseudo double category into `MonoidalDouble C`
-picking a comonoid object `X` in `C`. -/
+picking a comonoid object `X` in `C`.
+Exposed solely so `obj` and `mapLoose` reduce definitionally in dependent signatures. -/
 @[expose] def ofComonObj (X : C) [ComonObj X] :
     @OplaxDoubleFunctor (Discrete PUnit.{1}) _ instPseudoDoubleCategoryDiscretePUnit.{0, 0, 0}
       (MonoidalDouble.{u} C) _ _ where
@@ -182,11 +194,22 @@ picking a comonoid object `X` in `C`. -/
 @[simp] theorem ofComonObj_obj (X : C) [ComonObj X] (a : Discrete PUnit.{1}) :
     (ofComonObj.{u} X).obj a = MonoidalDouble.star C := rfl
 
+@[simp] theorem ofComonObj_map (X : C) [ComonObj X] {a b : Discrete PUnit.{1}} (f : a ⟶ b) :
+    (ofComonObj.{u} X).map f = 𝟙 (MonoidalDouble.star C) := rfl
+
 @[simp] theorem ofComonObj_mapLoose (X : C) [ComonObj X] {a b : Discrete PUnit.{1}}
     (m : Loose.{0, 0, 0, 0} a b) : (ofComonObj.{u} X).mapLoose m = X := rfl
 
+@[simp] theorem ofComonObj_mapCell (X : C) [ComonObj X] {a b c d : Discrete PUnit.{1}}
+    {m : Loose.{0, 0, 0, 0} a b} {n : Loose.{0, 0, 0, 0} c d} {f : a ⟶ c} {g : b ⟶ d}
+    (α : Cell m n f g) : (ofComonObj.{u} X).mapCell α = 𝟙 X := rfl
+
 @[simp] theorem ofComonObj_mapUnit (X : C) [ComonObj X] (a : Discrete PUnit.{1}) :
     (ofComonObj.{u} X).mapUnit a = ε[X] := rfl
+
+@[simp] theorem ofComonObj_mapComp (X : C) [ComonObj X] {a b c : Discrete PUnit.{1}}
+    (m : Loose.{0, 0, 0, 0} a b) (n : Loose.{0, 0, 0, 0} b c) :
+    (ofComonObj.{u} X).mapComp m n = Δ[X] := rfl
 
 /-- `ofComonObj X` is normal if and only if the counit `ε[X] : X ⟶ 𝟙_ C` is an isomorphism. -/
 theorem isNormal_ofComonObj_iff (X : C) [ComonObj X] :

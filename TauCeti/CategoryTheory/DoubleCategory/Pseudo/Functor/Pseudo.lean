@@ -302,10 +302,6 @@ theorem toOplax_mapUnitIso (F : PseudoDoubleFunctor D E) (a : D) :
     F.toOplax.mapUnitIso a = (F.mapUnit a).symm :=
   CellIso.ext_hom (by rw [F.toOplax.mapUnitIso_hom a, toOplax_mapUnit, CellIso.symm_hom])
 
-theorem toOplax_mapUnitIso_inv (F : PseudoDoubleFunctor D E) (a : D) :
-    (F.toOplax.mapUnitIso a).inv = (F.mapUnit a).hom := by
-  rw [toOplax_mapUnitIso, CellIso.symm_inv]
-
 instance isIsoCell_toOplax_mapComp (F : PseudoDoubleFunctor D E)
     {a b c : D} (m : Loose a b) (n : Loose b c) : IsIsoCell (F.toOplax.mapComp m n) :=
   by simpa [toOplax] using (F.mapComp m n).symm.isIsoCell

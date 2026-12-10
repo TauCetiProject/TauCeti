@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Nat.Defs
 public import Mathlib.CategoryTheory.SingleObj
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal.Basic
 
 /-!
 # Tight thinness is necessary for the monoidal correspondence

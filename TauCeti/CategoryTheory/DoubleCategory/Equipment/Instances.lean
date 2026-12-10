@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Groupoid
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.CommutativeSquares
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Terminal
 import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
 
