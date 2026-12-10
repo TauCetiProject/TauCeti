@@ -119,11 +119,7 @@ theorem exists_mul_eq_ite_and_sum_mul_eq_of_linearEquiv (he : IsIdempotentElem e
     fun a => (mem_span_singleton_iff_mul_eq_self hf).1 (φ _ a).property,
     fun a => (mem_span_singleton_iff_mul_eq_self he).1 (u a).property, fun a b => ?_, ?_⟩
   · have h := congrArg (fun z => (z b : A)) (hφt a)
-    simp only [map_smul, Pi.smul_apply, Submodule.coe_smul, smul_eq_mul, Pi.single_apply] at h
-    rw [h]
-    by_cases hab : a = b
-    · simp [hab]
-    · simp [hab, Ne.symm hab]
+    simpa [Pi.single_apply, eq_comm, apply_ite Subtype.val] using h
   · have h := congrArg (Subtype.val : _ → A) (φ.symm_apply_apply (spanSingletonGenerator e))
     rw [hφe, map_sum] at h
     simpa only [map_smul, Submodule.coe_sum, Submodule.coe_smul, smul_eq_mul,

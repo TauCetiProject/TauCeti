@@ -89,23 +89,8 @@ theorem dividedPowerIdempotent_mul_e :
 /-- The divided-power idempotent `e(c^(n))` is an idempotent. -/
 theorem isIdempotentElem_dividedPowerIdempotent :
     IsIdempotentElem (dividedPowerIdempotent P n c) := by
-  rw [IsIdempotentElem, dividedPowerIdempotent_def, ← IsIdempotentElem.Corner.val_mul, ← map_mul,
+  rw [IsIdempotentElem, dividedPowerIdempotent_def, ← val_cornerNilHeckeEquiv_symm_mul,
     (NilHeckeAlgebra.isIdempotentElem_dividedPowerIdempotent k n).eq]
-
-/-- The corner isomorphism sends a dot to the compression of a dot. -/
-private theorem cornerNilHeckeEquiv_symm_x (r : Fin n) :
-    (cornerNilHeckeEquiv P n c).symm (NilHeckeAlgebra.x r) =
-      (isIdempotentElem_e P n fun _ => c).compressAlgHom k (isMulCentral_e_const P n c) (y r) :=
-  Subtype.ext (by rw [val_cornerNilHeckeEquiv_symm_x, IsIdempotentElem.val_compressAlgHom])
-
-/-- The corner isomorphism sends a divided difference to the compression of a negative
-crossing. -/
-private theorem cornerNilHeckeEquiv_symm_d (r : Fin (n - 1)) :
-    (cornerNilHeckeEquiv P n c).symm (NilHeckeAlgebra.d r) =
-      (isIdempotentElem_e P n fun _ => c).compressAlgHom k (isMulCentral_e_const P n c)
-        (-psi r) :=
-  Subtype.ext (by
-    rw [val_cornerNilHeckeEquiv_symm_d, IsIdempotentElem.val_compressAlgHom, mul_neg])
 
 /-- **The explicit divided-power idempotent.** For every reduced word `ω` of the longest
 permutation, `e(c^(n)) = (-1)^(n choose 2) y₁^(n-1) y₂^(n-2) ⋯ yₙ₋₁ ψ_ω e(cⁿ)`, the dots being
@@ -119,32 +104,29 @@ theorem dividedPowerIdempotent_eq (ω : List (Fin (n - 1)))
   set φ := (isIdempotentElem_e P n fun _ => c).compressAlgHom k (isMulCentral_e_const P n c)
   have hlen : ω.length = n.choose 2 := by
     rw [← permCoxeterSystem_length_revPerm, ← hw, hω.eq]
-  -- The staircase monomial in the nilHecke dots is its ordered evaluation.
-  have hpoly (p : MvPolynomial (Fin n) k) :
-      NilHeckeAlgebra.polynomialMap k n p = orderedProdEval NilHeckeAlgebra.x p := by
-    conv_lhs => rw [← aeval_X_left_apply p, ← orderedProdEval_eq_aeval,
-      AlgHom.map_orderedProdEval]
-    simp only [Function.comp_def, NilHeckeAlgebra.polynomialMap_X]
   have hprod : ((ω.map NilHeckeAlgebra.d).map (cornerNilHeckeEquiv P n c).symm) =
       ((ω.map (psi (P := P))).map Neg.neg).map φ := by
     simp only [List.map_map, Function.comp_def, cornerNilHeckeEquiv_symm_d, φ]
-  rw [dividedPowerIdempotent_def, NilHeckeAlgebra.dividedPowerIdempotent_def,
-    ← hw, NilHeckeAlgebra.dPerm_wordProd ω hω, hpoly, map_mul, map_list_prod, hprod,
-    ← map_list_prod, ← AlgEquiv.toAlgHom_apply, AlgHom.map_orderedProdEval]
   have hx : (cornerNilHeckeEquiv P n c).symm.toAlgHom ∘ NilHeckeAlgebra.x = φ ∘ y (P := P) :=
     funext fun r => cornerNilHeckeEquiv_symm_x P n c r
-  rw [hx, ← AlgHom.map_orderedProdEval, ← map_mul, IsIdempotentElem.val_compressAlgHom,
-    List.prod_map_neg, List.length_map, hlen, ((isMulCentral_e_const P n c).comm _).eq,
-    ((Commute.neg_one_left _).pow_left _).symm.left_comm, mul_assoc]
+  rw [dividedPowerIdempotent_def, NilHeckeAlgebra.dividedPowerIdempotent_def,
+    ← hw, NilHeckeAlgebra.dPerm_wordProd ω hω, NilHeckeAlgebra.polynomialMap_eq_orderedProdEval,
+    map_mul, map_list_prod, hprod, ← map_list_prod, ← AlgEquiv.toAlgHom_apply,
+    AlgHom.map_orderedProdEval, hx, ← AlgHom.map_orderedProdEval, ← map_mul,
+    IsIdempotentElem.val_compressAlgHom, List.prod_map_neg, List.length_map, hlen]
+  have hc := isMulCentral_e_const P n c
+  -- Move `e(cⁿ)` to the right, then the central sign to the front.
+  simp only [(hc.comm _).eq, mul_assoc]
+  exact ((Commute.neg_one_left _).pow_left _).symm.left_comm _
 
 /-- On two strands, `e(c^(2)) = -y₁ψ₁e(cc)`. -/
 theorem dividedPowerIdempotent_two :
     dividedPowerIdempotent P 2 c = -(y 0 * psi 0 * e fun _ => c) := by
   have hc := isMulCentral_e_const P 2 c
-  rw [dividedPowerIdempotent_def, NilHeckeAlgebra.dividedPowerIdempotent_two, map_mul,
-    IsIdempotentElem.Corner.val_mul, val_cornerNilHeckeEquiv_symm_x,
-    val_cornerNilHeckeEquiv_symm_d, mul_neg, (hc.comm (y 0)).eq, mul_assoc (y 0),
-    ← mul_assoc (e _), (isIdempotentElem_e P 2 _).eq, (hc.comm (psi 0)).eq, mul_assoc]
+  rw [dividedPowerIdempotent_def, NilHeckeAlgebra.dividedPowerIdempotent_two,
+    val_cornerNilHeckeEquiv_symm_mul, val_cornerNilHeckeEquiv_symm_x,
+    val_cornerNilHeckeEquiv_symm_d]
+  simp only [mul_neg, (hc.comm _).eq, mul_assoc, (isIdempotentElem_e P 2 _).eq]
 
 /-- **`P(cⁿ) ≅ P(c^(n))^(⊕ n!)`.** The left ideal `Rₙ e(cⁿ)` is a direct sum of `n!` copies of
 the divided-power projective `Rₙ e(c^(n))`, indexed by the Artin exponents. This holds over every
@@ -159,21 +141,18 @@ theorem nonempty_linearEquiv_pi_span_dividedPowerIdempotent :
     (((LinearEquiv.ofEq _ _ Ideal.span_singleton_one).trans Submodule.topEquiv).trans
       (NilHeckeAlgebra.regularModuleEquivDividedPower k n))
   -- Transport them into the corner `e(cⁿ) Rₙ e(cⁿ)`.
-  have hval (z w : NilHeckeAlgebra k n) : ((cornerNilHeckeEquiv P n c).symm (z * w)).val =
-      ((cornerNilHeckeEquiv P n c).symm z).val * ((cornerNilHeckeEquiv P n c).symm w).val := by
-    rw [map_mul, IsIdempotentElem.Corner.val_mul]
   refine ⟨piSpanSingletonLinearEquiv (g := fun a => ((cornerNilHeckeEquiv P n c).symm (g a)).val)
     (t := fun a => ((cornerNilHeckeEquiv P n c).symm (t a)).val) (fun a => ?_) (fun a b => ?_) ?_
     (fun a => IsIdempotentElem.corner_val_mul _ _)
     (isIdempotentElem_dividedPowerIdempotent P n c)⟩
-  · rw [dividedPowerIdempotent_def, ← hval, hg]
-  · rw [← hval, htg]
+  · rw [dividedPowerIdempotent_def, ← val_cornerNilHeckeEquiv_symm_mul, hg]
+  · rw [← val_cornerNilHeckeEquiv_symm_mul, htg]
     split_ifs
     · exact (dividedPowerIdempotent_def P n c).symm
     · rw [map_zero, IsIdempotentElem.Corner.val_zero]
   · have h := congrArg (fun z => (isIdempotentElem_e P n fun _ => c).cornerValLinearMap (R := k)
       ((cornerNilHeckeEquiv P n c).symm z)) hgt
-    simpa only [map_sum, hval, IsIdempotentElem.cornerValLinearMap_apply, map_one,
-      IsIdempotentElem.Corner.val_one] using h
+    simpa only [map_sum, val_cornerNilHeckeEquiv_symm_mul,
+      IsIdempotentElem.cornerValLinearMap_apply, map_one, IsIdempotentElem.Corner.val_one] using h
 
 end TauCeti.KLR.QuiverHeckeAlgebra
