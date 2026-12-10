@@ -128,10 +128,9 @@ theorem ballDist_nonneg {w : EuclideanSpace 𝕜 q} (hw : ‖w‖ ≤ 1) (w' : E
 are `0` (`TauCeti.ballDist_eq_zero_of_mul_nonpos` and `Real.artanh_eq_zero_iff`). -/
 theorem ballDist_zero_left (w : EuclideanSpace 𝕜 q) : ballDist 0 w = √2 * artanh ‖w‖ := by
   rcases lt_or_ge ‖w‖ 1 with hw | hw
-  · simp only [ballDist_def, inner_zero_left, sub_zero, norm_one, norm_zero, ne_eq,
-      OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_mul, mul_eq_mul_left_iff,
-      Nat.ofNat_nonneg, sqrt_eq_zero, or_false]
-    rw [← cosh_artanh ⟨by linarith [norm_nonneg w], hw⟩,
+  · have h0 : ballDist 0 w = √2 * arcosh (1 / √(1 - ‖w‖ ^ 2)) := by
+      simp [ballDist_def, inner_zero_left]
+    rw [h0, ← cosh_artanh ⟨by linarith [norm_nonneg w], hw⟩,
       arcosh_cosh (artanh_nonneg (norm_nonneg w))]
   · rw [ballDist_eq_zero_of_mul_nonpos (by rw [norm_zero]; nlinarith),
       artanh_eq_zero_iff.mpr (Or.inr (Or.inr hw)), mul_zero]
