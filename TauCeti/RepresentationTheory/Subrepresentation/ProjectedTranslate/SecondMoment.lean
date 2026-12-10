@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.NearIsometry.SecondMoment
 public import TauCeti.RepresentationTheory.Subrepresentation.ProjectedTranslate
 public import TauCeti.RepresentationTheory.Intertwining.SymmetricProjection
-public import TauCeti.RepresentationTheory.Unitary
 
 /-!
 # Spreading of projected translates from a second moment
