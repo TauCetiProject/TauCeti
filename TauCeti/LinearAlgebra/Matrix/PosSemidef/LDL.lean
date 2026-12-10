@@ -40,7 +40,9 @@ Since a factorization over `K` is carried to one over `R` by a monotone ring hom
 `K →+* R` that commutes with the stars, such homomorphisms preserve positive semidefiniteness
 (`Matrix.PosSemidef.map`). In particular a rational positive-semidefinite matrix stays positive
 semidefinite in every linearly ordered star-ordered field, such as `ℝ`
-(`Matrix.PosSemidef.map_ratCast`).
+(`Matrix.PosSemidef.map_ratCast`). Conversely, the quadratic form of a rational matrix at a
+rational vector is the cast of its quadratic form over such a field, so the cast also reflects
+positive semidefiniteness (`Matrix.posSemidef_map_ratCast_iff`).
 
 ## Main results
 
@@ -50,6 +52,7 @@ semidefinite in every linearly ordered star-ordered field, such as `ℝ`
   such a factorization.
 * `Matrix.PosSemidef.map`, `Matrix.PosSemidef.map_ratCast`: monotone star-preserving ring
   homomorphisms, and in particular casts from `ℚ`, preserve positive semidefiniteness.
+* `Matrix.posSemidef_map_ratCast_iff`: casts from `ℚ` also reflect positive semidefiniteness.
 -/
 
 public section
@@ -207,5 +210,21 @@ theorem PosSemidef.map_ratCast {n F : Type*} [Field F] [LinearOrder F] [IsOrdere
     [StarRing F] [StarOrderedRing F] {M : Matrix n n ℚ} (hM : M.PosSemidef) :
     (M.map ((↑) : ℚ → F)).PosSemidef :=
   hM.map (Rat.castHom F) Rat.cast_mono fun x ↦ by simp [star_trivial]
+
+/-- A rational matrix is positive semidefinite if and only if its cast to a linearly ordered
+star-ordered field, such as `ℝ`, is positive semidefinite. -/
+@[simp]
+theorem posSemidef_map_ratCast_iff {n F : Type*} [Field F] [LinearOrder F] [IsOrderedRing F]
+    [StarRing F] [StarOrderedRing F] {M : Matrix n n ℚ} :
+    (M.map ((↑) : ℚ → F)).PosSemidef ↔ M.PosSemidef := by
+  refine ⟨fun hM ↦ posSemidef_iff_submatrix_finset.2 fun s ↦ ?_, PosSemidef.map_ratCast⟩
+  -- On each finite principal submatrix, the quadratic form over `ℚ` casts to the one over `F`.
+  have hs := posSemidef_iff_submatrix_finset.1 hM s
+  rw [submatrix_map, posSemidef_iff_dotProduct_mulVec] at hs
+  refine posSemidef_iff_dotProduct_mulVec.2
+    ⟨(isHermitian_map_iff (fun x ↦ by simp [star_trivial]) Rat.cast_injective).1 hs.1, fun x ↦ ?_⟩
+  have := hs.2 fun i ↦ (x i : F)
+  simp only [dotProduct, mulVec, Pi.star_apply, star_trivial, map_apply] at this ⊢
+  exact_mod_cast this
 
 end Matrix
