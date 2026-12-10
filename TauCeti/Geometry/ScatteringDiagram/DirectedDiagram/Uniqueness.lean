@@ -142,9 +142,7 @@ private theorem ofAdd_log_subsetProduct_div {s t : Set ι} {k : ℕ}
         (fun j => Multiplicative.ofAdd
           (log (subsetLabel F s (k + 1) j) - log (subsetLabel F t (k + 1) j)))
         (fun _ _ _ => Commute.all _ _) := by
-  let := h.finiteDimensional
-  apply p.ofAdd_log_wallPathProduct_div (fun j => (F j).isConvexPolyhedron.isClosed)
-    (h.realCharacter ∘ DirectedWall.normal ∘ F) _ _
+  apply p.ofAdd_log_wallPathProduct_div (h.realCharacter ∘ DirectedWall.normal ∘ F) _ _
     (lie_log_subsetLabel F s _) (lie_log_subsetLabel F t _)
     (d.truncationMap (rationalGrading ℒ) (Nat.le_succ k))
     (d.ker_truncationMap_succ_le_center (rationalGrading ℒ) k)

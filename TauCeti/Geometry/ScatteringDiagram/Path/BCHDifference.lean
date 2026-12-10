@@ -66,8 +66,7 @@ private theorem log_event_prod (ν : ι → V →ₗ[ℝ] ℝ) (a : ι → BCHGr
 difference of path products the signed sum of the differences of the label logarithms.
 The signed sum is expressed as wall transport in the multiplicative copy of the
 additive Lie algebra. -/
-theorem ofAdd_log_wallPathProduct_div [FiniteDimensional ℝ V]
-    (hclosed : ∀ j, IsClosed (W j)) (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι → BCHGroup L)
+theorem ofAdd_log_wallPathProduct_div (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι → BCHGroup L)
     (ha : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → ⁅log (a j), log (a k)⁆ = 0)
     (hb : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → ⁅log (b j), log (b k)⁆ = 0)
     (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
@@ -92,7 +91,7 @@ theorem ofAdd_log_wallPathProduct_div [FiniteDimensional ℝ V]
     intro S hS
     obtain ⟨u, v, e, t, ht, rfl⟩ :=
       exists_signedCrossingEvent_eq_of_mem ν p (List.mem_reverse.mp hS)
-    obtain ⟨u', v', e', he'⟩ := exists_segmentCrossingEvents_eq_singleton ν hclosed e ht
+    obtain ⟨-, -, u', v', e', -, -, he'⟩ := exists_segmentCrossingEvents_eq_singleton ν e ht
     have hprod (c : ι → BCHGroup L) (hc) :
         segmentPathProduct ν c hc e' =
           ((signedCrossingEvent ν u v t).toList.map fun j => c j.1 ^ j.2).prod := by
