@@ -158,6 +158,14 @@ section Integrality
 
 variable {n p}
 
+/-- A rational matrix with integer entries has entries in `ℤ_p`. -/
+theorem map_mem_padicIntEntries_of_hasIntEntries {g : GL (Fin n) ℚ} (hg : HasIntEntries n g) :
+    GeneralLinearGroup.map (algebraMap ℚ ℚ_[p]) g ∈ padicIntEntries (Fin n) p := by
+  obtain ⟨A, hA⟩ := (hasIntEntries_iff n).mp hg
+  refine mem_padicIntEntries_iff_norm_le_one.mpr fun i j ↦ ?_
+  rw [GeneralLinearGroup.map_apply, hA, Matrix.map_apply, map_intCast]
+  exact Padic.norm_int_le_one _
+
 /-- A `p`-primary matrix has entries in `ℤ_p`. -/
 theorem map_mem_padicIntEntries_of_mem_pPrimaryInt {γ : GL (Fin n) ℚ}
     (hγ : γ ∈ pPrimaryInt n p) :

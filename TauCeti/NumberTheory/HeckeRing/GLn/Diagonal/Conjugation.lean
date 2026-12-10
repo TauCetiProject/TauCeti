@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Cosets
 
-import Mathlib.Tactic.Group
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 
 /-!

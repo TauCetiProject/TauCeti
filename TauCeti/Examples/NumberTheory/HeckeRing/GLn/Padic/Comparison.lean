@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GL2.DiagonalCosetDegree
-public import TauCeti.NumberTheory.HeckeRing.GLn.Degree
 public import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Conjugation
-public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Comparison
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Generator
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
