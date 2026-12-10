@@ -18,10 +18,14 @@ and the pinned simple Weyl representatives, so that `N / T` is the Weyl group `W
 
 The map `F` preserves `N` (`GraphTwistedIndex.canonicalSteinberg_mem_weylSubgroup`) and induces on
 `W` the conjugation action of the root-datum graph automorphism
-`GraphTwistedIndex.datumGraphAut`. Because `q > 1` and `K` is algebraically closed, the Lang map
-`t ↦ t / F t` of the torus is surjective
-(`GraphTwistedIndex.exists_canonicalTorus_div_canonicalSteinberg_eq`), so a point `g` with
-`g / F g ∈ T` becomes a fixed point of `F` after an explicit torus correction
+`GraphTwistedIndex.datumGraphAut` (`GraphTwistedIndex.weylProjection_canonicalSteinberg`). It also
+preserves the normalizer of `T` in the whole canonical ambient group
+(`GraphTwistedIndex.canonicalSteinberg_mem_normalizer_range_canonicalTorus_iff`), which contains
+`N`; that the two agree is not used here.
+
+Because `q > 1` and `K` is algebraically closed, the Lang map `t ↦ t / F t` of the torus is
+surjective (`GraphTwistedIndex.exists_canonicalTorus_div_canonicalSteinberg_eq`), so a point `g`
+with `g / F g ∈ T` becomes a fixed point of `F` after an explicit torus correction
 (`GraphTwistedIndex.exists_canonicalSteinberg_canonicalTorus_inv_mul_eq`). Hence a Weyl group
 element has a representative in `N` fixed by `F` exactly when it is invariant under the graph
 automorphism (`GraphTwistedIndex.exists_canonicalSteinberg_eq_and_weylProjection_eq_iff`). On an
@@ -54,12 +58,50 @@ private theorem one_lt_characteristic_pow_fieldExponent :
 
 /-- **The canonical Steinberg map preserves the Weyl subgroup.** -/
 theorem canonicalSteinberg_mem_weylSubgroup {g : d.val.CanonicalAmbientGroup}
-    (hg : g ∈ (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid).weylSubgroup
-      d.val.Closure) :
-    d.canonicalSteinberg g ∈
-      (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid).weylSubgroup d.val.Closure := by
+    -- The ring structure of the closure is spelled through its field structure, the form in which
+    -- `weylProjection` takes its argument. With the direct instance the two Weyl subgroups agree
+    -- only after their bodies are unfolded, which the `checkType` linter cannot afford.
+    (hg : g ∈ @ChevalleyDatum.weylSubgroup _ _
+      (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid) d.val.Closure Field.toCommRing) :
+    d.canonicalSteinberg g ∈ @ChevalleyDatum.weylSubgroup _ _
+      (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid) d.val.Closure
+      Field.toCommRing := by
   rw [canonicalSteinberg_apply, ValidLieTypeIndex.canonicalFrobenius_def]
   exact chevalleyGraphAut_frobenius_mem_weylSubgroup _ _ _ _ _ hg
+
+/-- **The canonical Steinberg map preserves the normalizer of the canonical torus** in the whole
+canonical ambient group: `F g` normalizes the torus exactly when `g` does. -/
+@[simp]
+theorem canonicalSteinberg_mem_normalizer_range_canonicalTorus_iff
+    {g : d.val.CanonicalAmbientGroup} :
+    d.canonicalSteinberg g ∈ Subgroup.normalizer (Set.range d.val.canonicalTorus) ↔
+      g ∈ Subgroup.normalizer (Set.range d.val.canonicalTorus) := by
+  simp only [canonicalSteinberg_apply, ValidLieTypeIndex.canonicalFrobenius_def,
+    ValidLieTypeIndex.canonicalTorus_def]
+  exact chevalleyGraphAut_frobenius_mem_normalizer_range_torusPoints_iff _ _ _ _ _
+
+/-- **The canonical Steinberg map induces the graph automorphism on the Weyl group**: the Weyl
+projection of `F n` is the conjugate of the Weyl projection of `n` by the root-datum graph
+automorphism. -/
+theorem weylProjection_canonicalSteinberg
+    -- The ring structure of the closure is spelled through its field structure, as in
+    -- `canonicalSteinberg_mem_weylSubgroup`.
+    (n : @ChevalleyDatum.weylSubgroup _ _
+      (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid) d.val.Closure Field.toCommRing) :
+    (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid).weylProjection d.val.Closure
+        ⟨d.canonicalSteinberg
+            (n : (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid).points
+              d.val.Closure),
+          d.canonicalSteinberg_mem_weylSubgroup n.property⟩ =
+      d.datumGraphAut.weylGroupEquiv
+        ((d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid).weylProjection
+          d.val.Closure n) := by
+  rw [datumGraphAut_def, ← weylProjection_chevalleyGraphAut_frobenius d.val.dynkinType_valid
+    d.diagramPerm_mem_diagramSymmetry d.val.characteristic d.val.fieldExponent d.val.Closure n]
+  refine congrArg _ (Subtype.ext ?_)
+  have h := d.canonicalSteinberg_apply n.val
+  rw [ValidLieTypeIndex.canonicalFrobenius_def] at h
+  exact h
 
 /-- **Lang's theorem for the canonical torus**: every point of the canonical torus has the form
 `t / F t` for a torus point `t` and the canonical Steinberg map `F`. -/
@@ -89,9 +131,8 @@ represented by a point of the Weyl subgroup fixed by the canonical Steinberg map
 `w` is fixed by the root-datum graph automorphism. -/
 theorem exists_canonicalSteinberg_eq_and_weylProjection_eq_iff
     {w : (d.val.dynkinType.simplyConnectedRootDatum d.val.dynkinType_valid).weylGroup} :
-    -- The ring structure of the closure is spelled through its field structure, the form in which
-    -- `weylProjection` takes its argument. With the direct instance the two Weyl subgroups agree
-    -- only after their bodies are unfolded, which the `checkType` linter cannot afford.
+    -- The ring structure of the closure is spelled through its field structure, as in
+    -- `canonicalSteinberg_mem_weylSubgroup`.
     (∃ n : @ChevalleyDatum.weylSubgroup _ _
           (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid) d.val.Closure Field.toCommRing,
         d.canonicalSteinberg
