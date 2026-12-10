@@ -103,8 +103,8 @@ requiring the reference measure itself to be sigma-finite.
 * `MeasureTheory.isFiniteMeasure_withDensity_ofReal_exp`: a finite measure weighted by `exp ∘ g`,
   with `g` bounded above almost everywhere, is finite.
 * `MeasureTheory.withDensity_eq_iff_eq_withDensity_inv`: an equation `μ.withDensity f = ν`
-  is equivalent to `μ = ν.withDensity f⁻¹` when `f` is a.e. neither zero nor infinite for both
-  measures.
+  is equivalent to `μ = ν.withDensity f⁻¹` when `f` is a.e. nonzero for `μ` and a.e. finite for
+  `ν`.
 * `MeasureTheory.eq_withDensity_div_of_eq_withDensity_mul`: if `P ≪ L` where `L` is σ-finite, and
   `P`, `L` have `ℝ≥0∞`-densities `g * h` and `G * h` against `μ`, then `P = L.withDensity (g / G)`.
 * `MeasureTheory.Measure.restrict_withDensity_restrict`: restricting a weighted restriction
@@ -545,19 +545,25 @@ theorem isFiniteMeasure_withDensity_ofReal_exp {α : Type*} [MeasurableSpace α]
   rw [lintegral_const]
   exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)
 
-/-- **Dividing a measure equation by a density**: if `f` is almost everywhere neither `0` nor `∞`
-with respect to both `μ` and `ν`, then `μ.withDensity f = ν` if and only if
-`μ = ν.withDensity f⁻¹`. The hypotheses on `μ` give the forward implication and those on `ν`
-the converse. -/
+/-- **Dividing a measure equation by a density**: if `f` is almost everywhere nonzero with
+respect to `μ` and almost everywhere finite with respect to `ν`, then `μ.withDensity f = ν` if and
+only if `μ = ν.withDensity f⁻¹`. -/
 theorem withDensity_eq_iff_eq_withDensity_inv {α : Type*} [MeasurableSpace α]
     {μ ν : Measure α} {f : α → ℝ≥0∞} (hμ : AEMeasurable f μ) (hν : AEMeasurable f ν)
-    (hμ0 : ∀ᵐ x ∂μ, f x ≠ 0) (hμt : ∀ᵐ x ∂μ, f x ≠ ∞) (hν0 : ∀ᵐ x ∂ν, f x ≠ 0)
-    (hνt : ∀ᵐ x ∂ν, f x ≠ ∞) :
+    (h0 : ∀ᵐ x ∂μ, f x ≠ 0) (ht : ∀ᵐ x ∂ν, f x ≠ ∞) :
     μ.withDensity f = ν ↔ μ = ν.withDensity fun x ↦ (f x)⁻¹ := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · rw [← h, withDensity_inv_same₀ hμ hμ0 hμt]
-  · have hinv := withDensity_inv_same₀ hν.fun_inv
-      (hνt.mono fun x hx ↦ ENNReal.inv_ne_zero.2 hx) (hν0.mono fun x hx ↦ ENNReal.inv_ne_top.2 hx)
+  · -- `f` is finite `μ`-a.e. where it is nonzero, since `ν = μ.withDensity f`.
+    have hμt : ∀ᵐ x ∂μ, f x ≠ ∞ := by
+      rw [← h, ae_withDensity_iff' hμ] at ht
+      filter_upwards [ht, h0] with x hx hx0 using hx hx0
+    rw [← h, withDensity_inv_same₀ hμ h0 hμt]
+  · -- `f` is nonzero `ν`-a.e. where it is finite, since `μ = ν.withDensity f⁻¹`.
+    have hν0 : ∀ᵐ x ∂ν, f x ≠ 0 := by
+      rw [h, ae_withDensity_iff' hν.fun_inv] at h0
+      filter_upwards [h0, ht] with x hx hxt using hx (ENNReal.inv_ne_zero.2 hxt)
+    have hinv := withDensity_inv_same₀ hν.fun_inv
+      (ht.mono fun x hx ↦ ENNReal.inv_ne_zero.2 hx) (hν0.mono fun x hx ↦ ENNReal.inv_ne_top.2 hx)
     simpa only [inv_inv, ← h] using hinv
 
 /-- If `P ≪ L` where `L` is σ-finite, and `P`, `L` have `ℝ≥0∞`-valued densities `g * h` and

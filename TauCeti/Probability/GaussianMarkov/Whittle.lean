@@ -134,8 +134,8 @@ theorem isWhittleSpectral_iff (hκ : κ ≠ 0) (F : Measure (EuclideanSpace ℝ 
       Real.rpow_neg (add_nonneg (sq_nonneg κ) (sq_nonneg ‖k‖)),
       ENNReal.ofReal_inv_of_pos (hpos k)]
   rw [isWhittleSpectral_def, withDensity_eq_iff_eq_withDensity_inv hm.aemeasurable
-    hm.aemeasurable (.of_forall h0) (.of_forall fun _ ↦ ENNReal.ofReal_ne_top) (.of_forall h0)
-    (.of_forall fun _ ↦ ENNReal.ofReal_ne_top), withDensity_smul_measure, hw,
+    hm.aemeasurable (.of_forall h0) (.of_forall fun _ ↦ ENNReal.ofReal_ne_top),
+    withDensity_smul_measure, hw,
     withDensity_smul _ (by fun_prop)]
 
 /-- For `κ ≠ 0`, Whittle's equation in spectral form has at most one solution. -/
