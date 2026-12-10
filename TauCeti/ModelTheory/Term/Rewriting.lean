@@ -51,9 +51,9 @@ well-founded, monotone and stable strict order.
 
 * J. H. Gallier, *What's so special about Kruskal's theorem and the ordinal Γ₀? A survey of some
   results in proof theory*, Annals of Pure and Applied Logic 53 (1991), 199-260: Definitions 11.7
-  (p. 48) and 11.9, Lemma 11.10 (p. 49).
+  and 11.9, Lemma 11.10.
 * N. Dershowitz, *Termination of rewriting*, Journal of Symbolic Computation 3 (1987), 69-116:
-  Theorem 5 and its Corollary (p. 76), Theorem 6 (p. 77), Definition 9 (p. 80).
+  Theorem 5 and its Corollary, Theorem 6, Definition 9.
 -/
 
 public section

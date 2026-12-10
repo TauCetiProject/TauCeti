@@ -35,9 +35,9 @@ function symbols and variables, and applies Kruskal's tree theorem.
 
 * J. H. Gallier, *What's so special about Kruskal's theorem and the ordinal Γ₀? A survey of some
   results in proof theory*, Annals of Pure and Applied Logic 53 (1991), 199-260: Definition 11.9
-  (p. 49), Theorem 11.11 (p. 50).
+  and Theorem 11.11.
 * N. Dershowitz, *Termination of rewriting*, Journal of Symbolic Computation 3 (1987), 69-116:
-  Theorem 8 (p. 81).
+  Theorem 8.
 -/
 
 public section
