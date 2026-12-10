@@ -18,10 +18,11 @@ and the coefficients `a` range over the closed unit ball of `ℓ²(ι; 𝕜)`. E
 operator norm of the column map `a ↦ ∑ i, εᵢ aᵢ xᵢ` from `ℓ²(ι; 𝕜)` into the quadratic mean over
 the real sign cube. The signs are real even when `𝕜 = ℂ`; only the coefficients are scalars of `𝕜`.
 
-Evaluated along the path `(f₀(ω), …, f_N(ω))` of a martingale, `R` is Kemppainen's Rademacher
-maximal function. It lies between the two classical maximal quantities: every member satisfies
-`‖xᵢ‖ ≤ R(x)`, while Cauchy–Schwarz gives `R(x) ≤ (∑ i, ‖xᵢ‖²)^(1/2)`. In an inner product space the
-lower bound is attained, `R(x) = ⨆ i, ‖xᵢ‖`, because distinct signs are orthogonal on average.
+Evaluated along the path `(f₀(ω), …, f_N(ω))` of a martingale, `R` is the Rademacher maximal
+function of Hytönen, McIntosh and Portal, studied further by Kemppainen. It lies between the two
+classical maximal quantities: every member satisfies `‖xᵢ‖ ≤ R(x)`, while Cauchy–Schwarz gives
+`R(x) ≤ (∑ i, ‖xᵢ‖²)^(1/2)`. In an inner product space the lower bound is attained,
+`R(x) = ⨆ i, ‖xᵢ‖`, because distinct signs are orthogonal on average.
 
 ## Main declarations
 
@@ -40,6 +41,8 @@ lower bound is attained, `R(x) = ⨆ i, ‖xᵢ‖`, because distinct signs are 
 
 ## References
 
+* T. Hytönen, A. McIntosh and P. Portal, *Kato's square root problem in Banach spaces*,
+  J. Funct. Anal. 254 (2008), 675–726.
 * M. Kemppainen, *On the Rademacher maximal function*, Studia Math. 203 (2011), 1–31.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, Springer, 2016,
   §3.6.b.

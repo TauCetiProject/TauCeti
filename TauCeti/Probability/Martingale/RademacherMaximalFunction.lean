@@ -16,9 +16,11 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Pi
 For a sequence of functions `f : ℕ → Ω → E` and a horizon `N`, the Rademacher maximal function
 `R_N f (ω) = TauCeti.rademacherMaximalNorm 𝕜 (f₀(ω), …, f_N(ω))`
 is the largest quadratic Rademacher average `(𝔼_ε ‖∑ j ≤ N, εⱼ aⱼ fⱼ(ω)‖²)^(1/2)` over scalar
-coefficients with `∑ j, ‖aⱼ‖² ≤ 1`. It was introduced by Kemppainen to measure how far a Banach
-space is from satisfying Doob's maximal inequality with Rademacher averages in place of the running
-maximum `f_N★ = max_(j ≤ N) ‖fⱼ‖`.
+coefficients with `∑ j, ‖aⱼ‖² ≤ 1`. It was introduced by Hytönen, McIntosh and Portal and studied
+further by Kemppainen. A Banach space has the Rademacher maximal function (RMF) property when this
+function is bounded on `Lᵖ` martingales, `‖sup_N R_N f‖_p ≤ C sup_N ‖f_N‖_p`, that is, when Doob's
+maximal inequality continues to hold with `R_N f` in place of the running maximum
+`f_N★ = max_(j ≤ N) ‖fⱼ‖`.
 
 This file records the measure-theoretic facts used in the theory of the Rademacher maximal
 function property. The function `R_N f` is strongly measurable whenever `f₀, …, f_N` are, so it is
@@ -46,6 +48,8 @@ the terminal value of a martingale, for `1 < p < ∞`.
 
 ## References
 
+* T. Hytönen, A. McIntosh and P. Portal, *Kato's square root problem in Banach spaces*,
+  J. Funct. Anal. 254 (2008), 675–726.
 * M. Kemppainen, *On the Rademacher maximal function*, Studia Math. 203 (2011), 1–31.
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*, Springer, 2016,
   §3.6.b.
