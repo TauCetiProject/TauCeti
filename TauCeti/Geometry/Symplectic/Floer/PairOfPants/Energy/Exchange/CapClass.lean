@@ -99,7 +99,7 @@ structures tamed by `ω`, with integrable symplectic area density and whose loop
 the input ends and the recentred output end, jointly in the height and the angle, has integrable
 energy density: the Hamiltonian terms along the circles of the ends converge, by those of
 `u ∘ Φ_c` along the unrecentred ends. -/
-private theorem integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto
+theorem integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) (hc₀ : 0 ≤ c)
     (hc₁ : c ≤ 1) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
