@@ -34,6 +34,8 @@ fibre product used here needs no commutativity, which matters for group objects 
   is a monomorphism.
 * `TauCeti.GroupScheme.exists_comp_torsionPoint_iff`: a point of `G` factors through `G[n]` if
   and only if it is killed by `n`.
+* `TauCeti.GroupScheme.isPullback_torsionPoint`: `G[n]` is the fibre of `[n]` over the unit
+  section, as a pullback square in `Over S`.
 -/
 
 public section
@@ -117,5 +119,20 @@ theorem exists_comp_torsionPoint_iff (x : Z ⟶ G) :
   refine ⟨?_, fun hx ↦ ⟨torsionPointLift x hx, torsionPointLift_torsionPoint x hx⟩⟩
   rintro ⟨y, rfl⟩
   rw [← GrpObj.comp_zpow, torsionPoint_zpow, comp_one]
+
+variable (G n) in
+/-- **`G[n]` is the fibre of the `n`-th power map over the unit section**, as a pullback square
+in `Over S`. -/
+theorem isPullback_torsionPoint :
+    IsPullback (torsionPoint G n) (toUnit _) (𝟙 G ^ n) η[G] := by
+  have hw : torsionPoint G n ≫ 𝟙 G ^ n = toUnit _ ≫ η[G] := by
+    rw [GrpObj.comp_zpow, Category.comp_id, torsionPoint_zpow, Hom.one_def]
+  have hx (s : PullbackCone (𝟙 G ^ n) η[G]) : s.fst ^ n = 1 := by
+    rw [← Category.comp_id s.fst, ← GrpObj.comp_zpow, s.condition, Hom.one_def,
+      toUnit_unique s.snd (toUnit _)]
+  exact IsPullback.of_isLimit (PullbackCone.IsLimit.mk hw
+    (fun s ↦ torsionPointLift s.fst (hx s)) (fun s ↦ torsionPointLift_torsionPoint _ _)
+    (fun _ ↦ toUnit_unique _ _) (fun s m h _ ↦ torsionPoint_hom_ext G
+      (by rw [h, torsionPointLift_torsionPoint])))
 
 end TauCeti.GroupScheme
