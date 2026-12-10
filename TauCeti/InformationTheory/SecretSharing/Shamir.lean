@@ -60,8 +60,8 @@ this is `Nat.card_lt_card_of_injective_of_notMem` with the missed point `0`.
 
 ## References
 
-* A. Beimel, *Secret-sharing schemes: a survey*, the author's copy, Section 3.1, pp. 7-8
-  (Shamir's scheme, with threshold `t + 1`).
+* A. Beimel, *Secret-sharing schemes: a survey*, Coding and Cryptology (IWCC 2011), LNCS 6639;
+  numbering of the author's copy: Section 3.1, pp. 7-8 (Shamir's scheme, with threshold `t + 1`).
 -/
 
 open Finset MeasureTheory Polynomial ProbabilityTheory
@@ -223,7 +223,7 @@ private theorem surjective_randomShares {T : Finset P} (hα : Set.InjOn α T)
     rw [grsCode_eq_top hinj (fun i => hα₀ i i.property) (by rwa [Fintype.card_coe])]
     exact Submodule.mem_top
   obtain ⟨p, hp, rfl⟩ := mem_grsCode_iff.1 hw
-  exact ⟨degreeLTEquiv F t ⟨p, hp⟩, by simp [randomShares]⟩
+  exact ⟨degreeLTEquiv F t ⟨p, hp⟩, funext fun i => by simp [randomShares_apply]⟩
 
 /-- **Privacy in counted form.** On a set `T` of at most `t` parties with distinct nonzero points,
 every share vector of `T` arises from exactly `#F ^ (t - #T)` random strings, for every
@@ -248,16 +248,13 @@ the shares takes every constant value. -/
 private theorem exists_randomShares_eq_const [DecidableEq F] {T : Finset P}
     (hα₀ : ∀ i ∈ T, α i ≠ 0) (hT : #(T.image α) ≤ t) (c : F) :
     ∃ b, randomShares α t T b = fun _ => c := by
-  have hne : ∀ x : T.image α, (x : F) ≠ 0 := fun x => by
-    obtain ⟨i, hi, hx⟩ := mem_image.1 x.property
-    rw [← hx]
+  -- The random part on `T` reads the random part on the distinct points `T.image α`.
+  have hne : ∀ x ∈ T.image α, id x ≠ 0 := fun x hx => by
+    obtain ⟨i, hi, rfl⟩ := mem_image.1 hx
     exact hα₀ i hi
-  have hw : (fun _ => c) ∈ grsCode (fun x : T.image α => (x : F)) (fun x => (x : F)) t := by
-    rw [grsCode_eq_top Subtype.val_injective hne (by rwa [Fintype.card_coe])]
-    exact Submodule.mem_top
-  obtain ⟨p, hp, hpc⟩ := mem_grsCode_iff.1 hw
-  refine ⟨degreeLTEquiv F t ⟨p, hp⟩, funext fun i => ?_⟩
-  simpa [randomShares_apply] using congrFun hpc ⟨α i, mem_image_of_mem α i.property⟩
+  obtain ⟨b, hb⟩ := surjective_randomShares (α := id) (Set.injOn_id _) hne hT fun _ => c
+  refine ⟨b, funext fun i => ?_⟩
+  simpa [randomShares_apply] using congrFun hb ⟨α i, mem_image_of_mem α i.property⟩
 
 /-- Shamir's scheme is perfectly private on every set `T` of parties with nonzero points, at most
 `t` of them distinct. -/
