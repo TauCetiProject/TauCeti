@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.OddGluedBasis
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Extensions of unitary matrices in the odd glued basis
@@ -18,7 +20,10 @@ the identity on the string then has an integral matrix in the odd glued basis, w
 (`TauCeti.oddGluedBasis_mul_map_oddGluedExtension`). That matrix has the middle block
 `oddGluedExtension H p c t w` and an identity block on each side of it. In any reduction where
 `p * star p` becomes a unit, the middle block is congruent to the identity whenever `H` is
-(`TauCeti.oddGluedExtension_map_eq_one`).
+(`TauCeti.oddGluedExtension_map_eq_one`). The middle block has the determinant of `H`
+(`TauCeti.det_oddGluedExtension`), so for unitary `H` whose last row is congruent to that of `1`
+modulo `p`, with `p` coprime to `star p`, the integral matrix lies in `GL` over the coefficient
+ring (`TauCeti.exists_oddGluedBasis_mul_map_eq`): the extension stabilises the glued lattice.
 
 The construction follows the divided-entry argument behind `New.Grading.inclXFin_mem_stdLevel` in
 `grh/src/New/UpperBound/Seesaw/GluedLevel.lean` of
@@ -56,6 +61,41 @@ theorem oddGluedExtension_def (H : Matrix (X ⊕ Unit) (X ⊕ Unit) O) (p : O) (
         (of fun (i : Fin 2) j ↦ if i = 0 then -t j else p * star p * t j)
         !![1, -w; 0, H (.inr ()) (.inr ())] :=
   (rfl)
+
+/-- Reorders `X ⊕ Fin 2` to put the middle string vector first, for the determinant of
+`oddGluedExtension`. -/
+private def oddGluedSlotEquiv (X : Type*) : X ⊕ Fin 2 ≃ Unit ⊕ (X ⊕ Unit) where
+  toFun
+    | .inl i => .inr (.inl i)
+    | .inr j => if j = 0 then .inl () else .inr (.inr ())
+  invFun
+    | .inl _ => .inr 0
+    | .inr (.inl i) => .inl i
+    | .inr (.inr _) => .inr 1
+  left_inv := by rintro (i | j) <;> [rfl; (fin_cases j <;> rfl)]
+  right_inv := by rintro (_ | i | _) <;> rfl
+
+/-- The middle block `oddGluedExtension H p c t w` has the determinant of `H`, when `c` and `t`
+are the last column and row of `H` divided by `star p` and `p`. -/
+theorem det_oddGluedExtension (H : Matrix (X ⊕ Unit) (X ⊕ Unit) O) {p : O}
+    {c t : X → O} (w : O) (hc : ∀ i, H (.inl i) (.inr ()) = star p * c i)
+    (ht : ∀ j, H (.inr ()) (.inl j) = p * t j) :
+    (oddGluedExtension H p c t w).det = H.det := by
+  -- Expanding along the middle string vector leaves `H` with `star p` moved from its last column
+  -- to its last row (`Matrix.det_mul_offDiag_row_eq_det_mul_offDiag_col`).
+  -- `N` is `H` with its last column divided by `star p`.
+  let N : Matrix (X ⊕ Unit) (X ⊕ Unit) O := of fun i j ↦
+    if j = .inr () ∧ i ≠ .inr () then Sum.elim c (fun _ ↦ 0) i else H i j
+  have hH : H = of fun i j ↦ if j = .inr () ∧ i ≠ .inr () then star p * N i j else N i j := by
+    ext (i | i) (j | j) <;> simp [N, hc]
+  have hblocks : reindex (oddGluedSlotEquiv X) (oddGluedSlotEquiv X)
+      (oddGluedExtension H p c t w) = fromBlocks 1 (of fun _ j ↦ Sum.elim (fun k ↦ -t k)
+        (fun _ ↦ -w) j) 0
+        (of fun i j ↦ if i = .inr () ∧ j ≠ .inr () then star p * N i j else N i j) := by
+    ext (_ | i | _) (_ | j | _) <;>
+      simp [oddGluedSlotEquiv, oddGluedExtension_def, N, ht, mul_left_comm (star p), mul_assoc]
+  rw [← det_reindex_self (oddGluedSlotEquiv X), hblocks, det_fromBlocks_zero₂₁, det_one, one_mul,
+    det_mul_offDiag_row_eq_det_mul_offDiag_col, ← hH]
 
 variable [CommRing R] [StarRing R]
 
@@ -151,5 +191,39 @@ theorem oddGluedExtension_map_eq_one {S : Type*} [CommRing S] (g : O →+* S)
     simpa [hentry, mul_assoc] using (congrArg g hw).symm
   ext (i | i) (j | j) <;> (try fin_cases i) <;> (try fin_cases j) <;>
     simp [oddGluedExtension_def, hentry, hc', ht', hw', Matrix.one_apply]
+
+/-- **Unitary extensions stabilise the glued lattice.** If `H` is unitary and its last row is
+congruent to that of `1` modulo `p`, with `p` coprime to `star p`, then in the odd glued basis the
+extension of `H` by the identity on the string is the image under `f` of a matrix `B` in `GL`
+over `O`. In every reduction where `p * star p` becomes a unit and `H` becomes `1`, so does `B`. -/
+theorem exists_oddGluedBasis_mul_map_eq (f : O →+* R) (r : ℕ) (u : unitary R) (π : Rˣ)
+    {p : O} (hp : f p = π) (hs : f (star p) = star (π : R)) (hcop : IsCoprime p (star p))
+    {H : Matrix (X ⊕ Unit) (X ⊕ Unit) O} (hH : H ∈ unitaryGroup (X ⊕ Unit) O)
+    (hrow : ∀ j, p ∣ (H - 1) (.inr ()) j) :
+    ∃ B : GL (SplitIndex r (X ⊕ Fin 2)) O,
+      oddGluedBasis r u π * B.val.map f =
+        reindex (oddGluedIndexEquiv X r) (oddGluedIndexEquiv X r) (fromBlocks (H.map f) 0 0 1) *
+          oddGluedBasis r u π ∧
+      ∀ {S : Type*} [CommRing S] (g : O →+* S), IsUnit (g (p * star p)) → H.map g = 1 →
+        B.val.map g = 1 := by
+  have hcol := star_dvd_sub_one_apply_of_mem_unitary hH hrow
+  choose t ht using fun j : X ↦ hrow (.inl j)
+  choose c hc using fun i : X ↦ hcol (.inl i)
+  obtain ⟨w, hw⟩ := hcop.mul_dvd (hrow (.inr ())) (hcol (.inr ()))
+  simp only [Matrix.sub_apply, Matrix.one_apply, Sum.inr_ne_inl, Sum.inl_ne_inr, ite_false,
+    ite_true, sub_zero] at ht hc hw
+  -- The integral matrix has the determinant of `H`, which is a unit.
+  have hB : IsUnit (fromBlocks (1 : Matrix (Fin r) (Fin r) O) 0 0
+      (fromBlocks (oddGluedExtension H p c t w) 0 0 (1 : Matrix (Fin r) (Fin r) O))).det := by
+    rw [det_fromBlocks_zero₂₁, det_fromBlocks_zero₂₁, det_one, one_mul, mul_one,
+      det_oddGluedExtension H w hc ht]
+    exact isUnit_det_of_left_inverse (mem_unitaryGroup_iff'.mp hH)
+  refine ⟨GeneralLinearGroup.mk'' _ hB, ?_, fun g hg hHg ↦ ?_⟩
+  · rw [GeneralLinearGroup.val_mk'']
+    exact oddGluedBasis_mul_map_oddGluedExtension f r u π hp hs H hc ht hw
+  · rw [GeneralLinearGroup.val_mk'', fromBlocks_map, fromBlocks_map,
+      oddGluedExtension_map_eq_one g H hc ht hw hg hHg]
+    simp only [Matrix.map_one _ g.map_zero g.map_one, Matrix.map_zero _ g.map_zero,
+      fromBlocks_one]
 
 end TauCeti

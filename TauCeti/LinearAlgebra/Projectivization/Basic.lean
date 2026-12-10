@@ -49,7 +49,8 @@ sends every other vector into a single line
 
 The file also records `Projectivization.submodule_map`: the line of the image of a projective point
 under an injective semilinear map is the image of its line. So the image of the induced map consists
-of the points whose lines lie in the range (`Projectivization.mem_range_map_iff`), and two injective
+of the points whose lines lie in the range (`Projectivization.mem_range_map_iff`), that is, it is
+the projectivization of the range (`Projectivization.range_map`), and two injective
 semilinear maps induce maps with the same image exactly when they have the same range
 (`Projectivization.range_map_eq_range_map_iff`). The line of a nonzero vector lies in a submodule
 exactly when the vector does (`Projectivization.submodule_mk_le_iff`). A semilinear equivalence
@@ -353,6 +354,13 @@ theorem mem_range_map_iff {f : V →ₛₗ[σ] W} (hf : Function.Injective f) (p
     rintro rfl
     exact hw (map_zero f)
   exact ⟨mk D v hv, map_mk f hf v hv⟩
+
+/-- **The image of an injective semilinear map** `f` on projective spaces is the projectivization
+of the range of `f`. -/
+theorem range_map {f : V →ₛₗ[σ] W} (hf : Function.Injective f) :
+    Set.range (map f hf) = (LinearMap.range f).projectivization := by
+  ext p
+  rw [mem_range_map_iff, SetLike.mem_coe, Submodule.mem_projectivization_iff_submodule_le]
 
 /-- Two injective semilinear maps induce maps of projective spaces with the same image exactly when
 they have the same range. -/

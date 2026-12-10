@@ -56,10 +56,21 @@ with slope at most `1/4` (`TauCeti.Floer.exchangeMap`).
   output end by `c` (`TauCeti.Floer.exchangeMap_cylindricalEndLift`,
   `TauCeti.Floer.exchangeMap_cylindricalEndLift_inf`,
   `TauCeti.Floer.eventually_exchangeMap_endChart`,
-  `TauCeti.Floer.eventually_exchangeMap_endChart_inf`). So when the loops of a map `u` along the
-  circles of the input ends and of the output end recentred at `c` converge, the loops of
-  `u ∘ Φ_c` along the circles of the three ends converge to the same limits
-  (`TauCeti.Floer.tendsto_comp_exchangeMap_endChart`).
+  `TauCeti.Floer.eventually_exchangeMap_endChart_inf`), so it is the identity on the input ends
+  beyond the height `0` and the translation by `c` on the output end beyond the height `1`
+  (`TauCeti.Floer.exchangeMap_endChart`, `TauCeti.Floer.exchangeMap_endChart_inf`). So when the
+  loops of a map `u` along the circles of the input ends and of the output end recentred at `c`
+  converge, the loops of `u ∘ Φ_c` along the circles of the three ends converge to the same limits
+  (`TauCeti.Floer.tendsto_comp_exchangeMap_endChart`), also jointly in the height and the angle
+  (`TauCeti.Floer.tendsto_comp_exchangeMap_comp_endChart`,
+  `TauCeti.Floer.tendsto_comp_exchangeMap_comp_endChart_inf`), and `u ∘ Φ_c` is continuous on `S`
+  when `u` is (`TauCeti.Floer.continuousOn_comp_exchangeMap`). Eventual membership of the end
+  circles in a set, and their `C¹` convergence through a map as for an end at a nondegenerate
+  orbit read in a chart, pass from `u` to `u ∘ Φ_c` in the same way
+  (`TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_mem`,
+  `TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_inf_mem`,
+  `TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_le`,
+  `TauCeti.Floer.eventually_forall_comp_exchangeMap_endChart_inf_le`).
 * Let `K₁` and `K₀` be data with `K₁ = K₀` on the disc `|w| ≤ 3`, with `K₁` vanishing on the
   annulus `2 ≤ |w - c| ≤ 10` and `K₀` on the annulus `2 ≤ |w| ≤ 10`, and with `K₁(w + c) = K₀(w)`
   for `|w| ≥ 3/2`. Then the pullback of `K₁` along `Φ_c` is `K₀`
@@ -673,6 +684,99 @@ theorem tendsto_comp_exchangeMap_endChart {M : Type*} [TopologicalSpace M]
       ((eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ congrArg u (hR t).symm)
   · exact (hx q hq t).congr'
       ((eventually_exchangeMap_endChart c hq).mono fun R hR ↦ congrArg u (hR t).symm)
+
+/-- **`Φ_c` fixes the input ends beyond the height `0`.** -/
+theorem exchangeMap_endChart (c : ℝ) {q : Puncture} {s : ℝ} (hq : q ≠ inf) (hs : 0 ≤ s) (t : ℝ) :
+    exchangeMap c (endChart q (s, t)) = endChart q (s, t) := by
+  rw [endChart_mk]
+  exact exchangeMap_cylindricalEndLift c hq hs t
+
+/-- **`Φ_c` translates the output end beyond the height `1` by `c`.** -/
+theorem exchangeMap_endChart_inf (c : ℝ) {s : ℝ} (hs : s ≤ -1) (t : ℝ) :
+    exchangeMap c (endChart inf (s, t)) = endChart inf (s, t) + (c, 0) := by
+  have h := exchangeMap_cylindricalEndLift_inf c (R := -s) (by linarith) t
+  simp only [neg_neg] at h
+  rw [endChart_mk, h]
+  ext <;> simp [add_comm]
+
+/-- If `u` is continuous on `S`, then so is `u ∘ Φ_c`. -/
+theorem continuousOn_comp_exchangeMap {M : Type*} [TopologicalSpace M] (hc : |c| ≤ 1)
+    {u : ℝ × ℝ → M} (hu : ContinuousOn u thricePuncturedSphereReal) :
+    ContinuousOn (u ∘ exchangeMap c) thricePuncturedSphereReal :=
+  hu.comp (contDiff_exchangeMap (n := 0) c).continuous.continuousOn
+    fun w hw ↦ (exchangeMap_mem_thricePuncturedSphereReal_iff hc w).2 hw
+
+/-- **The loops of `u ∘ Φ_c` along an input end are those of `u`.** If `u` converges along an
+input end, jointly in the height and the angle, so does `u ∘ Φ_c`, to the same limit. -/
+theorem tendsto_comp_exchangeMap_comp_endChart {M : Type*} {u : ℝ × ℝ → M} {q : Puncture}
+    (hq : q ≠ inf) {t : ℝ} {l : Filter M} (h : Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 t) l) :
+    Tendsto ((u ∘ exchangeMap c) ∘ endChart q) (atTop ×ˢ 𝓝 t) l :=
+  h.congr' <| (tendsto_fst.eventually (eventually_ge_atTop 0)).mono fun ⟨_, t⟩ hs ↦ by
+    simp only [comp_apply, exchangeMap_endChart c hq hs t]
+
+/-- **The loops of `u ∘ Φ_c` along the output end are those of `u` along the output end recentred
+at `c`.** If `u` converges along the output end recentred at `c`, jointly in the height and the
+angle, then `u ∘ Φ_c` converges along the output end to the same limit. -/
+theorem tendsto_comp_exchangeMap_comp_endChart_inf {M : Type*} {u : ℝ × ℝ → M} {t : ℝ}
+    {l : Filter M} (h : Tendsto (fun z ↦ u (endChart inf z + (c, 0))) (atBot ×ˢ 𝓝 t) l) :
+    Tendsto ((u ∘ exchangeMap c) ∘ endChart inf) (atBot ×ˢ 𝓝 t) l :=
+  h.congr' <| (tendsto_fst.eventually (eventually_le_atBot (-1))).mono fun ⟨_, t⟩ hs ↦ by
+    simp only [comp_apply, exchangeMap_endChart_inf c hs t]
+
+/-- If eventually in the height the circles of an input end of `u` lie in a set `A`, so do those
+of `u ∘ Φ_c`. -/
+theorem eventually_forall_comp_exchangeMap_endChart_mem {M : Type*} {u : ℝ × ℝ → M}
+    {q : Puncture} (hq : q ≠ inf) {A : Set M}
+    (h : ∀ᶠ s in atTop, ∀ t, u (endChart q (s, t)) ∈ A) :
+    ∀ᶠ s in atTop, ∀ t, (u ∘ exchangeMap c) (endChart q (s, t)) ∈ A :=
+  (h.and (eventually_ge_atTop 0)).mono fun s hs t ↦ by
+    simpa only [comp_apply, exchangeMap_endChart c hq hs.2] using hs.1 t
+
+/-- If eventually in the height the circles of the output end of `u` recentred at `c` lie in a
+set `A`, so do the circles of the output end of `u ∘ Φ_c`. -/
+theorem eventually_forall_comp_exchangeMap_endChart_inf_mem {M : Type*} {u : ℝ × ℝ → M}
+    {A : Set M} (h : ∀ᶠ s in atTop, ∀ t, u (endChart inf (-s, t) + (c, 0)) ∈ A) :
+    ∀ᶠ s in atTop, ∀ t, (u ∘ exchangeMap c) (endChart inf (-s, t)) ∈ A :=
+  (h.and (eventually_ge_atTop 1)).mono fun s hs t ↦ by
+    simpa only [comp_apply, exchangeMap_endChart_inf c (neg_le_neg hs.2)] using hs.1 t
+
+/-- The `C¹` convergence through a map `f` of the circles of an input end, as for an end at a
+nondegenerate orbit read in a chart, passes from `u` to `u ∘ Φ_c`: beyond the height `0` the two
+agree near every point. -/
+theorem eventually_forall_comp_exchangeMap_endChart_le {M W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {u : ℝ × ℝ → M} {q : Puncture} (hq : q ≠ inf)
+    (f : M → W) {ξ : ℝ → W} {ε : ℝ}
+    (h : ∀ᶠ s in atTop, ∀ t, ‖f (u (endChart q (s, t))) - ξ t‖ +
+      ‖fderiv ℝ (f ∘ u ∘ endChart q) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) :
+    ∀ᶠ s in atTop, ∀ t, ‖f ((u ∘ exchangeMap c) (endChart q (s, t))) - ξ t‖ +
+      ‖fderiv ℝ (f ∘ (u ∘ exchangeMap c) ∘ endChart q) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
+  refine (h.and (eventually_gt_atTop 0)).mono fun s hs t ↦ ?_
+  have heq : f ∘ (u ∘ exchangeMap c) ∘ endChart q =ᶠ[𝓝 (s, t)] f ∘ u ∘ endChart q := by
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hs.2] with ⟨_, t'⟩ hw
+    simp only [comp_apply, exchangeMap_endChart c hq (le_of_lt hw) t']
+  rw [heq.fderiv_eq, comp_apply, exchangeMap_endChart c hq hs.2.le]
+  exact hs.1 t
+
+/-- The `C¹` convergence through a map `f` of the circles of the output end of `u` recentred at
+`c`, as for an end at a nondegenerate orbit read in a chart, gives that of the circles of the
+output end of `u ∘ Φ_c`: beyond the height `1` the two agree near every point. -/
+theorem eventually_forall_comp_exchangeMap_endChart_inf_le {M W : Type*}
+    [NormedAddCommGroup W] [NormedSpace ℝ W] {u : ℝ × ℝ → M} (f : M → W) {ξ : ℝ → W} {ε : ℝ}
+    (h : ∀ᶠ s in atTop, ∀ t, ‖f (u (endChart inf (-s, t) + (c, 0))) - ξ t‖ +
+      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ f (u (endChart inf (-z.1, z.2) + (c, 0)))) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) :
+    ∀ᶠ s in atTop, ∀ t, ‖f ((u ∘ exchangeMap c) (endChart inf (-s, t))) - ξ t‖ +
+      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ f ((u ∘ exchangeMap c) (endChart inf (-z.1, z.2)))) (s, t) -
+        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
+  refine (h.and (eventually_gt_atTop 1)).mono fun s hs t ↦ ?_
+  have heq : (fun w : ℝ × ℝ ↦ f ((u ∘ exchangeMap c) (endChart inf (-w.1, w.2)))) =ᶠ[𝓝 (s, t)]
+      fun w ↦ f (u (endChart inf (-w.1, w.2) + (c, 0))) := by
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hs.2] with w hw
+    rw [comp_apply, exchangeMap_endChart_inf c (neg_le_neg (le_of_lt hw))]
+  rw [heq.fderiv_eq, comp_apply, exchangeMap_endChart_inf c (neg_le_neg hs.2.le)]
+  exact hs.1 t
 
 /-! ### Transport of integrals along `Φ_c` -/
 

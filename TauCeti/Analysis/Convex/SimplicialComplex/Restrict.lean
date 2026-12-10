@@ -18,7 +18,8 @@ import TauCeti.Analysis.Convex.SimplicialComplex.Carrier
 
 For a geometric simplicial complex `K` and a set `B`, the faces of `K` all of whose vertices lie
 in `B` form a subcomplex `K.restrict B`. When `B` is convex, its underlying space lies in
-`|K| ∩ B`.
+`|K| ∩ B`. The restriction to a singleton `{x}` covers `x` exactly when `x` is a vertex of `K`
+(`Geometry.SimplicialComplex.mem_space_restrict_singleton`).
 
 When moreover `B` is an extreme subset of `|K|` (for instance a face of a convex polytope which
 `K` triangulates), the restriction triangulates exactly `|K| ∩ B`
@@ -175,6 +176,17 @@ theorem restrictConvexHull_eq_restrict (hB : Convex 𝕜 B) :
     K.restrictConvexHull B = K.restrict B := by
   ext s
   simp [hB.convexHull_subset_iff]
+
+/-- A point lies in the underlying space of the restriction of `K` to `{x}` exactly when it is a
+vertex of `K`. -/
+theorem mem_space_restrict_singleton {x : E} : x ∈ (K.restrict {x}).space ↔ x ∈ K.vertices := by
+  refine ⟨fun h => ?_, fun h => mem_space_iff.2 ⟨{x}, mem_restrict_faces.2 ⟨h, by simp⟩,
+    subset_convexHull 𝕜 _ (by simp)⟩⟩
+  obtain ⟨s, hs, -⟩ := mem_space_iff.1 h
+  obtain ⟨hsK, hsx⟩ := mem_restrict_faces.1 hs
+  obtain rfl : s = {x} := eq_singleton_iff_nonempty_unique_mem.2
+    ⟨K.nonempty_of_mem_faces hsK, fun y hy => hsx hy⟩
+  exact hsK
 
 end OrderedRing
 

@@ -28,6 +28,8 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
 * `TauCeti.norm_sq_apply_of_skew`: for a skew-symmetric map `f`, `‖f x‖ ^ 2 = -⟪x, f (f x)⟫`.
 * `TauCeti.inner_apply_apply_of_skew_of_sq_neg_id`, `TauCeti.norm_apply_of_skew_of_sq_neg_id`:
   a skew-symmetric map satisfying `f (f x) = -x` preserves inner products and norms.
+* `TauCeti.norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id`: for such a map,
+  `‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) ‖x‖ ^ 2`.
 * `TauCeti.orthonormal_self_apply_of_skew_of_sq_neg_id`: such a map sends a unit vector `x` to
   a unit vector orthogonal to it, so `(x, f x)` is orthonormal.
 * `TauCeti.inner_apply_apply_comm_of_skew_of_rightInverse`: a right inverse `g` of a
@@ -113,6 +115,16 @@ theorem norm_apply_of_skew_of_sq_neg_id {f : E → E}
     ‖f x‖ = ‖x‖ := by
   rw [norm_eq_sqrt_real_inner, norm_eq_sqrt_real_inner,
     inner_apply_apply_of_skew_of_sq_neg_id hf hsq]
+
+/-- For a skew-symmetric map satisfying `f (f y) = -y`, the vectors `x` and `f x` are orthogonal
+and of the same norm, so `‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) ‖x‖ ^ 2`. -/
+theorem norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (hsq : ∀ x, f (f x) = -x) (p q : ℝ) (x : E) :
+    ‖p • x + q • f x‖ ^ 2 = (p ^ 2 + q ^ 2) * ‖x‖ ^ 2 := by
+  rw [norm_add_sq_real]
+  simp [real_inner_smul_left, real_inner_smul_right, inner_self_apply_eq_zero_of_skew hf,
+    norm_smul, norm_apply_of_skew_of_sq_neg_id hf hsq, mul_pow]
+  ring
 
 /-- A skew-symmetric map satisfying `f (f y) = -y` sends a unit vector `x` to a unit vector
 orthogonal to it, so `(x, f x)` is orthonormal. -/

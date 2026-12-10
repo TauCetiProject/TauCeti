@@ -7,14 +7,18 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.Ring.IsFormallyReal
+public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Data.Finsupp.ExponentVector
 import Mathlib.Algebra.CharP.Invertible
-import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Analysis.Convex.KreinMilman
+import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.MvPolynomial.Coeff
+import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.Ring.IsFormallyReal
+import TauCeti.Algebra.Ring.SumsOfSquares
 
 /-!
 # The Newton polytope of a multivariate polynomial
@@ -30,6 +34,11 @@ the Newton polytope of `f`, so the Newton polytope of each `qᵢ` lies in half t
 (`MvPolynomial.two_smul_newtonPolytope_subset`). Comparing coordinate sums, twice the total degree
 of each `qᵢ` is at most that of `f` (`MvPolynomial.two_mul_totalDegree_le_totalDegree_sum_sq`).
 
+As a consequence, a square monomial factor can be cancelled from a sum of squares
+(`MvPolynomial.isSumSq_monomial_sq_mul_iff`): if `(x^α)² g = ∑ₖ qₖ²`, twice every exponent of
+every `qₖ` lies in the Newton polytope of `(x^α)² g`, whose points are at least `2α`, so `x^α`
+divides every `qₖ` and cancelling `(x^α)²` writes `g` as a sum of squares.
+
 ## Main definitions
 
 * `MvPolynomial.newtonPolytope f`: the convex hull of the exponents of `f`.
@@ -40,8 +49,6 @@ of each `qᵢ` is at most that of `f` (`MvPolynomial.two_mul_totalDegree_le_tota
   exactly when it contains every exponent of `f`.
 * `MvPolynomial.newtonPolytope_eq_empty_iff`: the Newton polytope of `f` is empty exactly when
   `f = 0`.
-* `MvPolynomial.coeff_sum_sq_of_forall_add_eq`: the coefficient of `x^(β + β)` in a sum of
-  squares, when `β + β` is the sum of no other pair of exponents of the summands.
 * `MvPolynomial.coeff_sum_sq_of_mem_extremePoints`: the coefficient of `x^(β + β)` in a sum of
   squares, at an extreme exponent `β`.
 * `MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`: twice an exponent of a summand of a
@@ -51,6 +58,8 @@ of each `qᵢ` is at most that of `f` (`MvPolynomial.two_mul_totalDegree_le_tota
   polynomial `qₖ` squared in `∑ᵢ qᵢ²` is at most the total degree of the sum.
 * `MvPolynomial.isHomogeneous_of_isHomogeneous_sum_sq`: if `∑ qᵢ²` is a form of degree `2d`, every
   `qₖ` is a form of degree `d`.
+* `MvPolynomial.isSumSq_monomial_sq_mul_iff`, `MvPolynomial.isSumSq_X_sq_mul_iff`: over a formally
+  real coefficient semiring, `(x^α)² g` and `xᵢ² g` are sums of squares exactly when `g` is.
 
 ## References
 
@@ -117,21 +126,6 @@ theorem newtonPolytope_monomial {α : σ →₀ ℕ} {r : R} (hr : r ≠ 0) :
   classical
   simp [newtonPolytope_def, support_monomial, hr]
 
-/-- Let the set `S` contain the exponents of all the polynomials `q i`, `i ∈ s`, and suppose that
-the only pair of elements of `S` adding up to `β + β` is `(β, β)`. Then the monomial `x^(β + β)`
-arises in `∑ i ∈ s, q i ^ 2` only as the square of the monomials `x^β`: its coefficient is
-`∑ i ∈ s, (q i).coeff β ^ 2`. -/
-theorem coeff_sum_sq_of_forall_add_eq {ι : Type*} (s : Finset ι) (q : ι → MvPolynomial σ R)
-    {S : Set (σ →₀ ℕ)} (hS : ∀ i ∈ s, ∀ γ ∈ (q i).support, γ ∈ S) {β : σ →₀ ℕ}
-    (hβ : ∀ a ∈ S, ∀ b ∈ S, a + b = β + β → a = β ∧ b = β) :
-    (∑ i ∈ s, q i ^ 2).coeff (β + β) = ∑ i ∈ s, (q i).coeff β ^ 2 := by
-  rw [coeff_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  rw [sq, sq]
-  refine AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd fun ⦃a b⦄ ha hb he ↦ ?_
-  rw [finsupp_support_eq_support] at ha hb
-  exact hβ a (hS i hi a ha) b (hS i hi b hb) he
-
 /-- Let the set `T` contain the exponents of all the polynomials `q i`, `i ∈ s`. If the exponent
 `β` is an extreme point of `T`, the monomial `x^(β + β)` arises in `∑ i ∈ s, q i ^ 2` only as the
 square of the monomials `x^β`: its coefficient is `∑ i ∈ s, (q i).coeff β ^ 2`. -/
@@ -139,13 +133,13 @@ theorem coeff_sum_sq_of_mem_extremePoints {ι : Type*} (s : Finset ι) (q : ι �
     {T : Set (σ → ℝ)} (hT : ∀ i ∈ s, ∀ γ ∈ (q i).support, exponentVector γ ∈ T) {β : σ →₀ ℕ}
     (hβ : exponentVector β ∈ T.extremePoints ℝ) :
     (∑ i ∈ s, q i ^ 2).coeff (β + β) = ∑ i ∈ s, (q i).coeff β ^ 2 := by
-  refine coeff_sum_sq_of_forall_add_eq s q (S := exponentVector ⁻¹' T) hT fun a ha b hb he ↦ ?_
+  refine coeff_sum_sq_of_forall_add_eq s q fun i hi a ha b hb he ↦ ?_
   -- A pair of exponents in `T` adding up to `β + β` has `β` as its midpoint, so it is `(β, β)`.
   have hmid : exponentVector β ∈ openSegment ℝ (exponentVector a) (exponentVector b) := by
     convert midpoint_mem_openSegment (𝕜 := ℝ) (exponentVector a) (exponentVector b)
     rw [midpoint_eq_smul_add, ← map_add, he, map_add]
     simp [← two_smul ℝ]
-  obtain ⟨ha', hb'⟩ := (mem_extremePoints.1 hβ).2 _ ha _ hb hmid
+  obtain ⟨ha', hb'⟩ := (mem_extremePoints.1 hβ).2 _ (hT i hi a ha) _ (hT i hi b hb) hmid
   exact ⟨exponentVector_injective ha', exponentVector_injective hb'⟩
 
 /-- **Reznick's theorem on Newton polytopes.** Over a formally real coefficient semiring, such as
@@ -272,5 +266,43 @@ theorem isHomogeneous_of_isHomogeneous_sum_sq [IsFormallyReal R] {ι : Type*} (s
   rw [← mul_sum, ← hdeg hα'] at h₁
   have hαd : α.degree = d := by exact_mod_cast (by linarith : (α.degree : ℝ) = d)
   simpa [Finsupp.degree_eq_weight_one, Pi.one_def] using hαd
+
+/-- Over a formally real coefficient semiring, such as `ℝ`, `(x^α)² g` is a sum of squares exactly
+when `g` is. -/
+@[simp]
+theorem isSumSq_monomial_sq_mul_iff [IsFormallyReal R] {α : σ →₀ ℕ} {g : MvPolynomial σ R} :
+    IsSumSq (monomial α (1 : R) ^ 2 * g) ↔ IsSumSq g := by
+  classical
+  refine ⟨fun h ↦ ?_, fun hg ↦ (IsSquare.sq _).isSumSq.mul hg⟩
+  obtain ⟨m, q, hq⟩ := isSumSq_iff_exists_eq_sum_sq.1 h
+  -- The exponents of `(x^α)² g` are at least `2α`, and so is every point of its Newton polytope.
+  have hN : newtonPolytope (monomial α (1 : R) ^ 2 * g) ⊆ Set.Ici ((2 : ℝ) • exponentVector α) := by
+    have hdvd : monomial (α + α) (1 : R) ∣ monomial α 1 ^ 2 * g :=
+      Dvd.intro g (by rw [sq, monomial_mul_monomial, mul_one])
+    refine (newtonPolytope_subset_iff (convex_Ici _)).2 fun β hβ ↦ Set.mem_Ici.2 fun j ↦ ?_
+    have hj : α j + α j ≤ β j := monomial_one_dvd_iff.1 hdvd β hβ j
+    simp only [Pi.smul_apply, exponentVector_apply, smul_eq_mul]
+    exact_mod_cast (by omega : 2 * α j ≤ β j)
+  -- By Reznick's theorem, every exponent of every `q k` is at least `α`, so `x^α` divides `q k`.
+  have hdvd (k : Fin m) : monomial α (1 : R) ∣ q k := by
+    refine monomial_one_dvd_iff.2 fun β hβ j ↦ ?_
+    have h2 := Set.mem_Ici.1
+      (hN (hq ▸ two_smul_exponentVector_mem_newtonPolytope univ q (mem_univ k) hβ)) j
+    simp only [Pi.smul_apply, exponentVector_apply, smul_eq_mul] at h2
+    exact_mod_cast (by linarith : (α j : ℝ) ≤ β j)
+  choose r hr using hdvd
+  have hreg : IsLeftRegular (monomial α (1 : R) ^ 2) := isRegular_one.monomial.left.pow 2
+  have hg : monomial α (1 : R) ^ 2 * g = monomial α 1 ^ 2 * ∑ k, r k ^ 2 := by
+    rw [hq, mul_sum]
+    exact sum_congr rfl fun k _ ↦ by rw [hr k]; ring
+  rw [hreg hg]
+  exact IsSumSq.sum_sq _ _
+
+/-- Over a formally real coefficient semiring, such as `ℝ`, `xᵢ² g` is a sum of squares exactly
+when `g` is. -/
+@[simp]
+theorem isSumSq_X_sq_mul_iff [IsFormallyReal R] {i : σ} {g : MvPolynomial σ R} :
+    IsSumSq (X i ^ 2 * g) ↔ IsSumSq g := by
+  rw [X, isSumSq_monomial_sq_mul_iff]
 
 end MvPolynomial

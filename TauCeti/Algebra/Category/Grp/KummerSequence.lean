@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.Data.Rat.Defs
+public import Mathlib.GroupTheory.Divisible
 public import TauCeti.Algebra.Category.Grp.FunctorTensor
 public import TauCeti.Algebra.Category.Ring.Units
+public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 
 import Mathlib.Algebra.Category.Grp.Kernels
@@ -16,6 +20,7 @@ import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.Data.Rat.Cast.Defs
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Homology.ShortComplex.Basic
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import TauCeti.GroupTheory.Divisible.Rat
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.Units
@@ -28,7 +33,9 @@ For any functor `G : C ⥤ AddCommGrpCat`, evaluation at `1 : ℚ` gives a natur
 (`c ↦ (ℚ →+ G.obj c)`) to `G`. Its objectwise kernel is the integral Tate module functor
 `CategoryTheory.Functor.tateFunctor G` (`c ↦ {χ : ℚ →+ G.obj c // χ 1 = 0}`, canonically
 identifying `Hom(ℚ/ℤ, G)`), forming the short complex
-`CategoryTheory.Functor.tateShortComplex G`.
+`CategoryTheory.Functor.tateShortComplex G`. When every `G.obj c` is `ℕ`-divisible, this short
+exact sequence defines the Kummer/Tate extension class
+`CategoryTheory.Functor.tateExtClass G ∈ Ext¹(G, G.tateFunctor)`.
 
 ## Main results
 
@@ -43,25 +50,36 @@ identifying `Hom(ℚ/ℤ, G)`), forming the short complex
   `Multiplicative ℚ →* (ι.obj c)ˣ` sending `ofAdd 1` to `1`.
 * `CategoryTheory.Functor.tateShortComplex_shortExact_iff`: `G.tateShortComplex` is short exact if
   and only if multiplication by every nonzero `n : ℕ` is surjective on every `G.obj c`.
+* `CategoryTheory.Functor.tateShortComplex_shortExact_of_divisibleBy`: `G.tateShortComplex` is
+  short exact whenever every `G.obj c` is `ℕ`-divisible.
 * `CategoryTheory.Functor.kummerShortComplex_shortExact`: for `g : C ⥤ CommRingCat.{w}` taking
   values in absolutely integrally closed rings, `(g ⋙ CommRingCat.additiveUnits).tateShortComplex`
   is short exact.
+* `CategoryTheory.Functor.tateExtClass`: the Kummer/Tate extension class in
+  `Ext¹(G, G.tateFunctor)` of `G.tateShortComplex` for an `ℕ`-divisible functor `G`.
+* `CategoryTheory.Functor.mapExactFunctor_tateExtClass_whiskeringLeft`: compatibility of
+  `tateExtClass` with restriction along a functor `φ : C' ⥤ C`.
 
 ## References
 
-* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
+* [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean (commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/Cohomology/ProjectiveLine/ChernClass.lean` (declarations `New.Variety.kummerSeq`,
   `New.Variety.tateModule`, `New.Variety.shortExact_kummerSeq`,
-  `New.Variety.tateModule_apply_inv_mem_rootsOfUnity`); Apache 2.0, Copyright 2026 Anthropic, PBC.
-  Adapted and generalized to arbitrary functors to abelian groups and arbitrary functors to
-  absolutely integrally closed commutative rings.
+  `New.Variety.tateModule_apply_inv_mem_rootsOfUnity`, `New.Variety.etaClass`,
+  `New.Variety.map_restrictAlong_etaClass`). Adapted and generalized to arbitrary functors to
+  abelian groups, arbitrary `ℕ`-divisible functors, and arbitrary functors to absolutely integrally
+  closed commutative rings.
+* https://github.com/TauCetiProject/TauCeti/pull/52087 (weiwensangsang):
+  `tateShortComplex_shortExact_of_divisibleBy`, the restriction lemmas and `tateExtClass` are
+  adapted from it.
 -/
 
 public section
 
 open CategoryTheory
 
-universe w v u
+universe t t' w v u
 
 namespace CategoryTheory.Functor
 
@@ -302,11 +320,8 @@ instance tateFunctor_hasFlatValues (G : C ⥤ AddCommGrpCat.{w}) :
 @[simp]
 theorem tateFunctor_apply_inv_nsmul (G : C ⥤ AddCommGrpCat.{w}) {c : C}
     (χ : G.tateFunctor.obj c) (n : ℕ) :
-    n • χ.val (n : ℚ)⁻¹ = 0 := by
-  by_cases hn : n = 0
-  · simp [hn]
-  · rw [← _root_.map_nsmul, nsmul_eq_mul, mul_inv_cancel₀ (Nat.cast_ne_zero.mpr hn)]
-    exact AddMonoidHom.mem_ker.mp χ.property
+    n • χ.val (n : ℚ)⁻¹ = 0 :=
+  TauCeti.nsmul_apply_inv_natCast_eq_zero (AddMonoidHom.mem_ker.mp χ.property) n
 
 /-- The Tate short complex `0 → G.tateFunctor → G.homRatFunctor → G → 0` is short exact
 if and only if every value `G.obj c` is `ℕ`-divisible. -/
@@ -341,14 +356,116 @@ theorem tateShortComplex_shortExact_iff (G : C ⥤ AddCommGrpCat.{w}) :
       (TauCeti.forall_exists_monoidHom_rat_apply_ofAdd_one_iff.mpr hmul) (Multiplicative.ofAdd x)
     exact ⟨r.toAdditiveLeft, congrArg Multiplicative.toAdd hr⟩
 
+/-- **Tate short exact sequence for `ℕ`-divisible functors.** If every `G.obj c` is `ℕ`-divisible,
+then `0 → 𝕋(G) → Hom(ℚ, G) → G → 0` is short exact. -/
+theorem tateShortComplex_shortExact_of_divisibleBy (G : C ⥤ AddCommGrpCat.{w})
+    [∀ c, DivisibleBy (G.obj c) ℕ] :
+    G.tateShortComplex.ShortExact :=
+  (tateShortComplex_shortExact_iff G).mpr fun _ n hn x ↦
+    ⟨DivisibleBy.div x n, DivisibleBy.div_cancel x hn⟩
+
+variable {C' : Type*} [Category* C']
+
+/-- If `G.obj (φ.obj c)` is `ℕ`-divisible, then so is `(φ ⋙ G).obj c`. -/
+instance instDivisibleByNatCompObj (φ : C' ⥤ C) (G : C ⥤ AddCommGrpCat.{w}) (c : C')
+    [h : DivisibleBy (G.obj (φ.obj c)) ℕ] : DivisibleBy ((φ ⋙ G).obj c) ℕ :=
+  h
+
 /-- **Kummer sequence for functors to absolutely integrally closed rings.** For any functor
 `g : C ⥤ CommRingCat.{w}` taking values in absolutely integrally closed rings, the sequence
 `0 → 𝕋 → Hom(ℚ, G_m) → G_m → 0` is short exact. -/
 theorem kummerShortComplex_shortExact (g : C ⥤ CommRingCat.{w})
     [∀ c, TauCeti.IsAbsolutelyIntegrallyClosed (g.obj c)] :
     (g ⋙ CommRingCat.additiveUnits).tateShortComplex.ShortExact :=
-  (tateShortComplex_shortExact_iff _).mpr fun c n hn x ↦
-    ⟨Additive.ofMul (RootableBy.root (A := (g.obj c)ˣ) x.toMul n),
-      congrArg Additive.ofMul (RootableBy.root_cancel (A := (g.obj c)ˣ) x.toMul hn)⟩
+  tateShortComplex_shortExact_of_divisibleBy _
+
+/-- Composing `G.tateFunctor` on the left with `φ` equals `(φ ⋙ G).tateFunctor`. -/
+@[simp]
+theorem comp_tateFunctor (φ : C' ⥤ C)
+    (G : C ⥤ AddCommGrpCat.{w}) :
+    φ ⋙ G.tateFunctor = (φ ⋙ G).tateFunctor :=
+  rfl
+
+/-- Composing `G.homRatFunctor` on the left with `φ` equals `(φ ⋙ G).homRatFunctor`. -/
+@[simp]
+theorem comp_homRatFunctor (φ : C' ⥤ C)
+    (G : C ⥤ AddCommGrpCat.{w}) :
+    φ ⋙ G.homRatFunctor = (φ ⋙ G).homRatFunctor :=
+  rfl
+
+/-- Whiskering `G.evalOneNatTrans` on the left by `φ` equals `(φ ⋙ G).evalOneNatTrans`. -/
+@[simp]
+theorem whiskerLeft_evalOneNatTrans (φ : C' ⥤ C)
+    (G : C ⥤ AddCommGrpCat.{w}) :
+    Functor.whiskerLeft φ G.evalOneNatTrans = (φ ⋙ G).evalOneNatTrans :=
+  NatTrans.ext <| funext fun _ ↦ rfl
+
+/-- Applying `whiskeringLeft.obj φ` to `G.tateShortComplex` gives `(φ ⋙ G).tateShortComplex`.
+Not `@[simp]`: `simp` first rewrites the left side by `Functor.mapShortComplex_obj`. -/
+theorem mapShortComplex_whiskeringLeft_tateShortComplex (φ : C' ⥤ C) (G : C ⥤ AddCommGrpCat.{w}) :
+    (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).mapShortComplex).obj
+        G.tateShortComplex =
+      (φ ⋙ G).tateShortComplex := by
+  rfl
+
+section TateExtClass
+
+open CategoryTheory.Abelian
+
+/-- The Tate extension class `k ∈ Ext¹(G, 𝕋(G))` of the Tate short exact sequence
+`0 → 𝕋(G) → Hom(ℚ, G) → G → 0` for a functor `G : C ⥤ AddCommGrpCat` taking values in
+`ℕ`-divisible abelian groups. -/
+noncomputable def tateExtClass (G : C ⥤ AddCommGrpCat.{w})
+    [∀ c, DivisibleBy (G.obj c) ℕ] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
+    Ext.{t} G G.tateFunctor 1 :=
+  (Ext.mk₀ (eqToHom (tateShortComplex_X₃ G).symm)).comp
+    ((tateShortComplex_shortExact_of_divisibleBy G).extClass.comp
+      (Ext.mk₀ (eqToHom (tateShortComplex_X₁ G)))
+      (add_zero 1))
+    (zero_add 1)
+
+/-- Defining equation of `CategoryTheory.Functor.tateExtClass`. -/
+theorem tateExtClass_def (G : C ⥤ AddCommGrpCat.{w})
+    [∀ c, DivisibleBy (G.obj c) ℕ] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
+    tateExtClass.{t} G =
+      (Ext.mk₀ (eqToHom (tateShortComplex_X₃ G).symm)).comp
+        ((tateShortComplex_shortExact_of_divisibleBy G).extClass.comp
+          (Ext.mk₀ (eqToHom (tateShortComplex_X₁ G)))
+          (add_zero 1))
+        (zero_add 1) := by
+  unfold tateExtClass; rfl
+
+/-- Restricting `Functor.tateExtClass G` along `φ : C' ⥤ C` yields
+`Functor.tateExtClass (φ ⋙ G)`. -/
+theorem mapExactFunctor_tateExtClass_whiskeringLeft (φ : C' ⥤ C) (G : C ⥤ AddCommGrpCat.{w})
+    [∀ c, DivisibleBy (G.obj c) ℕ] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] :
+    (tateExtClass.{t} G).mapExactFunctor
+        ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) =
+      tateExtClass.{t'} (φ ⋙ G) := by
+  let W := (Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
+  let G' := φ ⋙ G
+  have hS : W.mapShortComplex.obj G.tateShortComplex = G'.tateShortComplex :=
+    mapShortComplex_whiskeringLeft_tateShortComplex φ G
+  have hse : G.tateShortComplex.ShortExact := tateShortComplex_shortExact_of_divisibleBy G
+  have hse' : G'.tateShortComplex.ShortExact := tateShortComplex_shortExact_of_divisibleBy G'
+  have hnat := (hse.map_of_exact W).extClass_naturality hse' (eqToHom hS)
+  have h₁ : (Ext.mk₀ (eqToHom hS).τ₁).comp
+      (Ext.mk₀ (eqToHom ((tateShortComplex_X₁ G').trans
+        (comp_tateFunctor φ G).symm))) (zero_add 0) =
+      Ext.mk₀ (W.map (eqToHom (tateShortComplex_X₁ G))) := by
+    rw [Ext.mk₀_comp_mk₀, ShortComplex.eqToHom_τ₁, eqToHom_trans, eqToHom_map]
+  have h₃ : (Ext.mk₀ (W.map (eqToHom (tateShortComplex_X₃ G).symm))).comp
+      (Ext.mk₀ (eqToHom hS).τ₃) (zero_add 0) =
+      Ext.mk₀ (eqToHom (tateShortComplex_X₃ G').symm) := by
+    simp [eqToHom_map]
+  simp only [tateExtClass_def, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_mk₀,
+    Ext.mapExactFunctor_extClass]
+  rw [← h₁, ← Ext.comp_assoc_of_second_deg_zero, hnat,
+    Ext.comp_assoc_of_first_deg_zero, ← Ext.comp_assoc_of_first_deg_zero, h₃]
+  -- `G'.tateFunctor` is definitionally `W.obj G.tateFunctor` (`comp_tateFunctor`).
+  rfl
+
+end TateExtClass
 
 end CategoryTheory.Functor
