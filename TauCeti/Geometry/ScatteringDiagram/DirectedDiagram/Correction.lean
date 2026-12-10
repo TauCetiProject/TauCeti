@@ -166,18 +166,12 @@ theorem log_levelPathProduct_eq_correctionCrossingSum_add_restrict (p : Admissib
     log (L := Lₖ₊₁) (D.levelPathProduct (k + 1) p) = (D.correctionCrossingSum hs p : Lₖ₊₁) +
       log (L := Lₖ₊₁) ((D.restrict s).levelPathProduct (k + 1)
         ((D.restrictLevelPath s (k + 1)).mapPath p)) := by
-  let a := D.correctionCrossingSum hs p
-  let b : BCHGroup Lₖ₊₁ :=
-    (D.restrict s).levelPathProduct (k + 1) ((D.restrictLevelPath s (k + 1)).mapPath p)
-  have hcentral : Commute (exp (a : Lₖ₊₁)) b := by
-    simpa only [expTruncationKernel_apply, toAdd_ofAdd] using
-      expTruncationKernel_commute d ℒℚ k (ofAdd a) b
-  have ha : exp (a : Lₖ₊₁) ∈ (truncationMap d ℒℚ (Nat.le_succ k)).ker := by
-    rw [mem_ker_truncationMap_iff, log_exp]
-    exact a.property
-  rw [D.levelPathProduct_eq_exp_correctionCrossingSum_mul_restrict hs p, hcentral.eq,
-    log_mul_of_right_mem_truncationMap_ker_succ d ℒℚ k b ha, log_exp]
-  exact add_comm (log b) (a : Lₖ₊₁)
+  have hcentral : log (exp (D.correctionCrossingSum hs p : Lₖ₊₁)) ∈
+      LieAlgebra.center ℚ Lₖ₊₁ := by
+    rw [log_exp]
+    exact d.ker_truncationMap_succ_le_center ℒℚ k (D.correctionCrossingSum hs p).property
+  rw [D.levelPathProduct_eq_exp_correctionCrossingSum_mul_restrict hs p,
+    log_mul_of_log_mem_center hcentral, log_exp]
 
 /-- The loop obstruction of the full diagram is the sum of the corrections and the obstruction
 of the retained diagram, in the same successive truncation kernel. -/
