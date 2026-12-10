@@ -23,8 +23,8 @@ matrices and in their cofactor matrices without enumerating the monomials of the
 * `Matrix.antitone_entryFiltration`: it is antitone in `t` when the scalar filtration is.
 * `Matrix.mul_mem_entryFiltration`, `Matrix.list_prod_ofFn_mem_entryFiltration`: levels add
   in products whose middle shifts agree.
-* `Matrix.det_mem_of_mem_entryFiltration`, `Matrix.transpose_adjugate_mem_entryFiltration`:
-  the levels of the determinant and of the cofactor matrix.
+* `Matrix.det_mem_of_mem_entryFiltration`, `Matrix.adjugate_mem_entryFiltration`:
+  the levels of the determinant and of the adjugate.
 
 ## Provenance
 
@@ -126,14 +126,14 @@ theorem det_mem_of_mem_entryFiltration (hA : A ∈ entryFiltration F u v t) :
     prod_mem_graded F (fun j ↦ t + u (σ j) - v j) (fun j ↦ A (σ j) j)
       (F := Finset.univ) fun j _ ↦ hA (σ j) j
 
-/-- Entry `(i, j)` of the transposed adjugate, the `(i, j)` cofactor, lies at the determinant
-level minus the level `t + u i - v j` of the deleted entry. -/
-theorem transpose_adjugate_mem_entryFiltration (hA : A ∈ entryFiltration F u v t) :
-    A.adjugateᵀ ∈ entryFiltration F (-u) (-v)
-      ((Fintype.card n - 1) • t + (∑ i, u i) - ∑ j, v j) := by
+/-- Entry `(j, i)` of the adjugate, the `(i, j)` cofactor, lies at the determinant level minus
+the level `t + u i - v j` of the deleted entry. With the shifts swapped, it composes with `A`
+under `mul_mem_entryFiltration`. -/
+theorem adjugate_mem_entryFiltration (hA : A ∈ entryFiltration F u v t) :
+    A.adjugate ∈ entryFiltration F v u ((Fintype.card n - 1) • t + (∑ i, u i) - ∑ j, v j) := by
   rw [mem_entryFiltration_iff] at hA ⊢
-  intro i j
-  rw [transpose_apply, adjugate_apply]
+  intro j i
+  rw [adjugate_apply]
   -- Replace the deleted row by a coordinate vector, whose only nonzero entry is at level zero.
   let u' := Function.update u i (v j - t)
   have hrow : A.updateRow i (Pi.single j 1) ∈ entryFiltration F u' v t := by
@@ -153,7 +153,6 @@ theorem transpose_adjugate_mem_entryFiltration (hA : A ∈ entryFiltration F u v
   have h := det_mem_of_mem_entryFiltration hrow
   rw [hsum] at h
   convert h using 1
-  simp only [Pi.neg_apply]
   have ht : Fintype.card n • t = (Fintype.card n - 1) • t + t := by
     rw [← succ_nsmul, Nat.sub_add_cancel (Fintype.card_pos_iff.mpr ⟨i⟩)]
   rw [ht]
