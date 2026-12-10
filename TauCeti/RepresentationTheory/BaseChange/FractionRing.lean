@@ -12,7 +12,6 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Subrepresentation
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Nakayama
-import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
@@ -28,7 +27,7 @@ is a representation of a monoid `H` on a nonzero finitely generated
 torsion-free `O`-module `W` such that every `H`-stable submodule of `W`
 reduces modulo a uniformizer to `0` or to all of `W`, then the base change of
 `ρ` to `K` is irreducible. This is the generic-fibre step in lifting simple
-modules from the residue field of `O` to characteristic zero.
+modules from the residue field of `O` to the fraction field of `O`.
 
 ## Main results
 
@@ -81,7 +80,7 @@ theorem eq_bot_of_comap_mk_eq_bot
     rw [← hxs]
     exact N.smul_mem _ hv
   have hx : x ∈ (N.restrictScalars O).comap (TensorProduct.mk O (FractionRing O) W 1) := by
-    rw [Submodule.mem_comap]
+    rw [Submodule.mem_comap, Submodule.restrictScalars_mem]
     exact hxN
   rw [hN, Submodule.mem_bot] at hx
   rw [hx, map_zero] at hxs
@@ -116,17 +115,16 @@ theorem isIrreducible_baseChange_fractionRing [Module.Finite O W]
   -- The lattice of the `x` with `1 ⊗ x ∈ N`: it is `H`-stable and saturated.
   let L : Submodule O W :=
     (N.toSubmodule.restrictScalars O).comap (TensorProduct.mk O (FractionRing O) W 1)
+  have memL (x : W) : x ∈ L ↔ (1 : FractionRing O) ⊗ₜ[O] x ∈ N.toSubmodule :=
+    Submodule.mem_comap.trans (Submodule.restrictScalars_mem _ _ _)
   have hL : ∀ g, ∀ x ∈ L, ρ g x ∈ L := fun g x hx ↦ by
-    -- `L` is defined as a `comap` along `1 ⊗ ·`, so membership of `ρ g x` in `L` is
-    -- definitionally membership of `1 ⊗ₜ[O] ρ g x` in `N.toSubmodule`; the `change`
-    -- below states exactly that definitional equality.
-    change (1 : FractionRing O) ⊗ₜ[O] ρ g x ∈ N.toSubmodule
-    simpa using N.apply_mem_toSubmodule g (v := (1 : FractionRing O) ⊗ₜ[O] x) hx
+    rw [memL]
+    simpa using N.apply_mem_toSubmodule g (v := (1 : FractionRing O) ⊗ₜ[O] x) ((memL x).mp hx)
   have hsat (y : W) (hy : ϖ • y ∈ L) : y ∈ L := by
     have h1 : algebraMap O (FractionRing O) ϖ • ((1 : FractionRing O) ⊗ₜ[O] y) ∈
         N.toSubmodule := by
       rw [algebraMap_smul, ← TensorProduct.tmul_smul]
-      exact hy
+      exact (memL _).mp hy
     have := N.toSubmodule.smul_mem (algebraMap O (FractionRing O) ϖ)⁻¹ h1
     rwa [inv_smul_smul₀ (hK hϖ.ne_zero)] at this
   rcases h L hL with hle | htop
@@ -144,7 +142,7 @@ theorem isIrreducible_baseChange_fractionRing [Module.Finite O W]
     induction v using TensorProduct.inductionOn with
     | tmul a x =>
       rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul']
-      exact N.toSubmodule.smul_mem a (hWL Submodule.mem_top)
+      exact N.toSubmodule.smul_mem a ((memL x).mp (hWL Submodule.mem_top))
     | add v w hv hw => exact N.toSubmodule.add_mem hv hw
 
 end GenericFibre

@@ -14,8 +14,6 @@ public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.BaseChange.FractionRing
 import Mathlib.RepresentationTheory.Maschke
-import Mathlib.RingTheory.Localization.BaseChange
-import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.AsModule
@@ -24,7 +22,7 @@ import TauCeti.RepresentationTheory.OfModule
 import TauCeti.RingTheory.Ideal.Operations
 
 /-!
-# Simple modules of order prime to `p` lift to simple lattices
+# Simple modules over groups of order prime to `p` lift to simple lattices
 
 Let `O` be a complete discrete valuation ring, with residue field `k` of
 characteristic `p` and fraction field `K`, and let `H` be a group of order
@@ -32,8 +30,8 @@ prime to `p`. Every simple `k[H]`-module is the reduction of a
 representation of `H` on a free `O`-module of finite rank whose generic
 fibre is a simple `K[H]`-module.
 
-This is the characteristic-zero lifting step for simple modules over groups
-of order prime to `p`. Together with the descent of simple modules to a
+This is the lifting step to the fraction field of `O` for simple modules over
+groups of order prime to `p`. Together with the descent of simple modules to a
 `p'`-quotient, it produces the lattices whose reduction classes compute the
 decomposition map on Grothendieck groups. The generic-fibre criterion used
 here is recorded separately in
@@ -159,25 +157,8 @@ end Reduction
 
 namespace TauCeti
 
-/-- A simple module over any ring is finite over that ring: it is spanned by
-any single nonzero vector. -/
-theorem moduleFinite_of_isSimpleModule {R : Type u} [Ring R] {M : Type u} [AddCommGroup M]
-    [Module R M] [IsSimpleModule R M] : Module.Finite R M := by
-  have : Nontrivial M := IsSimpleModule.nontrivial R M
-  obtain ⟨x, hx⟩ := exists_ne (0 : M)
-  have hspan : Submodule.span R {x} = ⊤ := by
-    rcases IsSimpleOrder.eq_bot_or_eq_top (Submodule.span R {x}) with h | h
-    · exfalso
-      apply hx
-      have hmem : x ∈ Submodule.span R {x} := Submodule.mem_span_singleton_self x
-      rw [h] at hmem
-      exact (Submodule.mem_bot R).mp hmem
-    · exact h
-  rw [Module.finite_def, ← hspan]
-  exact Submodule.fg_span_singleton x
-
-/-- **A simple module of order prime to `p` lifts to a simple lattice.** Let `O` be a complete
-discrete valuation ring, with residue field `k` of characteristic `p` and
+/-- **A simple module over a group of order prime to `p` lifts to a simple lattice.** Let `O`
+be a complete discrete valuation ring, with residue field `k` of characteristic `p` and
 fraction field `K`, and let `H` be a group of order prime to `p`. Every simple
 `k[H]`-module `T` is the reduction of a representation `ρ` of `H` on a free
 `O`-module `W` of finite rank, whose generic fibre `K ⊗_O W` is a simple `K[H]`-module: the
@@ -202,7 +183,7 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
   -- By Maschke's theorem, `T` is a projective `k[H]`-module, so it lifts to `O[H]`.
   have : NeZero (Nat.card H : IsLocalRing.ResidueField O) :=
     ⟨fun h ↦ hpH ((CharP.cast_eq_zero_iff _ p _).mp h)⟩
-  have : Module.Finite (IsLocalRing.ResidueField O)[H] T := moduleFinite_of_isSimpleModule
+  have : Module.Finite (IsLocalRing.ResidueField O)[H] T := inferInstance
   have := Module.projective_of_isSemisimpleRing (IsLocalRing.ResidueField O)[H] T
   obtain ⟨n, X, hXf, -, f, hf, hfker⟩ :=
     TauCeti.exists_projective_reduction_residue_of_projective (O := O) (G := H) (Y := T)

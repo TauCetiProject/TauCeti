@@ -68,8 +68,7 @@ theorem IsPGroup.exists_reductionK0_eq_exactK0_of_isSimpleModule
       IsSimpleModule (FractionRing O)[E]
         (Representation.baseChange (FractionRing O) ρ).asModule ∧
       TauCeti.reductionK0 (IsLocalRing.ResidueField O) ρ =
-        TauCeti.ExactK0.of (@FGModuleCat.of _ _ S _ _
-          TauCeti.moduleFinite_of_isSimpleModule) := by
+        TauCeti.ExactK0.of (FGModuleCat.of (IsLocalRing.ResidueField O)[E] S) := by
   have : Finite (E ⧸ Q) :=
     Nat.finite_of_card_ne_zero (fun h ↦ hquot (by rw [h]; exact dvd_zero p))
   have : Finite E := Finite.of_subgroup_quotient Q
