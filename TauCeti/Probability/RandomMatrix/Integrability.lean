@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
-public import TauCeti.MeasureTheory.Integral.Bochner.Matrix
-import TauCeti.Analysis.Matrix.Exponential.QuadraticBound
+import TauCeti.Analysis.Matrix.Exponential.Order
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp

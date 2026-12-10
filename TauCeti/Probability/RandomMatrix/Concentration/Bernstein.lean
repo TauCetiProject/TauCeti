@@ -9,9 +9,10 @@ public import TauCeti.Probability.RandomMatrix.Concentration.LaplaceTransform
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Order
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
-import TauCeti.Analysis.Matrix.Exponential.QuadraticBound
+import TauCeti.Analysis.Matrix.Exponential.Order
 import TauCeti.Analysis.Matrix.Exponential.Trace
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.MeasureTheory.Integral.Bochner.Matrix
 import TauCeti.Probability.RandomMatrix.Integrability
 
 /-!
