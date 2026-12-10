@@ -349,7 +349,9 @@ theorem mapGlobular_uniqueUpToIso_hom_conjoint (F : LaxDoubleFunctor D E) {a b :
   have h3 := Companion.unlop_uniqueUpToIso_hom
     (F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint f).symm G₁))
     (F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint f).symm G₂))
-  have h4 := congrArg F.mapGlobular (Companion.unlop_uniqueUpToIso_hom_symm G₁ G₂)
+  have h4 := congrArg F.mapGlobular (Companion.unlop_uniqueUpToIso_hom
+    ((Companion.looseOpEquivConjoint f).symm G₁)
+    ((Companion.looseOpEquivConjoint f).symm G₂))
   exact h4.symm.trans (h1.trans (h2.trans h3))
 
 /-- Mapping canonical conjoint comparisons agrees with the canonical comparison of images. -/

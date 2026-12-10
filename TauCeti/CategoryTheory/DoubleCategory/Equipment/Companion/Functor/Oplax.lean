@@ -129,7 +129,9 @@ theorem mapGlobular_uniqueUpToIso_hom_companion (F : OplaxDoubleFunctor D E) {a 
   have h3 := Conjoint.unop_uniqueUpToIso_hom
     (F.tightOp.mapConjoint ((Conjoint.tightOpEquivCompanion f).symm C₂))
     (F.tightOp.mapConjoint ((Conjoint.tightOpEquivCompanion f).symm C₁))
-  have h4 := congrArg F.mapGlobular (Conjoint.unop_uniqueUpToIso_hom_symm C₂ C₁)
+  have h4 := congrArg F.mapGlobular (Conjoint.unop_uniqueUpToIso_hom
+    ((Conjoint.tightOpEquivCompanion f).symm C₂)
+    ((Conjoint.tightOpEquivCompanion f).symm C₁))
   exact h4.symm.trans (h1.trans (h2.trans h3))
 
 /-- Mapping canonical companion comparisons agrees with the canonical comparison of images. -/
@@ -326,7 +328,9 @@ theorem mapGlobular_uniqueUpToIso_hom_conjoint (F : OplaxDoubleFunctor D E) {a b
   have h3 := Companion.unop_uniqueUpToIso_hom
     (F.tightOp.mapCompanion ((Companion.tightOpEquivConjoint f).symm G₂))
     (F.tightOp.mapCompanion ((Companion.tightOpEquivConjoint f).symm G₁))
-  have h4 := congrArg F.mapGlobular (Companion.unop_uniqueUpToIso_hom_symm G₂ G₁)
+  have h4 := congrArg F.mapGlobular (Companion.unop_uniqueUpToIso_hom
+    ((Companion.tightOpEquivConjoint f).symm G₂)
+    ((Companion.tightOpEquivConjoint f).symm G₁))
   exact h4.symm.trans (h1.trans (h2.trans h3))
 
 /-- Mapping canonical conjoint comparisons agrees with the canonical comparison of images. -/

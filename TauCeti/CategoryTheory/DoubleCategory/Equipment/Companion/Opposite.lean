@@ -223,16 +223,6 @@ theorem Companion.unlop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
     (Companion.looseOpEquivConjoint f C₁) (Companion.looseOpEquivConjoint f C₂) _ ?_
   exact congrArg LooseOp.Cell.unlop (Companion.unit_vcomp_uniqueUpToIso_hom C₁ C₂)
 
-/-- `LooseOp.Cell.unlop` of the canonical comparison between companions transferred via
-`Companion.looseOpEquivConjoint.symm` recovers the canonical comparison between the original
-conjoints. -/
-theorem Companion.unlop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
-    (G₁ G₂ : Conjoint f) :
-    ((((Companion.looseOpEquivConjoint f).symm G₁).uniqueUpToIso
-      ((Companion.looseOpEquivConjoint f).symm G₂)).hom).unlop =
-      (G₁.uniqueUpToIso G₂).hom :=
-  Companion.unlop_uniqueUpToIso_hom _ _
-
 end LooseOpLawful
 
 /-! ### Tight opposite -/
@@ -321,16 +311,6 @@ theorem Companion.unop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
   refine Conjoint.eq_uniqueUpToIso_hom_of_counit
     (Companion.tightOpEquivConjoint f C₂) (Companion.tightOpEquivConjoint f C₁) _ ?_
   exact congrArg TightOp.Cell.unop (Companion.unit_vcomp_uniqueUpToIso_hom C₁ C₂)
-
-/-- `TightOp.Cell.unop` of the canonical comparison between companions transferred via
-`Companion.tightOpEquivConjoint.symm` recovers the reversed canonical comparison between the
-original conjoints. -/
-theorem Companion.unop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
-    (G₁ G₂ : Conjoint f) :
-    ((((Companion.tightOpEquivConjoint f).symm G₁).uniqueUpToIso
-      ((Companion.tightOpEquivConjoint f).symm G₂)).hom).unop =
-      (G₂.uniqueUpToIso G₁).hom :=
-  Companion.unop_uniqueUpToIso_hom _ _
 
 /-- `Companion.tightOpEquivConjoint` sends a composite of companions in `Dᵒᵖ` to the reversed
 composite of their corresponding conjoints in `D`. -/
@@ -426,16 +406,6 @@ theorem Conjoint.unop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
   refine Companion.eq_uniqueUpToIso_hom_of_counit
     (Conjoint.tightOpEquivCompanion f G₂) (Conjoint.tightOpEquivCompanion f G₁) _ ?_
   exact congrArg TightOp.Cell.unop (Conjoint.unit_vcomp_uniqueUpToIso_hom G₁ G₂)
-
-/-- `TightOp.Cell.unop` of the canonical comparison between conjoints transferred via
-`Conjoint.tightOpEquivCompanion.symm` recovers the reversed canonical comparison between the
-original companions. -/
-theorem Conjoint.unop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
-    (C₁ C₂ : Companion f) :
-    ((((Conjoint.tightOpEquivCompanion f).symm C₁).uniqueUpToIso
-      ((Conjoint.tightOpEquivCompanion f).symm C₂)).hom).unop =
-      (C₂.uniqueUpToIso C₁).hom :=
-  Conjoint.unop_uniqueUpToIso_hom _ _
 
 /-- `Conjoint.tightOpEquivCompanion` sends a composite of conjoints in `Dᵒᵖ` to the reversed
 composite of their corresponding companions in `D`. -/
