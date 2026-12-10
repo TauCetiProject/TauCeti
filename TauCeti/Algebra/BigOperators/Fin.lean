@@ -442,17 +442,22 @@ theorem sum_sum_ite_apply_last_eq_apply_zero {X N : Type*} [Fintype X] [Decidabl
 
 /-- If the total product is `1`, the partial products satisfy the same successor
 recurrence when the index wraps back to zero. -/
-theorem partialProd_castSucc_add_one_eq_mul_of_prod_eq_one {M : Type*} [CommMonoid M] {n : ℕ}
-    [NeZero n] (f : Fin n → M) (h : ∏ i, f i = 1) (i : Fin n) :
-    partialProd f (i + 1).castSucc = partialProd f i.castSucc * f i := by
+@[to_additive /-- If the total sum is `0`, the partial sums satisfy the same successor
+recurrence when the index wraps back to zero. -/]
+theorem partialProd_castSucc_finRotate_eq_mul_of_prod_eq_one {M : Type*} [CommMonoid M] {n : ℕ}
+    (f : Fin n → M) (h : ∏ i, f i = 1) (i : Fin n) :
+    partialProd f (finRotate n i).castSucc = partialProd f i.castSucc * f i := by
   cases n with
   | zero => exact i.elim0
   | succ n =>
     by_cases hi : i = last n
     · subst i
-      rw [last_add_one, castSucc_zero, partialProd_zero, ← h, ← partialProd_last,
+      rw [finRotate_last, castSucc_zero, partialProd_zero, ← h, ← partialProd_last,
         ← succ_last, partialProd_succ]
-    · rw [castSucc_add_one_of_ne_last hi, coeSucc_eq_succ, partialProd_succ]
+    · have hsucc : (finRotate (n + 1) i).castSucc = i.succ := by
+        apply Fin.ext
+        simp only [val_castSucc, val_succ, coe_finRotate_of_ne_last hi]
+      rw [hsucc, partialProd_succ]
 
 /-- Deleting the entry at position `p` does not change the partial products up to `p`. -/
 @[to_additive /-- Deleting the entry at position `p` does not change the partial sums up to

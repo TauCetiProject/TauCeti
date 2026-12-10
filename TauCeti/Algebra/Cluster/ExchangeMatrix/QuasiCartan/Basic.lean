@@ -244,8 +244,9 @@ private theorem isFiniteType_signConjugate (h : B.IsSkewSymmetrizer s)
     simpa [ε, hg_sq, Fin.partialProd] using
       Fin.map_partialProd (powMonoidHom 2 : ℤ →* ℤ) g c.castSucc
   have hεmul (a : Fin m) : ε a * ε (a + 1) = g a := by
-    simp only [ε, Fin.partialProd_castSucc_add_one_eq_mul_of_prod_eq_one g hprod, ← mul_assoc,
-      hε_sq a, one_mul]
+    rw [← finRotate_apply a]
+    simp only [ε, Fin.partialProd_castSucc_finRotate_eq_mul_of_prod_eq_one g hprod,
+      ← mul_assoc, hε_sq a, one_mul]
   let T : Matrix (Fin m) (Fin m) ℤ := Matrix.of fun a b ↦ ε a * ε b * A (v a) (v b)
   have hTdiag (a : Fin m) : T a a = 2 := by simp [T, hε_sq, hA.diag]
   have hTnonpos : ∀ a b : Fin m, a ≠ b → T a b ≤ 0 := fun a b hab ↦
