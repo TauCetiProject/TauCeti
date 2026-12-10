@@ -53,6 +53,8 @@ Public formalization references:
   the sphere variable outermost.
 * `TauCeti.integral_eq_integral_Ioi_integral_toSphere`: integration in polar coordinates, with
   the radial variable outermost.
+* `TauCeti.integrable_iff_integrable_prod_toSphere`: a function is integrable if and only if its
+  transport to the product of the unit sphere and the positive half-line is integrable.
 * `TauCeti.lintegral_volumeIoiPow`, `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`: the
   analogues of the first two for nonnegative functions, with no integrability hypothesis.
 * `TauCeti.lintegral_fun_norm_addHaar`: the lower integral of a radial function `x ↦ f ‖x‖` is
@@ -238,6 +240,22 @@ theorem ae_restrict_preimage_norm {S : Set ℝ} (hS : MeasurableSet S) {P : ℝ 
   (ae_restrict_iff' (measurable_norm hS)).2
     (quasiMeasurePreserving_norm.ae ((ae_restrict_iff' hS).1 hP))
 
+omit [NormedSpace ℝ F] in
+/-- **Polar coordinates for integrability.** A function is integrable for `μ` if and only if its
+transport `(u, r) ↦ f (r • u)` is integrable for the product of `μ.toSphere` and the radial
+measure. -/
+theorem integrable_iff_integrable_prod_toSphere (f : E → F) :
+    Integrable f μ ↔
+      Integrable (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E)))
+        (μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
+  have hg : (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E))) ∘
+      homeomorphUnitSphereProd E = f ∘ Subtype.val :=
+    funext fun x ↦ congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)
+  rw [← μ.measurePreserving_homeomorphUnitSphereProd.integrable_comp_emb
+    (homeomorphUnitSphereProd E).measurableEmbedding, hg,
+    ← integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl, IntegrableOn,
+    restrict_compl_singleton]
+
 /-- The polar-coordinate identification of `μ` with the product of `μ.toSphere` and the radial
 measure, for an integrable function: the transported integrand is integrable for the product
 measure, and integrates to `∫ f ∂μ`. -/
@@ -254,10 +272,7 @@ theorem integrable_and_integral_eq_integral_prod_toSphere (f : E → F)
   have hg : g ∘ homeomorphUnitSphereProd E = f ∘ Subtype.val := by
     funext x
     exact congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)
-  refine ⟨?_, ?_⟩
-  · rw [← hmp.integrable_comp_emb hemb, hg,
-      ← integrableOn_iff_comap_subtypeVal (measurableSet_singleton _).compl]
-    exact hf.integrableOn
+  refine ⟨(integrable_iff_integrable_prod_toSphere f).1 hf, ?_⟩
   calc ∫ x, f x ∂μ = ∫ x : ({0}ᶜ : Set E), f x ∂(μ.comap Subtype.val) := by
         rw [integral_subtype_comap (measurableSet_singleton _).compl f,
           restrict_compl_singleton]
