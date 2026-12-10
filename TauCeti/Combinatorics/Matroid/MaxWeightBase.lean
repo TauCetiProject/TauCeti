@@ -36,7 +36,9 @@ satisfy 2.
 
 Consequently, in a matroid of finite rank with weights in a cancellative monoid, two bases of
 maximum weight have the same number of elements of each weight, and when the weight is injective
-on the ground set the base of maximum weight is unique.
+on the ground set the base of maximum weight is unique. The bases of maximum weight of a matroid
+of finite rank satisfy the exchange property of bases, and they depend only on the order that the
+weight induces on the ground set.
 
 ## Main declarations
 
@@ -51,6 +53,11 @@ on the ground set the base of maximum weight is unique.
 * `Matroid.IsMaxWeightBase.encard_inter_preimage_singleton_eq`: two bases of maximum weight have
   the same number of elements of each weight.
 * `Matroid.IsMaxWeightBase.eq_of_injOn`: uniqueness for a weight injective on the ground set.
+* `Matroid.exchangeProperty_isMaxWeightBase`: in a matroid of finite rank, the bases of maximum
+  weight satisfy the exchange property of bases.
+* `Matroid.isMaxWeightBase_congr`: the bases of maximum weight depend only on the order that the
+  weight induces on the ground set; in particular they do not change when a constant is added to
+  the weight (`Matroid.isMaxWeightBase_add_const_iff`).
 
 ## References
 
@@ -93,6 +100,45 @@ theorem exists_isMaxWeightBase [AddCommMonoid R] [LinearOrder R] [M.Finite] (w :
   obtain ⟨B₀, hB₀⟩ := M.exists_isBase
   obtain ⟨B, hB, hmax⟩ := Set.exists_max_image _ (fun B ↦ ∑ᶠ e ∈ B, w e) hfin ⟨B₀, hB₀⟩
   exact ⟨B, hB, hmax⟩
+
+/-- Exchanging an element `f` of a base of maximum weight for an element `e` of the same weight
+gives a base of maximum weight, as soon as the result `insert e (B \ {f})` is a base. -/
+theorem IsMaxWeightBase.insert_sdiff_singleton_of_eq [AddCommMonoid R] [Preorder R]
+    (hB : M.IsMaxWeightBase w B) (hf : f ∈ B) (hB' : M.IsBase (insert e (B \ {f})))
+    (hw : w e = w f) : M.IsMaxWeightBase w (insert e (B \ {f})) := by
+  refine ⟨hB', fun B'' hB'' ↦ (hB.finsum_le hB'').trans_eq ?_⟩
+  -- `e ∉ B \ {f}`, since otherwise the base `insert e (B \ {f}) = B \ {f}` is smaller than `B`.
+  have he : e ∉ B \ {f} := fun he ↦ by
+    have h := hB'.eq_of_subset_isBase hB.isBase (insert_subset he.1 sdiff_subset)
+    rw [insert_eq_of_mem he] at h
+    exact (h.symm ▸ hf : f ∈ B \ {f}).2 rfl
+  have hf' : f ∉ B \ {f} := fun h ↦ h.2 rfl
+  conv_lhs => rw [← insert_sdiff_self_of_mem hf]
+  -- Both sides add one term of the same weight to the sum over `B \ {f}`, unless that sum is a
+  -- junk value of `finsum`.
+  by_cases hfin : (B \ {f} ∩ Function.support w).Finite
+  · rw [finsum_mem_insert' _ hf' hfin, finsum_mem_insert' _ he hfin, hw]
+  · have hinf (x : α) : (insert x (B \ {f}) ∩ Function.support w).Infinite :=
+      fun h ↦ hfin (h.subset (inter_subset_inter_left _ (subset_insert _ _)))
+    rw [finsum_mem_eq_zero_of_infinite (hinf f), finsum_mem_eq_zero_of_infinite (hinf e)]
+
+/-- For a constant weight every base has maximum weight: all bases have the same number of
+elements. -/
+@[simp]
+theorem isMaxWeightBase_const_iff [AddCommMonoid R] [Preorder R] (c : R) :
+    M.IsMaxWeightBase (fun _ ↦ c) B ↔ M.IsBase B := by
+  refine ⟨IsMaxWeightBase.isBase, fun hB ↦ ⟨hB, fun B' hB' ↦ le_of_eq ?_⟩⟩
+  obtain hfin | hinf := B.finite_or_infinite
+  · rw [finsum_mem_eq_finite_toFinset_sum _ hfin,
+      finsum_mem_eq_finite_toFinset_sum _ (hB.finite_of_finite hfin hB'), Finset.sum_const,
+      Finset.sum_const, ← ncard_eq_toFinset_card _ hfin,
+      ← ncard_eq_toFinset_card _ (hB.finite_of_finite hfin hB'), hB'.ncard_eq_ncard_of_isBase hB]
+  · -- Both sums are junk values of `finsum` over infinite sets.
+    obtain rfl | hc := eq_or_ne c 0
+    · simp
+    · have hinf' := hB.infinite_of_infinite hinf hB'
+      rw [finsum_mem_eq_zero_of_infinite (by simpa [Function.support_const hc] using hinf'),
+        finsum_mem_eq_zero_of_infinite (by simpa [Function.support_const hc] using hinf)]
 
 /-! ### Exchange and thresholds -/
 
@@ -231,6 +277,41 @@ theorem IsMaxWeightBase.le_of_isBase_exchange [M.RankFinite] (hB : M.IsMaxWeight
     ← finsum_mem_add_sdiff (singleton_subset_iff.2 hf) hB.isBase.finite,
     finsum_mem_singleton] at hle
   exact le_of_add_le_add_right hle
+
+/-- The bases of maximum weight of a matroid of finite rank satisfy the exchange property of
+bases, so they are the bases of a matroid. -/
+theorem exchangeProperty_isMaxWeightBase [M.RankFinite] (w : α → R) :
+    ExchangeProperty (M.IsMaxWeightBase w) := by
+  intro B B' hB hB' e he
+  -- A symmetric exchange between the two bases trades `e` for an element `f` of the same weight.
+  obtain ⟨f, hf, hBf, hB'e⟩ := hB.isBase.exists_symm_exchange hB'.isBase he
+  exact ⟨f, hf, hB.insert_sdiff_singleton_of_eq he.1 hBf <|
+    le_antisymm (hB.le_of_isBase_exchange hf.2 he.1 hBf) (hB'.le_of_isBase_exchange he.2 hf.1 hB'e)⟩
+
+/-- A base of maximum weight for `w` has maximum weight for every weight `v` that is monotone with
+respect to `w` on the ground set: `w e ≤ w f` implies `v e ≤ v f`. -/
+theorem IsMaxWeightBase.of_forall_le_imp_le {S : Type*} [AddCommMonoid S] [PartialOrder S]
+    [IsOrderedAddMonoid S] [M.RankFinite] (hB : M.IsMaxWeightBase w B) {v : α → S}
+    (h : ∀ ⦃e⦄, e ∈ M.E → ∀ ⦃f⦄, f ∈ M.E → w e ≤ w f → v e ≤ v f) : M.IsMaxWeightBase v B :=
+  hB.isBase.isMaxWeightBase_of_forall_exchange fun _ _ he hf hB' ↦
+    h (hB'.subset_ground (mem_insert _ _)) (hB.isBase.subset_ground hf)
+      (hB.le_of_isBase_exchange he hf hB')
+
+/-- In a matroid of finite rank, the bases of maximum weight depend only on how the weight orders
+the elements of the ground set. -/
+theorem isMaxWeightBase_congr {S : Type*} [AddCommMonoid S] [PartialOrder S]
+    [IsOrderedCancelAddMonoid S] [M.RankFinite] {v : α → S}
+    (h : ∀ ⦃e⦄, e ∈ M.E → ∀ ⦃f⦄, f ∈ M.E → (w e ≤ w f ↔ v e ≤ v f)) :
+    M.IsMaxWeightBase w B ↔ M.IsMaxWeightBase v B :=
+  ⟨fun hB ↦ hB.of_forall_le_imp_le fun _ he _ hf ↦ (h he hf).1,
+    fun hB ↦ hB.of_forall_le_imp_le fun _ he _ hf ↦ (h he hf).2⟩
+
+/-- Adding a constant to the weight does not change the bases of maximum weight of a matroid of
+finite rank. -/
+@[simp]
+theorem isMaxWeightBase_add_const_iff [M.RankFinite] (c : R) :
+    M.IsMaxWeightBase (fun e ↦ w e + c) B ↔ M.IsMaxWeightBase w B :=
+  isMaxWeightBase_congr fun _ _ _ _ ↦ add_le_add_iff_right c
 
 /-- **Exchange criterion.** A base `B` of a matroid of finite rank is of maximum weight if and
 only if no exchange `insert e (B \ {f})` that is again a base replaces `f` by a strictly heavier
