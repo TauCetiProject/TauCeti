@@ -78,9 +78,16 @@ theorem plusConfig_def (d : ℕ) : plusConfig d = ⟨fun _ ↦ false, Subshift.m
 theorem plusConfig_apply (d : ℕ) (i : Site d) : (plusConfig d).val i = false :=
   (rfl)
 
+/-- The all-plus configuration has the least underlying function. -/
+theorem plusConfig_val (d : ℕ) : (plusConfig d).val = ⊥ := by
+  ext i
+  simp only [plusConfig_apply, Pi.bot_apply, bot_eq_false]
+
 /-- The all-plus configuration is the least configuration. -/
-theorem plusConfig_le {d : ℕ} (ω : IsingConfig d) : plusConfig d ≤ ω :=
-  fun _ ↦ Bool.false_le _
+theorem plusConfig_le {d : ℕ} (ω : IsingConfig d) : plusConfig d ≤ ω := by
+  apply Subtype.coe_le_coe.mp
+  rw [plusConfig_val]
+  exact bot_le
 
 /-! ### The potential -/
 
@@ -210,9 +217,10 @@ instance isMarkovKernel_isingKernel (Λ : Finset (Site d)) :
 Ising potential. -/
 theorem integral_isingKernel (Λ : Finset (Site d)) (ω : IsingConfig d) (f : IsingConfig d → ℝ) :
     ∫ x, f x ∂isingKernel d β h Λ ω =
-      ∫ x, f ⟨x, Subshift.mem_top x⟩ ∂(isingPotential d β h).gibbsDistribution Λ ω.val :=
-  Potential.integral_gibbsKernel _ (isAbsSummable_isingPotential d β h) Λ ω
-    fun x ↦ f ⟨x, Subshift.mem_top x⟩
+      ∫ x, f ⟨x, Subshift.mem_top x⟩ ∂(isingPotential d β h).gibbsDistribution Λ ω.val := by
+  simpa only [Subtype.coe_eta, isingKernel_def] using
+    Potential.integral_gibbsKernel _ (isAbsSummable_isingPotential d β h) Λ ω
+      (fun x ↦ f ⟨x, Subshift.mem_top x⟩)
 
 variable (d β h) in
 /-- The Gibbs probability measures of the Ising model: the probability measures that are Gibbs
@@ -221,12 +229,18 @@ def IsIsingGibbs (μ : Measure (IsingConfig d)) : Prop :=
   IsProbabilityMeasure μ ∧ (Potential.gibbsSpecification (Multiplicative (Site d))
     (isAbsSummable_isingPotential d β h)).IsGibbs μ
 
+theorem isIsingGibbs_def {μ : Measure (IsingConfig d)} :
+    IsIsingGibbs d β h μ ↔ IsProbabilityMeasure μ ∧
+      (Potential.gibbsSpecification (Multiplicative (Site d))
+        (isAbsSummable_isingPotential d β h)).IsGibbs μ :=
+  (Iff.rfl)
+
 /-- The Gibbs measures of the Ising model are the probability measures satisfying the integrated
 DLR equations for the Ising kernels. -/
 theorem isIsingGibbs_iff {μ : Measure (IsingConfig d)} :
     IsIsingGibbs d β h μ ↔ IsProbabilityMeasure μ ∧ ∀ (Λ : Finset (Site d))
       (A : Set (IsingConfig d)), MeasurableSet A → ∫⁻ ω, isingKernel d β h Λ ω A ∂μ = μ A := by
-  simp only [IsIsingGibbs, Potential.isGibbs_gibbsSpecification_iff, isingKernel_def,
+  simp only [isIsingGibbs_def, Potential.isGibbs_gibbsSpecification_iff, isingKernel_def,
     Potential.gibbsKernel_apply]
 
 /-! ### Monotonicity in finite volume -/
@@ -252,7 +266,8 @@ theorem isingKernel_mono_boundary (hβ : 0 ≤ β) (h : ℝ) (Λ : Finset (Site 
     ∫ x, f x ∂isingKernel d β h Λ ω ≤ ∫ x, f x ∂isingKernel d β h Λ η := by
   rw [integral_isingKernel, integral_isingKernel]
   exact Potential.integral_gibbsDistribution_anti
-    (isAbsSummable_isingPotential d β h) (isSubmodular_isingPotential d hβ h) Λ hηω
+    (isAbsSummable_isingPotential d β h) (isSubmodular_isingPotential d hβ h) Λ
+    (Subtype.coe_le_coe.mpr hηω)
     (hf.comp_monotone fun _ _ hab ↦ Subtype.mk_le_mk.mpr hab)
 
 /-- **The plus boundary condition is antitone in the volume.** For `β ≥ 0` and `Λ₁ ⊆ Λ₂`, the
@@ -262,7 +277,7 @@ theorem isingKernel_plus_antitone (hβ : 0 ≤ β) (h : ℝ) {Λ₁ Λ₂ : Fins
     (hΛ : Λ₁ ⊆ Λ₂) {f : IsingConfig d → ℝ} (hf : Antitone f) :
     ∫ x, f x ∂isingKernel d β h Λ₂ (plusConfig d) ≤
       ∫ x, f x ∂isingKernel d β h Λ₁ (plusConfig d) := by
-  rw [integral_isingKernel, integral_isingKernel, plusConfig_def]
+  rw [integral_isingKernel, integral_isingKernel, plusConfig_val]
   exact Potential.integral_gibbsDistribution_bot_anti_volume
     (isAbsSummable_isingPotential d β h) (isSubmodular_isingPotential d hβ h) hΛ
     (hf.comp_monotone fun _ _ hab ↦ Subtype.mk_le_mk.mpr hab)

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SetFamily.FourFunctions
-public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
@@ -33,21 +32,22 @@ namespace TauCeti
 
 section Signed
 
-variable {α : Type*} [DistribLattice α] [Fintype α] {μ f g : α → ℝ}
+variable {α β : Type*} [DistribLattice α] [Fintype α]
+  [CommRing β] [LinearOrder β] [IsStrictOrderedRing β] {μ f g : α → β}
 
 /-- **The FKG inequality** for monotone functions of either sign: Mathlib's `fkg` without the
 hypotheses `0 ≤ f` and `0 ≤ g`. -/
 theorem fkg_of_monotone (hμ₀ : 0 ≤ μ) (hf : Monotone f) (hg : Monotone g)
     (hμ : ∀ a b, μ a * μ b ≤ μ (a ⊓ b) * μ (a ⊔ b)) :
     (∑ a, μ a * f a) * ∑ a, μ a * g a ≤ (∑ a, μ a) * ∑ a, μ a * (f a * g a) := by
-  have hc (u : α → ℝ) (a : α) : 0 ≤ u a + ∑ b, |u b| := by
+  have hc (u : α → β) (a : α) : 0 ≤ u a + ∑ b, |u b| := by
     have := single_le_sum (f := fun b ↦ |u b|) (fun _ _ ↦ abs_nonneg _) (mem_univ a)
     linarith [neg_abs_le (u a)]
   have key := fkg (fun a ↦ f a + ∑ b, |f b|) (fun a ↦ g a + ∑ b, |g b|) μ hμ₀ (hc f)
     (hc g) (hf.add_const _) (hg.add_const _) hμ
-  have h1 (u : α → ℝ) (c : ℝ) : ∑ a, μ a * (u a + c) = ∑ a, μ a * u a + (∑ a, μ a) * c := by
+  have h1 (u : α → β) (c : β) : ∑ a, μ a * (u a + c) = ∑ a, μ a * u a + (∑ a, μ a) * c := by
     simp only [mul_add, sum_add_distrib, sum_mul]
-  have h2 (c d : ℝ) : ∑ a, μ a * ((f a + c) * (g a + d)) =
+  have h2 (c d : β) : ∑ a, μ a * ((f a + c) * (g a + d)) =
       ∑ a, μ a * (f a * g a) + d * ∑ a, μ a * f a + c * ∑ a, μ a * g a + c * d * ∑ a, μ a := by
     simp only [mul_sum, ← sum_add_distrib]
     exact sum_congr rfl fun a _ ↦ by ring
