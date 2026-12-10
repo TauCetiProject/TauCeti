@@ -186,12 +186,12 @@ theorem zeros_spec (n : ℕ) :
       simp only [hget, finCongr_apply_coe, l]
 
 /-- The indexed zeros of a monic orthogonal polynomial are strictly increasing. -/
-theorem strictMono_zeros (n : ℕ) : StrictMono (zeros μ n) :=
+theorem zeros_strictMono (n : ℕ) : StrictMono (zeros μ n) :=
   (hμ.zeros_spec n).1
 
 /-- Distinct indices give distinct zeros of a monic orthogonal polynomial. -/
-theorem injective_zeros (n : ℕ) : Function.Injective (zeros μ n) :=
-  (hμ.strictMono_zeros n).injective
+theorem zeros_injective (n : ℕ) : Function.Injective (zeros μ n) :=
+  (hμ.zeros_strictMono n).injective
 
 /-- A monic orthogonal polynomial vanishes at each of its indexed zeros. -/
 @[simp]
