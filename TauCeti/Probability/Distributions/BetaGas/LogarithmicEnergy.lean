@@ -428,6 +428,67 @@ theorem logarithmicEnergy_eq_integral_sub {V : ℝ → ℝ} (μ : ProbabilityMea
   congr 1
   ring
 
+/-- A probability measure of finite weighted energy has no atoms. -/
+theorem nullSingletonClass_of_logarithmicEnergy_ne_top {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμ : logarithmicEnergy V μ ≠ ⊤) : NullSingletonClass μ.toMeasure :=
+  ⟨fun _ ↦ by_contra fun hx ↦ hμ (logarithmicEnergy_eq_top_of_atom V μ hx)⟩
+
+/-- Finite weighted energy makes the confinement term integrable, when it is bounded below. -/
+theorem integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top {V : ℝ → ℝ}
+    (hV : Measurable V) {b : ℝ} (hb : ∀ x, b ≤ logarithmicConfinement V x)
+    {μ : ProbabilityMeasure ℝ} (hμ : logarithmicEnergy V μ ≠ ⊤) :
+    Integrable (logarithmicConfinement V) μ.toMeasure := by
+  have hm : Measurable fun x ↦ ENNReal.ofReal (logarithmicConfinement V x - b) :=
+    ((measurable_logarithmicConfinement hV).sub measurable_const).ennreal_ofReal
+  have hfin : ∫⁻ x, ENNReal.ofReal (logarithmicConfinement V x - b) ∂μ.toMeasure ≠ ∞ := by
+    intro htop
+    have h := lintegral_logarithmicConfinement_le_logarithmicEnergy hV hb μ
+    rw [htop, EReal.coe_ennreal_top, EReal.top_add_coe] at h
+    exact hμ (top_le_iff.mp h)
+  refine ((integrable_toReal_of_lintegral_ne_top hm.aemeasurable hfin).add
+    (integrable_const b)).congr (Eventually.of_forall fun x ↦ ?_)
+  simp [ENNReal.toReal_ofReal (sub_nonneg.2 (hb x))]
+
+/-- Conversely to `TauCeti.Probability.logarithmicEnergy_eq_integral_sub`, a measure of finite
+weighted energy whose potential is integrable has an integrable pair logarithm. -/
+theorem integrable_log_abs_sub_of_logarithmicEnergy_ne_top {V : ℝ → ℝ}
+    {μ : ProbabilityMeasure ℝ} {a : ℝ} (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z)
+    (hV : Integrable V μ.toMeasure) (hμ : logarithmicEnergy V μ ≠ ⊤) :
+    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ).toMeasure := by
+  have := nullSingletonClass_of_logarithmicEnergy_ne_top hμ
+  let ν := (μ.prod μ).toMeasure
+  let F (z : ℝ × ℝ) := (V z.1 + V z.2) / 2 - Real.log |z.1 - z.2|
+  have hne : ∀ᵐ z ∂ν, z.1 ≠ z.2 := by
+    simp only [ν, ProbabilityMeasure.toMeasure_prod]
+    exact (measure_eq_zero_iff_ae_notMem.mp
+      (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
+  have heq : ∀ᵐ z ∂ν, logarithmicEnergyKernel V z = (F z : EReal) :=
+    hne.mono fun ⟨x, y⟩ h ↦ logarithmicEnergyKernel_of_ne V h
+  have hs₁ : MeasurePreserving Prod.fst ν μ.toMeasure := measurePreserving_fst
+  have hs₂ : MeasurePreserving Prod.snd ν μ.toMeasure := measurePreserving_snd
+  have hhalf : Integrable (fun z : ℝ × ℝ ↦ (V z.1 + V z.2) / 2) ν :=
+    (((hs₁.integrable_comp hV.aestronglyMeasurable).mpr hV).add
+      ((hs₂.integrable_comp hV.aestronglyMeasurable).mpr hV)).div_const 2
+  have hlog : Measurable fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2| := by fun_prop
+  -- The shifted kernel is nonnegative and has finite lower integral, so it is integrable.
+  have hshift : Integrable (fun z ↦ F z - a) ν := by
+    refine ⟨(hhalf.aestronglyMeasurable.sub hlog.aestronglyMeasurable).sub
+      aestronglyMeasurable_const, ?_⟩
+    have hnonneg : 0 ≤ᵐ[ν] fun z ↦ F z - a :=
+      heq.mono fun z hz ↦ sub_nonneg.mpr (EReal.coe_le_coe_iff.mp (hz ▸ ha z))
+    rw [hasFiniteIntegral_iff_ofReal hnonneg, lt_top_iff_ne_top]
+    intro htop
+    have h := logarithmicEnergy_eq_lintegral_sub_add μ ha
+    have hcongr : ∫⁻ z, (logarithmicEnergyKernel V z - (a : EReal)).toENNReal ∂ν =
+        ∫⁻ z, ENNReal.ofReal (F z - a) ∂ν := by
+      apply lintegral_congr_ae
+      filter_upwards [heq] with z hz
+      rw [hz, ← EReal.coe_sub, EReal.real_coe_toENNReal]
+    rw [hcongr, htop, EReal.coe_ennreal_top, EReal.top_add_coe] at h
+    exact hμ h
+  refine (hhalf.sub (hshift.add (integrable_const a))).congr (Eventually.of_forall fun z ↦ ?_)
+  simp [F]
+
 /-- The energy attains a finite global minimum for a continuous confining potential.
 Normalized Lebesgue measure on the unit interval supplies a finite-energy competitor. -/
 theorem exists_isMinOn_logarithmicEnergy {V : ℝ → ℝ} (hV : Continuous V)

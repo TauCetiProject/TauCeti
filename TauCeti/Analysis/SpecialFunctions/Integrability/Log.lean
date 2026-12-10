@@ -149,6 +149,19 @@ theorem integrable_log_sq_add_one (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
 
 variable [IsFiniteMeasure μ]
 
+/-- For a finite real measure, a finite second moment implies integrability of the nonnegative
+logarithm `log (1 + |x|)`. -/
+theorem integrable_log_one_add_abs (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
+    Integrable (fun x ↦ Real.log (1 + |x|)) μ := by
+  refine (h.add (integrable_const 1)).mono
+    ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ ?_)
+  have hle := Real.log_le_sub_one_of_pos (by positivity : 0 < 1 + |x|)
+  have hnonneg := Real.log_nonneg (le_add_of_nonneg_right (abs_nonneg x))
+  simp only [Pi.add_apply]
+  rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (by positivity)]
+  nlinarith [sq_abs x, sq_nonneg (|x| - 1)]
+
 /-- For a finite real measure, integrability of `log (x² + 1)` is equivalent to integrability
 of the positive part of the logarithm. -/
 theorem integrable_log_sq_add_one_iff_integrable_posLog :
