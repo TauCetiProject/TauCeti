@@ -40,23 +40,28 @@ an ideal of a commutative ring is `Ideal.extendedReesAlgebra`.
 
 ## Main definitions
 
-* `TauCeti.laurentCoeffSubalgebra F`: the Laurent polynomials with `p`-th coefficient in `F p`.
-* `TauCeti.laurentCoeffSubalgebra.single F p`: the monomial `b zᵖ` of `b ∈ F p`.
-* `TauCeti.laurentCoeffSubalgebra.T F h1`: the central Rees parameter `z`.
 * `TauCeti.laurentCoeffSubalgebra.AssociatedGraded F h1`: the quotient by `z`.
 * `TauCeti.laurentCoeffSubalgebra.symbol F h1 p`: the class of `b zᵖ`.
+* `TauCeti.laurentCoeffSubalgebra.gradedPiece F h1 p`: the degree `p` symbols, which grade the
+  associated graded algebra.
+
+These are built on the Rees algebra `TauCeti.laurentCoeffSubalgebra F`, its monomials
+`TauCeti.laurentCoeffSubalgebra.single` and its parameter `TauCeti.laurentCoeffSubalgebra.T`,
+from `TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Integer`.
 
 ## Main results
 
-* `TauCeti.laurentCoeffSubalgebra.mem_span_T_iff`: an element of the Rees algebra is divisible by
-  `z` exactly when each coefficient of `zᵖ` lies in `F (p - 1)`.
 * `TauCeti.laurentCoeffSubalgebra.symbol_eq_zero_iff`: the degree `p` symbol of `b` vanishes
   exactly when `b ∈ F (p - 1)`.
 * `TauCeti.laurentCoeffSubalgebra.symbol_mul_symbol`: symbols are multiplicative.
 * `TauCeti.laurentCoeffSubalgebra.iSup_range_symbol`: the symbols span the associated graded
   algebra.
-* `TauCeti.orderedProdEval_single_of_isWeightedHomogeneous`: ordered evaluation of a weighted
-  homogeneous polynomial at monomials in the additive monoid algebra.
+* `TauCeti.laurentCoeffSubalgebra.isInternal_gradedPiece`: the symbol ranges decompose the
+  associated graded algebra as an internal direct sum.
+* `TauCeti.laurentCoeffSubalgebra.orderedProdEval_symbol_of_weight_le` and
+  `TauCeti.laurentCoeffSubalgebra.orderedProdEval_symbol_weightedHomogeneousComponent`: ordered
+  evaluation at symbols of the top weighted homogeneous component is the symbol of ordered
+  evaluation at the representatives.
 
 ## References
 
@@ -100,15 +105,8 @@ theorem symbol_apply (p : ℤ) (b : F p) :
 
 /-- The degree `p` symbol of `b` vanishes exactly when `b` lies in `F (p - 1)`. -/
 theorem symbol_eq_zero_iff {p : ℤ} (b : F p) : symbol F h1 p b = 0 ↔ (b : B) ∈ F (p - 1) := by
-  classical
-  rw [symbol_apply, mk_eq_zero_iff]
-  refine ⟨fun h ↦ by
-    simpa only [coe_single, AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] using h p,
-    fun hb q ↦ ?_⟩
-  rw [coe_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  split_ifs with h
-  · exact h ▸ hb
-  · exact zero_mem _
+  rw [symbol_apply, mk_eq_zero_iff, coe_single]
+  exact forall_coeff_single_mem_iff (G := fun q ↦ F (q - 1))
 
 /-- Two degree `p` symbols agree exactly when their representatives agree modulo
 `F (p - 1)`. -/
@@ -215,25 +213,14 @@ theorem orderedProdEval_symbol_of_weight_le {w : Fin m → ℤ} (b : ∀ t, F (w
     exact orderedProdEval_single_of_isWeightedHomogeneous (fun t ↦ (b t : B)) hq₀
   have hsym : (fun t ↦ symbol F h1 (w t) (b t)) =
       Ideal.Quotient.mkₐ R (Ideal.span {T F h1}) ∘ fun t ↦ single F (w t) (b t) :=
-    (rfl)
+    funext fun t ↦ symbol_apply h1 _ _
   rw [hsym, ← AlgHom.map_orderedProdEval, hx]
   refine (symbol_eq_symbol_iff h1 _ _).mpr ?_
   rw [← map_sub, ← neg_sub q q₀, map_neg]
   apply neg_mem
   apply orderedProdEval_mem_of_weight_le F hF (fun t ↦ (b t).property)
-  intro d hd
-  have hdq : d ∈ q.support := by
-    by_contra h
-    have hz : (q - q₀).coeff d = 0 := by
-      simp [q₀, coeff_weightedHomogeneousComponent, notMem_support_iff.mp h]
-    exact mem_support_iff.mp hd hz
-  have hne : Finsupp.weight w d ≠ D := by
-    intro he
-    have hz : (q - q₀).coeff d = 0 := by
-      simp [q₀, coeff_weightedHomogeneousComponent, he]
-    exact mem_support_iff.mp hd hz
-  have := hq d hdq
-  omega
+  exact fun d hd ↦ Int.le_sub_one_of_lt (weight_sub_weightedHomogeneousComponent_add_sum_lt w
+    (fun _ : Empty ↦ (0 : ℤ)) (g := 0) (Q := 0) hq (by simp) (by simp) (by simpa using hd))
 
 /-- Ordered evaluation at symbols of natural weighted degrees of the leading weighted
 homogeneous part equals the symbol of ordered evaluation at the representatives. -/
@@ -249,9 +236,8 @@ theorem orderedProdEval_symbol_weightedHomogeneousComponent (b : ∀ t, F (w t))
     ext d
     simp only [coeff_weightedHomogeneousComponent, hcast, Nat.cast_inj]
   rw [← hw]
-  exact orderedProdEval_symbol_of_weight_le h1 hF b fun d hd ↦ by
-    rw [hcast]
-    exact_mod_cast MvPolynomial.mem_weightFiltration_iff.mp hq d hd
+  exact orderedProdEval_symbol_of_weight_le h1 hF b fun d hd ↦
+    MvPolynomial.weight_natCast_le_of_mem_weightFiltration hq hd
 
 end OrderedEval
 

@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.GradedAlgebra.Basic
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # The Rees algebra of an integer-indexed multiplicative family
@@ -18,8 +17,24 @@ coefficient in degree `p` belongs to `F p`. Its central parameter shifts coeffic
 its principal ideal consists exactly of sums whose degree `p` coefficient lies in `F (p - 1)`.
 The coefficient algebra and parameter API work over semirings, without subtraction.
 
-This is the integer-indexed counterpart of `TauCeti.coeffSubalgebra`.
-See Bourbaki, *Commutative Algebra*, Chapter III, §2.3, for the Rees construction.
+This is the integer-indexed counterpart of `TauCeti.coeffSubalgebra`. The quotient by the
+parameter, the associated graded algebra, is built in
+`TauCeti.RingTheory.FilteredAlgebra.AssociatedGraded.Rees`.
+
+## Main definitions
+
+* `TauCeti.laurentCoeffSubalgebra F`: the Laurent polynomials with `p`-th coefficient in `F p`.
+* `TauCeti.laurentCoeffSubalgebra.single F p`: the monomial `b zᵖ` of `b ∈ F p`.
+* `TauCeti.laurentCoeffSubalgebra.T F h1`: the central Rees parameter `z`.
+
+## Main results
+
+* `TauCeti.laurentCoeffSubalgebra.mem_span_T_iff`: an element of the Rees algebra is divisible by
+  `z` exactly when each coefficient of `zᵖ` lies in `F (p - 1)`.
+
+## References
+
+* N. Bourbaki, *Commutative Algebra*, Chapter III, §2.3, for the Rees construction.
 -/
 
 public section
@@ -61,9 +76,10 @@ theorem mem_laurentCoeffSubalgebra_iff {x : AddMonoidAlgebra B ℤ} :
     x ∈ laurentCoeffSubalgebra F ↔ ∀ p, x.coeff p ∈ F p :=
   Iff.rfl
 
-/-- A Laurent monomial `b zᵖ` lies in the Rees algebra exactly when `b ∈ F p`. -/
-theorem single_mem_laurentCoeffSubalgebra_iff {p : ℤ} {b : B} :
-    AddMonoidAlgebra.single p b ∈ laurentCoeffSubalgebra F ↔ b ∈ F p := by
+/-- Every coefficient of the Laurent monomial `b zᵖ` lies in the corresponding member of a
+family `G` of submodules exactly when `b ∈ G p`. -/
+theorem forall_coeff_single_mem_iff {G : ℤ → Submodule R B} {p : ℤ} {b : B} :
+    (∀ q, (AddMonoidAlgebra.single p b).coeff q ∈ G q) ↔ b ∈ G p := by
   classical
   refine ⟨fun h ↦ by simpa only [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same] using h p,
     fun hb q ↦ ?_⟩
@@ -71,6 +87,11 @@ theorem single_mem_laurentCoeffSubalgebra_iff {p : ℤ} {b : B} :
   split_ifs with h
   · exact h ▸ hb
   · exact zero_mem _
+
+/-- A Laurent monomial `b zᵖ` lies in the Rees algebra exactly when `b ∈ F p`. -/
+theorem single_mem_laurentCoeffSubalgebra_iff {p : ℤ} {b : B} :
+    AddMonoidAlgebra.single p b ∈ laurentCoeffSubalgebra F ↔ b ∈ F p :=
+  forall_coeff_single_mem_iff
 
 namespace laurentCoeffSubalgebra
 
@@ -95,6 +116,7 @@ theorem single_mul_single {p q : ℤ} (a : F p) (b : F q) :
     simp only [MulMemClass.coe_mul, coe_single, AddMonoidAlgebra.single_mul_single]
 
 /-- The unit of the Rees algebra is the monomial `1 z⁰`. -/
+@[simp]
 theorem single_zero_one : single F 0 ⟨1, SetLike.GradedOne.one_mem⟩ = 1 :=
   Subtype.ext <| by rw [coe_single, OneMemClass.coe_one, AddMonoidAlgebra.one_def]
 

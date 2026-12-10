@@ -112,13 +112,13 @@ private theorem sym_add {d : ℤ} {a b : QuiverHeckeAlgebra P n}
     (ha : a ∈ degreeFiltration P n d) (hb : b ∈ degreeFiltration P n d) :
     sym d (a + b) = sym d a + sym d b := by
   rw [sym_of_mem ha, sym_of_mem hb, sym_of_mem (add_mem ha hb), ← map_add]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
 
 private theorem sym_sub {d : ℤ} {a b : QuiverHeckeAlgebra P n}
     (ha : a ∈ degreeFiltration P n d) (hb : b ∈ degreeFiltration P n d) :
     sym d (a - b) = sym d a - sym d b := by
   rw [sym_of_mem ha, sym_of_mem hb, sym_of_mem (sub_mem ha hb), ← map_sub]
-  rfl
+  exact congrArg _ (Subtype.ext (by simp))
 
 private theorem sym_sum {d : ℤ} {ι : Type*} (s : Finset ι) {a : ι → QuiverHeckeAlgebra P n}
     (ha : ∀ i ∈ s, a i ∈ degreeFiltration P n d) :
@@ -155,13 +155,18 @@ private def gY (r : Fin n) : DegreeAssociatedGraded P n :=
 private def gPsi (r : Fin (n - 1)) : DegreeAssociatedGraded P n :=
   ∑ i, sym (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) (psi r * e i)
 
+/-- The symbol of an idempotent fixes, on the right, symbols of elements it fixes. -/
+private theorem sym_mul_gE {x : QuiverHeckeAlgebra P n} {d : ℤ} {i : Fin n → I}
+    (hx : x * e i ∈ degreeFiltration P n d) : sym d (x * e i) * gE i = sym d (x * e i) := by
+  rw [gE, sym_mul hx (e_mem_degreeFiltration i), add_zero, mul_assoc,
+    (isIdempotentElem_e P n i).eq]
+
 /-- A sum of symbols of coloured elements, cut down by the symbol of an idempotent. -/
 private theorem sum_sym_mul_gE (x : QuiverHeckeAlgebra P n) (d : (Fin n → I) → ℤ)
     (hx : ∀ i, x * e i ∈ degreeFiltration P n (d i)) (j : Fin n → I) :
     (∑ i, sym (d i) (x * e i)) * gE j = sym (d j) (x * e j) := by
   rw [Finset.sum_mul, Finset.sum_eq_single j]
-  · rw [gE, sym_mul (hx j) (e_mem_degreeFiltration j), add_zero, mul_assoc,
-      (isIdempotentElem_e P n j).eq]
+  · exact sym_mul_gE (hx j)
   · intro i _ hij
     rw [gE, sym_mul (hx i) (e_mem_degreeFiltration j), mul_assoc, e_mul_e]
     simp only [hij, ↓reduceIte, mul_zero, sym_zero]
@@ -382,12 +387,9 @@ private theorem orderedProdEval_gY_mul_gE {m : ℕ} (σ : Fin m → Fin n) (i : 
     orderedProdEval (fun t => gY (P := P) (σ t)) q * gE i =
       orderedProdEval (fun t => sym (2 * A.symmetrizer (i (σ t))) (y (σ t) * e i)) q * gE i := by
   refine orderedProdEval_mul_eq_of_mul_eq (fun t => ?_) (fun t => ?_) q
-  · rw [gY_mul_gE, gE, sym_mul (y_mul_e_mem_degreeFiltration _ i) (e_mem_degreeFiltration i),
-      add_zero, mul_assoc, (isIdempotentElem_e P n _).eq]
+  · rw [gY_mul_gE, sym_mul_gE (y_mul_e_mem_degreeFiltration _ i)]
   · rw [Commute, SemiconjBy, gE_mul_sym (e_mul_y_mul (isIdempotentElem_e P n i).eq _)
-      (y_mul_e_mem_degreeFiltration _ i), gE,
-      sym_mul (y_mul_e_mem_degreeFiltration _ i) (e_mem_degreeFiltration i), add_zero, mul_assoc,
-      (isIdempotentElem_e P n _).eq]
+      (y_mul_e_mem_degreeFiltration _ i), sym_mul_gE (y_mul_e_mem_degreeFiltration _ i)]
 
 /-- Ordered evaluation at the dots, next to `e(i)`, of the leading part of a polynomial of
 weight at most `D` for the dot degrees, in the associated graded algebra. -/
@@ -407,6 +409,18 @@ private theorem orderedProdEval_gY_mul_gE_eq_sym {m : ℕ} (σ : Fin m → Fin n
     orderedProdEval_mul_eq_of_mul_eq (x' := fun t => y (σ t)) (fun t => by
       rw [mul_assoc, (isIdempotentElem_e P n _).eq]) (fun t => commute_y_e (σ t) i)]
 
+/-- A function composed with a vector of two entries is the vector of the two values. -/
+private theorem comp_vecCons₂ {α β : Type*} (f : α → β) (a b : α) :
+    (fun t => f (![a, b] t)) = ![f a, f b] := by
+  funext t
+  fin_cases t <;> rfl
+
+/-- A function composed with a vector of three entries is the vector of the three values. -/
+private theorem comp_vecCons₃ {α β : Type*} (f : α → β) (a b c : α) :
+    (fun t => f (![a, b, c] t)) = ![f a, f b, f c] := by
+  funext t
+  fin_cases t <;> rfl
+
 include hP in
 private theorem gPsi_mul_self (r : Fin (n - 1)) (i : Fin n → I) :
     gPsi (P := P) r * gPsi r * gE i =
@@ -422,16 +436,13 @@ private theorem gPsi_mul_self (r : Fin (n - 1)) (i : Fin n → I) :
   · rw [hab, Parameters.Q_self, Parameters.Q_self, map_zero, map_zero, zero_mul, zero_mul,
       sym_zero]
   let σ : Fin 2 → Fin n := ![⟨r, by omega⟩, ⟨r + 1, by omega⟩]
-  have hσ : ![gY (P := P) ⟨r, by omega⟩, gY ⟨r + 1, by omega⟩] = fun t => gY (σ t) := by
-    funext t
-    fin_cases t <;> rfl
-  have hy : ![y (P := P) ⟨r, by omega⟩, y ⟨r + 1, by omega⟩] = fun t => y (σ t) := by
-    funext t
-    fin_cases t <;> rfl
+  have hσ : ![gY (P := P) ⟨r, by omega⟩, gY ⟨r + 1, by omega⟩] = fun t => gY (σ t) :=
+    (comp_vecCons₂ _ _ _).symm
+  have hy : ![y (P := P) ⟨r, by omega⟩, y ⟨r + 1, by omega⟩] = fun t => y (σ t) :=
+    (comp_vecCons₂ _ _ _).symm
   have hw : ![2 * A.symmetrizer a, 2 * A.symmetrizer b] =
-      fun t => 2 * A.symmetrizer (i (σ t)) := by
-    funext t
-    fin_cases t <;> rfl
+      fun t => 2 * A.symmetrizer (i (σ t)) :=
+    (comp_vecCons₂ (fun x => 2 * A.symmetrizer (i x)) _ _).symm
   have hq := hP.Q_mem_weightFiltration a b
   rw [hw, mul_assoc] at hq
   rw [Parameters.Q_homogeneousPart, hσ, hw, orderedProdEval_gY_mul_gE_eq_sym σ i hq, hy]
@@ -501,20 +512,14 @@ private theorem sym_braidPolynomial_mul_e (r : Fin (n - 1)) (hs : (r : ℕ) + 1 
     omega
   let σ : Fin 3 → Fin n := ![⟨r, by omega⟩, ⟨r + 1 + 1, by omega⟩, ⟨r + 1, by omega⟩]
   have hσ : ![gY (P := P) ⟨r, by omega⟩, gY ⟨r + 1 + 1, by omega⟩, gY ⟨r + 1, by omega⟩] =
-      fun t => gY (σ t) := by
-    funext t
-    fin_cases t <;> rfl
+      fun t => gY (σ t) :=
+    (comp_vecCons₃ _ _ _ _).symm
   have hy : ![y (P := P) ⟨r, by omega⟩, y ⟨r + 1 + 1, by omega⟩, y ⟨r + 1, by omega⟩] =
-      fun t => y (σ t) := by
-    funext t
-    fin_cases t <;> rfl
+      fun t => y (σ t) :=
+    (comp_vecCons₃ _ _ _ _).symm
   have hw : ![2 * A.symmetrizer a, 2 * A.symmetrizer a, 2 * A.symmetrizer b] =
       fun t => 2 * A.symmetrizer (i (σ t)) := by
-    funext t
-    fin_cases t
-    · rfl
-    · exact congrArg (2 * A.symmetrizer ·) hac
-    · rfl
+    rw [comp_vecCons₃ (fun x => 2 * A.symmetrizer (i x)), ← hac]
   have hq := hP.braidPolynomial_mem_weightFiltration a b
   rw [hw, mul_assoc] at hq
   rw [Parameters.braidPolynomial_homogeneousPart, hσ, hw, orderedProdEval_gY_mul_gE_eq_sym σ i hq,
@@ -684,20 +689,7 @@ theorem toDegreeAssociatedGraded_surjective :
     rwa [sym_of_mem ha] at h
   have hc : c ∈ Subalgebra.toSubmodule (toDegreeAssociatedGraded n hP).range :=
     hsup (by rw [iSup_range_symbol]; exact Submodule.mem_top)
-  exact hc
-
-private theorem coloredGenerator_mem_degreeFiltration (s : Generator I n × (Fin n → I)) :
-    coloredGenerator P s ∈ degreeFiltration P n (generatorDegree A n s) := by
-  obtain ⟨g, i⟩ := s
-  cases g with
-  | idempotent j =>
-    simpa only [coloredGenerator_idempotent, generatorDegree_idempotent, add_zero] using
-      SetLike.mul_mem_graded (e_mem_degreeFiltration (P := P) j) (e_mem_degreeFiltration i)
-  | dot r =>
-    simpa only [coloredGenerator_dot, generatorDegree_dot] using y_mul_e_mem_degreeFiltration r i
-  | crossing r =>
-    simpa only [coloredGenerator_crossing, generatorDegree_crossing] using
-      psi_mul_e_mem_degreeFiltration r i
+  exact (AlgHom.mem_range _).mp ((Subalgebra.mem_toSubmodule _).mp hc)
 
 private theorem toDegreeAssociatedGraded_coloredGenerator (s : Generator I n × (Fin n → I)) :
     toDegreeAssociatedGraded n hP (coloredGenerator P.homogeneousPart s) =
@@ -725,7 +717,7 @@ theorem toDegreeAssociatedGraded_mem_range_symbol {d : ℤ}
   have hmem (l : List (Generator I n × (Fin n → I))) :
       (l.map (coloredGenerator P)).prod ∈
         degreeFiltration P n (l.map (generatorDegree A n)).sum :=
-    SetLike.list_prod_map_mem_graded l _ _ fun s _ ↦ coloredGenerator_mem_degreeFiltration s
+    SetLike.list_prod_map_mem_graded l _ _ fun s _ ↦ coloredGenerator_mem_degreeFiltration P s
   suffices h : ∀ l : List (Generator I n × (Fin n → I)),
       toDegreeAssociatedGraded n hP (l.map (coloredGenerator P.homogeneousPart)).prod =
         sym (l.map (generatorDegree A n)).sum (l.map (coloredGenerator P)).prod by
@@ -742,7 +734,7 @@ theorem toDegreeAssociatedGraded_mem_range_symbol {d : ℤ}
   | cons s l ih =>
     simp only [List.map_cons, List.prod_cons, List.sum_cons, map_mul,
       toDegreeAssociatedGraded_coloredGenerator, ih]
-    exact sym_mul (coloredGenerator_mem_degreeFiltration s) (hmem l)
+    exact sym_mul (coloredGenerator_mem_degreeFiltration P s) (hmem l)
 
 /-- The comparison map bundled as a graded algebra homomorphism for the symbol grading
 of the associated graded algebra. -/
@@ -758,6 +750,12 @@ def toDegreeAssociatedGradedHom :
 @[simp]
 theorem toDegreeAssociatedGradedHom_toAlgHom :
     (toDegreeAssociatedGradedHom hP).toAlgHom = toDegreeAssociatedGraded n hP :=
+  (rfl)
+
+/-- The bundled graded comparison acts as the comparison map. -/
+@[simp]
+theorem toDegreeAssociatedGradedHom_apply (x : QuiverHeckeAlgebra P.homogeneousPart n) :
+    toDegreeAssociatedGradedHom (n := n) hP x = toDegreeAssociatedGraded n hP x :=
   (rfl)
 
 end Comparison

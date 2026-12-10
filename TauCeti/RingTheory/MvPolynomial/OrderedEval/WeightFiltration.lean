@@ -30,10 +30,6 @@ theorem orderedProdEval_mem_of_mem_weightFiltration (b : ∀ t, F (w t))
     {q : MvPolynomial (Fin m) R} {D : ℕ} (hq : q ∈ MvPolynomial.weightFiltration R w D) :
     orderedProdEval (fun t ↦ (b t : B)) q ∈ F D :=
   orderedProdEval_mem_of_weight_le F hF (w := fun t ↦ (w t : ℤ)) (fun t ↦ (b t).property)
-    fun d hd ↦ by
-      have hcast : Finsupp.weight (fun t ↦ (w t : ℤ)) d = (Finsupp.weight w d : ℤ) :=
-        Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) w d
-      rw [hcast]
-      exact_mod_cast MvPolynomial.mem_weightFiltration_iff.mp hq d hd
+    fun _ hd ↦ MvPolynomial.weight_natCast_le_of_mem_weightFiltration hq hd
 
 end TauCeti

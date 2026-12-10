@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FilteredAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.CoeffSubalgebra.Basic
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # The weight filtration of a polynomial ring and its Rees algebra
@@ -146,6 +147,16 @@ theorem mem_weightFiltrationLT_iff {n : ℕ} {p : MvPolynomial σ R} :
     p ∈ weightFiltrationLT R w n ↔ ∀ u ∈ p.support, Finsupp.weight w u < n :=
   mem_restrictSupport_iff R
 
+/-- The monomials of a polynomial in the `n`-th step of the weight filtration have weight at most
+`n` for the same weights cast to the integers. -/
+theorem weight_natCast_le_of_mem_weightFiltration {n : ℕ} {p : MvPolynomial σ R}
+    (hp : p ∈ weightFiltration R w n) {u : σ →₀ ℕ} (hu : u ∈ p.support) :
+    Finsupp.weight (fun i ↦ (w i : ℤ)) u ≤ n := by
+  have hcast : Finsupp.weight (fun i ↦ (w i : ℤ)) u = (Finsupp.weight w u : ℤ) :=
+    Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) w u
+  rw [hcast]
+  exact_mod_cast mem_weightFiltration_iff.mp hp u hu
+
 /-- A polynomial lies in the `n`-th step of the weight filtration exactly when its weighted total
 degree is at most `n`. -/
 theorem mem_weightFiltration_iff_weightedTotalDegree_le {n : ℕ} {p : MvPolynomial σ R} :
@@ -245,20 +256,6 @@ theorem disjoint_weightFiltrationLT_weightedHomogeneousSubmodule (n : ℕ) :
   intro u hu
   exact (mem_weightFiltrationLT_iff.mp hlt u hu).ne
     ((mem_weightedHomogeneousSubmodule R w n p).mp hhom (mem_support_iff.mp hu))
-
-/-- Removing the weighted homogeneous component of top weight `n` from a polynomial of
-weight at most `n` leaves a polynomial of weight less than `n`. -/
-theorem sub_weightedHomogeneousComponent_mem_weightFiltrationLT {S : Type*} [CommRing S] {n : ℕ}
-    {p : MvPolynomial σ S} (hp : p ∈ weightFiltration S w n) :
-    p - weightedHomogeneousComponent w n p ∈ weightFiltrationLT S w n := by
-  classical
-  refine mem_weightFiltrationLT_iff.mpr fun u hu ↦ ?_
-  have hu' := mem_support_iff.mp hu
-  rw [AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, coeff_weightedHomogeneousComponent] at hu'
-  by_cases h : Finsupp.weight w u = n
-  · simp [h] at hu'
-  · simp only [h, ↓reduceIte, sub_zero] at hu'
-    exact lt_of_le_of_ne (mem_weightFiltration_iff.mp hp u (mem_support_iff.mpr hu')) h
 
 end Filtration
 
