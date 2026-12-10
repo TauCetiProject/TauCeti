@@ -24,9 +24,10 @@ inversion exchanges the factors at `v` and `conj v`, which both occur. The unifo
 the components are evaluated may be chosen independently at each place, conjugate places
 included. The identity is one of `tprod` values and makes no convergence claim.
 
-For the roadmap's partial `L`-function `L^S`, take `D` the complement of `S ∪ conj S`: if the tame
-part of `χ` is trivial off `S`, then `ψ` is unramified on `D` by
-`TauCeti.GlobalNumberFields.HeckeCharacter.conductorExponent_ofNormOne_eq_zero`.
+In particular, for a set `S` of finite places, take `D = (S ∪ conj S)ᶜ`, so that the products are
+the partial `L`-functions omitting the factors at `S ∪ conj S`. If the tame part of `χ` is trivial
+off `S`, then `ψ` is unramified on `D`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.conductorExponent_ofNormOne_eq_zero`).
 
 ## Main results
 
@@ -45,6 +46,8 @@ idele) and `TauCeti.GlobalNumberFields.ideleDivConj_complexConj_smul`.
   of grh-lean at `72fead1` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
   Anthropic, PBC), and the local transport identity `New.star_locIdele` at the same revision,
   which `IsDedekindDomain.HeightOneSpectrum.complexConj_smul_ofAdicCompletion` follows.
+* Adapted from TauCeti PR #49210 by @sqrt-of-2
+  (https://github.com/TauCetiProject/TauCeti/pull/49210).
 -/
 
 public section
@@ -62,13 +65,15 @@ unramified, and `π v` a uniformizer of `E_v` for `v ∈ D`. Then the Euler prod
 the pullback of `χ⁻¹`, which is `ψ⁻¹` (`HeckeCharacter.ofNormOne_inv`), evaluated at the `π v`,
 equals that of `ψ`. -/
 theorem primeEulerProduct_finiteComponent_inv_ofNormOne
-    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ) (hχ')
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
     (D : Set (HeightOneSpectrum (𝓞 E))) (hD : HeightOneSpectrum.conjPlace ⁻¹' D = D)
     (hu : ∀ v ∈ D, (ofNormOne χ hχ).conductorExponent v = 0)
     (π : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ)
     (hπ : ∀ v ∈ D, TauCeti.IsUniformizer (v.adicCompletion E) (π v)) (s : ℂ) :
     TauCeti.primeEulerProduct
-      (D.indicator fun v ↦ (((ofNormOne χ⁻¹ hχ').finiteComponent v (π v) : ℂˣ) : ℂ)) s =
+      (D.indicator fun v ↦ (((ofNormOne χ⁻¹ fun x hx ↦ by
+          rw [ContinuousMonoidHom.inv_apply, hχ x hx, inv_one]).finiteComponent v (π v) :
+        ℂˣ) : ℂ)) s =
     TauCeti.primeEulerProduct
       (D.indicator fun v ↦ (((ofNormOne χ hχ).finiteComponent v (π v) : ℂˣ) : ℂ)) s := by
   rw [ofNormOne_inv χ hχ]

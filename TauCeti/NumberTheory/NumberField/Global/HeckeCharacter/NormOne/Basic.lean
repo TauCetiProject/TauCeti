@@ -9,6 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
+
 /-!
 # Hecke characters from the CM norm-one torus
 
@@ -54,6 +56,7 @@ def ofNormOne (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ)
     ofNormOne χ hχ (QuotientGroup.mk x) = χ (ideleDivConj x) := (rfl)
 
 /-- The pullback of the inverse of a norm-one character is the inverse of its pullback. -/
+@[simp]
 theorem ofNormOne_inv (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ) :
     ofNormOne χ⁻¹ (fun x hx ↦ by rw [ContinuousMonoidHom.inv_apply, hχ x hx, inv_one]) =
       (ofNormOne χ hχ)⁻¹ := by

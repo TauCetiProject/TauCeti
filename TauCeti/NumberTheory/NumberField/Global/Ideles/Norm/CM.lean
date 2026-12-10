@@ -17,7 +17,6 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
-import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
@@ -207,32 +206,6 @@ theorem ideleDivConj_complexConj_smul (x : IdeleGroup (𝓞 E) E) :
   apply Subtype.ext
   rw [coe_ideleDivConj_apply, Subgroup.coe_inv, coe_ideleDivConj_apply, smul_smul, hσ, one_smul,
     inv_div]
-
-/-- **Conjugating a local idele.** Complex conjugation sends the idele concentrated at a finite
-place `v` with coordinate `u` to the idele concentrated at the conjugate place `conj v`, with
-coordinate transported along the isomorphism `E_v ≃ E_{conj v}` extending conjugation. This is
-`New.star_locIdele` of lsernau/grh-lean (revision `72fead1`). -/
-@[simp]
-theorem _root_.IsDedekindDomain.HeightOneSpectrum.complexConj_smul_ofAdicCompletion
-    (v : HeightOneSpectrum (𝓞 E)) (u : (v.adicCompletion E)ˣ) :
-    complexConj E • IdeleGroup.ofAdicCompletion (𝓞 E) E v u =
-      IdeleGroup.ofAdicCompletion (𝓞 E) E v.conjPlace
-        (Units.map (v.adicCompletionCongr v.conjPlace (complexConj E).toRingEquiv
-          v.valuation_conjPlace).toMonoidHom u) := by
-  classical
-  rw [IdeleGroup.ofAdicCompletion_eq_ofFiniteIdele, IdeleGroup.ofAdicCompletion_eq_ofFiniteIdele,
-    ← ofFiniteIdele_map_finiteAdeleGaloisAction, units_map_finiteAdeleGaloisAction_complexConj]
-  congr 1
-  ext w
-  obtain ⟨w, rfl⟩ : ∃ w', w'.conjPlace = w := ⟨w.conjPlace, w.conjPlace_conjPlace⟩
-  rw [Units.coe_star, star_apply_conjPlace, coe_unitsOfAdicCompletion_apply,
-    coe_unitsOfAdicCompletion_apply]
-  by_cases hw : w = v
-  · subst w
-    simp [FiniteAdeleRing.ofAdicCompletion_apply_self]
-  · rw [FiniteAdeleRing.ofAdicCompletion_apply_of_ne E hw,
-      FiniteAdeleRing.ofAdicCompletion_apply_of_ne E ((Function.Involutive.injective
-        HeightOneSpectrum.conjPlace_conjPlace).ne hw), map_one]
 
 /-- On a local integral unit, the quotient by conjugation is represented by an integral
 finite idele with trivial infinite component. -/
