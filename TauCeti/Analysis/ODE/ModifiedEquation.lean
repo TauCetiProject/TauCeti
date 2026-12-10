@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Combinatorics.Enumerative.Composition
-import Mathlib.Analysis.Calculus.FDeriv.Const
+public import TauCeti.Analysis.Calculus.FDeriv.LieDeriv
 import TauCeti.Combinatorics.Enumerative.Composition
 
 /-!
@@ -19,7 +18,8 @@ the method has the expansion `Φ_h y = y + h d_1 y + h² d_2 y + ⋯`, comparing
 series of the flow of the modified equation determines the coefficients recursively:
 `f_j = d_j - ∑_{i ≥ 2} 1 / i! ∑_{k₁ + ⋯ + k_i = j} D_{k₁} ⋯ D_{k_{i-1}} f_{k_i}`, where
 `D_k g = g' f_k` is the Lie derivative along `f_k` and the inner sum runs over the compositions of
-`j` into `i` positive parts.
+`j` into `i` positive parts. The Lie derivative `TauCeti.lieDeriv` is imported from
+`TauCeti.Analysis.Calculus.FDeriv.LieDeriv`.
 
 This file defines the coefficients `f_j` by this recursion, for arbitrary families `d` of maps
 (no smoothness is assumed; the Fréchet derivative of a map that is not differentiable is `0`), and
@@ -29,11 +29,12 @@ error.
 
 ## Main definitions
 
-* `TauCeti.lieDeriv`: the Lie derivative `g' u` of a map along a vector field.
 * `TauCeti.lieWord`: the iterated Lie derivative `D_{k₁} ⋯ D_{k_{i-1}} F_{k_i}` of a word.
 * `TauCeti.modifiedCoeff`: the coefficient `f_j` of the modified equation, through the iterated
   recursion `TauCeti.modAux`.
-* `TauCeti.flowCoeff`: the Taylor coefficient `(1 / j!) D^{j-1} f` of the exact flow.
+* `TauCeti.flowCoeff`: the formal coefficient `(1 / j!) D^{j-1} f`; for `j ≥ 1` and a smooth
+  field `f` it is the coefficient of `h^j` in the Taylor expansion of the exact flow of
+  `y' = f y`.
 
 ## Main results
 
@@ -62,27 +63,7 @@ namespace TauCeti
 noncomputable section
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] {E : Type*} [AddCommGroup E] [Module 𝕜 E]
-  [TopologicalSpace E] {F : Type*} [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
-
-/-- The Lie derivative `(D g) y = g' y (u y)` of a map `g` along a vector field `u`, with `g'`
-the Fréchet derivative. Where `g` is not differentiable the value is `0`. -/
-def lieDeriv (g : E → F) (u : E → E) (y : E) : F := fderiv 𝕜 g y (u y)
-
-/-- The Lie derivative of `g` along `u` at `y` is `fderiv 𝕜 g y (u y)`. -/
-theorem lieDeriv_apply (g : E → F) (u : E → E) (y : E) :
-    lieDeriv 𝕜 g u y = fderiv 𝕜 g y (u y) := (rfl)
-
-/-- The Lie derivative of the zero map vanishes. -/
-@[simp]
-theorem lieDeriv_zero_left (u : E → E) : lieDeriv 𝕜 (0 : E → F) u = 0 := by
-  ext y
-  simp [lieDeriv_apply]
-
-/-- The Lie derivative along the zero vector field vanishes. -/
-@[simp]
-theorem lieDeriv_zero_right (g : E → F) : lieDeriv 𝕜 g (0 : E → E) = 0 := by
-  ext y
-  simp [lieDeriv_apply]
+  [TopologicalSpace E]
 
 /-- The iterated Lie derivative `D_{k₁} ⋯ D_{k_{i-1}} F_{k_i}` of a word `[k₁, …, k_i]` in a
 family `F` of vector fields, with `D_k g = g' F_k` the Lie derivative along `F_k`. The empty word
@@ -213,12 +194,15 @@ theorem modifiedCoeff_one (d : ℕ → E → E) : modifiedCoeff 𝕜 d 1 = d 1 :
   intro c hc
   exact absurd (Finset.mem_filter.mp hc).2 (by have := c.length_le; lia)
 
-/-- The Taylor coefficient `(1 / j!) D^{j-1} f` of the exact flow of `y' = f y`, with `D` the Lie
-derivative along `f`: `φ_h y = y + h f y + (h² / 2) (f' f) y + ⋯`. -/
+/-- The formal coefficient `(1 / j!) D^{j-1} f`, with `D` the Lie derivative along `f`. No
+smoothness or flow is assumed. For `j ≥ 1` and a smooth field `f`, it is the coefficient of `h^j`
+in the Taylor expansion `φ_h y = y + h f y + (h² / 2) (f' f) y + ⋯` of the exact flow of
+`y' = f y`. At `j = 0` the value is `f` itself (as `0 - 1 = 0` in `ℕ`), a convention that is not
+used. -/
 def flowCoeff (f : E → E) (j : ℕ) : E → E :=
   ((j.factorial : 𝕜)⁻¹) • (fun g ↦ lieDeriv 𝕜 g f)^[j - 1] f
 
-/-- The Taylor coefficient of the exact flow, unfolded. -/
+/-- The formal flow coefficient, unfolded. -/
 theorem flowCoeff_def (f : E → E) (j : ℕ) :
     flowCoeff 𝕜 f j = ((j.factorial : 𝕜)⁻¹) • (fun g ↦ lieDeriv 𝕜 g f)^[j - 1] f := (rfl)
 
@@ -242,7 +226,7 @@ theorem modifiedCoeff_eq_sub_flowCoeff (d : ℕ → E → E) {j : ℕ} (hj : 2 �
     exact absurd (Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa using hj⟩) hnot
 
 /-- **The modified equation of a method of order `p`.** If `d_1 = f` and the Taylor coefficients
-`d_j` of the method agree with those of the exact flow of `y' = f y` for `2 ≤ j ≤ p`, where
+`d_j` of the method agree with the flow coefficients `flowCoeff 𝕜 f j` for `2 ≤ j ≤ p`, where
 `p ≥ 1`, then the modified equation is `z' = f z + h^p f_{p+1} z + ⋯`: `f_j = 0` for `2 ≤ j ≤ p`,
 and `f_{p+1} = d_{p+1} - (1 / (p+1)!) D^p f` is the leading coefficient of the local error. -/
 theorem modifiedCoeff_eq_zero_of_eq_flowCoeff {f : E → E} {d : ℕ → E → E} {p : ℕ}
