@@ -77,12 +77,7 @@ noncomputable def IsArborescence.parentEdgeEquiv (hp : IsArborescence r p) :
     · intro a b h
       rcases Sym2.eq_iff.mp (congrArg Subtype.val h) with h | h
       · exact Subtype.ext h.1
-      · obtain ⟨d, hd⟩ := Function.exists_height_of_forall_exists_iterate_eq hp.exists_iterate_eq
-        have ha := hd a.val a.property
-        have hb := hd b.val b.property
-        rw [h.2] at ha
-        rw [← h.1] at hb
-        omega
+      · exact (hp.apply_apply_ne a.property ((congrArg p h.2).trans h.1.symm)).elim
     · rintro ⟨e, he⟩
       induction e using Sym2.ind with
       | _ a b =>
@@ -109,9 +104,7 @@ theorem IsArborescence.eq_of_parentGraph_le (hp : IsArborescence r p) (hq : q r 
       rcases (parentGraph_adj.mp (hle (hp.adj_parentGraph hvr))).2 with h | h
       · exact h.2.symm
       · have heq := ih (d (p v)) (by omega) (p v) rfl
-        have hlt' := hd (p v) h.1
-        rw [heq, h.2] at hlt'
-        omega
+        exact (hp.apply_apply_ne hvr (heq.trans h.2)).elim
 
 /-- A tree has a unique arborescence converging to any chosen root and using its edges. -/
 theorem _root_.SimpleGraph.IsTree.existsUnique_isArborescence {G : SimpleGraph V}
@@ -194,11 +187,10 @@ theorem edgeFinset_parentGraph_arborescenceEquivSpanningTree_symm (r : V)
     (parentGraph r ((arborescenceEquivSpanningTree r).symm F).val).edgeFinset = F.val :=
   congrArg Subtype.val ((arborescenceEquivSpanningTree r).apply_symm_apply F)
 
-open Classical in
 /-- The product of weights on the unordered edges of an arborescence's tree equals the
 product on its parent arcs. -/
 theorem IsArborescence.prod_edgeFinset_parentGraph {M : Type*} [CommMonoid M]
-    (hp : IsArborescence r p) (w : Sym2 V → M) :
+    [Fintype (parentGraph r p).edgeSet] (hp : IsArborescence r p) (w : Sym2 V → M) :
     ∏ e ∈ (parentGraph r p).edgeFinset, w e = ∏ v ∈ Finset.univ.erase r, w s(v, p v) := by
   classical
   calc
@@ -208,10 +200,10 @@ theorem IsArborescence.prod_edgeFinset_parentGraph {M : Type*} [CommMonoid M]
       (Fintype.prod_equiv hp.parentEdgeEquiv _ _ (by simp)).symm
     _ = _ := (Finset.prod_subtype (Finset.univ.erase r) (by simp) (fun v ↦ w s(v, p v))).symm
 
-open Classical in
 /-- Symmetric arc weights give the same product before and after forgetting directions. -/
 theorem IsArborescence.prod_symmetric_parentGraph {M : Type*} [CommMonoid M]
-    (hp : IsArborescence r p) (w : V → V → M) (hw : ∀ a b, w a b = w b a) :
+    [Fintype (parentGraph r p).edgeSet] (hp : IsArborescence r p)
+    (w : V → V → M) (hw : ∀ a b, w a b = w b a) :
     ∏ e ∈ (parentGraph r p).edgeFinset, Sym2.lift ⟨w, hw⟩ e =
       ∏ v ∈ Finset.univ.erase r, w v (p v) := by
   rw [hp.prod_edgeFinset_parentGraph]
