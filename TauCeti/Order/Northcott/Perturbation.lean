@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Order.Northcott.Basic
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Summatory functions with dominated coefficient changes
@@ -27,14 +26,6 @@ open scoped Topology
 namespace TauCeti
 
 variable {ι E : Type*} [SeminormedAddCommGroup E] (N : ι → ℕ) [Northcott N]
-
-/-- A coefficientwise majorant bounds the difference of the corresponding summatory functions.
-The majorant is real-valued; the two weights may take values in any seminormed additive group. -/
-theorem norm_summatory_sub_le {c d : ι → E} {b : ι → ℝ}
-    (h : ∀ i, ‖d i - c i‖ ≤ b i) (X : ℝ) :
-    ‖summatory N d X - summatory N c X‖ ≤ summatory N b X := by
-  rw [← summatory_sub, summatory_apply, summatory_apply]
-  exact norm_sum_le_of_le _ fun i _ ↦ h i
 
 /-- A growth bound for a coefficientwise majorant also bounds the summatory error. -/
 theorem isBigO_summatory_sub_of_norm_sub_le {c d : ι → E} {b : ι → ℝ} {g : ℝ → ℝ}
