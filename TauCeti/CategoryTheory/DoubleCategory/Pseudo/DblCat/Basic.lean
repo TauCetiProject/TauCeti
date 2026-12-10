@@ -57,6 +57,9 @@ def of (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D] :
 theorem coe_of (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D] :
     ((of D : DblCat.{u, v, w, x}) : Type u) = D := (rfl)
 
+@[simp]
+theorem of_coe (D : DblCat.{u, v, w, x}) : of D = D := (rfl)
+
 instance categoryStruct : CategoryStruct DblCat.{u, v, w, x} where
   Hom D E := PseudoDoubleFunctor D E
   id D := PseudoDoubleFunctor.id D
@@ -65,18 +68,6 @@ instance categoryStruct : CategoryStruct DblCat.{u, v, w, x} where
 /-- The hom-category consists of pseudo double functors and tight transformations. -/
 instance homCategory (D E : DblCat.{u, v, w, x}) : Category (D ⟶ E) :=
   PseudoDoubleFunctor.category
-
-private theorem whiskerLeft_eqToHom {D E K : DblCat.{u, v, w, x}} (F : D ⟶ E)
-    {G H : E ⟶ K} (h : G = H) :
-    PseudoDoubleFunctor.whiskerLeft F (eqToHom h) = eqToHom (congrArg F.comp h) := by
-  subst h
-  exact PseudoDoubleFunctor.whiskerLeft_id F G
-
-private theorem eqToHom_whiskerRight {D E K : DblCat.{u, v, w, x}} {F G : D ⟶ E}
-    (h : F = G) (H : E ⟶ K) :
-    PseudoDoubleFunctor.whiskerRight (eqToHom h) H = eqToHom (congrArg (fun F ↦ F.comp H) h) := by
-  subst h
-  exact PseudoDoubleFunctor.id_whiskerRight F H
 
 /-- The bicategory of pseudo double categories and tight transformations. -/
 instance bicategory : Bicategory DblCat.{u, v, w, x} where
@@ -112,10 +103,12 @@ instance bicategory : Bicategory DblCat.{u, v, w, x} where
   whisker_exchange τ σ := (PseudoDoubleFunctor.whisker_exchange τ σ).symm
   pentagon F G H K := by
     dsimp only [eqToIso.hom]
-    rw [eqToHom_whiskerRight, whiskerLeft_eqToHom, eqToHom_trans, eqToHom_trans, eqToHom_trans]
+    rw [PseudoDoubleFunctor.eqToHom_whiskerRight, PseudoDoubleFunctor.whiskerLeft_eqToHom]
+    simp only [eqToHom_trans]
   triangle F G := by
     dsimp only [eqToIso.hom]
-    rw [whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans]
+    rw [PseudoDoubleFunctor.whiskerLeft_eqToHom, PseudoDoubleFunctor.eqToHom_whiskerRight]
+    simp only [eqToHom_trans]
 
 /-- Double functor composition is strictly associative and unital. -/
 instance strict : Bicategory.Strict DblCat.{u, v, w, x} where
