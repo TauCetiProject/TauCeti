@@ -98,6 +98,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   `MeasureTheory.integral_integral_skew_product`: integrability and Fubini identity for a
   skew-product substitution `(k, g) ↦ (S k, T k g)` between product measure spaces where `S`
   preserves `ν → ν'` and `μ.map (T k) = μ'` for `ν`-a.e. `k`.
+* `MeasureTheory.integral_eq_of_probability_mean`: averaging a `μ`-integrable function over a
+  probability space of `μ`-preserving transformations leaves its Bochner integral unchanged.
 
 ## References
 
@@ -108,6 +110,10 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   (https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Measure/IdempotentKernel.lean)
   of `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized to substitutions between
   distinct product measure spaces and `∀ᵐ k ∂ν, μ.map (T k) = μ'`.
+* `MeasureTheory.integral_eq_of_probability_mean` generalizes `New.integral_eq_of_circle_mean` in
+  `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean` of `grh-lean`
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC)
+  from the Haar measure on `UnitAddCircle` to an arbitrary probability measure.
 
 -/
 
@@ -849,6 +855,23 @@ theorem integral_integral_skew_product {Z' W' : Type*} [MeasurableSpace Z'] [Mea
     _ = ∫ p : W' × Z', f p ∂(ν'.prod μ') :=
         h_preserving.hasLaw.integral_comp hf.aestronglyMeasurable
     _ = ∫ k : W', ∫ g : Z', f (k, g) ∂μ' ∂ν' := integral_prod f hf
+
+/-- **Invariance of a Bochner integral under a probability average of measure-preserving maps.**
+If `μ` is s-finite, `ν` is a probability measure, `T : W → Z → Z` is jointly measurable with each
+`T k` preserving `μ`, and `f : Z → X` is `μ`-integrable with `∫ k, f (T k x) ∂ν = g x` for every
+`x`, then `∫ x, f x ∂μ = ∫ x, g x ∂μ`. -/
+theorem integral_eq_of_probability_mean [IsProbabilityMeasure ν] {f g : Z → X} {T : W → Z → Z}
+    (hT_meas : Measurable T.uncurry) (hT : ∀ k : W, MeasurePreserving (T k) μ μ)
+    (hf : Integrable f μ) (hmean : ∀ x : Z, ∫ k : W, f (T k x) ∂ν = g x) :
+    ∫ x : Z, f x ∂μ = ∫ x : Z, g x ∂μ := by
+  by_cases hX : CompleteSpace X
+  · calc ∫ x : Z, f x ∂μ = ∫ _ : W, (∫ x : Z, f x ∂μ) ∂ν := by
+          rw [integral_const, probReal_univ, one_smul]
+      _ = ∫ x : Z, (∫ k : W, f (T k x) ∂ν) ∂μ :=
+          (integral_integral_skew_product (MeasurePreserving.id ν)
+            (ae_of_all _ fun k ↦ (hT k).map_eq) (hf.comp_snd ν) hT_meas).symm
+      _ = ∫ x : Z, g x ∂μ := by simp only [hmean]
+  · simp [integral_of_not_completeSpace hX]
 
 end MeasureTheory
 

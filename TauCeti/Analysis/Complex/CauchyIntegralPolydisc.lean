@@ -76,6 +76,8 @@ distinguished boundary is the torus `T(c, R)` of Mathlib's `torusIntegral`.
 * `TauCeti.analyticAt_integral_smul`: for a parameter in a finite-dimensional complex normed
   space, such an integral is analytic in the parameter. Only analyticity near `{p} × K` is needed,
   so the integrand may be singular elsewhere.
+* `TauCeti.analyticAt_integral_smul_mul_left`: specialization to left multiplication by a compact
+  family in a finite-dimensional complex normed algebra.
 * `TauCeti.hasFDerivAt_circleIntegral`: a contour integral `p ↦ ∮ ζ in C(c, R), f (p, ζ)` whose
   integrand is jointly analytic along `{p} × sphere c |R|` may be differentiated under the
   integral sign at `p`.
@@ -554,6 +556,19 @@ theorem analyticAt_integral_smul [FiniteDimensional ℂ V] {p : V} (hK : IsCompa
   exact DifferentiableOn.analyticAt_of_finiteDimensional (fun q hq ↦
     (hasFDerivAt_integral_smul_of_analyticAt hK hφ hφK hq hg).differentiableAt
       |>.differentiableWithinAt) h
+
+/-- **Analytic dependence of a left-multiplied integral in a normed algebra.** If `A` is a
+finite-dimensional complex normed algebra, `K ⊆ A` is compact, `φ : α → A` is continuous with
+values in `K`, `f : A → E` is analytic at `y * p` for every `y ∈ K`, and `g : α → ℂ` is
+integrable, then `q ↦ ∫ a, g a • f (φ a * q) ∂μ` is analytic at `p`. -/
+theorem analyticAt_integral_smul_mul_left {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
+    [FiniteDimensional ℂ A] {K : Set A} {φ : α → A} {f : A → E} {p : A} (hK : IsCompact K)
+    (hφ : Continuous φ) (hφK : ∀ a, φ a ∈ K) (hf : ∀ y ∈ K, AnalyticAt ℂ f (y * p))
+    (hg : Integrable g μ) :
+    AnalyticAt ℂ (fun q ↦ ∫ a, g a • f (φ a * q) ∂μ) p :=
+  analyticAt_integral_smul (f := fun xy : A × A ↦ f (xy.2 * xy.1)) hK hφ hφK
+    (fun y hy ↦ (hf y hy).comp (f := fun xy : A × A ↦ xy.2 * xy.1)
+      (analyticAt_snd.mul analyticAt_fst)) hg
 
 end Integral
 

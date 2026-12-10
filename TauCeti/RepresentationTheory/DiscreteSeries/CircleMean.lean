@@ -5,103 +5,100 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Analytic.Basic
-public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.Analysis.Calculus.DiffContOnCl
 public import Mathlib.Analysis.Fourier.AddCircle
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Topology.Algebra.Group.Units
-public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
-public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import TauCeti.RepresentationTheory.DiscreteSeries.HolomorphicWeight
+public import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
-public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-import Mathlib.Analysis.Complex.MeanValue
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Integral.Prod.Basic
-import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Exp
 
 /-!
 # Circle means and reproducing formulas for holomorphic functions of a weight
 
 Let `n` and `Φ` be finite index types, `ε, ε' : n → ℤˣ` sign vectors, `o : n → ℤ` an injective
-ordering of `n`, and `u : Φ → n → ℤ` a family of weights. This file develops the circle-mean
-machinery and reproducing formulas for functions `F` on `U(ε)^Φ` that are holomorphic of weight `u`
-(`TauCeti.DiscreteSeries.IsHolOfWeight`):
+ordering of `n`, and `u : Φ → n → ℤ` a family of weights. Write
+`χ_u(s) = ∏ τ, ∏ i, ((s : ℂ) ^ o i) ^ u τ i` for the torus character attached to `o` and `u` at
+`s : Circle`. This file develops circle-mean identities and reproducing formulas for functions `F`
+on `U(ε)^Φ` that are holomorphic of weight `u` (`TauCeti.DiscreteSeries.IsHolOfWeight`):
 
-* **Continuity and torus equivariance**: `IsHolOfWeight.continuousOn_blockDiagonalSubalgebra`
-  (and `IsHolOfWeight.continuous` when `ε' = 1`) and `IsHolOfWeight.apply_mul_diagTorus`
-  (generalized to arbitrary block-diagonal restrictions `ε'` and place-varying torus elements
-  `t : Φ → n → Circle`).
-* **Circle factorizations**: `TauCeti.DiscreteSeries.IsCircleFactorization` packages an entire
-  matrix curve `A` with `A 0 = 1` and an `ε'`-block-diagonal `o`-triangular factor `b` satisfying
-  `diag (s ^ o) * x = A s * (diag (s ^ o) * b)` on the unit circle and `m_w(x) = diagChar w b`.
-  Every `ε'`-block-diagonal matrix near `1` admits such a factorization with `A` staying in any
-  prescribed neighbourhood of `1` (`eventually_exists_isCircleFactorization`).
-* **Circle mean**: for arbitrary `ε'`, `K`-dominant weights `u τ`, an `ε'`-block-diagonal tuple `g`,
-  and `q` analytic on a neighbourhood of the closed unit disc, the weighted circle average of
-  `F (diag (s ^ o) * g)` over `UnitAddCircle` equals `q 0 * (∏ τ, m_{u τ}(g τ)) * F 1`
-  (`TauCeti.DiscreteSeries.IsHolOfWeight.circle_mean_principalMinorProd`).
+* **Local circle mean**: for an `ε'`-block-diagonal tuple `g` admitting local circle factorizations
+  `IsCircleFactorization ε' o (u τ) (g τ) (A τ) (b τ)` (which exist near `1` when each `u τ` is
+  `K`-dominant for `ε'` and `o`, with `A τ` mapping `closedBall 0 1` into any prescribed
+  neighbourhood of `1`, by `TauCeti.DiscreteSeries.eventually_exists_isCircleFactorization`), if
+  `s ↦ F' (fun τ ↦ A τ s)` and `q` lie in `DiffContOnCl ℂ · (ball 0 1)`, then averaging
+  `F (diag (θ ^ o) * g) * (χ_u(θ)⁻¹ * q θ)` over `UnitAddCircle` with respect to Haar probability
+  measure equals `q 0 * (∏ τ, m_{u τ}(g τ)) * F 1`
+  (`TauCeti.DiscreteSeries.circle_mean_of_isCircleFactorization`).
+* **Global circle mean**: for arbitrary `ε'`, `K`-dominant weights `u τ`, an `ε'`-block-diagonal
+  tuple `g`, and `q` in `DiffContOnCl ℂ · (ball 0 1)`, averaging
+  `F (diag (θ ^ o) * g) * (χ_u(θ)⁻¹ * q θ)` over `UnitAddCircle` with respect to Haar probability
+  measure equals `q 0 * (∏ τ, m_{u τ}(g τ)) * F 1`
+  (`TauCeti.DiscreteSeries.IsHolOfWeight.integral_haarAddCircle_eq_mul_prod_principalMinorProd_mul`)
+  in the global setting.
 * **Reproducing formula on `K_ε`**: for `F` on `Unit → U(ε)` holomorphic of `K`-dominant weight `w`
   (with `ε' = ε`), averaging over the circle yields Schur orthogonality on the maximal compact
-  subgroup: `∫ k : K_ε, F k * conj (m_w k) = kTypeNormSq ε w * F 1`
+  subgroup with respect to its Haar probability measure
+  `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`:
+  `∫ k : K_ε, F k * conj (m_w k) = kTypeNormSq ε w * F 1`
   (`TauCeti.DiscreteSeries.IsHolOfWeight.integral_mul_conj_principalMinorProd`), without requiring
   an external continuity hypothesis on `F`.
-* **Model function reproducing formula and uniqueness**: for positive-first `o` and `K`-dominant
-  `u τ`, the circle mean recovers `holMinorsPi ε u h * F 1`
-  (`TauCeti.DiscreteSeries.IsHolOfWeight.circle_mean_holMinorsPi`), yielding the reproducing formula
-  `∫ F * conj m = (∫ ‖m‖²) * F 1` for any s-finite left-invariant measure on `U(ε)^Φ`
-  (`TauCeti.DiscreteSeries.IsHolOfWeight.integral_mul_conj_holMinorsPi`) and uniqueness
-  `F h = holMinorsPi ε u h * F 1` under Hermitian symmetry `F g⁻¹ = conj (F g)`
+* **Model function circle mean, reproducing formula, and uniqueness**: for positive-first `o` and
+  `K`-dominant `u τ`, averaging `F (diag (θ ^ o) * h) * χ_u(θ)⁻¹` over `UnitAddCircle` with respect
+  to Haar probability measure yields `holMinorsPi ε u h * F 1`
+  (`TauCeti.DiscreteSeries.IsHolOfWeight.integral_haarAddCircle_eq_holMinorsPi_mul`). For any
+  s-finite left-invariant measure `μ` on `U(ε)^Φ` such that `F * conj (holMinorsPi ε u)` is
+  `μ`-integrable, this gives the reproducing formula `∫ F * conj m = (∫ ‖m‖²) * F 1`
+  (`TauCeti.DiscreteSeries.IsHolOfWeight.integral_mul_conj_holMinorsPi`). Finally, left
+  diagonal-torus equivariance implies `F h = holMinorsPi ε u h * F 1`
+  (`TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul_of_diagTorus_mul`), yielding uniqueness
+  under Hermitian symmetry `F g⁻¹ = conj (F g)`
   (`TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul`).
 
-## Main definitions and results
+## Main results
 
-* `TauCeti.DiscreteSeries.IsHolOfWeight.continuousOn_blockDiagonalSubalgebra`,
-  `TauCeti.DiscreteSeries.IsHolOfWeight.continuous`,
-  `TauCeti.DiscreteSeries.IsHolOfWeight.apply_mul_diagTorus`: continuity and torus equivariance.
-* `TauCeti.DiscreteSeries.IsCircleFactorization`,
-  `TauCeti.DiscreteSeries.eventually_exists_isCircleFactorization`,
-  `TauCeti.DiscreteSeries.circle_mean_of_isCircleFactorization`: local circle factorizations and the
-  mean-value identity along them.
-* `TauCeti.DiscreteSeries.IsHolOfWeight.circle_mean_principalMinorProd`: global circle mean for
-  arbitrary `ε' : n → ℤˣ`.
+* `TauCeti.DiscreteSeries.circle_mean_of_isCircleFactorization`: weighted circle mean along a local
+  circle factorization.
+* `TauCeti.DiscreteSeries.IsHolOfWeight.integral_haarAddCircle_eq_mul_prod_principalMinorProd_mul`:
+  global weighted circle mean for arbitrary `ε' : n → ℤˣ`.
 * `TauCeti.DiscreteSeries.IsHolOfWeight.integral_mul_conj_principalMinorProd`: reproducing formula
-  on `TauCeti.Fock.maxCompact ε`.
-* `TauCeti.DiscreteSeries.IsHolOfWeight.circle_mean_holMinorsPi`,
+  on `TauCeti.Fock.maxCompact ε` for Haar probability measure.
+* `TauCeti.DiscreteSeries.IsHolOfWeight.integral_haarAddCircle_eq_holMinorsPi_mul`,
   `TauCeti.DiscreteSeries.IsHolOfWeight.integral_mul_conj_holMinorsPi`,
-  `TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul`: circle mean, reproducing formula, and
-  Hermitian-symmetry uniqueness for `TauCeti.DiscreteSeries.holMinorsPi`.
+  `TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul_of_diagTorus_mul`,
+  `TauCeti.DiscreteSeries.IsHolOfWeight.eq_holMinorsPi_mul`: model-function circle mean,
+  reproducing formula, and uniqueness from left-torus equivariance or Hermitian symmetry.
 
 ## Provenance
 
-Adapted from `New.IsHolOfWeight.continuous`, `New.IsHolOfWeight.apply_mul_diagTorus`,
-`New.IsCircleFactorization`, `New.eventually_exists_isCircleFactorization`,
-`New.circle_mean_of_isCircleFactorization`, `New.IsHolOfWeight.circle_mean_weightMinors`, and
+Adapted from `New.circle_mean_of_isCircleFactorization`,
+`New.IsHolOfWeight.circle_mean_weightMinors`, `New.integral_eq_of_circle_mean` (generalized to
+arbitrary probability measures in `MeasureTheory.integral_eq_of_probability_mean`), and
 `New.IsHolOfWeight.integral_mul_conj_weightMinors` in
 `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`, together with
 `New.IsHolOfWeight.circle_mean_holMinorsPi`, `New.IsHolOfWeight.integral_mul_conj_holMinorsPi`,
 and `New.IsHolOfWeight.eq_holMinorsPi_mul` in
 `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-with four generalizations: `circle_mean_principalMinorProd` drops `ε' = 1 ∨ ε' = ε` via
-`TauCeti.DiscreteSeries.exists_analytic_path`; `apply_mul_diagTorus` allows arbitrary `ε'` and
-place-dependent `t : Φ → n → Circle`; `integral_mul_conj_principalMinorProd` drops the external
-`Continuous F` and `HCParam` hypotheses; and `integral_mul_conj_holMinorsPi` holds for any
-s-finite left-invariant measure `μ`.
+with five generalizations: `integral_haarAddCircle_eq_mul_prod_principalMinorProd_mul` drops
+`ε' = 1 ∨ ε' = ε` via `TauCeti.DiscreteSeries.exists_analytic_path` and relaxes `q` to
+`DiffContOnCl ℂ q (ball 0 1)`; `circle_mean_of_isCircleFactorization` takes `DiffContOnCl` along
+the curve; `integral_mul_conj_principalMinorProd` drops external `Continuous F` and `HCParam`;
+`integral_mul_conj_holMinorsPi` holds for any s-finite left-invariant measure `μ` with
+`F * conj (holMinorsPi ε u)` `μ`-integrable; and uniqueness is factored through left-torus
+equivariance (`eq_holMinorsPi_mul_of_diagTorus_mul`).
 
 ## References
 
 * Harish-Chandra, *Representations of semisimple Lie groups IV–VI*, Amer. J. Math. 77 (1955),
   78 (1956).
 * A. Knapp, *Representation theory of semisimple groups*, Princeton Univ. Press (1986), Ch. VI.
+* A. Korányi, *A simplified approach to the holomorphic discrete series*, §4, arXiv:2312.16350.
 -/
 
 public section
@@ -113,176 +110,77 @@ namespace TauCeti.DiscreteSeries
 
 variable {n Φ : Type*} [Fintype n] [DecidableEq n] [Fintype Φ]
 
-/-! ### Continuity and torus equivariance -/
+/-! ### Shared circle-character and rotation helpers -/
 
-/-- A function holomorphic of weight `u` (with block-diagonal restriction `ε'`) is continuous on the
-subset of `U(ε)^Φ` whose components lie in `TauCeti.Fock.blockDiagonalSubalgebra ε'`. -/
-theorem IsHolOfWeight.continuousOn_blockDiagonalSubalgebra {ε ε' : n → ℤˣ} {o : n → ℤ}
-    {u : Φ → n → ℤ} {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (hF : IsHolOfWeight ε o u F ε') :
-    ContinuousOn F {h | ∀ τ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈
-      TauCeti.Fock.blockDiagonalSubalgebra ε'} := by
-  obtain ⟨F', hF'⟩ := isHolOfWeight_iff.1 hF
-  let φ : (Φ → TauCeti.Fock.unitaryGroup ε) → (Φ → n → n → ℂ) :=
-    fun h τ i j ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) i j
-  have hφ : Continuous φ :=
-    continuous_pi fun τ ↦ continuous_pi fun i ↦ continuous_pi fun j ↦
-      ((continuous_apply_apply i j).comp
-        ((Units.continuous_val : Continuous (Units.val : GL n ℂ → Matrix n n ℂ)).comp
-          continuous_subtypeVal)).comp (continuous_apply τ)
-  have h_at (h : Φ → TauCeti.Fock.unitaryGroup ε)
-      (hh : ∀ τ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') :
-      AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (φ h) ∧
-        (F' ∘ fun w τ ↦ Matrix.of (w τ)) (φ h) = F h := by
-    have h1 := hF' h 1 fun τ ↦ ⟨hh τ, one_mem _⟩
-    have hof : (fun τ ↦ Matrix.of fun i j ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) i j) =
-        fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) := rfl
-    simpa [φ, Matrix.diagChar_def, Function.comp_apply, hof] using h1
-  intro h hh
-  have hcomp : ContinuousAt (fun x ↦ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (φ x)) h :=
-    (h_at h hh).1.continuousAt.comp hφ.continuousAt
-  refine hcomp.continuousWithinAt.congr (fun x hx ↦ (h_at x hx).2.symm) (h_at h hh).2.symm
+section CircleChar
 
-/-- A function on `U(ε)^Φ` that is holomorphic of weight `u` (with `ε' = 1`) is continuous. -/
-theorem IsHolOfWeight.continuous {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
-    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (hF : IsHolOfWeight ε o u F) : Continuous F := by
-  have huniv : ({h : Φ → TauCeti.Fock.unitaryGroup ε |
-      ∀ τ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra 1}) =
-      Set.univ := by
-    ext h
-    simp
-  rw [← continuousOn_univ, ← huniv]
-  exact hF.continuousOn_blockDiagonalSubalgebra
+omit [DecidableEq n] in
+/-- The circle-valued torus character `∏ τ, ∏ i, (t τ i) ^ u τ i` coerces to the corresponding
+complex product. -/
+private theorem coe_prod_circle_zpow (t : Φ → n → Circle) (u : Φ → n → ℤ) :
+    ((∏ τ : Φ, ∏ i : n, (t τ i) ^ u τ i : Circle) : ℂ) =
+      ∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i := by
+  have h1 : ((∏ τ : Φ, ∏ i : n, (t τ i) ^ u τ i : Circle) : ℂ) =
+      ∏ τ : Φ, ((∏ i : n, (t τ i) ^ u τ i : Circle) : ℂ) :=
+    map_prod Circle.coeHom (fun τ : Φ ↦ ∏ i : n, (t τ i) ^ u τ i) univ
+  rw [h1]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  have h2 : ((∏ i : n, (t τ i) ^ u τ i : Circle) : ℂ) =
+      ∏ i : n, (((t τ i) ^ u τ i : Circle) : ℂ) :=
+    map_prod Circle.coeHom (fun i : n ↦ (t τ i) ^ u τ i) univ
+  simpa only [Circle.coe_zpow] using h2
 
-/-- Every diagonal matrix lies in `TauCeti.Fock.blockDiagonalSubalgebra ε'`. -/
-private theorem diagonal_mem_blockDiagonalSubalgebra (ε' : n → ℤˣ) (d : n → ℂ) :
-    Matrix.diagonal d ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
-  rw [TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
-  intro i j hij
-  exact Matrix.diagonal_apply_ne d fun h ↦ hij (congrArg ε' h)
+omit [DecidableEq n] in
+/-- Complex conjugation inverts a finite product of integer powers of `Circle` elements. -/
+private theorem conj_prod_circle_zpow (t : n → Circle) (w : n → ℤ) :
+    conj (∏ i : n, (t i : ℂ) ^ w i) = (∏ i : n, (t i : ℂ) ^ w i)⁻¹ := by
+  have h1 : ((∏ i : n, (t i) ^ w i : Circle) : ℂ) = ∏ i : n, (((t i) ^ w i : Circle) : ℂ) :=
+    map_prod Circle.coeHom (fun i : n ↦ (t i) ^ w i) univ
+  have hcoe : ((∏ i : n, (t i) ^ w i : Circle) : ℂ) = ∏ i : n, (t i : ℂ) ^ w i := by
+    simpa only [Circle.coe_zpow] using h1
+  rw [← hcoe, ← Circle.coe_inv_eq_conj, Circle.coe_inv]
 
-/-- A function `F` holomorphic of weight `u` (with restriction `ε'`) transforms by the character
-`∏ τ, ∏ i, (t τ i : ℂ) ^ u τ i` under right translation by `diagTorus ε (t τ)` at every
-`ε'`-block-diagonal point `h`. -/
-theorem IsHolOfWeight.apply_mul_diagTorus {ε ε' : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
-    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (hF : IsHolOfWeight ε o u F ε')
-    {h : Φ → TauCeti.Fock.unitaryGroup ε}
-    (hh : ∀ τ, ((h τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε')
-    (t : Φ → n → Circle) :
-    F (h * fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)) =
-      (∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i) * F h := by
-  obtain ⟨F', hF'⟩ := isHolOfWeight_iff.1 hF
-  let b (τ : Φ) : TauCeti.blockTriangularGroup ℂ o :=
-    ⟨(TauCeti.Fock.diagTorus ε (t τ) : GL n ℂ),
-      TauCeti.mem_blockTriangularGroup_iff.2 (by
-        rw [TauCeti.Fock.val_diagTorus]
-        exact Matrix.blockTriangular_diagonal _)⟩
-  have hb_mem (τ : Φ) :
-      ((b τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
-    change ((TauCeti.Fock.diagTorus ε (t τ) : GL n ℂ) : Matrix n n ℂ) ∈ _
-    rw [TauCeti.Fock.val_diagTorus]
-    exact diagonal_mem_blockDiagonalSubalgebra ε' _
-  have h1 := (hF' h b fun τ ↦ ⟨hh τ, hb_mem τ⟩).2
-  have h2 := (hF' (h * fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)) 1 fun τ ↦
-    ⟨mul_mem (hh τ) (hb_mem τ), one_mem _⟩).2
-  have hz : (fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) * ((b τ : GL n ℂ) : Matrix n n ℂ)) =
-      fun τ ↦ ((((h * fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)) τ : GL n ℂ) : Matrix n n ℂ) *
-        (((1 : Φ → TauCeti.blockTriangularGroup ℂ o) τ : GL n ℂ) : Matrix n n ℂ)) := by
-    ext τ i j
-    simp [b]
-  have hchar (τ : Φ) :
-      Matrix.diagChar (u τ) ((b τ : GL n ℂ) : Matrix n n ℂ) = ∏ i : n, (t τ i : ℂ) ^ u τ i := by
-    simp [b, Matrix.diagChar_def]
-  rw [hz] at h1
-  simpa [hchar, Matrix.diagChar_def] using h2.symm.trans h1
+omit [DecidableEq n] in
+/-- Complex conjugation inverts a double product of integer powers of `Circle` elements. -/
+private theorem conj_prod_prod_circle_zpow (t : Φ → n → Circle) (u : Φ → n → ℤ) :
+    conj (∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i) =
+      (∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i)⁻¹ := by
+  rw [← coe_prod_circle_zpow, ← Circle.coe_inv_eq_conj, Circle.coe_inv]
 
-/-! ### Local circle factorizations -/
+omit [Fintype Φ] in
+/-- Left multiplication of a matrix `M` by the circle diagonal matrix `diag (t i)` multiplies
+`M.principalMinorProd w` by `∏ i, (t i : ℂ) ^ w i`. -/
+private theorem principalMinorProd_diagonal_circle_mul (t : n → Circle) (w : n → ℤ)
+    (M : Matrix n n ℂ) :
+    (Matrix.diagonal (fun i : n ↦ (t i : ℂ)) * M).principalMinorProd w =
+      (∏ i : n, (t i : ℂ) ^ w i) * M.principalMinorProd w := by
+  rw [(Matrix.blockTriangular_diagonal _).principalMinorProd_mul_left,
+    Matrix.principalMinorProd_diagonal fun i ↦ Circle.coe_ne_zero (t i)]
 
-/-- A **circle factorization** of a matrix `x` for signs `ε'`, order `o`, and weight `w`: an entire
-matrix curve `A : ℂ → Matrix n n ℂ` with `A 0 = 1` and an `ε'`-block-diagonal `o`-triangular unit
-`b` such that `x.principalMinorProd w = Matrix.diagChar w b` and
-`diag (s ^ o) * x = A s * (diag (s ^ o) * b)` for every `s : Circle`. -/
-structure IsCircleFactorization (ε' : n → ℤˣ) (o : n → ℤ) (w : n → ℤ) (x : Matrix n n ℂ)
-    (A : ℂ → Matrix n n ℂ) (b : GL n ℂ) : Prop where
-  mem_blockDiagonalSubalgebra : (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε'
-  mem_blockTriangularGroup : b ∈ TauCeti.blockTriangularGroup ℂ o
-  analyticAt : ∀ (i j : n) (s : ℂ), AnalyticAt ℂ (fun z ↦ A z i j) s
-  apply_zero : A 0 = 1
-  principalMinorProd_eq : x.principalMinorProd w = Matrix.diagChar w (b : Matrix n n ℂ)
-  diagonal_mul_eq : ∀ s : Circle,
-    Matrix.diagonal (fun i : n ↦ (s : ℂ) ^ o i) * x =
-      A s * (Matrix.diagonal (fun i : n ↦ (s : ℂ) ^ o i) * (b : Matrix n n ℂ))
+omit [Fintype Φ] in
+/-- The one-parameter circle subgroup `θ ↦ diagTorus ε (fun i ↦ θ.toCircle ^ o i)` is continuous
+into `U(ε)`. -/
+private theorem continuous_circle_diagTorus (ε : n → ℤˣ) (o : n → ℤ) :
+    Continuous fun θ : UnitAddCircle ↦
+      TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i :=
+  (TauCeti.Fock.continuous_diagTorus ε).comp <|
+    continuous_pi fun i ↦ AddCircle.continuous_toCircle.zpow (o i)
 
-/-- Every `ε'`-block-diagonal matrix `x` near `1` admits a lower-unipotent times block-triangular
-factorization `x = (1 + lowerMask ε' o Z) * b` with `Z` in any neighbourhood of `0`. -/
-private theorem eventually_exists_lowerMask_mul_blockTriangularGroup (ε' : n → ℤˣ) (o : n → ℤ)
-    {P : Set (Matrix n n ℂ)} (hP : P ∈ 𝓝 0) :
-    ∀ᶠ x : Matrix n n ℂ in 𝓝 1, x ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' →
-      ∃ Z ∈ P, ∃ b : GL n ℂ,
-        b ∈ TauCeti.blockTriangularGroup ℂ o ∧
-        (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
-        x = (1 + lowerMask ε' o Z) * (b : Matrix n n ℂ) := by
-  open scoped Matrix.Norms.L2Operator in
-  let L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ := (lowerMask ε' o).restrictScalars ℝ
-  have hL_mem (Z : Matrix n n ℂ) :
-      1 + L Z ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
-    refine add_mem (one_mem _) ?_
-    rw [TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero]
-    intro i j hij
-    simp [L, hij]
-  have hL_lower (Z : Matrix n n ℂ) : lowerMask ε' o (L Z) = lowerMask ε' o Z := by
-    ext i j
-    by_cases h : o j < o i ∧ ε' i = ε' j <;> simp [L, h]
-  open scoped Matrix.Norms.L2Operator in
-  obtain ⟨ψ, ⟨hψ, hψ_one⟩, hchart⟩ :=
-    exists_eventually_eq_mul_blockTriangularGroup ε' o L (E := fun Z ↦ 1 + Z)
-      (.const_add 1 (hasStrictFDerivAt_id 0)) (add_zero 1) hL_mem hL_lower
-  have hZ : ∀ᶠ x in 𝓝 (1 : Matrix n n ℂ), ψ x ∈ P := hψ.continuousAt (hψ_one ▸ hP)
-  filter_upwards [hchart, hZ] with x hx hZx hx_mem
-  obtain ⟨b, -, hb_tri, -, hb_mem, hx_eq⟩ := hx hx_mem
-  exact ⟨ψ x, hZx, b, hb_tri, hb_mem, hx_eq⟩
+end CircleChar
 
-/-- **Existence of local circle factorizations.** For an injective order `o`, a `K`-dominant weight
-`w` for `ε'` and `o`, and a neighbourhood `P` of `1`, every `ε'`-block-diagonal matrix `x` near `1`
-admits a circle factorization `(A, b)` whose curve `A` maps the closed unit disc into `P`. -/
-theorem eventually_exists_isCircleFactorization {ε' : n → ℤˣ} {o : n → ℤ} {w : n → ℤ}
-    (ho : Function.Injective o) (hw : TauCeti.IsKDominant ε' o w)
-    {P : Set (Matrix n n ℂ)} (hP : P ∈ 𝓝 1) :
-    ∀ᶠ x : Matrix n n ℂ in 𝓝 1, x ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' →
-      ∃ (A : ℂ → Matrix n n ℂ) (b : GL n ℂ),
-        IsCircleFactorization ε' o w x A b ∧ ∀ s ∈ closedBall (0 : ℂ) 1, A s ∈ P := by
-  let A (Z : Matrix n n ℂ) (s : ℂ) : Matrix n n ℂ :=
-    1 + Matrix.of fun i j ↦ s ^ (o i - o j).toNat * lowerMask ε' o Z i j
-  have hA_zero (s : ℂ) : A 0 s = 1 := by
-    ext i j
-    simp [A]
-  have hA_cont : Continuous (Function.uncurry A) := by
-    refine continuous_const.add (continuous_matrix fun i j ↦ ?_)
-    have hmask : Continuous fun p : Matrix n n ℂ × ℂ ↦ lowerMask ε' o p.1 i j := by
-      simp only [lowerMask_apply]
-      split_ifs
-      · exact (continuous_apply_apply i j).comp continuous_fst
-      · exact continuous_const
-    exact (continuous_snd.pow _).mul hmask
-  have hnear : ∀ᶠ Z in 𝓝 (0 : Matrix n n ℂ), ∀ s ∈ closedBall (0 : ℂ) 1, A Z s ∈ P :=
-    (isCompact_closedBall (0 : ℂ) 1).eventually_forall_of_forall_eventually fun s _ ↦
-      hA_cont.continuousAt (x := ((0 : Matrix n n ℂ), s)) (by simpa [hA_zero] using hP)
-  filter_upwards [eventually_exists_lowerMask_mul_blockTriangularGroup ε' o hnear] with x hx hx_mem
-  obtain ⟨Z, hZ_near, b, hb_tri, hb_mem, hx_eq⟩ := hx hx_mem
-  refine ⟨A Z, b, ⟨hb_mem, hb_tri, ?_, ?_, ?_, ?_⟩, hZ_near⟩
-  · intro i j s
-    simp only [A, Matrix.add_apply, Matrix.of_apply]
-    exact analyticAt_const.add ((analyticAt_id.pow _).mul analyticAt_const)
-  · ext i j
-    simp only [A, Matrix.add_apply, Matrix.of_apply, lowerMask_apply]
-    split_ifs with h
-    · rw [zero_pow (by omega), zero_mul, add_zero]
-    · rw [mul_zero, add_zero]
-  · rw [hx_eq, principalMinorProd_one_add_lowerMask_mul hw,
-      (TauCeti.mem_blockTriangularGroup_iff.1 hb_tri).principalMinorProd_eq_diagChar ho
-        (TauCeti.apply_self_ne_zero_of_mem_blockTriangularGroup (R := ℂ) hb_tri ho)]
-  · intro s
-    rw [hx_eq, ← Matrix.mul_assoc, diagonal_mul_one_add_lowerMask ε' o (Circle.coe_ne_zero s),
-      Matrix.mul_assoc]
+/-! ### Local circle mean along a circle factorization -/
+
+omit [Fintype Φ] in
+/-- The diagonal character sends the inverse of a block-triangular unit to the inverse of its
+diagonal character. -/
+private theorem diagChar_inv_blockTriangular {o : n → ℤ} (ho : Function.Injective o) (w : n → ℤ)
+    (b : TauCeti.blockTriangularGroup ℂ o) :
+    Matrix.diagChar w (((b⁻¹ : TauCeti.blockTriangularGroup ℂ o) : GL n ℂ) : Matrix n n ℂ) =
+      (Matrix.diagChar w ((b : GL n ℂ) : Matrix n n ℂ))⁻¹ := by
+  refine eq_inv_of_mul_eq_one_right ?_
+  rw [← (TauCeti.mem_blockTriangularGroup_iff.1 b.property).diagChar_mul
+    (TauCeti.mem_blockTriangularGroup_iff.1 b⁻¹.property) ho,
+    ← Units.val_mul, Subgroup.coe_inv, mul_inv_cancel, Units.val_one, Matrix.diagChar_one]
 
 /-- Evaluating a Borel-equivariant extension `F'` along a circle factorization `A` at `s : Circle`
 recovers `F (diag (s ^ o) * g)` up to the diagonal characters of `b` and `diag (s ^ o)`. -/
@@ -313,13 +211,13 @@ private theorem apply_isCircleFactorization_on_circle {ε ε' : n → ℤˣ} {o 
   have hdg_mem (τ : Φ) :
       ((dg τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
     simp only [dg, d, Subgroup.coe_mul, Units.val_mul, TauCeti.Fock.val_diagTorus]
-    exact mul_mem (diagonal_mem_blockDiagonalSubalgebra ε' _) (hg τ)
+    exact mul_mem (TauCeti.Fock.diagonal_mem_blockDiagonalSubalgebra ε' _) (hg τ)
   have hdb_inv_mem (τ : Φ) :
       ((((db τ)⁻¹ : TauCeti.blockTriangularGroup ℂ o) : GL n ℂ) : Matrix n n ℂ) ∈
         TauCeti.Fock.blockDiagonalSubalgebra ε' := by
     have hdb_mem : ((db τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
       simp only [db, d, Units.val_mul, TauCeti.Fock.val_diagTorus]
-      exact mul_mem (diagonal_mem_blockDiagonalSubalgebra ε' _)
+      exact mul_mem (TauCeti.Fock.diagonal_mem_blockDiagonalSubalgebra ε' _)
         (hfac τ).mem_blockDiagonalSubalgebra
     rw [Subgroup.coe_inv]
     exact TauCeti.Fock.mem_blockDiagonalSubalgebra.2
@@ -336,17 +234,20 @@ private theorem apply_isCircleFactorization_on_circle {ε ε' : n → ℤˣ} {o 
           ((((db τ)⁻¹ : TauCeti.blockTriangularGroup ℂ o) : GL n ℂ) : Matrix n n ℂ) =
         (Matrix.diagChar (u τ) (b τ : Matrix n n ℂ))⁻¹ *
           (∏ i : n, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ := by
-    rw [Matrix.diagChar_def, Matrix.diagChar_def, ← Finset.prod_inv_distrib,
-      ← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [Subgroup.coe_inv, TauCeti.val_inv_apply_self_of_mem_blockTriangularGroup ho (db τ).property]
-    simp [db, d, TauCeti.Fock.val_diagTorus, mul_zpow, mul_comm]
+    rw [diagChar_inv_blockTriangular ho (u τ) (db τ)]
+    simp only [db, Units.val_mul]
+    rw [(TauCeti.mem_blockTriangularGroup_iff.1 hd_tri).diagChar_mul
+      (TauCeti.mem_blockTriangularGroup_iff.1 (hfac τ).mem_blockTriangularGroup) ho,
+      mul_inv, mul_comm]
+    simp [d, Matrix.diagChar_def, Circle.coe_zpow]
   have heval := hF' dg (fun τ ↦ (db τ)⁻¹) fun τ ↦ ⟨hdg_mem τ, hdb_inv_mem τ⟩
   simpa only [hA_eq, hchar, Finset.prod_mul_distrib, Finset.prod_inv_distrib, dg, d] using heval
 
-/-- **Circle mean at a point admitting a circle factorization.** If `g τ` has circle factorization
-`(A τ, b τ)`, `F'` is analytic along `A` on the closed unit disc, and `q` is analytic on a
-neighbourhood of the closed unit disc, then the weighted circle mean of `F (diag (s ^ o) * g)`
+/-- **Circle mean at a point admitting a circle factorization.** Let `o` be injective, `g τ` be
+`ε'`-block-diagonal with circle factorization `(A τ, b τ)`, and `F'` satisfy the weight-`u`
+transformation law on `ε'`-block-diagonal products `h * b`. If both `s ↦ F' (fun τ ↦ A τ s)` and
+`q` belong to `DiffContOnCl ℂ · (ball 0 1)`, then the Haar-probability average over `UnitAddCircle`
+of `F (diag (θ ^ o) * g) * (χ_u(θ)⁻¹ * q θ)` (with `χ_u(s) = ∏ τ, ∏ i, ((s : ℂ) ^ o i) ^ u τ i`)
 equals `q 0 * (∏ τ, m_{u τ}(g τ)) * F 1`. -/
 theorem circle_mean_of_isCircleFactorization {ε ε' : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
     {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} {F' : (Φ → Matrix n n ℂ) → ℂ}
@@ -360,9 +261,8 @@ theorem circle_mean_of_isCircleFactorization {ε ε' : n → ℤˣ} {o : n → �
     (hg : ∀ τ : Φ, ((g τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε')
     {A : Φ → ℂ → Matrix n n ℂ} {b : Φ → GL n ℂ}
     (hfac : ∀ τ : Φ, IsCircleFactorization ε' o (u τ) ((g τ : GL n ℂ) : Matrix n n ℂ) (A τ) (b τ))
-    (hA : ∀ s ∈ closedBall (0 : ℂ) 1,
-      AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ)) (fun τ i j ↦ A τ s i j))
-    {q : ℂ → ℂ} (hq : AnalyticOnNhd ℂ q (closedBall 0 1)) :
+    (hA : DiffContOnCl ℂ (fun s : ℂ ↦ F' (fun τ ↦ A τ s)) (ball 0 1))
+    {q : ℂ → ℂ} (hq : DiffContOnCl ℂ q (ball 0 1)) :
     ∫ θ : UnitAddCircle,
         F (fun τ : Φ ↦ TauCeti.Fock.diagTorus ε (fun i : n ↦ θ.toCircle ^ o i) * g τ) *
           ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle)
@@ -376,83 +276,69 @@ theorem circle_mean_of_isCircleFactorization {ε ε' : n → ℤˣ} {o : n → �
         (hfac τ).mem_blockTriangularGroup ho i)
   have hcentre : F' (fun τ ↦ A τ 0) = F 1 := by
     have h1 := hF' 1 1 fun _ ↦ ⟨one_mem _, one_mem _⟩
-    simpa [Matrix.diagChar_def, (hfac _).apply_zero] using h1
-  have hhol : AnalyticOnNhd ℂ (fun s ↦ q s * β * F' (fun τ ↦ A τ s)) (closedBall 0 1) :=
-    (hq.mul analyticOnNhd_const).mul fun s hs ↦
-      (hA s hs).comp (f := fun z τ i j ↦ A τ z i j)
-        (AnalyticAt.pi fun τ ↦ AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦
-          (hfac τ).analyticAt i j s)
+    simpa [Matrix.diagChar_one, (hfac _).apply_zero] using h1
   have hmean :
       ∫ θ : UnitAddCircle, q θ.toCircle * β * F' (fun τ ↦ A τ θ.toCircle)
           ∂AddCircle.haarAddCircle =
         q 0 * β * F' (fun τ ↦ A τ 0) := by
+    have hprod : DiffContOnCl ℂ (fun s ↦ q s * β * F' (fun τ ↦ A τ s)) (ball 0 1) :=
+      ⟨(hq.differentiableOn.mul_const β).mul hA.differentiableOn,
+        (hq.continuousOn.mul continuousOn_const).mul hA.continuousOn⟩
     simpa only [Complex.ofReal_one, one_mul, add_zero] using
       AddCircle.integral_haarAddCircle_comp_toCircle_eq_apply (T := (1 : ℝ))
         (f := fun s ↦ q s * β * F' (fun τ ↦ A τ s)) (c := 0) (R := 1)
-        (hhol.differentiableOn.diffContOnCl_ball (by rw [abs_one]))
-  have hint :
-      ∫ θ : UnitAddCircle,
+        (by simpa only [abs_one] using hprod)
+  have hint : ∀ θ : UnitAddCircle,
+      F (fun τ : Φ ↦ TauCeti.Fock.diagTorus ε (fun i : n ↦ θ.toCircle ^ o i) * g τ) *
+        ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle) =
+        q θ.toCircle * β * F' (fun τ ↦ A τ θ.toCircle) := fun θ ↦ by
+    rw [apply_isCircleFactorization_on_circle ho hF' hg hfac θ.toCircle]
+    have hcancel : q θ.toCircle * β * (β⁻¹ *
+        (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ *
+        F (fun τ ↦ TauCeti.Fock.diagTorus ε (fun i ↦ θ.toCircle ^ o i) * g τ)) =
+      q θ.toCircle * (β * β⁻¹) *
+        (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ *
+        F (fun τ ↦ TauCeti.Fock.diagTorus ε (fun i ↦ θ.toCircle ^ o i) * g τ) := by ring
+    rw [hcancel, mul_inv_cancel₀ hβ_ne, mul_one]
+    ring
+  calc ∫ θ : UnitAddCircle,
           F (fun τ : Φ ↦ TauCeti.Fock.diagTorus ε (fun i : n ↦ θ.toCircle ^ o i) * g τ) *
             ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle)
-          ∂AddCircle.haarAddCircle =
-        ∫ θ : UnitAddCircle, q θ.toCircle * β * F' (fun τ ↦ A τ θ.toCircle)
-          ∂AddCircle.haarAddCircle := by
-    refine integral_congr_ae (ae_of_all _ fun θ ↦ ?_)
-    have heq := apply_isCircleFactorization_on_circle ho hF' hg hfac θ.toCircle
-    change _ = q θ.toCircle * β * F' (fun τ ↦ A τ θ.toCircle)
-    rw [heq]
-    change _ = q θ.toCircle * β * (β⁻¹ * _ * _)
-    rw [mul_assoc (q _), ← mul_assoc β, ← mul_assoc β, mul_inv_cancel₀ hβ_ne, one_mul]
-    ring
-  rw [hint, hmean, hcentre]
-  congr 2
-  exact Finset.prod_congr rfl fun τ _ ↦ (hfac τ).principalMinorProd_eq.symm
+          ∂AddCircle.haarAddCircle
+      = ∫ θ : UnitAddCircle, q θ.toCircle * β * F' (fun τ ↦ A τ θ.toCircle)
+          ∂AddCircle.haarAddCircle := integral_congr_ae (ae_of_all _ hint)
+    _ = q 0 * β * F' (fun τ ↦ A τ 0) := hmean
+    _ = q 0 * (∏ τ : Φ, ((g τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (u τ)) * F 1 := by
+        rw [hcentre]
+        congr 2
+        exact Finset.prod_congr rfl fun τ _ ↦ (hfac τ).principalMinorProd_eq.symm
 
 /-! ### Global circle mean along analytic paths -/
 
-omit [Fintype n] [Fintype Φ] in
-/-- The circle matrix `θ ↦ fun τ i j ↦ (diag (θ ^ o)) i j` is continuous on `UnitAddCircle`. -/
-private theorem continuous_circle_diag_entries (o : n → ℤ) :
-    Continuous fun θ : UnitAddCircle ↦
-      fun (_ : Φ) (i j : n) ↦ (Matrix.diagonal fun a : n ↦ (θ.toCircle : ℂ) ^ o a) i j := by
-  have hcirc : Continuous fun θ : UnitAddCircle ↦ (θ.toCircle : ℂ) :=
-    continuous_subtypeVal.comp AddCircle.continuous_toCircle
-  refine continuous_pi fun _ ↦ continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
-  by_cases hij : i = j
-  · subst hij
-    simpa only [Matrix.diagonal_apply_eq] using
-      continuous_iff_continuousAt.2 fun θ ↦
-        hcirc.continuousAt.zpow₀ (o i) (Or.inl (Circle.coe_ne_zero _))
-  · simpa only [Matrix.diagonal_apply_ne _ hij] using continuous_const
-
 omit [DecidableEq n] in
-/-- The circle weight `θ ↦ (∏ τ, ∏ i, (θ ^ o i) ^ u τ i)⁻¹ * q θ` is continuous on
-`UnitAddCircle` whenever `q` is analytic on a neighbourhood of the closed unit disc. -/
+/-- The circle weight `θ ↦ χ_u(θ)⁻¹ * q θ` is continuous on `UnitAddCircle` whenever `q` is
+continuous on `closedBall 0 1` (in particular, `DiffContOnCl ℂ q (ball 0 1)`). -/
 private theorem continuous_circle_weight {o : n → ℤ} {u : Φ → n → ℤ} {q : ℂ → ℂ}
-    (hq : AnalyticOnNhd ℂ q (closedBall 0 1)) :
+    (hq : DiffContOnCl ℂ q (ball 0 1)) :
     Continuous fun θ : UnitAddCircle ↦
       (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle := by
-  have hcirc : Continuous fun θ : UnitAddCircle ↦ (θ.toCircle : ℂ) :=
-    continuous_subtypeVal.comp AddCircle.continuous_toCircle
-  have hpow (k : ℤ) : Continuous fun θ : UnitAddCircle ↦ (θ.toCircle : ℂ) ^ k :=
-    continuous_iff_continuousAt.2 fun θ ↦
-      hcirc.continuousAt.zpow₀ k (Or.inl (Circle.coe_ne_zero _))
-  have hprod : Continuous fun θ : UnitAddCircle ↦
-      ∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i :=
-    continuous_finsetProd univ fun τ _ ↦ continuous_finsetProd univ fun i _ ↦
-      continuous_iff_continuousAt.2 fun θ ↦
-        (hpow (o i)).continuousAt.zpow₀ (u τ i)
-          (Or.inl (zpow_ne_zero _ (Circle.coe_ne_zero _)))
-  refine (hprod.inv₀ fun θ ↦ Finset.prod_ne_zero_iff.2 fun τ _ ↦
-    Finset.prod_ne_zero_iff.2 fun i _ ↦
-      zpow_ne_zero _ (zpow_ne_zero _ (Circle.coe_ne_zero _))).mul ?_
-  exact continuous_iff_continuousAt.2 fun θ ↦
-    (hq _ (by rw [mem_closedBall_zero_iff, Circle.norm_coe])).continuousAt.comp hcirc.continuousAt
+  let χC (θ : UnitAddCircle) : Circle := ∏ τ : Φ, ∏ i : n, (θ.toCircle ^ o i) ^ u τ i
+  have hχC : Continuous χC := continuous_finsetProd univ fun τ _ ↦
+    continuous_finsetProd univ fun i _ ↦ (AddCircle.continuous_toCircle.zpow (o i)).zpow (u τ i)
+  have hcoe : Continuous fun z : Circle ↦ (z : ℂ) := continuous_subtypeVal
+  have hinv : Continuous fun θ : UnitAddCircle ↦
+      (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ :=
+    (hcoe.comp (continuous_inv.comp hχC)).congr fun θ ↦ by
+      simp only [Function.comp_apply, Circle.coe_inv, χC, coe_prod_circle_zpow, Circle.coe_zpow]
+  have hq_cont : Continuous fun θ : UnitAddCircle ↦ q θ.toCircle :=
+    hq.continuousOn.comp_continuous (continuous_subtypeVal.comp AddCircle.continuous_toCircle)
+      fun θ ↦ by rw [closure_ball (0 : ℂ) one_ne_zero, mem_closedBall_zero_iff, Circle.norm_coe]
+  exact hinv.mul hq_cont
 
 /-- Along real-analytic matrix paths `c τ`, the weighted circle mean of `F'` is real-analytic on
 `ℝ`. -/
 private theorem analyticOnNhd_circle_mean_along_path {o : n → ℤ} {u : Φ → n → ℤ} {q : ℂ → ℂ}
-    (hq : AnalyticOnNhd ℂ q (closedBall 0 1)) {F' : (Φ → Matrix n n ℂ) → ℂ}
+    (hq : DiffContOnCl ℂ q (ball 0 1)) {F' : (Φ → Matrix n n ℂ) → ℂ}
     {c : Φ → ℝ → n → n → ℂ} (hc : ∀ τ i j t, AnalyticAt ℝ (fun s ↦ c τ s i j) t)
     (hF' : ∀ (s : Circle) (t : ℝ),
       AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ))
@@ -461,50 +347,37 @@ private theorem analyticOnNhd_circle_mean_along_path {o : n → ℤ} {u : Φ →
       F' (fun τ ↦ Matrix.diagonal (fun a ↦ (θ.toCircle : ℂ) ^ o a) * Matrix.of (c τ t)) *
         ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle)
       ∂AddCircle.haarAddCircle) Set.univ := by
-  let φ : UnitAddCircle → (Φ → n → n → ℂ) :=
-    fun θ _ i j ↦ (Matrix.diagonal fun a : n ↦ (θ.toCircle : ℂ) ^ o a) i j
-  have hφ : Continuous φ := continuous_circle_diag_entries o
-  let K : Set (Φ → n → n → ℂ) := Set.range φ
-  have hK : IsCompact K := isCompact_range hφ
+  open scoped Matrix.Norms.L2Operator in
+  let e : (Φ → n → n → ℂ) ≃L[ℂ] (Φ → Matrix n n ℂ) :=
+    (LinearEquiv.piCongrRight fun _ : Φ ↦ Matrix.ofLinearEquiv ℂ).toContinuousLinearEquiv
+  let φ : UnitAddCircle → (Φ → Matrix n n ℂ) :=
+    fun θ _ ↦ Matrix.diagonal fun a : n ↦ (θ.toCircle : ℂ) ^ o a
+  have hφ : Continuous φ :=
+    continuous_pi fun _ ↦ Continuous.matrix_diagonal <| continuous_pi fun a ↦
+      (continuous_subtypeVal.comp (AddCircle.continuous_toCircle.zpow (o a))).congr fun θ ↦
+        Circle.coe_zpow θ.toCircle (o a)
   let g : UnitAddCircle → ℂ :=
     fun θ ↦ (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle
   have hg : Integrable g AddCircle.haarAddCircle :=
     (continuous_circle_weight hq).integrable_of_hasCompactSupport
       (HasCompactSupport.of_compactSpace _)
-  let mulEntry : (Φ → n → n → ℂ) × (Φ → n → n → ℂ) → (Φ → n → n → ℂ) :=
-    fun p τ i j ↦ ∑ k : n, p.2 τ i k * p.1 τ k j
-  let projEntry (τ : Φ) (i j : n) : (Φ → n → n → ℂ) →L[ℂ] ℂ :=
-    ((ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : n ↦ ℂ) j).comp
-      (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : n ↦ n → ℂ) i)).comp
-        (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : Φ ↦ n → n → ℂ) τ)
-  have hmul_an (p : (Φ → n → n → ℂ) × (Φ → n → n → ℂ)) : AnalyticAt ℂ mulEntry p := by
-    refine AnalyticAt.pi fun τ ↦ AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦
-      Finset.analyticAt_fun_sum univ fun k _ ↦ AnalyticAt.mul ?_ ?_
-    · exact ((projEntry τ i k).comp
-        (ContinuousLinearMap.snd ℂ (Φ → n → n → ℂ) (Φ → n → n → ℂ))).analyticAt p
-    · exact ((projEntry τ k j).comp
-        (ContinuousLinearMap.fst ℂ (Φ → n → n → ℂ) (Φ → n → n → ℂ))).analyticAt p
   intro t _
-  have hjoint : ∀ y ∈ K,
-      AnalyticAt ℂ (fun p : (Φ → n → n → ℂ) × (Φ → n → n → ℂ) ↦
-        (F' ∘ fun w τ ↦ Matrix.of (w τ)) (mulEntry p)) ((fun τ ↦ c τ t), y) := by
+  have hF'_mat : ∀ y ∈ Set.range φ, AnalyticAt ℂ F' (y * fun τ ↦ Matrix.of (c τ t)) := by
     rintro _ ⟨θ, rfl⟩
-    refine (hF' θ.toCircle t).comp_of_eq (hmul_an _) ?_
-    ext τ i j
-    simp [mulEntry, φ, Matrix.mul_apply]
-  have hint : AnalyticAt ℂ (fun q : Φ → n → n → ℂ ↦ ∫ θ : UnitAddCircle,
-      g θ • (F' ∘ fun w τ ↦ Matrix.of (w τ)) (mulEntry (q, φ θ))
-      ∂AddCircle.haarAddCircle) (fun τ ↦ c τ t) :=
-    TauCeti.analyticAt_integral_smul (μ := AddCircle.haarAddCircle) hK hφ
-      (fun θ ↦ Set.mem_range_self θ) hjoint hg
-  have hcomp : AnalyticAt ℝ (fun s : ℝ ↦ ∫ θ : UnitAddCircle,
-      g θ • (F' ∘ fun w τ ↦ Matrix.of (w τ)) (mulEntry (fun τ ↦ c τ s, φ θ))
-      ∂AddCircle.haarAddCircle) t :=
-    hint.restrictScalars.comp (f := fun s : ℝ ↦ fun τ ↦ c τ s)
+    have hcomp := (hF' θ.toCircle t).comp (e.symm.toContinuousLinearMap.analyticAt
+      (φ θ * fun τ ↦ Matrix.of (c τ t)))
+    refine hcomp.congr (Eventually.of_forall fun M ↦ ?_)
+    rfl
+  have hint : AnalyticAt ℂ (fun M : Φ → Matrix n n ℂ ↦ ∫ θ : UnitAddCircle,
+      g θ • F' (φ θ * M) ∂AddCircle.haarAddCircle) (fun τ ↦ Matrix.of (c τ t)) :=
+    TauCeti.analyticAt_integral_smul_mul_left (μ := AddCircle.haarAddCircle) (isCompact_range hφ)
+      hφ Set.mem_range_self hF'_mat hg
+  have hpath : AnalyticAt ℝ (fun s : ℝ ↦ fun τ : Φ ↦ Matrix.of (c τ s)) t :=
+    (e.toContinuousLinearMap.analyticAt _).restrictScalars.comp
       (AnalyticAt.pi fun τ ↦ AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦ hc τ i j t)
-  refine hcomp.congr (Eventually.of_forall fun s ↦ integral_congr_ae (ae_of_all _ fun θ ↦ ?_))
-  simp only [smul_eq_mul, mul_comm (g θ), Function.comp_apply, mulEntry, φ, g]
-  congr 2
+  refine (hint.restrictScalars.comp hpath).congr (Eventually.of_forall fun s ↦ ?_)
+  exact integral_congr_ae (ae_of_all _ fun θ ↦ by
+    simp only [smul_eq_mul, mul_comm (g θ), φ, g, Pi.mul_def])
 
 /-- Extract entrywise real-analyticity from a path in `U(ε)` constructed by
 `TauCeti.DiscreteSeries.exists_analytic_path`. -/
@@ -518,11 +391,8 @@ private theorem exists_entrywise_analytic_path {ε ε' : n → ℤˣ} (g : TauCe
   obtain ⟨c, hc0, hc1, hcan, hcmem⟩ := exists_analytic_path g hg
   refine ⟨c, hc0, hc1, fun i j t ↦ ?_, hcmem⟩
   open scoped Matrix.Norms.L2Operator in
-  let ev : Matrix n n ℂ →L[ℝ] ℂ :=
-    ({ toFun := fun M ↦ M i j
-       map_add' := fun _ _ ↦ rfl
-       map_smul' := fun _ _ ↦ rfl } : Matrix n n ℂ →ₗ[ℝ] ℂ).toContinuousLinearMap
-  exact (ev.analyticAt _).comp (hcan t)
+  exact ((Matrix.entryLinearMap (R := ℝ) (α := ℂ) i j).toContinuousLinearMap.analyticAt _).comp
+    (hcan t)
 
 /-- Along an entrywise real-analytic path in `U(ε)`, the product of principal minors is
 real-analytic. -/
@@ -558,7 +428,7 @@ private theorem eventually_circle_mean_along_path {ε ε' : n → ℤˣ} {o : n 
     (hc0 : ∀ τ, c τ 0 = 1)
     (hcan : ∀ τ i j t, AnalyticAt ℝ (fun s ↦ ((c τ s : GL n ℂ) : Matrix n n ℂ) i j) t)
     (hcmem : ∀ τ t, ((c τ t : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε')
-    {q : ℂ → ℂ} (hq : AnalyticOnNhd ℂ q (closedBall 0 1)) :
+    {q : ℂ → ℂ} (hq : DiffContOnCl ℂ q (ball 0 1)) :
     ∀ᶠ t : ℝ in 𝓝 0,
       ∫ θ : UnitAddCircle,
           F (fun τ : Φ ↦ TauCeti.Fock.diagTorus ε (fun i : n ↦ θ.toCircle ^ o i) * c τ t) *
@@ -588,20 +458,24 @@ private theorem eventually_circle_mean_along_path {ε ε' : n → ℤˣ} {o : n 
       with t ht using ht (hcmem τ t)
   filter_upwards [eventually_all.2 hfac_near] with t ht
   choose A b hfac hAmem using ht
+  have hA_an : AnalyticOnNhd ℂ (fun s ↦ F' (fun τ ↦ A τ s)) (closedBall 0 1) := fun s hs ↦
+    (hVan fun τ _ ↦ hAmem τ s hs).comp (f := fun z τ i j ↦ A τ z i j)
+      (AnalyticAt.pi fun τ ↦ AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦ (hfac τ).analyticAt i j s)
   exact circle_mean_of_isCircleFactorization ho (fun h b hmem ↦ (hF' h b hmem).2)
-    (fun τ ↦ hcmem τ t) hfac (fun s hs ↦ hVan fun τ _ ↦ hAmem τ s hs) hq
+    (fun τ ↦ hcmem τ t) hfac (hA_an.differentiableOn.diffContOnCl_ball subset_rfl) hq
 
 /-- **Circle mean of a holomorphic function of weight `u`.** Let `o` be injective, `ε'` an
 arbitrary sign vector, `u τ` `K`-dominant for `ε'` and `o`, `F` holomorphic of weight `u` (variant
-with `ε'`), `g τ` `ε'`-block-diagonal, and `q` analytic on a neighbourhood of the closed unit disc.
-Then the weighted circle mean of `F (diag (s ^ o) * g)` over `UnitAddCircle` equals
-`q 0 * (∏ τ, m_{u τ}(g τ)) * F 1`. -/
-theorem IsHolOfWeight.circle_mean_principalMinorProd {ε ε' : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
-    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (ho : Function.Injective o)
-    (hF : IsHolOfWeight ε o u F ε') (hu : ∀ τ : Φ, TauCeti.IsKDominant ε' o (u τ))
+with `ε'`), `g τ` `ε'`-block-diagonal, and `q` in `DiffContOnCl ℂ q (ball 0 1)`. Writing
+`χ_u(s) = ∏ τ, ∏ i, ((s : ℂ) ^ o i) ^ u τ i`, the Haar-probability average over `UnitAddCircle` of
+`F (diag (θ ^ o) * g) * (χ_u(θ)⁻¹ * q θ)` equals `q 0 * (∏ τ, m_{u τ}(g τ)) * F 1`. -/
+theorem IsHolOfWeight.integral_haarAddCircle_eq_mul_prod_principalMinorProd_mul {ε ε' : n → ℤˣ}
+    {o : n → ℤ} {u : Φ → n → ℤ} {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ}
+    (ho : Function.Injective o) (hF : IsHolOfWeight ε o u F ε')
+    (hu : ∀ τ : Φ, TauCeti.IsKDominant ε' o (u τ))
     {g : Φ → TauCeti.Fock.unitaryGroup ε}
     (hg : ∀ τ : Φ, ((g τ : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε')
-    {q : ℂ → ℂ} (hq : AnalyticOnNhd ℂ q (closedBall 0 1)) :
+    {q : ℂ → ℂ} (hq : DiffContOnCl ℂ q (ball 0 1)) :
     ∫ θ : UnitAddCircle,
         F (fun τ : Φ ↦ TauCeti.Fock.diagTorus ε (fun i : n ↦ θ.toCircle ^ o i) * g τ) *
           ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle)
@@ -618,8 +492,9 @@ theorem IsHolOfWeight.circle_mean_principalMinorProd {ε ε' : n → ℤˣ} {o :
     have h1 := hF' (fun τ ↦ TauCeti.Fock.diagTorus ε (fun i ↦ s ^ o i) * c τ t) 1 fun τ ↦
       ⟨by
         simp only [Subgroup.coe_mul, Units.val_mul, TauCeti.Fock.val_diagTorus]
-        exact mul_mem (diagonal_mem_blockDiagonalSubalgebra ε' _) (hcmem τ t), one_mem _⟩
-    simpa [TauCeti.Fock.val_diagTorus, Matrix.diagChar_def] using h1
+        exact mul_mem (TauCeti.Fock.diagonal_mem_blockDiagonalSubalgebra ε' _) (hcmem τ t),
+        one_mem _⟩
+    simpa [TauCeti.Fock.val_diagTorus, Matrix.diagChar_one] using h1
   let lhs (t : ℝ) : ℂ :=
     ∫ θ : UnitAddCircle,
       F' (fun τ ↦ Matrix.diagonal (fun a ↦ (θ.toCircle : ℂ) ^ o a) *
@@ -640,59 +515,6 @@ theorem IsHolOfWeight.circle_mean_principalMinorProd {ε ε' : n → ℤˣ} {o :
   simpa only [lhs, rhs, (hon _ _).2] using ht
 
 /-! ### Reproducing formula on `K_ε` -/
-
-/-- Averaging over a probability space of measure-preserving maps leaves a Bochner integral
-unchanged. -/
-private theorem integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G]
-    [MeasurableSpace Ω] {μ : Measure G} [SFinite μ] {ν : Measure Ω} [IsProbabilityMeasure ν]
-    {f g : G → ℂ} {T : Ω → G → G} (hT_meas : Measurable T.uncurry)
-    (hT : ∀ θ : Ω, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
-    (hmean : ∀ x : G, ∫ θ : Ω, f (T θ x) ∂ν = g x) :
-    ∫ x : G, f x ∂μ = ∫ x : G, g x ∂μ := by
-  calc ∫ x : G, f x ∂μ = ∫ _ : Ω, (∫ x : G, f x ∂μ) ∂ν := by simp
-    _ = ∫ x : G, (∫ θ : Ω, f (T θ x) ∂ν) ∂μ :=
-        (MeasureTheory.integral_integral_skew_product (MeasurePreserving.id ν)
-          (ae_of_all _ fun θ ↦ (hT θ).map_eq) (hf.comp_snd ν) hT_meas).symm
-    _ = ∫ x : G, g x ∂μ := by simp only [hmean]
-
-omit [Fintype Φ] in
-/-- The circle subgroup `θ ↦ diag (θ ^ o)` is continuous into `GL n ℂ`. -/
-private theorem continuous_diagTorus_GL (ε : n → ℤˣ) (o : n → ℤ) :
-    Continuous fun θ : UnitAddCircle ↦
-      (TauCeti.Fock.diagTorus ε (fun i : n ↦ θ.toCircle ^ o i) : GL n ℂ) := by
-  have hcirc : Continuous fun θ : UnitAddCircle ↦ (θ.toCircle : ℂ) :=
-    continuous_subtypeVal.comp AddCircle.continuous_toCircle
-  have hpow (k : ℤ) : Continuous fun θ : UnitAddCircle ↦ (θ.toCircle : ℂ) ^ k :=
-    continuous_iff_continuousAt.2 fun θ ↦
-      hcirc.continuousAt.zpow₀ k (Or.inl (Circle.coe_ne_zero _))
-  rw [Units.continuous_iff]
-  refine ⟨continuous_matrix fun i j ↦ ?_, continuous_matrix fun i j ↦ ?_⟩
-  · have hval (θ : UnitAddCircle) :
-        ((TauCeti.Fock.diagTorus ε (fun a ↦ θ.toCircle ^ o a) : GL n ℂ) : Matrix n n ℂ) i j =
-          Matrix.diagonal (fun a ↦ (θ.toCircle : ℂ) ^ o a) i j := by
-      simp [TauCeti.Fock.val_diagTorus]
-    change Continuous fun θ : UnitAddCircle ↦
-      ((TauCeti.Fock.diagTorus ε (fun a ↦ θ.toCircle ^ o a) : GL n ℂ) : Matrix n n ℂ) i j
-    simp only [hval]
-    by_cases hij : i = j
-    · subst hij
-      simpa only [Matrix.diagonal_apply_eq] using hpow (o i)
-    · simpa only [Matrix.diagonal_apply_ne _ hij] using continuous_const
-  · have hinv (θ : UnitAddCircle) :
-        (↑(TauCeti.Fock.diagTorus ε (fun a ↦ θ.toCircle ^ o a) : GL n ℂ)⁻¹ : Matrix n n ℂ) i j =
-          Matrix.diagonal (fun a ↦ (θ.toCircle : ℂ) ^ (-o a)) i j := by
-      rw [← Subgroup.coe_inv, ← map_inv, TauCeti.Fock.val_diagTorus]
-      by_cases hij : i = j
-      · subst hij
-        simp [_root_.zpow_neg]
-      · simp [Matrix.diagonal_apply_ne _ hij]
-    change Continuous fun θ : UnitAddCircle ↦
-      (↑(TauCeti.Fock.diagTorus ε (fun a ↦ θ.toCircle ^ o a) : GL n ℂ)⁻¹ : Matrix n n ℂ) i j
-    simp only [hinv]
-    by_cases hij : i = j
-    · subst hij
-      simpa only [Matrix.diagonal_apply_eq] using hpow (-o i)
-    · simpa only [Matrix.diagonal_apply_ne _ hij] using continuous_const
 
 omit [Fintype Φ] in
 /-- Left multiplication by `diagTorusK ε (θ ^ o)` averages `F k * conj (m_w k)` to
@@ -722,15 +544,11 @@ private theorem circle_mean_mul_conj_principalMinorProd {ε : n → ℤˣ} {o : 
         (∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w i)⁻¹ *
           conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd w) := by
     have hval : (((T θ * k : TauCeti.Fock.maxCompact ε) : GL n ℂ) : Matrix n n ℂ) =
-        Matrix.diagonal (fun i ↦ (θ.toCircle : ℂ) ^ o i) * ((k : GL n ℂ) : Matrix n n ℂ) := by
-      simp [T, TauCeti.Fock.diagTorusK_val]
-    rw [hval, (Matrix.blockTriangular_diagonal _).principalMinorProd_mul_left,
-      Matrix.principalMinorProd_diagonal fun i ↦ zpow_ne_zero _ (Circle.coe_ne_zero _),
-      map_mul, map_prod, ← Finset.prod_inv_distrib]
-    congr 1
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [map_zpow₀, map_zpow₀, ← Circle.coe_inv_eq_conj, Circle.coe_inv, _root_.inv_zpow,
-      _root_.inv_zpow]
+        Matrix.diagonal (fun i ↦ ((θ.toCircle ^ o i : Circle) : ℂ)) *
+          ((k : GL n ℂ) : Matrix n n ℂ) := by
+      simp [T, TauCeti.Fock.diagTorusK_val, Circle.coe_zpow]
+    rw [hval, principalMinorProd_diagonal_circle_mul, map_mul, conj_prod_circle_zpow]
+    simp only [Circle.coe_zpow]
   have hcoe (θ : UnitAddCircle) :
       (fun _ : Unit ↦
         (⟨((T θ * k : TauCeti.Fock.maxCompact ε) : GL n ℂ),
@@ -740,20 +558,18 @@ private theorem circle_mean_mul_conj_principalMinorProd {ε : n → ℤˣ} {o : 
           ⟨k.val, TauCeti.Fock.maxCompact_le_unitaryGroup ε k.property⟩ := by
     ext _ i j
     simp [T, TauCeti.Fock.diagTorusK_val, TauCeti.Fock.val_diagTorus]
-  change ∫ θ : UnitAddCircle,
-      F (fun _ : Unit ↦ ⟨((T θ * k : TauCeti.Fock.maxCompact ε) : GL n ℂ), _⟩) *
-        conj ((((T θ * k : TauCeti.Fock.maxCompact ε) : GL n ℂ) :
-          Matrix n n ℂ).principalMinorProd w)
-      ∂AddCircle.haarAddCircle = _
-  simp only [hconj, hcoe]
-  simpa only [Fintype.prod_unique] using
-    hF.circle_mean_principalMinorProd ho (fun _ ↦ hw) (fun _ ↦ hk_mem)
-      (q := fun _ ↦ conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd w)) analyticOnNhd_const
+  have hmean := hF.integral_haarAddCircle_eq_mul_prod_principalMinorProd_mul ho (fun _ ↦ hw)
+    (g := fun _ ↦ ⟨k.val, TauCeti.Fock.maxCompact_le_unitaryGroup ε k.property⟩) (fun _ ↦ hk_mem)
+    (q := fun _ ↦ conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd w)) diffContOnCl_const
+  simp only [Fintype.prod_unique] at hmean
+  refine (integral_congr_ae (ae_of_all _ fun θ ↦ ?_)).trans hmean
+  exact congrArg₂ (· * ·) (congrArg F (hcoe θ)) (hconj θ)
 
 /-- **Reproducing formula on `K_ε` (Schur orthogonality).** Let `o` be injective, `w : n → ℤ` be
 `K`-dominant for `ε` and `o`, and `F` on `Unit → U(ε)` be holomorphic of weight `w` with block
 restriction `ε`. Then the integral of `F k * conj (m_w k)` over the maximal compact subgroup
-`K_ε = TauCeti.Fock.maxCompact ε` equals `TauCeti.Fock.kTypeNormSq ε w * F 1`. -/
+`K_ε = TauCeti.Fock.maxCompact ε` with respect to its Haar probability measure
+`TauCeti.haarProb (TauCeti.Fock.maxCompact ε)` equals `TauCeti.Fock.kTypeNormSq ε w * F 1`. -/
 theorem IsHolOfWeight.integral_mul_conj_principalMinorProd {ε : n → ℤˣ} {o : n → ℤ}
     {w : n → ℤ} {F : (Unit → TauCeti.Fock.unitaryGroup ε) → ℂ} (ho : Function.Injective o)
     (hw : TauCeti.IsKDominant ε o w) (hF : IsHolOfWeight ε o (fun _ : Unit ↦ w) F ε) :
@@ -772,13 +588,14 @@ theorem IsHolOfWeight.integral_mul_conj_principalMinorProd {ε : n → ℤˣ} {o
   let T (θ : UnitAddCircle) : TauCeti.Fock.maxCompact ε :=
     TauCeti.Fock.diagTorusK ε fun i ↦ θ.toCircle ^ o i
   have hT_cont : Continuous T :=
-    Continuous.subtype_mk ((continuous_diagTorus_GL ε o).congr fun θ ↦ Units.ext
-      (by simp [TauCeti.Fock.val_diagTorus, TauCeti.Fock.diagTorusK_val])) _
+    Continuous.subtype_mk
+      ((continuous_subtypeVal.comp (continuous_circle_diagTorus ε o)).congr fun θ ↦ Units.ext
+        (by simp [TauCeti.Fock.val_diagTorus, TauCeti.Fock.diagTorusK_val])) _
   have hint_cont : Continuous fun k : TauCeti.Fock.maxCompact ε ↦
       F (ιK k) * conj (((k : GL n ℂ) : Matrix n n ℂ).principalMinorProd w) :=
     hF_cont.mul (Complex.continuous_conj.comp
       (TauCeti.Fock.continuous_principalMinorProd_maxCompact ε w))
-  refine (integral_eq_of_probability_mean (ν := AddCircle.haarAddCircle)
+  refine (MeasureTheory.integral_eq_of_probability_mean (ν := AddCircle.haarAddCircle)
     (T := fun θ k ↦ T θ * k)
     ((hT_cont.comp continuous_fst).mul continuous_snd).measurable
     (fun θ ↦ measurePreserving_mul_left _ (T θ))
@@ -801,39 +618,48 @@ private theorem circle_shift_cancel {ε : n → ℤˣ} {o : n → ℤ} (u v : Φ
         (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ (u + v) τ i)⁻¹ =
       (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ *
         ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (v τ) := by
-  let χ (w : Φ → n → ℤ) : ℂ := ∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w τ i
+  let d : Matrix n n ℂ := Matrix.diagonal fun i : n ↦ ((θ.toCircle ^ o i : Circle) : ℂ)
+  have hd_char (w : Φ → n → ℤ) :
+      ∏ τ : Φ, Matrix.diagChar (w τ) d = ∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ w τ i := by
+    simp [d, Matrix.diagChar_def, Circle.coe_zpow]
   have hrot :
       (∏ τ : Φ, ((((fun _ : Φ ↦ TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) τ :
             GL n ℂ) : Matrix n n ℂ).principalMinorProd (v τ)) =
-        χ v * ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (v τ) := by
+        (∏ τ : Φ, Matrix.diagChar (v τ) d) *
+          ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (v τ) := by
     rw [← Finset.prod_mul_distrib]
     refine Finset.prod_congr rfl fun τ _ ↦ ?_
     have hval : ((((fun _ : Φ ↦ TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) τ :
-          GL n ℂ) : Matrix n n ℂ) =
-        Matrix.diagonal (fun i ↦ (θ.toCircle : ℂ) ^ o i) * ((h τ : GL n ℂ) : Matrix n n ℂ) := by
-      simp [TauCeti.Fock.val_diagTorus]
-    rw [hval, (Matrix.blockTriangular_diagonal _).principalMinorProd_mul_left,
-      Matrix.principalMinorProd_diagonal fun i ↦ zpow_ne_zero _ (Circle.coe_ne_zero _)]
-  have hne : χ v ≠ 0 := Finset.prod_ne_zero_iff.2 fun τ _ ↦
-    Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (zpow_ne_zero _ (Circle.coe_ne_zero _))
-  have hadd : χ (u + v) = χ u * χ v := by
-    simp only [χ, Pi.add_apply, zpow_add₀ (zpow_ne_zero _ (Circle.coe_ne_zero _)),
-      Finset.prod_mul_distrib]
-  change _ * (χ (u + v))⁻¹ = (χ u)⁻¹ * _
-  rw [hrot, hadd, mul_inv]
-  calc χ v * (∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (v τ)) *
-          ((χ u)⁻¹ * (χ v)⁻¹)
-      = (χ v * (χ v)⁻¹) * (χ u)⁻¹ *
+          GL n ℂ) : Matrix n n ℂ) = d * ((h τ : GL n ℂ) : Matrix n n ℂ) := by
+      simp [d, TauCeti.Fock.val_diagTorus, Circle.coe_zpow]
+    rw [hval, principalMinorProd_diagonal_circle_mul]
+    simp [d, Matrix.diagChar_def]
+  have hadd : (∏ τ : Φ, Matrix.diagChar ((u + v) τ) d) =
+      (∏ τ : Φ, Matrix.diagChar (u τ) d) * (∏ τ : Φ, Matrix.diagChar (v τ) d) := by
+    rw [← Finset.prod_mul_distrib]
+    exact Finset.prod_congr rfl fun τ _ ↦ Matrix.diagChar_add fun i ↦ by
+      simp [d, zpow_ne_zero, Circle.coe_ne_zero]
+  have hne : (∏ τ : Φ, Matrix.diagChar (v τ) d) ≠ 0 := by
+    rw [hd_char]
+    exact Finset.prod_ne_zero_iff.2 fun τ _ ↦ Finset.prod_ne_zero_iff.2 fun i _ ↦
+      zpow_ne_zero _ (zpow_ne_zero _ (Circle.coe_ne_zero _))
+  rw [← hd_char (u + v), ← hd_char u, hrot, hadd, mul_inv]
+  calc (∏ τ : Φ, Matrix.diagChar (v τ) d) *
+          (∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (v τ)) *
+          ((∏ τ : Φ, Matrix.diagChar (u τ) d)⁻¹ * (∏ τ : Φ, Matrix.diagChar (v τ) d)⁻¹)
+      = ((∏ τ : Φ, Matrix.diagChar (v τ) d) * (∏ τ : Φ, Matrix.diagChar (v τ) d)⁻¹) *
+          (∏ τ : Φ, Matrix.diagChar (u τ) d)⁻¹ *
           ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (v τ) := by ring
-    _ = (χ u)⁻¹ * ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (v τ) := by
+    _ = (∏ τ : Φ, Matrix.diagChar (u τ) d)⁻¹ *
+          ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (v τ) := by
         rw [mul_inv_cancel₀ hne, one_mul]
 
 /-- **Circle mean for the model function `holMinorsPi`.** Let `o` be positive-first for `ε`, let
-each `u τ` be `K`-dominant for `ε` and `o`, and let `F` be holomorphic of weight `u`. Then the
-weighted circle mean of `F (diag (s ^ o) * h)` over `UnitAddCircle` equals
-`holMinorsPi ε u h * F 1`. -/
-theorem IsHolOfWeight.circle_mean_holMinorsPi {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
-    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (ho : IsPosFirstOrder ε o)
+each `u τ` be `K`-dominant for `ε` and `o`, and let `F` be holomorphic of weight `u`. Writing
+`χ_u(s) = ∏ τ, ∏ i, ((s : ℂ) ^ o i) ^ u τ i`, the Haar-probability average over `UnitAddCircle` of
+`F (diag (θ ^ o) * h) * χ_u(θ)⁻¹` equals `holMinorsPi ε u h * F 1`. -/
+theorem IsHolOfWeight.integral_haarAddCircle_eq_holMinorsPi_mul {ε : n → ℤˣ} {o : n → ℤ}
+    {u : Φ → n → ℤ} {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (ho : IsPosFirstOrder ε o)
     (hu : ∀ τ : Φ, TauCeti.IsKDominant ε o (u τ)) (hF : IsHolOfWeight ε o u F)
     (h : Φ → TauCeti.Fock.unitaryGroup ε) :
     ∫ θ : UnitAddCircle,
@@ -858,9 +684,9 @@ theorem IsHolOfWeight.circle_mean_holMinorsPi {ε : n → ℤˣ} {o : n → ℤ}
           ∂AddCircle.haarAddCircle =
         (∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (u τ + c τ)) * F 1 := by
     simpa [r, Pi.mul_def, Pi.add_def] using
-      (hF.mul ho_inj hden).circle_mean_principalMinorProd ho_inj
+      (hF.mul ho_inj hden).integral_haarAddCircle_eq_mul_prod_principalMinorProd_mul ho_inj
         (fun τ ↦ (ho.isKDominant_shift (hu τ)).1) (fun _ ↦ by simp) (q := fun _ ↦ 1)
-        analyticOnNhd_const
+        diffContOnCl_const
   have hden_ne : ∏ τ : Φ, ((h τ : GL n ℂ) : Matrix n n ℂ).principalMinorProd (c τ) ≠ 0 :=
     Finset.prod_ne_zero_iff.2 fun τ _ ↦ principalMinorProd_ite_ne_zero ε (h τ)
       (mul_nonneg zero_le_two (Finset.sum_nonneg fun j _ ↦ abs_nonneg (u τ j)))
@@ -885,22 +711,16 @@ theorem IsHolOfWeight.integral_mul_conj_holMinorsPi {ε : n → ℤˣ} {o : n �
       ((∫ h, ‖holMinorsPi ε u h‖ ^ 2 ∂μ : ℝ) : ℂ) * F 1 := by
   let r (θ : UnitAddCircle) : Φ → TauCeti.Fock.unitaryGroup ε :=
     fun _ ↦ TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i
-  have hr_cont : Continuous r :=
-    continuous_pi fun _ ↦ (continuous_diagTorus_GL ε o).subtype_mk _
+  have hr_cont : Continuous r := continuous_pi fun _ ↦ continuous_circle_diagTorus ε o
   rw [← integral_complex_ofReal, ← integral_mul_const]
-  refine integral_eq_of_probability_mean (ν := AddCircle.haarAddCircle)
+  refine MeasureTheory.integral_eq_of_probability_mean (ν := AddCircle.haarAddCircle)
     (T := fun θ h ↦ r θ * h) ((hr_cont.comp continuous_fst).mul continuous_snd).measurable
     (fun θ ↦ measurePreserving_mul_left μ (r θ)) hF_int fun h ↦ ?_
   have hrot (θ : UnitAddCircle) :
       conj (holMinorsPi ε u (r θ * h)) =
         (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * conj (holMinorsPi ε u h) := by
-    rw [holMinorsPi_diagTorus_mul, map_mul, map_prod, ← Finset.prod_inv_distrib]
-    congr 1
-    refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    rw [map_prod, ← Finset.prod_inv_distrib]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [map_zpow₀, Circle.coe_zpow, map_zpow₀, ← Circle.coe_inv_eq_conj, Circle.coe_inv,
-      _root_.inv_zpow, _root_.inv_zpow]
+    rw [holMinorsPi_diagTorus_mul, map_mul, conj_prod_prod_circle_zpow]
+    simp only [Circle.coe_zpow]
   calc ∫ θ : UnitAddCircle, F (r θ * h) * conj (holMinorsPi ε u (r θ * h))
         ∂AddCircle.haarAddCircle
       = (∫ θ : UnitAddCircle, F (r θ * h) *
@@ -908,9 +728,38 @@ theorem IsHolOfWeight.integral_mul_conj_holMinorsPi {ε : n → ℤˣ} {o : n �
             conj (holMinorsPi ε u h) := by
         simp only [hrot, ← mul_assoc, integral_mul_const]
     _ = holMinorsPi ε u h * F 1 * conj (holMinorsPi ε u h) := by
-        rw [hF.circle_mean_holMinorsPi ho hu]
+        rw [hF.integral_haarAddCircle_eq_holMinorsPi_mul ho hu]
     _ = ((‖holMinorsPi ε u h‖ ^ 2 : ℝ) : ℂ) * F 1 := by
         rw [mul_right_comm, Complex.mul_conj', Complex.ofReal_pow]
+
+/-- **Uniqueness under left diagonal-torus equivariance.** If `o` is positive-first for `ε`, each
+`u τ` is `K`-dominant for `ε` and `o`, `F` is holomorphic of weight `u`, and left multiplication of
+`h` by `diagTorus ε (t τ)` multiplies `F h` by `∏ τ, ∏ i, (t τ i : ℂ) ^ u τ i`, then
+`F h = holMinorsPi ε u h * F 1`. -/
+theorem IsHolOfWeight.eq_holMinorsPi_mul_of_diagTorus_mul {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    {F : (Φ → TauCeti.Fock.unitaryGroup ε) → ℂ} (ho : IsPosFirstOrder ε o)
+    (hu : ∀ τ : Φ, TauCeti.IsKDominant ε o (u τ)) (hF : IsHolOfWeight ε o u F)
+    {h : Φ → TauCeti.Fock.unitaryGroup ε}
+    (hleft : ∀ t : Φ → n → Circle,
+      F ((fun τ ↦ TauCeti.Fock.diagTorus ε (t τ)) * h) =
+        (∏ τ : Φ, ∏ i : n, (t τ i : ℂ) ^ u τ i) * F h) :
+    F h = holMinorsPi ε u h * F 1 := by
+  have hconst (θ : UnitAddCircle) :
+      F ((fun _ : Φ ↦ TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) *
+        (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ = F h := by
+    have hne : (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i) ≠ 0 :=
+      Finset.prod_ne_zero_iff.2 fun τ _ ↦ Finset.prod_ne_zero_iff.2 fun i _ ↦
+        zpow_ne_zero _ (zpow_ne_zero _ (Circle.coe_ne_zero _))
+    rw [hleft (fun _ i ↦ θ.toCircle ^ o i)]
+    simp only [Circle.coe_zpow]
+    rw [mul_right_comm, mul_inv_cancel₀ hne, one_mul]
+  calc F h = ∫ _ : UnitAddCircle, F h ∂AddCircle.haarAddCircle := by simp
+    _ = ∫ θ : UnitAddCircle,
+          F ((fun _ : Φ ↦ TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) *
+            (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹
+          ∂AddCircle.haarAddCircle := by
+        simp only [hconst]
+    _ = holMinorsPi ε u h * F 1 := hF.integral_haarAddCircle_eq_holMinorsPi_mul ho hu h
 
 /-- **Uniqueness under Hermitian symmetry.** If `o` is positive-first for `ε`, each `u τ` is
 `K`-dominant for `ε` and `o`, `F` is holomorphic of weight `u`, and `F g⁻¹ = conj (F g)` for all
@@ -921,30 +770,15 @@ theorem IsHolOfWeight.eq_holMinorsPi_mul {ε : n → ℤˣ} {o : n → ℤ} {u :
     (hF_inv : ∀ g : Φ → TauCeti.Fock.unitaryGroup ε, F g⁻¹ = conj (F g))
     (h : Φ → TauCeti.Fock.unitaryGroup ε) :
     F h = holMinorsPi ε u h * F 1 := by
-  have hleft (t : Φ → n → Circle) (y : Φ → TauCeti.Fock.unitaryGroup ε) :
-      F ((fun τ ↦ TauCeti.Fock.diagTorus ε (t τ))⁻¹ * y) =
-        (∏ τ : Φ, ∏ i : n, ((t τ i : ℂ) ^ u τ i))⁻¹ * F y := by
-    have hconj := congrArg conj (hF.apply_mul_diagTorus (fun _ ↦ by simp) (h := y⁻¹) t)
-    rw [← hF_inv, _root_.mul_inv_rev, inv_inv, map_mul, ← hF_inv, inv_inv] at hconj
-    refine hconj.trans (congrArg (· * F y) ?_)
-    rw [map_prod, ← Finset.prod_inv_distrib]
-    refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    rw [map_prod, ← Finset.prod_inv_distrib]
-    refine Finset.prod_congr rfl fun i _ ↦ ?_
-    rw [map_zpow₀, ← Circle.coe_inv_eq_conj, Circle.coe_inv, _root_.inv_zpow]
-  have hconst (θ : UnitAddCircle) :
-      F ((fun _ : Φ ↦ TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) *
-        (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ = F h := by
-    have hstep := hleft (fun _ i ↦ θ.toCircle ^ o i)
-      ((fun _ : Φ ↦ TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h)
-    rw [inv_mul_cancel_left] at hstep
-    simpa only [Circle.coe_zpow, mul_comm] using hstep.symm
-  calc F h = ∫ _ : UnitAddCircle, F h ∂AddCircle.haarAddCircle := by simp
-    _ = ∫ θ : UnitAddCircle,
-          F ((fun _ : Φ ↦ TauCeti.Fock.diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) *
-            (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹
-          ∂AddCircle.haarAddCircle := by
-        simp only [hconst]
-    _ = holMinorsPi ε u h * F 1 := hF.circle_mean_holMinorsPi ho hu h
+  refine hF.eq_holMinorsPi_mul_of_diagTorus_mul ho hu fun t ↦ ?_
+  have hconj := congrArg conj
+    (hF.apply_mul_diagTorus (fun _ ↦ by simp) (h := h⁻¹) fun τ i ↦ (t τ i)⁻¹)
+  have hmap : (fun τ ↦ TauCeti.Fock.diagTorus ε fun i ↦ (t τ i)⁻¹) =
+      (fun τ ↦ TauCeti.Fock.diagTorus ε (t τ))⁻¹ := by
+    ext τ i j
+    simp [← map_inv]
+  rw [hmap, ← hF_inv, _root_.mul_inv_rev, inv_inv, inv_inv, map_mul, ← hF_inv, inv_inv,
+    conj_prod_prod_circle_zpow] at hconj
+  simpa [Circle.coe_inv, _root_.inv_zpow] using hconj
 
 end TauCeti.DiscreteSeries
