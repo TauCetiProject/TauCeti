@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Toughness
+import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Toughness
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 

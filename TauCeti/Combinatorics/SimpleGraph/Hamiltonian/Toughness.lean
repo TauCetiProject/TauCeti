@@ -16,10 +16,10 @@ we bound the component count of the induced complement of a vertex set in
 `SimpleGraph.Walk.IsHamiltonian.card_connectedComponent_induce_compl_le_add_one` and
 `SimpleGraph.IsHamiltonian.card_connectedComponent_induce_compl_le`.
 
-If deleting a vertex leaves a Hamiltonian graph, deleting a larger set containing that vertex
-leaves fewer components than deleted vertices. If every single-vertex deletion of a finite graph
-is Hamiltonian, deleting any nonempty vertex set leaves at most as many components as deleted
-vertices.
+If deleting a vertex `v` leaves a Hamiltonian graph, deleting any set containing `v` leaves at most
+as many components as deleted vertices, and strictly fewer when the set has at least two vertices,
+in `SimpleGraph.card_connectedComponent_induce_compl_le_of_isHamiltonian_induce_ne` and
+`SimpleGraph.card_connectedComponent_induce_compl_lt_of_isHamiltonian_induce_ne`.
 
 ## References
 
