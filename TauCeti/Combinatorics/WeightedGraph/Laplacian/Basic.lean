@@ -231,20 +231,23 @@ theorem sum_sum_mul_add_sq {W : Matrix V V ℝ} (hW : W.IsSymm) (g : V → ℝ) 
     dotProduct_laplacian_mulVec_self hW]
   ring
 
-/-- In a weighted graph, the Laplacian quadratic forms of the two parts `(f - c)⁺` and
-`(f - c)⁻` of a function `f` about a level `c` sum to at most that of `f`. -/
-theorem dotProduct_laplacian_mulVec_max_add_le {W : Matrix V V ℝ}
-    (hW : IsWeightedGraph W) (f : V → ℝ) (c : ℝ) :
+/-- For symmetric weights with nonnegative off-diagonal entries, the Laplacian quadratic forms of
+the two parts `(f - c)⁺` and `(f - c)⁻` of a function `f` about a level `c` sum to at most that
+of `f`. -/
+theorem dotProduct_laplacian_mulVec_max_add_le {W : Matrix V V ℝ} (hW : W.IsSymm)
+    (hWnonneg : ∀ i j, i ≠ j → 0 ≤ W i j) (f : V → ℝ) (c : ℝ) :
     (fun i ↦ max (f i - c) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (f i - c) 0) +
       (fun i ↦ max (c - f i) 0) ⬝ᵥ (laplacian W *ᵥ fun i ↦ max (c - f i) 0) ≤
       f ⬝ᵥ (laplacian W *ᵥ f) := by
-  simp only [dotProduct_laplacian_mulVec_self hW.symm]
+  simp only [dotProduct_laplacian_mulVec_self hW]
   rw [← add_div, ← sum_add_distrib]
   refine div_le_div_of_nonneg_right (sum_le_sum fun i _ ↦ ?_) zero_le_two
   rw [← sum_add_distrib]
   refine sum_le_sum fun j _ ↦ ?_
   rw [← mul_add]
-  refine mul_le_mul_of_nonneg_left ?_ (hW.nonneg i j)
+  rcases eq_or_ne i j with rfl | hij
+  · simp
+  refine mul_le_mul_of_nonneg_left ?_ (hWnonneg i j hij)
   simp only [max_def]
   split_ifs <;> nlinarith
 

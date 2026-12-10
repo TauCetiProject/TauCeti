@@ -47,7 +47,6 @@ also cover vertices of degree `0`.
 
 ## Main results
 
-* `TauCeti.WeightedGraph.cutWeight_le_min_graphVolume`: `cut(S) ≤ min (vol S) (vol Sᶜ)`.
 * `TauCeti.WeightedGraph.conductance_nonneg`, `TauCeti.WeightedGraph.conductance_le_one`,
   `TauCeti.WeightedGraph.cheegerConstant_nonneg`, `TauCeti.WeightedGraph.cheegerConstant_le_one`:
   the conductance and the Cheeger constant lie in `[0, 1]`.
@@ -122,13 +121,6 @@ theorem conductance_eq_zero_of_graphVolume_eq_zero {W : Matrix V V ℝ} (hW : �
   have hcut : cutWeight W S = 0 :=
     le_antisymm (hS ▸ cutWeight_le_graphVolume hW S) (cutWeight_nonneg hW S)
   rw [conductance_def, hcut, zero_div]
-
-/-- In a weighted graph, the cut weight of a set is at most its volume and at most the volume of
-its complement. -/
-theorem cutWeight_le_min_graphVolume {W : Matrix V V ℝ} (hW : IsWeightedGraph W) (S : Finset V) :
-    cutWeight W S ≤ min (graphVolume W S) (graphVolume W Sᶜ) :=
-  le_min (cutWeight_le_graphVolume hW.nonneg S)
-    ((cutWeight_compl hW.symm S).symm.trans_le (cutWeight_le_graphVolume hW.nonneg Sᶜ))
 
 /-- In a weighted graph the conductance of every set of vertices is at most `1`. -/
 theorem conductance_le_one {W : Matrix V V ℝ} (hW : IsWeightedGraph W) (S : Finset V) :
@@ -261,22 +253,6 @@ theorem fiedlerValue_le_two_mul_cheegerConstant {W : Matrix V V ℝ} (hW : IsWei
       (normalizedCut_le_two_mul_conductance hW S)
 
 /-! ### The co-area inequality -/
-
-/-- The weighted sum of `|χᵢ - χⱼ|` over all ordered pairs, for the indicator `χ` of `S`, is the
-sum of the cut weights of `S` and of its complement. -/
-private theorem sum_sum_mul_abs_indicator_sub (W : Matrix V V ℝ) (S : Finset V) :
-    ∑ i, ∑ j, W i j * |(if i ∈ S then (1 : ℝ) else 0) - if j ∈ S then 1 else 0| =
-      cutWeight W S + cutWeight W Sᶜ := by
-  rw [cutWeight_def, cutWeight_def, compl_compl, ← sum_add_sum_compl S]
-  refine congrArg₂ (· + ·) (sum_congr rfl fun i hi ↦ ?_) (sum_congr rfl fun i hi ↦ ?_)
-  · calc ∑ j, W i j * |(if i ∈ S then (1 : ℝ) else 0) - if j ∈ S then 1 else 0|
-        = ∑ j, if j ∈ Sᶜ then W i j else 0 :=
-          sum_congr rfl fun j _ ↦ by by_cases hj : j ∈ S <;> simp [hi, hj]
-      _ = ∑ j ∈ Sᶜ, W i j := by rw [sum_ite_mem, univ_inter]
-  · calc ∑ j, W i j * |(if i ∈ S then (1 : ℝ) else 0) - if j ∈ S then 1 else 0|
-        = ∑ j, if j ∈ S then W i j else 0 :=
-          sum_congr rfl fun j _ ↦ by by_cases hj : j ∈ S <;> simp [mem_compl.1 hi, hj]
-      _ = ∑ j ∈ S, W i j := by rw [sum_ite_mem, univ_inter]
 
 /-- Peeling a level `m` off the positive values of a function `a`, all at least `m`: the
 weighted total variation of `a` is that of the peeled function plus `m` times the cut weights
@@ -428,7 +404,7 @@ private theorem exists_mul_le_and_cheegerConstant_sq_le {W : Matrix V V ℝ}
     exact ⟨1, by rw [← hD, mul_zero]; exact hnn g, by linarith⟩
   have hsupp (x : ℝ) : 0 < max x 0 ^ 2 ↔ 0 < x := by
     rw [sq_pos_iff, ← (le_max_right x 0).lt_iff_ne', lt_max_iff, or_iff_left (lt_irrefl 0)]
-  have hE := dotProduct_laplacian_mulVec_max_add_le hW g c
+  have hE := dotProduct_laplacian_mulVec_max_add_le hW.symm (fun i j _ ↦ hW.nonneg i j) g c
   have hDD := sum_degree_mul_max_sq_add W g c
   rw [hgd, mul_zero, sub_zero] at hDD
   have hvol : 0 ≤ c ^ 2 * ∑ i, degree W i :=
