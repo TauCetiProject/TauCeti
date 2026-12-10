@@ -339,10 +339,7 @@ theorem fiedlerValue_eq_eigenvalues₀ {W : Matrix V V ℝ} (hW : IsWeightedGrap
   have hss (i : V) : √(degree W i) * √(degree W i) = degree W i :=
     Real.mul_self_sqrt (hdeg i).le
   -- `√d` is a nonzero vector in the kernel of `𝓛`.
-  have hker : normalizedLaplacian W *ᵥ (fun i ↦ √(degree W i)) = 0 := by
-    classical
-    exact ((finrank_ker_normalizedLaplacian hW).1 _).2 fun i j _ ↦ by
-      rw [div_self (hs i).ne', div_self (hs j).ne']
+  have hker := normalizedLaplacian_mulVec_sqrt_degree hdeg
   have hs0 : (fun i ↦ √(degree W i)) ≠ 0 := fun h ↦ by
     obtain ⟨i⟩ : Nonempty V := Fintype.card_pos_iff.mp (by omega)
     exact (hs i).ne' (congrFun h i)
@@ -494,8 +491,7 @@ theorem fiedlerValue_le_one {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {s t :
     linear_combination a * ha + b * hb
   have hnum : g ⬝ᵥ (laplacian W *ᵥ g) =
       a ^ 2 * (degree W s - W s s) + b ^ 2 * (degree W t - W t t) := by
-    simp only [g, sub_dotProduct, mulVec_sub, dotProduct_sub, single_dotProduct, mulVec_single,
-      Pi.smul_apply, op_smul_eq_mul, col_apply, laplacian_apply_self,
+    simp [g, sub_dotProduct, mulVec_sub, dotProduct_sub, laplacian_apply_self,
       laplacian_apply_of_ne W hst, laplacian_apply_of_ne W hst.symm, hW.symm.apply s t, h]
     ring
   have hpos : 0 < a + b := add_pos (inv_pos.2 hs) (inv_pos.2 ht)

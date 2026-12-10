@@ -236,14 +236,9 @@ theorem card_div_le_iSup_eigenvalues_normalizedLaplacian {W : Matrix V V ℝ}
   set c := ⨆ i, hA.eigenvalues i
   -- `𝓛` kills the vector `(√dᵢ)ᵢ`, so `0` is an eigenvalue.
   obtain ⟨j, hj⟩ : ∃ j, hA.eigenvalues j = 0 := by
-    have hker : normalizedLaplacian W *ᵥ (fun i ↦ √(degree W i)) = 0 := by
-      have h1 : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i)) = 1 := by
-        funext i
-        simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
-      rw [normalizedLaplacian_def, ← mulVec_mulVec, h1, ← mulVec_mulVec, laplacian_mulVec_one,
-        mulVec_zero]
     have hdet := exists_mulVec_eq_zero_iff.1
-      ⟨_, fun h0 ↦ (Real.sqrt_pos.2 (hdeg v)).ne' (congrFun h0 v), hker⟩
+      ⟨_, fun h0 ↦ (Real.sqrt_pos.2 (hdeg v)).ne' (congrFun h0 v),
+        normalizedLaplacian_mulVec_sqrt_degree hdeg⟩
     rw [hA.det_eq_prod_eigenvalues] at hdet
     simpa [prod_eq_zero_iff] using hdet
   have hn : (0 : ℝ) < Fintype.card V - 1 := by

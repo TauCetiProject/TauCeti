@@ -33,6 +33,8 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 
 ## Main results
 
+* `TauCeti.WeightedGraph.normalizedLaplacian_mulVec_sqrt_degree`: with positive degrees, the
+  vector of square roots of the degrees lies in the kernel of the normalized Laplacian.
 * `TauCeti.WeightedGraph.normalizedLaplacian_apply_self_of_nonneg`: at a vertex of nonnegative
   degree, the diagonal entry is `(dᵢ - Wᵢᵢ) / dᵢ`.
 * `TauCeti.WeightedGraph.trace_normalizedLaplacian_le`: the trace of the normalized Laplacian
@@ -248,6 +250,17 @@ theorem normalizedLaplacian_def (W : Matrix V V ℝ) :
 theorem normalizedLaplacian_apply (W : Matrix V V ℝ) (i j : V) :
     normalizedLaplacian W i j = (√(degree W i))⁻¹ * laplacian W i j * (√(degree W j))⁻¹ := by
   simp [normalizedLaplacian_def, diagonal_mul, mul_diagonal]
+
+/-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
+normalized Laplacian. -/
+@[simp] theorem normalizedLaplacian_mulVec_sqrt_degree {W : Matrix V V ℝ}
+    (hdeg : ∀ i, 0 < degree W i) :
+    normalizedLaplacian W *ᵥ (fun i ↦ √(degree W i)) = 0 := by
+  have h1 : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i)) = 1 := by
+    funext i
+    simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
+  rw [normalizedLaplacian_def, ← mulVec_mulVec, h1, ← mulVec_mulVec, laplacian_mulVec_one,
+    mulVec_zero]
 
 /-- At a vertex of nonnegative degree, the diagonal entry of the normalized Laplacian is
 `(dᵢ - Wᵢᵢ) / dᵢ`. -/
