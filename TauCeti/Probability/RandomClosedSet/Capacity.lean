@@ -1,0 +1,212 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
+public import TauCeti.MeasureTheory.Constructions.BorelSpace.Fell
+import Mathlib.MeasureTheory.Measure.Real
+
+/-!
+# Capacity functionals of random closed sets
+
+The **capacity functional** of a random closed set `Z : Ω → Closeds E` under `P` is
+`T(C) = P(Z ∩ C ≠ ∅)` (`TauCeti.capacity`), and its **successive differences** are
+`S_0(C_0) = 1 − T(C_0)` and
+`S_k(C_0; C_1, …, C_k) = S_{k−1}(C_0; C_1, …, C_{k−1}) − S_{k−1}(C_0 ∪ C_k; C_1, …, C_{k−1})`
+(`TauCeti.succDiff`). Random closed sets are measurable for the Fell σ-algebra
+`TauCeti.fellMeasurableSpace`, used here as a local instance.
+
+## Main results
+
+* `TauCeti.succDiff_eq`: for a probability measure and compact `C_0, …, C_k`,
+  `S_k(C_0; C_1, …, C_k) = P(Z ∩ C_0 = ∅, Z ∩ C_i ≠ ∅ for i = 1, …, k)`, in any topological space.
+* `TauCeti.capacity_properties`: in a Hausdorff space, `0 ≤ T ≤ 1`, `T(∅) = 0`, `T` is upper
+  semicontinuous along decreasing sequences of compact sets, and `T` is completely alternating:
+  `S_k ≥ 0` on compact sets.
+* `TauCeti.map_eq_of_capacity_eq`: two random closed sets whose capacity functionals agree on
+  compact sets have the same law.
+
+## References
+
+* R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, Definition 2.1.3,
+  (2.1)–(2.2) and Theorem 2.1.2, p. 21, and Theorem 2.1.3, p. 22.
+* I. Molchanov, *Theory of Random Sets*, 2nd ed., Springer, 2017, Theorem 1.1.29, p. 15.
+
+Adapted from B. Braams, `lean-MSSS`, `MSSS/StochasticGeometry/ClosedSetCapacity.lean`
+(<https://github.com/bjbraams/lean-MSSS>), where the Fell σ-algebra is defined locally.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Filter TopologicalSpace
+open scoped ENNReal Topology
+
+attribute [local instance] TauCeti.fellMeasurableSpace
+
+namespace TauCeti
+
+variable {E : Type*} [TopologicalSpace E] {Ω : Type*} [MeasurableSpace Ω]
+
+/-- The **capacity functional** `T(C) = P(Z ∩ C ≠ ∅)` of a random closed set `Z` under `P`, the
+probability that `Z` hits `C`, as a real number (the junk value `0` if that probability is
+infinite). -/
+def capacity (P : Measure Ω) (Z : Ω → Closeds E) (C : Set E) : ℝ :=
+  (P {ω | ((Z ω : Set E) ∩ C).Nonempty}).toReal
+
+theorem capacity_def (P : Measure Ω) (Z : Ω → Closeds E) (C : Set E) :
+    capacity P Z C = (P {ω | ((Z ω : Set E) ∩ C).Nonempty}).toReal :=
+  (rfl)
+
+/-- No closed set hits the empty set, so the capacity of `∅` is `0`. -/
+@[simp]
+theorem capacity_empty (P : Measure Ω) (Z : Ω → Closeds E) : capacity P Z ∅ = 0 := by
+  simp [capacity_def]
+
+theorem capacity_nonneg (P : Measure Ω) (Z : Ω → Closeds E) (C : Set E) : 0 ≤ capacity P Z C :=
+  ENNReal.toReal_nonneg
+
+/-- Under a probability measure, or the zero measure, the capacity is at most `1`. -/
+theorem capacity_le_one (P : Measure Ω) [IsZeroOrProbabilityMeasure P] (Z : Ω → Closeds E)
+    (C : Set E) : capacity P Z C ≤ 1 :=
+  ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using prob_le_one (μ := P))
+
+/-- The **successive differences** of a set function `T`: `S_0(C_0) = 1 − T(C_0)` and
+`S_k(C_0; C_1, …, C_k) = S_{k−1}(C_0; C_1, …, C_{k−1}) − S_{k−1}(C_0 ∪ C_k; C_1, …, C_{k−1})`. -/
+def succDiff (T : Set E → ℝ) : (k : ℕ) → Set E → (Fin k → Set E) → ℝ
+  | 0, C₀, _ => 1 - T C₀
+  | k + 1, C₀, C => succDiff T k C₀ (Fin.init C) - succDiff T k (C₀ ∪ C (Fin.last k)) (Fin.init C)
+
+omit [TopologicalSpace E] in
+@[simp]
+theorem succDiff_zero (T : Set E → ℝ) (C₀ : Set E) (C : Fin 0 → Set E) :
+    succDiff T 0 C₀ C = 1 - T C₀ := by
+  rw [succDiff]
+
+omit [TopologicalSpace E] in
+theorem succDiff_succ (T : Set E → ℝ) (k : ℕ) (C₀ : Set E) (C : Fin (k + 1) → Set E) :
+    succDiff T (k + 1) C₀ C =
+      succDiff T k C₀ (Fin.init C) - succDiff T k (C₀ ∪ C (Fin.last k)) (Fin.init C) := by
+  rw [succDiff]
+
+omit [TopologicalSpace E] in
+/-- The first successive difference is the increment `S_1(C_0; C_1) = T(C_0 ∪ C_1) − T(C_0)`. -/
+theorem succDiff_one (T : Set E → ℝ) (C₀ : Set E) (C : Fin 1 → Set E) :
+    succDiff T 1 C₀ C = T (C₀ ∪ C 0) - T C₀ := by
+  simp only [succDiff_succ, succDiff_zero, Fin.last_zero]
+  ring
+
+/-- For a random closed set, hitting a compact set is a measurable event. -/
+theorem measurableSet_setOf_inter_nonempty_of_isCompact {Z : Ω → Closeds E} (hZ : Measurable Z)
+    {C : Set E} (hC : IsCompact C) : MeasurableSet {ω | ((Z ω : Set E) ∩ C).Nonempty} := by
+  convert (hZ (measurableSet_fell_setOf_disjoint hC)).compl using 1
+  ext ω
+  simp [not_disjoint_iff_nonempty_inter]
+
+/-- For a random closed set and a compact set `C`, the probability of missing `C` is
+`1 − T(C)`. -/
+theorem measureReal_setOf_inter_eq_empty_eq_one_sub_capacity {P : Measure Ω}
+    [IsProbabilityMeasure P] {Z : Ω → Closeds E} (hZ : Measurable Z) {C : Set E}
+    (hC : IsCompact C) : P.real {ω | (Z ω : Set E) ∩ C = ∅} = 1 - capacity P Z C := by
+  rw [capacity_def, ← measureReal_def, ← probReal_compl_eq_one_sub
+    (measurableSet_setOf_inter_nonempty_of_isCompact hZ hC)]
+  congr 1
+  ext ω
+  simp [not_nonempty_iff_eq_empty]
+
+/-- **Successive differences as probabilities.** For a random closed set `Z` under a
+probability measure and compact sets `C_0, …, C_k`, the successive difference
+`S_k(C_0; C_1, …, C_k)` of the capacity functional is the probability that `Z` misses `C_0` and
+hits each of `C_1, …, C_k`. -/
+theorem succDiff_eq {P : Measure Ω} [IsProbabilityMeasure P] {Z : Ω → Closeds E}
+    (hZ : Measurable Z) (k : ℕ) (C₀ : Set E) (C : Fin k → Set E) (hC₀ : IsCompact C₀)
+    (hC : ∀ i, IsCompact (C i)) :
+    succDiff (capacity P Z) k C₀ C = (P {ω | (Z ω : Set E) ∩ C₀ = ∅ ∧
+      ∀ i, ((Z ω : Set E) ∩ C i).Nonempty}).toReal := by
+  induction k generalizing C₀ with
+  | zero => simp [← measureReal_setOf_inter_eq_empty_eq_one_sub_capacity hZ hC₀, measureReal_def]
+  | succ k ih =>
+    let A := {ω | (Z ω : Set E) ∩ C₀ = ∅ ∧ ∀ i, ((Z ω : Set E) ∩ Fin.init C i).Nonempty}
+    let B := {ω | (Z ω : Set E) ∩ (C₀ ∪ C (Fin.last k)) = ∅ ∧
+      ∀ i, ((Z ω : Set E) ∩ Fin.init C i).Nonempty}
+    have hB : MeasurableSet B := by
+      have hmiss := hZ (measurableSet_fell_setOf_disjoint (hC₀.union (hC (Fin.last k))))
+      convert hmiss.inter (MeasurableSet.iInter fun i : Fin k ↦
+        measurableSet_setOf_inter_nonempty_of_isCompact hZ (hC i.castSucc)) using 1
+      ext ω
+      simp [B, Fin.init, disjoint_iff_inter_eq_empty, inter_union_distrib_left]
+    have hBA : B ⊆ A := fun ω ⟨hmiss, hhit⟩ ↦
+      ⟨eq_empty_of_subset_empty (hmiss ▸ inter_subset_inter_right _ subset_union_left), hhit⟩
+    rw [succDiff_succ, ih C₀ (Fin.init C) hC₀ (fun i ↦ hC i.castSucc),
+      ih _ (Fin.init C) (hC₀.union (hC _)) (fun i ↦ hC i.castSucc)]
+    refine (measureReal_sdiff hBA hB).symm.trans ?_
+    congr 2
+    ext ω
+    simp only [A, B, Set.mem_sdiff, mem_ofPred_eq, inter_union_distrib_left,
+      ← not_nonempty_iff_eq_empty, Set.union_nonempty, Fin.forall_iff_castSucc, Fin.init]
+    tauto
+
+/-- In a Hausdorff space, the capacity functional of a random closed set is upper
+semicontinuous along decreasing sequences of compact sets: `T(C_n) → T(⋂ C_n)`. -/
+theorem tendsto_capacity_iInter [T2Space E] {P : Measure Ω} [IsFiniteMeasure P]
+    {Z : Ω → Closeds E} (hZ : Measurable Z) {C : ℕ → Set E} (hC : ∀ n, IsCompact (C n))
+    (hanti : Antitone C) :
+    Tendsto (fun n ↦ capacity P Z (C n)) atTop (𝓝 (capacity P Z (⋂ n, C n))) := by
+  let H := fun n ↦ {ω | ((Z ω : Set E) ∩ C n).Nonempty}
+  have hH : Antitone H := fun i j hij _ h ↦ h.mono (inter_subset_inter_right _ (hanti hij))
+  have hlim := tendsto_measure_iInter_atTop (μ := P)
+    (fun n ↦ (measurableSet_setOf_inter_nonempty_of_isCompact hZ (hC n)).nullMeasurableSet) hH
+    ⟨0, measure_ne_top P (H 0)⟩
+  -- Cantor's intersection theorem for the decreasing compact sets `Z ∩ C n`.
+  have hi : (⋂ n, H n) = {ω | ((Z ω : Set E) ∩ (⋂ n, C n)).Nonempty} := by
+    ext ω
+    rw [mem_iInter, mem_ofPred_eq, inter_iInter]
+    refine ⟨fun h ↦ ?_, fun h n ↦ h.mono (iInter_subset _ n)⟩
+    exact IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed _
+      (fun n ↦ inter_subset_inter_right _ (hanti (Nat.le_succ n))) h
+      ((hC 0).inter_left (Z ω).isClosed) (fun n ↦ (Z ω).isClosed.inter (hC n).isClosed)
+  rw [hi] at hlim
+  exact (ENNReal.continuousAt_toReal (measure_ne_top P _)).tendsto.comp hlim
+
+/-- **Properties of capacity functionals.** In a Hausdorff space, the capacity functional `T` of
+a random closed set under a probability measure satisfies `0 ≤ T ≤ 1` and `T(∅) = 0`, is upper
+semicontinuous along decreasing sequences of compact sets, and is completely alternating: its
+successive differences on compact sets are nonnegative. -/
+theorem capacity_properties [T2Space E] {P : Measure Ω} [IsProbabilityMeasure P]
+    {Z : Ω → Closeds E} (hZ : Measurable Z) :
+    (∀ C, 0 ≤ capacity P Z C ∧ capacity P Z C ≤ 1) ∧ capacity P Z ∅ = 0 ∧
+      (∀ C : ℕ → Set E, (∀ n, IsCompact (C n)) → Antitone C →
+        Tendsto (fun n ↦ capacity P Z (C n)) atTop (𝓝 (capacity P Z (⋂ n, C n)))) ∧
+      ∀ k (C₀ : Set E) (C : Fin k → Set E), IsCompact C₀ → (∀ i, IsCompact (C i)) →
+        0 ≤ succDiff (capacity P Z) k C₀ C :=
+  ⟨fun C ↦ ⟨capacity_nonneg P Z C, capacity_le_one P Z C⟩, capacity_empty P Z,
+    fun _ hC hanti ↦ tendsto_capacity_iInter hZ hC hanti,
+    fun k C₀ C hC₀ hC ↦ by rw [succDiff_eq hZ k C₀ C hC₀ hC]; exact ENNReal.toReal_nonneg⟩
+
+/-- **Uniqueness of the law.** Two random closed sets, under probability measures, whose capacity
+functionals agree on compact sets have the same law. -/
+theorem map_eq_of_capacity_eq {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure Ω}
+    {P' : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure P'] {Z : Ω → Closeds E}
+    {Z' : Ω' → Closeds E} (hZ : Measurable Z) (hZ' : Measurable Z')
+    (h : ∀ C, IsCompact C → capacity P Z C = capacity P' Z' C) : P.map Z = P'.map Z' := by
+  let G : Set (Set (Closeds E)) :=
+    (fun C ↦ {F : Closeds E | Disjoint (F : Set E) C}) '' {C | IsCompact C}
+  -- The miss events form a π-system: missing `C` and `D` is missing `C ∪ D`.
+  have hG : IsPiSystem G := by
+    rintro _ ⟨C, hC, rfl⟩ _ ⟨D, hD, rfl⟩ _
+    exact ⟨C ∪ D, hC.union hD, by ext F; simp⟩
+  refine Measure.ext_of_generateFrom_of_iUnion G (fun _ : ℕ ↦ univ) fellMeasurableSpace_def hG
+    (iUnion_const _) (fun _ ↦ ⟨∅, isCompact_empty, by simp⟩) (fun _ ↦ measure_ne_top _ _) ?_
+  rintro _ ⟨C, hC, rfl⟩
+  have hmeas := measurableSet_fell_setOf_disjoint (X := E) hC
+  rw [Measure.map_apply hZ hmeas, Measure.map_apply hZ' hmeas]
+  refine (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1 ?_
+  simp only [preimage_ofPred_eq, disjoint_iff_inter_eq_empty, ← measureReal_def,
+    measureReal_setOf_inter_eq_empty_eq_one_sub_capacity hZ hC,
+    measureReal_setOf_inter_eq_empty_eq_one_sub_capacity hZ' hC, h C hC]
+
+end TauCeti
