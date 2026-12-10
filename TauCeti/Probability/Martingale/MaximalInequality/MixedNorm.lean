@@ -79,7 +79,7 @@ measurable. -/
 private theorem measurable_tsum_biSup_rpow [Countable ι] [Countable κ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j)) (q : ℝ) :
     Measurable fun ω ↦ ∑' i, (⨆ j ≤ n, u i j ω) ^ q :=
-  Measurable.tsum fun i ↦ (measurable_biSup_le (hu i)).pow_const q
+  Measurable.tsum fun i ↦ ((measurable_biSup_le (hu i)).mono (ℱ.le n) le_rfl).pow_const q
 
 /-- The sum over a countable family of the `q`-th powers of the values at `n` is measurable. -/
 private theorem measurable_tsum_rpow [Countable κ] {u : κ → ι → Ω → ℝ≥0∞}
@@ -90,7 +90,7 @@ private theorem measurable_tsum_rpow [Countable κ] {u : κ → ι → Ω → �
 /-- The running supremum up to `n` of the conditional expectations of a function is measurable. -/
 private theorem measurable_biSup_condLExp [Countable ι] (W : Ω → ℝ≥0∞) :
     Measurable fun ω ↦ ⨆ j ≤ n, μ⁻[W | ℱ j] ω :=
-  measurable_biSup_le fun _ _ ↦ measurable_condLExp _ _ _
+  (measurable_biSup_le fun _ _ ↦ measurable_condLExp _ _ _).mono (ℱ.le n) le_rfl
 
 /-- **Weighted Doob inequality for families at the diagonal exponent.** For `1 < q`, the sum over
 a countable family of the `q`-th powers of the running maxima up to `n` integrates against the
@@ -112,7 +112,7 @@ theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable ι] [Countable κ]
         ∫⁻ ω, ∑' i, u i n ω ^ q ∂μ.withDensity fun ω ↦ ⨆ j ≤ n, v j ω := by
   have hq0 : 0 < q := zero_lt_one.trans hq
   have hU (i : κ) : Measurable fun ω ↦ ⨆ j ≤ n, u i j ω :=
-    measurable_biSup_le (hu i)
+    (measurable_biSup_le (hu i)).mono (ℱ.le n) le_rfl
   have hun (i : κ) : Measurable (u i n) := (hu i n le_rfl).mono (ℱ.le n) le_rfl
   rw [lintegral_tsum fun i ↦ ((hU i).pow_const q).aemeasurable,
     lintegral_tsum fun i ↦ ((hun i).pow_const q).aemeasurable, ← ENNReal.tsum_mul_left]
@@ -243,7 +243,7 @@ private theorem eLpNorm_tsum_biSup_rpow_le [Countable ι] [Countable κ]
     have h := lintegral_tsum_biSup_rpow_withDensity_le hu hsub (v := fun j ↦ μ⁻[1 | ℱ j])
       (w := 1) (fun _ _ ↦ measurable_condLExp _ _ _)
       (fun j _ s hs ↦ (setLIntegral_condLExp (ℱ.le j) μ 1 hs).ge) hq
-    rw [withDensity_one, withDensity_biSup_condLExp_one] at h
+    simp only [biSup_condLExp_one, ← Pi.one_def, withDensity_one] at h
     rw [ENNReal.ofReal_one, mul_one,
       eLpNorm_one_eq_lintegral_eNorm hF.aestronglyMeasurable,
       eLpNorm_one_eq_lintegral_eNorm hG.aestronglyMeasurable]
