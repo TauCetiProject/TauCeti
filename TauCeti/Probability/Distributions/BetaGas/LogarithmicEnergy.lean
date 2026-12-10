@@ -380,6 +380,24 @@ theorem logarithmicEnergy_eq_top_of_atom (V : ℝ → ℝ)
   dsimp only [logarithmicEnergy]
   rw [hint, EReal.coe_ennreal_top, EReal.top_add_coe]
 
+/-- Off the diagonal the energy kernel is the real function `(V x + V y) / 2 - log |x - y|`. When
+collisions are null, this function dominates the lower bound `a` almost everywhere, and the energy
+is the lower integral of their difference plus `a`. -/
+private theorem ae_nonneg_and_logarithmicEnergy_eq_lintegral_ofReal_add {V : ℝ → ℝ}
+    (μ : ProbabilityMeasure ℝ) {a : ℝ} (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z)
+    (hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2) :
+    (0 ≤ᵐ[(μ.prod μ).toMeasure]
+        fun z : ℝ × ℝ ↦ (V z.1 + V z.2) / 2 - Real.log |z.1 - z.2| - a) ∧
+      logarithmicEnergy V μ =
+        ((∫⁻ z, ENNReal.ofReal ((V z.1 + V z.2) / 2 - Real.log |z.1 - z.2| - a)
+          ∂(μ.prod μ).toMeasure : ℝ≥0∞) : EReal) + (a : EReal) := by
+  have heq : ∀ᵐ z ∂(μ.prod μ).toMeasure, logarithmicEnergyKernel V z =
+      (((V z.1 + V z.2) / 2 - Real.log |z.1 - z.2| : ℝ) : EReal) :=
+    hne.mono fun ⟨x, y⟩ h ↦ logarithmicEnergyKernel_of_ne V h
+  refine ⟨heq.mono fun z hz ↦ sub_nonneg.mpr (EReal.coe_le_coe_iff.mp (hz ▸ ha z)), ?_⟩
+  rw [logarithmicEnergy_eq_lintegral_sub_add μ ha, lintegral_congr_ae (heq.mono fun z hz ↦ by
+    rw [hz, ← EReal.coe_sub, EReal.real_coe_toENNReal])]
+
 /-- When the potential and the pair logarithm are integrable and collisions have measure zero,
 the weighted energy agrees with the difference of the two ordinary integrals. -/
 theorem logarithmicEnergy_eq_integral_sub {V : ℝ → ℝ} (μ : ProbabilityMeasure ℝ)
@@ -392,6 +410,7 @@ theorem logarithmicEnergy_eq_integral_sub {V : ℝ → ℝ} (μ : ProbabilityMea
         ∫ z : ℝ × ℝ, Real.log |z.1 - z.2| ∂(μ.prod μ).toMeasure : ℝ) := by
   let ν := (μ.prod μ).toMeasure
   let F (z : ℝ × ℝ) := (V z.1 + V z.2) / 2 - Real.log |z.1 - z.2|
+  obtain ⟨hnonneg, hE⟩ := ae_nonneg_and_logarithmicEnergy_eq_lintegral_ofReal_add μ ha hne
   have hs₁ : MeasurePreserving Prod.fst ν μ.toMeasure := measurePreserving_fst
   have hs₂ : MeasurePreserving Prod.snd ν μ.toMeasure := measurePreserving_snd
   have hi₁ : Integrable (V ∘ Prod.fst) ν :=
@@ -402,18 +421,7 @@ theorem logarithmicEnergy_eq_integral_sub {V : ℝ → ℝ} (μ : ProbabilityMea
   have hhalf : Integrable (fun z : ℝ × ℝ ↦ (V z.1 + V z.2) / 2) ν := hsum.div_const 2
   have hF : Integrable F ν := hhalf.sub hlog
   have hdiff : Integrable (fun z ↦ F z - a) ν := hF.sub (integrable_const a)
-  have heq : ∀ᵐ z ∂ν, logarithmicEnergyKernel V z = (F z : EReal) :=
-    hne.mono fun ⟨x, y⟩ h ↦ logarithmicEnergyKernel_of_ne V h
-  have hnonneg : ∀ᵐ z ∂ν, 0 ≤ F z - a :=
-    heq.mono fun z hz ↦ sub_nonneg.mpr (EReal.coe_le_coe_iff.mp (hz ▸ ha z))
-  have hshift :
-      (∫⁻ z, (logarithmicEnergyKernel V z - (a : EReal)).toENNReal ∂ν) =
-        ENNReal.ofReal (∫ z, (F z - a) ∂ν) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hdiff hnonneg]
-    apply lintegral_congr_ae
-    filter_upwards [heq] with z hz
-    rw [hz, ← EReal.coe_sub, EReal.real_coe_toENNReal]
-  rw [logarithmicEnergy_eq_lintegral_sub_add μ ha, hshift, ← EReal.real_coe_toENNReal,
+  rw [hE, ← ofReal_integral_eq_lintegral_ofReal hdiff hnonneg, ← EReal.real_coe_toENNReal,
     EReal.coe_toENNReal (EReal.coe_nonneg.mpr (integral_nonneg_of_ae hnonneg)),
     ← EReal.coe_add, integral_sub hF (integrable_const a)]
   simp only [integral_const, probReal_univ, one_smul, sub_add_cancel, F]
@@ -424,6 +432,59 @@ theorem logarithmicEnergy_eq_integral_sub {V : ℝ → ℝ} (μ : ProbabilityMea
     probReal_univ, one_smul]
   congr 1
   ring
+
+/-- A probability measure of finite weighted energy has no atoms. -/
+theorem nullSingletonClass_of_logarithmicEnergy_ne_top {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμ : logarithmicEnergy V μ ≠ ⊤) : NullSingletonClass μ.toMeasure :=
+  ⟨fun _ ↦ by_contra fun hx ↦ hμ (logarithmicEnergy_eq_top_of_atom V μ hx)⟩
+
+/-- Finite weighted energy makes the confinement term integrable, when it is bounded below. -/
+theorem integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top {V : ℝ → ℝ}
+    (hV : Measurable V) {b : ℝ} (hb : ∀ x, b ≤ logarithmicConfinement V x)
+    {μ : ProbabilityMeasure ℝ} (hμ : logarithmicEnergy V μ ≠ ⊤) :
+    Integrable (logarithmicConfinement V) μ.toMeasure := by
+  have hm : Measurable fun x ↦ ENNReal.ofReal (logarithmicConfinement V x - b) :=
+    ((measurable_logarithmicConfinement hV).sub measurable_const).ennreal_ofReal
+  have hfin : ∫⁻ x, ENNReal.ofReal (logarithmicConfinement V x - b) ∂μ.toMeasure ≠ ∞ := by
+    intro htop
+    have h := lintegral_logarithmicConfinement_le_logarithmicEnergy hV hb μ
+    rw [htop, EReal.coe_ennreal_top, EReal.top_add_coe] at h
+    exact hμ (top_le_iff.mp h)
+  refine ((integrable_toReal_of_lintegral_ne_top hm.aemeasurable hfin).add
+    (integrable_const b)).congr (Eventually.of_forall fun x ↦ ?_)
+  simp [ENNReal.toReal_ofReal (sub_nonneg.2 (hb x))]
+
+/-- Under a measure of finite weighted energy, collisions `x = y` are null for `μ ⊗ μ`. -/
+theorem ae_fst_ne_snd_of_logarithmicEnergy_ne_top {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμ : logarithmicEnergy V μ ≠ ⊤) : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
+  have := nullSingletonClass_of_logarithmicEnergy_ne_top hμ
+  rw [ProbabilityMeasure.toMeasure_prod]
+  exact (measure_eq_zero_iff_ae_notMem.mp
+    (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
+
+/-- Conversely to `TauCeti.Probability.logarithmicEnergy_eq_integral_sub`, a measure of finite
+weighted energy whose potential is integrable has an integrable pair logarithm. -/
+theorem integrable_log_abs_sub_of_logarithmicEnergy_ne_top {V : ℝ → ℝ}
+    {μ : ProbabilityMeasure ℝ} {a : ℝ} (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z)
+    (hV : Integrable V μ.toMeasure) (hμ : logarithmicEnergy V μ ≠ ⊤) :
+    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ).toMeasure := by
+  obtain ⟨hnonneg, hE⟩ := ae_nonneg_and_logarithmicEnergy_eq_lintegral_ofReal_add μ ha
+    (ae_fst_ne_snd_of_logarithmicEnergy_ne_top hμ)
+  rw [ProbabilityMeasure.toMeasure_prod] at hnonneg hE ⊢
+  have hhalf : Integrable (fun z : ℝ × ℝ ↦ (V z.1 + V z.2) / 2)
+      (μ.toMeasure.prod μ.toMeasure) :=
+    ((hV.comp_fst μ.toMeasure).add (hV.comp_snd μ.toMeasure)).div_const 2
+  -- The shifted kernel is nonnegative and has finite lower integral, so it is integrable.
+  have hshift : Integrable (fun z : ℝ × ℝ ↦ (V z.1 + V z.2) / 2 - Real.log |z.1 - z.2| - a)
+      (μ.toMeasure.prod μ.toMeasure) := by
+    refine ⟨(hhalf.aestronglyMeasurable.sub (by fun_prop : Measurable fun z : ℝ × ℝ ↦
+      Real.log |z.1 - z.2|).aestronglyMeasurable).sub aestronglyMeasurable_const, ?_⟩
+    rw [hasFiniteIntegral_iff_ofReal hnonneg, lt_top_iff_ne_top]
+    intro htop
+    rw [htop, EReal.coe_ennreal_top, EReal.top_add_coe] at hE
+    exact hμ hE
+  refine (hhalf.sub (hshift.add (integrable_const a))).congr (Eventually.of_forall fun z ↦ ?_)
+  simp
 
 /-- The energy attains a finite global minimum for a continuous confining potential.
 Normalized Lebesgue measure on the unit interval supplies a finite-energy competitor. -/
