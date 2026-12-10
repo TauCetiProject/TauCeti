@@ -12,9 +12,9 @@ import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 /-!
 # Local Stokes for wall presentations near a joint
 
-At a relative interior point of a joint, a sufficiently small complementary triangle
-computes the joint's signed facet incidences by summing the wall intersections on
-its oriented edges, provided that its vertices avoid every wall in the presentation support.
+At a relative interior point of a joint, a sufficiently small complementary triangle whose
+vertices avoid every supported wall has edges transverse to all those walls. Summing the wall
+intersections on its oriented edges computes the joint's signed facet incidences.
 The radius is uniform over the presentation. Wall coefficients may lie in an arbitrary
 module, and the formula retains repeated contributions from walls with unbounded or
 nonpointed supports as well.
@@ -37,10 +37,10 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 
 namespace OrientedCell
 
-/-- For a sufficiently small complementary triangle containing a relative interior point of
-the joint in its interior, the signed facet sum of a wall cell equals the signed sum of the
-three edge pairings when the vertices avoid the wall. -/
-theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_at_joint
+/-- For a sufficiently small complementary triangle containing a relative interior point of the
+joint in its interior, vertex avoidance makes its edges transverse to the wall cell, and the sum
+of facet indices equals the signed sum of edge indices. -/
+theorem exists_ball_isTransverse_and_sum_boundaryFacets_eq_sum_succAbove_at_joint
     (σ : OrientedCell h 1) (C : FinitePolyhedralComplex h)
     (hσ : σ.carrier ∈ C.cells) {J : Set V} (hJ : J ∈ C.joints)
     {p : V} (hp : p ∈ intrinsicInterior ℝ J) :
@@ -48,6 +48,7 @@ theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_at_joi
       IsCompl (affineSpan ℝ J).direction (vectorSpan ℝ (range s.points)) →
       convexHull ℝ (range s.points) ⊆ Metric.ball p ε →
       (∀ j, s.points j ∉ σ.carrier) →
+      (∀ m : Fin 3, σ.IsTransverse (s.points ∘ m.succAbove)) ∧
       (∑ τ ∈ σ.boundaryFacets, τ.intersectionIndex s.points) =
         ∑ m : Fin 3, (-1 : ℤ) ^ (m : ℕ) * σ.intersectionIndex (s.points ∘ m.succAbove) := by
   by_cases hpσ : p ∈ σ.carrier
@@ -57,12 +58,15 @@ theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_at_joi
     have hdJ := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp hJ).2
     rw [direction_affineSpan] at hdJ
     have hdim := σ.finrank_vectorSpan_add
-    exact σ.exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_facet
+    exact σ.exists_ball_isTransverse_and_sum_boundaryFacets_eq_sum_succAbove_of_facet
       hface (by omega) hp
   · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp σ.rational.isClosed.isOpen_compl p hpσ
     refine ⟨ε, hε, fun s _ _ hs _ => ?_⟩
-    exact σ.sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_disjoint
-      (Set.disjoint_left.mpr fun y hy hyσ => hball (hs hy) hyσ)
+    have hd : Disjoint (convexHull ℝ (range s.points)) σ.carrier :=
+      Set.disjoint_left.mpr fun y hy hyσ => hball (hs hy) hyσ
+    exact ⟨fun _ => σ.isTransverse_of_disjoint
+      (hd.mono_left (convexHull_mono (range_comp_subset_range _ _))),
+      σ.sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_disjoint hd⟩
 
 end OrientedCell
 
@@ -70,10 +74,10 @@ namespace PolyhedralCochain
 
 variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
 
-/-- Local Stokes for a finite wall presentation near a joint. The signed boundary pairing
-on the triangle equals the sum of pairings on the three oriented boundary edges when the
-triangle's vertices avoid every wall in the presentation support. -/
-theorem exists_ball_intersectionPairing_coboundaryPresentation_eq_sum_succAbove
+/-- For a sufficiently small complementary triangle at a joint whose vertices avoid every
+supported wall, all three edges are transverse to every supported wall. The boundary pairing
+on the triangle equals the signed sum of pairings on the edges. -/
+theorem exists_ball_isTransverse_and_intersectionPairing_coboundaryPresentation_eq_sum_succAbove
     (C : FinitePolyhedralComplex h) (f : OrientedCell h 1 →₀ E)
     (hf : ∀ σ ∈ f.support, σ.carrier ∈ C.cells)
     {J : Set V} (hJ : J ∈ C.joints) {p : V} (hp : p ∈ intrinsicInterior ℝ J) :
@@ -81,12 +85,13 @@ theorem exists_ball_intersectionPairing_coboundaryPresentation_eq_sum_succAbove
       IsCompl (affineSpan ℝ J).direction (vectorSpan ℝ (range s.points)) →
       convexHull ℝ (range s.points) ⊆ Metric.ball p ε →
       (∀ σ ∈ f.support, ∀ j, s.points j ∉ σ.carrier) →
+      (∀ σ ∈ f.support, ∀ m : Fin 3, σ.IsTransverse (s.points ∘ m.succAbove)) ∧
       OrientedCell.intersectionPairing (R := R) s.points (coboundaryPresentation (R := R) f) =
         ∑ m : Fin 3, (-1 : ℤ) ^ (m : ℕ) •
           OrientedCell.intersectionPairing (R := R) (s.points ∘ m.succAbove) f := by
   classical
   choose r hr hlocal using fun σ : f.support =>
-    σ.val.exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_at_joint
+    σ.val.exists_ball_isTransverse_and_sum_boundaryFacets_eq_sum_succAbove_at_joint
       C (hf σ σ.property) hJ hp
   have hnear : ∀ᶠ y in 𝓝 p, ∀ σ : f.support, y ∈ Metric.ball p (r σ) :=
     eventually_all.mpr fun σ => Metric.ball_mem_nhds p (hr σ)
@@ -94,18 +99,19 @@ theorem exists_ball_intersectionPairing_coboundaryPresentation_eq_sum_succAbove
   refine ⟨ε, hε, fun s hps hT hs hv => ?_⟩
   have hstokes (σ : OrientedCell h 1) (hσ : σ ∈ f.support) :=
     hlocal ⟨σ, hσ⟩ s hps hT (fun y hy => hball (hs hy) ⟨σ, hσ⟩) (hv σ hσ)
+  refine ⟨fun σ hσ => (hstokes σ hσ).1, ?_⟩
   rw [intersectionPairing_coboundaryPresentation]
   simp only [OrientedCell.intersectionPairing_apply, Finsupp.sum, Finset.smul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun σ hσ => ?_
-  rw [← Finset.sum_smul, hstokes σ hσ, Finset.sum_smul]
+  rw [← Finset.sum_smul, (hstokes σ hσ).2, Finset.sum_smul]
   simp only [mul_smul]
 
 /-- A sufficiently small complementary triangle containing `p` in its interior computes
 the joint incidence of a finite wall presentation by the signed edge sum when its vertices
-avoid every wall in the presentation support. The triangle is transverse to the entire
-boundary presentation. -/
-theorem exists_ball_isTransverse_coboundaryPresentation_and_sum_incident_eq_sum_succAbove
+avoid every wall in the presentation support. The edges are transverse to every supported wall,
+and the triangle is transverse to the entire boundary presentation. -/
+theorem exists_ball_isTransverse_and_sum_incident_eq_sum_succAbove
     (C : FinitePolyhedralComplex h) (f : OrientedCell h 1 →₀ E)
     (hf : ∀ σ ∈ f.support, σ.carrier ∈ C.cells)
     {J : Set V} (hJ : J ∈ C.joints) {p : V} (hp : p ∈ intrinsicInterior ℝ J) :
@@ -114,13 +120,15 @@ theorem exists_ball_isTransverse_coboundaryPresentation_and_sum_incident_eq_sum_
       convexHull ℝ (range s.points) ⊆ Metric.ball p ε →
       (∀ σ ∈ f.support, ∀ j, s.points j ∉ σ.carrier) →
       (∀ τ ∈ (coboundaryPresentation (R := R) f).support, τ.IsTransverse s.points) ∧
+      (∀ σ ∈ f.support, ∀ m : Fin 3, σ.IsTransverse (s.points ∘ m.succAbove)) ∧
       (∑ σ ∈ f.support, ∑ τ ∈ σ.boundaryFacets with τ.carrier = J,
         (τ.orientation.evalSign (fun j : Fin 2 => s.points j.succ - s.points 0) : ℤ) • f σ) =
         ∑ m : Fin 3, (-1 : ℤ) ^ (m : ℕ) •
           OrientedCell.intersectionPairing (R := R) (s.points ∘ m.succAbove) f := by
   classical
   obtain ⟨ε, hε, hstokes⟩ :=
-    exists_ball_intersectionPairing_coboundaryPresentation_eq_sum_succAbove (R := R) C f hf hJ hp
+    exists_ball_isTransverse_and_intersectionPairing_coboundaryPresentation_eq_sum_succAbove
+      (R := R) C f hf hJ hp
   obtain ⟨r, hr, _, hfront, hother, _⟩ := C.exists_ball_inter_support_codimensionGE_eq hJ hp
   refine ⟨min ε r, lt_min hε hr, fun s hps hT hs hv => ?_⟩
   have hsr := hs.trans (Metric.ball_subset_ball (min_le_right ε r))
@@ -130,7 +138,9 @@ theorem exists_ball_isTransverse_coboundaryPresentation_and_sum_incident_eq_sum_
   have hphull : p ∈ convexHull ℝ (range s.points) := by
     rw [s.convexHull_eq_closedInterior]
     exact s.interior_subset_closedInterior hps
-  refine ⟨fun τ hτ => ?_, ?_⟩
+  obtain ⟨hedges, hpair⟩ :=
+    hstokes s hps hT (hs.trans (Metric.ball_subset_ball (min_le_left ε r))) hv
+  refine ⟨fun τ hτ => ?_, hedges, ?_⟩
   · obtain ⟨σ, hσ, hτ'⟩ := exists_mem_boundaryFacets_of_mem_support_coboundaryPresentation f hτ
     rcases eq_or_ne τ.carrier J with he | hn
     · refine τ.isTransverse_of_isCompl (he ▸ hT) (he ▸ hfront.mono_left hsr) fun j => ?_
@@ -151,7 +161,7 @@ theorem exists_ball_isTransverse_coboundaryPresentation_and_sum_incident_eq_sum_
         (ho _ (σ.mem_cellsOfCodimension_of_mem_boundaryFacets C (hf σ hσ) hτ') hn)
   · rw [← intersectionPairing_coboundaryPresentation_eq_sum_incident (R := R) C f hf
       ⟨p, hphull, intrinsicInterior_subset hp⟩ ho]
-    exact hstokes s hps hT (hs.trans (Metric.ball_subset_ball (min_le_left ε r))) hv
+    exact hpair
 
 end PolyhedralCochain
 

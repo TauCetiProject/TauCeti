@@ -14,8 +14,8 @@ import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 # Stokes in a transverse triangle at a facet
 
 Near a relative interior point of a facet, the wall cuts a complementary triangle along
-an inward ray. If the vertices avoid the wall, the ray leaves through a unique edge.
-The oriented facet index then equals that edge's signed index.
+an inward ray. If the vertices avoid the wall, all three edges are transverse to the wall,
+and the ray leaves through a unique edge. The oriented facet index equals that edge's signed index.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralCochain/Stokes/Facet.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -53,9 +53,10 @@ private theorem exists_ray_exit_meets_wall (σ : OrientedCell h 1) {F : Set V}
     (haway : ∀ t : ℝ, 0 < t → AffineMap.lineMap p q t ∉ F)
     (hlocal : ∀ x ∈ convexHull ℝ (range s.points),
       x ∈ σ.carrier ↔ ∃ t : ℝ, 0 ≤ t ∧ AffineMap.lineMap p q t = x)
-    (hv : ∀ j, s.points j ∉ σ.carrier) :
+    (hv : ∀ j, s.points j ∉ σ.carrier) (hF : F ⊆ σ.carrier) :
     ∃ j : Fin 3, ∃ x ∈ convexHull ℝ (range (s.points ∘ j.succAbove)),
       x ∈ σ.carrier ∧ x ∉ F ∧
+        Disjoint (convexHull ℝ (range (s.points ∘ j.succAbove))) F ∧
         ∀ m ≠ j, Disjoint (convexHull ℝ (range (s.points ∘ m.succAbove))) σ.carrier := by
   have hver (t : ℝ) (ht : 0 < t) (j : Fin 3) : AffineMap.lineMap p q t ≠ s.points j := by
     intro he
@@ -66,16 +67,52 @@ private theorem exists_ray_exit_meets_wall (σ : OrientedCell h 1) {F : Set V}
   have hjface : AffineMap.lineMap p q T ∈ convexHull ℝ (range (s.points ∘ j.succAbove)) := by
     rw [s.convexHull_range_comp_succAbove]
     exact (s.faceOpposite j).interior_subset_closedInterior hj
-  refine ⟨j, _, hjface, (hlocal _ (hsub j hjface)).mpr ⟨T, hT.le, rfl⟩, haway T hT, ?_⟩
-  intro m hm
-  refine Set.disjoint_left.mpr fun x hx hxσ => ?_
-  obtain ⟨t, ht, rfl⟩ := (hlocal x (hsub m hx)).mp hxσ
-  exact hm (((hexit t ht m).mp (s.convexHull_range_comp_succAbove m ▸ hx)).2)
+  have huniq (m : Fin 3) {x : V} (hx : x ∈ convexHull ℝ (range (s.points ∘ m.succAbove)))
+      (hxσ : x ∈ σ.carrier) : x = AffineMap.lineMap p q T ∧ m = j := by
+    obtain ⟨t, ht, rfl⟩ := (hlocal x (hsub m hx)).mp hxσ
+    obtain ⟨rfl, rfl⟩ := (hexit t ht m).mp (s.convexHull_range_comp_succAbove m ▸ hx)
+    exact ⟨rfl, rfl⟩
+  refine ⟨j, _, hjface, (hlocal _ (hsub j hjface)).mpr ⟨T, hT.le, rfl⟩, haway T hT, ?_, ?_⟩
+  · refine Set.disjoint_left.mpr fun x hx hxF => ?_
+    exact haway T hT ((huniq j hx (hF hxF)).1 ▸ hxF)
+  · exact fun m hm => Set.disjoint_left.mpr fun _ hx hxσ => hm (huniq m hx hxσ).2
 
-/-- A sufficiently small complementary triangle containing a relative interior point of a wall
-facet in its interior satisfies Stokes when its vertices avoid the wall. The same vertex order
-gives the orientation on both sides. -/
-theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_facet
+private theorem isTransverse_of_halfspace (σ : OrientedCell h 1) (g : V →ᵃ[ℝ] ℝ)
+    {v : Fin 2 → V} (hv : ∀ j, v j ∉ σ.carrier)
+    (hfront : Disjoint (convexHull ℝ (range v)) (intrinsicFrontier ℝ σ.carrier))
+    (hlocal : ∀ x ∈ convexHull ℝ (range v),
+      x ∈ σ.carrier ↔ x ∈ affineSpan ℝ σ.carrier ∧ g x ≤ 0) : σ.IsTransverse v := by
+  let a := v 0
+  let b := v 1
+  have hv' : ![a, b] = v := by ext j; fin_cases j <;> rfl
+  have hseg : convexHull ℝ (range v) = segment ℝ a b := by
+    rw [← hv', Matrix.range_cons_cons_empty, convexHull_pair]
+  rw [hseg] at hfront hlocal
+  rw [← hv']
+  refine (σ.isTransverse_pair_iff a b).mpr
+    ⟨(σ.isWeaklyTransverse_pair_iff a b).mpr ⟨hfront, ?_⟩, hv 0, hv 1⟩
+  rintro ⟨x, hx, hxσ⟩ hdir
+  obtain ⟨hxA, hxg⟩ := (hlocal x hx).mp hxσ
+  obtain ⟨t, ht, rfl⟩ := (segment_eq_image_lineMap ℝ a b ▸ hx)
+  -- A segment parallel to the wall and meeting it lies in its affine span.
+  have haA : a ∈ affineSpan ℝ σ.carrier := by
+    have ha' := (affineSpan ℝ σ.carrier).vadd_mem_of_mem_direction
+      (Submodule.smul_mem _ (-t) hdir) hxA
+    simpa only [AffineMap.lineMap_apply_module', vadd_eq_add, add_assoc, neg_smul,
+      neg_add_cancel_left] using ha'
+  have hbA : b ∈ affineSpan ℝ σ.carrier := by
+    simpa only [vadd_eq_add, sub_add_cancel] using
+      (affineSpan ℝ σ.carrier).vadd_mem_of_mem_direction hdir haA
+  have hag := lt_of_not_ge fun hg => hv 0 ((hlocal a (left_mem_segment ℝ a b)).mpr ⟨haA, hg⟩)
+  have hbg := lt_of_not_ge fun hg => hv 1 ((hlocal b (right_mem_segment ℝ a b)).mpr ⟨hbA, hg⟩)
+  rw [g.apply_lineMap] at hxg
+  exact (not_le_of_gt (lt_of_lt_of_le (lt_min hag hbg)
+    (segment_subset_uIcc _ _ (lineMap_mem_segment ℝ _ _ ht)).1)) hxg
+
+/-- For a sufficiently small complementary triangle containing a relative interior point of a
+wall facet in its interior, vertex avoidance makes its edges transverse to the wall, and the
+sum of facet indices equals the signed sum of edge indices in the given vertex order. -/
+theorem exists_ball_isTransverse_and_sum_boundaryFacets_eq_sum_succAbove_of_facet
     (σ : OrientedCell h 1) {F : Set V} (hF : IsExposed ℝ σ.carrier F)
     (hdim : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
     {p : V} (hp : p ∈ intrinsicInterior ℝ F) :
@@ -83,6 +120,7 @@ theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_fac
       IsCompl (affineSpan ℝ F).direction (vectorSpan ℝ (range s.points)) →
       convexHull ℝ (range s.points) ⊆ Metric.ball p ε →
       (∀ j, s.points j ∉ σ.carrier) →
+      (∀ m : Fin 3, σ.IsTransverse (s.points ∘ m.succAbove)) ∧
       (∑ τ ∈ σ.boundaryFacets, τ.intersectionIndex s.points) =
         ∑ m : Fin 3, (-1 : ℤ) ^ (m : ℕ) * σ.intersectionIndex (s.points ∘ m.succAbove) := by
   have := h.finiteDimensional
@@ -113,16 +151,28 @@ theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_fac
   have hslice (y : V) (hy : y ∈ convexHull ℝ (range s.points)) :
       y ∈ σ.carrier ↔ ∃ t : ℝ, 0 ≤ t ∧ AffineMap.lineMap p q t = y :=
     ((hball y (hs hy)).1).trans (hray y (convexHull_subset_affineSpan _ hy))
-  obtain ⟨j, x, hxj, hxσ, hxF, hdisj⟩ := σ.exists_ray_exit_meets_wall s hps hq hqne haway
-    hslice hv
-  obtain ⟨b, hb, hbpos, hp'⟩ := hps
-  have hsum : ∑ a, b a • s.points a = p := by
-    simpa only [Finset.affineCombination_eq_linear_combination _ _ _ hb] using hp'
-  rw [σ.sum_intersectionIndex_boundaryFacets_eq_single hF ⟨p, intrinsicInterior_subset hp⟩
-    hdim hother, Finset.sum_eq_single_of_mem j (Finset.mem_univ _) fun m _ hm => by
-      rw [intersectionIndex_of_disjoint (hdisj m hm), mul_zero]]
-  exact σ.intersectionIndex_boundaryFacet_eq_neg_one_pow_mul_intersectionIndex_comp_succAbove hF
-    ⟨p, intrinsicInterior_subset hp⟩ hdim (fun a => (hbpos a).1.le) hb
-    (hsum ▸ intrinsicInterior_subset hp) (hbpos j).1 hxj hxσ hxF
+  obtain ⟨j, x, hxj, hxσ, hxF, hdisjF, hdisj⟩ := σ.exists_ray_exit_meets_wall s hps hq hqne haway
+    hslice hv hF.subset
+  refine ⟨fun m => ?_, ?_⟩
+  · rcases eq_or_ne m j with rfl | hm
+    · have hsub := convexHull_mono (𝕜 := ℝ) (range_comp_subset_range m.succAbove s.points)
+      refine σ.isTransverse_of_halfspace g.toAffineMap (fun a => hv _) ?_
+        (fun y hy => (hball y (hs (hsub hy))).1)
+      · rw [σ.intrinsicFrontier_eq_biUnion_boundaryFacets]
+        refine Set.disjoint_left.mpr fun y hy hyfront => ?_
+        obtain ⟨τ, hτ, hyτ⟩ := Set.mem_iUnion₂.mp hyfront
+        by_cases he : τ.carrier = F
+        · exact Set.disjoint_left.mp hdisjF hy (he ▸ hyτ)
+        · exact Set.disjoint_left.mp (hother τ hτ he) (hsub hy) hyτ
+    · exact σ.isTransverse_of_disjoint (hdisj m hm)
+  · obtain ⟨b, hb, hbpos, hp'⟩ := hps
+    have hsum : ∑ a, b a • s.points a = p := by
+      simpa only [Finset.affineCombination_eq_linear_combination _ _ _ hb] using hp'
+    rw [σ.sum_intersectionIndex_boundaryFacets_eq_single hF ⟨p, intrinsicInterior_subset hp⟩
+      hdim hother, Finset.sum_eq_single_of_mem j (Finset.mem_univ _) fun m _ hm => by
+        rw [intersectionIndex_of_disjoint (hdisj m hm), mul_zero]]
+    exact σ.intersectionIndex_boundaryFacet_eq_neg_one_pow_mul_intersectionIndex_comp_succAbove hF
+      ⟨p, intrinsicInterior_subset hp⟩ hdim (fun a => (hbpos a).1.le) hb
+      (hsum ▸ intrinsicInterior_subset hp) (hbpos j).1 hxj hxσ hxF
 
 end TauCeti.OrientedCell
