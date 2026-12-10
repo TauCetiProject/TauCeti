@@ -447,6 +447,43 @@ theorem isDomainBetween_handleSlide_iff {E : Region ⊕ {q // H.alpha q = H.alph
     rw [hEeq]
     exact (isDomainBetween_handleSlide_handleSlideDomain_iff h).mpr hE
 
+/-- The `α`- and `β`-parts of the boundary of a transported domain are cycles in the new diagram
+exactly when those of the original domain are cycles in the old one. -/
+theorem arcBoundary_handleSlide_handleSlideDomain_eq_zero_iff {Q : Region → ℤ} :
+    ((H.handleSlide h).alphaArcBoundary
+          ((H.handleSlide h).alphaBoundary (H.handleSlideDomain a c Q)) = 0 ∧
+        (H.handleSlide h).betaArcBoundary
+          ((H.handleSlide h).betaBoundary (H.handleSlideDomain a c Q)) = 0) ↔
+      H.alphaArcBoundary (H.alphaBoundary Q) = 0 ∧ H.betaArcBoundary (H.betaBoundary Q) = 0 := by
+  rw [alphaBoundary_handleSlide_handleSlideDomain h, betaBoundary_handleSlide_handleSlideDomain h,
+    alphaArcBoundary_handleSlide_sumElim h, betaArcBoundary_handleSlide_sumElim h]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨funext fun q => by simpa using congrFun h₁ (Sum.inl q),
+      funext fun q => by simpa using congrFun h₂ (Sum.inl q)⟩
+  · rintro ⟨h₁, h₂⟩
+    exact ⟨by simp [h₁], by simp [h₂]⟩
+
+/-- The `α`- and `β`-parts of the boundary of a domain of the new diagram are cycles exactly when
+the domain is the transport of its restriction to the old regions and the parts of that restriction
+are cycles in the old diagram. -/
+theorem arcBoundary_handleSlide_eq_zero_iff {Q : Region ⊕ {q // H.alpha q = H.alpha c} → ℤ} :
+    ((H.handleSlide h).alphaArcBoundary ((H.handleSlide h).alphaBoundary Q) = 0 ∧
+        (H.handleSlide h).betaArcBoundary ((H.handleSlide h).betaBoundary Q) = 0) ↔
+      Q = H.handleSlideDomain a c (Q ∘ Sum.inl) ∧
+        H.alphaArcBoundary (H.alphaBoundary (Q ∘ Sum.inl)) = 0 ∧
+          H.betaArcBoundary (H.betaBoundary (Q ∘ Sum.inl)) = 0 := by
+  constructor
+  · intro hQ
+    have hQeq := eq_handleSlideDomain_of_alphaArcBoundary h fun q => by
+      rw [hQ.1]
+      rfl
+    rw [hQeq] at hQ
+    exact ⟨hQeq, (arcBoundary_handleSlide_handleSlideDomain_eq_zero_iff h).mp hQ⟩
+  · rintro ⟨hQeq, hQ⟩
+    rw [hQeq]
+    exact (arcBoundary_handleSlide_handleSlideDomain_eq_zero_iff h).mpr hQ
+
 /-- A transported domain is periodic in the new diagram exactly when it is periodic in the old
 one. -/
 theorem handleSlideDomain_mem_periodicDomains_handleSlide_iff {Q : Region → ℤ} :

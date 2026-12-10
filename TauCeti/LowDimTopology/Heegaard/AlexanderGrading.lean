@@ -150,6 +150,18 @@ chains in gradings below `k` is the hat differential of `H`, which counts only t
     Alexander grading;
   * `hatDifferential_withBasepoints_sub_hatDifferential_mem_supported`: the associated graded
     differential of the Alexander filtration is the hat differential of `H`.
+* In the namespace `TauCeti.HeegaardRegionSystem`, transport to a second diagram `H'` with the
+  same basepoints, placed in the regions `ρ (H.basepoint b)` for a map of regions `ρ`, as after an
+  isotopy or a handle slide away from the basepoints:
+  * `periodicComponentAlexanderValues_eq_of_arcBoundary_eq_zero_iff`: the periodic values agree
+    when the domains of `H'` whose boundary is a combination of whole curves are the transports of
+    those of `H`;
+  * `coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween` and
+    `coe_relativeAlexanderGrading_eq_of_forall_isDomainBetween`, with their versions for
+    vanishing periodic values: the relative gradings agree when the pullback along `ρ` of every
+    domain between the new generators is a domain between the old ones. They are applied to
+    finger moves in `TauCeti.LowDimTopology.Heegaard.FingerMove.Alexander` and to handle slides
+    in `TauCeti.LowDimTopology.Heegaard.HandleSlide.Alexander`.
 
 ## References
 
@@ -838,6 +850,125 @@ theorem hatDifferential_withBasepoints_sub_hatDifferential_mem_supported
 end IsAlexanderFunction
 
 end AlexanderFiltration
+
+section Transport
+
+/-! ### Transport along a change of diagram
+
+A Heegaard move away from the basepoints, such as an isotopy or a handle slide, replaces the
+diagram `H` by a diagram `H'` with the same basepoints, whose regions are cut out of the old ones.
+Here a map of regions `ρ : Region → Region'` with `H'.basepoint = ρ ∘ H.basepoint` sends every
+old region to a new region it contains, the one containing the basepoints that the old region
+contained. A domain `D'` of `H'` then has the multiplicities at the basepoints of its pullback
+`D' ∘ ρ`, so its Alexander multiplicity vector is that of `D' ∘ ρ`. -/
+
+variable {n' : ℕ} {Point' Region' : Type*} {H' : HeegaardRegionSystem n' Point' Region' Basepoint}
+  {ρ : Region → Region'} {ws zs : K → Finset Basepoint} {w z : Basepoint} {x y : H.Generator}
+  {x' y' : H'.Generator}
+
+/-- When the basepoints of `H'` lie in the regions `ρ (H.basepoint b)`, a domain of `H'` has the
+Alexander multiplicity vector of its pullback along `ρ`. -/
+theorem componentAlexanderMultiplicity_eq_comp (hρ : H'.basepoint = ρ ∘ H.basepoint)
+    (D' : Region' → ℤ) :
+    H'.componentAlexanderMultiplicity ws zs D' =
+      H.componentAlexanderMultiplicity ws zs (D' ∘ ρ) := by
+  ext q
+  simp [hρ]
+
+/-- **Transport of the periodic values.** Let the basepoints of `H'` lie in the regions
+`ρ (H.basepoint b)`, and let `τ` transport domains of `H` to domains of `H'`, with `τ E ∘ ρ = E`.
+Suppose that the domains of `H'` whose boundary is a combination of whole curves are exactly the
+transports `τ E` of such domains `E` of `H`. Then the two diagrams have the same periodic values
+of the Alexander multigrading. -/
+theorem periodicComponentAlexanderValues_eq_of_arcBoundary_eq_zero_iff
+    (hρ : H'.basepoint = ρ ∘ H.basepoint) {τ : (Region → ℤ) → Region' → ℤ}
+    (hτ : ∀ E, τ E ∘ ρ = E)
+    (h : ∀ E', H'.alphaArcBoundary (H'.alphaBoundary E') = 0 ∧
+        H'.betaArcBoundary (H'.betaBoundary E') = 0 ↔
+      E' = τ (E' ∘ ρ) ∧ H.alphaArcBoundary (H.alphaBoundary (E' ∘ ρ)) = 0 ∧
+        H.betaArcBoundary (H.betaBoundary (E' ∘ ρ)) = 0) :
+    H'.periodicComponentAlexanderValues ws zs = H.periodicComponentAlexanderValues ws zs := by
+  ext v
+  simp only [mem_periodicComponentAlexanderValues_iff]
+  constructor
+  · rintro ⟨E', hα, hβ, rfl⟩
+    obtain ⟨-, hα', hβ'⟩ := (h E').mp ⟨hα, hβ⟩
+    exact ⟨E' ∘ ρ, hα', hβ', (componentAlexanderMultiplicity_eq_comp hρ E').symm⟩
+  · rintro ⟨E, hα, hβ, rfl⟩
+    obtain ⟨hα', hβ'⟩ := (h (τ E)).mpr ⟨by rw [hτ], by rwa [hτ], by rwa [hτ]⟩
+    exact ⟨τ E, hα', hβ', by rw [componentAlexanderMultiplicity_eq_comp hρ, hτ]⟩
+
+/-- When some domain joins `x` to `y`, the relative Alexander multigrading is the Alexander
+multiplicity vector of some domain from `x` to `y`. -/
+theorem exists_isDomainBetween_relativeComponentAlexanderGrading_eq
+    (h : ∃ D, H.IsDomainBetween x y D) :
+    ∃ D, H.IsDomainBetween x y D ∧
+      H.relativeComponentAlexanderGrading ws zs x y = H.componentAlexanderMultiplicity ws zs D :=
+  ⟨h.choose, h.choose_spec, by rw [relativeComponentAlexanderGrading, dite_eq_left h]⟩
+
+/-- **Transport of the relative Alexander multigrading.** Let the basepoints of `H'` lie in the
+regions `ρ (H.basepoint b)`, and let `x'` and `y'` be generators of `H'`, joined by a domain when
+`x` and `y` are, such that the pullback along `ρ` of every domain from `x'` to `y'` is a domain from
+`x` to `y`. Then the relative Alexander multigrading of `x'` and `y'` is that of `x` and `y`,
+modulo the periodic values of `H`. -/
+theorem coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween
+    (hρ : H'.basepoint = ρ ∘ H.basepoint)
+    (hne : (∃ D, H.IsDomainBetween x y D) → ∃ D', H'.IsDomainBetween x' y' D')
+    (hcomp : ∀ D', H'.IsDomainBetween x' y' D' → H.IsDomainBetween x y (D' ∘ ρ)) :
+    (H'.relativeComponentAlexanderGrading ws zs x' y' :
+        (K → ℤ) ⧸ H.periodicComponentAlexanderValues ws zs) =
+      H.relativeComponentAlexanderGrading ws zs x y := by
+  by_cases h : ∃ D, H.IsDomainBetween x y D
+  · obtain ⟨D', hD', hgr⟩ := exists_isDomainBetween_relativeComponentAlexanderGrading_eq
+      (ws := ws) (zs := zs) (hne h)
+    rw [hgr, componentAlexanderMultiplicity_eq_comp hρ,
+      (hcomp D' hD').coe_relativeComponentAlexanderGrading_eq]
+  · rw [relativeComponentAlexanderGrading_of_forall_not_isDomainBetween (not_exists.mp h),
+      relativeComponentAlexanderGrading_of_forall_not_isDomainBetween fun D' hD' =>
+        h ⟨_, hcomp D' hD'⟩]
+
+/-- **Transport of the relative Alexander multigrading**, when the periodic values of `H` vanish:
+under the hypotheses of
+`TauCeti.HeegaardRegionSystem.coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween`,
+the relative Alexander multigrading of `x'` and `y'` is that of `x` and `y`. -/
+theorem relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween
+    (hA : H.periodicComponentAlexanderValues ws zs = ⊥) (hρ : H'.basepoint = ρ ∘ H.basepoint)
+    (hne : (∃ D, H.IsDomainBetween x y D) → ∃ D', H'.IsDomainBetween x' y' D')
+    (hcomp : ∀ D', H'.IsDomainBetween x' y' D' → H.IsDomainBetween x y (D' ∘ ρ)) :
+    H'.relativeComponentAlexanderGrading ws zs x' y' =
+      H.relativeComponentAlexanderGrading ws zs x y := by
+  have h := QuotientAddGroup.eq_iff_sub_mem.mp
+    (coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween (ws := ws) (zs := zs) hρ
+      hne hcomp)
+  rwa [hA, AddSubgroup.mem_bot, sub_eq_zero] at h
+
+/-- **Transport of the relative Alexander grading** of a knot: under the hypotheses of
+`TauCeti.HeegaardRegionSystem.coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween`,
+the relative Alexander grading of `x'` and `y'` is that of `x` and `y`, modulo the periodic
+Alexander values of `H`. -/
+theorem coe_relativeAlexanderGrading_eq_of_forall_isDomainBetween
+    (hρ : H'.basepoint = ρ ∘ H.basepoint)
+    (hne : (∃ D, H.IsDomainBetween x y D) → ∃ D', H'.IsDomainBetween x' y' D')
+    (hcomp : ∀ D', H'.IsDomainBetween x' y' D' → H.IsDomainBetween x y (D' ∘ ρ)) :
+    (H'.relativeAlexanderGrading w z x' y' : ℤ ⧸ H.periodicAlexanderValues w z) =
+      H.relativeAlexanderGrading w z x y :=
+  QuotientAddGroup.eq_iff_sub_mem.mpr <| apply_mem_periodicAlexanderValues <|
+    QuotientAddGroup.eq_iff_sub_mem.mp <|
+      coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween hρ hne hcomp
+
+/-- **Transport of the relative Alexander grading** of a knot, when the periodic Alexander values
+of `H` vanish: under the hypotheses of
+`TauCeti.HeegaardRegionSystem.coe_relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween`,
+the relative Alexander grading of `x'` and `y'` is that of `x` and `y`. -/
+theorem relativeAlexanderGrading_eq_of_forall_isDomainBetween
+    (hA : H.periodicAlexanderValues w z = ⊥) (hρ : H'.basepoint = ρ ∘ H.basepoint)
+    (hne : (∃ D, H.IsDomainBetween x y D) → ∃ D', H'.IsDomainBetween x' y' D')
+    (hcomp : ∀ D', H'.IsDomainBetween x' y' D' → H.IsDomainBetween x y (D' ∘ ρ)) :
+    H'.relativeAlexanderGrading w z x' y' = H.relativeAlexanderGrading w z x y :=
+  congrFun (relativeComponentAlexanderGrading_eq_of_forall_isDomainBetween
+    ((periodicComponentAlexanderValues_singleton_eq_bot_iff w z).mpr hA) hρ hne hcomp) ()
+
+end Transport
 
 end HeegaardRegionSystem
 
