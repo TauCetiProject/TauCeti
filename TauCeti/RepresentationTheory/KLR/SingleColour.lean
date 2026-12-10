@@ -380,6 +380,7 @@ theorem val_cornerNilHeckeEquiv_symm_d (r : Fin (n - 1)) :
 theorem cornerNilHeckeEquiv_symm_x (r : Fin n) :
     (cornerNilHeckeEquiv P n c).symm (NilHeckeAlgebra.x r) =
       (isIdempotentElem_e P n fun _ => c).compressAlgHom k (isMulCentral_e_const P n c) (y r) :=
+  -- By construction via AlgEquiv.ofAlgHom, the inverse is definitionally nilHeckeLift.
   nilHeckeLift_x _ r
 
 /-- The inverse of the corner isomorphism sends a divided difference to the compression of a
@@ -388,6 +389,7 @@ theorem cornerNilHeckeEquiv_symm_d (r : Fin (n - 1)) :
     (cornerNilHeckeEquiv P n c).symm (NilHeckeAlgebra.d r) =
       (isIdempotentElem_e P n fun _ => c).compressAlgHom k (isMulCentral_e_const P n c)
         (-psi r) :=
+  -- The same intended ofAlgHom unfolding identifies the inverse with nilHeckeLift.
   (nilHeckeLift_d _ r).trans (map_neg _ _).symm
 
 /-- Read in `Rₙ`, the inverse of the corner isomorphism is multiplicative. -/
