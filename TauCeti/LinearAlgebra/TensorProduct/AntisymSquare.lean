@@ -348,12 +348,7 @@ theorem diagModTwo_mkQ (a : A) : diagModTwo A (ModN.mkQ 2 a) = diag ℤ A a :=
 theorem diagModTwo_elementaryTwoQuotientMk {G : Type*} [CommGroup G] (g : G) :
     diagModTwo (Additive G) (elementaryTwoQuotientMk g) =
       mk ℤ _ (Additive.ofMul g) (Additive.ofMul g) := by
-  -- The class of `g` is `ModN.mkQ 2 (ofMul g)`. The definition of `elementaryTwoQuotientMk` is
-  -- not exposed outside its module, so this goes through its public form
-  -- `elementaryTwoQuotientMk_eq_mkQ` and Mathlib's definition of `ModN.mkQ`.
-  have h : elementaryTwoQuotientMk g = ModN.mkQ 2 (Additive.ofMul g) := by
-    rw [elementaryTwoQuotientMk_eq_mkQ, ModN.mkQ, AddMonoidHom.coe_ofClass, Submodule.mkQ_apply]
-  rw [h, diagModTwo_mkQ, diag_apply]
+  rw [elementaryTwoQuotientMk_eq_modNMkQ, diagModTwo_mkQ, diag_apply]
 
 /-- The coordinates of `a mod 2` in the chosen `ZMod 2`-basis of `A/2A`. -/
 private noncomputable def modTwoCoord (A : Type*) [AddCommGroup A] :
