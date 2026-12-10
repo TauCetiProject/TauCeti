@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.WeightFiltration
-import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 public import Mathlib.Algebra.Exact.Basic
 
@@ -32,32 +31,6 @@ public section
 
 open LieModule Module
 
-namespace LieSubmodule
-
-variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
-  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
-
-/-- The filtration on a Lie submodule is the intersection with the ambient filtration.
-This holds for every element, without a triple or a dimension hypothesis. -/
-theorem map_weightFiltration_incl (N : LieSubmodule K L M) (h : L) (i : ℤ) :
-    (TauCeti.weightFiltration K h N i).map N.toSubmodule.subtype =
-      N.toSubmodule ⊓ TauCeti.weightFiltration K h M i := by
-  have hinf := N.toSubmodule.inf_iSup_iInf_eigenspace
-    (f := fun _ : Unit ↦ toEnd K L M h)
-    (fun _ _ hx ↦ N.lie_mem hx)
-    (fun j : {j : ℤ // j ≤ i} ↦ fun _ : Unit ↦ (j.val : K))
-  simp only [iInf_const] at hinf
-  rw [TauCeti.weightFiltration_def, Submodule.map_iSup]
-  simp_rw [Submodule.map_iSup]
-  simp only [iSup_subtype] at hinf
-  rw [TauCeti.weightFiltration_def, hinf]
-  refine iSup_congr fun j ↦ iSup_congr fun _ ↦ ?_
-  simpa only [Submodule.range_subtype] using
-    TauCeti.map_genEigenspace_eq_of_intertwine N.toSubmodule.injective_subtype
-      (f := toEnd K L N h) (g := toEnd K L M h) (fun _ ↦ rfl) (j : K) 1
-
-end LieSubmodule
-
 namespace LieModuleHom
 
 variable {K L M M' : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
@@ -71,16 +44,8 @@ theorem map_eigenspace_toEnd_intCast_eq_of_surjective (g : M →ₗ⁅K,L⁆ M')
     (hg : Function.Surjective g) (t : TauCeti.IsSl2TripleOrZero h e f) (j : ℤ) :
     ((toEnd K L M h).eigenspace (j : K)).map (g : M →ₗ[K] M') =
       (toEnd K L M' h).eigenspace (j : K) := by
-  have hle : (fun z : ℤ ↦ ((toEnd K L M h).eigenspace (z : K)).map
-      (g : M →ₗ[K] M')) ≤ fun z : ℤ ↦ (toEnd K L M' h).eigenspace (z : K) := fun z ↦
-    End.map_genEigenspace_le (g : M →ₗ[K] M')
-      (LinearMap.ext fun m ↦ (g.map_lie h m).symm) (z : K) 1
-  have htop : (⨆ z : ℤ, ((toEnd K L M h).eigenspace (z : K)).map
-      (g : M →ₗ[K] M')) = ⊤ := by
-    rw [← Submodule.map_iSup, t.iSup_eigenspace_toEnd_intCast_eq_top,
-      Submodule.map_top, LinearMap.range_eq_top.mpr hg]
-  exact congrFun (((toEnd K L M' h).eigenspaces_iSupIndep.comp
-    Int.cast_injective).le_iff_eq_of_iSup_eq_top htop |>.mp hle) j
+  exact TauCeti.map_eigenspace_eq_of_intertwine hg (fun m ↦ g.map_lie h m)
+    Int.cast_injective t.iSup_eigenspace_toEnd_intCast_eq_top j
 
 /-- Surjective module maps carry each step of the weight filtration onto the corresponding
 step. -/
@@ -100,25 +65,24 @@ theorem map_weightFiltration_eq_range_inf (g : M →ₗ⁅K,L⁆ M')
   let q := g.codRestrict g.range (fun m ↦ ⟨m, rfl⟩)
   have hq : Function.Surjective q := by
     rintro ⟨y, x, rfl⟩
-    exact ⟨x, rfl⟩
+    exact ⟨x, Subtype.ext (LieModuleHom.codRestrict_apply g.range g _ x)⟩
   have H := congrArg (fun P : Submodule K g.range ↦ P.map g.range.toSubmodule.subtype)
     (q.map_weightFiltration_eq_of_surjective hq t i)
   rw [g.range.map_weightFiltration_incl, ← Submodule.map_comp] at H
   have hcomp : g.range.toSubmodule.subtype ∘ₗ (q : M →ₗ[K] g.range) =
-      (g : M →ₗ[K] M') := LinearMap.ext fun _ ↦ rfl
+      (g : M →ₗ[K] M') :=
+    LinearMap.ext fun m ↦ LieModuleHom.codRestrict_apply g.range g (fun m ↦ ⟨m, rfl⟩) m
   rw [hcomp] at H
-  exact H
+  simpa only [LieModuleHom.toSubmodule_range] using H
 
 /-- Surjective module maps stay surjective on every filtration step of a zero-inclusive triple. -/
 theorem surjective_weightFiltrationMap (g : M →ₗ⁅K,L⁆ M') (hg : Function.Surjective g)
     (t : TauCeti.IsSl2TripleOrZero h e f) (i : ℤ) :
     Function.Surjective (g.weightFiltrationMap h i) := by
   intro y
-  have hy : y.val ∈ (TauCeti.weightFiltration K h M i).map (g : M →ₗ[K] M') := by
-    rw [g.map_weightFiltration_eq_of_surjective hg t i]
-    exact y.property
-  obtain ⟨x, hx, hxy⟩ := hy
-  exact ⟨⟨x, hx⟩, Subtype.ext (by simpa using hxy)⟩
+  rw [← LinearMap.mem_range, g.mem_range_weightFiltrationMap_iff,
+    g.map_weightFiltration_eq_of_surjective hg t i]
+  exact y.property
 
 variable {M'' : Type*} [AddCommGroup M''] [Module K M'']
   [LieRingModule L M''] [LieModule K L M'']
@@ -133,11 +97,9 @@ theorem exact_weightFiltrationMap (u : M →ₗ⁅K,L⁆ M') (v : M' →ₗ⁅K,
   constructor
   · intro hy
     have hy0 : v y.val = 0 := by simpa using congrArg Subtype.val hy
-    have hyim : y.val ∈ (TauCeti.weightFiltration K h M i).map (u : M →ₗ[K] M') := by
-      rw [u.map_weightFiltration_eq_range_inf t i]
-      exact ⟨(huv y.val).mp hy0, y.property⟩
-    obtain ⟨x, hx, hxy⟩ := hyim
-    exact ⟨⟨x, hx⟩, Subtype.ext (by simpa using hxy)⟩
+    rw [Set.mem_range, ← LinearMap.mem_range, u.mem_range_weightFiltrationMap_iff,
+      u.map_weightFiltration_eq_range_inf t i]
+    exact ⟨(huv y.val).mp hy0, y.property⟩
   · rintro ⟨x, rfl⟩
     apply Subtype.ext
     simpa using (huv (u x.val)).mpr ⟨x.val, rfl⟩
