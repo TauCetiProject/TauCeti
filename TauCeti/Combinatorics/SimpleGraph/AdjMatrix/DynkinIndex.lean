@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Number
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Irreducible
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # The index of a Dynkin diagram
@@ -30,9 +31,10 @@ eigenvector belongs to the index (Perron–Frobenius,
 * For `Dₙ` (`h = 2n - 2`), the eigenvector is `sin ((n - j) π / h)` at the node `j` of the long
   arm and `1 / 2` at the two short leaves.
 * For `E₆`, `E₇`, `E₈` (`h = 12, 18, 30`), the entries are polynomials in `λ`, positive because
-  `λ² > 3`, and the eigenvector equation at the branch node is a polynomial equation in `λ`. It
-  follows from `2 cos (π / 6) = √3` and the multiple angle formulas: `2 cos (k x)` is a polynomial
-  in `2 cos x`, and `π / 6 = k π / h` for `k = 2, 3, 5`.
+  `λ² > 3` (as `cos (π / h) > cos (π / 6) = √3 / 2`,
+  `TauCeti.sqrt_three_div_two_lt_cos_pi_div`), and the eigenvector equation at the branch node is
+  a polynomial equation in `λ`. It follows from `2 cos (π / 6) = √3` and the multiple angle
+  formulas: `2 cos (k x)` is a polynomial in `2 cos x`, and `π / 6 = k π / h` for `k = 2, 3, 5`.
 
 ## Main results
 
@@ -55,26 +57,15 @@ open SimpleGraph Matrix Real
 
 namespace TauCeti.DynkinType
 
-/-! ### Trigonometric preliminaries -/
-
-/-- For `h > 6`, the number `λ = 2 cos (π / h)` is positive with `λ² > 3`, since
-`2 cos (π / 6) = √3`. -/
-private lemma two_mul_cos_pi_div_pos_and_three_lt_sq {h : ℝ} (hh : 6 < h) :
-    0 < 2 * cos (π / h) ∧ 3 < (2 * cos (π / h)) ^ 2 := by
-  have h0 : 0 < π / h := div_pos pi_pos (by linarith)
-  have h6 : π / h < π / 6 := div_lt_div_of_pos_left pi_pos (by norm_num) hh
-  have hlt := cos_lt_cos_of_nonneg_of_le_pi h0.le (by linarith [pi_pos]) h6
-  have hc : 0 < cos (π / 6) := cos_pos_of_mem_Ioo ⟨by linarith [pi_pos], by linarith [pi_pos]⟩
-  refine ⟨by linarith, ?_⟩
-  nlinarith [sq_cos_pi_div_six]
-
 /-! ### The exceptional types -/
 
 /-- **The index of `E₆` is `2 cos (π / 12)`.** -/
 theorem largestEigenvalue_diagramGraph_cartanMatrix_E6 :
     (diagramGraph (CartanMatrix.E 6)).largestEigenvalue = 2 * cos (π / 12) := by
-  obtain ⟨hL0, hL3⟩ := two_mul_cos_pi_div_pos_and_three_lt_sq (h := 12) (by norm_num)
+  have hc := sqrt_three_div_two_lt_cos_pi_div (x := 12) (by norm_num)
   set L := 2 * cos (π / 12) with hL
+  have hL0 : 0 < L := by linarith [sqrt_nonneg 3]
+  have hL3 : 3 < L ^ 2 := by nlinarith [sq_sqrt (zero_le_three (α := ℝ)), sqrt_nonneg 3]
   -- `2 cos (π / 6) = L² - 2` squares to `3`
   have hm : L ^ 4 - 4 * L ^ 2 + 1 = 0 := by
     have h2 : 2 * cos (π / 6) = L ^ 2 - 2 := by
@@ -93,8 +84,10 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_E6 :
 /-- **The index of `E₇` is `2 cos (π / 18)`.** -/
 theorem largestEigenvalue_diagramGraph_cartanMatrix_E7 :
     (diagramGraph (CartanMatrix.E 7)).largestEigenvalue = 2 * cos (π / 18) := by
-  obtain ⟨hL0, hL3⟩ := two_mul_cos_pi_div_pos_and_three_lt_sq (h := 18) (by norm_num)
+  have hc := sqrt_three_div_two_lt_cos_pi_div (x := 18) (by norm_num)
   set L := 2 * cos (π / 18) with hL
+  have hL0 : 0 < L := by linarith [sqrt_nonneg 3]
+  have hL3 : 3 < L ^ 2 := by nlinarith [sq_sqrt (zero_le_three (α := ℝ)), sqrt_nonneg 3]
   -- `2 cos (π / 6) = L³ - 3L` squares to `3`
   have hm : L ^ 6 - 6 * L ^ 4 + 9 * L ^ 2 - 3 = 0 := by
     have h3 : 2 * cos (π / 6) = L ^ 3 - 3 * L := by
@@ -115,8 +108,10 @@ theorem largestEigenvalue_diagramGraph_cartanMatrix_E7 :
 /-- **The index of `E₈` is `2 cos (π / 30)`.** -/
 theorem largestEigenvalue_diagramGraph_cartanMatrix_E8 :
     (diagramGraph (CartanMatrix.E 8)).largestEigenvalue = 2 * cos (π / 30) := by
-  obtain ⟨hL0, hL3⟩ := two_mul_cos_pi_div_pos_and_three_lt_sq (h := 30) (by norm_num)
+  have hc := sqrt_three_div_two_lt_cos_pi_div (x := 30) (by norm_num)
   set L := 2 * cos (π / 30) with hL
+  have hL0 : 0 < L := by linarith [sqrt_nonneg 3]
+  have hL3 : 3 < L ^ 2 := by nlinarith [sq_sqrt (zero_le_three (α := ℝ)), sqrt_nonneg 3]
   -- `2 cos (π / 6) = L⁵ - 5L³ + 5L` squares to `3`, and `(L² - 3)` is the spurious factor
   have hm : L ^ 8 - 7 * L ^ 6 + 14 * L ^ 4 - 8 * L ^ 2 + 1 = 0 := by
     -- the quintuple angle formula, through the rescaled Chebyshev polynomial `C₅`
