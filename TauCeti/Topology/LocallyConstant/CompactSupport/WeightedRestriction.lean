@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
+import Mathlib.Algebra.FiniteSupport.Basic
 
 /-!
 # Weighted restriction of compactly supported locally constant functions
@@ -13,13 +14,13 @@ public import TauCeti.Topology.LocallyConstant.CompactSupport.OpenClosed
 Suppose the translates `e i '' U` of a clopen set `U` partition a space `X`. A test function can be
 cut into finitely many pieces on these translates. Pulling the pieces back to `U` (by
 `compactlySupported.congrLeftₗ`) and summing them with weights gives another test function on `U`
-(`weightedSumRestrict`). A linear functional transforming by the inverse weights under pullback
-therefore factors through this weighted restriction (`comp_weightedSumRestrict_of_equivariant`).
+(`weightedSumRestrict`). A linear functional `Λ` with `w i • Λ (f ∘ e i) = Λ f` therefore
+factors through this weighted restriction (`comp_weightedSumRestrict_of_equivariant`).
 
 For theta integrals the pieces are the translates of the integral unimodular frames inside
 the split frames. This is the clopen decomposition in the same-section factorization
-`New.Exchange.exists_linear_factor` in `New/Determinant/Exchange/MatchingPartners.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
+`New.sameSectionPairs.exists_linear_factor` in
+`grh/src/New/Determinant/Exchange/MatchingPartners.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
 -/
 
 public noncomputable section
@@ -38,15 +39,15 @@ variable [Semiring R] [Module R M] {U : Set X} (hU : IsClopen U) (e : ι → X �
 
 include hdisj in
 /-- For `i ≠ j`, the inverse of the `j`th translation sends no point of `e i '' U` into `U`. -/
-theorem symm_apply_notMem_of_ne {i j : ι} (hij : i ≠ j) {u : X} (hu : u ∈ U) :
+private theorem symm_apply_notMem_of_ne {i j : ι} (hij : i ≠ j) {u : X} (hu : u ∈ U) :
     (e j).symm (e i u) ∉ U := fun hmem ↦
   Set.disjoint_left.mp (hdisj hij) ⟨u, hu, rfl⟩ ⟨_, hmem, (e j).apply_symm_apply _⟩
 
 include hdisj hcover in
 /-- Only finitely many slices of a test function in a partition by translates of a clopen
-set are nonzero. The finiteness is uniform over the points of the clopen set. -/
-theorem finite_support_restrict_congrLeftₗ (f : compactlySupported R X M) :
-    (support fun i ↦ restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f)).Finite := by
+set are nonzero. -/
+theorem hasFiniteSupport_restrict_congrLeftₗ (f : compactlySupported R X M) :
+    HasFiniteSupport fun i ↦ restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f) := by
   classical
   obtain ⟨s, hs⟩ := (mem_compactlySupported.mp f.property).isCompact.elim_finite_subcover
     (fun i ↦ e i '' U) (fun i ↦ (e i).isOpenMap _ hU.isOpen)
@@ -70,10 +71,10 @@ variable [T2Space X]
 include hdisj hcover in
 /-- Only finitely many slices, extended by zero and transported back to their translates, are
 nonzero. -/
-theorem finite_support_congrLeftₗ_extendByZero_restrict (f : compactlySupported R X M) :
-    (support fun i ↦ congrLeftₗ R M (e i) (extendByZero R M hU.isOpen
-      (restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f)))).Finite :=
-  (finite_support_restrict_congrLeftₗ hU e hdisj hcover f).subset fun i hi ↦
+theorem hasFiniteSupport_congrLeftₗ_extendByZero_restrict (f : compactlySupported R X M) :
+    HasFiniteSupport fun i ↦ congrLeftₗ R M (e i) (extendByZero R M hU.isOpen
+      (restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f))) :=
+  Set.Finite.subset (hasFiniteSupport_restrict_congrLeftₗ hU e hdisj hcover f) fun i hi ↦
     mem_support.mpr fun h ↦ hi (by simp [h])
 
 include hdisj hcover in
@@ -84,7 +85,7 @@ theorem finsum_congrLeftₗ_extendByZero_restrict (f : compactlySupported R X M)
       (restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f)))) = f := by
   refine compactlySupported.ext fun x ↦ ?_
   obtain ⟨i, u, hu, rfl⟩ := hcover x
-  rw [finsum_apply (finite_support_congrLeftₗ_extendByZero_restrict hU e hdisj hcover f),
+  rw [finsum_apply (hasFiniteSupport_congrLeftₗ_extendByZero_restrict hU e hdisj hcover f),
     finsum_eq_single _ i fun j hji ↦ by simp [symm_apply_notMem_of_ne e hdisj hji.symm hu]]
   simp only [congrLeftₗ_apply, Homeomorph.symm_apply_apply]
   exact (extendByZero_apply_coe hU.isOpen _ ⟨u, hu⟩).trans (by simp)
@@ -105,14 +106,14 @@ def weightedSumRestrict (w : ι → R) :
   map_add' f g := by
     simp only [map_add, smul_add]
     exact finsum_add_distrib
-      ((finite_support_restrict_congrLeftₗ hU e hdisj hcover f).subset
-        (support_smul_subset_right w _))
-      ((finite_support_restrict_congrLeftₗ hU e hdisj hcover g).subset
-        (support_smul_subset_right w _))
+      (HasFiniteSupport.smul_right w
+        (hasFiniteSupport_restrict_congrLeftₗ hU e hdisj hcover f))
+      (HasFiniteSupport.smul_right w
+        (hasFiniteSupport_restrict_congrLeftₗ hU e hdisj hcover g))
   map_smul' c f := by
     simp only [map_smul, smul_comm (w _) c, RingHom.id_apply]
-    exact (smul_finsum' _ ((finite_support_restrict_congrLeftₗ hU e hdisj hcover f).subset
-      (support_smul_subset_right w _))).symm
+    exact (smul_finsum' _ (HasFiniteSupport.smul_right w
+      (hasFiniteSupport_restrict_congrLeftₗ hU e hdisj hcover f))).symm
 
 /-- The weighted restriction is the weighted sum of the pulled-back restrictions. -/
 theorem weightedSumRestrict_eq_finsum (w : ι → R) (f : compactlySupported R X M) :
@@ -125,8 +126,9 @@ theorem weightedSumRestrict_eq_finsum (w : ι → R) (f : compactlySupported R X
 @[simp] theorem weightedSumRestrict_apply (w : ι → R) (f : compactlySupported R X M) (x : U) :
     (weightedSumRestrict hU e hdisj hcover w f : LocallyConstant U M) x =
       ∑ᶠ i, w i • f.val (e i x) := by
-  have hw : (support fun i ↦ w i • restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f)).Finite :=
-    (finite_support_restrict_congrLeftₗ hU e hdisj hcover f).subset (support_smul_subset_right w _)
+  have hw : HasFiniteSupport fun i ↦
+      w i • restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f) :=
+    .smul_right w (hasFiniteSupport_restrict_congrLeftₗ hU e hdisj hcover f)
   rw [weightedSumRestrict_eq_finsum, finsum_apply hw]
   simp
 
@@ -138,8 +140,8 @@ variable [T2Space X]
 original value on `U`, scaled by the `i`th weight. -/
 @[simp] theorem weightedSumRestrict_congrLeftₗ_extendByZero (w : ι → R) (i : ι)
     (g : compactlySupported R U M) :
-    weightedSumRestrict hU e hdisj hcover w (congrLeftₗ R M (e i) (extendByZero R M hU.isOpen g)) =
-      w i • g := by
+    weightedSumRestrict hU e hdisj hcover w
+      (congrLeftₗ R M (e i) (extendByZero R M hU.isOpen g)) = w i • g := by
   refine compactlySupported.ext fun x ↦ ?_
   simp only [weightedSumRestrict_apply, congrLeftₗ_apply, Submodule.coe_smul, smul_apply]
   rw [finsum_eq_single _ i fun j hji ↦ by simp [symm_apply_notMem_of_ne e hdisj hji x.property]]
@@ -155,16 +157,18 @@ theorem comp_weightedSumRestrict_eq_iff (w : ι → R) (L : compactlySupported R
       ∀ i g, w i • L g = Λ (congrLeftₗ R M (e i) (extendByZero R M hU.isOpen g)) := by
   refine ⟨fun h i g ↦ ?_, fun hΛ ↦ LinearMap.ext fun f ↦ ?_⟩
   · simpa using LinearMap.congr_fun h (congrLeftₗ R M (e i) (extendByZero R M hU.isOpen g))
-  have hw : (support fun i ↦ w i • restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f)).Finite :=
-    (finite_support_restrict_congrLeftₗ hU e hdisj hcover f).subset (support_smul_subset_right w _)
+  have hw : HasFiniteSupport fun i ↦
+      w i • restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f) :=
+    .smul_right w (hasFiniteSupport_restrict_congrLeftₗ hU e hdisj hcover f)
   conv_rhs => rw [← finsum_congrLeftₗ_extendByZero_restrict hU e hdisj hcover f]
-  rw [map_finsum Λ (finite_support_congrLeftₗ_extendByZero_restrict hU e hdisj hcover f),
+  rw [map_finsum Λ (hasFiniteSupport_congrLeftₗ_extendByZero_restrict hU e hdisj hcover f),
     LinearMap.comp_apply, weightedSumRestrict_eq_finsum, map_finsum L hw]
   simp only [map_smul, hΛ]
 
 /-- A linear functional satisfying `w i • Λ (f ∘ e i) = Λ f` factors through weighted
 restriction. The functional on the clopen set is `Λ` applied after extension by zero. -/
-theorem comp_weightedSumRestrict_of_equivariant (w : ι → R) (Λ : compactlySupported R X M →ₗ[R] A)
+theorem comp_weightedSumRestrict_of_equivariant (w : ι → R)
+    (Λ : compactlySupported R X M →ₗ[R] A)
     (hΛ : ∀ i f, w i • Λ (congrLeftₗ R M (e i).symm f) = Λ f) :
     (Λ.comp (extendByZero R M hU.isOpen)).comp (weightedSumRestrict hU e hdisj hcover w) = Λ := by
   refine (comp_weightedSumRestrict_eq_iff hU e hdisj hcover w _ _).mpr fun i g ↦ ?_

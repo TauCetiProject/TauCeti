@@ -328,8 +328,9 @@ theorem compactlySupported.congrLeftₗ_symm {Y : Type*} [TopologicalSpace Y] (h
   (rfl)
 
 /-- A finitely supported sum of compactly supported functions is evaluated pointwise. -/
+@[simp]
 theorem compactlySupported.finsum_apply {ι : Type*} {f : ι → compactlySupported R X M}
-    (hf : (Function.support f).Finite) (x : X) :
+    (hf : Function.HasFiniteSupport f) (x : X) :
     ((∑ᶠ i, f i : compactlySupported R X M) : LocallyConstant X M) x =
       ∑ᶠ i, (f i : LocallyConstant X M) x :=
   ((evalAddMonoidHom x).comp (compactlySupported R X M).subtype.toAddMonoidHom).map_finsum hf
