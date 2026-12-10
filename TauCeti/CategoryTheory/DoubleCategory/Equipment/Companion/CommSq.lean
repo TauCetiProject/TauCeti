@@ -250,9 +250,12 @@ private theorem comp_unit_vcomp_hcomp_cellOfCommSq {a₁ b₁ c₁ a₂ b₂ c�
         (vcomp (rightUnitorInv C₂.loose) (hcomp (cellId C₂.loose) D₂.unit)
           (Category.id_comp _) rfl)
         (Category.comp_id h) (by simp) := by
+  -- Interchange `D₁.unit` out of `hcomp`, cancel via `unit_vcomp_cellOfCommSq`, and pass
+  -- `rightUnitorInv` across `cellOfCommSq`.
   calc _ = vcomp (vcomp C₁.unit (rightUnitorInv C₁.loose) (Category.comp_id _) (Category.comp_id _))
           (hcomp (cellOfCommSq C₁ C₂ sq₁) (vcomp (unitCell k) D₂.unit (Category.comp_id k) rfl))
           (Category.id_comp h) (by rw [← Category.assoc, sq₁, Category.assoc]) := by
+          -- Slide `D₁.unit` past `cellOfCommSq D₁ D₂ sq₂` via interchange.
           rw [PseudoDoubleCategory.vcomp_assoc (vcomp C₁.unit (rightUnitorInv C₁.loose) _ _)
               (hcomp (cellId C₁.loose) D₁.unit)
               (hcomp (cellOfCommSq C₁ C₂ sq₁) (cellOfCommSq D₁ D₂ sq₂))
@@ -265,6 +268,7 @@ private theorem comp_unit_vcomp_hcomp_cellOfCommSq {a₁ b₁ c₁ a₂ b₂ c�
               D₁.unit (cellOfCommSq D₁ D₂ sq₂) (Category.id_comp h) (Category.id_comp k) sq₂,
             PseudoDoubleCategory.id_vcomp, unit_vcomp_cellOfCommSq]
     _ = _ := by
+          -- Split `unitCell k ≫ D₂.unit` and pull `rightUnitorInv` past `cellOfCommSq C₁ C₂ sq₁`.
           rw [← PseudoDoubleCategory.vcomp_id (cellOfCommSq C₁ C₂ sq₁),
             PseudoDoubleCategory.interchange (cellOfCommSq C₁ C₂ sq₁) (cellId C₂.loose)
               (unitCell k) D₂.unit (Category.comp_id h) (Category.comp_id k) rfl,
@@ -328,6 +332,8 @@ private theorem slide_unit_vcomp_step {a₁ b₁ a₂ b₂ : D}
       vcomp (leftUnitorInv (looseId a₁))
         (hcomp H.unit (vcomp C₁.unit (cellOfCommSq C₁ C₂ sq) (Category.id_comp h) sq))
         (Category.id_comp (𝟙 a₁)) (Category.id_comp (h ≫ f₂)) := by
+  -- Stage 1: absorb cast, slide `(C₁.comp K).unit` past `leftUnitorInv`, and interchange with
+  -- `H.unit`.
   rw [PseudoDoubleCategory.vcomp_cast_left,
     ← PseudoDoubleCategory.vcomp_assoc _ (leftUnitorInv (C₁.loose ⊙ K.loose)) _
       (hf₁₂ := Category.comp_id _) (hg₁₂ := Category.comp_id _),
@@ -336,16 +342,20 @@ private theorem slide_unit_vcomp_step {a₁ b₁ a₂ b₂ : D}
       (hf₂₃ := Category.comp_id _) (hg₂₃ := Category.comp_id _),
     ← PseudoDoubleCategory.interchange (cellId (looseId a₁)) H.unit _ _
       (Category.id_comp _) (Category.id_comp h) (Category.comp_id _),
-    PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.vcomp_assoc _ (hcomp (cellOfCommSq C₁ C₂ sq) K.counit)
+    PseudoDoubleCategory.id_vcomp]
+  -- Stage 2: interchange `cellId C₁.loose ⊙ K.unit` with `cellOfCommSq ⊙ K.counit` and cancel
+  -- `K.unit ≫ K.counit = unitCell k`.
+  rw [← PseudoDoubleCategory.vcomp_assoc _ (hcomp (cellOfCommSq C₁ C₂ sq) K.counit)
       (rightUnitor C₂.loose) (hf₁₂ := Category.id_comp _) (hg₁₂ := Category.comp_id _),
     PseudoDoubleCategory.vcomp_assoc (vcomp C₁.unit (rightUnitorInv C₁.loose) _ _) _ _
       (hf₁₂ := Category.id_comp _) (hg₁₂ := rfl)
       (hf₂₃ := Category.id_comp h) (hg₂₃ := Category.comp_id k),
     ← PseudoDoubleCategory.interchange (cellId C₁.loose) (cellOfCommSq C₁ C₂ sq)
       K.unit K.counit (Category.id_comp h) (Category.id_comp k) (Category.comp_id k),
-    PseudoDoubleCategory.id_vcomp, K.unit_vcomp_counit,
-    PseudoDoubleCategory.vcomp_assoc C₁.unit (rightUnitorInv C₁.loose) _
+    PseudoDoubleCategory.id_vcomp, K.unit_vcomp_counit]
+  -- Stage 3: slide `rightUnitorInv` across `cellOfCommSq`, cancel `rightUnitorInv ≫ rightUnitor`,
+  -- and absorb casts.
+  rw [PseudoDoubleCategory.vcomp_assoc C₁.unit (rightUnitorInv C₁.loose) _
       (hf₁₂ := Category.comp_id _) (hg₁₂ := Category.comp_id _)
       (hf₂₃ := Category.id_comp h) (hg₂₃ := Category.id_comp k),
     ← PseudoDoubleCategory.rightUnitorInv_naturality (cellOfCommSq C₁ C₂ sq),
@@ -371,6 +381,8 @@ theorem slide_cellOfCommSq_eq_uniqueUpToIso_hom {a₁ b₁ a₂ b₂ : D}
             (Category.comp_id h) (Category.comp_id _)))
         (Category.id_comp _) (Category.id_comp _) =
       (((C₁.comp K).cast sq).uniqueUpToIso (H.comp C₂)).hom := by
+  -- Cancel `(C₁.comp K).unit` against `K.counit` via `slide_unit_vcomp_step`, collapse
+  -- `C₁.unit ≫ cellOfCommSq`, and pull `leftUnitorInv` across `H.unit` to match `(H.comp C₂).unit`.
   refine Companion.eq_uniqueUpToIso_hom_of_unit ((C₁.comp K).cast sq) (H.comp C₂) _ ?_
   dsimp only [Companion.comp, Companion.cast]
   rw [slide_unit_vcomp_step, unit_vcomp_cellOfCommSq, ← PseudoDoubleCategory.vcomp_id H.unit,

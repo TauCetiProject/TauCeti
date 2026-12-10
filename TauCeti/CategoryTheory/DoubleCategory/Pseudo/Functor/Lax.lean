@@ -355,7 +355,7 @@ theorem comp_mapUnit (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) (a : 
 
 /-- Vertically composing `(F.comp G).mapUnit a` with `(F.comp G).mapCell α` agrees with applying
 `G.mapCell` to `vcomp (F.mapUnit a) (F.mapCell α)` and precomposing with `G.mapUnit (F.obj a)`. -/
-theorem comp_mapUnit_vcomp_mapCell (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K)
+theorem comp_mapUnit_vcomp_comp_mapCell (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K)
     {a c d : D} {n : Loose c d} {f : a ⟶ c} {g : a ⟶ d} (α : Cell (looseId a) n f g)
     {fF : F.obj a ⟶ F.obj c} {gF : F.obj a ⟶ F.obj d}
     {f' : G.obj (F.obj a) ⟶ G.obj (F.obj c)} {g' : G.obj (F.obj a) ⟶ G.obj (F.obj d)}

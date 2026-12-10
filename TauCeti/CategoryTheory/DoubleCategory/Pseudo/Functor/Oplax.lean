@@ -345,7 +345,7 @@ theorem comp_mapUnit (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K) (
 /-- Vertically composing `(F.comp G).mapCell α` with `(F.comp G).mapUnit c` agrees with
 applying `G.mapCell` to `vcomp (F.mapCell α) (F.mapUnit c)` and postcomposing with
 `G.mapUnit (F.obj c)`. -/
-theorem mapCell_vcomp_comp_mapUnit (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K)
+theorem comp_mapCell_vcomp_comp_mapUnit (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K)
     {a b c : D} {m : Loose a b} {f : a ⟶ c} {g : b ⟶ c} (α : Cell m (looseId c) f g)
     {fF : F.obj a ⟶ F.obj c} {gF : F.obj b ⟶ F.obj c}
     {f' : G.obj (F.obj a) ⟶ G.obj (F.obj c)} {g' : G.obj (F.obj b) ⟶ G.obj (F.obj c)}

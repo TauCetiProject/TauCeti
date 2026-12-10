@@ -20,12 +20,12 @@ category `C`, and characterizes when those functors are normal.
 
 ## Main declarations
 
-* `TauCeti.LaxDoubleFunctor.ofMonObj`: the lax double functor `Discrete PUnit ⥤ᴸ MonoidalDouble C`
-  induced by a monoid object `X` in `C`, normal iff `η[X]` is an isomorphism
-  (`TauCeti.LaxDoubleFunctor.isNormal_ofMonObj_iff`).
+* `TauCeti.LaxDoubleFunctor.ofMonObj`: the lax double functor
+  `LaxDoubleFunctor (Discrete PUnit) (MonoidalDouble C)` induced by a monoid object `X` in `C`,
+  normal iff `η[X]` is an isomorphism (`TauCeti.LaxDoubleFunctor.isNormal_ofMonObj_iff`).
 * `TauCeti.OplaxDoubleFunctor.ofComonObj`: the oplax double functor
-  `Discrete PUnit ⥤ᴼ MonoidalDouble C` induced by a comonoid object `X` in `C`, normal iff
-  `ε[X]` is an isomorphism (`TauCeti.OplaxDoubleFunctor.isNormal_ofComonObj_iff`).
+  `OplaxDoubleFunctor (Discrete PUnit) (MonoidalDouble C)` induced by a comonoid object `X` in
+  `C`, normal iff `ε[X]` is an isomorphism (`TauCeti.OplaxDoubleFunctor.isNormal_ofComonObj_iff`).
 
 ## References
 

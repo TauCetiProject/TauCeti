@@ -861,9 +861,9 @@ section
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
-/-- Interchange three vertically pasted layers where the outer corners are globular cells, factoring
-out left and right whiskerings. -/
-theorem hcomp_vcomp_vcomp_three {a b c a'' b'' c'' : D}
+/-- Interchange vertically pasted layers with top-left and bottom-right globular cells, factoring
+out right and left whiskerings. -/
+theorem hcomp_globular_vcomp_vcomp_globular {a b c a'' b'' c'' : D}
     {m : Loose a b} {m' : Loose b c} {p : Loose a b} {p' : Loose b'' c''}
     {n : Loose a'' b''} {n' : Loose b'' c''}
     {f f₀ : a ⟶ a''} {g : b ⟶ b''} {h h₀ : c ⟶ c''}
@@ -897,9 +897,9 @@ theorem hcomp_vcomp_vcomp_three {a b c a'' b'' c'' : D}
               (Category.comp_id f₀) (Category.comp_id g) hh, PseudoDoubleCategory.vcomp_id]
   simpa only [← Globular.whiskerLeft_def, ← Globular.whiskerRight_def] using hcalc
 
-/-- Symmetric variant of `hcomp_vcomp_vcomp_three`, factoring out left whiskering at the top and
-right whiskering at the bottom. -/
-theorem hcomp_vcomp_vcomp_three_symm {a b c a'' b'' c'' : D}
+/-- Interchange vertically pasted layers with bottom-left and top-right globular cells, factoring
+out left and right whiskerings. -/
+theorem hcomp_vcomp_globular_globular_vcomp {a b c a'' b'' c'' : D}
     {m : Loose a b} {m' : Loose b c} {p : Loose a'' b''} {p' : Loose b c}
     {n : Loose a'' b''} {n' : Loose b'' c''}
     {f f₀ : a ⟶ a''} {g : b ⟶ b''} {h h₀ : c ⟶ c''}
