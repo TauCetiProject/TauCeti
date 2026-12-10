@@ -5,18 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.OrbitCutoff.Stages
-public import TauCeti.Topology.Algebra.Group.DoubleCoset
+public import Mathlib.GroupTheory.DoubleCoset
+public import Mathlib.Topology.Algebra.OpenSubgroup
+public import TauCeti.MeasureTheory.Group.OrbitCutoff.CosetMeasure
+import TauCeti.GroupTheory.DoubleCoset.Basic
 
 /-!
 # Double coset volumes on a quotient
 
-For a closed subgroup `H` with unimodular Haar measure `ν` and a compact open subgroup `J`,
-the volume of `H g J` in `H \ G` is the Haar volume of `J` divided by the `ν`-volume of the
-stabilizer of `g J` in `H`. This is a quotient volume, not the volume of `H g J` in `G`.
-It gives a finite sum for the quotient integral of a bi-invariant function supported on
-finitely many double cosets.
+For a closed subgroup `H` with left and right invariant Haar measure `ν` and a compact open
+subgroup `J`, the volume of `H g J` in `H \ G` is the Haar volume of `J` divided by the
+`ν`-volume of the stabilizer of `g J` in `H`. This is a quotient volume, not the volume of
+`H g J` in `G`. It gives a finite sum for the quotient integral of a bi-invariant function
+supported on finitely many double cosets.
 
+## References
+
+The inverse stabilizer orders in Benedict H. Gross,
+[*Algebraic modular forms* (1999)](https://doi.org/10.1007/BF02780173), are the finite-stabilizer
+antecedent of these weights.
 The discrete integration step is motivated by `New.Grading.exists_integral_eq_sum_over_cut`
 in `grh/src/New/UpperBound/Seesaw/IntegralAsCosetSum.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1). Here the double coset
@@ -28,13 +35,83 @@ public section
 open DoubleCoset MulAction Set Topology
 open scoped ENNReal Pointwise
 
+variable {G : Type*} [Group G]
+
+namespace TauCeti
+
+/-- The transporter into `g J` at `a g k` is the right-translation preimage of the one at `g`. -/
+private theorem transporter_preimage_mul_right {H J : Subgroup G} (g : G) (a : H) (k : J) :
+    (fun h : H ↦ (h : G) * ((a : G) * g * k)) ⁻¹' (g • (J : Set G)) =
+      (· * a) ⁻¹' ((fun h : H ↦ (h : G) * g) ⁻¹' (g • (J : Set G))) := by
+  ext h
+  simp only [mem_preimage, mem_leftCoset_iff, SetLike.mem_coe, ← mul_assoc]
+  let e := invMulMulMemEquivOfEq g (y := g) (y' := (a : G) * g * k) a k rfl
+  constructor
+  · intro hh
+    have he := (e ⟨h, by simpa only [← mul_assoc] using hh⟩).property
+    rw [coe_invMulMulMemEquivOfEq_apply] at he
+    exact he
+  · intro hh
+    have he := (e.symm ⟨h * a, hh⟩).property
+    rw [coe_invMulMulMemEquivOfEq_symm_apply, mul_inv_cancel_right] at he
+    simpa only [← mul_assoc] using he
+
+/-- Off `H g J` the transporter into the left coset `g J` is empty. -/
+private theorem transporter_eq_empty {H J : Subgroup G} {g x : G} (hx : x ∉ doubleCoset g H J) :
+    (fun h : H ↦ (h : G) * x) ⁻¹' (g • (J : Set G)) = ∅ := by
+  refine eq_empty_iff_forall_notMem.mpr fun h hh ↦ hx ?_
+  have he : g⁻¹ * ((h : G) * x) ∈ J := (mem_leftCoset_iff g).mp hh
+  have hmk := (exists_inv_mul_mul_mem_iff (H := H) (K := J) (x := g) (y := x)).mp
+    ⟨h, h.property, by simpa only [mul_assoc] using he⟩
+  exact mem_doubleCoset.mpr (DoubleCoset.eq.mp hmk.symm)
+
+end TauCeti
+
 namespace MeasureTheory.Measure
 
-variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
+/-- A function invariant under `H` on the left and `J` on the right, and vanishing off the
+measurable double cosets indexed by `T`, integrates to the sum of its values at the chosen
+representatives weighted by their double-coset masses. Only cosets with a nonzero value need
+finite mass. -/
+theorem integral_eq_sum_doubleCosets {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace G] (σ : Measure G) (H J : Subgroup G)
+    (T : Finset (DoubleCoset.Quotient (H : Set G) J)) (r : DoubleCoset.Quotient (H : Set G) J → G)
+    (hr : ∀ t ∈ T, DoubleCoset.mk H J (r t) = t) {f : G → E}
+    (hleft : ∀ (h : H) x, f ((h : G) * x) = f x)
+    (hright : ∀ x (j : J), f (x * (j : G)) = f x)
+    (hsupp : ∀ x, f x ≠ 0 → DoubleCoset.mk H J x ∈ T)
+    (hMeas : ∀ t ∈ T, MeasurableSet (quotToDoubleCoset H J t))
+    (hfinite : ∀ t ∈ T, f (r t) ≠ 0 → σ (quotToDoubleCoset H J t) < ∞) :
+    ∫ x, f x ∂σ = ∑ t ∈ T, σ.real (quotToDoubleCoset H J t) • f (r t) := by
+  let D := quotToDoubleCoset H J
+  have hf (t) (ht : t ∈ T) : EqOn f (fun _ ↦ f (r t)) (D t) := by
+    intro x hx
+    have htx := (mem_quotToDoubleCoset_iff t x).mp hx
+    obtain ⟨h, hh, j, hj, rfl⟩ := DoubleCoset.eq.mp ((hr t ht).trans htx.symm)
+    rw [hright _ ⟨j, hj⟩, hleft ⟨h, hh⟩ (r t)]
+  have hint (t) (ht : t ∈ T) : IntegrableOn f (D t) σ := by
+    apply IntegrableOn.congr_fun _ (hf t ht).symm (hMeas t ht)
+    by_cases h : f (r t) = 0
+    · simp [h]
+    · exact integrableOn_const (hfinite t ht h).ne
+  calc
+    _ = ∫ x in ⋃ t ∈ T, D t, f x ∂σ := by
+      symm
+      refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_
+      by_contra hne
+      exact hx (mem_iUnion₂.mpr ⟨_, hsupp x hne, (mem_quotToDoubleCoset_iff _ _).mpr rfl⟩)
+    _ = ∑ t ∈ T, ∫ x in D t, f x ∂σ :=
+      integral_biUnion_finset T hMeas (fun _ _ _ _ h ↦ by
+        simpa only [Function.onFun, D, quotToDoubleCoset] using disjoint_out h) hint
+    _ = _ := Finset.sum_congr rfl fun t ht ↦ by
+      rw [setIntegral_congr_fun (hMeas t ht) (hf t ht), setIntegral_const]
 
-/-- The volume of `H g J` for the quotient measure of a closed subgroup `H` is the volume of
-`J` divided by the Haar volume in `H` of the stabilizer of the coset `g J`. -/
+variable [TopologicalSpace G] [IsTopologicalGroup G] [SecondCountableTopology G] [T2Space G]
+  [MeasurableSpace G] [BorelSpace G]
+
+/-- For a closed subgroup `H` with Haar measure `ν` also right invariant, and a compact open
+subgroup `J`, the volume of `H g J` for the quotient measure is the Haar volume of `J` divided by
+the `ν`-volume of the stabilizer of the coset `g J` in `H`. -/
 theorem cosetMeasure_doubleCoset (μ : Measure G) [μ.IsHaarMeasure]
     {H : Subgroup G} (hH : IsClosed (H : Set G)) (ν : Measure H)
     [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
@@ -45,13 +122,17 @@ theorem cosetMeasure_doubleCoset (μ : Measure G) [μ.IsHaarMeasure]
   let U : Set G := g • (J : Set G)
   let D := doubleCoset g H J.toSubgroup
   have hU : IsOpen U := J.isOpen.smul g
-  have hD : IsOpen D := J.isOpen.mul_left
+  have hD : IsOpen D := by
+    simp only [D, doubleCoset]
+    exact J.isOpen.mul_left
   have hV : V = (fun h : H ↦ (h : G) * g) ⁻¹' U := by
+    change V = (fun h : H ↦ (h : G) * g) ⁻¹' (g • (J.toSubgroup : Set G))
+    rw [← QuotientGroup.eq_class_eq_leftCoset J.toSubgroup g]
     ext h
-    simp only [V, U, mem_preimage, mem_leftCoset_iff, SetLike.mem_coe, mem_stabilizer_iff,
-      MulAction.Quotient.smul_coe, Subgroup.smul_def, smul_eq_mul]
-    exact eq_comm.trans QuotientGroup.eq
-  have hVpos : ν V ≠ 0 := ((J.isOpen_stabilizer_quotient_mk H g).measure_pos ν
+    simp only [V, SetLike.mem_coe, mem_stabilizer_iff, Subgroup.smul_def,
+      MulAction.Quotient.smul_coe, smul_eq_mul, mem_preimage, mem_ofPred_eq]
+  have : DiscreteTopology (G ⧸ J.toSubgroup) := QuotientGroup.discreteTopology J.isOpen
+  have hVpos : ν V ≠ 0 := ((stabilizer_isOpen H (g : G ⧸ J.toSubgroup)).measure_pos ν
     ⟨1, (stabilizer H _).one_mem⟩).ne'
   have hVfin : ν V ≠ ∞ := by
     rw [hV]
@@ -71,62 +152,49 @@ theorem cosetMeasure_doubleCoset (μ : Measure G) [μ.IsHaarMeasure]
   by_cases hx : x ∈ D
   · obtain ⟨a, ha, k, hk, rfl⟩ := mem_doubleCoset.mp hx
     rw [indicator_of_mem hx, ← measure_preimage_mul_right ν (⟨a, ha⟩ : H) V, hV]
-    congr 1
-    ext h
-    simp only [mem_preimage, U, mem_leftCoset_iff, Subgroup.coe_mul, Subgroup.subtype_apply,
-      SetLike.mem_coe]
-    simpa only [OpenSubgroup.mem_toSubgroup, mul_assoc] using
-      (J.toSubgroup.mul_mem_cancel_right hk (y := g⁻¹ * ((h : G) * a * g))).symm
-  · rw [indicator_of_notMem hx, ← measure_empty (μ := ν)]
-    congr 1
+    exact congrArg ν (TauCeti.transporter_preimage_mul_right g ⟨a, ha⟩ ⟨k, hk⟩).symm
+  · rw [indicator_of_notMem hx]
     symm
-    apply eq_empty_iff_forall_notMem.mpr
-    intro h hh
-    have he : g⁻¹ * ((h : G) * x) ∈ J.toSubgroup := (mem_leftCoset_iff g).mp hh
-    exact hx (mem_doubleCoset.mpr ⟨(h : G)⁻¹, H.inv_mem h.property, _, he, by simp [mul_assoc]⟩)
+    exact (congrArg ν (TauCeti.transporter_eq_empty (H := H) (J := J.toSubgroup) hx)).trans
+      measure_empty
 
-/-- Integrate over finitely many double cosets in `H \ G`. A function invariant by `H` on
-the left and `J` on the right contributes its value at each representative weighted by the
-quotient volume of the double coset. -/
+/-- The full quotient integral over `H \ G` of a left `H`- and right `J`-invariant function
+vanishing outside the double cosets indexed by `T` is a sum over the chosen representatives.
+For compact open `J` and right invariant Haar measure on the closed subgroup `H`, each value is
+weighted by the Haar volume of `J` divided by the Haar volume of the representative's stabilizer
+in `H`. -/
 theorem integral_cosetMeasure_eq_sum_doubleCosets {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [CompleteSpace E] (μ : Measure G) [μ.IsHaarMeasure]
     {H : Subgroup G} (hH : IsClosed (H : Set G)) (ν : Measure H)
     [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
     (J : OpenSubgroup G) (hJ : IsCompact (J : Set G))
-    (T : Finset (DoubleCoset.Quotient (H : Set G) J.toSubgroup)) {f : G → E}
+    (T : Finset (DoubleCoset.Quotient (H : Set G) J.toSubgroup))
+    (r : DoubleCoset.Quotient (H : Set G) J.toSubgroup → G)
+    (hr : ∀ t ∈ T, DoubleCoset.mk H J.toSubgroup (r t) = t) {f : G → E}
     (hleft : ∀ (h : H) x, f ((h : G) * x) = f x)
     (hright : ∀ x (j : J), f (x * (j : G)) = f x)
     (hsupp : ∀ x, f x ≠ 0 → DoubleCoset.mk H J.toSubgroup x ∈ T) :
     ∫ x, f x ∂μ.cosetMeasure ν H.subtype =
-      ∑ t ∈ T, (μ.real J / ν.real (stabilizer H (t.out : G ⧸ J.toSubgroup))) • f t.out := by
-  classical
-  let D := quotToDoubleCoset H J.toSubgroup
+      ∑ t ∈ T, (μ.real J / ν.real (stabilizer H (r t : G ⧸ J.toSubgroup))) • f (r t) := by
   let σ := μ.cosetMeasure ν H.subtype
-  have hD (t : DoubleCoset.Quotient (H : Set G) J.toSubgroup) : IsOpen (D t) :=
-    J.isOpen.mul_left
-  have hf (t : DoubleCoset.Quotient (H : Set G) J.toSubgroup) : EqOn f (fun _ ↦ f t.out) (D t) := by
-    intro x hx
-    obtain ⟨h, hh, j, hj, rfl⟩ := mem_doubleCoset.mp hx
-    rw [hright _ ⟨j, hj⟩, hleft ⟨h, hh⟩ t.out]
-  have hvol (t : DoubleCoset.Quotient (H : Set G) J.toSubgroup) :
-      σ (D t) = μ J / ν (stabilizer H (t.out : G ⧸ J.toSubgroup)) :=
-    μ.cosetMeasure_doubleCoset hH ν J hJ t.out
-  have hfinite (t : DoubleCoset.Quotient (H : Set G) J.toSubgroup) : σ (D t) < ∞ := by
-    rw [hvol t]
-    have hstab := J.isOpen_stabilizer_quotient_mk H t.out
+  have hMeas (t) : MeasurableSet (quotToDoubleCoset H J.toSubgroup t) := by
+    rw [quotToDoubleCoset, doubleCoset]
+    exact J.isOpen.mul_left.measurableSet
+  have hvol (t) (ht : t ∈ T) :
+      σ (quotToDoubleCoset H J.toSubgroup t) = μ J / ν (stabilizer H (r t : G ⧸ J.toSubgroup)) := by
+    have hmem := (mem_quotToDoubleCoset_iff t (r t)).mpr (hr t ht)
+    rw [quotToDoubleCoset] at hmem ⊢
+    rw [← doubleCoset_eq_of_mem hmem]
+    exact μ.cosetMeasure_doubleCoset hH ν J hJ (r t)
+  have hfinite (t) (ht : t ∈ T) : σ (quotToDoubleCoset H J.toSubgroup t) < ∞ := by
+    rw [hvol t ht]
+    have : DiscreteTopology (G ⧸ J.toSubgroup) := QuotientGroup.discreteTopology J.isOpen
+    have hstab := stabilizer_isOpen H (r t : G ⧸ J.toSubgroup)
     exact ENNReal.div_lt_top hJ.measure_lt_top.ne
       (hstab.measure_pos ν ⟨1, (stabilizer H _).one_mem⟩).ne'
-  calc
-    _ = ∫ x in ⋃ t ∈ T, D t, f x ∂σ := by
-      symm
-      refine setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_
-      by_contra hne
-      exact hx (mem_iUnion₂.mpr ⟨_, hsupp x hne, (mem_quotToDoubleCoset_iff _ _).mpr rfl⟩)
-    _ = ∑ t ∈ T, ∫ x in D t, f x ∂σ :=
-      integral_biUnion_finset T (fun t _ ↦ (hD t).measurableSet) (fun _ _ _ _ h ↦ disjoint_out h)
-        fun t _ ↦ (integrableOn_const (hfinite t).ne).congr_fun (hf t).symm (hD t).measurableSet
-    _ = _ := Finset.sum_congr rfl fun t _ ↦ by
-      rw [setIntegral_congr_fun (hD t).measurableSet (hf t), setIntegral_const]
-      simp only [measureReal_def, hvol t, ENNReal.toReal_div]
+  rw [σ.integral_eq_sum_doubleCosets H J.toSubgroup T r hr hleft hright hsupp
+    (fun t _ ↦ hMeas t) (fun t ht _ ↦ hfinite t ht)]
+  exact Finset.sum_congr rfl fun t ht ↦ by
+    simp only [measureReal_def, hvol t ht, ENNReal.toReal_div]
 
 end MeasureTheory.Measure
