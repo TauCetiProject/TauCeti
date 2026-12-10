@@ -9,7 +9,7 @@ public import Mathlib.Data.EReal.Operations
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 
 /-!
-# The Radon–Nikodym derivative on null sets and at atoms
+# Radon–Nikodym derivatives, atoms, and Bochner integrals
 
 On a `μ`-null set `s`, the Radon–Nikodym derivative `μ.rnDeriv ν` vanishes `ν`-almost everywhere
 (`MeasureTheory.Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero`): its integral over `s` is
@@ -24,6 +24,11 @@ exactly when one of `dμ/dξ` and `dν/dξ` vanishes `ξ`-almost everywhere
 measurable set `Z` and reals `ε`, `L`, it follows that `(ε * L)⁺ * μ Z` is the integral over `Z` of
 the positive part of `ε * L * μ.rnDeriv ν`
 (`MeasureTheory.Measure.toENNReal_mul_measure_eq_setLIntegral_ofReal_mul_rnDeriv`).
+
+Integrating a function weighted by the real Radon–Nikodym derivative against the proposal
+recovers its target integral minus its integral on the singular part. If the proposal dominates
+the target weighted by the norm of the function, the function vanishes almost everywhere on
+the singular part and the weighted integral recovers the full target integral.
 
 The Radon–Nikodym derivative `μ.rnDeriv ν` is a fixed representative of an almost-everywhere
 defined density, so in general its value at a single point carries no information. At a point

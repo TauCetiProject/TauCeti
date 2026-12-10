@@ -9,11 +9,12 @@ public import TauCeti.Probability.ImportanceSampling.Estimator
 import Mathlib.Tactic.NormNum
 
 /-!
-# Importance sampling with a proposal supported on one atom
+# Importance sampling with singular and identical proposals
 
 A point-mass proposal cannot sample the other atom of a uniform target. The estimate for the
 constant one misses half of its target integral, whereas the same sample is exact for the
-indicator of the observed atom.
+indicator of the observed atom. Taking the target itself as proposal gives the ordinary Monte
+Carlo variance `variance f q / n`.
 -/
 
 public section
