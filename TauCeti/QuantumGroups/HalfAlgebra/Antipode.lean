@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.LinearAlgebra.Basis.SMul
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Algebra.Star.Free
@@ -25,8 +26,7 @@ algebra. An adjoint identity relates the reversal to the pairing for the inverse
 
 The descended reversal `S` preserves each homogeneous word span. For homogeneous `x` and
 `y` of degrees `m` and `n` and a compatible bicharacter `ψ`, it satisfies
-`S (x * y) = ψ m n • (S y * S x)`. The convolution identities for the braided antipode remain
-to be proved.
+`S (x * y) = ψ m n • (S y * S x)`.
 
 For the braided antimultiplicative rule in a tensor algebra, see M. Graña and I. Heckenberger,
 *On a factorization of graded Hopf algebras using Lyndon words*, Remark 3.10.
@@ -67,49 +67,37 @@ theorem halfWordBraidWeight_singleton (i : I) : halfWordBraidWeight χ [i] = 1 :
   simp only [List.length_cons, List.length_nil, Nat.zero_add] at hbound
   omega
 
-private theorem halfWordBraidWeight_eq_doubleProd (w : List I) :
-    halfWordBraidWeight χ w =
-      ∏ i : Fin w.length, ∏ j : Fin w.length, if i < j then χ w[i] w[j] else 1 := by
+private theorem halfWordBraidWeight_eq_prod_prod_Ioi (w : List I) :
+    halfWordBraidWeight χ w = ∏ i : Fin w.length, ∏ j ∈ Ioi i, χ w[i] w[j] := by
   rw [halfWordBraidWeight, Finset.prod_filter, Fintype.prod_prod_type]
+  simp_rw [← Finset.prod_filter, Finset.filter_lt_eq_Ioi]
 
 /-- The weight of a concatenation includes one crossing for each pair of letters from
 different words. -/
 theorem halfWordBraidWeight_append (u v : List I) :
     halfWordBraidWeight χ (u ++ v) = halfWordBraidWeight χ u * halfWordBraidWeight χ v *
       ∏ i : Fin u.length, ∏ j : Fin v.length, χ u[i] v[j] := by
-  simp only [halfWordBraidWeight_eq_doubleProd]
-  let e : Fin (u ++ v).length ≃ Fin (u.length + v.length) := finCongr List.length_append
-  let f (i j : Fin (u.length + v.length)) : Rˣ :=
-    if i < j then χ (u ++ v)[e.symm i] (u ++ v)[e.symm j] else 1
-  have he : (∏ i : Fin (u ++ v).length, ∏ j : Fin (u ++ v).length,
-      if i < j then χ (u ++ v)[i] (u ++ v)[j] else 1) = ∏ i, ∏ j, f i j := by
-    refine Fintype.prod_equiv e _ _ fun i => Fintype.prod_equiv e _ _ fun j => ?_
-    simp [f, e]
-  -- Of the two mixed blocks, only positions from the first word followed by the second contribute.
-  rw [he, Fin.prod_univ_add]
-  simp_rw [Fin.prod_univ_add (a := u.length) (b := v.length)]
-  simp only [f, e, Fin.lt_def, Fin.val_castAdd, Fin.val_natAdd, finCongr_symm,
-    finCongr_apply, Fin.getElem_fin, Fin.val_cast, Nat.add_lt_add_iff_left]
-  simp only [List.getElem_append_left, List.getElem_append_right, Fin.isLt,
-    Nat.le_add_right, Nat.add_sub_cancel_left]
-  have hlt (i : Fin u.length) (j : Fin v.length) : i.val < u.length + j.val :=
-    i.isLt.trans_le (Nat.le_add_right _ _)
-  simp only [hlt, ite_true, not_lt_of_gt (hlt _ _), ite_false, prod_const_one, one_mul,
-    prod_mul_distrib]
-  ac_rfl
+  have h : (u ++ v).length = u.length + v.length := List.length_append
+  have happend (i : Fin (u.length + v.length)) :
+      (u ++ v)[i.cast h.symm] = Fin.append (fun j => u[j]) (fun j => v[j]) i := by
+    induction i using Fin.addCases <;> simp [List.getElem_append_left, List.getElem_append_right]
+  simp only [halfWordBraidWeight_eq_prod_prod_Ioi]
+  rw [← (finCongr h).symm.prod_comp]
+  simp only [finCongr_symm, finCongr_apply, Fin.prod_Ioi_cast]
+  simp_rw [happend]
+  exact prod_prod_Ioi_append χ _ _
 
 /-- Reversing a word preserves its braiding weight when the braiding is symmetric. -/
 theorem halfWordBraidWeight_reverse (hχ : ∀ i j, χ i j = χ j i) (w : List I) :
     halfWordBraidWeight χ w.reverse = halfWordBraidWeight χ w := by
-  let e := (finCongr (List.length_reverse (as := w))).trans Fin.revPerm
-  -- Reverse both indices and swap them to preserve the strict order of the pair.
-  let ep := (Equiv.prodCongr e e).trans (Equiv.prodComm _ _)
-  unfold halfWordBraidWeight
-  refine Finset.prod_equiv ep (fun p => ?_) (fun p _ => ?_)
-  · simp [ep, e, finCongr_apply, Fin.cast_lt_cast]
-  · simp only [ep, e, Equiv.trans_apply, Equiv.prodCongr_apply, Equiv.prodComm_apply,
-      Fin.getElem_fin, List.getElem_reverse, Nat.sub_sub, Nat.add_comm 1]
-    exact hχ _ _
+  have h : w.reverse.length = w.length := List.length_reverse
+  have hreverse (i : Fin w.length) : w.reverse[i.cast h.symm] = w[Fin.revPerm i] := by
+    simp [Fin.revPerm, List.getElem_reverse, Nat.sub_sub, Nat.add_comm 1]
+  simp only [halfWordBraidWeight_eq_prod_prod_Ioi]
+  rw [← (finCongr h).symm.prod_comp]
+  simp only [finCongr_symm, finCongr_apply, Fin.prod_Ioi_cast]
+  simp_rw [hreverse]
+  exact prod_prod_Ioi_comp_perm (fun i j => χ w[i] w[j]) Fin.revPerm (fun _ _ => hχ _ _)
 
 private theorem freeHalfScale_signs_word (w : List I) :
     freeHalfScale signs (word(w)) = (-1 : R) ^ w.length • word(w) := by
