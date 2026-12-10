@@ -6,24 +6,26 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Scaling
+public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Distance
 
 /-!
 # Parabolic rescaling of a metric family
 
 A positive factor `Q` multiplies the metric by `Q` and replaces the time parameter
-`s` by `t₀ + s / Q`. The rescaled pairing is multiplied by `Q`. The Ricci tensor
-is unchanged, and scalar and sectional curvatures are divided by `Q`.
+`s` by `t₀ + s / Q`. The rescaled pairing is multiplied by `Q`, and terminal
+distances by its square root. The Ricci tensor is unchanged, and scalar and
+sectional curvatures are divided by `Q`.
 
 ## References
 
 * J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Chapters 6–7.
-* The Ricci-flow formalizations in `frenzymath/lean-eval-submissions` and
-  `frenzymath/PoincareConjecture`.
+* [frenzymath/lean-eval-submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [frenzymath/PoincareConjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public noncomputable section
 
-open Bundle
+open Bundle Manifold TauCeti.WithMetric
 open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold
@@ -52,7 +54,19 @@ theorem parabolicRescale_def (t₀ : ℝ) {Q : ℝ} (hQ : 0 < Q) (s : ℝ) :
     (parabolicRescale g t₀ hQ s).inner x v w = Q * (g (t₀ + s / Q)).inner x v w := by
   rw [parabolicRescale_def, ContMDiffRiemannianMetric.rescale_inner]
 
-variable [FiniteDimensional ℝ E] [T2Space M]
+variable [FiniteDimensional ℝ E]
+
+/-- At time zero, parabolic rescaling multiplies intrinsic distances at the original
+terminal time by the square root of the rescaling factor. -/
+theorem riemannianEDist_parabolicRescale_zero (t₀ : ℝ) {Q : ℝ} (hQ : 0 < Q) (x y : M) :
+    riemannianEDist I (toWithMetric (parabolicRescale g t₀ hQ 0) x)
+        (toWithMetric (parabolicRescale g t₀ hQ 0) y) =
+      ENNReal.ofReal (Real.sqrt Q) *
+        riemannianEDist I (toWithMetric (g t₀) x) (toWithMetric (g t₀) y) := by
+  rw [parabolicRescale_def, zero_div, add_zero, ← (g t₀).rescale_const_sqrt_sq hQ,
+    (g t₀).riemannianEDist_rescale_const_sq (Real.sqrt_pos.mpr hQ)]
+
+variable [T2Space M]
 
 /-- The Ricci tensor of the rescaled slice equals the Ricci tensor at the corresponding
 original time. -/

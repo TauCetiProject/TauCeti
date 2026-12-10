@@ -36,6 +36,8 @@ The definitions carry none of these hypotheses.
   ramified.
 * `TauCeti.Algebra.isUnramifiedAlong_iff_isUnramifiedAt`: for `S` essentially of finite type, `S`
   is unramified along `a` iff it is unramified over `R` at every such prime `Q`.
+* `TauCeti.Algebra.IsUnramifiedAlong.of_formallyUnramified`: a formally unramified algebra
+  essentially of finite type is unramified along every `a`.
 
 ## References
 
@@ -140,5 +142,10 @@ theorem isUnramifiedAlong_iff_isUnramifiedAt [Algebra.EssFiniteType R S] :
         Q.under R ∈ (Ideal.span {a}).minimalPrimes → Algebra.IsUnramifiedAt R Q := by
   simp only [isUnramifiedAlong_def,
     Ideal.isUnramifiedAt_iff_ramificationIdx_eq_one_and_isSeparable_residueField]
+
+/-- A formally unramified algebra essentially of finite type is unramified along every `a`. -/
+theorem IsUnramifiedAlong.of_formallyUnramified [Algebra.EssFiniteType R S]
+    [Algebra.FormallyUnramified R S] (a : R) : IsUnramifiedAlong R S a :=
+  isUnramifiedAlong_iff_isUnramifiedAt.mpr fun _ _ _ _ ↦ inferInstance
 
 end TauCeti.Algebra

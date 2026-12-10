@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Smooth.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
 public import TauCeti.Algebra.AlgebraicGroup.Connected.CommHopfAlgCat
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Unipotent.Basic
+import TauCeti.LinearAlgebra.Matrix.LDU
 
 /-!
 # Geometry of weight-unipotent subgroup schemes
@@ -95,32 +96,13 @@ theorem weightUnipotentPolynomialGenericMatrix_blockTriangular (w : Fin N → �
   simpa [Matrix.one_apply, hne] using
     weightUnipotentPolynomialGenericMatrix_apply_of_le R w hwiwj.le
 
-/-- Every diagonal weight block of the polynomial weight-unipotent matrix is the identity. -/
-private theorem weightUnipotentPolynomialGenericMatrix_toSquareBlock
-    (w : Fin N → ℤ) (a : ℤᵒᵈ) :
-    (weightUnipotentPolynomialGenericMatrix R w).toSquareBlock
-        (OrderDual.toDual ∘ w) a = 1 := by
-  classical
-  apply Matrix.ext
-  intro i j
-  have hweight : w i.val = w j.val := by
-    exact congrArg OrderDual.ofDual (i.property.trans j.property.symm)
-  by_cases hij : i = j
-  · subst j
-    simp [Matrix.toSquareBlock_def]
-  · have hij' : i.val ≠ j.val := fun h ↦ hij (Subtype.ext h)
-    simp [Matrix.toSquareBlock_def,
-      weightUnipotentPolynomialGenericMatrix_apply_of_le R w hweight.le, hij, hij']
-
 /-- The determinant of the polynomial weight-unipotent matrix is one. -/
 @[simp]
 theorem weightUnipotentPolynomialGenericMatrix_det (w : Fin N → ℤ) :
-    (weightUnipotentPolynomialGenericMatrix R w).det = 1 := by
-  classical
-  rw [(weightUnipotentPolynomialGenericMatrix_blockTriangular R w).det]
-  apply Finset.prod_eq_one
-  intro a _
-  rw [weightUnipotentPolynomialGenericMatrix_toSquareBlock R w a, Matrix.det_one]
+    (weightUnipotentPolynomialGenericMatrix R w).det = 1 :=
+  Matrix.BlockUnitriangular.det_eq_one <| Matrix.blockUnitriangular_iff.2
+    ⟨weightUnipotentPolynomialGenericMatrix_blockTriangular R w, fun _ _ h ↦
+      weightUnipotentPolynomialGenericMatrix_apply_of_le R w (OrderDual.toDual.injective h).le⟩
 
 /-- Polynomial evaluation extended across the determinant localization and the bundled
 coordinate algebra of `GL_N`. -/

@@ -114,6 +114,20 @@ theorem singularHomology₀Section_comp_fiberHomologyTransport {b₀ b₁ : B} (
   · exact Prod.ext (_root_.TopCat.I.ext (by simp)) γ.source
   · exact Prod.ext (_root_.TopCat.I.ext (by simp)) γ.target
 
+/-- The class of a point of `E` in its fibre, read in the local system `b ↦ H₀(p⁻¹(b); M)`, does
+not depend on how the base point of the fibre is written: for `b = b'` and points `y` over `b` and
+`y'` over `b'` with the same image in `E`, the two classes agree up to the transport `eqToHom`
+between the two fibres of the local system. -/
+lemma singularHomology₀Section_comp_serreFiberLocalSystemObjIso_inv_comp_eqToHom
+    {b b' : B} (h : b = b') (y : p.fiber b) (y' : p.fiber b') (hy : (y : E) = y')
+    (hL : (serreFiberLocalSystem hp M 0).obj ⟨b⟩ = (serreFiberLocalSystem hp M 0).obj ⟨b'⟩) :
+    (singularHomology₀Section M y ≫ (serreFiberLocalSystemObjIso hp M 0 ⟨b⟩).inv) ≫
+        eqToHom hL =
+      singularHomology₀Section M y' ≫ (serreFiberLocalSystemObjIso hp M 0 ⟨b'⟩).inv := by
+  subst h
+  obtain rfl : y = y' := Subtype.ext hy
+  rw [eqToHom_refl, Category.comp_id]
+
 variable {X : _root_.TopCat.{u}} {φ : X ⟶ E} {g : X ⟶ B} (hφ : φ ≫ p = g)
 
 omit hp in

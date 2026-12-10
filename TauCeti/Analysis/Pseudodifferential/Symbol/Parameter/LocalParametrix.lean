@@ -32,11 +32,13 @@ with values in `[0, 1]`, equal to `1` near `K` and compactly supported in `U`. T
 
 the blend of `P` with the flat Laplacian `-Δ = -∑ⱼ ∂ⱼ²`, has principal symbol
 `(χ q + (1 - χ) ‖ξ‖²) • id ≥ min μ 1 ‖ξ‖²` at every position and lower order coefficients `χ bᵢ`
-bounded on `ℝⁿ`, and it agrees with `P` near `K`. So for every `c < 1` there is `R` such that on
-every open set `Λ` of spectral parameters with `Re z ≤ c ‖z‖` and `R ≤ ‖z‖` the symbol `a` of
-`P_χ - z` is elliptic with parameter, is a polynomial of degree `2` in the frequency, equals the
-symbol `p(x, ξ) - z` of `P - z` near `K`, and quantizes to `P - z` on Schwartz functions supported
-in `K` (`TauCeti.ParameterSymbol.exists_isElliptic_eq_sub_spectralParameter_of_laplaceType`).
+bounded on `ℝⁿ`, and it agrees with `P` near `K`
+(`TauCeti.ParameterSymbol.exists_differentialSymbol_eq_smul_of_laplaceType`). So for every `c < 1`
+there is `R` such that on every open set `Λ` of spectral parameters with `Re z ≤ c ‖z‖` and
+`R ≤ ‖z‖` the symbol `a` of `P_χ - z` is elliptic with parameter, is a polynomial of degree `2` in
+the frequency, equals the symbol `p(x, ξ) - z` of `P - z` near `K`, and quantizes to `P - z` on
+Schwartz functions supported in `K`
+(`TauCeti.ParameterSymbol.exists_isElliptic_eq_sub_spectralParameter_of_laplaceType`).
 
 The right parametrix of `a` then inverts `P - z` near `K` up to a remainder of order `-N` bounded
 uniformly in `z`: for cutoffs `φ`, `ψ` with `ψ` compactly supported in `U` and equal to `1` near
@@ -60,6 +62,8 @@ atlas is `TauCeti.exists_complexifyLinearMap_sum_rightParametrix_sub_smul_eq_add
 
 ## Main results
 
+* `TauCeti.ParameterSymbol.exists_differentialSymbol_eq_smul_of_laplaceType`: an operator of
+  Laplace type at every position of `ℝⁿ`, the blend `χ P - (1 - χ) Δ`, which is `P` near `K`.
 * `TauCeti.ParameterSymbol.exists_isElliptic_eq_sub_spectralParameter_of_laplaceType`: a symbol
   elliptic with parameter which is the symbol of `P - z` near `K`.
 * `ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add_of_laplaceType`: the local
@@ -167,70 +171,83 @@ private theorem exists_differentialSymbol_blend_eq_smul {U : Set (CoordinateSpac
     push_cast
     ring
 
-/-- The symbol of the blend minus `z` is a polynomial of degree `2` in the frequency: its frequency
-derivatives of order `3` vanish. -/
-private theorem coordinateDeriv_blend_sub_spectralParameter_eq_zero {Λ : Opens ℂ}
-    (hb' : ∀ i ∈ s.disjSum (univ : Finset (Fin n)), ContDiff ℝ ∞ (blendCoeff χ b i))
-    (hk' : ∀ i ∈ s.disjSum (univ : Finset (Fin n)), blendOrder n k i ≤ 2) (x : CoordinateSpace n)
-    {z : ℂ} (hz : z ∈ Λ) {w : List (Fin n)} (hw : w.length = 3) :
-    coordinateDeriv w (fun η => (ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
-      (blendCoeff χ b) hb' hk' - spectralParameter V : ParameterSymbol n Λ V V 2).coefficient
-        ((x, η), z)) = 0 := by
-  have hslice : (fun η => (ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
-      (blendCoeff χ b) hb' hk' - spectralParameter V : ParameterSymbol n Λ V V 2).coefficient
-        ((x, η), z)) = (fun η => differentialSymbol (s.disjSum univ) (blendDirection v)
-          (blendCoeff χ b) (x, η)) + fun _ => -(z • ContinuousLinearMap.id ℂ V) := by
-    funext η
-    simp [hz, sub_eq_add_neg]
-  have hsmooth : ContDiff ℝ ∞ fun η => differentialSymbol (s.disjSum univ) (blendDirection v)
-      (blendCoeff χ b) (x, η) :=
-    (contDiff_differentialSymbol _ _ hb').comp (contDiff_const.prodMk contDiff_id)
-  rw [hslice, coordinateDeriv_add w (hsmooth.of_le (by exact_mod_cast le_top)) contDiff_const,
-    coordinateDeriv_const _ (List.ne_nil_of_length_pos (by omega)), add_zero]
-  funext η
-  simpa [mixedDeriv_def] using mixedDeriv_nil_differentialSymbol_eq_zero (blendDirection v)
-    (blendCoeff χ b) (β := w) (fun i hi => (hk' i hi).trans_lt (by omega)) x η
-
-/-- On Schwartz functions supported in a set `K` where `χ = 1`, the blend minus `z` quantizes to
-`P - z`: near `K` the blend is `P`, and away from `K` the input vanishes with all its
-derivatives. -/
-private theorem quantizeSchwartzValue_blend_sub_spectralParameter [CompleteSpace V] {Λ : Opens ℂ}
-    (hb' : ∀ i ∈ s.disjSum (univ : Finset (Fin n)), ContDiff ℝ ∞ (blendCoeff χ b i))
-    (hk' : ∀ i ∈ s.disjSum (univ : Finset (Fin n)), blendOrder n k i ≤ 2)
-    {K : Set (CoordinateSpace n)} (hχK : ∀ x ∈ K, χ x = 1) {z : ℂ} (hz : z ∈ Λ)
+/-- On Schwartz functions supported in a set `K` where `χ = 1`, the blend acts as `P`: near `K`
+the blend is `P`, and away from `K` the input vanishes with all its derivatives. -/
+private theorem sum_blend_eq {K : Set (CoordinateSpace n)} (hχK : ∀ x ∈ K, χ x = 1)
     {u : 𝓢(CoordinateSpace n, V)} (hu : tsupport u ⊆ K) (x : CoordinateSpace n) :
-    quantizeSchwartzValue ((ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
-      (blendCoeff χ b) hb' hk' - spectralParameter V : ParameterSymbol n Λ V V 2).toSymbol
-        z).coefficient u x = ∑ i ∈ s, b i x (∂^{v i} u x) - z • u x := by
-  have hP : quantizeSchwartzValue ((ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
-      (blendCoeff χ b) hb' hk' : ParameterSymbol n Λ V V 2).toSymbol z).coefficient u x =
-      ∑ i ∈ s.disjSum univ, blendCoeff χ b i x (∂^{blendDirection v i} u x) := by
-    rw [quantizeSchwartzValue_congr_left (b := differentialSymbol (s.disjSum univ)
-      (blendDirection v) (blendCoeff χ b)) (fun ξ => by simp [hz]),
-      quantizeSchwartzValue_differentialSymbol]
-  have hz' : quantizeSchwartzValue ((spectralParameter V : ParameterSymbol n Λ V V 2).toSymbol
-      z).coefficient u x = z • u x := by
-    rw [quantizeSchwartzValue_congr_left (b := fun p => (fun _ => z • ContinuousLinearMap.id ℂ V)
-      p.1) (fun ξ => by simp [hz])]
-    simpa using TauCeti.quantizeSchwartzValue_comp_fst (W := V)
-      (fun _ => z • ContinuousLinearMap.id ℂ V) u x
-  rw [toSymbol_sub, Symbol.coefficient_sub, Symbol.quantizeSchwartzValue_coefficient_sub, hP, hz',
-    sum_disjSum]
-  congr 1
+    ∑ i ∈ s.disjSum (univ : Finset (Fin n)),
+        blendCoeff χ b i x (∂^{blendDirection v i} u x) = ∑ i ∈ s, b i x (∂^{v i} u x) := by
+  rw [sum_disjSum]
   by_cases hx : x ∈ K
   · rw [sum_eq_zero (s := univ) fun j _ => by simp [blendCoeff, hχK x hx], add_zero]
     exact sum_congr rfl fun i _ => by simp [blendCoeff, hχK x hx, blendDirection]
   · have hux {l : ℕ} (w : Fin l → CoordinateSpace n) : (∂^{w} u) x = 0 :=
       image_eq_zero_of_notMem_tsupport fun h =>
         hx (hu (SchwartzMap.tsupport_iteratedLineDerivOp_subset w u h))
-    have h₁ : ∑ i ∈ s, blendCoeff χ b (.inl i) x (∂^{blendDirection v (.inl i)} u x) = 0 :=
-      sum_eq_zero fun i _ => by rw [hux, map_zero]
-    have h₂ : ∑ j, blendCoeff χ b (.inr j) x (∂^{blendDirection v (.inr j)} u x) = 0 :=
-      sum_eq_zero fun j _ => by rw [hux, map_zero]
-    have h₃ : ∑ i ∈ s, b i x (∂^{v i} u x) = 0 := sum_eq_zero fun i _ => by rw [hux, map_zero]
-    rw [h₁, h₂, h₃, add_zero]
+    rw [sum_eq_zero fun i _ => by rw [hux, map_zero], sum_eq_zero fun j _ => by rw [hux, map_zero],
+      sum_eq_zero fun i _ => by rw [hux, map_zero], add_zero]
 
 end Blend
+
+/-! ### An operator of Laplace type on `ℝⁿ` which is `P` near a compact set -/
+
+/-- **An operator of Laplace type on `ℝⁿ` which is `P` near a compact set.** Let
+`P = ∑ i ∈ s, bᵢ(x) ∂^{vᵢ}` be a differential operator of order at most `2` with smooth
+coefficients which is of Laplace type on an open set `U`: at every `x ∈ U` its principal symbol is
+`q(x, ξ) • id` with `q(x, ξ) ≥ μ ‖ξ‖²`. Let `K ⊆ U` be compact. Then there is a differential
+operator `P' = ∑ i ∈ s', b'ᵢ(x) ∂^{v'ᵢ}` of order at most `2` with smooth coefficients which
+
+* is of Laplace type at every position: its principal symbol is `q'(x, ξ) • id` with
+  `q'(x, ξ) ≥ min μ 1 ‖ξ‖²` for all `x`;
+* has bounded coefficients of order at most `1`;
+* has the symbol of `P` at the positions near `K`; and
+* acts as `P` on the Schwartz functions supported in `K`.
+
+It is the blend `χ P - (1 - χ) Δ` of `P` with the flat Laplacian `-Δ = -∑ⱼ ∂ⱼ²`, for a cutoff `χ`
+with values in `[0, 1]`, equal to `1` near `K` and compactly supported in `U`: its summands are
+those of `P`, indexed by `s`, and the `n` summands `-(1 - χ) ∂ⱼ²`, indexed by `Fin n`. The global
+Laplace-type hypothesis of the parameter-dependent calculus then holds for `P'`, while the
+identities it gives only involve `P` near `K`. -/
+theorem exists_differentialSymbol_eq_smul_of_laplaceType (s : Finset ι)
+    (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] V)
+    (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ 2) {U K : Set (CoordinateSpace n)}
+    (hU : IsOpen U) (hK : IsCompact K) (hKU : K ⊆ U) {μ : ℝ}
+    (hprin : ∀ x ∈ U, ∀ ξ, ∃ q : ℝ, μ * ‖ξ‖ ^ 2 ≤ q ∧
+      differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) = (q : ℂ) • ContinuousLinearMap.id ℂ V) :
+    ∃ (k' : ι ⊕ Fin n → ℕ) (s' : Finset (ι ⊕ Fin n)) (v' : ∀ i, Fin (k' i) → CoordinateSpace n)
+      (b' : ι ⊕ Fin n → CoordinateSpace n → V →L[ℂ] V)
+      (q : CoordinateSpace n × CoordinateSpace n → ℝ) (B : ℝ),
+      (∀ i ∈ s', ContDiff ℝ ∞ (b' i)) ∧ (∀ i ∈ s', k' i ≤ 2) ∧
+      (∀ x ξ, min μ 1 * ‖ξ‖ ^ 2 ≤ q (x, ξ)) ∧
+      (∀ x ξ, differentialSymbol {i ∈ s' | k' i = 2} v' b' (x, ξ) =
+        (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ V) ∧
+      (∀ i ∈ s', k' i < 2 → ∀ x, ‖b' i x‖ ≤ B) ∧
+      (∀ᶠ x in 𝓝ˢ K, ∀ ξ, differentialSymbol s' v' b' (x, ξ) = differentialSymbol s v b (x, ξ)) ∧
+      ∀ u : 𝓢(CoordinateSpace n, V), tsupport u ⊆ K → ∀ x,
+        ∑ i ∈ s', b' i x (∂^{v' i} u x) = ∑ i ∈ s, b i x (∂^{v i} u x) := by
+  obtain ⟨χ, hχ, hχr, hχ1, hχc, hχU⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hU hKU
+  choose q hq hpq using
+    exists_differentialSymbol_blend_eq_smul (s := s) (v := v) (b := b) (fun x => hχr ⟨x, rfl⟩)
+      hχU hprin
+  -- The coefficients `χ bᵢ` of order at most `1` are compactly supported, hence bounded.
+  obtain ⟨B, hB⟩ : ∃ B, ∀ x, ‖∑ i ∈ s, ‖(χ x : ℂ) • b i x‖‖ ≤ B := by
+    refine Continuous.bounded_above_of_compact_support (continuous_finsetSum _ fun i hi =>
+      ((Complex.continuous_ofReal.comp hχ.continuous).smul (hb i hi).continuous).norm)
+      (hχc.mono fun x hx => ?_)
+    contrapose hx
+    simp [Function.notMem_support.1 hx]
+  refine ⟨blendOrder n k, s.disjSum univ, blendDirection v, blendCoeff χ b, fun p => q p.1 p.2, B,
+    contDiff_blendCoeff hχ hb, blendOrder_le hk, hq, hpq, ?_, ?_,
+    fun u hu x => sum_blend_eq (fun x hx => (hχ1 x hx).self_of_nhds) hu x⟩
+  -- Only the coefficients `χ bᵢ` of `P` have order at most `1`.
+  · rintro (i | j) hi hlt x
+    · refine le_trans ?_ ((Real.le_norm_self _).trans (hB x))
+      exact single_le_sum (f := fun i => ‖(χ x : ℂ) • b i x‖) (fun _ _ => norm_nonneg _)
+        (inl_mem_disjSum.1 hi)
+    · exact absurd hlt (lt_irrefl 2)
+  -- Near `K` the cutoff is `1`, so the blend is `P`.
+  · filter_upwards [eventually_nhdsSet_iff_forall.2 hχ1] with x hx ξ
+    simp [-differentialSymbol_disjSum, differentialSymbol_blend, hx]
 
 /-! ### The local right parametrix -/
 
@@ -267,34 +284,17 @@ theorem exists_isElliptic_eq_sub_spectralParameter_of_laplaceType [CompleteSpace
         ∀ z ∈ Λ, ∀ u : 𝓢(CoordinateSpace n, V), tsupport u ⊆ K → ∀ x,
           quantizeSchwartzValue (a.toSymbol z).coefficient u x =
             ∑ i ∈ s, b i x (∂^{v i} u x) - z • u x := by
-  obtain ⟨χ, hχ, hχr, hχ1, hχc, hχU⟩ := hK.exists_contDiff_cutoff_eventuallyEq_one hU hKU
-  have hb' := contDiff_blendCoeff (n := n) hχ hb
-  have hk' := blendOrder_le (n := n) hk
-  -- The coefficients `χ bᵢ` of order at most `1` are compactly supported, hence bounded.
-  obtain ⟨B, hB⟩ : ∃ B, ∀ x, ‖∑ i ∈ s, ‖(χ x : ℂ) • b i x‖‖ ≤ B := by
-    refine Continuous.bounded_above_of_compact_support (continuous_finsetSum _ fun i hi =>
-      ((Complex.continuous_ofReal.comp hχ.continuous).smul (hb i hi).continuous).norm)
-      (hχc.mono fun x hx => ?_)
-    contrapose hx
-    simp [Function.notMem_support.1 hx]
-  have hlow : ∀ i ∈ s.disjSum (univ : Finset (Fin n)), blendOrder n k i < 2 →
-      ∀ x, ‖blendCoeff χ b i x‖ ≤ B := by
-    rintro (i | j) hi hlt x
-    · refine le_trans ?_ ((Real.le_norm_self _).trans (hB x))
-      exact single_le_sum (f := fun i => ‖(χ x : ℂ) • b i x‖) (fun _ _ => norm_nonneg _)
-        (inl_mem_disjSum.1 hi)
-    · exact absurd hlt (lt_irrefl 2)
-  obtain ⟨R, hR⟩ := exists_isElliptic_ofDifferentialSymbol_sub_spectralParameter
-    (s.disjSum univ) (blendDirection v) (blendCoeff χ b) hb' hk' (lt_min hμ one_pos) hc
-    (exists_differentialSymbol_blend_eq_smul (fun x => hχr ⟨x, rfl⟩) hχU hprin) hlow
-  refine ⟨R, fun Λ hΛ => ⟨ofDifferentialSymbol 2 (s.disjSum univ) (blendDirection v)
-    (blendCoeff χ b) hb' hk' - spectralParameter V, hR Λ hΛ,
-    fun x z hz w hw => coordinateDeriv_blend_sub_spectralParameter_eq_zero hb' hk' x hz hw, ?_,
-    fun z hz u hu x => quantizeSchwartzValue_blend_sub_spectralParameter hb' hk'
-      (fun x hx => (hχ1 x hx).self_of_nhds) hz hu x⟩⟩
-  -- Near `K` the cutoff is `1`, so the blend is `P`.
-  filter_upwards [eventually_nhdsSet_iff_forall.2 hχ1] with x hx ξ z hz
-  simp [hz, -differentialSymbol_disjSum, differentialSymbol_blend, hx]
+  obtain ⟨k', s', v', b', q, B, hb', hk', hq, hpq, hlow, heq, hop⟩ :=
+    exists_differentialSymbol_eq_smul_of_laplaceType s v b hb hk hU hK hKU hprin
+  obtain ⟨R, hR⟩ := exists_isElliptic_ofDifferentialSymbol_sub_spectralParameter s' v' b' hb' hk'
+    (lt_min hμ one_pos) hc (fun x ξ => ⟨q (x, ξ), hq x ξ, hpq x ξ⟩) hlow
+  refine ⟨R, fun Λ hΛ => ⟨ofDifferentialSymbol 2 s' v' b' hb' hk' - spectralParameter V, hR Λ hΛ,
+    fun x z hz w hw => coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero _ _ _
+      hb' hk' x hz (by omega), ?_, fun z hz u hu x => ?_⟩⟩
+  · filter_upwards [heq] with x hx ξ z hz
+    simp [hz, hx]
+  · rw [quantizeSchwartzValue_toSymbol_ofDifferentialSymbol_sub_spectralParameter _ _ _ hb' hk' hz,
+      hop u hu x]
 
 variable [CompleteSpace V]
 
@@ -315,9 +315,10 @@ if `f = φ u` and `w = ψ · Op(Bₙ(z)) f`, then
 
 `∑ i ∈ s, bᵢ(x) (∂^{vᵢ} w)(x) - z w(x) = f(x) + Op(T(z)) u (x)`.
 
-This is `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_rightParametrix_eq_add` for the symbol
-of `TauCeti.ParameterSymbol.exists_isElliptic_eq_sub_spectralParameter_of_laplaceType`, with `P`
-in place of the quantization of that symbol. -/
+This is `TauCeti.ParameterSymbol.exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq`, applied
+to `TauCeti.ParameterSymbol.sum_coefficient_sharpTerm_rightParametrix` for the symbol of
+`TauCeti.ParameterSymbol.exists_isElliptic_eq_sub_spectralParameter_of_laplaceType`, with `P` in
+place of the quantization of that symbol. -/
 theorem exists_quantizeSchwartzValue_rightParametrix_eq_add_of_laplaceType (s : Finset ι)
     (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] V)
     (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ 2) {U : Set (CoordinateSpace n)}
@@ -343,7 +344,8 @@ theorem exists_quantizeSchwartzValue_rightParametrix_eq_add_of_laplaceType (s : 
   refine ⟨R, fun Λ hΛ => ?_⟩
   obtain ⟨a, ha, hd, ha_eq, hop⟩ := hR Λ hΛ
   obtain ⟨T, hTψ, hTb, hT⟩ :=
-    exists_quantizeSchwartzValue_rightParametrix_eq_add ha hN hd hφ hφc hψ hψc hφψ
+    exists_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq hN hd
+      (sum_coefficient_sharpTerm_rightParametrix ha hN hd) hφ hφc hψ hψc hφψ
   refine ⟨a, ha, T, ha_eq, hTψ, hTb, fun z hz u f w hf hw x => ?_⟩
   rw [← hop z hz w (tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp hψ _ z hw) x]
   exact hT z hz u f w hf hw x
@@ -382,7 +384,8 @@ theorem exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add_of_laplaceType
   refine ⟨R, fun Λ hΛ => ?_⟩
   obtain ⟨a, ha, hd, ha_eq, hop⟩ := hR Λ hΛ
   obtain ⟨T, hTψ, hTb, hTs, hT⟩ :=
-    exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add ha hN hd hφ hφc hψ hψc hφψ
+    exists_norm_quantizeSobolev_le_and_eq_add_of_sum_sharpTerm_eq hN hd
+      (sum_coefficient_sharpTerm_rightParametrix ha hN hd) hφ hφc hψ hψc hφψ
   refine ⟨a, ha, T, ha_eq, hTψ, hTb, hTs, fun z hz u f w hf hw x => ?_⟩
   rw [← hop z hz w (tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp hψ _ z hw) x]
   exact hT z hz u f w hf hw x

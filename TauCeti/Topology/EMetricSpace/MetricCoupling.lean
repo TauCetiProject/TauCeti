@@ -43,8 +43,8 @@ These distances use the following facts proved here.
 
 The cross distances take values in `[0, ∞]`. On ordinary pseudometric spaces this is no extra
 generality where it matters: a metric coupling with one finite cross distance has only finite ones
-(`TauCeti.IsMetricCoupling.ne_top`), so a metric coupling is either a finite pseudometric coupling
-or identically `∞`.
+(`TauCeti.IsMetricCoupling.ne_top_iff`), so a metric coupling is either a finite pseudometric
+coupling or identically `∞`.
 
 ## Main definitions
 
@@ -60,6 +60,9 @@ or identically `∞`.
   `TauCeti.isMetricCoupling_edist`, `TauCeti.isMetricCoupling_top` and
   `TauCeti.isMetricCoupling_edist_add_edist`: the basic constructions.
 * `TauCeti.IsMetricCoupling.comp`: gluing two metric couplings along a common space.
+* `TauCeti.IsMetricCoupling.edist_sum_ne_top`, `TauCeti.IsMetricCoupling.isometry_inl`,
+  `TauCeti.IsMetricCoupling.isometry_inr` and `TauCeti.IsMetricCoupling.compactSpace`: finiteness,
+  the two inclusion isometries and compactness for the glued pseudometric.
 * `TauCeti.IsMetricCoupling.continuous`: joint continuity of the cross distances.
 * `TauCeti.IsMetricCoupling.isOpen_setOf_exists_lt`: cross thickenings are open.
 
@@ -135,6 +138,47 @@ theorem pseudoEMetricSpace_edist_inl_inr (hf : IsMetricCoupling f) (x : X) (y : 
 @[simp]
 theorem pseudoEMetricSpace_edist_inr_inl (hf : IsMetricCoupling f) (y : Y) (x : X) :
     hf.pseudoEMetricSpace.edist (.inr y) (.inl x) = f x y := (rfl)
+
+/-- Finiteness of the cross distances makes every distance in the glued pseudometric finite. -/
+theorem edist_sum_ne_top {X' Y' : Type*} [PseudoMetricSpace X'] [PseudoMetricSpace Y']
+    {f : X' → Y' → ℝ≥0∞} (hf : IsMetricCoupling f) (hfin : ∀ x y, f x y ≠ ∞) :
+    letI := hf.pseudoEMetricSpace
+    ∀ z z' : X' ⊕ Y', edist z z' ≠ ∞ := by
+  let _ := hf.pseudoEMetricSpace
+  rintro (x | y) (x' | y')
+  · simpa only [hf.pseudoEMetricSpace_edist_inl_inl] using _root_.edist_ne_top x x'
+  · simpa only [hf.pseudoEMetricSpace_edist_inl_inr] using hfin x y'
+  · simpa only [hf.pseudoEMetricSpace_edist_inr_inl] using hfin x' y
+  · simpa only [hf.pseudoEMetricSpace_edist_inr_inr] using _root_.edist_ne_top y y'
+
+/-- The left inclusion is an isometry for the glued extended pseudometric. -/
+theorem isometry_inl {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
+    letI := hf.pseudoEMetricSpace
+    Isometry (Sum.inl : X → X ⊕ Y) := by
+  let _ := hf.pseudoEMetricSpace
+  exact fun x x' ↦ hf.pseudoEMetricSpace_edist_inl_inl x x'
+
+/-- The right inclusion is an isometry for the glued extended pseudometric. -/
+theorem isometry_inr {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
+    letI := hf.pseudoEMetricSpace
+    Isometry (Sum.inr : Y → X ⊕ Y) := by
+  let _ := hf.pseudoEMetricSpace
+  exact fun y y' ↦ hf.pseudoEMetricSpace_edist_inr_inr y y'
+
+/-- The disjoint sum of compact spaces, with the topology glued by a metric coupling, is compact. -/
+theorem compactSpace [CompactSpace X] [CompactSpace Y]
+    {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
+    letI := hf.pseudoEMetricSpace
+    letI : TopologicalSpace (X ⊕ Y) :=
+      hf.pseudoEMetricSpace.toUniformSpace.toTopologicalSpace
+    CompactSpace (X ⊕ Y) := by
+  let _ := hf.pseudoEMetricSpace
+  let _ : TopologicalSpace (X ⊕ Y) :=
+    hf.pseudoEMetricSpace.toUniformSpace.toTopologicalSpace
+  exact ⟨by
+    rw [← Set.range_inl_union_range_inr]
+    exact (isCompact_range hf.isometry_inl.continuous).union
+      (isCompact_range hf.isometry_inr.continuous)⟩
 
 end IsMetricCoupling
 
@@ -226,13 +270,16 @@ theorem le_edist_add_add_edist (hf : IsMetricCoupling f) (x x' : X) (y y' : Y) :
     _ ≤ edist x x' + (f x' y' + edist y' y) := by gcongr; exact hf.le_add_edist_right x' y y'
     _ = edist x x' + f x' y' + edist y' y := (add_assoc _ _ _).symm
 
-/-- A metric coupling with one finite cross distance has finite cross distances throughout the
-finite-distance components of the two points. In particular, on ordinary pseudometric spaces a
+/-- Whether a cross distance of a metric coupling is finite depends only on the finite-distance
+components of the two points: if `x` is at finite distance from `x₀` and `y` from `y₀`, then
+`f x y` is finite exactly when `f x₀ y₀` is. In particular, on ordinary pseudometric spaces a
 metric coupling is either finite everywhere or identically `∞`. -/
-theorem ne_top (hf : IsMetricCoupling f) {x₀ x : X} {y₀ y : Y} (h : f x₀ y₀ ≠ ∞)
-    (hx : edist x x₀ ≠ ∞) (hy : edist y₀ y ≠ ∞) : f x y ≠ ∞ :=
-  ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨hx, h⟩, hy⟩)
-    (hf.le_edist_add_add_edist x x₀ y y₀)
+theorem ne_top_iff (hf : IsMetricCoupling f) {x₀ x : X} {y₀ y : Y} (hx : edist x₀ x ≠ ∞)
+    (hy : edist y₀ y ≠ ∞) : f x y ≠ ∞ ↔ f x₀ y₀ ≠ ∞ := by
+  refine ⟨fun h ↦ ne_top_of_le_ne_top ?_ (hf.le_edist_add_add_edist x₀ x y₀ y),
+    fun h ↦ ne_top_of_le_ne_top ?_ (hf.le_edist_add_add_edist x x₀ y y₀)⟩
+  · exact ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨hx, h⟩, by rwa [edist_comm]⟩
+  · exact ENNReal.add_ne_top.2 ⟨ENNReal.add_ne_top.2 ⟨by rwa [edist_comm], h⟩, hy⟩
 
 /-- The cross distances of a metric coupling are jointly continuous: by
 `TauCeti.IsMetricCoupling.le_edist_add_add_edist` they are `2`-Lipschitz for the product distance,

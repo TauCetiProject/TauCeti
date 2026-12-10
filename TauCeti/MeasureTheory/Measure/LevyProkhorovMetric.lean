@@ -19,9 +19,11 @@ into a common extended pseudometric space `Z`, in terms of sets of `X` and `Y`.
 
 * `TauCeti.measure_le_of_levyProkhorovEDist_map_lt`: if `d_LP (T_# μ, S_# ν) < δ`, then
   `μ A ≤ ν {y | ∃ x ∈ A, edist (T x) (S y) < δ} + δ` for every set `A ⊆ X`, measurable or not.
-* `MeasureTheory.Measure.levyProkhorovEDist_map_le_of_edist_le`: if an a.e.-measurable self-map
-  moves almost every point by at most `δ`, then the Lévy–Prokhorov distance from a measure to its
-  pushforward is at most `δ`.
+* `MeasureTheory.Measure.levyProkhorovEDist_map_le_of_edist_le`: if two a.e.-measurable maps are
+  almost everywhere at distance at most `δ`, then the Lévy–Prokhorov distance between the
+  pushforwards of a measure along them is at most `δ`.
+* `LipschitzWith.levyProkhorovEDist_map_le`: pushforward along a measurable `1`-Lipschitz map
+  does not increase Lévy–Prokhorov edistance.
 * `MeasureTheory.FiniteMeasure.instFirstCountableTopology`: on a separable pseudo-metrizable
   space with measurable open sets, the topology of weak convergence of finite measures is first
   countable.
@@ -69,28 +71,30 @@ end TauCeti
 
 namespace MeasureTheory.Measure
 
-/-- If an almost-everywhere measurable map moves almost every point by at most `δ`, then its
-pushforward is at most `δ` away in the Lévy--Prokhorov extended distance. -/
+/-- If two almost-everywhere measurable maps into a common extended pseudometric space are
+almost everywhere at distance at most `δ`, then their pushforwards are at most `δ` apart in the
+Lévy–Prokhorov extended distance. For the identity and a self-map `F`, this bounds the distance
+from a measure to its pushforward by the displacement of `F`. -/
 theorem levyProkhorovEDist_map_le_of_edist_le
-    {Z : Type*} [PseudoEMetricSpace Z] [MeasurableSpace Z] [OpensMeasurableSpace Z]
-    (ρ : Measure Z) {F : Z → Z} (hF : AEMeasurable F ρ)
-    {δ : ℝ≥0∞} (hδ : ∀ᵐ z ∂ρ, edist z (F z) ≤ δ) :
-    levyProkhorovEDist ρ (ρ.map F) ≤ δ := by
-  refine levyProkhorovEDist_le_of_forall _ _ _ fun ε B hδε hε hB => ?_
-  have hmem : ∀ᵐ z ∂ρ, (z ∈ B → F z ∈ Metric.thickening ε.toReal B) ∧
-      (F z ∈ B → z ∈ Metric.thickening ε.toReal B) := by
-    filter_upwards [hδ] with z hz
-    have hlt : edist z (F z) < ENNReal.ofReal ε.toReal := by
-      rw [ENNReal.ofReal_toReal hε.ne]
-      exact hz.trans_lt hδε
-    exact ⟨fun h ↦ (Metric.mem_thickening_iff_exists_edist_lt _ _).mpr ⟨z, h, by rwa [edist_comm]⟩,
-      fun h ↦ (Metric.mem_thickening_iff_exists_edist_lt _ _).mpr ⟨F z, h, hlt⟩⟩
-  have hU : MeasurableSet (Metric.thickening ε.toReal B) := Metric.isOpen_thickening.measurableSet
-  constructor
-  · rw [Measure.map_apply_of_aemeasurable hF hU]
-    exact (measure_mono_ae (by filter_upwards [hmem] with z hz h using hz.1 h)).trans le_self_add
-  · rw [Measure.map_apply_of_aemeasurable hF hB]
-    exact (measure_mono_ae (by filter_upwards [hmem] with z hz h using hz.2 h)).trans le_self_add
+    {X Z : Type*} [MeasurableSpace X] [PseudoEMetricSpace Z] [MeasurableSpace Z]
+    (ρ : Measure X) {F G : X → Z} (hF : AEMeasurable F ρ) (hG : AEMeasurable G ρ)
+    {δ : ℝ≥0∞} (hδ : ∀ᵐ x ∂ρ, edist (F x) (G x) ≤ δ) :
+    levyProkhorovEDist (ρ.map F) (ρ.map G) ≤ δ := by
+  -- Both inequalities have the same shape, with the roles of `F` and `G` swapped.
+  have key {F G : X → Z} (hF : AEMeasurable F ρ) (hG : AEMeasurable G ρ)
+      (hδ : ∀ᵐ x ∂ρ, edist (F x) (G x) ≤ δ) {ε : ℝ≥0∞} (hδε : δ < ε) (hε : ε < ∞)
+      {B : Set Z} (hB : MeasurableSet B) :
+      ρ.map F B ≤ ρ.map G (thickening ε.toReal B) + ε := by
+    rw [Measure.map_apply_of_aemeasurable hF hB]
+    refine (measure_mono_ae ?_).trans ((Measure.le_map_apply hG _).trans le_self_add)
+    filter_upwards [hδ] with x hx hxB
+    refine (mem_thickening_iff_exists_edist_lt _ _).2 ⟨F x, hxB, ?_⟩
+    rw [edist_comm, ENNReal.ofReal_toReal hε.ne]
+    exact hx.trans_lt hδε
+  have hδ' : ∀ᵐ x ∂ρ, edist (G x) (F x) ≤ δ := by
+    filter_upwards [hδ] with x hx using edist_comm (F x) (G x) ▸ hx
+  exact levyProkhorovEDist_le_of_forall _ _ _ fun ε B hδε hε hB ↦
+    ⟨key hF hG hδ hδε hε hB, key hG hF hδ' hδε hε hB⟩
 
 end MeasureTheory.Measure
 
@@ -128,3 +132,32 @@ instance instFirstCountableTopology : FirstCountableTopology (FiniteMeasure X) w
       infer_instance
 
 end MeasureTheory.FiniteMeasure
+
+namespace LipschitzWith
+
+/-- A measurable map that does not increase distances does not increase the Lévy–Prokhorov
+edistance between two measures. -/
+theorem levyProkhorovEDist_map_le {Z W : Type*} [PseudoEMetricSpace Z]
+    [MeasurableSpace Z] [PseudoEMetricSpace W] [MeasurableSpace W] {φ : Z → W}
+    (hφ : LipschitzWith 1 φ) (hφm : Measurable φ) (μ ν : Measure Z) :
+    levyProkhorovEDist (μ.map φ) (ν.map φ) ≤ levyProkhorovEDist μ ν := by
+  refine levyProkhorovEDist_le_of_forall _ _ _ fun ε B hε _ hB ↦ ?_
+  have hsub : thickening ε.toReal (φ ⁻¹' B) ⊆ φ ⁻¹' thickening ε.toReal B := by
+    intro z hz
+    rw [mem_thickening_iff_exists_edist_lt] at hz
+    rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
+    obtain ⟨w, hw, hzw⟩ := hz
+    exact ⟨φ w, hw, (hφ.edist_le_mul z w).trans_lt (by simpa using hzw)⟩
+  have key (ρ σ : Measure Z) (h : levyProkhorovEDist ρ σ < ε) :
+      ρ.map φ B ≤ σ.map φ (thickening ε.toReal B) + ε := by
+    calc
+      ρ.map φ B = ρ (φ ⁻¹' B) := Measure.map_apply hφm hB
+      _ ≤ σ (thickening ε.toReal (φ ⁻¹' B)) + ε :=
+        left_measure_le_of_levyProkhorovEDist_lt h (hφm hB)
+      _ ≤ σ (φ ⁻¹' thickening ε.toReal B) + ε :=
+        add_le_add_left (measure_mono hsub) _
+      _ ≤ σ.map φ (thickening ε.toReal B) + ε :=
+        add_le_add_left (Measure.le_map_apply hφm.aemeasurable _) _
+  exact ⟨key μ ν hε, key ν μ (by simpa only [levyProkhorovEDist_comm] using hε)⟩
+
+end LipschitzWith

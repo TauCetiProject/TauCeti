@@ -24,6 +24,8 @@ pointed homotopy category; see the module
 * `TauCeti.BasedTopologicalSpace.reducedSuspension`: the reduced suspension functor.
 * `TauCeti.BasedTopologicalSpace.reducedSuspension_map_apply_mk`: `Σf` sends `[x, s]` to
   `[f x, s]`.
+* `TauCeti.BasedTopologicalSpace.reducedSuspensionReverse`: the based reversal
+  `[x, s] ↦ [x, 1 - s]`, which commutes with suspended maps.
 
 ## References
 
@@ -77,5 +79,51 @@ theorem reducedSuspension_map_apply_mk (f : X ⟶ Y) (p : X.carrier × unitInter
         (reducedSuspension.map f) (ReducedSuspension.mk p) =
       ReducedSuspension.mk (DFunLike.coe (F := Hom X Y) f p.1, p.2) :=
   ReducedSuspension.map_mk _ _ p
+
+variable (X) in
+/-- The **reversal** `[x, s] ↦ [x, 1 - s]` of the reduced suspension, as a based map. -/
+def reducedSuspensionReverse : reducedSuspension.obj X ⟶ reducedSuspension.obj X :=
+  ⟨ReducedSuspension.reverse, ReducedSuspension.reverse_basepoint⟩
+
+@[simp]
+theorem reducedSuspensionReverse_toContinuousMap :
+    (reducedSuspensionReverse X).toContinuousMap = ReducedSuspension.reverse :=
+  (rfl)
+
+@[simp]
+theorem reducedSuspensionReverse_apply_mk (p : X.carrier × unitInterval) :
+    DFunLike.coe (F := Hom (reducedSuspension.obj X) (reducedSuspension.obj X))
+        (reducedSuspensionReverse X) (ReducedSuspension.mk p) =
+      ReducedSuspension.mk (p.1, unitInterval.symm p.2) :=
+  ReducedSuspension.reverse_mk p
+
+/-- The reversal is an involution, pointwise. -/
+@[simp]
+theorem reducedSuspensionReverse_reducedSuspensionReverse
+    (z : (reducedSuspension.obj X).carrier) :
+    DFunLike.coe (F := Hom (reducedSuspension.obj X) (reducedSuspension.obj X))
+        (reducedSuspensionReverse X)
+        (DFunLike.coe (F := Hom (reducedSuspension.obj X) (reducedSuspension.obj X))
+          (reducedSuspensionReverse X) z) = z :=
+  ReducedSuspension.reverse_reverse z
+
+/-- The reversal is an involution. -/
+@[reassoc]
+theorem reducedSuspensionReverse_comp_reducedSuspensionReverse :
+    reducedSuspensionReverse X ≫ reducedSuspensionReverse X = 𝟙 _ :=
+  Hom.ext <| by
+    simp only [comp_eq_hom_comp, Hom.toContinuousMap_comp, id_eq_hom_id, Hom.toContinuousMap_id,
+      reducedSuspensionReverse_toContinuousMap]
+    exact ContinuousMap.ext ReducedSuspension.reverse_reverse
+
+/-- Suspended maps commute with the reversal. -/
+@[reassoc]
+theorem reducedSuspension_map_comp_reducedSuspensionReverse (f : X ⟶ Y) :
+    reducedSuspension.map f ≫ reducedSuspensionReverse Y =
+      reducedSuspensionReverse X ≫ reducedSuspension.map f :=
+  Hom.ext <| by
+    simp only [comp_eq_hom_comp, Hom.toContinuousMap_comp, reducedSuspension_map_toContinuousMap,
+      reducedSuspensionReverse_toContinuousMap]
+    exact (ReducedSuspension.map_comp_reverse _ _).symm
 
 end TauCeti.BasedTopologicalSpace

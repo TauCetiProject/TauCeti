@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Data.Fin.Sum
 public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.Data.Finsupp.Fin
+import TauCeti.Data.Finsupp.Sigma
 
 /-!
 # Renaming the variables of a multivariate power series
@@ -19,11 +22,19 @@ operation on the same series — substitution, evaluation, or reading a single-v
 coefficient — together with one consequence of those comparisons: that reindexing a two-variable
 series along `unitSumUnitEquivFinTwo` carries an associativity identity with it. The second says
 where a renamed series *vanishes*: at every exponent that is nonzero at a variable outside the
-image of the renaming. The third is about two renamings at once — along embeddings with disjoint
-images, a common value forces both series to be the same constant, and the coefficients of
-their product split along the two images. Finally, renaming along an
-equivalence moves each coefficient to the transported exponent, and so reindexes the weighted
-coefficient norms from which Gauss norms and restrictedness are computed.
+image of the renaming. The third is about several renamings at once, into disjoint images: along
+two embeddings with disjoint images, a common value forces both series to be the same constant,
+and the coefficients of their product split along the two images; for finitely many series
+renamed into the blocks `σ i` of `Σ i, σ i`, the coefficients of the product are the products of
+the coefficients at the blocks `d.split i`. The same product-coefficient identity specializes to
+multivariate polynomials (`MvPolynomial.coeff_prod_rename`), and from it one obtains a product
+construction for finite integer dual functionals on monomial coefficients
+(`MvPolynomial.exists_int_dual_coeffs_prod_rename`), which is used to deduce multi-place
+additive-subgroup integrality from one-place integrality. Finally, renaming along an equivalence
+moves each coefficient to the transported exponent, and so reindexes the weighted coefficient norms
+from which Gauss norms and restrictedness are computed. Renaming along a `TendstoCofinite` map
+is continuous for `WithPiTopology`; this lets one transport continuous power series
+coordinates, as in the two-variable Iwasawa coordinate.
 
 Substituting after renaming is the substitution along the renamed index, and evaluating after
 renaming is the evaluation at the reindexed family: Mathlib has all these operations and the law
@@ -46,6 +57,8 @@ reindexing the three-variable ambient ring as well, along
 
 ## Main results
 
+* `MvPowerSeries.continuous_rename`: renaming along a map with finite fibers is continuous in
+  the coefficient topology.
 * `MvPowerSeries.subst_rename`: substituting into `rename e p` reindexes the family, i.e. it is
   substituting `g ∘ e` into `p`.
 * `MvPowerSeries.coeff_single_rename`: the coefficient of `rename e p` at the single-variable
@@ -62,6 +75,8 @@ reindexing the three-variable ambient ring as well, along
   coefficient at `t` to the exponent `t` transported along the equivalence.
 * `MvPowerSeries.weightedCoeff_renameEquiv`: renaming along an equivalence reindexes the
   weighted coefficient norms `‖coeff t f‖ * ∏ cᵢ ^ tᵢ` along the induced equivalence of exponents.
+* `MvPowerSeries.ext_killCompl_finValEmbedding`: a series in the variables `ℕ` is determined by
+  its restrictions to the initial segments `Fin d`.
 * `MvPowerSeries.killCompl_rename_of_disjoint`: restricting a renamed series to a disjoint
   block of variables gives its constant term.
 * `MvPowerSeries.eq_C_of_rename_eq_rename` and
@@ -70,14 +85,31 @@ reindexing the three-variable ambient ring as well, along
 * `MvPowerSeries.coeff_embDomain_add_embDomain_rename_mul_rename`: along embeddings with disjoint
   images, the coefficient of a product of renamings at an exponent split along the two images is
   the product of the coefficients.
+* `MvPowerSeries.coeff_prod_rename`: for finitely many series `p i` renamed into the blocks of
+  `Σ i, σ i`, the coefficient of the product at `d` is `∏ i, coeff (d.split i) (p i)`.
+* `MvPolynomial.coeff_prod_rename` and `MvPolynomial.exists_int_dual_coeffs_prod_rename`: the
+  polynomial specialization of `MvPowerSeries.coeff_prod_rename` and the resulting product of
+  finite integer dual functionals on monomial coefficients.
 
 ## Provenance
 
-No external source. The first three statements are gaps in Mathlib's `MvPowerSeries` API and each
-proof is a few steps of that same API; the fourth is the reindexing they were extracted for, and
+Apart from `MvPowerSeries.coeff_prod_rename` (see below), no external source. The first three
+statements are gaps in Mathlib's `MvPowerSeries` API and each proof is a few steps of that same
+API; the fourth is the reindexing they were extracted for, and
 its proof rewrites both sides of the identity through the three-variable renaming. The vanishing
-and disjointness lemmas are likewise gaps in that API. All of them are recorded here rather than
-inside their callers because they carry no content beyond `rename`.
+and disjointness lemmas are likewise gaps in that API, and are recorded here rather than inside
+their callers because they carry no content beyond `rename`. The two `MvPolynomial` lemmas at the
+end sit here alongside `MvPowerSeries.coeff_prod_rename` because `MvPolynomial.coeff_prod_rename`
+specializes it directly and `MvPolynomial.exists_int_dual_coeffs_prod_rename` is its immediate
+dual-functional consequence for multi-place integrality.
+
+`MvPowerSeries.coeff_prod_rename` adapts `New.coeff_prod_rename_copyEmbedding` in
+`src/New/Derivatives/Sharpness/BoundAttained.lean` of the Lean proof of the Riemann hypothesis by
+Levent Alpöge with Claude, as published under Apache 2.0 at
+<https://github.com/leanprover-community/riemann-hypothesis/tree/3ad0b4b58709>, where the copies
+are `X × Fin k × Unit` with the embeddings `New.copyEmbedding b` and the exponent
+`New.copyExponent α`, over a commutative ring and for finitely many variables. Here the blocks are
+the summands of an arbitrary sigma type, over every commutative semiring.
 -/
 
 public section
@@ -87,6 +119,15 @@ namespace MvPowerSeries
 open Filter Finsupp TauCeti
 
 variable {σ τ υ R : Type*}
+
+open scoped WithPiTopology in
+/-- Renaming variables along a map with finite fibers is continuous in the coefficient topology. -/
+@[fun_prop]
+theorem continuous_rename [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R]
+    (f : σ → τ) [TendstoCofinite f] : Continuous (rename (R := R) f) := by
+  refine continuous_pi fun d ↦ ?_
+  simpa only [← coeff_apply, coeff_rename] using
+    (continuous_finsetSum _ fun j _ ↦ WithPiTopology.continuous_coeff R j)
 
 section CommSemiring
 
@@ -143,6 +184,16 @@ theorem weightedCoeff_renameEquiv [Norm R] (e : σ ≃ τ) (c : τ → ℝ) (f :
 theorem constantCoeff_killCompl (e : σ ↪ τ) (p : MvPowerSeries τ R) :
     constantCoeff (killCompl e p) = constantCoeff p := by
   simp only [← coeff_zero_eq_constantCoeff_apply, coeff_killCompl, embDomain_zero]
+
+/-- **A power series in the variables `ℕ` is determined by its restrictions to finitely many
+variables**: two series that agree once all but the first `d` variables are set to zero, for
+every `d`, are equal, since every monomial involves only finitely many variables. -/
+theorem ext_killCompl_finValEmbedding {p q : MvPowerSeries ℕ R}
+    (h : ∀ d, killCompl (Fin.valEmbedding (n := d)) p = killCompl Fin.valEmbedding q) :
+    p = q := by
+  ext s
+  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
+  rw [← coeff_killCompl, ← coeff_killCompl, h]
 
 section Disjoint
 
@@ -225,6 +276,39 @@ theorem coeff_embDomain_add_embDomain_rename_mul_rename (hdisj : ∀ i j, e₁ i
   · exact fun h ↦ (h (by simp)).elim
 
 end Disjoint
+
+/-- **The coefficients of a product of series in disjoint blocks of variables** are products of
+coefficients. For finitely many blocks `σ i`, with each series `p i` renamed into the block `i` of
+the variables `Σ i, σ i`, the coefficient of the product at `d` is the product over `i` of the
+coefficients of `p i` at the block `d.split i` of `d`. -/
+theorem coeff_prod_rename {ι : Type*} [Fintype ι] {σ : ι → Type*}
+    (p : ∀ i, MvPowerSeries (σ i) R) (d : (Σ i, σ i) →₀ ℕ) :
+    coeff d (∏ i, rename (Function.Embedding.sigmaMk i) (p i)) = ∏ i, coeff (d.split i) (p i) := by
+  classical
+  -- The only nonzero term of `coeff_prod` takes the block `i` of `d` from the factor `i`.
+  let l₀ : ι →₀ ((Σ i, σ i) →₀ ℕ) := equivFunOnFinite.symm fun i ↦ (d.split i).embSigma
+  have h_l₀ (i : ι) : l₀ i = (d.split i).embSigma := by
+    simp [l₀]
+  have h_mem : l₀ ∈ Finset.univ.finsuppAntidiag d := by
+    refine Finset.mem_finsuppAntidiag.2 ⟨?_, Finset.subset_univ _⟩
+    simp only [h_l₀]
+    exact sum_embSigma_split d
+  -- In a nonzero term every exponent lies in its block, and then the sum fixes the blocks.
+  have h_other (l : ι →₀ ((Σ i, σ i) →₀ ℕ)) (hl : l ∈ Finset.univ.finsuppAntidiag d)
+      (hne : l ≠ l₀) : ∏ i, coeff (l i) (rename (Function.Embedding.sigmaMk i) (p i)) = 0 := by
+    by_contra h_prod
+    have h_range (i : ι) : l i ∈ Set.range (embSigma (ι := σ) (M := ℕ) (k := i)) := by
+      by_contra hi
+      refine h_prod (Finset.prod_eq_zero (Finset.mem_univ i) (coeff_rename_eq_zero _ _ ?_))
+      exact fun ⟨v, hv⟩ ↦ hi ⟨v, by rw [embSigma, embDomain_eq_mapDomain, hv]⟩
+    choose a ha using h_range
+    have h_sum : ∑ i, (a i).embSigma = d := by
+      simpa only [ha] using (Finset.mem_finsuppAntidiag.1 hl).1
+    refine hne (Finsupp.ext fun i ↦ ?_)
+    rw [h_l₀, ← ha, ← h_sum, split_sum_embSigma a (Finset.mem_univ i)]
+  rw [coeff_prod, Finset.sum_eq_single_of_mem l₀ h_mem h_other]
+  -- `embSigma` is `embDomain` along `Function.Embedding.sigmaMk`, the renaming of the factors.
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [h_l₀, embSigma, coeff_embDomain_rename]
 
 end CommSemiring
 
@@ -439,3 +523,58 @@ theorem aeval_rename (e : σ → τ) [TendstoCofinite e] {a : τ → S} {b : σ 
 end Eval
 
 end MvPowerSeries
+
+namespace MvPolynomial
+
+/-- The `m`-th coefficient of a finite product of polynomials in disjoint variable blocks indexed
+by `Φ` is the product of the factor coefficients at the slices of `m`. -/
+theorem coeff_prod_rename {R Φ : Type*} [CommSemiring R] [Fintype Φ] {σ : Φ → Type*}
+    (p : ∀ τ, MvPolynomial (σ τ) R) (m : (Σ τ, σ τ) →₀ ℕ) :
+    (∏ τ : Φ, rename (Sigma.mk τ) (p τ)).coeff m =
+      ∏ τ : Φ, (p τ).coeff (Finsupp.sigmaFinsuppEquivPiFinsupp m τ) := by
+  have h := MvPowerSeries.coeff_prod_rename (fun τ ↦ (p τ : MvPowerSeries (σ τ) R)) m
+  have hσ (τ : Φ) : (⇑(Function.Embedding.sigmaMk (β := σ) τ) : σ τ → Σ τ, σ τ) = Sigma.mk τ :=
+    funext (Function.Embedding.sigmaMk_apply τ)
+  simp only [MvPowerSeries.rename_coe, hσ, MvPolynomial.coeff_coe] at h
+  have hprod : (∏ τ : Φ, ((rename (Sigma.mk τ) (p τ) :
+      MvPolynomial (Σ τ, σ τ) R) : MvPowerSeries (Σ τ, σ τ) R)) =
+      ((∏ τ : Φ, rename (Sigma.mk τ) (p τ) : MvPolynomial (Σ τ, σ τ) R) :
+        MvPowerSeries (Σ τ, σ τ) R) :=
+    (map_prod coeToMvPowerSeries.ringHom _ _).symm
+  rw [hprod, MvPolynomial.coeff_coe] at h
+  exact h.trans (Finset.prod_congr rfl fun τ _ ↦ congrArg (p τ).coeff
+    (Finsupp.ext fun x ↦ (Finsupp.split_apply m τ x).trans
+      (Finsupp.sigmaFinsuppEquivPiFinsupp_apply m τ x).symm))
+
+/-- If each factor family `f τ : ι τ → MvPolynomial (σ τ) ℤ` admits finite integer dual functionals
+on monomial coefficients, then the product family `U ↦ ∏ τ, rename (Sigma.mk τ) (f τ (U τ))` also
+admits finite integer dual functionals on monomial coefficients. -/
+theorem exists_int_dual_coeffs_prod_rename {Φ : Type*} [Fintype Φ] {ι σ : Φ → Type*}
+    (f : ∀ τ, ι τ → MvPolynomial (σ τ) ℤ) [∀ τ, DecidableEq (ι τ)] [DecidableEq (∀ τ, ι τ)]
+    (hf : ∀ τ : Φ, ∃ (Sτ : Finset (σ τ →₀ ℕ)) (cτ : ι τ → (σ τ →₀ ℕ) → ℤ),
+      ∀ t u : ι τ, ∑ m ∈ Sτ, cτ t m * (f τ u).coeff m = if t = u then 1 else 0) :
+    ∃ (S : Finset ((Σ τ : Φ, σ τ) →₀ ℕ)) (c : (∀ τ, ι τ) → ((Σ τ : Φ, σ τ) →₀ ℕ) → ℤ),
+      ∀ T U : ∀ τ, ι τ,
+        ∑ m ∈ S, c T m * (∏ τ : Φ, rename (Sigma.mk τ) (f τ (U τ))).coeff m =
+          if T = U then 1 else 0 := by
+  classical
+  choose Sτ cτ hcτ using hf
+  refine ⟨(Fintype.piFinset Sτ).image Finsupp.sigmaFinsuppEquivPiFinsupp.symm,
+    fun T m ↦ ∏ τ : Φ, cτ τ (T τ) (Finsupp.sigmaFinsuppEquivPiFinsupp m τ), fun T U ↦ ?_⟩
+  rw [Finset.sum_image (fun _ _ _ _ h ↦ Finsupp.sigmaFinsuppEquivPiFinsupp.symm.injective h)]
+  have hterm (d : ∀ τ : Φ, σ τ →₀ ℕ) :
+      (∏ τ : Φ, cτ τ (T τ) (Finsupp.sigmaFinsuppEquivPiFinsupp
+          (Finsupp.sigmaFinsuppEquivPiFinsupp.symm d) τ)) *
+        (∏ τ : Φ, rename (Sigma.mk τ) (f τ (U τ))).coeff
+          (Finsupp.sigmaFinsuppEquivPiFinsupp.symm d) =
+      ∏ τ : Φ, cτ τ (T τ) (d τ) * (f τ (U τ)).coeff (d τ) := by
+    rw [coeff_prod_rename, Equiv.apply_symm_apply, Finset.prod_mul_distrib]
+  simp_rw [hterm]
+  rw [← Finset.prod_univ_sum Sτ (fun τ m ↦ cτ τ (T τ) m * (f τ (U τ)).coeff m)]
+  simp_rw [hcτ, Finset.prod_boole]
+  by_cases hTU : T = U
+  · subst hTU; simp
+  · have hne : ¬ ∀ τ : Φ, T τ = U τ := fun h ↦ hTU (funext h)
+    simp [hTU, hne]
+
+end MvPolynomial

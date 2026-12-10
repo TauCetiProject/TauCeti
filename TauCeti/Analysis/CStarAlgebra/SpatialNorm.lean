@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.NonUnitalStarAlgebra
 public import TauCeti.Algebra.Star.TensorProductLift
 public import TauCeti.Analysis.InnerProductSpace.Operator.VectorFunctional
-public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
+public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion.Slice
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Flat.Basic

@@ -11,7 +11,12 @@ public import TauCeti.Algebra.Category.FGModuleCat.MatlisDuality.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Projective
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.AdditiveClosure
 
-import TauCeti.Algebra.Subalgebra.Center
+import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Category.FGModuleCat.Injective
+import TauCeti.Algebra.Category.ModuleCat.Indecomposable
+import TauCeti.RingTheory.SimpleModule.Basic
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.RingTheory.Artinian.Subalgebra
 
 /-!
@@ -56,11 +61,15 @@ algebras.
 
 The Artin hypothesis is needed for the indecomposable description. Over `ℤ`, the regular module is
 not a coseparator of `mod ℤ`, since every morphism `ℤ/2ℤ ⟶ ℤ` is zero
-(`FGModuleCat.not_isCoseparator_int`). Yet `mod ℤ` has no nonzero injective object: a nonzero
-finitely generated abelian group has a direct summand `ℤ` or `ℤ/pᵏℤ` with `k ≥ 1`, and the
-monomorphisms `2 : ℤ ⟶ ℤ` and `ℤ/pᵏℤ ⟶ ℤ/p²ᵏℤ` do not split. So every indecomposable projective
-and every indecomposable injective object of `mod ℤ` is a direct summand of `ℤ`, which is not a
-generator-cogenerator. (This last part is a remark and is not formalized here.)
+(`FGModuleCat.not_isCoseparator_int`). Yet `mod ℤ` has no nonzero injective object, and more
+generally neither has `mod R` for a domain `R` that is not a field
+(`FGModuleCat.subsingleton_of_injective_of_not_isField`): an injective object `I` is divisible, so
+for a nonzero nonunit `p` Nakayama's lemma applied to `I = p I` gives a nonzero `r` killing `I`, and
+every element of `I` is a multiple of `r`. Over a principal ideal domain, every indecomposable
+projective object of `mod R` is isomorphic to `R`
+(`FGModuleCat.nonempty_iso_of_projective_of_indecomposable`), being free. So every indecomposable
+projective and every indecomposable injective object of `mod ℤ` is a direct summand of `ℤ`, which is
+not a generator-cogenerator.
 
 ## Main results
 
@@ -80,6 +89,10 @@ generator-cogenerator. (This last part is a remark and is not formalized here.)
 * `TauCeti.IsInjectiveEnvelope.isGeneratorCogenerator_regular_biprod_fgModuleCatMatlisDualRegular`:
   `A ⊕ D A` is a generator-cogenerator.
 * `FGModuleCat.not_isCoseparator_int`: `ℤ` is not a coseparator of `mod ℤ`.
+* `FGModuleCat.isAdditiveGenerator_of_nontrivial`: over a division ring, every nonzero object of
+  `mod k` is an additive generator.
+* `FGModuleCat.nonempty_iso_of_projective_of_indecomposable`: over a principal ideal domain, an
+  indecomposable projective object of `mod R` is isomorphic to `R`.
 
 ## References
 
@@ -206,6 +219,31 @@ theorem isGeneratorCogenerator_iff_forall_indecomposable (R : Type u) [CommRing 
   exact isGeneratorCogenerator_iff.trans <| and_congr
     (FGModuleCat.isSeparator_iff_forall_indecomposable M)
       (FGModuleCat.isCoseparator_iff_forall_indecomposable R M)
+
+/-- **Over a division ring, every nonzero object of `mod k` is an additive generator**: it is a
+generator, and every object is projective. -/
+theorem _root_.FGModuleCat.isAdditiveGenerator_of_nontrivial {k : Type u} [DivisionRing k]
+    (M : FGModuleCat.{v} k) [Nontrivial M] : IsAdditiveGenerator M :=
+  isAdditiveGenerator_def.2 fun X ↦
+    have := FGModuleCat.projective k X
+    FGModuleCat.additiveClosure_of_isGenerator_of_projective M X
+
+section PrincipalIdealRing
+
+variable {R : Type u} [CommRing R] [IsDomain R] [IsPrincipalIdealRing R]
+
+/-- **An indecomposable projective object of `mod R` is isomorphic to `R`** when `R` is a principal
+ideal domain. -/
+theorem _root_.FGModuleCat.nonempty_iso_of_projective_of_indecomposable (P : FGModuleCat.{u} R)
+    [Projective P] (hP : Indecomposable P) : Nonempty (P ≅ FGModuleCat.of R R) := by
+  -- `P` is projective, hence flat and torsion-free, and therefore free; an indecomposable free
+  -- module is isomorphic to the ring.
+  have := FGModuleCat.moduleProjective_of_projective P
+  obtain ⟨e⟩ := ((indecomposable_iff_isIndecomposableModule P.obj).1
+    ((FGModuleCat.indecomposable_obj_iff P).2 hP)).nonempty_linearEquiv_of_free
+  exact ⟨e.toFGModuleCatIso⟩
+
+end PrincipalIdealRing
 
 /-- **`ℤ` is not a coseparator of `mod ℤ`.** -/
 theorem _root_.FGModuleCat.not_isCoseparator_int : ¬ IsCoseparator (FGModuleCat.of ℤ ℤ) := by

@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Maps.Proper.Basic
+public import Mathlib.Topology.Connected.Basic
+import Mathlib.Topology.LocalAtTarget
+import Mathlib.Topology.Sequences
 
 /-!
 # Proper maps: compact domains, composition with homeomorphisms, products and pullbacks
@@ -26,24 +29,36 @@ The nonemptiness hypotheses cannot be dropped: a map out of an empty space is pr
 
 * `IsProperMap.compactSpace` and `IsProperMap.sigmaCompactSpace`: the domain of a proper map to a
   compact (respectively sigma-compact) space is compact (respectively sigma-compact).
+* `IsProperMap.continuous_of_codRestrict` and `IsProperMap.isCompact_preimage_of_codRestrict`: a
+  map proper into a subset of its codomain is continuous, and pulls back the compact sets
+  contained in that subset to compact sets.
+* `IsProperMap.codRestrict_connectedComponentIn`: a proper map restricted to a connected component
+  of the preimage of a set `s` is proper as a map into `s`.
+* `IsProperMap.exists_subseq_tendsto`: a sequence whose image under a proper map converges has a
+  convergent subsequence over that limit, when the source is first-countable.
 * `Homeomorph.comp_isProperMap_iff` and `Homeomorph.comp_isProperMap_iff'`: properness is
   invariant under composition with a homeomorphism.
+* `IsProperMap.sumElim`: a map out of a disjoint union whose restrictions to both summands are
+  proper is proper.
 * `IsProperMap.of_prodMap_left` and `IsProperMap.of_prodMap_right`: the factors of a proper
   product map with nonempty sources are proper.
 * `isProperMap_prodMap_iff`: for nonempty sources, `Prod.map f g` is proper exactly when `f` and
   `g` are.
 * `IsProperMap.of_isEmbedding_of_range_eq`: the pullback of a proper map along an embedding of its
   codomain is proper. This is Mathlib's `IsProperMap.restrictPreimage`, stated for a square of
-  embeddings rather than for subtypes.
-* `IsProperMap.restrictPreimage_range_of_isEmbedding`: the converse direction, giving a proper
-  restriction from a proper pullback along an embedding.
+  embeddings rather than for subtypes. The map `i` into the source only needs to be inducing.
+* `Topology.IsInducing.isProperMap_iff_isClosed_range`: an inducing map is proper exactly when its
+  range is closed, extending Mathlib's `Topology.IsClosedEmbedding.isProperMap` to non-injective
+  maps.
+* `IsProperMap.restrictPreimage_range_of_isInducing`: the converse direction, giving a proper
+  restriction from a proper pullback along an inducing map.
 * `IsProperMap.pullback_snd`: proper maps are stable under base change along continuous maps.
 * `IsProperMap.exists_tendsto_of_tendsto_apply_prodMk`: ultrafilter convergence for a proper map
   `h : T × Y → W` evaluated at a variable first coordinate `φ z` that is continuous away from a
   set `A` where `t ↦ h (t, y)` is independent of `t`.
-* `TauCeti.isProperMap_subtypeVal_iff`, `TauCeti.isProperMap_prodMk_left`,
-  `TauCeti.isProperMap_prodMk_right`: properness of subspace inclusions and of sections into a
-  product.
+* `TauCeti.isProperMap_subtypeVal_iff`, `IsClosed.isProperMap_prodMk_left`,
+  `IsClosed.isProperMap_prodMk_right`: properness of subspace inclusions and of sections into a
+  product through a closed point.
 * `TauCeti.isProperMap_iff_domRestrict_of_iUnion_eq_univ` and
   `IsClosed.isProperMap_iff_domRestrict_of_union_eq_univ`: a map whose source is covered by
   finitely many closed sets is proper if and only if its restriction to each piece is proper.
@@ -78,6 +93,16 @@ end Homeomorph
 
 variable {f : X → Y} {g : Z → W}
 
+/-- A sequence whose image under a proper map converges admits a convergent subsequence whose
+limit maps to the image limit, when the source is first-countable. -/
+theorem IsProperMap.exists_subseq_tendsto [FirstCountableTopology X] (hf : IsProperMap f)
+    {u : ℕ → X} {y : Y} (hy : Tendsto (f ∘ u) atTop (𝓝 y)) :
+    ∃ (φ : ℕ → ℕ) (x : X), StrictMono φ ∧ f x = y ∧ Tendsto (u ∘ φ) atTop (𝓝 x) := by
+  obtain ⟨x, hx, hu⟩ := hf.clusterPt_of_mapClusterPt (ℱ := map u atTop)
+    (mapClusterPt_comp.mpr hy.mapClusterPt)
+  obtain ⟨φ, hφ, hφu⟩ := (mapClusterPt_def.mpr hu).tendsto_subseq
+  exact ⟨φ, x, hφ, hx, hφu⟩
+
 /-- The domain of a proper map to a compact space is compact. No separation axiom is needed. -/
 theorem IsProperMap.compactSpace [CompactSpace Y] (hf : IsProperMap f) : CompactSpace X := by
   refine ⟨?_⟩
@@ -91,6 +116,48 @@ theorem IsProperMap.sigmaCompactSpace [SigmaCompactSpace Y] (hf : IsProperMap f)
   refine ⟨⟨fun n ↦ f ⁻¹' compactCovering Y n,
     fun n ↦ hf.isCompact_preimage (isCompact_compactCovering Y n), ?_⟩⟩
   rw [← Set.preimage_iUnion, iUnion_compactCovering, Set.preimage_univ]
+
+/-- A map that is proper as a map into a subset `s` of its codomain is continuous. -/
+theorem IsProperMap.continuous_of_codRestrict {s : Set Y} {hs : ∀ x, f x ∈ s}
+    (hf : IsProperMap (s.codRestrict f hs)) : Continuous f :=
+  (continuous_codRestrict_iff hs).1 hf.continuous
+
+/-- A map that is proper as a map into a subset `s` of its codomain pulls back every compact set
+contained in `s` to a compact set. -/
+theorem IsProperMap.isCompact_preimage_of_codRestrict {s : Set Y} {hs : ∀ x, f x ∈ s}
+    (hf : IsProperMap (s.codRestrict f hs)) {K : Set Y} (hK : IsCompact K) (hKs : K ⊆ s) :
+    IsCompact (f ⁻¹' K) := by
+  have h := hf.isCompact_preimage (K := (↑) ⁻¹' K)
+    (IsInducing.subtypeVal.isCompact_preimage' hK (by rwa [Subtype.range_coe]))
+  rwa [← Set.preimage_comp, show Subtype.val ∘ s.codRestrict f hs = f from
+    funext (Set.val_codRestrict_apply f s hs)] at h
+
+open Set in
+/-- A proper map `f` restricted to a connected component `K` of the preimage `f⁻¹(s)` of a set `s`
+is proper as a map into `s`. -/
+theorem IsProperMap.codRestrict_connectedComponentIn (hf : IsProperMap f) (s : Set Y) (x₀ : X) :
+    IsProperMap (s.codRestrict (f ∘ Subtype.val : connectedComponentIn (f ⁻¹' s) x₀ → Y)
+      fun k ↦ connectedComponentIn_subset (f ⁻¹' s) x₀ k.property) := by
+  -- The map is `s.restrictPreimage f` after the inclusion of `K` into `f⁻¹(s)`, a closed
+  -- embedding because `K` is a connected component of `f⁻¹(s)` or empty.
+  have hK : IsClosed (Subtype.val ⁻¹' connectedComponentIn (f ⁻¹' s) x₀ : Set (f ⁻¹' s)) := by
+    by_cases hx₀ : x₀ ∈ f ⁻¹' s
+    · rw [connectedComponentIn_eq_image hx₀, preimage_image_eq _ Subtype.val_injective]
+      exact isClosed_connectedComponent
+    · rw [connectedComponentIn_eq_empty hx₀, preimage_empty]
+      exact isClosed_empty
+  exact (hf.restrictPreimage s).comp
+    (Topology.IsClosedEmbedding.inclusion (connectedComponentIn_subset _ x₀) hK).isProperMap
+
+/-- A map out of a disjoint union is proper when its restrictions to both summands are proper:
+it is closed, and each fibre is the union of a compact fibre of each restriction. -/
+theorem IsProperMap.sumElim {g : Z → Y} (hf : IsProperMap f) (hg : IsProperMap g) :
+    IsProperMap (Sum.elim f g) := by
+  refine isProperMap_iff_isClosedMap_and_compact_fibers.2
+    ⟨hf.continuous.sumElim hg.continuous, hf.isClosedMap.sumElim hg.isClosedMap, fun y ↦ ?_⟩
+  rw [Set.preimage_sumElim]
+  exact ((hf.isCompact_preimage isCompact_singleton).image continuous_inl).union
+    ((hg.isCompact_preimage isCompact_singleton).image continuous_inr)
 
 /-- If a product map `Prod.map f g` is proper and the source of `g` is nonempty, then `f` is
 proper. -/
@@ -130,11 +197,11 @@ theorem isProperMap_prodMap_iff [Nonempty X] [Nonempty Z] :
   ⟨fun h ↦ ⟨h.of_prodMap_left, h.of_prodMap_right⟩, fun h ↦ h.1.prodMap h.2⟩
 
 /-- **The pullback of a proper map along an embedding is proper.** If `f ∘ i = j ∘ f'`, where
-`i` and `j` are embeddings and the range of `i` is the preimage under `f` of the range of `j`,
-then `f'` is proper. -/
+`i` is inducing, `j` is an embedding and the range of `i` is the preimage under `f` of the range
+of `j`, then `f'` is proper. -/
 theorem IsProperMap.of_isEmbedding_of_range_eq {X' Y' : Type*} [TopologicalSpace X']
     [TopologicalSpace Y'] {f' : X' → Y'} {i : X' → X} {j : Y' → Y} (hf : IsProperMap f)
-    (hi : IsEmbedding i) (hj : IsEmbedding j) (hcomm : f ∘ i = j ∘ f')
+    (hi : IsInducing i) (hj : IsEmbedding j) (hcomm : f ∘ i = j ∘ f')
     (hrange : Set.range i = f ⁻¹' Set.range j) : IsProperMap f' := by
   refine isProperMap_iff_ultrafilter.mpr ⟨hj.continuous_iff.mpr
     (hcomm ▸ hf.continuous.comp hi.continuous), fun 𝒰 y' h ↦ ?_⟩
@@ -150,30 +217,53 @@ theorem IsProperMap.of_isEmbedding_of_range_eq {X' Y' : Type*} [TopologicalSpace
   · rw [hi.nhds_eq_comap, ← map_le_iff_le_comap]
     exact hle
 
-/-- **The restriction of a map over the range of an embedding is proper when its pullback is.**
-If `f ∘ i = j ∘ f'`, where `i` and `j` are embeddings and the range of `i` is the preimage under
-`f` of the range of `j`, and `f'` is proper, then the restriction of `f` over the range of `j` is
-proper. This is a converse of `IsProperMap.of_isEmbedding_of_range_eq`. -/
-theorem IsProperMap.restrictPreimage_range_of_isEmbedding {X' Y' : Type*} [TopologicalSpace X']
+/-- **An inducing map is proper exactly when its range is closed.** This extends Mathlib's
+`Topology.IsClosedEmbedding.isProperMap` to maps that need not be injective. -/
+theorem Topology.IsInducing.isProperMap_iff_isClosed_range (hf : IsInducing f) :
+    IsProperMap f ↔ IsClosed (Set.range f) := by
+  refine ⟨IsProperMap.isClosed_range, fun h ↦ ?_⟩
+  -- A limit of the image of an ultrafilter lies in the closed range, and the inducing map pulls
+  -- its neighbourhood filter back to the neighbourhood filter of any preimage point.
+  refine isProperMap_iff_ultrafilter.mpr ⟨hf.continuous, fun 𝒰 y hy ↦ ?_⟩
+  obtain ⟨x, rfl⟩ : y ∈ Set.range f := h.mem_of_tendsto hy (.of_forall Set.mem_range_self)
+  exact ⟨x, rfl, by rwa [hf.nhds_eq_comap, ← map_le_iff_le_comap]⟩
+
+/-- **The restriction of a map over the range of an inducing map is proper when its pullback
+is.** If `f ∘ i = j ∘ f'`, where `i` and `j` are inducing and the range of `i` is the preimage
+under `f` of the range of `j`, and `f'` is proper, then the restriction of `f` over the range of
+`j` is proper. This is a converse of `IsProperMap.of_isEmbedding_of_range_eq`. -/
+theorem IsProperMap.restrictPreimage_range_of_isInducing {X' Y' : Type*} [TopologicalSpace X']
     [TopologicalSpace Y'] {f' : X' → Y'} {i : X' → X} {j : Y' → Y} (hf' : IsProperMap f')
-    (hi : IsEmbedding i) (hj : IsEmbedding j) (hcomm : f ∘ i = j ∘ f')
+    (hi : IsInducing i) (hj : IsInducing j) (hcomm : f ∘ i = j ∘ f')
     (hrange : Set.range i = f ⁻¹' Set.range j) :
     IsProperMap ((Set.range j).restrictPreimage f) := by
-  let ei : X' ≃ₜ f ⁻¹' Set.range j := hi.toHomeomorph.trans (.setCongr hrange)
-  have h : (Set.range j).restrictPreimage f = hj.toHomeomorph ∘ f' ∘ ei.symm := by
-    funext x
-    obtain ⟨x', rfl⟩ := ei.surjective x
-    apply Subtype.ext
-    simpa [ei, Homeomorph.setCongr] using congrFun hcomm x'
-  rw [h]
-  exact hj.toHomeomorph.isProperMap.comp (hf'.comp ei.symm.isProperMap)
+  -- `i` corestricts to an inducing surjection `k` onto the preimage, hence to a quotient map.
+  let k : X' → f ⁻¹' Set.range j := fun x' ↦ ⟨i x', f' x', (congrFun hcomm x').symm⟩
+  have hk : IsInducing k := IsInducing.subtypeVal.of_comp_iff.mp hi
+  have hk_surj : Function.Surjective k := by
+    rintro ⟨x, hx⟩
+    obtain ⟨x', rfl⟩ := hrange.ge hx
+    exact ⟨x', rfl⟩
+  -- `j` corestricts to an inducing surjection onto its range, which is proper.
+  have hind : IsInducing (Set.rangeFactorization j) := IsInducing.subtypeVal.of_comp_iff.mp hj
+  have hj' : IsProperMap (Set.rangeFactorization j) :=
+    hind.isProperMap_iff_isClosed_range.mpr
+      (Set.rangeFactorization_surjective.range_eq ▸ isClosed_univ)
+  have h : (Set.range j).restrictPreimage f ∘ k = Set.rangeFactorization j ∘ f' :=
+    funext fun x' ↦ Subtype.ext (congrFun hcomm x')
+  have hgk : IsProperMap ((Set.range j).restrictPreimage f ∘ k) := by
+    rw [h]
+    exact hj'.comp hf'
+  refine isProperMap_of_comp_of_surj hk.continuous ?_ hgk hk_surj
+  exact (hk.isQuotientMap_of_surjective hk_surj).continuous_iff.mpr hgk.continuous
 
 /-- **Proper maps are stable under base change.** If `f : X → Y` is proper and `g : Z → Y` is
 continuous, the projection from the fiber product `X ×_Y Z` to `Z` is proper. The fiber product is
 the preimage of the graph of `g` under the proper map `Prod.map f id`. -/
 theorem IsProperMap.pullback_snd {f : X → Y} {g : Z → Y} (hf : IsProperMap f)
     (hg : Continuous g) : IsProperMap (Function.Pullback.snd : f.Pullback g → Z) := by
-  refine (hf.prodMap isProperMap_id).of_isEmbedding_of_range_eq IsEmbedding.subtypeVal
+  refine (hf.prodMap isProperMap_id).of_isEmbedding_of_range_eq
+    IsEmbedding.subtypeVal.isInducing
     (Function.LeftInverse.isEmbedding (f := Prod.snd) (fun _ ↦ rfl) continuous_snd
       (hg.prodMk continuous_id)) (funext fun p ↦ Prod.ext p.property rfl) ?_
   ext ⟨x, z⟩
@@ -244,18 +334,20 @@ namespace TauCeti
 
 /-- The inclusion of a subset `s ⊆ X` is proper if and only if `s` is closed. -/
 @[simp]
-theorem isProperMap_subtypeVal_iff {s : Set X} : IsProperMap ((↑) : s → X) ↔ IsClosed s :=
-  ⟨fun h ↦ Subtype.range_coe (s := s) ▸ h.isClosed_range, IsClosed.isProperMap_subtypeVal⟩
+theorem isProperMap_subtypeVal_iff {s : Set X} : IsProperMap ((↑) : s → X) ↔ IsClosed s := by
+  rw [IsInducing.subtypeVal.isProperMap_iff_isClosed_range, Subtype.range_coe]
 
-/-- In a `T₁` space `X`, the section `y ↦ (x, y)` into `X × Y` is proper. -/
-theorem isProperMap_prodMk_left [T1Space X] (x : X) : IsProperMap (fun y : Y ↦ (x, y)) :=
+/-- If the point `x` is closed in `X`, the section `y ↦ (x, y)` into `X × Y` is proper. -/
+theorem _root_.IsClosed.isProperMap_prodMk_left {x : X} (hx : IsClosed {x}) :
+    IsProperMap (fun y : Y ↦ (x, y)) :=
   isProperMap_of_isClosedMap_of_inj (.prodMk_right x) (Prod.mk_right_injective x)
-    (isClosedMap_prodMk_left x)
+    fun _ hK ↦ Set.singleton_prod ▸ hx.prod hK
 
-/-- In a `T₁` space `Y`, the section `x ↦ (x, y)` into `X × Y` is proper. -/
-theorem isProperMap_prodMk_right [T1Space Y] (y : Y) : IsProperMap (fun x : X ↦ (x, y)) :=
+/-- If the point `y` is closed in `Y`, the section `x ↦ (x, y)` into `X × Y` is proper. -/
+theorem _root_.IsClosed.isProperMap_prodMk_right {y : Y} (hy : IsClosed {y}) :
+    IsProperMap (fun x : X ↦ (x, y)) :=
   isProperMap_of_isClosedMap_of_inj (.prodMk_left y) (Prod.mk_left_injective y)
-    (isClosedMap_prodMk_right y)
+    fun _ hK ↦ Set.prod_singleton ▸ hK.prod hy
 
 /-- **Properness on a finite closed cover of the source.** If finitely many closed sets `s i` cover
 `X`, then `f : X → Y` is proper if and only if its restriction `Set.domRestrict (s i) f` to each

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Constructions
+public import Mathlib.Topology.Homeomorph.Lemmas
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.Algebra.Group.ULift
 
@@ -29,6 +30,10 @@ Likewise,
 `ULift M` of a topological monoid is topologically isomorphic to `M`, which is `MulEquiv.ulift`
 upgraded to a `ContinuousMulEquiv`; it lets a universal property whose target must live in a fixed
 universe be applied to a group in a smaller one.
+Postcomposition with a topological isomorphism `N ≃ₜ* N'` identifies the continuous homomorphisms
+into `N` with those into `N'`, as `MulEquiv.monoidHomCongrRightEquiv` does without topologies.
+A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
+isomorphism, since its inverse is automatically continuous.
 
 ## Main definitions
 
@@ -52,6 +57,13 @@ universe be applied to a group in a smaller one.
   and `multiplicativeAdditive_symm_apply`.
 * `TauCeti.ContinuousMulEquiv.ulift`: the topological isomorphism `ULift M ≃ₜ* M`, with its
   evaluation lemmas `ulift_apply` and `ulift_symm_apply`.
+* `ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv`: the equivalence
+  `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with `N ≃ₜ* N'` (with additive version
+  `ContinuousAddEquiv.continuousAddMonoidHomCongrRightEquiv`), with its evaluation lemma
+  `continuousMonoidHomCongrRightEquiv_apply_apply`.
+* `ContinuousMulEquiv.ofBijectiveOfCompact`: a continuous bijective homomorphism from a compact
+  space to a Hausdorff space, as a topological isomorphism (with additive version
+  `ContinuousAddEquiv.ofBijectiveOfCompact`), with its coercion lemma `coe_ofBijectiveOfCompact`.
 -/
 
 public section
@@ -245,5 +257,61 @@ theorem ContinuousMulEquiv.ulift_symm_apply (x : M) :
   (rfl)
 
 end ULift
+
+section HomCongr
+
+variable {M N N' : Type*} [Monoid M] [Monoid N] [Monoid N'] [TopologicalSpace M]
+  [TopologicalSpace N] [TopologicalSpace N']
+
+/-- The equivalence `(M →ₜ* N) ≃ (M →ₜ* N')` given by postcomposition with a topological
+isomorphism `e : N ≃ₜ* N'`. This is `MulEquiv.monoidHomCongrRightEquiv` for continuous
+homomorphisms. -/
+@[to_additive /-- The equivalence `(M →ₜ+ N) ≃ (M →ₜ+ N')` given by postcomposition with a
+topological isomorphism `e : N ≃ₜ+ N'`. This is `AddEquiv.addMonoidHomCongrRightEquiv` for
+continuous homomorphisms. -/]
+def _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv (e : N ≃ₜ* N') :
+    (M →ₜ* N) ≃ (M →ₜ* N') where
+  toFun φ := e.toContinuousMonoidHom.comp φ
+  invFun φ := e.symm.toContinuousMonoidHom.comp φ
+  left_inv _ := ContinuousMonoidHom.ext fun _ ↦ e.symm_apply_apply _
+  right_inv _ := ContinuousMonoidHom.ext fun _ ↦ e.apply_symm_apply _
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_apply_apply (e : N ≃ₜ* N')
+    (φ : M →ₜ* N) (x : M) : e.continuousMonoidHomCongrRightEquiv φ x = e (φ x) :=
+  (rfl)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.continuousMonoidHomCongrRightEquiv_symm (e : N ≃ₜ* N') :
+    (e.continuousMonoidHomCongrRightEquiv : (M →ₜ* N) ≃ (M →ₜ* N')).symm =
+      e.symm.continuousMonoidHomCongrRightEquiv :=
+  (rfl)
+
+end HomCongr
+
+section OfBijective
+
+variable {G H F : Type*} [Mul G] [Mul H] [TopologicalSpace G] [TopologicalSpace H] [CompactSpace G]
+  [T2Space H] [FunLike F G H] [MulHomClass F G H]
+
+/-- A continuous bijective homomorphism from a compact space to a Hausdorff space is a topological
+isomorphism. This is `MulEquiv.ofBijective` as a `ContinuousMulEquiv`: its inverse is continuous
+by `Continuous.continuous_symm_of_equiv_compact_to_t2`. -/
+@[to_additive /-- A continuous bijective additive homomorphism from a compact space to a Hausdorff
+space is a topological isomorphism. This is `AddEquiv.ofBijective` as a `ContinuousAddEquiv`: its
+inverse is continuous by `Continuous.continuous_symm_of_equiv_compact_to_t2`. -/]
+noncomputable def _root_.ContinuousMulEquiv.ofBijectiveOfCompact (f : F) (hf : Continuous f)
+    (hb : Function.Bijective f) : G ≃ₜ* H where
+  toMulEquiv := MulEquiv.ofBijective f hb
+  continuous_toFun := hf
+  continuous_invFun :=
+    hf.continuous_symm_of_equiv_compact_to_t2 (f := (MulEquiv.ofBijective f hb).toEquiv)
+
+@[to_additive (attr := simp)]
+theorem _root_.ContinuousMulEquiv.coe_ofBijectiveOfCompact (f : F) (hf : Continuous f)
+    (hb : Function.Bijective f) : ⇑(ContinuousMulEquiv.ofBijectiveOfCompact f hf hb) = f :=
+  (rfl)
+
+end OfBijective
 
 end TauCeti

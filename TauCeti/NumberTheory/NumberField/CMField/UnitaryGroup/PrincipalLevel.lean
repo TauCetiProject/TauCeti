@@ -37,11 +37,15 @@ level, a level of a standard shape.
 ## Main definitions
 
 * `TauCeti.principalUnitaryLevel E ι N`: the principal level `K(N)`.
+* `TauCeti.integralAdelicUnitaryReduction E ι N`: reduction of `K₀` modulo `NÔ`.
 
 ## Main results
 
 * `TauCeti.mem_principalUnitaryLevel_iff`: `g ∈ K(N)` exactly when `g` is the image of a matrix
   `h ∈ GL_n(Ô)` with `h ≡ 1 mod NÔ` entrywise.
+* `TauCeti.finiteAdelicUnitaryGroup.mem_principalUnitaryLevel_iff_forall_valued_le`: membership
+  in `K(N)` is integrality together with the entrywise valuation bounds at the prime powers
+  dividing `N`.
 * `TauCeti.principalUnitaryLevel_le_integralAdelicUnitaryGroup`, `principalUnitaryLevel_mono`,
   `principalUnitaryLevel_top`, `principalUnitaryLevel_bot`: `K(N) ⊆ K₀`, monotonicity in `N`,
   `K(𝓞_E) = K₀` and `K(0) = 1`.
@@ -111,6 +115,18 @@ theorem mem_principalUnitaryLevel_iff {N : Ideal (𝓞 E)} {g : finiteAdelicUnit
     GeneralLinearGroup.mem_ker_map_quotientMk_iff]
   exact ⟨fun ⟨h, hh, hg⟩ ↦ ⟨h, hg, hh⟩, fun ⟨h, hg, hh⟩ ↦ ⟨h, hh, hg⟩⟩
 
+open FiniteAdeleRing in
+/-- An integral scalar matrix is in the principal level of `I` exactly when its scalar
+is congruent to `1` modulo the completed ideal. -/
+theorem mem_principalUnitaryLevel_iff_of_eq_integralGL_scalar [Nonempty ι]
+    {g : finiteAdelicUnitaryGroup E ι} {a : (integralAdeles (𝓞 E) E)ˣ}
+    (hg : (g : GL ι 𝔸ᶠ[E]) = integralGL E ι (GeneralLinearGroup.scalar ι a))
+    (I : Ideal (𝓞 E)) :
+    g ∈ principalUnitaryLevel E ι I ↔ (a : integralAdeles (𝓞 E) E) - 1 ∈ completedIdeal E I := by
+  rw [principalUnitaryLevel_def, Subgroup.mem_subgroupOf, hg,
+    Subgroup.mem_map_iff_mem (integralGL_injective E ι),
+    GeneralLinearGroup.scalar_mem_ker_map_quotientMk_iff]
+
 variable (E ι) in
 /-- A principal level is contained in `K₀`. -/
 theorem principalUnitaryLevel_le_integralAdelicUnitaryGroup (N : Ideal (𝓞 E)) :
@@ -118,6 +134,37 @@ theorem principalUnitaryLevel_le_integralAdelicUnitaryGroup (N : Ideal (𝓞 E))
   fun _ hg ↦ mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.2 <|
     let ⟨h, hh, _⟩ := mem_principalUnitaryLevel_iff.1 hg
     ⟨h, hh⟩
+
+open finiteAdelicUnitaryGroup in
+/-- Membership in the principal unitary level is integrality together with entrywise
+congruence to the identity at each positive prime power dividing the level ideal. -/
+theorem finiteAdelicUnitaryGroup.mem_principalUnitaryLevel_iff_forall_valued_le
+    {N : Ideal (𝓞 E)} {g : finiteAdelicUnitaryGroup E ι} :
+    g ∈ principalUnitaryLevel E ι N ↔ g ∈ integralAdelicUnitaryGroup E ι ∧
+      ∀ (w : HeightOneSpectrum (𝓞 E)) (k : ℕ), 0 < k → N ≤ w.asIdeal ^ k → ∀ i j : ι,
+        Valued.v ((proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j -
+          (1 : Matrix ι ι (w.adicCompletion E)) i j) ≤ WithZero.exp (-(k : ℤ)) := by
+  have hlocal (h : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))
+      (hh : FiniteAdeleRing.integralGL E ι h = g) (w : HeightOneSpectrum (𝓞 E)) (i j : ι) :
+      ((↑((h : Matrix ι ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)) i j -
+        (1 : Matrix ι ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)) i j) : 𝔸ᶠ[E]) w) =
+        (proj E ι w g : Matrix ι ι (w.adicCompletion E)) i j -
+          (1 : Matrix ι ι (w.adicCompletion E)) i j := by
+    simp only [Subalgebra.coe_sub, FiniteAdeleRing.sub_apply, proj_apply, ← hh,
+      FiniteAdeleRing.integralGL_apply, Matrix.one_apply]
+    split <;> simp
+  constructor
+  · intro hg
+    obtain ⟨h, hh, hN⟩ := mem_principalUnitaryLevel_iff.mp hg
+    refine ⟨principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N hg, fun w k hk hle i j ↦ ?_⟩
+    rw [← hlocal h hh w i j]
+    exact FiniteAdeleRing.mem_completedIdeal_iff_forall_valued_le.mp (hN i j) w k hk hle
+  · rintro ⟨hg, hN⟩
+    obtain ⟨h, hh⟩ := mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL.mp hg
+    refine mem_principalUnitaryLevel_iff.mpr ⟨h, hh, fun i j ↦ ?_⟩
+    refine FiniteAdeleRing.mem_completedIdeal_iff_forall_valued_le.mpr fun w k hk hle ↦ ?_
+    rw [hlocal h hh w i j]
+    exact hN w k hk hle i j
 
 variable (E ι) in
 /-- The principal level `K(N)` grows with `N`; in particular `K(b) ⊆ K(a)` when `a ∣ b`. -/
@@ -178,6 +225,37 @@ theorem isUnitaryLevel_principalUnitaryLevel {N : Ideal (𝓞 E)} (hN : N ≠ �
     IsUnitaryLevel (principalUnitaryLevel E ι N) :=
   ⟨principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N, isOpen_principalUnitaryLevel hN⟩
 
+variable (E ι) in
+/-- Reduction of the integral adelic unitary group modulo the completed ideal of `N`, in
+integral matrix coordinates. -/
+def integralAdelicUnitaryReduction (N : Ideal (𝓞 E)) :
+    integralAdelicUnitaryGroup E ι →* GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E ⧸
+      FiniteAdeleRing.completedIdeal E N) :=
+  (GeneralLinearGroup.map (Ideal.Quotient.mk (FiniteAdeleRing.completedIdeal E N))).comp
+    ((unitarySubgroup _).subtype.comp (integralAdelicUnitaryGroupEquiv E ι).symm.toMonoidHom)
+
+/-- The reduction is obtained by reducing the entries of the integral matrix representing `g`. -/
+theorem integralAdelicUnitaryReduction_apply (N : Ideal (𝓞 E))
+    (g : integralAdelicUnitaryGroup E ι) :
+    integralAdelicUnitaryReduction E ι N g =
+      GeneralLinearGroup.map (Ideal.Quotient.mk (FiniteAdeleRing.completedIdeal E N))
+        ((integralAdelicUnitaryGroupEquiv E ι).symm g : GL ι _) :=
+  (rfl)
+
+/-- The kernel of integral adelic unitary reduction is the principal level read inside `K₀`. -/
+@[simp]
+theorem ker_integralAdelicUnitaryReduction (N : Ideal (𝓞 E)) :
+    (integralAdelicUnitaryReduction E ι N).ker =
+      (principalUnitaryLevel E ι N).subgroupOf (integralAdelicUnitaryGroup E ι) := by
+  ext g
+  let h := (integralAdelicUnitaryGroupEquiv E ι).symm g
+  have hg : FiniteAdeleRing.integralGL E ι (h : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)) =
+      ((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) := by
+    rw [← coe_integralAdelicUnitaryGroupEquiv, MulEquiv.apply_symm_apply]
+  rw [Subgroup.mem_subgroupOf, principalUnitaryLevel_def, Subgroup.mem_subgroupOf,
+    Subgroup.mem_map, ← hg, MonoidHom.mem_ker, integralAdelicUnitaryReduction_apply]
+  simp [(FiniteAdeleRing.integralGL_injective E ι).eq_iff, MonoidHom.mem_ker, h]
+
 /-- **The index of a principal level.** For `N ≠ ⊥`, `[K₀ : K(N)] ≤ N(N) ^ (n²)`, where `N(N)` is
 the absolute norm of `N` and `n = |ι|`: reduction modulo `NÔ` embeds `K₀ ⧸ K(N)` in
 `GL_n(Ô ⧸ NÔ)`, which has at most `|Ô ⧸ NÔ| ^ (n²) = N(N) ^ (n²)` elements. -/
@@ -187,28 +265,12 @@ theorem relIndex_principalUnitaryLevel_le {N : Ideal (𝓞 E)} (hN : N ≠ ⊥) 
   set Q := FiniteAdeleRing.integralAdeles (𝓞 E) E ⧸ FiniteAdeleRing.completedIdeal E N
   have : Finite (𝓞 E ⧸ N) := Ring.HasFiniteQuotients.finiteQuotient hN
   have : Finite Q := FiniteAdeleRing.finite_quotient_completedIdeal E hN
-  -- Reduction modulo `NÔ` on `K₀`, read in the unitary subgroup of `GL_n(Ô)`.
-  let red : integralAdelicUnitaryGroup E ι →* GL ι Q :=
-    (GeneralLinearGroup.map (Ideal.Quotient.mk (FiniteAdeleRing.completedIdeal E N))).comp
-      ((unitarySubgroup _).subtype.comp (integralAdelicUnitaryGroupEquiv E ι).symm.toMonoidHom)
-  -- Its kernel is `K(N)`, read in `K₀`.
-  have hker : (principalUnitaryLevel E ι N).subgroupOf (integralAdelicUnitaryGroup E ι) =
-      red.ker := by
-    ext g
-    set h := (integralAdelicUnitaryGroupEquiv E ι).symm g
-    have hg : FiniteAdeleRing.integralGL E ι (h : GL ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)) =
-        ((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) := by
-      rw [← coe_integralAdelicUnitaryGroupEquiv, MulEquiv.apply_symm_apply]
-    rw [Subgroup.mem_subgroupOf, principalUnitaryLevel_def, Subgroup.mem_subgroupOf,
-      Subgroup.mem_map, ← hg, MonoidHom.mem_ker]
-    simp only [(FiniteAdeleRing.integralGL_injective E ι).eq_iff, exists_eq_right,
-      MonoidHom.mem_ker, red, h, MonoidHom.coe_comp, Function.comp_apply,
-      MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype]
   have hQ : Nat.card Q = Ideal.absNorm N := by
     rw [Ideal.absNorm_eq_natCard,
       Nat.card_congr (FiniteAdeleRing.quotientEquivQuotientCompletedIdeal E hN).toEquiv]
   calc (principalUnitaryLevel E ι N).relIndex (integralAdelicUnitaryGroup E ι)
-      = Nat.card red.range := by rw [Subgroup.relIndex, hker, Subgroup.index_ker]
+      = Nat.card (integralAdelicUnitaryReduction E ι N).range := by
+        rw [Subgroup.relIndex, ← ker_integralAdelicUnitaryReduction, Subgroup.index_ker]
     _ ≤ Nat.card (GL ι Q) := Subgroup.card_le_card_group _
     _ ≤ Nat.card (Matrix ι ι Q) := Nat.card_le_card_of_injective _ Units.val_injective
     _ = Ideal.absNorm N ^ (Fintype.card ι ^ 2) := by

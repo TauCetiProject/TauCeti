@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Tiling.Lozenge.Region.Height.FlipConnected
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 public import Mathlib.LinearAlgebra.Matrix.Permanent
 import Mathlib.GroupTheory.Perm.Cycle.Type
+import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 
 /-!
 # Kasteleyn matrices of finite regions
@@ -44,6 +45,15 @@ a matrix with rows the black faces and columns the white faces, not at all; thes
 `Matrix.det_submatrix_id_symm_eq_sign_mul_det` and `Matrix.inv_submatrix_id_symm_submatrix` for any
 matrix with rows `m` and columns `n`.
 
+The inverse Kasteleyn matrix gives the local statistics of the Boltzmann measure. The tilings in
+which given white faces `f i` are matched to given black faces `g i` are those of the bijections
+`ρ` with `ρ (f i) = g i`, so their weight is a part of the Leibniz expansion of `K_R`. On a simply
+connected region all its nonzero terms again carry the sign `ε`, and Jacobi's identity for
+restricted Leibniz sums (`Matrix.sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv`)
+evaluates the signed sum as `det K_R` times a minor of `K_R⁻¹`. Dividing by `Z_R(w) = ε det K_R`,
+the probability that every `f i` is matched to `g i` is `∏ᵢ K_R(f i, g i)` times the determinant
+of `[K_R⁻¹(g i, f j)]ᵢⱼ`.
+
 ## Main definitions
 
 * `TauCeti.whiteFaces`, `TauCeti.blackFaces`: the white and the black faces of a finite region.
@@ -65,12 +75,17 @@ matrix with rows `m` and columns `n`.
   over the bijections `σ` from the white onto the black faces, of `∏_f K_R(f, σ f)`, and
   `TauCeti.partitionFunction_eq_permanent` is the same statement for the permanent of the square
   matrix along any bijection from the black onto the white faces.
+* `TauCeti.finsum_isTiling_and_forall_matched_eq_sum_prod_kasteleynMatrix`: the weight of the
+  tilings matching every `f i` to `g i` is the same sum restricted to the bijections `σ` with
+  `σ (f i) = g i`.
 * `TauCeti.IsSimplyConnectedRegion.sign_trans_symm_eq_one`: on a finite simply connected region,
   two bijections joining every white face to an adjacent black face differ by an even permutation.
 * `TauCeti.IsSimplyConnectedRegion.exists_det_kasteleynMatrix_eq_mul_partitionFunction`: on such a
   region the determinant is `ε Z_R(w)` for a sign `ε` independent of `w`.
 * `TauCeti.IsSimplyConnectedRegion.partitionFunction_eq_abs_det`: **Kasteleyn's theorem**, for a
   nonnegative weight `Z_R(w) = |det K_R|`.
+* `TauCeti.IsSimplyConnectedRegion.lozenge_correlation_eq_det`: **local statistics**, the
+  probability that every `f i` is matched to `g i` is `∏ᵢ K_R(f i, g i) · det [K_R⁻¹(g i, f j)]`.
 
 ## References
 
@@ -81,7 +96,9 @@ matrix with rows `m` and columns `n`.
 * R. Kenyon, *Lectures on dimers*, IAS/Park City Math. Ser. 16 (2009), Sections 3.1 and 3.4, and
   Theorem 2 with its proof for the honeycomb graph.
 * R. Kenyon, *Local statistics of lattice dimers*, Ann. Inst. H. Poincaré Probab. Statist. 33
-  (1997), Theorem 2.
+  (1997), Theorems 2 and 6.
+* V. Gorin, *Lectures on random lozenge tilings*, Theorem 3.5, and R. Kenyon, *Lectures on
+  dimers*, Corollary 3, for the local statistics.
 -/
 
 public section
@@ -356,6 +373,31 @@ private theorem exists_edgesOfEquiv_eq {M : Set TriEdge} (hM : IsTiling (R : Set
   rw [← TriEdge.eq_of_whiteFace_eq_of_blackFace_eq (e := ε f) (by rw [hw, hfw]) hfb]
   exact (hε f).1
 
+open Classical in
+/-- The weight of the tilings of `R` with a property `P` is the sum, over the bijections `σ` whose
+tilings have it, of `∏_f K_R(f, σ f)`: the nonzero terms are those of the bijections joining every
+white face to an adjacent black face, and the edges they join form the tilings of the region, each
+exactly once. -/
+private theorem finsum_isTiling_and_eq_sum_prod_kasteleynMatrix (R : Finset TriFace)
+    (w : TriEdge → ℝ) (P : Set TriEdge → Prop) :
+    ∑ᶠ M ∈ {M | IsTiling (R : Set TriFace) M ∧ P M}, ∏ᶠ e ∈ M, w e =
+      ∑ σ : whiteFaces R ≃ blackFaces R with P (edgesOfEquiv σ),
+        ∏ f, kasteleynMatrix R w f (σ f) := by
+  have hbij : Set.BijOn edgesOfEquiv (adjEquivs R ∩ {σ | P (edgesOfEquiv σ)})
+      {M | IsTiling (R : Set TriFace) M ∧ P M} := by
+    refine ⟨fun σ hσ => ⟨isTiling_edgesOfEquiv hσ.1, hσ.2⟩,
+      fun σ hσ τ hτ h => eq_of_edgesOfEquiv_eq hσ.1 hτ.1 h, fun M hM => ?_⟩
+    obtain ⟨σ, hσ, rfl⟩ := exists_edgesOfEquiv_eq hM.1
+    exact ⟨σ, ⟨hσ, hM.2⟩, rfl⟩
+  rw [← finsum_mem_eq_of_bijOn edgesOfEquiv hbij fun σ hσ => (finprod_edgesOfEquiv hσ.1 w).symm,
+    finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite _)]
+  refine Finset.sum_subset (fun σ hσ => ?_) fun σ hσ hσ' => prod_kasteleynMatrix_eq_zero ?_ w
+  · simp only [Set.Finite.mem_toFinset, Set.mem_inter_iff, Set.mem_ofPred_eq] at hσ
+    simpa using hσ.2
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
+    simp only [Set.Finite.mem_toFinset, Set.mem_inter_iff, Set.mem_ofPred_eq, not_and] at hσ'
+    exact fun h => hσ' h hσ
+
 /-- **The partition function as a permanent.** The partition function of a finite region is the
 sum, over the bijections `σ` from its white onto its black faces, of `∏_f K_R(f, σ f)`: the
 nonzero terms are those of the bijections joining every white face to an adjacent black face, and
@@ -364,14 +406,37 @@ theorem partitionFunction_eq_sum_prod_kasteleynMatrix (R : Finset TriFace) (w : 
     partitionFunction R w =
       ∑ σ : whiteFaces R ≃ blackFaces R, ∏ f, kasteleynMatrix R w f (σ f) := by
   classical
-  have hbij : Set.BijOn edgesOfEquiv (adjEquivs R) {M | IsTiling (R : Set TriFace) M} :=
-    ⟨fun σ hσ => isTiling_edgesOfEquiv hσ, fun σ hσ τ hτ h => eq_of_edgesOfEquiv_eq hσ hτ h,
-      fun M hM => exists_edgesOfEquiv_eq hM⟩
-  rw [partitionFunction_def, ← finsum_mem_eq_of_bijOn edgesOfEquiv hbij
-    fun σ hσ => (finprod_edgesOfEquiv hσ w).symm,
-    finsum_mem_eq_finite_toFinset_sum _ (Set.toFinite _)]
-  exact Finset.sum_subset (Finset.subset_univ _) fun σ _ hσ =>
-    prod_kasteleynMatrix_eq_zero (by simpa using hσ) w
+  simpa [partitionFunction_def] using
+    finsum_isTiling_and_eq_sum_prod_kasteleynMatrix R w fun _ => True
+
+/-- In the tiling of a bijection `σ` joining every white face to an adjacent black face, the white
+face `f` is matched to the black face `g`, that is some edge of the tiling lies in both, exactly
+when `σ f = g`. -/
+private theorem exists_mem_edgesOfEquiv_iff (hσ : σ ∈ adjEquivs R) (f : whiteFaces R)
+    (g : blackFaces R) : (∃ e ∈ edgesOfEquiv σ, e ∈ f.val.edges ∧ e ∈ g.val.edges) ↔ σ f = g := by
+  refine ⟨fun ⟨e, ⟨f', hw, hb⟩, hf, hg⟩ => ?_, ?_⟩
+  · obtain rfl : f' = f := Subtype.ext (hw.trans (whiteFace_eq_val f hf))
+    exact Subtype.ext (hb.trans (blackFace_eq_val g hg))
+  · rintro rfl
+    exact ⟨adjEdge hσ f, edgesOfEquiv_eq_range hσ ▸ ⟨f, rfl⟩, adjEdge_mem_edges hσ f⟩
+
+/-- **The weight of the tilings with prescribed matched pairs.** For white faces `f i` and black
+faces `g i` of a finite region, the sum of the weights of the tilings in which every `f i` is
+matched to `g i`, that is shares an edge of the tiling with it, is the sum, over the bijections
+`σ` from the white onto the black faces with `σ (f i) = g i` for every `i`, of
+`∏_f K_R(f, σ f)`. -/
+theorem finsum_isTiling_and_forall_matched_eq_sum_prod_kasteleynMatrix (R : Finset TriFace)
+    (w : TriEdge → ℝ) {ι : Type*} [Fintype ι] (f : ι → whiteFaces R) (g : ι → blackFaces R) :
+    ∑ᶠ M ∈ {M | IsTiling (R : Set TriFace) M ∧
+        ∀ i, ∃ e ∈ M, e ∈ (f i).val.edges ∧ e ∈ (g i).val.edges}, ∏ᶠ e ∈ M, w e =
+      ∑ σ : whiteFaces R ≃ blackFaces R with ∀ i, σ (f i) = g i,
+        ∏ x, kasteleynMatrix R w x (σ x) := by
+  classical
+  rw [finsum_isTiling_and_eq_sum_prod_kasteleynMatrix, Finset.sum_filter, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  by_cases hσ : σ ∈ adjEquivs R
+  · simp only [exists_mem_edgesOfEquiv_iff hσ]
+  · simp only [prod_kasteleynMatrix_eq_zero hσ, ite_self]
 
 /-- The partition function of a finite region is the permanent of its Kasteleyn matrix, squared
 along any bijection `σ` from the black onto the white faces. -/
@@ -444,6 +509,44 @@ theorem IsSimplyConnectedRegion.sign_trans_symm_eq_one
     (hR.reflTransGen_isFlip R.finite_toSet (isTiling_edgesOfEquiv (mem_adjEquivs_iff.2 hσ))
       (isTiling_edgesOfEquiv (mem_adjEquivs_iff.2 hτ))) (mem_adjEquivs_iff.2 hτ) rfl
 
+/-- On a finite simply connected region, the bijections joining every white face to an adjacent
+black face all have the same sign `ε`, once squared along a bijection `σ` from the black onto the
+white faces. -/
+private theorem IsSimplyConnectedRegion.exists_sign_trans_eq
+    (hR : IsSimplyConnectedRegion (R : Set TriFace)) (σ : blackFaces R ≃ whiteFaces R) :
+    ∃ ε : ℤˣ, ∀ ρ ∈ adjEquivs R, Equiv.Perm.sign (ρ.trans σ) = ε := by
+  rcases (adjEquivs R).eq_empty_or_nonempty with h | ⟨ρ₀, h₀⟩
+  · exact ⟨1, fun ρ hρ => by simp [h] at hρ⟩
+  refine ⟨Equiv.Perm.sign (ρ₀.trans σ), fun ρ hρ => ?_⟩
+  have hρσ : ρ.trans σ = (ρ.trans ρ₀.symm).trans (ρ₀.trans σ) :=
+    Equiv.ext fun f => by simp
+  rw [hρσ, Equiv.Perm.sign_trans,
+    hR.sign_trans_symm_eq_one (mem_adjEquivs_iff.1 hρ) (mem_adjEquivs_iff.1 h₀), mul_one]
+
+/-- When the bijections joining every white face to an adjacent black face all have the sign `ε`,
+the signed sum of the terms `∏_f K_R(f, ρ f)` over any set of bijections `ρ` is `ε` times their
+unsigned sum: the other bijections contribute `0`. -/
+private theorem sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum {σ : blackFaces R ≃ whiteFaces R}
+    {ε : ℤˣ} (hε : ∀ ρ ∈ adjEquivs R, Equiv.Perm.sign (ρ.trans σ) = ε) (w : TriEdge → ℝ)
+    (s : Finset (whiteFaces R ≃ blackFaces R)) :
+    ∑ ρ ∈ s, (Equiv.Perm.sign (ρ.trans σ) : ℝ) * ∏ f, kasteleynMatrix R w f (ρ f) =
+      ((ε : ℤ) : ℝ) * ∑ ρ ∈ s, ∏ f, kasteleynMatrix R w f (ρ f) := by
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun ρ _ => ?_
+  by_cases hρ : ρ ∈ adjEquivs R
+  · rw [hε ρ hρ]
+  · rw [prod_kasteleynMatrix_eq_zero hρ, mul_zero, mul_zero]
+
+/-- When the bijections joining every white face to an adjacent black face all have the sign `ε`
+along `σ`, the determinant of the Kasteleyn matrix squared along `σ` is `ε` times the partition
+function. -/
+private theorem det_kasteleynMatrix_eq_mul_partitionFunction_of_sign
+    {σ : blackFaces R ≃ whiteFaces R} {ε : ℤˣ}
+    (hε : ∀ ρ ∈ adjEquivs R, Equiv.Perm.sign (ρ.trans σ) = ε) (w : TriEdge → ℝ) :
+    ((kasteleynMatrix R w).submatrix id σ.symm).det = ((ε : ℤ) : ℝ) * partitionFunction R w := by
+  rw [Matrix.det_submatrix_id_symm_eq_sum, partitionFunction_eq_sum_prod_kasteleynMatrix]
+  exact sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum hε w Finset.univ
+
 /-- **Kasteleyn's theorem, signed form.** For a finite simply connected region `R` and a bijection
 `σ` from its black onto its white faces, there is a sign `ε`, independent of the weight, such that
 for every edge weight `w` the determinant of the Kasteleyn matrix squared along `σ` is `ε` times
@@ -452,23 +555,8 @@ theorem IsSimplyConnectedRegion.exists_det_kasteleynMatrix_eq_mul_partitionFunct
     (hR : IsSimplyConnectedRegion (R : Set TriFace)) (σ : blackFaces R ≃ whiteFaces R) :
     ∃ ε : ℤˣ, ∀ w : TriEdge → ℝ,
       ((kasteleynMatrix R w).submatrix id σ.symm).det = ((ε : ℤ) : ℝ) * partitionFunction R w := by
-  classical
-  -- The bijections joining every white face to an adjacent black face all have the same sign.
-  obtain ⟨ε, hε⟩ : ∃ ε : ℤˣ, ∀ ρ ∈ adjEquivs R, Equiv.Perm.sign (ρ.trans σ) = ε := by
-    rcases (adjEquivs R).eq_empty_or_nonempty with h | ⟨ρ₀, h₀⟩
-    · exact ⟨1, fun ρ hρ => by simp [h] at hρ⟩
-    refine ⟨Equiv.Perm.sign (ρ₀.trans σ), fun ρ hρ => ?_⟩
-    have hρσ : ρ.trans σ = (ρ.trans ρ₀.symm).trans (ρ₀.trans σ) :=
-      Equiv.ext fun f => by simp
-    rw [hρσ, Equiv.Perm.sign_trans,
-      hR.sign_trans_symm_eq_one (mem_adjEquivs_iff.1 hρ) (mem_adjEquivs_iff.1 h₀), mul_one]
-  refine ⟨ε, fun w => ?_⟩
-  rw [Matrix.det_submatrix_id_symm_eq_sum, partitionFunction_eq_sum_prod_kasteleynMatrix,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun ρ _ => ?_
-  by_cases hρ : ρ ∈ adjEquivs R
-  · rw [hε ρ hρ]
-  · rw [prod_kasteleynMatrix_eq_zero hρ, mul_zero, mul_zero]
+  obtain ⟨ε, hε⟩ := hR.exists_sign_trans_eq σ
+  exact ⟨ε, det_kasteleynMatrix_eq_mul_partitionFunction_of_sign hε⟩
 
 /-- **Kasteleyn's theorem.** For a finite simply connected region `R`, a nonnegative edge weight
 `w` and any bijection `σ` from the black onto the white faces of `R`, the partition function of `R`
@@ -480,6 +568,69 @@ theorem IsSimplyConnectedRegion.partitionFunction_eq_abs_det
   obtain ⟨ε, hε⟩ := hR.exists_det_kasteleynMatrix_eq_mul_partitionFunction σ
   rw [hε w, abs_mul, abs_of_nonneg (partitionFunction_nonneg _ hw)]
   rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
+
+/-- **Local statistics on finite regions.** Let `R` be a finite simply connected region with
+nonzero partition function, `σ` a bijection from its black onto its white faces, and
+`(f i, g i)` pairwise distinct pairs of a white and a black face of `R`. The weight of the tilings
+of `R` in which every `f i` is matched to `g i`, divided by the partition function, is
+`∏ᵢ K_R(f i, g i)` times the determinant of the matrix `[K_R⁻¹(g i, f j)]ᵢⱼ`, where
+`K_R⁻¹(g, f) = (K_R squared along σ)⁻¹ (σ g) f` does not depend on `σ`
+(`Matrix.inv_submatrix_id_symm_submatrix`). There is no absolute value.
+
+For a positive weight on a tileable region the partition function is positive
+(`TauCeti.partitionFunction_pos`), and the left side is the probability that every `f i` is
+matched to `g i` when each tiling is drawn with probability proportional to its weight. -/
+theorem IsSimplyConnectedRegion.lozenge_correlation_eq_det
+    (hR : IsSimplyConnectedRegion (R : Set TriFace)) (hZ : partitionFunction R w ≠ 0)
+    (σ : blackFaces R ≃ whiteFaces R) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (f : ι → whiteFaces R) (g : ι → blackFaces R) (hfg : Function.Injective fun i => (f i, g i)) :
+    (∑ᶠ M ∈ {M | IsTiling (R : Set TriFace) M ∧
+        ∀ i, ∃ e ∈ M, e ∈ (f i).val.edges ∧ e ∈ (g i).val.edges}, ∏ᶠ e ∈ M, w e) /
+        partitionFunction R w =
+      (∏ i, kasteleynMatrix R w (f i) (g i)) *
+        (((kasteleynMatrix R w).submatrix id σ.symm)⁻¹.submatrix (σ ∘ g) f).det := by
+  classical
+  rw [finsum_isTiling_and_forall_matched_eq_sum_prod_kasteleynMatrix]
+  -- If two pairs share their white face, their black faces differ: no bijection matches both,
+  -- and the matrix `[K_R⁻¹(g i, f j)]` has two equal columns.
+  by_cases hf : Function.Injective f
+  swap
+  · obtain ⟨i, j, hij, hne⟩ : ∃ i j, f i = f j ∧ i ≠ j := by
+      simpa [Function.Injective] using hf
+    have hg : g i ≠ g j := fun h => hne (hfg (Prod.ext hij h))
+    rw [Finset.sum_eq_zero fun ρ hρ => ?_, zero_div,
+      Matrix.det_zero_of_column_eq hne fun k => by simp [hij], mul_zero]
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hρ
+    exact (hg ((hρ i).symm.trans (hij ▸ hρ j))).elim
+  set A := (kasteleynMatrix R w).submatrix id σ.symm with hA
+  obtain ⟨ε, hε⟩ := hR.exists_sign_trans_eq σ
+  have hdet : A.det = ((ε : ℤ) : ℝ) * partitionFunction R w :=
+    det_kasteleynMatrix_eq_mul_partitionFunction_of_sign hε w
+  -- `ε * ε = 1` in `ℤˣ` (`Int.units_mul_self`), cast to `ℝ`.
+  have hε2 : ((ε : ℤ) : ℝ) * ((ε : ℤ) : ℝ) = 1 := by
+    norm_cast
+    simp
+  have hunit : IsUnit A.det :=
+    hdet ▸ isUnit_iff_ne_zero.2 (mul_ne_zero (left_ne_zero_of_mul_eq_one hε2) hZ)
+  -- The terms of the bijections `ρ` with `ρ (f i) = g i` are the restricted Leibniz sum of `A`,
+  -- times the prescribed entries `K_R(f i, g i)`, and the sign `ε` of every nonzero term.
+  have hsum : ∑ ρ : whiteFaces R ≃ blackFaces R with ∀ i, ρ (f i) = g i,
+      (Equiv.Perm.sign (ρ.trans σ) : ℝ) * ∏ x, kasteleynMatrix R w x (ρ x) =
+        (∏ i, kasteleynMatrix R w (f i) (g i)) *
+          ∑ π : Equiv.Perm (whiteFaces R) with ∀ i, π (f i) = (σ ∘ g) i,
+            (Equiv.Perm.sign π : ℝ) * ∏ x ∈ (Finset.univ.image f)ᶜ, A x (π x) := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_equiv (Equiv.equivCongr (Equiv.refl _) σ) (fun ρ => by simp) fun ρ hρ => ?_
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hρ
+    rw [← Finset.prod_mul_prod_compl (Finset.univ.image f), Finset.prod_image hf.injOn]
+    simp [hA, hρ, mul_left_comm]
+  rw [Matrix.sum_sign_mul_prod_eq_det_mul_det_submatrix_nonsing_inv A hunit f (σ ∘ g) hf,
+    sum_sign_mul_prod_kasteleynMatrix_eq_mul_sum hε] at hsum
+  rw [hdet] at hsum
+  -- Both sides of `hsum` carry the sign `ε`, which cancels since `ε * ε = 1`.
+  rw [div_eq_iff hZ]
+  refine mul_left_cancel₀ (left_ne_zero_of_mul_eq_one hε2) (hsum.trans ?_)
+  ring
 
 end Bijection
 

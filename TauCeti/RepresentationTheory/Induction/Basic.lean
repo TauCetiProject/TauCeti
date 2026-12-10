@@ -41,6 +41,8 @@ on the groups or on the representations.
   the range of `φ`.
 * `Representation.IndV.mk_one_injective`: the generator map `a ↦ ⟦1 ⊗ a⟧` is injective along an
   injective homomorphism.
+* `Representation.ker_ind_le_range`: along an injective homomorphism `φ`, an element acting
+  trivially on the representation induced from a nonzero representation lies in the range of `φ`.
 * `Representation.ind_apply_map_mk_one`: on `IndV.mk φ ρ 1 a`, the induced action of `φ g`
   coincides with the original action of `g`.
 * `Representation.IndV.hom_ext_of_comp_mk_one`: two `H`-equivariant maps out of `IndV φ ρ` that
@@ -53,6 +55,8 @@ on the groups or on the representations.
   coefficient into the induced action of `h⁻¹ φ(g) h`, and `Representation.indV_mk_comp_conjNormal`
   is the resulting `N`-equivariance for subgroups `N ≤ H` of `G` with `N` normal, twisted by
   conjugation `n ↦ s n s⁻¹`.
+* `Representation.le_ker_ind`: a normal subgroup `N ≤ H` acting trivially on `ρ` acts trivially on
+  `Ind_H^G ρ`.
 * `Rep.indMap_injective`: induction along an injective homomorphism is injective on intertwining
   spaces, and `Rep.indFunctor_faithful`: induction from a subgroup is faithful.
 * `Representation.IntertwiningMap.ind_id`, `Representation.IntertwiningMap.ind_comp`: induction
@@ -126,6 +130,21 @@ instance indFunctor_linear {k : Type u} {G : Type v} {H : Type w} [CommRing k] [
 
 end Rep
 
+namespace TauCeti.Rep
+
+-- Evaluate the unit before `simp` reduces the functor objects in its implicit carrier types.
+/-- The unit of Mathlib's induction--restriction adjunction is the generator map
+`a ↦ ⟦1 ⊗ₜ a⟧` of the induced representation. -/
+@[simp↓]
+theorem indResAdjunction_unit_app_hom_apply {k : Type u} {G : Type v} {H : Type w}
+    [CommRing k] [Group G] [Group H] (φ : G →* H) (A : Rep.{max u w t} k G)
+    (a : A) :
+    ((Rep.indResAdjunction.{t} k φ).unit.app A).hom a =
+      Representation.IndV.mk φ A.ρ 1 a := by
+  simp [Rep.indResAdjunction, Rep.indResHomEquiv]
+
+end TauCeti.Rep
+
 namespace Representation
 
 section Ind
@@ -169,6 +188,22 @@ theorem IndV.mk_one_injective {φ : G →* H} (hφ : Function.Injective φ)
     (ρ : Representation k G A) : Function.Injective (IndV.mk φ ρ 1) :=
   Function.LeftInverse.injective (g := IndV.retract hφ ρ) fun a ↦ by
     simpa using IndV.retract_mk hφ ρ 1 a
+
+/-- **An element acting trivially on an induced representation lies in the inducing subgroup.**
+Along an injective homomorphism `φ : G →* H`, the kernel of the representation induced from a
+nonzero representation of `G` is contained in the range of `φ`: an element `h` outside the range
+moves the generator `⟦1 ⊗ a⟧` to `⟦h⁻¹ ⊗ a⟧`, on which `Representation.IndV.retract` vanishes. -/
+theorem ker_ind_le_range {φ : G →* H} (hφ : Function.Injective φ) (ρ : Representation k G A)
+    [Nontrivial A] : (ind φ ρ).ker ≤ φ.range := by
+  intro h hh
+  by_contra hr
+  obtain ⟨a, ha⟩ := exists_ne (0 : A)
+  have h1 : IndV.mk φ ρ h⁻¹ a = IndV.mk φ ρ 1 a := by
+    simpa [MonoidHom.mem_ker.mp hh] using (ind_mk φ ρ h 1 a).symm
+  have h2 := congrArg (IndV.retract hφ ρ) h1
+  rw [IndV.retract_mk_of_notMem_range hφ ρ (fun hr' ↦ hr (by simpa using inv_mem hr'))] at h2
+  have h3 : IndV.retract hφ ρ (IndV.mk φ ρ 1 a) = a := by simpa using IndV.retract_mk hφ ρ 1 a
+  exact ha (h2.trans h3).symm
 
 /-- On the canonical generator `IndV.mk φ ρ 1 a`, the induced action of `φ g` coincides with the
 original action of `g`. -/
@@ -343,6 +378,19 @@ theorem indV_mk_comp_conjNormal (ρ : Representation k H U) (hNH : N ≤ H) (s :
   refine LinearMap.ext fun a ↦ ?_
   rw [LinearMap.comp_apply, indV_mk_apply_eq_ind, LinearMap.comp_apply]
   simp [MulAut.conjNormal_apply, mul_assoc]
+
+/-- **A normal subgroup acting trivially on `ρ` acts trivially on `Ind_H^G ρ`.** If `N ≤ H` is
+normal in `G` and every element of `N` acts trivially on `ρ`, then `N` lies in the kernel of the
+induced representation: `n ⟦s ⊗ a⟧ = ⟦s ⊗ (s n s⁻¹) a⟧` with `s n s⁻¹ ∈ N`. -/
+theorem le_ker_ind {ρ : Representation k H U} (hNH : N ≤ H)
+    (hρ : ∀ n (hn : n ∈ N), ρ ⟨n, hNH hn⟩ = 1) : N ≤ (ind H.subtype ρ).ker := by
+  intro n hn
+  rw [MonoidHom.mem_ker]
+  refine IndV.hom_ext _ _ fun s ↦ LinearMap.ext fun a ↦ ?_
+  have hconj : s * n * s⁻¹ ∈ N := (inferInstance : N.Normal).conj_mem n hn s
+  have h := indV_mk_apply_eq_ind H.subtype ρ ⟨s * n * s⁻¹, hNH hconj⟩ s a
+  rw [hρ _ hconj, one_apply_eq_self] at h
+  simpa [mul_assoc] using h.symm
 
 end Generators
 

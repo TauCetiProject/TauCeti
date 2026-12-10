@@ -27,7 +27,10 @@ simplification lemmas, companions of Mathlib's `HahnSeries.order_pow`. Mathlib's
 divisors; for powers it suffices that the coefficients are reduced, and, for `orderTop`, that
 they form a nontrivial semiring. Over a commutative semiring without zero divisors, the leading
 coefficient of a finite product is the product of the leading coefficients
-(`HahnSeries.leadingCoeff_prod`).
+(`HahnSeries.leadingCoeff_prod`). Over a semiring without zero divisors, the leading coefficient
+is a monoid-with-zero hom `HahnSeries.leadingCoeffHom : HahnSeries Γ R →*₀ R`, the analogue of
+`Polynomial.leadingCoeffHom`; on units it gives the leading coefficient of a unit as a unit of `R`
+(via `Units.map`).
 
 This file also records that coefficientwise scalar multiplication associates and commutes with
 multiplication of Hahn series (`TauCeti.hahnSeries_isScalarTower` and
@@ -60,7 +63,9 @@ and `HahnSeries.coeff_pow_nsmul_of_forall_le` give the corresponding bound and c
 `HahnSeries.zero_le_orderTop_single` and `HahnSeries.zero_le_orderTop_one` record that monomials
 of nonnegative exponent, and in particular the constant `1`, have nonnegative order.
 `HahnSeries.commute_C_iff` characterizes when a Hahn series commutes with a constant series `C c`:
-each coefficient commutes with `c`.
+each coefficient commutes with `c`. Over coefficients of characteristic zero, Hahn series have
+characteristic zero (`HahnSeries.charZero`), since the constant series embed the coefficients; this
+is a theorem rather than an instance, to avoid a second `ℚ`-algebra structure on `ℚ⸨X⸩`.
 -/
 
 public section
@@ -136,6 +141,19 @@ theorem leadingCoeff_prod {R ι : Type*} [CommSemiring R] [NoZeroDivisors R] (s 
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih => rw [Finset.prod_insert hi, Finset.prod_insert hi, leadingCoeff_mul, ih]
+
+/-- The leading coefficient of a Hahn series, as a monoid-with-zero hom. -/
+noncomputable def leadingCoeffHom {R : Type*} [Semiring R] [NoZeroDivisors R] :
+    HahnSeries Γ R →*₀ R where
+  toFun := leadingCoeff
+  map_zero' := leadingCoeff_zero
+  map_one' := leadingCoeff_one
+  map_mul' x y := leadingCoeff_mul x y
+
+@[simp]
+theorem leadingCoeffHom_apply {R : Type*} [Semiring R] [NoZeroDivisors R] (x : HahnSeries Γ R) :
+    leadingCoeffHom x = x.leadingCoeff :=
+  (rfl)
 
 end HahnSeries
 
@@ -308,5 +326,15 @@ theorem commute_C_iff [NonAssocSemiring R] {x : HahnSeries Γ R} {c : R} :
     Commute x (C c) ↔ ∀ g, Commute (x.coeff g) c := by
   simp only [commute_iff_eq, HahnSeries.ext_iff, funext_iff, C_apply, coeff_mul_single_zero,
     coeff_single_zero_mul]
+
+/-- Hahn series over coefficients of characteristic zero have characteristic zero, since the
+constant series `C` embed the coefficients.
+
+This is not an instance: over a field of characteristic zero, such as Laurent series `ℚ⸨X⸩`,
+`DivisionRing.toRatAlgebra` would then give a second `ℚ`-algebra structure, not definitionally
+equal to Mathlib's `HahnSeries.powerSeriesAlgebra`. -/
+theorem charZero [NonAssocSemiring R] [CharZero R] : CharZero (HahnSeries Γ R) :=
+  ⟨fun m n h ↦ Nat.cast_injective (R := R) <| C_injective (Γ := Γ) <| by
+    rwa [map_natCast, map_natCast]⟩
 
 end HahnSeries
