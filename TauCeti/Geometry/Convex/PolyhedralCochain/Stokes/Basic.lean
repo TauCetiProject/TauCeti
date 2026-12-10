@@ -12,9 +12,10 @@ import TauCeti.LinearAlgebra.Alternating.EdgeFrame
 /-!
 # Signed intersection indices at a boundary facet
 
-If an affine test simplex meets one facet of a polyhedral cell and leaves the cell through
-one parameter face, the two signed intersection indices agree. The sign follows from the
-outward contraction of the facet orientation and the omitted vertex's barycentric coordinate.
+If an affine test simplex meets a cell's facet and leaves the cell through parameter face
+`l`, the facet intersection index equals `(-1)^l` times the cell's index on that face.
+The sign follows from the outward contraction of the facet orientation and the omitted vertex's
+barycentric coordinate.
 
 Adapted from `Mei/Geometry/Convex/PolyhedralCochain/Stokes/Basic.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -57,13 +58,9 @@ private theorem evalSign_boundaryFacet_eq (σ : OrientedCell h k) {F : Set V}
       -(((-1) ^ (l : ℕ) * b l) • τ.orientation.someVector (fun j => v j.succ - v 0)) := by
     rw [← neg_sub q p, ← neg_one_smul ℝ (q - p), AlternatingMap.map_vecCons_smul, neg_one_smul]
     exact congrArg Neg.neg he
-  have hsign (w : Fin (k + 1) → V) :
-      SignType.sign (τ.orientation.someVector w) = τ.orientation.evalSign w := by
-    simpa only [Module.Ray.someVector_ray] using
-      (Module.Ray.evalSign_rayOfNeZero τ.orientation.someVector_ne_zero w).symm
   have hz := congrArg SignType.sign he'
   simp only [Left.sign_neg, smul_eq_mul, sign_mul, sign_pow, sign_one, sign_pos hbl, mul_one,
-    hsign] at hz
+    ← Module.Ray.evalSign_eq_sign_someVector] at hz
   have hz' := congrArg (fun s : SignType => (s : ℤ)) (hs.symm.trans hz)
   simp only [SignType.coe_neg, neg_inj, SignType.coe_mul, SignType.coe_pow,
     SignType.coe_one] at hz'
@@ -73,7 +70,8 @@ private theorem evalSign_boundaryFacet_eq (σ : OrientedCell h k) {F : Set V}
   simpa only [← mul_assoc, hpow, one_mul] using h.symm
 
 /-- If the test meets the facet at an affine combination with positive weight at vertex
-`l` and face `l` meets the cell away from the facet, their signed intersection indices agree. -/
+`l` and face `l` meets the cell away from the facet, the facet intersection index equals
+`(-1)^l` times the cell's intersection index on face `l`. -/
 theorem intersectionIndex_boundaryFacet_eq_neg_one_pow_mul_intersectionIndex_comp_succAbove
     (σ : OrientedCell h k)
     {F : Set V} (hF : IsExposed ℝ σ.carrier F) (hne : F.Nonempty)
@@ -109,3 +107,19 @@ theorem sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_disjoint
     (hdisj.mono_left (convexHull_mono (range_comp_subset_range _ _))), mul_zero]
 
 end TauCeti.OrientedCell
+
+namespace TauCeti.PolyhedralCochain
+
+variable {N V R E : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {h : Toric.IsIntegralLattice i} {k : ℕ} [Ring R] [AddCommGroup E] [Module R E]
+
+/-- Pairing with a boundary presentation sums the intersection indices of the oriented facets,
+weighted by the coefficients of their parent cells. -/
+theorem intersectionPairing_coboundaryPresentation (v : Fin (k + 2) → V)
+    (f : OrientedCell h k →₀ E) :
+    OrientedCell.intersectionPairing (R := R) v (coboundaryPresentation (R := R) f) =
+      ∑ σ ∈ f.support, ∑ τ ∈ σ.boundaryFacets, τ.intersectionIndex v • f σ := by
+  rw [coboundaryPresentation_apply]
+  simp only [map_sum, OrientedCell.intersectionPairing_single]
+
+end TauCeti.PolyhedralCochain

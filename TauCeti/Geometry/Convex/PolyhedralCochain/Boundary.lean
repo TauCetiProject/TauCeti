@@ -392,6 +392,13 @@ theorem coboundaryPresentation_single (σ : OrientedCell h k) (c : E) :
   simp only [coboundaryPresentation, Finsupp.lsum_single, LinearMap.sum_apply,
     Finsupp.lsingle_apply]
 
+/-- The boundary presentation sums the oriented facets of each source cell with its coefficient. -/
+theorem coboundaryPresentation_apply (f : OrientedCell h k →₀ E) :
+    coboundaryPresentation (R := R) f =
+      ∑ σ ∈ f.support, ∑ τ ∈ σ.boundaryFacets, Finsupp.single τ (f σ) := by
+  simp only [coboundaryPresentation, Finsupp.lsum_apply, Finsupp.sum, LinearMap.sum_apply,
+    Finsupp.lsingle_apply]
+
 /-- Every cell occurring in the signed boundary presentation is a facet of a source cell
 with nonzero coefficient. -/
 theorem exists_mem_boundaryFacets_of_mem_support_coboundaryPresentation
@@ -399,8 +406,7 @@ theorem exists_mem_boundaryFacets_of_mem_support_coboundaryPresentation
     (hτ : τ ∈ (coboundaryPresentation (R := R) f).support) :
     ∃ σ ∈ f.support, τ ∈ σ.boundaryFacets := by
   classical
-  conv at hτ => rw [← Finsupp.sum_single f]
-  simp only [Finsupp.sum, map_sum, coboundaryPresentation_single] at hτ
+  rw [coboundaryPresentation_apply] at hτ
   obtain ⟨σ, hσ, hτ'⟩ := Finsupp.mem_support_finsetSum τ hτ
   obtain ⟨υ, hυ, hτυ⟩ := Finsupp.mem_support_finsetSum τ hτ'
   exact ⟨σ, hσ, Finset.mem_singleton.mp (Finsupp.support_single_subset hτυ) ▸ hυ⟩

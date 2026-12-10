@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Stokes.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.Ray
-import TauCeti.Analysis.Convex.Polyhedron.Face.Local
+import TauCeti.Analysis.Convex.Polyhedron.Facet
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
 # Stokes in a transverse triangle at a facet

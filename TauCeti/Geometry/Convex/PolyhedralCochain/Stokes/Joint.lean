@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Stokes.Facet
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Skeleton
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 /-!
 # Local Stokes for wall presentations near a joint
@@ -89,9 +90,7 @@ theorem intersectionPairing_coboundaryPresentation_eq_sum_incident {k : ℕ}
       ∑ σ ∈ f.support, ∑ τ ∈ σ.boundaryFacets with τ.carrier = J,
         (τ.orientation.evalSign (fun j : Fin (k + 1) => v j.succ - v 0) : ℤ) • f σ := by
   classical
-  conv_lhs => rw [← Finsupp.sum_single f]
-  simp only [Finsupp.sum, map_sum, coboundaryPresentation_single,
-    OrientedCell.intersectionPairing_single]
+  rw [intersectionPairing_coboundaryPresentation]
   refine Finset.sum_congr rfl fun σ hσ => ?_
   rw [Finset.sum_filter]
   refine Finset.sum_congr rfl fun τ hτ => ?_
@@ -124,18 +123,16 @@ theorem exists_ball_intersectionPairing_coboundaryPresentation_eq_sum_succAbove
   refine ⟨ε, hε, fun s hps hT hs hv => ?_⟩
   have hstokes (σ : OrientedCell h 1) (hσ : σ ∈ f.support) :=
     hlocal ⟨σ, hσ⟩ s hps hT (fun y hy => hball (hs hy) ⟨σ, hσ⟩) (hv σ hσ)
-  conv_lhs => rw [← Finsupp.sum_single f]
-  simp only [Finsupp.sum, map_sum, coboundaryPresentation_single,
-    OrientedCell.intersectionPairing_single]
+  rw [intersectionPairing_coboundaryPresentation]
   simp only [OrientedCell.intersectionPairing_apply, Finsupp.sum, Finset.smul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun σ hσ => ?_
   rw [← Finset.sum_smul, hstokes σ hσ, Finset.sum_smul]
   simp only [mul_smul]
 
-/-- A small meridian computes the joint incidence of a finite wall presentation
-by the signed edge sum. Its filled triangle is transverse to the entire
-boundary presentation. -/
+/-- A sufficiently small complementary triangle containing `p` in its interior computes
+the joint incidence of a finite wall presentation by the signed edge sum.
+The triangle is transverse to the entire boundary presentation. -/
 theorem exists_ball_isTransverse_coboundaryPresentation_and_sum_incident_eq_sum_succAbove
     (C : FinitePolyhedralComplex h) (f : OrientedCell h 1 →₀ E)
     (hf : ∀ σ ∈ f.support, σ.carrier ∈ C.cells)

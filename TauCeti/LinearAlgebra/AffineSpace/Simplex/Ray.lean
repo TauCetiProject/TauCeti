@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.Analysis.Convex.Combination
+public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Ordered
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -39,13 +39,6 @@ public section
 open Set Finset
 
 namespace Affine.Simplex
-
-/-- The convex hull of the vertices other than `i`, indexed by `i.succAbove`, is the
-closed interior of the face opposite vertex `i`. -/
-theorem convexHull_range_comp_succAbove {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsOrderedRing 𝕜]
-    [AddCommGroup V] [Module 𝕜 V] {n : ℕ} [NeZero n] (s : Simplex 𝕜 V n) (i : Fin (n + 1)) :
-    convexHull 𝕜 (range (s.points ∘ i.succAbove)) = (s.faceOpposite i).closedInterior := by
-  rw [← convexHull_eq_closedInterior, range_faceOpposite_points, range_comp, Fin.range_succAbove]
 
 variable {𝕜 V P : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
   [AddCommGroup V] [Module 𝕜 V] [AffineSpace V P] {n : ℕ}
