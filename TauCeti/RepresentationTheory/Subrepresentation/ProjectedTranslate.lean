@@ -22,8 +22,9 @@ The construction is the linear-algebra part of `New.Data.normalizedPoincare` in
 `New/Reduction/ShortAndEnough.lean` of lsernau/grh-lean (`72fead1`). For a central group-algebra
 idempotent, use Mathlib's `Representation.IntertwiningMap.centralAlgebraMul` as the projection.
 
-An equivariant lift transports compatible projections and translates. In the seesaw
-application, normalization cancels the unit seesaw constant while retaining the rational
+An equivariant lift that intertwines two endomorphisms transports the corresponding
+normalized translates. In the seesaw application, the endomorphisms come from a central
+idempotent, and normalization cancels the unit seesaw constant while retaining the rational
 gain factor and group-order multiplier. The transport and cancellation follow
 `New.Data.lowerChain_goodProjTranslate_apply` in `New/UpperBound/Size/ArchimedeanSize.lean`
 and `New.Data.exists_lowerChain_poincare_eq` in `New/Reduction/ShortAndEnough.lean`
@@ -77,7 +78,7 @@ theorem normalizedProjectedTranslate_mul (e : ρ.IntertwiningMap ρ) (P : V →�
 end Semiring
 
 /-- A lift `Θ` intertwining the endomorphisms `e` and `d` transports the normalized projected
-translate into the corresponding scaled translated composite in the terminal representation. -/
+translate into the corresponding scaled translated composite in the target representation. -/
 theorem comp_normalizedProjectedTranslate_of_comp_eq
     {A G U V W : Type*} [CommSemiring A] [Monoid G]
     [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
@@ -92,10 +93,11 @@ theorem comp_normalizedProjectedTranslate_of_comp_eq
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, coe_normalizedProjectedTranslate_apply,
     toLinearMap_apply, LinearMap.smul_apply, translateComp_apply, map_smul, he, Θ.isIntertwining]
 
-/-- If `Θ ∘ P = c • B` with `c` a unit and `z` is a central monoid-algebra element, lifting the
-translate of `P` projected by `z` and scaled by `a / c` gives the translate of `B` projected by
-`z` and scaled by `a`. The lift is restricted to the range of the action of `z` on `ρ`.
-The domain of `P` and `B` need not carry a monoid action. -/
+/-- If `Θ ∘ P = c • B` with `c` a unit and `z` is central in the monoid algebra, lifting the
+translate of `P` followed by the action of `z` and scaled by `a * c⁻¹` gives the translate of
+`B` followed by the action of `z` and scaled by `a`. The lift is restricted to the range of
+the action of `z` on `ρ`; `z` need not be idempotent. The domain of `P` and `B` need not
+carry a monoid action. -/
 theorem comp_normalizedProjectedTranslate_of_comp_eq_smul
     {A G U V W : Type*} [CommSemiring A] [Monoid G]
     [AddCommMonoid U] [Module A U] [AddCommMonoid V] [Module A V]
@@ -103,15 +105,13 @@ theorem comp_normalizedProjectedTranslate_of_comp_eq_smul
     (Θ : ρ.IntertwiningMap σ) (P : U →ₗ[A] V) (B : U →ₗ[A] W) (c : Aˣ)
     (h : Θ.toLinearMap.comp P = (c : A) • B) {z : MonoidAlgebra A G}
     (hz : z ∈ Submonoid.center (MonoidAlgebra A G)) (a : A) (g : G) :
-    let e := centralAlgebraMul ρ hz
-    (Θ.toLinearMap.comp e.range.toSubmodule.subtype).comp
-      (e.normalizedProjectedTranslate P (a * (↑(c⁻¹) : A)) g) =
+    (Θ.toLinearMap.comp (centralAlgebraMul ρ hz).range.toSubmodule.subtype).comp
+      ((centralAlgebraMul ρ hz).normalizedProjectedTranslate P (a * (↑(c⁻¹) : A)) g) =
         a • (centralAlgebraMul σ hz).translateComp B g := by
   have he : Θ.comp (centralAlgebraMul ρ hz) = (centralAlgebraMul σ hz).comp Θ := by
     apply DFunLike.ext
     intro v
     simpa only [comp_apply, centralAlgebraMul_apply] using Θ.apply_asAlgebraHom z v
-  dsimp only
   rw [Θ.comp_normalizedProjectedTranslate_of_comp_eq _ _ he, h, translateComp_smul,
     smul_smul, Units.inv_mul_cancel_right]
 
