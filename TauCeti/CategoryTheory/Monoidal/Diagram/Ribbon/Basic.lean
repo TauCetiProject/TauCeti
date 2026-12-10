@@ -369,12 +369,102 @@ def cap (S : RibbonSignature) : (p : RibbonPort S.Color) → S.Term [p, p.flip] 
           S.toDualitySignature.FreeRigid)ᘁ ≫
           eqToHom (S.mk_wordObject_nil).symm
 
-/-- Close a whole source endomorphism on either oriented port; no target value is used. -/
-def closeRight (S : RibbonSignature) (p : RibbonPort S.Color)
-    (f : S.Term [p] [p]) : S.Term [] [] :=
-  S.cup p ≫
-    S.tensor (a := [p]) (b := [p]) (c := [p.flip]) (d := [p.flip]) f (𝟙 _) ≫
+/-- Reverse the ordered boundary and flip every port orientation. -/
+@[expose] def dualWord {Color : Type*} (a : List (RibbonPort Color)) :
+    List (RibbonPort Color) := a.reverse.map RibbonPort.flip
+
+@[simp] theorem dualWord_nil {Color : Type*} :
+    dualWord ([] : List (RibbonPort Color)) = [] := rfl
+
+@[simp] theorem dualWord_cons {Color : Type*} (p : RibbonPort Color)
+    (a : List (RibbonPort Color)) :
+    dualWord (p :: a) = dualWord a ++ [p.flip] := by
+  simp [dualWord]
+
+private theorem nestedBoundary (S : RibbonSignature) (p : RibbonPort S.Color)
+    (a : List (RibbonPort S.Color)) :
+    ([p] ++ (a ++ dualWord a)) ++ [p.flip] = (p :: a) ++ dualWord (p :: a) := by
+  simp [List.append_assoc]
+
+/-- Insert the inner word's actual source cup between a port and its flip. -/
+def cupWord (S : RibbonSignature) : (a : List (RibbonPort S.Color)) →
+    S.Term [] (a ++ dualWord a)
+  | [] => 𝟙 _
+  | p :: a =>
+      S.cup p ≫
+        S.tensor (S.tensor (𝟙 (⟨S.wordObject [p]⟩ : S.toDualitySignature.FreeRigid))
+          (cupWord S a))
+          (𝟙 (⟨S.wordObject [p.flip]⟩ : S.toDualitySignature.FreeRigid)) ≫
+        eqToHom (congrArg
+          (fun w => (⟨S.wordObject w⟩ : S.toDualitySignature.FreeRigid))
+          (nestedBoundary S p a))
+
+/-- Contract the inner word before applying the outer port's actual source cap. -/
+def capWord (S : RibbonSignature) : (a : List (RibbonPort S.Color)) →
+    S.Term (a ++ dualWord a) []
+  | [] => 𝟙 _
+  | p :: a =>
+      eqToHom (congrArg
+        (fun w => (⟨S.wordObject w⟩ : S.toDualitySignature.FreeRigid))
+        (nestedBoundary S p a).symm) ≫
+        S.tensor (S.tensor (𝟙 (⟨S.wordObject [p]⟩ : S.toDualitySignature.FreeRigid))
+          (capWord S a))
+          (𝟙 (⟨S.wordObject [p.flip]⟩ : S.toDualitySignature.FreeRigid)) ≫
+        S.cap p
+
+/-- Close any ordered word endomorphism; the empty word is included. -/
+def closeRight (S : RibbonSignature) (a : List (RibbonPort S.Color))
+    (f : S.Term a a) : S.Term [] [] :=
+  cupWord S a ≫ S.tensor f
+    (𝟙 (⟨S.wordObject (dualWord a)⟩ : S.toDualitySignature.FreeRigid)) ≫ capWord S a
+
+@[simp] theorem cupWord_nil (S : RibbonSignature) : cupWord S [] = 𝟙 _ := by
+  simp only [cupWord]
+  rfl
+@[simp] theorem capWord_nil (S : RibbonSignature) : capWord S [] = 𝟙 _ := by
+  simp only [capWord]
+  rfl
+
+/-- Ordered dual words reverse concatenation. -/
+@[simp] theorem dualWord_append {Color : Type*} (a b : List (RibbonPort Color)) :
+    dualWord (a ++ b) = dualWord b ++ dualWord a := by
+  simp [dualWord]
+
+/-- Reverse orientation and order twice to recover the original word. -/
+@[simp] theorem dualWord_dualWord {Color : Type*} (a : List (RibbonPort Color)) :
+    dualWord (dualWord a) = a := by
+  simp [dualWord, List.map_reverse, List.map_map, Function.comp_def]
+
+@[simp] theorem dualWord_singleton {Color : Type*} (p : RibbonPort Color) :
+    dualWord [p] = [p.flip] := by
+  simp only [dualWord_cons, dualWord_nil, List.nil_append]
+
+/-- A singleton cup is the existing oriented port cup, with no extra coupon. -/
+@[simp] theorem cupWord_singleton (S : RibbonSignature) (p : RibbonPort S.Color) :
+    cupWord S [p] = S.cup p := by
+  simp only [cupWord, dualWord_nil, List.nil_append, tensor_id]
+  -- The singleton boundary casts have identical endpoints after list normalization.
+  change S.cup p ≫ 𝟙 (⟨S.wordObject [p, p.flip]⟩ : S.toDualitySignature.FreeRigid) ≫
+    𝟙 _ = S.cup p
+  simp only [Category.comp_id]
+
+/-- A singleton cap is the existing oriented port cap, with no extra coupon. -/
+@[simp] theorem capWord_singleton (S : RibbonSignature) (p : RibbonPort S.Color) :
+    capWord S [p] = S.cap p := by
+  simp only [capWord, dualWord_nil, List.nil_append, tensor_id, Category.id_comp]
+  -- Normalize the remaining equality cast on the complete singleton-pair boundary.
+  change 𝟙 (⟨S.wordObject [p, p.flip]⟩ : S.toDualitySignature.FreeRigid) ≫ S.cap p =
     S.cap p
+  exact Category.id_comp _
+
+/-- Singleton right closure is the original complete oriented source composite. -/
+theorem closeRight_singleton (S : RibbonSignature) (p : RibbonPort S.Color)
+    (f : S.Term [p] [p]) : S.closeRight [p] f =
+      S.cup p ≫ S.tensor f
+        (𝟙 (⟨S.wordObject [p.flip]⟩ : S.toDualitySignature.FreeRigid)) ≫ S.cap p := by
+  simp only [closeRight, cupWord_singleton, capWord_singleton]
+  rfl
+
 
 /-- The forward snake made from the actual cup, cap and native unitors. -/
 def snakeForward (S : RibbonSignature) (c : S.Color) :
@@ -486,13 +576,12 @@ theorem cap_backward (S : RibbonSignature) (c : S.Color) :
   simp only [cap, RibbonPort.backward]
   rfl
 
-/-- The closure retains the entire oriented source composite and its boundary transports. -/
-theorem closeRight_def (S : RibbonSignature) (p : RibbonPort S.Color)
-    (f : S.Term [p] [p]) :
-    S.closeRight p f =
-      S.cup p ≫
-        S.tensor (a := [p]) (b := [p]) (c := [p.flip]) (d := [p.flip]) f (𝟙 _) ≫
-        S.cap p := by
+/-- Every generalized closure uses the entire arbitrary word endomorphism. -/
+theorem closeRight_def (S : RibbonSignature) (a : List (RibbonPort S.Color))
+    (f : S.Term a a) : closeRight S a f =
+      cupWord S a ≫ S.tensor f
+        (𝟙 (⟨S.wordObject (dualWord a)⟩ : S.toDualitySignature.FreeRigid)) ≫
+          capWord S a := by
   simp only [closeRight]
 
 /-- The snakeForward macro retains this whole source composite and its boundary transports. -/

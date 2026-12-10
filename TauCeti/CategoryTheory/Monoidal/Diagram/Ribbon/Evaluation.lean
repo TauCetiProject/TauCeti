@@ -752,7 +752,7 @@ private theorem ribbonEvaluation_map_closeRight_of_pairing
     (hcap : I.ribbonEvaluation.map (S.cap p) =
       eqToHom hp ≫ v ≫ eqToHom I.ribbonEvaluation_obj_nil.symm)
     (hpairing : ∀ g : X ⟶ X, u ≫ g ▷ Y ≫ v = rightTrace g) :
-    I.ribbonEvaluation.map (S.closeRight p f) =
+    I.ribbonEvaluation.map (S.closeRight [p] f) =
       eqToHom I.ribbonEvaluation_obj_nil ≫ rightTrace (I.ribbonEvaluation.map f) ≫
         eqToHom I.ribbonEvaluation_obj_nil.symm := by
   let h0 := I.ribbonEvaluation_obj_nil
@@ -760,11 +760,11 @@ private theorem ribbonEvaluation_map_closeRight_of_pairing
   let ctx := fun k : X ⊗ Y ⟶ X ⊗ Y => eqToHom h0 ≫ (u ≫ k ≫ v) ≫ eqToHom h0.symm
   have ht := I.ribbonEvaluation_map_singleton_tensor_of_obj_eq p p.flip f hx hy hp
   calc
-    I.ribbonEvaluation.map (S.closeRight p f) = ctx (eqToHom hp.symm ≫
+    I.ribbonEvaluation.map (S.closeRight [p] f) = ctx (eqToHom hp.symm ≫
         I.ribbonEvaluation.map (S.tensor f
           (𝟙 (⟨S.wordObject [p.flip]⟩ : S.toDualitySignature.FreeRigid))) ≫
             eqToHom hp) := by
-      rw [S.closeRight_def, CategoryTheory.Functor.map_comp,
+      rw [S.closeRight_singleton, CategoryTheory.Functor.map_comp,
         CategoryTheory.Functor.map_comp, hcup, hcap]
       simp only [ctx, Category.assoc]
     _ = ctx (f₀ ⊗ₘ 𝟙 Y) := congrArg ctx ht
@@ -777,9 +777,9 @@ private theorem ribbonEvaluation_map_closeRight_of_pairing
         (rightTrace_conj (eqToIso hx) (I.ribbonEvaluation.map f))
 
 /-- Every whole source endomorphism on either oriented port evaluates to its right trace. -/
-@[simp] theorem ribbonEvaluation_map_closeRight (I : S.couponSignature.Interpretation C)
+@[simp] theorem ribbonEvaluation_map_closeRight_singleton (I : S.couponSignature.Interpretation C)
     (p : RibbonPort S.Color) (f : S.Term [p] [p]) :
-    I.ribbonEvaluation.map (S.closeRight p f) =
+    I.ribbonEvaluation.map (S.closeRight [p] f) =
       eqToHom I.ribbonEvaluation_obj_nil ≫ rightTrace (I.ribbonEvaluation.map f) ≫
         eqToHom I.ribbonEvaluation_obj_nil.symm := by
   cases p with
@@ -806,21 +806,21 @@ private theorem ribbonEvaluation_map_closeRight_of_pairing
 /-- Closing the identity on a forward port gives the right dimension of its colour. -/
 theorem ribbonEvaluation_map_closeRight_forward_id (I : S.couponSignature.Interpretation C)
     (c : S.Color) :
-    I.ribbonEvaluation.map (S.closeRight (RibbonPort.forward c)
+    I.ribbonEvaluation.map (S.closeRight [RibbonPort.forward c]
       (𝟙 (⟨S.wordObject [RibbonPort.forward c]⟩ : S.toDualitySignature.FreeRigid))) =
       eqToHom I.ribbonEvaluation_obj_nil ≫ rightDim (I.obj c) ≫
         eqToHom I.ribbonEvaluation_obj_nil.symm := by
-  rw [I.ribbonEvaluation_map_closeRight, CategoryTheory.Functor.map_id, rightTrace_id,
+  rw [I.ribbonEvaluation_map_closeRight_singleton, CategoryTheory.Functor.map_id, rightTrace_id,
     rightDim_congr (eqToIso (I.ribbonEvaluation_obj_forward c))]
 
 /-- Closing the identity on a backward port gives the left dimension of its colour. -/
 theorem ribbonEvaluation_map_closeRight_backward_id (I : S.couponSignature.Interpretation C)
     (c : S.Color) :
-    I.ribbonEvaluation.map (S.closeRight (RibbonPort.backward c)
+    I.ribbonEvaluation.map (S.closeRight [RibbonPort.backward c]
       (𝟙 (⟨S.wordObject [RibbonPort.backward c]⟩ : S.toDualitySignature.FreeRigid))) =
       eqToHom I.ribbonEvaluation_obj_nil ≫ leftDim (I.obj c) ≫
         eqToHom I.ribbonEvaluation_obj_nil.symm := by
-  rw [I.ribbonEvaluation_map_closeRight, CategoryTheory.Functor.map_id, rightTrace_id,
+  rw [I.ribbonEvaluation_map_closeRight_singleton, CategoryTheory.Functor.map_id, rightTrace_id,
     rightDim_congr (eqToIso (I.ribbonEvaluation_obj_backward c)), rightDim_rightDual]
 
 /-- Ribbon dual compatibility for either signed twist, with exact singleton transports. -/
