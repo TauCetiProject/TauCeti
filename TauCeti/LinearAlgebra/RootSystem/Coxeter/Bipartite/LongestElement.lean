@@ -520,6 +520,14 @@ theorem color_oppositionPerm_eq_altBool (i : b.support) :
   · rw [color_oppositionPerm_of_even P b c hconn h, (altBool_eq_iff_even _ _).mpr h]
   · rw [color_oppositionPerm_of_odd P b c hconn h, (altBool_eq_not_iff_odd _ _).mpr h]
 
+/-- If opposition fixes all simple roots, the bipartite Coxeter order is even. -/
+theorem even_orderOf_bipartiteCoxeterElement_of_oppositionPerm_eq_self
+    (hfix : ∀ i : b.support, oppositionPerm P b i = i) :
+    Even (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) := by
+  obtain ⟨i⟩ := hconn.nonempty
+  exact (altBool_eq_iff_even _ _).mp
+    (by simpa only [hfix] using (color_oppositionPerm_eq_altBool P b c hconn i).symm)
+
 end ConnectedLongest
 
 end RootPairing

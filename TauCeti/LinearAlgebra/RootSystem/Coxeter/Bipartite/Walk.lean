@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Bool.Alternating
+public import TauCeti.GroupTheory.Coxeter.AlternatingWord
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Basic
 
 /-!
@@ -20,7 +20,7 @@ public noncomputable section
 namespace RootPairing.Base
 
 open TauCeti
-open Bool (altBool altBool_eq_iff_even altBool_not)
+open Bool (altBool altBool_eq_iff_even altBool_succ_eq_altBool_not)
 
 section WeylWalk
 
@@ -30,45 +30,47 @@ variable {ι R M N : Type*} [CommRing R] [CharZero R] [AddCommGroup M] [Module R
 
 /-- Alternating colour-class product, with the factor at the first step omitted. -/
 def weylWalk (b : P.Base) (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
-    (x : Bool) : ℕ → P.weylGroup
-  | 0 => 1
-  | 1 => 1
-  | n + 2 => (weylCoxeterSystem P b).colorClassProd c (altBool x (n + 1)) * weylWalk b c x (n + 1)
+    (x : Bool) (n : ℕ) : P.weylGroup :=
+  alternatingWordProd ((weylCoxeterSystem P b).colorClassProd c) (!x) (n - 1)
+
+/-- The factors of a Weyl walk are the alternating colours after omitting the first step. -/
+lemma weylWalk_eq_prod (b : P.Base) (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (x : Bool) (n : ℕ) :
+    weylWalk b c x n =
+      ((CoxeterSystem.alternatingWord x (!x) (n - 1)).map
+        ((weylCoxeterSystem P b).colorClassProd c)).prod := by
+  rw [weylWalk, alternatingWordProd_eq_prod, Bool.not_not]
 
 @[simp] lemma weylWalk_zero (b : P.Base) (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
-    (x : Bool) : weylWalk b c x 0 = 1 := (rfl)
+    (x : Bool) : weylWalk b c x 0 = 1 :=
+  alternatingWordProd_zero _ _
 
 @[simp] lemma weylWalk_one (b : P.Base) (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
-    (x : Bool) : weylWalk b c x 1 = 1 := (rfl)
+    (x : Bool) : weylWalk b c x 1 = 1 :=
+  alternatingWordProd_zero _ _
+
 @[simp] lemma weylWalk_succ_succ (b : P.Base) (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
     (x : Bool) (n : ℕ) :
     weylWalk b c x (n + 2) =
-      (weylCoxeterSystem P b).colorClassProd c (altBool x (n + 1)) * weylWalk b c x (n + 1) := (rfl)
+      (weylCoxeterSystem P b).colorClassProd c (altBool x (n + 1)) * weylWalk b c x (n + 1) := by
+  have hstep : n + 2 - 1 = n + 1 := by omega
+  simpa only [weylWalk, hstep, Nat.add_sub_cancel, altBool_succ_eq_altBool_not] using
+    alternatingWordProd_succ ((weylCoxeterSystem P b).colorClassProd c) (!x) n
 
 lemma weylWalk_recolorOfEquiv_boolNot (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (n : ℕ) :
     weylWalk b ((coxeterMatrixOfBase P b).graph.recolorOfEquiv Equiv.boolNot c) x n =
       weylWalk b c (!x) n := by
-  induction n with
-  | zero => simp [weylWalk]
-  | succ n ih => cases n with
-    | zero => simp
-    | succ n =>
-      simp only [weylWalk_succ_succ, ih, altBool_not]
-      rw [(weylCoxeterSystem P b).colorClassProd_recolorOfEquiv_boolNot]
+  simpa only [weylWalk, Function.comp_def,
+    ← (weylCoxeterSystem P b).colorClassProd_recolorOfEquiv_boolNot] using
+    alternatingWordProd_comp_not ((weylCoxeterSystem P b).colorClassProd c) (!x) (n - 1)
 
 lemma weylWalk_true_two_mul_add_one (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (k : ℕ) :
     weylWalk b c true (2 * k + 1) = (weylCoxeterSystem P b).bipartiteCoxeterElement c ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have hev : altBool true (2 * k + 1) = false := by simp [altBool_eq_iff_even]
-    have hodd : altBool true (2 * k + 2) = true := by simp [altBool_eq_iff_even]
-    have hsteps : 2 * (k + 1) + 1 = (2 * k + 1) + 2 := by omega
-    rw [hsteps, weylWalk_succ_succ, hodd,
-      weylWalk_succ_succ, hev, ih, ← mul_assoc, pow_succ',
-      CoxeterSystem.bipartiteCoxeterElement_def]
+  simpa only [weylWalk, Nat.add_sub_cancel, Bool.not_true, Bool.not_false,
+    CoxeterSystem.bipartiteCoxeterElement_def] using
+    alternatingWordProd_two_mul ((weylCoxeterSystem P b).colorClassProd c) false k
 
 lemma weylWalk_true_two_mul_add_two (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (k : ℕ) :
