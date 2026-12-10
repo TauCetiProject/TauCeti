@@ -28,7 +28,7 @@ is infinite as soon as `ζ(0) ≠ 0`, ruling out any positive Hardy coefficient.
 
 ## Main results
 
-* `TauCeti.ofReal_mul_lintegral_inv_enorm_sq_le`: Hardy's inequality in dimension `n ≥ 3`.
+* `TauCeti.ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le`: Hardy's inequality in dimension `n ≥ 3`.
 * `TauCeti.lintegral_inv_enorm_sq_mul_sq_eq_top`: `∫ |x|⁻² ζ² = ∞` in dimension at most two
   when `ζ(0) ≠ 0`.
 
@@ -118,7 +118,7 @@ omit [FiniteDimensional ℝ E] [Nontrivial E] in
 /-- **Hardy's inequality in `ℝⁿ`, `n ≥ 3`.** For a compactly supported `C¹` function `ζ` on a
 finite-dimensional real normed space of dimension `n ≥ 3` and an additive Haar measure,
 `((n - 2) / 2)² ∫ |x|⁻² ζ² ≤ ∫ |Dζ|²`, as extended integrals. -/
-theorem ofReal_mul_lintegral_inv_enorm_sq_le (μ : Measure E) [μ.IsAddHaarMeasure]
+theorem ofReal_mul_lintegral_inv_enorm_sq_mul_sq_le (μ : Measure E) [μ.IsAddHaarMeasure]
     (hn : 3 ≤ finrank ℝ E) {ζ : E → ℝ} (hζ : ContDiff ℝ 1 ζ) (hc : HasCompactSupport ζ) :
     ENNReal.ofReal ((((finrank ℝ E : ℝ) - 2) / 2) ^ 2) *
         ∫⁻ x, ‖x‖ₑ⁻¹ ^ 2 * ENNReal.ofReal (ζ x ^ 2) ∂μ ≤
