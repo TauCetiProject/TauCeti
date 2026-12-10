@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.MeanInequalities.LogSum
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import TauCeti.Probability.MDP.PolicyGradient.Value
+import TauCeti.Analysis.MeanInequalities.LogSum
 
 /-!
 # The multiplicative-weights step of a finite discounted Markov decision process
@@ -94,19 +96,20 @@ theorem mwStep_zero (hπ : IsPolicy π) (γ : ℝ≥0) : M.mwStep γ 0 π = π :
   simp [hπ.sum_eq_one s]
 
 /-- At a policy and for `γ < 1`, the normalizer `Z s` of the multiplicative-weights step satisfies
-`0 ≤ log Z s` for every step size `η`: by Jensen's inequality, `log Z s` is at least the
-`π s`-mean of the scaled advantage, which is `0`. -/
+`0 ≤ log Z s` for every step size `η`. -/
 theorem log_sum_mul_exp_advantage_nonneg (hγ : γ < 1) (hπ : IsPolicy π) (η : ℝ) (s : S) :
     0 ≤ Real.log (∑ a, π s a * Real.exp (η * M.advantage γ π s a / (1 - γ))) := by
+  -- Jensen: `log Z s` is at least the `π s`-mean of the scaled advantage, which is `0`.
   have h := sum_mul_le_log_sum_mul_exp (hπ.mem_simplex s)
     fun a ↦ η * M.advantage γ π s a / (1 - γ)
   rwa [sum_mul_mul_advantage_div, sum_mul_advantage_eq_zero hγ hπ, mul_zero] at h
 
 /-- At a policy, `log Z s` is at most `η / (1 - γ)` times the mean of the advantage of `π` under
-the multiplicative-weights step: this is the Gibbs variational inequality. -/
+the multiplicative-weights step. -/
 theorem log_sum_mul_exp_advantage_le_mul_sum_mwStep_mul (hπ : IsPolicy π) (η : ℝ) (s : S) :
     Real.log (∑ a, π s a * Real.exp (η * M.advantage γ π s a / (1 - γ))) ≤
       η / (1 - γ) * ∑ a, M.mwStep γ η π s a * M.advantage γ π s a := by
+  -- The bound of `log Z` by the mean of the exponent under the Gibbs distribution.
   rw [← sum_mul_mul_advantage_div, mwStep_def]
   exact log_sum_mul_exp_le_sum_normalizeWeights_mul (hπ.mem_simplex s) _
 
