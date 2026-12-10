@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Arf.Trace
 public import TauCeti.LinearAlgebra.QuadraticForm.TotallyIsotropic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.FieldTheory.Perfect
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.Algebra.CharP.Two
 import TauCeti.Data.ZMod.Two
@@ -196,6 +195,13 @@ variable {k : Type*} [Field k] [Finite k] [Algebra (ZMod 2) k]
   {V V₁ V₂ : Type*} [AddCommGroup V] [Module k V]
   [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
 
+/-- Over a finite field `k` of characteristic two, an orthogonal sum of hyperbolic planes
+`binaryQuadraticForm k 0 0` has absolute-trace Arf invariant `0`. -/
+theorem traceArf_pi_binaryQuadraticForm_zero {ι : Type*} [Fintype ι] :
+    (QuadraticMap.pi fun _ : ι ↦ binaryQuadraticForm k 0 0).traceArf = 0 := by
+  rw [traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
+  simp
+
 /-- **The absolute-trace Arf invariant detects quadratic Lagrangians.** Over a finite field `k` of
 characteristic two, a finite-dimensional quadratic form `Q` with nondegenerate polar form has
 `Q.traceArf = 0` if and only if `Q` vanishes on a subspace of half the dimension of `V`. -/
@@ -219,10 +225,7 @@ theorem traceArf_eq_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq [Finit
     obtain hequiv :=
       (equivalent_pi_binaryQuadraticForm_zero_iff_exists_isTotallyIsotropic_two_mul_finrank_eq
         hQ hdim).mpr ⟨U, hU, hU2⟩
-    have h0 : (QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm k 0 0).traceArf = 0 := by
-      rw [traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
-      simp
-    exact hequiv.traceArf_eq.trans h0
+    exact hequiv.traceArf_eq.trans traceArf_pi_binaryQuadraticForm_zero
 
 /-- **Hyperbolic normal form (`Q.traceArf = 0`).** Over a finite field `k` of characteristic two,
 a finite-dimensional quadratic form `Q` of dimension `2 * m` with nondegenerate polar form has
@@ -344,7 +347,7 @@ theorem traceArf_eq_one_iff_equivalent_binaryQuadraticForm_prod_pi
       (QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm k 0 0)).traceArf = 1 := by
     rw [traceArf_prod (nondegenerate_polarBilin_binaryQuadraticForm a b)
         nondegenerate_polarBilin_pi_binaryQuadraticForm_zero,
-      traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
+      traceArf_pi_binaryQuadraticForm_zero]
     simp [hab]
   refine ⟨fun harf ↦ ?_, fun h ↦ h.traceArf_eq.trans hP⟩
   have : FiniteDimensional k V := Module.finite_of_finrank_pos (by omega)
@@ -354,9 +357,8 @@ theorem traceArf_eq_one_iff_equivalent_binaryQuadraticForm_prod_pi
   refine (equivalent_iff_finrank_eq_and_traceArf_eq hQ (nondegenerate_polarBilin_prod_iff.mpr
     ⟨nondegenerate_polarBilin_binaryQuadraticForm a b,
       nondegenerate_polarBilin_pi_binaryQuadraticForm_zero⟩)).mpr ⟨?_, harf.trans hP.symm⟩
-  rw [Module.finrank_prod, Module.finrank_fin_fun,
-    show Module.finrank k (Fin m → Fin 2 → k) = Module.finrank k (Matrix (Fin m) (Fin 2) k) from
-      rfl, Module.finrank_matrix, hdim]
+  rw [Module.finrank_prod, Module.finrank_fin_fun, (Matrix.ofLinearEquiv k).finrank_eq,
+    Module.finrank_matrix, hdim]
   simp only [Fintype.card_fin, Module.finrank_self]
   ring
 
