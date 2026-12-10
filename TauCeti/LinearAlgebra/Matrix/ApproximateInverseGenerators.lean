@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.RingTheory.Finiteness.Nakayama.SMul
-import TauCeti.LinearAlgebra.Matrix.KernelExtension
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.Residue.SplitColumns
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Relative
 
