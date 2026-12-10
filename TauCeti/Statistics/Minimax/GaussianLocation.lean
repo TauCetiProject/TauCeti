@@ -90,7 +90,10 @@ theorem minimaxRisk_gaussianLocationKernel_ge_of_fano (hσ : σ ≠ 0)
       exact ENNReal.ofReal_ne_top
   simp only [dist_eq_norm] at h
   refine le_trans (ENNReal.ofReal_le_ofReal ?_) h
-  gcongr
+  -- The average divergence in `h` is at most `r / (2 σ²)`, by `hsum`.
+  exact mul_le_mul_of_nonneg_left
+    (sub_le_sub_left (div_le_div_of_nonneg_right (add_le_add hsum le_rfl) hlog.le) _)
+    (sq_nonneg s)
 
 /-- **Le Cam's two-point method in a Gaussian location model.** Let `f₀` and `f₁` be means
 satisfying `p`, at distance at least `2 s`, with `‖f₀ - f₁‖² / (2 σ²) ≤ α`. Then the minimax risk

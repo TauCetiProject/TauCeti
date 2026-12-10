@@ -52,16 +52,17 @@ open TauCeti MeasureTheory ProbabilityTheory
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
   (X : EuclideanSpace ℝ ι →ₗ[ℝ] EuclideanSpace ℝ κ) {D : ℕ} {clo chi σ : ℝ}
 
-/-- If `log (p / (5 D))` is positive then `0 < D` and `5 D < p`. -/
-private theorem pos_and_five_mul_lt_of_log_pos {p : ℝ} {D : ℕ}
-    (h : 0 < Real.log (p / (5 * D))) (hp : 0 ≤ p) : (0 : ℝ) < D ∧ 5 * D < p := by
+/-- If `log (p / (5 D))` is positive then `0 < D`, `5 D < p` and `D ≤ p`. -/
+private theorem pos_and_five_mul_lt_of_log_pos {p D : ℕ} (h : 0 < Real.log (p / (5 * D))) :
+    (0 : ℝ) < D ∧ (5 * D : ℝ) < p ∧ D ≤ p := by
   have hD : (0 : ℝ) < D := by
     rcases Nat.eq_zero_or_pos D with rfl | h'
     · simp at h
     · exact_mod_cast h'
   have h1 := (Real.log_pos_iff (by positivity)).1 h
   rw [lt_div_iff₀ (by positivity), one_mul] at h1
-  exact ⟨hD, h1⟩
+  have hDp : (D : ℝ) ≤ p := by linarith
+  exact ⟨hD, h1, by exact_mod_cast hDp⟩
 
 /-- The arithmetic of the Fano regime. -/
 private theorem sparse_fano_arith {clo chi σ L d ℓ a : ℝ} (hchi : 0 < chi) (hσ : σ ≠ 0)
@@ -89,11 +90,14 @@ private theorem sparse_fano_arith {clo chi σ L d ℓ a : ℝ} (hchi : 0 < chi) 
         gcongr
         linarith
 
-/-- The Fano regime of the lower bound for sparse regression. -/
+/-- The Fano regime of the lower bound for sparse regression, given `log (p / (5 D)) > 0`,
+`0 < D`, `5 D < p` and `D ≤ p`. -/
 private theorem ofReal_le_minimaxRisk_sparse_of_log_ge (hclo : 0 < clo) (hchi : 0 < chi)
     (hσ : σ ≠ 0)
     (hX : ∀ β : EuclideanSpace ℝ ι, hammingNorm (WithLp.ofLp β) ≤ 2 * D →
       clo * ‖β‖ ≤ ‖X β‖ ∧ ‖X β‖ ≤ chi * ‖β‖)
+    (hL : 0 < Real.log (Fintype.card ι / (5 * D))) (hD : (0 : ℝ) < D)
+    (hlt : (5 * D : ℝ) < Fintype.card ι) (hDp : D ≤ Fintype.card ι)
     (hlog : 4 * Real.log 2 ≤ D / 2 * Real.log (Fintype.card ι / (5 * D))) :
     ENNReal.ofReal ((clo / chi) ^ 2 * σ ^ 2 * D * Real.log (Fintype.card ι / (5 * D)) / 32) ≤
       minimaxRisk
@@ -103,13 +107,6 @@ private theorem ofReal_le_minimaxRisk_sparse_of_log_ge (hclo : 0 < clo) (hchi : 
         ((gaussianLocationKernel (EuclideanSpace ℝ κ) σ).comap Subtype.val
           measurable_subtypeVal) := by
   have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  have hL : 0 < Real.log (Fintype.card ι / (5 * D)) := by
-    by_contra h
-    nlinarith [not_lt.1 h, (Nat.cast_nonneg D : (0 : ℝ) ≤ D)]
-  obtain ⟨hD, hlt⟩ := pos_and_five_mul_lt_of_log_pos hL (Nat.cast_nonneg _)
-  have hDp : D ≤ Fintype.card ι := by
-    have : (D : ℝ) ≤ Fintype.card ι := by linarith
-    exact_mod_cast this
   have hL4 : Real.log (Fintype.card ι / (5 * D)) ≤ Real.log (Fintype.card ι / (4 * D)) :=
     Real.log_le_log (div_pos (by linarith) (by positivity)) (by gcongr; norm_num)
   set L := Real.log (Fintype.card ι / (5 * D))
@@ -120,7 +117,8 @@ private theorem ofReal_le_minimaxRisk_sparse_of_log_ge (hclo : 0 < clo) (hchi : 
     (a := σ * √L / (2 * chi))
     (div_ne_zero (mul_ne_zero hσ (Real.sqrt_ne_zero'.2 hL)) (by positivity)) hclo
     (fun b hb ↦ (hX b hb).1) fun b hb ↦ (hX b (by omega)).2
-  have hℓ : D / 2 * L ≤ Real.log C.card := le_trans (by gcongr) hcard
+  have hℓ : D / 2 * L ≤ Real.log C.card :=
+    le_trans (mul_le_mul_of_nonneg_left hL4 (by positivity)) hcard
   have hC : 2 ≤ C.card := by
     by_contra h
     have : Real.log C.card ≤ 0 :=
@@ -197,11 +195,8 @@ theorem ofReal_le_minimaxRisk_sparse_image (hclo : 0 ≤ clo)
   · simp
   rcases hclo.eq_or_lt with rfl | hclo
   · simp
-  obtain ⟨hD, hlt⟩ := pos_and_five_mul_lt_of_log_pos hL (Nat.cast_nonneg _)
+  obtain ⟨hD, hlt, hDp⟩ := pos_and_five_mul_lt_of_log_pos hL
   have hD1 : 1 ≤ D := by exact_mod_cast hD
-  have hDp : D ≤ Fintype.card ι := by
-    have : (D : ℝ) ≤ Fintype.card ι := by linarith
-    exact_mod_cast this
   obtain ⟨j⟩ : Nonempty ι := Fintype.card_pos_iff.1 (by omega)
   have hchi : 0 < chi := by
     have h := hX (EuclideanSpace.single j 1) ((hammingNorm_single_le_one j _).trans (by omega))
@@ -212,7 +207,8 @@ theorem ofReal_le_minimaxRisk_sparse_image (hclo : 0 ≤ clo)
     linarith [Real.log_two_gt_d9]
   by_cases hlog : 4 * Real.log 2 ≤ D / 2 * Real.log (Fintype.card ι / (5 * D))
   · refine le_trans (ENNReal.ofReal_le_ofReal ?_)
-      (ofReal_le_minimaxRisk_sparse_of_log_ge X hclo hchi hσ hX hlog)
+      (ofReal_le_minimaxRisk_sparse_of_log_ge X hclo hchi hσ hX hL hD hlt hDp
+        hlog)
     have hA : 0 ≤ (clo / chi) ^ 2 * σ ^ 2 * D * Real.log (Fintype.card ι / (5 * D)) := by
       positivity
     linarith [mul_le_mul_of_nonneg_right hc hA]
@@ -234,10 +230,10 @@ namespace TauCeti
 open MeasureTheory ProbabilityTheory
 
 /-- **The minimax lower bound for sparse regression** (Giraud, Theorem 3.5, with a universal
-constant). There is a universal `c > 0` such that, for every `n × p` design `X` with
-`clo ‖β‖ ≤ ‖X β‖ ≤ chi ‖β‖` on the vectors with at most `2 Dmax` nonzero coordinates and every
-`D ≤ Dmax`, the minimax risk for the loss `‖f̂ - f‖²` in the model `Y = f + σ ξ`, with `f = X β`
-for a `β` with exactly `D` nonzero coordinates, is at least
+constant). There is a universal `c > 0` such that, for `0 < clo`, `0 < σ`, every `n × p` design
+`X` with `clo ‖β‖ ≤ ‖X β‖ ≤ chi ‖β‖` on the vectors with at most `2 Dmax` nonzero coordinates,
+`5 Dmax ≤ p` and every `1 ≤ D ≤ Dmax`, the minimax risk for the loss `‖f̂ - f‖²` in the model
+`Y = f + σ ξ`, with `f = X β` for a `β` with exactly `D` nonzero coordinates, is at least
 `c (clo / chi)² σ² D log (p / (5 D))`. -/
 theorem sparse_regression_lower :
     ∃ c : ℝ, 0 < c ∧
