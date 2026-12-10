@@ -88,7 +88,7 @@ def γ₀ : SL(2, ℤ) := ⟨!![1, -1; 3, -2], by norm_num [Matrix.det_fin_two_o
 
 /-- `z₀ = (ρ + 2) / 3`, as `ρ = -1 / 2 + i √3 / 2`. -/
 theorem coe_z₀ : (z₀ : ℂ) = (ρ + 2) / 3 := by
-  apply Complex.ext <;> simp [z₀, ρ] <;> ring
+  norm_num [Complex.ext_iff, z₀, ρ, div_div]
 
 /-- The entries of `γ₀`. -/
 theorem coe_γ₀ : (γ₀ : Matrix (Fin 2) (Fin 2) ℤ) = !![1, -1; 3, -2] :=
@@ -101,18 +101,20 @@ theorem γ₀_mem_Gamma1 : γ₀ ∈ Gamma1 3 := by
 
 /-- **The automorphy factor of `γ₀` at `z₀` is `ρ`**: `3 z₀ - 2 = ρ`. -/
 theorem denom_γ₀_z₀ : denom γ₀ z₀ = ρ := by
-  rw [ModularGroup.denom_apply, coe_z₀]
-  simp [γ₀]
+  have h₁₀ : (γ₀ 1 0 : ℂ) = 3 := by simp [coe_γ₀]
+  have h₁₁ : (γ₀ 1 1 : ℂ) = -2 := by simp [coe_γ₀]
+  rw [ModularGroup.denom_apply, h₁₀, h₁₁, coe_z₀]
   ring
 
 /-- **`z₀` is the fixed point of `γ₀`**: `γ₀ z₀ = (z₀ - 1) / ρ`, and `z₀ - 1 = ρ z₀` because
 `3 z₀ = ρ + 2` and `ρ² + ρ + 1 = 0`. -/
 theorem γ₀_smul_z₀ : γ₀ • z₀ = z₀ := by
+  have hnum : (algebraMap ℤ ℝ (γ₀ 0 0) : ℂ) * z₀ + (algebraMap ℤ ℝ (γ₀ 0 1) : ℂ) = z₀ - 1 := by
+    simp [coe_γ₀, sub_eq_add_neg]
+  have hden : (algebraMap ℤ ℝ (γ₀ 1 0) : ℂ) * z₀ + (algebraMap ℤ ℝ (γ₀ 1 1) : ℂ) = ρ := by
+    simpa [ModularGroup.denom_apply] using denom_γ₀_z₀
   ext1
-  rw [coe_specialLinearGroup_apply]
-  simp only [algebraMap_int_eq, eq_intCast, ofReal_intCast]
-  rw [← ModularGroup.denom_apply, denom_γ₀_z₀, div_eq_iff (ne_zero ρ), coe_z₀]
-  simp [γ₀]
+  rw [coe_specialLinearGroup_apply, hnum, hden, div_eq_iff (ne_zero ρ), coe_z₀]
   linear_combination (-1 / 3 : ℂ) * ρ_sq
 
 /-- **`(E_{z₀}, 1 / 3)` has the automorphism `u = ρ⁻¹`.** Since `γ₀ ∈ Γ₁(3)` fixes `z₀` with
