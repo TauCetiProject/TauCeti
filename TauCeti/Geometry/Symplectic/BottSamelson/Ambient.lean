@@ -76,6 +76,7 @@ The restriction of the ambient form to `X` itself and its nondegeneracy there ar
 
 * `TauCeti.BottSamelson.isEquivariantMomentMap_ambientMomentMap`: the diagonal action of `U(3)` is
   Hamiltonian with this coadjoint-equivariant moment map.
+* `TauCeti.BottSamelson.mpullback_smul_ambientForm`: it preserves the ambient form.
 * `TauCeti.BottSamelson.isSymplectic_ambientForm`: for nonzero weights the ambient form is
   symplectic.
 * `TauCeti.BottSamelson.unitaryTorusRestriction_ambientMomentMap`,
@@ -167,6 +168,20 @@ theorem isEquivariantMomentMap_ambientMomentMap :
   (isEquivariantMomentMap_unitaryGroupMomentMap.smul a).prod
     ((isEquivariantMomentMap_unitaryGroupOrthogonalMomentMap.smul b).prod
       (isEquivariantMomentMap_unitaryGroupMomentMap.smul c))
+
+/-- **`U(3)` acts by symplectomorphisms of the ambient form**: for every unitary matrix `A`, the
+diagonal action `x ↦ A • x` on `CP² × CP² × CP²` pulls `a σ₁ + b σ₂ + c σ₁` back to itself, since
+`A` preserves the Fubini–Study form of each factor. -/
+@[simp]
+theorem mpullback_smul_ambientForm (A : unitaryGroup (Fin 3) ℂ) :
+    SmoothForm.mpullback (A • ·) (contMDiff_const_smul A) (ambientForm a b c) =
+      ambientForm a b c := by
+  have hA : ContMDiff 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞
+      (A • · : ComplexProjectiveSpace 2 → ComplexProjectiveSpace 2) := contMDiff_const_smul A
+  -- The diagonal action is the product of the actions on the three factors.
+  refine (SmoothTwoForm.mpullback_prodMap_prod hA (hA.prodMap hA) _ _).trans ?_
+  rw [SmoothTwoForm.mpullback_prodMap_prod hA hA]
+  simp only [map_smul, mpullback_smul_fubiniStudyForm, ambientForm_def]
 
 variable {a b c} in
 /-- **The ambient form is symplectic for nonzero weights**, as the product of nonzero multiples of

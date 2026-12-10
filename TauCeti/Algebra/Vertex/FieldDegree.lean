@@ -18,6 +18,7 @@ needed. The n-th product adds field weights and subtracts n + 1.
 ## Main definitions
 
 * `VertexOperator.HasWeight`: modewise homogeneity of a field.
+* `VertexOperator.weightSubmodule`: the submodule of fields of fixed weight.
 
 ## Main results
 
@@ -107,6 +108,20 @@ theorem HasWeight.smul {G : ℤ → Submodule R V} {d : ℤ} {A : VertexOperator
     (hA : HasWeight G d A) (r : R) : HasWeight G d (r • A) := by
   intro n
   simpa only [map_smul, Pi.smul_apply] using (hA.isHomogeneous n).smul r
+
+/-- Fields of fixed weight form a submodule, for any integer-indexed family of state pieces. -/
+def weightSubmodule (G : ℤ → Submodule R V) (d : ℤ) :
+    Submodule R (VertexOperator R V) where
+  carrier := {A | HasWeight G d A}
+  zero_mem' := hasWeight_zero G d
+  add_mem' hA hB := hA.add hB
+  smul_mem' r _ hA := hA.smul r
+
+/-- Membership in the field weight submodule is exactly modewise weight homogeneity. -/
+@[simp]
+theorem mem_weightSubmodule {G : ℤ → Submodule R V} {d : ℤ} {A : VertexOperator R V} :
+    A ∈ weightSubmodule G d ↔ HasWeight G d A :=
+  Iff.rfl
 
 /-- The n-th product of fields of weights a and b has weight a + b - n - 1. -/
 @[grind ←]

@@ -53,14 +53,20 @@ one-parameter subgroup `T_μ`, the closure of `{exp (t μ) | t ∈ ℝ}`
 * `TauCeti.Lie.le_stabilizer_continuousAdjointRepresentation`: a commutative subgroup lies in the
   adjoint stabilizer of each element of its Lie algebra.
 * `TauCeti.Lie.stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation`:
-  `Z_G(Y)` is the stabilizer of the value of `Y` at the identity in the tangent Lie algebra.
+  `Z_G(Y)` is the stabilizer of the value of `Y` at the identity in the tangent Lie algebra;
+  `TauCeti.Lie.stabilizer_adjointRepresentation_eq_stabilizer_continuousAdjointRepresentation`
+  states it from the tangent Lie algebra side.
 * `TauCeti.Lie.stabilizer_adjointRepresentation_eq_centralizer`: on the tangent Lie algebra, the
   stabilizer of `μ` is the centralizer of `{exp (t μ) | t ∈ ℝ}`.
 * `TauCeti.Lie.stabilizer_adjointRepresentation_eq_centralizer_closedOneParameterSubgroup`: it is
   the centralizer of the closed one-parameter subgroup `T_μ`.
+* `TauCeti.Lie.adjointContinuousLinearMap_mem_range_ad`: the stabilizer of `μ` preserves the image
+  `⁅μ, 𝔤⁆` of `ad μ`.
 * `stabilizer_continuousAdjointRepresentation_eq_centralizer_closedOneParameterSubgroup`, in the
   `TauCeti.Lie` namespace: likewise `Z_G(Y)` is the centralizer of the closed one-parameter
   subgroup of `Y`.
+* `TauCeti.Lie.mem_invariants_adjointRepresentation_comp_subtype_iff`: `μ` is fixed by the adjoint
+  action of a subgroup `K` exactly when every `exp (t μ)` lies in the centralizer of `K`.
 
 ## References
 
@@ -174,6 +180,18 @@ theorem stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresen
     adjointRepresentation_apply, ← tangentAd_apply,
     ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, EmbeddingLike.apply_eq_iff_eq]
 
+/-- The stabilizer of `X` in the tangent Lie algebra is the adjoint stabilizer `Z_G(Y)` of the
+left-invariant derivation `Y` with value `Y(1) = X`. This is
+`stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation`, read backwards. -/
+theorem stabilizer_adjointRepresentation_eq_stabilizer_continuousAdjointRepresentation
+    (X : GroupLieAlgebra I G) :
+    (adjointRepresentation ℝ I G).stabilizer X =
+      (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer
+        ((leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint).symm X) := by
+  rw [stabilizer_continuousAdjointRepresentation_eq_stabilizer_adjointRepresentation,
+    LieEquiv.apply_symm_apply]
+
 /-- **The adjoint stabilizer of `μ` is the centralizer of its one-parameter subgroup.** An element
 `g` satisfies `Ad_g μ = μ` exactly when it commutes with every `exp (t μ)`. -/
 theorem stabilizer_adjointRepresentation_eq_centralizer (μ : GroupLieAlgebra I G) :
@@ -191,6 +209,37 @@ theorem stabilizer_adjointRepresentation_eq_centralizer (μ : GroupLieAlgebra I 
   rw [Representation.mem_stabilizer, adjointRepresentation_apply,
     mem_stabilizer_continuousAdjointRepresentation_iff, ← EquivLike.apply_eq_iff_eq e,
     leftInvariantDerivationLieEquivGroupLieAlgebra_Ad, e.apply_symm_apply, tangentAd_apply]
+
+omit [T2Space G] in
+/-- **The stabilizer of `p` preserves `⁅p, 𝔤⁆`.** If `Ad_g p = p`, then `Ad_g` maps the image
+`⁅p, 𝔤⁆` of `ad p` into itself, since `Ad_g ⁅p, W⁆ = ⁅Ad_g p, Ad_g W⁆ = ⁅p, Ad_g W⁆`. -/
+theorem adjointContinuousLinearMap_mem_range_ad {p : GroupLieAlgebra I G} {g : G}
+    (hg : g ∈ (adjointRepresentation ℝ I G).stabilizer p) {Z : GroupLieAlgebra I G}
+    (hZ : Z ∈ LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p)) :
+    adjointContinuousLinearMap (I := I) g Z ∈
+      LinearMap.range (LieAlgebra.ad ℝ (GroupLieAlgebra I G) p) := by
+  obtain ⟨W, rfl⟩ := hZ
+  have hp : adjointContinuousLinearMap (I := I) g p = p :=
+    (adjointRepresentation_apply (𝕜 := ℝ) g p).symm.trans (Representation.mem_stabilizer.mp hg)
+  refine ⟨adjointContinuousLinearMap (I := I) g W, ?_⟩
+  rw [LieAlgebra.ad_apply, LieAlgebra.ad_apply, adjointContinuousLinearMap_lie, hp]
+
+/-- **Adjoint invariants are the one-parameter subgroups of the centralizer.** An element `μ` of
+the tangent Lie algebra is fixed by `Ad_k` for every `k` in a subgroup `K` exactly when its
+one-parameter subgroup `t ↦ exp (t μ)` lies in the centralizer of `K`. -/
+theorem mem_invariants_adjointRepresentation_comp_subtype_iff {K : Subgroup G}
+    {μ : GroupLieAlgebra I G} :
+    μ ∈ Representation.invariants ((adjointRepresentation ℝ I G).comp K.subtype) ↔
+      ∀ t : ℝ, mulInvariantExp (I := I) (t • μ) ∈ Subgroup.centralizer (K : Set G) := by
+  simp only [Representation.mem_invariants, MonoidHom.comp_apply, Subgroup.coe_subtype,
+    Subtype.forall, Subgroup.mem_centralizer_iff, SetLike.mem_coe]
+  -- Both sides say that every `k ∈ K` commutes with every `exp (t μ)`.
+  have hk (k : G) : adjointRepresentation ℝ I G k μ = μ ↔
+      ∀ t : ℝ, mulInvariantExp (I := I) (t • μ) * k = k * mulInvariantExp (I := I) (t • μ) := by
+    rw [← Representation.mem_stabilizer, stabilizer_adjointRepresentation_eq_centralizer,
+      Subgroup.mem_centralizer_iff, Set.forall_mem_range]
+  simp_rw [hk]
+  exact ⟨fun h t k hk ↦ (h k hk t).symm, fun h k hk t ↦ (h t k hk).symm⟩
 
 section TopologicalGroup
 
