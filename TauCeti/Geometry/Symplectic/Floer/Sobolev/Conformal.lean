@@ -180,6 +180,14 @@ theorem floerConformalJetCoeff_congr_data (ω : SymplecticForm V) (ρ : ℝ × �
   rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def,
     ω.floerLinearizationCoeff_congr_data u hJ hKs hKt, hJ]
 
+/-- The coefficient field on conformal jets at `z` depends on the weight only through its value
+at `z`. -/
+theorem floerConformalJetCoeff_congr_weight (ω : SymplecticForm V) {ρ ρ' : ℝ × ℝ → ℝ}
+    (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) (u : ℝ × ℝ → V) {z : ℝ × ℝ}
+    (hρ : ρ z = ρ' z) :
+    ω.floerConformalJetCoeff ρ J Ks Kt u z = ω.floerConformalJetCoeff ρ' J Ks Kt u z := by
+  rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def, hρ]
+
 /-- The coefficient field on conformal jets of the translate by `v` of Floer data is that of the
 data at the translated point, with the weight still read at the original point. -/
 theorem floerConformalJetCoeff_comp_add_right (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)

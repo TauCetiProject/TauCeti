@@ -48,6 +48,16 @@ theorem borelSubgroup_le_extendedElementarySubgroup :
     (D.rootSubgroupPoints_mem_elementarySubgroup A γ u),
     D.torusPoints_mem_extendedElementarySubgroup A⟩
 
+/-- The positive unipotent subgroup lies in the elementary subgroup. -/
+theorem positivePoints_le_elementarySubgroup : D.positivePoints A ≤ D.elementarySubgroup A :=
+  D.positivePoints_le_iff.mpr fun γ _ u => D.rootSubgroupPoints_mem_elementarySubgroup A γ u
+
+/-- The positive unipotent subgroup lies in the extended elementary subgroup. -/
+theorem positivePoints_le_extendedElementarySubgroup :
+    D.positivePoints A ≤ D.extendedElementarySubgroup A :=
+  (D.positivePoints_le_elementarySubgroup A).trans
+    (D.elementarySubgroup_le_extendedElementarySubgroup A)
+
 /-- The negative unipotent subgroup lies in the extended elementary subgroup. -/
 theorem negativePoints_le_extendedElementarySubgroup :
     D.negativePoints A ≤ D.extendedElementarySubgroup A :=

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.QuantumTorus.Basic
+public import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Faithful based charts
@@ -19,8 +20,10 @@ separate from any requirement that the chart generate the ambient algebra.
 algebra maps from the based quantum torus, with `BasedChart.evalEquiv` identifying
 these two presentations. `BasedChart.map` transports charts along injective ambient
 algebra maps, and `BasedChart.comap` pulls them back along injective lattice maps
-preserving the integral form. `BasedChart.ext_coordinate` shows that a chart is uniquely
-determined by its `BasedChart.coordinate` values in any lattice basis, and
+preserving the integral form, and at an infinite-order parameter
+`BasedChart.form_eq_of_map_monomial` recovers preservation of the integral form from
+monomial transport along an algebra map. `BasedChart.ext_coordinate` shows that a chart is
+uniquely determined by its `BasedChart.coordinate` values in any lattice basis, and
 `BasedChart.untwistedEquiv` recovers ordinary Laurent charts when the twists are one.
 
 ## References
@@ -82,6 +85,11 @@ noncomputable def eval (M : BasedChart u Λ B) : QuantumTorus R L u Λ →ₐ[R]
 theorem eval_monomial (M : BasedChart u Λ B) (a : L) :
     M.eval (QuantumTorus.monomial u Λ a) = M.monomial a :=
   QuantumTorus.lift_monomial ..
+
+/-- Every normalized monomial lies in the range of `M.eval`. -/
+theorem monomial_mem_range (M : BasedChart u Λ B) (a : L) :
+    (M.monomial a : B) ∈ M.eval.range :=
+  ⟨QuantumTorus.monomial u Λ a, M.eval_monomial a⟩
 
 /-- Chart evaluation is the linear extension along the normalized monomial basis. -/
 theorem eval_toLinearMap (M : BasedChart u Λ B) :
@@ -532,6 +540,20 @@ theorem reindex_map (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
     (M.map f hf).reindex e he = (M.reindex e he).map f hf := by
   ext a
   simp
+
+/-- At an infinite-order parameter, an algebra map transporting the monomials of one based
+chart to another along an additive map forces the bilinear forms to agree on transported
+exponents. -/
+theorem form_eq_of_map_monomial (M : BasedChart u Λ D) (N : BasedChart u Λ' B)
+    (hu : ¬ IsOfFinOrder u) (e : L →+ L') (f : B →ₐ[R] D)
+    (hf : ∀ a, f (N.monomial (e a) : B) = M.monomial a) (a b : L) :
+    Λ' (e a) (e b) = Λ a b := by
+  apply injective_zpow_iff_not_isOfFinOrder.mpr hu
+  apply Units.ext
+  apply M.algebraMap_injective
+  have h := congrArg f (N.val_monomial_mul (e a) (e b))
+  simp only [map_mul, f.commutes, ← e.map_add, hf, M.val_monomial_mul, Algebra.smul_def] at h
+  exact ((M.monomial (a + b)).mul_left_inj.mp h).symm
 
 end Reindex
 

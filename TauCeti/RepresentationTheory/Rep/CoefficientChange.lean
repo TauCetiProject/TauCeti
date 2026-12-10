@@ -22,8 +22,10 @@ compatible with composition along `A → B → C` (`Rep.extendScalarsComp`, from
 
 Restriction of scalars `Rep.restrictScalars A : Rep B G ⥤ Rep A G` reads a `B`-module as an
 `A`-module through `A → B`, with the same operators (`Representation.restrictScalars`); it is also
-additive. Base change is left adjoint to it (`Rep.extendRestrictScalarsAdj`): an intertwining map
-`B ⊗_A V → W` corresponds to the `A`-linear intertwining map `v ↦ f (1 ⊗ v)`.
+additive, it is the identity along `A → A` (`Rep.restrictScalarsId`), and along `A → B → C` it is
+restriction along `A → C` (`Rep.restrictScalarsComp`), both by identity maps. Base change is left
+adjoint to it (`Rep.extendRestrictScalarsAdj`): an intertwining map `B ⊗_A V → W` corresponds to
+the `A`-linear intertwining map `v ↦ f (1 ⊗ v)`.
 
 The declarations follow Mathlib's change-of-rings API for modules,
 `ModuleCat.extendScalars`, `ModuleCat.restrictScalars`, `ModuleCat.extendRestrictScalarsAdj`,
@@ -39,6 +41,9 @@ The declarations follow Mathlib's change-of-rings API for modules,
 * `Rep.extendRestrictScalarsAdj`: the adjunction `extendScalars B ⊣ restrictScalars A`.
 * `Rep.extendScalarsId`: base change along the identity is the identity functor.
 * `Rep.extendScalarsComp`: base change along `A → B → C` is base change along `A → C`.
+* `Rep.restrictScalarsId`: restriction of scalars along the identity is the identity functor.
+* `Rep.restrictScalarsComp`: restriction of scalars along `A → B → C` is restriction along
+  `A → C`.
 -/
 
 @[expose] public section
@@ -297,5 +302,86 @@ lemma extendScalarsComp_inv_app_hom_tmul (V : Rep.{max v w} A G) (c : C) (v : V)
   (rfl)
 
 end IdComp
+
+/-! ### Restriction of scalars along the identity and a composite -/
+
+section RestrictScalarsIdComp
+
+variable (A : Type u) [CommRing A]
+
+/-- **Restriction of scalars along the identity is the identity**: a representation over `A`, read
+over `A` through `A → A`, is itself, by the identity map. -/
+def restrictScalarsId : (restrictScalars A : Rep.{w} A G ⥤ Rep.{w} A G) ≅ 𝟭 _ :=
+  NatIso.ofComponents
+    (fun V ↦ mkIso <| .mk
+      { toFun x := x
+        invFun x := x
+        map_add' _ _ := rfl
+        map_smul' a x := restrictScalars_obj_smul V a x
+        left_inv _ := rfl
+        right_inv _ := rfl }
+      fun g ↦ LinearMap.ext fun x ↦ restrictScalars_obj_ρ_apply V g x)
+    fun f ↦ hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun x ↦
+      restrictScalars_map_hom_apply f x
+
+variable {A}
+
+-- Not `@[simp]`, like the component lemmas of `extendScalarsId`: `simp` rewrites the objects
+-- `(restrictScalars A).obj V` and `(𝟭 _).obj V` in the implicit arguments of their left-hand
+-- sides, so that they would never apply. Rewrite with them instead.
+/-- The components of `restrictScalarsId` are the identity maps. -/
+lemma restrictScalarsId_hom_app_hom_apply (V : Rep.{w} A G) (x : (restrictScalars A).obj V) :
+    ((restrictScalarsId A).hom.app V).hom x = (x : V) :=
+  (rfl)
+
+/-- The inverse components of `restrictScalarsId` are the identity maps. -/
+lemma restrictScalarsId_inv_app_hom_apply (V : Rep.{w} A G) (x : V) :
+    ((restrictScalarsId A).inv.app V).hom x = (x : (restrictScalars A).obj V) :=
+  (rfl)
+
+variable (A) (B : Type v) [CommRing B] [Algebra A B] (C : Type*) [CommRing C] [Algebra A C]
+  [Algebra B C] [IsScalarTower A B C]
+
+/-- **Restriction of scalars is compatible with composition**: a representation over `C`, read
+over `B` and then over `A`, is the representation read over `A` through `A → C`, by the identity
+map. -/
+def restrictScalarsComp :
+    (restrictScalars B ⋙ restrictScalars A : Rep.{w} C G ⥤ Rep.{w} A G) ≅ restrictScalars A :=
+  NatIso.ofComponents
+    (fun V ↦ mkIso (ρ := ((restrictScalars B ⋙ restrictScalars A).obj V).ρ)
+      (σ := ((restrictScalars A).obj V).ρ) <| .mk
+      { toFun x := x
+        invFun x := x
+        map_add' _ _ := rfl
+        map_smul' a x := by
+          have h₁ := restrictScalars_obj_smul (A := A) ((restrictScalars B).obj V) a x
+          have h₂ := restrictScalars_obj_smul (A := B) V (algebraMap A B a) x
+          have h₃ := restrictScalars_obj_smul (A := A) V a x
+          rw [IsScalarTower.algebraMap_apply A B C] at h₃
+          exact h₁.trans (h₂.trans h₃.symm)
+        left_inv _ := rfl
+        right_inv _ := rfl }
+      fun g ↦ LinearMap.ext fun x ↦
+        ((restrictScalars_obj_ρ_apply _ g x).trans
+          (restrictScalars_obj_ρ_apply (A := B) V g x)).trans
+            (restrictScalars_obj_ρ_apply (A := A) V g x).symm)
+    fun f ↦ hom_ext <| IntertwiningMap.ext <| LinearMap.ext fun x ↦
+      (restrictScalars_map_hom_apply (A := A) f x).symm
+
+variable {A B C}
+
+-- Not `@[simp]`, for the same reason as `restrictScalarsId_hom_app_hom_apply`.
+/-- The components of `restrictScalarsComp` are the identity maps. -/
+lemma restrictScalarsComp_hom_app_hom_apply (V : Rep.{w} C G)
+    (x : (restrictScalars A).obj ((restrictScalars B).obj V)) :
+    ((restrictScalarsComp A B C).hom.app V).hom x = (x : V) :=
+  (rfl)
+
+/-- The inverse components of `restrictScalarsComp` are the identity maps. -/
+lemma restrictScalarsComp_inv_app_hom_apply (V : Rep.{w} C G) (x : (restrictScalars A).obj V) :
+    ((restrictScalarsComp A B C).inv.app V).hom x = (x : V) :=
+  (rfl)
+
+end RestrictScalarsIdComp
 
 end Rep

@@ -195,6 +195,37 @@ theorem frame_orthonormalFrameConnectionMatrix_apply_apply {s : ∀ b, Fiber ℝ
       cov (fun y ↦ (s y).frame v) b X := by
   rw [cov.orthonormalFrameConnectionMatrix_apply_apply hs, LinearIsometryEquiv.apply_symm_apply]
 
+/-- **The local expression of a covariant derivative in an orthonormal frame.** A section of `E`
+that reads `y ↦ s y (u y)` in a family `s` of orthonormal frames, with `u : B → V` differentiable
+at `b`, has covariant derivative `∇_X (s · u) = s b (du X + Γ_s (X) (u b))` at `b`: in the frame,
+`∇` is `d + Γ_s`. -/
+theorem frame_mvfderiv_add_orthonormalFrameConnectionMatrix_apply {s : ∀ b, Fiber ℝ F E V b}
+    {u : B → V} {b : B} (hs : ∀ v, MDiffAt (T% fun y ↦ (s y).frame v) b) (hu : MDiffAt u b)
+    (X : TangentSpace IB b) :
+    (s b).frame (mvfderiv IB u b X + cov.orthonormalFrameConnectionMatrix s b X (u b)) =
+      cov (fun y ↦ (s y).frame (u y)) b X := by
+  set e := stdOrthonormalBasis ℝ V
+  -- The coordinates `⟪eₖ, u⟫` of `u`, through which `s · u = ∑ₖ ⟪eₖ, u⟫ • (s · eₖ)`.
+  let c (k : Fin (Module.finrank ℝ V)) (y : B) : ℝ := innerSL ℝ (e k) (u y)
+  have hc (k) : MDiffAt (c k) b := (innerSL ℝ (e k)).mdifferentiableAt.comp b hu
+  have hdc (k) : mvfderiv IB (c k) b X = ⟪e k, mvfderiv IB u b X⟫_ℝ := by
+    have h := mvfderiv_comp_apply_of_differentiableAt (innerSL ℝ (e k)).differentiableAt hu X
+    rw [(innerSL ℝ (e k)).fderiv] at h
+    exact h
+  have hsum : (fun y ↦ (s y).frame (u y)) = ∑ k, c k • fun y ↦ (s y).frame (e k) := by
+    funext y
+    conv_lhs => rw [← e.sum_repr' (u y)]
+    simp [c, Finset.sum_apply, map_sum]
+  rw [hsum, cov.isCovariantDerivativeOnUniv.sum fun k _ ↦ (hc k).smul_section (hs (e k)),
+    _root_.sum_apply, Finset.sum_congr rfl fun k _ ↦
+      cov.isCovariantDerivativeOnUniv.leibniz_apply (hs (e k)) (hc k) X]
+  conv_lhs => rw [← e.sum_repr' (mvfderiv IB u b X), ← e.sum_repr' (u b)]
+  -- Expand both sides in the frame; `hdc` is used before `c` is unfolded.
+  simp only [hdc]
+  simp only [map_add, map_sum, _root_.map_smul, Finset.sum_add_distrib, c, innerSL_apply_apply,
+    cov.frame_orthonormalFrameConnectionMatrix_apply_apply hs]
+  exact add_comm _ _
+
 variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle 1 F E IB]
   [IsContMDiffRiemannianBundle IB 1 F E]
 

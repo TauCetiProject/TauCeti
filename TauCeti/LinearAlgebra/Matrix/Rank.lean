@@ -332,6 +332,18 @@ theorem rank_le_iff_forall_det_submatrix_eq_zero {K : Type*} [Field K] [Finite m
   simp only [not_exists, ne_eq, not_not]
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- Mapping the entries of a matrix into a field can only decrease its rank compared to a
+field-valued coefficient map with a smaller kernel. -/
+theorem rank_map_le_rank_map_of_ker_le {K L : Type*} [CommRing R] [Field K] [Field L]
+    [Finite m] [Finite n] (A : Matrix m n R) (f : R →+* K) (g : R →+* L)
+    (hker : RingHom.ker g ≤ RingHom.ker f) : (A.map f).rank ≤ (A.map g).rank := by
+  refine rank_le_iff_forall_det_submatrix_eq_zero.mpr fun r c => ?_
+  have h := rank_le_iff_forall_det_submatrix_eq_zero.mp le_rfl r c
+  rw [← g.map_det_submatrix] at h
+  rw [← f.map_det_submatrix]
+  exact RingHom.mem_ker.mp (hker (RingHom.mem_ker.mpr h))
+
+omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- The rank of a matrix over a field is unchanged by applying a homomorphism to another field to
 its entries, since the images of its minors are the minors of its image. -/
 theorem rank_map {K L : Type*} [Field K] [Field L] [Finite m] [Finite n] (A : Matrix m n K)

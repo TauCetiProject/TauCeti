@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.TotalComplex.ExtendShift
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Augmentation
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Colimit
 
 /-!
@@ -46,6 +47,8 @@ in degree `0`.
 * `TauCeti.CategoryTheory.cechTotalComplexShiftIso_hom_naturality`: naturality in the presheaf.
 * `TauCeti.CategoryTheory.cechTotalComplexMap_comp_cechTotalComplexShiftIso_hom`: compatibility
   with the maps induced by morphisms of families.
+* `TauCeti.CategoryTheory.cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom`:
+  compatibility with the augmentations from sections over a terminal object.
 * `TauCeti.CategoryTheory.cechHypercohomologyι_app_cechHypercohomologyShiftIso_hom`: on the
   structure map of each family, the isomorphism on hypercohomology is the one induced by
   `cechTotalComplexShiftIso` on cohomology.
@@ -180,6 +183,41 @@ theorem cechTotalComplexMap_comp_cechTotalComplexShiftIso_hom (P : Cᵒᵖ ⥤ C
       cechComplexFunctorMapIso_hom_app_comp_cechComplexMap, ← Iso.app_hom, Iso.inv_hom_id_assoc]
   rw [cechTotalComplexMap_def, cechTotalComplexMap_def]
   exact total_map_extendMap_comp_cechTotalComplexShiftIso_hom y _ _ h
+
+/-- **`cechTotalComplexShiftIso` commutes with the augmentations.** For a terminal object `T`, the
+augmentation `P[y](T) ⟶ Tot Č(U, P[y])` followed by `cechTotalComplexShiftIso` is the shift of the
+augmentation `P(T) ⟶ Tot Č(U, P)`: on the summand in Čech degree `0` the sign `(-1)^(0 y)` is
+`1`. -/
+@[reassoc]
+theorem cechTotalComplexAugmentation_comp_cechTotalComplexShiftIso_hom {T : C}
+    (hT : IsTerminal T) (P : Cᵒᵖ ⥤ CochainComplex A ℤ) :
+    cechTotalComplexAugmentation U hT (P ⋙ shiftFunctor _ y) ≫
+        (cechTotalComplexShiftIso U y P).hom =
+      (cechTotalComplexAugmentation U hT P)⟦y⟧' := by
+  refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
+  rw [HomologicalComplex.comp_f, cechTotalComplexAugmentation_f, Category.assoc,
+    ι_cechTotalComplexShiftIso_hom_f U y P 0 n n (zero_add n) (n + y) rfl (n + y) rfl]
+  simp only [cechTotalComplexAugmentationColumn_f, CochainComplex.shiftFunctor_map_f',
+    cechTotalComplexAugmentation_f, HomologicalComplex.eval_map, zero_mul, Int.negOnePow_zero,
+    one_smul, Category.assoc]
+  have h₂ : (cechAugmentation U hT (P ⋙ shiftFunctor _ y)).f 0 ≫
+      ((cechComplexFunctorMapIso U (shiftFunctor (CochainComplex A ℤ) y)).inv.app P).f 0 =
+      (shiftFunctor (CochainComplex A ℤ) y).map ((cechAugmentation U hT P).f 0) := by
+    rw [← map_cechAugmentation_f_zero_comp_cechComplexFunctorMapIso U _ hT P, Category.assoc,
+      ← HomologicalComplex.comp_f, Iso.hom_inv_id_app, HomologicalComplex.id_f]
+    exact Category.comp_id _
+  rw [HomologicalComplex.extendMap_f _ _ (i := 0) (i' := (0 : ℤ)) rfl,
+    Functor.mapHomologicalComplexExtendObjIso_inv_f,
+    Functor.mapHomologicalComplexExtendXIso_inv _ _ (i := 0) (i' := (0 : ℤ)) rfl]
+  simp only [HomologicalComplex.comp_f, Category.assoc]
+  -- the Čech complex of `P[y]` also appears through the whiskering in `cechComplexFunctorMapIso`
+  dsimp only [Functor.comp_obj, Functor.whiskeringRight_obj_obj]
+  -- cancel the identifications of the extended Čech complexes of `P[y]` and `P` in Čech degree `0`
+  rw [HomologicalComplex.inv_hom_id_f_assoc, ← HomologicalComplex.comp_f_assoc, h₂,
+    CochainComplex.shiftFunctor_map_f', HomologicalComplex.inv_hom_id_f_assoc]
+  simp only [CochainComplex.shiftFunctor_map_f', shiftFunctor₂XXIso_refl, Iso.refl_hom,
+    Category.id_comp, CochainComplex.shiftFunctorObjXIso, HomologicalComplex.XIsoOfEq_rfl,
+    Iso.refl_inv, Category.comp_id]
 
 variable {U} in
 /-- The inverse of `cechTotalComplexShiftIso` commutes with the maps induced by morphisms of

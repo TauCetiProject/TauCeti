@@ -18,7 +18,9 @@ import TauCeti.Data.Fintype.Card.Embedding
 
 `Set.powersetCard.map_injective` shows that embeddings induce injective maps on
 fixed-cardinality subsets. `Set.powersetCard.map_refl` and `Set.powersetCard.map_map` show that
-these induced maps respect identities and composition of embeddings.
+these induced maps respect identities and composition of embeddings, and
+`Set.powersetCard.card_filter_map_equiv` shows that mapping along an equivalence of the ground types
+does not change how many `n`-element subsets have a given property.
 
 `Set.powersetCard.coe_ofSingleton`, `Set.powersetCard.mem_ofSingleton`, and
 `Set.powersetCard.map_ofSingleton` relate the singleton equivalence to finite sets and embeddings,
@@ -376,3 +378,17 @@ theorem Perm.exists_finsetCardCongr_apply_eq {k : ℕ} (A B : {s : Finset α | s
   ⟨σ, Subtype.ext hσ⟩
 
 end Equiv
+
+namespace Set.powersetCard
+
+/-- Counting the `n`-element subsets with a property is unchanged by transporting them along an
+equivalence of the ground types. -/
+theorem card_filter_map_equiv {α β : Type*} [Fintype α] [Fintype β] (n : ℕ) (e : α ≃ β)
+    (p : powersetCard β n → Prop) [DecidablePred p] :
+    (Finset.univ.filter fun s : powersetCard α n ↦ p (map n e.toEmbedding s)).card =
+      (Finset.univ.filter p).card :=
+  Finset.card_equiv (e.finsetCardCongr n) fun _ ↦ by
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    rfl
+
+end Set.powersetCard

@@ -174,6 +174,22 @@ theorem exists_comp_joinRegion_eq_iff {D : Region → ℤ} :
       simp [c, (⟨z⟩ : Nonempty Basepoint), hD _ z]
     · simp [H.joinRegion_of_notMem hr]
 
+/-- When the basepoints lie in distinct components of `Σ - α`, subtracting from a domain the
+domains of the components of the basepoints, weighted by its multiplicities at the basepoints,
+leaves a domain vanishing at all the basepoints, which is a pullback of a domain of the joined
+system. -/
+theorem exists_comp_joinRegion_eq_sub_sum_smul_alphaComponentDomain [Fintype Basepoint]
+    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
+    (D : Region → ℤ) :
+    ∃ D' : H.JoinedRegion → ℤ, D' ∘ H.joinRegion =
+      D - ∑ z, D (H.basepoint z) • H.alphaComponentDomain (H.basepoint z) :=
+  H.exists_comp_joinRegion_eq_iff.2 fun z z' => by
+    have hE (z : Basepoint) :
+        (∑ z, D (H.basepoint z) • H.alphaComponentDomain (H.basepoint z)) (H.basepoint z) =
+          D (H.basepoint z) :=
+      H.sum_smul_alphaComponentDomain_basepoint_apply_basepoint (ι := id) hz D z
+    simp only [Pi.sub_apply, hE, sub_self]
+
 /-- A region is sent to the kept region `some s` exactly when it is `s`. -/
 @[simp]
 theorem joinRegion_eq_some_iff {r : Region} {s : {r : Region // r ∉ Set.range H.basepoint}} :
@@ -365,12 +381,7 @@ theorem exists_isDomainBetween_joinBasepoints_iff [Finite Basepoint]
     (∃ D, H.joinBasepoints.IsDomainBetween x y D) ↔ ∃ D, H.IsDomainBetween x y D := by
   have := Fintype.ofFinite Basepoint
   refine ⟨fun ⟨D, hD⟩ => ⟨_, (isDomainBetween_mapRegion_iff _ _ _).1 hD⟩, fun ⟨D, hD⟩ => ?_⟩
-  -- the combination of the component domains with the multiplicities of `D` at the basepoints
-  set E := ∑ z, D (H.basepoint z) • H.alphaComponentDomain (H.basepoint z)
-  have hEz (z : Basepoint) : E (H.basepoint z) = D (H.basepoint z) :=
-    H.sum_smul_alphaComponentDomain_basepoint_apply_basepoint (ι := id) hz D z
-  obtain ⟨D', hD'⟩ := H.exists_comp_joinRegion_eq_iff (D := D - E).2 fun z z' => by
-    simp [hEz]
+  obtain ⟨D', hD'⟩ := H.exists_comp_joinRegion_eq_sub_sum_smul_alphaComponentDomain hz D
   exact ⟨D', (isDomainBetween_mapRegion_iff _ _ _).2
     (hD' ▸ hD.sub_sum_smul_of_mem_periodicDomains_unpointed
       (fun z _ => H.alphaComponentDomain_mem_periodicDomains_unpointed _) _)⟩

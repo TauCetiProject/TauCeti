@@ -66,8 +66,7 @@ lemma multiplicityFinsupp_inf (D : EffectiveDivisorOfDegree X d)
     (E : EffectiveDivisorOfDegree X e) :
     (inf D E).multiplicityFinsupp = D.multiplicityFinsupp ⊓ E.multiplicityFinsupp := by
   ext x
-  rw [multiplicityFinsupp_apply, coeff_inf, Finsupp.inf_apply, multiplicityFinsupp_apply,
-    multiplicityFinsupp_apply]
+  simp only [Finsupp.inf_apply, multiplicityFinsupp_apply, coeff_inf]
   have hD := coeff_nonneg D.coe_nonneg x
   have hE := coeff_nonneg E.coe_nonneg x
   omega
