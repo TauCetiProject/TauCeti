@@ -54,7 +54,7 @@ of type `(1,0)` raises the type `(p,q)` (`exteriorPower.typeSubmodule`) to `(p +
 vector of type `(0,1)` to `(p, q + 1)`; contraction lowers it correspondingly
 (`TauCeti.complexWedgeLeft_mem_typeSubmodule_add_one_left` and its companions). This rests on the
 Leibniz rules for the derivation action of `J` (`exteriorPower.lieMap_wedgeLeft`,
-`TauCeti.lieMap_koszulDifferential_innerₗ`).
+`exteriorPower.lieMap_koszulDifferential`).
 
 ## The symbol of the Dolbeault Laplacian
 
@@ -100,6 +100,30 @@ theorem exteriorPower.lieMap_wedgeLeft {R M : Type*} [CommRing R] [AddCommGroup 
     simp only [← ExteriorAlgebra.derivationOfEnd_apply_coe,
       TauCeti.ExteriorAlgebra.coe_wedgeLeft_apply, Submodule.coe_add,
       TauCeti.derivationLieAlgebra.leibniz, ExteriorAlgebra.derivationOfEnd_ι]
+
+/-- **The Leibniz rule for contraction**: the derivation action `D` of an endomorphism `f` and the
+contraction `ι_φ` by a linear functional `φ` (`TauCeti.koszulDifferential`) satisfy
+`D (ι_φ y) = ι_φ (D y) - ι_{φ ∘ f} y`. -/
+theorem exteriorPower.lieMap_koszulDifferential {R M : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] (f : Module.End R M) (φ : Module.Dual R M) (n : ℕ) (y : ⋀[R]^(n + 1) M) :
+    lieMap n f (TauCeti.koszulDifferential φ n y) =
+      TauCeti.koszulDifferential φ n (lieMap (n + 1) f y) -
+        TauCeti.koszulDifferential (φ ∘ₗ f) n y := by
+  refine Subtype.ext ?_
+  simp only [← ExteriorAlgebra.derivationOfEnd_apply_coe,
+    TauCeti.coe_koszulDifferential_apply, Submodule.coe_sub]
+  -- the identity holds on the whole exterior algebra, by induction on `ι m * x`
+  generalize (y : ExteriorAlgebra R M) = x
+  induction x using CliffordAlgebra.left_induction with
+  | algebraMap r => simp [CliffordAlgebra.contractLeft_algebraMap]
+  | add x y hx hy =>
+    simp only [map_add, hx, hy]
+    abel
+  | ι_mul x m hx =>
+    simp only [CliffordAlgebra.contractLeft_ι_mul, map_sub, map_smul,
+      TauCeti.derivationLieAlgebra.leibniz, ExteriorAlgebra.derivationOfEnd_ι, map_add, hx,
+      LinearMap.comp_apply, mul_sub]
+    abel
 
 namespace TauCeti
 
@@ -301,52 +325,6 @@ theorem complexWedgeLeft_mem_typeSubmodule_add_one_right {f : Module.End ℝ V} 
   · rw [typeSubmodule_eq_bot h, Submodule.mem_bot] at hx
     simp [hx]
 
-end General
-
-section FiniteDimensional
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- **Contraction is the Gram adjoint of exterior multiplication**: for the Hermitian Gram
-products `h` of the complexified exterior powers, `h(θ ∧ x, y) = h(x, i_θ y)`. -/
-theorem sesqComplexification_complexWedgeLeft (n : ℕ) (θ : ℂ ⊗[ℝ] V)
-    (x : ℂ ⊗[ℝ] ⋀[ℝ]^n V) (y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V) :
-    LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^(n + 1) V))
-        (complexWedgeLeft n θ x) y =
-      LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^n V)) x
-        (complexContraction n θ y) := by
-  induction θ using TensorProduct.inductionOn with
-  | add θ θ' h h' => simp [h, h']
-  | tmul c u =>
-    induction x using TensorProduct.inductionOn with
-    | add x x' h h' => simp [h, h']
-    | tmul d x =>
-      induction y using TensorProduct.inductionOn with
-      | add y y' h h' => rw [map_add, map_add, map_add, h, h']
-      | tmul f y =>
-        simp only [complexWedgeLeft_tmul_tmul, complexContraction_tmul_tmul,
-          LinearMap.BilinForm.sesqComplexification_tmul_tmul, innerₗ_apply_apply,
-          inner_wedgeLeft_eq_inner_koszulDifferential, map_mul]
-        ring
-
-/-- **The Leibniz rule for contraction**: for a skew-adjoint endomorphism `f`, the derivation
-action `D` of `f` satisfies `D (ι_v y) = ι_v (D y) + ι_{f v} y`, where `ι_v` is the contraction by
-`⟪v, ·⟫`. -/
-theorem lieMap_koszulDifferential_innerₗ {f : V →ₗ[ℝ] V} (hf : ∀ v w, ⟪f v, w⟫ = -⟪v, f w⟫)
-    (v : V) (n : ℕ) (y : ⋀[ℝ]^(n + 1) V) :
-    lieMap n f (koszulDifferential (innerₗ V v) n y) =
-      koszulDifferential (innerₗ V v) n (lieMap (n + 1) f y) +
-        koszulDifferential (innerₗ V (f v)) n y := by
-  -- pair with `x` and move everything to the other side with the adjointness of wedge and
-  -- contraction, the skew-adjointness of `D` and the Leibniz rule for the wedge
-  refine ext_inner_left ℝ fun x ↦ ?_
-  have h₁ := inner_lieMap_left hf x (koszulDifferential (innerₗ V v) n y)
-  have h₂ := inner_lieMap_left hf (ExteriorAlgebra.wedgeLeft v n x) y
-  rw [lieMap_wedgeLeft, inner_add_left] at h₂
-  rw [inner_add_right, ← inner_wedgeLeft_eq_inner_koszulDifferential,
-    ← inner_wedgeLeft_eq_inner_koszulDifferential]
-  linarith [inner_wedgeLeft_eq_inner_koszulDifferential v n (lieMap n f x) y]
-
 /-- **The Leibniz rule for complex contraction**: for a skew-adjoint endomorphism `f`, the
 complexified derivation action `D` of `f` satisfies `D (i_θ y) = i_θ (D y) + i_{f θ} y`. -/
 theorem lieMap_baseChange_complexContraction {f : V →ₗ[ℝ] V}
@@ -364,7 +342,13 @@ theorem lieMap_baseChange_complexContraction {f : V →ₗ[ℝ] V}
       simp only [map_add, h, h']
       abel
     | tmul d y =>
-      simp [lieMap_koszulDifferential_innerₗ hf, TensorProduct.tmul_add]
+      have hφ : innerₗ V u ∘ₗ f = -innerₗ V (f u) :=
+        LinearMap.ext fun w ↦ by simp [hf]
+      have hneg : koszulDifferential (-innerₗ V (f u)) n y =
+          -koszulDifferential (innerₗ V (f u)) n y :=
+        Subtype.ext <| by simp
+      simp [lieMap_koszulDifferential, hφ, hneg, TensorProduct.tmul_add,
+        sub_eq_add_neg]
 
 /-- Contraction by a vector of type `(1,0)`, an `I`-eigenvector of the complexification of a
 skew-adjoint `f`, sends the vectors of type `(p + 1, q)` (`exteriorPower.typeSubmodule`) to
@@ -403,6 +387,35 @@ theorem complexContraction_mem_typeSubmodule_of_add_one_right {f : V →ₗ[ℝ]
     ring
   · rw [typeSubmodule_eq_bot (by omega), Submodule.mem_bot] at hy
     simp [hy]
+
+
+end General
+
+section FiniteDimensional
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- **Contraction is the Gram adjoint of exterior multiplication**: for the Hermitian Gram
+products `h` of the complexified exterior powers, `h(θ ∧ x, y) = h(x, i_θ y)`. -/
+theorem sesqComplexification_complexWedgeLeft (n : ℕ) (θ : ℂ ⊗[ℝ] V)
+    (x : ℂ ⊗[ℝ] ⋀[ℝ]^n V) (y : ℂ ⊗[ℝ] ⋀[ℝ]^(n + 1) V) :
+    LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^(n + 1) V))
+        (complexWedgeLeft n θ x) y =
+      LinearMap.BilinForm.sesqComplexification (innerₗ (⋀[ℝ]^n V)) x
+        (complexContraction n θ y) := by
+  induction θ using TensorProduct.inductionOn with
+  | add θ θ' h h' => simp [h, h']
+  | tmul c u =>
+    induction x using TensorProduct.inductionOn with
+    | add x x' h h' => simp [h, h']
+    | tmul d x =>
+      induction y using TensorProduct.inductionOn with
+      | add y y' h h' => rw [map_add, map_add, map_add, h, h']
+      | tmul f y =>
+        simp only [complexWedgeLeft_tmul_tmul, complexContraction_tmul_tmul,
+          LinearMap.BilinForm.sesqComplexification_tmul_tmul, innerₗ_apply_apply,
+          inner_wedgeLeft_eq_inner_koszulDifferential, map_mul]
+        ring
 
 end FiniteDimensional
 
