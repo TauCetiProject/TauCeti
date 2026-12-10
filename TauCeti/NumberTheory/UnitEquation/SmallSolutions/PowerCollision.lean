@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Height.ScalarSum
 
 import TauCeti.Algebra.MvPolynomial.Support
 import TauCeti.Analysis.MvPolynomial.L1Norm
+import TauCeti.NumberTheory.Height.Matrix
 import TauCeti.NumberTheory.Height.PowerVanishing
 import TauCeti.NumberTheory.UnitEquation.SmallSolutions.DeterminantCutoff
 
@@ -34,17 +35,6 @@ namespace Matrix
 
 variable {ι F : Type*} [Fintype ι] [Field F] [CharZero F]
 
-private theorem l1Norm_sum_sign_monomial_le [DecidableEq ι] {k : ℕ}
-    (e : Fin k ≃ Equiv.Perm ι) :
-    (∑ j, monomial (Finsupp.single j 1) ((Equiv.Perm.sign (e j) : ℤ))).l1Norm ≤ k := by
-  refine (l1Norm_sum_le _ _).trans_eq ?_
-  calc
-    _ = ∑ _j : Fin k, (1 : ℝ) := by
-      refine sum_congr rfl fun j _ ↦ ?_
-      rw [l1Norm_monomial]
-      rcases Int.units_eq_one_or (Equiv.Perm.sign (e j)) with h | h <;> simp [h]
-    _ = k := by simp
-
 /-- For a singular square matrix with nonzero algebraic entries of sufficiently small total
 scalar height, two distinct permutations give products with equal `N!`-th powers. The threshold
 depends on the matrix size and the factorial cutoff `N`. -/
@@ -68,7 +58,10 @@ public theorem exists_ne_perm_prod_pow_eq_of_small_height_det_eq_zero [Decidable
     intro h
     have hz := congrArg (fun Q ↦ Q.coeff (Finsupp.single (e.symm 1) 1)) h
     simp [P, Finsupp.single_eq_single_iff, c] at hz
-  have hlen : P.l1Norm ≤ k := l1Norm_sum_sign_monomial_le e
+  have hlen : P.l1Norm ≤ k := by
+    simpa only [card_univ, Fintype.card_fin] using
+      l1Norm_sum_monomial_le_card univ (fun j ↦ Finsupp.single j 1) c (fun j _ ↦ by
+        rcases Int.units_eq_one_or (Equiv.Perm.sign (e j)) with h | h <;> simp [c, h])
   have hdeg : P.totalDegree ≤ 1 := by
     refine totalDegree_finsetSum_le fun j _ ↦ ?_
     simpa using totalDegree_monomial_le (Finsupp.single j 1) (c j)
@@ -86,7 +79,7 @@ public theorem exists_ne_perm_prod_pow_eq_of_small_height_det_eq_zero [Decidable
       lt_of_le_of_ne (l1Norm_nonneg P) (Ne.symm (hP ∘ (l1Norm_eq_zero_iff P).mp))
     have hsupp : P.support.card ≤ k := by
       simpa using card_support_sum_monomial_le univ (fun j ↦ Finsupp.single j 1) c
-    have hx := A.absoluteLogHeightAff_perm_prod_le hA e
+    have hx := A.absoluteLogHeightAff_prod_apply_le hA (fun j i ↦ e j i)
     refine lt_of_le_of_lt ?_ (hk ▸ hsmall)
     refine add_le_add (Real.log_le_log hlenpos hlen)
       (mul_le_mul ?_ hx (absoluteLogHeightAff_nonneg x) (by positivity))

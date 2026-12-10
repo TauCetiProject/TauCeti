@@ -34,6 +34,8 @@ values. The one-variable counterpart is `Polynomial.l1Norm`.
 * `MvPolynomial.l1Norm_add_le`, `MvPolynomial.l1Norm_sub_le`, `MvPolynomial.l1Norm_sum_le` and
   `MvPolynomial.l1Norm_smul_le`: the length is subadditive, and scaling by `c` multiplies it by at
   most `‖c‖`.
+* `MvPolynomial.l1Norm_sum_monomial_le_card`: a sum of monomials whose coefficients have norm at
+  most one has length at most the number of summands.
 * `MvPolynomial.l1Norm_neg`, `MvPolynomial.l1Norm_eq_zero_iff` and `MvPolynomial.l1Norm_map`:
   invariance under negation and norm-preserving coefficient maps, and vanishing exactly at `0`.
 * `MvPolynomial.l1Norm_mul_le`, `MvPolynomial.l1Norm_prod_le` and `MvPolynomial.l1Norm_pow_le`:
@@ -160,6 +162,16 @@ theorem l1Norm_smul_le (c : R) (p : MvPolynomial σ R) : (c • p).l1Norm ≤ �
   exact sum_le_sum fun m _ ↦ by
     rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
     exact norm_mul_le _ _
+
+/-- A finite sum of monomials whose coefficients have norm at most one has length at most
+the number of summands. -/
+theorem l1Norm_sum_monomial_le_card {ι : Type*} (s : Finset ι) (m : ι → σ →₀ ℕ) (c : ι → R)
+    (hc : ∀ i ∈ s, ‖c i‖ ≤ 1) : (∑ i ∈ s, monomial (m i) (c i)).l1Norm ≤ s.card := by
+  calc
+    _ ≤ ∑ i ∈ s, ‖c i‖ := by
+      simpa only [l1Norm_monomial] using l1Norm_sum_le s (fun i ↦ monomial (m i) (c i))
+    _ ≤ ∑ _i ∈ s, (1 : ℝ) := sum_le_sum hc
+    _ = s.card := by simp
 
 /-- **The length is submultiplicative.** -/
 theorem l1Norm_mul_le (p q : MvPolynomial σ R) : (p * q).l1Norm ≤ p.l1Norm * q.l1Norm := by
