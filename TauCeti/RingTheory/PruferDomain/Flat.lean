@@ -22,8 +22,8 @@ every finitely generated ideal of `R` is flat.
 ## Main statements
 
 * `Module.Flat.of_isPruferDomain`: a torsion-free module over a Prüfer domain is flat.
-* `TauCeti.IsPruferDomain.of_flat`: if every finitely generated ideal of `R` is flat, then `R` is a
-  Prüfer domain.
+* `TauCeti.IsPruferDomain.of_forall_fg_ideal_flat`: if every finitely generated ideal of `R` is
+  flat, then `R` is a Prüfer domain.
 * `TauCeti.isPruferDomain_tfae_flat`: `R` is a Prüfer domain; every torsion-free `R`-module is
   flat; every finitely generated ideal of `R` is flat.
 
@@ -50,7 +50,7 @@ instance _root_.Module.Flat.of_isPruferDomain [IsPruferDomain R] {M : Type*} [Ad
     fun _ _ => inferInstance).2 (Submodule.isTorsionFree_iff_torsion_eq_bot.1 ‹_›)
 
 /-- If every finitely generated ideal of `R` is flat, then `R` is a Prüfer domain. -/
-theorem IsPruferDomain.of_flat (h : ∀ I : Ideal R, I.FG → Module.Flat R I) :
+theorem IsPruferDomain.of_forall_fg_ideal_flat (h : ∀ I : Ideal R, I.FG → Module.Flat R I) :
     IsPruferDomain R := by
   refine IsPruferDomain.of_valuationRing_localization fun P _ => ?_
   -- The local ring `R_P` is a valuation ring once every finitely generated ideal is principal.
@@ -75,7 +75,7 @@ theorem isPruferDomain_tfae_flat :
         ∀ I : Ideal R, I.FG → Module.Flat R I] := by
   tfae_have 1 → 2 := fun _ _ _ _ _ => inferInstance
   tfae_have 2 → 3 := fun h I _ => h I
-  tfae_have 3 → 1 := IsPruferDomain.of_flat
+  tfae_have 3 → 1 := IsPruferDomain.of_forall_fg_ideal_flat
   tfae_finish
 
 end TauCeti

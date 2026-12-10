@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.LocalRing.Module
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.LocalRing.Defs
+import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.Ideal.Free
 
 /-!

@@ -35,7 +35,7 @@ theorem isPrincipal_of_free {R : Type*} [CommSemiring R] (I : Ideal R) [Module.F
   -- `b j = 0` unless `i = j`.
   have hsub : Subsingleton (Module.Free.ChooseBasisIndex R I) := ⟨fun i j => by
     by_contra hij
-    have h : (b j : R) • b i = (b i : R) • b j := Subtype.ext (mul_comm _ _)
+    have h : (b j : R) • b i = (b i : R) • b j := Subtype.ext (by simp [mul_comm])
     have h' : (b j : R) = 0 := by
       simpa [Finsupp.single_eq_of_ne hij] using congrArg (fun x => b.repr x i) h
     exact b.ne_zero j (Subtype.ext h')⟩
