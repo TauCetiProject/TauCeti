@@ -176,6 +176,24 @@ private theorem exists_upperHalfPlane_factor {ε : n → ℤˣ} {o : n → ℤ} 
   · simpa [Fock.signMatrix_eq_diagonal] using hx_eq
   · simpa [Matrix.diagChar_def] using hb_le
 
+/-- An analytic extension `F'` realizing `IsHolOfWeight ε o u F` (with `ε' = 1`). -/
+private def IsHolExt {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    (F : (Φ → Fock.unitaryGroup ε) → ℂ) (F' : (Φ → Matrix n n ℂ) → ℂ) : Prop :=
+  ∀ (h : Φ → Fock.unitaryGroup ε) (b : Φ → blockTriangularGroup ℂ o),
+    AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ))
+      (fun τ i j ↦ (((h τ : GL n ℂ) : Matrix n n ℂ) * ((b τ : GL n ℂ) : Matrix n n ℂ)) i j) ∧
+      F' (fun τ ↦ ((h τ : GL n ℂ) : Matrix n n ℂ) * ((b τ : GL n ℂ) : Matrix n n ℂ)) =
+        (∏ τ, Matrix.diagChar (u τ) ((b τ : GL n ℂ) : Matrix n n ℂ)) * F h
+
+/-- Evaluating an extension witness `IsHolExt` on a matrix tuple factored entrywise as `h * b`. -/
+private theorem IsHolExt.apply_of_eq {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    {F : (Φ → Fock.unitaryGroup ε) → ℂ} {F' : (Φ → Matrix n n ℂ) → ℂ}
+    (hF' : IsHolExt (ε := ε) (o := o) (u := u) F F') {M : Φ → Matrix n n ℂ}
+    {h : Φ → Fock.unitaryGroup ε} {b : Φ → blockTriangularGroup ℂ o}
+    (hM : ∀ τ, M τ = ((h τ : GL n ℂ) : Matrix n n ℂ) * ((b τ : GL n ℂ) : Matrix n n ℂ)) :
+    F' M = (∏ τ, Matrix.diagChar (u τ) ((b τ : GL n ℂ) : Matrix n n ℂ)) * F h :=
+  (congrArg F' (funext hM)).trans (hF' h b).2
+
 /-- Along the complexified one-parameter transvection
 `x ζ τ = (signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ) (-(a τ * (ζ - I)))`, a weight-`u`
 holomorphic function `F` invariant under `t = x (1 + I)` continues to a `1`-periodic holomorphic
@@ -183,7 +201,7 @@ function on `ℍ`. -/
 private theorem periodic_and_mdifferentiable_transvection {ε : n → ℤˣ} {o : n → ℤ}
     {u : Φ → n → ℤ} {F : (Φ → Fock.unitaryGroup ε) → ℂ} {F' : (Φ → Matrix n n ℂ) → ℂ}
     {a : Φ → ℂ} {y : Φ → n → ℂ} {t : Φ → Fock.unitaryGroup ε}
-    (hy_iso : ∀ τ, (starRingEnd ℂ ∘ y τ) ⬝ᵥ Fock.signMatrix ε *ᵥ y τ = 0)
+    (hy_iso : ∀ τ, star (y τ) ⬝ᵥ Fock.signMatrix ε *ᵥ y τ = 0)
     (ht_eq : ∀ τ, ((t τ : GL n ℂ) : Matrix n n ℂ) =
       (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ) (-a τ))
     (ht_fix : ∀ h, F (t * h) = F h)
@@ -192,33 +210,32 @@ private theorem periodic_and_mdifferentiable_transvection {ε : n → ℤˣ} {o 
       (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ)
           (-(a τ * ((z : ℂ) - Complex.I))) =
         ((h z τ : GL n ℂ) : Matrix n n ℂ) * ((b z τ : GL n ℂ) : Matrix n n ℂ))
-    (hF'_mul : ∀ (h' : Φ → Fock.unitaryGroup ε) (b' : Φ → blockTriangularGroup ℂ o),
-      AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ))
-        (fun τ i j ↦ (((h' τ : GL n ℂ) : Matrix n n ℂ) *
-          ((b' τ : GL n ℂ) : Matrix n n ℂ)) i j) ∧
-        F' (fun τ ↦ ((h' τ : GL n ℂ) : Matrix n n ℂ) * ((b' τ : GL n ℂ) : Matrix n n ℂ)) =
-          (∏ τ, Matrix.diagChar (u τ) ((b' τ : GL n ℂ) : Matrix n n ℂ)) * F h') :
+    (hF'_mul : IsHolExt (ε := ε) (o := o) (u := u) F F') :
     let x (ζ : ℂ) (τ : Φ) : Matrix n n ℂ :=
       (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ) (-(a τ * (ζ - Complex.I)))
     Function.Periodic ((fun z : ℍ ↦ F' (x z)) ∘ ofComplex) 1 ∧
       MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ)
         (fun z : ℍ ↦ F' (x z)) := by
   intro x
+  have hy_iso' (τ : Φ) : (starRingEnd ℂ ∘ y τ) ⬝ᵥ Fock.signMatrix ε *ᵥ y τ = 0 := by
+    have h_star : starRingEnd ℂ ∘ y τ = star (y τ) :=
+      funext fun i ↦ (congrFun Complex.star_def (y τ i)).symm
+    rw [h_star]
+    exact hy_iso τ
   have hx_add (ζ : ℂ) (τ : Φ) : ((t τ : GL n ℂ) : Matrix n n ℂ) * x ζ τ = x (ζ + 1) τ := by
-    rw [ht_eq, Matrix.unitaryTransvection_mul_unitaryTransvection (hy_iso τ)]
+    rw [ht_eq, Matrix.unitaryTransvection_mul_unitaryTransvection (hy_iso' τ)]
     congr 1
     ring
   refine ⟨UpperHalfPlane.periodic_comp_ofComplex (h := 1) fun z ↦ ?_, fun z ↦ ?_⟩
   · have hx_shift : x ((z : ℂ) + 1) = fun τ ↦
         (((t * h z) τ : GL n ℂ) : Matrix n n ℂ) * ((b z τ : GL n ℂ) : Matrix n n ℂ) :=
       funext fun τ ↦ by
-        rw [← hx_add, show x z τ = _ from hx_eq z τ]
+        rw [← hx_add]
+        simp only [x]
+        rw [hx_eq z τ]
         simp [mul_assoc]
-    have hF'_eq : F' (x z) =
-        (∏ τ, Matrix.diagChar (u τ) ((b z τ : GL n ℂ) : Matrix n n ℂ)) * F (h z) :=
-      (congrArg F' (funext (hx_eq z))).trans (hF'_mul (h z) (b z)).2
     simpa only [UpperHalfPlane.coe_vadd, Complex.ofReal_one, add_comm (1 : ℂ), hx_shift,
-      (hF'_mul (t * h z) (b z)).2, ht_fix] using hF'_eq.symm
+      (hF'_mul (t * h z) (b z)).2, ht_fix] using (hF'_mul.apply_of_eq (hx_eq z)).symm
   · have hx_diff : DifferentiableAt ℂ (fun ζ : ℂ ↦ fun τ i j ↦ x ζ τ i j) (z : ℂ) := by
       simp only [x, Matrix.unitaryTransvection_def, Matrix.add_apply, Matrix.smul_apply,
         smul_eq_mul]
@@ -267,33 +284,22 @@ theorem norm_one_le_of_transvection_invariant {ε : n → ℤˣ} {o : n → ℤ}
       (ha'_η τ ▸ hη_nonneg τ) (ha'_η τ ▸ hη_le τ) z
   choose h b hx_eq hb_le using hfactor
   obtain ⟨F', hF'⟩ := isHolOfWeight_iff.mp h_hol
-  have hF'_mul (h' : Φ → Fock.unitaryGroup ε) (b' : Φ → blockTriangularGroup ℂ o) :
-      AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ))
-        (fun τ i j ↦ (((h' τ : GL n ℂ) : Matrix n n ℂ) *
-          ((b' τ : GL n ℂ) : Matrix n n ℂ)) i j) ∧
-        F' (fun τ ↦ ((h' τ : GL n ℂ) : Matrix n n ℂ) * ((b' τ : GL n ℂ) : Matrix n n ℂ)) =
-          (∏ τ, Matrix.diagChar (u τ) ((b' τ : GL n ℂ) : Matrix n n ℂ)) * F h' :=
+  have hF'_mul : IsHolExt (ε := ε) (o := o) (u := u) F F' := fun h' b' ↦
     hF' h' b' fun _ ↦ by simp [Fock.blockDiagonalSubalgebra_one]
   let f (z : ℍ) : ℂ := F' (x z)
   have hf_I : f UpperHalfPlane.I = F 1 := by
     have hxI : x Complex.I = fun _ ↦ (1 : Matrix n n ℂ) := funext fun τ ↦ by simp [x]
     simpa [f, hxI, Matrix.diagChar_one] using (hF'_mul 1 1).2
   have hf_le (z : ℍ) : ‖f z‖ ≤ C * ∏ τ, Real.exp (2 * A * η τ) / √(1 + z.im * η τ) := by
-    have hf_eq : f z = (∏ τ, Matrix.diagChar (u τ) ((b z τ : GL n ℂ) : Matrix n n ℂ)) * F (h z) :=
-      (congrArg F' (funext (hx_eq z))).trans (hF'_mul (h z) (b z)).2
-    rw [hf_eq, norm_mul, norm_prod, mul_comm]
+    dsimp only [f]
+    rw [hF'_mul.apply_of_eq (hx_eq z), norm_mul, norm_prod, mul_comm]
     refine mul_le_mul (hC _) (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun τ _ ↦ ?_)
       (prod_nonneg fun _ _ ↦ norm_nonneg _) ((norm_nonneg _).trans (hC 1))
     simpa only [η, ← ha'_η τ] using hb_le z τ
   obtain ⟨hf_bdd, hf_lim⟩ := bounded_and_tendsto_zero_of_prod_div_sqrt_le
     ((norm_nonneg _).trans (hC 1)) hη_nonneg hη_pos hf_le
-  have hy_iso' (τ : Φ) : (starRingEnd ℂ ∘ y τ) ⬝ᵥ Fock.signMatrix ε *ᵥ y τ = 0 := by
-    have h_star : starRingEnd ℂ ∘ y τ = star (y τ) :=
-      funext fun i ↦ (congrFun Complex.star_def (y τ i)).symm
-    rw [h_star]
-    exact hy_iso τ
   obtain ⟨hf_per, hf_hol⟩ :=
-    periodic_and_mdifferentiable_transvection hy_iso' ht'_eq ht_fix h b hx_eq hF'_mul
+    periodic_and_mdifferentiable_transvection hy_iso ht'_eq ht_fix h b hx_eq hF'_mul
   have hschwarz := TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic (f := f) zero_lt_one
     hf_per hf_hol hf_lim (by simpa only [sub_zero] using hf_bdd) UpperHalfPlane.I
   rw [sub_zero, hf_I] at hschwarz
