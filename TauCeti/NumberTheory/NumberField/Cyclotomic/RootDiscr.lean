@@ -29,7 +29,8 @@ value `n / ∏ p ^ (1 / (p - 1))` over the prime factors `p` of `n`. The bounds 
 levels, `n / 2` follow from it. Monotonicity of the root discriminant then bounds the
 logarithmic absolute discriminant of any subfield by its own degree times `log n`. Multiplying
 the level by a factor `m` without new prime divisors multiplies the root discriminant by `m`,
-over `ℚ` and over any base whose discriminant is coprime to the level
+over `ℚ` (`IsCyclotomicExtension.Rat.rootDiscr_cyclotomicField_mul`) and over any base whose
+discriminant is coprime to the level
 (`IsCyclotomicExtension.rootDiscr_mul_level_of_primeFactors_subset`); the scaling is adapted from
 Tau Ceti PR #48353 by sqrt-of-2.
 -/
@@ -194,7 +195,7 @@ theorem Rat.rootDiscr_le_half_of_even (n : ℕ) [NeZero n] (F : Type*) [Field F]
 
 /-- Multiplying the level of `ℚ(μₙ)` by a factor `m` without new prime divisors multiplies the
 root discriminant by `m`. At `n = 0` the hypothesis forces `m = 1`. -/
-private theorem rootDiscr_cyclotomicField_mul {n m : ℕ} [NeZero m]
+theorem Rat.rootDiscr_cyclotomicField_mul {n m : ℕ} [NeZero m]
     (hm : m.primeFactors ⊆ n.primeFactors) :
     rootDiscr (CyclotomicField (n * m) ℚ) = m * rootDiscr (CyclotomicField n ℚ) := by
   obtain rfl | hn := eq_or_ne n 0
@@ -224,18 +225,7 @@ theorem rootDiscr_mul_level_of_primeFactors_subset (K L E : Type*) [Field K] [Fi
     rootDiscr E = m * rootDiscr L := by
   rw [rootDiscr_eq_mul_of_coprime_level K E (n * m) hcop,
     rootDiscr_eq_mul_of_coprime_level K L n (hcop.coprime_dvd_right (dvd_mul_right n m)),
-    rootDiscr_cyclotomicField_mul hm]
-  ring
-
-/-- Multiplying the level of a cyclotomic field over `ℚ` by a factor `m` without new prime
-divisors multiplies the root discriminant by `m`. -/
-theorem Rat.rootDiscr_mul_level_of_primeFactors_subset {n m : ℕ} [NeZero m]
-    (F G : Type*) [Field F] [Field G] [NumberField F] [NumberField G]
-    [IsCyclotomicExtension {n} ℚ F] [IsCyclotomicExtension {n * m} ℚ G]
-    (hm : m.primeFactors ⊆ n.primeFactors) : rootDiscr G = m * rootDiscr F := by
-  rw [rootDiscr_eq_mul_of_coprime_level ℚ G (n * m) (by simp),
-    rootDiscr_eq_mul_of_coprime_level ℚ F n (by simp),
-    rootDiscr_cyclotomicField_mul hm]
+    Rat.rootDiscr_cyclotomicField_mul hm]
   ring
 
 end IsCyclotomicExtension

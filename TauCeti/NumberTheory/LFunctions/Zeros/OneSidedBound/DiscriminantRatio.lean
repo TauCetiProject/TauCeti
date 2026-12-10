@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ScaleConstant
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.NumberTheory.NumberField.Cyclotomic.DifferentSize
 
 /-!
 # Root discriminant normalization of the cyclotomic different
@@ -48,19 +48,9 @@ theorem rootDiscr_eq_rootDiscr_mul_towerDeg_mul (P : Parameters) (s : ℕ) (K E 
     [IsCyclotomicExtension {P.q₁ s} K E] (hd : (discr K).natAbs = P.d) :
     rootDiscr E = rootDiscr K * towerDeg s * rootDiscr (CyclotomicField P.q₀ ℚ) := by
   have hcop : (discr K).natAbs.Coprime (P.q₁ s) := hd ▸ (P.coprime_q₁_d s).symm
-  have : NeZero P.q₀ := ⟨P.q₀_ne_zero⟩
   have : NeZero (towerDeg s) := ⟨(towerDeg_pos s).ne'⟩
-  have : NeZero (P.q₀ : ℚ) := ⟨Nat.cast_ne_zero.mpr P.q₀_ne_zero⟩
-  have : NeZero ((P.q₀ * towerDeg s : ℕ) : ℚ) :=
-    ⟨Nat.cast_ne_zero.mpr (mul_ne_zero P.q₀_ne_zero (towerDeg_pos s).ne')⟩
-  have : IsCyclotomicExtension {P.q₀} ℚ (CyclotomicField P.q₀ ℚ) :=
-    CyclotomicField.isCyclotomicExtension P.q₀ ℚ
-  have : IsCyclotomicExtension {P.q₀ * towerDeg s} ℚ (CyclotomicField (P.q₀ * towerDeg s) ℚ) :=
-    CyclotomicField.isCyclotomicExtension (P.q₀ * towerDeg s) ℚ
   rw [IsCyclotomicExtension.rootDiscr_eq_mul_of_coprime_level K E (P.q₁ s) hcop, P.q₁_def,
-    IsCyclotomicExtension.Rat.rootDiscr_mul_level_of_primeFactors_subset
-      (CyclotomicField P.q₀ ℚ) (CyclotomicField (P.q₀ * towerDeg s) ℚ)
-      (P.primeFactors_towerDeg_subset s)]
+    IsCyclotomicExtension.Rat.rootDiscr_cyclotomicField_mul (P.primeFactors_towerDeg_subset s)]
   ring
 
 /-- For `E/K` cyclotomic of level `q₁(s)` over a quadratic field with `|d_K| = d`, the root
@@ -117,24 +107,8 @@ theorem abs_log_apply_different_sub_log_rootDiscr_le_of_apply_eq (P : Parameters
     (hu : v u = 1) (hb : v b = √(P.d : ℝ)) :
     |log (v (u * (cyclotomic (P.q₁ s) E).derivative.eval ζ * b)) - log (rootDiscr E)| ≤
       2 * P.constantBound vacuumBound := by
-  obtain ⟨A, hA, heq, hlogA⟩ := TauCeti.exists_pos_norm_eval_derivative_cyclotomic_mul
-    (n := P.q₀) (m := towerDeg s) (mul_ne_zero P.q₀_ne_zero (towerDeg_pos s).ne')
-    (P.primeFactors_towerDeg_subset s) (P.q₁_def s ▸ hζ.map_of_injective v.embedding.injective)
-  have hder : v ((cyclotomic (P.q₁ s) E).derivative.eval ζ) =
-      ‖(cyclotomic (P.q₁ s) ℂ).derivative.eval (v.embedding ζ)‖ := by
-    rw [← InfinitePlace.norm_embedding_eq, ← eval_map_apply, ← derivative_map, map_cyclotomic]
-  have hscale : (towerDeg s : ℝ) * √(P.d : ℝ) ≠ 0 := by
-    have := towerDeg_pos s
-    have := P.prime_d.pos
-    positivity
-  have hplace : |log (v (u * (cyclotomic (P.q₁ s) E).derivative.eval ζ * b)) -
-      log ((towerDeg s : ℝ) * √(P.d : ℝ))| ≤ P.constantBound vacuumBound := by
-    have hv : v (u * (cyclotomic (P.q₁ s) E).derivative.eval ζ * b) =
-        A * ((towerDeg s : ℝ) * √(P.d : ℝ)) := by
-      rw [map_mul, map_mul, hu, hb, hder, P.q₁_def, heq]
-      ring
-    rw [hv, log_mul hA.ne' hscale, add_sub_cancel_right]
-    exact hlogA.trans (P.sum_abs_log_norm_eval_cyclotomic_derivative_le_constantBound vacuumBound)
+  have hplace :=
+    P.abs_log_apply_different_sub_le_constantBound_of_apply_eq s v hζ hu hb vacuumBound
   have hcore := P.abs_log_towerDeg_mul_sqrt_sub_log_rootDiscr_le s K hd vacuumBound (E := E)
   calc
     _ ≤ _ := abs_sub_le _ (log ((towerDeg s : ℝ) * √(P.d : ℝ))) _
@@ -151,11 +125,8 @@ theorem abs_log_apply_different_sub_log_rootDiscr_le (P : Parameters) (s : ℕ) 
     (hζ : IsPrimitiveRoot ζ (P.q₁ s)) (hu : u * complexConj E u = 1)
     (hb : b ^ 2 = -(P.d : E)) :
     |log (v (u * (cyclotomic (P.q₁ s) E).derivative.eval ζ * b)) - log (rootDiscr E)| ≤
-      2 * P.constantBound vacuumBound := by
-  have hplace := P.abs_log_apply_different_sub_le_constantBound s v hζ hu hb vacuumBound
-  have hcore := P.abs_log_towerDeg_mul_sqrt_sub_log_rootDiscr_le s K hd vacuumBound (E := E)
-  calc
-    _ ≤ _ := abs_sub_le _ (log ((towerDeg s : ℝ) * √(P.d : ℝ))) _
-    _ ≤ _ := by linarith
+      2 * P.constantBound vacuumBound :=
+  P.abs_log_apply_different_sub_log_rootDiscr_le_of_apply_eq s K hd vacuumBound v hζ
+    (v.apply_eq_one_of_mul_complexConj_eq_one hu) (v.apply_eq_sqrt_of_sq_eq_neg_natCast hb)
 
 end TauCeti.OneSidedBound.Parameters
