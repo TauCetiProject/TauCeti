@@ -52,4 +52,13 @@ theorem generalLinearGroupFunctor_map_objIso_hom (ι : Type w) [Fintype ι] [Dec
       Units.map f.hom.mapMatrix.toMonoidHom ((generalLinearGroupFunctorObjIso ι R).hom x) :=
   (rfl)
 
+/-- Mapping an ordinary invertible matrix through the canonical object identifications agrees
+with entrywise application. -/
+@[simp]
+theorem generalLinearGroupFunctor_map_objIso_inv (ι : Type w) [Fintype ι] [DecidableEq ι]
+    {R S : SemiRingCat.{u}} (f : R ⟶ S) (y : GL ι R) :
+    (generalLinearGroupFunctor ι).map f ((generalLinearGroupFunctorObjIso ι R).inv y) =
+      (generalLinearGroupFunctorObjIso ι S).inv (Units.map f.hom.mapMatrix.toMonoidHom y) :=
+  (rfl)
+
 end TauCeti

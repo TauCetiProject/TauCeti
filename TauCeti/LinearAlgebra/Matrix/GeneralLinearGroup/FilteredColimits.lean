@@ -102,15 +102,11 @@ instance preservesFilteredColimits_generalLinearGroupFunctor
       obtain ⟨i, y, hy⟩ := hc.exists_generalLinearGroup_lift
         ((generalLinearGroupFunctorObjIso ι c.pt).hom x)
       refine ⟨i, (generalLinearGroupFunctorObjIso ι (F.obj i)).inv y, ?_⟩
-      apply ((generalLinearGroupFunctorObjIso ι c.pt).groupIsoToMulEquiv).injective
-      -- Present the forgetful cocone and MulEquiv applications as group morphisms so the
-      -- opaque functor's map formula applies without unfolding its implementation.
-      change (generalLinearGroupFunctorObjIso ι c.pt).hom x =
-        (generalLinearGroupFunctorObjIso ι c.pt).hom
-          ((generalLinearGroupFunctor ι).map (c.ι.app i)
-            ((generalLinearGroupFunctorObjIso ι (F.obj i)).inv y))
-      simpa only [generalLinearGroupFunctor_map_objIso_hom ι (R := F.obj i) (S := c.pt),
-        Iso.inv_hom_id_apply] using hy.symm
+      -- The forgetful cocone has the same component functions as the GL functor.
+      change x = (generalLinearGroupFunctor ι).map (c.ι.app i)
+        ((generalLinearGroupFunctorObjIso ι (F.obj i)).inv y)
+      rw [generalLinearGroupFunctor_map_objIso_inv ι (R := F.obj i) (S := c.pt), hy,
+        Iso.hom_inv_id_apply]
     · intro i x y h
       -- The forgetful cocone has the same component functions as the GL functor.
       have h₀ : (generalLinearGroupFunctor ι).map (c.ι.app i) x =
