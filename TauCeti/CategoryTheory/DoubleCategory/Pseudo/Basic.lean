@@ -807,7 +807,7 @@ theorem vcomp_naturality_heq {a b c d : D} {m m' : Loose a b} {n n' : Loose c d}
     (h : vcomp α θ (Category.comp_id _) (Category.comp_id _) =
       vcomp η β (Category.id_comp _) (Category.id_comp _)) :
     vcomp α θ rfl rfl ≍ vcomp η β rfl rfl :=
-  (vcomp_heq_vcomp _ _ rfl rfl (Category.comp_id _) (Category.comp_id _)).trans
+    (vcomp_heq_vcomp _ _ rfl rfl (Category.comp_id _) (Category.comp_id _)).trans
     ((heq_of_eq h).trans
       (vcomp_heq_vcomp _ _ (Category.id_comp _) (Category.id_comp _) rfl rfl))
 
@@ -856,6 +856,84 @@ theorem vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq {D : Type u} [Category.{v} D]
       α ≍ β := by
   subst hm hn
   simp [eqToHom_refl]
+
+section
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Interchange three vertically pasted layers where the outer corners are globular cells, factoring
+out left and right whiskerings. -/
+theorem hcomp_vcomp_vcomp_three {a b c a'' b'' c'' : D}
+    {m : Loose a b} {m' : Loose b c} {p : Loose a b} {p' : Loose b'' c''}
+    {n : Loose a'' b''} {n' : Loose b'' c''}
+    {f f₀ : a ⟶ a''} {g : b ⟶ b''} {h h₀ : c ⟶ c''}
+    (u : Globular m p) (α : Cell p n f₀ g) (β : Cell m' p' g h₀) (v : Globular p' n')
+    (hf : 𝟙 a ≫ f₀ = f) (hh : h₀ ≫ 𝟙 c'' = h) :
+    hcomp (vcomp u α hf (Category.id_comp g))
+        (vcomp β v (Category.comp_id g) hh) =
+      vcomp (Globular.whiskerRight u m')
+        (vcomp (hcomp α β) (Globular.whiskerLeft n v)
+          (Category.comp_id f₀) hh)
+        hf (Category.id_comp h) := by
+  have hcalc :
+      hcomp (vcomp u α hf (Category.id_comp g)) (vcomp β v (Category.comp_id g) hh) =
+        vcomp (hcomp u (cellId m'))
+          (vcomp (hcomp α β) (hcomp (cellId n) v) (Category.comp_id f₀) hh)
+          hf (Category.id_comp h) := by
+    calc
+      hcomp (vcomp u α hf (Category.id_comp g)) (vcomp β v (Category.comp_id g) hh)
+        = hcomp (vcomp u α hf (Category.id_comp g))
+            (vcomp (cellId m') (vcomp β v (Category.comp_id g) hh)
+              (Category.id_comp g) (Category.id_comp h)) := by
+            rw [PseudoDoubleCategory.id_vcomp]
+      _ = vcomp (hcomp u (cellId m'))
+            (hcomp α (vcomp β v (Category.comp_id g) hh)) hf (Category.id_comp h) :=
+            PseudoDoubleCategory.interchange u α (cellId m') (vcomp β v (Category.comp_id g) hh)
+              hf (Category.id_comp g) (Category.id_comp h)
+      _ = vcomp (hcomp u (cellId m'))
+            (vcomp (hcomp α β) (hcomp (cellId n) v) (Category.comp_id f₀) hh)
+            hf (Category.id_comp h) := by
+            rw [← PseudoDoubleCategory.interchange α (cellId n) β v
+              (Category.comp_id f₀) (Category.comp_id g) hh, PseudoDoubleCategory.vcomp_id]
+  simpa only [← Globular.whiskerLeft_def, ← Globular.whiskerRight_def] using hcalc
+
+/-- Symmetric variant of `hcomp_vcomp_vcomp_three`, factoring out left whiskering at the top and
+right whiskering at the bottom. -/
+theorem hcomp_vcomp_vcomp_three_symm {a b c a'' b'' c'' : D}
+    {m : Loose a b} {m' : Loose b c} {p : Loose a'' b''} {p' : Loose b c}
+    {n : Loose a'' b''} {n' : Loose b'' c''}
+    {f f₀ : a ⟶ a''} {g : b ⟶ b''} {h h₀ : c ⟶ c''}
+    (α : Cell m p f₀ g) (u : Globular p n) (v : Globular m' p') (β : Cell p' n' g h₀)
+    (hf : f₀ ≫ 𝟙 a'' = f) (hh : 𝟙 c ≫ h₀ = h) :
+    hcomp (vcomp α u hf (Category.comp_id g))
+        (vcomp v β (Category.id_comp g) hh) =
+      vcomp (Globular.whiskerLeft m v)
+        (vcomp (hcomp α β) (Globular.whiskerRight u n')
+          hf (Category.comp_id h₀))
+        (Category.id_comp f) hh := by
+  have hcalc :
+      hcomp (vcomp α u hf (Category.comp_id g)) (vcomp v β (Category.id_comp g) hh) =
+        vcomp (hcomp (cellId m) v)
+          (vcomp (hcomp α β) (hcomp u (cellId n')) hf (Category.comp_id h₀))
+          (Category.id_comp f) hh := by
+    calc
+      hcomp (vcomp α u hf (Category.comp_id g)) (vcomp v β (Category.id_comp g) hh)
+        = hcomp (vcomp (cellId m) (vcomp α u hf (Category.comp_id g))
+              (Category.id_comp f) (Category.id_comp g))
+            (vcomp v β (Category.id_comp g) hh) := by
+            rw [PseudoDoubleCategory.id_vcomp]
+      _ = vcomp (hcomp (cellId m) v)
+            (hcomp (vcomp α u hf (Category.comp_id g)) β) (Category.id_comp f) hh :=
+            PseudoDoubleCategory.interchange (cellId m) (vcomp α u hf (Category.comp_id g)) v β
+              (Category.id_comp f) (Category.id_comp g) hh
+      _ = vcomp (hcomp (cellId m) v)
+            (vcomp (hcomp α β) (hcomp u (cellId n')) hf (Category.comp_id h₀))
+            (Category.id_comp f) hh := by
+            rw [← PseudoDoubleCategory.interchange α u β (cellId n')
+              hf (Category.comp_id g) (Category.comp_id h₀), PseudoDoubleCategory.vcomp_id]
+  simpa only [← Globular.whiskerRight_def, ← Globular.whiskerLeft_def] using hcalc
+
+end
 
 end PseudoDoubleCategory
 

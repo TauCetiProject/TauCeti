@@ -484,6 +484,90 @@ theorem uniqueUpToIso_trans_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : 
     uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom]
   exact congrArg CellIso.hom (uniqueUpToIso_cast_right h F₁ F₄)
 
+private theorem eq_leftUnitorInv_hcomp_unit_vcomp {a b c d : D} {f : a ⟶ b} (C : Companion f)
+    {m : Loose c d} {h : a ⟶ c} {k : b ⟶ d} (α : Cell C.loose m h k) :
+    α = vcomp (vcomp (leftUnitorInv C.loose)
+        (hcomp (vcomp C.unit α (Category.id_comp h) rfl)
+          (vcomp C.counit (unitCell k) rfl (Category.id_comp k)))
+        (Category.id_comp h) (Category.id_comp k))
+      (rightUnitor m) (Category.comp_id h) (Category.comp_id k) := by
+  calc α = vcomp (cellId C.loose) α (Category.id_comp h) (Category.id_comp k) :=
+        (PseudoDoubleCategory.id_vcomp α).symm
+    _ = vcomp (vcomp (vcomp (leftUnitorInv C.loose) (hcomp C.unit C.counit)
+            (Category.id_comp _) (Category.id_comp _))
+          (rightUnitor C.loose) (Category.id_comp _) (Category.id_comp _))
+        α (Category.id_comp h) (Category.id_comp k) := by
+          rw [C.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor]
+    _ = vcomp (vcomp (leftUnitorInv C.loose) (hcomp C.unit C.counit)
+          (Category.id_comp _) (Category.id_comp _))
+        (vcomp (hcomp α (unitCell k)) (rightUnitor m)
+          (Category.comp_id h) (Category.comp_id k))
+        (Category.id_comp h) (Category.id_comp k) := by
+          rw [globular_vcomp_vcomp, ← PseudoDoubleCategory.rightUnitor_naturality α]
+    _ = vcomp (vcomp (leftUnitorInv C.loose)
+          (hcomp (vcomp C.unit α (Category.id_comp h) rfl)
+            (vcomp C.counit (unitCell k) rfl (Category.id_comp k)))
+          (Category.id_comp h) (Category.id_comp k))
+        (rightUnitor m) (Category.comp_id h) (Category.comp_id k) := by
+          rw [← vcomp_vcomp_globular, vcomp_globular_vcomp,
+            ← PseudoDoubleCategory.interchange C.unit α C.counit (unitCell k)
+              (Category.id_comp h) rfl (Category.id_comp k)]
+
+private theorem eq_leftUnitorInv_hcomp_vcomp_counit {a b c d : D} {f : c ⟶ d} (C : Companion f)
+    {m : Loose a b} {h : a ⟶ c} {k : b ⟶ d} (α : Cell m C.loose h k) :
+    α = vcomp (leftUnitorInv m)
+      (vcomp (hcomp (vcomp (unitCell h) C.unit (Category.comp_id h) rfl)
+          (vcomp α C.counit rfl (Category.comp_id k)))
+        (rightUnitor C.loose) (Category.comp_id h) (Category.comp_id k))
+      (Category.id_comp h) (Category.id_comp k) := by
+  calc α = vcomp α (cellId C.loose) (Category.comp_id h) (Category.comp_id k) :=
+        (PseudoDoubleCategory.vcomp_id α).symm
+    _ = vcomp α (vcomp (vcomp (leftUnitorInv C.loose) (hcomp C.unit C.counit)
+            (Category.id_comp _) (Category.id_comp _))
+          (rightUnitor C.loose) (Category.id_comp _) (Category.id_comp _))
+        (Category.comp_id h) (Category.comp_id k) := by
+          rw [C.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor]
+    _ = vcomp (vcomp (leftUnitorInv m) (hcomp (unitCell h) α)
+          (Category.id_comp h) (Category.id_comp k))
+        (vcomp (hcomp C.unit C.counit) (rightUnitor C.loose)
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.comp_id h) (Category.comp_id k) := by
+          rw [← vcomp_vcomp_globular, ← vcomp_globular_vcomp,
+            PseudoDoubleCategory.leftUnitorInv_naturality α,
+            ← vcomp_vcomp_globular,
+            PseudoDoubleCategory.vcomp_assoc (vcomp (leftUnitorInv m) (hcomp (unitCell h) α)
+                (Category.id_comp h) (Category.id_comp k))
+              (hcomp C.unit C.counit) (rightUnitor C.loose)
+              (hf₁₂ := Category.comp_id h) (hg₁₂ := Category.comp_id k)
+              (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _)]
+    _ = vcomp (leftUnitorInv m)
+        (vcomp (hcomp (vcomp (unitCell h) C.unit (Category.comp_id h) rfl)
+            (vcomp α C.counit rfl (Category.comp_id k)))
+          (rightUnitor C.loose) (Category.comp_id h) (Category.comp_id k))
+        (Category.id_comp h) (Category.id_comp k) := by
+          rw [globular_vcomp_vcomp,
+            ← PseudoDoubleCategory.vcomp_assoc (hcomp (unitCell h) α) (hcomp C.unit C.counit)
+              (rightUnitor C.loose) (hf₁₂ := Category.comp_id h) (hg₁₂ := Category.comp_id k)
+              (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _),
+            ← PseudoDoubleCategory.interchange (unitCell h) C.unit α C.counit
+              (Category.comp_id h) rfl (Category.comp_id k)]
+
+/-- Two cells out of the loose arrow of a companion are equal once their vertical composites with
+`C.unit` coincide. -/
+theorem eq_of_unit_vcomp_eq {a b c d : D} {f : a ⟶ b} {C : Companion f} {m : Loose c d}
+    {h : a ⟶ c} {k : b ⟶ d} {α β : Cell C.loose m h k}
+    (hv : vcomp C.unit α (Category.id_comp h) rfl = vcomp C.unit β (Category.id_comp h) rfl) :
+    α = β := by
+  rw [eq_leftUnitorInv_hcomp_unit_vcomp C α, eq_leftUnitorInv_hcomp_unit_vcomp C β, hv]
+
+/-- Two cells into the loose arrow of a companion are equal once their vertical composites with
+`C.counit` coincide. -/
+theorem eq_of_vcomp_counit_eq {a b c d : D} {f : c ⟶ d} {C : Companion f} {m : Loose a b}
+    {h : a ⟶ c} {k : b ⟶ d} {α β : Cell m C.loose h k}
+    (hc : vcomp α C.counit rfl (Category.comp_id k) = vcomp β C.counit rfl (Category.comp_id k)) :
+    α = β := by
+  rw [eq_leftUnitorInv_hcomp_vcomp_counit C α, eq_leftUnitorInv_hcomp_vcomp_counit C β, hc]
+
 /-- Two companions with the same loose arrow and matching units are equal. -/
 @[ext]
 theorem ext_of_unit {a b : D} {f : a ⟶ b} {F₁ F₂ : Companion f}
@@ -832,6 +916,90 @@ theorem uniqueUpToIso_trans_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : 
   rw [← Globular.comp_def, ← Globular.comp_def,
     uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom]
   exact congrArg CellIso.hom (uniqueUpToIso_cast_right h F₁ F₄)
+
+private theorem eq_rightUnitorInv_hcomp_unit_vcomp {a b c d : D} {f : a ⟶ b} (G : Conjoint f)
+    {m : Loose d c} {k : b ⟶ d} {h : a ⟶ c} (α : Cell G.loose m k h) :
+    α = vcomp (vcomp (rightUnitorInv G.loose)
+        (hcomp (vcomp G.counit (unitCell k) (Category.id_comp k) rfl)
+          (vcomp G.unit α rfl (Category.id_comp h)))
+        (Category.id_comp k) (Category.id_comp h))
+      (leftUnitor m) (Category.comp_id k) (Category.comp_id h) := by
+  calc α = vcomp (cellId G.loose) α (Category.id_comp k) (Category.id_comp h) :=
+        (PseudoDoubleCategory.id_vcomp α).symm
+    _ = vcomp (vcomp (vcomp (rightUnitorInv G.loose) (hcomp G.counit G.unit)
+            (Category.id_comp _) (Category.id_comp _))
+          (leftUnitor G.loose) (Category.id_comp _) (Category.id_comp _))
+        α (Category.id_comp k) (Category.id_comp h) := by
+          rw [G.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor]
+    _ = vcomp (vcomp (rightUnitorInv G.loose) (hcomp G.counit G.unit)
+          (Category.id_comp _) (Category.id_comp _))
+        (vcomp (hcomp (unitCell k) α) (leftUnitor m)
+          (Category.comp_id k) (Category.comp_id h))
+        (Category.id_comp k) (Category.id_comp h) := by
+          rw [globular_vcomp_vcomp, ← PseudoDoubleCategory.leftUnitor_naturality α]
+    _ = vcomp (vcomp (rightUnitorInv G.loose)
+          (hcomp (vcomp G.counit (unitCell k) (Category.id_comp k) rfl)
+            (vcomp G.unit α rfl (Category.id_comp h)))
+          (Category.id_comp k) (Category.id_comp h))
+        (leftUnitor m) (Category.comp_id k) (Category.comp_id h) := by
+          rw [← vcomp_vcomp_globular, vcomp_globular_vcomp,
+            ← PseudoDoubleCategory.interchange G.counit (unitCell k) G.unit α
+              (Category.id_comp k) rfl (Category.id_comp h)]
+
+private theorem eq_rightUnitorInv_hcomp_vcomp_counit {a b c d : D} {f : c ⟶ d} (G : Conjoint f)
+    {m : Loose b a} {k : b ⟶ d} {h : a ⟶ c} (α : Cell m G.loose k h) :
+    α = vcomp (rightUnitorInv m)
+      (vcomp (hcomp (vcomp α G.counit (Category.comp_id k) rfl)
+          (vcomp (unitCell h) G.unit rfl (Category.comp_id h)))
+        (leftUnitor G.loose) (Category.comp_id k) (Category.comp_id h))
+      (Category.id_comp k) (Category.id_comp h) := by
+  calc α = vcomp α (cellId G.loose) (Category.comp_id k) (Category.comp_id h) :=
+        (PseudoDoubleCategory.vcomp_id α).symm
+    _ = vcomp α (vcomp (vcomp (rightUnitorInv G.loose) (hcomp G.counit G.unit)
+            (Category.id_comp _) (Category.id_comp _))
+          (leftUnitor G.loose) (Category.id_comp _) (Category.id_comp _))
+        (Category.comp_id k) (Category.comp_id h) := by
+          rw [G.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor]
+    _ = vcomp (vcomp (rightUnitorInv m) (hcomp α (unitCell h))
+          (Category.id_comp k) (Category.id_comp h))
+        (vcomp (hcomp G.counit G.unit) (leftUnitor G.loose)
+          (Category.id_comp _) (Category.id_comp _))
+        (Category.comp_id k) (Category.comp_id h) := by
+          rw [← vcomp_vcomp_globular, ← vcomp_globular_vcomp,
+            PseudoDoubleCategory.rightUnitorInv_naturality α,
+            ← vcomp_vcomp_globular,
+            PseudoDoubleCategory.vcomp_assoc (vcomp (rightUnitorInv m) (hcomp α (unitCell h))
+                (Category.id_comp k) (Category.id_comp h))
+              (hcomp G.counit G.unit) (leftUnitor G.loose)
+              (hf₁₂ := Category.comp_id k) (hg₁₂ := Category.comp_id h)
+              (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _)]
+    _ = vcomp (rightUnitorInv m)
+        (vcomp (hcomp (vcomp α G.counit (Category.comp_id k) rfl)
+            (vcomp (unitCell h) G.unit rfl (Category.comp_id h)))
+          (leftUnitor G.loose) (Category.comp_id k) (Category.comp_id h))
+        (Category.id_comp k) (Category.id_comp h) := by
+          rw [globular_vcomp_vcomp,
+            ← PseudoDoubleCategory.vcomp_assoc (hcomp α (unitCell h)) (hcomp G.counit G.unit)
+              (leftUnitor G.loose) (hf₁₂ := Category.comp_id k) (hg₁₂ := Category.comp_id h)
+              (hf₂₃ := Category.id_comp _) (hg₂₃ := Category.id_comp _),
+            ← PseudoDoubleCategory.interchange α G.counit (unitCell h) G.unit
+              (Category.comp_id k) rfl (Category.comp_id h)]
+
+/-- Two cells out of the loose arrow of a conjoint are equal once their vertical composites with
+`G.unit` coincide. -/
+theorem eq_of_unit_vcomp_eq {a b c d : D} {f : a ⟶ b} {G : Conjoint f} {m : Loose d c}
+    {k : b ⟶ d} {h : a ⟶ c} {α β : Cell G.loose m k h}
+    (hv : vcomp G.unit α rfl (Category.id_comp h) = vcomp G.unit β rfl (Category.id_comp h)) :
+    α = β := by
+  rw [eq_rightUnitorInv_hcomp_unit_vcomp G α, eq_rightUnitorInv_hcomp_unit_vcomp G β, hv]
+
+/-- Two cells into the loose arrow of a conjoint are equal once their vertical composites with
+`G.counit` coincide. -/
+theorem eq_of_vcomp_counit_eq {a b c d : D} {f : c ⟶ d} {G : Conjoint f} {m : Loose b a}
+    {k : b ⟶ d} {h : a ⟶ c} {α β : Cell m G.loose k h}
+    (hc : vcomp α G.counit (Category.comp_id k) rfl = vcomp β G.counit (Category.comp_id k) rfl) :
+    α = β := by
+  rw [eq_rightUnitorInv_hcomp_vcomp_counit G α, eq_rightUnitorInv_hcomp_vcomp_counit G β, hc]
 
 /-- Two conjoints with the same loose arrow and matching units are equal. -/
 @[ext]
