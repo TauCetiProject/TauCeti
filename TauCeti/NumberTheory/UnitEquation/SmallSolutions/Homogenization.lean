@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Set.Card
 public import TauCeti.NumberTheory.Height.ScalarSum
 public import TauCeti.NumberTheory.UnitEquation.Nondegenerate
 
