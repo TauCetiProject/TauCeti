@@ -393,8 +393,9 @@ theorem mem_span_monomialSection_of_coeff_mem (h : L.IsNormalizedPointed t a₁)
       (hS : ∀ i, P.coeff i ∈ S) :
       g P e ∈ Submodule.span S {g | ∃ a b c : ℕ, c ≤ 1 ∧ a + 2 * b + 3 * c = m ∧
         L.monomialSection t a₁ a b c = g} :=
-    Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ (⟨P.coeff i, hS i⟩ : S)
-      (Submodule.subset_span ⟨_, i, e, he, by grind, rfl⟩)
+    Submodule.sum_mem _ fun i _ ↦ by
+      rw [← Subring.smul_def (⟨P.coeff i, hS i⟩ : S)]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, i, e, he, by grind, rfl⟩)
   have hgz {P : Polynomial ℂ} {e : ℕ} (hP : ∀ i, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m) {z : ℂ}
       (hz : z + t ∉ L.lattice) : g P e z =
         L.translatedTheta t z ^ m * (L.translatedY t a₁ z ^ e * P.eval (L.translatedX t z)) := by

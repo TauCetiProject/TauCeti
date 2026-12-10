@@ -224,7 +224,8 @@ theorem norm_map_torsionValue_translatedTheta {R : Type*} [SeminormedRing R] [No
 
 /-! ### Halving points -/
 
-private theorem two_pow_succ_mul_div_two_pow_mem (h : L.IsNormalizedPointed t a₁) (j : ℕ) :
+/-- The halving point `t / 2 ^ j` is a torsion point: `2 ^ (j + 1) (t / 2 ^ j) = 2 t ∈ Λ`. -/
+theorem two_pow_succ_mul_div_two_pow_mem (h : L.IsNormalizedPointed t a₁) (j : ℕ) :
     ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) ∈ L.lattice := by
   have hmul : ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) = 2 * t := by
     push_cast; rw [pow_succ]; field_simp
