@@ -36,7 +36,9 @@ finitely supported coefficients `c : ℤᵈ →₀ X` satisfies `‖P‖_{L^q(�
 For `q = p'` the conjugate exponent, these are the Fourier type bounds of `X` on the compact group
 `𝕋ᵈ` and on its dual group `ℤᵈ`. For the scalar field the constant `1` is both a torus and a
 lattice bound when `1 ≤ p ≤ 2`, by the Hausdorff–Young inequality on the torus
-(`TauCeti.torusBound_complex`, `TauCeti.latticeBound_complex`).
+(`TauCeti.torusBound_complex`, `TauCeti.latticeBound_complex`). Every complex normed space has the
+constant `1` as a torus and a lattice bound at `(1, ∞)` (`TauCeti.torusBound_one_top`,
+`TauCeti.latticeBound_one_top`).
 
 This file compares these bounds with the Fourier bounds `TauCeti.FourierBound X (ℝᵈ) p q A` of the
 Euclidean Fourier transform.
@@ -189,6 +191,16 @@ theorem latticeBound_complex [p.HolderConjugate q] (hp : p ≤ 2) : LatticeBound
   rw [ENNReal.coe_one, one_mul, ← ENNReal.HolderConjugate.conjExponent_eq (p := p) (q := q)]
   exact UnitAddTorus.eLpNorm_sum_mFourier_smul_le c.support c
     (ENNReal.HolderConjugate.one_le p q) hp
+
+/-- Every complex normed space has the torus bound `1` at `(1, ∞)`: each Fourier coefficient is
+bounded by the `L¹` norm, `‖f̂ n‖ ≤ ‖f‖₁`. -/
+theorem torusBound_one_top : TorusBound X d 1 ∞ 1 := fun f _ ↦ by
+  simpa using UnitAddTorus.eLpNorm_mFourierCoeff_top_le f
+
+/-- Every complex normed space has the lattice bound `1` at `(1, ∞)`: a trigonometric polynomial
+is bounded by the `ℓ¹` norm of its coefficients, `‖∑ₙ eₙ • c n‖_∞ ≤ ‖c‖₁`. -/
+theorem latticeBound_one_top : LatticeBound X d 1 ∞ 1 := fun c ↦ by
+  simpa [Finsupp.sum] using UnitAddTorus.eLpNorm_sum_mFourier_smul_top_le c.support c
 
 /-! ### From Euclidean space to the lattice -/
 

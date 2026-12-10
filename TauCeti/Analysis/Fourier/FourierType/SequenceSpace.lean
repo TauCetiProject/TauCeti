@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Fourier.FourierType.Basic
+public import TauCeti.Analysis.Fourier.FourierType.Torus
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Data.ENNReal.Inv
@@ -43,6 +44,19 @@ Banach space, `ι` an index type and `1 ≤ p, q, r ≤ ∞`. This file determin
   `V`, a countably infinite `ι` and `1 ≤ p ≤ 2` with conjugate exponent `q`, the scalar space
   `ℓʳ(ι)` has Fourier type `p` if and only if `p ≤ r ≤ q`, that is, if and only if `p` is at most
   both `r` and the conjugate exponent of `r`.
+
+The same holds on the torus `𝕋ᵈ` and on the lattice `ℤᵈ` of positive dimension, for the torus and
+lattice bounds `TauCeti.TorusBound` and `TauCeti.LatticeBound`. For conjugate exponents
+`1 < p < ∞` and `q` these bounds exist exactly when a Euclidean Fourier bound on `ℝᵈ` does
+(`TauCeti.exists_fourierBound_iff_exists_torusBound`,
+`TauCeti.exists_fourierBound_iff_exists_latticeBound`), and at `p = 1` every space has them.
+
+* `TauCeti.TorusBound.exists_torusBound_lp_iff`, `TauCeti.LatticeBound.exists_latticeBound_lp_iff`:
+  if a nonzero `X` has a torus (lattice) bound at conjugate exponents `(p, q)` with `p < ∞` and `ι`
+  is countably infinite, then `ℓʳ(ι; X)` has one if and only if `p ≤ r ≤ q`.
+* `TauCeti.exists_torusBound_lp_complex_iff`, `TauCeti.exists_latticeBound_lp_complex_iff`: for
+  `1 ≤ p ≤ 2` with conjugate exponent `q`, the scalar space `ℓʳ(ι)` has a torus (lattice) bound at
+  `(p, q)` if and only if `p ≤ r ≤ q`.
 
 ## References
 
@@ -556,5 +570,68 @@ theorem exists_fourierBound_lp_complex_iff [Nontrivial V] [Countable ι] [Infini
     (hp₂ : p ≤ 2) (hpq : p⁻¹ + q⁻¹ = 1) :
     (∃ B, FourierBound (_root_.lp (fun _ : ι ↦ ℂ) r) V p q B) ↔ p ≤ r ∧ r ≤ q :=
   (fourierBound_complex hp₂ hpq).exists_fourierBound_lp_iff hpq
+
+/-! ### Torus and lattice bounds of `ℓʳ` -/
+
+section Torus
+
+variable {d : Type*} [Fintype d] [Nonempty d]
+
+-- For conjugate exponents, `1 ≤ p` and `1 ≤ q` follow from `p.HolderConjugate q`.
+omit [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+/-- **Torus bounds of `ℓʳ(ι; X)`.** Let `X` be a nonzero Banach space with a torus bound at the
+conjugate exponents `(p, q)`, `p < ∞`, on a torus `𝕋ᵈ` of positive dimension, and `ι` countably
+infinite. Then `ℓʳ(ι; X)` has a torus bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
+theorem TorusBound.exists_torusBound_lp_iff [Nontrivial X] [Countable ι] [Infinite ι]
+    [p.HolderConjugate q] (hp : p ≠ ∞) (h : TorusBound X d p q A) :
+    (∃ B, TorusBound (_root_.lp (fun _ : ι ↦ X) r) d p q B) ↔ p ≤ r ∧ r ≤ q := by
+  rcases (ENNReal.HolderConjugate.one_le p q).eq_or_lt with rfl | hp1
+  · -- At `p = 1` the exponent `q` is `∞`, where every space has the torus bound `1`.
+    obtain rfl : q = ∞ := by
+      by_contra hq
+      exact (ENNReal.HolderConjugate.ne_top_iff_ne_one q 1).1 hq rfl
+    exact iff_of_true ⟨1, torusBound_one_top⟩ ⟨Fact.out, le_top⟩
+  · have : Fact (1 ≤ p) := ⟨hp1.le⟩
+    have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+    rw [← exists_fourierBound_iff_exists_torusBound hp1 hp]
+    exact (h.fourierBound hp).exists_fourierBound_lp_iff
+      (ENNReal.HolderConjugate.inv_add_inv_eq_one p q)
+
+/-- **Lattice bounds of `ℓʳ(ι; X)`.** Let `X` be a nonzero Banach space with a lattice bound at the
+conjugate exponents `(p, q)`, `p < ∞`, on a lattice `ℤᵈ` of positive rank, and `ι` countably
+infinite. Then `ℓʳ(ι; X)` has a lattice bound at `(p, q)` if and only if `p ≤ r ≤ q`. -/
+theorem LatticeBound.exists_latticeBound_lp_iff [Nontrivial X] [Countable ι] [Infinite ι]
+    [p.HolderConjugate q] (hp : p ≠ ∞) (h : LatticeBound X d p q A) :
+    (∃ B, LatticeBound (_root_.lp (fun _ : ι ↦ X) r) d p q B) ↔ p ≤ r ∧ r ≤ q := by
+  rcases (ENNReal.HolderConjugate.one_le p q).eq_or_lt with rfl | hp1
+  · -- At `p = 1` the exponent `q` is `∞`, where every space has the lattice bound `1`.
+    obtain rfl : q = ∞ := by
+      by_contra hq
+      exact (ENNReal.HolderConjugate.ne_top_iff_ne_one q 1).1 hq rfl
+    exact iff_of_true ⟨1, latticeBound_one_top⟩ ⟨Fact.out, le_top⟩
+  · have : Fact (1 ≤ p) := ⟨hp1.le⟩
+    have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
+    rw [← exists_fourierBound_iff_exists_latticeBound hp1 hp]
+    exact (h.fourierBound hp).exists_fourierBound_lp_iff
+      (ENNReal.HolderConjugate.inv_add_inv_eq_one p q)
+
+/-- **Torus bounds of scalar `ℓʳ`.** For `1 ≤ p ≤ 2` with conjugate exponent `q`, a torus `𝕋ᵈ` of
+positive dimension and a countably infinite `ι`, the space `ℓʳ(ι)` has a torus bound at `(p, q)`
+if and only if `p ≤ r ≤ q`. -/
+theorem exists_torusBound_lp_complex_iff [Countable ι] [Infinite ι] [p.HolderConjugate q]
+    (hp₂ : p ≤ 2) :
+    (∃ B, TorusBound (_root_.lp (fun _ : ι ↦ ℂ) r) d p q B) ↔ p ≤ r ∧ r ≤ q :=
+  (torusBound_complex hp₂).exists_torusBound_lp_iff (hp₂.trans_lt ENNReal.ofNat_lt_top).ne
+
+/-- **Lattice bounds of scalar `ℓʳ`.** For `1 ≤ p ≤ 2` with conjugate exponent `q`, a lattice
+`ℤᵈ` of positive rank and a countably infinite `ι`, the space `ℓʳ(ι)` has a lattice bound at
+`(p, q)` if and only if `p ≤ r ≤ q`. -/
+theorem exists_latticeBound_lp_complex_iff [Countable ι] [Infinite ι] [p.HolderConjugate q]
+    (hp₂ : p ≤ 2) :
+    (∃ B, LatticeBound (_root_.lp (fun _ : ι ↦ ℂ) r) d p q B) ↔ p ≤ r ∧ r ≤ q :=
+  (latticeBound_complex hp₂).exists_latticeBound_lp_iff (hp₂.trans_lt ENNReal.ofNat_lt_top).ne
+
+end Torus
 
 end TauCeti
