@@ -82,6 +82,7 @@ theorem direction_affineSpan_eq_top (σ : OrientedCell h 0) :
   exact Submodule.eq_top_of_finrank_eq (by simpa using σ.finrank_direction_add)
 
 /-- The support of a full-dimensional cell affinely spans the whole ambient space. -/
+@[simp]
 theorem affineSpan_eq_top (σ : OrientedCell h 0) : affineSpan ℝ σ.carrier = ⊤ :=
   (AffineSubspace.direction_eq_top_iff_of_nonempty
     (σ.nonempty.mono (subset_affineSpan ℝ _))).mp σ.direction_affineSpan_eq_top

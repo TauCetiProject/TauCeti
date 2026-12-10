@@ -39,22 +39,6 @@ namespace TauCeti.OrientedCell
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i}
 
-private theorem eq_of_mem_intrinsicInterior_boundaryFacets (σ : OrientedCell h 0)
-    (τ υ : σ.boundaryFacets) {p : V} (hpτ : p ∈ intrinsicInterior ℝ τ.val.carrier)
-    (hpυ : p ∈ intrinsicInterior ℝ υ.val.carrier) : τ = υ := by
-  rw [← σ.coe_boundaryFacetsEquiv_apply τ] at hpτ
-  rw [← σ.coe_boundaryFacetsEquiv_apply υ] at hpυ
-  have hτ := (σ.boundaryFacetsEquiv τ).property.2.1
-  have hυ := (σ.boundaryFacetsEquiv υ).property.2.1
-  have hpτ' := intrinsicInterior_subset hpτ
-  have hpυ' := intrinsicInterior_subset hpυ
-  apply σ.boundaryFacetsEquiv.injective
-  apply Subtype.ext
-  exact ((hυ.inter_of_subset hτ.subset).eq_of_mem_intrinsicInterior
-    ⟨hpυ', hpτ'⟩ hpτ).symm.trans
-      ((Set.inter_comm _ _).trans ((hτ.inter_of_subset hυ.subset).eq_of_mem_intrinsicInterior
-        ⟨hpτ', hpυ'⟩ hpυ))
-
 -- An entering facet is hit before any feasible segment parameter.
 private def Enters (σ : OrientedCell h 0) (τ : σ.boundaryFacets) (x y : V) : Prop :=
   ∃ (t : ℝ), t ∈ Icc 0 1 ∧ AffineMap.lineMap x y t ∈ τ.val.carrier ∧
@@ -99,7 +83,7 @@ private theorem exists_enters_of_nonempty (σ : OrientedCell h 0) {x y : V}
   obtain ⟨t, ht⟩ := hcompact.exists_isLeast ⟨s, hs, hpσ⟩
   obtain ⟨ι, _, g, hpres, hrows⟩ := σ.rational.isConvexPolyhedron.exists_irredundant_presentation
   have hmem (z : V) : z ∈ σ.carrier ↔ ∀ j, g j z ≤ 0 := by
-    conv_lhs => rw [hpres, σ.affineSpan_eq_top]
+    conv_lhs => rw [hpres]
     simp
   obtain ⟨j, hjx, hj⟩ := exists_active_of_isLeast_lineMap (fun j => (g j).toAffineMap) hmem hx ht
   have hjt : g j (φ t) = 0 := hj
@@ -138,9 +122,7 @@ private theorem Enters.intersectionIndex {σ : OrientedCell h 0} {τ : σ.bounda
   obtain ⟨t, ht, hp, l, hl, hlt⟩ := he
   have hmeet : (segment ℝ y x ∩ τ.val.carrier).Nonempty :=
     ⟨_, segment_symm ℝ x y ▸ lineMap_mem_segment ℝ x y ht, hp⟩
-  have hv : x - y ∈ (affineSpan ℝ σ.carrier).direction := by
-    rw [σ.direction_affineSpan_eq_top]
-    exact Submodule.mem_top
+  have hv : x - y ∈ (affineSpan ℝ σ.carrier).direction := by simp
   have hpos : 0 < l (x - y) := by
     rw [← neg_sub y x, map_neg]
     exact neg_pos.mpr hlt
