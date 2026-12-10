@@ -199,6 +199,20 @@ theorem heckeTCuspNewCharSubfieldAlgebra_def (χ : (ZMod N)ˣ →* ℂˣ) :
       Algebra.adjoin F (Set.range (heckeTCuspNewCharEnd k χ)) :=
   (rfl)
 
+/-- Each `Tₙ` lies in the Hecke algebra over `F` of the new part of a character. -/
+@[simp]
+theorem heckeTCuspNewCharEnd_mem_heckeTCuspNewCharSubfieldAlgebra (χ : (ZMod N)ˣ →* ℂˣ)
+    (n : ℕ+) : heckeTCuspNewCharEnd k χ n ∈ heckeTCuspNewCharSubfieldAlgebra F k χ :=
+  Algebra.subset_adjoin ⟨n, rfl⟩
+
+/-- An `F`-algebra of endomorphisms of `S_k(N, χ)ⁿᵉʷ` contains the Hecke algebra over `F` of the new
+part of `χ` exactly when it contains every `Tₙ`. -/
+theorem heckeTCuspNewCharSubfieldAlgebra_le_iff (χ : (ZMod N)ˣ →* ℂˣ)
+    (A : Subalgebra F (Module.End ℂ ((cuspFormsNew N k).comap (cuspFormCharSpace k χ).subtype))) :
+    heckeTCuspNewCharSubfieldAlgebra F k χ ≤ A ↔ ∀ n : ℕ+, heckeTCuspNewCharEnd k χ n ∈ A := by
+  rw [heckeTCuspNewCharSubfieldAlgebra_def, Algebra.adjoin_le_iff, Set.range_subset_iff]
+  simp only [SetLike.mem_coe]
+
 -- `Algebra.adjoin_range_subtype_mk_eq_top` for `heckeTCuspNewPiSubfieldAlgebra F k s` itself:
 -- instances on its unfolded `Algebra.adjoin` are not found, or not within the heartbeat limit.
 private theorem adjoin_range_heckeTCuspNewPiEnd_eq_top :
@@ -727,6 +741,15 @@ theorem coe_heckeTCuspNewPiSubfieldAlgebraSingletonEquiv_apply
       Module.End ℂ ((cuspFormsNew N k).comap (cuspFormCharSpace k χ).subtype)) = T.val ⟨χ, rfl⟩ :=
   (rfl)
 
+/-- The inverse of `heckeTCuspNewPiSubfieldAlgebraSingletonEquiv` sends `T` to the family whose
+value at `χ` is `T`. -/
+@[simp]
+theorem coe_heckeTCuspNewPiSubfieldAlgebraSingletonEquiv_symm_apply
+    (T : heckeTCuspNewCharSubfieldAlgebra F k χ) :
+    ((heckeTCuspNewPiSubfieldAlgebraSingletonEquiv F k χ).symm T).val ⟨χ, rfl⟩ =
+      (T : Module.End ℂ ((cuspFormsNew N k).comap (cuspFormCharSpace k χ).subtype)) := by
+  rw [← coe_heckeTCuspNewPiSubfieldAlgebraSingletonEquiv_apply, AlgEquiv.apply_symm_apply]
+
 /-- The Hecke algebra over `F` of the new part of a character is commutative, with its existing
 operator ring structure. -/
 instance instCommRingHeckeTCuspNewCharSubfieldAlgebra :
@@ -770,12 +793,12 @@ theorem coe_heckeTCuspNewCharSubfieldAlgebraBaseChangeEquiv_tmul
     (heckeTCuspNewCharSubfieldAlgebraBaseChangeEquiv F k χ hχ (c ⊗ₜ T) :
       Module.End ℂ ((cuspFormsNew N k).comap (cuspFormCharSpace k χ).subtype)) =
         c • (T : Module.End ℂ ((cuspFormsNew N k).comap (cuspFormCharSpace k χ).subtype)) := by
-  rw [heckeTCuspNewCharSubfieldAlgebraBaseChangeEquiv_apply,
-    Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
+  rw [heckeTCuspNewCharSubfieldAlgebraBaseChangeEquiv_apply]
+  simp only [Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
+    AlgEquiv.toAlgHom_apply, AlgEquiv.coe_refl, id_eq,
     coe_heckeTCuspNewPiAlgebraSingletonEquiv_apply,
     coe_heckeTCuspNewPiSubfieldAlgebraBaseChangeEquiv_tmul, Pi.smul_apply,
-    ← coe_heckeTCuspNewPiSubfieldAlgebraSingletonEquiv_apply, AlgEquiv.toAlgHom_apply,
-    AlgEquiv.toAlgHom_apply, AlgEquiv.coe_refl, id_eq, AlgEquiv.apply_symm_apply]
+    coe_heckeTCuspNewPiSubfieldAlgebraSingletonEquiv_symm_apply]
 
 end Singleton
 
