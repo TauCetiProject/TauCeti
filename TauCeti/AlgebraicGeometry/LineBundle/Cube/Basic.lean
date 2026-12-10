@@ -142,7 +142,7 @@ lemma cubeClass_mul_pullback (c : LineBundleClass G.left) (d : LineBundleClass S
 
 /-- The cube class is natural along homomorphisms of monoid schemes: the cube of the pullback
 of `c` along `f : H ⟶ G` is the pullback of the cube of `c` along `f × f × f`. -/
-lemma cubeClass_pullback_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
+lemma cubeClass_pullback {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
     (c : LineBundleClass G.left) :
     cubeClass (pullback f.left c) = pullback ((f ⊗ₘ f) ⊗ₘ f).left (cubeClass c) := by
   simp only [cubeClass, MonoidHom.div_apply, MonoidHom.mul_apply, pairingClassHom_apply]
@@ -153,10 +153,10 @@ lemma cubeClass_pullback_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMo
 /-- A trivial cube class stays trivial under pullback along a homomorphism of monoid schemes. -/
 -- Rewrite before simp unfolds the underlying scheme of the triple product.
 @[simp↓]
-lemma cubeClass_pullback_eq_one_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
+lemma cubeClass_pullback_eq_one {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
     {c : LineBundleClass G.left} (hc : cubeClass c = 1) :
     cubeClass (pullback f.left c) = 1 := by
-  rw [cubeClass_pullback_of_isMonHom, hc, pullback_one]
+  rw [cubeClass_pullback, hc, pullback_one]
 
 end Monoid
 
