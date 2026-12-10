@@ -74,10 +74,9 @@ private theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
     (b : (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) :
     log (a * (b : BCHGroup (d.truncatedLie ℒ (k + 1)))) =
       log a + log (b : BCHGroup (d.truncatedLie ℒ (k + 1))) := by
-  have hc := log_mem_center_of_mem_map_ker _ (d.ker_truncationMap_succ_le_center ℒ k)
+  apply log_mul_of_right_log_mem_center
+  exact log_mem_center_of_mem_map_ker _ (d.ker_truncationMap_succ_le_center ℒ k)
     (a := b.val) (by simpa only [truncationMap_eq_map_rat] using b.property)
-  have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp hc (log a)
-  exact log_mul_of_lie_log_eq_zero hz
 
 private theorem exp_signDecomposition_log_mem_truncationMap_ker_succ (k : ℕ)
     (a : (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) (s : SignType) :

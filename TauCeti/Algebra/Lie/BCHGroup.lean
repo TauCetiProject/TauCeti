@@ -569,11 +569,16 @@ theorem ker_map {L' : Type*} [LieRing L'] [LieAlgebra ℚ L'] [LieRing.IsNilpote
   rw [MonoidHom.mem_ker, LieSubalgebra.mem_bchSubgroup, ← exp_log a, map_exp, ← exp_zero,
     Equiv.apply_eq_iff_eq, log_exp, LieIdeal.mem_toLieSubalgebra, LieHom.mem_ker]
 
-/-- The logarithm of a product with a central factor is the sum of the logarithms. -/
+/-- The logarithm of a product with a central left factor is the sum of the logarithms. -/
 theorem log_mul_of_log_mem_center {a b : BCHGroup L} (ha : log a ∈ LieAlgebra.center ℚ L) :
     log (a * b) = log a + log b := by
   have hz := (LieModule.mem_maxTrivSubmodule ℚ L L _).mp ha (log b)
   exact log_mul_of_lie_log_eq_zero (by rw [← lie_skew, hz, neg_zero])
+
+/-- The logarithm of a product with a central right factor is the sum of the logarithms. -/
+theorem log_mul_of_right_log_mem_center {a b : BCHGroup L} (hb : log b ∈ LieAlgebra.center ℚ L) :
+    log (a * b) = log a + log b :=
+  log_mul_of_lie_log_eq_zero ((LieModule.mem_maxTrivSubmodule ℚ L L _).mp hb (log a))
 
 /-- A BCH element in the kernel of a Lie homomorphism with central kernel has central logarithm. -/
 theorem log_mem_center_of_mem_map_ker {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']

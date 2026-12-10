@@ -241,7 +241,7 @@ private theorem selectPath_obj_val {W : η → Set V} (e : η → ι)
 private theorem subsetProduct_range [Finite η] {W : η → Set V}
     (e : η ↪ ι) (he : (DirectedWall.support ∘ F) ∘ e = W) (k : ℕ)
     (ν : η → V →ₗ[ℝ] ℝ) (label : η → BCHGroup (d.truncatedLie (rationalGrading ℒ) k))
-    (hν : ν = (h.realCharacter ∘ DirectedWall.normal ∘ F) ∘ e)
+    (hν : ∀ j, ∃ r : ℝ, 0 < r ∧ ν j = r • h.realCharacter (F (e j)).normal)
     (hlabel : label = (fun j => projection k (F j).label) ∘ e)
     (hc : ∀ a b, affineSpan ℝ (W a) = affineSpan ℝ (W b) → Commute (label a) (label b))
     {x y : WallComplement (DirectedWall.support ∘ F)} (p : AdmissiblePLPath x y) :
@@ -251,9 +251,18 @@ private theorem subsetProduct_range [Finite η] {W : η → Set V}
     mulIndicator_of_notMem hj _
   have hon : label = subsetLabel F (range e) k ∘ e :=
     hlabel.trans (Set.mulIndicator_range_comp e _).symm
-  exact (Quiver.Path.wallPathProduct_congr _ hν hon).trans
-    (p.wallPathProduct_restrict (h.realCharacter ∘ DirectedWall.normal ∘ F)
-      _ (commute_subsetLabel F (range e) k) e e.injective hoff)
+  choose r hr hν using hν
+  calc
+    _ = ((selectPath F e rfl).mapPath p).wallPathProduct
+        (fun j => r j • h.realCharacter (F (e j)).normal) label hc :=
+      Quiver.Path.wallPathProduct_congr _ (funext hν) rfl
+    _ = ((selectPath F e rfl).mapPath p).wallPathProduct
+        ((h.realCharacter ∘ DirectedWall.normal ∘ F) ∘ e) label hc :=
+      Quiver.Path.wallPathProduct_smul _ _ _ r hr _
+    _ = subsetProduct F (range e) k p :=
+      (Quiver.Path.wallPathProduct_congr _ rfl hon).trans
+        (p.wallPathProduct_restrict (h.realCharacter ∘ DirectedWall.normal ∘ F)
+          _ (commute_subsetLabel F (range e) k) e e.injective hoff)
 
 end FiniteFamily
 
@@ -292,101 +301,99 @@ private theorem completionUnion_projection_right (k : ℕ)
       exact hj.1.trans hj.2.symm
   · rw [Sum.map_inr, completionUnion_wall_inr_inr]
 
-private theorem completionUnion_levelSupport_subset (k : ℕ) :
-    (⋃ j, (completionUnion D E).levelSupport k j) ⊆
-      (⋃ j, D.levelSupport k j) ∪ ⋃ j, E.levelSupport k j := by
-  intro z hz
-  obtain ⟨⟨j | j | j, hj⟩, hz⟩ := mem_iUnion.mp hz
-  · have hjD : Sum.inl j ∈ D.active k := by
-      simpa only [mem_active, completionUnion_wall_inl] using hj
-    exact Or.inl (mem_iUnion_of_mem ⟨_, hjD⟩ (by
-      simpa only [levelSupport, completionUnion_wall_inl] using hz))
-  · have hjD : Sum.inr j ∈ D.active k := by
-      simpa only [mem_active, completionUnion_wall_inr_inl] using hj
-    exact Or.inl (mem_iUnion_of_mem ⟨_, hjD⟩ (by
-      simpa only [levelSupport, completionUnion_wall_inr_inl] using hz))
-  · have hjE : Sum.inr j ∈ E.active k := by
-      simpa only [mem_active, completionUnion_wall_inr_inr] using hj
-    exact Or.inr (mem_iUnion_of_mem ⟨_, hjE⟩ (by
-      simpa only [levelSupport, completionUnion_wall_inr_inr] using hz))
-
-private theorem levelPathProduct_select {α κ : Type*}
-    (A : DirectedDiagram (d := d) h H α) (U : DirectedDiagram (d := d) h H κ)
-    (k : ℕ) (e : A.active k ↪ U.active k) (hW : U.levelSupport k ∘ e = A.levelSupport k)
-    (hν : ∀ j, (U.wall (e j)).normal = (A.wall j).normal)
-    (hl : ∀ j, projection k (U.wall (e j)).label = projection k (A.wall j).label)
-    {x y : WallComplement (U.levelSupport k)} (p : AdmissiblePLPath x y) :
-    A.levelPathProduct k
-        ((selectPath (fun j : U.active k => U.wall j) e hW).mapPath p) =
-      subsetProduct (fun j : U.active k => U.wall j) (range e) k p :=
-  (A.levelPathProduct_def k _).trans (subsetProduct_range _ e hW k _ _
-    (funext fun j => congrArg h.realCharacter (hν j).symm) (funext fun j => (hl j).symm)
+private theorem levelPathProduct_select {α κ : Type*} [Finite κ]
+    (A : DirectedDiagram (d := d) h H α) (F : κ → DirectedWall (d := d) h H)
+    (k : ℕ) (e : A.active k ↪ κ) (hW : (DirectedWall.support ∘ F) ∘ e = A.levelSupport k)
+    (hν : ∀ j : A.active k, ∃ r : ℝ, 0 < r ∧
+      h.realCharacter (A.wall j).normal = r • h.realCharacter (F (e j)).normal)
+    (hl : ∀ j, projection k (F (e j)).label = projection k (A.wall j).label)
+    {x y : WallComplement (DirectedWall.support ∘ F)} (p : AdmissiblePLPath x y) :
+    A.levelPathProduct k ((selectPath F e hW).mapPath p) = subsetProduct F (range e) k p :=
+  (A.levelPathProduct_def k _).trans (subsetProduct_range F e hW k _ _
+    hν (funext fun j => (hl j).symm)
     (A.commute_projection_of_affineSpan_eq k) p)
 
-private theorem isConsistent_subsetLabel_range {α κ : Type*}
-    (A : DirectedDiagram (d := d) h H α) (U : DirectedDiagram (d := d) h H κ)
-    (k : ℕ) (e : A.active k ↪ U.active k) (hW : U.levelSupport k ∘ e = A.levelSupport k)
-    (hν : ∀ j, (U.wall (e j)).normal = (A.wall j).normal)
-    (hl : ∀ j, projection k (U.wall (e j)).label = projection k (A.wall j).label)
+private theorem isConsistent_subsetLabel_range {α κ : Type*} [Finite κ]
+    (A : DirectedDiagram (d := d) h H α) (F : κ → DirectedWall (d := d) h H)
+    (k : ℕ) (e : A.active k ↪ κ) (hW : (DirectedWall.support ∘ F) ∘ e = A.levelSupport k)
+    (hν : ∀ j : A.active k, ∃ r : ℝ, 0 < r ∧
+      h.realCharacter (A.wall j).normal = r • h.realCharacter (F (e j)).normal)
+    (hl : ∀ j, projection k (F (e j)).label = projection k (A.wall j).label)
     (hc : A.IsLevelConsistent k) :
-    WallComplement.IsConsistent (W := U.levelSupport k) (fun j => h.realCharacter (U.wall j).normal)
-      (subsetLabel (fun j : U.active k => U.wall j) (range e) k)
-      (commute_subsetLabel (fun j : U.active k => U.wall j) (range e) k) := by
+    WallComplement.IsConsistent (h.realCharacter ∘ DirectedWall.normal ∘ F)
+      (subsetLabel F (range e) k) (commute_subsetLabel F (range e) k) := by
   rw [WallComplement.isConsistent_iff]
   intro x y p q
-  exact (levelPathProduct_select A U k e hW hν hl p).symm.trans
-    ((hc.levelPathProduct_eq _ _).trans (levelPathProduct_select A U k e hW hν hl q))
+  exact (levelPathProduct_select A F k e hW hν hl p).symm.trans
+    ((hc.levelPathProduct_eq _ _).trans (levelPathProduct_select A F k e hW hν hl q))
 
 /-- Consistent diagrams presented inside a common active wall family have the same transport
-when their embeddings preserve the supports, normals and projected labels, and walls present
-in exactly one diagram are outgoing. The common family's support must lie in the union of
-the two diagrams' supports at that cutoff. -/
+when their embeddings preserve supports, normal characters up to positive rescaling, and
+projected labels, and walls present in exactly one diagram are outgoing. -/
 theorem levelTransportEquiv_of_commonFamily {α β κ : Type*}
     (D : DirectedDiagram (d := d) h H α) (E : DirectedDiagram (d := d) h H β)
     (U : DirectedDiagram (d := d) h H κ) (k : ℕ)
     (a : D.active k ↪ U.active k) (b : E.active k ↪ U.active k)
     (haW : U.levelSupport k ∘ a = D.levelSupport k)
     (hbW : U.levelSupport k ∘ b = E.levelSupport k)
-    (haν : ∀ j, (U.wall (a j)).normal = (D.wall j).normal)
-    (hbν : ∀ j, (U.wall (b j)).normal = (E.wall j).normal)
+    (haν : ∀ j : D.active k, ∃ r : ℝ, 0 < r ∧
+      h.realCharacter (D.wall j).normal = r • h.realCharacter (U.wall (a j)).normal)
+    (hbν : ∀ j : E.active k, ∃ r : ℝ, 0 < r ∧
+      h.realCharacter (E.wall j).normal = r • h.realCharacter (U.wall (b j)).normal)
     (haL : ∀ j, projection k (U.wall (a j)).label = projection k (D.wall j).label)
     (hbL : ∀ j, projection k (U.wall (b j)).label = projection k (E.wall j).label)
-    (hcover : (⋃ j, U.levelSupport k j) ⊆ (⋃ j, D.levelSupport k j) ∪ ⋃ j, E.levelSupport k j)
     (hout : ∀ j ∈ range a ∆ range b, (U.wall j).Outgoing)
     (hD : D.IsLevelConsistent k) (hE : E.IsLevelConsistent k) : D.LevelTransportEquiv E k := by
   apply (D.levelTransportEquiv_iff E k).mpr
   intro x y x' y' p q hx hy
-  let F (j : U.active k) := U.wall j
-  let A := selectPath F a haW
-  let B := selectPath F b hbW
+  -- Extra walls in the common family carry identity labels in both comparison products.
+  let s := range a ∪ range b
+  let F (j : s) := U.wall j.val
+  let a' := a.codRestrict s (fun j => Or.inl (mem_range_self j))
+  let b' := b.codRestrict s (fun j => Or.inr (mem_range_self j))
+  have haW' : (DirectedWall.support ∘ F) ∘ a' = D.levelSupport k := haW
+  have hbW' : (DirectedWall.support ∘ F) ∘ b' = E.levelSupport k := hbW
+  let A := selectPath F a' haW'
+  let B := selectPath F b' hbW'
   have off (u : WallComplement (D.levelSupport k)) (v : WallComplement (E.levelSupport k))
-      (huv : u.val = v.val) (j : U.active k) (hj : u.val ∈ U.levelSupport k j) : False := by
-    rcases (mem_union _ _ _).mp (hcover (mem_iUnion_of_mem j hj)) with hD' | hE'
-    · obtain ⟨l, hl⟩ := mem_iUnion.mp hD'
-      exact u.notMem l hl
-    · obtain ⟨l, hl⟩ := mem_iUnion.mp hE'
-      exact v.notMem l (huv ▸ hl)
-  let xU : WallComplement (U.levelSupport k) := ⟨x.val, off x x' hx⟩
-  let yU : WallComplement (U.levelSupport k) := ⟨y.val, off y y' hy⟩
-  obtain ⟨r⟩ := U.exists_levelPath k xU yU
-  have hAx : A.obj xU = x := WallComplement.ext (selectPath_obj_val F a haW xU)
-  have hAy : A.obj yU = y := WallComplement.ext (selectPath_obj_val F a haW yU)
-  have hBx : B.obj xU = x' := WallComplement.ext ((selectPath_obj_val F b hbW xU).trans hx)
-  have hBy : B.obj yU = y' := WallComplement.ext ((selectPath_obj_val F b hbW yU).trans hy)
+      (huv : u.val = v.val) (j : s) (hj : u.val ∈ (DirectedWall.support ∘ F) j) : False := by
+    rcases j.property with ⟨l, hl⟩ | ⟨l, hl⟩
+    · apply u.notMem l
+      rw [← congrFun haW l]
+      simpa only [Function.comp_apply, F, ← hl] using hj
+    · apply v.notMem l
+      rw [← huv, ← congrFun hbW l]
+      simpa only [Function.comp_apply, F, ← hl] using hj
+  let xU : WallComplement (DirectedWall.support ∘ F) := ⟨x.val, off x x' hx⟩
+  let yU : WallComplement (DirectedWall.support ∘ F) := ⟨y.val, off y y' hy⟩
+  let := h.finiteDimensional
+  obtain ⟨r⟩ := AdmissiblePLPath.nonempty
+    (fun j => (F j).isConvexPolyhedron) (fun j => (F j).finrank_direction_add_one) xU yU
+  have hAx : A.obj xU = x := WallComplement.ext (selectPath_obj_val F a' haW' xU)
+  have hAy : A.obj yU = y := WallComplement.ext (selectPath_obj_val F a' haW' yU)
+  have hBx : B.obj xU = x' := WallComplement.ext ((selectPath_obj_val F b' hbW' xU).trans hx)
+  have hBy : B.obj yU = y' := WallComplement.ext ((selectPath_obj_val F b' hbW' yU).trans hy)
   have hP := hD.levelPathProduct_eq_of_endpoints_eq p (A.mapPath r) hAx.symm hAy.symm
   have hQ := hE.levelPathProduct_eq_of_endpoints_eq q (B.mapPath r) hBx.symm hBy.symm
-  exact hP.trans ((levelPathProduct_select D U k a haW haν haL r).trans
-    ((subsetProduct_eq F (isConsistent_subsetLabel_range D U k a haW haν haL hD)
-      (isConsistent_subsetLabel_range E U k b hbW hbν hbL hE) hout r).trans
-      ((levelPathProduct_select E U k b hbW hbν hbL r).symm.trans hQ.symm)))
+  have haRange : range a' = Subtype.val ⁻¹' range a := Set.range_codRestrict _
+  have hbRange : range b' = Subtype.val ⁻¹' range b := Set.range_codRestrict _
+  have hout' : ∀ j ∈ range a' ∆ range b', (F j).Outgoing := by
+    intro j hj
+    rw [haRange, hbRange, ← preimage_symmDiff] at hj
+    exact hout j.val hj
+  exact hP.trans ((levelPathProduct_select D F k a' haW' haν haL r).trans
+    ((subsetProduct_eq F (isConsistent_subsetLabel_range D F k a' haW' haν haL hD)
+      (isConsistent_subsetLabel_range E F k b' hbW' hbν hbL hE) hout' r).trans
+      ((levelPathProduct_select E F k b' hbW' hbν hbL r).symm.trans hQ.symm)))
 
 /-- Two consistent extensions have equivalent order-`k` transport when their initial walls
-active on either side agree in support, normal and order-`k` label, and all additional
-active walls are outgoing. -/
+active on either side agree in support, normal character up to positive rescaling, and
+order-`k` label, and all additional active walls are outgoing. -/
 theorem levelTransportEquiv_of_outgoingCompletion (k : ℕ)
     (hinitial : ∀ j, Sum.inl j ∈ D.active k ∨ Sum.inl j ∈ E.active k →
       (D.wall (Sum.inl j)).support = (E.wall (Sum.inl j)).support ∧
-      (D.wall (Sum.inl j)).normal = (E.wall (Sum.inl j)).normal ∧
+      (∃ r : ℝ, 0 < r ∧ h.realCharacter (E.wall (Sum.inl j)).normal =
+        r • h.realCharacter (D.wall (Sum.inl j)).normal) ∧
       projection k (D.wall (Sum.inl j)).label = projection k (E.wall (Sum.inl j)).label)
     (hD : D.IsLevelConsistent k) (hE : E.IsLevelConsistent k)
     (houtD : ∀ j, Sum.inr j ∈ D.active k → (D.wall (Sum.inr j)).Outgoing)
@@ -397,36 +404,34 @@ theorem levelTransportEquiv_of_outgoingCompletion (k : ℕ)
     (Function.Embedding.refl ι₀).sumMap Function.Embedding.inl
   let right : ι₀ ⊕ ι₂ ↪ ι₀ ⊕ (ι₁ ⊕ ι₂) :=
     (Function.Embedding.refl ι₀).sumMap Function.Embedding.inr
+  have right_apply (j : ι₀ ⊕ ι₂) : right j = Sum.map id Sum.inr j := by
+    cases j <;> simp only [right, Function.Embedding.coe_sumMap, Function.Embedding.coe_refl,
+      Sum.map_inl, Sum.map_inr, Function.Embedding.inr_apply]
   have hleft (j : ι₀ ⊕ ι₁) : U.wall (left j) = D.wall j := by
     cases j <;> simp only [U, left, Function.Embedding.coe_sumMap, Sum.map_inl, Sum.map_inr,
       Function.Embedding.refl_apply, Function.Embedding.inl_apply, completionUnion_wall_inl,
       completionUnion_wall_inr_inl]
-  have hrightInitial (j : ι₀) : U.wall (right (Sum.inl j)) = D.wall (Sum.inl j) :=
-    completionUnion_wall_inl D E j
-  have hrightAdded (j : ι₂) : U.wall (right (Sum.inr j)) = E.wall (Sum.inr j) :=
-    completionUnion_wall_inr_inr D E j
-  have hright : ∀ j, projection k (U.wall (right j)).label = projection k (E.wall j).label :=
-    completionUnion_projection_right D E k (fun j hj => (hinitial j hj).2.2)
+  have hright (j) : projection k (U.wall (right j)).label = projection k (E.wall j).label := by
+    rw [right_apply]
+    exact completionUnion_projection_right D E k (fun j hj => (hinitial j hj).2.2) j
   let a := D.activeEmbedding U k left (fun j => congrArg (fun w => projection k w.label) (hleft j))
   let b := E.activeEmbedding U k right hright
   have hleftActive (j : D.active k) : U.wall (a j) = D.wall j := by
     simpa only [a, activeEmbedding_apply_val] using hleft j.val
   have hdata (j : ι₀ ⊕ ι₂) (hj : j ∈ E.active k) :
       (U.wall (right j)).support = (E.wall j).support ∧
-        (U.wall (right j)).normal = (E.wall j).normal := by
+        (∃ r : ℝ, 0 < r ∧ h.realCharacter (E.wall j).normal =
+          r • h.realCharacter (U.wall (right j)).normal) := by
     rcases j with j | j
-    · rw [hrightInitial]
+    · rw [right_apply, Sum.map_inl, id_eq, completionUnion_wall_inl]
       exact ⟨(hinitial j (Or.inr hj)).1, (hinitial j (Or.inr hj)).2.1⟩
-    · rw [hrightAdded]
-      exact ⟨rfl, rfl⟩
-  have hdataActive (j : E.active k) :
-      U.levelSupport k (b j) = E.levelSupport k j ∧ (U.wall (b j)).normal = (E.wall j).normal := by
-    simpa only [levelSupport, b, activeEmbedding_apply_val] using hdata j.val j.property
+    · rw [right_apply, Sum.map_inr, completionUnion_wall_inr_inr]
+      exact ⟨rfl, 1, zero_lt_one, (one_smul ℝ _).symm⟩
   have hout : ∀ j ∈ range a ∆ range b, (U.wall j).Outgoing := by
     rintro ⟨j | j | j, hj⟩ hmem
     · rw [Set.mem_symmDiff, D.mem_range_activeEmbedding, E.mem_range_activeEmbedding] at hmem
       have hL : Sum.inl j ∈ range left := ⟨Sum.inl j, rfl⟩
-      have hR : Sum.inl j ∈ range right := ⟨Sum.inl j, rfl⟩
+      have hR : Sum.inl j ∈ range right := ⟨Sum.inl j, by rw [right_apply, Sum.map_inl, id_eq]⟩
       simp [hL, hR] at hmem
     · rw [completionUnion_wall_inr_inl]
       rw [U.mem_active, completionUnion_wall_inr_inl] at hj
@@ -436,12 +441,13 @@ theorem levelTransportEquiv_of_outgoingCompletion (k : ℕ)
       exact houtE j ((E.mem_active k _).mpr hj)
   refine levelTransportEquiv_of_commonFamily D E U k a b
     (funext fun j => congrArg DirectedWall.support (hleftActive j))
-    (funext fun j => (hdataActive j).1)
-    (fun j => congrArg DirectedWall.normal (hleftActive j)) (fun j => (hdataActive j).2)
-    (fun j => congrArg (fun w => projection k w.label) (hleftActive j)) ?_
-    (completionUnion_levelSupport_subset D E k) hout hD hE
-  intro j
-  simpa only [b, activeEmbedding_apply_val] using hright j.val
+    (funext fun j => by
+      simpa only [Function.comp_apply, levelSupport, b, activeEmbedding_apply_val] using
+        (hdata j.val j.property).1)
+    (fun j => ⟨1, zero_lt_one, by rw [hleftActive, one_smul]⟩)
+    (fun j => by simpa only [b, activeEmbedding_apply_val] using (hdata j.val j.property).2)
+    (fun j => congrArg (fun w => projection k w.label) (hleftActive j))
+    (fun j => by simpa only [b, activeEmbedding_apply_val] using hright j.val) hout hD hE
 
 /-- Two consistent completions of the same initial walls have equivalent transport if
 every additional wall active at some cutoff is outgoing. -/
@@ -451,7 +457,7 @@ theorem outgoingCompletion_unique
     (houtD : ∀ k j, Sum.inr j ∈ D.active k → (D.wall (Sum.inr j)).Outgoing)
     (houtE : ∀ k j, Sum.inr j ∈ E.active k → (E.wall (Sum.inr j)).Outgoing) : D.TransportEquiv E :=
   (D.transportEquiv_iff E).mpr fun k => D.levelTransportEquiv_of_outgoingCompletion E k
-    (fun j _ => by rw [hinitial j]; exact ⟨rfl, rfl, rfl⟩)
+    (fun j _ => by rw [hinitial j]; exact ⟨rfl, ⟨1, zero_lt_one, (one_smul ℝ _).symm⟩, rfl⟩)
     (D.isConsistent_iff.mp hD k) (E.isConsistent_iff.mp hE k)
     (houtD k) (houtE k)
 
