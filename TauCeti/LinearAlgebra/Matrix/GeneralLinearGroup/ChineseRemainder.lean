@@ -91,7 +91,7 @@ noncomputable def kerMapQuotientMulEquivOfIsCoprime (h : IsCoprime I J) :
   MonoidHom.mem_ker.mp ((kerMapQuotientMulEquivOfIsCoprime h).symm g).property
 
 /-- Reducing the inverse lift modulo `J` recovers the original matrix. -/
-@[simp] theorem map_factor_kerMapQuotientMulEquivOfIsCoprime_symm
+@[simp] theorem map_factor_right_kerMapQuotientMulEquivOfIsCoprime_symm
     (h : IsCoprime I J) (g : GL n (R ⧸ J)) :
     map (Ideal.Quotient.factor Ideal.mul_le_right)
       ((kerMapQuotientMulEquivOfIsCoprime h).symm g).val = g := by
