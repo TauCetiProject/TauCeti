@@ -37,12 +37,8 @@ evaluations at elements of the original dual. Unlike arbitrary functionals on th
 bidual, these evaluations are weak-star continuous. Such norming sets are used in
 separable reductions for weak compactness.
 
-A continuous linear map on a nontrivial domain with compact closed balls attains its
-operator norm on the unit sphere
-(`ContinuousLinearMap.exists_norm_eq_one_and_norm_apply_eq_opNorm`).
-The operator results use Mathlib's operator-norm supremum formulas and compactness of
-unit spheres in spaces with compact closed balls, including finite-dimensional spaces
-over `ℝ` or `ℂ`. The finite-dimensional and norm-separable-family results
+The operator results use Mathlib's operator-norm supremum formulas and compactness of the
+finite-dimensional unit sphere. The finite-dimensional and norm-separable-family results
 require neither separability nor completeness of the domain. The countable subsets of
 functionals are extracted from a dense sequence and from the Lindelöf property of the
 separable space.
@@ -55,22 +51,6 @@ separable space.
 public section
 
 open Filter Metric Set Topology TopologicalSpace
-
-/-- On a nontrivial normed space with compact closed balls over a normed real algebra field,
-a continuous linear map attains its operator norm on the unit sphere. -/
-theorem ContinuousLinearMap.exists_norm_eq_one_and_norm_apply_eq_opNorm
-    {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜]
-    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Nontrivial E] [ProperSpace E]
-    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] (f : E →L[𝕜] F) :
-    ∃ u : E, ‖u‖ = 1 ∧ ‖f u‖ = ‖f‖ := by
-  have : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
-  obtain ⟨u, hu, hmax⟩ := (isCompact_sphere (0 : E) 1).exists_isMaxOn
-    (NormedSpace.sphere_nonempty.mpr zero_le_one) f.continuous.norm.continuousOn
-  have hu1 : ‖u‖ = 1 := mem_sphere_zero_iff_norm.mp hu
-  refine ⟨u, hu1, le_antisymm ?_ ?_⟩
-  · simpa only [hu1, mul_one] using f.le_opNorm u
-  · exact opNorm_le_of_unit_norm (norm_nonneg _) fun z hz =>
-      hmax (mem_sphere_zero_iff_norm.mpr hz)
 
 section Finite
 

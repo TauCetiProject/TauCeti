@@ -7,17 +7,14 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.Symmetrized
 public import TauCeti.Analysis.InnerProductSpace.Projection.InverseQuadratic
-import Mathlib.Analysis.InnerProductSpace.Rayleigh
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Analysis.Normed.Operator.Basic
-import TauCeti.Analysis.Normed.Operator.Norming
 
 /-!
 # The exact two-level identity
 
-For a strictly contracting smoother and a proper coarse space, the squared norm of the
-two-level error operator equals one minus the reciprocal of a coarse-space approximation
-constant. The constant measures the worst best approximation in the inverse symmetrized
+For a smoother with `‖1 - T‖ < 1` and a proper closed coarse subspace of a Hilbert space,
+the squared norm of the two-level error operator equals one minus the reciprocal of a
+coarse-space approximation constant. The constant measures the worst best approximation in
+the inverse symmetrized
 smoother quadratic form.
 
 ## References
@@ -42,8 +39,9 @@ section CompleteSpace
 variable [CompleteSpace V]
 
 /-- The worst best approximation from the coarse space on the unit sphere, measured in
-the inverse symmetrized smoother quadratic form. For a strictly contracting smoother
-this is the two-level approximation constant. -/
+the inverse symmetrized smoother quadratic form using `Ring.inverse`, which is zero for a
+noninvertible operator. When `‖1 - T‖ < 1`, this uses the ordinary inverse and gives
+the two-level approximation constant. -/
 noncomputable def twoLevelConstant (T : V →L[𝕜] V) (K : Submodule 𝕜 V) : ℝ :=
   sSup ((fun v : V => sInf (Set.range fun w : K =>
     RCLike.re ⟪Ring.inverse T.symmetrized (v - w), v - w⟫_𝕜)) '' {v : V | ‖v‖ = 1})
@@ -55,10 +53,10 @@ theorem twoLevelConstant_def (T : V →L[𝕜] V) (K : Submodule 𝕜 V) :
         RCLike.re ⟪Ring.inverse T.symmetrized (v - w), v - w⟫_𝕜)) '' {v : V | ‖v‖ = 1}) :=
   (rfl)
 
-/-- For a strictly contracting forward error operator, the two-level constant is the
+/-- For `‖1 - T‖ < 1`, the two-level constant is the
 supremum of the inverse-compression quadratic form on projected unit vectors. -/
 theorem twoLevelConstant_eq_sSup_compression (T : V →L[𝕜] V) (hT : ‖1 - T‖ < 1)
-    (K : Submodule 𝕜 V) [CompleteSpace K] :
+    (K : Submodule 𝕜 V) :
     T.twoLevelConstant K =
       sSup ((fun v : V =>
         RCLike.re ⟪Ring.inverse (T.symmetrized.compression Kᗮ.subtypeL)
@@ -68,19 +66,15 @@ theorem twoLevelConstant_eq_sSup_compression (T : V →L[𝕜] V) (hT : ‖1 - T
   rw [twoLevelConstant_def]
   congr 2
   funext v
-  exact (T.symmetrized.isLeast_re_inner_ringInverse_sub
-    T.isSelfAdjoint_symmetrized hc T.mul_norm_sq_le_re_inner_symmetrized K v).csInf_eq
+  exact T.symmetrized.sInf_re_inner_ringInverse_sub
+    T.isSelfAdjoint_symmetrized hc T.mul_norm_sq_le_re_inner_symmetrized K v
 
-end CompleteSpace
-
-variable [ProperSpace V]
-
-/-- For a strictly contracting smoother and a proper coarse space in an inner
-product space with compact closed balls, the two-level approximation constant is the reciprocal
-of one minus the squared norm of the forward error operator restricted to the orthogonal
+/-- For `‖1 - T‖ < 1` and a proper closed coarse subspace of a Hilbert space,
+the two-level approximation constant is the reciprocal of one minus the squared norm of
+the forward error operator restricted to the orthogonal
 complement. -/
 theorem twoLevelConstant_eq_inv_one_sub_norm_comp_subtypeL_sq (T : V →L[𝕜] V)
-    (hT : ‖1 - T‖ < 1) (K : Submodule 𝕜 V) (hK : K ≠ ⊤) :
+    (hT : ‖1 - T‖ < 1) (K : Submodule 𝕜 V) [K.HasOrthogonalProjection] (hK : K ≠ ⊤) :
     T.twoLevelConstant K = (1 - ‖(1 - T) ∘L Kᗮ.subtypeL‖ ^ 2)⁻¹ := by
   let B := T.symmetrized.compression Kᗮ.subtypeL
   let L := (1 - T) ∘L Kᗮ.subtypeL
@@ -90,7 +84,7 @@ theorem twoLevelConstant_eq_inv_one_sub_norm_comp_subtypeL_sq (T : V →L[𝕜] 
   have ha : 0 < a := by dsimp [a]; nlinarith [norm_nonneg L, hn.trans_lt hT]
   have hB : ∀ z : Kᗮ, RCLike.re ⟪B z, z⟫_𝕜 = ‖z‖ ^ 2 - ‖L z‖ ^ 2 := by
     intro z
-    simp only [B, compression_apply, adjoint_inner_left, Submodule.subtypeL_apply,
+    simp only [B, compression_apply_inner, Submodule.subtypeL_apply,
       T.inner_symmetrized_apply, map_sub, ← RCLike.ofReal_pow, RCLike.ofReal_re, L, comp_apply,
       Submodule.norm_coe]
   have hcoer : ∀ z : Kᗮ, a * ‖z‖ ^ 2 ≤ RCLike.re ⟪B z, z⟫_𝕜 := by
@@ -99,36 +93,41 @@ theorem twoLevelConstant_eq_inv_one_sub_norm_comp_subtypeL_sq (T : V →L[𝕜] 
     exact L.one_sub_opNorm_sq_mul_norm_sq_le z
   have : Nontrivial Kᗮ := Submodule.nontrivial_iff_ne_bot.mpr
     (fun h => hK (Submodule.orthogonal_eq_bot_iff.mp h))
-  obtain ⟨u, hu1, hLu⟩ := L.exists_norm_eq_one_and_norm_apply_eq_opNorm
-  have hmin : IsMinOn B.reApplyInnerSelf (sphere 0 ‖u‖) u := by
-    intro z hz
-    have hz1 : ‖z‖ = 1 := by simpa only [mem_sphere_zero_iff_norm, hu1] using hz
-    have hh := hcoer z
-    rw [hz1, one_pow, mul_one] at hh
-    simp only [reApplyInnerSelf_apply]
-    rw [hB u, hu1, hLu, one_pow]
-    exact hh
+  have hsharp (b : ℝ) (hb : a < b) :
+      ∃ u : Kᗮ, ‖u‖ = 1 ∧ RCLike.re ⟪B u, u⟫_𝕜 < b := by
+    by_contra! h
+    let S := (fun u : Kᗮ => ‖L u‖) '' sphere 0 1
+    have : NormedSpace ℝ Kᗮ := NormedSpace.restrictScalars ℝ 𝕜 Kᗮ
+    have hne : S.Nonempty := (NormedSpace.sphere_nonempty.mpr zero_le_one).image _
+    have hbd : BddAbove S := ⟨‖L‖, by
+      rintro _ ⟨u, hu, rfl⟩
+      exact L.unit_le_opNorm u (mem_sphere_zero_iff_norm.mp hu).le⟩
+    have hclosed : IsClosed {r : ℝ | b ≤ 1 - r ^ 2} :=
+      isClosed_le continuous_const (continuous_const.sub (continuous_id.pow 2))
+    have hsub : S ⊆ {r : ℝ | b ≤ 1 - r ^ 2} := by
+      rintro _ ⟨u, hu, rfl⟩
+      have hu1 := mem_sphere_zero_iff_norm.mp hu
+      simpa only [Set.mem_ofPred_eq, hB, hu1, one_pow] using h u hu1
+    have hmem := closure_minimal hsub hclosed (csSup_mem_closure hne hbd)
+    rw [show sSup S = ‖L‖ from L.sSup_sphere_eq_norm] at hmem
+    exact hb.not_ge hmem
   have hself : IsSelfAdjoint B := by
     simpa only [B, compression_def] using T.isSelfAdjoint_symmetrized.adjoint_conj Kᗮ.subtypeL
-  have heig := hself.hasEigenvector_of_isLocalExtrOn
-    (norm_ne_zero_iff.mp (hu1.trans_ne one_ne_zero)) (Or.inl hmin.isLocalMinOn)
-  have hRayleigh : B.rayleighQuotient u = a := by
-    change B.reApplyInnerSelf u / ‖u‖ ^ 2 = a
-    rw [reApplyInnerSelf_apply, hB, hu1, hLu, one_pow, div_one]
-  have hBu : B u = (a : 𝕜) • u := by
-    rw [hRayleigh] at heig
-    exact Module.End.mem_eigenspace_iff.mp heig.1
+  have hpos : B.IsPositive := isPositive_def'.mpr
+    ⟨hself, fun z => (mul_nonneg ha.le (sq_nonneg _)).trans (hcoer z)⟩
   rw [T.twoLevelConstant_eq_sSup_compression hT K]
-  exact (Kᗮ.isGreatest_re_inner_ringInverse_orthogonalProjectionOnto B ha hcoer hu1 hBu).csSup_eq
+  exact Kᗮ.sSup_re_inner_ringInverse_orthogonalProjectionOnto B hpos ha hcoer hsharp
 
-/-- The squared norm of the two-level error operator, for a strictly contracting smoother
-and proper coarse space in an inner product space with compact closed balls, is one minus the
+/-- The squared norm of the two-level error operator, for `‖1 - T‖ < 1`
+and a proper closed coarse subspace of a Hilbert space, is one minus the
 reciprocal of the two-level approximation constant. -/
 theorem norm_twoLevel_sq_eq_coarseOptimization (T : V →L[𝕜] V) (hT : ‖1 - T‖ < 1)
-    (K : Submodule 𝕜 V) (hK : K ≠ ⊤) :
+    (K : Submodule 𝕜 V) [K.HasOrthogonalProjection] (hK : K ≠ ⊤) :
     ‖(1 - T) * (1 - K.starProjection)‖ ^ 2 = 1 - 1 / T.twoLevelConstant K := by
   rw [← K.starProjection_orthogonal', mul_def, Kᗮ.norm_comp_starProjection_eq_norm_comp_subtypeL,
     T.twoLevelConstant_eq_inv_one_sub_norm_comp_subtypeL_sq hT K hK]
   simp only [one_div, inv_inv, sub_sub_cancel]
+
+end CompleteSpace
 
 end ContinuousLinearMap
