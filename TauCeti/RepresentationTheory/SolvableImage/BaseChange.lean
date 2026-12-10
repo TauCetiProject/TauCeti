@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Solvable
 public import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.GroupTheory.Solvable
+import TauCeti.GroupTheory.Solvable.Basic
 
 /-!
 # Solvability of the image under extension of scalars
