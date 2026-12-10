@@ -23,9 +23,11 @@ the initial value `f 0` and the differences `f (j + 1) - f j`, `j < N`. A Banach
 By design, the predicates `TauCeti.MartingaleTypeBound` and `TauCeti.MartingaleCotypeBound` test
 only martingales on finite probability spaces. Hytönen–van Neerven–Veraar–Weis define martingale
 type and cotype `p` through general `Lᵖ` martingale difference sequences, with a single exponent.
-For equal inner and outer exponents (`r = t` for type, `r = q` for cotype) that notion agrees with
-these predicates by an approximation argument; for `r` different from the inner exponent the
-comparison also needs the change-of-exponent theorem. This file proves neither.
+For exponents at least `1`, `TauCeti.Probability.Martingale.TypeCotype.OnCover` shows by
+approximation that the finite tests admit the same constants as all martingales on a cover with
+`Lʳ` levels; for equal inner and outer exponents (`r = t` for type, `r = q` for cotype) this is
+their notion. For `r` different from the inner exponent, comparing with their notion also needs
+the change-of-exponent theorem.
 
 The exponents are meant to be positive (the type and cotype theory uses exponents at least `1`),
 and the space is meant to be complete. As usual, the definitions accept every real exponent and
@@ -59,6 +61,9 @@ We prove the elementary facts about these notions:
 * `TauCeti.martingaleTypeBound_one`: every normed space has martingale type `1` with constant `1`.
 * `TauCeti.eLpNorm_jumpNorm_le_of_exponent_le`: the `Lᵖ` norm of the jump norm is antitone in the
   positive exponent.
+* `TauCeti.jumpNorm_add_le`: Minkowski's inequality for the jump norm with exponent `s ≥ 1`.
+* `TauCeti.eLpNorm_jumpNorm_le_add`: processes within `δ` of each other in `Lᵖ` up to time `N`
+  have jump norms within `(2N + 1) δ` of each other in `Lᵖ`.
 * `TauCeti.martingaleTypeBound_iff`, `TauCeti.martingaleCotypeBound_iff`,
   `TauCeti.MartingaleTypeBound.eLpNorm_le`, `TauCeti.MartingaleCotypeBound.eLpNorm_jumpNorm_le`:
   the defining inequalities.
@@ -139,6 +144,44 @@ theorem jumpNorm_le_jumpNorm_of_exponent_le (f : ℕ → Ω → E) (N : ℕ) {s 
     -- `rw` closes the goal by `rfl`: `a 0` and `a (j + 1)` reduce by the defining match.
     rw [sum_range_succ', add_comm]
   simpa only [jumpNorm_def, h] using ENNReal.rpow_sum_rpow_le (range (N + 1)) a hs hst
+
+/-- The jump norm up to time `N` at `ω` depends only on the values at `ω` up to time `N`. -/
+theorem jumpNorm_congr {f g : ℕ → Ω → E} {N : ℕ} {ω : Ω} (h : ∀ j ≤ N, f j ω = g j ω)
+    (s : ℝ) : jumpNorm f N s ω = jumpNorm g N s ω := by
+  simp only [jumpNorm_def]
+  rw [h 0 (Nat.zero_le N), sum_congr rfl fun j hj ↦ by
+    rw [h j (mem_range.1 hj).le, h (j + 1) (mem_range.1 hj)]]
+
+/-- The jump norm of a sequence composed with a map is the composition of its jump norm. -/
+theorem jumpNorm_comp {Ω' : Type*} (f : ℕ → Ω → E) (π : Ω' → Ω) (N : ℕ) (s : ℝ) :
+    jumpNorm (fun j ↦ f j ∘ π) N s = jumpNorm f N s ∘ π :=
+  (rfl)
+
+/-- **Minkowski's inequality** for the jump norm with exponent `s ≥ 1`. -/
+theorem jumpNorm_add_le (f g : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 1 ≤ s) (ω : Ω) :
+    jumpNorm (f + g) N s ω ≤ jumpNorm f N s ω + jumpNorm g N s ω := by
+  -- Collect the initial value and the differences into one finite family indexed by `range (N+1)`.
+  let a (h : ℕ → Ω → E) : ℕ → ℝ≥0∞ := fun
+    | 0 => ‖h 0 ω‖ₑ
+    | j + 1 => ‖h (j + 1) ω - h j ω‖ₑ
+  have ha (h : ℕ → Ω → E) : jumpNorm h N s ω = (∑ i ∈ range (N + 1), a h i ^ s) ^ (1 / s) := by
+    -- `rw` closes the goal by `rfl`: `a h 0` and `a h (j + 1)` reduce by the defining match.
+    rw [jumpNorm_def, sum_range_succ', add_comm]
+  have hle (i : ℕ) : a (f + g) i ≤ a f i + a g i := by
+    cases i with
+    | zero => exact eNorm_add_le (f 0 ω) (g 0 ω)
+    | succ j =>
+      calc ‖(f + g) (j + 1) ω - (f + g) j ω‖ₑ
+          = ‖(f (j + 1) ω - f j ω) + (g (j + 1) ω - g j ω)‖ₑ := by
+            rw [Pi.add_apply, Pi.add_apply, Pi.add_apply, Pi.add_apply, add_sub_add_comm]
+        _ ≤ _ := eNorm_add_le _ _
+  have hs0 : 0 ≤ s := zero_le_one.trans hs
+  rw [ha, ha, ha]
+  calc (∑ i ∈ range (N + 1), a (f + g) i ^ s) ^ (1 / s)
+      ≤ (∑ i ∈ range (N + 1), (a f i + a g i) ^ s) ^ (1 / s) :=
+        ENNReal.rpow_le_rpow (sum_le_sum fun i _ ↦ ENNReal.rpow_le_rpow (hle i) hs0)
+          (one_div_nonneg.2 hs0)
+    _ ≤ _ := ENNReal.Lp_add_le _ _ _ hs
 
 /-- The jump norm of a.e. strongly measurable functions is a.e. measurable. -/
 theorem aemeasurable_jumpNorm [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E} {N : ℕ}
@@ -229,6 +272,48 @@ theorem martingaleTypeBound_one (X : Type*) [NormedAddCommGroup X] [NormedSpace 
     (eNorm_le_jumpNorm_one f n ω).trans_eq (eNorm_eq_self _).symm
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+
+omit [NormedSpace ℝ X] in
+/-- If two processes are within `δ` of each other in `Lᵖ` up to time `N`, `1 ≤ p`, then their
+jump norms with exponent `s ≥ 1` are within `(2N + 1) δ` of each other in `Lᵖ`. -/
+theorem eLpNorm_jumpNorm_le_add [MeasurableSpace Ω] {μ : Measure Ω} {f g : ℕ → Ω → X} {N : ℕ}
+    {s : ℝ} (hs : 1 ≤ s) {p : ℝ≥0∞} (hp : 1 ≤ p) (hf : ∀ j ≤ N, AEStronglyMeasurable (f j) μ)
+    (hg : ∀ j ≤ N, AEStronglyMeasurable (g j) μ) {δ : ℝ≥0∞}
+    (hfg : ∀ j ≤ N, eLpNorm (f j - g j) p μ ≤ δ) :
+    eLpNorm (jumpNorm f N s) p μ ≤ eLpNorm (jumpNorm g N s) p μ + (2 * N + 1) * δ := by
+  set d := f - g
+  have hd (j : ℕ) (hj : j ≤ N) : AEStronglyMeasurable (d j) μ := (hf j hj).sub (hg j hj)
+  -- The jump norm of the difference is controlled through its jump norm with exponent `1`.
+  have hd1 : eLpNorm (jumpNorm d N 1) p μ ≤ (2 * N + 1) * δ := by
+    have hsum : jumpNorm d N 1 =
+        (fun ω ↦ ‖d 0 ω‖ₑ) + ∑ j ∈ range N, fun ω ↦ ‖d (j + 1) ω - d j ω‖ₑ := by
+      funext ω
+      simp [Finset.sum_apply]
+    have hstep (j : ℕ) (hj : j ∈ range N) :
+        eLpNorm (fun ω ↦ ‖d (j + 1) ω - d j ω‖ₑ) p μ ≤ 2 * δ := by
+      have hj := mem_range.1 hj
+      rw [eLpNorm_eNorm (fun ω ↦ d (j + 1) ω - d j ω) ((hd _ hj).sub (hd _ hj.le)), two_mul]
+      exact (eLpNorm_sub_le (f := d (j + 1)) (g := d j) hp).trans
+        (add_le_add (hfg _ hj) (hfg _ hj.le))
+    calc eLpNorm (jumpNorm d N 1) p μ
+        ≤ eLpNorm (fun ω ↦ ‖d 0 ω‖ₑ) p μ +
+            ∑ j ∈ range N, eLpNorm (fun ω ↦ ‖d (j + 1) ω - d j ω‖ₑ) p μ := by
+          rw [hsum]
+          exact (eLpNorm_add_le hp).trans (add_le_add le_rfl (eLpNorm_sum_le hp))
+      _ ≤ δ + ∑ _j ∈ range N, 2 * δ := by
+          rw [eLpNorm_eNorm _ (hd 0 (Nat.zero_le N))]
+          exact add_le_add (hfg 0 (Nat.zero_le N)) (sum_le_sum hstep)
+      _ = (2 * N + 1) * δ := by
+          rw [sum_const, card_range, nsmul_eq_mul]
+          ring
+  calc eLpNorm (jumpNorm f N s) p μ ≤ eLpNorm (jumpNorm g N s + jumpNorm d N s) p μ := by
+        refine eLpNorm_mono_eNorm (aemeasurable_jumpNorm hf s).aestronglyMeasurable fun ω ↦ ?_
+        simpa only [eNorm_eq_self, Pi.add_apply, d, add_sub_cancel] using
+          jumpNorm_add_le g d N hs ω
+    _ ≤ eLpNorm (jumpNorm g N s) p μ + eLpNorm (jumpNorm d N s) p μ := eLpNorm_add_le hp
+    _ ≤ eLpNorm (jumpNorm g N s) p μ + (2 * N + 1) * δ := by
+        gcongr
+        exact (eLpNorm_jumpNorm_le_of_exponent_le hd one_pos hs p).trans hd1
 
 /-- A martingale type bound holds for every smaller positive exponent and every larger
 constant. -/

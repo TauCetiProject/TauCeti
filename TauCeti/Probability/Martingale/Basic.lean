@@ -40,6 +40,12 @@ integral:
 Together they show that a position chosen at `r`, times the change of a martingale over
 `(r, r']`, is a martingale whenever this product is integrable at every time.
 
+A martingale can be moved to another measure space: a process on the target of a measurable map
+`π` that is adapted to a filtration whose pullback along `π` lies in the original one, and
+whose composition with `π` is a martingale, is a martingale for the image measure
+(`MeasureTheory.Martingale.map`). Scaling the measure by a constant preserves martingales on
+σ-finite filtrations (`MeasureTheory.Martingale.smul_measure`).
+
 The following results need only a preordered time index. Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
 filtration (`MeasureTheory.Martingale.comp`, `MeasureTheory.Supermartingale.comp`, and
@@ -162,6 +168,48 @@ theorem StronglyAdapted.martingale_iff_setIntegral_eq {Ω ι E : Type*}
   exact (ae_eq_condExp_of_forall_setIntegral_eq (ℱ.le s) (hint t)
     (fun _ _ _ ↦ (hint s).integrableOn) (fun A hA _ ↦ h s t hst A hA)
     (hX s).aestronglyMeasurable).symm
+
+section Transfer
+
+variable {Ω Ω' ι E : Type*} {m : MeasurableSpace Ω} {m' : MeasurableSpace Ω'} {μ : Measure Ω}
+  [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {ℱ : Filtration ι m} {X : ι → Ω → E}
+
+/-- **Pushing a martingale forward.** Let `π : Ω → Ω'` be measurable and `𝒢` a filtration on `Ω'`
+whose pullback along `π` is contained in `ℱ`. A process `Y` adapted to `𝒢` with `Y i ∘ π = X i`
+almost everywhere, for a martingale `X`, is a martingale for the image measure. -/
+theorem Martingale.map [SigmaFiniteFiltration μ ℱ] {𝒢 : Filtration ι m'} {π : Ω → Ω'}
+    [SigmaFiniteFiltration (μ.map π) 𝒢] {Y : ι → Ω' → E} (hX : Martingale X ℱ μ)
+    (hπ : Measurable π) (h𝒢 : ∀ i, (𝒢 i).comap π ≤ ℱ i) (hY : StronglyAdapted 𝒢 Y)
+    (hYX : ∀ i, Y i ∘ π =ᵐ[μ] X i) : Martingale Y 𝒢 (μ.map π) := by
+  have hYm (i : ι) : AEStronglyMeasurable (Y i) (μ.map π) :=
+    ((hY i).mono (𝒢.le i)).aestronglyMeasurable
+  refine (hY.martingale_iff_setIntegral_eq fun i ↦ ?_).2 fun i j hij A hA ↦ ?_
+  · exact (integrable_map_measure (hYm i) hπ.aemeasurable).2
+      ((hX.integrable i).congr (hYX i).symm)
+  -- Both set integrals are integrals of `X` over the `ℱ i`-measurable set `π ⁻¹' A`.
+  rw [setIntegral_map (𝒢.le i A hA) (hYm i) hπ.aemeasurable,
+    setIntegral_map (𝒢.le i A hA) (hYm j) hπ.aemeasurable]
+  calc ∫ ω in π ⁻¹' A, Y i (π ω) ∂μ = ∫ ω in π ⁻¹' A, X i ω ∂μ :=
+        integral_congr_ae (ae_restrict_of_ae (hYX i))
+    _ = ∫ ω in π ⁻¹' A, X j ω ∂μ := hX.setIntegral_eq hij (h𝒢 i _ ⟨A, hA, rfl⟩)
+    _ = ∫ ω in π ⁻¹' A, Y j (π ω) ∂μ := (integral_congr_ae (ae_restrict_of_ae (hYX j))).symm
+
+/-- A martingale on a σ-finite filtration stays a martingale when the measure is scaled by a
+constant. -/
+theorem Martingale.smul_measure [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
+    (c : NNReal) : Martingale X ℱ (c • μ) := by
+  have : SigmaFiniteFiltration (c • μ) ℱ := ⟨fun i ↦ by
+    have h : (c • μ).trim (ℱ.le i) = c • μ.trim (ℱ.le i) :=
+      @Measure.ext _ (ℱ i) _ _ fun s hs ↦ by simp [trim_measurableSet_eq _ hs]
+    rw [h]
+    infer_instance⟩
+  refine (hX.stronglyAdapted.martingale_iff_setIntegral_eq (μ := c • μ) fun i ↦
+    (hX.integrable i).smul_measure ENNReal.coe_ne_top).2 fun i j hij A hA ↦ ?_
+  rw [Measure.restrict_smul, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
+    hX.setIntegral_eq hij hA]
+
+end Transfer
 
 section Div
 
