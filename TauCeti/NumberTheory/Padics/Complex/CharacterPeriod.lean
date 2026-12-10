@@ -67,19 +67,19 @@ private theorem exists_fixingSubgroup_of_isOpenEmbedding
         ((PadicAlgCl.integerValuationSubring p).IsFrob
             (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) 1 (j g)⁻¹ → ν g = 1) ∧
           ‖1 - (ν g : PadicAlgCl p)‖ < 1 := by
+  let P : Γ → Prop := fun g ↦
+    ((PadicAlgCl.integerValuationSubring p).IsFrob
+        (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) 1 (j g)⁻¹ → ν g = 1) ∧
+      ‖1 - (ν g : PadicAlgCl p)‖ < 1
   have hclose : ∀ᶠ g : Γ in 𝓝 1, ‖1 - (ν g : PadicAlgCl p)‖ < 1 := by
     simpa [dist_eq_norm'] using Metric.continuous_iff'.mp (Units.continuous_val.comp hν) 1 1 one_pos
   have hnhds : Filter.comap j (𝓝 1) = 𝓝 (1 : Γ) := by
     simpa [map_one] using (hj.nhds_eq_comap 1).symm
-  have h2 : {g : Γ | ((PadicAlgCl.integerValuationSubring p).IsFrob
-        (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) 1 (j g)⁻¹ → ν g = 1) ∧
-      ‖1 - (ν g : PadicAlgCl p)‖ < 1} ∈ Filter.comap j (𝓝 1) := by
+  have h2 : {g : Γ | P g} ∈ Filter.comap j (𝓝 1) := by
     rw [hnhds]; exact hν_inertia.and hclose
   rcases Filter.mem_comap.mp h2 with ⟨V, hV, hVj⟩
-  have hmem : {s | s ∈ Set.range j ∧ ∀ g : Γ, j g = s →
-      ((PadicAlgCl.integerValuationSubring p).IsFrob
-          (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) 1 (j g)⁻¹ → ν g = 1) ∧
-        ‖1 - (ν g : PadicAlgCl p)‖ < 1} ∈ 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
+  have hmem : {s | s ∈ Set.range j ∧ ∀ g : Γ, j g = s → P g} ∈
+      𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) := by
     refine Filter.mem_of_superset (Filter.inter_mem (hj.isOpen_range.mem_nhds ⟨1, map_one j⟩) hV) ?_
     rintro s ⟨hs_range, hsV⟩
     exact ⟨hs_range, fun g hgs ↦ hVj (by simpa [hgs] using hsV)⟩
@@ -204,9 +204,18 @@ theorem exists_period_of_character
   refine ⟨O, y, hy, fun s k hs ↦ (hweil s k hs).left, Filter.mem_of_superset hKnhds fun g hg ↦ ?_⟩
   obtain ⟨o, ho⟩ := hline (j g)
   refine ⟨o, ho, ?_⟩
-  -- Propagate the character identity from `{φ ^ k * i}` to `K.fixingSubgroup` by density.
-  have happly := fontaineThetaTensor_eq_of_dense_frob (O := O) (y := y) hj hν hdense
-    (fun k i hiK hiI ↦ by
+  -- Verify the character identity on the dense subset `{φ ^ k * i}` using the Weil pair and inertia
+  -- triviality, then propagate to all of `K.fixingSubgroup` by continuity.
+  have hS_frob : ∀ (k : ℕ) (i : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
+      i ∈ K.fixingSubgroup →
+      i ∈ (PadicAlgCl.integerValuationSubring p).inertiaGroup
+        (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) →
+      ∃ g' : Γ, fontaineThetaTensor O
+          (TauCeti.WittVector.mapTensor p O.val
+            (PreTilt.map p (galoisEquiv (j g')⁻¹).toRingHom) y) =
+          algebraMap (PadicAlgCl p) ℂ_[p] (ν g' : PadicAlgCl p) * fontaineThetaTensor O y ∧
+        j g' = φ ^ k * i := by
+    intro k i hiK hiI
     obtain ⟨u, hu⟩ := (hKsub i hiK).left
     refine ⟨γ ^ k * u, ?_, by simp [hγ, hu]⟩
     have hpair : (PadicAlgCl.integerValuationSubring p).IsFrob
@@ -217,7 +226,8 @@ theorem exists_period_of_character
     have hνu : ν u = 1 := ((hKsub i hiK).right u hu).left (by
       rw [hu, ← ValuationSubring.mem_inertiaGroup_iff]; exact Subgroup.inv_mem _ hiI)
     rw [(hweil (j (γ ^ k * u))⁻¹ (f * k) hpair).right, map_mul, fontaineThetaTensor_one_tmul]
-    simp [ha₀_coe, pow_mul, ha_pow, hνu]) hg
+    simp [ha₀_coe, pow_mul, ha_pow, hνu]
+  have happly := fontaineThetaTensor_eq_of_dense_frob (O := O) (y := y) hj hν hdense hS_frob hg
   rw [ho, map_mul, fontaineThetaTensor_one_tmul] at happly
   exact (algebraMap (PadicAlgCl p) ℂ_[p]).injective
     (mul_right_cancel₀ (hy.map (fontaineThetaTensor O)).ne_zero happly)
