@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 import Mathlib.Algebra.BigOperators.Field
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 
@@ -44,8 +45,10 @@ Euclidean norm `(n + 1) / 2`.
 * A. Iserles, *A First Course in the Numerical Analysis of Differential Equations*, 2nd ed.,
   Cambridge University Press, 2009, Lemma 12.5.
 
-The eigenvector computation is adapted from `NASC.tridiagonalToeplitz_mulVec_sine` in
+The zero-boundary stencil is adapted from `NASC.tridiagonalToeplitz_mulVec_of_zero_boundary` in
 `NASC/FiniteDifferences/Stability.lean` of lean-NASC (https://github.com/bjbraams/lean-NASC).
+The eigenpair computation reuses `SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec` through
+`TauCeti.sineVector_eq_pathSinVec` and the decomposition into identity and path adjacency matrices.
 -/
 
 public section
@@ -139,6 +142,15 @@ theorem tridiagonalToeplitz_zero_zero (n : ℕ) : tridiagonalToeplitz n (0 : R) 
 theorem isSymm_tridiagonalToeplitz (n : ℕ) (a b : R) : (tridiagonalToeplitz n a b).IsSymm :=
   (isSymm_jacobiMatrix_iff _ _ _).2 fun _ _ _ ↦ rfl
 
+/-- A tridiagonal Toeplitz matrix is a scalar identity plus a scalar path adjacency matrix. -/
+theorem tridiagonalToeplitz_eq_smul_one_add_smul_adjMatrix (n : ℕ) (a b : R) :
+    tridiagonalToeplitz n a b =
+      a • (1 : Matrix (Fin n) (Fin n) R) + b • (SimpleGraph.pathGraph n).adjMatrix R := by
+  ext i j
+  simp only [tridiagonalToeplitz_apply, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+    SimpleGraph.adjMatrix_apply, SimpleGraph.pathGraph_adj, smul_eq_mul]
+  split_ifs <;> simp_all
+
 /-- A tridiagonal Toeplitz matrix acts on the interior values `w 1, …, w n` of a sequence with
 `w 0 = 0` and `w (n + 1) = 0` by the three-point stencil `a w_{i+1} + b w_i + b w_{i+2}`. -/
 theorem tridiagonalToeplitz_mulVec_of_zero_boundary {n : ℕ} (a b : R) {w : ℕ → R} (h₀ : w 0 = 0)
@@ -172,6 +184,15 @@ theorem sineVector_apply (n : ℕ) (j l : Fin n) :
     sineVector n j l = sin (π * ((j : ℝ) + 1) * ((l : ℝ) + 1) / (n + 1)) :=
   (rfl)
 
+/-- The discrete sine vector is the path sine vector with frequency index shifted by one. -/
+theorem sineVector_eq_pathSinVec (n : ℕ) (j : Fin n) :
+    sineVector n j = pathSinVec n (j + 1) := by
+  funext l
+  rw [sineVector_apply, pathSinVec_apply]
+  congr 1
+  push_cast
+  ring
+
 /-- The frequency `π (j + 1) / (n + 1)` of the sine vector `sineVector n j` lies strictly between
 `0` and `π`. -/
 theorem pi_mul_succ_div_succ_mem_Ioo {n : ℕ} (j : Fin n) :
@@ -180,19 +201,10 @@ theorem pi_mul_succ_div_succ_mem_Ioo {n : ℕ} (j : Fin n) :
   refine ⟨by positivity, (div_lt_iff₀ (by positivity)).2 ?_⟩
   nlinarith [pi_pos]
 
-/-- The sine of a discrete frequency vanishes at the right boundary `n + 1`. -/
-theorem sin_pi_mul_succ_div_succ_mul_succ (n j : ℕ) :
-    sin (π * ((j : ℝ) + 1) / (n + 1) * (n + 1)) = 0 := by
-  rw [div_mul_cancel₀ _ (by positivity), mul_comm]
-  simpa using sin_nat_mul_pi (j + 1)
-
 /-- The sine vectors are nonzero: their first entry is `sin (π (j + 1) / (n + 1)) > 0`. -/
 theorem sineVector_ne_zero (n : ℕ) (j : Fin n) : sineVector n j ≠ 0 := by
-  intro h
-  have hθ := pi_mul_succ_div_succ_mem_Ioo j
-  have h0 : sin (π * ((j : ℝ) + 1) / (n + 1)) = 0 := by
-    simpa [sineVector_apply] using congrFun h ⟨0, j.pos⟩
-  exact (sin_pos_of_pos_of_lt_pi hθ.1 hθ.2).ne' h0
+  rw [sineVector_eq_pathSinVec]
+  exact pathSinVec_ne_zero (by omega) j.isLt
 
 /-- The sine vectors are nonzero eigenvectors of every symmetric tridiagonal Toeplitz matrix:
 the eigenvalue of `tridiagonalToeplitz n a b` at `sineVector n j` is
@@ -202,23 +214,11 @@ theorem tridiagonalToeplitz_mulVec_sineVector (n : ℕ) (a b : ℝ) (j : Fin n) 
       tridiagonalToeplitz n a b *ᵥ sineVector n j =
         (a + 2 * b * cos (π * ((j : ℝ) + 1) / (n + 1))) • sineVector n j := by
   refine ⟨sineVector_ne_zero n j, ?_⟩
-  set θ := π * ((j : ℝ) + 1) / (n + 1) with hθ
-  have hv : sineVector n j = fun k : Fin n ↦ sin (θ * ((k + 1 : ℕ) : ℝ)) := by
-    funext k
-    rw [sineVector_apply, hθ]
-    congr 1
-    push_cast
-    ring
-  have hₙ : sin (θ * ((n + 1 : ℕ) : ℝ)) = 0 := by
-    simpa [θ] using sin_pi_mul_succ_div_succ_mul_succ n j
-  rw [hv]
-  funext i
-  have h := tridiagonalToeplitz_mulVec_of_zero_boundary a b (w := fun m : ℕ ↦ sin (θ * m))
-    (by simp) hₙ i
-  rw [h, Pi.smul_apply, smul_eq_mul]
+  rw [tridiagonalToeplitz_eq_smul_one_add_smul_adjMatrix, sineVector_eq_pathSinVec,
+    add_mulVec, smul_mulVec, smul_mulVec, one_mulVec,
+    SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec, smul_smul, ← add_smul]
+  congr 1
   push_cast
-  rw [show θ * (i : ℝ) = θ * ((i : ℝ) + 1) - θ by ring,
-    show θ * ((i : ℝ) + 2) = θ * ((i : ℝ) + 1) + θ by ring, sin_sub, sin_add]
   ring
 
 /-- Sine vectors of different frequencies are orthogonal. -/
@@ -249,7 +249,8 @@ theorem sineVector_dotProduct_self (n : ℕ) (j : Fin n) :
   have hθ' := pi_mul_succ_div_succ_mem_Ioo j
   have hs : sin θ ≠ 0 := (sin_pos_of_pos_of_lt_pi hθ'.1 hθ'.2).ne'
   have hN : sin ((n + 1) * θ) = 0 := by
-    simpa only [mul_comm] using sin_pi_mul_succ_div_succ_mul_succ n j
+    rw [mul_comm, hθ, div_mul_cancel₀ _ (by positivity), mul_comm]
+    simpa using sin_nat_mul_pi (j + 1)
   -- The sum of `cos (2 θ (i + 1))` over `i < n` is `-1`.
   have hsum : ∑ i ∈ range n, cos (2 * θ * i + 2 * θ) = -1 := by
     have h := sin_mul_sum_cos n (2 * θ) (2 * θ)
