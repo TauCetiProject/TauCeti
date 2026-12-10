@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.ODE.OneStep.EulerPolygon
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
 import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
+import TauCeti.Analysis.ODE.Gronwall.Discrete
+import TauCeti.Analysis.ODE.Gronwall.IntegralCurve
 
 /-!
 # The explicit Euler method
@@ -19,6 +21,14 @@ defect is bounded by `M h² / 2` by `TauCeti.norm_sub_sub_smul_le_of_lipschitzOn
 The discrete one-step stability estimate propagates the defect on a variable mesh. The same
 bound applies between nodes by shortening the final step to reach the evaluation time.
 
+The Lipschitz constant of the exact velocity can be read off the field. If the field is
+`L`-Lipschitz in space, Lipschitz in time with linear growth,
+`‖f r x - f s x‖ ≤ Λ (1 + ‖x‖) |r - s|`, and `‖f t 0‖ ≤ B₀`, then Grönwall's inequality bounds the
+solution by `P = exp (L (b - a)) ‖y a‖ + B₀ gronwallBound 0 L 1 (b - a)`, its speed by
+`B₀ + L P`, and the exact velocity is Lipschitz with constant
+`(Λ + L²) P + Λ + L B₀`. This form fits fields that are linear in the state, whose time-Lipschitz
+constant cannot be uniform in the state.
+
 ## Main results
 
 * `TauCeti.explicitEuler_increment` identifies the increment with the initial field value.
@@ -27,6 +37,10 @@ bound applies between nodes by shortening the final step to reach the evaluation
   nodal and piecewise affine errors, including an initial error.
 * `TauCeti.exists_forall_explicitEuler_error_le` gives convergence for continuous exact velocity
   with the field still Lipschitz in state.
+* `LipschitzOnWith.timeDependent_comp` bounds the Lipschitz constant of a field evaluated along a
+  bounded Lipschitz curve.
+* `TauCeti.explicitEuler_error_le_of_norm_sub_le` gives the nodal error bound for a field Lipschitz
+  in time with linear growth.
 
 ## References
 
@@ -38,6 +52,34 @@ public section
 
 open Set
 open scoped NNReal
+
+section TimeDependent
+
+variable {E : Type*} [SeminormedAddCommGroup E]
+
+/-- A field that is `K`-Lipschitz in space and Lipschitz in time with linear growth,
+`‖f r x - f r' x‖ ≤ Λ (1 + ‖x‖) |r - r'|`, evaluated along a curve that is `Ly`-Lipschitz and
+bounded by `P` on `s`, is `(Λ (1 + P) + K Ly)`-Lipschitz on `s`. -/
+theorem LipschitzOnWith.timeDependent_comp {f : ℝ → E → E} {y : ℝ → E} {s : Set ℝ}
+    {Ly K Λ P : ℝ≥0} (hy : LipschitzOnWith Ly y s) (hP : ∀ r ∈ s, ‖y r‖ ≤ P)
+    (hΛ : ∀ r ∈ s, ∀ r' ∈ s, ∀ x, ‖f r x - f r' x‖ ≤ Λ * (1 + ‖x‖) * |r - r'|)
+    (hK : ∀ r ∈ s, LipschitzWith K (f r)) :
+    LipschitzOnWith (Λ * (1 + P) + K * Ly) (fun r ↦ f r (y r)) s := by
+  refine LipschitzOnWith.of_dist_le_mul fun r hr r' hr' ↦ ?_
+  rw [dist_eq_norm, Real.dist_eq]
+  have hy' : ‖y r - y r'‖ ≤ Ly * |r - r'| := by
+    simpa only [dist_eq_norm, Real.norm_eq_abs] using hy.dist_le_mul r hr r' hr'
+  have htime : ‖f r (y r) - f r' (y r)‖ ≤ Λ * (1 + P) * |r - r'| :=
+    (hΛ r hr r' hr' (y r)).trans (by gcongr; exact hP r hr)
+  have hspace : ‖f r' (y r) - f r' (y r')‖ ≤ K * (Ly * |r - r'|) :=
+    ((hK r' hr').norm_sub_le _ _).trans (by gcongr)
+  calc ‖f r (y r) - f r' (y r')‖
+      ≤ ‖f r (y r) - f r' (y r)‖ + ‖f r' (y r) - f r' (y r')‖ :=
+        norm_sub_le_norm_sub_add_norm_sub ..
+    _ ≤ Λ * (1 + P) * |r - r'| + K * (Ly * |r - r'|) := add_le_add htime hspace
+    _ = ↑(Λ * (1 + P) + K * Ly) * |r - r'| := by push_cast; ring
+
+end TimeDependent
 
 namespace TauCeti
 
@@ -167,5 +209,53 @@ theorem exists_forall_explicitEuler_error_le (hy : IsIntegralCurveOn y f (Icc a 
     · simpa only [explicitEuler_increment, Function.comp_def] using
         hvel.comp continuousOn_fst mapsTo_fst_prod
     · simp
+
+/-- **Explicit Euler error from the regularity of the field.** Let `f` be `L`-Lipschitz in space
+on `[a, b]`, Lipschitz in time with linear growth, `‖f r x - f s x‖ ≤ Λ (1 + ‖x‖) |r - s|`, and
+let `‖f t 0‖ ≤ B₀` there. Along a solution `y`, the bound
+`P = exp (L (b - a)) ‖y a‖ + B₀ gronwallBound 0 L 1 (b - a)` makes the exact velocity Lipschitz
+with constant `M = (Λ + L²) P + Λ + L B₀`, and the nodal error of the explicit Euler method is at
+most `gronwallBound ‖y a - y₀‖ L (M hmax / 2) (t_n - a)`. -/
+theorem explicitEuler_error_le_of_norm_sub_le (hy : IsIntegralCurveOn y f (Icc a b))
+    (hL : ∀ t ∈ Icc a b, LipschitzWith L (f t)) {Λ : ℝ≥0}
+    (hΛ : ∀ r ∈ Icc a b, ∀ s ∈ Icc a b, ∀ x, ‖f r x - f s x‖ ≤ Λ * (1 + ‖x‖) * |r - s|)
+    {B₀ : ℝ} (hB : ∀ t ∈ Icc a b, ‖f t 0‖ ≤ B₀) (y₀ : E)
+    {h : ℕ → ℝ} {hmax : ℝ} {N n : ℕ} (hh : ∀ k < N, 0 ≤ h k ∧ h k ≤ hmax)
+    (hb : meshNode a h N ≤ b) (hn : n ≤ N) :
+    ‖y (meshNode a h n) - oneStepSeq (explicitEuler.increment f) a h y₀ n‖ ≤
+      gronwallBound ‖y a - y₀‖ L
+        (((Λ + L ^ 2) * (Real.exp (L * (b - a)) * ‖y a‖ + B₀ * gronwallBound 0 L 1 (b - a)) +
+          Λ + L * B₀) * hmax / 2) (meshNode a h n - a) := by
+  have ha : a ∈ Icc a b := by
+    simpa using meshNode_mem_Icc (fun k hk ↦ (hh k hk).1) hb (Nat.zero_le N)
+  have hB₀ : 0 ≤ B₀ := (norm_nonneg _).trans (hB a ha)
+  set P := Real.exp (L * (b - a)) * ‖y a‖ + B₀ * gronwallBound 0 L 1 (b - a) with hP_def
+  -- The solution stays below `P`, and its speed below `B₀ + L P`.
+  have hP (t : ℝ) (ht : t ∈ Icc a b) : ‖y t‖ ≤ P := by
+    have hδ := gronwallBound_add_δ 0 ‖y a‖ L B₀ (b - a)
+    rw [zero_add, gronwallBound_zero_eq_mul] at hδ
+    calc ‖y t‖ ≤ gronwallBound ‖y a‖ L B₀ (t - a) := hy.norm_le_gronwallBound hL hB ht
+      _ ≤ gronwallBound ‖y a‖ L B₀ (b - a) :=
+        gronwallBound_mono (norm_nonneg _) hB₀ L.coe_nonneg (sub_le_sub_right ht.2 a)
+      _ = P := by rw [hδ, hP_def]; ring
+  have hP₀ : 0 ≤ P := (norm_nonneg _).trans (hP a ha)
+  have hspeed (t : ℝ) (ht : t ∈ Icc a b) : ‖f t (y t)‖ ≤ B₀ + L * P := by
+    have hv := (hL t ht).norm_sub_le (y t) 0
+    rw [sub_zero] at hv
+    have hLP : (L : ℝ) * ‖y t‖ ≤ L * P := mul_le_mul_of_nonneg_left (hP t ht) L.coe_nonneg
+    linarith [norm_le_norm_add_norm_sub' (f t (y t)) (f t 0), hB t ht]
+  -- Hence the solution is Lipschitz, and so is the exact velocity.
+  have hyLip : LipschitzOnWith (B₀ + L * P).toNNReal y (Icc a b) :=
+    (convex_Icc a b).lipschitzOnWith_of_nnNorm_hasDerivWithin_le (f' := fun t ↦ f t (y t)) hy
+      fun t ht ↦ by
+        rw [← NNReal.coe_le_coe, coe_nnNorm, Real.coe_toNNReal _ (by positivity)]
+        exact hspeed t ht
+  have hvel := hyLip.timeDependent_comp (P := P.toNNReal) (by simpa [hP₀] using hP) hΛ hL
+  have hM : ((Λ * (1 + P.toNNReal) + L * (B₀ + L * P).toNNReal : ℝ≥0) : ℝ) =
+      (Λ + L ^ 2) * P + Λ + L * B₀ := by
+    push_cast [Real.coe_toNNReal _ hP₀, Real.coe_toNNReal _ (by positivity : 0 ≤ B₀ + L * P)]
+    ring
+  have herr := explicitEuler_error_le hy hvel hL y₀ hh hb hn
+  rwa [hM] at herr
 
 end TauCeti

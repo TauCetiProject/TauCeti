@@ -35,6 +35,7 @@ propagated initial error plus a sum of propagated local errors.
 
 * `TauCeti.gronwallBound_add_δ`: `gronwallBound` is affine in `δ`, with slope `exp (K x)`.
 * `TauCeti.gronwallBound_mono_δ`: `gronwallBound` is monotone in `δ`.
+* `TauCeti.gronwallBound_zero_eq_mul`: with zero initial value, `gronwallBound` is linear in `ε`.
 * `TauCeti.one_add_mul_mul_gronwallBound_add_le`: one explicit Euler step of `G' = K G + ε` stays
   below `gronwallBound`.
 * `TauCeti.le_gronwallBound_add_of_le_one_add_mul_add`: one step of the discrete Grönwall
@@ -67,6 +68,15 @@ theorem gronwallBound_mono_δ (K ε x : ℝ) : Monotone fun δ ↦ gronwallBound
   dsimp only
   rw [← add_sub_cancel δ δ', gronwallBound_add_δ]
   exact le_add_of_nonneg_right <| mul_nonneg (sub_nonneg.2 hδ) (exp_pos _).le
+
+/-- With zero initial value, `gronwallBound` is linear in the forcing rate `ε`: it is `ε` times
+`gronwallBound 0 K 1 x`, which is `(exp (K x) - 1) / K`, or `x` when `K = 0`. -/
+theorem gronwallBound_zero_eq_mul (K ε x : ℝ) :
+    gronwallBound 0 K ε x = ε * gronwallBound 0 K 1 x := by
+  rcases eq_or_ne K 0 with rfl | hK
+  · simp only [gronwallBound_K0, zero_add, one_mul]
+  · simp only [gronwallBound_of_K_ne_0 hK]
+    ring
 
 /-- For `δ, K, ε ≥ 0`, one explicit Euler step of `G' = K G + ε` of any size `h` stays below the
 solution `gronwallBound δ K ε`: `(1 + h K) G(x) + h ε ≤ G(x + h)`, with equality when `K = 0`. -/

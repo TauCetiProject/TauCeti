@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.ODE.Basic
+public import Mathlib.Analysis.ODE.Gronwall
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
 
 /-!
@@ -16,6 +17,10 @@ For two integral curves of the same spatially Lipschitz field, their distance at
 controls their distance at any other time in a closed interval. The estimate follows from
 `TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le` applied to their difference and does
 not require completeness of the state space.
+
+The same estimate applied to one integral curve bounds its norm: if the field is `K`-Lipschitz in
+space and `‖v t 0‖ ≤ B`, the speed is at most `K ‖γ t‖ + B`, so `‖γ t‖` stays below
+`gronwallBound ‖γ a‖ K B (t - a)` (`IsIntegralCurveOn.norm_le_gronwallBound`).
 -/
 
 public section
@@ -51,5 +56,19 @@ theorem IsIntegralCurveOn.dist_le_mul_exp {v : ℝ → E → E} {γ₁ γ₂ : �
     dist (γ₁ t) (γ₂ t) ≤ dist (γ₁ s) (γ₂ s) * Real.exp (K * |t - s|) :=
   h₁.dist_le_mul_exp_of_mem h₂ (S := fun _ ↦ univ) (fun r hr ↦ (hLip r hr).lipschitzOnWith)
     (fun _ _ ↦ mem_univ _) (fun _ _ ↦ mem_univ _) hs ht
+
+/-- An integral curve of a field that is `K`-Lipschitz in space, with `‖v r 0‖ ≤ B` on `[a, b]`,
+grows at most like the solution of `G' = K G + B`, `G a = ‖γ a‖`. -/
+theorem IsIntegralCurveOn.norm_le_gronwallBound {v : ℝ → E → E} {γ : ℝ → E} {a b B : ℝ}
+    {K : ℝ≥0} (hγ : IsIntegralCurveOn γ v (Icc a b))
+    (hLip : ∀ r ∈ Icc a b, LipschitzWith K (v r)) (hB : ∀ r ∈ Icc a b, ‖v r 0‖ ≤ B)
+    {t : ℝ} (ht : t ∈ Icc a b) :
+    ‖γ t‖ ≤ gronwallBound ‖γ a‖ K B (t - a) := by
+  have h := TauCeti.norm_le_gronwallBound_of_norm_derivWithin_le (K := K) (ε := B)
+    (left_mem_Icc.mpr (ht.1.trans ht.2)) hγ le_rfl (fun r hr ↦ by
+      have hv := (hLip r hr).norm_sub_le (γ r) 0
+      rw [sub_zero] at hv
+      linarith [norm_le_norm_add_norm_sub' (v r (γ r)) (v r 0), hB r hr]) t ht
+  rwa [abs_of_nonneg (sub_nonneg.mpr ht.1)] at h
 
 end
