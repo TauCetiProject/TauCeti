@@ -6,8 +6,8 @@ Authors: Jon Crall, Claude Opus 5
 module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 public import TauCeti.LinearAlgebra.LinearPMap.Shift
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 # Maximality of self-adjoint partial operators
@@ -20,6 +20,14 @@ an `RCLike` scalar field has no proper formally self-adjoint extension
 then the deficiency space `ker (A† - c)` vanishes for a nonreal `c` only if `ker (A† - conj c)`
 does (`IsSelfAdjoint.ker_subScalar_adjoint_conj_eq_bot`): an operator with exactly one vanishing
 deficiency space has no self-adjoint extension.
+
+Conversely, one vanishing deficiency subspace pins a densely defined `A ≤ B` with `B` self-adjoint
+down to `B`: if `N_c(A) = ker (A† - c)` is zero for one nonreal `c`, then `A† = B` and the closure
+of `A` is `B` (`IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot`,
+`IsSelfAdjoint.closure_eq_of_le_of_deficiencySubspace_eq_bot`). Indeed, for `y` in the domain of
+`A†`, surjectivity of `c - B` gives `x` in the domain of `B` with `c x - B x = c y - A† y`, and
+`y - x` is then an eigenvector of `A†` for `c`, hence zero. This is the form of von Neumann's
+criterion used to recognize a core of a self-adjoint operator.
 
 Adapted from the Kitware DKPS formalization,
 `ForTauCeti/Analysis/InnerProductSpace/LinearPMap/SelfAdjointMaximal.lean`,
@@ -78,5 +86,39 @@ theorem _root_.IsSelfAdjoint.ker_subScalar_adjoint_conj_eq_bot {A B : H →ₗ.[
   rw [h, Submodule.mem_bot, sub_eq_zero] at hy
   subst hy
   exact hB.isFormalAdjoint.eq_zero_of_apply_eq_smul (by simpa using hc) (hxA.symm.trans hAe)
+
+/-- **One vanishing deficiency subspace determines the adjoint.** Let `B` be a self-adjoint
+extension of a densely defined `A` and `c` a nonreal scalar. If the deficiency subspace
+`N_c(A) = ker (A† - c)` is zero, then `A† = B`. -/
+theorem _root_.IsSelfAdjoint.adjoint_eq_of_le_of_deficiencySubspace_eq_bot {A B : H →ₗ.[𝕜] H}
+    (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) {c : 𝕜}
+    (hc : RCLike.im c ≠ 0) (h : A.deficiencySubspace c = ⊥) : A† = B := by
+  have hBA : B ≤ A† := (isSelfAdjoint_def.mp hB).ge.trans (adjoint_anti hAB hA)
+  refine (eq_of_le_of_domain_eq hBA (le_antisymm hBA.1 fun y hy => ?_)).symm
+  obtain ⟨x, hx⟩ := hB.smul_sub_surjective hc (c • y - A† ⟨y, hy⟩)
+  have hx : c • (x : H) - B x = c • y - A† ⟨y, hy⟩ := hx
+  have hxA : A† ⟨x, hBA.1 x.property⟩ = B x := (hBA.2 rfl).symm
+  have hyx : y - (x : H) ∈ A.deficiencySubspace c := by
+    refine (mem_deficiencySubspace_iff_adjoint hA).mpr ⟨sub_mem hy (hBA.1 x.property), ?_⟩
+    have hsub : A† ⟨y - x, sub_mem hy (hBA.1 x.property)⟩ =
+        A† ⟨y, hy⟩ - A† ⟨x, hBA.1 x.property⟩ :=
+      (congrArg A† (Subtype.ext (by rw [Submodule.coe_sub]))).trans (A†.map_sub _ _)
+    rw [hsub, hxA, smul_sub]
+    rw [← sub_eq_zero] at hx ⊢
+    rw [← hx]
+    abel
+  rw [h, Submodule.mem_bot, sub_eq_zero] at hyx
+  rw [hyx]
+  exact x.property
+
+/-- **One vanishing deficiency subspace determines the closure.** Let `B` be a self-adjoint
+extension of a densely defined `A` and `c` a nonreal scalar. If the deficiency subspace
+`N_c(A) = ker (A† - c)` is zero, then the closure of `A` is `B`. -/
+theorem _root_.IsSelfAdjoint.closure_eq_of_le_of_deficiencySubspace_eq_bot {A B : H →ₗ.[𝕜] H}
+    (hB : IsSelfAdjoint B) (hAB : A ≤ B) (hA : Dense (A.domain : Set H)) {c : 𝕜}
+    (hc : RCLike.im c ≠ 0) (h : A.deficiencySubspace c = ⊥) : A.closure = B := by
+  rw [← adjoint_adjoint_eq_closure (hB.isClosed.isClosable.leIsClosable hAB) hA,
+    hB.adjoint_eq_of_le_of_deficiencySubspace_eq_bot hAB hA hc h]
+  exact isSelfAdjoint_def.mp hB
 
 end LinearPMap
