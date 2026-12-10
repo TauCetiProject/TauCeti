@@ -173,6 +173,12 @@ theorem principalChar_one (κ : WeightSpace p R) :
   rw [principalChar_apply, ← unitsPrincipalLogEquiv_padicUnitsGenerator,
     ContinuousMulEquiv.symm_apply_apply]
 
+/-- The principal part takes the value `κ(γ ^ (p ^ j))` at `p ^ j`, where `γ = exp q`. -/
+theorem principalChar_pow (κ : WeightSpace p R) (j : ℕ) :
+    κ.principalChar ((p : ℤ_[p]) ^ j) = κ (padicUnitsGenerator p ^ p ^ j) := by
+  rw [show (p : ℤ_[p]) ^ j = (p ^ j) • (1 : ℤ_[p]) by simp, AddChar.map_nsmul_eq_pow,
+    principalChar_one, map_pow, Units.val_pow_eq_pow_val]
+
 theorem continuous_principalChar (κ : WeightSpace p R) : Continuous κ.principalChar :=
   Units.continuous_val.comp <| κ.continuous.comp <| continuous_subtypeVal.comp <|
     (unitsPrincipalLogEquiv p).symm.continuous.comp continuous_ofAdd

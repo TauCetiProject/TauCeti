@@ -101,14 +101,6 @@ private theorem coe_unitsPrincipalLogEquiv_symm_pow_mul (j : ℕ) (s : ℤ_[p]) 
   rw [coe_unitsPrincipalLogEquiv_symm_apply, toAdd_ofAdd, pow_add, mul_assoc]
   simp
 
-/-- The principal part of `κ` at depth `j`, `s ↦ κ(exp (q pʲ s))`, takes the value
-`κ(γ ^ (p ^ j)) = (1 + T_κ) ^ (p ^ j)` at `1`. -/
-private theorem principalChar_pow_mul_one {R : Type*} [Ring R] [TopologicalSpace R]
-    (κ : WeightSpace p R) (j : ℕ) :
-    κ.principalChar ((p : ℤ_[p]) ^ j * 1) = κ (padicUnitsGenerator p ^ p ^ j) := by
-  rw [mul_one, apply_padicUnitsGenerator_pow, ← principalChar_one_eq_one_add_coord,
-    ← AddChar.map_nsmul_eq_pow, nsmul_one, Nat.cast_pow]
-
 variable {K : Type*} [NormedRing K] [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K]
   [IsUltrametricDist K] [CompleteSpace K]
   (S : Type*) [Semiring S] [Module S K] [ContinuousConstSMul S K] [SMulCommClass ℤ_[p] S K]
@@ -288,8 +280,8 @@ theorem exists_eval_eq_weight_iff (h : ℕ) (κ : WeightSpace p K) :
   have hψ : Continuous ψ := κ.continuous_principalChar.comp (continuous_const_mul _)
   have hr := AddChar.tendsto_eval_one_sub_pow hψ
   have hψ1 : ψ 1 = κ (padicUnitsGenerator p ^ p ^ h) := by
-    simpa only [ψ, AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mulLeft] using
-      principalChar_pow_mul_one κ h
+    simpa only [ψ, AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mulLeft, mul_one] using
+      principalChar_pow κ h
   -- `ψ` is the character of `ℤ_p` with value `1 + (ψ 1 - 1)` at `1`.
   have hψeq : ψ = PadicInt.addChar_of_value_at_one (ψ 1 - 1) hr :=
     PadicInt.eq_addChar_of_value_at_one hr hψ (add_sub_cancel _ _).symm
