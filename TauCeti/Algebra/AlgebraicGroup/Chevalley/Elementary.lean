@@ -431,4 +431,38 @@ theorem map_extendedElementarySubgroup_le (f : A →+* B) :
     rw [Subgroup.mem_comap, D.map_torusPoints]
     exact D.torusPoints_mem_extendedElementarySubgroup B _
 
+/-- Change of value ring, restricted to the extended elementary subgroups. -/
+noncomputable def extendedElementaryMap (f : A →+* B) :
+    D.extendedElementarySubgroup A →* D.extendedElementarySubgroup B :=
+  (((D.pointsPresentation A).map (D.pointsPresentation B) f).comp
+    (D.extendedElementarySubgroup A).subtype).codRestrict _ fun g ↦
+      D.map_extendedElementarySubgroup_le f (Subgroup.mem_map_of_mem _ g.property)
+
+/-- The restricted ring map agrees with the ambient point map. -/
+@[simp]
+theorem coe_extendedElementaryMap (f : A →+* B) (g : D.extendedElementarySubgroup A) :
+    (D.extendedElementaryMap f g : D.points B) =
+      (D.pointsPresentation A).map (D.pointsPresentation B) f g :=
+  (rfl)
+
+variable (A) in
+/-- The identity homomorphism induces the identity on the extended elementary subgroup. -/
+@[simp]
+theorem extendedElementaryMap_id :
+    D.extendedElementaryMap (RingHom.id A) = MonoidHom.id (D.extendedElementarySubgroup A) := by
+  ext g
+  rw [coe_extendedElementaryMap, GeneralLinear.IntegralPointsPresentation.map_id,
+    MonoidHom.id_apply, MonoidHom.id_apply]
+
+/-- The restricted maps induced by ring homomorphisms compose. -/
+@[simp]
+theorem extendedElementaryMap_comp {C : Type*} [CommRing C] (f : A →+* B) (g : B →+* C) :
+    D.extendedElementaryMap (g.comp f) =
+      (D.extendedElementaryMap g).comp (D.extendedElementaryMap f) := by
+  ext x
+  rw [coe_extendedElementaryMap,
+    GeneralLinear.IntegralPointsPresentation.map_comp _ (D.pointsPresentation B),
+    MonoidHom.comp_apply, MonoidHom.comp_apply, coe_extendedElementaryMap,
+    coe_extendedElementaryMap]
+
 end TauCeti.DynkinType.ChevalleyDatum
