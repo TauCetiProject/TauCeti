@@ -12,11 +12,13 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 /-!
 # Orbit maps of homogeneous varieties
 
-Let a finite-type group scheme act on a finite-type scheme over an algebraically closed field.
+Let a finite-type group scheme act on a locally finite-type scheme over an algebraically
+closed field.
 Transitivity on rational points detects whether the geometric orbit contains every point of
 the underlying topological space. If the action is transitive on rational points and the
 acted-on scheme is reduced, its orbit immersion is an isomorphism and the orbit map to
-the original scheme is faithfully flat and locally of finite presentation.
+the original scheme is faithfully flat and locally of finite presentation. The orbit isomorphism,
+flatness and smoothness results below additionally assume that the acted-on scheme is quasi-compact.
 This supplies the covering map needed to identify a homogeneous variety with the fppf
 quotient by its scheme-theoretic stabilizer.
 
@@ -48,24 +50,30 @@ variable {k : Type u} [Field k] [IsAlgClosed k]
   [LocallyOfFiniteType X.hom] [CompactSpace X.left]
   (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
 
+omit [CompactSpace X.left] in
 /-- A geometric orbit contains every point of the underlying topological space exactly when
 every rational point is a translate of its base point. This compares all scheme points, including
 nonclosed ones, with rational transitivity and does not require reducedness. -/
 theorem orbit_eq_univ_iff :
     orbit G x = Set.univ ↔
       ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X, ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y := by
-  have : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
-  rw [(isConstructible_orbit G x).eq_iff_forall_rationalPoint X.hom
-    Topology.IsConstructible.univ]
+  have : IsLocallyNoetherian G.left := LocallyOfFiniteType.isLocallyNoetherian G.hom
+  have : IsNoetherian G.left := ⟨⟩
+  have : LocallyOfFiniteType ((orbitMap G x).left ≫ X.hom) := by
+    simpa only [Over.w] using (inferInstance : LocallyOfFiniteType G.hom)
+  rw [orbit_def, Set.range_eq_univ,
+    Scheme.Hom.surjective_iff_forall_rationalPoint (orbitMap G x).left X.hom]
   constructor
   · intro h y
-    exact (left_apply_mem_orbit_iff G x y (IsLocalRing.closedPoint k)).mp
-      ((h y.left (Over.w y)).mpr (Set.mem_univ _))
+    obtain ⟨g, hg⟩ := h y.left (Over.w y)
+    let g' : 𝟙_ (Over (Spec (.of k))) ⟶ G :=
+      Over.homMk g (by rw [← Over.w (orbitMap G x), ← Category.assoc, hg, Over.w y])
+    exact ⟨g', Over.OverMorphism.ext ((left_comp_orbitMap_left G x g').symm.trans hg)⟩
   · intro h p hp
-    let y : 𝟙_ (Over (Spec (.of k))) ⟶ X := Over.homMk p hp
-    exact iff_of_true ((left_apply_mem_orbit_iff G x y (IsLocalRing.closedPoint k)).mpr
-      (h y)) (Set.mem_univ _)
+    obtain ⟨g, hg⟩ := h (Over.homMk p hp)
+    exact ⟨g.left, (left_comp_orbitMap_left G x g).trans (congrArg Over.Hom.left hg)⟩
 
+omit [CompactSpace X.left] in
 /-- Rational transitivity makes the orbit map surjective on all scheme points. -/
 theorem surjective_orbitMap_of_transitive
     (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
