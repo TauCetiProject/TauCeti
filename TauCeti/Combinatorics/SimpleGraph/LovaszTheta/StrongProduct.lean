@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.SimpleGraph.StrongProduct
 import Mathlib.Analysis.InnerProductSpace.TensorProduct
 import Mathlib.Analysis.Matrix.Order
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.ThreeForms
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # The Lovász theta function of a strong product
@@ -27,8 +28,6 @@ certifies the bound `ϑ(G) ϑ(H)`. If a vertex type is empty, both sides are `0`
 
 ## Main statements
 
-* `SimpleGraph.lovaszTheta_strongProd_le`, `SimpleGraph.lovaszTheta_mul_le_lovaszTheta_strongProd`:
-  the upper and the lower bound.
 * `SimpleGraph.lovaszTheta_strongProd`: `ϑ(G ⊠ H) = ϑ(G) ϑ(H)`.
 * `SimpleGraph.lovaszTheta_strongPow`: `ϑ(G^⊠k) = ϑ(G)^k` for every `k`, including `k = 0`.
 
@@ -47,10 +46,8 @@ namespace SimpleGraph
 
 variable {V W : Type*} [Fintype V] [Fintype W]
 
-/-- **Upper bound for the strong product**: `ϑ(G ⊠ H) ≤ ϑ(G) ϑ(H)`. The tensor products
-`u i ⊗ₜ v k` of optimal orthonormal representations of `G` and `H`, with the handle `c ⊗ₜ d`,
-form an orthonormal representation of `G ⊠ H` that certifies the bound. -/
-theorem lovaszTheta_strongProd_le (G : SimpleGraph V) (H : SimpleGraph W) :
+/-- The upper bound `ϑ(G ⊠ H) ≤ ϑ(G) ϑ(H)`. -/
+private theorem lovaszTheta_strongProd_le (G : SimpleGraph V) (H : SimpleGraph W) :
     (G ⊠ H).lovaszTheta ≤ G.lovaszTheta * H.lovaszTheta := by
   rcases isEmpty_or_nonempty V with hV | hV
   · simp
@@ -61,7 +58,8 @@ theorem lovaszTheta_strongProd_le (G : SimpleGraph V) (H : SimpleGraph W) :
   refine (G ⊠ H).lovaszTheta_le_of_orthonormalRepresentation
     (u := fun x ↦ u x.1 ⊗ₜ[ℝ] v x.2) (c := c ⊗ₜ[ℝ] d) (fun x ↦ by simp [hu, hv]) ?_
     (by simp [hc, hd]) fun x ↦ le_of_eq ?_
-  · rintro ⟨i, k⟩ ⟨j, l⟩ hne hadj
+  · -- The tensor products of the two representations form a representation of `G ⊠ H`.
+    rintro ⟨i, k⟩ ⟨j, l⟩ hne hadj
     rw [TensorProduct.inner_tmul]
     by_cases hij : i = j ∨ G.Adj i j
     · -- The first coordinates are equal or adjacent, so the second ones are neither.
@@ -72,10 +70,9 @@ theorem lovaszTheta_strongProd_le (G : SimpleGraph V) (H : SimpleGraph W) :
       rw [huG i j hij.1 hij.2, zero_mul]
   · rw [TensorProduct.inner_tmul, mul_pow, mul_mul_mul_comm, hcu, hdv, one_mul]
 
-/-- **Lower bound for the strong product**: `ϑ(G) ϑ(H) ≤ ϑ(G ⊠ H)`. The Kronecker product of
-maximizers `B` of `G` and `B'` of `H` of the semidefinite form is admissible for `G ⊠ H`, and its
-entry sum is `ϑ(G) ϑ(H)`. -/
-theorem lovaszTheta_mul_le_lovaszTheta_strongProd (G : SimpleGraph V) (H : SimpleGraph W) :
+/-- The lower bound `ϑ(G) ϑ(H) ≤ ϑ(G ⊠ H)`. -/
+private theorem lovaszTheta_mul_le_lovaszTheta_strongProd (G : SimpleGraph V)
+    (H : SimpleGraph W) :
     G.lovaszTheta * H.lovaszTheta ≤ (G ⊠ H).lovaszTheta := by
   rcases isEmpty_or_nonempty V with hV | hV
   · simp
@@ -83,10 +80,8 @@ theorem lovaszTheta_mul_le_lovaszTheta_strongProd (G : SimpleGraph V) (H : Simpl
   · simp
   obtain ⟨B, hB, htr, hBG, hsum⟩ := (isGreatest_lovaszTheta G).1
   obtain ⟨B', hB', htr', hBH, hsum'⟩ := (isGreatest_lovaszTheta H).1
-  have hK : ∑ x : V × W, ∑ y : V × W, (B ⊗ₖ B') x y =
-      (∑ i, ∑ j, B i j) * ∑ k, ∑ l, B' k l := by
-    simp only [Fintype.sum_prod_type, kronecker_apply, Finset.sum_mul_sum]
-  rw [← hsum, ← hsum', ← hK]
+  rw [← hsum, ← hsum', ← sum_sum_kronecker]
+  -- The Kronecker product of the two maximizers is admissible for `G ⊠ H`.
   refine sum_le_lovaszTheta (hB.kronecker hB') (by rw [trace_kronecker, htr, htr', mul_one]) ?_
   rintro ⟨i, k⟩ ⟨j, l⟩ hadj
   obtain ⟨hne, hij, hkl⟩ := strongProd_adj.1 hadj
