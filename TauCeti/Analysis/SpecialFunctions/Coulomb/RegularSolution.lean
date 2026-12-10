@@ -675,6 +675,14 @@ private theorem norm_coulombEnergyCoeffC_le (w : ℂ) (ℓ : ℕ) :
           field_simp
           ring
 
+/-- The real Coulomb coefficients satisfy `|α_k| ≤ α₀ (2 + |ε|)^k / k!`, uniformly in `ℓ`. -/
+theorem abs_coulombEnergyCoeff_le (ε : ℝ) (ℓ k : ℕ) :
+    |coulombEnergyCoeff ε ℓ k| ≤ coulombEnergyCoeff ε ℓ 0 * (2 + |ε|) ^ k / k ! := by
+  have h := norm_coulombEnergyCoeffC_le (ε : ℂ) ℓ k
+  rw [← ofReal_coulombEnergyCoeff, Complex.norm_real, Real.norm_eq_abs,
+    Complex.norm_real, Real.norm_eq_abs] at h
+  simpa only [coulombEnergyCoeff_zero] using h
+
 /-- The series `∑ α_k(w) z^k` as a function of the pair `(w, z)`, written as `v : Fin 2 → ℂ`,
 is analytic on `ℂ²`. -/
 private theorem analyticOnNhd_tsum_coulombEnergyCoeffC (ℓ : ℕ) :

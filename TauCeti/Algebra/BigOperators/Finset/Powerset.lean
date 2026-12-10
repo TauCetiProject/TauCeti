@@ -43,6 +43,8 @@ Over a commutative ring without zero divisors in which `2 ≠ 0`, the sign chara
   `S ↦ (-1)^|S ∩ Q|` separate the subsets of a finite set when `2 ≠ 0`.
 * `TauCeti.prod_powerset_eq_mul_prod_singleton_mul_prod_filter_mul`,
   `TauCeti.sum_powerset_eq_add_sum_singleton_add_sum_filter_add`: the four-part splitting.
+* `Finset.prod_powersetCard_one`, `Finset.sum_powersetCard_one`: a product or sum over the
+  one-element subsets of `s` is the product or sum over the singletons of elements of `s`.
 * `Finset.prod_powersetCard_succ_insert`, `Finset.sum_powersetCard_succ_insert`: splitting over
   the `n + 1`-element subsets of `insert a s`.
 * `Finset.sum_powerset_insert_neg_one_pow_smul`: a signed sum over the subsets of `insert a s` as a
@@ -73,6 +75,14 @@ open scoped Function
 namespace Finset
 
 variable {α β : Type*} [CommMonoid β]
+
+/-- A product over the one-element subsets of `s` is the product over the singletons `{i}` of
+the elements `i ∈ s`. -/
+@[to_additive sum_powersetCard_one /-- A sum over the one-element subsets of `s` is the sum over
+the singletons `{i}` of the elements `i ∈ s`. -/]
+theorem prod_powersetCard_one (s : Finset α) (f : Finset α → β) :
+    ∏ t ∈ s.powersetCard 1, f t = ∏ i ∈ s, f {i} := by
+  simp [powersetCard_one]
 
 /-- A product over the `n + 1`-element subsets of `insert a s`, with `a ∉ s`, is the product over
 the `n + 1`-element subsets of `s` times the product over the sets `insert a t` with `t` an

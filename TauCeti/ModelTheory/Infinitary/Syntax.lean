@@ -43,7 +43,8 @@ Infinitary formulas are not modelled by extending Mathlib's finitary `BoundedFor
   `alls` and `exs`, and the existential quantification `exsLast k` of the last `k` slots.
 * `FirstOrder.Language.BoundedFormulaInf.IsAtomic`: equations and relational atoms.
 * `FirstOrder.Language.BoundedFormula.toInf`: the carrier-generic embedding of finitary formulas,
-  with its `ι := ℕ` case `BoundedFormula.toOmega`.
+  with its `ι := ℕ` case `BoundedFormula.toOmega`; it is injective
+  (`FirstOrder.Language.BoundedFormula.toInf_injective`).
 
 ## References
 
@@ -285,6 +286,29 @@ theorem toInf_exs : ∀ {n} (φ : L.BoundedFormula α n),
     φ.exs.toInf = ((φ.toInf : L.BoundedFormulaInf ι α n).exs)
   | 0, _ => (rfl)
   | _ + 1, φ => toInf_exs φ.ex
+
+/-- The embedding of finitary formulas into the infinitary syntax is injective. -/
+theorem toInf_injective :
+    Function.Injective (toInf : L.BoundedFormula α n → L.BoundedFormulaInf ι α n) := by
+  intro φ ψ h
+  induction φ with
+  | falsum => cases ψ <;> simp_all
+  | equal t₁ t₂ => cases ψ <;> simp_all
+  | rel R ts => cases ψ <;> simp_all
+  | imp φ₁ φ₂ ih₁ ih₂ =>
+    cases ψ <;> simp only [toInf_imp, toInf_falsum, toInf_equal, toInf_rel, toInf_all,
+      reduceCtorEq, BoundedFormulaInf.imp.injEq] at h
+    rw [ih₁ h.1, ih₂ h.2]
+  | all φ ih =>
+    cases ψ <;> simp only [toInf_imp, toInf_falsum, toInf_equal, toInf_rel, toInf_all,
+      reduceCtorEq, BoundedFormulaInf.all.injEq] at h
+    rw [ih h]
+
+/-- Two finitary formulas have the same infinitary embedding exactly when they are equal. -/
+@[simp]
+theorem toInf_inj {φ ψ : L.BoundedFormula α n} :
+    (φ.toInf : L.BoundedFormulaInf ι α n) = ψ.toInf ↔ φ = ψ :=
+  toInf_injective.eq_iff
 
 /-- The embedding of finitary bounded formulas into `L_{ω₁ω}`. -/
 abbrev toOmega (φ : L.BoundedFormula α n) : L.BoundedFormulaω α n :=

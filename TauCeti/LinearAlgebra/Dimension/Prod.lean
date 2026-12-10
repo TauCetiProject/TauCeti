@@ -35,6 +35,9 @@ property, for instance any domain: the first projection `M × N → M` is onto w
 (`Module.rank_prod_of_hasRankNullity`). For modules of finite rank this gives the same formula
 for `finrank` (`Module.finrank_prod_of_hasRankNullity`).
 
+The same formula holds for the product `p.prod q` of finite free submodules
+(`Submodule.finrank_prod`).
+
 A surjection `φ : K → A × B` of vector spaces with kernel `S` identifies `K ⧸ S` with `A × B`, so
 `dim (K ⧸ S) = dim A + dim B` when `K ⧸ S` is finite dimensional
 (`LinearMap.finrank_quotient_eq_finrank_add_finrank_of_surjective`).
@@ -132,6 +135,21 @@ end LinearMap
 namespace Submodule
 
 open Module
+
+section Prod
+
+variable {R M M' : Type*} [Semiring R] [StrongRankCondition R] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid M'] [Module R M']
+
+/-- The dimension of the product `p.prod q` of finite free submodules is the sum of their
+dimensions. -/
+@[simp]
+theorem finrank_prod (p : Submodule R M) (q : Submodule R M') [Module.Free R p]
+    [Module.Free R q] [Module.Finite R p] [Module.Finite R q] :
+    finrank R (p.prod q) = finrank R p + finrank R q := by
+  rw [(p.prodEquiv q).finrank_eq, Module.finrank_prod]
+
+end Prod
 
 variable {K P₁ P₂ : Type*} [DivisionRing K] [AddCommGroup P₁] [Module K P₁] [AddCommGroup P₂]
   [Module K P₂]
