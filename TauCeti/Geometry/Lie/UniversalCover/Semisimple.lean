@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.Group
 public import TauCeti.Geometry.Lie.UniversalCover.HomotopyGroup
-public import TauCeti.Topology.Algebra.ContinuousMonoidHom.UniqueProd
+public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The finite cover of a compact Lie group with a compact simply connected covering group
@@ -87,11 +87,10 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
 converse of Weyl's theorem `TauCeti.UniversalCover.compactSpace_of_center_eq_bot`. -/
 theorem subsingleton_centerFactor [CompactSpace (UniversalCover (1 : G))] :
     Subsingleton (centerFactor I G) := by
+  let e := Lie.lieExpCenterProdDerivedContinuousMulEquiv (I := I)
+    (isCompl_center_derivedSeries_one (G := G))
   have : CompactSpace (Multiplicative (centerFactor I G) × derivedFactor I G) :=
-    (Lie.lieExpCenterProdDerivedContinuousMulEquiv (I := I)
-      (isCompl_center_derivedSeries_one (G := G))).symm.surjective.compactSpace
-      (Lie.lieExpCenterProdDerivedContinuousMulEquiv (I := I)
-        (isCompl_center_derivedSeries_one (G := G))).symm.continuous
+    e.symm.toHomeomorph.compactSpace
   have : CompactSpace (centerFactor I G) :=
     (Prod.fst_surjective (β := derivedFactor I G)).compactSpace
       (X := Multiplicative (centerFactor I G) × derivedFactor I G) continuous_fst
@@ -115,16 +114,14 @@ theorem derivedFactorContinuousMulEquiv_apply [Subsingleton (centerFactor I G)]
       ((derivedSeries ℝ (LeftInvariantDerivation I (UniversalCover (1 : G))) 1 :
         LieSubalgebra ℝ (LeftInvariantDerivation I
           (UniversalCover (1 : G)))).integralLeafSubgroupData (I := I)).toHom k := by
-  rw [derivedFactorContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
-    ContinuousMulEquiv.uniqueProd_symm_apply, Lie.lieExpCenterProdDerivedContinuousMulEquiv_apply,
-    Subsingleton.elim default 1, toAdd_one, ZeroMemClass.coe_zero, lieExp_zero, one_mul]
+  simp [derivedFactorContinuousMulEquiv, Lie.lieExpCenterProdDerivedContinuousMulEquiv_apply,
+    Subsingleton.elim (default : Multiplicative (centerFactor I G)) 1]
 
 /-- Under `K ≃ₜ* U`, the covering projection `U → G` is the map `k ↦ π(k)`. -/
 theorem proj_derivedFactorContinuousMulEquiv [Subsingleton (centerFactor I G)]
     (k : derivedFactor I G) :
     (derivedFactorContinuousMulEquiv I G k).proj = derivedFactorMap I G k := by
-  rw [derivedFactorContinuousMulEquiv_apply, derivedFactorMap_apply,
-    centerProdDerivedProjHom_apply, toAdd_one, ZeroMemClass.coe_zero, lieExp_zero, one_mul]
+  simp [derivedFactorMap_apply, centerProdDerivedProjHom_apply]
 
 /-- When `𝔷 = 0` the finite cover `T × K → G` is `(t, k) ↦ π(k)`: the torus `T = 𝔷 ⧸ Λ` is a
 point. -/
