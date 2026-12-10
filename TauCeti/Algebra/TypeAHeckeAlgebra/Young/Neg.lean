@@ -49,12 +49,8 @@ noncomputable def youngPermutationModuleNegEquiv {n : ℕ} (ν : n.Partition) :
   refine (negEquiv R q n).toLinearEquiv.ofSubmodules
     ((youngPermutationModule q ν).restrictScalars R)
     ((youngPermutationModule (-q) ν).restrictScalars R) ?_
-  ext y
-  rw [Submodule.mem_map_equiv]
-  simpa only [AlgEquiv.coe_symm_toLinearEquiv, AlgEquiv.apply_symm_apply,
-    Submodule.restrictScalars_mem, youngPermutationModule_def] using
-    (negEquiv_mem_permutationModule_iff (permCoxeterSystem n) (youngParabolicSet ν)
-      ((negEquiv R q n).symm y)).symm
+  simpa only [youngPermutationModule_def] using
+    map_permutationModule_neg (q := q) (permCoxeterSystem n) (youngParabolicSet ν)
 
 /-- The permutation-module comparison is the ambient algebra sign change. -/
 @[simp]
@@ -221,5 +217,26 @@ theorem youngPolytabloidNegOneEquiv_smul (μ : YoungDiagram)
       (congrArg (signTwist R (Fin μ.card)) h).symm
   rw [youngPolytabloidNegOneEquiv_apply, youngPolytabloidNegEquiv_symm_smul,
     youngPolytabloidSubmoduleEquiv_smul, ha, youngPolytabloidNegOneEquiv_apply]
+
+/-- Each permutation acts on the minus-one specialization by its length sign times
+its classical Specht action. -/
+theorem youngPolytabloidNegOneEquiv_Tw_smul (μ : YoungDiagram)
+    (w : Equiv.Perm (Fin μ.card))
+    (v : youngPolytabloidSubmodule (R := R) (-1 : Rˣ) μ) :
+    (youngPolytabloidNegOneEquiv μ
+        (Tw (-1 : Rˣ) (permCoxeterSystem μ.card) w • v) :
+      (TauCeti.permutationModule (R := R) (shapePartition μ)).V) =
+        (-1 : R) ^ (permCoxeterSystem μ.card).length w •
+          (TauCeti.permutationModule (R := R) (shapePartition μ)).ρ w
+            (youngPolytabloidNegOneEquiv μ v) := by
+  have h : (negEquiv R (1 : Rˣ) μ.card).symm
+      (Tw (-1 : Rˣ) (permCoxeterSystem μ.card) w) =
+        (-1 : R) ^ (permCoxeterSystem μ.card).length w •
+          Tw (1 : Rˣ) (permCoxeterSystem μ.card) w := by
+    apply (negEquiv R (1 : Rˣ) μ.card).injective
+    simp [negEquiv_Tw, smul_smul, ← mul_pow]
+  rw [youngPolytabloidNegOneEquiv_apply, youngPolytabloidNegEquiv_symm_smul, h,
+    smul_assoc, map_smul, Submodule.coe_smul_of_tower,
+    youngPolytabloidSubmoduleEquiv_Tw_smul, youngPolytabloidNegOneEquiv_apply]
 
 end TauCeti.TypeAHeckeAlgebra
