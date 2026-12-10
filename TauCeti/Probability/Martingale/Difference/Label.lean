@@ -173,7 +173,7 @@ theorem exists_eLpNorm_sum_eNorm_condExp_sub_eq [IsProbabilityMeasure μ] (ℱ :
     inferInstance, hint, fun s r => ⟨?_, ?_⟩⟩
   · rw [Filtration.eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq (ℬ := m₀.comap Prod.fst)
       measurable_fst.comap_le (fun j _ => (hℱ' j).trans_le (MeasurableSpace.comap_mono (ℱ.le j)))
-      (Probability.iIndep_comap_fst_comap_eval_prod_infinitePi ν₀) (fun j _ => ha j)
+      (Probability.iIndep_comap_fst_comap_eval_prod_infinitePi fun _ => ν₀) (fun j _ => ha j)
       (fun j _ => hfst.integrable_comp_of_integrable (hai j))
       (fun j _ => comap_measurable _) (fun j _ => hlaw j) (fun _ _ _ => rfl) r]
     congr 1
