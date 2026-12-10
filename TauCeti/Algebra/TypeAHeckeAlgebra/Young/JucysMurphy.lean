@@ -166,7 +166,8 @@ private theorem natT_mul_blockSum_of_mem {l : ℕ} (hbl : b ≤ l) (hlm : l < b 
     natT q n l * blockSum q n b m x = (q : R) • blockSum q n b m x := by
   obtain ⟨i, rfl⟩ : ∃ i, l = b + i := ⟨l - b, by omega⟩
   rw [← sub_eq_zero, blockSum, Finset.mul_sum, Finset.smul_sum, ← Finset.sum_sub_distrib]
-  rw [Finset.sum_eq_add_of_mem i (i + 1) (by simp; omega) (by simp; omega) (by omega)]
+  rw [Finset.sum_eq_add_of_mem i (i + 1) (Finset.mem_range.mpr (by omega))
+    (Finset.mem_range.mpr (by omega)) (by omega)]
   · have hexp : m - i = m - (i + 1) + 1 := by omega
     rw [mul_smul_comm, mul_smul_comm, natT_mul_blockVec_self (by omega) hbm,
       natT_mul_blockVec_succ (by omega), hexp, pow_succ]
@@ -439,8 +440,7 @@ private theorem blockSym_mem_span_Ioi (μ : YoungDiagram) {C D B : List ℕ} {a 
 private theorem mem_youngParabolicSet_readingIndex {μ : YoungDiagram} {r j : ℕ}
     (h : (r, j + 1) ∈ μ) :
     (⟨YoungDiagram.readingIndex μ (r, j), by
-        have := YoungDiagram.readingIndex_lt_card h
-        rw [YoungDiagram.readingIndex_eq_sum_take_rowLens_add] at this ⊢
+        have := YoungDiagram.readingIndex_add_one_lt_card h
         omega⟩ : Fin (μ.card - 1)) ∈ youngParabolicSet (shapePartition μ) := by
   have hr : (r, 0) ∈ μ := μ.up_left_mem le_rfl (Nat.zero_le _) h
   have hj : j + 1 < μ.rowLen r := YoungDiagram.mem_iff_lt_rowLen.mp h
@@ -507,7 +507,8 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_mem (μ : Yo
   | zero =>
     have hcoeff : ((q ^ (2 * (((0 : ℕ) : ℤ) - r)) : Rˣ) : R) = (↑q⁻¹ : R) ^ (2 * r) := by
       have hu : q ^ (2 * (((0 : ℕ) : ℤ) - r)) = (q⁻¹) ^ (2 * r) := by
-        simp [mul_comm, zpow_mul, pow_mul]
+        push_cast
+        group
       exact congrArg (fun u : Rˣ => (u : R)) hu
     rw [hcoeff]
     exact jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_zero μ h _
@@ -516,11 +517,10 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_mem (μ : Yo
     set I := TwoSidedIdeal.span (youngRowSymmetrizer (R := R) q '' Set.Ioi (shapePartition μ))
     set x := youngRowSymmetrizer (R := R) q (shapePartition μ)
     have h' : (r, j) ∈ μ := μ.up_left_mem le_rfl (Nat.le_succ j) h
-    set k := YoungDiagram.readingIndex μ (r, j) with hk
-    have hk₁ : YoungDiagram.readingIndex μ (r, j + 1) = k + 1 := by
-      rw [hk, YoungDiagram.readingIndex_eq_sum_take_rowLens_add,
-        YoungDiagram.readingIndex_eq_sum_take_rowLens_add, add_assoc]
-    have hkn : k + 1 < μ.card := hk₁ ▸ YoungDiagram.readingIndex_lt_card h
+    set k := YoungDiagram.readingIndex μ (r, j)
+    have hk₁ : YoungDiagram.readingIndex μ (r, j + 1) = k + 1 :=
+      YoungDiagram.readingIndex_succ_snd μ r j
+    have hkn : k + 1 < μ.card := YoungDiagram.readingIndex_add_one_lt_card h
     have hT : T q ⟨k, by omega⟩ * x = (q : R) • x :=
       T_mul_youngRowSymmetrizer q _ (mem_youngParabolicSet_readingIndex h)
     have hJ : jucysMurphy q ⟨YoungDiagram.readingIndex μ (r, j + 1),

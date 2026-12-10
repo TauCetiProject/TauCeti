@@ -70,6 +70,11 @@ theorem readingIndex_eq_sum_take_rowLens_add (μ : YoungDiagram) (r j : ℕ) :
   rw [readingIndex_def, sum_range_rowLen_eq_card_filter_fst,
     sum_take_rowLens_eq_card_filter_fst]
 
+/-- Moving one column to the right increases the reading index by one. -/
+theorem readingIndex_succ_snd (μ : YoungDiagram) (r j : ℕ) :
+    readingIndex μ (r, j + 1) = readingIndex μ (r, j) + 1 := by
+  simp only [readingIndex_def, Nat.add_assoc]
+
 /-- In row `0` the reading index is the column index; for a cell of the first row of `μ` this says
 that it is numbered by its column index. -/
 @[simp]
@@ -92,6 +97,13 @@ theorem readingIndex_lt_card {c : ℕ × ℕ} (hc : c ∈ μ) : readingIndex μ 
   have hrow := _root_.YoungDiagram.mem_iff_lt_rowLen.mp hc
   rw [readingIndex]
   omega
+
+/-- If the next cell in the row belongs to the diagram, the reading index plus one is
+still below the number of cells. -/
+theorem readingIndex_add_one_lt_card {r j : ℕ} (h : (r, j + 1) ∈ μ) :
+    readingIndex μ (r, j) + 1 < μ.card := by
+  rw [← readingIndex_succ_snd]
+  exact readingIndex_lt_card h
 
 /-- Reading order runs down the rows: a cell in an earlier row has the smaller reading index. -/
 theorem readingIndex_lt_readingIndex_of_fst_lt {c d : ℕ × ℕ} (hc : c ∈ μ) (h : c.1 < d.1) :
