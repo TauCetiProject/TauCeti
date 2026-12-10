@@ -30,6 +30,8 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 * `TauCeti.isBoundedInProbabilityAlong_of_norm_le`,
   `TauCeti.TendstoInProbability.isBoundedInProbabilityAlong`: families with one bound on their
   norms, and families that converge in probability, are bounded in probability.
+* `TauCeti.IsBoundedInProbabilityAlong.add`, `TauCeti.IsBoundedInProbabilityAlong.const_smul`:
+  for finite measures, sums and constant scalar multiples preserve boundedness in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
@@ -130,6 +132,44 @@ theorem IsBoundedInProbabilityAlong.mono {E F : Type*}
   simp only [measureReal_def]
   apply ENNReal.toReal_mono (measure_ne_top (μ i) _)
   exact measure_mono_ae (hle.mono fun ω hω htail ↦ htail.trans_le hω)
+
+/-- For finite measures, the sum of two families bounded in probability is bounded in
+probability. -/
+theorem IsBoundedInProbabilityAlong.add {E : Type*} [SeminormedAddCommGroup E]
+    [∀ i, IsFiniteMeasure (μ i)] {X Y : ∀ i, Ω i → E}
+    (hX : IsBoundedInProbabilityAlong μ X l) (hY : IsBoundedInProbabilityAlong μ Y l) :
+    IsBoundedInProbabilityAlong μ (fun i ω ↦ X i ω + Y i ω) l := by
+  intro ε hε
+  obtain ⟨C₁, hC₁, hX⟩ := hX (ε / 2) (half_pos hε)
+  obtain ⟨C₂, hC₂, hY⟩ := hY (ε / 2) (half_pos hε)
+  refine ⟨C₁ + C₂, add_pos hC₁ hC₂, ?_⟩
+  filter_upwards [hX, hY] with i hiX hiY
+  have hsub : {ω | C₁ + C₂ < ‖X i ω + Y i ω‖} ⊆
+      {ω | C₁ < ‖X i ω‖} ∪ {ω | C₂ < ‖Y i ω‖} := by
+    intro ω hω
+    simp only [Set.mem_union, Set.mem_ofPred_eq] at hω ⊢
+    by_contra! hcon
+    linarith [norm_add_le (X i ω) (Y i ω)]
+  exact (measureReal_mono hsub).trans ((measureReal_union_le _ _).trans (by linarith))
+
+/-- For finite measures, a constant scalar multiple of a family bounded in probability is
+bounded in probability. -/
+theorem IsBoundedInProbabilityAlong.const_smul {𝕜 E : Type*} [SeminormedAddGroup 𝕜]
+    [SeminormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [∀ i, IsFiniteMeasure (μ i)] {X : ∀ i, Ω i → E}
+    (hX : IsBoundedInProbabilityAlong μ X l) (c : 𝕜) :
+    IsBoundedInProbabilityAlong μ (fun i ω ↦ c • X i ω) l := by
+  intro ε hε
+  obtain ⟨C, hC, hev⟩ := hX ε hε
+  refine ⟨(‖c‖ + 1) * C, mul_pos (by positivity) hC, ?_⟩
+  filter_upwards [hev] with i hi
+  refine (measureReal_mono ?_).trans hi
+  intro ω hω
+  simp only [Set.mem_ofPred_eq] at hω ⊢
+  by_contra! hcon
+  have hle := (norm_smul_le c (X i ω)).trans
+    (mul_le_mul_of_nonneg_left hcon (norm_nonneg c))
+  nlinarith
 
 /-- A family whose norms are eventually almost everywhere bounded by one constant is bounded
 in probability. -/
