@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 public import TauCeti.Probability.Cdf
 public import Mathlib.Probability.Distributions.Poisson.Basic
-import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # The cumulative masses of a Poisson law in closed form
@@ -37,8 +36,6 @@ the event `TauCeti.Probability.measureReal_Iic_gammaMeasure` measures.
   `1 - P(n + 1, r)`;
 * `TauCeti.Probability.sum_range_poissonMeasure_real_singleton` — the same identity written as the
   classical partial sum `∑ k ≤ n, exp (-r) * r ^ k / k !`;
-* `TauCeti.Probability.tsum_poissonMeasure_real_singleton_add_le`: the mass of `Po(r)` above
-  `n` is at most `r ^ (n + 1) / (n + 1)!`;
 * `TauCeti.Probability.cdf_map_cast_poissonMeasure` — the cumulative distribution function of the
   real-valued law `Po(ℝ, r)`, a step function with its jumps at the natural numbers;
 * `TauCeti.Probability.measureReal_lt_of_hasLaw_poissonMeasure` and
@@ -179,31 +176,5 @@ theorem measureReal_le_of_hasLaw_poissonMeasure {Ω : Type*} [MeasurableSpace Ω
     P.real {ω | X ω ≤ n} = 1 - regularizedGamma (n + 1) (r : ℝ) := by
   rw [hX.measureReal_eq (p := fun k : ℕ => k ≤ n) .of_discrete, Iic_def]
   exact poissonMeasure_real_Iic r n
-
-/-- The mass of the Poisson law with rate `r` above `n` is at most `r ^ (n + 1) / (n + 1)!`. -/
-theorem tsum_poissonMeasure_real_singleton_add_le (r : ℝ≥0) (n : ℕ) :
-    ∑' k, Po(r).real {k + (n + 1)} ≤ (r : ℝ) ^ (n + 1) / (n + 1)! := by
-  have hterm (k : ℕ) : Po(r).real {k + (n + 1)} ≤
-      exp (-(r : ℝ)) * ((r : ℝ) ^ (n + 1) / (n + 1)!) * ((r : ℝ) ^ k / k !) := by
-    have hfac : ((k ! * (n + 1)! : ℕ) : ℝ) ≤ (k + (n + 1))! := by
-      exact_mod_cast Nat.le_of_dvd (Nat.factorial_pos _)
-        (Nat.factorial_mul_factorial_dvd_factorial_add k (n + 1))
-    have hrw : exp (-(r : ℝ)) * ((r : ℝ) ^ (n + 1) / (n + 1)!) * ((r : ℝ) ^ k / k !) =
-        exp (-(r : ℝ)) * (r : ℝ) ^ (k + (n + 1)) / ((k ! * (n + 1)! : ℕ) : ℝ) := by
-      push_cast
-      ring
-    rw [poissonMeasure_real_singleton, hrw]
-    exact div_le_div_of_nonneg_left (by positivity) (by positivity) hfac
-  have hs : Summable fun k : ℕ =>
-      exp (-(r : ℝ)) * ((r : ℝ) ^ (n + 1) / (n + 1)!) * ((r : ℝ) ^ k / k !) :=
-    (Real.summable_pow_div_factorial r).mul_left _
-  have hexp := NormedSpace.expSeries_div_hasSum_exp (r : ℝ)
-  rw [← Real.exp_eq_exp_ℝ] at hexp
-  calc ∑' k, Po(r).real {k + (n + 1)}
-      ≤ ∑' k : ℕ, exp (-(r : ℝ)) * ((r : ℝ) ^ (n + 1) / (n + 1)!) * ((r : ℝ) ^ k / k !) :=
-        Summable.tsum_le_tsum hterm (hs.of_nonneg_of_le (fun _ => measureReal_nonneg) hterm) hs
-    _ = (r : ℝ) ^ (n + 1) / (n + 1)! := by
-        rw [tsum_mul_left, hexp.tsum_eq, mul_right_comm, ← exp_add, neg_add_cancel, exp_zero,
-          one_mul]
 
 end TauCeti.Probability

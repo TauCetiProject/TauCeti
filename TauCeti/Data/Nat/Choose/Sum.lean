@@ -11,7 +11,6 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Finset.Nat
-import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
@@ -293,6 +292,22 @@ theorem one_add_mul_sum_range_add_choose_le (n m : ℕ) :
     _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
     _ = (n + 1) * (n + 1 + m).choose m := h2
 
+/-- The reciprocals `1 / (j! (N - j)!)` add up to `2 ^ N / N!`: this is the binomial identity
+`∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
+theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring K] [CharZero K]
+    (N : ℕ) : ∑ j ∈ range (N + 1), 1 / ((j ! : K) * (N - j)!) = 2 ^ N / N ! := by
+  have h2 : (2 : K) ^ N = ∑ j ∈ range (N + 1), (N.choose j : K) := by
+    exact_mod_cast (Nat.sum_range_choose N).symm
+  rw [eq_div_iff (Nat.cast_ne_zero.2 N.factorial_ne_zero), sum_mul, h2]
+  refine sum_congr rfl fun j hj => ?_
+  have hjN : j ≤ N := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  have hx : (j ! : K) * (N - j)! ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.2 j.factorial_ne_zero)
+    (Nat.cast_ne_zero.2 (N - j).factorial_ne_zero)
+  have hN : (N ! : K) = (j ! : K) * (N - j)! * N.choose j := by
+    rw [← Nat.cast_mul, ← Nat.cast_mul, Nat.mul_comm (j ! * (N - j)!), ← mul_assoc,
+      Nat.choose_mul_factorial_mul_factorial hjN]
+  rw [hN, one_div, inv_mul_cancel_left₀ hx]
+
 /-- **The derivative of the binomial theorem** in factorial form: in a semifield of characteristic
 zero, `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`. For `y = 1 - x` the
 summands are the densities at `x` of the beta laws `Beta(i, N - i + 1)` of the order statistics
@@ -311,16 +326,5 @@ theorem sum_Icc_factorial_div_mul_pow_mul_pow {K : Type*} [Semifield K] [CharZer
     Nat.cast_choose K hk', Nat.factorial_succ]
   push_cast
   field_simp
-
-/-- The reciprocals `1 / (j! (N - j)!)` add up to `2 ^ N / N!`: this is the binomial identity
-`∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
-theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [Semifield K] [CharZero K]
-    (N : ℕ) : ∑ j ∈ range (N + 1), 1 / ((j ! : K) * (N - j)!) = 2 ^ N / N ! := by
-  have h (j : ℕ) (hj : j ∈ range (N + 1)) :
-      1 / ((j ! : K) * (N - j)!) = (N.choose j : K) / N ! := by
-    rw [Nat.cast_choose K (Nat.lt_succ_iff.1 (mem_range.1 hj)),
-      div_div_cancel_left₀ (Nat.cast_ne_zero.2 N.factorial_ne_zero : (N ! : K) ≠ 0), one_div]
-  rw [sum_congr rfl h, ← Finset.sum_div, ← Nat.cast_sum, Nat.sum_range_choose, Nat.cast_pow,
-    Nat.cast_ofNat]
 
 end Nat

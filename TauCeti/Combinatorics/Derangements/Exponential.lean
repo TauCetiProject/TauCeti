@@ -9,15 +9,14 @@ public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Combinatorics.Derangements.Finite
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Nat.Cast.Field
-import TauCeti.Analysis.SpecificLimits.Alternating
 
 /-!
 # The proportion of derangements
 
 The proportion `numDerangements n / n!` of derangements among the permutations of `n` points is
-the partial sum `∑ k ≤ n, (-1) ^ k / k!` of the exponential series at `-1`. By the alternating
-series bound it differs from `exp (-1)` by at most `1 / (n + 1)!`. Mathlib's
-`numDerangements_tendsto_inv_e` gives the limit; the proof of
+the partial sum `∑ k ≤ n, (-1) ^ k / k!` of the exponential series at `-1`. By Mathlib's
+alternating series bound `alternating_series_error_bound` it differs from `exp (-1)` by at most
+`1 / (n + 1)!`. Mathlib's `numDerangements_tendsto_inv_e` gives the limit; the proof of
 `numDerangements_div_factorial_eq_sum` is the first step of its proof (by Henry Swanson and
 Patrick Massot).
 
@@ -30,9 +29,9 @@ Patrick Massot).
 
 public section
 
-open Filter Finset NormedSpace
+open Finset NormedSpace
 
-open scoped Nat Topology
+open scoped Nat
 
 namespace TauCeti
 
@@ -53,15 +52,15 @@ theorem numDerangements_div_factorial_eq_sum (n : ℕ) :
 by at most `1 / (n + 1)!`. -/
 theorem abs_numDerangements_div_factorial_sub_exp_le (n : ℕ) :
     |(numDerangements n : ℝ) / (n ! : ℝ) - Real.exp (-1)| ≤ 1 / (n + 1)! := by
-  have hfl : Tendsto (fun m ↦ ∑ i ∈ range m, (-1 : ℝ) ^ i * (1 / (i ! : ℝ))) atTop
-      (𝓝 (Real.exp (-1))) := by
-    simp_rw [mul_one_div]
-    rw [Real.exp_eq_exp_ℝ]
-    exact (expSeries_div_hasSum_exp (-1 : ℝ)).tendsto_sum_nat
   have hfa : Antitone fun i : ℕ ↦ 1 / (i ! : ℝ) := fun i j hij =>
     one_div_le_one_div_of_le (by positivity) (by exact_mod_cast Nat.factorial_le hij)
-  have h := hfa.abs_sum_range_neg_one_pow_mul_sub_le hfl (n + 1)
-  simp_rw [mul_one_div] at h
-  rwa [numDerangements_div_factorial_eq_sum]
+  have hfs : Summable fun i : ℕ ↦ 1 / (i ! : ℝ) := by
+    simpa only [one_pow] using Real.summable_pow_div_factorial 1
+  have hexp : ∑' i : ℕ, (-1 : ℝ) ^ i / i ! = Real.exp (-1) := by
+    rw [Real.exp_eq_exp_ℝ]
+    exact (expSeries_div_hasSum_exp (-1 : ℝ)).tsum_eq
+  have h := alternating_series_error_bound _ hfa hfs (n + 1)
+  simp only [mul_one_div, hexp] at h
+  rwa [numDerangements_div_factorial_eq_sum, abs_sub_comm]
 
 end TauCeti

@@ -13,7 +13,7 @@ import TauCeti.Combinatorics.Derangements.Exponential
 import TauCeti.Combinatorics.Derangements.FixedPoints
 import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
-import TauCeti.Probability.Distributions.Poisson.Tail
+import TauCeti.Probability.Distributions.Poisson.SmallRate
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -28,7 +28,7 @@ distance of two probability measures is at most `2`).
 The mass at `j ≤ n` is `(numDerangements (n - j) / (n - j)!) / j!`, and the proportion of
 derangements differs from `exp (-1)` by at most `1 / (n - j + 1)!`. These differences add up to
 `(2 ^ (n + 1) - 1) / (n + 1)!`, and the Poisson mass above `n` is at most `1 / (n + 1)!`
-(`TauCeti.Probability.tsum_poissonMeasure_real_singleton_add_le`).
+(`TauCeti.Probability.poissonMeasure_real_Ici_le`).
 
 ## Main statements
 
@@ -117,8 +117,18 @@ theorem tvDist_fixedPoints_le :
       abs_of_nonneg measureReal_nonneg]
   have h₃ := Nat.sum_range_one_div_factorial_mul_factorial (K := ℝ) (n + 1)
   rw [sum_range_succ, Nat.sub_self, Nat.factorial_zero, Nat.cast_one, mul_one] at h₃
-  have h₄ := tsum_poissonMeasure_real_singleton_add_le 1 n
-  rw [NNReal.coe_one, one_pow] at h₄
+  have h₄ : ∑' k, Po(1).real {k + (n + 1)} ≤ 1 / (n + 1)! := by
+    refine Real.tsum_le_of_sum_range_le (fun _ => measureReal_nonneg) fun m => ?_
+    calc ∑ k ∈ range m, Po(1).real {k + (n + 1)}
+        = Po(1).real ↑((range m).map (addRightEmbedding (n + 1))) := by
+          rw [← sum_measureReal_singleton, sum_map]
+          simp only [addRightEmbedding_apply]
+      _ ≤ Po(1).real (Set.Ici (n + 1)) := by
+          refine measureReal_mono fun x hx => ?_
+          obtain ⟨k, -, rfl⟩ := mem_map.1 (mem_coe.1 hx)
+          simp
+      _ ≤ 1 / (n + 1)! := by
+          simpa only [NNReal.coe_one, one_pow] using poissonMeasure_real_Ici_le 1 (n + 1)
   linarith
 
 end TauCeti.Probability
