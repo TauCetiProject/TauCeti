@@ -159,7 +159,7 @@ theorem hasFatouProperty_marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) :
 theorem isFullySymmetric_marcinkiewicz (μ : Measure α) (ψ : ℝ → ℝ) :
     (marcinkiewicz μ ψ).IsFullySymmetric := isFullySymmetric_iff.2 fun _ _ h ↦
   iSup₂_mono fun t ht ↦ ENNReal.div_le_div_right
-    (by simpa only [Measure.integratedDecreasingRearrangement_apply] using h t ht) _
+    (h t ht) _
 
 /-- The Marcinkiewicz space `M_ψ(μ)` is complete, by the Fatou property. -/
 instance : CompleteSpace (marcinkiewicz μ ψ).space :=

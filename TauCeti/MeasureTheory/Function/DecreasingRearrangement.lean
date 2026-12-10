@@ -87,7 +87,7 @@ gives the subadditivity `∫₀ᵗ (f + g)* ≤ ∫₀ᵗ f* + ∫₀ᵗ g*`.
   `MeasureTheory.Measure.decreasingRearrangement_indicator_compl_setOf_lt_le`: the two parts of
   `f` cut at the level `f* s`, whose rearrangements vanish from `s` on and are at most
   `min (f* t) (f* s)`;
-  `MeasureTheory.Measure.lintegral_decreasingRearrangement_indicator`: the formula
+  `MeasureTheory.Measure.integratedDecreasingRearrangement_indicator`: the formula
   `∫₀ᵗ (c 1_A)* = c min (t, μ A)`.
 * `MeasureTheory.Measure.volume_restrict_setOf_lt_decreasingRearrangement`: equimeasurability,
   with the consequences `decreasingRearrangement_decreasingRearrangement`,
@@ -667,10 +667,20 @@ theorem memLp_decreasingRearrangement_iff (hf : AEMeasurable f μ) {p : ℝ≥0�
     MemLp (μ.decreasingRearrangement f) p (volume.restrict (Ioi 0)) ↔ MemLp f p μ := by
   rw [memLp_iff, memLp_iff, eLpNorm_decreasingRearrangement μ hf]
 
+/-- The integral of the decreasing rearrangement over the positive interval up to `t`. -/
+noncomputable def integratedDecreasingRearrangement (f : α → ℝ≥0∞) (t : ℝ) : ℝ≥0∞ :=
+  ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s
+
+theorem integratedDecreasingRearrangement_apply (f : α → ℝ≥0∞) (t : ℝ) :
+    μ.integratedDecreasingRearrangement f t =
+      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s := by
+  simp only [integratedDecreasingRearrangement]
+
 /-- The integral of the decreasing rearrangement of `c 1_A` over `(0, t]` is `c min (t, μ A)`. -/
-theorem lintegral_decreasingRearrangement_indicator (A : Set α) (c : ℝ≥0∞) (t : ℝ) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (A.indicator fun _ ↦ c) s =
+theorem integratedDecreasingRearrangement_indicator (A : Set α) (c : ℝ≥0∞) (t : ℝ) :
+    μ.integratedDecreasingRearrangement (A.indicator fun _ ↦ c) t =
       c * min (ENNReal.ofReal t) (μ A) := by
+  rw [μ.integratedDecreasingRearrangement_apply]
   simp_rw [μ.decreasingRearrangement_indicator]
   have hS : MeasurableSet {s : ℝ | ENNReal.ofReal s < μ A} :=
     measurableSet_lt ENNReal.measurable_ofReal measurable_const
@@ -694,15 +704,6 @@ theorem lintegral_decreasingRearrangement_indicator (A : Set α) (c : ℝ≥0∞
     ENNReal.ofReal_toReal hA]
 
 /-! ### The `K`-functional of `(L¹, L∞)` -/
-
-/-- The integral of the decreasing rearrangement over the positive interval up to `t`. -/
-noncomputable def integratedDecreasingRearrangement (f : α → ℝ≥0∞) (t : ℝ) : ℝ≥0∞ :=
-  ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s
-
-theorem integratedDecreasingRearrangement_apply (f : α → ℝ≥0∞) (t : ℝ) :
-    μ.integratedDecreasingRearrangement f t =
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s := by
-  simp only [integratedDecreasingRearrangement]
 
 theorem integratedDecreasingRearrangement_congr_ae {f g : α → ℝ≥0∞}
     (h : f =ᵐ[μ] g) (t : ℝ) :

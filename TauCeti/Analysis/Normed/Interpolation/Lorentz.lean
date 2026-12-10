@@ -27,7 +27,7 @@ class `L^{p, q}(μ; E)` (`TauCeti.MemLorentz`), with equivalent norms:
   `NormedSpace ℝ E`, indicator truncation gives `‖v‖_{θ, q} ≤ 2 θ⁻¹ ‖f‖_{p, q}`
   (`TauCeti.CompatibleCouple.kMethodENorm_lebesgue_one_top_le_two_mul_eLorentzNorm`).
 * **Embedding into `L¹ + L^∞` and characterization:** every `f ∈ L^{p, q}` (`q ≠ 0`) has
-  `∫₀ᵗ ‖f‖* < ∞` (`TauCeti.MemLorentz.lintegral_decreasingRearrangement_Ioc_lt_top`), hence
+  `∫₀ᵗ ‖f‖* < ∞` (`TauCeti.MemLorentz.integratedDecreasingRearrangement_lt_top`), hence
   represents an element of `L¹ + L^∞` (`TauCeti.MemLorentz.exists_l1AddLinfty`), and for `1 ≤ q ≤ ∞`
   `(L¹, L^∞)_{θ, q}` represents precisely `L^{p, q}`
   (`TauCeti.CompatibleCouple.exists_mem_kMethod_lebesgue_one_top_iff_memLorentz`).
@@ -77,14 +77,14 @@ variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α} {θ : ℝ} {p
 
 /-- Quantitative bound `∫₀ᵗ ‖f‖* ≤ ‖f‖_{p, ∞} * (t ^ θ / θ)` for `0 < θ < 1`, `1 / p = 1 - θ`, and
 `t ≥ 0`. -/
-theorem lintegral_decreasingRearrangement_Ioc_le_eLorentzNorm_top {ε : Type*} [TopologicalSpace ε]
+theorem integratedDecreasingRearrangement_le_eLorentzNorm_top {ε : Type*} [TopologicalSpace ε]
     [ENorm ε] {f : α → ε} (hf : AEStronglyMeasurable f μ) (hθ : θ ∈ Ioo 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ)) {t : ℝ} (ht : 0 ≤ t) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s ≤
+    μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t ≤
       eLorentzNorm f p ∞ μ * ENNReal.ofReal (t ^ θ / θ) := by
   obtain rfl | ht0 := ht.eq_or_lt
   · simp
-  rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+  rw [μ.integratedDecreasingRearrangement_apply, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
   calc ∫⁻ s in Ioo 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s
       ≤ ∫⁻ s in Ioo 0 t, eLorentzNorm f p ∞ μ * ENNReal.ofReal (s ^ (θ - 1)) := by
         refine setLIntegral_mono_ae ((measurable_const.mul
@@ -111,11 +111,11 @@ theorem lintegral_decreasingRearrangement_Ioc_le_eLorentzNorm_top {ε : Type*} [
 
 /-- Every function in `L^{p, q}` with `1 < p < ∞` (`1 / p = 1 - θ`, `0 < θ < 1`) and `q ≠ 0` has
 finite rearrangement integral `∫₀ᵗ ‖f‖*` on bounded intervals. -/
-theorem MemLorentz.lintegral_decreasingRearrangement_Ioc_lt_top {ε : Type*} [TopologicalSpace ε]
+theorem MemLorentz.integratedDecreasingRearrangement_lt_top {ε : Type*} [TopologicalSpace ε]
     [ENorm ε] {f : α → ε} (hf : MemLorentz f p q μ) (hθ : θ ∈ Ioo 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ)) (hq : q ≠ 0) {t : ℝ} (ht : 0 ≤ t) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s < ∞ :=
-  (lintegral_decreasingRearrangement_Ioc_le_eLorentzNorm_top hf.aestronglyMeasurable hθ hp
+    μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t < ∞ :=
+  (integratedDecreasingRearrangement_le_eLorentzNorm_top hf.aestronglyMeasurable hθ hp
     ht).trans_lt <| ENNReal.mul_lt_top
       (hf.mono_exponent (exp_ne_zero_of_inv_eq hp) (exp_ne_top_of_inv_eq hθ hp) hq
         le_top).eLorentzNorm_lt_top ENNReal.ofReal_lt_top
@@ -126,8 +126,8 @@ theorem MemLorentz.exists_l1AddLinfty {𝕜 E : Type*} [NormedField 𝕜] [Norme
     [NormedSpace 𝕜 E] {f : α → E} (hf : MemLorentz f p q μ) (hθ : θ ∈ Ioo 0 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ)) (hq : q ≠ 0) :
     ∃ u : L1AddLinfty 𝕜 E μ, ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f :=
-  (L1AddLinfty.exists_toAEEqFun_ae_eq_iff_lintegral_decreasingRearrangement_lt_top one_pos).2
-    ⟨hf.aestronglyMeasurable, hf.lintegral_decreasingRearrangement_Ioc_lt_top hθ hp hq zero_le_one⟩
+  (L1AddLinfty.exists_toAEEqFun_ae_eq_iff_integratedDecreasingRearrangement_lt_top one_pos).2
+    ⟨hf.aestronglyMeasurable, hf.integratedDecreasingRearrangement_lt_top hθ hp hq zero_le_one⟩
 
 end EmbeddingIntoSum
 
@@ -161,7 +161,7 @@ theorem kMethodENorm_l1Linfty_top_eq_iSup [NormedSpace ℝ E] (θ : ℝ)
     {u : L1AddLinfty 𝕜 E μ} {f : α → E}
     (hu : ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f) :
     (l1Linfty 𝕜 E μ).kMethodENorm θ ∞ u = ⨆ t > 0, ENNReal.ofReal (t ^ (-θ)) *
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+      μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
   rw [kMethodENorm_def, eLpNorm_exponent_top (aestronglyMeasurable_rpow_neg_mul_kFunctional θ u),
     eLpNormEssSup_eq_essSup_eNorm]
   have hcont : ContinuousOn (fun t : ℝ ↦
@@ -179,7 +179,7 @@ theorem kMethodENorm_lebesgue_one_top_top_eq_iSup [NormedSpace ℝ E] (θ : ℝ)
     {v : (lebesgue 𝕜 E μ 1 ∞).SumSpace} {f : α → E}
     (hv : ⇑(L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed v)) =ᵐ[μ] f) :
     (lebesgue 𝕜 E μ 1 ∞).kMethodENorm θ ∞ v = ⨆ t > 0, ENNReal.ofReal (t ^ (-θ)) *
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+      μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
   rw [← kMethodENorm_l1Linfty_sumSpaceEmbed]
   exact kMethodENorm_l1Linfty_top_eq_iSup θ hv
 
@@ -203,9 +203,8 @@ theorem eLorentzNorm_le_kMethodENorm_l1Linfty (hθ : θ ∈ Ioo 0 1)
           ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _), mul_assoc]
     _ ≤ ENNReal.ofReal (t ^ (-θ)) * ENNReal.ofReal ((l1Linfty 𝕜 E μ).kFunctional t u) :=
         mul_le_mul_right
-          ((μ.mul_decreasingRearrangement_le_integratedDecreasingRearrangement _ t).trans (by
-            rw [μ.integratedDecreasingRearrangement_apply]
-            exact lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu ht.le)) _
+          ((μ.mul_decreasingRearrangement_le_integratedDecreasingRearrangement _ t).trans
+            (integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu ht.le)) _
     _ = ‖t ^ (-θ) * (l1Linfty 𝕜 E μ).kFunctional t u‖ₑ := by
         rw [← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _),
           Real.eNorm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le))]
@@ -225,7 +224,7 @@ theorem kMethodENorm_l1Linfty_le_two_mul_eLorentzNorm (hθ : θ ∈ Ioo 0 1)
     (hu : ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f) :
     (l1Linfty 𝕜 E μ).kMethodENorm θ q u ≤ 2 * ENNReal.ofReal θ⁻¹ * eLorentzNorm f p q μ := by
   set g : ℝ → ℝ≥0∞ := fun t ↦
-    ENNReal.ofReal (t ^ (-θ)) * ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s
+    ENNReal.ofReal (t ^ (-θ)) * μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t
   rw [kMethodENorm_def, eLorentzNorm_eq_eLpNorm ((AEEqFun.aestronglyMeasurable _).congr hu)
     (exp_ne_zero_of_inv_eq hp), toReal_inv_eq_one_sub hθ hp]
   calc eLpNorm (fun t ↦ t ^ (-θ) * (l1Linfty 𝕜 E μ).kFunctional t u) q multHaar
@@ -238,7 +237,9 @@ theorem kMethodENorm_l1Linfty_le_two_mul_eLorentzNorm (hθ : θ ∈ Ioo 0 1)
             exact (mul_le_mul_right (ofReal_kFunctional_l1Linfty_le_two_mul hu ht.le) _).trans_eq
               (mul_left_comm _ _ _))
     _ = 2 * eLpNorm g q multHaar := eLpNorm_const_mul_ennreal_of_pos (zero_lt_one.trans_le hq)
-    _ ≤ _ := (mul_le_mul_right (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hθ.1 hq
+    _ ≤ _ := by
+      simp only [g, μ.integratedDecreasingRearrangement_apply]
+      exact (mul_le_mul_right (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hθ.1 hq
         (μ.measurable_decreasingRearrangement _).aemeasurable) 2).trans_eq (mul_assoc _ _ _).symm
 
 /-- **General upper bound (`‖v‖_{θ, q} ≤ 2 θ⁻¹ ‖f‖_{p, q}`)** for the Lebesgue couple `(L¹, L^∞)`,
@@ -266,7 +267,7 @@ theorem kMethodENorm_l1Linfty_le_eLorentzNorm [NormedSpace ℝ E] (hθ : θ ∈ 
       (μ.measurable_decreasingRearrangement _).aemeasurable)
   rw [Real.eNorm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le)),
     eNorm_eq_self, ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _),
-    ofReal_kFunctional_l1Linfty hu ht.le]
+    ofReal_kFunctional_l1Linfty hu ht.le, μ.integratedDecreasingRearrangement_apply]
 
 /-- **Sharp Hardy upper bound (`‖v‖_{θ, q} ≤ θ⁻¹ ‖f‖_{p, q}`)** for the Lebesgue couple `(L¹, L^∞)`
 when `E` is also a real normed space. -/
@@ -554,9 +555,9 @@ theorem kMethodENorm_lebesgue_one_top_rpow_sub_one (hθ : θ ∈ Ioo 0 1)
     simp [eLpNorm_const _ ENNReal.top_ne_zero hμ]
   rw [kMethodENorm_def, ← hconst]
   refine eLpNorm_mono_eNorm_ae aestronglyMeasurable_const (ae_pos_multHaar.mono fun t ht ↦ ?_)
-  have hint : ∫⁻ s in Ioc 0 t, ν.decreasingRearrangement (fun x : ℝ ↦ ‖x ^ (θ - 1)‖ₑ) s =
+  have hint : ν.integratedDecreasingRearrangement (fun x : ℝ ↦ ‖x ^ (θ - 1)‖ₑ) t =
       ENNReal.ofReal (t ^ θ / θ) := by
-    rw [← Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+    rw [Measure.integratedDecreasingRearrangement_apply, ← Measure.restrict_congr_set Ioo_ae_eq_Ioc,
       setLIntegral_congr_fun measurableSet_Ioo fun s hs ↦ by
         rw [Measure.decreasingRearrangement_congr_ae _ hae,
           Measure.decreasingRearrangement_eq_of_antitoneOn hanti hcont hs.1],
@@ -568,7 +569,7 @@ theorem kMethodENorm_lebesgue_one_top_rpow_sub_one (hθ : θ ∈ Ioo 0 1)
         congr 1; have := (Real.rpow_pos_of_pos ht θ).ne'; field_simp
     _ ≤ ENNReal.ofReal (t ^ (-θ)) * ENNReal.ofReal ((lebesgue ℝ ℝ ν 1 ∞).kFunctional t v) :=
         hint ▸ mul_le_mul_right
-          (lintegral_decreasingRearrangement_le_ofReal_kFunctional_lebesgue_one_top hv ht.le) _
+          (integratedDecreasingRearrangement_le_ofReal_kFunctional_lebesgue_one_top hv ht.le) _
     _ = ‖t ^ (-θ) * (lebesgue ℝ ℝ ν 1 ∞).kFunctional t v‖ₑ := by
         rw [← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _),
           Real.eNorm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le))]

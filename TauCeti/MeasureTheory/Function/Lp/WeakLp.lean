@@ -104,7 +104,7 @@ theorem exists_ae_eq_iff_memLorentz (hp : 1 < p) {f : α → E} :
 /-- The interpolation norm is the Marcinkiewicz norm for the power gauge `t ^ (1 - 1/p)`. -/
 theorem eNorm_eq_iSup_lintegral (u : WeakLp E p μ) :
     ‖u‖ₑ = ⨆ t > 0, ENNReal.ofReal (t ^ (p⁻¹ - 1)) *
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖(toAEEqFun u) ·‖ₑ) s := by
+      μ.integratedDecreasingRearrangement (‖(toAEEqFun u) ·‖ₑ) t := by
   rw [KMethodSpace.eNorm_eq_kMethodENorm, toAEEqFun_apply u]
   simpa only [neg_sub] using kMethodENorm_lebesgue_one_top_top_eq_iSup (1 - p⁻¹)
     (v := KMethodSpace.toSumₗ u) Filter.EventuallyEq.rfl

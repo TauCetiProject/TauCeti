@@ -27,7 +27,7 @@ for arbitrary splittings `f = f₀ + f₁` measured by `Lᵖ` seminorms, transpo
 decompositions of `u` in the sum space of the couple. The integral `∫₀ᵗ ‖f‖*` is finite for every
 `f` in `L¹ + L^∞`; conversely, for `t > 0`, an almost everywhere strongly measurable function with
 `∫₀ᵗ ‖f‖* < ∞` represents an element of `L¹ + L^∞`
-(`TauCeti.L1AddLinfty.exists_toAEEqFun_ae_eq_iff_lintegral_decreasingRearrangement_lt_top`).
+(`TauCeti.L1AddLinfty.exists_toAEEqFun_ae_eq_iff_integratedDecreasingRearrangement_lt_top`).
 
 The ambient space of `l1Linfty` carries the indiscrete topology, so the normed real interpolation
 spaces `(L¹, L^∞)_{θ,q}` are those of the Lebesgue couple `TauCeti.CompatibleCouple.lebesgue` at
@@ -50,7 +50,7 @@ real numbers, so for the exact formula `E` is assumed to be a real normed space 
 normed space over the scalar field `𝕜` of the couple. Without `NormedSpace ℝ E`, truncating `f` by
 the indicator of `{‖f‖ > ‖f‖* t}` still gives the two-sided comparison
 `∫₀ᵗ ‖f‖* ≤ K(t, u) ≤ 2 ∫₀ᵗ ‖f‖*`
-(`TauCeti.CompatibleCouple.lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty`,
+(`TauCeti.CompatibleCouple.integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty`,
 `TauCeti.CompatibleCouple.ofReal_kFunctional_l1Linfty_le_two_mul`).
 
 ## References
@@ -95,18 +95,17 @@ private theorem ofReal_kFunctional_l1Linfty_le_eLpNorm_add_mul {u : L1AddLinfty 
 
 /-- Every decomposition `u = g + h` bounds `∫₀ᵗ ‖f‖*` by `‖g‖₁ + t ‖h‖_∞`, so `∫₀ᵗ ‖f‖*` is at most
 `K(t, u)`. No real normed space structure on `E` is needed. -/
-theorem lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty
+theorem integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty
     {u : L1AddLinfty 𝕜 E μ} {f : α → E} (hu : ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f) (ht : 0 ≤ t) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s ≤
+    μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t ≤
       ENNReal.ofReal ((l1Linfty 𝕜 E μ).kFunctional t u) := by
   have hf : AEStronglyMeasurable f μ := (AEEqFun.aestronglyMeasurable _).congr hu
   refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
   obtain ⟨g, h, hgh, hlt⟩ := (kFunctional_lt_iff ht).1
     (lt_add_of_pos_right ((l1Linfty 𝕜 E μ).kFunctional t u) (NNReal.coe_pos.2 hε))
   have hgh' : ⇑g + ⇑h =ᵐ[μ] f := (L1AddLinfty.fstToSum_add_sndToSum_eq_iff.1 hgh).trans hu
-  calc ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s
+  calc μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t
       ≤ ∫⁻ y, ‖g y‖ₑ ∂μ + ENNReal.ofReal t * essSup (‖h ·‖ₑ) μ := by
-        rw [← μ.integratedDecreasingRearrangement_apply]
         exact μ.integratedDecreasingRearrangement_le_lintegral_add_mul_essSup hf.eNorm t
           (hgh'.mono fun y hy => by
             simp only [Pi.add_apply] at hy ⊢
@@ -125,32 +124,31 @@ theorem lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty
 
 /-- Lower bound `∫₀ᵗ ‖f‖* ≤ K(t, v)` for the Lebesgue couple `(L¹, L^∞)`, without requiring a real
 normed space structure on `E`. -/
-theorem lintegral_decreasingRearrangement_le_ofReal_kFunctional_lebesgue_one_top
+theorem integratedDecreasingRearrangement_le_ofReal_kFunctional_lebesgue_one_top
     {v : (lebesgue 𝕜 E μ 1 ∞).SumSpace} {f : α → E}
     (hv : ⇑(L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed v)) =ᵐ[μ] f)
     (ht : 0 ≤ t) :
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s ≤
+    μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t ≤
       ENNReal.ofReal ((lebesgue 𝕜 E μ 1 ∞).kFunctional t v) := by
   rw [← kFunctional_l1Linfty_sumSpaceEmbed ht]
-  exact lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty hv ht
+  exact integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty hv ht
 
 /-- Indicator truncation at height `‖f‖* t` bounds `K(t, u)` by `2 ∫₀ᵗ ‖f‖*` for `t > 0`, without
 requiring a real normed space structure on `E`. -/
 private theorem ofReal_kFunctional_l1Linfty_le_two_mul_of_pos {u : L1AddLinfty 𝕜 E μ} {f : α → E}
     (hu : ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f) (ht : 0 < t) :
     ENNReal.ofReal ((l1Linfty 𝕜 E μ).kFunctional t u) ≤
-      2 * ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+      2 * μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
   -- Split `f = 1_S f + 1_{Sᶜ} f` at the rearrangement height `c = ‖f‖* t`.
   have hf : AEStronglyMeasurable f μ := (AEEqFun.aestronglyMeasurable _).congr hu
   have hsub := μ.integratedDecreasingRearrangement_eq_lintegral_sub hf.eNorm t
-  rw [Measure.integratedDecreasingRearrangement_apply] at hsub
   set c := μ.decreasingRearrangement (‖f ·‖ₑ) t
   set S := {y | c < ‖f y‖ₑ}
   have hS : NullMeasurableSet S μ := nullMeasurableSet_lt aemeasurable_const hf.eNorm
   have hμS : μ S ≤ ENNReal.ofReal t := μ.measure_setOf_decreasingRearrangement_lt_le _ t
   -- Bound the `L¹` tail above `c` and the `L^∞` truncation below `c`.
   have hest₀ :
-      eLpNorm (S.indicator f) 1 μ ≤ ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+      eLpNorm (S.indicator f) 1 μ ≤ μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
     rw [eLpNorm_one_eq_lintegral_eNorm (hf.indicator₀ hS), hsub]
     calc ∫⁻ y, ‖S.indicator f y‖ₑ ∂μ
         ≤ ∫⁻ y, (‖f y‖ₑ - c) + S.indicator (fun _ => c) y ∂μ := lintegral_mono fun y => by
@@ -173,23 +171,24 @@ private theorem ofReal_kFunctional_l1Linfty_le_two_mul_of_pos {u : L1AddLinfty �
       ≤ eLpNorm (S.indicator f) 1 μ + ENNReal.ofReal t * eLpNorm (Sᶜ.indicator f) ∞ μ :=
         ofReal_kFunctional_l1Linfty_le_eLpNorm_add_mul hu
           (Eventually.of_forall (Set.indicator_self_add_compl_apply S f)) ht
-    _ ≤ (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s) +
-          (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s) := by
+    _ ≤ (μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t) +
+          (μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t) := by
         gcongr
         exact (mul_le_mul_right hest₁ _).trans (hsub ▸ le_add_self)
-    _ = 2 * ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := (two_mul _).symm
+    _ = 2 * μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := (two_mul _).symm
 
 /-- Indicator truncation bounds `K(t, u)` by `2 ∫₀ᵗ ‖f‖*` for `t ≥ 0`, over any normed field `𝕜`
 without requiring `NormedSpace ℝ E`. -/
 theorem ofReal_kFunctional_l1Linfty_le_two_mul {u : L1AddLinfty 𝕜 E μ} {f : α → E}
     (hu : ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f) (ht : 0 ≤ t) :
     ENNReal.ofReal ((l1Linfty 𝕜 E μ).kFunctional t u) ≤
-      2 * ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+      2 * μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
   obtain rfl | ht := ht.eq_or_lt
-  · rw [Ioc_self, Measure.restrict_empty, lintegral_zero_measure, mul_zero]
-    have hfin : ∫⁻ s, μ.decreasingRearrangement (‖f ·‖ₑ) s ∂volume.restrict (Ioc 0 1) ≠ ∞ :=
-      ((lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu zero_le_one).trans_lt
-        ENNReal.ofReal_lt_top).ne
+  · rw [μ.integratedDecreasingRearrangement_of_nonpos _ le_rfl, mul_zero]
+    have hfin : ∫⁻ s, μ.decreasingRearrangement (‖f ·‖ₑ) s ∂volume.restrict (Ioc 0 1) ≠ ∞ := by
+      rw [← μ.integratedDecreasingRearrangement_apply]
+      exact ((integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu
+        zero_le_one).trans_lt ENNReal.ofReal_lt_top).ne
     have hvol : Tendsto (volume.restrict (Ioc (0 : ℝ) 1) ∘ Ioc 0) (𝓝[>] 0) (𝓝 0) := by
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => bot_le)
         fun s => Measure.restrict_apply_le _ _
@@ -200,7 +199,8 @@ theorem ofReal_kFunctional_l1Linfty_le_two_mul {u : L1AddLinfty 𝕜 E μ} {f : 
       simpa using ENNReal.Tendsto.const_mul (tendsto_setLIntegral_zero hfin hvol) (Or.inr (by simp))
     refine ge_of_tendsto hlim ?_
     filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with s ⟨hs, hs₁⟩
-    rw [Measure.restrict_restrict measurableSet_Ioc, Ioc_inter_Ioc, max_self, min_eq_left hs₁]
+    rw [Measure.restrict_restrict measurableSet_Ioc, Ioc_inter_Ioc, max_self, min_eq_left hs₁,
+      ← μ.integratedDecreasingRearrangement_apply]
     exact (ENNReal.ofReal_le_ofReal (kFunctional_mono le_rfl hs.le u)).trans
       (ofReal_kFunctional_l1Linfty_le_two_mul_of_pos hu hs)
   · exact ofReal_kFunctional_l1Linfty_le_two_mul_of_pos hu ht
@@ -212,7 +212,7 @@ theorem ofReal_kFunctional_lebesgue_one_top_le_two_mul {v : (lebesgue 𝕜 E μ 
     (hv : ⇑(L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed v)) =ᵐ[μ] f)
     (ht : 0 ≤ t) :
     ENNReal.ofReal ((lebesgue 𝕜 E μ 1 ∞).kFunctional t v) ≤
-      2 * ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+      2 * μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
   rw [← kFunctional_l1Linfty_sumSpaceEmbed ht]
   exact ofReal_kFunctional_l1Linfty_le_two_mul hv ht
 
@@ -222,13 +222,12 @@ variable [NormedSpace ℝ E]
 private theorem ofReal_kFunctional_l1Linfty_of_pos {u : L1AddLinfty 𝕜 E μ} {f : α → E}
     (hu : ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f) (ht : 0 < t) :
     ENNReal.ofReal ((l1Linfty 𝕜 E μ).kFunctional t u) =
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+      μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
   have hf : AEStronglyMeasurable f μ := (AEEqFun.aestronglyMeasurable _).congr hu
   refine le_antisymm ?_
-    (lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu ht.le)
+    (integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu ht.le)
   -- A splitting `f = f₀ + f₁` gives a decomposition of `u` of at most the same cost.
-  rw [← μ.integratedDecreasingRearrangement_apply,
-    μ.integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm hf]
+  rw [μ.integratedDecreasingRearrangement_enorm_eq_iInf_eLpNorm hf]
   exact le_iInf fun f₀ => le_iInf fun f₁ => le_iInf fun hsum =>
     ofReal_kFunctional_l1Linfty_le_eLpNorm_add_mul hu (hsum ▸ EventuallyEq.rfl) ht
 
@@ -237,12 +236,13 @@ represented by `f`, `K(t, u) = ∫₀ᵗ ‖f‖*`. -/
 theorem ofReal_kFunctional_l1Linfty {u : L1AddLinfty 𝕜 E μ} {f : α → E}
     (hu : ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f) (ht : 0 ≤ t) :
     ENNReal.ofReal ((l1Linfty 𝕜 E μ).kFunctional t u) =
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+      μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
   obtain rfl | ht := ht.eq_or_lt
   · -- `K(0, u) ≤ K(s, u) = ∫₀ˢ ‖f‖*`, which tends to `0` as `s ↓ 0` since `∫₀¹ ‖f‖*` is finite.
-    rw [Ioc_self, Measure.restrict_empty, lintegral_zero_measure]
+    rw [μ.integratedDecreasingRearrangement_of_nonpos _ le_rfl]
     have hfin : ∫⁻ s, μ.decreasingRearrangement (‖f ·‖ₑ) s ∂volume.restrict (Ioc 0 1) ≠ ∞ := by
-      rw [← ofReal_kFunctional_l1Linfty_of_pos hu one_pos]
+      rw [← μ.integratedDecreasingRearrangement_apply,
+        ← ofReal_kFunctional_l1Linfty_of_pos hu one_pos]
       exact ENNReal.ofReal_ne_top
     have hvol : Tendsto (volume.restrict (Ioc (0 : ℝ) 1) ∘ Ioc 0) (𝓝[>] 0) (𝓝 0) := by
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => bot_le)
@@ -252,6 +252,7 @@ theorem ofReal_kFunctional_l1Linfty {u : L1AddLinfty 𝕜 E μ} {f : α → E}
     refine le_antisymm (ge_of_tendsto (tendsto_setLIntegral_zero hfin hvol) ?_) bot_le
     filter_upwards [Ioc_mem_nhdsGT zero_lt_one] with s ⟨hs, hs₁⟩
     rw [Measure.restrict_restrict measurableSet_Ioc, Ioc_inter_Ioc, max_self, min_eq_left hs₁,
+      ← μ.integratedDecreasingRearrangement_apply,
       ← ofReal_kFunctional_l1Linfty_of_pos hu hs]
     exact ENNReal.ofReal_le_ofReal (kFunctional_mono le_rfl hs.le u)
   · exact ofReal_kFunctional_l1Linfty_of_pos hu ht
@@ -261,7 +262,7 @@ theorem ofReal_kFunctional_l1Linfty {u : L1AddLinfty 𝕜 E μ} {f : α → E}
 theorem kFunctional_l1Linfty {u : L1AddLinfty 𝕜 E μ} {f : α → E}
     (hu : ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f) (ht : 0 ≤ t) :
     (l1Linfty 𝕜 E μ).kFunctional t u =
-      (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s).toReal := by
+      (μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t).toReal := by
   rw [← ofReal_kFunctional_l1Linfty hu ht, ENNReal.toReal_ofReal (kFunctional_nonneg ht)]
 
 /-- **The `K`-functional of the Lebesgue couple `(L¹, L^∞)`.** For `t ≥ 0` and an element `v` of
@@ -270,7 +271,7 @@ theorem ofReal_kFunctional_lebesgue_one_top {v : (lebesgue 𝕜 E μ 1 ∞).SumS
     (hv : ⇑(L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed v)) =ᵐ[μ] f)
     (ht : 0 ≤ t) :
     ENNReal.ofReal ((lebesgue 𝕜 E μ 1 ∞).kFunctional t v) =
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+      μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t := by
   rw [← kFunctional_l1Linfty_sumSpaceEmbed ht, ofReal_kFunctional_l1Linfty hv ht]
 
 /-- **The `K`-functional of the Lebesgue couple `(L¹, L^∞)`**, real form: for `t ≥ 0` and an
@@ -279,7 +280,7 @@ theorem kFunctional_lebesgue_one_top {v : (lebesgue 𝕜 E μ 1 ∞).SumSpace} {
     (hv : ⇑(L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed v)) =ᵐ[μ] f)
     (ht : 0 ≤ t) :
     (lebesgue 𝕜 E μ 1 ∞).kFunctional t v =
-      (∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s).toReal := by
+      (μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t).toReal := by
   rw [← kFunctional_l1Linfty_sumSpaceEmbed ht, kFunctional_l1Linfty hv ht]
 
 /-- The `K`-functional of `c 1_A` in `L¹ + L^∞` is `‖c‖ min (t, μ A)`, for `t ≥ 0`. -/
@@ -289,7 +290,7 @@ theorem ofReal_kFunctional_l1Linfty_indicator {u : L1AddLinfty 𝕜 E μ} {A : S
     ENNReal.ofReal ((l1Linfty 𝕜 E μ).kFunctional t u) = ‖c‖ₑ * min (ENNReal.ofReal t) (μ A) := by
   rw [ofReal_kFunctional_l1Linfty hu ht]
   simp_rw [eNorm_indicator_eq_indicator_eNorm]
-  exact μ.lintegral_decreasingRearrangement_indicator A ‖c‖ₑ t
+  exact μ.integratedDecreasingRearrangement_indicator A ‖c‖ₑ t
 
 end TauCeti.CompatibleCouple
 
@@ -300,17 +301,16 @@ variable {𝕜 E : Type*} {α : Type*} {mα : MeasurableSpace α} {μ : Measure 
 
 /-- For `t > 0`, a function represents an element of `L¹ + L^∞` exactly when it is almost
 everywhere strongly measurable and `∫₀ᵗ ‖f‖*` is finite. -/
-theorem exists_toAEEqFun_ae_eq_iff_lintegral_decreasingRearrangement_lt_top {f : α → E}
+theorem exists_toAEEqFun_ae_eq_iff_integratedDecreasingRearrangement_lt_top {f : α → E}
     (ht : 0 < t) :
     (∃ u : L1AddLinfty 𝕜 E μ, ⇑(toAEEqFun 𝕜 u) =ᵐ[μ] f) ↔
-      AEStronglyMeasurable f μ ∧ ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s < ∞ := by
+      AEStronglyMeasurable f μ ∧ μ.integratedDecreasingRearrangement (‖f ·‖ₑ) t < ∞ := by
   refine ⟨fun ⟨u, hu⟩ => ⟨(AEEqFun.aestronglyMeasurable _).congr hu,
-    (CompatibleCouple.lintegral_decreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu
+    (CompatibleCouple.integratedDecreasingRearrangement_le_ofReal_kFunctional_l1Linfty hu
       ht.le).trans_lt ENNReal.ofReal_lt_top⟩, fun ⟨hf, hfin⟩ => exists_toAEEqFun_ae_eq_iff.2 ?_⟩
   -- Truncate `f` at the level `c = ‖f‖* t`: the part above `c` is integrable, since
   -- `{‖f‖ > c}` has measure at most `t`, and the part below is bounded by `c`.
-  rw [← μ.integratedDecreasingRearrangement_apply,
-    μ.integratedDecreasingRearrangement_eq_lintegral_sub hf.eNorm t] at hfin
+  rw [μ.integratedDecreasingRearrangement_eq_lintegral_sub hf.eNorm t] at hfin
   set c := μ.decreasingRearrangement (‖f ·‖ₑ) t
   obtain ⟨hfin₀, hfin₁⟩ := ENNReal.add_lt_top.1 hfin
   have hc : c ≠ ∞ := fun hc => by
