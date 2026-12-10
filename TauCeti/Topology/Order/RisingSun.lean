@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Order.Compact
-
-import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
 # Riesz's rising sun lemma
@@ -26,11 +23,11 @@ weaker assumption `G x ≤ G y` on the shadowing point.
 
 ## Main results
 
-* `TauCeti.isOpen_setOf_mem_Ioo_and_exists_mem_Ioc_lt`: the set of shadowed points is open.
-* `TauCeti.isMaxOn_Icc_of_forall_exists_mem_Ioc_le`: if `G` is continuous on `[c, d]`, every
+* `ContinuousOn.isOpen_setOf_mem_Ioo_and_exists_mem_Ioc_lt`: the set of shadowed points is open.
+* `ContinuousOn.isMaxOn_Icc_of_forall_exists_mem_Ioc_le`: if `G` is continuous on `[c, d]`, every
   point `x` of `(c, d)` has a point `y ∈ (x, b]` with `G x ≤ G y`, and `G y ≤ G d` for every
   `y ∈ (d, b]`, then `G x ≤ G d` for every `x ∈ [c, d]`.
-* `TauCeti.risingSun`: **the rising sun lemma**.
+* `ContinuousOn.risingSun`: **the rising sun lemma**.
 
 ## References
 
@@ -46,7 +43,7 @@ B. Braams, `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>).
 
 public section
 
-namespace TauCeti
+namespace ContinuousOn
 
 open Set Filter Topology
 
@@ -109,17 +106,17 @@ theorem risingSun [LinearOrder β] [ClosedIicTopology β] [ClosedIciTopology β]
     IsOpen E ∧ ∀ c d, c < d → Ioo c d ⊆ E → c ∉ E → d ∉ E →
       G c ≤ G d ∧ (a < c → G c = G d) := by
   subst hE
-  refine ⟨isOpen_setOf_mem_Ioo_and_exists_mem_Ioc_lt (hG.mono Ioo_subset_Icc_self),
+  refine ⟨(hG.mono Ioo_subset_Icc_self).isOpen_setOf_mem_Ioo_and_exists_mem_Ioc_lt,
     fun c d hcd hsub hc hd => ?_⟩
   obtain ⟨hac, hdb⟩ := (Ioo_subset_Ioo_iff hcd).1 fun x hx => (hsub hx).1
   -- As `d` is not shadowed, nothing in `(d, b]` rises above `G d`.
   have hd' : ∀ y ∈ Ioc d b, G y ≤ G d := fun y hy => not_lt.1 fun hlt =>
     hd ⟨⟨hac.trans_lt hcd, hy.1.trans_le hy.2⟩, y, hy, hlt⟩
-  have hmax := isMaxOn_Icc_of_forall_exists_mem_Ioc_le (hG.mono (Icc_subset_Icc hac hdb))
+  have hmax := (hG.mono (Icc_subset_Icc hac hdb)).isMaxOn_Icc_of_forall_exists_mem_Ioc_le
     (fun x hx => (hsub hx).2.imp fun y hy => ⟨hy.1, hy.2.le⟩) hd'
   have hcd' : G c ≤ G d := isMaxOn_iff.1 hmax c (left_mem_Icc.2 hcd.le)
   -- If `a < c`, then `c ∈ (a, b)` is not shadowed, in particular not by `d`.
   exact ⟨hcd', fun hac' => le_antisymm hcd' <| not_lt.1 fun hlt =>
     hc ⟨⟨hac', hcd.trans_le hdb⟩, d, ⟨hcd, hdb⟩, hlt⟩⟩
 
-end TauCeti
+end ContinuousOn
