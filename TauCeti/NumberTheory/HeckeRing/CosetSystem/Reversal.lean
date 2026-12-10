@@ -32,8 +32,9 @@ can be chosen to meet additional local requirements, such as integrality at the 
 * `Subgroup.IsCosetSystem.exists_isReverseEdge`: every labelled edge has a reverse, without any
   freeness assumption.
 * `Subgroup.IsCosetSystem.IsReverseEdge.eq_of_free`: at a free level the reverse is unique.
-* `Subgroup.IsCosetSystem.reverseEdgeEquiv_apply_eq_iff`: the equivalence is characterized by
-  `IsReverseEdge`.
+* `Subgroup.IsCosetSystem.reverseEdgeEquiv_apply_eq_iff` and
+  `Subgroup.IsCosetSystem.reverseEdgeEquiv_symm_apply_eq_iff`: the equivalence and its inverse are
+  characterized by `IsReverseEdge`.
 
 ## Attribution
 
@@ -59,12 +60,20 @@ variable {rep : DoubleCoset.Quotient (Γ : Set G) K → G}
 
 /-- The two labelled edges represent opposite orientations of one edge if a single element of
 `Γ` translates the endpoints of the second edge to those of the first, in reverse order. -/
-@[expose]
 def IsReverseEdge (rep : DoubleCoset.Quotient (Γ : Set G) K → G) (a : ι → G) (b : κ → G)
     (x : DoubleCoset.Quotient (Γ : Set G) K × ι)
     (y : DoubleCoset.Quotient (Γ : Set G) K × κ) : Prop :=
   ∃ γ ∈ Γ, (QuotientGroup.mk (γ * rep y.1) : G ⧸ K) = QuotientGroup.mk (rep x.1 * a x.2) ∧
     (QuotientGroup.mk (γ * (rep y.1 * b y.2)) : G ⧸ K) = QuotientGroup.mk (rep x.1)
+
+/-- Unfolding `IsReverseEdge`: one `γ ∈ Γ` sends the endpoints of `y` to those of `x`, in reverse
+order. -/
+theorem isReverseEdge_iff {x : DoubleCoset.Quotient (Γ : Set G) K × ι}
+    {y : DoubleCoset.Quotient (Γ : Set G) K × κ} :
+    IsReverseEdge rep a b x y ↔
+      ∃ γ ∈ Γ, (QuotientGroup.mk (γ * rep y.1) : G ⧸ K) = QuotientGroup.mk (rep x.1 * a x.2) ∧
+        (QuotientGroup.mk (γ * (rep y.1 * b y.2)) : G ⧸ K) = QuotientGroup.mk (rep x.1) :=
+  Iff.rfl
 
 /-- Reversal is symmetric: the inverse element `γ⁻¹ ∈ Γ` witnesses the opposite relation. -/
 theorem IsReverseEdge.symm {x : DoubleCoset.Quotient (Γ : Set G) K × ι}
@@ -187,5 +196,22 @@ theorem reverseEdgeEquiv_apply_eq_iff (ha : IsCosetSystem K K t a)
     (x : DoubleCoset.Quotient (Γ : Set G) K × ι) :
     (ha.reverseEdgeEquiv hb hrep hfree x).1 = DoubleCoset.mk Γ K (rep x.1 * a x.2) :=
   ((ha.reverseEdgeEquiv_apply_eq_iff hb hrep hfree x _).mp rfl).fst_eq_mk_mul (hrep _)
+
+/-- The inverse of `reverseEdgeEquiv` is characterized by the same relation. -/
+theorem reverseEdgeEquiv_symm_apply_eq_iff (ha : IsCosetSystem K K t a)
+    (hb : IsCosetSystem K K t⁻¹ b) (hrep : ∀ q, DoubleCoset.mk Γ K (rep q) = q)
+    (hfree : ∀ g γ : G, γ ∈ Γ → g⁻¹ * γ * g ∈ K → γ = 1)
+    (x : DoubleCoset.Quotient (Γ : Set G) K × ι)
+    (y : DoubleCoset.Quotient (Γ : Set G) K × κ) :
+    (ha.reverseEdgeEquiv hb hrep hfree).symm y = x ↔ IsReverseEdge rep a b x y := by
+  rw [Equiv.symm_apply_eq, eq_comm, reverseEdgeEquiv_apply_eq_iff]
+
+/-- The first coordinate of the inverse image of an edge is the class reached by its step. -/
+@[simp] theorem reverseEdgeEquiv_symm_apply_fst (ha : IsCosetSystem K K t a)
+    (hb : IsCosetSystem K K t⁻¹ b) (hrep : ∀ q, DoubleCoset.mk Γ K (rep q) = q)
+    (hfree : ∀ g γ : G, γ ∈ Γ → g⁻¹ * γ * g ∈ K → γ = 1)
+    (y : DoubleCoset.Quotient (Γ : Set G) K × κ) :
+    ((ha.reverseEdgeEquiv hb hrep hfree).symm y).1 = DoubleCoset.mk Γ K (rep y.1 * b y.2) :=
+  ((ha.reverseEdgeEquiv_symm_apply_eq_iff hb hrep hfree _ y).mp rfl).symm.fst_eq_mk_mul (hrep _)
 
 end Subgroup.IsCosetSystem
