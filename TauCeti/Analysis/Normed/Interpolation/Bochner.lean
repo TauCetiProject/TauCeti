@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.L1AddLinfty
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
+public import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
@@ -37,6 +38,11 @@ Multiplying a vector by the indicator of a set `A` of finite measure,
 `TauCeti.CompatibleCouple.bochnerIndicator : X₀ + X₁ → L^{p₀}(μ; X₀) + L^{p₁}(μ; X₁)`, which lies
 over `u ↦ 𝟙_A u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.sumSpaceEmbed_bochnerIndicator`).
 These maps build the simple functions with values in an interpolation space of `(X₀, X₁)`.
+
+Conversely, integration over a set `A` of finite measure, `u ↦ ∫_A u`, is a map
+`TauCeti.CompatibleCouple.bochnerSetIntegral : L^{p₀}(μ; X₀) + L^{p₁}(μ; X₁) → X₀ + X₁` over the
+complex numbers. It is the set integral of the function with values in `X₀ + X₁` that represents
+`u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.bochnerSetIntegral_eq_setIntegral`).
 
 ## References
 
@@ -240,6 +246,80 @@ theorem sumSpaceEmbed_bochnerIndicator (q : ℝ≥0∞) [Fact (1 ≤ q)] {A : Se
     sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply,
     coe_bochnerUpperIndicatorL_apply, ContinuousLinearMap.compLp_indicatorConstLp, h]
   rw [← map_add, indicatorConstLp_add]
+
+end CompatibleCouple
+
+/-! ### Cell integrals on the sum of the Bochner couple -/
+
+namespace CompatibleCouple
+
+variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [NormedAddCommGroup X₁]
+  [NormedSpace ℂ X₁] [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V]
+  [T1Space V] (C : CompatibleCouple ℂ X₀ X₁ V) {α : Type*} {mα : MeasurableSpace α}
+  {μ : Measure α} (p₀ p₁ : ℝ≥0∞) [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
+  [CompleteSpace X₀] [CompleteSpace X₁]
+
+/-- Integration over a set `A` of finite measure, `u ↦ ∫_A u`, as a map from the sum
+`L^{p₀}(μ; X₀) + L^{p₁}(μ; X₁)` of the Bochner couple to the sum `X₀ + X₁`. It is induced by the
+set integrals on the two endpoints (`bochnerSetIntegral_fstToSum`, `bochnerSetIntegral_sndToSum`)
+and is the integral over `A` of the function `u` with values in `X₀ + X₁`
+(`bochnerSetIntegral_eq_setIntegral`). -/
+def bochnerSetIntegral {A : Set α} (hμA : μ A ≠ ∞) :
+    (C.bochnerCouple p₀ p₁ μ).SumSpace →L[ℂ] C.SumSpace :=
+  (C.bochnerCouple p₀ p₁ μ).sumLift (C.fstToSum.comp (Set.setIntegralLp A hμA.lt_top))
+    (C.sndToSum.comp ((Set.setIntegralLp A hμA.lt_top).comp
+      (bochnerUpperEndpoint ℂ X₁ p₁ μ).subtypeL)) fun x => by
+    have hA : Fact (μ A < ∞) := ⟨hμA.lt_top⟩
+    obtain ⟨⟨f, g⟩, hfg⟩ := x
+    have hx := (C.mem_bochnerCouple_inter_iff).1 hfg
+    simp only [ContinuousLinearMap.comp_apply, Set.setIntegralLp_apply,
+      Submodule.subtypeL_apply, interFst_apply, interSnd_apply] at hx ⊢
+    rw [← (C.fstToSum).integral_comp_comm ((Lp.memLp f).restrict A |>.integrable Fact.out),
+      ← (C.sndToSum).integral_comp_comm
+        ((Lp.memLp (g : Lp X₁ p₁ μ)).restrict A |>.integrable Fact.out)]
+    refine integral_congr_ae (ae_restrict_of_ae ?_)
+    filter_upwards [hx] with a ha
+    exact C.sumSpaceEmbed_injective (by simpa using ha)
+
+variable {p₀ p₁}
+
+@[simp]
+theorem bochnerSetIntegral_fstToSum {A : Set α} (hμA : μ A ≠ ∞) (f : Lp X₀ p₀ μ) :
+    C.bochnerSetIntegral p₀ p₁ hμA ((C.bochnerCouple p₀ p₁ μ).fstToSum f) =
+      C.fstToSum (∫ a in A, f a ∂μ) := by
+  simp [bochnerSetIntegral]
+
+@[simp]
+theorem bochnerSetIntegral_sndToSum {A : Set α} (hμA : μ A ≠ ∞)
+    (g : bochnerUpperEndpoint ℂ X₁ p₁ μ) :
+    C.bochnerSetIntegral p₀ p₁ hμA ((C.bochnerCouple p₀ p₁ μ).sndToSum g) =
+      C.sndToSum (∫ a in A, (g : Lp X₁ p₁ μ) a ∂μ) := by
+  simp [bochnerSetIntegral]
+
+/-- `bochnerSetIntegral` lies over the set integral: if an element `u` of the sum of the Bochner
+couple is, in `L¹ + L^∞`, the function `g` with values in `X₀ + X₁`, then the integral of `u` over
+`A` is that of `g`. -/
+theorem bochnerSetIntegral_eq_setIntegral {q : ℝ≥0∞} [Fact (1 ≤ q)] {A : Set α}
+    (hμA : μ A ≠ ∞) {u : (C.bochnerCouple p₀ p₁ μ).SumSpace} {g : Lp C.SumSpace q μ}
+    (hug : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u = L1AddLinfty.ofLp g) :
+    C.bochnerSetIntegral p₀ p₁ hμA u = ∫ a in A, g a ∂μ := by
+  have hA : Fact (μ A < ∞) := ⟨hμA.lt_top⟩
+  obtain ⟨f₀, f₁, rfl⟩ := (C.bochnerCouple p₀ p₁ μ).exists_fstToSum_add_sndToSum_eq u
+  have hint {r : ℝ≥0∞} [Fact (1 ≤ r)] (f : Lp C.SumSpace r μ) : IntegrableOn f A μ :=
+    (Lp.memLp f).restrict A |>.integrable Fact.out
+  -- in `L¹ + L^∞` the element is the sum of the two endpoint functions
+  have hg : ⇑(C.fstToSum.compLp f₀) + ⇑(C.sndToSum.compLp (f₁ : Lp X₁ p₁ μ)) =ᵐ[μ] ⇑g := by
+    refine (L1AddLinfty.lpToAmbient_add_lpToAmbient_eq_iff ℂ).1 ?_
+    simpa only [map_add, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
+      bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply,
+      L1AddLinfty.sumSpaceEmbed_ofLp] using
+      congrArg (CompatibleCouple.l1Linfty ℂ C.SumSpace μ).sumSpaceEmbed hug
+  rw [map_add, bochnerSetIntegral_fstToSum, bochnerSetIntegral_sndToSum,
+    integral_congr_ae (ae_restrict_of_ae hg.symm), integral_add' (hint _) (hint _),
+    integral_congr_ae (ae_restrict_of_ae (C.fstToSum.coeFn_compLp f₀)),
+    integral_congr_ae (ae_restrict_of_ae (C.sndToSum.coeFn_compLp (f₁ : Lp X₁ p₁ μ))),
+    C.fstToSum.integral_comp_comm ((Lp.memLp f₀).restrict A |>.integrable Fact.out),
+    C.sndToSum.integral_comp_comm ((Lp.memLp (f₁ : Lp X₁ p₁ μ)).restrict A |>.integrable Fact.out)]
 
 end CompatibleCouple
 

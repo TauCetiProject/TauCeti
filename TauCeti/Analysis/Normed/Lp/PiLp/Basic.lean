@@ -605,6 +605,15 @@ theorem sum_singleCLM_comp_proj [Fact (1 ≤ p)] {𝕜 : Type*} [Semiring 𝕜] 
   ext x j
   simp
 
+/-- A combination of the coordinate inclusions `PiLp.singleCLM` is the family of its
+coefficients. -/
+theorem sum_smul_singleCLM {𝕜 : Type*} [Semiring 𝕜] {β : ι → Type*}
+    [∀ i, TopologicalSpace (β i)] [∀ i, AddCommGroup (β i)] [∀ i, Module 𝕜 (β i)]
+    (w : ι → 𝕜) (y : ∀ i, β i) :
+    ∑ i, w i • singleCLM p 𝕜 β i (y i) = WithLp.toLp p fun i => w i • y i := by
+  ext j
+  simp [← Pi.single_smul, Finset.sum_pi_single]
+
 /-- The operator norm of `PiLp.singleCLM` is at most `1`. -/
 theorem norm_singleCLM_le [Fact (1 ≤ p)] {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     {β : ι → Type*} [∀ i, SeminormedAddCommGroup (β i)] [∀ i, NormedSpace 𝕜 (β i)] (i : ι) :
