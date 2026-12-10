@@ -139,7 +139,7 @@ theorem coeFn_inclusionLp_sobolevCoupledReferenceDefect_ae_eq (c : ℝ) (i : Fin
     ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (sobolevCoupledReferenceDefect f m k c i))
       =ᵐ[volume] fun z ↦ (coupledEquation c (referenceField f m) z i : ℂ) := by
   rw [sobolevCoupledReferenceDefect, inclusionLp_toBesselPotentialSpaceCLM]
-  exact SchwartzMap.coeFn_toLp _ 2 volume
+  exact SchwartzMap.coeFn_toLp _ two_ne_zero volume
 
 /-- At coupling one, the coupled defect of the reference field is `sobolevReferenceDefect`. -/
 @[simp]

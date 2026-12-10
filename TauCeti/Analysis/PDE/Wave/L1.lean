@@ -148,7 +148,7 @@ theorem halfWavePropagatorLittlewoodPaleyL1_ae_eq_halfWavePropagator (j : ℤ) (
   set σ := φ.littlewoodPaleyPiece (contDiffOn_phaseSymbol_sqrtNegLaplacianSymbol (E := E) t) j
   -- `W₊(t) Pⱼ` is the `L²` multiplier with the Schwartz symbol `σ`.
   have hσ : σ.toLp ∞ =ᵐ[volume] fun ξ ↦ phaseSymbol sqrtNegLaplacianSymbol t ξ * m ξ := by
-    filter_upwards [hm, σ.coeFn_toLp ∞] with ξ h₁ h₂
+    filter_upwards [hm, σ.coeFn_toLp ENNReal.top_ne_zero] with ξ h₁ h₂
     rw [h₂, h₁, coe_littlewoodPaleyPiece_phaseSymbol]
   rw [halfWavePropagator_def, phasePropagator_fourierMultiplierCLM_apply_of_ae_eq _ t hσ]
   exact σ.fourierMultiplierL1_ae_eq_fourierMultiplierCLM hfg
