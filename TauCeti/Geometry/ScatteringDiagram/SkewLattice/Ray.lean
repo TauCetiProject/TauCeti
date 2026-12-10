@@ -318,45 +318,53 @@ theorem rayGenerator_eq_of_pos_nsmul_eq {m n : N} {a b : ℕ} (ha : 0 < a) (hb :
       (d.ray_eq_of_isPrimitive_smul hc₂ hp₂ hn_eq).1, hpp]
 
 /-- Scaling law for `rayMultiplier` under `a • m = b • n` (`a, b > 0`). -/
-theorem rayMultiplier_of_pos_nsmul_eq {m n : N} (hn : n ≠ 0) {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
+theorem rayMultiplier_of_pos_nsmul_eq {m n : N} {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
     (h : a • m = b • n) : d.rayMultiplier m = (a : ℚ) / (b : ℚ) * d.rayMultiplier n := by
-  have hQ :
-      (a : ℚ) • (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = (b : ℚ) • (1 ⊗ₜ[ℤ] n) := by
-    simpa only [map_nsmul, TensorProduct.mk_apply, Nat.cast_smul_eq_nsmul] using
-      congrArg (TensorProduct.mk ℤ ℚ N 1) h
-  have hgen (x : N) :
-      d.rayMultiplier x • (1 ⊗ₜ[ℤ] x : ℚ ⊗[ℤ] N) = 1 ⊗ₜ[ℤ] (d.rayGenerator x : N) :=
-    d.rayMultiplier_smul_tmul x
-  have hinj := TensorProduct.smul_one_tmul_injective (R := ℤ) (K := ℚ) hn
-  rw [div_mul_eq_mul_div, eq_div_iff (Nat.cast_ne_zero.mpr hb.ne')]
-  apply hinj
-  dsimp only
-  rw [mul_smul, mul_smul, ← hQ, smul_comm (d.rayMultiplier m), hgen, hgen,
-    d.rayGenerator_eq_of_pos_nsmul_eq ha hb h]
+  by_cases hn : n = 0
+  · have hm : m = 0 := (smul_eq_zero_iff_right (Int.natCast_ne_zero.mpr ha.ne')).mp (by
+      simpa only [natCast_zsmul, hn, smul_zero] using h)
+    simp [hm, hn]
+  · have hQ :
+        (a : ℚ) • (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = (b : ℚ) • (1 ⊗ₜ[ℤ] n) := by
+      simpa only [map_nsmul, TensorProduct.mk_apply, Nat.cast_smul_eq_nsmul] using
+        congrArg (TensorProduct.mk ℤ ℚ N 1) h
+    have hgen (x : N) :
+        d.rayMultiplier x • (1 ⊗ₜ[ℤ] x : ℚ ⊗[ℤ] N) = 1 ⊗ₜ[ℤ] (d.rayGenerator x : N) :=
+      d.rayMultiplier_smul_tmul x
+    have hinj := TensorProduct.smul_one_tmul_injective (R := ℤ) (K := ℚ) hn
+    rw [div_mul_eq_mul_div, eq_div_iff (Nat.cast_ne_zero.mpr hb.ne')]
+    apply hinj
+    dsimp only
+    rw [mul_smul, mul_smul, ← hQ, smul_comm (d.rayMultiplier m), hgen, hgen,
+      d.rayGenerator_eq_of_pos_nsmul_eq ha hb h]
 
 /-- For a positive natural multiplier `k > 0`, `κ(k • n) = κ(n) / k`. -/
-theorem rayMultiplier_nsmul {n : N} (hn : n ≠ 0) {k : ℕ} (hk : 0 < k) :
+theorem rayMultiplier_nsmul {n : N} {k : ℕ} (hk : 0 < k) :
     d.rayMultiplier (k • n) = d.rayMultiplier n / (k : ℚ) := by
-  have h := d.rayMultiplier_of_pos_nsmul_eq hn one_pos hk (by rw [one_nsmul])
+  have h := d.rayMultiplier_of_pos_nsmul_eq one_pos hk (one_nsmul (k • n))
   rw [h, Nat.cast_one, one_div, inv_mul_eq_div]
 
 /-- For a positive rational `t` with `1 ⊗ₜ m = t • (1 ⊗ₜ n)` in `ℚ ⊗[ℤ] N`, `κ(m) = κ(n) / t`. -/
-theorem rayMultiplier_of_rat_smul_tmul {m n : N} (hn : n ≠ 0) {t : ℚ} (ht : 0 < t)
+theorem rayMultiplier_of_rat_smul_tmul {m n : N} {t : ℚ} (ht : 0 < t)
     (h : (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = t • (1 ⊗ₜ[ℤ] n)) :
     d.rayMultiplier m = d.rayMultiplier n / t := by
-  obtain ⟨a, b, ha, hb, hab⟩ :=
-    (TensorProduct.exists_pos_smul_one_tmul_iff (R := ℚ) hn).mp ⟨t, ht, h⟩
-  have hab' :
-      (b : ℚ) • (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = (a : ℚ) • (1 ⊗ₜ[ℤ] n) := by
-    simpa only [map_nsmul, TensorProduct.mk_apply, Nat.cast_smul_eq_nsmul] using
-      congrArg (TensorProduct.mk ℤ ℚ N 1) hab
-  have hinj := TensorProduct.smul_one_tmul_injective (R := ℤ) (K := ℚ) hn
-  have ht_eq : (b : ℚ) * t = a := by
-    apply hinj
-    dsimp only
-    rw [mul_smul, ← h, hab']
-  rw [d.rayMultiplier_of_pos_nsmul_eq hn hb ha hab, ← ht_eq]
-  field_simp [ht.ne', hb.ne']
+  by_cases hn : n = 0
+  · have hm : m = 0 := Module.Flat.tensorProduct_mk_injective ℤ N ℚ (by
+      simpa only [TensorProduct.mk_apply, hn, TensorProduct.tmul_zero, smul_zero] using h)
+    simp [hm, hn]
+  · obtain ⟨a, b, ha, hb, hab⟩ :=
+      (TensorProduct.exists_pos_smul_one_tmul_iff (R := ℚ) hn).mp ⟨t, ht, h⟩
+    have hab' :
+        (b : ℚ) • (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = (a : ℚ) • (1 ⊗ₜ[ℤ] n) := by
+      simpa only [map_nsmul, TensorProduct.mk_apply, Nat.cast_smul_eq_nsmul] using
+        congrArg (TensorProduct.mk ℤ ℚ N 1) hab
+    have hinj := TensorProduct.smul_one_tmul_injective (R := ℤ) (K := ℚ) hn
+    have ht_eq : (b : ℚ) * t = a := by
+      apply hinj
+      dsimp only
+      rw [mul_smul, ← h, hab']
+    rw [d.rayMultiplier_of_pos_nsmul_eq hb ha hab, ← ht_eq]
+    field_simp [ht.ne', hb.ne']
 
 section IntegralNormal
 
