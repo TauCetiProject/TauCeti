@@ -29,6 +29,8 @@ about these partial sums.
   `TauCeti.Probability.partialSum_sub`: partial sums are additive in the sequence.
 * `TauCeti.Probability.partialSum_sub_partialSum`: the increment between two partial sums as a
   sum over `Finset.Ico`.
+* `TauCeti.Probability.exists_tendsto_partialSum_iff_of_eventually_eq`: changing finitely many
+  terms does not affect the convergence of the partial sums.
 * `TauCeti.Probability.measurable_partialSum`, `TauCeti.Probability.stronglyMeasurable_partialSum`,
   `TauCeti.Probability.aestronglyMeasurable_partialSum`, `TauCeti.Probability.memLp_partialSum`:
   a partial sum of random variables is again a random variable, and is in `Lᵖ` when its terms are.
@@ -36,7 +38,7 @@ about these partial sums.
 
 public section
 
-open Finset MeasureTheory
+open Finset MeasureTheory Filter Topology
 
 namespace TauCeti.Probability
 
@@ -92,6 +94,25 @@ index in `[k, n)`. -/
 theorem partialSum_sub_partialSum (X : ℕ → Ω → β) {k n : ℕ} (hkn : k ≤ n) (ω : Ω) :
     partialSum X n ω - partialSum X k ω = ∑ i ∈ Ico k n, X i ω :=
   (sum_Ico_eq_sub (X · ω) hkn).symm
+
+/-- Changing finitely many terms does not affect whether a series converges: if `X i ω = Y i ω`
+for all large `i`, the partial sums of `X` converge at `ω` if and only if those of `Y` do. -/
+theorem exists_tendsto_partialSum_iff_of_eventually_eq [TopologicalSpace β]
+    [ContinuousAdd β] {X Y : ℕ → Ω → β} {ω : Ω} (h : ∀ᶠ i in atTop, X i ω = Y i ω) :
+    (∃ l, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 l)) ↔
+      ∃ l, Tendsto (fun n ↦ partialSum Y n ω) atTop (𝓝 l) := by
+  suffices key : ∀ {X Y : ℕ → Ω → β}, (∀ᶠ i in atTop, X i ω = Y i ω) →
+      (∃ l, Tendsto (fun n ↦ partialSum X n ω) atTop (𝓝 l)) →
+        ∃ l, Tendsto (fun n ↦ partialSum Y n ω) atTop (𝓝 l) from
+    ⟨key h, key (h.mono fun _ hi ↦ hi.symm)⟩
+  rintro X Y h ⟨l, hl⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.1 h
+  refine ⟨l + -(partialSum X N ω - partialSum Y N ω), (hl.add_const _).congr' ?_⟩
+  filter_upwards [eventually_ge_atTop N] with n hn
+  have hXY : partialSum X n ω - partialSum X N ω = partialSum Y n ω - partialSum Y N ω := by
+    rw [partialSum_sub_partialSum X hn, partialSum_sub_partialSum Y hn]
+    exact sum_congr rfl fun i hi ↦ hN i (mem_Ico.1 hi).1
+  rw [← sub_eq_add_neg, ← sub_add, hXY, sub_add_cancel]
 
 end AddCommGroup
 
