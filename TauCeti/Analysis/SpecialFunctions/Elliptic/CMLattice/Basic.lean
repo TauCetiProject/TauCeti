@@ -120,8 +120,10 @@ theorem cmOmega_sq : cmOmega d ^ 2 = cmOmega d - ((d : ℂ) + 1) / 4 := by
 /-- For `d ≥ 7`, `|ω| > 1`, as `|ω|² = (d + 1) / 4`. -/
 theorem one_lt_norm_cmOmega (hd : 7 ≤ d) : 1 < ‖cmOmega d‖ := by
   have h : ‖cmOmega d‖ ^ 2 = ((d : ℝ) + 1) / 4 := by
-    rw [Complex.sq_norm, Complex.normSq_apply, re_cmOmega, im_cmOmega]
-    linear_combination Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) d) / 4
+    apply Complex.ofReal_injective
+    rw [Complex.ofReal_pow, ← Complex.mul_conj', cmOmega_mul_conj]
+    push_cast
+    ring
   have : (7 : ℝ) ≤ d := by exact_mod_cast hd
   nlinarith [norm_nonneg (cmOmega d)]
 

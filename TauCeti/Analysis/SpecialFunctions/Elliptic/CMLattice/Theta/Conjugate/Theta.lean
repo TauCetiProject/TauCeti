@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.ConjugateSection
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Section
+import TauCeti.Analysis.Complex.AppellHumbert.Proportional
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedTheta.Division
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Rescale
@@ -101,8 +102,9 @@ theorem rescale_taylorSeries_translatedTheta_mul_inv_map_eq_pow (hC : L.IsCMLatt
   have h := hB_ser
   rw [hc, hcomp, hcomp, ← PowerSeries.rescale_map, hQ, map_mul] at h
   refine mul_right_cancel₀ (fun h0 ↦ ?_) h
-  simpa [Θ, PowerSeries.coeff_rescale, PowerSeries.coeff_map, constantCoeff_taylorSeries,
-    L.translatedTheta_zero hC.isNormalizedPointed.notMem] using congrArg (PowerSeries.coeff 0) h0
+  simpa [Θ, PowerSeries.constantCoeff_rescale, PowerSeries.constantCoeff_map,
+    constantCoeff_taylorSeries, L.translatedTheta_zero hC.isNormalizedPointed.notMem] using
+    congrArg PowerSeries.constantCoeff h0
 
 /-- **The theta function of a conjugate CM lattice.** Let `(L, t, a₁)` and `(L', t', σ a₁)` be
 CM lattices for `d ≡ 7 mod 8`, where `σ` is a field automorphism of `ℂ` with `σ ω = ω`. Then the
@@ -128,7 +130,7 @@ theorem taylorSeries_translatedTheta_eq_map (hC : L.IsCMLattice d t a₁) (hd : 
   rw [hσ] at hrescale
   have hQ0 : PowerSeries.constantCoeff Q = 1 := by
     have hΘ0 : PowerSeries.constantCoeff Θ = 1 := by
-      simp [Θ, ← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
+      simp [Θ, PowerSeries.constantCoeff_map, constantCoeff_taylorSeries,
         L.translatedTheta_zero hC.isNormalizedPointed.notMem]
     simp [Q, hΘ0, constantCoeff_taylorSeries,
       L'.translatedTheta_zero hC'.isNormalizedPointed.notMem]
