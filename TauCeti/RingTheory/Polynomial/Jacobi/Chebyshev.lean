@@ -40,6 +40,17 @@ namespace Polynomial
 
 variable {R : Type*} [CommRing R] [Algebra ℚ R]
 
+/-- `P₁^{(-1/2,-1/2)} = X / 2`. -/
+private theorem jacobi_neg_half_neg_half_one :
+    jacobi (algebraMap ℚ R (-1 / 2)) (algebraMap ℚ R (-1 / 2)) 1 =
+      C (algebraMap ℚ R (1 / 2)) * X := by
+  have h := congrArg (fun q => C (algebraMap ℚ R q)) (show (2 : ℚ) * (1 / 2) = 1 by norm_num)
+  have hneg := congrArg (algebraMap ℚ R) (show (-1 / 2 : ℚ) = -(1 / 2) by norm_num)
+  simp only [map_mul, map_ofNat, map_one, map_neg] at h hneg
+  rw [jacobi_one, hneg, Algebra.smul_def, Polynomial.algebraMap_apply]
+  simp only [map_add, map_neg, map_one, map_ofNat]
+  linear_combination -(1 - C (algebraMap ℚ R (1 / 2)) + C (algebraMap ℚ R (1 / 2)) * X) * h
+
 /-- `Pₙ^{(-1/2,-1/2)} = ((1/2)ₙ / n!) Tₙ`, with the scale written as the image of a rational
 number. -/
 private theorem jacobi_neg_half_neg_half_eq_C_mul_T (n : ℕ) :
@@ -55,21 +66,13 @@ private theorem jacobi_neg_half_neg_half_eq_C_mul_T (n : ℕ) :
   induction n using Nat.twoStepInduction with
   | zero => simp
   | one =>
-    have h := congrArg (fun q => C (algebraMap ℚ R q)) (show (2 : ℚ) * (1 / 2) = 1 by norm_num)
-    have hneg := congrArg (algebraMap ℚ R) (show (-1 / 2 : ℚ) = -(1 / 2) by norm_num)
-    simp only [map_mul, map_ofNat, map_one, map_neg] at h hneg
-    rw [jacobi_one, Nat.cast_one, Chebyshev.T_one, hneg, Algebra.smul_def,
-      Polynomial.algebraMap_apply]
-    simp only [ascPochhammer_one, eval_X, Nat.factorial_one, Nat.cast_one, div_one, map_add,
-      map_neg, map_one, map_ofNat]
-    linear_combination -(1 - C (algebraMap ℚ R (1 / 2)) + C (algebraMap ℚ R (1 / 2)) * X) * h
+    simp only [jacobi_neg_half_neg_half_one, ascPochhammer_one, eval_X, Nat.factorial_one,
+      Nat.cast_one, div_one, Chebyshev.T_one]
   | more n ih₀ ih₁ =>
     -- the coefficients of the recurrence at `α = β = -1/2`, as rational numbers
     have ha :
         (2 * (n + 2) * (n + -1 / 2 + -1 / 2 + 2) * (2 * n + -1 / 2 + -1 / 2 + 2) : ℚ) ≠ 0 := by
-      have : (2 * (n + 2) * (n + -1 / 2 + -1 / 2 + 2) * (2 * n + -1 / 2 + -1 / 2 + 2) : ℚ) =
-          2 * (n + 2) * (n + 1) * (2 * n + 1) := by ring
-      rw [this]
+      ring_nf
       positivity
     have k₁ := congrArg (fun q => C (algebraMap ℚ R q)) (show
       (2 * n + -1 / 2 + -1 / 2 + 3) * ((2 * n + -1 / 2 + -1 / 2 + 4) *
@@ -94,8 +97,8 @@ private theorem jacobi_neg_half_neg_half_eq_C_mul_T (n : ℕ) :
     rw [ih₀, ih₁, sub_self, C_0, add_zero] at hJ
     refine ((isUnit_iff_ne_zero.mpr ha).map ((C : R →+* R[X]).comp (algebraMap ℚ R))
       ).mul_left_cancel ?_
-    simp only [RingHom.coe_comp, Function.comp_apply] at ⊢
-    simp only [Nat.cast_add, Nat.cast_ofNat, Nat.cast_one] at hJ ⊢
+    simp only [RingHom.coe_comp, Function.comp_apply, Nat.cast_add, Nat.cast_ofNat,
+      Nat.cast_one] at hJ ⊢
     rw [Chebyshev.T_add_two]
     simp only [map_mul, map_add, map_natCast, map_ofNat, map_one] at hJ k₁ k₂ ⊢
     linear_combination hJ + X * Chebyshev.T R (n + 1) * k₁ - Chebyshev.T R n * k₂
