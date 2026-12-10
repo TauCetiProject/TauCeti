@@ -101,6 +101,14 @@ open Polynomial
 
 namespace Matrix
 
+/-- The roots of a product of characteristic polynomials over a domain are the sum of the roots
+of the factors. -/
+theorem roots_prod_charpoly {ι R : Type*} [CommRing R] [IsDomain R] (s : Finset ι)
+    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
+    (A : ∀ i, Matrix (n i) (n i) R) :
+    (∏ i ∈ s, (A i).charpoly).roots = ∑ i ∈ s, (A i).charpoly.roots :=
+  roots_prod _ _ (Finset.prod_ne_zero_iff.mpr fun _ _ ↦ (charpoly_monic _).ne_zero)
+
 section RectangularProducts
 
 variable {m n K : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
@@ -342,19 +350,18 @@ theorem isRootEnumeration_rootEnumeration_charpoly_map {φ : R →+* K} {A : Mat
     (hs : (A.charpoly.map φ).Splits) :
     (A.charpoly.map φ).IsRootEnumeration ((A.charpoly.map φ).rootEnumeration K n) :=
   have := φ.domain_nontrivial
-  isRootEnumeration_rootEnumeration <| (exists_isRootEnumeration_iff_splits (by
-    rw [Algebra.algebraMap_self, Polynomial.map_id, (charpoly_monic A).natDegree_map,
-      charpoly_natDegree_eq_dim])).2 (by rwa [Algebra.algebraMap_self, Polynomial.map_id])
+  isRootEnumeration_rootEnumeration_of_splits (by rwa [Algebra.algebraMap_self, Polynomial.map_id])
+    (by
+      rw [Algebra.algebraMap_self, Polynomial.map_id, (charpoly_monic A).natDegree_map,
+        charpoly_natDegree_eq_dim])
 
 /-- If the image of the characteristic polynomial of `A` under `φ` is separable and splits, the
 numbered roots `Polynomial.rootEnumeration` of that image are distinct. -/
 theorem injective_rootEnumeration_charpoly_map {φ : R →+* K} {A : Matrix n n R}
     (hs : (A.charpoly.map φ).Splits) (hA : (A.charpoly.map φ).Separable) :
     Function.Injective ((A.charpoly.map φ).rootEnumeration K n) :=
-  have := φ.domain_nontrivial
-  ((isRootEnumeration_rootEnumeration_charpoly_map hs).injective_iff_separable
-    (by rw [(charpoly_monic A).natDegree_map, charpoly_natDegree_eq_dim])
-    ((charpoly_monic A).map φ).ne_zero).2 hA
+  (isRootEnumeration_rootEnumeration_charpoly_map hs).injective_iff_nodup_roots.2
+    (by simpa using nodup_roots hA)
 
 /-- **Invertibility of `p(A)`, read on the roots.** For a ring homomorphism `φ` from a field to a
 field in which the image under `φ` of the characteristic polynomial of `A` splits, `p(A)` is

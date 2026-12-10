@@ -105,6 +105,24 @@ theorem normalizedAction_coe_specialLinearGroup (Q : BinaryQuadraticForm R) (γ 
   simp [eval_normalizedAction, eval_smul, mulVec, dotProduct, Fin.sum_univ_two,
     SpecialLinearGroup.coe_transpose, adjugate_fin_two, sub_eq_add_neg]
 
+/-- After extending scalars, normalized change of variables by a determinant-one matrix acts
+by the image of its inverse transpose. -/
+theorem normalizedAction_mapGL {S : Type*} [CommRing S] [Algebra R S]
+    (Q : BinaryQuadraticForm S) (γ : SL(2, R)) :
+    Q.normalizedAction (SpecialLinearGroup.mapGL S γ) =
+      SpecialLinearGroup.map (algebraMap R S) γ.transpose⁻¹ • Q := by
+  have hGL : SpecialLinearGroup.mapGL S γ =
+      (SpecialLinearGroup.map (algebraMap R S) γ : GL (Fin 2) S) := by
+    apply GeneralLinearGroup.ext
+    intro i j
+    simp only [SpecialLinearGroup.mapGL_coe_matrix, SpecialLinearGroup.coe_GL_coe_matrix]
+  have htranspose : (SpecialLinearGroup.map (algebraMap R S) γ).transpose =
+      SpecialLinearGroup.map (algebraMap R S) γ.transpose := by
+    apply Subtype.ext
+    simp only [SpecialLinearGroup.coe_transpose, SpecialLinearGroup.map_apply_coe,
+      Matrix.transpose_map]
+  rw [hGL, normalizedAction_coe_specialLinearGroup, htranspose, map_inv]
+
 /-- Normalized change of variables by an invertible matrix preserves `Q.discrim`. -/
 @[simp] theorem discrim_normalizedAction (Q : BinaryQuadraticForm R) (M : GL (Fin 2) R) :
     (Q.normalizedAction M).discrim = Q.discrim := by
