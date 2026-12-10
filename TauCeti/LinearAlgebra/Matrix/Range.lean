@@ -229,7 +229,9 @@ theorem exists_mul_GL_eq_of_range_le [DecidableEq n] {x y : Matrix m n K}
       LinearMap.range y.mulVecLin) : ∃ t : GL n K, y * (t : Matrix n n K) = x := by
   obtain ⟨t, ht⟩ := exists_mul_eq_of_range_le fun j ↦ h (x.col_mem_range_mulVecLin j)
   rw [← ht, mulVecLin_mul, LinearMap.coe_comp] at hx
-  obtain ⟨g, rfl⟩ := mulVec_injective_iff_isUnit.mp hx.of_comp
+  have ht_inj : Function.Injective t.mulVecLin := hx.of_comp
+  rw [Matrix.coe_mulVecLin] at ht_inj
+  obtain ⟨g, rfl⟩ := mulVec_injective_iff_isUnit.mp ht_inj
   exact ⟨g, ht⟩
 
 /-- **The Fredholm alternative for matrices.** Over a field, `v` lies in the column range of `A`

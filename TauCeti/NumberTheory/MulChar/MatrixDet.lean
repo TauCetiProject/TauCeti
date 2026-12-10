@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.NumberTheory.MulChar.Basic
@@ -86,9 +85,7 @@ theorem sum_det_mul_inv_self (x : Matrix m b K) :
     ∑ s : Matrix b m K, χ (s * x).det * (χ (s * x).det)⁻¹ =
       (Nat.card {s : Matrix b m K // (s * x).det ≠ 0} : C) := by
   classical
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  conv_rhs => rw [← nsmul_one (n := (univ.filter fun s : Matrix b m K ↦ (s * x).det ≠ 0).card)]
-  rw [← sum_const, sum_filter]
+  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.natCast_card_filter]
   refine sum_congr rfl fun s _ ↦ ?_
   by_cases hs : (s * x).det = 0
   · simp [hs]
@@ -100,6 +97,7 @@ theorem sum_det_mul_inv_self_ne_zero [CharZero C] {x : Matrix m b K}
     (hx : Function.Injective x.mulVecLin) :
     ∑ s : Matrix b m K, χ (s * x).det * (χ (s * x).det)⁻¹ ≠ 0 := by
   rw [χ.sum_det_mul_inv_self]
+  rw [Matrix.coe_mulVecLin] at hx
   obtain ⟨l, hl⟩ := exists_mul_eq_one_of_linearIndependent_col (Matrix.mulVec_injective_iff.mp hx)
   let : Nonempty {s : Matrix b m K // (s * x).det ≠ 0} := ⟨⟨l, by simp [hl]⟩⟩
   exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
@@ -123,8 +121,10 @@ theorem sum_det_mul_inv_eq_zero_of_not_injective (y : Matrix m b K) {x : Matrix 
   have hs : (s * x).det = 0 := by
     by_contra! h
     apply hx
-    have hi : Function.Injective ((s * x).mulVecLin) := mulVec_injective_iff_isUnit.mpr
-      ((isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr h))
+    have hi : Function.Injective ((s * x).mulVecLin) := by
+      rw [Matrix.coe_mulVecLin]
+      exact mulVec_injective_iff_isUnit.mpr
+        ((isUnit_iff_isUnit_det _).mpr (isUnit_iff_ne_zero.mpr h))
     rw [Matrix.mulVecLin_mul, LinearMap.coe_comp] at hi
     exact hi.of_comp
   simp [hs]
@@ -150,8 +150,8 @@ theorem eq_zero_of_det_covariant_of_not_injective (hχ : χ ≠ 1)
   have hdet : T.det = u := by
     rw [TauCeti.det_one_add_smul_vecMulVec, hdot, mul_one, add_sub_cancel]
   have hfix : x * T = x := by
-    have hw' : x *ᵥ w = 0 := hw
-    simp [T, Matrix.mul_add, mul_vecMulVec, hw']
+    rw [Matrix.mulVecLin_apply] at hw
+    simp [T, Matrix.mul_add, mul_vecMulVec, hw]
   have ht := hcov x (GeneralLinearGroup.mkOfDetNeZero T (hdet ▸ u.ne_zero))
   rw [GeneralLinearGroup.val_mkOfDetNeZero, hfix, hdet] at ht
   exact (mul_left_eq_self₀.mp ht.symm).resolve_left (by simpa using hu)
