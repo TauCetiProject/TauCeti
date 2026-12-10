@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Residue.Kernel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Adjugate
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 
 /-!
 # Integrality of the conjugate component of `ι_w(γ)`
@@ -20,15 +18,16 @@ finite adelic unitary group whose component at `conj w` is `(σ(g)⁻¹)ᵀ`, fo
 
 For `γ ∈ GL_n(E_w)` the image of an integral matrix `A` with `A B = ϖ 1` for an integral `B`,
 this component is not integral when `ϖ` is not a unit, but it becomes integral after
-multiplication by a scalar of absolute value at most `|ϖ|^{dim ker Ā}`, where `Ā` is the
-reduction of `A`: if `ker Ā = 0` then `A` is invertible over `𝒪_w`, and otherwise `ϖ γ⁻¹` is the
-image of `B`. This bounds the denominators of the Hecke elements `c_w^{-j} j_w(γᵀ)` at `conj w`.
+multiplication by a scalar `x` with `|x| ≤ |ϖ|`, as `ϖ γ⁻¹` is the image of `B`. When the reduction
+`Ā` of `A` is injective, `A` is invertible over `𝒪_w`, so the component is integral and any `x`
+with `|x| ≤ 1` will do. This bounds the denominators of the Hecke elements `c_w^{-j} j_w(γᵀ)` at
+`conj w`.
 
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_ofSplitPlace_apply_mul_mem`: the entries of
-  the component of `ι_w(γ)` at `conj w`, multiplied by `x` with `|x| ≤ |ϖ|^{dim ker Ā}`, are
-  integral.
+  the component of `ι_w(γ)` at `conj w`, multiplied by `x` with `|x| ≤ |ϖ|`, or with `|x| ≤ 1`
+  when `ker Ā = 0`, are integral.
 
 ## Attribution
 
@@ -49,15 +48,15 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   [DecidableEq ι] {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
 
 /-- **The component of `ι_w(γ)` at `conj w`, up to a scalar.** Let `γ ∈ GL_n(E_w)` be the image
-of an integral `A` with `A B = ϖ 1` for an integral `B`. For `x ∈ E_{conj w}` with
-`|x| ≤ |ϖ|^{dim ker Ā}`, the entries of the component `(σ(γ)⁻¹)ᵀ` of `ι_w(γ)` at `conj w`,
-multiplied by `x`, are integral. -/
+of an integral `A` with `A B = ϖ 1` for an integral `B`. For `x ∈ E_{conj w}` with `|x| ≤ |ϖ|`, or
+with `|x| ≤ 1` when the reduction `Ā` is injective, the entries of the component `(σ(γ)⁻¹)ᵀ` of
+`ι_w(γ)` at `conj w`, multiplied by `x`, are integral. -/
 theorem proj_conjPlace_ofSplitPlace_apply_mul_mem {ϖ : w.adicCompletionIntegers E}
     {A B : Matrix ι ι (w.adicCompletionIntegers E)} (hAB : A * B = ϖ • 1)
     {γ : GL ι (w.adicCompletion E)} (hγ : A.map (algebraMap _ (w.adicCompletion E)) = γ)
     {x : w.conjPlace.adicCompletion E}
-    (hx : Valued.v x ≤ Valued.v (algebraMap _ (w.adicCompletion E) ϖ) ^
-      finrank (ResidueField (w.adicCompletionIntegers E)) A.residueKer) (i k : ι) :
+    (hx : Valued.v x ≤ Valued.v (algebraMap _ (w.adicCompletion E) ϖ) ∨
+      A.residueKer = ⊥ ∧ Valued.v x ≤ 1) (i k : ι) :
     (proj E ι w.conjPlace (ofSplitPlace E ι w hw γ) : Matrix ι ι _) i k * x ∈
       w.conjPlace.adicCompletionIntegers E := by
   set σ : w.adicCompletion E →+* w.conjPlace.adicCompletion E :=
@@ -67,25 +66,12 @@ theorem proj_conjPlace_ofSplitPlace_apply_mul_mem {ϖ : w.adicCompletionIntegers
   have hfv (y : w.adicCompletionIntegers E) :
       Valued.v (f y) = Valued.v (algebraMap _ (w.adicCompletion E) y) := by
     simp only [f, σ, RingHom.comp_apply, RingEquiv.coe_toRingHom, valued_adicCompletionCongr]
+  rw [proj_conjPlace_ofSplitPlace, GeneralLinearGroup.coe_inverseTranspose, transpose_apply,
+    mem_adicCompletionIntegers, map_mul]
   set g := GeneralLinearGroup.map σ γ
   have hg : (g : Matrix ι ι _) = A.map f := by
     rw [GeneralLinearGroup.val_map_apply, ← hγ, Matrix.map_map, ← RingHom.coe_comp]
-  rw [proj_conjPlace_ofSplitPlace, GeneralLinearGroup.coe_inverseTranspose, transpose_apply,
-    mem_adicCompletionIntegers, map_mul]
-  rcases Nat.eq_zero_or_pos (finrank (ResidueField (w.adicCompletionIntegers E)) A.residueKer)
-    with hj | hj
-  · -- `Ā` is injective, so `det A` is a unit and `det g • g⁻¹ = adj(A)` is integral
-    rw [hj, pow_zero] at hx
-    have hdet : Valued.v (f A.det) = 1 := by
-      rw [hfv]
-      exact (Valuation.valuationSubring.integers _).valuation_unit
-        (residueKer_eq_bot_iff_isUnit_det.1 (Submodule.finrank_eq_zero.1 hj)).unit
-    have he := congrFun₂ (GeneralLinearGroup.det_smul_coe_inv_eq_adjugate_map f hg) k i
-    rw [Matrix.smul_apply, smul_eq_mul, hg, ← RingHom.mapMatrix_apply, ← RingHom.map_det,
-      map_apply] at he
-    have hv := congrArg Valued.v he
-    rw [map_mul, hdet, one_mul, hfv] at hv
-    exact mul_le_one' (hv.trans_le (A.adjugate k i).property) hx
+  rcases hx with hx | ⟨hker, hx⟩
   · -- `ϖ g⁻¹` is the image of `B`, and `|x| ≤ |ϖ|`
     have hB : B.map f = f ϖ • ((g⁻¹ : GL ι _) : Matrix ι ι _) := by
       have h := congrArg (·.map f) hAB
@@ -95,8 +81,14 @@ theorem proj_conjPlace_ofSplitPlace_apply_mul_mem {ϖ : w.adicCompletionIntegers
     have hv := congrArg Valued.v (congrFun₂ hB k i)
     rw [map_apply, Matrix.smul_apply, smul_eq_mul, map_mul, hfv, hfv] at hv
     rw [mul_comm]
-    refine (mul_le_mul_left (hx.trans (pow_le_of_le_one zero_le ϖ.property hj.ne')) _).trans ?_
+    refine (mul_le_mul_left hx _).trans ?_
     rw [← hv]
     exact (B k i).property
+  · -- `Ā` is injective, so `A` is a unit `a` of `M_n(𝒪_w)`, and `g⁻¹` is the image of `a⁻¹`
+    set a := GeneralLinearGroup.mk'' A (residueKer_eq_bot_iff_isUnit_det.1 hker)
+    have ha : GeneralLinearGroup.map f a = g :=
+      Units.ext (by rw [GeneralLinearGroup.val_map_apply, GeneralLinearGroup.val_mk'', hg])
+    rw [← ha, ← map_inv, GeneralLinearGroup.val_map_apply, map_apply, hfv]
+    exact mul_le_one' ((a⁻¹ : GL ι (w.adicCompletionIntegers E)) k i).property hx
 
 end TauCeti.finiteAdelicUnitaryGroup
