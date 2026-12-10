@@ -9,7 +9,6 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Probability.Moments.CondVar
 
 /-!
@@ -202,12 +201,6 @@ theorem Martingale.map [SigmaFiniteFiltration μ ℱ] {𝒢 : Filtration ι m'} 
     _ = ∫ ω in π ⁻¹' A, X j ω ∂μ := hX.setIntegral_eq hij (h𝒢 i _ ⟨A, hA, rfl⟩)
     _ = ∫ ω in π ⁻¹' A, Y j (π ω) ∂μ := (integral_congr_ae (ae_restrict_of_ae (hYX j))).symm
 
-/-- Scaling the measure by a finite constant preserves σ-finiteness relative to a filtration. -/
-instance [SigmaFiniteFiltration μ ℱ] (c : ℝ≥0) : SigmaFiniteFiltration (c • μ) ℱ where
-  SigmaFinite i := by
-    rw [Measure.trim_smul]
-    infer_instance
-
 /-- A martingale on a σ-finite filtration stays a martingale when the measure is scaled by a
 constant. -/
 theorem Martingale.smul_measure [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
@@ -292,8 +285,7 @@ theorem Martingale.exists_fin_probability_factor_of_finite_range [IsFiniteMeasur
   set c : ℝ≥0 := (μ Set.univ).toNNReal⁻¹
   have hc : c ≠ 0 := inv_ne_zero hc0
   have hprob : IsProbabilityMeasure (c • μ.map π) := ⟨by
-    rw [smul_apply, Measure.map_apply hπ MeasurableSet.univ, Set.preimage_univ,
-      ENNReal.smul_def, smul_eq_mul, ENNReal.coe_inv hc0, ENNReal.coe_toNNReal (measure_ne_top μ _),
+    simp [c, Measure.map_apply hπ MeasurableSet.univ, ENNReal.smul_def, ENNReal.coe_inv hc0,
       ENNReal.inv_mul_cancel hμ0 (measure_ne_top μ _)]⟩
   refine ⟨N, π, c • μ.map π, F, f, hprob, hM.smul_measure c, hfg, (c : ℝ≥0∞) ^ p.toReal⁻¹, ?_,
     ?_, fun φ ↦ ?_, fun φ ↦ ?_⟩

@@ -160,16 +160,19 @@ theorem MartingaleTypeBound.eLpNorm_le_of_martingaleOnCover {t : ℝ}
   obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_nnreal_pos_mul_lt hK (ENNReal.coe_ne_zero.2 hε.ne')
   obtain ⟨A, G, g, _, hg, hgfin, hgm, hfg, hgn, hJA⟩ :=
     hf.exists_finite_range_approx hr hL (ENNReal.coe_ne_zero.2 hδ.ne') (one_pos.trans_le ht)
-  have hJ := eLpNorm_jumpNorm_le_add ht hp (fun j _ ↦ hgm j)
-    (fun j hj ↦ (hL j hj).aestronglyMeasurable) (fun j hj ↦ by
-      rw [eLpNorm_sub_comm]
-      exact (hfg j hj).le)
+  have hJ : eLpNorm (jumpNorm g n t) (.ofReal r) μ ≤
+      eLpNorm (jumpNorm f n t) (.ofReal r) μ + (2 * n + 1) * δ :=
+    eLpNorm_jumpNorm_le_add ht hp (fun j _ ↦ hgm j)
+      (fun j hj ↦ (hL j hj).aestronglyMeasurable) (fun j hj ↦ by
+        rw [eLpNorm_sub_comm]
+        exact (hfg j hj).le)
   calc eLpNorm (f n) (.ofReal r) μ
       ≤ eLpNorm (g n) (.ofReal r) μ + eLpNorm (f n - g n) (.ofReal r) μ := by
         simpa using eLpNorm_add_le (f := g n) (g := f n - g n) hp
     _ ≤ C * eLpNorm (jumpNorm g n t) (.ofReal r) μ + δ := by
         rw [← hgn, ← hJA]
         exact add_le_add (h.eLpNorm_le_of_finite_range hg fun j _ ↦ hgfin j) (hfg n le_rfl).le
+    -- `gcongr` closes the remaining jump-norm comparison with `hJ`.
     _ ≤ C * (eLpNorm (jumpNorm f n t) (.ofReal r) μ + (2 * n + 1) * δ) + δ := by gcongr
     _ = C * eLpNorm (jumpNorm f n t) (.ofReal r) μ + (C * (2 * n + 1) + 1) * δ := by ring
     _ ≤ C * eLpNorm (jumpNorm f n t) (.ofReal r) μ + ε := by
