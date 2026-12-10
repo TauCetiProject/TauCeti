@@ -107,7 +107,7 @@ namespace TauCeti
 
 /-- On the natural parameter space, the shifted partition function `∫⁻ exp ⟪ζ, x - t⟫ dν` is the
 exponential of minus the log likelihood `⟪ζ, t⟫ - logPartition ν id ζ`. -/
-private theorem lintegral_exp_inner_sub_eq [MeasurableSpace E] {ν : Measure E} [NeZero ν]
+theorem lintegral_exp_inner_sub_eq [MeasurableSpace E] {ν : Measure E} [NeZero ν]
     {t ζ : E}
     (hζ : ζ ∈ naturalParameterSpace ν id) :
     ∫⁻ x, ENNReal.ofReal (exp ⟪ζ, x - t⟫) ∂ν =
@@ -203,6 +203,9 @@ theorem mem_interior_convexHull_support_of_isMaxOn_logLikelihood (hne : ν ≠ 0
     isMinimalExponentialFamily_iff.1 hminimal u hu0 ⟪u, t⟫ (by
       filter_upwards [hle, measure_eq_zero_iff_ae_notMem.1 h0] with x h1 h2
       exact le_antisymm h1 (not_lt.1 h2))
+  have hgi : Integrable (fun x ↦ exp ⟪η + u, id x⟫) ν := by
+    simpa only [one_smul] using mem_naturalParameterSpace.1
+      (add_smul_mem_naturalParameterSpace aemeasurable_id hle hη zero_le_one)
   rw [mem_naturalParameterSpace] at hη
   -- the weight at `η + u` is at most `exp ⟪u, t⟫` times the weight at `η`, strictly on a
   -- set of positive measure
@@ -211,10 +214,6 @@ theorem mem_interior_convexHull_support_of_isMaxOn_logLikelihood (hne : ν ≠ 0
   have hgle : ∀ᵐ x ∂ν, exp ⟪η + u, id x⟫ ≤ exp ⟪u, t⟫ * exp ⟪η, id x⟫ := by
     filter_upwards [hle] with x hx
     rw [hg]; gcongr
-  have hgi : Integrable (fun x ↦ exp ⟪η + u, id x⟫) ν :=
-    (hη.const_mul _).mono'
-      (by fun_prop : Continuous fun x : E ↦ exp ⟪η + u, id x⟫).aestronglyMeasurable
-      (by filter_upwards [hgle] with x hx; rwa [Real.norm_of_nonneg (exp_pos _).le])
   have hlt : ∫ x, exp ⟪η + u, id x⟫ ∂ν < ∫ x, exp ⟪u, t⟫ * exp ⟪η, id x⟫ ∂ν := by
     rw [← sub_pos, ← integral_sub (hη.const_mul _) hgi]
     refine (integral_pos_iff_support_of_nonneg_ae (by

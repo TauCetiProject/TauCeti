@@ -30,7 +30,9 @@ natural parameter space (`TauCeti.convexOn_logPartition`), by Hölder's inequali
 Cauchy–Schwarz inequality. For a real statistic, integrals under the law are reference integrals
 divided by the moment-generating function, and off the interior of the natural parameter space the
 family vanishes at parameters arbitrarily close by. Changing the natural parameter is an
-exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`).
+exponential tilt by the parameter difference (`TauCeti.exponentialFamilyMeasure_eq_tilted`). If
+`⟪u, T x⟫ ≤ c` almost everywhere, moving a natural parameter forward by `t • u` keeps it natural
+and raises the log partition function by at most `t * c` (`TauCeti.logPartition_add_smul_le`).
 
 ## References
 
@@ -338,5 +340,39 @@ theorem map_exponentialFamilyMeasure (hT : AEMeasurable T ν) :
   exact ν.map_tilted hT.measurable_mk hg
 
 end Map
+
+section Direction
+
+variable [MeasurableSpace E] [OpensMeasurableSpace E] {u : E} {c t : ℝ}
+
+/-- If `⟪u, T x⟫ ≤ c` for `ν`-almost every `x`, then moving a natural parameter forward along `u`
+keeps it in the natural parameter space. -/
+theorem add_smul_mem_naturalParameterSpace (hT : AEMeasurable T ν)
+    (hu : ∀ᵐ x ∂ν, ⟪u, T x⟫ ≤ c) (hη : η ∈ naturalParameterSpace ν T) (ht : 0 ≤ t) :
+    η + t • u ∈ naturalParameterSpace ν T := by
+  rw [mem_naturalParameterSpace] at hη ⊢
+  refine (hη.const_mul (exp (t * c))).mono'
+    (continuous_exp.comp_aestronglyMeasurable
+      ((by fun_prop : Continuous fun y : E ↦ ⟪η + t • u, y⟫).measurable.comp_aemeasurable
+        hT).aestronglyMeasurable) ?_
+  filter_upwards [hu] with x hx
+  rw [norm_of_nonneg (exp_pos _).le, inner_add_left, real_inner_smul_left, ← exp_add]
+  exact exp_le_exp.2 (by nlinarith [mul_le_mul_of_nonneg_left hx ht])
+
+/-- If `⟪u, T x⟫ ≤ c` for `ν`-almost every `x`, then moving a natural parameter forward by `t • u`
+raises the log partition function by at most `t * c`. -/
+theorem logPartition_add_smul_le [NeZero ν] (hT : AEMeasurable T ν)
+    (hu : ∀ᵐ x ∂ν, ⟪u, T x⟫ ≤ c) (hη : η ∈ naturalParameterSpace ν T) (ht : 0 ≤ t) :
+    logPartition ν T (η + t • u) ≤ logPartition ν T η + t * c := by
+  have h := add_smul_mem_naturalParameterSpace hT hu hη ht
+  rw [mem_naturalParameterSpace] at hη h
+  rw [logPartition_def, logPartition_def, ← log_exp (t * c),
+    ← log_mul (integral_exp_pos hη).ne' (exp_pos _).ne', ← integral_mul_const]
+  refine log_le_log (integral_exp_pos h) (integral_mono_ae h (hη.mul_const _) ?_)
+  filter_upwards [hu] with x hx
+  rw [inner_add_left, real_inner_smul_left, ← exp_add]
+  exact exp_le_exp.2 (by nlinarith [mul_le_mul_of_nonneg_left hx ht])
+
+end Direction
 
 end TauCeti
