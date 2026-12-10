@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Height.NumberField
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
@@ -23,10 +24,34 @@ The constant family `1` has no negative height bound. A multiplier is algebraic 
 complex images are bounded. Taking its norm to `ℚ` turns each place bound into a bound for a
 rational number, to which the finite rational product formula applies.
 
-The argument follows `New.HeightLe.nonneg_of_one` and `New.HeightLe.neg_le_of_norm_map_le` in
+More generally, a height bound `c` for the constant family of a nonzero algebraic number `z` of
+degree `n` gives `log |N_{ℚ(z)/ℚ}(z)| ≥ -n c`: the conjugates of `z` have the same height bound,
+and their product is the rational number `N_{ℚ(z)/ℚ}(z)`. Hence the absolute logarithmic Weil
+height of `z` is at least `-c`, and for rational `z` the bound `c` is admissible exactly when
+`-c ≤ log |z|`.
+
+The proofs of `HeightLe.nonneg_of_one` and `HeightLe.neg_le_of_norm_map_le` follow
+`New.HeightLe.nonneg_of_one` and `New.HeightLe.neg_le_of_norm_map_le` in
 `grh/src/New/Reduction/Lattices/Heights.lean` of grh-lean (https://github.com/lsernau/grh-lean,
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`). Here algebraicity follows from the
-archimedean bound alone.
+archimedean bound alone. The norm bound, the Weil height bound and the rational criterion are
+not from grh-lean.
+
+## Main results
+
+* `HeightLe.nonneg_of_one`, `heightLe_one_iff`: the constant family `1` has height at most `c`
+  exactly when `0 ≤ c`.
+* `HeightLe.neg_le_of_norm_map_le`: a height bound `c` of a nonzero constant family `z` satisfies
+  `-c ≤ a` whenever every conjugate of `z` has absolute value at most `e ^ a`.
+* `HeightLe.neg_finrank_mul_le_log_abs_norm`: if the constant family `f x` has height at most
+  `c`, for `x ≠ 0` in a field `K` of degree `n` over `ℚ`, then `-n c ≤ log |N_{K/ℚ}(x)|`;
+  `HeightLe.neg_finrank_mul_le_log_abs_norm_adjoin` is the case `K = ℚ(z)`. Its proof uses
+  `HeightLe.map_ringEquiv` from `FamilyOverPairs/Basic.lean`.
+* `log_abs_norm_le_logHeight₁`: `log |N_{K/ℚ}(x)|` is at most the logarithmic height of `x`.
+* `HeightLe.neg_le_absLogHeight₁`: if the constant family of a nonzero algebraic `z` has height
+  at most `c`, then `-c` is at most the absolute logarithmic Weil height of `z`.
+* `heightLe_ratCast_iff`: for a nonzero rational `q`, the constant family `q` has height at most
+  `c` exactly when `-c ≤ log |q|`.
 -/
 
 public section
@@ -111,5 +136,78 @@ theorem HeightLe.neg_le_of_norm_map_le {z : ℂ} {c a : ℝ}
     rw [← hprod]
     exact h.mul (HeightLe.inv_const hσ)
   linarith [hone.nonneg_of_one]
+
+/-- If the constant family `f x` has height at most `c`, for a nonzero `x` in a field `K` of
+degree `n` over `ℚ` with a complex embedding `f`, then `log |N_{K/ℚ}(x)| ≥ -n c`. The family
+`∏_g g x` over the complex embeddings `g` has height at most `n c`, and is the rational number
+`N_{K/ℚ}(x)`. If `K` is infinite over `ℚ`, the statement is trivial. -/
+theorem HeightLe.neg_finrank_mul_le_log_abs_norm {K : Type*} [Field K] [Algebra ℚ K]
+    (f : K →+* ℂ) {x : K} (hx : x ≠ 0) {c : ℝ} (h : HeightLe (fun _ ↦ f x) c) :
+    -(finrank ℚ K * c) ≤ Real.log |(Algebra.norm ℚ x : ℝ)| := by
+  by_cases hK : FiniteDimensional ℚ K
+  swap
+  · simp [finrank_of_not_finite hK, Algebra.norm_eq_one_of_not_module_finite hK]
+  have : Algebra.IsAlgebraic ℚ K := Algebra.IsAlgebraic.of_finite ℚ K
+  have hq : (Algebra.norm ℚ x : ℝ) ≠ 0 := by exact_mod_cast Algebra.norm_ne_zero_iff.mpr hx
+  have hprod : HeightLe (fun _ ↦ ((Algebra.norm ℚ x : ℚ) : ℂ)) (finrank ℚ K * c) := by
+    have hg := HeightLe.prod (s := univ) (y := fun (g : K →ₐ[ℚ] ℂ) _ ↦ g x) (c := fun _ ↦ c)
+      fun g _ ↦ by
+        obtain ⟨τ, hτ⟩ := f.toRatAlgHom.exists_algEquiv_comp_eq_of_isAlgebraic g
+        have hg : HeightLe (fun _ ↦ τ.toRingEquiv (f x)) c := h.map_ringEquiv τ.toRingEquiv
+        rwa [show τ.toRingEquiv (f x) = g x from AlgHom.congr_fun hτ x] at hg
+    rw [← eq_ratCast (algebraMap ℚ ℂ), Algebra.norm_eq_prod_embeddings, ← AlgHom.card ℚ K ℂ]
+    simpa [Finset.prod_fn] using hg
+  refine hprod.neg_le_of_norm_map_le (by exact_mod_cast hq) fun σ ↦ ?_
+  rw [map_ratCast, Complex.norm_ratCast, Real.exp_log (abs_pos.mpr hq)]
+
+/-- If the constant family of a nonzero complex number `z` has height at most `c`, then
+`log |N_{ℚ(z)/ℚ}(z)| ≥ -[ℚ(z) : ℚ] c`. For transcendental `z` the statement is trivial. -/
+theorem HeightLe.neg_finrank_mul_le_log_abs_norm_adjoin {z : ℂ} (hz : z ≠ 0) {c : ℝ}
+    (h : HeightLe (fun _ ↦ z) c) :
+    -(finrank ℚ ℚ⟮z⟯ * c) ≤
+      Real.log |(Algebra.norm ℚ (IntermediateField.AdjoinSimple.gen ℚ z) : ℝ)| := by
+  refine HeightLe.neg_finrank_mul_le_log_abs_norm (algebraMap ℚ⟮z⟯ ℂ) (fun h0 ↦ hz ?_) ?_
+  · simpa using congrArg Subtype.val h0
+  · simpa using h
+
+/-- The logarithm of the absolute norm of a nonzero element of a number field is at most its
+logarithmic height: the archimedean part of the height is `∑_w m_w log⁺ |x|_w`. -/
+theorem log_abs_norm_le_logHeight₁ {K : Type*} [Field K] [NumberField K] (x : K) :
+    Real.log |(Algebra.norm ℚ x : ℝ)| ≤ Height.logHeight₁ x := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  have hw (w : NumberField.InfinitePlace K) : w x ≠ 0 := (map_ne_zero w).mpr hx
+  rw [← Rat.cast_abs, ← NumberField.InfinitePlace.prod_eq_abs_norm,
+    Real.log_prod fun w _ ↦ pow_ne_zero _ (hw w), NumberField.logHeight₁_eq]
+  refine le_add_of_le_of_nonneg (sum_le_sum fun w _ ↦ ?_)
+    (finsum_nonneg fun _ ↦ Real.posLog_nonneg)
+  rw [Real.log_pow]
+  exact mul_le_mul_of_nonneg_left (le_max_right _ _) (Nat.cast_nonneg _)
+
+/-- If the constant family of a nonzero algebraic number `z` has height at most `c`, then the
+absolute logarithmic Weil height of `z` is at least `-c`. -/
+theorem HeightLe.neg_le_absLogHeight₁ {z : ℂ} (hz : z ≠ 0) (halg : IsAlgebraic ℚ z) {c : ℝ}
+    (h : HeightLe (fun _ ↦ z) c) : -c ≤ NumberField.absLogHeight₁ z := by
+  have : FiniteDimensional ℚ ℚ⟮z⟯ := IntermediateField.adjoin.finiteDimensional halg.isIntegral
+  have : NumberField ℚ⟮z⟯ := {}
+  have hn : (0 : ℝ) < finrank ℚ ℚ⟮z⟯ := Nat.cast_pos.mpr finrank_pos
+  have heq : NumberField.absLogHeight₁ z =
+      Height.logHeight₁ (IntermediateField.AdjoinSimple.gen ℚ z) / finrank ℚ ℚ⟮z⟯ := by
+    rw [NumberField.absLogHeight₁, NumberField.absMulHeight₁, dite_eq_left halg.isIntegral,
+      Real.log_rpow (Height.mulHeight₁_pos _), Height.logHeight₁_eq_log_mulHeight₁, inv_mul_eq_div]
+  rw [heq, le_div_iff₀ hn]
+  linarith [h.neg_finrank_mul_le_log_abs_norm_adjoin hz,
+    log_abs_norm_le_logHeight₁ (IntermediateField.AdjoinSimple.gen ℚ z)]
+
+/-- The constant family of a nonzero rational number `q` has height at most `c` exactly when
+`-c ≤ log |q|`: the multiplier `q⁻¹` gives the bound `-log |q|`. -/
+theorem heightLe_ratCast_iff {q : ℚ} (hq : q ≠ 0) {c : ℝ} :
+    HeightLe (fun _ ↦ (q : ℂ)) c ↔ -c ≤ Real.log |(q : ℝ)| := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · simpa [Algebra.norm_self] using h.neg_finrank_mul_le_log_abs_norm (Rat.castHom ℂ) hq
+  · have hpos : 0 < |(q : ℝ)| := abs_pos.mpr (by exact_mod_cast hq)
+    have hinv := HeightLe.inv_const (c := -Real.log |(q : ℝ)|) (H := (q : ℂ)⁻¹) fun σ ↦ by
+      rw [map_inv₀, map_ratCast, norm_inv, Complex.norm_ratCast, Real.exp_neg, Real.exp_log hpos]
+    simpa using hinv.mono (by linarith) fun _ ↦ le_rfl
 
 end TauCeti.PrimePadicIso

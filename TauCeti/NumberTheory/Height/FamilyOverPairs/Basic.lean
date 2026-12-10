@@ -50,6 +50,8 @@ finite set `S` of primes. Only this upper bound is defined.
   when `|σ(H)| ≤ e^c` for every `σ`; `TauCeti.PrimePadicIso.heightLe_one`,
   `TauCeti.PrimePadicIso.heightLe_zero`: the constant families `1` and `0` have heights at most
   `0` and at most any `c`.
+* `TauCeti.PrimePadicIso.HeightLe.map_ringEquiv`: an automorphism `σ` of `ℂ` carries a height
+  bound for `y` to one for `ι ↦ σ (y_{ι ∘ σ})`.
 * `TauCeti.PrimePadicIso.HeightLe.mul`, `TauCeti.PrimePadicIso.HeightLe.prod`,
   `TauCeti.PrimePadicIso.HeightLe.pow`: heights add under products.
 
@@ -307,6 +309,15 @@ theorem HeightLe.inv_const {H : ℂ} (hσ : ∀ σ : ℂ ≃+* ℂ, ‖σ H‖ �
     exact heightLe_zero c
   exact ⟨H, hH, c, 0, fun _ _ ↦ le_rfl, hσ, fun ι ↦ by simp [mul_inv_cancel₀ hH],
     fun S _ ↦ by simp⟩
+
+/-- An automorphism `σ` of `ℂ` carries a height bound for `y` to the family whose value at `ι`
+is `σ` applied to the value of `y` at `ι` precomposed with `σ`; the multiplier becomes `σ H`. -/
+theorem HeightLe.map_ringEquiv (hy : HeightLe y c) (σ : ℂ ≃+* ℂ) :
+    HeightLe (fun ι ↦ σ (y ⟨ι.prime, σ.trans ι.iso⟩)) c := by
+  obtain ⟨H, hH, α, h, h0, hσ, hι, hS⟩ := hy
+  refine ⟨σ H, (map_ne_zero σ).mpr hH, α, h, h0, fun τ ↦ hσ (σ.trans τ), fun ι ↦ ?_, hS⟩
+  rw [← map_mul]
+  exact hι ⟨ι.prime, σ.trans ι.iso⟩
 
 /-- The constant family `1` has height at most `0`. -/
 theorem heightLe_one : HeightLe 1 0 :=
