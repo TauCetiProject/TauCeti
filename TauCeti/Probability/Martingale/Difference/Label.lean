@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Probability.Process.Filtration.Interleave
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Analysis.Normed.Lp.UnitVector
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.UnitVector
 import TauCeti.MeasureTheory.Integral.Bochner.UnitVector
 import TauCeti.Probability.Independence.InfinitePi
+import TauCeti.Probability.ProductMeasure.Prod
 
 /-!
 # Fresh uniform labels turn conditional expectations into conditional differences in `ℓ¹`
@@ -39,7 +41,8 @@ to the lower bound `(2 - 2 / N) K` for the conditional difference projection on 
   `Lʳ(ℓ¹)` norms.
 * `TauCeti.exists_eLpNorm_sum_eNorm_condExp_sub_eq`: for every scalar test on a probability space
   there are a probability measure on `Ω × (ℕ → Fin N)`, a filtration and `ℓ¹`-valued inputs
-  satisfying both identities. The proof uses the product with independent uniform labels.
+  satisfying both identities, with the conditional differences taken between consecutive levels.
+  The proof uses the product with independent uniform labels.
 * `TauCeti.exists_mul_eLpNorm_lt_eLpNorm_condExp_sub_condExp`: no bound below `2` holds for the
   conditional difference projection on `L¹(ℓ¹)`.
 
@@ -124,27 +127,35 @@ variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-! ### Realizing the labels on a product space -/
 
+/-- Under the uniform measure on `Fin N`, each point has mass `N⁻¹`. -/
+private theorem uniformOn_univ_singleton_fin {N : ℕ} (k : Fin N) :
+    (uniformOn Set.univ : Measure (Fin N)) {k} = (N : ℝ≥0∞)⁻¹ := by
+  rw [uniformOn_univ, Measure.count_singleton, Fintype.card_fin, one_div]
+
 /-- **Every scalar test transfers to a labelled test.** Let `ℱ` be a filtration on a probability
 space and `a j` integrable real functions. Then there are a probability measure `μ'` on
-`Ω × (ℕ → Fin N)`, a filtration `𝒢` and integrable `ℓ¹`-valued inputs `uⱼ` such that, for every
-finite set of steps `s` and every exponent `r`,
+`Ω × (ℕ → Fin N)`, a filtration `𝒢` and integrable `ℓ¹`-valued inputs `vₙ` such that, for every
+number `K` of scalar steps and every exponent `r`,
 
-`‖∑_(j ∈ s) ‖Δⱼ uⱼ‖‖ᵣ = (2 - 2 / N) ‖∑_(j ∈ s) |E[a j | ℱ j]|‖ᵣ` and
-`‖∑_(j ∈ s) ‖uⱼ‖‖ᵣ = ‖∑_(j ∈ s) |a j|‖ᵣ`,
+`‖∑_(n < 2 K) ‖Δₙ vₙ‖‖ᵣ = (2 - 2 / N) ‖∑_(j < K) |E[a j | ℱ j]|‖ᵣ` and
+`‖∑_(n < 2 K) ‖vₙ‖‖ᵣ = ‖∑_(j < K) |a j|‖ᵣ`,
 
-where `Δⱼ` is the conditional difference between the levels `2 j + 1` and `2 j` of `𝒢`. The
-statement does not record the witnesses. The proof takes for `μ'` the product of `μ` with
-infinitely many independent labels uniform on `Fin N`, for `𝒢` the filtration that reveals the
-`j`-th label after level `j` of `ℱ`, and for `uⱼ` the inputs `a j • e_(U j)`. -/
+where `Δₙ v = E[v | 𝒢 (n + 1)] - E[v | 𝒢 n]` is the conditional difference between consecutive
+levels of `𝒢`. The statement does not record the witnesses. The proof takes for `μ'` the product
+of `μ` with infinitely many independent labels uniform on `Fin N`, for `𝒢` the filtration that
+reveals the `j`-th label after level `j` of `ℱ`, and for `v (2 * j)` the input `a j • e_(U j)`
+and `v (2 * j + 1) = 0`. For arbitrary finite sets of steps, see
+`MeasureTheory.Filtration.eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq`. -/
 theorem exists_eLpNorm_sum_eNorm_condExp_sub_eq [IsProbabilityMeasure μ] (ℱ : Filtration ℕ m₀)
     {a : ℕ → Ω → ℝ} (hai : ∀ j, Integrable (a j) μ) (N : ℕ) [NeZero N] :
     ∃ (μ' : Measure (Ω × (ℕ → Fin N)))
       (𝒢 : Filtration ℕ (inferInstance : MeasurableSpace (Ω × (ℕ → Fin N))))
-      (u : ℕ → Ω × (ℕ → Fin N) → lp (fun _ : ℕ => ℝ) 1), IsProbabilityMeasure μ' ∧
-      (∀ j, Integrable (u j) μ') ∧ ∀ (s : Finset ℕ) (r : ℝ≥0∞),
-        eLpNorm (fun x => ∑ j ∈ s, ‖μ'[u j | 𝒢 (2 * j + 1)] x - μ'[u j | 𝒢 (2 * j)] x‖ₑ) r μ' =
-          ENNReal.ofReal (2 - 2 / N) * eLpNorm (fun ω => ∑ j ∈ s, ‖μ[a j | ℱ j] ω‖ₑ) r μ ∧
-        eLpNorm (fun x => ∑ j ∈ s, ‖u j x‖ₑ) r μ' = eLpNorm (fun ω => ∑ j ∈ s, ‖a j ω‖ₑ) r μ := by
+      (v : ℕ → Ω × (ℕ → Fin N) → lp (fun _ : ℕ => ℝ) 1), IsProbabilityMeasure μ' ∧
+      (∀ n, Integrable (v n) μ') ∧ ∀ (K : ℕ) (r : ℝ≥0∞),
+        eLpNorm (fun x => ∑ n ∈ range (2 * K), ‖μ'[v n | 𝒢 (n + 1)] x - μ'[v n | 𝒢 n] x‖ₑ) r μ' =
+          ENNReal.ofReal (2 - 2 / N) * eLpNorm (fun ω => ∑ j ∈ range K, ‖μ[a j | ℱ j] ω‖ₑ) r μ ∧
+        eLpNorm (fun x => ∑ n ∈ range (2 * K), ‖v n x‖ₑ) r μ' =
+          eLpNorm (fun ω => ∑ j ∈ range K, ‖a j ω‖ₑ) r μ := by
   set ν₀ : Measure (Fin N) := uniformOn Set.univ
   set μ' := μ.prod (Measure.infinitePi fun _ : ℕ => ν₀)
   have hfst : MeasurePreserving Prod.fst μ' μ := measurePreserving_fst
@@ -157,21 +168,27 @@ theorem exists_eLpNorm_sum_eNorm_condExp_sub_eq [IsProbabilityMeasure μ] (ℱ :
       (fun p : Ω × (ℕ → Fin N) => p.2 i) ≤ (inferInstance : MeasurableSpace (Ω × (ℕ → Fin N))) :=
     ((measurable_pi_apply i).comp measurable_snd).comap_le
   have hlaw (j : ℕ) (k : Fin N) : μ' ((fun p : Ω × (ℕ → Fin N) => p.2 j) ⁻¹' {k}) =
-      (N : ℝ≥0∞)⁻¹ := by
-    refine ((Probability.measurePreserving_eval_snd_prod_infinitePi (fun _ => ν₀)
-      j).measure_preimage (measurableSet_singleton k).nullMeasurableSet).trans ?_
-    rw [uniformOn_univ, Measure.count_singleton, Fintype.card_fin, one_div]
+      (N : ℝ≥0∞)⁻¹ :=
+    ((Probability.measurePreserving_eval_snd_prod_infinitePi (fun _ => ν₀) j).measure_preimage
+      (measurableSet_singleton k).nullMeasurableSet).trans (uniformOn_univ_singleton_fin k)
   have ha (j : ℕ) : AEStronglyMeasurable[m₀.comap Prod.fst] (fun x : Ω × (ℕ → Fin N) => a j x.1)
       μ' := ⟨(hai j).1.mk _ ∘ Prod.fst,
     (hai j).1.stronglyMeasurable_mk.comp_measurable (comap_measurable _),
     hfst.quasiMeasurePreserving.ae_eq_comp (hai j).1.ae_eq_mk⟩
-  have hint (j : ℕ) : Integrable (fun x : Ω × (ℕ → Fin N) =>
-      a j x.1 • (lp.single 1 (x.2 j : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1)) μ' :=
+  -- The labelled inputs, at the even steps, with zero input at the odd steps.
+  let u (j : ℕ) (x : Ω × (ℕ → Fin N)) : lp (fun _ : ℕ => ℝ) 1 :=
+    a j x.1 • lp.single 1 (x.2 j : ℕ) 1
+  have hint (j : ℕ) : Integrable (u j) μ' :=
     (hfst.integrable_comp_of_integrable (hai j)).smul_of_top_left
       (memLp_top_lp_single (Measurable.of_discrete.comp (by fun_prop)))
-  refine ⟨μ', ℱ'.interleave _ h𝓛, fun j x => a j x.1 • lp.single 1 (x.2 j : ℕ) 1,
-    inferInstance, hint, fun s r => ⟨?_, ?_⟩⟩
-  · rw [Filtration.eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq (ℬ := m₀.comap Prod.fst)
+  let v (n : ℕ) : Ω × (ℕ → Fin N) → lp (fun _ : ℕ => ℝ) 1 := if Even n then u (n / 2) else 0
+  have hv_even (j : ℕ) : v (2 * j) = u j := by simp [v]
+  have hv_odd (j : ℕ) : v (2 * j + 1) = 0 := by simp [v]
+  have hvint (n : ℕ) : Integrable (v n) μ' := by by_cases h : Even n <;> simp [v, h, hint]
+  refine ⟨μ', ℱ'.interleave _ h𝓛, v, inferInstance, hvint, fun K r => ⟨?_, ?_⟩⟩
+  · simp only [sum_range_two_mul, hv_even, hv_odd, condExp_zero, Pi.zero_apply, sub_zero,
+      eNorm_zero, sum_const_zero, add_zero]
+    rw [Filtration.eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq (ℬ := m₀.comap Prod.fst)
       measurable_fst.comap_le (fun j _ => (hℱ' j).trans_le (MeasurableSpace.comap_mono (ℱ.le j)))
       (Probability.iIndep_comap_fst_comap_eval_prod_infinitePi fun _ => ν₀) (fun j _ => ha j)
       (fun j _ => hfst.integrable_comp_of_integrable (hai j))
@@ -184,7 +201,8 @@ theorem exists_eLpNorm_sum_eNorm_condExp_sub_eq [IsProbabilityMeasure μ] (ℱ :
     exact sum_congr rfl fun j _ => by
       rw [← Function.comp_def (a j) Prod.fst]
       exact congrArg _ (hx j)
-  · beta_reduce
+  · simp only [sum_range_two_mul, hv_even, hv_odd, Pi.zero_apply, eNorm_zero, sum_const_zero,
+      add_zero, u]
     rw [eLpNorm_sum_eNorm_smul_of_eNorm_eq_one (fun j (x : Ω × (ℕ → Fin N)) => a j x.1)
       fun j _ => .of_forall fun x => eNorm_lp_single_one (x.2 j),
       ← eLpNorm_comp_measurePreserving (by fun_prop) hfst, Function.comp_def]
@@ -216,17 +234,18 @@ theorem exists_mul_eLpNorm_lt_eLpNorm_condExp_sub_condExp {C : ℝ≥0∞} (hC :
     linarith
   -- The label is the point itself, uniform on `Fin (N + 1)` and revealed at level `1`.
   let μ : Measure (Fin (N + 1)) := uniformOn Set.univ
-  let 𝒢 := (⊥ : Filtration ℕ (inferInstance : MeasurableSpace (Fin (N + 1)))).interleave
+  let 𝒢 := (Filtration.const ℕ ⊥ bot_le :
+    Filtration ℕ (inferInstance : MeasurableSpace (Fin (N + 1)))).interleave
     (fun _ => inferInstance) fun _ => le_rfl
   let u : Fin (N + 1) → lp (fun _ : ℕ => ℝ) 1 := fun x => lp.single 1 (x : ℕ) 1
   have hU : Measurable fun x : Fin (N + 1) => (x : ℕ) := Measurable.of_discrete
   have hu : Integrable u μ := (memLp_top_lp_single hU).integrable le_top
-  have h𝒢₀ : 𝒢 0 = ⊥ := le_bot_iff.1
-    (Filtration.interleave_le_iff (n := 0).2 ⟨le_rfl, fun i hi => absurd hi (by omega)⟩)
+  have h𝒢₀ : 𝒢 0 = ⊥ := le_bot_iff.1 (Filtration.interleave_le_iff (n := 0).2
+    ⟨(Filtration.const_apply _).le, fun i hi => absurd hi (by omega)⟩)
   have h𝒢₁ : 𝒢 1 = (inferInstance : MeasurableSpace (Fin (N + 1))) :=
     le_antisymm (𝒢.le 1) (Filtration.le_interleave_of_lt (i := 0) (n := 1) (by omega))
   have hlaw (k : Fin (N + 1)) : μ ((fun x => x) ⁻¹' {k}) = ((N + 1 : ℕ) : ℝ≥0∞)⁻¹ := by
-    rw [Set.preimage_id', uniformOn_univ, Measure.count_singleton, Fintype.card_fin, one_div]
+    rw [Set.preimage_id', uniformOn_univ_singleton_fin]
   -- At level `1` the label is known; at level `0` only its mean `N⁻¹ ∑ eᵢ` is.
   have hdiff (x : Fin (N + 1)) : ‖μ[u | 𝒢 1] x - μ[u | 𝒢 0] x‖ₑ =
       ENNReal.ofReal (2 - 2 / ((N + 1 : ℕ) : ℝ)) := by

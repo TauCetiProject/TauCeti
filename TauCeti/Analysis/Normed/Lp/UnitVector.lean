@@ -30,6 +30,7 @@ open scoped ENNReal
 namespace TauCeti
 
 /-- A unit vector of `ℓ¹` has extended norm one. -/
+@[simp]
 theorem eNorm_lp_single_one (k : ℕ) : ‖(lp.single 1 k (1 : ℝ) : lp (fun _ : ℕ => ℝ) 1)‖ₑ = 1 := by
   rw [← ofReal_norm, lp.norm_single zero_lt_one, norm_one, ENNReal.ofReal_one]
 

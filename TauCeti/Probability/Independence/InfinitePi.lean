@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.ProductMeasure.Prod
 
 /-!
 # Independence of disjoint coordinate restrictions of an infinite product
@@ -30,10 +31,8 @@ A product law pushed forward coordinatewise by measurable maps gives the product
 pushed-forward marginal laws, and independent random variables with a common law keep their joint
 law when they are reindexed along an injective map.
 
-On the product of a probability space with an infinite product of probability measures, each
-coordinate of the second factor has the law of its factor
-(`TauCeti.Probability.measurePreserving_eval_snd_prod_infinitePi`), and the first factor and the
-coordinates of the second factor are independent
+On the product of a probability space with an infinite product of probability measures, the first
+factor and the coordinates of the second factor are independent
 (`TauCeti.Probability.iIndep_comap_fst_comap_eval_prod_infinitePi`).
 -/
 
@@ -207,14 +206,6 @@ open Finset
 open scoped ENNReal
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-
-/-- Under the product of a probability measure with an infinite product measure `P`, the `i`-th
-coordinate of the second factor has law `P i`. -/
-theorem measurePreserving_eval_snd_prod_infinitePi {ι : Type*} {X : ι → Type*}
-    [∀ i, MeasurableSpace (X i)] [IsProbabilityMeasure μ] (P : ∀ i, Measure (X i))
-    [∀ i, IsProbabilityMeasure (P i)] (i : ι) :
-    MeasurePreserving (fun p : Ω × (∀ i, X i) => p.2 i) (μ.prod (Measure.infinitePi P)) (P i) :=
-  (measurePreserving_eval_infinitePi P i).comp measurePreserving_snd
 
 /-- On the product of a probability space with an infinite product `P` of probability measures,
 the first factor and the coordinates of the second factor are independent. -/
