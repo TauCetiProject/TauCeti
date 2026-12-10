@@ -191,16 +191,6 @@ theorem padicIntegralToRationalRingHom_single (R : Type*) [Semiring R]
       HeckeCosetModule.single R (D.map le_top le_rfl le_rfl) b :=
   HeckeCosetModule.mapSubmonoidRingHom_single R le_top D b
 
-/-- `padicIntegralToRationalRingHom` keeps the representative of a basis coset, the case of
-`HeckeCosetModule.mapSubmonoidRingHom_single_mk`. -/
-theorem padicIntegralToRationalRingHom_single_mk (R : Type*) [Semiring R]
-    (γ : padicIntEntries (Fin n) p) (b : R) :
-    padicIntegralToRationalRingHom n p R (HeckeCosetModule.single R
-        (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p) γ) b) =
-      HeckeCosetModule.single R (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨γ, Submonoid.mem_top _⟩) b :=
-  HeckeCosetModule.mapSubmonoidRingHom_single_mk R le_top γ b
-
 /-- `padicIntegralToRationalRingHom` is injective. -/
 theorem padicIntegralToRationalRingHom_injective (R : Type*) [Semiring R] :
     Function.Injective (padicIntegralToRationalRingHom n p R) :=
@@ -297,7 +287,10 @@ theorem val_padicScalarUnit_eq_single :
 theorem val_padicScalarUnit :
     (padicScalarUnit n p S : 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) =
       padicIntegralToRationalRingHom n p S (padicScalarElem n p S) := by
-  rw [val_padicScalarUnit_eq_single, padicScalarElem_def, padicIntegralToRationalRingHom_single_mk]
+  rw [val_padicScalarUnit_eq_single, padicScalarElem_def]
+  simp only [padicIntegralToRationalRingHom_single, HeckeCoset.map_mk]
+  -- `Submonoid.inclusion le_top` keeps the underlying matrix `p I`.
+  rfl
 
 /-- The inverse of `padicScalarUnit` is the central coset `[K (p⁻¹ I) K]`. -/
 @[simp]

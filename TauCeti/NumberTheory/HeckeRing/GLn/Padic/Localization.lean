@@ -80,13 +80,15 @@ private theorem single_mul_padicScalarUnit_pow (g : GL (Fin n) ℚ_[p]) (k : ℕ
           𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) ^ k =
       padicIntegralToRationalRingHom n p S (HeckeCosetModule.single S
         (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p) ⟨_, hg⟩) b) := by
-  rw [← Units.val_pow_eq_pow_val, val_padicScalarUnit_pow, padicIntegralToRationalRingHom_single_mk,
-    ← HeckeCosetModule.smul_single_one (b := b), ← HeckeCosetModule.smul_single_one (b := b)]
+  rw [← Units.val_pow_eq_pow_val, val_padicScalarUnit_pow]
+  simp only [padicIntegralToRationalRingHom_single, HeckeCoset.map_mk]
+  rw [← HeckeCosetModule.smul_single_one (b := b), ← HeckeCosetModule.smul_single_one (b := b)]
   -- Pull `b` out of the left factor; the coefficient-`1` product is the normalizer product
   -- `[K g K] [K (p^k I) K] = [K (g p^k) K]` for the central `(p I)^k`.
   refine (HeckeCosetModule.smul_mul S b _ _).trans ?_
   rw [← HeckeCosetModule.mul_def, HeckeCosetModule.single_mul_single_of_mem_normalizer_right S
     (center_le_normalizer _ (pow_mem (padicScalar_mem_center n p) k))]
+  -- Both sides are the double coset of the matrix `g (p I)^k`.
   rfl
 
 /-- **Denominator clearing in the rational local Hecke ring**: every element times a power of the
@@ -227,9 +229,11 @@ theorem eq_padicRationalHeckeRingLift_iff
     (hg : IsUnit (g (padicScalarElem n p S)))
     (f : 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S →+* R) :
     f = padicRationalHeckeRingLift g hg ↔ f.comp (padicIntegralToRationalRingHom n p S) = g :=
+  letI := (padicIntegralToRationalRingHom n p S).toAlgebra
+  haveI := isLocalization_away_padicScalarElem n p S
   ⟨fun h ↦ h ▸ padicRationalHeckeRingLift_comp_padicIntegralToRationalRingHom g hg,
-    fun h ↦ padicRationalHeckeRing_ringHom_ext
-      (h.trans (padicRationalHeckeRingLift_comp_padicIntegralToRationalRingHom g hg).symm)⟩
+    fun h ↦ (IsLocalization.Away.liftNoncomm_unique (padicScalarElem n p S) g hg (j := f)
+      (fun a ↦ RingHom.congr_fun h a)).symm⟩
 
 end Localization
 
