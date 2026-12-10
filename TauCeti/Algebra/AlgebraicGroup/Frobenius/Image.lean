@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.CharP.Algebra
+public import TauCeti.Algebra.CharP.Bialgebra
 public import TauCeti.Algebra.CharP.Frobenius.Range
 public import TauCeti.Algebra.HopfAlgebra.Subalgebra
 import TauCeti.Algebra.CharP.Frobenius.TensorProduct
@@ -55,20 +55,17 @@ namespace TauCeti
 
 /-- The subalgebra of `p ^ n`-th powers of a commutative Hopf algebra over a perfect ring of
 exponential characteristic `p` is stable under comultiplication and the antipode. The Hopf algebra
-has exponential characteristic `p` because its unit map is injective, so no instance for it is
-needed. -/
+has exponential characteristic `p` because its unit map is injective
+(`TauCeti.expChar_of_bialgebra`), so no instance for it is needed. -/
 theorem isHopfSubalgebra_iterateFrobeniusRange (k : Type u) (H : Type v) [CommRing k] [CommRing H]
     [HopfAlgebra k H] (p n : ℕ) [ExpChar k p] [PerfectRing k p] :
-    haveI : ExpChar H p :=
-      expChar_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := k) H) p
+    haveI : ExpChar H p := expChar_of_bialgebra k p
     (iterateFrobeniusRange k H p n).IsHopfSubalgebra := by
-  have : ExpChar H p :=
-    expChar_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := k) H) p
+  have : ExpChar H p := expChar_of_bialgebra k p
   exact
     { comul_mem := fun x hx ↦ by
         obtain ⟨y, rfl⟩ := mem_iterateFrobeniusRange.mp hx
-        have : ExpChar (H ⊗[k] H) p :=
-          expChar_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := k) (H ⊗[k] H)) p
+        have : ExpChar (H ⊗[k] H) p := expChar_of_bialgebra k p
         rw [← Bialgebra.comulAlgHom_apply, map_pow]
         exact pow_mem_range_map_iterateFrobeniusRange _
       antipode_mem := fun _ hx ↦

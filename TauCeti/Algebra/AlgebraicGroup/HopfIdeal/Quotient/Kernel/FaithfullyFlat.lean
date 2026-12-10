@@ -92,7 +92,7 @@ theorem _root_.CommHopfAlgCat.Hom.faithfullyFlat_of_comp_of_kernelCompositeMap (
   let := f.hom.toAlgHom.toAlgebra
   let := g.hom.toAlgHom.toAlgebra
   let := (f ≫ g).hom.toAlgHom.toAlgebra
-  have : IsScalarTower H₀ H K := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower H₀ H K := f.isScalarTower_toAlgebra_comp g
   have : Module.FaithfullyFlat H₀ K := hfg
   refine RingHom.FaithfullyFlat.of_lTensor (S := K) K (f := IsScalarTower.toAlgHom H₀ H K) ?_
   have hm : (Algebra.TensorProduct.lTensor (S := K) K
@@ -131,9 +131,8 @@ private theorem map_mk_map_mk_comul (x : K) :
           (Coalgebra.comul (R := R) x)) =
       Coalgebra.comul (R := R) (Ideal.Quotient.mk I.toIdeal x) := by
   rw [← AlgHom.comp_apply, ← Algebra.TensorProduct.map_comp, AlgHom.comp_id, AlgHom.id_comp,
-    Bialgebra.Quotient.comul_mk]
-  -- `Algebra.TensorProduct.map` is `TensorProduct.map` on the underlying linear maps.
-  rfl
+    Bialgebra.Quotient.comul_mk, ← AlgHom.toLinearMap_apply,
+    Algebra.TensorProduct.toLinearMap_map, TensorProduct.AlgebraTensorModule.map_eq]
 
 variable {ι : Type*} (c : Module.Basis ι R (K ⧸ I.toIdeal)) (v : ι → K)
 
@@ -203,7 +202,6 @@ private theorem span_eq_top_of_mk_eq_basis
     letI := f.hom.toAlgHom.toAlgebra
     Submodule.span H (Set.range v) = ⊤ := by
   let := f.hom.toAlgHom.toAlgebra
-  have : IsScalarTower R H K := .of_algebraMap_eq fun x ↦ (f.hom.toAlgHom.commutes x).symm
   refine (isSuperfluous_smul_top_of_isNilpotent hH).eq_top_of_sup_eq_top
     (eq_top_iff.mpr fun x _ ↦ ?_)
   let y := Finsupp.linearCombination R v (c.repr (Ideal.Quotient.mk _ x))
@@ -233,7 +231,6 @@ private theorem linearIndependent_of_mk_eq_basis (hf : Function.Injective f.hom)
     letI := f.hom.toAlgHom.toAlgebra
     LinearIndependent H v := by
   let := f.hom.toAlgHom.toAlgebra
-  have : IsScalarTower R H K := .of_algebraMap_eq fun x ↦ (f.hom.toAlgHom.commutes x).symm
   have hI : IsNilpotent (kernelHopfIdeal f).toIdeal := by
     obtain ⟨n, hn⟩ := hH
     exact ⟨n, by rw [kernelHopfIdeal_toIdeal, ← Ideal.map_pow, hn, Ideal.zero_eq_bot,

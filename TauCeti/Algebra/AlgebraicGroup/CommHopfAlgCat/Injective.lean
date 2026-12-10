@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
-import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.AlgebraicGroup.Frobenius.Image
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Nilpotent
@@ -131,8 +130,7 @@ private theorem faithfullyFlat_of_injective_of_isAlgClosed [IsAlgClosed k]
     [Algebra.FiniteType k H] [Algebra.FiniteType k K] (f : H ⟶ K)
     (hf : Function.Injective f.hom) : f.hom.toAlgHom.toRingHom.FaithfullyFlat := by
   obtain ⟨p, hp⟩ := ExpChar.exists k
-  have : Nontrivial H := Bialgebra.nontrivial k
-  have : ExpChar H p := expChar_of_injective_algebraMap (algebraMap k H).injective p
+  have : ExpChar H p := expChar_of_bialgebra k p
   have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   obtain ⟨n, hn⟩ : ∃ n, IsReduced (iterateFrobeniusRange k H p n) := by
     have hp' := hp

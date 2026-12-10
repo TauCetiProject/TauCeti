@@ -43,6 +43,8 @@ by pre-composition.
   in `CommHopfAlgCat` is `BialgHom.id`.
 * `TauCeti.CommHopfAlgCat.injective_hom_of_comp_eq`: in a commutative square `g ≫ j = i ≫ f`
   with `f` and `i` injective, `g` is injective.
+* `CommHopfAlgCat.Hom.isScalarTower_toAlgebra_comp`: the algebra structures defined by `f`, `g`
+  and `f ≫ g` form a scalar tower.
 * `CommHopfAlgCat.autToAlgEquiv`: the group homomorphism `Aut H →* (H ≃ₐ[R] H)`.
 
 ## See also
@@ -148,6 +150,19 @@ theorem injective_hom_of_comp_eq {H K P Q : _root_.CommHopfAlgCat.{v} R} {f : H 
     exact hf.comp hi
   rw [BialgHom.coe_comp] at hcomp
   exact hcomp.of_comp
+
+/-- For morphisms `f : H ⟶ K` and `g : K ⟶ L` of commutative Hopf algebras, the algebra structures
+defined by `f`, `g` and `f ≫ g` form a scalar tower `H → K → L`. -/
+theorem _root_.CommHopfAlgCat.Hom.isScalarTower_toAlgebra_comp
+    {H K L : _root_.CommHopfAlgCat.{v} R} (f : H ⟶ K) (g : K ⟶ L) :
+    letI := f.hom.toAlgHom.toAlgebra
+    letI := g.hom.toAlgHom.toAlgebra
+    letI := (f ≫ g).hom.toAlgHom.toAlgebra
+    IsScalarTower H K L :=
+  letI := f.hom.toAlgHom.toAlgebra
+  letI := g.hom.toAlgHom.toAlgebra
+  letI := (f ≫ g).hom.toAlgHom.toAlgebra
+  .of_algebraMap_eq fun x ↦ by simp [RingHom.algebraMap_toAlgebra]
 
 /-- Viewing a Hopf-algebra automorphism `e : Aut H` as an `R`-algebra equivalence `H ≃ₐ[R] H` is a
 group homomorphism. -/

@@ -175,8 +175,7 @@ noncomputable def kernelPairMixedEquiv :
   letI := f.hom.toAlgHom.toAlgebra
   letI := g.hom.toAlgHom.toAlgebra
   letI := (f ≫ g).hom.toAlgHom.toAlgebra
-  haveI : IsScalarTower H K L := .of_algebraMap_eq fun _ ↦ rfl
-  haveI : IsScalarTower R K L := .of_algebraMap_eq fun x ↦ (g.hom.toAlgHom.commutes x).symm
+  haveI : IsScalarTower H K L := f.isScalarTower_toAlgebra_comp g
   exact ((Algebra.TensorProduct.baseChangeTowerAlgEquiv H K K L).symm.trans
     (Algebra.TensorProduct.congr AlgEquiv.refl (kernelPairTensorEquiv f))).trans
     (Algebra.TensorProduct.baseChangeTowerAlgEquiv R K (K ⧸ (kernelHopfIdeal f).toIdeal) L)
@@ -196,21 +195,26 @@ theorem kernelPairMixedEquiv_tmul (x : L) (y : K) :
   let := f.hom.toAlgHom.toAlgebra
   let := g.hom.toAlgHom.toAlgebra
   let := (f ≫ g).hom.toAlgHom.toAlgebra
-  have : IsScalarTower H K L := .of_algebraMap_eq fun _ ↦ rfl
-  have : IsScalarTower R K L := .of_algebraMap_eq fun x ↦ (g.hom.toAlgHom.commutes x).symm
+  have : IsScalarTower H K L := f.isScalarTower_toAlgebra_comp g
   have hg : IsScalarTower.toAlgHom R K L = g.hom.toAlgHom :=
     AlgHom.ext fun z ↦ by simp [RingHom.algebraMap_toAlgebra]
-  -- The second tower comparison sends `1 ⊗ t` to the image of `t` under `g ⊗ id`.
+  -- The second tower comparison sends `1 ⊗ t` to the image of `t` under `g ⊗ id`. The last goal
+  -- closes by reflexivity because `Algebra.TensorProduct.rTensor _ g` is an abbreviation of
+  -- `Algebra.TensorProduct.map g (AlgHom.id R _)`.
+  have hone (t : K ⊗[R] (K ⧸ (kernelHopfIdeal f).toIdeal)) :
+      Algebra.TensorProduct.baseChangeTowerAlgEquiv R K (K ⧸ (kernelHopfIdeal f).toIdeal) L
+        ((1 : L) ⊗ₜ[K] t) =
+      Algebra.TensorProduct.map g.hom.toAlgHom (AlgHom.id R _) t := by
+    rw [← Algebra.TensorProduct.baseChangeTowerAlgEquiv_symm_rTensor R K
+      (K ⧸ (kernelHopfIdeal f).toIdeal) L t, AlgEquiv.apply_symm_apply, hg]
+  -- Hence it sends `x ⊗ t = x • (1 ⊗ t)` to `(x ⊗ 1)` times that image, by linearity over `L`.
   have htower (t : K ⊗[R] (K ⧸ (kernelHopfIdeal f).toIdeal)) :
       Algebra.TensorProduct.baseChangeTowerAlgEquiv R K (K ⧸ (kernelHopfIdeal f).toIdeal) L
         (x ⊗ₜ[K] t) =
       (x ⊗ₜ[R] 1) * Algebra.TensorProduct.map g.hom.toAlgHom (AlgHom.id R _) t := by
-    have hx : x ⊗ₜ[K] t = x • ((1 : L) ⊗ₜ[K] t) := by
-      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    rw [hx, map_smul, ← (AlgEquiv.symm_apply_eq _).mp
-      (Algebra.TensorProduct.baseChangeTowerAlgEquiv_symm_rTensor R K
-        (K ⧸ (kernelHopfIdeal f).toIdeal) L t), Algebra.TensorProduct.rTensor, hg,
-      Algebra.smul_def, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
+    have hx : x ⊗ₜ[K] t = x • ((1 : L) ⊗ₜ[K] t) := by simp [TensorProduct.smul_tmul']
+    rw [hx, map_smul, hone]
+    simp [Algebra.smul_def]
   rw [kernelPairMixedEquiv]
   simp only [AlgEquiv.trans_apply, Algebra.TensorProduct.baseChangeTowerAlgEquiv_symm_tmul,
     Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul, AlgEquiv.coe_toAlgHom,
@@ -224,7 +228,7 @@ theorem kernelPairTensorEquiv_comp_lTensor :
     letI := f.hom.toAlgHom.toAlgebra
     letI := g.hom.toAlgHom.toAlgebra
     letI := (f ≫ g).hom.toAlgHom.toAlgebra
-    haveI : IsScalarTower H K L := .of_algebraMap_eq fun _ ↦ rfl
+    haveI : IsScalarTower H K L := f.isScalarTower_toAlgebra_comp g
     (kernelPairTensorEquiv (f ≫ g)).toAlgHom.comp
         (Algebra.TensorProduct.lTensor (S := L) L (IsScalarTower.toAlgHom H K L)) =
       (Algebra.TensorProduct.map (AlgHom.id L L) (kernelCompositeMap f g).hom.toAlgHom).comp
@@ -232,7 +236,7 @@ theorem kernelPairTensorEquiv_comp_lTensor :
   let := f.hom.toAlgHom.toAlgebra
   let := g.hom.toAlgHom.toAlgebra
   let := (f ≫ g).hom.toAlgHom.toAlgebra
-  have : IsScalarTower H K L := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower H K L := f.isScalarTower_toAlgebra_comp g
   apply Algebra.TensorProduct.ext
   · exact Subsingleton.elim _ _
   · ext y
@@ -260,7 +264,7 @@ theorem _root_.CommHopfAlgCat.Hom.kernelCompositeMap_injective (f : H ⟶ K) (g 
   let := f.hom.toAlgHom.toAlgebra
   let := g.hom.toAlgHom.toAlgebra
   let := (f ≫ g).hom.toAlgHom.toAlgebra
-  have : IsScalarTower H K L := .of_algebraMap_eq fun _ ↦ rfl
+  have : IsScalarTower H K L := f.isScalarTower_toAlgebra_comp g
   have : Module.Flat H L := hfg
   have hl : Function.Injective
       (Algebra.TensorProduct.lTensor (S := L) L (IsScalarTower.toAlgHom H K L)) :=
