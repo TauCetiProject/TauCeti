@@ -16,11 +16,12 @@ import TauCeti.NumberTheory.ModularForms.Fricke.Operator
 
 The Fricke matrix `W = !![0, -1; N, 0]` acts on `ℍ` as `w_N z = -1 / (N z)`
 (`TauCeti.coe_frickeGL_smul`). It conjugates the action of `σ ∈ Γ₀(N)` to that of `W σ W⁻¹`
-(`TauCeti.frickeGL_smul_smul`), which lies in `Γ₁(N)` when `σ` does, so `w_N` carries
-`Γ₁(N)`-orbits to `Γ₁(N)`-orbits (`TauCeti.frickeGL_smul_mem_orbit`) and descends to a
-homeomorphism of `Γ₁(N) \ ℍ` (`TauCeti.gamma1QuotientFricke`). It is an involution, since `W²` is
-scalar. It inverts the diamond operators: for `σ = !![a, b; c, d] ∈ Γ₀(N)` the lower-right entry of
-`W σ W⁻¹` is `a`, the inverse of `d` modulo `N`, so `w_N ⟨d⟩ = ⟨d⁻¹⟩ w_N`.
+(`TauCeti.frickeGL_smul_smul`, both in `TauCeti/NumberTheory/ModularForms/Fricke/Operator.lean`),
+which lies in `Γ₁(N)` when `σ` does. So `w_N` carries `Γ₁(N)`-orbits to `Γ₁(N)`-orbits
+(`TauCeti.frickeGL_smul_mem_orbit`) and descends to a homeomorphism of `Γ₁(N) \ ℍ`
+(`TauCeti.gamma1QuotientFricke`). It is an involution, since `W²` is scalar. It inverts the
+diamond operators: for `σ = !![a, b; c, d] ∈ Γ₀(N)` the lower-right entry of `W σ W⁻¹` is `a`,
+the inverse of `d` modulo `N`, so `w_N ⟨d⟩ = ⟨d⁻¹⟩ w_N`.
 
 ## Main definitions
 
@@ -28,9 +29,7 @@ scalar. It inverts the diamond operators: for `σ = !![a, b; c, d] ∈ Γ₀(N)`
 
 ## Main results
 
-* `TauCeti.coe_frickeGL_smul`: `w_N z = -1 / (N z)`.
-* `TauCeti.frickeGL_smul_smul`, `TauCeti.frickeGL_smul_mem_orbit`: the Fricke matrix conjugates
-  the action of `σ ∈ Γ₀(N)` to that of `W σ W⁻¹`, so it carries `Γ₁(N)`-orbits to
+* `TauCeti.frickeGL_smul_mem_orbit`: the Fricke matrix carries `Γ₁(N)`-orbits to
   `Γ₁(N)`-orbits.
 * `TauCeti.gamma1QuotientFricke_gamma1QuotientFricke`, `TauCeti.gamma1QuotientFricke_symm`: the
   Fricke involution of `Γ₁(N) \ ℍ` is an involution.
@@ -51,18 +50,6 @@ namespace TauCeti
 
 variable (N : ℕ) [NeZero N]
 
-/-- **The Fricke involution of `ℍ`**: the Fricke matrix `!![0, -1; N, 0]` acts as
-`z ↦ -1 / (N z)`. -/
-theorem coe_frickeGL_smul (z : ℍ) : ((frickeGL ℝ N • z : ℍ) : ℂ) = -1 / (N * z) := by
-  rw [coe_smul_of_det_pos val_det_frickeGL_pos]
-  simp [num, denom, coe_frickeGL]
-
-/-- The Fricke matrix carries the action of `σ ∈ Γ₀(N)` on `ℍ` to that of `W σ W⁻¹`. -/
-theorem frickeGL_smul_smul (σ : Gamma0 N) (z : ℍ) :
-    frickeGL ℝ N • ((σ : SL(2, ℤ)) • z) = frickeConjSL σ • frickeGL ℝ N • z := by
-  rw [ModularGroup.sl_moeb, ModularGroup.sl_moeb, smul_smul, smul_smul]
-  exact congrArg (· • z) (frickeGL_mul_mapGL ℝ σ)
-
 /-- **The Fricke matrix normalizes `Γ₁(N)`** on `ℍ`: it carries the `Γ₁(N)`-orbit of `w` into
 that of `w_N w`, `γ` to `W γ W⁻¹`. -/
 theorem frickeGL_smul_mem_orbit {z w : ℍ} (h : z ∈ orbit (Gamma1 N) w) :
@@ -70,7 +57,7 @@ theorem frickeGL_smul_mem_orbit {z w : ℍ} (h : z ∈ orbit (Gamma1 N) w) :
   obtain ⟨γ, rfl⟩ := mem_orbit_iff.mp h
   refine mem_orbit_iff.mpr ⟨frickeConjGamma1 γ, ?_⟩
   rw [Subgroup.smul_def, Subgroup.smul_def, coe_frickeConjGamma1]
-  exact (frickeGL_smul_smul N ⟨γ, Gamma1_le_Gamma0 N γ.property⟩ w).symm
+  exact (frickeGL_smul_smul ⟨γ, Gamma1_le_Gamma0 N γ.property⟩ w).symm
 
 /-- **The Fricke involution of `Γ₁(N) \ ℍ`.** The Fricke involution `w_N z = -1 / (N z)` of `ℍ`
 normalizes `Γ₁(N)`, so it descends to a homeomorphism of `Γ₁(N) \ ℍ` sending the orbit of `z` to
