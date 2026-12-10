@@ -34,8 +34,9 @@ An `Ô`-submodule `L` of `𝔸_f^κ` is a *lattice of rank `r`* if it is the `Ô
   so `B A` is a basis of `M`.
 * **Lattices spanned by invertible matrices.** For `w ∈ GL_n(𝔸_f)`, the `Ô`-span `w Ôⁿ` of the
   columns of `w` is open and compact in `𝔸_fⁿ`, and every submodule of finite index of it is
-  `w a Ôⁿ` with `[det a]` the index (`NumberField.FiniteAdeleRing.exists_mul_span_col_eq`). For
-  integral `u`, `[Ôⁿ : u Ôⁿ] = [det u]` (`NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex`).
+  `w a Ôⁿ` with `[det a]` the index
+  (`NumberField.FiniteAdeleRing.exists_span_col_mul_eq_of_gl`). For integral `u`,
+  `[Ôⁿ : u Ôⁿ] = [det u]` (`NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex`).
 * **Sums over sublattices.** `∑_{M ⊂ L} [L : M]^(-(r+μ)) ≤ ζ_Ô(μ)^r` over the submodules of finite
   index of a lattice of rank `r`, with `ζ_Ô(μ) = ∑_I [Ô : I]^(-μ)` over the ideals of finite index
   (`NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`). This follows from
@@ -62,8 +63,8 @@ The discriminant of a lattice, for a CM field, is in
   sublattices.
 * `NumberField.FiniteAdeleRing.isOpen_span_col`, `NumberField.FiniteAdeleRing.isCompact_span_col`:
   the `Ô`-span of the columns of `w ∈ GL_n(𝔸_f)` is open and compact.
-* `NumberField.FiniteAdeleRing.exists_mul_span_col_eq`: its submodules of finite index are spanned
-  by the columns of `w a`, with `[det a]` the index.
+* `NumberField.FiniteAdeleRing.exists_span_col_mul_eq_of_gl`: its submodules of finite index are
+  spanned by the columns of `w a`, with `[det a]` the index.
 * `NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex`: `[det u] = [Ôⁿ : u Ôⁿ]` for an integral
   `u ∈ GL_n(𝔸_f)`.
 
@@ -379,7 +380,7 @@ theorem isCompact_span_col (w : GL n 𝔸ᶠ[E]) :
 /-- An `Ô`-submodule of the column span of `w ∈ GL_n(𝔸_f)` of finite index in it is spanned by the
 columns of `w a`, for some `a ∈ GL_n(𝔸_f)` with `[det a]` the index. This is
 `NumberField.FiniteAdeleRing.exists_span_col_mul_eq` with the columns indexed by `n`. -/
-theorem exists_mul_span_col_eq (w : GL n 𝔸ᶠ[E])
+theorem exists_span_col_mul_eq_of_gl (w : GL n 𝔸ᶠ[E])
     {M : Submodule (integralAdeles (𝓞 E) E) (n → 𝔸ᶠ[E])}
     (hM : M ≤ Submodule.span (integralAdeles (𝓞 E) E) (Set.range (w : Matrix n n 𝔸ᶠ[E]).col))
     (h_index : M.toAddSubgroup.relIndex (Submodule.span (integralAdeles (𝓞 E) E)
@@ -421,7 +422,7 @@ theorem genIndex_det_eq_relIndex {u : GL n 𝔸ᶠ[E]}
     rw [Submodule.span_le]
     rintro _ ⟨j, rfl⟩
     exact mem_span_col_one_iff.2 fun i ↦ hu i j
-  obtain ⟨a, ha_span, ha_index⟩ := exists_mul_span_col_eq 1 h_le
+  obtain ⟨a, ha_span, ha_index⟩ := exists_span_col_mul_eq_of_gl 1 h_le
     (AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isOpen_span_col u)
       (isCompact_span_col 1))
   rw [one_mul] at ha_span

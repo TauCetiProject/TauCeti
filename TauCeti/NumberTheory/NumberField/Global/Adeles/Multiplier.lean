@@ -32,7 +32,8 @@ Existence is a lattice statement. A matrix `u` is saturating for `g` exactly whe
 `(u⁻¹)ᵀ` span the lattice `Ôⁿ + gᵀÔⁿ`
 (`Matrix.GeneralLinearGroup.isSaturating_iff_span_col_transpose_eq`). That lattice lies between
 `Ôⁿ` and `N⁻¹Ôⁿ` for an integer `N` with `N g` integral, so it has finite index in `N⁻¹Ôⁿ` (an open
-subgroup of a compact one), and has a basis by `NumberField.FiniteAdeleRing.exists_mul_span_col_eq`.
+subgroup of a compact one), and has a basis by
+`NumberField.FiniteAdeleRing.exists_span_col_mul_eq_of_gl`.
 The index `[Ôⁿ : u Ôⁿ]` of an integral `u` is `[det u]`
 (`NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex`, in
 `TauCeti.NumberTheory.NumberField.Global.Adeles.Lattice`).
@@ -116,7 +117,7 @@ theorem exists_isSaturating (g : GL n 𝔸ᶠ[E]) :
     · exact hN₀g (j, i)
   have hM_open : IsOpen (M : Set (n → 𝔸ᶠ[E])) :=
     Submodule.isOpen_mono le_sup_left (by simpa using isOpen_span_col (1 : GL n 𝔸ᶠ[E]))
-  obtain ⟨a, ha, -⟩ := exists_mul_span_col_eq b hM
+  obtain ⟨a, ha, -⟩ := exists_span_col_mul_eq_of_gl b hM
     (AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact hM_open (isCompact_span_col b))
   -- A basis `w = b a` of `Ôⁿ + gᵀ Ôⁿ` gives the saturating matrix `(wᵀ)⁻¹`.
   refine ⟨((transposeMulEquiv n (b * a)).unop)⁻¹, isSaturating_iff_span_col_transpose_eq.2 ?_⟩

@@ -57,6 +57,12 @@ modulo the integral units is the multiplier of `g`
   Mathematics 93, American Mathematical Society, 1997: coprime fractions of matrices over a
   Dedekind domain and the denominator ideal `det(c)` of `x = c⁻¹ d` (here in the transposed form
   `g = (g u) u⁻¹`).
+
+## Attribution
+
+The definition of saturating matrices follows `New.IsSaturating` in the file
+`src/Lib/Weil/Construction/FiniteMultiplier.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
