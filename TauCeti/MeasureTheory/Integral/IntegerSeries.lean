@@ -118,7 +118,8 @@ theorem exists_locallyIntegrableOn_intCast_hasSum {X ι : Type*}
     have heq : ∀ᵐ x ∂μ.restrict K, v x = z x := by
       filter_upwards [hz] with x hx
       -- Sample the finite partial sums in `HasSum` along the exhaustion `I`.
-      have hp : Tendsto (fun J : Finset ι ↦ ∑ i ∈ J, (w i x : ℝ)) atTop (𝓝 (z x : ℝ)) := hx
+      have hp : Tendsto (fun J : Finset ι ↦ ∑ i ∈ J, (w i x : ℝ)) atTop (𝓝 (z x : ℝ)) := by
+        simpa only [HasSum, SummationFilter.unconditional_filter] using hx
       have ht : Tendsto (fun n ↦ ∑ i ∈ I n, (w i x : ℝ)) atTop (𝓝 (z x : ℝ)) := hp.comp hI
       simp [v, ht.limsup_eq]
     exact ⟨hzi.congr (heq.mono fun _ hx ↦ congrArg (Int.cast : ℤ → ℝ) hx.symm),
