@@ -125,6 +125,14 @@ theorem softmaxJacobian_mulVec (p v : ι → ℝ) :
     Pi.smul_apply, op_smul_eq_mul]
   ring
 
+omit [DecidableEq ι] in
+/-- The weights of a probability vector centre the points at their mean:
+`∑ j, p_j • (x_j - ∑ l, p_l • x_l) = 0`. -/
+theorem sum_smul_sub_sum_smul {M : Type*} [AddCommGroup M] [Module ℝ M] {p : ι → ℝ}
+    (hp : ∑ j, p j = 1) (x : ι → M) :
+    ∑ j, p j • (x j - ∑ l, p l • x l) = 0 := by
+  simp only [smul_sub, Finset.sum_sub_distrib, ← Finset.sum_smul, hp, one_smul, sub_self]
+
 /-- Weighting vectors by the coordinates of `J w`, with `J = softmaxJacobian p`, centres them:
 `∑ j, (J w)_j • x_j = ∑ j, (p_j w_j) • (x_j - ∑ l, p_l • x_l)`. This is the form the chain rule
 through the softmax takes for maps that average vectors with softmax weights. -/
@@ -137,7 +145,7 @@ theorem sum_softmaxJacobian_mulVec_smul {M : Type*} [AddCommGroup M] [Module ℝ
   rw [← Finset.sum_smul, Finset.smul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_smul, mul_comm (p j)]
 
-/-- **The softmax Jacobian.**The derivative of the softmax map at `z` is the matrix
+/-- **The softmax Jacobian.** The derivative of the softmax map at `z` is the matrix
 `diagonal p - vecMulVec p p` with `p = softmax z`. -/
 theorem hasFDerivAt_softmax (z : ι → ℝ) :
     HasFDerivAt (softmax : (ι → ℝ) → ι → ℝ)
@@ -166,6 +174,12 @@ theorem fderiv_softmax (z : ι → ℝ) :
     fderiv ℝ (softmax : (ι → ℝ) → ι → ℝ) z =
       LinearMap.toContinuousLinearMap (toLin' (softmaxJacobian (softmax z))) :=
   (hasFDerivAt_softmax z).fderiv
+
+/-- The derivative of the softmax map at `z` acts on `v` by the Jacobian:
+`fderiv ℝ softmax z v = softmaxJacobian (softmax z) *ᵥ v`. -/
+theorem fderiv_softmax_apply (z v : ι → ℝ) :
+    fderiv ℝ (softmax : (ι → ℝ) → ι → ℝ) z v = softmaxJacobian (softmax z) *ᵥ v := by
+  rw [fderiv_softmax, LinearMap.coe_toContinuousLinearMap', toLin'_apply', mulVecLin_apply]
 
 /-! ### Kernel, range and rank -/
 
