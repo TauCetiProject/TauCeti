@@ -65,6 +65,9 @@ eigenfunction.
   `IsCoercive.isCompactOperator_formSolutionOperator`,
   `IsCoercive.isSymmetric_formSolutionOperator` and
   `IsCoercive.inner_formSolutionOperator_self_nonneg`.
+* `IsCoercive.formSolutionMap_eq` and `IsCoercive.formSolutionOperator_eq`: these maps are the
+  sesquilinear Lax--Milgram solution maps `InnerProductSpace.formSolutionMap` and
+  `InnerProductSpace.formSolutionOperator` of `B` at `𝕜 = ℝ`.
 * `IsCoercive.ker_formSolutionOperator`: the kernel of `S` is `(range J)ᗮ`, and
   `IsCoercive.formSolutionOperator_injective`: `S` is injective when `J` has dense range.
 * `IsCoercive.denseRange_formSolutionOperator`: `S` has dense range when `H` is complete and `J`
@@ -177,6 +180,22 @@ def formSolutionOperator (hB : IsCoercive B) (J : V →L[ℝ] H) : H →L[ℝ] H
 theorem formSolutionOperator_apply (hB : IsCoercive B) (J : V →L[ℝ] H) (h : H) :
     hB.formSolutionOperator J h = J (hB.formSolutionMap J h) := by
   rw [formSolutionOperator, ContinuousLinearMap.comp_apply]
+
+/-- Over `ℝ`, the solution map of a coercive form is the sesquilinear Lax--Milgram solution map
+`InnerProductSpace.formSolutionMap` of the same form. -/
+theorem formSolutionMap_eq (hB : IsCoercive B) (J : V →L[ℝ] H)
+    (hB' : IsUnit (InnerProductSpace.continuousLinearMapOfBilin B)) :
+    hB.formSolutionMap J = InnerProductSpace.formSolutionMap B hB' J :=
+  ContinuousLinearMap.ext fun h =>
+    InnerProductSpace.eq_formSolutionMap B hB' J (hB.apply_formSolutionMap J h)
+
+/-- Over `ℝ`, the solution operator of a coercive form is the sesquilinear Lax--Milgram solution
+operator `InnerProductSpace.formSolutionOperator` of the same form. -/
+theorem formSolutionOperator_eq (hB : IsCoercive B) (J : V →L[ℝ] H)
+    (hB' : IsUnit (InnerProductSpace.continuousLinearMapOfBilin B)) :
+    hB.formSolutionOperator J = InnerProductSpace.formSolutionOperator B hB' J := by
+  rw [formSolutionOperator, InnerProductSpace.formSolutionOperator_eq_comp,
+    hB.formSolutionMap_eq J hB']
 
 /-- Passing the target to its completion preserves the solution map on the original space. -/
 @[simp]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Rank.Matching
 public import TauCeti.Order.Dilworth
 public import TauCeti.RepresentationTheory.Quiver.Multisegment.CutWeight
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
@@ -29,6 +30,17 @@ with all its copies, and on the adjacent cut `cutPart m a` the antichain width i
 chain maximum `chainWeight m a`. This identifies `chainWeight m a` with the number of occurrences
 of `cutPart m a` minus its matching number.
 
+The matching number is also a maximal matrix rank: a square matrix over a field indexed by the
+labels, whose nonzero entries `(i, j)` all satisfy `endpointBefore q i j`, has rank at most
+`matchingNumber q`, and the `0`/`1` matrix of a maximum matching attains it. These bounds are meant
+for an adjacent cut `q = cutPart m a`. There, in standard block coordinates, the component from
+grade `a + 1` to grade `a` of an operator of degree `-1` commuting with a raising operator of type
+`m` is such a matrix once its rows (the cut occurrences containing `a`) and columns (those
+containing `a + 1`) are padded with zero rows and columns for the cut occurrences missing the
+respective grade. The padding adds no allowed entries: if `endpointBefore q i j` holds on the cut,
+then the interval of `i` contains `a` and that of `j` contains `a + 1`. For an arbitrary `q`, a
+matrix supported on the endpoint order need not come from a graded operator.
+
 ## Main definitions
 
 * `TauCeti.Multisegment.endpointBefore`: the strict endpoint order on occurrence labels.
@@ -44,6 +56,9 @@ of `cutPart m a` minus its matching number.
   width add up to the number of occurrences.
 * `TauCeti.Multisegment.antichainWidth_cutPart`: the antichain width of the adjacent cut
   `cutPart m a` is the weighted inclusion-chain maximum `chainWeight m a`.
+* `TauCeti.Multisegment.rank_le_matchingNumber` and
+  `TauCeti.Multisegment.exists_rank_eq_matchingNumber`: `matchingNumber q` is the largest rank of a
+  matrix whose nonzero entries lie in the endpoint order.
 
 ## References
 
@@ -272,5 +287,25 @@ minus the weighted inclusion-chain maximum `chainWeight m a`. -/
 theorem matchingNumber_cutPart_add_chainWeight (m : Multisegment) (a : ℤ) :
     matchingNumber (cutPart m a) + chainWeight m a = (cutPart m a).card := by
   rw [← antichainWidth_cutPart, matchingNumber_add_antichainWidth]
+
+/-! ### Matrices supported on the endpoint order -/
+
+/-- A matrix over a field indexed by the occurrence labels of `q`, whose nonzero entries `(i, j)`
+all satisfy `endpointBefore q i j`, has rank at most `matchingNumber q`. -/
+theorem rank_le_matchingNumber {K : Type*} [Field K] {A : Matrix (Fin q.card) (Fin q.card) K}
+    (hA : ∀ i j, A i j ≠ 0 → endpointBefore q i j) : A.rank ≤ matchingNumber q := by
+  obtain ⟨E, hE, h₁, h₂, hcard⟩ := A.exists_matching_card_eq_rank
+  exact hcard ▸ card_le_matchingNumber
+    ⟨fun e _ => by simp, fun e he => hA _ _ (hE e he), h₁, h₂⟩
+
+/-- Some matrix over a field indexed by the occurrence labels of `q`, whose nonzero entries `(i, j)`
+all satisfy `endpointBefore q i j`, has rank exactly `matchingNumber q`. -/
+theorem exists_rank_eq_matchingNumber (K : Type*) [Field K] (q : Multisegment) :
+    ∃ A : Matrix (Fin q.card) (Fin q.card) K, (∀ i j, A i j ≠ 0 → endpointBefore q i j) ∧
+      A.rank = matchingNumber q := by
+  obtain ⟨E, hE, hcard⟩ := exists_isSplitMatching_card_eq_matchingNumber q
+  obtain ⟨A, hA, hle⟩ := (Matrix.exists_le_rank_iff_exists_matching (K := K)).2
+    ⟨E, hE.rel, hE.injOn_fst, hE.injOn_snd, hcard.ge⟩
+  exact ⟨A, hA, le_antisymm (rank_le_matchingNumber hA) hle⟩
 
 end TauCeti.Multisegment

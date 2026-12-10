@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Analytic.TaylorSeries
+import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Complex.IteratedDeriv
 
 /-!
 # Formal power series on open extended discs for holomorphic functions
@@ -23,6 +25,13 @@ series at a point (`Differentiable.eq_of_taylorSeries_eq`, adapted from
 `grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean` of `lsernau/grh-lean`,
 https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+Weierstrass's theorem makes Taylor coefficients continuous under locally uniform convergence of
+holomorphic functions (`TendstoLocallyUniformlyOn.tendsto_coeff_taylorSeries`). Hence a formal
+power series whose coefficients are eventually those of the approximants is the Taylor series of
+the limit (`TendstoLocallyUniformlyOn.taylorSeries_eq_of_eventually_coeff_eq`): this transfers
+formal identities, such as coefficientwise limits of finite products and sums, to holomorphic
+functions.
 -/
 
 public section
@@ -77,5 +86,35 @@ theorem Differentiable.eq_of_taylorSeries_eq {A : Type*} [NormedRing A] [NormedA
     [CompleteSpace A] {f g : ℂ → A} {a : ℂ} (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
     (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
   AnalyticOnNhd.eq_of_taylorSeries_eq (fun z _ ↦ hf.analyticAt z) (fun z _ ↦ hg.analyticAt z) h
+
+/-- **Taylor coefficients of a locally uniform limit.** If holomorphic maps `F n` converge to `f`
+locally uniformly on an open set `U ⊆ ℂ`, then at every `a ∈ U` each Taylor coefficient of `F n`
+converges to the corresponding Taylor coefficient of `f`. -/
+theorem TendstoLocallyUniformlyOn.tendsto_coeff_taylorSeries {A : Type*} [NormedRing A]
+    [NormedAlgebra ℂ A] [CompleteSpace A] {ι : Type*} {l : Filter ι} [l.NeBot] {F : ι → ℂ → A}
+    {f : ℂ → A} {U : Set ℂ} {a : ℂ} (hf : TendstoLocallyUniformlyOn F f l U)
+    (hF : ∀ᶠ n in l, DifferentiableOn ℂ (F n) U) (hU : IsOpen U) (ha : a ∈ U) (k : ℕ) :
+    Tendsto (fun n ↦ PowerSeries.coeff k (TauCeti.taylorSeries (F n) a)) l
+      (𝓝 (PowerSeries.coeff k (TauCeti.taylorSeries f a))) := by
+  have hfa : AnalyticAt ℂ f a := (hf.differentiableOn hF hU).analyticAt (hU.mem_nhds ha)
+  rw [hfa.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv]
+  refine (((hf.iteratedDeriv hF hU k).tendsto_at ha).const_smul _).congr' ?_
+  filter_upwards [hF] with n hn
+  rw [(hn.analyticAt (hU.mem_nhds ha)).coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv]
+
+/-- **Formal identities pass to locally uniform limits.** If holomorphic maps `F n` converge to `f`
+locally uniformly on an open set `U ⊆ ℂ` containing `a`, and every coefficient of the formal power
+series `P` is eventually the corresponding Taylor coefficient of `F n` at `a`, then `P` is the
+Taylor series of `f` at `a`. -/
+theorem TendstoLocallyUniformlyOn.taylorSeries_eq_of_eventually_coeff_eq {A : Type*}
+    [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {ι : Type*} {l : Filter ι} [l.NeBot]
+    {F : ι → ℂ → A} {f : ℂ → A} {U : Set ℂ} {a : ℂ} {P : PowerSeries A}
+    (hf : TendstoLocallyUniformlyOn F f l U) (hF : ∀ᶠ n in l, DifferentiableOn ℂ (F n) U)
+    (hU : IsOpen U) (ha : a ∈ U)
+    (hP : ∀ k, ∀ᶠ n in l, PowerSeries.coeff k (TauCeti.taylorSeries (F n) a) =
+      PowerSeries.coeff k P) :
+    TauCeti.taylorSeries f a = P :=
+  PowerSeries.ext fun k ↦ tendsto_nhds_unique (hf.tendsto_coeff_taylorSeries hF hU ha k)
+    (tendsto_const_nhds.congr' ((hP k).mono fun _ h ↦ h.symm))
 
 end

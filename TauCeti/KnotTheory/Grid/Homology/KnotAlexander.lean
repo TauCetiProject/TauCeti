@@ -161,7 +161,7 @@ theorem UnblockedHomologyIsomorphic.of_semilinearMap
   refine ⟨LinearEquiv.ofBijective (hG.unblockedHomologyLinearMapOfSemilinear R hG' hσ f)
     (by rwa [coe_unblockedHomologyLinearMapOfSemilinear]),
     LinearMap.isHomogeneous_def.mpr fun a y hy ↦ ?_⟩
-  rw [add_zero, LinearEquiv.coe_coe, LinearEquiv.ofBijective_apply,
+  rw [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply,
     coe_unblockedHomologyLinearMapOfSemilinear]
   exact hA a y hy
 

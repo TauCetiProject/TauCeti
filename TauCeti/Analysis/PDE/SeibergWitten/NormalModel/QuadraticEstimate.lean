@@ -81,6 +81,20 @@ The rows are placed in the target `ℝ × ⋀² V × W` by linear isometries, wh
 target norm (`TauCeti.SeibergWitten.rescaledTargetNormSq_linearIsometry_comp`), and the triangle
 inequality adds their estimates.
 
+**The derivative of the physical section.** The derivative `S'_x` of the section at an increment
+`x` (`TauCeti.SeibergWitten.flatPhysicalSectionDeriv`) changes between two increments only through
+the quadratic terms `q'(δζ, w) / 2` and `i c(h δb) w + i c(h v) δζ`, where `x₁ - x₂ = (δb, δζ)` and
+`(v, w)` is the direction. The same algebra estimate gives the Lipschitz estimate
+
+`‖S'_(x₁) (v, w) - S'_(x₂) (v, w)‖_(F_(r,k)) ≤ (C / h²) ‖x₁ - x₂‖_(E_(r,k)) ‖(v, w)‖_(E_(r,k))`
+
+(`TauCeti.SeibergWitten.`
+`exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le`), and at `x₂ = 0`, where
+the derivative is the linear part `S'(0)`, the bound
+`‖S'_x (v, w) - S'(0) (v, w)‖_(F_(r,k)) ≤ (C / h²) ‖x‖_(E_(r,k)) ‖(v, w)‖_(E_(r,k))`
+(`TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_sub_le`), the
+form in which a bounded inverse of `S'(0)` is carried to the derivative at small increments.
+
 The statements are for fields on the flat chart; the curvature of the tube, the background
 connection and the cutoffs, which enter the section on a four-manifold, are not treated here.
 
@@ -100,6 +114,11 @@ connection and the cutoffs, which enter the section on a four-manifold, are not 
 * `TauCeti.SeibergWitten.`
   `exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_flatDeformation_sub_le`: the
   quadratic estimate for the nonlinear part of the physical section.
+* `TauCeti.SeibergWitten.`
+  `exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le`: the Lipschitz estimate
+  for the derivative of the physical section.
+* `TauCeti.SeibergWitten.exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_sub_le`: the
+  derivative at an increment against the linear part at `0`.
 
 ## References
 
@@ -381,6 +400,12 @@ private theorem two_inv_smul_quadraticTwoForm_sub_eq (ζ₁ ζ₂ : V → positi
     quadraticTwoFormPolar_sub_add, Submodule.coe_smul, Submodule.coe_sub, smul_sub, smul_smul]
   norm_num
 
+/-- The polarization `x ↦ q'(φ x, ψ x)` is as smooth as the spinor fields. -/
+private theorem contDiff_quadraticTwoFormPolarL {n : WithTop ℕ∞}
+    {φ ψ : V → positiveHalfSpinors o ρ} (hφ : ContDiff ℝ n φ) (hψ : ContDiff ℝ n ψ) :
+    ContDiff ℝ n fun x ↦ quadraticTwoFormPolarL o ρ hkl (φ x) (ψ x) :=
+  (quadraticTwoFormPolarL o ρ hkl).isBoundedBilinearMap.contDiff.comp (hφ.prodMk hψ)
+
 /-- The difference of the curvature remainders `q(ζ₁) / 2 - q(ζ₂) / 2` is as smooth as the spinor
 increments. -/
 private theorem contDiff_two_inv_smul_quadraticTwoForm_sub {n : WithTop ℕ∞}
@@ -388,8 +413,7 @@ private theorem contDiff_two_inv_smul_quadraticTwoForm_sub {n : WithTop ℕ∞}
     ContDiff ℝ n fun x ↦ (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₁ x) : ⋀[ℝ]^2 V) -
       (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ x) : ⋀[ℝ]^2 V) := by
   rw [two_inv_smul_quadraticTwoForm_sub_eq]
-  exact ((quadraticTwoFormPolarL o ρ hkl).isBoundedBilinearMap.contDiff.comp
-    ((hζ₁.sub hζ₂).prodMk (hζ₁.add hζ₂))).const_smul (4⁻¹ : ℝ)
+  exact (contDiff_quadraticTwoFormPolarL hkl (hζ₁.sub hζ₂) (hζ₁.add hζ₂)).const_smul (4⁻¹ : ℝ)
 
 variable [MeasurableSpace V] [BorelSpace V]
 
@@ -521,22 +545,48 @@ private theorem flatPhysicalSection_sub_sub_eq {h : ℝ} (hh : h ≠ 0) (ω η :
           (flatDeformationGauge e (h ^ 2 • b₂) χ ζ₂ y,
             flatDeformationCurvature o ρ hkl (h ^ 2 • b₂) χ ζ₂ y,
             (h : ℂ) • flatDeformationDirac e b b₂ χ ζ₂ y))) =
-      (fun y ↦ ((0 : ℝ), (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₁ y) : ⋀[ℝ]^2 V) -
-          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ y) : ⋀[ℝ]^2 V), (0 : W))) +
-        fun y ↦ ((0 : ℝ), (0 : ⋀[ℝ]^2 V), flatDirac ρ (h • b₁) (fun _ ↦ (ζ₁ y : W)) y -
+      fun y ↦ ((0 : ℝ), (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₁ y) : ⋀[ℝ]^2 V) -
+          (2⁻¹ : ℝ) • (quadraticTwoForm o ρ hkl (ζ₂ y) : ⋀[ℝ]^2 V),
+        flatDirac ρ (h • b₁) (fun _ ↦ (ζ₁ y : W)) y -
           flatDirac ρ (h • b₂) (fun _ ↦ (ζ₂ y : W)) y) := by
   funext y
   rw [flatPhysicalSection_eq_add hkl hh (hb y) (hb₁ y) (hχ y) (hζ₁ y),
     flatPhysicalSection_eq_add hkl hh (hb y) (hb₂ y) (hχ y) (hζ₂ y)]
   refine Prod.ext ?_ (Prod.ext ?_ ?_)
   · simp
-  · simp only [Prod.snd_sub, Prod.snd_add, Prod.fst_sub, Prod.fst_add, Pi.add_apply, add_zero]
+  · simp only [Prod.snd_sub, Prod.snd_add, Prod.fst_sub, Prod.fst_add]
     abel
-  · simp only [Prod.snd_sub, Prod.snd_add, Pi.add_apply, zero_add,
-      flatDirac_smul_connection_const, Complex.coe_smul]
+  · simp only [Prod.snd_sub, Prod.snd_add, flatDirac_smul_connection_const, Complex.coe_smul]
     abel
 
 variable [MeasurableSpace V] [BorelSpace V]
+
+omit [FiniteDimensional ℂ W] in
+/-- **The curvature and Dirac rows in the target norm.** For a curvature row `A` of class `Cᵏ`
+with square-integrable derivatives through order `k` and a Dirac row `D` of class `Cᵏ`, the field
+`(0, A, D)` in the target `ℝ × ⋀² V × W` satisfies
+`‖(0, A, D)‖_(F_(r,k)) ≤ ‖A‖_(F_(r,k)) + ‖D‖_(F_(r,k))`: the rows enter the target through linear
+isometries, which do not change the target norm, and the triangle inequality adds their norms. -/
+private theorem sqrt_rescaledTargetNormSq_curvature_dirac_le {k : ℕ} (hh : 0 < h)
+    {A : V → ⋀[ℝ]^2 V} {D : V → W} (hA : ContDiff ℝ k A) (hD : ContDiff ℝ k D)
+    (hAm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i A) 2) :
+    √(rescaledTargetNormSq (k + 1) h fun y ↦ ((0 : ℝ), A y, D y)) ≤
+      √(rescaledTargetNormSq (k + 1) h A) + √(rescaledTargetNormSq (k + 1) h D) := by
+  let g₁ : ⋀[ℝ]^2 V →ₗᵢ[ℝ] ℝ × ⋀[ℝ]^2 V × W :=
+    (LinearIsometry.inr ℝ ℝ _).comp (LinearIsometry.inl ℝ _ W)
+  let g₂ : W →ₗᵢ[ℝ] ℝ × ⋀[ℝ]^2 V × W :=
+    (LinearIsometry.inr ℝ ℝ _).comp (LinearIsometry.inr ℝ _ W)
+  have hfun : (fun y ↦ ((0 : ℝ), A y, D y)) = g₁ ∘ A + g₂ ∘ D := by
+    funext y
+    simp [g₁, g₂]
+  have hA' := hA.of_le (m := ((k + 1 - 1 : ℕ) : WithTop ℕ∞)) (by simp)
+  have hD' := hD.of_le (m := ((k + 1 - 1 : ℕ) : WithTop ℕ∞)) (by simp)
+  rw [hfun]
+  refine (sqrt_rescaledTargetNormSq_add_le (g₁.contDiff.comp hA') (g₂.contDiff.comp hD')
+    (fun j hj ↦ (semiclassicalSobolevNorm_clm_comp_le g₁.toContinuousLinearMap hA hAm hh.le).1 j
+      (Nat.lt_succ_iff.1 hj)) hh.le).trans_eq ?_
+  rw [rescaledTargetNormSq_linearIsometry_comp g₁ hA',
+    rescaledTargetNormSq_linearIsometry_comp g₂ hD']
 
 /-- **The quadratic estimate for Taubes's physical section in the rescaled norms.** Let `k ≥ 3`.
 There is a constant `C ≥ 0` such that for every scale `h > 0`, Kähler form `ω`, forcing `η`,
@@ -583,26 +633,165 @@ theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSection_sub_flatDeformation
   rw [flatPhysicalSection_sub_sub_eq hkl e hh.ne' ω η hb (hb₁.differentiable hk0)
     (hb₂.differentiable hk0) hχ (hcoe.comp (hζ₁.differentiable hk0))
     (hcoe.comp (hζ₂.differentiable hk0))]
-  -- The curvature and Dirac rows enter the target `ℝ × ⋀² V × W` through linear isometries, which
-  -- do not change the target norm; the triangle inequality adds the estimates of the rows.
-  let g₁ : ⋀[ℝ]^2 V →ₗᵢ[ℝ] ℝ × ⋀[ℝ]^2 V × W :=
-    (LinearIsometry.inr ℝ ℝ _).comp (LinearIsometry.inl ℝ _ W)
-  let g₂ : W →ₗᵢ[ℝ] ℝ × ⋀[ℝ]^2 V × W :=
-    (LinearIsometry.inr ℝ ℝ _).comp (LinearIsometry.inr ℝ _ W)
-  have hu := contDiff_two_inv_smul_quadraticTwoForm_sub hkl hζ₁ hζ₂
-  have hu' := hu.of_le (m := ((k + 1 - 1 : ℕ) : WithTop ℕ∞)) (by simp)
-  have hv' := (contDiff_flatDirac_const_sub_flatDirac_const h hb₁ hb₂ hζ₁ hζ₂).of_le
-    (m := ((k + 1 - 1 : ℕ) : WithTop ℕ∞)) (by simp)
-  refine (sqrt_rescaledTargetNormSq_add_le (g₁.contDiff.comp hu') (g₂.contDiff.comp hv')
-    (fun j hj ↦
-      (semiclassicalSobolevNorm_clm_comp_le g₁.toContinuousLinearMap hu
-        (memLp_iteratedFDeriv_two_inv_smul_quadraticTwoForm_sub hkl hk hζ₁ hζ₂ hζ₁m hζ₂m)
-        hh.le).1 j (Nat.lt_succ_iff.1 hj)) hh.le).trans ?_
-  rw [rescaledTargetNormSq_linearIsometry_comp g₁ hu',
-    rescaledTargetNormSq_linearIsometry_comp g₂ hv']
+  -- The triangle inequality over the curvature and Dirac rows adds their estimates.
+  refine (sqrt_rescaledTargetNormSq_curvature_dirac_le hh
+    (contDiff_two_inv_smul_quadraticTwoForm_sub hkl hζ₁ hζ₂)
+    (contDiff_flatDirac_const_sub_flatDirac_const h hb₁ hb₂ hζ₁ hζ₂)
+    (memLp_iteratedFDeriv_two_inv_smul_quadraticTwoForm_sub hkl hk hζ₁ hζ₂ hζ₁m hζ₂m)).trans ?_
   exact (add_le_add (hq h hh b₁ b₂ ζ₁ ζ₂ hζ₁ hζ₂ hζ₁m hζ₂m)
     (hD h hh b₁ b₂ ζ₁ ζ₂ hb₁ hb₂ hζ₁ hζ₂ hb₁m hb₂m hζ₁m hζ₂m)).trans_eq (by ring)
 
 end PhysicalSection
+
+/-! ### The derivative of the physical section -/
+
+section Derivative
+
+variable (hkl : 2 + 2 = finrank ℝ V) (e : OrthonormalBasis (Fin 4) ℝ V)
+
+variable [MeasurableSpace V] [BorelSpace V]
+
+/-- **From a semiclassical product bound to the rescaled norms.** If the semiclassical norm of `y`
+is at most `C₀ a a'`, and `h² a ≤ x` and `h² a' ≤ x'`, then `‖y‖_(F_(r,k)) ≤ (C₀ / h²) x x'`: each
+factor carries one `h²`, and the leftover `h⁻²` is the volume factor `h^(-n/2)` for `n = 4`. -/
+private theorem sqrt_rescaledTargetNormSq_le_of_le_mul {T : Type*} [NormedAddCommGroup T]
+    [NormedSpace ℝ T] {k : ℕ} (hh : 0 < h) {y : V → T} {C₀ a a' x x' : ℝ} (hC₀ : 0 ≤ C₀)
+    (ha : 0 ≤ a) (ha' : 0 ≤ a') (hy : semiclassicalSobolevNorm k h y ≤ C₀ * a * a')
+    (hax : h ^ 2 * a ≤ x) (hax' : h ^ 2 * a' ≤ x') :
+    √(rescaledTargetNormSq (k + 1) h y) ≤ C₀ / h ^ 2 * x * x' :=
+  calc √(rescaledTargetNormSq (k + 1) h y) ≤ h ^ 2 * semiclassicalSobolevNorm k h y :=
+        sqrt_rescaledTargetNormSq_succ_le_sq_mul k hh y
+    _ ≤ h ^ 2 * (C₀ * a * a') := by gcongr
+    _ = C₀ / h ^ 2 * (h ^ 2 * a) * (h ^ 2 * a') := by field_simp
+    _ ≤ C₀ / h ^ 2 * x * x' := by
+        have hc : 0 ≤ C₀ / h ^ 2 := by positivity
+        exact mul_le_mul (mul_le_mul_of_nonneg_left hax hc) hax' (by positivity)
+          (mul_nonneg hc ((by positivity : 0 ≤ h ^ 2 * a).trans hax))
+
+omit [FiniteDimensional ℂ W] in
+/-- **The rows of a change of the derivative.** For a curvature row `A` and Dirac rows `D₁`, `D₂` of
+class `Cᵏ` with square-integrable derivatives through order `k`, the field `(0, A / 2, D₁ + D₂)` in
+the target `ℝ × ⋀² V × W` satisfies
+`‖(0, A / 2, D₁ + D₂)‖_(F_(r,k)) ≤ ‖A‖_(F_(r,k)) / 2 + ‖D₁‖_(F_(r,k)) + ‖D₂‖_(F_(r,k))`. -/
+private theorem sqrt_rescaledTargetNormSq_rows_le {k : ℕ} (hh : 0 < h) {A : V → ⋀[ℝ]^2 V}
+    {D₁ D₂ : V → W} (hA : ContDiff ℝ k A) (hD₁ : ContDiff ℝ k D₁) (hD₂ : ContDiff ℝ k D₂)
+    (hAm : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i A) 2)
+    (hD₁m : ∀ i ≤ k, MemLp (iteratedFDeriv ℝ i D₁) 2) :
+    √(rescaledTargetNormSq (k + 1) h fun y ↦ ((0 : ℝ), (2⁻¹ : ℝ) • A y, D₁ y + D₂ y)) ≤
+      2⁻¹ * √(rescaledTargetNormSq (k + 1) h A) +
+        (√(rescaledTargetNormSq (k + 1) h D₁) + √(rescaledTargetNormSq (k + 1) h D₂)) := by
+  have hA' : ContDiff ℝ k ((2⁻¹ : ℝ) • A) := hA.const_smul (2⁻¹ : ℝ)
+  have hD : ContDiff ℝ k (D₁ + D₂) := hD₁.add hD₂
+  have hk1 : ((k + 1 - 1 : ℕ) : WithTop ℕ∞) = k := by simp
+  refine (sqrt_rescaledTargetNormSq_curvature_dirac_le hh hA' hD
+    fun i hi ↦ (hAm i hi).iteratedFDeriv_const_smul _).trans ?_
+  rw [rescaledTargetNormSq_smul, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by norm_num)]
+  exact add_le_add le_rfl (sqrt_rescaledTargetNormSq_add_le (hk1 ▸ hD₁) (hk1 ▸ hD₂)
+    (fun j hj ↦ hD₁m j (Nat.lt_succ_iff.1 hj)) hh.le)
+
+/-- **The Lipschitz estimate for the derivative of the physical section in the rescaled norms.**
+Let `k ≥ 3`. There is a constant `C ≥ 0` such that for every scale `h > 0`, every approximate
+solution `(b, χ)`, every increment `(b₀, ζ₀)`, and all increments `(δb, δζ)` and directions `(v, w)`
+of class `Cᵏ` with square-integrable derivatives through order `k`, the derivatives `S'` of the
+physical section `S = flatPhysicalSection h ω η b χ` at `(b₀ + δb, ζ₀ + δζ)` and at `(b₀, ζ₀)`
+(`TauCeti.SeibergWitten.flatPhysicalSectionDeriv`) satisfy
+
+`‖S'_{(b₀ + δb, ζ₀ + δζ)}(v, w) - S'_{(b₀, ζ₀)}(v, w)‖_(F_(r,k)) ≤
+  (C / h²) ‖(δb, δζ)‖_(E_(r,k)) ‖(v, w)‖_(E_(r,k))`.
+
+The difference consists of the quadratic terms of the equations: `q'(δζ, w) / 2` in the curvature
+row and `i c(h δb) w + i c(h v) δζ` in the Dirac row
+(`TauCeti.SeibergWitten.flatPhysicalSectionDeriv_add_sub`), each bounded by the algebra estimate
+of the semiclassical norms, with the volume factor `h⁻²` of the four-space. The gauge row does not
+change, since the section holds its reference gauge operator fixed. The constant does not depend
+on `h`, `(b, χ)` or `(b₀, ζ₀)`, and no regularity of `b`, `χ`, `b₀` or `ζ₀` is needed. -/
+theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le {k : ℕ}
+    (hk : 2 < k) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (b b₀ δb v : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+      (χ ζ₀ δζ w : V → positiveHalfSpinors o ρ),
+      ContDiff ℝ k δb → ContDiff ℝ k δζ → ContDiff ℝ k v → ContDiff ℝ k w →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i δb) 2) → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i δζ) 2) →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i v) 2) → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i w) 2) →
+      √(rescaledTargetNormSq (k + 1) h fun y ↦
+          flatPhysicalSectionDeriv o ρ e hkl h b χ (b₀ + δb) (ζ₀ + δζ) v w y -
+            flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y) ≤
+        C / h ^ 2 * √(rescaledFieldNormSq k h δb δζ) * √(rescaledFieldNormSq k h v w) := by
+  have hk' : finrank ℝ V < 2 * k := by rw [Fact.out (p := finrank ℝ V = 4)]; omega
+  obtain ⟨C₁, hC₁, hq⟩ := exists_semiclassicalSobolevNorm_apply_apply_le hk'
+    (quadraticTwoFormPolarL o ρ hkl)
+  obtain ⟨C₂, hC₂, hc⟩ := exists_semiclassicalSobolevNorm_apply_apply_le hk' (cliffordMulL o ρ)
+  refine ⟨(2 * C₁ + 4 * C₂) * (k + 1), by positivity,
+    fun h hh b b₀ δb v χ ζ₀ δζ w hδb hδζ hv hw hδbm hδζm hvm hwm ↦ ?_⟩
+  -- The change of the derivative is `(0, q'(δζ, w) / 2, i c(h δb) w + i c(h v) δζ)`.
+  rw [show (fun y ↦ flatPhysicalSectionDeriv o ρ e hkl h b χ (b₀ + δb) (ζ₀ + δζ) v w y -
+      flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y) = _ from
+    funext fun y ↦ flatPhysicalSectionDeriv_add_sub hkl δb δζ]
+  obtain ⟨hAm, hA⟩ := hq h hh δζ w hδζ hw hδζm hwm
+  obtain ⟨hD₁m, hD₁⟩ := hc h hh (h • δb) w (hδb.const_smul h) hw
+    (fun i hi ↦ (hδbm i hi).iteratedFDeriv_const_smul h) hwm
+  obtain ⟨-, hD₂⟩ := hc h hh (h • v) δζ (hv.const_smul h) hδζ
+    (fun i hi ↦ (hvm i hi).iteratedFDeriv_const_smul h) hδζm
+  rw [semiclassicalSobolevNorm_const_smul, abs_of_pos hh] at hD₁ hD₂
+  refine (sqrt_rescaledTargetNormSq_rows_le hh (contDiff_quadraticTwoFormPolarL hkl hδζ hw)
+    (contDiff_cliffordMulL (hδb.const_smul h) hw) (contDiff_cliffordMulL (hv.const_smul h) hδζ)
+    hAm hD₁m).trans ?_
+  -- Each row against the rescaled norms of the increment and of the direction.
+  obtain ⟨hδb', hδζ'⟩ := sq_mul_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh δb δζ
+  obtain ⟨hv', hw'⟩ := sq_mul_semiclassicalSobolevNorm_le_sqrt_rescaledFieldNormSq k hh v w
+  have := semiclassicalSobolevNorm_nonneg k hh.le δb
+  have := semiclassicalSobolevNorm_nonneg k hh.le δζ
+  have := semiclassicalSobolevNorm_nonneg k hh.le v
+  have := semiclassicalSobolevNorm_nonneg k hh.le w
+  have hA' := sqrt_rescaledTargetNormSq_le_of_le_mul hh hC₁ (by positivity) (by positivity) hA
+    hδζ' hw'
+  have hD₁' := sqrt_rescaledTargetNormSq_le_of_le_mul hh hC₂ (by positivity) (by positivity)
+    hD₁ hδb' hw'
+  have hD₂' := sqrt_rescaledTargetNormSq_le_of_le_mul hh hC₂ (by positivity) (by positivity)
+    hD₂ hv' hδζ'
+  have hs := Real.mul_self_sqrt (show (0 : ℝ) ≤ k + 1 by positivity)
+  calc _ ≤ 2⁻¹ * (C₁ / h ^ 2 * (2 * (√(k + 1) * √(rescaledFieldNormSq k h δb δζ))) *
+          (2 * (√(k + 1) * √(rescaledFieldNormSq k h v w)))) +
+        (C₂ / h ^ 2 * (√(k + 1) * √(rescaledFieldNormSq k h δb δζ)) *
+          (2 * (√(k + 1) * √(rescaledFieldNormSq k h v w))) +
+          C₂ / h ^ 2 * (√(k + 1) * √(rescaledFieldNormSq k h v w)) *
+            (2 * (√(k + 1) * √(rescaledFieldNormSq k h δb δζ)))) :=
+        add_le_add (mul_le_mul_of_nonneg_left hA' (by norm_num)) (add_le_add hD₁' hD₂')
+    _ = (2 * C₁ + 4 * C₂) * (k + 1) / h ^ 2 * √(rescaledFieldNormSq k h δb δζ) *
+          √(rescaledFieldNormSq k h v w) := by
+        linear_combination ((2 * C₁ + 4 * C₂) / h ^ 2 * √(rescaledFieldNormSq k h δb δζ) *
+          √(rescaledFieldNormSq k h v w)) * hs
+
+/-- **The derivative of the physical section near the origin.** Let `k ≥ 3`. There is a constant
+`C ≥ 0` such that for every scale `h > 0`, every approximate solution `(b, χ)`, and every increment
+`(b₀, ζ₀)` and direction `(v, w)` of class `Cᵏ` with square-integrable derivatives through order
+`k`, the derivative of the physical section at `(b₀, ζ₀)` differs from its linear part `S'(0)`,
+the rows `(d₀*(h² v, w), F'_χ(h² v, w), h D'_{(b, χ)}(v, w))` of the normal model, by
+
+`‖S'_{(b₀, ζ₀)}(v, w) - S'(0)(v, w)‖_(F_(r,k)) ≤ (C / h²) ‖(b₀, ζ₀)‖_(E_(r,k)) ‖(v, w)‖_(E_(r,k))`.
+
+On directions of class `Cᵏ` with square-integrable derivatives through order `k`, the
+perturbation `S'_{(b₀, ζ₀)} - S'(0)` is thus bounded by
+`(C / h²) ‖(b₀, ζ₀)‖_(E_(r,k)) ‖(v, w)‖_(E_(r,k))`. This is
+`exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le` at the increment `(0, 0)`
+(`TauCeti.SeibergWitten.flatPhysicalSectionDeriv_zero_zero`). -/
+theorem exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_sub_le {k : ℕ} (hk : 2 < k) :
+    ∃ C, 0 ≤ C ∧ ∀ h : ℝ, 0 < h → ∀ (b b₀ v : V → V [⋀^Fin 1]→L[ℝ] ℝ)
+      (χ ζ₀ w : V → positiveHalfSpinors o ρ),
+      ContDiff ℝ k b₀ → ContDiff ℝ k ζ₀ → ContDiff ℝ k v → ContDiff ℝ k w →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i b₀) 2) → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i ζ₀) 2) →
+      (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i v) 2) → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i w) 2) →
+      √(rescaledTargetNormSq (k + 1) h fun y ↦
+          flatPhysicalSectionDeriv o ρ e hkl h b χ b₀ ζ₀ v w y -
+            (flatDeformationGauge e (h ^ 2 • v) χ w y,
+              flatDeformationCurvature o ρ hkl (h ^ 2 • v) χ w y,
+              (h : ℂ) • flatDeformationDirac e b v χ w y)) ≤
+        C / h ^ 2 * √(rescaledFieldNormSq k h b₀ ζ₀) * √(rescaledFieldNormSq k h v w) := by
+  obtain ⟨C, hC, hD⟩ :=
+    exists_sqrt_rescaledTargetNormSq_flatPhysicalSectionDeriv_add_sub_le (o := o) (ρ := ρ) hkl e hk
+  refine ⟨C, hC, fun h hh b b₀ v χ ζ₀ w hb₀ hζ₀ hv hw hb₀m hζ₀m hvm hwm ↦ ?_⟩
+  simpa only [zero_add, flatPhysicalSectionDeriv_zero_zero] using
+    hD h hh b 0 b₀ v χ 0 ζ₀ w hb₀ hζ₀ hv hw hb₀m hζ₀m hvm hwm
+
+end Derivative
 
 end TauCeti.SeibergWitten

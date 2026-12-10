@@ -25,7 +25,11 @@ Floer equation weakly, with the weak derivatives of `ξ`
 `2 ‖Q‖² Λ ‖F(w)‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` is built from a bound `B` on `∂t w`, a bound
 `K` and a Lipschitz constant `M` of the derivative `J'` of `J` in the target point, a Lipschitz
 constant `N` of the derivative `G'` of `G`, and the norm of the continuous representative
-`e = TauCeti.CylinderSobolev.continuousValue p` of the values.
+`e = TauCeti.CylinderSobolev.continuousValue p` of the values. The continuity and
+differentiability hypotheses of this iteration hold for data `(J, K_s, K_t)` with `J` jointly
+`C^ℓ` and `K_s`, `K_t` jointly `C^(ℓ+1)`, `ℓ ≥ 1`
+(`TauCeti.SymplecticForm.`
+`continuous_uncurry_floerData_and_differentiableAt_hamiltonianVectorField_of_contDiff`).
 
 This is `TauCeti.exists_mem_range_norm_le_add_quasilinearSection_eq_zero` for the Floer section
 `TauCeti.SymplecticForm.floerSection`, whose linearization at `0` is `D_w`
@@ -85,7 +89,8 @@ private theorem floerSection_ae_eq_neg_floerOperator_of_ae_floer (hp : 2 < p) (h
         ω.floerZerothOrder J Ks Kt z (w z + continuousValue p ξ z) = 0) :
     ω.floerSection (continuousValue p) J Ks Kt w ξ =ᵐ[stripMeasure]
       fun z ↦ -ω.floerOperator J Ks Kt w z := by
-  filter_upwards [quasilinearSection_apply_ae (fst_ae_eq_continuousValue hp hpt) hJc hGc hw
+  filter_upwards [quasilinearSection_apply_ae (fst_ae_eq_continuousValue hp hpt)
+    (.of_forall mem_univ) hJc.continuousOn hGc.continuousOn hw
     (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJL hGL ξ, hξ] with z h₁ h₂
   rw [floerSection_def, h₁, floerOperator_eq_add_floerZerothOrder, ← sub_eq_zero, ← h₂]
   abel
@@ -136,7 +141,8 @@ theorem exists_mem_range_norm_le_ae_floer_add (hp : 2 < p) (hpt : p ≠ ∞)
       hw hwB hJC hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt]
     exact hQ
   obtain ⟨ξ, hξQ, hξn, hξc⟩ := exists_mem_range_norm_le_add_quasilinearSection_eq_zero
-    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw hb hwB hJC hJ hJ'K
+    (fst_ae_eq_continuousValue hp hpt) (.of_forall mem_univ) hJc.continuousOn hGc.continuousOn
+    hJ'c.continuousOn hG'c.continuousOn hw hb hwB hJC hJ hJ'K
     hJ'L hG hG'K hG'L hQ' (c := hF.toLp) (by rwa [Lp.norm_toLp])
   -- The zero of `F(w) + S ξ` is the weak Floer equation for `w + ξ`.
   refine ⟨ξ, hξQ, by rwa [Lp.norm_toLp] at hξn, ((add_floerSection_eq_zero_iff
@@ -191,7 +197,8 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floer_add (hp : 2 < p) (hpt :
       hξF).trans (floerSection_ae_eq_neg_floerOperator_of_ae_floer hp hpt hJc hGc hw hwB hJC hJL
         hGL hηF).symm)
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_add_quasilinearSection_eq_zero
-    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
+    (fst_ae_eq_continuousValue hp hpt) (.of_forall mem_univ) hJc.continuousOn hGc.continuousOn
+    hJ'c.continuousOn hG'c.continuousOn hw
     (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L Q
     (c := -ω.floerSection (continuousValue p) J Ks Kt w ξ)
     hξ hη (by rw [← floerSection_def]; exact neg_add_cancel _)
@@ -240,7 +247,8 @@ theorem exists_norm_sub_le_ae_floer_add_and_sub_apply_eq (hp : 2 < p) (hpt : p �
     hJ'K hG'K (fun z ↦ hJ z _) (fun z ↦ hG z _) hKs hKt
   rw [← hD] at hQ hk ⊢
   obtain ⟨ξ, hξk, hξc, hξ⟩ := exists_norm_sub_le_add_quasilinearSection_eq_zero_and_sub_apply_eq
-    (fst_ae_eq_continuousValue hp hpt) hJc hGc hJ'c hG'c hw
+    (fst_ae_eq_continuousValue hp hpt) (.of_forall mem_univ) hJc.continuousOn hGc.continuousOn
+    hJ'c.continuousOn hG'c.continuousOn hw
     (aestronglyMeasurable_fderiv_apply_const ℝ w (0, 1)) hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ
     (c := hF.toLp) hk hkκ hκρ (by rwa [Lp.norm_toLp])
   refine ⟨ξ, hξk, ((add_floerSection_eq_zero_iff (fst_ae_eq_continuousValue hp hpt) hJc hGc hw

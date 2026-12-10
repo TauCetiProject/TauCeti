@@ -27,10 +27,12 @@ which `R` acts additively by `k ↦ ∑ i, A k i • x i`. When `M` is a topolog
 which each scalar acts continuously, this is the continuous additive map
 `Matrix.smulVecHom A M : (ι → M) →ₜ+ (κ → M)`. When `M` is an `R`-module it is functorial in the
 matrix (`Matrix.smulVecHom_one`, `Matrix.smulVecHom_mul`), so the iterates of the map of a square
-matrix are the maps of its powers (`Matrix.iterate_smulVecHom`). For `M = R` it is `Matrix.mulVec`
-(`Matrix.smulVecHom_self_apply`); over a topological commutative semiring, bundling linearity as
-well gives `Matrix.mulVecCLM : (ι → R) →L[R] (κ → R)`, which varies continuously with the matrix
-entries over any normed field (`Matrix.continuous_mulVecCLM`, `Matrix.continuousOn_mulVecCLM`).
+matrix are the maps of its powers (`Matrix.iterate_smulVecHom`), and pairing an image with a row
+vector `w` is pairing with `w ᵥ* A` (`Matrix.sum_smul_smulVecHom_apply`). For `M = R` it is
+`Matrix.mulVec` (`Matrix.smulVecHom_self_apply`); over a topological commutative semiring, bundling
+linearity as well gives `Matrix.mulVecCLM : (ι → R) →L[R] (κ → R)`, which varies continuously with
+the matrix entries over any normed field (`Matrix.continuous_mulVecCLM`,
+`Matrix.continuousOn_mulVecCLM`).
 
 The motivating case for `Matrix.smulVecHom` is `R = ℤ` and `M = AddCircle p`, where an integer
 matrix induces a map of tori `(ι → AddCircle p) → (κ → AddCircle p)`.
@@ -53,6 +55,17 @@ equivalence with the product of the two coordinate spaces.
 * `TauCeti.dotProductCLM`: the covector `v ↦ c ⬝ᵥ v` as a continuous linear functional on `ι → R`.
 * `Matrix.toBlocks₁₂CLM`: projection onto the upper-right block as a continuous linear map.
 * `Matrix.fromBlocks₁₂CLM`: insertion into the upper-right block as a continuous linear map.
+* `Matrix.entryMask r`: the continuous linear map keeping the entries `(i, j)` of a matrix
+  with `r i j` and putting `0` elsewhere.
+
+## Provenance
+
+`Matrix.entryMask` is adapted from `New.entryMask`
+(`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) of `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalised
+from square complex matrices to rectangular matrices with entries in any topological module
+over a semiring: each entry of the output is the corresponding entry of the input or `0`, so the
+map is continuous entrywise in the product topology.
 -/
 
 public section
@@ -104,6 +117,14 @@ theorem smulVecHom_mul [Fintype κ] (B : Matrix μ κ R) :
     (B * A).smulVecHom M = (B.smulVecHom M).comp (A.smulVecHom M) := by
   ext x m
   simp only [smulVecHom_apply, ContinuousAddMonoidHom.comp_toFun, Matrix.sum_mul_apply_smul]
+
+/-- Pairing the image of `x` under the map induced by `A` with a row vector `w` is pairing `x` with
+`w ᵥ* A`. In particular, when `w ᵥ* A = 0`, the map `y ↦ ∑ k, w k • y k` vanishes on the image of
+`A`. -/
+theorem sum_smul_smulVecHom_apply [Fintype κ] (w : κ → R) (x : ι → M) :
+    ∑ k, w k • A.smulVecHom M x k = ∑ i, (w ᵥ* A) i • x i := by
+  simp only [smulVecHom_apply, Finset.smul_sum, smul_smul, vecMul, dotProduct, Finset.sum_smul]
+  exact Finset.sum_comm
 
 /-- The iterates of the map induced by a square matrix are the maps induced by its powers. -/
 theorem iterate_smulVecHom [DecidableEq ι] (A : Matrix ι ι R) (n : ℕ) :
@@ -158,6 +179,29 @@ def fromBlocks₁₂CLM :
     fromBlocks₁₂CLM 𝕜 (n := n) (l := l) A = fromBlocks 0 A 0 0 := by rfl
 
 end Blocks
+
+section EntryMask
+
+variable {m n M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+
+/-- The continuous linear map that keeps the entries `(i, j)` of a matrix satisfying
+`r i j` and puts `0` elsewhere: entrywise, the identity or the zero map. -/
+def entryMask (r : m → n → Prop) [DecidableRel r] : Matrix m n M →L[R] Matrix m n M :=
+  ContinuousLinearMap.piMap fun i ↦ ContinuousLinearMap.piMap fun j ↦
+    if r i j then ContinuousLinearMap.id R M else 0
+
+/-- The entry mask keeps the entry `(i, j)` when `r i j` holds and puts `0` otherwise. -/
+@[simp]
+theorem entryMask_apply (r : m → n → Prop) [DecidableRel r] (Z : Matrix m n M) (i : m) (j : n) :
+    entryMask (R := R) r Z i j = if r i j then Z i j else 0 := by
+  -- `Matrix m n M` is not reducibly `m → n → M`, so `ContinuousLinearMap.coe_piMap'` does not
+  -- fire under `rw`/`simp` on the matrix-typed coercion; apply it through `congrFun` instead.
+  refine (congrFun (congrFun (congrFun (ContinuousLinearMap.coe_piMap' fun i : m ↦
+    ContinuousLinearMap.piMap fun j : n ↦
+      (if r i j then ContinuousLinearMap.id R M else 0 : M →L[R] M)) Z) i) j).trans ?_
+  by_cases h : r i j <;> simp [Pi.map, h]
+
+end EntryMask
 
 section MulVecCLM
 

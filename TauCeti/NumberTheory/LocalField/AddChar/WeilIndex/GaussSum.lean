@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex.Norm
-import TauCeti.MeasureTheory.Group.CosetAverage
+import TauCeti.MeasureTheory.Group.Coset.Average
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 

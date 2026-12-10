@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.Noetherian.Defs
 
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.Filtration
 import TauCeti.RingTheory.Ideal.Extended
 

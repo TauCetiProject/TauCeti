@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Transvection
-public import TauCeti.Analysis.PDE.Ellipticity.Basic
+public import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import TauCeti.Analysis.InnerProductSpace.Reflection
 
 /-!

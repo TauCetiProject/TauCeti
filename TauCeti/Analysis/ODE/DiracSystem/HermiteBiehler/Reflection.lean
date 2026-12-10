@@ -33,7 +33,8 @@ integrable on `[0, t]`, the entries of `M_q(t, ·)` are real entire functions
 **Sign of the potential.** For `q` locally integrable on `[0, ∞)` and `t ≥ 0`, conjugation by
 `Ω` changes the sign of the potential (`TauCeti.diracFundamentalMatrix_neg_potential`), so
 `E_{-q} = i E~_q` and `E~_{-q} = -i E_q`
-(`TauCeti.diracHermiteBiehler_neg_potential`, `TauCeti.diracHermiteBiehlerDirichlet_neg_potential`).
+(`TauCeti.diracHermiteBiehler_neg_potential`, `TauCeti.diracHermiteBiehlerDirichlet_neg_potential`);
+in particular `‖E_{-q}‖ = ‖E~_q‖` (`TauCeti.norm_diracHermiteBiehler_neg_potential`).
 
 **Conjugate potential.** Combining the reflection with the parity of the fundamental matrix
 (`TauCeti.diracFundamentalMatrix_neg_of_eqOn_conj`), for `q` locally integrable on `[0, ∞)`,
@@ -160,6 +161,12 @@ theorem diracHermiteBiehler_neg_potential (hq : LocallyIntegrableOn q (Ici 0)) (
     simp [diracFundamentalMatrix_neg_potential hq ht]
   rw [diracHermiteBiehler_def, diracHermiteBiehlerDirichlet_def]
   linear_combination h00 - I * h10 + diracFundamentalMatrix q t z 1 1 * I_sq
+
+/-- For `q` locally integrable on `[0, ∞)` and `t ≥ 0`, `‖E_{-q}(t, z)‖ = ‖E~_q(t, z)‖`. -/
+theorem norm_diracHermiteBiehler_neg_potential (hq : LocallyIntegrableOn q (Ici 0))
+    (ht : 0 ≤ t) (z : ℂ) :
+    ‖diracHermiteBiehler (-q) t z‖ = ‖diracHermiteBiehlerDirichlet q t z‖ := by
+  rw [diracHermiteBiehler_neg_potential hq ht, norm_mul, norm_I, one_mul]
 
 /-- **The sign of the potential for `E~`.** For `q` locally integrable on `[0, ∞)` and `t ≥ 0`,
 `E~_{-q}(t, z) = -i E_q(t, z)`. -/
