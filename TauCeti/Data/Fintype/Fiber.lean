@@ -45,9 +45,12 @@ covering the range is weighted by its occurrence count.
 * `Function.occCount_eq_count_map_univ`: occurrence counts as multiset multiplicities.
 * `Function.exists_perm_of_map_univ_eq`: equal multisets give a permutation.
 * `Multiset.exists_map_univ_eq`: enumeration of a multiset by any type of matching size.
+* `Multiset.finite_subtype_map_univ_eq`: there are finitely many such enumerations.
 * `Nat.card_subtype_perm_of_map_univ_eq`, `Nat.card_subtype_equiv_of_map_univ_eq`: the number of
   permutations or equivalences intertwining families with multiset of values `σ` is
   `∏ y ∈ σ.toFinset, (σ.count y)!`.
+* `Nat.card_subtype_map_univ_eq_mul_prod_factorial`: the families on `X` with multiset of values
+  `σ` number `(card X)! / ∏ y ∈ σ.toFinset, (σ.count y)!`.
 * `Function.occCount_sigma_snd`, `Setoid.exists_equiv_of_sigma_equiv`: occurrence counts on a
   constant sigma type `Σ _ : ι, X` and cancelling a finite nonempty factor from a
   `Setoid`-preserving bijection of sigma types.
@@ -314,6 +317,16 @@ theorem exists_map_univ_eq [Fintype X] (s : Multiset S) (h : s.card = Fintype.ca
   refine ⟨(fun x : s => (x : S)) ∘ e, ?_⟩
   rw [← Multiset.map_map, Multiset.map_univ_val_equiv, Multiset.map_univ_coe]
 
+/-- There are finitely many families on a finite type with a given multiset of values. -/
+instance finite_subtype_map_univ_eq [Fintype X] (s : Multiset S) :
+    Finite {f : X → S // Finset.univ.val.map f = s} := by
+  classical
+  refine Finite.of_injective (β := X → s.toFinset)
+    (fun f x ↦ ⟨f.val x, by
+      obtain ⟨f, rfl⟩ := f
+      simp⟩)
+    fun f g h ↦ Subtype.ext <| funext fun x ↦ by simpa using congrFun h x
+
 end Multiset
 
 /-- The permutations of a finite type preserving a function whose multiset of values is `σ` have
@@ -347,6 +360,40 @@ theorem Nat.card_subtype_equiv_of_map_univ_eq {X Y S : Type*} [Fintype X] [Finty
     (Equiv.equivCongr (Equiv.refl X) e₀).subtypeEquiv fun g ↦
       forall_congr' fun x ↦ by simp [he₀']
   rw [← Nat.card_congr E, Nat.card_subtype_perm_of_map_univ_eq hu]
+
+/-- The families on a finite type `X` whose multiset of values is `σ`, the arrangements of `σ`
+along `X`, number `(card X)! / ∏ y ∈ σ.toFinset, (σ.count y)!`. -/
+theorem Nat.card_subtype_map_univ_eq_mul_prod_factorial {X S : Type*} [Fintype X]
+    [DecidableEq S] {σ : Multiset S} (hσ : Multiset.card σ = Fintype.card X) :
+    Nat.card {u : X → S // Finset.univ.val.map u = σ} *
+      ∏ y ∈ σ.toFinset, Nat.factorial (σ.count y) = Nat.factorial (Fintype.card X) := by
+  classical
+  obtain ⟨u₀, hu₀⟩ := Multiset.exists_map_univ_eq σ hσ
+  have hmap (e : Equiv.Perm X) : Finset.univ.val.map (u₀ ∘ e) = σ := by
+    rw [← Multiset.map_map, Multiset.map_univ_val_equiv, hu₀]
+  have hr (u : {u : X → S // Finset.univ.val.map u = σ}) : ∃ e : Equiv.Perm X, u₀ ∘ e = u.val :=
+    Function.exists_perm_of_map_univ_eq (by rw [u.property, hu₀])
+  choose r hr using hr
+  have hstab (e : Equiv.Perm X) (x : X) :
+      u₀ ((e * (r ⟨u₀ ∘ e, hmap e⟩)⁻¹) x) = u₀ x := by
+    simpa using (congrFun (hr ⟨u₀ ∘ e, hmap e⟩) ((r ⟨u₀ ∘ e, hmap e⟩)⁻¹ x)).symm
+  -- Every arrangement is `u₀ ∘ e` for some permutation `e`. A permutation `e` is the arrangement
+  -- `u₀ ∘ e` together with `e` composed with the inverse of the chosen permutation `r (u₀ ∘ e)`,
+  -- which preserves `u₀`.
+  let E : Equiv.Perm X ≃
+      {u : X → S // Finset.univ.val.map u = σ} × {g : Equiv.Perm X // ∀ x, u₀ (g x) = u₀ x} :=
+    { toFun e := (⟨u₀ ∘ e, hmap e⟩, ⟨e * (r ⟨u₀ ∘ e, hmap e⟩)⁻¹, hstab e⟩)
+      invFun p := p.2.val * r p.1
+      left_inv e := by simp
+      right_inv := by
+        rintro ⟨u, g, hg⟩
+        have hu : (⟨u₀ ∘ (g * r u), hmap _⟩ : {u : X → S // Finset.univ.val.map u = σ}) = u :=
+          Subtype.ext <| funext fun x ↦ by simpa [hg] using congrFun (hr u) x
+        ext1
+        · exact hu
+        · simp only [hu, mul_inv_cancel_right] }
+  rw [← Nat.card_subtype_perm_of_map_univ_eq hu₀, ← Nat.card_prod, ← Nat.card_congr E,
+    Nat.card_eq_fintype_card, Fintype.card_perm]
 
 /-- Two `ℤˣ`-valued functions on a finite type with the same number of `-1` entries differ by a
 permutation of the domain. -/
