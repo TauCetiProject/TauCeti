@@ -39,6 +39,7 @@ and avoid exposing the definitional equality of the objects being transported.
   identifications `Y i ≅ F.obj (X i)`, to the image under a functor `F` of the transport.
 * `TauCeti.eqToIso_conjugate_trans`: conjugating an isomorphism in two stages by `eqToIso` agrees
   with conjugating along the composite object equalities.
+* `TauCeti.eqToIso_symm`: the inverse of `eqToIso h` is `eqToIso h.symm`.
 * `CategoryTheory.Functor.map_heq`: a functor sends morphisms which agree up to equalities of their
   endpoints to morphisms which agree in the same way.
 * `CategoryTheory.Functor.mono_of_map_heq` and `CategoryTheory.Functor.epi_of_map_heq`: a faithful
@@ -168,6 +169,11 @@ theorem eqToIso_conjugate_trans {C : Type*} [Category* C] {U V W X Y Z : C}
       eqToIso h₁ ≪≫ (eqToIso h₂ ≪≫ e ≪≫ eqToIso h₃) ≪≫ eqToIso h₄ := by
   subst h₁ h₂ h₃ h₄
   simp
+
+/-- **Inverse of an equality isomorphism**: reversing `eqToIso h` is `eqToIso h.symm`. -/
+theorem eqToIso_symm {C : Type*} [Category* C] {X Y : C} (h : X = Y) :
+    (eqToIso h).symm = eqToIso h.symm :=
+  Iso.ext (by simp)
 
 open Opposite in
 /-- Taking `Quiver.Hom.unop` of heterogeneously equal morphisms in the opposite quiver between

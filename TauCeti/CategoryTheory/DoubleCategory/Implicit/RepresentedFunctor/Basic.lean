@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.GeneratorFunctor
+public import Mathlib.CategoryTheory.Whiskering
 
 /-!
 # Double functors preserving representations
@@ -236,17 +237,6 @@ theorem map_repIso_inv {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
   simpa only [Functor.mapIso_inv, Iso.trans_inv, eqToIso.inv] using h
 
 include hF in
-/-- The image of the inverse cell of `repIso` is heterogeneously equal to the inverse cell of
-`repIso` on the mapped path. -/
-theorem map_repIso_inv_cell_heq {a b : O₁} (p : @Quiver.Path O₁ H₁ a b) :
-    F.toStrictDoubleFunctor.map (R₁.repIso p).inv.cell ≍
-      (R₂.repIso (F.hMap p)).inv.cell := by
-  have h := congrArg (fun g ↦ g.cell) (hF.map_repIso_inv p)
-  rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell,
-    HorizontalGlobular.eqToHom_comp_cell] at h
-  exact (Cell.cast_heq _ _ _ _ _).symm.trans ((heq_of_eq h).trans (Cell.cast_heq _ _ _ _ _))
-
-include hF in
 private theorem repFunctorComparison_naturality {a b : O₁}
     {p q : D₁.HorizontalGlobular a b} (α : p ⟶ q) :
     ((R₁.repFunctor a b ⋙ F.horizontalGeneratorFunctor a b).map α) ≫
@@ -256,37 +246,39 @@ private theorem repFunctorComparison_naturality {a b : O₁}
           (hF.map_rep p.edge)) ≫
         ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b ⋙
           R₂.repFunctor (F.obj a) (F.obj b)).map α) := by
-  have hmid :
-      F.toStrictDoubleFunctor.map α.cell ≍
-        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α).cell := by
-    rw [StrictDoubleFunctor.horizontalGlobularFunctor_map_cell]
-    exact (Cell.cast_heq _ _ _ _ _).symm
-  have hhom :
-      F.toStrictDoubleFunctor.map (R₁.repIso q.edge).hom.cell ≍
-        (R₂.repIso (F.hMap q.edge)).hom.cell :=
-    (heq_of_eq (hF.map_repIso_hom q.edge)).trans (Cell.cast_heq _ _ _ _ _)
-  have hcomp :
-      F.toStrictDoubleFunctor.map ((R₁.repIso p.edge).inv ≫ α ≫ (R₁.repIso q.edge).hom).cell ≍
-        ((R₂.repIso (F.hMap p.edge)).inv ≫
-          (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
-            (R₂.repIso (F.hMap q.edge)).hom).cell := by
-    refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
-      (by simp [hF.map_rep]) rfl (by simp [hF.map_rep]) (hF.map_repIso_inv_cell_heq p.edge) ?_
-    refine F.toStrictDoubleFunctor.map_horizontalGlobular_comp_cell_heq _ _ _ _
-      rfl rfl (by simp [hF.map_rep]) hmid hhom
-  have hcompR : ∀ {x y z : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
-      (f : x ⟶ y) (h : y = z), (f ≫ eqToHom h).hom.cell ≍ f.hom.cell := by
-    rintro x y z f rfl; simp
-  have hcompL : ∀ {x y z : D₂.HorizontalGenerator (F.obj a) (F.obj b)}
-      (h : x = y) (f : y ⟶ z), (eqToHom h ≫ f).hom.cell ≍ f.hom.cell := by
-    rintro x y z rfl f; simp
-  apply InducedCategory.hom_ext
-  apply HorizontalGlobular.hom_ext
-  refine eq_of_heq ((hcompR _ _).trans (HEq.trans ?_ (hcompL _ _).symm))
-  dsimp only [Functor.comp_map]
-  rw [F.horizontalGeneratorFunctor_map_hom_cell, R₁.repFunctor_map_hom α,
-    R₂.repFunctor_map_hom ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)]
-  exact (Cell.cast_heq _ _ _ _ _).trans hcomp
+  let S₂ := D₂.singletonFunctor (F.obj a) (F.obj b)
+  let H := F.toStrictDoubleFunctor.horizontalGlobularFunctor a b
+  let e : (R₁.repFunctor a b ⋙ F.horizontalGeneratorFunctor a b) ⋙ S₂ ≅
+      (H ⋙ R₂.repFunctor (F.obj a) (F.obj b)) ⋙ S₂ :=
+    Functor.associator _ _ _ ≪≫
+      Functor.isoWhiskerLeft (R₁.repFunctor a b) (F.horizontalGeneratorComparison a b) ≪≫
+      (Functor.associator _ _ _).symm ≪≫
+      Functor.isoWhiskerRight (R₁.repComparison a b).symm H ≪≫
+      H.leftUnitor ≪≫
+      H.rightUnitor.symm ≪≫
+      Functor.isoWhiskerLeft H (R₂.repComparison (F.obj a) (F.obj b)) ≪≫
+      (Functor.associator _ _ _).symm
+  have happ (r : D₁.HorizontalGlobular a b) :
+      e.hom.app r =
+        S₂.map (@eqToHom (D₂.HorizontalGenerator (F.obj a) (F.obj b)) inferInstance _ _
+          (hF.map_rep r.edge)) := by
+    simp only [e, Iso.trans_hom, NatTrans.comp_app, Functor.associator_hom_app,
+      Functor.associator_inv_app, Iso.symm_hom, Functor.isoWhiskerLeft_hom,
+      Functor.isoWhiskerRight_hom, Functor.whiskerLeft_app, Functor.whiskerRight_app,
+      Functor.leftUnitor_hom_app, Functor.rightUnitor_inv_app,
+      ImplicitDoubleFunctor.horizontalGeneratorComparison_hom_app,
+      HorizontalRepresentation.repComparison_hom_app,
+      HorizontalRepresentation.repComparison_inv_app,
+      Functor.comp_obj, Functor.id_obj, Category.id_comp]
+    erw [hF.map_repIso_inv r.edge]
+    simp only [eqToHom_map]
+    erw [Category.assoc, Iso.inv_hom_id_assoc, eqToHom_trans, eqToHom_trans]
+    all_goals rfl
+  have hnat := e.hom.naturality α
+  dsimp only [Functor.comp_map] at hnat
+  rw [happ p, happ q] at hnat
+  erw [← Functor.map_comp, ← Functor.map_comp] at hnat
+  exact S₂.map_injective hnat
 
 include hF in
 /-- A functor preserving a horizontal representation commutes with the recursive path
@@ -336,6 +328,68 @@ protected theorem comp {G : ImplicitDoubleFunctor D₂ D₃}
     rw [hF.map_mulIso_hom]
     rw [StrictDoubleFunctor.map_cast, hG.map_mulIso_hom, Cell.cast_cast]
     rfl
+
+/-- The path-reduction comparison for the identity double functor reduces to the whiskered
+functoriality isomorphisms for `horizontalGeneratorFunctor` and `horizontalGlobularFunctor`. -/
+theorem repFunctorComparison_id (R : D₁.HorizontalRepresentation) (a b : O₁) :
+    (PreservesHorizontalRepresentation.id R).repFunctorComparison a b =
+      Functor.isoWhiskerLeft (R.repFunctor a b)
+          (eqToIso (ImplicitDoubleFunctor.id_horizontalGeneratorFunctor a b)) ≪≫
+        (R.repFunctor a b).rightUnitor ≪≫
+        (R.repFunctor a b).leftUnitor.symm ≪≫
+        Functor.isoWhiskerRight
+          (eqToIso (StrictDoubleFunctor.id_horizontalGlobularFunctor a b)).symm
+          (R.repFunctor a b) := by
+  apply Iso.ext
+  apply NatTrans.ext
+  funext p
+  erw [repFunctorComparison_hom_app, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom,
+    NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    Functor.rightUnitor_hom_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    Iso.symm_hom, eqToIso.inv, eqToHom_app, eqToHom_map]
+  erw [Category.id_comp, Category.id_comp, Category.id_comp]
+  rfl
+
+include hF in
+/-- The path-reduction comparison is compatible with composition of double functors. -/
+theorem repFunctorComparison_comp {G : ImplicitDoubleFunctor D₂ D₃}
+    {R₃ : D₃.HorizontalRepresentation} (hG : G.PreservesHorizontalRepresentation R₂ R₃)
+    (a b : O₁) :
+    (hF.comp hG).repFunctorComparison a b =
+      Functor.isoWhiskerLeft (R₁.repFunctor a b)
+          (eqToIso (F.comp_horizontalGeneratorFunctor G a b)) ≪≫
+        (Functor.associator _ _ _).symm ≪≫
+        Functor.isoWhiskerRight (hF.repFunctorComparison a b)
+          (G.horizontalGeneratorFunctor (F.obj a) (F.obj b)) ≪≫
+        Functor.associator _ _ _ ≪≫
+        Functor.isoWhiskerLeft (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b)
+          (hG.repFunctorComparison (F.obj a) (F.obj b)) ≪≫
+        (Functor.associator _ _ _).symm ≪≫
+        Functor.isoWhiskerRight
+          (eqToIso (F.toStrictDoubleFunctor.comp_horizontalGlobularFunctor
+            G.toStrictDoubleFunctor a b)).symm
+          (R₃.repFunctor (G.obj (F.obj a)) (G.obj (F.obj b))) := by
+  apply Iso.ext
+  apply NatTrans.ext
+  funext p
+  erw [(hF.comp hG).repFunctorComparison_hom_app, Iso.trans_hom, Iso.trans_hom, Iso.trans_hom,
+    Iso.trans_hom, Iso.trans_hom, Iso.trans_hom,
+    NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
+    NatTrans.comp_app, NatTrans.comp_app, NatTrans.comp_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    Iso.symm_hom, Functor.associator_inv_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    Functor.associator_hom_app,
+    Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    Iso.symm_hom, Functor.associator_inv_app,
+    Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    Iso.symm_hom, eqToIso.hom, eqToIso.inv, eqToHom_app, eqToHom_app,
+    hF.repFunctorComparison_hom_app, hG.repFunctorComparison_hom_app]
+  erw [Category.id_comp, Category.id_comp, Category.id_comp, eqToHom_map, eqToHom_map,
+    eqToHom_trans, eqToHom_trans, eqToHom_trans]
+  all_goals rfl
 
 end PreservesHorizontalRepresentation
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Strict
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Concatenation
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Coherent reduction of paths in a strict representation
@@ -207,7 +208,7 @@ theorem changeTop_repIso_comp {a b c d e f : O}
         (D.hComp (D.changeTop (R.repIso p) α) (D.changeTop (R.repIso q) β))).cast
           (congrArg (@Quiver.Hom.toPath O H a c) (R.rep_comp p q).symm) rfl rfl rfl := by
   rw [R.changeTop_repIso_hComp_repCompIso α β, R.repCompIso_eq_eqToIso,
-    D.singletonFunctor_mapIso_eqToIso]
+    D.singletonFunctor_mapIso_eqToIso, eqToIso_symm]
   exact D.changeTop_eqToIso
     (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H a c) (R.rep_comp p q).symm)) _
 
@@ -223,7 +224,7 @@ theorem changeBottom_repIso_comp {a b c d e f : O}
         (D.hComp (D.changeBottom (R.repIso r) α) (D.changeBottom (R.repIso t) β))).cast
           rfl (congrArg (@Quiver.Hom.toPath O H d f) (R.rep_comp r t).symm) rfl rfl := by
   rw [R.changeBottom_repIso_hComp_repCompIso α β, R.repCompIso_eq_eqToIso,
-    D.singletonFunctor_mapIso_eqToIso]
+    D.singletonFunctor_mapIso_eqToIso, eqToIso_symm]
   exact D.changeBottom_eqToIso
     (HorizontalGlobular.ext (congrArg (@Quiver.Hom.toPath O H d f) (R.rep_comp r t).symm)) _
 

@@ -1013,11 +1013,6 @@ theorem horizontalGlobularFunctor_obj (F : StrictDoubleFunctor D₁ D₂) (a b :
     (F.horizontalGlobularFunctor a b).obj p = ⟨F.hMap p.edge⟩ :=
   (rfl)
 
-theorem horizontalGlobularFunctor_obj_edge (F : StrictDoubleFunctor D₁ D₂) (a b : O₁)
-    (p : D₁.HorizontalGlobular a b) :
-    ((F.horizontalGlobularFunctor a b).obj p).edge = F.hMap p.edge :=
-  (rfl)
-
 @[simp]
 theorem horizontalGlobularFunctor_map_cell (F : StrictDoubleFunctor D₁ D₂) {a b : O₁}
     {p q : D₁.HorizontalGlobular a b} (α : p ⟶ q) :
