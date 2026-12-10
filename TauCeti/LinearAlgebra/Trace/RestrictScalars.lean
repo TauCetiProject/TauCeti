@@ -46,7 +46,8 @@ theorem trace_eq_zero_of_not_finite {R A : Type*} [CommRing R] [CommRing A] [Alg
 theorem finite_of_trace_ne_zero {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] [Finite R]
     {x : A} (hx : _root_.Algebra.trace R A x ≠ 0) : Finite A := by
   by_contra hA
-  exact hx (by rw [trace_eq_zero_of_not_finite fun _ ↦ hA (Module.finite_of_finite R)]; rfl)
+  exact hx (by rw [trace_eq_zero_of_not_finite fun _ ↦ hA (Module.finite_of_finite R),
+    LinearMap.zero_apply])
 
 /-- Scalar multiplication by `Tr_{A/R}(1)` on any `R`-module is multiplication by `finrank R A`,
 without nontriviality or finiteness assumptions on `R` or `A`. -/
