@@ -23,9 +23,6 @@ the scalar-sum height, so the same height cutoff applies in the reduced equation
 bound for the number of ratio loci at each arity thus gives a product bound for the number of
 small-height solutions.
 
-Adjoining the term `(-1) · 1` identifies the nondegenerate affine solutions with the
-normalized homogeneous solutions at the same height cutoff.
-
 ## References
 
 * W. M. Schmidt, *Heights of points on subvarieties of G_m^n*, Theorem 4.
@@ -42,40 +39,6 @@ universe u
 
 variable {K : Type*} [Field K] [CharZero K]
 variable {ι : Type u} [Fintype ι]
-
-/-- The nondegenerate solutions of `∑ i, a i * x i = 1` below a scalar-sum height cutoff
-are equinumerous with the nondegenerate homogeneous solutions obtained by adjoining the
-term `(-1) · 1`. Removing the coordinate at `none` preserves the height. -/
-theorem encard_isNondegenerateSolution_eq_homogeneous_option (a : ι → K) (H : ℝ) :
-    {x : ι → K | IsNondegenerateSolution a x ∧ scalarSumHeight x < H}.encard =
-      {y : Option ι → Kˣ | y none = 1 ∧
-        IsNondegenerateHomogeneousSolution (Option.elim · (-1) a) (fun i ↦ (y i : K)) ∧
-        scalarSumHeight (fun i ↦ (y i : K)) < H}.encard := by
-  symm
-  apply Set.encard_congr
-  refine Set.BijOn.equiv (f := fun (y : Option ι → Kˣ) i ↦ (y (some i) : K)) ⟨?_, ?_, ?_⟩
-  · intro y hy
-    have hy₀ : (y none : K) = 1 := by rw [hy.1, Units.val_one]
-    have hnd := (isNondegenerateHomogeneousSolution_option_iff
-      (α := (Option.elim · (-1) a)) (x := fun i ↦ (y i : K)) rfl hy₀).mp hy.2.1
-    refine ⟨hnd, ?_⟩
-    simpa only [scalarSumHeight_option, hy₀, NumberField.absLogHeight₁_one, zero_add,
-      Function.comp_def] using hy.2.2
-  · intro y hy z hz heq
-    funext i
-    cases i with
-    | none => exact hy.1.trans hz.1.symm
-    | some i => exact Units.ext (congrFun heq i)
-  · intro x hx
-    let y : Option ι → Kˣ := (Option.elim · 1 fun i ↦
-      Units.mk0 (x i) (right_ne_zero_of_mul (hx.1.ne_zero i)))
-    have hy₀ : (y none : K) = 1 := rfl
-    have hy (i : ι) : (y (some i) : K) = x i := rfl
-    refine ⟨y, ⟨rfl, ?_, ?_⟩, funext hy⟩
-    · apply (isNondegenerateHomogeneousSolution_option_iff rfl hy₀).mpr
-      simpa only [Function.comp_def, Option.elim_some, hy] using hx.1
-    · simpa only [scalarSumHeight_option, hy₀, NumberField.absLogHeight₁_one, zero_add,
-        Function.comp_def, hy] using hx.2
 
 /-- Deleting one of the two proportional coordinates embeds a fixed ratio locus into the merged
 equation, preserving the coordinate fixed at one and the scalar-sum height cutoff. -/
