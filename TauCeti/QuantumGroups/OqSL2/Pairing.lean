@@ -57,7 +57,8 @@ fundamental matrix (`TauCeti.UqSl2.eq_hopfPairing`).
 * `TauCeti.UqSl2.hopfPairing_antipode`: compatibility with the antipodes.
 * `TauCeti.UqSl2.hopfPairing_star_left`, `TauCeti.UqSl2.hopfPairing_star_right`: compatibility
   with the compact involutions, including the orthonormal normalization for positive real `q`
-  in `TauCeti.UqSl2.hopfPairing_star_left_normalized`.
+  in `TauCeti.UqSl2.hopfPairing_star_left_normalized` and
+  `TauCeti.UqSl2.hopfPairing_star_right_normalized`.
 * `TauCeti.UqSl2.eq_hopfPairing`: uniqueness of the pairing.
 
 ## Implementation notes
@@ -387,6 +388,21 @@ theorem hopfPairing_star_left_normalized {q : ℝ} (hq : 0 < q) (hd : q - q⁻¹
         (star (HopfAlgebra.antipode ℂ f))) := by
   let : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
   exact hopfPairing_star_left _ _ (Complex.star_mk0_inv_sqrt hq) x f
+
+/-- For positive real `q` and the orthonormal normalization `β = q^(-1/2)`,
+the star identity with the involution on the coordinate algebra. -/
+theorem hopfPairing_star_right_normalized {q : ℝ} (hq : 0 < q) (hd : q - q⁻¹ ≠ 0)
+    (x : UqSl2 (q : ℂ)) (f : OqSL2 (q : ℂ)) :
+    letI : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
+    hopfPairing (q := (q : ℂ)) (by exact_mod_cast hd)
+        (Units.mk0 (Real.sqrt q : ℂ)⁻¹
+          (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) x (star f) =
+      star (hopfPairing (q := (q : ℂ)) (by exact_mod_cast hd)
+        (Units.mk0 (Real.sqrt q : ℂ)⁻¹
+          (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne')))
+        (star (HopfAlgebra.antipode ℂ x)) f) := by
+  let : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
+  exact hopfPairing_star_right _ _ (Complex.star_mk0_inv_sqrt hq) x f
 
 /-! ### Uniqueness -/
 
