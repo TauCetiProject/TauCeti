@@ -35,6 +35,10 @@ An `Ô`-submodule `L` of `𝔸_f^κ` is a *lattice of rank `r`* if it is the `Ô
   (`NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`). This follows from
   `Module.submoduleZeta_pi_le` together with
   `IsDedekindDomain.FiniteAdeleRing.isPrincipal_of_cardQuot_ne_zero`.
+* **Forms vanishing on a sublattice.** At most `[det A]·[d]^l` integral forms, pairwise
+  incongruent modulo `d`, vanish modulo `d` on a sublattice with basis `m A` of a direct summand
+  of corank `l` with basis `m` (`Matrix.encard_le_of_vecMul_eq_smul`,
+  `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul`).
 
 The discriminant of a lattice, for a CM field, is in
 `TauCeti.NumberTheory.NumberField.CMField.AdelicLattice`.
@@ -77,7 +81,7 @@ Adapted from the file `src/New/Spanning/RemainingTerms/Discriminants.lean` of gr
 `NumberField.FiniteAdeleRing.finite_and_ncard_le_genIndex_of_vecMul_eq_smul` is adapted from
 `New.Filling.encard_le_of_vecMul_mem_smul` in
 `src/New/Spanning/RemainingTerms/LatticesOfCorank.lean` of grh-lean (commit `72fead1`); there
-the basis `m` is a primitive matrix over `𝔸_f`, here its extension `U ∈ GL_π(Ô)` is given.
+the basis `m` is a primitive matrix over `𝔸_f`, here its extension `U ∈ GL_κ(Ô)` is given.
 
 In grh-lean `E` is a CM field containing a primitive root of unity of order `5040`; nothing here
 needs either assumption.
@@ -360,15 +364,9 @@ theorem finite_and_ncard_le_genIndex_of_vecMul_eq_smul [Fintype κ] [DecidableEq
   -- Both indices are generalised indices: of `det Aᵀ` by `cardQuot_range_mulVecLin_eq_genIndex_det`
   -- and of `d` by `genIndex_eq_cardQuot`.
   have h_idxA : ((LinearMap.range A.vecMulLinear).cardQuot : ℚ) = genIndex E (A.map ι).det := by
-    rw [show A.vecMulLinear = Aᵀ.mulVecLin by rw [← vecMulLinear_transpose, transpose_transpose],
-      cardQuot_range_mulVecLin_eq_genIndex_det, transpose_map, det_transpose]
+    rw [← mulVecLin_transpose, cardQuot_range_mulVecLin_eq_genIndex_det, transpose_map,
+      det_transpose]
   have h_idxd : ((Ideal.span {d}).cardQuot : ℚ) = genIndex E (ι d) := (genIndex_eq_cardQuot hd).symm
-  have h_fin {M : Type _} [AddCommGroup M] [Module (integralAdeles (𝓞 E) E) M]
-      {N : Submodule (integralAdeles (𝓞 E) E) M} (h : N.cardQuot ≠ 0) :
-      ENat.card (M ⧸ N) = N.cardQuot := by
-    rw [Submodule.cardQuot_apply] at h ⊢
-    have : Finite (M ⧸ N) := Nat.finite_of_card_ne_zero h
-    exact ENat.card_eq_coe_natCard _
   have hA0 : (LinearMap.range A.vecMulLinear).cardQuot ≠ 0 := by
     rw [← Nat.cast_ne_zero (R := ℚ), h_idxA]
     exact (genIndex_units_pos hA.unit).ne'
@@ -376,7 +374,8 @@ theorem finite_and_ncard_le_genIndex_of_vecMul_eq_smul [Fintype κ] [DecidableEq
     rw [← Nat.cast_ne_zero (R := ℚ), h_idxd]
     exact (genIndex_units_pos hd.unit).ne'
   have h_le := Matrix.encard_le_of_vecMul_eq_smul e U hA_nzd d Y h_kills h_incongruent
-  rw [h_fin hA0, h_fin hd0, ← Nat.cast_pow, ← Nat.cast_mul] at h_le
+  rw [Submodule.enatCard_quotient_eq_cardQuot hA0, Submodule.enatCard_quotient_eq_cardQuot hd0,
+    ← Nat.cast_pow, ← Nat.cast_mul] at h_le
   have hB := Set.finite_of_encard_le_coe h_le
   refine ⟨hB, ?_⟩
   rw [← hB.cast_ncard_eq, Nat.cast_le] at h_le
