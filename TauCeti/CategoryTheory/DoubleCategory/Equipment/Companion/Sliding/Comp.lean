@@ -107,12 +107,13 @@ private theorem slideEquiv_symm_vcomp_step {a b c d e f' : D}
   conv_lhs =>
     arg 2
     rw [← globular_vcomp_vcomp, whiskerLeft_vcomp_bendBot]
-  rw [vcomp_assoc_snd_idLeft_trd_idRight, ← vcomp_assoc_fst_idLeft_snd_idRight,
+  rw [vcomp_assoc_right_idLeft_middle_idRight_right,
+    ← vcomp_assoc_right_idLeft_left_idRight_middle,
     ← vcomp_vcomp_globular, whiskerLeft_vcomp_bendBot]
   conv_lhs =>
     arg 2
-    rw [vcomp_globular_vcomp, vcomp_assoc_snd_idLeft_trd_idRight]
-  rw [← vcomp_assoc_fst_idLeft_snd_idRight]
+    rw [vcomp_globular_vcomp, vcomp_assoc_right_idLeft_middle_idRight_right]
+  rw [← vcomp_assoc_right_idLeft_left_idRight_middle]
   conv_lhs =>
     arg 2
     rw [← vcomp_globular_vcomp]

@@ -79,7 +79,7 @@ theorem bendTop_vcomp_whiskerRight {a a' b d : D} {f : a' ⟶ a} {g : b ⟶ d}
     vcomp (G.bendTop m') (hcomp α (cellId G.loose))
         (Category.id_comp f) (Category.comp_id g) =
       vcomp α (G.bendTop m) (Category.comp_id f) (Category.id_comp g) := by
-  rw [bendTop_def, bendTop_def, globular_vcomp_vcomp, hcomp_exchange, ← globular_vcomp_vcomp,
+  rw [bendTop_def, bendTop_def, globular_vcomp_vcomp, whisker_exchange, ← globular_vcomp_vcomp,
     ← unitCell_id b, ← rightUnitorInv_naturality, vcomp_globular_vcomp]
 
 /-- Naturality of `Companion.bendBot` with respect to cells whose left frame is an identity. -/
@@ -88,7 +88,7 @@ theorem whiskerLeft_vcomp_bendBot {a c d d' : D} {f : a ⟶ c} {g : d ⟶ d'}
     vcomp (hcomp (cellId F.loose) α) (F.bendBot n')
         (Category.id_comp f) (Category.comp_id g) =
       vcomp (F.bendBot n) α (Category.comp_id f) (Category.id_comp g) := by
-  rw [bendBot_def, bendBot_def, ← vcomp_vcomp_globular, hcomp_exchange, vcomp_vcomp_globular,
+  rw [bendBot_def, bendBot_def, ← vcomp_vcomp_globular, whisker_exchange, vcomp_vcomp_globular,
     ← unitCell_id c, leftUnitor_naturality, ← vcomp_globular_vcomp]
 
 /-- Postcomposing `Companion.bendTop` with `uniqueUpToIso` switches the chosen companion. -/

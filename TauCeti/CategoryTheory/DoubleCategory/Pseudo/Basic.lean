@@ -264,7 +264,7 @@ theorem hcomp_vcomp_cellId {a b c d e : D}
 
 /-- Cells meeting along an identity tight frame commute past each other's whiskerings.
 This applies, in particular, to moving globular cells past companion units and counits. -/
-theorem hcomp_exchange {a b c a' c' : D}
+theorem whisker_exchange {a b c a' c' : D}
     {m : Loose a b} {n : Loose a' b} {p : Loose b c} {q : Loose b c'}
     {f : a ⟶ a'} {g : c ⟶ c'} (α : Cell m n f (𝟙 b)) (β : Cell p q (𝟙 b) g) :
     vcomp (hcomp (cellId m) β) (hcomp α (cellId q))
@@ -887,9 +887,9 @@ theorem vcomp_assoc_right_globular_left {a b c d e f : D}
         (Category.id_comp _) (Category.id_comp _) :=
   vcomp_assoc α β γ hl hr _ _ hl' hr' (Category.id_comp _) (Category.id_comp _)
 
-/-- Reassociate tight composition when the second cell has identity left frame and the third
-cell has identity right frame. -/
-theorem vcomp_assoc_snd_idLeft_trd_idRight {a₀ b₀ a₁ b₁ a₂ b₂ : D}
+/-- Reassociate tight composition to the right when the middle cell has identity left frame and
+the right cell has identity right frame. -/
+theorem vcomp_assoc_right_idLeft_middle_idRight_right {a₀ b₀ a₁ b₁ a₂ b₂ : D}
     {m₀ : Loose a₀ b₀} {m₁ : Loose a₁ b₁} {m₂ : Loose a₁ b₂} {m₃ : Loose a₂ b₂}
     {f₁ : a₀ ⟶ a₁} {g₁ : b₀ ⟶ b₁} {g₂ : b₁ ⟶ b₂} {f₃ : a₁ ⟶ a₂}
     {f₁₂ : a₀ ⟶ a₁} {g₁₂ : b₀ ⟶ b₂} {f₁₂₃ : a₀ ⟶ a₂} {g₁₂₃ : b₀ ⟶ b₂}
@@ -901,9 +901,9 @@ theorem vcomp_assoc_snd_idLeft_trd_idRight {a₀ b₀ a₁ b₁ a₂ b₂ : D}
       vcomp α (vcomp β γ (Category.id_comp _) (Category.comp_id _)) hf' hg' :=
   vcomp_assoc α β γ hf₁₂ hg₁₂ (Category.id_comp _) (Category.comp_id _) hf hg hf' hg'
 
-/-- Reassociate tight composition when the first cell has identity left frame and the second
-cell has identity right frame. -/
-theorem vcomp_assoc_fst_idLeft_snd_idRight {a₀ b₀ a₁ b₁ a₂ b₂ : D}
+/-- Reassociate tight composition to the right when the left cell has identity left frame and the
+middle cell has identity right frame. -/
+theorem vcomp_assoc_right_idLeft_left_idRight_middle {a₀ b₀ a₁ b₁ a₂ b₂ : D}
     {m₀ : Loose a₀ b₀} {m₁ : Loose a₀ b₁} {m₂ : Loose a₁ b₁} {m₃ : Loose a₂ b₂}
     {g₁ : b₀ ⟶ b₁} {f₂ : a₀ ⟶ a₁} {f₃ : a₁ ⟶ a₂} {g₃ : b₁ ⟶ b₂}
     {f₂₃ : a₀ ⟶ a₂} {g₂₃ : b₁ ⟶ b₂} {f₁₂₃ : a₀ ⟶ a₂} {g₁₂₃ : b₀ ⟶ b₂}
