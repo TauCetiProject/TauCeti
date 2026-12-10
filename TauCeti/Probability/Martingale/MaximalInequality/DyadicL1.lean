@@ -76,13 +76,9 @@ theorem tsum_enorm_setIntegral_dyadicCell_two_pow_le {f : I → E} (hf : Integra
     positivity
   -- The right half `J k` has half the measure of `[0, 2⁻ᵏ)`.
   have hhalf (k : ℕ) : ‖∫ x in dyadicCell (2 ^ k), f x‖ₑ = 2 * (a k * volume (J k)) := by
-    rw [volume_dyadicCell_two_mul_add (Nat.two_pow_pos k) one_lt_two, ENNReal.div_eq_inv_mul,
-      (by ring : 2 * (a k * (2⁻¹ * volume (dyadicCell (2 ^ k)))) =
-        (2 * 2⁻¹) * ((volume (dyadicCell (2 ^ k)))⁻¹ * volume (dyadicCell (2 ^ k))) *
-          ‖∫ x in dyadicCell (2 ^ k), f x‖ₑ),
-      ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top,
-      ENNReal.inv_mul_cancel (volume_dyadicCell_ne_zero (Nat.two_pow_pos k)) (measure_ne_top _ _),
-      one_mul, one_mul]
+    rw [volume_dyadicCell_two_mul_add (Nat.two_pow_pos k) one_lt_two, mul_comm (a k), ← mul_assoc]
+    simp [a, ENNReal.mul_div_cancel, ENNReal.mul_inv_cancel_left,
+      volume_dyadicCell_ne_zero (Nat.two_pow_pos k)]
   calc ∑' k, ‖∫ x in dyadicCell (2 ^ k), f x‖ₑ = 2 * ∑' k, ∫⁻ _ in J k, a k := by
         simp_rw [setLIntegral_const, hhalf, ENNReal.tsum_mul_left]
     _ ≤ 2 * ∑' k, ∫⁻ x in J k, ⨆ n, ‖volume[f | dyadicFiltration n] x‖ₑ := by
@@ -129,9 +125,8 @@ private theorem exists_lintegral_ne_top_tsum_setLIntegral_dyadicCell_two_pow_eq_
   rw [tsum_comm, ← ENNReal.tsum_const_eq_top_of_ne_zero (α := ℕ) one_ne_zero]
   refine tsum_le_tsum fun m => le_trans ?_ (sum_le_tsum (Finset.range (2 ^ m)))
   rw [Finset.sum_congr rfl fun k hk =>
-      ite_eq_left_iff.2 fun h => absurd (Finset.mem_range.1 hk).le h, Finset.sum_const,
-    Finset.card_range, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat, ← mul_pow,
-    ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_pow]
+      ite_eq_left_iff.2 fun h => absurd (Finset.mem_range.1 hk).le h]
+  simp [← mul_pow, ENNReal.mul_inv_cancel]
 
 /-- **`H¹` is strictly smaller than `L¹`.** In every nonzero real Banach space `E` there is an
 integrable `f : I → E` whose dyadic martingale `Eₙ f` has non-integrable maximal function
@@ -145,14 +140,11 @@ theorem exists_integrable_lintegral_iSup_enorm_condExp_eq_top [Nontrivial E] :
   have hint : Integrable fun x => (F x).toReal • v :=
     (integrable_toReal_of_lintegral_ne_top hFm.aemeasurable hFint).smul_const v
   refine ⟨_, hint, ?_⟩
-  have key := tsum_enorm_setIntegral_dyadicCell_two_pow_le hint
   have hF_lt := ae_lt_top hFm hFint
-  rw [tsum_congr fun k => by
-      rw [integral_smul_const, eNorm_smul, ← ofReal_norm v, hv, ENNReal.ofReal_one, mul_one,
-        integral_toReal hFm.aemeasurable.restrict (ae_restrict_of_ae hF_lt),
-        Real.eNorm_eq_ofReal ENNReal.toReal_nonneg, ENNReal.ofReal_toReal
-          (ne_top_of_le_ne_top hFint (setLIntegral_le_lintegral _ _))],
-    hsum, top_le_iff, ENNReal.mul_eq_top] at key
-  simpa using key
+  have hcell (s : Set I) : ‖∫ x in s, (F x).toReal • v‖ₑ = ∫⁻ x in s, F x := by
+    rw [integral_smul_const, integral_toReal hFm.aemeasurable.restrict (ae_restrict_of_ae hF_lt)]
+    simp [eNorm_smul, ← ofReal_norm v, hv,
+      ne_top_of_le_ne_top hFint (setLIntegral_le_lintegral _ _)]
+  simpa [hcell, hsum, ENNReal.mul_eq_top] using tsum_enorm_setIntegral_dyadicCell_two_pow_le hint
 
 end TauCeti.unitInterval
