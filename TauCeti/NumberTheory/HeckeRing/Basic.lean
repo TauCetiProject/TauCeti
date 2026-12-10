@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.GroupTheory.DoubleCoset.RightCoset
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Coset.RightCosetFamily
+import TauCeti.GroupTheory.DoubleCoset.Map
 
 /-!
 # Hecke rings: the double coset API
@@ -43,6 +44,10 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   coefficient subgroups can only merge double cosets, never split them. Its computation rule is
   `map_mk` and its functor laws are `map_id` and `map_map`; `HeckeRing.GL2.toLevelOneCoset`
   (`HeckeRing/GL2/Gamma0/CosetMap.lean`) is its `Γ₀`-specialisation.
+* `HeckeCoset.mapHom`: a double coset `H₁gH₂` carried along a group homomorphism `φ` to the
+  double coset `φ(H₁)φ(g)φ(H₂)` of `φ(Δ)`, whose underlying set is the image of `H₁gH₂`
+  (`HeckeCoset.toSet_mapHom`); the image of a Hecke triple is a Hecke triple
+  (`IsHeckeTriple.map`).
 * `HeckeCoset.restrict` and `HeckeCoset.restrictEquiv`: a Hecke coset re-read over a subgroup
   `H` containing its whole triple, and the resulting equivalence of quotients. Where
   `HeckeCoset.map` moves a coset along inclusions *within* a fixed ambient group, these move it
@@ -52,9 +57,7 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   in `Γ₁gΓ₂`; finite for a Hecke triple. Its mirror `DecompQuotient Γ₂ Γ₁ g⁻¹` indexes the
   right cosets `Γ₁a`, and is finite too.
 * `DoubleCoset.decompQuotientEquivMapOfInjective`: that quotient transported along an injective
-  homomorphism, with `DoubleCoset.map_subgroupOf_smul` for the subgroup underneath it;
-  `DoubleCoset.decompQuotientEquivMap` (`HeckeRing/Multiplicity/Equiv.lean`) is its special case
-  at an isomorphism.
+  homomorphism, with `DoubleCoset.map_subgroupOf_smul` for the subgroup underneath it.
 * `DoubleCoset.decompQuotientEquivMapOfKerInfLe`: the same transport **without** injectivity,
   under an ambient subgroup `H` containing `Γ₂` and receiving `g⁻¹ Γ₁ g`, and
   `φ.ker ⊓ H ≤ Γ₂`. The target element is supplied by an equation `hd : φ g = d`, so a consumer
@@ -282,8 +285,8 @@ double cosets, never split them.
 Compute with `map_mk`: the underlying element of `G` is unchanged, only retyped into `Δ'` by
 `Submonoid.inclusion`. The functor laws are `map_id` and `map_map`; all three are `@[simp]`.
 This widens subgroups inside one fixed ambient group — transporting a double coset along a
-homomorphism `G →* G'` is a different operation, carried out for the decomposition quotient by
-`DoubleCoset.decompQuotientEquivMapOfInjective`. -/
+homomorphism `G →* G'` is a different operation, `HeckeCoset.mapHom`, carried out for the
+decomposition quotient by `DoubleCoset.decompQuotientEquivMapOfInjective`. -/
 def map (hΔ : Δ ≤ Δ') (h₁ : H₁ ≤ H₁') (h₂ : H₂ ≤ H₂') :
     HeckeCoset Δ H₁ H₂ → HeckeCoset Δ' H₁' H₂' :=
   Quotient.map (Submonoid.inclusion hΔ) fun a b hab ↦ by
@@ -338,6 +341,68 @@ protected lemma induction {motive : HeckeCoset Δ H₁ H₂ → Prop}
 protected lemma induction₂ {motive : HeckeCoset Δ H₁ H₂ → HeckeCoset Δ H₁ H₂ → Prop}
     (h : ∀ g₁ g₂ : Δ, motive (mk H₁ H₂ g₁) (mk H₁ H₂ g₂)) : ∀ D₁ D₂, motive D₁ D₂ := fun D₁ D₂ ↦
   Quotient.inductionOn₂ D₁ D₂ h
+
+section MapHom
+
+variable {G' : Type*} [Group G'] {φ : G →* G'}
+
+variable (φ) in
+/-- **Double cosets along a group homomorphism.** `φ : G →* G'` sends the double coset `H₁ g H₂` of
+`Δ` to the double coset `φ(H₁) φ(g) φ(H₂)` of `φ(Δ)`, whose underlying set is the image of
+`H₁ g H₂` (`toSet_mapHom`). -/
+def mapHom : HeckeCoset Δ H₁ H₂ → HeckeCoset (Δ.map φ) (H₁.map φ) (H₂.map φ) :=
+  Quotient.map (fun g : Δ ↦ ⟨φ g, Submonoid.mem_map_of_mem φ g.property⟩) fun a b hab ↦ by
+    obtain ⟨γ₁, hγ₁, γ₂, hγ₂, hb⟩ := DoubleCoset.rel_iff.mp hab
+    exact DoubleCoset.rel_iff.mpr ⟨φ γ₁, mem_map_of_mem φ hγ₁, φ γ₂, mem_map_of_mem φ hγ₂,
+      by simp only [hb, map_mul]⟩
+
+variable (φ) in
+/-- The computation rule for `mapHom`: the representative `g` goes to `φ g`. -/
+@[simp]
+lemma mapHom_mk (g : Δ) :
+    mapHom φ (mk H₁ H₂ g) =
+      mk (H₁.map φ) (H₂.map φ) ⟨φ g, Submonoid.mem_map_of_mem φ g.property⟩ :=
+  (rfl)
+
+variable (φ) in
+/-- `mapHom` preserves the identity double coset. -/
+@[simp]
+lemma mapHom_one {H : Subgroup G} : mapHom φ (1 : HeckeCoset Δ H H) = 1 := by
+  rw [one_def, one_def, mapHom_mk]
+  exact mk_congr_val (_root_.map_one φ)
+
+variable (φ) in
+/-- **The underlying set of `mapHom φ D` is the image of that of `D`**: `φ` maps `H₁ g H₂` onto
+`φ(H₁) φ(g) φ(H₂)`. -/
+@[simp]
+lemma toSet_mapHom (D : HeckeCoset Δ H₁ H₂) : (mapHom φ D).toSet = φ '' D.toSet := by
+  induction D using HeckeCoset.induction with
+  | h g => rw [mapHom_mk, toSet_mk, toSet_mk, coe_map, coe_map, image_doubleCoset]
+
+variable (φ) in
+/-- The chosen representative of `mapHom φ D` lies in the double coset of `φ` of the chosen
+representative of `D`. -/
+theorem rep_mapHom_mem_doubleCoset (D : HeckeCoset Δ H₁ H₂) :
+    (((mapHom φ D).rep : Δ.map φ) : G') ∈ doubleCoset (φ D.rep) (H₁.map φ) (H₂.map φ) := by
+  have hD : mapHom φ D =
+      mk (H₁.map φ) (H₂.map φ) ⟨φ D.rep, Submonoid.mem_map_of_mem φ D.rep.property⟩ := by
+    conv_lhs => rw [← mk_rep D]
+    exact mapHom_mk φ D.rep
+  rw [hD]
+  exact rep_mk_mem_doubleCoset (H₁ := H₁.map φ) (H₂ := H₂.map φ)
+    (⟨φ D.rep, Submonoid.mem_map_of_mem φ D.rep.property⟩ : Δ.map φ)
+
+variable (φ) in
+/-- `mapHom φ` is surjective: every element of `φ(Δ)` is `φ` of an element of `Δ`. -/
+theorem mapHom_surjective :
+    Function.Surjective (mapHom φ : HeckeCoset Δ H₁ H₂ → _) := by
+  intro E
+  induction E using HeckeCoset.induction with
+  | h g =>
+    obtain ⟨x, hx, hgx⟩ := Submonoid.mem_map.mp g.property
+    exact ⟨mk H₁ H₂ ⟨x, hx⟩, mk_congr_val hgx⟩
+
+end MapHom
 
 variable {H : Subgroup G}
 
@@ -907,6 +972,27 @@ instance {Δ : Submonoid G} {H₁ H₂ : Subgroup G} [IsHeckeTriple Δ H₁ H₂
   @Finite.of_fintype _
     (Subgroup.fintypeOfIndexNeZero
       (IsHeckeTriple.commensurable_conjAct_inv_left g).1.relIndex_ne_zero)
+
+open Commensurable in
+/-- **The image of a Hecke triple under a group homomorphism is a Hecke triple**: images of
+commensurable subgroups are commensurable (`Subgroup.Commensurable.map`), so `φ` carries the
+commensurator of `H₂` into that of `φ(H₂)`. -/
+instance map {G' : Type*} [Group G'] {Δ : Submonoid G} {H₁ H₂ : Subgroup G}
+    [IsHeckeTriple Δ H₁ H₂] (φ : G →* G') : IsHeckeTriple (Δ.map φ) (H₁.map φ) (H₂.map φ) where
+  left_le := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact Submonoid.mem_map_of_mem φ (mem_of_mem_left H₂ hx)
+  right_le := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact Submonoid.mem_map_of_mem φ (mem_of_mem_right H₁ hx)
+  commensurable := (IsHeckeTriple.commensurable Δ).map φ
+  le_commensurator_right := by
+    rintro _ ⟨g, hg, rfl⟩
+    rw [Subgroup.mem_toSubmonoid, commensurator_mem_iff]
+    -- `MulAut.conj g • H₂` is `H₂.map (MulAut.conj g).toMonoidHom` by definition, the form of
+    -- `Subgroup.map_map_conj`
+    convert ((commensurator_mem_iff H₂ g).mp (mem_commensurator_right H₁ ⟨g, hg⟩)).map φ using 1
+    exact (Subgroup.map_map_conj H₂ φ g).symm
 
 end IsHeckeTriple
 

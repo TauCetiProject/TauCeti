@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Finsupp.Defs
 public import TauCeti.NumberTheory.HeckeRing.Associativity
+public import TauCeti.NumberTheory.HeckeRing.Degree
 public import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 
 import TauCeti.NumberTheory.HeckeRing.LinearExtension
@@ -30,6 +31,7 @@ therefore gives an injective `R`-linear map `HeckeCosetModule.mapSubmonoid` comp
 * `HeckeCosetModule.mapSubmonoid`, `HeckeCosetModule.mapSubmonoid_mul`: the injective `R`-linear
   pushforward intertwining `HeckeCosetModule.mul`.
 * `HeckeCosetModule.mapSubmonoidRingHom`: the injective ring homomorphism `𝕋 Δ₁ H R →+* 𝕋 Δ₂ H R`.
+* `HeckeCosetModule.deg_mapSubmonoidRingHom`: it preserves the degree homomorphism.
 
 ## References
 
@@ -207,6 +209,22 @@ theorem mapSubmonoidRingHom_comp [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ₂ 
     (mapSubmonoidRingHom R (H := H) h₂₃).comp (mapSubmonoidRingHom R h₁₂) =
       mapSubmonoidRingHom R (h₁₂.trans h₂₃) :=
   RingHom.ext fun f ↦ DFunLike.congr_fun (mapSubmonoid_comp R h₁₂ h₂₃) f
+
+/-- **`mapSubmonoidRingHom` preserves the degree homomorphism**: a double coset of `Δ₁` has the
+same left cosets in both Hecke triples. -/
+@[simp]
+theorem deg_mapSubmonoidRingHom [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ₂ H H] (hΔ : Δ₁ ≤ Δ₂)
+    (f : 𝕋 Δ₁ H R) :
+    LeftCosetModule.deg Δ₂ H R (mapSubmonoidRingHom R hΔ f) = LeftCosetModule.deg Δ₁ H R f := by
+  induction f using induction_linear with
+  | h0 => simp only [map_zero]
+  | hadd _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
+  | hsingle D a =>
+    induction D using HeckeCoset.induction with
+    | h g =>
+      rw [mapSubmonoidRingHom_single, HeckeCoset.map_mk, LeftCosetModule.deg_single,
+        LeftCosetModule.deg_single, HeckeCoset.degree_mk, HeckeCoset.degree_mk,
+        Submonoid.coe_inclusion]
 
 end HeckeCosetModule
 
