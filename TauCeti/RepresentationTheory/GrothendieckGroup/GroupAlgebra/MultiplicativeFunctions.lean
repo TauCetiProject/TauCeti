@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.FiniteLength.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Quotient
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.RingTheory.CompositionSeries.Additivity
@@ -132,61 +133,6 @@ theorem eq_one_of_subsingleton_of_multiplicative (h_mul : MultiplicativeInClass 
 
 end Multiplicative
 
-section Step
-
-variable {A : Type u} [Ring A] {a : A} {ℓ : ℕ}
-variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} A → β}
-variable {I : Type w} [Fintype I] (S : I → Type v)
-variable [∀ i, AddCommGroup (S i)] [∀ i, Module A (S i)]
-
-/-- The induction step for `TauCeti.eq_prod_pow_jordanHolderMultiplicity_of_multiplicative`:
-if the product formula holds for a submodule `N` of `M` with simple quotient, and the
-modules `S i` of the class exhaust the simple modules of the class, then it holds
-for `M`. The short exact sequence `0 → N → M → M ⧸ N → 0` has both ends in the class, by
-`ShortComplex.ShortExact.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_self`. -/
-private theorem eq_prod_pow_jordanHolderMultiplicity_of_step (h_mul : MultiplicativeInClass a ℓ φ)
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[A] S j))
-    (hexhaustive : ∀ (T : Type v) [AddCommGroup T] [Module A T], IsSimpleModule A T →
-      Finite T → (∀ m : T, ℓ • m = 0) →
-      (∀ m : T, a • m = m → m = 0) →
-      ∃ i, Nonempty (T ≃ₗ[A] S i))
-    {M : Type v} [AddCommGroup M] [Module A M] [Finite M] (N : Submodule A M)
-    [IsSimpleModule A (M ⧸ N)] (hℓM : ∀ m : M, ℓ • m = 0)
-    (hzM : ∀ m : M, a • m = m → m = 0)
-    (ih : (∀ m : N, ℓ • m = 0) →
-      (∀ m : N, a • m = m → m = 0) →
-      φ (ModuleCat.of A N) =
-        ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A N (S i)) :
-    φ (ModuleCat.of A M) =
-      ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) := by
-  classical
-  have hT : N.quotientShortComplex.ShortExact := N.shortExact_quotientShortComplex
-  have : Finite N.quotientShortComplex.X₂ := inferInstance
-  have hclass := hT.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_self
-    (a := a) hℓM hzM
-  obtain ⟨⟨_hfinN, hℓN, hzN⟩, ⟨hfinQ, hℓQ, hzQ⟩⟩ := hclass
-  have ih' := ih hℓN hzN
-  have hφ : φ (ModuleCat.of A M) =
-      φ (ModuleCat.of A N) * φ (ModuleCat.of A (M ⧸ N)) :=
-    h_mul N.quotientShortComplex hT inferInstance hℓM hzM
-  obtain ⟨i₀, ⟨e⟩⟩ := hexhaustive (M ⧸ N) inferInstance hfinQ hℓQ hzQ
-  have hφQ : φ (ModuleCat.of A (M ⧸ N)) = φ (ModuleCat.of A (S i₀)) :=
-    (eq_of_linearEquiv_of_multiplicative h_mul e.symm hfinQ hℓQ hzQ).symm
-  have hprodQ : (∏ i, φ (ModuleCat.of A (S i)) ^
-      jordanHolderMultiplicity A (M ⧸ N) (S i)) = φ (ModuleCat.of A (S i₀)) :=
-    prod_pow_jordanHolderMultiplicity_eq_of_isSimpleModule_of_linearEquiv
-      (fun i ↦ φ (ModuleCat.of A (S i))) S hnoniso e
-  calc φ (ModuleCat.of A M) = φ (ModuleCat.of A N) * φ (ModuleCat.of A (M ⧸ N)) := hφ
-    _ = (∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A N (S i)) *
-        φ (ModuleCat.of A (S i₀)) := by rw [ih', hφQ]
-    _ = ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) := by
-        rw [← hprodQ, ← Finset.prod_mul_distrib]
-        refine Finset.prod_congr rfl fun i _ ↦ ?_
-        rw [← pow_add]
-        exact congrArg _ (jordanHolderMultiplicity_eq_submodule_add_quotient N).symm
-
-end Step
-
 section ProdPow
 
 variable {A : Type u} [Ring A]
@@ -223,29 +169,6 @@ variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} A → β}
 variable {I : Type w} [Fintype I] (S : I → Type v)
 variable [∀ i, AddCommGroup (S i)] [∀ i, Module A (S i)]
 
-private theorem eq_prod_pow_jordanHolderMultiplicity_aux (h_mul : MultiplicativeInClass a ℓ φ)
-    (hφ0 : φ 0 = 1)
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[A] S j))
-    (hexhaustive : ∀ (T : Type v) [AddCommGroup T] [Module A T], IsSimpleModule A T →
-      Finite T → (∀ m : T, ℓ • m = 0) →
-      (∀ m : T, a • m = m → m = 0) →
-      ∃ i, Nonempty (T ≃ₗ[A] S i)) :
-    ∀ (M : Type v) [AddCommGroup M] [Module A M], IsFiniteLength A M →
-      ∀ (_hfin : Finite M) (_hℓ : ∀ m : M, ℓ • m = 0)
-        (_hz : ∀ m : M, a • m = m → m = 0),
-        φ (ModuleCat.of A M) =
-          ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) := by
-  intro M _ _ h
-  induction h with
-  | of_subsingleton =>
-      intro _hfin _hℓ _hz
-      rw [eq_one_of_subsingleton_of_multiplicative h_mul hφ0]
-      simp [jordanHolderMultiplicity_eq_zero_of_subsingleton]
-  | @of_simple_quotient M _ _ N _ _ ih =>
-      intro hfin hℓ hz
-      exact eq_prod_pow_jordanHolderMultiplicity_of_step S h_mul hnoniso
-        hexhaustive N hℓ hz (fun hℓN hzN ↦ ih inferInstance hℓN hzN)
-
 /-- **The product formula for a multiplicative function along a composition series.** Let
 `φ` assign to every `A`-module a value in a commutative monoid `β` (the case of
 interest downstream is `β = ℚ≥0`), multiplicative in the
@@ -268,10 +191,39 @@ theorem eq_prod_pow_jordanHolderMultiplicity_of_multiplicative (h_mul : Multipli
       ∃ i, Nonempty (T ≃ₗ[A] S i))
     (M : ModuleCat.{v} A) [Finite M] (hℓM : ∀ m : M, ℓ • m = 0)
     (hzM : ∀ m : M, a • m = m → m = 0) :
-    φ M = ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) :=
-  eq_prod_pow_jordanHolderMultiplicity_aux S h_mul hφ0 hnoniso hexhaustive
-    M (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)
-    inferInstance hℓM hzM
+    φ M = ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) := by
+  refine (ModuleCat.prop_of_isFiniteLength M
+    (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)
+    (P := fun X ↦ ∀ [Finite X], (∀ m : X, ℓ • m = 0) → (∀ m : X, a • m = m → m = 0) →
+      φ X = ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A X (S i)) ?_ ?_ ?_)
+    hℓM hzM
+  · intro X hXzero _hfin _hℓ _hz
+    have : Subsingleton X := ModuleCat.subsingleton_of_isZero hXzero
+    have hφ : φ X = 1 := eq_one_of_subsingleton_of_multiplicative h_mul hφ0
+    have hprod : (∏ i, φ (ModuleCat.of A (S i)) ^
+        jordanHolderMultiplicity A X (S i)) = 1 := by
+      simp [jordanHolderMultiplicity_eq_zero_of_subsingleton]
+    exact hφ.trans hprod.symm
+  · intro X _hXsimple hfin hℓ hz
+    obtain ⟨i₀, ⟨e⟩⟩ := hexhaustive X inferInstance hfin hℓ hz
+    have hφ : φ X = φ (ModuleCat.of A (S i₀)) :=
+      (eq_of_linearEquiv_of_multiplicative h_mul e.symm hfin hℓ hz).symm
+    have hprod : (∏ i, φ (ModuleCat.of A (S i)) ^
+        jordanHolderMultiplicity A X (S i)) = φ (ModuleCat.of A (S i₀)) :=
+      prod_pow_jordanHolderMultiplicity_eq_of_isSimpleModule_of_linearEquiv
+        (fun i ↦ φ (ModuleCat.of A (S i))) S hnoniso e
+    exact hφ.trans hprod.symm
+  · intro T hT h1 h3 hfin hℓ hz
+    obtain ⟨⟨hfin1, hℓ1, hz1⟩, ⟨hfin3, hℓ3, hz3⟩⟩ :=
+      hT.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_self hℓ hz
+    have hφ : φ T.X₂ = φ T.X₁ * φ T.X₃ := h_mul T hT hfin hℓ hz
+    have hprod : (∏ i, φ (ModuleCat.of A (S i)) ^
+        jordanHolderMultiplicity A T.X₂ (S i)) =
+        (∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A T.X₁ (S i)) *
+          ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A T.X₃ (S i) :=
+      prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact
+        (fun i ↦ φ (ModuleCat.of A (S i))) S hT
+    rw [hφ, h1 hℓ1 hz1, h3 hℓ3 hz3, hprod]
 
 end Main
 
