@@ -600,5 +600,22 @@ theorem prodHomIso_inverse_map {F F' : C ⟶ D} {G G' : C ⟶ E}
     (prodHomIso C D E).inverse.map (X := (F, G)) (Y := (F', G')) (τ, σ) =
       PseudoDoubleFunctor.prod'Trans τ σ := (rfl)
 
+/-- The diagonal double functor in the 2-category of pseudo double categories. -/
+def diag : D ⟶ prod D D := (PseudoDoubleFunctor.diag D).toPseudoDoubleFunctor
+
+@[simp]
+theorem diag_def : diag D = (PseudoDoubleFunctor.diag D).toPseudoDoubleFunctor := (rfl)
+
+-- Not `@[simp]`: `diag_def` and `fst_def`/`snd_def` already simplify the left-hand sides.
+/-- The diagonal followed by the first projection is the identity in `DblCat`. -/
+theorem diag_comp_fst : diag D ≫ fst D D = 𝟙 D := by
+  rw [comp_def, diag_def, fst_def, id_def, PseudoDoubleFunctor.diag_toPseudoDoubleFunctor]
+  exact PseudoDoubleFunctor.prod'_comp_fst _ _
+
+/-- The diagonal followed by the second projection is the identity in `DblCat`. -/
+theorem diag_comp_snd : diag D ≫ snd D D = 𝟙 D := by
+  rw [comp_def, diag_def, snd_def, id_def, PseudoDoubleFunctor.diag_toPseudoDoubleFunctor]
+  exact PseudoDoubleFunctor.prod'_comp_snd _ _
+
 end DblCat
 end TauCeti
