@@ -44,6 +44,8 @@ digit of `x` is the `n`th digit of any polynomial representing `x` modulo `P_{n 
   `TauCeti.CycloCompletion.factorialDigit_neg`, `TauCeti.CycloCompletion.factorialDigit_sub`,
   `TauCeti.CycloCompletion.factorialDigit_map`: digits are `R`-linear and commute with coefficient
   change.
+* `TauCeti.CycloCompletion.factorialDigit_mul`: the digits of a product are the normalized digit
+  product `TauCeti.factorialDigitMul` of the digits of the factors.
 
 ## References
 
@@ -111,8 +113,7 @@ theorem proj_factorialIndex (x : CycloCompletion R {n | 0 < n}) (N : ℕ) :
   rw [← hp, sum_congr rfl fun n hn ↦ by
     rw [factorialDigit_eq_of_proj_eq_mk hp.symm (mem_range.mp hn)], AdjoinRoot.mk_eq_mk,
     factorialIndex_dvd_iff]
-  exact ⟨p.factorialResidual N,
-    sub_eq_iff_eq_add'.mpr (p.sum_factorialDigit_mul_add_mul_factorialResidual N).symm⟩
+  exact p.factorialPoly_dvd_sub_sum_factorialDigit N
 
 /-- The factorial partial sums of `x` agree with `x` modulo every index, from some precision on. -/
 theorem eventually_mk_sum_factorialDigit_eq_proj (x : CycloCompletion R {n | 0 < n})
@@ -198,6 +199,15 @@ theorem factorialDigit_neg (x : CycloCompletion R {n | 0 < n}) (n : ℕ) :
 theorem factorialDigit_sub (x y : CycloCompletion R {n | 0 < n}) (n : ℕ) :
     (x - y).factorialDigit n = x.factorialDigit n - y.factorialDigit n := by
   simp [sub_eq_add_neg]
+
+/-- **Digit multiplication.** Multiplication in the full completion is multiplication of digits
+followed by finite normalization: the digits of `x * y` are the digit product of the digits of
+`x` and `y`. -/
+theorem factorialDigit_mul (x y : CycloCompletion R {n | 0 < n}) (n : ℕ) :
+    (x * y).factorialDigit n = factorialDigitMul x.factorialDigit y.factorialDigit n := by
+  rw [factorialDigitMul_eq_of_lt _ _ n.lt_add_one]
+  exact factorialDigit_eq_of_proj_eq_mk (by
+    rw [map_mul, proj_factorialIndex, proj_factorialIndex, map_mul]) n.lt_add_one
 
 /-- Factorial digits commute with coefficient change. -/
 @[simp]

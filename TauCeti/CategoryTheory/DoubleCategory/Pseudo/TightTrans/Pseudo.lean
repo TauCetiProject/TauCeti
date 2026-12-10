@@ -367,6 +367,24 @@ theorem comp_whiskerRight {F G H : PseudoDoubleFunctor D E} (τ : F ⟶ G) (σ :
   simp only [whiskerRight_toPrelaxTightTrans, comp_toPrelaxTightTrans]
   exact PrelaxTightTrans.comp_whiskerRight _ _ L.toPrelaxDoubleFunctor
 
+/-- Left whiskering of tight transformations between pseudo double functors takes equality
+transports to equality transports. -/
+@[simp]
+theorem whiskerLeft_eqToHom (F : PseudoDoubleFunctor D E) {G H : PseudoDoubleFunctor E K}
+    (h : G = H) :
+    whiskerLeft F (eqToHom h) = eqToHom (congrArg F.comp h) := by
+  subst h
+  exact whiskerLeft_id F G
+
+/-- Right whiskering of tight transformations between pseudo double functors takes equality
+transports to equality transports. -/
+@[simp]
+theorem eqToHom_whiskerRight {F G : PseudoDoubleFunctor D E} (h : F = G)
+    (H : PseudoDoubleFunctor E K) :
+    whiskerRight (eqToHom h) H = eqToHom (congrArg (fun F ↦ F.comp H) h) := by
+  subst h
+  exact id_whiskerRight F H
+
 /-- Interchange between left and right whiskering of tight transformations between pseudo double
 functors. -/
 theorem whisker_exchange {F G : PseudoDoubleFunctor D E} {H K' : PseudoDoubleFunctor E K}

@@ -103,6 +103,19 @@ theorem singularSupport_walls_subset_support_codimensionGE (C : FinitePolyhedral
       exact hdir (congrArg (fun S : Set V => (affineSpan ℝ S).direction) hWU)
     exact subset_support (lower W.property hIC inter_subset_left hne) ⟨hxW, hxU⟩
 
+/-- The relative interior of a wall of a complex avoids singular support. -/
+theorem notMem_singularSupport_of_mem_intrinsicInterior_wall (C : FinitePolyhedralComplex h)
+    {P : C.walls} {p : V} (hp : p ∈ intrinsicInterior ℝ (P : Set V)) :
+    p ∉ singularSupport (fun Q : C.walls => (Q : Set V)) := by
+  intro hs
+  obtain ⟨Q, hQ, hpQ⟩ := mem_support.mp (C.singularSupport_walls_subset_support_codimensionGE hs)
+  have he := (C.eventually_eq_of_mem_cells_codimensionGE P.property hp).self_of_nhds Q
+    (C.cells_codimensionGE_antitone (by decide : 1 ≤ 2) hQ) hpQ
+  rw [he] at hQ
+  have hdQ := (mem_cells_codimensionGE.mp hQ).2
+  have hdP := (mem_cellsOfCodimension.mp P.property).2
+  omega
+
 /-- For a prescribed conormal orientation, a joint has arbitrarily small positively oriented
 isolating triangles with admissible boundary in any complementary plane. -/
 theorem exists_positive_isolating_joint_loop (C : FinitePolyhedralComplex h) {J : Set V}

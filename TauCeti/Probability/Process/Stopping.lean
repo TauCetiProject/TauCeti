@@ -29,7 +29,11 @@ Stopping preserves path continuity, right continuity at each time, and the càdl
 (`IsCadlag.stoppedProcess`), including when the stopping time is infinite. These pathwise facts
 require no measurability or stopping-time hypothesis and let local-martingale, stochastic-integral,
 and optional-ray arguments retain the continuity, right continuity, or càdlàg regularity of stopped
-stages.
+stages. On a time order with successors, the increment of the stopped process `u^τ` from `i` to
+`Order.succ i` is the increment of `u` on the event `{i < τ}`
+(`MeasureTheory.stoppedProcess_succ_sub_stoppedProcess`), and the increment of the started process
+`u - u^τ` is the increment of `u` on `{τ ≤ i}`
+(`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 
 Simultaneous almost-surely diverging random times eventually leave every deterministic time
 below the stopping horizon (`MeasureTheory.ae_eventuallyEq_stoppedProcess`). Simultaneous
@@ -264,6 +268,32 @@ theorem stoppedProcess_bot {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
     stoppedProcess u τ ⊥ = u ⊥ := by
   ext ω
   exact stoppedProcess_eq_of_le (by simp)
+
+/-- The increment of a stopped process from `i` to `Order.succ i` is the increment of the process
+on the event `{i < τ}` that the process has not stopped by time `i`, and zero elsewhere. -/
+theorem stoppedProcess_succ_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder ι] [SuccOrder ι]
+    [Nonempty ι] [AddGroup β] (u : ι → Ω → β) (τ : Ω → WithTop ι) (i : ι) :
+    stoppedProcess u τ (Order.succ i) - stoppedProcess u τ i =
+      {ω | (i : WithTop ι) < τ ω}.indicator (u (Order.succ i) - u i) := by
+  ext ω
+  cases hτ : τ ω with
+  | top => simp [stoppedProcess, hτ]
+  | coe k =>
+    rcases lt_or_ge i k with hik | hki
+    · simp [stoppedProcess, hτ, hik, hik.le, Order.succ_le_of_lt hik]
+    · simp [stoppedProcess, hτ, hki.not_gt, hki, hki.trans (Order.le_succ i)]
+
+/-- The increment of a started process `u - u^τ` from `i` to `Order.succ i` is the increment of the
+process on the event `{τ ≤ i}` that the process has stopped by time `i`, and zero elsewhere. -/
+theorem sub_stoppedProcess_succ_sub_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder ι]
+    [SuccOrder ι] [Nonempty ι] [AddCommGroup β] (u : ι → Ω → β) (τ : Ω → WithTop ι) (i : ι) :
+    (u (Order.succ i) - stoppedProcess u τ (Order.succ i)) - (u i - stoppedProcess u τ i) =
+      {ω | τ ω ≤ (i : WithTop ι)}.indicator (u (Order.succ i) - u i) := by
+  have hc : {ω | τ ω ≤ (i : WithTop ι)} = {ω | (i : WithTop ι) < τ ω}ᶜ := by
+    ext ω
+    simp
+  rw [hc, Set.indicator_compl, ← stoppedProcess_succ_sub_stoppedProcess]
+  abel
 
 variable {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] [Zero E] [Preorder E]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ι → Ω → E} {s : Set Ω}

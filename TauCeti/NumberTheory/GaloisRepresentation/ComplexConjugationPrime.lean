@@ -143,7 +143,9 @@ theorem isComplexConjugationPrime_iff :
       hQv, Units.val_neg, Units.val_one]
   refine ⟨fun ⟨hv, hρ, h⟩ ↦ ⟨hv, hρ, ?_, fun Q hQ hQv σ hσ ↦ ?_⟩,
     fun ⟨hv, hρ, hr, h⟩ ↦ ⟨hv, hρ, fun Q hQ hQv σ hσ ↦ ?_⟩⟩
-  · obtain ⟨Q, hQ, hQv, σ, hσ⟩ := GaloisRep.exists_isArithFrobAtIntegralPrime_under_eq v
+  · obtain ⟨Q, _, hQv, σ, hσ⟩ := GaloisRep.exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
+    have hQ : Q.IsMaximal :=
+      Ideal.isMaximal_of_isIntegral_of_isMaximal_under Q (hQv ▸ v.isMaximal)
     obtain ⟨c, hc, -, hχ⟩ := h Q hQ hQv σ hσ
     exact (key hv hQv hσ hc).1 hχ
   · obtain ⟨c, hc, hρc, -⟩ := h Q hQ hQv σ hσ

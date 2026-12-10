@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Inequalities.HomogeneousKernel
+public import TauCeti.Analysis.Inequalities.HomogeneousKernel.Basic
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Analysis.MeanInequalities.Holder
 import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
@@ -35,6 +36,8 @@ summability hypothesis is needed.
   (Hardy–Littlewood–Pólya, Theorem 317);
 * `TauCeti.hilbert_tsum_le`: Hilbert's inequality for series with denominator `m + n + 1`
   (Hardy–Littlewood–Pólya, Theorem 323);
+* `TauCeti.hilbert_tsum_rpow_le`: the Hilbert kernel with the same denominator has operator
+  bound `π / sin (π / p)` at exponent `p`;
 * `TauCeti.hilbert_tsum_sharp`: the constant `π / sin (π / p)` of the series form is best
   possible (Hardy–Littlewood–Pólya, Theorem 323).
 
@@ -376,6 +379,17 @@ theorem hilbert_tsum_le {p q : ℝ} (hpq : p.HolderConjugate q) (a b : ℕ → �
         (lintegral_const_mul _ (by fun_prop)).symm
     _ = _ := setLIntegral_congr_fun measurableSet_Ioc fun y hy ↦ by
         rw [stepOfSeq_of_mem hx, stepOfSeq_of_mem hy, div_eq_mul_inv]
+
+/-- **The Hilbert series operator bound.** For `p > 1`, the sequence
+`n ↦ ∑' m, a m / (m + n + 1)` has its sum of `p`-th powers bounded by
+`(π / sin (π / p)) ^ p * ∑' m, a m ^ p`. -/
+theorem hilbert_tsum_rpow_le {p : ℝ} (hp : 1 < p) (a : ℕ → ℝ≥0∞) :
+    ∑' n : ℕ, (∑' m : ℕ, a m / ((m : ℝ≥0∞) + n + 1)) ^ p ≤
+      ENNReal.ofReal (π / Real.sin (π / p)) ^ p * ∑' m, a m ^ p := by
+  have hpq : p.HolderConjugate p.conjExponent := .conjExponent hp
+  simp only [div_eq_mul_inv, mul_comm (a _)]
+  refine ENNReal.tsum_rpow_tsum_mul_le_of_forall_tsum_tsum_mul_le hpq fun b _ ↦ ?_
+  simpa only [div_eq_mul_inv, mul_comm, mul_assoc, mul_left_comm] using hilbert_tsum_le hpq a b
 
 /-- On the cell `[m, m + 1)` the test function `x^(-r)` on `[1, N]` is at most its value at `m`. -/
 private theorem hilbertTest_le_of_mem_Ico {N r x : ℝ} {m : ℕ} (hr : 0 ≤ r)

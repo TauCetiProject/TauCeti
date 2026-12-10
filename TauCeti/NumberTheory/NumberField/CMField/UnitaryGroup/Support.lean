@@ -140,6 +140,16 @@ theorem mem_supportedOn_iff {S : Set (HeightOneSpectrum (𝓞 E))}
 theorem supportedOn_mono : Monotone (supportedOn E ι) := fun _ _ hST ↦
   MonoidHom.kerOn_anti (proj E ι) (Set.compl_subset_compl.2 hST)
 
+/-- Finite adelic unitary elements with disjoint supports commute. -/
+theorem commute_of_mem_supportedOn_of_disjoint {S T : Set (HeightOneSpectrum (𝓞 E))}
+    {g h : finiteAdelicUnitaryGroup E ι} (hST : Disjoint S T)
+    (hg : g ∈ supportedOn E ι S) (hh : h ∈ supportedOn E ι T) : Commute g h := by
+  refine ext_proj fun p ↦ ?_
+  rw [map_mul, map_mul]
+  by_cases hp : p ∈ S
+  · rw [mem_supportedOn_iff.mp hh p (Set.disjoint_left.mp hST hp), mul_one, one_mul]
+  · rw [mem_supportedOn_iff.mp hg p hp, one_mul, mul_one]
+
 /-- Every element is supported on the set of all finite places. -/
 @[simp]
 theorem supportedOn_univ : supportedOn E ι Set.univ = ⊤ := by
@@ -348,6 +358,14 @@ theorem cut_mul_cut_compl {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace
   refine Subtype.ext ?_
   simp only [Subgroup.coe_mul, coe_cut, ← FiniteAdeleRing.one_sub_indicatorOne,
     IsIdempotentElem.cutGL_mul_cutGL_one_sub]
+
+/-- The complementary cut followed by the cut along `S` also gives the original element. -/
+@[simp]
+theorem cut_compl_mul_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    cut E ι Sᶜ (by rw [Set.preimage_compl, hS]) g * cut E ι S hS g = g :=
+  (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left (cut_mem_supportedOn _ g)
+    (cut_mem_supportedOn hS g)).eq.trans (cut_mul_cut_compl hS g)
 
 /-! ### Cuts and the integral subgroup `K₀` -/
 

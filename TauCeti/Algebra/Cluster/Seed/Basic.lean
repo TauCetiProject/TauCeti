@@ -221,6 +221,12 @@ theorem exchangeElement_eq_eval (s : Seed c row u B) (k : K) :
           QuantumTorus.monomial u s.form (s.state.exchangeExponent k l)) := by
   simp [exchangeElement]
 
+/-- The exchange element belongs to the range of its chart evaluation map. -/
+theorem exchangeElement_mem_range (s : Seed c row u B) (k : K) :
+    s.exchangeElement k ∈ s.chart.eval.range := by
+  rw [exchangeElement_eq_eval]
+  exact AlgHom.mem_range_self _ _
+
 /-- Distinct exchange exponents prevent cancellation when the extended column is nonzero. -/
 theorem exchangeElement_ne_zero_of_matrix_ne_zero [Nontrivial R] (s : Seed c row u B)
     {k : K} {i : I} (hi : s.state.exchange.matrix i k ≠ 0) : s.exchangeElement k ≠ 0 := by

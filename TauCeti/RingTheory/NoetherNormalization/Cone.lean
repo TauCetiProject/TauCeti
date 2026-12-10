@@ -154,6 +154,12 @@ theorem liesOnCone_smul_right_iff {g : ι → A} {v : ι → B} {c : B} (hc : Is
   refine ⟨fun hv ↦ ?_, fun hv ↦ hv.smul_right c⟩
   simpa [smul_smul] using hv.smul_right ↑hc.unit⁻¹
 
+/-- Over a nontrivial ring, an entry of a tuple on the cone of `g` is a unit only where the entry
+of `g` is nonzero: `X j` vanishing at `g` would vanish at `v`. -/
+theorem LiesOnCone.ne_zero_of_isUnit [Nontrivial B] {g : ι → A} {v : ι → B}
+    (hv : LiesOnCone k g v) {j : ι} (hj : IsUnit (v j)) : g j ≠ 0 := fun h ↦
+  hj.ne_zero <| by simpa using hv (X j) 1 (isHomogeneous_X k j) (by simp [h])
+
 end Cone
 
 /-- If `t` is transcendental over the ring `A` of entries of `g`, every polynomial, homogeneous

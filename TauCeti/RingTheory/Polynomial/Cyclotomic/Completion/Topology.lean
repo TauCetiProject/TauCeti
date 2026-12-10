@@ -184,10 +184,8 @@ theorem exists_aeval_eq_zero_of_continuous {B : Type*} [Semiring B] [Algebra R B
     (hφ : Continuous φ) : ∃ f : cycloIndex R S, aeval (φ (fromPoly R S X)) (f : R[X]) = 0 := by
   obtain ⟨f, hf⟩ := exists_ker_proj_le_ker_of_continuous φ.toRingHom hφ
   refine ⟨f, ?_⟩
-  have hmem : fromPoly R S (f : R[X]) ∈ RingHom.ker (proj f) := by
-    rw [RingHom.mem_ker, proj_fromPoly, AdjoinRoot.mk_self]
   rw [aeval_algHom_apply, aeval_algHom_apply, aeval_X_left_apply]
-  exact hf hmem
+  exact hf ((fromPoly_mem_ker_proj_iff f).2 dvd_rfl)
 
 /-- **Summability in the cyclotomic completion.** A family in `R[q]^S` is summable exactly when,
 for every index `f`, all but finitely many of its members vanish modulo `f`. -/

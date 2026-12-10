@@ -90,8 +90,6 @@ theorem card_mul_transferExponent_add_sum_lowColumns_le
       (f : ℝ) * a * log (D.b : ℝ) ^ 2 / (m * p) +
         (S.filter (fun σ ↦ cls σ = 1)).card * ((a : ℝ) / D.x₁) := by
   intro m r k n f a _ S cls
-  let : Fact (2 < P.q₀) := ⟨(by decide : 2 < 1680).trans_le P.le_q₀⟩
-  have hneg : (-1 : (ZMod P.q₀)ˣ) ≠ 1 := fun h ↦ ZMod.neg_one_ne_one (congrArg Units.val h)
   have hm : (m : ℝ) ≤ x := by exact_mod_cast D.chainLength_le_cutoff
   have hn : (n : ℝ) ≤ (x : ℝ) ^ 7 := by
     have hx : 20 ≤ x := (by decide : 20 ≤ 3 ^ 8).trans D.three_pow_eight_le_cutoff
@@ -106,7 +104,7 @@ theorem card_mul_transferExponent_add_sum_lowColumns_le
   let lc := fun σ ↦ (ThetaLift.liftDiagram k (5 * r + 1) j (if cls σ = 1 then a else 0)
     (if σ ∈ D.bPlaces then D.b else a / D.x₁) (r ^ 8)).rowLen 1
   have h := ThetaLift.card_mul_transferExponent_add_sum_lowColumns_le (lc := lc) (b := D.b)
-    hm hn hf hX ha (Nat.cast_le.mpr hpx) hneg hg hgo D.bPlaces_class horbit ?_
+    hm hn hf hX ha (Nat.cast_le.mpr hpx) P.units_q₀_neg_one_ne_one hg hgo D.bPlaces_class horbit ?_
   · refine h.trans ?_
     have hL : (2 : ℝ) ≤ log (D.b : ℝ) ^ 2 := by nlinarith [D.sixty_four_le_log_b]
     rw [show (2 : ℝ) * f * a = f * a * 2 by ring]

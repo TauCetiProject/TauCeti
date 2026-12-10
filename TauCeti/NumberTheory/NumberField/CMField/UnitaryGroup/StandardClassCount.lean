@@ -1,0 +1,89 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.GroupTheory.DoubleCoset
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import TauCeti.Data.Matrix.Basic
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GenusGram
+import TauCeti.NumberTheory.NumberField.CMField.GramData
+
+/-!
+# Counting Hermitian genus classes from short bases
+
+A rational basis of each point lattice with small coordinates bounds the entries of its Gram
+matrix at every infinite place. Rounding the entries of the inverse finite frame in that basis
+gives the additional mixed Gram matrix needed to distinguish classes. This turns coordinate and
+scalar approximation bounds into an explicit count for the standard definite genus.
+
+The counting bound and the use of inverse approximations follow `New.Space.card_stdClasses_le`
+in `New/UpperBound/Size/ClassCount.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead1/grh/src) (Apache 2.0,
+Copyright 2026 Anthropic, PBC). Adapted from Tau Ceti PR #51030 by sqrt-of-2.
+-/
+
+public section
+
+open IsDedekindDomain Matrix NumberField
+open scoped MatrixGroups NumberField.AdeleRing
+
+namespace TauCeti.FramedHermitianSpace
+
+variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+
+/-- **Counting the standard definite genus from short bases.** Let `f` be the number of infinite
+places of `E`, `n` the rank and `c = 6 N (f n)²`. Suppose that for every `g ∈ G_f` the lattice of
+the standard space moved by `(1, g)` has an `E`-basis of vectors whose coordinates `y_i` satisfy
+`w y_i ≤ c` at every infinite place `w`, and that every finite adele is within an integral adele
+of some `a ∈ E` with `w a ≤ (2 f)² N` at every infinite place `w`. Then the double coset space
+`Γ_f \ G_f / K` of the standard genus is finite with at most `(1 + 2 c³) ^ (4 f n²)` elements. -/
+theorem finite_and_natCard_doubleCosetQuotient_standard_le_of_short_bases (N : ℕ)
+    (hshort : ∀ g : finiteAdelicUnitaryGroup E ι, ∃ b : Module.Basis ι E (ι → E), ∀ j,
+      b j ∈ (MulOpposite.op (adelicUnitaryGroup.ofFinite E 1 g) • standard E ι).lattice ∧
+      ∀ (w : InfinitePlace E) i,
+        w (b j i) ≤ 6 * N * ((Fintype.card (InfinitePlace E) : ℝ) * Fintype.card ι) ^ 2)
+    (happrox : ∀ z : 𝔸ᶠ[E], ∃ a : E,
+      z - algebraMap E 𝔸ᶠ[E] a ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E ∧
+      ∀ w : InfinitePlace E, w a ≤ (2 * (Fintype.card (InfinitePlace E) : ℝ)) ^ 2 * N) :
+    let C := DoubleCoset.Quotient
+      ((standard E ι).finiteRationalPoints : Set (finiteAdelicUnitaryGroup E ι))
+      (integralAdelicUnitaryGroup E ι : Set (finiteAdelicUnitaryGroup E ι))
+    let c : ℝ := 6 * N * ((Fintype.card (InfinitePlace E) : ℝ) * Fintype.card ι) ^ 2
+    Finite C ∧ (Nat.card C : ℝ) ≤
+      (1 + 2 * c ^ 3) ^ (4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2) := by
+  refine finite_and_natCard_doubleCosetQuotient_standard_le E ι ?_
+  intro g
+  obtain ⟨b, hb⟩ := hshort g
+  let _ := (Pi.basisFun E ι).invertibleToMatrix b
+  let Y : GL ι E := unitOfInvertible ((Pi.basisFun E ι).toMatrix b)
+  have hY (i j : ι) : (Y : Matrix ι ι E) i j = b j i := by
+    simp only [Y, val_unitOfInvertible, Module.Basis.toMatrix_apply, Pi.basisFun_repr]
+  have hYcol (j : ι) : (Y : Matrix ι ι E).col j = b j := funext fun i ↦ by rw [col_apply, hY]
+  let A := (g : GL ι 𝔸ᶠ[E])⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y
+  choose a ha harch using fun i j ↦ happrox ((↑A⁻¹ : Matrix ι ι 𝔸ᶠ[E]) i j)
+  -- The approximation matrix `Matrix.of a` need not be invertible.
+  refine ⟨Y, Matrix.of a, ?_, ?_, ?_⟩
+  · have h := (forall_col_mem_lattice_iff
+      (MulOpposite.op (adelicUnitaryGroup.ofFinite E 1 g) • standard E ι)
+      (Y : Matrix ι ι E)).mp fun j ↦ by simpa only [hYcol] using (hb j).1
+    rw [frame_smul_ofFinite_snd, frame_standard, Prod.snd_one, one_mul] at h
+    refine Subring.mem_matrix.2 fun i j ↦ Subalgebra.mem_toSubring.2 ?_
+    simpa only [A, Units.val_mul, GeneralLinearGroup.val_map_apply, SetLike.mem_coe] using
+      Set.mem_matrix.1 h i j
+  · refine Subring.mem_matrix.2 fun i j ↦ Subalgebra.mem_toSubring.2 ?_
+    rw [Matrix.sub_apply, Matrix.map_apply, Matrix.of_apply]
+    exact ha i j
+  · intro w i j
+    simp only [← w.norm_embedding_eq]
+    apply Matrix.max_norm_conjTranspose_mul_self_apply_norm_conjTranspose_mul_self_mul_apply_le
+    · intro k l
+      rw [w.norm_embedding_eq, hY]
+      exact (hb l).2 w k
+    · intro k
+      rw [w.norm_embedding_eq, Matrix.of_apply]
+      exact harch k j w
+
+end TauCeti.FramedHermitianSpace

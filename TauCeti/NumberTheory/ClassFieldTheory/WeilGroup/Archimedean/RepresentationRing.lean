@@ -108,10 +108,6 @@ theorem character_injective : Function.Injective character :=
 private def mk (x : ℤ[T;T⁻¹] × ℤ) (hx : x ∈ realWeilCharacterSubring) : RealWeilRepRing :=
   ⟨x, hx⟩
 
-private theorem character_mk (x : ℤ[T;T⁻¹] × ℤ) (hx : x ∈ realWeilCharacterSubring) :
-    character (mk x hx) = x :=
-  rfl
-
 /-- The character map identifies `RealWeilRepRing` with `realWeilCharacterSubring`. -/
 theorem range_character : character.range = realWeilCharacterSubring :=
   Subring.range_subtype _

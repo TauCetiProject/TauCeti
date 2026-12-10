@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Constructions.Over.Connected
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
+import TauCeti.AlgebraicGeometry.GroupScheme.Separated
 
 /-!
 # Kernels of group schemes
@@ -40,6 +41,8 @@ recorded explicitly for downstream use.
   `TauCeti.GroupScheme.locallyOfFinitePresentation_kernel_hom`: the kernel of a finite, flat, or
   locally finitely presented homomorphism is finite, flat, or locally of finite presentation over
   the base.
+* `TauCeti.GroupScheme.isClosedImmersion_kernel_ι_hom_hom_left`: the kernel of a homomorphism into
+  a separated group scheme is a closed subscheme of the source.
 * `TauCeti.GroupScheme.isCommMonObj_kernel`: the kernel of a homomorphism out of a commutative
   group scheme is commutative.
 * `TauCeti.GroupScheme.kernelBaseChangeIso`: the canonical isomorphism from the base change of a
@@ -58,7 +61,7 @@ open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti.GroupScheme
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u
 
@@ -157,6 +160,13 @@ finite presentation over the base. -/
 instance locallyOfFinitePresentation_kernel_hom [LocallyOfFinitePresentation f.hom.hom.left] :
     LocallyOfFinitePresentation (kernel f).X.hom :=
   MorphismProperty.of_isPullback (isPullback_kernel_left f) ‹_›
+
+/-- The kernel of a homomorphism into a separated group scheme is a closed subscheme of the
+source: it is the base change of the identity section of the target, which is a closed
+immersion. -/
+instance isClosedImmersion_kernel_ι_hom_hom_left [IsSeparated H.X.hom] :
+    IsClosedImmersion (kernel.ι f).hom.hom.left :=
+  MorphismProperty.of_isPullback (isPullback_kernel_left f).flip inferInstance
 
 variable {f} {Z : Over S}
 

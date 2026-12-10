@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalBasis
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Basic
+public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.NumberTheory.ModularForms.Basic
@@ -53,6 +54,8 @@ function on that subset, which is the local basis criterion
 
 * `Subgroup.CompactifiedQuotient.isInvertible_automorphySheafOfModules`: the weight-`k` automorphy
   sheaf is invertible.
+* `Subgroup.CompactifiedQuotient.analyticAt_automorphyDescent_zero`: the coefficient of a section at
+  a cusp is analytic at the cusp.
 
 ## References
 
@@ -416,14 +419,14 @@ private theorem hasLocalFrame_ofQuotient
 
 /-- **The coefficient of a section at a cusp is holomorphic at the cusp.** If `G` is a local
 section over a neighbourhood `V` of the cusp orbit of `D`, its coefficient with respect to the frame
-at the cusp is holomorphic at `q = 0`: on a high horodisc `G` is holomorphic and it is bounded at
+at the cusp is analytic at `q = 0`: on a high horodisc `G` is holomorphic and it is bounded at
 the cusp, so the singularity at the cusp is removable. -/
-private theorem differentiableAt_automorphyDescent_zero {D : Γ.CuspDatum} {s g : SL(2, ℝ)}
+theorem analyticAt_automorphyDescent_zero {D : Γ.CuspDatum} {s g : SL(2, ℝ)}
     {r : ℕ} (hs : (s : PSL(2, ℝ)) = D.scaling) (hg : (g : PSL(2, ℝ)) = D.generator)
     (hk : ((s * g * s⁻¹) 1 1 : ℝ) ^ k = (-1) ^ r) (hr : r < 2) (hgΓ : g ∈ Γ')
     {V : Opens Γ.CompactifiedQuotient} (hV : ofCusp D.cuspOrbit ∈ V) {G : ℍ → ℂ}
     (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) :
-    DifferentiableAt ℂ (TauCeti.Subgroup.CuspDatum.automorphyDescent D s k r G) 0 := by
+    AnalyticAt ℂ (TauCeti.Subgroup.CuspDatum.automorphyDescent D s k r G) 0 := by
   obtain ⟨A, hA⟩ := (mem_nhds_ofCusp_iff D).mp (V.isOpen.mem_nhds hV)
   have hfd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) G (TauCeti.Subgroup.CuspDatum.horodisc D (max A 0)) :=
     fun σ hσ ↦ (hG.mdifferentiableAt σ (hA ((ofQuotient_mem_cuspNhd_iff D A).mpr
@@ -432,7 +435,7 @@ private theorem differentiableAt_automorphyDescent_zero {D : Γ.CuspDatum} {s g 
   exact (TauCeti.Subgroup.CuspDatum.differentiableOn_automorphyDescent hs hg hk
     (fun τ _ ↦ hG.apply_smul g hgΓ τ) hfd ((OnePoint.isBoundedAt_iff
       (CuspDatum.mapGL_inv_smul_infty hs)).mp (hG.isBoundedAt D hV)) (le_max_right A 0)
-        hr.le).differentiableAt (ball_mem_nhds 0 (Real.exp_pos _))
+        hr.le).analyticAt (ball_mem_nhds 0 (Real.exp_pos _))
 
 /-- **The local frame at a cusp.** About the cusp orbit of a cusp datum `D`, with the horodisc of
 height the width of `D`, the automorphic extension of the frame `denom s τ ^ (-k) * q₂ ^ r` in the
@@ -477,7 +480,7 @@ private theorem hasLocalFrame_ofCusp
     · by_cases hyD : y = ofCusp D.cuspOrbit
       · subst hyD
         rw [cuspChart_ofCusp]
-        exact differentiableAt_automorphyDescent_zero hs hg₀gen' hkr₀ hr hg₀ hy hG
+        exact (analyticAt_automorphyDescent_zero hs hg₀gen' hkr₀ hr hg₀ hy hG).differentiableAt
       · obtain ⟨σ, hσ, rfl⟩ := exists_mem_horodisc_of_mem_cuspNhd (hVU hy) hyD
         rw [cuspChart_ofQuotient_mk D hA hσ]
         exact TauCeti.Subgroup.CuspDatum.differentiableAt_automorphyDescent hs hg₀gen' hkr₀

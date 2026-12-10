@@ -58,6 +58,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   `∑ v, deg v * x v`.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
+* `SimpleGraph.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal`: a function `ε` with
+  `ε v = -ε w` on every edge makes `diagonal ε` anticommute with the adjacency matrix.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
 * `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`,
@@ -231,6 +233,19 @@ theorem adjMatrix_apply_pos_iff [Zero R] [One R] [PartialOrder R] [ZeroLEOneClas
     [NeZero (1 : R)] (v w : V) : 0 < G.adjMatrix R v w ↔ G.Adj v w := by
   rw [adjMatrix_apply]
   split_ifs with h <;> simp [h]
+
+variable (G) in
+/-- If a function `ε` with values in a ring satisfies `ε v = -ε w` on every edge `v w`, then
+`diagonal ε` anticommutes with the adjacency matrix. -/
+theorem diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal [Fintype V] [DecidableEq V]
+    [NonAssocRing R] {ε : V → R}
+    (hε : ∀ ⦃v w⦄, G.Adj v w → ε v = -ε w) :
+    diagonal ε * G.adjMatrix R = -(G.adjMatrix R * diagonal ε) := by
+  ext u v
+  rw [diagonal_mul, Matrix.neg_apply, mul_diagonal]
+  by_cases hadj : G.Adj u v
+  · simp [adjMatrix_apply, hadj, hε hadj]
+  · simp [adjMatrix_apply, hadj]
 
 /-- The `(v, w)` entry of the square of the adjacency matrix is the number of common neighbours
 of `v` and `w`; on the diagonal this is the degree of `v`. -/

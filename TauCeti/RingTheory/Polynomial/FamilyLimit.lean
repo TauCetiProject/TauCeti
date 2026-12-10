@@ -56,6 +56,8 @@ No hypothesis on `R` is needed; in particular `R` may have torsion or be the zer
 * `TauCeti.PolyFamilyLimit.ext`: an element is determined by its projections.
 * `TauCeti.PolyFamilyLimit.isUnit_iff_forall_isUnit_proj`: an element is a unit exactly when all
   its projections are.
+* `TauCeti.PolyFamilyLimit.isUnit_fromPoly_iff_forall_isCoprime`: the image of a polynomial is a
+  unit exactly when the polynomial is coprime to every `g i`.
 * `TauCeti.PolyFamilyLimit.proj_liftCompatAlgHom`,
   `TauCeti.PolyFamilyLimit.liftCompatAlgHom_unique`: the universal property of the inverse limit.
 * `TauCeti.PolyFamilyLimit.continuous_iff`: maps into the limit are continuous exactly when all
@@ -216,6 +218,12 @@ theorem isUnit_iff_forall_isUnit_proj {x : PolyFamilyLimit g} :
         map_one])).symm
   refine IsUnit.of_mul_eq_one ⟨_, hy⟩ (ext fun i ↦ ?_)
   rw [map_mul, map_one, proj_mk i _ hy, (hx i).mul_val_inv]
+
+/-- The image of a polynomial `p` in the limit is a unit exactly when `p` is coprime to every
+`g i`, that is, invertible modulo every `g i`. -/
+theorem isUnit_fromPoly_iff_forall_isCoprime {p : R[X]} :
+    IsUnit (fromPoly g p) ↔ ∀ i, IsCoprime (g i) p := by
+  simp only [isUnit_iff_forall_isUnit_proj, proj_fromPoly, AdjoinRoot.isUnit_mk_iff_isCoprime]
 
 /-! ### The inverse-limit topology -/
 

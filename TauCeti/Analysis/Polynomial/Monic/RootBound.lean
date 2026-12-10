@@ -16,6 +16,7 @@ import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Algebra.Polynomial.Eval.Degree
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.Normed.Ring.Multiset
 
 /-!
 # A scale-invariant root bound for monic polynomials
@@ -38,7 +39,9 @@ of `s` by its elementary symmetric functions (`Multiset.norm_lt_add_one_of_norm_
 The converse bound of the coefficients by the roots is
 `‖s.esymm k‖ ≤ (card s).choose k * M ^ k` for a multiset `s` of elements of norm at most `M`
 (`Multiset.norm_esymm_le`), and likewise the power sums satisfy
-`‖∑_{a ∈ s} aᵏ‖ ≤ card s * M ^ k` (`Multiset.norm_sum_map_pow_le`).
+`‖∑_{a ∈ s} aᵏ‖ ≤ card s * M ^ k` (`Multiset.norm_sum_map_pow_le`). The first bound starts from
+the triangle inequality `‖s.esymm k‖ ≤ (s.map norm).esymm k`
+(`Multiset.norm_esymm_le_esymm_map_norm`).
 
 ## References
 
@@ -148,13 +151,12 @@ one inside the proof of Mathlib's `Polynomial.coeff_le_of_roots_le`. -/
 theorem Multiset.norm_esymm_le {K : Type*} [NormedField K] {s : Multiset K} {M : ℝ}
     (hM : ∀ a ∈ s, ‖a‖ ≤ M) (k : ℕ) :
     ‖s.esymm k‖ ≤ (Multiset.card s).choose k * M ^ k := by
-  rw [Multiset.esymm]
-  refine (norm_multiset_sum_le _).trans ?_
-  rw [Multiset.map_map]
+  refine (s.norm_esymm_le_esymm_map_norm norm_one.le k).trans ?_
+  rw [Multiset.esymm, Multiset.powersetCard_map, Multiset.map_map]
   refine (Multiset.sum_le_card_nsmul _ (M ^ k) fun r hr ↦ ?_).trans_eq ?_
   · obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.1 hr
     rw [Multiset.mem_powersetCard] at ht
-    rw [Function.comp_apply, Multiset.norm_prod, ← ht.2]
+    rw [Function.comp_apply, ← ht.2]
     calc (t.map norm).prod ≤ (t.map fun _ ↦ M).prod :=
           Multiset.prod_map_le_prod_map₀ _ _ (fun a _ ↦ norm_nonneg a) fun a ha ↦
             hM a (Multiset.mem_of_le ht.1 ha)
