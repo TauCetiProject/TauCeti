@@ -11,6 +11,7 @@ import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Polynomial.QuotientSpan
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
@@ -187,7 +188,7 @@ theorem ratFuncPlaceTransfer_degreeOneEquiv (π : {π : F[X] // π.Monic ∧ Irr
   · -- On a monic irreducible `p` of smaller degree, Weil's formula for `{p, π}` and induction.
     have hndvd : ¬p ∣ π := fun h ↦
       absurd (natDegree_le_of_dvd (hpi.dvd_symm π.property.2 h) hpi.ne_zero) (by omega)
-    have hv := isUnit_quotientMk_of_not_dvd hpi hndvd
+    have hv := Ideal.Quotient.isUnit_mk_span_singleton_iff.mpr (hpi.coprime_iff_not_dvd.mpr hndvd)
     -- The norm of `p mod π` is `Res(π, p) = (-1) ^ (d e) Res(p, π)`, so it is `(-1) ^ (e d)` times
     -- the norm of `π mod p`.
     -- `AdjoinRoot f` is by definition `F[X] ⧸ (f)`, with `AdjoinRoot.mk f` the quotient map, so
@@ -252,14 +253,14 @@ example (u : (ℚ[X] ⧸ Ideal.span {(X ^ 2 + 1 : ℚ[X])})ˣ)
   have hm : (X ^ 2 + 1 : ℚ[X]).Monic := by simpa using monic_X_pow_add_C (1 : ℚ) two_ne_zero
   have h2 : (X ^ 2 + 1 : ℚ[X]).natDegree = 2 := by rw [← C_1, natDegree_X_pow_add_C]
   have h1 : (X + 1 : ℚ[X]).natDegree = 1 := by rw [← C_1, natDegree_X_add_C]
-  have hX : (X + 1 : ℚ[X]) = (X - C (-1)) ^ 1 := by simp
   refine (ratFuncPlaceTransfer_degreeOneEquiv ⟨X ^ 2 + 1, hm, irreducible_X_sq_add_one ℚ⟩ u).trans
     (congrArg (fun v ↦ degreeOneEquiv (Additive.ofMul v)) (Units.ext ?_))
   -- `AdjoinRoot (t² + 1)` is by definition `ℚ[t]/(t² + 1)`, with `AdjoinRoot.mk` the quotient map.
   have hN : Algebra.norm ℚ (Ideal.Quotient.mk (Ideal.span {(X ^ 2 + 1 : ℚ[X])}) (X + 1)) =
       (X ^ 2 + 1 : ℚ[X]).resultant (X + 1) (X ^ 2 + 1 : ℚ[X]).natDegree (X + 1 : ℚ[X]).natDegree :=
     AdjoinRoot.norm_mk_eq_resultant hm _
-  rw [Units.coe_map, hu, Units.val_mk0, hN, h2, h1, hX, resultant_X_sub_C_pow_right _ _ _ _ h2.le]
+  rw [Units.coe_map, hu, Units.val_mk0, hN, h2, h1, ← C_1,
+    resultant_X_add_C_right _ _ 1 natDegree_X_pow_add_C.le]
   norm_num
 
 end TauCeti.MilnorK

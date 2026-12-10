@@ -426,22 +426,18 @@ theorem ratFuncInftyResidue_ofUnit_mul_ofUnit (f g : (RatFunc F)ˣ) :
           (-(g : RatFunc F).intDegree) *
         Units.map (RatFunc.leadingCoeffHom (K := F) : RatFunc F →* F) g ^
           (f : RatFunc F).intDegree) := by
-  -- The tame symbol at infinity is the reduced unit part of the tame unit, of order zero.
-  have htame : (infty F).valuation.tameSymbol f g =
-      (infty F).valuation.unitPartResidue _ (ord_infty_inv_mk0_X F)
-        ((infty F).valuation.tameUnit f g) := by
-    rw [Valuation.tameSymbol_def,
-      Valuation.unitPartResidue_of_ord_eq_zero _ _ _ (Valuation.ord_tameUnit _ f g)]
+  -- The reduced unit parts relative to `t⁻¹` are the leading coefficients.
+  have hlc (h : (RatFunc F)ˣ) : Units.map (inftyResidueFieldToConst F : _ →* F)
+      ((infty F).valuation.unitPartResidue _ (ord_infty_inv_mk0_X F) h) =
+        Units.map (RatFunc.leadingCoeffHom (K := F) : RatFunc F →* F) h :=
+    Units.ext (inftyResidueFieldToConst_unitPartResidue h)
   simp only [ratFuncInftyResidue, AddMonoidHom.coe_comp, Function.comp_apply,
     Valuation.milnorResidue_ofUnit_mul_ofUnit, RingHom.toAddMonoidHom_eq_coe,
     AddMonoidHom.coe_ofClass, map_ofUnit]
-  congr 1
-  ext
-  have hneg : RatFunc.leadingCoeffHom (-1 : RatFunc F) = -1 := by
-    simpa using RatFunc.leadingCoeffHom_C (K := F) (-1)
-  rw [Units.coe_map, MonoidHom.coe_ofClass, htame, inftyResidueFieldToConst_unitPartResidue,
-    Valuation.tameUnit_def]
-  simp [Place.ord_valuation, ord_infty, Units.val_zpow_eq_zpow_val, map_zpow₀, hneg]
+  -- The tame symbol through the reduced unit parts, with `ord_∞ = -deg`.
+  rw [Valuation.tameSymbol_eq_unitPart _ _ (ord_infty_inv_mk0_X F), map_mul, map_mul, map_zpow,
+    map_zpow, map_zpow, Units.map_neg_one, hlc, hlc]
+  simp only [Place.ord_valuation, ord_infty, neg_mul_neg, neg_neg]
 
 /-- A nonzero constant has order zero at infinity. -/
 private theorem ord_infty_C (c : Fˣ) : (infty F).valuation.ord (RatFunc.C (c : F)) = 0 := by
