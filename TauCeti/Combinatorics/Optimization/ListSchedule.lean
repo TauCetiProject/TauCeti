@@ -112,6 +112,13 @@ theorem le_load (hp : ∀ j, 0 ≤ p j) (σ : ι → κ) (j : ι) : p j ≤ load
 
 end Load
 
+/-- With processing time `1` for every job, the load of a machine is its number of jobs. -/
+@[simp]
+theorem load_one_apply [Fintype ι] [DecidableEq κ] [AddCommMonoidWithOne R] (σ : ι → κ)
+    (i : κ) :
+    load (1 : ι → R) σ i = #{j | σ j = i} := by
+  simp [load_def]
+
 section Makespan
 
 variable [Fintype ι] [Fintype κ] [Nonempty κ] [DecidableEq κ] [AddCommMonoid R] [LinearOrder R]
