@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Weight
 
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Ray
@@ -20,8 +21,15 @@ the same character and weight, as needed to compare ratios at successive critica
 same character. There are finitely many pairs: the weight fixes the restriction to one common
 norm-one congruence subgroup, and the point is bounded.
 
-The definitions follow `New.Data.CriticalPair` and `New.Data.CriticalPair.lowerPoint` in
-`New/Derivatives/Field/ChosenPlaces.lean` and `New/OneLift/HeckeValues/TwistedRatio.lean` of
+A pair is ramified (`TauCeti.CriticalPair.IsRamified`) if its character has a presentation, with
+the pair's weight, whose residue character is nontrivial at every place of `Q`; when `Q` is the set
+of primes dividing a proper ideal `𝔪`, its character is then tame for `𝔪`
+(`TauCeti.CriticalPair.IsRamified.exists_isTameFor`). The tame part is not shown to be unique, so
+the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
+
+The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoint` and
+`New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
+`New/OneLift/HeckeValues/TwistedRatio.lean` and `New/Determinant/Twist/FitTwists.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`.
 -/
 
@@ -160,6 +168,26 @@ def lowerPoint (p : CriticalPair Φ Q t B) (z : ℕ) (hz : 0 < z) (hzp : z ≤ p
     (p.lowerPoint z hz hzp).lowerPoint w hw (by simpa only [lowerPoint_point] using hwz) =
       p.lowerPoint w hw (hwz.trans hzp) :=
   CriticalPair.ext rfl rfl
+
+/-- A critical pair is **ramified** if its character has a presentation, with the pair's weight,
+whose residue character is nontrivial at every place of the tame support `Q`. -/
+def IsRamified (p : CriticalPair Φ Q t B) : Prop :=
+  ∃ ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle,
+    Φ.HasWeightTamePart (fun w ↦ -(p.negWeight w : ℤ)) ψ p.character ∧ ∀ v, ψ v ≠ 1
+
+/-- The defining formula of `TauCeti.CriticalPair.IsRamified`. -/
+theorem isRamified_iff (p : CriticalPair Φ Q t B) : p.IsRamified ↔
+    ∃ ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle,
+      Φ.HasWeightTamePart (fun w ↦ -(p.negWeight w : ℤ)) ψ p.character ∧ ∀ v, ψ v ≠ 1 :=
+  Iff.rfl
+
+/-- If `Q` is the set of primes dividing a proper ideal `𝔪`, the character of a ramified pair is
+tame for `𝔪`, with the pair's weight and some character of `(𝓞_E ⧸ 𝔪)ˣ`. -/
+theorem IsRamified.exists_isTameFor {p : CriticalPair Φ Q t B} (hp : p.IsRamified)
+    {𝔪 : Ideal (𝓞 E)} (hQ : ∀ v, v ∈ Q ↔ 𝔪 ≤ v.asIdeal) (h𝔪 : 𝔪 ≠ ⊤) :
+    ∃ χ, Φ.IsTameFor 𝔪 p.character (fun w ↦ -(p.negWeight w : ℤ)) χ := by
+  obtain ⟨ψ, hψ, hne⟩ := hp
+  exact ⟨_, CMType.isTameFor_iff.2 ⟨h𝔪, Q, hQ, ψ, hψ, hne, rfl⟩⟩
 
 end CriticalPair
 

@@ -32,6 +32,8 @@ principal at the other finite places.
   place.
 * `TauCeti.OneSidedBound.AdmissibleData.auxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one`:
   `ω` is trivial on the `q₁`-torsion of every residue field.
+* `TauCeti.OneSidedBound.AdmissibleData.completedAuxiliaryResidueChar_pow_ne_one`: `ω_w ^ j ≠ 1`
+  at every auxiliary place for `0 < j < q₂`.
 * The same order, support, `q₂`-power and `q₁`-torsion statements for
   `completedAuxiliaryResidueChar`, transported by
   `IsDedekindDomain.HeightOneSpectrum.mulCharEquivResidueFieldUnitsHom`.
@@ -134,6 +136,12 @@ theorem orderOf_completedAuxiliaryResidueChar {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∈ D.auxiliaryPrimePlaces) :
     orderOf (D.completedAuxiliaryResidueChar w) = P.q₂ (22 * D.e) :=
   (MulEquiv.orderOf_eq _ _).trans (D.orderOf_auxiliaryResidueChar hw)
+
+/-- At an auxiliary place, `ω_w ^ j`, read on the completion, is nontrivial for `0 < j < q₂`. -/
+theorem completedAuxiliaryResidueChar_pow_ne_one {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces) {j : ℕ} (hj₀ : 0 < j) (hj : j < P.q₂ (22 * D.e)) :
+    D.completedAuxiliaryResidueChar w ^ j ≠ 1 :=
+  pow_ne_one_of_lt_orderOf hj₀.ne' (by rwa [D.orderOf_completedAuxiliaryResidueChar hw])
 
 /-- Away from the auxiliary places, `ω_w` read on the completion is trivial. -/
 @[simp]
