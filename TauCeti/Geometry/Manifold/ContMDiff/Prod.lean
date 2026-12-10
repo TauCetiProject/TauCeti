@@ -37,6 +37,8 @@ slice.
   one of the last two factors of a three-factor product preserves joint regularity.
 * `ContMDiffAt.differentiableAt_slice_fst`: a jointly differentiable family is differentiable
   in its scalar variable at a fixed manifold parameter.
+* `ContMDiffAt.mdifferentiableAt_slice_right`, `ContMDiffAt.mdifferentiableAt_slice_left`: a
+  jointly `C^n` family of maps, `n ≠ 0`, has differentiable slices in each variable.
 * `TauCeti.contMDiff_prod_prod_modelWithCornersSelf_iff`,
   `TauCeti.contMDiffOn_prod_prod_modelWithCornersSelf_iff`,
   `TauCeti.contMDiffAt_prod_prod_modelWithCornersSelf_iff`: the same bridge on the left factor of
@@ -49,6 +51,11 @@ slice.
   has differentiable slices uniformly on that compact set for all nearby parameters.
 * `TauCeti.eventually_mdifferentiableAt_family`: a family `Φ : P → M → N` which is jointly `C^n`,
   `n ≠ 0`, at `(p₀, x)` has `Φ p` differentiable at `x` for all `p` near `p₀`.
+* `TauCeti.eventually_mdifferentiableAt_mem_extChartAt_source`: a family `F : E₁ → E₂ → M` which
+  is jointly `C^n`, `n ≠ 0`, at `z₀`, with `F z₀.1 z₀.2` in an extended chart source, has
+  differentiable slices `F z.1` at `z.2` with values in that source for all `z` near `z₀`.
+* `TauCeti.eventually_eventually_mdifferentiableAt_mem_extChartAt_source`: the curried form of
+  the previous statement, for `x` near `z₀.1` and then `y` near `z₀.2`.
 * `TauCeti.contMDiff_prodMap_id_prodMap_equivRealProdCLM_symm`: reading the complex factor of
   `P × ℂ × V` in real coordinates is `C^n` from the self-model of `P × (ℝ × ℝ) × V`.
 * `TauCeti.contMDiff_prodMk_equivRealProdCLM_symm`: the same on `(P × (ℝ × ℝ)) × M` for a
@@ -124,6 +131,20 @@ theorem ContMDiffAt.differentiableAt_slice_fst
     (hk : k ≠ 0) :
     DifferentiableAt 𝕜 (fun s ↦ u s x) t :=
   (hu.comp t (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt.differentiableAt hk
+
+/-- A family `F` of maps which is jointly `C^n`, `n ≠ 0`, at `(x, y)` has its slice `F x`
+differentiable at `y`. -/
+theorem ContMDiffAt.mdifferentiableAt_slice_right {F : E₁ → E₂ → M} {x : E₁} {y : E₂}
+    (hF : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) (x, y)) (hn : n ≠ 0) :
+    MDifferentiableAt 𝓘(𝕜, E₂) I' (F x) y :=
+  (hF.comp y (contDiff_prodMk_right x).contMDiff.contMDiffAt).mdifferentiableAt hn
+
+/-- A family `F` of maps which is jointly `C^n`, `n ≠ 0`, at `(x, y)` has its slice
+`fun u ↦ F u y` differentiable at `x`. -/
+theorem ContMDiffAt.mdifferentiableAt_slice_left {F : E₁ → E₂ → M} {x : E₁} {y : E₂}
+    (hF : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) (x, y)) (hn : n ≠ 0) :
+    MDifferentiableAt 𝓘(𝕜, E₁) I' (fun u ↦ F u y) x :=
+  (hF.comp x (contDiff_prodMk_left y).contMDiff.contMDiffAt).mdifferentiableAt hn
 
 namespace TauCeti
 
@@ -214,6 +235,34 @@ theorem eventually_mdifferentiableAt_family {EP HP P : Type*} [NormedAddCommGrou
   filter_upwards [hcont.eventually ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1
     (hΦ.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hn)))] with p hp
   exact hp.curry_right.mdifferentiableAt one_ne_zero
+
+/-- If a family `F : E₁ → E₂ → M` is jointly `C^n` at `z₀` with `n ≠ 0`, and `F z₀.1 z₀.2` lies in
+the source of an extended chart, then for every `z` near `z₀` the slice `F z.1` is differentiable
+at `z.2` and `F z.1 z.2` lies in that source. -/
+theorem eventually_mdifferentiableAt_mem_extChartAt_source [IsManifold I' 1 M]
+    {F : E₁ → E₂ → M} {z₀ : E₁ × E₂} {x₀ : M}
+    (hF : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) z₀) (hn : n ≠ 0)
+    (hsrc : F z₀.1 z₀.2 ∈ (extChartAt I' x₀).source) :
+    ∀ᶠ z in 𝓝 z₀,
+      MDifferentiableAt 𝓘(𝕜, E₂) I' (F z.1) z.2 ∧ F z.1 z.2 ∈ (extChartAt I' x₀).source := by
+  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1
+      (hF.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hn)),
+    hF.continuousAt.eventually (extChartAt_source_mem_nhds' hsrc)] with z hz hz'
+  exact ⟨hz.mdifferentiableAt_slice_right one_ne_zero, hz'⟩
+
+/-- The curried form of `TauCeti.eventually_mdifferentiableAt_mem_extChartAt_source`: if a family
+`F : E₁ → E₂ → M` is jointly `C^n` at `z₀` with `n ≠ 0`, and `F z₀.1 z₀.2` lies in the source of an
+extended chart, then for `x` near `z₀.1` and then `y` near `z₀.2`, the slice `F x` is
+differentiable at `y` and `F x y` lies in that source. -/
+theorem eventually_eventually_mdifferentiableAt_mem_extChartAt_source [IsManifold I' 1 M]
+    {F : E₁ → E₂ → M} {z₀ : E₁ × E₂} {x₀ : M}
+    (hF : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) z₀) (hn : n ≠ 0)
+    (hsrc : F z₀.1 z₀.2 ∈ (extChartAt I' x₀).source) :
+    ∀ᶠ x in 𝓝 z₀.1, ∀ᶠ y in 𝓝 z₀.2,
+      MDifferentiableAt 𝓘(𝕜, E₂) I' (F x) y ∧ F x y ∈ (extChartAt I' x₀).source := by
+  have h := eventually_mdifferentiableAt_mem_extChartAt_source hF hn hsrc
+  rw [nhds_prod_eq] at h
+  exact h.curry
 
 /-- A jointly `C^n` family in the model space, fixing the base point of an extended chart at time
 zero, gives a family on the manifold, jointly `C^n` at the base point and time zero, by

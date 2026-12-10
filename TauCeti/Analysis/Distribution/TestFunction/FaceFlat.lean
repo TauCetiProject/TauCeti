@@ -44,7 +44,9 @@ injective linear map into `𝓓^{n}_{K}(E, F)` (`TauCeti.faceFlatCarrierMap_inje
 semicontinuity carries the bounds on the testing elements to the carrier:
 
 * every weighted extended norm `f.weightedENorm (W i) j` is bounded on the carrier by a multiple of
-  its norm (`TauCeti.exists_weightedENorm_faceFlatCarrierMap_le`), as is every defining seminorm
+  its norm (`TauCeti.exists_weightedENorm_faceFlatCarrierMap_le`), and so is every pointwise
+  weighted bound `W i y * ‖∇ʲ f y‖ₑ`
+  (`TauCeti.exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`), as is every defining seminorm
   (`TauCeti.exists_seminorm_faceFlatCarrierMap_le`);
 * so the elements of the carrier are flat on the faces: their derivatives of every order `j ≤ n`
   vanish wherever one of the weights is infinite, as the face-distance weights are on the faces
@@ -66,8 +68,9 @@ be included alongside the face-distance weights.
 
 ## Main results
 
-* `TauCeti.exists_weightedENorm_faceFlatCarrierMap_le`: the weighted extended norms are bounded on
-  the carrier.
+* `TauCeti.exists_weightedENorm_faceFlatCarrierMap_le`,
+  `TauCeti.exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`: the weighted extended norms,
+  and so the pointwise weighted bounds, are bounded on the carrier.
 * `TauCeti.iteratedFDeriv_faceFlatCarrierMap_eq_zero`,
   `TauCeti.exists_eNorm_iteratedFDeriv_faceFlatCarrierMap_le`: face flatness of the carrier.
 * `TauCeti.mem_closure_range_faceFlatCarrierMap`: the carrier approximates every function
@@ -263,6 +266,17 @@ theorem exists_weightedENorm_faceFlatCarrierMap_le {i : ℕ}
     (fun f g ↦ ContDiffMapSupportedIn.weightedENorm_add_le f g (W i) j)
     (fun r f ↦ (ContDiffMapSupportedIn.weightedENorm_smul r f (W i) j).le)
     (weightedENorm_faceFlatTest_le hW j) x
+
+/-- **Pointwise weighted bounds on the face-flat carrier.** If one of the weights, `W i`, is
+bounded on the compact subsets of `U`, then for every order `j ≤ n` the elements `x` of the carrier
+satisfy `W i y * ‖∇ʲ x y‖ₑ ≤ C * ‖x‖ₑ` at every point `y`, with `C` independent of `x` and `y`. -/
+theorem exists_mul_eNorm_iteratedFDeriv_faceFlatCarrierMap_le {i j : ℕ}
+    (hW : ∀ L, IsCompact L → L ⊆ U → ∃ C : ℝ≥0, ∀ x ∈ L, W i x ≤ C) (hj : j ≤ n) :
+    ∃ C : ℝ≥0, ∀ (x : FaceFlatCarrier E F n K U W) (y : E),
+      W i y * ‖iteratedFDeriv ℝ j (faceFlatCarrierMap E F n K U W x) y‖ₑ ≤ C * ‖x‖ₑ := by
+  obtain ⟨C, hC⟩ := exists_weightedENorm_faceFlatCarrierMap_le (F := F) (n := n) (K := K) hW j
+  exact ⟨C, fun x y ↦
+    (ContDiffMapSupportedIn.mul_eNorm_iteratedFDeriv_le_weightedENorm hj _ _ y).trans (hC x)⟩
 
 /-- **Elements of the face-flat carrier vanish to every order `j ≤ n` on the faces.** If one of
 the weights, `W i`, is bounded on the compact subsets of `U` and infinite at `y`, as the

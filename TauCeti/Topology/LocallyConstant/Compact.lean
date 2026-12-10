@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # Uniform local constancy on compact sets
@@ -50,11 +51,9 @@ theorem exists_finset_dependsOn {ι : Type*} {π : ι → Type*} [∀ i, Topolog
   -- Each fibre of `f` is open, so it contains a basic cylinder around each of its points.
   choose I u hu hsub using fun x ↦ isOpen_pi_iff.1 (hf.isOpen_fiber (f x)) x rfl
   -- Finitely many of these cylinders cover the compact product.
-  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (I x : Set ι).pi (u x))
-    (fun x ↦ isOpen_set_pi (I x).finite_toSet fun i hi ↦ (hu x i hi).1)
-    fun x _ ↦ Set.mem_iUnion.2 ⟨x, fun i hi ↦ (hu x i hi).2⟩
+  obtain ⟨t, ht⟩ := TauCeti.exists_finset_forall_exists_mem_set_pi I u hu
   refine ⟨t.biUnion I, fun y y' hyy' ↦ ?_⟩
-  obtain ⟨x, hx, hy⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ y))
+  obtain ⟨x, hx, hy⟩ := ht y
   have hy' : y' ∈ (I x : Set ι).pi (u x) := fun i hi ↦
     hyy' i (Finset.mem_biUnion.2 ⟨x, hx, hi⟩) ▸ hy i hi
   exact (hsub x hy).trans (hsub x hy').symm

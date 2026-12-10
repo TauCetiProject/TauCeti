@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Hankel.PosSemidef
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
@@ -61,9 +62,15 @@ The finite-support moment determinacy theorem
   of the coefficient vectors of the polynomials vanishing on the support.
 * `TauCeti.RepresentsUpTo.rank_hankelMatrix_eq_min`: the rank of the section of size `n + 1` is
   `min (n + 1) |supp μ|`.
+* `TauCeti.rank_hankelMatrix_sum_mul_pow`: the section of size `N` of the moment sequence of
+  `∑_{x ∈ s} w x δ_x`, with weights positive on `s`, has rank `min N |s|`.
 * `TauCeti.represents_dirac`, `TauCeti.represents_zero`, `TauCeti.RepresentsUpTo.add`,
   `TauCeti.RepresentsUpTo.smul`, `TauCeti.RepresentsUpTo.sum`: Dirac masses represent the
   sequences of powers, and representing measures add, scale and sum.
+* `TauCeti.represents_sum_smul_dirac`: the atomic measure `∑_{x ∈ s} w x δ_x` represents
+  `k ↦ ∑_{x ∈ s} w x * x ^ k`.
+* `TauCeti.represents_map_subtypeVal`: the image in `ℝ` of a finite measure on a bounded set
+  represents its moment sequence.
 * `TauCeti.eq_of_representsUpTo_of_not_posDef`: uniqueness of the representing measure for a
   singular moment section.
 
@@ -204,6 +211,29 @@ theorem Represents.sum {ι : Type*} {s : Finset ι} {μ : ι → Measure ℝ} {m
   represents_iff_forall_representsUpTo.mpr fun d =>
     RepresentsUpTo.sum fun i hi => (h i hi).representsUpTo d
 
+/-- The atomic measure `∑_{x ∈ s} w x δ_x` with nonnegative weights represents the sequence
+`k ↦ ∑_{x ∈ s} w x * x ^ k`. -/
+theorem represents_sum_smul_dirac (s : Finset ℝ) {w : ℝ → ℝ} (hw : ∀ x ∈ s, 0 ≤ w x) :
+    Represents (∑ x ∈ s, ENNReal.ofReal (w x) • Measure.dirac x)
+      fun k => ∑ x ∈ s, w x * x ^ k := by
+  convert Represents.sum (s := s) (m := fun x k => (ENNReal.ofReal (w x)).toReal * x ^ k)
+    fun x _ => (represents_dirac x).smul ENNReal.ofReal_ne_top using 1
+  ext k
+  rw [Finset.sum_apply]
+  exact Finset.sum_congr rfl fun x hx => by rw [ENNReal.toReal_ofReal (hw x hx)]
+
+/-- The image in `ℝ` of a finite measure `ρ` on a bounded set `s` represents its moment
+sequence `k ↦ ∫ y ^ k dρ`. -/
+theorem represents_map_subtypeVal {s : Set ℝ} (hs : Bornology.IsBounded s) (ρ : Measure s)
+    [IsFiniteMeasure ρ] : Represents (ρ.map Subtype.val) fun k => ∫ y, (y : ℝ) ^ k ∂ρ := by
+  obtain ⟨C, hC⟩ := hs.exists_norm_le
+  have hae : ∀ᵐ x ∂ρ.map Subtype.val, |x| ≤ C :=
+    (ae_map_iff measurable_subtypeVal.aemeasurable
+      (measurableSet_le continuous_abs.measurable measurable_const)).mpr
+      (ae_of_all _ fun y => (Real.norm_eq_abs _).symm.trans_le (hC y y.property))
+  exact fun k => ⟨integrable_pow_of_ae_abs_le hae k, integral_map
+    measurable_subtypeVal.aemeasurable (continuous_pow k).aestronglyMeasurable⟩
+
 end Constructions
 
 section Riesz
@@ -295,6 +325,21 @@ theorem RepresentsUpTo.rank_hankelMatrix_eq_min (h : RepresentsUpTo μ m (2 * n)
   rw [finrank_range_mulVecLin] at h₂
   rw [show (hankelMatrix m (n + 1)).rank = V.rank by omega,
     rank_rectVandermonde_one Subtype.val_injective, ENat.card_coe_set_eq, Nat.cast_succ]
+
+/-- **The ranks of an atomic moment sequence.** If the weights `w` are positive on the finite set
+`s`, the Hankel section of size `N` of the moment sequence `k ↦ ∑_{x ∈ s} w x * x ^ k` of
+`∑_{x ∈ s} w x δ_x` has rank `min N |s|`. -/
+theorem rank_hankelMatrix_sum_mul_pow {s : Finset ℝ} {w : ℝ → ℝ} (hw : ∀ x ∈ s, 0 < w x)
+    (N : ℕ) : (hankelMatrix (fun k => ∑ x ∈ s, w x * x ^ k) N).rank = min N s.card := by
+  cases N with
+  | zero => simpa using rank_le_width (hankelMatrix (fun k => ∑ x ∈ s, w x * x ^ k) 0)
+  | succ N =>
+    have hsupp := Measure.support_finset_sum_smul_dirac s fun x hx =>
+      (ENNReal.ofReal_pos.mpr (hw x hx)).ne'
+    have := ((represents_sum_smul_dirac s fun x hx => (hw x hx).le).representsUpTo
+      (2 * N)).rank_hankelMatrix_eq_min
+    rw [hsupp, Set.encard_coe_eq_coe_finsetCard] at this
+    exact_mod_cast this.trans (Nat.mono_cast.map_min (a := N + 1) (b := s.card)).symm
 
 end Rank
 

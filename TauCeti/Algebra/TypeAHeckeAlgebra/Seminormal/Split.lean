@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Reindex
+import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Algebra.Subalgebra.Pi
 import TauCeti.Combinatorics.Young.RSK
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
@@ -28,6 +29,7 @@ size `standardCount`.
 ## Main results
 
 * `seminormalPiEquiv` gives the decomposition with tableau-indexed matrix blocks.
+* `isSemisimpleRing_of_additiveContent_ne_zero`: the Hecke algebra is then semisimple.
 * `seminormalPiEquiv_apply` computes a partition block using its seminormal representation.
 * `seminormalPiEquiv_additiveJucysMurphy` and `seminormalPiEquiv_jucysMurphy` give the
   content diagonals of the additive and normalized Jucys–Murphy elements.
@@ -36,6 +38,8 @@ size `standardCount`.
   joint spectral projectors. The proof uses `Subalgebra.eq_top_of_separatesPoints`.
 * `seminormalPathIdempotent` projects onto a single tableau coordinate. These idempotents are
   orthogonal and sum to one by `CompleteOrthogonalIdempotents.map`.
+* `seminormalPathIdempotent_mul_mul_seminormalPathIdempotent_eq_zero_of_fst_ne`: path idempotents
+  of different shapes annihilate the whole algebra between them.
 * `seminormalCentralIdempotent` projects onto a whole shape block; these central idempotents
   are orthogonal and sum to one.
 * `nonempty_algEquiv_pi_matrix_of_prod_ne_zero` gives existence with `Fin`-indexed blocks.
@@ -208,6 +212,13 @@ noncomputable def seminormalPiEquiv
         (StandardYoungTableau (YoungDiagram.ofPartition μ)) K :=
   AlgEquiv.ofBijective (seminormalPi hn) (seminormalPi_bijective hn)
 
+/-- Under the split-semisimplicity criterion the Hecke algebra is semisimple, being a product of
+matrix algebras by `seminormalPiEquiv`. -/
+theorem isSemisimpleRing_of_additiveContent_ne_zero
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
+    IsSemisimpleRing (TypeAHeckeAlgebra K q n) := by
+  classical exact (seminormalPiEquiv hn).symm.toRingEquiv.isSemisimpleRing
+
 /-- The native split equivalence has the prescribed seminormal matrix in each partition block.
 The cast only identifies the cardinality of the chosen partition diagram with `n`. -/
 @[simp]
@@ -364,7 +375,8 @@ theorem seminormalDiagonal_injective
   simp only [seminormalPiEquiv_seminormalDiagonal] at hblock
   exact congrFun (diagonal_injective hblock) U
 
-private theorem seminormalDiagonal_additiveContent
+/-- The diagonal function of the additive content of a label is its Jucys–Murphy element. -/
+theorem seminormalDiagonal_additiveContent
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
     (i : Fin n) :
     seminormalDiagonal hn (fun t => additiveContent ((q : K) ^ 2) (labelContent t.2.toTableau
@@ -413,6 +425,13 @@ noncomputable def seminormalPathIdempotent
     (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
     TypeAHeckeAlgebra K q n :=
   seminormalDiagonal hn (Pi.single t 1)
+
+/-- The path idempotent is the diagonal function supported at its tableau. -/
+theorem seminormalPathIdempotent_def
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    seminormalPathIdempotent hn t = seminormalDiagonal hn (Pi.single t 1) :=
+  (rfl)
 
 /-- In each seminormal block a path idempotent is diagonal, with a single entry `1`
 in the selected path's block and zero elsewhere. -/
@@ -463,12 +482,67 @@ theorem seminormalPathIdempotent_mul
       if t = u then seminormalPathIdempotent hn t else 0 :=
   (completeOrthogonalIdempotents_seminormalPathIdempotent hn).toOrthogonalIdempotents.mul_eq t u
 
+/-- Path idempotents of different shapes kill the whole algebra between them: `e_s a e_t = 0`.
+In split coordinates the sandwich retains only entries of `a` in the block of the shape of `s`
+and in the block of the shape of `t`. -/
+theorem seminormalPathIdempotent_mul_mul_seminormalPathIdempotent_eq_zero_of_fst_ne
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    {s t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)}
+    (hst : s.1 ≠ t.1) (a : TypeAHeckeAlgebra K q n) :
+    seminormalPathIdempotent hn s * a * seminormalPathIdempotent hn t = 0 := by
+  apply (seminormalPiEquiv hn).injective
+  funext μ U V
+  simp only [map_mul, Pi.mul_apply, seminormalPiEquiv_seminormalPathIdempotent, diagonal_mul,
+    mul_diagonal, map_zero, Pi.zero_apply, Matrix.zero_apply]
+  -- In the block `μ`, the entry survives only if `μ` is the shape of both `s` and `t`.
+  by_cases hU : (⟨μ, U⟩ : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) = s
+  · have hV : (⟨μ, V⟩ : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ)) ≠
+        t := by
+      rintro rfl
+      subst hU
+      exact hst rfl
+    simp [hV]
+  · simp [hU]
+
 /-- The path idempotents of the split Hecke algebra sum to the identity. -/
 @[simp]
 theorem sum_seminormalPathIdempotent
     (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
     ∑ t, seminormalPathIdempotent hn t = 1 :=
   (completeOrthogonalIdempotents_seminormalPathIdempotent hn).complete
+
+/-- The sum of the paths of a fixed shape is the identity in that split block and zero in
+every other block. -/
+theorem seminormalPiEquiv_sum_seminormalPathIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) :
+    seminormalPiEquiv hn (∑ t, seminormalPathIdempotent hn ⟨μ, t⟩) = Pi.single μ 1 := by
+  classical
+  rw [map_sum]
+  funext ν
+  simp only [Finset.sum_apply, seminormalPiEquiv_seminormalPathIdempotent]
+  by_cases h : ν = μ
+  · subst ν
+    ext a b
+    simp [diagonal_apply, Matrix.one_apply]
+  · ext a b
+    simp [h]
+
+/-- The sum of the path idempotents of a fixed shape commutes with every algebra element. -/
+theorem commute_sum_seminormalPathIdempotent
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (μ : n.Partition) (x : TypeAHeckeAlgebra K q n) :
+    Commute (∑ t, seminormalPathIdempotent hn ⟨μ, t⟩) x := by
+  classical
+  rw [commute_iff_eq]
+  apply (seminormalPiEquiv hn).injective
+  simp only [map_mul, seminormalPiEquiv_sum_seminormalPathIdempotent]
+  funext ν
+  simp only [Pi.mul_apply]
+  by_cases h : ν = μ
+  · subst ν
+    simp only [Pi.single_eq_same, one_mul, mul_one]
+  · simp only [Pi.single_eq_of_ne h, zero_mul, mul_zero]
 
 /-- Left multiplication by an additive Jucys–Murphy element acts on a path idempotent by
 the additive content of the selected tableau at that label. -/

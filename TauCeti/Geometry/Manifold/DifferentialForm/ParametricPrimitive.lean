@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Analysis.Calculus.ParametricIntegral.Segment
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
@@ -49,6 +52,8 @@ of a manifold are open, the local formula then gives joint regularity at every p
   a `C^r` family of primitives vanishing at a base point.
 * `TauCeti.exists_contMDiff_eventuallyEq_sub`: given primitives of the slices, a `C^r` function
   on `M × P` differing from each of them by a locally constant function.
+* `TauCeti.exists_isSmoothForm_forall_apply_eq_deriv`: for a real parameter, the parameter
+  derivatives of a smooth family of exact one-forms are a smooth family of exact one-forms.
 
 ## References
 
@@ -372,5 +377,67 @@ theorem exists_contMDiff_mvfderiv_eq_of_forall_exists [CompleteSpace V]
   refine (DFunLike.congr_fun heq.mvfderiv_eq v).trans ?_
   rw [mvfderiv_add_const]
   exact hfB p x v
+
+
+/-- **The parameter derivatives of a smooth family of exact one-forms.** Let `α_s`, for `s ∈ ℝ`, be
+exact one-forms on `M` which are the slices `v ↦ B_(x, s)(v, 0)` of a smooth one-form `B` on
+`M × ℝ`. Then their parameter derivatives form a family of the same kind: there are a smooth
+one-form `B'` on `M × ℝ` and exact one-forms `α'_s`, the slices of `B'`, whose values are the
+derivatives in `s` of the values of the `α_s`. No compactness of `M` is needed.
+
+On a compact manifold, `TauCeti.hasDerivAt_meanZeroPrimitive_apply` then computes the parameter
+derivative of the mean-zero primitives as `∂ₛ (S α_s) = S α'_s`, and iterating computes every
+higher parameter derivative as the mean-zero primitive of a smooth family of exact one-forms. -/
+theorem exists_isSmoothForm_forall_apply_eq_deriv
+    {B : RoughForm (I.prod 𝓘(ℝ, ℝ)) (M × ℝ) ℝ 1} (hB : IsSmoothForm (I.prod 𝓘(ℝ, ℝ)) ∞ B)
+    {α : ℝ → exactForms I M 1}
+    (hα : ∀ (s : ℝ) (x : M) (v : E),
+      ((α s : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) x ![v] = B (x, s) ![(v, (0 : ℝ))]) :
+    ∃ (B' : RoughForm (I.prod 𝓘(ℝ, ℝ)) (M × ℝ) ℝ 1) (α' : ℝ → exactForms I M 1),
+      IsSmoothForm (I.prod 𝓘(ℝ, ℝ)) ∞ B' ∧
+      (∀ (s : ℝ) (x : M) (v : E),
+        ((α' s : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) x ![v] = B' (x, s) ![(v, (0 : ℝ))]) ∧
+      ∀ (s : ℝ) (x : M) (v : E), ((α' s : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) x ![v] =
+        deriv (fun u ↦ ((α u : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) x ![v]) s := by
+  -- A jointly smooth function `F` whose slices are primitives of the `α_s`.
+  choose f hf hdf using fun s ↦ exists_contMDiff_mextDeriv_eq_of_mem_exactForms I (α s).property
+  have hfB (s : ℝ) (x : M) (v : E) : mvfderiv I (f s) x v = B (x, s) ![(v, (0 : ℝ))] := by
+    -- `![v]` is read as a family of tangent vectors, so `Matrix.cons_val_zero` names that type.
+    rw [← hα, ← hdf, mextDeriv_ofFunction,
+      ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+      Matrix.cons_val_zero (α := TangentSpace I x) v]
+  obtain ⟨F, hF, hFf⟩ := exists_contMDiff_eventuallyEq_sub hB
+    (fun s ↦ (hf s).mdifferentiable (by simp)) hfB
+  have hdF (s : ℝ) (x : M) (v : E) : mvfderiv I (fun y ↦ F (y, s)) x v =
+      ((α s : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) x ![v] := by
+    obtain ⟨c, hc⟩ := hFf s x
+    rw [hc.mvfderiv_eq, mvfderiv_sub_const, hfB, hα]
+  -- Its parameter derivative `G` is jointly smooth; `B'` is its differential.
+  set G : M × ℝ → ℝ := fun z ↦ deriv (fun u ↦ F (z.1, u)) z.2
+  have hFs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) ∞ fun z : ℝ × M ↦ F (z.2, z.1) :=
+    hF.comp (contMDiff_snd.prodMk contMDiff_fst)
+  have hG : ContMDiff (I.prod 𝓘(ℝ, ℝ)) 𝓘(ℝ, ℝ) ∞ G := fun z ↦
+    ((hFs (z.2, z.1)).deriv_uncurry (f := fun u y ↦ F (y, u)) (n := ∞) (by simp)).comp z
+      (contMDiffAt_snd.prodMk contMDiffAt_fst)
+  let Gm : C^∞⟮I.prod 𝓘(ℝ, ℝ), M × ℝ; 𝓘(ℝ, ℝ), ℝ⟯ := ⟨G, hG⟩
+  let Gs (s : ℝ) : C^∞⟮I, M; 𝓘(ℝ, ℝ), ℝ⟯ :=
+    ⟨fun y ↦ G (y, s), hG.comp (contMDiff_id.prodMk contMDiff_const)⟩
+  refine ⟨(mextDerivₗ (I.prod 𝓘(ℝ, ℝ)) 0 (SmoothForm.ofFunction Gm)).val,
+    fun s ↦ ⟨mextDerivₗ I 0 (SmoothForm.ofFunction (Gs s)),
+      by rw [exactForms_succ]; exact LinearMap.mem_range_self _ _⟩,
+    (mextDerivₗ (I.prod 𝓘(ℝ, ℝ)) 0 (SmoothForm.ofFunction Gm)).isSmoothForm,
+    fun s x v ↦ ?_, fun s x v ↦ ?_⟩
+  · -- The slices of `dG` are the differentials of the slices of `G`.
+    refine (mextDerivₗ_zero_apply _ x v).trans
+      (Eq.trans ?_ (mextDerivₗ_zero_apply _ (x, s) (v, (0 : ℝ))).symm)
+    rw [SmoothForm.ofFunction_apply_zero, SmoothForm.ofFunction_apply_zero,
+      ContMDiffMap.coeFn_mk, ContMDiffMap.coeFn_mk]
+    exact (((hG (x, s)).mdifferentiableAt (by simp)).mvfderiv_prod_eq_apply_of_snd_eq_zero
+      (v := ((v, (0 : ℝ)) : E × ℝ)) rfl).symm
+  · -- The differentials of the slices of `G` are the parameter derivatives of those of `F`.
+    refine (mextDerivₗ_zero_apply _ x v).trans ?_
+    rw [SmoothForm.ofFunction_apply_zero, ContMDiffMap.coeFn_mk]
+    exact Manifold.mvfderiv_deriv_apply_of_mvfderiv_eq (F := fun u y ↦ F (y, u))
+      ((hFs (s, x)).of_le (by simp)) (.of_forall fun u ↦ hdF u x v)
 
 end TauCeti

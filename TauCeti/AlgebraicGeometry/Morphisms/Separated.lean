@@ -37,9 +37,11 @@ in particular a scheme proper over a separated base, such as a field, is a separ
 Likewise the canonical map `X ×_S Y ⟶ X ×_T Y` over a separated `S ⟶ T` is a closed immersion, so
 `X ×_S Y` is a closed subscheme of `X × Y` (through `AlgebraicGeometry.pullbackToProd`) when `S` is
 a separated scheme.
-A section of a separated morphism is a closed immersion, so a section with dense range is
-surjective. Likewise two morphisms that agree after a separated morphism have a closed subscheme
-of their source as equalizer. Separatedness descends along universally closed surjections: if
+Every section of a morphism is an immersion, and a section of a separated morphism is a closed
+immersion, so a section with dense range is
+surjective; if the source of the morphism is reduced, such a section is even its inverse.
+Likewise two morphisms that agree after a separated morphism have a closed subscheme of their
+source as equalizer. Separatedness descends along universally closed surjections: if
 `f ≫ g` is separated and `f` is universally closed and surjective, then `g` is separated, as the
 diagonal of `g` then has closed range.
 
@@ -70,6 +72,8 @@ pointwise with members of a finite group on a dense set of rational points.
   after a separated morphism is a closed subscheme.
 * `AlgebraicGeometry.surjective_of_isDominant_of_comp_eq_id`: a section of a separated morphism
   with dense range is surjective.
+* `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id`: a separated morphism with reduced source
+  and a section with dense range is an isomorphism.
 * `AlgebraicGeometry.IsSeparated.of_comp_surjective`: separatedness descends along universally
   closed surjections; the instance of `MorphismProperty.HasOfPrecompProperty` records this.
 * `AlgebraicGeometry.isAffineHom_hasOfPostcompProperty`: since affine morphisms are separated,
@@ -96,6 +100,9 @@ pointwise with members of a finite group on a dense set of rational points.
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/General/Geometry/PointsOfProperSchemes.lean`
   (`New.Variety.exists_ideal_le_ker_iff_points_eq`).
+* `AlgebraicGeometry.isIso_of_isDominant_of_comp_eq_id` adapts
+  `QPainleve/AlgebraicGeometry/Morphisms/Separated.lean` of
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
 public section
@@ -206,6 +213,12 @@ theorem Scheme.Opens.isClosedImmersion_pullbackLift_inf {X Y S : Scheme.{u}} (V 
   have := IsImmersion.of_comp graph (pullback.snd f (W.ι ≫ g))
   exact IsClosedImmersion.of_isPreimmersion graph graph.isClosedMap.isClosed_range
 
+/-- A section of any morphism is an immersion. -/
+theorem Scheme.Hom.isImmersion_of_comp_eq_id (s : S ⟶ X) {f : X ⟶ S} (hs : s ≫ f = 𝟙 S) :
+    IsImmersion s :=
+  have : IsImmersion (s ≫ f) := hs ▸ inferInstance
+  .of_comp s f
+
 /-- A section of a separated morphism is a closed immersion. -/
 theorem Scheme.Hom.isClosedImmersion_of_comp_eq_id (s : S ⟶ X) {f : X ⟶ S} [IsSeparated f]
     (hs : s ≫ f = 𝟙 S) : IsClosedImmersion s :=
@@ -227,6 +240,12 @@ theorem surjective_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r
     [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : Surjective s := by
   have := s.isClosedImmersion_of_comp_eq_id hsr
   exact surjective_of_isDominant_of_isClosed_range s s.isClosedEmbedding.isClosed_range
+
+/-- A separated morphism `r` with reduced source and a section `s` with dense range is an
+isomorphism with inverse `s`. -/
+theorem isIso_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r : Y ⟶ X}
+    [IsReduced Y] [IsSeparated r] [IsDominant s] (hsr : s ≫ r = 𝟙 X) : IsIso r :=
+  ⟨s, ext_of_isDominant_of_isSeparated r (by simp [hsr]) s (by simp [reassoc_of% hsr]), hsr⟩
 
 /-- If `f ≫ g` and `g` are affine, then so is `f`, because affine morphisms are separated. -/
 instance isAffineHom_hasOfPostcompProperty :

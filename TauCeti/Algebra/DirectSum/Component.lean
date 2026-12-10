@@ -77,6 +77,15 @@ theorem homogeneousProj_apply_of_mem_ne {i η : ι} {a : M} (ha : a ∈ ℳ i) (
     homogeneousProj ℳ η a = 0 := by
   rw [homogeneousProj_apply, decompose_apply_of_mem_ne ℳ ha h]
 
+/-- On a homogeneous input of degree `i`, `homogeneousProj ℳ η` is the identity if `i = η` and zero
+otherwise. -/
+theorem coe_homogeneousProj_apply_of_mem {i η : ι} {a : M} (ha : a ∈ ℳ i) :
+    (homogeneousProj ℳ η a : M) = if i = η then a else 0 := by
+  split_ifs with h
+  · subst h
+    rw [homogeneousProj_apply_of_mem ℳ ha]
+  · rw [homogeneousProj_apply_of_mem_ne ℳ ha h, Submodule.coe_zero]
+
 /-- `homogeneousProj` is a left inverse to the submodule inclusion `(ℳ η).subtype`. -/
 @[simp]
 theorem homogeneousProj_comp_subtype (η : ι) :
@@ -111,6 +120,22 @@ theorem homogeneousComponent_apply_of_mem_ne {i η : ι} {a : M} (ha : a ∈ ℳ
     (h : i ≠ η) :
     homogeneousComponent ℳ η a = 0 := by
   rw [homogeneousComponent_apply, DirectSum.decompose_of_mem_ne ℳ ha h]
+
+/-- The degree-`η` component of a sum of homogeneous submodules belongs to any submodule
+containing the summands of degree `η`. -/
+theorem homogeneousComponent_mem_of_mem_iSup {κ : Sort*} (d : κ → ι)
+    {S : κ → Submodule R M} (hS : ∀ k, S k ≤ ℳ (d k)) {η : ι} {T : Submodule R M}
+    (hT : ∀ k, d k = η → S k ≤ T) {x : M} (hx : x ∈ ⨆ k, S k) :
+    homogeneousComponent ℳ η x ∈ T := by
+  have hle : (⨆ k, S k) ≤ T.comap (homogeneousComponent ℳ η) := by
+    refine iSup_le fun k y hy => ?_
+    rw [Submodule.mem_comap]
+    by_cases hk : d k = η
+    · rw [homogeneousComponent_apply_of_mem ℳ (hk ▸ hS k hy)]
+      exact hT k hk hy
+    · rw [homogeneousComponent_apply_of_mem_ne ℳ (hS k hy) hk]
+      exact T.zero_mem
+  exact hle hx
 
 /-- Piece selection is a projection: selecting the same piece twice has no
 further effect. -/

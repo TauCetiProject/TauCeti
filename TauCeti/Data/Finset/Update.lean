@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Finset.Piecewise
 public import Mathlib.Data.Finset.Update
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Set.Finite.Range
@@ -26,7 +27,8 @@ interval (`Function.updateFinset_mem_Icc`). Hence, over a finite codomain, the f
 with a given one off a finite set `s` form a finite set, the range of the updates
 (`Finset.finite_setOf_forall_notMem_eq`), which only depends on the given function off `s`
 (`Finset.setOf_forall_notMem_eq_congr`), and sums over this set are sums over the values placed
-in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`).
+in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`). Updating `s.piecewise f g` at an index
+outside `s` by its own value changes nothing (`Finset.update_piecewise_self_of_notMem`).
 -/
 
 public section
@@ -94,6 +96,13 @@ theorem setOf_forall_notMem_eq_congr {s : Finset ι} {ω η : ι → α} (h : �
     {x : ι → α | ∀ i ∉ s, x i = ω i} = {x | ∀ i ∉ s, x i = η i} := by
   ext x
   exact forall₂_congr fun i hi ↦ by rw [h i hi]
+
+/-- Updating `s.piecewise f g` at an index `i ∉ s` by its own value `g i` changes nothing. -/
+@[simp]
+theorem update_piecewise_self_of_notMem {π : ι → Sort*} [DecidableEq ι] (s : Finset ι)
+    [∀ j, Decidable (j ∈ s)] (f g : ∀ j, π j) {i : ι} (hi : i ∉ s) :
+    Function.update (s.piecewise f g) i (g i) = s.piecewise f g := by
+  rw [s.update_piecewise_of_notMem f g hi, Function.update_eq_self]
 
 variable [Finite α]
 

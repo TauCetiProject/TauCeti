@@ -12,8 +12,6 @@ public import TauCeti.Algebra.Lie.Prod
 public import TauCeti.Algebra.Lie.Solvable.Basic
 import TauCeti.LinearAlgebra.RootSystem.BaseChange.CorootSpan
 import TauCeti.LinearAlgebra.RootSystem.IntegralValues
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
-import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
@@ -30,9 +28,10 @@ No splitting of the integral cocharacter lattice is required.
 * J. E. Humphreys, *Introduction to Lie Algebras and Representation Theory*, §§8 and 25.
 * J. C. Jantzen, *Representations of Algebraic Groups*, Part II, Chapter 1.
 
-The scalar-extension coordinates and the generator calculation of the derived ideal follow
-`Matrix.FullShellLieAlgebra.baseChangeEquiv` and the proofs in
-`TauCeti.Algebra.Lie.NormTwoShell.FullCartan.Derived`.
+The scalar-extension coordinates `RootPairing.ChevalleyLieAlgebra.baseChangeEquiv` are the
+generic full-Cartan coordinates `TauCeti.FullCartan.baseChangeEquiv`, shared with
+`Matrix.FullShellLieAlgebra.baseChangeEquiv`. The generator calculation of the derived ideal
+follows the proofs in `TauCeti.Algebra.Lie.NormTwoShell.FullCartan.Derived`.
 -/
 
 public section
@@ -51,46 +50,33 @@ section Coordinates
 
 variable (A : Type*) [Ring A]
 
-open Classical in
-/-- Coordinates of the scalar extension, with the full toral module as first factor. -/
-def baseChangeEquiv : A ⊗[ℤ] ChevalleyLieAlgebra c ≃ₗ[A]
-    (A ⊗[ℤ] Y) × (ι →₀ A) :=
-  LinearEquiv.baseChange ℤ A _ _ (equivProd c) ≪≫ₗ
-    TensorProduct.prodRight ℤ A A Y (ι →₀ ℤ) ≪≫ₗ
-    (LinearEquiv.refl A _).prodCongr (TensorProduct.finsuppScalarRight ℤ A A ι)
+/-- Coordinates of the scalar extension, with the full toral module as first factor: the generic
+full-Cartan coordinates `TauCeti.FullCartan.baseChangeEquiv` of `equivProd c`, from whose lemmas
+the coordinate lemmas below are specialized. -/
+def baseChangeEquiv : A ⊗[ℤ] ChevalleyLieAlgebra c ≃ₗ[A] (A ⊗[ℤ] Y) × (ι →₀ A) :=
+  TauCeti.FullCartan.baseChangeEquiv (equivProd c) A
 
 @[simp] theorem baseChangeEquiv_tmul_fst (a : A) (x : ChevalleyLieAlgebra c) :
-    (baseChangeEquiv c A (a ⊗ₜ[ℤ] x)).1 = a ⊗ₜ[ℤ] (equivProd c x).1 := by
-  simp [baseChangeEquiv]
+    (baseChangeEquiv c A (a ⊗ₜ[ℤ] x)).1 = a ⊗ₜ[ℤ] (equivProd c x).1 :=
+  TauCeti.FullCartan.baseChangeEquiv_tmul_fst _ A a x
 
 @[simp] theorem baseChangeEquiv_tmul_snd_apply (a : A) (x : ChevalleyLieAlgebra c) (i : ι) :
-    (baseChangeEquiv c A (a ⊗ₜ[ℤ] x)).2 i = (equivProd c x).2 i • a := by
-  simp [baseChangeEquiv]
+    (baseChangeEquiv c A (a ⊗ₜ[ℤ] x)).2 i = (equivProd c x).2 i • a :=
+  TauCeti.FullCartan.baseChangeEquiv_tmul_snd_apply _ A a x i
 
 @[simp] theorem baseChangeEquiv_cartan (y : A ⊗[ℤ] Y) :
-    baseChangeEquiv c A ((cartan c).baseChange A y) = (y, 0) := by
-  induction y using TensorProduct.inductionOn with
-  | tmul a y => apply Prod.ext <;> simp [Finsupp.ext_iff]
-  | add y z hy hz => simp [hy, hz]
+    baseChangeEquiv c A ((cartan c).baseChange A y) = (y, 0) :=
+  TauCeti.FullCartan.baseChangeEquiv_baseChange_of_apply_eq _ A (equivProd_cartan c) y
 
 @[simp] theorem baseChangeEquiv_tmul_root (a : A) (i : ι) :
-    baseChangeEquiv c A (a ⊗ₜ[ℤ] root c i) = (0, Finsupp.single i a) := by
-  classical
-  apply Prod.ext
-  · simp
-  · ext j; by_cases h : i = j <;> simp [h]
+    baseChangeEquiv c A (a ⊗ₜ[ℤ] root c i) = (0, Finsupp.single i a) :=
+  TauCeti.FullCartan.baseChangeEquiv_tmul_of_apply_eq _ A (equivProd_root c i) a
 
 /-- Reconstruct an element from its toral coordinate and its root coefficients. -/
 theorem baseChangeEquiv_symm_apply (y : A ⊗[ℤ] Y) (f : ι →₀ A) :
     (baseChangeEquiv c A).symm (y, f) =
-      (cartan c).baseChange A y + f.sum (fun i a ↦ a ⊗ₜ[ℤ] root c i) := by
-  apply (baseChangeEquiv c A).injective
-  simp only [LinearEquiv.apply_symm_apply, map_add, baseChangeEquiv_cartan, map_finsuppSum,
-    baseChangeEquiv_tmul_root]
-  apply Prod.ext
-  · simp [Finsupp.sum, Prod.fst_sum]
-  · simpa only [Finsupp.sum, Prod.snd_add, Prod.snd_sum, Prod.snd_zero, zero_add] using
-      (Finsupp.sum_single f).symm
+      (cartan c).baseChange A y + f.sum (fun i a ↦ a ⊗ₜ[ℤ] root c i) :=
+  TauCeti.FullCartan.baseChangeEquiv_symm_apply _ A (equivProd_cartan c) (equivProd_root c) y f
 
 end Coordinates
 

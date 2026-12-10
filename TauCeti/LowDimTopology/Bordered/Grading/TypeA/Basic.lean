@@ -395,21 +395,10 @@ private theorem sum_ite_mem_boxGradedPart {M' : Type*} [AddCommGroup M'] [Module
     {u : BalancedProduct G S T} {φ : X → M} (hφ : φ ∈ boxGradedPart Mg gr u) (z : X) :
     (∑ x : Fin (n + 1) → X, if x (Fin.last n) = z then
         Φ (fun i ↦ F i (x i.castSucc) (x i.succ)) (φ (x 0)) else 0) ∈
-      ⨆ s : {s : S // BalancedProduct.mk G s (gr z) = k • u}, Mg' s := by
-  rw [mem_boxGradedPart_iff] at hφ
-  refine Submodule.sum_mem _ fun x _ ↦ ?_
-  split_ifs with hz
-  swap
-  · exact zero_mem _
-  refine Submodule.iSup_induction _
-    (motive := fun m ↦ Φ (fun i ↦ F i (x i.castSucc) (x i.succ)) m ∈ _) (hφ (x 0)) ?_
-    (by rw [map_zero]; exact zero_mem _) fun m m' hm hm' ↦ by rw [map_add]; exact add_mem hm hm'
-  rintro ⟨s, hs⟩ m hm
-  -- The entries along the path are sums of homogeneous elements; by multilinearity it suffices to
-  -- treat homogeneous entries.
-  refine ((LinearMap.applyₗ m).compMultilinearMap Φ).map_mem_of_mem_homogeneousMatrices hF x
-    fun g a hg ha ↦ Submodule.mem_iSup_of_mem ⟨_, ?_⟩ (hΦ g a s m ha hm)
-  rw [← hz, BalancedProduct.mk_inv_prod_ofFn_pow_mul_inv_smul l k g (fun j ↦ gr (x j)) hg, hs]
+      ⨆ s : {s : S // BalancedProduct.mk G s (gr z) = k • u}, Mg' s :=
+  sum_ite_mem_iSup_of_homogeneousMatrices hΦ hF (fun g x s hg hs ↦ by
+    rw [BalancedProduct.mk_inv_prod_ofFn_pow_mul_inv_smul l k g (fun j ↦ gr (x j)) hg, hs])
+    (by rwa [boxGradedPartAlong_mk]) z
 
 /-- **The operations of the matrix module along homogeneous matrices.** Let `M` be a graded `A∞`
 module with differentials of central degree `l`, and let `F₁, …, Fₙ` be matrices homogeneous of

@@ -19,10 +19,10 @@ shrink, and this file builds it.
 Nothing here converges anything: the sequence exists in any topological additive group, with no
 completeness and no first countability. Summing it — which is what finally removes the closure
 from `f '' U` — is a separate step, and the two hypotheses enter there separately:
-completeness sums the resulting null sequence, while countable generation of `𝓝 0` is what
-produces the sequence of subgroups to sum along. `TauCeti.mem_image_of_mem_closure_image` takes
-that sequence as an explicit `HasAntitoneBasis` hypothesis rather than synthesising it, so it
-assumes completeness but no first-countability instance.
+completeness gives a limit of the Cauchy sequence of partial sums, and countable generation of
+`𝓝 0` supplies the antitone basis of zero-neighbourhoods.
+`TauCeti.mem_image_of_mem_closure_image_of_add_subset` takes the basis explicitly, together with
+the containment `V (n + 1) + V (n + 1) ⊆ V n`.
 
 ## Main results
 

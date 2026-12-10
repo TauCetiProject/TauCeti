@@ -64,7 +64,9 @@ against exactly this metric.
 * `TauCeti.AlmostComplexStructure.symplecticForm`: the symplectic form `ω(v, w) = ⟪J v, w⟫` of an
   orthogonal almost complex structure `J` on a real inner product space, compatible with `J`
   (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`) with the inner product as its
-  metric (`TauCeti.AlmostComplexStructure.symplecticForm_associatedBilinForm_apply`).
+  metric (`TauCeti.AlmostComplexStructure.symplecticForm_associatedBilinForm_apply`). An
+  operator within `1 / 2` of `J` is tamed by it with constant `1 / 2`
+  (`TauCeti.AlmostComplexStructure.half_mul_norm_sq_le_symplecticForm_apply`).
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Section 2.1: a compatible pair `(ω, J)` determines a metric `g(v, w) = ω(v, J w)`.
@@ -396,6 +398,27 @@ theorem symplecticForm_compatible {J : AlmostComplexStructure V}
   · simp only [symplecticForm_apply, hJ]
   · rw [symplecticForm_apply, hJ]
     exact real_inner_self_pos.2 hv
+
+/-- **Operators near an orthogonal complex structure are tamed.** An operator `T` within `1 / 2`
+of an orthogonal complex structure `J` is tamed with constant `1 / 2` by the symplectic form
+`⟪J ·, ·⟫`, since `⟪J v, T v⟫ = ‖v‖² + ⟪J v, (T - J) v⟫`. -/
+theorem half_mul_norm_sq_le_symplecticForm_apply {J : AlmostComplexStructure V}
+    (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) {T T₀ : V →L[ℝ] V} (hT₀ : ∀ v, T₀ v = J v)
+    (hT : ‖T - T₀‖ ≤ 1 / 2) (v : V) :
+    1 / 2 * ‖v‖ ^ 2 ≤ J.symplecticForm hJ v (T v) := by
+  have hJv : ‖J v‖ = ‖v‖ := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+      ← real_inner_self_eq_norm_sq, hJ]
+  have herr : |⟪J v, (T - T₀) v⟫| ≤ ‖v‖ * (1 / 2 * ‖v‖) := by
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [hJv]
+    gcongr
+    exact ((T - T₀).le_opNorm v).trans (mul_le_mul_of_nonneg_right hT (norm_nonneg _))
+  have hsplit : J.symplecticForm hJ v (T v) = ‖v‖ ^ 2 + ⟪J v, (T - T₀) v⟫ := by
+    rw [symplecticForm_apply, sub_apply, hT₀, inner_sub_right, hJ, real_inner_self_eq_norm_sq]
+    ring
+  rw [hsplit]
+  nlinarith [neg_abs_le ⟪J v, (T - T₀) v⟫]
 
 end AlmostComplexStructure
 

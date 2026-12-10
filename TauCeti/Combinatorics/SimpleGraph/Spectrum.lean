@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
-public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.RingTheory.Idempotents
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
+import TauCeti.Analysis.Matrix.Eigenvalues.Idempotents
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Multiplicity
@@ -22,7 +25,7 @@ adjacency matrix `A`, the Laplacian `L` and the signless Laplacian `Q = D + A` w
 in nonincreasing order. The adjacency spectrum `adjSpectrum` is the multiset of the adjacency
 eigenvalues; the Laplacian and signless Laplacian spectra `lapSpectrum` and `signlessLapSpectrum`,
 defined in `TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues` and
-`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless`, are likewise the multisets of their
+`TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic`, are likewise the multisets of their
 eigenvalues (`SimpleGraph.lapSpectrum_eq_map_lapEigenvalues`,
 `SimpleGraph.signlessLapSpectrum_eq_map_signlessLapEigenvalues`).
 
@@ -33,6 +36,12 @@ multiset of the integer characteristic polynomial mapped to `ℝ`. The multiplic
 adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. For a `k`-regular graph,
 `L = k I - A` reverses the order of the eigenvalues and `Q = k I + A` keeps it:
 `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
+
+If `A = ∑ i, θ i • E i` over `ℝ` or `ℂ` for a complete orthogonal family of idempotent matrices
+`E` and reals `θ i`, the adjacency spectrum is `∑ i, replicate (rank (E i)) (θ i)`; for distinct
+`θ i` the multiplicity of `θ i` is `rank (E i)`. This turns a spectral decomposition built from
+explicit eigenvectors, possibly complex ones such as the characters of a cyclic group, into the
+adjacency spectrum with multiplicities.
 
 ## Main definitions
 
@@ -48,6 +57,10 @@ adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. For a `k`-
 * `SimpleGraph.IsRegularOfDegree.lapEigenvalues_eq`: for a `k`-regular graph,
   `ν_{i+1} = k - θ_{n-i}` and `q_{i+1} = k + θ_{i+1}`.
 * `SimpleGraph.sum_map_sq_adjSpectrum`: `∑ θᵢ² = 2m`.
+* `SimpleGraph.adjSpectrum_eq_sum_replicate_rank`: if `A = ∑ i, θ i • E i` for complete
+  orthogonal idempotents `E`, the adjacency spectrum is `∑ i, replicate (rank (E i)) (θ i)`.
+* `SimpleGraph.count_adjSpectrum_eq_rank`: for distinct `θ i`, the multiplicity of `θ i` is
+  `rank (E i)`.
 * `SimpleGraph.largestEigenvalue_eq_of_adjSpectrum_eq`: `θ₁` is determined by the adjacency
   spectrum.
 * `SimpleGraph.Iso.adjSpectrum_eq`: isomorphic graphs have the same adjacency spectrum.
@@ -56,6 +69,8 @@ adjacency spectrum is the dimension of the eigenspace of `A` at `θ`. For a `k`-
 
 * A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer Universitext (2012), §1.3,
   p. 4, and §1.3.1, p. 4.
+* N. Biggs, *Algebraic Graph Theory*, 2nd ed., Cambridge University Press (1993), Additional
+  result 2j, p. 13.
 
 The definitions and proofs are adapted from `ASGT/GraphSpectra/Basic.lean` and
 `ASGT/GraphSpectra/SpectralTheory.lean` of the project `lean-ASGT`
@@ -166,6 +181,38 @@ theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ 
     θ ≤ G.largestEigenvalue := by
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
   exact G.adjEigenvalues_le_largestEigenvalue i
+
+/-! ### Spectra from idempotent decompositions -/
+
+section Idempotents
+
+variable {G} {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {E : ι → Matrix V V 𝕜} {θ : ι → ℝ}
+
+/-- **The adjacency spectrum of an idempotent decomposition.** If the adjacency matrix over `𝕜`
+is `∑ i, θ i • E i` for a complete orthogonal family of idempotent matrices `E` and reals `θ i`,
+the adjacency spectrum is `∑ i, replicate (rank (E i)) (θ i)`. -/
+theorem adjSpectrum_eq_sum_replicate_rank (hE : CompleteOrthogonalIdempotents E)
+    (hA : G.adjMatrix 𝕜 = ∑ i, (θ i : 𝕜) • E i) :
+    G.adjSpectrum = ∑ i, Multiset.replicate (E i).rank (θ i) := by
+  have hmap := G.adjMatrix_map (algebraMap ℝ 𝕜)
+  have hS : ((G.adjMatrix ℝ).map (algebraMap ℝ 𝕜)).IsHermitian :=
+    hmap ▸ G.isHermitian_adjMatrix 𝕜
+  rw [← (G.isHermitian_adjMatrix 𝕜).map_eigenvalues₀_eq_sum_replicate_rank hE hA,
+    IsHermitian.eigenvalues₀_congr hmap.symm _ hS,
+    (G.isHermitian_adjMatrix ℝ).eigenvalues₀_map_algebraMap hS, adjSpectrum_def,
+    adjEigenvalues_def]
+
+/-- If the adjacency matrix over `𝕜` is `∑ i, θ i • E i` for a complete orthogonal family of
+idempotent matrices `E` and distinct reals `θ i`, the multiplicity of `θ i` in the adjacency
+spectrum is `rank (E i)`. -/
+theorem count_adjSpectrum_eq_rank (hE : CompleteOrthogonalIdempotents E)
+    (hA : G.adjMatrix 𝕜 = ∑ i, (θ i : 𝕜) • E i) (hθ : Function.Injective θ) (i : ι) :
+    G.adjSpectrum.count (θ i) = (E i).rank := by
+  classical
+  rw [adjSpectrum_eq_sum_replicate_rank hE hA, Multiset.count_sum']
+  simp [Multiset.count_replicate, hθ.eq_iff]
+
+end Idempotents
 
 /-! ### Two graphs with the same spectrum -/
 

@@ -16,6 +16,7 @@ import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent
 import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
+import TauCeti.Geometry.Manifold.Instances.PUnit
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
@@ -69,6 +70,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
   `isSmoothEmbedding_coe_levelSubMulAction`, `range_mfderiv_coe_levelSubMulAction`: the regular
   level `μ⁻¹(c)`, as a `G_c`-space, is an embedded submanifold with tangent spaces `ker dμ`.
 * `contMDiff_levelSubMulActionSubtype`: its `G_c`-equivariant inclusion into `M` is smooth.
+* `isSubmersion_levelSubMulAction_punit`: the map from the regular level to the point is a
+  submersion.
 * `orbitRelQuotientChartedSpace`, `isManifold_orbitRelQuotient`,
   `isSubmersion_quotientMk_levelSubMulAction`: the reduced space `μ⁻¹(c) / G_c` is a smooth
   manifold and the orbit projection is a submersion.
@@ -105,6 +108,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 public section
 
 noncomputable section
+
+universe u
 
 open Module
 open scoped Manifold ContDiff Topology
@@ -221,6 +226,17 @@ theorem range_mfderiv_coe_levelSubMulAction (z : h.levelSubMulAction c) :
   rw [← h.coe_comp_levelSubMulActionDiffeomorph hreg hn,
     ((h.levelSubMulActionDiffeomorph hreg hn).isLocalDiffeomorph _).range_mfderiv_comp (by simp)]
   exact h.toIsMomentMap.range_mfderiv_coe_level hreg hn _
+
+/-- **The map from a regular level to the point is a submersion**, for the atlas
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.levelSubMulActionChartedSpace`. When the level is a
+single orbit, this map presents the reduced space as a point. -/
+theorem isSubmersion_levelSubMulAction_punit :
+    letI := h.levelSubMulActionChartedSpace c hreg hn
+    Manifold.IsSubmersion 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, PUnit.{u + 1}) ∞
+      fun _ : h.levelSubMulAction c ↦ PUnit.unit :=
+  letI := h.levelSubMulActionChartedSpace c hreg hn
+  haveI := h.isManifold_levelSubMulAction hreg hn
+  Manifold.isSubmersion_punit _
 
 end Level
 
@@ -671,8 +687,9 @@ theorem mpullback_mpullback_eq_of_eventually_smul_eq
         (SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M) hemb.contMDiff σ).val := by
     rw [← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k),
       h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG k]
-  have hβ := RoughForm.mpullback_eq_of_eventually_smul_eq (I := 𝓘(ℝ, F)) hinv
-    (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d) hγ hs₁
+  have hβ := RoughForm.mpullback_eq_of_eventually_smul_eq (I := 𝓘(ℝ, F))
+    (congrFun (hinv (γ v₁)) (s₁ v₁))
+    (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d _) hγ hs₁
     (f₂ := s₂ ∘ φ) hrel
   rw [SmoothForm.coe_mpullback] at hβ
   -- Both sides are these pullbacks, by the chain rule through the inclusion `i`; the maps

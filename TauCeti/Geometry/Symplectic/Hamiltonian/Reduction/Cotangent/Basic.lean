@@ -63,6 +63,14 @@ reduction map below.
   parametrizations of pieces of `μ⁻¹(0)`, this says that the restriction of `ω_Q` to the zero level,
   the form that the reduced symplectic form of `μ⁻¹(0) ⧸ G` descends, is the pullback of
   `ω_(Q ⧸ G)` along `Ψ`.
+* **Residual symmetries.** If a group `R` acts on `B` and `ρ (g • q) = φ g • ρ q` for a
+  homomorphism `φ : G →* R`, for instance the projection to `G ⧸ N` when `ρ` is the orbit
+  projection of a normal subgroup `N`, the reduction map intertwines the cotangent-lifted actions,
+  `Ψ (g • z) = φ g • Ψ z` on horizontal covectors
+  (`TauCeti.CotangentBundle.reductionMap_smul_of_apply_smul`), and it intertwines the cotangent
+  moment maps: `μ_R (Ψ z) ∘ dφ = μ_G z`
+  (`TauCeti.CotangentBundle.momentMap_reductionMap_comp_groupLieAlgebraMap`). These are the
+  residual data of cotangent reduction in stages.
 
 For the orbit projection of a free proper action, all these hypotheses hold
 (`ProperSMul.reductionMap_eq_reductionMap_iff_quotientMk`,
@@ -419,6 +427,74 @@ theorem reductionMap_eq_reductionMap_iff
   exact eq_of_cotangentRel_of_proj_eq h₁ h₂ ((proj_smul g z).trans hg)
 
 end MomentMap
+
+/-! ### Residual symmetries -/
+
+section Residual
+
+variable {R : Type*} [Group R] [MulAction R B]
+
+/-- **The reduction map is equivariant.** Let `R` act on `B`, and let `ρ (g • q) = r • ρ q` for
+every `q`. If `ρ` is differentiable at `q` and `dρ_q` has a continuous right inverse, then for a
+covector `p` at `q` vanishing on `ker dρ_q` the reduced covector of `g • (q, p)` is `r` applied to
+the reduced covector of `(q, p)`. -/
+theorem reductionMap_smul_of_apply_smul {G : Type*} [Group G] [MulAction G Q]
+    [ContMDiffConstSMul I ∞ G Q] [IsManifold I 2 Q] [ContMDiffConstSMul IB ∞ R B]
+    [IsManifold IB 2 B] (g : G) (r : R) (hρg : ∀ q, ρ (g • q) = r • ρ q)
+    {z : CotangentBundle I Q} (hρd : MDifferentiableAt I IB ρ z.proj)
+    (hρ : (mfderiv I IB ρ z.proj).HasRightInverse)
+    (hz : ∀ v, mfderiv I IB ρ z.proj v = 0 → z.snd v = 0) :
+    reductionMap I IB ρ (g • z) = r • reductionMap I IB ρ z := by
+  have hgd : MDifferentiableAt I I (fun x : Q ↦ g • x) z.proj :=
+    (contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt (by simp)
+  have hrd : MDifferentiableAt IB IB (fun y : B ↦ r • y) (ρ z.proj) :=
+    (contMDiff_const_smul (I := IB) (n := ∞) r).mdifferentiableAt (by simp)
+  have hρgd : MDifferentiableAt I IB ρ (g • z.proj) :=
+    hρd.smul_point_of_apply_smul (n := ∞) (by simp) hρg
+  -- The chain rule for `ρ ∘ (g • ·) = (r • ·) ∘ ρ`, with `d(r • ·)` invertible, gives a right
+  -- inverse of `dρ` at `g • q`.
+  have hchain : (mfderiv I IB ρ (g • z.proj)).comp (mfderiv I I (fun x : Q ↦ g • x) z.proj) =
+      (mfderiv IB IB (fun y : B ↦ r • y) (ρ z.proj)).comp (mfderiv I IB ρ z.proj) := by
+    rw [← mfderiv_comp z.proj hρgd hgd, ← mfderiv_comp z.proj hrd hρd,
+      show ρ ∘ (fun x : Q ↦ g • x) = (fun y : B ↦ r • y) ∘ ρ from funext hρg]
+  have hr : (mfderiv IB IB (fun y : B ↦ r • y) (ρ z.proj)).IsInvertible := by
+    have h := (Diffeomorph.constSmul IB ∞ r).isLocalDiffeomorph (ρ z.proj)
+    rw [Diffeomorph.coe_constSmul] at h
+    exact h.isInvertible_mfderiv (by simp)
+  have hρgz : (mfderiv I IB ρ (g • z).proj).HasRightInverse := by
+    rw [proj_smul]
+    exact (hchain ▸ (ContinuousLinearMap.HasRightInverse.of_isInvertible hr).comp hρ).of_comp
+  -- `g • z` is the pullback of `r` applied to the reduced covector of `z`.
+  exact (eq_reductionMap_of_cotangentRel hρgz
+    ((cotangentRel_smul_smul_iff g r hρg z hρd _).2 (cotangentRel_reductionMap hρ hz))).symm
+
+/-- **The reduction map intertwines the cotangent moment maps.** Let a group `R` act smoothly on
+`B`, let `φ : G →* R` be a homomorphism differentiable at the identity, and let
+`ρ (g • q) = φ g • ρ q` for every `g` and `q`. For a covector `p` at `q` vanishing on `ker dρ_q`,
+where `ρ` is differentiable with a continuous right inverse of its differential, the cotangent
+moment map of `R` at the reduced covector, composed with `dφ : 𝔤 → 𝔯`, is the cotangent moment
+map of `G` at `p`: `μ_R (Ψ (q, p)) ∘ dφ = μ_G (q, p)`. -/
+theorem momentMap_reductionMap_comp_groupLieAlgebraMap {EG HG : Type*} [NormedAddCommGroup EG]
+    [NormedSpace ℝ EG] [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} {G : Type*}
+    [TopologicalSpace G] [ChartedSpace HG G] [Group G] [MulAction G Q] [ContMDiffSMul IG I 1 G Q]
+    {ER HR : Type*} [NormedAddCommGroup ER] [NormedSpace ℝ ER] [TopologicalSpace HR]
+    {IR : ModelWithCorners ℝ ER HR} [TopologicalSpace R] [ChartedSpace HR R]
+    [ContMDiffSMul IR IB 1 R B] (φ : G →* R) (hφ : MDifferentiableAt IG IR φ 1)
+    (hρφ : ∀ (g : G) q, ρ (g • q) = φ g • ρ q) {z : CotangentBundle I Q}
+    (hρd : MDifferentiableAt I IB ρ z.proj) (hρ : (mfderiv I IB ρ z.proj).HasRightInverse)
+    (hz : ∀ v, mfderiv I IB ρ z.proj v = 0 → z.snd v = 0) :
+    (momentMap IR R (reductionMap I IB ρ z)).comp (φ.groupLieAlgebraMap IG IR).toLinearMap =
+      momentMap IG G z := by
+  ext ξ
+  rw [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, momentMap_apply, momentMap_apply,
+    proj_reductionMap, ← mfderiv_fundamentalVectorField_of_map_smul_monoidHom φ hρd
+      ((ContMDiffSMul.contMDiff_smul_const (I := IG) (I' := I) (n := 1) z.proj).mdifferentiableAt
+        one_ne_zero)
+      ((ContMDiffSMul.contMDiff_smul_const (I := IR) (I' := IB) (n := 1)
+        (ρ z.proj)).mdifferentiableAt one_ne_zero) hφ (fun g ↦ hρφ g z.proj) ξ]
+  exact reductionMap_snd_apply_mfderiv hρ hz _
+
+end Residual
 
 end TauCeti.CotangentBundle
 
