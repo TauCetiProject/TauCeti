@@ -75,6 +75,18 @@ namespace OrientedCell
 
 variable {h : TauCeti.Toric.IsIntegralLattice i} {k : ℕ}
 
+/-- The direction of a full-dimensional cell is the whole ambient space. -/
+theorem direction_affineSpan_eq_top (σ : OrientedCell h 0) :
+    (affineSpan ℝ σ.carrier).direction = ⊤ := by
+  have := h.finiteDimensional
+  exact Submodule.eq_top_of_finrank_eq (by simpa using σ.finrank_direction_add)
+
+/-- The support of a full-dimensional cell affinely spans the whole ambient space. -/
+@[simp]
+theorem affineSpan_eq_top (σ : OrientedCell h 0) : affineSpan ℝ σ.carrier = ⊤ :=
+  (AffineSubspace.direction_eq_top_iff_of_nonempty
+    (σ.nonempty.mono (subset_affineSpan ℝ _))).mp σ.direction_affineSpan_eq_top
+
 /-- Containment between cells of the same codimension forces their tangent
 spaces to agree. -/
 theorem direction_eq_of_subset (σ τ : OrientedCell h k) (hστ : σ.carrier ⊆ τ.carrier) :
@@ -99,6 +111,15 @@ theorem finrank_vectorSpan_add (σ : OrientedCell h k) :
     finrank ℝ (vectorSpan ℝ σ.carrier) + k = finrank ℝ V := by
   rw [← direction_affineSpan]
   exact σ.finrank_direction_add
+
+/-- The difference in the affine dimensions of two cells equals the difference in
+their codimensions. -/
+theorem finrank_vectorSpan_add_of_codim_add (σ : OrientedCell h k) {d : ℕ}
+    (τ : OrientedCell h (k + d)) :
+    finrank ℝ (vectorSpan ℝ τ.carrier) + d = finrank ℝ (vectorSpan ℝ σ.carrier) := by
+  have hσ := σ.finrank_vectorSpan_add
+  have hτ := τ.finrank_vectorSpan_add
+  omega
 
 /-- The same polyhedron with the opposite orientation. -/
 def reverse (σ : OrientedCell h k) : OrientedCell h k where
