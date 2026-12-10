@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MonoidAlgebra.MapDomain
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Invariants
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
 public import TauCeti.GroupTheory.FiniteAbelian.CharacterOrthogonality
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
@@ -57,6 +58,10 @@ algebraic closure, only a domain, because the characters here are one-dimensiona
 
 * `TauCeti.single_mul_charIdempotent`, `TauCeti.charIdempotent_mul_single`: a group element `h`
   acts on `e_χ` by the scalar `χ(h)` from either side.
+* `TauCeti.mul_charIdempotent`, `TauCeti.charIdempotent_mul_eq_smul`: every `x` acts on `e_χ`
+  from either side by the scalar `χ(x)`, the value of the algebra homomorphism `O[H] → O`
+  extending `χ`; for `χ = 1` this is the augmentation (`TauCeti.mul_charIdempotent_one`,
+  `TauCeti.charIdempotent_one_mul_eq_smul`).
 * `TauCeti.isIdempotentElem_charIdempotent` and
   `TauCeti.isIdempotentElem_mapDomainAlgHom_charIdempotent`: `e_χ` is idempotent, and so is its
   pushforward into `O[G]` along a subgroup inclusion `H ≤ G`.
@@ -153,6 +158,38 @@ theorem charIdempotent_mul_single (χ : H →* Oˣ) (h : H) :
   rw [charIdempotent, smul_mul_assoc,
     subgroupCharSum_mul_single _ ⊤ ⟨h, Subgroup.mem_top h⟩, smul_comm]
   simp
+
+/-- **Every element acts on a character idempotent by its value under the character**:
+`x e_χ = χ(x) e_χ`, where `χ(x)` is the image of `x` under the algebra homomorphism
+`O[H] → O` extending `χ`. The base-changed analogue for a commutative group is
+`MonoidHom.mul_mapAlgHom_charIdempotent`. -/
+theorem mul_charIdempotent (χ : H →* Oˣ) (x : MonoidAlgebra O H) :
+    x * charIdempotent χ = lift O O H ((Units.coeHom O).comp χ) x • charIdempotent χ := by
+  induction x using MonoidAlgebra.induction_on with
+  | of h => simp [of_apply]
+  | add x y hx hy => rw [add_mul, hx, hy, map_add, add_smul]
+  | smul c x hx => rw [smul_mul_assoc, hx, map_smul, smul_smul, smul_eq_mul]
+
+/-- **Every element acts on the averaging idempotent by its augmentation**:
+`x e_1 = ε(x) e_1`. -/
+theorem mul_charIdempotent_one (x : MonoidAlgebra O H) :
+    x * charIdempotent (1 : H →* Oˣ) = augmentation O H x • charIdempotent 1 := by
+  rw [mul_charIdempotent, MonoidHom.comp_one, lift_one_apply, Algebra.algebraMap_self_apply]
+
+/-- **Every element acts on a character idempotent from the right by its value under the
+character**: `e_χ x = χ(x) e_χ`. -/
+theorem charIdempotent_mul_eq_smul (χ : H →* Oˣ) (x : MonoidAlgebra O H) :
+    charIdempotent χ * x = lift O O H ((Units.coeHom O).comp χ) x • charIdempotent χ := by
+  induction x using MonoidAlgebra.induction_on with
+  | of h => simp [of_apply]
+  | add x y hx hy => rw [mul_add, hx, hy, map_add, add_smul]
+  | smul c x hx => rw [mul_smul_comm, hx, map_smul, smul_smul, smul_eq_mul]
+
+/-- **The averaging idempotent absorbs every element from the right by its augmentation**:
+`e_1 x = ε(x) e_1`. -/
+theorem charIdempotent_one_mul_eq_smul (x : MonoidAlgebra O H) :
+    charIdempotent (1 : H →* Oˣ) * x = augmentation O H x • charIdempotent 1 := by
+  rw [charIdempotent_mul_eq_smul, MonoidHom.comp_one, lift_one_apply, Algebra.algebraMap_self_apply]
 
 /-- **A character idempotent is idempotent.** When the order of the group is not a unit, the
 character idempotent is `0`. -/
