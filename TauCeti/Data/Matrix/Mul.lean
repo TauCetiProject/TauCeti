@@ -96,6 +96,7 @@ symmetric `G` with `K * J = 1` and `G * F = c • 1` has cleared left inverse
   `G` with entries in `R` and `u` over an `R`-algebra, are `∑ q, ∑ p, (F i p * G q j) • u p q`.
 * `Matrix.transpose_map_algebraMap_mul_mul_transpose_map_algebraMap`: the same for the scalar
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
+* `Matrix.map_mul_map_eq_one`: a left inverse stays one after an entrywise ring homomorphism.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
 * `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
@@ -396,6 +397,13 @@ theorem transpose_map_algebraMap_mul_mul_transpose_map_algebraMap {R A l m n o :
   rw [map_algebraMap_mul_mul_map_algebraMap_apply, of_apply, Finset.sum_comm]
   simp only [transpose_apply]
 
+omit [Fintype n] in
+/-- A left inverse `B` of a rectangular matrix stays one after an entrywise ring homomorphism. -/
+theorem map_mul_map_eq_one {R S F m : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [FunLike F R S] [RingHomClass F R S] [Fintype m] (B : Matrix n m R) {A : Matrix m n R}
+    (f : F) (h : B * A = 1) : B.map f * A.map f = 1 := by
+  rw [← Matrix.map_mul, h, Matrix.map_one _ (map_zero f) (map_one f)]
+
 /-- If `U * V = 1` over a commutative semiring, then the entrywise images of the transposes
 multiply to the identity in the reverse order: `Vᵀ.map f * Uᵀ.map f = 1`. -/
 theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [CommSemiring R]
@@ -504,5 +512,12 @@ theorem mul_transpose_mul_mul_eq_smul_one [DecidableEq m] [DecidableEq n]
     Matrix.mul_smul, hKJ]
 
 end CommSemiring
+
+/-- Scalar multiplication and subtraction commute with multiplying on the left by `X` and
+on the right by `V`. -/
+theorem smul_sub_mul_mul {R n k p r : Type*} [CommRing R] [Fintype n] [Fintype k]
+    (X : Matrix p n R) (V : Matrix k r R) (E A : Matrix n k R) (s : R) :
+    s • (X * E * V) - X * A * V = X * (s • E - A) * V := by
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul]
 
 end Matrix

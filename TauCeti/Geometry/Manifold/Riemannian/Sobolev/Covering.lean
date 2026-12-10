@@ -53,7 +53,8 @@ Laplacian between the quotients of one manifold by almost-conjugate subgroups.
 * `TauCeti.Manifold.SobolevH1.normalizedPullback`: the normalized pullback `H¹(N) →ₗᵢ H¹(M)`,
   with `TauCeti.Manifold.SobolevH1.normalizedPullback_ofSmooth` on smooth functions.
 * `TauCeti.Manifold.SobolevH1.toLp_normalizedPullback`: compatibility with the normalized pullback
-  on `L²`.
+  on `L²`, and `TauCeti.Manifold.SobolevH1.toLp_normalizedPullback_ae_eq`: its value is almost
+  everywhere `|G| ^ (-1/2) • w ∘ q`.
 * `TauCeti.Manifold.SobolevH1.dirichletForm_normalizedPullback`,
   `TauCeti.Manifold.SobolevH1.inner_toLp_normalizedPullback`: the energy-form identity and its
   `L²` counterpart.
@@ -210,6 +211,17 @@ theorem toLp_normalizedPullback (hq : IsQuotientCoveringMap q G)
     with x h₁ h₂ h₃ h₄
   rw [h₁, h₃, Algebra.algebraMap_self_apply, hc, Pi.smul_apply, h₂]
   exact congrArg _ h₄.symm
+
+/-- The value in `L²(M)` of the normalized pullback of `w ∈ H¹(N)` is almost everywhere
+`|G| ^ (-1/2) • w ∘ q`. -/
+theorem toLp_normalizedPullback_ae_eq (hq : IsQuotientCoveringMap q G)
+    (hf : IsLocalRiemannianIsometry I I' q) (w : SobolevH1 I' N) :
+    toLp (normalizedPullback hq hf w) =ᵐ[riemannianVolume I M]
+      fun x ↦ (Nat.card G : ℝ) ^ (-(1 / 2 : ℝ)) * toLp w (q x) := by
+  rw [toLp_normalizedPullback]
+  filter_upwards [hq.coeFn_normalizedPullbackLp (𝕜 := ℝ) hf.inner_mfderiv (toLp w)] with x hx
+  rw [hx, Algebra.algebraMap_self_apply, smul_eq_mul]
+  norm_num
 
 /-- **The energy-form identity.** The normalized pullback preserves the Dirichlet form, the
 extension of `∫ ⟪∇u, ∇v⟫ dV` to `H¹`: `q_M(J w, J v) = q_N(w, v)`. -/

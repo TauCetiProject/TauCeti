@@ -48,6 +48,8 @@ computed by exchanging the derivatives in `z` and in `ν` of the jointly analyti
 
 * `Complex.besselY_eq_div_sin`, `Complex.besselY_intCast`: the values 10.2.3 off the integers and
   10.2.4 at the integers.
+* `Complex.besselY_add_one_eq_div_sin`: 10.2.3 at the order `ν + 1`, in terms of `sin νπ` and
+  `cos νπ`.
 * `Complex.besselY_zero_left`: `Y_0(z) = (2/π) ∂_ν J_ν(z)|_{ν=0}` (DLMF 10.15.5).
 * `Complex.differentiable_besselY_left`: for `z ≠ 0`, `ν ↦ Y_ν(z)` is entire.
 * `Complex.tendsto_besselY_intCast`: for `z ≠ 0`, the quotient 10.2.3 tends to `Y_n(z)` as
@@ -102,6 +104,15 @@ theorem besselY_eq_div_sin {ν : ℂ} (hν : ν ∈ integerComplement) (z : ℂ)
     besselY ν z = (besselJ ν z * cos (ν * π) - besselJ (-ν) z) / sin (ν * π) := by
   rw [besselY, ite_eq_right]
   exact mem_integerComplement_iff.mp hν
+
+/-- Off the integers, DLMF 10.2.3 at the order `ν + 1`, written with `sin νπ` and `cos νπ`:
+`Y_{ν+1}(z) = (J_{−ν−1}(z) + J_{ν+1}(z) cos νπ) / sin νπ`. -/
+theorem besselY_add_one_eq_div_sin {ν : ℂ} (hν : ν ∈ integerComplement) (z : ℂ) :
+    besselY (ν + 1) z = (besselJ (-ν - 1) z + besselJ (ν + 1) z * cos (ν * π)) / sin (ν * π) := by
+  have hν₁ : ν + 1 ∈ integerComplement := by
+    simpa only [Int.cast_one] using (add_intCast_mem_integerComplement 1).mpr hν
+  rw [besselY_eq_div_sin hν₁, add_mul, one_mul, sin_add_pi, cos_add_pi, neg_add']
+  ring
 
 /-- At an integer order, `Y_n(z) = π⁻¹ (∂_ν J_ν(z)|_{ν=n} + (−1)ⁿ ∂_ν J_ν(z)|_{ν=−n})`
 (DLMF 10.2.4). -/

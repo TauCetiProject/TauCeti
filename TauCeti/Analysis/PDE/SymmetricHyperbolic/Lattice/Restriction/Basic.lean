@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Norm
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Tactic.Linarith
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Grid points and restriction of functions to the lattice
