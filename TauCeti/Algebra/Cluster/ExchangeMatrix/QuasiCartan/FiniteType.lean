@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Orientation
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Symmetrizer
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
@@ -20,7 +21,7 @@ import Mathlib.Tactic.Ring
 This file applies the mutation invariance of positive definite quasi-Cartan companions and
 chordless-cycle orientation from `TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Orientation`
 to deduce that every finite-rank skew-symmetrizable integer matrix whose mutation class contains a
-finite-type Cartan companion is 2-finite.
+matrix with a finite-type Cartan companion is 2-finite.
 
 ## Main results
 
@@ -28,8 +29,8 @@ finite-type Cartan companion is 2-finite.
   Cartan companion `B.cartanCompanion` has positive definite symmetrization under any positive
   skew-symmetrizer `s` of `B`.
 * `Matrix.IsSkewSymmetrizer.exists_posDef_isQuasiCartanCompanion_matrixMutationWord`: every matrix
-  in the mutation class of a finite-type Cartan companion admits a positive definite quasi-Cartan
-  companion and has all chordless cycles coherently oriented.
+  in the mutation class of `B` admits a positive definite quasi-Cartan companion and has all
+  chordless cycles coherently oriented when `B.cartanCompanion` is of finite type.
 * `Matrix.IsSkewSymmetrizer.isTwoFinite_diagram_of_isFiniteType`: if `B.cartanCompanion` is of
   finite type, then `h.diagram` is 2-finite.
 * `Matrix.IsSkewSymmetrizer.forall_abs_matrixMutationWord_mul_le_three_of_exists_isFiniteType` and
@@ -134,14 +135,16 @@ private theorem symmetrization_cartanCompanion_posDef_of_exists [Finite K] [Deci
   let _ := Fintype.ofFinite K
   let G := SimpleGraph.fromRel (fun i j : K ↦ B i j ≠ 0)
   have hd_skew := skew_of_cartanCompanion_posDef h hpd
-  let c : G.ConnectedComponent → ℚ := SimpleGraph.ConnectedComponent.lift
-    (fun i ↦ (s i : ℚ) / d i) (fun i j p _ ↦ (div_eq_div_iff (hd i).ne' (hd j).ne').mpr
-      (by rw [mul_comm (s i : ℚ), mul_comm (s j : ℚ)]
-          exact (h.mul_eq_mul_of_reachable hd_skew p.reachable).symm))
+  have hd_inv (i j : K) : (B i j : ℚ) * (d j)⁻¹ = -((B j i : ℚ) * (d i)⁻¹) := by
+    field_simp [(hd i).ne', (hd j).ne']
+    linear_combination hd_skew i j
+  obtain ⟨c, hc⟩ := h.exists_forall_connectedComponentMk_eq_intCast_mul hd_inv
   have hc_pos : ∀ C : G.ConnectedComponent, 0 < c C :=
-    SimpleGraph.ConnectedComponent.forall.mpr fun i ↦ div_pos (Int.cast_pos.mpr (h.pos i)) (hd i)
-  have hs_eq (i : K) : (s i : ℚ) = c (G.connectedComponentMk i) * d i :=
-    (div_mul_cancel₀ _ (hd i).ne').symm
+    SimpleGraph.ConnectedComponent.forall.mpr fun i ↦ by
+      rw [hc]
+      exact mul_pos (Int.cast_pos.mpr (h.pos i)) (inv_pos.mpr (hd i))
+  have hs_eq (i : K) : (s i : ℚ) = c (G.connectedComponentMk i) * d i := by
+    rw [hc, mul_assoc, inv_mul_cancel₀ (hd i).ne', mul_one]
   refine Matrix.PosDef.of_dotProduct_mulVec_pos
     (isHermitian_iff_isSymm.mpr h.isQuasiCartanCompanion_cartanCompanion.isSymm_symmetrization)
     fun x hx ↦ ?_
@@ -150,9 +153,7 @@ private theorem symmetrization_cartanCompanion_posDef_of_exists [Finite K] [Deci
   refine Finset.sum_pos' (fun C _ ↦ mul_nonneg (hc_pos C).le
     (hpd.posSemidef.dotProduct_mulVec_nonneg _))
     ⟨G.connectedComponentMk i₀, Finset.mem_univ _, mul_pos (hc_pos _) (hpd.dotProduct_mulVec_pos
-      (Function.ne_iff.mpr ⟨i₀, by
-        change (if G.connectedComponentMk i₀ = G.connectedComponentMk i₀ then x i₀ else 0) ≠ 0
-        simpa using hi₀⟩))⟩
+      (Function.ne_iff.mpr ⟨i₀, by simpa [G] using hi₀⟩))⟩
 
 /-- If `B.cartanCompanion` is of finite type, then the symmetrization of `B.cartanCompanion` by
 any positive skew-symmetrizer `s` of `B` is positive definite. -/
@@ -193,8 +194,8 @@ private theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord_aux [Fin
       ← h.diagram_matrixMutation k, ← (h.matrixMutation k).diagram_matrixMutationWord w]
     exact hori''
 
-/-- Every matrix in the mutation class of a finite-type Cartan companion admits a positive definite
-quasi-Cartan companion and has all chordless cycles coherently oriented. -/
+/-- If `B.cartanCompanion` is of finite type, every matrix in the mutation class of `B` admits a
+positive definite quasi-Cartan companion and has all chordless cycles coherently oriented. -/
 theorem exists_posDef_isQuasiCartanCompanion_matrixMutationWord [DecidableEq K]
     (h : B.IsSkewSymmetrizer s) (hft : TauCeti.IsFiniteType B.cartanCompanion) (w : List K) :
     ∃ A, (matrixMutationWord (Function.Embedding.refl K) B w).IsQuasiCartanCompanion s A ∧
@@ -317,7 +318,7 @@ example : checkFourCycle.IsQuasiCartanCompanion ![1, 1, 1, 1] checkFourCycleQuas
   refine ⟨⟨by decide, by decide, by decide⟩, fun hori ↦ ?_⟩
   have hv : checkFourCycle_skew.diagram.IsChordlessCycle id := by
     refine ⟨by norm_num, Function.injective_id, fun a b ↦ ?_⟩
-    rw [checkFourCycle_skew.diagram_graph, TauCeti.diagramGraph_adj]
+    rw [checkFourCycle_skew.diagram_graph_adj_iff]
     fin_cases a <;> fin_cases b <;> simp [checkFourCycle]
   rw [TauCeti.ExchangeDiagram.allChordlessCyclesOriented_def] at hori
   rcases hori hv with hfwd | hbwd

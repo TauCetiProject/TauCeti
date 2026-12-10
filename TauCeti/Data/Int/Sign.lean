@@ -45,6 +45,15 @@ theorem sign_sub_mul_add_sign {a M : ℤ} (h : |a| < M) (m : ℤ) :
   · rw [Int.sign_eq_neg_one_of_neg (by nlinarith), Int.sign_eq_one_of_pos hm]
     simp [hm.ne']
 
+/-- Integers with the same sign have the same absolute difference as their magnitudes. -/
+theorem abs_sub_eq_abs_abs_sub_abs_of_sign_eq {x y : ℤ} (h : x.sign = y.sign) :
+    |x - y| = |(|x| - |y|)| := by
+  rcases le_total 0 x with hx | hx
+  · have hy : 0 ≤ y := Int.sign_nonneg_iff.mp (h ▸ Int.sign_nonneg_iff.mpr hx)
+    rw [abs_of_nonneg hx, abs_of_nonneg hy]
+  · have hy : y ≤ 0 := Int.sign_nonpos_iff.mp (h ▸ Int.sign_nonpos_iff.mpr hx)
+    rw [abs_of_nonpos hx, abs_of_nonpos hy, neg_sub_neg, abs_sub_comm]
+
 end Int
 
 end

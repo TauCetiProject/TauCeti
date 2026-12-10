@@ -741,6 +741,23 @@ theorem diagram_matrixMutation [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : 
   rw [← hsqrt]
   ring
 
+/-- Negating the exchange matrix reverses all edges in its mutated diagram. -/
+theorem diagram_neg_matrixMutation [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : K) :
+    (h.neg.matrixMutation k).diagram = -(h.matrixMutation k).diagram := by
+  rw [h.neg.diagram_matrixMutation, h.diagram_matrixMutation, h.diagram_neg,
+    ExchangeDiagram.mutation_neg]
+
+/-- The original diagram is recovered by mutating the diagram of the mutated matrix again. -/
+theorem diagram_eq_mutation_matrixMutation [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : K) :
+    h.diagram = (h.matrixMutation k).diagram.mutation k := by
+  rw [h.diagram_matrixMutation, ExchangeDiagram.mutation_mutation]
+
+/-- In a mutated diagram, negating the original exchange matrix reverses each edge. -/
+theorem edge_diagram_neg_matrixMutation_iff [DecidableEq K] (h : B.IsSkewSymmetrizer s)
+    (k i j : K) :
+    (h.neg.matrixMutation k).diagram.edge i j ↔ (h.matrixMutation k).diagram.edge j i := by
+  rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]
+
 /-- Iterating matrix mutations along a word commutes with passing to the exchange diagram. -/
 @[simp]
 theorem diagram_matrixMutationWord [DecidableEq K] (h : B.IsSkewSymmetrizer s) (w : List K) :

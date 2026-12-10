@@ -440,6 +440,20 @@ theorem sum_sum_ite_apply_last_eq_apply_zero {X N : Type*} [Fintype X] [Decidabl
       · simp only [show ¬ (i + t ≤ i) by omega, dite_false]
         exact congrArg p.2 (Fin.ext (by simp))
 
+/-- If the total product is `1`, the partial products satisfy the same successor
+recurrence when the index wraps back to zero. -/
+theorem partialProd_castSucc_add_one_eq_mul_of_prod_eq_one {M : Type*} [CommMonoid M] {n : ℕ}
+    [NeZero n] (f : Fin n → M) (h : ∏ i, f i = 1) (i : Fin n) :
+    partialProd f (i + 1).castSucc = partialProd f i.castSucc * f i := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    by_cases hi : i = last n
+    · subst i
+      rw [last_add_one, castSucc_zero, partialProd_zero, ← h, ← partialProd_last,
+        ← succ_last, partialProd_succ]
+    · rw [castSucc_add_one_of_ne_last hi, coeSucc_eq_succ, partialProd_succ]
+
 /-- Deleting the entry at position `p` does not change the partial products up to `p`. -/
 @[to_additive /-- Deleting the entry at position `p` does not change the partial sums up to
 `p`. -/]

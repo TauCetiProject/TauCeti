@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Basic
 
+import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Int.Sign
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -17,27 +19,24 @@ import Mathlib.Tactic.Ring
 # Mutation of quasi-Cartan companions and cycles through the mutated vertex
 
 This module defines the Barot–Geiss–Zelevinsky mutation `Matrix.quasiCartanMutation` of a
-quasi-Cartan companion, proves that it is realized on symmetrizations by an involutive congruence
-(preserving positive definiteness and, when chordless 3-cycles are oriented, the quasi-Cartan
-companion property), and proves that chordless cycles through the mutated vertex remain coherently
-oriented.
+quasi-Cartan companion and proves that an involutive congruence realizes it on symmetrizations.
+If the symmetrization is positive definite and all original chordless cycles are coherently
+oriented, chordless cycles through the mutated vertex remain coherently oriented.
 
 ## Main definitions
 
 * `Matrix.quasiCartanMutation`: the Barot–Geiss–Zelevinsky mutation of a quasi-Cartan companion.
-* `TauCeti.ExchangeDiagram.AllChordlessCyclesOriented`: every chordless cycle of an exchange
-  diagram is coherently oriented.
 
 ## Main results
 
 * `Matrix.IsQuasiCartanCompanion.posDef_quasiCartanMutation`: mutation preserves positive
   definiteness of the symmetrization.
 * `Matrix.IsQuasiCartanCompanion.matrixMutation`: mutation produces a quasi-Cartan companion of
-  the mutated exchange matrix when chordless 3-cycles are oriented.
-* `TauCeti.ExchangeDiagram.AllChordlessCyclesOriented.of_isAcyclic`: every acyclic diagram has all
-  chordless cycles oriented.
-* `Matrix.IsSkewSymmetrizer.isChordlessCycle_oriented_matrixMutation_of_mem_range`: any chordless
-  cycle in the mutated diagram passing through the mutated vertex `k` is coherently oriented.
+  the mutated exchange matrix when the symmetrization is positive definite and the original
+  chordless 3-cycles are coherently oriented.
+* `Matrix.IsSkewSymmetrizer.oriented_of_isChordlessCycle_matrixMutation_of_mem_range`:
+  with a positive definite quasi-Cartan companion and coherent orientation of the original
+  chordless cycles, every chordless cycle through `k` in the mutated diagram is coherently oriented.
 
 ## References
 
@@ -244,26 +243,6 @@ theorem IsQuasiCartanCompanion.posDef_quasiCartanMutation [Finite K] {B : Matrix
     simpa only [Matrix.mulVec_mulVec, hRq_mul, Matrix.one_mulVec] using h1
   exact hpd.conjTranspose_mul_mul_same hRq_inj
 
-private theorem abs_sub_of_same_sign {x y : ℤ} (hsign : Int.sign x = Int.sign y) :
-    |x - y| = |(|x| - |y|)| := by
-  rcases lt_trichotomy x 0 with hx | rfl | hx <;> rcases lt_trichotomy y 0 with hy | rfl | hy
-  · rw [abs_of_neg hx, abs_of_neg hy, show -x - -y = -(x - y) by ring, abs_neg]
-  · simp [Int.sign_eq_neg_one_of_neg hx] at hsign
-  · simp [Int.sign_eq_neg_one_of_neg hx, Int.sign_eq_one_of_pos hy] at hsign
-  · simp [Int.sign_eq_neg_one_of_neg hy] at hsign
-  · simp
-  · simp [Int.sign_eq_one_of_pos hy] at hsign
-  · simp [Int.sign_eq_one_of_pos hx, Int.sign_eq_neg_one_of_neg hy] at hsign
-  · simp [Int.sign_eq_one_of_pos hx] at hsign
-  · rw [abs_of_pos hx, abs_of_pos hy]
-
-private theorem abs_add_of_opposite_sign {x y : ℤ}
-    (hx : x < 0 ∧ 0 < y ∨ 0 < x ∧ y < 0) :
-    |x + y| = |(|x| - |y|)| := by
-  rcases hx with ⟨hx, hy⟩ | ⟨hx, hy⟩
-  · rw [abs_of_neg hx, abs_of_pos hy, show -x - y = -(x + y) by ring, abs_neg]
-  · rw [abs_of_pos hx, abs_of_neg hy, sub_neg_eq_add]
-
 private theorem opposite_sign_of_oriented_triangle {K' : Type*} {B : Matrix K' K' ℤ}
     {s : K' → ℤ} (h : B.IsSkewSymmetrizer s)
     (htri : ∀ {v : Fin 3 → K'}, h.diagram.IsChordlessCycle v →
@@ -272,33 +251,15 @@ private theorem opposite_sign_of_oriented_triangle {K' : Type*} {B : Matrix K' K
     {i j k : K'} (hij : i ≠ j) (hi : i ≠ k) (hj : j ≠ k) (hBij : B i j ≠ 0)
     (hsign : (0 < B i k ∧ 0 < B k j) ∨ (B i k < 0 ∧ B k j < 0)) :
     (0 < B i k ∧ 0 < B k j ∧ B i j < 0) ∨ (B i k < 0 ∧ B k j < 0 ∧ 0 < B i j) := by
-  classical
   have hBjk : B j k ≠ 0 := by
     rcases hsign with ⟨_, h2⟩ | ⟨_, h2⟩ <;>
       exact (h.apply_eq_zero_iff (i := k) (j := j)).not.mp (by omega)
   have hBki : B k i ≠ 0 := by
     rcases hsign with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
       exact (h.apply_eq_zero_iff (i := i) (j := k)).not.mp (by omega)
-  have hadj_of (x y : K') (hxy : x ≠ y) (hBxy : B x y ≠ 0) : h.diagram.graph.Adj x y := by
-    rw [h.diagram_graph, diagramGraph_adj]
-    exact ⟨hxy, by simpa [hxy] using hBxy,
-      by simpa [hxy.symm] using (h.apply_eq_zero_iff (i := x) (j := y)).not.mp hBxy⟩
   let v : Fin 3 → K' := ![i, j, k]
-  have hv : h.diagram.IsChordlessCycle v := by
-    refine ⟨le_rfl, fun a b hab ↦ ?_, fun a b ↦ ?_⟩
-    · fin_cases a <;> fin_cases b <;> simp_all [v]
-    · constructor
-      · intro ha; have hab : a ≠ b := fun he ↦ h.diagram.graph.ne_of_adj ha (congrArg v he)
-        fin_cases a <;> fin_cases b <;> simp_all
-      · rintro (rfl | rfl)
-        · fin_cases a
-          · exact hadj_of i j hij hBij
-          · exact hadj_of j k hj hBjk
-          · exact hadj_of k i hi.symm hBki
-        · fin_cases b
-          · exact hadj_of j i hij.symm ((h.apply_eq_zero_iff (i := i) (j := j)).not.mp hBij)
-          · exact hadj_of k j hj.symm ((h.apply_eq_zero_iff (i := j) (j := k)).not.mp hBjk)
-          · exact hadj_of i k hi ((h.apply_eq_zero_iff (i := k) (j := i)).not.mp hBki)
+  have hv : h.diagram.IsChordlessCycle v :=
+    h.isChordlessCycle_three_of_ne_zero hij hi hj hBij hBjk hBki
   rcases htri hv with hfwd | hbwd
   · have h20 : h.diagram.edge k i := by simpa [v] using hfwd 2
     have h01 : h.diagram.edge i j := by simpa [v] using hfwd 0
@@ -327,12 +288,15 @@ private theorem matrixMutation_abs_of_oriented_triangle {B : Matrix K K ℤ} {s 
     ⟨h1, h2, hBij_neg⟩ | ⟨h1, h2, hBij_pos⟩
   · rw [posPart_eq_self.mpr h1.le, posPart_eq_self.mpr h2.le,
       negPart_eq_zero.mpr h1.le, zero_mul, sub_zero]
-    exact abs_add_of_opposite_sign (Or.inl ⟨hBij_neg, mul_pos h1 h2⟩)
+    exact abs_add_eq_abs_abs_sub_abs_of_mul_nonpos
+      (mul_nonpos_of_nonpos_of_nonneg hBij_neg.le (mul_pos h1 h2).le)
   · rw [posPart_eq_zero.mpr h1.le, zero_mul, add_zero,
       negPart_eq_neg.mpr h1.le, negPart_eq_neg.mpr h2.le]
     have heq : B i j - -B i k * -B k j = B i j + -(B i k * B k j) := by ring
     rw [heq,
-      abs_add_of_opposite_sign (Or.inr ⟨hBij_pos, neg_lt_zero.mpr (mul_pos_of_neg_of_neg h1 h2)⟩),
+      abs_add_eq_abs_abs_sub_abs_of_mul_nonpos
+        (mul_nonpos_of_nonneg_of_nonpos hBij_pos.le
+          (neg_nonpos.mpr (mul_pos_of_neg_of_neg h1 h2).le)),
       abs_neg]
 
 private theorem quasiCartanMutation_abs_offDiag_of_ne {B : Matrix K K ℤ} {s : K → ℤ}
@@ -364,8 +328,8 @@ private theorem quasiCartanMutation_abs_offDiag_of_ne {B : Matrix K K ℤ} {s : 
       have hBjk : B j k ≠ 0 := by rcases hsign with ⟨_, h2⟩ | ⟨_, h2⟩ <;>
         exact (h.apply_eq_zero_iff (i := k) (j := j)).not.mp (by omega)
       have hsignA : Int.sign (A i j) = Int.sign (A i k * A k j) := by
-        rw [hA.sign_triangle_of_posDef h hpd hij hi hj hBij hBjk hBki, Int.sign_mul]
-      rw [abs_sub_of_same_sign hsignA, abs_mul, hA.abs_offDiag i j hij,
+        rw [hA.sign_eq_sign_mul_sign_of_posDef h hpd hij hi hj hBij hBjk hBki, Int.sign_mul]
+      rw [Int.abs_sub_eq_abs_abs_sub_abs_of_sign_eq hsignA, abs_mul, hA.abs_offDiag i j hij,
         hA.abs_offDiag i k hi, hA.abs_offDiag k j hj.symm,
         matrixMutation_abs_of_oriented_triangle h htri hij hi hj hBij hsign, abs_mul]
   · simp only [hsign, ite_false]
@@ -445,55 +409,11 @@ end Matrix
 
 /-! ### Coherent orientation of chordless cycles and cycles through the mutated vertex -/
 
-namespace TauCeti.ExchangeDiagram
-
-/-- Every chordless cycle of `Γ` is coherently oriented. -/
-def AllChordlessCyclesOriented {K : Type*} (Γ : ExchangeDiagram K) : Prop :=
-  ∀ {m : ℕ} [NeZero m] {v : Fin m → K}, Γ.IsChordlessCycle v →
-    (∀ a : Fin m, Γ.edge (v a) (v (a + 1))) ∨ (∀ a : Fin m, Γ.edge (v (a + 1)) (v a))
-
-theorem allChordlessCyclesOriented_def {K : Type*} (Γ : ExchangeDiagram K) :
-    Γ.AllChordlessCyclesOriented ↔
-      ∀ {m : ℕ} [NeZero m] {v : Fin m → K}, Γ.IsChordlessCycle v →
-        (∀ a : Fin m, Γ.edge (v a) (v (a + 1))) ∨ (∀ a : Fin m, Γ.edge (v (a + 1)) (v a)) :=
-  Iff.rfl
-
-@[simp]
-theorem allChordlessCyclesOriented_neg_iff {K : Type*} (Γ : ExchangeDiagram K) :
-    (-Γ).AllChordlessCyclesOriented ↔ Γ.AllChordlessCyclesOriented := by
-  constructor
-  · intro h m _ v hv
-    simpa [or_comm] using h ((isChordlessCycle_neg_iff Γ v).mpr hv)
-  · intro h m _ v hv
-    simpa [or_comm] using h ((isChordlessCycle_neg_iff Γ v).mp hv)
-
-/-- An acyclic exchange diagram vacuously has all chordless cycles oriented. -/
-theorem AllChordlessCyclesOriented.of_isAcyclic {K : Type*} {Γ : ExchangeDiagram K}
-    (hacyc : Γ.graph.IsAcyclic) : Γ.AllChordlessCyclesOriented := by
-  intro m _ v hv
-  obtain ⟨hm, e, -⟩ := (isChordlessCycle_iff_exists_embedding_cycleGraph).mp hv
-  exact False.elim
-    ((SimpleGraph.isAcyclic_iff_free_cycleGraph.mp hacyc) m hm ⟨⟨e.toHom, e.injective⟩⟩)
-
-end TauCeti.ExchangeDiagram
-
 namespace Matrix.IsSkewSymmetrizer
 
 section CyclesThroughVertex
 
 variable {K : Type*} [DecidableEq K] {B : Matrix K K ℤ} {s : K → ℤ} {A : Matrix K K ℤ}
-
-/-- Negating the exchange matrix reverses all edges in its mutated diagram. -/
-theorem diagram_neg_matrixMutation (h : B.IsSkewSymmetrizer s) (k : K) :
-    (h.neg.matrixMutation k).diagram = -(h.matrixMutation k).diagram := by
-  rw [h.neg.diagram_matrixMutation, h.diagram_matrixMutation, h.diagram_neg,
-    ExchangeDiagram.mutation_neg]
-
-private theorem diagram_eq_mutation_matrixMutation (h : B.IsSkewSymmetrizer s) (k : K) :
-    h.diagram = (h.matrixMutation k).diagram.mutation k := by
-  rw [← (h.matrixMutation k).diagram_matrixMutation k]
-  congr 1; ext i j
-  exact congrFun (congrFun (matrixMutation_matrixMutation (Function.Embedding.refl K) B k).symm i) j
 
 private theorem oriented_of_k_zero_three_fwd (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A)
@@ -550,7 +470,7 @@ private theorem oriented_of_k_zero_three_source (h : B.IsSkewSymmetrizer s)
     fin_cases a <;> fin_cases b <;>
       simp [B', hv0, h12_eq, h.apply_eq_zero_iff, h'.apply_eq_zero_iff]
   rw [h'.diagram_edge_iff, hv0] at h01 h02
-  rcases hori hvB with hfwd | hbwd
+  rcases (ExchangeDiagram.allChordlessCyclesOriented_def _).mp hori hvB with hfwd | hbwd
   · have h01' := hfwd 0
     rw [h.diagram_edge_iff] at h01'
     simp only [Fin.reduceAdd, hv0] at h01'
@@ -569,25 +489,24 @@ private theorem oriented_of_k_zero_three (h : B.IsSkewSymmetrizer s)
     {v : Fin 3 → K} (hv0 : v 0 = k) (hv : (h.matrixMutation k).diagram.IsChordlessCycle v) :
     (∀ a : Fin 3, (h.matrixMutation k).diagram.edge (v a) (v (a + 1))) ∨
       (∀ a : Fin 3, (h.matrixMutation k).diagram.edge (v (a + 1)) (v a)) := by
-  have h_neg : (h.neg.matrixMutation k).diagram.IsChordlessCycle v := by
-    rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.isChordlessCycle_neg_iff]; exact hv
+  have h_neg := (h.isChordlessCycle_diagram_neg_matrixMutation_iff k).mpr hv
   have hori_neg : h.neg.diagram.AllChordlessCyclesOriented := by
-    rw [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff]; exact hori
+    simpa only [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff] using hori
   rcases hv.edge_or_edge_succ 0 with h01 | h10 <;> rcases hv.edge_or_edge_succ 2 with h20 | h02
   · exact Or.inl (oriented_of_k_zero_three_fwd h hA hpd k hv0 hv h20 h01)
   · exact False.elim (oriented_of_k_zero_three_source h hori k hv0 hv h01 h02)
   · have h10' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 1) := by
-      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h10
+      simpa only [h.edge_diagram_neg_matrixMutation_iff, zero_add] using h10
     have h20' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 2) := by
-      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h20
+      simpa only [h.edge_diagram_neg_matrixMutation_iff, Fin.reduceAdd] using h20
     exact False.elim (oriented_of_k_zero_three_source h.neg hori_neg k hv0 h_neg h10' h20')
   · have h02' : (h.neg.matrixMutation k).diagram.edge (v 2) (v 0) := by
-      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h02
+      simpa only [h.edge_diagram_neg_matrixMutation_iff, Fin.reduceAdd] using h02
     have h10' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 1) := by
-      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h10
+      simpa only [h.edge_diagram_neg_matrixMutation_iff, zero_add] using h10
     have hres := oriented_of_k_zero_three_fwd h.neg hA.neg hpd k hv0 h_neg h02' h10'
     right; intro a
-    simpa only [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge] using hres a
+    simpa only [h.edge_diagram_neg_matrixMutation_iff] using hres a
 
 private theorem oriented_of_k_zero_ge_four_source_entry (h : B.IsSkewSymmetrizer s) (k : K)
     {n : ℕ} {v : Fin (n + 1) → K} (hv0 : v 0 = k)
@@ -643,7 +562,7 @@ private theorem oriented_of_k_zero_ge_four_source (h : B.IsSkewSymmetrizer s)
     refine ⟨hv.three_le, hv.injective, fun a b ↦ ?_⟩
     rw [← hv.adj_iff a b, ExchangeDiagram.graph_adj, ExchangeDiagram.graph_adj, hentry]
     split_ifs <;> simp
-  rcases hori hvB with hfwd | hbwd
+  rcases (ExchangeDiagram.allChordlessCyclesOriented_def _).mp hori hvB with hfwd | hbwd
   · have h1 := hfwd 0
     rw [ExchangeDiagram.edge_def, hentry, ite_eq_left (Or.inl rfl), neg_pos,
       ← ExchangeDiagram.entry_pos_iff] at h1
@@ -741,7 +660,8 @@ private theorem oriented_of_k_zero_ge_four_fwd (h : B.IsSkewSymmetrizer s)
     exact mul_pos ((h'.diagram.edge_def _ _).mp (hv0 ▸ hl0))
       ((h'.diagram.edge_def _ _).mp (hv0 ▸ h01))
   have hfwd : ∀ a : Fin n, h.diagram.edge (v a.succ) (v (a + 1).succ) := by
-    rcases hori (oriented_of_k_zero_ge_four_subcycle h k hn hv0 hv hlast_one) with h1 | h2
+    rcases (ExchangeDiagram.allChordlessCyclesOriented_def _).mp hori
+      (oriented_of_k_zero_ge_four_subcycle h k hn hv0 hv hlast_one) with h1 | h2
     · exact h1
     · exfalso
       let a0 : Fin n := -1
@@ -771,31 +691,31 @@ private theorem oriented_of_k_zero_ge_four (h : B.IsSkewSymmetrizer s)
     {v : Fin (n + 1) → K} (hv0 : v 0 = k) (hv : (h.matrixMutation k).diagram.IsChordlessCycle v) :
     (∀ a : Fin (n + 1), (h.matrixMutation k).diagram.edge (v a) (v (a + 1))) ∨
       (∀ a : Fin (n + 1), (h.matrixMutation k).diagram.edge (v (a + 1)) (v a)) := by
-  have h_neg : (h.neg.matrixMutation k).diagram.IsChordlessCycle v := by
-    rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.isChordlessCycle_neg_iff]; exact hv
+  have h_neg := (h.isChordlessCycle_diagram_neg_matrixMutation_iff k).mpr hv
   have hori_neg : h.neg.diagram.AllChordlessCyclesOriented := by
-    rw [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff]; exact hori
+    simpa only [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff] using hori
   have hln := hv.edge_or_edge_succ (Fin.last n)
   rw [Fin.last_add_one] at hln
   rcases hv.edge_or_edge_succ 0 with h01 | h10 <;> rcases hln with hl0 | h0l
   · exact Or.inl (oriented_of_k_zero_ge_four_fwd h hori k hn hv0 hv hl0 (by simpa using h01))
   · exact False.elim (oriented_of_k_zero_ge_four_source h hori k hv0 hv (by simpa using h01) h0l)
   · have h10' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 1) := by
-      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; simpa using h10
+      simpa only [h.edge_diagram_neg_matrixMutation_iff, zero_add] using h10
     have hl0' : (h.neg.matrixMutation k).diagram.edge (v 0) (v (Fin.last n)) := by
-      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact hl0
+      simpa only [h.edge_diagram_neg_matrixMutation_iff, zero_add] using hl0
     exact False.elim (oriented_of_k_zero_ge_four_source h.neg hori_neg k hv0 h_neg h10' hl0')
   · have h0l' : (h.neg.matrixMutation k).diagram.edge (v (Fin.last n)) (v 0) := by
-      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h0l
+      simpa only [h.edge_diagram_neg_matrixMutation_iff, zero_add] using h0l
     have h10' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 1) := by
-      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; simpa using h10
+      simpa only [h.edge_diagram_neg_matrixMutation_iff, zero_add] using h10
     have hres := oriented_of_k_zero_ge_four_fwd h.neg hori_neg k hn hv0 h_neg h0l' h10'
     right; intro a
-    simpa only [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge] using hres a
+    simpa only [h.edge_diagram_neg_matrixMutation_iff] using hres a
 
-/-- Any chordless cycle in the mutated diagram that passes through the mutated vertex `k` is
-coherently oriented. -/
-theorem isChordlessCycle_oriented_matrixMutation_of_mem_range (h : B.IsSkewSymmetrizer s)
+/-- If `B` has a positive definite quasi-Cartan companion and every chordless cycle of
+`h.diagram` is coherently oriented, then every chordless cycle through `k` in the mutated
+diagram is coherently oriented. -/
+theorem oriented_of_isChordlessCycle_matrixMutation_of_mem_range (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A)
     (hpd : (Matrix.of fun i j ↦ (s i : ℚ) * (A i j : ℚ)).PosDef)
     (hori : h.diagram.AllChordlessCyclesOriented) (k : K)
@@ -806,22 +726,7 @@ theorem isChordlessCycle_oriented_matrixMutation_of_mem_range (h : B.IsSkewSymme
   obtain ⟨a₀, ha₀⟩ := hk
   have hv0 : (v ∘ Equiv.addLeft a₀) 0 = k := by simpa using ha₀
   have hrot := hv.rotate a₀
-  suffices hres :
-      (∀ a : Fin m, (h.matrixMutation k).diagram.edge ((v ∘ Equiv.addLeft a₀) a)
-        ((v ∘ Equiv.addLeft a₀) (a + 1))) ∨
-      (∀ a : Fin m, (h.matrixMutation k).diagram.edge ((v ∘ Equiv.addLeft a₀) (a + 1))
-        ((v ∘ Equiv.addLeft a₀) a)) by
-    rcases hres with hfwd | hbwd
-    · left; intro a
-      have h1 := hfwd (a - a₀)
-      simp only [Function.comp_apply, Equiv.coe_addLeft] at h1
-      rw [add_sub_cancel, ← add_assoc, add_sub_cancel] at h1
-      exact h1
-    · right; intro a
-      have h1 := hbwd (a - a₀)
-      simp only [Function.comp_apply, Equiv.coe_addLeft] at h1
-      rw [← add_assoc, add_sub_cancel] at h1
-      exact h1
+  apply ((h.matrixMutation k).diagram.oriented_rotate_iff v a₀).mp
   rcases Nat.eq_or_lt_of_le hv.three_le with rfl | hm3
   · exact oriented_of_k_zero_three h hA hpd hori k hv0 hrot
   · obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩

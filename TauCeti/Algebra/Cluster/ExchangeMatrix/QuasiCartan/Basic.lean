@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Fin.Basic
 import Mathlib.Algebra.Order.Star.Rat
@@ -42,10 +43,10 @@ Following Barot, Geiss, and Zelevinsky, a quasi-Cartan companion `A` whose symme
   quasi-Cartan companion.
 * `Matrix.IsQuasiCartanCompanion.abs_mul_le_three_of_posDef`: positive definiteness forces
   `|B i j * B j i| ≤ 3`.
-* `Matrix.IsQuasiCartanCompanion.prod_neg_sign_chordlessCycle_of_posDef`: positive definiteness
-  forces admissibility along every chordless cycle.
-* `Matrix.IsQuasiCartanCompanion.sign_triangle_of_posDef`: positive definiteness forces the sign
-  consistency condition on every chordless 3-cycle.
+* `Matrix.IsQuasiCartanCompanion.prod_neg_sign_eq_neg_one_of_posDef`: positive definiteness
+  forces the sign condition `∏ -sign = -1` along every chordless cycle.
+* `Matrix.IsQuasiCartanCompanion.sign_eq_sign_mul_sign_of_posDef`: positive definiteness
+  forces the sign consistency condition on every chordless 3-cycle.
 
 ## References
 
@@ -197,65 +198,11 @@ private theorem prod_neg_sign_eq_one_or_neg_one (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A) {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : h.diagram.IsChordlessCycle v) (a : Fin m) :
     -Int.sign (A (v a) (v (a + 1))) = 1 ∨ -Int.sign (A (v a) (v (a + 1))) = -1 := by
-  classical
-  have hadj := hv.adj_succ a
-  have hvne : v a ≠ v (a + 1) := hv.injective.ne (fun hEq ↦
-    h.diagram.graph.ne_of_adj hadj (congrArg v hEq))
-  have hBne : B (v a) (v (a + 1)) ≠ 0 := by
-    rw [h.diagram_graph, diagramGraph_adj] at hadj
-    simpa [hvne] using hadj.2.1
+  obtain ⟨hvne, hBne⟩ := h.diagram_graph_adj_iff.mp (hv.adj_succ a)
   have hAne : A (v a) (v (a + 1)) ≠ 0 := ((hA.apply_eq_zero_iff hvne).not).mpr hBne
   rcases lt_or_gt_of_ne hAne with hneg | hpos
   · left; simp [Int.sign_eq_neg_one_of_neg hneg]
   · right; simp [Int.sign_eq_one_of_pos hpos]
-
-private theorem prefixProd_mul_next {m : ℕ} [NeZero m] (g : Fin m → ℤ)
-    (hg : ∀ a, g a = 1 ∨ g a = -1) (hprod : ∏ a : Fin m, g a = 1) (a : Fin m) :
-    let ε : Fin m → ℤ := fun c ↦ ∏ r ∈ Finset.univ.filter (fun r : Fin m ↦ r.val < c.val), g r
-    ε a * ε (a + 1) = g a := by
-  intro ε
-  have hεsq (c : Fin m) : ε c * ε c = 1 := by
-    have hsq : ∀ r ∈ Finset.univ.filter (fun r : Fin m ↦ r.val < c.val), g r * g r = 1 := by
-      intro r _; rcases hg r with hr | hr <;> simp [hr]
-    simpa only [ε, ← Finset.prod_mul_distrib] using Finset.prod_eq_one hsq
-  by_cases ha : a.val + 1 < m
-  · have hfil : Finset.univ.filter (fun r : Fin m ↦ r.val < (a + 1).val) =
-        insert a (Finset.univ.filter (fun r : Fin m ↦ r.val < a.val)) := by
-      ext r
-      have hval : (a + 1).val = a.val + 1 := by
-        rw [Fin.val_add, Fin.val_one', Nat.add_mod_mod, Nat.mod_eq_of_lt ha]
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, hval,
-        Fin.ext_iff]
-      omega
-    have hnot : a ∉ Finset.univ.filter (fun r : Fin m ↦ r.val < a.val) := by simp
-    have hstep : ε (a + 1) = g a * ε a := by
-      dsimp only [ε]
-      rw [hfil, Finset.prod_insert hnot]
-    rw [hstep, mul_left_comm, hεsq a, mul_one]
-  · have ha' : a.val + 1 = m := by have := a.isLt; omega
-    have ha0 : a + 1 = 0 := (Fin.add_one_eq_zero_iff a).mpr ha'
-    have hε0 : ε (a + 1) = 1 := by simp [ε, ha0]
-    have hfil : insert a (Finset.univ.filter (fun r : Fin m ↦ r.val < a.val)) = Finset.univ := by
-      ext r
-      simp only [Finset.mem_insert, Finset.mem_filter, Finset.mem_univ, true_and, iff_true,
-        Fin.ext_iff]
-      have := r.isLt
-      omega
-    have hnot : a ∉ Finset.univ.filter (fun r : Fin m ↦ r.val < a.val) := by simp
-    have hmul : g a * ε a = 1 := by
-      dsimp only [ε]
-      rw [← Finset.prod_insert hnot, hfil, hprod]
-    have hgsq : g a * g a = 1 := by rcases hg a with h1 | h1 <;> simp [h1]
-    rw [hε0, mul_one]
-    calc ε a = (g a * g a) * ε a := by rw [hgsq, one_mul]
-      _ = g a * (g a * ε a) := by ring
-      _ = g a := by rw [hmul, mul_one]
-
-private theorem neg_sign_mul_self_le_neg_one {x : ℤ} (hx : x ≠ 0) :
-    -Int.sign x * x ≤ -1 := by
-  rcases lt_or_gt_of_ne hx with hneg | hpos
-  · simp [Int.sign_eq_neg_one_of_neg hneg]; omega
-  · simp [Int.sign_eq_one_of_pos hpos]; omega
 
 private theorem posDef_signConjugate {m : ℕ} {s : K → ℤ} {A : Matrix K K ℤ}
     {v : Fin m → K} (hv : Function.Injective v)
@@ -287,34 +234,22 @@ private theorem signConjugate_nonpos_offDiag (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A) {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : h.diagram.IsChordlessCycle v) (ε : Fin m → ℤ)
     (hεmul : ∀ a, ε a * ε (a + 1) = -Int.sign (A (v a) (v (a + 1))))
-    (hg : ∀ a, -Int.sign (A (v a) (v (a + 1))) = 1 ∨ -Int.sign (A (v a) (v (a + 1))) = -1)
     {a b : Fin m} (hab : a ≠ b) :
     ε a * ε b * A (v a) (v b) ≤ 0 := by
   classical
   by_cases h1 : b = a + 1
   · subst h1
-    have hAne : A (v a) (v (a + 1)) ≠ 0 := by
-      rcases hg a with h' | h' <;> intro hz <;> simp [hz] at h'
-    rw [hεmul a]
-    exact (neg_sign_mul_self_le_neg_one hAne).trans (by norm_num)
+    rw [hεmul a, neg_mul, Int.sign_mul_self_eq_abs]
+    exact neg_nonpos.mpr (abs_nonneg _)
   · by_cases h2 : a = b + 1
     · subst h2
-      have hAne : A (v (b + 1)) (v b) ≠ 0 := by
-        rw [ne_eq, hA.apply_eq_zero_iff_symm h]
-        rcases hg b with h' | h' <;> intro hz <;> simp [hz] at h'
-      have heq : ε (b + 1) * ε b = -Int.sign (A (v (b + 1)) (v b)) := by
-        rw [mul_comm, hεmul b, hA.sign_symm h]
-      rw [heq]
-      exact (neg_sign_mul_self_le_neg_one hAne).trans (by norm_num)
+      rw [mul_comm (ε (b + 1)) (ε b), hεmul b, hA.sign_symm h, neg_mul, Int.sign_mul_self_eq_abs]
+      exact neg_nonpos.mpr (abs_nonneg _)
     · have hadj : ¬h.diagram.graph.Adj (v a) (v b) := by
         rw [hv.adj_iff]; rintro (h' | h') <;> contradiction
-      rw [h.diagram_graph, diagramGraph_adj] at hadj
       have hB0 : B (v a) (v b) = 0 := by
         by_contra hBne
-        have hcne : B.cartanCompanion (v a) (v b) ≠ 0 := by simpa [hv.injective.ne hab] using hBne
-        exact hadj ⟨hv.injective.ne hab, hcne,
-          (by simpa [hv.injective.ne hab.symm] using (h.apply_eq_zero_iff.not).mp hBne :
-            B.cartanCompanion (v b) (v a) ≠ 0)⟩
+        exact hadj (h.diagram_graph_adj_iff.mpr ⟨hv.injective.ne hab, hBne⟩)
       have hA0 : A (v a) (v b) = 0 := (hA.apply_eq_zero_iff (hv.injective.ne hab)).mpr hB0
       simp [hA0]
 
@@ -325,16 +260,24 @@ private theorem isFiniteType_signConjugate (h : B.IsSkewSymmetrizer s)
     (hprod : ∏ a : Fin m, (-Int.sign (A (v a) (v (a + 1)))) = 1) : False := by
   let g : Fin m → ℤ := fun a ↦ -Int.sign (A (v a) (v (a + 1)))
   have hg : ∀ a, g a = 1 ∨ g a = -1 := prod_neg_sign_eq_one_or_neg_one h hA hv
-  let ε : Fin m → ℤ := fun c ↦ ∏ r ∈ Finset.univ.filter (fun r : Fin m ↦ r.val < c.val), g r
-  have hε : ∀ c, ε c = 1 ∨ ε c = -1 :=
-    fun c ↦ Finset.prod_eq_one_or_neg_one _ (fun a _ ↦ hg a)
-  have hεmul : ∀ a, ε a * ε (a + 1) = g a := prefixProd_mul_next g hg hprod
+  let ε : Fin m → ℤ := fun c ↦ Fin.partialProd g c.castSucc
+  have hg_sq : (powMonoidHom 2 : ℤ →* ℤ) ∘ g = fun _ ↦ 1 := by
+    funext a
+    rcases hg a with ha | ha <;> simp [ha]
+  have hε_sq (c : Fin m) : ε c * ε c = 1 := by
+    rw [← sq]
+    simpa [ε, hg_sq, Fin.partialProd] using
+      Fin.map_partialProd (powMonoidHom 2 : ℤ →* ℤ) g c.castSucc
+  have hε : ∀ c, ε c = 1 ∨ ε c = -1 := fun c ↦ mul_self_eq_one_iff.mp (hε_sq c)
+  have hεmul (a : Fin m) : ε a * ε (a + 1) = g a := by
+    simp only [ε, Fin.partialProd_castSucc_add_one_eq_mul_of_prod_eq_one g hprod, ← mul_assoc,
+      hε_sq a, one_mul]
   let T : Matrix (Fin m) (Fin m) ℤ := Matrix.of fun a b ↦ ε a * ε b * A (v a) (v b)
   have hTdiag : ∀ a, T a a = 2 := fun a ↦ by
     have hsq : ε a * ε a = 1 := by rcases hε a with h1 | h1 <;> simp [h1]
     simp [T, hsq, hA.diag]
   have hTnonpos : ∀ a b : Fin m, a ≠ b → T a b ≤ 0 := fun a b hab ↦
-    signConjugate_nonpos_offDiag h hA hv ε hεmul hg hab
+    signConjugate_nonpos_offDiag h hA hv ε hεmul hab
   have hTft : TauCeti.IsFiniteType T :=
     TauCeti.isFiniteType_of hTdiag hTnonpos (fun a ↦ Int.cast_pos.mpr (h.pos (v a)))
       (posDef_signConjugate hv.injective hpd hε)
@@ -342,14 +285,15 @@ private theorem isFiniteType_signConjugate (h : B.IsSkewSymmetrizer s)
   have hAne : A (v a) (v (a + 1)) ≠ 0 := by
     rcases hg a with h' | h' <;> intro hz <;> simp [g, hz] at h'
   have hle : T a (a + 1) ≤ -1 := by
-    simpa only [T, Matrix.of_apply, hεmul a] using neg_sign_mul_self_le_neg_one hAne
+    simp only [T, Matrix.of_apply, hεmul a, g, neg_mul, Int.sign_mul_self_eq_abs]
+    exact neg_le_neg (Int.one_le_abs hAne)
   dsimp only [T, Matrix.of_apply] at ha hle
   simp only [id_eq] at ha
   linarith
 
-/-- Along every chordless cycle in `h.diagram`, the product of `-Int.sign (A (v a) (v (a + 1)))` is
-`-1`. -/
-theorem IsQuasiCartanCompanion.prod_neg_sign_chordlessCycle_of_posDef (h : B.IsSkewSymmetrizer s)
+/-- If the symmetrization of `A` is positive definite, then along every chordless cycle in
+`h.diagram` the product of `-Int.sign (A (v a) (v (a + 1)))` is `-1`. -/
+theorem IsQuasiCartanCompanion.prod_neg_sign_eq_neg_one_of_posDef (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A)
     (hpd : (Matrix.of fun i j ↦ (s i : ℚ) * (A i j : ℚ)).PosDef)
     {m : ℕ} [NeZero m] {v : Fin m → K} (hv : h.diagram.IsChordlessCycle v) :
@@ -361,13 +305,13 @@ theorem IsQuasiCartanCompanion.prod_neg_sign_chordlessCycle_of_posDef (h : B.IsS
 
 /-- On any chordless 3-cycle `{i, j, k}` of `h.diagram`, a positive definite quasi-Cartan
 companion satisfies `Int.sign (A i j) = Int.sign (A i k) * Int.sign (A k j)`. -/
-theorem IsQuasiCartanCompanion.sign_triangle_of_posDef (h : B.IsSkewSymmetrizer s)
+theorem IsQuasiCartanCompanion.sign_eq_sign_mul_sign_of_posDef (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A)
     (hpd : (Matrix.of fun i j ↦ (s i : ℚ) * (A i j : ℚ)).PosDef)
     {i j k : K} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (hBij : B i j ≠ 0) (hBjk : B j k ≠ 0) (hBki : B k i ≠ 0) :
     Int.sign (A i j) = Int.sign (A i k) * Int.sign (A k j) := by
-  have hprod := hA.prod_neg_sign_chordlessCycle_of_posDef h hpd
+  have hprod := hA.prod_neg_sign_eq_neg_one_of_posDef h hpd
     (h.isChordlessCycle_three_of_ne_zero hij hik hjk hBij hBjk hBki)
   rw [Fin.prod_univ_three] at hprod
   have hprod' : -(Int.sign (A i j)) * -(Int.sign (A j k)) * -(Int.sign (A k i)) = -1 := by
