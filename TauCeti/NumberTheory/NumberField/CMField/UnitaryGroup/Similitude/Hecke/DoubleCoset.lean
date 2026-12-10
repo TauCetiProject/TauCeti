@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.HeckePair
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.TauHecke
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Operations

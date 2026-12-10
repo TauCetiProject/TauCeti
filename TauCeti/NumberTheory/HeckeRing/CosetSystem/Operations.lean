@@ -16,8 +16,8 @@ element of `L` killed by `r`, then `a` carries a coset system of `L₀ x L₀` t
 `L a(x) L`: every `k ∈ L` is `a(r k)` times an element of `L ∩ ker r`, which moves past `a x`, so
 the left cosets of `L` in `L a(x) L` are the images of those of `L₀` in `L₀ x L₀`, and `r` tells
 them apart. Left multiplication by an element `c` commuting with a subgroup `K` carries a coset
-system of `KgL` to one of `K(cg)L`. The coset function `x ↦ #{i : reps i K = x K}` of a finite coset
-system of `HgK`, the image of `∑ᵢ [reps i]` in the functions on `G ⧸ K`, is the indicator of `HgK`.
+system of `KgL` to one of `K(cg)L`. The coset function `x ↦ #{i : reps i L = x L}` of a finite coset
+system of `KgL`, the image of `∑ᵢ [reps i]` in the functions on `G ⧸ L`, is the indicator of `KgL`.
 
 ## Main results
 
@@ -26,7 +26,7 @@ system of `HgK`, the image of `∑ᵢ [reps i]` in the functions on `G ⧸ K`, i
 * `Subgroup.IsCosetSystem.mul_left_of_commute`: left translation of a coset system by an element
   commuting with the left subgroup.
 * `Subgroup.IsCosetSystem.mapDomain_sum_single_apply`: the coset function of a finite coset system
-  of `HgK` is the indicator of `HgK`.
+  of `KgL` is the indicator of `KgL`.
 
 ## Attribution
 
@@ -75,7 +75,7 @@ theorem map_of_retraction {a : H →* G} {r : G →* H} (hr : ∀ h, r (a h) = h
     simpa only [Subgroup.mem_comap, map_mul, map_inv, hr] using hL (QuotientGroup.eq.mp hij)))
 
 /-- **Left translation of a coset system.** If `c` commutes with every element of `K`, then left
-multiplication by `c` carries a coset system of `HgK` to a coset system of `H(cg)K`. -/
+multiplication by `c` carries a coset system of `KgL` to a coset system of `K(cg)L`. -/
 theorem mul_left_of_commute {K L : Subgroup G} {g c : G} (hc : ∀ k ∈ K, Commute c k)
     {reps : ι → G} (h : IsCosetSystem K L g reps) :
     IsCosetSystem K L (c * g) fun i ↦ c * reps i where
@@ -93,8 +93,8 @@ theorem mul_left_of_commute {K L : Subgroup G} {g c : G} (hc : ∀ k ∈ K, Comm
   injective i j hij := h.injective (QuotientGroup.eq.mpr (by
     simpa only [mul_inv_rev, mul_assoc, inv_mul_cancel_left] using QuotientGroup.eq.mp hij))
 
-/-- **The coset function of a coset system.** For a finite coset system `reps` of `HgK`, the image
-of `∑ᵢ [reps i]` under `G → G ⧸ K`, evaluated at the coset of `x`, is `1` for `x ∈ HgK` and `0`
+/-- **The coset function of a coset system.** For a finite coset system `reps` of `KgL`, the image
+of `∑ᵢ [reps i]` under `G → G ⧸ L`, evaluated at the coset of `x`, is `1` for `x ∈ KgL` and `0`
 otherwise. -/
 theorem mapDomain_sum_single_apply {S : Type*} [Semiring S] {K L : Subgroup G} {g : G}
     [Fintype ι] {reps : ι → G} (h : IsCosetSystem K L g reps) (x : G) :
