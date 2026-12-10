@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Transvection.Elementary
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.LinearAlgebra.Dimension.ProperSubspace
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
@@ -32,7 +32,8 @@ Over any commutative ring, let `Q u = 0`, `Q x = Q y`, and let `B u x = B u y` b
 `E_{u,w} x` is `-(B x w + Q w * b)`, and `Q w * b = b⁻¹ * (2 * Q x - B x y) = -B x w`. The same
 transvection fixes every `v` orthogonal to `u` with `B v x = B v y`. In particular, over a
 field, two singular vectors `x` and `y` not orthogonal to `u` satisfy
-`E_{u,w} x = (B u x / B u y) • y` for a suitable `w`.
+`E_{u,w} x = (B u x / B u y) • y` for a suitable `w`
+(`QuadraticMap.exists_transvection_apply_eq_smul_of_polar_ne_zero`).
 
 **Vectors orthogonal to `u`.** Let `x` and `y` be singular, orthogonal to `u`, and outside
 `K ∙ u`. Let `z` be a singular vector orthogonal to `u` and orthogonal to neither `x` nor `y`,
@@ -58,6 +59,8 @@ The declarations are in the namespace `QuadraticMap`.
 
 * `exists_transvection_apply_eq_of_isUnit_polar`: one Eichler transvection `E_{u,w}` joins two
   vectors of equal norm that pair to the same unit with `u`.
+* `exists_transvection_apply_eq_smul_of_polar_ne_zero`: over a field, one Eichler transvection
+  `E_{u,w}` joins, up to a scalar, two singular vectors not orthogonal to `u`.
 * `exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_polar_ne_zero`: the
   stabilizer of `u` joins, up to a scalar, any two singular vectors not orthogonal to `u`.
 * `exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_polar_eq_zero`: in
@@ -92,21 +95,20 @@ theorem exists_transvection_apply_eq_of_isUnit_polar {u x y : M} (hu : Q u = 0)
     ∃ (w : M) (huw : polar Q u w = 0), transvection Q hu huw x = y ∧
       ∀ v, polar Q v u = 0 → polar Q v x = polar Q v y → transvection Q hu huw v = v := by
   obtain ⟨b, hb⟩ := hux
+  have hxu : polar Q x u = b := by rw [polar_comm, hb]
   have huw : polar Q u ((↑b⁻¹ : R) • (y - x)) = 0 := by
-    rw [polar_smul_right, polar_sub_right, ← huxy, sub_self, smul_zero]
+    simp [polar_smul_right, polar_sub_right, huxy]
   refine ⟨_, huw, ?_, fun v hvu hvxy => transvection_apply_of_polar_eq_zero hu huw hvu ?_⟩
-  · have hQw : Q ((↑b⁻¹ : R) • (y - x)) = ↑b⁻¹ * ↑b⁻¹ * (2 * Q x - polar Q x y) := by
-      rw [QuadraticMap.map_smul, Q.map_sub, sub_eq_add_neg, QuadraticMap.map_add (⇑Q),
-        QuadraticMap.map_neg, polar_neg_right, ← hxy, smul_eq_mul]
-      ring
-    -- The coefficient of `u` in `E_{u,w} x` vanishes.
+  · -- The coefficient of `u` in `E_{u,w} x` vanishes.
     have hkey : polar Q x ((↑b⁻¹ : R) • (y - x)) +
         Q ((↑b⁻¹ : R) • (y - x)) * polar Q x u = 0 := by
-      rw [hQw, polar_comm Q x u, ← hb, polar_smul_right, polar_sub_right, polar_self, smul_eq_mul]
+      simp only [QuadraticMap.map_smul, sub_eq_add_neg, QuadraticMap.map_add (⇑Q),
+        QuadraticMap.map_neg, polar_smul_right, polar_add_right, polar_neg_right, polar_self,
+        polar_comm Q y x, ← hxy, hxu, smul_eq_mul]
       linear_combination (↑b⁻¹ * (2 * Q x - polar Q x y)) * b.inv_mul
-    rw [transvection_apply, sub_sub, ← add_smul, hkey, zero_smul, sub_zero, polar_comm Q x u,
-      ← hb, smul_smul, b.mul_inv, one_smul, add_sub_cancel]
-  · rw [polar_smul_right, polar_sub_right, hvxy, sub_self, smul_zero]
+    rw [transvection_apply, sub_sub, ← add_smul, hkey, hxu]
+    simp [smul_smul]
+  · simp [polar_smul_right, polar_sub_right, hvxy]
 
 end CommRing
 
@@ -114,17 +116,33 @@ section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
 
+/-- **One Eichler transvection joins, up to a scalar, two singular vectors not orthogonal to a
+singular vector.** Over a field, if `u`, `x` and `y` are singular and neither `x` nor `y` is
+orthogonal to `u`, then some Eichler transvection `E_{u,w}` sends `x` to `c • y` with
+`c = B u x / B u y`. It fixes every vector `v` orthogonal to `u` with `B v x = c * B v y`, in
+particular `u` itself and every vector orthogonal to `u`, `x` and `y`. -/
+theorem exists_transvection_apply_eq_smul_of_polar_ne_zero {u x y : V} (hu : Q u = 0)
+    (hx : Q x = 0) (hy : Q y = 0) (hux : polar Q u x ≠ 0) (huy : polar Q u y ≠ 0) :
+    ∃ (w : V) (huw : polar Q u w = 0),
+      transvection Q hu huw x = (polar Q u x / polar Q u y) • y ∧
+      ∀ v, polar Q v u = 0 → polar Q v x = polar Q u x / polar Q u y * polar Q v y →
+        transvection Q hu huw v = v := by
+  obtain ⟨w, huw, hgx, hgv⟩ := exists_transvection_apply_eq_of_isUnit_polar
+    (x := x) (y := (polar Q u x / polar Q u y) • y) hu
+    (by simp [QuadraticMap.map_smul, hx, hy]) (IsUnit.mk0 _ hux)
+    (by simp [polar_smul_right, huy])
+  exact ⟨w, huw, hgx, fun v hvu hvxy =>
+    hgv v hvu (by rw [polar_smul_right, smul_eq_mul, hvxy])⟩
+
 /-- **The stabilizer of a singular vector `u` is transitive, up to scalars, on the singular vectors
 not orthogonal to `u`.** If `u`, `x` and `y` are singular and neither `x` nor `y` is orthogonal to
-`u`, then one Eichler transvection `E_{u,w}` fixes `u` and sends `x` to `(B u x / B u y) • y`. -/
+`u`, then some element of the elementary orthogonal group fixes `u` and sends `x` to
+`(B u x / B u y) • y`. -/
 theorem exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_polar_ne_zero
     {u x y : V} (hu : Q u = 0) (hx : Q x = 0) (hy : Q y = 0) (hux : polar Q u x ≠ 0)
     (huy : polar Q u y ≠ 0) :
     ∃ g ∈ elementaryOrthogonalGroup Q, g u = u ∧ g x = (polar Q u x / polar Q u y) • y := by
-  obtain ⟨w, huw, hgx, -⟩ := exists_transvection_apply_eq_of_isUnit_polar
-    (x := x) (y := (polar Q u x / polar Q u y) • y) hu
-    (by rw [QuadraticMap.map_smul, hx, hy, smul_zero]) (IsUnit.mk0 _ hux)
-    (by rw [polar_smul_right, smul_eq_mul, div_mul_cancel₀ _ huy])
+  obtain ⟨w, huw, hgx, -⟩ := exists_transvection_apply_eq_smul_of_polar_ne_zero hu hx hy hux huy
   exact ⟨_, transvection_mem_elementaryOrthogonalGroup hu huw, transvection_apply_self hu huw,
     hgx⟩
 
@@ -162,12 +180,11 @@ private theorem mem_span_of_forall_apply_eq_zero (hQ : (polarBilin Q).Nondegener
     module
   have hpv : p v = polar Q (p v) q • u := by
     refine sub_eq_zero.mp (hQ.1 _ fun t => ?_)
-    rw [polarBilin_apply_apply, polar_sub_left, polar_smul_left, smul_eq_mul]
-    nth_rewrite 1 [hv t]
-    rw [polar_add_right, polar_add_right, polar_add_right, hpp (p v) t (hpu v) (hpx v) (hpy v),
-      polar_smul_right, polar_smul_right, polar_smul_right, polar_comm Q (p v) x, hpx,
-      polar_comm Q (p v) y, hpy]
-    simp [mul_comm]
+    have ht : polar Q (p v) t = polar Q u t * polar Q (p v) q := by
+      simpa [polar_add_right, polar_smul_right, hpp (p v) t (hpu v) (hpx v) (hpy v),
+        polar_comm Q (p v) x, hpx, polar_comm Q (p v) y, hpy] using
+        congrArg (polar Q (p v)) (hv t)
+    simp [ht, mul_comm]
   rw [hv v, hpv]
   refine add_mem (add_mem (add_mem ?_ ?_) ?_) ?_ <;>
     exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
@@ -186,43 +203,17 @@ private theorem exists_polar_eq_zero_and_apply_ne_zero (hQ : (polarBilin Q).Nond
   obtain ⟨q₀, hq₀u : polar Q u q₀ = 1, hq₀x : polar Q x q₀ = 0⟩ :=
     hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent hli 1 0
   have hqu : polar Q u (q₀ - (polar Q y q₀ / polar Q x y) • x) = 1 := by
-    rw [polar_sub_right, polar_smul_right, hux, smul_zero, sub_zero, hq₀u]
+    simp [polar_sub_right, polar_smul_right, hux, hq₀u]
   have hqx : polar Q x (q₀ - (polar Q y q₀ / polar Q x y) • x) = 0 := by
-    rw [polar_sub_right, polar_smul_right, polar_self, hx, smul_zero, smul_zero, sub_zero, hq₀x]
+    simp [polar_sub_right, polar_smul_right, polar_self, hx, hq₀x]
   have hqy : polar Q y (q₀ - (polar Q y q₀ / polar Q x y) • x) = 0 := by
-    rw [polar_sub_right, polar_smul_right, polar_comm Q y x, smul_eq_mul,
-      div_mul_cancel₀ _ hxy, sub_self]
-  have hspan := mem_span_of_forall_apply_eq_zero hQ hx hy hux huy hxy hqu hqx hqy h
+    simp [polar_sub_right, polar_smul_right, polar_comm Q y x, hxy]
   -- Four vectors span the space, against the hypothesis on its dimension.
   classical
-  have hrank : Module.rank K V ≤ 4 := by
-    have hcoe : ∀ a b c d : V, (({a, b, c, d} : Finset V) : Set V) = {a, b, c, d} := by simp
-    rw [← rank_top K V, ← Submodule.eq_top_iff'.mpr hspan, ← hcoe]
-    exact (rank_span_finset_le _).trans (mod_cast Finset.card_le_four)
-  exact hrank.not_gt hV
-
-/-- If the polar form is nondegenerate and neither `x` nor `y` is a multiple of the nonzero
-vector `u`, some vector orthogonal to `u` is orthogonal to neither `x` nor `y`. -/
-private theorem exists_polar_eq_zero_and_polar_ne_zero (hQ : (polarBilin Q).Nondegenerate)
-    {u x y : V} (hu₀ : u ≠ 0) (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u) :
-    ∃ w, polar Q u w = 0 ∧ polar Q x w ≠ 0 ∧ polar Q y w ≠ 0 := by
-  have hli {t : V} (ht : t ∉ K ∙ u) : LinearIndependent K ![u, t] :=
-    (LinearIndependent.pair_iff' hu₀).mpr fun a ha =>
-      ht (Submodule.mem_span_singleton.mpr ⟨a, ha⟩)
-  obtain ⟨w₁, hw₁u : polar Q u w₁ = 0, hw₁x : polar Q x w₁ = 1⟩ :=
-    hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent (hli hxu) 0 1
-  obtain ⟨w₂, hw₂u : polar Q u w₂ = 0, hw₂y : polar Q y w₂ = 1⟩ :=
-    hQ.1.exists_apply_eq_and_apply_eq_of_linearIndependent (hli hyu) 0 1
-  by_cases h₁ : polar Q y w₁ = 0
-  · by_cases h₂ : polar Q x w₂ = 0
-    · refine ⟨w₁ + w₂, ?_, ?_, ?_⟩
-      · rw [polar_add_right, hw₁u, hw₂u, add_zero]
-      · rw [polar_add_right, hw₁x, h₂, add_zero]
-        exact one_ne_zero
-      · rw [polar_add_right, h₁, hw₂y, zero_add]
-        exact one_ne_zero
-    · exact ⟨w₂, hw₂u, h₂, hw₂y ▸ one_ne_zero⟩
-  · exact ⟨w₁, hw₁u, hw₁x ▸ one_ne_zero, h₁⟩
+  obtain ⟨v, hv⟩ := Submodule.exists_notMem_span_finset_of_card_lt_rank (R := K)
+    (s := {u, q₀ - (polar Q y q₀ / polar Q x y) • x, x, y})
+    (hV.trans_le' (mod_cast Finset.card_le_four))
+  exact hv (by simpa using mem_span_of_forall_apply_eq_zero hQ hx hy hux huy hxy hqu hqx hqy h v)
 
 /-- In dimension greater than four, two singular vectors `x` and `y` orthogonal to a nonzero
 vector `u`, neither a multiple of `u`, are both non-orthogonal to some singular vector `z`
@@ -231,40 +222,33 @@ private theorem exists_apply_eq_zero_and_polar_ne_zero (hQ : (polarBilin Q).Nond
     (hV : 4 < Module.rank K V) {u x y : V} (hx : Q x = 0) (hy : Q y = 0) (hu₀ : u ≠ 0)
     (hux : polar Q u x = 0) (huy : polar Q u y = 0) (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u) :
     ∃ z, Q z = 0 ∧ polar Q u z = 0 ∧ polar Q x z ≠ 0 ∧ polar Q y z ≠ 0 := by
-  have hxx : polar Q x x = 0 := by rw [polar_self, hx, smul_zero]
-  have hyy : polar Q y y = 0 := by rw [polar_self, hy, smul_zero]
+  have hxx : polar Q x x = 0 := by simp [polar_self, hx]
+  have hyy : polar Q y y = 0 := by simp [polar_self, hy]
   by_cases hxy : polar Q x y = 0
   · -- Make a vector `w` pairing with `x` and `y` singular by subtracting a multiple of `x`.
-    obtain ⟨w, hwu, hwx, hwy⟩ := exists_polar_eq_zero_and_polar_ne_zero hQ hu₀ hxu hyu
+    obtain ⟨w, hwu : polar Q u w = 0, hwx : polar Q x w ≠ 0, hwy : polar Q y w ≠ 0⟩ :=
+      hQ.1.exists_apply_eq_zero_and_apply_ne_zero_and_apply_ne_zero hxu hyu
     refine ⟨w - (Q w / polar Q x w) • x, ?_, ?_, ?_, ?_⟩
-    · rw [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx,
-        polar_smul_right, polar_comm Q w x, smul_eq_mul, smul_eq_mul, mul_zero, add_zero, neg_mul,
-        div_mul_cancel₀ _ hwx, add_neg_cancel]
-    · rw [polar_sub_right, polar_smul_right, hux, smul_zero, sub_zero, hwu]
-    · rwa [polar_sub_right, polar_smul_right, hxx, smul_zero, sub_zero]
-    · rwa [polar_sub_right, polar_smul_right, polar_comm Q y x, hxy, smul_zero, sub_zero]
+    · simp [sub_eq_add_neg, ← neg_smul, QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx,
+        polar_smul_right, polar_comm Q w x, hwx]
+    · simp [polar_sub_right, polar_smul_right, hux, hwu]
+    · simpa [polar_sub_right, polar_smul_right, hxx] using hwx
+    · simpa [polar_sub_right, polar_smul_right, polar_comm Q y x, hxy] using hwy
   · -- Correct `x - (Q e / B x y) • y` by a nonsingular vector `e` orthogonal to `u`, `x`, `y`.
     obtain ⟨e, heu, hex, hey, he⟩ :=
       exists_polar_eq_zero_and_apply_ne_zero hQ hV hx hy hu₀ hux huy hxy
     refine ⟨x + (-Q e / polar Q x y) • y + e, ?_, ?_, ?_, ?_⟩
-    · rw [QuadraticMap.map_add (⇑Q), QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx, hy,
-        polar_add_left, polar_smul_left, polar_smul_right, hex, hey, smul_eq_mul, smul_eq_mul,
-        smul_eq_mul, div_mul_cancel₀ _ hxy]
-      ring
-    · rw [polar_add_right, polar_add_right, polar_smul_right, hux, huy, heu, smul_zero, add_zero,
-        add_zero]
-    · rw [polar_add_right, polar_add_right, polar_smul_right, hxx, hex, smul_eq_mul,
-        div_mul_cancel₀ _ hxy, zero_add, add_zero]
-      exact neg_ne_zero.mpr he
-    · rwa [polar_add_right, polar_add_right, polar_smul_right, hyy, hey, smul_zero, add_zero,
-        add_zero, polar_comm Q y x]
+    · simp [QuadraticMap.map_add (⇑Q), QuadraticMap.map_smul, hx, hy, polar_add_left,
+        polar_smul_left, polar_smul_right, hex, hey, hxy]
+    · simp [polar_add_right, polar_smul_right, hux, huy, heu]
+    · simpa [polar_add_right, polar_smul_right, hxx, hex, hxy] using he
+    · simpa [polar_add_right, polar_smul_right, hyy, hey, polar_comm Q y x] using hxy
 
 /-- **The stabilizer of a vector `u` is transitive, up to scalars, on the singular vectors
 orthogonal to `u` and outside `K ∙ u`.** Over a field, let the polar form of `Q` be nondegenerate
 and let the dimension be greater than four. If `x` and `y` are singular, orthogonal to the nonzero
-vector `u`, and not multiples of `u`, then some element of the elementary orthogonal group, in
-fact one Eichler transvection `E_{z,w}` with `z` orthogonal to `u`, fixes `u` and sends `x` to a
-nonzero multiple of `y`. Here `u` need not be singular. -/
+vector `u`, and not multiples of `u`, then some element of the elementary orthogonal group fixes
+`u` and sends `x` to a nonzero multiple of `y`. Here `u` need not be singular. -/
 theorem exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_polar_eq_zero
     (hQ : (polarBilin Q).Nondegenerate) (hV : 4 < Module.rank K V) {u x y : V} (hx : Q x = 0)
     (hy : Q y = 0) (hu₀ : u ≠ 0) (hux : polar Q u x = 0) (huy : polar Q u y = 0)
@@ -273,18 +257,16 @@ theorem exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul_of_
   obtain ⟨z, hz, huz, hxz, hyz⟩ :=
     exists_apply_eq_zero_and_polar_ne_zero hQ hV hx hy hu₀ hux huy hxu hyu
   rw [polar_comm] at hxz hyz
-  obtain ⟨w, hzw, hgx, hgv⟩ := exists_transvection_apply_eq_of_isUnit_polar
-    (x := x) (y := (polar Q z x / polar Q z y) • y) hz
-    (by rw [QuadraticMap.map_smul, hx, hy, smul_zero]) (IsUnit.mk0 _ hxz)
-    (by rw [polar_smul_right, smul_eq_mul, div_mul_cancel₀ _ hyz])
+  obtain ⟨w, hzw, hgx, hgv⟩ :=
+    exists_transvection_apply_eq_smul_of_polar_ne_zero hz hx hy hxz hyz
   exact ⟨_, transvection_mem_elementaryOrthogonalGroup hz hzw, _, div_ne_zero hxz hyz,
-    hgv u huz (by rw [hux, polar_smul_right, huy, smul_zero]), hgx⟩
+    hgv u huz (by rw [hux, huy, mul_zero]), hgx⟩
 
-/-- **The stabilizer of a singular vector `u` has, up to scalars, two orbits on the singular
-vectors outside `K ∙ u`.** Over a field, let the polar form of `Q` be nondegenerate and let the
-dimension be greater than four. If `u`, `x` and `y` are singular, `x ∉ K ∙ u`, `y ∉ K ∙ u`, and
-`B u x = 0 ↔ B u y = 0`, then some element of the elementary orthogonal group fixes `u` and sends
-`x` to a nonzero multiple of `y`. -/
+/-- **The stabilizer of a singular vector `u` has at most two orbits, up to scalars, on the
+singular vectors outside `K ∙ u`.** Over a field, let the polar form of `Q` be nondegenerate and
+let the dimension be greater than four. If `u`, `x` and `y` are singular, `x ∉ K ∙ u`,
+`y ∉ K ∙ u`, and `B u x = 0 ↔ B u y = 0`, then some element of the elementary orthogonal group
+fixes `u` and sends `x` to a nonzero multiple of `y`. -/
 theorem exists_mem_elementaryOrthogonalGroup_apply_eq_self_and_apply_eq_smul
     (hQ : (polarBilin Q).Nondegenerate) (hV : 4 < Module.rank K V) {u x y : V} (hu : Q u = 0)
     (hx : Q x = 0) (hy : Q y = 0) (hu₀ : u ≠ 0) (hxu : x ∉ K ∙ u) (hyu : y ∉ K ∙ u)
