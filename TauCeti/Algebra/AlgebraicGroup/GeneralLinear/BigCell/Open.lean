@@ -95,16 +95,12 @@ theorem blockBigCellCoordinateMap_injective [IsDomain R] :
   have hinj : Function.Injective (algebraMap (MvPolynomial (Fin n × Fin n) R)
       (BlockBigCellCoordinateAlgebra R b)) :=
     IsLocalization.injective _ (powers_le_nonZeroDivisors_of_noZeroDivisors hden)
-  rw [injective_iff_map_eq_zero]
-  intro x hx
-  obtain ⟨⟨p, s⟩, hps⟩ := IsLocalization.surj
-    (Submonoid.powers (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R))) x
-  have hp : p = 0 := by
-    apply hinj
-    rw [map_zero, ← blockBigCellCoordinateMap_coordinateRingMap, coordinateRingMap_apply, ← hps,
-      map_mul, hx, zero_mul]
-  rw [hp, map_zero] at hps
-  exact (IsUnit.mul_left_eq_zero (IsLocalization.map_units _ s)).mp hps
+  refine IsLocalization.injective_of_map_algebraMap_zero (S := CoordinateRing R n)
+    (M := Submonoid.powers (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)))
+    (blockBigCellCoordinateMap R n b).toRingHom fun p hp ↦ ?_
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← coordinateRingMap_apply,
+    blockBigCellCoordinateMap_coordinateRingMap] at hp
+  rw [hinj (hp.trans (map_zero _).symm), map_zero]
 
 /-- The block big cell, with its existing regular LDU coordinates, included in the underlying
 scheme of the general linear group. -/
