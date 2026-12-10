@@ -1,0 +1,233 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Notation.Indicator
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fin.Tuple.Sort
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Order.UpperLower.Basic
+import Mathlib.Tactic.Ring
+
+/-!
+# The Lovász extension of a set function
+
+For a function `f : Finset α → ℝ` on the subsets of a finite type `α`, the Lovász extension
+`TauCeti.lovaszExtension f` is the function on `α → ℝ` given by
+`lovaszExtension f w = ∑ t, t * (f {i | t ≤ w i} - f {i | t < w i})`, the sum running over the
+finite set of values of `w`. No ordering of `α` enters the definition.
+
+If `i₁, …, iₙ` lists `α` with `w i₁ ≥ … ≥ w iₙ` and `Sₖ = {i₁, …, iₖ}`, the extension is
+`∑ k, w iₖ * (f Sₖ - f Sₖ₋₁)` (`TauCeti.lovaszExtension_eq_sum_of_antitone`); in particular this
+sum does not depend on how ties among the values of `w` are broken. At the indicator of a set
+`S` the extension takes the value `f S - f ∅` (`TauCeti.lovaszExtension_indicator`), so when
+`f ∅ = 0` it extends `f` from the vertices of the cube `[0, 1]^α` to all of `α → ℝ`.
+
+The extension is linear in `f`, positively homogeneous in `w`, and changes by
+`c * (f univ - f ∅)` when the constant `c` is added to `w`. It does not change when a constant is
+added to `f`, so statements about it need no normalization of `f ∅`. The extension relates
+submodular set functions to convex functions: by a theorem of Lovász it is convex exactly when `f`
+is submodular, and by a theorem of Edmonds, for submodular `f` with `f ∅ = 0`, it is the greatest
+value of a linear function on the base polytope of `f`. This file develops the extension itself;
+those theorems are not proved here.
+
+## Main declarations
+
+* `TauCeti.lovaszExtension`: the Lovász extension of a set function.
+* `TauCeti.lovaszExtension_eq_sum_of_antitone`: the formula along a listing of `α` by
+  nonincreasing values of `w`.
+* `TauCeti.lovaszExtension_indicator`: the value at the indicator of a set.
+* `TauCeti.lovaszExtension_smul_right`, `TauCeti.lovaszExtension_add_const_right`: positive
+  homogeneity and the effect of adding a constant to `w`.
+* `TauCeti.lovaszExtension_add_left`, `TauCeti.lovaszExtension_smul_left`,
+  `TauCeti.lovaszExtension_add_const_left`: linearity in `f`, and invariance under adding a
+  constant to `f`.
+
+## References
+
+* L. Lovász, *Submodular functions and convexity*, in Mathematical Programming: The State of the
+  Art (1983), 235–257.
+* F. Bach, *Learning with submodular functions: a convex optimization perspective*,
+  Definition 3.1 and Proposition 3.1.
+-/
+
+public section
+
+open Finset
+
+namespace TauCeti
+
+variable {α : Type*} [Fintype α]
+
+/-- The **Lovász extension** of a set function `f : Finset α → ℝ`, evaluated at `w : α → ℝ`: the
+sum over the values `t` of `w` of `t * (f {i | t ≤ w i} - f {i | t < w i})`. When `f ∅ = 0`, it
+agrees with `f` at the indicators of sets (`TauCeti.lovaszExtension_indicator`). -/
+noncomputable def lovaszExtension (f : Finset α → ℝ) (w : α → ℝ) : ℝ :=
+  ∑ t ∈ univ.image w, t * (f {i | t ≤ w i} - f {i | t < w i})
+
+/-- The defining formula of the Lovász extension, as a sum over the values of `w`. -/
+theorem lovaszExtension_def (f : Finset α → ℝ) (w : α → ℝ) :
+    lovaszExtension f w = ∑ t ∈ univ.image w, t * (f {i | t ≤ w i} - f {i | t < w i}) :=
+  (rfl)
+
+/-- The sum defining the Lovász extension may run over any finite set of reals containing the
+values of `w`: a real `t` that is not a value of `w` contributes `0`. -/
+theorem lovaszExtension_eq_sum_of_image_subset (f : Finset α → ℝ) (w : α → ℝ) {T : Finset ℝ}
+    (hT : univ.image w ⊆ T) :
+    lovaszExtension f w = ∑ t ∈ T, t * (f {i | t ≤ w i} - f {i | t < w i}) := by
+  rw [lovaszExtension_def]
+  refine sum_subset hT fun t _ ht ↦ ?_
+  have hlevel : (univ.filter fun i ↦ t ≤ w i) = univ.filter fun i ↦ t < w i := by
+    refine filter_congr fun i _ ↦ ⟨fun h ↦ h.lt_of_ne fun hti ↦ ht ?_, le_of_lt⟩
+    exact mem_image.2 ⟨i, mem_univ i, hti.symm⟩
+  rw [hlevel, sub_self, mul_zero]
+
+/-- **The Lovász extension along a sorted listing.** If `e` lists `α` so that the values of `w`
+are nonincreasing, then the Lovász extension at `w` is `∑ k, w (e k) * (f Sₖ - f Sₖ₋₁)`, where
+`Sₖ` is the set of the first `k + 1` elements of the listing. The right side therefore does not
+depend on the order chosen among elements with equal values. -/
+theorem lovaszExtension_eq_sum_of_antitone (f : Finset α → ℝ) (w : α → ℝ) {n : ℕ} (e : Fin n ≃ α)
+    (hw : Antitone (w ∘ e)) :
+    lovaszExtension f w = ∑ k, w (e k) * (f {i | e.symm i ≤ k} - f {i | e.symm i < k}) := by
+  -- `g c` is the value of `f` at the set of the first `c` elements of the listing
+  set g : ℕ → ℝ := fun c ↦ f {i | (e.symm i : ℕ) < c} with hg
+  have hstep (k : Fin n) : f {i | e.symm i ≤ k} - f {i | e.symm i < k} = g (k + 1) - g k := by
+    simp only [hg, Fin.le_def, Fin.lt_def, Nat.lt_succ_iff]
+  -- the steps along an initial segment of the listing telescope
+  have htel (c : ℕ) (hc : c ≤ n) :
+      ∑ k ∈ univ.filter fun k : Fin n ↦ (k : ℕ) < c, (g (k + 1) - g k) = g c - g 0 := by
+    rw [sum_filter, Fin.sum_univ_eq_sum_range (fun k ↦ if k < c then g (k + 1) - g k else 0),
+      ← sum_filter, ← sum_range_sub g c]
+    congr 1
+    ext k
+    simp only [mem_filter, mem_range]
+    omega
+  -- a set of positions closed under passing to earlier positions is an initial segment
+  have hinit (s : Set (Fin n)) (hs : IsLowerSet s) : ∃ c ≤ n, ∀ k, k ∈ s ↔ (k : ℕ) < c := by
+    rcases hs.eq_univ_or_Iio with rfl | ⟨a, rfl⟩
+    · exact ⟨n, le_rfl, fun k ↦ by simp [k.isLt]⟩
+    · exact ⟨a, a.isLt.le, fun k ↦ by simp⟩
+  -- the term of a value `t` collects the steps at the positions where `w` takes the value `t`
+  have hlevel (t : ℝ) : f {i | t ≤ w i} - f {i | t < w i} =
+      ∑ k : Fin n with w (e k) = t, (g (k + 1) - g k) := by
+    obtain ⟨b, hb, hbt⟩ := hinit {k | t ≤ w (e k)} fun _ _ hjk h ↦ h.trans (hw hjk)
+    obtain ⟨a, ha, hat⟩ := hinit {k | t < w (e k)} fun _ _ hjk h ↦ h.trans_le (hw hjk)
+    have hb' : (univ.filter fun i ↦ t ≤ w i) = univ.filter fun i ↦ (e.symm i : ℕ) < b :=
+      filter_congr fun i _ ↦ by simpa using hbt (e.symm i)
+    have ha' : (univ.filter fun i ↦ t < w i) = univ.filter fun i ↦ (e.symm i : ℕ) < a :=
+      filter_congr fun i _ ↦ by simpa using hat (e.symm i)
+    rw [hb', ha', show g b - g a = (g b - g 0) - (g a - g 0) by ring, ← htel b hb, ← htel a ha]
+    simp only [sum_filter, ← sum_sub_distrib]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp only [← hbt k, ← hat k]
+    rcases lt_trichotomy (w (e k)) t with h | h | h
+    · simp [h.not_ge, h.not_gt, h.ne]
+    · simp [h]
+    · simp [h.le, h, h.ne']
+  rw [lovaszExtension_def]
+  simp_rw [hlevel, hstep, mul_sum]
+  rw [← sum_fiberwise_of_maps_to (g := fun k ↦ w (e k)) (t := univ.image w)
+    fun k _ ↦ mem_image_of_mem w (mem_univ (e k))]
+  exact sum_congr rfl fun t _ ↦ sum_congr rfl fun k hk ↦ by rw [(mem_filter.1 hk).2]
+
+/-- The Lovász extension at the indicator of a set `S` is `f S - f ∅`. -/
+@[simp]
+theorem lovaszExtension_indicator (f : Finset α → ℝ) (S : Finset α) :
+    lovaszExtension f ((S : Set α).indicator 1) = f S - f ∅ := by
+  rw [lovaszExtension_eq_sum_of_image_subset (T := {0, 1}), sum_pair zero_ne_one]
+  · have h₁ : (univ.filter fun i ↦ (1 : ℝ) ≤ (S : Set α).indicator 1 i) = S := by
+      ext i
+      by_cases hi : i ∈ S <;> simp [hi]
+    have h₂ : (univ.filter fun i ↦ (1 : ℝ) < (S : Set α).indicator 1 i) = ∅ := by
+      ext i
+      by_cases hi : i ∈ S <;> simp [hi]
+    rw [h₁, h₂, zero_mul, one_mul, zero_add]
+  · intro t ht
+    obtain ⟨i, -, rfl⟩ := mem_image.1 ht
+    by_cases hi : i ∈ S <;> simp [hi]
+
+/-- The Lovász extension at the constant vector `1`, the indicator of `univ`, is
+`f univ - f ∅`. -/
+@[simp]
+theorem lovaszExtension_one_right (f : Finset α → ℝ) : lovaszExtension f 1 = f univ - f ∅ := by
+  simpa using lovaszExtension_indicator f univ
+
+/-- The Lovász extension is positively homogeneous: `lovaszExtension f (c • w)` is
+`c * lovaszExtension f w` for `0 ≤ c`. -/
+theorem lovaszExtension_smul_right (f : Finset α → ℝ) (w : α → ℝ) {c : ℝ} (hc : 0 ≤ c) :
+    lovaszExtension f (c • w) = c * lovaszExtension f w := by
+  rcases hc.eq_or_lt with rfl | hc
+  · rw [zero_mul, lovaszExtension_def]
+    refine sum_eq_zero fun t ht ↦ ?_
+    obtain ⟨i, -, rfl⟩ := mem_image.1 ht
+    simp
+  rw [lovaszExtension_def, lovaszExtension_def, mul_sum,
+    show univ.image (c • w) = (univ.image w).image (c * ·) by
+      simp only [image_image, Pi.smul_def, smul_eq_mul, Function.comp_def],
+    sum_image fun _ _ _ _ h ↦ mul_left_cancel₀ hc.ne' h]
+  refine sum_congr rfl fun t _ ↦ ?_
+  have h₁ : (univ.filter fun i ↦ c * t ≤ (c • w) i) = univ.filter fun i ↦ t ≤ w i :=
+    filter_congr fun i _ ↦ by simp [mul_le_mul_iff_of_pos_left hc]
+  have h₂ : (univ.filter fun i ↦ c * t < (c • w) i) = univ.filter fun i ↦ t < w i :=
+    filter_congr fun i _ ↦ by simp [mul_lt_mul_iff_of_pos_left hc]
+  rw [h₁, h₂, mul_assoc]
+
+/-- The Lovász extension vanishes at the zero vector. -/
+@[simp]
+theorem lovaszExtension_zero_right (f : Finset α → ℝ) : lovaszExtension f 0 = 0 := by
+  simpa using lovaszExtension_smul_right f 0 le_rfl
+
+/-- Adding the constant `c` to `w` adds `c * (f univ - f ∅)` to the Lovász extension. -/
+@[simp]
+theorem lovaszExtension_add_const_right (f : Finset α → ℝ) (w : α → ℝ) (c : ℝ) :
+    lovaszExtension f (fun i ↦ w i + c) = lovaszExtension f w + c * (f univ - f ∅) := by
+  -- a listing of `α` by nonincreasing values of `w`
+  set e₀ := (Fintype.equivFin α).symm
+  set e := (Tuple.sortDesc (w ∘ e₀)).trans e₀
+  have he : Antitone (w ∘ e) := Tuple.antitone_sortDesc (w ∘ e₀)
+  rw [lovaszExtension_eq_sum_of_antitone f (fun i ↦ w i + c) e fun j k hjk ↦ by simpa using he hjk,
+    lovaszExtension_eq_sum_of_antitone f w e he]
+  -- the steps along the listing add up to `f univ - f ∅`, the extension at the constant `1`
+  have hsum := lovaszExtension_eq_sum_of_antitone f 1 e antitone_const
+  rw [lovaszExtension_one_right] at hsum
+  simp only [Pi.one_apply, one_mul] at hsum
+  simp only [add_mul, sum_add_distrib, ← mul_sum, ← hsum]
+
+/-- The Lovász extension at the constant vector `c` is `c * (f univ - f ∅)`. -/
+@[simp]
+theorem lovaszExtension_const (f : Finset α → ℝ) (c : ℝ) :
+    lovaszExtension f (fun _ ↦ c) = c * (f univ - f ∅) := by
+  simpa using lovaszExtension_add_const_right f 0 c
+
+/-- The Lovász extension is additive in the set function. -/
+@[simp]
+theorem lovaszExtension_add_left (f g : Finset α → ℝ) (w : α → ℝ) :
+    lovaszExtension (f + g) w = lovaszExtension f w + lovaszExtension g w := by
+  simp only [lovaszExtension_def, Pi.add_apply, ← sum_add_distrib]
+  exact sum_congr rfl fun _ _ ↦ by ring
+
+/-- The Lovász extension is homogeneous in the set function. -/
+@[simp]
+theorem lovaszExtension_smul_left (c : ℝ) (f : Finset α → ℝ) (w : α → ℝ) :
+    lovaszExtension (c • f) w = c * lovaszExtension f w := by
+  simp only [lovaszExtension_def, Pi.smul_apply, smul_eq_mul, mul_sum]
+  exact sum_congr rfl fun _ _ ↦ by ring
+
+/-- The Lovász extension of the zero set function is zero. -/
+@[simp]
+theorem lovaszExtension_zero_left (w : α → ℝ) : lovaszExtension (0 : Finset α → ℝ) w = 0 := by
+  simpa using lovaszExtension_smul_left 0 0 w
+
+/-- The Lovász extension does not change when a constant is added to the set function. -/
+@[simp]
+theorem lovaszExtension_add_const_left (f : Finset α → ℝ) (c : ℝ) (w : α → ℝ) :
+    lovaszExtension (fun S ↦ f S + c) w = lovaszExtension f w := by
+  simp only [lovaszExtension_def, add_sub_add_right_eq_sub]
+
+end TauCeti

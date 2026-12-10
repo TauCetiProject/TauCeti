@@ -8,14 +8,15 @@ module
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 
 /-!
-# Multiplicative `p`-adic valuations on `ℚ` and `ℚ_[p]`
+# Multiplicative `p`-adic valuations on `ℚ` and `ℚ_[p]`; `p`-adic norms
 
 Mathlib's multiplicative valuation `Rat.padicValuation p : Valuation ℚ ℤᵐ⁰` sends a nonzero
 rational number `x` to `WithZero.exp (-padicValRat p x)`. This file records that formula and the
 resulting comparison of the two valuations: on nonzero rational numbers, `Rat.padicValuation p`
 reverses the order of `padicValRat p`. On `ℚ_[p]`, Mathlib's multiplicative valuation
 `Padic.mulValuation` induces the same non-strict order as the norm, complementing Mathlib's
-comparisons of strict inequalities.
+comparisons of strict inequalities. It also records, for `x ∈ ℚ_p`, when `p^N x` lies in `ℤ_p`
+in terms of the norm of `x`.
 
 ## Main results
 
@@ -28,6 +29,7 @@ comparisons of strict inequalities.
   `Padic.mulValuation x ≤ exp m`, with the bound-one case `Padic.mulValuation_le_one_iff`.
 * `Padic.norm_le_norm_iff_mulValuation_le`: `‖x‖ ≤ ‖y‖` exactly when
   `Padic.mulValuation x ≤ Padic.mulValuation y`.
+* `Padic.norm_p_zpow_mul_le_one_iff`: `p^N x ∈ ℤ_p` exactly when `‖x‖ ≤ p^N`.
 -/
 
 public section
@@ -83,5 +85,11 @@ theorem mulValuation_le_one_iff : mulValuation x ≤ 1 ↔ ‖x‖ ≤ 1 := by
 `ℚ_[p]`; the non-strict companion of `Padic.norm_lt_norm_iff_mulValuation_lt`. -/
 theorem norm_le_norm_iff_mulValuation_le : ‖x‖ ≤ ‖y‖ ↔ mulValuation x ≤ mulValuation y :=
   le_iff_le_iff_lt_iff_lt.2 norm_lt_norm_iff_mulValuation_lt
+
+/-- `p^N x` lies in `ℤ_p` exactly when `‖x‖ ≤ p^N`. -/
+theorem norm_p_zpow_mul_le_one_iff {N : ℤ} :
+    ‖(p : ℚ_[p]) ^ N * x‖ ≤ 1 ↔ ‖x‖ ≤ (p : ℝ) ^ N := by
+  rw [norm_mul, norm_p_zpow, zpow_neg,
+    inv_mul_le_iff₀ (zpow_pos (Nat.cast_pos.2 hp.out.pos) N), mul_one]
 
 end Padic

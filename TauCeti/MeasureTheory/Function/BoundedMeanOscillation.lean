@@ -517,6 +517,13 @@ theorem memVMO_iff : MemVMO f μ ↔ MemBMO f μ ∧ ∀ ε > 0, ∃ δ > 0, vmo
   · exact (nhdsGT_basis (0 : ℝ)).eventually_iff.2
       ⟨δ, hδ, fun r hr => (monotone_vmoModulus f μ hr.2.le).trans h⟩
 
+/-- For a function of vanishing mean oscillation, every `ε > 0` and every factor `c > 0`, there is
+a radius `r > 0` with `η_f(c r) ≤ ε`. -/
+theorem MemVMO.exists_vmoModulus_mul_le (hf : MemVMO f μ) {ε : ℝ≥0∞} (hε : 0 < ε) {c : ℝ}
+    (hc : 0 < c) : ∃ r : ℝ, 0 < r ∧ vmoModulus f μ (c * r) ≤ ε := by
+  obtain ⟨δ, hδ, h⟩ := (memVMO_iff.1 hf).2 ε hε
+  exact ⟨δ / c, div_pos hδ hc, by rwa [mul_div_cancel₀ δ hc.ne']⟩
+
 theorem MemVMO.congr_ae (hf : MemVMO f μ) (h : f =ᵐ[μ] g) : MemVMO g μ :=
   ⟨hf.1.congr_ae h, funext (vmoModulus_congr_ae h) ▸ hf.2⟩
 
