@@ -163,13 +163,14 @@ theorem isAffinoidSubdomainMap (h : Ideal.span (insert g (Set.range f)) = ⊤) :
     -- Transport the problem to `C ≃ Tₙ ⧸ ker π`, which carries the residue Gauss norm.
     obtain ⟨n, π, hπ⟩ := (isAffinoidAlgebra_iff K C).mp hC
     let e := Ideal.quotientKerAlgEquivOfSurjective hπ
-    have hD := isAffinoidAlgebra_tate.quotient (RingHom.ker π)
+    have hD := isAffinoidAlgebra_tate.quotient (RingHom.ker (RingHomClass.toRingHom π))
     have hψ' : Set.range (hD.maximalSpectrumComap (e.symm.toAlgHom.comp ψ)) ⊆
         rationalDomain K g f := by
       rw [IsAffinoidAlgebra.maximalSpectrumComap_comp hC hD, Set.range_comp]
       exact (Set.image_subset_range _ _).trans hψ
     obtain ⟨χ, hχ, huniq⟩ := (existsUnique_algHom_iff_range_subset
-      (B := IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1) ⧸ RingHom.ker π) hA hD h _).mpr hψ'
+      (B := IsRestricted.subring (R := K) (fun _ : Fin n ↦ 1) ⧸
+        RingHom.ker (RingHomClass.toRingHom π)) hA hD h _).mpr hψ'
     refine ⟨e.toAlgHom.comp χ, AlgHom.ext fun a ↦ by simp [hχ], fun θ hθ ↦ ?_⟩
     have : e.symm.toAlgHom.comp θ = χ := huniq _ fun a ↦ by simp [← hθ]
     rw [← this]

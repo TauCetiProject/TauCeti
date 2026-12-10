@@ -208,12 +208,12 @@ variable (A) in
 /-- **The centralizer of `A` in `GL₂` is the torus `{x • 1 + y • A}`**: the kernel of the point
 `x • 1 + y • A` of `GL₂` over `k[x, y][1/N]` is the Hopf ideal of the centralizer of `A`. -/
 theorem ker_pencilPoint (hA : A 1 0 ≠ 0) :
-    RingHom.ker (pencilPoint A) =
+    RingHom.ker (pencilPoint A : coordinateHopfAlgebra k 2 →+* PencilRing A) =
       (centralizerHopfIdeal (coordinateHopfAlgebra k 2)
         (cotangentDualMatrixEquiv.symm A)).toIdeal := by
   refine le_antisymm (fun f hf ↦ ?_) ?_
   · have h := congrArg (pencilLift hA _ (commute_map_mkₐ_genericMatrix_centralizerHopfIdeal A))
-      (RingHom.mem_ker.mp hf)
+      (show pencilPoint A f = 0 from RingHom.mem_ker.mp hf)
     rwa [← AlgHom.comp_apply, pencilLift_comp_pencilPoint, map_zero, Ideal.Quotient.mkₐ_eq_mk,
       Ideal.Quotient.eq_zero_iff_mem] at h
   · rw [centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix, map_genericMatrix_pencilPoint]

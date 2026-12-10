@@ -145,9 +145,9 @@ range has a preimage of the same norm. -/
 theorem isCompleteQuotient (π : F) (hπ : Function.Surjective π) :
     (π : A →ₗ[ℂ] B).IsCompleteQuotient := by
   have hπₙ (n : ℕ) (x : CStarMatrix (Fin n) (Fin n) A) :
-      CStarMatrix.mapₙₐ (ofClass π) x = x.map (π : A →ₗ[ℂ] B) := by simp
+      CStarMatrix.mapₙₐ (NonUnitalStarAlgHom.ofClass π) x = x.map (π : A →ₗ[ℂ] B) := by simp
   refine .of_isCompleteContraction_of_exists_map_eq (isCompleteContraction π) fun n y hy ↦ ?_
-  have hrange : y ∈ Set.range (CStarMatrix.mapₙₐ (n := Fin n) (ofClass π)) :=
+  have hrange : y ∈ Set.range (CStarMatrix.mapₙₐ (n := Fin n) (NonUnitalStarAlgHom.ofClass π)) :=
     ⟨CStarMatrix.ofMatrix fun i j ↦ (hπ (y i j)).choose, by
       ext i j
       rw [hπₙ, CStarMatrix.map_apply]

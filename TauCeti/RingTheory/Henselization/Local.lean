@@ -69,7 +69,7 @@ instance henselianLocalRing [I.IsMaximal] : HenselianLocalRing (algebra I) :=
 theorem isLocalHom_lift [I.IsMaximal] {S : Type v} [CommRing S] [HenselianLocalRing S]
     [Algebra R S] (hI : I.map (algebraMap R S) ≤ maximalIdeal S) : IsLocalHom (lift hI) := by
   have : IsLocalHom (lift hI : algebra I →+* S) := ((local_hom_tfae _).out 1 3).mpr <| by
-    rwa [maximalIdeal_eq_extended, Ideal.map_coe, map_extended]
+    rwa [maximalIdeal_eq_extended, map_extended]
   exact ⟨this.map_nonunit⟩
 
 section IsLocalRing
@@ -144,7 +144,8 @@ theorem toResidueField_surjective : Function.Surjective (toResidueField R) :=
 /-- The kernel of `toResidueField R` is the maximal ideal of `algebra (maximalIdeal R)`. -/
 @[simp]
 theorem ker_toResidueField :
-    RingHom.ker (toResidueField R) = maximalIdeal (algebra (maximalIdeal R)) :=
+    RingHom.ker (toResidueField R : algebra (maximalIdeal R) →+* ResidueField R) =
+      maximalIdeal (algebra (maximalIdeal R)) :=
   IsLocalRing.ker_eq_maximalIdeal (toResidueField R).toRingHom (toResidueField_surjective R)
 
 /-- `toResidueField R` is the unique `R`-algebra map
