@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Dynamics.FixedPoints.Fold
 public import TauCeti.Dynamics.PeriodicPts.SaddleNode
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
@@ -41,12 +42,8 @@ does, which counts the double covers of the tori. If the second iterates undergo
 bifurcation creating the same two points, as happens for instance when no point of `U` has least
 period two along the homotopy (`ContinuousMap.Homotopy.IsSaddleNode.comp_self`), and `p` and `q`
 are nondegenerate fixed points of `φ₁²`, then `det (1 + P)` and `det (1 + Q)` have the same sign
-(`ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq`). For area-preserving maps the
-condition is also expected close to the bifurcation for another reason, since `P` and `Q` should
-be close to a return map `P*` of determinant one with eigenvalue `1` (not formalized here):
-`det (1 + P*) = 4`, and `det (1 + Q) > 0` for every `Q` close to `P*`
-(`TauCeti.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). When both signs are positive,
-both tori have twist index `0`.
+(`ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq`). When both signs are positive, both
+tori have twist index `0`.
 
 Together, the weighted count is unchanged when the tori of `p` and `q` are added, both with the
 labels that their return maps prescribe, as soon as the second iterates undergo a saddle-node
@@ -57,6 +54,22 @@ instance when no orbit of period two passes through `U`)
 point, of local series `1 / (1 - t)`, is born together with a positive hyperbolic one, of series
 `1 - t`, and their product is `1`. Read backwards, the same statement covers a pair of fixed
 points dying together.
+
+**Folds.** The same conclusion holds without the index of the second iterates for a generic
+`C²` family `φ τ`, at a *fold* `(τ₀, x)` of its fixed points: `x` is a fixed point of `φ τ₀`
+whose derivative `P*` has the eigenvalue `1` with a one-dimensional eigenspace, spanned by `v`,
+and with `ψ` vanishing on the range of `P* - 1`, the coefficient
+`b = ψ (D²(φ τ₀)_x (v, v)) · ψ (∂_τ φ (τ₀, x))` is nonzero. Then for `τ` near `τ₀` with
+`b (τ - τ₀) < 0`, `φ τ` has exactly two fixed points `p` and `q` near `x`, with
+`det (1 - P) · det (1 - Q) < 0` (`TauCeti.exists_mem_nhds_fixedPoints_inter_eq_pair`), and
+their return maps `P` and `Q` are close to `P*`. If `-1` is not an eigenvalue of `P*`, then
+`det (1 + P)` and `det (1 + Q)` have the sign of `det (1 + P*)`
+(`TauCeti.exists_mem_nhds_fixedPoints_inter_eq_pair_of_det_one_add_ne_zero`). This holds for
+area-preserving maps, for which `det (1 + P*) = 4`
+(`TauCeti.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). So the count is unchanged when the
+tori of `p` and `q` are added
+(`TauCeti.exists_mem_nhds_eventually_configurationCount_insert_insert_of_fold`, and through points
+`TauCeti.exists_mem_nhds_eventually_pointConfigurationCount_insert_insert_of_fold`).
 
 As in `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight`, the labels here are those that
 the signs of `det (1 ∓ P)` prescribe; that these are the determinant signs of the twisted normal
@@ -71,6 +84,10 @@ operators of the orbit tori is a separate comparison.
 * `TauCeti.configurationCount_insert_insert_of_isSaddleNode`: invariance of the count under the
   birth of a pair of orbit tori at a saddle-node bifurcation.
 * `TauCeti.pointConfigurationCount_insert_insert_of_isSaddleNode`: the same through points.
+* `TauCeti.exists_mem_nhds_eventually_configurationCount_insert_insert_of_fold`: invariance of the
+  count under the birth of a pair of orbit tori at a fold of the return maps.
+* `TauCeti.exists_mem_nhds_eventually_pointConfigurationCount_insert_insert_of_fold`: the same
+  through points.
 
 ## References
 
@@ -108,9 +125,9 @@ end Signs
 
 /-- **`det (1 + Q) > 0` near a determinant-one matrix with eigenvalue `1`.** If `P` has determinant
 one and eigenvalue `1`, so that `det (1 - P) = 0`, then `trace P = 2` and `det (1 + P) = 4`, and
-`det (1 + Q) > 0` for every `Q` close to `P`. This motivates the same sign of `det (1 + ·)` at the
-two new fixed points of a saddle-node bifurcation of area-preserving maps, where the return maps
-are expected to be close to such a `P` (not formalized here);
+`det (1 + Q) > 0` for every `Q` close to `P`. This gives the same sign of `det (1 + ·)` at the two
+fixed points born at a fold of area-preserving maps, whose return maps are close to such a `P`
+(`TauCeti.exists_mem_nhds_fixedPoints_inter_eq_pair_of_det_one_add_ne_zero`);
 `ContinuousMap.Homotopy.IsSaddleNode.sign_det_one_add_eq` derives that sign condition instead from
 the index of the second iterates, when they also undergo a saddle-node bifurcation. -/
 theorem eventually_det_one_add_pos_of_det_one_sub_eq_zero
@@ -206,5 +223,123 @@ theorem pointConfigurationCount_insert_insert_of_isSaddleNode
   refine pointConfigurationCount_insert_insert_of_eq_torusWeight_update_zero (by simp) hc hd hr
     hcls hpts hcomp (by simpa using hP') hwc ?_ hpos hfin
   rw [hwd, orbitTorusTwistSign_eq_update_zero_neg h hPQ]
+
+end TauCeti
+
+namespace TauCeti
+
+section Fold
+
+variable {ι G Pt : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → G}
+  {pts : ι → Finset Pt} {w : ι → ℕ → ℤ} {s : Set ι} {A : G} {ω : G →+ ℝ}
+  {φ : ℝ → (Fin 2 → ℝ) → Fin 2 → ℝ} {τ₀ : ℝ} {x : Fin 2 → ℝ}
+
+/-- The signs of the orbit tori of two return maps `P` and `Q` with
+`det (1 - P) · det (1 - Q) < 0` and `det (1 + P)`, `det (1 + Q)` of the same sign: the untwisted
+sign of `P` is nonzero, and the signs of `Q` are those of `P` with the untwisted sign reversed. -/
+private theorem orbitTorusTwistSign_toMatrix'_eq_update_zero_neg
+    [DecidableEq (ℤ × ℤ →+ ZMod 2)] {P Q : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ}
+    (h₁ : (1 - P).det * (1 - Q).det < 0)
+    (h₂ : SignType.sign (1 + Q).det = SignType.sign (1 + P).det) :
+    orbitTorusTwistSign (LinearMap.toMatrix' (P : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 ≠ 0 ∧
+      orbitTorusTwistSign (LinearMap.toMatrix' (Q : (Fin 2 → ℝ) →ₗ[ℝ] _)) =
+        Function.update (orbitTorusTwistSign (LinearMap.toMatrix' (P : (Fin 2 → ℝ) →ₗ[ℝ] _))) 0
+          (-orbitTorusTwistSign (LinearMap.toMatrix' (P : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0) := by
+  have h : SignType.sign (1 - Q).det = -SignType.sign (1 - P).det := by
+    rcases mul_neg_iff.1 h₁ with ⟨hP, hQ⟩ | ⟨hP, hQ⟩
+    · simp [sign_pos hP, sign_neg hQ]
+    · simp [sign_neg hP, sign_pos hQ]
+  -- Read the determinants through the matrices of the maps.
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'] at h₁ h h₂
+  exact ⟨by simpa using left_ne_zero_of_mul h₁.ne, orbitTorusTwistSign_eq_update_zero_neg h h₂⟩
+
+/-- **A fold of the return maps leaves the count unchanged.** Let `φ τ` be a family of maps of the
+plane, jointly `C²` at `(τ₀, x)`, whose fixed points fold at `(τ₀, x)`: `x` is a fixed point of
+`φ τ₀`, the kernel of `D(φ τ₀)_x - 1` is the line through `v`, `ψ` vanishes on the range of
+`D(φ τ₀)_x - 1`, and `b = ψ (D²(φ τ₀)_x (v, v)) · ψ (∂_τ φ (τ₀, x)) ≠ 0`. Suppose that `-1` is not
+an eigenvalue of `D(φ τ₀)_x`, as holds for area-preserving maps, where `det (1 + D(φ τ₀)_x) = 4`
+(`TauCeti.eventually_det_one_add_pos_of_det_one_sub_eq_zero`). Then `x` has a neighbourhood `U`
+such that for `τ` near `τ₀` with `b (τ - τ₀) < 0`, `φ τ` has exactly two fixed points `p` and `q`
+in `U`, and the following holds. Let `c` and `d` be tori outside `s`, weighted by the labels that
+the return maps `D(φ τ)_p` and `D(φ τ)_q` prescribe, of the same class, compatible with each other
+and with the same compatibility with the candidates of `s`. If the candidates have positive area
+`ω`, with finitely many of area at most `ω A`, then adding `c` and `d` to `s` does not change the
+count in class `A`. -/
+theorem exists_mem_nhds_eventually_configurationCount_insert_insert_of_fold
+    (hφ : ContDiffAt ℝ 2 (Function.uncurry φ) (τ₀, x)) (hx : Function.IsFixedPt (φ τ₀) x)
+    {v : Fin 2 → ℝ}
+    (hker : LinearMap.ker ((fderiv ℝ (φ τ₀) x - 1 : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ) :
+      (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) = ℝ ∙ v)
+    {ψ : StrongDual ℝ (Fin 2 → ℝ)} (hψ : ∀ y, ψ (fderiv ℝ (φ τ₀) x y) = ψ y)
+    (hb : ψ (fderiv ℝ (fderiv ℝ (φ τ₀)) x v v) * ψ (deriv (fun r ↦ φ r x) τ₀) ≠ 0)
+    (hdet : (1 + fderiv ℝ (φ τ₀) x).det ≠ 0) :
+    ∃ U ∈ 𝓝 x, ∀ᶠ τ in 𝓝 τ₀,
+      ψ (fderiv ℝ (fderiv ℝ (φ τ₀)) x v v) * ψ (deriv (fun r ↦ φ r x) τ₀) * (τ - τ₀) < 0 →
+        ∃ p q, Function.fixedPoints (φ τ) ∩ U = {p, q} ∧ ∀ c d : ι, c ∉ s → d ∉ s → r c d ∧ r d c →
+          cls d = cls c → (∀ e ∈ s, r d e ∧ r e d ↔ r c e ∧ r e c) →
+          w c = torusWeight (decide (orbitTorusTwistSign
+              (LinearMap.toMatrix' (fderiv ℝ (φ τ) p : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+            (twistLabel (by simp) (orbitTorusTwistSign
+              (LinearMap.toMatrix' (fderiv ℝ (φ τ) p : (Fin 2 → ℝ) →ₗ[ℝ] _)))) →
+          w d = torusWeight (decide (orbitTorusTwistSign
+              (LinearMap.toMatrix' (fderiv ℝ (φ τ) q : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+            (twistLabel (by simp) (orbitTorusTwistSign
+              (LinearMap.toMatrix' (fderiv ℝ (φ τ) q : (Fin 2 → ℝ) →ₗ[ℝ] _)))) →
+          (∀ e ∈ insert c (insert d s), 0 < ω (cls e)) →
+          {e ∈ insert c (insert d s) | ω (cls e) ≤ ω A}.Finite →
+          configurationCount r cls w (insert c (insert d s)) A =
+            configurationCount r cls w s A := by
+  classical
+  obtain ⟨U, hU, -, h⟩ :=
+    exists_mem_nhds_fixedPoints_inter_eq_pair_of_det_one_add_ne_zero hφ hx hker hψ hb hdet
+  refine ⟨U, hU, h.mono fun τ hτ hneg ↦ ?_⟩
+  -- The two new fixed points have opposite untwisted signs and the same twisted signs.
+  obtain ⟨p, q, hset, hdet', hp, hq⟩ := hτ.2 hneg
+  obtain ⟨h₀, hupd⟩ := orbitTorusTwistSign_toMatrix'_eq_update_zero_neg hdet' (hq.trans hp.symm)
+  exact ⟨p, q, hset, fun c d hc hd hr hcls hcomp hwc hwd hpos hfin ↦
+    configurationCount_insert_insert_of_eq_torusWeight_update_zero (by simp) hc hd hr hcls hcomp
+      h₀ hwc (by rw [hwd, hupd]) hpos hfin⟩
+
+/-- **A fold of the return maps leaves the count through the points unchanged.** With the
+hypotheses of `TauCeti.exists_mem_nhds_eventually_configurationCount_insert_insert_of_fold`, for
+tori `c` and `d` through the same points, adding `c` and `d` to `s` does not change the count
+through the points in class `A`. -/
+theorem exists_mem_nhds_eventually_pointConfigurationCount_insert_insert_of_fold
+    (hφ : ContDiffAt ℝ 2 (Function.uncurry φ) (τ₀, x)) (hx : Function.IsFixedPt (φ τ₀) x)
+    {v : Fin 2 → ℝ}
+    (hker : LinearMap.ker ((fderiv ℝ (φ τ₀) x - 1 : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ) :
+      (Fin 2 → ℝ) →ₗ[ℝ] Fin 2 → ℝ) = ℝ ∙ v)
+    {ψ : StrongDual ℝ (Fin 2 → ℝ)} (hψ : ∀ y, ψ (fderiv ℝ (φ τ₀) x y) = ψ y)
+    (hb : ψ (fderiv ℝ (fderiv ℝ (φ τ₀)) x v v) * ψ (deriv (fun r ↦ φ r x) τ₀) ≠ 0)
+    (hdet : (1 + fderiv ℝ (φ τ₀) x).det ≠ 0) :
+    ∃ U ∈ 𝓝 x, ∀ᶠ τ in 𝓝 τ₀,
+      ψ (fderiv ℝ (fderiv ℝ (φ τ₀)) x v v) * ψ (deriv (fun r ↦ φ r x) τ₀) * (τ - τ₀) < 0 →
+        ∃ p q, Function.fixedPoints (φ τ) ∩ U = {p, q} ∧ ∀ c d : ι, c ∉ s → d ∉ s → r c d ∧ r d c →
+          cls d = cls c → pts d = pts c → (∀ e ∈ s, r d e ∧ r e d ↔ r c e ∧ r e c) →
+          w c = torusWeight (decide (orbitTorusTwistSign
+              (LinearMap.toMatrix' (fderiv ℝ (φ τ) p : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+            (twistLabel (by simp) (orbitTorusTwistSign
+              (LinearMap.toMatrix' (fderiv ℝ (φ τ) p : (Fin 2 → ℝ) →ₗ[ℝ] _)))) →
+          w d = torusWeight (decide (orbitTorusTwistSign
+              (LinearMap.toMatrix' (fderiv ℝ (φ τ) q : (Fin 2 → ℝ) →ₗ[ℝ] _)) 0 = 1))
+            (twistLabel (by simp) (orbitTorusTwistSign
+              (LinearMap.toMatrix' (fderiv ℝ (φ τ) q : (Fin 2 → ℝ) →ₗ[ℝ] _)))) →
+          (∀ e ∈ insert c (insert d s), 0 < ω (cls e)) →
+          {e ∈ insert c (insert d s) | ω (cls e) ≤ ω A}.Finite →
+          pointConfigurationCount r cls pts w (insert c (insert d s)) A =
+            pointConfigurationCount r cls pts w s A := by
+  classical
+  obtain ⟨U, hU, -, h⟩ :=
+    exists_mem_nhds_fixedPoints_inter_eq_pair_of_det_one_add_ne_zero hφ hx hker hψ hb hdet
+  refine ⟨U, hU, h.mono fun τ hτ hneg ↦ ?_⟩
+  -- The two new fixed points have opposite untwisted signs and the same twisted signs.
+  obtain ⟨p, q, hset, hdet', hp, hq⟩ := hτ.2 hneg
+  obtain ⟨h₀, hupd⟩ := orbitTorusTwistSign_toMatrix'_eq_update_zero_neg hdet' (hq.trans hp.symm)
+  exact ⟨p, q, hset, fun c d hc hd hr hcls hpts hcomp hwc hwd hpos hfin ↦
+    pointConfigurationCount_insert_insert_of_eq_torusWeight_update_zero (by simp) hc hd hr hcls
+      hpts hcomp h₀ hwc (by rw [hwd, hupd]) hpos hfin⟩
+
+end Fold
 
 end TauCeti

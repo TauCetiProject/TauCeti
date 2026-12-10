@@ -37,8 +37,9 @@ that `φ` spans the cokernel. The point `(t, x)` is a *fold point* (a saddle-nod
 The second factor is the transversality of the family, the first the nondegeneracy of the fold.
 The sign of `b` depends neither on `v` nor on `φ`, which are determined up to scalar factors that
 multiply `b` by squares. This file proves that near a fold point a pair of zeros of opposite
-Jacobian signs is born or dies (`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_eq_pair`): there is
-a neighbourhood `U` of `x` in which `x` is the only zero of `f t`, and for `s` near `t`
+Jacobian signs is born or dies (`TauCeti.exists_mem_nhds_setOf_apply_eq_zero_eq_pair`): there are
+arbitrarily small neighbourhoods `U` of `x` in which `x` is the only zero of `f t`, and for `s` near
+`t`
 
 * if `b (s - t) > 0`, then `f s` has no zero in `U`;
 * if `b (s - t) < 0`, then `f s` has exactly two zeros `y₁`, `y₂` in `U`, and
@@ -435,8 +436,9 @@ theorem exists_curve_apply_eq_zero_of_range_eq_ker [CompleteSpace E] [CompleteSp
 /-- **The zeros near a fold point lie on the curve of zeros.** Let `c = (τ, ξ)` be a `C²` curve of
 zeros through a fold point `(t, x)` with velocity `(0, v)`, along which `ℓ ξ` increases at unit
 rate, and which passes through every zero of the family in a neighbourhood `N` of `(t, x)`. Let
-`P` be a property of the curve parameter holding near `0`. Then `x` has a neighbourhood `U` in
-which `x` is the only zero of `f t`, and for `s` near `t`: if `b (s - t) > 0`, then `f s` has no
+`P` be a property of the curve parameter holding near `0`. Then `x` has a neighbourhood `U`,
+inside any prescribed neighbourhood `V` of `x`, in which `x` is the only zero of `f t`, and for
+`s` near `t`: if `b (s - t) > 0`, then `f s` has no
 zero in `U`; if `b (s - t) < 0`, then the zeros of `f s` in `U` are the points `ξ σ₁` and `ξ σ₂`
 of the curve over `s` at two parameters satisfying `P`, at which `τ'` has opposite signs. -/
 private theorem exists_mem_nhds_setOf_apply_eq_zero_of_curve
@@ -447,8 +449,8 @@ private theorem exists_mem_nhds_setOf_apply_eq_zero_of_curve
     (hc0 : c 0 = (t, x)) (hcd : ContDiffAt ℝ 2 c 0) (hc' : HasDerivAt c (0, v) 0)
     (hcurve : ∀ᶠ s in 𝓝 0, f (c s).1 (c s).2 = 0 ∧ ℓ (c s).2 = ℓ x + s)
     (hcN : ∀ z ∈ N, f z.1 z.2 = 0 → c (ℓ z.2 - ℓ x) = z) {P : ℝ → Prop}
-    (hP : ∀ᶠ σ in 𝓝 0, P σ) :
-    ∃ U ∈ 𝓝 x, {y ∈ U | f t y = 0} = {x} ∧ ∀ᶠ s in 𝓝 t,
+    (hP : ∀ᶠ σ in 𝓝 0, P σ) {V : Set E} (hV : V ∈ 𝓝 x) :
+    ∃ U ∈ 𝓝 x, U ⊆ V ∧ {y ∈ U | f t y = 0} = {x} ∧ ∀ᶠ s in 𝓝 t,
       (0 < φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) * (s - t) →
         ∀ y ∈ U, f s y ≠ 0) ∧
       (φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) * (s - t) < 0 →
@@ -461,10 +463,12 @@ private theorem exists_mem_nhds_setOf_apply_eq_zero_of_curve
   obtain ⟨δ₀, hfold₀, hδ₀⟩ := (hfold.and (Ioo_mem_nhdsGT hρ)).exists
   have hρI : ∀ σ ∈ Ioo (-δ₀) δ₀, dist σ 0 < ρ := fun σ hσ ↦
     (Real.dist_0_eq_abs σ).trans_lt ((abs_lt.2 hσ).trans hδ₀.2)
-  obtain ⟨r, hr, hrN⟩ := exists_pos_forall_mem_of_mem_nhds hN ℓ.continuous.continuousAt hδ₀.1
+  -- The zeros over `ball x r` lie in `N` and over `V`.
+  obtain ⟨r, hr, hrN⟩ := exists_pos_forall_mem_of_mem_nhds
+    (inter_mem hN (prod_mem_nhds univ_mem hV)) ℓ.continuous.continuousAt hδ₀.1
   have hzero (s : ℝ) (hs : dist s t < r) (y : E) (hy : y ∈ ball x r) (hy0 : f s y = 0) :
       ℓ y - ℓ x ∈ Ioo (-δ₀) δ₀ ∧ c (ℓ y - ℓ x) = (s, y) :=
-    ⟨(hrN s y hs hy).2, hcN (s, y) (hrN s y hs hy).1 hy0⟩
+    ⟨(hrN s y hs hy).2, hcN (s, y) (hrN s y hs hy).1.1 hy0⟩
   have hξ : Tendsto (fun σ ↦ (c σ).2) (𝓝 0) (𝓝 x) := by
     simpa [hc0] using hcd.continuousAt.snd.tendsto
   obtain ⟨ε₁, hε₁, hε₁U⟩ := Metric.eventually_nhds_iff.1 (hξ.eventually (ball_mem_nhds x hr))
@@ -473,7 +477,7 @@ private theorem exists_mem_nhds_setOf_apply_eq_zero_of_curve
   have hU : ∀ σ ∈ Ioo (-δ₁) δ₁, (c σ).2 ∈ ball x r := fun σ hσ ↦
     hε₁U ((Real.dist_0_eq_abs σ).trans_lt
       ((abs_lt.2 hσ).trans (hδ₁.2.trans_le (min_le_right _ _))))
-  refine ⟨ball x r, ball_mem_nhds x hr, ?_, ?_⟩
+  refine ⟨ball x r, ball_mem_nhds x hr, fun y hy ↦ (hrN t y (by simpa using hr) hy).1.2.2, ?_, ?_⟩
   · -- At `t` the only zero in the ball is `x`, the point of the curve at `σ = 0`.
     rw [setOf_eq_image_of_forall_eq_curve (Z := fun s y ↦ f s y = 0) hcz
       (hzero t (by simpa using hr)) (hfold₀.self_of_nhds.2.1 rfl) (fun σ hσ ↦ by
@@ -600,15 +604,16 @@ private theorem mul_neg_of_sign_eq_mul_sign {ε : SignType} (hε : ε ≠ 0) {d�
 of maps of a finite-dimensional real normed space, jointly `C²` at `(t, x)`, where `x` is a zero
 of `f t`. Let the kernel of `D(f t)_x` be the line through `v`, and let `φ` vanish on the range of
 `D(f t)_x`, with `b = φ (D²(f t)_x (v, v)) · φ (∂ₜ f (t, x)) ≠ 0`. Then `x` has a neighbourhood
-`U` in which `x` is the only zero of `f t`, and for `s` near `t`: if `b (s - t) > 0`, then `f s`
-has no zero in `U`; if `b (s - t) < 0`, then `f s` has exactly two zeros `y₁` and `y₂` in `U`,
-with `det D(f s)_{y₁} · det D(f s)_{y₂} < 0`, so that both are nondegenerate, of opposite
-signs. -/
+`U`, inside any prescribed neighbourhood `V` of `x`, in which `x` is the only zero of `f t`, and
+for `s` near `t`: if `b (s - t) > 0`, then `f s` has no zero in `U`; if `b (s - t) < 0`, then
+`f s` has exactly two zeros `y₁` and `y₂` in `U`, with `det D(f s)_{y₁} · det D(f s)_{y₂} < 0`,
+so that both are nondegenerate, of opposite signs. -/
 theorem exists_mem_nhds_setOf_apply_eq_zero_eq_pair (hf : ContDiffAt ℝ 2 (uncurry f) (t, x))
     (h0 : f t x = 0) {v : E} (hker : LinearMap.ker (fderiv ℝ (f t) x : E →ₗ[ℝ] E) = ℝ ∙ v)
     {φ : StrongDual ℝ E} (hφ : ∀ y, φ (fderiv ℝ (f t) x y) = 0)
-    (hb : φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) ≠ 0) :
-    ∃ U ∈ 𝓝 x, {y ∈ U | f t y = 0} = {x} ∧ ∀ᶠ s in 𝓝 t,
+    (hb : φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) ≠ 0)
+    {V : Set E} (hV : V ∈ 𝓝 x) :
+    ∃ U ∈ 𝓝 x, U ⊆ V ∧ {y ∈ U | f t y = 0} = {x} ∧ ∀ᶠ s in 𝓝 t,
       (0 < φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) * (s - t) →
         ∀ y ∈ U, f s y ≠ 0) ∧
       (φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) * (s - t) < 0 →
@@ -621,9 +626,9 @@ theorem exists_mem_nhds_setOf_apply_eq_zero_eq_pair (hf : ContDiffAt ℝ 2 (uncu
     exists_curve_apply_eq_zero rfl hf h0 hker hφ ha hℓ
   obtain ⟨ε, hε, hsign⟩ := exists_eventually_sign_det_fderiv_eq hf
     (injective_fderiv_prod (hf.differentiableAt two_ne_zero) hker hφ ha hℓ) hc0 hcd hcurve
-  obtain ⟨U, hU, h₀, h⟩ := exists_mem_nhds_setOf_apply_eq_zero_of_curve hf hφ hb hN hc0 hcd hc'
-    hcurve hcN hsign
-  refine ⟨U, hU, h₀, h.mono fun s hs ↦ ⟨hs.1, fun hneg ↦ ?_⟩⟩
+  obtain ⟨U, hU, hUV, h₀, h⟩ := exists_mem_nhds_setOf_apply_eq_zero_of_curve hf hφ hb hN hc0 hcd
+    hc' hcurve hcN hsign hV
+  refine ⟨U, hU, hUV, h₀, h.mono fun s hs ↦ ⟨hs.1, fun hneg ↦ ?_⟩⟩
   -- The Jacobian signs are `ε` times the signs of `τ'`, which are opposite.
   obtain ⟨σ₁, σ₂, hset, rfl, hs₂, hP₁, hP₂, hd⟩ := hs.2 hneg
   rw [hs₂] at hP₂
@@ -639,7 +644,7 @@ theorem exists_mem_nhds_finsum_sign_det_fderiv_eq_zero (hf : ContDiffAt ℝ 2 (u
     (hb : φ (fderiv ℝ (fderiv ℝ (f t)) x v v) * φ (deriv (fun r ↦ f r x) t) ≠ 0) :
     ∃ U ∈ 𝓝 x, ∀ᶠ s in 𝓝 t, ∑ᶠ y ∈ U ∩ f s ⁻¹' {0},
       (SignType.sign (LinearMap.det (fderiv ℝ (f s) y : E →ₗ[ℝ] E)) : ℤ) = 0 := by
-  obtain ⟨U, hU, h₀, h⟩ := exists_mem_nhds_setOf_apply_eq_zero_eq_pair hf h0 hker hφ hb
+  obtain ⟨U, hU, -, h₀, h⟩ := exists_mem_nhds_setOf_apply_eq_zero_eq_pair hf h0 hker hφ hb univ_mem
   refine ⟨U, hU, ?_⟩
   filter_upwards [h] with s ⟨hpos, hneg⟩
   have hS : U ∩ f s ⁻¹' {0} = {y ∈ U | f s y = 0} := by
@@ -840,8 +845,8 @@ theorem exists_mem_nhds_setOf_apply_eq_zero_eq_pair_of_isDetLineCoherentOn
     exists_curve_apply_eq_zero_of_range_eq_ker hf h0 hker hrange ha hℓ
   obtain ⟨ε, hε, hsign⟩ := exists_eventually_sign_detLineEquivOfBijective_eq_mul_sign_deriv hf
     hker hrange ha hℓ hc0 hcd hcurve hW ho
-  obtain ⟨U, hU, h₀, h⟩ := exists_mem_nhds_setOf_apply_eq_zero_of_curve hf hφ hb hN hc0 hcd hc'
-    hcurve hcN hsign
+  obtain ⟨U, hU, -, h₀, h⟩ := exists_mem_nhds_setOf_apply_eq_zero_of_curve hf hφ hb hN hc0 hcd
+    hc' hcurve hcN hsign univ_mem
   refine ⟨U, hU, h₀, h.mono fun s hs ↦ ⟨hs.1, fun hneg ↦ ?_⟩⟩
   -- At the two points of the curve over `s` the orientation signs are `ε` times the signs of
   -- `τ'`, which are opposite and nonzero.
