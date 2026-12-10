@@ -122,7 +122,7 @@ theorem egf_bell [CommRing R] [Algebra ℚ R] :
     rw [one_mul, derivative_egf, ← egf_one, egf_mul_egf]
     congr 1
     ext n
-    simp [Nat.bell_succ']
+    simp [hurwitzMul_eq_sum_antidiagonal, Nat.bell_succ']
   · have hd : d⁄dX (exp R - 1) = exp R := by simp [derivative_exp]
     rw [one_mul, derivative_subst (HasSubst.of_constantCoeff_zero' hc), derivative_exp, hd,
       mul_comm]

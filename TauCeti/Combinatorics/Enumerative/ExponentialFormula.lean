@@ -9,6 +9,7 @@ public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import TauCeti.RingTheory.PowerSeries.Borel
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.RingTheory.PowerSeries.Order
 import TauCeti.Data.Nat.Factorial.Field
@@ -42,8 +43,9 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
 
 * `TauCeti.egf`: the exponential generating function of a sequence. It is linear
   (`TauCeti.egf_add`, `TauCeti.egf_smul`), sends the constant sequence `1` to
-  `PowerSeries.exp` (`TauCeti.egf_one`), and sends the binomial convolution of two sequences to
-  the product of their exponential generating functions (`TauCeti.egf_mul_egf`).
+  `PowerSeries.exp` (`TauCeti.egf_one`), and sends the binomial convolution `TauCeti.hurwitzMul`
+  of two sequences to the product of their exponential generating functions
+  (`TauCeti.egf_mul_egf`).
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
@@ -116,13 +118,10 @@ theorem egf_smul {S : Type*} [Semiring S] [Module S R] [SMulCommClass S R R] (s 
   simp [mul_smul_comm]
 
 /-- **Products of exponential generating functions.** The product `egf a * egf b` is the
-exponential generating function of the binomial convolution `n ↦ ∑_{i + j = n} (n choose i) aᵢ bⱼ`
-of `a` and `b`. -/
-theorem egf_mul_egf (a b : ℕ → R) :
-    egf a * egf b =
-      egf fun n => ∑ ij ∈ antidiagonal n, (n.choose ij.1 : R) * (a ij.1 * b ij.2) := by
+exponential generating function of the binomial convolution `hurwitzMul a b` of `a` and `b`. -/
+theorem egf_mul_egf (a b : ℕ → R) : egf a * egf b = egf (hurwitzMul a b) := by
   ext n
-  rw [coeff_mul, coeff_egf, mul_sum]
+  rw [coeff_mul, coeff_egf, hurwitzMul_eq_sum_antidiagonal, mul_sum]
   refine sum_congr rfl fun ⟨i, j⟩ hij => ?_
   obtain rfl : i + j = n := mem_antidiagonal.1 hij
   have hC : ((i + j).choose j : ℚ) ≠ 0 := by
@@ -139,7 +138,7 @@ theorem egf_mul_egf (a b : ℕ → R) :
   have hcomm : algebraMap ℚ R (1 / i !) * a i * (algebraMap ℚ R (1 / j !) * b j) =
       algebraMap ℚ R (1 / i !) * algebraMap ℚ R (1 / j !) * (a i * b j) := by
     rw [mul_assoc, Algebra.left_comm, ← mul_assoc]
-  rw [coeff_egf, coeff_egf, hcomm, ← h', mul_assoc]
+  rw [nsmul_eq_mul, coeff_egf, coeff_egf, hcomm, ← h', mul_assoc]
 
 end Semiring
 
