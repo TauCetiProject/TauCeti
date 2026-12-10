@@ -7,7 +7,10 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
+public import Mathlib.CategoryTheory.Preadditive.Projective.Preserves
 public import TauCeti.CategoryTheory.Preadditive.Projective.Basic
+import Mathlib.Algebra.Homology.DerivedCategory.Ext.MapBijective
+import Mathlib.CategoryTheory.ObjectProperty.HasFiniteResolution.Projective
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
@@ -18,12 +21,21 @@ different abelian category, exactly when every bound `HasProjectiveDimensionLT X
 same bound on `Y` (`CategoryTheory.projectiveDimension_le_projectiveDimension_iff`). This compares
 projective dimensions degree by degree without unfolding their definition as an infimum.
 
+A fully faithful exact functor preserving projectives, out of an abelian category with enough
+projectives, preserves and reflects strict projective-dimension bounds
+(`CategoryTheory.Functor.hasProjectiveDimensionLT_obj_iff`) and hence preserves projective
+dimension (`CategoryTheory.Functor.projectiveDimension_obj`).
+
 In an abelian category with enough projectives, every object has projective dimension at most one
 if and only if every subobject of a projective object is projective. This is the hereditary
 condition, expressed using Mathlib's existing projective-dimension predicate.
 
 A morphism `f` of projective objects shifts dimension by two between its kernel and its cokernel
 (`CategoryTheory.hasProjectiveDimensionLT_cokernel_iff_kernel`).
+
+A nonzero endomorphism `e` of a projective object `P` with `e ≫ e = 0`, exact in the middle of
+`P ⟶ P ⟶ P`, has a cokernel of infinite projective dimension when `0` and `1` are the only
+idempotents of `End P` (`CategoryTheory.not_hasProjectiveDimensionLT_cokernel_of_exact`).
 
 If a morphism `g : X ⟶ Y` has projective kernel and projective target, and its cokernel has
 projective dimension at most one, for instance in a hereditary abelian category, then `X` is
@@ -64,6 +76,42 @@ theorem projectiveDimension_le_projectiveDimension_iff {D : Type*} [Category* D]
       refine sInf_le_sInf fun d hd ↦ ?_
       simp only [Set.mem_ofPred_eq] at hd ⊢
       exact fun i hi ↦ h i (hd i hi)⟩
+
+/-- A fully faithful exact functor preserving projectives preserves and reflects strict
+projective-dimension bounds if the source has enough projectives. -/
+theorem Functor.hasProjectiveDimensionLT_obj_iff {D : Type*} [Category* D] [Abelian D]
+    [EnoughProjectives C] (F : C ⥤ D) [F.Full] [F.Faithful]
+    [PreservesFiniteLimits F] [PreservesFiniteColimits F] [F.PreservesProjectiveObjects]
+    (X : C) (n : ℕ) :
+    HasProjectiveDimensionLT (F.obj X) n ↔ HasProjectiveDimensionLT X n := by
+  cases n with
+  | zero =>
+    simp only [hasProjectiveDimensionLT_zero_iff_isZero]
+    exact ⟨IsZero.of_full_of_faithful_of_isZero F X, F.map_isZero⟩
+  | succ n =>
+    let := F.additive_of_preserves_binary_products
+    let := HasExt.standard C
+    let := HasExt.standard D
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · rw [hasProjectiveDimensionLT_iff] at h ⊢
+      intro i hi Y e
+      exact (F.mapExt_bijective_of_preservesProjectiveObjects X Y i).injective
+        ((h i hi (F.mapExtAddHom X Y i e)).trans (map_zero _).symm)
+    · have hX := ObjectProperty.hasFiniteResolutionOfLength.iff_hasProjectiveDimensionLE.2 h
+      exact (ObjectProperty.hasFiniteResolutionOfLength.map_exactFunctor F
+        (fun _ hP ↦ F.projective_obj_of_projective hP) X hX).hasProjectiveDimensionLE
+
+/-- A fully faithful exact functor preserving projectives preserves projective dimension if the
+source has enough projectives. -/
+theorem Functor.projectiveDimension_obj {D : Type*} [Category* D] [Abelian D]
+    [EnoughProjectives C] (F : C ⥤ D) [F.Full] [F.Faithful]
+    [PreservesFiniteLimits F] [PreservesFiniteColimits F] [F.PreservesProjectiveObjects]
+    (X : C) : projectiveDimension (F.obj X) = projectiveDimension X :=
+  le_antisymm
+    (projectiveDimension_le_projectiveDimension_iff.2 fun n ↦
+      (F.hasProjectiveDimensionLT_obj_iff X n).2)
+    (projectiveDimension_le_projectiveDimension_iff.2 fun n ↦
+      (F.hasProjectiveDimensionLT_obj_iff X n).1)
 
 /-- If `g : X ⟶ Y` has projective kernel and projective target, and its cokernel has projective
 dimension at most one (for instance in an abelian category of projective dimension at most one),
@@ -107,6 +155,60 @@ theorem hasProjectiveDimensionLT_cokernel_iff_kernel {P Q : C} (f : P ⟶ Q) [Pr
     { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel _) }
   exact (h₂.hasProjectiveDimensionLT_X₃_iff (n + 1) ‹_›).trans
     (h₁.hasProjectiveDimensionLT_X₃_iff n ‹_›)
+
+/-- **A square-zero endomorphism with periodic resolution.** Let `e : P ⟶ P` be a nonzero
+endomorphism of a projective object with `e ≫ e = 0`, exact in the middle of `P ⟶ P ⟶ P`, and
+suppose that the only idempotents of `End P` are `0` and `1` (e.g. `End P` is local). Then
+`coker e` has infinite projective dimension. -/
+theorem not_hasProjectiveDimensionLT_cokernel_of_exact {P : C} [Projective P]
+    (hP : ∀ q : End P, IsIdempotentElem q → q = 0 ∨ q = 1) {e : P ⟶ P} (he : e ≠ 0)
+    (hee : e ≫ e = 0) (hS : (ShortComplex.mk e e hee).Exact) (n : ℕ) :
+    ¬ HasProjectiveDimensionLT (cokernel e) n := by
+  intro hn
+  let ι := Abelian.image.ι e
+  let π := Abelian.factorThruImage e
+  have hfac : π ≫ ι = e := Abelian.image.fac e
+  have hιπ : ι ≫ π = 0 := by
+    rw [← cancel_mono ι, Category.assoc, hfac, zero_comp, ← cancel_epi π, ← Category.assoc,
+      hfac, hee, comp_zero]
+  have hπ : e ≫ π = 0 := by rw [← cancel_mono ι, Category.assoc, hfac, hee, zero_comp]
+  -- The image `I` of `e` sits in short exact sequences `0 ⟶ I ⟶ P ⟶ coker e ⟶ 0` and, by
+  -- exactness, `0 ⟶ I ⟶ P ⟶ I ⟶ 0`.
+  have h₁ : (ShortComplex.mk ι (cokernel.π e) (kernel.condition _)).ShortExact :=
+    { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel _) }
+  let φ₁ : ShortComplex.mk e π hπ ⟶ ShortComplex.mk e e hee :=
+    { τ₁ := 𝟙 P, τ₂ := 𝟙 P, τ₃ := ι, comm₂₃ := by simp [hfac] }
+  let φ₂ : ShortComplex.mk e π hπ ⟶ ShortComplex.mk ι π hιπ :=
+    { τ₁ := π, τ₂ := 𝟙 P, τ₃ := 𝟙 _, comm₁₂ := by simp [hfac] }
+  have : Mono φ₁.τ₃ := inferInstanceAs (Mono ι)
+  have : Epi φ₂.τ₁ := inferInstanceAs (Epi π)
+  have h₂ : (ShortComplex.mk ι π hιπ).ShortExact :=
+    { exact := (ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ₂).1
+        ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ₁).2 hS) }
+  -- So `I` is projective as soon as its projective dimension is finite, and a finite projective
+  -- dimension of `coker e` makes that of `I` finite.
+  have hI (m : ℕ) (hm : HasProjectiveDimensionLT (Abelian.image e) (m + 1)) :
+      Projective (Abelian.image e) := by
+    induction m with
+    | zero => exact projective_iff_hasProjectiveDimensionLT_one.2 hm
+    | succ m ih => exact ih ((h₂.hasProjectiveDimensionLT_X₃_iff m inferInstance).1 hm)
+  have : HasProjectiveDimensionLT (cokernel e) (n + 2) :=
+    hasProjectiveDimensionLT_of_ge _ n _ (by omega)
+  have : Projective (Abelian.image e) :=
+    hI n ((h₁.hasProjectiveDimensionLT_X₃_iff n inferInstance).1 this)
+  -- Then `π` splits, and its idempotent `π ≫ s` of `End P` is `0` or `1`; either way `e = 0`.
+  let s := Projective.factorThru (𝟙 _) π
+  have hs : s ≫ π = 𝟙 _ := Projective.factorThru_comp _ _
+  have hq : IsIdempotentElem (End.of (π ≫ s)) := End.ext (by
+    simp only [End.mul_asHom, Category.assoc, reassoc_of% hs])
+  refine he ?_
+  rcases hP _ hq with h | h
+  · -- `π = π ≫ s ≫ π = 0`.
+    have h' : π ≫ s = 0 := congr($(h).asHom)
+    rw [← hfac, ← Category.comp_id π, ← hs, ← Category.assoc, h', zero_comp, zero_comp]
+  · -- `ι = ι ≫ π ≫ s = 0`.
+    have h' : π ≫ s = 𝟙 P := congr($(h).asHom)
+    rw [← hfac, ← Category.comp_id ι, ← h', ← Category.assoc ι, hιπ, zero_comp, comp_zero]
 
 variable (C) [EnoughProjectives C]
 

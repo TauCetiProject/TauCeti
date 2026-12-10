@@ -45,10 +45,11 @@ quadratic characters modulo `8`.
   `p ^ k` for `k ≠ 0` and one at level `1`. They form a group under multiplication by
   `MulChar.IsQuadratic.mul`.
 
-The prime-level classification `DirichletCharacter.isQuadratic_iff_eq_one_or_eq_quadraticChar`
-and the conductor `p` of the lifted Legendre character,
-`DirichletCharacter.conductor_changeLevel_quadraticChar` (for odd `p` and a nontrivial
-coefficient ring of characteristic other than `2`), are in
+The prime-level classification is the finite-field classification
+`MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar` of
+`TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic` at `F = ZMod p`. The conductor `p` of
+the lifted Legendre character, `DirichletCharacter.conductor_changeLevel_quadraticChar` (for odd
+`p` and a nontrivial coefficient ring of characteristic other than `2`), is in
 `TauCeti.NumberTheory.DirichletCharacter.Quadratic`.
 
 ## References
@@ -116,7 +117,7 @@ theorem isQuadratic_iff_eq_one_or_eq_changeLevel_quadraticChar (hp2 : p ≠ 2) (
   · rcases eq_or_ne k 0 with rfl | hk
     · exact Or.inl (level_one' χ (pow_zero p))
     obtain ⟨hd, ψ, rfl⟩ := factorsThrough_prime_of_sq_eq_one hp hp2 hk χ hχ.sq_eq_one
-    rcases (isQuadratic_iff_eq_one_or_eq_quadraticChar ψ).mp
+    rcases (MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar ψ).mp
       ((isQuadratic_changeLevel_iff hd).mp hχ) with rfl | rfl
     · exact Or.inl (changeLevel_one hd)
     · exact Or.inr ⟨hd, rfl⟩

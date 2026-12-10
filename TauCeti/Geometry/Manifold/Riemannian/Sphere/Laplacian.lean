@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
+public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
@@ -55,8 +56,9 @@ and for radial power profiles `‖y‖ ^ μ * sphereExtend f y`,
 
 ## Main results
 
-* `TauCeti.hessian_comp_coe_sphere`, `TauCeti.hessian_inner_coe_sphere`: round Hessian of `F ∘ (↑)`
-  and of linear height functions `p ↦ ⟪a, p⟫`.
+* `TauCeti.hessian_comp_coe_sphere`, `TauCeti.hessian_inner_coe_sphere`,
+  `TauCeti.hessian_sphereHeight`: round Hessian of `F ∘ (↑)` and of linear height functions
+  `p ↦ ⟪a, p⟫`.
 * `TauCeti.laplaceBeltrami_comp_coe_sphere`, `TauCeti.laplaceBeltrami_inner_coe_sphere`: round
   Laplace–Beltrami operator of `F ∘ (↑)` and of linear height functions (`-n ⟪a, p⟫`).
 * `TauCeti.laplaceBeltrami_comp_coe_sphere_of_smul`: Euler homogeneity formula
@@ -128,7 +130,8 @@ theorem hessian_comp_coe_sphere [CompleteSpace E] {F : E → ℝ} {p : sphere (0
     (contMDiff_coe_sphere (m := 1) p).mdifferentiableAt one_ne_zero
   rw [ModelWithCorners.hessian_eq_inner_leviCivitaConnection_mgradient, ← hVp,
     (isLeviCivitaConnection_leviCivitaConnection (I := 𝓡 n)).inner_apply_eq_inner_mvfderiv
-      (contMDiff_coe_sphere (m := 2) p) inner_tangentSpace_sphere hV hY,
+      (contMDiff_coe_sphere (m := 2) p)
+      (Filter.Eventually.of_forall inner_tangentSpace_sphere) hV hY,
     hVp, hev.mvfderiv_eq, mvfderiv_comp_apply_of_differentiableAt hG.differentiableAt hι, hG.fderiv]
   simp only [sub_apply, add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.id_apply, inner_sub_left, inner_add_left, real_inner_smul_left,
@@ -147,6 +150,15 @@ theorem hessian_inner_coe_sphere (a : E) (p : sphere (0 : E) 1) (v w : TangentSp
   rw [hfn, hessian_comp_coe_sphere (innerSL ℝ a).contDiff.contDiffAt,
     (innerSL ℝ a).iteratedFDeriv_add_two 0 (p : E)]
   simp
+
+/-- The round Hessian of the height function `TauCeti.sphereHeight v` at `x ∈ Sⁿ` is
+`-sphereHeight v x` times the round metric. -/
+theorem hessian_sphereHeight (v x : sphere (0 : E) 1) (u w : TangentSpace (𝓡 n) x) :
+    Manifold.hessian (𝓡 n) (sphereHeight v) x u w = -sphereHeight v x * inner ℝ u w := by
+  have hfun : sphereHeight v = fun y : sphere (0 : E) 1 ↦ inner ℝ (v : E) (y : E) :=
+    funext fun y ↦ by rw [sphereHeight_apply, real_inner_comm]
+  rw [hfun]
+  exact hessian_inner_coe_sphere _ x u w
 
 /-- **Round Laplace–Beltrami of a restricted ambient function.** For `F : E → ℝ` that is `C²` at
 `p ∈ Sⁿ`, `Δ_{Sⁿ}(F|_{Sⁿ})(p) = Δ_E F(p) - D²F(p)(p, p) - n ⟪∇ F p, p⟫`. -/

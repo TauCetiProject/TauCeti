@@ -63,6 +63,8 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
 * `TauCeti.IsFundamentalClass.isFundamentalClass_smul_iff`: on a nonempty `n`-manifold with
   faithful coefficients over a commutative ring, `r • μ` is fundamental for a fundamental class
   `μ` exactly when `r` is a unit.
+* `TauCeti.IsFundamentalClass.smul_eq_zero_iff`: in the same setting, `r • μ = 0` only for
+  `r = 0`, so a fundamental class is not torsion.
 * `TauCeti.isFundamentalClass_iff_ne_zero`: over a division ring, on a compact connected manifold,
   the fundamental classes are exactly the nonzero top-dimensional classes.
 * `TauCeti.IsFundamentalClass.exists_linearEquiv_isUnit`: on a compact connected manifold, with
@@ -79,16 +81,23 @@ map this multiple is the degree of the map with coefficients in `K`, the mod `2`
   equal.
 * `TauCeti.IsFundamentalClass.map_homeomorph`: homeomorphisms carry fundamental classes to
   fundamental classes.
+* `TauCeti.span_singularHomologyMap_ofSubsetIso_hom_eq_top`: homeomorphisms of pairs carry
+  relative classes generating the local homology at every point outside the subspace to classes
+  with the same property.
 * `TauCeti.isFundamentalClass_iff_forall_isLocalOrientation`: with integral coefficients, `μ` is a
   fundamental class exactly when its image at each point is a local orientation.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_fundamentalClass`: the integral fundamental
   class of a compact oriented manifold is a fundamental class.
+* `TauCeti.HomologicalOrientation.isFundamentalClass_intFundamentalClass`: so is the same class
+  read with chain coefficients `ℤ`.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_zsmul_fundamentalClass_iff`: on a nonempty
   compact oriented manifold, `c • [M]` is a fundamental class exactly when `c = ±1`. In
   particular `2 • [M]` is not (`not_isFundamentalClass_two_zsmul_fundamentalClass`); for `M` the
   circle, the image of `2 • [S¹]` at each point is twice a generator.
 * `TauCeti.HomologicalOrientation.isFundamentalClass_iff_eq_or_eq_neg`: on a compact connected
   oriented manifold, the integral fundamental classes are exactly `[M]` and `-[M]`.
+* `TauCeti.HomologicalOrientation.isFundamentalClass_iff_eq_intFundamentalClass_or_eq_neg`: with
+  chain coefficients `ℤ`, they are exactly `[M]_ℤ` and `-[M]_ℤ`.
 * `TauCeti.HomologicalOrientation.exists_eq_smul_mapFundamentalClass_of_isFundamentalClass`: the
   integral fundamental classes of a space homeomorphic to such a manifold through `e` are
   `±e_*[M]`.
@@ -228,26 +237,57 @@ theorem IsFundamentalClass.map_homeomorph
     (hμ : IsFundamentalClass μ) (e : M ≃ₜ M') :
     IsFundamentalClass
       ((((singularHomologyFunctor (ModuleCat.{w} R) n).obj N).map
-        (TopCat.ofHom (e : C(M, M')))).hom μ) := by
+        (TopCat.ofHom e.toContinuousMap)).hom μ) := by
   intro y
-  obtain ⟨x, rfl⟩ : ∃ x, (e : C(M, M')) x = y := e.surjective y
-  have hx : (e : C(M, M')) ⁻¹' {(e : C(M, M')) x} ⊆ {x} := fun z hz ↦ e.injective hz
-  have hx' : (e.symm : C(M', M)) ⁻¹' {x} ⊆ {(e : C(M, M')) x} := fun z hz ↦
+  obtain ⟨x, rfl⟩ : ∃ x, e.toContinuousMap x = y := e.surjective y
+  have hx : e.toContinuousMap ⁻¹' {e.toContinuousMap x} ⊆ {x} := fun z hz ↦ e.injective hz
+  have hx' : e.symm.toContinuousMap ⁻¹' {x} ⊆ {e.toContinuousMap x} := fun z hz ↦
     e.symm_apply_eq.1 hz
   -- The map of local homology induced by `e` has the one induced by `e.symm` as a section.
-  have hsurj : Function.Surjective (localHomologyMap N (e : C(M, M')) hx n) := fun z ↦ by
-    refine ⟨localHomologyMap N (e.symm : C(M', M)) hx' n z, ?_⟩
+  have hsurj : Function.Surjective (localHomologyMap N e.toContinuousMap hx n) := fun z ↦ by
+    refine ⟨localHomologyMap N e.symm.toContinuousMap hx' n z, ?_⟩
     rw [← ConcreteCategory.comp_apply, localHomologyMap_comp,
       localHomologyMap_congr N (ContinuousMap.ext fun y ↦ e.apply_symm_apply y :
-        (e : C(M, M')).comp e.symm = ContinuousMap.id M'), localHomologyMap_id]
+        e.toContinuousMap.comp e.symm.toContinuousMap = ContinuousMap.id M'), localHomologyMap_id]
     exact congrArg (fun φ ↦ φ.hom z) (localHomologyRestriction_refl N _ n)
-  have h := congrArg (Submodule.map (localHomologyMap N (e : C(M, M')) hx n).hom) (hμ x)
+  have h := congrArg (Submodule.map (localHomologyMap N e.toContinuousMap hx n).hom) (hμ x)
   rw [Submodule.map_span, Set.image_singleton, Submodule.map_top,
     LinearMap.range_eq_top.2 hsurj] at h
   -- The local class of `e_* μ` at `e x` is read through the naturality of local homology.
   rw [singularHomologyFunctor_obj_map_hom_apply,
-    singularHomologyToLocalHomology_singularHomologyMap N (e : C(M, M')) hx]
+    singularHomologyToLocalHomology_singularHomologyMap N e.toContinuousMap hx]
   exact h
+
+/-- **Local generation by relative classes is natural under homeomorphisms of pairs**, the relative
+analogue of `TauCeti.IsFundamentalClass.map_homeomorph`. Let `e : M ≃ₜ M'` carry `A` onto `A'`. If
+the image of a class `μ` of `Hₙ(M, A; N)` generates the local homology `Hₙ(M, M ∖ {x}; N)` at every
+`x ∉ A`, then the image of `e_* μ ∈ Hₙ(M', A'; N)` generates the local homology
+`Hₙ(M', M' ∖ {y}; N)` at every `y ∉ A'`. -/
+theorem span_singularHomologyMap_ofSubsetIso_hom_eq_top {A : Set (TopCat.of M)}
+    {A' : Set (TopCat.of M')} (e : M ≃ₜ M') (h : ∀ x, x ∈ A ↔ e x ∈ A')
+    {μ : ((TopPair.ofSubset A).singularHomology N n : ModuleCat.{w} R)}
+    (hμ : ∀ x (hx : x ∉ A), (R ∙ (TopPair.singularHomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (subset_compl_singleton_iff.2 hx)) N n).hom μ) = ⊤)
+    (y : M') (hy : y ∉ A') :
+    (R ∙ (TopPair.singularHomologyMap
+      (TopPair.ofSubsetMap (𝟙 (TopCat.of M')) (subset_compl_singleton_iff.2 hy)) N n).hom
+        ((TopPair.singularHomologyMap
+          (TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e h).hom N n).hom μ)) =
+      ⊤ := by
+  obtain ⟨x, rfl⟩ := e.surjective y
+  have hx : x ∉ A := fun hx ↦ hy ((h x).1 hx)
+  -- Near `x`, the homeomorphism `e` is an isomorphism of pairs `(M, M ∖ {x}) ≅ (M', M' ∖ {e x})`.
+  let L := TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e
+    (B := {x}ᶜ) (B' := {e x}ᶜ) fun z ↦ e.injective.eq_iff.not.symm
+  have hsq : (TopPair.ofSubsetIso (X := TopCat.of M) (Y := TopCat.of M') e h).hom ≫
+      TopPair.ofSubsetMap (𝟙 (TopCat.of M')) (subset_compl_singleton_iff.2 hy) =
+      TopPair.ofSubsetMap (𝟙 (TopCat.of M)) (subset_compl_singleton_iff.2 hx) ≫ L.hom := by
+    rw [TopPair.ofSubsetIso_hom, show L.hom = _ from TopPair.ofSubsetIso_hom _ _]
+    exact TopPair.ofSubsetMap_comp_ofSubsetMap_eq _ _ _ _ rfl
+  rw [← LinearMap.comp_apply, ← ModuleCat.hom_comp, ← TopPair.singularHomologyMap_comp, hsq,
+    TopPair.singularHomologyMap_comp, ModuleCat.hom_comp, LinearMap.comp_apply]
+  exact (TopPair.singularHomologyMapIso N L n).toLinearEquiv.span_singleton_apply_eq_top_iff.2
+    (hμ x hx)
 
 end Homeomorph
 
@@ -260,11 +300,12 @@ include hn in
 /-- **A fundamental class has nonzero local images** in the top degree `n` of an `n`-manifold with
 nontrivial coefficients: the local homology `Hₙ(M, M ∖ {x}; N)` at a point is then a nontrivial
 copy of the coefficients, which `0` does not generate. -/
-theorem IsFundamentalClass.singularHomologyToLocalHomology_ne_zero [T1Space M] {R : Type u}
+theorem IsFundamentalClass.singularHomologyToLocalHomology_ne_zero {R : Type u}
     [Ring R] {N : ModuleCat.{w} R} [Nontrivial N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (x : M) : singularHomologyToLocalHomology N x n μ ≠ 0 := by
   subst hn
+  have : T1Space M := ChartedSpace.t1Space E M
   have : Nontrivial (localHomology N ({x} : Set M) (finrank ℝ E) : ModuleCat.{w} R) :=
     (singularHomologyComplSingletonFinrankIso N (chartAt E x)
       (mem_chart_source E x)).toLinearEquiv.toEquiv.nontrivial
@@ -277,37 +318,68 @@ include hn in
 /-- **The zero class is not fundamental** in the top degree `n` of a nonempty `n`-manifold with
 nontrivial coefficients: the local homology `Hₙ(M, M ∖ {x}; N)` at a point is then a nontrivial
 copy of the coefficients, which `0 ∈ Hₙ(M; N)` does not generate. -/
-theorem not_isFundamentalClass_zero [T1Space M] [Nonempty M] {R : Type u} [Ring R]
+theorem not_isFundamentalClass_zero [Nonempty M] {R : Type u} [Ring R]
     (N : ModuleCat.{w} R) [Nontrivial N] :
     ¬ IsFundamentalClass (0 : ((TopCat.toSSet.obj (TopCat.of M)).homology N n :
       ModuleCat.{w} R)) := fun h ↦
   h.singularHomologyToLocalHomology_ne_zero hn (Classical.arbitrary M) (map_zero _)
 
 include hn in
+/-- **The local image of a fundamental class is free.** On an `n`-manifold, with coefficients `N`
+on which a commutative ring `R` acts faithfully, the image `v` of a fundamental class `μ` in the
+local homology `Hₙ(M, M ∖ {x}; N)` at a point satisfies `r • v = r' • v → r = r'`: `v` generates
+that module, a copy of `N`. -/
+theorem IsFundamentalClass.smul_left_injective_singularHomologyToLocalHomology
+    {R : Type u} [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
+    (hμ : IsFundamentalClass μ) (x : M) :
+    Function.Injective fun r : R ↦ r • singularHomologyToLocalHomology N x n μ := by
+  subst hn
+  have : T1Space M := ChartedSpace.t1Space E M
+  intro r r' h
+  have hv := (isFundamentalClass_iff μ).1 hμ x
+  -- `r` and `r'` agree on the generator, hence on every local class.
+  have hz (z : (localHomology N ({x} : Set M) (finrank ℝ E) : ModuleCat.{w} R)) :
+      r • z = r' • z := by
+    obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 (hv.symm ▸ Submodule.mem_top : z ∈ _)
+    rw [smul_comm r t, smul_comm r' t]
+    exact congrArg (t • ·) h
+  let e := (singularHomologyComplSingletonFinrankIso N (chartAt E x)
+    (mem_chart_source E x)).toLinearEquiv
+  exact FaithfulSMul.eq_of_smul_eq_smul fun y : N ↦ by
+    simpa only [map_smul, e.apply_symm_apply] using congrArg e (hz (e.symm y))
+
+include hn in
 /-- **Multiples of a fundamental class.** On a nonempty `n`-manifold, with faithful coefficients
 `N` over a commutative ring `R`, a multiple `r • μ` of a fundamental class `μ ∈ Hₙ(M; N)` is a
 fundamental class exactly when `r` is a unit. -/
-theorem IsFundamentalClass.isFundamentalClass_smul_iff [T1Space M] [Nonempty M] {R : Type u}
+theorem IsFundamentalClass.isFundamentalClass_smul_iff [Nonempty M] {R : Type u}
     [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
     {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
     (hμ : IsFundamentalClass μ) (r : R) : IsFundamentalClass (r • μ) ↔ IsUnit r := by
   refine ⟨fun h ↦ ?_, fun hr ↦ (isFundamentalClass_smul_iff_of_isUnit hr).2 hμ⟩
-  subst hn
   obtain ⟨x⟩ := ‹Nonempty M›
-  have hv := (isFundamentalClass_iff μ).1 hμ x
   have hrv := (isFundamentalClass_iff _).1 h x
   rw [map_smul] at hrv
   obtain ⟨s, hs⟩ := Submodule.mem_span_singleton.1
-    (hrv.symm ▸ Submodule.mem_top : singularHomologyToLocalHomology N x _ μ ∈ _)
-  -- `s * r` fixes the image of `μ`, hence every multiple of it, that is every local class.
-  have hsr (z : (localHomology N ({x} : Set M) (finrank ℝ E) : ModuleCat.{w} R)) :
-      (s * r) • z = z := by
-    obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.1 (hv.symm ▸ Submodule.mem_top : z ∈ _)
-    rw [smul_comm (s * r) t, mul_smul, hs]
-  let e := (singularHomologyComplSingletonFinrankIso N (chartAt E x)
-    (mem_chart_source E x)).toLinearEquiv
-  refine IsUnit.of_mul_eq_one_right s (FaithfulSMul.eq_of_smul_eq_smul fun y : N ↦ ?_)
-  rw [one_smul, ← e.apply_symm_apply y, ← map_smul, hsr]
+    (hrv.symm ▸ Submodule.mem_top : singularHomologyToLocalHomology N x n μ ∈ _)
+  -- `s * r` fixes the image of `μ`, which is free.
+  refine IsUnit.of_mul_eq_one_right s
+    (hμ.smul_left_injective_singularHomologyToLocalHomology hn x ?_)
+  simp only [mul_smul, one_smul, hs]
+
+include hn in
+/-- **A fundamental class is not torsion.** On a nonempty `n`-manifold, with coefficients `N` on
+which a commutative ring `R` acts faithfully, a multiple `r • μ` of a fundamental class vanishes
+only for `r = 0`: the image of `μ` generates the local homology at a point, a copy of `N`. -/
+theorem IsFundamentalClass.smul_eq_zero_iff [Nonempty M] {R : Type u}
+    [CommRing R] {N : ModuleCat.{w} R} [FaithfulSMul R N]
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology N n : ModuleCat.{w} R)}
+    (hμ : IsFundamentalClass μ) {r : R} : r • μ = 0 ↔ r = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ zero_smul R μ⟩
+  obtain ⟨x⟩ := ‹Nonempty M›
+  refine hμ.smul_left_injective_singularHomologyToLocalHomology hn x ?_
+  simp only [← map_smul, h, map_zero, zero_smul]
 
 include hn in
 /-- **Fundamental classes over a division ring.** On a nonempty compact connected `n`-manifold, a
@@ -511,6 +583,14 @@ theorem isFundamentalClass_fundamentalClass : IsFundamentalClass (o.fundamentalC
     rw [o.singularHomologyToLocalHomology_fundamentalClass hn x]
     exact (o x).property
 
+/-- **The fundamental class with chain coefficients `ℤ` is a fundamental class**: it is the image
+of the fundamental class under the coefficient isomorphism `TauCeti.uliftIntIso`. -/
+theorem isFundamentalClass_intFundamentalClass :
+    IsFundamentalClass (M := M) (N := ModuleCat.of ℤ ℤ) (o.intFundamentalClass hn) := by
+  rw [intFundamentalClass_def]
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso _).2
+    (o.isFundamentalClass_fundamentalClass hn)
+
 /-- **Multiples of the fundamental class.** On a nonempty compact oriented manifold, `c • [M]` is
 a fundamental class exactly when `c` is a unit, that is `c = ±1`. -/
 theorem isFundamentalClass_zsmul_fundamentalClass_iff [Nonempty M] (c : ℤ) :
@@ -540,6 +620,27 @@ theorem isFundamentalClass_iff_eq_or_eq_neg [ConnectedSpace M]
     · exact Or.inl (((o.fundamentalClassEquiv hn).injective (by simpa using h)))
     · exact Or.inr (((o.fundamentalClassEquiv hn).injective (by simpa using h)))
 
+open AlgebraicTopology CategoryTheory MonoidalCategory in
+/-- **The fundamental classes of a connected manifold, with chain coefficients `ℤ`.** On a compact
+connected oriented manifold, the fundamental classes of `Hₙ(M; ℤ)` are exactly `[M]_ℤ` and
+`-[M]_ℤ`. -/
+theorem isFundamentalClass_iff_eq_intFundamentalClass_or_eq_neg [ConnectedSpace M]
+    (μ : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ (ModuleCat.{0} ℤ))).obj
+      (TopCat.of M)) :
+    IsFundamentalClass μ ↔ μ = o.intFundamentalClass hn ∨ μ = -o.intFundamentalClass hn := by
+  -- Read `μ` with chain coefficients `ULift ℤ`, where the statement is
+  -- `TauCeti.HomologicalOrientation.isFundamentalClass_iff_eq_or_eq_neg`.
+  obtain ⟨γ, rfl⟩ : ∃ γ, (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map uliftIntIso.hom).app
+      (TopCat.of M)) γ = μ :=
+    ⟨_, (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).mapIso uliftIntIso).app
+      (TopCat.of M)).inv_hom_id_apply μ⟩
+  have hinj := (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).mapIso uliftIntIso).app
+    (TopCat.of M)).toLinearEquiv.injective
+  rw [intFundamentalClass_def]
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff uliftIntIso γ).trans
+    ((o.isFundamentalClass_iff_eq_or_eq_neg hn γ).trans (or_congr hinj.eq_iff.symm
+      (hinj.eq_iff.symm.trans (Eq.congr_right (map_neg _ _)))))
+
 open AlgebraicTopology CategoryTheory in
 /-- **Fundamental classes of a homeomorphic copy.** If `e : M ≃ₜ X` is a homeomorphism from a
 compact connected oriented manifold, every integral fundamental class of `X` is `±` the image
@@ -548,12 +649,12 @@ theorem exists_eq_smul_mapFundamentalClass_of_isFundamentalClass [ConnectedSpace
     [TopologicalSpace X] (e : M ≃ₜ X)
     {μ : ((TopCat.toSSet.obj (TopCat.of X)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) n :
       ModuleCat.{0} ℤ)} (hμ : IsFundamentalClass μ) :
-    ∃ s : ℤ, (s = 1 ∨ s = -1) ∧ μ = s • o.mapFundamentalClass hn (e : C(M, X)) := by
+    ∃ s : ℤ, (s = 1 ∨ s = -1) ∧ μ = s • o.mapFundamentalClass hn e.toContinuousMap := by
   -- Pull `μ` back to `M`, where it is `±[M]`, and push it forward again along `e`.
   have hμe : (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
-      (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom (e : C(M, X)))).hom
+      (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom e.toContinuousMap)).hom
       ((((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
-        (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom (e.symm : C(X, M)))).hom μ) = μ :=
+        (ModuleCat.of ℤ (ULift.{0} ℤ))).map (TopCat.ofHom e.symm.toContinuousMap)).hom μ) = μ :=
     congrArg (fun φ ↦ φ.hom μ) (((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj
       (ModuleCat.of ℤ (ULift.{0} ℤ))).mapIso (TopCat.isoOfHomeo (X := TopCat.of M) e)).inv_hom_id
   rcases (o.isFundamentalClass_iff_eq_or_eq_neg hn _).1 (hμ.map_homeomorph e.symm) with h | h

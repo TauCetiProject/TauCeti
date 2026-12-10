@@ -18,15 +18,21 @@ The local gain estimates charge a rounded logarithm at every eligible prime and 
 quadratic rounding cost for the sandwich exponents. Below the intermediate cutoff there
 are additional losses, with different formulas below and above the depth threshold. The
 bounds here sum all three types of losses with weight `log p`, over any eligible subset
-of the primes.
+of the primes. The rounding and sandwich bounds combine into one weighted budget for a local
+loss dominated by an extra cost per top, the rounded cost per top, and the floor cost per lift
+(`TauCeti.sum_two_log_mul_thetaChainLocalLoss_le`).
 
-Both sources are in L. Alpöge's Lean formalization of the Riemann hypothesis for Dirichlet
+All sources are in L. Alpöge's Lean formalization of the Riemann hypothesis for Dirichlet
 L-functions. The rounding and sandwich estimates bound the two served-prime sums of his
 `Formalism.MainNotions.AuxBlock8.WeightedPrimeSumBound` in [`SmallOrderPrimes.lean`][small-order].
 The decomposition of the losses below the intermediate cutoff, with the `log 4 * P` and
 `log 4 * X` budgets, follows his `Formalism.MainNotions.AuxBlock8.Pf.G5.PrimeSumNumericFacts` in
-[`SecondConstantNonneg.lean`][second-constant].
+[`SecondConstantNonneg.lean`][second-constant]. The combined local-loss decomposition of
+`TauCeti.sum_two_log_mul_thetaChainLocalLoss_le` follows his
+`Formalism.RankGapBounds.WeightedMeanData.Data.LoP` in
+[`MeanBoundSecondForm.lean`][mean-bound].
 
+[mean-bound]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/RankGapBounds/MeanBoundSecondForm.lean
 [second-constant]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SharpRestriction/GrowthBounds/LogarithmicSums/SecondConstantNonneg.lean
 [small-order]: https://github.com/leanprover-community/riemann-hypothesis/blob/40e56bab026552e089d7afcfeff08d2defb9c005/src/Formalism/SharpRestriction/GrowthBounds/SmallOrderPrimes.lean
 -/
@@ -178,5 +184,65 @@ theorem sum_log_mul_thetaChainSmallMediumLoss_le {s : Finset ℕ} {P X S M H D B
     exact sum_congr rfl fun _ _ ↦ mul_add _ _ _
   rw [hdist, hsplit]
   linarith only [sum_log_mul_small_gain_loss_le hP.le hsmall hH hD hS, hcommon, hmedium]
+
+/-- The weighted local loss of a theta chain. Suppose each local loss is at most
+`m * (P * (short p + C * L * r p) + C * f * (N ^ 2 * r p + r p ^ 2))`, where
+`r p = ⌊log_p (2 * a)⌋ + 1`, `m` is the number of lifts, `P` the positive number of tops,
+`short p` an extra cost, `C * L * r p` the common rounded cost and the last term the per-lift
+floor cost. If the extra cost has weighted budget `B * b` and
+`X * (L * log (2 * a) + f * (N ^ 2 * log (2 * a) + log (2 * a) ^ 2)) ≤ b`, the weighted sum
+over any set of primes up to `X` is at most `2 * (B + 9 * C) * (m * P * b)`. -/
+theorem sum_two_log_mul_thetaChainLocalLoss_le {a X L b B C : ℝ} {P m f N : ℕ}
+    (s : Finset ℕ) (short loss : ℕ → ℝ) (ha : 1 ≤ a) (hX : 0 ≤ X)
+    (hs : s ⊆ Nat.primesLE ⌊X⌋₊) (hP : 0 < P) (hC : 0 ≤ C) (hL : 0 ≤ L)
+    (hbudget : X * (L * log (2 * a) + f * (N ^ 2 * log (2 * a) + log (2 * a) ^ 2)) ≤ b) :
+    let r := fun p : ℕ ↦ (⌊logb p (2 * a)⌋₊ : ℝ) + 1
+    (∑ p ∈ s, log p * short p) ≤ B * b →
+    (∀ p ∈ s, loss p ≤ m * (P * (short p + C * L * r p) +
+      C * f * (N ^ 2 * r p + r p ^ 2))) →
+    ∑ p ∈ s, (2 * log p) * loss p ≤ 2 * (B + 9 * C) * (m * P * b) := by
+  intro r hshort hloss
+  have hl : 0 ≤ log (2 * a) := log_nonneg (by linarith)
+  have hR := sum_log_mul_thetaChainRoundingLoss_le ha hX hs (mul_nonneg hC hL) hC
+    (le_refl (X * L * log (2 * a)))
+  have hF := sum_log_mul_thetaChainSandwichLoss_le (N := (N : ℝ)) ha hX hs
+    (mul_nonneg hC (Nat.cast_nonneg f))
+  have hP₁ : (1 : ℝ) ≤ P := by exact_mod_cast hP
+  let R := X * L * log (2 * a)
+  let F := (f : ℝ) * X * (N ^ 2 * log (2 * a) + log (2 * a) ^ 2)
+  have hRF : R + F ≤ b := by
+    calc
+      R + F = X * (L * log (2 * a) + f * (N ^ 2 * log (2 * a) + log (2 * a) ^ 2)) := by
+        dsimp only [R, F]
+        ring
+      _ ≤ b := hbudget
+  calc
+    _ ≤ ∑ p ∈ s, (2 * log p) * (m * (P * (short p + C * L * r p) +
+        C * f * (N ^ 2 * r p + r p ^ 2))) :=
+      sum_le_sum fun p hp ↦ mul_le_mul_of_nonneg_left (hloss p hp)
+        (mul_nonneg (by norm_num) (log_natCast_nonneg p))
+    _ = 2 * m * (P * ((∑ p ∈ s, log p * short p) + ∑ p ∈ s, log p * (C * L * r p)) +
+        ∑ p ∈ s, log p * (C * f * (N ^ 2 * r p + r p ^ 2))) := by
+      simp only [mul_add, Finset.mul_sum, ← sum_add_distrib]
+      apply sum_congr rfl fun p _ ↦ ?_
+      ring
+    _ ≤ 2 * m * (P * (B * b + 3 * C * R) + 9 * C * F) := by
+      refine mul_le_mul_of_nonneg_left (add_le_add (mul_le_mul_of_nonneg_left
+        (add_le_add hshort hR) (Nat.cast_nonneg P)) ?_) (by positivity)
+      convert hF using 1
+      dsimp only [F]
+      ring
+    _ ≤ 2 * m * (P * (B * b + 9 * C * (R + F))) := by
+      have hR₀ : 0 ≤ R := by dsimp only [R]; positivity
+      have hF₀ : 0 ≤ F := by dsimp only [F]; positivity
+      have hround : 3 * C * R ≤ 9 * C * R := by
+        simpa only [mul_assoc] using
+          mul_le_mul_of_nonneg_right (by norm_num : (3 : ℝ) ≤ 9) (mul_nonneg hC hR₀)
+      have hfloor : 9 * C * F ≤ P * (9 * C * F) :=
+        le_mul_of_one_le_left (mul_nonneg (by positivity) hF₀) hP₁
+      refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+      linarith only [mul_le_mul_of_nonneg_left hround (Nat.cast_nonneg P), hfloor]
+    _ ≤ 2 * m * (P * (B * b + 9 * C * b)) := by gcongr
+    _ = _ := by ring
 
 end TauCeti

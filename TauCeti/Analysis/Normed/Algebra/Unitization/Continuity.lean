@@ -19,7 +19,10 @@ a homeomorphism (`Unitization.continuous_prodAlgEquiv`,
 of `A` is continuous (`Unitization.continuous_lift_id`).
 
 For the minimal unitization norm, the nonunital coordinate has norm at most twice the
-unitization norm (`Unitization.norm_snd_le_two_mul_norm`).
+unitization norm (`Unitization.norm_snd_le_two_mul_norm`), the scalar coordinate has norm at most
+the unitization norm (`Unitization.norm_fst_le`), the scalars embed isometrically
+(`Unitization.norm_inl`), and the unitization norm is at most the sum of the norms of the two
+coordinates (`Unitization.norm_le_norm_fst_add_norm_snd`).
 
 The continuity results are stated for the bundled ring homomorphisms, so that they can be supplied
 where continuity of a bundled ring homomorphism is an argument, such as that of
@@ -42,6 +45,28 @@ theorem norm_snd_le_two_mul_norm {𝕜 A : Type*} [NontriviallyNormedField 𝕜]
   have hbound := (norm_snd_le (addEquiv 𝕜 A x)).trans (h.norm_le_mul (map_zero _) x)
   rw [NNReal.coe_ofNat] at hbound
   exact hbound
+
+section RegularNormedAlgebra
+
+variable {𝕜 A : Type*} [NontriviallyNormedField 𝕜] [NonUnitalNormedRing A] [NormedSpace 𝕜 A]
+  [IsScalarTower 𝕜 A A] [SMulCommClass 𝕜 A A] [RegularNormedAlgebra 𝕜 A]
+
+/-- The scalars embed isometrically in the minimal unitization. -/
+@[simp]
+theorem norm_inl (c : 𝕜) : ‖(inl c : Unitization 𝕜 A)‖ = ‖c‖ := by
+  rw [← algebraMap_eq_inl, norm_algebraMap']
+
+/-- The scalar coordinate of a unitization element has norm at most the unitization norm. -/
+theorem norm_fst_le (x : Unitization 𝕜 A) : ‖x.fst‖ ≤ ‖x‖ := by
+  rw [norm_eq_sup]
+  exact le_sup_left
+
+/-- The unitization norm is at most the sum of the norms of the two coordinates. -/
+theorem norm_le_norm_fst_add_norm_snd (x : Unitization 𝕜 A) : ‖x‖ ≤ ‖x.fst‖ + ‖x.snd‖ := by
+  conv_lhs => rw [← inl_fst_add_inr_snd_eq x]
+  exact (norm_add_le _ _).trans_eq (by rw [norm_inl, norm_inr])
+
+end RegularNormedAlgebra
 
 section General
 

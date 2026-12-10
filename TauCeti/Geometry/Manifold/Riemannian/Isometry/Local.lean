@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Tangent.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -127,11 +128,9 @@ theorem mfderiv_surjective (hf : IsLocalRiemannianIsometry I J f) (x : M) :
 /-- The differential of a local Riemannian isometry at a point is a linear isometric equivalence
 of tangent spaces. -/
 theorem exists_linearIsometryEquiv_eq_mfderiv (hf : IsLocalRiemannianIsometry I J f) (x : M) :
-    ∃ e : TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace J (f x), ∀ v, e v = mfderiv I J f x v := by
-  obtain ⟨A, hA⟩ := hf.isInvertible_mfderiv x
-  have hAv : ∀ v, A v = mfderiv I J f x v := fun v ↦ by rw [← hA, ContinuousLinearEquiv.coe_coe]
-  refine ⟨LinearEquiv.isometryOfInner A.toLinearEquiv fun v w ↦ ?_, hAv⟩
-  simpa only [ContinuousLinearEquiv.coe_toLinearEquiv, hAv] using hf.inner_mfderiv x v w
+    ∃ e : TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace J (f x), ∀ v, e v = mfderiv I J f x v :=
+  exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible (hf.isInvertible_mfderiv x)
+    (hf.inner_mfderiv x)
 
 /-- The differential of a local Riemannian isometry sends the pullback of a vector field at `x` to
 the value of the field at `f x`. -/

@@ -33,13 +33,15 @@ formula and expresses `#σ_K(n)` as the finite sum of `krasnerCount K n j` whene
 ## Main definitions
 
 * `TauCeti.krasnerCount K n j`: Krasner's box expression for the cardinality of
-  `{E ∈ σ_K(n) | E.wildExponent = j}`.
+  `{E ∈ σ_K(n) | E.wildExponent = j}`. It and its evaluation lemmas assume only that `𝒪[K]` is a
+  discrete valuation ring (as `TauCeti.eisensteinBox` does); the count theorems below assume that
+  `K` is a nonarchimedean local field.
 
 ## Main results
 
 * `TauCeti.krasnerCount_eq_zero_iff`, `TauCeti.krasnerCount_zero_left`,
   `TauCeti.krasnerCount_one_left`, `TauCeti.krasnerCount_of_not_dvd`: vanishing and tame
-  evaluation of `krasnerCount`.
+  evaluation of `krasnerCount` (the vanishing criterion assumes a finite residue field).
 * `TauCeti.ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_eq_mul_measure`,
   `TauCeti.ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_mul_pow`: measure and
   cleared-denominator stratum count identities.
@@ -65,12 +67,13 @@ public section
 noncomputable section
 
 open ValuativeRel MeasureTheory
-open scoped IntermediateField ENNReal NNReal
+open scoped IntermediateField ENNReal
 
 namespace TauCeti
 
-variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
-  [IsNonarchimedeanLocalField K]
+section DiscreteValuationRing
+
+variable {K : Type*} [Field K] [ValuativeRel K] [IsDiscreteValuationRing 𝒪[K]]
 
 open Classical in
 variable (K) in
@@ -109,9 +112,10 @@ theorem krasnerCount_of_not_isOreAdmissible {n j : ℕ} (h : ¬ IsOreAdmissible 
     krasnerCount K n j = 0 := by
   rw [krasnerCount, ite_eq_right h]
 
-/-- `krasnerCount K n j` vanishes if and only if `(n, j)` is not Ore-admissible over `𝒪[K]`. -/
+/-- For a finite residue field `𝓀[K]`, `krasnerCount K n j` vanishes if and only if `(n, j)` is not
+Ore-admissible over `𝒪[K]`. -/
 @[simp]
-theorem krasnerCount_eq_zero_iff {n j : ℕ} :
+theorem krasnerCount_eq_zero_iff [Finite 𝓀[K]] {n j : ℕ} :
     krasnerCount K n j = 0 ↔ ¬ IsOreAdmissible 𝒪[K] n j := by
   by_cases hadm : IsOreAdmissible 𝒪[K] n j
   · rw [iff_false_right (not_not.mpr hadm), krasnerCount_of_isOreAdmissible hadm]
@@ -149,6 +153,13 @@ theorem krasnerCount_of_not_dvd {n j : ℕ} (hp : ¬ ringChar 𝓀[K] ∣ n) :
     simp [Nat.card_Ico]
   · simp [hj, krasnerCount_of_not_isOreAdmissible
       (mt (isOreAdmissible_iff_eq_zero_of_not_dvd (R := 𝒪[K]) hp).mp hj)]
+
+end DiscreteValuationRing
+
+section LocalField
+
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K]
 
 /-- Core integral identity on `eisensteinBox K n j`: the `encard` of the stratum
 `{E ∈ σ_K(n) | E.wildExponent = j}` times `q ^ (-(n + j)) (1 - q⁻¹)` equals
@@ -215,38 +226,23 @@ theorem ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_mul_pow {n j : ℕ}
   let : MeasurableSpace (Fin n → K) := borel _
   have : BorelSpace (Fin n → K) := ⟨rfl⟩
   obtain ⟨μ, _, hμ⟩ := exists_addHaarMeasure_integerBox_eq_one K (Fin n)
-  have hid := ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_eq_mul_measure (j := j) μ hμ
-  rw [measure_eisensteinBox hadm μ hμ] at hid
-  set S := ∑ h ∈ Finset.Ico 1 n, oreCoefficientDepth 𝒪[K] n j h
-  set q : ℝ≥0∞ := (Nat.card 𝓀[K] : ℝ≥0∞)
-  have hq0 : q ≠ 0 := natCard_residueField_ne_zero K
-  have hqt : q ≠ ∞ := ENNReal.natCast_ne_top _
-  have hsub0 : 1 - 1 / q ≠ 0 := one_sub_one_div_natCard_residueField_ne_zero K
-  have hsubt : 1 - 1 / q ≠ ∞ := ENNReal.sub_ne_top ENNReal.one_ne_top
-  have hq_sub : q * (1 - 1 / q) = q - 1 := by
-    rw [ENNReal.mul_sub fun _ _ ↦ hqt, mul_one, one_div, ENNReal.mul_inv_cancel hq0 hqt]
-  have hpowS : q ^ (2 + S) = q * q ^ (1 + S) := by
-    simp [pow_add, pow_two, mul_assoc]
-  have hpow_cancel : q ^ (1 + S) * (1 / q ^ (1 + S)) = 1 :=
-    natCard_residueField_pow_mul_one_div_eq_one K (1 + S)
-  have hmul : (1 - 1 / q) * ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞) =
-      n * q ^ (n + j) *
-        (1 / q ^ (1 + S) * (1 - 1 / q) * (if j % n = 0 then 1 else 1 - 1 / q)) :=
-    (ENNReal.eq_div_iff hsub0 hsubt).mp hid
-  apply Nat.cast_injective (R := ℝ≥0∞)
+  have hid := encard_wildExponent_eq_mul_eq_mul_measure_eisensteinBox (j := j) μ hμ
+  rw [(finite_mem_totallyRamifiedOfDegree_wildExponent_eq (K := K) n j).toENNReal_encard,
+    measure_eisensteinBox hadm μ hμ] at hid
+  -- Read the identity in `ℝ`, where the factor `1 - q⁻¹` cancels.
+  have hq : (1 : ℝ) < Nat.card 𝓀[K] := by exact_mod_cast Finite.one_lt_card
+  have hle : 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ≤ 1 :=
+    ENNReal.div_le_of_le_mul (by rw [one_mul]; exact_mod_cast Nat.card_pos)
+  have hsub : (1 - (Nat.card 𝓀[K] : ℝ)⁻¹) ≠ 0 := sub_ne_zero.mpr (inv_lt_one_of_one_lt₀ hq).ne'
+  have h := congrArg ENNReal.toReal hid
+  apply Nat.cast_injective (R := ℝ)
   push_cast [Nat.cast_sub Finite.one_lt_card.le]
-  rw [← ENNReal.mul_left_inj hsub0 hsubt]
-  calc ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞) * q ^ (2 + S) *
-        (1 - 1 / q)
-      = ((1 - 1 / q) *
-          ({E ∈ totallyRamifiedOfDegree K n | E.wildExponent = j}.ncard : ℝ≥0∞)) *
-          q ^ (2 + S) := by ring
-    _ = n * q ^ (n + j) * (q ^ (1 + S) * (1 / q ^ (1 + S))) *
-          (if j % n = 0 then q else q * (1 - 1 / q)) * (1 - 1 / q) := by
-          rw [hmul, hpowS]
-          split_ifs <;> ring
-    _ = n * q ^ (n + j) * (if j % n = 0 then q else q - 1) * (1 - 1 / q) := by
-          simp only [hpow_cancel, mul_one, hq_sub]
+  split_ifs at h ⊢ <;>
+    simp only [ENNReal.toReal_mul, ENNReal.toReal_div, ENNReal.toReal_pow, ENNReal.toReal_natCast,
+      ENNReal.toReal_one, ENNReal.toReal_sub_of_le hle ENNReal.one_ne_top] at h <;>
+    field_simp at h hsub ⊢
+  · linear_combination (Nat.card 𝓀[K] : ℝ) * h
+  · linear_combination h
 
 /-- **Krasner's discriminant-refined count**: for all `n` and `j`, the number of totally ramified
 degree-`n` subextensions of `SeparableClosure K` with wild exponent `j` equals
@@ -286,9 +282,7 @@ theorem hasSum_krasnerCount_div_natCard_residueField_pow (n : ℕ) :
       (Nat.card 𝓀[K] : ℝ≥0∞) ^ j
   have htsum : ∑' j : ℕ, f j = n := tsum_ncard_wildExponent_div_natCard_residueField_pow n
   have hsum_ne_top : ∑' j : ℕ, f j ≠ ⊤ := htsum ▸ ENNReal.natCast_ne_top n
-  have hf_ne_top : ∀ j, f j ≠ ⊤ := fun j ↦
-    ENNReal.div_ne_top (ENNReal.natCast_ne_top _)
-      (pow_ne_zero _ (natCard_residueField_ne_zero K))
+  have hf_ne_top : ∀ j, f j ≠ ⊤ := ne_top_of_tsum_ne_top hsum_ne_top
   have hreal := ENNReal.hasSum_toReal hsum_ne_top
   rw [← ENNReal.tsum_toReal_eq hf_ne_top, htsum, ENNReal.toReal_natCast] at hreal
   refine hreal.congr_fun fun j ↦ ?_
@@ -306,5 +300,7 @@ theorem natCast_ncard_totallyRamifiedOfDegree_eq_sum_krasnerCount {n : ℕ} (hnK
   rw [ncard_totallyRamifiedOfDegree_eq_sum hnK, Nat.cast_sum]
   exact Finset.sum_congr rfl fun j _ ↦
     natCast_ncard_mem_totallyRamifiedOfDegree_wildExponent_eq_eq_krasnerCount (K := K) n j
+
+end LocalField
 
 end TauCeti

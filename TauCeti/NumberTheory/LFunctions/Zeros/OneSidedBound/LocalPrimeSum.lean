@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
 public import Mathlib.NumberTheory.PrimeCounting
 public import TauCeti.NumberTheory.ComplexMultiplication.PartnerExponents
+import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Ring
 import TauCeti.NumberTheory.LegendreSymbol.NegOne
 import TauCeti.NumberTheory.SumPrimePow
@@ -24,8 +25,11 @@ weight `1/2`; at a prime with Legendre symbol `-1` only the odd exponents contri
 contribution to the original sum. The kernel can depend on the entire prime power, as in a smoothed
 prime sum whose cutoff varies with the residue class of that power.
 
-The local normalization and the decomposition are those of `New.Data.localPrimeSum` and
-`New.Data.primeSum_eq_sum_localPrimeSum` in lsernau/grh-lean (`72fead1`).
+The local normalization follows `New.Data.localPrimeSum` in
+`grh/src/New/UpperBound/Size/ShortColumns.lean`. The prime decomposition follows
+`New.Data.primeSum_eq_sum_localPrimeSum` in `grh/src/New/UpperBound/Size/Estimates.lean`.
+Both are from [grh-lean](https://github.com/lsernau/grh-lean) at revision
+`72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -70,6 +74,17 @@ variable {d : ℕ} [Fact d.Prime]
   simp only [localPrimeSum_eq_mul_tsum_indicator, Set.indicator_apply,
     mem_positivePartnerExponents_iff_odd hp,
     piPrimeValuation_of_ne (ne_of_legendreSym_eq_neg_one hp), one_mul]
+
+/-- Adding a cutoff to the kernel does not change the local sum if the kernel already
+vanishes at the positive powers of `p` past the cutoff. -/
+theorem localPrimeSum_ite_le_eq {p N : ℕ} {f : ℕ → ℝ}
+    (hf : ∀ e > 0, N < p ^ e → f (p ^ e) = 0) :
+    localPrimeSum d p (fun n ↦ if n ≤ N then f n else 0) = localPrimeSum d p f := by
+  rw [localPrimeSum_def, localPrimeSum_def]
+  congr 1
+  refine tsum_congr fun e ↦ ?_
+  refine ite_eq_left_iff.mpr fun hN ↦ (hf e (mem_positivePartnerExponents_iff.mp e.property).2
+    (lt_of_not_ge hN)).symm
 
 /-- The local sum written with the same Legendre weight at each prime power. -/
 theorem localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (f : ℕ → ℝ) :
@@ -119,6 +134,31 @@ theorem localPrimeSum_nonneg {p : ℕ} {f : ℕ → ℝ} (hf : ∀ e : ℕ, 0 < 
   exact mul_nonneg piPrimeValuation_pos.le
     (tsum_nonneg fun e ↦ hf e (mem_positivePartnerExponents_iff.mp e.property).2)
 
+/-- At an inert prime the local sum of positive parts dominates its first term, with
+nonnegative partner weights at all prime powers. -/
+theorem max_div_sub_le_localPrimeSum {p : ℕ} (hinert : legendreSym d p = -1)
+    (y : ℝ) {w : ℕ → ℝ} (hw : ∀ n, 0 ≤ w n) :
+    max (y / p - w p) 0 ≤ localPrimeSum d p (fun n ↦ max (y / n - w n) 0) := by
+  rw [localPrimeSum_eq_tsum_of_legendreSym_eq_neg_one hinert]
+  let f (e : ℕ) : ℝ := if Odd e then max (y / (p ^ e : ℕ) - w (p ^ e)) 0 else 0
+  have hp : 1 < p := by
+    by_contra! h
+    interval_cases p <;> simp [legendreSym.at_zero, legendreSym.at_one] at hinert
+  have hp₁ : (1 : ℝ) < p := by exact_mod_cast hp
+  have hs : Summable fun e : ℕ ↦ max y 0 * ((p : ℝ)⁻¹) ^ e :=
+    (summable_geometric_of_lt_one (by positivity) (inv_lt_one_of_one_lt₀ hp₁)).mul_left _
+  have hf₀ (e : ℕ) : 0 ≤ f e := by
+    simp only [f]; split <;> positivity
+  have hf : Summable f := hs.of_nonneg_of_le hf₀ fun e ↦ by
+    rw [inv_pow, ← div_eq_mul_inv]
+    simp only [f, Nat.cast_pow]
+    split_ifs
+    · refine max_le ?_ (by positivity)
+      exact (sub_le_self _ (hw _)).trans
+        (div_le_div_of_nonneg_right (le_max_left ..) (by positivity))
+    · positivity
+  simpa [f] using hf.le_tsum 1 (fun e _ ↦ hf₀ e)
+
 /-- A cutoff on the kernel gives an explicit finite range of exponents for the local sum. -/
 theorem localPrimeSum_eq_sum_Icc_log {p N : ℕ} (hp : p.Prime) {f : ℕ → ℝ}
     (hf : ∀ e : ℕ, 0 < e → N < p ^ e → f (p ^ e) = 0) :
@@ -132,6 +172,18 @@ theorem localPrimeSum_eq_sum_Icc_log {p N : ℕ} (hp : p.Prime) {f : ℕ → ℝ
       (mem_Icc.mpr ⟨he₀, Nat.le_log_of_pow_le hp.one_lt h⟩)
     simp [hf e he₀ hN]
   · simp [he₀]
+
+/-- Multiplying the local sum by `2 log p` gives the terms `Λ(p ^ e) (1 - (p ^ e / d)) f(p ^ e)`
+of the weighted von Mangoldt sum at the positive powers of `p`, up to a cutoff `N` past which the
+kernel vanishes. -/
+theorem two_mul_log_mul_localPrimeSum_eq_sum_Icc {p N : ℕ} (hp : p.Prime) {f : ℕ → ℝ}
+    (hf : ∀ e : ℕ, 0 < e → N < p ^ e → f (p ^ e) = 0) :
+    (2 * Real.log p) * localPrimeSum d p f = ∑ e ∈ Icc 1 (Nat.log p N),
+      vonMangoldt (p ^ e) * (1 - (legendreSym d (p ^ e : ℕ) : ℝ)) * f (p ^ e) := by
+  rw [localPrimeSum_eq_sum_Icc_log hp hf, mul_sum]
+  refine sum_congr rfl fun e he ↦ ?_
+  rw [vonMangoldt_apply_pow (Nat.ne_of_gt (mem_Icc.mp he).1), vonMangoldt_apply_prime hp]
+  ring
 
 /-- No prime greater than the cutoff contributes. -/
 theorem localPrimeSum_eq_zero_of_lt_prime {p N : ℕ} (hNp : N < p)
@@ -162,10 +214,6 @@ theorem sum_vonMangoldt_mul_one_sub_legendreSym_eq_sum_localPrimeSum (d : ℕ) [
   have hp' := Nat.prime_of_mem_primesLE hp
   have hfp (e : ℕ) (he : 0 < e) (hn : N < p ^ e) : f (p ^ e) = 0 :=
     hf _ hn ((isPrimePow_pow_iff he.ne').mpr hp'.isPrimePow)
-  rw [localPrimeSum_eq_sum_Icc_log hp' hfp, mul_sum]
-  refine sum_congr rfl fun e he ↦ ?_
-  have he₀ : e ≠ 0 := Nat.ne_of_gt (mem_Icc.mp he).1
-  rw [vonMangoldt_apply_pow he₀, vonMangoldt_apply_prime hp']
-  ring
+  exact (two_mul_log_mul_localPrimeSum_eq_sum_Icc hp' hfp).symm
 
 end TauCeti.OneSidedBound

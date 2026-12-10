@@ -14,7 +14,7 @@ import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.RingTheory.Localization.AtPrime.Basic
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Ideal.Maps
-import TauCeti.RingTheory.Valuation.IdealMap
+import TauCeti.RingTheory.Valuation.Ideal.Map
 import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
@@ -48,6 +48,8 @@ domain of rank at most one every arc-cover is a v-cover.
 
 * `RingHom.FaithfullyFlat.of_injective_of_isLocalHom`: an injective local homomorphism from a
   valuation domain to a local domain is faithfully flat.
+* `RingHom.FaithfullyFlat.kerLift_of_isLocalHom`: a local homomorphism from a valuation domain
+  to a local domain is faithfully flat modulo its kernel.
 * `RingHom.exists_krullDimLE_one_injective_isLocalHom_comp`: an injective local homomorphism from
   a domain of Krull dimension at most one to a local ring is followed by a homomorphism to a
   valuation domain of rank at most one whose composite with it is again injective and local.
@@ -76,6 +78,21 @@ theorem FaithfullyFlat.of_injective_of_isLocalHom {V W : Type*} [CommRing V] [Is
   algebraize [e]
   have : Module.Flat V W := Module.Flat.of_algebraMap_injective_of_isBezout he
   exact Module.FaithfullyFlat.of_flat_of_isLocalHom
+
+/-- A local homomorphism `f` from a valuation domain to a local domain is faithfully flat
+modulo its kernel: `f.kerLift : V ⧸ ker f →+* W` is faithfully flat. -/
+theorem FaithfullyFlat.kerLift_of_isLocalHom {V W : Type*} [CommRing V] [IsDomain V]
+    [ValuationRing V] [CommRing W] [IsDomain W] [IsLocalRing W] (f : V →+* W) [IsLocalHom f] :
+    f.kerLift.FaithfullyFlat := by
+  -- `V ⧸ ker f` is a valuation domain and `f.kerLift` is injective and local.
+  have := ker_isPrime f
+  have : ValuationRing (V ⧸ ker f) :=
+    Ideal.Quotient.mk_surjective.valuationRing (Ideal.Quotient.mk (ker f))
+  have : IsLocalHom f.kerLift := ⟨fun x hx ↦ by
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [kerLift_mk] at hx
+    exact (isUnit_of_map_unit f x hx).map _⟩
+  exact of_injective_of_isLocalHom f.kerLift_injective
 
 /-- The case of `RingHom.exists_krullDimLE_one_injective_isLocalHom_comp` in which `V` is a
 field: the residue field of `W` is a valuation domain of rank zero. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Representation.PolarizedMeasure
 public import TauCeti.MeasureTheory.Function.BoundedBorel.Basic
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.MeasureTheory.Function.ContinuousApproximation
 
 /-!
@@ -282,6 +283,6 @@ theorem commute_representationBorelOperator {A : H →L[ℂ] H} (hA : ∀ f : C(
     (dist_inner_representationBorelOperatorAux_le π _ ξ)
     (dist_inner_representationBorelOperatorAux_le π ψ _) fun f => ?_) g
   rw [representationBorelOperatorAux_ofContinuousMap, ContinuousLinearMap.adjoint_inner_left,
-    ← mul_apply_eq_comp, (hA f).eq, mul_apply_eq_comp]
+    (hA f).apply_apply]
 
 end StarAlgHom

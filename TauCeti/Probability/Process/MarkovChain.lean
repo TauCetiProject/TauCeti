@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
+public import TauCeti.Probability.Kernel.IonescuTulcea.PartialTraj
 public import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 public import TauCeti.Probability.Process.PathLaw.FiniteMarginals
 public import Mathlib.Probability.HasLaw
@@ -55,7 +56,8 @@ along it, so no canonical sample space is imposed on users.
 
 * `TauCeti.Probability.markovChainLaw_map_eval_zero` — the chain starts from `ν`;
   `TauCeti.Probability.markovChainLaw_dirac_ae_apply_zero` — started at `a₀`, it is almost surely
-  at `a₀` at time zero.
+  at `a₀` at time zero; `TauCeti.Probability.markovChainLaw_dirac_ae_apply_zero_mem_iff` is the
+  same statement read through a measurable set, without measurable singletons.
 * `MeasureTheory.Measure.markovChainLaw_eq_comp` — the path law with initial law `ν` is the path-law
   kernel integrated against `ν`. Consequently the path law is additive in a countable sum of initial
   measures (`MeasureTheory.Measure.markovChainLaw_sum`).
@@ -80,6 +82,8 @@ along it, so no canonical sample space is imposed on users.
   `MeasureTheory.Measure.markovChainLaw_deterministic` — for a deterministic kernel
   `deterministic f hf`, the path law pushes the initial law forward along the orbit map
   `a ↦ (n ↦ f^[n] a)`.
+* `TauCeti.Probability.markovChainLaw_dirac_of_apply_eq_dirac` — started at an absorbing
+  state `a`, that is `κ a = dirac a`, the path law is the point mass at the constant path.
 * `TauCeti.Probability.hasLaw_markovChainLaw_iff` — a process on an arbitrary measure space has
   path law `markovChainLaw ν κ` exactly when it starts from `ν` and its prefix laws satisfy the
   Markov recursion.
@@ -156,21 +160,18 @@ private theorem iicEquivFin_symm_apply (n : ℕ) (w : Fin (n + 1) → α) (j : �
       (((Iic n).orderIsoOfFin (k := n + 1) (by simp)).symm j)
     simpa using h.symm
 
-/-- The kernel family driving the Ionescu–Tulcea construction of a homogeneous chain: from a
-trajectory up to time `n`, step by `κ` out of the state occupied at time `n`. -/
-private def markovStep (κ : Kernel α α) (n : ℕ) : Kernel ((_ : ↥(Iic n)) → α) α :=
-  κ.comap (fun u => u ⟨n, mem_Iic.2 le_rfl⟩) (measurable_pi_apply _)
-
-private instance (κ : Kernel α α) [IsMarkovKernel κ] (n : ℕ) : IsMarkovKernel (markovStep κ n) :=
-  inferInstanceAs (IsMarkovKernel (κ.comap _ _))
-
 /-- **The path law of a homogeneous Markov chain** with initial law `ν` and transition kernel `κ`:
-the Ionescu–Tulcea measure of the time-indexed homogeneous family `markovStep κ` induced by the
-fixed transition kernel `κ`. -/
+the Ionescu–Tulcea measure of the time-indexed homogeneous family `chainStep (fun _ ↦ κ)`
+induced by the fixed transition kernel `κ`. -/
 def markovChainLaw (ν : Measure α) (κ : Kernel α α) [IsMarkovKernel κ] : Measure (ℕ → α) :=
-  Kernel.trajMeasure (X := fun _ => α) ν (markovStep κ)
+  Kernel.trajMeasure (X := fun _ => α) ν (chainStep (fun _ ↦ κ))
 
 variable (ν : Measure α) (κ : Kernel α α) [IsMarkovKernel κ]
+
+/-- The homogeneous chain law is the trajectory measure of the kernels that apply `κ` to
+the last state of each prefix. -/
+theorem _root_.MeasureTheory.Measure.markovChainLaw_eq_trajMeasure :
+    markovChainLaw ν κ = Kernel.trajMeasure (X := fun _ ↦ α) ν (chainStep (fun _ ↦ κ)) := (rfl)
 
 instance [IsProbabilityMeasure ν] : IsProbabilityMeasure (markovChainLaw ν κ) :=
   inferInstanceAs (IsProbabilityMeasure (Kernel.trajMeasure _ _))
@@ -186,7 +187,8 @@ instance [SFinite ν] : SFinite (markovChainLaw ν κ) :=
 a kernel, it records that this law depends measurably on the starting state, and every path law of
 the chain is its mixture over the initial law (`markovChainLaw_eq_comp`). -/
 def _root_.ProbabilityTheory.Kernel.markovChainKernel : Kernel α (ℕ → α) :=
-  (Kernel.traj (markovStep κ) 0).comap (MeasurableEquiv.piUnique fun _ : ↥(Iic (0 : ℕ)) => α).symm
+  (Kernel.traj (chainStep (fun _ ↦ κ)) 0).comap
+    (MeasurableEquiv.piUnique fun _ : ↥(Iic (0 : ℕ)) => α).symm
     (MeasurableEquiv.measurable _)
 
 instance : IsMarkovKernel κ.markovChainKernel :=
@@ -233,6 +235,18 @@ theorem markovChainLaw_dirac_ae_apply_zero [MeasurableSingletonClass α] (a₀ :
   HasLaw.ae_eq_of_dirac
     ⟨(measurable_pi_apply 0).aemeasurable, markovChainLaw_map_eval_zero _ _⟩
 
+/-- Started at `x`, the chain is at time zero in a measurable set `A` exactly when `x ∈ A`, almost
+surely. -/
+theorem markovChainLaw_dirac_ae_apply_zero_mem_iff {A : Set α} (hA : MeasurableSet A) (x : α) :
+    ∀ᵐ ω ∂markovChainLaw (Measure.dirac x) κ, ω 0 ∈ A ↔ x ∈ A := by
+  have hset : MeasurableSet {y : α | y ∈ A ↔ x ∈ A} := by
+    by_cases hx : x ∈ A
+    · simpa only [hx, iff_true, Set.ofPred_mem_eq] using hA
+    · simpa only [hx, iff_false, Set.compl_def] using hA.compl
+  have h : ∀ᵐ y ∂(markovChainLaw (Measure.dirac x) κ).map (fun ω => ω 0), y ∈ A ↔ x ∈ A := by
+    rw [markovChainLaw_map_eval_zero, ae_dirac_iff hset]
+  exact ae_of_ae_map (measurable_pi_apply 0).aemeasurable h
+
 /-- **The Markov property of the chain.** The joint law of the length-`n + 1` prefix
 `(X 0, …, X n)` and of the next state `X (n + 1)` is the prefix law extended by one `κ`-step out of
 the last coordinate of the prefix. Together with `markovChainLaw_map_eval_zero` this determines all
@@ -244,11 +258,11 @@ theorem markovChainLaw_map_prefix_succ_eq_compProd [SFinite ν] (n : ℕ) :
           (measurable_pi_apply (Fin.last n)) := by
   have he : Measurable (iicEquivFin α n) := (iicEquivFin α n).measurable
   have hmap : Measurable (Prod.map (iicEquivFin α n) (id : α → α)) := he.prodMap measurable_id
-  have hstep : markovStep κ n
+  have hstep : chainStep (fun _ ↦ κ) n
       = (κ.comap (fun w : Fin (n + 1) → α => w (Fin.last n))
           (measurable_pi_apply (Fin.last n))).comap (iicEquivFin α n) he := by
     ext u s _
-    simp [markovStep, Kernel.comap_apply, iicEquivFin_apply]
+    simp [chainStep_apply, pathEval_apply, Kernel.comap_apply, iicEquivFin_apply]
   calc (markovChainLaw ν κ).map (fun x => ((fun i : Fin (n + 1) => x i.val), x (n + 1)))
       = ((markovChainLaw ν κ).map (fun x => (frestrictLe n x, x (n + 1)))).map
           (Prod.map (iicEquivFin α n) id) := by
@@ -259,7 +273,7 @@ theorem markovChainLaw_map_prefix_succ_eq_compProd [SFinite ν] (n : ℕ) :
         · funext i
           simp [frestrictLe, iicEquivFin_apply]
         · rfl
-    _ = (((markovChainLaw ν κ).map (frestrictLe n)) ⊗ₘ markovStep κ n).map
+    _ = (((markovChainLaw ν κ).map (frestrictLe n)) ⊗ₘ chainStep (fun _ ↦ κ) n).map
           (Prod.map (iicEquivFin α n) id) := by
         rw [markovChainLaw,
           Kernel.map_frestrictLe_trajMeasure_compProd_eq_map_trajMeasure_of_sFinite]
@@ -514,6 +528,24 @@ theorem markovChainLaw_dirac_deterministic {f : α → α} (hf : Measurable f) (
     have hstep_m : Measurable fun u : Fin (n + 1) → α => (u, f (u (Fin.last n))) := by fun_prop
     rw [hcomap, Measure.compProd_deterministic, Measure.map_dirac' hpair, Measure.map_dirac' hpre,
       Measure.map_dirac' hstep_m, Fin.val_last, Function.iterate_succ_apply']
+
+variable {κ} in
+/-- Started at an absorbing state, the chain stays there: if one step of `κ` keeps the state `a`
+fixed, the path law from `a` is the point mass at the constant path. -/
+@[simp]
+theorem markovChainLaw_dirac_of_apply_eq_dirac {a : α}
+    (ha : κ a = Measure.dirac a) :
+    markovChainLaw (Measure.dirac a) κ = Measure.dirac (fun _ => a) := by
+  symm
+  refine Measure.eq_markovChainLaw (Measure.dirac a) κ
+    (Measure.map_dirac' (measurable_pi_apply 0) _) fun n => ?_
+  rw [Measure.map_dirac' (by fun_prop), Measure.map_dirac' (by fun_prop)]
+  ext s hs
+  rw [Measure.compProd_apply hs, lintegral_dirac' _ (Kernel.measurable_kernel_prodMk_left hs),
+    Kernel.comap_apply, ha, Measure.dirac_apply' _ (measurable_prodMk_left hs),
+    Measure.dirac_apply' _ hs]
+  -- The constant `1` composed with `Prod.mk` is `1` by definition (`Pi.one_comp`).
+  exact (Set.indicator_comp_right _ (g := 1)).symm
 
 /-- The path-law kernel of `deterministic f hf` is the deterministic kernel sending each starting
 state `a` to its orbit `n ↦ f^[n] a`. -/

@@ -12,6 +12,8 @@ public import Mathlib.CategoryTheory.Functor.OfSequence
 public import Mathlib.RingTheory.Finiteness.Basic
 public import TauCeti.LinearAlgebra.FreeModule.Filtration
 
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+
 /-!
 # Colimits of modules
 
@@ -48,6 +50,11 @@ the homology of a space exhausted by subspaces whose successive relative homolog
   span its point.
 * `TauCeti.ModuleCat.colimit_linearMap_ext`: two linear maps out of a colimit of modules agree as
   soon as they agree on the image of every member of the diagram.
+* `TauCeti.ModuleCat.isZero_of_isColimit_of_forall_exists_apply_eq_zero`: a colimit of modules
+  vanishes when every element of every term is killed by some map of the diagram.
+* `TauCeti.ModuleCat.hom_ext_of_isColimit_cofan`: morphisms into a coproduct of modules are
+  detected by a family of maps out of it that is injective on one summand and vanishes on the
+  others.
 * `TauCeti.ModuleCat.finite_coproduct_of_finite_support`: a coproduct of finite modules is finite if
   only finitely many summands are nonzero.
 * `TauCeti.ModuleCat.isIso_of_isIso_app_self`: a natural transformation between
@@ -60,7 +67,9 @@ the homology of a space exhausted by subspaces whose successive relative homolog
 * `ModuleCat.telescopeDiff`: the map `⨁ₙ Fₙ → ⨁ₙ Fₙ`, `x ↦ x - φₙ(x)`, which is injective
   (`ModuleCat.telescopeDiff_injective`).
 * `ModuleCat.telescopeShortComplex`: the telescope sequence of a cocone over `F : ℕ ⥤ ModuleCat R`,
-  short exact when the cocone is a colimit (`ModuleCat.shortExact_telescopeShortComplex`).
+  short exact when the cocone is a colimit (`ModuleCat.shortExact_telescopeShortComplex`); its
+  exactness at the middle term, stated for the underlying linear maps, is
+  `ModuleCat.exact_telescopeDiff`.
 * `ModuleCat.injective_ι_app_of_isColimit`: the legs of a colimit of a sequence of injections are
   injective.
 * `ModuleCat.free_of_isColimit`: a colimit of a sequence of injections with free cokernels,
@@ -114,6 +123,54 @@ theorem colimit_linearMap_ext {J : Type*} [Category* J] {F : J ⥤ ModuleCat.{v}
         using h j y)
   simpa only [_root_.ModuleCat.hom_ofHom] using congrArg _root_.ModuleCat.Hom.hom hφψ
 
+/-- **A colimit of modules vanishes when every element is killed by the diagram.** The colimit of a
+diagram of modules is a zero object when every element of every term is sent to zero by some map of
+the diagram out of that term. -/
+theorem isZero_of_isColimit_of_forall_exists_apply_eq_zero {J : Type*} [Category* J]
+    {F : J ⥤ ModuleCat.{v} R} (hF : ∀ j (x : F.obj j), ∃ (i : J) (f : j ⟶ i), F.map f x = 0)
+    {c : Cocone F} (hc : IsColimit c) : IsZero c.pt := by
+  rw [IsZero.iff_id_eq_zero]
+  refine hc.hom_ext fun j ↦ ?_
+  ext x
+  obtain ⟨i, f, hf⟩ := hF j x
+  simp only [Category.comp_id, comp_zero, _root_.ModuleCat.hom_zero, LinearMap.zero_apply]
+  rw [← c.w f, _root_.ModuleCat.comp_apply, hf, map_zero]
+
+/-- **Morphisms into a coproduct of modules are detected by a diagonal family.** Let `c` be a
+coproduct cofan of a family `X` of modules, and let `φ i : c.pt ⟶ Y i` be morphisms such that
+`φ i` vanishes on the summand `k` for every `k ≠ i` and is injective on the summand `i`. Then two
+morphisms into `c.pt` are equal as soon as they agree after every `φ i`. Every element of `c.pt` is
+a finite sum of elements of the summands, and `φ i` reads off the component in the summand `i`. -/
+theorem hom_ext_of_isColimit_cofan {ι : Type*} {X : ι → ModuleCat.{v} R} {c : Cofan X}
+    (hc : IsColimit c) {Y : ι → ModuleCat.{v} R} (φ : ∀ i, c.pt ⟶ Y i)
+    (hφ : ∀ i k, k ≠ i → c.inj k ≫ φ i = 0) (hinj : ∀ i, Function.Injective (c.inj i ≫ φ i).hom)
+    {M : ModuleCat.{v} R} {f g : M ⟶ c.pt} (h : ∀ i, f ≫ φ i = g ≫ φ i) : f = g := by
+  classical
+  -- An element on which every `φ i` vanishes is zero.
+  suffices key : ∀ y : c.pt, (∀ i, (φ i).hom y = 0) → y = 0 by
+    ext m
+    rw [← sub_eq_zero]
+    refine key _ fun i ↦ ?_
+    rw [map_sub, sub_eq_zero]
+    exact ConcreteCategory.congr_hom (h i) m
+  intro y hy
+  have hy' : y ∈ ⨆ j, LinearMap.range (Hom.hom (B := c.pt) (c.ι.app j)) := by
+    rw [iSup_range_eq_top_of_isColimit hc]
+    exact Submodule.mem_top
+  obtain ⟨s, hs⟩ := Submodule.mem_iSup_iff_exists_finset.1 hy'
+  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).1 hs
+  refine Finset.sum_eq_zero fun j hj ↦ ?_
+  obtain ⟨z, hz⟩ := (μ j).property
+  have hj' := hy j.as
+  rw [map_sum, Finset.sum_eq_single j (fun k _ hk ↦ ?_) (fun h ↦ absurd hj h), ← hz] at hj'
+  · -- `c.inj j.as` is the leg `c.ι.app j`, and the composite is evaluated factor by factor.
+    have hz0 : z = 0 := hinj j.as ((show (c.inj j.as ≫ φ j.as).hom z = 0 from hj').trans
+      (map_zero _).symm)
+    rw [← hz, hz0, map_zero]
+  · obtain ⟨w, hw⟩ := (μ k).property
+    rw [← hw]
+    exact ConcreteCategory.congr_hom (hφ j.as k.as fun e ↦ hk (Discrete.ext e)) w
+
 /-- A natural transformation between colimit-preserving functors out of `ModuleCat R` is an
 isomorphism as soon as its component at `R` is. -/
 theorem isIso_of_isIso_app_self {F G : ModuleCat.{u} R ⥤ D}
@@ -121,37 +178,26 @@ theorem isIso_of_isIso_app_self {F G : ModuleCat.{u} R ⥤ D}
     [IsIso (α.app (ModuleCat.of R R))] : IsIso α := by
   classical
   -- The component at a direct sum of copies of `R` is the induced map between coproducts.
-  have hfree (ι : Type u) : IsIso (α.app (ModuleCat.of R (⨁ _ : ι, R))) := by
-    have (j : Discrete ι) : IsIso ((Functor.whiskerLeft
-        (Discrete.functor fun _ : ι ↦ ModuleCat.of R R) α).app j) :=
-      inferInstanceAs (IsIso (α.app (ModuleCat.of R R)))
-    have : IsIso (Functor.whiskerLeft (Discrete.functor fun _ : ι ↦ ModuleCat.of R R) α) :=
-      NatIso.isIso_of_isIso_app _
-    exact isIso_app_coconePt_of_preservesColimit _ α _
-      (coproductCoconeIsColimit fun _ : ι ↦ ModuleCat.of R R)
+  have hfree (ι : Type u) : IsIso (α.app (ModuleCat.of R (⨁ _ : ι, R))) :=
+    isIso_app_coconePt_of_forall_isIso_app α
+      (coproductCoconeIsColimit fun _ : ι ↦ ModuleCat.of R R) fun _ ↦ ‹_›
   have := preservesSmallestColimits_of_preservesColimits F
   have := preservesSmallestColimits_of_preservesColimits G
-  have (M : ModuleCat.{u} R) : IsIso (α.app M) := by
-    -- `M` is the cokernel of `f`, where `g` sends the basis vector at `m` to `m` and `f` sends
-    -- the basis vector at an element of the kernel of `g` to that element.
-    let g : ModuleCat.of R (⨁ _ : M, R) ⟶ M :=
-      ofHom (toModule R M M fun m ↦ LinearMap.toSpanSingleton R M m)
-    let f : ModuleCat.of R (⨁ _ : LinearMap.ker g.hom, R) ⟶ ModuleCat.of R (⨁ _ : M, R) :=
-      ofHom (toModule R _ _ fun k ↦ LinearMap.toSpanSingleton R _ k.val)
-    have hg (m : M) : g.hom (lof R M (fun _ ↦ R) m 1) = m := by simp [g]
-    have hf (k : LinearMap.ker g.hom) : f.hom (lof R _ (fun _ ↦ R) k 1) = k := by simp [f]
-    have hgf : g.hom ∘ₗ f.hom = 0 := linearMap_ext R fun k ↦ LinearMap.ext_ring (by
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, hf]
-      exact k.property)
-    have hfg : Function.Exact f.hom g.hom :=
-      LinearMap.exact_of_comp_eq_zero_of_ker_le_range hgf fun y hy ↦ ⟨_, hf ⟨y, hy⟩⟩
-    have hc := isColimitCokernelCofork f g hfg fun m ↦ ⟨_, hg m⟩
-    have (j : WalkingParallelPair) :
-        IsIso ((Functor.whiskerLeft (parallelPair f 0) α).app j) := by
-      cases j <;> exact hfree _
-    have : IsIso (Functor.whiskerLeft (parallelPair f 0) α) := NatIso.isIso_of_isIso_app _
-    exact isIso_app_coconePt_of_preservesColimit _ α _ hc
-  exact NatIso.isIso_of_isIso_app α
+  refine isIso_of_forall_isColimit_cokernelCofork α fun M ↦ ?_
+  -- `M` is the cokernel of `f`, where `g` sends the basis vector at `m` to `m` and `f` sends
+  -- the basis vector at an element of the kernel of `g` to that element.
+  let g : ModuleCat.of R (⨁ _ : M, R) ⟶ M :=
+    ofHom (toModule R M M fun m ↦ LinearMap.toSpanSingleton R M m)
+  let f : ModuleCat.of R (⨁ _ : LinearMap.ker g.hom, R) ⟶ ModuleCat.of R (⨁ _ : M, R) :=
+    ofHom (toModule R _ _ fun k ↦ LinearMap.toSpanSingleton R _ k.val)
+  have hg (m : M) : g.hom (lof R M (fun _ ↦ R) m 1) = m := by simp [g]
+  have hf (k : LinearMap.ker g.hom) : f.hom (lof R _ (fun _ ↦ R) k 1) = k := by simp [f]
+  have hgf : g.hom ∘ₗ f.hom = 0 := linearMap_ext R fun k ↦ LinearMap.ext_ring (by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, hf]
+    exact k.property)
+  have hfg : Function.Exact f.hom g.hom :=
+    LinearMap.exact_of_comp_eq_zero_of_ker_le_range hgf fun y hy ↦ ⟨_, hf ⟨y, hy⟩⟩
+  exact ⟨_, _, f, g, _, hfree _, hfree _, ⟨isColimitCokernelCofork f g hfg fun m ↦ ⟨_, hg m⟩⟩⟩
 
 /-- A coproduct of finite modules is finite when only finitely many summands are nonzero.
 The index type itself need not be finite. -/
@@ -310,6 +356,14 @@ theorem shortExact_telescopeShortComplex {c : Cocone F} (hc : IsColimit c) :
   exact LinearMap.mem_range.1 <| (Submodule.Quotient.mk_eq_zero _).1 <|
     (key a).symm.trans ((congrArg _ ha).trans (map_zero _))
 
+/-- The telescope sequence of a colimit cocone over a sequence of modules is exact at its middle
+term: an element of `⨁ₙ Fₙ` maps to zero in the colimit if and only if it lies in the image of
+`telescopeDiff F`. -/
+theorem exact_telescopeDiff {c : Cocone F} (hc : IsColimit c) :
+    Function.Exact (telescopeDiff F) (toModule R ℕ c.pt fun n ↦ (c.ι.app n).hom) :=
+  (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (shortExact_telescopeShortComplex F hc).exact
+
 /-- **The legs of a sequential colimit of injections are injective.** If the transition maps
 `Fₙ → Fₙ₊₁` of a sequence of modules are injective, so are the legs `Fₙ → c.pt` of a colimit
 cocone. -/
@@ -320,12 +374,7 @@ theorem injective_ι_app_of_isColimit {c : Cocone F} (hc : IsColimit c)
   -- Placed in degree `n`, `x` lies in the kernel of the telescope sequence, hence in the image
   -- of the difference map: `x = a n - φ (a (n - 1))` and `a (m + 1) = φ (a m)` in other degrees.
   obtain ⟨a, ha'⟩ : ∃ a : ⨁ n, F.obj n, telescopeDiff F a = lof R ℕ (fun n ↦ F.obj n) n x :=
-    (ShortComplex.moduleCat_exact_iff _).1 (shortExact_telescopeShortComplex F hc).exact
-      (lof R ℕ (fun n ↦ F.obj n) n x) (by
-        -- The second map of the telescope sequence is by definition induced by the legs.
-        change toModule R ℕ c.pt (fun n ↦ (c.ι.app n).hom) (lof R ℕ (fun n ↦ F.obj n) n x) = 0
-        rw [toModule_lof]
-        exact hx)
+    (exact_telescopeDiff F hc _).1 (by rw [toModule_lof]; exact hx)
   have hlt (m : ℕ) (hm : m < n) : a m = 0 := by
     induction m with
     | zero => simpa [lof_eq_of, of_eq_of_ne _ _ _ hm.ne] using congr($ha' 0)

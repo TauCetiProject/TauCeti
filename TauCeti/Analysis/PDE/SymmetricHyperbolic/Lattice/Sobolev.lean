@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Norm
+public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.HigherNorm
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # The discrete Sobolev inequality on the integer lattice
@@ -25,7 +26,9 @@ where `D₊^α` is the iterated forward difference quotient `fwdQuotPow h α` an
 indicator multi-index `indicatorIdx s` of `s` (`dotProduct_self_le_sum_gridNormSq_fwdQuotPow`).
 The constant is `1`, independent of `h` and `n`. Applied to `D₊^β v` it gives the pointwise bound
 `|D₊^β v j|² ≤ Σ_s ‖D₊^{β + 1_s} v‖²_h` on differences
-(`dotProduct_self_fwdQuotPow_le_sum_gridNormSq_fwdQuotPow_add`).
+(`dotProduct_self_fwdQuotPow_le_sum_gridNormSq_fwdQuotPow_add`). In terms of the discrete norm of
+order `r` (`higherGridNorm`), `|D₊^β v j| ≤ E_r(v)` whenever `|β| + n ≤ r`
+(`dotProduct_self_fwdQuotPow_le_higherGridNorm_sq`).
 
 It is the discrete analogue of the Sobolev inequality on a cube proved by induction over the
 coordinates in F. John, *Partial Differential Equations*, 4th ed., Springer, 1982, Ch. 5 §3,
@@ -59,6 +62,14 @@ def indicatorIdx (s : Finset (Fin n)) : Fin n → ℕ := fun i ↦ if i ∈ s th
 @[simp] theorem indicatorIdx_empty : indicatorIdx (∅ : Finset (Fin n)) = 0 := by
   ext i
   simp
+
+/-- The indicator multi-index of a single direction `i` is the unit multi-index `e_i`. -/
+@[simp] theorem indicatorIdx_singleton (i : Fin n) : indicatorIdx {i} = Pi.single i 1 := by
+  ext l
+  by_cases hli : l = i
+  · subst hli
+    simp
+  · simp [hli]
 
 /-- Adding a new direction `i ∉ s` to `s` adds the unit multi-index `e_i` to `1_s`. -/
 theorem indicatorIdx_insert {s : Finset (Fin n)} {i : Fin n} (hi : i ∉ s) :
@@ -287,5 +298,41 @@ theorem dotProduct_self_fwdQuotPow_le_sum_gridNormSq_fwdQuotPow_add {h : ℝ} (h
         gridNormSq h (fwdQuotPow h (β + indicatorIdx s) v) := by
   simpa only [add_comm β, fwdQuotPow_add_apply] using
     dotProduct_self_le_sum_gridNormSq_fwdQuotPow hh (fwdQuotPow h β v) j
+
+/-- The indicator multi-index determines the set of directions. -/
+theorem indicatorIdx_injective : Function.Injective (indicatorIdx (n := n)) := by
+  intro s t hst
+  ext i
+  have := congrFun hst i
+  simp only [indicatorIdx_apply] at this
+  split_ifs at this <;> simp_all
+
+/-- The order of the indicator multi-index `1_s` is the number of directions in `s`. -/
+theorem sum_indicatorIdx (s : Finset (Fin n)) : ∑ i, indicatorIdx s i = s.card := by
+  simp
+
+/-- **Discrete Sobolev inequality in the norm of order `r`.** For `h > 0` and a multi-index `β`
+with `|β| + n ≤ r`, every value of `D₊^β v` is bounded by the discrete norm of order `r`:
+`|D₊^β v j|² ≤ E_r(v)²`. The constant is `1`, independent of `h`. -/
+theorem dotProduct_self_fwdQuotPow_le_higherGridNorm_sq {h : ℝ} (hh : 0 < h) {r : ℕ}
+    {β : Fin n → ℕ} (hβ : ∑ i, β i + n ≤ r) (v : State n N) (j : Fin n → ℤ) :
+    fwdQuotPow h β v j ⬝ᵥ fwdQuotPow h β v j ≤ higherGridNorm h r v ^ 2 := by
+  classical
+  refine (dotProduct_self_fwdQuotPow_le_sum_gridNormSq_fwdQuotPow_add hh β v j).trans ?_
+  simp_rw [← sq_gridNorm hh.le]
+  refine (Finset.sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ gridNorm_nonneg h _).trans ?_
+  gcongr
+  · exact Finset.sum_nonneg fun _ _ ↦ gridNorm_nonneg h _
+  have hinj : Set.InjOn (fun s : Finset (Fin n) ↦ β + indicatorIdx s)
+      ((Finset.univ : Finset (Finset (Fin n))) : Set (Finset (Fin n))) :=
+    fun s _ t _ hst ↦ indicatorIdx_injective (add_left_cancel hst)
+  rw [← Finset.sum_image (f := fun α ↦ gridNorm h (fwdQuotPow h α v)) hinj, higherGridNorm_def]
+  refine Finset.sum_le_sum_of_subset_of_nonneg (fun α hα ↦ ?_) fun _ _ _ ↦ gridNorm_nonneg h _
+  obtain ⟨s, -, rfl⟩ := Finset.mem_image.1 hα
+  rw [mem_multiIndicesLE]
+  simp only [Pi.add_apply, Finset.sum_add_distrib, sum_indicatorIdx]
+  have := Finset.card_le_univ s
+  simp only [Fintype.card_fin] at this
+  omega
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid

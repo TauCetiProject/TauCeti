@@ -9,7 +9,7 @@ public import TauCeti.Probability.Process.Tail.InfinitePi
 public import TauCeti.Probability.Process.Tail.ProperAction
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 import TauCeti.Algebra.Group.Action.End
-import TauCeti.Probability.Ergodic.Bernoulli.Mixing
+import TauCeti.Probability.Ergodic.Bernoulli.Mixing.Basic
 import TauCeti.Probability.ProductMeasure
 
 /-!

@@ -27,12 +27,17 @@ namespace Finset
 
 variable {ι : Type*}
 
+/-- A sum of exponentials over a nonempty finite set is positive. -/
+theorem sum_exp_pos (s : Finset ι) (hs : s.Nonempty) (f : ι → ℝ) :
+    0 < ∑ i ∈ s, exp (f i) :=
+  sum_pos (fun i _ ↦ exp_pos (f i)) hs
+
 /-- Log-sum-exp is unchanged by subtracting a common shift inside the exponentials and
 adding it back outside the logarithm. The nonempty hypothesis excludes `log 0`. -/
 theorem log_sum_exp_eq_add_log_sum_exp_sub (s : Finset ι) (hs : s.Nonempty)
     (f : ι → ℝ) (c : ℝ) :
     log (∑ i ∈ s, exp (f i)) = c + log (∑ i ∈ s, exp (f i - c)) := by
-  have hpos : 0 < ∑ i ∈ s, exp (f i) := sum_pos (fun i _ ↦ exp_pos (f i)) hs
+  have hpos : 0 < ∑ i ∈ s, exp (f i) := s.sum_exp_pos hs f
   simp_rw [exp_sub, ← sum_div]
   rw [log_div hpos.ne' (exp_ne_zero c), log_exp, add_sub_cancel]
 

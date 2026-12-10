@@ -80,6 +80,8 @@ as the positive (negative) index.
   is characterized by vanishing negative index and trivial radical.
 * `QuadraticForm.sigPos_add_sigNeg_of_nondegenerate`: the two indices of inertia of a
   nondegenerate quadratic form add up to the dimension.
+* `QuadraticForm.sigPos_eq_finrank_of_posDef` and `QuadraticForm.sigNeg_eq_zero_of_posDef`: a
+  positive-definite form has positive index of inertia the dimension and negative index `0`.
 * `QuadraticForm.sigPos_eq_finrank_of_isCompl` and `QuadraticForm.sigNeg_eq_finrank_of_isCompl`:
   a nondegenerate form vanishing on two complementary subspaces `A` and `B` has both indices of
   inertia equal to `dim A`.
@@ -103,6 +105,8 @@ as the positive (negative) index.
 * `LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho` and
   `LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho`: an orthogonal family of
   vectors of positive (negative) square has at most `sigPos` (`sigNeg`) members.
+* `QuadraticForm.sigNeg_weightedSumSquares_ite_lt`: the Morse normal form
+  `-x₀² - ⋯ - x_{r-1}² + x_r² + ⋯ + x_{r+q-1}²` has negative index of inertia `r`.
 * `LinearMap.BilinForm.sign_det_toMatrix_eq_neg_one_pow_sigNeg`: over a linearly ordered field,
   the Gram determinant of a symmetric nondegenerate form has sign `(-1) ^ sigNeg` in every basis.
 
@@ -558,6 +562,18 @@ theorem sigPos_add_sigNeg_of_nondegenerate (Q : _root_.QuadraticForm K M) (hQ : 
   rw [hQ.radical_eq_bot] at hsig
   simpa only [finrank_bot, add_zero] using hsig
 
+/-- A positive-definite quadratic form has vanishing negative index of inertia. -/
+theorem sigNeg_eq_zero_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) :
+    sigNeg Q = 0 :=
+  ((posDef_iff_sigNeg_eq_zero_and_radical_eq_bot Q).1 hQ).1
+
+/-- A positive-definite quadratic form has positive index of inertia the dimension of the
+space. -/
+theorem sigPos_eq_finrank_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) :
+    sigPos Q = Module.finrank K M := by
+  simpa only [sigNeg_eq_zero_of_posDef hQ, add_zero] using sigPos_add_sigNeg_of_nondegenerate Q
+    (QuadraticMap.nondegenerate_iff_radical_eq_bot.2 hQ.anisotropic.radical_eq_bot)
+
 /-- A nondegenerate quadratic form vanishing on two complementary subspaces `A` and `B` has
 positive index of inertia `dim A`; swapping the roles gives `dim A = dim B`. For example, the real
 intersection form on `H²(S¹ × Y)`, for a closed oriented three-manifold `Y`, vanishes on `p*H²(Y)`
@@ -639,6 +655,17 @@ theorem sigNeg_eq_finrank_of_injective {N : Type*} [AddCommGroup N] [Module K N]
     rw [QuadraticMap.restrict_apply, _root_.neg_apply]
     linarith
   rw [sigNeg_eq_finrank_of_isCompl_of_negDef Q hcompl hnegA hpos, hfA]
+
+/-- The diagonal form `-x₀² - ⋯ - x_{r-1}² + x_r² + ⋯ + x_{r+q-1}²` on `Fin (r + q) → K`, the
+normal form of a Morse chart of index `r`, has negative index of inertia `r`: its negative definite
+subspaces have dimension at most `r`, and one of dimension `r` exists. -/
+@[simp]
+theorem sigNeg_weightedSumSquares_ite_lt (r q : ℕ) :
+    sigNeg (weightedSumSquares K fun i : Fin (r + q) ↦ if i.val < r then (-1 : K) else 1) = r := by
+  have hneg (i : Fin (r + q)) : (if i.val < r then (-1 : K) else 1) < 0 ↔ i.val < r := by
+    split_ifs <;> simp [*]
+  simp only [sigNeg_weightedSumSquares, hneg, Set.ncard_ofPred, Nat.card_eq_fintype_card,
+    Fintype.card_subtype, Fin.card_filter_val_lt, min_eq_right (Nat.le_add_right r q)]
 
 end QuadraticForm
 

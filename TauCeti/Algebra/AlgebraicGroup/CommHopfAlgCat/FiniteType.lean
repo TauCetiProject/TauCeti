@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
+import TauCeti.Algebra.HopfAlgebra.Subalgebra
 
 /-!
 # Finite generation of Hopf subalgebras
@@ -18,6 +19,10 @@ Every finite subset of a commutative Hopf algebra over a field lies in the image
 injective morphism from a finite-type commutative Hopf algebra. A finite-dimensional regular
 subcomodule containing the subset gives a representation; the image of its coordinate
 morphism supplies the finite-type algebra.
+
+Equivalently, every finite subset lies in a finitely generated Hopf subalgebra, and a morphism
+of commutative Hopf algebras is approximated by morphisms between finitely generated Hopf
+subalgebras of its source and target.
 
 If a coordinate morphism lands in a Noetherian algebra, a finite-type part of its source
 already detects its entire scheme-theoretic kernel. When the codomain is geometrically reduced
@@ -72,6 +77,53 @@ theorem exists_finiteType_injective_range_contains
     Subcoalgebra.le_matrixCoefficientSubalgebra_toRegularSubcomodule D (hsD hx)
   obtain ⟨y, hy⟩ := Comodule.matrixCoefficientSubalgebra_le_coordinateBialgHom_range b hcoeff
   exact ⟨(mkImage f).hom y, (imageι_mkImage_apply f y).trans hy⟩
+
+/-- Every finite subset of a commutative Hopf algebra over a field lies in a finitely generated
+Hopf subalgebra. -/
+theorem exists_isHopfSubalgebra_fg_subset (H : _root_.CommHopfAlgCat.{u} k) {s : Set H}
+    (hs : s.Finite) : ∃ A : Subalgebra k H, A.IsHopfSubalgebra ∧ A.FG ∧ s ⊆ A := by
+  obtain ⟨L, hL, i, -, hsi⟩ := exists_finiteType_injective_range_contains H s hs
+  refine ⟨_, Subalgebra.IsHopfSubalgebra.range i.hom, ?_, hsi⟩
+  rw [← Algebra.map_top]
+  exact hL.out.map _
+
+/-- Finitely generated Hopf subalgebras approximate a morphism of commutative Hopf algebras:
+finite subsets `s` of the source and `t` of the target lie in finitely generated Hopf
+subalgebras `A ⊇ s` and `B ⊇ t` with `f(A) ⊆ B`. -/
+theorem exists_isHopfSubalgebra_fg_map_le {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K)
+    {s : Set H} (hs : s.Finite) {t : Set K} (ht : t.Finite) :
+    ∃ (A : Subalgebra k H) (B : Subalgebra k K), A.IsHopfSubalgebra ∧ B.IsHopfSubalgebra ∧
+      A.FG ∧ B.FG ∧ s ⊆ A ∧ t ⊆ B ∧ A.map (f.hom : H →ₐ[k] K) ≤ B := by
+  obtain ⟨A, hA, ⟨g, rfl⟩, hsA⟩ := exists_isHopfSubalgebra_fg_subset H hs
+  -- Choose `B` containing `t` and the images of finitely many generators of `A`.
+  obtain ⟨B, hB, hBfg, htB⟩ :=
+    exists_isHopfSubalgebra_fg_subset K (ht.union (g.finite_toSet.image f.hom))
+  rw [Set.union_subset_iff] at htB
+  refine ⟨_, B, hA, hB, ⟨g, rfl⟩, hBfg, hsA, htB.1, ?_⟩
+  rw [AlgHom.map_adjoin, Algebra.adjoin_le_iff]
+  exact htB.2
+
+/-- A coordinate map with finitely generated image factors through a finite-type Hopf
+subalgebra containing any prescribed finite set of target elements. -/
+theorem exists_finiteType_factor_range_contains
+    {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K) (hfg : f.hom.toAlgHom.range.FG)
+    (s : Set K) (hs : s.Finite) :
+    ∃ (L : _root_.CommHopfAlgCat.{u} k) (_ : Algebra.FiniteType k L)
+      (i : L ⟶ K) (g : H ⟶ L), Function.Injective i.hom ∧
+        g ≫ i = f ∧ s ⊆ Set.range i.hom := by
+  classical
+  obtain ⟨t, ht⟩ := hfg
+  obtain ⟨A, hA, hfgA, hT⟩ := exists_isHopfSubalgebra_fg_subset K (hs.union t.finite_toSet)
+  have hft := A.fg_iff_finiteType.mp hfgA
+  have hrange : f.hom.toAlgHom.range ≤ A := by
+    rw [← ht]
+    exact Algebra.adjoin_le fun x hx ↦ hT (Or.inr hx)
+  have hmem (x : H) : f.hom x ∈ A := hrange ⟨x, rfl⟩
+  refine ⟨ofHopfSubalgebra hA, hft, hopfSubalgebraι hA,
+    liftHopfSubalgebra hA f hmem, hopfSubalgebraι_injective hA,
+    liftHopfSubalgebra_comp_hopfSubalgebraι hA f hmem, ?_⟩
+  intro x hx
+  exact ⟨⟨x, hT (Or.inl hx)⟩, hopfSubalgebraι_apply _ _⟩
 
 /-- A finite-type part of the target of a homomorphism from an affine group with Noetherian
 coordinate ring detects the entire scheme-theoretic kernel. In coordinates, precomposing with

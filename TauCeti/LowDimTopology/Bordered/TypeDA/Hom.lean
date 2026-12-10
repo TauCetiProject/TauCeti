@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.Family
 
 /-!
@@ -39,7 +41,14 @@ type `D` argument are `TauCeti.LowDimTopology.Bordered.TypeDA.Morphism` and
   of `P` and `P'`, and the corner block is `∂f`. This is the mapping cone `TauCeti.TypeDAHom.cone`.
   A homotopy `H` between `f` and `g` is the same as the homomorphism `(id, h)` from `P` to the
   mapping cone of `f + g` (`TauCeti.TypeDAHom.Homotopy.toConeHom`), whose differential is `∂h`
-  plus the composite of the identity with `f + g` in the second column.
+  plus the composite of the identity with `f + g` in the second column. Conversely, the corner of
+  any type `DA` bimodule on `Y ⊕ Y'` (up to a relabelling of its generators) with the coefficients
+  of `P` and `P'` in its diagonal blocks is a homomorphism from `P` to `P'`
+  (`TauCeti.TypeDAHom.ofCorner`), and the differential of morphisms into such a bimodule, or
+  between two of them, is computed block by block
+  (`TauCeti.TypeDAStructure.morphismDifferential_apply_inr`,
+  `TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr`). These are the tools by which box
+  tensor products of mapping cones produce homomorphisms and homotopies.
 * **The induced morphisms.** A homomorphism `f` induces `f ⊠ N` from `P ⊠ N` to `P' ⊠ N`
   (`TauCeti.TypeDAHom.boxMorphism`), the box `TauCeti.boxMatrix` of its coefficient family with
   `N`: the coefficient from `(y, x)` to `(y', x')` is the sum over `k` of `f¹_{k+1}` evaluated on
@@ -53,6 +62,18 @@ type `D` argument are `TauCeti.LowDimTopology.Bordered.TypeDA.Morphism` and
   `f ⊠ N` and `g ⊠ N` (`TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_add`),
   since `id ⊠ N` is the identity morphism of `P ⊠ N` (`TauCeti.TypeDAHom.boxMorphism_id`) and
   `– ⊠ N` is additive (`TauCeti.TypeDAHom.boxMorphism_add`).
+* **Over the idempotents.** For bimodules compatible with right idempotents `idemA` and `idemA'`
+  (`TauCeti.TypeDAStructure.IsRightIdemCompatible`) and orthogonal idempotents of `A`, the box
+  tensor product `P ⊠_I N` over the idempotents (`TauCeti.TypeDAStructure.boxTensorTypeD`) is the
+  restriction of `P ⊠ N` to the generators `(y, x)` with `idemA y = idem x`. When the coefficients
+  of `f` are compatible with right idempotents (`TauCeti.IsRightIdemCompatibleFamily`), `f ⊠ N`
+  never leads from such a generator to one with mismatched idempotents
+  (`TauCeti.boxMatrix_eq_zero_of_isRightIdemCompatibleFamily`). So `f ⊠ N` restricts to
+  `f ⊠_I N` (`TauCeti.TypeDAHom.boxTensorMorphism`), restriction commutes with the differential of
+  morphisms (`TauCeti.TypeDStructure.morphismDifferential_submatrix`), and compatible
+  homomorphisms and homotopies induce homomorphisms and homotopies of box tensor products over the
+  idempotents. The identity homomorphism is compatible
+  (`TauCeti.TypeDAHom.isRightIdemCompatibleFamily_id`) and induces the identity.
 
 As for `P ⊠ N`, these statements hold when `N` is bounded or the coefficients of the bimodules,
 homomorphisms and homotopies involved vanish from some arity on. Composites of homomorphisms of
@@ -65,15 +86,24 @@ are the subject of `TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`.
   bimodules.
 * `TauCeti.TypeDAHom`: a homomorphism of type `DA` bimodules, and `TauCeti.TypeDAHom.id` the
   identity.
-* `TauCeti.TypeDAHom.Homotopy`: a homotopy between homomorphisms, with `refl`, `symm` and
-  `trans`.
+* `TauCeti.TypeDAHom.Homotopy`: a homotopy between homomorphisms, with `refl`, `symm`,
+  `trans` and `cast`.
 * `TauCeti.TypeDAHom.cone`: the mapping cone of a homomorphism.
 * `TauCeti.TypeDAHom.Homotopy.toConeHom`: a homotopy as a homomorphism into a mapping cone.
+* `TauCeti.TypeDAHom.ofCorner`: the corner of a bimodule with diagonal blocks `P` and `P'`, as a
+  homomorphism.
 * `TauCeti.TypeDAHom.boxMorphism` and `TauCeti.TypeDAHom.Homotopy.boxMorphism`: the morphisms
   `f ⊠ N` and `H ⊠ N` of box tensor products.
+* `TauCeti.TypeDAHom.boxTensorMorphism` and `TauCeti.TypeDAHom.Homotopy.boxTensorMorphism`: the
+  morphisms `f ⊠_I N` and `H ⊠_I N` of box tensor products over the idempotents.
 
 ## Main results
 
+* `TauCeti.TypeDAStructure.morphismDifferential_apply_inr`: the differential of morphisms into a
+  block bimodule, on its second block of columns.
+* `TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr` and
+  `TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner_eq_zero`: the differential
+  of morphisms between block bimodules, at any corner and at a vanishing corner.
 * `TauCeti.TypeDAHom.morphismDifferential_boxMorphism_eq_zero`: `f ⊠ N` is a homomorphism of type
   `D` structures from `P ⊠ N` to `P' ⊠ N`.
 * `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_add`:
@@ -82,6 +112,14 @@ are the subject of `TauCeti.LowDimTopology.Bordered.TypeDA.Equivalence`.
   for a null-homotopy `K` of `φ`.
 * `TauCeti.TypeDAHom.boxMorphism_id`: `id ⊠ N` is the identity morphism of `P ⊠ N`.
 * `TauCeti.TypeDAHom.boxMorphism_add`: `(f + g) ⊠ N = f ⊠ N + g ⊠ N`.
+* `TauCeti.TypeDAHom.boxTensorMorphism_add`: `(f + g) ⊠_I N = f ⊠_I N + g ⊠_I N`.
+* `TauCeti.TypeDAHom.morphismDifferential_boxTensorMorphism_eq_zero` and
+  `TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxTensorMorphism_eq_add`: compatible
+  homomorphisms and homotopies induce homomorphisms and homotopies over the idempotents.
+* `TauCeti.TypeDAHom.isRightIdemCompatibleFamily_id` and `TauCeti.TypeDAHom.boxTensorMorphism_id`:
+  the identity is compatible with right idempotents, and `id ⊠_I N = id`.
+* `TauCeti.TypeDAHom.submatrix_boxMorphism_mul_boxMorphism`: the restriction of
+  `(f ⊠ N) * (g ⊠ N)` to the idempotents is `(f ⊠_I N) * (g ⊠_I N)` for compatible `f`.
 
 ## References
 
@@ -138,6 +176,24 @@ theorem morphismDifferential_def (n : ℕ) (a : Fin n → A) :
       (φ n a).map dB + ungradedStasheffDiff φ dA n a + ungradedStasheffMul φ n a :=
   (rfl)
 
+/-- The differential of morphisms (`TauCeti.TypeDAStructure.morphismDifferential`), as a
+multilinear map in the algebra inputs
+(`TauCeti.TypeDAStructure.morphismDifferentialMultilinear_apply`). -/
+noncomputable def morphismDifferentialMultilinear (n : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B) :=
+  ∑ k : Fin (n + 1), ((P.coeff k).mulSplit (φ (n - k)) (by omega) +
+      (φ k).mulSplit (P'.coeff (n - k)) (by omega)) +
+    dB.mapMatrix.compMultilinearMap (φ n) + ungradedStasheffDiffMultilinear φ dA n +
+    ungradedStasheffMulMultilinear φ n
+
+@[simp]
+theorem morphismDifferentialMultilinear_apply (n : ℕ) (a : Fin n → A) :
+    morphismDifferentialMultilinear P P' φ n a = P.morphismDifferential P' φ n a := by
+  simp only [morphismDifferentialMultilinear, _root_.add_apply, _root_.sum_apply,
+    MultilinearMap.mulSplit_apply, LinearMap.compMultilinearMap_apply, LinearMap.mapMatrix_apply,
+    ungradedStasheffDiffMultilinear_apply, ungradedStasheffMulMultilinear_apply,
+    morphismDifferential_def]
+
 /-- The differential of morphisms is additive in the family. -/
 theorem morphismDifferential_add
     (ψ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y Y' B)) (n : ℕ)
@@ -159,6 +215,106 @@ theorem morphismDifferential_zero (n : ℕ) (a : Fin n → A) :
     | zero => simp
     | succ n => simp [ungradedStasheffMul_succ]
   simp [morphismDifferential_def, ungradedStasheffDiff_def, hmul]
+
+/-- **The differential of morphisms into a block bimodule, on its second block of columns.** Let
+`U` be a type `DA` bimodule whose generators are identified with `Y' ⊕ Y''` by `e`, with the
+coefficient matrices of `P''` on `Y''`. For a family `φ` from `P` to `U`, the column of `∂φ` at
+`e (inr y'')` is the differential of morphisms from `P` to `P''` of the columns of `φ` on `Y''`,
+plus the composites of the columns of `φ` on `Y'` with the coefficients of `U` from `Y'` to
+`Y''`. -/
+theorem morphismDifferential_apply_inr {Y'' I : Type*} [Fintype Y''] [Fintype I]
+    (U : TypeDAStructure dA dB ιB I) (P'' : TypeDAStructure dA dB ιB Y'') (e : Y' ⊕ Y'' ≃ I)
+    (h₂₂ : ∀ n a y'' y₁'', U.coeff n a (e (.inr y'')) (e (.inr y₁'')) = P''.coeff n a y'' y₁'')
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix Y I B)) (n : ℕ)
+    (a : Fin n → A) (y : Y) (y'' : Y'') :
+    P.morphismDifferential U φ n a y (e (.inr y'')) =
+      P.morphismDifferential P''
+          (fun k => (Matrix.submatrixLinearMap R id (e ∘ .inr)).compMultilinearMap (φ k)) n a y
+          y'' +
+        ∑ k : Fin (n + 1), ∑ y', φ k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩) y (e (.inl y')) *
+          U.coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩) (e (.inl y'))
+            (e (.inr y'')) := by
+  have hsum (g : I → B) : ∑ i, g i = ∑ s, g (e s) := (e.sum_comp g).symm
+  simp only [morphismDifferential_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply, hsum,
+    Fintype.sum_sum_type, h₂₂, ungradedStasheffMul_compMultilinearMap, Matrix.map_apply,
+    ungradedStasheffDiff_def, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+    Matrix.submatrix_apply, Function.comp_apply, id_eq, sum_add_distrib]
+  abel
+
+omit [Fintype Y] in
+/-- **The differential of morphisms between block bimodules, at a vanishing corner.** Let `U₁` and
+`U₂` be type `DA` bimodules whose generators are identified with `Y ⊕ Y'` and `Y'' ⊕ Y'''` by `e₁`
+and `e₂`, and let `φ` be a family from `U₁` to `U₂` whose coefficients from `Y` to `Y'''` vanish.
+Then the coefficient of `∂φ` from `e₁ (inl y)` to `e₂ (inr y''')` is the sum of the composites of
+the coefficients of `U₁` from `Y` to `Y'` with those of `φ` from `Y'` to `Y'''`, and of the
+coefficients of `φ` from `Y` to `Y''` with those of `U₂` from `Y''` to `Y'''`. -/
+theorem morphismDifferential_apply_inl_inr_of_corner_eq_zero {Y'' Y''' I₁ I₂ : Type*}
+    [Fintype Y''] [Fintype I₁] [Fintype I₂] (U₁ : TypeDAStructure dA dB ιB I₁)
+    (U₂ : TypeDAStructure dA dB ιB I₂) (e₁ : Y ⊕ Y' ≃ I₁) (e₂ : Y'' ⊕ Y''' ≃ I₂)
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix I₁ I₂ B))
+    (hφ : ∀ n a y y''', φ n a (e₁ (.inl y)) (e₂ (.inr y''')) = 0) (n : ℕ) (a : Fin n → A) (y : Y)
+    (y''' : Y''') :
+    U₁.morphismDifferential U₂ φ n a (e₁ (.inl y)) (e₂ (.inr y''')) =
+      ∑ k : Fin (n + 1), ∑ y', U₁.coeff k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩) (e₁ (.inl y))
+          (e₁ (.inr y')) * φ (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)
+            (e₁ (.inr y')) (e₂ (.inr y''')) +
+        ∑ k : Fin (n + 1), ∑ y'', φ k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩) (e₁ (.inl y))
+          (e₂ (.inl y'')) * U₂.coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)
+            (e₂ (.inl y'')) (e₂ (.inr y''')) := by
+  -- The generators `Y` and `Y'''` are finite, as blocks of `I₁` and `I₂`.
+  let : Fintype Y := @Fintype.ofFinite Y
+    (Finite.of_injective _ (e₁.injective.comp Sum.inl_injective))
+  let : Fintype Y''' := @Fintype.ofFinite Y'''
+    (Finite.of_injective _ (e₂.injective.comp Sum.inr_injective))
+  have hsum₁ (g : I₁ → B) : ∑ i, g i = ∑ s, g (e₁ s) := (e₁.sum_comp g).symm
+  have hsum₂ (g : I₂ → B) : ∑ i, g i = ∑ s, g (e₂ s) := (e₂.sum_comp g).symm
+  have hmul : ungradedStasheffMul φ n a (e₁ (.inl y)) (e₂ (.inr y''')) = 0 := by
+    cases n with
+    | zero => simp
+    | succ n => simp [ungradedStasheffMul_succ, Matrix.sum_apply, hφ]
+  simp only [morphismDifferential_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply,
+    hsum₁, hsum₂, Fintype.sum_sum_type, hφ, mul_zero, zero_mul, sum_const_zero, zero_add,
+    add_zero, hmul, Matrix.map_apply, map_zero, ungradedStasheffDiff_def, sum_add_distrib]
+
+/-- **The differential of morphisms between block bimodules, at the corner.** Let `U₁` and `U₂` be
+type `DA` bimodules whose generators are identified with `Y ⊕ Y'` and `Y'' ⊕ Y'''` by `e₁` and
+`e₂`, with the coefficient matrices of `P` in the first diagonal block of `U₁` and those of `P'''`
+in the second diagonal block of `U₂`. For a family `φ` from `U₁` to `U₂`, the coefficient of `∂φ`
+from `e₁ (inl y)` to `e₂ (inr y''')` is the differential of morphisms from `P` to `P'''` of the
+corner of `φ`, plus the composites of the corner of `U₁` with the second diagonal block of `φ`, and
+of the first diagonal block of `φ` with the corner of `U₂`. When the corner of `φ` vanishes this is
+`TauCeti.TypeDAStructure.morphismDifferential_apply_inl_inr_of_corner_eq_zero`. -/
+theorem morphismDifferential_apply_inl_inr {Y'' Y''' I₁ I₂ : Type*} [Fintype Y'']
+    [Fintype Y'''] [Fintype I₁] [Fintype I₂] (U₁ : TypeDAStructure dA dB ιB I₁)
+    (U₂ : TypeDAStructure dA dB ιB I₂) (P''' : TypeDAStructure dA dB ιB Y''')
+    (e₁ : Y ⊕ Y' ≃ I₁) (e₂ : Y'' ⊕ Y''' ≃ I₂)
+    (h₁₁ : ∀ n a y y₁, U₁.coeff n a (e₁ (.inl y)) (e₁ (.inl y₁)) = P.coeff n a y y₁)
+    (h₂₂ : ∀ n a y y₁, U₂.coeff n a (e₂ (.inr y)) (e₂ (.inr y₁)) = P'''.coeff n a y y₁)
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (Matrix I₁ I₂ B)) (n : ℕ)
+    (a : Fin n → A) (y : Y) (y''' : Y''') :
+    U₁.morphismDifferential U₂ φ n a (e₁ (.inl y)) (e₂ (.inr y''')) =
+      P.morphismDifferential P'''
+          (fun k => (Matrix.submatrixLinearMap R (e₁ ∘ .inl) (e₂ ∘ .inr)).compMultilinearMap
+            (φ k)) n a y y''' +
+        ∑ k : Fin (n + 1), ∑ y', U₁.coeff k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩)
+          (e₁ (.inl y)) (e₁ (.inr y')) * φ (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)
+            (e₁ (.inr y')) (e₂ (.inr y''')) +
+        ∑ k : Fin (n + 1), ∑ y'', φ k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩) (e₁ (.inl y))
+          (e₂ (.inl y'')) * U₂.coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)
+            (e₂ (.inl y'')) (e₂ (.inr y''')) := by
+  have hsum₁ (g : I₁ → B) : ∑ i, g i = ∑ s, g (e₁ s) := (e₁.sum_comp g).symm
+  have hsum₂ (g : I₂ → B) : ∑ i, g i = ∑ s, g (e₂ s) := (e₂.sum_comp g).symm
+  have hmul : ungradedStasheffMul (fun k => (Matrix.submatrixLinearMap R (e₁ ∘ .inl)
+      (e₂ ∘ .inr)).compMultilinearMap (φ k)) n a y y''' =
+      ungradedStasheffMul φ n a (e₁ (.inl y)) (e₂ (.inr y''')) := by
+    cases n with
+    | zero => simp
+    | succ n => simp [ungradedStasheffMul_succ, Matrix.sum_apply]
+  simp only [morphismDifferential_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply,
+    hsum₁, hsum₂, Fintype.sum_sum_type, h₁₁, h₂₂, hmul, Matrix.map_apply,
+    ungradedStasheffDiff_def, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+    Matrix.submatrix_apply, Function.comp_apply, sum_add_distrib]
+  abel
 
 end MorphismDifferential
 
@@ -256,7 +412,85 @@ theorem cone_coeff_apply (n : ℕ) (a : Fin n → A) :
     f.cone.coeff n a = Matrix.fromBlocks (P.coeff n a) (f.coeff n a) 0 (P'.coeff n a) :=
   (rfl)
 
+/-- The operations of the mapping cone vanish from some arity on when those of `P` and `P'` and the
+coefficients of `f` do. -/
+theorem exists_forall_ge_cone_coeff_eq_zero (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hP' : ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) (hf : ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
+    ∃ K, ∀ k, K ≤ k → f.cone.coeff k = 0 := by
+  obtain ⟨K₁, h₁⟩ := hP
+  obtain ⟨K₂, h₂⟩ := hP'
+  obtain ⟨K₃, h₃⟩ := hf
+  exact ⟨K₁ + K₂ + K₃, fun k hk => MultilinearMap.ext fun a => by
+    simp [h₁ k (by omega), h₂ k (by omega), h₃ k (by omega)]⟩
+
+variable {f}
+
+/-- The operations of `P` vanish from any arity on from which those of the mapping cone of `f`
+vanish. -/
+theorem source_coeff_eq_zero_of_cone_coeff_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → f.cone.coeff k = 0)
+    (k : ℕ) (hk : K ≤ k) : P.coeff k = 0 :=
+  MultilinearMap.ext fun a => by
+    ext y y'
+    simpa using congrFun (congrFun (congrArg (· a) (hK k hk)) (.inl y)) (.inl y')
+
+/-- The operations of `P'` vanish from any arity on from which those of the mapping cone of `f`
+vanish. -/
+theorem target_coeff_eq_zero_of_cone_coeff_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → f.cone.coeff k = 0)
+    (k : ℕ) (hk : K ≤ k) : P'.coeff k = 0 :=
+  MultilinearMap.ext fun a => by
+    ext y y'
+    simpa using congrFun (congrFun (congrArg (· a) (hK k hk)) (.inr y)) (.inr y')
+
 end Cone
+
+/-! ### Corners of bimodules with diagonal blocks -/
+
+section Corner
+
+variable {I : Type*} [Fintype I] (U : TypeDAStructure dA dB ιB I) (e : Y ⊕ Y' ≃ I)
+
+/-- **The corner of a type `DA` bimodule with diagonal blocks `P` and `P'` is a homomorphism.**
+Let `U` be a type `DA` bimodule whose generators are identified with `Y ⊕ Y'` by `e`, with the
+idempotents of `P` on `Y` and of `P'` on `Y'`, and the coefficient matrices of `P` and `P'` in the
+diagonal blocks. Then the corner block of its coefficient matrices, from `Y` to `Y'`, is a
+homomorphism from `P` to `P'`: the corner block of the structure relation of `U` is its differential
+of morphisms, whatever the coefficients from `Y'` to `Y`. When these vanish, `U` is, up to `e`, the
+mapping cone (`TauCeti.TypeDAHom.cone`) of this homomorphism. -/
+noncomputable def ofCorner (hidem₁ : ∀ y, U.idem (e (.inl y)) = P.idem y)
+    (hidem₂ : ∀ y', U.idem (e (.inr y')) = P'.idem y')
+    (h₁₁ : ∀ n a y y₁, U.coeff n a (e (.inl y)) (e (.inl y₁)) = P.coeff n a y y₁)
+    (h₂₂ : ∀ n a y' y₁', U.coeff n a (e (.inr y')) (e (.inr y₁')) = P'.coeff n a y' y₁') :
+    TypeDAHom P P' where
+  coeff n := (Matrix.submatrixLinearMap R (e ∘ .inl) (e ∘ .inr)).compMultilinearMap (U.coeff n)
+  idem_mul_coeff n a y y' := by
+    simpa [hidem₁] using U.idem_mul_coeff n a (e (.inl y)) (e (.inr y'))
+  coeff_mul_idem n a y y' := by
+    simpa [hidem₂] using U.coeff_mul_idem n a (e (.inl y)) (e (.inr y'))
+  morphismDifferential_eq_zero n a := by
+    ext y y'
+    have h := congrFun (congrFun (U.stasheff n a) (e (.inl y))) (e (.inr y'))
+    have hsum (g : I → B) : ∑ i, g i = ∑ s, g (e s) := (e.sum_comp g).symm
+    simp only [typeDAComp_def, Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply, hsum,
+      Fintype.sum_sum_type, h₁₁, h₂₂, Matrix.map_apply, ungradedStasheffDiff_def,
+      Matrix.zero_apply] at h
+    rw [Matrix.zero_apply, ← h, TypeDAStructure.morphismDifferential_def]
+    simp only [Matrix.add_apply, Matrix.sum_apply, Matrix.mul_apply,
+      ungradedStasheffMul_compMultilinearMap, Matrix.map_apply, ungradedStasheffDiff_def,
+      LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply, Matrix.submatrix_apply,
+      Function.comp_apply]
+
+@[simp]
+theorem ofCorner_coeff_apply (hidem₁ : ∀ y, U.idem (e (.inl y)) = P.idem y)
+    (hidem₂ : ∀ y', U.idem (e (.inr y')) = P'.idem y')
+    (h₁₁ : ∀ n a y y₁, U.coeff n a (e (.inl y)) (e (.inl y₁)) = P.coeff n a y y₁)
+    (h₂₂ : ∀ n a y' y₁', U.coeff n a (e (.inr y')) (e (.inr y₁')) = P'.coeff n a y' y₁')
+    (n : ℕ) (a : Fin n → A) (y : Y) (y' : Y') :
+    (ofCorner U e hidem₁ hidem₂ h₁₁ h₂₂).coeff n a y y' =
+      U.coeff n a (e (.inl y)) (e (.inr y')) := by
+  simp only [ofCorner, LinearMap.compMultilinearMap_apply, Matrix.submatrixLinearMap_apply,
+    Matrix.submatrix_apply, Function.comp_apply]
+
+end Corner
 
 /-! ### The induced morphism of box tensor products -/
 
@@ -330,30 +564,14 @@ theorem boxMorphism_mul_idem (p : Y × X) (q : Y' × X) :
   rw [boxMorphism_eq_boxMatrix]
   exact boxMatrix_mul_idem f.coeff N (ι' := fun y => ιB (P'.idem y)) f.coeff_mul_idem p q
 
-/-- Combining boundedness hypotheses of box tensor products: if `N` is bounded or `q₁` holds from
-some length on, and likewise for `q₂`, and `q₁ k` and `q₂ k` together give `q k`, then `N` is
-bounded or `q` holds from some length on. -/
-private theorem isBounded_or_of_forall {q₁ q₂ q : ℕ → Prop}
-    (h₁ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → q₁ k) (h₂ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → q₂ k)
-    (h : ∀ k, q₁ k → q₂ k → q k) : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → q k := by
-  rcases h₁ with hN | ⟨K₁, h₁⟩
-  · exact Or.inl hN
-  rcases h₂ with hN | ⟨K₂, h₂⟩
-  · exact Or.inl hN
-  exact Or.inr ⟨max K₁ K₂, fun k hk =>
-    h k (h₁ k (le_of_max_le_left hk)) (h₂ k (le_of_max_le_right hk))⟩
-
 /-- The mapping cone is bounded in the sense of the box tensor product when `P`, `P'` and `f`
 are. -/
 private theorem cone_bound (hP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
     (hP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
     (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
     N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.cone.coeff k = 0 :=
-  isBounded_or_of_forall N hP
-    (isBounded_or_of_forall N hP' hf (q := fun k => P'.coeff k = 0 ∧ f.coeff k = 0) fun _ => .intro)
-    fun k h₁ h₂₃ => MultilinearMap.ext fun a => by
-      rw [cone_coeff_apply, h₁, h₂₃.1, h₂₃.2]
-      simp
+  hP.elim Or.inl fun hP => hP'.elim Or.inl fun hP' =>
+    hf.imp_right (f.exists_forall_ge_cone_coeff_eq_zero hP hP')
 
 variable [CharP R 2]
 
@@ -425,6 +643,15 @@ instance : Zero (TypeDAHom P P') where
 @[simp]
 theorem zero_coeff (n : ℕ) : (0 : TypeDAHom P P').coeff n = 0 :=
   (rfl)
+
+/-- The coefficients of a sum of homomorphisms vanish from some arity on when those of the summands
+do. -/
+theorem exists_forall_ge_add_coeff_eq_zero {f g : TypeDAHom P P'}
+    (hf : ∃ K, ∀ k, K ≤ k → f.coeff k = 0) (hg : ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    ∃ K, ∀ k, K ≤ k → (f + g).coeff k = 0 :=
+  let ⟨Kf, hKf⟩ := hf
+  let ⟨Kg, hKg⟩ := hg
+  ⟨Kf + Kg, fun k hk => by rw [add_coeff, hKf k (by omega), hKg k (by omega), add_zero]⟩
 
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
@@ -555,6 +782,18 @@ theorem id_coeff_apply (n : ℕ) (a : Fin n → A) :
 theorem id_coeff_eq_zero {n : ℕ} (hn : n ≠ 0) : (id P hι hdι).coeff n = 0 :=
   MultilinearMap.ext fun a => by simp [id_coeff_apply, hn]
 
+/-- The off-diagonal coefficients of the identity vanish. -/
+theorem id_coeff_apply_eq_zero_of_ne (n : ℕ) (a : Fin n → A) {y y' : Y} (h : y ≠ y') :
+    (id P hι hdι).coeff n a y y' = 0 := by
+  rw [id_coeff_apply]
+  split_ifs
+  · exact Matrix.diagonal_apply_ne _ h
+  · rfl
+
+/-- The coefficients of the identity vanish from arity `1` on. -/
+theorem exists_forall_ge_id_coeff_eq_zero : ∃ K, ∀ k, K ≤ k → (id P hι hdι).coeff k = 0 :=
+  ⟨1, fun _ hk => id_coeff_eq_zero P hι hdι (by omega)⟩
+
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
 
@@ -652,6 +891,20 @@ theorem trans_coeff [CharP R 2] {f g k : TypeDAHom P P'} (H : f.Homotopy g) (H' 
     (n : ℕ) : (H.trans H').coeff n = H.coeff n + H'.coeff n :=
   (rfl)
 
+/-- A homotopy from `f` to `g` **moved along equalities** `f = f'` and `g = g'` of its endpoints,
+a homotopy from `f'` to `g'` with the same coefficients, as for `ContinuousMap.Homotopy.cast`. -/
+def cast {f g f' g' : TypeDAHom P P'} (H : f.Homotopy g) (hf : f = f') (hg : g = g') :
+    f'.Homotopy g' where
+  coeff := H.coeff
+  idem_mul_coeff := H.idem_mul_coeff
+  coeff_mul_idem := H.coeff_mul_idem
+  morphismDifferential_eq n a := by rw [H.morphismDifferential_eq, hf, hg]
+
+@[simp]
+theorem cast_coeff {f g f' g' : TypeDAHom P P'} (H : f.Homotopy g) (hf : f = f') (hg : g = g') :
+    (H.cast hf hg).coeff = H.coeff :=
+  (rfl)
+
 variable {f g : TypeDAHom P P'} (H : f.Homotopy g)
 
 section Box
@@ -675,6 +928,12 @@ theorem boxMorphism_apply (p : Y × X) (q : Y' × X) :
     H.boxMorphism N p q =
       ∑ᶠ k, PiTensorProduct.lift (H.coeff k) (N.iteratedCoeff k p.2 q.2) p.1 q.1 := by
   rw [boxMorphism_eq_boxMatrix, boxMatrix_apply]
+
+/-- Moving a homotopy along equalities of its endpoints does not change `H ⊠ N`. -/
+@[simp]
+theorem boxMorphism_cast {f' g' : TypeDAHom P P'} (hf : f = f') (hg : g = g') :
+    (H.cast hf hg).boxMorphism N = H.boxMorphism N :=
+  (rfl)
 
 /-- The coefficients of `H ⊠ N` lie in the summand of the idempotent of their source on the
 left. -/
@@ -727,21 +986,25 @@ private theorem morphismDifferential_toConeCoeff (n : ℕ) (a : Fin n → A) :
         (P.morphismDifferential P' H.coeff n a +
           ∑ k : Fin (n + 1), (id P hι hdι).coeff k (fun l => a ⟨l, l.isLt.trans_le k.is_le⟩) *
             (f + g).coeff (n - k) (fun l => a ⟨k + l, lt_tsub_iff_left.mp l.isLt⟩)) := by
-  have hmul : ungradedStasheffMul (H.toConeCoeff hι hdι) n a = Matrix.fromCols
-      (ungradedStasheffMul (id P hι hdι).coeff n a) (ungradedStasheffMul H.coeff n a) := by
-    cases n with
-    | zero => simp
-    | succ n =>
-      ext y (j | j) <;> simp [ungradedStasheffMul_succ, toConeCoeff_apply, Matrix.sum_apply]
-  rw [TypeDAStructure.morphismDifferential_def, hmul]
   ext y (j | j)
-  · simp [TypeDAStructure.morphismDifferential_def, ungradedStasheffDiff_def, toConeCoeff_apply,
-      cone_coeff_apply, Matrix.sum_apply, Matrix.fromCols_mul_fromBlocks, Matrix.mul_fromCols,
-      Matrix.fromCols_map, sum_add_distrib]
-  · simp [TypeDAStructure.morphismDifferential_def, ungradedStasheffDiff_def, toConeCoeff_apply,
-      cone_coeff_apply, Matrix.sum_apply, Matrix.fromCols_mul_fromBlocks, Matrix.mul_fromCols,
-      Matrix.fromCols_map, sum_add_distrib]
-    abel
+  · have hmul : ungradedStasheffMul (H.toConeCoeff hι hdι) n a y (.inl j) =
+        ungradedStasheffMul (id P hι hdι).coeff n a y j := by
+      cases n with
+      | zero => simp
+      | succ n => simp [ungradedStasheffMul_succ, toConeCoeff_apply, Matrix.sum_apply]
+    simp [TypeDAStructure.morphismDifferential_def, hmul, ungradedStasheffDiff_def,
+      toConeCoeff_apply, cone_coeff_apply, Matrix.sum_apply, Matrix.fromCols_mul_fromBlocks,
+      Matrix.mul_fromCols, Matrix.fromCols_map, sum_add_distrib]
+  · -- The second column, by `TauCeti.TypeDAStructure.morphismDifferential_apply_inr`.
+    have hcol : (fun k => (Matrix.submatrixLinearMap R _root_.id
+        ((Equiv.refl (Y ⊕ Y')) ∘ .inr)).compMultilinearMap (H.toConeCoeff hι hdι k)) = H.coeff :=
+      funext fun k => MultilinearMap.ext fun a => by ext; simp [toConeCoeff_apply]
+    have h := P.morphismDifferential_apply_inr (f + g).cone P' (Equiv.refl _)
+      (fun _ _ _ _ => rfl) (H.toConeCoeff hι hdι) n a y j
+    rw [hcol] at h
+    simp only [Equiv.refl_apply] at h
+    rw [h]
+    simp [toConeCoeff_apply, Matrix.sum_apply, Matrix.mul_apply]
 
 /-- **A homotopy as a homomorphism into a mapping cone.** Over a ring of characteristic two, for
 idempotents `ιB s` that are cycles, a homotopy `H` between `f` and `g` gives the homomorphism
@@ -764,6 +1027,14 @@ noncomputable def toConeHom : TypeDAHom P (f + g).cone where
 theorem toConeHom_coeff_apply (n : ℕ) (a : Fin n → A) :
     (H.toConeHom hι hdι).coeff n a = Matrix.fromCols ((id P hι hdι).coeff n a) (H.coeff n a) :=
   (rfl)
+
+/-- The coefficients of `(id, h)` vanish from some arity on when those of `h` do. -/
+theorem exists_forall_ge_toConeHom_coeff_eq_zero (hH : ∃ K, ∀ k, K ≤ k → H.coeff k = 0) :
+    ∃ K, ∀ k, K ≤ k → (H.toConeHom hι hdι).coeff k = 0 :=
+  let ⟨K, hK⟩ := hH
+  ⟨K + 1, fun k hk => MultilinearMap.ext fun a => by
+    rw [toConeHom_coeff_apply, id_coeff_eq_zero P hι hdι (by omega), hK k (by omega)]
+    simp⟩
 
 variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
   (N : TypeDStructure dA ιA X)
@@ -806,12 +1077,9 @@ theorem morphismDifferential_boxMorphism_eq_add (hι : ∀ s, IsIdempotentElem (
       (H.boxMorphism N) = f.boxMorphism N + g.boxMorphism N := by
   classical
   have hfg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (f + g).coeff k = 0 :=
-    isBounded_or_of_forall N hf hg fun k h₁ h₂ => by rw [add_coeff, h₁, h₂, add_zero]
+    hf.elim Or.inl fun hf => hg.imp_right fun hg => exists_forall_ge_add_coeff_eq_zero hf hg
   have hΦ : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → (H.toConeHom hι hdι).coeff k = 0 :=
-    isBounded_or_of_forall N (Or.inr ⟨1, fun k hk => Nat.one_le_iff_ne_zero.mp hk⟩) hH
-      fun k hk h => MultilinearMap.ext fun a => by
-        rw [toConeHom_coeff_apply, id_coeff_eq_zero P hι hdι hk, h]
-        simp
+    hH.imp_right (exists_forall_ge_toConeHom_coeff_eq_zero H hι hdι)
   have h := (H.toConeHom hι hdι).morphismDifferential_boxMorphism_eq_zero N hdB hP
     ((f + g).cone_bound N hP hP' hfg) hΦ
   ext p q
@@ -851,6 +1119,228 @@ theorem morphismDifferential_boxMorphism_eq_of_zero {φ : TypeDAHom P P'} (K : �
 end ToCone
 
 end Homotopy
+
+/-! ### Box tensor products over the idempotents -/
+
+section BoxTensor
+
+variable {T : Type*} {ιA : T → A} {X : Type*} [Fintype X] [DecidableEq X]
+  (N : TypeDStructure dA ιA X) {idemA : Y → T} {idemA' : Y' → T}
+
+variable (idemA idemA') in
+/-- The **morphism `f ⊠_I N` of box tensor products over the idempotents** induced by a
+homomorphism `f : P → P'` of type `DA` bimodules: the morphism `f ⊠ N`
+(`TauCeti.TypeDAHom.boxMorphism`) restricted to the generators `(y, x)` of `P ⊠ N` with
+`idemA y = idem x` and the generators `(y', x')` of `P' ⊠ N` with `idemA' y' = idem x'`, the
+generators of `P ⊠_I N` and `P' ⊠_I N` (`TauCeti.TypeDAStructure.boxTensorTypeD`). -/
+noncomputable def boxTensorMorphism (f : TypeDAHom P P') :
+    Matrix {p : Y × X // idemA p.1 = N.idem p.2} {q : Y' × X // idemA' q.1 = N.idem q.2} B :=
+  (f.boxMorphism N).submatrix Subtype.val Subtype.val
+
+theorem boxTensorMorphism_eq_submatrix (f : TypeDAHom P P') :
+    f.boxTensorMorphism N idemA idemA' = (f.boxMorphism N).submatrix Subtype.val Subtype.val :=
+  (rfl)
+
+@[simp]
+theorem boxTensorMorphism_apply (f : TypeDAHom P P') (p : {p : Y × X // idemA p.1 = N.idem p.2})
+    (q : {q : Y' × X // idemA' q.1 = N.idem q.2}) :
+    f.boxTensorMorphism N idemA idemA' p q = f.boxMorphism N p q :=
+  (rfl)
+
+/-- **`– ⊠_I N` is additive**: `(f + g) ⊠_I N = f ⊠_I N + g ⊠_I N`, when `N` is bounded or the
+coefficients of `f` and `g` vanish from some arity on. -/
+theorem boxTensorMorphism_add (f g : TypeDAHom P P')
+    (hf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0) :
+    (f + g).boxTensorMorphism N idemA idemA' =
+      f.boxTensorMorphism N idemA idemA' + g.boxTensorMorphism N idemA idemA' := by
+  rw [boxTensorMorphism_eq_submatrix, boxMorphism_add N f g hf hg, Matrix.submatrix_add]
+  rfl
+
+/-- `0 ⊠_I N = 0`. -/
+@[simp]
+theorem boxTensorMorphism_zero : (0 : TypeDAHom P P').boxTensorMorphism N idemA idemA' = 0 := by
+  rw [boxTensorMorphism_eq_submatrix, boxMorphism_zero, Matrix.submatrix_zero]
+  rfl
+
+/-- **`f ⊠ N` does not lead to generators with mismatched idempotents.** If the coefficients of
+`f` are compatible with right idempotents `idemA` and `idemA'` and the idempotents of `A` are
+orthogonal, the coefficient of `f ⊠ N` from a generator `(y, x)` with `idemA y = idem x` to a
+generator `(y', x')` with `idemA' y' ≠ idem x'` vanishes. -/
+theorem boxMorphism_eq_zero_of_isRightIdemCompatibleFamily (f : TypeDAHom P P')
+    (hf : IsRightIdemCompatibleFamily f.coeff ιA idemA idemA')
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) {p : Y × X} {q : Y' × X}
+    (hp : idemA p.1 = N.idem p.2) (hq : idemA' q.1 ≠ N.idem q.2) : f.boxMorphism N p q = 0 := by
+  rw [boxMorphism_eq_boxMatrix]
+  exact boxMatrix_eq_zero_of_isRightIdemCompatibleFamily f.coeff N hf hιA hp hq
+
+namespace Homotopy
+
+variable {f g : TypeDAHom P P'} (H : f.Homotopy g)
+
+variable (idemA idemA') in
+/-- The **morphism `H ⊠_I N` of box tensor products over the idempotents** induced by a homotopy
+`H` between homomorphisms of type `DA` bimodules: the morphism `H ⊠ N`
+(`TauCeti.TypeDAHom.Homotopy.boxMorphism`) restricted to the generators with matching
+idempotents. -/
+noncomputable def boxTensorMorphism :
+    Matrix {p : Y × X // idemA p.1 = N.idem p.2} {q : Y' × X // idemA' q.1 = N.idem q.2} B :=
+  (H.boxMorphism N).submatrix Subtype.val Subtype.val
+
+theorem boxTensorMorphism_eq_submatrix :
+    H.boxTensorMorphism N idemA idemA' = (H.boxMorphism N).submatrix Subtype.val Subtype.val :=
+  (rfl)
+
+@[simp]
+theorem boxTensorMorphism_apply (p : {p : Y × X // idemA p.1 = N.idem p.2})
+    (q : {q : Y' × X // idemA' q.1 = N.idem q.2}) :
+    H.boxTensorMorphism N idemA idemA' p q = H.boxMorphism N p q :=
+  (rfl)
+
+/-- Moving a homotopy along equalities of its endpoints does not change `H ⊠_I N`. -/
+@[simp]
+theorem boxTensorMorphism_cast {f' g' : TypeDAHom P P'} (hf : f = f') (hg : g = g') :
+    (H.cast hf hg).boxTensorMorphism N idemA idemA' = H.boxTensorMorphism N idemA idemA' :=
+  (rfl)
+
+/-- **`H ⊠ N` does not lead to generators with mismatched idempotents**, when the coefficients of
+the homotopy `H` are compatible with right idempotents `idemA` and `idemA'` and the idempotents of
+`A` are orthogonal. -/
+theorem boxMorphism_eq_zero_of_isRightIdemCompatibleFamily
+    (hH : IsRightIdemCompatibleFamily H.coeff ιA idemA idemA')
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) {p : Y × X} {q : Y' × X}
+    (hp : idemA p.1 = N.idem p.2) (hq : idemA' q.1 ≠ N.idem q.2) : H.boxMorphism N p q = 0 := by
+  rw [boxMorphism_eq_boxMatrix]
+  exact boxMatrix_eq_zero_of_isRightIdemCompatibleFamily H.coeff N hH hιA hp hq
+
+end Homotopy
+
+variable {Y'' : Type*} [Fintype Y''] {P'' : TypeDAStructure dA dB ιB Y''} {idemA'' : Y'' → T} in
+/-- **Restricting a product to the idempotents.** If the coefficients of `f` are compatible with
+right idempotents `idemA` and `idemA'` and the idempotents of `A` are orthogonal, the restriction of
+`(f ⊠ N) * (g ⊠ N)` to the generators with matching idempotents is `(f ⊠_I N) * (g ⊠_I N)`: the
+product only passes through generators of `P' ⊠ N` with matching idempotents, since `f ⊠ N` does
+not lead to the others. -/
+theorem submatrix_boxMorphism_mul_boxMorphism [DecidableEq T] (f : TypeDAHom P P')
+    (g : TypeDAHom P' P'') (hf : IsRightIdemCompatibleFamily f.coeff ιA idemA idemA')
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) :
+    (f.boxMorphism N * g.boxMorphism N).submatrix
+        (Subtype.val : {p : Y × X // idemA p.1 = N.idem p.2} → Y × X)
+        (Subtype.val : {q : Y'' × X // idemA'' q.1 = N.idem q.2} → Y'' × X) =
+      f.boxTensorMorphism N idemA idemA' * g.boxTensorMorphism N idemA' idemA'' :=
+  Matrix.submatrix_val_mul_of_forall (r := fun p : Y × X => idemA p.1 = N.idem p.2)
+    (s := fun q : Y' × X => idemA' q.1 = N.idem q.2) (f.boxMorphism N) (g.boxMorphism N)
+    Subtype.val fun _ _ hp hq => f.boxMorphism_eq_zero_of_isRightIdemCompatibleFamily N hf hιA hp hq
+
+variable [CharP R 2]
+
+/-- **The identity homomorphism is compatible with right idempotents**, from any `idemA` to
+itself: its only nonzero coefficient matrix is the diagonal matrix of the idempotents of `B`, in
+length zero. -/
+theorem isRightIdemCompatibleFamily_id [DecidableEq Y] (hι : ∀ s, IsIdempotentElem (ιB s))
+    (hdι : ∀ s, dB (ιB s) = 0) (idemA : Y → T) :
+    IsRightIdemCompatibleFamily (id P hι hdι).coeff ιA idemA idemA where
+  coeff_zero_eq_zero a y y' h := by
+    simp only [id_coeff_apply, ↓reduceIte]
+    exact Matrix.diagonal_apply_ne _ fun hy => h (congrArg idemA hy)
+  coeff_update_last_mul n a y y' := by
+    simp [id_coeff_eq_zero P hι hdι n.succ_ne_zero]
+
+variable [DecidableEq T]
+
+/-- **`f ⊠_I N` is a morphism** from `P ⊠_I N` to `P' ⊠_I N`: its coefficients are compatible
+with the idempotents. -/
+theorem boxTensorMorphism_mem_morphisms (f : TypeDAHom P P')
+    (hP : P.IsRightIdemCompatible ιA idemA) (hP' : P'.IsRightIdemCompatible ιA idemA')
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
+    (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hNP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
+    f.boxTensorMorphism N idemA idemA' ∈
+      TypeDStructure.morphisms (P.boxTensorTypeD N hP hιA hdB hNP)
+        (P'.boxTensorTypeD N hP' hιA hdB hNP') := by
+  rw [TypeDAStructure.boxTensorTypeD_eq_restrict, TypeDAStructure.boxTensorTypeD_eq_restrict,
+    boxTensorMorphism]
+  exact TypeDStructure.submatrix_mem_morphisms (f.boxMorphism_mem_morphisms N hdB hNP hNP')
+
+/-- **A compatible homomorphism of type `DA` bimodules induces a homomorphism of box tensor
+products over the idempotents.** If the coefficients of `f` are compatible with right idempotents
+`idemA` and `idemA'`, under the hypotheses of
+`TauCeti.TypeDAHom.morphismDifferential_boxMorphism_eq_zero` and with orthogonal idempotents of
+`A`, `f ⊠_I N` is a cycle of the differential of morphisms
+from `P ⊠_I N` to `P' ⊠_I N`. -/
+theorem morphismDifferential_boxTensorMorphism_eq_zero (f : TypeDAHom P P')
+    (hP : P.IsRightIdemCompatible ιA idemA) (hP' : P'.IsRightIdemCompatible ιA idemA')
+    (hf : IsRightIdemCompatibleFamily f.coeff ιA idemA idemA')
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
+    (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hNP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
+    (hNf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0) :
+    TypeDStructure.morphismDifferential (P.boxTensorTypeD N hP hιA hdB hNP)
+      (P'.boxTensorTypeD N hP' hιA hdB hNP') (f.boxTensorMorphism N idemA idemA') = 0 := by
+  rw [TypeDAStructure.boxTensorTypeD_eq_restrict, TypeDAStructure.boxTensorTypeD_eq_restrict,
+    boxTensorMorphism, TypeDStructure.morphismDifferential_submatrix _ (F := f.boxMorphism N)
+      (hF := fun _ _ hp hq => f.boxMorphism_eq_zero_of_isRightIdemCompatibleFamily N hf hιA hp hq),
+    f.morphismDifferential_boxMorphism_eq_zero N hdB hNP hNP' hNf]
+  simp only [Matrix.submatrix_zero, Pi.zero_apply]
+
+/-- **The identity induces the identity over the idempotents**: `id ⊠_I N` is the identity
+morphism of `P ⊠_I N`. -/
+theorem boxTensorMorphism_id [DecidableEq Y] (hι : ∀ s, IsIdempotentElem (ιB s))
+    (hdι : ∀ s, dB (ιB s) = 0) (hP : P.IsRightIdemCompatible ιA idemA)
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
+    (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0) :
+    (id P hι hdι).boxTensorMorphism N idemA idemA =
+      (P.boxTensorTypeD N hP hιA hdB hNP).idMorphism := by
+  rw [TypeDAStructure.boxTensorTypeD_eq_restrict, boxTensorMorphism,
+    boxMorphism_id P hι hdι N hdB hNP, TypeDStructure.submatrix_idMorphism]
+
+namespace Homotopy
+
+variable {f g : TypeDAHom P P'} (H : f.Homotopy g)
+
+/-- **`H ⊠_I N` is a morphism** from `P ⊠_I N` to `P' ⊠_I N`. -/
+theorem boxTensorMorphism_mem_morphisms (hP : P.IsRightIdemCompatible ιA idemA)
+    (hP' : P'.IsRightIdemCompatible ιA idemA') (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0)
+    (hdB : IsUngradedDGAlgebra dB) (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hNP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0) :
+    H.boxTensorMorphism N idemA idemA' ∈
+      TypeDStructure.morphisms (P.boxTensorTypeD N hP hιA hdB hNP)
+        (P'.boxTensorTypeD N hP' hιA hdB hNP') := by
+  rw [TypeDAStructure.boxTensorTypeD_eq_restrict, TypeDAStructure.boxTensorTypeD_eq_restrict,
+    boxTensorMorphism]
+  exact TypeDStructure.submatrix_mem_morphisms (H.boxMorphism_mem_morphisms N hdB hNP hNP')
+
+/-- **A compatible homotopy of type `DA` bimodules induces a homotopy of box tensor products over
+the idempotents.** If the coefficients of `H` are compatible with right idempotents `idemA` and
+`idemA'`, under the hypotheses of
+`TauCeti.TypeDAHom.Homotopy.morphismDifferential_boxMorphism_eq_add` and with orthogonal
+idempotents of `A`,
+
+`∂(H ⊠_I N) = f ⊠_I N + g ⊠_I N`
+
+for the differential of morphisms from `P ⊠_I N` to `P' ⊠_I N`. -/
+theorem morphismDifferential_boxTensorMorphism_eq_add (hι : ∀ s, IsIdempotentElem (ιB s))
+    (hdι : ∀ s, dB (ιB s) = 0) (hP : P.IsRightIdemCompatible ιA idemA)
+    (hP' : P'.IsRightIdemCompatible ιA idemA')
+    (hH : IsRightIdemCompatibleFamily H.coeff ιA idemA idemA')
+    (hιA : ∀ s t, s ≠ t → ιA s * ιA t = 0) (hdB : IsUngradedDGAlgebra dB)
+    (hNP : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    (hNP' : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → P'.coeff k = 0)
+    (hNf : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → f.coeff k = 0)
+    (hNg : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → g.coeff k = 0)
+    (hNH : N.IsBounded ∨ ∃ K, ∀ k, K ≤ k → H.coeff k = 0) :
+    TypeDStructure.morphismDifferential (P.boxTensorTypeD N hP hιA hdB hNP)
+        (P'.boxTensorTypeD N hP' hιA hdB hNP') (H.boxTensorMorphism N idemA idemA') =
+      f.boxTensorMorphism N idemA idemA' + g.boxTensorMorphism N idemA idemA' := by
+  rw [TypeDAStructure.boxTensorTypeD_eq_restrict, TypeDAStructure.boxTensorTypeD_eq_restrict,
+    boxTensorMorphism, TypeDStructure.morphismDifferential_submatrix _ (F := H.boxMorphism N)
+      (hF := fun _ _ hp hq => H.boxMorphism_eq_zero_of_isRightIdemCompatibleFamily N hH hιA hp hq),
+    H.morphismDifferential_boxMorphism_eq_add N hι hdι hdB hNP hNP' hNf hNg hNH]
+  simp only [TypeDAHom.boxTensorMorphism, Matrix.submatrix_add, Pi.add_apply]
+
+end Homotopy
+
+end BoxTensor
 
 end TypeDAHom
 
