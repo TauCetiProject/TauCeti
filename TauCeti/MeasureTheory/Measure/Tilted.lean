@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Kernel.WithDensity
 
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -22,6 +23,9 @@ members of concrete families of distributions.
   a measurable pushforward, and `MeasureTheory.Measure.tilted_smul_measure` says that rescaling
   the reference measure by a finite nonzero constant does not change the tilt. Together they
   compute images of tilts of Lebesgue measure under dilations.
+* `MeasureTheory.Measure.pi_tilted`: tilting each factor of a finite product measure is tilting
+  the product by the sum of the coordinate potentials, so that a coordinatewise tilt of the
+  single-site measures of a lattice field is a tilt of its product law.
 * `MeasureTheory.Measure.tilted_eq_withDensity_of_isProbabilityMeasure`: a probability measure
   with density `c * exp f` is the tilt by `f`, which identifies a tilt with a named law given by
   its normalized density.
@@ -119,6 +123,23 @@ theorem map_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
   rw [Measure.tilted, Measure.tilted, integral_map hf.aemeasurable
     (hg.exp.stronglyMeasurable.aestronglyMeasurable)]
   exact map_withDensity_comp hf.aemeasurable ((hg.exp.div_const _).ennreal_ofReal).aemeasurable
+
+/-- **Tilts of the factors of a finite product.** Tilting each factor `μ i` of a finite product
+of σ-finite measures by `f i` is tilting the product measure by `x ↦ ∑ i, f i (x i)`. No
+integrability is needed: if some `exp ∘ f i` is not integrable, both sides are zero. -/
+theorem pi_tilted {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
+    (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] {f : ∀ i, α i → ℝ}
+    (hf : ∀ i, AEMeasurable (f i) (μ i)) :
+    Measure.pi (fun i ↦ (μ i).tilted (f i)) = (Measure.pi μ).tilted fun x ↦ ∑ i, f i (x i) := by
+  simp_rw [Measure.tilted]
+  rw [TauCeti.pi_withDensity₀ μ fun i ↦ by fun_prop]
+  congr with x
+  have hnorm : ∫ x, exp (∑ i, f i (x i)) ∂Measure.pi μ = ∏ i, ∫ y, exp (f i y) ∂μ i := by
+    simp_rw [exp_sum]
+    exact integral_fintype_prod_eq_prod (fun i y ↦ exp (f i y))
+  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦
+      div_nonneg (exp_pos _).le (integral_nonneg fun _ ↦ (exp_pos _).le),
+    Finset.prod_div_distrib, hnorm, exp_sum]
 
 /-- Tilting is insensitive to rescaling the reference measure by a finite nonzero constant: the
 normalization absorbs the constant. -/
