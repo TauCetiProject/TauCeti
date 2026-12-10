@@ -30,6 +30,8 @@ vanishing of `f` at `∞` to the norm.
 * `ModularForm.sturm_bound_finiteIndex_SL2Z`: the classical form for finite-index
   subgroups of `SL(2, ℤ)`.
 * `ModularForm.eq_of_sturm_bound`: forms agreeing up to the bound are equal.
+* `CuspForm.eq_of_sturm_bound_SL2Z`: cusp forms for a finite-index subgroup of `SL(2, ℤ)` whose
+  coefficients `aₙ` agree for `1 ≤ n` up to the bound are equal.
 * `ModularForm.sturmLength`, `ModularForm.sturmCoeffsₗ`: the number of coefficients at `∞` up
   to the bound, and the `ℂ`-linear map recording them, which is injective
   (`ModularForm.sturmCoeffsₗ_injective`).
@@ -161,6 +163,27 @@ theorem eq_zero_of_mul_index_lt_twelve {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteInde
     (h : k * Γ.index < 12) (f : CuspForm (Γ.map (Matrix.SpecialLinearGroup.mapGL ℝ)) k) :
     f = 0 :=
   eq_zero_of_mul_card_quotient_lt_twelve ((Γ.card_quotient_mapGL_eq_index).symm ▸ h) f
+
+open Matrix.SpecialLinearGroup in
+/-- **Cusp forms agreeing up to the Sturm bound are equal**, for a finite-index subgroup `Γ` of
+`SL(2, ℤ)`: two weight-`k` cusp forms for `Γ` whose `q`-expansions at `∞` agree in every
+coefficient `aₙ` with `1 ≤ n ≤ k · [SL(2, ℤ) : Γ] / 12` coincide, since the constant
+coefficients of cusp forms vanish. -/
+theorem eq_of_sturm_bound_SL2Z {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] {k : ℤ}
+    {f g : CuspForm (Γ.map (mapGL ℝ)) k}
+    (h : ∀ i, 0 < i → i ≤ (k * Γ.index).toNat / 12 →
+      PowerSeries.coeff i (qExpansion (Γ.map (mapGL ℝ)).strictWidthInfty f) =
+        PowerSeries.coeff i (qExpansion (Γ.map (mapGL ℝ)).strictWidthInfty g)) :
+    f = g := by
+  have hh := TauCeti.Subgroup.strictWidthInfty_pos_of_finiteRelIndex (𝒢 := Γ.map (mapGL ℝ))
+  have hΓ := (Γ.map (mapGL ℝ)).strictWidthInfty_mem_strictPeriods
+  refine DFunLike.ext _ _ fun z ↦ congr($(ModularForm.eq_of_sturm_bound
+    (ModularFormClass.modularForm f) (ModularFormClass.modularForm g) fun i hi ↦ ?_) z)
+  rw [Γ.card_quotient_mapGL_eq_index] at hi
+  rw [ModularFormClass.coe_modularForm, ModularFormClass.coe_modularForm]
+  obtain rfl | hi0 := i.eq_zero_or_pos
+  · rw [CuspFormClass.qExpansion_coeff_zero f hh hΓ, CuspFormClass.qExpansion_coeff_zero g hh hΓ]
+  · exact h i hi0 hi
 
 end CuspForm
 
