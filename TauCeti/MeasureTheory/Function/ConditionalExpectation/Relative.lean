@@ -81,8 +81,8 @@ contracts the `Lᵖ` seminorm (`TauCeti.IsRelativeCondExp.eLpNorm_le`), also on 
 measure. Consequently a function that is a relative conditional expectation of every term of a
 sequence converging in `Lᵖ` is one of its limit (`TauCeti.IsRelativeCondExp.of_tendsto_eLpNorm`).
 When `μ.trim hm` is σ-finite, every almost everywhere strongly `m`-measurable function is
-σ-integrable with respect to `m` (`TauCeti.sigmaIntegrable_of_aestronglyMeasurable`), so a bound
-`‖f‖ ≤ r` by such a real function `r` passes to the relative conditional expectation
+σ-integrable with respect to `m` (`MeasureTheory.AEStronglyMeasurable.sigmaIntegrable`), so a
+bound `‖f‖ ≤ r` by such a real function `r` passes to the relative conditional expectation
 (`TauCeti.IsRelativeCondExp.ae_norm_le_of_ae_norm_le`).
 
 Conversely, these indicator identities along a single cover characterize relative conditional
@@ -353,8 +353,8 @@ theorem _root_.MeasureTheory.MemLp.sigmaIntegrable (hm : m ≤ m0) [SigmaFinite 
 
 /-- If the trimmed measure `μ.trim hm` is σ-finite, then every function that is almost everywhere
 equal to a strongly `m`-measurable function is σ-integrable with respect to `m`. -/
-theorem sigmaIntegrable_of_aestronglyMeasurable (hm : m ≤ m0) [SigmaFinite (μ.trim hm)]
-    (hf : AEStronglyMeasurable[m] f μ) : SigmaIntegrable m f μ := by
+theorem _root_.MeasureTheory.AEStronglyMeasurable.sigmaIntegrable (hm : m ≤ m0)
+    [SigmaFinite (μ.trim hm)] (hf : AEStronglyMeasurable[m] f μ) : SigmaIntegrable m f μ := by
   obtain ⟨f₀, hf₀, hff₀⟩ := hf
   exact (sigmaIntegrable_of_aefinStronglyMeasurable_trim hm
     (hf₀.finStronglyMeasurable (μ.trim hm)).aefinStronglyMeasurable).congr hff₀.symm
@@ -984,7 +984,7 @@ theorem ae_norm_le_of_ae_norm_le [SigmaFinite (μ.trim hm)] {f g : α → E} {r 
     (h : IsRelativeCondExp hm μ f g) (hf : AEStronglyMeasurable f μ)
     (hr : AEStronglyMeasurable[m] r μ) (hfr : ∀ᵐ x ∂μ, ‖f x‖ ≤ r x) :
     ∀ᵐ x ∂μ, ‖g x‖ ≤ r x := by
-  have hrσ := sigmaIntegrable_of_aestronglyMeasurable hm hr
+  have hrσ := hr.sigmaIntegrable hm
   have hfσ := hrσ.mono' hf hfr
   -- Compare `g` with a relative conditional expectation `k` of `‖f‖`, and `k` with `r`.
   obtain ⟨k, hk⟩ := SigmaIntegrable.exists_isRelativeCondExp (E := ℝ) hm hfσ.norm
