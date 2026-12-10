@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
+import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
 # The symplectic similitude group scheme `GSp₂ₘ`
@@ -47,6 +49,9 @@ determinant, so that `GSp₂(A) ≃ GL₂(A)` (`TauCeti.SymplecticSimilitude.poi
   `TauCeti.SymplecticSimilitude.mem_ker_multiplierPoints_iff`: the multiplier on points; a point
   is in its kernel exactly when it is a pair `(h, 1)` with `h` symplectic
   (`TauCeti.SymplecticSimilitude.mk_one_mem_pointsSubgroup` builds such pairs).
+* `TauCeti.SymplecticSimilitude.multiplierPoints_surjective`: the multiplier `GSp₂ₘ(A) → Aˣ` is
+  surjective, the Siegel cocharacter `c ↦ diag(1, c)` being a section
+  (`TauCeti.SymplecticSimilitude.reindexGL_siegelCocharacter_mem_pointsSubgroup`).
 * `TauCeti.SymplecticSimilitude.pointsMulEquivGLTwo`: `GSp₂(A) ≃ GL₂(A)`, with multiplier the
   determinant (`TauCeti.SymplecticSimilitude.det_pointsMulEquivGLTwo`), natural in the value
   algebra (`TauCeti.SymplecticSimilitude.pointsMulEquivGLTwo_mapValue`).
@@ -173,6 +178,22 @@ theorem mk_one_mem_pointsSubgroup {h : GL (Fin (m + m)) A} (hh : h ∈ GLSymplec
     (h, (1 : Aˣ)) ∈ pointsSubgroup R m A := by
   rw [mem_pointsSubgroup_iff, Units.val_one, one_smul]
   exact GLSymplecticFin.mem_iff.mp hh
+
+/-- The Siegel cocharacter `μ(c) = diag(1, c)`, read in `Fin (m + m)` coordinates, is a symplectic
+similitude with multiplier `c`. -/
+theorem reindexGL_siegelCocharacter_mem_pointsSubgroup (c : Aˣ) :
+    (Equiv.reindexGL finSumFinEquiv A (GSp.siegelCocharacter (Fin m) A c : GL (Fin m ⊕ Fin m) A),
+      c) ∈ pointsSubgroup R m A := by
+  rw [mem_pointsSubgroup_iff, Equiv.coe_reindexGL, GSp.coe_siegelCocharacter, JFin_eq_submatrix,
+    Matrix.transpose_submatrix, Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv,
+    fromBlocks_one_smul_one_mul_J_mul_transpose]
+  -- Reindexing commutes with scalar multiplication.
+  exact congrFun₂ (Matrix.submatrix_smul (c : A) (J (Fin m) A)) _ _
+
+variable (R m A) in
+/-- **The multiplier `GSp₂ₘ(A) → Aˣ` is surjective**: the Siegel cocharacter is a section. -/
+theorem multiplierPoints_surjective : Function.Surjective (multiplierPoints R m A) :=
+  fun c ↦ ⟨⟨_, reindexGL_siegelCocharacter_mem_pointsSubgroup c⟩, multiplierPoints_apply _⟩
 
 /-! ### `GSp₂ = GL₂` -/
 
