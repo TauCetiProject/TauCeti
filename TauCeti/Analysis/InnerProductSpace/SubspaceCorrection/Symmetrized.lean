@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Symmetrization of a smoother
@@ -16,12 +17,14 @@ For a bounded operator `T` on a Hilbert space, a forward correction has error op
 
 The factorization of its complementary operator relates the quadratic form of the symmetrized
 correction to the decrease in squared error norm under a forward correction. This is the
-algebraic identity used in the convergence theory of two-level subspace correction.
+algebraic identity used in the convergence theory of two-level subspace correction. In finite
+dimension, strict contraction of the forward error operator is equivalent to positive
+definiteness of the symmetrized correction.
 
 ## References
 
 * J. Xu, L. Zikatanov, *Algebraic multigrid methods*, Acta Numerica 26 (2017), 591–721,
-  equations (4.5)–(4.7), p. 610.
+  Theorem 4.1(a) and equations (4.5)–(4.7), p. 610.
 * B. Braams, [lean-NASC](https://github.com/bjbraams/lean-NASC), commit 609a366,
   `NASC/Multilevel.lean` (prior formalization of the related two-level identity).
 -/
@@ -87,5 +90,19 @@ theorem inner_symmetrized_apply (T : V →L[𝕜] V) (x : V) :
     _ = _ := by
       simp only [sub_apply, inner_sub_left, mul_def, comp_apply, adjoint_inner_left,
         one_def, id_apply, inner_self_eq_norm_sq_to_K]
+
+omit [CompleteSpace V] in
+/-- In a finite-dimensional real or complex inner product space, the forward error operator
+of a smoother has norm strictly less than one if and only if the symmetrized smoother has
+strictly positive quadratic form on every nonzero vector. -/
+theorem norm_one_sub_lt_one_iff [FiniteDimensional 𝕜 V] (T : V →L[𝕜] V) :
+    letI := FiniteDimensional.completeSpace 𝕜 V
+    ‖1 - T‖ < 1 ↔ ∀ v ≠ 0, 0 < T.symmetrized.reApplyInnerSelf v := by
+  let := FiniteDimensional.completeSpace 𝕜 V
+  let := FiniteDimensional.proper_rclike 𝕜 𝕜
+  rw [(1 - T).opNorm_lt_iff zero_lt_one]
+  refine forall_congr' fun v ↦ imp_congr_right fun _ ↦ ?_
+  simp only [one_mul, reApplyInnerSelf_apply, inner_symmetrized_apply, map_sub,
+    RCLike.re_ofReal_pow, sub_pos, sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)]
 
 end ContinuousLinearMap
