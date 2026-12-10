@@ -40,7 +40,7 @@ The minimum-norm results also allow complex kernels and arbitrary centre indices
 * Prior formalization: [lean-NASC](https://github.com/bjbraams/lean-NASC), by B. Braams,
   `lean-NASC`, `NASC/SplinesAndKernels/PositiveDefiniteKernels.lean`
   (`abs_kernelInterpolation_error_le`). The Cauchy–Schwarz step of the error bound follows the
-  statement formalized there, with AI assistance (Claude).
+  statement formalized there.
 * H. Wendland, *Scattered Data Approximation*, Cambridge Monographs on Applied and Computational
   Mathematics 17, Cambridge University Press, 2004: Lemma 11.3, p. 174; Theorem 11.4, p. 176.
 -/
