@@ -138,13 +138,6 @@ theorem signVariationsAt_fourierSequence_zero (f : R[X]) :
   simp [← coeff_zero_eq_eval_zero, coeff_zero_iterate_derivative, nsmul_eq_mul, sign_mul,
     sign_pos (Nat.cast_pos.2 i.factorial_pos : (0 : R) < i.factorial)]
 
-/-- The leading coefficient of the derivative of a nonconstant polynomial has the sign of the
-leading coefficient of the polynomial. -/
-private theorem sign_leadingCoeff_derivative {f : R[X]} (hf : f.natDegree ≠ 0) :
-    sign (derivative f).leadingCoeff = sign f.leadingCoeff := by
-  rw [leadingCoeff_derivative, sign_mul, sign_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hf)),
-    mul_one]
-
 /-- The Fourier sequence has no sign variation at `+∞`: all its leading coefficients have the sign
 of the leading coefficient of `f` (Basu–Pollack–Roy, proof of Theorem 2.33). -/
 @[simp]

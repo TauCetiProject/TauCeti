@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.Derivation
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Basic.Sign.Defs
 import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.Basic.Sign.Basic
 import Mathlib.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Polynomial.Eval.Sign
@@ -91,9 +93,10 @@ The constant coefficient of `derivative^[k] p`, its value at `0`, is `k !` times
 coefficient of `p` (`Polynomial.coeff_zero_iterate_derivative`); for `p = X ^ m` it is `m !` when
 `k = m` and `0` otherwise (`Polynomial.coeff_zero_iterate_derivative_X_pow`).
 
-When multiplication by each nonzero natural number is injective, so that differentiation lowers
-the degree of a nonconstant polynomial by exactly one, properties of polynomials can be proved by
-induction along derivatives (`Polynomial.derivative_induction`).
+Differentiation lowers the degree of a nonconstant polynomial, so properties of polynomials can be
+proved by induction along derivatives (`Polynomial.derivative_induction`). Over a strictly ordered
+ring the leading coefficient of the derivative of a nonconstant polynomial has the sign of the
+leading coefficient of the polynomial (`Polynomial.sign_leadingCoeff_derivative`).
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
 (`Polynomial.coeff_X_mul_derivative`).
@@ -545,12 +548,22 @@ end
 the constant polynomials and passes from the derivative of a nonconstant polynomial to the
 polynomial itself. -/
 @[elab_as_elim]
-theorem derivative_induction {R : Type*} [Semiring R] [HasUniqueDiv R] {P : R[X] → Prop}
+theorem derivative_induction {R : Type*} [Semiring R] {P : R[X] → Prop}
     (const : ∀ f : R[X], f.natDegree = 0 → P f)
     (cons : ∀ f : R[X], f.natDegree ≠ 0 → P (derivative f) → P f) (f : R[X]) : P f := by
-  induction h : f.natDegree generalizing f with
-  | zero => exact const f h
-  | succ n ih => exact cons f (by omega) (ih _ (by simp [natDegree_derivative, h]))
+  induction h : f.natDegree using Nat.strong_induction_on generalizing f with
+  | _ n ih =>
+    rcases eq_or_ne f.natDegree 0 with h0 | h0
+    · exact const f h0
+    · exact cons f h0 (ih _ (h ▸ natDegree_derivative_lt h0) _ rfl)
+
+/-- The leading coefficient of the derivative of a nonconstant polynomial over a strictly ordered
+ring has the sign of the leading coefficient of the polynomial. -/
+theorem sign_leadingCoeff_derivative {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    {f : R[X]} (hf : f.natDegree ≠ 0) :
+    SignType.sign (derivative f).leadingCoeff = SignType.sign f.leadingCoeff := by
+  rw [leadingCoeff_derivative, sign_mul, sign_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hf)),
+    mul_one]
 
 /-- Multiplying the derivative of a polynomial `p` by `X` multiplies its `k`-th coefficient by
 `k`. -/
