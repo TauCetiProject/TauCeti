@@ -86,7 +86,8 @@ private theorem exists_enters_of_nonempty (σ : OrientedCell h 0) {x y : V}
     conv_lhs => rw [hpres]
     simp
   obtain ⟨j, hjx, hj⟩ := exists_active_of_isLeast_lineMap (fun j => (g j).toAffineMap) hmem hx ht
-  have hjt : g j (φ t) = 0 := hj
+  have hjt : g j (φ t) = 0 := by
+    simpa only [φ, ContinuousAffineMap.coe_toAffineMap] using hj
   let F := {p ∈ σ.carrier | g j p = 0}
   have hpF : φ t ∈ F := ⟨ht.1.2, hjt⟩
   obtain ⟨hF, _, hker, hneker⟩ := hrows j
