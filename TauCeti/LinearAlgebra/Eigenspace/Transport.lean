@@ -15,7 +15,7 @@ then every generalized eigenspace of `f` is the preimage under `e` of the corres
 eigenspace of `g`. Mathlib's `Module.End.map_genEigenspace_le` gives only the inclusion of the
 image; this file records this preimage description, the resulting description of the image as the
 generalized eigenvectors of `g` in the range of `e`, and the eigenspace form for an intertwining
-linear equivalence.
+linear equivalence, under which `f` and `g` have the same eigenvalues.
 
 Over a domain, a surjective intertwining map into a torsion-free module carries each maximal
 generalized eigenspace of `f` onto the corresponding one of `g`, provided `U` is the sum of the
@@ -29,6 +29,8 @@ passing to quotients.
   preimage under an injective intertwining map of the corresponding one of `g`.
 * `TauCeti.eigenspace_eq_comap_of_intertwine`: an intertwining linear equivalence identifies the
   eigenspaces of the two endomorphisms.
+* `TauCeti.hasEigenvalue_iff_of_intertwine`: endomorphisms intertwined by a linear equivalence
+  have the same eigenvalues.
 * `TauCeti.map_genEigenspace_eq_of_intertwine`: an injective intertwining map carries the
   generalized eigenspaces of `f` onto the generalized eigenvectors of `g` in its range.
 * `TauCeti.map_maxGenEigenspace_eq_of_intertwine`: a surjective intertwining map carries the
@@ -63,6 +65,14 @@ theorem eigenspace_eq_comap_of_intertwine {e : U ≃ₗ[R] W} {f : Module.End R 
     f.eigenspace μ = (g.eigenspace μ).comap e.toLinearMap :=
   -- `Module.End.eigenspace f μ` is the reducible abbreviation of `f.genEigenspace μ 1`.
   genEigenspace_eq_comap_of_intertwine e.injective h μ 1
+
+/-- Endomorphisms intertwined by a linear equivalence have the same eigenvalues. -/
+theorem hasEigenvalue_iff_of_intertwine {e : U ≃ₗ[R] W} {f : Module.End R U}
+    {g : Module.End R W} (h : ∀ x, e (f x) = g (e x)) (μ : R) :
+    f.HasEigenvalue μ ↔ g.HasEigenvalue μ := by
+  rw [Module.End.hasEigenvalue_iff, Module.End.hasEigenvalue_iff,
+    eigenspace_eq_comap_of_intertwine h μ, Submodule.comap_equiv_eq_map_symm, ne_eq, ne_eq,
+    Submodule.map_eq_bot_iff]
 
 /-- An injective linear map intertwining `f` and `g` carries each generalized eigenspace of `f`
 onto the generalized eigenvectors of `g` for the same eigenvalue and exponent that lie in its
