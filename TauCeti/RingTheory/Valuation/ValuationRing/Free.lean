@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.Finiteness.Basic
@@ -13,6 +14,7 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.LocalRing.Module
+import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.RingTheory.Flat.TorsionFree
 
@@ -74,3 +76,42 @@ instance Submodule.finite_torsion_of_valuationRing {N : Type*} [AddCommGroup N] 
     simpa [sub_eq_zero] using (LinearMap.congr_fun hs (T.mkQ y)).symm
   exact .of_surjective q fun t ↦ ⟨t, Subtype.ext <| by
     simp [q, (Submodule.Quotient.mk_eq_zero T).mpr t.property]⟩
+
+/-- Over a valuation ring, the intersection of two finitely generated submodules `S` and `T` of a
+torsion-free module is finitely generated: it is the kernel of the surjection from `S` onto
+`(S ⊔ T) ⧸ T`, which is finitely presented because `S ⊔ T` is free. -/
+theorem Submodule.FG.inf_of_valuationRing {N : Type*} [AddCommGroup N] [Module R N]
+    [Module.IsTorsionFree R N] {S T : Submodule R N} (hS : S.FG) (hT : T.FG) : (S ⊓ T).FG := by
+  have : Module.Free R ↥(S ⊔ T) := free_of_fg_of_valuationRing (hS.sup hT)
+  have : Module.Finite R ↥(S ⊔ T) := .of_fg (hS.sup hT)
+  have := Module.finitePresentation_of_projective R ↥(S ⊔ T)
+  have : Module.Finite R S := .of_fg hS
+  let T' := T.comap (S ⊔ T).subtype
+  have hT' : T'.FG := fg_of_fg_map_injective _ (S ⊔ T).injective_subtype <| by
+    rwa [map_comap_subtype, inf_eq_right.2 le_sup_right]
+  have := Module.FinitePresentation.quotient hT'
+  let f : S →ₗ[R] (↥(S ⊔ T) ⧸ T') := T'.mkQ ∘ₗ inclusion le_sup_left
+  have hf : Function.Surjective f := by
+    intro y
+    obtain ⟨⟨x, hx⟩, rfl⟩ := T'.mkQ_surjective y
+    obtain ⟨s, hs, t, ht, rfl⟩ := mem_sup.1 hx
+    refine ⟨⟨s, hs⟩, (Submodule.Quotient.eq T').2 ?_⟩
+    simpa [T'] using T.neg_mem ht
+  have hker : LinearMap.ker f = T.comap S.subtype := by
+    ext x
+    simp [f, T']
+  have := Module.FinitePresentation.fg_ker f hf
+  rw [hker] at this
+  simpa [map_comap_subtype, inf_comm] using this.map S.subtype
+
+/-- Over a valuation ring, for finitely generated submodules `S` and `T` of a torsion-free module,
+the quotient `S ⧸ (S ⊓ T)` is finitely presented. -/
+theorem Submodule.finitePresentation_quotient_comap_subtype_of_valuationRing {N : Type*}
+    [AddCommGroup N] [Module R N] [Module.IsTorsionFree R N] {S T : Submodule R N} (hS : S.FG)
+    (hT : T.FG) : Module.FinitePresentation R (S ⧸ T.comap S.subtype) := by
+  have : Module.Free R S := free_of_fg_of_valuationRing hS
+  have : Module.Finite R S := .of_fg hS
+  have := Module.finitePresentation_of_projective R S
+  refine Module.FinitePresentation.quotient (fg_of_fg_map_injective _ S.injective_subtype ?_)
+  rw [map_comap_subtype]
+  exact hS.inf_of_valuationRing hT
