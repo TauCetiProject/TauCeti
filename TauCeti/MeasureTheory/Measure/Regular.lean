@@ -60,6 +60,8 @@ measures given only through a domination bound, such as the variation of a sum o
   with respect to a finite measure inherits each regularity property.
 * `MeasureTheory.Measure.OuterRegular.finsetSum`, `MeasureTheory.Measure.WeaklyRegular.finsetSum`:
   a finite sum of outer (weakly) regular measures is outer (weakly) regular.
+* `MeasureTheory.Measure.restrict_le_smul_restrict_of_isOpen`: domination on open subsets
+  of an open set controls restrictions to that set.
 * `MeasureTheory.Measure.OuterRegular.le_of_isOpen`: domination by an outer regular measure
   can be checked on open sets.
 * `MeasureTheory.Measure.InnerRegularCompactLTTop.comap'`: compact inner regularity on sets of
@@ -91,7 +93,7 @@ generalized from compact sets to any property of sets stable under binary unions
 public section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
 
@@ -144,6 +146,20 @@ theorem OuterRegular.le_of_isOpen [OuterRegular ν] (h : ∀ U, IsOpen U → μ 
   refine Measure.le_iff'.2 fun A ↦ ?_
   rw [A.measure_eq_iInf_isOpen ν]
   exact le_iInf₂ fun U hAU ↦ le_iInf fun hU ↦ (measure_mono hAU).trans (h U hU)
+
+/-- Domination on open subsets of an open set controls the restricted measures. -/
+theorem restrict_le_smul_restrict_of_isOpen {X : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] {μ ν : Measure X} [ν.OuterRegular]
+    {U : Set X} (hU : IsOpen U) {c : ℝ≥0}
+    (h : ∀ V, IsOpen V → V ⊆ U → μ V ≤ (c • ν) V) :
+    μ.restrict U ≤ c • ν.restrict U := by
+  refine Measure.le_iff'.2 fun A ↦ ?_
+  rw [Measure.restrict_apply' hU.measurableSet, smul_apply,
+    Measure.restrict_apply' hU.measurableSet, ← smul_apply]
+  rw [(A ∩ U).measure_eq_iInf_isOpen (c • ν)]
+  refine le_iInf fun V ↦ le_iInf fun hAV ↦ le_iInf fun hVo ↦ ?_
+  exact (measure_mono (subset_inter hAV inter_subset_right)).trans
+    ((h (V ∩ U) (hVo.inter hU) inter_subset_right).trans (measure_mono inter_subset_left))
 
 /-- The sum of two outer regular measures is outer regular. -/
 instance OuterRegular.add [OuterRegular μ] [OuterRegular ν] : OuterRegular (μ + ν) where
