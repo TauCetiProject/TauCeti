@@ -49,10 +49,9 @@ theorem isEstimator_two_atom_singular (n : ℕ) (hn : n ≠ 0) :
   intro p X f
   have h (g : Bool → ℝ) (hg : g false = 1) : isEstimator p (dirac false) g X n () = 1 / 2 := by
     rw [isEstimator_def]
-    -- The local target is the two-atom measure and every draw is false.
-    change (↑n : ℝ)⁻¹ * ∑ _ ∈ Finset.range n, (target.rnDeriv (dirac false) false).toReal *
-      g false = _
-    rw [weight_false, hg]
+    have hw : isWeight p (dirac false) false = 1 / 2 := by
+      simpa only [isWeight_def, p, target] using weight_false
+    simp only [X, smul_eq_mul, hw, hg]
     simp [hn, field]
   refine ⟨h _ rfl, ?_, h f rfl, ?_⟩
   · rw [integral_smul_measure, integral_add_measure (integrable_dirac (by simp))
@@ -68,13 +67,13 @@ example {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω] {q : Measure �
     (hX : ∀ i, HasLaw (X i) q P) (hind : Pairwise ((· ⟂ᵢ[P] ·) on X))
     {f : α → ℝ} (hf : MemLp f 2 q) (n : ℕ) :
     variance (isEstimator q q f X n) P = variance f q / n := by
-  have he (g : α → ℝ) : (fun x ↦ isWeight q q x * g x) =ᵐ[q] g := by
+  have he (g : α → ℝ) : (fun x ↦ g x * isWeight q q x) =ᵐ[q] g := by
     filter_upwards [rnDeriv_self q] with x hx
     simp [isWeight_def, show q.rnDeriv q x = 1 from hx]
   rw [variance_isEstimator n (fun i _ ↦ hX i) (fun _ _ _ _ hij ↦ hind hij)
     hf.aestronglyMeasurable (withDensity_absolutelyContinuous _ _)
     ((memLp_congr_ae (he f)).2 hf), variance_eq_sub hf]
   rw [integral_congr_ae (he (fun x ↦ f x ^ 2))]
-  rfl
+  simp only [Pi.pow_apply]
 
 end TauCeti.Examples
