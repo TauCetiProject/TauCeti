@@ -19,17 +19,17 @@ conditions (`TauCeti.Forcing.PName.map`). This file proves that forcing is invar
 action: a condition `p` forces a formula of set theory, with its quantifiers ranging over a family
 `N` of `P`-names, exactly when `f p` forces it with the quantifiers ranging over the mapped family
 and the variables assigned the mapped names. Every order isomorphism is a dense map, so in
-particular forcing is equivariant under automorphisms of the forcing notion, which is the symmetry
-used by weak homogeneity (`TauCeti.Forcing.IsWeaklyHomogeneous`).
+particular forcing is equivariant under automorphisms of the forcing notion, the symmetry behind
+weak homogeneity (`TauCeti.Forcing.IsWeaklyHomogeneous`).
 
 ## Implementation notes
 
-For the atomic formulas, a dense map followed by a completion map of `Q` is a completion map of
-`P` (`TauCeti.Forcing.CompletionMap.comp`), and mapping conditions and then relabelling is
-relabelling along the composite (`TauCeti.Forcing.PName.relabel_map`), so atomic forcing at `f p`
-and at `p` both describe the same Boolean value in the regular completion of `Q`. The induction on
-formulas then uses that every strengthening of `f p` lies above `f r` for some strengthening `r`
-of `p`, together with density regularity of forcing.
+A dense map followed by a completion map of `Q` is a completion map of `P`
+(`TauCeti.Forcing.CompletionMap.comp`), and mapping conditions and then relabelling is relabelling
+along the composite (`TauCeti.Forcing.PName.relabel_map`). So, by
+`TauCeti.Forcing.CompletionMap.forces_iff_le_truth`, forcing at `f p` and forcing at `p` both
+compare with the same Boolean value in the regular completion of `Q`, taken over the same family
+of relabelled names; no separate induction on formulas is needed.
 
 The quantifier domains are related as in `TauCeti.Forcing.BName.truth_map`: a surjection `g` from
 `N` onto the family `M` of `Q`-names sends each name to its image, which covers both the image of
@@ -92,28 +92,30 @@ theorem forces_map_iff {N : Set (PName.{u, w} P)} {M : Set (PName.{u', w} Q)} {g
     (hg : Function.Surjective g) (hgf : ∀ τ, (g τ).val = τ.val.map f)
     (φ : Language.set.BoundedFormula α n) (v : α → N) (xs : Fin n → N) :
     Forces M φ (g ∘ v) (g ∘ xs) (f p) ↔ Forces N φ v xs p := by
-  have h {m : ℕ} (ys : Fin m → N) (x : α ⊕ Fin m) :
-      (Sum.elim (g ∘ v) (g ∘ ys) x).val = (Sum.elim v ys x).val.map f := by
-    cases x <;> simp only [Sum.elim_inl, Sum.elim_inr, Function.comp_apply, hgf]
-  induction φ generalizing p with
-  | falsum => simp only [not_forces_falsum]
-  | equal => rw [forces_equal, forces_equal, h, h, forcesEq_map_iff f hf hd]
-  | @rel _ l R _ =>
-    obtain rfl : l = 2 := by cases R; rfl
-    rw [forces_rel, forces_rel, h, h, forcesMem_map_iff f hf hd]
-  | imp _ _ ihφ ihψ =>
-    rw [forces_imp, forces_imp]
-    refine ⟨fun H r hr hφ ↦ (ihψ ..).1 (H _ (f.mono hr) ((ihφ ..).2 hφ)), fun H q hq hφ ↦ ?_⟩
-    -- Below `q ≤ f p`, the images of strengthenings of `p` are dense, and they force the
-    -- conclusion.
-    refine forces_iff_dense.2 fun s hs ↦ ?_
-    obtain ⟨r', hr'⟩ := hd s
-    obtain ⟨r, hrr', hrp⟩ := hf r' p ⟨f r', le_rfl, hr'.trans (hs.trans hq)⟩
-    have hrs : f r ≤ s := (f.mono hrr').trans hr'
-    exact ⟨f r, hrs, (ihψ ..).2 (H r hrp ((ihφ ..).1 (hφ.mono (hrs.trans hs))))⟩
-  | all _ ih =>
-    rw [forces_all, forces_all, hg.forall]
-    simp only [← ih, Fin.comp_snoc]
+  -- Both sides compare with the Boolean value of `φ` in the regular completion of `Q`, over the
+  -- same family of relabelled names.
+  set e := regularCompletionMap.comp f hf hd
+  have he (τ : N) : τ.val.relabel e = (g τ).val.relabel regularCompletionMap := by
+    rw [hgf, relabel_map, CompletionMap.coe_comp]
+  have hNM : relabel e '' N = relabel regularCompletionMap '' M := by
+    ext x
+    constructor
+    · rintro ⟨τ, hτ, rfl⟩
+      exact ⟨_, (g ⟨τ, hτ⟩).property, (he ⟨τ, hτ⟩).symm⟩
+    · rintro ⟨y, hy, rfl⟩
+      obtain ⟨τ, hτ⟩ := hg ⟨y, hy⟩
+      exact ⟨τ, τ.property, by rw [he, hτ]⟩
+  have hc (τ : N) : Set.inclusion hNM.le (Set.imageFactorization (relabel e) N τ) =
+      Set.imageFactorization (relabel regularCompletionMap) M (g τ) :=
+    Subtype.ext (he τ)
+  have ht := BName.truth_map (OrderIso.refl _) (g := Set.inclusion hNM.le)
+    (fun y ↦ ⟨⟨y, hNM.ge y.property⟩, rfl⟩) (fun _ ↦ (BName.map_id _).symm) φ
+    (Set.imageFactorization (relabel e) N ∘ v)
+    (Set.imageFactorization (relabel e) N ∘ xs)
+  rw [OrderIso.refl_apply] at ht
+  rw [regularCompletionMap.forces_iff_le_truth, e.forces_iff_le_truth, ← ht]
+  simp only [Function.comp_def, hc]
+  rw [CompletionMap.coe_comp, Function.comp_apply]
 
 end DenseMap
 
