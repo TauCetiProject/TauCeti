@@ -41,26 +41,16 @@ namespace WeilData
 
 variable {Φ : CMType E} (W : WeilData Φ) {n : Type*} [Fintype n] [DecidableEq n]
 
-omit [Fintype n] [DecidableEq n] in
-/-- The self-dual character `ψ₀` is locally constant. -/
-theorem isLocallyConstant_selfDualAddChar : IsLocallyConstant W.selfDualAddChar := by
-  change IsLocallyConstant fun z ↦ W.selfDualAddChar z -- eta-expand for `simp`
-  simp only [selfDualAddChar_apply]
-  exact isLocallyConstant_finiteAdeleAddChar.comp_continuous (continuous_const.mul continuous_id)
-
-omit [DecidableEq n] in
-/-- The semicharacter `semi(z) = ψ₀(½ c₀ z* z)` is locally constant. -/
-theorem isLocallyConstant_semichar : IsLocallyConstant (W.semichar (n := n)) := by
-  change IsLocallyConstant fun z ↦ W.semichar z -- eta-expand for `simp`
-  simp only [semichar_apply]
-  exact W.isLocallyConstant_selfDualAddChar.comp_continuous (by fun_prop)
-
-/-- The finite Heisenberg datum `β_f(x, y) = ψ₀(½ y* x)` is jointly locally constant. -/
-theorem isLocallyConstant_finiteDatum :
-    IsLocallyConstant fun p : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]) ↦ W.finiteDatum n p.1 p.2 := by
-  simp only [finiteDatum_apply]
-  exact (W.isLocallyConstant_selfDualAddChar.comp_continuous
-    (continuous_const.mul (continuous_snd.star.dotProduct continuous_fst))).comp ((↑) : Circle → ℂ)
+/-- The scalar `(semi(x) semi(y) / semi(x + y)) β_f(x, y)` relating `ϱ_f(x) ϱ_f(y)` and
+`ϱ_f(x + y)` (`TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp`) is jointly locally constant. -/
+theorem isLocallyConstant_finHeisenbergOp_scalar :
+    IsLocallyConstant fun p : (n → 𝔸ᶠ[E]) × (n → 𝔸ᶠ[E]) ↦
+      ((W.semichar p.1 * W.semichar p.2 / W.semichar (p.1 + p.2) : Circle) *
+        W.finiteDatum n p.1 p.2 : ℂ) := by
+  have hs := W.isLocallyConstant_semichar (n := n)
+  exact ((((hs.comp_continuous continuous_fst).comp₂ (hs.comp_continuous continuous_snd)
+    (· * ·)).comp₂ (hs.comp_continuous continuous_add) (· / ·)).comp ((↑) : Circle → ℂ)).comp₂
+      W.isLocallyConstant_finiteDatum (· * ·)
 
 /-- The finite Heisenberg translates of the vacuum are locally constant: `y ↦ ϱ_f(y) vac`. -/
 theorem isLocallyConstant_finHeisenbergOp_dataVacuum (s : n → ℤˣ) :
@@ -69,13 +59,9 @@ theorem isLocallyConstant_finHeisenbergOp_dataVacuum (s : n → ℤˣ) :
   -- The scalar `c(y, w)` relating `ϱ_f(y) vac` and `ϱ_f(y + w) vac` for `w ∈ Ôⁿ`.
   let c : (n → 𝔸ᶠ[E]) → ℂ := fun w ↦
     ((W.semichar y * W.semichar w / W.semichar (y + w) : Circle) * W.finiteDatum n y w : ℂ)
-  have hc : IsLocallyConstant c := by
-    have hs := W.isLocallyConstant_semichar (n := n)
-    have hβ := (W.isLocallyConstant_finiteDatum (n := n)).comp_continuous
-      (Continuous.prodMk (f := fun _ : n → 𝔸ᶠ[E] ↦ y) continuous_const continuous_id)
-    have hs' := hs.comp_continuous (by fun_prop : Continuous fun w : n → 𝔸ᶠ[E] ↦ y + w)
-    exact ((((IsLocallyConstant.const _).comp₂ hs (· * ·)).comp₂ hs' (· / ·)).comp
-      ((↑) : Circle → ℂ)).comp₂ hβ (· * ·)
+  have hc : IsLocallyConstant c :=
+    W.isLocallyConstant_finHeisenbergOp_scalar.comp_continuous
+      (continuous_const.prodMk continuous_id)
   have hc0 : c 0 = 1 := by simp [c, W.semichar_zero]
   have hO : ∀ᶠ w in 𝓝 (0 : n → 𝔸ᶠ[E]), w ∈ piIntegralAdeles (𝓞 E) E n :=
     (isOpen_piIntegralAdeles _ _ _).mem_nhds (zero_mem _)
@@ -99,15 +85,12 @@ theorem isLocallyConstant_dataHeisenbergRep_finVec {s : n → ℤˣ} {f : W.spac
     obtain ⟨z, rfl⟩ := hf
     simp only [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp,
       finHeisenbergOp_finHeisenbergOp, smul_smul]
-    have hs := W.isLocallyConstant_semichar (n := n)
-    have hβ := (W.isLocallyConstant_finiteDatum (n := n)).comp_continuous
-      (Continuous.prodMk (g := fun _ : n → 𝔸ᶠ[E] ↦ z) continuous_id continuous_const)
-    have hz : Continuous fun x : n → 𝔸ᶠ[E] ↦ x + z := by fun_prop
-    have hu := (W.isLocallyConstant_finHeisenbergOp_dataVacuum s).comp_continuous hz
+    have hu := (W.isLocallyConstant_finHeisenbergOp_dataVacuum s).comp_continuous
+      (by fun_prop : Continuous fun x : n → 𝔸ᶠ[E] ↦ x + z)
     refine IsLocallyConstant.comp₂ ?_ hu (· • ·)
-    exact ((hs.comp (·⁻¹)).comp ((↑) : Circle → ℂ)).comp₂
-      ((((hs.comp₂ (IsLocallyConstant.const _) (· * ·)).comp₂ (hs.comp_continuous hz) (· / ·)).comp
-        ((↑) : Circle → ℂ)).comp₂ hβ (· * ·)) (· * ·)
+    exact (((W.isLocallyConstant_semichar (n := n)).comp (·⁻¹)).comp ((↑) : Circle → ℂ)).comp₂
+      (W.isLocallyConstant_finHeisenbergOp_scalar.comp_continuous
+        (continuous_id.prodMk continuous_const)) (· * ·)
   | zero =>
     simp only [map_zero]
     exact IsLocallyConstant.const 0
@@ -129,8 +112,7 @@ theorem exists_finImage_approx {s : n → ℤˣ} {f : W.spaceOfData s} (hf : f �
       W.dataHeisenbergRep s (W.finVec y) f = W.dataHeisenbergRep s (W.finVec x) f} :=
     ((isOpen_piIntegralAdeles _ _ _).preimage (continuous_sub_right x)).inter
       ((W.isLocallyConstant_dataHeisenbergRep_finVec hf).isOpen_fiber _)
-  obtain ⟨γ, hγ⟩ := W.denseRange_finImage.exists_mem_open hU ⟨x, by simp [zero_mem]⟩
-  exact ⟨γ, hγ⟩
+  exact W.denseRange_finImage.exists_mem_open hU ⟨x, by simp [zero_mem]⟩
 
 end WeilData
 
