@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
-public import Mathlib.Algebra.Group.Torsion
 
 /-!
 # Pointwise products with at most two points
 
-In a cancellative commutative monoid without torsion, if the pointwise product `D * E` has at
-most two points `a` and `b`, then `D` or `E` has at most one point
+In a cancellative commutative monoid in which squaring is injective, if the pointwise product
+`D * E` has at most two points `a` and `b`, then `D` or `E` has at most one point
 (`Set.subsingleton_or_subsingleton_of_mul_subset_pair`). With two distinct points `d, d'` of `D`
 and `e, e'` of `E`, cancellation forces `d * e = d' * e'` and `d * e' = d' * e`, so
 `d ^ 2 = d' ^ 2`. The additive version
@@ -33,12 +32,13 @@ open scoped Pointwise
 
 namespace Set
 
-/-- In a cancellative commutative monoid without torsion, if the pointwise product `D * E` lies in
-`{a, b}`, then `D` or `E` has at most one point. -/
-@[to_additive /-- In a cancellative commutative additive monoid without torsion, if the Minkowski
-sum `D + E` lies in `{a, b}`, then `D` or `E` has at most one point. -/]
+/-- In a cancellative commutative monoid in which squaring is injective, if the pointwise product
+`D * E` lies in `{a, b}`, then `D` or `E` has at most one point. -/
+@[to_additive /-- In a cancellative commutative additive monoid in which doubling is injective, if
+the Minkowski sum `D + E` lies in `{a, b}`, then `D` or `E` has at most one point. -/]
 theorem subsingleton_or_subsingleton_of_mul_subset_pair {M : Type*} [CommMonoid M]
-    [IsCancelMul M] [IsMulTorsionFree M] {D E : Set M} {a b : M} (h : D * E ⊆ {a, b}) :
+    [IsCancelMul M] (hM : Function.Injective fun x : M ↦ x ^ 2) {D E : Set M} {a b : M}
+    (h : D * E ⊆ {a, b}) :
     D.Subsingleton ∨ E.Subsingleton := by
   refine or_iff_not_imp_left.2 fun hD e he e' he' ↦ by_contra fun hee ↦ ?_
   obtain ⟨d, hd, d', hd', hdd⟩ := not_subsingleton_iff.1 hD
@@ -53,8 +53,7 @@ theorem subsingleton_or_subsingleton_of_mul_subset_pair {M : Type*} [CommMonoid 
     (hne d (Ne.symm hee)) (hne' e (Ne.symm hdd))
   have h₂ : d' * e' = d * e := key (hs _ _ hd' he') (hs _ _ hd he) (hs _ _ hd' he)
     (hne d' (Ne.symm hee)) (hne' e hdd)
-  refine hdd ((Commute.all d d').eq_of_pow_eq_pow (Nat.succ_ne_zero 1)
-    (mul_right_cancel (b := e * e') ?_))
+  refine hdd (hM (mul_right_cancel (b := e * e') ?_))
   calc d ^ 2 * (e * e') = (d * e') * (d * e) := by rw [sq, mul_comm e, mul_mul_mul_comm]
     _ = (d' * e) * (d' * e') := by rw [h₁, ← h₂]
     _ = d' ^ 2 * (e * e') := by rw [sq, mul_mul_mul_comm]

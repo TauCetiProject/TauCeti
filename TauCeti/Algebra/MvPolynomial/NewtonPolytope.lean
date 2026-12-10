@@ -30,27 +30,28 @@ An exponent `α : σ →₀ ℕ` of a multivariate polynomial is a point `(α_j)
 space `σ → ℝ` (`TauCeti.exponentVector`), and the **Newton polytope** of `f` is the convex hull
 of the exponents of the monomials of `f` with nonzero coefficient (`MvPolynomial.newtonPolytope`).
 
-The main result is Reznick's theorem on the Newton polytope of a sum of squares
+The first main result is Reznick's theorem on the Newton polytope of a sum of squares
 (`MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`): if `f = ∑_{i ∈ s} qᵢ²` over a
 formally real coefficient semiring, such as `ℝ`, then twice every exponent of every `qᵢ` lies in
 the Newton polytope of `f`, so the Newton polytope of each `qᵢ` lies in half that of `f`
 (`MvPolynomial.two_smul_newtonPolytope_subset`). Comparing coordinate sums, twice the total degree
 of each `qᵢ` is at most that of `f` (`MvPolynomial.two_mul_totalDegree_le_totalDegree_sum_sq`).
 
-**Ostrowski's theorem** (`MvPolynomial.newtonPolytope_mul`): over a commutative semiring without
-zero divisors, the Newton polytope of `f g` is the Minkowski sum of those of `f` and `g`. The
-inclusion `⊆` holds over every commutative semiring (`MvPolynomial.newtonPolytope_mul_subset`). At
-an extreme point `a + b` of the sum, the coefficient of `f g` is `f_a g_b`
-(`MvPolynomial.coeff_mul_of_mem_extremePoints`), which gives the reverse inclusion by the
-Krein–Milman theorem. A consequence is the segment criterion
-(`MvPolynomial.irreducible_of_newtonPolytope_eq_segment`): over a field, a polynomial whose Newton
-polytope is a segment without interior lattice points, and which no variable divides, is
-irreducible.
-
 As a consequence, a square monomial factor can be cancelled from a sum of squares
 (`MvPolynomial.isSumSq_monomial_sq_mul_iff`): if `(x^α)² g = ∑ₖ qₖ²`, twice every exponent of
 every `qₖ` lies in the Newton polytope of `(x^α)² g`, whose points are at least `2α`, so `x^α`
 divides every `qₖ` and cancelling `(x^α)²` writes `g` as a sum of squares.
+
+The second main result is **Ostrowski's theorem** (`MvPolynomial.newtonPolytope_mul`): over a
+commutative semiring without zero divisors, the Newton polytope of `f g` is the Minkowski sum of
+those of `f` and `g`. The inclusion `⊆` holds over every commutative semiring
+(`MvPolynomial.newtonPolytope_mul_subset`). If `a` is an exponent of `f`, `b` is an exponent of
+`g` and `a + b` is an extreme point of the sum, the coefficient of `f g` at `a + b` is `f_a g_b`
+(`MvPolynomial.coeff_mul_of_mem_extremePoints`), which gives the reverse inclusion by the
+Krein-Milman theorem. A consequence is the segment criterion
+(`MvPolynomial.irreducible_of_newtonPolytope_eq_segment`): over a field, a polynomial is
+irreducible if no variable divides it and its Newton polytope is a segment between distinct
+exponent vectors whose only lattice points are its endpoints.
 
 ## Main definitions
 
@@ -63,8 +64,9 @@ divides every `qₖ` and cancelling `(x^α)²` writes `g` as a sum of squares.
 * `MvPolynomial.newtonPolytope_eq_empty_iff`: the Newton polytope of `f` is empty exactly when
   `f = 0`.
 * `MvPolynomial.newtonPolytope_mul_subset`: `New(f g) ⊆ New(f) + New(g)`.
-* `MvPolynomial.coeff_mul_of_mem_extremePoints`: the coefficient of `f g` at an extreme point
-  `a + b` of `New(f) + New(g)` is `f_a g_b`.
+* `MvPolynomial.coeff_mul_of_mem_extremePoints`: if `a` is an exponent of `f`, `b` is an exponent
+  of `g` and `a + b` is an extreme point of `New(f) + New(g)`, the coefficient of `f g` at `a + b`
+  is `f_a g_b`.
 * `MvPolynomial.newtonPolytope_mul`: Ostrowski's theorem `New(f g) = New(f) + New(g)`, without
   zero divisors.
 * `MvPolynomial.newtonPolytope_pow`: `New(fⁿ) = n • New(f)` for `f ≠ 0`, without zero divisors.
@@ -147,6 +149,7 @@ theorem newtonPolytope_eq_empty_iff {f : MvPolynomial σ R} : newtonPolytope f =
   simp [newtonPolytope_def]
 
 /-- The Newton polytope of `f` is nonempty exactly when `f ≠ 0`. -/
+@[simp]
 theorem newtonPolytope_nonempty_iff {f : MvPolynomial σ R} :
     (newtonPolytope f).Nonempty ↔ f ≠ 0 := by
   rw [← Set.ne_empty_iff_nonempty, Ne, newtonPolytope_eq_empty_iff]
@@ -179,26 +182,19 @@ theorem coeff_mul_of_mem_extremePoints {f g : MvPolynomial σ R} {a b : σ →�
     (ha : a ∈ f.support) (hb : b ∈ g.support)
     (h : exponentVector (a + b) ∈ (newtonPolytope f + newtonPolytope g).extremePoints ℝ) :
     (f * g).coeff (a + b) = f.coeff a * g.coeff b := by
-  classical
-  rw [coeff_mul, Finset.sum_eq_single (a, b)]
-  · rintro ⟨c, d⟩ hcd hne
-    by_contra hne0
-    -- `c` and `d` are exponents of `f` and `g` with `c + d = a + b`, so `(c, d) = (a, b)`.
-    have hc : c ∈ f.support := mem_support_iff.2 (left_ne_zero_of_mul hne0)
-    have hd : d ∈ g.support := mem_support_iff.2 (right_ne_zero_of_mul hne0)
-    have he : exponentVector c + exponentVector d = exponentVector a + exponentVector b := by
-      rw [← map_add, ← map_add, Finset.mem_antidiagonal.1 hcd]
-    rw [map_add] at h
-    obtain ⟨h₁, h₂⟩ := eq_and_eq_of_add_eq_of_mem_extremePoints_add
-      (exponentVector_mem_newtonPolytope ha) (exponentVector_mem_newtonPolytope hb)
-      (exponentVector_mem_newtonPolytope hc) (exponentVector_mem_newtonPolytope hd) h he
-    exact hne (Prod.ext (exponentVector_injective h₁) (exponentVector_injective h₂))
-  · intro h
-    simp at h
+  rw [map_add] at h
+  -- Exponents `c` of `f` and `d` of `g` with `c + d = a + b` are `a` and `b`.
+  refine AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd fun c d hc hd he ↦ ?_
+  obtain ⟨h₁, h₂⟩ := eq_and_eq_of_add_eq_of_mem_extremePoints_add
+    (exponentVector_mem_newtonPolytope ha) (exponentVector_mem_newtonPolytope hb)
+    (exponentVector_mem_newtonPolytope hc) (exponentVector_mem_newtonPolytope hd) h
+    (by rw [← map_add, ← map_add, he])
+  exact ⟨exponentVector_injective h₁, exponentVector_injective h₂⟩
 
 /-- **Ostrowski's theorem** (Schinzel, §1.10, Theorem 18, p. 89, for Laurent polynomials over a
 field): over a commutative semiring without zero divisors, the Newton polytope of a product is the
 Minkowski sum of the Newton polytopes. -/
+@[simp]
 theorem newtonPolytope_mul [NoZeroDivisors R] (f g : MvPolynomial σ R) :
     newtonPolytope (f * g) = newtonPolytope f + newtonPolytope g := by
   refine (newtonPolytope_mul_subset f g).antisymm ?_
@@ -280,7 +276,8 @@ theorem irreducible_of_newtonPolytope_eq_segment {K : Type*} [Field K] {f : MvPo
       rw [← hf, newtonPolytope_mul, map_add]
       exact Set.add_mem_add (exponentVector_mem_newtonPolytope hd)
         (exponentVector_mem_newtonPolytope he)
-    rcases Set.subsingleton_or_subsingleton_of_add_subset_pair hsum with hs | hs
+    rcases Set.subsingleton_or_subsingleton_of_add_subset_pair
+      (nsmul_right_injective two_ne_zero) hsum with hs | hs
     · exact Or.inl (isUnit_of_subsingleton_support (left_ne_zero_of_mul hf0) hs
         fun i hi ↦ hX i (dvd_mul_of_dvd_left hi h))
     · exact Or.inr (isUnit_of_subsingleton_support (right_ne_zero_of_mul hf0) hs
