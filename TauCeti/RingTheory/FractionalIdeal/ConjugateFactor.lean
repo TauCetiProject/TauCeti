@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import Mathlib.RingTheory.FractionalIdeal.Inverse
 import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Ideal.ConjugateFactor
+import TauCeti.RingTheory.Ideal.Radical
 
 /-!
 # Inverting a factor of an ideal and its conjugate

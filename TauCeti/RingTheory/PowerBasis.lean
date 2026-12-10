@@ -119,7 +119,8 @@ theorem PowerBasis.roots_map_minpoly_eq_map_algHom {R S E : Type*} [CommRing R] 
 by the powers in its power basis over the fraction field. From Tau Ceti PR #50771 by
 sqrt-of-2. -/
 theorem PowerBasis.span_range_basis_eq_adjoin {R K E : Type*} [CommRing R] [IsIntegrallyClosed R]
-    [Field K] [Algebra R K] [IsFractionRing R K] [Field E] [Algebra K E] [Algebra R E]
+    [Field K] [Algebra R K] [IsFractionRing R K] [CommRing E] [IsDomain E] [Algebra K E]
+    [Algebra R E]
     [IsScalarTower R K E] (pb : PowerBasis K E) (h : IsIntegral R pb.gen) :
     Submodule.span R (Set.range pb.basis) = (Algebra.adjoin R {pb.gen}).toSubmodule := by
   have : IsDomain R := IsFractionRing.isDomain_iff_isField.mpr (Field.toIsField K)

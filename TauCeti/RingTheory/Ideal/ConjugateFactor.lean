@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Radical
 
 /-!
 # Splitting an ideal into conjugate factors
@@ -16,9 +17,7 @@ and those containing its conjugate. The corresponding factor supported on the fi
 can be computed as `J + (b^n)` for any sufficiently large `n`. This construction does
 not require prime factorization of ideals.
 
-If `x, y` are coprime and every prime over `L` contains `x`, then `L ⊔ (y^k) = ⊤`
-(`Ideal.sup_span_pow_eq_top_of_forall_prime`); if `L ⊔ B = ⊤` and `B * C ≤ L`, then `C ≤ L`
-(`Ideal.le_of_sup_eq_top_of_mul_le`).
+If `L ⊔ B = ⊤` and `B * C ≤ L`, then `C ≤ L` (`Ideal.le_of_sup_eq_top_of_mul_le`).
 -/
 
 public section
@@ -26,15 +25,6 @@ public section
 namespace Ideal
 
 variable {R : Type*} [CommSemiring R]
-
-/-- If `x` and `y` are coprime and every prime containing `L` contains `x`, then `L` is comaximal
-with every power of `y`. -/
-theorem sup_span_pow_eq_top_of_forall_prime {L : Ideal R} {x y : R} (hxy : IsCoprime x y)
-    (hs : ∀ P : Ideal R, P.IsPrime → L ≤ P → x ∈ P) (k : ℕ) : L ⊔ span {y ^ k} = ⊤ :=
-  (coprime_of_no_prime_ge fun P hLP hp hP ↦ by
-    have := hP
-    exact hP.notMem_of_isCoprime_of_mem hxy (hs P hP hLP)
-      (hP.mem_of_pow_mem _ ((span_singleton_le_iff_mem P).mp hp))).sup_eq
 
 /-- If `L` and `B` are comaximal and `B * C ≤ L`, then `C ≤ L`. -/
 theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} (h : L ⊔ B = ⊤) (hBC : B * C ≤ L) :
