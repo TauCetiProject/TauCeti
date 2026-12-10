@@ -232,6 +232,27 @@ instance automorphyBundleCore.isContMDiff :
   contMDiffOn_coordChange x y :=
     (contMDiffOn_automorphyTransition hΓ hk x y).smul contMDiffOn_const
 
+/-- The base set of the automorphy line bundle at the index `x` is the domain of the frame chosen
+about `x`. -/
+theorem automorphyBundleCore_baseSet (x : Γ.CompactifiedQuotient) :
+    (automorphyBundleCore hΓ hk).baseSet x = automorphyFrameDomain hΓ hk x :=
+  (rfl)
+
+/-- The base set of the local trivialization at the index `x` is the domain of the frame chosen
+about `x`. This is the simp normal form of `automorphyBundleCore_baseSet`: Mathlib's simp lemma
+`VectorBundleCore.baseSet_at` rewrites the base sets of a core to those of its local
+trivializations. -/
+@[simp]
+theorem automorphyBundleCore_localTriv_baseSet (x : Γ.CompactifiedQuotient) :
+    ((automorphyBundleCore hΓ hk).localTriv x).baseSet = automorphyFrameDomain hΓ hk x :=
+  (rfl)
+
+/-- The automorphy line bundle is indexed by the points of `X(Γ)`: the index at `p` is `p`. -/
+@[simp]
+theorem automorphyBundleCore_indexAt (p : Γ.CompactifiedQuotient) :
+    (automorphyBundleCore hΓ hk).indexAt p = p :=
+  (rfl)
+
 /-- The coordinate change of the automorphy line bundle from the index `x` to the index `y` at `p`
 is multiplication by `automorphyTransition hΓ hk x y p`. -/
 @[simp]
@@ -245,8 +266,7 @@ theorem automorphyBundleCore_trivializationAt_baseSet (x : Γ.CompactifiedQuotie
     (trivializationAt ℂ (automorphyBundleCore hΓ hk).Fiber x).baseSet =
       automorphyFrameDomain hΓ hk x := by
   rw [VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
-    ← VectorBundleCore.baseSet_at]
-  rfl
+    automorphyBundleCore_indexAt, automorphyBundleCore_localTriv_baseSet]
 
 /-- On the overlap of the domains of the frames chosen about `x` and `y`, the change of coordinates
 from the chart at `x` to the chart at `y` is multiplication by `automorphyTransition hΓ hk x y`. -/
@@ -261,6 +281,7 @@ theorem automorphyBundleCore_trivializationAt_coordChangeL {x y p : Γ.Compactif
 /-- In the chart at `x`, a vector `v` of the fibre over `z` reads as the transition from `z` to `x`
 at `z` times `v`. When `z` lies in the base set of the chart, this is the coordinate of `v` in the
 chart; otherwise the transition, and so the reading, vanishes. -/
+@[simp]
 theorem automorphyBundleCore_trivializationAt_apply_snd (x z : Γ.CompactifiedQuotient)
     (v : (automorphyBundleCore hΓ hk).Fiber z) :
     (trivializationAt ℂ (automorphyBundleCore hΓ hk).Fiber x ⟨z, v⟩).2 =
@@ -284,38 +305,6 @@ private theorem mdifferentiableAt_reading
     (trivializationAt ℂ (automorphyBundleCore hΓ hk).Fiber x) (by simpa using hpx)] at h
   simp only [automorphyBundleCore_trivializationAt_apply_snd] at h
   exact h.mdifferentiableAt (by simp)
-
-/-- On the domain of the frame chosen about `x`, the automorphic form of a section is its reading
-in the chart at `x` times that frame. -/
-private theorem form_eq_mul (s : (z : U) → (automorphyBundleCore hΓ hk).Fiber z)
-    {x : Γ.CompactifiedQuotient} {τ : ℍ}
-    (hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ automorphyFrameDomain hΓ hk x) :
-    (show ℂ from extendSectionByZero s (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) *
-        automorphyFrameAt hΓ hk (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) τ =
-      automorphyTransition hΓ hk (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) x
-        (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) *
-          (show ℂ from extendSectionByZero s (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) *
-        automorphyFrameAt hΓ hk x τ := by
-  rw [automorphyFrameAt_eq_automorphyTransition_mul hΓ hk hτ]
-  ring
-
-/-- The automorphic form of a holomorphic section over `U` is a local section of the automorphy
-sheaf over `U`: near each point it is a holomorphic function times a frame. -/
-private theorem isAutomorphySection_form
-    (s : (holomorphicSectionSheaf 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber).obj.obj (op U)) :
-    IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient) fun τ ↦
-      (show ℂ from extendSectionByZero ⇑s (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) *
-        automorphyFrameAt hΓ hk (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) τ := by
-  refine IsAutomorphySection.of_forall_exists hΓ.le (fun τ hτ ↦ by
-    rw [TauCeti.extendSectionByZero_of_notMem (⇑s) hτ]
-    exact zero_mul _) fun x hx ↦ ?_
-  refine ⟨_, (U ⊓ automorphyFrameDomain hΓ hk x).isOpen.mem_nhds
-    ⟨hx, mem_automorphyFrameDomain hΓ hk x⟩, _,
-    ((isAutomorphyFrame_automorphyFrameAt hΓ hk x).isAutomorphySection.indicator hΓ.le
-      (U ⊓ automorphyFrameDomain hΓ hk x).isOpen inter_subset_right).comp_mul hΓ.le
-        (fun p hp ↦ mdifferentiableAt_reading hΓ hk s hp.1 hp.2), fun τ hτ ↦ ?_⟩
-  rw [indicator_of_mem (mem_preimage.2 hτ : τ ∈ _)]
-  exact form_eq_mul hΓ hk (⇑s) hτ.2
 
 /-- The section of the automorphy line bundle whose value at each point of `U` is the coefficient
 there of a local section in the frame chosen about the point is holomorphic: in the chart at `p` it
@@ -352,24 +341,59 @@ private def toAutomorphySection :
       TauCeti.holomorphicSectionSheaf.sectionEval 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber U _ h
   else 0
 
-/-- The local automorphic form of `s` is `τ ↦ s (π τ) * automorphyFrameAt hΓ hk (π τ) τ`, with `s`
-extended by zero off `U`. -/
-private theorem toAutomorphySection_apply
-    (s : (holomorphicSectionSheaf 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber).obj.obj (op U)) :
-    toAutomorphySection hΓ hk U s = fun τ ↦
-      (show ℂ from extendSectionByZero ⇑s (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) *
+/-- At `τ` over a point of `U`, the local automorphic form of `s` is the value of `s` there times
+the frame chosen about the point. -/
+private theorem toAutomorphySection_apply_of_mem
+    (s : (holomorphicSectionSheaf 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber).obj.obj (op U))
+    {τ : ℍ} (h : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U) :
+    toAutomorphySection hΓ hk U s τ =
+      (show ℂ from s ⟨_, h⟩) *
         automorphyFrameAt hΓ hk (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) τ := by
-  funext τ
-  rw [toAutomorphySection, LinearMap.pi_apply]
+  rw [toAutomorphySection, LinearMap.pi_apply, dite_eq_left h]
+  exact congrArg (fun v : ℂ ↦ v * _) (TauCeti.holomorphicSectionSheaf.sectionEval_apply _ _ h s)
+
+/-- Off the preimage of `U`, the local automorphic form of `s` vanishes. -/
+private theorem toAutomorphySection_apply_of_notMem
+    (s : (holomorphicSectionSheaf 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber).obj.obj (op U))
+    {τ : ℍ} (h : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∉ U) :
+    toAutomorphySection hΓ hk U s τ = 0 := by
+  rw [toAutomorphySection, LinearMap.pi_apply, dite_eq_right h, LinearMap.zero_apply]
+
+/-- On the preimage of the domain of the frame chosen about `x`, the local automorphic form of `s`
+is its reading in the chart at `x` times that frame. -/
+private theorem toAutomorphySection_apply_eq_reading_mul
+    (s : (holomorphicSectionSheaf 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber).obj.obj (op U))
+    {x : Γ.CompactifiedQuotient} {τ : ℍ}
+    (hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ automorphyFrameDomain hΓ hk x) :
+    toAutomorphySection hΓ hk U s τ =
+      automorphyTransition hΓ hk (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) x
+          (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) *
+        (show ℂ from extendSectionByZero ⇑s (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ))) *
+        automorphyFrameAt hΓ hk x τ := by
   by_cases h : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U
-  · -- the fibre over `π τ` is `ℂ` by definition
-    rw [dite_eq_left h]
-    exact congrArg (fun v : ℂ ↦ v * _)
-      ((TauCeti.holomorphicSectionSheaf.sectionEval_apply _ _ h s).trans
-        (TauCeti.extendSectionByZero_of_mem (⇑s) h).symm)
-  · rw [dite_eq_right h, LinearMap.zero_apply]
-    exact ((congrArg (fun v : ℂ ↦ v * _) (TauCeti.extendSectionByZero_of_notMem (⇑s) h)).trans
-      (zero_mul _)).symm
+  · rw [toAutomorphySection_apply_of_mem hΓ hk s h,
+      automorphyFrameAt_eq_automorphyTransition_mul hΓ hk
+        (x := ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) hτ,
+      TauCeti.extendSectionByZero_of_mem (⇑s) h]
+    ring
+  · rw [toAutomorphySection_apply_of_notMem hΓ hk s h, TauCeti.extendSectionByZero_of_notMem (⇑s) h]
+    exact (mul_eq_zero_of_left (mul_zero _) _).symm
+
+/-- The local automorphic form of a holomorphic section over `U` is a local section of the
+automorphy sheaf over `U`: near each point it is a holomorphic function times a frame. -/
+private theorem isAutomorphySection_toAutomorphySection
+    (s : (holomorphicSectionSheaf 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber).obj.obj (op U)) :
+    IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient)
+      (toAutomorphySection hΓ hk U s) := by
+  refine IsAutomorphySection.of_forall_exists hΓ.le
+    (fun τ hτ ↦ toAutomorphySection_apply_of_notMem hΓ hk s hτ) fun x hx ↦ ?_
+  refine ⟨_, (U ⊓ automorphyFrameDomain hΓ hk x).isOpen.mem_nhds
+    ⟨hx, mem_automorphyFrameDomain hΓ hk x⟩, _,
+    ((isAutomorphyFrame_automorphyFrameAt hΓ hk x).isAutomorphySection.indicator hΓ.le
+      (U ⊓ automorphyFrameDomain hΓ hk x).isOpen inter_subset_right).comp_mul hΓ.le
+        (fun p hp ↦ mdifferentiableAt_reading hΓ hk s hp.1 hp.2), fun τ hτ ↦ ?_⟩
+  rw [indicator_of_mem (mem_preimage.2 hτ : τ ∈ _)]
+  exact toAutomorphySection_apply_eq_reading_mul hΓ hk s hτ.2
 
 variable (U) in
 /-- The local automorphic form of a holomorphic section over `U`, as a linear map to the local
@@ -377,9 +401,8 @@ sections over `U`. -/
 private def toAutomorphySections :
     (holomorphicSectionSheaf 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber).obj.obj (op U) →ₗ[ℂ]
       automorphySections Γ' k (U : Set Γ.CompactifiedQuotient) :=
-  LinearMap.codRestrict _ (toAutomorphySection hΓ hk U) fun s ↦ by
-    rw [mem_automorphySections_iff, toAutomorphySection_apply]
-    exact isAutomorphySection_form hΓ hk s
+  LinearMap.codRestrict _ (toAutomorphySection hΓ hk U) fun s ↦
+    mem_automorphySections_iff.mpr (isAutomorphySection_toAutomorphySection hΓ hk s)
 
 variable (U) in
 /-- **The holomorphic sections of the automorphy line bundle are the local automorphic forms.**
@@ -404,20 +427,17 @@ def automorphyBundleSectionsEquiv :
         (W := U ⊓ automorphyFrameDomain hΓ hk y) inf_le_left inf_le_right
         (c := fun z ↦ automorphyTransition hΓ hk z y z * (show ℂ from extendSectionByZero ⇑s z))
         (fun p hp ↦ (mdifferentiableAt_reading hΓ hk s hp.1 hp.2).continuousAt)
-        (fun τ hτ ↦ (congrFun (toAutomorphySection_apply hΓ hk s) τ).trans
-          (form_eq_mul hΓ hk (⇑s) hτ.2)) hy
+        (fun τ hτ ↦ toAutomorphySection_apply_eq_reading_mul hΓ hk s hτ.2) hy
       simp only [TauCeti.extendSectionByZero_apply_coe, automorphyTransition_self hΓ hk hy.2] at h
       exact (TauCeti.holomorphicSectionSheaf.ofContMDiff_apply _ _ y).trans (h.trans (one_mul _))
     right_inv G := Subtype.ext <| funext fun τ ↦ by
-      refine (congrFun (toAutomorphySection_apply hΓ hk _) τ).trans ?_
       by_cases h : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U
-      · refine (congrArg (fun v : ℂ ↦ v * _) ((TauCeti.extendSectionByZero_of_mem _ h).trans
-          (TauCeti.holomorphicSectionSheaf.ofContMDiff_apply _ _ _))).trans ?_
+      · refine (toAutomorphySection_apply_of_mem hΓ hk _ h).trans ((congrArg (fun v : ℂ ↦ v * _)
+          (TauCeti.holomorphicSectionSheaf.ofContMDiff_apply _ _ _)).trans ?_)
         exact (eq_automorphyCoeff_mul hΓ hk (mem_automorphySections_iff.mp G.property)
           (mem_automorphyFrameDomain hΓ hk _)).symm
-      · exact (congrArg (fun v : ℂ ↦ v * _) (TauCeti.extendSectionByZero_of_notMem _ h)).trans
-          ((zero_mul _).trans ((mem_automorphySections_iff.mp G.property).eq_zero_of_notMem τ
-            h).symm) }
+      · exact (toAutomorphySection_apply_of_notMem hΓ hk _ h).trans
+          ((mem_automorphySections_iff.mp G.property).eq_zero_of_notMem τ h).symm }
 
 /-- The local automorphic form of a holomorphic section `s` takes at `τ` over a point of `U` the
 value of `s` there times the frame chosen about that point. -/
@@ -427,8 +447,7 @@ theorem automorphyBundleSectionsEquiv_apply_of_mem
     (automorphyBundleSectionsEquiv hΓ hk U s : ℍ → ℂ) τ =
       (show ℂ from s ⟨_, h⟩) *
         automorphyFrameAt hΓ hk (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) τ :=
-  (congrFun (toAutomorphySection_apply hΓ hk s) τ).trans
-    (congrArg (fun v : ℂ ↦ v * _) (TauCeti.extendSectionByZero_of_mem (⇑s) h))
+  toAutomorphySection_apply_of_mem hΓ hk s h
 
 /-- The local automorphic form of a holomorphic section over `U` vanishes off the preimage of
 `U`. -/
@@ -436,9 +455,7 @@ theorem automorphyBundleSectionsEquiv_apply_of_notMem
     (s : (holomorphicSectionSheaf 𝓘(ℂ) ℂ (automorphyBundleCore hΓ hk).Fiber).obj.obj (op U))
     {τ : ℍ} (h : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∉ U) :
     (automorphyBundleSectionsEquiv hΓ hk U s : ℍ → ℂ) τ = 0 :=
-  (congrFun (toAutomorphySection_apply hΓ hk s) τ).trans
-    ((congrArg (fun v : ℂ ↦ v * _) (TauCeti.extendSectionByZero_of_notMem (⇑s) h)).trans
-      (zero_mul _))
+  toAutomorphySection_apply_of_notMem hΓ hk s h
 
 /-- The holomorphic section of a local automorphic form takes at `y` the coefficient of the form at
 `y` in the frame chosen about `y`. -/

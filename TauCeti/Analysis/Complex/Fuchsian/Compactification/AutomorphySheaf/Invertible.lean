@@ -350,6 +350,7 @@ theorem eqOn_coeff (hF : IsAutomorphyFrame Γ' k U F)
     fun τ hτ ↦ (hF.eq_coeff_mul hΓ hG (hW hτ).2).symm.trans (h τ hτ)
 
 /-- The coefficient of a local frame in itself is `1` on its domain. -/
+@[simp]
 theorem coeff_self (hF : IsAutomorphyFrame Γ' k U F) {y : Γ.CompactifiedQuotient} (hy : y ∈ U) :
     hF.coeff hΓ hF.isAutomorphySection y = 1 :=
   hF.eqOn_coeff hΓ hF.isAutomorphySection (le_inf le_rfl le_rfl) (c := 1)
