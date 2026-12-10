@@ -7,49 +7,45 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
+import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
-# Mixtures of positive-definite functions
+# Mixtures of positive definite functions
 
-A mixture `z ↦ ∫ F x z dμ(x)` of positive-definite functions `F x` against any measure `μ` is
-positive definite, provided each `x ↦ F x z` is integrable. The Hermitian form of the mixture is
-the integral of the Hermitian forms of the `F x`, and the integral of a function with values in
-the closed cone `{w : ℂ | 0 ≤ w}` lies in that cone.
-
-This is how covariance functions are built by averaging: scale mixtures of Gaussian covariances,
-the Gamma mixtures behind the Matérn family, and averages of plane waves over a spectral measure,
-as in the easy direction of Bochner's theorem. It complements the closure of positive-definite
-functions under finite nonnegative combinations, products and pointwise limits.
+An integral `z ↦ ∫ F x z dμ(x)` of positive definite functions `F x` is positive definite as
+soon as it exists at every point: its quadratic forms are integrals of nonnegative quadratic
+forms.
 
 ## Main results
 
-* `TauCeti.isPositiveDefinite_integral`: mixtures of positive-definite functions on an involutive
-  additive monoid are positive definite.
-* `TauCeti.isPositiveDefiniteSub_integral`: the same for the subtraction-form predicate on an
-  additive commutative group.
+* `TauCeti.isPositiveDefinite_integral`: mixtures of positive definite functions on an involutive
+  additive monoid.
+* `TauCeti.isPositiveDefiniteSub_integral`: mixtures of positive definite functions on an additive
+  group.
+
+The result follows `MSSS/RandomFields/SpaceTime.lean` of B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>).
 
 ## References
 
-* C. Gaetan, X. Guyon, *Spatial Statistics and Modeling*, Springer, 2010, Proposition 1.1(5b),
-  p. 4.
-* E. Spodarev (ed.), *Stochastic Geometry, Spatial Statistics and Random Fields*, Lecture Notes in
-  Mathematics 2068, Springer, 2013, Theorem 9.14, pp. 312–313.
+* C. Gaetan, X. Guyon, *Spatial Statistics and Modeling*, Springer, 2010, Proposition 1.1(5b).
 -/
 
 public section
+
+noncomputable section
 
 open MeasureTheory
 open scoped ComplexOrder
 
 namespace TauCeti
 
-variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
-
-/-- **Mixtures of positive-definite functions.** If every `F x` is positive definite on an
-involutive additive monoid and every `x ↦ F x z` is `μ`-integrable, then the mixture
-`z ↦ ∫ F x z dμ(x)` is positive definite. -/
-theorem isPositiveDefinite_integral {M : Type*} [AddMonoid M] [StarAddMonoid M] {F : X → M → ℂ}
-    (hp : ∀ x, IsPositiveDefinite (F x)) (hi : ∀ z, Integrable (fun x ↦ F x z) μ) :
+/-- **Mixtures of positive definite functions on an involutive monoid.** If every `F x` is
+positive definite on an involutive additive monoid and every `x ↦ F x z` is `μ`-integrable, then
+the mixture `z ↦ ∫ F x z dμ(x)` is positive definite. -/
+theorem isPositiveDefinite_integral {M X : Type*} [AddMonoid M] [StarAddMonoid M]
+    [MeasurableSpace X] {μ : Measure X} {F : X → M → ℂ} (hp : ∀ x, IsPositiveDefinite (F x))
+    (hi : ∀ z, Integrable (fun x ↦ F x z) μ) :
     IsPositiveDefinite fun z ↦ ∫ x, F x z ∂μ := by
   intro n c v
   -- The Hermitian form of the mixture is the integral of the Hermitian forms of the `F x`.
@@ -62,13 +58,15 @@ theorem isPositiveDefinite_integral {M : Type*} [AddMonoid M] [StarAddMonoid M] 
     simp_rw [integral_const_mul]
   exact hform ▸ integral_nonneg fun x ↦ hp x n c v
 
-/-- **Mixtures of positive-definite functions on an additive group.** If every `F x` is positive
-definite and every `x ↦ F x z` is `μ`-integrable, then the mixture `z ↦ ∫ F x z dμ(x)` is
-positive definite. -/
-theorem isPositiveDefiniteSub_integral {G : Type*} [AddCommGroup G] {F : X → G → ℂ}
-    (hp : ∀ x, IsPositiveDefiniteSub (F x)) (hi : ∀ z, Integrable (fun x ↦ F x z) μ) :
-    IsPositiveDefiniteSub fun z ↦ ∫ x, F x z ∂μ :=
-  isPositiveDefiniteSub_iff_isPositiveDefinite.2 <|
-    isPositiveDefinite_integral (fun x ↦ (hp x).isPositiveDefinite) fun _ ↦ hi _
+/-- **Mixtures** of positive definite functions: if every `F x` is positive definite and
+`x ↦ F x z` is `μ`-integrable for every `z`, then `z ↦ ∫ F x z dμ(x)` is positive definite. -/
+theorem isPositiveDefiniteSub_integral {G X : Type*} [AddCommGroup G] [MeasurableSpace X]
+    {μ : Measure X} {F : X → G → ℂ} (hp : ∀ x, IsPositiveDefiniteSub (F x))
+    (hi : ∀ z, Integrable (fun x ↦ F x z) μ) :
+    IsPositiveDefiniteSub fun z ↦ ∫ x, F x z ∂μ := by
+  apply IsPositiveDefiniteSub.of_posSemidef
+  refine Matrix.posSemidef_iff_forall_posSemidef_submatrix.mpr fun n v ↦ ?_
+  exact posSemidef_integral (ae_of_all _ fun x ↦ (hp x).posSemidef.submatrix v)
+    (fun i j ↦ hi (v i - v j))
 
 end TauCeti

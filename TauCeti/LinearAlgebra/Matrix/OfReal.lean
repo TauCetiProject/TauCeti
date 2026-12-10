@@ -44,6 +44,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
   preserves the identity and commutes with the trace.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
   complex vector separately.
+* `Matrix.im_dotProduct_map_ofReal_mulVec_star`: the imaginary part of `zᵀ X (conj w)` for a real
+  matrix `X`, in terms of the real and imaginary parts of `z` and `w`.
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
   complex matrix.
 * `Matrix.det_map_ofReal`: the determinant of a real matrix is unchanged as a complex matrix.
@@ -57,10 +59,12 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
   matrix of `M N` is `Nᵀ Im (Mᴴ M) N`.
 * `Matrix.PosDef.map_re`: the real part of a positive definite complex matrix is positive
   definite.
-* `Matrix.IsHermitian.star_dotProduct_map_ofReal_mulVec`: the complex quadratic form of a real
-  symmetric matrix at `a + i b` is the sum of its real quadratic forms at `a` and `b`.
+* `Matrix.dotProduct_map_ofReal_mulVec`: the complex quadratic form of a real symmetric matrix at
+  `a + i b` is `aᵀ Y a + bᵀ Y b`.
 * `Matrix.PosDef.map_ofReal`: a real positive definite matrix is positive definite as a complex
   matrix.
+* `TauCeti.Matrix.posDef_map_ofReal_iff`: positive definiteness over `ℝ` and over `ℂ` agree,
+  for any index type.
 * `Matrix.PosDef.map_re_conjTranspose_mul_self`: the real Gram matrix of a complex matrix with
   independent columns is positive definite.
 * `Matrix.PosSemidef.map_re`: the real part of a positive semidefinite complex matrix, over any
@@ -166,6 +170,19 @@ theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
   ext i
   simp [mulVec, dotProduct, Complex.im_sum]
 
+/-- For a real matrix `X` and complex vectors `z = x + i y` and `w = u + i v`, the imaginary part
+of the sesquilinear expression `zᵀ X (conj w)` is `yᵀ X u - xᵀ X v`. -/
+theorem im_dotProduct_map_ofReal_mulVec_star [Fintype m] [Fintype n] (X : Matrix m n ℝ)
+    (z : m → ℂ) (w : n → ℂ) :
+    (z ⬝ᵥ (X.map ((↑) : ℝ → ℂ) *ᵥ star w)).im =
+      (fun i ↦ (z i).im) ⬝ᵥ (X *ᵥ fun i ↦ (w i).re) -
+        (fun i ↦ (z i).re) ⬝ᵥ (X *ᵥ fun i ↦ (w i).im) := by
+  simp only [dotProduct, mulVec, Complex.im_sum, Complex.mul_im, map_apply,
+    Complex.ofReal_re, Complex.ofReal_im, Pi.star_apply, Complex.star_def, Complex.conj_re,
+    Complex.conj_im, Complex.mul_re, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  ring
+
 /-- The entrywise coercion of the real identity matrix is the complex identity matrix. -/
 theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ → ℂ) = 1 :=
   Matrix.map_one _ Complex.ofReal_zero Complex.ofReal_one
@@ -260,67 +277,64 @@ theorem PosDef.map_re [Finite n] {K : Matrix n n ℂ} (hK : K.PosDef) :
     rw [← hre]
     exact (Complex.pos_iff.1 (hK.dotProduct_mulVec_pos hxc)).1
 
-/-- The complex quadratic form of a real symmetric matrix `Y` at `x = a + i b` is the sum
-`aᵀ Y a + bᵀ Y b` of the real quadratic forms at the real and imaginary parts: the cross terms
-cancel by symmetry. -/
-theorem IsHermitian.star_dotProduct_map_ofReal_mulVec [Fintype n] {Y : Matrix n n ℝ}
-    (hY : Y.IsHermitian) (x : n → ℂ) :
-    star x ⬝ᵥ (Y.map ((↑) : ℝ → ℂ) *ᵥ x) =
+/-- The complex quadratic form of a real symmetric matrix `Y` at `x = a + i b` is real and equals
+`aᵀ Y a + bᵀ Y b`. -/
+theorem dotProduct_map_ofReal_mulVec [Fintype n] {Y : Matrix n n ℝ} (hY : Y.IsHermitian)
+    (x : n → ℂ) : star x ⬝ᵥ (Y.map ((↑) : ℝ → ℂ) *ᵥ x) =
       (((fun i ↦ (x i).re) ⬝ᵥ (Y *ᵥ fun i ↦ (x i).re) +
         (fun i ↦ (x i).im) ⬝ᵥ (Y *ᵥ fun i ↦ (x i).im) : ℝ) : ℂ) := by
+  set a : n → ℝ := fun i ↦ (x i).re
+  set b : n → ℝ := fun i ↦ (x i).im
   have hsymm : ∀ i j, Y i j = Y j i := fun i j ↦ by
     simpa using congrFun (congrFun hY.eq j) i
+  -- the cross terms cancel by symmetry of `Y`
+  have hcross : ∑ i, ∑ j, (a i * Y i j * b j - b i * Y i j * a j) = 0 := by
+    simp only [Finset.sum_sub_distrib]
+    rw [sub_eq_zero, Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+      rw [hsymm i j]; ring
   apply Complex.ext
   · simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply, map_apply, Complex.re_sum,
       Complex.ofReal_re, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    simp [Complex.mul_re, Complex.mul_im]
-  · -- The imaginary part is `∑ᵢⱼ (aᵢ Yᵢⱼ bⱼ − bᵢ Yᵢⱼ aⱼ)`, which vanishes by symmetry of `Y`.
-    simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply, map_apply, Complex.im_sum,
-      Complex.ofReal_im]
-    rw [← sub_eq_zero, sub_zero]
-    have h : ∀ i j, (star (x i) * ((Y i j : ℂ) * x j)).im =
-        (x i).re * Y i j * (x j).im - (x i).im * Y i j * (x j).re := fun i j ↦ by
+    simp [a, b, Complex.mul_re, Complex.mul_im]
+  · have : (star x ⬝ᵥ (Y.map ((↑) : ℝ → ℂ) *ᵥ x)).im =
+        ∑ i, ∑ j, (a i * Y i j * b j - b i * Y i j * a j) := by
+      simp only [dotProduct, mulVec, Finset.mul_sum, Pi.star_apply, map_apply, Complex.im_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
       simp only [RCLike.star_def, Complex.mul_im, Complex.mul_re, Complex.conj_re,
-        Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im]
+        Complex.conj_im, Complex.ofReal_re, Complex.ofReal_im, a, b]
       ring
-    simp only [h, Finset.sum_sub_distrib]
-    rw [sub_eq_zero, Finset.sum_comm]
-    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
-      rw [hsymm i j]; ring
+    rw [this, hcross, Complex.ofReal_im]
 
 /-- A real positive definite matrix is positive definite as a complex matrix: for `x = a + i b`,
 `x* Y x = aᵀ Y a + bᵀ Y b`. -/
 theorem PosDef.map_ofReal [Finite n] {Y : Matrix n n ℝ} (hY : Y.PosDef) :
     (Y.map ((↑) : ℝ → ℂ)).PosDef := by
+  classical
   have := Fintype.ofFinite n
   refine PosDef.of_dotProduct_mulVec_pos hY.isHermitian.map_ofReal fun x hx ↦ ?_
-  set a : n → ℝ := fun i ↦ (x i).re
-  set b : n → ℝ := fun i ↦ (x i).im
-  have hab : a ≠ 0 ∨ b ≠ 0 := by
+  have hab : (fun i ↦ (x i).re) ≠ 0 ∨ (fun i ↦ (x i).im) ≠ 0 := by
     by_contra! h
-    exact hx (funext fun i ↦ Complex.ext (by simpa [a] using congrFun h.1 i)
-      (by simpa [b] using congrFun h.2 i))
-  rw [hY.isHermitian.star_dotProduct_map_ofReal_mulVec, Complex.zero_lt_real]
+    exact hx (funext fun i ↦ Complex.ext (by simpa using congrFun h.1 i)
+      (by simpa using congrFun h.2 i))
+  rw [dotProduct_map_ofReal_mulVec hY.isHermitian, Complex.zero_lt_real]
   rcases hab with ha | hb
   · exact add_pos_of_pos_of_nonneg (by simpa using hY.dotProduct_mulVec_pos ha)
-      (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg b)
-  · exact add_pos_of_nonneg_of_pos (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg a)
+      (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg _)
+  · exact add_pos_of_nonneg_of_pos (by simpa using hY.posSemidef.dotProduct_mulVec_nonneg _)
       (by simpa using hY.dotProduct_mulVec_pos hb)
 
-/-- A real positive semidefinite matrix is positive semidefinite as a complex matrix: for
-`x = a + i b`, `x* Y x = aᵀ Y a + bᵀ Y b`. The index type is arbitrary, so this applies to
-positive semidefinite kernels on any set. -/
-theorem PosSemidef.map_ofReal {Y : Matrix n n ℝ} (hY : Y.PosSemidef) :
-    (Y.map ((↑) : ℝ → ℂ)).PosSemidef := by
-  -- Positive semidefiniteness is checked on finite principal submatrices.
-  refine posSemidef_iff_submatrix_finset.2 fun s ↦ ?_
-  have hs := posSemidef_iff_submatrix_finset.1 hY s
-  rw [submatrix_map]
-  refine .of_dotProduct_mulVec_nonneg hs.isHermitian.map_ofReal fun x ↦ ?_
-  rw [hs.isHermitian.star_dotProduct_map_ofReal_mulVec, Complex.zero_le_real]
-  simpa using add_nonneg (hs.dotProduct_mulVec_nonneg fun i ↦ (x i).re)
-    (hs.dotProduct_mulVec_nonneg fun i ↦ (x i).im)
+/-- A real matrix is positive definite exactly when it is positive definite as a complex matrix.
+Wendland, *Scattered Data Approximation*, Theorem 6.3. -/
+theorem _root_.TauCeti.Matrix.posDef_map_ofReal_iff {A : Matrix n n ℝ} :
+    (A.map ((↑) : ℝ → ℂ)).PosDef ↔ A.PosDef := by
+  rw [_root_.Matrix.posDef_iff_submatrix_finset, _root_.Matrix.posDef_iff_submatrix_finset]
+  refine forall_congr' fun s ↦ ?_
+  rw [_root_.Matrix.submatrix_map]
+  exact ⟨fun h ↦ by simpa only [_root_.Matrix.map_map, Function.comp_def, Complex.ofReal_re,
+    _root_.Matrix.map_id'] using h.map_re,
+    fun h ↦ h.map_ofReal⟩
 
 /-- The real Gram matrix `Re (Mᴴ M)` of a complex matrix `M` with linearly independent columns is
 positive definite. -/
@@ -343,5 +357,18 @@ theorem PosSemidef.map_re {K : Matrix n n ℂ} (hK : K.PosSemidef) :
       star x ⬝ᵥ ((K.submatrix (↑) (↑)).map Complex.re *ᵥ x) := by
     simp [dotProduct, mulVec, Complex.re_sum, Finset.mul_sum]
   exact hre ▸ (Complex.nonneg_iff.1 (hs.dotProduct_mulVec_nonneg _)).1
+
+/-- A real positive semidefinite matrix is positive semidefinite as a complex matrix. The index
+type is arbitrary, so this applies to real positive-definite kernels on any set. -/
+theorem PosSemidef.map_ofReal {Y : Matrix n n ℝ} (hY : Y.PosSemidef) :
+    (Y.map ((↑) : ℝ → ℂ)).PosSemidef := by
+  -- Positive semidefiniteness is checked on finite principal submatrices.
+  refine posSemidef_iff_submatrix_finset.2 fun s ↦ ?_
+  have hs := posSemidef_iff_submatrix_finset.1 hY s
+  rw [submatrix_map]
+  refine .of_dotProduct_mulVec_nonneg hs.isHermitian.map_ofReal fun x ↦ ?_
+  rw [dotProduct_map_ofReal_mulVec hs.isHermitian, Complex.zero_le_real]
+  exact add_nonneg (by simpa using hs.dotProduct_mulVec_nonneg _)
+    (by simpa using hs.dotProduct_mulVec_nonneg _)
 
 end Matrix

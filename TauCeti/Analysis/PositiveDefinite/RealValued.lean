@@ -20,16 +20,14 @@ positive-definite function arises this way.
 This file reads the complex theory for real functions. Complex coefficients may be replaced by
 real ones: `C` is positive definite exactly when the real kernel `(s, t) ↦ C(s − t)` is
 positive semidefinite, which is the form in which a covariance kernel is given. The continuity
-estimate `|C(s + h) − C(s)| ≤ √(2 C(0) (C(0) − C(h)))` bounds every increment of `C` by its
-behaviour at the origin, so that `C` is uniformly continuous as soon as it is continuous at `0`.
+estimate and uniform continuity of real positive-definite functions are
+`TauCeti.abs_sub_le_sqrt_of_isPositiveDefiniteSub` and
+`TauCeti.uniformContinuous_of_isPositiveDefiniteSub`.
 
 ## Main results
 
 * `TauCeti.isPositiveDefiniteSub_ofReal_iff_posSemidef`: a real function is positive definite if
   and only if its real kernel `(s, t) ↦ C(s − t)` is positive semidefinite.
-* `TauCeti.abs_sub_le_sqrt_of_isPositiveDefiniteSub`: the continuity estimate.
-* `TauCeti.uniformContinuous_of_isPositiveDefiniteSub`: on a seminormed group, a real
-  positive-definite function continuous at `0` is uniformly continuous.
 
 ## References
 
@@ -45,8 +43,6 @@ open scoped ComplexOrder
 
 namespace TauCeti
 
-section AddCommGroup
-
 variable {G : Type*} [AddCommGroup G] {C : G → ℝ}
 
 /-- A real function `C` is positive definite exactly when its real kernel `(s, t) ↦ C(s − t)` is
@@ -59,24 +55,5 @@ theorem isPositiveDefiniteSub_ofReal_iff_posSemidef :
   · refine (congrArg Matrix.PosSemidef ?_).mp hC.map_ofReal
     ext s t
     simp
-
-/-- **The continuity estimate for a real positive-definite function**:
-`|C(s + h) − C(s)| ≤ √(2 C(0) (C(0) − C(h)))`. -/
-theorem abs_sub_le_sqrt_of_isPositiveDefiniteSub (hC : IsPositiveDefiniteSub fun h ↦ (C h : ℂ))
-    (s h : G) : |C (s + h) - C s| ≤ Real.sqrt (2 * C 0 * (C 0 - C h)) := by
-  refine Real.abs_le_sqrt ?_
-  have := hC.isPositiveDefinite.norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub_of_star_eq_neg
-    (x := WithNegStar.toNegStar (s + h)) (y := WithNegStar.toNegStar s) rfl rfl
-  simpa [← Complex.ofReal_sub, sq_abs] using this
-
-end AddCommGroup
-
-/-- A real positive-definite function on a seminormed additive commutative group that is
-continuous at `0` is uniformly continuous. -/
-theorem uniformContinuous_of_isPositiveDefiniteSub {E : Type*} [SeminormedAddCommGroup E]
-    {C : E → ℝ} (hC : IsPositiveDefiniteSub fun h ↦ (C h : ℂ)) (h0 : ContinuousAt C 0) :
-    UniformContinuous C :=
-  Complex.isometry_ofReal.isUniformInducing.uniformContinuous_iff.2 <|
-    hC.uniformContinuous_of_continuousAt_zero (Complex.continuous_ofReal.continuousAt.comp h0)
 
 end TauCeti
