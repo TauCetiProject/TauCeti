@@ -16,6 +16,8 @@ This file collects general facts about paths and cycles in a simple graph, compl
 ## Main results
 
 * `SimpleGraph.Walk.InternallyDisjoint`: walks sharing only their common endpoints.
+* `SimpleGraph.Walk.interior`: the vertices of a walk other than its two ends, with
+  `SimpleGraph.Walk.internallyDisjoint_iff_disjoint_interior` relating it to internal disjointness.
 * `SimpleGraph.Walk.exists_mem_support_ne_ne`: a walk between distinct nonadjacent vertices
   visits an internal vertex.
 * `SimpleGraph.Walk.IsPath.start_notMem_tail_support`: a path does not return to its start.
@@ -142,6 +144,66 @@ theorem injective_of_pairwise_internallyDisjoint {ι : Type*} {P : ι → G.Walk
   by_contra hne
   obtain ⟨v, hv, hvs, hvt⟩ := (P i).exists_mem_support_ne_ne hst hadj
   exact (hdisj hne v hv (hij ▸ hv)).elim hvs hvt
+
+/-! ### The interior of a walk -/
+
+section Interior
+
+variable {W : Type*} {H : SimpleGraph W} {x : V}
+
+/-- The *interior* of a walk from `s` to `t` is the set of its vertices other than `s` and `t`. -/
+def interior (p : G.Walk s t) : Set V :=
+  {y | y ∈ p.support ∧ y ≠ s ∧ y ≠ t}
+
+@[simp]
+theorem mem_interior : x ∈ p.interior ↔ x ∈ p.support ∧ x ≠ s ∧ x ≠ t :=
+  Iff.rfl
+
+/-- A vertex of a walk is one of its two ends or lies in its interior. -/
+theorem mem_support_iff_eq_or_mem_interior :
+    x ∈ p.support ↔ x = s ∨ x = t ∨ x ∈ p.interior := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_cases hs : x = s
+    · exact .inl hs
+    by_cases ht : x = t
+    · exact .inr (.inl ht)
+    exact .inr (.inr ⟨h, hs, ht⟩)
+  · rintro (rfl | rfl | h)
+    exacts [p.start_mem_support, p.end_mem_support, h.1]
+
+/-- Two walks with the same ends are internally disjoint exactly when their interiors are
+disjoint. -/
+theorem internallyDisjoint_iff_disjoint_interior :
+    p.InternallyDisjoint q ↔ Disjoint p.interior q.interior := by
+  rw [internallyDisjoint_def, Set.disjoint_left]
+  refine ⟨fun h y hp hq ↦ (h y hp.1 hq.1).elim hp.2.1 hp.2.2, fun h y hp hq ↦ ?_⟩
+  by_contra! hne
+  exact h ⟨hp, hne⟩ ⟨hq, hne⟩
+
+@[simp]
+theorem interior_nil : (nil : G.Walk s s).interior = ∅ := by
+  ext; simp +contextual
+
+@[simp]
+theorem interior_toWalk (h : G.Adj s t) : h.toWalk.interior = ∅ := by
+  ext; simp; tauto
+
+@[simp]
+theorem interior_reverse (p : G.Walk s t) : p.reverse.interior = p.interior := by
+  ext; simp [and_comm (a := _ ≠ t)]
+
+/-- An injective homomorphism maps the interior of a walk onto the interior of its image. -/
+theorem interior_map {f : G →g H} (hf : Function.Injective f) (p : G.Walk s t) :
+    (p.map f).interior = f '' p.interior := by
+  ext y
+  simp only [mem_interior, support_map, List.mem_map, Set.mem_image]
+  constructor
+  · rintro ⟨⟨z, hz, rfl⟩, hzs, hzt⟩
+    exact ⟨z, ⟨hz, fun h ↦ hzs (h ▸ rfl), fun h ↦ hzt (h ▸ rfl)⟩, rfl⟩
+  · rintro ⟨z, ⟨hz, hzs, hzt⟩, rfl⟩
+    exact ⟨⟨z, hz, rfl⟩, hf.ne hzs, hf.ne hzt⟩
+
+end Interior
 
 end InternallyDisjoint
 
