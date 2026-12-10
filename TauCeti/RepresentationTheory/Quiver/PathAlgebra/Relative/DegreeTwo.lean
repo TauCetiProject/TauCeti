@@ -51,7 +51,6 @@ variable [Finite (Σ a b : Q, a ⟶ b)] in
 @[ext high]
 theorem tensor_hom_ext {M : Type*} [AddCommMonoid M] [Module k M] {f g : T →ₗ[k] M}
     (h : ∀ a b : J, f (tm (vOf a) (vOf b)) = g (tm (vOf a) (vOf b))) : f = g := by
-  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup k
   apply BalancedTensorProduct.hom_ext
   intro x y
   rw [← sum_coord_smul_arrow k Q x, ← sum_coord_smul_arrow k Q y]
@@ -166,7 +165,7 @@ def degreeTwoPathEquiv : T ≃ₗ[k] grade k Q 2 := by
     rw [LinearMap.comp_apply, LinearMap.id_apply, split_degreeTwo_arrow]
 
 /-- The forward map of the equivalence is path multiplication. -/
-@[simp] theorem degreeTwoPathEquiv_apply (z : T) : degreeTwoPathEquiv k Q z = degreeTwoPath k Q z :=
+theorem degreeTwoPathEquiv_apply (z : T) : degreeTwoPathEquiv k Q z = degreeTwoPath k Q z :=
   (rfl)
 
 /-- The inverse sends a length-two basis path to its outer arrow tensored with its inner arrow. -/

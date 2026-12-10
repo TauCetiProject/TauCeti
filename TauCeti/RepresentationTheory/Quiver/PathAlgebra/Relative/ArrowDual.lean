@@ -118,12 +118,10 @@ theorem sum_dualCoord_dualArrow [Fintype (Σ a b : Q, a ⟶ b)] (f : D) :
     · intro b _ h
       simp [LinearMap.smul_apply, h]
     · simp
-  have hlinear (g : D) (c : k) (v : V) : g (c • v) = c • g v :=
-    (g.restrictScalars k).map_smul c v
   rw [← sum_coord_smul_arrow k Q x, map_sum, map_sum]
   apply Finset.sum_congr rfl
   intro a _
-  rw [hlinear, hlinear, he]
+  rw [LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower, he]
 
 variable [Finite (Σ a b : Q, a ⟶ b)]
 /-- A finite enumeration of all arrows. -/
@@ -188,8 +186,7 @@ theorem dualCoordEquiv_op_smul (s : S) (f : D) :
   intro a
   simp only [coord_smul, dualCoordEquiv_apply, dualCoord_apply, BimoduleRightDual.op_smul_apply,
     smul_arrow]
-  have h := (f.restrictScalars k).map_smul (s a.2.1) (vOf a)
-  exact congrFun h a.1
+  exact congrFun (f.map_smul_of_tower (s a.2.1) (vOf a)) a.1
 
 /-- The inverse coordinate equivalence turns the arrow's left action into the dual right action. -/
 theorem dualCoordEquiv_symm_smul (s : S) (x : V) :

@@ -134,6 +134,10 @@ For `0 < r` and `0 ≤ p`, the `p`-th power of each term of a family in `ℝ≥0
 
 On a seminormed group, `x ↦ c * ‖x‖₊ ^ a` tends to `0` at `0` for every positive exponent `a`.
 
+For `γ > 0`, a monotone `a : ℝ → ℝ≥0∞` that is nonzero somewhere and a finite cutoff
+`ENNReal.ofReal b` with `b : ℝ`, the sublevel set `{r > 0 | r ^ γ a(r) ≤ b}` is bounded above,
+since `r ^ γ a(r)` tends to `∞`.
+
 For nonnegative reals and a nonnegative exponent, `ENNReal.ofReal` preserves the power of a
 finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 
@@ -220,6 +224,9 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   for the reciprocal parameter `α / r`.
 * `Real.eNorm_abs_rpow_of_ne_zero`: `‖|y| ^ s‖ₑ = ‖y‖ₑ ^ s` for `y ≠ 0` and any real `s`.
 * `TauCeti.tendsto_const_mul_nnnorm_rpow_nhds_zero`: `c * ‖x‖₊ ^ a → 0` as `x → 0` for `0 < a`.
+* `TauCeti.bddAbove_setOf_ofReal_rpow_mul_le`: `{r > 0 | r ^ γ a(r) ≤ b}` is bounded above for
+  `γ > 0`, a monotone `a` that is nonzero somewhere and a finite cutoff `ENNReal.ofReal b`
+  with `b : ℝ`.
 -/
 
 public section
@@ -1013,5 +1020,28 @@ theorem tendsto_const_mul_nnnorm_rpow_nhds_zero {E : Type*} [SeminormedAddGroup 
   have h : Continuous fun x : E ↦ c * ‖x‖₊ ^ a :=
     continuous_const.mul ((NNReal.continuous_rpow_const ha.le).comp continuous_nnNorm)
   simpa [NNReal.zero_rpow ha.ne'] using h.tendsto 0
+
+/-- For `γ > 0` and a monotone `a : ℝ → ℝ≥0∞` with `a(s₁) ≠ 0`, the set of `r > 0` with
+`r ^ γ a(r) ≤ ENNReal.ofReal b` is bounded above for every finite cutoff `b : ℝ`. -/
+theorem bddAbove_setOf_ofReal_rpow_mul_le {γ : ℝ} (hγ : 0 < γ) {a : ℝ → ℝ≥0∞} (ha : Monotone a)
+    {s₁ : ℝ} (hs₁ : a s₁ ≠ 0) (b : ℝ) :
+    BddAbove {r : ℝ | 0 < r ∧ ENNReal.ofReal (r ^ γ) * a r ≤ ENNReal.ofReal b} := by
+  -- Beyond `s₁`, `a` is at least `α = min (a s₁) 1`, which is neither `0` nor `∞`.
+  set α := min (a s₁) 1
+  have hαtop : α ≠ ∞ := ((min_le_right _ _).trans_lt ENNReal.one_lt_top).ne
+  have hα : 0 < α.toReal :=
+    ENNReal.toReal_pos (lt_min (pos_iff_ne_zero.2 hs₁) zero_lt_one).ne' hαtop
+  refine ⟨max s₁ ((max b 0 / α.toReal) ^ γ⁻¹), fun r hr ↦ ?_⟩
+  by_contra hrM
+  rw [not_le, max_lt_iff] at hrM
+  have hlt : max b 0 < r ^ γ * α.toReal := by
+    rw [← div_lt_iff₀ hα]
+    calc max b 0 / α.toReal
+        = ((max b 0 / α.toReal) ^ γ⁻¹) ^ γ := (Real.rpow_inv_rpow (by positivity) hγ.ne').symm
+      _ < r ^ γ := Real.rpow_lt_rpow (by positivity) hrM.2 hγ
+  refine hr.2.not_gt ((ENNReal.ofReal_le_ofReal (le_max_left b 0)).trans_lt
+    ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg (le_max_right b 0)).2 hlt) |>.trans_le ?_)
+  rw [ENNReal.ofReal_mul (Real.rpow_nonneg hr.1.le _), ENNReal.ofReal_toReal hαtop]
+  exact mul_le_mul_right ((min_le_left _ _).trans (ha hrM.1.le)) _
 
 end TauCeti

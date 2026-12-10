@@ -149,9 +149,13 @@ theorem pathPairing_words [DecidableEq Q] [DecidableEq J] (a b c d : J) :
   · subst l
     by_cases h' : q = n
     · subst n
-      rw [ofArrow_eq_ofPath a, ofArrow_eq_ofPath d, ofArrow_mul_ofPath, ofArrow_mul_ofPath,
-        pathPairing_apply_ofPath, ofPath_eq_single, pathAlgebraBasis_repr_single]
-      simp only [and_true, Finsupp.single_apply, Quiver.TotalPath.twoArrowPath_eq_iff]
+      have appendArrow {s t u : Q} (e : s ⟶ t) (f : t ⟶ u) :
+          (ofArrow f * ofArrow e : pathAlgebra k Q) = ofPath ⟨s, u, e.toPath.cons f⟩ := by
+        simpa only [ofArrow_eq_ofPath] using ofArrow_mul_ofPath (k := k) f e.toPath
+      -- Compute the path products before expanding the basis elements into singletons.
+      simp only [appendArrow, pathPairing_apply_ofPath]
+      simp only [ofPath_eq_single, pathAlgebraBasis_repr_single, Finsupp.single_apply,
+        Quiver.TotalPath.twoArrowPath_eq_iff, and_true]
     · have hn : ¬ ((⟨i, j, a⟩ : J) = ⟨p, q, d⟩ ∧
           (⟨j, m, b⟩ : J) = ⟨n, o, c⟩ ∧ j = j) := by
         rintro ⟨h₁, h₂, -⟩

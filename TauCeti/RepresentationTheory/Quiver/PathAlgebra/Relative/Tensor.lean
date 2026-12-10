@@ -395,6 +395,11 @@ theorem pathAlgebraEquiv_ι (a : J) :
     (pathAlgebraEquiv k Q).symm (vertexIdempotent k i) = b₀ (ε i) :=
   fromPathAlgebra_vertex k Q i
 
+/-- The equivalence sends a single base coefficient to its native vertex idempotent. -/
+@[simp↓] theorem pathAlgebraEquiv_base_single [DecidableEq Q] (i : Q) :
+    pathAlgebraEquiv k Q (b₀ (ε i)) = vertexIdempotent k i := by
+  rw [← pathAlgebraEquiv_symm_vertexIdempotent k Q i, AlgEquiv.apply_symm_apply]
+
 end FiniteVertices
 
 variable [Finite (Σ a b : Q, a ⟶ b)] in

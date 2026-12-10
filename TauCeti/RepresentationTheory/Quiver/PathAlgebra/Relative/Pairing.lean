@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Relative.DegreeTwo
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Quadratic.Dual
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Pi
 import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Algebra.Module.Bimodule
 
 /-!
 # Relative relations and native quadratic orthogonality
@@ -116,6 +117,8 @@ section FinitePaths
 
 variable [Finite Q] [∀ i j : Q, Finite (i ⟶ j)]
 
+private def pathMap : T →ₗ[k] P := (grade k Q 2).subtype.comp (degreeTwoPath k Q)
+
 /-- Path relations in the native path algebra, given by the images of relative relations. -/
 def pathRelations (R : RelativeQuadraticAlgebra.Relations k S V) : Submodule k P :=
   Submodule.span k ((fun r : T ↦ (degreeTwoPath k Q r : P)) '' (R : Set T))
@@ -129,22 +132,11 @@ theorem pathRelations_def (R : RelativeQuadraticAlgebra.Relations k S V) :
 theorem mem_pathRelations_iff (R : RelativeQuadraticAlgebra.Relations k S V) (p : P) :
     p ∈ pathRelations k Q R ↔ ∃ r ∈ R, (degreeTwoPath k Q r : P) = p := by
   rw [pathRelations_def]
-  constructor
-  · intro hp
-    induction hp using Submodule.span_induction with
-    | mem _ hp => exact hp
-    | zero => exact ⟨0, R.zero_mem, by simp⟩
-    | add p q _ _ hp hq =>
-      obtain ⟨r, hr, rfl⟩ := hp
-      obtain ⟨s, hs, rfl⟩ := hq
-      exact ⟨r + s, R.add_mem hr hs, by simp⟩
-    | smul c p _ hp =>
-      obtain ⟨r, hr, rfl⟩ := hp
-      refine ⟨c • r, ?_, by simp⟩
-      simpa only [TensorProduct.Algebra.smul_def, one_smul, IsScalarTower.algebraMap_smul] using
-        R.smul_mem ((algebraMap k S c) ⊗ₜ[k] (1 : Sᵐᵒᵖ)) hr
-  · rintro ⟨r, hr, rfl⟩
-    exact Submodule.subset_span ⟨r, hr, rfl⟩
+  -- Forget the right action, restrict the left action, and bundle path multiplication.
+  change p ∈ Submodule.span k
+    ((pathMap k Q) '' ((Subbimodule.toSubmodule R).restrictScalars k : Set T)) ↔ _
+  rw [Submodule.span_image, Submodule.span_eq]
+  exact Submodule.mem_map
 
 /-- Degree-two path multiplication sends every relative relation into the native relation space. -/
 theorem degreeTwoPath_mem_pathRelations (R : RelativeQuadraticAlgebra.Relations k S V)
@@ -157,8 +149,6 @@ theorem pathRelations_le_grade (R : RelativeQuadraticAlgebra.Relations k S V) :
   intro p hp
   obtain ⟨r, _, rfl⟩ := (mem_pathRelations_iff k Q R p).1 hp
   exact (degreeTwoPath k Q r).property
-
-private def pathMap : T →ₗ[k] P := (grade k Q 2).subtype.comp (degreeTwoPath k Q)
 
 private def scalarPathPair : U →ₗ[k] Module.Dual k T :=
   ((pathPairing k Q).comp ((pathMap k Q).comp (dualReverse k Q).toLinearMap)).compl₂ (pathMap k Q)

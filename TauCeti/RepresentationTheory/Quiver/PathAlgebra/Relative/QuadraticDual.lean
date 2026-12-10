@@ -76,15 +76,15 @@ def dualPathAlgebraEquiv : F ≃ₐ[k] Pᵐᵒᵖ :=
       op (pathAlgebraEquiv k Q (RelativeTensorAlgebra.ι k S V (e f))) := by
   simp [dualPathAlgebraEquiv, reversedFree]
 
--- Inverse rules run before native arrows and forward images are normalized.
 /-- The inverse free comparison reverses a native path through the inverse arrow coordinates. -/
-@[simp↓] theorem dualPathAlgebraEquiv_symm_op (x : P) :
+theorem dualPathAlgebraEquiv_symm_op (x : P) :
     (dualPathAlgebraEquiv k Q).symm (op x) =
       (RelativeTensorAlgebra.flipLift (e).symm.toLinearMap
         (dualCoordEquiv_symm_smul k Q) (dualCoordEquiv_symm_op_smul k Q)
         ((pathAlgebraEquiv k Q).symm x)).unop := by
   simp [dualPathAlgebraEquiv, reversedFree]
 
+-- These inverse rules run before native arrows and forward images are normalized.
 /-- The inverse free comparison preserves vertex coefficients. -/
 @[simp↓ 1100] theorem dualPathAlgebraEquiv_symm_op_base (s : S) :
     (dualPathAlgebraEquiv k Q).symm
@@ -100,6 +100,20 @@ def dualPathAlgebraEquiv : F ≃ₐ[k] Pᵐᵒᵖ :=
       RelativeTensorAlgebra.ι k S D ((e).symm x) := by
   apply (dualPathAlgebraEquiv k Q).injective
   simp only [AlgEquiv.apply_symm_apply, dualPathAlgebraEquiv_ι, LinearEquiv.apply_symm_apply]
+
+/-- The inverse free comparison sends a native arrow to its reversed dual generator. -/
+@[simp↓ 1100] theorem dualPathAlgebraEquiv_symm_op_ofArrow {i j : Q} (a : i ⟶ j) :
+    (dualPathAlgebraEquiv k Q).symm (op (ofArrow a : P)) =
+      RelativeTensorAlgebra.ι k S D (dualArrow k Q ⟨i, j, a⟩) := by
+  rw [dualPathAlgebraEquiv_symm_op]
+  simp
+
+/-- The inverse free comparison sends a native vertex idempotent to its base coefficient. -/
+@[simp] theorem dualPathAlgebraEquiv_symm_op_vertexIdempotent [DecidableEq Q] (i : Q) :
+    (dualPathAlgebraEquiv k Q).symm (op (vertexIdempotent k i)) =
+      RelativeTensorAlgebra.base k S D (Pi.single i 1) := by
+  rw [dualPathAlgebraEquiv_symm_op]
+  simp
 
 /-- The free comparison reverses the order of every quadratic tensor. -/
 @[simp] theorem dualPathAlgebraEquiv_degreeTwo (z : U) :

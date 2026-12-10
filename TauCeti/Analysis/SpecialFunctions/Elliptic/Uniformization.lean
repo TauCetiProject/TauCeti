@@ -78,6 +78,11 @@ while it vanishes on `Λ` and nowhere else. A point `(x, y)` of the curve with `
   `UpperHalfPlane.mdifferentiable_g₃_periodPair`).
 * `UpperHalfPlane.weierstrassCurve_Δ_periodPair`: the discriminant of the curve of `ℤ τ + ℤ` is
   `(2 π)¹² Δ(τ)`.
+* `UpperHalfPlane.weierstrassCurve_c₄_periodPair`,
+  `UpperHalfPlane.weierstrassCurve_c₄_two_pi_I_smul_periodPair`,
+  `UpperHalfPlane.weierstrassCurve_Δ_two_pi_I_smul_periodPair`: the curve of `ℤ τ + ℤ` has
+  `c₄ = 16 π⁴ E₄(τ)`, and the curve of `2 π i (ℤ τ + ℤ)`, the model adapted to `2 π i du`, has
+  `c₄ = E₄(τ)` and discriminant `Δ(τ)`, with no powers of `π`.
 * `PeriodPair.weierstrassCurve_Δ`, `PeriodPair.weierstrassCurve_Δ_ne_zero`: the discriminant is
   `g₂³ - 27 g₃²`, and it is nonzero.
 * `PeriodPair.weierstrassCurve_c₄`, `PeriodPair.weierstrassCurve_c₆`: the invariants
@@ -249,6 +254,37 @@ lemma weierstrassCurve_Δ_periodPair (τ : ℍ) :
   rw [PeriodPair.weierstrassCurve_Δ, g₂_periodPair, g₃_periodPair,
     discriminant_eq_E₄_cube_sub_E₆_sq]
   ring
+
+/-- The Weierstrass curve of `ℤ τ + ℤ`, the model of `E_τ` adapted to the differential `du`, has
+`c₄ = 12 g₂ = 16 π⁴ E₄(τ)`. -/
+lemma weierstrassCurve_c₄_periodPair (τ : ℍ) :
+    τ.periodPair.weierstrassCurve.c₄ = 16 * π ^ 4 * E₄ τ := by
+  rw [PeriodPair.weierstrassCurve_c₄, g₂_periodPair]
+  ring
+
+/-- The curve of `2 π i (ℤ τ + ℤ)`, the model of `E_τ` adapted to the differential `2 π i du`, is
+the curve of `ℤ τ + ℤ` changed by `u = 2 π i` (`PeriodPair.weierstrassCurve_smul`), so it has
+`c₄ = 16 π⁴ E₄(τ) / (2 π i)⁴ = E₄(τ)`. -/
+lemma weierstrassCurve_c₄_two_pi_I_smul_periodPair (τ : ℍ) :
+    (Units.mk0 (2 * π * I) two_pi_I_ne_zero • τ.periodPair).weierstrassCurve.c₄ = E₄ τ := by
+  have h4 : (2 * π * I : ℂ) ^ 4 = 16 * π ^ 4 := by
+    rw [mul_pow, I_pow_four]
+    ring
+  rw [PeriodPair.weierstrassCurve_smul, variableChange_c₄, weierstrassCurve_c₄_periodPair]
+  simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow, h4]
+  field_simp
+
+/-- The curve of `2 π i (ℤ τ + ℤ)`, the model of `E_τ` adapted to the differential `2 π i du`, is
+the curve of `ℤ τ + ℤ` changed by `u = 2 π i` (`PeriodPair.weierstrassCurve_smul`), so it has
+discriminant `(2 π)¹² Δ(τ) / (2 π i)¹² = Δ(τ)`. -/
+lemma weierstrassCurve_Δ_two_pi_I_smul_periodPair (τ : ℍ) :
+    (Units.mk0 (2 * π * I) two_pi_I_ne_zero • τ.periodPair).weierstrassCurve.Δ =
+      discriminant τ := by
+  have h12 : (2 * π * I : ℂ) ^ 12 = (2 * π) ^ 12 := by
+    rw [mul_pow, show I ^ 12 = 1 by simp, mul_one]
+  rw [PeriodPair.weierstrassCurve_smul, variableChange_Δ, weierstrassCurve_Δ_periodPair]
+  simp only [Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow, h12]
+  field_simp
 
 end UpperHalfPlane
 

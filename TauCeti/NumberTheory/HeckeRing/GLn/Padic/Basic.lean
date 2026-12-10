@@ -9,13 +9,16 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.HeckeRing.Associativity
+public import TauCeti.NumberTheory.HeckeRing.GLn.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.NumberTheory.HeckeRing.Map.Submonoid
 public import TauCeti.NumberTheory.HeckeRing.Normalizer
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
 
 import TauCeti.GroupTheory.Commensurable
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.Padics.Matrix
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
@@ -31,16 +34,18 @@ embeds the first into the second by enlarging the submonoid.
 These are the local counterparts of the global rings `HeckeRing.GLn.IntegralHeckeRing` and
 `HeckeRing.GLn.FullHeckeRing`. Rhodes and Shemanske compare the `p`-primary part of the integral
 Hecke ring of `GL_n` over `ℤ` with the integral local ring, by sending a `p`-primary lattice to its
-`ℤ_p`-completion; that comparison is not made here. The central scalar `p I` lies in `Δ_p` while
-`p⁻¹ I` does not, and its double coset becomes a unit of the rational local ring
-(`HeckeRing.GLn.padicScalarUnit`).
+`ℤ_p`-completion; that comparison is made in `HeckeRing/GLn/Padic/Comparison.lean`. The central
+scalar `p I` lies in `Δ_p` while, in positive rank, `p⁻¹ I` does not, and its double coset becomes
+a unit of the rational local ring (`HeckeRing.GLn.padicScalarUnit`).
 
 The heart is that **every element of `GL_n(ℚ_p)` commensurates `GL_n(ℤ_p)`**
 (`HeckeRing.GLn.commensurator_glPadicInt_eq_top`). Since `GL_n(ℤ_p)` is the subgroup
 `HeckeRing.GLn.integralGL ℤ_[p] ℚ_[p] ι` of integral points
 (`HeckeRing.GLn.glPadicInt_eq_integralGL`) and the quotients of `ℤ_p` by nonzero ideals are
 finite, this is the case `ℤ_p ⊂ ℚ_p` of `HeckeRing.GLn.commensurator_integralGL_eq_top`, the
-congruence-subgroup argument for the fraction field of a ring with finite quotients.
+congruence-subgroup argument for the fraction field of a ring with finite quotients. Made explicit,
+every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgroup of some level `p^N`
+(`HeckeRing.GLn.exists_map_mem_conjAct_of_mem_ker`).
 
 ## Main definitions
 
@@ -50,17 +55,23 @@ congruence-subgroup argument for the fraction field of a ring with finite quotie
   Hecke rings of `(GL_n(ℤ_p), M_n(ℤ_p) ∩ GL_n(ℚ_p))` and `(GL_n(ℤ_p), GL_n(ℚ_p))` over `ℤ`.
 * `HeckeRing.GLn.padicIntegralToRationalRingHom`: the injective ring homomorphism between them,
   over any coefficient semiring.
+* `HeckeRing.GLn.padicScalarElem`: the central coset `[K (p I) K]` in the integral local Hecke
+  ring, over any coefficient semiring.
 
 ## Main results
 
 * `HeckeRing.GLn.mem_padicIntEntries_iff`, `HeckeRing.GLn.mem_padicIntEntries_iff_norm_le_one`:
   membership in `Δ_p` is integrality of the entries.
+* `HeckeRing.GLn.map_mem_padicIntEntries_of_hasIntEntries`: a rational matrix with integer
+  entries lies in `Δ_p`.
 * `HeckeRing.GLn.mem_glPadicInt_iff_mem_padicIntEntries_and_inv_mem`: `g ∈ GL_n(ℤ_p)` exactly
   when `g` and `g⁻¹` lie in `Δ_p`.
 * `HeckeRing.GLn.glPadicInt_eq_integralGL`: `GL_n(ℤ_p)` is the subgroup of integral points
   `HeckeRing.GLn.integralGL ℤ_[p] ℚ_[p] ι`.
 * `HeckeRing.GLn.commensurator_glPadicInt_eq_top`: the commensurator of `GL_n(ℤ_p)` in `GL_n(ℚ_p)`
   is the whole group.
+* `HeckeRing.GLn.exists_map_mem_conjAct_of_mem_ker`: every conjugate `g GL_n(ℤ_p) g⁻¹` contains
+  the elements of `GL_n(ℤ_p)` congruent to `1` modulo some power of `p`.
 * the `IsHeckeTriple` instances for `(Δ_p, GL_n(ℤ_p))` and `(GL_n(ℚ_p), GL_n(ℤ_p))`.
 * `HeckeRing.GLn.padicScalar_mem_padicIntEntries`,
   `HeckeRing.GLn.padicScalar_inv_notMem_padicIntEntries`: `p I ∈ Δ_p`, and `p⁻¹ I ∉ Δ_p` in
@@ -68,6 +79,7 @@ congruence-subgroup argument for the fraction field of a ring with finite quotie
 * `HeckeRing.GLn.padicScalarUnit`, `HeckeRing.GLn.val_padicScalarUnit`,
   `HeckeRing.GLn.val_inv_padicScalarUnit`: the central coset `[K (p I) K]` of the integral local
   ring is a unit of the rational one, with inverse `[K (p⁻¹ I) K]`.
+* `HeckeRing.GLn.val_padicScalarUnit_pow`: its powers are the cosets `[K (p^k I) K]`.
 
 ## References
 
@@ -119,6 +131,15 @@ theorem mem_padicIntEntries_iff_norm_le_one {g : GL ι ℚ_[p]} :
   rw [← hA]
   exact (A i j).property
 
+variable {n} in
+/-- A rational matrix with integer entries has entries in `ℤ_p`. -/
+theorem map_mem_padicIntEntries_of_hasIntEntries {g : GL (Fin n) ℚ} (hg : HasIntEntries n g) :
+    GeneralLinearGroup.map (algebraMap ℚ ℚ_[p]) g ∈ padicIntEntries (Fin n) p := by
+  obtain ⟨A, hA⟩ := (hasIntEntries_iff n).mp hg
+  refine mem_padicIntEntries_iff_norm_le_one.mpr fun i j ↦ ?_
+  rw [GeneralLinearGroup.map_apply, hA, Matrix.map_apply, map_intCast]
+  exact Padic.norm_int_le_one _
+
 /-- **`GL_n(ℤ_p)` inside `GL_n(ℚ_p)`**: an invertible `p`-adic matrix lies in `GL_n(ℤ_p)`
 exactly when both it and its inverse have entries in `ℤ_p`. -/
 theorem mem_glPadicInt_iff_mem_padicIntEntries_and_inv_mem {g : GL ι ℚ_[p]} :
@@ -161,6 +182,31 @@ instance instIsHeckeTripleTopGLPadicInt :
 
 end Commensurator
 
+section Congruence
+
+variable {ι p}
+
+/-- **Every conjugate of `GL_n(ℤ_p)` contains a principal congruence subgroup**: for
+`g ∈ GL_n(ℚ_p)` there is `N` such that every element of `GL_n(ℤ_p)` congruent to `1` modulo
+`p^N` lies in `g GL_n(ℤ_p) g⁻¹`. -/
+theorem exists_map_mem_conjAct_of_mem_ker (g : GL ι ℚ_[p]) :
+    ∃ N : ℕ, ∀ γ ∈ (GeneralLinearGroup.map (PadicInt.toZModPow (p := p) N)).ker,
+      GeneralLinearGroup.map (algebraMap ℤ_[p] ℚ_[p]) γ ∈
+        ConjAct.toConjAct g • GLPadicInt ι p := by
+  obtain ⟨m, A, hA⟩ := exists_map_padicInt_eq_pow_smul (p := p) (g : Matrix ι ι ℚ_[p])
+  obtain ⟨k, B, hB⟩ := exists_map_padicInt_eq_pow_smul (p := p) (↑g⁻¹ : Matrix ι ι ℚ_[p])
+  refine ⟨m + k, fun γ hγ ↦ ?_⟩
+  obtain ⟨C, hC⟩ := PadicInt.exists_eq_one_add_pow_smul_of_mem_ker hγ
+  rw [mem_conjAct_smul_iff, glPadicInt_eq_integralGL]
+  refine inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul (IsFractionRing.injective ℤ_[p] ℚ_[p])
+    (b := (p : ℤ_[p]) ^ m) (c := (p : ℤ_[p]) ^ k) (A := A) (B := B) ?_ ?_ (by rw [hC, pow_add])
+  · rw [← algebraMap_smul ℚ_[p], map_pow, map_natCast]
+    exact hA
+  · rw [← algebraMap_smul ℚ_[p], map_pow, map_natCast]
+    exact hB
+
+end Congruence
+
 section Rings
 
 /-- The integral local Hecke ring `H(GL_n(ℤ_p), M_n(ℤ_p) ∩ GL_n(ℚ_p))` over `ℤ`. -/
@@ -186,6 +232,17 @@ theorem padicIntegralToRationalRingHom_single (R : Type*) [Semiring R]
     padicIntegralToRationalRingHom n p R (HeckeCosetModule.single R D b) =
       HeckeCosetModule.single R (D.map le_top le_rfl le_rfl) b :=
   HeckeCosetModule.mapSubmonoidRingHom_single R le_top D b
+
+/-- `padicIntegralToRationalRingHom` keeps the representative of a basis coset. -/
+theorem padicIntegralToRationalRingHom_single_mk (R : Type*) [Semiring R]
+    (γ : padicIntEntries (Fin n) p) (b : R) :
+    padicIntegralToRationalRingHom n p R (HeckeCosetModule.single R
+        (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p) γ) b) =
+      HeckeCosetModule.single R (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
+        ⟨γ, Submonoid.mem_top _⟩) b := by
+  rw [padicIntegralToRationalRingHom_single, HeckeCoset.map_mk]
+  exact congrArg (HeckeCosetModule.single R · b)
+    (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion le_top γ))
 
 /-- `padicIntegralToRationalRingHom` is injective. -/
 theorem padicIntegralToRationalRingHom_injective (R : Type*) [Semiring R] :
@@ -242,40 +299,69 @@ theorem padicScalar_inv_notMem_padicIntEntries [NeZero n] :
     inv_inv] at h00
   exact (Fact.out : p.Prime).one_lt.not_ge (mod_cast h00)
 
-/-- **The central coset `[K (p I) K]` is a unit of the rational local Hecke ring**, with inverse
-`[K (p⁻¹ I) K]`, since `p I` is central. -/
-noncomputable def padicScalarUnit : (PadicRationalHeckeRing n p)ˣ :=
-  HeckeCosetModule.unitOfMemNormalizer ℤ (Submonoid.mem_top _) (Submonoid.mem_top _)
+/-- Right multiplication by `(p I)^k` multiplies a matrix by `p^k`. -/
+theorem coe_mul_padicScalar_pow (g : GL (Fin n) ℚ_[p]) (k : ℕ) :
+    ((g * padicScalar n p ^ k : GL (Fin n) ℚ_[p]) : Matrix (Fin n) (Fin n) ℚ_[p]) =
+      (p : ℚ_[p]) ^ k • (g : Matrix (Fin n) (Fin n) ℚ_[p]) := by
+  simp only [Units.val_mul, Units.val_pow_eq_pow_val, coe_padicScalar, Matrix.scalar_apply,
+    Matrix.diagonal_pow, Pi.pow_def, Matrix.smul_eq_mul_diagonal]
+
+variable (S : Type*) [Semiring S]
+
+/-- The central coset `[K (p I) K]` as an element of the integral local Hecke ring over `S`. -/
+noncomputable def padicScalarElem : 𝕋 (padicIntEntries (Fin n) p) (GLPadicInt (Fin n) p) S :=
+  HeckeCosetModule.single S (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
+    ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) 1
+
+/-- Defining equation for the sealed definition `padicScalarElem`. -/
+theorem padicScalarElem_def :
+    padicScalarElem n p S = HeckeCosetModule.single S (HeckeCoset.mk (GLPadicInt (Fin n) p)
+      (GLPadicInt (Fin n) p) ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) 1 :=
+  (rfl)
+
+/-- **The central coset `[K (p I) K]` is a unit of the rational local Hecke ring** over `S`, with
+inverse `[K (p⁻¹ I) K]`, since `p I` is central. -/
+noncomputable def padicScalarUnit :
+    (𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S)ˣ :=
+  HeckeCosetModule.unitOfMemNormalizer S (Submonoid.mem_top _) (Submonoid.mem_top _)
     (center_le_normalizer _ (padicScalar_mem_center n p))
 
-/-- The underlying element of `padicScalarUnit` is the image of the central coset `[K (p I) K]`
-of the integral local Hecke ring. -/
+/-- The underlying element of `padicScalarUnit` is the basis element `[K (p I) K]` of the rational
+local Hecke ring. -/
+theorem val_padicScalarUnit_eq_single :
+    (padicScalarUnit n p S : 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) =
+      HeckeCosetModule.single S (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
+        ⟨padicScalar n p, Submonoid.mem_top _⟩) 1 :=
+  HeckeCosetModule.val_unitOfMemNormalizer _ _ _ _
+
+/-- The underlying element of `padicScalarUnit` is the image of the central coset
+`padicScalarElem` of the integral local Hecke ring. -/
 @[simp]
 theorem val_padicScalarUnit :
-    (padicScalarUnit n p : PadicRationalHeckeRing n p) =
-      padicIntegralToRationalRingHom n p ℤ (HeckeCosetModule.single ℤ
-        (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-          ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) 1) := by
-  simp only [padicScalarUnit, HeckeCosetModule.val_unitOfMemNormalizer,
-    padicIntegralToRationalRingHom_single, HeckeCoset.map_mk]
-  exact congrArg (HeckeCosetModule.single ℤ · 1)
-    (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion le_top _).symm)
+    (padicScalarUnit n p S : 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) =
+      padicIntegralToRationalRingHom n p S (padicScalarElem n p S) := by
+  rw [val_padicScalarUnit_eq_single, padicScalarElem_def, padicIntegralToRationalRingHom_single_mk]
 
 /-- The inverse of `padicScalarUnit` is the central coset `[K (p⁻¹ I) K]`. -/
 @[simp]
 theorem val_inv_padicScalarUnit :
-    (↑(padicScalarUnit n p)⁻¹ : PadicRationalHeckeRing n p) =
-      HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
+    (↑(padicScalarUnit n p S)⁻¹ : 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) =
+      HeckeCosetModule.single S (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
         ⟨(padicScalar n p)⁻¹, Submonoid.mem_top _⟩) 1 :=
   HeckeCosetModule.val_inv_unitOfMemNormalizer _ _ _ _
 
+/-- The `k`-th power of the central unit `[K (p I) K]` is the coset `[K (p^k I) K]`. -/
+theorem val_padicScalarUnit_pow (k : ℕ) :
+    (↑(padicScalarUnit n p S ^ k) : 𝕋 (⊤ : Submonoid (GL (Fin n) ℚ_[p])) (GLPadicInt (Fin n) p) S) =
+      HeckeCosetModule.single S (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
+        ⟨padicScalar n p ^ k, Submonoid.mem_top _⟩) 1 :=
+  HeckeCosetModule.val_unitOfMemNormalizer_pow _ _ _ _ k
+
 /-- The central coset `[K (p I) K]` of the integral local Hecke ring becomes a unit in the rational
 one. -/
-theorem isUnit_padicIntegralToRationalRingHom_single_padicScalar :
-    IsUnit (padicIntegralToRationalRingHom n p ℤ (HeckeCosetModule.single ℤ
-      (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) 1)) :=
-  val_padicScalarUnit n p ▸ (padicScalarUnit n p).isUnit
+theorem isUnit_padicIntegralToRationalRingHom_padicScalarElem :
+    IsUnit (padicIntegralToRationalRingHom n p S (padicScalarElem n p S)) :=
+  val_padicScalarUnit n p S ▸ (padicScalarUnit n p S).isUnit
 
 end Scalar
 
