@@ -187,6 +187,14 @@ theorem vectorLength_zero : V.vectorLength 0 = 0 := by
 /-- Lengths are nonnegative. -/
 theorem vectorLength_nonneg (y : ι → E) : 0 ≤ V.vectorLength y := norm_nonneg _
 
+/-- In the standard space, every standard basis vector has length `√f`, where `f` is the
+number of infinite places. -/
+@[simp]
+theorem vectorLength_standard_single {κ : Type*} [Fintype κ] [DecidableEq κ] (j : κ) :
+    (standard E κ).vectorLength (Pi.single j 1) = √(Fintype.card (InfinitePlace E) : ℝ) := by
+  rw [← Real.sqrt_sq (vectorLength_nonneg _ _), vectorLength_sq_eq_sum_norm_archCoordsAt_sq]
+  simp [EuclideanSpace.norm_sq_eq, Pi.single_apply, apply_ite (fun z : ℂ ↦ ‖z‖ ^ 2)]
+
 /-- Only the zero vector has length zero. -/
 @[simp]
 theorem vectorLength_eq_zero_iff {y : ι → E} : V.vectorLength y = 0 ↔ y = 0 := by
