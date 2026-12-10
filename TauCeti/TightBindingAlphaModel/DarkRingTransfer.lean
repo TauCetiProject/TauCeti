@@ -15,10 +15,11 @@ For a dimensionless coupling `κ ≥ 0` the soft-coupling attenuation factor is
 `softCoupling κ = 1 / (1 + κ) ∈ (0, 1]`. The dark-ring transfer matrix on an index type `ι` is
 the attenuated rank-one coupling `softCoupling κ • vecMulVec v v` through a single mode
 `v : ι → ℝ`: it transfers the component of a state along `v` back onto `v`, scaled by
-`softCoupling κ * (v ⬝ᵥ v)`, and annihilates everything orthogonal to `v`. It has rank at most one
-(exactly one when `v ≠ 0`) and is positive semidefinite. It is not a transfer matrix in the sense
-of the map `(ψ (n + 1), ψ n) ↦ (ψ (n + 2), ψ (n + 1))` of a one-dimensional recursion, which is
-invertible; for `v ≠ 0` and at least two indices this matrix is singular.
+`softCoupling κ * (v ⬝ᵥ v)`, and annihilates everything orthogonal to `v`. It has rank at most one;
+for `κ ≥ 0` it is positive semidefinite, of rank exactly one when `v ≠ 0`, while at `κ = -1` the
+junk value `softCoupling (-1) = 0` makes it the zero matrix. It is not a transfer matrix in the
+sense of the map `(ψ (n + 1), ψ n) ↦ (ψ (n + 2), ψ (n + 1))` of a one-dimensional recursion,
+which is invertible; for `v ≠ 0` and at least two indices this matrix is singular.
 
 Both definitions are the ones fixed in the Conventions of the `TightBindingAlphaModel` roadmap
 (Layer 3, Soft-coupling attenuation and dark-ring transfer matrix), where they are framework
