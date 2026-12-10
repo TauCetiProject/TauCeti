@@ -253,6 +253,7 @@ theorem reflBochnerComplexMethodEquiv_symm_apply (hp_top : p ≠ ∞)
 /-- For a fixed fibre on a σ-finite measure space, `0 < θ < 1` and `p < ∞`, the contractive
 inclusion `lpToBochnerComplexMethod` of `Lᵖ(μ; [X, X]_θ)` into
 `[L^{p₀}(μ; X), L^{p₁}(μ; X)]_θ` preserves norms. -/
+@[simp]
 theorem norm_lpToBochnerComplexMethod_refl (hp_top : p ≠ ∞)
     (f : Lp ((refl ℂ X).ComplexMethodSpace θ) p μ) :
     ‖(refl ℂ X).lpToBochnerComplexMethod (Ioo_subset_Icc_self hθ) hp hp_top f‖ = ‖f‖ := by
