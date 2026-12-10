@@ -69,6 +69,13 @@ def IsZariskiLocallyZero (N : C ⥤ AddCommGrpCat.{w}) : Prop :=
   ∀ (c : C) (s : N.obj c) (m : Ideal (ι.obj c)), m.IsMaximal →
     ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → N.map f s = 0
 
+/-- Unfolding `IsZariskiLocallyZero ι N` to its definition. -/
+theorem isZariskiLocallyZero_def (N : C ⥤ AddCommGrpCat.{w}) :
+    IsZariskiLocallyZero ι N ↔
+      ∀ (c : C) (s : N.obj c) (m : Ideal (ι.obj c)), m.IsMaximal →
+        ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → N.map f s = 0 :=
+  Iff.rfl
+
 /-- The subgroup of sections of `N(c)` whose annihilator subfunctor is Zariski-locally everything
 for `ι`. -/
 def zariskiLocallyZeroSubgroup (N : C ⥤ AddCommGrpCat.{w}) (c : C) : AddSubgroup (N.obj c) where
