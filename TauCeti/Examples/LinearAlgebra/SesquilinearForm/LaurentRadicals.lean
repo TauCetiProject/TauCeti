@@ -69,7 +69,7 @@ theorem rightRadical_laurentPairing : rightRadical laurentPairing = ⊥ := by
 
 /-- After base change at `q = 1`, the pairing is identically zero. -/
 @[simp]
-theorem laurentPairing_specialize_one :
+theorem laurentSpecialize_laurentPairing :
     laurentPairing.laurentSpecialize (ε₁ := (1 : ℤˣ)) (ε₂ := (1 : ℤˣ)) (by simp) = 0 := by
   apply LinearMap.ext₂
   intro x y
@@ -77,6 +77,14 @@ theorem laurentPairing_specialize_one :
   obtain ⟨y, rfl⟩ := LaurentSpecialization.mk_surjective (1 : ℤˣ) y
   rw [LinearMap.laurentSpecialize_mk_mk, laurentPairing_apply]
   simp
+
+private theorem specialization_mk_one_ne_zero :
+    LaurentSpecialization.mk (1 : ℤˣ) (1 : ℤ[T;T⁻¹]) ≠ 0 := by
+  intro hz
+  have heval := congrArg
+    (LaurentSpecialization.lift (1 : ℤˣ) (laurentEval (1 : ℤˣ)).toLinearMap
+      (by intro x; simp [smul_eq_mul])) hz
+  simp at heval
 
 /-- Specializing the left radical gives a strictly smaller submodule than the left radical of
 the specialized pairing. -/
@@ -86,17 +94,13 @@ theorem map_leftRadical_laurentPairing_lt :
       leftRadical (laurentPairing.laurentSpecialize
         (ε₁ := (1 : ℤˣ)) (ε₂ := (1 : ℤˣ)) (by simp)) := by
   rw [leftRadical_laurentPairing, Submodule.restrictScalars_bot, Submodule.map_bot,
-    laurentPairing_specialize_one, leftRadical_zero]
+    laurentSpecialize_laurentPairing, leftRadical_zero]
   refine lt_of_le_of_ne bot_le ?_
   intro h
-  have hz : LaurentSpecialization.mk (1 : ℤˣ) (1 : ℤ[T;T⁻¹]) = 0 := by
-    have hmem : LaurentSpecialization.mk (1 : ℤˣ) (1 : ℤ[T;T⁻¹]) ∈
-        (⊥ : Submodule ℤ _) := h.symm ▸ Submodule.mem_top
-    simpa using hmem
-  have heval := congrArg
-    (LaurentSpecialization.lift (1 : ℤˣ) (laurentEval (1 : ℤˣ)).toLinearMap
-      (by intro x; simp [smul_eq_mul])) hz
-  simp at heval
+  apply specialization_mk_one_ne_zero
+  have hmem : LaurentSpecialization.mk (1 : ℤˣ) (1 : ℤ[T;T⁻¹]) ∈
+      (⊥ : Submodule ℤ _) := h.symm ▸ Submodule.mem_top
+  simpa using hmem
 
 /-- Specializing the right radical gives a strictly smaller submodule than the right radical of
 the specialized pairing. -/
@@ -105,8 +109,13 @@ theorem map_rightRadical_laurentPairing_lt :
         ((LaurentSpecialization.mk (1 : ℤˣ)).restrictScalars ℤ) <
       rightRadical (laurentPairing.laurentSpecialize
         (ε₁ := (1 : ℤˣ)) (ε₂ := (1 : ℤˣ)) (by simp)) := by
-  simpa only [rightRadical_laurentPairing, leftRadical_laurentPairing,
-    laurentPairing_specialize_one, rightRadical_zero, leftRadical_zero]
-    using map_leftRadical_laurentPairing_lt
+  rw [rightRadical_laurentPairing, Submodule.restrictScalars_bot, Submodule.map_bot,
+    laurentSpecialize_laurentPairing, rightRadical_zero]
+  refine lt_of_le_of_ne bot_le ?_
+  intro h
+  apply specialization_mk_one_ne_zero
+  have hmem : LaurentSpecialization.mk (1 : ℤˣ) (1 : ℤ[T;T⁻¹]) ∈
+      (⊥ : Submodule ℤ _) := h.symm ▸ Submodule.mem_top
+  simpa using hmem
 
 end TauCeti.NumericalQuotientExamples
