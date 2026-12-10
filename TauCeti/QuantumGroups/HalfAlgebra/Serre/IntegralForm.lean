@@ -57,9 +57,8 @@ parameter. -/
 theorem map_braiding {K : Type*} [Field K] (f : 𝓡 →+* K) (i j : I) :
     f (braiding D i j) = cartanBraiding D (f parameter) i j := by
   calc
-    _ = ↑(Units.map f.toMonoidHom parameter ^ ((D.symmetrizer i : ℤ) * D.cartan i j)) := by
-      simp only [braiding_apply, ← map_zpow, Units.coe_map]
-      rfl
+    _ = ↑(Units.map (f : 𝓡 →* K) parameter ^ ((D.symmetrizer i : ℤ) * D.cartan i j)) := by
+      simp only [braiding_apply, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
     _ = (f parameter) ^ ((D.symmetrizer i : ℤ) * D.cartan i j) :=
       Units.val_zpow_eq_zpow_val _ _
     _ = _ := by rw [cartanBraiding_apply, zpow_mul, zpow_natCast]
@@ -126,23 +125,11 @@ def halfIntegralFormEquiv : Half χ₀ h₀ ≃ₐ[𝓡] halfIntegralForm D :=
       (Subalgebra.equivOfEq _ _ ((halfMap_range 𝓕 χ₀ h₀).trans (halfIntegralForm_def D).symm))
 
 /-- The integral comparison followed by the inclusion is the coefficient-extension map. -/
+@[simp]
 theorem coe_halfIntegralFormEquiv (x : Half χ₀ h₀) :
     (halfIntegralFormEquiv D x : GenericHalf D) = halfMap 𝓕 χ₀ h₀ x := by
   simp only [halfIntegralFormEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     AlgEquiv.ofInjective_apply]
-
-/-- The integral comparison extends the coefficients of a free representative. -/
-@[simp]
-theorem coe_halfIntegralFormEquiv_halfMk (x : FreeAlgebra 𝓡 I) :
-    (halfIntegralFormEquiv D (halfMk χ₀ h₀ x) : GenericHalf D) =
-      halfMk χF hF (FreeAlgebra.lift 𝓡 (FreeAlgebra.ι 𝓕) x) := by
-  rw [coe_halfIntegralFormEquiv, halfMap_halfMk]
-
-/-- The integral comparison fixes the simple generators inside the generic half. -/
-@[simp]
-theorem coe_halfIntegralFormEquiv_generator (i : I) :
-    (halfIntegralFormEquiv D (halfGenerator χ₀ h₀ i) : GenericHalf D) = θ i := by
-  rw [← halfMk_ι, coe_halfIntegralFormEquiv_halfMk, FreeAlgebra.lift_ι_apply, halfMk_ι]
 
 /-- The pairing with simple generator norms one on the localized integral form. -/
 def halfIntegralPairing : LinearMap.BilinForm 𝓡 (halfIntegralForm D) :=
