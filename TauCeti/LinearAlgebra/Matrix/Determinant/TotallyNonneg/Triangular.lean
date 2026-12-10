@@ -78,16 +78,18 @@ private theorem initialColumnMinors_pos_rowNormalize {K : Type*}
     [Field K] [LinearOrder K] [IsStrictOrderedRing K] {n : ℕ}
     (L : Matrix (Fin (n + 1)) (Fin (n + 1)) K) (hcol : ∀ i, 0 < L i 0)
     (hflag : ∀ (k start : ℕ) (h : start + k ≤ n + 1),
-      0 < (of fun i j : Fin k ↦ L ⟨start + i.val, by omega⟩ ⟨j.val, by omega⟩).det) :
+      0 < (L.submatrix (fun i : Fin k ↦ Fin.castLE h (Fin.natAdd start i))
+        (Fin.castLE (by omega))).det) :
     ∀ (k start : ℕ) (h : start + k ≤ n + 1),
-      0 < (of fun i j : Fin k ↦
-        L ⟨start + i.val, by omega⟩ ⟨j.val, by omega⟩ /
-          L ⟨start + i.val, by omega⟩ 0).det := by
+      0 < ((of fun i j ↦ L i j / L i 0).submatrix
+        (fun i : Fin k ↦ Fin.castLE h (Fin.natAdd start i))
+        (Fin.castLE (by omega))).det := by
   intro k start h
-  have heq : (of fun i j : Fin k ↦
-      L ⟨start + i.val, by omega⟩ ⟨j.val, by omega⟩ / L ⟨start + i.val, by omega⟩ 0) =
-      diagonal (fun i : Fin k ↦ (L ⟨start + i.val, by omega⟩ 0)⁻¹) *
-        of (fun i j : Fin k ↦ L ⟨start + i.val, by omega⟩ ⟨j.val, by omega⟩) := by
+  have heq : (of fun i j ↦ L i j / L i 0).submatrix
+      (fun i : Fin k ↦ Fin.castLE h (Fin.natAdd start i)) (Fin.castLE (show k ≤ n + 1 by omega)) =
+      diagonal (fun i : Fin k ↦ (L (Fin.castLE h (Fin.natAdd start i)) 0)⁻¹) *
+        L.submatrix (fun i : Fin k ↦ Fin.castLE h (Fin.natAdd start i))
+          (Fin.castLE (by omega)) := by
     ext i j
     simp [diagonal_mul, div_eq_mul_inv, mul_comm]
   rw [heq, det_mul, det_diagonal]
@@ -97,24 +99,24 @@ private theorem initialColumnMinors_pos_rowDiff {K : Type*} [CommRing K] [Partia
     {n : ℕ}
     (L : Matrix (Fin (n + 1)) (Fin (n + 1)) K) (hcol : ∀ i, L i 0 = 1)
     (hflag : ∀ (k start : ℕ) (h : start + k ≤ n + 1),
-      0 < (of fun i j : Fin k ↦ L ⟨start + i.val, by omega⟩ ⟨j.val, by omega⟩).det) :
+      0 < (L.submatrix (fun i : Fin k ↦ Fin.castLE h (Fin.natAdd start i))
+        (Fin.castLE (by omega))).det) :
     ∀ (k start : ℕ) (h : start + k ≤ n),
-      0 < (of fun i j : Fin k ↦
-        L (⟨start + i.val, by omega⟩ : Fin n).succ
-            (⟨j.val, by omega⟩ : Fin n).succ -
-          L (⟨start + i.val, by omega⟩ : Fin n).castSucc
-            (⟨j.val, by omega⟩ : Fin n).succ).det := by
+      0 < ((of fun i j : Fin n ↦ L i.succ j.succ - L i.castSucc j.succ).submatrix
+        (fun i : Fin k ↦ Fin.castLE h (Fin.natAdd start i))
+        (Fin.castLE (by omega))).det := by
   intro k start h
-  let A := of fun i j : Fin (k + 1) ↦
-    L ⟨start + i.val, by omega⟩ ⟨j.val, by omega⟩
-  have hA : ∀ i, A i 0 = 1 := fun i ↦ hcol _
-  have heq : (of fun i j : Fin k ↦
-      L (⟨start + i.val, by omega⟩ : Fin n).succ (⟨j.val, by omega⟩ : Fin n).succ -
-        L (⟨start + i.val, by omega⟩ : Fin n).castSucc
-          (⟨j.val, by omega⟩ : Fin n).succ) =
+  let A : Matrix (Fin (k + 1)) (Fin (k + 1)) K := L.submatrix
+    (fun i : Fin (k + 1) ↦ Fin.castLE (by omega) (Fin.natAdd start i))
+    (Fin.castLE (by omega))
+  have hA : ∀ i, A i 0 = 1 := by simp [A, hcol]
+  have heq : (of fun i j : Fin n ↦ L i.succ j.succ - L i.castSucc j.succ).submatrix
+      (fun i : Fin k ↦ Fin.castLE h (Fin.natAdd start i)) (Fin.castLE (by omega)) =
       of (fun i j : Fin k ↦ A i.succ j.succ - A i.castSucc j.succ) := by
     ext i j
-    simp [A, Nat.add_assoc]
+    simp only [submatrix_apply, of_apply, A]
+    apply congrArg₂ (· - ·) <;> apply congrArg₂ L <;> apply Fin.ext <;>
+      simp [Nat.add_assoc]
   rw [heq, ← det_eq_det_of_col_zero_eq_one A hA]
   exact hflag (k + 1) start (by omega)
 
@@ -135,12 +137,10 @@ theorem isTotallyNonneg_of_lowerTriangular_of_initialColumnMinors_pos {K : Type*
     | zero => simp
     | succ k => exact Fin.elim0 (rows 0)
   | succ n ih =>
-    -- Use entrywise notation for these submatrices in the elimination helpers.
-    have hflag' (k start : ℕ) (h : start + k ≤ n + 1) :
-        0 < (of fun i j : Fin k ↦ L ⟨start + i.val, by omega⟩ ⟨j.val, by omega⟩).det := by
-      simpa only [submatrix, Fin.castLE, Fin.natAdd] using hflag k start h
     have hcol : ∀ i, 0 < L i 0 := fun i ↦ by
-      simpa using hflag' 1 i.val (by omega)
+      have hi : Fin.castLE (by omega) (Fin.natAdd i.val (0 : Fin 1)) = i :=
+        Fin.ext (by simp)
+      simpa [hi] using hflag 1 i.val (by omega)
     let L₁ := of fun i j ↦ L i j / L i 0
     have hcol₁ : ∀ i, L₁ i 0 = 1 := fun i ↦ div_self (hcol i).ne'
     have htri₁ : L₁.IsLowerTriangular := fun i j hij ↦ by simp [L₁, htri hij]
@@ -153,9 +153,8 @@ theorem isTotallyNonneg_of_lowerTriangular_of_initialColumnMinors_pos {K : Type*
       simp [M, hz, hz']
     have hM : M.IsTotallyNonneg := by
       apply ih M htriM
-      simpa only [submatrix, Fin.castLE, Fin.natAdd, M, of_apply] using
-        initialColumnMinors_pos_rowDiff L₁ hcol₁
-          (initialColumnMinors_pos_rowNormalize L hcol hflag')
+      exact initialColumnMinors_pos_rowDiff L₁ hcol₁
+        (initialColumnMinors_pos_rowNormalize L hcol hflag)
     have hL₁ : L₁.IsTotallyNonneg := by
       rw [eq_lowerOnes_mul_cornerBlockSucc L₁ hcol₁ (fun j ↦ htri₁ (Fin.succ_pos j))]
       exact isTotallyNonneg_lowerOnes.mul (hM.cornerBlockSucc zero_le_one)
