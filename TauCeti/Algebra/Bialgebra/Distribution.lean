@@ -10,15 +10,19 @@ public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import Mathlib.RingTheory.Coalgebra.Convolution
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Algebra.Bialgebra.Hom.Basic
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # Distributions supported at the identity
 
 Let `H` be a commutative bialgebra over a commutative ring `R`, the coordinate ring of an affine
-monoid scheme `G`, and let `I = ker ε` be its augmentation ideal, the ideal of the identity
-section. A **distribution of order at most `n`** on `G` at the identity is an `R`-linear form on
-`H` vanishing on `I ^ (n + 1)`, that is, a linear form on the module of `n`-jets `H ⧸ I ^ (n + 1)`
+monoid scheme `G`, and let `I = ker ε` be its augmentation ideal
+(`TauCeti.Bialgebra.AugmentationIdeal`), the ideal of the identity section. A **distribution of
+order at most `n`** on `G` at the identity is an `R`-linear form on `H` vanishing on
+`I ^ (n + 1)`, that is, a linear form on the module of `n`-jets `H ⧸ I ^ (n + 1)`
 (`TauCeti.Bialgebra.distOrderEquivDual`). These are the algebraic, not analytic, distributions
 supported at the identity, and their union is the **distribution algebra** (hyperalgebra)
 `Dist(G)`.
@@ -27,7 +31,7 @@ The linear forms on `H` form the convolution algebra `WithConv (H →ₗ[R] R)` 
 `Mathlib.RingTheory.Coalgebra.Convolution`, with product `(φ * ψ)(x) = ∑ φ(x₁) ψ(x₂)` and unit
 the counit. Its key estimate is that convolution adds orders
 (`TauCeti.Bialgebra.mul_mem_distOrder`). This rests on the comultiplication mapping `I` into
-`I ⊗ H + H ⊗ I` (`TauCeti.Bialgebra.map_comulAlgHom_ker_counitAlgHom_le`), hence `I ^ (m + n + 1)`
+`I ⊗ H + H ⊗ I` (`TauCeti.Bialgebra.map_comulAlgHom_augmentationIdeal_le`), hence `I ^ (m + n + 1)`
 into `I ^ (m + 1) ⊗ H + H ⊗ I ^ (n + 1)`. Consequently the distributions of all finite orders form
 a subalgebra `TauCeti.Bialgebra.distribution`, filtered by the orders. A bialgebra morphism
 `H → K`, the comorphism of a homomorphism of monoid schemes, induces an algebra morphism of
@@ -53,7 +57,7 @@ Jantzen, Part I, §7.8); this file does not formalize that example.
 
 ## Main results
 
-* `TauCeti.Bialgebra.map_comulAlgHom_ker_counitAlgHom_pow_le`: the comultiplication maps
+* `TauCeti.Bialgebra.map_comulAlgHom_augmentationIdeal_pow_le`: the comultiplication maps
   `I ^ (m + n + 1)` into `I ^ (m + 1) ⊗ H + H ⊗ I ^ (n + 1)`.
 * `TauCeti.Bialgebra.mul_mem_distOrder`: the convolution of distributions of orders at most `m`
   and `n` has order at most `m + n`.
@@ -82,13 +86,13 @@ variable (R : Type*) (H : Type*) [CommRing R] [CommRing H] [Bialgebra R H]
 on the `(n + 1)`-st power of the augmentation ideal `ker ε`, that is, the dual annihilator of
 `I ^ (n + 1)` transported to the convolution algebra. -/
 def distOrder (n : ℕ) : Submodule R (WithConv (H →ₗ[R] R)) :=
-  ((RingHom.ker (Bialgebra.counitAlgHom R H) ^ (n + 1)).restrictScalars R).dualAnnihilator.comap
+  ((AugmentationIdeal R H ^ (n + 1)).restrictScalars R).dualAnnihilator.comap
     (WithConv.linearEquiv R (H →ₗ[R] R)).toLinearMap
 
 variable {R H}
 
 theorem mem_distOrder {n : ℕ} {φ : WithConv (H →ₗ[R] R)} :
-    φ ∈ distOrder R H n ↔ ∀ x ∈ RingHom.ker (Bialgebra.counitAlgHom R H) ^ (n + 1), φ x = 0 := by
+    φ ∈ distOrder R H n ↔ ∀ x ∈ AugmentationIdeal R H ^ (n + 1), φ x = 0 := by
   simp [distOrder, Submodule.mem_dualAnnihilator]
 
 /-- The orders of distributions are nested. -/
@@ -108,67 +112,64 @@ theorem one_mem_distOrder (n : ℕ) : (1 : WithConv (H →ₗ[R] R)) ∈ distOrd
 
 /-- The comultiplication maps the augmentation ideal `I` into `I ⊗ H + H ⊗ I`, the sum of the
 images of `I` under the two inclusions of `H` into `H ⊗ H`. -/
-theorem map_comulAlgHom_ker_counitAlgHom_le :
-    (RingHom.ker (Bialgebra.counitAlgHom R H)).map (Bialgebra.comulAlgHom R H) ≤
-      (RingHom.ker (Bialgebra.counitAlgHom R H)).map (includeLeft : H →ₐ[R] H ⊗[R] H) ⊔
-        (RingHom.ker (Bialgebra.counitAlgHom R H)).map (includeRight : H →ₐ[R] H ⊗[R] H) := by
-  -- The right side is the kernel of `ε ⊗ ε`, and `(ε ⊗ ε) (Δ x) = 1 ⊗ ε x`.
-  rw [← Algebra.TensorProduct.map_ker _ _ Bialgebra.counit_surjective Bialgebra.counit_surjective,
+theorem map_comulAlgHom_augmentationIdeal_le :
+    (AugmentationIdeal R H).map (Bialgebra.comulAlgHom R H) ≤
+      (AugmentationIdeal R H).map (includeLeft : H →ₐ[R] H ⊗[R] H) ⊔
+        (AugmentationIdeal R H).map (includeRight : H →ₐ[R] H ⊗[R] H) := by
+  -- The right side is the kernel of `ε ⊗ ε`, which contains `Δ x` for `x ∈ ker ε`.
+  rw [AugmentationIdeal, RingHom.ker_coe_toRingHom,
+    ← Algebra.TensorProduct.map_ker _ _ Bialgebra.counit_surjective Bialgebra.counit_surjective,
     Ideal.map_le_iff_le_comap]
-  intro x hx
-  rw [RingHom.mem_ker] at hx
-  rw [Ideal.mem_comap, RingHom.mem_ker, Bialgebra.comulAlgHom_apply]
-  have hL : (Algebra.TensorProduct.map (Bialgebra.counitAlgHom R H)
-      (Bialgebra.counitAlgHom R H)).toLinearMap =
-        (Coalgebra.counit (R := R) (A := H)).lTensor R ∘ₗ (Coalgebra.counit (R := R)).rTensor H :=
-    TensorProduct.ext' fun _ _ ↦ rfl
-  rw [← AlgHom.toLinearMap_apply, hL, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul,
-    LinearMap.lTensor_tmul, ← Bialgebra.counitAlgHom_apply, hx, tmul_zero]
+  exact fun x hx ↦ (Bialgebra.counitBialgHom R H).comul_mem_ker_tensorProduct_map hx
 
 /-- The comultiplication maps `I ^ (m + n + 1)` into `I ^ (m + 1) ⊗ H + H ⊗ I ^ (n + 1)`, where
 `I` is the augmentation ideal. -/
-theorem map_comulAlgHom_ker_counitAlgHom_pow_le (m n : ℕ) :
-    (RingHom.ker (Bialgebra.counitAlgHom R H) ^ (m + n + 1)).map (Bialgebra.comulAlgHom R H) ≤
-      (RingHom.ker (Bialgebra.counitAlgHom R H) ^ (m + 1)).map
+theorem map_comulAlgHom_augmentationIdeal_pow_le (m n : ℕ) :
+    (AugmentationIdeal R H ^ (m + n + 1)).map (Bialgebra.comulAlgHom R H) ≤
+      (AugmentationIdeal R H ^ (m + 1)).map
           (includeLeft : H →ₐ[R] H ⊗[R] H) ⊔
-        (RingHom.ker (Bialgebra.counitAlgHom R H) ^ (n + 1)).map
+        (AugmentationIdeal R H ^ (n + 1)).map
           (includeRight : H →ₐ[R] H ⊗[R] H) := by
   rw [Ideal.map_pow, Ideal.map_pow, Ideal.map_pow]
-  exact (Ideal.pow_right_mono map_comulAlgHom_ker_counitAlgHom_le _).trans <|
+  exact (Ideal.pow_right_mono map_comulAlgHom_augmentationIdeal_le _).trans <|
     (Submodule.sup_pow_add_add_one_le _ _ m n).trans
       (sup_le_sup Ideal.mul_le_left Ideal.mul_le_left)
 
 /-! ### Convolution adds orders -/
 
+/-- A tensor product `f ⊗ g` of linear forms kills `J ⊗ H`, the image of an ideal `J` under the
+left inclusion, as soon as `f` kills `J`. -/
+private theorem map_eq_zero_of_mem_map_includeLeft {J : Ideal H} {f : H →ₗ[R] R}
+    (g : H →ₗ[R] R) (hf : ∀ x ∈ J, f x = 0) {z : H ⊗[R] H}
+    (hz : z ∈ J.map (includeLeft : H →ₐ[R] H ⊗[R] H)) : TensorProduct.map f g z = 0 := by
+  obtain ⟨t, rfl⟩ : z ∈ LinearMap.range (LinearMap.rTensor H (J.restrictScalars R).subtype) := by
+    rw [← Ideal.map_includeLeft_eq]
+    exact hz
+  have h0 : f ∘ₗ (J.restrictScalars R).subtype = 0 := LinearMap.ext fun x ↦ hf x x.property
+  rw [LinearMap.map_rTensor, h0, TensorProduct.map_zero_left, LinearMap.zero_apply]
+
+/-- A tensor product `f ⊗ g` of linear forms kills `H ⊗ J`, the image of an ideal `J` under the
+right inclusion, as soon as `g` kills `J`. -/
+private theorem map_eq_zero_of_mem_map_includeRight {J : Ideal H} (f : H →ₗ[R] R)
+    {g : H →ₗ[R] R} (hg : ∀ x ∈ J, g x = 0) {z : H ⊗[R] H}
+    (hz : z ∈ J.map (includeRight : H →ₐ[R] H ⊗[R] H)) : TensorProduct.map f g z = 0 := by
+  obtain ⟨t, rfl⟩ : z ∈ LinearMap.range (LinearMap.lTensor H (J.restrictScalars R).subtype) := by
+    rw [← Ideal.map_includeRight_eq]
+    exact hz
+  have h0 : g ∘ₗ (J.restrictScalars R).subtype = 0 := LinearMap.ext fun x ↦ hg x x.property
+  rw [LinearMap.map_lTensor, h0, TensorProduct.map_zero_right, LinearMap.zero_apply]
+
 /-- **Convolution adds orders.** The convolution of distributions of orders at most `m` and `n`
 is a distribution of order at most `m + n`. -/
 theorem mul_mem_distOrder {m n : ℕ} {φ ψ : WithConv (H →ₗ[R] R)} (hφ : φ ∈ distOrder R H m)
     (hψ : ψ ∈ distOrder R H n) : φ * ψ ∈ distOrder R H (m + n) := by
-  set I := RingHom.ker (Bialgebra.counitAlgHom R H)
-  -- The linear form `z ↦ ∑ φ z₁ ψ z₂` on `H ⊗ H` kills `I ^ (m + 1) ⊗ H` and `H ⊗ I ^ (n + 1)`.
-  have hleft (z) (hz : z ∈ (I ^ (m + 1)).map (includeLeft : H →ₐ[R] H ⊗[R] H)) :
-      LinearMap.mul' R R (TensorProduct.map φ.ofConv ψ.ofConv z) = 0 := by
-    obtain ⟨t, rfl⟩ : z ∈ LinearMap.range
-        (LinearMap.rTensor H ((I ^ (m + 1)).restrictScalars R).subtype) := by
-      rw [← Ideal.map_includeLeft_eq]
-      exact hz
-    have h0 : φ.ofConv ∘ₗ ((I ^ (m + 1)).restrictScalars R).subtype = 0 :=
-      LinearMap.ext fun x ↦ mem_distOrder.1 hφ x x.property
-    rw [LinearMap.map_rTensor, h0, TensorProduct.map_zero_left, LinearMap.zero_apply, map_zero]
-  have hright (z) (hz : z ∈ (I ^ (n + 1)).map (includeRight : H →ₐ[R] H ⊗[R] H)) :
-      LinearMap.mul' R R (TensorProduct.map φ.ofConv ψ.ofConv z) = 0 := by
-    obtain ⟨t, rfl⟩ : z ∈ LinearMap.range
-        (LinearMap.lTensor H ((I ^ (n + 1)).restrictScalars R).subtype) := by
-      rw [← Ideal.map_includeRight_eq]
-      exact hz
-    have h0 : ψ.ofConv ∘ₗ ((I ^ (n + 1)).restrictScalars R).subtype = 0 :=
-      LinearMap.ext fun x ↦ mem_distOrder.1 hψ x x.property
-    rw [LinearMap.map_lTensor, h0, TensorProduct.map_zero_right, LinearMap.zero_apply, map_zero]
   refine mem_distOrder.2 fun x hx ↦ ?_
+  -- `Δ x` lies in `I ^ (m + 1) ⊗ H + H ⊗ I ^ (n + 1)`, and `φ ⊗ ψ` kills both summands.
   obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1
-    (map_comulAlgHom_ker_counitAlgHom_pow_le m n (Ideal.mem_map_of_mem _ hx))
-  rw [LinearMap.convMul_apply, ← Bialgebra.comulAlgHom_apply, ← hyz, map_add, map_add,
-    hleft y hy, hright z hz, add_zero]
+    (map_comulAlgHom_augmentationIdeal_pow_le m n (Ideal.mem_map_of_mem _ hx))
+  rw [LinearMap.convMul_apply, ← Bialgebra.comulAlgHom_apply, ← hyz, map_add,
+    map_eq_zero_of_mem_map_includeLeft _ (mem_distOrder.1 hφ) hy,
+    map_eq_zero_of_mem_map_includeRight _ (mem_distOrder.1 hψ) hz, add_zero, map_zero]
 
 /-- **Convolution adds orders**, for the submodules of distributions. -/
 theorem distOrder_mul_le (m n : ℕ) :
@@ -211,21 +212,31 @@ variable (R H) in
 `H ⧸ I ^ (n + 1)`, where `I` is the augmentation ideal. -/
 noncomputable def distOrderEquivDual (n : ℕ) :
     distOrder R H n ≃ₗ[R]
-      Module.Dual R (H ⧸ RingHom.ker (Bialgebra.counitAlgHom R H) ^ (n + 1)) :=
+      Module.Dual R (H ⧸ AugmentationIdeal R H ^ (n + 1)) :=
   (WithConv.linearEquiv R (H →ₗ[R] R)).ofSubmodule' _ ≪≫ₗ
     (Submodule.dualQuotEquivDualAnnihilator _).symm ≪≫ₗ
       (Submodule.Quotient.restrictScalarsEquiv R
-        (RingHom.ker (Bialgebra.counitAlgHom R H) ^ (n + 1))).symm.dualMap
+        (AugmentationIdeal R H ^ (n + 1))).symm.dualMap
 
 @[simp]
 theorem distOrderEquivDual_apply_mk {n : ℕ} (φ : distOrder R H n) (x : H) :
     distOrderEquivDual R H n φ (Ideal.Quotient.mk _ x) = (φ : WithConv (H →ₗ[R] R)) x :=
+  -- Each of the four equivalences composed in `distOrderEquivDual` acts on representatives by
+  -- an `rfl` lemma of Mathlib (`LinearEquiv.ofSubmodule'_apply`, `WithConv.linearEquiv_apply`,
+  -- `Submodule.dualQuotEquivDualAnnihilator_symm_apply_mk` and
+  -- `Submodule.Quotient.restrictScalarsEquiv_symm_mk`). Rewriting with them is not possible:
+  -- the domain of `ofSubmodule'` is a `comap` that matches `distOrder R H n` only after
+  -- unfolding `distOrder`, so `LinearEquiv.trans_apply` does not fire on `φ`.
   (rfl)
 
 @[simp]
 theorem distOrderEquivDual_symm_apply_apply {n : ℕ}
-    (ψ : Module.Dual R (H ⧸ RingHom.ker (Bialgebra.counitAlgHom R H) ^ (n + 1))) (x : H) :
+    (ψ : Module.Dual R (H ⧸ AugmentationIdeal R H ^ (n + 1))) (x : H) :
     ((distOrderEquivDual R H n).symm ψ : WithConv (H →ₗ[R] R)) x = ψ (Ideal.Quotient.mk _ x) :=
+  -- As for `distOrderEquivDual_apply_mk`, using the `rfl` lemmas
+  -- `LinearEquiv.ofSubmodule'_symm_apply`, `WithConv.symm_linearEquiv_apply`,
+  -- `Submodule.dualQuotEquivDualAnnihilator_apply` and
+  -- `Submodule.Quotient.restrictScalarsEquiv_mk`.
   (rfl)
 
 /-! ### Low orders -/
@@ -236,10 +247,9 @@ theorem distOrder_zero : distOrder R H 0 = R ∙ (1 : WithConv (H →ₗ[R] R)) 
   refine le_antisymm (fun φ hφ ↦ Submodule.mem_span_singleton.2 ⟨φ 1, WithConv.ext ?_⟩)
     ((Submodule.span_singleton_le_iff_mem _ _).2 (one_mem_distOrder 0))
   ext x
-  have hx : x - algebraMap R H (Coalgebra.counit x) ∈
-      RingHom.ker (Bialgebra.counitAlgHom R H) ^ (0 + 1) := by
-    simp [RingHom.mem_ker]
-  have h := mem_distOrder.1 hφ _ hx
+  have h := mem_distOrder.1 hφ _ <| by
+    rw [zero_add, pow_one]
+    exact (Bialgebra.counitAlgHom R H).sub_algebraMap_apply_mem_ker x
   rw [map_sub, sub_eq_zero, Algebra.algebraMap_eq_smul_one, map_smul, smul_eq_mul] at h
   simp [h, mul_comm]
 
@@ -249,23 +259,20 @@ theorem mem_distOrder_one_and_apply_one_eq_zero_iff {φ : WithConv (H →ₗ[R] 
     φ ∈ distOrder R H 1 ∧ φ 1 = 0 ↔
       ∀ x y : H, φ (x * y) = Coalgebra.counit (R := R) x * φ y +
         Coalgebra.counit (R := R) y * φ x := by
-  set I := RingHom.ker (Bialgebra.counitAlgHom R H)
+  set I := AugmentationIdeal R H
   constructor
   · rintro ⟨hφ, h1⟩ x y
-    -- Write `x = x₀ + ε(x)` and `y = y₀ + ε(y)` with `x₀, y₀ ∈ I`; then `x₀ y₀ ∈ I ^ 2`.
-    set x₀ := x - algebraMap R H (Coalgebra.counit x)
-    set y₀ := y - algebraMap R H (Coalgebra.counit y)
-    have hx₀ : x₀ ∈ I := by simp [x₀, I, RingHom.mem_ker]
-    have hy₀ : y₀ ∈ I := by simp [y₀, I, RingHom.mem_ker]
-    have hxy : x * y = x₀ * y₀ + Coalgebra.counit (R := R) x • y +
-        Coalgebra.counit (R := R) y • x -
-          (Coalgebra.counit (R := R) x * Coalgebra.counit (R := R) y) • (1 : H) := by
-      simp only [x₀, y₀, Algebra.smul_def, map_mul]
-      ring
-    have h0 : φ (x₀ * y₀) = 0 :=
-      mem_distOrder.1 hφ _ (by rw [pow_two]; exact Ideal.mul_mem_mul hx₀ hy₀)
-    rw [hxy, map_sub, map_add, map_add, h0, map_smul, map_smul, map_smul, h1]
-    simp [smul_eq_mul]
+    -- Expand `x y` through the displacements `x - ε(x)` and `y - ε(y)` from the identity,
+    -- whose product lies in `I ^ 2`.
+    set ε := Bialgebra.counitAlgHom R H
+    have h0 : φ ((ε.augmentationProjection x : H) * ε.augmentationProjection y) = 0 :=
+      mem_distOrder.1 hφ _ <| (pow_two I).symm ▸
+        Ideal.mul_mem_mul (ε.augmentationProjection x).prop (ε.augmentationProjection y).prop
+    have hφa (r : R) : φ (algebraMap R H r) = 0 := by
+      rw [Algebra.algebraMap_eq_smul_one, map_smul, h1, smul_zero]
+    have h := congrArg (fun z : RingHom.ker ε ↦ φ (z : H)) (ε.augmentationProjection_mul x y)
+    simp only [ε, AlgHom.coe_augmentationProjection, Bialgebra.counitAlgHom_apply] at h h0
+    simpa [h0, hφa, ← map_mul, smul_eq_mul] using h
   · intro h
     have h1 : φ 1 = 0 := by
       simpa using h 1 1
@@ -293,8 +300,8 @@ since `f` maps the augmentation ideal of `H` into that of `K`. -/
 theorem convPrecomp_mem_distOrder (f : H →ₐc[R] K) {n : ℕ} {φ : WithConv (K →ₗ[R] R)}
     (hφ : φ ∈ distOrder R K n) :
     CoalgHom.convPrecomp f.toCoalgHom φ ∈ distOrder R H n := by
-  have hle : (RingHom.ker (Bialgebra.counitAlgHom R H)).map (f : H →ₐ[R] K) ≤
-      RingHom.ker (Bialgebra.counitAlgHom R K) := by
+  have hle : (AugmentationIdeal R H).map (f : H →ₐ[R] K) ≤
+      AugmentationIdeal R K := by
     rw [Ideal.map_le_iff_le_comap]
     intro x hx
     simpa [RingHom.mem_ker] using hx
