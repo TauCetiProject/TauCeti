@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Fin.Basic
 public import Mathlib.Algebra.Group.Fin.Basic
+public import Mathlib.Data.Fin.Tuple.Basic
 
 import TauCeti.Data.Fin.Basic
 
@@ -15,7 +16,8 @@ import TauCeti.Data.Fin.Basic
 
 An order embedding into `Fin m` selects positions in increasing order. Adjoin the endpoint
 `m` to measure the last arc. When the first selected position is zero, advancing by the
-length of the last arc wraps back to zero.
+length of the last arc wraps back to zero. A tuple of values along an arc can also be
+extended by appending one value.
 -/
 
 public section
@@ -121,6 +123,69 @@ theorem add_notMem_range_of_lt_cyclicArcLength [NeZero m] (f : Fin t ↪o Fin m)
   · have := r'.isLt
     have := Fin.lt_def.mp hrlt
     omega
+
+/-- In an arc of length at least two, at least one of two successive positions is unselected. -/
+theorem notMem_range_or_notMem_range_of_succ_offsets [NeZero m] (f : Fin t ↪o Fin m)
+    (r : Fin t) (hL : 2 ≤ f.cyclicArcLength r) (j : Fin (f.cyclicArcLength r)) :
+    f r + (j.val : Fin m) ∉ Set.range f ∨ f r + ((j.val + 1 : ℕ) : Fin m) ∉ Set.range f := by
+  by_cases hj : j.val = 0
+  · exact Or.inr (f.add_notMem_range_of_lt_cyclicArcLength r (by omega) (by omega))
+  · exact Or.inl (f.add_notMem_range_of_lt_cyclicArcLength r (by omega) j.isLt)
+
+/-- Of two distinct offsets that are nonconsecutive in the cyclic order on an arc's offsets,
+at least one gives an unselected position. -/
+theorem notMem_range_or_notMem_range_of_nonconsecutive_offsets [NeZero m] (f : Fin t ↪o Fin m)
+    (r : Fin t) {i j : Fin (f.cyclicArcLength r + 1)} (hne : i ≠ j)
+    (hij : j ≠ i + 1) (hji : i ≠ j + 1) :
+    f r + (i.val : Fin m) ∉ Set.range f ∨ f r + (j.val : Fin m) ∉ Set.range f := by
+  by_contra! hmem
+  have endpoint (a : Fin (f.cyclicArcLength r + 1)) (ha : f r + (a.val : Fin m) ∈ Set.range f) :
+      a = 0 ∨ a = Fin.last (f.cyclicArcLength r) := by
+    by_cases h0 : a.val = 0
+    · exact Or.inl (Fin.ext h0)
+    · refine Or.inr (by_contra fun hl ↦ ?_)
+      exact f.add_notMem_range_of_lt_cyclicArcLength r (by omega) (Fin.val_lt_last hl) ha
+  rcases endpoint i hmem.1 with rfl | rfl <;> rcases endpoint j hmem.2 with rfl | rfl
+  · exact hne rfl
+  · exact hji (Fin.last_add_one _).symm
+  · exact hij (Fin.last_add_one _).symm
+  · exact hne rfl
+
+/-- The values of `v` along the arc at `r`, including both endpoints, followed by `x`. -/
+def cyclicArcSnoc [NeZero m] (f : Fin t ↪o Fin m) (r : Fin t) {α : Type*}
+    (v : Fin m → α) (x : α) : Fin (f.cyclicArcLength r + 2) → α :=
+  Fin.snoc (fun j ↦ v (f r + (j.val : Fin m))) x
+
+/-- The extended arc tuple is `Fin.snoc` applied to the values along the arc. -/
+theorem cyclicArcSnoc_def [NeZero m] (f : Fin t ↪o Fin m) (r : Fin t) {α : Type*}
+    (v : Fin m → α) (x : α) :
+    f.cyclicArcSnoc r v x = Fin.snoc (fun j ↦ v (f r + (j.val : Fin m))) x := (rfl)
+
+/-- Every original offset gives the corresponding value on the arc. -/
+@[simp]
+theorem cyclicArcSnoc_castSucc [NeZero m] (f : Fin t ↪o Fin m) (r : Fin t) {α : Type*}
+    (v : Fin m → α) (x : α) (j : Fin (f.cyclicArcLength r + 1)) :
+    f.cyclicArcSnoc r v x j.castSucc = v (f r + (j.val : Fin m)) := by
+  simp [cyclicArcSnoc]
+
+/-- The first value in the extended tuple is the starting value on the arc. -/
+@[simp]
+theorem cyclicArcSnoc_zero [NeZero m] (f : Fin t ↪o Fin m) (r : Fin t) {α : Type*}
+    (v : Fin m → α) (x : α) : f.cyclicArcSnoc r v x 0 = v (f r) := by
+  simp [cyclicArcSnoc]
+
+/-- The last value in the extended tuple is the appended value. -/
+@[simp]
+theorem cyclicArcSnoc_last [NeZero m] (f : Fin t ↪o Fin m) (r : Fin t) {α : Type*}
+    (v : Fin m → α) (x : α) : f.cyclicArcSnoc r v x (Fin.last (f.cyclicArcLength r + 1)) = x := by
+  simp [cyclicArcSnoc]
+
+/-- When the first selected position is zero, the value before the appended one is the
+value at the next selected position. -/
+theorem cyclicArcSnoc_castSucc_last [NeZero m] [NeZero t] (f : Fin t ↪o Fin m) (hf0 : f 0 = 0)
+    (r : Fin t) {α : Type*} (v : Fin m → α) (x : α) :
+    f.cyclicArcSnoc r v x (Fin.last (f.cyclicArcLength r)).castSucc = v (f (r + 1)) := by
+  rw [cyclicArcSnoc_castSucc, Fin.val_last, f.add_cyclicArcLength hf0 r]
 
 /-- If the arc is shorter than the entire cycle, its offsets, including the final endpoint,
 give distinct positions. -/
