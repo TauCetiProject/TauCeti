@@ -90,13 +90,6 @@ private theorem linearCombination_comparison_ν_mem (N : BrownModel B' b' H R Q 
   linearCombination_mem_of_mem_rowFiniteTotalGrading N.comparison_mem
     (ν.ν_mem_rowFiniteTotalGrading x)
 
-/-- The augmentation of a chain of the based path space of nonzero degree vanishes. -/
-private theorem cubicalChainModuleAugmentation_eq_zero_of_mem {i : ℤ} (hi : i ≠ 0)
-    {c : cubicalChainModule (MoorePathFrom B' b') H R}
-    (hc : c ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R i) :
-    cubicalChainModuleAugmentation (MoorePathFrom B' b') H R c = 0 :=
-  ((mem_trivialGrading_iff _ _).1 (cubicalChainModuleAugmentation_mem hc)).resolve_left hi
-
 /-- **A continuation cocycle preserving augmentations lifts the based map.** Let `M` and `N` be
 Brown models at `b` and `b'`, `φ : B → B'` a map with `φ b = b'`, and `ν` a continuation cocycle
 from `C_*(Ωφ) ∘ m_M` to `m_N`. Suppose that on every generator `x` of index zero, the comparison
