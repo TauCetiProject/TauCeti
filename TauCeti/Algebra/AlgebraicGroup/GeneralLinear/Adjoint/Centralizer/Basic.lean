@@ -90,7 +90,8 @@ variable {k : Type u} [Field k] {n : ℕ} {A : Type w} [CommRing A] [Algebra k A
 theorem centralizerHopfIdeal_le_ker_iff_commute
     (x : Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k n)))
     (g : HopfAlgebra.points (H := coordinateHopfAlgebra k n) (CommAlgCat.of k A)) :
-    (centralizerHopfIdeal (coordinateHopfAlgebra k n) x).toIdeal ≤ RingHom.ker g.ofConv ↔
+    (centralizerHopfIdeal (coordinateHopfAlgebra k n) x).toIdeal ≤
+        RingHom.ker (g.ofConv : coordinateHopfAlgebra k n →+* A) ↔
       Commute (pointsMulEquiv n g : Matrix (Fin n) (Fin n) A)
         ((cotangentDualMatrixEquiv x).map (algebraMap k A)) := by
   let := Derivation.adjointComodule (R := k) (H := coordinateHopfAlgebra k n)
@@ -108,7 +109,7 @@ image of the generic matrix under `ψ`. -/
 theorem centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix (M : Matrix (Fin n) (Fin n) k)
     (ψ : coordinateHopfAlgebra k n →ₐ[k] A) :
     (centralizerHopfIdeal (coordinateHopfAlgebra k n) (cotangentDualMatrixEquiv.symm M)).toIdeal ≤
-        RingHom.ker ψ ↔
+        RingHom.ker (ψ : coordinateHopfAlgebra k n →+* A) ↔
       Commute (M.map (algebraMap k A)) ((genericMatrix k n).map ψ) := by
   rw [← WithConv.ofConv_toConv ψ, centralizerHopfIdeal_le_ker_iff_commute,
     LinearEquiv.apply_symm_apply, pointsMulEquiv_apply,
@@ -127,7 +128,7 @@ theorem mem_quotientPointsSubgroup_centralizerHopfIdeal_iff
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff, Subalgebra.mem_centralizer_iff,
     Set.forall_mem_singleton, ← commute_iff_eq, Commute.symm_iff,
     ← centralizerHopfIdeal_le_ker_iff_commute, IsMemLE.le_iff_mem_imp_mem]
-  simp only [HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+  simp only [HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- Under `pointsMulEquiv`, the points of the centralizer of `x` are the invertible matrices
 whose matrix and inverse lie in the centralizer of the matrix of `x`. -/

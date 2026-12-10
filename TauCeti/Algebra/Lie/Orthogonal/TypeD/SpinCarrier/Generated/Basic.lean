@@ -139,7 +139,7 @@ theorem generatedCoordinateMap_surjective :
 
 /-- The kernel of the generated coordinate map is its defining ideal. -/
 @[simp] theorem generatedCoordinateMap_ker :
-    RingHom.ker (generatedCoordinateMap n hn A).hom =
+    RingHom.ker (RingHomClass.toRingHom (generatedCoordinateMap n hn A).hom) =
       (generatedDefiningIdeal n hn A).toIdeal :=
   CommHopfAlgCat.mkQuotient_ker _ _
 
