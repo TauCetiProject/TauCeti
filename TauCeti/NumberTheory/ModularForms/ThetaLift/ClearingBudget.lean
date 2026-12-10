@@ -83,30 +83,30 @@ private theorem local_clearing_cost_le {x m L : ℝ} (hm : m ^ 2 ≤ 4 * x)
     _ = x * ((32000000 * exp 180) / 2) := by ring
     _ ≤ _ := by gcongr
 
-/-- The local-defect, twist-allowance and denominator-error subtotals, together with the
-prime-factor multiplicities of the reduction-group order `nGL` and the rank-one class count `hU`,
-fit the chain denominator budget. Here `r` is the target rank, `k` the initial rank, `m` the chain
-length, and `f` the number of infinite places. The twist allowance has multiplier `1 + 2 * (5 * r)`.
-All five subtotals are bounded on `S` only. The two multiplicity terms contribute zero at
-nonprime indices of `S`. -/
-theorem sum_clearing_cost_mul_log_le (S : Finset ℕ) (nGL hU : ℕ)
-    (defect allowance err : ℕ → ℝ) {x b f m k r : ℝ}
+/-- The local-defect, twist-allowance, denominator-error, group and class subtotals fit the chain
+denominator budget. In the theta-lift application, `groupCost` and `classCost` are the prime-factor
+multiplicities of the reduction-group order and the rank-one class count, respectively.
+Here `r` is the target rank, `k` the initial rank, `m` the chain length, and `f` counts the infinite
+places. The twist allowance has multiplier `1 + 2 * (5 * r)`. All five subtotals are bounded on `S`
+only, and no primality condition is imposed on `S`. -/
+theorem sum_clearing_cost_mul_log_le (S : Finset ℕ)
+    (groupCost classCost defect allowance err : ℕ → ℝ) {x b f m k r : ℝ}
     (hx : 2 ≤ x) (hb : x ^ 4010 ≤ b) (hL : exp 200 ≤ log b) (hf : 1 ≤ f)
     (hm₀ : 0 < m) (hk₀ : 0 < k) (hm : m ^ 2 ≤ 4 * x) (hkr : k ≤ r) (hr : r ≤ 3 * x ^ 5)
     (hdefect : ∑ p ∈ S, defect p * log p ≤ 4 * 10 ^ 6 * exp 180 * f * (m / k) * b * log b)
     (hallowance : ∑ p ∈ S, allowance p * log p ≤ x ^ 999)
     (herr : ∑ p ∈ S, err p * log p ≤ x ^ 4000)
-    (hGL : ∑ p ∈ S, (nGL.factorization p : ℝ) * log p ≤ x ^ 32)
-    (hclass : ∑ p ∈ S, (hU.factorization p : ℝ) * log p ≤ x ^ 30) :
-    ∑ p ∈ S, ((defect p + (1 + 10 * r) * allowance p + err p + nGL.factorization p) * log p +
-        (hU.factorization p : ℝ) * log p) ≤ f * (x * b) * log b ^ 3 / (m * k) := by
+    (hGL : ∑ p ∈ S, groupCost p * log p ≤ x ^ 32)
+    (hclass : ∑ p ∈ S, classCost p * log p ≤ x ^ 30) :
+    ∑ p ∈ S, ((defect p + (1 + 10 * r) * allowance p + err p + groupCost p) * log p +
+        classCost p * log p) ≤ f * (x * b) * log b ^ 3 / (m * k) := by
   have hr' : r ≤ x ^ 7 := by
     have hexponent : (7 : ℕ) = 2 + 5 := by decide
     rw [hexponent, pow_add]
     exact hr.trans (mul_le_mul_of_nonneg_right (by nlinarith) (by positivity))
   have hsum :
-      ∑ p ∈ S, ((defect p + (1 + 10 * r) * allowance p + err p + nGL.factorization p) * log p +
-          (hU.factorization p : ℝ) * log p) ≤ (∑ p ∈ S, defect p * log p) + x ^ 4002 := by
+      ∑ p ∈ S, ((defect p + (1 + 10 * r) * allowance p + err p + groupCost p) * log p +
+          classCost p * log p) ≤ (∑ p ∈ S, defect p * log p) + x ^ 4002 := by
     simp only [add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
     have htw := mul_le_mul_of_nonneg_left hallowance (by linarith : 0 ≤ 1 + 10 * r)
     have hpoly := polynomial_clearing_cost_le hx hr'
