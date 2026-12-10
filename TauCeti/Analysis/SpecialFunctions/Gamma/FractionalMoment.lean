@@ -25,6 +25,8 @@ combine Euler's reflection formula at `q / 2`, Legendre's duplication formula at
 * `Real.two_rpow_mul_Gamma_div_sqrt_pi_div_Gamma_add_one` divides the Gaussian absolute-moment
   coefficient `2^(q/2) Γ((q+1)/2) / √π` by `Γ(q+1)`, by Legendre's duplication formula at
   `(q + 1) / 2`.
+* `Real.Gamma_add_one_div_Gamma_half_add_one` expresses the corresponding Gamma ratio by
+  Legendre's duplication formula.
 -/
 
 public section
@@ -125,5 +127,27 @@ theorem two_rpow_mul_Gamma_div_sqrt_pi_div_Gamma_add_one {q : ℝ} (hq : Gamma (
   calc 2 ^ (q / 2) * Gamma ((q + 1) / 2) / √π / Gamma (q + 1) * Gamma (q / 2 + 1)
       = 2 ^ (q / 2) * (Gamma ((q + 1) / 2) * Gamma (q / 2 + 1)) / √π / Gamma (q + 1) := by ring
     _ = 2 ^ (q / 2) * 2 ^ (-q) := by rw [hd]; field_simp
+
+/-- Legendre duplication gives the ratio of `Γ(q + 1)` to `Γ(q / 2 + 1)`. -/
+theorem Gamma_add_one_div_Gamma_half_add_one {q : ℝ} (hq : Gamma (q / 2 + 1) ≠ 0) :
+    Gamma (q + 1) / Gamma (q / 2 + 1) =
+      2 ^ q * Gamma ((q + 1) / 2) / √π := by
+  have hd := Gamma_mul_Gamma_add_half ((q + 1) / 2)
+  rw [show (q + 1) / 2 + 1 / 2 = q / 2 + 1 by ring,
+    show 2 * ((q + 1) / 2) = q + 1 by ring,
+    show 1 - (q + 1) = -q by ring] at hd
+  have hs : √π ≠ 0 := (sqrt_pos.2 pi_pos).ne'
+  have hp : (2 : ℝ) ^ (-q) * 2 ^ q = 1 := by
+    rw [← rpow_add two_pos]
+    simp
+  apply (div_eq_div_iff hq hs).2
+  calc
+    Gamma (q + 1) * √π =
+        (Gamma (q + 1) * 2 ^ (-q) * √π) * 2 ^ q := by
+      calc
+        _ = (Gamma (q + 1) * √π) * (2 ^ (-q) * 2 ^ q) := by rw [hp, mul_one]
+        _ = _ := by ring
+    _ = (Gamma ((q + 1) / 2) * Gamma (q / 2 + 1)) * 2 ^ q := by rw [hd]
+    _ = 2 ^ q * Gamma ((q + 1) / 2) * Gamma (q / 2 + 1) := by ring
 
 end Real
