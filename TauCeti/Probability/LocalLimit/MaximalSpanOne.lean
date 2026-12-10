@@ -99,12 +99,34 @@ theorem HasMaximalSpanOne.measure_compl_singleton_ne_zero (hμ : μ.HasMaximalSp
 theorem not_hasMaximalSpanOne_dirac (b : ℤ) : ¬ (dirac b).HasMaximalSpanOne := fun h ↦
   h.measure_compl_singleton_ne_zero b (by simp)
 
+/-- If a coset `b + hℤ` carries `μ`, then the differences of atoms of `μ` generate a subgroup of
+`hℤ`. -/
+theorem closure_sub_le_zmultiples_of_measure_setOfPred_not_dvd_sub_eq_zero {b h : ℤ}
+    (hb : μ {k : ℤ | ¬ h ∣ k - b} = 0) :
+    AddSubgroup.closure ({k : ℤ | μ {k} ≠ 0} - {k : ℤ | μ {k} ≠ 0}) ≤
+      AddSubgroup.zmultiples h := by
+  -- Every atom lies in `b + hℤ`.
+  have hdvd := ae_iff_of_countable.1 (ae_iff.2 hb)
+  rw [AddSubgroup.closure_le]
+  rintro _ ⟨k, hk, l, hl, rfl⟩
+  rw [SetLike.mem_coe, Int.mem_zmultiples_iff]
+  simpa only [sub_sub_sub_cancel_right] using dvd_sub (hdvd k hk) (hdvd l hl)
+
+/-- If the differences of atoms of `μ` generate a subgroup of `hℤ`, then the coset `a + hℤ`
+through any atom `a` of `μ` carries `μ`. -/
+theorem measure_setOfPred_not_dvd_sub_eq_zero_of_closure_sub_le {a h : ℤ} (ha : μ {a} ≠ 0)
+    (hle : AddSubgroup.closure ({k : ℤ | μ {k} ≠ 0} - {k : ℤ | μ {k} ≠ 0}) ≤
+      AddSubgroup.zmultiples h) :
+    μ {k : ℤ | ¬ h ∣ k - a} = 0 := by
+  refine ae_iff.1 (ae_iff_of_countable.2 fun k hk ↦ ?_)
+  rw [← Int.mem_zmultiples_iff]
+  exact hle (AddSubgroup.subset_closure (Set.sub_mem_sub hk ha))
+
 /-- A measure on `ℤ` has maximal span one if and only if the differences `k - l` of its atoms
 generate `ℤ` as an additive group. -/
 theorem hasMaximalSpanOne_iff_closure_sub_eq_top :
     μ.HasMaximalSpanOne ↔
       AddSubgroup.closure ({k : ℤ | μ {k} ≠ 0} - {k : ℤ | μ {k} ≠ 0}) = ⊤ := by
-  rw [hasMaximalSpanOne_iff_exists_measure_singleton_ne_zero]
   set S := {k : ℤ | μ {k} ≠ 0}
   constructor
   · intro hμ
@@ -114,21 +136,17 @@ theorem hasMaximalSpanOne_iff_closure_sub_eq_top :
     by_cases h1 : i.natAbs = 1
     · rw [← hi, ← Int.zmultiples_natAbs, h1, Nat.cast_one, Int.zmultiples_one]
     obtain ⟨h, hh, hhi⟩ := Nat.exists_prime_and_dvd h1
-    obtain ⟨b, hb, -⟩ := hμ 0 2 le_rfl
-    obtain ⟨k, hk, hkb⟩ := hμ b h hh.two_le
-    refine absurd ((Int.natCast_dvd.2 hhi).trans ?_) hkb
-    rw [← Int.mem_zmultiples_iff, hi]
-    exact AddSubgroup.subset_closure (Set.sub_mem_sub hk hb)
-  · intro htop b h hh
-    by_contra! hdvd
-    have hle : AddSubgroup.closure (S - S) ≤ AddSubgroup.zmultiples (h : ℤ) := by
-      rw [AddSubgroup.closure_le]
-      rintro _ ⟨k, hk, l, hl, rfl⟩
-      rw [SetLike.mem_coe, Int.mem_zmultiples_iff]
-      simpa using dvd_sub (hdvd k hk) (hdvd l hl)
-    have h1 : (h : ℤ) ∣ 1 := by
-      rw [← Int.mem_zmultiples_iff]
-      exact hle (htop ▸ AddSubgroup.mem_top 1)
+    obtain ⟨b, hb, -⟩ := hasMaximalSpanOne_iff_exists_measure_singleton_ne_zero.1 hμ 0 2 le_rfl
+    refine absurd (measure_setOfPred_not_dvd_sub_eq_zero_of_closure_sub_le hb ?_)
+      (hμ b h hh.two_le)
+    rw [← hi, Int.zmultiples_le_zmultiples_iff]
+    exact Int.natCast_dvd.2 hhi
+  · intro htop
+    refine hasMaximalSpanOne_iff.2 fun b h hh hb ↦ ?_
+    have h1 : (1 : ℤ) ∈ AddSubgroup.zmultiples (h : ℤ) :=
+      closure_sub_le_zmultiples_of_measure_setOfPred_not_dvd_sub_eq_zero hb
+        (by rw [htop]; exact AddSubgroup.mem_top 1)
+    rw [Int.mem_zmultiples_iff] at h1
     have : h = 1 := by exact_mod_cast Int.eq_one_of_dvd_one (by positivity) h1
     omega
 

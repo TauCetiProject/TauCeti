@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.LocalLimit.MaximalSpanOne
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
+import TauCeti.MeasureTheory.OuterMeasure.Basic
 
 /-!
 # Integer laws of maximal span `d`
@@ -42,7 +43,8 @@ laws to the case of span one.
 * `MeasureTheory.Measure.not_hasMaximalSpan_dirac`: a point mass has no maximal span.
 * `MeasureTheory.Measure.HasMaximalSpan.hasMaximalSpanOne_map_sub_ediv`: the image of a law of
   maximal span `d` on `c + dℤ` under `k ↦ (k - c) / d` has maximal span one;
-  `MeasureTheory.Measure.HasMaximalSpan.ae_eq_add_mul_and_hasMaximalSpanOne_map` is the form for
+  `MeasureTheory.Measure.HasMaximalSpan.ae_eq_add_mul_sub_ediv_of_map` and
+  `MeasureTheory.Measure.HasMaximalSpan.hasMaximalSpanOne_map_sub_ediv_of_map` are the forms for
   an integer random variable `X`: `X = c + d Y` almost surely, with `Y = (X - c) / d` of maximal
   span one.
 
@@ -58,30 +60,7 @@ open scoped Pointwise
 
 namespace MeasureTheory.Measure
 
-variable {μ : Measure ℤ} {b c c' : ℤ} {d d' : ℕ}
-
-/-- If a coset `b + hℤ` carries `μ`, then the differences of atoms of `μ` generate a subgroup of
-`hℤ`. -/
-theorem closure_sub_le_zmultiples_of_measure_setOfPred_not_dvd_sub_eq_zero {h : ℤ}
-    (hb : μ {k : ℤ | ¬ h ∣ k - b} = 0) :
-    AddSubgroup.closure ({k : ℤ | μ {k} ≠ 0} - {k : ℤ | μ {k} ≠ 0}) ≤
-      AddSubgroup.zmultiples h := by
-  -- Every atom lies in `b + hℤ`.
-  have hdvd := ae_iff_of_countable.1 (ae_iff.2 hb)
-  rw [AddSubgroup.closure_le]
-  rintro _ ⟨k, hk, l, hl, rfl⟩
-  rw [SetLike.mem_coe, Int.mem_zmultiples_iff]
-  simpa only [sub_sub_sub_cancel_right] using dvd_sub (hdvd k hk) (hdvd l hl)
-
-/-- If the differences of atoms of `μ` generate a subgroup of `hℤ`, then the coset `a + hℤ`
-through any atom `a` of `μ` carries `μ`. -/
-theorem measure_setOfPred_not_dvd_sub_eq_zero_of_closure_sub_le {a h : ℤ} (ha : μ {a} ≠ 0)
-    (hle : AddSubgroup.closure ({k : ℤ | μ {k} ≠ 0} - {k : ℤ | μ {k} ≠ 0}) ≤
-      AddSubgroup.zmultiples h) :
-    μ {k : ℤ | ¬ h ∣ k - a} = 0 := by
-  refine ae_iff.1 (ae_iff_of_countable.2 fun k hk ↦ ?_)
-  rw [← Int.mem_zmultiples_iff]
-  exact hle (AddSubgroup.subset_closure (Set.sub_mem_sub hk ha))
+variable {μ : Measure ℤ} {c c' : ℤ} {d d' : ℕ}
 
 /-- A measure `μ` on `ℤ` has *maximal span `d`*, carried by the coset `c + dℤ`, when `d ≥ 1`, the
 complement of `c + dℤ` is `μ`-null, and for every `b : ℤ` and every natural number `h > d`, `μ`
@@ -108,13 +87,6 @@ theorem HasMaximalSpan.ne_zero (hμ : μ.HasMaximalSpan c d) : μ ≠ 0 := by
   rintro rfl
   exact hμ.measure_setOfPred_not_dvd_sub_ne_zero 0 (d + 1) d.lt_succ_self (by simp)
 
-/-- A measure of maximal span `d` has an atom. -/
-theorem HasMaximalSpan.exists_measure_singleton_ne_zero (hμ : μ.HasMaximalSpan c d) :
-    ∃ a, μ {a} ≠ 0 := by
-  by_contra! H
-  exact hμ.ne_zero (measure_univ_eq_zero.1
-    ((measure_null_iff_singleton Set.countable_univ).2 fun a _ ↦ H a))
-
 /-- Maximal span `1` is maximal span one, whatever the offset `c`. -/
 theorem hasMaximalSpan_one_iff : μ.HasMaximalSpan c 1 ↔ μ.HasMaximalSpanOne := by
   refine ⟨fun hμ ↦ hasMaximalSpanOne_iff.2 fun b h hh ↦
@@ -137,7 +109,8 @@ theorem hasMaximalSpan_iff_closure_sub_eq_zmultiples :
     obtain ⟨g, hg⟩ := AddSubgroup.exists_zmultiples_eq_of_zmultiples_eq_top Int.zmultiples_one
       (AddSubgroup.closure (S - S))
     rw [smul_eq_mul, mul_one, ← Int.zmultiples_natAbs] at hg
-    obtain ⟨a, ha⟩ := hμ.exists_measure_singleton_ne_zero
+    obtain ⟨a, -, ha⟩ :=
+      exists_mem_measure_singleton_ne_zero Set.countable_univ (measure_univ_ne_zero.2 hμ.ne_zero)
     by_contra hne
     -- A generator `g ≠ d` of the group of differences gives a carrier `a + hℤ` with `h > d`.
     obtain ⟨h, hdh, hgh⟩ : ∃ h : ℕ, d < h ∧ AddSubgroup.closure (S - S) ≤
@@ -175,7 +148,8 @@ theorem HasMaximalSpan.hasMaximalSpan_iff_eq_and_dvd_sub (hμ : μ.HasMaximalSpa
   constructor
   · intro hμ'
     obtain rfl := hμ.span_eq hμ'
-    obtain ⟨a, ha⟩ := hμ.exists_measure_singleton_ne_zero
+    obtain ⟨a, -, ha⟩ :=
+      exists_mem_measure_singleton_ne_zero Set.countable_univ (measure_univ_ne_zero.2 hμ.ne_zero)
     refine ⟨rfl, ?_⟩
     simpa only [sub_sub_sub_cancel_left] using
       dvd_sub (hμ.dvd_sub_of_measure_singleton_ne_zero ha)
@@ -225,24 +199,33 @@ theorem HasMaximalSpan.hasMaximalSpanOne_map_sub_ediv (hμ : μ.HasMaximalSpan c
   rw [hm, Int.mul_ediv_cancel_left _ (by exact_mod_cast hd.ne')] at hi
   exact hk ⟨i, by push_cast; linear_combination hm + (d : ℤ) * hi⟩
 
-/-- **Reduction to span one, for a random variable.** If the law of an integer random variable
-`X` has maximal span `d` on `c + dℤ`, then `X = c + d Y` almost surely, where `Y = (X - c) / d`,
-and the law of `Y` has maximal span one. -/
-theorem HasMaximalSpan.ae_eq_add_mul_and_hasMaximalSpanOne_map {Ω : Type*} [MeasurableSpace Ω]
+/-- An integer random variable `X` whose law has a maximal span is almost everywhere measurable:
+otherwise its law would be zero or a point mass. -/
+theorem HasMaximalSpan.aemeasurable_of_map {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → ℤ} (hX : (P.map X).HasMaximalSpan c d) : AEMeasurable X P := by
+  by_contra hXm
+  have hP : P ≠ 0 := by
+    rintro rfl
+    exact hX.ne_zero (by simp)
+  rw [map_of_not_aemeasurable_of_ne_zero hXm hP] at hX
+  exact not_hasMaximalSpan_dirac _ c d hX
+
+/-- If the law of an integer random variable `X` has maximal span `d` on `c + dℤ`, then
+`X = c + d ((X - c) / d)` almost surely. -/
+theorem HasMaximalSpan.ae_eq_add_mul_sub_ediv_of_map {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℤ} (hX : (P.map X).HasMaximalSpan c d) :
-    (∀ᵐ ω ∂P, X ω = c + d * ((X ω - c) / d)) ∧
-      (P.map fun ω ↦ (X ω - c) / d).HasMaximalSpanOne := by
-  have hXm : AEMeasurable X P := by
-    by_contra hXm
-    have hP : P ≠ 0 := by
-      rintro rfl
-      exact hX.ne_zero (by simp)
-    rw [map_of_not_aemeasurable_of_ne_zero hXm hP] at hX
-    exact not_hasMaximalSpan_dirac _ c d hX
+    ∀ᵐ ω ∂P, X ω = c + d * ((X ω - c) / d) :=
+  ae_of_ae_map hX.aemeasurable_of_map
+    (ae_eq_add_mul_sub_ediv_of_measure_setOfPred_not_dvd_sub_eq_zero
+      hX.measure_setOfPred_not_dvd_sub_eq_zero)
+
+/-- **Reduction to span one, for a random variable.** If the law of an integer random variable
+`X` has maximal span `d` on `c + dℤ`, then the law of `(X - c) / d` has maximal span one. -/
+theorem HasMaximalSpan.hasMaximalSpanOne_map_sub_ediv_of_map {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {X : Ω → ℤ} (hX : (P.map X).HasMaximalSpan c d) :
+    (P.map fun ω ↦ (X ω - c) / d).HasMaximalSpanOne := by
   have hY := hX.hasMaximalSpanOne_map_sub_ediv
-  rw [AEMeasurable.map_map_of_aemeasurable (measurable_of_countable _).aemeasurable hXm,
-    Function.comp_def] at hY
-  exact ⟨ae_of_ae_map hXm (ae_eq_add_mul_sub_ediv_of_measure_setOfPred_not_dvd_sub_eq_zero
-    hX.measure_setOfPred_not_dvd_sub_eq_zero), hY⟩
+  rwa [AEMeasurable.map_map_of_aemeasurable (measurable_of_countable _).aemeasurable
+    hX.aemeasurable_of_map, Function.comp_def] at hY
 
 end MeasureTheory.Measure
