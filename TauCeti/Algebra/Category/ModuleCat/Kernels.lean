@@ -13,8 +13,7 @@ public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 For a functor `F : C ⥤ ModuleCat R` preserving the kernel of a morphism `f`, the fibre of
 `kernel f` maps onto the kernel of the linear map `F.map f`: every element killed by `F.map f`
-is the image of an element of `F.obj (kernel f)` under `F.map (kernel.ι f)`. Similarly, when a map
-`g` induces an isomorphism onto the kernel of `f`, every element killed by `f` comes from `g`.
+is the image of an element of `F.obj (kernel f)` under `F.map (kernel.ι f)`.
 
 ## Main results
 
@@ -22,8 +21,6 @@ is the image of an element of `F.obj (kernel f)` under `F.map (kernel.ι f)`. Si
   fibre of `kernel f`.
 * `CategoryTheory.Functor.map_map_apply_eq_zero`: on values, `F.map g` kills the image of
   `F.map f` when `f ≫ g = 0`.
-* `ModuleCat.exists_apply_eq_of_isIso_kernelLift`: when the map `T ⟶ kernel f` induced by `g` is
-  an isomorphism, every element killed by `f` is in the image of `g`.
 -/
 
 public section
@@ -52,23 +49,3 @@ theorem map_map_apply_eq_zero (F : C ⥤ ModuleCat R) [F.PreservesZeroMorphisms]
   simp
 
 end CategoryTheory.Functor
-
-namespace ModuleCat
-
-open CategoryTheory Limits
-
-variable {R : Type*} [Ring R]
-
-/-- If the map `T ⟶ kernel f` induced by `g : T ⟶ A` with `g ≫ f = 0` is an isomorphism, every
-element killed by `f` is in the image of `g`. -/
-theorem exists_apply_eq_of_isIso_kernelLift {A B T : ModuleCat R} (f : A ⟶ B) (g : T ⟶ A)
-    [HasKernel f] (w : g ≫ f = 0) [IsIso (kernel.lift f g w)] (x : A) (hx : f x = 0) :
-    ∃ s : T, g s = x := by
-  refine ⟨inv (kernel.lift f g w) ((kernelIsoKer f).inv ⟨x, hx⟩), ?_⟩
-  have h (y : T) : g y = kernel.ι f (kernel.lift f g w y) := by
-    rw [← ConcreteCategory.comp_apply, kernel.lift_ι]
-  rw [h, ← ConcreteCategory.comp_apply _ (kernel.lift f g w), IsIso.inv_hom_id,
-    ConcreteCategory.id_apply]
-  exact congrArg Subtype.val ((kernelIsoKer f).inv_hom_id_apply ⟨x, hx⟩)
-
-end ModuleCat

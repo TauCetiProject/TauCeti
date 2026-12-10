@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Quotient
-public import TauCeti.Algebra.Category.ModuleCat.Kernels
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
@@ -70,20 +69,19 @@ section Algebra
 
 variable (J : Ideal R) {M : ModuleCat.{u} R}
 
-/-- The element `1 ⊗ m` of the extension of scalars of `M` along `R → R ⧸ J`. -/
-private noncomputable def oneTmul (m : M) :
-    (ModuleCat.extendScalars (algebraMap R (R ⧸ J))).obj M :=
-  (1 : R ⧸ J) ⊗ₜ[R, algebraMap R (R ⧸ J)] m
+/-- The unit `m ↦ 1 ⊗ m` of the adjunction between extension and restriction of scalars along
+`R → R ⧸ J`, as a semilinear map into the extension of scalars of `M`, so that its values can be
+compared with elements of that `R ⧸ J`-module. -/
+private noncomputable def oneTmul :
+    M →ₛₗ[algebraMap R (R ⧸ J)] (ModuleCat.extendScalars (algebraMap R (R ⧸ J))).obj M :=
+  (ModuleCat.semilinearMapAddEquiv _ M _).symm
+    ((ModuleCat.extendRestrictScalarsAdj (algebraMap R (R ⧸ J))).unit.app M)
 
-private lemma oneTmul_add (m m' : M) : oneTmul J (m + m') = oneTmul J m + oneTmul J m' :=
-  TensorProduct.tmul_add _ _ _
-
-private lemma oneTmul_sub (m m' : M) : oneTmul J (m - m') = oneTmul J m - oneTmul J m' :=
-  TensorProduct.tmul_sub _ _ _
-
+/-- `oneTmul` commutes with the extension of scalars of a morphism. -/
 private lemma map_oneTmul {N : ModuleCat.{u} R} (f : M ⟶ N) (m : M) :
     (ModuleCat.extendScalars (algebraMap R (R ⧸ J))).map f (oneTmul J m) = oneTmul J (f m) :=
-  rfl
+  ConcreteCategory.congr_hom
+    ((ModuleCat.extendRestrictScalarsAdj (algebraMap R (R ⧸ J))).unit.naturality f).symm m
 
 /-- Every element of the extension of scalars of `M` along `R → R ⧸ J` has the form `1 ⊗ m`. -/
 private lemma exists_oneTmul_eq (z : (ModuleCat.extendScalars (algebraMap R (R ⧸ J))).obj M) :
@@ -104,13 +102,6 @@ private lemma oneTmul_eq_zero_iff (m : M) :
   rw [← Submodule.Quotient.mk_eq_zero, ← h]
   exact (LinearEquiv.map_eq_zero_iff _).symm
 
-/-- Scalars from `R` act on `1 ⊗ m` through `R → R ⧸ J`. -/
-private lemma algebraMap_smul_oneTmul (a : R) (m : M) :
-    algebraMap R (R ⧸ J) a • oneTmul J m = oneTmul J (a • m) := by
-  refine (ModuleCat.ExtendScalars.smul_tmul (algebraMap R (R ⧸ J)) _ _ m).trans ?_
-  exact TensorProduct.smul_tmul (R := R) (M := (ModuleCat.restrictScalars
-    (algebraMap R (R ⧸ J))).obj (ModuleCat.of (R ⧸ J) (R ⧸ J))) a (1 : R ⧸ J) m
-
 /-- For `m ∈ I • M`, the element `1 ⊗ m` of the extension of scalars along `R → R ⧸ J` lies in
 the image of `I` times the whole module. -/
 private lemma oneTmul_mem_map_smul_top {I : Ideal R} {m : M}
@@ -118,9 +109,9 @@ private lemma oneTmul_mem_map_smul_top {I : Ideal R} {m : M}
     oneTmul J m ∈ (I.map (algebraMap R (R ⧸ J)) • ⊤ :
       Submodule (R ⧸ J) ((ModuleCat.extendScalars (algebraMap R (R ⧸ J))).obj M)) := by
   refine Submodule.smul_induction_on hm (fun a ha m _ ↦ ?_) fun m m' hm hm' ↦ ?_
-  · rw [← algebraMap_smul_oneTmul]
+  · rw [map_smulₛₗ]
     exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ ha) trivial
-  · rw [oneTmul_add]
+  · rw [map_add]
     exact add_mem hm hm'
 
 /-- **Artin–Rees for a two-term complex.** Let `dP : P₀ ⟶ P₁` be a map to a finite module over
@@ -155,7 +146,7 @@ private theorem exists_forall_exists_sub_oneTmul_mem [IsNoetherianRing R] (I : I
   refine ⟨φ₀ (y - u), ?_, ?_⟩
   · rw [← ConcreteCategory.comp_apply, w, ConcreteCategory.comp_apply, map_sub, hdu', sub_self,
       map_zero]
-  · rw [map_oneTmul, map_sub, oneTmul_sub, sub_sub_cancel]
+  · rw [map_oneTmul, map_sub, map_sub, sub_sub_cancel]
     exact oneTmul_mem_map_smul_top _ (Submodule.smul_top_le_comap_smul_top I φ₀.hom hu)
 
 end Algebra
@@ -180,9 +171,11 @@ private lemma exists_map_d_zero_one_eq_zero_of_quasiIso {S : Type u} [Ring S]
       (by rw [← F.map_comp, (φ.comm 0 1).symm, F.map_comp])) :=
     CochainComplex.isIso_kernel_map_d_zero_one_of_quasiIsoAt_zero
       ((F.mapHomologicalComplex (.up ℤ)).map φ) hK hL
+  let S := ShortComplex.mk (kernel.ι (F.map (K.d 0 1)) ≫ F.map (φ.f 0)) (F.map (L.d 0 1)) (by
+    rw [Category.assoc, ← F.map_comp, φ.comm 0 1, F.map_comp, kernel.condition_assoc, zero_comp])
   -- `kernel.map` is by definition the lift of `kernel.ι ≫ F.map (φ.f 0)` to the target kernel.
-  obtain ⟨p, hp⟩ := ModuleCat.exists_apply_eq_of_isIso_kernelLift (F.map (L.d 0 1))
-    (kernel.ι (F.map (K.d 0 1)) ≫ F.map (φ.f 0)) _ _ hz
+  have : IsIso (kernel.lift S.g S.f S.zero) := this
+  obtain ⟨p, hp⟩ := S.moduleCat_exact_iff.mp (S.exact_iff_epi_kernel_lift.mpr inferInstance) z hz
   exact ⟨kernel.ι (F.map (K.d 0 1)) p,
     ConcreteCategory.congr_hom (kernel.condition (F.map (K.d 0 1))) p, hp⟩
 
@@ -318,12 +311,11 @@ private lemma exists_forall_sub_pullbackSections_mem [IsNoetherianRing R] (M : X
     (ConcreteCategory.congr_hom (e.inv.comm 0 1) a).trans
       ((congrArg (ConcreteCategory.hom (e.inv.f 1)) ha).trans (map_zero _))
   obtain ⟨x, hx, hxz⟩ := hc n hn _ hz
-  have : IsIso (kernel.lift _ (cechAugmentation₀ U isTerminalTop P)
-      (cechAugmentation₀_comp_d U isTerminalTop P)) :=
+  let S := ShortComplex.mk _ _ (cechAugmentation₀_comp_d U isTerminalTop P)
+  have : IsIso (kernel.lift S.g S.f S.zero) :=
     isIso_kernelLift_cechAugmentation₀_of_coversTop U isTerminalTop
       ((Opens.coversTop_iff X U).2 hcover) ⟨P, isSheaf_sectionsBasePresheafFunctor_obj R M⟩
-  obtain ⟨s, rfl⟩ := ModuleCat.exists_apply_eq_of_isIso_kernelLift _
-    (cechAugmentation₀ U isTerminalTop P) (cechAugmentation₀_comp_d U isTerminalTop P) x hx
+  obtain ⟨s, rfl⟩ := S.moduleCat_exact_iff.mp (S.exact_iff_epi_kernel_lift.mpr inferInstance) x hx
   refine ⟨s, fun i ↦ ?_⟩
   -- Back on `Y`, the difference is `a - g^* s`, read on the member `g⁻¹ U i` of the cover.
   have hs := cechComplexBaseChangeIso_hom_f_zero_oneTmul H U M hU s
@@ -406,11 +398,11 @@ theorem eq_top_of_forall_pullback_fst_mem [UniversallyClosed (X ↘ Spec (.of R)
       p ∈ Set.range (PrimeSpectrum.comap (algebraMap R (R ⧸ J))) := by
     rwa [Ideal.Quotient.algebraMap_eq, range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective,
       Ideal.mk_ker, PrimeSpectrum.mem_zeroLocus, SetLike.coe_subset_coe]
-  obtain ⟨q, hq⟩ : (X ↘ Spec (.of R)) z ∈
-      Set.range (Spec.map (CommRingCat.ofHom (algebraMap R (R ⧸ J)))) :=
-    hrange _ (hJ.trans fun _ hr ↦ Ideal.mem_sInf.1 hr ⟨bot_le, hmax⟩)
-  obtain ⟨y, hy, -⟩ := Scheme.Pullback.exists_preimage_pullback z q hq.symm
-  exact hz (hy ▸ hW y)
+  obtain ⟨y, rfl⟩ : z ∈ Set.range (pullback.fst (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R (R ⧸ J))))) := by
+    rw [Scheme.Pullback.range_fst]
+    exact hrange _ (hJ.trans fun _ hr ↦ Ideal.mem_sInf.1 hr ⟨bot_le, hmax⟩)
+  exact hz (hW y)
 
 /-- **A line bundle trivial on a deep enough infinitesimal neighbourhood is trivial.** Let `R` be
 a Noetherian ring, `I` an ideal contained in the Jacobson radical of `R`, and `X` a scheme proper
