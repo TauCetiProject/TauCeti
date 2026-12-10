@@ -78,23 +78,29 @@ protected theorem IsTotallyNonneg.cornerBlockSucc {n : ℕ} {A : Matrix (Fin n) 
     have htail {f : Fin (k + 1) → Fin (n + 1)} (hf : StrictMono f) :
         ∀ i : Fin k, f i.succ ≠ 0 := fun i ↦ ne_of_gt
           (lt_of_le_of_lt (Fin.zero_le _) (hf (Fin.succ_pos i)))
+    have hsub {l : ℕ} (f g : Fin l → Fin (n + 1))
+        (hf : ∀ i, f i ≠ 0) (hg : ∀ j, g j ≠ 0) :
+        (cornerBlockSucc c A).submatrix f g =
+          A.submatrix (fun i ↦ (f i).pred (hf i)) (fun j ↦ (g j).pred (hg j)) := by
+      simpa only [submatrix_submatrix, Function.comp_def, Fin.succ_pred] using
+        congrArg (fun B ↦ B.submatrix (fun i ↦ (f i).pred (hf i))
+          (fun j ↦ (g j).pred (hg j))) (submatrix_succ_succ_cornerBlockSucc c A)
     by_cases hr : rows 0 = 0 <;> by_cases hc' : cols 0 = 0
-    · have hz (j : Fin k) : (cornerBlockSucc c A).submatrix rows cols 0 j.succ = 0 := by
-        obtain ⟨j', hj'⟩ := Fin.eq_succ_of_ne_zero (htail hcols j)
-        simp [hr, hj']
-      have hsub : ((cornerBlockSucc c A).submatrix rows cols).submatrix Fin.succ Fin.succ =
-          A.submatrix (fun i ↦ (rows i.succ).pred (htail hrows i))
-            (fun j ↦ (cols j.succ).pred (htail hcols j)) := by
-        ext i j
-        simp only [submatrix_apply]
-        conv_lhs => rw [← Fin.succ_pred _ (htail hrows i),
-          ← Fin.succ_pred _ (htail hcols j)]
-        rw [cornerBlockSucc_succ_succ]
-      rw [det_succ_row_zero, Fin.sum_univ_succ]
-      simp only [Fin.val_zero, pow_zero, one_mul, hz, mul_zero, zero_mul,
-        Finset.sum_const_zero, add_zero, Fin.succAbove_zero]
-      simp only [submatrix_apply, hr, hc', cornerBlockSucc_zero_zero]
-      rw [hsub]
+    · have heq : (cornerBlockSucc c A).submatrix rows cols =
+          cornerBlockSucc c (A.submatrix (fun i ↦ (rows i.succ).pred (htail hrows i))
+            (fun j ↦ (cols j.succ).pred (htail hcols j))) := by
+        refine ext_fin_succ (by simp [hr, hc']) ?_ ?_ ?_
+        · intro j
+          obtain ⟨j', hj'⟩ := Fin.eq_succ_of_ne_zero (htail hcols j)
+          simp [hr, hj']
+        · intro i
+          obtain ⟨i', hi'⟩ := Fin.eq_succ_of_ne_zero (htail hrows i)
+          simp [hc', hi']
+        · intro i j
+          simpa only [submatrix_apply, Function.comp_apply, cornerBlockSucc_succ_succ] using
+            congrFun (congrFun
+              (hsub (rows ∘ Fin.succ) (cols ∘ Fin.succ) (htail hrows) (htail hcols)) i) j
+      rw [heq, det_cornerBlockSucc]
       exact mul_nonneg hc (hA
         (fun _ _ h ↦ Fin.pred_lt_pred_iff.mpr (hrows (Fin.succ_lt_succ_iff.mpr h)))
         (fun _ _ h ↦ Fin.pred_lt_pred_iff.mpr (hcols (Fin.succ_lt_succ_iff.mpr h))))
@@ -106,15 +112,7 @@ protected theorem IsTotallyNonneg.cornerBlockSucc {n : ℕ} {A : Matrix (Fin n) 
         obtain ⟨i', hi'⟩ := Fin.eq_succ_of_ne_zero (hpred hrows hr i)
         simp [hc', hi']
       simp [det_eq_zero_of_column_eq_zero 0 hz]
-    · have hsub : (cornerBlockSucc c A).submatrix rows cols =
-          A.submatrix (fun i ↦ (rows i).pred (hpred hrows hr i))
-            (fun j ↦ (cols j).pred (hpred hcols hc' j)) := by
-        ext i j
-        simp only [submatrix_apply]
-        conv_lhs => rw [← Fin.succ_pred _ (hpred hrows hr i),
-          ← Fin.succ_pred _ (hpred hcols hc' j)]
-        rw [cornerBlockSucc_succ_succ]
-      rw [hsub]
+    · rw [hsub rows cols (hpred hrows hr) (hpred hcols hc')]
       exact hA (fun _ _ h ↦ Fin.pred_lt_pred_iff.mpr (hrows h))
         (fun _ _ h ↦ Fin.pred_lt_pred_iff.mpr (hcols h))
 
@@ -136,15 +134,10 @@ theorem isTotallyNonneg_lowerOnes {ι R : Type*} [LinearOrder ι] [CommRing R]
           have hi := hrows.monotone (Fin.zero_le i)
           simp [le_trans h00 hi, le_trans hj hi]
         simp [det_zero_of_column_eq (Fin.succ_ne_zero j).symm heq]
-      · have hz (j : Fin k) :
-            (of fun i j : ι ↦ if j ≤ i then (1 : R) else 0).submatrix rows cols 0 j.succ = 0 := by
-          simp only [not_exists] at hdup
-          simp [hdup j]
+      · simp only [not_exists] at hdup
         rw [det_succ_row_zero, Fin.sum_univ_succ]
-        simp only [Fin.val_zero, pow_zero, one_mul, hz, mul_zero, zero_mul,
-          Finset.sum_const_zero, add_zero, Fin.succAbove_zero]
-        simp only [submatrix_apply, of_apply, ite_eq_left h00, one_mul]
-        exact ih (hrows.comp Fin.strictMono_succ) (hcols.comp Fin.strictMono_succ)
+        simpa [hdup, h00] using
+          ih (hrows.comp Fin.strictMono_succ) (hcols.comp Fin.strictMono_succ)
     · have hz (j) :
           (of fun i j : ι ↦ if j ≤ i then (1 : R) else 0).submatrix rows cols 0 j = 0 := by
         have hj := hcols.monotone (Fin.zero_le j)

@@ -33,6 +33,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyNonneg.Basic
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.Field.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
@@ -70,12 +71,8 @@ theorem eq_lowerOnes_mul_cornerBlockSucc {R : Type*} [Ring R] {n : ℕ}
       simp only [Matrix.mul_apply, Fin.sum_univ_succ, cornerBlockSucc_zero_succ,
         cornerBlockSucc_succ_succ, of_apply, Fin.succ_le_succ_iff,
         ite_mul, one_mul, zero_mul]
-      have ht := congrFun (Fin.partialSum_left_neg (fun r ↦ L r j.succ)) i.succ
-      simp only [hrow, zero_vadd] at ht
-      rw [← ht]
-      simp only [Fin.partialSum, List.sum_take_ofFn, Finset.sum_filter, Fin.val_succ,
-        Nat.lt_succ_iff, ← Fin.le_iff_val_le_val, sub_eq_add_neg, add_comm,
-        ite_self, zero_add]
+      have ht := Fin.sum_Iic_sub i (fun r ↦ L r j.succ)
+      simpa [Finset.sum_ite, Finset.filter_ge_eq_Iic, hrow] using ht.symm
 
 private theorem initialColumnMinors_pos_rowNormalize {K : Type*}
     [Field K] [LinearOrder K] [IsStrictOrderedRing K] {n : ℕ}
