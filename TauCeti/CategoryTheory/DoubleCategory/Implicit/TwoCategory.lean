@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Bicategory
-public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Equivalence
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Basic
 
 /-!
 # Implicit 2-categories and their generator-preserving functors
@@ -320,15 +320,6 @@ theorem comp_assoc {O₄ : Type u₄} {H₄ : Quiver.{h₄} O₄} {D₄ : Implic
 theorem toDoubleFunctor_mapHorizontalBicategory (F : ImplicitTwoFunctor D₁ D₂) :
     F.toDoubleFunctor.toStrictDoubleFunctor.mapHorizontalBicategory = F.toStrictPseudofunctor := by
   rw [← ofDoubleFunctor_toStrictPseudofunctor, toDoubleFunctor_ofDoubleFunctor]
-
-/-- The underlying strict double functor of `toDoubleFunctor` agrees with the inverse of
-`StrictDoubleCategory.emptyVerticalFunctorEquiv` on the underlying strict 2-functor. -/
-theorem toDoubleFunctor_toStrictDoubleFunctor (F : ImplicitTwoFunctor D₁ D₂) :
-    F.toDoubleFunctor.toStrictDoubleFunctor =
-      StrictDoubleCategory.emptyVerticalFunctorEquiv.symm F.toStrictPseudofunctor := by
-  apply StrictDoubleCategory.emptyVerticalFunctorEquiv.injective
-  simp only [StrictDoubleCategory.emptyVerticalFunctorEquiv_apply, Equiv.apply_symm_apply,
-    toDoubleFunctor_mapHorizontalBicategory]
 
 end ImplicitTwoFunctor
 
