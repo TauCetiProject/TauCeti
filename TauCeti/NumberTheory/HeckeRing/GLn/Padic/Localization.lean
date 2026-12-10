@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Commutativity
 
 import TauCeti.NumberTheory.Padics.Matrix
