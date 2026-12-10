@@ -123,7 +123,8 @@ variable (M L N P : Type*)
 
 local notation "C" => A ⊗[k] B
 
-/-- A first-factor generator followed by a second-factor generator. -/
+/-- Balancing `M ⊗[k] B` against `A ⊗[k] P` over `A ⊗[k] B` is
+`k`-linearly equivalent to `M ⊗[k] P`. -/
 def mixedForward : BalancedTensorProduct k C (M ⊗[k] B) (A ⊗[k] P) ≃ₗ[k] M ⊗[k] P :=
   (interchange k A B M B A P).trans (TensorProduct.congr (rid k A M) (lid k B P))
 
@@ -139,7 +140,8 @@ def mixedForward : BalancedTensorProduct k C (M ⊗[k] B) (A ⊗[k] P) ≃ₗ[k]
   apply (mixedForward k A B M P).injective
   simp
 
-/-- A second-factor generator followed by a first-factor generator. -/
+/-- Balancing `A ⊗[k] L` against `N ⊗[k] B` over `A ⊗[k] B` is
+`k`-linearly equivalent to `N ⊗[k] L`. -/
 def mixedReverse : BalancedTensorProduct k C (A ⊗[k] L) (N ⊗[k] B) ≃ₗ[k] N ⊗[k] L :=
   (interchange k A B A L N B).trans (TensorProduct.congr (lid k A N) (rid k B L))
 

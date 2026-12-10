@@ -64,19 +64,19 @@ theorem productRelations_eq_span :
   (rfl)
 
 /-- The pure left relations belong to the combined relation subbimodule. -/
-theorem mem_leftRelations {z} (hz : z ∈ R) :
+theorem left_mem_productRelations {z} (hz : z ∈ R) :
     (D).symm ((z ⊗ₜ[k] (1 : B), 0), (0, 0)) ∈ productRelations R P q := by
   rw [productRelations_eq_span]
   exact Submodule.subset_span ((mem_relationSet_iff R P q).2 (.inl ⟨z, hz, rfl⟩))
 
 /-- The pure right relations belong to the combined relation subbimodule. -/
-theorem mem_rightRelations {z} (hz : z ∈ P) :
+theorem right_mem_productRelations {z} (hz : z ∈ P) :
     (D).symm ((0, 0), (0, (1 : A) ⊗ₜ[k] z)) ∈ productRelations R P q := by
   rw [productRelations_eq_span]
   exact Submodule.subset_span ((mem_relationSet_iff R P q).2 (.inr (.inl ⟨z, hz, rfl⟩)))
 
 /-- Every element of the mixed crossing graph is a product relation. -/
-theorem mem_mixedRelations (x : V ⊗[k] W) :
+theorem mixed_mem_productRelations (x : V ⊗[k] W) :
     (D).symm ((0, -(q • x)), (x, 0)) ∈ productRelations R P q := by
   rw [productRelations_eq_span]
   exact Submodule.subset_span ((mem_relationSet_iff R P q).2 (.inr (.inr ⟨x, rfl⟩)))
@@ -84,7 +84,7 @@ theorem mem_mixedRelations (x : V ⊗[k] W) :
 variable {H : Type*} [Ring H] [Algebra k H]
 
 /-- Descent amounts to the two pure tests and a single ordered mixed crossing. -/
-theorem eval_productRelations_iff (j : (A ⊗[k] B) →ₐ[k] H) (f : G →ₗ[k] H)
+theorem eval₂_productRelations_eq_zero_iff (j : (A ⊗[k] B) →ₐ[k] H) (f : G →ₗ[k] H)
     (hl : ∀ (s : C) (x : G), f (s • x) = j s * f x)
     (hr : ∀ (s : C) (x : G), f (op s • x) = f x * j s) :
     (∀ z ∈ productRelations R P q, eval₂ j f hl hr z = 0) ↔

@@ -58,6 +58,8 @@ over `E` into linear factors.
   characteristic root `λ` of `A`.
 * `Matrix.ncard_setOf_eval_charpoly_eq_zero_le`: a square matrix over an integral domain has at
   most `Fintype.card n` distinct characteristic roots.
+* `Matrix.roots_charpoly_map_eq_aroots`: the roots of the characteristic polynomial of the image
+  of `A` in a domain `K` are the characteristic roots `A.charpoly.aroots K`.
 * `Matrix.nonempty_roots_charpoly` — a square matrix of positive size over an algebraically closed
   field has a characteristic root.
 * `Matrix.charpoly_roots_filter_ne_zero_mul_eq` — the nonzero characteristic roots of rectangular
@@ -100,6 +102,14 @@ public section
 open Polynomial
 
 namespace Matrix
+
+/-- The roots of a product of characteristic polynomials over a domain are the sum of the roots
+of the factors. -/
+theorem roots_prod_charpoly {ι R : Type*} [CommRing R] [IsDomain R] (s : Finset ι)
+    {n : ι → Type*} [∀ i, Fintype (n i)] [∀ i, DecidableEq (n i)]
+    (A : ∀ i, Matrix (n i) (n i) R) :
+    (∏ i ∈ s, (A i).charpoly).roots = ∑ i ∈ s, (A i).charpoly.roots :=
+  roots_prod _ _ (Finset.prod_ne_zero_iff.mpr fun _ _ ↦ (charpoly_monic _).ne_zero)
 
 section RectangularProducts
 
@@ -154,6 +164,13 @@ theorem ncard_setOf_eval_charpoly_eq_zero_le {n R : Type*} [Fintype n] [Decidabl
         simp [mem_rootSet, hne]
     _ ≤ A.charpoly.natDegree := ncard_rootSet_le _ _
     _ = Fintype.card n := A.charpoly_natDegree_eq_dim
+
+/-- The roots in a domain `K` of the characteristic polynomial of the image of `A` in `K` are the
+characteristic roots of `A` in `K`, counted with algebraic multiplicity. -/
+theorem roots_charpoly_map_eq_aroots {n R K : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [CommRing K] [IsDomain K] [Algebra R K] (A : Matrix n n R) :
+    (A.map (algebraMap R K)).charpoly.roots = A.charpoly.aroots K := by
+  rw [charpoly_map, aroots_def]
 
 section Splits
 

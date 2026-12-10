@@ -130,3 +130,52 @@ scoped instance bimoduleComm : SMulCommClass C Cᵐᵒᵖ X where
 end Bimodule
 
 end TauCeti.Algebra.TensorProduct.External
+
+namespace LinearMap
+
+open scoped TauCeti.Algebra.TensorProduct.External
+
+variable {k A B M N H : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
+  [Semiring B] [Algebra k B] [AddCommMonoid M] [Module k M]
+  [AddCommMonoid N] [Module k N] [Semiring H] [Algebra k H]
+
+section Left
+
+variable [Module A M] [Module B N] [IsScalarTower k A M] [IsScalarTower k B N]
+
+/-- To intertwine an external left action with multiplication through an algebra map,
+it suffices to check the formula on elementary tensors in the algebra and the module. -/
+theorem map_external_smul_of_tmul (f : (M ⊗[k] N) →ₗ[k] H) (j : (A ⊗[k] B) →ₐ[k] H)
+    (h : ∀ a b m n, f ((a • m) ⊗ₜ[k] (b • n)) = j (a ⊗ₜ[k] b) * f (m ⊗ₜ[k] n))
+    (c : A ⊗[k] B) (x : M ⊗[k] N) : f (c • x) = j c * f x := by
+  induction c using TensorProduct.inductionOn with
+  | add a b ha hb => simp only [add_smul, map_add, add_mul, ha, hb]
+  | tmul a b =>
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [smul_add, map_add, mul_add, hx, hy]
+    | tmul m n => simpa only [TauCeti.Algebra.TensorProduct.External.tmul_smul] using h a b m n
+
+end Left
+
+section Right
+
+variable [Module Aᵐᵒᵖ M] [Module Bᵐᵒᵖ N] [IsScalarTower k Aᵐᵒᵖ M]
+  [IsScalarTower k Bᵐᵒᵖ N]
+
+/-- To intertwine an external right action with multiplication through an algebra map,
+it suffices to check the formula on elementary tensors in the algebra and the module. -/
+theorem map_external_op_smul_of_tmul (f : (M ⊗[k] N) →ₗ[k] H) (j : (A ⊗[k] B) →ₐ[k] H)
+    (h : ∀ a b m n,
+      f ((op a • m) ⊗ₜ[k] (op b • n)) = f (m ⊗ₜ[k] n) * j (a ⊗ₜ[k] b))
+    (c : A ⊗[k] B) (x : M ⊗[k] N) : f (op c • x) = f x * j c := by
+  induction c using TensorProduct.inductionOn with
+  | add a b ha hb => simp only [op_add, add_smul, map_add, mul_add, ha, hb]
+  | tmul a b =>
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => simp only [smul_add, map_add, add_mul, hx, hy]
+    | tmul m n =>
+      simpa only [TauCeti.Algebra.TensorProduct.External.op_tmul_smul] using h a b m n
+
+end Right
+
+end LinearMap

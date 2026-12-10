@@ -55,7 +55,7 @@ private def productBase : C →ₐ[k] Z :=
     -- The native crossing theorem is stated as an equation on the evaluated inclusions.
     change iR (base P b) * iL (base R a) = iL (base R a) * iR (base P b)
     simpa using BraidedTensorProduct.includeRight_mul_includeLeft_of_mem _ _ (AddChar.natBichar q)
-      (base_mem_length_zero R a) (base_mem_length_zero P b))
+      (base_mem_lengthPiece_zero R a) (base_mem_lengthPiece_zero P b))
 
 private theorem productBase_tmul (a : A) (b : B) :
     productBase R P q (a ⊗ₜ[k] b) = tp (base R a) (base P b) := by simp [productBase]
@@ -80,26 +80,18 @@ private def productGen : G →ₗ[k] Z :=
 open scoped TauCeti.Algebra.TensorProduct.External in
 private theorem linearLeft_smul (c : C) (x : V ⊗[k] B) :
     linearLeft R P q (c • x) = productBase R P q c * linearLeft R P q x := by
-  induction c using TensorProduct.inductionOn with
-  | add a b ha hb => simp only [add_smul, map_add, add_mul, ha, hb]
-  | tmul a b =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [smul_add, map_add, mul_add, hx, hy]
-    | tmul v w =>
-      simp [Algebra.TensorProduct.External.tmul_smul, linearLeft_tmul, productBase_tmul,
-        BraidedTensorProduct.tmul_mul_tmul_of_mem_zero_left _ _ _ _ (base_mem_length_zero P _)]
+  apply (linearLeft R P q).map_external_smul_of_tmul (productBase R P q)
+  intro a b v w
+  simp [linearLeft_tmul, productBase_tmul,
+    BraidedTensorProduct.tmul_mul_tmul_of_mem_zero_left _ _ _ _ (base_mem_lengthPiece_zero P _)]
 
 open scoped TauCeti.Algebra.TensorProduct.External in
 private theorem linearRight_smul (c : C) (x : A ⊗[k] W) :
     linearRight R P q (c • x) = productBase R P q c * linearRight R P q x := by
-  induction c using TensorProduct.inductionOn with
-  | add a b ha hb => simp only [add_smul, map_add, add_mul, ha, hb]
-  | tmul a b =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [smul_add, map_add, mul_add, hx, hy]
-    | tmul v w =>
-      simp [Algebra.TensorProduct.External.tmul_smul, linearRight_tmul, productBase_tmul,
-        BraidedTensorProduct.tmul_mul_tmul_of_mem_zero_left _ _ _ _ (base_mem_length_zero P _)]
+  apply (linearRight R P q).map_external_smul_of_tmul (productBase R P q)
+  intro a b v w
+  simp [linearRight_tmul, productBase_tmul,
+    BraidedTensorProduct.tmul_mul_tmul_of_mem_zero_left _ _ _ _ (base_mem_lengthPiece_zero P _)]
 
 private theorem productGen_smul (c : C) (x : G) :
     productGen R P q (c • x) = productBase R P q c * productGen R P q x := by
@@ -108,28 +100,20 @@ private theorem productGen_smul (c : C) (x : G) :
 open scoped TauCeti.Algebra.TensorProduct.External in
 private theorem linearLeft_op_smul (c : C) (x : V ⊗[k] B) :
     linearLeft R P q (op c • x) = linearLeft R P q x * productBase R P q c := by
-  induction c using TensorProduct.inductionOn with
-  | add a b ha hb => simp only [op_add, add_smul, map_add, mul_add, ha, hb]
-  | tmul a b =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [smul_add, map_add, add_mul, hx, hy]
-    | tmul v w =>
-      simp [Algebra.TensorProduct.External.op_tmul_smul, linearLeft_tmul, productBase_tmul,
-        BraidedTensorProduct.tmul_mul_tmul_of_mem_zero_left _ _ _ _ (base_mem_length_zero P _),
-        MulOpposite.smul_eq_mul_unop]
+  apply (linearLeft R P q).map_external_op_smul_of_tmul (productBase R P q)
+  intro a b v w
+  simp [linearLeft_tmul, productBase_tmul,
+    BraidedTensorProduct.tmul_mul_tmul_of_mem_zero_left _ _ _ _ (base_mem_lengthPiece_zero P _),
+    MulOpposite.smul_eq_mul_unop]
 
 open scoped TauCeti.Algebra.TensorProduct.External in
 private theorem linearRight_op_smul (c : C) (x : A ⊗[k] W) :
     linearRight R P q (op c • x) = linearRight R P q x * productBase R P q c := by
-  induction c using TensorProduct.inductionOn with
-  | add a b ha hb => simp only [op_add, add_smul, map_add, mul_add, ha, hb]
-  | tmul a b =>
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [smul_add, map_add, add_mul, hx, hy]
-    | tmul v w =>
-      simp [Algebra.TensorProduct.External.op_tmul_smul, linearRight_tmul, productBase_tmul,
-        BraidedTensorProduct.tmul_mul_tmul_of_mem_zero_right _ _ _ _ _ (base_mem_length_zero R _),
-        MulOpposite.smul_eq_mul_unop]
+  apply (linearRight R P q).map_external_op_smul_of_tmul (productBase R P q)
+  intro a b v w
+  simp [linearRight_tmul, productBase_tmul,
+    BraidedTensorProduct.tmul_mul_tmul_of_mem_zero_right _ _ _ _ _ (base_mem_lengthPiece_zero R _),
+    MulOpposite.smul_eq_mul_unop]
 
 private theorem productGen_op_smul (c : C) (x : G) :
     productGen R P q (op c • x) = productGen R P q x * productBase R P q c := by
@@ -141,55 +125,30 @@ private theorem productGen_left (v : V) : productGen R P q (l v) = iL (ι R v) :
 private theorem productGen_right (w : W) : productGen R P q (r w) = iR (ι P w) := by
   simp [productGen, rightGenerator_apply, linearRight_tmul]
 
-local notation "ev" => eval₂ (productBase R P q) (productGen R P q)
-  (productGen_smul R P q) (productGen_op_smul R P q)
-
-private theorem eval_left (z : BalancedTensorProduct k A V V) :
-    ev ((D).symm ((z ⊗ₜ[k] (1 : B), 0), (0, 0))) =
-      iL (eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R) z) := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht x y =>
-    rw [← fourBlocks_left_left k A B V W x y, LinearEquiv.symm_apply_apply]
-    rw [eval₂_tmul, eval₂_tmul, productGen_left, productGen_left, map_mul]
-  | ha x y hx hy =>
-    have h := congrArg₂ (· + ·) hx hy
-    simp only [← map_add] at h
-    simpa [TensorProduct.add_tmul] using h
-
-private theorem eval_right (z : BalancedTensorProduct k B W W) :
-    ev ((D).symm ((0, 0), (0, (1 : A) ⊗ₜ[k] z))) =
-      iR (eval₂ (base P) (ι P) (ι_smul P) (ι_op_smul P) z) := by
-  induction z using BalancedTensorProduct.induction_on with
-  | ht x y =>
-    rw [← fourBlocks_right_right k A B V W x y, LinearEquiv.symm_apply_apply]
-    rw [eval₂_tmul, eval₂_tmul, productGen_right, productGen_right, map_mul]
-  | ha x y hx hy =>
-    have h := congrArg₂ (· + ·) hx hy
-    simp only [← map_add] at h
-    simpa [TensorProduct.tmul_add] using h
-
 private def toLengthProduct : RelativeQuadraticAlgebra Q →ₐ[k] Z := by
   apply lift Q (productBase R P q) (productGen R P q) (productGen_smul R P q)
     (productGen_op_smul R P q)
-  apply (eval_productRelations_iff R P q _ _ _ _).2
+  apply (eval₂_productRelations_eq_zero_iff R P q _ _ _ _).2
   refine ⟨?_, ?_, ?_⟩
   · intro z hz
-    rw [eval_left, eval₂_eq_zero_of_hom R _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl) hz,
-      map_zero]
+    rw [eval₂_fourBlocks_symm_left_left (productBase R P q) (productGen R P q)
+      (productGen_smul R P q) (productGen_op_smul R P q) (base R) (ι R) (ι_smul R)
+      (ι_op_smul R) iL (productGen_left R P q), eval₂_base_ι_eq_zero R hz, map_zero]
   · intro z hz
-    rw [eval_right, eval₂_eq_zero_of_hom P _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl) hz,
-      map_zero]
+    rw [eval₂_fourBlocks_symm_right_right (productBase R P q) (productGen R P q)
+      (productGen_smul R P q) (productGen_op_smul R P q) (base P) (ι P) (ι_smul P)
+      (ι_op_smul P) iR (productGen_right R P q), eval₂_base_ι_eq_zero P hz, map_zero]
   · intro z
     induction z using TensorProduct.inductionOn with
     | tmul v w =>
-      rw [← fourBlocks_right_left k A B V W v w, ← fourBlocks_left_right k A B V W v w,
-        LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, eval₂_tmul, eval₂_tmul,
+      rw [fourBlocks_symm_right_left, fourBlocks_symm_left_right, eval₂_tmul, eval₂_tmul,
         productGen_left, productGen_right]
       exact lengthProduct_generator_mul R P q v w
     | add x y hx hy =>
       have h := congrArg₂ (· + ·) hx hy
       simp only [← smul_add, ← map_add] at h
       simpa using h
+
 private theorem to_base (c : C) :
     toLengthProduct R P q (base Q c) = productBase R P q c := by
   unfold toLengthProduct
@@ -213,7 +172,7 @@ private theorem from_to_left (v : V) (b : B) :
   rw [to_gen]
   simp only [productGen, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     generatorEquiv_mk, LinearMap.coprod_apply, map_zero, add_zero, linearLeft_tmul,
-    fromLengthProduct_tmul, includeLeftFactor_gen, includeRightFactor_base, ← ι_op_smul]
+    fromLengthProduct_tmul, includeLeftFactor_ι, includeRightFactor_base, ← ι_op_smul]
   congr 1
   apply (genEquiv).injective
   simp [leftGenerator_apply]
@@ -224,7 +183,7 @@ private theorem from_to_right (a : A) (w : W) :
   rw [to_gen]
   simp only [productGen, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     generatorEquiv_mk, LinearMap.coprod_apply, map_zero, zero_add, linearRight_tmul,
-    fromLengthProduct_tmul, includeLeftFactor_base, includeRightFactor_gen, ← ι_smul]
+    fromLengthProduct_tmul, includeLeftFactor_base, includeRightFactor_ι, ← ι_smul]
   congr 1
   apply (genEquiv).injective
   simp [rightGenerator_apply]
@@ -238,12 +197,12 @@ def presentationEquiv : RelativeQuadraticAlgebra Q ≃ₐ[k] Z := by
       simp [to_base, productBase_tmul]
     · intro v
       simp only [AlgHom.comp_apply, AlgHom.id_apply, BraidedTensorProduct.includeLeft_apply,
-        fromLengthProduct_tmul, map_one, mul_one, includeLeftFactor_gen, to_gen, productGen_left]
+        fromLengthProduct_tmul, map_one, mul_one, includeLeftFactor_ι, to_gen, productGen_left]
     · intro b
       simp [to_base, productBase_tmul]
     · intro w
       simp only [AlgHom.comp_apply, AlgHom.id_apply, BraidedTensorProduct.includeRight_apply,
-        fromLengthProduct_tmul, map_one, one_mul, includeRightFactor_gen, to_gen, productGen_right]
+        fromLengthProduct_tmul, map_one, one_mul, includeRightFactor_ι, to_gen, productGen_right]
   · apply RelativeQuadraticAlgebra.hom_ext Q
     · intro c
       induction c using TensorProduct.inductionOn with

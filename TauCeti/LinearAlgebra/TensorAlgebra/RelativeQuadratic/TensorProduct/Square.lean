@@ -41,7 +41,9 @@ local notation "Y" => A ⊗[k] W
 local notation "VX" => BalancedTensorProduct k A V V
 local notation "WY" => BalancedTensorProduct k B W W
 
-/-- The balanced square of the combined generating bimodule over the tensor of the bases. -/
+/-- The `k`-linear equivalence splitting the balanced square of the combined generator bimodule
+into the pure left, forward mixed, reverse mixed, and pure right blocks,
+in the order `((LL, LR), (RL, RR))`. -/
 def fourBlocks : BalancedTensorProduct k C G G ≃ₗ[k]
     ((VX ⊗[k] B) × (V ⊗[k] W)) × ((V ⊗[k] W) × (A ⊗[k] WY)) :=
   (BalancedTensorProduct.congr (generatorEquiv k A B V W) (generatorEquiv k A B V W)

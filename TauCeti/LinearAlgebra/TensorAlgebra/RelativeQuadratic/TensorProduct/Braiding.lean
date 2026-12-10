@@ -51,7 +51,7 @@ theorem lengthProduct_generator_mul (v : V) (w : W) :
     inclR (ι P w) * inclL (ι R v) = q • (inclL (ι R v) * inclR (ι P w)) := by
   simpa only [AddChar.natBichar_apply, Nat.mul_one, pow_one] using
     BraidedTensorProduct.includeRight_mul_includeLeft_of_mem (lengthPiece R) (lengthPiece P)
-      (AddChar.natBichar q) (generator_mem_length_one R v) (generator_mem_length_one P w)
+      (AddChar.natBichar q) (ι_mem_lengthPiece_one R v) (ι_mem_lengthPiece_one P w)
 
 private def ordinaryLengthProductEquivAux (χ : AddChar ℕ (AddChar ℕ k)) (hχ : χ = 1) :
     {e : BraidedTensorProduct k (lengthPiece R) (lengthPiece P) χ ≃ₐ[k] (A ⊗[k] B) //
@@ -100,7 +100,7 @@ private theorem cross_right {i : ℕ} (a : C)
 
 /-- The four crossings of bases and generators imply the crossing formula for all
 homogeneous elements. -/
-theorem commute_of_generator_crossings
+theorem crossing_of_mem_lengthPiece
     (hbb : ∀ s t, g (base P t) * f (base R s) = f (base R s) * g (base P t))
     (hbg : ∀ s w, g (ι P w) * f (base R s) = f (base R s) * g (ι P w))
     (hgb : ∀ v t, g (base P t) * f (ι R v) = f (ι R v) * g (base P t))
@@ -131,7 +131,7 @@ def lengthProductLift : lengthProduct R P q →ₐ[k] C :=
   BraidedTensorProduct.lift (lengthPiece R) (lengthPiece P) (AddChar.natBichar q) f g
     fun _ _ _ hx _ hy ↦ by
       rw [AddChar.natBichar_apply]
-      exact commute_of_generator_crossings R P q f g hbb hbg hgb hgg hx hy
+      exact crossing_of_mem_lengthPiece R P q f g hbb hbg hgb hgg hx hy
 
 /-- The lift sends a pure tensor to the ordered product of its factor images. -/
 @[simp]

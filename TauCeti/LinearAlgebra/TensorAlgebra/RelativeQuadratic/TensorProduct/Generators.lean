@@ -152,8 +152,76 @@ local notation "r" => rightGenerator k A B V W
   simpa [rightGenerator_apply] using
     fourBlocks_tmul k A B V W 0 0 w w' 1 1 0 0
 
-variable {k A B V W} [SMulCommClass A Aᵐᵒᵖ V] [SMulCommClass B Bᵐᵒᵖ W]
-variable (R : Relations k A V) (P : Relations k B W) (q : k)
+/-- The inverse pure left block is the ordered word of two left generators. -/
+@[simp] theorem fourBlocks_symm_left_left (v v' : V) :
+    (D).symm ((tmul k A v v' ⊗ₜ[k] (1 : B), 0), (0, 0)) = tmul k C (l v) (l v') :=
+  (D).symm_apply_eq.mpr (fourBlocks_left_left k A B V W v v').symm
+
+/-- The inverse forward mixed block is the left-then-right generator word. -/
+@[simp] theorem fourBlocks_symm_left_right (v : V) (w : W) :
+    (D).symm ((0, v ⊗ₜ[k] w), (0, 0)) = tmul k C (l v) (r w) :=
+  (D).symm_apply_eq.mpr (fourBlocks_left_right k A B V W v w).symm
+
+/-- The inverse reverse mixed block is the right-then-left generator word. -/
+@[simp] theorem fourBlocks_symm_right_left (v : V) (w : W) :
+    (D).symm ((0, 0), (v ⊗ₜ[k] w, 0)) = tmul k C (r w) (l v) :=
+  (D).symm_apply_eq.mpr (fourBlocks_right_left k A B V W v w).symm
+
+/-- The inverse pure right block is the ordered word of two right generators. -/
+@[simp] theorem fourBlocks_symm_right_right (w w' : W) :
+    (D).symm ((0, 0), (0, (1 : A) ⊗ₜ[k] tmul k B w w')) = tmul k C (r w) (r w') :=
+  (D).symm_apply_eq.mpr (fourBlocks_right_right k A B V W w w').symm
+
+variable {k A B V W}
+
+section Evaluation
+
+variable {H H' : Type*} [Ring H] [Algebra k H] [Ring H'] [Algebra k H']
+
+/-- Evaluation on the pure left block is the algebra-map image of the left evaluation
+when the maps agree on left generators. -/
+theorem eval₂_fourBlocks_symm_left_left
+    (j : C →ₐ[k] H) (f : GeneratorModule k A B V W →ₗ[k] H)
+    (hl : ∀ (s : C) x, f (s • x) = j s * f x)
+    (hr : ∀ (s : C) x, f (op s • x) = f x * j s)
+    (j' : A →ₐ[k] H') (f' : V →ₗ[k] H')
+    (hl' : ∀ (s : A) x, f' (s • x) = j' s * f' x)
+    (hr' : ∀ (s : A) x, f' (op s • x) = f' x * j' s)
+    (g : H' →ₐ[k] H) (hf : ∀ v, f (l v) = g (f' v))
+    (z : BalancedTensorProduct k A V V) :
+    eval₂ j f hl hr ((D).symm ((z ⊗ₜ[k] (1 : B), 0), (0, 0))) =
+      g (eval₂ j' f' hl' hr' z) := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht x y => simp only [fourBlocks_symm_left_left, eval₂_tmul, hf, map_mul]
+  | ha x y hx hy =>
+    have h := congrArg₂ (· + ·) hx hy
+    simp only [← map_add] at h
+    simpa [TensorProduct.add_tmul] using h
+
+/-- Evaluation on the pure right block is the algebra-map image of the right evaluation
+when the maps agree on right generators. -/
+theorem eval₂_fourBlocks_symm_right_right
+    (j : C →ₐ[k] H) (f : GeneratorModule k A B V W →ₗ[k] H)
+    (hl : ∀ (s : C) x, f (s • x) = j s * f x)
+    (hr : ∀ (s : C) x, f (op s • x) = f x * j s)
+    (j' : B →ₐ[k] H') (f' : W →ₗ[k] H')
+    (hl' : ∀ (s : B) x, f' (s • x) = j' s * f' x)
+    (hr' : ∀ (s : B) x, f' (op s • x) = f' x * j' s)
+    (g : H' →ₐ[k] H) (hf : ∀ w, f (r w) = g (f' w))
+    (z : BalancedTensorProduct k B W W) :
+    eval₂ j f hl hr ((D).symm ((0, 0), (0, (1 : A) ⊗ₜ[k] z))) =
+      g (eval₂ j' f' hl' hr' z) := by
+  induction z using BalancedTensorProduct.induction_on with
+  | ht x y => simp only [fourBlocks_symm_right_right, eval₂_tmul, hf, map_mul]
+  | ha x y hx hy =>
+    have h := congrArg₂ (· + ·) hx hy
+    simp only [← map_add] at h
+    simpa [TensorProduct.tmul_add] using h
+
+end Evaluation
+
+variable [SMulCommClass A Aᵐᵒᵖ V] [SMulCommClass B Bᵐᵒᵖ W]
+  (R : Relations k A V) (P : Relations k B W) (q : k)
 
 local notation "Q" => productRelations R P q
 
@@ -163,11 +231,10 @@ theorem generator_crossing (v : V) (w : W) :
   let j := base Q
   let f := ι Q
   have h : ∀ z ∈ Q, eval₂ j f (ι_smul Q) (ι_op_smul Q) z = 0 :=
-    fun _ hz ↦ eval₂_eq_zero_of_hom Q _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl) hz
-  have hcross := ((eval_productRelations_iff R P q j f (ι_smul Q) (ι_op_smul Q)).1 h).2.2
+    fun _ hz ↦ eval₂_base_ι_eq_zero Q hz
+  have hcross := ((eval₂_productRelations_eq_zero_iff R P q j f (ι_smul Q) (ι_op_smul Q)).1 h).2.2
     (v ⊗ₜ[k] w)
-  rw [← fourBlocks_right_left k A B V W v w, ← fourBlocks_left_right k A B V W v w,
-    LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply] at hcross
+  simp only [fourBlocks_symm_right_left, fourBlocks_symm_left_right] at hcross
   simpa only [eval₂_tmul, f] using hcross
 
 end TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation

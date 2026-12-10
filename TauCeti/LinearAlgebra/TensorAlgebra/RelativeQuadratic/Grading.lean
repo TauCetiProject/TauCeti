@@ -54,47 +54,39 @@ theorem mem_lengthPiece (n : ℕ) (x : Q) : x ∈ lengthPiece R n ↔ HasLength 
   Iff.rfl
 
 /-- The image of the base lies in length zero. -/
-theorem base_mem_length_zero (s : S) : base R s ∈ lengthPiece R 0 :=
+theorem base_mem_lengthPiece_zero (s : S) : base R s ∈ lengthPiece R 0 :=
   (mem_lengthPiece R 0 _).2 (.base s)
 
 /-- The image of a generator lies in length one. -/
-theorem generator_mem_length_one (v : V) : ι R v ∈ lengthPiece R 1 :=
+theorem ι_mem_lengthPiece_one (v : V) : ι R v ∈ lengthPiece R 1 :=
   (mem_lengthPiece R 1 _).2 (.gen v)
 
 /-- Multiplication adds the tensor lengths of homogeneous elements. -/
 instance : SetLike.GradedMonoid (lengthPiece R) where
   one_mem := by
-    simpa only [map_one] using base_mem_length_zero R (1 : S)
+    simpa only [map_one] using base_mem_lengthPiece_zero R (1 : S)
   mul_mem _ _ _ _ hx hy := HasLength.mul hx hy
 
 local notation "L" => fun n ↦ Subtype (fun x ↦ x ∈ lengthPiece R n)
 local notation "G" => ⨁ n, lengthPiece R n
 
-private def baseTag : S →ₐ[k] G where
-  toFun s := DirectSum.of L 0 ⟨base R s, base_mem_length_zero R s⟩
-  map_one' := by
-    rw [DirectSum.one_def]
-    exact congrArg (DirectSum.of L 0) (Subtype.ext (map_one _))
-  map_mul' s t := by
-    rw [DirectSum.of_mul_of]
-    exact congrArg (DirectSum.of L 0) (Subtype.ext (map_mul _ _ _))
-  map_zero' := (congrArg (DirectSum.of L 0) (Subtype.ext (map_zero _))).trans (map_zero _)
-  map_add' s t := by
-    rw [← map_add]
-    exact congrArg (DirectSum.of L 0) (Subtype.ext (map_add _ _ _))
-  commutes' c := by
-    rw [DirectSum.algebraMap_apply]
-    exact congrArg (DirectSum.of L 0) (Subtype.ext ((base R).commutes c))
+private def baseTag : S →ₐ[k] G :=
+  { (DirectSum.ofZeroRingHom L).comp
+      ((base R).toRingHom.codRestrict (SetLike.GradeZero.subsemiring (lengthPiece R))
+        (base_mem_lengthPiece_zero R)) with
+    commutes' c := by
+      rw [DirectSum.algebraMap_apply]
+      exact congrArg (DirectSum.of L 0) (Subtype.ext ((base R).commutes c)) }
 
 private theorem baseTag_apply (s : S) :
-    baseTag R s = DirectSum.of L 0 ⟨base R s, base_mem_length_zero R s⟩ := by
+    baseTag R s = DirectSum.of L 0 ⟨base R s, base_mem_lengthPiece_zero R s⟩ := by
   rfl
 
 private def genTag : V →ₗ[k] G :=
-  (DirectSum.lof k ℕ L 1).comp ((ι R).codRestrict (lengthPiece R 1) (generator_mem_length_one R))
+  (DirectSum.lof k ℕ L 1).comp ((ι R).codRestrict (lengthPiece R 1) (ι_mem_lengthPiece_one R))
 
 private theorem genTag_apply (v : V) :
-    genTag R v = DirectSum.of L 1 ⟨ι R v, generator_mem_length_one R v⟩ := by
+    genTag R v = DirectSum.of L 1 ⟨ι R v, ι_mem_lengthPiece_one R v⟩ := by
   rw [genTag, LinearMap.comp_apply, DirectSum.lof_eq_of]
   exact congrArg (DirectSum.of L 1) (Subtype.ext (LinearMap.codRestrict_apply _ _ _))
 
@@ -124,28 +116,27 @@ private theorem eval₂_tag (z : BalancedTensorProduct k S V V) :
     exact congrArg (DirectSum.of L 2) (Subtype.ext (map_add _ _ _).symm)
 
 /-- Decompose an element of the relative quadratic quotient into its tensor-length components. -/
-def decomposeLength : Q →ₐ[k] G := by
+private def decomposeLength : Q →ₐ[k] G := by
   refine lift (A := G) R (baseTag R) (genTag R) (tagLeft R) (tagRight R) fun z hz ↦ ?_
   obtain ⟨_, htag⟩ := eval₂_tag R z
-  have hzero : eval₂ (base R) (ι R) (ι_smul R) (ι_op_smul R) z = 0 :=
-    eval₂_eq_zero_of_hom R _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl) hz
+  have hzero := eval₂_base_ι_eq_zero R hz
   rw [htag]
   exact (congrArg (DirectSum.of L 2) (Subtype.ext hzero : _ = (0 : L 2))).trans (map_zero _)
 
 /-- The decomposition places a base element entirely in the length-zero summand. -/
 @[simp]
-theorem decomposeLength_base (s : S) :
-    decomposeLength R (base R s) = DirectSum.of L 0 ⟨base R s, base_mem_length_zero R s⟩ := by
+private theorem decomposeLength_base (s : S) :
+    decomposeLength R (base R s) = DirectSum.of L 0 ⟨base R s, base_mem_lengthPiece_zero R s⟩ := by
   rw [decomposeLength, lift_base, baseTag_apply]
 
 /-- The decomposition places a generator entirely in the length-one summand. -/
 @[simp]
-theorem decomposeLength_ι (v : V) :
-    decomposeLength R (ι R v) = DirectSum.of L 1 ⟨ι R v, generator_mem_length_one R v⟩ := by
+private theorem decomposeLength_ι (v : V) :
+    decomposeLength R (ι R v) = DirectSum.of L 1 ⟨ι R v, ι_mem_lengthPiece_one R v⟩ := by
   rw [decomposeLength, lift_ι, genTag_apply]
 
 /-- The decomposition puts a homogeneous element in its own length summand. -/
-theorem decomposeLength_of_mem {n : ℕ} {x : Q} (hx : x ∈ lengthPiece R n) :
+private theorem decomposeLength_of_mem {n : ℕ} {x : Q} (hx : x ∈ lengthPiece R n) :
     decomposeLength R x = DirectSum.of L n ⟨x, hx⟩ := by
   have h := (mem_lengthPiece R n x).1 hx
   -- The subtype is independent of the proof of component membership.
@@ -166,11 +157,10 @@ theorem decomposeLength_of_mem {n : ℕ} {x : Q} (hx : x ∈ lengthPiece R n) :
     exact congrArg (DirectSum.of L _) (Subtype.ext (Submodule.coe_smul ..))
   | mul _ _ ihx ihy =>
     rw [map_mul, ihx, ihy, DirectSum.of_mul_of]
-    -- The graded multiplication on the subtype multiplies the ambient representatives.
-    rfl
+    exact congrArg (DirectSum.of L _) (Subtype.ext (SetLike.coe_gMul ..))
 
 /-- The natural-number grading on a relative quadratic quotient by tensor length. -/
-instance lengthGrading : GradedAlgebra (lengthPiece R) :=
+@[no_expose] instance lengthGrading : GradedAlgebra (lengthPiece R) :=
   GradedAlgebra.ofAlgHom _ (decomposeLength R)
     (hom_ext R (fun s ↦ by simp) (fun v ↦ by simp))
     (fun _ x ↦ decomposeLength_of_mem R x.property)

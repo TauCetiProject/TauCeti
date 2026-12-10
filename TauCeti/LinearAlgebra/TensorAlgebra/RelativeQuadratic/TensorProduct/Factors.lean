@@ -56,21 +56,10 @@ def includeLeftFactor : RelativeQuadraticAlgebra R →ₐ[k] RelativeQuadraticAl
       ι_op_smul]
   apply lift R baseMap genMap leftAction rightAction
   intro z hz
-  have evalPure (t : BalancedTensorProduct k A V V) :
-      eval₂ baseMap genMap leftAction rightAction t =
-        eval₂ (base Q) (ι Q) (ι_smul Q) (ι_op_smul Q)
-          ((D).symm ((t ⊗ₜ[k] (1 : B), 0), (0, 0))) := by
-    induction t using BalancedTensorProduct.induction_on with
-    | ht x y =>
-      rw [← fourBlocks_left_left k A B V W x y, LinearEquiv.symm_apply_apply]
-      simp only [eval₂_tmul, genMap, LinearMap.comp_apply]
-    | ha x y hx hy =>
-      rw [map_add, hx, hy, ← map_add, ← map_add]
-      congr 1
-      simp [TensorProduct.add_tmul]
-  rw [evalPure z]
-  exact eval₂_eq_zero_of_hom Q _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl)
-    (mem_leftRelations R P q hz)
+  simpa only [AlgHom.id_apply] using
+    (eval₂_fourBlocks_symm_left_left (base Q) (ι Q) (ι_smul Q) (ι_op_smul Q)
+      baseMap genMap leftAction rightAction (AlgHom.id k _) (fun _ ↦ rfl) z).symm.trans
+      (eval₂_base_ι_eq_zero Q (left_mem_productRelations R P q hz))
 
 /-- The left factor sends each base element to its image in the product base. -/
 @[simp] theorem includeLeftFactor_base (s : A) :
@@ -79,7 +68,7 @@ def includeLeftFactor : RelativeQuadraticAlgebra R →ₐ[k] RelativeQuadraticAl
   apply lift_base
 
 /-- The left factor sends each generator to the left summand of the product generators. -/
-@[simp] theorem includeLeftFactor_gen (v : V) :
+@[simp] theorem includeLeftFactor_ι (v : V) :
     includeLeftFactor R P q (ι R v) = ι Q (l v) := by
   unfold includeLeftFactor
   apply lift_ι
@@ -96,21 +85,10 @@ def includeRightFactor : RelativeQuadraticAlgebra P →ₐ[k] RelativeQuadraticA
       ι_op_smul]
   apply lift P baseMap genMap leftAction rightAction
   intro z hz
-  have evalPure (t : BalancedTensorProduct k B W W) :
-      eval₂ baseMap genMap leftAction rightAction t =
-        eval₂ (base Q) (ι Q) (ι_smul Q) (ι_op_smul Q)
-          ((D).symm ((0, 0), (0, (1 : A) ⊗ₜ[k] t))) := by
-    induction t using BalancedTensorProduct.induction_on with
-    | ht x y =>
-      rw [← fourBlocks_right_right k A B V W x y, LinearEquiv.symm_apply_apply]
-      simp only [eval₂_tmul, genMap, LinearMap.comp_apply]
-    | ha x y hx hy =>
-      rw [map_add, hx, hy, ← map_add, ← map_add]
-      congr 1
-      simp [TensorProduct.tmul_add]
-  rw [evalPure z]
-  exact eval₂_eq_zero_of_hom Q _ _ _ _ (AlgHom.id k _) (fun _ ↦ rfl) (fun _ ↦ rfl)
-    (mem_rightRelations R P q hz)
+  simpa only [AlgHom.id_apply] using
+    (eval₂_fourBlocks_symm_right_right (base Q) (ι Q) (ι_smul Q) (ι_op_smul Q)
+      baseMap genMap leftAction rightAction (AlgHom.id k _) (fun _ ↦ rfl) z).symm.trans
+      (eval₂_base_ι_eq_zero Q (right_mem_productRelations R P q hz))
 
 /-- The right factor sends each base element to its image in the product base. -/
 @[simp] theorem includeRightFactor_base (s : B) :
@@ -119,7 +97,7 @@ def includeRightFactor : RelativeQuadraticAlgebra P →ₐ[k] RelativeQuadraticA
   apply lift_base
 
 /-- The right factor sends each generator to the right summand of the product generators. -/
-@[simp] theorem includeRightFactor_gen (w : W) :
+@[simp] theorem includeRightFactor_ι (w : W) :
     includeRightFactor R P q (ι P w) = ι Q (r w) := by
   unfold includeRightFactor
   apply lift_ι
@@ -132,17 +110,17 @@ def fromLengthProduct : lengthProduct R P q →ₐ[k] RelativeQuadraticAlgebra Q
     congr 1
     simp [_root_.Algebra.TensorProduct.tmul_mul_tmul]
   · intro a w
-    simp only [includeLeftFactor_base, includeRightFactor_gen, ← ι_smul, ← ι_op_smul]
+    simp only [includeLeftFactor_base, includeRightFactor_ι, ← ι_smul, ← ι_op_smul]
     congr 1
     apply (generatorEquiv k A B V W).injective
     simp [rightGenerator_apply, _root_.Algebra.TensorProduct.includeLeft_apply]
   · intro v b
-    simp only [includeRightFactor_base, includeLeftFactor_gen, ← ι_smul, ← ι_op_smul]
+    simp only [includeRightFactor_base, includeLeftFactor_ι, ← ι_smul, ← ι_op_smul]
     congr 1
     apply (generatorEquiv k A B V W).injective
     simp [leftGenerator_apply, _root_.Algebra.TensorProduct.includeRight_apply]
   · intro v w
-    simpa only [includeLeftFactor_gen, includeRightFactor_gen] using generator_crossing R P q v w
+    simpa only [includeLeftFactor_ι, includeRightFactor_ι] using generator_crossing R P q v w
 
 /-- An elementary tensor maps to the ordered product of the factor images. -/
 @[simp] theorem fromLengthProduct_tmul (x : RelativeQuadraticAlgebra R)
