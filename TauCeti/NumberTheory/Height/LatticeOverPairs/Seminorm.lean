@@ -21,6 +21,7 @@ that the field automorphism commutes with complex conjugation or is an isometry.
 The squared norm is the one used for rational normalization in
 `New.Data.span_short_integralRamified_eq_top` in `New/Reduction/ShortAndEnough.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`.
+The scaling law `seminormAt_smul` is adapted from TauCetiProject/TauCeti#49823 by sqrt-of-2.
 -/
 
 public noncomputable section
