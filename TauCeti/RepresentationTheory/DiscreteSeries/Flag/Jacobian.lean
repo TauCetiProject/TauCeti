@@ -42,9 +42,10 @@ matrix of the map is triangular.
 * `TauCeti.DiscreteSeries.flagTangentMap ε ε' o b`: the map `X ↦ J * L (b * (J' * X) * b⁻¹)`.
 * `TauCeti.DiscreteSeries.abs_det_flagTangentMap`: its determinant has absolute value
   `|∏ i, b i i ^ (2ρ) i| ^ 2`.
-* `TauCeti.DiscreteSeries.coe_flagTangentMap_logDeriv_unitaryFactor_comp`: at `B p`, with
-  `p = x c y`, it carries the logarithmic derivative `(c y)ᴴ J' dc v` of a map `c` into `U(J')` to
-  the logarithmic derivative `(Φ p)ᴴ J d(z ↦ Φ (x c z))_y v` of the unitary factor.
+* `TauCeti.DiscreteSeries.coe_flagTangentMap_eq_star_mul_mul_fderiv_unitaryFactor_comp`: at
+  `B p`, with `p = x c y`, it carries the logarithmic derivative `(c y)ᴴ J' dc v` of a map `c`
+  into `U(J')` to the logarithmic derivative `(Φ p)ᴴ J d(z ↦ Φ (x c z))_y v` of the unitary
+  factor.
 * `TauCeti.DiscreteSeries.abs_det_comp_flagTangentMap_comp`: read through any linear coordinates,
   the absolute determinant of a linear map into the skew-Hermitian matrices is multiplied by
   `|∏ i, b i i ^ (2ρ) i| ^ 2` after composing with `flagTangentMap ε ε' o b`. With the previous
@@ -235,7 +236,7 @@ open scoped Matrix.Norms.L2Operator in
 `star_mul_mul_fderiv_unitaryFactor_comp`, if the logarithmic derivative `(c y)ᴴ J' dc v` of `c`
 is skew-Hermitian, then `flagTangentMap ε ε' o (B p)`, with `p = x c y`, carries it to the
 logarithmic derivative `(Φ p)ᴴ J d(z ↦ Φ (x c z))_y v` of the unitary factor. -/
-theorem coe_flagTangentMap_logDeriv_unitaryFactor_comp {ε' : n → ℤˣ} {V : Type*}
+theorem coe_flagTangentMap_eq_star_mul_mul_fderiv_unitaryFactor_comp {ε' : n → ℤˣ} {V : Type*}
     [NormedAddCommGroup V] [NormedSpace ℝ V] {Φ B : Matrix n n ℂ → GL n ℂ} (ho : o.Injective)
     (hΦ : ∀ y ∈ openFlagOrbit ε o, Φ y ∈ Fock.unitaryGroup ε)
     (hB : ∀ y ∈ openFlagOrbit ε o, B y ∈ blockTriangularGroup ℂ o)
@@ -255,8 +256,8 @@ theorem coe_flagTangentMap_logDeriv_unitaryFactor_comp {ε' : n → ℤˣ} {V : 
 with positive diagonal, a real linear map `ℓ` into the skew-Hermitian matrices and linear
 coordinates `S`, composing with `flagTangentMap ε ε' o b` multiplies the absolute determinant of
 `ℓ` read through `S` by `|∏ i, b i i ^ (2ρ) i| ^ 2`, where `2ρ = twoRhoOn o ⊤`. For `ℓ` the
-logarithmic derivative of `c`, by `coe_flagTangentMap_logDeriv_unitaryFactor_comp` the composite
-is that of the unitary factor `z ↦ Φ (x c z)`. -/
+logarithmic derivative of `c`, by `coe_flagTangentMap_eq_star_mul_mul_fderiv_unitaryFactor_comp`
+the composite is that of the unitary factor `z ↦ Φ (x c z)`. -/
 theorem abs_det_comp_flagTangentMap_comp {V : Type*} [AddCommGroup V] [Module ℝ V]
     (ho : o.Injective) (ε ε' : n → ℤˣ) {b : GL n ℂ} (hb : b ∈ blockTriangularGroup ℂ o)
     (h_pos : ∀ i, 0 < (b : Matrix n n ℂ) i i)
