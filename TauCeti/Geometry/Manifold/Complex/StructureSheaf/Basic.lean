@@ -629,15 +629,21 @@ theorem extend_apply_of_notMem {E : Type*} [NormedAddCommGroup E] [NormedSpace �
     extend s x = 0 :=
   Function.extend_apply' s (0 : X → ℂ) x fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
 
+/-- Extension by zero is holomorphic at each point of the section's open domain. -/
+theorem contMDiffAt_extend {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
+    {X : Type} [TopologicalSpace X] [ChartedSpace H X] {U : Opens X}
+    (s : (holomorphicStructureSheaf I X).obj.obj (op U)) (x : U) :
+    ContMDiffAt I 𝓘(ℂ) ω (extend s) x.val :=
+  (contMDiff s x).extend_subtypeVal 0
+
 /-- Extension by zero of a holomorphic section on an open subset of a normed space is analytic
 on that open set. -/
 theorem analyticOnNhd_extend {E : Type} [NormedAddCommGroup E] [NormedSpace ℂ E]
     {U : Opens E} (s : (holomorphicStructureSheaf 𝓘(ℂ, E) E).obj.obj (op U)) :
-    AnalyticOnNhd ℂ (extend s) U := by
-  intro x hx
-  have hsub : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ) ω (fun z : U ↦ extend s z.val) ⟨x, hx⟩ :=
-    (contMDiff s).contMDiffAt.congr_of_eventuallyEq (.of_forall (extend_apply s))
-  exact TauCeti.contMDiffAt_modelSpace_omega_iff_analyticAt.1 (contMDiffAt_subtype_iff.mp hsub)
+    AnalyticOnNhd ℂ (extend s) U := fun x hx ↦
+  TauCeti.contMDiffAt_modelSpace_omega_iff_analyticAt.1
+    (contMDiffAt_extend s ⟨x, hx⟩)
 
 end holomorphicStructureSheaf
 
