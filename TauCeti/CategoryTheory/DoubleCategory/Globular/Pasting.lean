@@ -120,16 +120,6 @@ theorem hCompIso_refl_right (ep : D.HorizontalIso p p') (q : Edge H b c) :
   rw [hCompIso_def]
   rfl
 
-/-- Pasting two identity globular isomorphisms gives the identity isomorphism on the
-composite edge. -/
--- Not `@[simp]`: `simp` proves this from `hCompIso_refl_right` and `Functor.mapIso_refl`.
-theorem hCompIso_refl (p : Edge H a b) (q : Edge H b c) :
-    D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b))
-        (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) =
-      Iso.refl (⟨edgeComp H p q⟩ : D.HorizontalGlobular a c) := by
-  apply Iso.ext
-  exact D.id_hCompHom_id p q
-
 /-- Inverting a horizontal pasting of globular isomorphisms pastes the inverses. -/
 @[simp]
 theorem hCompIso_symm (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
@@ -154,6 +144,70 @@ theorem hCompIso_trans {p'' : Edge H a b} {q'' : Edge H b c}
     D.hCompIso (ep ≪≫ ep') (eq ≪≫ eq') = D.hCompIso ep eq ≪≫ D.hCompIso ep' eq' := by
   simp only [hCompIso_def]
   exact D.hCompFunctor.mapIso_trans (ep.prod eq) (ep'.prod eq')
+
+/-- Pasting respects composition of globular isomorphisms in both arguments,
+reassociated with a trailing isomorphism. -/
+theorem hCompIso_trans_assoc {p'' : Edge H a b} {q'' : Edge H b c} {s : Edge H a c}
+    (ep : D.HorizontalIso p p') (ep' : D.HorizontalIso p' p'')
+    (eq : D.HorizontalIso q q') (eq' : D.HorizontalIso q' q'')
+    (es : D.HorizontalIso (edgeComp H p'' q'') s) :
+    D.hCompIso (ep ≪≫ ep') (eq ≪≫ eq') ≪≫ es =
+      D.hCompIso ep eq ≪≫ D.hCompIso ep' eq' ≪≫ es := by
+  rw [D.hCompIso_trans, Iso.trans_assoc]
+
+/-- Pasting a composite isomorphism on the left splits into pasting with the first factor
+followed by pasting the second factor with an identity. -/
+theorem hCompIso_trans_left {p'' : Edge H a b}
+    (ep : D.HorizontalIso p p') (ep' : D.HorizontalIso p' p'')
+    (eq : D.HorizontalIso q q') :
+    D.hCompIso (ep ≪≫ ep') eq =
+      D.hCompIso ep eq ≪≫ D.hCompIso ep' (Iso.refl _) := by
+  rw [← D.hCompIso_trans, Iso.trans_refl]
+
+/-- Pasting a composite isomorphism on the right splits into pasting with the first factor
+followed by pasting an identity with the second factor. -/
+theorem hCompIso_trans_right {q'' : Edge H b c}
+    (ep : D.HorizontalIso p p')
+    (eq : D.HorizontalIso q q') (eq' : D.HorizontalIso q' q'') :
+    D.hCompIso ep (eq ≪≫ eq') =
+      D.hCompIso ep eq ≪≫ D.hCompIso (Iso.refl _) eq' := by
+  rw [← D.hCompIso_trans, Iso.trans_refl]
+
+/-- Pasting an isomorphism on the left with an identity cancels its inverse pasted on the left
+with the same identity. -/
+theorem hCompIso_self_symm_left (ep : D.HorizontalIso p p') (q : Edge H b c) :
+    D.hCompIso ep (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) ≪≫
+      D.hCompIso ep.symm (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) =
+        Iso.refl _ := by
+  rw [← D.hCompIso_trans, Iso.self_symm_id, Iso.refl_trans, D.hCompIso_refl_right,
+    Functor.mapIso_refl]
+  rfl
+
+/-- Reassociated form of `hCompIso_self_symm_left`. -/
+theorem hCompIso_self_symm_left_assoc {s : Edge H a c}
+    (ep : D.HorizontalIso p p') (q : Edge H b c)
+    (es : D.HorizontalIso (edgeComp H p q) s) :
+    D.hCompIso ep (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) ≪≫
+      D.hCompIso ep.symm (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) ≪≫ es = es := by
+  rw [← Iso.trans_assoc, D.hCompIso_self_symm_left, Iso.refl_trans]
+
+/-- Pasting an isomorphism on the right with an identity cancels its inverse pasted on the
+right with the same identity. -/
+theorem hCompIso_self_symm_right (p : Edge H a b) (eq : D.HorizontalIso q q') :
+    D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq ≪≫
+      D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq.symm =
+        Iso.refl _ := by
+  rw [← D.hCompIso_trans, Iso.refl_trans, Iso.self_symm_id, D.hCompIso_refl_right,
+    Functor.mapIso_refl]
+  rfl
+
+/-- Reassociated form of `hCompIso_self_symm_right`. -/
+theorem hCompIso_self_symm_right_assoc {s : Edge H a c}
+    (p : Edge H a b) (eq : D.HorizontalIso q q')
+    (es : D.HorizontalIso (edgeComp H p q) s) :
+    D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq ≪≫
+      D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq.symm ≪≫ es = es := by
+  rw [← Iso.trans_assoc, D.hCompIso_self_symm_right, Iso.refl_trans]
 
 /-- Pasting with an identity edge on the left contributes only the left-unit boundary
 transports. -/
