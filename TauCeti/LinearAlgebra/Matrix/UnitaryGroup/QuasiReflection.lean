@@ -7,26 +7,20 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnitaryTransvection
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
-import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
-import TauCeti.Algebra.Star.Pi
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 
 /-!
 # Quasi-reflections generate the unitary group of an invertible hermitian matrix
 
 Let `K` be a field with an involution `star` that is not the identity and `A` an invertible
 hermitian matrix over `K`, with form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. For a vector `v` and a unit `s`
-with `s + star s = ⟨v, v⟩`, the **quasi-reflection** `x ↦ x - s⁻¹ ⟨v, x⟩ v` is the admissible
-transvection `Matrix.unitaryGroupOf.unitaryTransvection` along `v` with parameter `-s⁻¹`.
+with `s + star s = ⟨v, v⟩`, the quasi-reflection `x ↦ x - s⁻¹ ⟨v, x⟩ v` is
+`Matrix.unitaryGroupOf.quasiReflection`.
 
 Witt's theorem by quasi-reflections, proved for signed hermitian spaces in
-`TauCeti.SignedHermitianSpace.exists_mem_quasiReflectionSubgroup_apply_eq`, says that these
-elements generate `U(A)`: a subgroup of `U(A)` containing every quasi-reflection is all of `U(A)`.
-
-## Main definitions
-
-* `TauCeti.SignedHermitianSpace.ofMatrix`: the hermitian space `(K^n, ⟨ , ⟩)` of an invertible
-  hermitian matrix.
-* `Matrix.unitaryGroupOf.quasiReflection`: the quasi-reflection along `v` with parameter `s`.
+`TauCeti.SignedHermitianSpace.exists_mem_quasiReflectionSubgroup_apply_eq` and applied here to the
+hermitian space `TauCeti.SignedHermitianSpace.ofMatrix A`, says that these elements generate
+`U(A)`: a subgroup of `U(A)` containing every quasi-reflection is all of `U(A)`.
 
 ## Main results
 
@@ -45,74 +39,12 @@ public section
 
 open Matrix
 
-namespace TauCeti
-
-namespace SignedHermitianSpace
-
-variable {K : Type*} [Field K] [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The **hermitian space of an invertible hermitian matrix** `A`: the module `n → K` with the
-form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
-noncomputable def ofMatrix (A : Matrix n n K) (hA : A.IsHermitian) (hAu : IsUnit A) :
-    SignedHermitianSpace K (n → K) (starRingEnd K) 1 where
-  form := Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) A
-  form_swap v w := by
-    simp only [Matrix.toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star, one_smul,
-      starRingEnd_apply]
-    rw [hA.star_dotProduct_mulVec_comm]
-  separatingLeft x hx := by
-    -- `star x ᵥ* A = 0`, and `A` is invertible.
-    have h : star x ᵥ* A = 0 := funext fun i ↦ by
-      simpa [Matrix.toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star, dotProduct_mulVec,
-        vecMul, dotProduct, Pi.single_apply, starRingEnd_apply] using hx (Pi.single i 1)
-    have hx' : star x = 0 := by
-      have h' := congrArg (· ᵥ* A⁻¹) h
-      simp only [vecMul_vecMul, mul_nonsing_inv _ ((isUnit_iff_isUnit_det A).1 hAu), vecMul_one,
-        zero_vecMul] at h'
-      exact h'
-    simpa using congrArg star hx'
-
-/-- The form of `ofMatrix A` is `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
-@[simp]
-theorem ofMatrix_form_apply (A : Matrix n n K) (hA : A.IsHermitian) (hAu : IsUnit A)
-    (x y : n → K) : (ofMatrix A hA hAu).form x y = star x ⬝ᵥ A *ᵥ y := by
-  simp [ofMatrix, Matrix.toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star]
-
-end SignedHermitianSpace
-
-end TauCeti
-
 namespace Matrix
 
 namespace unitaryGroupOf
 
 variable {K : Type*} [Field K] [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
   {A : Matrix n n K}
-
-/-- The **quasi-reflection** `x ↦ x - s⁻¹ ⟨v, x⟩ v` in the unitary group of a hermitian matrix
-`A`, for a unit `s` with `s + star s = ⟨v, v⟩`: the admissible transvection along `v` with
-parameter `-s⁻¹`. -/
-noncomputable def quasiReflection (hA : A.IsHermitian) (v : n → K) (s : Kˣ)
-    (hs : (s : K) + star (s : K) = star v ⬝ᵥ A *ᵥ v) : unitaryGroupOf A :=
-  unitaryTransvection hA v (-(s : K)⁻¹) <| by
-    simpa [← inv_neg] using TauCeti.inv_add_star_inv_add_mul_eq_zero_of_add_star_add_eq_zero
-      (b := -(s : K)) (c := star v ⬝ᵥ A *ᵥ v) (by rw [star_neg, ← hs]; ring)
-
-/-- The matrix of the quasi-reflection along `v` with parameter `s` is
-`1 - s⁻¹ v (star v ᵥ* A)`. -/
-theorem val_quasiReflection (hA : A.IsHermitian) (v : n → K) (s : Kˣ)
-    (hs : (s : K) + star (s : K) = star v ⬝ᵥ A *ᵥ v) :
-    ((quasiReflection hA v s hs : GL n K) : Matrix n n K) =
-      1 - (s : K)⁻¹ • vecMulVec v (star v ᵥ* A) := by
-  rw [quasiReflection, val_unitaryTransvection, unitaryTransvection_def,
-    TauCeti.starRingEnd_comp_eq_star, neg_smul, sub_eq_add_neg]
-
-/-- The quasi-reflection along `v` with parameter `s` sends `x` to `x - s⁻¹ ⟨v, x⟩ v`. -/
-theorem quasiReflection_mulVec (hA : A.IsHermitian) (v : n → K) (s : Kˣ)
-    (hs : (s : K) + star (s : K) = star v ⬝ᵥ A *ᵥ v) (x : n → K) :
-    ((quasiReflection hA v s hs : GL n K) : Matrix n n K) *ᵥ x =
-      x - ((s : K)⁻¹ * (star v ⬝ᵥ A *ᵥ x)) • v := by
-  rw [quasiReflection, unitaryTransvection_mulVec, neg_mul, neg_smul, sub_eq_add_neg]
 
 /-- **Quasi-reflections generate the unitary group** (Witt). Over a field whose involution is not
 the identity, a subgroup of the unitary group of an invertible hermitian matrix `A` that contains
@@ -125,33 +57,35 @@ theorem eq_top_of_quasiReflection_mem (hσ : ∃ z : K, star z ≠ z) (hA : A.Is
   let φ : unitaryGroupOf A →* ((n → K) ≃ₗ[K] (n → K)) :=
     (LinearMap.GeneralLinearGroup.generalLinearEquiv K (n → K)).toMonoidHom.comp
       (GeneralLinearGroup.toLin.toMonoidHom.comp (unitaryGroupOf A).subtype)
-  -- `φ g` is multiplication by the matrix of `g`, by the definitions of `toLin` and
-  -- `generalLinearEquiv`.
   have hφ (g : unitaryGroupOf A) (x : n → K) :
-      φ g x = ((g : GL n K) : Matrix n n K) *ᵥ x := rfl
+      φ g x = ((g : GL n K) : Matrix n n K) *ᵥ x := by
+    simp only [φ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv, GeneralLinearGroup.toLin_apply,
+      Matrix.mulVecLin_apply, Subgroup.coe_subtype]
+  have hφinj : Function.Injective φ :=
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv K (n → K)).injective.comp
+      (GeneralLinearGroup.toLin.injective.comp Subtype.val_injective)
   -- Every product of quasi-reflections of `H` is the image of an element of `G`.
   have hle : H.quasiReflectionSubgroup ≤ G.map φ :=
     H.quasiReflectionSubgroup_le_iff.2 fun v s hs ↦ by
       have hs' : (s : K) + star (s : K) = star v ⬝ᵥ A *ᵥ v := by
         simpa [H, starRingEnd_apply] using hs
-      refine ⟨quasiReflection hA v s hs', hG v s hs', LinearEquiv.ext fun x ↦ ?_⟩
-      rw [hφ, quasiReflection_mulVec]
-      simp [H]
+      refine Subgroup.mem_map.2 ⟨quasiReflection hA v s hs', hG v s hs',
+        LinearEquiv.ext fun x ↦ ?_⟩
+      rw [hφ, quasiReflection_mulVec, TauCeti.SignedHermitianSpace.quasiReflection_apply,
+        Units.val_inv_eq_inv_val]
+      simp only [H, TauCeti.SignedHermitianSpace.ofMatrix_form_apply]
   refine eq_top_iff.2 fun γ _ ↦ ?_
   -- Witt's theorem for the standard basis and the columns of `γ`.
   obtain ⟨q, hq, hqγ⟩ := H.exists_mem_quasiReflectionSubgroup_apply_eq
     (by simpa [starRingEnd_apply] using hσ) (x := Pi.basisFun K n)
     (y := fun i ↦ φ γ (Pi.basisFun K n i)) (Pi.basisFun K n).linearIndependent
     ((Pi.basisFun K n).linearIndependent.map' (φ γ).toLinearMap (φ γ).ker) fun i j ↦ by
-      simp only [TauCeti.SignedHermitianSpace.ofMatrix_form_apply, H, hφ, star_mulVec,
-        ← dotProduct_mulVec]
-      rw [mulVec_mulVec, mulVec_mulVec, ← star_eq_conjTranspose,
-        mem_unitaryGroupOf_iff.1 γ.property]
-  obtain ⟨g, hg, rfl⟩ := hle hq
+      simp only [H, TauCeti.SignedHermitianSpace.ofMatrix_form_apply, hφ]
+      exact (mem_unitaryGroupOf_iff_forall_dotProduct.mp γ.property _ _).symm
+  obtain ⟨g, hg, rfl⟩ := Subgroup.mem_map.1 (hle hq)
   -- `φ g` and `φ γ` agree on the standard basis, so `g = γ`.
-  have hgγ : g = γ := unitaryGroupOf.ext <| Matrix.ext fun i j ↦ by
-    simpa [hφ, mulVec_single_one, Pi.basisFun_apply] using congrFun (hqγ j) i
-  exact hgγ ▸ hg
+  rwa [hφinj ((Pi.basisFun K n).ext' hqγ)] at hg
 
 end unitaryGroupOf
 

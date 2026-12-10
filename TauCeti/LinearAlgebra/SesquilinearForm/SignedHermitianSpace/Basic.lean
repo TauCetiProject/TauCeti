@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import TauCeti.Algebra.Ring.Int.Units
 public import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 
 /-!
@@ -44,6 +46,8 @@ unitary group `{g | g* g = 1}` and its Lie algebra `{X | X* = -X}`.
   `TauCeti.signedHermitianAdjoint_standard_toLin'`);
 * `TauCeti.SignedHermitianSpace.diagonal σ ε a`: the diagonal space `⟨a₁, …, aₙ⟩`, the form
   `∑ σ (v i) * a i * w i` on `n → K`.
+* `TauCeti.SignedHermitianSpace.ofMatrix A`: the hermitian space of an invertible hermitian
+  matrix `A` over a commutative star ring, the form `star x ⬝ᵥ A *ᵥ y` on `n → K`.
 
 ## Main statements
 
@@ -171,6 +175,40 @@ theorem diagonal_form_apply {n : Type*} [Fintype n] [DecidableEq n] (a : n → K
   Matrix.toLinearMapₛₗ₂'_diagonal_apply σ a x y
 
 end Diagonal
+
+/-! ### The space of an invertible hermitian matrix -/
+
+section OfMatrix
+
+open Matrix
+
+variable [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The **hermitian space of an invertible hermitian matrix** `A`: the module `n → K` with the
+form `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y` (`ofMatrix_form_apply`), whose Gram matrix in the standard basis
+is `A`. -/
+def ofMatrix (A : Matrix n n K) (hA : A.IsHermitian) (hAu : IsUnit A) :
+    SignedHermitianSpace K (n → K) (starRingEnd K) 1 where
+  form := Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) A
+  form_swap v w := by
+    simp only [Matrix.toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star, one_smul,
+      starRingEnd_apply]
+    rw [hA.star_dotProduct_mulVec_comm]
+  separatingLeft := LinearMap.separatingLeft_of_isUnit_toMatrix₂ star_injective
+    (Pi.basisFun K n) (by rwa [LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂'])
+
+/-- The form of `ofMatrix A` is the sesquilinear form of the matrix `A`. -/
+theorem ofMatrix_form (A : Matrix n n K) (hA : A.IsHermitian) (hAu : IsUnit A) :
+    (ofMatrix A hA hAu).form = Matrix.toLinearMapₛₗ₂' K (starRingEnd K) (RingHom.id K) A := by
+  rw [ofMatrix]
+
+/-- The form of `ofMatrix A` is `⟨x, y⟩ = star x ⬝ᵥ A *ᵥ y`. -/
+@[simp]
+theorem ofMatrix_form_apply (A : Matrix n n K) (hA : A.IsHermitian) (hAu : IsUnit A)
+    (x y : n → K) : (ofMatrix A hA hAu).form x y = star x ⬝ᵥ A *ᵥ y := by
+  rw [ofMatrix_form, Matrix.toLinearMapₛₗ₂'_apply', TauCeti.starRingEnd_comp_eq_star]
+
+end OfMatrix
 
 /-- On a nonzero signed hermitian space over a domain, the involution squares to the identity:
 `σ σ` fixes every value of the form, in particular `a h v w` for a nonzero value `h v w`. -/

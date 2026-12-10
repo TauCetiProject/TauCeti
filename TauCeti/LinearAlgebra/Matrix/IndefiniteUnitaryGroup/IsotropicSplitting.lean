@@ -54,6 +54,12 @@ The main results are the laws of these elements:
 * `TauCeti.IsotropicSplitting.exists_eq_unipotent_iff`: the unipotent elements are exactly the
   elements fixing `k` pointwise with core block `1`, the unipotent radical of the parabolic.
 
+Two formulas specialize the matrix of `n(c, b)`: for `Z + Zᴴ = cᴴ A₀ c` the element `n(c, j Z)`
+sends `l` to `l - ι c - k Z` (`TauCeti.IsotropicSplitting.unipotent_smul_mul_l`), and for a
+self-adjoint idempotent scalar `e` the element `n(e c, e b)` is `e n(c, b) + (1 - e) 1`
+(`TauCeti.IsotropicSplitting.val_unipotent_smul_smul`), which over the adeles cuts `n(c, b)` along
+a set of places.
+
 Along the way, an invertible `g` with `g k = k a` acts on the frame by a unit `a`
 (`TauCeti.IsotropicSplitting.isUnit_of_mul_k`), and for `g` in the unitary group and `a = t` a unit
 the coordinate `lCoord = kᴴ A` satisfies `lCoord g = (t⁻¹)ᴴ lCoord`
@@ -91,7 +97,12 @@ group law and the Levi decomposition follow `New.Space.Splitting`,
 `grh/src/Lib/Weil/MixedModel/IsotropicSplitting.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), where they are
 stated for adelic frames over a CM field with Weil data. Here they are stated for an arbitrary
-hermitian Gram matrix over a commutative ring with involution.
+hermitian Gram matrix over a commutative ring with involution. The idempotent formula
+`val_unipotent_smul_smul` is adapted from `New.Exchange.closurePart_radicalElement` in
+`src/Lib/SiegelWeil/SingularForms/UnimodularCoefficients.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from grh-lean), which cuts an adelic radical element along a set of places.
 
 ## References
 
@@ -797,6 +808,18 @@ theorem unipotent_eq_unipotent_iff {c c' : Matrix n₀ p R} {b b' : Matrix p p R
 theorem unipotent_zero_zero : D.unipotent hj 0 0 = 1 :=
   unitaryGroupOf.ext (D.ext_mul (by simp) (by simp) (by simp))
 
+/-- **Scaling a unipotent element by a self-adjoint idempotent.** For a scalar `e` with `e² = e`
+and `star e = e`, the unipotent element `n(e c, e b)` is `e n(c, b) + (1 - e) 1`. Over a product of
+rings and for `e` the indicator of some factors, it is `n(c, b)` on those factors and `1` on the
+others. -/
+theorem val_unipotent_smul_smul {e : R} (he : IsIdempotentElem e) (hse : star e = e)
+    (c : Matrix n₀ p R) (b : Matrix p p R) :
+    ((D.unipotent hj (e • c) (e • b) : GL n R) : Matrix n n R) =
+      e • ((D.unipotent hj c b : GL n R) : Matrix n n R) + (1 - e) • 1 := by
+  simp only [val_unipotent, conjTranspose_smul, hse, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+    he.eq, Matrix.mul_add, Matrix.add_mul, smul_add]
+  module
+
 /-! ### The laws of the unipotent and Levi elements -/
 
 omit [DecidableEq n] in
@@ -926,6 +949,19 @@ private theorem unipotentCorner_neg_neg_smul {X : Matrix p p R} {Y : Matrix n₀
     Matrix.neg_mul, Matrix.mul_neg, h', smul_add, smul_neg, smul_smul, hjj, one_smul]
   have h2 : (⅟2 : R) + ⅟2 = 1 := invOf_two_add_invOf_two
   linear_combination (norm := module) -(h2 • X)
+
+/-- **Unipotent elements with a prescribed corner.** If `Z + Zᴴ = cᴴ A₀ c`, the unipotent element
+`n(c, j Z)` sends the frame `l` to `l - ι c - k Z`. -/
+theorem unipotent_smul_mul_l {c : Matrix n₀ p R} {Z : Matrix p p R} (hZ : Z + Zᴴ = cᴴ * A₀ * c) :
+    ((D.unipotent hj c ((j : R) • Z) : GL n R) : Matrix n n R) * D.l =
+      D.l - D.ι * c - D.k * Z := by
+  -- The corner of `n(c, j Z)` is the corner of `n(-Y, -(j X))` at `X = -Z`, `Y = -c`.
+  have hcorner := unipotentCorner_neg_neg_smul (A₀ := A₀) hj (X := -Z) (Y := -c) <| by
+    simp only [conjTranspose_neg, Matrix.neg_mul, Matrix.mul_neg, neg_neg, ← Matrix.mul_assoc,
+      ← hZ]
+    abel
+  rw [neg_neg, smul_neg, neg_neg, neg_neg] at hcorner
+  rw [val_unipotent_eq_unipotentMatrix, unipotentMatrix_mul_l, hcorner]
 
 /-- **The unipotent elements form the unipotent radical of the parabolic**: an element `g` of the
 unitary group of `A` is a unipotent element `n(c, b)` exactly when it fixes the frame `k` pointwise
