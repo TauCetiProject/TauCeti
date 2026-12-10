@@ -58,6 +58,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
   coercion lemmas `TauCeti.coe_smul_fixedPoints_addSubgroup` and
   `TauCeti.coe_quotient_smul_fixedPoints_addSubgroup`; a trivial `G`-action on `M` gives a trivial
   `G ⧸ H`-action on `M ^ H` (`TauCeti.quotient_smul_fixedPoints_addSubgroup_eq_of_smul_eq`).
+* `TauCeti.mulDistribMulActionFixedPointsSubgroup`: the ambient action by automorphisms on
+  the fixed subgroup of a normal subgroup, with `TauCeti.coe_smul_fixedPoints_subgroup`.
 * `TauCeti.coe_quotient_smul_fixedPoints_subgroup`: the multiplicative counterpart of the last
   coercion lemma, for the `G ⧸ H`-action on the fixed-point subgroup of a distributive action on
   a group.
@@ -289,6 +291,19 @@ section Group
 
 variable {G : Type*} [Group G] {α : Type*} [Group α] [MulDistribMulAction G α]
 variable {H : Subgroup G} [H.Normal]
+
+/-- The ambient group acts by automorphisms on the fixed subgroup of a normal subgroup. -/
+instance mulDistribMulActionFixedPointsSubgroup :
+    MulDistribMulAction G (FixedPoints.subgroup H α) where
+  __ := (inferInstance : MulAction G (fixedPoints H α))
+  smul_one g := Subtype.ext (smul_one g)
+  smul_mul g a b := Subtype.ext (smul_mul' g (a : α) (b : α))
+
+/-- The ambient action on the fixed subgroup is induced by its action on the original group. -/
+@[simp]
+theorem coe_smul_fixedPoints_subgroup (g : G) (a : FixedPoints.subgroup H α) :
+    ((g • a : FixedPoints.subgroup H α) : α) = g • (a : α) :=
+  rfl
 
 /-- The `G ⧸ H`-action on the fixed-point subgroup `α ^ H` is the `G`-action through the quotient
 map. Mathlib's `coe_quotient_smul_fixedPoints` is stated for the carrier `↥(fixedPoints H α)` and
