@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Continuous.Basic
+public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Growth
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion.Reduction
 
@@ -14,9 +14,9 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion.Red
 
 Let `E` be a CM field and `S`, `T` hermitian spaces with adelic frames of signs `s` and `t`, with
 adelic unitary groups `G(s)`, `G(t)` and rational points `Γ_S`, `Γ_T`. A *theta kernel* for `S`
-and `T` on a complex normed space `X` is a continuous representation `ω` of `G(s) × G(t)` on `X`
-whose action `(p, φ) ↦ ω p φ` is jointly continuous, together with a continuous linear form `θ`
-such that `θ (ω (γ g, γ' h) φ) = θ (ω (g, h) φ)` for `γ ∈ Γ_S` and `γ' ∈ Γ_T`.
+and `T` on a complex normed space `X` is a representation `ω` of `G(s) × G(t)` on `X` whose action
+`(p, φ) ↦ ω p φ` is jointly continuous (a `TauCeti.ContinuousRep`), together with a continuous
+linear form `θ` such that `θ (ω (γ g, γ' h) φ) = θ (ω (g, h) φ)` for `γ ∈ Γ_S` and `γ' ∈ Γ_T`.
 
 Joint continuity of the action bounds the operators `ω p` uniformly on compact sets, without
 completeness of `X`. Reduction theory writes a rational translate `γ h` as a point of a compact
@@ -63,18 +63,15 @@ variable {E ι κ : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] 
   [Fintype κ] [DecidableEq κ] {s : ι → ℤˣ} {t : κ → ℤˣ}
 
 /-- A **theta kernel** `(g, h, φ) ↦ θ (ω (g, h) φ)` for hermitian spaces `S` and `T` on a complex
-normed space `X`: a continuous representation `ω` of `G(s) × G(t)` on `X` with jointly continuous
-action and a continuous linear form `θ` on `X`, such that the kernel is left invariant under the
-rational points `Γ_S × Γ_T`. -/
+normed space `X`: a representation `ω` of `G(s) × G(t)` on `X` with jointly continuous action and
+a continuous linear form `θ` on `X`, such that the kernel is left invariant under the rational
+points `Γ_S × Γ_T`. -/
 structure ThetaKernel (S : FramedHermitianSpace E s) (T : FramedHermitianSpace E t) (X : Type*)
     [NormedAddCommGroup X] [NormedSpace ℂ X] where
-  /-- The representation of `G(s) × G(t)` on `X`. -/
-  ω : ContRepresentation ℂ (adelicUnitaryGroup E s × adelicUnitaryGroup E t) X
+  /-- The jointly continuous representation of `G(s) × G(t)` on `X`. -/
+  ω : ContinuousRep (adelicUnitaryGroup E s × adelicUnitaryGroup E t) ℂ X
   /-- The linear form `θ` on `X`. -/
   θ : X →L[ℂ] ℂ
-  /-- The action `(p, φ) ↦ ω p φ` is jointly continuous. -/
-  continuous_apply :
-    Continuous fun p : (adelicUnitaryGroup E s × adelicUnitaryGroup E t) × X ↦ ω p.1 p.2
   /-- The kernel is invariant under left multiplication by rational points of both groups. -/
   theta_rationalPoints_mul : ∀ γ ∈ S.rationalPoints, ∀ γ' ∈ T.rationalPoints,
     ∀ (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E t) (φ : X),
@@ -89,18 +86,15 @@ variable {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E t} {X : Type
 form `θ`. -/
 @[expose]
 def swap : ThetaKernel T S X where
-  ω := .ofMonoidHom (Θ.ω.toMonoidHom.comp
-    (MulEquiv.prodComm : adelicUnitaryGroup E t × adelicUnitaryGroup E s ≃* _).toMonoidHom)
+  ω := Θ.ω.res (ContinuousMonoidHom.swap _ _)
   θ := Θ.θ
-  continuous_apply :=
-    Θ.continuous_apply.comp ((continuous_snd.comp continuous_fst).prodMk
-      (continuous_fst.comp continuous_fst) |>.prodMk continuous_snd)
-  theta_rationalPoints_mul γ hγ γ' hγ' h g φ := Θ.theta_rationalPoints_mul γ' hγ' γ hγ g h φ
+  theta_rationalPoints_mul γ hγ γ' hγ' h g φ := by
+    simpa using Θ.theta_rationalPoints_mul γ' hγ' γ hγ g h φ
 
 @[simp]
 theorem swap_omega_apply (p : adelicUnitaryGroup E t × adelicUnitaryGroup E s) :
-    Θ.swap.ω p = Θ.ω (p.2, p.1) :=
-  (rfl)
+    Θ.swap.ω p = Θ.ω (p.2, p.1) := by
+  simp [swap]
 
 @[simp]
 theorem swap_theta : Θ.swap.θ = Θ.θ :=
@@ -111,18 +105,20 @@ subset of `G(s) × G(t)`. This follows from joint continuity of the action, with
 of `X`. -/
 theorem exists_norm_omega_le_of_isCompact
     {K : Set (adelicUnitaryGroup E s × adelicUnitaryGroup E t)} (hK : IsCompact K) :
-    ∃ C : ℝ, ∀ p ∈ K, ‖Θ.ω p‖ ≤ C := by
+    ∃ C : ℝ, ∀ p ∈ K, ‖Θ.ω.toContRepresentation p‖ ≤ C := by
   -- Joint continuity at the points `(0, p)` and compactness of `K` give `ε > 0` with
   -- `‖ω p φ‖ < 1` for all `p ∈ K` and `‖φ‖ < ε`; rescaling then bounds `‖ω p‖` by `2 / ε`.
   have hev : ∀ᶠ φ in 𝓝 (0 : X), ∀ p ∈ K, ‖Θ.ω p φ‖ < 1 :=
     hK.eventually_forall_of_forall_eventually fun p _ ↦ by
-      have hlim := ((Θ.continuous_apply.comp continuous_swap).tendsto (0, p)).norm
-      simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap, map_zero, norm_zero] at hlim
+      have hlim := ((Θ.ω.continuous_action.comp continuous_swap).tendsto (0, p)).norm
+      simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap,
+        ContinuousRep.coe_toRepresentation, map_zero, norm_zero] at hlim
       exact hlim.eventually (gt_mem_nhds zero_lt_one)
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 hev
   refine ⟨2 / ε, fun p hp ↦ ContinuousLinearMap.opNorm_le_of_shell hε (by positivity)
     (c := (2 : ℂ)) (by norm_num) fun φ hφε hφ ↦ ?_⟩
   rw [Complex.norm_ofNat, div_le_iff₀ two_pos] at hφε
+  rw [ContinuousRep.toContRepresentation_apply]
   refine (hball (by simpa using hφ) p hp).le.trans ?_
   rw [div_mul_eq_mul_div, le_div_iff₀ hε]
   linarith
@@ -131,7 +127,7 @@ theorem exists_norm_omega_le_of_isCompact
 rational point `γ ∈ Γ_T` with `‖ω (g₀, γ h)‖ ≤ 2 ^ a ht_T(h) ^ a`. -/
 theorem eventually_exists_norm_omega_le_two_pow_mul_height_pow (g₀ : adelicUnitaryGroup E s) :
     ∀ᶠ a : ℕ in atTop, ∀ h : adelicUnitaryGroup E t, ∃ γ ∈ T.rationalPoints,
-      ‖Θ.ω (g₀, γ * h)‖ ≤ 2 ^ a * T.height h ^ a := by
+      ‖Θ.ω.toContRepresentation (g₀, γ * h)‖ ≤ 2 ^ a * T.height h ^ a := by
   -- Write `γ h = z k₁ ⋯ k_m` with `z` in a compact set `Ω` and archimedean `kᵢ` of norm at most
   -- `2`, where `2 ^ m ≤ ht_T(h)`. Each of the `m + 1` factors acts with norm at most `2 ^ a`.
   obtain ⟨Ω, hΩ, hred⟩ := T.exists_isCompact_forall_exists_rationalPoints_mul_mul_inv_mem
@@ -141,23 +137,22 @@ theorem eventually_exists_norm_omega_le_two_pow_mul_height_pow (g₀ : adelicUni
   filter_upwards [(tendsto_pow_atTop_atTop_of_one_lt one_lt_two).eventually_ge_atTop C]
     with a ha h
   obtain ⟨γ, hγ, l, hl, hlen, hmem⟩ := hred h
-  have hprod : ‖Θ.ω (1, l.prod)‖ ≤ (2 ^ a) ^ l.length := by
-    clear hlen hmem
-    induction l with
-    | nil =>
-      rw [List.prod_nil, List.length_nil, pow_zero, Prod.mk_one_one, map_one]
-      exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun φ ↦ by simp
-    | cons k l ih =>
-      have hk : ‖Θ.ω (1, k)‖ ≤ 2 ^ a :=
-        (hC _ ⟨by simp, Or.inr (hl k List.mem_cons_self)⟩).trans ha
-      rw [List.prod_cons, ← one_mul (1 : adelicUnitaryGroup E s), ← Prod.mk_mul_mk, map_mul,
-        List.length_cons, pow_succ']
-      exact (norm_mul_le _ _).trans (mul_le_mul hk (ih fun k' hk' ↦ hl k' (List.mem_cons_of_mem
-        _ hk')) (norm_nonneg _) (by positivity))
+  set ρ := Θ.ω.toContRepresentation
+  -- `ω (1, ∏ l)` is the product of the factors `ω (1, k)`, each of norm at most `2 ^ a`.
+  let f := ρ.toMonoidHom.comp (MonoidHom.inr (adelicUnitaryGroup E s) (adelicUnitaryGroup E t))
+  have hprod : ‖ρ (1, l.prod)‖ ≤ (2 ^ a) ^ l.length := by
+    rcases eq_or_ne l [] with rfl | hne
+    · rw [List.prod_nil, Prod.mk_one_one, map_one]
+      exact ContinuousLinearMap.norm_id_le
+    refine (map_list_prod f l ▸ List.norm_prod_le' (by simpa using hne)).trans ?_
+    rw [List.map_map]
+    refine (List.prod_map_le_prod_map₀ _ (fun _ ↦ (2 : ℝ) ^ a) (fun _ _ ↦ norm_nonneg _)
+      fun k hk ↦ (hC _ ⟨by simp, Or.inr (hl k hk)⟩).trans ha).trans_eq ?_
+    simp [List.map_const', List.prod_replicate]
   refine ⟨γ, hγ, ?_⟩
-  have hz : ‖Θ.ω (g₀, γ * h * l.prod⁻¹)‖ ≤ 2 ^ a :=
+  have hz : ‖ρ (g₀, γ * h * l.prod⁻¹)‖ ≤ 2 ^ a :=
     (hC _ ⟨by simp, Or.inl hmem⟩).trans ha
-  calc ‖Θ.ω (g₀, γ * h)‖ = ‖Θ.ω (g₀, γ * h * l.prod⁻¹) * Θ.ω (1, l.prod)‖ := by
+  calc ‖ρ (g₀, γ * h)‖ = ‖ρ (g₀, γ * h * l.prod⁻¹) * ρ (1, l.prod)‖ := by
         rw [← map_mul, Prod.mk_mul_mk, mul_one, inv_mul_cancel_right]
     _ ≤ 2 ^ a * (2 ^ a) ^ l.length :=
         (norm_mul_le _ _).trans (mul_le_mul hz hprod (norm_nonneg _) (by positivity))
@@ -177,12 +172,17 @@ theorem exists_norm_theta_omega_le :
   refine ⟨‖Θ.θ‖ * 2 ^ A * 2 ^ A, A, fun g h φ ↦ ?_⟩
   obtain ⟨γ, hγ, hγ_le⟩ := hleft g
   obtain ⟨δ, hδ, hδ_le⟩ := hright h
-  rw [swap_omega_apply] at hγ_le
-  calc ‖Θ.θ (Θ.ω (g, h) φ)‖ = ‖Θ.θ ((Θ.ω (γ * g, 1) * Θ.ω (1, δ * h)) φ)‖ := by
-        rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul, Θ.theta_rationalPoints_mul γ hγ δ hδ]
+  set ρ := Θ.ω.toContRepresentation
+  have hswap : Θ.swap.ω.toContRepresentation (1, γ * g) = ρ (γ * g, 1) := by
+    ext φ
+    simp [ρ]
+  rw [hswap] at hγ_le
+  calc ‖Θ.θ (Θ.ω (g, h) φ)‖ = ‖Θ.θ ((ρ (γ * g, 1) * ρ (1, δ * h)) φ)‖ := by
+        rw [← map_mul, Prod.mk_mul_mk, mul_one, one_mul, ContinuousRep.toContRepresentation_apply,
+          Θ.theta_rationalPoints_mul γ hγ δ hδ]
     _ ≤ ‖Θ.θ‖ * ((2 ^ A * S.height g ^ A) * (2 ^ A * T.height h ^ A) * ‖φ‖) := by
         refine (Θ.θ.le_opNorm _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-        exact ((Θ.ω (γ * g, 1) * Θ.ω (1, δ * h)).le_opNorm φ).trans
+        exact ((ρ (γ * g, 1) * ρ (1, δ * h)).le_opNorm φ).trans
           (mul_le_mul_of_nonneg_right ((norm_mul_le _ _).trans
             (mul_le_mul hγ_le hδ_le (norm_nonneg _)
               (mul_nonneg (by positivity) (pow_nonneg (S.height_pos g).le A)))) (norm_nonneg _))

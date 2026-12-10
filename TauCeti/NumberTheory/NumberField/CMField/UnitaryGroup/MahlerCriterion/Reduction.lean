@@ -89,14 +89,6 @@ theorem gramForm_eq_zero_of_vectorLength_mul_lt_one {y y' : ι → E} (hy : y �
 
 /-! ### Archimedean points of bounded norm -/
 
-omit [NumberField E] [IsCMField E] in
-/-- The diagonal matrix of a sign vector `s ∈ {±1}^ι` is unitary. -/
-theorem _root_.Matrix.diagonal_intCast_units_mem_unitary (s : ι → ℤˣ) :
-    diagonal (fun i ↦ ((s i : ℤ) : ℂ)) ∈ unitary (Matrix ι ι ℂ) := by
-  rw [Matrix.diagonal_mem_unitary, Pi.mem_unitary_iff]
-  intro i
-  rcases Int.units_eq_one_or (s i) with h | h <;> simp [h, Unitary.mem_iff]
-
 variable (E s) in
 /-- The archimedean points of `G(s)`, those with finite component `1`, whose complex matrix has
 operator norm at most `R` at every infinite place form a compact set. -/
@@ -133,11 +125,9 @@ private theorem shortMatrix_isotropic (W : FramedHermitianSpace E s) (w : Infini
   rw [gramForm_apply] at h0
   have h := W.embedding_gram_eq_inner_sign w y' y
   rw [h0, map_zero, EuclideanSpace.inner_eq_star_dotProduct] at h
-  rw [Matrix.zero_apply, h, dotProduct_comm, Matrix.mul_assoc]
-  simp only [Matrix.mul_apply, diagonal_apply, ite_mul, zero_mul, Finset.sum_ite_eq,
-    Finset.mem_univ, ite_true, dotProduct, PiLp.sign_apply, Units.smul_def, conjTranspose_apply,
-    Pi.star_apply, zsmul_eq_mul]
-  exact Finset.sum_congr rfl fun i _ ↦ by simp [shortMatrix]
+  rw [Matrix.zero_apply, h, mul_mul_apply]
+  simp only [dotProduct, mulVec_diagonal, PiLp.sign_apply, Units.smul_def, zsmul_eq_mul]
+  exact Finset.sum_congr rfl fun i _ ↦ by simp [shortMatrix]; ring
 
 /-- **Lengths under an archimedean move.** If the complex matrix of `h ∈ G(s)` has operator norm at
 most `C` at every infinite place, then `‖y‖_V ≤ C ‖y‖_{V·h}` for every rational vector `y`. -/
@@ -173,11 +163,8 @@ theorem exists_archCoords_smul_inv_eq_two_smul :
   have : Finite {y : ι → E // y ∈ V.lattice ∧ V.vectorLength y < 1} := hfin.to_subtype
   have hJ : (diagonal fun i ↦ ((s i : ℤ) : ℂ)).IsHermitian := by
     simp [IsHermitian, diagonal_conjTranspose]
-  have hJJ : diagonal (fun i ↦ ((s i : ℤ) : ℂ)) * diagonal (fun i ↦ ((s i : ℤ) : ℂ)) = 1 := by
-    rw [diagonal_mul_diagonal, ← diagonal_one]
-    congr 1
-    ext i
-    rcases Int.units_eq_one_or (s i) with h | h <;> simp [h]
+  have hJJ : diagonal (fun i ↦ ((s i : ℤ) : ℂ)) * diagonal (fun i ↦ ((s i : ℤ) : ℂ)) = 1 :=
+    diagonal_intCast_units_mul_self s
   -- At every infinite place, an element `z w` of `U(diag s)` within `1` of the identity doubles
   -- the coordinates of all the short vectors.
   have hdil (w : InfinitePlace E) : ∃ z : unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : ℂ)),
@@ -199,7 +186,10 @@ theorem exists_archCoords_smul_inv_eq_two_smul :
   · simp only [k, adelicUnitaryGroup.archMatrixAt_eq_coe_proj_infinitePart, map_inv,
       adelicUnitaryGroup.infinitePart_ofInfinite, infiniteAdelicUnitaryGroup.proj_ofPlaces,
       InvMemClass.coe_inv]
-    rw [norm_val_inv_of_mem_unitaryGroupOf (diagonal_intCast_units_mem_unitary s) (z w).property]
+    have hJu : diagonal (fun i ↦ ((s i : ℤ) : ℂ)) ∈ unitary (Matrix ι ι ℂ) := by
+      rw [Unitary.mem_iff, star_eq_conjTranspose, hJ.eq, and_self]
+      exact hJJ
+    rw [norm_val_inv_of_mem_unitaryGroupOf hJu (z w).property]
     exact hz_norm w
   -- Moving `V · k⁻¹` back by `k` recovers `V`, so its coordinates are those of `V` moved by `z w`.
   ext ⟨i, w⟩
@@ -207,8 +197,10 @@ theorem exists_archCoords_smul_inv_eq_two_smul :
   rw [← mul_smul, ← MulOpposite.op_mul, inv_mul_cancel, MulOpposite.op_one, one_smul,
     hk_arch] at h
   rw [← archCoordsAt_apply, h]
-  simpa [Matrix.mul_apply, mulVec, dotProduct, shortMatrix] using
-    congrFun (congrFun (hz_dil w) i) ⟨y, hy, hy_short⟩
+  have hcol : (V.archCoordsAt w y).ofLp = (shortMatrix V w).col ⟨y, hy, hy_short⟩ :=
+    funext fun j ↦ V.archCoordsAt_apply w y j
+  rw [hcol, ← col_mul_eq_mulVec_col, hz_dil w, col_smul]
+  rfl
 
 /-- **One step of reduction.** For `g ∈ G(s)` there is an archimedean point `k`, whose complex
 matrix has operator norm at most `2` at every infinite place, with
