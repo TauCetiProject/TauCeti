@@ -23,15 +23,16 @@ These are the cases the weight induction in the dimension formulas bottoms out a
 
 ## Main results
 
-* `ModularForm.subsingleton_of_neg_weight`, `ModularForm.finiteDimensional_of_neg_weight`:
-  `M_k(𝒢) = 0` for `k < 0`.
+* `ModularForm.subsingleton_of_neg_weight`, `ModularForm.finiteDimensional_of_neg_weight`,
+  `ModularForm.finrank_eq_zero_of_neg_weight`: `M_k(𝒢) = 0` for `k < 0`.
 * `ModularForm.coe_eq_zero_of_neg_weight`, `ModularForm.qExpansion_eq_zero_of_neg_weight`: a
   modular form of negative weight and its `q`-expansion are zero.
 * `ModularForm.qExpansion_coeff_eq_zero_of_weight_nonpos`: in nonpositive weight `k ≤ 0`, every
   positive `q`-expansion coefficient of a modular form vanishes.
 * `CuspFormClass.coe_eq_zero_of_coe_eq_const`: a constant cusp form is zero.
 * `CuspForm.coe_eq_zero_of_weight_nonpos`, `CuspForm.qExpansion_eq_zero_of_weight_nonpos`: a cusp
-  form of nonpositive weight and its `q`-expansion are zero.
+  form of nonpositive weight and its `q`-expansion are zero, so `S_k(𝒢) = 0` for `k ≤ 0`
+  (`CuspForm.finrank_eq_zero_of_weight_nonpos`).
 * `ModularForm.eq_iff_apply_eq_of_weight_zero`: a form in `M_0(𝒢)` is determined by its value
   at any single point.
 * `ModularForm.evalEquiv`: evaluation at a point, as a linear equivalence `M_0(𝒢) ≃ₗ[ℂ] ℂ`.
@@ -59,6 +60,12 @@ variable {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic]
 /-- There are no nonzero modular forms of negative weight. -/
 theorem subsingleton_of_neg_weight {k : ℤ} (hk : k < 0) : Subsingleton (ModularForm 𝒢 k) :=
   ⟨fun f g ↦ by rw [isZero_of_neg_weight hk f, isZero_of_neg_weight hk g]⟩
+
+/-- **`dim M_k(𝒢) = 0` in negative weight.** -/
+theorem finrank_eq_zero_of_neg_weight [𝒢.HasDetOne] {k : ℤ} (hk : k < 0) :
+    Module.finrank ℂ (ModularForm 𝒢 k) = 0 :=
+  have := subsingleton_of_neg_weight (𝒢 := 𝒢) hk
+  Module.finrank_zero_of_subsingleton
 
 /-- A modular form of negative weight is zero. -/
 theorem coe_eq_zero_of_neg_weight {F : Type*} [FunLike F ℍ ℂ] {k : ℤ} [ModularFormClass F 𝒢 k]
@@ -158,6 +165,13 @@ theorem coe_eq_zero_of_weight_nonpos {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.Is
       ⟨𝒢.isCusp_of_mem_strictPeriods 𝒢.strictWidthInfty_pos 𝒢.strictWidthInfty_mem_strictPeriods⟩
     exact CuspFormClass.coe_eq_zero_of_coe_eq_const
       ((ModularFormClass.coe_modularForm f).symm.trans hc)
+
+/-- **`dim S_k(𝒢) = 0` in nonpositive weight**, in particular in weight `0`. -/
+theorem finrank_eq_zero_of_weight_nonpos {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic]
+    [𝒢.HasDetOne] {k : ℤ} (hk : k ≤ 0) : Module.finrank ℂ (CuspForm 𝒢 k) = 0 :=
+  have : Subsingleton (CuspForm 𝒢 k) := ⟨fun f g ↦ DFunLike.coe_injective
+    ((coe_eq_zero_of_weight_nonpos hk f).trans (coe_eq_zero_of_weight_nonpos hk g).symm)⟩
+  Module.finrank_zero_of_subsingleton
 
 /-- The `q`-expansion of a cusp form of nonpositive weight is zero, for any width `h`. -/
 theorem qExpansion_eq_zero_of_weight_nonpos {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic]
