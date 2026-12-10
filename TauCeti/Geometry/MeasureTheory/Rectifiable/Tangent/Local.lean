@@ -89,6 +89,27 @@ theorem CountablyRectifiable.ae_existsUnique_densityZeroOutsideCones {Ω S : Set
   obtain ⟨c, hcT, hxc⟩ := mem_iUnion₂.1 hxT
   exact hx ⟨c, hcT⟩ hxc hxS
 
+/-- Where a countably rectifiable subset has a prescribed approximate tangent plane,
+that plane is also the unique approximate tangent plane of the larger set almost everywhere. -/
+theorem CountablyRectifiable.ae_densityZeroOutsideCones_of_subset {Ω S U : Set V} (hΩ : IsOpen Ω)
+    (hU : CountablyRectifiable k U) (hUm : NullMeasurableSet U μHE[k])
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω → μHE[k] (U ∩ K) ≠ ∞)
+    (hsub : S ⊆ U) (hSm : NullMeasurableSet S μHE[k])
+    {P : V → Submodule ℝ V} (hP : ∀ x ∈ S, finrank ℝ (P x) = k)
+    (hPc : ∀ᵐ x ∂μHE[k], x ∈ Ω → x ∈ S → DensityZeroOutsideCones k S x (P x)) :
+    ∀ᵐ x ∂μHE[k], x ∈ Ω → x ∈ S → DensityZeroOutsideCones k U x (P x) ∧
+      ∀ Q : Submodule ℝ V, finrank ℝ Q = k → DensityZeroOutsideCones k U x Q → Q = P x := by
+  have hSfin (K : Set V) (hK : IsCompact K) (hKΩ : K ⊆ Ω) : μHE[k] (S ∩ K) ≠ ∞ :=
+    ne_top_of_le_ne_top (hfin K hK hKΩ) (measure_mono (inter_subset_inter_left K hsub))
+  filter_upwards [hU.ae_existsUnique_densityZeroOutsideCones hΩ hUm hfin,
+    (hU.mono hsub).ae_existsUnique_densityZeroOutsideCones hΩ hSm hSfin, hPc]
+    with x hUx hSx hPx hxΩ hxS
+  obtain ⟨Q, hQ, hQc, hQuniq⟩ := hUx hxΩ (hsub hxS)
+  obtain ⟨_, _, _, hSuniq⟩ := hSx hxΩ hxS
+  have heq : P x = Q :=
+    (hSuniq _ (hP x hxS) (hPx hxΩ hxS)).trans (hSuniq Q hQ (hQc.mono hsub)).symm
+  simpa only [heq] using And.intro hQc hQuniq
+
 /-- At almost every point of the union of two such sets in `Ω`, the plane outside whose cones
 either set has density zero is one for the union. In particular, where the two sets meet, their
 planes agree. -/
@@ -109,27 +130,13 @@ theorem CountablyRectifiable.ae_densityZeroOutsideCones_union {Ω S₁ S₂ : Se
     rw [union_inter_distrib_right]
     exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hfin₁ K hK hKΩ, hfin₂ K hK hKΩ⟩)
       (measure_union_le _ _)
-  filter_upwards [(hS₁.union hS₂).ae_existsUnique_densityZeroOutsideCones hΩ (hS₁m.union hS₂m)
-      hfin, hS₁.ae_existsUnique_densityZeroOutsideCones hΩ hS₁m hfin₁,
-      hS₂.ae_existsUnique_densityZeroOutsideCones hΩ hS₂m hfin₂, hP₁c, hP₂c]
-    with x hU h₁ h₂ hc₁ hc₂ hxΩ
-  -- The plane `Q` of the union is a plane of each set, so it is the unique plane of each.
-  have key (hx : x ∈ S₁ ∪ S₂) : ∃ Q : Submodule ℝ V, DensityZeroOutsideCones k (S₁ ∪ S₂) x Q ∧
-      (x ∈ S₁ → P₁ x = Q) ∧ (x ∈ S₂ → P₂ x = Q) := by
-    obtain ⟨Q, hQ, hQc, -⟩ := hU hxΩ hx
-    refine ⟨Q, hQc, fun hx₁ ↦ ?_, fun hx₂ ↦ ?_⟩
-    · obtain ⟨P, -, -, hPu⟩ := h₁ hxΩ hx₁
-      exact (hPu (P₁ x) (hP₁ x hx₁) (hc₁ hxΩ hx₁)).trans
-        (hPu Q hQ (hQc.mono subset_union_left)).symm
-    · obtain ⟨P, -, -, hPu⟩ := h₂ hxΩ hx₂
-      exact (hPu (P₂ x) (hP₂ x hx₂) (hc₂ hxΩ hx₂)).trans
-        (hPu Q hQ (hQc.mono subset_union_right)).symm
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_, fun hx₁ hx₂ ↦ ?_⟩
-  · obtain ⟨Q, hQc, h, -⟩ := key (Or.inl hx)
-    rwa [h hx]
-  · obtain ⟨Q, hQc, -, h⟩ := key (Or.inr hx)
-    rwa [h hx]
-  · obtain ⟨Q, -, h, h'⟩ := key (Or.inl hx₁)
-    rw [h hx₁, h' hx₂]
+  have hU := hS₁.union hS₂
+  have hUm := hS₁m.union hS₂m
+  filter_upwards [hU.ae_densityZeroOutsideCones_of_subset hΩ hUm hfin
+      subset_union_left hS₁m hP₁ hP₁c,
+    hU.ae_densityZeroOutsideCones_of_subset hΩ hUm hfin subset_union_right hS₂m hP₂ hP₂c]
+    with x h₁ h₂ hxΩ
+  exact ⟨fun hx ↦ (h₁ hxΩ hx).1, fun hx ↦ (h₂ hxΩ hx).1,
+    fun hx₁ hx₂ ↦ (h₁ hxΩ hx₁).2 (P₂ x) (hP₂ x hx₂) (h₂ hxΩ hx₂).1 |>.symm⟩
 
 end TauCeti
