@@ -61,30 +61,35 @@ theorem measureReal_map_card_fixedPoints_singleton (j : ℕ) :
     uniformOn_univ_real_finset, card_filter_card_fixedPoints_eq, Fintype.card_perm]
   norm_cast
 
-/-- For `j ≤ card α`, the mass at `j` of the law of the number of fixed points of a uniform
-permutation differs from the Poisson mass `exp (-1) / j!` by at most
-`1 / (j! (card α + 1 - j)!)`. -/
-theorem abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_le {j : ℕ}
-    (hj : j ≤ Fintype.card α) :
-    |((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}).real {j} -
-        Po(1).real {j}| ≤ 1 / ((j ! : ℝ) * (Fintype.card α + 1 - j)!) := by
-  rw [measureReal_map_card_fixedPoints_singleton, poissonMeasure_real_singleton]
-  simp only [NNReal.coe_one, one_pow, mul_one]
-  set n := Fintype.card α
-  have hc : (n.choose j : ℝ) = n ! / (j ! * (n - j)!) := Nat.cast_choose ℝ hj
-  have key : (n.choose j : ℝ) * numDerangements (n - j) / (n ! : ℝ) - Real.exp (-1) / (j ! : ℝ) =
-      ((numDerangements (n - j) : ℝ) / ((n - j)! : ℝ) - Real.exp (-1)) / (j ! : ℝ) := by
-    rw [hc]
-    field_simp
-  have hb := abs_numDerangements_div_factorial_sub_exp_le (n - j)
-  rw [show n - j + 1 = n + 1 - j by omega] at hb
-  rw [key, abs_div, abs_of_pos (by positivity : (0 : ℝ) < j !), mul_comm, ← div_div]
-  exact div_le_div_of_nonneg_right hb (by positivity)
-
 /-- For `j > card α`, the number of fixed points of a permutation of `α` is never `j`. -/
 theorem measureReal_map_card_fixedPoints_singleton_eq_zero {j : ℕ} (hj : Fintype.card α < j) :
     ((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}).real {j} = 0 := by
   simp [measureReal_map_card_fixedPoints_singleton, Nat.choose_eq_zero_of_lt hj]
+
+/-- The mass at `j` of the law of the number of fixed points of a uniform permutation differs
+from the Poisson mass `exp (-1) / j!` by at most `1 / (j! (card α + 1 - j)!)`. -/
+theorem abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_le (j : ℕ) :
+    |((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}).real {j} -
+        Po(1).real {j}| ≤ 1 / ((j ! : ℝ) * (Fintype.card α + 1 - j)!) := by
+  rcases lt_or_ge (Fintype.card α) j with hj | hj
+  · rw [measureReal_map_card_fixedPoints_singleton_eq_zero hj, Nat.sub_eq_zero_of_le hj,
+      Nat.factorial_zero, Nat.cast_one, mul_one, zero_sub, abs_neg, poissonMeasure_real_singleton]
+    simp only [NNReal.coe_one, one_pow, mul_one]
+    rw [abs_of_pos (by positivity)]
+    exact div_le_div_of_nonneg_right (Real.exp_le_one_iff.2 (by norm_num)) (by positivity)
+  · rw [measureReal_map_card_fixedPoints_singleton, poissonMeasure_real_singleton]
+    simp only [NNReal.coe_one, one_pow, mul_one]
+    set n := Fintype.card α
+    have hc : (n.choose j : ℝ) = n ! / (j ! * (n - j)!) := Nat.cast_choose ℝ hj
+    have key : (n.choose j : ℝ) * numDerangements (n - j) / (n ! : ℝ) -
+        Real.exp (-1) / (j ! : ℝ) =
+        ((numDerangements (n - j) : ℝ) / ((n - j)! : ℝ) - Real.exp (-1)) / (j ! : ℝ) := by
+      rw [hc]
+      field_simp
+    have hb := abs_numDerangements_div_factorial_sub_exp_le (n - j)
+    rw [show n - j + 1 = n + 1 - j by omega] at hb
+    rw [key, abs_div, abs_of_pos (by positivity : (0 : ℝ) < j !), mul_comm, ← div_div]
+    exact div_le_div_of_nonneg_right hb (by positivity)
 
 /-- **The matching problem.** The number of fixed points of a uniform random permutation of a
 finite type with `n` elements has a law within `2 ^ (n + 1) / (n + 1)!` of `Po(1)`. -/
@@ -97,8 +102,7 @@ theorem tvDist_fixedPoints_le :
     ← summable_abs_measureReal_singleton_sub.sum_add_tsum_nat_add (n + 1)]
   have h₁ : ∑ j ∈ range (n + 1), |μ.real {j} - Po(1).real {j}| ≤
       ∑ j ∈ range (n + 1), 1 / ((j ! : ℝ) * (n + 1 - j)!) :=
-    sum_le_sum fun j hj => abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_le
-      (Nat.lt_succ_iff.1 (mem_range.1 hj))
+    sum_le_sum fun j _ => abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_le j
   have h₂ : ∑' k, |μ.real {k + (n + 1)} - Po(1).real {k + (n + 1)}| =
       ∑' k, Po(1).real {k + (n + 1)} := by
     refine tsum_congr fun k => ?_
