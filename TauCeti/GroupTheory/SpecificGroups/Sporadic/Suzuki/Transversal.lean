@@ -29,8 +29,7 @@ both conditions by evaluating every word at the points of the sequence and compa
 images. The words of a level thus lie in the corresponding member of the stabilizer chain and move
 `p` to distinct points, and `Subgroup.prod_length_le_natCard_of_transversalCheck` bounds the order
 below by the product of their numbers. The first level has `1782` words, which send the point `0`
-to every point; this is the transitivity of the model, by
-`Subgroup.isPretransitive_of_transversalCheck`.
+to every point; this is the transitivity of the model.
 
 The words were found by a computer search in the Cayley graph of the model. They are private
 computation data: only the kernel-checked evaluations of the words at the seven points enter the
@@ -102,6 +101,9 @@ private theorem word_mem (w : ℕ) : word w ∈ Suz :=
 continued by `0`. -/
 private def basePoint (i : ℕ) : Fin 1782 :=
   Fin.ofNat 1782 ([0, 1, 2, 3, 4, 7, 13].getD i 0)
+
+private theorem basePoint_zero : basePoint 0 = 0 :=
+  rfl
 
 /-- The words of the first level: field `x` of width `21`, that is seven octal digits, encodes a
 word sending the point `0` to the point `x`. As for the tables of the generators, the fields are
@@ -346,9 +348,14 @@ private theorem length_transversal :
 
 /-- The permutation model of the Suzuki sporadic group is transitive on its `1782` points. -/
 instance instIsPretransitive : IsPretransitive Suz (Fin 1782) :=
-  Subgroup.isPretransitive_of_transversalCheck (by decide) (fun _ hr ↦ mem_of_mem_transversal hr)
-    (transversalCheck_eq_true_of_sortedTransversalCheck sortedTransversalCheck_eq_true)
-    (by simp [length_transversal 0 (by decide)])
+  (isPretransitive_iff_base (0 : Fin 1782)).mpr fun x ↦ by
+    have hnodup := (sortedTransversalCheck_eq_true_iff.1
+      sortedTransversalCheck_eq_true 0 (by decide)).2.2.nodup
+    have hlen : (transversal 0).length = 1782 := by simpa using length_transversal 0 (by decide)
+    have huniv := Finset.eq_univ_of_card ((transversal 0).map (· • basePoint 0)).toFinset (by
+      rw [List.toFinset_card_of_nodup hnodup, List.length_map, hlen, Fintype.card_fin])
+    obtain ⟨r, hr, rfl⟩ := List.mem_map.1 (List.mem_toFinset.1 (huniv ▸ Finset.mem_univ x))
+    exact ⟨⟨r, mem_of_mem_transversal hr⟩, by rw [Subgroup.mk_smul, basePoint_zero]⟩
 
 end Suz
 
