@@ -77,12 +77,6 @@ noncomputable def kerMapQuotientMulEquivOfIsCoprime (h : IsCoprime I J) :
     kerMapQuotientMulEquivOfIsCoprime h g = map (Ideal.Quotient.factor Ideal.mul_le_right) g.val :=
   quotientMulEquivProd_apply_snd n h g.val
 
-/-- The inverse lifts a matrix modulo `J` together with the identity modulo `I`. -/
-@[simp] theorem quotientMulEquivProd_kerMapQuotientMulEquivOfIsCoprime_symm
-    (h : IsCoprime I J) (g : GL n (R ⧸ J)) :
-    quotientMulEquivProd n h ((kerMapQuotientMulEquivOfIsCoprime h).symm g).val = (1, g) :=
-  (quotientMulEquivProd n h).apply_symm_apply (1, g)
-
 /-- Reducing the inverse lift modulo `I` gives the identity matrix. -/
 @[simp] theorem map_factor_left_kerMapQuotientMulEquivOfIsCoprime_symm
     (h : IsCoprime I J) (g : GL n (R ⧸ J)) :
