@@ -28,8 +28,9 @@ theorem is applied to elliptic functions (Whittaker–Watson, *A Course of Moder
 
 The cycle winds once around every interior point of the parallelogram, positively when
 `Im(ω₂ / ω₁) > 0` and negatively otherwise, and not at all around points outside its closure. The
-integrals along opposite edges cancel for a function with `ω₁` and `ω₂` as periods, so such a
-function, if continuous on the boundary, has contour integral `0`. Combined with the residue
+integrals along opposite edges combine into integrals of the changes `g(z + ω₁) - g(z)` and
+`g(z + ω₂) - g(z)` across them; these vanish for a function with `ω₁` and `ω₂` as periods, so
+such a function, if continuous on the boundary, has contour integral `0`. Combined with the residue
 theorem for null-homologous cycles, this is the computation behind Liouville's second theorem.
 
 The interior winding number is computed as for the rectangles of
@@ -56,6 +57,11 @@ quadrilateral winds once around it
   about an interior point is the sign of `Im(ω₂ / ω₁)`.
 * `PeriodPair.windingNumber_parallelogramPolygon_eq_zero_of_notMem_closure`: it vanishes outside
   the closure.
+* `PeriodPair.add_ofReal_mul_ω₁_mem_frontier_periodParallelogram`,
+  `PeriodPair.add_ofReal_mul_ω₂_mem_frontier_periodParallelogram`: the edges from the corner lie
+  on the frontier.
+* `PeriodPair.integral_parallelogramPolygon_eq_sub`: for a function continuous on the frontier,
+  the contour integral is expressed through the changes of the function across opposite edges.
 * `PeriodPair.integral_parallelogramPolygon_eq_zero`: a function with periods `ω₁` and `ω₂`,
   continuous on the frontier, has contour integral `0`.
 * `PeriodPair.integral_parallelogramPolygon_eq_finsum_residue`: the residue theorem on the
@@ -313,18 +319,58 @@ theorem windingNumber_parallelogramPolygon_eq_zero_of_notMem_closure {a z : ℂ}
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- **The contour integral of a function with periods `ω₁` and `ω₂`** along the boundary of a
-period parallelogram vanishes, provided the function is continuous on the boundary: the integrals
-along opposite edges cancel. -/
-theorem integral_parallelogramPolygon_eq_zero {g : ℂ → E} {a : ℂ}
+/-- The two pairs of opposite edges of the period parallelogram: for `s₀ ∈ {0, 1}` and
+`t ∈ [0, 1]`, the points `a + t ω₁ + s₀ ω₂` and `a + t ω₂ + s₀ ω₁` lie on its frontier. -/
+private theorem add_ofReal_mul_add_ofReal_mul_mem_frontier_periodParallelogram {a : ℂ} (s₀ : ℝ)
+    (hs₀ : s₀ = 0 ∨ s₀ = 1) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
+    a + t * L.ω₁ + s₀ * L.ω₂ ∈ frontier (L.periodParallelogram a) ∧
+      a + t * L.ω₂ + s₀ * L.ω₁ ∈ frontier (L.periodParallelogram a) := by
+  have hs : s₀ ∈ Icc (0 : ℝ) 1 := by rcases hs₀ with rfl | rfl <;> simp
+  have hs' : s₀ ∉ Ioo (0 : ℝ) 1 := by rcases hs₀ with rfl | rfl <;> simp
+  constructor
+  · convert (add_mem_frontier_periodParallelogram_iff (s := t) (t := s₀)).2
+      ⟨⟨ht, hs⟩, fun h ↦ hs' h.2⟩ using 1
+    ring
+  · convert (add_mem_frontier_periodParallelogram_iff (s := s₀) (t := t)).2
+      ⟨⟨hs, ht⟩, fun h ↦ hs' h.1⟩ using 1
+    ring
+
+/-- The edge `t ↦ a + t ω₁`, `t ∈ [0, 1]`, of the period parallelogram lies on its frontier. -/
+theorem add_ofReal_mul_ω₁_mem_frontier_periodParallelogram (a : ℂ) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : a + t * L.ω₁ ∈ frontier (L.periodParallelogram a) := by
+  simpa using (add_ofReal_mul_add_ofReal_mul_mem_frontier_periodParallelogram 0 (.inl rfl) t
+    ht).1
+
+/-- The edge `t ↦ a + t ω₂`, `t ∈ [0, 1]`, of the period parallelogram lies on its frontier. -/
+theorem add_ofReal_mul_ω₂_mem_frontier_periodParallelogram (a : ℂ) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : a + t * L.ω₂ ∈ frontier (L.periodParallelogram a) := by
+  simpa using (add_ofReal_mul_add_ofReal_mul_mem_frontier_periodParallelogram 0 (.inl rfl) t
+    ht).2
+
+omit [NormedSpace ℂ E] in
+/-- A function continuous on the frontier of the period parallelogram is interval integrable along
+an edge `t ↦ p + t v + c`, `t ∈ [0, 1]`, contained in the frontier. -/
+private theorem intervalIntegrable_comp_edge {g : ℂ → E} {a p v c : ℂ}
     (hg : ContinuousOn g (frontier (L.periodParallelogram a)))
-    (h₁ : Function.Periodic g L.ω₁) (h₂ : Function.Periodic g L.ω₂) :
-    Cycle.integral g (L.parallelogramPolygon a).contourCycle = 0 := by
+    (hmem : ∀ t ∈ Icc (0 : ℝ) 1, p + t * v + c ∈ frontier (L.periodParallelogram a)) :
+    IntervalIntegrable (fun t : ℝ ↦ g (p + t * v + c)) MeasureTheory.volume 0 1 :=
+  ContinuousOn.intervalIntegrable_of_Icc zero_le_one <|
+    hg.comp (by fun_prop) fun t ht ↦ hmem t ht
+
+/-- **The contour integral along the boundary of a period parallelogram through the defects of
+periodicity.** For a function continuous on the frontier of the period parallelogram with corner
+`a`, the integrals along opposite edges combine into
+`ω₂ ∫₀¹ (g(a + t ω₂ + ω₁) - g(a + t ω₂)) dt - ω₁ ∫₀¹ (g(a + t ω₁ + ω₂) - g(a + t ω₁)) dt`. -/
+theorem integral_parallelogramPolygon_eq_sub {g : ℂ → E} {a : ℂ}
+    (hg : ContinuousOn g (frontier (L.periodParallelogram a))) :
+    Cycle.integral g (L.parallelogramPolygon a).contourCycle =
+      L.ω₂ • (∫ t in (0 : ℝ)..1, (g (a + t * L.ω₂ + L.ω₁) - g (a + t * L.ω₂))) -
+        L.ω₁ • ∫ t in (0 : ℝ)..1, (g (a + t * L.ω₁ + L.ω₂) - g (a + t * L.ω₁)) := by
   -- An edge traversed backwards gives the integral along the parallel edge from `a`.
-  have hrev (v b : ℂ) (hb : ∀ t : ℝ, g (b + t * -v) = g (a + ((1 - t : ℝ) : ℂ) * v)) :
-      ∫ t in (0 : ℝ)..1, g (b + t * -v) = ∫ t in (0 : ℝ)..1, g (a + t * v) := by
+  have hrev (v b c : ℂ) (hb : ∀ t : ℝ, b + t * -v = a + ((1 - t : ℝ) : ℂ) * v + c) :
+      ∫ t in (0 : ℝ)..1, g (b + t * -v) = ∫ t in (0 : ℝ)..1, g (a + t * v + c) := by
     simp_rw [hb]
-    rw [intervalIntegral.integral_comp_sub_left (fun t : ℝ ↦ g (a + t * v))]
+    rw [intervalIntegral.integral_comp_sub_left (fun t : ℝ ↦ g (a + t * v + c))]
     norm_num
   rw [(L.parallelogramPolygon a).integral_contourCycle (by rwa [boundary_parallelogramPolygon]),
     Fin.sum_univ_four]
@@ -337,17 +383,40 @@ theorem integral_parallelogramPolygon_eq_zero {g : ℂ → E} {a : ℂ}
   simp only [Polygon.edgePath_apply, real_smul, d₀, d₁, d₂, d₃]
   simp only [poly, parallelogramPolygon_zero, parallelogramPolygon_one, parallelogramPolygon_two,
     parallelogramPolygon_three]
-  have e₁ : ∫ t in (0 : ℝ)..1, g (a + L.ω₁ + t * L.ω₂) = ∫ t in (0 : ℝ)..1, g (a + t * L.ω₂) :=
-    intervalIntegral.integral_congr fun t _ ↦ by
-      rw [show a + L.ω₁ + t * L.ω₂ = a + t * L.ω₂ + L.ω₁ by ring, h₁]
+  have e₁ : ∫ t in (0 : ℝ)..1, g (a + L.ω₁ + t * L.ω₂) =
+      ∫ t in (0 : ℝ)..1, g (a + t * L.ω₂ + L.ω₁) :=
+    intervalIntegral.integral_congr fun t _ ↦ by ring_nf
   have e₂ : ∫ t in (0 : ℝ)..1, g (a + L.ω₁ + L.ω₂ + t * -L.ω₁) =
-      ∫ t in (0 : ℝ)..1, g (a + t * L.ω₁) := hrev _ _ fun t ↦ by
-    rw [show a + L.ω₁ + L.ω₂ + t * -L.ω₁ = a + ((1 - t : ℝ) : ℂ) * L.ω₁ + L.ω₂ by push_cast; ring,
-      h₂]
-  have e₃ : ∫ t in (0 : ℝ)..1, g (a + L.ω₂ + t * -L.ω₂) = ∫ t in (0 : ℝ)..1, g (a + t * L.ω₂) :=
-    hrev _ _ fun t ↦ by congr 1; push_cast; ring
-  rw [e₁, e₂, e₃, neg_smul, neg_smul]
+      ∫ t in (0 : ℝ)..1, g (a + t * L.ω₁ + L.ω₂) := hrev _ _ _ fun t ↦ by push_cast; ring
+  have e₃ : ∫ t in (0 : ℝ)..1, g (a + L.ω₂ + t * -L.ω₂) =
+      ∫ t in (0 : ℝ)..1, g (a + t * L.ω₂) := by
+    simpa using hrev L.ω₂ (a + L.ω₂) 0 fun t ↦ by push_cast; ring
+  -- The four edge integrands are interval integrable.
+  have hmem := add_ofReal_mul_add_ofReal_mul_mem_frontier_periodParallelogram (L := L) (a := a)
+  have i₁ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₁) (c := 0) fun t ht ↦ by
+    simpa using add_ofReal_mul_ω₁_mem_frontier_periodParallelogram a ht
+  have i₂ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₂) (c := 0) fun t ht ↦ by
+    simpa using add_ofReal_mul_ω₂_mem_frontier_periodParallelogram a ht
+  have i₃ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₁) (c := L.ω₂) fun t ht ↦ by
+    simpa using (hmem 1 (.inr rfl) t ht).1
+  have i₄ := intervalIntegrable_comp_edge hg (p := a) (v := L.ω₂) (c := L.ω₁) fun t ht ↦ by
+    simpa using (hmem 1 (.inr rfl) t ht).2
+  simp only [add_zero] at i₁ i₂
+  rw [e₁, e₂, e₃, intervalIntegral.integral_sub i₄ i₂,
+    intervalIntegral.integral_sub i₃ i₁, smul_sub, smul_sub, neg_smul, neg_smul]
   abel
+
+/-- **The contour integral of a function with periods `ω₁` and `ω₂`** along the boundary of a
+period parallelogram vanishes, provided the function is continuous on the boundary: the integrals
+along opposite edges cancel. -/
+theorem integral_parallelogramPolygon_eq_zero {g : ℂ → E} {a : ℂ}
+    (hg : ContinuousOn g (frontier (L.periodParallelogram a)))
+    (h₁ : Function.Periodic g L.ω₁) (h₂ : Function.Periodic g L.ω₂) :
+    Cycle.integral g (L.parallelogramPolygon a).contourCycle = 0 := by
+  have h₁' : ∀ z, g (z + L.ω₁) = g z := h₁
+  have h₂' : ∀ z, g (z + L.ω₂) = g z := h₂
+  simp only [L.integral_parallelogramPolygon_eq_sub hg, h₁', h₂', sub_self,
+    intervalIntegral.integral_zero, smul_zero]
 
 /-- In the residue theorem on a period parallelogram, the winding numbers weight the residues at
 the singular points: a finite set `S` off the frontier that contains every point of the
