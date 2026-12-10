@@ -136,12 +136,9 @@ theorem exists_pathEnd_eq [Finite ι] (x y : ι → ℤ) : ∃ p, pathEnd x p = 
     exact ⟨p ++ q, by rw [List.map_append, List.sum_append]⟩
   · obtain ⟨m, hm | hm⟩ := ((y - x) i).eq_nat_or_neg
     · refine ⟨List.replicate m (i, true), ?_⟩
-      rw [hm, List.map_replicate, List.sum_replicate, stepVec_true, ← Pi.single_smul]
-      simp
+      simp [hm, ← Pi.single_smul]
     · refine ⟨List.replicate m (i, false), ?_⟩
-      rw [hm, List.map_replicate, List.sum_replicate, stepVec_false, smul_neg, ← Pi.single_smul,
-        ← Pi.single_neg]
-      simp
+      simp [hm, ← Pi.single_smul, ← Pi.single_neg]
 
 /-- The travel time of the lattice path from `x` with the given steps, for edge weights `τ`: the
 sum of the weights of the edges crossed. The edge `(i, z)` joins `z` and `z + eᵢ`. -/
@@ -194,7 +191,7 @@ theorem pathWeight_const (c : ℝ≥0) (x : ι → ℤ) (p : List (ι × Bool)) 
     pathWeight (fun _ ↦ c) x p = p.length * c := by
   induction p generalizing x with
   | nil => simp
-  | cons s p ih => rw [pathWeight_cons, ih, List.length_cons, Nat.cast_succ, add_one_mul, add_comm]
+  | cons s p ih => simp [ih, add_one_mul, add_comm]
 
 /-- The first-passage time from `x` to `y`: the infimum of the travel times of the lattice paths
 from `x` to `y`. It is `0` if there is no such path, which can happen only for infinite `ι`. -/
