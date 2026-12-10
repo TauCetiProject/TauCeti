@@ -415,7 +415,7 @@ theorem exists_isMetricCoupling_of_abs_dist_sub_dist_le {A B : Type*}
 theorem edist_edist_edist_eq_edist_dist {A B : Type*} [PseudoMetricSpace A] [PseudoMetricSpace B]
     (x x' : A) (y y' : B) : edist (edist x x') (edist y y') =
       edist (dist x x') (dist y y') := by
-  rw [← coe_nnreal_ennreal_nndist x x', ← coe_nnreal_ennreal_nndist y y', ENNReal.edist_coe]
-  simpa only [coe_nndist] using (NNReal.isometry_coe (nndist x x') (nndist y y')).symm
+  rw [← coe_nnreal_ennreal_nnDist x x', ← coe_nnreal_ennreal_nnDist y y', ENNReal.edist_coe]
+  simpa only [coe_nnDist] using (NNReal.isometry_coe (nnDist x x') (nnDist y y')).symm
 
 end TauCeti
