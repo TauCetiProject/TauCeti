@@ -16,9 +16,10 @@ increment is `ℱ i`-measurable as soon as `n ≤ i` and `l ≤ i`
 (`MeasureTheory.StronglyAdapted.measurable_eNorm_sub_of_le`). Such increments are the raw
 material of oscillation and crossing arguments for adapted sequences. With countable time, the
 running oscillation `⨆ n ≥ k, ‖u n - u l‖ₑ` is measurable
-(`MeasureTheory.StronglyAdapted.measurable_iSup_eNorm_sub`). The partial sums
-`∑ j ∈ s, j ≤ n, εⱼ xⱼ` of strongly adapted scalars against fixed vectors are strongly adapted
-(`MeasureTheory.StronglyAdapted.sum_smul`).
+(`MeasureTheory.StronglyAdapted.measurable_iSup_eNorm_sub`), and the running maximum
+`⨆ n ≤ i, ‖u n‖ₑ` is `ℱ i`-measurable (`MeasureTheory.StronglyAdapted.measurable_biSup_eNorm`).
+The partial sums `∑ j ∈ s, j ≤ n, εⱼ xⱼ` of strongly adapted scalars against fixed vectors are
+strongly adapted (`MeasureTheory.StronglyAdapted.sum_smul`).
 -/
 
 public section
@@ -49,5 +50,11 @@ theorem StronglyAdapted.sum_smul {𝕜 : Type*} [TopologicalSpace 𝕜] [SMul �
     StronglyAdapted ℱ fun n ω ↦ ∑ j ∈ s with j ≤ n, ε j ω • x j := fun _ ↦
   Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
     ((hε j).mono (ℱ.mono (Finset.mem_filter.1 hj).2)).smul_const (x j)
+
+/-- The running maximum `⨆ n ≤ i, ‖u n‖ₑ` of a strongly adapted process with countable time is
+measurable with respect to `ℱ i`. -/
+theorem StronglyAdapted.measurable_biSup_eNorm [Countable ι] (hu : StronglyAdapted ℱ u) (i : ι) :
+    Measurable[ℱ i] fun ω ↦ ⨆ n ≤ i, ‖u n ω‖ₑ :=
+  Measurable.iSup fun _ ↦ Measurable.iSup fun hn ↦ (hu.stronglyMeasurable_le hn).eNorm
 
 end MeasureTheory
