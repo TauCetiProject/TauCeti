@@ -41,14 +41,20 @@ theorem bitReverse_lt (t k : ℕ) : bitReverse t k < 2 ^ t :=
 /-- As the width grows by one, the new most significant bit becomes the low bit. -/
 theorem bitReverse_succ (t k : ℕ) :
     bitReverse (t + 1) k = bitReverse t k * 2 + (k.testBit t).toNat := by
-  simp [bitReverse, BitVec.reverse, BitVec.truncate_eq_setWidth, BitVec.msb_eq_getLsbD_last,
-    BitVec.getElem_eq_testBit_toNat, BitVec.toNat_ofNat, Nat.testBit_mod_two_pow]
+  rw [bitReverse, ← BitVec.concat_reverse_setWidth_msb_eq_reverse, BitVec.toNat_concat,
+    BitVec.setWidth_ofNat_of_le (Nat.le_succ t), BitVec.msb_eq_getLsbD_last,
+    Nat.add_one_sub_one, BitVec.getLsbD_ofNat, bitReverse]
+  simp only [Nat.lt_succ_self, decide_true, Bool.true_and]
 
 /-- In the FFT index sum, the bit at position `i` contributes at position `t - 1 - i`. -/
 theorem bitReverse_eq_sum (t k : ℕ) :
     bitReverse t k = ∑ i ∈ range t, if k.testBit i then 2 ^ (t - 1 - i) else 0 := by
   induction t with
-  | zero => simp [bitReverse, BitVec.reverse, BitVec.toNat_ofNat, Nat.mod_one]
+  | zero =>
+    rw [range_zero, sum_empty]
+    have h := bitReverse_lt 0 k
+    rw [pow_zero] at h
+    omega
   | succ t ih =>
     rw [bitReverse_succ, ih, sum_mul, sum_range_succ]
     congr 1
@@ -70,6 +76,6 @@ theorem bitReverse_add (u v k : ℕ) :
     rw [mul_comm (2 ^ u), Nat.mod_mul]
     ac_rfl
   rw [bitReverse, h, BitVec.reverse_append, BitVec.toNat_cast, BitVec.toNat_append_eq_mul_add]
-  rfl
+  simp only [bitReverse]
 
 end Nat
