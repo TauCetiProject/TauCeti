@@ -25,6 +25,8 @@ the nonnegative conditional expectation of its indicator, and the lower integral
 multiplier over a measurable set is its lower integral against that conditional probability.
 
 The density-restriction identity identifies the conditional density on a sub-sigma-algebra.
+Testing against conditional expectations is symmetric: `∫ E[Y | m] Z = ∫ Y E[Z | m]`
+(`TauCeti.MeasureTheory.lintegral_condLExp_mul`).
 It allows weighted integral identities to be used before any integrability or cancellation
 argument, as needed for changes of probability measure.
 
@@ -99,6 +101,15 @@ theorem lintegral_mul_condLExp (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     _ = ∫⁻ ω, Z ω * G ω ∂P :=
       lintegral_withDensity_eq_lintegral_mul₀ hZ (hG.mono hm le_rfl).aemeasurable
     _ = _ := by simp_rw [mul_comm]
+
+/-- **Self-adjointness of the nonnegative conditional expectation.** For a.e. measurable `Y` and
+`Z`, `∫ E[Y | m] Z = ∫ Y E[Z | m]`, including infinite integrals. -/
+theorem lintegral_condLExp_mul (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] {Y : Ω → ℝ≥0∞}
+    (hY : AEMeasurable[m₀] Y P) (hZ : AEMeasurable[m₀] Z P) :
+    ∫⁻ ω, P⁻[Y | m] ω * Z ω ∂P = ∫⁻ ω, Y ω * P⁻[Z | m] ω ∂P := by
+  rw [← lintegral_mul_condLExp hm hZ (measurable_condLExp m P Y)]
+  simp_rw [mul_comm (P⁻[Y | m] _), mul_comm (Y _)]
+  exact lintegral_mul_condLExp hm hY (measurable_condLExp m P Z)
 
 /-- The weighted integral identity also holds on every set in the conditioning
 sigma-algebra. -/
