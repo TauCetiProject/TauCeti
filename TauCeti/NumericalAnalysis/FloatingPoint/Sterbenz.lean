@@ -63,18 +63,9 @@ theorem sub_mem_numbers_of_abs_sub_le_min (hx : x ∈ F.numbers) (hy : y ∈ F.n
   · rwa [sub_zero]
   -- `x` and `y` are integral multiples `N * q` and `M * q` of the quantum `q` of `y`
   obtain ⟨N, hN⟩ := exists_int_mul_quantum (x := y) hx (exponent_mono hy0 hyx)
-  have hv : F.value (N - F.integralSignificand y) (F.exponent y) = x - y := by
-    rw [value_exponent, Int.cast_sub, sub_mul, ← hN, F.integralSignificand_mul_quantum hy]
-  -- `|N - M| * q = |x - y| ≤ |y| < β ^ p * q`
-  have hlt : |((N - F.integralSignificand y : ℤ) : ℝ)| * F.quantum y <
-      (F.radix : ℝ) ^ F.precision * F.quantum y :=
-    calc |((N - F.integralSignificand y : ℤ) : ℝ)| * F.quantum y
-        = |x - y| := by rw [← hv, value_exponent, abs_mul, abs_of_pos (F.quantum_pos y)]
-      _ ≤ |y| := h
-      _ < (F.radix : ℝ) ^ F.precision * F.quantum y := F.abs_lt_radix_pow_mul_quantum y
-  refine F.mem_numbers_iff.2 ⟨_, _, F.valid_iff.2 ⟨?_, ?_⟩, hv⟩
-  · exact_mod_cast lt_of_mul_lt_mul_right hlt (F.quantum_pos y).le
-  · exact ((F.valid_iff).1 (F.valid_integralSignificand hy hy0)).2
+  refine mem_numbers_of_eq_intCast_mul_quantum_of_abs_le hy
+    (N := N - F.integralSignificand y) ?_ h
+  rw [Int.cast_sub, sub_mul, ← hN, F.integralSignificand_mul_quantum hy]
 
 /-- **Sterbenz's lemma**: if `x` and `y` are numbers of the format with `y / 2 ≤ x ≤ 2 * y`,
 then `x - y` is a number of the format. -/
