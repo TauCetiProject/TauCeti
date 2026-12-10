@@ -553,6 +553,11 @@ with the first crossing rightmost. -/
 def crossingWord (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[ℝ] ℝ) : FreeGroup C.walls :=
   MulOpposite.unop (p.weight fun e => MulOpposite.op (C.segmentCrossingWord ν e))
 
+/-- The crossing word is the path weight of the segment words in the opposite group. -/
+theorem crossingWord_eq_unop_weight (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[ℝ] ℝ) :
+    p.crossingWord ν =
+      MulOpposite.unop (p.weight fun e => MulOpposite.op (C.segmentCrossingWord ν e)) := (rfl)
+
 /-- A constant path has trivial crossing word. -/
 @[simp]
 theorem crossingWord_nil (ν : C.walls → V →ₗ[ℝ] ℝ) :

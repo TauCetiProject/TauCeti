@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import TauCeti.Analysis.Convex.Exposed
 public import TauCeti.Analysis.Convex.Polyhedron.Rational.Basic
+import TauCeti.RingTheory.SimpleModule.Basic
 
 /-!
 # Finite rational-normal polyhedral complexes
@@ -329,12 +330,10 @@ direction because the wall has codimension one. -/
 theorem ker_eq_wall_direction_of_le {C : FinitePolyhedralComplex h} {P : C.walls}
     {f : V →ₗ[ℝ] ℝ} (hf : LinearMap.ker f ≤ (affineSpan ℝ (P : Set V)).direction) :
     LinearMap.ker f = (affineSpan ℝ (P : Set V)).direction := by
-  let := h.finiteDimensional
   have hdim := (mem_cellsOfCodimension.mp P.property).2
-  have hrange := (LinearMap.range f).finrank_le
-  rw [Module.finrank_self] at hrange
-  have hker := f.finrank_range_add_finrank_ker
-  exact Submodule.eq_of_le_of_finrank_le hf (by omega)
+  refine f.ker_eq_of_le_of_ne_top hf fun he => ?_
+  rw [he, finrank_top] at hdim
+  omega
 
 /-- The joints of a complex are its cells of codimension two. -/
 noncomputable abbrev joints (C : FinitePolyhedralComplex h) : Finset (Set V) :=

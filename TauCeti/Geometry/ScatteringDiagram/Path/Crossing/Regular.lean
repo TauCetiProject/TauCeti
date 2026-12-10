@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
+import TauCeti.Combinatorics.Quiver.Path.Weight
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Sum
 
 /-!
@@ -87,16 +88,22 @@ theorem crossingWord_eq_zpow_of_single_wall (p : AdmissiblePLPath x y)
     (hp : ∀ z ∈ p.vertices, z.val ∈ U) :
     p.crossingWord ν = FreeGroup.of P ^
       ((if b < ν P x.val then 1 else 0 : ℤ) - (if b < ν P y.val then 1 else 0)) := by
-  induction p with
-  | nil => simp
-  | @cons u v p e ih =>
-    have hp' : ∀ z ∈ p.vertices, z.val ∈ U :=
-      fun z hz => hp z ((p.mem_vertices_cons e).mpr (.inl hz))
-    rw [crossingWord_cons, C.segmentCrossingWord_eq_zpow_of_single_wall ν P b e hU
-      (hp' u p.end_mem_vertices) (hp v (p.cons e).end_mem_vertices) hwall hother, ih hp',
-      ← zpow_add]
-    congr 1
-    omega
+  let side (v : WallComplement (fun Q : C.walls => (Q : Set V))) : ℤ :=
+    if b < ν P v.val then 1 else 0
+  -- Returning from the opposite group puts the target factor first.
+  let t (v : WallComplement (fun Q : C.walls => (Q : Set V))) :=
+    MulOpposite.op (FreeGroup.of P ^ (-side v))
+  have hfactor (u v : WallComplement (fun Q : C.walls => (Q : Set V))) :
+      (t u)⁻¹ * t v = MulOpposite.op (FreeGroup.of P ^ (side u - side v)) := by
+    simp only [t, ← MulOpposite.op_inv, ← MulOpposite.op_mul, ← zpow_neg, neg_neg, ← zpow_add,
+      add_comm, ← sub_eq_add_neg]
+  have he {u v : WallComplement (fun Q : C.walls => (Q : Set V))} (e : u ⟶ v)
+      (hu : u ∈ p.vertices) (hv : v ∈ p.vertices) :
+      MulOpposite.op (C.segmentCrossingWord ν e) = (t u)⁻¹ * 1 * t v := by
+    rw [mul_one, hfactor, C.segmentCrossingWord_eq_zpow_of_single_wall ν P b e hU
+      (hp u hu) (hp v hv) hwall hother]
+  rw [crossingWord_eq_unop_weight, p.weight_congr_of_mem_vertices he, weight_inv_mul_mul,
+    weight_const, one_pow, mul_one, hfactor, MulOpposite.unop_op]
 
 end Quiver.Path
 
