@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
 /-!
@@ -19,6 +20,8 @@ Euclidean norm on all of them together. A rational vector `y` has the archimedea
 `V.archCoords y` of its diagonal image, and its length `V.vectorLength y` is their norm. The
 coordinates are additive and determine the rational vector, so the length is a norm on rational
 vectors, and it bounds every single coordinate and the coordinates at every single infinite place.
+When the archimedean frame is the identity, the coordinates of `y` are the images
+`w.embedding (y i)` (`TauCeti.FramedHermitianSpace.archCoords_apply_eq_embedding`).
 
 These are the coordinates in which the first minimum of `V`
 (`TauCeti.FramedHermitianSpace.firstMinimum`) is measured.
@@ -64,6 +67,13 @@ theorem archCoords_apply (y : ι → E) (i : ι) (w : InfinitePlace E) :
       (((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
         (algebraMap E (InfiniteAdeleRing E) ∘ y)) i w) :=
   (rfl)
+
+/-- If the archimedean component of the frame is the identity, the archimedean coordinates of a
+rational vector are its images under the embeddings `w.embedding`. -/
+theorem archCoords_apply_eq_embedding (hV : V.frame.1 = 1) (y : ι → E) (i : ι)
+    (w : InfinitePlace E) : V.archCoords y (i, w) = w.embedding (y i) := by
+  rw [archCoords_apply, hV, inv_one, Units.val_one, one_mulVec, Function.comp_apply,
+    InfiniteAdeleRing.extensionEmbedding_algebraMap_apply]
 
 /-- The archimedean coordinates of a rational vector at a single infinite place `w`. -/
 def archCoordsAt (w : InfinitePlace E) (y : ι → E) : EuclideanSpace ℂ ι :=
@@ -186,6 +196,14 @@ theorem vectorLength_zero : V.vectorLength 0 = 0 := by
 
 /-- Lengths are nonnegative. -/
 theorem vectorLength_nonneg (y : ι → E) : 0 ≤ V.vectorLength y := norm_nonneg _
+
+/-- In the standard space, every standard basis vector has length `√f`, where `f` is the
+number of infinite places. -/
+@[simp]
+theorem vectorLength_standard_single {κ : Type*} [Fintype κ] [DecidableEq κ] (j : κ) :
+    (standard E κ).vectorLength (Pi.single j 1) = √(Fintype.card (InfinitePlace E) : ℝ) := by
+  rw [← Real.sqrt_sq (vectorLength_nonneg _ _), vectorLength_sq_eq_sum_norm_archCoordsAt_sq]
+  simp [EuclideanSpace.norm_sq_eq, Pi.single_apply, apply_ite (fun z : ℂ ↦ ‖z‖ ^ 2)]
 
 /-- Only the zero vector has length zero. -/
 @[simp]

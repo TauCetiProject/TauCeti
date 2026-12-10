@@ -250,6 +250,17 @@ theorem truncatedGrading_eq_bot {k : ℕ} {n : N} (hn : (k : ℤ) < d.degree n) 
   rintro _ ⟨y, hy, rfl⟩
   exact (d.degreeIdeal ℒ k).mkQ_eq_zero.mpr (d.le_degreeIdeal ℒ hn hy)
 
+/-- Every nonzero truncated piece has nonzero positive degree at or below the cutoff. -/
+theorem mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot {k : ℕ} {n : N}
+    (hn : d.truncatedGrading ℒ k n ≠ ⊥) : n ∈ d.cutoff k \ {0} := by
+  have hp : n ∈ d.monoid ∧ n ≠ 0 :=
+    ⟨by
+      by_contra h
+      exact hn (IsPositiveGrading.eq_bot (d := d) (ℒ := d.truncatedGrading ℒ k) n (.inl h)),
+      fun h => hn (IsPositiveGrading.eq_bot (d := d) (ℒ := d.truncatedGrading ℒ k) n (.inr h))⟩
+  exact ⟨d.mem_cutoff.mpr ⟨hp.1, le_of_not_gt fun h => hn (d.truncatedGrading_eq_bot ℒ h)⟩,
+    hp.2⟩
+
 /-- The surjective transition from the truncation of order `l` to the truncation of order
 `k ≤ l`. -/
 def truncationMap {k l : ℕ} (h : k ≤ l) : d.truncatedLie ℒ l →ₗ⁅R⁆ d.truncatedLie ℒ k :=
