@@ -131,14 +131,12 @@ theorem cond_prod_cond (μ : Measure Ω) (ν : Measure β) (s : Set Ω) (t : Set
     (μ[|s]).prod (ν[|t]) = (μ s)⁻¹ • (ν t)⁻¹ • (μ.restrict s).prod (ν.restrict t) := by
   by_cases hν : SFinite (ν.restrict t)
   · rw [cond, cond, Measure.prod_smul_left, Measure.prod_smul_right]
-  have h0 : ν t ≠ 0 := fun h ↦ hν (by rw [Measure.restrict_eq_zero.mpr h]; infer_instance)
-  rcases eq_or_ne (ν t) ∞ with htop | htop
-  · simp [cond, htop]
-  have hν' : ¬ SFinite ((ν t)⁻¹ • ν.restrict t) := fun h ↦ hν <| by
-    rw [← one_smul ℝ≥0∞ (ν.restrict t), ← ENNReal.mul_inv_cancel h0 htop, mul_smul]
-    infer_instance
-  rw [cond, cond, Measure.prod_eq_zero_of_not_sfinite hν', Measure.prod_eq_zero_of_not_sfinite hν,
-    smul_zero, smul_zero]
+  -- A restriction to a set of finite mass is finite, hence s-finite.
+  have htop : ν t = ∞ := by
+    by_contra h
+    have := isFiniteMeasure_restrict.mpr h
+    exact hν inferInstance
+  simp [cond, htop]
 
 /-- Given a measurable event `s`, the real conditional mass of `t` is the real mass of `s ∩ t`
 divided by the real mass of `s`, for every measure. -/

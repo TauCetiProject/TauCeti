@@ -12,8 +12,6 @@ import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Prokhorov
-import Mathlib.Topology.Baire.CompleteMetrizable
-import Mathlib.Topology.Baire.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.EReal.Operations
@@ -37,8 +35,8 @@ shift. This also handles measures of infinite energy, including every measure wi
 The confinement estimate comes from bounding the distance between two points by
 `(1 + |x|) (1 + |y|)`. When `V x / 2 - log (1 + |x|)` tends to infinity outside compact sets,
 the energy controls tightness and, for lower semicontinuous `V`, attains a finite minimum. A
-finite-energy competitor comes from the Baire category theorem: such a potential is bounded above
-on some interval, and the normalized Lebesgue measure on that interval has finite energy. Upper
+measurable potential is bounded above on a subset of the unit interval of positive Lebesgue
+measure, and the normalized Lebesgue measure on that subset is a finite-energy competitor. Upper
 truncations of the kernel give lower semicontinuous approximations for lower semicontinuous
 potentials and continuous approximations for continuous potentials. On an empirical
 measure their diagonal contribution is explicit, which gives a lower limit bound for the
@@ -430,55 +428,66 @@ theorem logarithmicEnergy_eq_integral_sub {V : ℝ → ℝ} (μ : ProbabilityMea
   congr 1
   ring
 
-/-- A lower semicontinuous potential whose confinement term has a real floor admits a
-probability measure of finite weighted logarithmic energy. By the Baire category theorem the
-potential is bounded above on some interval, and the normalized Lebesgue measure on that interval
-has finite energy. -/
-theorem exists_logarithmicEnergy_lt_top {V : ℝ → ℝ} (hV : LowerSemicontinuous V) {b : ℝ}
-    (hb : ∀ x, b ≤ logarithmicConfinement V x) :
+/-- A measurable potential admits a probability measure of finite weighted logarithmic energy.
+The potential is bounded above on a subset of the unit interval of positive Lebesgue measure, and
+the normalized Lebesgue measure on that subset has finite energy. -/
+theorem exists_logarithmicEnergy_lt_top {V : ℝ → ℝ} (hV : Measurable V) :
     ∃ μ : ProbabilityMeasure ℝ, logarithmicEnergy V μ < ⊤ := by
-  obtain ⟨n, x, hx⟩ := nonempty_interior_of_iUnion_of_closed
-    (f := fun n : ℕ ↦ {y | V y ≤ n}) (fun n ↦ hV.isClosed_preimage (n : ℝ))
-    (eq_univ_of_forall fun y ↦ mem_iUnion.mpr ⟨⌈V y⌉₊, Nat.le_ceil (V y)⟩)
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_interior x hx
-  set I := Icc x (x + ε / 2)
-  have hVI (y : ℝ) (hy : y ∈ I) : V y ≤ n := by
-    refine interior_subset (s := {y | V y ≤ n}) (hball ?_)
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-    constructor <;> linarith [hy.1, hy.2]
-  have hvol : volume I ≠ 0 := by
-    rw [Real.volume_Icc]
-    exact (ENNReal.ofReal_pos.mpr (by linarith)).ne'
-  let μ : ProbabilityMeasure ℝ := ⟨ProbabilityTheory.cond volume I,
-    ProbabilityTheory.cond_isProbabilityMeasure_of_finite hvol measure_Icc_lt_top.ne⟩
+  have hcover : ⋃ n : ℕ, {y | V y ≤ n} = univ :=
+    eq_univ_of_forall fun y ↦ mem_iUnion.mpr ⟨⌈V y⌉₊, Nat.le_ceil (V y)⟩
+  obtain ⟨n, hvol⟩ : ∃ n : ℕ, volume (Icc (0 : ℝ) 1 ∩ {y | V y ≤ n}) ≠ 0 := by
+    by_contra! h
+    have h0 := measure_iUnion_null h
+    rw [← inter_iUnion, hcover, inter_univ, Real.volume_Icc] at h0
+    norm_num at h0
+  set A := Icc (0 : ℝ) 1 ∩ {y | V y ≤ n}
+  have hA : MeasurableSet A := measurableSet_Icc.inter (measurableSet_le hV measurable_const)
+  let μ : ProbabilityMeasure ℝ := ⟨ProbabilityTheory.cond volume A,
+    ProbabilityTheory.cond_isProbabilityMeasure_of_finite hvol
+      ((measure_mono inter_subset_left).trans_lt measure_Icc_lt_top).ne⟩
   refine ⟨μ, ?_⟩
   have hP : (μ.prod μ).toMeasure =
-      (volume I)⁻¹ • (volume I)⁻¹ • (volume.restrict I).prod (volume.restrict I) := by
+      (volume A)⁻¹ • (volume A)⁻¹ • (volume.restrict A).prod (volume.restrict A) := by
     rw [ProbabilityMeasure.toMeasure_prod, ProbabilityMeasure.coe_mk,
       ProbabilityTheory.cond_prod_cond]
-  have hinv : (volume I)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr hvol
-  have hint : Integrable (fun z : ℝ × ℝ ↦ |(n : ℝ) - 2 * b| + |Real.log (|z.1 - z.2|)|)
-      (μ.prod μ).toMeasure := by
-    rw [hP]
-    exact (((integrable_const _).add (integrable_log_abs_sub_restrict_Icc_prod _ _ _ _).abs
-      ).smul_measure hinv).smul_measure hinv
-  have hQ : ∀ᵐ z ∂(volume.restrict I).prod (volume.restrict I), z ∈ I ×ˢ I ∧ z.1 ≠ z.2 := by
+  have hinv : (volume A)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr hvol
+  have hle : (volume.restrict A).prod (volume.restrict A) ≤
+      (volume.restrict (Icc (0 : ℝ) 1)).prod (volume.restrict (Icc 0 1)) := by
+    rw [Measure.prod_restrict, Measure.prod_restrict]
+    exact Measure.restrict_mono (prod_mono inter_subset_left inter_subset_left) le_rfl
+  have hQ : ∀ᵐ z ∂(volume.restrict A).prod (volume.restrict A), z ∈ A ×ˢ A ∧ z.1 ≠ z.2 := by
     refine .and ?_ ((measure_eq_zero_iff_ae_notMem.mp (Measure.prod_graph_eq_zero
-      (μ := volume.restrict I) (ν := volume.restrict I) measurable_id)).mono
+      (μ := volume.restrict A) (ν := volume.restrict A) measurable_id)).mono
       fun _ hz h ↦ hz h.symm)
     rw [Measure.prod_restrict]
-    exact ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)
-  have hae : ∀ᵐ z ∂(μ.prod μ).toMeasure, z ∈ I ×ˢ I ∧ z.1 ≠ z.2 := by
+    exact ae_restrict_mem (hA.prod hA)
+  have hae : ∀ᵐ z ∂(μ.prod μ).toMeasure, z ∈ A ×ˢ A ∧ z.1 ≠ z.2 := by
     rw [hP]
     exact Measure.ae_smul_measure (Measure.ae_smul_measure hQ _) _
-  rw [logarithmicEnergy_eq_lintegral_sub_add μ (coe_two_mul_le_logarithmicEnergyKernel hb)]
+  -- No real floor is assumed, so bound the kernel shifted by the real shift of the definition.
+  simp only [logarithmicEnergy]
+  set b := (sInf (range (logarithmicEnergyKernel V))).toReal
+  have hint : Integrable (fun z : ℝ × ℝ ↦ |(n : ℝ) - b| + |Real.log (|z.1 - z.2|)|)
+      (μ.prod μ).toMeasure := by
+    rw [hP]
+    exact ((((integrable_const _).add (integrable_log_abs_sub_restrict_Icc_prod _ _ _ _).abs
+      ).mono_measure hle).smul_measure hinv).smul_measure hinv
   refine EReal.add_lt_top (EReal.coe_ennreal_eq_top_iff.not.mpr ?_) (EReal.coe_ne_top _)
   refine (lt_of_le_of_lt (lintegral_mono_ae ?_) hint.lintegral_lt_top).ne
   filter_upwards [hae] with ⟨y, w⟩ ⟨⟨hy, hw⟩, hne⟩
+  have hVy : V y ≤ n := hy.2
+  have hVw : V w ≤ n := hw.2
   rw [logarithmicEnergyKernel_of_ne V hne, ← EReal.coe_sub, EReal.real_coe_toENNReal]
   refine ENNReal.ofReal_le_ofReal ?_
-  linarith [hVI y hy, hVI w hw, le_abs_self ((n : ℝ) - 2 * b),
-    neg_abs_le (Real.log |y - w|)]
+  linarith [le_abs_self ((n : ℝ) - b), neg_abs_le (Real.log |y - w|)]
+
+/-- A global minimizer of the weighted logarithmic energy for a measurable potential has finite
+energy. -/
+theorem logarithmicEnergy_lt_top_of_isMinOn {V : ℝ → ℝ} (hV : Measurable V)
+    {μ : ProbabilityMeasure ℝ} (hμ : IsMinOn (logarithmicEnergy V) univ μ) :
+    logarithmicEnergy V μ < ⊤ := by
+  obtain ⟨ν, hν⟩ := exists_logarithmicEnergy_lt_top hV
+  exact (isMinOn_iff.mp hμ ν (mem_univ ν)).trans_lt hν
 
 /-- The energy attains a finite global minimum for a lower semicontinuous confining potential.
 A finite-energy competitor comes from `exists_logarithmicEnergy_lt_top`. -/
@@ -486,8 +495,7 @@ theorem exists_isMinOn_logarithmicEnergy {V : ℝ → ℝ} (hV : LowerSemicontin
     (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) :
     ∃ μ : ProbabilityMeasure ℝ,
       IsMinOn (logarithmicEnergy V) univ μ ∧ logarithmicEnergy V μ < ⊤ := by
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
-  obtain ⟨μ₀, hfin⟩ := exists_logarithmicEnergy_lt_top hV fun x ↦ hb (mem_range_self x)
+  obtain ⟨μ₀, hfin⟩ := exists_logarithmicEnergy_lt_top hV.measurable
   obtain ⟨a, ha, -⟩ := EReal.exists_between_coe_real hfin
   let S := {μ | logarithmicEnergy V μ ≤ (a : EReal)}
   have hμ₀ : μ₀ ∈ S := ha.le
@@ -510,13 +518,26 @@ theorem logarithmicEnergyRate_def (V : ℝ → ℝ) (μ : ProbabilityMeasure ℝ
     logarithmicEnergyRate V μ = (logarithmicEnergy V μ - ⨅ ν, logarithmicEnergy V ν).toENNReal :=
   (rfl)
 
+/-- The real shift in the definition of the weighted logarithmic energy bounds it below. -/
+private theorem coe_toReal_sInf_le_logarithmicEnergy (V : ℝ → ℝ) (μ : ProbabilityMeasure ℝ) :
+    ((sInf (range (logarithmicEnergyKernel V))).toReal : EReal) ≤ logarithmicEnergy V μ :=
+  le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _)
+
+/-- The weighted logarithmic energy of a probability measure is above `-∞`. -/
+theorem logarithmicEnergy_ne_bot (V : ℝ → ℝ) (μ : ProbabilityMeasure ℝ) :
+    logarithmicEnergy V μ ≠ ⊥ :=
+  ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (coe_toReal_sInf_le_logarithmicEnergy V μ)
+
+/-- A weighted logarithmic energy below `⊤` is the coercion of its real value. -/
+theorem coe_toReal_logarithmicEnergy {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμ : logarithmicEnergy V μ ≠ ⊤) :
+    ((logarithmicEnergy V μ).toReal : EReal) = logarithmicEnergy V μ :=
+  EReal.coe_toReal hμ (logarithmicEnergy_ne_bot V μ)
+
 /-- The infimum of the weighted logarithmic energy over probability measures is above `-∞`. -/
 theorem iInf_logarithmicEnergy_ne_bot (V : ℝ → ℝ) :
-    (⨅ ν, logarithmicEnergy V ν) ≠ ⊥ := by
-  let b := (sInf (range (logarithmicEnergyKernel V))).toReal
-  have hb (μ : ProbabilityMeasure ℝ) : (b : EReal) ≤ logarithmicEnergy V μ :=
-    le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _)
-  exact ne_bot_of_le_ne_bot (EReal.coe_ne_bot b) (le_iInf hb)
+    (⨅ ν, logarithmicEnergy V ν) ≠ ⊥ :=
+  ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (le_iInf (coe_toReal_sInf_le_logarithmicEnergy V))
 
 /-- The energy infimum is real whenever a probability measure has finite energy. -/
 theorem coe_toReal_iInf_logarithmicEnergy {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}

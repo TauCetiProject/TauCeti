@@ -16,9 +16,8 @@ Let `f x = V x / 2 - log (1 + |x|)` be the confinement term of the weighted loga
 with a real floor `b ≤ f`. A global minimizer `μ` of the energy satisfies
 `f x + b ≤ E_V(μ)` for `μ`-almost every `x`. For a lower semicontinuous potential the support of
 `μ` therefore lies in the closed sublevel set `{x | f x + b ≤ E_V(μ)}`. The minimal energy is
-finite, since some probability measure has finite energy
-(`TauCeti.Probability.exists_logarithmicEnergy_lt_top`). So when `f` tends to infinity at infinity
-the sublevel set is compact, and every minimizer has compact support.
+finite (`TauCeti.Probability.logarithmicEnergy_lt_top_of_isMinOn`). So when `f` tends to infinity
+at infinity, `μ` is concentrated on a compact set, and every minimizer has compact support.
 
 ## Main results
 
@@ -26,9 +25,10 @@ the sublevel set is compact, and every minimizer has compact support.
   holds almost everywhere for a minimizer.
 * `TauCeti.Probability.support_subset_of_isMinOn_logarithmicEnergy`: the support of a minimizer
   lies in a sublevel set of the confinement term.
-* `TauCeti.Probability.logarithmicEnergy_lt_top_of_isMinOn`: every minimizer has finite energy.
-* `TauCeti.Probability.isCompact_support_of_isMinOn_logarithmicEnergy`: a minimizer for a lower
-  semicontinuous confining potential has compact support.
+* `TauCeti.Probability.isCompact_support_of_isMinOn_logarithmicEnergy`: a minimizer for a
+  measurable confining potential with a real confinement floor has compact support.
+* `TauCeti.Probability.isCompact_support_of_isMinOn_logarithmicEnergy_of_lowerSemicontinuous`:
+  the lower semicontinuous case, where the floor is automatic.
 
 ## Implementation notes
 
@@ -127,8 +127,7 @@ private theorem measure_lt_logarithmicConfinement_eq_zero_of_isMinOn (hV : Measu
   rw [hcompl]
   by_contra hne
   set p := μ.toMeasure A
-  have hp1 : p < 1 := lt_of_le_of_ne prob_le_one fun h ↦
-    hne (by rw [prob_compl_eq_one_sub hA, show μ.toMeasure A = 1 from h, tsub_self])
+  have hp1 : p < 1 := lt_of_le_of_ne prob_le_one fun h ↦ hne ((prob_compl_eq_zero_iff hA).2 h)
   have ha := coe_two_mul_le_logarithmicEnergyKernel hb
   set g : ℝ × ℝ → ℝ≥0∞ :=
     fun z ↦ (logarithmicEnergyKernel V z - ((2 * b : ℝ) : EReal)).toENNReal
@@ -176,24 +175,21 @@ theorem ae_coe_logarithmicConfinement_add_le_of_isMinOn (hV : Measurable V) {b :
       ((logarithmicConfinement V x + b : ℝ) : EReal) ≤ logarithmicEnergy V μ := by
   by_cases htop : logarithmicEnergy V μ = ⊤
   · exact .of_forall fun _ ↦ htop ▸ le_top
-  have hbot : logarithmicEnergy V μ ≠ ⊥ :=
-    ne_bot_of_le_ne_bot (iInf_logarithmicEnergy_ne_bot V) (iInf_le _ μ)
   set c := (logarithmicEnergy V μ).toReal
-  have hc : (c : EReal) = logarithmicEnergy V μ := EReal.coe_toReal htop hbot
-  have hn (n : ℕ) : ∀ᵐ x ∂μ.toMeasure,
-      logarithmicConfinement V x ≤ c - b + 1 / ((n : ℝ) + 1) := by
-    have hM : logarithmicEnergy V μ < ((c - b + 1 / ((n : ℝ) + 1) + b : ℝ) : EReal) := by
+  have hc : (c : EReal) = logarithmicEnergy V μ := coe_toReal_logarithmicEnergy htop
+  -- Every threshold `d > c - b` bounds `f` almost everywhere, via the midpoint of `c - b` and `d`.
+  have hle : ∀ᵐ x ∂μ.toMeasure, logarithmicConfinement V x ≤ c - b := by
+    refine eventually_le_const_iff_forall_gt_eventually_lt_const.mpr fun d hd ↦ ?_
+    have hM : logarithmicEnergy V μ < (((c - b + d) / 2 + b : ℝ) : EReal) := by
       rw [← hc, EReal.coe_lt_coe_iff]
-      have : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
       linarith
     filter_upwards [measure_eq_zero_iff_ae_notMem.mp
       (measure_lt_logarithmicConfinement_eq_zero_of_isMinOn hV hb hμ hM)] with x hx
-    simpa using hx
-  filter_upwards [ae_all_iff.mpr hn] with x hx
+    simp only [not_lt] at hx
+    linarith
+  filter_upwards [hle] with x hx
   rw [← hc, EReal.coe_le_coe_iff]
-  refine le_of_forall_pos_lt_add fun ε hε ↦ ?_
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
-  linarith [hx n]
+  linarith
 
 /-- **The support of an energy minimizer lies in a confinement sublevel set.** For a lower
 semicontinuous potential and a real floor `b` for the confinement term `f`, the support of a
@@ -211,35 +207,35 @@ theorem support_subset_of_isMinOn_logarithmicEnergy (hV : LowerSemicontinuous V)
   exact Measure.support_subset_of_isClosed (hlsc.isClosed_preimage _)
     (ae_coe_logarithmicConfinement_add_le_of_isMinOn hV.measurable hb hμ)
 
-/-- A global minimizer of the weighted logarithmic energy for a lower semicontinuous potential
-whose confinement term has a real floor has finite energy. -/
-theorem logarithmicEnergy_lt_top_of_isMinOn (hV : LowerSemicontinuous V) {b : ℝ}
-    (hb : ∀ x, b ≤ logarithmicConfinement V x) {μ : ProbabilityMeasure ℝ}
-    (hμ : IsMinOn (logarithmicEnergy V) univ μ) :
-    logarithmicEnergy V μ < ⊤ := by
-  obtain ⟨ν, hν⟩ := exists_logarithmicEnergy_lt_top hV hb
-  exact (isMinOn_iff.mp hμ ν (mem_univ ν)).trans_lt hν
-
-/-- **Energy minimizers have compact support** (compare AGZ Lemma 2.6.2). For a lower
-semicontinuous potential whose confinement term tends to infinity at infinity, a global minimizer
-of the weighted logarithmic energy has compact support. -/
-theorem isCompact_support_of_isMinOn_logarithmicEnergy (hV : LowerSemicontinuous V)
+/-- **Energy minimizers have compact support** (compare AGZ Lemma 2.6.2). For a measurable
+potential whose confinement term has a real floor and tends to infinity at infinity, a global
+minimizer of the weighted logarithmic energy has compact support. -/
+theorem isCompact_support_of_isMinOn_logarithmicEnergy (hV : Measurable V) {b : ℝ}
+    (hb : ∀ x, b ≤ logarithmicConfinement V x)
     (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
     {μ : ProbabilityMeasure ℝ} (hμ : IsMinOn (logarithmicEnergy V) univ μ) :
     IsCompact μ.toMeasure.support := by
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
-  have hb' (x : ℝ) : b ≤ logarithmicConfinement V x := hb (mem_range_self x)
-  have hbot : logarithmicEnergy V μ ≠ ⊥ :=
-    ne_bot_of_le_ne_bot (iInf_logarithmicEnergy_ne_bot V) (iInf_le _ μ)
   set c := (logarithmicEnergy V μ).toReal
   have hc : (c : EReal) = logarithmicEnergy V μ :=
-    EReal.coe_toReal (logarithmicEnergy_lt_top_of_isMinOn hV hb' hμ).ne hbot
+    coe_toReal_logarithmicEnergy (logarithmicEnergy_lt_top_of_isMinOn hV hμ).ne
   obtain ⟨K, hK, hKs⟩ := mem_cocompact.mp (hconf.eventually_gt_atTop (c - b))
-  refine hK.of_isClosed_subset Measure.isClosed_support fun x hx ↦ ?_
+  refine hK.of_isClosed_subset Measure.isClosed_support
+    (Measure.support_subset_of_isClosed hK.isClosed ?_)
+  filter_upwards [ae_coe_logarithmicConfinement_add_le_of_isMinOn hV hb hμ] with x hx
   by_contra hxK
   have hlt : c - b < logarithmicConfinement V x := hKs hxK
-  have hle := support_subset_of_isMinOn_logarithmicEnergy hV hb' hμ hx
-  rw [mem_ofPred_eq, ← hc, EReal.coe_le_coe_iff] at hle
+  rw [← hc, EReal.coe_le_coe_iff] at hx
   linarith
+
+/-- Energy minimizers for a lower semicontinuous potential whose confinement term tends to
+infinity at infinity have compact support. Such a confinement term has a real floor
+(`TauCeti.Probability.bddBelow_range_logarithmicConfinement`). -/
+theorem isCompact_support_of_isMinOn_logarithmicEnergy_of_lowerSemicontinuous
+    (hV : LowerSemicontinuous V) (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop)
+    {μ : ProbabilityMeasure ℝ} (hμ : IsMinOn (logarithmicEnergy V) univ μ) :
+    IsCompact μ.toMeasure.support := by
+  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
+  exact isCompact_support_of_isMinOn_logarithmicEnergy hV.measurable
+    (fun x ↦ hb (mem_range_self x)) hconf hμ
 
 end TauCeti.Probability
