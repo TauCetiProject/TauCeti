@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.NumberField.Enumeration.T2
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.NumberTheory.NumberField.Norm
+import TauCeti.Algebra.Polynomial.Irreducible
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.Enumeration.Hunter
 import TauCeti.NumberTheory.NumberField.Index.Discriminant
@@ -52,6 +53,8 @@ completeness theorems need no hypothesis `2 ≤ [K : ℚ]`.
   `Γ < 0`.
 * `TauCeti.NumberField.hunterCandidates_mono`, `TauCeti.NumberField.hunterCandidates_mono_discr`:
   the candidate sets increase with `Γ` and with `D`.
+* `TauCeti.NumberField.t2_minpoly_le_hunterBound`: Hunter's bound on `∑_σ ‖σ θ‖ ^ 2` for a
+  generator `θ` with `0 ≤ Tr θ ≤ [K : ℚ] / 2` bounds the `T₂` norm of its minimal polynomial.
 * `TauCeti.NumberField.exists_mem_hunterCandidates_of_forall_eq_bot_or_eq_top`: completeness for
   a field without proper intermediate fields.
 * `TauCeti.NumberField.exists_mem_hunterCandidates_of_prime`: completeness in prime degree.
@@ -136,25 +139,21 @@ theorem hunterCandidates_mono (n D : ℕ) : Monotone (hunterCandidates n D) :=
     ⟨candidates_mono n (hunterBound_mono n D h) (mem_hunterCandidates.mp hP).1,
       (mem_hunterCandidates.mp hP).2⟩
 
-/-- There are no Hunter candidates for `Γ < 0`. In degree `0` the only monic polynomial is `1`,
-which is not irreducible; in degree `1` the bound is `Γ < 0 ≤ T₂`; in degree `n ≥ 2` an
-irreducible monic polynomial has a nonzero constant coefficient, so `n ≤ T₂`, while the bound is
-at most `⌊n / 2⌋ ^ 2 / n < n`. -/
+/-- There are no Hunter candidates for `Γ < 0`, in any degree `n` and for any `D`. -/
 theorem hunterCandidates_eq_empty_of_neg (n D : ℕ) {Γ : ℝ} (hΓ : Γ < 0) :
     hunterCandidates n D Γ = ∅ := by
   refine Set.eq_empty_of_forall_notMem fun P hP ↦ ?_
   obtain ⟨hc, hirr, -⟩ := mem_hunterCandidates.mp hP
   obtain ⟨hmon, hdeg, ht2⟩ := mem_candidates.mp hc
   obtain rfl | rfl | hn : n = 0 ∨ n = 1 ∨ 2 ≤ n := by omega
+  -- In degree `0` the only monic polynomial is `1`, which is not irreducible.
   · exact hirr.not_isUnit (by rw [eq_one_of_monic_natDegree_zero hmon hdeg]; exact isUnit_one)
+  -- In degree `1` the bound is `Γ < 0 ≤ T₂`.
   · rw [hunterBound_one] at ht2
     linarith [t2_nonneg P]
-  -- `X` does not divide `P`, since `P` is irreducible of degree at least `2`
-  have h0 : P.coeff 0 ≠ 0 := fun h0 ↦ by
-    have := natDegree_eq_of_degree_eq
-      (degree_eq_degree_of_associated (irreducible_X.associated_of_dvd hirr (X_dvd_iff.mpr h0)))
-    rw [natDegree_X, hdeg] at this
-    omega
+  -- In degree `n ≥ 2` the constant coefficient is nonzero, so `n ≤ T₂`, while the bound is at
+  -- most `⌊n / 2⌋ ^ 2 / n < n`.
+  have h0 : P.coeff 0 ≠ 0 := hirr.coeff_zero_ne_zero (by omega)
   have hle := natDegree_le_t2 (P := P)
     (by rw [hmon.leadingCoeff, abs_one]; exact Int.one_le_abs h0)
   have hpos : (0 : ℝ) < n := by positivity
@@ -194,9 +193,9 @@ theorem minpoly_mem_hunterCandidates_iff (θ : IntegralPrimitiveElement K) {D : 
     (discr K).natAbs, hD, ?_⟩
   rw [θ.discr_minpoly_eq_index_sq_mul_discr, abs_mul, abs_pow, Int.natCast_natAbs, Nat.abs_cast]
 
-/-- Hunter's bound on `∑_σ ‖σ θ‖ ^ 2` for an algebraic integer `θ` with `0 ≤ Tr θ ≤ [K : ℚ] / 2`
-gives `T₂ (minpoly ℤ θ) ≤ hunterBound [K : ℚ] |discr K| Γ` when `θ` generates `K`. -/
-private theorem t2_minpoly_le_hunterBound (θ : IntegralPrimitiveElement K) {Γ : ℝ}
+/-- Let `θ` be an integral primitive element of `K` with `0 ≤ Tr θ ≤ [K : ℚ] / 2` that satisfies
+Hunter's bound on `∑_σ ‖σ θ‖ ^ 2`. Then `T₂ (minpoly ℤ θ) ≤ hunterBound [K : ℚ] |discr K| Γ`. -/
+theorem t2_minpoly_le_hunterBound (θ : IntegralPrimitiveElement K) {Γ : ℝ}
     (h0 : 0 ≤ Algebra.trace ℚ K (θ.val : K))
     (h2 : Algebra.trace ℚ K (θ.val : K) ≤ (finrank ℚ K : ℚ) / 2)
     (hsum : ∑ σ : K →+* ℂ, ‖σ θ.val‖ ^ 2 ≤ (Algebra.trace ℚ K (θ.val : K) : ℝ) ^ 2 /
