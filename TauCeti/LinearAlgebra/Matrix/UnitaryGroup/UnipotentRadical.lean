@@ -12,12 +12,13 @@ public import Mathlib.Topology.Instances.Matrix
 /-!
 # The unipotent radical of the stabiliser of a set of vectors
 
-Let `J` be the Gram matrix of a sesquilinear form `⟨w, v⟩ = star w ⬝ᵥ J *ᵥ v` over a star ring
-`R`, and let `A` be a matrix whose columns span `A`. The subgroup `Matrix.unipotentRadical J A` of
-`GL_n(R)` consists of the `g` preserving the form that fix the columns of `A` and act trivially on
-the form restricted to `A^⊥ = {v | Aᴴ J v = 0}`: `⟨w, g v⟩ = ⟨w, v⟩` for `v, w ∈ A^⊥`. When the
-columns of `A` are totally isotropic and `A^⊥⊥ = A`, these are the elements of the stabiliser of
-`A` acting trivially on `A` and on `A^⊥ / A`: the unipotent radical of that parabolic subgroup.
+Let `J` be the Gram matrix of a sesquilinear form `⟨w, v⟩ = star w ⬝ᵥ J *ᵥ v` over a star ring `R`,
+and let `A` be a matrix, with column span also written `A`. The subgroup `Matrix.unipotentRadical J
+A` of `GL_n(R)` consists of the `g` preserving the form that fix the columns of `A` and act
+trivially on the form restricted to `A^⊥ = {v | Aᴴ J v = 0}`: `⟨w, g v⟩ = ⟨w, v⟩` for `v, w ∈ A^⊥`.
+When the columns of `A` are totally isotropic and `A^⊥⊥ = A`, these are the elements of the
+stabiliser of `A` acting trivially on `A` and on `A^⊥ / A`: the unipotent radical of that parabolic
+subgroup.
 
 ## Main definitions and results
 
@@ -55,11 +56,11 @@ theorem conjTranspose_mul_mul_val_eq_of_mem_unitaryGroupOf {g : GL n R}
     _ = Aᴴ * J := by rw [mem_unitaryGroupOf_iff.mp hg]
 
 /-- An element of `unitaryGroupOf J` fixing the columns of `A` maps `A^⊥ = {v | Aᴴ J v = 0}` into
-itself; more precisely `Aᴴ J (g v) = Aᴴ J v` for every `v`. -/
+itself. -/
 theorem mulVec_mem_orthogonal_of_mem_unitaryGroupOf {g : GL n R} (hg : g ∈ unitaryGroupOf J)
-    (hgA : (g : Matrix n n R) * A = A) (v : n → R) :
-    (Aᴴ * J) *ᵥ ((g : Matrix n n R) *ᵥ v) = (Aᴴ * J) *ᵥ v := by
-  rw [mulVec_mulVec, conjTranspose_mul_mul_val_eq_of_mem_unitaryGroupOf hg hgA]
+    (hgA : (g : Matrix n n R) * A = A) {v : n → R} (hv : (Aᴴ * J) *ᵥ v = 0) :
+    (Aᴴ * J) *ᵥ ((g : Matrix n n R) *ᵥ v) = 0 := by
+  rw [mulVec_mulVec, conjTranspose_mul_mul_val_eq_of_mem_unitaryGroupOf hg hgA, hv]
 
 variable (J A) in
 /-- The **unipotent radical** of the stabiliser of the columns of `A`: the elements `g` of
@@ -73,8 +74,7 @@ def unipotentRadical : Subgroup (GL n R) where
   mul_mem' {g h} hg hh := by
     refine ⟨mul_mem hg.1 hh.1, by rw [Units.val_mul, Matrix.mul_assoc, hh.2.1, hg.2.1],
       fun v w hv hw ↦ ?_⟩
-    have hv' : (Aᴴ * J) *ᵥ ((h : Matrix n n R) *ᵥ v) = 0 := by
-      rw [mulVec_mem_orthogonal_of_mem_unitaryGroupOf hh.1 hh.2.1, hv]
+    have hv' := mulVec_mem_orthogonal_of_mem_unitaryGroupOf hh.1 hh.2.1 hv
     rw [Units.val_mul, ← mulVec_mulVec, hg.2.2 _ w hv' hw, hh.2.2 v w hv hw]
   inv_mem' {g} hg := by
     have hgA : (↑g⁻¹ : Matrix n n R) * A = A := by
@@ -83,8 +83,7 @@ def unipotentRadical : Subgroup (GL n R) where
           Matrix.one_mul]
     refine ⟨inv_mem hg.1, hgA, fun v w hv hw ↦ ?_⟩
     -- Apply the condition for `g` to `u = g⁻¹ v`, which again lies in `A^⊥`.
-    have hu : (Aᴴ * J) *ᵥ ((↑g⁻¹ : Matrix n n R) *ᵥ v) = 0 := by
-      rw [mulVec_mem_orthogonal_of_mem_unitaryGroupOf (inv_mem hg.1) hgA, hv]
+    have hu := mulVec_mem_orthogonal_of_mem_unitaryGroupOf (inv_mem hg.1) hgA hv
     have hgg : (g : Matrix n n R) *ᵥ ((↑g⁻¹ : Matrix n n R) *ᵥ v) = v := by
       rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
     have h := hg.2.2 _ w hu hw
