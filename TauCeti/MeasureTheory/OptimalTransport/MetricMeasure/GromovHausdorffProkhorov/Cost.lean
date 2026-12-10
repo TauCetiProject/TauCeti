@@ -33,6 +33,9 @@ count through the Hausdorff term.
   infimum of the costs (Abraham–Delmas–Hoscheit, Lemma 4.1).
 * For the coupling of a space with itself by its own distance, the cost is the Lévy–Prokhorov
   edistance (`TauCeti.ghpCost_isMetricCoupling_edist`).
+* Exchanging the two spaces does not change the cost (`TauCeti.ghpCost_swap`), and placing two
+  nonempty spaces with measures of equal mass at a constant distance `c`, at least half of each
+  diameter, costs at most `2 * c` (`TauCeti.ghpCost_isMetricCoupling_const_le`).
 * Gluing two couplings along a middle space whose open sets are measurable has cost at most the
   sum of their costs (`TauCeti.ghpCost_comp_le`).
 
@@ -119,6 +122,39 @@ theorem ghpCost_isMetricCoupling_edist [PseudoEMetricSpace X] [MeasurableSpace X
     constructor <;> simp only [ENNReal.iSup_eq_zero] <;> intro x <;>
       exact nonpos_iff_eq_zero.mp ((iInf_le _ x).trans_eq (edist_self x))
   rw [hH, zero_add, levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist]
+
+/-- Exchanging the two spaces does not change the cost. -/
+@[simp]
+theorem ghpCost_swap [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y]
+    [MeasurableSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) (μ : Measure X)
+    (ν : Measure Y) : ghpCost hf.swap ν μ = ghpCost hf μ ν := by
+  rw [ghpCost_def, ghpCost_def, levyProkhorovEDist_map_inl_inr_swap,
+    IsMetricCoupling.hausdorffEDist_range_inl_inr, IsMetricCoupling.hausdorffEDist_range_inl_inr,
+    max_comm]
+
+/-- **Two spaces placed at a constant distance.** For the constant coupling `c` of two nonempty
+spaces of diameters at most `2 * c` carrying measures of equal total mass, the Hausdorff term is
+`c` and the Lévy–Prokhorov term is at most `c`, so the cost is at most `2 * c`. -/
+theorem ghpCost_isMetricCoupling_const_le [PseudoEMetricSpace X] [MeasurableSpace X] [Nonempty X]
+    [PseudoEMetricSpace Y] [MeasurableSpace Y] [Nonempty Y] {c : ℝ≥0∞}
+    (hX : ediam (univ : Set X) ≤ 2 * c) (hY : ediam (univ : Set Y) ≤ 2 * c) {μ : Measure X}
+    {ν : Measure Y} (h : μ univ = ν univ) :
+    ghpCost (isMetricCoupling_const hX hY) μ ν ≤ 2 * c := by
+  rw [ghpCost_def, IsMetricCoupling.hausdorffEDist_range_inl_inr, two_mul]
+  simp only [iInf_const, iSup_const, max_self]
+  gcongr
+  refine le_of_forall_gt_imp_ge_of_dense fun δ hδ ↦
+    levyProkhorovEDist_map_inl_inr_le_of_isMetricCoupling (isMetricCoupling_const hX hY)
+      (fun A _ ↦ ?_) fun C _ ↦ ?_
+  · rcases A.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+    · simp
+    refine (measure_mono (subset_univ A)).trans (h.trans_le ((measure_mono ?_).trans le_self_add))
+    exact fun _ _ ↦ ⟨x, hx, hδ⟩
+  · rcases C.eq_empty_or_nonempty with rfl | ⟨y, hy⟩
+    · simp
+    refine (measure_mono (subset_univ C)).trans
+      (h.symm.trans_le ((measure_mono ?_).trans le_self_add))
+    exact fun _ _ ↦ ⟨y, hy, hδ⟩
 
 /-- Gluing two metric couplings along a middle space whose open sets are measurable has
 Gromov–Hausdorff–Prokhorov cost at most the sum of their costs
