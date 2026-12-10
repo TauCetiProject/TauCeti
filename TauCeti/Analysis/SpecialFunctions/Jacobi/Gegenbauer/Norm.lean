@@ -77,9 +77,14 @@ theorem jacobiNormSq_mul_sq_ascPochhammer_div {lam : ℝ} (hlam : -1 / 2 < lam)
   have hnum : (n : ℝ) + (lam - 1 / 2) + 1 = lam + 1 / 2 + n := by ring
   have harg : (n : ℝ) + (lam - 1 / 2) + (lam - 1 / 2) + 1 = 2 * lam + n := by ring
   rw [hnorm, hden, hnum, harg, add_comm (n : ℝ) (2 * lam)]
-  -- Keep the shifted Gamma value atomic while clearing the rational denominators.
+  -- Keep the shifted Gamma value atomic while cancelling it from the norm and scale.
   generalize Gamma (lam + 1 / 2 + n) = u at hu ⊢
-  field_simp [hgam, htwo, hu, hv, hn, hfac] at hconst ⊢
-  exact hconst
+  calc
+    _ = ((2 : ℝ) ^ (2 * lam) * Gamma (lam + 1 / 2) ^ 2 / Gamma (2 * lam) ^ 2) *
+        (Gamma (2 * lam + n) / (2 * (n + lam) * n.factorial)) := by
+      field_simp [htwo, hu, hv, hn, hfac]
+    _ = _ := by
+      rw [hconst]
+      field_simp [hgam, hn, hfac]
 
 end TauCeti
