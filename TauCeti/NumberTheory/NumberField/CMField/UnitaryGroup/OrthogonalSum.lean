@@ -58,6 +58,12 @@ such sums.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_sum`,
   `TauCeti.FramedHermitianSpace.map_sumHom_prod_rationalPoints_le`: the block-diagonal rational
   points of `V ⊕ V′`.
+* `TauCeti.FramedHermitianSpace.rationalEmbedding_eq_sumHom_one_iff`: the elements of `U(V ⊕ V′)`
+  embedded as `diag(x⁻¹ u x, 1)` are the extensions `diag(u, 1)`, and
+  `TauCeti.FramedHermitianSpace.toCols₂_eq_iff_exists_rationalEmbedding_inv_mul_eq_sumHom`: two
+  elements of `U(V ⊕ V′)` have the same right block of columns exactly when the quotient of their
+  rational embeddings is `diag(x⁻¹ u x, 1)` for some `u ∈ U(V)`. For `V′` a line, this indexes
+  the cosets of `U(V)` in `U(V ⊕ V′)` by last columns.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_reindex`,
   `TauCeti.FramedHermitianSpace.rationalPoints_reindex`: the rational points of the reindexed space.
 
@@ -66,7 +72,11 @@ such sums.
 The sum and the reindexing of spaces with an adelic frame are those of `New.Space.sum` and
 `New.Space.reindex` in the file `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
-formalization here is independent of that code.
+formalization here is independent of that code. The right-column criterion generalizes
+`New.Space.IsLastColumn.inv_mul_mem_range` in
+`grh/src/New/Determinant/AuxiliaryForms/DeepLevelPoincarePeriod.lean` of grh-lean (revision
+`72fead1`) to an iff and an arbitrary second summand; its code is adapted from
+TauCetiProject/TauCeti#50256 by sqrt-of-2.
 -/
 
 public section
@@ -256,6 +266,46 @@ theorem map_sumHom_prod_rationalPoints_le :
     rw [gram_sum]
     exact fromBlocksGL_mem_unitaryGroupOf_iff.2 ⟨γ.property, γ'.property⟩
   exact ⟨⟨_, hδ⟩, rationalEmbedding_sum V V' rfl⟩
+
+/-- An element `k ∈ U(V ⊕ V′)` has rational embedding `diag(x⁻¹ u x, 1)` exactly when it is the
+first-summand extension `diag(u, 1)` of `u ∈ U(V)`. -/
+theorem rationalEmbedding_eq_sumHom_one_iff (k : unitaryGroupOf (V.sum V').gram)
+    (u : unitaryGroupOf V.gram) :
+    (V.sum V').rationalEmbedding k = adelicUnitaryGroup.sumHom E s s' (V.rationalEmbedding u, 1) ↔
+      (k : GL (ι ⊕ κ) E) = fromBlocksGL ((u : GL ι E), 1) := by
+  have hsum {k : unitaryGroupOf (V.sum V').gram} (hk : (k : GL (ι ⊕ κ) E) =
+      fromBlocksGL ((u : GL ι E), 1)) : (V.sum V').rationalEmbedding k =
+        adelicUnitaryGroup.sumHom E s s' (V.rationalEmbedding u, 1) := by
+    rw [← map_one V'.rationalEmbedding]
+    exact rationalEmbedding_sum V V' hk
+  refine ⟨fun h ↦ ?_, hsum⟩
+  let k' : unitaryGroupOf (V.sum V').gram := ⟨fromBlocksGL ((u : GL ι E), 1), by
+    rw [gram_sum]
+    exact fromBlocksGL_mem_unitaryGroupOf_iff.mpr ⟨u.property, (unitaryGroupOf V'.gram).one_mem⟩⟩
+  -- The underlying matrix of `k'` is `diag(u, 1)` by its definition.
+  have hk' : (k' : GL (ι ⊕ κ) E) = fromBlocksGL ((u : GL ι E), 1) := rfl
+  rw [← hk', (V.sum V').rationalEmbedding_injective (h.trans (hsum hk').symm)]
+
+/-- **Right columns index the cosets of `U(V)`**: elements `γ, δ ∈ U(V ⊕ V′)` have the same right
+block of columns exactly when `x⁻¹ γ⁻¹ δ x = diag(x⁻¹ u x, 1)` for some `u ∈ U(V)`. -/
+theorem toCols₂_eq_iff_exists_rationalEmbedding_inv_mul_eq_sumHom
+    (γ δ : unitaryGroupOf (V.sum V').gram) :
+    ((γ : GL (ι ⊕ κ) E) : Matrix (ι ⊕ κ) (ι ⊕ κ) E).toCols₂ =
+        ((δ : GL (ι ⊕ κ) E) : Matrix (ι ⊕ κ) (ι ⊕ κ) E).toCols₂ ↔
+      ∃ u : unitaryGroupOf V.gram,
+        ((V.sum V').rationalEmbedding γ)⁻¹ * (V.sum V').rationalEmbedding δ =
+          adelicUnitaryGroup.sumHom E s s' (V.rationalEmbedding u, 1) := by
+  -- View elements of `U(V ⊕ V′)` in `U(diag(J_V, J_{V′}))`; only the membership proof changes.
+  let j (k : unitaryGroupOf (V.sum V').gram) :
+      unitaryGroupOf (fromBlocks V.gram 0 0 V'.gram) :=
+    ⟨k, by simpa only [gram_sum] using k.property⟩
+  rw [unitaryGroupOf.toCols₂_eq_iff_inv_mul_mem_range_fromBlocksInl
+      V'.isUnit_gram.isRegular.left (j γ) (j δ), MonoidHom.mem_range]
+  refine exists_congr fun u ↦ ?_
+  rw [← map_inv, ← map_mul, rationalEmbedding_eq_sumHom_one_iff, Subtype.ext_iff,
+    unitaryGroupOf.coe_fromBlocksInl, eq_comm]
+  -- The underlying matrices of `j γ` and `j δ` are those of `γ` and `δ` by definition of `j`.
+  rfl
 
 /-! ### Reindexing spaces -/
 
