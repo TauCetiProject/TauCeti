@@ -9,6 +9,8 @@ public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Comparison
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Concatenation
 import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Concatenation
+import TauCeti.CategoryTheory.EqToHom
+import TauCeti.CategoryTheory.InducedCategory
 
 /-!
 # Coherence of natural path reduction with concatenation
@@ -68,6 +70,7 @@ theorem repFunctorComparison_hom_app_comp {a b c : O₁}
         (R₂.repCompIso ⟨F.hMap p.edge⟩ ⟨F.hMap q.edge⟩).hom := by
   rcases p with ⟨p⟩
   rcases q with ⟨q⟩
+  dsimp only
   simp only [repFunctorComparison_hom_app,
     StrictDoubleFunctor.horizontalCompComparison_hom_app]
   have hpq : Prod.mkHom
@@ -77,20 +80,15 @@ theorem repFunctorComparison_hom_app_comp {a b c : O₁}
         D₂.HorizontalGenerator (F.obj b) (F.obj c))
         (Prod.ext (hF.map_rep p) (hF.map_rep q)) := by
     ext <;> simp
+  -- `horizontalGeneratorFunctor.obj` is definitionally `F.hGenerator`.
   erw [hpq, eqToHom_map, eqToHom_map, eqToHom_trans_assoc, eqToHom_trans]
-  apply (D₂.singletonFunctor (F.obj a) (F.obj c)).map_injective
-  erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map]
-  have hnat := NatIso.naturality_2 (F.horizontalGeneratorComparison a c)
-    (R₁.repCompIso ⟨p⟩ ⟨q⟩).hom
+  have hnat := (F.horizontalGeneratorComparison a c).hom.naturality (R₁.repCompIso ⟨p⟩ ⟨q⟩).hom
   have hmap := congrArg Iso.hom (hF.map_repCompIso p q)
   simp only [Functor.comp_map, horizontalGeneratorComparison_hom_app,
-    horizontalGeneratorComparison_inv_app] at hnat
-  simp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom] at hmap
-  rw [← hnat]
-  erw [hmap]
-  repeat erw [Category.assoc]
-  erw [eqToHom_trans_assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  rfl
+    inducedFunctor_map] at hnat
+  simp only [Functor.mapIso_hom, inducedFunctor_map, Iso.trans_hom, eqToIso.hom] at hmap
+  exact (TauCeti.InducedCategory.comp_eqToHom_eq_eqToHom_comp_iff _ _).mpr
+    ((comp_eqToHom_eq_eqToHom_comp_iff _ _ _ _ _ _).mpr (hnat.trans (congrArg _ hmap)))
 
 /-- The natural square relating the source and target concatenation-reduction
 comparisons `R₁.repCompComparison` and `R₂.repCompComparison` with the functor's
@@ -98,7 +96,7 @@ generator-composition comparison `generatorCompComparison`, the path-concatenati
 comparison `horizontalCompComparison`, and the reduction comparisons
 `repFunctorComparison`, as an equality of natural isomorphisms on the product of
 globular hom-categories. -/
-theorem repFunctorComparison_compComparison (a b c : O₁) :
+theorem repFunctorComparison_repCompComparison (a b c : O₁) :
     Functor.isoWhiskerRight (R₁.repCompComparison a b c)
         (F.horizontalGeneratorFunctor a c) ≪≫
       Functor.isoWhiskerLeft ((R₁.repFunctor a b).prod (R₁.repFunctor b c))

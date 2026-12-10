@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.Bicategory.LocallyInduced.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
-public import Mathlib.CategoryTheory.Functor.Currying
 
 /-!
 # The bicategory of represented generators
@@ -100,14 +99,18 @@ theorem generatorBicategory_compFunctor_map {f f' : a ⟶ b} {g g' : b ⟶ c}
   -- `GeneratorBicategory` hom-categories share the `Category` instance of `D.HorizontalGenerator`.
   erw [← Functor.map_comp]
   congr 1
-  exact Prod.hom_ext (Category.comp_id _).symm (Category.id_comp _).symm
+  exact Prod.fac' (C := D.HorizontalGenerator a.obj b.obj)
+    (D := D.HorizontalGenerator b.obj c.obj) (Prod.mkHom η θ)
 
 /-- Uncurried bicategorical composition on the generator bicategory equals the
 represented composition bifunctor. -/
 theorem generatorBicategory_uncurry_precomposing (a b c : R.GeneratorBicategory) :
     Functor.uncurry.obj (Bicategory.precomposing a b c) =
       R.compFunctor a.obj b.obj c.obj := by
-  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) (fun fg fg' α ↦ ?_)
+  refine CategoryTheory.Functor.ext (fun ⟨f, g⟩ ↦ ?_) (fun fg fg' α ↦ ?_)
+  · simp only [Functor.uncurry_obj_obj, Bicategory.precomposing_obj, Bicategory.precomp_obj,
+      BicategoryInductionData.comp_eq, inductionData_mul]
+    exact (R.compFunctor_obj f g).symm
   dsimp only [Functor.uncurry_obj_map, Bicategory.precomposing_obj,
     Bicategory.precomposing_map_app, Bicategory.precomp_map]
   -- `GeneratorBicategory` hom-categories share the `Category` instance of `D.HorizontalGenerator`.
