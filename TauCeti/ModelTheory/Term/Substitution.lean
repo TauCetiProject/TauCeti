@@ -32,6 +32,7 @@ constants, commutes with substituting for and relabelling the bound-variable slo
 
 * `FirstOrder.Language.Term.subst_var`: substituting each variable by itself.
 * `FirstOrder.Language.Term.subst_subst`: two substitutions compose to one.
+* `FirstOrder.Language.Term.varFinset_subst`: the variables of a substituted term.
 * `FirstOrder.Language.Term.subst_congr`: substitutions agreeing on the variables of a term agree
   on the term.
 * `FirstOrder.Language.Term.relabel_eq_subst`: relabelling is substitution of variables.
@@ -94,6 +95,15 @@ theorem subst_subst (t : L.Term α) (f : α → L.Term β) (g : β → L.Term γ
   induction t with
   | var => rfl
   | func F ts ih => simp [ih]
+
+/-- The variables of a substituted term are the variables of the terms substituted for the
+variables of the original term. -/
+@[simp]
+theorem varFinset_subst [DecidableEq α] [DecidableEq β] (t : L.Term α) (f : α → L.Term β) :
+    (t.subst f).varFinset = t.varFinset.biUnion fun a => (f a).varFinset := by
+  induction t with
+  | var => simp [varFinset]
+  | func F ts ih => simp [varFinset, ih, Finset.biUnion_biUnion]
 
 /-- Two substitutions that agree on the variables of a term agree on the term. -/
 theorem subst_congr [DecidableEq α] {t : L.Term α} {f g : α → L.Term β}

@@ -8,6 +8,7 @@ module
 public import Mathlib.ModelTheory.Syntax
 public import Mathlib.Logic.Relation
 import TauCeti.ModelTheory.Term.Substitution
+public import TauCeti.ModelTheory.Term.Symbols
 
 /-!
 # Term rewriting and reduction orders
@@ -34,6 +35,10 @@ well-founded, monotone and stable strict order.
   stable relation is monotone or stable.
 * `FirstOrder.Language.isMonotoneTermRel_flip_rewrites`,
   `FirstOrder.Language.isStableTermRel_flip_rewrites`: rewriting is monotone and stable.
+* `FirstOrder.Language.Rewrites.varFinset_subset`,
+  `FirstOrder.Language.Rewrites.functionsIn_subset`:
+  when the right side of each rule has no variable outside its left side, a rewrite step creates
+  no variable, and its result has only function symbols of the rewritten term or of a rule.
 * `FirstOrder.Language.Rewrites.rel`: a rewrite step decreases in every monotone and stable
   relation in which the rules decrease.
 * `FirstOrder.Language.wellFounded_rewrites_iff`: a set of rules terminates if and only if its
@@ -126,6 +131,47 @@ theorem Rewrites.subst {s t : L.Term α} (h : Rewrites R s t) (τ : α → L.Ter
         Function.update (fun j => (ts j).subst τ) i (u.subst τ) :=
       funext (Function.apply_update (fun _ v => v.subst τ) ts i u)
     simpa only [Term.subst, e] using Rewrites.arg f _ i ih
+
+/-- If every variable of the right side of each rule occurs in its left side, a rewrite step does
+not create variables. -/
+theorem Rewrites.varFinset_subset [DecidableEq α]
+    (hR : ∀ l r', R l r' → r'.varFinset ⊆ l.varFinset) {s t : L.Term α} (h : Rewrites R s t) :
+    t.varFinset ⊆ s.varFinset := by
+  induction h with
+  | root σ h =>
+    simpa only [varFinset_subst] using Finset.biUnion_subset_biUnion_of_subset_left _ (hR _ _ h)
+  | @arg n f ts i u _ ih =>
+    simp only [varFinset]
+    refine Finset.biUnion_subset.2 fun j _ => ?_
+    have hj := Finset.subset_biUnion_of_mem (fun k => (ts k).varFinset) (Finset.mem_univ j)
+    rcases eq_or_ne j i with rfl | hji
+    · simpa using ih.trans hj
+    · simpa [hji] using hj
+
+/-- If every variable of the right side of each rule occurs in its left side, every function
+symbol of the result of a rewrite step occurs in the rewritten term or in the right side of a
+rule. -/
+theorem Rewrites.functionsIn_subset [DecidableEq α]
+    (hR : ∀ l r', R l r' → r'.varFinset ⊆ l.varFinset) {s t : L.Term α} (h : Rewrites R s t) :
+    t.functionsIn ⊆ s.functionsIn ∪ ⋃ (l) (r') (_ : R l r'), r'.functionsIn := by
+  induction h with
+  | @root l r' σ h =>
+    rw [functionsIn_subst, functionsIn_subst]
+    refine Set.union_subset (fun x hx => .inr (Set.mem_iUnion₂.2 ⟨l, r', Set.mem_iUnion.2 ⟨h, hx⟩⟩))
+      (Set.iUnion₂_subset fun a ha => ?_)
+    exact Set.subset_union_of_subset_left (Set.subset_union_of_subset_right
+      (Set.subset_iUnion₂_of_subset (t := fun a (_ : a ∈ l.varFinset) => (σ a).functionsIn) a
+        (hR _ _ h ha) le_rfl) _) _
+  | @arg n f ts i u _ ih =>
+    simp only [functionsIn_func]
+    refine Set.union_subset (fun x hx => .inl (.inl hx)) (Set.iUnion_subset fun j => ?_)
+    have hj : (ts j).functionsIn ⊆ (func f ts).functionsIn := by
+      rw [functionsIn_func]
+      exact Set.subset_union_of_subset_right (Set.subset_iUnion (fun k => (ts k).functionsIn) j) _
+    rw [functionsIn_func] at hj
+    rcases eq_or_ne j i with rfl | hji
+    · simpa using ih.trans (Set.union_subset_union_left _ hj)
+    · simpa [hji] using hj.trans Set.subset_union_left
 
 /-- Rewriting is monotone: rewriting one argument of a term rewrites the term. -/
 theorem isMonotoneTermRel_flip_rewrites : IsMonotoneTermRel (flip (Rewrites R)) :=

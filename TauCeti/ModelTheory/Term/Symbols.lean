@@ -79,6 +79,15 @@ theorem functionsIn_subst_subset (t : L.Term α) (f : α → L.Term β) :
     refine (ih i).trans (Set.union_subset_union_left _ ?_)
     exact Set.subset_union_of_subset_right (Set.subset_iUnion (fun i => (ts i).functionsIn) i) _
 
+/-- The function symbols of a substituted term are those of the original term and those of the
+terms substituted for its variables. -/
+theorem functionsIn_subst [DecidableEq α] (t : L.Term α) (f : α → L.Term β) :
+    (t.subst f).functionsIn = t.functionsIn ∪ ⋃ a ∈ t.varFinset, (f a).functionsIn := by
+  induction t with
+  | var a => simp [varFinset]
+  | func F ts ih =>
+    simp [ih, varFinset, Set.iUnion_union_distrib, Set.insert_union, Set.iUnion_comm (ι := Fin _)]
+
 /-- Two substitutions either give a term the same image, or they differ at a variable whose
 substituted term has all its function symbols in the image of the term. -/
 theorem subst_eq_or_exists_functionsIn_subset (t : L.Term α) (f g : α → L.Term β) :
