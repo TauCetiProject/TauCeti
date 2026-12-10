@@ -8,8 +8,6 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
 public import TauCeti.Analysis.Convex.Intrinsic
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
 
 /-!
 # Extreme subsets and convex combinations
@@ -262,9 +260,14 @@ theorem IsExtreme.subset_of_centerMass_mem (hAB : IsExtreme 𝕜 A B) {s : Finse
   hAB.mem_of_centerMass_mem (t := s) (z := id) (fun j hj ↦ (hw j hj).le)
     (by simpa only [Set.image_id] using hsA) hB (mem_coe.1 hi) (hw i (mem_coe.1 hi))
 
+end LinearOrderedField
+
 section MinkowskiSum
 
 open scoped Pointwise
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCancelCommMonoid E]
+  [Module 𝕜 E]
 
 /-- An extreme point of a Minkowski sum `P + Q` has only one decomposition as `p + q` with
 `p ∈ P` and `q ∈ Q`. -/
@@ -272,12 +275,26 @@ theorem TauCeti.eq_and_eq_of_add_eq_of_mem_extremePoints_add {P Q : Set E} {p q 
     (hp : p ∈ P) (hq : q ∈ Q) (hp' : p' ∈ P) (hq' : q' ∈ Q)
     (h : p + q ∈ (P + Q).extremePoints 𝕜) (he : p' + q' = p + q) : p' = p ∧ q' = q := by
   -- `p + q` is the midpoint of `p + q'` and `p' + q`.
+  have hmid : (2⁻¹ : 𝕜) • (p + q') + (2⁻¹ : 𝕜) • (p' + q) = p + q :=
+    calc (2⁻¹ : 𝕜) • (p + q') + (2⁻¹ : 𝕜) • (p' + q)
+        = (2⁻¹ : 𝕜) • (p' + q') + (2⁻¹ : 𝕜) • (p + q) := by
+          simp only [smul_add]
+          abel
+      _ = p + q := by rw [he, ← add_smul, ← two_mul, mul_inv_cancel₀ two_ne_zero, one_smul]
   have hseg : p + q ∈ openSegment 𝕜 (p + q') (p' + q) :=
-    ⟨2⁻¹, 2⁻¹, by positivity, by positivity, by norm_num,
-      by linear_combination (norm := module) (2⁻¹ : 𝕜) • he⟩
+    ⟨2⁻¹, 2⁻¹, by positivity, by positivity, by norm_num, hmid⟩
   obtain ⟨h₁, h₂⟩ :=
     (mem_extremePoints.1 h).2 _ (Set.add_mem_add hp hq') _ (Set.add_mem_add hp' hq) hseg
   exact ⟨add_right_cancel h₂, add_left_cancel h₁⟩
+
+end MinkowskiSum
+
+section MinkowskiSumConvexHull
+
+open scoped Pointwise
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] {A B : Set E}
 
 /-- An extreme point of the Minkowski sum `convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for
 exactly one pair `a ∈ A`, `b ∈ B`. -/
@@ -294,9 +311,7 @@ theorem TauCeti.existsUnique_add_of_mem_extremePoints {v : E}
     (subset_convexHull 𝕜 A hp') (subset_convexHull 𝕜 B hq') hv he
   rfl
 
-end MinkowskiSum
-
-end LinearOrderedField
+end MinkowskiSumConvexHull
 
 section Simplex
 
