@@ -41,8 +41,7 @@ def sweep {n : ℕ} (P : Fin n → V →L[𝕜] V) : V →L[𝕜] V :=
 theorem sweep_succ {n : ℕ} (P : Fin (n + 1) → V →L[𝕜] V) :
     sweep P = sweep (fun i : Fin n => P i.succ) * (1 - P 0) := by
   unfold sweep
-  change (Fin.partialProd (fun j => MulOpposite.op (1 - P j)) (Fin.last n).succ).unop = _
-  rw [Fin.partialProd_succ', MulOpposite.unop_mul]
+  rw [← Fin.succ_last n, Fin.partialProd_succ', MulOpposite.unop_mul]
   rfl
 
 /-- The sweep is the ordered right fold of the complementary operators. -/
@@ -93,10 +92,9 @@ noncomputable def sweepCorrection : {n : ℕ} → (W : Fin n → Submodule 𝕜 
     [∀ i, (W i).HasOrthogonalProjection] (i : Fin n) :
     sweepCorrection W i.succ = sweepCorrection (fun j : Fin n => W j.succ) i ∘L
       (1 - (W 0).starProjection) := by
-  unfold sweepCorrection
-  change (W i.succ).orthogonalProjectionOnto ∘L
-    (Fin.partialProd (fun j => MulOpposite.op (1 - (W j).starProjection)) i.castSucc.succ).unop = _
-  rw [Fin.partialProd_succ', MulOpposite.unop_mul, ContinuousLinearMap.mul_def, comp_assoc]
+  simp only [sweepCorrection, Fin.castSucc_succ]
+  rw [Fin.partialProd_succ', MulOpposite.unop_mul,
+    ContinuousLinearMap.mul_def, comp_assoc]
   rfl
 
 /-- The value of a subsequent correction on the initial error. -/
