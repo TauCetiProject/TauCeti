@@ -13,9 +13,8 @@ import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 # Bounding the norm of meeting places by a Hermitian pairing minor
 
 When two Bessel frames meet modulo a finite place and the relation reaches their final
-coordinates, pairing with integral test vectors that annihilate the other rows gives a
-singular final-row minor at the conjugate place. Equivalently, one can conjugate the whole
-pairing matrix, so the resulting singularity is at the original place. Passing from the local
+coordinates, conjugate the whole Hermitian pairing and reduce it at that place. If the reduced
+pairing vanishes on the other rows, its final-row minor is singular. Passing from the local
 singularities to the generalized index bounds the product of the meeting residue norms.
 
 This is the determinant step of `New.Filling.meetNorm_le_genIndex_det` in
@@ -35,14 +34,16 @@ variable {E : Type*} [Field E] [NumberField E]
 
 /-- Over a CM field, relations on the reduced columns of a frame matrix bound the product of
 residue norms by the generalized index of the selected Hermitian pairing determinant. The
-relations must have a nonzero coefficient on a selected column, and the pairing must vanish on
-all other frame columns. For a pair of Bessel frames, `e` selects their two final columns and
-`B` is the Hermitian matrix times the matrix of test vectors. -/
+relations must have a nonzero coefficient on a selected column, and the conjugated pairing must
+vanish on the other frame columns after reduction at each place in `S`. For a pair of Bessel
+frames, `e` selects their two final columns and `B` is the Hermitian matrix times the matrix of
+test vectors. -/
 theorem prod_absNorm_le_genIndex_det_conjTranspose_mul_of_column_relations [IsCMField E]
     {ι κ j : Type*} [Fintype ι] [Fintype κ] [Fintype j] [DecidableEq j]
     (S : Finset (HeightOneSpectrum (𝓞 E)))
     (F : Matrix κ ι (integralAdeles (𝓞 E) E)) (B : Matrix κ j (integralAdeles (𝓞 E) E))
-    (e : j ↪ ι) (hB : ∀ i ∉ Set.range e, ∀ k, (Fᴴ * B) i k = 0)
+    (e : j ↪ ι)
+    (hB : ∀ v ∈ S, ∀ i ∉ Set.range e, ∀ k, star ((Fᴴ * B) i k) ∈ completedIdeal E v.asIdeal)
     (hunit : IsUnit (((Fᴴ * B).submatrix e id).det : 𝔸ᶠ[E]))
     (hrel : ∀ v ∈ S, ∃ x : ι → integralAdeles (𝓞 E) E ⧸ completedIdeal E v.asIdeal,
       F.map (Ideal.Quotient.mk (completedIdeal E v.asIdeal)) *ᵥ x = 0 ∧ x ∘ e ≠ 0) :
@@ -59,8 +60,9 @@ theorem prod_absNorm_le_genIndex_det_conjTranspose_mul_of_column_relations [IsCM
     exact starRingEnd_apply _
   have hunit' : IsUnit (((Fᵀ * B.map σ).submatrix e id).det : 𝔸ᶠ[E]) := by
     rwa [hdet, coe_star_integralAdeles, isUnit_star]
-  have hvanish (i) (hi : i ∉ Set.range e) (k) : (Fᵀ * B.map σ) i k = 0 := by
-    rw [← hprod, Matrix.map_apply, hB i hi k, map_zero]
+  have hvanish v (hv : v ∈ S) i (hi : i ∉ Set.range e) k :
+      (Fᵀ * B.map σ) i k ∈ completedIdeal E v.asIdeal := by
+    simpa only [← hprod, Matrix.map_apply, σ, starRingEnd_apply] using hB v hv i hi k
   have hbnd := prod_absNorm_le_genIndex_det_of_row_relations S Fᵀ (B.map σ) e hvanish hunit'
     (fun v hv ↦ by
       obtain ⟨x, hx, hxe⟩ := hrel v hv
