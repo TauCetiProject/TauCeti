@@ -26,6 +26,27 @@ mutation in every direction.
 
 public section
 
+namespace TauCeti.BasedChart
+
+open LaurentRing
+
+/-- At parameter one, a based monomial is the product of the coordinate powers. -/
+theorem monomial_eq_prod_zpow {R I B : Type*} [CommSemiring R] [Fintype I]
+    [CommSemiring B] [Algebra R B] {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
+    (M : BasedChart (1 : Rˣ) Λ B) (a : I →₀ ℤ) :
+    M.monomial a = ∏ i : I, M.monomial (Finsupp.single i 1) ^ a i := by
+  classical
+  apply Units.ext
+  let f := (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) M).val
+  have hf : f = aeval (fun i ↦ M.monomial (Finsupp.single i 1)) :=
+    aeval_unique _ _ fun i ↦ by simp [f, X_def]
+  have hval := congrArg (fun φ : LaurentRing R I →ₐ[R] B ↦ φ (AddMonoidAlgebra.single a 1)) hf
+  dsimp only [f] at hval
+  rw [BasedChart.untwistedEquiv_apply_single, one_smul, aeval_single, one_smul] at hval
+  rw [hval, Finsupp.prod_zpow]
+
+end TauCeti.BasedChart
+
 namespace TauCeti.Seed
 
 open LaurentRing
@@ -39,6 +60,12 @@ local notation "T" => TotalQuotient (LaurentRing R I)
 /-- At unit parameter one, a based seed chart evaluates the ordinary Laurent ring. -/
 noncomputable def laurentChart (s : Seed c row 1 B) : LaurentRing R I →ₐ[R] B :=
   (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val
+
+/-- The Laurent chart evaluates after retwisting the monomials at parameter one. -/
+theorem laurentChart_eq_eval_comp (s : Seed c row 1 B) :
+    s.laurentChart = s.chart.eval.comp
+      (QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _)).symm.toAlgHom :=
+  BasedChart.untwistedEquiv_apply _ _
 
 /-- The Laurent chart evaluates a monomial at the corresponding based monomial. -/
 @[simp] theorem laurentChart_single (s : Seed c row 1 B) (a : I →₀ ℤ) (r : R) :
@@ -328,6 +355,22 @@ theorem IsGenerating.isUnit_exchangeElement {s : Seed cC row 1 B} (hs : s.IsGene
   · obtain ⟨i, hi⟩ := not_forall.mp hk
     exact (hs.isUnit_exchangeElement_iff k).mpr
       (s.state.isRegular_exchangeNumerator_of_matrix_ne_zero cC hi)
+
+/-- Over a commutative ring, generating admissible classical seeds are closed under mutation in
+every direction, so all mutation words succeed. -/
+theorem isTotal_isGenerating_admissible [DecidableEq K] :
+    IsTotal {s : Seed cC row 1 B | s.IsGenerating ∧ s.Admissible} where
+  isUnit_exchangeElement := fun {_} ⟨hs, ha⟩ k ↦ hs.isUnit_exchangeElement ha k
+  mem_of_isMutation := fun {_ _ _} ⟨hs, ha⟩ hmut ↦
+    ⟨hmut.isGenerating hs, hmut.admissible_iff.mpr ha⟩
+
+/-- Every finite mutation word starting at a generating admissible seed over a commutative ring
+defines a reachable seed. -/
+theorem IsGenerating.exists_isMutationWord [DecidableEq K] {s : Seed cC row 1 B}
+    (hs : s.IsGenerating)
+    (ha : s.Admissible) (w : List K) : ∃ t, s.IsMutationWord w t :=
+  ⟨(isTotal_isGenerating_admissible.mutationWord ⟨s, hs, ha⟩ w).val,
+    isTotal_isGenerating_admissible.isMutationWord_mutationWord ⟨s, hs, ha⟩ w⟩
 
 end CommRing
 

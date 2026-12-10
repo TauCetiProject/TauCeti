@@ -71,6 +71,17 @@ theorem tropicalEvaluation_X (f i : K) :
     tropicalEvaluation f (X i) = trop (↑(Finsupp.single i (1 : ℤ) f)) := by
   simp [tropicalEvaluation]
 
+/-- A nonnegative power of a subtraction-free unit of tropical order one has that power as
+its tropical order. -/
+theorem untrop_tropicalEvaluation_zpow_of_eq_trop_one {f : K} (x : Qsf K)
+    (hx : tropicalEvaluation f (x : QsfZero K) = trop ((1 : ℤ) : WithTop ℤ))
+    {e : ℤ} (he : 0 ≤ e) :
+    untrop (tropicalEvaluation f ((x ^ e : Qsf K) : QsfZero K)) = (e : WithTop ℤ) := by
+  lift e to ℕ using he
+  rw [zpow_natCast, Units.val_pow_eq_pow_val, map_pow, untrop_pow, hx, untrop_trop,
+    ← WithTop.coe_nsmul]
+  simp
+
 private theorem tropicalEvaluation_comp_algebraMap (f : K) :
     (tropicalEvaluation f).comp (algebraMap (MvPolynomial K ℕ) (QsfZero K)) =
       MvPolynomial.eval₂Hom (Nat.castRingHom _) (fun i ↦ trop (↑(Finsupp.single i (1 : ℤ) f))) := by

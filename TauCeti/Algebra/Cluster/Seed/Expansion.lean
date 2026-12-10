@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Expansion
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
+public import TauCeti.Algebra.Cluster.Seed.Regular
+public import TauCeti.Algebra.MvPolynomial.Laurent.Partial
 
 /-!
 # Laurent expansions in seed charts
@@ -122,5 +124,110 @@ theorem laurentExpansion_exchangeElement (s : Seed c row u B)
         c.toScalar ((s.state.polynomial k).coeff l) •
           QuantumTorus.monomial u s.form (s.state.exchangeExponent k l) :=
   s.laurentExpansion_eq_iff.mpr (s.exchangeElement_eq_eval k).symm
+
+section Classical
+
+open LaurentRing
+
+variable (s : Seed c row 1 B) (S : Set {i : I // i ∉ Set.range row})
+
+/-- The unique finite Laurent expansion in a chart at parameter one. -/
+noncomputable def laurentChartExpansion : s.chartAlgebra S →ₐ[R] LaurentRing R I :=
+  (QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _)).toAlgHom.comp
+    (s.laurentExpansion S)
+
+/-- Evaluating the Laurent expansion recovers the original chart element. -/
+@[simp]
+theorem laurentChart_laurentChartExpansion (x : s.chartAlgebra S) :
+    s.laurentChart (s.laurentChartExpansion S x) = (x : B) := by
+  rw [s.laurentChart_eq_eval_comp]
+  simp [laurentChartExpansion]
+
+/-- The classical expansion is characterized by its value in the chart. -/
+theorem laurentChartExpansion_eq_iff {x : s.chartAlgebra S} {p : LaurentRing R I} :
+    s.laurentChartExpansion S x = p ↔ s.laurentChart p = (x : B) := by
+  rw [← s.laurentChart_laurentChartExpansion S x, s.laurentChart_injective.eq_iff, eq_comm]
+
+/-- The Laurent chart expansion map is injective. -/
+theorem laurentChartExpansion_injective : Function.Injective (s.laurentChartExpansion S) :=
+  (QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _)).injective.comp
+    (s.laurentExpansion_injective S)
+
+/-- Expanding the evaluation of a Laurent polynomial recovers that polynomial. -/
+@[simp]
+theorem laurentChartExpansion_laurentChart {p : LaurentRing R I}
+    (hp : s.laurentChart p ∈ s.chartAlgebra S) :
+    s.laurentChartExpansion S ⟨s.laurentChart p, hp⟩ = p :=
+  (s.laurentChartExpansion_eq_iff S).2 rfl
+
+/-- Evaluation lands in the selected chart exactly when every supported exponent is allowed. -/
+theorem laurentChart_mem_chartAlgebra_iff_support (p : LaurentRing R I) :
+    s.laurentChart p ∈ s.chartAlgebra S ↔
+      ↑p.coeff.support ⊆ (chartExponents row S : Set (I →₀ ℤ)) := by
+  rw [s.laurentChart_eq_eval_comp, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom, s.eval_mem_chartAlgebra_iff]
+  simp only [Set.subset_def, Finset.mem_coe, Finsupp.mem_support_iff,
+    ← QuantumTorus.coeff_untwistedEquiv (u := (1 : Rˣ)) (Λ := s.form) (fun _ _ ↦ one_zpow _),
+    AlgEquiv.apply_symm_apply]
+
+/-- The range of classical chart expansion consists of the Laurent polynomials supported on the
+allowed chart exponents. -/
+theorem mem_range_laurentChartExpansion_iff {p : LaurentRing R I} :
+    p ∈ (s.laurentChartExpansion S).range ↔
+      ↑p.coeff.support ⊆ (chartExponents row S : Set (I →₀ ℤ)) := by
+  rw [← s.laurentChart_mem_chartAlgebra_iff_support S, AlgHom.mem_range]
+  exact ⟨fun ⟨x, h⟩ ↦ ((s.laurentChartExpansion_eq_iff S).1 h).symm ▸ x.property,
+    fun hp ↦ ⟨⟨s.laurentChart p, hp⟩, s.laurentChartExpansion_laurentChart S hp⟩⟩
+
+/-- Classical chart membership permits negative exponents at mutable coordinates and at
+the selected frozen coordinates. -/
+theorem laurentChart_mem_chartAlgebra_iff (p : LaurentRing R I) :
+    s.laurentChart p ∈ s.chartAlgebra S ↔
+      p ∈ partiallyLaurent R (Set.range row ∪ Subtype.val '' S) := by
+  rw [s.laurentChart_mem_chartAlgebra_iff_support S, mem_partiallyLaurent_iff]
+  refine forall₂_congr fun m _ ↦ ?_
+  change m ∈ chartExponents row S ↔ _
+  rw [mem_chartExponents]
+  constructor
+  · intro h j hj
+    exact h j (fun hr ↦ hj (Or.inl hr)) fun hjS ↦ hj (Or.inr ⟨_, hjS, rfl⟩)
+  · intro h j hj hjS
+    apply h j
+    rintro (hr | ⟨j', hj', rfl⟩)
+    · exact hj hr
+    · exact hjS hj'
+
+/-- The classical expansion belongs to the partial Laurent ring of the selected chart. -/
+theorem laurentChartExpansion_mem_partiallyLaurent (x : s.chartAlgebra S) :
+    s.laurentChartExpansion S x ∈ partiallyLaurent R (Set.range row ∪ Subtype.val '' S) :=
+  (s.laurentChart_mem_chartAlgebra_iff S _).mp
+    (s.laurentChart_laurentChartExpansion S x ▸ x.property)
+
+/-- The classical expansion of an initial coordinate is the corresponding Laurent variable. -/
+@[simp]
+theorem laurentChartExpansion_coordinate (i : I) :
+    s.laurentChartExpansion S
+      ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.coordinate_mem_chartAlgebra S i⟩ =
+      LaurentRing.X i := by
+  rw [laurentChartExpansion, AlgHom.comp_apply, laurentExpansion_monomial,
+    AlgEquiv.coe_toAlgHom, QuantumTorus.untwistedEquiv_monomial, LaurentRing.X_def]
+
+/-- The classical expansion of an inverted frozen coordinate is its inverse monomial. -/
+@[simp]
+theorem laurentChartExpansion_inv_frozen
+    (j : I) (hj : (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) ∈ s.chartAlgebra S) :
+    s.laurentChartExpansion S ⟨_, hj⟩ = AddMonoidAlgebra.single (Finsupp.single j (-1)) 1 := by
+  have hval : (s.chart.monomial (Finsupp.single j (-1)) : B) =
+      (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) := by
+    rw [Finsupp.single_neg, s.chart.monomial_inv s.isAlt]
+  have hmem : (s.chart.monomial (Finsupp.single j (-1)) : B) ∈ s.chartAlgebra S := hval ▸ hj
+  calc
+    _ = s.laurentChartExpansion S ⟨_, hmem⟩ :=
+      congrArg (s.laurentChartExpansion S) (Subtype.ext hval.symm)
+    _ = _ := by
+      rw [laurentChartExpansion, AlgHom.comp_apply, laurentExpansion_monomial,
+        AlgEquiv.coe_toAlgHom, QuantumTorus.untwistedEquiv_monomial]
+
+end Classical
 
 end TauCeti.Seed

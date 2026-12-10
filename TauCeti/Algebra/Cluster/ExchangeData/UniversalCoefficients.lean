@@ -190,13 +190,15 @@ theorem exchangeData_polynomial (B : ExchangeMatrix row) (hr : ∀ k, 0 < r k)
 /-- Every scalar exchange datum is the coefficientwise image of the universal datum with its
 matrix and degrees. -/
 @[simp]
-theorem map_exchangeData_specialize {C : Type*} [CommRing C] (d : ExchangeData C row) :
-    (exchangeData d.exchange _ (fun k ↦ (d.polynomial k).degree_pos) d.degree_dvd).map
-      (specialize d.polynomial (fun _ ↦ rfl)).toMonoidWithZeroHom = d := by
+theorem map_exchangeData_specialize {K I C : Type*} [CommRing C] {row : K ↪ I}
+    (d : ExchangeData C row) (r : K → ℕ) (hdeg : ∀ k, (d.polynomial k).degree = r k) :
+    (exchangeData d.exchange r (fun k ↦ hdeg k ▸ (d.polynomial k).degree_pos)
+      (fun i k ↦ hdeg k ▸ d.degree_dvd i k)).map
+        (specialize d.polynomial hdeg).toMonoidWithZeroHom = d := by
   apply ExchangeData.ext
   · simp
   · funext k
-    simp
+    exact ExchangePolynomial.ext (by simp [hdeg k]) fun l _ ↦ by simp
 
 /-- Evaluating a universal exchange polynomial at one gives a nonzero scalar, including
 when the exchange column is zero. -/
