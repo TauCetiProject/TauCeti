@@ -49,10 +49,12 @@ open scoped Real ComplexConjugate
 namespace Complex
 
 /-- The complex cosine at `π / 4`: `cos (π / 4) = √2 / 2`. -/
+@[simp]
 theorem cos_pi_div_four : Complex.cos (π / 4) = √2 / 2 := by
   exact_mod_cast Real.cos_pi_div_four
 
 /-- The complex sine at `π / 4`: `sin (π / 4) = √2 / 2`. -/
+@[simp]
 theorem sin_pi_div_four : Complex.sin (π / 4) = √2 / 2 := by
   exact_mod_cast Real.sin_pi_div_four
 
