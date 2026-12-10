@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
-import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Character
 
 /-!
 # The last level and its character for a theta-lift chain
@@ -110,9 +110,7 @@ def lastLevelChar {A : Type*} [CommMonoid A]
     {C Q : Finset (HeightOneSpectrum (𝓞 E))} {b : ι → β} (s : Finset β)
     (χ : ∀ w : Q, s → (IsLocalRing.ResidueField (w.val.adicCompletionIntegers E))ˣ →* A) :
     lastLevel C Q b →* A :=
-  ∏ w : Q, ∏ a : s,
-    (χ w a).comp (GeneralLinearGroup.det.comp
-      ((BlockTriangularGroup.diagBlock b a.val).comp (lastLevelResidue w)))
+  ∏ w : Q, (BlockTriangularGroup.detProdCharOn b s (χ w)).comp (lastLevelResidue w)
 
 /-- The value of the last-level character is a product over the twist places and selected blocks. -/
 @[simp] theorem lastLevelChar_apply {A : Type*} [CommMonoid A]
@@ -121,7 +119,8 @@ def lastLevelChar {A : Type*} [CommMonoid A]
     (g : lastLevel C Q b) :
     lastLevelChar s χ g = ∏ w : Q, ∏ a : s, χ w a
       (GeneralLinearGroup.det (BlockTriangularGroup.diagBlock b a.val (lastLevelResidue w g))) := by
-  simp only [lastLevelChar, MonoidHom.coe_finsetProd, Finset.prod_apply, MonoidHom.comp_apply]
+  simp only [lastLevelChar, MonoidHom.finsetProd_apply, MonoidHom.comp_apply,
+    BlockTriangularGroup.detProdCharOn_apply]
 
 /-- With no twist places, the last-level character is trivial. -/
 @[simp] theorem lastLevelChar_empty_twist {A : Type*} [CommMonoid A]
