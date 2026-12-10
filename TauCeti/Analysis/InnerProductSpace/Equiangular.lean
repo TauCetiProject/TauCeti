@@ -270,12 +270,13 @@ theorem IsEquiangular.trace_gram_mul_gram (hx : IsEquiangular 𝕜 x α) :
   classical
   have hrow (i : ι) : ∑ j, gram 𝕜 x i j * gram 𝕜 x j i =
       1 + ((Fintype.card ι : 𝕜) - 1) * (α : 𝕜) ^ 2 := by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), gram_apply, hx.inner_self_eq_one, mul_one,
-      Finset.sum_congr rfl fun j hj ↦ ?_, Finset.sum_const, Finset.card_erase_of_mem
-        (Finset.mem_univ i), Finset.card_univ, nsmul_eq_mul,
+    have hoff (j : ι) (hj : j ∈ Finset.univ.erase i) :
+        gram 𝕜 x i j * gram 𝕜 x j i = (α : 𝕜) ^ 2 := by
+      rw [gram_apply, gram_apply, ← inner_conj_symm (x j) (x i)]
+      rw [RCLike.mul_conj, hx.norm_inner_eq (Finset.ne_of_mem_erase hj).symm]
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), Finset.sum_congr rfl hoff]
+    simp [gram_apply, hx.norm_eq_one,
       Nat.cast_pred (Fintype.card_pos_iff.mpr ⟨i⟩)]
-    rw [gram_apply, gram_apply, ← inner_conj_symm (x j) (x i), RCLike.mul_conj,
-      hx.norm_inner_eq (Finset.ne_of_mem_erase hj).symm]
   simp only [trace, diag_apply, Matrix.mul_apply, hrow, Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul]
   ring
@@ -329,10 +330,12 @@ private theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular �
   -- These are the distinct roots of the characteristic polynomial of `S`.
   have hroots : S.charpoly.roots.toFinset = {-α⁻¹, ρ} := by
     ext θ
-    have hθ : θ ∈ ({-α⁻¹, ρ} : Set ℝ) ↔ θ = -α⁻¹ ∨ θ = ρ := Iff.rfl
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots (charpoly_monic S).ne_zero,
-      ← charpoly_mulVecLin, ← Module.End.hasEigenvalue_iff_isRoot_charpoly, ← toLin'_apply',
-      Finset.mem_insert, Finset.mem_singleton, ← hθ, ← hset, Set.mem_ofPred_eq]
+    have heigen : θ ∈ S.charpoly.roots.toFinset ↔
+        Module.End.HasEigenvalue (toLin' S) θ := by
+      simp [Polynomial.mem_roots (charpoly_monic S).ne_zero, toLin'_apply',
+        Module.End.hasEigenvalue_iff_isRoot_charpoly, charpoly_mulVecLin]
+    rw [heigen]
+    simpa [Set.mem_insert_iff, Set.mem_singleton_iff] using Set.ext_iff.mp hset θ
   -- A symmetric matrix is annihilated by the product over its distinct eigenvalues.
   have hquad : (S - (-α⁻¹) • 1) * (S - ρ • 1) = 0 := by
     have hS : S.IsHermitian :=
