@@ -135,21 +135,6 @@ section Tikhonov
 
 variable [DecidableEq ι]
 
-omit [DecidableEq κ] in
-/-- The operator `α I + K* K` of the map `K = A.toEuclideanLin` of a real matrix `A` is the
-operator of the matrix `α I + Aᵀ A`. -/
-private theorem smul_one_add_adjoint_comp_toEuclideanLin (A : Matrix κ ι ℝ) (α : ℝ) :
-    (RCLike.ofReal α : ℝ) • (1 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) +
-        adjoint (LinearMap.toContinuousLinearMap A.toEuclideanLin) ∘L
-          LinearMap.toContinuousLinearMap A.toEuclideanLin =
-      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) (α • (1 : Matrix ι ι ℝ) + Aᵀ * A) := by
-  classical
-  rw [← LinearMap.adjoint_toContinuousLinearMap, ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
-    conjTranspose_eq_transpose_of_trivial]
-  ext x : 1
-  refine (WithLp.ofLp_injective 2) ?_
-  simp [Matrix.ofLp_toLpLin, mulVec_mulVec]
-
 /-- **The Kalman gain of isotropic covariances is a Tikhonov operator.** For `C = c I` and
 `Γ = γ I` with `c ≠ 0` and `γ ≠ 0`, the Kalman gain `c Aᵀ (c A Aᵀ + γ I)⁻¹` is the Tikhonov
 operator `((γ / c) I + Aᵀ A)⁻¹ Aᵀ` of `A` with parameter `γ / c`. When `-γ / c` is an eigenvalue
@@ -158,22 +143,34 @@ theorem kalmanGain_smul_one_eq_tikhonov (A : Matrix κ ι ℝ) {c γ : ℝ} (hc 
     LinearMap.toContinuousLinearMap
         (kalmanGain A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))).toEuclideanLin =
       tikhonov (𝕜 := ℝ) (LinearMap.toContinuousLinearMap A.toEuclideanLin) (γ / c) := by
-  have hbr := smul_one_add_adjoint_comp_toEuclideanLin A (γ / c)
+  have hadj : adjoint (LinearMap.toContinuousLinearMap A.toEuclideanLin) =
+      LinearMap.toContinuousLinearMap Aᵀ.toEuclideanLin := by
+    rw [← LinearMap.adjoint_toContinuousLinearMap,
+      ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint, conjTranspose_eq_transpose_of_trivial]
+  have hbr : (RCLike.ofReal (γ / c) : ℝ) •
+        (1 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) +
+        adjoint (LinearMap.toContinuousLinearMap A.toEuclideanLin) ∘L
+          LinearMap.toContinuousLinearMap A.toEuclideanLin =
+      Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ) ((γ / c) • (1 : Matrix ι ι ℝ) + Aᵀ * A) := by
+    rw [hadj]
+    ext x : 1
+    refine (WithLp.ofLp_injective 2) ?_
+    simp [Matrix.ofLp_toLpLin, mulVec_mulVec]
   have hiff := isUnit_innovationCov_smul_one_iff A hc hγ
   by_cases hS : IsUnit (innovationCov A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ)))
   · ext y : 1
     refine eq_tikhonov_of_smul_add_adjoint_apply_eq (α := γ / c) _
       (hbr ▸ (isUnit_map_iff _ _).2 (hiff.1 hS)) ?_
-    have hx := congrArg (fun T : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι ↦
-      T (LinearMap.toContinuousLinearMap
-        (kalmanGain A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))).toEuclideanLin y)) hbr
-    simp only [add_apply, smul_apply, one_apply_eq_self, coe_comp, Function.comp_apply] at hx
-    rw [hx, ← LinearMap.adjoint_toContinuousLinearMap,
-      ← Matrix.toEuclideanLin_conjTranspose_eq_adjoint, conjTranspose_eq_transpose_of_trivial]
-    refine (WithLp.ofLp_injective 2) ?_
-    rw [ofLp_toEuclideanCLM, LinearMap.coe_toContinuousLinearMap', Matrix.ofLp_toLpLin,
-      mulVec_mulVec, smul_one_add_transpose_mul_self_mul_kalmanGain A hc hS,
-      LinearMap.coe_toContinuousLinearMap', Matrix.ofLp_toLpLin]
+    have hnormal : Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)
+          ((γ / c) • (1 : Matrix ι ι ℝ) + Aᵀ * A)
+          (LinearMap.toContinuousLinearMap
+            (kalmanGain A (γ • (1 : Matrix κ κ ℝ)) (c • (1 : Matrix ι ι ℝ))).toEuclideanLin y) =
+        LinearMap.toContinuousLinearMap Aᵀ.toEuclideanLin y := by
+      refine (WithLp.ofLp_injective 2) ?_
+      simp only [ofLp_toEuclideanCLM, LinearMap.coe_toContinuousLinearMap',
+        Matrix.ofLp_toLpLin, mulVec_mulVec,
+        smul_one_add_transpose_mul_self_mul_kalmanGain A hc hS]
+    simpa [← hbr, ← hadj] using hnormal
   · rw [kalmanGain_of_not_isUnit hS, tikhonov_def,
       Ring.inverse_non_unit _ (hbr ▸ fun h ↦ hS (hiff.2 ((isUnit_map_iff _ _).1 h))), map_zero,
       map_zero, zero_comp]
