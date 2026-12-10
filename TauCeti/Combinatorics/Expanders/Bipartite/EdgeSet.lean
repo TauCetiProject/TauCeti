@@ -86,14 +86,13 @@ theorem card_le_of_card_image_fst_le [DecidableEq P] [Nonempty P] (R : V × P �
   set T : Finset V := {v : V | δ₀ * Fintype.card P / 2 ≤ (#{j : P | R (v, j) ∈ F} : ℝ)}
   set D : ℝ := (Fintype.card P : ℝ)
   have hD : 0 < D := by simp [D, Fintype.card_pos]
-  have hs : (0 : ℝ) ≤ #S := by positivity
-  have ht : (0 : ℝ) ≤ #T := by positivity
   -- Lower bound: every right vertex of `T` has at least `δ₀ D / 2` ports on edges of `F`.
+  have hT : ∀ v ∈ T, δ₀ * D / 2 ≤ (#{j : P | R (v, j) ∈ F} : ℝ) := fun v hv ↦ by
+    simpa only [T, Finset.mem_filter_univ] using hv
   have hlow : (#T : ℝ) * (δ₀ * D / 2) ≤ #{p : V × P | (R p).1 ∈ S ∧ p.1 ∈ T} := by
     calc (#T : ℝ) * (δ₀ * D / 2) ≤ ∑ v ∈ T, (#{j : P | R (v, j) ∈ F} : ℝ) := by
           rw [← nsmul_eq_mul]
-          -- `T` is a filter of `univ`, so `Finset.mem_filter` gives the threshold for `v ∈ T`.
-          exact Finset.card_nsmul_le_sum T _ _ fun v hv ↦ (Finset.mem_filter.mp hv).2
+          exact Finset.card_nsmul_le_sum T _ _ hT
       _ ≤ _ := mod_cast sum_card_filter_mem_le_card_edges_image_fst R F T
   -- Upper bound from the average-degree bound, `|S| ≤ δ₀ n / 9` and `σ₂ ≤ δ₀ D / 3`.
   have hup := card_edges_le_add_secondSingularValue_mul hR S T
