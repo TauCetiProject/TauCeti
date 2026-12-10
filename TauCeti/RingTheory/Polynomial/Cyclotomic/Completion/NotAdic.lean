@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Topology
+import TauCeti.Data.Nat.Cast.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.DvdPow
 
 /-!
@@ -105,25 +106,11 @@ theorem adicTopology_ne_induced_fromPoly {K : Type*} [CommRing K] [IsDomain K] [
       (i := (⟨cyclotomic m R, cyclotomic_mem_cycloIndex hm⟩ : cycloIndex R S)) trivial))
   exact ⟨n, (fromPoly_mem_ker_proj_iff _).1 (hn (Ideal.pow_mem_pow hfI n))⟩
 
-/-- In a nontrivial ring infinitely many positive integers are nonzero. -/
-private theorem infinite_setOf_pos_natCast_ne_zero (K : Type*) [Ring K] [Nontrivial K] :
-    {m ∈ {n : ℕ | 0 < n} | (m : K) ≠ 0}.Infinite := by
-  refine Set.infinite_of_not_bddAbove fun h ↦ ?_
-  obtain ⟨N, hN⟩ := h
-  by_cases h : ((N + 1 : ℕ) : K) = 0
-  · have h2 : ((N + 1 + 1 : ℕ) : K) ≠ 0 := by
-      rw [Nat.cast_add_one, h, zero_add]
-      exact one_ne_zero
-    have := hN ⟨Nat.succ_pos _, h2⟩
-    omega
-  · have := hN ⟨Nat.succ_pos _, h⟩
-    omega
-
 /-- Over a nonzero ring the full Habiro ring `R[q]^{n > 0}` is adic for no ideal. -/
 theorem not_isAdic_setOf_pos [Nontrivial R] (J : Ideal (CycloCompletion R {n | 0 < n})) :
     ¬IsAdic J := by
   obtain ⟨M, hM⟩ := Ideal.exists_maximal R
-  exact not_isAdic (K := R ⧸ M) (infinite_setOf_pos_natCast_ne_zero _) J
+  exact not_isAdic (K := R ⧸ M) (infinite_setOf_pos_natCast_ne_zero (R ⧸ M)) J
 
 /-- Over a nonzero ring the topology that the full Habiro ring `R[q]^{n > 0}` induces on `R[q]` is
 the `I`-adic topology of no ideal `I` of `R[q]`; for instance it is neither the `q`-adic nor the
@@ -131,6 +118,6 @@ the `I`-adic topology of no ideal `I` of `R[q]`; for instance it is neither the 
 theorem adicTopology_ne_induced_fromPoly_setOf_pos [Nontrivial R] (I : Ideal R[X]) :
     I.adicTopology ≠ .induced (fromPoly R {n | 0 < n}) inferInstance := by
   obtain ⟨M, hM⟩ := Ideal.exists_maximal R
-  exact adicTopology_ne_induced_fromPoly (K := R ⧸ M) (infinite_setOf_pos_natCast_ne_zero _) I
+  exact adicTopology_ne_induced_fromPoly (K := R ⧸ M) (infinite_setOf_pos_natCast_ne_zero (R ⧸ M)) I
 
 end TauCeti.CycloCompletion

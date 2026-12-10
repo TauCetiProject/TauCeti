@@ -27,25 +27,20 @@ namespace TauCeti.Examples
 
 open CycloCompletion
 
-/-- For a subring `R` of the algebraic numbers, infinitely many orders of an infinite set are
-nonzero in `R`. -/
-theorem infinite_setOf_natCast_ne_zero_of_subring (R : Subring (AlgebraicClosure ℚ)) {S : Set ℕ}
-    (hS : S.Infinite) : {m ∈ S | (m : R) ≠ 0}.Infinite :=
-  Set.Infinite.mono (s := S \ {0}) (fun _ hm ↦ ⟨hm.1, Nat.cast_ne_zero.2 hm.2⟩)
-    (hS.sdiff (Set.finite_singleton 0))
-
 /-- **Habiro, Proposition 6.1**: for a subring `R` of the algebraic numbers and an infinite set of
 orders `S`, the powers of no ideal `I` of `R[q]` are mutually cofinal with the cyclotomic ideals,
 so the `I`-adic topology is not the topology induced from `R[q]^S`. -/
 example (R : Subring (AlgebraicClosure ℚ)) {S : Set ℕ} (hS : S.Infinite) (I : Ideal R[X]) :
     I.adicTopology ≠ .induced (fromPoly R S) inferInstance :=
-  adicTopology_ne_induced_fromPoly (infinite_setOf_natCast_ne_zero_of_subring R hS) I
+  adicTopology_ne_induced_fromPoly (K := R) (Set.Infinite.mono (s := S \ {0})
+    (fun _ hm ↦ ⟨hm.1, Nat.cast_ne_zero.2 hm.2⟩) (hS.sdiff (Set.finite_singleton 0))) I
 
 /-- For a subring `R` of the algebraic numbers and an infinite set of orders `S`, the completion
 `R[q]^S` is adic for no ideal. -/
 example (R : Subring (AlgebraicClosure ℚ)) {S : Set ℕ} (hS : S.Infinite)
     (J : Ideal (CycloCompletion R S)) : ¬IsAdic J :=
-  not_isAdic (infinite_setOf_natCast_ne_zero_of_subring R hS) J
+  not_isAdic (K := R) (Set.Infinite.mono (s := S \ {0})
+    (fun _ hm ↦ ⟨hm.1, Nat.cast_ne_zero.2 hm.2⟩) (hS.sdiff (Set.finite_singleton 0))) J
 
 /-- Over a nonzero ring the full Habiro ring is neither the `q`-adic nor the `(q - 1)`-adic
 completion of `R[q]` through the identity of `R[q]`. -/
