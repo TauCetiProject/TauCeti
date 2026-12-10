@@ -121,6 +121,12 @@ theorem tensorObj_as (X Y : TLCat R δ) : (X ⊗ Y).as = X.as + Y.as := rfl
 @[simp]
 theorem tensorUnit_as : (𝟙_ (TLCat R δ)).as = 0 := rfl
 
+/-- The tensor product of `of m` and `of n` is `of (m + n)`, by definition. It is not `@[simp]`:
+`dsimp only [TLCat.tensorObj_of]` normalizes the objects typing a composite, after which the
+structural isomorphisms, rewritten by `TLCat.associator_hom` and its relatives, are `eqToHom` of
+reflexivity and cancel by `simp`. -/
+theorem tensorObj_of (m n : ℕ) : (of m ⊗ of n : TLCat R δ) = of (m + n) := rfl
+
 /-- The coefficients of a tensor product of morphisms are given by `tensorCoeff`. -/
 theorem coeff_tensorHom (f : X ⟶ Y) (g : X' ⟶ Y') :
     (f ⊗ₘ g).coeff = tensorCoeff f.coeff g.coeff := (rfl)

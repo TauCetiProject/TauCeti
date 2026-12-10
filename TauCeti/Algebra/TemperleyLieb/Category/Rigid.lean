@@ -157,29 +157,27 @@ theorem coevaluation_comp_evaluation_one :
 
 /-- **The first zigzag identity for one strand**: a cup on the right of a strand followed by a cap
 on the left is a straight strand. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem whiskerLeft_cup_comp_cap_whiskerRight :
     (of 1 : TLCat R δ) ◁ cup ≫ cap ▷ of 1 = 𝟙 (of 1) := by
   have h := ExactPairing.coevaluation_evaluation (of 1 : TLCat R δ) (of 1)
-  simp only [associator_inv, rightUnitor_hom, leftUnitor_inv, eqToHom_refl, coevaluation_one,
+  simp only [associator_inv, rightUnitor_hom, leftUnitor_inv, coevaluation_one,
     evaluation_one] at h
-  -- The structural isomorphisms are now identities of `of 3` and `of (1 + 0)`, which `simp` does
-  -- not cancel against morphisms typed by `of 1 ⊗ of 2` and `of 1`, equal only by unfolding.
-  erw [Category.id_comp, Category.id_comp] at h
-  exact h
+  -- Normalize the objects, so that the structural isomorphisms are transports along `rfl`.
+  dsimp only [tensorObj_of, tensorUnit_as] at h
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
 
 /-- **The second zigzag identity for one strand**: a cup on the left of a strand followed by a cap
 on the right is a straight strand. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem cup_whiskerRight_comp_whiskerLeft_cap :
     cup ▷ (of 1 : TLCat R δ) ≫ of 1 ◁ cap = 𝟙 (of 1) := by
   have h := ExactPairing.evaluation_coevaluation (of 1 : TLCat R δ) (of 1)
-  simp only [associator_hom, rightUnitor_inv, leftUnitor_hom, eqToHom_refl, coevaluation_one,
+  simp only [associator_hom, rightUnitor_inv, leftUnitor_hom, coevaluation_one,
     evaluation_one] at h
-  -- As above, the identities left by the structural isomorphisms are typed by objects equal to
-  -- the neighbouring ones only by unfolding the tensor product.
-  erw [Category.id_comp, Category.id_comp] at h
-  exact h
+  -- Normalize the objects, so that the structural isomorphisms are transports along `rfl`.
+  dsimp only [tensorObj_of, tensorUnit_as] at h
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
 
 /-- **The linear Temperley–Lieb category is rigid**: every object is its own left and right
 dual. -/
