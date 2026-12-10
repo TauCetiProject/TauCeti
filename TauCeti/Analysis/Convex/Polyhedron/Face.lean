@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.Basic
 public import Mathlib.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Exposed
 
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Data.Fintype.Powerset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
@@ -44,6 +45,10 @@ are the nonempty exposed subsets.
 Adapted from `Mei/Geometry/Convex/Polyhedron/Face.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
+The first segment parameter lemma is adapted from
+`Mei/Geometry/Convex/PolyhedralCochain/Stokes/Endpoint.lean`, commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache-2.0, author Codex,
+copyright 2026 Mei contributors).
 -/
 
 public section
@@ -96,6 +101,42 @@ theorem exists_pos_lineMap_neg_forall_le [Finite ι] (g : ι → (V →ᵃ[ℝ] 
     rw [AffineMap.lineMap_apply_module]
     module
   exact ⟨ε, hε, by simpa only [heq] using he⟩
+
+/-- At the first feasible parameter of a segment starting outside a finite intersection of
+affine halfspaces, some inequality violated at the source is an equality. -/
+theorem exists_active_of_isLeast_lineMap [Finite ι] (g : ι → V →ᵃ[ℝ] ℝ)
+    {P : Set V} {x y : V}
+    (hmem : ∀ z, z ∈ P ↔ ∀ j, g j z ≤ 0) (hx : x ∉ P)
+    {t : ℝ} (ht : IsLeast (Icc (0 : ℝ) 1 ∩ (AffineMap.lineMap x y) ⁻¹' P) t) :
+    ∃ j, 0 < g j x ∧ g j (AffineMap.lineMap x y t) = 0 := by
+  let φ := AffineMap.lineMap (k := ℝ) x y
+  have htpos : 0 < t := by
+    refine lt_of_le_of_ne ht.1.1.1 fun heq => hx ?_
+    simpa only [← heq, mem_preimage, AffineMap.lineMap_apply_zero] using ht.1.2
+  let U := ⋃ j : {j // 0 < g j x}, {s : ℝ | 0 ≤ g j.val (φ s)}
+  have hclosed : IsClosed U :=
+    isClosed_iUnion_of_finite fun j =>
+      isClosed_le continuous_const ((g j.val).comp φ).continuous_of_finiteDimensional
+  have hsub : Ioo (0 : ℝ) t ⊆ U := by
+    intro s hs
+    have hsout : φ s ∉ P := fun hp =>
+      hs.2.not_ge (ht.2 ⟨⟨hs.1.le, hs.2.le.trans ht.1.1.2⟩, hp⟩)
+    obtain ⟨j, hj⟩ := not_forall.mp (fun h => hsout ((hmem _).mpr h))
+    have hg (u : ℝ) : g j (φ u) = u * (g j y - g j x) + g j x := by
+      rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring']
+    have hgt := (hmem _).mp ht.1.2 j
+    rw [hg] at hj hgt
+    have hslope : g j y - g j x < 0 := by
+      by_contra! h
+      exact hj (hgt.trans' (by linarith [mul_nonneg (sub_nonneg.mpr hs.2.le) h]))
+    have hjx : 0 < g j x := by
+      linarith [mul_nonpos_of_nonneg_of_nonpos hs.1.le hslope.le]
+    exact mem_iUnion.mpr ⟨⟨j, hjx⟩, (by simpa only [mem_ofPred_eq, hg] using (lt_of_not_ge hj).le)⟩
+  have htU : t ∈ U := (hclosed.closure_subset_iff.mpr hsub) <| by
+    rw [closure_Ioo htpos.ne]
+    exact right_mem_Icc.mpr htpos.le
+  obtain ⟨j, hj⟩ := mem_iUnion.mp htU
+  exact ⟨j.val, j.property, le_antisymm ((hmem _).mp ht.1.2 j.val) hj⟩
 
 end TauCeti
 
