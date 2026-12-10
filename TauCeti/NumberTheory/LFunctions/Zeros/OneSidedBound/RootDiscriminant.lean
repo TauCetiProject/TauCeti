@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscriminant
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
+import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.NumberTheory.NumberField.Quadratic.Model
 
@@ -21,6 +22,11 @@ discriminant of `K` is at most `√d` (`TauCeti.NumberField.rootDiscr_le_sqrt_ab
 bounds needed when comparing the scale of an auxiliary prime level to the weights and principal
 level. Stating them for every model of `K` lets them apply to `ℚ(√-d)` realized inside `ℂ` as
 well as to `QuadraticAlgebra`.
+
+When `|d_K| = d`, the root discriminant of `E` is exactly `rd(K) · towerDeg s · rd(ℚ(μ_{q₀}))`
+(`rootDiscr_eq_rootDiscr_mul_towerDeg_mul`), and `towerDeg s · √d · rd(ℚ(μ_{q₀}))` for quadratic
+`K` (`rootDiscr_eq_towerDeg_mul`), since the tower degree adds no new prime divisors to `q₀` and
+the level is coprime to `d`. These formulas are adapted from Tau Ceti PR #48353 by sqrt-of-2.
 
 The latter estimate is `New.rootDiscr_mem_Icc` in lsernau/grh-lean,
 `New/Reduction/Data/AdmissibleData.lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
@@ -66,5 +72,23 @@ theorem rootDiscr_mem_Icc (hK : discr K = -(P.d : ℤ)) :
   have hd : (1 : ℝ) ≤ P.d := by exact_mod_cast P.prime_d.one_lt.le
   refine ⟨TauCeti.NumberField.one_le_rootDiscr E, (P.rootDiscr_le_mul_sqrt s E hK).trans ?_⟩
   exact mul_le_mul_of_nonneg_left (Real.sqrt_le_self_iff.mpr (Or.inr hd)) (Nat.cast_nonneg _)
+
+/-- Over a number field `K` with `|d_K| = d`, the cyclotomic extension of level `q₁(s)` has root
+discriminant `rd(K) · towerDeg s` times the root discriminant of `ℚ(μ_{q₀})`. -/
+theorem rootDiscr_eq_rootDiscr_mul_towerDeg_mul (hd : (discr K).natAbs = P.d) :
+    rootDiscr E = rootDiscr K * towerDeg s * rootDiscr (CyclotomicField P.q₀ ℚ) := by
+  have hcop : (discr K).natAbs.Coprime (P.q₁ s) := hd ▸ (P.coprime_q₁_d s).symm
+  have : NeZero (towerDeg s) := ⟨(towerDeg_pos s).ne'⟩
+  rw [IsCyclotomicExtension.rootDiscr_eq_mul_of_coprime_level K E (P.q₁ s) hcop, P.q₁_def,
+    IsCyclotomicExtension.Rat.rootDiscr_cyclotomicField_mul (P.primeFactors_towerDeg_subset s)]
+  ring
+
+/-- Over a quadratic field `K` with `|d_K| = d`, the cyclotomic extension of level `q₁(s)` has
+root discriminant `towerDeg s · √d` times the root discriminant of `ℚ(μ_{q₀})`. -/
+theorem rootDiscr_eq_towerDeg_mul (hK : Module.finrank ℚ K = 2) (hd : (discr K).natAbs = P.d) :
+    rootDiscr E = (towerDeg s : ℝ) * √(P.d : ℝ) * rootDiscr (CyclotomicField P.q₀ ℚ) := by
+  rw [P.rootDiscr_eq_rootDiscr_mul_towerDeg_mul s E hd,
+    TauCeti.NumberField.rootDiscr_eq_sqrt_natAbs_discr K hK, hd]
+  ring
 
 end TauCeti.OneSidedBound.Parameters

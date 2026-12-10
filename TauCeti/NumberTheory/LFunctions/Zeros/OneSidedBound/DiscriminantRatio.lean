@@ -9,9 +9,9 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ScaleConstant
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RootDiscriminant
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
-import TauCeti.NumberTheory.NumberField.Cyclotomic.DifferentSize
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
@@ -21,8 +21,8 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 Let `K` be a number field with `|d_K| = d` and `E/K` the cyclotomic extension of level
 `q₁(s) = q₀ · towerDeg s` of the parameters. The tower degree adds no new prime divisors to `q₀`,
 and the level is coprime to `d`, so `rd(E) = rd(K) · towerDeg s · rd(ℚ(μ_{q₀}))`
-(`rootDiscr_eq_rootDiscr_mul_towerDeg_mul`); for quadratic `K` this is
-`towerDeg s · √d · rd(ℚ(μ_{q₀}))` (`rootDiscr_eq_towerDeg_mul`). Since `1 ≤ rd(K) ≤ √d`, the
+(`rootDiscr_eq_rootDiscr_mul_towerDeg_mul`, in `OneSidedBound/RootDiscriminant`). Since
+`1 ≤ rd(K) ≤ √d`, the
 scale `towerDeg s · √d` has logarithm within the constant of the parameters of `log rd(E)`
 (`abs_log_towerDeg_mul_sqrt_sub_log_rootDiscr_le`). At an infinite place, the different
 expression `u · Φ′_{q₁(s)}(ζ) · b` has that scale up to the same constant, so its logarithm
@@ -42,28 +42,6 @@ open Module NumberField NumberField.IsCMField Polynomial Real
 open scoped NNReal
 
 namespace TauCeti.OneSidedBound.Parameters
-
-/-- For `E/K` cyclotomic of level `q₁(s)` over a number field with `|d_K| = d`, the root
-discriminant of `E` is `rd(K) · towerDeg s` times the root discriminant of `ℚ(μ_{q₀})`. -/
-theorem rootDiscr_eq_rootDiscr_mul_towerDeg_mul (P : Parameters) (s : ℕ) (K E : Type*)
-    [Field K] [Field E] [NumberField K] [NumberField E] [Algebra K E]
-    [IsCyclotomicExtension {P.q₁ s} K E] (hd : (discr K).natAbs = P.d) :
-    rootDiscr E = rootDiscr K * towerDeg s * rootDiscr (CyclotomicField P.q₀ ℚ) := by
-  have hcop : (discr K).natAbs.Coprime (P.q₁ s) := hd ▸ (P.coprime_q₁_d s).symm
-  have : NeZero (towerDeg s) := ⟨(towerDeg_pos s).ne'⟩
-  rw [IsCyclotomicExtension.rootDiscr_eq_mul_of_coprime_level K E (P.q₁ s) hcop, P.q₁_def,
-    IsCyclotomicExtension.Rat.rootDiscr_cyclotomicField_mul (P.primeFactors_towerDeg_subset s)]
-  ring
-
-/-- For `E/K` cyclotomic of level `q₁(s)` over a quadratic field with `|d_K| = d`, the root
-discriminant of `E` is `towerDeg s · √d` times the root discriminant of `ℚ(μ_{q₀})`. -/
-theorem rootDiscr_eq_towerDeg_mul (P : Parameters) (s : ℕ) (K E : Type*) [Field K] [Field E]
-    [NumberField K] [NumberField E] [Algebra K E] [IsCyclotomicExtension {P.q₁ s} K E]
-    (hK : finrank ℚ K = 2) (hd : (discr K).natAbs = P.d) :
-    rootDiscr E = (towerDeg s : ℝ) * √(P.d : ℝ) * rootDiscr (CyclotomicField P.q₀ ℚ) := by
-  rw [P.rootDiscr_eq_rootDiscr_mul_towerDeg_mul s K E hd,
-    TauCeti.NumberField.rootDiscr_eq_sqrt_natAbs_discr K hK, hd]
-  ring
 
 /-- For `E/K` cyclotomic of level `q₁(s)` over a number field with `|d_K| = d`, the logarithm of
 the scale `towerDeg s · √d` is within the constant of the parameters of `log rd(E)`. -/
@@ -93,7 +71,7 @@ theorem abs_log_towerDeg_mul_sqrt_sub_log_rootDiscr_le (P : Parameters) (s : ℕ
   have hT : (0 : ℝ) < towerDeg s := by exact_mod_cast towerDeg_pos s
   have hsplit : log ((towerDeg s : ℝ) * √(P.d : ℝ)) - log (rootDiscr E) =
       log √(P.d : ℝ) - log (rootDiscr K) - log (rootDiscr F) := by
-    rw [P.rootDiscr_eq_rootDiscr_mul_towerDeg_mul s K E hd, log_mul hT.ne' (by positivity),
+    rw [P.rootDiscr_eq_rootDiscr_mul_towerDeg_mul s E hd, log_mul hT.ne' (by positivity),
       log_mul (by positivity) (by linarith), log_mul (by linarith) hT.ne']
     ring
   rw [hsplit, abs_le]
