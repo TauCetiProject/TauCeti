@@ -7,8 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Lifts
-import Mathlib.FieldTheory.IsAlgClosed.Basic
-import Mathlib.Tactic.ComputeDegree
 
 /-!
 # Real coefficient descent for complex polynomials
@@ -133,71 +131,47 @@ theorem natDegree_eq_two_mul_card_filter_im_pos_add_card_filter_im_eq_zero (P : 
   simp only [Multiset.card_add, Multiset.card_map] at hdeg
   omega
 
-/-- Over `ℂ`, the real quadratic `X ^ 2 - 2 (Re z) X + ‖z‖ ^ 2` factors as
-`(X - C z) * (X - C (star z))`. -/
-theorem map_ofReal_quadratic_eq_mul_star (z : ℂ) :
-    (X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) : ℝ[X]).map (algebraMap ℝ ℂ) =
-      (X - C z) * (X - C (star z)) := by
-  have h1 : ((2 * z.re : ℝ) : ℂ) = z + star z := by
-    rw [Complex.star_def, Complex.add_conj, Complex.ofReal_mul, Complex.ofReal_ofNat]
-  have h2 : ((‖z‖ ^ 2 : ℝ) : ℂ) = z * star z := by
-    rw [Complex.star_def, Complex.mul_conj', Complex.ofReal_pow]
-  simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
-    map_X, map_C, Complex.coe_algebraMap, h1, h2]
-  simp only [map_add, map_mul]
-  ring
-
 /-- The complex roots of a real polynomial partition, with multiplicity, into real singletons
 and pairs of nonreal complex conjugates. -/
 theorem exists_sum_eq_roots_map_ofReal (p : ℝ[X]) :
     ∃ (k : ℕ) (s : Fin k → Multiset ℂ),
       (∀ j, (∃ r : ℝ, s j = {(r : ℂ)}) ∨ ∃ z : ℂ, z.im ≠ 0 ∧ s j = {z, star z}) ∧
         ∑ j, s j = (p.map (algebraMap ℝ ℂ)).roots := by
-  induction hn : p.natDegree using Nat.strongRecOn generalizing p with
-  | ind n ih =>
-    by_cases hp0 : p.natDegree = 0
-    · refine ⟨0, Fin.elim0, fun j ↦ j.elim0, ?_⟩
-      rw [Finset.univ_eq_empty, Finset.sum_empty]
-      by_cases h0 : p = 0
-      · simp [h0]
-      · have hdeg' : (p.map (algebraMap ℝ ℂ)).natDegree = 0 := by
-          rw [natDegree_map_eq_of_injective (algebraMap ℝ ℂ).injective, hp0]
-        exact (Multiset.card_eq_zero.mp (Nat.eq_zero_of_le_zero
-          ((card_roots' _).trans_eq hdeg'))).symm
-    have hp_ne : p ≠ 0 := fun h ↦ hp0 (by simp [h])
-    have hdeg_pos : 0 < (p.map (algebraMap ℝ ℂ)).degree := by
-      rw [degree_map_eq_of_injective (algebraMap ℝ ℂ).injective, ← natDegree_pos_iff_degree_pos]
-      exact Nat.pos_of_ne_zero hp0
-    obtain ⟨z, hz⟩ := IsAlgClosed.exists_root (p.map (algebraMap ℝ ℂ)) (ne_of_gt hdeg_pos)
-    have haeval : aeval z p = 0 := by rw [aeval_def, ← eval_map]; exact hz
-    have hfac : ∃ (q₀ : ℝ[X]) (s₀ : Multiset ℂ), q₀ ∣ p ∧ q₀ ≠ 0 ∧ 0 < q₀.natDegree ∧
-        ((∃ r : ℝ, s₀ = {(r : ℂ)}) ∨ ∃ w : ℂ, w.im ≠ 0 ∧ s₀ = {w, star w}) ∧
-        (q₀.map (algebraMap ℝ ℂ)).roots = s₀ := by
-      by_cases him : z.im = 0
-      · have hzr : z = (z.re : ℂ) := Complex.ext rfl (by simp [him])
-        refine ⟨X - C z.re, {(z.re : ℂ)}, ?_, X_sub_C_ne_zero _, by simp, .inl ⟨z.re, rfl⟩,
-          by simp [roots_X_sub_C]⟩
-        rw [dvd_iff_isRoot, IsRoot, ← Complex.ofReal_eq_zero, ← Complex.coe_algebraMap,
-          ← aeval_algebraMap_apply_eq_algebraMap_eval, Complex.coe_algebraMap, ← hzr, haeval]
-      · have hd : (X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2) : ℝ[X]).natDegree = 2 := by
-          compute_degree!
-        refine ⟨X ^ 2 - C (2 * z.re) * X + C (‖z‖ ^ 2), {z, star z},
-          quadratic_dvd_of_aeval_eq_zero_im_ne_zero p haeval him,
-          fun h ↦ by rw [h, natDegree_zero] at hd; exact absurd hd (by decide), by omega,
-          .inr ⟨z, him, rfl⟩, ?_⟩
-        rw [map_ofReal_quadratic_eq_mul_star,
-          roots_mul (mul_ne_zero (X_sub_C_ne_zero _) (X_sub_C_ne_zero _)),
-          roots_X_sub_C, roots_X_sub_C, Multiset.insert_eq_cons, Multiset.singleton_add]
-    obtain ⟨q₀, s₀, ⟨q, hq⟩, hq₀_ne, hq₀_pos, hs₀, hq₀_roots⟩ := hfac
-    have hq0 : q ≠ 0 := fun h ↦ hp_ne (by simp [hq, h])
-    have hqdeg : q.natDegree < n := by
-      have := congrArg natDegree hq; rw [natDegree_mul hq₀_ne hq0] at this; omega
-    obtain ⟨k, s, hs, hsum⟩ := ih q.natDegree hqdeg q rfl
-    refine ⟨k + 1, Fin.cons s₀ s, Fin.cases hs₀ hs, ?_⟩
-    rw [Fin.sum_univ_succ, Fin.cons_zero]
-    simp only [Fin.cons_succ]
-    rw [hsum, hq, Polynomial.map_mul, roots_mul, hq₀_roots]
-    exact mul_ne_zero ((Polynomial.map_ne_zero_iff (algebraMap ℝ ℂ).injective).mpr hq₀_ne)
-      ((Polynomial.map_ne_zero_iff (algebraMap ℝ ℂ).injective).mpr hq0)
+  let s_pos := (p.aroots ℂ).filter fun z ↦ 0 < z.im
+  let s_real := (p.aroots ℂ).filter fun z ↦ z.im = 0
+  let l_pos := s_pos.toList
+  let l_real := s_real.toList
+  refine ⟨l_pos.length + l_real.length,
+    Fin.append (fun i : Fin l_pos.length ↦ ({l_pos[i.val], star l_pos[i.val]} : Multiset ℂ))
+      (fun j : Fin l_real.length ↦ ({(l_real[j.val].re : ℂ)} : Multiset ℂ)), ?_, ?_⟩
+  · refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_)
+    · rw [Fin.append_left]
+      have him : 0 < l_pos[i.val].im :=
+        (Multiset.mem_filter.mp (Multiset.mem_toList.mp (List.getElem_mem i.isLt))).2
+      exact .inr ⟨l_pos[i.val], him.ne', rfl⟩
+    · rw [Fin.append_right]
+      exact .inl ⟨l_real[j.val].re, rfl⟩
+  · rw [Fin.sum_univ_add]
+    simp only [Fin.append_left, Fin.append_right]
+    rw [Fin.sum_univ_fun_getElem l_pos (fun z ↦ ({z, star z} : Multiset ℂ)),
+      Fin.sum_univ_fun_getElem l_real (fun z ↦ ({(z.re : ℂ)} : Multiset ℂ)),
+      ← Multiset.sum_coe, ← Multiset.sum_coe, ← Multiset.map_coe, ← Multiset.map_coe,
+      Multiset.coe_toList, Multiset.coe_toList]
+    have hpos : (s_pos.map fun z ↦ ({z, star z} : Multiset ℂ)).sum =
+        s_pos + s_pos.map (starRingEnd ℂ) := by
+      have hpair : ∀ z : ℂ, ({z, star z} : Multiset ℂ) = {z} + {starRingEnd ℂ z} := fun z ↦ by
+        simp [Multiset.insert_eq_cons]
+      simp_rw [hpair, Multiset.sum_map_add, Multiset.sum_map_singleton]
+      rw [show (s_pos.map fun i ↦ ({(starRingEnd ℂ) i} : Multiset ℂ)) =
+          (s_pos.map (starRingEnd ℂ)).map fun w ↦ ({w} : Multiset ℂ) from
+        (Multiset.map_map _ _ _).symm, Multiset.sum_map_singleton]
+    have hreal : (s_real.map fun z ↦ ({(z.re : ℂ)} : Multiset ℂ)).sum = s_real := by
+      have hmap : (s_real.map fun z ↦ ({(z.re : ℂ)} : Multiset ℂ)) = s_real.map fun z ↦ {z} :=
+        Multiset.map_congr rfl fun z hz ↦
+          congrArg (fun w : ℂ ↦ ({w} : Multiset ℂ))
+            (Complex.ext rfl (by simp [(Multiset.mem_filter.mp hz).2]))
+      rw [hmap, Multiset.sum_map_singleton]
+    rw [hpos, hreal, ← aroots_def, aroots_eq_filter_add p]
+    abel
 
 end Polynomial

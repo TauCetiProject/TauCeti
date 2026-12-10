@@ -279,7 +279,7 @@ theorem exists_unitary_submatrix_fromBlocks_of_le_comap {r m : ℕ}
           simp only [Fin.val_castAdd, Fin.val_natAdd] at hval
           omega
         simp [hne]
-    · rcases u with i | i <;> rfl
+    · rcases u with i | i <;> simp [toBlocks₁₂, toBlocks₂₂]
   refine ⟨U, C, B.toBlocks₁₂, B.toBlocks₂₂, hB, LinearMap.charpoly_toMatrix _ eW.toBasis, ?_⟩
   rw [← (charpoly_reindex finSumFinEquiv.symm (star U.val * A * U.val)).trans
     (charpoly_unitary_conj A U), reindex_apply]

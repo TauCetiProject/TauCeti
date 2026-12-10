@@ -160,13 +160,9 @@ theorem charpoly_toSquareBlock_submatrix {m n α β : Type*} [Fintype m] [Decida
     (M : Matrix n n R) (b : n → α) (e : m ≃ n) (eα : α ≃ β) (a : β) :
     ((M.submatrix e e).toSquareBlock (eα ∘ b ∘ e) a).charpoly =
       (M.toSquareBlock b (eα.symm a)).charpoly := by
-  let ef : {i : m // (eα ∘ b ∘ e) i = a} ≃ {j : n // b j = eα.symm a} :=
-    { toFun := fun ⟨i, hi⟩ ↦ ⟨e i, eα.eq_symm_apply.mpr hi⟩
-      invFun := fun ⟨j, hj⟩ ↦ ⟨e.symm j, by simp [hj]⟩
-      left_inv := fun ⟨i, _⟩ ↦ by simp
-      right_inv := fun ⟨j, _⟩ ↦ by simp }
-  rw [← charpoly_reindex ef]
-  exact congrArg charpoly (ext fun _ _ ↦ by simp [ef])
+  rw [← charpoly_reindex (e.subtypeEquiv (q := fun j ↦ b j = eα.symm a)
+    fun _ ↦ eα.eq_symm_apply.symm)]
+  exact congrArg charpoly (ext fun _ _ ↦ by simp)
 
 /-- If the entries of `M` vanish between different fibres of `b`, the characteristic polynomial of
 `M` is the product of the characteristic polynomials of its diagonal blocks. -/
