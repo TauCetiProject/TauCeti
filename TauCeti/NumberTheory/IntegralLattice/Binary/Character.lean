@@ -200,6 +200,12 @@ noncomputable def binaryChar (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) :
     DirichletCharacter R (L.binaryDiscriminant hV : ℚ).squareClassDiscr.natAbs :=
   (L.binaryDiscriminant hV : ℚ).squareClassCharacter.ringHomComp (Int.castRingHom R)
 
+/-- The level `|D|` of the character of a nondegenerate binary lattice is positive, as
+`DirichletCharacter.LFunction` requires. -/
+instance neZero_natAbs_squareClassDiscr_binaryDiscriminant (hV : finrank ℚ V = 2)
+    [L.IsNondegenerate] : NeZero (L.binaryDiscriminant hV : ℚ).squareClassDiscr.natAbs :=
+  ⟨Int.natAbs_ne_zero.mpr (L.isFundamentalDiscr_binaryFieldDiscriminant hV).ne_zero⟩
+
 /-- Unfolding the character of a binary lattice. -/
 theorem binaryChar_def (R : Type*) [CommRing R] (hV : finrank ℚ V = 2) :
     L.binaryChar R hV =
