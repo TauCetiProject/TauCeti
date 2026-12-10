@@ -278,9 +278,12 @@ private theorem hcomp_ofCompanionConjoint_companionId_cell {e d b : D}
         vcomp cG0 z (Category.comp_id (𝟙 e)) (Category.comp_id g)) hleft)
   exact h1.trans (Restriction.hcomp_vcomp_ofConjointRight_cell (leftUnitor n) G).symm
 
-private theorem restrictLooseCompIsoOf_step56 {a b c d e : D} {f : a ⟶ c} {g : b ⟶ d}
-    (F : Companion f) (G : Conjoint g) (I₁ : Conjoint (𝟙 e)) (I₂ : Companion (𝟙 e))
-    (m : Loose c e) (n : Loose e d) :
+/-- Cancelling the identity conjoint/companion `idIso.inv` factors against the loose composite of
+`ofCompanionConjoint` restriction cells leaves the unitors composed with `ofCompanionLeft` and
+`ofConjointRight`. -/
+private theorem idIso_inv_whisker_vcomp_hcomp_ofCompanionConjoint_cell {a b c d e : D}
+    {f : a ⟶ c} {g : b ⟶ d} (F : Companion f) (G : Conjoint g) (I₁ : Conjoint (𝟙 e))
+    (I₂ : Companion (𝟙 e)) (m : Loose c e) (n : Loose e d) :
     vcomp
         (vcomp (hcomp (hcomp (cellId (F.loose ⊙ m)) I₁.idIso.inv)
             (cellId ((looseId e ⊙ n) ⊙ G.loose)))
@@ -293,17 +296,10 @@ private theorem restrictLooseCompIsoOf_step56 {a b c d e : D} {f : a ⟶ c} {g :
       vcomp (hcomp (rightUnitor (F.loose ⊙ m)) (hcomp (leftUnitor n) (cellId G.loose)))
         (hcomp (Restriction.ofCompanionLeft F m).cell (Restriction.ofConjointRight n G).cell)
         (Category.id_comp f) (Category.id_comp g) := by
-  have hs :
-      vcomp (hcomp (hcomp (cellId (F.loose ⊙ m)) I₁.idIso.inv)
-          (cellId ((looseId e ⊙ n) ⊙ G.loose)))
-        (hcomp (cellId ((F.loose ⊙ m) ⊙ I₁.loose))
-          (hcomp (hcomp I₂.idIso.inv (cellId n)) (cellId G.loose)))
-        (Category.id_comp _) (Category.id_comp _) =
-      hcomp (hcomp (cellId (F.loose ⊙ m)) I₁.idIso.inv)
-        (hcomp (hcomp I₂.idIso.inv (cellId n)) (cellId G.loose)) := by
-    rw [← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-        (hh := Category.id_comp _),
-      PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
+  have hs := (Globular.hcomp_eq_whiskerRight_comp_whiskerLeft
+    (hcomp (cellId (F.loose ⊙ m)) I₁.idIso.inv)
+    (hcomp (hcomp I₂.idIso.inv (cellId n)) (cellId G.loose))).symm
+  simp only [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def] at hs
   calc
     vcomp
         (vcomp (hcomp (hcomp (cellId (F.loose ⊙ m)) I₁.idIso.inv)
@@ -340,7 +336,9 @@ private theorem restrictLooseCompIsoOf_step56 {a b c d e : D} {f : a ⟶ c} {g :
         PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp f) (Category.id_comp (𝟙 e))
           (Category.id_comp g)
 
-private theorem restrictLooseCompIsoOf_step34 {a b c d e : D} {f : a ⟶ c} {g : b ⟶ d}
+/-- The whiskered inverse unitors `rightUnitorInv ▷ _` and `_ ◁ (leftUnitorInv ▷ _)` cancel
+against the matching forward unitors. -/
+private theorem unitorInv_hcomp_unitor_cancel {a b c d e : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Companion f) (G : Conjoint g) (m : Loose c e) (n : Loose e d) :
     vcomp
         (vcomp (hcomp (rightUnitorInv (F.loose ⊙ m)) (cellId (n ⊙ G.loose)))
@@ -350,15 +348,9 @@ private theorem restrictLooseCompIsoOf_step34 {a b c d e : D} {f : a ⟶ c} {g :
         (hcomp (rightUnitor (F.loose ⊙ m)) (hcomp (leftUnitor n) (cellId G.loose)))
         (Category.id_comp _) (Category.id_comp _) =
       cellId ((F.loose ⊙ m) ⊙ (n ⊙ G.loose)) := by
-  have hs :
-      vcomp (hcomp (rightUnitorInv (F.loose ⊙ m)) (cellId (n ⊙ G.loose)))
-        (hcomp (cellId ((F.loose ⊙ m) ⊙ looseId e))
-          (hcomp (leftUnitorInv n) (cellId G.loose)))
-        (Category.id_comp _) (Category.id_comp _) =
-      hcomp (rightUnitorInv (F.loose ⊙ m)) (hcomp (leftUnitorInv n) (cellId G.loose)) := by
-    rw [← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-        (hh := Category.id_comp _),
-      PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
+  have hs := (Globular.hcomp_eq_whiskerRight_comp_whiskerLeft
+    (rightUnitorInv (F.loose ⊙ m)) (hcomp (leftUnitorInv n) (cellId G.loose))).symm
+  simp only [Globular.comp_def, Globular.whiskerRight_def, Globular.whiskerLeft_def] at hs
   rw [hs, ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
       (hh := Category.id_comp _),
     PseudoDoubleCategory.rightUnitorInv_vcomp,
@@ -368,6 +360,8 @@ private theorem restrictLooseCompIsoOf_step34 {a b c d e : D} {f : a ⟶ c} {g :
     PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.hcomp_cellId,
     PseudoDoubleCategory.hcomp_cellId]
 
+/-- Cell-level expansion of `(looseCompSplitIso ...).hom` grouped into associators, inverse
+unitors, and `idIso.inv` factors. -/
 private theorem restrictLooseCompIsoOf_hom_eq {a b c d e : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Companion f) (G : Conjoint g) (I₁ : Conjoint (𝟙 e)) (I₂ : Companion (𝟙 e))
     (m : Loose c e) (n : Loose e d) :
@@ -398,37 +392,10 @@ private theorem restrictLooseCompIsoOf_hom_eq {a b c d e : D} {f : a ⟶ c} {g :
     ← PseudoDoubleCategory.vcomp_assoc (hcomp (rightUnitorInv (F.loose ⊙ m)) _)
       (hcomp (cellId ((F.loose ⊙ m) ⊙ looseId e)) _) _ (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b)]
 
-private theorem restrictLooseCompIsoOf_hom_vcomp_hcomp_expand {a b c d e : D} {f : a ⟶ c}
-    {g : b ⟶ d} (F : Companion f) (G : Conjoint g) (I₁ : Conjoint (𝟙 e)) (I₂ : Companion (𝟙 e))
-    (m : Loose c e) (n : Loose e d) :
-    vcomp (looseCompSplitIso F.loose m n G.loose I₁.idIso.symm I₂.idIso.symm).hom
-        (hcomp (Restriction.ofCompanionConjoint F m I₁).cell
-          (Restriction.ofCompanionConjoint I₂ n G).cell)
-        (Category.id_comp f) (Category.id_comp g) =
-      vcomp
-        (vcomp (hcomp (associatorInv F.loose m n) (cellId G.loose))
-          (associator (F.loose ⊙ m) n G.loose) (Category.id_comp _) (Category.id_comp _))
-        (vcomp
-          (vcomp (hcomp (rightUnitorInv (F.loose ⊙ m)) (cellId (n ⊙ G.loose)))
-            (hcomp (cellId ((F.loose ⊙ m) ⊙ looseId e))
-              (hcomp (leftUnitorInv n) (cellId G.loose)))
-            (Category.id_comp _) (Category.id_comp _))
-          (vcomp
-            (vcomp (hcomp (hcomp (cellId (F.loose ⊙ m)) I₁.idIso.inv)
-                (cellId ((looseId e ⊙ n) ⊙ G.loose)))
-              (hcomp (cellId ((F.loose ⊙ m) ⊙ I₁.loose))
-                (hcomp (hcomp I₂.idIso.inv (cellId n)) (cellId G.loose)))
-              (Category.id_comp _) (Category.id_comp _))
-            (hcomp (Restriction.ofCompanionConjoint F m I₁).cell
-              (Restriction.ofCompanionConjoint I₂ n G).cell)
-            (Category.id_comp f) (Category.id_comp g))
-          (Category.id_comp f) (Category.id_comp g))
-        (Category.id_comp f) (Category.id_comp g) := by
-  rw [restrictLooseCompIsoOf_hom_eq,
-    PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := f) (g₂₃ := g)]
-  exact congrArg (fun z => vcomp _ z (Category.id_comp f) (Category.id_comp g))
-    (PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := f) (g₂₃ := g))
-
+-- Stages: (1) expand `(looseCompSplitIso ...).hom` and reassociate the trailing `vcomp`
+-- factors; (2) cancel the `idIso.inv` factors against `ofCompanionConjoint` via
+-- `idIso_inv_whisker_vcomp_hcomp_ofCompanionConjoint_cell`; (3) cancel the whiskered unitors
+-- via `unitorInv_hcomp_unitor_cancel`; (4) finish with `hcomp_ofCompanionLeft_ofConjointRight_eq`.
 private theorem restrictLooseCompIsoOf_hom_vcomp_hcomp {a b c d e : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Companion f) (G : Conjoint g) (I₁ : Conjoint (𝟙 e)) (I₂ : Companion (𝟙 e))
     (m : Loose c e) (n : Loose e d) :
@@ -437,15 +404,16 @@ private theorem restrictLooseCompIsoOf_hom_vcomp_hcomp {a b c d e : D} {f : a �
           (Restriction.ofCompanionConjoint I₂ n G).cell)
         (Category.id_comp f) (Category.id_comp g) =
       (Restriction.ofCompanionConjoint F (m ⊙ n) G).cell := by
-  refine (restrictLooseCompIsoOf_hom_vcomp_hcomp_expand F G I₁ I₂ m n).trans ?_
-  refine (congrArg (fun z => vcomp _ (vcomp _ z (Category.id_comp f) (Category.id_comp g))
-    (Category.id_comp f) (Category.id_comp g)) (restrictLooseCompIsoOf_step56 F G I₁ I₂ m n)).trans
-    ?_
+  rw [restrictLooseCompIsoOf_hom_eq,
+    PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := f) (g₂₃ := g)]
+  refine (congrArg (fun z => vcomp _ z (Category.id_comp f) (Category.id_comp g))
+    (PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := f)
+      (g₂₃ := g))).trans ?_
+  rw [idIso_inv_whisker_vcomp_hcomp_ofCompanionConjoint_cell]
   refine (congrArg (fun z => vcomp _ z (Category.id_comp f) (Category.id_comp g))
     (PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (f₂₃ := f)
       (g₂₃ := g)).symm).trans ?_
-  refine (congrArg (fun z => vcomp _ z (Category.id_comp f) (Category.id_comp g))
-    (by rw [restrictLooseCompIsoOf_step34, PseudoDoubleCategory.id_vcomp])).trans ?_
+  rw [unitorInv_hcomp_unitor_cancel, PseudoDoubleCategory.id_vcomp]
   exact hcomp_ofCompanionLeft_ofConjointRight_eq F m n G
 
 private theorem tightOp_unop_looseCompSplitIso_inv {a b c d e : D}
