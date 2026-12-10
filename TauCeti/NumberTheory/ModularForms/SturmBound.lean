@@ -31,8 +31,9 @@ vanishing of `f` at `∞` to the norm.
   subgroups of `SL(2, ℤ)`.
 * `ModularForm.eq_of_sturm_bound`: forms agreeing up to the bound are equal.
 * `CuspForm.eq_of_sturm_bound`: cusp forms whose coefficients `aₙ` agree for `1 ≤ n` up to the
-  bound are equal; `CuspForm.eq_of_sturm_bound_SL2Z` is the classical form for finite-index
-  subgroups of `SL(2, ℤ)`.
+  bound are equal, with no discreteness assumption on the strict periods;
+  `CuspForm.eq_of_sturm_bound_SL2Z` is the classical form for finite-index subgroups of
+  `SL(2, ℤ)`.
 * `ModularForm.sturmLength`, `ModularForm.sturmCoeffsₗ`: the number of coefficients at `∞` up
   to the bound, and the `ℂ`-linear map recording them, which is injective
   (`ModularForm.sturmCoeffsₗ_injective`).
@@ -165,29 +166,42 @@ theorem eq_zero_of_mul_index_lt_twelve {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteInde
     f = 0 :=
   eq_zero_of_mul_card_quotient_lt_twelve ((Γ.card_quotient_mapGL_eq_index).symm ▸ h) f
 
-/-- **Cusp forms agreeing up to the Sturm bound are equal**: two weight-`k` cusp forms for `𝒢`
-whose `q`-expansions at `∞` agree in every coefficient `aₙ` with
-`1 ≤ n ≤ k · [𝒮ℒ : 𝒢 ⊓ 𝒮ℒ] / 12` coincide, since the constant coefficients of cusp forms
-vanish. -/
-theorem eq_of_sturm_bound {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsFiniteRelIndex 𝒮ℒ]
-    [DiscreteTopology 𝒢.strictPeriods] {k : ℤ} {f g : CuspForm 𝒢 k}
+/-- **Cusp forms agreeing up to the Sturm bound are equal**: for `𝒢` of finite relative index in
+`𝒮ℒ`, two weight-`k` cusp forms for `𝒢` whose `q`-expansions at `∞`, of width the strict width
+`𝒢.strictWidthInfty`, agree in every coefficient `aₙ` with `1 ≤ n ≤ k · [𝒮ℒ : 𝒢 ⊓ 𝒮ℒ] / 12`
+coincide. The strict periods of `𝒢` need not be discrete. If they are, this is
+`ModularForm.eq_of_sturm_bound`, since the constant coefficients of cusp forms vanish; if not,
+every cusp form for `𝒢` is constant
+(`ModularFormClass.exists_const_of_not_discreteTopology_strictPeriods`), hence zero. -/
+theorem eq_of_sturm_bound {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsFiniteRelIndex 𝒮ℒ] {k : ℤ}
+    {f g : CuspForm 𝒢 k}
     (h : ∀ i, 0 < i → i ≤ (k * Nat.card (𝒮ℒ ⧸ 𝒢.subgroupOf 𝒮ℒ)).toNat / 12 →
       PowerSeries.coeff i (qExpansion 𝒢.strictWidthInfty f) =
         PowerSeries.coeff i (qExpansion 𝒢.strictWidthInfty g)) :
     f = g := by
-  have hh := TauCeti.Subgroup.strictWidthInfty_pos_of_finiteRelIndex (𝒢 := 𝒢)
-  have hΓ := 𝒢.strictWidthInfty_mem_strictPeriods
-  refine DFunLike.ext _ _ fun z ↦ congr($(ModularForm.eq_of_sturm_bound
-    (ModularFormClass.modularForm f) (ModularFormClass.modularForm g) fun i hi ↦ ?_) z)
-  rw [ModularFormClass.coe_modularForm, ModularFormClass.coe_modularForm]
-  obtain rfl | hi0 := i.eq_zero_or_pos
-  · rw [CuspFormClass.qExpansion_coeff_zero f hh hΓ, CuspFormClass.qExpansion_coeff_zero g hh hΓ]
-  · exact h i hi0 hi
+  by_cases hd : DiscreteTopology 𝒢.strictPeriods
+  · have hh := TauCeti.Subgroup.strictWidthInfty_pos_of_finiteRelIndex (𝒢 := 𝒢)
+    have hΓ := 𝒢.strictWidthInfty_mem_strictPeriods
+    refine DFunLike.ext _ _ fun z ↦ congr($(ModularForm.eq_of_sturm_bound
+      (ModularFormClass.modularForm f) (ModularFormClass.modularForm g) fun i hi ↦ ?_) z)
+    rw [ModularFormClass.coe_modularForm, ModularFormClass.coe_modularForm]
+    obtain rfl | hi0 := i.eq_zero_or_pos
+    · rw [CuspFormClass.qExpansion_coeff_zero f hh hΓ, CuspFormClass.qExpansion_coeff_zero g hh hΓ]
+    · exact h i hi0 hi
+  · have : Fact (IsCusp OnePoint.infty 𝒢) := ⟨TauCeti.Subgroup.isCusp_infty_of_finiteRelIndex⟩
+    have h0 (F : CuspForm 𝒢 k) : F = 0 := by
+      obtain ⟨c, hc⟩ := ModularFormClass.exists_const_of_not_discreteTopology_strictPeriods F hd
+      have hc0 : c = 0 := tendsto_nhds_unique tendsto_const_nhds
+        (hc ▸ CuspFormClass.zero_at_infty F)
+      ext z
+      simp [hc, hc0]
+    rw [h0 f, h0 g]
 
 open Matrix.SpecialLinearGroup in
 /-- **Cusp forms agreeing up to the Sturm bound are equal**, for a finite-index subgroup `Γ` of
-`SL(2, ℤ)`: two weight-`k` cusp forms for `Γ` whose `q`-expansions at `∞` agree in every
-coefficient `aₙ` with `1 ≤ n ≤ k · [SL(2, ℤ) : Γ] / 12` coincide. -/
+`SL(2, ℤ)`: two weight-`k` cusp forms for `Γ` whose `q`-expansions at `∞`, of width the strict
+width `(Γ.map (mapGL ℝ)).strictWidthInfty`, agree in every coefficient `aₙ` with
+`1 ≤ n ≤ k · [SL(2, ℤ) : Γ] / 12` coincide. -/
 theorem eq_of_sturm_bound_SL2Z {Γ : Subgroup SL(2, ℤ)} [Γ.FiniteIndex] {k : ℤ}
     {f g : CuspForm (Γ.map (mapGL ℝ)) k}
     (h : ∀ i, 0 < i → i ≤ (k * Γ.index).toNat / 12 →

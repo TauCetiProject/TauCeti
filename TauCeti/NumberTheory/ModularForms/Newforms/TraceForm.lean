@@ -5,15 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Minpoly.Field
-public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Realization
 public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.RingTheory.Trace.Basic
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
-import TauCeti.NumberTheory.ModularForms.SturmBound
 
 /-!
 # Trace forms of newforms and the separation of Galois orbits
@@ -120,20 +116,19 @@ theorem map_qExpansion_coeff_traceForm (f : Newform N k) (σ : ℂ →+* ℂ) (n
   obtain ⟨m, hm⟩ := f.exists_intCast_eq_qExpansion_coeff_traceForm n
   rw [← hm, map_intCast]
 
-/-- **The first coefficient of the trace form is the degree `[K_f : ℚ]`.** -/
+/-- **The first coefficient of the trace form is the degree `[K_f : ℚ]`**: the trace form is a sum
+of newforms indexed by the `[K_f : ℚ]` embeddings of `K_f` (`AlgHom.card`). -/
 theorem qExpansion_coeff_one_traceForm (f : Newform N k) :
     (qExpansion 1 f.traceForm).coeff 1 = finrank ℚ (CoefficientField f) := by
-  rw [traceForm, CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N),
-    Finset.sum_congr rfl fun φ _ ↦ (f.galoisConjugate φ).isNorm, Finset.sum_const,
-    Finset.card_univ, AlgHom.card, nsmul_eq_mul, mul_one]
+  rw [traceForm, qExpansion_coeff_one_sum_toCuspForm, Finset.card_univ, AlgHom.card]
 
-/-- A newform with rational coefficients is its own trace form. -/
+/-- A newform with rational coefficients is its own trace form: its coefficient field has the one
+embedding `(CoefficientField f).val` into `ℂ`. -/
 theorem traceForm_eq_toCuspForm_of_finrank_eq_one (f : Newform N k)
     (h : finrank ℚ (CoefficientField f) = 1) : f.traceForm = f.toCuspForm := by
-  have hφ (φ : CoefficientField f →ₐ[ℚ] ℂ) : φ = (CoefficientField f).val :=
-    Fintype.card_le_one_iff.mp ((AlgHom.card ℚ (CoefficientField f) ℂ).trans h).le φ _
-  rw [traceForm, Finset.sum_eq_single_of_mem _ (Finset.mem_univ (CoefficientField f).val)
-    fun φ _ hne ↦ (hne (hφ φ)).elim, galoisConjugate_val]
+  have : Subsingleton (CoefficientField f →ₐ[ℚ] ℂ) := Fintype.card_le_one_iff_subsingleton.mp
+    ((AlgHom.card ℚ (CoefficientField f) ℂ).trans h).le
+  rw [traceForm, Fintype.sum_subsingleton _ (CoefficientField f).val, galoisConjugate_val]
 
 /-! ### Separation -/
 

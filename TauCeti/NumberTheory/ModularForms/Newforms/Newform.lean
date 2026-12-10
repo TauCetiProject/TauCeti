@@ -51,8 +51,8 @@ that the character, the eigenvalue system and the analytic invariants travel wit
 * `HeckeRing.GL2.EigenformAwayFromLevel.ext`, `HeckeRing.GL2.Newform.ext`: the bundled data is
   determined by the underlying cusp form.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_one`: the normalisation `a₁ = 1` as a simp lemma.
-* `HeckeRing.GL2.Newform.qExpansion_coeff_one_sum_toCuspForm`: so the first coefficient of a sum
-  of distinct newforms is their number.
+* `HeckeRing.GL2.Newform.qExpansion_coeff_one_sum_toCuspForm`: so the first coefficient of a
+  finite sum of newforms is the number of summands.
 * `HeckeRing.GL2.Newform.injective_qExpansion_coeff_pnat`: a newform is determined by its
   Fourier coefficients `aₙ`, `n ≥ 1`.
 
@@ -206,11 +206,11 @@ form: its right-hand side depends on the coprimality proof, so no rewrite rule c
 theorem qExpansion_coeff_one (f : Newform N k) : (qExpansion 1 f.toCuspForm).coeff 1 = 1 :=
   f.isNorm
 
-/-- The first coefficient of a sum of distinct newforms is their number. -/
-theorem qExpansion_coeff_one_sum_toCuspForm (s : Finset (Newform N k)) :
-    (qExpansion 1 ⇑(∑ g ∈ s, g.toCuspForm)).coeff 1 = s.card := by
+/-- The first coefficient of a finite sum of newforms is the number of summands. -/
+theorem qExpansion_coeff_one_sum_toCuspForm {ι : Type*} (s : Finset ι) (F : ι → Newform N k) :
+    (qExpansion 1 ⇑(∑ i ∈ s, (F i).toCuspForm)).coeff 1 = s.card := by
   rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N),
-    Finset.sum_congr rfl fun g _ ↦ g.isNorm, Finset.sum_const, nsmul_eq_mul, mul_one]
+    Finset.sum_congr rfl fun i _ ↦ (F i).isNorm, Finset.sum_const, nsmul_eq_mul, mul_one]
 
 /-- **Extensionality**: two newforms with the same underlying cusp form are equal. -/
 @[ext]

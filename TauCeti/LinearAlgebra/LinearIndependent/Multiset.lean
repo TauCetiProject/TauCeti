@@ -6,16 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
-import TauCeti.Data.Finsupp.Multiset
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 
 /-!
 # Multisets of indices of a linearly independent family
 
-The sum of the vectors `v i` over a multiset `s` of indices is `∑ᵢ (count i s) • v i`, a linear
-combination whose coefficients are the multiplicities. So for a family `v` linearly independent
-over a semiring `R` of characteristic zero, a multiset of indices is determined by the sum of its
-vectors. For a finite set of indices the coefficients are `0` and `1`, so there it suffices that
-`R` is nontrivial.
+This file complements the uniqueness results for nonnegative integer combinations of a linearly
+independent family in `TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination`, which are
+stated for lists of indices. For a family `v` linearly independent over a semiring `R` of
+characteristic zero, two lists of indices have the same sum of vectors if and only if they are
+permutations of each other (`LinearIndependent.sum_map_eq_sum_map_iff`). So a multiset of indices,
+a list up to order, is determined by the sum of its vectors. A finite set of indices is determined
+by the sum of its vectors as soon as `R` is nontrivial: the sum is the linear combination of `v`
+with the indicator of the set, whose coefficients are `0` and `1`.
 
 ## Main results
 
@@ -36,25 +39,12 @@ namespace LinearIndependent
 variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] {v : ι → M}
 
 /-- **A multiset of indices is determined by the sum of its vectors**, for a linearly independent
-family over a semiring of characteristic zero: the sum of `v` over a multiset `s` is
-`∑ᵢ (count i s) • v i`, whose coefficients are the multiplicities. -/
+family over a semiring of characteristic zero: two lists of indices with the same sum of vectors
+are permutations of each other (`LinearIndependent.sum_map_eq_sum_map_iff`). -/
 theorem injective_multiset_map_sum [CharZero R] (hv : LinearIndependent R v) :
     Function.Injective fun s : Multiset ι ↦ (s.map v).sum := by
-  classical
-  intro s t hst
-  set u := s.toFinset ∪ t.toFinset
-  have hsum {s : Multiset ι} (hs : s.toFinset ⊆ u) :
-      (s.map v).sum = ∑ i ∈ u, (s.count i : R) • v i := by
-    rw [Finset.sum_multiset_map_count, Finset.sum_subset hs fun i _ hi ↦ by
-      rw [Multiset.count_eq_zero.mpr (by simpa using hi), zero_smul]]
-    exact Finset.sum_congr rfl fun i _ ↦ (Nat.cast_smul_eq_nsmul R _ _).symm
-  have h := linearIndependent_iff'ₛ.mp hv u _ _
-    ((hsum Finset.subset_union_left).symm.trans (hst.trans (hsum Finset.subset_union_right)))
-  refine Multiset.ext.mpr fun i ↦ ?_
-  by_cases hi : i ∈ u
-  · exact Nat.cast_injective (h i hi)
-  · simp only [u, Finset.mem_union, Multiset.mem_toFinset, not_or] at hi
-    rw [Multiset.count_eq_zero.mpr hi.1, Multiset.count_eq_zero.mpr hi.2]
+  rintro ⟨l₁⟩ ⟨l₂⟩ h
+  exact Multiset.coe_eq_coe.mpr (hv.sum_map_eq_sum_map_iff.mp (by simpa using h))
 
 /-- **A finite set of indices is determined by the sum of its vectors**, for a linearly
 independent family over a nontrivial semiring: the sum of `v` over `s` is the linear combination
