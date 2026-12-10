@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 
 import Mathlib.GroupTheory.Index
+import TauCeti.GroupTheory.Index.Exact
 
 /-!
 # Cocycles with specified trivialisations on a group action
@@ -208,16 +209,6 @@ theorem natCard_eq_natCard_mul_natCard_of_surjective {u : M →+[G] N} {v : N �
   rw [natCard_eq_natCard_mul_natCard_range hu hv he, AddMonoidHom.range_eq_top.mpr h,
     AddSubgroup.card_top]
 
-omit [TopologicalSpace G] [TopologicalSpace M] [IsTopologicalAddGroup M] [TopologicalSpace N]
-  [IsTopologicalAddGroup N] [TopologicalSpace P] [IsTopologicalAddGroup P] in
-/-- A short exact sequence of coefficient groups multiplies their orders. -/
-private theorem natCard_eq_mul_of_exact {u : M →+[G] N} {v : N →+[G] P}
-    (hu : Function.Injective u) (he : Function.Exact u v) (hs : Function.Surjective v) :
-    Nat.card N = Nat.card M * Nat.card P := by
-  have hk : v.toAddMonoidHom.ker = u.toAddMonoidHom.range := AddSubgroup.ext fun n ↦ he n
-  rw [← AddSubgroup.card_ker_mul_card_of_surjective (f := v.toAddMonoidHom) hs, hk,
-    Nat.card_congr (AddMonoidHom.ofInjective (f := u.toAddMonoidHom) hu).toEquiv]
-
 variable {u : M →+[G] N} {v : N →+[G] P} (hu : Topology.IsEmbedding u) (hv : Continuous v)
   (he : Function.Exact u v) (hs : Function.Surjective v) {k : ℕ}
   (hM : HasFewTrivializedCocycles X I M k) (hP : HasFewTrivializedCocycles X I P k)
@@ -235,7 +226,8 @@ theorem hasFewTrivializedCocycles_of_exact : HasFewTrivializedCocycles X I N k :
   refine hasFewTrivializedCocycles_iff.mpr ⟨?_, ?_⟩
   · rw [hcount]
     exact Nat.mul_pos hM₀ Nat.card_pos
-  · rw [natCard_eq_mul_of_exact hu.injective he hs, mul_pow, hcount]
+  · rw [AddMonoidHom.card_eq_card_mul_card_of_exact u.toAddMonoidHom v.toAddMonoidHom hu.injective
+      (AddSubgroup.ext fun n ↦ (he n).symm) hs, mul_pow, hcount]
     exact Nat.mul_le_mul hM₁ (hrange.trans hP₁)
 
 /-- The core count: if the middle bound is attained, the left bound and the bound on the image in
@@ -251,14 +243,10 @@ private theorem natCard_range_eq_pow_of_exact
   have hrange := Nat.card_le_card_of_injective (f := v'.range.subtype) Subtype.val_injective
   have hbound := hrange.trans hP₁
   have hr₀ : 0 < Nat.card v'.range := Nat.card_pos
-  rw [natCard_eq_mul_of_exact hu.injective he hs, mul_pow,
+  rw [AddMonoidHom.card_eq_card_mul_card_of_exact u.toAddMonoidHom v.toAddMonoidHom hu.injective
+      (AddSubgroup.ext fun n ↦ (he n).symm) hs, mul_pow,
     natCard_eq_natCard_mul_natCard_range (X := X) (I := I) hu hv he] at hN
-  have hleft : Nat.card (trivializedCocycles X I M) = Nat.card M ^ k := by
-    by_contra! h
-    exact ((Nat.mul_lt_mul_of_pos_right (lt_of_le_of_ne hM₁ h) hr₀).trans_le
-      (Nat.mul_le_mul_left _ hbound)).ne hN
-  exact ⟨hleft,
-    Nat.eq_of_mul_eq_mul_left hM₀ (hN.trans (congrArg (· * Nat.card P ^ k) hleft).symm)⟩
+  exact (mul_eq_mul_iff_eq_and_eq_of_pos' hM₁ hbound (hM₀.trans_le hM₁) hr₀).mp hN
 
 /-- In a short exact sequence of coefficients whose outer terms have few trivialised cocycles with
 exponent `k`, if the middle bound is attained then both outer bounds are attained. -/
