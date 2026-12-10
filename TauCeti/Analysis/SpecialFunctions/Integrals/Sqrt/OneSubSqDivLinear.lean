@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Integrals.SqrtQuadratic
+public import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic
 
 /-!
 # The integral of `√(1 - t²) / (c + r t)`
@@ -17,7 +17,7 @@ For `0 < r ≤ c`,
 At `r = c` the denominator vanishes at `t = -1` and the integrand is unbounded there, but it
 remains integrable. Both facts are transported along the substitution `x = r t + c` from the
 quadrature of `√((x - a) (b - x)) / x` with `a = c - r` and `b = c + r` in
-`TauCeti.Analysis.SpecialFunctions.Integrals.SqrtQuadratic`, which allows the lower root `a = 0`.
+`TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Quadratic`, which allows the lower root `a = 0`.
 
 Integrals of this shape compute the inverse moment of a semicircle law.
 

@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Probability.LargeDeviations.RateFunction
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.SpecialFunctions.Integrals.SqrtSqSubSq
+import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.SqSubSq
 
 /-!
 # The rate function of the largest eigenvalue of the Gaussian beta ensemble
@@ -102,7 +102,7 @@ private theorem integral_sqrt_sq_sub_four_nonneg (hx : 2 ≤ x) :
   simp [gaussianLargestEigenvalueRate_of_two_le le_rfl]
 
 /-- For `β ≤ 0` the rate vanishes on `[2, ∞)`. -/
-theorem gaussianLargestEigenvalueRate_of_nonpos (hβ : β ≤ 0) (hx : 2 ≤ x) :
+@[simp] theorem gaussianLargestEigenvalueRate_of_nonpos (hβ : β ≤ 0) (hx : 2 ≤ x) :
     gaussianLargestEigenvalueRate β x = 0 := by
   rw [gaussianLargestEigenvalueRate_of_two_le hx, ENNReal.ofReal_eq_zero]
   exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (integral_sqrt_sq_sub_four_nonneg hx)
@@ -124,7 +124,7 @@ theorem toReal_gaussianLargestEigenvalueRate (hβ : 0 ≤ β) (hx : 2 ≤ x) :
     ENNReal.toReal_ofReal (mul_nonneg (by positivity) (integral_sqrt_sq_sub_four_nonneg hx))]
 
 /-- `J_β` is finite exactly on `[2, ∞)`. -/
-theorem gaussianLargestEigenvalueRate_eq_top_iff :
+@[simp] theorem gaussianLargestEigenvalueRate_eq_top_iff :
     gaussianLargestEigenvalueRate β x = ∞ ↔ x < 2 := by
   refine ⟨fun h ↦ not_le.1 fun hx ↦ ?_, gaussianLargestEigenvalueRate_of_lt⟩
   simp [gaussianLargestEigenvalueRate_of_two_le hx] at h
@@ -168,7 +168,7 @@ theorem strictMonoOn_gaussianLargestEigenvalueRate (hβ : 0 < β) :
   exact mul_lt_mul_of_pos_left h (by positivity)
 
 /-- **The only zero of `J_β` is the edge `2`**, for `β > 0`. -/
-theorem gaussianLargestEigenvalueRate_eq_zero_iff (hβ : 0 < β) :
+@[simp] theorem gaussianLargestEigenvalueRate_eq_zero_iff (hβ : 0 < β) :
     gaussianLargestEigenvalueRate β x = 0 ↔ x = 2 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ gaussianLargestEigenvalueRate_two⟩
   by_contra hne
@@ -183,9 +183,8 @@ theorem tendsto_toReal_gaussianLargestEigenvalueRate_div_rpow (hβ : 0 ≤ β) :
     Tendsto (fun x ↦ (gaussianLargestEigenvalueRate β x).toReal / (x - 2) ^ (3 / 2 : ℝ))
       (𝓝[>] 2) (𝓝 (2 * β / 3)) := by
   have h := (tendsto_integral_sqrt_sq_sub_sq_div_rpow 2).const_mul (β / 2)
-  have h4 : √(2 * 2 : ℝ) = 2 := by
-    rw [show (2 * 2 : ℝ) = 2 ^ 2 by norm_num, sqrt_sq zero_le_two]
-  rw [h4, show β / 2 * (2 / 3 * 2) = 2 * β / 3 by ring] at h
+  have hcoef : β / 2 * (2 / 3 * 2) = 2 * β / 3 := by ring
+  rw [sqrt_mul_self zero_le_two, hcoef] at h
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with x (hx : 2 < x)
   rw [toReal_gaussianLargestEigenvalueRate hβ hx.le, integral_sqrt_sq_sub_four, mul_div_assoc]

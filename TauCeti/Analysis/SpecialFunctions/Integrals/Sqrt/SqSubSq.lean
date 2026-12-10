@@ -86,9 +86,9 @@ theorem integral_sqrt_sq_sub_sq (ha : 0 ≤ a) (hx : a ≤ x) :
       have hsq : √(y ^ 2 - a ^ 2) ^ 2 = y ^ 2 - a ^ 2 := sq_sqrt hpos.le
       have h1 : 1 < y / a := (one_lt_div ha).2 hay
       -- The derivative of `arcosh (y / a)` is `1 / √(y² - a²)`.
+      have hdiv : (y / a) ^ 2 - 1 = (y ^ 2 - a ^ 2) / a ^ 2 := by field_simp
       have hsqrt : √((y / a) ^ 2 - 1) = √(y ^ 2 - a ^ 2) / a := by
-        rw [show (y / a) ^ 2 - 1 = (y ^ 2 - a ^ 2) / a ^ 2 by field_simp,
-          sqrt_div' _ (sq_nonneg a), sqrt_sq ha.le]
+        rw [hdiv, sqrt_div' _ (sq_nonneg a), sqrt_sq ha.le]
       have hd := (((hasDerivAt_id y).mul (((hasDerivAt_id y).pow 2).sub_const (a ^ 2) |>.sqrt
         hpos.ne')).sub (((hasDerivAt_arcosh h1).comp y ((hasDerivAt_id y).div_const a)).const_mul
           (a ^ 2))).div_const 2
@@ -145,7 +145,7 @@ theorem tendsto_integral_sqrt_sq_sub_sq_div_rpow (a : ℝ) :
   have hup : Tendsto (fun x ↦ 2 / 3 * √(x + a)) (𝓝[>] a) (𝓝 (2 / 3 * √(2 * a))) := by
     have : Tendsto (fun x ↦ 2 / 3 * √(x + a)) (𝓝 a) (𝓝 (2 / 3 * √(a + a))) :=
       ((continuous_sqrt.comp (continuous_id.add continuous_const)).const_mul _).tendsto a
-    rw [show 2 * a = a + a by ring]
+    rw [two_mul]
     exact this.mono_left nhdsWithin_le_nhds
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
   · filter_upwards [self_mem_nhdsWithin] with x (hx : a < x)
