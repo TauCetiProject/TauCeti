@@ -40,12 +40,12 @@ and the functoriality of pullback of cohomology over objects of a site
   subscheme `U'` with coefficients in `(g.resLE U U' hle)^* (M|_U)` and in `(g^* M)|_{U'}`, and
   `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullbackι_cohomologyOnRes_cohomologyOnPullback`, the
   previous square read elementwise through it;
-* `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_comp_cohomologyOnPullback_injective`:
-  pulling back along `g` and then along a section `s` of `g` is injective on cohomology;
 * `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullbackι_cohomologyOnPullback_smul`: consequently,
   pullback along `g` respects the action of functions on `U`, which act on `Hⁿ(U, M)` through the
   open subscheme `U` (`AlgebraicGeometry.Scheme.Opens.cohomologyOnPullbackι`) and on
-  `Hⁿ(U', g^* M)` through `g.resLE U U' hle`.
+  `Hⁿ(U', g^* M)` through `g.resLE U U' hle`;
+* `AlgebraicGeometry.Scheme.Hom.cohomologyOnPullback_comp_cohomologyOnPullback_injective`:
+  pulling back along `g` and then along a section `s` of `g` is injective on cohomology.
 -/
 
 public section

@@ -72,8 +72,7 @@ private lemma exists_basis_pullbackSectionsLE {ι : Type u}
       (fun _ ↦ rfl)
   refine ⟨(Algebra.TensorProduct.basis Γ(B, V) e).map hφ.equiv, fun j ↦ ?_⟩
   rw [Module.Basis.map_apply, Algebra.TensorProduct.basis_apply, IsBaseChange.equiv_tmul,
-    one_smul]
-  rfl
+    one_smul, LinearMap.coe_mk, AddHom.coe_mk]
 
 omit [N.IsQuasicoherent] in
 /-- A section of `b^* N` over `V` is the combination of the pulled-back basis vectors with its
@@ -119,21 +118,26 @@ theorem pullbackSections_surjective_of_appTop_surjective (hb : Function.Surjecti
   let e := Module.Free.chooseBasis Γ(Spec (.of K), ⊤) Γ(N, ⊤)
   choose E hE using fun (V : B.Opens) (hV : IsAffineOpen V) ↦
     exists_basis_pullbackSectionsLE b N e hV
-  let res (V : B.Opens) : Γ((pullback b).obj N, b ⁻¹ᵁ ⊤) → Γ((pullback b).obj N, V) :=
-    ((pullback b).obj N).presheaf.map (homOfLE (show V ≤ b ⁻¹ᵁ ⊤ from le_top)).op
   -- The coefficients of `s` over the affine opens glue to global functions, which are constants.
-  let c (V : B.Opens) (hV : IsAffineOpen V) := (E V hV).repr (res V s)
+  obtain ⟨c, hc_def⟩ : ∃ c : (V : B.Opens) → IsAffineOpen V →
+      Module.Free.ChooseBasisIndex Γ(Spec (.of K), ⊤) Γ(N, ⊤) →₀ Γ(B, V), ∀ V hV,
+      c V hV = (E V hV).repr (((pullback b).obj N).presheaf.map
+        (homOfLE (show V ≤ b ⁻¹ᵁ ⊤ from le_top)).op s) := ⟨_, fun _ _ ↦ rfl⟩
   have hc (V V' : B.Opens) (hV : IsAffineOpen V) (hV' : IsAffineOpen V') (i : V' ⟶ V) (j) :
       B.presheaf.map i.op (c V hV j) = c V' hV' j := by
-    rw [← Finsupp.mapRange_apply (hf := map_zero _),
+    rw [hc_def, hc_def, ← Finsupp.mapRange_apply (hf := map_zero _),
       ← repr_presheaf_map b N e i _ (hE V hV) _ (hE V' hV'), ← ConcreteCategory.comp_apply,
       ← Functor.map_comp]
-    rfl
+    -- Both sides restrict along a morphism `V' ⟶ b⁻¹ ⊤`, and `congr` uses that there is only one.
+    congr 3
   choose G hG using fun j ↦ (B.existsUnique_gluing_affineOpens (fun V ↦ c V V.prop j)
     fun V V' h ↦ hc V V' V.prop V'.prop (homOfLE h) j).exists
   choose a ha using fun j ↦ hb (G j)
   have hca (V : B.Opens) (hV : IsAffineOpen V) (j) : c V hV j = b.appLE ⊤ V le_top (a j) := by
-    rw [← hG j ⟨V, hV⟩, ← ha j]
+    rw [← hG j ⟨V, hV⟩, ← ha j, ← ConcreteCategory.comp_apply,
+      ← appLE_map b (le_refl (b ⁻¹ᵁ ⊤)) (homOfLE (show V ≤ b ⁻¹ᵁ ⊤ from le_top)).op, appLE_eq_app]
+    -- `b.appTop` is Mathlib's abbreviation for `b.app ⊤`, typed using `b ⁻¹ᵁ ⊤ = ⊤`, which holds
+    -- by `rfl` (`Scheme.Hom.preimage_top`).
     rfl
   rcases isEmpty_or_nonempty B with hB | hB
   · have : IsEmpty (b ⁻¹ᵁ ⊤) := ⟨fun x ↦ IsEmpty.false x.val⟩
@@ -149,14 +153,11 @@ theorem pullbackSections_surjective_of_appTop_surjective (hb : Function.Surjecti
   let a' := Finsupp.ofSupportFinite a hfin
   -- Sections of `b^* N` are determined by their restrictions to the affine opens.
   refine ⟨Finsupp.linearCombination _ e a', sections_ext_of_isAffineOpen fun V hV _ ↦ ?_⟩
-  change res V _ = res V s
   -- Over `V`, both sides are combinations of the pulled-back basis with the coefficients `aⱼ`.
   have hcV : c V hV = Finsupp.mapRange (b.appLE ⊤ V le_top) (map_zero _) a' :=
     Finsupp.ext fun j ↦ (hca V hV j).trans (by simp [a'])
-  rw [← sum_repr_smul b N e (E V hV) (hE V hV) (res V s)]
-  rw [show res V (b.pullbackSections N ⊤ _) = b.pullbackSectionsLE N ⊤ V le_top _ from
-      (b.pullbackSectionsLE_apply N ⊤ V le_top _).symm,
-    show (E V hV).repr (res V s) = c V hV from rfl, hcV, Finsupp.sum_mapRange_index (by simp),
+  rw [← sum_repr_smul b N e (E V hV) (hE V hV) (((pullback b).obj N).presheaf.map _ s),
+    ← pullbackSectionsLE_apply, ← hc_def, hcV, Finsupp.sum_mapRange_index (by simp),
     Finsupp.linearCombination_apply, map_finsuppSum]
   simp_rw [map_smulₛₗ]
 

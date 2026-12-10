@@ -15,9 +15,9 @@ Let `K` be a field, `f : X ⟶ Spec K` quasi-compact and quasi-separated, `b : B
 scheme over `K`, and `P = X ×_K B` with projections `pX : P ⟶ X` and `π : P ⟶ B`. For a
 quasi-coherent module `M` on `X`, flat base change identifies `Rⁿ π_* pX^* M` with the pullback
 along `b` of the `K`-vector space `Hⁿ(X, M)`. When `b` is surjective on global functions (for
-instance when `B` is geometrically reduced, connected and proper over `K`), every global section of
-such a pullback comes from `Hⁿ(X, M)`, so every class on `P` is, over each affine open `V` of `B`,
-the pullback of one class on `X`:
+instance when `B` is geometrically reduced, geometrically connected and proper over `K`), every
+global section of such a pullback comes from `Hⁿ(X, M)`, so every class on `P` is, over each
+affine open `V` of `B`, the pullback of one class on `X`:
 
 * `CategoryTheory.IsPullback.exists_cohomologyOnRes_eq_cohomologyOnPullback`: for every
   `c ∈ Hⁿ(P, pX^* M)` there is `w ∈ Hⁿ(X, M)` with `c|_{π⁻¹ V} = (pX^* w)|_{π⁻¹ V}` for every
@@ -26,8 +26,9 @@ the pullback of one class on `X`:
   `c` vanishes along a section `X ⟶ P` of `pX` lying over a `K`-point of `B`, then `c` vanishes on
   `π⁻¹ V` for every affine open `V` of `B`.
 
-The second statement is the Künneth input of the openness step in the theorem of the cube: a class
-which is trivial on one slice `X × {b₀}` is trivial over every affine open of the base.
+The second statement supplies part of the Künneth input of the openness step in the theorem of the
+cube, the vanishing over each affine open of the base: a class which is trivial on one slice
+`X × {b₀}` is trivial over every affine open of the base.
 
 ## References
 
@@ -109,8 +110,8 @@ theorem _root_.CategoryTheory.IsPullback.cohomologyOnRes_eq_zero_of_cohomologyOn
     exists_isAffineOpen_mem_and_subset (x := b₀ default) (U := ⊤) trivial
   have htop : s ⁻¹ᵁ π ⁻¹ᵁ V₀ = ⊤ := by
     refine top_le_iff.1 fun x _ ↦ ?_
-    change (s ≫ π) x ∈ V₀
-    rw [hsb, Scheme.Hom.comp_apply, Subsingleton.elim (f x) default]
+    rw [← Scheme.Hom.comp_preimage, Scheme.Hom.mem_preimage, hsb,
+      Scheme.Hom.comp_apply, Subsingleton.elim (f x) default]
     exact hmem
   have e₁ := ConcreteCategory.congr_hom
     (cohomologyOnRes_comp_cohomologyOnPullback s _ n (le_top : π ⁻¹ᵁ V₀ ≤ ⊤)) c
