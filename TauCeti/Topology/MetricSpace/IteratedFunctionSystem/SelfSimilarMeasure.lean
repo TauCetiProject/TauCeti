@@ -179,6 +179,20 @@ theorem measure_eq_one [IsProbabilityMeasure μ] (hK : F.IsAttractor K)
     hK.isCompact.isClosed) (tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono
       fun _ hε ↦ (hK.measure_thickening_eq_one hμ hε).symm))
 
+/-- **Mass of a set inside one image.** Let `K` be an attractor of `F` and `μ` a self-similar
+probability measure with weights `p`. If the image `F i '' K` is disjoint from the other images
+and a measurable set `A` meets `K` only inside `F i '' K`, then `μ A = p i * μ (F i ⁻¹' A)`: the
+other terms of the invariance equation vanish. -/
+theorem measure_eq_mul_measure_preimage [IsProbabilityMeasure μ] (hK : F.IsAttractor K)
+    (hμ : F.IsSelfSimilarMeasure p μ) {i : ι} (hd : ∀ j, j ≠ i → Disjoint (F i '' K) (F j '' K))
+    {A : Set X} (hA : MeasurableSet A) (hAi : A ∩ K ⊆ F i '' K) :
+    μ A = p i * μ (F i ⁻¹' A) := by
+  have hKc : μ Kᶜ = 0 :=
+    (prob_compl_eq_zero_iff hK.isCompact.isClosed.measurableSet).2 (hK.measure_eq_one hμ)
+  rw [hμ.measure_eq hA, Finset.sum_eq_single i (fun j _ hji ↦ ?_) (by simp)]
+  refine mul_eq_zero_of_right _ (measure_mono_null (fun z hz ↦ mem_compl fun hzK ↦ ?_) hKc)
+  exact disjoint_left.1 (hd j hji) (hAi ⟨hz, hK.mapsTo j hzK⟩) (mem_image_of_mem _ hzK)
+
 end IsAttractor
 
 /-! ### Uniqueness -/

@@ -75,6 +75,17 @@ theorem nnDist_image (i : ι) (x y : X) : nnDist (F i x) (F i y) = F.ratio i * n
 theorem edist_image (i : ι) (x y : X) : edist (F i x) (F i y) = F.ratio i * edist x y := by
   rw [eDist_nnDist, eDist_nnDist, hF.nnDist_image, ENNReal.coe_mul]
 
+/-- A map of a similarity system multiplies the extended diameter of every set by its ratio. -/
+theorem ediam_image (i : ι) (s : Set X) :
+    Metric.ediam (F i '' s) = F.ratio i * Metric.ediam s := by
+  have h0 : (F.ratio i : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (F.ratio_ne_zero i)
+  refine le_antisymm ((F.lipschitz i).ediam_image_le s) ?_
+  rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ENNReal.coe_ne_top)]
+  refine Metric.ediam_le fun x hx y hy ↦ ?_
+  rw [ENNReal.le_div_iff_mul_le (Or.inl h0) (Or.inl ENNReal.coe_ne_top), mul_comm,
+    ← hF.edist_image]
+  exact Metric.edist_le_ediam_of_mem (mem_image_of_mem _ hx) (mem_image_of_mem _ hy)
+
 /-- The composite of the maps along a word multiplies all distances by the ratio of the word. -/
 @[simp]
 theorem dist_wordMap (w : List ι) (x y : X) :
