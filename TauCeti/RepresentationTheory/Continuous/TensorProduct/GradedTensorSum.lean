@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Spectral.BlockSum
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.GradedTensorSum.Core
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
+public import TauCeti.RepresentationTheory.Continuous.HermitianDilation
 public import TauCeti.RepresentationTheory.Continuous.TensorProduct.Completion
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 
@@ -41,6 +43,9 @@ operator `D_P ⊗ 1 + Γ ⊗ D_Q` by which Atiyah and Singer form the external p
 
 * `HilbertBasis.isEquivariant_gradedTensorSum`: the graded tensor sum `A ⊗ 1 + Γ ⊗ B` commutes
   with `π ⊠̂ ρ`.
+* `HilbertBasis.isEquivariant_gradedTensorSum_of_hermitianDilation`: in particular, the graded
+  tensor sum `D_A ⊗ 1 + Γ ⊗ D_B` of the Hermitian dilations of equivariant closed operators
+  commutes with `(π₀ ⊕ π₁) ⊠̂ (ρ₀ ⊕ ρ₁)`.
 
 ## References
 
@@ -110,5 +115,45 @@ theorem isEquivariant_gradedTensorSum (hA : IsSelfAdjoint A)
   refine (mem_graph_iff _).2 ⟨⟨_, Submodule.mem_inf.2
     ⟨Submodule.subset_span ⟨_, hx', _, hy', rfl⟩, hdom⟩⟩, rfl, ?_⟩
   exact (domRestrict_apply rfl).trans ((image_iff hdom).2 hk).symm
+
+/-! ### Hermitian dilations -/
+
+section HermitianDilation
+
+variable {ι κ 𝕜 G H V₀ V₁ W₀ W₁ : Type*} [RCLike 𝕜] [Group G] [Group H]
+  [NormedAddCommGroup V₀] [InnerProductSpace 𝕜 V₀] [CompleteSpace V₀]
+  [NormedAddCommGroup V₁] [InnerProductSpace 𝕜 V₁] [CompleteSpace V₁]
+  [NormedAddCommGroup W₀] [InnerProductSpace 𝕜 W₀] [CompleteSpace W₀]
+  [NormedAddCommGroup W₁] [InnerProductSpace 𝕜 W₁] [CompleteSpace W₁]
+  {π₀ : ContRepresentation 𝕜 G V₀} {π₁ : ContRepresentation 𝕜 G V₁}
+  {ρ₀ : ContRepresentation 𝕜 H W₀} {ρ₁ : ContRepresentation 𝕜 H W₁}
+  {A : V₀ →ₗ.[𝕜] V₁} {B : W₀ →ₗ.[𝕜] W₁} {lam : ι → ℝ} {mu : κ → ℝ}
+  {b : HilbertBasis ι 𝕜 (WithLp 2 (V₀ × V₁))} {c : HilbertBasis κ 𝕜 (WithLp 2 (W₀ × W₁))}
+
+/-- **The graded tensor sum of two equivariant Hermitian dilations is equivariant.** If `A` and `B`
+commute with unitary representations `π₀, π₁` of `G` and `ρ₀, ρ₁` of `H`, then
+`D = D_A ⊗ 1 + Γ ⊗ D_B` commutes with `(π₀ ⊕ π₁) ⊠̂ (ρ₀ ⊕ ρ₁)`. -/
+theorem isEquivariant_gradedTensorSum_of_hermitianDilation (hA : A.IsClosed)
+    (hAd : Dense (A.domain : Set V₀)) (hB : B.IsClosed) (hBd : Dense (B.domain : Set W₀))
+    (hb : ∀ i, ∃ hi : b i ∈ A.hermitianDilation.domain,
+      A.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i)
+    (hc : ∀ j, ∃ hj : c j ∈ B.hermitianDilation.domain,
+      B.hermitianDilation ⟨c j, hj⟩ = (mu j : 𝕜) • c j)
+    (hAπ : A.IsEquivariant π₀ π₁) (hBρ : B.IsEquivariant ρ₀ ρ₁) (hπ₀u : π₀.IsUnitary)
+    (hπ₁u : π₁.IsUnitary) (hρ₀u : ρ₀.IsUnitary) (hρ₁u : ρ₁.IsUnitary) :
+    (b.gradedTensorSum c lam mu
+        ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2
+          (-ContinuousLinearMap.id 𝕜 V₁))).IsEquivariant
+      ((π₀.withLpProd 2 π₁).externalTensorCompletion (ρ₀.withLpProd 2 ρ₁))
+      ((π₀.withLpProd 2 π₁).externalTensorCompletion (ρ₀.withLpProd 2 ρ₁)) :=
+  isEquivariant_gradedTensorSum (isSelfAdjoint_hermitianDilation hA hAd) hb
+    (isSelfAdjoint_hermitianDilation hB hBd) hc
+    ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
+    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
+    (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
+    (hAπ.hermitianDilation hAd hπ₀u hπ₁u) (hBρ.hermitianDilation hBd hρ₀u hρ₁u)
+    (ContRepresentation.commute_withLpProdMap_id_neg_withLpProd π₀ π₁)
+
+end HermitianDilation
 
 end HilbertBasis
