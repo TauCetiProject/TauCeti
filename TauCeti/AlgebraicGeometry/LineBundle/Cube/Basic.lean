@@ -147,7 +147,7 @@ lemma cubeClass_pullback_of_isMonHom {H : Over S} [MonObj H] (f : H ⟶ G) [IsMo
     cubeClass (pullback f.left c) = pullback ((f ⊗ₘ f) ⊗ₘ f).left (cubeClass c) := by
   simp only [cubeClass, MonoidHom.div_apply, MonoidHom.mul_apply, pairingClassHom_apply]
   simp only [div_eq_mul_inv, pullback_mul, pullback_inv, pullback_pairing,
-    pairing_pullback_of_isMonHom, MonObj.comp_mul, MonObj.mul_comp, Category.assoc, tensorHom_fst,
+    pairing_pullback, MonObj.comp_mul, MonObj.mul_comp, Category.assoc, tensorHom_fst,
     tensorHom_snd, tensorHom_fst_assoc]
 
 /-- A trivial cube class stays trivial under pullback along a homomorphism of monoid schemes. -/

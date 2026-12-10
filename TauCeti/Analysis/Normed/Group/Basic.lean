@@ -29,6 +29,8 @@ reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most
 
 A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
 by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
+An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`
+(`TauCeti.eq_zero_of_mul_norm_le_norm`).
 
 An unbounded set stays unbounded after removing a closed ball, since a closed ball is bounded.
 
@@ -162,6 +164,11 @@ theorem norm_sub_le_of_mul_norm_sub_le {V : Type*} [SeminormedAddCommGroup V]
         rw [norm_sub_rev uh]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
     _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
     _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
+
+/-- An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`. -/
+theorem eq_zero_of_mul_norm_le_norm {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
+    {c : ℝ} (hc : 0 < c) {x : E} {y : F} (h : c * ‖x‖ ≤ ‖y‖) (hy : y = 0) : x = 0 :=
+  norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hy] using h) hc)
 
 /-- **Squared triangle inequality.** The squared distance from `a` to `b` is at most twice the sum
 of the squared distances from `a` and from `b` to an intermediate point `c`. -/

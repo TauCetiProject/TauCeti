@@ -72,6 +72,7 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.prodMap_comp_inl`, `LinearMap.snd_comp_prodMap`: the commuting squares of the split
   rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`,
   `f.prodMap g` and `g`.
+* `LinearMap.prodMap_comp_inr`: `f.prodMap g` restricted to the second factor is `inr ∘ₗ g`.
 * `LinearMap.kerProdMapEquiv`: the kernel of `f.prodMap g` is `ker f × ker g`.
 * `LinearMap.kerProdMapEquivOfInjective`: for injective `f`, the kernel of `f.prodMap g` is the
   kernel of `g`.
@@ -431,6 +432,11 @@ theorem prodMap_comp_append (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) 
 `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
 theorem prodMap_comp_inl (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
     f.prodMap g ∘ₗ inl R M₁ M₂ = inl R M₃ M₄ ∘ₗ f := by ext <;> simp
+
+/-- The counterpart of `LinearMap.prodMap_comp_inl` for the second factor: `f.prodMap g` restricted
+to `M₂` is `g` followed by the inclusion of `M₄`. -/
+theorem prodMap_comp_inr (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
+    f.prodMap g ∘ₗ inr R M₁ M₂ = inr R M₃ M₄ ∘ₗ g := by ext <;> simp
 
 /-- The right square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
 `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/

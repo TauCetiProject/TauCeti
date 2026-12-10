@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Laurent
+public import TauCeti.Algebra.Cluster.Seed.Reindex
 public import TauCeti.Algebra.Cluster.UpperBound.Lattice
 
 /-!
@@ -16,6 +17,13 @@ chart, with the same choice of frozen inverses in each chart. In a total mutatio
 family this agrees with `Mutation.upperBound`. Thus three-chart inclusions in that family
 identify the upper bound with the intersection of the charts along all mutation words
 and give Laurent membership of their coordinates.
+
+The upper bound is preserved by simultaneous relabelling (`upperBound_reindex`,
+`upperBound_reindex_image`), morphisms of coefficient systems (`upperBound_mapCoefficients`), and
+injective local ambient algebra maps (`upperBound_map`).
+
+An inclusion of the upper bound in the image of an embedded algebra gives an injective
+realization map. The map is an isomorphism when the upper bound contains algebra generators.
 
 The initial and adjacent chart intersection follows Berenstein–Fomin–Zelevinsky,
 *Cluster algebras III: Upper bounds and double Bruhat cells*, Definition 1.1, and
@@ -121,10 +129,7 @@ theorem upperBound_map {C : Type*} [Semiring C] [Algebra R C]
   · rintro ⟨x, hx, rfl⟩
     obtain ⟨hinit, hadj⟩ := mem_upperBound.mp hx
     refine ⟨(hmem s x).mpr hinit, fun k t ht ↦ ?_⟩
-    have hu := ht.isUnit_exchangeElement
-    rw [exchangeElement_map, isUnit_map_iff] at hu
-    obtain ⟨v, hv⟩ := (s.exists_isMutation_iff k).mpr hu
-    rw [ht.eq (hv.map f hf)]
+    obtain ⟨v, rfl, hv⟩ := ht.exists_of_map_of_isLocalHom
     exact (hmem v x).mpr (hadj k v hv)
 
 /-- Changing coefficient presentations over the same scalar semiring preserves the upper
@@ -134,21 +139,51 @@ theorem upperBound_mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
     {c' : CoefficientSystem 𝕂' R} (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (f : c.Hom c') :
     (s.mapCoefficients f).upperBound S = s.upperBound S := by
-  have hchart (t : Seed c row u B) : (t.mapCoefficients f).chartAlgebra S = t.chartAlgebra S := by
-    simp only [chartAlgebra_def, mapCoefficients_monomial]
   ext x
-  simp only [mem_upperBound, hchart, and_congr_right_iff]
+  simp only [mem_upperBound, chartAlgebra_mapCoefficients, and_congr_right_iff]
   intro _
   constructor
   · intro hadj k t ht
-    rw [← hchart t]
+    rw [← chartAlgebra_mapCoefficients t S f]
     exact hadj k _ (ht.mapCoefficients f)
   · intro hadj k t ht
-    have hu := ht.isUnit_exchangeElement
-    rw [exchangeElement_mapCoefficients] at hu
-    obtain ⟨v, hv⟩ := (s.exists_isMutation_iff k).mpr hu
-    rw [ht.eq (hv.mapCoefficients f), hchart]
+    obtain ⟨v, rfl, hv⟩ := ht.exists_of_mapCoefficients
+    rw [chartAlgebra_mapCoefficients]
     exact hadj k v hv
+
+section Reindex
+
+variable {I' K' : Type*} [Fintype I'] [DecidableEq I'] [DecidableEq K']
+  {row' : K' ↪ I'} (eI : I ≃ I') (eK : K ≃ K') (hr : ∀ k, eI (row k) = row' (eK k))
+
+/-- Simultaneous relabelling pulls back the frozen inverse set of the upper bound along
+`frozenEquiv`. -/
+@[simp]
+theorem upperBound_reindex (s : Seed c row u B)
+    (S' : Set {i : I' // i ∉ Set.range row'}) :
+    (reindex eI eK hr s).upperBound S' =
+      s.upperBound (frozenEquiv eI eK hr ⁻¹' S') := by
+  ext x
+  simp only [mem_upperBound, chartAlgebra_reindex, and_congr_right_iff]
+  intro _
+  constructor
+  · intro hx k t ht
+    rw [← chartAlgebra_reindex eI eK hr]
+    exact hx (eK k) (reindex eI eK hr t) (ht.reindex eI eK hr)
+  · intro hx k' t' ht'
+    obtain ⟨t, rfl⟩ := (reindex eI eK hr).surjective t'
+    obtain ⟨k, rfl⟩ := eK.surjective k'
+    rw [chartAlgebra_reindex]
+    exact hx k t ((isMutation_reindex_iff eI eK hr).mp ht')
+
+/-- Simultaneous relabelling preserves the upper bound when the frozen inverse set is
+transported by `frozenEquiv`. -/
+theorem upperBound_reindex_image (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    (reindex eI eK hr s).upperBound (frozenEquiv eI eK hr '' S) = s.upperBound S := by
+  rw [upperBound_reindex, Equiv.preimage_image]
+
+end Reindex
 
 /-- When all directions have mutation targets in the given family, the seed upper bound is
 the upper bound of that family's chart algebras. -/
@@ -162,6 +197,118 @@ theorem upperBound_eq_mutation_upperBound {V : Type*} (seed : V → Seed c row u
   · refine le_upperBound_iff.mpr ⟨Mutation.upperBound_le _ _ _, fun k t ht ↦ ?_⟩
     rw [ht.eq (hμ k v)]
     exact Mutation.upperBound_le_mutation _ _ v k
+
+section Realization
+
+variable {A : Type*} [CommSemiring A] [Algebra R A] [Algebra A B] [IsScalarTower R A B]
+
+/-- Restricting the ambient inclusion `A → B` when `s.upperBound S ≤ range (A → B)` gives an
+injective `R`-algebra homomorphism `s.upperBound S →ₐ[R] A`. -/
+noncomputable def upperBoundToRing (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range) :
+    s.upperBound S →ₐ[R] A :=
+  ((AlgEquiv.ofInjective (IsScalarTower.toAlgHom R A B) hinj).symm.toAlgHom).comp
+    (Subalgebra.inclusion hle)
+
+/-- Applying `algebraMap A B` after `upperBoundToRing` recovers the subtype inclusion into `B`. -/
+@[simp]
+theorem algebraMap_upperBoundToRing (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    (z : s.upperBound S) :
+    algebraMap A B (s.upperBoundToRing S hinj hle z) = z :=
+  congrArg Subtype.val <|
+    AlgEquiv.apply_symm_apply (AlgEquiv.ofInjective (IsScalarTower.toAlgHom R A B) hinj)
+      ⟨z, hle z.property⟩
+
+/-- `upperBoundToRing` is injective. -/
+theorem upperBoundToRing_injective (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range) :
+    Function.Injective (s.upperBoundToRing S hinj hle) := by
+  intro x y hxy
+  apply Subtype.ext
+  have := congrArg (algebraMap A B) hxy
+  simpa only [algebraMap_upperBoundToRing] using this
+
+/-- On an initial coordinate `x_i ∈ A`, `upperBoundToRing` evaluates to `x_i`. -/
+theorem upperBoundToRing_coordinate (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {i : I} {r : A} (hr : algebraMap A B r = (s.chart.monomial (Finsupp.single i 1) : B)) :
+    s.upperBoundToRing S hinj hle
+      ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.coordinate_mem_upperBound S i⟩ = r :=
+  hinj ((s.algebraMap_upperBoundToRing S hinj hle _).trans hr.symm)
+
+/-- If an `R`-algebra generating set of `A` lies in `s.upperBound S`, and `s.upperBound S ≤ A`,
+then `s.upperBound S` equals the image of `A` in `B`. -/
+theorem upperBound_eq_range_of_adjoin_eq_top (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) :
+    s.upperBound S = (IsScalarTower.toAlgHom R A B).range := by
+  refine le_antisymm hle ?_
+  rintro _ ⟨r, rfl⟩
+  have hr : r ∈ Algebra.adjoin R T := hT ▸ Algebra.mem_top
+  refine Algebra.adjoin_induction ?_ (fun c ↦ ?_) (fun _ _ _ _ ha hb ↦ ?_)
+    (fun _ _ _ _ ha hb ↦ ?_) hr
+  · exact fun x hx ↦ hmem x hx
+  · rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsScalarTower.coe_toAlgHom',
+      ← IsScalarTower.algebraMap_apply]
+    exact Subalgebra.algebraMap_mem (s.upperBound S) c
+  · simp only [map_add] at ha hb ⊢
+    exact Subalgebra.add_mem _ ha hb
+  · simp only [map_mul] at ha hb ⊢
+    exact Subalgebra.mul_mem _ ha hb
+
+/-- When `s.upperBound S ≤ A` and an `R`-algebra generating set of `A` lies in `s.upperBound S`,
+the upper bound is isomorphic to `A` as an `R`-algebra. -/
+noncomputable def upperBoundEquivOfAdjoinEqTop (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) :
+    s.upperBound S ≃ₐ[R] A :=
+  AlgEquiv.ofBijective (s.upperBoundToRing S hinj hle)
+    ⟨s.upperBoundToRing_injective S hinj hle, fun r ↦ by
+      have hr : algebraMap A B r ∈ s.upperBound S :=
+        (s.upperBound_eq_range_of_adjoin_eq_top S hle hT hmem).symm ▸ ⟨r, rfl⟩
+      exact ⟨⟨algebraMap A B r, hr⟩, hinj (s.algebraMap_upperBoundToRing S hinj hle _)⟩⟩
+
+/-- Applying `upperBoundEquivOfAdjoinEqTop` agrees with `upperBoundToRing`. -/
+@[simp]
+theorem upperBoundEquivOfAdjoinEqTop_apply (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) (z : s.upperBound S) :
+    s.upperBoundEquivOfAdjoinEqTop S hinj hle hT hmem z = s.upperBoundToRing S hinj hle z :=
+  (rfl)
+
+/-- The inverse of `upperBoundEquivOfAdjoinEqTop` sends `r ∈ A` to its image in `B`. -/
+@[simp]
+theorem coe_upperBoundEquivOfAdjoinEqTop_symm_apply (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinj : Function.Injective (algebraMap A B))
+    (hle : s.upperBound S ≤ (IsScalarTower.toAlgHom R A B).range)
+    {T : Set A} (hT : Algebra.adjoin R T = ⊤)
+    (hmem : ∀ r ∈ T, algebraMap A B r ∈ s.upperBound S) (r : A) :
+    ((s.upperBoundEquivOfAdjoinEqTop S hinj hle hT hmem).symm r : B) = algebraMap A B r := by
+  have h := s.algebraMap_upperBoundToRing S hinj hle
+    ((s.upperBoundEquivOfAdjoinEqTop S hinj hle hT hmem).symm r)
+  rw [← upperBoundEquivOfAdjoinEqTop_apply (hT := hT) (hmem := hmem),
+    AlgEquiv.apply_symm_apply] at h
+  exact h.symm
+
+end Realization
 
 section Total
 
