@@ -18,6 +18,9 @@ subgroup `S.units` of units of `M` lying in `S` together with their inverses. An
 submonoid of a group is a unit in that submonoid exactly when its inverse also lies in the
 submonoid. In any monoid, a unit lies in the units of a centralizer exactly when it lies in the
 centralizer. The additive versions are stated for additive units.
+
+If conjugation by each generating unit preserves a submonoid `A`, then conjugation by every
+element of the generated submonoid preserves `A`. The same holds for conjugation by the inverses.
 -/
 
 public section

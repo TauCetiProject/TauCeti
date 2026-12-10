@@ -145,13 +145,11 @@ def algMapOfLE (hST : S ≤ T) : OreLocalization S R →ₐ[R₀] OreLocalizatio
 /-- The algebra inclusion map has the same underlying function as the monoid inclusion map. -/
 theorem coe_algMapOfLE (hST : S ≤ T) :
     ⇑(algMapOfLE R₀ hST) = ⇑(mapOfLE hST) := by
-  have h : mapOfLE hST =
-      universalMulHom numeratorHom ((numeratorUnitHom T).comp (Submonoid.inclusion hST))
-        (fun s ↦ by simp) :=
-    universalMulHom_unique _ _ _ _ (fun r ↦ by simp only [numeratorHom_apply, mapOfLE_apply,
-      map_one])
-  rw [h]
-  rfl
+  funext x
+  induction x using OreLocalization.ind with | _ r s
+  simp only [algMapOfLE, universalAlgHom_apply, MonoidHom.comp_apply, numeratorUnitHom_apply,
+    coe_inv_numeratorUnit, numeratorAlgHom_apply, numeratorHom_apply, mul_div_one, one_mul,
+    mapOfLE_apply]
 
 /-- The inclusion map retains the numerator and maps the denominator by the submonoid inclusion. -/
 @[simp]

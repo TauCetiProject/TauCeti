@@ -23,6 +23,8 @@ so every word acts on them.
 On any total class, reachability from a seed agrees with the orbit of the word action
 (`IsTotal.reachable_iff`) and with `TauCeti.FoldReachable` (`IsTotal.reachable_iff_foldReachable`).
 This lets callers compare reachable seeds and their charts by following finite mutation words.
+Frozen coordinates are invariant along these words and quasi-commute with normalized monomials
+and coordinates of every reachable seed.
 
 Admitted words and reachability transport forward along injective ambient algebra homomorphisms
 and coefficient-system morphisms, and reachability lifts back along injective local ambient maps

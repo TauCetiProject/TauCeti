@@ -38,6 +38,10 @@ private noncomputable def rankZeroOneEquiv :
   AddMonoidAlgebra.domCongr (LaurentPolynomial ℤ) (LaurentPolynomial ℤ)
     (Finsupp.uniqueAddEquiv () : (Unit →₀ ℤ) ≃+ ℤ)
 
+private theorem rankZeroOne_untwisted (a b : Unit →₀ ℤ) :
+    LaurentPolynomial.genericUnit ℤ ^ (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ)) a b = 1 := by
+  simp only [LinearMap.zero_apply, zpow_zero]
+
 /-- The rank-zero ordinary quantum seed with one frozen coordinate `T 1` in
 `LaurentPolynomial (LaurentPolynomial ℤ)`. -/
 noncomputable def rankZeroOneFrozenSeed :
@@ -56,8 +60,7 @@ noncomputable def rankZeroOneFrozenSeed :
       rw [Matrix.isColumnCompatible_iff]
       intro k
       exact Empty.elim k
-    chart := (BasedChart.untwistedEquiv
-      (fun _ _ ↦ by simp only [LinearMap.zero_apply, zpow_zero])).symm
+    chart := (BasedChart.untwistedEquiv rankZeroOne_untwisted).symm
       ⟨rankZeroOneEquiv.toAlgHom, rankZeroOneEquiv.injective⟩ }
 
 /-- The rank-zero one-frozen seed is ordinary quantum. -/
@@ -120,18 +123,18 @@ noncomputable def rankZeroOneFrozenClusterAlgebraUnivEquiv :
     have heval : rankZeroOneFrozenSeed.chart.eval =
         rankZeroOneEquiv.toAlgHom.comp (QuantumTorus.untwistedEquiv
           (LaurentPolynomial.genericUnit ℤ) (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ))
-          (fun _ _ ↦ by simp only [LinearMap.zero_apply, zpow_zero])).toAlgHom := by
+          rankZeroOne_untwisted).toAlgHom := by
       dsimp only [rankZeroOneFrozenSeed]
       exact BasedChart.eval_untwistedEquiv_symm (u := LaurentPolynomial.genericUnit ℤ)
         (Λ := (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ)))
         (B := LaurentPolynomial (LaurentPolynomial ℤ))
-        (fun _ _ ↦ by simp only [LinearMap.zero_apply, zpow_zero])
+        rankZeroOne_untwisted
         ⟨rankZeroOneEquiv.toAlgHom, rankZeroOneEquiv.injective⟩
     rw [heval]
     exact (AlgHom.range_eq_top _).mpr (rankZeroOneEquiv.surjective.comp
       (QuantumTorus.untwistedEquiv (LaurentPolynomial.genericUnit ℤ)
         (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ))
-        (fun _ _ ↦ by simp only [LinearMap.zero_apply, zpow_zero])).surjective)
+        rankZeroOne_untwisted).surjective)
   (Subalgebra.equivOfEq _ _ htop).trans Subalgebra.topEquiv
 
 /-- For the rank-zero seed with one frozen coordinate, localizing the cluster algebra at the

@@ -76,7 +76,9 @@ theorem mapOfLE_self (S : Submonoid M) [OreSet S] :
   ext x
   induction x using OreLocalization.ind with | _ r s
   rw [mapOfLE_apply, MonoidHom.id_apply]
-  congr 1
+  have hs : Submonoid.inclusion (le_refl S) s = s :=
+    Subtype.ext (Submonoid.coe_inclusion _ _)
+  rw [hs]
 
 @[simp]
 theorem mapOfLE_comp {U : Submonoid M} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U) :
@@ -84,6 +86,9 @@ theorem mapOfLE_comp {U : Submonoid M} [OreSet U] (hST : S ≤ T) (hTU : T ≤ U
   ext x
   induction x using OreLocalization.ind with | _ r s
   simp only [MonoidHom.comp_apply, mapOfLE_apply]
-  congr 1
+  have hs : Submonoid.inclusion hTU (Submonoid.inclusion hST s) =
+      Submonoid.inclusion (hST.trans hTU) s := Subtype.ext (by
+    simp only [Submonoid.coe_inclusion])
+  rw [hs]
 
 end OreLocalization

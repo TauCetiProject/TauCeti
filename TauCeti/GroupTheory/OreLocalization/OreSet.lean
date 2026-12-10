@@ -70,7 +70,7 @@ private theorem unop_image_unit_inv (s : S.op) :
     apply Units.ext
     rw [(isUnit_op_image f hunit s).unit_spec, Units.coe_opEquiv_symm, unop_op,
       (hunit (S.equivOp.symm s)).unit_spec]
-    rfl
+    simp only [MonoidHom.op_apply_apply, Function.comp_apply, Submonoid.equivOp_symm_apply_coe]
   rw [heq, ← map_inv, Units.coe_opEquiv_symm, unop_op, unop_inv, unop_op]
 
 /-- If each denominator is an ambient unit and conjugation by its inverse preserves the
@@ -104,6 +104,7 @@ theorem oreSetOpOfInvMulMulMem_oreNum
       ↑(hunit (S.equivOp.symm s)).unit⁻¹ * f a.unop * f (S.equivOp.symm s) := by
   have h : f.op (@oreNum Aᵐᵒᵖ _ S.op (oreSetOpOfInvMulMulMem f hf hunit hmem) a s) =
       f.op s * f.op a * ↑(isUnit_op_image f hunit s).unit⁻¹ := by
+    -- Unfold the constructor to pass its transported conjugation witness to the left Ore rule.
     unfold oreSetOpOfInvMulMulMem
     apply oreSetOfMulMulInvMem_oreNum
   have h' := congrArg unop h

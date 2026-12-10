@@ -81,7 +81,7 @@ noncomputable def oreLocalizationEquiv
       oreLocalizationLift_surjective hAA' S hunit hgen⟩
 
 @[simp]
-theorem oreLocalizationEquiv_numeratorHom
+theorem oreLocalizationEquiv_oreDiv_one
     (hunit : ∀ s : S, IsUnit (Subalgebra.inclusion hAA' s))
     (hgen : A' ≤ A ⊔ Algebra.adjoin R {b : B | ∃ s : S, ((s : A) : B) * b = 1}) (a : A) :
     oreLocalizationEquiv hAA' S hunit hgen (a /ₒ (1 : S)) =
@@ -95,7 +95,7 @@ theorem oreLocalizationEquiv_symm_inclusion
     (oreLocalizationEquiv hAA' S hunit hgen).symm (Subalgebra.inclusion hAA' a) =
       OreLocalization.numeratorHom a :=
   (oreLocalizationEquiv hAA' S hunit hgen).symm_apply_eq.mpr
-    (oreLocalizationEquiv_numeratorHom hAA' S hunit hgen a).symm
+    (oreLocalizationEquiv_oreDiv_one hAA' S hunit hgen a).symm
 
 /-- The inverse of the included denominator multiplies the included numerator on the left. -/
 theorem oreLocalizationEquiv_apply
@@ -151,7 +151,7 @@ theorem oreLocalizationEquiv_comp_algMapOfLE {A₁ A₂ : Subalgebra R B}
   intro a
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, OreLocalization.numeratorAlgHom_apply,
     OreLocalization.numeratorHom_apply, OreLocalization.algMapOfLE_apply, map_one,
-    oreLocalizationEquiv_numeratorHom]
+    oreLocalizationEquiv_oreDiv_one]
   exact (Subalgebra.inclusion_inclusion hAA₁ hA₁₂ a).symm
 
 end OreLocalizationEquiv
