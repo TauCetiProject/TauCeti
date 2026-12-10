@@ -47,7 +47,7 @@ functions with values in `[0, 1]` (`TauCeti.IsDifferentiallyPrivate.lintegral_le
 * `TauCeti.isLocallyPrivate_iff_isDifferentiallyPrivate`: local privacy is differential privacy
   on data sets of one record; `TauCeti.IsLocallyPrivate.postProcess` is post-processing for it.
 * `TauCeti.IsLocallyPrivate.nonneg`: a locally private
-  release mechanism that gives some event nonzero probability has `ε ≥ 0`.
+  release mechanism that gives some set nonzero probability has `ε ≥ 0`.
 
 The layer-cake proof of the function form follows the first stage of the proof of
 `CKSD.isDifferentiallyPrivate_compProd` in lean-CKSD (<https://github.com/bjbraams/lean-CKSD>),
@@ -221,12 +221,14 @@ theorem IsLocallyPrivate.mono (h : IsLocallyPrivate Q ε) (hε : ε ≤ ε') :
     IsLocallyPrivate Q ε' := fun x x' B hB ↦
   (h.measureReal_le x x' hB).trans (by gcongr)
 
-/-- An `ε`-locally private release mechanism that gives some event nonzero probability has
-`ε ≥ 0`. -/
+/-- An `ε`-locally private release mechanism that gives some set nonzero probability has
+`ε ≥ 0`. The set need not be measurable: its measurable hull has the same measure. -/
 theorem IsLocallyPrivate.nonneg (h : IsLocallyPrivate Q ε) {x : X}
-    {B : Set Y} (hB : MeasurableSet B) (hx : (Q x).real B ≠ 0) : 0 ≤ ε := by
-  have h1 := h.measureReal_le x x hB
-  have hpos : 0 < (Q x).real B := measureReal_nonneg.lt_of_ne' hx
+    {B : Set Y} (hx : (Q x).real B ≠ 0) : 0 ≤ ε := by
+  have h1 := h.measureReal_le x x (measurableSet_toMeasurable (Q x) B)
+  have hpos : 0 < (Q x).real (toMeasurable (Q x) B) := by
+    rw [measureReal_def, measure_toMeasurable, ← measureReal_def]
+    exact measureReal_nonneg.lt_of_ne' hx
   exact Real.one_le_exp_iff.1 (le_of_mul_le_mul_right (by linarith) hpos)
 
 /-- Local privacy is differential privacy, with `δ = 0`, on data sets of one record. -/

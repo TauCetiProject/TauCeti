@@ -64,7 +64,7 @@ theorem abs_measureReal_comp_sub_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMark
       (Real.exp ε - 1) * (tvDist P₁ P₂ / 2) * (Q ∘ₘ P₂).real A := by
   have : Nonempty X := nonempty_of_isProbabilityMeasure P₁
   have he1 : 0 ≤ Real.exp ε - 1 := sub_nonneg.2 <|
-    Real.one_le_exp_iff.2 (hQ.nonneg (x := Classical.arbitrary X) MeasurableSet.univ (by simp))
+    Real.one_le_exp_iff.2 (hQ.nonneg (x := Classical.arbitrary X) (B := univ) (by simp))
   set q : X → ℝ := fun x ↦ (Q x).real A
   have hqm : Measurable q := (Q.measurable_coe hA).ennreal_toReal
   -- the infimum `m` of the release probabilities of `A`, which all lie in `[m, e^ε m]`
