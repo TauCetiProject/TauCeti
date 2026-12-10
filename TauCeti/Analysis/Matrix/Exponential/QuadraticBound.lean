@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
-import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 

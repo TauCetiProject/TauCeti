@@ -11,6 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Ord
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.Exponential.QuadraticBound
 import TauCeti.Analysis.Matrix.Exponential.Trace
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Probability.RandomMatrix.Integrability
 
 /-!
@@ -69,7 +70,11 @@ variable {Ω ι n : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype
 
 namespace MeasureTheory.AEStronglyMeasurable
 
-variable {X : Ω → Matrix n n ℂ}
+section RCLike
+
+attribute [local instance] Matrix.l2OpNormedAlgebraReal
+
+variable {𝕜 : Type*} [RCLike 𝕜] {X : Ω → Matrix n n 𝕜}
 
 /-- **The Bernstein moment generating function bound** (Tropp 2012, Lemma 6.7). For a random
 Hermitian matrix `X` with mean zero, integrable square and eigenvalues at most `b` almost surely,
@@ -94,6 +99,10 @@ theorem integral_exp_smul_le_one_add_smul [IsProbabilityMeasure μ] (hXm : AEStr
   · rw [integral_add h1 hX2k, integral_add (integrable_const _) hXθ, integral_smul,
       integral_smul, hmean, integral_const]
     simp
+
+end RCLike
+
+variable {X : Ω → Matrix n n ℂ}
 
 /-- **The Bernstein cumulant bound** (Tropp 2012, Lemma 6.7). For a random Hermitian matrix `X`
 with mean zero, integrable square and eigenvalues at most `b` almost surely, the matrix cumulant

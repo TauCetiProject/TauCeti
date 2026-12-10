@@ -37,7 +37,7 @@ namespace MeasureTheory
 variable {Ω m n : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype m] [Fintype n]
   [DecidableEq n]
 
-section Entries
+section RealNormedSpace
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
@@ -55,9 +55,7 @@ theorem integral_matrix_apply {F : Ω → Matrix m n 𝕜}
     (∫ ω, F ω ∂μ) i j = ∫ ω, F ω i j ∂μ :=
   ((LinearMap.toContinuousLinearMap (Matrix.entryLinearMap ℝ 𝕜 i j)).integral_comp_comm hF).symm
 
-end Entries
-
-variable {X : Ω → Matrix n n ℂ}
+variable {X : Ω → Matrix n n 𝕜}
 
 /-- A random Hermitian matrix with integrable square is integrable. -/
 theorem AEStronglyMeasurable.integrable_of_integrable_mul_self [IsFiniteMeasure μ]
@@ -77,5 +75,7 @@ theorem integral_mul_self_nonneg (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) :
   have h := Matrix.posSemidef_conjTranspose_mul_self (X ω)
   rw [hω.eq] at h
   exact Matrix.nonneg_iff_posSemidef.2 h
+
+end RealNormedSpace
 
 end MeasureTheory

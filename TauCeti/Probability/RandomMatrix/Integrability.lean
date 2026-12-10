@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.Matrix
 import TauCeti.Analysis.Matrix.Exponential.QuadraticBound
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.Trace.Pow
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
@@ -64,7 +65,7 @@ open scoped MatrixOrder Matrix.Norms.L2Operator
 namespace MeasureTheory.AEStronglyMeasurable
 
 variable {Ω n : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Fintype n] [DecidableEq n]
-  {X : Ω → Matrix n n ℂ}
+  {𝕜 : Type*} [RCLike 𝕜] {X : Ω → Matrix n n 𝕜}
 
 /-- A random Hermitian matrix `X` with eigenvalues at most `b` almost surely has an integrable
 exponential `exp (θ X)` for every `0 ≤ θ`, under a finite measure: `‖exp (θ X)‖ ≤ e^{θ b}`. -/
@@ -72,7 +73,8 @@ theorem integrable_exp_smul_of_spectrum_le [IsFiniteMeasure μ] (hXm : AEStrongl
     (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) {b θ : ℝ}
     (hXb : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X ω), x ≤ b) (hθ : 0 ≤ θ) :
     Integrable (fun ω ↦ NormedSpace.exp (θ • X ω)) μ := by
-  let +nondep : NormedAlgebra ℚ (Matrix n n ℂ) := .restrictScalars ℚ ℝ _
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  let +nondep : NormedAlgebra ℚ (Matrix n n 𝕜) := .restrictScalars ℚ ℝ _
   refine (integrable_const (Real.exp (θ * b))).mono'
     ((NormedSpace.exp_continuous.comp (continuous_const_smul θ)).comp_aestronglyMeasurable hXm) ?_
   filter_upwards [hX, hXb] with ω hω hωb
