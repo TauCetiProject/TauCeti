@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
+import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Shifted
 
 /-!
 # Dyadic step functions are dense in Bochner `Lᵖ(ℝⁿ; E)`
@@ -19,7 +20,8 @@ of `ι → ℝ`, `ι` finite, with constants `c ∈ E`, span a dense subspace of
 approximate every function of `Lᵖ(ℝⁿ; E)`. The constants may be restricted to any subset of `E`
 with dense span.
 
-The dyadic cubes form a π-system generating the Borel σ-algebra, and the cubes of level zero
+The dyadic cubes form a π-system generating the Borel σ-algebra (the zero shift of
+`TauCeti.generateFrom_shiftedDyadicCube`), and the cubes of level zero
 cover the space by countably many sets of finite measure, so this is an instance of
 `IsPiSystem.topologicalClosure_span_indicatorConstLp_eq_top`.
 
@@ -67,8 +69,10 @@ theorem topologicalClosure_span_indicatorConstLp_dyadicCube_eq_top (hp : p ≠ �
       exact ⟨_, ⟨k, m, rfl⟩, _, _, c, hc, rfl⟩
     · rintro ⟨_, ⟨k, m, rfl⟩, _, _, c, hc, rfl⟩
       exact ⟨k, m, c, hc, rfl⟩
+  have hgen : MeasurableSpace.generateFrom {s : Set (ι → ℝ) | ∃ k m, dyadicCube k m = s} =
+      MeasurableSpace.pi := by
+    simpa using generateFrom_shiftedDyadicCube (0 : ι → Fin 3)
   rw [hset]
-  exact isPiSystem_dyadicCube.topologicalClosure_span_indicatorConstLp_eq_top
-    generateFrom_dyadicCube.symm S hp hD
+  exact isPiSystem_dyadicCube.topologicalClosure_span_indicatorConstLp_eq_top hgen.symm S hp hD
 
 end TauCeti
