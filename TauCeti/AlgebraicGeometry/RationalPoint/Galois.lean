@@ -63,7 +63,8 @@ noncomputable scoped instance pointGaloisAction :
     rw [h, op_comp, Functor.map_comp]
     exact Category.assoc _ _ x
 
-/-- The Galois action precomposes a point with the spectrum of the field automorphism. -/
+/-- The Galois action precomposes a point with the spectrum of the `K`-algebra
+automorphism `σ`. -/
 theorem pointGaloisAction_smul (σ : L ≃ₐ[K] L)
     (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) :
     σ • x = (algSpec (.of K)).map (CommAlgCat.ofHom σ.toAlgHom).op ≫ x :=
@@ -116,7 +117,7 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
   classical
   -- The point factors through `Spec A` for a finitely generated `K`-algebra `A`, so every
   -- automorphism fixing the images of finitely many generators of `A` fixes the point.
-  obtain ⟨A, _, _, hA, φ, f, hfactor⟩ := exists_finiteType_spec_map_comp_eq X x
+  obtain ⟨A, _, _, hA, φ, f, -, hfactor⟩ := exists_finiteType_spec_map_comp_eq X x
   obtain ⟨generators, hgen⟩ := hA.out
   refine IsLocallyConstant.of_mul_eq_of_fixes (generators.image φ)
     (fun a _ ↦ Algebra.IsIntegral.isIntegral a) fun σ τ hτ ↦ ?_
