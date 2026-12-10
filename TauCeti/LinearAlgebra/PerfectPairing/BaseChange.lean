@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
+public import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
 # Extension of scalars of a pairing
@@ -127,5 +128,21 @@ instance BilinForm.isPerfPair_baseChange (B : LinearMap.BilinForm R M) [B.IsPerf
     [Module.Finite R M] : (B.baseChange S).IsPerfPair := by
   rw [BilinForm.baseChange_eq_baseChangePairing]
   infer_instance
+
+end LinearMap
+
+namespace LinearMap
+
+/-- Flat extension of coefficients preserves the left kernel of a pairing whose right module
+is finite and free. -/
+theorem ker_baseChangePairing {R M N : Type*} (S : Type*) [CommRing R] [CommRing S]
+    [Algebra R S] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [Module.Free R N] [Module.Finite R N] [Module.Flat R S]
+    (p : M →ₗ[R] N →ₗ[R] R) :
+    ker (p.baseChangePairing S) = (ker p).baseChange S := by
+  rw [baseChangePairing_eq_toDualBaseChange_comp,
+    ker_comp_of_ker_eq_bot _
+      (ker_eq_bot.mpr (TensorProduct.isBaseChange R N S).toDualBaseChange.injective),
+    ker_baseChange]
 
 end LinearMap

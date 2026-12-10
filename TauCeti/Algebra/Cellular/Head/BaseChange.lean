@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cellular.BaseChange
-public import TauCeti.Algebra.TensorProduct.Module
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # Scalar extension of cell heads
@@ -46,15 +47,7 @@ variable {R A Λ : Type*} [CommRing R] [Ring A] [Algebra R A] [Preorder Λ]
 algebra and the original cellular algebra. -/
 noncomputable instance baseChangeCellHeadModule (μ : Λ) :
     Module (S ⊗[R] A) (S ⊗[R] (c.CellModule μ ⧸ c.cellRadical μ)) :=
-  Module.compHom _ (BialgebraModule.tensorPairAction R S
-    (c.CellModule μ ⧸ c.cellRadical μ)).toRingHom
-
-/-- A pure tensor acts on the two factors of the extended cell head separately. -/
-@[simp]
-theorem tmul_smul_tmul_cellHead (μ : Λ) (s₁ s₂ : S) (a : A)
-    (x : c.CellModule μ ⧸ c.cellRadical μ) :
-    (s₁ ⊗ₜ[R] a) • (s₂ ⊗ₜ[R] x) = (s₁ * s₂) ⊗ₜ[R] (a • x) :=
-  BialgebraModule.tensorPairAction_tmul R S (c.CellModule μ ⧸ c.cellRadical μ) s₁ a s₂ x
+  CentralBaseChange.module R S A _
 
 variable [Module.Flat R S]
 
@@ -63,19 +56,11 @@ No nondegeneracy hypothesis on the cell form is required. -/
 noncomputable def baseChangeCellHeadEquiv (μ : Λ) :
     S ⊗[R] (c.CellModule μ ⧸ c.cellRadical μ) ≃ₗ[S]
       (c.baseChange S).CellModule μ ⧸ (c.baseChange S).cellRadical μ := by
-  let p := (c.cellRadical μ).restrictScalars R
-  have hrange :
-      LinearMap.range (TensorProduct.AlgebraTensorModule.lTensor S S
-        (p.subtype.restrictScalars R)) = p.baseChange S := by
-    unfold Submodule.baseChange
-    apply congrArg LinearMap.range
-    apply TensorProduct.AlgebraTensorModule.ext
-    intro s x
-    simp
   exact (Submodule.Quotient.restrictScalarsEquiv R (c.cellRadical μ)).symm.baseChange R S _ _ ≪≫ₗ
     TensorProduct.AlgebraTensorModule.tensorQuotientEquiv S R S
       ((c.cellRadical μ).restrictScalars R) ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ hrange ≪≫ₗ
+    Submodule.quotEquivOfEq _ _
+      (((c.cellRadical μ).restrictScalars R).range_lTensor_subtype S) ≪≫ₗ
     Submodule.Quotient.equiv _ _ (c.baseChangeCellModuleEquiv S μ)
       (c.cellRadical_baseChange S μ).symm ≪≫ₗ
     Submodule.Quotient.restrictScalarsEquiv S ((c.baseChange S).cellRadical μ)
@@ -114,8 +99,9 @@ theorem tmul_smul_baseChangeCellHeadEquiv_tmul (μ : Λ) (s₁ s₂ : S) (a : A)
     ← Submodule.Quotient.mk_smul, baseChangeCellHeadEquiv_tmul_mk]
 
 /-- The head comparison is linear over the extended cellular algebra. In particular it
-transfers simplicity to the scalar extension of the original head. -/
-noncomputable def baseChangeCellHeadAlgEquiv (μ : Λ) :
+transfers simplicity from the head of the extended cellular algebra to the scalar
+extension of the original head. -/
+noncomputable def baseChangeCellHeadLinearEquiv (μ : Λ) :
     S ⊗[R] (c.CellModule μ ⧸ c.cellRadical μ) ≃ₗ[S ⊗[R] A]
       (c.baseChange S).CellModule μ ⧸ (c.baseChange S).cellRadical μ where
   toAddEquiv := (c.baseChangeCellHeadEquiv S μ).toAddEquiv
@@ -128,21 +114,21 @@ noncomputable def baseChangeCellHeadAlgEquiv (μ : Λ) :
     | tmul s a =>
       induction x using TensorProduct.inductionOn with
       | tmul t x =>
-        rw [tmul_smul_tmul_cellHead, tmul_smul_baseChangeCellHeadEquiv_tmul]
+        rw [CentralBaseChange.tmul_smul_tmul, tmul_smul_baseChangeCellHeadEquiv_tmul]
       | add x y hx hy => simp only [smul_add, map_add, hx, hy]
     | add a b ha hb => simp only [add_smul, map_add, ha, hb]
 
 /-- The algebra-linear head comparison has the same forward map as the scalar-linear one. -/
 @[simp]
-theorem baseChangeCellHeadAlgEquiv_apply (μ : Λ)
+theorem baseChangeCellHeadLinearEquiv_apply (μ : Λ)
     (x : S ⊗[R] (c.CellModule μ ⧸ c.cellRadical μ)) :
-    c.baseChangeCellHeadAlgEquiv S μ x = c.baseChangeCellHeadEquiv S μ x := (rfl)
+    c.baseChangeCellHeadLinearEquiv S μ x = c.baseChangeCellHeadEquiv S μ x := (rfl)
 
 /-- The algebra-linear head comparison has the same inverse as the scalar-linear one. -/
 @[simp]
-theorem baseChangeCellHeadAlgEquiv_symm_apply (μ : Λ)
+theorem baseChangeCellHeadLinearEquiv_symm_apply (μ : Λ)
     (x : (c.baseChange S).CellModule μ ⧸ (c.baseChange S).cellRadical μ) :
-    (c.baseChangeCellHeadAlgEquiv S μ).symm x =
+    (c.baseChangeCellHeadLinearEquiv S μ).symm x =
       (c.baseChangeCellHeadEquiv S μ).symm x := (rfl)
 
 end Ring
@@ -165,12 +151,13 @@ end Simple
 
 section Finrank
 
-variable {K A Λ : Type*} [Field K] [Ring A] [Algebra K A] [Preorder Λ]
+variable {K A Λ : Type*} [CommRing K] [Nontrivial K] [Ring A] [Algebra K A] [Preorder Λ]
   {M : Λ → Type*} [∀ μ, Fintype (M μ)] [∀ μ, DecidableEq (M μ)] (c : CellularBasis K A M)
-  (L : Type*) [CommRing L] [Nontrivial L] [Algebra K L]
+  (L : Type*) [CommRing L] [Nontrivial L] [Algebra K L] [Module.Flat K L]
 
-/-- The rank of a cell head is unchanged by extending a coefficient field to a nonzero algebra. -/
-theorem finrank_cellModule_quotient_baseChange (μ : Λ) :
+/-- A free cell head has unchanged rank under flat extension to a nonzero coefficient algebra. -/
+theorem finrank_cellModule_quotient_baseChange (μ : Λ)
+    [Module.Free K (c.CellModule μ ⧸ c.cellRadical μ)] :
     finrank L ((c.baseChange L).CellModule μ ⧸ (c.baseChange L).cellRadical μ) =
       finrank K (c.CellModule μ ⧸ c.cellRadical μ) := by
   rw [← (c.baseChangeCellHeadEquiv L μ).finrank_eq, Module.finrank_baseChange]

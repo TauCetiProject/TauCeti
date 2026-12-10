@@ -202,15 +202,6 @@ theorem gramMatrix_baseChange (μ : Λ) :
     Matrix.map_apply] at h₁ h₂
   exact h₁.symm.trans (congrArg (algebraMap R S) h₂)
 
-/-- A faithful coefficient extension preserves and reflects whether a cell form vanishes. -/
-@[simp]
-theorem cellForm_baseChange_eq_zero_iff [FaithfulSMul R S] (μ : Λ) :
-    (c.baseChange S).cellForm μ = 0 ↔ c.cellForm μ = 0 := by
-  rw [(c.baseChange S).cellForm_eq_zero_iff, c.cellForm_eq_zero_iff, c.gramMatrix_baseChange]
-  simpa only [Matrix.map_zero, map_zero] using
-    (Matrix.map_injective (FaithfulSMul.algebraMap_injective R S)).eq_iff
-      (a := c.gramMatrix μ) (b := 0)
-
 /-- Base change carries Gram determinants along `algebraMap R S`. -/
 theorem det_gramMatrix_baseChange (μ : Λ) :
     ((c.baseChange S).gramMatrix μ).det = algebraMap R S (c.gramMatrix μ).det := by
@@ -248,6 +239,15 @@ theorem cellForm_baseChangeCellModuleEquiv (μ : Λ) (x y : S ⊗[R] c.CellModul
       simp [f, LinearMap.BilinForm.comp_apply, Algebra.algebraMap_eq_smul_one]
   simpa [f] using LinearMap.congr_fun (LinearMap.congr_fun hf x) y
 
+/-- A faithful coefficient extension preserves and reflects whether a cell form vanishes. -/
+@[simp]
+theorem cellForm_baseChange_eq_zero_iff [FaithfulSMul R S] (μ : Λ) :
+    (c.baseChange S).cellForm μ = 0 ↔ c.cellForm μ = 0 := by
+  rw [← LinearMap.BilinForm.baseChange_eq_zero_iff (A := S) (B := c.cellForm μ)]
+  simp only [LinearMap.ext_iff, LinearMap.zero_apply,
+    ← c.cellForm_baseChangeCellModuleEquiv S μ,
+    (c.baseChangeCellModuleEquiv S μ).surjective.forall]
+
 section Flat
 
 variable [Module.Flat R S]
@@ -258,15 +258,8 @@ theorem baseChangeCellModuleEquiv_mem_cellRadical_iff (μ : Λ)
     (x : S ⊗[R] c.CellModule μ) :
     c.baseChangeCellModuleEquiv S μ x ∈ (c.baseChange S).cellRadical μ ↔
       x ∈ ((c.cellRadical μ).restrictScalars R).baseChange S := by
-  have hker : LinearMap.ker ((c.cellForm μ).baseChange S) =
-      (LinearMap.ker (c.cellForm μ)).baseChange S := by
-    rw [LinearMap.BilinForm.baseChange_eq_baseChangePairing,
-      LinearMap.baseChangePairing_eq_toDualBaseChange_comp,
-      LinearMap.ker_comp_of_ker_eq_bot _
-        (LinearMap.ker_eq_bot.mpr
-          (TensorProduct.isBaseChange R (c.CellModule μ) S).toDualBaseChange.injective),
-      LinearMap.ker_baseChange]
-  rw [c.restrictScalars_cellRadical, ← hker, LinearMap.mem_ker,
+  rw [c.restrictScalars_cellRadical, ← LinearMap.ker_baseChangePairing,
+    ← LinearMap.BilinForm.baseChange_eq_baseChangePairing, LinearMap.mem_ker,
     (c.baseChange S).mem_cellRadical,
     (c.baseChangeCellModuleEquiv S μ).surjective.forall]
   simp only [LinearMap.ext_iff, cellForm_baseChangeCellModuleEquiv, LinearMap.zero_apply]

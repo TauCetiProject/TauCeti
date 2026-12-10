@@ -270,3 +270,19 @@ theorem span_one_tmul_eq_top {R A M ι : Type*} [CommSemiring R] [Semiring A] [A
   rwa [Submodule.baseChange_span, Submodule.baseChange_top, ← Set.range_comp] at h
 
 end TauCeti
+
+namespace Submodule
+
+/-- The range of the scalar-extended inclusion is the base-changed submodule. This form
+matches the range appearing in the tensor-quotient comparison. -/
+theorem range_lTensor_subtype {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    (p : Submodule R M) (S : Type*) [CommSemiring S] [Algebra R S] :
+    LinearMap.range (TensorProduct.AlgebraTensorModule.lTensor S S
+      (p.subtype.restrictScalars R)) = p.baseChange S := by
+  unfold Submodule.baseChange
+  apply congrArg LinearMap.range
+  apply TensorProduct.AlgebraTensorModule.ext
+  intro s x
+  simp
+
+end Submodule
