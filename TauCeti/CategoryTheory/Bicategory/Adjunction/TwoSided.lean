@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Precomp
-public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Postcomp.Basic
 
 /-!
 # Two-sided adjunctions on hom-categories
