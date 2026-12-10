@@ -38,8 +38,8 @@ released under the Apache 2.0 license.
   duals.
 * `TauCeti.dualDistribReprEquiv_apply_tmul`: the tensor-distribution equivalence evaluates
   on pure tensors by `(φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w`.
-* `TauCeti.Representation.Equiv.toFDRepIso`: a representation equivalence, as an isomorphism
-  of finite-dimensional representations.
+* `TauCeti.fdRepDualMap_id`, `TauCeti.fdRepDualMap_comp` and `TauCeti.fdRepDualMap_zero`:
+  dualisation is functorial on morphisms of finite-dimensional representations.
 -/
 
 public section
@@ -94,26 +94,43 @@ theorem fdRepDualMap_apply {A B : FDRep k G} (h : A ⟶ B)
   rfl
 
 omit [Finite G] in
-private theorem hom_hom_hom_comp {A B C : FDRep k G} (f : A ⟶ B) (g : B ⟶ C) :
-    (f ≫ g).hom.hom.hom = g.hom.hom.hom.comp f.hom.hom.hom :=
-  rfl
+/-- Dualising the identity morphism gives the identity: `TauCeti.fdRepDualMap` preserves
+identities. -/
+@[simp]
+theorem fdRepDualMap_id {A : FDRep k G} :
+    fdRepDualMap (𝟙 A) = 𝟙 (FDRep.of (_root_.Representation.dual A.ρ)) := by
+  ext φ v
+  erw [fdRepDualMap_apply]
+  simp
 
 omit [Finite G] in
-/-- The composite of two transposed morphisms is zero: transposing the composite
-`S.f ≫ S.g = 0` of a short exact sequence gives `fdRepDualMap S.g ≫ fdRepDualMap S.f = 0`.
-This is the zero-composition witness of the explicit dual complex in
-`TauCeti.shortExact_fdRepDual`. -/
-theorem fdRepDualMap_comp_fdRepDualMap {S : ShortComplex (FDRep k G)} (hS : S.ShortExact) :
-    fdRepDualMap S.g ≫ fdRepDualMap S.f = 0 := by
-  let F : FDRep k G ⥤ ModuleCat k :=
-    Action.forget (FGModuleCat k) G ⋙ forget₂ (FGModuleCat k) (ModuleCat k)
-  have hSF : (S.map F).ShortExact := hS.map_of_exact F
-  have hfg_ex : Function.Exact S.f.hom.hom.hom S.g.hom.hom.hom :=
-    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hSF.exact
+/-- Dualising a composite reverses its order: `TauCeti.fdRepDualMap` is contravariantly
+functorial. -/
+@[simp]
+theorem fdRepDualMap_comp {A B C : FDRep k G} (f : A ⟶ B) (g : B ⟶ C) :
+    fdRepDualMap (f ≫ g) = fdRepDualMap g ≫ fdRepDualMap f := by
   ext φ v
-  erw [hom_hom_hom_comp, LinearMap.comp_apply, fdRepDualMap_apply, fdRepDualMap_apply]
-  rw [hfg_ex.apply_apply_eq_zero v, map_zero]
-  rfl
+  erw [fdRepDualMap_apply, FDRep.comp_hom_hom_hom_apply, fdRepDualMap_apply,
+    fdRepDualMap_apply]
+
+omit [Finite G] in
+/-- Dualising the zero morphism gives the zero morphism. -/
+@[simp]
+theorem fdRepDualMap_zero {A B : FDRep k G} :
+    fdRepDualMap (0 : A ⟶ B) = 0 := by
+  ext φ v
+  erw [fdRepDualMap_apply]
+  simp
+
+omit [Finite G] in
+/-- The composite of two transposed morphisms is zero whenever the composite of the
+original morphisms is: transposing a composite `f ≫ g = 0` gives
+`fdRepDualMap g ≫ fdRepDualMap f = 0`. This is the zero-composition witness of the
+explicit dual complex in `TauCeti.shortExact_fdRepDual`. -/
+theorem fdRepDualMap_comp_fdRepDualMap {A B C : FDRep k G} {f : A ⟶ B} {g : B ⟶ C}
+    (w : f ≫ g = 0) :
+    fdRepDualMap g ≫ fdRepDualMap f = 0 := by
+  rw [← fdRepDualMap_comp, w, fdRepDualMap_zero]
 
 omit [Finite G] in
 /-- Dualising a short exact sequence of finite-dimensional representations gives a short
@@ -122,7 +139,7 @@ explicit complex `ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f) _`, that
 `0 → X₃^* → X₂^* → X₁^* → 0`, whose maps are the transposes `TauCeti.fdRepDualMap`. -/
 theorem shortExact_fdRepDual {S : ShortComplex (FDRep k G)} (hS : S.ShortExact) :
     (ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f)
-      (fdRepDualMap_comp_fdRepDualMap hS)).ShortExact := by
+      (fdRepDualMap_comp_fdRepDualMap S.zero)).ShortExact := by
   let F : FDRep k G ⥤ ModuleCat k :=
     Action.forget (FGModuleCat k) G ⋙ forget₂ (FGModuleCat k) (ModuleCat k)
   have hSF : (S.map F).ShortExact := hS.map_of_exact F
@@ -138,11 +155,11 @@ theorem shortExact_fdRepDual {S : ShortComplex (FDRep k G)} (hS : S.ShortExact) 
     refine LinearMap.ext fun v ↦ ?_
     erw [hFmap, fdRepDualMap_apply, ModuleCat.ofHom_apply, LinearMap.dualMap_apply]
   have hFf : ((ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f)
-      (fdRepDualMap_comp_fdRepDualMap hS)).map F).f =
+      (fdRepDualMap_comp_fdRepDualMap S.zero)).map F).f =
       ModuleCat.ofHom S.g.hom.hom.hom.dualMap := by
     rw [ShortComplex.map_f]; exact hFmapDual _
   have hFg : ((ShortComplex.mk (fdRepDualMap S.g) (fdRepDualMap S.f)
-      (fdRepDualMap_comp_fdRepDualMap hS)).map F).g =
+      (fdRepDualMap_comp_fdRepDualMap S.zero)).map F).g =
       ModuleCat.ofHom S.f.hom.hom.hom.dualMap := by
     rw [ShortComplex.map_g]; exact hFmapDual _
   refine ShortExact.reflects_shortExact_of_faithful F
@@ -170,16 +187,6 @@ noncomputable def dualDistribReprEquiv (V W : FDRep k G) :
         (_root_.Representation.equivOfIso (Rep.doubleDualIso (Rep.of ρV))).symm
         (.refl ρW)).dual)
 
-/-- A representation equivalence `e : Representation.Equiv ρV ρW`, as an isomorphism
-`FDRep.of ρV ≅ FDRep.of ρW` of finite-dimensional representations. -/
-noncomputable def _root_.Representation.Equiv.toFDRepIso {V W : Type u}
-    [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-    [AddCommGroup W] [Module k W] [FiniteDimensional k W]
-    {ρV : _root_.Representation k G V} {ρW : _root_.Representation k G W}
-    (e : _root_.Representation.Equiv ρV ρW) : FDRep.of ρV ≅ FDRep.of ρW :=
-  e.toLinearEquiv.toFDRepIso fun g x ↦
-    _root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
-
 omit [Finite G] in
 /-- The tensor-distribution equivalence `TauCeti.dualDistribReprEquiv` evaluates on pure
 tensors by `(φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w`. -/
@@ -200,6 +207,12 @@ theorem dualDistribReprEquiv_apply_tmul (V W : FDRep k G)
         (fun _ => Module.Dual k ↑(V.V ⊗ W.V)) _
         (dualDistribReprEquiv V W) (φ ⊗ₜ ψ))
       ((v ⊗ₜ[k] w : ↑V.V ⊗[k] ↑W.V)) = φ v * ψ w := by
+  -- The `change` is necessary: the statement spells the application through the
+  -- `DFunLike` coercion at the tensor carrier (the `simp` normal form above), while
+  -- the computation below runs on the definition of `dualDistribReprEquiv` as the
+  -- composite of the tensor-commutativity, dual-tensor and double-dual equivalences.
+  -- The `change` unfolds that definition definitionally so the evaluation lemmas
+  -- for the composite apply; no `rw`/`simp` lemma states this unfolding.
   change ((_root_.Representation.TensorProduct.comm (_root_.Representation.dual V.ρ)
       (_root_.Representation.dual W.ρ)).trans
     ((_root_.Representation.dualTprodEquivDualDualTprod (_root_.Representation.dual V.ρ)

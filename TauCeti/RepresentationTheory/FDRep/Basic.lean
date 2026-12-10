@@ -61,6 +61,8 @@ of `Representation.Equiv` apply to isomorphic objects.
   object of `FDRep k G`.
 * `LinearEquiv.toFDRepIso`: an isomorphism in `FDRep R G` from an equivariant linear
   equivalence.
+* `Representation.Equiv.toFDRepIso`: an isomorphism in `FDRep R G` from an equivalence
+  of representations.
 * `FDRep.isoToEquiv`: the equivalence of representations underlying an isomorphism in
   `FDRep R G`.
 
@@ -651,5 +653,16 @@ theorem _root_.LinearEquiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v} [Com
     (e.toFDRepIso he).hom.hom.hom x = e x := by
   simp only [LinearEquiv.toFDRepIso, Action.mkIso_hom_hom, LinearEquiv.toFGModuleCatIso_hom]
   rfl
+
+/-- A representation equivalence `e : Representation.Equiv ρV ρW`, as an isomorphism
+`FDRep.of ρV ≅ FDRep.of ρW` of finite-dimensional representations. -/
+noncomputable def _root_.Representation.Equiv.toFDRepIso {R : Type u} {G : Type v}
+    [Field R] [Monoid G] {V W : Type u}
+    [AddCommGroup V] [Module R V] [FiniteDimensional R V]
+    [AddCommGroup W] [Module R W] [FiniteDimensional R W]
+    {ρV : _root_.Representation R G V} {ρW : _root_.Representation R G W}
+    (e : _root_.Representation.Equiv ρV ρW) : FDRep.of ρV ≅ FDRep.of ρW :=
+  e.toLinearEquiv.toFDRepIso fun g x ↦
+    _root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x
 
 end TauCeti

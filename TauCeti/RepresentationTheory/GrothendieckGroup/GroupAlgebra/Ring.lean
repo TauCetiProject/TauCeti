@@ -9,7 +9,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Equiva
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Restriction
 -- Non-public: `Action.resMonoidal`, restriction commutes with the tensor product.
 import TauCeti.CategoryTheory.Action.Monoidal
--- Non-public: `hom_ext_fdRep` and `liftFDRepK0`, the induction principle for `G₀(k[G])`.
+-- Non-public: `hom_ext_fdRep`, the induction principle for `G₀(k[G])`.
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
 
 /-!
@@ -53,8 +53,6 @@ product over `k` with the diagonal action of `G`, the one of representations.
 
 * `TauCeti.fdRepK0RingEquiv_of`: the class of a representation goes to the class of its
   group-algebra module.
-* `TauCeti.hom_ext_fdRep_of`: homomorphisms out of `G₀(k[H])` are determined by their
-  values on classes of representations, read through `TauCeti.fdRepK0RingEquiv`.
 * `TauCeti.of_asModule_mul_of_asModule`: the product of the classes of two representations is the
   class of their tensor product.
 * `TauCeti.exactK0_one_eq_of_trivial`: the unit is the class of the trivial line.
@@ -123,17 +121,6 @@ theorem fdRepK0RingEquiv_of (V : FDRep k G) :
       ExactK0.of (FGModuleCat.of k[G] (Representation.asModule V.ρ)) :=
   (ExactK0.mapEquiv_of (fdRepEquivalence k G) _ _ V).trans
     (ExactK0.of_congr (ObjectProperty.isoMk _ (eqToIso (fdRepEquivalence_functor_obj_obj k G V))))
-
-/-- **Homomorphisms out of `G₀(k[H])` are determined on representations.** Two additive
-homomorphisms out of the exact Grothendieck group of a group algebra agree once they agree
-on the classes of finite-dimensional representations, read through
-`TauCeti.fdRepK0RingEquiv`. -/
-theorem hom_ext_fdRep_of {H : Type u} [Group H] [Finite H] {A : Type*} [AddCommGroup A]
-    {f g : ExactK0.{u} (finiteModulesExactStructure k[H]) →+ A}
-    (h : ∀ V : FDRep k H,
-      f (fdRepK0RingEquiv k H (ExactK0.of.{u} V)) = g (fdRepK0RingEquiv k H (ExactK0.of.{u} V))) :
-    f = g :=
-  hom_ext_fdRep fun V ↦ by simpa only [← fdRepK0RingEquiv_of] using h V
 
 /-- The multiplication of `G₀(k[G])` is the transported multiplication of the Grothendieck ring of
 `FDRep k G`. -/

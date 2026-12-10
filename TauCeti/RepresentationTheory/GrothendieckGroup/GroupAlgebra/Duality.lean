@@ -8,10 +8,8 @@ module
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Finrank
 
 import TauCeti.RepresentationTheory.Dual
-import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.FDRep.Dual
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
-import TauCeti.RepresentationTheory.Rep.Dual
 
 /-!
 # Contragredient duality on the Grothendieck ring of a group algebra
@@ -80,9 +78,10 @@ private theorem groupAlgebraDualAddHom_fdRepK0RingEquiv_of (V : FDRep k G) :
 
 private theorem groupAlgebraDualAddHom_involutive :
     Function.Involutive (groupAlgebraDualAddHom k G) := fun x ↦
-  DFunLike.congr_fun (hom_ext_fdRep_of
-    (f := (groupAlgebraDualAddHom k G).comp (groupAlgebraDualAddHom k G))
-    (g := AddMonoidHom.id _) fun V ↦ by
+  DFunLike.congr_fun (hom_ext_fdRep
+    (F := (groupAlgebraDualAddHom k G).comp (groupAlgebraDualAddHom k G))
+    (F' := AddMonoidHom.id _) fun V ↦ by
+      rw [← fdRepK0RingEquiv_of]
       simp only [AddMonoidHom.comp_apply, AddMonoidHom.id_apply,
         groupAlgebraDualAddHom_fdRepK0RingEquiv_of]
       let e := (_root_.Representation.equivOfIso
@@ -155,9 +154,10 @@ theorem groupAlgebraDualK0_symm : (groupAlgebraDualK0 k G).symm = groupAlgebraDu
 @[simp, grind =]
 theorem finrankK0_groupAlgebraDualK0 (x : ExactK0.{u} (finiteModulesExactStructure k[G])) :
     finrankK0 k k[G] (groupAlgebraDualK0 k G x) = finrankK0 k k[G] x := by
-  refine DFunLike.congr_fun (hom_ext_fdRep_of
-    (f := (finrankK0 k k[G]).comp (groupAlgebraDualK0 k G).toAddMonoidHom)
-    (g := finrankK0 k k[G]) fun V ↦ ?_) x
+  refine DFunLike.congr_fun (hom_ext_fdRep
+    (F := (finrankK0 k k[G]).comp (groupAlgebraDualK0 k G).toAddMonoidHom)
+    (F' := finrankK0 k k[G]) fun V ↦ ?_) x
+  rw [← fdRepK0RingEquiv_of]
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe]
   -- `erw` (default transparency) is needed here: the coercion of the ring equivalence
   -- to a ring hom matches `RingEquiv.coe_toRingHom` only up to definitional unfolding
@@ -173,9 +173,10 @@ theorem resK0_groupAlgebraDualK0 {H : Type u} [Group H] [Finite H] (φ : H →* 
     (x : ExactK0.{u} (finiteModulesExactStructure k[G])) :
     resK0 k φ (groupAlgebraDualK0 k G x) =
       groupAlgebraDualK0 k H (resK0 k φ x) := by
-  refine DFunLike.congr_fun (hom_ext_fdRep_of
-    (f := (resK0 k φ).comp (groupAlgebraDualK0 k G).toAddMonoidHom)
-    (g := (groupAlgebraDualK0 k H).toAddMonoidHom.comp (resK0 k φ)) fun V ↦ ?_) x
+  refine DFunLike.congr_fun (hom_ext_fdRep
+    (F := (resK0 k φ).comp (groupAlgebraDualK0 k G).toAddMonoidHom)
+    (F' := (groupAlgebraDualK0 k H).toAddMonoidHom.comp (resK0 k φ)) fun V ↦ ?_) x
+  rw [← fdRepK0RingEquiv_of]
   -- The goal is the two composites of `resK0` with the additive map of
   -- `groupAlgebraDualK0` in the two orders; unfolding these bundled compositions is
   -- definitional, and the `RingEquiv` coercion lemmas rewrite only one of the orders.
