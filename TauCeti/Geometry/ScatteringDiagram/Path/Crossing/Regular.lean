@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
-import TauCeti.Geometry.Convex.PolyhedralComplex.Skeleton
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Sum
 
 /-!
@@ -25,7 +24,7 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
 
 public section
 
-open Set Filter Topology TauCeti TauCeti.WallComplement
+open Set TauCeti TauCeti.WallComplement
 
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {C : FinitePolyhedralComplex h}
@@ -45,9 +44,8 @@ theorem segmentCrossingWord_eq_zpow_of_single_wall
   classical
   have hseg := hU.segment_subset hx hy
   have hcross {Q : C.walls} {s : ℝ} (hs : (Q, s) ∈ crossings x y) : Q = P := by
-    obtain ⟨hsI, hsQ⟩ := (mem_crossings x y Q s).mp hs
     exact not_ne_iff.mp fun hne =>
-      disjoint_left.mp (hother Q hne) (hseg (lineMap_mem_segment ℝ _ _ hsI)) hsQ
+      notMem_crossings_of_disjoint hU hx hy (hother Q hne) hs
   rw [← crossingExponent_eq_side_sub x y (ν P) b P (fun z hz => hwall z (hseg hz))]
   by_cases hex : ∃ t, (P, t) ∈ crossings x y
   · rw [ite_eq_left hex]
@@ -85,12 +83,11 @@ theorem crossingWord_eq_one_of_forall_disjoint (p : AdmissiblePLPath x y)
   | @cons u v p e ih =>
     have hp' : ∀ z ∈ p.vertices, z.val ∈ U :=
       fun z hz => hp z ((p.mem_vertices_cons e).mpr (.inl hz))
-    have hseg := hU.segment_subset (hp' u p.end_mem_vertices) (hp v (p.cons e).end_mem_vertices)
     have he : crossings u v = ∅ := by
       refine eq_empty_iff_forall_notMem.mpr ?_
-      rintro ⟨P, t⟩ ht
-      obtain ⟨htI, htP⟩ := (mem_crossings u v P t).mp ht
-      exact disjoint_left.mp (hmiss P) (hseg (lineMap_mem_segment ℝ _ _ htI)) htP
+      rintro ⟨P, t⟩
+      exact notMem_crossings_of_disjoint hU (hp' u p.end_mem_vertices)
+        (hp v (p.cons e).end_mem_vertices) (hmiss P)
     rw [crossingWord_cons, C.segmentCrossingWord_eq_one_of_crossings_eq_empty ν e he, ih hp',
       one_mul]
 
@@ -123,35 +120,36 @@ namespace TauCeti.FinitePolyhedralComplex
 words of admissible polygonal paths depend only on their endpoints. -/
 theorem exists_ball_crossingWord_eq (C : FinitePolyhedralComplex h)
     (ν : C.walls → V →ₗ[ℝ] ℝ)
-    (hν : ∀ P, (ν P).ker = (affineSpan ℝ (P : Set V)).direction)
+    (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction)
     {q : V} (hq : q ∉ singularSupport (fun P : C.walls => (P : Set V))) :
     ∃ r > 0, ∀ {x y : WallComplement (fun P : C.walls => (P : Set V))}
       (p p' : AdmissiblePLPath x y),
       (∀ z ∈ p.vertices, z.val ∈ Metric.ball q r) →
       (∀ z ∈ p'.vertices, z.val ∈ Metric.ball q r) → p.crossingWord ν = p'.crossingWord ν := by
+  let := h.finiteDimensional
+  obtain ⟨r, hr, _, havoid⟩ := exists_ball_subset_compl_singularSupport_and_walls C.isClosed_wall hq
   by_cases hwall : ∃ P : C.walls, q ∈ (P : Set V)
   · obtain ⟨P, hP⟩ := hwall
     have hint := mem_intrinsicInterior_of_notMem_singularSupport (i := P) hP hq
-    have hnear := (mem_intrinsicInterior_iff_eventually.mp hint).2
-    have hunique := C.eventually_eq_of_mem_cells_codimensionGE P.property hint
-    obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp (hnear.and hunique)
+    obtain ⟨s, hs, hball⟩ := Metric.mem_nhds_iff.mp (mem_intrinsicInterior_iff_eventually.mp hint).2
+    have hker := ker_eq_wall_direction_of_le (hν P)
     have hplane (z : V) : z ∈ affineSpan ℝ (P : Set V) ↔ ν P z = ν P q := by
       rw [← AffineSubspace.vsub_right_mem_direction_iff_mem (subset_affineSpan ℝ _ hP),
-        ← hν P, LinearMap.mem_ker, vsub_eq_sub, map_sub, sub_eq_zero]
-    have hlocal (z : V) (hz : z ∈ Metric.ball q r) : z ∈ (P : Set V) ↔ ν P z = ν P q :=
-      ⟨fun hzP => (hplane z).mp (subset_affineSpan ℝ _ hzP), fun he => (hball hz).1
-        ((hplane z).mpr he)⟩
-    have hother (Q : C.walls) (hne : Q ≠ P) : Disjoint (Metric.ball q r) (Q : Set V) :=
-      disjoint_left.mpr fun _ hz hzQ => hne (Subtype.ext ((hball hz).2 Q
-        (C.cellsOfCodimension_subset_cells_codimensionGE 1 Q.property) hzQ))
-    exact ⟨r, hr, fun p p' hp hp' =>
-      (p.crossingWord_eq_zpow_of_single_wall ν P (ν P q) (convex_ball q r) hlocal hother hp).trans
-      (p'.crossingWord_eq_zpow_of_single_wall ν P (ν P q) (convex_ball q r) hlocal hother hp').symm⟩
-  · have hnear := (locallyFinite_of_finite (fun P : C.walls => (P : Set V))).eventually_subset
-      (fun P => (C.isConvexPolyhedron (mem_cellsOfCodimension.mp P.property).1).isClosed) q
-    obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hnear
-    have hmiss (P : C.walls) : Disjoint (Metric.ball q r) (P : Set V) :=
-      disjoint_left.mpr fun _ hz hzP => hwall ⟨P, hball hz hzP⟩
+        ← hker, LinearMap.mem_ker, vsub_eq_sub, map_sub, sub_eq_zero]
+    let ρ := min r s
+    have hlocal (z : V) (hz : z ∈ Metric.ball q ρ) : z ∈ (P : Set V) ↔ ν P z = ν P q :=
+      ⟨fun hzP => (hplane z).mp (subset_affineSpan ℝ _ hzP), fun he =>
+        hball (Metric.ball_subset_ball (min_le_right r s) hz) ((hplane z).mpr he)⟩
+    have hother (Q : C.walls) (hne : Q ≠ P) : Disjoint (Metric.ball q ρ) (Q : Set V) := by
+      have hqQ : q ∉ (Q : Set V) := fun hqQ =>
+        hne (C.eq_of_mem_wall_of_notMem_singularSupport hqQ hP hq)
+      exact (subset_compl_iff_disjoint_right.mp (havoid Q hqQ)).mono_left
+        (Metric.ball_subset_ball (min_le_left r s))
+    exact ⟨ρ, lt_min hr hs, fun p p' hp hp' =>
+      (p.crossingWord_eq_zpow_of_single_wall ν P (ν P q) (convex_ball q ρ) hlocal hother hp).trans
+      (p'.crossingWord_eq_zpow_of_single_wall ν P (ν P q) (convex_ball q ρ) hlocal hother hp').symm⟩
+  · have hmiss (P : C.walls) : Disjoint (Metric.ball q r) (P : Set V) :=
+      subset_compl_iff_disjoint_right.mp (havoid P fun hP => hwall ⟨P, hP⟩)
     exact ⟨r, hr, fun p p' hp hp' =>
       (p.crossingWord_eq_one_of_forall_disjoint ν (convex_ball q r) hmiss hp).trans
       (p'.crossingWord_eq_one_of_forall_disjoint ν (convex_ball q r) hmiss hp').symm⟩
@@ -160,15 +158,16 @@ theorem exists_ball_crossingWord_eq (C : FinitePolyhedralComplex h)
 trivial crossing word. -/
 theorem exists_ball_crossingWord_loop_eq_one (C : FinitePolyhedralComplex h)
     (ν : C.walls → V →ₗ[ℝ] ℝ)
-    (hν : ∀ P, (ν P).ker = (affineSpan ℝ (P : Set V)).direction)
+    (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction)
     {q : V} (hq : q ∉ singularSupport (fun P : C.walls => (P : Set V))) :
     ∃ r > 0, ∀ {x : WallComplement (fun P : C.walls => (P : Set V))}
       (p : AdmissiblePLPath x x), (∀ z ∈ p.vertices, z.val ∈ Metric.ball q r) →
         p.crossingWord ν = 1 := by
   obtain ⟨r, hr, hword⟩ := C.exists_ball_crossingWord_eq ν hν hq
   refine ⟨r, hr, fun p hp => ?_⟩
-  have hx := hp _ p.start_mem_vertices
   simpa only [Quiver.Path.crossingWord_nil] using
-    hword p .nil hp (by simpa only [Quiver.Path.vertices_nil, List.mem_singleton, forall_eq])
+    hword p .nil hp (by
+      simpa only [Quiver.Path.vertices_nil, List.mem_singleton, forall_eq] using
+        hp _ p.start_mem_vertices)
 
 end TauCeti.FinitePolyhedralComplex

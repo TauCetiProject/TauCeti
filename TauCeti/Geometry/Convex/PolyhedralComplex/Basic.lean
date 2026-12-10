@@ -324,6 +324,18 @@ noncomputable abbrev walls (C : FinitePolyhedralComplex h) : Finset (Set V) :=
 theorem isClosed_wall (C : FinitePolyhedralComplex h) (P : C.walls) : IsClosed (P : Set V) :=
   (C.isConvexPolyhedron (mem_cellsOfCodimension.mp P.property).1).isClosed
 
+/-- If the kernel of a real linear functional lies in a wall's direction, it equals that
+direction because the wall has codimension one. -/
+theorem ker_eq_wall_direction_of_le {C : FinitePolyhedralComplex h} {P : C.walls}
+    {f : V →ₗ[ℝ] ℝ} (hf : LinearMap.ker f ≤ (affineSpan ℝ (P : Set V)).direction) :
+    LinearMap.ker f = (affineSpan ℝ (P : Set V)).direction := by
+  let := h.finiteDimensional
+  have hdim := (mem_cellsOfCodimension.mp P.property).2
+  have hrange := (LinearMap.range f).finrank_le
+  rw [Module.finrank_self] at hrange
+  have hker := f.finrank_range_add_finrank_ker
+  exact Submodule.eq_of_le_of_finrank_le hf (by omega)
+
 /-- The joints of a complex are its cells of codimension two. -/
 noncomputable abbrev joints (C : FinitePolyhedralComplex h) : Finset (Set V) :=
   C.cellsOfCodimension 2
