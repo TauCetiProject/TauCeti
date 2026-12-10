@@ -1037,6 +1037,39 @@ theorem rightUnitorInv_vcomp_associator {a b c : D} (m : Loose a b) (n : Loose b
     LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def] at hb
   exact hb
 
+/-- Left whiskering of the inverse right unitor, followed by the inverse associator,
+is the inverse right unitor on the composite. -/
+theorem hcomp_rightUnitorInv_vcomp_associatorInv {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (hcomp (cellId m) (rightUnitorInv n)) (associatorInv m n (looseId c))
+        (Category.id_comp _) (Category.id_comp _) = rightUnitorInv (m ⊙ n) := by
+  have hb := (Bicategory.rightUnitor_comp_inv
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n).symm
+  simp only [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv,
+    LooseBicat.associator_inv, LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def] at hb
+  exact hb
+
+/-- The inverse associator followed by right whiskering of the left unitor
+is the left unitor on the composite. -/
+theorem associatorInv_vcomp_hcomp_leftUnitor {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (associatorInv (looseId a) m n) (hcomp (leftUnitor m) (cellId n))
+        (Category.id_comp _) (Category.id_comp _) = leftUnitor (m ⊙ n) := by
+  have hb := (Bicategory.leftUnitor_comp
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n).symm
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
+    LooseBicat.associator_inv, LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
+  exact hb
+
+/-- The associator followed by the left unitor on the composite
+is right whiskering of the left unitor. -/
+theorem associator_vcomp_leftUnitor {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (associator (looseId a) m n) (leftUnitor (m ⊙ n))
+        (Category.id_comp _) (Category.id_comp _) = hcomp (leftUnitor m) (cellId n) := by
+  have hb := (Bicategory.leftUnitor_whiskerRight
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n).symm
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
+    LooseBicat.associator_hom, LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
+  exact hb
+
 /-- The inverse left unitor on a composite, followed by the inverse associator,
 is the right whiskering of the inverse left unitor. -/
 theorem leftUnitorInv_vcomp_associatorInv {a b c : D} (m : Loose a b) (n : Loose b c) :

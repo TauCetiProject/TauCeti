@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite
 
 /-!
@@ -186,6 +186,60 @@ instance LooseOp.hasConjoints [HasCompanions D] : HasConjoints (LooseOp D) :=
   (hasConjoints_looseOp_iff (D := D)).mpr inferInstance
 
 end LooseOp
+
+/-! ### Loose opposite and canonical companion constructions -/
+
+section LooseOpCanonical
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Loose opposite duality preserves the identity conjoint. -/
+theorem Companion.looseOpEquivConjoint_symm_id (a : D) :
+    (Companion.looseOpEquivConjoint (𝟙 a)).symm (Conjoint.id a) =
+      Companion.id (LooseOp.lop a) :=
+  Companion.ext_of_unit rfl HEq.rfl
+
+/-- Loose opposite duality preserves composition of conjoints. -/
+theorem Companion.looseOpEquivConjoint_symm_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (F : Conjoint f) (G : Conjoint g) :
+    (Companion.looseOpEquivConjoint (f ≫ g)).symm (F.comp G) =
+      ((Companion.looseOpEquivConjoint f).symm F).comp
+        ((Companion.looseOpEquivConjoint g).symm G) :=
+  Companion.ext_of_counit rfl HEq.rfl
+
+/-- Loose opposite duality preserves the canonical comparison of conjoints. -/
+theorem Companion.looseOpEquivConjoint_symm_uniqueUpToIso_hom {a b : D}
+    {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
+    LooseOp.Cell.lop (G₁.uniqueUpToIso G₂).hom =
+      (((Companion.looseOpEquivConjoint f).symm G₁).uniqueUpToIso
+        ((Companion.looseOpEquivConjoint f).symm G₂)).hom := by
+  refine Companion.eq_uniqueUpToIso_hom_of_unit (D := LooseOp D) _ _ _ ?_
+  exact LooseOp.cell_ext (G₁.unit_vcomp_uniqueUpToIso_hom G₂)
+
+/-- Loose opposite duality preserves the identity companion. -/
+theorem Conjoint.looseOpEquivCompanion_symm_id (a : D) :
+    (Conjoint.looseOpEquivCompanion (𝟙 a)).symm (Companion.id a) =
+      Conjoint.id (LooseOp.lop a) :=
+  Conjoint.ext_of_unit rfl HEq.rfl
+
+/-- Loose opposite duality preserves composition of companions. -/
+theorem Conjoint.looseOpEquivCompanion_symm_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (F : Companion f) (G : Companion g) :
+    (Conjoint.looseOpEquivCompanion (f ≫ g)).symm (F.comp G) =
+      ((Conjoint.looseOpEquivCompanion f).symm F).comp
+        ((Conjoint.looseOpEquivCompanion g).symm G) :=
+  Conjoint.ext_of_counit rfl HEq.rfl
+
+/-- Loose opposite duality preserves the canonical comparison of companions. -/
+theorem Conjoint.looseOpEquivCompanion_symm_uniqueUpToIso_hom {a b : D}
+    {f : a ⟶ b} (G₁ G₂ : Companion f) :
+    LooseOp.Cell.lop (G₁.uniqueUpToIso G₂).hom =
+      (((Conjoint.looseOpEquivCompanion f).symm G₁).uniqueUpToIso
+        ((Conjoint.looseOpEquivCompanion f).symm G₂)).hom := by
+  refine Conjoint.eq_uniqueUpToIso_hom_of_unit (D := LooseOp D) _ _ _ ?_
+  exact LooseOp.cell_ext (G₁.unit_vcomp_uniqueUpToIso_hom G₂)
+
+end LooseOpCanonical
 
 /-! ### Tight opposite -/
 

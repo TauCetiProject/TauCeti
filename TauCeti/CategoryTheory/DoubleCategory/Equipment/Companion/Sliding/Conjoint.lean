@@ -92,21 +92,6 @@ private theorem companion_slideEquiv_congr {a b c d : LooseOp D} {f : a ⟶ c} {
     HEq (Companion.slideEquiv F₁ G₁ m n α).unlop (Companion.slideEquiv F₂ G₂ m n α).unlop := by
   subst hF hG; rfl
 
-private theorem looseOpEquivConjoint_id (a : D) :
-    (Companion.looseOpEquivConjoint (𝟙 a)).symm (Conjoint.id a) =
-      Companion.id (LooseOp.lop a) :=
-  Companion.ext_of_unit rfl HEq.rfl
-
-private theorem looseOpEquivConjoint_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
-    (F : Conjoint f) (G : Conjoint g) :
-    (Companion.looseOpEquivConjoint (f ≫ g)).symm (F.comp G) =
-      ((Companion.looseOpEquivConjoint f).symm F).comp
-        ((Companion.looseOpEquivConjoint g).symm G) := by
-  refine Companion.ext_of_counit rfl (heq_of_eq ?_)
-  apply LooseOp.cell_ext
-  simp [Companion.comp_counit, Conjoint.comp_counit]
-  rfl
-
 theorem slideEquiv_apply {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Conjoint f) (G : Conjoint g) (m : Loose a b) (n : Loose c d) (α : Cell m n f g) :
     slideEquiv F G m n α =
@@ -137,6 +122,8 @@ theorem slideEquiv_symm_apply {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
       ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m) (LooseOp.lopLoose n)
       (LooseOp.Cell.lop φ))
 
+/-- Naturality of `(Conjoint.slideEquiv F G m n).symm` under precomposition
+with a globular cell. -/
 theorem slideEquiv_symm_vcomp_globular_left {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Conjoint f) (G : Conjoint g) {m' m : Loose a b} (n : Loose c d)
     (γ : Globular m' m) (φ : Globular (F.loose ⊙ m) (n ⊙ G.loose)) :
@@ -150,6 +137,8 @@ theorem slideEquiv_symm_vcomp_globular_left {a b c d : D} {f : a ⟶ c} {g : b �
     LooseOp.unlop_globular_whiskerRight, LooseOp.unlop_vcomp] at h
   exact h
 
+/-- Naturality of `(Conjoint.slideEquiv F G m n).symm` under postcomposition
+with a globular cell. -/
 theorem slideEquiv_symm_vcomp_globular_right {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Conjoint f) (G : Conjoint g) (m : Loose a b) {n n' : Loose c d}
     (φ : Globular (F.loose ⊙ m) (n ⊙ G.loose)) (δ : Globular n n') :
@@ -193,13 +182,6 @@ theorem slideEquiv_vcomp_globular_right {a b c d : D} {f : a ⟶ c} {g : b ⟶ d
     LooseOp.unlop_globular_whiskerLeft, LooseOp.unlop_vcomp] at h
   exact h
 
-private theorem looseOpEquivConjoint_uniqueUpToIso_hom {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
-    LooseOp.Cell.lop (G₁.uniqueUpToIso G₂).hom =
-      (((Companion.looseOpEquivConjoint f).symm G₁).uniqueUpToIso
-        ((Companion.looseOpEquivConjoint f).symm G₂)).hom := by
-  refine Companion.eq_uniqueUpToIso_hom_of_unit (D := LooseOp D) _ _ _ ?_
-  exact LooseOp.cell_ext (G₁.unit_vcomp_uniqueUpToIso_hom G₂)
-
 /-- Varying the conjoints replaces `Conjoint.slideEquiv` by conjugation with
 `Conjoint.uniqueUpToIso`. -/
 theorem slideEquiv_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
@@ -214,7 +196,7 @@ theorem slideEquiv_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
       ((Companion.looseOpEquivConjoint g).symm G₂) ((Companion.looseOpEquivConjoint f).symm F₁)
       ((Companion.looseOpEquivConjoint f).symm F₂) (LooseOp.lopLoose m) (LooseOp.lopLoose n)
       (LooseOp.Cell.lop α))
-  simp only [slideEquiv_def_unlop, ← looseOpEquivConjoint_uniqueUpToIso_hom,
+  simp only [slideEquiv_def_unlop, ← Companion.looseOpEquivConjoint_symm_uniqueUpToIso_hom,
     LooseOp.unlop_globular_comp, LooseOp.unlop_globular_whiskerLeft,
     LooseOp.unlop_globular_whiskerRight] at h
   exact h
@@ -227,8 +209,8 @@ theorem slideEquiv_globular {a b : D} (m n : Loose a b) (α : Globular m n) :
     (Companion.slideEquiv_globular (LooseOp.lopLoose m) (LooseOp.lopLoose n) (LooseOp.Cell.lop α))
   rw [LooseOp.unlop_globular_comp, LooseOp.unlop_globular_comp, LooseOp.unlop_rightUnitor,
     LooseOp.unlop_leftUnitorInv] at h
-  exact eq_of_heq ((companion_slideEquiv_congr (looseOpEquivConjoint_id b)
-    (looseOpEquivConjoint_id a) (LooseOp.Cell.lop α)).trans (heq_of_eq h))
+  exact eq_of_heq ((companion_slideEquiv_congr (Companion.looseOpEquivConjoint_symm_id b)
+    (Companion.looseOpEquivConjoint_symm_id a) (LooseOp.Cell.lop α)).trans (heq_of_eq h))
 
 /-- Sliding an identity cell across identity conjoints gives the composite of unitors. -/
 theorem slideEquiv_cellId {a b : D} (m : Loose a b) :
@@ -247,18 +229,6 @@ theorem slideEquiv_unitCell {a c : D} {f : a ⟶ c} (F : Conjoint f) :
   simp only [slideEquiv_def_unlop, LooseOp.unlop_unitCell, LooseOp.unlop_globular_comp,
     LooseOp.unlop_leftUnitor, LooseOp.unlop_rightUnitorInv] at h
   exact h
-
-/-- The image of `unitCell f` under `Conjoint.slideEquiv F F` is the canonical unitor
-isomorphism `(rightUnitor F.loose).trans (leftUnitor F.loose).symm` in `LooseBicat D`. -/
-theorem slideEquiv_unitCell_eq_iso {a c : D} {f : a ⟶ c} (F : Conjoint f) :
-    slideEquiv F F (looseId a) (looseId c) (unitCell f) =
-      ((CategoryTheory.Bicategory.rightUnitor (a := (⟨c⟩ : LooseBicat D)) (b := ⟨a⟩)
-          F.loose).trans
-        (CategoryTheory.Bicategory.leftUnitor (a := (⟨c⟩ : LooseBicat D)) (b := ⟨a⟩)
-          F.loose).symm).hom := by
-  rw [slideEquiv_unitCell]
-  simp only [Iso.trans_hom, Iso.symm_hom, LooseBicat.rightUnitor_hom, LooseBicat.leftUnitor_inv,
-    LooseBicat.comp₂_def]
 
 /-- `Conjoint.slideEquiv` sends tight vertical composition of cells to vertical composition of
 left-adjoint squares (with the second cell's square first in Mathlib's pasting order). -/
@@ -281,8 +251,8 @@ theorem slideEquiv_vcomp {a b c d e f' : D}
       ((Companion.looseOpEquivConjoint f₂).symm F₂)
       (LooseOp.Cell.lop α) (LooseOp.Cell.lop β))
   have h' : slideEquiv (F₁.comp F₂) (G₁.comp G₂) m p (vcomp α β rfl rfl) = _ :=
-    eq_of_heq ((companion_slideEquiv_congr (looseOpEquivConjoint_comp G₁ G₂)
-      (looseOpEquivConjoint_comp F₁ F₂)
+    eq_of_heq ((companion_slideEquiv_congr (Companion.looseOpEquivConjoint_symm_comp G₁ G₂)
+      (Companion.looseOpEquivConjoint_symm_comp F₁ F₂)
       (vcomp (LooseOp.Cell.lop α) (LooseOp.Cell.lop β) rfl rfl)).trans (heq_of_eq h))
   simp only [slideEquiv_def_unlop, CategoryTheory.Bicategory.rightAdjointSquare.vcomp,
     LooseOp.unlop_vcomp, LooseOp.unlop_associator, LooseOp.unlop_associatorInv,
@@ -398,6 +368,8 @@ theorem framedMateEquiv_hcomp {a b c a' b' c' : D}
         (r₃ := n₂') (k := H.loose) (r₄ := m₂')
         (framedMateEquiv F G adjM₁ adjN₁ α) (framedMateEquiv G H adjM₂ adjN₂ β) := by
   rw [framedMateEquiv_apply]
+  -- Rewriting composition also changes the dependent adjunction types, so only retype the
+  -- sliding input from bicategory composition to loose composition here.
   change (CategoryTheory.Bicategory.mateEquiv (adjN₁.comp adjN₂) (adjM₁.comp adjM₂))
       (slideEquiv F H (m₁ ⊙ m₂) (n₁ ⊙ n₂) (hcomp α β)) = _
   rw [slideEquiv_hcomp]
@@ -405,7 +377,7 @@ theorem framedMateEquiv_hcomp {a b c a' b' c' : D}
 
 /-- For identity tight frames, `Conjoint.framedMateEquiv` reduces to `Bicategory.conjugateEquiv`
 up to unitors. -/
-theorem framedMateEquiv_id {a b : D}
+theorem framedMateEquiv_globular {a b : D}
     {m : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩} {m' : (⟨b⟩ : LooseBicat D) ⟶ ⟨a⟩} (adjM : m ⊣ m')
     {n : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩} {n' : (⟨b⟩ : LooseBicat D) ⟶ ⟨a⟩} (adjN : n ⊣ n')
     (α : Globular m n) :
@@ -440,7 +412,7 @@ theorem framedMateEquiv_cellId {a b : D}
           (cellId m : (m : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩) ⟶ m) =
         Globular.id m' := by
     rw [← LooseBicat.hom_id_def, CategoryTheory.Bicategory.conjugateEquiv_id, LooseBicat.id₂_def]
-  rw [framedMateEquiv_id, hid, Globular.id_comp]
+  rw [framedMateEquiv_globular, hid, Globular.id_comp]
 
 end FramedMate
 
