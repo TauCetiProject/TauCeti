@@ -89,6 +89,8 @@ The Pauli map is a covering map (`TauCeti.SU2.isCoveringMap_toSO3`).
 * `TauCeti.SU2.center_ne_top`: `SU(2)` is not commutative.
 * `TauCeti.SU2.coe_toSO3_torusHom`: the maximal torus `diag (z, z⁻¹)` maps to the rotations about
   the axis `(0, 0, 1)`.
+* `TauCeti.SU2.toSO3_mulVec_eq_self_iff`: the rotation `toSO3 g` fixes `x` exactly when `g`
+  commutes with `pauli x`.
 * `TauCeti.SU2.toSO3_mulVec_single_two_eq_self_iff`: the rotation `toSO3 g` fixes the north pole
   `(0, 0, 1)` exactly when `g` lies in the maximal torus.
 * `TauCeti.SU2.toSO3_surjective`: `SU(2) → SO(3)` is surjective.
@@ -434,24 +436,28 @@ theorem coe_toSO3_torusHom (z : Circle) :
   rw [coe_toSO3, pauliRotation_mulVec, Submonoid.coe_inclusion, coe_torusHom,
     pauliCoord_torusMatrix_mul_pauli_mul_star]
 
+/-- **The fixed vectors of a rotation `toSO3 g`**: the rotation fixes `x ∈ ℝ³` exactly when `g`
+commutes with the traceless Hermitian matrix `pauli x`. -/
+theorem toSO3_mulVec_eq_self_iff {g : SU2} {x : Fin 3 → ℝ} :
+    (toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ x = x ↔
+      Commute (g : Matrix (Fin 2) (Fin 2) ℂ) (pauli x) := by
+  have hU := Matrix.mem_unitaryGroup_iff'.mp (specialUnitaryGroup_le_unitaryGroup g.property)
+  have hU' := Matrix.mem_unitaryGroup_iff.mp (specialUnitaryGroup_le_unitaryGroup g.property)
+  -- Through the Pauli map, `toSO3 g` is the conjugation `P ↦ g P g*`.
+  rw [← pauli_injective.eq_iff, coe_toSO3, pauli_pauliRotation_mulVec, Submonoid.coe_inclusion]
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h.eq, mul_assoc, hU', mul_one]⟩
+  calc (g : Matrix (Fin 2) (Fin 2) ℂ) * pauli x
+      = g * pauli x * (star (g : Matrix (Fin 2) (Fin 2) ℂ) * g) := by rw [hU, mul_one]
+    _ = pauli x * g := by rw [← mul_assoc, h]
+
 /-- **The stabilizer of the north pole `e₃` is the maximal torus**: the rotation induced by
 `g ∈ SU(2)` fixes the vector `e₃` exactly when `g` is diagonal. -/
 theorem toSO3_mulVec_single_two_eq_self_iff {g : SU2} :
     (toSO3 g : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ Pi.single 2 1 = Pi.single 2 1 ↔ g ∈ torus := by
   constructor
-  · intro hg
-    -- The rotation fixes `e₃`, so `g σ₃ g* = σ₃`, and `g` commutes with `σ₃ = diag(1, -1)`.
-    have hU := Matrix.mem_unitaryGroup_iff'.mp (specialUnitaryGroup_le_unitaryGroup g.property)
-    have hconj := pauli_pauliRotation_mulVec
-      (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup g) (Pi.single 2 1)
-    rw [← coe_toSO3, hg, Submonoid.coe_inclusion] at hconj
-    have hcomm : (g : Matrix (Fin 2) (Fin 2) ℂ) * pauli (Pi.single 2 1) =
-        pauli (Pi.single 2 1) * g := by
-      calc (g : Matrix (Fin 2) (Fin 2) ℂ) * pauli (Pi.single 2 1)
-          = g * pauli (Pi.single 2 1) * (star (g : Matrix (Fin 2) (Fin 2) ℂ) * g) := by
-            rw [hU, mul_one]
-        _ = pauli (Pi.single 2 1) * g := by rw [← mul_assoc, ← hconj]
-    exact mem_torus_iff.mpr (isDiag_of_commute_pauli_single_two hcomm)
+  · -- The rotation fixes `e₃`, so `g` commutes with `σ₃ = diag(1, -1)`.
+    intro hg
+    exact mem_torus_iff.mpr (isDiag_of_commute_pauli_single_two (toSO3_mulVec_eq_self_iff.mp hg).eq)
   · intro hg
     obtain ⟨z, rfl⟩ := mem_torus_iff_exists_torusHom.mp hg
     rw [coe_toSO3_torusHom]
