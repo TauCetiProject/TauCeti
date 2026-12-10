@@ -21,7 +21,7 @@ A *decay majorant* of the family with bound `C` is a measurable left `S`-invaria
 
 A decay majorant controls the weighted `L²` norm: `∫ (w * ‖W t‖)² ≤ a * ∫ A ≤ C`
 (`TauCeti.IsDecayMajorant.lintegral_sq_le`), and where `1 ≤ w` it bounds `‖W t‖` by `a`
-(`TauCeti.IsDecayMajorant.enorm_le`). For a finite bound the majorant has finite integral, and
+(`TauCeti.IsDecayMajorant.enorm_le`). When `C` is finite, the majorant has finite integral, and
 so do the functions of the family where the weight is at least one
 (`TauCeti.IsDecayMajorant.lintegral_lt_top`, `TauCeti.IsDecayMajorant.lintegral_enorm_lt_top`).
 Decay majorants are produced from orbital bounds by
@@ -107,7 +107,7 @@ theorem lintegral_sq_le (h : IsDecayMajorant j μq w C W A a) (t : ι) :
     _ = a * ∫⁻ y, A y ∂μq := lintegral_const_mul a h.measurable
     _ ≤ C := h.bound_mul_lintegral_le
 
-/-- For a finite bound the majorant has finite integral. -/
+/-- If `C ≠ ∞`, the majorant has finite integral. -/
 theorem lintegral_lt_top (h : IsDecayMajorant j μq w C W A a) (hC : C ≠ ∞) :
     ∫⁻ y, A y ∂μq < ∞ := by
   rcases eq_or_ne a 0 with rfl | ha
@@ -116,8 +116,8 @@ theorem lintegral_lt_top (h : IsDecayMajorant j μq w C W A a) (hC : C ≠ ∞) 
       (.inl h.bound_ne_top)).mpr (by simpa only [mul_comm] using h.bound_mul_lintegral_le)
     exact hle.trans_lt (ENNReal.div_lt_top hC ha)
 
-/-- For a finite bound and a weight that is at least one, every function of the family has
-finite integral, being dominated by the majorant. -/
+/-- If `C ≠ ∞` and `1 ≤ w`, every function of the family has finite integral, being dominated
+by the majorant. -/
 theorem lintegral_enorm_lt_top (h : IsDecayMajorant j μq w C W A a) (hC : C ≠ ∞)
     (hw : ∀ y, 1 ≤ w y) (t : ι) : ∫⁻ y, ‖W t y‖ₑ ∂μq < ∞ :=
   (lintegral_mono fun y ↦ calc ‖W t y‖ₑ = 1 * ‖W t y‖ₑ := (one_mul _).symm
