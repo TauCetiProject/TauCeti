@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
