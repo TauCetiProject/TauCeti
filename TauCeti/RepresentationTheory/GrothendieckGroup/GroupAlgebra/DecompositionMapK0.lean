@@ -93,32 +93,6 @@ private lemma fdRepChosenLattice_spec (V : FDRep K G) :
   have : Module.Finite R L.toSubmodule := Submodule.IsLattice.finite K L.toSubmodule
   exact ⟨hfull, inferInstance, inferInstance, ⟨L.rationalizationEquiv⟩⟩
 
-/-- The intertwining map between scalar-restricted representations induced by a linear map
-between representations over `K`: the bundled form of the `restrictScalars` construction,
-written out once here instead of at each use site. -/
-private def restrictScalarsIntertwining {V₁ V₂ : Type u}
-    [AddCommGroup V₁] [Module K V₁] [Module R V₁] [IsScalarTower R K V₁]
-    [AddCommGroup V₂] [Module K V₂] [Module R V₂] [IsScalarTower R K V₂]
-    {ρ₁ : _root_.Representation K G V₁} {ρ₂ : _root_.Representation K G V₂}
-    (f : V₁ →ₗ[K] V₂) (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) :
-    IntertwiningMap (_root_.Representation.restrictScalars R ρ₁)
-      (_root_.Representation.restrictScalars R ρ₂) :=
-  (f.restrictScalars R).intertwiningMap_of_isIntertwiningMap
-    (_root_.Representation.restrictScalars R ρ₁)
-    (_root_.Representation.restrictScalars R ρ₂) fun γ v ↦ by
-    simpa [_root_.Representation.restrictScalars_apply] using hf γ v
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [Finite G] in
-/-- The bundled scalar-restricted intertwining map applies as the original linear map. -/
-@[simp]
-private lemma restrictScalarsIntertwining_apply {V₁ V₂ : Type u}
-    [AddCommGroup V₁] [Module K V₁] [Module R V₁] [IsScalarTower R K V₁]
-    [AddCommGroup V₂] [Module K V₂] [Module R V₂] [IsScalarTower R K V₂]
-    {ρ₁ : _root_.Representation K G V₁} {ρ₂ : _root_.Representation K G V₂}
-    (f : V₁ →ₗ[K] V₂) (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) (v : V₁) :
-    restrictScalarsIntertwining (R := R) f hf v = f v :=
-  rfl
-
 /-- The reduction class of the chosen lattice of `V`: the value at `V` of the
 decomposition map before bundling. -/
 private noncomputable def fdRepReductionObj (V : FDRep K G) :
@@ -195,10 +169,16 @@ private lemma fdRepReductionObj_shortExact_of_latticeMaps
     Module.Finite.of_restrictScalars_finite k k[G] _
   let _ : Module.Finite k[G] (_root_.Representation.baseChange k L₃.toRepresentation).asModule :=
     Module.Finite.of_restrictScalars_finite k k[G] _
+  -- First rewrite all three reduction classes to the classes of the base-changed lattices.
   rw [fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker S.X₁ L₁.toRepresentation e₁,
     fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker S.X₃ L₃.toRepresentation e₃,
     fdRepReductionObj_eq, exactK0_of_asModuleFG_baseChange, exactK0_of_asModuleFG_baseChange,
-    reductionK0_def, reductionK0_def, reductionK0_def, exactK0_of_eq_range_add_range k[G]
+    reductionK0_def, reductionK0_def, reductionK0_def]
+  -- Then split the class of the middle lattice along the exact reduced sequence. The module
+  -- types `M`, `N` and `P` must be given explicitly in these three steps: they are the
+  -- base-changed lattice modules, and the `ExactK0.of` classes in the goal do not determine
+  -- them, since `reductionK0` is only unfolded to an `ExactK0.of` of an `asModule` above.
+  rw [exactK0_of_eq_range_add_range k[G]
       (M := (_root_.Representation.baseChange k L₁.toRepresentation).asModule)
       (N := (_root_.Representation.baseChange k L₂.toRepresentation).asModule)
       (P := (_root_.Representation.baseChange k L₃.toRepresentation).asModule) hφψk_ex,
@@ -238,17 +218,25 @@ private lemma fdRepReductionObj_shortExact
   have : Module.Free R L₂.toSubmodule := hfree₂
   let fI : IntertwiningMap (_root_.Representation.restrictScalars R S.X₁.ρ)
       (_root_.Representation.restrictScalars R S.X₂.ρ) :=
-    restrictScalarsIntertwining fK hf_comm
+    IntertwiningMap.restrictScalars (S := R) fK hf_comm
   let gI : IntertwiningMap (_root_.Representation.restrictScalars R S.X₂.ρ)
       (_root_.Representation.restrictScalars R S.X₃.ρ) :=
-    restrictScalarsIntertwining gK hg_comm
+    IntertwiningMap.restrictScalars (S := R) gK hg_comm
   let L₁ := L₂.comap fI
   let L₃ := L₂.map gI
+  have hfI_apply (v : S.X₁) : fI v = fK v :=
+    Representation.IntertwiningMap.restrictScalars_apply fK hf_comm v
+  have hgI_apply (v : S.X₂) : gI v = gK v :=
+    Representation.IntertwiningMap.restrictScalars_apply gK hg_comm v
+  have hfI_toLinearMap : fI.toLinearMap = fK.restrictScalars R :=
+    Representation.IntertwiningMap.restrictScalars_toLinearMap fK hf_comm
+  have hgI_toLinearMap : gI.toLinearMap = gK.restrictScalars R :=
+    Representation.IntertwiningMap.restrictScalars_toLinearMap gK hg_comm
   have hfull₁ : L₁.toSubmodule.IsFullLattice K := by
-    rw [Subrepresentation.toSubmodule_comap]
+    rw [Subrepresentation.toSubmodule_comap, hfI_toLinearMap]
     exact Submodule.isFullLattice_comap L₂.toSubmodule fK hf_inj
   have hfull₃ : L₃.toSubmodule.IsFullLattice K := by
-    rw [Subrepresentation.toSubmodule_map]
+    rw [Subrepresentation.toSubmodule_map, hgI_toLinearMap]
     exact Submodule.isFullLattice_map L₂.toSubmodule gK hg_surj
   have : L₁.toSubmodule.IsFullLattice K := hfull₁
   have : L₃.toSubmodule.IsFullLattice K := hfull₃
@@ -258,8 +246,16 @@ private lemma fdRepReductionObj_shortExact
   have : Module.Finite R L₃.toSubmodule := Submodule.IsLattice.finite K L₃.toSubmodule
   have : Module.Free R L₁.toSubmodule := Module.free_of_finite_type_torsion_free'
   have : Module.Free R L₃.toSubmodule := Module.free_of_finite_type_torsion_free'
+  have hf_inj' : Injective fI := fun a b h => hf_inj (by
+    rw [hfI_apply, hfI_apply] at h; exact h)
+  have hfg_ex' : Exact fI gI := by
+    intro x
+    have hfun : (fI : S.X₁ → S.X₂) = (fK : S.X₁ → S.X₂) := funext hfI_apply
+    simp only [hgI_apply]
+    rw [hfun]
+    exact hfg_ex x
   obtain ⟨φ, ψ, hφ_inj, hφψ_ex, hψ_surj⟩ :=
-    Subrepresentation.exists_intertwiningMap_comap_map_exact fI gI hf_inj hfg_ex L₂
+    Subrepresentation.exists_intertwiningMap_comap_map_exact fI gI hf_inj' hfg_ex' L₂
   exact fdRepReductionObj_shortExact_of_latticeMaps hπ_surj hπ_ker L₁ L₃
     L₁.rationalizationEquiv L₃.rationalizationEquiv φ ψ hφ_inj hφψ_ex hψ_surj
 
@@ -291,8 +287,8 @@ omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [Finite G] in
 /-- Scalar extension of a tensor product of lattices: the equivalence over `K` used for
 multiplicativity of the reduction class. -/
 private lemma baseChange_tprod_equiv_tensorObj (X Y : FDRep K G)
-    {LX LY : Type u} [AddCommGroup LX] [Module R LX] [Module.Finite R LX]
-    [AddCommGroup LY] [Module R LY] [Module.Finite R LY]
+    {LX LY : Type u} [AddCommGroup LX] [Module R LX]
+    [AddCommGroup LY] [Module R LY]
     (ρX : _root_.Representation R G LX) (ρY : _root_.Representation R G LY)
     (eX : (_root_.Representation.baseChange K ρX).Equiv X.ρ)
     (eY : (_root_.Representation.baseChange K ρY).Equiv Y.ρ) :
@@ -367,6 +363,17 @@ noncomputable def decompositionMapK0
       ExactK0 (finiteModulesExactStructure k[G]) :=
   (decompositionMapFDRep (R := R) hπ_surj hπ_ker).comp (fdRepK0RingEquiv K G).symm.toRingHom
 
+/-- The decomposition map is the decomposition map on finite-dimensional representations
+transported along `TauCeti.fdRepK0RingEquiv`: on a class coming from `FDRep K G` it agrees
+with `decompositionMapFDRep`. -/
+private lemma decompositionMapK0_fdRepK0RingEquiv
+    (hπ_surj : Surjective (algebraMap R k))
+    (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R)
+    (x : ExactK0.{u} (ExactStructure.abelian (FDRep K G))) :
+    decompositionMapK0 hπ_surj hπ_ker (fdRepK0RingEquiv K G x) =
+      decompositionMapFDRep hπ_surj hπ_ker x := by
+  simp [decompositionMapK0]
+
 /-- **Defining characterization of `TauCeti.decompositionMapK0` via any `G`-stable
 `R`-lattice**: if `L` is a finitely generated torsion-free `R`-representation of `G` whose
 `K`-scalar extension is equivalent to `V`, then `d([V]) = [k ⊗_R L]` in `G₀(k[G])`. -/
@@ -380,9 +387,9 @@ theorem decompositionMapK0_of_lattice
     (e : (_root_.Representation.baseChange K ρL).Equiv ρ) :
     decompositionMapK0 hπ_surj hπ_ker (ExactK0.of (_root_.Representation.asModuleFG ρ)) =
       reductionK0 k ρL := by
-  rw [exactK0_of_asModuleFG_eq_fdRep, decompositionMapK0, RingHom.comp_apply,
-    RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply,
-    decompositionMapFDRep, ExactK0.liftRingHom_of]
+  rw [exactK0_of_asModuleFG_eq_fdRep,
+    decompositionMapK0_fdRepK0RingEquiv hπ_surj hπ_ker]
+  rw [decompositionMapFDRep, ExactK0.liftRingHom_of]
   rw [← exactK0_of_asModuleFG_baseChange]
   exact fdRepReductionObj_eq_of_equiv hπ_surj hπ_ker (FDRep.of ρ) ρL e
 

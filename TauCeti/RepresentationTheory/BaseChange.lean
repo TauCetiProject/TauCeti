@@ -1109,39 +1109,74 @@ noncomputable def baseChangeFDRepUnitIso :
     | tmul a x => simp
     | add x y _ _ => simp_all
 
+/-- **Base change of a tensor product of representations**: extending the scalars of a
+tensor product of representations gives the tensor product of the extensions. This is
+`AlgebraTensorModule.distribBaseChange` promoted to an equivalence of representations; it
+is the representation-level form of `TauCeti.baseChangeFDRepTensorIso`.
+
+The statement follows PaperLib's `baseChangeTprodEquiv` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
+noncomputable def baseChangeTprodEquiv {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W) :
+    (Representation.baseChange k' (ρ.tprod σ)).Equiv
+      ((Representation.baseChange k' ρ).tprod (Representation.baseChange k' σ)) :=
+  .mk (AlgebraTensorModule.distribBaseChange k k' V W) fun g => by
+    refine LinearMap.ext fun z => ?_
+    induction z using TensorProduct.inductionOn with
+    | tmul a x =>
+        induction x using TensorProduct.inductionOn with
+        | tmul v w =>
+            simp [Representation.baseChange_apply, Representation.tprod_apply,
+              TensorProduct.map_tmul, LinearMap.baseChange_tmul]
+        | add x y hx hy =>
+            have hx' : (AlgebraTensorModule.distribBaseChange k k' V W).toLinearMap
+                (a ⊗ₜ (TensorProduct.map (ρ g) (σ g)) x) =
+                (TensorProduct.map (LinearMap.baseChange k' (ρ g))
+                  (LinearMap.baseChange k' (σ g)))
+                  ((AlgebraTensorModule.distribBaseChange k k' V W).toLinearMap
+                    (a ⊗ₜ x)) := by
+              simpa only [LinearMap.comp_apply, Representation.baseChange_apply,
+                LinearMap.baseChange_tmul, Representation.tprod_apply] using hx
+            have hy' : (AlgebraTensorModule.distribBaseChange k k' V W).toLinearMap
+                (a ⊗ₜ (TensorProduct.map (ρ g) (σ g)) y) =
+                (TensorProduct.map (LinearMap.baseChange k' (ρ g))
+                  (LinearMap.baseChange k' (σ g)))
+                  ((AlgebraTensorModule.distribBaseChange k k' V W).toLinearMap
+                    (a ⊗ₜ y)) := by
+              simpa only [LinearMap.comp_apply, Representation.baseChange_apply,
+                LinearMap.baseChange_tmul, Representation.tprod_apply] using hy
+            simp only [LinearMap.comp_apply, Representation.baseChange_apply,
+              LinearMap.baseChange_tmul, Representation.tprod_apply, TensorProduct.tmul_add,
+              map_add]
+            exact congrArg₂ (· + ·) hx' hy'
+    | add x y hx hy =>
+        simp only [LinearMap.comp_apply, map_add, hx, hy]
+
+/-- On pure tensors, `TauCeti.baseChangeTprodEquiv` is
+`AlgebraTensorModule.distribBaseChange`: it sends `a ⊗ₜ (v ⊗ₜ w)` to
+`(a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ w)`. -/
+@[simp]
+theorem baseChangeTprodEquiv_tmul {V W : Type*} [AddCommMonoid V] [Module k V]
+    [AddCommMonoid W] [Module k W] (ρ : Representation k G V) (σ : Representation k G W)
+    (a : k') (v : V) (w : W) :
+    baseChangeTprodEquiv k' ρ σ (a ⊗ₜ (v ⊗ₜ w)) = (a ⊗ₜ v) ⊗ₜ (1 ⊗ₜ w) :=
+  AlgebraTensorModule.distribBaseChange_tmul k k' v w a
+
 /-- **Tensor products are preserved**: extending the scalars of a tensor product of
-representations gives the tensor product over `k'` of the extensions. -/
+representations gives the tensor product over `k'` of the extensions. This is
+`TauCeti.baseChangeTprodEquiv` transported along `FDRep.tprodEquiv` on both sides. -/
 noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
     (FDRep.of (Representation.baseChange k' (X ⊗ Y).ρ) : FDRep k' G) ≅
       FDRep.of (Representation.baseChange k' X.ρ) ⊗
         FDRep.of (Representation.baseChange k' Y.ρ) :=
-  (AlgebraTensorModule.distribBaseChange k k' X Y).toFDRepIso fun g z => by
-    rw [FDRep.of_ρ', Representation.baseChange_apply, FDRep.tensor_ρ, FDRep.tensor_ρ,
-      FDRep.of_ρ', FDRep.of_ρ', Representation.baseChange_apply, Representation.baseChange_apply]
-    induction z using TensorProduct.inductionOn with
-    | tmul a x =>
-        induction x using TensorProduct.inductionOn with
-        | tmul p q =>
-            rw [LinearMap.baseChange_tmul, TensorProduct.map_tmul,
-              AlgebraTensorModule.distribBaseChange_tmul,
-              AlgebraTensorModule.distribBaseChange_tmul, TensorProduct.map_tmul,
-              LinearMap.baseChange_tmul, LinearMap.baseChange_tmul]
-        | add p q hp hq => simp only [map_add, tmul_add, hp, hq]
-    | add x y hx hy => simp_all
-
-/-- **Base change of a tensor product of representations**: extending the scalars of a
-tensor product of representations gives the tensor product of the extensions. This is the
-representation-level form of `TauCeti.baseChangeFDRepTensorIso`, transported along
-`FDRep.tprodEquiv` on both sides. -/
-noncomputable def baseChangeTprodEquiv {V W : Type u} [AddCommGroup V] [Module k V]
-    [Module.Finite k V] [AddCommGroup W] [Module k W] [Module.Finite k W]
-    (ρ : Representation k G V) (σ : Representation k G W) :
-    (Representation.baseChange k' (ρ.tprod σ)).Equiv
-      ((Representation.baseChange k' ρ).tprod (Representation.baseChange k' σ)) :=
-  ((FDRep.tprodEquiv (FDRep.of ρ) (FDRep.of σ)).symm.baseChange k').trans
-    ((FDRep.isoToEquiv (baseChangeFDRepTensorIso k' (FDRep.of ρ) (FDRep.of σ))).trans
-      (FDRep.tprodEquiv (FDRep.of (Representation.baseChange k' ρ))
-        (FDRep.of (Representation.baseChange k' σ))))
+  let E : (Representation.baseChange k' (X ⊗ Y).ρ).Equiv
+      ((FDRep.of (Representation.baseChange k' X.ρ) ⊗
+        FDRep.of (Representation.baseChange k' Y.ρ)).ρ) :=
+    (((FDRep.tprodEquiv X Y).baseChange k').trans (baseChangeTprodEquiv k' X.ρ Y.ρ)).trans
+      (FDRep.tprodEquiv (FDRep.of (Representation.baseChange k' X.ρ))
+        (FDRep.of (Representation.baseChange k' Y.ρ))).symm
+  E.toLinearEquiv.toFDRepIso fun g x => E.isIntertwining _ _ g x
 
 end FDRepBaseChange
 

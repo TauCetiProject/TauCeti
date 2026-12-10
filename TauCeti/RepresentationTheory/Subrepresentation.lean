@@ -459,7 +459,11 @@ end ComapMap
 `f : ρ₁ → ρ₂` and `g : ρ₂ → ρ₃` with `f` injective and the pair `f, g` exact, and a
 subrepresentation `L₂` of `ρ₂`, the inclusion of the pullback `L₂.comap f` into `L₂` and the
 pushforward map from `L₂` to `L₂.map g` are intertwining maps, and they form an exact pair:
-the first is injective, the second is surjective, and the pair is exact. -/
+the first is injective, the second is surjective, and the pair is exact.
+
+Ported from PaperLib's `fdRepShortExact_latticeMaps` in
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
 theorem exists_intertwiningMap_comap_map_exact {A G : Type*} [Semiring A] [Monoid G]
     {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
     [AddCommMonoid V₃] [Module A V₃]
@@ -472,38 +476,45 @@ theorem exists_intertwiningMap_comap_map_exact {A G : Type*} [Semiring A] [Monoi
       Function.Injective φ ∧ Function.Exact φ ψ ∧ Function.Surjective ψ := by
   let L₁ := L₂.comap f
   let L₃ := L₂.map g
-  let φ : Representation.IntertwiningMap L₁.toRepresentation L₂.toRepresentation :=
-    { toLinearMap := (f.toLinearMap.comp L₁.toSubmodule.subtype).codRestrict L₂.toSubmodule
-        fun x ↦ Submodule.mem_comap.mp x.property
-      isIntertwining' := fun γ ↦ LinearMap.ext fun x ↦ Subtype.ext <| by
-        simpa [Subrepresentation.toRepresentation_apply] using f.isIntertwining _ _ γ x.val }
-  have hψ_mem : ∀ c, (g.toLinearMap.comp L₂.toSubmodule.subtype) c ∈ L₃.toSubmodule :=
+  have hφ_mem : ∀ x, (f.comp L₁.subtype) x ∈ L₂.toSubmodule :=
+    fun x ↦ x.property
+  have hψ_mem : ∀ c, (g.comp L₂.subtype) c ∈ L₃.toSubmodule :=
     fun x ↦ Submodule.mem_map.mpr ⟨x.val, x.property, rfl⟩
-  let ψ : Representation.IntertwiningMap L₂.toRepresentation L₃.toRepresentation :=
-    { toLinearMap := (g.toLinearMap.comp L₂.toSubmodule.subtype).codRestrict L₃.toSubmodule
-        hψ_mem
-      isIntertwining' := fun γ ↦ LinearMap.ext fun x ↦ Subtype.ext <| by
-        simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.coe_subtype,
-          Subrepresentation.coe_toRepresentation_apply]
-        exact g.isIntertwining _ _ γ x.val }
-  have hφ_inj : Function.Injective φ := fun a b hab ↦
-    Subtype.ext (hf_inj (congrArg Subtype.val hab))
-  have hψ_surj : Function.Surjective ψ := by
-    rintro ⟨_, ⟨y, hy, rfl⟩⟩
-    exact ⟨⟨y, hy⟩, rfl⟩
-  have hφψ_ex : Function.Exact φ ψ := fun x ↦ by
+  refine ⟨(f.comp L₁.subtype).codRestrict L₂ hφ_mem,
+    (g.comp L₂.subtype).codRestrict L₃ hψ_mem, ?_, ?_, ?_⟩
+  · intro a b hab
+    rw [Subtype.ext_iff] at hab ⊢
+    simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
+      Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype] at hab
+    exact hf_inj hab
+  · intro x
     constructor
     · intro hx
-      have hg0 : g x.val = 0 := congrArg Subtype.val hx
+      have hg0 : g x.val = 0 := by
+        have h := congrArg Subtype.val hx
+        simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
+          Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype] at h
+        exact h
       obtain ⟨v₁, hv₁⟩ := (hfg_ex x.val).mp hg0
       have hv₁_mem : v₁ ∈ L₁.toSubmodule :=
         Submodule.mem_comap.mpr (by
-          have h1 : f.toLinearMap v₁ = f v₁ := rfl
-          rw [h1, hv₁]; exact x.property)
-      exact ⟨⟨v₁, hv₁_mem⟩, Subtype.ext hv₁⟩
+          rw [Representation.IntertwiningMap.toLinearMap_apply, hv₁]; exact x.property)
+      refine ⟨⟨v₁, hv₁_mem⟩, ?_⟩
+      rw [Subtype.ext_iff]
+      simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
+        Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
+      exact hv₁
     · rintro ⟨y, rfl⟩
-      exact Subtype.ext (hfg_ex.apply_apply_eq_zero y.val)
-  exact ⟨φ, ψ, hφ_inj, hφψ_ex, hψ_surj⟩
+      rw [Subtype.ext_iff]
+      simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
+        Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype]
+      exact hfg_ex.apply_apply_eq_zero y.val
+  · rintro ⟨_, ⟨y, hy, rfl⟩⟩
+    refine ⟨⟨y, hy⟩, ?_⟩
+    rw [Subtype.ext_iff]
+    simp only [Representation.IntertwiningMap.codRestrict_apply_coe,
+      Representation.IntertwiningMap.comp_apply, Subrepresentation.coe_subtype,
+      Representation.IntertwiningMap.toLinearMap_apply]
 
 /-- Restricting linear forms to a subrepresentation intertwines the dual representation with the
 dual of the subrepresentation: it is the transpose of the inclusion. -/
