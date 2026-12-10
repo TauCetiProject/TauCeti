@@ -156,7 +156,7 @@ variable {T : StandardYoungTableau μ}
 rows. -/
 private theorem rowIndex_lt_of_isHeckeAdmissible (hT : T.IsHeckeAdmissible k l)
     (i : Fin μ.card) : rowIndex T.toTableau i < k :=
-  (YoungDiagram.lt_colLen_zero_of_mem (rowIndex_colIndex_mem T.toTableau i)).trans_le hT.1.1
+  (YoungTableau.rowIndex_lt_colLen_zero T.toTableau i).trans_le hT.1.1
 
 /-- Along an admissible path, the diagram reached after placing a label lies in the alcove. -/
 private theorem IsHeckeAdmissible.addCell_initialDiagram (hT : T.IsHeckeAdmissible k l)
@@ -193,6 +193,13 @@ private theorem IsHeckeAdmissible.one_or_lt (hT : T.IsHeckeAdmissible k l)
     rw [hrow, hz] at hw
     exact Or.inr (by omega)
 
+/-- A nontrivial path forces `k ≤ l` whenever the one-row case also does. -/
+private theorem IsHeckeAdmissible.le_of_one_lt_card (hT : T.IsHeckeAdmissible k l)
+    (hn : 1 < μ.card) (hk : k = 1 → k ≤ l) : k ≤ l := by
+  rcases hT.one_or_lt hn with h | h
+  · exact hk h
+  · exact h.le
+
 /-- **Contents of nearby labels on an admissible path.** For `3 ≤ l`, two labels of
 an admissible tableau that differ by at most two have contents less than `l` apart. These are the
 differences whose `Q`-integers enter the seminormal form, so at a root of unity of order `l` they
@@ -200,8 +207,7 @@ stay invertible along an admissible path. -/
 theorem IsHeckeAdmissible.abs_labelContent_sub_lt (hT : T.IsHeckeAdmissible k l)
     (hl : 3 ≤ l) {a b : Fin μ.card} (hab : a < b) (hba : (b : ℕ) ≤ a + 2) :
     |labelContent T.toTableau b - labelContent T.toTableau a| < l := by
-  have hkl : k ≤ l := by
-    rcases hT.one_or_lt (by omega) with hk | hk <;> omega
+  have hkl : k ≤ l := hT.le_of_one_lt_card (by omega) (by omega)
   have hra := rowIndex_lt_of_isHeckeAdmissible hT a
   have hrb := rowIndex_lt_of_isHeckeAdmissible hT b
   have hDa := (hT.2 a).abs_rowLen_sub_sub_le hkl hra hrb
@@ -237,47 +243,33 @@ theorem IsHeckeAdmissible.swap (hT : T.IsHeckeAdmissible k l) (i : ℕ)
     (hi : i + 1 < μ.card) (h : |axialDistance T.toTableau i hi| ≠ 1)
     (hd : axialDistance T.toTableau i hi ≠ l - 1) : (T.swap i hi h).IsHeckeAdmissible k l := by
   have hkl : k ≤ l := by
-    rcases hT.one_or_lt (by omega) with hk | hk
-    · have ha := rowIndex_lt_of_isHeckeAdmissible hT ⟨i, by omega⟩
-      have hb := rowIndex_lt_of_isHeckeAdmissible hT ⟨i + 1, hi⟩
-      have hd₁ := (T.axialDistance_eq_one_iff i hi).mpr (by omega)
-      exact (h (by rw [hd₁, abs_one])).elim
-    · omega
+    apply hT.le_of_one_lt_card (by omega)
+    intro hk
+    have ha := rowIndex_lt_of_isHeckeAdmissible hT ⟨i, by omega⟩
+    have hb := rowIndex_lt_of_isHeckeAdmissible hT ⟨i + 1, hi⟩
+    have hd₁ := (T.axialDistance_eq_one_iff i hi).mpr (by omega)
+    exact (h (by rw [hd₁, abs_one])).elim
   refine ⟨hT.1, fun j => ?_⟩
   by_cases hj : j.val = i + 1
   swap
   · rw [T.initialDiagram_swap_of_ne i hi h hj]
     exact hT.2 j
   obtain rfl : j = ⟨i + 1, hi⟩ := Fin.ext hj
-  set a : Fin μ.card := ⟨i, by omega⟩
-  have hja : (⟨i + 1, hi⟩ : Fin μ.card).val = a.val + 1 := rfl
-  -- before `i + 1`, the exchanged tableau has placed the cell of `i + 1` instead of that of `i`
-  have hrow : ∀ r, ((T.swap i hi h).initialDiagram ⟨i + 1, hi⟩).rowLen r =
-      (T.initialDiagram a).rowLen r + if rowIndex T.toTableau ⟨i + 1, hi⟩ = r then 1 else 0 := by
-    intro r
-    rw [(T.swap i hi h).rowLen_initialDiagram_of_val_eq_succ hja,
-      T.initialDiagram_swap_of_ne i hi h (j := a) (by simp [a])]
-    simp only [a, toTableau_swap, rowIndex_relabel, Equiv.swap_inv, Equiv.swap_apply_left]
+  have hja : (⟨i + 1, hi⟩ : Fin μ.card).val = (⟨i, by omega⟩ : Fin μ.card).val + 1 := rfl
   refine ⟨(YoungDiagram.colLen_le_of_le (initialDiagram_le _ _) 0).trans hT.1.1, ?_⟩
-  have hD := (hT.2 a).2
+  have hD := (hT.2 (⟨i, by omega⟩ : Fin μ.card)).2
   have hA := (hT.addCell_initialDiagram ⟨i + 1, hi⟩).2
   rw [(T.isAddable_initialDiagram _).rowLen_addCell,
     (T.isAddable_initialDiagram _).rowLen_addCell, T.rowLen_initialDiagram_of_val_eq_succ hja,
     T.rowLen_initialDiagram_of_val_eq_succ hja] at hA
-  have hda : axialDistance T.toTableau i hi =
-      labelContent T.toTableau ⟨i + 1, hi⟩ - labelContent T.toTableau a :=
-    axialDistance_def _ _ _
-  rw [hda, T.labelContent_eq_rowLen_initialDiagram_sub_rowIndex,
-    T.labelContent_eq_rowLen_initialDiagram_sub_rowIndex,
-    T.rowLen_initialDiagram_of_val_eq_succ hja] at hd
-  rw [hrow, hrow]
-  generalize rowIndex T.toTableau a = ra at *
+  rw [T.axialDistance_eq_rowLen_initialDiagram_sub i hi] at hd
+  rw [T.rowLen_initialDiagram_swap_succ, T.rowLen_initialDiagram_swap_succ]
+  generalize rowIndex T.toTableau (⟨i, by omega⟩ : Fin μ.card) = ra at *
   generalize rowIndex T.toTableau ⟨i + 1, hi⟩ = rb at *
   split_ifs at hA hd ⊢ <;> subst_vars <;> push_cast at hA hd ⊢ <;> omega
 
 /-- Exchanging consecutive labels of an admissible path preserves admissibility exactly when
 the axial distance avoids the upper alcove boundary. -/
-@[simp]
 theorem IsHeckeAdmissible.isHeckeAdmissible_swap_iff (hT : T.IsHeckeAdmissible k l)
     (i : ℕ) (hi : i + 1 < μ.card) (h : |axialDistance T.toTableau i hi| ≠ 1) :
     (T.swap i hi h).IsHeckeAdmissible k l ↔ axialDistance T.toTableau i hi ≠ l - 1 := by
@@ -289,29 +281,15 @@ theorem IsHeckeAdmissible.isHeckeAdmissible_swap_iff (hT : T.IsHeckeAdmissible k
     omega
   have hra := rowIndex_lt_of_isHeckeAdmissible hT ⟨i, by omega⟩
   have hrb := rowIndex_lt_of_isHeckeAdmissible hT ⟨i + 1, hi⟩
-  have hkl : k ≤ l := by
-    rcases hT.one_or_lt (by omega) with hk | hk <;> omega
-  set a : Fin μ.card := ⟨i, by omega⟩
-  have hja : (⟨i + 1, hi⟩ : Fin μ.card).val = a.val + 1 := rfl
-  have hrow : ∀ r, ((T.swap i hi h).initialDiagram ⟨i + 1, hi⟩).rowLen r =
-      (T.initialDiagram a).rowLen r + if rowIndex T.toTableau ⟨i + 1, hi⟩ = r then 1 else 0 := by
-    intro r
-    rw [(T.swap i hi h).rowLen_initialDiagram_of_val_eq_succ hja,
-      T.initialDiagram_swap_of_ne i hi h (j := a) (by simp [a])]
-    simp only [a, toTableau_swap, rowIndex_relabel, Equiv.swap_inv, Equiv.swap_apply_left]
+  have hkl : k ≤ l := hT.le_of_one_lt_card (by omega) (by omega)
   have hwidth := (hs.2 ⟨i + 1, hi⟩).2
-  rw [hrow, hrow] at hwidth
-  have htop := (T.initialDiagram a).rowLen_anti 0
+  rw [T.rowLen_initialDiagram_swap_succ, T.rowLen_initialDiagram_swap_succ] at hwidth
+  have htop := (T.initialDiagram (⟨i, by omega⟩ : Fin μ.card)).rowLen_anti 0
     (rowIndex T.toTableau ⟨i + 1, hi⟩) (Nat.zero_le _)
-  have hbottom := (T.initialDiagram a).rowLen_anti (rowIndex T.toTableau a)
-    (k - 1) (by omega)
-  have hda : axialDistance T.toTableau i hi =
-      labelContent T.toTableau ⟨i + 1, hi⟩ - labelContent T.toTableau a :=
-    axialDistance_def _ _ _
-  rw [hda, T.labelContent_eq_rowLen_initialDiagram_sub_rowIndex,
-    T.labelContent_eq_rowLen_initialDiagram_sub_rowIndex,
-    T.rowLen_initialDiagram_of_val_eq_succ hja] at hd
-  generalize rowIndex T.toTableau a = ra at *
+  have hbottom := (T.initialDiagram ⟨i, by omega⟩).rowLen_anti
+    (rowIndex T.toTableau ⟨i, by omega⟩) (k - 1) (by omega)
+  rw [T.axialDistance_eq_rowLen_initialDiagram_sub i hi] at hd
+  generalize rowIndex T.toTableau (⟨i, by omega⟩ : Fin μ.card) = ra at *
   generalize rowIndex T.toTableau ⟨i + 1, hi⟩ = rb at *
   split_ifs at hd hwidth <;> subst_vars <;> push_cast at hd <;> omega
 

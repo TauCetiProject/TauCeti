@@ -956,7 +956,7 @@ theorem seminormalRep_T_single_of_abs_eq_one (i : Fin (μ.card - 1)) (U : Standa
       ((↑q⁻¹ : K) * seminormalDiag ((q : K) ^ 2) (axialDistance U.toTableau i (by omega))) •
           Pi.single U 1 := by
   refine (seminormalRepOn_T_single_of_swap_notMem_range (e := Function.Embedding.refl _) i
-    fun h' => absurd h h').trans ?_
+    fun h' => absurd h (by simpa only [Function.Embedding.coe_refl, id_eq] using h')).trans ?_
   simp only [Function.Embedding.coe_refl, id_eq]
 
 /-- If the labels `i` and `i + 1` lie in the same row of a standard tableau `U`, then `T_i` acts
