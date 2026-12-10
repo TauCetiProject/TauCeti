@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
 public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Fin.Basic
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Data.Fin.VecNotation
@@ -192,12 +193,6 @@ theorem IsQuasiCartanCompanion.abs_mul_le_three_of_posDef (h : B.IsSkewSymmetriz
   rw [← hA.apply_mul_apply_eq_abs_mul h hij]
   omega
 
-private theorem sign_mul_sign_of_ne_zero {x : ℤ} (hx : x ≠ 0) :
-    Int.sign x * Int.sign x = 1 := by
-  rcases lt_or_gt_of_ne hx with hneg | hpos
-  · simp [Int.sign_eq_neg_one_of_neg hneg]
-  · simp [Int.sign_eq_one_of_pos hpos]
-
 private theorem prod_neg_sign_eq_one_or_neg_one (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A) {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : h.diagram.IsChordlessCycle v) (a : Fin m) :
@@ -288,16 +283,6 @@ private theorem posDef_signConjugate {m : ℕ} {s : K → ℤ} {A : Matrix K K �
   rw [heq]
   exact (hpd.submatrix hv).conjTranspose_mul_mul_same hDinj
 
-private theorem prod_eq_one_or_neg_one {ι : Type*} (s : Finset ι) (g : ι → ℤ)
-    (hg : ∀ x, g x = 1 ∨ g x = -1) :
-    ∏ x ∈ s, g x = 1 ∨ ∏ x ∈ s, g x = -1 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => left; simp
-  | @insert a t ha ih =>
-    rw [Finset.prod_insert ha]
-    rcases hg a with h1 | h1 <;> rcases ih with h2 | h2 <;> simp [h1, h2]
-
 private theorem signConjugate_nonpos_offDiag (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A) {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : h.diagram.IsChordlessCycle v) (ε : Fin m → ℤ)
@@ -341,7 +326,8 @@ private theorem isFiniteType_signConjugate (h : B.IsSkewSymmetrizer s)
   let g : Fin m → ℤ := fun a ↦ -Int.sign (A (v a) (v (a + 1)))
   have hg : ∀ a, g a = 1 ∨ g a = -1 := prod_neg_sign_eq_one_or_neg_one h hA hv
   let ε : Fin m → ℤ := fun c ↦ ∏ r ∈ Finset.univ.filter (fun r : Fin m ↦ r.val < c.val), g r
-  have hε : ∀ c, ε c = 1 ∨ ε c = -1 := fun c ↦ prod_eq_one_or_neg_one _ g hg
+  have hε : ∀ c, ε c = 1 ∨ ε c = -1 :=
+    fun c ↦ Finset.prod_eq_one_or_neg_one _ (fun a _ ↦ hg a)
   have hεmul : ∀ a, ε a * ε (a + 1) = g a := prefixProd_mul_next g hg hprod
   let T : Matrix (Fin m) (Fin m) ℤ := Matrix.of fun a b ↦ ε a * ε b * A (v a) (v b)
   have hTdiag : ∀ a, T a a = 2 := fun a ↦ by
@@ -368,31 +354,10 @@ theorem IsQuasiCartanCompanion.prod_neg_sign_chordlessCycle_of_posDef (h : B.IsS
     (hpd : (Matrix.of fun i j ↦ (s i : ℚ) * (A i j : ℚ)).PosDef)
     {m : ℕ} [NeZero m] {v : Fin m → K} (hv : h.diagram.IsChordlessCycle v) :
     ∏ a : Fin m, (-Int.sign (A (v a) (v (a + 1)))) = -1 := by
-  rcases prod_eq_one_or_neg_one Finset.univ
-      (fun a ↦ -Int.sign (A (v a) (v (a + 1))))
-      (prod_neg_sign_eq_one_or_neg_one h hA hv) with h1 | hm1
+  rcases Finset.prod_eq_one_or_neg_one Finset.univ
+      (fun a _ ↦ prod_neg_sign_eq_one_or_neg_one h hA hv a) with h1 | hm1
   · exact False.elim (isFiniteType_signConjugate h hA hpd hv h1)
   · exact hm1
-
-private theorem isChordlessCycle_three_of_ne_zero (h : B.IsSkewSymmetrizer s)
-    {i j k : K} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
-    (hBij : B i j ≠ 0) (hBjk : B j k ≠ 0) (hBki : B k i ≠ 0) :
-    h.diagram.IsChordlessCycle ![i, j, k] := by
-  classical
-  let v : Fin 3 → K := ![i, j, k]
-  have hv_inj : Function.Injective v := fun a b hab ↦ by
-    fin_cases a <;> fin_cases b <;> simp_all [v]
-  have hadj (a b : Fin 3) (hab : a ≠ b) : h.diagram.graph.Adj (v a) (v b) := by
-    rw [h.diagram_graph, diagramGraph_adj]
-    refine ⟨hv_inj.ne hab, ?_, ?_⟩
-    · fin_cases a <;> fin_cases b <;> simp_all [v, h.apply_eq_zero_iff]
-    · fin_cases a <;> fin_cases b <;> simp_all [v, h.apply_eq_zero_iff]
-  refine ⟨le_rfl, hv_inj, fun a b ↦ ⟨fun h' ↦ ?_, fun h' ↦ ?_⟩⟩
-  · have hab : a ≠ b := fun he ↦ h.diagram.graph.ne_of_adj h' (congrArg v he)
-    fin_cases a <;> fin_cases b <;> simp_all
-  · rcases h' with rfl | rfl
-    · exact hadj _ _ (by revert a; decide)
-    · exact hadj _ _ (by revert b; decide)
 
 /-- On any chordless 3-cycle `{i, j, k}` of `h.diagram`, a positive definite quasi-Cartan
 companion satisfies `Int.sign (A i j) = Int.sign (A i k) * Int.sign (A k j)`. -/
@@ -403,15 +368,19 @@ theorem IsQuasiCartanCompanion.sign_triangle_of_posDef (h : B.IsSkewSymmetrizer 
     (hBij : B i j ≠ 0) (hBjk : B j k ≠ 0) (hBki : B k i ≠ 0) :
     Int.sign (A i j) = Int.sign (A i k) * Int.sign (A k j) := by
   have hprod := hA.prod_neg_sign_chordlessCycle_of_posDef h hpd
-    (isChordlessCycle_three_of_ne_zero h hij hik hjk hBij hBjk hBki)
+    (h.isChordlessCycle_three_of_ne_zero hij hik hjk hBij hBjk hBki)
   rw [Fin.prod_univ_three] at hprod
   have hprod' : -(Int.sign (A i j)) * -(Int.sign (A j k)) * -(Int.sign (A k i)) = -1 := by
     simpa [Fin.reduceAdd] using hprod
   have hsign : Int.sign (A i j) * Int.sign (A j k) * Int.sign (A k i) = 1 := by linarith
-  have hjk_sq : Int.sign (A k j) * Int.sign (A k j) = 1 := sign_mul_sign_of_ne_zero
-    (((hA.apply_eq_zero_iff hjk.symm).not).mpr ((h.apply_eq_zero_iff.not).mp hBjk))
-  have hki_sq : Int.sign (A i k) * Int.sign (A i k) = 1 := sign_mul_sign_of_ne_zero
-    (((hA.apply_eq_zero_iff hik).not).mpr ((h.apply_eq_zero_iff.not).mp hBki))
+  have hAkj : A k j ≠ 0 :=
+    (hA.apply_eq_zero_iff hjk.symm).not.mpr (h.apply_eq_zero_iff.not.mp hBjk)
+  have hAik : A i k ≠ 0 :=
+    (hA.apply_eq_zero_iff hik).not.mpr (h.apply_eq_zero_iff.not.mp hBki)
+  have hjk_sq : Int.sign (A k j) * Int.sign (A k j) = 1 := by
+    rw [← abs_mul_abs_self, Int.abs_sign_of_ne_zero hAkj, one_mul]
+  have hki_sq : Int.sign (A i k) * Int.sign (A i k) = 1 := by
+    rw [← abs_mul_abs_self, Int.abs_sign_of_ne_zero hAik, one_mul]
   rw [← hA.sign_symm h j k, ← hA.sign_symm h k i] at hsign
   calc Int.sign (A i j) = Int.sign (A i j) * (Int.sign (A k j) * Int.sign (A k j)) *
       (Int.sign (A i k) * Int.sign (A i k)) := by rw [hjk_sq, hki_sq, mul_one, mul_one]

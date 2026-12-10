@@ -732,6 +732,29 @@ theorem diagram_graph {B : Matrix K K ℤ} {s : K → ℤ} (h : B.IsSkewSymmetri
   · subst hij; simp [h.apply_self i]
   · simp [hij, Ne.symm hij, h.apply_eq_zero_iff]
 
+omit [DecidableEq K] in
+/-- Three distinct vertices with nonzero cyclic matrix entries form a chordless triangle. -/
+theorem isChordlessCycle_three_of_ne_zero {B : Matrix K K ℤ} {s : K → ℤ}
+    (h : B.IsSkewSymmetrizer s)
+    {i j k : K} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
+    (hBij : B i j ≠ 0) (hBjk : B j k ≠ 0) (hBki : B k i ≠ 0) :
+    h.diagram.IsChordlessCycle ![i, j, k] := by
+  classical
+  let v : Fin 3 → K := ![i, j, k]
+  have hv_inj : Function.Injective v := fun a b hab ↦ by
+    fin_cases a <;> fin_cases b <;> simp_all [v]
+  have hadj (a b : Fin 3) (hab : a ≠ b) : h.diagram.graph.Adj (v a) (v b) := by
+    rw [h.diagram_graph, diagramGraph_adj]
+    refine ⟨hv_inj.ne hab, ?_, ?_⟩
+    · fin_cases a <;> fin_cases b <;> simp_all [v, h.apply_eq_zero_iff]
+    · fin_cases a <;> fin_cases b <;> simp_all [v, h.apply_eq_zero_iff]
+  refine ⟨le_rfl, hv_inj, fun a b ↦ ⟨fun h' ↦ ?_, fun h' ↦ ?_⟩⟩
+  · have hab : a ≠ b := fun he ↦ h.diagram.graph.ne_of_adj h' (congrArg v he)
+    fin_cases a <;> fin_cases b <;> simp_all
+  · rcases h' with rfl | rfl
+    · exact hadj _ _ (by revert a; decide)
+    · exact hadj _ _ (by revert b; decide)
+
 private theorem eq_of_diagram_eq_of_cartanCompanion_eq {B₁ B₂ : Matrix K K ℤ}
     {s₁ s₂ : K → ℤ} (h₁ : B₁.IsSkewSymmetrizer s₁) (h₂ : B₂.IsSkewSymmetrizer s₂)
     (hdiag : h₁.diagram = h₂.diagram) (hcomp : B₁.cartanCompanion = B₂.cartanCompanion) :

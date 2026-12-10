@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Mutation
 import TauCeti.Data.Fin.Basic
 import Mathlib.Data.Fin.Basic
 import Mathlib.Data.Finset.Sort
-import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -52,30 +51,6 @@ private theorem diagram_graph_adj_iff (h : B.IsSkewSymmetrizer s) {x y : K} :
   refine and_congr_right fun hne ↦ ?_
   simp [hne, hne.symm, h.apply_eq_zero_iff (i := x) (j := y)]
 
-private theorem sign_sq_of_ne_zero {x : ℤ} (hx : x ≠ 0) :
-    Int.sign x * Int.sign x = 1 := by
-  rcases lt_or_gt_of_ne hx with hneg | hpos
-  · simp [Int.sign_eq_neg_one_of_neg hneg]
-  · simp [Int.sign_eq_one_of_pos hpos]
-
-private theorem isChordlessCycle_three_of_ne_zero (h : B.IsSkewSymmetrizer s)
-    {i j k : K} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
-    (hBij : B i j ≠ 0) (hBjk : B j k ≠ 0) (hBki : B k i ≠ 0) :
-    h.diagram.IsChordlessCycle ![i, j, k] := by
-  let v : Fin 3 → K := ![i, j, k]
-  have hv_inj : Function.Injective v := fun a b hab ↦ by
-    fin_cases a <;> fin_cases b <;> simp_all [v]
-  have hadj (a b : Fin 3) (hab : a ≠ b) : h.diagram.graph.Adj (v a) (v b) := by
-    rw [h.diagram_graph_adj_iff]
-    refine ⟨hv_inj.ne hab, ?_⟩
-    fin_cases a <;> fin_cases b <;> simp_all [v, h.apply_eq_zero_iff]
-  refine ⟨le_rfl, hv_inj, fun a b ↦ ⟨fun h' ↦ ?_, fun h' ↦ ?_⟩⟩
-  · have hab : a ≠ b := fun he ↦ h.diagram.graph.ne_of_adj h' (congrArg v he)
-    fin_cases a <;> fin_cases b <;> simp_all
-  · rcases h' with rfl | rfl
-    · exact hadj _ _ (by revert a; decide)
-    · exact hadj _ _ (by revert b; decide)
-
 end OrientationHelpers
 
 section OrientationPreservation
@@ -83,11 +58,6 @@ section OrientationPreservation
 open Fin.NatCast
 
 variable {K : Type*} [DecidableEq K] {B : Matrix K K ℤ} {s : K → ℤ} {A : Matrix K K ℤ}
-
-private theorem diagram_neg_matrixMutation (h : B.IsSkewSymmetrizer s) (k : K) :
-    (h.neg.matrixMutation k).diagram = -(h.matrixMutation k).diagram := by
-  rw [h.neg.diagram_matrixMutation, h.diagram_matrixMutation, h.diagram_neg,
-    ExchangeDiagram.mutation_neg]
 
 private theorem oriented_of_k_notMem_range_same_sign (h : B.IsSkewSymmetrizer s)
     (hori : h.diagram.AllChordlessCyclesOriented) (k : K) {m : ℕ} [NeZero m]
@@ -669,7 +639,7 @@ private theorem oriented_of_k_notMem_range_subcaseB (h : B.IsSkewSymmetrizer s)
     simp only [Nat.zero_le, le_rfl, hnotle, ite_true, ite_false] at h0l hlc
     rw [f_add_arcLen f hf0 r] at hlc; rw [h.diagram_edge_iff] at h0l hlc
     have h_neg : (h.neg.matrixMutation k).diagram.IsChordlessCycle v := by
-      rw [diagram_neg_matrixMutation h k, ExchangeDiagram.isChordlessCycle_neg_iff]; exact hv
+      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.isChordlessCycle_neg_iff]; exact hv
     have hori_neg : h.neg.diagram.AllChordlessCyclesOriented := by
       rw [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff]; exact hori
     have hfS_neg (a : Fin m) : (-B) (v a) k ≠ 0 ↔ a ∈ Set.range f := by simpa using hfS a
@@ -677,7 +647,7 @@ private theorem oriented_of_k_notMem_range_subcaseB (h : B.IsSkewSymmetrizer s)
       r hL (by simp [hB0]) (by simp [h0l])
       (by simpa using (h.apply_pos_iff (i := k) (j := v (f (r + 1)))).mp hlc)
     right; intro a
-    simpa only [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge] using hres a
+    simpa only [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge] using hres a
 
 private theorem subcaseA_one_opp (h : B.IsSkewSymmetrizer s)
     (hori : h.diagram.AllChordlessCyclesOriented) (k : K) {m t : ℕ} [NeZero m] [NeZero t]
@@ -713,7 +683,7 @@ private theorem subcaseA_one_opp (h : B.IsSkewSymmetrizer s)
       simp [posPart_eq_zero.mpr h2'.le, negPart_eq_zero.mpr h1.le]
     · have h2' : 0 < B k (v (f (r + 1))) := (h.apply_pos_iff (i := k) (j := v (f (r + 1)))).mpr h2
       simp [posPart_eq_zero.mpr h1.le, negPart_eq_zero.mpr h2'.le]
-  have hcyc := isChordlessCycle_three_of_ne_zero h hne hfr_ne hfr1_ne (by rwa [← hBeq]) hBfr1
+  have hcyc := h.isChordlessCycle_three_of_ne_zero hne hfr_ne hfr1_ne (by rwa [← hBeq]) hBfr1
     ((h.apply_eq_zero_iff (i := v (f r)) (j := k)).not.mp hBfr)
   rw [ExchangeDiagram.allChordlessCyclesOriented_def] at hori
   rcases hori hcyc with hfwd | hbwd
@@ -859,8 +829,11 @@ private theorem oriented_of_k_notMem_range_subcaseA_ge_two (h : B.IsSkewSymmetri
   have htri := hA.sign_triangle_of_posDef h hpd hne (fun heq ↦ hk ⟨_, heq⟩)
     (fun heq ↦ hk ⟨_, heq⟩) hBne ((hfS _).mpr ⟨r + 1, rfl⟩)
     ((h.apply_eq_zero_iff (i := v (f r)) (j := k)).not.mp ((hfS _).mpr ⟨r, rfl⟩))
-  have hsq := sign_sq_of_ne_zero (((hA.apply_eq_zero_iff hne.symm).not).mpr
-    ((h.apply_eq_zero_iff (i := v (f r)) (j := v (f (r + 1)))).not.mp hBne))
+  have hAne : A (v (f (r + 1))) (v (f r)) ≠ 0 :=
+    (hA.apply_eq_zero_iff hne.symm).not.mpr (h.apply_eq_zero_iff.not.mp hBne)
+  have hsq : Int.sign (A (v (f (r + 1))) (v (f r))) *
+      Int.sign (A (v (f (r + 1))) (v (f r))) = 1 := by
+    rw [← abs_mul_abs_self, Int.abs_sign_of_ne_zero hAne, one_mul]
   calc ∏ j : Fin L, (-Int.sign (A (w j.castSucc) (w j.succ)))
       = (∏ j : Fin L, (-Int.sign (A (w j.castSucc) (w j.succ)))) *
           ((-Int.sign (A (v (f (r + 1))) (v (f r)))) *

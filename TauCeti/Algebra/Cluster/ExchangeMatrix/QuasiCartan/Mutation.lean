@@ -483,7 +483,8 @@ section CyclesThroughVertex
 
 variable {K : Type*} [DecidableEq K] {B : Matrix K K ℤ} {s : K → ℤ} {A : Matrix K K ℤ}
 
-private theorem diagram_neg_matrixMutation (h : B.IsSkewSymmetrizer s) (k : K) :
+/-- Negating the exchange matrix reverses all edges in its mutated diagram. -/
+theorem diagram_neg_matrixMutation (h : B.IsSkewSymmetrizer s) (k : K) :
     (h.neg.matrixMutation k).diagram = -(h.matrixMutation k).diagram := by
   rw [h.neg.diagram_matrixMutation, h.diagram_matrixMutation, h.diagram_neg,
     ExchangeDiagram.mutation_neg]
@@ -569,24 +570,24 @@ private theorem oriented_of_k_zero_three (h : B.IsSkewSymmetrizer s)
     (∀ a : Fin 3, (h.matrixMutation k).diagram.edge (v a) (v (a + 1))) ∨
       (∀ a : Fin 3, (h.matrixMutation k).diagram.edge (v (a + 1)) (v a)) := by
   have h_neg : (h.neg.matrixMutation k).diagram.IsChordlessCycle v := by
-    rw [diagram_neg_matrixMutation h k, ExchangeDiagram.isChordlessCycle_neg_iff]; exact hv
+    rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.isChordlessCycle_neg_iff]; exact hv
   have hori_neg : h.neg.diagram.AllChordlessCyclesOriented := by
     rw [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff]; exact hori
   rcases hv.edge_or_edge_succ 0 with h01 | h10 <;> rcases hv.edge_or_edge_succ 2 with h20 | h02
   · exact Or.inl (oriented_of_k_zero_three_fwd h hA hpd k hv0 hv h20 h01)
   · exact False.elim (oriented_of_k_zero_three_source h hori k hv0 hv h01 h02)
   · have h10' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 1) := by
-      rw [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge]; exact h10
+      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h10
     have h20' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 2) := by
-      rw [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge]; exact h20
+      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h20
     exact False.elim (oriented_of_k_zero_three_source h.neg hori_neg k hv0 h_neg h10' h20')
   · have h02' : (h.neg.matrixMutation k).diagram.edge (v 2) (v 0) := by
-      rw [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge]; exact h02
+      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h02
     have h10' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 1) := by
-      rw [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge]; exact h10
+      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h10
     have hres := oriented_of_k_zero_three_fwd h.neg hA.neg hpd k hv0 h_neg h02' h10'
     right; intro a
-    simpa only [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge] using hres a
+    simpa only [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge] using hres a
 
 private theorem oriented_of_k_zero_ge_four_source_entry (h : B.IsSkewSymmetrizer s) (k : K)
     {n : ℕ} {v : Fin (n + 1) → K} (hv0 : v 0 = k)
@@ -771,7 +772,7 @@ private theorem oriented_of_k_zero_ge_four (h : B.IsSkewSymmetrizer s)
     (∀ a : Fin (n + 1), (h.matrixMutation k).diagram.edge (v a) (v (a + 1))) ∨
       (∀ a : Fin (n + 1), (h.matrixMutation k).diagram.edge (v (a + 1)) (v a)) := by
   have h_neg : (h.neg.matrixMutation k).diagram.IsChordlessCycle v := by
-    rw [diagram_neg_matrixMutation h k, ExchangeDiagram.isChordlessCycle_neg_iff]; exact hv
+    rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.isChordlessCycle_neg_iff]; exact hv
   have hori_neg : h.neg.diagram.AllChordlessCyclesOriented := by
     rw [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff]; exact hori
   have hln := hv.edge_or_edge_succ (Fin.last n)
@@ -780,17 +781,17 @@ private theorem oriented_of_k_zero_ge_four (h : B.IsSkewSymmetrizer s)
   · exact Or.inl (oriented_of_k_zero_ge_four_fwd h hori k hn hv0 hv hl0 (by simpa using h01))
   · exact False.elim (oriented_of_k_zero_ge_four_source h hori k hv0 hv (by simpa using h01) h0l)
   · have h10' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 1) := by
-      rw [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge]; simpa using h10
+      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; simpa using h10
     have hl0' : (h.neg.matrixMutation k).diagram.edge (v 0) (v (Fin.last n)) := by
-      rw [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge]; exact hl0
+      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact hl0
     exact False.elim (oriented_of_k_zero_ge_four_source h.neg hori_neg k hv0 h_neg h10' hl0')
   · have h0l' : (h.neg.matrixMutation k).diagram.edge (v (Fin.last n)) (v 0) := by
-      rw [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge]; exact h0l
+      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; exact h0l
     have h10' : (h.neg.matrixMutation k).diagram.edge (v 0) (v 1) := by
-      rw [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge]; simpa using h10
+      rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]; simpa using h10
     have hres := oriented_of_k_zero_ge_four_fwd h.neg hori_neg k hn hv0 h_neg h0l' h10'
     right; intro a
-    simpa only [diagram_neg_matrixMutation h k, ExchangeDiagram.neg_edge] using hres a
+    simpa only [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge] using hres a
 
 /-- Any chordless cycle in the mutated diagram that passes through the mutated vertex `k` is
 coherently oriented. -/
