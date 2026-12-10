@@ -10,9 +10,11 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Order.IsLUB
+import Mathlib.MeasureTheory.Measure.WithDensity
+import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
-# Left continuity of cumulative lower integrals
+# Monotonicity and one-sided continuity of cumulative lower integrals
 
 Cumulative nonnegative integrals over open initial segments are left-continuous, even when
 infinite. For an atomless measure the same holds for closed initial segments. No integrability
@@ -22,6 +24,10 @@ left-continuous extended-valued paths before any moment or local-integrability a
 The increments of a cumulative lower integral are the integrals over half-open intervals:
 `∫_{(s, t]} f = ∫_{(-∞, t]} f - ∫_{(-∞, s]} f` whenever the subtracted integral is finite
 (`TauCeti.setLIntegral_Ioc_eq_sub`).
+
+Lower integrals over `(a, s]` are monotone in `s` (`TauCeti.monotone_setLIntegral_Ioc`), and
+right-continuous in `s` wherever they are finite somewhere to the right of `s`
+(`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`).
 -/
 
 public section
@@ -84,5 +90,25 @@ theorem setLIntegral_Ioc_eq_sub {ι : Type*} [LinearOrder ι] [TopologicalSpace 
       (disjoint_left.2 fun x hx hx' => not_le.2 hx'.1 hx), ENNReal.add_sub_cancel_left hs]
   · rw [Ioc_eq_empty hts.not_gt, setLIntegral_empty,
       tsub_eq_zero_of_le (lintegral_mono_set (Iic_subset_Iic.2 hts))]
+
+/-- Lower integrals `s ↦ ∫⁻ r in Ioc a s, f r ∂μ` are monotone in the endpoint `s`. -/
+theorem monotone_setLIntegral_Ioc {α : Type*} [MeasurableSpace α] [Preorder α] {μ : Measure α}
+    (f : α → ℝ≥0∞) (a : α) : Monotone fun s ↦ ∫⁻ r in Ioc a s, f r ∂μ :=
+  fun _ _ hst ↦ lintegral_mono_set (Ioc_subset_Ioc_right hst)
+
+/-- The lower integral over `(a, x]` tends to the lower integral over `(a, s]` as `x → s⁺`,
+provided the lower integral over `(a, b]` is finite for some `b > s`. Neither measurability of
+the integrand nor finiteness beyond `b` is required. -/
+theorem tendsto_setLIntegral_Ioc_nhdsGT {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+    [OrderTopology ι] [FirstCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    (μ : Measure ι) (f : ι → ℝ≥0∞) (a : ι) {s : ι}
+    (hf : ∃ b > s, ∫⁻ r in Ioc a b, f r ∂μ ≠ ∞) :
+    Tendsto (fun x ↦ ∫⁻ r in Ioc a x, f r ∂μ) (𝓝[>] s) (𝓝 (∫⁻ r in Ioc a s, f r ∂μ)) := by
+  -- The integral over `(a, x]` is the mass of `(-∞, x]` for `f μ` restricted to `(a, ∞)`.
+  have hν (x : ι) : (μ.withDensity f).restrict (Ioi a) (Iic x) = ∫⁻ r in Ioc a x, f r ∂μ := by
+    rw [Measure.restrict_apply measurableSet_Iic, Iic_inter_Ioi,
+      withDensity_apply _ measurableSet_Ioc]
+  simp only [← hν] at hf ⊢
+  exact tendsto_measure_Iic_nhdsGT hf
 
 end TauCeti
