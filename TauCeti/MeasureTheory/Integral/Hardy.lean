@@ -267,13 +267,6 @@ private theorem one_sub_inv_sub_zero_rpow_neg {p : ℝ} (hp : 1 < p) :
   rw [sub_zero, (Real.HolderConjugate.conjExponent hp).one_sub_inv, Real.rpow_neg_eq_inv_rpow,
     inv_inv, Real.conjExponent]
 
-/-- At the weight exponent `ε = 0`, the left-hand integrand `(∫₀ˣ f)^p x^(-p)` of the weighted
-Hardy inequality is the `p`-th power of the Hardy average `(∫₀ˣ f) / x`. -/
-private theorem div_ofReal_rpow_eq_rpow_mul {p x : ℝ} (hp : 0 ≤ p) (hx : 0 < x) (a : ℝ≥0∞) :
-    (a / ENNReal.ofReal x) ^ p = a ^ p * ENNReal.ofReal (x ^ (-p)) := by
-  rw [← ENNReal.ofReal_rpow_of_pos hx, ENNReal.rpow_neg, ENNReal.div_rpow_of_nonneg _ _ hp,
-    div_eq_mul_inv]
-
 /-- **Hardy's inequality** (Hardy–Littlewood–Pólya, Theorem 327): for `p > 1`,
 `∫₀^∞ ((∫₀ˣ f) / x)^p dx ≤ (p / (p - 1))^p ∫₀^∞ f^p dx`. This is the case `ε = 0` of
 `TauCeti.hardy_rpow_weight_le`. -/
@@ -285,7 +278,7 @@ theorem hardy_le {p : ℝ} (hp : 1 < p) {f : ℝ → ℝ≥0∞}
   simp only [one_sub_inv_sub_zero_rpow_neg hp, zero_mul, Real.rpow_zero, ENNReal.ofReal_one,
     mul_one, zero_sub, mul_neg] at h
   exact le_of_eq_of_le (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
-    div_ofReal_rpow_eq_rpow_mul (zero_lt_one.trans hp).le hx _) h
+    ENNReal.div_ofReal_rpow_of_pos (zero_lt_one.trans hp).le hx _) h
 
 /-- **The tail form of Hardy's inequality with a power weight** (Balinsky–Evans–Lewis,
 Theorem 1.2.1, (1.2.2); Hardy–Littlewood–Pólya, Theorem 330): for `p ≥ 1` and `ε > 1 - 1/p`,
@@ -401,7 +394,7 @@ theorem hardy_sharp {p : ℝ} (hp : 1 < p) {c : ℝ≥0∞}
   simp only [zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg]
     at hfin hlt
   exact ⟨f, hf, hfin, hlt.trans_eq (setLIntegral_congr_fun measurableSet_Ioi fun x (hx : 0 < x) ↦
-    (div_ofReal_rpow_eq_rpow_mul (zero_lt_one.trans hp).le hx _).symm)⟩
+    (ENNReal.div_ofReal_rpow_of_pos (zero_lt_one.trans hp).le hx _).symm)⟩
 
 /-- **The constant of the tail form of Hardy's inequality with a power weight cannot be lowered**
 (Balinsky–Evans–Lewis, Theorem 1.2.1, p. 4): for `p > 0`, `ε > 1 - 1/p` and every
