@@ -7,10 +7,12 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+public import Mathlib.AlgebraicGeometry.Morphisms.Integral
 public import Mathlib.AlgebraicGeometry.Properties
 public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
+public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
@@ -36,7 +38,9 @@ effect on global sections. So if
 from `P` to an affine scheme extends uniquely along `j`
 (`AlgebraicGeometry.Scheme.Hom.precompEquivOfIsIsoAppTop`). Hence, over an affine base `S`, base
 change along `j : T ⟶ S` is bijective on morphisms `Y ⟶ Y'` into an affine `Y'` whenever it does
-not change the global sections of `Y`.
+not change the global sections of `Y`. If instead `Y'` is integral over `S`, it suffices that
+`Γ(Y, 𝒪)` is integrally closed in `Γ(Y ×_S T, 𝒪)`: the functions of `Y'` pulled back to
+`Y ×_S T` are integral over `Γ(Y, 𝒪)`, hence come from `Γ(Y, 𝒪)`.
 
 It also shows that for a compatible tower `R → B ↪ R_a`, localizing `B` at `a` gives `R_a`,
 so `Spec B ⟶ Spec R` is an isomorphism over the basic open `D(a)`. The map from `R` need not
@@ -117,6 +121,8 @@ be injective. This is the local reason why an affine blowup changes nothing away
 * `TauCeti.AlgebraicGeometry.overPullback_map_bijective_of_isIso_appTop`: over an affine base,
   base change along `j : T ⟶ S` is a bijection on morphisms `Y ⟶ Y'` into an affine `Y'` when
   `Γ(Y, 𝒪) → Γ(Y ×_S T, 𝒪)` is an isomorphism.
+* `TauCeti.AlgebraicGeometry.overPullback_map_bijective_of_isIntegrallyClosedIn`: the same for
+  `Y'` integral over the base when `Γ(Y, 𝒪)` is integrally closed in `Γ(Y ×_S T, 𝒪)`.
 * `TauCeti.AlgebraicGeometry.Spec.exists_isIso_appTop_eq_comp_of_bijective`: when `S` is
   recovered from its sections over an open `W` of `Spec S`, the sections of a scheme identified
   with `W` over `Spec R` are `S`, compatibly with the maps from `R`.
@@ -740,14 +746,17 @@ lemma commSq_SpecMap_ofHom {R S T U : Type u} [CommRing R] [CommRing S] [CommRin
     h]⟩
 
 /-- Let `j : T ⟶ S` be a morphism to an affine scheme, `Y` a scheme over `S` and `Y'` an affine
-scheme over `S`. If restriction of global sections `Γ(Y, 𝒪) → Γ(Y ×_S T, 𝒪)` is an isomorphism,
-then base change along `j` is a bijection from morphisms `Y ⟶ Y'` over `S` to morphisms
+scheme over `S`, and let `e : Y ×_S T ⟶ Y` be the projection. Suppose `e` is injective on global
+sections, and every morphism `χ : Y ×_S T ⟶ Y'` agreeing with `e` over `S` factors through `e`.
+Then base change along `j` is a bijection from morphisms `Y ⟶ Y'` over `S` to morphisms
 `Y ×_S T ⟶ Y' ×_S T` over `T`. -/
-theorem overPullback_map_bijective_of_isIso_appTop {S T : Scheme.{u}} [IsAffine S] (j : T ⟶ S)
-    {Y Y' : Over S} [IsAffine Y'.left] (h : IsIso (Limits.pullback.fst Y.hom j).appTop) :
+private theorem overPullback_map_bijective_of_mono_appTop {S T : Scheme.{u}} [IsAffine S]
+    (j : T ⟶ S) {Y Y' : Over S} [IsAffine Y'.left] [Mono (Limits.pullback.fst Y.hom j).appTop]
+    (h : ∀ χ : Limits.pullback Y.hom j ⟶ Y'.left,
+      χ ≫ Y'.hom = Limits.pullback.fst Y.hom j ≫ Y.hom →
+      ∃ ψ : Y.left ⟶ Y'.left, Limits.pullback.fst Y.hom j ≫ ψ = χ) :
     Function.Bijective (fun g : Y ⟶ Y' ↦ (Over.pullback j).map g) := by
   set e := Limits.pullback.fst Y.hom j
-  have := h
   -- The base change of `g` is determined by its composite with the first projection.
   have hmap (g : Y ⟶ Y') : ((Over.pullback j).map g).left ≫ Limits.pullback.fst Y'.hom j =
       e ≫ g.left :=
@@ -756,23 +765,72 @@ theorem overPullback_map_bijective_of_isIso_appTop {S T : Scheme.{u}} [IsAffine 
   · refine Over.OverMorphism.ext (e.eq_of_comp_eq_of_mono_appTop ?_)
     rw [← hmap, ← hmap]
     exact congrArg (fun k ↦ k.left ≫ Limits.pullback.fst Y'.hom j) hgg'
-  -- The composite `χ : Y ×_S T ⟶ Y'` extends along `e`, which is an isomorphism on functions.
   set φ' : Limits.pullback Y.hom j ⟶ Limits.pullback Y'.hom j := φ.left
   have hw : φ' ≫ Limits.pullback.snd Y'.hom j = Limits.pullback.snd Y.hom j :=
     Over.w φ
   set χ := φ' ≫ Limits.pullback.fst Y'.hom j with hχ
-  let ψ : Y.left ⟶ Y'.left := (e.precompEquivOfIsIsoAppTop Y'.left).symm χ
-  have hψ : e ≫ ψ = χ := e.comp_precompEquivOfIsIsoAppTop_symm_apply _ _
+  have hχS : χ ≫ Y'.hom = e ≫ Y.hom := by
+    rw [hχ, Category.assoc, Limits.pullback.condition, reassoc_of% hw, Limits.pullback.condition]
+  obtain ⟨ψ, hψ⟩ := h χ hχS
   have hψS : ψ ≫ Y'.hom = Y.hom := e.eq_of_comp_eq_of_mono_appTop <| by
-    calc e ≫ ψ ≫ Y'.hom = φ' ≫ Limits.pullback.snd Y'.hom j ≫ j := by
-          rw [reassoc_of% hψ, hχ, Category.assoc, Limits.pullback.condition]
-      _ = Limits.pullback.snd Y.hom j ≫ j := by rw [reassoc_of% hw]
-      _ = e ≫ Y.hom := Limits.pullback.condition.symm
+    rw [reassoc_of% hψ, hχS]
   refine ⟨Over.homMk ψ hψS, Over.OverMorphism.ext ?_⟩
-  dsimp only
   apply Limits.pullback.hom_ext
   · exact (hmap _).trans hψ
   · exact (Limits.pullback.lift_snd _ _ _).trans hw.symm
+
+/-- Let `j : T ⟶ S` be a morphism to an affine scheme, `Y` a scheme over `S` and `Y'` an affine
+scheme over `S`. If restriction of global sections `Γ(Y, 𝒪) → Γ(Y ×_S T, 𝒪)` is an isomorphism,
+then base change along `j` is a bijection from morphisms `Y ⟶ Y'` over `S` to morphisms
+`Y ×_S T ⟶ Y' ×_S T` over `T`. -/
+theorem overPullback_map_bijective_of_isIso_appTop {S T : Scheme.{u}} [IsAffine S] (j : T ⟶ S)
+    {Y Y' : Over S} [IsAffine Y'.left] (h : IsIso (Limits.pullback.fst Y.hom j).appTop) :
+    Function.Bijective (fun g : Y ⟶ Y' ↦ (Over.pullback j).map g) :=
+  have := h
+  overPullback_map_bijective_of_mono_appTop j fun χ _ ↦
+    ⟨((Limits.pullback.fst Y.hom j).precompEquivOfIsIsoAppTop Y'.left).symm χ,
+      Scheme.Hom.comp_precompEquivOfIsIsoAppTop_symm_apply _ _ _⟩
+
+/-- Let `j : T ⟶ S` be a morphism to an affine scheme, `Y` a scheme over `S` and `Y'` a scheme
+integral over `S`. If the global functions of `Y` are integrally closed in those of `Y ×_S T`,
+then base change along `j` is a bijection from morphisms `Y ⟶ Y'` over `S` to morphisms
+`Y ×_S T ⟶ Y' ×_S T` over `T`. -/
+theorem overPullback_map_bijective_of_isIntegrallyClosedIn {S T : Scheme.{u}} [IsAffine S]
+    (j : T ⟶ S) {Y Y' : Over S} [IsIntegralHom Y'.hom]
+    (h : letI := (Limits.pullback.fst Y.hom j).appTop.hom.toAlgebra
+      IsIntegrallyClosedIn Γ(Y.left, ⊤) Γ(Limits.pullback Y.hom j, ⊤)) :
+    Function.Bijective (fun g : Y ⟶ Y' ↦ (Over.pullback j).map g) := by
+  set e := Limits.pullback.fst Y.hom j
+  let := e.appTop.hom.toAlgebra
+  obtain ⟨hinj, hint⟩ := isIntegrallyClosedIn_iff.mp h
+  replace hinj : Function.Injective e.appTop := hinj
+  have : Mono e.appTop := ConcreteCategory.mono_of_injective _ hinj
+  have : IsAffine Y'.left := isAffine_of_isAffineHom Y'.hom
+  have hY' : Y'.hom.appTop.hom.IsIntegral := Y'.hom.isIntegral_app ⊤ (isAffineOpen_top S)
+  refine overPullback_map_bijective_of_mono_appTop j fun χ hχS ↦ ?_
+  -- The functions of `Y'` are integral over those of `S`, so their pullbacks along `χ` are
+  -- integral over `Γ(Y, 𝒪)`, hence come from `Γ(Y, 𝒪)`.
+  have hrange (b : Γ(Y'.left, ⊤)) : ∃ a, e.appTop a = χ.appTop b := by
+    have hb := (hY' b).map χ.appTop.hom
+    have hcomp : χ.appTop.hom.comp Y'.hom.appTop.hom = e.appTop.hom.comp Y.hom.appTop.hom := by
+      rw [← CommRingCat.hom_comp, ← CommRingCat.hom_comp, ← Scheme.Hom.comp_appTop,
+        ← Scheme.Hom.comp_appTop, hχS]
+    rw [hcomp] at hb
+    exact hint hb.of_comp
+  choose σ hσ using hrange
+  let σr : Γ(Y'.left, ⊤) ⟶ Γ(Y.left, ⊤) := CommRingCat.ofHom
+    { toFun := σ
+      map_one' := hinj (by rw [hσ, map_one, map_one])
+      map_mul' := fun a b ↦ hinj (by rw [hσ, map_mul, map_mul, hσ, hσ])
+      map_zero' := hinj (by rw [hσ, map_zero, map_zero])
+      map_add' := fun a b ↦ hinj (by rw [hσ, map_add, map_add, hσ, hσ]) }
+  have hσr : σr ≫ e.appTop = χ.appTop := by
+    ext b
+    exact hσ b
+  -- The extension is the morphism into the affine scheme `Y'` with this effect on functions.
+  refine ⟨Y.left.toSpecΓ ≫ Spec.map σr ≫ Y'.left.isoSpec.inv, ?_⟩
+  rw [Scheme.toSpecΓ_naturality_assoc, ← Spec.map_comp_assoc, hσr,
+    Scheme.toSpecΓ_SpecMap_appTop_isoSpec_inv]
 
 /-- Let `f : R ⟶ S` be a ring map and `W` an open of `Spec S` from which `S` is recovered: the
 restriction `Γ(Spec S, ⊤) → Γ(W, ⊤)` is bijective. If a scheme `X` over `Spec R` is identified
