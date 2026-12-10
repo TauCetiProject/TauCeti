@@ -41,12 +41,9 @@ namespace TauCeti
 
 open FreeAlgebra Finset
 
-variable {R I : Type*} [CommRing R] (χ : I → I → Rˣ)
+section WordWeight
 
-local notation "χ₊" => fun i j => (χ i j : R)
-local notation "χ₋" => fun i j => Units.val ((χ i j)⁻¹)
-local notation "word(" w ")" => List.prod (List.map (ι R) w)
-local notation "signs" => fun _ : I => (-1 : R)
+variable {R I : Type*} [CommMonoid R] (χ : I → I → Rˣ)
 
 /-- The product of the braiding units for the increasing pairs of positions in a word. -/
 def halfWordBraidWeight (w : List I) : Rˣ :=
@@ -98,6 +95,15 @@ theorem halfWordBraidWeight_reverse (hχ : ∀ i j, χ i j = χ j i) (w : List I
   simp only [finCongr_symm, finCongr_apply, Fin.prod_Ioi_cast]
   simp_rw [hreverse]
   exact prod_prod_Ioi_comp_perm (fun i j => χ w[i] w[j]) Fin.revPerm (fun _ _ => hχ _ _)
+
+end WordWeight
+
+variable {R I : Type*} [CommRing R] (χ : I → I → Rˣ)
+
+local notation "χ₊" => fun i j => (χ i j : R)
+local notation "χ₋" => fun i j => Units.val ((χ i j)⁻¹)
+local notation "word(" w ")" => List.prod (List.map (ι R) w)
+local notation "signs" => fun _ : I => (-1 : R)
 
 private theorem freeHalfScale_signs_word (w : List I) :
     freeHalfScale signs (word(w)) = (-1 : R) ^ w.length • word(w) := by
