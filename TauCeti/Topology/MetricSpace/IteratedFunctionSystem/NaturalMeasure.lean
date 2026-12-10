@@ -94,7 +94,8 @@ theorem IsAttractor.isSelfSimilarMeasure_hausdorffMeasure_restrict (hK : F.IsAtt
 /-- **The natural measure of an attractor** (Hutchinson 1981, 5.3(1)(iii)). If `K` is an attractor
 of `F` with `μH[s] K ≠ 0`, then every probability measure `μ` with
 `∑ i, F.ratio i ^ s • μ.map (F i) = μ` is the restriction of `μH[s]` to `K`, divided by
-`μH[s] K`. -/
+`μH[s] K`. The roadmap names this statement `IFS.selfSimilarMeasure_eq_hausdorffMeasure`; the maps
+need not be similarities. -/
 theorem IsSelfSimilarMeasure.eq_inv_smul_hausdorffMeasure_restrict {μ : Measure X}
     [IsProbabilityMeasure μ] (hμ : F.IsSelfSimilarMeasure (fun i ↦ (F.ratio i : ℝ≥0∞) ^ s) μ)
     (hK : F.IsAttractor K) (h : μH[s] K ≠ 0) :
