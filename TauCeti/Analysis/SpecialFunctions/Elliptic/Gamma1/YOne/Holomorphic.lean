@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
-import Mathlib.Analysis.Analytic.Polynomial
+import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm.Analytic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Subscheme
@@ -40,8 +40,6 @@ for the topology of `Y₁(N)(ℂ)` defined by the values of regular functions. T
 
 ## Main results
 
-* `WeierstrassCurve.UniversalTate.analyticAt_lift`: the classifying homomorphism
-  `ℤ[A, B][Δ⁻¹] →+* 𝕜` of an analytic family of elliptic Tate normal forms has analytic values.
 * `TauCeti.isAnalyticFamilyAt_gamma1QuotientEquivYOnePoints`: `u₁` is holomorphic at every point
   of `ℍ`.
 * `TauCeti.mdifferentiableAt_sectionValue_gamma1QuotientEquivYOnePoints` and
@@ -60,36 +58,6 @@ public section
 
 open UpperHalfPlane CongruenceSubgroup CategoryTheory AlgebraicGeometry IsLocalRing
 open scoped Manifold
-
-namespace WeierstrassCurve.UniversalTate
-
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- **The coordinates of an analytic family of Tate normal forms.** If `a` and `b` are analytic
-at `z` and every curve `Y² + a(w)XY + b(w)Y = X³ + b(w)X²` is elliptic, then the value at every
-`x ∈ ℤ[A, B][Δ⁻¹]` of the classifying homomorphism of the curve at `w` is analytic at `z`: it is
-a polynomial in `a(w)` and `b(w)` divided by a power of the discriminant. -/
-theorem analyticAt_lift {a b : E → 𝕜} {z : E} (ha : AnalyticAt 𝕜 a z) (hb : AnalyticAt 𝕜 b z)
-    (h : ∀ w, IsUnit (tateNormalForm (a w) (b w)).Δ) (x : Ring) :
-    AnalyticAt 𝕜 (fun w ↦ lift (h w) x) z := by
-  obtain ⟨n, p, hp⟩ := IsLocalization.Away.surj polyCurve.Δ x
-  have hv : ∀ i, AnalyticAt 𝕜 (fun w ↦ ![a w, b w] i) z := Fin.forall_fin_two.mpr ⟨ha, hb⟩
-  -- the classifying homomorphism substitutes `a(w)` and `b(w)` into polynomials
-  have hlift (w : E) (q : MvPolynomial (Fin 2) ℤ) :
-      lift (h w) (algebraMap _ Ring q) = MvPolynomial.aeval ![a w, b w] q := by
-    rw [lift_algebraMap, MvPolynomial.aeval_def, algebraMap_int_eq, MvPolynomial.coe_eval₂Hom]
-  have hΔ (w : E) : MvPolynomial.aeval ![a w, b w] polyCurve.Δ ≠ 0 := by
-    rw [← hlift]
-    exact ((IsLocalization.Away.algebraMap_isUnit polyCurve.Δ).map (lift (h w))).ne_zero
-  have hx : (fun w ↦ lift (h w) x) = fun w ↦
-      MvPolynomial.aeval ![a w, b w] p / MvPolynomial.aeval ![a w, b w] polyCurve.Δ ^ n := by
-    funext w
-    rw [eq_div_iff (pow_ne_zero n (hΔ w)), ← hlift, ← hlift, ← map_pow, ← map_mul, hp]
-  rw [hx]
-  exact (AnalyticAt.aeval_mvPolynomial hv p).div ((AnalyticAt.aeval_mvPolynomial hv _).pow n)
-    (pow_ne_zero n (hΔ z))
-
-end WeierstrassCurve.UniversalTate
 
 namespace TauCeti
 
