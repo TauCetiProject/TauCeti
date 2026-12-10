@@ -22,11 +22,10 @@ are additive, `dz (y * x) = dz y + dz x`, and the action is linear,
 `dz (ρ a y) = φ (m a) *ᵥ dz y`. These are the coordinates in which the Lie algebra of `G` and the
 action of `O` on it are read on points with values in square-zero extensions.
 
-The existence of Lie charts over a local ring rests on universal infinitesimal points: over the
-trivial square-zero extension `B ⊕ B ^ (n ⊕ n)` there are two infinitesimal points whose
-coordinates are the basis vectors, and every pair of infinitesimal points with values in a
-square-zero extension of a `B`-algebra is pulled back from them. The coordinates of `ρ a (y * x)`
-are therefore linear forms over `B` in those of `y` and `x`.
+Every chart of étale coordinates around the unit point over `s` is a Lie chart with unique
+matrices: by `TauCeti.GroupScheme.exists_unitCoordinates_mul_comp_eq` the coordinates of
+`ρ a (y * x)` are linear forms over `B` in those of `y` and `x`, and the matrices are read off on a
+universal infinitesimal point over `B ⊕ B ^ n`.
 
 ## Main definitions
 
@@ -38,6 +37,9 @@ are therefore linear forms over `B` in those of `y` and `x`.
 
 * `TauCeti.GroupScheme.IsLieChart.specMap_comp`: a Lie chart over `s` is a Lie chart over
   `Spec.map φ ≫ s` with the matrices `φ (m a)`.
+* `TauCeti.GroupScheme.IsLieChart.unique`: the matrices of a Lie chart are unique.
+* `TauCeti.GroupScheme.existsUnique_isLieChart_of_isEtaleCoordinates`: étale coordinates on an open
+  through which the unit point over `s` factors form a Lie chart, with unique matrices.
 * `TauCeti.GroupScheme.exists_isLieChart`: a commutative group scheme with an action of `O`, smooth
   of relative dimension `g`, has a Lie chart with `g` coordinates over every point with values in
   a local ring.
@@ -67,12 +69,12 @@ variable {S : Scheme.{u}} {G : Over S} {C C' : CommRingCat.{u}} {ψ : C ⟶ C'} 
 
 section LieChart
 
-variable (G) [GrpObj G] [IsCommMonObj G] {O : Type*} [Ring O] (ρ : O →+* End (CommGrp.mk G))
-  {n : Type u} [Fintype n] {B : CommRingCat.{u}}
+variable (G) [GrpObj G] [IsCommMonObj G] {O : Type*} [Semiring O]
+  (ρ : O →+* End (CommGrp.mk G)) {n : Type u} [Fintype n] {B : CommRingCat.{u}}
 
 /-- **Lie charts.** Let `G` be a commutative group scheme over `S` with an action
-`ρ : O →+* End (CommGrp.mk G)` of a ring `O`, and `s : Spec B ⟶ S`. Regular functions `z` on an
-open `U` of `G` form a *Lie chart* over `s` with the matrices `m a` (for `a : O`) if the `z i`
+`ρ : O →+* End (CommGrp.mk G)` of a semiring `O`, and `s : Spec B ⟶ S`. Regular functions `z` on
+an open `U` of `G` form a *Lie chart* over `s` with the matrices `m a` (for `a : O`) if the `z i`
 are étale coordinates on `U`, and for every ring homomorphism `φ : B ⟶ C` the unit point over
 `Spec.map φ ≫ s` factors through `U`, and on points infinitesimal for a surjective
 `ψ : C ⟶ C'` whose kernel has square zero, the coordinates relative to the unit `dz` satisfy
@@ -86,13 +88,15 @@ structure IsLieChart (s : Spec B ⟶ S) (U : G.left.Opens) (z : n → Γ(G.left,
   /-- The unit point over `Spec.map φ ≫ s` factors through `U`. -/
   preimage_one_eq_top ⦃C : CommRingCat.{u}⦄ (φ : B ⟶ C) :
     (1 : Over.mk (Spec.map φ ≫ s) ⟶ G).left ⁻¹ᵁ U = ⊤
-  /-- The coordinates relative to the unit are additive on infinitesimal points. -/
+  /-- The coordinates relative to the unit are additive on points infinitesimal for `ψ`, for `ψ`
+  surjective with square-zero kernel. -/
   unitCoordinates_mul ⦃C C' : CommRingCat.{u}⦄ (φ : B ⟶ C) (ψ : C ⟶ C') :
     Function.Surjective ψ → RingHom.ker ψ.hom ^ 2 = ⊥ →
       ∀ y ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s),
         ∀ x ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s),
           unitCoordinates z (y * x) = unitCoordinates z y + unitCoordinates z x
-  /-- The action of `a : O` on the coordinates of infinitesimal points is the matrix `φ (m a)`. -/
+  /-- The action of `a : O` on the coordinates of points infinitesimal for `ψ` is the matrix
+  `φ (m a)`, for `ψ` surjective with square-zero kernel. -/
   unitCoordinates_comp_asHom ⦃C C' : CommRingCat.{u}⦄ (φ : B ⟶ C) (ψ : C ⟶ C') :
     Function.Surjective ψ → RingHom.ker ψ.hom ^ 2 = ⊥ →
       ∀ y ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s), ∀ a : O,
@@ -118,155 +122,77 @@ theorem IsLieChart.specMap_comp {s : Spec B ⟶ S} {U : G.left.Opens} {z : n →
     rw [this y hy a, Matrix.map_map]
     simp
 
+/-- **Uniqueness of the matrices of a Lie chart.** Two Lie charts with the same coordinates have
+the same matrices: they are read off on a universal infinitesimal point over `B ⊕ B ^ n`, whose
+coordinates are the basis vectors. -/
+theorem IsLieChart.unique {s : Spec B ⟶ S} {U : G.left.Opens} {z : n → Γ(G.left, U)}
+    {m m' : O → Matrix n n B} (h : IsLieChart G ρ s U z m) (h' : IsLieChart G ρ s U z m') :
+    m = m' := by
+  classical
+  let ε := CommRingCat.ofHom (TrivSqZeroExt.inlHom B (n → B))
+  let π := CommRingCat.ofHom (TrivSqZeroExt.fstHom B B (n → B) : TrivSqZeroExt B (n → B) →+* B)
+  have hπ : Function.Surjective π := TrivSqZeroExt.fst_surjective
+  have hπker : RingHom.ker π.hom ^ 2 = ⊥ := by
+    rw [CommRingCat.hom_ofHom]; exact TrivSqZeroExt.kerIdeal_sq B _
+  obtain ⟨Y, hY, hYz⟩ := (existsUnique_mem_infinitesimalPoints_unitCoordinates_eq
+    h.isEtaleCoordinates hπ hπker (h.preimage_one_eq_top ε)
+    (fun i ↦ TrivSqZeroExt.inr (Pi.single i 1)) fun i ↦ by simp [π, RingHom.mem_ker]).exists
+  funext a
+  ext i k
+  have e := congrFun ((h.unitCoordinates_comp_asHom ε π hπ hπker Y hY a).symm.trans
+    (h'.unitCoordinates_comp_asHom ε π hπ hπker Y hY a)) i
+  rw [hYz] at e
+  simpa [ε, Matrix.mulVec, dotProduct, TrivSqZeroExt.snd_sum, TrivSqZeroExt.inl_mul_inr,
+    Finset.sum_apply, Pi.single_apply] using congrArg (fun e ↦ e.snd k) e
+
 end LieChart
 
 /-! ### Existence of Lie charts -/
 
 section Existence
 
-/-- `Spec.map ψ` is surjective for a surjective ring homomorphism `ψ` whose kernel has square
-zero. -/
-private theorem surjective_specMap_of_ker_sq_eq_bot (hψ : Function.Surjective ψ)
-    (hker : RingHom.ker ψ.hom ^ 2 = ⊥) : Surjective (Spec.map ψ) :=
-  have := (TauCeti.AlgebraicGeometry.IsFirstOrderThickening.SpecMap_iff ψ hψ).2
-    (by rwa [← pow_two])
-  inferInstance
-
 variable {n : Type u} [Fintype n] {B : CommRingCat.{u}}
 
-/-- Sending the basis vectors of `B ^ (n ⊕ n)` to elements `L j` of the square-zero kernel of
-`ψ` defines a ring homomorphism `χ` from the trivial square-zero extension `B ⊕ B ^ (n ⊕ n)` to
-`C`, extending `φ : B ⟶ C`. -/
-private lemma exists_trivSqZeroExt_hom (φ : B ⟶ C) (ψ : C ⟶ C')
-    (hker : RingHom.ker ψ.hom ^ 2 = ⊥) (L : n ⊕ n → C) (hL : ∀ j, ψ (L j) = 0) :
-    ∃ χ : CommRingCat.of (TrivSqZeroExt B (n ⊕ n → B)) ⟶ C,
-      CommRingCat.ofHom (TrivSqZeroExt.inlHom B (n ⊕ n → B)) ≫ χ = φ ∧
-      χ ≫ ψ = CommRingCat.ofHom (TrivSqZeroExt.fstHom B B (n ⊕ n → B)).toRingHom ≫ φ ≫ ψ ∧
-      ∀ e, χ e = φ e.fst + ∑ j, φ (e.snd j) * L j := by
-  let := φ.hom.toAlgebra
-  let g : (n ⊕ n → B) →ₗ[B] C := Fintype.linearCombination B L
-  have hg (v : n ⊕ n → B) : g v = ∑ j, φ (v j) * L j := by
-    simp [g, Fintype.linearCombination_apply, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
-  have hgker (v : n ⊕ n → B) : ψ (g v) = 0 := by simp [hg, hL]
-  have hmul (v w : n ⊕ n → B) : g v * g w = 0 := by
-    have : g v * g w ∈ RingHom.ker ψ.hom ^ 2 := by
-      rw [pow_two]; exact Ideal.mul_mem_mul (hgker v) (hgker w)
-    simpa [hker] using this
-  refine ⟨CommRingCat.ofHom (TrivSqZeroExt.lift (Algebra.ofId B C) g hmul
-    (fun r v ↦ by rw [map_smul, Algebra.smul_def, Algebra.ofId_apply])
-    (fun r v ↦ by
-      rw [op_smul_eq_smul, map_smul, Algebra.smul_def, mul_comm, Algebra.ofId_apply])).toRingHom,
-    ?_, ?_, fun e ↦ ?_⟩
-  · ext b
-    simp [RingHom.algebraMap_toAlgebra]
-  · ext e
-    simp [TrivSqZeroExt.lift_def, hgker, RingHom.algebraMap_toAlgebra]
-  · simp [TrivSqZeroExt.lift_def, hg, RingHom.algebraMap_toAlgebra]
-
-variable [GrpObj G]
-
-/-- **Pull-back from the universal points.** Let `Y k` be points of `G` over
-`Spec (B ⊕ B ^ (n ⊕ n)) ⟶ Spec B ⟶ S`, infinitesimal for the projection to `B`, whose
-coordinates relative to the unit are the basis vectors `k i`. For points `y`, `x` over
-`Spec.map φ ≫ s`, infinitesimal for a surjective `ψ` with kernel of square zero, there is a ring
-homomorphism `χ` sending the basis vectors to the coordinates of `y` and `x` and a morphism `q`
-over `S` with `q.left = Spec.map χ` that pulls `Y Sum.inl` and `Y Sum.inr` back to `y` and `x`. -/
-private lemma exists_comp_eq_of_universal [DecidableEq n] {s : Spec B ⟶ S} {U : G.left.Opens}
-    {z : n → Γ(G.left, U)} (hz : G.hom.IsEtaleCoordinates U z)
-    (hU : ∀ ⦃C : CommRingCat.{u}⦄ (φ : B ⟶ C), (1 : Over.mk (Spec.map φ ≫ s) ⟶ G).left ⁻¹ᵁ U = ⊤)
-    {Y : (n → n ⊕ n) →
-      (Over.mk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B (n ⊕ n → B))) ≫ s) ⟶ G)}
-    (hY : ∀ k, Y k ∈ infinitesimalPoints G
-      (CommRingCat.ofHom (TrivSqZeroExt.fstHom B B (n ⊕ n → B)).toRingHom) _)
-    (hYz : ∀ k, unitCoordinates z (Y k) = fun i ↦ TrivSqZeroExt.inr (Pi.single (k i) 1))
-    (φ : B ⟶ C) (hψ : Function.Surjective ψ) (hψker : RingHom.ker ψ.hom ^ 2 = ⊥)
-    {y x : Over.mk (Spec.map φ ≫ s) ⟶ G} (hy : y ∈ infinitesimalPoints G ψ _)
-    (hx : x ∈ infinitesimalPoints G ψ _) :
-    ∃ χ : CommRingCat.of (TrivSqZeroExt B (n ⊕ n → B)) ⟶ C,
-      (∀ e, χ e = φ e.fst +
-        ∑ j, φ (e.snd j) * Sum.elim (unitCoordinates z y) (unitCoordinates z x) j) ∧
-      ∃ q : Over.mk (Spec.map φ ≫ s) ⟶
-          Over.mk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B (n ⊕ n → B))) ≫ s),
-        q.left = Spec.map χ ∧ q ≫ Y Sum.inl = y ∧ q ≫ Y Sum.inr = x := by
-  have := surjective_specMap_of_ker_sq_eq_bot hψ hψker
-  have hker {w : Over.mk (Spec.map φ ≫ s) ⟶ G} (hw : w ∈ infinitesimalPoints G ψ _) (i : n) :=
-    unitCoordinates_mem_ker z (hU φ) (preimage_left_eq_top_of_mem_infinitesimalPoints (hU φ) hw)
-      hw i
-  obtain ⟨χ, hχε, hχπ, hχ⟩ := exists_trivSqZeroExt_hom φ ψ hψker
-    (Sum.elim (unitCoordinates z y) (unitCoordinates z x)) fun j ↦ by
-      cases j with
-      | inl i => exact hker hy i
-      | inr i => exact hker hx i
-  let q : Over.mk (Spec.map φ ≫ s) ⟶
-      Over.mk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B (n ⊕ n → B))) ≫ s) :=
-    Over.homMk (Spec.map χ) (by dsimp only [Over.mk_hom]; rw [← hχε, Spec.map_comp_assoc])
-  -- Coordinates determine infinitesimal points, so `q` pulls the universal points back.
-  have hpull (k : n → n ⊕ n) {w : Over.mk (Spec.map φ ≫ s) ⟶ G}
-      (hw : w ∈ infinitesimalPoints G ψ _)
-      (hwk : unitCoordinates z w = Sum.elim (unitCoordinates z y) (unitCoordinates z x) ∘ k) :
-      q ≫ Y k = w := by
-    have : Surjective (Spec.map
-        (CommRingCat.ofHom (TrivSqZeroExt.fstHom B B (n ⊕ n → B)).toRingHom)) :=
-      surjective_specMap_of_ker_sq_eq_bot TrivSqZeroExt.fst_surjective
-        (TrivSqZeroExt.kerIdeal_sq B _)
-    refine (existsUnique_mem_infinitesimalPoints_unitCoordinates_eq hz hψ hψker (hU φ) _
-      (hker hw)).unique ⟨comp_mem_infinitesimalPoints (hY k) q rfl (φ ≫ ψ) hχπ, ?_⟩ ⟨hw, rfl⟩
-    rw [unitCoordinates_comp z (hU _)
-      (preimage_left_eq_top_of_mem_infinitesimalPoints (hU _) (hY k)) q rfl, hYz, hwk]
-    funext i
-    simp [hχ, Pi.single_apply]
-  exact ⟨χ, hχ, q, rfl, hpull Sum.inl hy rfl, hpull Sum.inr hx rfl⟩
-
-/-- **Universal infinitesimal points.** Let `z` be étale coordinates on an open `U` of a group
-scheme `G` through which the unit point over every `Spec.map φ ≫ s` factors, and `f` an
-endomorphism of `G`. There are elements `b i j` of `B` such that for every `φ : B ⟶ C`, every
-surjective `ψ : C ⟶ C'` with kernel of square zero and points `y`, `x` infinitesimal for `ψ`, the
-coordinates relative to the unit of `f (y * x)` are the linear forms `∑ j, φ (b i j) * L j` in
-the coordinates `L` of `y` and `x`. -/
-private lemma exists_unitCoordinates_mul_comp_eq {s : Spec B ⟶ S} {U : G.left.Opens}
-    {z : n → Γ(G.left, U)} (hz : G.hom.IsEtaleCoordinates U z)
-    (hU : ∀ ⦃C : CommRingCat.{u}⦄ (φ : B ⟶ C), (1 : Over.mk (Spec.map φ ≫ s) ⟶ G).left ⁻¹ᵁ U = ⊤)
-    (f : G ⟶ G) [IsMonHom f] :
-    ∃ b : n → n ⊕ n → B, ∀ ⦃C C' : CommRingCat.{u}⦄ (φ : B ⟶ C) (ψ : C ⟶ C'),
-      Function.Surjective ψ → RingHom.ker ψ.hom ^ 2 = ⊥ →
-      ∀ y ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s),
-        ∀ x ∈ infinitesimalPoints G ψ (Spec.map φ ≫ s),
-          unitCoordinates z ((y * x) ≫ f) =
-            fun i ↦ ∑ j, φ (b i j) * Sum.elim (unitCoordinates z y) (unitCoordinates z x) j := by
-  classical
-  let ε := CommRingCat.ofHom (TrivSqZeroExt.inlHom B (n ⊕ n → B))
-  let π := CommRingCat.ofHom (TrivSqZeroExt.fstHom B B (n ⊕ n → B)).toRingHom
-  have hπ : Function.Surjective π := TrivSqZeroExt.fst_surjective
-  have hπker : RingHom.ker π.hom ^ 2 = ⊥ := TrivSqZeroExt.kerIdeal_sq B _
-  have := surjective_specMap_of_ker_sq_eq_bot hπ hπker
-  -- The universal infinitesimal points, whose coordinates are basis vectors of `B ^ (n ⊕ n)`.
-  have hex (k : n → n ⊕ n) : ∃ Y : Over.mk (Spec.map ε ≫ s) ⟶ G,
-      Y ∈ infinitesimalPoints G π (Spec.map ε ≫ s) ∧
-        unitCoordinates z Y = fun i ↦ TrivSqZeroExt.inr (Pi.single (k i) 1) :=
-    (existsUnique_mem_infinitesimalPoints_unitCoordinates_eq hz hπ hπker (hU ε) _
-      fun i ↦ by simp [π]).exists
-  choose Y hY hYz using hex
-  have hW : (Y Sum.inl * Y Sum.inr) ≫ f ∈ infinitesimalPoints G π _ :=
-    infinitesimalPoints_le_comap f ((infinitesimalPoints G π _).mul_mem (hY _) (hY _))
-  have hWU := preimage_left_eq_top_of_mem_infinitesimalPoints (hU ε) hW
-  refine ⟨fun i ↦ (unitCoordinates z ((Y Sum.inl * Y Sum.inr) ≫ f) i).snd,
-    fun C C' φ ψ hψ hψker y hy x hx ↦ ?_⟩
-  obtain ⟨χ, hχ, q, hq, rfl, rfl⟩ :=
-    exists_comp_eq_of_universal hz hU hY hYz φ hψ hψker hy hx
-  rw [← MonObj.comp_mul, Category.assoc, unitCoordinates_comp z (hU ε) hWU q hq]
-  funext i
-  have hfst : (unitCoordinates z ((Y Sum.inl * Y Sum.inr) ≫ f) i).fst = 0 :=
-    unitCoordinates_mem_ker z (hU ε) hWU hW i
-  simp [hχ, hfst]
+/-- **Étale coordinates around the unit are a Lie chart.** Let `G` be a commutative group scheme
+over `S` with an action `ρ : O →+* End (CommGrp.mk G)` of a semiring `O`, and let `z` be étale
+coordinates on an open `U` of `G` through which the unit point over `s : Spec B ⟶ S` factors.
+There are unique matrices `m a` over `B` such that `z` is a Lie chart over `s` with the matrices
+`m a`. -/
+theorem existsUnique_isLieChart_of_isEtaleCoordinates (G : Over S) [GrpObj G] [IsCommMonObj G]
+    {O : Type*} [Semiring O] (ρ : O →+* End (CommGrp.mk G)) {s : Spec B ⟶ S}
+    {U : G.left.Opens} {z : n → Γ(G.left, U)} (hz : G.hom.IsEtaleCoordinates U z)
+    (h₁ : (1 : Over.mk s ⟶ G).left ⁻¹ᵁ U = ⊤) :
+    ∃! m : O → Matrix n n B, IsLieChart G ρ s U z m := by
+  obtain ⟨b, hb⟩ := exists_unitCoordinates_mul_comp_eq hz h₁ (𝟙 G)
+  choose c hc using fun a : O ↦ exists_unitCoordinates_mul_comp_eq hz h₁ (ρ a).asHom.hom.hom.hom
+  have hchart : IsLieChart G ρ s U z fun a ↦ Matrix.of fun i j ↦ c a i (Sum.inl j) := by
+    refine ⟨hz, fun C φ ↦ preimage_one_left_eq_top_of_hom
+      (Over.homMk (U := Over.mk (Spec.map φ ≫ s)) (V := Over.mk s) (Spec.map φ) rfl) h₁, ?_, ?_⟩
+    · -- The linear form for `f = 𝟙` at `(y, x)` is the sum of those at `(y, 1)` and `(1, x)`.
+      intro C C' φ ψ hψ hker y hy x hx
+      have h₁ := hb φ ψ hψ hker y hy x hx
+      have h₂ := hb φ ψ hψ hker y hy 1 (one_mem _)
+      have h₃ := hb φ ψ hψ hker 1 (one_mem _) x hx
+      simp only [Category.comp_id, _root_.mul_one, _root_.one_mul, unitCoordinates_one] at h₁ h₂ h₃
+      funext i
+      rw [congrFun h₁ i, Pi.add_apply, congrFun h₂ i, congrFun h₃ i]
+      simp [Fintype.sum_sum_type]
+    · -- Take `x = 1`: only the coefficients of the coordinates of `y` remain.
+      intro C C' φ ψ hψ hker y hy a
+      have h := hc a φ ψ hψ hker y hy 1 (one_mem _)
+      simp only [_root_.mul_one, unitCoordinates_one] at h
+      rw [h]
+      funext i
+      simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
+  exact ⟨_, hchart, fun m' h' ↦ h'.unique hchart⟩
 
 /-- **Existence of Lie charts.** Let `G` be a commutative group scheme over `S`, smooth of
-relative dimension `g`, with an action `ρ : O →+* End (CommGrp.mk G)` of a ring `O`, and
-`s : Spec B ⟶ S` a point with values in a local ring `B`. There are an open `U` of `G`, regular
-functions `z₁, …, z_g` on `U` and matrices `m a` over `B` forming a Lie chart over `s`, with `U`
-affine; by
+relative dimension `g`, with an action `ρ : O →+* End (CommGrp.mk G)` of a semiring `O`, and
+`s : Spec B ⟶ S` a point with values in a local ring `B`. There are an affine open `U` of `G`,
+regular functions `z₁, …, z_g` on `U` and matrices `m a` over `B` forming a Lie chart over `s`; by
 `TauCeti.GroupScheme.IsLieChart.specMap_comp` they form a Lie chart over every
 `Spec.map φ ≫ s` with the matrices `φ (m a)`. -/
-theorem exists_isLieChart (G : Over S) [GrpObj G] [IsCommMonObj G] {O : Type*} [Ring O]
+theorem exists_isLieChart (G : Over S) [GrpObj G] [IsCommMonObj G] {O : Type*} [Semiring O]
     (ρ : O →+* End (CommGrp.mk G)) (g : ℕ) [SmoothOfRelativeDimension g G.hom]
     [IsLocalRing B] (s : Spec B ⟶ S) :
     ∃ (U : G.left.Opens) (z : ULift.{u} (Fin g) → Γ(G.left, U))
@@ -274,31 +200,9 @@ theorem exists_isLieChart (G : Over S) [GrpObj G] [IsCommMonObj G] {O : Type*} [
         IsAffineOpen U ∧ IsLieChart G ρ s U z m := by
   obtain ⟨U, z, hUa, hx, hz⟩ := SmoothOfRelativeDimension.exists_isEtaleCoordinates G.hom g
     ((1 : Over.mk s ⟶ G).left (IsLocalRing.closedPoint B))
-  have hU ⦃C : CommRingCat.{u}⦄ (φ : B ⟶ C) :
-      (1 : Over.mk (Spec.map φ ≫ s) ⟶ G).left ⁻¹ᵁ U = ⊤ := by
-    rw [← left_comp_one_left
-      (Over.homMk (U := Over.mk (Spec.map φ ≫ s)) (V := Over.mk s) (Spec.map φ) rfl),
-      Scheme.Hom.comp_preimage, Scheme.preimage_eq_top_of_closedPoint_mem _ hx,
-      Scheme.Hom.preimage_top]
-  obtain ⟨b, hb⟩ := exists_unitCoordinates_mul_comp_eq hz hU (𝟙 G)
-  choose c hc using fun a : O ↦ exists_unitCoordinates_mul_comp_eq hz hU (ρ a).asHom.hom.hom.hom
-  refine ⟨U, z, fun a ↦ Matrix.of fun i j ↦ c a i (Sum.inl j), hUa, hz, hU, ?_, ?_⟩
-  · -- The linear form for `f = 𝟙` at `(y, x)` is the sum of those at `(y, 1)` and `(1, x)`.
-    intro C C' φ ψ hψ hker y hy x hx
-    have h₁ := hb φ ψ hψ hker y hy x hx
-    have h₂ := hb φ ψ hψ hker y hy 1 (one_mem _)
-    have h₃ := hb φ ψ hψ hker 1 (one_mem _) x hx
-    simp only [Category.comp_id, _root_.mul_one, _root_.one_mul, unitCoordinates_one] at h₁ h₂ h₃
-    funext i
-    rw [congrFun h₁ i, Pi.add_apply, congrFun h₂ i, congrFun h₃ i]
-    simp [Fintype.sum_sum_type]
-  · -- Take `x = 1`: only the coefficients of the coordinates of `y` remain.
-    intro C C' φ ψ hψ hker y hy a
-    have h := hc a φ ψ hψ hker y hy 1 (one_mem _)
-    simp only [_root_.mul_one, unitCoordinates_one] at h
-    rw [h]
-    funext i
-    simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type]
+  obtain ⟨m, hm, -⟩ := existsUnique_isLieChart_of_isEtaleCoordinates G ρ hz
+    (Scheme.preimage_eq_top_of_closedPoint_mem _ hx)
+  exact ⟨U, z, m, hUa, hm⟩
 
 end Existence
 
