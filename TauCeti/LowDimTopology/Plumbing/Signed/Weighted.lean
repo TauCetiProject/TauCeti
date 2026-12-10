@@ -122,6 +122,12 @@ theorem signedWeightedBoundary_single (w : PlumbingCube V → ℤ) (C : Plumbing
       a • signedWeightedBoundaryOnGenerator R w C := by
   rw [signedWeightedBoundary, Finsupp.linearCombination_single]
 
+/-- The oriented weighted boundary is the linear combination of the boundaries of the cubes. -/
+theorem signedWeightedBoundary_eq_linearCombination (w : PlumbingCube V → ℤ) :
+    signedWeightedBoundary R w =
+      Finsupp.linearCombination R[X] (signedWeightedBoundaryOnGenerator R w) := by
+  rw [signedWeightedBoundary]
+
 /-! ### Cancellation around codimension-two faces -/
 
 /-- Reindex the directions of a lower face by the ambient directions other than the removed
