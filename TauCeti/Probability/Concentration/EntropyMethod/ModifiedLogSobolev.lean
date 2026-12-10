@@ -75,7 +75,8 @@ theorem entropy_exp_le_sum_lintegral {f : (∀ i, α i) → ℝ} (hf : Measurabl
   filter_upwards [ae_memLp_pi_update P i (memLp_one_iff_integrable.2 hexp),
     ae_memLp_pi_update P i (memLp_one_iff_integrable.2 hlog)] with x h₁ h₂
   -- on the section through `x`, the variational formula with the constant `exp (t * g i x)`
-  have hvar := entropy_le_integral_mul_log_sub (P i) (.of_forall fun y ↦ (exp_pos _).le)
+  have hvar := entropy_le_integral_mul_log_sub (P i)
+    (integral_nonneg_of_ae (.of_forall fun y ↦ (exp_pos _).le))
     (memLp_one_iff_integrable.1 h₁) (memLp_one_iff_integrable.1 h₂) (exp_pos (t * g i x))
   have hsec : (fun y ↦ exp (t * f (Function.update x i y)) *
       (log (exp (t * f (Function.update x i y))) - log (exp (t * g i x))) -
