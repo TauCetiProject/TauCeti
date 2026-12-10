@@ -7,6 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Stalk
 
+import TauCeti.RingTheory.RingHom.Surjective
+
 /-!
 # Locally closed and open immersions of affinoid spaces
 
@@ -33,6 +35,16 @@ and of `x` in `Sp A` inside `U` therefore have the same sections, and the two st
 colimit. Open immersions are locally closed immersions, and both classes are closed under
 composition.
 
+A *closed immersion* is a morphism whose algebra map `φ` is surjective. A finite locally closed
+immersion is a closed immersion
+(`AlgHom.IsAffinoidLocallyClosedImmersion.surjective_of_finite`, [Bosch, §4.2, Proposition 3]).
+A surjective stalk map at `y` makes `A → B ⧸ 𝔪_yⁿ` surjective for every `n`, through the
+isomorphisms `A ⧸ 𝔪ₓⁿ ≃ 𝒪_{Sp A,x} ⧸ 𝔪ⁿ` and `B ⧸ 𝔪_yⁿ ≃ 𝒪_{Sp B,y} ⧸ 𝔪ⁿ`
+(`AlgHom.exists_sub_mem_pow_of_surjective_stalkMap`). For finite `φ` this, with injectivity on
+classical points, gives surjectivity by Nakayama's lemma
+(`RingHom.Finite.surjective_of_forall_exists_sub_mem_pow`). Finiteness cannot be dropped: the
+inclusion of an affinoid subdomain is a locally closed immersion that is in general not surjective.
+
 These are the immersions of the Gerritzen–Grauert theorem, which says that a locally closed
 immersion is, locally on the target for a finite rational covering, a Runge immersion
 (`TauCeti.IsRungeImmersion`).
@@ -52,11 +64,15 @@ immersion is, locally on the target for a finite rational covering, a Runge imme
   closed immersions.
 * `AlgHom.IsAffinoidLocallyClosedImmersion.comp`, `AlgHom.IsAffinoidOpenImmersion.comp`: both
   classes are closed under composition.
+* `AlgHom.exists_sub_mem_pow_of_surjective_stalkMap`: a surjective stalk map at `y` makes
+  `A → B ⧸ 𝔪_yⁿ` surjective for every `n`.
+* `AlgHom.IsAffinoidLocallyClosedImmersion.surjective_of_finite`: a finite locally closed
+  immersion is a closed immersion.
 
 ## References
 
 * S. Bosch, *Lectures on Formal and Rigid Geometry*, Lecture Notes in Mathematics 2105,
-  Springer, 2014, §4.1 and §4.2, Definition 1 and the remarks following it.
+  Springer, 2014, §4.1 and §4.2, Definition 1, the remarks following it, and Proposition 3.
 -/
 
 public section
@@ -124,6 +140,39 @@ theorem IsAffinoidOpenImmersion.comp {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C}
       hφ.maximalSpectrumComap_injective.comp hψ.maximalSpectrumComap_injective,
     fun h ↦ stalkMap_comp_of_eq φ ψ h ▸
       (hψ.stalkMap_bijective rfl).comp (hφ.stalkMap_bijective _)⟩
+
+variable {x : MaximalSpectrum A} {y : MaximalSpectrum B}
+
+/-- **Surjective stalk maps are surjective on infinitesimal neighbourhoods.** If the stalk map
+`𝒪_{Sp A,x} → 𝒪_{Sp B,y}` of `φ` is surjective, then every element of `B` agrees with the image of
+an element of `A` modulo `𝔪_yⁿ`, for every `n`. -/
+theorem exists_sub_mem_pow_of_surjective_stalkMap (φ : A →ₐ[K] B)
+    (h : hB.out.maximalSpectrumComap φ y = x) (hφ : Function.Surjective (φ.stalkMap h)) (n : ℕ)
+    (b : B) : ∃ a : A, b - φ a ∈ y.asIdeal ^ n := by
+  -- Lift the germ of `b` to `𝒪_{Sp A,x}`, and approximate the lift by `a ∈ A` modulo `𝔪ₓⁿ`.
+  obtain ⟨s, hs⟩ := hφ (toStalk K y b)
+  obtain ⟨a, ha⟩ := (quotientPowEquiv K x n).surjective (Ideal.Quotient.mk _ s)
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+  rw [quotientPowEquiv_mk, Ideal.Quotient.eq] at ha
+  refine ⟨a, ?_⟩
+  -- The germ of `φ a - b` is the image of `a - s` under the local stalk map, so it lies in `𝔪ⁿ`.
+  rw [← neg_mem_iff, neg_sub, ← comap_maximalIdeal_stalk_pow (K := K), Ideal.mem_comap, map_sub,
+    ← stalkMap_toStalk φ h, ← hs, ← map_sub]
+  refine Ideal.le_comap_pow _ n ?_
+  rwa [IsLocalRing.maximalIdeal_comap]
+
+/-- **Finite locally closed immersions are closed immersions.** If `Sp B → Sp A` is a locally
+closed immersion and `φ : A → B` is finite, then `φ` is surjective. -/
+theorem IsAffinoidLocallyClosedImmersion.surjective_of_finite {φ : A →ₐ[K] B}
+    (hφ : φ.IsAffinoidLocallyClosedImmersion) (hfin : φ.Finite) : Function.Surjective φ := by
+  -- Maximal ideals of `B` over the same maximal ideal of `A` are equal, and `φ` is surjective
+  -- modulo every power of every maximal ideal of `B`, by surjectivity of the stalk maps.
+  refine RingHom.Finite.surjective_of_forall_exists_sub_mem_pow (f := φ.toRingHom) hfin
+    (fun 𝔫 𝔫' h𝔫 h𝔫' he ↦ ?_) fun 𝔫 h𝔫 k b ↦ ?_
+  · exact congrArg MaximalSpectrum.asIdeal (hφ.maximalSpectrumComap_injective (a₁ := ⟨𝔫, h𝔫⟩)
+      (a₂ := ⟨𝔫', h𝔫'⟩) (MaximalSpectrum.ext (by simpa [Ideal.comap_coe] using he)))
+  · exact exists_sub_mem_pow_of_surjective_stalkMap (y := ⟨𝔫, h𝔫⟩) φ rfl
+      (hφ.stalkMap_surjective rfl) k b
 
 end AlgHom
 

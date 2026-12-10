@@ -110,7 +110,9 @@ series of a profinite group.
   group.
 * `Subgroup.piContinuousMulEquiv`: a product `Subgroup.pi Set.univ H` of subgroups, with the
   subspace topology of the product group, is the product of the subgroups `H i` with their
-  subspace topologies.
+  subspace topologies; `Subgroup.prodContinuousMulEquiv`: likewise, the product `H₁.prod H₂` of
+  two subgroups is `H₁ × H₂` as a topological group, which is `Subgroup.prodEquiv` with
+  continuity in both directions.
 * `Subgroup.isClosed_of_weaklyLocallyCompactSpace`: a weakly locally compact subgroup of a
   `T0` topological group is closed; the additive version is
   `AddSubgroup.isClosed_of_weaklyLocallyCompactSpace`.
@@ -626,6 +628,45 @@ theorem coe_piContinuousMulEquiv_symm_apply {ι : Type*} {G : ι → Type*} [∀
     [∀ i, TopologicalSpace (G i)] (H : ∀ i, Subgroup (G i)) (x : ∀ i, H i) :
     ((piContinuousMulEquiv H).symm x : ∀ i, G i) = fun i ↦ (x i : G i) :=
   Homeomorph.Set.coe_univPi_symm_apply _ x
+
+/-- The product of two subgroups is isomorphic to their product as topological groups:
+`Subgroup.prodEquiv` with continuity in both directions. -/
+@[to_additive /-- The product of two additive subgroups is isomorphic to their product as
+topological additive groups: `AddSubgroup.prodEquiv` with continuity in both directions. -/]
+def prodContinuousMulEquiv {G₁ G₂ : Type*} [Group G₁] [Group G₂] [TopologicalSpace G₁]
+    [TopologicalSpace G₂] (H₁ : Subgroup G₁) (H₂ : Subgroup G₂) : H₁.prod H₂ ≃ₜ* H₁ × H₂ where
+  toMulEquiv := prodEquiv H₁ H₂
+  continuous_toFun :=
+    ((continuous_fst.comp continuous_subtypeVal).subtype_mk _).prodMk
+      ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
+  continuous_invFun :=
+    ((continuous_subtypeVal.comp continuous_fst).prodMk
+      (continuous_subtypeVal.comp continuous_snd)).subtype_mk _
+
+/-- The first component of `Subgroup.prodContinuousMulEquiv H₁ H₂ g` is `g.1`. -/
+@[to_additive (attr := simp)
+  /-- The first component of `AddSubgroup.prodContinuousAddEquiv H₁ H₂ g` is `g.1`. -/]
+theorem coe_prodContinuousMulEquiv_apply_fst {G₁ G₂ : Type*} [Group G₁] [Group G₂]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] {H₁ : Subgroup G₁} {H₂ : Subgroup G₂}
+    (g : H₁.prod H₂) : ((prodContinuousMulEquiv H₁ H₂ g).1 : G₁) = (g : G₁ × G₂).1 :=
+  (rfl)
+
+/-- The second component of `Subgroup.prodContinuousMulEquiv H₁ H₂ g` is `g.2`. -/
+@[to_additive (attr := simp)
+  /-- The second component of `AddSubgroup.prodContinuousAddEquiv H₁ H₂ g` is `g.2`. -/]
+theorem coe_prodContinuousMulEquiv_apply_snd {G₁ G₂ : Type*} [Group G₁] [Group G₂]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] {H₁ : Subgroup G₁} {H₂ : Subgroup G₂}
+    (g : H₁.prod H₂) : ((prodContinuousMulEquiv H₁ H₂ g).2 : G₂) = (g : G₁ × G₂).2 :=
+  (rfl)
+
+/-- `(Subgroup.prodContinuousMulEquiv H₁ H₂).symm x` is the pair `(x.1, x.2)`. -/
+@[to_additive (attr := simp)
+  /-- `(AddSubgroup.prodContinuousAddEquiv H₁ H₂).symm x` is the pair `(x.1, x.2)`. -/]
+theorem coe_prodContinuousMulEquiv_symm_apply {G₁ G₂ : Type*} [Group G₁] [Group G₂]
+    [TopologicalSpace G₁] [TopologicalSpace G₂] {H₁ : Subgroup G₁} {H₂ : Subgroup G₂}
+    (x : H₁ × H₂) :
+    ((prodContinuousMulEquiv H₁ H₂).symm x : G₁ × G₂) = ((x.1 : G₁), (x.2 : G₂)) :=
+  (rfl)
 
 end Subgroup
 

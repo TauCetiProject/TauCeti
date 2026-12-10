@@ -51,8 +51,18 @@ rotation of `ξ`, that is `ξ` regarded as a complex line; this identification i
 `TauCeti.OrthonormalFrameBundle.planeFieldDeterminantLineEquivPlane`, in
 `TauCeti.Topology.VectorBundle.SpinStructure.PlaneField.Determinant`.
 
-The construction takes a continuous section of unit vectors. A nowhere vanishing vector field gives
-one after normalisation, which is not done here.
+The construction takes a continuous section of unit vectors. A continuous nowhere vanishing
+section `V`, such as a nowhere vanishing vector field on an oriented Riemannian three-manifold,
+gives one after normalization: `V / ‖V‖` is continuous
+(`Continuous.normalize_bundle_of_continuousFiberNorm`) and of unit length, and its plane field is
+`V^⊥`. The **`Spinᶜ` structure of the vector field** `V`,
+`TauCeti.OrthonormalFrameBundle.vectorFieldSpinCStructure`, is the `Spinᶜ` structure of this plane
+field (`TauCeti.OrthonormalFrameBundle.vectorFieldSpinCStructure_eq`), so its adapted frames send
+`e₀` to `V / ‖V‖`. It depends only on the direction of `V`: two nowhere vanishing sections
+pointing in the same direction at every point, such as `V` and `c V` for a positive function `c`,
+have the same `Spinᶜ` structure (`TauCeti.OrthonormalFrameBundle.vectorFieldSpinCStructure_congr`),
+and for a section of unit vectors it is the `Spinᶜ` structure of its plane field
+(`TauCeti.OrthonormalFrameBundle.vectorFieldSpinCStructure_eq_planeFieldSpinCStructure`).
 
 ## Main definitions
 
@@ -61,6 +71,8 @@ one after normalisation, which is not done here.
   `SO(2) ⊆ SO(3)`.
 * `TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructure`: the `Spinᶜ` structure induced from it
   by the lift `SO(2) → Spinᶜ(3)`.
+* `TauCeti.OrthonormalFrameBundle.vectorFieldSpinCStructure`: the `Spinᶜ` structure of the plane
+  field of a nowhere vanishing section, through its normalization.
 
 ## Main results
 
@@ -69,6 +81,8 @@ one after normalisation, which is not done here.
 * `TauCeti.OrthonormalFrameBundle.toFrame_planeFieldSpinCStructureInl`,
   `TauCeti.OrthonormalFrameBundle.frameAt_planeFieldSpinCStructureInl_apply_single_zero`: the frame
   of `[p, 1]` is the adapted frame `p`, which sends `e₀` to `R`.
+* `TauCeti.OrthonormalFrameBundle.vectorFieldSpinCStructure_congr`: the `Spinᶜ` structure of a
+  nowhere vanishing section depends only on its direction.
 * `TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructureInl_smul`,
   `TauCeti.OrthonormalFrameBundle.division_planeFieldSpinCStructureInl`,
   `TauCeti.OrthonormalFrameBundle.continuous_planeFieldSpinCStructureInl`: the point map
@@ -267,6 +281,66 @@ theorem division_planeFieldSpinCStructureInl {x : X}
         (planeFieldSpinCStructureInl s o hR hR₁ hF q) =
       axisSpinCLift (PrincipalBundle.division axisRotationGroup p q) :=
   PrincipalBundle.Extend.division_inl _ continuous_axisSpinCLift p q
+
+/-- The `Spinᶜ` structure of a plane field depends only on the section of unit vectors, not on the
+proofs of its continuity and unit length. -/
+theorem planeFieldSpinCStructure_congr {R' : ∀ x, E x}
+    (hR' : Continuous fun x ↦ (⟨x, R' x⟩ : TotalSpace F E)) (hR₁' : ∀ x, ‖R' x‖ = 1)
+    (h : R = R') :
+    planeFieldSpinCStructure s o hR hR₁ hF = planeFieldSpinCStructure s o hR' hR₁' hF := by
+  subst h
+  rfl
+
+end OrthonormalFrameBundle
+
+/-! ### The plane field of a nowhere vanishing section -/
+
+namespace OrthonormalFrameBundle
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
+  [ContinuousFiberNorm F E] (s : VectorBundleOrientation F E (Fin 3))
+  (o : Orientation ℝ ℝ³ (Fin 3)) {R V W : ∀ x, E x}
+  (hR : Continuous fun x ↦ (⟨x, R x⟩ : TotalSpace F E)) (hR₁ : ∀ x, ‖R x‖ = 1)
+  (hV : Continuous fun x ↦ (⟨x, V x⟩ : TotalSpace F E)) (hV₀ : ∀ x, V x ≠ 0)
+  (hW : Continuous fun x ↦ (⟨x, W x⟩ : TotalSpace F E)) (hW₀ : ∀ x, W x ≠ 0)
+  (hF : finrank ℝ F = 3)
+
+include hV hV₀ hF in
+/-- **The `Spinᶜ` structure of a nowhere vanishing vector field.** For a continuous nowhere
+vanishing section `V` of an oriented rank-three bundle with a continuous fibre norm, the `Spinᶜ`
+structure of the oriented plane field `V^⊥`
+(`TauCeti.OrthonormalFrameBundle.planeFieldSpinCStructure`), built from the continuous section of
+unit vectors `V / ‖V‖`. -/
+noncomputable def vectorFieldSpinCStructure : SpinCStructure F E 3 :=
+  planeFieldSpinCStructure s o (R := fun x ↦ NormedSpace.normalize (V x))
+    (hV.normalize_bundle_of_continuousFiberNorm hV₀)
+    (fun x ↦ NormedSpace.norm_normalize_eq_one_iff.2 (hV₀ x)) hF
+
+/-- The `Spinᶜ` structure of a nowhere vanishing section `V` is the `Spinᶜ` structure of the plane
+field of its normalization `V / ‖V‖`. -/
+theorem vectorFieldSpinCStructure_eq :
+    vectorFieldSpinCStructure s o hV hV₀ hF =
+      planeFieldSpinCStructure s o (R := fun x ↦ NormedSpace.normalize (V x))
+        (hV.normalize_bundle_of_continuousFiberNorm hV₀)
+        (fun x ↦ NormedSpace.norm_normalize_eq_one_iff.2 (hV₀ x)) hF :=
+  (rfl)
+
+/-- For a section of unit vectors, the `Spinᶜ` structure of the vector field is that of its plane
+field. -/
+theorem vectorFieldSpinCStructure_eq_planeFieldSpinCStructure (hR₀ : ∀ x, R x ≠ 0) :
+    vectorFieldSpinCStructure s o hR hR₀ hF = planeFieldSpinCStructure s o hR hR₁ hF :=
+  planeFieldSpinCStructure_congr s o _ _ hF hR hR₁
+    (funext fun x ↦ NormedSpace.normalize_eq_self_of_norm_eq_one (hR₁ x))
+
+/-- **The `Spinᶜ` structure of a vector field depends only on its direction.** If two continuous
+nowhere vanishing sections `V` and `W` point in the same direction at every point, for instance if
+`W = c V` for a positive function `c`, they have the same `Spinᶜ` structure. -/
+theorem vectorFieldSpinCStructure_congr (h : ∀ x, SameRay ℝ (V x) (W x)) :
+    vectorFieldSpinCStructure s o hV hV₀ hF = vectorFieldSpinCStructure s o hW hW₀ hF :=
+  planeFieldSpinCStructure_congr s o _ _ hF _ _
+    (funext fun x ↦ (h x).normalize_eq (hV₀ x) (hW₀ x))
 
 end OrthonormalFrameBundle
 

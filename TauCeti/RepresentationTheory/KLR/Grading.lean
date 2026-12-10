@@ -161,6 +161,16 @@ theorem psi_mul_e_mem_gradedPiece (r : Fin (n - 1)) (i : Fin n → I) :
       gradedPiece P n (A.crossingDegree (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) := by
   simpa using coloredGenerator_mem_gradedPiece P (.crossing r, i)
 
+/-- A power of a coloured dot is homogeneous, including exponent zero, where it is the
+sequence idempotent. -/
+theorem y_pow_mul_e_mem_gradedPiece (r : Fin n) (i : Fin n → I) (m : ℕ) :
+    y r ^ m * e (P := P) i ∈ gradedPiece P n (m • (2 * A.symmetrizer (i r) : ℤ)) := by
+  cases m with
+  | zero => simpa using e_mem_gradedPiece P i
+  | succ m =>
+    simpa only [(commute_y_e r i).mul_pow, (isIdempotentElem_e P n i).pow_succ_eq]
+      using SetLike.pow_mem_graded (m + 1) (y_mul_e_mem_gradedPiece P r i)
+
 /-! ### The decomposition into homogeneous pieces -/
 
 section Decomposition

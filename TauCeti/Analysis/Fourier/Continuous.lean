@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # The Fourier integral of an integrable function
@@ -34,13 +35,13 @@ under the integral sign under the usual domination hypothesis.
 * `MeasureTheory.Integrable.continuous_fourier`: `𝓕 f` is continuous for integrable `f`.
 * `MeasureTheory.Integrable.continuous_fourierInv`: `𝓕⁻ f` is continuous for integrable `f`.
 * `Real.fourier_const_smul`, `Real.fourier_neg`: `𝓕 (c • f) = c • 𝓕 f` and `𝓕 (-f) = -𝓕 f`;
-  `Real.fourierInv_const_smul`: `𝓕⁻ (c • f) = c • 𝓕⁻ f`.
+  `Real.fourierInv_const_smul`, `Real.fourierInv_neg`: the same for `𝓕⁻`.
 * `Real.fourier_apply_zero`, `Real.fourierInv_apply_zero`: `𝓕 f 0 = ∫ f` and `𝓕⁻ f 0 = ∫ f`.
 * `Real.fourier_eq_zero_of_not_integrable`, `Real.fourierInv_eq_zero_of_not_integrable`: the
   Fourier integral and the inverse Fourier integral of a non-integrable function are `0`.
 * `MeasureTheory.Integrable.fourier_add`, `MeasureTheory.Integrable.fourier_sub`: the Fourier
-  integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`: so is
-  the inverse Fourier integral.
+  integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`,
+  `MeasureTheory.Integrable.fourierInv_sub`: so is the inverse Fourier integral.
 * `ContinuousLinearMap.fourier_comp`, `ContinuousLinearMap.fourierInv_comp`: `𝓕 (φ ∘ f) = φ ∘ 𝓕 f`
   and `𝓕⁻ (φ ∘ f) = φ ∘ 𝓕⁻ f` for a continuous linear map `φ` and integrable `f`.
 * `MeasureTheory.Integrable.fourierChar_smul`: an integrable function times a measurable phase
@@ -56,6 +57,8 @@ under the integral sign under the usual domination hypothesis.
   are self-dual for a bounded bilinear pairing of two integrable functions.
 * `MeasureTheory.Integrable.tendstoUniformly_fourier`: if integrable `gᵢ` tend to an integrable
   `f` in `L¹`, then `𝓕 gᵢ` tends to `𝓕 f` uniformly.
+* `MeasureTheory.Integrable.tendstoUniformly_fourier_indicator`: if measurable sets `sᵢ`
+  eventually contain almost every point, then `𝓕 (sᵢ.indicator f)` tends to `𝓕 f` uniformly.
 * `Real.continuous_fourierChar_inner_right`: the phase `ξ ↦ 𝐞 ⟪ξ, x⟫` is continuous.
 * `Real.hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le`: differentiation in a real parameter
   under the inverse Fourier integral, for integrands whose parameter derivatives are dominated by
@@ -108,6 +111,11 @@ theorem fourierInv_const_smul (c : ℂ) (f : V → E) : 𝓕⁻ (c • f) = c �
 @[simp]
 theorem fourier_neg (f : V → E) : 𝓕 (-f) = -𝓕 f := by
   simpa only [neg_one_smul] using fourier_const_smul (-1) f
+
+/-- The inverse Fourier integral of `-f` is `-𝓕⁻ f`. -/
+@[simp]
+theorem fourierInv_neg (f : V → E) : 𝓕⁻ (-f) = -𝓕⁻ f := by
+  simpa only [neg_one_smul] using fourierInv_const_smul (-1) f
 
 /-- The Fourier integral of a function at the frequency `0` is its integral. -/
 @[simp]
@@ -164,6 +172,11 @@ Fourier integrals. -/
 theorem fourier_sub (hf : Integrable f) (hg : Integrable g) : 𝓕 (f - g) = 𝓕 f - 𝓕 g := by
   rw [sub_eq_add_neg, hf.fourier_add hg.neg, Real.fourier_neg, ← sub_eq_add_neg]
 
+/-- The inverse Fourier integral of a difference of integrable functions is the difference of
+their inverse Fourier integrals. -/
+theorem fourierInv_sub (hf : Integrable f) (hg : Integrable g) : 𝓕⁻ (f - g) = 𝓕⁻ f - 𝓕⁻ g := by
+  rw [sub_eq_add_neg, hf.fourierInv_add hg.neg, Real.fourierInv_neg, ← sub_eq_add_neg]
+
 /-- The Fourier integral commutes with a continuous linear map applied to the values of an
 integrable function: the Fourier transform of `x ↦ φ (f x)` is `ξ ↦ φ (𝓕 f ξ)`. -/
 theorem _root_.ContinuousLinearMap.fourier_comp {F : Type*} [NormedAddCommGroup F]
@@ -193,6 +206,20 @@ theorem tendstoUniformly_fourier {ι : Type*} {l : Filter ι} {g : ι → V → 
   refine (Real.norm_fourier_le_integral_norm _ _).trans_lt ?_
   rwa [integral_norm_eq_lintegral_eNorm ((hg i).1.sub hf.1),
     ← eLpNorm_one_eq_lintegral_eNorm ((hg i).1.sub hf.1)]
+
+/-- If measurable sets `sᵢ` eventually contain almost every point, the Fourier integrals of the
+cut-off functions `sᵢ.indicator f` of an integrable `f` tend to `𝓕 f` uniformly. -/
+theorem tendstoUniformly_fourier_indicator {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {s : ι → Set V} (hf : Integrable f) (hs : ∀ i, MeasurableSet (s i))
+    (h : ∀ᵐ x, ∀ᶠ i in l, x ∈ s i) :
+    TendstoUniformly (fun i ↦ 𝓕 ((s i).indicator f)) (𝓕 f) l := by
+  refine tendstoUniformly_fourier hf (fun i ↦ hf.indicator (hs i)) ?_
+  -- By dominated convergence, `‖sᵢ.indicator f - f‖₁ → 0`.
+  refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (C := 1) ENNReal.one_ne_top
+    (.of_forall fun i ↦ hf.1.indicator (hs i)) (memLp_one_iff_integrable.2 hf)
+    (.of_forall fun i ↦ ae_of_all _ fun x ↦ ?_)
+    (h.mono fun x hx ↦ tendsto_const_nhds.congr' (hx.mono fun i hi ↦ by simp [hi]))
+  by_cases hx : x ∈ s i <;> simp [hx]
 
 section Duality
 

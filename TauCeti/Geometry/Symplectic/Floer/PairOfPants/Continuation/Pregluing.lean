@@ -262,11 +262,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_continuationNecks_pr
         (q.endCoord (Complex.equivRealProdCLM.symm (positiveEndChart q ζ))).re := by
       rw [endSign_mul_re_endCoord_positiveEndChart]
       linarith
-    have h (y : V) : pairOfPantsContinuationPerturbation G (update H q (G q)) L
-        (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y =
-        pairOfPantsPerturbation G (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) y := by
-      rw [pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_two_le hw,
-        pairOfPantsPerturbation_eq_smul_endAngularForm hw, update_self, continuationHomotopy_self]
+    have h (y : V) := pairOfPantsContinuationPerturbation_update_self_of_two_le (G := G) (H := H)
+      hw L y
     exact ⟨funext fun y ↦ congrArg (· 1) (h y), funext fun y ↦ congrArg (· Complex.I) (h y)⟩
   · -- Below the height `2R` of `q` the datum with its neck at `2R` is `K`.
     intro R z _ hz

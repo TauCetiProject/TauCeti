@@ -59,6 +59,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
 * `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
   `‖det g‖ = 1`.
+* `Matrix.det_eq_one_of_mem_unitaryGroupOf_of_posDef`: over `ℝ` or `ℂ` and for invertible `A`,
+  a positive definite `g` has `det g = 1`.
 * `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
   norm.
 * `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.
@@ -91,6 +93,11 @@ any invertible Gram matrix over `ℝ` or `ℂ` and generalised to closed balls a
 `Matrix.unitaryGroupOf.norm_conj_fromBlocksInl_le` is adapted from
 `New.DiscreteSeries.norm_conj_inl_le` (file `src/New/Appendix/DiscreteSeries/PositionGroup.lean`,
 same project), generalised from `ℂ`, a `Unit` second block and `‖g - 1‖ ≤ 1`.
+`Matrix.det_eq_one_of_mem_unitaryGroupOf_of_posDef` is adapted from a step of
+`New.Fock.fockInner_detTwist_pos` (file `src/Lib/Weil/Fock/OscillatorPair.lean`) in
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6, Apache 2.0,
+descended from grh-lean), generalised from the signed forms over `ℂ`.
 -/
 
 public section
@@ -155,6 +162,18 @@ norm `1`: the determinant is a unitary scalar (`Matrix.det_mem_unitary_of_mem_un
 theorem norm_det_eq_one_of_mem_unitaryGroupOf {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
     (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) : ‖(g : Matrix n n 𝕜).det‖ = 1 :=
   CStarRing.norm_of_mem_unitary (det_mem_unitary_of_mem_unitaryGroupOf hA hg)
+
+open scoped ComplexOrder in
+/-- Over `ℝ` or `ℂ`, a positive definite element of `unitaryGroupOf A`, for invertible `A`, has
+determinant `1`: the determinant is positive and has norm `1`
+(`Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`). -/
+theorem det_eq_one_of_mem_unitaryGroupOf_of_posDef {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : IsUnit A) {g : GL n 𝕜} (hg : g ∈ unitaryGroupOf A) (hg_pos : (g : Matrix n n 𝕜).PosDef) :
+    (g : Matrix n n 𝕜).det = 1 := by
+  obtain ⟨x, hx, hx_det⟩ := RCLike.nonneg_iff_exists_ofReal.1 hg_pos.det_pos.le
+  have h_norm := norm_det_eq_one_of_mem_unitaryGroupOf hA hg
+  rw [← hx_det, RCLike.norm_ofReal, abs_of_nonneg hx] at h_norm
+  rw [← hx_det, h_norm, RCLike.ofReal_one]
 
 section OperatorNorm
 

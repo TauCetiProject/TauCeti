@@ -95,6 +95,22 @@ theorem thetaMultiplier_ne_zero (z τ : ℂ) : thetaMultiplier z τ ≠ 0 := by
   rw [thetaMultiplier_def]
   exact exp_ne_zero _
 
+/-- The product of two multipliers: `M(z|τ) M(w|τ) = e^{i(z + w) + iπτ/2}`. -/
+theorem thetaMultiplier_mul_thetaMultiplier (z w τ : ℂ) :
+    thetaMultiplier z τ * thetaMultiplier w τ = cexp (I * (z + w) + π * I * τ / 2) := by
+  rw [thetaMultiplier_def, thetaMultiplier_def, ← exp_add]
+  congr 1
+  ring
+
+/-- The product of two multipliers depends only on the sum of their arguments: if
+`z + w = z′ + w′`, then `M(z|τ) M(w|τ) = M(z′|τ) M(w′|τ)`. -/
+theorem thetaMultiplier_mul_thetaMultiplier_eq_of_add_eq {z w z' w' : ℂ} (h : z + w = z' + w')
+    (τ : ℂ) :
+    thetaMultiplier z τ * thetaMultiplier w τ = thetaMultiplier z' τ * thetaMultiplier w' τ := by
+  simp only [thetaMultiplier_def, ← exp_add]
+  congr 1
+  linear_combination I * h
+
 /-- The defining formula of `θ₃` through `jacobiTheta₂`. -/
 theorem jacobiThetaThree_def (z τ : ℂ) :
     jacobiThetaThree z τ = jacobiTheta₂ (z / π) τ := (rfl)
