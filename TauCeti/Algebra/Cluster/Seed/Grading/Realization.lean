@@ -102,8 +102,7 @@ theorem IsMutation.exists_mem_grade_coordinate [DecidableEq K] {s t : Seed c row
       ι x = (t.chart.monomial (Finsupp.single i 1) : B) := by
   intro i
   obtain rfl | hi := eq_or_ne i (row k)
-  · obtain ⟨y, hy⟩ := htk
-    change ι y = (t.chart.monomial (Finsupp.single (row k) 1) : B) at hy
+  · obtain ⟨y, hy⟩ := ι.mem_range.mp htk
     obtain ⟨xk, hxk_mem, hxk_eq⟩ := hcoord (row k)
     let e : I →₀ ℤ := Finsupp.single (row k) 1
     let g' := s.state.exchange.degreeMutation k g
@@ -162,23 +161,21 @@ theorem IsMutationWord.exists_mem_grade_coordinate [DecidableEq K] {s t : Seed c
     · exact hab.exists_mem_grade_coordinate ι hι (hg.apply k) hcoord
         (hvar (mutable_coordinate_mem_clusterVariables hab.step.reachable k))
 
-/-- If the frozen coordinate `j` lifts to a homogeneous element of `𝒜` and its inverse lies in
+/-- If the coordinate `j` lifts to a homogeneous element of `𝒜` and its inverse lies in
 `ι.range`, then its inverse lifts to a homogeneous element of opposite degree. -/
-theorem exists_mem_grade_inv_frozen (s : Seed c row u B) {𝒜 : H → Submodule R A}
+theorem exists_mem_grade_inv_coordinate (s : Seed c row u B) {𝒜 : H → Submodule R A}
     [GradedAlgebra 𝒜] (ι : A →ₐ[R] B) (hι : Function.Injective ι)
-    (g : (I →₀ ℤ) →ₗ[ℤ] H)
-    (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
-      ι x = (s.chart.monomial (Finsupp.single i 1) : B))
-    {j : {i : I // i ∉ Set.range row}}
-    (hj : (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range) :
-    ∃ x ∈ 𝒜 (g (-Finsupp.single j.val 1)),
-      ι x = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) := by
-  obtain ⟨y, hy⟩ := hj
-  change ι y = (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) at hy
-  obtain ⟨xj, hxj_mem, hxj_eq⟩ := hcoord j.val
+    (g : (I →₀ ℤ) →ₗ[ℤ] H) {j : I}
+    (hcoord : ∃ x ∈ 𝒜 (g (Finsupp.single j 1)),
+      ι x = (s.chart.monomial (Finsupp.single j 1) : B))
+    (hj : (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) ∈ ι.range) :
+    ∃ x ∈ 𝒜 (g (-Finsupp.single j 1)),
+      ι x = (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) := by
+  obtain ⟨y, hy⟩ := ι.mem_range.mp hj
+  obtain ⟨xj, hxj_mem, hxj_eq⟩ := hcoord
   have hmul : xj * y = 1 := hι <| by
     rw [map_mul, hxj_eq, hy, Units.mul_inv, map_one]
-  have hone : xj * y ∈ 𝒜 (g (Finsupp.single j.val 1) + g (-Finsupp.single j.val 1)) := by
+  have hone : xj * y ∈ 𝒜 (g (Finsupp.single j 1) + g (-Finsupp.single j 1)) := by
     rw [← map_add, add_neg_cancel, map_zero, hmul]
     exact SetLike.one_mem_graded 𝒜
   exact ⟨y, TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft 𝒜 hxj_mem
@@ -252,10 +249,7 @@ theorem realizeClusterAlgebra_mem_grade_of_subset {s : Seed c row u B}
       exact t.chart.monomial_mem_grade _ _
     · rw [mem_clusterAlgebraGrading_iff]
       exact s.chart.monomial_mem_grade g.toAddMonoidHom _
-    · rw [mem_clusterAlgebraGrading_iff]
-      change (((s.chart.monomial (Finsupp.single j.val.val 1))⁻¹ : Bˣ) : B) ∈
-        s.chart.grade g.toAddMonoidHom (g (-Finsupp.single j.val.val 1))
-      rw [s.chart.monomial_inv s.isAlt]
+    · simp only [mem_clusterAlgebraGrading_iff, s.chart.monomial_inv s.isAlt]
       exact s.chart.monomial_mem_grade g.toAddMonoidHom _
   · rintro (⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j)
     · obtain ⟨a, ha, hae⟩ := hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
@@ -267,7 +261,8 @@ theorem realizeClusterAlgebra_mem_grade_of_subset {s : Seed c row u B}
         simpa only [φ, clusterGen, Sum.elim_inl, Sum.elim_inr,
           apply_realizeClusterAlgebra] using hae.symm)
       exact heq ▸ ha
-    · obtain ⟨a, ha, hae⟩ := exists_mem_grade_inv_frozen s ι hι g hcoord (hinv j.val j.property)
+    · obtain ⟨a, ha, hae⟩ := s.exists_mem_grade_inv_coordinate ι hι g (hcoord j.val.val)
+        (hinv j.val j.property)
       have heq : φ (s.clusterGen S (Sum.inr (Sum.inr j))) = a := hι (by
         simpa only [φ, clusterGen, Sum.elim_inr, apply_realizeClusterAlgebra] using hae.symm)
       exact heq ▸ ha
@@ -362,41 +357,5 @@ theorem toAlgHom_realizeClusterAlgebraGraded {s : Seed c row u D}
   (rfl)
 
 end DivisionRing
-
-section Checks
-
-/-- Rank-one principal check: with initial degrees `deg(e₁) = 1` and `deg(e₂) = 0`, the mutated
-mutable coordinate `X₁'` is homogeneous of degree `-1` in the initial quantum chart. -/
-theorem principalQuantum_rankOne_coordinate_mem_grade
-    (E : ExchangeMatrix (Function.Embedding.refl Unit)) {t}
-    (h : (principalQuantum E).IsMutation () t) :
-    (E.principalDegree [] (Finsupp.single (Sum.inl ()) 1) = fun _ ↦ 1) ∧
-    (E.principalDegree [] (Finsupp.single (Sum.inr ()) 1) = 0) ∧
-    (t.chart.monomial (Finsupp.single (Sum.inl ()) 1)).val ∈
-      (principalQuantum E).chart.grade (E.principalDegree []).toAddMonoidHom (fun _ ↦ -1) := by
-  have hm : E.principalDegree [] (Finsupp.single (Sum.inl ()) 1) = fun _ ↦ 1 := by
-    rw [← E.gMatrix_col [] (), E.gMatrix_nil]
-    ext i
-    simp
-  have hf : E.principalDegree [] (Finsupp.single (Sum.inr ()) 1) = 0 := by
-    rw [E.principalDegree_single_inr]
-    ext i
-    rw [Subsingleton.elim i ()]
-    simpa using E.matrix_row_self ()
-  have hcol : (E.gMatrix [()]).col () = fun _ ↦ -1 := by
-    have hrec := E.gMatrix_col_append_singleton_self [] ()
-    rw [List.nil_append, E.gMatrix_nil] at hrec
-    ext i
-    rw [Subsingleton.elim i (), hrec]
-    have hez : ∀ j : Unit, E.matrix j () = 0 := fun j ↦ by
-      rw [Subsingleton.elim j ()]
-      exact E.matrix_row_self ()
-    simp [Matrix.mulVec, dotProduct, E.mutationWord_nil, hez]
-  refine ⟨hm, hf, ?_⟩
-  have hword : (principalQuantum E).IsMutationWord [()] t :=
-    IsMutationWord.cons h (IsMutationWord.nil _)
-  simpa only [hcol] using hword.principalQuantum_coordinate_mem_grade ()
-
-end Checks
 
 end TauCeti.Seed

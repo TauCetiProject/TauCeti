@@ -512,6 +512,19 @@ theorem clusterAlgebra_le_upperClusterAlgebra_iff (s : Seed c row u B)
     exact sup_le (Algebra.adjoin_le fun _ hv ↦ mem_upperClusterAlgebra.mpr fun t ht ↦ h t ht hv)
       (s.frozenAlgebra_le_upperClusterAlgebra S)
 
+/-- Whenever every cluster variable lies in the upper cluster algebra, every cluster algebra
+lies inside the initial chart evaluation range. -/
+theorem clusterAlgebra_le_range_of_clusterVariables_subset_upperClusterAlgebra
+    {s : Seed c row u B} (hU : s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.clusterAlgebra S ≤ s.chart.eval.range := by
+  have hle : s.clusterAlgebra Set.univ ≤ s.upperClusterAlgebra Set.univ :=
+    (s.clusterAlgebra_le_upperClusterAlgebra_iff Set.univ).mpr fun _ ht _ hx ↦
+      s.upperClusterAlgebra_le_chartAlgebra ht Set.univ (hU hx)
+  exact (s.clusterAlgebra_mono (Set.subset_univ S)).trans
+    (hle.trans ((s.upperClusterAlgebra_le_chartAlgebra_self Set.univ).trans
+      (s.chartAlgebra_le_range Set.univ)))
+
 /-- With no mutable directions, the upper cluster algebra coincides with the frozen algebra. -/
 theorem upperClusterAlgebra_eq_frozenAlgebra_of_isEmpty [IsEmpty K] (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) :

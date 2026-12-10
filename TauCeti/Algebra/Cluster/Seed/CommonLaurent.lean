@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 public import TauCeti.Algebra.Cluster.Seed.UpperBound.Invariance
 
 import Mathlib.Algebra.Ring.Hom.InjSurj
@@ -96,6 +97,15 @@ theorem Reachable.coordinate_mem_chartAlgebra {s t : Seed c row u D}
   rw [← hspec, chartAlgebra_univ_eq_range]
   rw [← s.chart.specializeFrozen_range s.isCentralFrozenExtension_centralPrincipalExtension.form_eq]
   exact AlgHom.mem_range_self _ a
+
+/-- Over a division ring, every cluster variable belongs to the upper cluster algebra with all
+frozen coordinates inverted. -/
+theorem clusterVariables_subset_upperClusterAlgebra_univ (s : Seed c row u D) :
+    s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ := by
+  intro x hx
+  obtain ⟨t, ht, k, rfl⟩ := mem_clusterVariables_iff.mp hx
+  exact mem_upperClusterAlgebra.mpr fun _ hv ↦
+    (hv.symm.trans ht).coordinate_mem_chartAlgebra (row k)
 
 /-- Every monomial of a reachable seed with nonnegative mutable exponents lies in the initial
 chart algebra with all frozen coordinates inverted. -/

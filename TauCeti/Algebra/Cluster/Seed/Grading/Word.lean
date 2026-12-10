@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.GVector
-public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
 public import TauCeti.Algebra.Cluster.Seed.Grading.Basic
 public import TauCeti.Algebra.Cluster.Seed.Principal
@@ -157,8 +156,7 @@ theorem isHomogeneous_upperClusterAlgebra [DecidableEq H] {s : Seed c row u B}
     DirectSum.SetLike.IsHomogeneous (s.chart.rangeGrading g.toAddMonoidHom)
       ((s.upperClusterAlgebra S).comap s.chart.eval.range.val) := by
   intro d x hx
-  change (DirectSum.decompose (s.chart.rangeGrading g.toAddMonoidHom) x d : B) ∈
-    s.upperClusterAlgebra S
+  simp only [Subalgebra.mem_comap, Subalgebra.val_apply] at hx ⊢
   rw [mem_upperClusterAlgebra]
   intro t ht
   obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
@@ -168,9 +166,11 @@ theorem isHomogeneous_upperClusterAlgebra [DecidableEq H] {s : Seed c row u B}
   let xt : t.chart.eval.range :=
     ⟨(x : B), t.chartAlgebra_univ_eq_range ▸
       s.upperClusterAlgebra_le_chartAlgebra ht Set.univ hxU⟩
-  have hxt : xt ∈ (t.chartAlgebra S).comap t.chart.eval.range.val :=
-    s.upperClusterAlgebra_le_chartAlgebra ht S hx
-  exact isHomogeneous_chartAlgebra t (s.state.exchange.degreeMutationWord g w) S d hxt
+  have hxt : xt ∈ (t.chartAlgebra S).comap t.chart.eval.range.val := by
+    simpa only [Subalgebra.mem_comap, Subalgebra.val_apply, xt] using
+      s.upperClusterAlgebra_le_chartAlgebra ht S hx
+  simpa only [Subalgebra.mem_comap, Subalgebra.val_apply] using
+    isHomogeneous_chartAlgebra t (s.state.exchange.degreeMutationWord g w) S d hxt
 
 /-- The grading of `s.upperClusterAlgebra S` induced by a degree map `g` on the initial chart. -/
 noncomputable def upperClusterAlgebraGrading (s : Seed c row u B) (g : (I →₀ ℤ) →ₗ[ℤ] H)
@@ -212,8 +212,9 @@ theorem isInternal_upperClusterAlgebraGrading [DecidableEq H] {s : Seed c row u 
     (s.upperClusterAlgebraGrading g S) ι.toAddMonoidHom (Subalgebra.inclusion_injective hle)
     (fun _ x ↦ (s.mem_upperClusterAlgebraGrading_iff g S).trans
       (s.chart.mem_rangeGrading_iff g.toAddMonoidHom (x := ι x)).symm) fun d x ↦ ?_
-  have hdec := isHomogeneous_upperClusterAlgebra hg S d
-    (show ι x ∈ (s.upperClusterAlgebra S).comap s.chart.eval.range.val from x.property)
+  have hdec := isHomogeneous_upperClusterAlgebra hg S d (m := ι x)
+    (by simpa only [Subalgebra.mem_comap, Subalgebra.val_apply, ι, Subalgebra.coe_inclusion]
+      using x.property)
   exact ⟨⟨_, hdec⟩, rfl⟩
 
 /-- The `GradedAlgebra` structure on `s.upperClusterAlgebra S` induced by a cluster grading. -/
@@ -252,20 +253,6 @@ instance instGradedMonoidClusterAlgebraGrading (s : Seed c row u B)
     exact s.chart.monomial_mem_grade g.toAddMonoidHom 0
   mul_mem _ _ _ _ hx hy := s.chart.mul_mem_grade g.toAddMonoidHom hx hy
 
-/-- Whenever every cluster variable lies in the upper cluster algebra, every cluster algebra
-lies inside the initial chart evaluation range. -/
-theorem clusterAlgebra_le_range_of_clusterVariables_subset_upperClusterAlgebra
-    {s : Seed c row u B} (hU : s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ)
-    (S : Set {i : I // i ∉ Set.range row}) :
-    s.clusterAlgebra S ≤ s.chart.eval.range := by
-  refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j _ ↦ ?_⟩
-  · exact s.chartAlgebra_univ_eq_range ▸
-      s.upperClusterAlgebra_le_chartAlgebra_self Set.univ
-        (hU (mutable_coordinate_mem_clusterVariables ht k))
-  · exact ⟨QuantumTorus.monomial u s.form _, s.chart.eval_monomial _⟩
-  · rw [s.chart.monomial_inv s.isAlt]
-    exact ⟨QuantumTorus.monomial u s.form _, s.chart.eval_monomial _⟩
-
 private theorem comap_clusterAlgebra_eq_adjoin (s : Seed c row u B)
     (hU : s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ)
     (S : Set {i : I // i ∉ Set.range row}) :
@@ -297,17 +284,15 @@ private theorem comap_clusterAlgebra_eq_adjoin (s : Seed c row u B)
         exact ⟨⟨_, hmem⟩, Algebra.subset_adjoin (Or.inr ⟨j, hj, rfl⟩), rfl⟩
     obtain ⟨y, hy, hyx⟩ := hmap hx
     exact Subtype.ext hyx ▸ hy
-  · simp only [Set.mem_preimage, Set.mem_union, Set.mem_range, Set.mem_image,
+  · rw [SetLike.mem_coe, Subalgebra.mem_comap]
+    simp only [Set.mem_preimage, Set.mem_union, Set.mem_range, Set.mem_image,
       mem_clusterVariables_iff] at hx
     rcases hx with (⟨t, ht, k, htx⟩ | ⟨j, hj⟩) | ⟨j, hjS, hj⟩
-    · change s.chart.eval.range.val x ∈ s.clusterAlgebra S
-      rw [htx]
+    · rw [htx]
       exact mutable_coordinate_mem_clusterAlgebra ht S k
-    · change s.chart.eval.range.val x ∈ s.clusterAlgebra S
-      rw [← hj]
+    · rw [← hj]
       exact s.frozen_coordinate_mem_clusterAlgebra S j
-    · change s.chart.eval.range.val x ∈ s.clusterAlgebra S
-      rw [← hj]
+    · rw [← hj]
       exact s.inv_frozen_mem_clusterAlgebra S hjS
 
 /-- Whenever every cluster variable lies in the upper cluster algebra, the cluster algebra is
@@ -325,20 +310,15 @@ theorem isHomogeneous_clusterAlgebra_of_subset [DecidableEq H] {s : Seed c row u
   rcases hx with (⟨t, ht, k, htx⟩ | ⟨j, hj⟩) | ⟨j, _, hj⟩
   · obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
     refine ⟨s.state.exchange.degreeMutationWord g w (Finsupp.single (row k) 1), ?_⟩
-    rw [s.chart.mem_rangeGrading_iff]
-    change s.chart.eval.range.val x ∈ _
-    rw [htx, hw.mem_grade_iff_of_mem_upperClusterAlgebra hg
-      (hU (mutable_coordinate_mem_clusterVariables ht k))]
+    rw [s.chart.mem_rangeGrading_iff, ← Subalgebra.val_apply, htx,
+      hw.mem_grade_iff_of_mem_upperClusterAlgebra hg
+        (hU (mutable_coordinate_mem_clusterVariables ht k))]
     exact t.chart.monomial_mem_grade _ _
   · refine ⟨g (Finsupp.single j.val 1), ?_⟩
-    rw [s.chart.mem_rangeGrading_iff]
-    change s.chart.eval.range.val x ∈ _
-    rw [← hj]
+    rw [s.chart.mem_rangeGrading_iff, ← Subalgebra.val_apply, ← hj]
     exact s.chart.monomial_mem_grade g.toAddMonoidHom _
   · refine ⟨g (-Finsupp.single j.val 1), ?_⟩
-    rw [s.chart.mem_rangeGrading_iff]
-    change s.chart.eval.range.val x ∈ _
-    rw [← hj, s.chart.monomial_inv s.isAlt]
+    rw [s.chart.mem_rangeGrading_iff, ← Subalgebra.val_apply, ← hj, s.chart.monomial_inv s.isAlt]
     exact s.chart.monomial_mem_grade g.toAddMonoidHom _
 
 /-- Whenever every cluster variable lies in the upper cluster algebra, a cluster grading
@@ -354,8 +334,9 @@ theorem isInternal_clusterAlgebraGrading_of_subset [DecidableEq H] {s : Seed c r
     (s.clusterAlgebraGrading g S) ι.toAddMonoidHom (Subalgebra.inclusion_injective hle)
     (fun _ x ↦ (s.mem_clusterAlgebraGrading_iff g S).trans
       (s.chart.mem_rangeGrading_iff g.toAddMonoidHom (x := ι x)).symm) fun d x ↦ ?_
-  have hdec := isHomogeneous_clusterAlgebra_of_subset hg hU S d
-    (show ι x ∈ (s.clusterAlgebra S).comap s.chart.eval.range.val from x.property)
+  have hdec := isHomogeneous_clusterAlgebra_of_subset hg hU S d (m := ι x)
+    (by simpa only [Subalgebra.mem_comap, Subalgebra.val_apply, ι, Subalgebra.coe_inclusion]
+      using x.property)
   exact ⟨⟨_, hdec⟩, rfl⟩
 
 /-- The `GradedAlgebra` structure on `s.clusterAlgebra S` induced by a cluster grading when
@@ -437,17 +418,6 @@ theorem IsMutationWord.laurentExpansion_coordinate_mem_grade {s t : Seed c row u
     rw [Finsupp.single_apply]
     split <;> decide
 
-/-- Over a division ring, every cluster variable belongs to the upper cluster algebra with all
-frozen coordinates inverted. -/
-theorem clusterVariables_subset_upperClusterAlgebra_univ (s : Seed c row u D) :
-    s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ := by
-  rintro _ h
-  obtain ⟨t, ht, k, rfl⟩ := mem_clusterVariables_iff.mp h
-  change (t.chart.monomial (Finsupp.single (row k) 1) : D) ∈ s.upperClusterAlgebra Set.univ
-  rw [mem_upperClusterAlgebra]
-  intro v hv
-  exact (hv.symm.trans ht).coordinate_mem_chartAlgebra (row k)
-
 /-- Over a division ring, every cluster grading decomposes every cluster algebra of `s` as an
 internal direct sum. -/
 theorem isInternal_clusterAlgebraGrading [DecidableEq H] {s : Seed c row u D}
@@ -492,13 +462,7 @@ theorem IsMutationWord.principal_coordinate_mem_grade [CommRing R] [DivisionRing
   have hmem := h.coordinate_mem_grade (isGrading_principalDegree hE hb) (Sum.inl j)
   have hdeg : s.state.exchange.degreeMutationWord (E.principalDegree []) w =
       E.principalDegree w := by
-    rw [hE]
-    clear h hmem
-    induction w using List.reverseRecOn with
-    | nil => exact ExchangeMatrix.degreeMutationWord_nil _ _
-    | append_singleton w k ih =>
-      rw [ExchangeMatrix.degreeMutationWord_append, ih, ExchangeMatrix.degreeMutationWord_cons,
-        ExchangeMatrix.degreeMutationWord_nil, ExchangeMatrix.principalDegree_append_singleton]
+    rw [hE, E.degreeMutationWord_principalDegree_nil]
   rwa [hdeg, ← E.gMatrix_col w j] at hmem
 
 /-- Over a division ring, the finite Laurent expansion of a mutable coordinate reached from a
@@ -531,6 +495,38 @@ theorem IsMutationWord.principalQuantum_coordinate_mem_grade
       (principalQuantum E).chart.grade (E.principalDegree []).toAddMonoidHom
         ((E.gMatrix w).col j) :=
   h.principal_coordinate_mem_grade (by simp) (by simp) j
+
+/-- Rank-one principal check: with initial degrees `deg(e₁) = 1` and `deg(e₂) = 0`, the mutated
+mutable coordinate `X₁'` is homogeneous of degree `-1` in the initial quantum chart. -/
+theorem principalQuantum_rankOne_coordinate_mem_grade
+    (E : ExchangeMatrix (Function.Embedding.refl Unit)) {t}
+    (h : (principalQuantum E).IsMutation () t) :
+    (E.principalDegree [] (Finsupp.single (Sum.inl ()) 1) = fun _ ↦ 1) ∧
+    (E.principalDegree [] (Finsupp.single (Sum.inr ()) 1) = 0) ∧
+    (t.chart.monomial (Finsupp.single (Sum.inl ()) 1)).val ∈
+      (principalQuantum E).chart.grade (E.principalDegree []).toAddMonoidHom (fun _ ↦ -1) := by
+  have hm : E.principalDegree [] (Finsupp.single (Sum.inl ()) 1) = fun _ ↦ 1 := by
+    rw [← E.gMatrix_col [] (), E.gMatrix_nil]
+    ext i
+    simp
+  have hf : E.principalDegree [] (Finsupp.single (Sum.inr ()) 1) = 0 := by
+    rw [E.principalDegree_single_inr]
+    ext i
+    rw [Subsingleton.elim i ()]
+    simpa using E.matrix_row_self ()
+  have hcol : (E.gMatrix [()]).col () = fun _ ↦ -1 := by
+    have hrec := E.gMatrix_col_append_singleton_self [] ()
+    rw [List.nil_append, E.gMatrix_nil] at hrec
+    ext i
+    rw [Subsingleton.elim i (), hrec]
+    have hez : ∀ j : Unit, E.matrix j () = 0 := fun j ↦ by
+      rw [Subsingleton.elim j ()]
+      exact E.matrix_row_self ()
+    simp [Matrix.mulVec, dotProduct, E.mutationWord_nil, hez]
+  refine ⟨hm, hf, ?_⟩
+  have hword : (principalQuantum E).IsMutationWord [()] t :=
+    IsMutationWord.cons h (IsMutationWord.nil _)
+  simpa only [hcol] using hword.principalQuantum_coordinate_mem_grade ()
 
 end Principal
 

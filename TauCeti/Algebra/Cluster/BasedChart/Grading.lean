@@ -182,14 +182,6 @@ theorem grade_le_range (M : BasedChart u Λ B) (d : L →+ G) (g : G) :
   rintro _ ⟨p, _, rfl⟩
   exact ⟨p, rfl⟩
 
-/-- Every monomial subalgebra lies inside the chart evaluation range. -/
-theorem subalgebra_le_range {S : Type*} [SetLike S L] (M : BasedChart u Λ B) (N : S) :
-    M.subalgebra N ≤ M.eval.range := by
-  rw [M.subalgebra_eq_adjoin]
-  refine Algebra.adjoin_le ?_
-  rintro _ ⟨a, _, rfl⟩
-  exact ⟨QuantumTorus.monomial u Λ a, M.eval_monomial a⟩
-
 /-- The internal grading of `M.eval.range` induced by an additive degree map `d : L →+ G`. -/
 noncomputable def rangeGrading (M : BasedChart u Λ B) (d : L →+ G) (g : G) :
     Submodule R M.eval.range :=
@@ -268,26 +260,17 @@ theorem basis_repr_laurentExpansion_decompose_rangeGrading [DecidableEq G]
         (M.laurentExpansion (DirectSum.decompose (M.rangeGrading d) x g : M.eval.range)) a =
       if d a = g then (QuantumTorus.basis u Λ).repr (M.laurentExpansion x) a else 0 := by
   rw [M.laurentExpansion_decompose_rangeGrading]
-  let 𝒜 := TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d
-  generalize M.laurentExpansion x = t
-  induction t using DirectSum.Decomposition.inductionOn 𝒜 with
-  | zero => simp
-  | @homogeneous j y =>
-    have hy : ∀ b ∈ ((QuantumTorus.basis u Λ).repr (y : QuantumTorus R L u Λ)).support,
-        d b = j :=
-      (M.mem_grade_iff_support_subset d j (y : QuantumTorus R L u Λ)).mp
-        ((M.mem_grade_iff_eval_mem d j _).mpr y.property)
-    by_cases hjg : j = g
-    · subst hjg
-      rw [DirectSum.decompose_of_mem_same 𝒜 y.property]
-      split_ifs with hda
-      · rfl
-      · exact Finsupp.notMem_support_iff.mp fun hmem ↦ hda (hy a hmem)
-    · rw [DirectSum.decompose_of_mem_ne 𝒜 y.property hjg, map_zero, Finsupp.zero_apply]
-      split_ifs with hda
-      · exact (Finsupp.notMem_support_iff.mp fun hmem ↦ hjg ((hy a hmem).symm.trans hda)).symm
-      · rfl
-  | add p q hp hq => simp [hp, hq, ite_add_zero]
+  let w : Multiplicative L → G := d ∘ Multiplicative.toAdd
+  have h := DirectSum.map_decompose_shift
+    (TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d)
+    (TwistedMonoidAlgebra.gradeBy R (Multiplicative L) (QuantumTorus.factorSet u Λ) w)
+    (AddMonoidHom.id _) id Function.injective_id
+    (fun i y hy ↦ by rwa [AddMonoidHom.id_apply, id_eq,
+      ← TwistedMonoidAlgebra.gradeByAddHom_eq]) g (M.laurentExpansion x)
+  simp only [AddMonoidHom.id_apply, id_eq] at h
+  rw [h]
+  simpa only [QuantumTorus.basis_repr_apply, w, Function.comp_apply, toAdd_ofAdd] using
+    TwistedMonoidAlgebra.repr_decompose_gradeBy w (M.laurentExpansion x) g (Multiplicative.ofAdd a)
 
 /-- Every monomial subalgebra on an additive submonoid is homogeneous for `rangeGrading`. -/
 theorem isHomogeneous_subalgebra [DecidableEq G] {S : Type*} [SetLike S L]
@@ -295,15 +278,13 @@ theorem isHomogeneous_subalgebra [DecidableEq G] {S : Type*} [SetLike S L]
     DirectSum.SetLike.IsHomogeneous (M.rangeGrading d)
       ((M.subalgebra N).comap M.eval.range.val) := by
   intro g x hx
-  change (DirectSum.decompose (M.rangeGrading d) x g : B) ∈ M.subalgebra N
-  rw [← M.eval_laurentExpansion, M.eval_mem_subalgebra_iff N]
-  have hx' : (x : B) ∈ M.subalgebra N := hx
-  rw [← M.eval_laurentExpansion x, M.eval_mem_subalgebra_iff N] at hx'
+  simp only [Subalgebra.mem_comap, Subalgebra.val_apply,
+    ← M.eval_laurentExpansion, M.eval_mem_subalgebra_iff N] at hx ⊢
   intro a ha
   rw [SetLike.mem_coe, Finsupp.mem_support_iff,
     M.basis_repr_laurentExpansion_decompose_rangeGrading] at ha
   split_ifs at ha with hda
-  · exact hx' (Finsupp.mem_support_iff.mpr ha)
+  · exact hx (Finsupp.mem_support_iff.mpr ha)
   · exact False.elim (ha rfl)
 
 end TauCeti.BasedChart
