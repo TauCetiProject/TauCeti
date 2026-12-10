@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Chamber
 public import TauCeti.Geometry.ScatteringDiagram.Path.Complex
+import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
 # Chambers of an isolated wall crossing
 
 The first wall crossed by an admissible segment is a face of the source chamber. The
 corresponding last-wall statement follows by reversing the segment. In particular a segment
-with a single crossing determines two incident chambers. For the related local incidence
-construction, see
+with a single crossing determines the incident chambers on each side. For the related local
+incidence construction, see
 [Mei's chamber incidence construction](https://github.com/yuma-mizuno-lean/Mei/blob/b8e87a259d4a511370e5f8365cc9bc604614d979/Mei/Geometry/Convex/PolyhedralComplex/Incidence.lean)
 (Apache-2.0, copyright 2026 Mei contributors, original author Codex).
 -/
@@ -73,5 +74,33 @@ theorem wall_subset_of_crossings_eq_singleton (hC : C.support = Set.univ)
     have he : W = Q ∧ 1 - s = t := by
       simpa [ht] using (mem_crossings_swap x y W s).mp hs
     linarith [he.2]
+
+/-- Two positive single crossings of the same wall join the same chambers in the same order. -/
+theorem chambers_eq_of_positive_crossings (hC : C.support = Set.univ)
+    {x' y' : WallComplement (fun W : C.walls => (W : Set V))}
+    {P R P' R' : C.cellsOfCodimension 0}
+    (hx : x.val ∈ interior (P : Set V)) (hy : y.val ∈ interior (R : Set V))
+    (hx' : x'.val ∈ interior (P' : Set V)) (hy' : y'.val ∈ interior (R' : Set V))
+    (e : x ⟶ y) (e' : x' ⟶ y') {Q : C.walls} {t t' : ℝ}
+    (ht : crossings x y = {(Q, t)}) (ht' : crossings x' y' = {(Q, t')})
+    {ν : V →ₗ[ℝ] ℝ} (hν : (affineSpan ℝ (Q : Set V)).direction ≤ ν.ker)
+    (hv : 0 < ν (y.val - x.val)) (hv' : 0 < ν (y'.val - x'.val)) :
+    P = P' ∧ R = R' := by
+  have ⟨hxs, hys⟩ := C.wall_subset_of_crossings_eq_singleton hC hx hy e ht
+  have ⟨hxs', hys'⟩ := C.wall_subset_of_crossings_eq_singleton hC hx' hy' e' ht'
+  have hc : (Q, t) ∈ crossings x y := by simp [ht]
+  have hc' : (Q, t') ∈ crossings x' y' := by simp [ht']
+  have hp := (mem_crossings x y Q t).mp hc |>.2
+  have hq := (mem_crossings x' y' Q t').mp hc' |>.2
+  have hpq := ν.apply_eq_of_direction_le_ker hν hp hq
+  have ⟨hneg, hpos⟩ := apply_lineMap_mem_Ioo_of_mem_crossings hc ν hv
+  have ⟨hneg', hpos'⟩ := apply_lineMap_mem_Ioo_of_mem_crossings hc' ν hv'
+  have hν' : (affineSpan ℝ (Q : Set V)).direction ≤ (-ν).ker := by
+    rwa [LinearMap.ker_neg]
+  refine ⟨Subtype.ext (C.eq_of_wall_subset_of_pos hC Q.property P.property P'.property
+    hxs hxs' hp hx hx' hν' ?_ ?_),
+    Subtype.ext (C.eq_of_wall_subset_of_pos hC Q.property R.property R'.property
+      hys hys' hp hy hy' hν ?_ ?_)⟩
+  all_goals simp only [LinearMap.neg_apply, map_sub]; linarith
 
 end TauCeti.FinitePolyhedralComplex

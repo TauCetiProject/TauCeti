@@ -117,12 +117,12 @@ theorem subset_interior_of_isPreconnected_of_forall_notMem_walls (hC : C.support
   exact he ▸ hxQ
 
 /-- Two full cells containing a wall are equal if their interiors meet the same strict
-half-space determined by its affine span. -/
+half-space for a linear form constant along the wall. -/
 theorem eq_of_wall_subset_of_pos (hC : C.support = Set.univ) {W P Q : Set V}
     (hW : W ∈ C.walls) (hP : P ∈ C.cellsOfCodimension 0) (hQ : Q ∈ C.cellsOfCodimension 0)
     (hWP : W ⊆ P) (hWQ : W ⊆ Q) {p a b : V} (hp : p ∈ W)
     (ha : a ∈ interior P) (hb : b ∈ interior Q) {ν : V →ₗ[ℝ] ℝ}
-    (hν : ν.ker = (affineSpan ℝ W).direction) (haν : 0 < ν (a - p))
+    (hν : (affineSpan ℝ W).direction ≤ ν.ker) (haν : 0 < ν (a - p))
     (hbν : 0 < ν (b - p)) : P = Q := by
   let := h.finiteDimensional
   let hWC := (mem_cellsOfCodimension.mp hW).1
@@ -130,7 +130,7 @@ theorem eq_of_wall_subset_of_pos (hC : C.support = Set.univ) {W P Q : Set V}
   let hQC := (mem_cellsOfCodimension.mp hQ).1
   obtain ⟨q, hq⟩ := (C.nonempty W hWC).intrinsicInterior (C.isConvexPolyhedron hWC).convex
   have hqW := intrinsicInterior_subset hq
-  have hqp := ν.apply_eq_of_direction_le_ker hν.ge hqW hp
+  have hqp := ν.apply_eq_of_direction_le_ker hν hqW hp
   obtain ⟨r, hr, hball, _, _, _⟩ := C.exists_ball_inter_support_codimensionGE_eq hW hq
   obtain ⟨u, hu, hur, huν⟩ :=
     (C.isConvexPolyhedron hPC).convex.exists_mem_interior_ball_of_linearMap_sub_pos
@@ -144,7 +144,7 @@ theorem eq_of_wall_subset_of_pos (hC : C.support = Set.univ) {W P Q : Set V}
     have hzW := (hball.subset ⟨hz.1, subset_support
       (C.cellsOfCodimension_subset_cells_codimensionGE 1 hE) hzE⟩).2
     have hzpos : ν q < ν z := hz.2
-    exact hzpos.ne' (ν.apply_eq_of_direction_le_ker hν.ge hzW hqW)
+    exact hzpos.ne' (ν.apply_eq_of_direction_le_ker hν hzW hqW)
   have hSP := C.subset_interior_of_isPreconnected_of_forall_notMem_walls hC hP hS.isPreconnected
     havoid ⟨u, ⟨hur, by simpa [map_sub] using huν⟩, hu⟩
   exact C.eq_of_mem_intrinsicInterior hPC hQC

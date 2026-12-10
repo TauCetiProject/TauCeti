@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Coorientation
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Trivialization
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Chambers
 
 /-!
 # Chamber-defect cochains of directed scattering diagrams
@@ -103,7 +104,9 @@ private theorem logPathDefect_eq_of_positive_crossings
     {ν : V →ₗ[ℝ] ℝ} (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction)
     (hv : 0 < ν (y.val - x.val)) (hv' : 0 < ν (y'.val - x'.val)) :
     T.logPathDefect e.toPath = T.logPathDefect e'.toPath := by
-  obtain ⟨hx, hy⟩ := A.chamber_eq_of_positive_crossings e e' ht ht' hν hv hv'
+  obtain ⟨hx, hy⟩ := C.chambers_eq_of_positive_crossings A.support_eq_univ
+    (A.mem_interior_chamber x) (A.mem_interior_chamber y)
+    (A.mem_interior_chamber x') (A.mem_interior_chamber y') e e' ht ht' hν.ge hv hv'
   exact Subtype.ext (by
     simp only [coe_logPathDefect, hx, hy, A.pathProduct_toPath_eq_of_positive_crossings e e'
       ht ht' hν hv hv'])
