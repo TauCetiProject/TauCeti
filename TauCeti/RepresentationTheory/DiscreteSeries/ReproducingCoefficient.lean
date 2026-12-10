@@ -5,32 +5,53 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.Bochner.Orbit
+public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Group.Integral
 
 /-!
 # Matrix coefficients of vectors fixed by a reproducing kernel
 
 Suppose `e` is a Hermitian kernel whose translated convolutions are scalar multiples of `e`.
-For two vectors fixed by the integrated kernel, with the right orbit a.e. strongly measurable,
-their matrix coefficient is their inner product times the normalized inverted kernel
-`g ↦ e g⁻¹ / e 1`. With the normalization at the identity, the squared integral
-for a single fixed vector `v` is `‖v‖ ^ 4 / ‖e 1‖`, the inverse formal degree for a unit vector
-and a discrete-series kernel.
+For two vectors `u`, `v` fixed by the integrated kernel, with the orbit `g ↦ ρ g v` a.e. strongly
+measurable, their matrix coefficient is their inner product times the normalized inverted kernel
+`g ↦ e g⁻¹ / e 1`. The squared integral for a single fixed vector `v` is `‖v‖ ^ 4 / ‖e 1‖`, the
+inverse formal degree for a unit vector and a discrete-series kernel; the normalization
+`∫ e x * e x⁻¹ = e 1` it needs follows from the fixedness of a nonzero `v`.
 
-The two-sided averaging argument (including the Fubini step) adapts
-`New.IsBoundedMeasurable.integral_inner_translate` from `Lib/DiscreteSeries/Bessel/SchurBound.lean`
-of lsernau/grh-lean (commit `72fead1`). The squared-integral formula adapts
-`New.IsBesselFunction.lintegral_enorm_sq_integral_inner_translate` from
-`New/Spanning/Bessel/SchurBound.lean` at the same commit, for a unitary action on a real or complex
-inner product space.
+A weight fixing a nonzero vector under an integrated family of linear isometries is integrable
+when the orbit is a.e. strongly measurable (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
+
+The averaging argument adapts `New.IsBoundedMeasurable.integral_inner_translate` and the squared
+integral adapts `New.IsBesselFunction.lintegral_enorm_sq_integral_inner_translate`, both from the
+`SchurBound.lean` files of lsernau/grh-lean (commit `72fead1`).
 -/
 
 public section
 
 open MeasureTheory Filter
 open scoped ComplexConjugate ENNReal InnerProductSpace
+
+namespace TauCeti
+
+/-- A weight fixing a nonzero vector under the integrated field of linear isometries is
+integrable if the vector's orbit is almost everywhere strongly measurable. -/
+theorem integrable_kernel_of_integral_smul_eq_self {S 𝕜 V : Type*} [RCLike 𝕜]
+    [MeasurableSpace S] [NormedAddCommGroup V] [NormedSpace ℝ V] [InnerProductSpace 𝕜 V]
+    (A : S → V →ₗᵢ[𝕜] V) {ν : Measure S} {k : S → 𝕜} {v : V} (hv₀ : v ≠ 0)
+    (hA : AEStronglyMeasurable (fun x ↦ A x v) ν) (hv : ∫ x, k x • A x v ∂ν = v) :
+    Integrable k ν := by
+  have hiv := Integrable.of_integral_ne_zero (hv.trans_ne hv₀)
+  have hnorm : (‖v‖ : 𝕜) ^ 2 ≠ 0 := by exact_mod_cast pow_ne_zero 2 (norm_ne_zero_iff.mpr hv₀)
+  have hk := (hA.inner hiv.aestronglyMeasurable).const_mul (((‖v‖ : 𝕜) ^ 2)⁻¹)
+  have hme : AEStronglyMeasurable k ν := hk.congr (.of_forall fun x ↦ by
+    simp [inner_smul_right, inner_self_eq_norm_sq_to_K, mul_left_comm, hnorm])
+  refine (integrable_norm_iff hme).mp ((integrable_mul_const_iff
+    (isUnit_iff_ne_zero.mpr (norm_ne_zero_iff.mpr hv₀)) (fun x ↦ ‖k x‖)).mp ?_)
+  simpa only [norm_smul, LinearIsometry.norm_map] using hiv.norm
+
+end TauCeti
 
 namespace MonoidHom
 
@@ -51,21 +72,18 @@ theorem inner_apply_eq_of_reproducing_kernel
   · simp [hu₀]
   by_cases hv₀ : v = 0
   · simp [hv₀]
-  have hcomplete : CompleteSpace H := by
-    by_contra h
-    exact hv₀ (hv.symm.trans (integral_of_not_completeSpace h))
+  have hcomplete : CompleteSpace H :=
+    by_contra fun h ↦ hv₀ (hv.symm.trans (integral_of_not_completeSpace h))
   have hiu := Integrable.of_integral_ne_zero (hu.trans_ne hu₀)
   have hiv := Integrable.of_integral_ne_zero (hv.trans_ne hv₀)
   have he := TauCeti.integrable_kernel_of_integral_smul_eq_self
     (fun x ↦ (ρ x).toLinearIsometry) hv₀ hρ hv
   let F : G → 𝕜 := fun z ↦ ⟪u, ρ z v⟫_𝕜
-  have hone (w : H) : ρ 1 w = w := by simp
   -- Fixedness gives an averaging identity on each side of the coefficient.
   have hright (z : G) : (∫ y, e y * F (z * y) ∂μ) = F z := by
     let T := (ρ z).toLinearIsometry.toContinuousLinearMap
     calc
-      _ = ∫ y, ((innerSL 𝕜 u).comp T) (e y • ρ y v) ∂μ := by
-        simp [T, F]
+      _ = ∫ y, ((innerSL 𝕜 u).comp T) (e y • ρ y v) ∂μ := by simp [T, F]
       _ = F z := by rw [ContinuousLinearMap.integral_comp_comm _ hiv, hv]; simp [T, F]
   have hleft (z : G) : (∫ x, e x * F (x * z) ∂μ) = F z := by
     have hinner : (∫ x, ⟪e x • ρ x u, ρ z v⟫_𝕜 ∂μ) = F z := by
@@ -73,7 +91,8 @@ theorem inner_apply_eq_of_reproducing_kernel
         (innerSLFlip 𝕜 (ρ z v)).integral_comp_commSL RCLike.conj_smul hiu
     rw [← hinner, ← integral_inv_eq_self (fun x ↦ ⟪e x • ρ x u, ρ z v⟫_𝕜) μ]
     refine integral_congr_ae (hstar.mono fun x hx ↦ ?_)
-    -- Expose the two integrands after inversion to use conjugation and unitarity.
+    -- Restate the goal with both integrands beta-reduced and `F` unfolded, so that the rewrites
+    -- below can see the scalar `e x⁻¹` and the isometry `ρ x⁻¹`.
     change e x * F (x * z) = ⟪e x⁻¹ • ρ x⁻¹ u, ρ z v⟫_𝕜
     rw [inner_smul_left, hx, starRingEnd_self_apply, (ρ x⁻¹).inner_map_eq_flip,
       ← LinearIsometryEquiv.inv_def, ← map_inv, inv_inv]
@@ -94,29 +113,38 @@ theorem inner_apply_eq_of_reproducing_kernel
       rw [integral_congr_ae ((hconv g).mono fun z hz ↦ congrArg (· * F z) hz)]
       simp_rw [mul_assoc, integral_const_mul]
       congr 1
-      simpa only [one_mul, F, hone] using hright 1
+      simpa [F] using hright 1
 
 /-- The lower Lebesgue integral of the squared norm of a matrix coefficient between kernel-fixed
 vectors is their squared inner product norm divided by the norm of the kernel at the identity. -/
 theorem lintegral_enorm_sq_inner_of_reproducing_kernel
     (hstar : ∀ᵐ x ∂μ, e x⁻¹ = conj (e x))
     (hconv : ∀ g, ∀ᵐ z ∂μ, ∫ x, e x * e ((x * g)⁻¹ * z) ∂μ = (e g⁻¹ / e 1) * e z)
-    (hnorm : ∫ x, e x * e x⁻¹ ∂μ = e 1)
     {u v : H} (hρ : AEStronglyMeasurable (fun x ↦ ρ x v) μ)
     (hu : ∫ x, e x • ρ x u ∂μ = u) (hv : ∫ x, e x • ρ x v ∂μ = v) :
     (∫⁻ g, ‖⟪u, ρ g v⟫_𝕜‖ₑ ^ 2 ∂μ) = ENNReal.ofReal (‖⟪u, v⟫_𝕜‖ ^ 2 / ‖e 1‖) := by
   have hcoeff := ρ.inner_apply_eq_of_reproducing_kernel hstar hconv hρ hu hv
-  by_cases h₁ : e 1 = 0
-  · simp [hcoeff, h₁]
+  by_cases hv₀ : v = 0
+  · simp [hv₀]
+  -- The normalization `∫ e x * e x⁻¹ = e 1` follows by pairing the fixedness of `v` with `v`.
+  have hvv := ρ.inner_apply_eq_of_reproducing_kernel hstar hconv hρ hv hv
+  have h₁ : e 1 ≠ 0 := fun h ↦ (inner_self_ne_zero (𝕜 := 𝕜)).mpr hv₀ (by simpa [h] using hvv 1)
+  have hnorm : ∫ x, e x * e x⁻¹ ∂μ = e 1 := by
+    have : CompleteSpace H :=
+      by_contra fun h ↦ hv₀ (hv.symm.trans (integral_of_not_completeSpace h))
+    have h := integral_inner (𝕜 := 𝕜) (Integrable.of_integral_ne_zero (hv.trans_ne hv₀)) v
+    simp only [hv, inner_smul_right, hvv] at h
+    rw [show (fun x ↦ e x * (e x⁻¹ / e 1 * ⟪v, v⟫_𝕜)) = fun x ↦ e x * e x⁻¹ * (⟪v, v⟫_𝕜 / e 1)
+      from funext fun x ↦ by ring, integral_mul_const] at h
+    field_simp at h
+    exact mul_right_cancel₀ ((inner_self_ne_zero (𝕜 := 𝕜)).mpr hv₀) (h.trans (mul_comm _ _))
   have hsq : (fun x ↦ e x * e x⁻¹) =ᵐ[μ] fun x ↦ ((‖e x‖ ^ 2 : ℝ) : 𝕜) :=
     hstar.mono fun x hx ↦ by dsimp only; rw [hx, RCLike.mul_conj, RCLike.ofReal_pow]
-  have hint : Integrable (fun x ↦ ‖e x‖ ^ 2) μ := by
-    simpa only [RCLike.ofReal_re] using
-      (Integrable.of_integral_ne_zero (hnorm.trans_ne h₁) |>.congr hsq).re
+  have hint : Integrable (fun x ↦ ‖e x‖ ^ 2) μ := by simpa only [RCLike.ofReal_re] using
+    (Integrable.of_integral_ne_zero (hnorm.trans_ne h₁) |>.congr hsq).re
   rw [integral_congr_ae hsq, integral_ofReal] at hnorm
   have hn : (∫ x, ‖e x‖ ^ 2 ∂μ) = ‖e 1‖ := by
-    rw [← hnorm, RCLike.norm_ofReal,
-      abs_of_nonneg (integral_nonneg fun x ↦ sq_nonneg ‖e x‖)]
+    rw [← hnorm, RCLike.norm_ofReal, abs_of_nonneg (integral_nonneg fun x ↦ sq_nonneg ‖e x‖)]
   have hpoint : (fun g ↦ ‖⟪u, ρ g v⟫_𝕜‖ ^ 2) =ᵐ[μ]
       fun g ↦ ‖e g‖ ^ 2 * (‖⟪u, v⟫_𝕜‖ ^ 2 / ‖e 1‖ ^ 2) := hstar.mono fun g hg ↦ by
     dsimp only
@@ -138,14 +166,13 @@ For `u = v`, the numerator is the fourth power of the vector norm. -/
 theorem integral_norm_sq_inner_of_reproducing_kernel
     (hstar : ∀ᵐ x ∂μ, e x⁻¹ = conj (e x))
     (hconv : ∀ g, ∀ᵐ z ∂μ, ∫ x, e x * e ((x * g)⁻¹ * z) ∂μ = (e g⁻¹ / e 1) * e z)
-    (hnorm : ∫ x, e x * e x⁻¹ ∂μ = e 1)
     {u v : H} (hρ : AEStronglyMeasurable (fun x ↦ ρ x v) μ)
     (hu : ∫ x, e x • ρ x u ∂μ = u) (hv : ∫ x, e x • ρ x v ∂μ = v) :
     (∫ g, ‖⟪u, ρ g v⟫_𝕜‖ ^ 2 ∂μ) = ‖⟪u, v⟫_𝕜‖ ^ 2 / ‖e 1‖ := by
   rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ sq_nonneg _)
     ((aestronglyMeasurable_const.inner hρ).norm.pow 2)]
   simp only [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-  rw [ρ.lintegral_enorm_sq_inner_of_reproducing_kernel hstar hconv hnorm hρ hu hv,
+  rw [ρ.lintegral_enorm_sq_inner_of_reproducing_kernel hstar hconv hρ hu hv,
     ENNReal.toReal_ofReal (by positivity)]
 
 end MonoidHom
