@@ -14,9 +14,10 @@ public import TauCeti.NumberTheory.HeckeRing.Basic
 # Regular elements of adelic Hecke rings
 
 Let `R` be a Dedekind domain with fraction field `K`, `𝔸_f` the finite adeles of `K` and `n` a
-finite index set, and let `(H, Δ)` be a Hecke pair in `GL_n(𝔸_f)`. For a number field `E` with
-`R = 𝓞_E`, the main instance is the principal level `K(𝔑)` with the monoid `GU⁺` of unitary
-similitudes with integral inverse, whose Hecke ring is the Hecke algebra `𝓗(𝔑)`.
+finite index set, and let `(H, Δ)` be a Hecke pair in `GL_n(𝔸_f)`. For a CM field `E` with
+`R = 𝓞_E`, the intended instance is `H = TauCeti.similitudePrincipalLevel E n 𝔑` and
+`Δ = TauCeti.unitarySimilitudesPlus E n`, whose Hecke ring is meant to model the Hecke algebra
+`𝓗(𝔑)`; that identification is not made here.
 
 An element `f` of the Hecke ring, a finitely supported function on the double cosets `H g H`
 with `g ∈ Δ`, is **regular** (`TauCeti.IsRegularHecke`) if every `y ∈ GL_n(K)` with
