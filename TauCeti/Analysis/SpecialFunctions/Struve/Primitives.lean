@@ -21,14 +21,16 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 # Primitives of Struve functions
 
 Indefinite integrals of the Struve functions `𝐇_ν` and `𝐋_ν` of `Complex.struveH` and
-`Complex.struveL`, and the primitive of `t^ν 𝐇_ν(t)` along a segment from the origin with its
-recurrence in the order. The derivative formulas use the slit plane except for the products
-`z^{−ν} 𝐇_ν(z)` and `z^{−ν} 𝐋_ν(z)`, whose branch powers cancel on the whole complex plane.
+`Complex.struveL`, and the integral of `t^ν 𝐇_ν(t)` along the segment from the origin, with its
+recurrence in the order. For `Re ν > −1` that segment integral converges for every `z` and is a
+complex primitive of `z^ν 𝐇_ν(z)` on the slit plane. The derivative formulas use the slit plane
+except for the products `z^{−ν} 𝐇_ν(z)` and `z^{−ν} 𝐋_ν(z)`, whose branch powers cancel on the
+whole complex plane.
 
 ## Main definitions
 
-* `Complex.struveHPrimitive`: `f_ν(z) = ∫₀^z t^ν 𝐇_ν(t) dt` along the segment `[0, z]`, with the
-  principal power (DLMF 11.7.5).
+* `Complex.struveHPrimitive`: the segment integral `f_ν(z) = ∫₀^z t^ν 𝐇_ν(t) dt` along
+  `[0, z]`, with the principal power (DLMF 11.7.5).
 
 ## Main results
 
@@ -36,8 +38,9 @@ recurrence in the order. The derivative formulas use the slit plane except for t
   `(z^ν 𝐇_ν)′ = z^ν 𝐇_{ν−1}` and `(z^ν 𝐋_ν)′ = z^ν 𝐋_{ν−1}` (DLMF 11.7.1, 11.7.3).
 * `Complex.hasDerivAt_cpow_neg_mul_struveH`, `Complex.hasDerivAt_cpow_neg_mul_struveL`:
   `(z^{−ν} 𝐇_ν)′ = 2^{−ν}/(√π Γ(ν + 3/2)) − z^{−ν} 𝐇_{ν+1}` and
-  `(z^{−ν} 𝐋_ν)′ = 2^{−ν}/(√π Γ(ν + 3/2)) + z^{−ν} 𝐋_{ν+1}` (DLMF 11.7.2, 11.7.4, which are the
-  primitives of `z^{−ν} 𝐇_{ν+1}` and `z^{−ν} 𝐋_{ν+1}`).
+  `(z^{−ν} 𝐋_ν)′ = 2^{−ν}/(√π Γ(ν + 3/2)) + z^{−ν} 𝐋_{ν+1}` (DLMF 11.7.2, 11.7.4). With
+  `C = 2^{−ν}/(√π Γ(ν + 3/2))`, the functions `C z − z^{−ν} 𝐇_ν(z)` and `z^{−ν} 𝐋_ν(z) − C z` are
+  therefore primitives of `z^{−ν} 𝐇_{ν+1}` and `z^{−ν} 𝐋_{ν+1}`.
 * `Complex.hasDerivAt_struveHPrimitive`: the derivative is `z^ν 𝐇_ν(z)` on the slit plane for
   `Re ν > −1`; `Complex.struveHPrimitive_zero` gives the normalization at the origin.
 * `Complex.struveHPrimitive_add_one`: the recurrence
@@ -53,8 +56,9 @@ recurrence in the order. The derivative formulas use the slit plane except for t
 ## Implementation notes
 
 DLMF 11.7.6 prints the last numerator as `(z²/2)^{ν+1}`. With principal powers that agrees with
-`z^{2ν+2}/2^{ν+1}` only for `−π/2 < ph z ≤ π/2`, and the recurrence holds for every complex `z`
-in the second form, which is the one used here.
+`z^{2ν+2}/2^{ν+1}` for every order `ν` when `z ≠ 0` and `−π/2 < ph z ≤ π/2`; outside that sector
+the two can still agree for particular orders (for instance integer `ν`), but not in general. The
+recurrence holds for every complex `z` in the second form, which is the one used here.
 
 The cylinder functions of DLMF 10.22.2 and 10.43.2 enter only through their two first-order
 derivative formulas, so those are the hypotheses of the general statements.
@@ -63,7 +67,7 @@ derivative formulas, so those are the hypotheses of the general statements.
 
 * Prior formalization: [lean-DLMF](https://github.com/bjbraams/lean-DLMF), by B. Braams,
   `lean-DLMF`, `DLMF/Struve/Properties.lean` and
-  `DLMF/Struve/Representations/BarnesAndSonine.lean`. The recurrence for the segment primitive
+  `DLMF/Struve/Representations/BarnesAndSonine.lean`. The recurrence for the segment integral
   follows the argument formalized there, with AI assistance (Claude).
 * *NIST Digital Library of Mathematical Functions*, §11.7(i), <https://dlmf.nist.gov/11.7>,
   and 10.22.2, 10.43.2.
@@ -82,89 +86,82 @@ namespace Complex
 
 /-! ### Derivatives of `z^{±ν} 𝐇_ν` and `z^{±ν} 𝐋_ν` -/
 
-/-- **DLMF 11.7.1**: the derivative of `z^ν 𝐇_ν(z)` on the slit plane is `z^ν 𝐇_{ν−1}(z)`. -/
-theorem hasDerivAt_cpow_mul_struveH (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (fun w => w ^ ν * struveH ν w) (z ^ ν * struveH (ν - 1) z) z := by
+/-- If `S′(z) = a − (ν/z) S(z)` at `z` in the slit plane, then `(w^ν S(w))′ = z^ν a` at `z`. -/
+private theorem hasDerivAt_cpow_mul_of_hasDerivAt {ν a z : ℂ} {S : ℂ → ℂ} (hz : z ∈ slitPlane)
+    (hS : HasDerivAt S (a - ν / z * S z) z) : HasDerivAt (fun w => w ^ ν * S w) (z ^ ν * a) z := by
   have hz0 := slitPlane_ne_zero hz
-  refine (((hasDerivAt_id' z).cpow_const (c := ν) hz).mul (hasDerivAt_struveH' ν hz)).congr_deriv
-    ?_
+  refine (((hasDerivAt_id' z).cpow_const (c := ν) hz).mul hS).congr_deriv ?_
   rw [cpow_sub _ _ hz0, cpow_one]
   field_simp
   ring
 
+/-- **DLMF 11.7.1**: the derivative of `z^ν 𝐇_ν(z)` on the slit plane is `z^ν 𝐇_{ν−1}(z)`. -/
+theorem hasDerivAt_cpow_mul_struveH (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => w ^ ν * struveH ν w) (z ^ ν * struveH (ν - 1) z) z :=
+  hasDerivAt_cpow_mul_of_hasDerivAt hz (hasDerivAt_struveH' ν hz)
+
 /-- **DLMF 11.7.3**: the derivative of `z^ν 𝐋_ν(z)` on the slit plane is `z^ν 𝐋_{ν−1}(z)`. -/
 theorem hasDerivAt_cpow_mul_struveL (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    HasDerivAt (fun w => w ^ ν * struveL ν w) (z ^ ν * struveL (ν - 1) z) z := by
-  have hz0 := slitPlane_ne_zero hz
-  refine (((hasDerivAt_id' z).cpow_const (c := ν) hz).mul (hasDerivAt_struveL' ν hz)).congr_deriv
-    ?_
-  rw [cpow_sub _ _ hz0, cpow_one]
-  field_simp
-  ring
+    HasDerivAt (fun w => w ^ ν * struveL ν w) (z ^ ν * struveL (ν - 1) z) z :=
+  hasDerivAt_cpow_mul_of_hasDerivAt hz (hasDerivAt_struveL' ν hz)
+
+/-- The common form of DLMF 11.7.2 and 11.7.4. Let `w^{−ν} S(w)` and `w^{−ν} T(w)` be the entire
+functions `w 2^{−ν−1} 𝐅₁₂(3/2, ν + 3/2; σ (w/2)²)` and `w² 2^{−ν−2} 𝐅₁₂(3/2, ν + 5/2; σ (w/2)²)`,
+and let `S′(w) = (ν/w) S(w) + σ T(w) + (w/2)^ν c` on the slit plane. Then
+`(w^{−ν} S(w))′ = 2^{−ν} c + σ z^{−ν} T(z)` at every `z`. -/
+private theorem hasDerivAt_cpow_neg_mul_of_hasDerivAt {ν σ c : ℂ} {S T : ℂ → ℂ}
+    (hS0 : ∀ w, w ^ (-ν) * S w =
+      w / 2 ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (σ * (w / 2) ^ 2))
+    (hT0 : ∀ w, w ^ (-ν) * T w =
+      w ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 5 / 2} (σ * (w / 2) ^ 2))
+    (hS : ∀ w ∈ slitPlane, HasDerivAt S (ν / w * S w + σ * T w + (w / 2) ^ ν * c) w) (z : ℂ) :
+    HasDerivAt (fun w => w ^ (-ν) * S w) (2 ^ (-ν) * c + σ * (z ^ (-ν) * T z)) z := by
+  have heq : (fun w => w ^ (-ν) * S w) = fun w => w / 2 ^ (ν + 1) *
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (σ * (w / 2) ^ 2) := funext hS0
+  -- Both sides are entire, so the slit-plane computation extends by density.
+  have hF : DifferentiableOn ℂ (fun w : ℂ => w / 2 ^ (ν + 1) *
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (σ * (w / 2) ^ 2)) univ := fun w _ =>
+    ((differentiableAt_id.div_const _).mul
+      ((differentiable_regularizedHGFun_of_card_le (by simp) _).comp w
+        (by fun_prop))).differentiableWithinAt
+  have hD : ContinuousOn (fun w : ℂ => 2 ^ (-ν) * c + σ * (w ^ 2 / 2 ^ (ν + 2) *
+      regularizedHGFun {1} {3 / 2, ν + 5 / 2} (σ * (w / 2) ^ 2))) univ :=
+    (continuous_const.add (continuous_const.mul (((continuous_id.pow 2).div_const _).mul
+      ((differentiable_regularizedHGFun_of_card_le (by simp)).continuous.comp
+        (by fun_prop))))).continuousOn
+  rw [heq, hT0]
+  refine hF.hasDerivAt_of_mem_closure isOpen_univ hD (fun w hw => ?_)
+    (mem_univ z) (dense_slitPlane z)
+  have hw0 := slitPlane_ne_zero hw
+  have key : HasDerivAt (fun w => w ^ (-ν) * S w) (2 ^ (-ν) * c + σ * (w ^ (-ν) * T w)) w := by
+    refine (((hasDerivAt_id' w).cpow_const (c := -ν) hw).mul (hS w hw)).congr_deriv ?_
+    have hp : (w / 2) ^ ν = w ^ ν / 2 ^ ν := by
+      simpa using TauCeti.div_ofReal_cpow zero_le_two w ν
+    rw [hp, cpow_sub _ _ hw0, cpow_one, cpow_neg, cpow_neg]
+    have hwν : w ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hw0)
+    field_simp
+    ring
+  rwa [heq, hT0] at key
 
 /-- **DLMF 11.7.2**: the derivative of `z^{−ν} 𝐇_ν(z)` is
 `2^{−ν}/(√π Γ(ν + 3/2)) - z^{−ν} 𝐇_{ν+1}(z)`, including on the cut and at zero. -/
 theorem hasDerivAt_cpow_neg_mul_struveH (ν z : ℂ) :
     HasDerivAt (fun w => w ^ (-ν) * struveH ν w)
-      (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) - z ^ (-ν) * struveH (ν + 1) z) z := by
-  have heq : (fun w => w ^ (-ν) * struveH ν w) = fun w => w / 2 ^ (ν + 1) *
-      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(w / 2) ^ 2) :=
-    funext (cpow_neg_mul_struveH ν)
-  -- Both sides are entire, so the slit-plane computation extends by density.
-  have hF : Differentiable ℂ fun w : ℂ => w / 2 ^ (ν + 1) *
-      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(w / 2) ^ 2) := fun w =>
-    (differentiableAt_id.div_const _).mul
-      ((differentiable_regularizedHGFun_of_card_le (by simp) _).comp w (by fun_prop))
-  have hD : Continuous fun w : ℂ => 2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) -
-      w ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 5 / 2} (-(w / 2) ^ 2) :=
-    continuous_const.sub (((continuous_id.pow 2).div_const _).mul
-      ((differentiable_regularizedHGFun_of_card_le (by simp)).continuous.comp (by fun_prop)))
-  rw [heq, cpow_neg_mul_struveH_add_one]
-  refine hF.hasDerivAt_of_dense hD dense_slitPlane (fun w hw => ?_) z
-  have hw0 := slitPlane_ne_zero hw
-  have key : HasDerivAt (fun w => w ^ (-ν) * struveH ν w)
-      (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) - w ^ (-ν) * struveH (ν + 1) w) w := by
-    refine (((hasDerivAt_id' w).cpow_const (c := -ν) hw).mul
-      (hasDerivAt_struveH ν hw)).congr_deriv ?_
-    have hp : (w / 2) ^ ν = w ^ ν / 2 ^ ν := by
-      simpa using TauCeti.div_ofReal_cpow zero_le_two w ν
-    rw [hp, cpow_sub _ _ hw0, cpow_one, cpow_neg, cpow_neg]
-    have hwν : w ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hw0)
-    field_simp
-    ring
-  rwa [heq, cpow_neg_mul_struveH_add_one] at key
+      (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) - z ^ (-ν) * struveH (ν + 1) z) z :=
+  (hasDerivAt_cpow_neg_mul_of_hasDerivAt (σ := -1) (c := (√π * Gamma (ν + 3 / 2))⁻¹)
+    (fun w => by rw [cpow_neg_mul_struveH, neg_one_mul])
+    (fun w => by rw [cpow_neg_mul_struveH_add_one, neg_one_mul])
+    (fun w hw => (hasDerivAt_struveH ν hw).congr_deriv (by ring)) z).congr_deriv (by ring)
 
 /-- **DLMF 11.7.4**: the derivative of `z^{−ν} 𝐋_ν(z)` is
 `2^{−ν}/(√π Γ(ν + 3/2)) + z^{−ν} 𝐋_{ν+1}(z)`, including on the cut and at zero. -/
 theorem hasDerivAt_cpow_neg_mul_struveL (ν z : ℂ) :
     HasDerivAt (fun w => w ^ (-ν) * struveL ν w)
-      (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) + z ^ (-ν) * struveL (ν + 1) z) z := by
-  have heq : (fun w => w ^ (-ν) * struveL ν w) = fun w => w / 2 ^ (ν + 1) *
-      regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((w / 2) ^ 2) :=
-    funext (cpow_neg_mul_struveL ν)
-  -- Both sides are entire, so the slit-plane computation extends by density.
-  have hF : Differentiable ℂ fun w : ℂ => w / 2 ^ (ν + 1) *
-      regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((w / 2) ^ 2) := fun w =>
-    (differentiableAt_id.div_const _).mul
-      ((differentiable_regularizedHGFun_of_card_le (by simp) _).comp w (by fun_prop))
-  have hD : Continuous fun w : ℂ => 2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) +
-      w ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 5 / 2} ((w / 2) ^ 2) :=
-    continuous_const.add (((continuous_id.pow 2).div_const _).mul
-      ((differentiable_regularizedHGFun_of_card_le (by simp)).continuous.comp (by fun_prop)))
-  rw [heq, cpow_neg_mul_struveL_add_one]
-  refine hF.hasDerivAt_of_dense hD dense_slitPlane (fun w hw => ?_) z
-  have hw0 := slitPlane_ne_zero hw
-  have key : HasDerivAt (fun w => w ^ (-ν) * struveL ν w)
-      (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) + w ^ (-ν) * struveL (ν + 1) w) w := by
-    refine (((hasDerivAt_id' w).cpow_const (c := -ν) hw).mul
-      (hasDerivAt_struveL ν hw)).congr_deriv ?_
-    have hp : (w / 2) ^ ν = w ^ ν / 2 ^ ν := by
-      simpa using TauCeti.div_ofReal_cpow zero_le_two w ν
-    rw [hp, cpow_sub _ _ hw0, cpow_one, cpow_neg, cpow_neg]
-    have hwν : w ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hw0)
-    field_simp
-    ring
-  rwa [heq, cpow_neg_mul_struveL_add_one] at key
+      (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) + z ^ (-ν) * struveL (ν + 1) z) z :=
+  (hasDerivAt_cpow_neg_mul_of_hasDerivAt (σ := 1) (c := (√π * Gamma (ν + 3 / 2))⁻¹)
+    (fun w => by rw [cpow_neg_mul_struveL, one_mul])
+    (fun w => by rw [cpow_neg_mul_struveL_add_one, one_mul])
+    (fun w hw => (hasDerivAt_struveL ν hw).congr_deriv (by ring)) z).congr_deriv (by ring)
 
 /-- The derivative of `z^{ν+1} 𝐇_ν(z)` on the slit plane is
 `(2ν + 1) z^ν 𝐇_ν(z) − z^{ν+1} 𝐇_{ν+1}(z) + z^{2ν+1}/(2^ν √π Γ(ν + 3/2))`. -/
@@ -184,15 +181,17 @@ theorem hasDerivAt_cpow_add_one_mul_struveH (ν : ℂ) {z : ℂ} (hz : z ∈ sli
   field_simp
   ring
 
-/-! ### The primitive along a segment from the origin -/
+/-! ### The integral along a segment from the origin -/
 
-/-- The primitive `f_ν(z) = ∫₀^z t^ν 𝐇_ν(t) dt` of `t^ν 𝐇_ν(t)` along the segment `[0, z]`,
-parametrized as `t = s z` with `0 ≤ s ≤ 1` and with the principal power (DLMF 11.7.5). The
-integral converges for `Re ν > −1`. -/
+/-- The segment integral `f_ν(z) = ∫₀^z t^ν 𝐇_ν(t) dt` along `[0, z]`, parametrized as `t = s z`
+with `0 ≤ s ≤ 1` and with the principal power (DLMF 11.7.5). For `Re ν > −1` the integral
+converges for every `z` (`Complex.intervalIntegrable_cpow_mul_struveH_ofReal_mul`) and is a
+complex primitive of `z^ν 𝐇_ν(z)` on the slit plane (`Complex.hasDerivAt_struveHPrimitive`);
+otherwise it may diverge, and then takes the value `0`. -/
 def struveHPrimitive (ν z : ℂ) : ℂ :=
   z * ∫ s : ℝ in 0..1, (s * z) ^ ν * struveH ν (s * z)
 
-/-- The segment primitive vanishes at the origin. -/
+/-- The segment integral vanishes at the origin. -/
 @[simp]
 theorem struveHPrimitive_zero (ν : ℂ) : struveHPrimitive ν 0 = 0 := by
   simp [struveHPrimitive]
@@ -233,8 +232,9 @@ theorem intervalIntegrable_cpow_mul_struveH_ofReal_mul {κ μ : ℂ} (h : -1 < (
   rw [uIoc_of_le zero_le_one] at hs
   exact (cpow_mul_struveH_ofReal_mul κ μ z hs.1).symm
 
-/-- Factoring out the powers writes the segment primitive as an explicit power of `z` times an
-integral of an integrable scalar weight against an entire function. -/
+/-- Factoring out the powers writes the segment integral as an explicit power of `z` times the
+integral of the scalar weight `s^{2ν+1}` against an entire function of `s z`. The factorization
+holds for every `ν`; the weight is integrable on `[0, 1]` when `Re ν > −1`. -/
 private theorem struveHPrimitive_eq_mul_integral (ν z : ℂ) :
     struveHPrimitive ν z = z * (z ^ ν * (z / 2) ^ (ν + 1)) *
       ∫ s : ℝ in 0..1, (s : ℂ) ^ (ν + ν + 1) *
@@ -279,7 +279,7 @@ private theorem differentiable_integral_struveSeries {ν : ℂ} (hν : -1 < ν.r
   · exact Filter.Eventually.of_forall fun s w _ =>
       (differentiableAt_const _).mul ((hG (s * w)).comp w (by fun_prop)) |>.differentiableWithinAt
 
-/-- For `Re ν > −1`, the segment primitive is complex differentiable on the slit plane. -/
+/-- For `Re ν > −1`, the segment integral is complex differentiable on the slit plane. -/
 private theorem differentiableAt_struveHPrimitive {ν z : ℂ} (hν : -1 < ν.re)
     (hz : z ∈ slitPlane) : DifferentiableAt ℂ (struveHPrimitive ν) z := by
   have heq : struveHPrimitive ν = fun w => _ := funext (struveHPrimitive_eq_mul_integral ν)
@@ -289,7 +289,7 @@ private theorem differentiableAt_struveHPrimitive {ν z : ℂ} (hν : -1 < ν.re
       (TauCeti.div_ofReal_mem_slitPlane hz two_pos)).differentiableAt)).mul
     (differentiable_integral_struveSeries hν z)
 
-/-- **DLMF 11.7.5**: for `Re ν > −1`, the segment primitive has derivative `z^ν 𝐇_ν(z)`
+/-- **DLMF 11.7.5**: for `Re ν > −1`, the segment integral has derivative `z^ν 𝐇_ν(z)`
 on the slit plane. -/
 theorem hasDerivAt_struveHPrimitive {ν z : ℂ} (hν : -1 < ν.re) (hz : z ∈ slitPlane) :
     HasDerivAt (struveHPrimitive ν) (z ^ ν * struveH ν z) z := by
@@ -348,8 +348,8 @@ theorem hasDerivAt_neg_cpow_add_one_mul_struveH_add {ν : ℂ} (hν : ν + 1 ≠
   rw [e]
   ring
 
-/-- The recurrence `Complex.struveHPrimitive_add_one` on the slit plane, where the primitives
-are differentiable along the ray from the origin. -/
+/-- The recurrence `Complex.struveHPrimitive_add_one` on the slit plane, where the segment
+integrals are differentiable along the ray from the origin. -/
 private theorem struveHPrimitive_add_one_of_mem_slitPlane {ν : ℂ} (hν : -1 < ν.re) {z : ℂ}
     (hz : z ∈ slitPlane) :
     struveHPrimitive (ν + 1) z = (2 * ν + 1) * struveHPrimitive ν z - z ^ (ν + 1) * struveH ν z +
@@ -402,7 +402,7 @@ private theorem struveHPrimitive_add_one_of_mem_slitPlane {ν : ℂ} (hν : -1 <
   simp only [hG] at hFTC
   linear_combination hFTC
 
-/-- **DLMF 11.7.6**: for `Re ν > −1` and every complex `z`, the primitives
+/-- **DLMF 11.7.6**: for `Re ν > −1` and every complex `z`, the segment integrals
 `f_ν(z) = ∫₀^z t^ν 𝐇_ν(t) dt` satisfy
 `f_{ν+1}(z) = (2ν + 1) f_ν(z) − z^{ν+1} 𝐇_ν(z) + z^{2ν+2}/(2^{ν+1} (ν + 1) √π Γ(ν + 3/2))`. -/
 theorem struveHPrimitive_add_one {ν : ℂ} (hν : -1 < ν.re) (z : ℂ) :
@@ -449,6 +449,34 @@ theorem struveHPrimitive_add_one {ν : ℂ} (hν : -1 < ν.re) (z : ℂ) :
 
 /-! ### Products with cylinder functions -/
 
+/-- The common form of DLMF 10.22.2 and 10.43.2. Let `S₀`, `S₁` have at `z` in the slit plane
+the derivatives `S₀′ = ((ν − 1)/z) S₀ + σ S₁ + (z/2)^{ν−1}/(√π Γ(ν + ½))` and
+`S₁′ = S₀ − (ν/z) S₁`, and let `f′ = g − (ν/z) f` and `g′ = ((ν − 1)/z) g + σ f`. Then
+`√π 2^{ν−1} Γ(ν + ½) z (f S₀ − g S₁)` has the derivative `z^ν f(z)` at `z`. -/
+private theorem hasDerivAt_mul_sub_mul_of_hasDerivAt {ν σ : ℂ} (hν : ∀ n : ℕ, ν + 1 / 2 ≠ -n)
+    {f g S₀ S₁ : ℂ → ℂ} {z : ℂ} (hz : z ∈ slitPlane) (hf : HasDerivAt f (g z - ν / z * f z) z)
+    (hg : HasDerivAt g ((ν - 1) / z * g z + σ * f z) z)
+    (hS₀ : HasDerivAt S₀ ((ν - 1) / z * S₀ z + σ * S₁ z +
+      (z / 2) ^ (ν - 1) / (√π * Gamma (ν + 1 / 2))) z)
+    (hS₁ : HasDerivAt S₁ (S₀ z - ν / z * S₁ z) z) :
+    HasDerivAt (fun w => (√π : ℂ) * 2 ^ (ν - 1) * Gamma (ν + 1 / 2) * w *
+        (f w * S₀ w - g w * S₁ w)) (z ^ ν * f z) z := by
+  have hz0 := slitPlane_ne_zero hz
+  have hΓ := Gamma_ne_zero hν
+  have hπ : ((√π : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
+  have h2 : (2 : ℂ) ^ (ν - 1) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
+  have hp : (z / 2) ^ (ν - 1) = z ^ ν / z / 2 ^ (ν - 1) := by
+    have h : z ^ ν / z = z ^ (ν - 1) := by rw [cpow_sub _ _ hz0, cpow_one]
+    rw [h]
+    simpa using TauCeti.div_ofReal_cpow zero_le_two z (ν - 1)
+  refine (((hasDerivAt_id' z).const_mul ((√π : ℂ) * 2 ^ (ν - 1) * Gamma (ν + 1 / 2))).mul
+    ((hf.mul hS₀).sub (hg.mul hS₁))).congr_deriv ?_
+  simp only [Pi.sub_apply, Pi.mul_apply]
+  rw [hp]
+  generalize Gamma (ν + 1 / 2) = c at hΓ ⊢
+  field_simp
+  ring
+
 /-- **DLMF 10.22.2**: let `ν + ½ ∉ {0, −1, −2, …}` and let `f`, `g` have at `z` in the slit plane
 the derivatives `f′ = g − (ν/z) f` and `g′ = ((ν − 1)/z) g − f` of a cylinder function of order
 `ν` and of order `ν − 1`. Then `√π 2^{ν−1} Γ(ν + ½) z (f 𝐇_{ν−1} − g 𝐇_ν)` has the derivative
@@ -457,25 +485,11 @@ theorem hasDerivAt_mul_struveH_sub_mul_struveH {ν : ℂ} (hν : ∀ n : ℕ, ν
     {f g : ℂ → ℂ} {z : ℂ} (hz : z ∈ slitPlane) (hf : HasDerivAt f (g z - ν / z * f z) z)
     (hg : HasDerivAt g ((ν - 1) / z * g z - f z) z) :
     HasDerivAt (fun w => (√π : ℂ) * 2 ^ (ν - 1) * Gamma (ν + 1 / 2) * w *
-        (f w * struveH (ν - 1) w - g w * struveH ν w)) (z ^ ν * f z) z := by
-  have hz0 := slitPlane_ne_zero hz
-  have hΓ := Gamma_ne_zero hν
-  have hπ : ((√π : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
-  have h2 : (2 : ℂ) ^ (ν - 1) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
-  have hH1 := hasDerivAt_struveH (ν - 1) hz
-  have horder : ν - 1 + 3 / 2 = ν + 1 / 2 := by ring
-  rw [sub_add_cancel, horder] at hH1
-  have hp : (z / 2) ^ (ν - 1) = z ^ ν / z / 2 ^ (ν - 1) := by
-    have h : z ^ ν / z = z ^ (ν - 1) := by rw [cpow_sub _ _ hz0, cpow_one]
-    rw [h]
-    simpa using TauCeti.div_ofReal_cpow zero_le_two z (ν - 1)
-  refine (((hasDerivAt_id' z).const_mul ((√π : ℂ) * 2 ^ (ν - 1) * Gamma (ν + 1 / 2))).mul
-    ((hf.mul hH1).sub (hg.mul (hasDerivAt_struveH' ν hz)))).congr_deriv ?_
-  simp only [Pi.sub_apply, Pi.mul_apply]
-  rw [hp]
-  generalize Gamma (ν + 1 / 2) = c at hΓ ⊢
-  field_simp
-  ring
+        (f w * struveH (ν - 1) w - g w * struveH ν w)) (z ^ ν * f z) z :=
+  hasDerivAt_mul_sub_mul_of_hasDerivAt (σ := -1) hν hz hf (hg.congr_deriv (by ring))
+    ((hasDerivAt_struveH (ν - 1) hz).congr_deriv
+      (by rw [sub_add_cancel, (by ring : ν - 1 + 3 / 2 = ν + 1 / 2)]; ring))
+    (hasDerivAt_struveH' ν hz)
 
 /-- **DLMF 10.22.2** for the Bessel function of the first kind: for `ν + ½ ∉ {0, −1, −2, …}`,
 `√π 2^{ν−1} Γ(ν + ½) z (J_ν(z) 𝐇_{ν−1}(z) − J_{ν−1}(z) 𝐇_ν(z))` is a primitive of `z^ν J_ν(z)`
@@ -496,25 +510,11 @@ theorem hasDerivAt_mul_struveL_sub_mul_struveL {ν : ℂ} (hν : ∀ n : ℕ, ν
     {f g : ℂ → ℂ} {z : ℂ} (hz : z ∈ slitPlane) (hf : HasDerivAt f (g z - ν / z * f z) z)
     (hg : HasDerivAt g ((ν - 1) / z * g z + f z) z) :
     HasDerivAt (fun w => (√π : ℂ) * 2 ^ (ν - 1) * Gamma (ν + 1 / 2) * w *
-        (f w * struveL (ν - 1) w - g w * struveL ν w)) (z ^ ν * f z) z := by
-  have hz0 := slitPlane_ne_zero hz
-  have hΓ := Gamma_ne_zero hν
-  have hπ : ((√π : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
-  have h2 : (2 : ℂ) ^ (ν - 1) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
-  have hL1 := hasDerivAt_struveL (ν - 1) hz
-  have horder : ν - 1 + 3 / 2 = ν + 1 / 2 := by ring
-  rw [sub_add_cancel, horder] at hL1
-  have hp : (z / 2) ^ (ν - 1) = z ^ ν / z / 2 ^ (ν - 1) := by
-    have h : z ^ ν / z = z ^ (ν - 1) := by rw [cpow_sub _ _ hz0, cpow_one]
-    rw [h]
-    simpa using TauCeti.div_ofReal_cpow zero_le_two z (ν - 1)
-  refine (((hasDerivAt_id' z).const_mul ((√π : ℂ) * 2 ^ (ν - 1) * Gamma (ν + 1 / 2))).mul
-    ((hf.mul hL1).sub (hg.mul (hasDerivAt_struveL' ν hz)))).congr_deriv ?_
-  simp only [Pi.sub_apply, Pi.mul_apply]
-  rw [hp]
-  generalize Gamma (ν + 1 / 2) = c at hΓ ⊢
-  field_simp
-  ring
+        (f w * struveL (ν - 1) w - g w * struveL ν w)) (z ^ ν * f z) z :=
+  hasDerivAt_mul_sub_mul_of_hasDerivAt (σ := 1) hν hz hf (hg.congr_deriv (by ring))
+    ((hasDerivAt_struveL (ν - 1) hz).congr_deriv
+      (by rw [sub_add_cancel, (by ring : ν - 1 + 3 / 2 = ν + 1 / 2)]; ring))
+    (hasDerivAt_struveL' ν hz)
 
 /-- **DLMF 10.43.2** for the modified Bessel function of the first kind: for
 `ν + ½ ∉ {0, −1, −2, …}`, `√π 2^{ν−1} Γ(ν + ½) z (I_ν(z) 𝐋_{ν−1}(z) − I_{ν−1}(z) 𝐋_ν(z))` is a

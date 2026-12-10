@@ -423,47 +423,53 @@ theorem struveL_div_cpow (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     struveL ν z / (z / 2) ^ (ν + 1) = regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2) := by
   rw [struveL_eq_struveAux, struveAux_div_cpow _ ν hz, one_mul]
 
+/-- The branch powers in `z^{−ν} w_{ν+δ−1}(z)` cancel, including at zero when `δ ≠ 0`. -/
+private theorem cpow_neg_mul_struveAux (σ ν δ z : ℂ) (h : z ≠ 0 ∨ δ ≠ 0) :
+    z ^ (-ν) * struveAux σ (ν + δ - 1) z =
+      z ^ δ / 2 ^ (ν + δ) * (𝐅 (ν + δ - 1)) (σ * (z / 2) ^ 2) := by
+  rw [struveAux, sub_add_cancel, ← mul_assoc]
+  congr 1
+  simpa only [ofReal_ofNat] using cpow_neg_mul_div_ofReal_cpow_add ν δ z zero_le_two h
+
+/-- `z^{−ν} w_ν(z)` as an entire function: the case `δ = 1` of `cpow_neg_mul_struveAux`. -/
+private theorem cpow_neg_mul_struveAux_self (σ ν z : ℂ) :
+    z ^ (-ν) * struveAux σ ν z = z / 2 ^ (ν + 1) * (𝐅 ν) (σ * (z / 2) ^ 2) := by
+  simpa only [add_sub_cancel_right, cpow_one] using
+    cpow_neg_mul_struveAux σ ν 1 z (Or.inr one_ne_zero)
+
+/-- `z^{−ν} w_{ν+1}(z)` as an entire function: the case `δ = 2` of `cpow_neg_mul_struveAux`. -/
+private theorem cpow_neg_mul_struveAux_add_one (σ ν z : ℂ) :
+    z ^ (-ν) * struveAux σ (ν + 1) z =
+      z ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 5 / 2} (σ * (z / 2) ^ 2) := by
+  have h1 : ν + 2 - 1 = ν + 1 := by ring
+  have h2 : ν + 1 + 3 / 2 = ν + 5 / 2 := by ring
+  simpa only [h1, h2, cpow_two] using cpow_neg_mul_struveAux σ ν 2 z (Or.inr two_ne_zero)
+
 /-- The branch powers in `z^{−ν} 𝐇_ν(z)` cancel, including at zero, giving an entire function. -/
 theorem cpow_neg_mul_struveH (ν z : ℂ) :
     z ^ (-ν) * struveH ν z = z / 2 ^ (ν + 1) *
       regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) := by
-  have hp : z ^ (-ν) * (z / 2) ^ (ν + 1) = z / 2 ^ (ν + 1) := by
-    simpa only [ofReal_ofNat, cpow_one] using
-      cpow_neg_mul_div_ofReal_cpow_add ν 1 z zero_le_two (Or.inr one_ne_zero)
-  rw [struveH_def, ← mul_assoc, hp]
+  rw [struveH_eq_struveAux, cpow_neg_mul_struveAux_self, neg_one_mul]
 
 /-- The branch powers in `z^{−ν} 𝐋_ν(z)` cancel, including at zero, giving an entire function. -/
 theorem cpow_neg_mul_struveL (ν z : ℂ) :
     z ^ (-ν) * struveL ν z = z / 2 ^ (ν + 1) *
       regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2) := by
-  have hp : z ^ (-ν) * (z / 2) ^ (ν + 1) = z / 2 ^ (ν + 1) := by
-    simpa only [ofReal_ofNat, cpow_one] using
-      cpow_neg_mul_div_ofReal_cpow_add ν 1 z zero_le_two (Or.inr one_ne_zero)
-  rw [struveL_def, ← mul_assoc, hp]
+  rw [struveL_eq_struveAux, cpow_neg_mul_struveAux_self, one_mul]
 
 /-- The branch powers in `z^{−ν} 𝐇_{ν+1}(z)` cancel, including at zero, giving an entire
 function. -/
 theorem cpow_neg_mul_struveH_add_one (ν z : ℂ) :
     z ^ (-ν) * struveH (ν + 1) z = z ^ 2 / 2 ^ (ν + 2) *
       regularizedHGFun {1} {3 / 2, ν + 5 / 2} (-(z / 2) ^ 2) := by
-  have hp : z ^ (-ν) * (z / 2) ^ (ν + 2) = z ^ 2 / 2 ^ (ν + 2) := by
-    simpa only [ofReal_ofNat, cpow_two] using
-      cpow_neg_mul_div_ofReal_cpow_add ν 2 z zero_le_two (Or.inr two_ne_zero)
-  have h1 : ν + 1 + 1 = ν + 2 := by ring
-  have h2 : ν + 1 + 3 / 2 = ν + 5 / 2 := by ring
-  rw [struveH_def, h1, h2, ← mul_assoc, hp]
+  rw [struveH_eq_struveAux, cpow_neg_mul_struveAux_add_one, neg_one_mul]
 
 /-- The branch powers in `z^{−ν} 𝐋_{ν+1}(z)` cancel, including at zero, giving an entire
 function. -/
 theorem cpow_neg_mul_struveL_add_one (ν z : ℂ) :
     z ^ (-ν) * struveL (ν + 1) z = z ^ 2 / 2 ^ (ν + 2) *
       regularizedHGFun {1} {3 / 2, ν + 5 / 2} ((z / 2) ^ 2) := by
-  have hp : z ^ (-ν) * (z / 2) ^ (ν + 2) = z ^ 2 / 2 ^ (ν + 2) := by
-    simpa only [ofReal_ofNat, cpow_two] using
-      cpow_neg_mul_div_ofReal_cpow_add ν 2 z zero_le_two (Or.inr two_ne_zero)
-  have h1 : ν + 1 + 1 = ν + 2 := by ring
-  have h2 : ν + 1 + 3 / 2 = ν + 5 / 2 := by ring
-  rw [struveL_def, h1, h2, ← mul_assoc, hp]
+  rw [struveL_eq_struveAux, cpow_neg_mul_struveAux_add_one, one_mul]
 
 /-- The ratio `𝐇_ν(z) / (z/2)^{ν+1}` tends to `(Γ(3/2) Γ(ν + 3/2))⁻¹` as `z → 0`, the leading
 coefficient of the series. When `ν + 3/2` is not a pole of `Γ` this limit is nonzero, so that
