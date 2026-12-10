@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Optimization.InteriorPoint.SelfConcordant.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import TauCeti.Analysis.Calculus.MeanValue.RiccatiInequality
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.ODE.Gronwall.Power
 
 /-!
 # Self-concordant barriers
