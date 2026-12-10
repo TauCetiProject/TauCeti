@@ -199,6 +199,9 @@ lengths `L`: the indices `i` such that `i + 1` is not a partial sum of `L`. -/
 private def blockSet (L : List ℕ) : Set (Fin (n - 1)) :=
   {i | ¬ (i : ℕ) + 1 ∈ L.partialSums}
 
+@[simp] private theorem mem_blockSet {L : List ℕ} {i : Fin (n - 1)} :
+    i ∈ blockSet n L ↔ (i : ℕ) + 1 ∉ L.partialSums := Iff.rfl
+
 variable (q n) in
 /-- The `q`-symmetrizer of the parabolic subgroup of the composition with block lengths `L`. -/
 private noncomputable def blockSym (L : List ℕ) : TypeAHeckeAlgebra R q n :=
@@ -233,7 +236,9 @@ private theorem natT_mul_blockSym_of_le_of_lt (hbm : A.sum + m < n) {l : ℕ} (h
     (hl₂ : l + 1 < A.sum + m) :
     natT q n l * blockSym q n (A ++ m :: 1 :: B) = (q : R) • blockSym q n (A ++ m :: 1 :: B) := by
   rw [natT_of_lt (by omega)]
-  refine T_mul_blockSym fun h => ?_
+  apply T_mul_blockSym
+  rw [mem_blockSet]
+  intro h
   simp only [List.mem_partialSums_append_cons_cons] at h
   rcases h with h | h | ⟨t, -, h⟩
   · have := List.le_sum_of_mem_partialSums h
@@ -248,7 +253,7 @@ private theorem natT_mul_blockSym_of_far {l : ℕ} (hl : l < n - 1)
     natT q n l * blockSym q n (A ++ m :: 1 :: B) = (q : R) • blockSym q n (A ++ m :: 1 :: B) := by
   rw [natT_of_lt hl]
   refine T_mul_blockSym ?_
-  simp only [blockSet, Set.mem_ofPred_eq, List.mem_partialSums_append_cons_cons]
+  simp only [mem_blockSet, List.mem_partialSums_append_cons_cons]
   rintro (h | h | ⟨t, ht, h⟩)
   · rcases hl' with ⟨-, hA⟩ | ⟨hl', -⟩
     · exact hA h
@@ -266,7 +271,7 @@ private theorem T_mul_ascendingWord_mul_blockSym (hbm : A.sum + m < n) :
       T q i * (ascendingWord q n A.sum m * blockSym q n (A ++ m :: 1 :: B)) =
         (q : R) • (ascendingWord q n A.sum m * blockSym q n (A ++ m :: 1 :: B)) := by
   intro i hi
-  simp only [blockSet, Set.mem_ofPred_eq, List.mem_partialSums_append_cons_cons, not_or,
+  simp only [mem_blockSet, List.mem_partialSums_append_cons_cons, not_or,
     not_exists, not_and] at hi
   obtain ⟨hi₁, hi₂, hi₃⟩ := hi
   have hb : (i : ℕ) + 1 ≠ A.sum := fun h => hi₁ (h ▸ List.sum_mem_partialSums A)
@@ -288,7 +293,7 @@ private theorem T_mul_blockSum_blockSym (hbm : A.sum + m < n) :
       T q i * blockSum q n A.sum m (blockSym q n (A ++ m :: 1 :: B)) =
         (q : R) • blockSum q n A.sum m (blockSym q n (A ++ m :: 1 :: B)) := by
   intro i hi
-  simp only [blockSet, Set.mem_ofPred_eq, List.mem_partialSums_append_cons, not_or, not_exists,
+  simp only [mem_blockSet, List.mem_partialSums_append_cons, not_or, not_exists,
     not_and] at hi
   obtain ⟨hi₁, hi₂⟩ := hi
   have hb : (i : ℕ) + 1 ≠ A.sum := fun h => hi₁ (h ▸ List.sum_mem_partialSums A)
@@ -369,7 +374,7 @@ private theorem blockSet_rowLens (μ : YoungDiagram) :
     blockSet μ.card μ.rowLens = youngParabolicSet (shapePartition μ) := by
   ext i
   rw [mem_youngParabolicSet_iff_forall_ne, shapePartition_parts_sort]
-  simp [blockSet, List.mem_partialSums_iff]
+  simp [mem_blockSet, List.mem_partialSums_iff]
 
 private theorem youngRowSymmetrizer_eq_blockSym (μ : YoungDiagram) :
     youngRowSymmetrizer q (shapePartition μ) = blockSym (R := R) q μ.card μ.rowLens := by
@@ -389,7 +394,7 @@ private theorem exists_blockSym_mem_span_singleton {L : List ℕ} (hL : L.sum = 
   have hc : levelParabolicSet c.index = blockSet n L := by
     ext i
     rw [Composition.mem_levelParabolicSet_index_iff]
-    simp only [blockSet, Set.mem_ofPred_eq, Composition.sizeUpTo]
+    simp only [mem_blockSet, Composition.sizeUpTo]
     rw [← List.mem_partialSums_filter_bne_zero L]
     simp [List.mem_partialSums_iff, c]
   have hparts : (Nat.Partition.ofComposition n c).parts = (L.filter (· != 0) : Multiset ℕ) := by
@@ -446,7 +451,7 @@ private theorem mem_youngParabolicSet_readingIndex {μ : YoungDiagram} {r j : �
   have hj : j + 1 < μ.rowLen r := YoungDiagram.mem_iff_lt_rowLen.mp h
   have hrow := YoungDiagram.rowLens_eq_take_append_cons hr
   rw [← blockSet_rowLens]
-  simp only [blockSet, Set.mem_ofPred_eq, YoungDiagram.readingIndex_eq_sum_take_rowLens_add]
+  simp only [mem_blockSet, YoungDiagram.readingIndex_eq_sum_take_rowLens_add]
   set A := μ.rowLens.take r
   rw [hrow]
   simp only [List.mem_partialSums_append, List.mem_partialSums_cons]
@@ -478,7 +483,10 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_zero (μ : Y
         (q : R) • youngRowSymmetrizer q (shapePartition μ) := by
     intro i hi
     rw [youngRowSymmetrizer_eq_blockSym]
-    refine T_mul_blockSym fun h => hi ?_
+    apply T_mul_blockSym
+    rw [mem_blockSet] at hi ⊢
+    intro h
+    apply hi
     rw [hrow] at h
     simp only [List.mem_partialSums_append, List.mem_partialSums_cons] at h ⊢
     rcases h with h | ⟨t, rfl | ⟨t, ht, rfl⟩, he⟩
