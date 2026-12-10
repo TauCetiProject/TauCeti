@@ -176,6 +176,7 @@ theorem injective_fract_natCast_mul {α : ℝ} (hα : Irrational α) :
   ring
 
 /-- The fractional part of a real number is irrational if and only if the number is irrational. -/
+@[simp]
 theorem _root_.irrational_fract_iff {x : ℝ} : Irrational (Int.fract x) ↔ Irrational x := by
   rw [← Int.self_sub_floor]
   exact irrational_sub_intCast_iff
