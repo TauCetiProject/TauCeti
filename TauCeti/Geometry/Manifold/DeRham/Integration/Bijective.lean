@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Connected
 import TauCeti.Geometry.Manifold.ContMDiff.Parametrization
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 
 /-!
 # Top compactly supported cohomology of a connected oriented manifold
@@ -49,6 +50,10 @@ Preconnectedness cannot be dropped from injectivity: on a disjoint union of two 
 * `TauCeti.mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero`: on a preconnected
   manifold, including the empty manifold, a compactly supported top form has a compactly
   supported primitive exactly when its integral vanishes.
+* `TauCeti.mem_exactForms_iff_integralTopForm_eq_zero`,
+  `TauCeti.sub_mem_exactForms_iff_integralTopForm_eq`: on a compact preconnected manifold, a top
+  form is exact exactly when its integral vanishes, and two top forms are cohomologous exactly
+  when they have the same integral.
 
 ## References
 
@@ -172,5 +177,24 @@ theorem mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero [Preconnect
       (compactlySupportedDeRhamCohomology.injective_integral o) _ ?_)
   rw [compactlySupportedDeRhamCohomology.integral_mk]
   exact h
+
+/-- **The Poincaré lemma in top degree, on a compact preconnected manifold.** On a compact,
+preconnected, oriented, boundaryless, Hausdorff finite-dimensional smooth manifold of dimension
+`n`, a smooth `n`-form is exact if and only if its integral vanishes. -/
+theorem mem_exactForms_iff_integralTopForm_eq_zero [CompactSpace M] [PreconnectedSpace M]
+    (o : Manifold.Orientation I M (Fin n)) {φ : SmoothForm I M ℝ n} :
+    φ ∈ exactForms I M n ↔ integralTopForm o φ.val = 0 := by
+  rw [← exactCompactlySupportedForms_eq_exactForms]
+  exact mem_exactCompactlySupportedForms_iff_integralTopForm_eq_zero o
+    (by simp [compactlySupportedForms_eq_top])
+
+/-- **Cohomologous top forms are those with the same integral.** On a compact, preconnected,
+oriented, boundaryless, Hausdorff finite-dimensional smooth manifold of dimension `n`, two smooth
+`n`-forms differ by an exact form if and only if they have the same integral. -/
+theorem sub_mem_exactForms_iff_integralTopForm_eq [CompactSpace M] [PreconnectedSpace M]
+    (o : Manifold.Orientation I M (Fin n)) {φ ψ : SmoothForm I M ℝ n} :
+    φ - ψ ∈ exactForms I M n ↔ integralTopForm o φ.val = integralTopForm o ψ.val := by
+  rw [mem_exactForms_iff_integralTopForm_eq_zero o, ← SmoothForm.integralTopFormₗ_apply,
+    map_sub, SmoothForm.integralTopFormₗ_apply, SmoothForm.integralTopFormₗ_apply, sub_eq_zero]
 
 end TauCeti
