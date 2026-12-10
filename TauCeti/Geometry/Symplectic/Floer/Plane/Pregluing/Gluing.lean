@@ -35,7 +35,10 @@ inputs must be uniform in `R`:
   which this file proves;
 * **uniformly bounded right inverses** of the linearized operator
   `D_{w_R} : W^{1,p}(ℂ) → Lᵖ(ℂ, ρ ds dt)` (`TauCeti.SymplecticForm.floerConformalW1pOperator`),
-  which is a hypothesis here.
+  which is a hypothesis here. They exist when the linearized operators along `u` and `v` have
+  bounded right inverses on `W^{1,p}`
+  (`exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`, in the namespace
+  `TauCeti.Floer.PSSPlane`, in `TauCeti.Geometry.Symplectic.Floer.Plane.Pregluing.Linearization`).
 
 The main result,
 `TauCeti.Floer.PSSPlane.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, is the

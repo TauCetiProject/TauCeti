@@ -273,13 +273,8 @@ theorem ofSplitPlace_mem_supportedOn_compl_pair {w u : HeightOneSpectrum (𝓞 E
 theorem commute_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
     {g : finiteAdelicUnitaryGroup E ι}
     (hg : g ∈ supportedOn E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ)
-    (h : GL ι (w.adicCompletion E)) : Commute g (ofSplitPlace E ι w hw h) := by
-  refine ext_proj fun u ↦ ?_
-  rw [map_mul, map_mul]
-  by_cases hu : u ∈ ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))
-  · rw [mem_supportedOn_iff.1 hg u (Set.notMem_compl_iff.2 hu), one_mul, mul_one]
-  · obtain ⟨hu, hu'⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
-    rw [proj_ofSplitPlace_of_ne hw hu hu', one_mul, mul_one]
+    (h : GL ι (w.adicCompletion E)) : Commute g (ofSplitPlace E ι w hw h) :=
+  commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hg (ofSplitPlace_mem_supportedOn hw h)
 
 /-- Cutting `g ∈ G_f` along `{w, w.conjPlace}` at a split place `w` recovers
 `ofSplitPlace E ι w hw (proj E ι w g)`. -/

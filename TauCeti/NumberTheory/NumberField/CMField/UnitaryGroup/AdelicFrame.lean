@@ -67,6 +67,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.gramForm`, `TauCeti.FramedHermitianSpace.gramDual`: the
   Hermitian pairing `h_J` on `E^n` and the integral dual of an `𝓞_E`-submodule for it.
 * `TauCeti.FramedHermitianSpace.lattice`: the lattice `Λ_V`.
+* `TauCeti.FramedHermitianSpace.frameCoords`: the frame coordinates `u ↦ x u` of `𝔸^ι`, an
+  additive homeomorphism `E_∞^ι × 𝔸_f^ι ≃ₜ+ 𝔸[E]^ι`.
 * The right action `V · g` of `G(s)`, as a `MulAction` of `G(s)ᵐᵒᵖ`.
 * `TauCeti.FramedHermitianSpace.standard E ι`: the standard space `I_n`.
 
@@ -79,6 +81,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   matrix `J` of a space is hermitian and invertible, and
   `TauCeti.FramedHermitianSpace.posDef_map_gram`: for a definite frame it is positive definite at
   every complex embedding.
+* `TauCeti.FramedHermitianSpace.star_inv_frame_fst_mul_diagonal`,
+  `TauCeti.FramedHermitianSpace.star_inv_frame_snd`: the frame equations as
+  `(x_∞⁻¹)* diag(s) = J x_∞` and `(x_f⁻¹)* = J x_f`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
@@ -158,6 +163,19 @@ theorem isUnit_gram : IsUnit V.gram := by
   have := (FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)).nontrivial
   exact (Matrix.isUnit_map_iff (algebraMap E 𝔸ᶠ[E]) V.gram).1
     (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 h).1).2
+
+/-- At the infinite places, the frame equation `x* J x = diag(s)` gives `(x⁻¹)* diag(s) = J x`. -/
+theorem star_inv_frame_fst_mul_diagonal :
+    star (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
+        diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) =
+      V.gram.map (algebraMap E _) * (↑V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) :=
+  Units.star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_fst
+
+/-- At the finite places, the frame equation `x* J x = 1` gives `(x⁻¹)* = J x`. -/
+theorem star_inv_frame_snd :
+    star (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
+      V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
+  (Matrix.mul_one _).symm.trans (Units.star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_snd)
 
 /-! ### The Gram pairing -/
 
@@ -408,6 +426,38 @@ theorem mem_lattice_iff {y : ι → E} :
   -- instance synthesis gives the linear map the structure `RingOfIntegers.instAlgebra E` through
   -- `E`, which agrees with it only up to unfolding.
   exact Iff.rfl
+
+/-! ### Frame coordinates -/
+
+/-- The **frame coordinates** `u ↦ x u` of `𝔸^ι = E_∞^ι × 𝔸_f^ι`, read in `𝔸[E]^ι`: the
+coordinate at `i` is the adele `((x_∞ u_∞) i, (x_f u_f) i)`. -/
+def frameCoords : ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) ≃ₜ+ (ι → 𝔸[E]) :=
+  ContinuousAddEquiv.trans
+    { toFun u := ((↑V.frame.1 : Matrix ι ι _) *ᵥ u.1, (↑V.frame.2 : Matrix ι ι _) *ᵥ u.2)
+      invFun u := ((↑V.frame.1⁻¹ : Matrix ι ι _) *ᵥ u.1, (↑V.frame.2⁻¹ : Matrix ι ι _) *ᵥ u.2)
+      left_inv u := by simp [mulVec_mulVec]
+      right_inv u := by simp [mulVec_mulVec]
+      map_add' u v := by simp [mulVec_add]
+      continuous_toFun := by fun_prop
+      continuous_invFun := by fun_prop }
+    (adelicVectorEquiv (𝓞 E) E ι)
+
+/-- The frame coordinates of `u` at `i` are the adele `((x_∞ u_∞) i, (x_f u_f) i)`. -/
+@[simp]
+theorem frameCoords_apply (u : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) (i : ι) :
+    V.frameCoords u i =
+      (((↑V.frame.1 : Matrix ι ι _) *ᵥ u.1) i, ((↑V.frame.2 : Matrix ι ι _) *ᵥ u.2) i) :=
+  adelicVectorEquiv_apply _ i
+
+/-- The adelic vector with frame coordinates `w` is `(x_∞⁻¹ w_∞, x_f⁻¹ w_f)`. -/
+@[simp]
+theorem frameCoords_symm_apply (w : ι → 𝔸[E]) :
+    V.frameCoords.symm w = ((↑V.frame.1⁻¹ : Matrix ι ι _) *ᵥ fun i ↦ (w i).1,
+      (↑V.frame.2⁻¹ : Matrix ι ι _) *ᵥ fun i ↦ (w i).2) :=
+  V.frameCoords.injective <| by
+    rw [ContinuousAddEquiv.apply_symm_apply]
+    funext i
+    simp [mulVec_mulVec]
 
 /-! ### The moved space -/
 

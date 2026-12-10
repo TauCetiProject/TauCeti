@@ -689,6 +689,16 @@ lemma pullback_pullback_of_comp_eq_id {s : X ⟶ Y} {p : Y ⟶ X} (h : s ≫ p =
     pullback s (pullback p a) = a := by
   rw [pullback_comp, h, pullback_id]
 
+/-- Pullback along the identification `Limits.pullback.congrHom` of the fibre products of `f`
+along two equal morphisms `g₁ = g₂` is transport along that equality: any function of the
+morphism and of a line-bundle class on its fibre product takes the same value on both sides. -/
+lemma apply_pullback_congrHom_hom {f : X ⟶ Z} {g₁ g₂ : Y ⟶ Z} (h : g₁ = g₂) {α : Sort*}
+    (F : ∀ g : Y ⟶ Z, LineBundleClass (Limits.pullback g f) → α)
+    (a : LineBundleClass (Limits.pullback g₂ f)) :
+    F g₁ (pullback (Limits.pullback.congrHom h rfl).hom a) = F g₂ a := by
+  subst h
+  rw [Limits.pullback.congrHom_hom, Limits.pullback.map_id, pullback_id]
+
 /-- Pullback preserves the class of the trivial line bundle. -/
 @[simp]
 lemma pullback_one (f : X ⟶ Y) : pullback f 1 = 1 := by

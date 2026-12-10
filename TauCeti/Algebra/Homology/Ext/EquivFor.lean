@@ -25,8 +25,11 @@ Let `F` be an object of an abelian category.
 * The objects on which `Ext*(-, F)` vanishes form a closed class
   (`CategoryTheory.isClosedClass_forall_subsingleton_ext`, for
   `CategoryTheory.ObjectProperty.IsClosedClass`).
+* For a monomorphism `g` and an exact functor `Φ` with `Ext*(Φ (cokernel g), F) = 0`, the image
+  `Φ.map g` is an equivalence for `F` (`CategoryTheory.isExtEquivFor_map_of_mono`).
 
-Both facts are read off the contravariant long exact Ext sequence of a short exact sequence.
+The statements about short exact sequences are read off the contravariant long exact Ext
+sequence.
 
 ## References
 
@@ -229,5 +232,15 @@ lemma isExtEquivForBelow_iff_of_shortExact {S : ShortComplex 𝒜} (hS : S.Short
       (@Subsingleton.elim _ (h (k + 1) hk) _ _)
 
 end IsExtEquivForBelow
+
+/-- For any monomorphism `g` and exact functor `Φ` with `Ext*(Φ (cokernel g), G) = 0` (in every
+degree, including `Hom`), `Φ.map g` is an `Ext`-equivalence for `G`. -/
+theorem isExtEquivFor_map_of_mono {𝒜 ℬ : Type*} [Category* 𝒜] [Abelian 𝒜] [Category* ℬ]
+    [Abelian ℬ] [HasExt.{t} ℬ] {M N : 𝒜} (g : M ⟶ N) [Mono g] (Φ : 𝒜 ⥤ ℬ) [Φ.PreservesZeroMorphisms]
+    [Limits.PreservesFiniteLimits Φ] [Limits.PreservesFiniteColimits Φ] {G : ℬ}
+    (hg : ∀ n : ℕ, Subsingleton (Ext.{t} (Φ.obj (Limits.cokernel g)) G n)) :
+    IsExtEquivFor.{t} G (Φ.map g) :=
+  (isExtEquivFor_iff_of_shortExact
+    ((ShortComplex.ShortExact.mk (ShortComplex.exact_cokernel g)).map_of_exact Φ)).mpr hg
 
 end CategoryTheory

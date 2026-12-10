@@ -7,19 +7,21 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Kneser
 public import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Basic
+import TauCeti.Combinatorics.SimpleGraph.Hamiltonian.Toughness
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 
 /-!
-# Hamiltonian vertex deletions of the Petersen graph
+# Hamiltonian vertex deletions and toughness of the Petersen graph
 
 Deleting any vertex of the Petersen graph leaves a Hamiltonian graph. The graph itself has a
-Hamiltonian path starting at any prescribed vertex.
+Hamiltonian path starting at any prescribed vertex. It is also 1-tough: deleting any nonempty
+vertex set leaves at most as many components as deleted vertices.
 
 ## References
 
 * J. A. Bondy and U. S. R. Murty, *Graph Theory with Applications*, North-Holland, 1976,
-  Exercise 4.2.12.
+  Theorem 4.2 and Exercise 4.2.12.
 -/
 
 public section
@@ -85,5 +87,14 @@ theorem exists_isHamiltonian_walk_petersenGraph
       exact Walk.start_mem_support _
     · simp only [Walk.support_cons, Walk.support_map, List.mem_cons, List.mem_map]
       exact Or.inr ⟨⟨x, hx⟩, hp.mem_support _, rfl⟩
+
+/-- The Petersen graph is 1-tough: deleting a nonempty vertex set leaves at most as many
+components as deleted vertices. -/
+theorem card_connectedComponent_petersenGraph_induce_compl_le
+    {S : Finset {s : Finset (Fin 5) | s.card = 2}} (hS : S.Nonempty) :
+    Nat.card (petersenGraph.induce ((S : Set _)ᶜ)).ConnectedComponent ≤ S.card := by
+  obtain ⟨v, hv⟩ := hS
+  exact card_connectedComponent_induce_compl_le_of_isHamiltonian_induce_ne
+    (isHamiltonian_petersenGraph_induce_ne v) hv
 
 end TauCeti

@@ -22,9 +22,9 @@ multiplicative (for instance `w(n) = e(nα)`). The proof follows the plan of Mat
 `Nat.divisorsAntidiagonal_eq_prod_filter_of_le`.
 
 The file also evaluates a Dirichlet convolution at a prime power `p ^ k` as a sum over the pairs
-of exponents with sum `k`, and records the elementary bound `z ^ Ω n ≤ n`, for `n ≠ 0` all of whose
-prime factors are at least `z`, on the number `Ω n` of prime factors of `n` counted with
-multiplicity; in particular `2 ^ Ω n ≤ n`.
+of exponents with sum `k`, so at a prime `p` as `f(1) g(p) + f(p) g(1)`, and records the
+elementary bound `z ^ Ω n ≤ n`, for `n ≠ 0` all of whose prime factors are at least `z`, on the
+number `Ω n` of prime factors of `n` counted with multiplicity; in particular `2 ^ Ω n ≤ n`.
 
 For multiplicative `f` and fixed `k`, the sum `∑ f(d)` over the divisors `d` of `n` with
 `dᵏ ∣ n` is again multiplicative in `n`, because for coprime `m` and `n` these divisors of `m * n`
@@ -45,6 +45,7 @@ Finally, for `n ≠ 0` the divisor count is `d(n) = ∏_{p ∈ n.primeFactors} (
   `∑_{0<n≤N} (f * g)(n) • w(n) = ∑_{0<m≤N} f(m) • ∑_{0<ℓ≤N/m} g(ℓ) • w(mℓ)`.
 * `ArithmeticFunction.mul_apply_prime_pow`:
   `(f * g)(p ^ k) = ∑_{i + j = k} f(p ^ i) g(p ^ j)` for a prime `p`.
+* `ArithmeticFunction.mul_apply_prime`: `(f * g)(p) = f(1) g(p) + f(p) g(1)` for a prime `p`.
 * `ArithmeticFunction.pow_cardFactors_le`: `z ^ Ω n ≤ n` for `n ≠ 0` all of whose prime factors
   are at least `z`, since `n` is the product of its `Ω n` prime factors, counted with multiplicity.
 * `ArithmeticFunction.two_pow_cardFactors_le`: `2 ^ Ω n ≤ n` for `n ≠ 0`, the case `z = 2`.
@@ -108,6 +109,12 @@ theorem mul_apply_prime_pow (f g : ArithmeticFunction R) {p : ℕ} (hp : p.Prime
     Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ f (p ^ i) * g (p ^ j))]
   exact sum_congr rfl fun i hi ↦ by
     rw [Nat.pow_div (Nat.lt_succ_iff.1 (mem_range.1 hi)) hp.pos]
+
+/-- At a prime `p`, a Dirichlet convolution has the two terms at `(1, p)` and `(p, 1)`:
+`(f * g)(p) = f(1) g(p) + f(p) g(1)`. -/
+theorem mul_apply_prime (f g : ArithmeticFunction R) {p : ℕ} (hp : p.Prime) :
+    (f * g) p = f 1 * g p + f p * g 1 := by
+  simpa [Finset.Nat.antidiagonal_succ, add_comm] using mul_apply_prime_pow f g hp 1
 
 open scoped ArithmeticFunction.Omega in
 /-- If every prime factor of `n ≠ 0` is at least `z`, then `z ^ Ω n ≤ n`: the number `n` is the

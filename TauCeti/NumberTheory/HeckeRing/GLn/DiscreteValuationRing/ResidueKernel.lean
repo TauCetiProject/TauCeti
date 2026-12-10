@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
-public import TauCeti.LinearAlgebra.Matrix.ResidueKernel
+public import TauCeti.LinearAlgebra.Matrix.Residue.Kernel
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 

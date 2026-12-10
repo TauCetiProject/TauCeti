@@ -130,9 +130,8 @@ theorem normal_degreePoint_pos (P : C.walls) :
   s.normal_degreePoint_pos d (D.degree P).property.1 (D.degree P).property.2
 
 /-- The normal of a wall is nonzero. -/
-theorem normal_ne_zero (P : C.walls) : s.normal (D.degree P) ≠ 0 := by
-  intro he
-  simpa only [he, LinearMap.zero_apply, lt_self_iff_false] using D.normal_degreePoint_pos P
+theorem normal_ne_zero (P : C.walls) : s.normal (D.degree P) ≠ 0 :=
+  s.normal_ne_zero d (D.degree P).property.1 (D.degree P).property.2
 
 /-- The affine direction of each wall is the kernel of its coorienting normal. -/
 theorem ker_normal (P : C.walls) :

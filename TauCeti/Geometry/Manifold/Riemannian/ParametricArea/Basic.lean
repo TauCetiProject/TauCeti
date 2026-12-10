@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 
@@ -227,6 +228,15 @@ def mapDirichletEnergyOn (f : F → M) (s : Set F) : ℝ≥0∞ :=
 theorem mapDirichletEnergyOn_eq_lintegral (f : F → M) (s : Set F) :
     mapDirichletEnergyOn I f s = ∫⁻ x in s, ENNReal.ofReal (mapDirichletEnergyDensity I f x) :=
   (rfl)
+
+/-- The real Dirichlet energy is the integral of the density where it is integrable. -/
+theorem mapDirichletEnergyOn_toReal_eq_integral {f : F → M} {s : Set F}
+    (h : IntegrableOn (mapDirichletEnergyDensity I f) s) :
+    (mapDirichletEnergyOn I f s).toReal = ∫ x in s, mapDirichletEnergyDensity I f x := by
+  have hnonneg := mapDirichletEnergyDensity_nonneg (I := I) f
+  rw [mapDirichletEnergyOn_eq_lintegral,
+    ← ofReal_integral_eq_lintegral_ofReal h (Filter.Eventually.of_forall hnonneg),
+    ENNReal.toReal_ofReal (integral_nonneg hnonneg)]
 
 /-- Dirichlet energy is monotone under inclusion of its carrier sets. -/
 theorem mapDirichletEnergyOn_mono (f : F → M) {s t : Set F} (hst : s ⊆ t) :

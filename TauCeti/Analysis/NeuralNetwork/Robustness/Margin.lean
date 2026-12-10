@@ -36,8 +36,12 @@ The coordinate bounds behind the constants `√2` and `2` are
 * `TauCeti.certifiedRadius f x i`: the supremum in `ℝ≥0∞` of the radii of the open balls about
   `x` on which `f` is certified with class `i`.
 * `TauCeti.certifiedOn_ball_iff_le_certifiedRadius`: a ball is certified exactly when its radius
-  is at most the certified radius; `TauCeti.certifiedRadius_eq_top_iff` and
-  `TauCeti.certifiedRadius_eq_zero` treat the two extreme values.
+  is at most the certified radius; `TauCeti.certifiedRadius_le_iff` bounds the certified radius
+  above by the balls that are not certified; `TauCeti.certifiedRadius_eq_top_iff` and
+  `TauCeti.certifiedRadius_eq_zero` treat the two extreme values, and
+  `TauCeti.certifiedRadius_eq_top_of_subsingleton` gives the value `⊤` with a single class.
+* `TauCeti.certifiedRadius_le_certifiedRadius_ofLp`: the sup-norm certified radius is at most the
+  `ℓᵖ` certified radius.
 * `TauCeti.certifiedOn_ball_of_lipschitzWith_gap`: the certificate from one Lipschitz constant
   for each gap.
 * `TauCeti.certifiedOn_ball_of_lipschitzWith`: the certificate from one Lipschitz constant of
@@ -170,6 +174,19 @@ theorem certifiedRadius_eq_top_iff : certifiedRadius f x i = ⊤ ↔ CertifiedOn
   · refine eq_top_iff.2 (ENNReal.le_of_forall_nnreal_lt fun r _ ↦ ?_)
     exact certifiedOn_ball_iff_le_certifiedRadius.1 (h.mono (subset_univ _))
 
+/-- With a single class there is no rival, so every set is certified and the certified radius is
+`⊤`. -/
+@[simp]
+theorem certifiedRadius_eq_top_of_subsingleton [Subsingleton ι] : certifiedRadius f x i = ⊤ :=
+  certifiedRadius_eq_top_iff.2 <| certifiedOn_iff.2 fun _ _ j hj ↦ (hj (Subsingleton.elim j i)).elim
+
+/-- The certified radius is at most `r` exactly when no open ball about `x` of radius greater
+than `r` is certified. -/
+theorem certifiedRadius_le_iff {r : ℝ≥0∞} :
+    certifiedRadius f x i ≤ r ↔ ∀ s : ℝ≥0, r < s → ¬ CertifiedOn f (ball x s) i := by
+  simp only [certifiedRadius, iSup₂_le_iff]
+  exact forall_congr' fun _ ↦ by rw [← not_lt, imp_not_comm]
+
 /-- If `f` does not predict `i` at `x`, the certified radius is `0`. -/
 theorem certifiedRadius_eq_zero {j : ι} (hj : j ≠ i) (hji : f x i ≤ f x j) :
     certifiedRadius f x i = 0 := by
@@ -177,6 +194,15 @@ theorem certifiedRadius_eq_zero {j : ι} (hj : j ≠ i) (hji : f x i ≤ f x j) 
   obtain ⟨r, hr, hlt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (pos_iff_ne_zero.2 h)
   exact (((certifiedOn_ball_iff_le_certifiedRadius.2 hlt.le).lt_of_ball
     (by exact_mod_cast hr) hj).not_ge hji)
+
+/-- The sup-norm certified radius at `ofLp x` is at most the `ℓᵖ` certified radius at `x`: each
+`ℓᵖ` ball lies in the sup-norm ball of the same radius. For `p = 2` this compares the `ℓ∞` and
+`ℓ²` certified radii. -/
+theorem certifiedRadius_le_certifiedRadius_ofLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {η : Type*}
+    [Fintype η] {β : η → Type*} [∀ a, PseudoMetricSpace (β a)] (g : (∀ a, β a) → ι → ℝ)
+    (x : PiLp p β) (i : ι) :
+    certifiedRadius g (ofLp x) i ≤ certifiedRadius (fun y : PiLp p β => g (ofLp y)) x i :=
+  iSup_mono fun _ ↦ iSup_mono' fun h ↦ ⟨h.comp_ofLp, le_rfl⟩
 
 end CertifiedRadius
 

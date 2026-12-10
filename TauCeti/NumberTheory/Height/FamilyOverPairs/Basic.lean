@@ -38,6 +38,8 @@ finite set `S` of primes. Only this upper bound is defined.
   prime to `ℓ(ι)`, has `|ι(N ^ e)| = 1`.
 * `TauCeti.PrimePadicIso.HeightLe.mono`: the bound survives raising `c` and shrinking each
   `|ι(y_ι)|`.
+* `TauCeti.PrimePadicIso.HeightLe.natCast_mul`: multiplying each `y_ι` by a natural number
+  keeps the bound, even at primes dividing that number.
 * `TauCeti.PrimePadicIso.HeightLe.rpow_mul`: multiplying each `y_ι` by a real power `N_ι ^ e_ι`,
   with `e_ι ∈ ℚ` and `N_ι` prime to `ℓ(ι)`, keeps the bound.
 * `TauCeti.PrimePadicIso.HeightLe.of_mul_le`: a bound `|ι(H y_ι)| ≤ e^{e_{ℓ(ι)}}` with real
@@ -214,6 +216,14 @@ theorem norm_rpow_ratCast_eq_one (ι : PrimePadicIso) {N : ℕ} (hN : ι.prime.C
   have h := congrArg (fun z ↦ ‖ι.iso z‖) hC
   simp only [map_pow, map_zpow₀, norm_pow, norm_zpow, norm_natCast_eq_one ι hN, one_zpow] at h
   exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) e.den_ne_zero).1 h
+
+/-- Multiplying each `y_ι` by a natural number `N_ι` keeps a height bound, with no coprimality
+condition: `‖ι N_ι‖ ≤ 1` at every pair. -/
+theorem HeightLe.natCast_mul (hy : HeightLe y c) (N : PrimePadicIso → ℕ) :
+    HeightLe (fun ι ↦ (N ι : ℂ) * y ι) c :=
+  hy.mono le_rfl fun ι ↦ by
+    simp only [map_mul, norm_mul, map_natCast]
+    exact mul_le_of_le_one_left (norm_nonneg _) (IsUltrametricDist.norm_natCast_le_one _ _)
 
 /-- Multiplying each `y_ι` by a real power `N_ι ^ e_ι`, with `e_ι ∈ ℚ` and `N_ι` prime to
 `ℓ(ι)` (so `N_ι > 0`), keeps a height bound. -/

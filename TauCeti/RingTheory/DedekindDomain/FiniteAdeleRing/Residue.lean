@@ -16,6 +16,8 @@ Reducing that component gives the homomorphism through which tame local characte
 
 public section
 
+open scoped WithZero
+
 namespace IsDedekindDomain.HeightOneSpectrum
 
 open FiniteAdeleRing
@@ -40,6 +42,23 @@ theorem integralUnitsReduction_eq_of_unitsProj_eq (v : HeightOneSpectrum R)
     integralUnitsReduction v x = (v.adicCompletionIntegers K).unitGroupToResidueFieldUnits u := by
   rw [integralUnitsReduction, MonoidHom.comp_apply]
   exact congrArg _ (Subtype.ext hu)
+
+/-- At the embedding place, reduction of a local integral unit is its local residue. -/
+@[simp]
+theorem integralUnitsReduction_integralUnitsOfAdicCompletion (v : HeightOneSpectrum R)
+    (u : (v.adicCompletionIntegers K).unitGroup) :
+    v.integralUnitsReduction (integralUnitsOfAdicCompletion K v u) =
+      (v.adicCompletionIntegers K).unitGroupToResidueFieldUnits u :=
+  v.integralUnitsReduction_eq_of_unitsProj_eq _ u (by
+    rw [coe_integralUnitsOfAdicCompletion, unitsProj_unitsOfAdicCompletion])
+
+/-- An embedded local integral unit has trivial reduction away from the embedding place. -/
+theorem integralUnitsReduction_integralUnitsOfAdicCompletion_of_ne {w v : HeightOneSpectrum R}
+    (h : w ≠ v) (u : (v.adicCompletionIntegers K).unitGroup) :
+    w.integralUnitsReduction (integralUnitsOfAdicCompletion K v u) = 1 := by
+  rw [w.integralUnitsReduction_eq_of_unitsProj_eq _ 1 (by
+    rw [coe_integralUnitsOfAdicCompletion, unitsProj_unitsOfAdicCompletion_of_ne h]
+    rfl), map_one]
 
 /-- Every unit in the residue field is the reduction of an integral finite idele. -/
 theorem integralUnitsReduction_surjective (v : HeightOneSpectrum R) :

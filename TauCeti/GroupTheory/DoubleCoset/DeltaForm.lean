@@ -42,6 +42,10 @@ infinite therefore gets the weight `#Γ_x⁻¹ = 0⁻¹ = 0`.
   `g ↦ L g (δ_{x,v}(g))`, in which the class of `g` is weighted by `#Γ_g⁻¹` (`0` when `Γ_g` is
   infinite), is `L x v`, provided `Γ_x` is finite. Only this compatibility at the base point `x`
   and the vector `v` is assumed, and no action axioms or commutation of the two actions.
+* `TauCeti.doubleCosetClassSum_pairing_deltaForm`: testing a form `f` of character `χ` against
+  delta forms of probes `v` in their own space, through a pairing `P` semilinear in the
+  probe and `Γ`-invariant on the tested pair `(v, f x)`: with the inverse character `χ'`
+  (`σ (χ' k) * χ k = 1`) the class sum of `P (δ_{x,v}) f` is `P v (f x)`.
 * `TauCeti.deltaForm_mul_mul_smul_smul`: changing the base point to `γ x k` and the vector to
   `χ(k) • γ • v` does not change the delta form, when `χ(k)` commutes with the values of `χ` and
   the actions commute.
@@ -340,6 +344,30 @@ theorem doubleCosetClassSum_deltaForm [AddCommGroup W'] [Module ℚ W'] (x : G) 
     inv_natCard_smul_finsum_eq hy hterm]
 
 end ClassSum
+
+/-! ### Testing forms with delta forms through a pairing -/
+
+section Pairing
+
+variable {Γ} {R V M' : Type*} [CommSemiring R] [AddCommMonoid W] [Module R W] [AddCommMonoid V]
+  [Module R V] [AddCommGroup M'] [Module R M'] [Module ℚ M'] [SMul Γ W] [SMul Γ V]
+  {χ χ' : K →* R} {x : G} {f : G → V}
+
+/-- **Testing with a pairing.** Let `P` be a pairing of probes `W` with values `V`,
+`σ`-semilinear in the probe, and `f` a form of character `χ` at `x`. If `P` is `Γ`-invariant on
+the tested pair `(v, f x)`, the weighted class sum of `P` applied to the delta form of the probe
+`v` with the inverse character `χ'` (`σ (χ' k) * χ k = 1`) and to `f` is `P v (f x)`. The probes
+carry their own `Γ`-action. -/
+theorem doubleCosetClassSum_pairing_deltaForm [Finite (mackeySubgroup x K Γ)] {σ : R →+* R}
+    (P : W →ₛₗ[σ] V →ₗ[R] M') (v : W) (hP : ∀ γ : Γ, P (γ • v) (γ • f x) = P v (f x))
+    (hχ : ∀ k, σ (χ' k) * χ k = 1) (hf : ∀ (γ : Γ) (k : K), f (γ * x * k) = χ k • γ • f x) :
+    doubleCosetClassSum Γ K (fun g ↦ P (deltaForm Γ χ' x v g) (f g)) = P v (f x) := by
+  refine doubleCosetClassSum_deltaForm x v
+    (fun g ↦ AddMonoidHom.mk' (fun w ↦ P w (f g)) fun a b ↦ by simp) fun γ k ↦ ?_
+  simp only [AddMonoidHom.mk'_apply, hf, map_smulₛₗ, LinearMap.smul_apply, hP, smul_smul,
+    RingHom.id_apply, mul_comm (χ k), hχ, one_smul]
+
+end Pairing
 
 /-! ### Reconstruction from delta forms -/
 

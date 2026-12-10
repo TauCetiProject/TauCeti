@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Generators
 public import TauCeti.RingTheory.GradedAlgebra.PieceActions
-public import TauCeti.LinearAlgebra.TensorAlgebra.Relative
+public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Basic
 
 /-!
 # The relative tensor algebra on the degree-one piece

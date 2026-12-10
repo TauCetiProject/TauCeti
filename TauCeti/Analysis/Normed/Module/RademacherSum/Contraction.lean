@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Order
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Analysis.RCLike.Basic
 
 /-!
 # The Kahane–Khintchine contraction principle and finite truncations
@@ -23,11 +24,13 @@ time without branching on a maximizing corner.
 
 Specializing `Φ` to `id` and to `t ↦ t ^ p` (`1 ≤ p`) gives the `L¹`, `K_p`, and `R₂` contraction
 principles with sharp constant `1`, both for an explicit bound `∀ i, |α i| ≤ M` and in terms of
-`‖WithLp.toLp ∞ α‖`. Specializing `α` to `{0, 1}` indicator functions shows that zeroing out
-coordinates not satisfying a predicate can only decrease `K_p` for `1 ≤ p`; consequently, for an
-arbitrary index type `α` and `1 ≤ p`, the finite truncations `s ↦ K_p(x|_s)` on `Finset α` are
-monotone and converge along `Filter.atTop` whenever they are bounded above (in particular whenever
-`∑' i, ‖xᵢ‖ < ∞`).
+`‖WithLp.toLp ∞ α‖`. For coefficients `c : ι → 𝕜` in an `RCLike` field with `‖cᵢ‖ ≤ M`, still
+with real signs, splitting each `cᵢ` into its real and imaginary parts and applying the real
+`K_p` contraction principle to each part gives `K_p(cᵢ • xᵢ) ≤ 2 * M * K_p(x)` for `1 ≤ p`.
+Specializing `α` to `{0, 1}` indicator functions shows that zeroing out coordinates not satisfying
+a predicate can only decrease `K_p` for `1 ≤ p`; consequently, for an arbitrary index type `α` and
+`1 ≤ p`, the finite truncations `s ↦ K_p(x|_s)` on `Finset α` are monotone and converge along
+`Filter.atTop` whenever they are bounded above (in particular whenever `∑' i, ‖xᵢ‖ < ∞`).
 
 ## Main declarations
 
@@ -36,6 +39,8 @@ monotone and converge along `Filter.atTop` whenever they are bounded above (in p
   contraction principle.
 * `TauCeti.rademacherMoment_smul_le`, `TauCeti.rademacherMoment_smul_le_norm_toLp_top`: `K_p`
   contraction principle for `1 ≤ p`.
+* `TauCeti.rademacherMoment_smul_le_two_mul`: `K_p` contraction principle for `RCLike`
+  coefficients with constant `2`, from the real/imaginary split.
 * `TauCeti.rademacherSecondMoment_smul_le`, `TauCeti.rademacherSecondMoment_smul_le_norm_toLp_top`:
   `R₂` contraction principle.
 * `TauCeti.rademacherMoment_ite_zero_le`: indicator-masking bound on a finite index type.
@@ -231,6 +236,35 @@ theorem rademacherMoment_ite_zero_le [NormedSpace ℝ E] {p : ℝ} (hp : 1 ≤ p
   have h := rademacherMoment_smul_le hp (α := fun i ↦ if P i then (1 : ℝ) else 0) (M := 1)
     (fun i ↦ by split_ifs <;> norm_num) x
   simpa [ite_smul] using h
+
+/-- **Contraction principle for `RCLike` coefficients** (`1 ≤ p`): for real signs and
+coefficients `c i` in an `RCLike` field with `‖c i‖ ≤ M`, `K_p(cᵢ • xᵢ) ≤ 2 * M * K_p(x)`. -/
+theorem rademacherMoment_smul_le_two_mul {𝕜 : Type*} [RCLike 𝕜] [NormedSpace ℝ E]
+    [NormedSpace 𝕜 E] [IsScalarTower ℝ 𝕜 E] {p : ℝ} (hp : 1 ≤ p) {c : ι → 𝕜} {M : ℝ}
+    (hc : ∀ i, ‖c i‖ ≤ M) (x : ι → E) :
+    rademacherMoment p (fun i ↦ c i • x i) ≤ 2 * M * rademacherMoment p x := by
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i₀⟩⟩
+  · simp [rademacherMoment_of_isEmpty hp₀]
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hc i₀)
+  have hsplit : (fun i ↦ c i • x i) =
+      (fun i ↦ RCLike.re (c i) • x i) + fun i ↦ RCLike.im (c i) • ((RCLike.I : 𝕜) • x i) := by
+    ext i
+    conv_lhs => rw [← RCLike.re_add_im (c i)]
+    rw [Pi.add_apply, add_smul, mul_smul, RCLike.real_smul_eq_coe_smul (K := 𝕜) (RCLike.re _),
+      RCLike.real_smul_eq_coe_smul (K := 𝕜) (RCLike.im _)]
+  have hI : rademacherMoment p (fun i ↦ (RCLike.I : 𝕜) • x i) ≤ rademacherMoment p x := by
+    rw [rademacherMoment_smul hp₀]
+    exact mul_le_of_le_one_left (rademacherMoment_nonneg p x) RCLike.norm_I_le_one
+  rw [hsplit]
+  calc _ ≤ rademacherMoment p (fun i ↦ RCLike.re (c i) • x i) +
+        rademacherMoment p (fun i ↦ RCLike.im (c i) • ((RCLike.I : 𝕜) • x i)) :=
+        rademacherMoment_add_le hp _ _
+    _ ≤ M * rademacherMoment p x + M * rademacherMoment p fun i ↦ (RCLike.I : 𝕜) • x i :=
+        add_le_add (rademacherMoment_smul_le hp (fun i ↦ (RCLike.abs_re_le_norm _).trans (hc i)) x)
+          (rademacherMoment_smul_le hp (fun i ↦ (RCLike.abs_im_le_norm _).trans (hc i)) _)
+    _ ≤ M * rademacherMoment p x + M * rademacherMoment p x := by gcongr
+    _ = 2 * M * rademacherMoment p x := by ring
 
 end Contraction
 

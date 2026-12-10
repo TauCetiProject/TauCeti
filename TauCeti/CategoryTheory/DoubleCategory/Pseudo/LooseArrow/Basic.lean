@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.FiberedCategory.HomLift
 public import Mathlib.CategoryTheory.FiberedCategory.Fiber
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Equivalence
+import Mathlib.CategoryTheory.CommSq
 
 /-!
 # The category of loose arrows of a pseudo double category
@@ -405,6 +406,54 @@ theorem inv_cell_cast {X Y : LooseArrow.{u, v, w, x} D} (φ : X ⟶ Y) [IsIso φ
     vcomp_cell_eq_id_of_comp_eq_id φ (inv φ) (IsIso.hom_inv_id φ)
 
 end LooseArrow
+
+/-- Vertical pasting of two commuting squares of cells commutes. -/
+theorem PseudoDoubleCategory.vcomp_vcomp_eq_vcomp_vcomp
+    {a₁ b₁ c₁ d₁ a₂ b₂ c₂ d₂ a₃ b₃ c₃ d₃ : D}
+    {m₁ : Loose a₁ b₁} {n₁ : Loose c₁ d₁}
+    {m₂ : Loose a₂ b₂} {n₂ : Loose c₂ d₂}
+    {m₃ : Loose a₃ b₃} {n₃ : Loose c₃ d₃}
+    {u₁ : a₁ ⟶ c₁} {v₁ : b₁ ⟶ d₁} {u₂ : a₂ ⟶ c₂} {v₂ : b₂ ⟶ d₂} {u₃ : a₃ ⟶ c₃} {v₃ : b₃ ⟶ d₃}
+    {f₁ : a₁ ⟶ a₂} {f₂ : b₁ ⟶ b₂} {f₁' : a₂ ⟶ a₃} {f₂' : b₂ ⟶ b₃}
+    {g₁ : c₁ ⟶ c₂} {g₂ : d₁ ⟶ d₂} {g₁' : c₂ ⟶ c₃} {g₂' : d₂ ⟶ d₃}
+    {f₁₂ : a₁ ⟶ a₃} {f₂₂ : b₁ ⟶ b₃} {g₁₂ : c₁ ⟶ c₃} {g₂₂ : d₁ ⟶ d₃}
+    {h₁L : a₁ ⟶ c₂} {h₁R : b₁ ⟶ d₂} {h₂L : a₂ ⟶ c₃} {h₂R : b₂ ⟶ d₃}
+    {hL : a₁ ⟶ c₃} {hR : b₁ ⟶ d₃}
+    {X : Cell m₁ n₁ u₁ v₁} {Y : Cell m₂ n₂ u₂ v₂} {Z : Cell m₃ n₃ u₃ v₃}
+    {φ : Cell m₁ m₂ f₁ f₂} {φ' : Cell m₂ m₃ f₁' f₂'}
+    {ψ : Cell n₁ n₂ g₁ g₂} {ψ' : Cell n₂ n₃ g₁' g₂'}
+    {hu₁ : u₁ ≫ g₁ = h₁L} {hv₁ : v₁ ≫ g₂ = h₁R}
+    {hf₁ : f₁ ≫ u₂ = h₁L} {hg₁ : f₂ ≫ v₂ = h₁R}
+    {hu₂ : u₂ ≫ g₁' = h₂L} {hv₂ : v₂ ≫ g₂' = h₂R}
+    {hf₂ : f₁' ≫ u₃ = h₂L} {hg₂ : f₂' ≫ v₃ = h₂R}
+    {hgl : g₁ ≫ g₁' = g₁₂} {hgr : g₂ ≫ g₂' = g₂₂}
+    {hfl : f₁ ≫ f₁' = f₁₂} {hfr : f₂ ≫ f₂' = f₂₂}
+    {hL₁ : u₁ ≫ g₁₂ = hL} {hR₁ : v₁ ≫ g₂₂ = hR}
+    {hL₂ : f₁₂ ≫ u₃ = hL} {hR₂ : f₂₂ ≫ v₃ = hR}
+    (h₁ : vcomp X ψ hu₁ hv₁ = vcomp φ Y hf₁ hg₁)
+    (h₂ : vcomp Y ψ' hu₂ hv₂ = vcomp φ' Z hf₂ hg₂) :
+    vcomp X (vcomp ψ ψ' hgl hgr) hL₁ hR₁ = vcomp (vcomp φ φ' hfl hfr) Z hL₂ hR₂ := by
+  let X' : (⟨a₁, b₁, m₁⟩ : LooseArrow D) ⟶ ⟨c₁, d₁, n₁⟩ := ⟨u₁, v₁, X⟩
+  let Y' : (⟨a₂, b₂, m₂⟩ : LooseArrow D) ⟶ ⟨c₂, d₂, n₂⟩ := ⟨u₂, v₂, Y⟩
+  let Z' : (⟨a₃, b₃, m₃⟩ : LooseArrow D) ⟶ ⟨c₃, d₃, n₃⟩ := ⟨u₃, v₃, Z⟩
+  let φ₁ : (⟨a₁, b₁, m₁⟩ : LooseArrow D) ⟶ ⟨a₂, b₂, m₂⟩ := ⟨f₁, f₂, φ⟩
+  let φ₂ : (⟨a₂, b₂, m₂⟩ : LooseArrow D) ⟶ ⟨a₃, b₃, m₃⟩ := ⟨f₁', f₂', φ'⟩
+  let ψ₁ : (⟨c₁, d₁, n₁⟩ : LooseArrow D) ⟶ ⟨c₂, d₂, n₂⟩ := ⟨g₁, g₂, ψ⟩
+  let ψ₂ : (⟨c₂, d₂, n₂⟩ : LooseArrow D) ⟶ ⟨c₃, d₃, n₃⟩ := ⟨g₁', g₂', ψ'⟩
+  have sq₁ : CommSq X' φ₁ ψ₁ Y' :=
+    ⟨((LooseArrow.mk_comp_mk_eq_mk_iff hu₁ hv₁).2 h₁).trans
+      ((LooseArrow.mk_comp_mk_eq_mk_iff hf₁ hg₁).2 rfl).symm⟩
+  have sq₂ : CommSq Y' φ₂ ψ₂ Z' :=
+    ⟨((LooseArrow.mk_comp_mk_eq_mk_iff hu₂ hv₂).2 h₂).trans
+      ((LooseArrow.mk_comp_mk_eq_mk_iff hf₂ hg₂).2 rfl).symm⟩
+  have hcomp := (sq₁.vert_comp sq₂).w
+  have hψ : ψ₁ ≫ ψ₂ = ⟨g₁₂, g₂₂, vcomp ψ ψ' hgl hgr⟩ :=
+    (LooseArrow.mk_comp_mk_eq_mk_iff hgl hgr).2 rfl
+  have hφ : φ₁ ≫ φ₂ = ⟨f₁₂, f₂₂, vcomp φ φ' hfl hfr⟩ :=
+    (LooseArrow.mk_comp_mk_eq_mk_iff hfl hfr).2 rfl
+  rw [hψ, hφ] at hcomp
+  exact (LooseArrow.mk_comp_mk_eq_mk_iff hL₁ hR₁).1
+    (hcomp.trans ((LooseArrow.mk_comp_mk_eq_mk_iff hL₂ hR₂).2 rfl))
 
 end Iso
 

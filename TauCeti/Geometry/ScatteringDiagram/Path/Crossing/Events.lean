@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Basic
 public import Mathlib.Data.Finset.Sort
+import TauCeti.Combinatorics.Quiver.Vertices
 
 /-!
 # Simultaneous signed wall crossings
@@ -293,16 +294,37 @@ theorem signedCrossingEvents_comp (ν : ι → V →ₗ[ℝ] ℝ)
   | nil => simp
   | cons q e ih => simp [ih, List.append_assoc]
 
+/-- A signed event belongs to a path exactly when it occurs at a crossing time of one of its
+edges. The prefix and suffix identify the occurrence of the edge in the path. -/
+theorem mem_signedCrossingEvents (ν : ι → V →ₗ[ℝ] ℝ)
+    (p : AdmissiblePLPath x y) (S : Finset (ι × ℤ)) :
+    S ∈ p.signedCrossingEvents ν ↔
+      ∃ (u v : WallComplement W) (q : AdmissiblePLPath x u) (e : u ⟶ v)
+        (r : AdmissiblePLPath v y) (t : ℝ),
+        p = (q.cons e).comp r ∧ t ∈ orderedCrossingTimes e ∧ signedCrossingEvent ν u v t = S := by
+  constructor
+  · intro hS
+    induction p with
+    | nil => simp at hS
+    | cons p e ih =>
+      rw [signedCrossingEvents_cons] at hS
+      rcases List.mem_append.mp hS with hS | hS
+      · obtain ⟨u, v, q, e', r, t, hp, ht, hS⟩ := ih hS
+        exact ⟨u, v, q, e', r.cons e, t, by rw [comp_cons, ← hp], ht, hS⟩
+      · obtain ⟨t, ht, hS⟩ := (mem_segmentCrossingEvents ν e S).mp hS
+        exact ⟨_, _, p, e, .nil, t, (comp_nil _).symm, ht, hS⟩
+  · rintro ⟨u, v, q, e, r, t, rfl, ht, hS⟩
+    rw [signedCrossingEvents_comp, signedCrossingEvents_cons]
+    exact List.mem_append_left _ (List.mem_append_right _
+      ((mem_segmentCrossingEvents ν e S).mpr ⟨t, ht, hS⟩))
+
 /-- Every event of a polygonal path contains at least one signed wall index. -/
 theorem nonempty_of_mem_signedCrossingEvents (ν : ι → V →ₗ[ℝ] ℝ)
     (p : AdmissiblePLPath x y) {S : Finset (ι × ℤ)}
     (hS : S ∈ p.signedCrossingEvents ν) : S.Nonempty := by
-  induction p with
-  | nil => simp at hS
-  | cons p e ih =>
-    rcases List.mem_append.mp hS with hp | he
-    · exact ih hp
-    · exact nonempty_of_mem_segmentCrossingEvents ν e he
+  obtain ⟨_, _, _, e, _, t, _, ht, he⟩ := (mem_signedCrossingEvents ν p S).mp hS
+  exact nonempty_of_mem_segmentCrossingEvents ν e
+    ((mem_segmentCrossingEvents ν e S).mpr ⟨t, ht, he⟩)
 
 /-- A wall recorded by a path in a convex region meets that region. It suffices
 to check the vertices, since every crossing lies on one of the path's segments. -/
@@ -311,18 +333,13 @@ theorem inter_nonempty_of_mem_signedCrossingEvents (p : AdmissiblePLPath x y)
     (hp : ∀ z ∈ p.vertices, z.val ∈ U) {S : Finset (ι × ℤ)}
     (hS : S ∈ p.signedCrossingEvents ν) {a : ι × ℤ} (ha : a ∈ S) :
     (U ∩ W a.1).Nonempty := by
-  induction p with
-  | nil => simp at hS
-  | @cons y z p e ih =>
-    have hp' : ∀ w ∈ p.vertices, w.val ∈ U :=
-      fun w hw => hp w ((Quiver.Path.mem_vertices_cons p e).mpr (Or.inl hw))
-    rcases List.mem_append.mp hS with hS | hS
-    · exact ih hp' hS
-    · obtain ⟨t, _, rfl⟩ := (mem_segmentCrossingEvents ν e S).mp hS
-      obtain ⟨ht, _⟩ := (mem_signedCrossingEvent ν y z t a.1 a.2).mp ha
-      obtain ⟨ht, hwall⟩ := (mem_crossings y z a.1 t).mp ht
-      exact ⟨_, hU.lineMap_mem (hp' y p.end_mem_vertices)
-        (hp z ((Quiver.Path.mem_vertices_cons p e).mpr (Or.inr rfl))) ht, hwall⟩
+  obtain ⟨u, v, q, e, r, t, rfl, _, rfl⟩ := (mem_signedCrossingEvents ν p S).mp hS
+  obtain ⟨ht, _⟩ := (mem_signedCrossingEvent ν u v t a.1 a.2).mp ha
+  obtain ⟨ht, hwall⟩ := (mem_crossings u v a.1 t).mp ht
+  have hu := hp u ((mem_vertices_comp (q.cons e) r).mpr
+    (Or.inl ((mem_vertices_cons q e).mpr (Or.inl q.end_mem_vertices))))
+  have hv := hp v ((q.cons e).junction_mem_vertices_comp r)
+  exact ⟨_, hU.lineMap_mem hu hv ht, hwall⟩
 
 /-- Reversing a polygonal path reverses its events and negates their exponents. -/
 @[simp]

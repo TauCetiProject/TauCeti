@@ -201,6 +201,20 @@ theorem support_codimensionGE_antitone (C : FinitePolyhedralComplex h) :
     Antitone (fun k => (C.codimensionGE k).support) :=
   fun _ _ hkl => (C.codimensionGE_isSubcomplex_codimensionGE hkl).isWeakRefinement.support_subset
 
+/-- A relative interior point of a cell avoids every skeleton of strictly larger
+codimension. -/
+theorem notMem_support_codimensionGE_of_mem_intrinsicInterior (C : FinitePolyhedralComplex h)
+    {k l : ℕ} (hkl : k < l) {P : Set V} (hP : P ∈ C.cellsOfCodimension k) {x : V}
+    (hx : x ∈ intrinsicInterior ℝ P) : x ∉ (C.codimensionGE l).support := by
+  let := h.finiteDimensional
+  intro hs
+  obtain ⟨Q, hQ, hxQ⟩ := mem_support.mp hs
+  obtain ⟨hPC, hdimP⟩ := mem_cellsOfCodimension.mp hP
+  obtain ⟨hQC, hdimQ⟩ := mem_cells_codimensionGE.mp hQ
+  have hsub := C.subset_of_mem_intrinsicInterior hPC hQC hx hxQ
+  have hdim := Submodule.finrank_mono (AffineSubspace.direction_le (affineSpan_mono ℝ hsub))
+  omega
+
 /-- No cells can have codimension greater than the ambient dimension. -/
 @[simp]
 theorem cells_codimensionGE_eq_empty (C : FinitePolyhedralComplex h) {k : ℕ}

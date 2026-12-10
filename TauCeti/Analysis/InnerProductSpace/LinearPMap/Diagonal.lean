@@ -31,14 +31,15 @@ coordinatewise (`HilbertBasis.mem_graph_diagonalPMap_iff`), so it is closed. Its
 every basis vector and is dense, and its adjoint is the diagonal operator of the conjugate family
 (`HilbertBasis.adjoint_diagonalPMap`), so it is self-adjoint for a real family.
 Composition multiplies the families (`HilbertBasis.diagonalPMap_apply_diagonalPMap_apply`) and
-addition adds them on the common domain (`HilbertBasis.diagonalPMap_add_diagonalPMap_le`). Its
-kernel is the closed span of the basis vectors `b i` with `c i = 0`
-(`HilbertBasis.ker_diagonalPMap`), and its `finrank` is the number `Nat.card {i | c i = 0}` of
-these indices, which is `0` when infinitely many coefficients vanish
-(`HilbertBasis.finrank_ker_diagonalPMap`). A bounded operator which only connects basis vectors
-`b j` to basis vectors `b i` with `c i = d j` maps the graph of `b.diagonalPMap d` into that of
-`b.diagonalPMap c` (`HilbertBasis.map_mem_graph_diagonalPMap`). Two diagonal operators `A` and `B`
-with real coefficients satisfy `⟪A u, B v⟫ = ⟪B u, A v⟫` on their common domain
+addition adds them on the common domain (`HilbertBasis.diagonalPMap_add_diagonalPMap_le`), which
+for nonnegative families is the whole domain of the sum
+(`HilbertBasis.diagonalPMap_add_diagonalPMap_of_nonneg`). Its kernel is the closed span of the
+basis vectors `b i` with `c i = 0` (`HilbertBasis.ker_diagonalPMap`), and its `finrank` is the
+number `Nat.card {i | c i = 0}` of these indices, which is `0` when infinitely many coefficients
+vanish (`HilbertBasis.finrank_ker_diagonalPMap`). A bounded operator which only connects basis
+vectors `b j` to basis vectors `b i` with `c i = d j` maps the graph of `b.diagonalPMap d` into
+that of `b.diagonalPMap c` (`HilbertBasis.map_mem_graph_diagonalPMap`). Two diagonal operators
+`A` and `B` with real coefficients satisfy `⟪A u, B v⟫ = ⟪B u, A v⟫` on their common domain
 (`HilbertBasis.inner_eq_inner_of_mem_graph_diagonalPMap`).
 
 Diagonal operators are the functional calculus of operators with a Hilbert basis of eigenvectors.
@@ -94,7 +95,9 @@ so `f` only enters through its values `f (λ i)` at the eigenvalues.
 * `HilbertBasis.le_diagonalPMap_iff`: the restrictions of a diagonal operator.
 * `HilbertBasis.diagonalPMap_apply_mem_diagonalPMap_domain_iff`,
   `HilbertBasis.diagonalPMap_apply_diagonalPMap_apply`,
-  `HilbertBasis.diagonalPMap_add_diagonalPMap_le`: composition and sum of diagonal operators.
+  `HilbertBasis.diagonalPMap_add_diagonalPMap_le`,
+  `HilbertBasis.diagonalPMap_add_diagonalPMap_of_nonneg`: composition and sum of diagonal
+  operators.
 * `HilbertBasis.map_mem_graph_diagonalPMap`, `HilbertBasis.map_neg_mem_graph_diagonalPMap`: bounded
   operators intertwining two diagonal operators, and anticommuting with one.
 * `HilbertBasis.inner_eq_inner_of_mem_graph_diagonalPMap`: `⟪A u, B v⟫ = ⟪B u, A v⟫` for two
@@ -326,6 +329,32 @@ theorem diagonalPMap_add_diagonalPMap_le :
   (b.le_diagonalPMap_iff _).2 fun x i ↦ by
     rw [LinearPMap.add_apply, inner_add_right, inner_diagonalPMap_apply, inner_diagonalPMap_apply,
       Pi.add_apply, add_mul]
+
+open scoped ComplexOrder in
+/-- **Sum of nonnegative diagonal operators.** For nonnegative coefficients `c` and `d`,
+`b.diagonalPMap c + b.diagonalPMap d`, defined on the intersection of the two domains, is
+`b.diagonalPMap (c + d)`, domains included. Without nonnegativity this fails: for
+`c n = n` and `d n = -n` in the standard Hilbert basis of `ℓ²(ℕ)`, `b.diagonalPMap (c + d)` is the
+zero operator on all of `ℓ²(ℕ)`, while the domain of the unbounded `b.diagonalPMap c` is proper. -/
+theorem diagonalPMap_add_diagonalPMap_of_nonneg (hc : ∀ i, 0 ≤ c i) (hd : ∀ i, 0 ≤ d i) :
+    b.diagonalPMap c + b.diagonalPMap d = b.diagonalPMap (c + d) := by
+  have hle (e : ι → 𝕜) (he : ∀ i, ‖e i‖ ≤ ‖c i + d i‖) :
+      (b.diagonalPMap (c + d)).domain ≤ (b.diagonalPMap e).domain := fun x hx ↦ by
+    rw [mem_diagonalPMap_domain_iff] at hx ⊢
+    refine hx.of_nonneg_of_le (fun _ ↦ by positivity) fun i ↦ ?_
+    rw [norm_mul, norm_mul, Pi.add_apply]
+    gcongr
+    exact he i
+  -- For nonnegative `z`, `‖z‖` is its real part, and real parts are monotone.
+  have hnorm {z w : 𝕜} (hz : 0 ≤ z) (hw : 0 ≤ w) (hzw : z ≤ w) : ‖z‖ ≤ ‖w‖ := by
+    rw [← RCLike.ofReal_le_ofReal (K := 𝕜), RCLike.norm_of_nonneg' hz, RCLike.norm_of_nonneg' hw]
+    exact hzw
+  refine LinearPMap.eq_of_le_of_domain_eq (b.diagonalPMap_add_diagonalPMap_le c d)
+    (le_antisymm (b.diagonalPMap_add_diagonalPMap_le c d).1 fun x hx ↦ ⟨?_, ?_⟩)
+  · exact hle c (fun i ↦ hnorm (hc i) (add_nonneg (hc i) (hd i)) (le_add_of_nonneg_right (hd i)))
+      hx
+  · exact hle d (fun i ↦ hnorm (hd i) (add_nonneg (hc i) (hd i)) (le_add_of_nonneg_left (hc i)))
+      hx
 
 variable {c d} in
 /-- **Bounded operators intertwining diagonal operators.** If a bounded operator `K` only connects a

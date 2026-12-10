@@ -38,6 +38,9 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   measurable integrand, such as the retarded Duhamel integral `t ↦ ∫_{s < t} K t s ds`.
 * `TauCeti.measurable_setLIntegral_closedBall`: for a measurable `g` on `X × X`, the integral of
   `g (x, ·)` over `closedBall x t` is measurable in `x`.
+* `MeasureTheory.Integrable.integral_norm_mul_mul_prod_le`: the integrated norm of a separated
+  product `k z.1 * g z.2` times an a.e. bounded weight is at most the weight bound times the
+  product of the integrated norms of the factors.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
@@ -853,3 +856,51 @@ theorem integral_integral_skew_product {Z' W' : Type*} [MeasurableSpace Z'] [Mea
 end MeasureTheory
 
 end SkewProduct
+
+section WeightedProduct
+
+namespace MeasureTheory
+
+open scoped NNReal
+
+/-- The integrated norm of a separated product times an a.e. bounded weight is at most the weight
+bound times the product of the integrated norms of the factors. Adapted from
+TauCetiProject/TauCeti#50485 by sqrt-of-2 and from the product-integration step of
+`New.Exchange.norm_poincare_period_sub_le` in
+[grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC). -/
+theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNormedRing 𝕜]
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    {k : X → 𝕜} (hk : Integrable k μ) {g : Y → 𝕜}
+    (hg : Integrable g ν) {F : X × Y → 𝕜} {B : ℝ≥0}
+    (hB : ∀ᵐ z ∂μ.prod ν, ‖F z‖ ≤ (B : ℝ)) :
+    (∫ z, ‖F z * (k z.1 * g z.2)‖ ∂μ.prod ν) ≤
+      (B : ℝ) * (∫ x, ‖k x‖ ∂μ) * ∫ y, ‖g y‖ ∂ν := by
+  by_cases hν : SFinite ν
+  swap
+  · rw [Measure.prod_eq_zero_of_not_sfinite hν, integral_zero_measure]
+    positivity
+  have hP := hk.norm.mul_prod hg.norm
+  have hM := hP.const_mul (B : ℝ)
+  have hprod : (∫ z, ‖k z.1‖ * ‖g z.2‖ ∂μ.prod ν) =
+      (∫ x, ‖k x‖ ∂μ) * ∫ y, ‖g y‖ ∂ν := by
+    rw [integral_eq_lintegral_of_nonneg_ae
+      (ae_of_all _ fun z ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)) hP.aestronglyMeasurable,
+      integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x ↦ norm_nonneg (k x))
+        hk.norm.aestronglyMeasurable,
+      integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun y ↦ norm_nonneg (g y))
+        hg.norm.aestronglyMeasurable]
+    simp_rw [ENNReal.ofReal_mul (norm_nonneg _)]
+    rw [lintegral_prod_mul hk.norm.aemeasurable.ennreal_ofReal hg.norm.aemeasurable.ennreal_ofReal,
+      ENNReal.toReal_mul]
+  have hdom : ∀ᵐ z ∂μ.prod ν, ‖F z * (k z.1 * g z.2)‖ ≤ (B : ℝ) * (‖k z.1‖ * ‖g z.2‖) := by
+    filter_upwards [hB] with z hz
+    exact (norm_mul_le _ _).trans (mul_le_mul hz (norm_mul_le _ _) (norm_nonneg _) B.coe_nonneg)
+  calc
+    _ ≤ ∫ z, (B : ℝ) * (‖k z.1‖ * ‖g z.2‖) ∂μ.prod ν :=
+      integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _) hM hdom
+    _ = _ := by rw [integral_const_mul, hprod, mul_assoc]
+
+end MeasureTheory
+
+end WeightedProduct

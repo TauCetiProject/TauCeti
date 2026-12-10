@@ -84,6 +84,12 @@ structure IsMutation (s : Seed c row u B) (k : K) (t : Seed c row u B) : Prop wh
   coordinate_eq_of_ne : ∀ i, i ≠ row k →
     t.chart.monomial (Finsupp.single i 1) = s.chart.monomial (Finsupp.single i 1)
 
+/-- Mutation negates the exchange matrix row corresponding to the chosen direction. -/
+theorem IsMutation.matrix_apply_row_eq_neg (h : s.IsMutation k t) (j : K) :
+    t.state.exchange.matrix (row k) j = -s.state.exchange.matrix (row k) j := by
+  rw [h.state_eq, ExchangeData.mutation_exchange, ExchangeMatrix.mutation_matrix,
+    matrixMutation_apply_row]
+
 /-- A direction with a mutation target has an invertible exchange element. -/
 theorem IsMutation.isUnit_exchangeElement (h : s.IsMutation k t) :
     IsUnit (s.exchangeElement k) :=

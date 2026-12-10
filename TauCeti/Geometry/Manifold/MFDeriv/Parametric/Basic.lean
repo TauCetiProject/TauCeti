@@ -54,6 +54,8 @@ boundary points.
   is a `C^m` field along its central curve for `m + 1 ≤ n`.
 * `TauCeti.Manifold.hasDerivAt_mvfderiv_apply`: the parameter derivative of the differential of a
   jointly `C²` family is the differential of its parameter derivative.
+  `TauCeti.Manifold.mvfderiv_deriv_apply_of_mvfderiv_eq` restates it for a family of primitives of
+  given one-forms: the parameter derivative is a primitive of the parameter derivative of the forms.
 * `TauCeti.Manifold.contMDiffAt_mvfderiv_of_contMDiffAt_uncurry`: the differential at a fixed point
   of a jointly `C^n` family parametrized by a manifold is `C^m` in the parameter for `m + 1 ≤ n`.
 * `TauCeti.Manifold.contMDiff_mfderiv_apply_one_zero`: the velocity `q ↦ dΓ_q (1, 0)` of a `C^n`
@@ -247,6 +249,17 @@ theorem hasDerivAt_mvfderiv_apply
     Function.id_comp]
   -- `tangentSpaceCastModel I x` is the identity of `E`, the tangent space at `x`.
   rfl
+
+/-- **Parameter derivatives of primitives.** If a family `F : 𝕜 → M → F'` is jointly `C²` at
+`(t, x)` (analytic, over a field other than `ℝ` or `ℂ`), and for `r` near `t` the differential of
+`F r` at `x`, applied to `v`, is `β r`, then the differential at `x` of the parameter derivative
+`y ↦ ∂ᵣ F (r, y)` at `r = t`, applied to `v`, is `β' t`. So the parameter derivative of a family of
+primitives of one-forms is a primitive of the parameter derivative of the forms. -/
+theorem mvfderiv_deriv_apply_of_mvfderiv_eq
+    (hF : ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') (minSmoothness 𝕜 2) (uncurry F) (t, x))
+    {v : TangentSpace I x} {β : 𝕜 → F'} (hβ : ∀ᶠ r in 𝓝 t, mvfderiv I (F r) x v = β r) :
+    mvfderiv I (fun y ↦ deriv (fun r ↦ F r y) t) x v = deriv β t :=
+  ((hasDerivAt_mvfderiv_apply hF v).congr_of_eventuallyEq (hβ.mono fun _ h ↦ h.symm)).deriv.symm
 
 section ManifoldParameter
 

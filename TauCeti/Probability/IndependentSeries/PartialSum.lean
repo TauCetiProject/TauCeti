@@ -32,6 +32,8 @@ about these partial sums.
 * `TauCeti.Probability.measurable_partialSum`, `TauCeti.Probability.stronglyMeasurable_partialSum`,
   `TauCeti.Probability.aestronglyMeasurable_partialSum`, `TauCeti.Probability.memLp_partialSum`:
   a partial sum of random variables is again a random variable, and is in `Lᵖ` when its terms are.
+* `TauCeti.Probability.ae_forall_le_partialSum_eq`: sequences that agree almost everywhere at
+  each index `i < n` have partial sums that agree almost everywhere at every time `k ≤ n`.
 -/
 
 public section
@@ -98,6 +100,14 @@ end AddCommGroup
 section Measurability
 
 variable {mΩ : MeasurableSpace Ω} {X : ℕ → Ω → β} {n : ℕ}
+
+/-- If two sequences of random variables agree almost everywhere at each index `i < n`, then
+almost everywhere their partial sums agree at every time `k ≤ n`. -/
+theorem ae_forall_le_partialSum_eq [AddCommMonoid β] {μ : Measure Ω} {Y : ℕ → Ω → β}
+    (h : ∀ i < n, X i =ᵐ[μ] Y i) : ∀ᵐ ω ∂μ, ∀ k ≤ n, partialSum X k ω = partialSum Y k ω := by
+  filter_upwards [(ae_ball_iff (Set.to_countable {i | i < n})).2 h] with ω hω k hk
+  simp only [partialSum_apply]
+  exact sum_congr rfl fun i hi ↦ hω i ((mem_range.1 hi).trans_le hk)
 
 /-- A partial sum of measurable random variables is measurable. -/
 theorem measurable_partialSum [AddCommMonoid β] [MeasurableSpace β] [MeasurableAdd₂ β]

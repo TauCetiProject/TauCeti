@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
+public import TauCeti.Combinatorics.SimpleGraph.Walk.InducedPath
 
 /-!
 # Berge graphs
@@ -13,7 +13,9 @@ public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
 A graph is Berge if neither it nor its complement contains an induced odd cycle of length at
 least five. The forbidden cycles can equivalently be tested on walks: every hole in the graph
 and in its complement must have even length. This allows parity arguments about specific walks
-to use the forbidden-induced-subgraph definition directly.
+to use the forbidden-induced-subgraph definition directly. In particular, two induced paths that
+close up into a hole have lengths of the same parity, and a vertex adjacent to both ends of an odd
+induced path of length at least three has a neighbour in its interior.
 
 The vertex type may be infinite. Every obstruction is witnessed on the finite image of an
 embedded cycle graph.
@@ -79,26 +81,45 @@ theorem isBerge_iff_forall_finite_induce :
   have he : (cycleGraph n)ᶜ ⊴ G := by simpa only [compl_compl] using e.compl
   exact hcycle (isBerge_compl_iff.1 (transfer he))
 
-/-- In a Berge graph every induced cycle of length at least four has even length. -/
-theorem IsBerge.even_length_of_isCycle (hG : G.IsBerge) {v : V} {c : G.Walk v v}
-    (hc : c.IsCycle) (hi : c.toSubgraph.IsInduced) (hl : 4 ≤ c.length) : Even c.length := by
+/-- In a Berge graph every hole has even length. -/
+theorem IsBerge.even_length_of_isHole (hG : G.IsBerge) {v : V} {c : G.Walk v v}
+    (hc : c.IsHole) : Even c.length := by
   by_contra! ho
-  have hfive : 5 ≤ c.length := by obtain ⟨k, hk⟩ := ho; omega
-  exact (hG _ hfive ho).1 ((Walk.isInduced_toSubgraph.1 hi).cycleGraph_isIndContained hc)
+  have hfive : 5 ≤ c.length := by have := hc.four_le_length; obtain ⟨k, hk⟩ := ho; omega
+  exact (hG _ hfive ho).1 hc.cycleGraph_isIndContained
+
+/-- **Parity of paths in a Berge graph.** Two internally disjoint induced paths between distinct
+nonadjacent vertices, with no edge between the two interiors, have lengths of the same parity. -/
+theorem IsBerge.even_length_iff_of_isInducedPath (hG : G.IsBerge) {u v : V} {p q : G.Walk u v}
+    (hp : p.IsInducedPath) (hq : q.IsInducedPath) (huv : u ≠ v) (hadj : ¬G.Adj u v)
+    (hd : p.InternallyDisjoint q)
+    (hpq : ∀ y ∈ p.interior, ∀ z ∈ q.interior, ¬G.Adj y z) :
+    Even p.length ↔ Even q.length := by
+  have := hG.even_length_of_isHole (hp.isHole_append_reverse hq huv hadj hd hpq)
+  rw [Walk.length_append, Walk.length_reverse] at this
+  exact Nat.even_add.1 this
+
+/-- In a Berge graph, a vertex outside an induced path of odd length at least three that is
+adjacent to both ends of the path is adjacent to some interior vertex of it. -/
+theorem IsBerge.exists_mem_interior_adj (hG : G.IsBerge) {u v x : V} {p : G.Walk u v}
+    (hp : p.IsInducedPath) (hodd : Odd p.length) (hl : 3 ≤ p.length) (hx : x ∉ p.support)
+    (hux : G.Adj u x) (hvx : G.Adj v x) : ∃ y ∈ p.interior, G.Adj y x := by
+  by_contra! hn
+  have := hG.even_length_of_isHole (hp.isHole_concat_concat (by lia) hx hux hvx hn)
+  rw [Walk.length_concat, Walk.length_concat] at this
+  exact Nat.not_even_iff_odd.2 hodd (by simpa [Nat.even_add_one] using this)
 
 /-- A graph is Berge exactly when every hole in it and in its complement has even length. -/
-theorem isBerge_iff_forall_isCycle :
+theorem isBerge_iff_forall_isHole :
     G.IsBerge ↔
-      (∀ (v : V) (c : G.Walk v v), c.IsCycle → c.toSubgraph.IsInduced → 4 ≤ c.length →
-        Even c.length) ∧
-      (∀ (v : V) (c : Gᶜ.Walk v v), c.IsCycle → c.toSubgraph.IsInduced → 4 ≤ c.length →
-        Even c.length) := by
-  refine ⟨fun h ↦ ⟨fun _ _ ↦ h.even_length_of_isCycle, fun _ _ ↦ h.compl.even_length_of_isCycle⟩,
+      (∀ (v : V) (c : G.Walk v v), c.IsHole → Even c.length) ∧
+      (∀ (v : V) (c : Gᶜ.Walk v v), c.IsHole → Even c.length) := by
+  refine ⟨fun h ↦ ⟨fun _ _ ↦ h.even_length_of_isHole, fun _ _ ↦ h.compl.even_length_of_isHole⟩,
     ?_⟩
   rintro ⟨hg, hc⟩ n hn ho
   constructor <;> intro e <;>
     obtain ⟨v, p, hp, hi, rfl⟩ := (cycleGraph_isIndContained_iff (by omega)).1 e
-  · exact Nat.not_even_iff_odd.2 ho (hg v p hp hi (by omega))
-  · exact Nat.not_even_iff_odd.2 ho (hc v p hp hi (by omega))
+  · exact Nat.not_even_iff_odd.2 ho (hg v p (Walk.isHole_iff_isInduced.2 ⟨hp, hi, by omega⟩))
+  · exact Nat.not_even_iff_odd.2 ho (hc v p (Walk.isHole_iff_isInduced.2 ⟨hp, hi, by omega⟩))
 
 end SimpleGraph
