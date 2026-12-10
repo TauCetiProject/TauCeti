@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ExceptionalPrimeOrder
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.InducedPrime
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SmallNonsplitPrimes
@@ -38,6 +39,10 @@ and every member of `Λ` is induced by an a-place; it is a *full mark* if moreov
 * `TauCeti.OneSidedBound.AdmissibleData.ceilLogLifts_le_iff`: `𝔯(p) ≤ r ↔ m ≤ p ^ r`.
 * `TauCeti.OneSidedBound.AdmissibleData.o₀_eq_orderOf_unitOrOne`: `o₀(p)` does not depend on
   the level of the tower.
+* `TauCeti.OneSidedBound.AdmissibleData.IsExceptional.two_pow_dvd_orderOf_neg_pow_o₀`: at an
+  exceptional prime, `2 ^ D.e` divides the order of `(-p) ^ o₀(p)` modulo `q₁`.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.card_le`: a marked set has at most
+  `towerDeg (22 * D.e)` members.
 
 ## References
 
@@ -123,6 +128,13 @@ theorem IsExceptional.legendreSym_ne_one {D : AdmissibleData P vacuumBound x} {p
   rw [h.legendreSym_eq_neg_one]
   decide
 
+/-- At an exceptional prime the chain length `2 ^ D.e` divides the order of `(-p) ^ o₀(p)` modulo
+`q₁` at level `22 * D.e`: `p` is not `±1` modulo `2 ^ D.e` and `o₀(p)` is odd. -/
+theorem IsExceptional.two_pow_dvd_orderOf_neg_pow_o₀ {D : AdmissibleData P vacuumBound x}
+    {p : ℕ} (h : D.IsExceptional p) :
+    2 ^ D.e ∣ orderOf ((-(p : ZMod (P.q₁ (22 * D.e)))) ^ D.o₀ p) :=
+  P.two_pow_dvd_orderOf_neg_natCast_pow_q₁ h.not_dvd_sub_one h.not_dvd_add_one h.odd_o₀
+
 /-! ### Marked sets -/
 
 variable {F : Type*} [NormedDivisionRing F]
@@ -140,6 +152,26 @@ structure IsMarked (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : ℂ 
   conjPlace_notMem : ∀ l ∈ Λ, l.conjPlace ∉ Λ
   /-- Every member of `Λ` is induced by an a-place. -/
   exists_mem_aPlaces : ∀ l ∈ Λ, ∃ τ ∈ D.aPlaces, P.hostPadicPrime (22 * D.e) p ι τ = l
+
+/-- A marked set has at most as many members as there are a-places, since every member is
+induced by one. -/
+theorem IsMarked.card_le_card_aPlaces {D : AdmissibleData P vacuumBound x} {p : ℕ} [Fact p.Prime]
+    [NormedAlgebra ℚ_[p] F] {ι : ℂ →+* F}
+    {Λ : Finset (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))}
+    (h : D.IsMarked p ι Λ) : Λ.card ≤ D.aPlaces.card := by
+  classical
+  calc Λ.card ≤ (D.aPlaces.image (P.hostPadicPrime (22 * D.e) p ι)).card :=
+        Finset.card_le_card fun l hl ↦ by
+          obtain ⟨τ, hτ, rfl⟩ := h.exists_mem_aPlaces l hl
+          exact Finset.mem_image_of_mem _ hτ
+    _ ≤ D.aPlaces.card := Finset.card_image_le
+
+/-- A marked set has at most `towerDeg (22 * D.e)` members, the number of a-places. -/
+theorem IsMarked.card_le {D : AdmissibleData P vacuumBound x} {p : ℕ} [Fact p.Prime]
+    [NormedAlgebra ℚ_[p] F] {ι : ℂ →+* F}
+    {Λ : Finset (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))}
+    (h : D.IsMarked p ι Λ) : Λ.card ≤ towerDeg (22 * D.e) :=
+  D.card_aPlaces ▸ h.card_le_card_aPlaces
 
 /-- A *full mark*: a marked set containing, for every a-place `τ`, the prime `w_τ` induced by
 `τ` or its conjugate. -/
