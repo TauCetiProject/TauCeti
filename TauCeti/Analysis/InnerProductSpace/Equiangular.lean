@@ -352,9 +352,8 @@ private theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular �
     match_scalars <;> field_simp
     ring
   refine ⟨1 + α * ρ, ?_⟩
-  rw [h1, h2, smul_mul_smul_comm, smul_eq_zero, mul_sub, mul_smul_comm, mul_one,
-    sub_eq_zero] at hquad
-  exact hquad.resolve_left (mul_ne_zero (inv_ne_zero hα) (inv_ne_zero hα))
+  rw [h1, h2, smul_mul_smul_comm] at hquad
+  simpa [mul_sub, sub_eq_zero, hα] using hquad
 
 /-- **Two Seidel eigenvalues give equality in the relative bound.** Let `x` be an equiangular
 family of `n` unit vectors of a real inner product space with angle `α`, spanning a subspace of
@@ -379,6 +378,7 @@ theorem IsEquiangular.card_mul_eq_finrank_span_mul_of_ncard_eigenvalues_seidelMa
   -- The trace of an essentially idempotent map is its scalar times the rank of its range.
   have hnd := LinearMap.trace_eq_mul_finrank_range (f := (gram ℝ x).mulVecLin) (a := c) (by
     rw [Module.End.mul_eq_comp, ← mulVecLin_mul, hc]
+    -- `Matrix.mulVecLin` abbreviates `mulVecBilin R R`, so scalar linearity applies.
     exact (map_smul (mulVecBilin ℝ ℝ) c (gram ℝ x)))
   rw [trace_mulVecLin_eq, finrank_range_mulVecLin, rank_gram, hx.trace_gram] at hnd
   rw [hc'] at hnd
