@@ -15,7 +15,8 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.BesselFuncti
 Let `G` be a group with a measure `μ` and a second measure `μq`, standing for the measure of a
 quotient read on a fundamental domain. A function `W : G → E` satisfies **Schur's inequality**
 with constant `D` (`TauCeti.SchurLe μ μq W D`) if, for every integrable `φ` on `G`,
-`∫ ‖∫ φ(y) W(γ y) dμ(y)‖² dμq(γ) ≤ D · ∫ |φ|² dμ`.
+`∫⁻ ‖∫ φ(y) W(γ y) dμ(y)‖² dμq(γ) ≤ D · ∫⁻ |φ|² dμ`, with lower Lebesgue integrals outside. The
+predicate does not make `γ ↦ ∫ φ(y) W(γ y) dμ(y)` measurable.
 
 On the unitary group `G` of the split form of `diag(1_κ, -N)`, a function `W` has a **Schur bound**
 `(B, D)` for the type `π` (`TauCeti.HasSchurBound`) if it is the first member `V []` of a family
@@ -69,8 +70,9 @@ section SchurLe
 
 variable {G E : Type*} [Group G] [MeasurableSpace G] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- **Schur's inequality** with constant `D`: for every `μ`-integrable `φ` on `G`, the function
-`γ ↦ ∫ φ(y) W(γ y) dμ(y)` has squared `L²(μq)` norm at most `D · ∫ |φ|² dμ`. -/
+/-- **Schur's inequality** with constant `D`: for every `μ`-integrable `φ` on `G`, the lower
+Lebesgue integral `∫⁻ ‖∫ φ(y) W(γ y) dμ(y)‖² dμq(γ)` is at most `D · ∫⁻ |φ|² dμ`. The predicate
+does not make `γ ↦ ∫ φ(y) W(γ y) dμ(y)` measurable. -/
 -- `[CompleteSpace E]` is not used by the formula: without it the Bochner integral is `0` and
 -- the inequality holds for every `W`, so it is required to make the predicate meaningful.
 @[nolint unusedArguments]
