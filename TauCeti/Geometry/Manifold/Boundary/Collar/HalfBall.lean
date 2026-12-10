@@ -5,16 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
-public import TauCeti.Geometry.Manifold.Boundary.Collar.InjOnChart
-public import TauCeti.Topology.Instances.Real.NonnegBall
+public import TauCeti.Geometry.Manifold.Boundary.Collar.CornerBall
 
 /-!
 # Half-ball charts and local collars
 
 Let `F` be a normed group. The *half-ball* of radius `δ` is `[0, δ) × B(0, δ) ⊆ ℝ × F`, and its
-points of first coordinate `0` form its *face* `{0} × B(0, δ)`. This file proves two facts about
-spaces locally modelled on a half-ball.
+points of first coordinate `0` form its *face* `{0} × B(0, δ)`. It is the corner ball of
+`TauCeti.Geometry.Manifold.Boundary.Collar.CornerBall` with a single depth coordinate, and this
+file states the two facts proved there in this case, the one that once-broken trajectories use.
 
 * **Charts from compactness.** Let `L` be a locally compact space, `w ∈ L` and `Ξ : L → ℝ × F`
   a map that is continuous and injective on an open neighbourhood of `w`, with nonnegative first
@@ -26,15 +25,14 @@ spaces locally modelled on a half-ball.
 * **Collars from charts.** If a subset `B` of a space corresponds, under a homeomorphism from an
   open set onto a half-ball, to the face of the half-ball, then the points of `B` there have a
   collar, in the sense of `TauCeti.IsCollar`, whose points of positive depth lie outside `B`: push
-  the face into the half-ball along the first coordinate and pull the collar back along the chart
-  with `TauCeti.exists_isCollar_of_homeomorph`
-  (`TauCeti.exists_isCollar_of_homeomorph_Ico_prod_ball`). This is the local collar of M. Brown's
+  the face into the half-ball along the first coordinate
+  (`TauCeti.exists_isCollar_of_homeomorph_Ico_prod_ball`, the case `ι = Unit` of
+  `TauCeti.exists_isCollar_of_homeomorph_cornerBall`). This is the local collar of M. Brown's
   collaring theorem (`TauCeti.IsLocallyCollared`).
 
 Together they produce local collars of a boundary from an injective reading of a locally compact
 space by coordinates near a point of the boundary, which is how compactified spaces of trajectories
-are shown to be collared along their once-broken trajectories. The corner models
-`[0, δ)^ι × B(0, δ)` are treated in `TauCeti.Geometry.Manifold.Boundary.Collar.CornerBall`.
+are shown to be collared along their once-broken trajectories.
 
 ## References
 
@@ -60,33 +58,15 @@ variable {L F : Type*} [TopologicalSpace L] [NormedAddCommGroup F]
 `{0} × B(0, δ)`. Then the points of `B` in `O` have a collar in `L`, pushing the face into the
 half-ball along the first coordinate, whose points of positive depth lie outside `B`. -/
 theorem exists_isCollar_of_homeomorph_Ico_prod_ball {B O : Set L} (hO : IsOpen O) {δ : ℝ}
-    (hδ : 0 < δ) (χ : O ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F)))
+    (χ : O ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F)))
     (hB : ∀ ρ : O, (ρ : L) ∈ B ↔ (χ ρ : ℝ × F).1 = 0) :
     ∃ col : (Subtype.val ⁻¹' O : Set B) × Ico (0 : ℝ) 1 → L,
       IsCollar ((Subtype.val : B → L) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B)) col ∧
         ∀ q, col q ∈ range (Subtype.val : B → L) → (q.2 : ℝ) = 0 := by
-  -- The half-ball is the product of its face with the depth `[0, 1)`, rescaled by `δ`.
-  let A : Set (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F)) := {s | (s : ℝ × F).1 = 0}
-  let G : A × Ico (0 : ℝ) 1 ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F)) :=
-    { toFun q := ⟨(q.2 * δ, ((q.1 : Ico 0 δ ×ˢ ball (0 : F) δ) : ℝ × F).2),
-        ⟨mul_nonneg q.2.property.1 hδ.le, mul_lt_of_lt_one_left hδ q.2.property.2⟩,
-          (q.1 : Ico 0 δ ×ˢ ball (0 : F) δ).property.2⟩
-      invFun s := (⟨⟨(0, (s : ℝ × F).2), ⟨le_rfl, hδ⟩, s.property.2⟩, rfl⟩,
-        ⟨(s : ℝ × F).1 / δ, div_nonneg s.property.1.1 hδ.le, (div_lt_one hδ).2 s.property.1.2⟩)
-      left_inv q := by
-        refine Prod.ext (Subtype.ext (Subtype.ext (Prod.ext ?_ rfl)))
-          (Subtype.ext (mul_div_cancel_right₀ _ hδ.ne'))
-        exact q.1.property.symm
-      right_inv s := Subtype.ext (Prod.ext (div_mul_cancel₀ _ hδ.ne') rfl)
-      continuous_toFun := ((continuous_subtypeVal.comp continuous_snd).mul continuous_const
-        |>.prodMk (continuous_snd.comp (continuous_subtypeVal.comp
-          (continuous_subtypeVal.comp continuous_fst)))).subtype_mk _
-      continuous_invFun := ((((continuous_const.prodMk (continuous_snd.comp
-        continuous_subtypeVal)).subtype_mk _).subtype_mk _).prodMk
-          (((continuous_fst.comp continuous_subtypeVal).div_const δ).subtype_mk _)) }
-  refine exists_isCollar_of_homeomorph hO χ hB (A := A) (c := G) ⟨G.isOpenEmbedding, fun a ↦ ?_⟩
-  -- At depth `0` the face point is unchanged.
-  exact Subtype.ext (Prod.ext ((zero_mul δ).trans a.property.symm) rfl)
+  -- The half-ball is the corner ball with a single depth coordinate.
+  let e : (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F)) ≃ₜ cornerBall Unit F δ :=
+    ((Homeomorph.funUnique Unit ℝ).symm.prodCongr (.refl F)).subtype fun _ ↦ by simp
+  exact exists_isCollar_of_homeomorph_cornerBall hO (χ.trans e) fun ρ ↦ by simp [hB, e]
 
 variable [LocallyCompactSpace L]
 

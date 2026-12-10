@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Charts
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 public import TauCeti.Geometry.Manifold.Corners.Boundary
+public import TauCeti.Topology.Order.MinCoord
 
 /-!
 # The collar of the boundary of a manifold with corners
@@ -81,39 +82,23 @@ variable (n : ℕ)
 
 variable [NeZero n]
 
-/-- The smallest coordinate of a point of `ℝⁿ`, for `n ≠ 0`. -/
-private noncomputable def minCoord (z : EuclideanSpace ℝ (Fin n)) : ℝ :=
-  Finset.univ.inf' Finset.univ_nonempty fun i ↦ z i
-
-private theorem minCoord_le (z : EuclideanSpace ℝ (Fin n)) (i : Fin n) : minCoord n z ≤ z i :=
-  Finset.inf'_le _ (Finset.mem_univ i)
-
-private theorem exists_eq_minCoord (z : EuclideanSpace ℝ (Fin n)) : ∃ i, z i = minCoord n z :=
-  let ⟨i, _, hi⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty fun i ↦ z i
-  ⟨i, hi.symm⟩
-
-private theorem minCoord_nonneg (z : EuclideanQuadrant n) : 0 ≤ minCoord n z.val :=
-  Finset.le_inf' _ _ fun i _ ↦ z.property i
-
 /-- The smallest coordinate of `z + t • (1, …, 1)` is `t` when `z` lies on the boundary of the
 quadrant. -/
-private theorem minCoord_add {z : EuclideanQuadrant n}
+private theorem minCoord_add_of_mem_boundary {z : EuclideanQuadrant n}
     (hz : z ∈ (𝓡c n).boundary (EuclideanQuadrant n)) (t : ℝ) :
-    minCoord n (WithLp.toLp 2 fun i ↦ z.val i + t) = t := by
+    minCoord (fun i ↦ z.val i + t) = t := by
   obtain ⟨i, hi⟩ : ∃ i, z.val i = 0 :=
     (ModelWithCorners.mem_boundary_euclideanQuadrant_iff (e := .refl _) (mem_univ z)).1 hz
-  refine le_antisymm ?_ (Finset.le_inf' _ _ fun j _ ↦ ?_)
-  · simpa [hi] using minCoord_le n (WithLp.toLp 2 fun i ↦ z.val i + t) i
-  · simpa using z.property j
+  rw [minCoord_add, minCoord_eq_of_forall_le z.property hi, zero_add]
 
 /-- The translate `w - m • (1, …, 1)` of a point `w` of the quadrant by its smallest coordinate
 `m`, a point of the boundary of the quadrant. -/
 private noncomputable def boundaryProj (w : EuclideanQuadrant n) :
     (𝓡c n).boundary (EuclideanQuadrant n) :=
-  ⟨⟨WithLp.toLp 2 fun i ↦ w.val i - minCoord n w.val, fun i ↦ sub_nonneg.2 (minCoord_le n _ i)⟩,
+  ⟨⟨WithLp.toLp 2 fun i ↦ w.val i - minCoord fun i ↦ w.val i, sub_minCoord_nonneg _⟩,
     (ModelWithCorners.mem_boundary_euclideanQuadrant_iff (e := .refl _) (mem_univ _)).2 <|
-      let ⟨i, hi⟩ := exists_eq_minCoord n w.val
-      ⟨i, by simp [hi]⟩⟩
+      let ⟨i, hi⟩ := exists_sub_minCoord_eq_zero fun i ↦ w.val i
+      ⟨i, by simpa using hi⟩⟩
 
 /-- **The quadrant is its boundary times a half-line.** For `n ≠ 0`, moving along the diagonal,
 `(z, t) ↦ z + t • (1, …, 1)`, identifies the product of the boundary of the quadrant `[0, ∞)ⁿ`
@@ -125,9 +110,9 @@ noncomputable def euclideanQuadrantBoundaryProdHomeomorph :
     (𝓡c n).boundary (EuclideanQuadrant n) × Ici (0 : ℝ) ≃ₜ EuclideanQuadrant n where
   toFun p := ⟨WithLp.toLp 2 fun i ↦ p.1.val.val i + p.2,
     fun i ↦ add_nonneg (p.1.val.property i) p.2.property⟩
-  invFun w := (boundaryProj n w, ⟨minCoord n w.val, minCoord_nonneg n w⟩)
+  invFun w := (boundaryProj n w, ⟨minCoord fun i ↦ w.val i, le_minCoord_iff.2 w.property⟩)
   left_inv p := by
-    have h := minCoord_add n p.1.property p.2
+    have h := minCoord_add_of_mem_boundary n p.1.property p.2
     refine Prod.ext (Subtype.ext (EuclideanQuadrant.ext _ _ ?_)) (Subtype.ext h)
     ext i
     simp [boundaryProj, h]
@@ -138,9 +123,9 @@ noncomputable def euclideanQuadrantBoundaryProdHomeomorph :
       (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_fst))).add
         (continuous_subtypeVal.comp continuous_snd)
   continuous_invFun := by
-    have hm : Continuous fun w : EuclideanQuadrant n ↦ minCoord n w.val :=
-      Continuous.finset_inf'_apply _ fun i _ ↦ (PiLp.continuous_apply 2 _ i).comp
-        continuous_subtypeVal
+    have hm : Continuous fun w : EuclideanQuadrant n ↦ minCoord fun i ↦ w.val i :=
+      continuous_minCoord.comp (continuous_pi fun i ↦ (PiLp.continuous_apply 2 _ i).comp
+        continuous_subtypeVal)
     refine .prodMk (Continuous.subtype_mk (Continuous.subtype_mk
       ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦
         ((PiLp.continuous_apply 2 _ i).comp continuous_subtypeVal).sub hm)) _) _)
@@ -157,8 +142,7 @@ theorem coe_euclideanQuadrantBoundaryProdHomeomorph_apply
 /-- The depth coordinate of the inverse of the diagonal homeomorphism is the smallest coordinate. -/
 @[simp]
 theorem euclideanQuadrantBoundaryProdHomeomorph_symm_apply_snd_coe (w : EuclideanQuadrant n) :
-    ((euclideanQuadrantBoundaryProdHomeomorph n).symm w).2 =
-      Finset.univ.inf' Finset.univ_nonempty fun i ↦ w.val i :=
+    ((euclideanQuadrantBoundaryProdHomeomorph n).symm w).2 = minCoord fun i ↦ w.val i :=
   (rfl)
 
 /-- The boundary coordinate of the inverse of the diagonal homeomorphism is the translate of a point
@@ -167,7 +151,7 @@ by minus its smallest coordinate along the diagonal. -/
 theorem euclideanQuadrantBoundaryProdHomeomorph_symm_apply_fst_coe (w : EuclideanQuadrant n)
     (i : Fin n) :
     ((euclideanQuadrantBoundaryProdHomeomorph n).symm w).1.val.val i =
-      w.val i - Finset.univ.inf' Finset.univ_nonempty fun i ↦ w.val i :=
+      w.val i - minCoord fun i ↦ w.val i :=
   (rfl)
 
 /-- The diagonal homeomorphism is the identity on the boundary at depth zero. -/

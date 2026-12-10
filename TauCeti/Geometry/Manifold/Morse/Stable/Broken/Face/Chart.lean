@@ -710,11 +710,11 @@ theorem exists_isCollar_of_mem_morseBrokenTrajectorySpaceFaceInterior (h : hX.Is
   obtain ⟨x, a, b, ha, hb, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 hw
   have hpx := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a.property
   have hxr := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b.property
-  obtain ⟨O, δ, χ, hO, hwO, hδ, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
+  obtain ⟨O, δ, χ, hO, hwO, -, hχ⟩ := exists_homeomorph_Ico_prod_ball_morseBrokenTrajectorySpace
     hf hc hdense h (m₁ := manifoldMorseIndex 𝓘(ℝ, E) f p - manifoldMorseIndex 𝓘(ℝ, E) f x - 1)
     (m₂ := manifoldMorseIndex 𝓘(ℝ, E) f x - manifoldMorseIndex 𝓘(ℝ, E) f r - 1) (by omega)
     (by omega) ha hb
-  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO hδ χ hχ
+  obtain ⟨col, hcol, hpos⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO χ hχ
   exact ⟨_, hO.preimage continuous_subtypeVal,
     show (w : hX.morseBrokenTrajectorySpace c p r) ∈ O from hab ▸ hwO, col, hcol, hpos⟩
 

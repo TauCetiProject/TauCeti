@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OfHomeomorph
 public import TauCeti.Geometry.Manifold.Corners.Model
+public import TauCeti.Topology.Order.MinCoord
 
 /-!
 # The boundary of a manifold with corners is a topological manifold
@@ -84,22 +85,6 @@ section Model
 
 variable {m : ℕ}
 
-/-- The smallest coordinate of a point of `ℝ^(m + 1)`. -/
-private noncomputable def minCoord (z : EuclideanSpace ℝ (Fin (m + 1))) : ℝ :=
-  Finset.univ.inf' Finset.univ_nonempty fun i ↦ z i
-
-private theorem minCoord_le (z : EuclideanSpace ℝ (Fin (m + 1))) (i : Fin (m + 1)) :
-    minCoord z ≤ z i :=
-  Finset.inf'_le _ (Finset.mem_univ i)
-
-private theorem exists_eq_minCoord (z : EuclideanSpace ℝ (Fin (m + 1))) :
-    ∃ i, z i = minCoord z := by
-  obtain ⟨i, -, hi⟩ := Finset.exists_mem_eq_inf' Finset.univ_nonempty fun i ↦ z i
-  exact ⟨i, hi.symm⟩
-
-private theorem continuous_minCoord : Continuous (minCoord (m := m)) :=
-  Continuous.finset_inf'_apply Finset.univ_nonempty fun i _ ↦ PiLp.continuous_apply 2 _ i
-
 variable (m) in
 /-- Coordinates on the boundary of the quadrant `[0, ∞)^(m + 1)`: the differences
 `(z₁ - z₀, …, zₘ - z₀)` of the coordinates with the zeroth one. This linear map is constant along
@@ -119,13 +104,11 @@ theorem euclideanQuadrantBoundaryProj_apply (z : EuclideanSpace ℝ (Fin (m + 1)
 
 /-- The point `(0, y₁, …, yₘ)` translated along the diagonal until its smallest coordinate is
 `0`. -/
-private noncomputable def boundaryParamAux (y : EuclideanSpace ℝ (Fin m)) :
-    EuclideanSpace ℝ (Fin (m + 1)) :=
-  WithLp.toLp 2 (Fin.cons 0 fun i ↦ y i)
+private noncomputable def boundaryParamAux (y : EuclideanSpace ℝ (Fin m)) : Fin (m + 1) → ℝ :=
+  Fin.cons 0 fun i ↦ y i
 
 private theorem continuous_boundaryParamAux : Continuous (boundaryParamAux (m := m)) :=
-  (PiLp.continuous_toLp 2 _).comp <|
-    continuous_const.finCons (continuous_pi fun i ↦ PiLp.continuous_apply 2 _ i)
+  continuous_const.finCons (continuous_pi fun i ↦ PiLp.continuous_apply 2 _ i)
 
 variable (m) in
 /-- The inverse of the boundary coordinates `TauCeti.euclideanQuadrantBoundaryProj`: the point
@@ -135,25 +118,24 @@ It lies on the boundary of the quadrant (`TauCeti.exists_euclideanQuadrantBounda
 noncomputable def euclideanQuadrantBoundaryParam (y : EuclideanSpace ℝ (Fin m)) :
     EuclideanQuadrant (m + 1) :=
   ⟨WithLp.toLp 2 fun j ↦ boundaryParamAux y j - minCoord (boundaryParamAux y),
-    fun j ↦ sub_nonneg.2 (minCoord_le _ j)⟩
+    sub_minCoord_nonneg _⟩
 
 theorem coe_euclideanQuadrantBoundaryParam_apply (y : EuclideanSpace ℝ (Fin m))
     (j : Fin (m + 1)) :
     (euclideanQuadrantBoundaryParam m y).val j =
       (Fin.cons 0 (fun i ↦ y i) : Fin (m + 1) → ℝ) j -
-        Finset.univ.inf' Finset.univ_nonempty (Fin.cons 0 fun i ↦ y i : Fin (m + 1) → ℝ) :=
+        minCoord (Fin.cons 0 fun i ↦ y i : Fin (m + 1) → ℝ) :=
   (rfl)
 
 /-- The boundary parametrization lands on the boundary of the quadrant. -/
 theorem exists_euclideanQuadrantBoundaryParam_eq_zero (y : EuclideanSpace ℝ (Fin m)) :
-    ∃ j, (euclideanQuadrantBoundaryParam m y).val j = 0 := by
-  obtain ⟨j, hj⟩ := exists_eq_minCoord (boundaryParamAux y)
-  exact ⟨j, sub_eq_zero.2 hj⟩
+    ∃ j, (euclideanQuadrantBoundaryParam m y).val j = 0 :=
+  exists_sub_minCoord_eq_zero (boundaryParamAux y)
 
 theorem continuous_euclideanQuadrantBoundaryParam :
     Continuous (euclideanQuadrantBoundaryParam m) :=
   Continuous.subtype_mk ((PiLp.continuous_toLp 2 _).comp <| continuous_pi fun j ↦
-    ((PiLp.continuous_apply 2 _ j).comp continuous_boundaryParamAux).sub
+    ((continuous_apply j).comp continuous_boundaryParamAux).sub
       (continuous_minCoord.comp continuous_boundaryParamAux)) _
 
 /-- The boundary coordinates invert the boundary parametrization. -/
@@ -171,15 +153,13 @@ theorem euclideanQuadrantBoundaryParam_euclideanQuadrantBoundaryProj
     euclideanQuadrantBoundaryParam m (euclideanQuadrantBoundaryProj m z.val) = z := by
   -- The auxiliary point is `z` translated by `-z₀` along the diagonal.
   have haux : boundaryParamAux (euclideanQuadrantBoundaryProj m z.val) =
-      WithLp.toLp 2 fun j ↦ z.val j - z.val 0 := by
-    ext j
+      fun j ↦ z.val j - z.val 0 := by
+    funext j
     refine Fin.cases ?_ (fun i ↦ ?_) j <;> simp [boundaryParamAux]
   -- Its smallest coordinate is `-z₀`, since the smallest coordinate of `z` is `0`.
-  have hmin : minCoord (WithLp.toLp 2 fun j ↦ z.val j - z.val 0) = -z.val 0 := by
+  have hmin : minCoord (fun j ↦ z.val j - z.val 0) = -z.val 0 := by
     obtain ⟨j, hj⟩ := hz
-    refine le_antisymm ?_ (Finset.le_inf' _ _ fun k _ ↦ ?_)
-    · simpa [hj] using minCoord_le (WithLp.toLp 2 fun j ↦ z.val j - z.val 0) j
-    · simpa using z.property k
+    rw [minCoord_sub, minCoord_eq_of_forall_le z.property hj, zero_sub]
   ext j
   simp [euclideanQuadrantBoundaryParam, haux, hmin]
 
