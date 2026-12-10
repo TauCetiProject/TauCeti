@@ -99,6 +99,7 @@ theorem inner_prodMul [SFinite μ] [SFinite ν] (F₁ F₂ : Lp 𝕜 2 μ) (G₁
 
 /-- The inner product of two product kernels factors as the product of the inner products of
 the kernels. -/
+@[simp]
 theorem inner_prodKernel {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
     {ξ : Measure γ} {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
     (K₁ K₂ : Lp 𝕜 2 (μ.prod ν)) (L₁ L₂ : Lp 𝕜 2 (ξ.prod η)) :
