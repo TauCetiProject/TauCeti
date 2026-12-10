@@ -58,7 +58,7 @@ structure EdgeCoordinates (W R X H : Type*) [CommRing W] [IsLocalRing W] [CommRi
   /-- The target change of basis, depending only on the parahoric coset. -/
   targetChange : ParahoricCosets W k r → GL (Fin k) W
   /-- The inverse target change of basis represents the specified coset. -/
-  targetChange_inv_mk : ∀ b, (QuotientGroup.mk (targetChange b)⁻¹ : ParahoricCosets W k r) = b
+  mk_targetChange_inv : ∀ b, (QuotientGroup.mk (targetChange b)⁻¹ : ParahoricCosets W k r) = b
   /-- The action on the remaining coefficient factor. -/
   extra : X × ParahoricCosets W k r → GL H R
   /-- The class and coset at the origin distinguish the edges. -/
@@ -71,7 +71,7 @@ namespace EdgeCoordinates
 variable {W R X H : Type*} [CommRing W] [IsLocalRing W] [CommRing R] [Fintype H] [DecidableEq H]
   {k r N : ℕ} (C : EdgeCoordinates W R X H k r) (T : FrobeniusCycle W R N)
 
-attribute [simp] EdgeCoordinates.targetChange_inv_mk
+attribute [simp] EdgeCoordinates.mk_targetChange_inv
 
 /-- Reindex the edges by their origin class and the coset of the inverse transpose of the
 change of basis at that class. Finiteness of `X` and of the cosets ensures every pair occurs. -/
@@ -147,11 +147,7 @@ theorem edgeHeckeBlock_mul_diagonal_kronecker_one {n : ℕ}
   rw [edgeHeckeBlock_def, transpose_mul, transpose_mul, diagonal_transpose, hD,
     ← mul_kronecker_mul, ← mul_kronecker_mul]
   simp only [mul_one, mul_assoc, hb]
-  have swap (A : Matrix (Exponent N k n) (Exponent N k n) R) :
-      (diagonal fun β ↦ T.w ^ T.depth r β.val) * (diagonal b * A) =
-        diagonal b * ((diagonal fun β ↦ T.w ^ T.depth r β.val) * A) := by
-    rw [← mul_assoc, (commute_diagonal _ _).eq, mul_assoc]
-  rw [swap]
+  rw [(commute_diagonal (fun β ↦ T.w ^ T.depth r β.val) b).left_comm]
 
 /-- On input multiplied by the diagonal adjoint weights, first restrict to the origins:
 apply the transposed change of basis and one halfway scaling. Then apply the weights, the
