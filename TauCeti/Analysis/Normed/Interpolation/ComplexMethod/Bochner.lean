@@ -8,10 +8,10 @@ module
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
-import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ExtendSimpleFunc
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.LiftSimpleFunc
 
 /-!
 # Complex interpolation of Bochner spaces: `L^{p_θ}([X₀, X₁]_θ) ⊆ [L^{p₀}(X₀), L^{p₁}(X₁)]_θ`
@@ -50,7 +50,7 @@ weight has modulus `mⱼ ^ (-1 / p_k)`. Stein's interpolation theorem
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_analyticFamilyMap_le`) shows that `T θ` is a
 contraction of the complex interpolation spaces, and `T θ u = f`. Simple functions are dense in
 `Lᵖ` for `p < ∞`, so the inclusion extends by continuity
-(`TauCeti.CompatibleCouple.ComplexMethodSpace.extendSimpleFunc`).
+(`ContinuousLinearMap.liftOfSimpleFunc`).
 
 ## References
 
@@ -252,8 +252,15 @@ inclusion of `Lᵖ(μ; [X₀, X₁]_θ)` into the complex interpolation space of
 def lpToBochnerComplexMethod (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞) :
     Lp (C.ComplexMethodSpace θ) p μ →L[ℂ] (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ :=
-  ComplexMethodSpace.extendSimpleFunc _
-    (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc C hθ hp hp_top)
+  (L1AddLinfty.ofLp.comp (ComplexMethodSpace.toSum.compLpL p μ)).liftOfSimpleFunc
+    ((C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed.comp ComplexMethodSpace.toSum)
+    (by
+      rw [ContinuousLinearMap.coe_comp]
+      exact (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective.comp
+        ComplexMethodSpace.toSum_injective)
+    fun g ↦ by
+      simpa only [ContinuousLinearMap.comp_apply] using
+        exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc C hθ hp hp_top g
 
 variable (hθ : θ ∈ Icc (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
@@ -265,25 +272,26 @@ theorem sumSpaceEmbed_toSum_lpToBochnerComplexMethod (f : Lp (C.ComplexMethodSpa
     (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed
         (ComplexMethodSpace.toSum (C.lpToBochnerComplexMethod hθ hp hp_top f)) =
       L1AddLinfty.ofLp (ComplexMethodSpace.toSum.compLp f) :=
-  ComplexMethodSpace.sumSpaceEmbed_toSum_extendSimpleFunc _ hp_top f
+  ContinuousLinearMap.apply_liftOfSimpleFunc
+    (ι := (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed.comp ComplexMethodSpace.toSum) _ hp_top f
 
 /-- The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` does not increase norms. -/
 theorem norm_lpToBochnerComplexMethod_le (f : Lp (C.ComplexMethodSpace θ) p μ) :
     ‖C.lpToBochnerComplexMethod hθ hp hp_top f‖ ≤ ‖f‖ :=
-  ComplexMethodSpace.norm_extendSimpleFunc_le _ hp_top f
+  ContinuousLinearMap.norm_liftOfSimpleFunc_le _ hp_top f
 
 /-- The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` has operator norm at most one. -/
 theorem opNorm_lpToBochnerComplexMethod_le :
     ‖(C.lpToBochnerComplexMethod hθ hp hp_top :
       Lp (C.ComplexMethodSpace θ) p μ →L[ℂ] (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ)‖ ≤
       1 :=
-  ComplexMethodSpace.opNorm_extendSimpleFunc_le _ hp_top
+  ContinuousLinearMap.opNorm_liftOfSimpleFunc_le _ hp_top
 
 /-- The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` is injective. -/
 theorem lpToBochnerComplexMethod_injective :
     Function.Injective (C.lpToBochnerComplexMethod hθ hp hp_top :
       Lp (C.ComplexMethodSpace θ) p μ → (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :=
-  ComplexMethodSpace.extendSimpleFunc_injective _ hp_top fun f g hfg =>
+  ContinuousLinearMap.liftOfSimpleFunc_injective _ hp_top fun f g hfg =>
     ComplexMethodSpace.toSum.compLp_injective ComplexMethodSpace.toSum_injective
       (L1AddLinfty.ofLp_injective (by simpa using hfg))
 
