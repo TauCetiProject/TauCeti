@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.Jacobi.Basic
-import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 
 /-!
 # Spectral reconstruction for real Jacobi matrices
@@ -102,31 +102,6 @@ private theorem diagMul_mem_span_Iic (lam q : Fin (n + 1) → ℝ) (m : Fin n)
   | add x y _ _ hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy
   | smul c x _ hx => rw [map_smul]; exact Submodule.smul_mem _ c hx
 
-private theorem gramSchmidtNormed_ortho_span_Iio {lam q : Fin (n + 1) → ℝ}
-    (hw_li : LinearIndependent ℝ (spectralVandermondeVec lam q)) (i : Fin (n + 1))
-    {u : EuclideanSpace ℝ (Fin (n + 1))}
-    (hu : u ∈ Submodule.span ℝ (spectralVandermondeVec lam q '' Set.Iio i)) :
-    ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) i, u⟫ = 0 := by
-  have he_ortho := gramSchmidtNormed_orthonormal hw_li
-  rw [← span_gramSchmidt_Iio ℝ (spectralVandermondeVec lam q) i,
-    ← span_gramSchmidtNormed (spectralVandermondeVec lam q)] at hu
-  induction hu using Submodule.span_induction with
-  | mem x hx =>
-      rcases hx with ⟨j, hj, rfl⟩
-      exact he_ortho.2 (ne_of_gt hj)
-  | zero => simp
-  | add x y _ _ hx hy => rw [inner_add_right, hx, hy, add_zero]
-  | smul c x _ hx => rw [inner_smul_right, hx, mul_zero]
-
-private theorem gramSchmidt_sub_mem_span_Iio {lam q : Fin (n + 1) → ℝ} (i : Fin (n + 1)) :
-    gramSchmidt ℝ (spectralVandermondeVec lam q) i - spectralVandermondeVec lam q i ∈
-      Submodule.span ℝ (spectralVandermondeVec lam q '' Set.Iio i) := by
-  let w := spectralVandermondeVec lam q
-  rw [← span_gramSchmidt_Iio ℝ w i, gramSchmidt_def ℝ w i, sub_sub_cancel_left]
-  refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj => ?_)
-  rw [Submodule.starProjection_singleton]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, Finset.mem_Iio.mp hj, rfl⟩)
-
 private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
     (hw_li : LinearIndependent ℝ (spectralVandermondeVec lam q)) (k : Fin n) :
     0 < ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) k.succ,
@@ -137,7 +112,7 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
   let T := (Matrix.diagonal lam).toEuclideanLin
   have hgne : gramSchmidt ℝ w k.castSucc ≠ 0 := gramSchmidt_ne_zero k.castSucc hw_li
   have hgne' : gramSchmidt ℝ w k.succ ≠ 0 := gramSchmidt_ne_zero k.succ hw_li
-  have hrem := gramSchmidt_sub_mem_span_Iio (lam := lam) (q := q) k.castSucc
+  have hrem := gramSchmidt_sub_mem_span_Iio ℝ w k.castSucc
   have hTrem : T (gramSchmidt ℝ w k.castSucc - w k.castSucc) ∈
       Submodule.span ℝ (w '' Set.Iio k.succ) := by
     rcases k with ⟨kv, hkv⟩
@@ -165,12 +140,12 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
         T (gramSchmidt ℝ w k.castSucc - w k.castSucc) := by
       rw [map_sub, diagMul_spectralVandermondeVec]
     have h0 : ⟪e k.succ, T (gramSchmidt ℝ w k.castSucc) - w k.succ⟫ = 0 := by
-      rw [hdiff]; exact gramSchmidtNormed_ortho_span_Iio hw_li k.succ hTrem
+      rw [hdiff]; exact gramSchmidtNormed_ortho_span_Iio ℝ w k.succ hTrem
     linarith [inner_sub_right (𝕜 := ℝ) (e k.succ) (T (gramSchmidt ℝ w k.castSucc)) (w k.succ)]
   have hstep2 : ⟪e k.succ, w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
     have hwsucc : w k.succ - gramSchmidt ℝ w k.succ ∈ Submodule.span ℝ (w '' Set.Iio k.succ) := by
-      simpa using Submodule.neg_mem _ (gramSchmidt_sub_mem_span_Iio (lam := lam) (q := q) k.succ)
-    have h0 := gramSchmidtNormed_ortho_span_Iio hw_li k.succ hwsucc
+      simpa using Submodule.neg_mem _ (gramSchmidt_sub_mem_span_Iio ℝ w k.succ)
+    have h0 := gramSchmidtNormed_ortho_span_Iio ℝ w k.succ hwsucc
     have hself : ⟪e k.succ, gramSchmidt ℝ w k.succ⟫ = ‖gramSchmidt ℝ w k.succ‖ := by
       simp only [e, gramSchmidtNormed, inner_smul_left, RCLike.conj_to_real,
         RCLike.ofReal_real_eq_id, id_eq, real_inner_self_eq_norm_sq, sq]
@@ -184,8 +159,7 @@ private theorem subdiagonal_pos_gramSchmidt {lam q : Fin (n + 1) → ℝ}
   rw [hval]
   exact mul_pos (inv_pos.mpr (norm_pos_iff.mpr hgne)) (norm_pos_iff.mpr hgne')
 
-private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ}
-    (hw_li : LinearIndependent ℝ (spectralVandermondeVec lam q)) (i j : Fin (n + 1)) :
+private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ} (i j : Fin (n + 1)) :
     ⟪gramSchmidtNormed ℝ (spectralVandermondeVec lam q) i,
       (Matrix.diagonal lam).toEuclideanLin
         (gramSchmidtNormed ℝ (spectralVandermondeVec lam q) j)⟫ =
@@ -228,7 +202,7 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ}
           have hsub : Set.Iic i'.succ ⊆ Set.Iio j := fun x hx => by
             simp only [Set.mem_Iic, Set.mem_Iio, Fin.le_def, Fin.lt_def, Fin.val_succ, i'] at hx ⊢
             omega
-          exact gramSchmidtNormed_ortho_span_Iio hw_li j
+          exact gramSchmidtNormed_ortho_span_Iio ℝ (spectralVandermondeVec lam q) j
             (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q i' hei))
         · rw [symmJacobi_apply_of_add_one_lt_left _ _ (by omega)]
           let j' : Fin n := ⟨j.val, by omega⟩
@@ -239,7 +213,7 @@ private theorem gramSchmidt_tridiagonal {lam q : Fin (n + 1) → ℝ}
           have hsub : Set.Iic j'.succ ⊆ Set.Iio i := fun x hx => by
             simp only [Set.mem_Iic, Set.mem_Iio, Fin.le_def, Fin.lt_def, Fin.val_succ, j'] at hx ⊢
             omega
-          exact gramSchmidtNormed_ortho_span_Iio hw_li i
+          exact gramSchmidtNormed_ortho_span_Iio ℝ (spectralVandermondeVec lam q) i
             (Submodule.span_mono (Set.image_mono hsub) (diagMul_mem_span_Iic lam q j' hej))
 
 private theorem gramSchmidtNormed_zero_eq_self {lam q : Fin (n + 1) → ℝ}
@@ -289,7 +263,7 @@ theorem exists_symmJacobi_of_strictAnti_weights {lam q : Fin (n + 1) → ℝ}
   have hQQT : Q * Qᵀ = 1 := mul_eq_one_comm.mp hQTQ
   have hJeq : symmJacobi a b = Qᵀ * Matrix.diagonal lam * Q := by
     ext i j
-    rw [← gramSchmidt_tridiagonal hw_li i j, Matrix.mul_apply]
+    rw [← gramSchmidt_tridiagonal i j, Matrix.mul_apply]
     simp only [Matrix.mul_diagonal, Q, transpose_apply, of_apply,
       EuclideanSpace.inner_eq_star_dotProduct, dotProduct, Matrix.toLpLin_apply,
       Matrix.mulVec_diagonal, star_trivial]

@@ -50,6 +50,9 @@ Linear isometries commute with the Gram-Schmidt process, normalized or not.
 * `InnerProductSpace.gramSchmidt_eq_self_of_inner_eq_zero`,
   `InnerProductSpace.gramSchmidtNormed_eq_self_of_inner_eq_zero` — the process fixes an input
   (unit) vector orthogonal to all earlier inputs, so it fixes an orthonormal initial segment.
+* `InnerProductSpace.gramSchmidtNormed_ortho_span_Iio`,
+  `InnerProductSpace.gramSchmidt_sub_mem_span_Iio` — the normalized vector is orthogonal to the
+  span of earlier inputs, and the Gram–Schmidt correction belongs to that span.
 * `ContinuousWithinAt.gramSchmidt`, `ContinuousWithinAt.gramSchmidtNormed` — Gram-Schmidt applied to
   a family of vectors depending continuously on a parameter, up to the index, is continuous at
   every parameter where the relevant initial segment of the family is linearly independent, with
@@ -153,6 +156,27 @@ variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpac
 variable {ι : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
 
 attribute [local instance] IsWellOrder.toHasWellFounded
+
+/-- A normalized Gram–Schmidt vector is orthogonal to the span of earlier input vectors. -/
+theorem gramSchmidtNormed_ortho_span_Iio (𝕜 : Type*) [RCLike 𝕜] [InnerProductSpace 𝕜 E]
+    (w : ι → E) (i : ι) {u : E} (hu : u ∈ Submodule.span 𝕜 (w '' Set.Iio i)) :
+    ⟪gramSchmidtNormed 𝕜 w i, u⟫_𝕜 = 0 := by
+  induction hu using Submodule.span_induction with
+  | mem x hx =>
+      rcases hx with ⟨j, hj, rfl⟩
+      rw [gramSchmidtNormed, inner_smul_left, gramSchmidt_inv_triangular 𝕜 w hj, mul_zero]
+  | zero => simp
+  | add x y _ _ hx hy => rw [inner_add_right, hx, hy, add_zero]
+  | smul c x _ hx => rw [inner_smul_right, hx, mul_zero]
+
+/-- The Gram–Schmidt correction belongs to the span of earlier input vectors. -/
+theorem gramSchmidt_sub_mem_span_Iio (𝕜 : Type*) [RCLike 𝕜] [InnerProductSpace 𝕜 E]
+    (w : ι → E) (i : ι) :
+    gramSchmidt 𝕜 w i - w i ∈ Submodule.span 𝕜 (w '' Set.Iio i) := by
+  rw [← span_gramSchmidt_Iio 𝕜 w i, gramSchmidt_def 𝕜 w i, sub_sub_cancel_left]
+  refine Submodule.neg_mem _ (Submodule.sum_mem _ fun j hj => ?_)
+  rw [Submodule.starProjection_singleton]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, Finset.mem_Iio.mp hj, rfl⟩)
 
 /-- The Gram–Schmidt residual paired with its original input has squared norm. -/
 @[simp]
