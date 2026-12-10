@@ -41,6 +41,8 @@ are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q �
 
 ## Main results
 
+* `TauCeti.CycloCompletion.isCoprime_cyclotomic_pair`: two sets of orders with coprime cyclotomic
+  polynomials across them form a family of parts as `comaximalEquiv` requires.
 * `TauCeti.CycloCompletion.comaximalEquiv_apply`,
   `TauCeti.CycloCompletion.comaximalProdEquiv_apply`: the components of both decompositions are
   the order restrictions.
@@ -288,15 +290,23 @@ theorem not_isDomain_of_comaximal
   exact comaximalEquiv_symm_single_notMem_nonZeroDivisors hC hCS hSC hij hn hn0
     (mem_nonZeroDivisors_of_ne_zero (comaximalEquiv_symm_single_ne_zero hC hCS hSC hm hm0))
 
+/-- If every cyclotomic polynomial of an order in `S` is coprime to every one of an order in `T`,
+the two parts `![S, T]` have coprime cyclotomic polynomials across parts, as `comaximalEquiv`
+requires. -/
+theorem isCoprime_cyclotomic_pair {T : Set ℕ}
+    (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R)) :
+    ∀ i j : Fin 2, i ≠ j → ∀ m ∈ ![S, T] i, ∀ n ∈ ![S, T] j,
+      IsCoprime (cyclotomic m R) (cyclotomic n R) :=
+  Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨fun h ↦ (h rfl).elim, fun _ ↦ hST⟩,
+    Fin.forall_fin_two.2 ⟨fun _ m hm n hn ↦ (hST n hn m hm).symm, fun h ↦ (h rfl).elim⟩⟩
+
 /-- **Two-part comaximal decomposition**: if every cyclotomic polynomial of an order in `S` is
 coprime to every one of an order in `T`, then `R[q]^{S ∪ T} ≃ R[q]^S × R[q]^T` by the order
 restrictions, as topological `R`-algebras. -/
 noncomputable def comaximalProdEquiv {T : Set ℕ}
     (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R)) :
     CycloCompletion R (S ∪ T) ≃A[R] CycloCompletion R S × CycloCompletion R T :=
-  (comaximalEquiv (C := ![S, T])
-    (Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨fun h ↦ (h rfl).elim, fun _ ↦ hST⟩,
-      Fin.forall_fin_two.2 ⟨fun _ m hm n hn ↦ (hST n hn m hm).symm, fun h ↦ (h rfl).elim⟩⟩)
+  (comaximalEquiv (C := ![S, T]) (isCoprime_cyclotomic_pair hST)
     (Fin.forall_fin_two.2 ⟨Set.subset_union_left, Set.subset_union_right⟩)
     (Set.union_subset (Set.subset_iUnion _ 0) (Set.subset_iUnion _ 1))).trans
   { toAlgEquiv := AlgEquiv.ofCommutes (RingEquiv.piFinTwo fun i ↦ CycloCompletion R (![S, T] i))
