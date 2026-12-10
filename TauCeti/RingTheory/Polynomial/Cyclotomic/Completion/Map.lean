@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Topology
 
 import TauCeti.RingTheory.AdjoinRoot.Basic
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
 
 /-!
 # Coefficient and root-order functoriality of the cyclotomic completion
@@ -54,9 +53,6 @@ surjectivity:
 
 * `TauCeti.CycloCompletion.continuous_restrict`, `TauCeti.CycloCompletion.continuous_map`:
   continuity of `restrict` and `map`.
-* `TauCeti.CycloCompletion.restrict_not_surjective`: an injective restriction to a finite set of
-  orders `T` is not surjective when the source has a positive order whose cyclotomic polynomial is
-  coprime to those of the orders of `T` over a nonzero quotient of `R`.
 * `TauCeti.CycloCompletion.restrict_map`: commuting square between `restrict` and `map`.
 * `TauCeti.CycloCompletion.map_injective`: `map φ S` is injective when `φ` is injective.
 * `TauCeti.CycloCompletion.map_surjective`: `map φ S` is surjective when `φ` is surjective.
@@ -145,40 +141,6 @@ theorem continuous_restrict {S T : Set ℕ} (hTS : T ⊆ S) : Continuous (restri
     funext (proj_restrict hTS f)
   rw [hcomp]
   exact isLocallyConstant_proj (Submonoid.inclusion (cycloIndex_mono hTS) f)
-
-/-- **Restrictions with proper image.** An injective restriction `R[q]^S → R[q]^T` to a finite
-set of orders `T` is not surjective when some positive order `k ∈ S` has cyclotomic polynomial
-coprime to those of the orders of `T` over a nonzero quotient `R ⧸ I`.
-
-Lift a Bézout relation `a Φ_k + b F = 1` over `R ⧸ I`, where `F` is the product of the `Φ_t`.
-The polynomial `1 - b F` is coprime to `F`, so it is a unit of `R[q]^T`. It is not a unit of
-`R[q]^S`: modulo `I` it becomes `a Φ_k`, which is not coprime to `Φ_k`. A bijective restriction
-would match the units of the two rings. -/
-theorem restrict_not_surjective {S T : Set ℕ} (hTS : T ⊆ S)
-    (hinj : Function.Injective (restrict R hTS)) (hT : T.Finite) {k : ℕ} (hk : k ∈ S)
-    (hk0 : 0 < k) {I : Ideal R} (hI : I ≠ ⊤)
-    (hkT : ∀ t ∈ T, IsCoprime (cyclotomic k (R ⧸ I)) (cyclotomic t (R ⧸ I))) :
-    ¬Function.Surjective (restrict R hTS) := by
-  obtain ⟨a, b, hab⟩ : IsCoprime (cyclotomic k (R ⧸ I)) (cycloProd (R ⧸ I) hT) := by
-    rw [cycloProd_def]
-    exact IsCoprime.prod_right fun t ht ↦ hkT t (hT.mem_toFinset.1 ht)
-  obtain ⟨b, rfl⟩ := Polynomial.map_surjective _ Ideal.Quotient.mk_surjective b
-  have hsub : (1 - b * cycloProd R hT).map (Ideal.Quotient.mk I) = a * cyclotomic k (R ⧸ I) := by
-    rw [Polynomial.map_sub, Polynomial.map_one, Polynomial.map_mul, map_cycloProd, ← hab,
-      add_sub_cancel_right]
-  have hT' : IsUnit (fromPoly R T (1 - b * cycloProd R hT)) :=
-    isUnit_fromPoly_iff_forall_isCoprime.2 fun t ht ↦
-      IsCoprime.of_isCoprime_of_dvd_left ⟨b, 1, by ring⟩ (cyclotomic_dvd_cycloProd hT ht)
-  intro hsurj
-  have hbij : Function.Bijective (restrict R hTS) := ⟨hinj, hsurj⟩
-  have hS : IsUnit (fromPoly R S (1 - b * cycloProd R hT)) := by
-    rwa [← isUnit_map_iff (AlgEquiv.ofBijective _ hbij), AlgEquiv.coe_ofBijective,
-      restrict_fromPoly]
-  have h := (isUnit_fromPoly_iff_forall_isCoprime.1 hS k hk).map (mapRingHom (Ideal.Quotient.mk I))
-  rw [coe_mapRingHom, hsub, map_cyclotomic] at h
-  have : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.2 hI
-  exact not_subsingleton (R ⧸ I)
-    ((isUnit_cyclotomic_iff hk0.ne').1 (isCoprime_self.1 h.of_mul_right_right))
 
 end Restrict
 

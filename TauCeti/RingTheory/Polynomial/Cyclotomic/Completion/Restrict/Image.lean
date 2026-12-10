@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Basic
 
 /-!
 # Restrictions between cyclotomic completions are not surjective

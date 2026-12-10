@@ -10,6 +10,7 @@ import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Algebra.CharP.Quotient
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Comaximal
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 
 /-!
