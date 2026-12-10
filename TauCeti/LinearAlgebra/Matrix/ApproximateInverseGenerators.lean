@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.RingTheory.Finiteness.Nakayama.SMul
 import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.LinearAlgebra.Matrix.Residue.SplitColumns
+import TauCeti.LinearAlgebra.Matrix.Dual.RowRank
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Relative
 
 /-!
@@ -96,17 +96,23 @@ theorem exists_finset_card_add_card_le_finrank_and_smul_top_le_sup_span (A : Mat
   have hcol (j) : d j • (U : Matrix κ κ O).col j ∈ C :=
     (hspan.ge.trans (sup_le hQ hB)) (mem_sup_right (subset_span ⟨j, rfl⟩))
   -- The reductions of the columns of `Q` and of the selected columns of `U` lie in `S`.
-  have hQS (i : ι) : (Q.map (residue O)).col i ∈ S := by
-    rw [col_map]
-    exact hS _ (C.smul_mem u (hQ (Q.col_mem_range_mulVecLin i)))
-  have hUS (j) (hj : j ∈ J) : ((U : Matrix κ κ O).map (residue O)).col j ∈ S := by
+  have hQS (i : ι) : (fun k ↦ residue O (Q k i)) ∈ S :=
+    hS _ (C.smul_mem u (hQ (Q.col_mem_range_mulVecLin i)))
+  have hUS (j) (hj : j ∈ J) : (fun k ↦ residue O ((U : Matrix κ κ O) k j)) ∈ S := by
     obtain ⟨z, hz⟩ := (Finset.mem_filter.mp hj).2.2
-    rw [col_map]
     apply hS
     rw [hz, mul_comm, mul_smul]
     exact C.smul_mem _ (hcol j)
-  have hcount := Q.card_add_card_le_finrank hL U
-    (fun j hj ↦ hker j (Finset.mem_filter.mp hj).2.1) hQS hUS
+  -- Count with a single block, reindexing `κ` as `Unit × κ`.
+  let e : κ ≃ Unit × κ := (Equiv.punitProd κ).symm
+  have hcount : Fintype.card ι + J.card ≤ finrank (ResidueField O) S := by
+    simpa using (Q.reindex e (.refl ι)).card_add_card_le_mul_finrank_of_left_inv (residue O)
+      (R := L.reindex (.refl ι) e) (U := GeneralLinearGroup.reindex O e U)
+      (J := J.map e.toEmbedding) (S := S) (by simp [submatrix_mul_equiv, hL])
+      (Finset.forall_mem_map.mpr fun j hj ↦ by
+        rw [reindex_apply, submatrix_mulVec_equiv]
+        exact funext fun _ ↦ congrFun (hker j (Finset.mem_filter.mp hj).2.1) _)
+      (by simpa [e] using hQS) (by simpa [e] using hUS)
   refine ⟨s, (Nat.add_le_add_left Finset.card_image_le _).trans hcount, ?_⟩
   let G := (A * Q).mulVecLin.range ⊔ span O (s : Set (ι → O))
   -- The omitted columns vanish modulo `u`; the selected ones are paid for by the residue count.
