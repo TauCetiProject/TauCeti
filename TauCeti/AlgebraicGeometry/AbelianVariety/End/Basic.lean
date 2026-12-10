@@ -33,8 +33,10 @@ conjugation by an isomorphism transports Mathlib's `CategoryTheory.Iso.conj`.
 * `AbelianVariety.End A`: the endomorphism ring, with `AbelianVariety.End.instRing`, and
   `AbelianVariety.End.instUnique` recognizing it as the zero ring when `A` has one endomorphism;
 * `AbelianVariety.mulBy A n`: the endomorphism `[n]`, with `AbelianVariety.mulBy_eq_zpow`
-  identifying it with the `n`-th power map and `AbelianVariety.mulBy_comp` recording that every
-  homomorphism of abelian varieties commutes with it, and
+  identifying it with the `n`-th power map, `AbelianVariety.toOverHom_mulBy` identifying its
+  underlying morphism over `Spec K` with the `n`-th power of the identity of the group object,
+  `AbelianVariety.mulBy_comp` recording that every homomorphism of abelian varieties commutes with
+  it, and
   `AbelianVariety.intCast_asHom_eq_mulBy_hom` identifying it with the integer `n` in the
   endomorphism ring of `A` as a commutative group scheme;
 * `AbelianVariety.End.congr`: an isomorphism of abelian varieties conjugates one endomorphism ring
@@ -286,6 +288,18 @@ lemma mulBy_comp (n : ℤ) (f : A ⟶ B) : mulBy A n ≫ f = f ≫ mulBy B n := 
   simp [mulBy_eq_zpow]
 
 open scoped CategoryTheory.MonObj in
+/-- The morphism over `Spec K` underlying `[n]` is the `n`-th power of the identity of `A.toOver`
+in the group of morphisms into the group object `A.toOver`. -/
+lemma toOverHom_mulBy (A : AbelianVariety K) (n : ℤ) :
+    Hom.toOverHom (mulBy A n) = 𝟙 A.toOver ^ n := by
+  let φ : (A ⟶ A) →* (A.toOver ⟶ A.toOver) :=
+    { toFun := Hom.toOverHom
+      map_one' := Hom.toOverHom_one
+      map_mul' := Hom.toOverHom_mul }
+  rw [mulBy_eq_zpow, ← Hom.toOverHom_id]
+  exact map_zpow φ (𝟙 A) n
+
+open scoped CategoryTheory.MonObj in
 /-- The integer `n` of the endomorphism ring of `A`, regarded as a commutative group object of
 schemes over `K`, is multiplication by `n`. This takes priority over the general
 `CategoryTheory.CommGrp.intCast_hom_hom_hom`, so that `mulBy A n` is the simp normal form. -/
@@ -295,10 +309,7 @@ lemma intCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℤ) :
   apply CommGrp.hom_ext
   calc
     _ = (𝟙 A.toOver) ^ n := CommGrp.intCast_hom_hom_hom _ _
-    _ = (Hom.toOverHom (𝟙 A)) ^ n := by rw [Hom.toOverHom_id]
-    _ = Hom.toOverHom (mulBy A n) := by
-      simp only [mulBy_eq_zpow, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom,
-        ← Hom.homMulEquiv_apply, map_zpow, Grp.Hom.hom_hom_zpow]
+    _ = Hom.toOverHom (mulBy A n) := (toOverHom_mulBy A n).symm
     _ = _ := by rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
 
 /-- The natural number `n` of the endomorphism ring of `A`, regarded as a commutative group object
