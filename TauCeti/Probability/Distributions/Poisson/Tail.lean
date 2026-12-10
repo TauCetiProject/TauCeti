@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.IncompleteGamma.Basic
 public import TauCeti.Probability.Cdf
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import Mathlib.Analysis.SpecialFunctions.Exponential
 
 /-!
 # The cumulative masses of a Poisson law in closed form
@@ -36,6 +37,8 @@ the event `TauCeti.Probability.measureReal_Iic_gammaMeasure` measures.
   `1 - P(n + 1, r)`;
 * `TauCeti.Probability.sum_range_poissonMeasure_real_singleton` — the same identity written as the
   classical partial sum `∑ k ≤ n, exp (-r) * r ^ k / k !`;
+* `TauCeti.Probability.tsum_poissonMeasure_one_real_singleton_add_le` — the mass of `Po(1)` above
+  `n` is at most `1 / (n + 1)!`;
 * `TauCeti.Probability.cdf_map_cast_poissonMeasure` — the cumulative distribution function of the
   real-valued law `Po(ℝ, r)`, a step function with its jumps at the natural numbers;
 * `TauCeti.Probability.measureReal_lt_of_hasLaw_poissonMeasure` and
@@ -176,5 +179,40 @@ theorem measureReal_le_of_hasLaw_poissonMeasure {Ω : Type*} [MeasurableSpace Ω
     P.real {ω | X ω ≤ n} = 1 - regularizedGamma (n + 1) (r : ℝ) := by
   rw [hX.measureReal_eq (p := fun k : ℕ => k ≤ n) .of_discrete, Iic_def]
   exact poissonMeasure_real_Iic r n
+
+/-- The mass of the Poisson law with rate `1` above `n` is at most `1 / (n + 1)!`. -/
+theorem tsum_poissonMeasure_one_real_singleton_add_le (n : ℕ) :
+    ∑' k, Po(1).real {k + (n + 1)} ≤ 1 / ((n + 1)! : ℝ) := by
+  have hs := NormedSpace.expSeries_div_hasSum_exp (1 : ℝ)
+  rw [← Real.exp_eq_exp_ℝ] at hs
+  simp only [one_pow] at hs
+  have hsplit := hs.summable.sum_add_tsum_nat_add (n + 1)
+  rw [hs.tsum_eq] at hsplit
+  have hb := Real.exp_bound (x := 1) (by simp) (Nat.succ_pos n)
+  simp only [one_pow, abs_one, one_mul, div_eq_mul_inv, one_mul] at hb hsplit
+  have htail : ∑' k, Po(1).real {k + (n + 1)} =
+      Real.exp (-1) * ∑' k, ((k + (n + 1))! : ℝ)⁻¹ := by
+    rw [← tsum_mul_left]
+    refine tsum_congr fun k => ?_
+    rw [poissonMeasure_real_singleton]
+    simp [div_eq_mul_inv]
+  have he : Real.exp (-1) * 2 ≤ 1 := by
+    rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos 1)]
+    linarith [Real.add_one_le_exp 1]
+  have hf : (0 : ℝ) < (n + 1)! := by positivity
+  have hT : ∑' k, ((k + (n + 1))! : ℝ)⁻¹ ≤ (n + 2) / ((n + 1)! * (n + 1)) := by
+    have := (abs_le.1 hb).2
+    push_cast at this
+    rw [div_eq_mul_inv]
+    linarith
+  rw [htail]
+  calc Real.exp (-1) * ∑' k, ((k + (n + 1))! : ℝ)⁻¹
+      ≤ Real.exp (-1) * ((n + 2) / ((n + 1)! * (n + 1))) :=
+        mul_le_mul_of_nonneg_left hT (Real.exp_pos _).le
+    _ ≤ 1 / (n + 1)! := by
+        rw [mul_div_assoc', div_le_div_iff₀ (by positivity) hf]
+        have h3 : Real.exp (-1) * (n + 2) ≤ n + 1 := by
+          nlinarith [Real.exp_pos (-1), (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+        nlinarith [mul_le_mul_of_nonneg_right h3 hf.le]
 
 end TauCeti.Probability
