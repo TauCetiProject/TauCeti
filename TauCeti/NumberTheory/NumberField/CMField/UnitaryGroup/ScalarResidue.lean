@@ -109,15 +109,6 @@ theorem scalar_pow_mem_residueLevel_iff_orderOf_dvd {g : integralAdelicUnitaryGr
       rw [← map_pow, this, map_one]
     · rw [hs j hj, map_one, one_pow]
 
-private theorem scalar_eq_one_of_mem_rowStabilizer {R : Type*} [CommRing R]
-    (e : ι) (u : Rˣ)
-    (h : GeneralLinearGroup.scalar ι u ∈ embRowStabilizer (RingHom.id R)
-      (Matrix.of fun _ : Unit ↦ Pi.single e 1) (Function.Embedding.refl ι)) : u = 1 := by
-  rw [mem_embRowStabilizer_iff] at h
-  apply Units.ext
-  have he := congrFun (congrFun h.2 ()) e
-  simpa [GeneralLinearGroup.coe_scalar, Matrix.scalar_apply, Matrix.mul_diagonal] using he
-
 /-- If the scalar idele has trivial reductions at the auxiliary places, its matrix belongs to the
 auxiliary level. In the intersection with the row-fixing level at `w`, its return period is the
 order of its residue unit at `w i`, provided its reductions at the other tested places of `w`
@@ -143,14 +134,38 @@ theorem scalar_mem_residueLevel_and_pow_mem_inf_iff_orderOf_dvd
     funext j
     rw [residuePi_apply, Pi.one_apply, residueProj_eq_scalar hg, hv j, map_one]
   refine ⟨haux, fun n ↦ (and_iff_right (pow_mem haux n)).trans ?_⟩
-  refine scalar_pow_mem_residueLevel_iff_orderOf_dvd hg w i (H := H) (fun x hx u hu ↦ ?_) hs n
-  have h := (Subgroup.mem_pi Set.univ).1 hx i (Set.mem_univ _)
-  rw [hu] at h
-  exact scalar_eq_one_of_mem_rowStabilizer e u h
+  exact scalar_pow_mem_residueLevel_iff_orderOf_dvd hg w i
+    (fun _ hx _ hu ↦ eq_one_of_mem_pi_embRowStabilizer i e hx hu) hs n
 
 end integralAdelicUnitaryGroup
 
 open integralAdelicUnitaryGroup finiteAdelicUnitaryGroup
+
+private theorem exists_split_central_scalar (w : HeightOneSpectrum (𝓞 E))
+    (hw : w.conjPlace ≠ w) :
+    ∃ (g : integralAdelicUnitaryGroup E ι) (z : integralUnits (𝓞 E) E),
+      (z : (𝔸ᶠ[E])ˣ) ∈ unitary ((𝔸ᶠ[E])ˣ) ∧
+      orderOf (w.integralUnitsReduction z) = Ideal.absNorm w.asIdeal - 1 ∧
+      ((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
+        GeneralLinearGroup.scalar ι (z : (𝔸ᶠ[E])ˣ) ∧
+      (g : finiteAdelicUnitaryGroup E ι) ∈ supportedOn E ι {w, w.conjPlace} ∧
+      (g : finiteAdelicUnitaryGroup E ι) ∈ Subgroup.center (finiteAdelicUnitaryGroup E ι) ∧
+      ∀ p : HeightOneSpectrum (𝓞 E), p ≠ w → p ≠ w.conjPlace → p.integralUnitsReduction z = 1 := by
+  obtain ⟨z, hz, hs, ho⟩ := w.exists_unitary_integral_idele_residue_generator hw
+  obtain ⟨a, ha⟩ := exists_unitary_integralAdeles_of_integralUnits z hz
+  let g : integralAdelicUnitaryGroup E ι :=
+    ⟨integralScalar E ι a, integralScalar_mem_integralAdelicUnitaryGroup a⟩
+  have hg : ((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
+      GeneralLinearGroup.scalar ι (z : (𝔸ᶠ[E])ˣ) :=
+    (coe_integralScalar a).trans (congrArg (GeneralLinearGroup.scalar ι) ha)
+  refine ⟨g, z, hz, ho, hg, scalar_mem_supportedOn hg ?_,
+    Subgroup.mem_center_iff.mpr (fun b ↦ (commute_integralScalar a b).eq.symm), ?_⟩
+  · intro p hp
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hp
+    exact hs p hp.1 hp.2
+  · intro p hp hc
+    rw [p.integralUnitsReduction_eq_of_unitsProj_eq z 1, map_one]
+    simpa only [Subgroup.coe_one] using hs p hp hc
 
 /-- A split place in a residue level supplies a central scalar translation with exact return
 period `Nm(w i) - 1`, provided the subgroup used to cut out the level detects scalar matrices
@@ -169,22 +184,11 @@ theorem exists_central_scalar_pow_mem_residueLevel_iff {σ : Type*}
       (g : finiteAdelicUnitaryGroup E ι) ∈ Subgroup.center (finiteAdelicUnitaryGroup E ι) ∧
       ∀ n : ℕ, (g : finiteAdelicUnitaryGroup E ι) ^ n ∈ residueLevel E ι w H ↔
         Ideal.absNorm (w i).asIdeal - 1 ∣ n := by
-  obtain ⟨z, hz, hs, ho⟩ := (w i).exists_unitary_integral_idele_residue_generator (hconj i)
-  obtain ⟨a, ha⟩ := exists_unitary_integralAdeles_of_integralUnits z hz
-  let g : integralAdelicUnitaryGroup E ι :=
-    ⟨integralScalar E ι a, integralScalar_mem_integralAdelicUnitaryGroup a⟩
-  have hg : ((g : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
-      GeneralLinearGroup.scalar ι (z : (𝔸ᶠ[E])ˣ) := by
-    exact (coe_integralScalar a).trans (congrArg (GeneralLinearGroup.scalar ι) ha)
-  refine ⟨g, z, hz, ho, hg, scalar_mem_supportedOn hg ?_,
-    Subgroup.mem_center_iff.mpr (fun b ↦ (commute_integralScalar a b).eq.symm), fun n ↦ ?_⟩
-  · intro v hv
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hv
-    exact hs v hv.1 hv.2
-  · rw [← ho]
-    refine scalar_pow_mem_residueLevel_iff_orderOf_dvd hg w i hH (fun j hj ↦ ?_) n
-    simpa using integralUnitsReduction_eq_of_unitsProj_eq (w j) z 1
-      (by simpa using hs (w j) hj (hconj j).symm)
+  obtain ⟨g, z, hz, ho, hg, hs, hc, hred⟩ := exists_split_central_scalar (ι := ι) (w i) (hconj i)
+  refine ⟨g, z, hz, ho, hg, hs, hc, fun n ↦ ?_⟩
+  simpa only [ho] using
+    scalar_pow_mem_residueLevel_iff_orderOf_dvd hg w i hH
+      (fun j hj ↦ hred (w j) hj (hconj j).symm) n
 
 /-- The level that is trivial at the auxiliary places and fixes a coordinate row at the level
 places has a central scalar translation at `w i` whose return period is `Nm(w i) - 1`.
@@ -207,18 +211,9 @@ theorem exists_central_scalar_pow_mem_row_residueLevel_iff {σ τ : Type*}
       ∀ n : ℕ, (g : finiteAdelicUnitaryGroup E ι) ^ n ∈
         residueLevel E ι v ⊥ ⊓ residueLevel E ι w H ↔ Ideal.absNorm (w i).asIdeal - 1 ∣ n := by
   intro H
-  have hH : ∀ x ∈ H, ∀ u, x i = GeneralLinearGroup.scalar ι u → u = 1 := by
-    intro x hx u hu
-    have h := (Subgroup.mem_pi Set.univ).1 hx i (Set.mem_univ _)
-    rw [hu] at h
-    exact scalar_eq_one_of_mem_rowStabilizer e u h
-  obtain ⟨g, z, hz, ho, hg, hs, hc, hp⟩ :=
-    exists_central_scalar_pow_mem_residueLevel_iff w i hconj H hH
-  have haux : (g : finiteAdelicUnitaryGroup E ι) ∈ residueLevel E ι v ⊥ := by
-    apply inf_supportedOn_compl_le_residueLevel
-    refine ⟨g.property, mem_supportedOn_iff.2 fun p h ↦ ?_⟩
-    obtain ⟨j, rfl⟩ := Set.notMem_compl_iff.mp h
-    exact mem_supportedOn_iff.1 hs (v j) (by simpa using hv j)
-  exact ⟨g, z, hz, ho, hg, hc, haux, fun n ↦ (and_iff_right (pow_mem haux n)).trans (hp n)⟩
+  obtain ⟨g, z, hz, ho, hg, _, hc, hred⟩ := exists_split_central_scalar (ι := ι) (w i) (hconj i)
+  obtain ⟨haux, hp⟩ := scalar_mem_residueLevel_and_pow_mem_inf_iff_orderOf_dvd hg w i v e
+    (fun j hj ↦ hred (w j) hj (hconj j).symm) (fun j ↦ hred (v j) (hv j).1 (hv j).2)
+  exact ⟨g, z, hz, ho, hg, hc, haux, by simpa only [ho] using hp⟩
 
 end TauCeti
