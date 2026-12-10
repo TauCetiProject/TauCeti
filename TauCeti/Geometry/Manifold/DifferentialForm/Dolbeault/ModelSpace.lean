@@ -341,9 +341,9 @@ theorem sum_wedgeWith_dz_apply {M : Type*} [TopologicalSpace M]
   have h := hη.apply z
   rw [toEndomorphism_ofComplexManifold] at h
   ext v
-  simp only [Submodule.coe_sum, Finset.sum_apply, ContinuousAlternatingMap.sum_apply,
+  simp only [Submodule.coe_sum, Finset.sum_apply, _root_.sum_apply,
     cast_apply, coe_wedgeWith, RoughForm.wedgeWith_apply', hw, hβ,
-    ContinuousAlternatingMap.smul_apply]
+    _root_.smul_apply]
   exact h.sum_pairedWedge_holCurry_apply v
 
 end Coordinates

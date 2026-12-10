@@ -7,6 +7,8 @@ module
 
 public import Mathlib.AlgebraicGeometry.ValuativeCriterion
 
+import TauCeti.Algebra.Ring.Hom
+
 /-!
 # Lifting valuative squares over a separated target
 
@@ -20,13 +22,25 @@ agree on `Spec K`, and such morphisms are equal when `Y` is separated (the uniqu
 valuative criterion).
 
 This reduces the valuative criterion for a scheme covered by affine charts to a statement about
-ring maps out of the chart rings, as in the proof that the projective line is universally closed.
+ring maps out of the chart rings. For two charts glued as in the projective line, along the
+localizations away from a function and its inverse, a valuation ring contains the value of that
+function or of its inverse, so it suffices to extend the `K`-points at which the chosen function
+on the chart takes a value in `R`.
 
 ## Main results
 
 * `AlgebraicGeometry.ValuativeCommSq.hasLift_of_specMap_comp`: a valuative square over a morphism
   to a separated scheme has a lift as soon as its `K`-point factors through some `Spec A` by a
   ring map `A → K` with image in `R`.
+* `AlgebraicGeometry.ValuativeCommSq.isInteger_algebraMap_of_specMap_comp`: such a ring map
+  `A → K` sends the image of `R₀` in `A` into `R`, when `Spec A ⟶ X` lies over a base
+  `Spec R₀`.
+* `AlgebraicGeometry.exists_specMap_comp_eq_of_isLocalizationAway`: a `K`-point of one chart
+  `Spec A₁` at which `s` does not vanish is a `K`-point of any second chart overlapping the first
+  in `Spec A₁[1/s]`.
+* `AlgebraicGeometry.ValuativeCommSq.hasLift_of_twoCharts`: for a scheme covered by two charts
+  overlapping in the localizations away from `s₁` and `s₂ = s₁⁻¹`, a valuative square lifts once it
+  lifts from each chart whenever its `K`-point sends `s₁`, respectively `s₂`, into `R`.
 
 ## References
 
@@ -50,13 +64,14 @@ theorem hasLift_of_specMap_comp {X Y : Scheme.{u}} [Y.IsSeparated] {f : X ⟶ Y}
     (hφ : Spec.map φ ≫ c = S.i₁) (hR : ∀ a, IsLocalization.IsInteger S.R (φ a)) :
     S.commSq.HasLift := by
   -- `φ` factors through `R`, as `σ : A ⟶ R`.
-  let e := AlgEquiv.ofInjective (Algebra.ofId S.R S.K) (IsFractionRing.injective S.R S.K)
-  let σ : A ⟶ .of S.R := CommRingCat.ofHom (e.symm.toRingHom.comp (φ.hom.codRestrict _ hR))
+  let σ : A ⟶ .of S.R := CommRingCat.ofHom
+    (φ.hom.codRestrictOfInjective (algebraMap S.R S.K) (IsFractionRing.injective S.R S.K) hR)
   have h₁ : Spec.map (CommRingCat.ofHom (algebraMap S.R S.K)) ≫ Spec.map σ ≫ c = S.i₁ := by
     rw [← Spec.map_comp_assoc, ← hφ]
     congr 2
     ext a
-    exact congrArg Subtype.val (e.apply_symm_apply ⟨φ a, hR a⟩)
+    exact φ.hom.codRestrictOfInjective_comp_apply (algebraMap S.R S.K)
+      (IsFractionRing.injective S.R S.K) hR a
   refine ⟨⟨⟨Spec.map σ ≫ c, h₁, ?_⟩⟩⟩
   -- Both morphisms `Spec R ⟶ Y` lift the same valuative square over `Y ⟶ ⊤_`, and such lifts
   -- are unique because `Y` is separated.
@@ -66,5 +81,102 @@ theorem hasLift_of_specMap_comp {X Y : Scheme.{u}} [Y.IsSeparated] {f : X ⟶ Y}
   exact congrArg CommSq.LiftStruct.l (Subsingleton.elim (α := S'.commSq.LiftStruct)
     ⟨(Spec.map σ ≫ c) ≫ f, by simpa using h₁ =≫ f, terminal.hom_ext _ _⟩
     ⟨S.i₂, S.commSq.w.symm, terminal.hom_ext _ _⟩)
+
+/-- **A `K`-point over `Spec R₀` sends the functions pulled back from `R₀` into the valuation
+ring `R`.** Let `f : X ⟶ Spec R₀`, and let the `K`-point `S.i₁` of `X` be `Spec φ` followed by a
+morphism `c : Spec A ⟶ X` lying over `Spec R₀` through the structure map of the `R₀`-algebra `A`.
+Then `φ` sends the image of `R₀` in `A` into `R`: both induce the composite `Spec K ⟶ Spec R₀`
+around the valuative square, which factors through the `R`-point `S.i₂` of `Spec R₀`. -/
+theorem isInteger_algebraMap_of_specMap_comp {R₀ : Type u} [CommRing R₀] {X : Scheme.{u}}
+    {f : X ⟶ Spec (.of R₀)} (S : ValuativeCommSq f) {A : Type u} [CommRing A] [Algebra R₀ A]
+    (c : Spec (.of A) ⟶ X) (hc : c ≫ f = Spec.map (CommRingCat.ofHom (algebraMap R₀ A)))
+    (φ : CommRingCat.of A ⟶ .of S.K) (hφ : Spec.map φ ≫ c = S.i₁) (r : R₀) :
+    IsLocalization.IsInteger S.R (φ (algebraMap R₀ A r)) := by
+  obtain ⟨κ, hκ⟩ := Spec.map_surjective S.i₂
+  have hκφ : CommRingCat.ofHom (algebraMap R₀ A) ≫ φ =
+      κ ≫ CommRingCat.ofHom (algebraMap S.R S.K) := by
+    have h : Spec.map φ ≫ c ≫ f = S.i₁ ≫ f := by rw [reassoc_of% hφ]
+    rw [← Spec.map_inj]
+    simpa [hκ, ← hc, h] using S.commSq.w
+  exact ⟨κ r, congr($hκφ r).symm⟩
+
+/-- **Moving a point between two charts through their overlap**: let `Spec A₁₂` be the overlap
+of charts `Spec A₁` and `Spec A₂` of `X`, where `A₁ → A₁₂` is the localization away from `s`, and
+let `s' ∈ A₂` restrict to the inverse of `s`. A `K`-point `Spec φ` of the first chart with
+`φ s ≠ 0` lies in the overlap, so it is a `K`-point `Spec ψ` of the second chart, and
+`ψ s' = (φ s)⁻¹`. -/
+theorem _root_.AlgebraicGeometry.exists_specMap_comp_eq_of_isLocalizationAway {X : Scheme.{u}}
+    {A₁ A₂ A₁₂ : CommRingCat.{u}} (r₁ : A₁ ⟶ A₁₂) (r₂ : A₂ ⟶ A₁₂) (c₁ : Spec A₁ ⟶ X)
+    (c₂ : Spec A₂ ⟶ X) (w : Spec.map r₁ ≫ c₁ = Spec.map r₂ ≫ c₂) (s : A₁) (s' : A₂)
+    (hloc : letI := r₁.hom.toAlgebra; IsLocalization.Away s A₁₂) (hss' : r₁ s * r₂ s' = 1)
+    {K : Type u} [Field K] (φ : A₁ ⟶ .of K) (hφ : φ s ≠ 0) :
+    ∃ ψ : A₂ ⟶ .of K, Spec.map ψ ≫ c₂ = Spec.map φ ≫ c₁ ∧ ψ s' = (φ s)⁻¹ := by
+  let := r₁.hom.toAlgebra
+  -- `φ` extends to the overlap, the localization of `A₁` away from `s`.
+  have hu : IsUnit (φ s) := isUnit_iff_ne_zero.mpr hφ
+  let l := IsLocalization.Away.lift s (S := A₁₂) (g := φ.hom) hu
+  have hl : r₁ ≫ CommRingCat.ofHom l = φ :=
+    CommRingCat.hom_ext (IsLocalization.Away.lift_comp s hu)
+  have hls : l (r₂ s') * φ s = 1 := by
+    rw [← IsLocalization.Away.lift_eq (S := A₁₂) s hu s, ← map_mul, mul_comm]
+    exact (congrArg l hss').trans (map_one l)
+  refine ⟨r₂ ≫ CommRingCat.ofHom l, ?_, eq_inv_of_mul_eq_one_left hls⟩
+  rw [Spec.map_comp_assoc, ← w, ← Spec.map_comp_assoc, hl]
+
+/-- One half of `AlgebraicGeometry.ValuativeCommSq.hasLift_of_twoCharts`: the case where the
+`K`-point lies on the first chart. -/
+private theorem hasLift_of_twoCharts_of_mem_range {X Y : Scheme.{u}} {f : X ⟶ Y}
+    (S : ValuativeCommSq f) {A₁ A₂ A₁₂ : CommRingCat.{u}} (r₁ : A₁ ⟶ A₁₂) (r₂ : A₂ ⟶ A₁₂)
+    (c₁ : Spec A₁ ⟶ X) (c₂ : Spec A₂ ⟶ X) [IsOpenImmersion c₁]
+    (w : Spec.map r₁ ≫ c₁ = Spec.map r₂ ≫ c₂) (s₁ : A₁) (s₂ : A₂)
+    (hloc₁ : letI := r₁.hom.toAlgebra; IsLocalization.Away s₁ A₁₂) (hs : r₁ s₁ * r₂ s₂ = 1)
+    (h₁ : ∀ φ : A₁ ⟶ .of S.K, Spec.map φ ≫ c₁ = S.i₁ →
+      IsLocalization.IsInteger S.R (φ s₁) → S.commSq.HasLift)
+    (h₂ : ∀ ψ : A₂ ⟶ .of S.K, Spec.map ψ ≫ c₂ = S.i₁ →
+      IsLocalization.IsInteger S.R (ψ s₂) → S.commSq.HasLift)
+    (hrange : Set.range S.i₁ ⊆ Set.range c₁) :
+    S.commSq.HasLift := by
+  let φ := Spec.preimage (IsOpenImmersion.lift c₁ S.i₁ hrange)
+  have hφ : Spec.map φ ≫ c₁ = S.i₁ := by
+    simp only [φ, Spec.map_preimage, IsOpenImmersion.lift_fac]
+  by_cases hV : IsLocalization.IsInteger S.R (φ s₁)
+  · exact h₁ φ hφ hV
+  -- Otherwise `φ s₁` is nonzero with inverse in `R`, and the point lies on the second chart.
+  have h0 : φ s₁ ≠ 0 := fun h ↦ hV (h ▸ IsLocalization.isInteger_zero)
+  obtain ⟨ψ, hψ, hψs⟩ :=
+    exists_specMap_comp_eq_of_isLocalizationAway r₁ r₂ c₁ c₂ w s₁ s₂ hloc₁ hs φ h0
+  exact h₂ ψ (hψ.trans hφ) <|
+    hψs ▸ (ValuationRing.isInteger_or_isInteger S.R (φ s₁)).resolve_left hV
+
+/-- **A valuative square over a scheme glued from two charts lifts once it lifts on each chart
+where the chosen function is integral.** Let `X` be covered by open charts `Spec A₁` and
+`Spec A₂`, overlapping in `Spec A₁₂`, where `A₁₂` is the localization of `A₁` away from `s₁` and
+of `A₂` away from `s₂`, and `s₁ s₂ = 1` on the overlap. If every `K`-point `Spec φ` of the first
+chart with `φ s₁ ∈ R` extends to an `R`-point, and likewise on the second chart for `s₂`, then
+every valuative square over `X` has a lift: a `K`-point with `φ s₁ ∉ R` has `(φ s₁)⁻¹ ∈ R`,
+because `R` is a valuation ring, and lies on the second chart with `ψ s₂ = (φ s₁)⁻¹`. This is
+the argument showing that the projective line is universally closed. -/
+theorem hasLift_of_twoCharts {X Y : Scheme.{u}} {f : X ⟶ Y} (S : ValuativeCommSq f)
+    {A₁ A₂ A₁₂ : CommRingCat.{u}} (r₁ : A₁ ⟶ A₁₂) (r₂ : A₂ ⟶ A₁₂) (c₁ : Spec A₁ ⟶ X)
+    (c₂ : Spec A₂ ⟶ X) [IsOpenImmersion c₁] [IsOpenImmersion c₂]
+    (w : Spec.map r₁ ≫ c₁ = Spec.map r₂ ≫ c₂)
+    (hcover : Set.range c₁ ∪ Set.range c₂ = Set.univ) (s₁ : A₁) (s₂ : A₂)
+    (hloc₁ : letI := r₁.hom.toAlgebra; IsLocalization.Away s₁ A₁₂)
+    (hloc₂ : letI := r₂.hom.toAlgebra; IsLocalization.Away s₂ A₁₂) (hs : r₁ s₁ * r₂ s₂ = 1)
+    (h₁ : ∀ φ : A₁ ⟶ .of S.K, Spec.map φ ≫ c₁ = S.i₁ →
+      IsLocalization.IsInteger S.R (φ s₁) → S.commSq.HasLift)
+    (h₂ : ∀ ψ : A₂ ⟶ .of S.K, Spec.map ψ ≫ c₂ = S.i₁ →
+      IsLocalization.IsInteger S.R (ψ s₂) → S.commSq.HasLift) :
+    S.commSq.HasLift := by
+  -- `Spec K` is a single point, so the `K`-point factors through any chart containing its image.
+  obtain ⟨q⟩ : Nonempty (Spec (.of S.K)) := inferInstanceAs (Nonempty (PrimeSpectrum S.K))
+  have hsub {Z : Scheme.{u}} (ι : Z ⟶ X) (h : S.i₁ q ∈ Set.range ι) :
+      Set.range S.i₁ ⊆ Set.range ι := by
+    rintro _ ⟨q', rfl⟩
+    rwa [Subsingleton.elim (α := PrimeSpectrum S.K) q' q]
+  rcases (Set.ext_iff.mp hcover (S.i₁ q)).mpr trivial with hq | hq
+  · exact hasLift_of_twoCharts_of_mem_range S r₁ r₂ c₁ c₂ w s₁ s₂ hloc₁ hs h₁ h₂ (hsub _ hq)
+  · exact hasLift_of_twoCharts_of_mem_range S r₂ r₁ c₂ c₁ w.symm s₂ s₁ hloc₂
+      (by rw [mul_comm]; exact hs) h₂ h₁ (hsub _ hq)
 
 end AlgebraicGeometry.ValuativeCommSq

@@ -37,6 +37,8 @@ moments are dominated by those of a measure for which it is finite.
 
 * `TauCeti.integrable_exp_mul_of_ge` — every nonpositive rate is integrable when `X` is bounded
   below;
+* `TauCeti.integrable_exp_of_ae_le_add` — `exp ∘ f` is integrable when `f` is bounded above a.e.
+  by `g + b` for some `g` with `exp ∘ g` integrable;
 * `TauCeti.integrableExpSet_eq_univ_of_mem_Icc` — a bounded real statistic has exponential
   moments at every rate;
 * `TauCeti.isFiniteMeasure_of_integrable_exp_mul` — a statistic bounded below with an integrable
@@ -82,6 +84,17 @@ theorem integrable_exp_mul_of_ge [IsFiniteMeasure μ] (t b : ℝ) (ht : t ≤ 0)
   have h := integrable_exp_mul_of_le (μ := μ) (X := fun ω ↦ -X ω) (-t) (-b)
     (neg_nonneg.mpr ht) hX.neg (hb.mono fun _ hω ↦ neg_le_neg hω)
   simpa only [neg_mul_neg] using h
+
+/-- **Exponential integrability under a dominating exponent.** `exp ∘ f` is integrable when `f` is
+a.e.-measurable and bounded above a.e. by `g + b` for a function `g` with `exp ∘ g` integrable.
+This generalises the constant upper bound of `ProbabilityTheory.integrable_exp_mul_of_le` to an
+arbitrary integrable exponent. -/
+theorem integrable_exp_of_ae_le_add {f g : Ω → ℝ} (hf : AEMeasurable f μ)
+    (hg : Integrable (fun ω ↦ Real.exp (g ω)) μ) (b : ℝ) (hfg : ∀ᵐ ω ∂μ, f ω ≤ g ω + b) :
+    Integrable (fun ω ↦ Real.exp (f ω)) μ := by
+  refine (hg.const_mul (Real.exp b)).mono' (by fun_prop) (hfg.mono fun ω hω ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
+  exact Real.exp_le_exp.mpr (by linarith)
 
 /-- A statistic bounded below with an integrable exponential at a nonnegative rate lives on a
 finite measure: the exponential is bounded below by a positive constant. -/

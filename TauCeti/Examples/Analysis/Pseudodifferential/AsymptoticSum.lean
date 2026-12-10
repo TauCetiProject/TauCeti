@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.AsymptoticSum
 public import TauCeti.Analysis.Pseudodifferential.Symbol.CutoffInverse
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
 import TauCeti.Analysis.Pseudodifferential.Symbol.HighFrequency
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
@@ -34,7 +35,22 @@ pin the conventions of `TauCeti.ClassicalSymbol` and `TauCeti.Symbol.IsAsymptoti
 * **Finite expansions.** For the orders `0, -1, -2, …` and `a₀ = 1`, all other terms `0`, the
   symbol `b = 1` is an asymptotic sum, with remainder `1` after no terms and `0` after at least one
   term. Successive orders may be equal: for the orders `0, 0, -1, -2, …` and the terms
-  `1, 2, 0, 0, …`, `b = 3` is an asymptotic sum with the remainders `3, 2, 0, 0, …`.
+  `1, 2, 0, 0, …`, `b = 3` is an asymptotic sum with the remainders `3, 2, 0, 0, …`. The same
+  holds for constant parameter families (`TauCeti.Symbol.isContinuousAsymptoticSum_const_iff`),
+  and since the orders tend to `-∞`, every other continuous asymptotic sum of these constant
+  families differs from `3` by a continuous family of smoothing symbols.
+* **Classical expansions of polynomial symbols.** The symbol `‖ξ‖² + 1` of `1 - Δ` is classical
+  of order `2` (`normSqAddOne`), with homogeneous terms `‖ξ‖²`, `0` and `1` of the degrees `2`,
+  `1` and `0` and no terms of negative degree. For a frequency cutoff `χ`, its remainder after
+  three or more terms is `(1 - χ(ξ)) (‖ξ‖² + 1)`, which vanishes for `‖ξ‖ ≥ 2`; as the later
+  terms vanish, it is smoothing (`coefficient_remainder_normSqAddOne`,
+  `isSmoothing_remainder_normSqAddOne`).
+  Likewise the frequency coordinate `ξⱼ` is classical of order `1` (`frequencyCoord`), with
+  principal term `ξⱼ` and no other terms, and remainder `(1 - χ(ξ)) ξⱼ` after one or more terms
+  (`coefficient_remainder_frequencyCoord`). This remainder is `0` at `ξ = 3 eⱼ` but `1` at
+  `ξ = eⱼ` (`coefficient_remainder_frequencyCoord_three`,
+  `coefficient_remainder_frequencyCoord_one`): the remainder of a classical expansion whose later
+  terms all vanish is smoothing, not zero.
 
 ## References
 
@@ -340,7 +356,7 @@ def twoTerms : (j : ℕ) → Symbol n V V (repeatedOrder j)
 
 /-- `3` is an asymptotic sum of the terms `1, 2, 0, 0, …` of the orders `0, 0, -1, -2, …`, with
 the remainders `3`, `2` and then `0`. -/
-example : ((3 : ℂ) • const (ContinuousLinearMap.id ℂ V) :
+private theorem isAsymptoticSum_three_twoTerms : ((3 : ℂ) • const (ContinuousLinearMap.id ℂ V) :
     Symbol n V V (repeatedOrder 0)).IsAsymptoticSum twoTerms := by
   refine isAsymptoticSum_iff.2 fun N ↦ ?_
   rcases N with _ | _ | N
@@ -354,5 +370,156 @@ example : ((3 : ℂ) • const (ContinuousLinearMap.id ℂ V) :
     simp only [twoTerms, coefficient_zero, sum_const_zero, zero_add, Pi.sub_apply, Pi.add_apply,
       Pi.zero_apply, coefficient_smul, Pi.smul_apply, coefficient_inclusion, coefficient_const]
     module
+
+/-- The orders `0, 0, -1, -2, …` tend to `-∞`. -/
+private theorem tendsto_repeatedOrder_atBot : Tendsto repeatedOrder atTop atBot :=
+  (tendsto_add_atTop_iff_nat 1).1 <| by
+    simpa [repeatedOrder] using tendsto_natCast_atTop_atTop (R := ℝ)
+
+/-- The same equalities hold for a constant parameter family: over every nonempty space `T`, the
+constant family `3` is a continuous asymptotic sum of the constant families `1, 2, 0, 0, …`, with
+the constant remainders `3`, `2` and then `0`. -/
+example {T : Type*} [TopologicalSpace T] [Nonempty T] :
+    IsContinuousAsymptoticSum (fun _ : T => ((3 : ℂ) • const (ContinuousLinearMap.id ℂ V) :
+      Symbol n V V (repeatedOrder 0))) fun j _ => twoTerms j :=
+  isContinuousAsymptoticSum_const_iff.2 isAsymptoticSum_three_twoTerms
+
+/-- Every other continuous asymptotic sum `b'` of the constant families `1, 2, 0, 0, …` differs
+from `3` by a continuous family of smoothing symbols. -/
+example {T : Type*} [TopologicalSpace T] [Nonempty T] {b' : T → Symbol n V V (repeatedOrder 0)}
+    (hb' : IsContinuousAsymptoticSum b' fun j _ => twoTerms j) :
+    IsContinuousSmoothing (b' - fun _ => (3 : ℂ) • const (ContinuousLinearMap.id ℂ V)) := by
+  have h3 := (isContinuousAsymptoticSum_const_iff (T := T)).2
+    (isAsymptoticSum_three_twoTerms (n := n) (V := V))
+  exact (h3.isContinuousAsymptoticSum_iff_isContinuousSmoothing_sub
+    tendsto_repeatedOrder_atBot).1 hb'
+
+/-! ### Classical expansions of polynomial symbols -/
+
+section Polynomial
+
+open HomogeneousSymbol
+
+variable (n V) in
+/-- The classical symbol `‖ξ‖² + 1` of order `2` of `1 - Δ`: the negative Laplacian plus the
+constant `1`, included from order `0`. -/
+def normSqAddOne : ClassicalSymbol n V V 2 :=
+  ClassicalSymbol.negLaplacian n V + ClassicalSymbol.inclusion 2 (by norm_num)
+    (ClassicalSymbol.ofSpatial (fun _ ↦ ContinuousLinearMap.id ℂ V) contDiff_const)
+
+/-- The full symbol of `normSqAddOne` is `‖ξ‖² + 1`. -/
+theorem coefficient_toSymbol_normSqAddOne (p : CoordinateSpace n × CoordinateSpace n) :
+    (normSqAddOne n V).toSymbol.coefficient p =
+      (‖p.2‖ ^ 2 + 1) • ContinuousLinearMap.id ℂ V := by
+  simp [normSqAddOne, add_smul]
+
+/-- The homogeneous term of degree `2` of `‖ξ‖² + 1`, its principal symbol, is `‖ξ‖²`. -/
+theorem principal_normSqAddOne :
+    (normSqAddOne n V).principal = normRpow (CoordinateSpace n) (CoordinateSpace n) V 2 := by
+  simp [normSqAddOne]
+
+/-- `‖ξ‖² + 1` has no homogeneous term of degree `1`. -/
+theorem term_one_normSqAddOne : (normSqAddOne n V).term 1 = 0 := by
+  simp [normSqAddOne]
+
+/-- The homogeneous term of degree `0` of `‖ξ‖² + 1` is the constant `1`. -/
+theorem coefficient_term_two_normSqAddOne {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
+    ((normSqAddOne n V).term 2).coefficient (x, ξ) = ContinuousLinearMap.id ℂ V := by
+  -- The constant `1` enters the expansion of order `2` as its term of index `2 + 0`.
+  have h : (ClassicalSymbol.inclusion 2 (by norm_num : (0 : ℝ) = 2 - (2 : ℕ))
+      (ClassicalSymbol.ofSpatial (n := n) (fun _ ↦ ContinuousLinearMap.id ℂ V)
+        contDiff_const)).term 2 =
+      ((ClassicalSymbol.ofSpatial (n := n) (fun _ ↦ ContinuousLinearMap.id ℂ V)
+        contDiff_const).term 0).castDegree (by norm_num) :=
+    ClassicalSymbol.term_inclusion_add 2 _ _ 0
+  simp [normSqAddOne, h, ← ClassicalSymbol.coefficient_principal,
+    ClassicalSymbol.coefficient_principal_ofSpatial _ _ hξ]
+
+/-- `‖ξ‖² + 1` has no homogeneous terms of negative degree. -/
+theorem term_add_three_normSqAddOne (j : ℕ) : (normSqAddOne n V).term (j + 3) = 0 := by
+  -- The index of `term` occurs in its type, so `simp` cannot reshape it; `rw` puts the index of
+  -- the constant part in the form `2 + (j + 1)` that `term_inclusion_add` needs.
+  rw [normSqAddOne, ClassicalSymbol.term_add, ClassicalSymbol.term_negLaplacian_succ, zero_add,
+    show j + 3 = 2 + (j + 1) by omega]
+  simp [ClassicalSymbol.term_inclusion_add, ClassicalSymbol.term_ofSpatial_succ]
+
+/-- After the three cut-off terms `χ(ξ) ‖ξ‖²`, `0` and `χ(ξ)`, and after any larger number of
+terms, the remainder of `‖ξ‖² + 1` is `(1 - χ(ξ)) (‖ξ‖² + 1)`. -/
+theorem coefficient_remainder_normSqAddOne (χ : FrequencyCutoff (CoordinateSpace n)) {N : ℕ}
+    (hN : 3 ≤ N) (p : CoordinateSpace n × CoordinateSpace n) :
+    ((normSqAddOne n V).remainder χ N).coefficient p =
+      ((1 - χ p.2) * (‖p.2‖ ^ 2 + 1)) • ContinuousLinearMap.id ℂ V := by
+  obtain ⟨x, ξ⟩ := p
+  -- The terms of degree `-1, -2, …` vanish, and so does the term of degree `1`.
+  rw [ClassicalSymbol.coefficient_remainder_eq_of_term_eq_zero _ χ term_add_three_normSqAddOne hN,
+    ClassicalSymbol.coefficient_remainder, sum_range_succ, sum_range_succ, sum_range_one,
+    term_one_normSqAddOne, coefficient_toSymbol_normSqAddOne]
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp
+  · rw [← ClassicalSymbol.coefficient_principal, principal_normSqAddOne,
+      coefficient_normRpow_of_ne_zero _ _ _ hξ, coefficient_term_two_normSqAddOne hξ, Real.rpow_two]
+    simp only [HomogeneousSymbol.coefficient_zero, Pi.zero_apply, smul_zero, add_zero]
+    module
+
+/-- The remainder of `‖ξ‖² + 1` after three or more terms is smoothing, since its later terms
+vanish. -/
+theorem isSmoothing_remainder_normSqAddOne (χ : FrequencyCutoff (CoordinateSpace n)) {N : ℕ}
+    (hN : 3 ≤ N) : ((normSqAddOne n V).remainder χ N).IsSmoothing :=
+  ClassicalSymbol.isSmoothing_remainder_of_term_eq_zero _ χ term_add_three_normSqAddOne hN
+
+/-- The frequency coordinate `ξⱼ` as a classical symbol of order `1`, the symbol of
+`Dⱼ = -i ∂ⱼ` (`TauCeti.ClassicalSymbol.quantizeSchwartzValue_ofLinear`). -/
+def frequencyCoord (j : Fin n) : ClassicalSymbol n V V 1 :=
+  ClassicalSymbol.ofLinear
+    ((Complex.ofRealCLM.comp (EuclideanSpace.proj j)).smulRight (ContinuousLinearMap.id ℂ V))
+
+/-- The full symbol of `frequencyCoord j` is `ξⱼ`. -/
+theorem coefficient_toSymbol_frequencyCoord (j : Fin n)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    (frequencyCoord (V := V) j).toSymbol.coefficient p = p.2 j • ContinuousLinearMap.id ℂ V := by
+  simp [frequencyCoord, ← Complex.coe_smul]
+
+/-- The principal symbol of `frequencyCoord j` is `ξⱼ` itself. -/
+theorem coefficient_principal_frequencyCoord (j : Fin n)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    (frequencyCoord (V := V) j).principal.coefficient p = p.2 j • ContinuousLinearMap.id ℂ V := by
+  simp [frequencyCoord, ← Complex.coe_smul]
+
+/-- All homogeneous terms of `frequencyCoord j` after the principal one vanish. -/
+example (j : Fin n) (k : ℕ) : (frequencyCoord (V := V) j).term (k + 1) = 0 :=
+  ClassicalSymbol.term_ofLinear_succ _ k
+
+/-- After any positive number of terms, the remainder of `ξⱼ` is `(1 - χ(ξ)) ξⱼ`. -/
+theorem coefficient_remainder_frequencyCoord (χ : FrequencyCutoff (CoordinateSpace n)) (j : Fin n)
+    {N : ℕ} (hN : 1 ≤ N) (p : CoordinateSpace n × CoordinateSpace n) :
+    ((frequencyCoord (V := V) j).remainder χ N).coefficient p =
+      ((1 - χ p.2) * p.2 j) • ContinuousLinearMap.id ℂ V := by
+  rw [frequencyCoord, ClassicalSymbol.coefficient_remainder_ofLinear _ χ hN]
+  simp [← Complex.coe_smul, smul_smul]
+
+/-- The remainder of `ξⱼ` after one or more terms is smoothing, since its later terms vanish. -/
+theorem isSmoothing_remainder_frequencyCoord (χ : FrequencyCutoff (CoordinateSpace n)) (j : Fin n)
+    {N : ℕ} (hN : 1 ≤ N) : ((frequencyCoord (V := V) j).remainder χ N).IsSmoothing :=
+  ClassicalSymbol.isSmoothing_remainder_of_term_eq_zero _ χ
+    (ClassicalSymbol.term_ofLinear_succ _) hN
+
+/-- At the frequency `ξ = 3 eⱼ` the remainder of `ξⱼ` after one or more terms is `0`. -/
+theorem coefficient_remainder_frequencyCoord_three (χ : FrequencyCutoff (CoordinateSpace n))
+    (j : Fin n) {N : ℕ} (hN : 1 ≤ N) (x : CoordinateSpace n) :
+    ((frequencyCoord (V := V) j).remainder χ N).coefficient (x, EuclideanSpace.single j 3) = 0 := by
+  rw [coefficient_remainder_frequencyCoord χ j hN,
+    χ.apply_eq_one_of_two_le_norm (by norm_num [PiLp.norm_single])]
+  simp
+
+/-- At the frequency `ξ = eⱼ` the remainder of `ξⱼ` after one or more terms is `1`: the
+remainder of a classical expansion need not vanish, it is only smoothing. -/
+theorem coefficient_remainder_frequencyCoord_one (χ : FrequencyCutoff (CoordinateSpace n))
+    (j : Fin n) {N : ℕ} (hN : 1 ≤ N) (x : CoordinateSpace n) :
+    ((frequencyCoord (V := V) j).remainder χ N).coefficient (x, EuclideanSpace.single j 1) =
+      ContinuousLinearMap.id ℂ V := by
+  rw [coefficient_remainder_frequencyCoord χ j hN, χ.apply_eq_zero_of_norm_le_one (by simp)]
+  simp
+
+end Polynomial
 
 end TauCeti.Examples.AsymptoticSum

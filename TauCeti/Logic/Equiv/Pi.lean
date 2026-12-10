@@ -14,7 +14,8 @@ public import Mathlib.Logic.Equiv.Basic
 equivalence `e : α ≃ β` of the index types. Transporting along `e₁ : α ≃ β` and then along
 `e₂ : β ≃ γ` is transporting along the composite `e₁.trans e₂` (`Equiv.piCongrLeft_trans`), so
 relabelling the factors of a product along two bijections in turn is relabelling them along the
-composite bijection.
+composite bijection. For non-dependent functions, transporting along `e` with `Equiv.arrowCongr`,
+leaving the codomain fixed, is precomposition with `e.symm` (`Equiv.arrowCongr_refl_right_apply`).
 -/
 
 public section
@@ -27,5 +28,11 @@ theorem piCongrLeft_trans {α β γ : Sort*} (P : γ → Sort*) (e₁ : α ≃ �
     (piCongrLeft (fun b ↦ P (e₂ b)) e₁).trans (piCongrLeft P e₂) =
       piCongrLeft P (e₁.trans e₂) :=
   symm_bijective.injective <| Equiv.ext fun _ ↦ funext fun _ ↦ (rfl)
+
+/-- Transporting functions along an equivalence `e : α ≃ β` of their domains, leaving the codomain
+fixed, is precomposition with `e.symm`. -/
+theorem arrowCongr_refl_right_apply {α β γ : Sort*} (e : α ≃ β) (f : α → γ) :
+    e.arrowCongr (Equiv.refl γ) f = f ∘ e.symm :=
+  rfl
 
 end Equiv

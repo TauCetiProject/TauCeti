@@ -7,7 +7,7 @@ module
 
 import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.OptimalTransport.GromovWasserstein.Basic
-public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.TransportationDistance
+public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.TransportationDistance.Basic
 
 /-!
 # Distortion is bounded by twice the transportation distance

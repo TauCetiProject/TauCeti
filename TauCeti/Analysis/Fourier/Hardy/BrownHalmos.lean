@@ -65,36 +65,40 @@ private theorem exists_fourierCoeff_eq_inner {T : HardySpace →L[ℂ] HardySpac
     (h : ∀ i j : ℕ, ⟪hardyBasis (i + 1), T (hardyBasis (j + 1))⟫_ℂ =
       ⟪hardyBasis i, T (hardyBasis j)⟫_ℂ) :
     ∃ b : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)), ∀ i j : ℕ,
-      fourierCoeff b ((i : ℤ) - j) = ⟪hardyBasis i, T (hardyBasis j)⟫_ℂ := by
+      AddCircle.fourierCoeff b ((i : ℤ) - j) = ⟪hardyBasis i, T (hardyBasis j)⟫_ℂ := by
   set c := ⟪hardyBasis 0, T (hardyBasis 0)⟫_ℂ
   set b : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)) :=
     (T (hardyBasis 0) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) +
       star (ContinuousLinearMap.adjoint T (hardyBasis 0) :
-        Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) - c • fourierBasis 0
+        Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) - c • AddCircle.fourierBasis 0
   -- The Fourier coefficients of the three summands, through the linear Fourier representation.
-  have hb (k : ℤ) : fourierCoeff b k =
-      fourierCoeff (T (hardyBasis 0) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) k +
-        fourierCoeff (star (ContinuousLinearMap.adjoint T (hardyBasis 0) :
+  have hb (k : ℤ) : AddCircle.fourierCoeff b k =
+      AddCircle.fourierCoeff (T (hardyBasis 0) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) k +
+        AddCircle.fourierCoeff (star (ContinuousLinearMap.adjoint T (hardyBasis 0) :
           Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))
-          k - c * fourierCoeff (fourierBasis (T := 1) 0) k := by
-    simp only [b, ← fourierBasis_repr, map_sub, map_add, map_smul]
+          k - c * AddCircle.fourierCoeff (AddCircle.fourierBasis (T := 1) 0) k := by
+    simp only [b, ← AddCircle.fourierBasis_repr, map_sub, map_add, map_smul]
     rfl
   -- The first column of `T` and the conjugated first column of `T†`, the first row of `T`.
-  have hT (d : ℕ) : fourierCoeff (T (hardyBasis 0) : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))
+  have hT (d : ℕ) : AddCircle.fourierCoeff (T (hardyBasis 0) : Lp ℂ 2 (AddCircle.haarAddCircle (T
+      := 1)))
       d = ⟪hardyBasis d, T (hardyBasis 0)⟫_ℂ := by
     rw [← hardyBasis_repr, HilbertBasis.repr_apply_apply]
-  have hA (d : ℕ) : starRingEnd ℂ (fourierCoeff (ContinuousLinearMap.adjoint T (hardyBasis 0) :
+  have hA (d : ℕ) : starRingEnd ℂ (AddCircle.fourierCoeff (ContinuousLinearMap.adjoint T
+      (hardyBasis 0) :
       Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) d) = ⟪hardyBasis 0, T (hardyBasis d)⟫_ℂ := by
     rw [← hardyBasis_repr, HilbertBasis.repr_apply_apply, inner_conj_symm,
       ContinuousLinearMap.adjoint_inner_left]
   -- Off the diagonal one summand vanishes; on it, the correction `c` cancels the double count.
-  have hcol (d : ℕ) : fourierCoeff b d = ⟪hardyBasis d, T (hardyBasis 0)⟫_ℂ := by
-    rw [hb, Lp.fourierCoeff_star, RCLike.star_def, coe_fourierBasis, fourierCoeff_fourierLp, hT]
+  have hcol (d : ℕ) : AddCircle.fourierCoeff b d = ⟪hardyBasis d, T (hardyBasis 0)⟫_ℂ := by
+    rw [hb, Lp.fourierCoeff_star, RCLike.star_def, AddCircle.coe_fourierBasis,
+        fourierCoeff_fourierLp, hT]
     rcases Nat.eq_zero_or_pos d with rfl | hd
     · simpa [c] using hA 0
     · simp [HardySpace.fourierCoeff_eq_zero _ (by omega : -(d : ℤ) < 0), hd.ne']
-  have hrow (d : ℕ) : fourierCoeff b (-d) = ⟪hardyBasis 0, T (hardyBasis d)⟫_ℂ := by
-    rw [hb, Lp.fourierCoeff_star, RCLike.star_def, coe_fourierBasis, fourierCoeff_fourierLp,
+  have hrow (d : ℕ) : AddCircle.fourierCoeff b (-d) = ⟪hardyBasis 0, T (hardyBasis d)⟫_ℂ := by
+    rw [hb, Lp.fourierCoeff_star, RCLike.star_def, AddCircle.coe_fourierBasis,
+        fourierCoeff_fourierLp,
       neg_neg, hA]
     rcases Nat.eq_zero_or_pos d with rfl | hd
     · simpa [c] using hT 0
@@ -113,15 +117,15 @@ symbol `b` of the shift-invariant Hardy matrix of `T` is the matrix coefficient 
 translates `e_N f` and `e_N q`, for all sufficiently large `N`. -/
 private theorem eventually_inner_multiplicationOperator_eq {T : HardySpace →L[ℂ] HardySpace}
     {b : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))}
-    (hb : ∀ i j : ℕ, fourierCoeff b ((i : ℤ) - j) = ⟪hardyBasis i, T (hardyBasis j)⟫_ℂ)
+    (hb : ∀ i j : ℕ, AddCircle.fourierCoeff b ((i : ℤ) - j) = ⟪hardyBasis i, T (hardyBasis j)⟫_ℂ)
     {f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))}
-    (hf : f ∈ span ℂ (Set.range (fourierBasis (T := 1))))
-    {q : C(UnitAddCircle, ℂ)} (hq : q ∈ span ℂ (Set.range (fourier (T := 1)))) :
+    (hf : f ∈ span ℂ (Set.range (AddCircle.fourierBasis (T := 1))))
+    {q : C(UnitAddCircle, ℂ)} (hq : q ∈ span ℂ (Set.range (AddCircle.fourier (T := 1)))) :
     ∀ᶠ N : ℤ in Filter.atTop,
       ⟪f, Lp.multiplicationOperator (ContinuousMap.toLp (E := ℂ) ∞ AddCircle.haarAddCircle ℂ q)
         b⟫_ℂ =
-      ⟪Lp.multiplicationOperator (fourierLp (T := 1) ∞ N) f,
-        hardySubmodule.extendByZero T (Lp.multiplicationOperator (fourierLp (T := 1) ∞ N)
+      ⟪Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ N) f,
+        hardySubmodule.extendByZero T (Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ N)
           (ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ q))⟫_ℂ := by
   have hA (u : HardySpace) : (hardySubmodule.extendByZero T) u = T u :=
     hardySubmodule.extendByZero_apply_coe T u
@@ -136,9 +140,9 @@ private theorem eventually_inner_multiplicationOperator_eq {T : HardySpace →L[
         with N hm hn
       obtain ⟨i, hi⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ N + m)
       obtain ⟨j, hj⟩ := Int.eq_ofNat_of_zero_le (by omega : 0 ≤ N + n)
-      have hq₂ : ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ (fourier n) =
-          fourierBasis (T := 1) n := by
-        rw [coe_fourierBasis]
+      have hq₂ : ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ (AddCircle.fourier n) =
+          AddCircle.fourierBasis (T := 1) n := by
+        rw [AddCircle.coe_fourierBasis]
       -- Both sides are the matrix entry `b̂(m - n) = ⟪e_{N+m}, T e_{N+n}⟫`.
       -- `ContinuousMap.toLp ∞` of `fourier n` is the abbreviation `fourierLp ∞ n`.
       rw [hq₂, inner_fourierBasis_multiplicationOperator_fourierLp]
@@ -169,25 +173,26 @@ private theorem eventually_inner_multiplicationOperator_eq {T : HardySpace →L[
 on trigonometric polynomials. -/
 private theorem norm_multiplicationOperator_toLp_apply_le {T : HardySpace →L[ℂ] HardySpace}
     {b : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))}
-    (hb : ∀ i j : ℕ, fourierCoeff b ((i : ℤ) - j) = ⟪hardyBasis i, T (hardyBasis j)⟫_ℂ)
-    {q : C(UnitAddCircle, ℂ)} (hq : q ∈ span ℂ (Set.range (fourier (T := 1)))) :
+    (hb : ∀ i j : ℕ, AddCircle.fourierCoeff b ((i : ℤ) - j) = ⟪hardyBasis i, T (hardyBasis j)⟫_ℂ)
+    {q : C(UnitAddCircle, ℂ)} (hq : q ∈ span ℂ (Set.range (AddCircle.fourier (T := 1)))) :
     ‖Lp.multiplicationOperator (ContinuousMap.toLp (E := ℂ) ∞ AddCircle.haarAddCircle ℂ q) b‖ ≤
       ‖T‖ * ‖ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ q‖ := by
   set v := Lp.multiplicationOperator (ContinuousMap.toLp (E := ℂ) ∞ AddCircle.haarAddCircle ℂ q) b
   set C := ‖T‖ * ‖ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ q‖
   have hU (N : ℤ) (g : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) :
-      ‖Lp.multiplicationOperator (fourierLp (T := 1) ∞ N) g‖ = ‖g‖ :=
+      ‖Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ N) g‖ = ‖g‖ :=
     Lp.norm_multiplicationOperator_apply_of_ae_norm_eq_one (ae_norm_fourierLp_eq_one ∞ N) g
-  have hD : Dense (span ℂ (Set.range (fourierBasis (T := 1))) :
+  have hD : Dense (span ℂ (Set.range (AddCircle.fourierBasis (T := 1))) :
       Set (Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)))) :=
-    dense_iff_topologicalClosure_eq_top.2 (fourierBasis (T := 1)).dense_span
+    dense_iff_topologicalClosure_eq_top.2 (AddCircle.fourierBasis (T := 1)).dense_span
   -- The functional `⟪·, v⟫` is bounded by `C` on trigonometric polynomials, hence everywhere.
   have hbound : ∀ f : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1)), ‖⟪f, v⟫_ℂ‖ ≤ C * ‖f‖ := by
     refine hD.induction (fun f hf ↦ ?_) (isClosed_le (by fun_prop) (by fun_prop))
     obtain ⟨N, hN⟩ := (eventually_inner_multiplicationOperator_eq hb hf hq).exists
     rw [hN]
-    calc _ ≤ ‖Lp.multiplicationOperator (fourierLp (T := 1) ∞ N) f‖ *
-          (‖hardySubmodule.extendByZero T‖ * ‖Lp.multiplicationOperator (fourierLp (T := 1) ∞ N)
+    calc _ ≤ ‖Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ N) f‖ *
+          (‖hardySubmodule.extendByZero T‖ * ‖Lp.multiplicationOperator (AddCircle.fourierLp (T :=
+              1) ∞ N)
             (ContinuousMap.toLp (E := ℂ) 2 AddCircle.haarAddCircle ℂ q)‖) :=
           (norm_inner_le_norm _ _).trans
             (mul_le_mul_of_nonneg_left (ContinuousLinearMap.le_opNorm _ _) (norm_nonneg _))
@@ -208,8 +213,7 @@ private theorem exists_toeplitz_eq_of_inner_hardyBasis_succ {T : HardySpace →L
   obtain ⟨b, hb⟩ := exists_fourierCoeff_eq_inner h
   -- The multiplier criterion makes `b` essentially bounded by `‖T‖`.
   have hbT : eLpNorm (⇑b) ∞ AddCircle.haarAddCircle ≤ ‖T‖ₑ := by
-    refine eLpNorm_top_le_of_forall_mem_span_fourier (p := 2) ENNReal.ofNat_ne_top
-      (Lp.aestronglyMeasurable b) fun q hq ↦ ?_
+    refine eLpNorm_top_le_of_forall_mem_span_fourier (p := 2) fun q hq ↦ ?_
     have hae : ⇑(Lp.multiplicationOperator
         (ContinuousMap.toLp (E := ℂ) ∞ AddCircle.haarAddCircle ℂ q) b) =ᵐ[AddCircle.haarAddCircle]
           ⇑b * ⇑q := by
@@ -226,7 +230,7 @@ private theorem exists_toeplitz_eq_of_inner_hardyBasis_succ {T : HardySpace →L
   have hb_mem : MemLp (⇑b) ∞ AddCircle.haarAddCircle :=
     memLp_iff.2 (hbT.trans_lt eNorm_lt_top)
   refine ⟨hb_mem.toLp b, HilbertBasis.ext_inner_apply hardyBasis hardyBasis fun i j ↦ ?_⟩
-  rw [inner_hardyBasis_toeplitz_hardyBasis, fourierCoeff_congr_ae hb_mem.coeFn_toLp, hb]
+  rw [inner_hardyBasis_toeplitz_hardyBasis, AddCircle.fourierCoeff_congr_ae hb_mem.coeFn_toLp, hb]
 
 /-- An operator on Hardy space is a Toeplitz operator `T_a` for an essentially bounded symbol `a`
 if and only if its matrix in the Hardy basis is constant along diagonals. -/
@@ -246,16 +250,18 @@ for a unique essentially bounded symbol `a` if and only if `S† T S = T`, where
 forward shift. -/
 theorem existsUnique_toeplitz_eq_iff_adjoint_comp_comp_eq (T : HardySpace →L[ℂ] HardySpace) :
     (∃! a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1)), toeplitz a = T) ↔
-      ContinuousLinearMap.adjoint (toeplitz (fourierLp (T := 1) ∞ 1)) ∘L T ∘L
-        toeplitz (fourierLp (T := 1) ∞ 1) = T := by
+      ContinuousLinearMap.adjoint (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) ∘L T ∘L
+        toeplitz (AddCircle.fourierLp (T := 1) ∞ 1) = T := by
   have hshift (i j : ℕ) : ⟪hardyBasis i, (ContinuousLinearMap.adjoint
-      (toeplitz (fourierLp (T := 1) ∞ 1)) ∘L T ∘L toeplitz (fourierLp (T := 1) ∞ 1))
+      (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) ∘L T ∘L toeplitz (AddCircle.fourierLp (T := 1)
+          ∞ 1))
         (hardyBasis j)⟫_ℂ = ⟪hardyBasis (i + 1), T (hardyBasis (j + 1))⟫_ℂ := by
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.adjoint_inner_right, toeplitz_fourierLp_one_hardyBasis,
       toeplitz_fourierLp_one_hardyBasis]
   have hexists : (∃ a, toeplitz a = T) ↔ ContinuousLinearMap.adjoint
-      (toeplitz (fourierLp (T := 1) ∞ 1)) ∘L T ∘L toeplitz (fourierLp (T := 1) ∞ 1) = T := by
+      (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1)) ∘L T ∘L toeplitz (AddCircle.fourierLp (T := 1)
+          ∞ 1) = T := by
     rw [exists_toeplitz_eq_iff_inner_hardyBasis_succ]
     refine ⟨fun h ↦ HilbertBasis.ext_inner_apply hardyBasis hardyBasis fun i j ↦ ?_,
       fun h i j ↦ ?_⟩

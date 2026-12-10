@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
-public import TauCeti.Analysis.PDE.Incompressible.Vorticity
+public import TauCeti.Analysis.PDE.Incompressible.Vorticity.Basic
 public import TauCeti.Dynamics.Flow.Interval
 import TauCeti.Analysis.Calculus.FDeriv.ExactPullback
 import TauCeti.Analysis.InnerProductSpace.Adjoint

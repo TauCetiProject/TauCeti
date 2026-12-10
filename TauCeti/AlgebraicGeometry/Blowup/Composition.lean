@@ -389,7 +389,7 @@ private theorem comap_affineBlowupι_pow_mul_eq {a : R} (ha : a ∈ I)
   have hI : ((ofIdealTop (I.map (Scheme.ΓSpecIso (.of R)).inv.hom)).comap
       (Proj.toSpecCoeff (grade I))).comap (affineBlowupι (Localization.Away a) ha) =
       ofIdealTop ((Ideal.span {algebraMap R B a}).map (Scheme.ΓSpecIso B).inv.hom) := by
-    rw [← comap_comp, toSpecCoeff_reesAlgebra, comap_affineBlowupι_eq_ofIdealTop,
+    rw [← affineBlowupExceptionalIdeal_def, comap_affineBlowupι_affineBlowupExceptionalIdeal,
       Ideal.map_span, Set.image_singleton]
   rw [comap_mul, comap_pow, hI, hJ, ← ofIdealTop_pow, ← ofIdealTop_mul, ← Ideal.map_pow,
     ← Ideal.map_mul, Ideal.span_singleton_pow]
@@ -408,11 +408,7 @@ private theorem exists_fin_clear_chartIdeal {a : R} (ha : a ∈ I)
           Ideal.span (Set.range fun l ↦ algebraMap R _ (a ^ (d - m) * c l)) := by
   let B := I.affineBlowup a (Localization.Away a)
   obtain ⟨n, z, hz⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hJ
-  have hmem (l : Fin n) :
-      ∃ k : ℕ, ∃ y ∈ I ^ k, algebraMap R B a ^ k * z l = algebraMap R B y := by
-    obtain ⟨k, y, hy, hky⟩ := (Ideal.mem_affineBlowup_iff ha).mp (z l).property
-    exact ⟨k, y, hy, Subtype.ext hky⟩
-  choose k y _ hky using hmem
+  choose k y _ hky using fun l ↦ Ideal.exists_pow_mul_eq_algebraMap_affineBlowup ha (z l)
   let m := Finset.univ.sup k
   let c : Fin n → R := fun l ↦ a ^ (m - k l) * y l
   have hc_eq (l : Fin n) : algebraMap R B (c l) = algebraMap R B a ^ m * z l := by

@@ -15,7 +15,9 @@ Mathlib's `ContinuousLinearMap.compLpL` postcomposes `Lp E p μ` classes with a 
 map. For a continuous linear equivalence `e : E ≃L[𝕜] F`, postcomposition with `e` and with
 `e.symm` are mutually inverse, which gives the continuous linear equivalence
 `ContinuousLinearEquiv.compLpL e p μ : Lp E p μ ≃L[𝕜] Lp F p μ`. It is the counterpart for
-continuous linear equivalences of `LinearIsometryEquiv.compLpₗᵢ`. In particular, postcomposition
+continuous linear equivalences of `LinearIsometryEquiv.compLpₗᵢ`; at the level of
+`ContinuousLinearMap.compLp` the inverse laws are `ContinuousLinearEquiv.symm_compLp_compLp` and
+`ContinuousLinearEquiv.compLp_symm_compLp`. In particular, postcomposition
 with an invertible continuous linear map is invertible
 (`ContinuousLinearMap.IsInvertible.compLpL`).
 -/
@@ -63,6 +65,26 @@ variable {e p μ}
 /-- `e.compLpL p μ u` is almost everywhere `e ∘ u`. -/
 theorem coeFn_compLpL (u : Lp E p μ) : e.compLpL p μ u =ᵐ[μ] fun a ↦ e (u a) :=
   (e : E →L[𝕜] F).coeFn_compLpL u
+
+omit [Fact (1 ≤ p)] in
+/-- Postcomposing an `Lᵖ` class with `e` and then with `e.symm` gives it back. -/
+theorem symm_compLp_compLp (u : Lp E p μ) :
+    (e.symm : F →L[𝕜] E).compLp ((e : E →L[𝕜] F).compLp u) = u := by
+  rw [ContinuousLinearMap.compLp_compLp, e.coe_symm_comp_coe, ContinuousLinearMap.id_compLp]
+
+omit [Fact (1 ≤ p)] in
+/-- Postcomposing an `Lᵖ` class with `e.symm` and then with `e` gives it back. -/
+theorem compLp_symm_compLp (u : Lp F p μ) :
+    (e : E →L[𝕜] F).compLp ((e.symm : F →L[𝕜] E).compLp u) = u :=
+  e.symm.symm_compLp_compLp u
+
+omit [Fact (1 ≤ p)] in
+/-- Applying `e` pointwise to the postcomposition of `u` with `e.symm` recovers `u` almost
+everywhere. -/
+theorem apply_symm_compLp_ae_eq (u : Lp F p μ) :
+    (fun a ↦ e ((e.symm : F →L[𝕜] E).compLp u a)) =ᵐ[μ] u := by
+  filter_upwards [(e.symm : F →L[𝕜] E).coeFn_compLp u] with a ha
+  rw [ha, coe_coe, apply_symm_apply]
 
 end ContinuousLinearEquiv
 

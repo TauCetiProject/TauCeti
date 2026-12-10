@@ -112,12 +112,6 @@ lemma hermiteFunction_one_eq (x : ℝ) :
   rw [hermiteFunction_one, hermiteFunction_zero]
   ring
 
-/-- The second probabilists' Hermite polynomial is `X^2 - 1`, evaluated over `ℝ`. -/
-private lemma aeval_hermite_two (x : ℝ) :
-    aeval x (hermite 2) = x ^ 2 - 1 := by
-  rw [Polynomial.hermite_add_two 0, hermite_one, hermite_zero]
-  simp [pow_two]
-
 /-- The second Hermite function in pointwise form. -/
 lemma hermiteFunction_two (x : ℝ) :
     hermiteFunction 2 x =

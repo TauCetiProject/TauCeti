@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.Ring.Int.Units
+
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.GroupTheory.Perm.DomMulAct
@@ -32,6 +34,8 @@ covering the range is weighted by its occurrence count.
 * `Function.sum_occCount_eq_card`: the total occurrence count is the cardinality of the index type.
 * `Function.exists_equiv_of_occCount_eq`, `Function.exists_perm_of_occCount_eq`: equal counts on
   finite families give a bijection of their index types.
+* `Function.exists_perm_of_card_filter_eq_neg_one`: two `ℤˣ`-valued families with the same number
+  of `-1` entries differ by a permutation of the index type.
 * `Function.occCount_subtype_ne`, `Function.exists_equiv_subtype_ne_of_occCount_eq`: deleting the
   indices with value `z` keeps the other counts, so equal counts away from `z` match the
   remaining indices.
@@ -44,6 +48,9 @@ covering the range is weighted by its occurrence count.
 * `Nat.card_subtype_perm_of_map_univ_eq`, `Nat.card_subtype_equiv_of_map_univ_eq`: the number of
   permutations or equivalences intertwining families with multiset of values `σ` is
   `∏ y ∈ σ.toFinset, (σ.count y)!`.
+* `Function.occCount_sigma_snd`, `Setoid.exists_equiv_of_sigma_equiv`: occurrence counts on a
+  constant sigma type `Σ _ : ι, X` and cancelling a finite nonempty factor from a
+  `Setoid`-preserving bijection of sigma types.
 
 -/
 
@@ -228,7 +235,41 @@ theorem exists_perm_of_map_univ_eq [Fintype X] {u v : X → S}
   intro a
   rw [occCount_eq_count_map_univ, occCount_eq_count_map_univ, h]
 
+/-- The occurrence count of a value along the second projection of a constant sigma type
+`Σ _ : ι, X` is `Nat.card ι` times its occurrence count on `X`. -/
+theorem occCount_sigma_snd {ι : Type*} (f : X → S) (y : S) :
+    occCount (fun p : Σ _ : ι, X ↦ f p.snd) y = Nat.card ι * occCount f y := by
+  rw [occCount_def, occCount_def, ← Nat.card_prod]
+  exact Nat.card_congr <|
+    ((Equiv.subtypeEquiv (Equiv.sigmaEquivProd ι X) fun _ ↦ Iff.rfl).trans
+      (Equiv.subtypeProdEquivSigmaSubtype fun (_ : ι) (x : X) ↦ f x = y)).trans
+      (Equiv.sigmaEquivProd ι {x : X // f x = y})
+
 end Function
+
+namespace Setoid
+
+/-- If a bijection `(Σ _ : ι, s) ≃ (Σ _ : ι, t)` with finite nonempty `ι` matches each
+`s`-coordinate with a `Setoid`-equivalent `t`-coordinate, then there is already a matching
+bijection `s ≃ t`. -/
+theorem exists_equiv_of_sigma_equiv {ι s t : Type*} [Finite ι] [Nonempty ι] [Finite s] [Finite t]
+    (r : Setoid (s ⊕ t)) (eMatch : (Σ _ : ι, s) ≃ (Σ _ : ι, t))
+    (heMatch : ∀ p : Σ _ : ι, s, r (.inl p.snd) (.inr (eMatch p).snd)) :
+    ∃ e : s ≃ t, ∀ i : s, r (.inl i) (.inr (e i)) := by
+  let clsL : s → Quotient r := fun i ↦ Quotient.mk r (.inl i)
+  let clsR : t → Quotient r := fun j ↦ Quotient.mk r (.inr j)
+  have hocc (c : Quotient r) : Function.occCount clsL c = Function.occCount clsR c := by
+    refine Nat.eq_of_mul_eq_mul_left (Nat.card_pos (α := ι)) ?_
+    rw [← Function.occCount_sigma_snd clsL c, ← Function.occCount_sigma_snd clsR c,
+      Function.occCount_def, Function.occCount_def]
+    exact Nat.card_congr (Equiv.subtypeEquiv eMatch fun p ↦ by
+      have hcls : clsL p.snd = clsR (eMatch p).snd := by
+        simpa only [clsL, clsR] using Quotient.sound (heMatch p)
+      rw [hcls])
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq hocc
+  exact ⟨e, fun i ↦ Quotient.exact (congrFun he i).symm⟩
+
+end Setoid
 
 namespace Finset
 
@@ -306,3 +347,21 @@ theorem Nat.card_subtype_equiv_of_map_univ_eq {X Y S : Type*} [Fintype X] [Finty
     (Equiv.equivCongr (Equiv.refl X) e₀).subtypeEquiv fun g ↦
       forall_congr' fun x ↦ by simp [he₀']
   rw [← Nat.card_congr E, Nat.card_subtype_perm_of_map_univ_eq hu]
+
+/-- Two `ℤˣ`-valued functions on a finite type with the same number of `-1` entries differ by a
+permutation of the domain. -/
+theorem Function.exists_perm_of_card_filter_eq_neg_one {ι : Type*} [Fintype ι] {u v : ι → ℤˣ}
+    (h : (Finset.univ.filter fun i ↦ u i = -1).card =
+      (Finset.univ.filter fun i ↦ v i = -1).card) :
+    ∃ e : Equiv.Perm ι, v ∘ e = u := by
+  have hocc_sum (f : ι → ℤˣ) :
+      Function.occCount f 1 + Function.occCount f (-1) = Nat.card ι := by
+    simpa [Finset.sum_pair (by decide : (1 : ℤˣ) ≠ -1)] using
+      Function.sum_occCount_eq_card f (T := ({1, -1} : Finset ℤˣ)) fun i ↦ by
+        rcases Int.units_eq_one_or (f i) with h | h <;> simp [h]
+  refine Function.exists_perm_of_occCount_eq fun s ↦ ?_
+  have hneg : Function.occCount u (-1) = Function.occCount v (-1) := by
+    rw [Function.occCount_eq_card_filter, Function.occCount_eq_card_filter, h]
+  rcases Int.units_eq_one_or s with rfl | rfl
+  · have := hocc_sum u; have := hocc_sum v; omega
+  · exact hneg
