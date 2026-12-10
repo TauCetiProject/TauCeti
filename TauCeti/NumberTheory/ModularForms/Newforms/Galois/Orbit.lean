@@ -202,24 +202,34 @@ theorem smul_eq_smul_iff_comp_val_eq {σ τ : ℂ ≃ₐ[K] ℂ} :
 into `ℂ` of the field `L` generated over `K` by the coefficients of `f`: `σ • f` corresponds to the
 restriction of `σ` to `L` (`orbitEquivAlgHom_smul`). Every embedding of `L` extends to an
 automorphism of `ℂ` since `L` is algebraic over `K`. -/
-noncomputable def orbitEquivAlgHom : MulAction.orbit (ℂ ≃ₐ[K] ℂ) f ≃ (L →ₐ[K] ℂ) := by
-  have : Algebra.IsAlgebraic K L := hL ▸ IntermediateField.isAlgebraic_adjoin
-    (by rintro _ ⟨n, rfl⟩; exact (f.isIntegral_qExpansion_coeff n).tower_top)
-  let σ (g : MulAction.orbit (ℂ ≃ₐ[K] ℂ) f) : ℂ ≃ₐ[K] ℂ :=
-    (MulAction.mem_orbit_iff.mp g.property).choose
-  have hσ (g : MulAction.orbit (ℂ ≃ₐ[K] ℂ) f) : σ g • f = g :=
-    (MulAction.mem_orbit_iff.mp g.property).choose_spec
-  refine Equiv.ofBijective (fun g ↦ (σ g : ℂ →ₐ[K] ℂ).comp L.val) ⟨fun g g' h ↦ ?_, fun φ ↦ ?_⟩
-  · exact Subtype.ext
-      ((hσ g).symm.trans (((smul_eq_smul_iff_comp_val_eq f hL).mpr h).trans (hσ g')))
-  · obtain ⟨τ, hτ⟩ := IntermediateField.exists_algEquiv_apply_eq_of_isAlgebraic L φ
-    exact ⟨⟨τ • f, MulAction.mem_orbit f τ⟩,
-      ((smul_eq_smul_iff_comp_val_eq f hL).mp (hσ _)).trans (AlgHom.ext hτ)⟩
+noncomputable def orbitEquivAlgHom : MulAction.orbit (ℂ ≃ₐ[K] ℂ) f ≃ (L →ₐ[K] ℂ) :=
+  Equiv.ofBijective
+    (fun g ↦ ((MulAction.mem_orbit_iff.mp g.property).choose : ℂ →ₐ[K] ℂ).comp L.val) <| by
+    have : Algebra.IsAlgebraic K L := hL ▸ IntermediateField.isAlgebraic_adjoin
+      (by rintro _ ⟨n, rfl⟩; exact (f.isIntegral_qExpansion_coeff n).tower_top)
+    -- the automorphism chosen for `g` takes `f` to `g`
+    have hσ (g : MulAction.orbit (ℂ ≃ₐ[K] ℂ) f) :
+        (MulAction.mem_orbit_iff.mp g.property).choose • f = g :=
+      (MulAction.mem_orbit_iff.mp g.property).choose_spec
+    refine ⟨fun g g' h ↦ Subtype.ext ?_, fun φ ↦ ?_⟩
+    · exact (hσ g).symm.trans (((smul_eq_smul_iff_comp_val_eq f hL).mpr h).trans (hσ g'))
+    · obtain ⟨τ, hτ⟩ := IntermediateField.exists_algEquiv_apply_eq_of_isAlgebraic L φ
+      exact ⟨⟨τ • f, MulAction.mem_orbit f τ⟩,
+        ((smul_eq_smul_iff_comp_val_eq f hL).mp (hσ _)).trans (AlgHom.ext hτ)⟩
+
+/-- The embedding corresponding to a conjugate `g` of `f` is the restriction to `L` of the
+automorphism of `ℂ` chosen to take `f` to `g`. -/
+theorem orbitEquivAlgHom_apply (g : MulAction.orbit (ℂ ≃ₐ[K] ℂ) f) :
+    orbitEquivAlgHom f hL g =
+      ((MulAction.mem_orbit_iff.mp g.property).choose : ℂ →ₐ[K] ℂ).comp L.val :=
+  Equiv.ofBijective_apply _ _ g
 
 /-- The embedding corresponding to the conjugate `σ • f` is the restriction of `σ`. -/
 theorem orbitEquivAlgHom_smul (σ : ℂ ≃ₐ[K] ℂ) :
-    orbitEquivAlgHom f hL ⟨σ • f, MulAction.mem_orbit f σ⟩ = (σ : ℂ →ₐ[K] ℂ).comp L.val :=
-  (smul_eq_smul_iff_comp_val_eq f hL).mp
+    orbitEquivAlgHom f hL ⟨σ • f, MulAction.mem_orbit f σ⟩ = (σ : ℂ →ₐ[K] ℂ).comp L.val := by
+  rw [orbitEquivAlgHom_apply]
+  -- the chosen automorphism and `σ` both take `f` to `σ • f`
+  exact (smul_eq_smul_iff_comp_val_eq f hL).mp
     (MulAction.mem_orbit_iff.mp (MulAction.mem_orbit f σ)).choose_spec
 
 /-- The Fourier coefficients of a conjugate `g` of `f` are the images of those of `f` under the
