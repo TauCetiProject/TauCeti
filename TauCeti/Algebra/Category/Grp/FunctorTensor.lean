@@ -264,12 +264,63 @@ lemma mapHom_def {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d)
   (rfl)
 
 /-- Action of `objectwiseTensor.mapHom` on pure tensors. -/
+-- The `show ... from` ascriptions let downstream `rw` steps (which check types at `implicit`
+-- transparency) match `ConcreteCategory.hom` on `(((objectwiseTensor C).obj M).obj N).obj c`.
 @[simp]
 lemma mapHom_tmul {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d)
     (m : M.obj c) (n : N.obj c) :
     mapHom u v (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) =
       (show (((objectwiseTensor C).obj M').obj N').obj d from u m ⊗ₜ v n) :=
   (rfl)
+
+/-- `objectwiseTensor.mapHom` sends identity morphisms to the identity. -/
+@[simp]
+lemma mapHom_id {c : C} :
+    mapHom (M := M) (N := N) (M' := M) (N' := N) (𝟙 (M.obj c)) (𝟙 (N.obj c)) = 𝟙 _ :=
+  obj_hom_ext fun _ _ ↦ by
+    rw [mapHom_tmul, ConcreteCategory.id_apply, ConcreteCategory.id_apply,
+      ConcreteCategory.id_apply]
+
+/-- Composing `objectwiseTensor.mapHom` on the left with another `objectwiseTensor.mapHom`. -/
+lemma mapHom_comp {M'' N'' : C ⥤ AddCommGrpCat.{w}} {c d e : C}
+    (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d)
+    (u' : M'.obj d ⟶ M''.obj e) (v' : N'.obj d ⟶ N''.obj e) :
+    mapHom u v ≫ mapHom u' v' = mapHom (u ≫ u') (v ≫ v') :=
+  obj_hom_ext fun _ _ ↦ by
+    rw [ConcreteCategory.comp_apply, mapHom_tmul, mapHom_tmul, mapHom_tmul,
+      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+
+/-- `objectwiseTensor.mapHom` is additive in its first argument. -/
+lemma mapHom_add_left {c d : C} (u₁ u₂ : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d) :
+    mapHom (u₁ + u₂) v = mapHom u₁ v + mapHom u₂ v :=
+  obj_hom_ext fun _ _ ↦ by
+    rw [AddCommGrpCat.hom_add_apply, mapHom_tmul, mapHom_tmul, mapHom_tmul,
+      AddCommGrpCat.hom_add_apply]
+    exact add_tmul _ _ _
+
+/-- `objectwiseTensor.mapHom` is additive in its second argument. -/
+lemma mapHom_add_right {c d : C} (u : M.obj c ⟶ M'.obj d) (v₁ v₂ : N.obj c ⟶ N'.obj d) :
+    mapHom u (v₁ + v₂) = mapHom u v₁ + mapHom u v₂ :=
+  obj_hom_ext fun _ _ ↦ by
+    rw [AddCommGrpCat.hom_add_apply, mapHom_tmul, mapHom_tmul, mapHom_tmul,
+      AddCommGrpCat.hom_add_apply]
+    exact tmul_add _ _ _
+
+/-- The functor map of `(objectwiseTensor C).obj M |>.obj N` on `f` is `mapHom (M.map f) (N.map f)`.
+-/
+lemma obj_obj_map_eq_mapHom {c d : C} (f : c ⟶ d) :
+    (((objectwiseTensor C).obj M).obj N).map f = mapHom (M.map f) (N.map f) :=
+  obj_hom_ext fun _ _ ↦ by rw [obj_obj_map_tmul, mapHom_tmul]
+
+/-- The component of `(objectwiseTensor C).map α |>.app N` at `c` is `mapHom (α.app c) (𝟙 _)`. -/
+lemma map_app_app_eq_mapHom (α : M ⟶ M') (N : C ⥤ AddCommGrpCat.{w}) (c : C) :
+    (((objectwiseTensor C).map α).app N).app c = mapHom (α.app c) (𝟙 (N.obj c)) :=
+  obj_hom_ext fun _ _ ↦ by rw [map_app_app_tmul, mapHom_tmul, ConcreteCategory.id_apply]
+
+/-- The component of `(objectwiseTensor C).obj M |>.map β` at `c` is `mapHom (𝟙 _) (β.app c)`. -/
+lemma obj_map_app_eq_mapHom (M : C ⥤ AddCommGrpCat.{w}) (β : N ⟶ N') (c : C) :
+    (((objectwiseTensor C).obj M).map β).app c = mapHom (𝟙 (M.obj c)) (β.app c) :=
+  obj_hom_ext fun _ _ ↦ by rw [obj_map_app_tmul, mapHom_tmul, ConcreteCategory.id_apply]
 
 /-- A morphism `mapHom u v` splits as a sum of pre- and post-compositions with functor structure
 maps whenever the corresponding pure-tensor identity holds. -/
@@ -361,6 +412,9 @@ lemma map_evaluation (S : ShortComplex (C ⥤ AddCommGrpCat.{w}))
     (K : C ⥤ AddCommGrpCat.{w}) (c : C) :
     (S.map ((objectwiseTensor C).obj K)).map ((evaluation C AddCommGrpCat.{w}).obj c) =
       (S.map ((evaluation C AddCommGrpCat.{w}).obj c)).map (AddCommGrpCat.tensorLeft (K.obj c)) :=
+  -- Both sides have the same underlying objects `AddCommGrpCat.of (K.obj c ⊗[ℤ] S.Xᵢ.obj c)` and
+  -- both maps are `AddCommGrpCat.ofHom (TensorProduct.map LinearMap.id _)` (since
+  -- `(𝟙 (K.obj c)).hom.toIntLinearMap` is definitionally `LinearMap.id`).
   rfl
 
 end objectwiseTensor

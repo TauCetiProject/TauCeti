@@ -56,6 +56,8 @@ lemma tensorLeft_hom_ext {A X Y : AddCommGrpCat.{w}} {f g : (tensorLeft A).obj X
   tensor_hom_ext h
 
 /-- Action of `(tensorLeft A).map f` on pure tensors. -/
+-- The `show (tensorLeft A).obj X from a ⊗ₜ x` ascription lets downstream `rw` steps (which check
+-- types at `implicit` transparency) match `ConcreteCategory.hom` on `(tensorLeft A).obj X`.
 @[simp]
 lemma tensorLeft_map_tmul (A : AddCommGrpCat.{w}) {X Y : AddCommGrpCat.{w}} (f : X ⟶ Y)
     (a : A) (x : X) :
@@ -66,6 +68,7 @@ instance (A : AddCommGrpCat.{w}) : (tensorLeft A).Additive where
   map_add := tensorLeft_hom_ext fun _ _ ↦ by
     rw [AddCommGrpCat.hom_add_apply, tensorLeft_map_tmul, tensorLeft_map_tmul, tensorLeft_map_tmul,
       AddCommGrpCat.hom_add_apply, tmul_add]
+    -- `(tensorLeft A).obj Y` is definitionally `AddCommGrpCat.of (A ⊗[ℤ] Y)`, so addition matches.
     rfl
 
 end AddCommGrpCat

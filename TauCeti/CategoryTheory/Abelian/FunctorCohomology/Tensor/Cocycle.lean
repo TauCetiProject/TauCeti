@@ -72,6 +72,7 @@ theorem tensor_component {c d : C} (f : c ⟶ d) :
   rw [tensor, biprod_component]
   dsimp only
   rw [objectwiseTensor.mapHom_def, objectwiseTensor.mapHom_def]
+  -- Both sides match up to the implicit type ascription on `biprod.inl` and `biprod.inr`.
   rfl
 
 /-- Projecting the component of `D₁.tensor D₂` to the first summand `G₁ ⊗ F₂` gives
@@ -108,16 +109,19 @@ theorem tensor_extClass_comp_fst [F₂.HasFlatValues] :
     (D₁.shortExact_extension.map_of_exact ((T).flip.obj F₂)) (𝟙 _) biprod.fst
     (fun c ↦ objectwiseTensor.mapHom (M := F₁) (N := F₂) (M' := D₁.extension.X₂) (N' := F₂)
       (D₁.extensionInr c) (𝟙 (F₂.obj c)))
-    (fun c ↦ objectwiseTensor.obj_hom_ext fun a b ↦ by
-      rw [ConcreteCategory.comp_apply, objectwiseTensor.mapHom_tmul]
-      exact (objectwiseTensor.map_app_app_tmul D₁.extensionSnd F₂ c _ b).trans
-        (congrArg (· ⊗ₜ[ℤ] b) (ConcreteCategory.congr_hom (D₁.extensionInr_comp_extensionSnd c) a)))
+    (fun c ↦ by
+      rw [ShortComplex.map_g, Functor.flip_obj_map, objectwiseTensor.map_app_app_eq_mapHom,
+        objectwiseTensor.mapHom_comp, D₁.extensionInr_comp_extensionSnd, Category.comp_id,
+        objectwiseTensor.mapHom_id, NatTrans.id_app])
     (fun {c d} f ↦ by
-      rw [← Category.assoc, tensor_component_comp_fst,
-        objectwiseTensor.mapHom_def, objectwiseTensor.mapHom_def]
-      exact objectwiseTensor.obj_hom_ext fun a b ↦
-        (congrArg (· ⊗ₜ[ℤ] F₂.map f b)
-          (ConcreteCategory.congr_hom (D₁.extensionInr_comp_map f) a)).trans (add_tmul _ _ _))
+      rw [← Category.assoc, tensor_component_comp_fst, ← objectwiseTensor.mapHom_def]
+      dsimp only [ShortComplex.map_X₂, ShortComplex.map_f, Functor.flip_obj_obj,
+        Functor.flip_obj_map]
+      rw [objectwiseTensor.obj_obj_map_eq_mapHom, objectwiseTensor.obj_obj_map_eq_mapHom,
+        objectwiseTensor.map_app_app_eq_mapHom, objectwiseTensor.mapHom_comp,
+        objectwiseTensor.mapHom_comp, objectwiseTensor.mapHom_comp, Category.id_comp,
+        Category.comp_id, ← objectwiseTensor.mapHom_add_left,
+        D₁.extensionInr_comp_map])
   simpa only [Ext.mk₀_id_comp, extClass_def, Ext.mapExactFunctor_extClass] using h
 
 /-- Projecting `(D₁.tensor D₂).totalExtClass` to `G₁ ⊗ F₂` gives `D₁.totalExtClass` tensored on
@@ -138,16 +142,18 @@ theorem tensor_extClass_comp_snd :
     (𝟙 _) biprod.snd
     (fun c ↦ objectwiseTensor.mapHom (M := F₁) (N := F₂) (M' := F₁) (N' := D₂.extension.X₂)
       (𝟙 (F₁.obj c)) (D₂.extensionInr c))
-    (fun c ↦ objectwiseTensor.obj_hom_ext fun a b ↦ by
-      rw [ConcreteCategory.comp_apply, objectwiseTensor.mapHom_tmul]
-      exact (objectwiseTensor.obj_map_app_tmul F₁ D₂.extensionSnd c a _).trans
-        (congrArg (a ⊗ₜ[ℤ] ·) (ConcreteCategory.congr_hom (D₂.extensionInr_comp_extensionSnd c) b)))
+    (fun c ↦ by
+      rw [ShortComplex.map_g, objectwiseTensor.obj_map_app_eq_mapHom,
+        objectwiseTensor.mapHom_comp, Category.comp_id, D₂.extensionInr_comp_extensionSnd,
+        objectwiseTensor.mapHom_id, NatTrans.id_app])
     (fun {c d} f ↦ by
-      rw [← Category.assoc, tensor_component_comp_snd,
-        objectwiseTensor.mapHom_def, objectwiseTensor.mapHom_def]
-      exact objectwiseTensor.obj_hom_ext fun a b ↦
-        (congrArg (F₁.map f a ⊗ₜ[ℤ] ·)
-          (ConcreteCategory.congr_hom (D₂.extensionInr_comp_map f) b)).trans (tmul_add _ _ _))
+      rw [← Category.assoc, tensor_component_comp_snd, ← objectwiseTensor.mapHom_def]
+      dsimp only [ShortComplex.map_X₂, ShortComplex.map_f]
+      rw [objectwiseTensor.obj_obj_map_eq_mapHom,
+        objectwiseTensor.obj_obj_map_eq_mapHom, objectwiseTensor.obj_map_app_eq_mapHom,
+        objectwiseTensor.mapHom_comp, objectwiseTensor.mapHom_comp, objectwiseTensor.mapHom_comp,
+        Category.id_comp, Category.comp_id, ← objectwiseTensor.mapHom_add_right,
+        D₂.extensionInr_comp_map])
   simpa only [Ext.mk₀_id_comp] using h
 
 /-- Projecting `externalProduct x y ≫ (D₁.tensor D₂).totalExtClass` to `G₁ ⊗ F₂` applies
