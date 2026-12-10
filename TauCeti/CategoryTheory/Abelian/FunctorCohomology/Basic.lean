@@ -138,6 +138,20 @@ lemma Subfunctor.cokernel_π_relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : 
         cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
   cokernel.π_desc _ _ _
 
+/-- Pointwise action of `Subfunctor.relFreeMap u U` on a projected free generator `[x]`. -/
+@[simp]
+lemma Subfunctor.relFreeMap_app_cokernel_π_freeMk {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y)
+    {d : C} (x : E.obj d) :
+    (Subfunctor.relFreeMap u U).app d
+        ((cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)).app d
+          (AddCommGrpCat.freeMk x)) =
+      (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app d
+        (AddCommGrpCat.freeMk (u.app d x)) := by
+  have h := congrArg (fun g ↦ g.app d (AddCommGrpCat.freeMk x))
+    (Subfunctor.cokernel_π_relFreeMap u U)
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply] at h
+  rwa [AddCommGrpCat.free_map_apply] at h
+
 /-- In `ℤ[Y] / ℤ[U]`, the class of a point `y ∈ Y(d)` is killed by every map `g : d ⟶ e` that moves
 `y` into `U`. -/
 lemma Subfunctor.preimage_le_annihilatorSubfunctor_cokernel {Y : C ⥤ Type (max v w)}

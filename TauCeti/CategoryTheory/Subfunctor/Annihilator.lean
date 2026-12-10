@@ -75,6 +75,27 @@ lemma annihilatorSubfunctor_neg (N : C ⥤ AddCommGrpCat.{w'}) {c : C} (s : N.ob
   ext d f
   simp only [mem_annihilatorSubfunctor_iff, _root_.map_neg, neg_eq_zero]
 
+/-- Given a predicate `P` on subfunctors of `uliftCoyoneda.{w}.obj (Opposite.op c)` holding for `⊤`
+and closed under binary intersection and enlargement, the sections of `N(c)` whose annihilator
+subfunctor satisfies `P` form an additive subgroup of `N(c)`. -/
+def annihilatorSubgroup (N : C ⥤ AddCommGrpCat.{w'}) (c : C)
+    (P : Subfunctor (uliftCoyoneda.{w}.obj (Opposite.op c)) → Prop)
+    (htop : P ⊤) (hinf : ∀ ⦃U V⦄, P U → P V → P (U ⊓ V))
+    (hmono : ∀ ⦃U V⦄, U ≤ V → P U → P V) : AddSubgroup (N.obj c) where
+  carrier := {s | P (N.annihilatorSubfunctor.{w} s)}
+  zero_mem' := hmono (annihilatorSubfunctor_zero N c).ge htop
+  add_mem' ha hb := hmono (inf_le_annihilatorSubfunctor_add N _ _) (hinf ha hb)
+  neg_mem' ha := hmono (annihilatorSubfunctor_neg N _).ge ha
+
+/-- Membership in `N.annihilatorSubgroup c P htop hinf hmono`. -/
+@[simp]
+lemma mem_annihilatorSubgroup_iff (N : C ⥤ AddCommGrpCat.{w'}) (c : C)
+    (P : Subfunctor (uliftCoyoneda.{w}.obj (Opposite.op c)) → Prop)
+    (htop : P ⊤) (hinf : ∀ ⦃U V⦄, P U → P V → P (U ⊓ V))
+    (hmono : ∀ ⦃U V⦄, U ≤ V → P U → P V) (s : N.obj c) :
+    s ∈ N.annihilatorSubgroup c P htop hinf hmono ↔ P (N.annihilatorSubfunctor.{w} s) :=
+  Iff.rfl
+
 end Functor
 
 namespace NatTrans

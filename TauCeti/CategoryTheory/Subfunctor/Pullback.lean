@@ -90,12 +90,9 @@ theorem fiberPairFst_comp (p : V' ⟶ V) : fiberPairFst p ≫ p = fiberPairSnd p
 
 /-- The fibre pair square formed by `fiberPairFst p` and `fiberPairSnd p` is a pullback. -/
 lemma isPullback_fiberPair (p : V' ⟶ V) :
-    IsPullback (fiberPairFst p) (fiberPairSnd p) p p := by
-  refine IsPullback.of_forall_isPullback_app fun c ↦ ?_
-  rw [Types.isPullback_iff]
-  refine ⟨NatTrans.congr_app (fiberPairFst_comp p) c, fun x y h ↦ ?_,
-    fun x y h ↦ ⟨⟨(x, y), h⟩, rfl, rfl⟩⟩
-  exact Subtype.ext (Prod.ext h.1 h.2)
+    IsPullback (fiberPairFst p) (fiberPairSnd p) p p :=
+  IsPullback.of_forall_isPullback_app fun c ↦
+    IsPullback.of_isLimit (Types.pullbackLimitCone (p.app c) (p.app c)).isLimit
 
 /-- The subfunctor of `fiberPairFunctor u` consisting of pairs `(a, b)` with the same image under
 `u` that have the same class modulo `u⁻¹ U` (either `a = b`, or both lie in `u⁻¹ U`). -/
