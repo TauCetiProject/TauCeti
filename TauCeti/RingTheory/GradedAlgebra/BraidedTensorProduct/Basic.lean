@@ -488,6 +488,13 @@ theorem tmul_mul_tmul_of_mem {j₁ : G₂} {i₂ : G₁} (a₁ : A) {b₁ : B} (
   rw [tmul_mul_tmul_of_mem_left 𝒜 ℬ χ a₁ hb₁ a₂ b₂, GradedAlgebra.rescale_of_mem 𝒜 (χ j₁) ha₂,
     mul_smul_comm, smul_tmul]
 
+omit [DecidableEq G₁] [DecidableEq G₂] in
+/-- The rescaling character for a homogeneous left factor evaluates the bicharacter
+at that factor's degree in its second argument. -/
+theorem rightRescaleChar_apply (i : G₁) (j : G₂) :
+    (((MonoidHom.eval (.ofAdd i)).comp
+      AddChar.toMonoidHomMulEquiv.toMonoidHom).compAddChar χ) j = χ j i := (rfl)
+
 /-- Product of two pure tensors in `BraidedTensorProduct R 𝒜 ℬ χ` when the second left factor
 `a₂ ∈ 𝒜 i₂` is homogeneous: the first right factor `b₁` is rescaled by `j₁ ↦ χ j₁ i₂`. -/
 theorem tmul_mul_tmul_of_mem_right {i₂ : G₁} (a₁ : A) (b₁ : B) {a₂ : A} (ha₂ : a₂ ∈ 𝒜 i₂)

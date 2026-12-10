@@ -162,6 +162,14 @@ theorem freePairing_ι_right_mul (i j : I) (a : FreeAlgebra R I) :
   rw [freePairing_ι_left, freeRemove_ι_mul]
   by_cases hij : i = j <;> simp [hij]
 
+/-- Pairing a generator with a product ending in a generator gives their Kronecker delta
+times the constant term of the preceding factor. -/
+@[simp high]
+theorem freePairing_ι_right_mul_ι (i j : I) (a : FreeAlgebra R I) :
+    freePairing χ (ι R i) (a * ι R j) = (if i = j then 1 else 0 : R) * algebraMapInv a := by
+  rw [freePairing_ι_left, ← algebraMapInv_freeRemoveRight, freeRemoveRight_mul_ι]
+  by_cases hij : i = j <;> simp [hij]
+
 /-- **Adjunction of the left skew derivative and left multiplication**:
 `B(Lᵢ x, y) = B(x, θᵢ y)`, when `χ i j = χ j i` for every `j`. -/
 theorem freePairing_freeRemove_left {i : I} (hχ : ∀ j, χ i j = χ j i) (x y : FreeAlgebra R I) :
@@ -214,6 +222,7 @@ theorem freePairing_freeHalfScale_left (c : I → R) (x z : FreeAlgebra R I) :
 
 /-- Rescaling the second argument of a generator's pairing scales its value by that
 generator's diagonal coefficient. -/
+@[simp high]
 theorem freePairing_ι_freeHalfScale (c : I → R) (i : I) (z : FreeAlgebra R I) :
     freePairing χ (ι R i) (freeHalfScale c z) = c i * freePairing χ (ι R i) z := by
   rw [← freePairing_freeHalfScale_left, freeHalfScale_ι, map_smul,
@@ -272,6 +281,11 @@ variable {χ}
 theorem mem_halfRadical {x : FreeAlgebra R I} :
     x ∈ halfRadical χ ↔ ∀ z, freePairing χ x z = 0 := by
   simp only [halfRadical, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
+
+/-- The constant term vanishes on the radical of the free pairing. -/
+theorem algebraMapInv_eq_zero_of_mem_halfRadical {x : FreeAlgebra R I} (hx : x ∈ halfRadical χ) :
+    algebraMapInv x = 0 := by
+  simpa using (mem_halfRadical.mp hx) 1
 
 /-- For symmetric `χ`, the left radical of the form is also its right radical. -/
 theorem mem_halfRadical_iff_right (hχ : ∀ i j, χ i j = χ j i) {x : FreeAlgebra R I} :

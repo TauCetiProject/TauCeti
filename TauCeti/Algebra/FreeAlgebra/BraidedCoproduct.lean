@@ -37,30 +37,29 @@ variable (χ : AddChar G (AddChar G R))
 
 /-- The graded algebra map sending a free generator to the sum of its two inclusions in
 the braided tensor square. -/
-def freeBraidedComul : 𝒯 →ₐᵍ[R] grading 𝒯 𝒯 χ where
-  toAlgHom := FreeAlgebra.lift R fun i => tmul 𝒯 𝒯 χ (ι R i) 1 + tmul 𝒯 𝒯 χ 1 (ι R i)
-  map_mem hz := by
-    refine GradedAlgebra.map_mem_of_mem_wordSpan (ℬ := grading 𝒯 𝒯 χ)
-      (e := ι R) (deg := deg)
-      (_ : FreeAlgebra R I →ₐ[R] _) (AddMonoidHom.id G) (fun i => ?_) ?_
-    · rw [FreeAlgebra.lift_ι_apply, AddMonoidHom.id_apply]
+def freeBraidedComul : 𝒯 →ₐᵍ[R] grading 𝒯 𝒯 χ :=
+  GradedAlgHom.ofAdjoinRangeEqTop
+    (FreeAlgebra.lift R fun i => tmul 𝒯 𝒯 χ (ι R i) 1 + tmul 𝒯 𝒯 χ 1 (ι R i))
+    (adjoin_range_ι R I) hι fun i => by
+      rw [FreeAlgebra.lift_ι_apply]
       exact add_mem
         (by simpa only [add_zero] using tmul_mem_grading 𝒯 𝒯 χ (hι i) (SetLike.one_mem_graded 𝒯))
         (by simpa only [zero_add] using tmul_mem_grading 𝒯 𝒯 χ (SetLike.one_mem_graded 𝒯) (hι i))
-    · rwa [← GradedAlgebra.grade_eq_wordSpan 𝒯 (ι R) deg (adjoin_range_ι R I) hι]
 
 /-- The algebra homomorphism underlying the free braided coproduct is the lift of the
 diagonal generator assignment. -/
 theorem freeBraidedComul_toAlgHom :
     (freeBraidedComul 𝒯 hι χ).toAlgHom =
-      FreeAlgebra.lift R (fun i => tmul 𝒯 𝒯 χ (ι R i) 1 + tmul 𝒯 𝒯 χ 1 (ι R i)) :=
-  (rfl)
+      FreeAlgebra.lift R (fun i => tmul 𝒯 𝒯 χ (ι R i) 1 + tmul 𝒯 𝒯 χ 1 (ι R i)) := by
+  apply AlgHom.ext
+  intro x
+  rw [GradedAlgHom.coe_toAlgHom, freeBraidedComul, GradedAlgHom.coe_ofAdjoinRangeEqTop]
 
 /-- Each free generator is primitive for the braided coproduct. -/
 @[simp]
 theorem freeBraidedComul_ι (i : I) :
-    freeBraidedComul 𝒯 hι χ (ι R i) = tmul 𝒯 𝒯 χ (ι R i) 1 + tmul 𝒯 𝒯 χ 1 (ι R i) :=
-  FreeAlgebra.lift_ι_apply _ _
+    freeBraidedComul 𝒯 hι χ (ι R i) = tmul 𝒯 𝒯 χ (ι R i) 1 + tmul 𝒯 𝒯 χ 1 (ι R i) := by
+  rw [← GradedAlgHom.coe_toAlgHom, freeBraidedComul_toAlgHom, FreeAlgebra.lift_ι_apply]
 
 /-- The two iterates of the free coproduct agree after reassociating the braided tensor factors. -/
 theorem freeBraidedComul_coassoc :
@@ -86,23 +85,28 @@ theorem freeBraidedComulLinear_apply (x : A) :
 theorem freeBraidedComulLinear_one : δ (1 : A) = (1 : A) ⊗ₜ[R] (1 : A) := by
   rw [freeBraidedComulLinear_apply, map_one, toTensorProduct_one_eq_tmul]
 
-/-- The coproduct of a word with an initial generator is obtained by multiplying the
-diagonal generator by the coproduct of the remaining word in the braided tensor square. -/
-theorem freeBraidedComulLinear_list_prod_cons (i : I) (w : List I) :
-    δ (((i :: w).map (ι R)).prod) =
-      ((tmul 𝒯 𝒯 χ (ι R i) 1 + tmul 𝒯 𝒯 χ 1 (ι R i)) * C (w.map (ι R)).prod).toTensorProduct := by
-  simp
+/-- The coproduct after left multiplication by a generator is the sum of left
+multiplication on the first factor and rescaling the first factor with left multiplication
+on the second. -/
+theorem freeBraidedComulLinear_ι_mul (i : I) (x : A) :
+    δ (ι R i * x) = (LinearMap.mulLeft R (ι R i)).rTensor A (δ x) +
+      TensorProduct.map (GradedAlgebra.rescale 𝒯 (χ (deg i))).toAlgHom.toLinearMap
+        (LinearMap.mulLeft R (ι R i)) (δ x) := by
+  simp only [freeBraidedComulLinear_apply, map_mul, freeBraidedComul_ι]
+  induction C x using BraidedTensorProduct.inductionOn with
+  | tmul a b =>
+    rw [add_mul, toTensorProduct_add, tmul_one_mul_tmul, tmul_mul_tmul_of_mem_left 𝒯 𝒯 χ _ (hι i)]
+    simp
+  | add a b ha hb =>
+    simp only [mul_add, toTensorProduct_add, map_add, ha, hb]
+    abel
 
 /-- Coassociativity of the free braided coproduct on the underlying tensor products. -/
 theorem freeBraidedComul_coassoc_toTensorProduct (x : A) :
-    TensorProduct.assoc R A A A ((δ).rTensor A (C x).toTensorProduct) =
-      (δ).lTensor A (C x).toTensorProduct := by
-  have h := congrArg (fun z => ((ofLinearEquiv 𝒯 𝒯 χ).lTensor A).symm z.toTensorProduct)
-    (DFunLike.congr_fun (freeBraidedComul_coassoc 𝒯 hι χ) x)
-  simp only [GradedAlgHom.comp_apply, toTensorProduct_assocGraded,
-    LinearEquiv.symm_apply_apply] at h
-  simpa [freeBraidedComulLinear, ← LinearEquiv.coe_toLinearMap, LinearMap.rTensor_def,
-    LinearMap.lTensor_def, TensorProduct.map_map] using h
+    TensorProduct.assoc R A A A ((δ).rTensor A (δ x)) =
+      (δ).lTensor A (δ x) := by
+  simp only [freeBraidedComulLinear_apply]
+  exact coassoc_toTensorProduct_of_coassoc (freeBraidedComul_coassoc 𝒯 hι χ) x
 
 /-- Applying the constant term to the left tensor factor is a left counit identity. -/
 @[simp]
@@ -131,5 +135,41 @@ theorem augmentLeft_freeBraidedComul_apply (x : A) :
 theorem augmentRight_freeBraidedComul_apply (x : A) :
     augmentRight 𝒯 𝒯 χ algebraMapInv (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι) (C x) = x :=
   DFunLike.congr_fun (augmentRight_comp_freeBraidedComul 𝒯 hι χ) x
+
+/-- The constant term on the first factor is a counit for the linear coproduct. -/
+@[simp]
+theorem lid_rTensor_algebraMapInv_comp_freeBraidedComulLinear :
+    (TensorProduct.lid R A).toLinearMap ∘ₗ
+      (algebraMapInv : A →ₐ[R] R).toLinearMap.rTensor A ∘ₗ δ = LinearMap.id := by
+  let e := augmentLeft 𝒯 𝒯 χ algebraMapInv (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι)
+  have he : (TensorProduct.lid R A).toLinearMap ∘ₗ
+      (algebraMapInv : A →ₐ[R] R).toLinearMap.rTensor A ∘ₗ
+      (ofLinearEquiv 𝒯 𝒯 χ).symm.toLinearMap = e.toLinearMap := by
+    apply linearMap_ext
+    intro a b
+    simp [e]
+  apply LinearMap.ext
+  intro x
+  simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply,
+    AlgHom.toLinearMap_apply, freeBraidedComulLinear_apply, augmentLeft_freeBraidedComul_apply,
+    LinearMap.id_apply] using DFunLike.congr_fun he (C x)
+
+/-- The constant term on the second factor is a counit for the linear coproduct. -/
+@[simp]
+theorem rid_lTensor_algebraMapInv_comp_freeBraidedComulLinear :
+    (TensorProduct.rid R A).toLinearMap ∘ₗ
+      (algebraMapInv : A →ₐ[R] R).toLinearMap.lTensor A ∘ₗ δ = LinearMap.id := by
+  let e := augmentRight 𝒯 𝒯 χ algebraMapInv (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι)
+  have he : (TensorProduct.rid R A).toLinearMap ∘ₗ
+      (algebraMapInv : A →ₐ[R] R).toLinearMap.lTensor A ∘ₗ
+      (ofLinearEquiv 𝒯 𝒯 χ).symm.toLinearMap = e.toLinearMap := by
+    apply linearMap_ext
+    intro a b
+    simp [e]
+  apply LinearMap.ext
+  intro x
+  simpa only [e, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply,
+    AlgHom.toLinearMap_apply, freeBraidedComulLinear_apply, augmentRight_freeBraidedComul_apply,
+    LinearMap.id_apply] using DFunLike.congr_fun he (C x)
 
 end TauCeti

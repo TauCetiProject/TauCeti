@@ -9,19 +9,38 @@ public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Augmentation
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
 
 /-!
-# Braided coproducts with primitive generators
+# Braided coproduct identities
 
 A graded coproduct that is primitive on algebra generators is coassociative. A degree-zero
 augmentation that kills the generators satisfies both counit identities for this coproduct.
+Braided coassociativity gives coassociativity on the underlying tensor products.
 -/
 
 public section
+
+open scoped TensorProduct
 
 namespace TauCeti.BraidedTensorProduct
 
 variable {R G A I : Type*} [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
 variable [Semiring A] [Algebra R A]
 variable {𝒜 : G → Submodule R A} [GradedAlgebra 𝒜] {χ : AddChar G (AddChar G R)}
+/-- A braided coassociative graded map is coassociative on the underlying tensor products. -/
+theorem coassoc_toTensorProduct_of_coassoc {C : 𝒜 →ₐᵍ[R] grading 𝒜 𝒜 χ}
+    (hC : ((assocGraded 𝒜 𝒜 𝒜 χ).comp (mapGraded χ C (.id R 𝒜))).comp C =
+      (mapGraded χ (.id R 𝒜) C).comp C) (x : A) :
+    let δ := (ofLinearEquiv 𝒜 𝒜 χ).symm.toLinearMap ∘ₗ C.toAlgHom.toLinearMap
+    TensorProduct.assoc R A A A (δ.rTensor A (C x).toTensorProduct) =
+      δ.lTensor A (C x).toTensorProduct := by
+  have h := congrArg (fun z => ((ofLinearEquiv 𝒜 𝒜 χ).lTensor A).symm z.toTensorProduct)
+    (DFunLike.congr_fun hC x)
+  simp only [GradedAlgHom.comp_apply, toTensorProduct_assocGraded, LinearEquiv.symm_apply_apply,
+    toTensorProduct_mapGraded, GradedAlgHom.id_toAlgHom, AlgHom.toLinearMap_id,
+    ← LinearMap.rTensor_def, ← LinearMap.lTensor_def] at h
+  dsimp only
+  rw [LinearMap.rTensor_comp_apply, LinearMap.lTensor_comp_apply]
+  exact h
+
 variable {e : I → A} (hgen : Algebra.adjoin R (Set.range e) = ⊤)
 variable {C : 𝒜 →ₐᵍ[R] grading 𝒜 𝒜 χ}
 variable (hC : ∀ i, C (e i) = tmul 𝒜 𝒜 χ (e i) 1 + tmul 𝒜 𝒜 χ 1 (e i))

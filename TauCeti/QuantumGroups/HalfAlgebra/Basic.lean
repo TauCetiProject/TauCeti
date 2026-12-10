@@ -151,8 +151,7 @@ theorem half_algHom_ext_generators {A : Type*} [Semiring A] [Algebra R A]
 
 /-- Constant term descends to the half algebra. -/
 def halfAugmentation : Half χ hχ →ₐ[R] R :=
-  halfLift χ hχ algebraMapInv fun x hx => by
-    simpa using (mem_halfRadical.mp hx) 1
+  halfLift χ hχ algebraMapInv fun _ hx => algebraMapInv_eq_zero_of_mem_halfRadical hx
 
 /-- The augmentation of a representative is its constant term. -/
 @[simp]

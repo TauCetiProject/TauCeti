@@ -11,8 +11,8 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Star.Free
-import TauCeti.LinearAlgebra.TensorProduct.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Separation
+import TauCeti.Algebra.Coalgebra.Contraction
+import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 
 /-!
 # The free braided coproduct for Lusztig's half
@@ -66,6 +66,7 @@ local notation "B" => freePairing (fun i j => χ (deg i) (deg j))
 
 /-- Applying the generator's pairing functional to the first factor of the coproduct gives the
 left skew derivative for the transposed generator braiding. -/
+@[simp]
 theorem freeBraidedComul_contract_left (i : I) (x : A) :
     TensorProduct.lid R A ((B (ι R i)).rTensor A (C x).toTensorProduct) = freeRemove βᵀ i x := by
   let p : T →ₗ[R] A := (TensorProduct.lid R A).toLinearMap ∘ₗ
@@ -99,6 +100,7 @@ theorem freeBraidedComul_contract_left (i : I) (x : A) :
 
 /-- Applying the generator's pairing functional to the second factor of the coproduct gives the
 right skew derivative for the original generator braiding. -/
+@[simp]
 theorem freeBraidedComul_contract_right (i : I) (x : A) :
     TensorProduct.rid R A ((B (ι R i)).lTensor A (C x).toTensorProduct) =
       freeRemoveRight β i x := by
@@ -106,10 +108,6 @@ theorem freeBraidedComul_contract_right (i : I) (x : A) :
     (B (ι R i)).lTensor A ∘ₗ (ofLinearEquiv 𝒯 𝒯 χ).symm.toLinearMap
   let e := augmentRight 𝒯 𝒯 χ ε (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι)
   have hp (a b : A) : p (tmul 𝒯 𝒯 χ a b) = B (ι R i) b • a := by simp [p]
-  have hpair (j : I) (b : A) :
-      B (ι R i) (b * ι R j) = (if i = j then 1 else 0 : R) * ε b := by
-    rw [freePairing_ι_left, ← algebraMapInv_freeRemoveRight, freeRemoveRight_mul_ι]
-    by_cases hij : i = j <;> simp [hij]
   have hmul (j : I) (t : T) : p (t * C (ι R j)) =
       (if i = j then 1 else 0 : R) • e t + χ (deg i) (deg j) • (p t * ι R j) := by
     induction t using BraidedTensorProduct.inductionOn with
@@ -117,9 +115,9 @@ theorem freeBraidedComul_contract_right (i : I) (x : A) :
       rw [freeBraidedComul_ι, mul_add, tmul_mul_tmul_of_mem_right 𝒯 𝒯 χ a b (hι j),
         tmul_mul_one_tmul]
       simp only [mul_one, map_add, hp, ← GradedAlgHom.coe_toAlgHom,
-        rescale_toAlgHom_eq_freeHalfScale 𝒯 hι, freePairing_ι_freeHalfScale, hpair, e,
-        augmentRight_tmul, mul_smul, smul_mul_assoc, add_comm]
-      rfl
+        rescale_toAlgHom_eq_freeHalfScale 𝒯 hι, freePairing_ι_freeHalfScale,
+        freePairing_ι_right_mul_ι, rightRescaleChar_apply, e, augmentRight_tmul,
+        mul_smul, smul_mul_assoc, add_comm]
     | add a b ha hb =>
       simp only [add_mul, map_add, smul_add, ha, hb]
       abel
@@ -147,33 +145,14 @@ theorem freeBraidedComul_freeRemove (i : I) (x : A) :
   let f := B (ι R i)
   let contract := (TensorProduct.lid R A).toLinearMap ∘ₗ f.rTensor A
   have hc : contract ∘ₗ δ = (freeRemove βᵀ i).toLinearMap := LinearMap.ext fun z => by
-    simpa [contract, freeBraidedComulLinear_apply, SigmaDerivation.coe_toLinearMap] using
+    simpa only [contract, f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      freeBraidedComulLinear_apply, SigmaDerivation.coe_toLinearMap] using
       freeBraidedComul_contract_left 𝒯 hι χ i z
-  have hassoc := freeBraidedComul_coassoc_toTensorProduct 𝒯 hι χ x
-  rw [← freeBraidedComulLinear_apply 𝒯 hι χ] at hassoc
-  let g := (TensorProduct.lid R (A ⊗[R] A)).toLinearMap ∘ₗ f.rTensor (A ⊗[R] A)
-  have hl : g ∘ₗ (TensorProduct.assoc R A A A).toLinearMap ∘ₗ (δ).rTensor A =
-      (freeRemove βᵀ i).toLinearMap.rTensor A := by
-    rw [← hc, LinearMap.rTensor_comp, ← LinearMap.comp_assoc]
-    congr 1
-    apply LinearMap.ext
-    intro t
-    simp only [g, contract, LinearMap.comp_apply, LinearMap.rTensor_tensor A f,
-      LinearEquiv.coe_toLinearMap, TensorProduct.lid_tensor, LinearEquiv.trans_apply,
-      LinearEquiv.symm_apply_apply, LinearMap.rTensor_comp, ← LinearEquiv.coe_rTensor]
-  have hr : g ∘ₗ (δ).lTensor A = δ ∘ₗ contract := by
-    apply LinearMap.ext
-    intro t
-    have h := DFunLike.congr_fun
-      ((LinearMap.rTensor_comp_lTensor A f δ).trans (LinearMap.lTensor_comp_rTensor A f δ).symm) t
-    simp only [LinearMap.comp_apply] at h
-    simp only [g, contract, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
-      LinearMap.lid_lTensor_apply]
-  have hlx := DFunLike.congr_fun hl (δ x)
-  have hrx := DFunLike.congr_fun hr (δ x)
-  have hcx := DFunLike.congr_fun hc x
-  rw [← SigmaDerivation.coe_toLinearMap, ← hcx]
-  exact hrx.symm.trans ((congrArg g hassoc).symm.trans hlx)
+  have h : δ ∘ₗ (contract ∘ₗ δ) = (contract ∘ₗ δ).rTensor A ∘ₗ δ := by
+    simpa only [contract, LinearMap.comp_assoc] using
+      LinearMap.comp_lid_rTensor_of_coassoc δ (freeBraidedComul_coassoc_toTensorProduct 𝒯 hι χ) f
+  rw [hc] at h
+  exact DFunLike.congr_fun h x
 
 /-- The right skew derivative commutes with the coproduct when applied in the second tensor
 factor. -/
@@ -183,28 +162,15 @@ theorem freeBraidedComul_freeRemoveRight (i : I) (x : A) :
   simp only [← freeBraidedComulLinear_apply 𝒯 hι χ]
   let f := B (ι R i)
   let contract := (TensorProduct.rid R A).toLinearMap ∘ₗ f.lTensor A
-  let g := (TensorProduct.rid R (A ⊗[R] A)).toLinearMap ∘ₗ f.lTensor (A ⊗[R] A)
   have hc : contract ∘ₗ δ = freeRemoveRight β i := LinearMap.ext fun z => by
-    simpa [contract, freeBraidedComulLinear_apply] using freeBraidedComul_contract_right 𝒯 hι χ i z
-  have hl (t : A ⊗[R] A) : g ((δ).rTensor A t) = δ (contract t) := by
-    have h := DFunLike.congr_fun
-      ((LinearMap.lTensor_comp_rTensor A δ f).trans (LinearMap.rTensor_comp_lTensor A δ f).symm) t
-    simp only [LinearMap.comp_apply] at h
-    simp only [g, contract, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
-      LinearMap.rid_rTensor_apply]
-  have hr : g = contract.lTensor A ∘ₗ (TensorProduct.assoc R A A A).toLinearMap := by
-    apply TensorProduct.ext_threefold
-    intro a b c
-    simp [g, contract, TensorProduct.tmul_smul]
-  have hassoc := freeBraidedComul_coassoc_toTensorProduct 𝒯 hι χ x
-  rw [← freeBraidedComulLinear_apply 𝒯 hι χ] at hassoc
-  calc
-    δ (freeRemoveRight β i x) = δ (contract (δ x)) := by
-      exact congrArg δ (DFunLike.congr_fun hc x).symm
-    _ = g ((δ).rTensor A (δ x)) := (hl _).symm
-    _ = contract.lTensor A ((δ).lTensor A (δ x)) := by
-      rw [hr, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hassoc]
-    _ = (freeRemoveRight β i).lTensor A (δ x) := by rw [← LinearMap.lTensor_comp_apply, hc]
+    simpa only [contract, f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      freeBraidedComulLinear_apply] using
+      freeBraidedComul_contract_right 𝒯 hι χ i z
+  have h : δ ∘ₗ (contract ∘ₗ δ) = (contract ∘ₗ δ).lTensor A ∘ₗ δ := by
+    simpa only [contract, LinearMap.comp_assoc] using
+      LinearMap.comp_rid_lTensor_of_coassoc δ (freeBraidedComul_coassoc_toTensorProduct 𝒯 hι χ) f
+  rw [hc] at h
+  exact DFunLike.congr_fun h x
 
 /-- In Lusztig's form, multiplication is adjoint to the free braided coproduct against the
 tensor product form. -/
@@ -266,25 +232,28 @@ local notation "B" => halfPairing β hχ
 both factors. -/
 theorem map_halfMk_freeBraidedComul_eq_zero {x : FreeAlgebra K I} (hx : x ∈ halfRadical β) :
     TensorProduct.map p p (freeBraidedComul 𝒯 hι χ x).toTensorProduct = 0 := by
-  apply tensor_eq_zero_of_forall_lid_map_eq_zero B B (halfPairing_nondegenerate β hχ).2
-    (halfPairing_nondegenerate β hχ).2
-  intro u v
-  obtain ⟨a, rfl⟩ := halfMk_surjective β hχ u
-  obtain ⟨b, rfl⟩ := halfMk_surjective β hχ v
-  have he : (TensorProduct.lid K K).toLinearMap ∘ₗ
-      TensorProduct.map (B (halfMk β hχ a)) (B (halfMk β hχ b)) ∘ₗ TensorProduct.map p p =
-      (freePairing β).tmul (freePairing β) (a ⊗ₜ[K] b) := by
-    apply TensorProduct.ext'
-    intro u v
-    simp [smul_eq_mul, mul_comm]
-  have hax := (mem_halfRadical_iff_right (χ := β) hχ).mp hx (a * b)
-  rw [freePairing_mul_left_eq_tmul_freeBraidedComul 𝒯 hι χ hχ] at hax
-  exact (DFunLike.congr_fun he _).trans hax
+  have hB := halfPairing_nondegenerate β hχ
+  apply (hB.tmul hB).2
+  intro t
+  induction t using TensorProduct.inductionOn with
+  | add t u ht hu => simp [ht, hu]
+  | tmul u v =>
+    obtain ⟨a, rfl⟩ := halfMk_surjective β hχ u
+    obtain ⟨b, rfl⟩ := halfMk_surjective β hχ v
+    have he : LinearMap.BilinForm.tmul B B (halfMk β hχ a ⊗ₜ[K] halfMk β hχ b) ∘ₗ
+        TensorProduct.map p p =
+        (freePairing β).tmul (freePairing β) (a ⊗ₜ[K] b) := by
+      apply TensorProduct.ext'
+      intro u v
+      simp
+    have hax := (mem_halfRadical_iff_right (χ := β) hχ).mp hx (a * b)
+    rw [freePairing_mul_left_eq_tmul_freeBraidedComul 𝒯 hι χ hχ] at hax
+    exact (DFunLike.congr_fun he _).trans hax
 
 include hχ in
 /-- The pairing radical is a coideal. Its coproduct lies in the sum of the images of
 the radical tensored with the free algebra on either side. Its counit is zero by
-`halfAugmentation_halfMk` and `halfMk_eq_zero_iff`. -/
+`algebraMapInv_eq_zero_of_mem_halfRadical`. -/
 theorem freeBraidedComul_mem_halfRadical_tensor_sup {x : FreeAlgebra K I} (hx : x ∈ halfRadical β) :
     (freeBraidedComul 𝒯 hι χ x).toTensorProduct ∈
       LinearMap.range ((halfRadical β).subtype.rTensor (FreeAlgebra K I)) ⊔
