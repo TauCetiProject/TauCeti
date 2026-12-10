@@ -60,7 +60,7 @@ variable {n R : Type*} [Fintype n] [DecidableEq n]
 
 section Nonneg
 
-variable [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix n n R}
+variable [Semiring R] [PartialOrder R] [IsOrderedRing R] {A : Matrix n n R}
 
 /-- For an entrywise nonnegative matrix, a labelling that increases by one along every positive
 entry increases by `k` along every positive entry of `A ^ k`. -/
