@@ -8,15 +8,17 @@ module
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.Algebra.Algebra.IdempotentCut
 public import TauCeti.RingTheory.Idempotents.Radical
 
 /-!
 # Cutting general linear groups along idempotents
 
 For an idempotent `e` in a commutative ring `A`, the map `g ↦ e • g + (1 - e) • 1` is a monoid
-endomorphism of `Matrix n n A`, hence induces a group endomorphism `IsIdempotentElem.cutGL` of
-`GL n A`. Given `c, d : GL n A`, the product `c * he.cutGL (c⁻¹ * d)` patches `c` and `d` along
-`e` into the invertible matrix `e • d + (1 - e) • c` (`IsIdempotentElem.val_mul_cutGL_inv_mul`).
+endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group endomorphism
+`IsIdempotentElem.cutGL` of `GL n A`. Given `c, d : GL n A`, the product
+`c * he.cutGL (c⁻¹ * d)` patches `c` and `d` along `e` into the invertible matrix
+`e • d + (1 - e) • c` (`IsIdempotentElem.val_mul_cutGL_inv_mul`).
 
 ## Main definitions and results
 
@@ -54,18 +56,15 @@ namespace IsIdempotentElem
 variable {A n : Type*} [CommRing A] [Fintype n] [DecidableEq n] {e : A}
 
 /-- For an idempotent `e` of a commutative ring `A`, the endomorphism `g ↦ e • g + (1 - e) • 1`
-of `GL n A`. -/
+of `GL n A`, induced by the cut `IsIdempotentElem.cut` of `Matrix n n A` along `e`. -/
 def cutGL (he : IsIdempotentElem e) : GL n A →* GL n A :=
-  Units.map
-    { toFun g := e • g + (1 - e) • 1
-      map_one' := by simp
-      map_mul' := by simp [he.eq, mul_add, add_mul, smul_smul, mul_sub, sub_mul] }
+  Units.map he.cut
 
 /-- Characterizing formula for the underlying matrix of `he.cutGL g`. -/
 @[simp]
 theorem val_cutGL (he : IsIdempotentElem e) (g : GL n A) :
-    (he.cutGL g).val = e • g.val + (1 - e) • 1 := by
-  rfl
+    (he.cutGL g).val = e • g.val + (1 - e) • 1 :=
+  he.cut_apply g.val
 
 /-- On vectors of the form `e • v` the cut of `g` along `e` acts as `g`. -/
 @[simp↓]
@@ -85,7 +84,7 @@ idempotent is continuous. -/
 theorem continuous_cutGL [TopologicalSpace A] [ContinuousAdd A] [ContinuousConstSMul A A]
     (he : IsIdempotentElem e) :
     Continuous (he.cutGL (n := n)) :=
-  Units.continuous_map (by dsimp only [MonoidHom.coe_mk, OneHom.coe_mk]; fun_prop)
+  Units.continuous_map (by simp_rw [funext he.cut_apply]; fun_prop)
 
 /-- Patching two invertible matrices `c` and `d` along an idempotent `e` gives
 `e • d + (1 - e) • c`. -/

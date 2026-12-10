@@ -46,17 +46,26 @@ lies in the pullback of that of `T`
 
 `WF(f^* T) ⊆ {(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`.
 
+The pullback is natural in the coefficients. It commutes with multiplication by a smooth function
+`g` on `Y`, `f^* (g T) = (g ∘ f) f^* T`
+(`TauCeti.BundleDistribution.bundlePullback_smulLeftDualCLM`), and with smooth bundle maps
+`A : V → V'`, `f^* (A T) = (A ∘ f) f^* T` for the pulled-back bundle map `x ↦ A (f x)` from `f*V`
+to `f*V'` (`TauCeti.BundleDistribution.bundlePullback_mapCLM`). Both follow from the
+characterization of the pullback, since multiplication by `g` and the bundle map `A` act on the
+contractions `⟨T, ε⟩` through `⟨g T, ε⟩ = g ⟨T, ε⟩` and `⟨A T, ε⟩ = ⟨T, ε ∘ A⟩`.
+
 The pullback is functorial. Along the identity it is the identity
 (`TauCeti.BundleDistribution.bundlePullback_id`), and for smooth maps `f : X → Y`, `g : Y → Z` and
 a distributional section `T` of a vector bundle `W` over `Z`,
 
 `(g ∘ f)^* T = f^* (g^* T)`
 
-whenever the three pullbacks are defined (`TauCeti.BundleDistribution.bundlePullback_comp`). Here
-the two sides are distributional sections of the bundles `(g ∘ f)*W` and `f*(g*W)`, whose fibres
-are both `W (g (f x))`; they are compared through the smooth identification of these fibres
-(`Bundle.Pullback.compEquiv`), acting on distributional sections. Both laws reduce, by the
-characterization of the pullback, to those of the scalar pullback
+whenever `g^* T` and `(g ∘ f)^* T` are defined, which makes `f^* (g^* T)` defined as well
+(`TauCeti.BundleDistribution.bundlePullback_comp`). Here the two sides are distributional sections
+of the bundles `(g ∘ f)*W` and `f*(g*W)`, whose fibres are both `W (g (f x))`; they are compared
+through the smooth identification of these fibres (`Bundle.Pullback.compEquiv`), acting on
+distributional sections. Both laws reduce, by the characterization of the pullback, to those of
+the scalar pullback
 (`TauCeti.BundleDistribution.pullback_id`, `TauCeti.BundleDistribution.pullback_comp`).
 
 ## The construction
@@ -511,11 +520,9 @@ wave front set of `f^* T` is `η ∘ D f(x)` for a covector `η` at `f x` in the
 `WF(f^* T) ⊆ {(x, η ∘ D f(x)) | (f x, η) ∈ WF(T)}`. -/
 theorem waveFrontSet_bundlePullback_subset :
     BundleTest.waveFrontSet I (T.bundlePullback f h) ⊆
-      {p | ∃ η : TangentSpace J (f p.proj) →L[ℝ] ℝ,
-        TotalSpace.mk (f p.proj) η ∈ BundleTest.waveFrontSet J T ∧
-          η ∘L mfderiv I J f p.proj = p.snd} :=
-  BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt fun _ _ hξ ↦
-    isMicrolocallySmoothAt_bundlePullback f h hξ
+      f.covectorPullback (BundleTest.waveFrontSet J T) := fun _ hp ↦
+  f.mem_covectorPullback.2 <| BundleTest.waveFrontSet_subset_of_isMicrolocallySmoothAt
+    (fun _ _ hξ ↦ isMicrolocallySmoothAt_bundlePullback f h hξ) hp
 
 /-! ### Agreement with the pullback of sections -/
 
@@ -562,6 +569,54 @@ theorem bundlePullback_ofSection [SigmaCompactSpace X] [SigmaCompactSpace Y] {u 
     rw [← mapCLM_ofSection hε hu] at hp
     exact hT p (waveFrontSet_mapCLM_subset hε _ hp)
 
+/-! ### Naturality -/
+
+section Naturality
+
+omit h in
+/-- **The pullback commutes with multiplication by smooth functions.** For a smooth function `g` on
+`Y`, `f^* (g T) = (g ∘ f) f^* T`. This is the bundle form of
+`TauCeti.BundleDistribution.pullback_smulLeftDualCLM`. -/
+theorem bundlePullback_smulLeftDualCLM (g : C^∞⟮J, Y; ℝ⟯)
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    bundlePullback (T := BundleTest.smulLeftDualCLM g T) f (fun p hp ↦
+      hT p (BundleTest.waveFrontSet_smulLeftDualCLM_subset g T hp).1) =
+      BundleTest.smulLeftDualCLM (g.comp f) (T.bundlePullback f hT) := by
+  refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
+  have hεT : ∀ p ∈ BundleTest.waveFrontSet J (mapCLM hε T), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0 := fun p hp ↦ hT p (waveFrontSet_mapCLM_subset hε T hp)
+  refine (mapCLM_smulLeftDualCLM (V := (ContinuousMap.ofClass f) *ᵖ V) (W := Trivial X ℝ)
+    (Pullback.contMDiff_dual_comp f hε) (g.comp f) _).trans ?_
+  rw [mapCLM_bundlePullback f hT hε, ← pullback_smulLeftDualCLM g hεT]
+  exact pullback_congr (mapCLM_smulLeftDualCLM hε g T).symm _ _
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {V' : Y → Type*} [TopologicalSpace (TotalSpace F' V')]
+  [∀ y, AddCommGroup (V' y)] [∀ y, Module ℝ (V' y)] [∀ y, TopologicalSpace (V' y)]
+  [∀ y, IsTopologicalAddGroup (V' y)] [∀ y, ContinuousSMul ℝ (V' y)]
+  [FiberBundle F' V'] [VectorBundle ℝ F' V'] [ContMDiffVectorBundle ∞ F' V' J]
+
+omit h in
+/-- **The pullback commutes with bundle maps.** For a smooth section `A` of the Hom bundle
+`Hom(V, V')`, `f^* (A T) = (A ∘ f) f^* T`, where `A ∘ f : x ↦ A (f x)` is the pulled-back bundle map
+from `f*V` to `f*V'` (`Bundle.Pullback.contMDiff_hom_comp`). -/
+theorem bundlePullback_mapCLM {A : ∀ y, V y →L[ℝ] V' y}
+    (hA : ContMDiff J (J.prod 𝓘(ℝ, F →L[ℝ] F')) ∞
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F') (E := fun y ↦ V y →L[ℝ] V' y) y (A y)))
+    (hT : ∀ p ∈ BundleTest.waveFrontSet J T, ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0) :
+    (mapCLM hA T).bundlePullback f (fun p hp ↦ hT p (waveFrontSet_mapCLM_subset hA T hp)) =
+      mapCLM (V := (ContinuousMap.ofClass f) *ᵖ V) (W := (ContinuousMap.ofClass f) *ᵖ V')
+        (Pullback.contMDiff_hom_comp f hA) (T.bundlePullback f hT) := by
+  refine ((eq_bundlePullback_iff f _).2 fun ε hε ↦ ?_).symm
+  -- Contracting with `f^* ε` after `A ∘ f` is contracting with `f^* (ε ∘ A)`.
+  have hεA := hε.clm_bundle_comp hA
+  refine (mapCLM_comp _ _ _).trans <| (mapCLM_congr (V := (ContinuousMap.ofClass f) *ᵖ V)
+    (W := Trivial X ℝ) _ (Pullback.contMDiff_dual_comp f hεA) (fun _ ↦ rfl) _).trans <|
+    (mapCLM_bundlePullback f hT hεA).trans ?_
+  exact pullback_congr (mapCLM_comp hA hε T).symm _ _
+
+end Naturality
+
 /-! ### Functoriality -/
 
 section Functoriality
@@ -596,11 +651,27 @@ variable {E'' H'' Z : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''
   [∀ z, IsTopologicalAddGroup (W z)] [∀ z, ContinuousSMul ℝ (W z)]
   [FiberBundle F W] [VectorBundle ℝ F W] [ContMDiffVectorBundle ∞ F W K]
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space X] [IsManifold I ∞ X] [LindelofSpace X]
+  [MeasurableSpace E] [BorelSpace E] in
+/-- If the wave front set of a distributional section `T` of `W` meets neither the normal set of
+`g` nor that of `g ∘ f`, then the wave front set of `g^* T` does not meet the normal set of `f`, so
+that `f^* (g^* T)` is defined. This is the bundle form of
+`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp_pullback`. -/
+theorem comp_mfderiv_ne_zero_of_comp_bundlePullback (g : C^∞⟮J, Y; K, Z⟯)
+    {T : BundleDistribution K Z F W}
+    (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
+    (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
+      p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
+    ∀ p ∈ BundleTest.waveFrontSet J (T.bundlePullback g hg), ∀ x, f x = p.proj →
+      p.snd ∘L mfderiv I J f x ≠ 0 :=
+  fun p hp ↦ g.comp_mfderiv_ne_zero_of_comp f hgf p (waveFrontSet_bundlePullback_subset g hg hp)
+
 /-- **Composition of pullbacks** (Hörmander I, Theorem 8.2.4, for distributional sections of a
 vector bundle). Let `f : X → Y` and `g : Y → Z` be smooth maps and `T` a distributional section of
-a vector bundle `W` over `Z`. If the pullbacks `g^* T`, `(g ∘ f)^* T` and `f^* (g^* T)` are
-defined, that is, if the wave front set of `T` meets neither the normal set of `g` nor that of
-`g ∘ f`, and that of `g^* T` does not meet the normal set of `f`, then
+a vector bundle `W` over `Z`. If the wave front set of `T` meets neither the normal set of `g` nor
+that of `g ∘ f`, then the wave front set of `g^* T` does not meet the normal set of `f`
+(`TauCeti.BundleDistribution.comp_mfderiv_ne_zero_of_comp_bundlePullback`), so that
+`f^* (g^* T)` is defined, and
 
 `(g ∘ f)^* T = f^* (g^* T)`,
 
@@ -610,13 +681,13 @@ is the bundle form of `TauCeti.BundleDistribution.pullback_comp`. -/
 theorem bundlePullback_comp (g : C^∞⟮J, Y; K, Z⟯) {T : BundleDistribution K Z F W}
     (hg : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ y, g y = p.proj → p.snd ∘L mfderiv J K g y ≠ 0)
     (hgf : ∀ p ∈ BundleTest.waveFrontSet K T, ∀ x, g.comp f x = p.proj →
-      p.snd ∘L mfderiv I K (g.comp f) x ≠ 0)
-    (hf : ∀ p ∈ BundleTest.waveFrontSet J (T.bundlePullback g hg), ∀ x, f x = p.proj →
-      p.snd ∘L mfderiv I J f x ≠ 0) :
+      p.snd ∘L mfderiv I K (g.comp f) x ≠ 0) :
     T.bundlePullback (g.comp f) hgf =
       mapCLM (V := (ContinuousMap.ofClass f) *ᵖ ((ContinuousMap.ofClass g) *ᵖ W))
         (W := (ContinuousMap.ofClass (g.comp f)) *ᵖ W) (Pullback.contMDiff_compEquiv g f)
-        ((T.bundlePullback g hg).bundlePullback f hf) := by
+        ((T.bundlePullback g hg).bundlePullback f
+          (comp_mfderiv_ne_zero_of_comp_bundlePullback f g hg hgf)) := by
+  have hf := comp_mfderiv_ne_zero_of_comp_bundlePullback f g hg hgf
   refine ((eq_bundlePullback_iff (g.comp f) hgf).2 fun ε hε ↦ ?_).symm
   -- The contraction `⟨T, ε⟩` satisfies the hypotheses of the composition of scalar pullbacks.
   have hg' : ∀ p ∈ BundleTest.waveFrontSet K (mapCLM hε T), ∀ y, g y = p.proj →
@@ -629,7 +700,7 @@ theorem bundlePullback_comp (g : C^∞⟮J, Y; K, Z⟯) {T : BundleDistribution 
       p.snd ∘L mfderiv I J f x ≠ 0 := by
     rwa [← mapCLM_bundlePullback g hg hε]
   -- `(g ∘ f)^* ⟨T, ε⟩ = f^* (g^* ⟨T, ε⟩) = f^* ⟨g^* T, g^* ε⟩ = ⟨f^* (g^* T), f^* (g^* ε)⟩`.
-  rw [pullback_comp g f hg' _ hf',
+  rw [pullback_comp g f hg' _,
     ← pullback_congr (f := f) (mapCLM_bundlePullback g hg hε) hf₀ hf',
     ← mapCLM_bundlePullback f hf (Pullback.contMDiff_dual_comp g hε)]
   -- Contracting with `(g ∘ f)^* ε` after the identity of the fibres is contracting with

@@ -19,7 +19,8 @@ subsets that exhausts it in the sense that every compact subset lies in one of t
 
 Conversely, compact subsets `Kₙ ⊆ U` of the ambient space with `Kₙ ⊆ interior Kₙ₊₁` that cover
 a subset `U` trace a compact exhaustion of the subspace `U` (`CompactExhaustion.subtype`); such
-a `U` is open (`TauCeti.isOpen_of_subset_interior_succ`).
+a `U` is open (`TauCeti.isOpen_of_subset_interior_succ`). Each stage of a compact exhaustion is a
+compact space (`CompactExhaustion.compactSpace_apply`).
 
 In an R₁ space, a locally compact σ-compact open set is the union of an increasing sequence of
 open sets with compact closures inside it (`IsOpen.exists_iUnion_isOpen_isCompact_closure`).
@@ -125,6 +126,10 @@ def subtype : CompactExhaustion U where
 theorem subtype_apply (n : ℕ) :
     CompactExhaustion.subtype U K hK hKU hsub hcover n = Subtype.val ⁻¹' K n :=
   (rfl)
+
+/-- Each stage of a compact exhaustion is a compact space. -/
+instance compactSpace_apply (K : CompactExhaustion X) (n : ℕ) : CompactSpace (K n) :=
+  isCompact_iff_compactSpace.mp (K.isCompact n)
 
 end CompactExhaustion
 

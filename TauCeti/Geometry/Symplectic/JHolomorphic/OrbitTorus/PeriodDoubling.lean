@@ -97,16 +97,9 @@ theorem orbitTorusTwistSign_eq_update_neg [DecidableEq (ℤ × ℤ →+ ZMod 2)]
     orbitTorusTwistSign P₁ = Function.update (orbitTorusTwistSign P₀)
       (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))
       (-orbitTorusTwistSign P₀ (prodIntAddMonoidHomEquiv (ZMod 2) (0, 1))) := by
-  funext χ
-  obtain ⟨⟨a, b⟩, rfl⟩ := (prodIntAddMonoidHomEquiv (ZMod 2)).surjective χ
-  rw [Function.update_apply]
-  simp only [EmbeddingLike.apply_eq_iff_eq, Prod.mk.injEq, orbitTorusTwistSign_def,
-    prodIntAddMonoidHomEquiv_apply, one_smul, zero_smul, add_zero, zero_add, h₁, h₂]
-  -- A case check over the values of the character and the two signs.
-  generalize SignType.sign (1 - P₀).det = x
-  generalize SignType.sign (1 + P₀).det = y
-  revert a b x y
-  decide
+  rw [orbitTorusTwistSign_eq_update_update P₀, h₁, h₂,
+    orbitTorusTwistSign_prodIntAddMonoidHomEquiv_zero_one, ← orbitTorusTwistSign_zero,
+    Function.update_eq_self]
 
 /-- **The weight of the double cover of an orbit torus along the orbit.** Let `ι` be the sign
 character of `S¹ × γ` nontrivial on the orbit `γ` only. If `sgn det (1 - Q) = sgn det (1 - P²)`
@@ -129,10 +122,9 @@ theorem torusWeight_coverTwistSign_ker_orbitTorusTwistSign [IsStrictOrderedRing 
   have hχι : χ ≠ ι := fun h ↦ by simpa [χ, ι] using DFunLike.congr_fun h (1, 0)
   congr 1
   · -- The untwisted sign of the double cover is `sgn det (1 - P) * sgn det (1 + P)`.
-    have hsι : orbitTorusTwistSign P ι = SignType.sign (1 + P).det := by
-      simp [orbitTorusTwistSign_def, ι]
-    rw [coverTwistSign_ker_zero hι, hsι, ← orbitTorusTwistSign_sq_zero,
-      orbitTorusTwistSign_zero (P ^ 2), orbitTorusTwistSign_zero Q, hQ]
+    rw [coverTwistSign_ker_zero hι, orbitTorusTwistSign_prodIntAddMonoidHomEquiv_zero_one,
+      ← orbitTorusTwistSign_sq_zero, orbitTorusTwistSign_zero (P ^ 2), orbitTorusTwistSign_zero Q,
+      hQ]
   · -- The twist indices vanish: `χ` and `χ + ι` are nontrivial on the circle.
     refine Fin.ext ?_
     rw [val_twistLabel, val_twistLabel, twistIndex_coverTwistSign_ker (by simp) hι hχ₀ hχι,
@@ -206,9 +198,8 @@ theorem configurationCount_insert_eq_insert_insert_of_isPeriodDoubling
   rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀' hP₁'
   have h₁ := hΦ.sign_det_one_sub_eq hP₀ hP₁ (left_ne_zero_of_mul hP₀') (left_ne_zero_of_mul hP₁')
   -- Read the determinants and the weights through the matrices of the maps.
-  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
-    ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one,
-    ContinuousLinearMap.toLinearMap_comp, map_sub, map_add, LinearMap.toMatrix'_one,
+  simp only [ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix',
+    ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix', ContinuousLinearMap.toLinearMap_comp,
     LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hD' hP₀' hwd
   rw [← sq] at h₃
   -- The torus of `p₀` is nondegenerate, since `det (1 - P₀) det (1 + P₀) ≠ 0`.
