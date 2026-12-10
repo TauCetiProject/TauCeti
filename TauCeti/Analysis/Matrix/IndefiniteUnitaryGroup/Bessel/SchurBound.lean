@@ -39,8 +39,10 @@ with coefficients the entries of `X`, so its bound also involves those coefficie
 * `TauCeti.HasSchurBound.isBesselFunction`, `TauCeti.HasSchurBound.continuous`: a function with a
   Schur bound is a continuous Bessel function.
 * `TauCeti.HasSchurBound.schurLe`: it satisfies Schur's inequality with constant `D`.
-* `TauCeti.HasSchurBound.mono`: a Schur bound persists for `|B| ≤ B'` and larger `D`.
+* `TauCeti.HasSchurBound.mono`: a Schur bound `(B, D)` is a Schur bound `(B', D')` for `|B| ≤ |B'|`
+  and `D ≤ D'`.
 * `TauCeti.schurLe_def`, `TauCeti.hasSchurBound_def`: the defining formulas.
+* `TauCeti.schurLe_zero`, `TauCeti.hasSchurBound_zero`: the zero function satisfies both.
 
 ## Implementation notes
 
