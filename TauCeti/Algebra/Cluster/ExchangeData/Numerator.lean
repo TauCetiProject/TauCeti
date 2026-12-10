@@ -536,6 +536,17 @@ noncomputable def exchangeNumeratorPolynomial {R : Type*} [CommSemiring R] [Fini
       ((d.exchangeExponent k l + Finsupp.single (row k) 1).mapRange Int.toNat rfl)
       (c.toScalar ((d.polynomial k).coeff l))
 
+/-- The ordinary exchange numerator is the sum of the monomials with the mutable denominator
+cleared. -/
+theorem exchangeNumeratorPolynomial_def {R : Type*} [CommSemiring R] [Finite I]
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k : K) :
+    d.exchangeNumeratorPolynomial c k =
+      ∑ l ∈ Finset.range ((d.polynomial k).degree + 1),
+        MvPolynomial.monomial
+          ((d.exchangeExponent k l + Finsupp.single (row k) 1).mapRange Int.toNat rfl)
+          (c.toScalar ((d.polynomial k).coeff l)) :=
+  (rfl)
+
 /-- The ordinary exchange numerator embeds as the formal Laurent numerator. -/
 theorem toLaurent_exchangeNumeratorPolynomial {R : Type*} [CommSemiring R] [Finite I]
     (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k : K) :
@@ -544,7 +555,7 @@ theorem toLaurent_exchangeNumeratorPolynomial {R : Type*} [CommSemiring R] [Fini
   have h := congrArg (· * LaurentRing.X (R := R) (row k))
     (d.rename_exchangeNumerator_mul_inv_unitX c k)
   rw [← LaurentRing.val_unitX, mul_assoc, Units.inv_mul, mul_one, Finset.sum_mul] at h
-  rw [h, exchangeNumeratorPolynomial, map_sum]
+  rw [h, exchangeNumeratorPolynomial_def, map_sum]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [MvPolynomial.toLaurent_monomial, LaurentRing.val_unitX, LaurentRing.X_def,
     AddMonoidAlgebra.single_mul_single, mul_one]
@@ -561,8 +572,9 @@ theorem map_exchangeNumeratorPolynomial {R R' : Type*} [CommSemiring R] [CommSem
     (d : ExchangeData 𝕂 row) (k : K) :
     MvPolynomial.map φ (d.exchangeNumeratorPolynomial c k) =
       (d.map ψ).exchangeNumeratorPolynomial c' k := by
-  simp only [exchangeNumeratorPolynomial, map_sum, map_polynomial, ExchangePolynomial.degree_map,
-    ExchangePolynomial.coeff_map, exchangeExponent_map, MvPolynomial.map_monomial]
+  simp only [exchangeNumeratorPolynomial_def, map_sum, map_polynomial,
+    ExchangePolynomial.degree_map, ExchangePolynomial.coeff_map, exchangeExponent_map,
+    MvPolynomial.map_monomial]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   exact congrArg (MvPolynomial.monomial _) (DFunLike.congr_fun hψ ((d.polynomial k).coeff l))
 
