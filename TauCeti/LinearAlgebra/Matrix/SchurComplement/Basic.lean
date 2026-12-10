@@ -38,7 +38,8 @@ top-left block is the Schur complement `S₁₁ - S₁₂ S₂₂⁻¹ S₂₁`,
 `S₁₂ S₂₂⁻¹` is `-(P₁₁⁻¹ P₁₂)` for the blocks of `P = S⁻¹`. When instead `S` and its top-left
 block are invertible, the first block row of `S (S⁻¹ b) = b` expresses the first block of
 `S⁻¹ b` through `S₁₁⁻¹`. The diagonal blocks of a positive-definite matrix, being positive
-definite, are invertible.
+definite, are invertible. The mirror formula `Matrix.invOf_fromBlocks₁₁_eq`, for an invertible
+top-left block, is restated in the same way.
 
 Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the same
 `det (1 - ·)`. The same holds for every positive power, because
@@ -57,6 +58,8 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
   whose principal blocks are always invertible.
 * `Matrix.isUnit_det_schur_of_fromBlocks₂₂` and `Matrix.inv_fromBlocks₂₂_eq`: the Schur
   complement `A - B D⁻¹ C` is invertible, and the block-inverse formula through it.
+* `Matrix.inv_fromBlocks₁₁_eq`: the block-inverse formula through the Schur complement
+  `D - C A⁻¹ B`.
 * `Matrix.inv_toBlocks₁₁_nonsing_inv` and `Matrix.toBlocks₁₂_mul_inv_toBlocks₂₂`: the Schur
   complement and the regression coefficient of `S` from the blocks of `S⁻¹`.
 * `Matrix.inv_mulVec_comp_inl_sub`: for `v = S⁻¹ b`, solving the first block row of `S v = b`
@@ -300,6 +303,19 @@ theorem inv_fromBlocks₂₂_eq {A : Matrix m m α} {B : Matrix m n α} {C : Mat
   let := (fromBlocks A B C D).invertibleOfIsUnitDet h
   let := invertibleOfFromBlocks₂₂Invertible A B C D
   simpa only [invOf_eq_nonsing_inv] using invOf_fromBlocks₂₂_eq A B C D
+
+/-- **The block-inverse formula** for `fromBlocks A B C D` with `A` invertible, through the Schur
+complement `D - C A⁻¹ B`. This is Mathlib's `Matrix.invOf_fromBlocks₁₁_eq` with `⁻¹` in place
+of `⅟`. -/
+theorem inv_fromBlocks₁₁_eq {A : Matrix m m α} {B : Matrix m n α} {C : Matrix n m α}
+    {D : Matrix n n α} (h : IsUnit (fromBlocks A B C D).det) (hA : IsUnit A.det) :
+    (fromBlocks A B C D)⁻¹ = fromBlocks (A⁻¹ + A⁻¹ * B * (D - C * A⁻¹ * B)⁻¹ * C * A⁻¹)
+      (-(A⁻¹ * B * (D - C * A⁻¹ * B)⁻¹)) (-((D - C * A⁻¹ * B)⁻¹ * C * A⁻¹))
+      (D - C * A⁻¹ * B)⁻¹ := by
+  let := A.invertibleOfIsUnitDet hA
+  let := (fromBlocks A B C D).invertibleOfIsUnitDet h
+  let := invertibleOfFromBlocks₁₁Invertible A B C D
+  simpa only [invOf_eq_nonsing_inv] using invOf_fromBlocks₁₁_eq A B C D
 
 variable {S : Matrix (m ⊕ n) (m ⊕ n) α}
 
