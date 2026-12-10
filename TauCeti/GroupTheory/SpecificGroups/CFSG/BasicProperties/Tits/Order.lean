@@ -189,8 +189,10 @@ private theorem wordAt_eq (w : List (Fin 2)) (x : Fin 1600) :
       simp only [hi, ↓reduceIte, Matrix.cons_val_one, Matrix.cons_val_zero, readField_bTable]
 
 /-- A descent certificate for a basic orbit: `R` is a table of ranks with four bits per point,
-rank `15` marking the points outside the orbit, and `W` is a list of words fixing the first `n`
-base points, one of which lowers the rank of every point of the orbit other than `c`. -/
+in which a rank below `15` marks a point certified to lie in the orbit of `c`, and `W` is a list
+of words fixing the first `n` base points. If every marked point other than `c` has a word of
+`W` that lowers its rank, then every marked point lies in the orbit of `c`. Rank `15` certifies
+nothing: a point with that rank may or may not lie in the orbit. -/
 private theorem subset_orbit_stabilizerChain {n R : ℕ} {W : List (List (Fin 2))} {c : Fin 1600}
     (hfix : ∀ w ∈ W, ∀ j < n, wordAt w (basePoint j).val = (basePoint j).val)
     (hdesc : ∀ k ∈ List.range 1600, Nat.bitField 4 R k < 15 → k ≠ c.val →
@@ -333,8 +335,9 @@ is the image of the row of an earlier point under a generator. -/
 private def rowTable : ℕ := buildRows 1600 seedRow 1
 
 /-- The neighbour list of the point `x`, as `312` twelve-bit fields: field `x` of width `3744`
-of the table of neighbour lists. The index is forced first, so that the kernel builds the table
-only for a row whose index is a numeral. -/
+of the table of neighbour lists. The index is forced first: at a variable index the kernel is
+stuck before it reads the table (at an open successor `n + 1` it is not), and the closed
+arithmetic indices that the certificate uses are reduced to numerals before the table is read. -/
 private def row (x : ℕ) : ℕ := force x (readField 3744 rowTable)
 
 /-- The first `n` fields of a row, read as points. -/
