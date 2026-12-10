@@ -51,8 +51,8 @@ distinct tabloids, and that is how
   cells.
 * `TauCeti.StandardYoungTableau.isAddable_initialDiagram`: the cutoff cell is addable to its initial
   diagram.
-* `TauCeti.StandardYoungTableau.labelContent_eq_rowLen_initialDiagram`: a label sits at the end
-  of its row of the initial diagram before it.
+* `TauCeti.StandardYoungTableau.labelContent_eq_rowLen_initialDiagram_sub_rowIndex`:
+  a label sits at the end of its row of the initial diagram before it.
 * `TauCeti.StandardYoungTableau.addCell_initialDiagram` and
   `TauCeti.StandardYoungTableau.rowLen_initialDiagram_of_val_eq_succ`: adding the cell of a label
   to its initial diagram gives the initial diagram of the next label, whose row lengths differ
@@ -250,7 +250,8 @@ theorem isAddable_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card)
 
 /-- The content of a label is the length of its row in the initial diagram before it, minus the
 row: the label sits at the end of that row. -/
-theorem labelContent_eq_rowLen_initialDiagram (T : StandardYoungTableau μ) (i : Fin μ.card) :
+theorem labelContent_eq_rowLen_initialDiagram_sub_rowIndex (T : StandardYoungTableau μ)
+    (i : Fin μ.card) :
     labelContent T.toTableau i =
       ((T.initialDiagram i).rowLen (rowIndex T.toTableau i) : ℤ) - rowIndex T.toTableau i := by
   have h : colIndex T.toTableau i = (T.initialDiagram i).rowLen (rowIndex T.toTableau i) :=

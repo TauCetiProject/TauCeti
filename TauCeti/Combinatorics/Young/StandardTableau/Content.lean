@@ -43,8 +43,7 @@ the simple transposition of `k` and `k + 1` acts through the *axial distance*
   (`TauCeti.YoungTableau.axialDistance_relabel_swap`), and it can be undone
   (`TauCeti.StandardYoungTableau.exists_swap_eq_of_swap_eq`); otherwise the exchange is not
   standard (`TauCeti.StandardYoungTableau.exists_toTableau_eq_relabel_swap_iff`); the exchange
-  moves the label `k` to the row of `k + 1`
-  (`TauCeti.StandardYoungTableau.rowIndex_toTableau_swap_left`) and changes only the initial
+  changes only the initial
   diagram before `k + 1` (`TauCeti.StandardYoungTableau.initialDiagram_swap_of_ne`);
 * restoring a deleted corner with the largest label (`TauCeti.StandardYoungTableau.extend`) keeps
   the contents and axial distances of the other labels
@@ -348,13 +347,6 @@ theorem exists_swap_eq_of_swap_eq {T U : StandardYoungTableau μ} {k : ℕ}
   subst hTU
   exact ⟨by rwa [toTableau_swap, YoungTableau.axialDistance_relabel_swap, abs_neg],
     swap_swap _ _ _ _ _⟩
-
-/-- After exchanging the labels `k` and `k + 1`, the label `k` lies in the row of the label `k + 1`
-of the original tableau. -/
-theorem rowIndex_toTableau_swap_left (k : ℕ) (hk : k + 1 < μ.card) (h) :
-    YoungTableau.rowIndex (T.swap k hk h).toTableau ⟨k, by omega⟩ =
-      YoungTableau.rowIndex T.toTableau ⟨k + 1, hk⟩ := by
-  simp
 
 /-- Exchanging the labels `k` and `k + 1` changes only the initial diagram before `k + 1`. -/
 theorem initialDiagram_swap_of_ne (k : ℕ) (hk : k + 1 < μ.card) (h) {j : Fin μ.card}
