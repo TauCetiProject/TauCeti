@@ -505,7 +505,7 @@ private theorem oriented_of_k_zero_three (h : B.IsSkewSymmetrizer s)
     (∀ a : Fin 3, (h.matrixMutation k).diagram.edge (v a) (v (a + 1))) ∨
       (∀ a : Fin 3, (h.matrixMutation k).diagram.edge (v (a + 1)) (v a)) := by
   have h_neg := (h.isChordlessCycle_diagram_neg_matrixMutation_iff k).mpr hv
-  have hori_neg := h.allChordlessCyclesOriented_neg_diagram_iff.mpr hori
+  have hori_neg := h.allChordlessCyclesOriented_diagram_neg_iff.mpr hori
   rcases hv.edge_or_edge_succ 0 with h01 | h10 <;> rcases hv.edge_or_edge_succ 2 with h20 | h02
   · exact Or.inl (oriented_of_k_zero_three_fwd h hA hpd k hv0 hv h20 h01)
   · exact False.elim (oriented_of_k_zero_three_source h hori k hv0 hv h01 h02)
@@ -693,7 +693,7 @@ private theorem oriented_of_k_zero_ge_four (h : B.IsSkewSymmetrizer s)
     (∀ a : Fin (n + 1), (h.matrixMutation k).diagram.edge (v a) (v (a + 1))) ∨
       (∀ a : Fin (n + 1), (h.matrixMutation k).diagram.edge (v (a + 1)) (v a)) := by
   have h_neg := (h.isChordlessCycle_diagram_neg_matrixMutation_iff k).mpr hv
-  have hori_neg := h.allChordlessCyclesOriented_neg_diagram_iff.mpr hori
+  have hori_neg := h.allChordlessCyclesOriented_diagram_neg_iff.mpr hori
   have hln := hv.edge_or_edge_succ (Fin.last n)
   rw [Fin.last_add_one] at hln
   rcases hv.edge_or_edge_succ 0 with h01 | h10 <;> rcases hln with hl0 | h0l

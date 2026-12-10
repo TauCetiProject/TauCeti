@@ -310,7 +310,7 @@ theorem IsQuasiCartanCompanion.sign_eq_sign_mul_sign_of_posDef (h : B.IsSkewSymm
   rw [← hA.sign_symm h j k, ← hA.sign_symm h k i] at hsign
   calc Int.sign (A i j) = Int.sign (A i j) * (Int.sign (A k j) * Int.sign (A k j)) *
       (Int.sign (A i k) * Int.sign (A i k)) := by
-        rw [Int.sign_mul_self_of_ne_zero hAkj, Int.sign_mul_self_of_ne_zero hAik, mul_one, mul_one]
+        rw [Int.sign_mul_sign_of_ne_zero hAkj, Int.sign_mul_sign_of_ne_zero hAik, mul_one, mul_one]
     _ = (Int.sign (A i j) * Int.sign (A k j) * Int.sign (A i k)) *
         (Int.sign (A i k) * Int.sign (A k j)) := by ring
     _ = Int.sign (A i k) * Int.sign (A k j) := by rw [hsign, one_mul]

@@ -190,22 +190,24 @@ private theorem arc_not_adj_of_not_consecutive_sub (h : B.IsSkewSymmetrizer s) (
   rintro ⟨hne, hBne⟩
   exact hnot' ⟨hne, by rwa [hB_eq]⟩
 
+/-- The vertices of a cyclic arc followed by the mutation vertex. -/
+private def arcWithVertex {m t : ℕ} [NeZero m] (f : Fin t ↪o Fin m)
+    (v : Fin m → K) (k : K) (r : Fin t) : Fin (f.cyclicArcLength r + 2) → K :=
+  Fin.snoc (fun j ↦ v (f r + (Nat.cast j.val : Fin m))) k
+
 private theorem subcaseB_not_adj (h : B.IsSkewSymmetrizer s) (k : K)
     {m t : ℕ} [NeZero m] [NeZero t] {v : Fin m → K} (hk : k ∉ Set.range v)
     (hv : (h.matrixMutation k).diagram.IsChordlessCycle v) (ht : 2 ≤ t)
     (f : Fin t ↪o Fin m) (hf0 : f 0 = 0) (hfS : ∀ a : Fin m, B (v a) k ≠ 0 ↔ a ∈ Set.range f)
-    (r : Fin t) (hB0 : B (v (f r)) (v (f (r + 1))) = 0) :
-    let L := f.cyclicArcLength r
-    let w : Fin (L + 2) → K := fun j ↦ if j.val ≤ L then v (f r + (Nat.cast j.val : Fin m)) else k
-    ∀ a b : Fin (L + 2), h.diagram.graph.Adj (w a) (w b) → b = a + 1 ∨ a = b + 1 := by
-  intro L w a b hadj
-  have hw_last : w (Fin.last (L + 1)) = k := by simp [w]
-  have hw_cast (j : Fin (L + 1)) : w j.castSucc = v (f r + (Nat.cast j.val : Fin m)) := by
-    simp [w, Nat.lt_succ_iff.mp j.isLt]
+    (r : Fin t) (hB0 : B (v (f r)) (v (f (r + 1))) = 0)
+    (a b : Fin (f.cyclicArcLength r + 2))
+    (hadj : h.diagram.graph.Adj (arcWithVertex f v k r a) (arcWithVertex f v k r b)) :
+    b = a + 1 ∨ a = b + 1 := by
+  let L := f.cyclicArcLength r
   by_contra! hne
   rcases Fin.eq_castSucc_or_eq_last a with ⟨a', rfl⟩ | rfl <;>
     rcases Fin.eq_castSucc_or_eq_last b with ⟨b', rfl⟩ | rfl
-  · rw [hw_cast, hw_cast] at hadj
+  · simp only [arcWithVertex, Fin.snoc_castSucc] at hadj
     by_cases hconL : (a' = 0 ∧ b' = Fin.last L) ∨ (b' = 0 ∧ a' = Fin.last L)
     · rw [h.diagram_graph_adj_iff] at hadj
       rcases hconL with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -224,14 +226,14 @@ private theorem subcaseB_not_adj (h : B.IsSkewSymmetrizer s) (k : K)
         · rw [hb', Fin.last_add_one] at he; exact hconL (Or.inl ⟨he, hb'⟩)
         · apply hne.2; rw [← Fin.castSucc_add_one_of_ne_last hb', he]
       exact arc_not_adj_of_not_consecutive_sub h k hk hv ht f hf0 hfS r h1 h2 hadj
-  · rw [hw_cast, hw_last, h.diagram_graph_adj_iff] at hadj
+  · simp only [arcWithVertex, Fin.snoc_castSucc, Fin.snoc_last, h.diagram_graph_adj_iff] at hadj
     have ha0 : a'.val ≠ 0 := fun ha0' ↦ by
       have hz : a' = 0 := Fin.ext ha0'
       exact hne.2 (by rw [hz, Fin.castSucc_zero, Fin.last_add_one])
     have hal : a' ≠ Fin.last L := fun hal' ↦ hne.1 (by rw [hal', Fin.castSucc_last_add_one])
     have ha_lt : a'.val < L := Fin.val_lt_last hal
     exact f.add_notMem_range_of_lt_cyclicArcLength r (by omega) ha_lt ((hfS _).mp hadj.2)
-  · rw [hw_last, hw_cast, h.diagram_graph_adj_iff] at hadj
+  · simp only [arcWithVertex, Fin.snoc_castSucc, Fin.snoc_last, h.diagram_graph_adj_iff] at hadj
     have hb0 : b'.val ≠ 0 := fun hb0' ↦ by
       have hz : b' = 0 := Fin.ext hb0'
       exact hne.1 (by rw [hz, Fin.castSucc_zero, Fin.last_add_one])
@@ -247,41 +249,33 @@ private theorem subcaseB_isChordlessCycle (h : B.IsSkewSymmetrizer s) (k : K)
     (hv : (h.matrixMutation k).diagram.IsChordlessCycle v) (ht : 2 ≤ t)
     (f : Fin t ↪o Fin m) (hf0 : f 0 = 0) (hfS : ∀ a : Fin m, B (v a) k ≠ 0 ↔ a ∈ Set.range f)
     (r : Fin t) (hL : 2 ≤ f.cyclicArcLength r) (hB0 : B (v (f r)) (v (f (r + 1))) = 0) :
-    let L := f.cyclicArcLength r
-    let w : Fin (L + 2) → K :=
-      fun j ↦ if j.val ≤ L then v (f r + (Nat.cast j.val : Fin m)) else k
-    h.diagram.IsChordlessCycle w := by
-  intro L w
-  have hw_last : w (Fin.last (L + 1)) = k := by simp [w]
-  have hw_cast (j : Fin (L + 1)) : w j.castSucc = v (f r + (Nat.cast j.val : Fin m)) := by
-    simp [w, Nat.lt_succ_iff.mp j.isLt]
-  have hw_inj : Function.Injective w := fun j₁ j₂ heq ↦ by
-    rcases Fin.eq_castSucc_or_eq_last j₁ with ⟨j₁', rfl⟩ | rfl <;>
-      rcases Fin.eq_castSucc_or_eq_last j₂ with ⟨j₂', rfl⟩ | rfl
-    · rw [hw_cast, hw_cast] at heq
-      exact congrArg Fin.castSucc
-        (f.injective_add_natCast_le_cyclicArcLength ht hf0 r (hv.injective heq))
-    · rw [hw_cast, hw_last] at heq; exact False.elim (hk ⟨_, heq⟩)
-    · rw [hw_last, hw_cast] at heq; exact False.elim (hk ⟨_, heq.symm⟩)
-    · rfl
+    h.diagram.IsChordlessCycle (arcWithVertex f v k r) := by
+  let L := f.cyclicArcLength r
+  have hw_inj : Function.Injective (arcWithVertex f v k r) :=
+    Fin.snoc_injective_of_injective
+      (fun _ _ heq ↦ f.injective_add_natCast_le_cyclicArcLength ht hf0 r (hv.injective heq))
+      (fun ⟨j, heq⟩ ↦ hk ⟨f r + (Nat.cast j.val : Fin m), heq⟩)
   have hk_adj (x : Fin m) (hx : x ∈ Set.range f) : h.diagram.graph.Adj (v x) k := by
     rw [h.diagram_graph_adj_iff]
     exact ⟨fun heq ↦ hk ⟨x, heq⟩, (hfS x).mpr hx⟩
   refine ⟨by omega, hw_inj, fun a b ↦ ⟨subcaseB_not_adj h k hk hv ht f hf0 hfS r hB0 a b, ?_⟩⟩
-  have hadj_step (x y : Fin (L + 2)) (hy : y = x + 1) : h.diagram.graph.Adj (w x) (w y) := by
+  have hadj_step (x y : Fin (L + 2)) (hy : y = x + 1) :
+      h.diagram.graph.Adj (arcWithVertex f v k r x) (arcWithVertex f v k r y) := by
     subst hy
     rcases Fin.eq_castSucc_or_eq_last x with ⟨x', rfl⟩ | rfl
     · by_cases hx' : x' = Fin.last L
-      · rw [hx', Fin.castSucc_last_add_one, hw_cast, hw_last, Fin.val_last]
+      · rw [hx', Fin.castSucc_last_add_one, arcWithVertex, Fin.snoc_castSucc, Fin.snoc_last,
+          Fin.val_last]
         dsimp only [L]
         rw [f.add_cyclicArcLength hf0 r]
         exact hk_adj _ ⟨r + 1, rfl⟩
       · have hx_lt : x'.val < L := Fin.val_lt_last hx'
-        rw [← Fin.castSucc_add_one_of_ne_last hx', hw_cast, hw_cast]
+        rw [← Fin.castSucc_add_one_of_ne_last hx']
+        simp only [arcWithVertex, Fin.snoc_castSucc]
         rw [Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.mpr hx')]
         exact (arc_hadj_succ h k hk hv f hfS r hL ⟨x'.val, hx_lt⟩).2
-    · rw [Fin.last_add_one, hw_last, ← Fin.castSucc_zero, hw_cast, Fin.val_zero, Nat.cast_zero,
-        add_zero]
+    · rw [Fin.last_add_one, arcWithVertex, Fin.snoc_last, Fin.snoc_apply_zero, Fin.val_zero,
+        Nat.cast_zero, add_zero]
       exact (hk_adj _ ⟨r, rfl⟩).symm
   rintro (rfl | rfl)
   · exact hadj_step a (a + 1) rfl
@@ -353,22 +347,16 @@ private theorem oriented_of_k_notMem_range_subcaseB_arc_edge (h : B.IsSkewSymmet
   intro j
   rcases (ExchangeDiagram.allChordlessCyclesOriented_def h.diagram).mp hori
     (subcaseB_isChordlessCycle h k hk hv ht f hf0 hfS r hL hB0) with hfwd | hbwd
-  · have hstep := hfwd (Fin.castAdd 1 (Fin.castSucc j))
-    have hj_lt : j.val < f.cyclicArcLength r := j.isLt
-    have hval : ((Fin.castAdd 1 (Fin.castSucc j) : Fin (f.cyclicArcLength r + 2)) + 1).val =
-        j.val + 1 := by
-      rw [Fin.val_add_one_of_lt' (by simp only [Fin.val_castAdd, Fin.val_castSucc]; omega)]
-      simp only [Fin.val_castAdd, Fin.val_castSucc]
-    simp only [Fin.val_castAdd, Fin.val_castSucc, hj_lt.le, hval, Nat.succ_le_of_lt hj_lt,
-      ite_true] at hstep
+  · have hstep := hfwd j.castSucc.castSucc
+    rw [← Fin.castSucc_add_one_of_ne_last (Fin.castSucc_ne_last j), Fin.coeSucc_eq_succ] at hstep
+    simp only [arcWithVertex, Fin.snoc_castSucc, Fin.val_castSucc, Fin.val_succ] at hstep
     have heq := (arc_hadj_succ h k hk hv f hfS r hL j).1
     rw [(h.matrixMutation k).diagram_edge_iff, heq, ← h.diagram_edge_iff]
     exact hstep
   · exfalso
     have h0l := hbwd (Fin.last (f.cyclicArcLength r + 1))
-    have hnotle : ¬(f.cyclicArcLength r + 1 ≤ f.cyclicArcLength r) := by omega
-    rw [Fin.last_add_one, Fin.val_zero, Nat.cast_zero, add_zero, Fin.val_last] at h0l
-    simp only [Nat.zero_le, hnotle, ite_true, ite_false, h.diagram_edge_iff] at h0l
+    rw [Fin.last_add_one, arcWithVertex, Fin.snoc_apply_zero, Fin.snoc_last, Fin.val_zero,
+      Nat.cast_zero, add_zero, h.diagram_edge_iff] at h0l
     linarith
 
 private theorem oriented_of_k_notMem_range_subcaseB_pos (h : B.IsSkewSymmetrizer s)
@@ -411,25 +399,24 @@ private theorem oriented_of_k_notMem_range_subcaseB (h : B.IsSkewSymmetrizer s)
     (∀ a : Fin m, (h.matrixMutation k).diagram.edge (v a) (v (a + 1))) ∨
       (∀ a : Fin m, (h.matrixMutation k).diagram.edge (v (a + 1)) (v a)) := by
   let L := f.cyclicArcLength r
-  have hnotle : ¬(f.cyclicArcLength r + 1 ≤ f.cyclicArcLength r) := by omega
   obtain hfwd | hbwd := (ExchangeDiagram.allChordlessCyclesOriented_def h.diagram).mp hori
     (subcaseB_isChordlessCycle h k hk hv ht f hf0 hfS r hL hB0)
   · have hl0 := hfwd (Fin.last (L + 1)); have hcl := hfwd (Fin.castSucc (Fin.last L))
-    rw [Fin.last_add_one, Fin.val_last, Fin.val_zero, Nat.cast_zero, add_zero] at hl0
-    rw [Fin.castSucc_last_add_one, Fin.val_castSucc, Fin.val_last, Fin.val_last] at hcl
-    dsimp only [L] at hl0 hcl
-    simp only [Nat.zero_le, le_rfl, hnotle, ite_true, ite_false] at hl0 hcl
+    rw [Fin.last_add_one, arcWithVertex, Fin.snoc_last, Fin.snoc_apply_zero, Fin.val_zero,
+      Nat.cast_zero, add_zero] at hl0
+    rw [Fin.castSucc_last_add_one, arcWithVertex, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_last]
+      at hcl
     rw [f.add_cyclicArcLength hf0 r] at hcl; rw [h.diagram_edge_iff] at hl0 hcl
     exact Or.inl (oriented_of_k_notMem_range_subcaseB_pos h hori k hk hv ht f hf0 hfS r hL hB0
       ((h.apply_pos_iff (i := k) (j := v (f r))).mp hl0) hcl)
   · have h0l := hbwd (Fin.last (L + 1)); have hlc := hbwd (Fin.castSucc (Fin.last L))
-    rw [Fin.last_add_one, Fin.val_last, Fin.val_zero, Nat.cast_zero, add_zero] at h0l
-    rw [Fin.castSucc_last_add_one, Fin.val_castSucc, Fin.val_last, Fin.val_last] at hlc
-    dsimp only [L] at h0l hlc
-    simp only [Nat.zero_le, le_rfl, hnotle, ite_true, ite_false] at h0l hlc
+    rw [Fin.last_add_one, arcWithVertex, Fin.snoc_apply_zero, Fin.snoc_last, Fin.val_zero,
+      Nat.cast_zero, add_zero] at h0l
+    rw [Fin.castSucc_last_add_one, arcWithVertex, Fin.snoc_last, Fin.snoc_castSucc, Fin.val_last]
+      at hlc
     rw [f.add_cyclicArcLength hf0 r] at hlc; rw [h.diagram_edge_iff] at h0l hlc
     have h_neg := (h.isChordlessCycle_diagram_neg_matrixMutation_iff k).mpr hv
-    have hori_neg := h.allChordlessCyclesOriented_neg_diagram_iff.mpr hori
+    have hori_neg := h.allChordlessCyclesOriented_diagram_neg_iff.mpr hori
     have hfS_neg (a : Fin m) : (-B) (v a) k ≠ 0 ↔ a ∈ Set.range f := by simpa using hfS a
     have hres := oriented_of_k_notMem_range_subcaseB_pos h.neg hori_neg k hk h_neg ht f hf0 hfS_neg
       r hL (by simp [hB0]) (by simp [h0l])
@@ -610,7 +597,7 @@ private theorem oriented_of_k_notMem_range_subcaseA_ge_two (h : B.IsSkewSymmetri
       = (∏ j : Fin L, (-Int.sign (A (w j.castSucc) (w j.succ)))) *
           ((-Int.sign (A (v (f (r + 1))) (v (f r)))) *
             (-Int.sign (A (v (f (r + 1))) (v (f r))))) := by
-        rw [neg_mul_neg, Int.sign_mul_self_of_ne_zero hAne, mul_one]
+        rw [neg_mul_neg, Int.sign_mul_sign_of_ne_zero hAne, mul_one]
     _ = Int.sign (A (v (f r)) (v (f (r + 1)))) := by
         rw [← mul_assoc, hprod_w, hA.sign_symm h]; ring
     _ = Int.sign (A (v (f r)) k) * Int.sign (A k (v (f (r + 1)))) := htri
@@ -649,7 +636,7 @@ private theorem oriented_of_k_notMem_range_subcaseA_false [Finite K] (h : B.IsSk
     have hAne : A k (v (f r)) ≠ 0 :=
       (hA.apply_eq_zero_iff_symm h).not.mpr
         (((hA.apply_eq_zero_iff (fun heq ↦ hk ⟨_, heq⟩)).not).mpr ((hfS _).mpr ⟨r, rfl⟩))
-    exact Int.sign_mul_self_of_ne_zero hAne
+    exact Int.sign_mul_sign_of_ne_zero hAne
   linarith
 
 private theorem oriented_of_k_notMem_range_rotated [Finite K] (h : B.IsSkewSymmetrizer s)

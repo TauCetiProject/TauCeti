@@ -791,7 +791,7 @@ theorem diagram_graph_adj_iff {B : Matrix K K ℤ} {s : K → ℤ}
 
 omit [DecidableEq K] in
 /-- Negating the exchange matrix preserves coherent orientation of all chordless cycles. -/
-theorem allChordlessCyclesOriented_neg_diagram_iff {B : Matrix K K ℤ} {s : K → ℤ}
+theorem allChordlessCyclesOriented_diagram_neg_iff {B : Matrix K K ℤ} {s : K → ℤ}
     (h : B.IsSkewSymmetrizer s) :
     h.neg.diagram.AllChordlessCyclesOriented ↔ h.diagram.AllChordlessCyclesOriented := by
   rw [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff]
