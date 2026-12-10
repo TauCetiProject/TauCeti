@@ -39,34 +39,33 @@ private theorem rescale_subst_X_pow_mul_C_add {p : ℕ} {a l : R} {T : K⟦X⟧}
       algebraMap R K a ^ (p + 1) • map (algebraMap R K)
         (Y ^ (p + 1) *
           (C l + C (a ^ (p ^ 2 - 1)) * (Y ^ (p ^ 2 - 1) * (rescale a B).subst Y))) := by
-  let A := algebraMap R K a
-  let M := map (algebraMap R K)
   have hSY : HasSubst Y := .of_constantCoeff_zero' hY₀
   have hMY₀ : constantCoeff (map (algebraMap R K) Y) = 0 := by
     simp only [← coeff_zero_eq_constantCoeff_apply, coeff_map] at hY₀ ⊢
     rw [hY₀, map_zero]
   have hT₀ : constantCoeff T = 0 := by
-    rw [← constantCoeff_rescale A, hT, constantCoeff_smul, hMY₀, smul_zero]
+    rw [← constantCoeff_rescale (algebraMap R K a), hT, constantCoeff_smul, hMY₀, smul_zero]
   have hTY : HasSubst (algebraMap R K a • map (algebraMap R K) Y) :=
     .of_constantCoeff_zero' (by simp only [constantCoeff_smul, hMY₀, smul_zero])
-  have hSMY : HasSubst (M Y) := .of_constantCoeff_zero' hMY₀
-  have hB : B.subst (algebraMap R K a • map (algebraMap R K) Y) = M ((rescale a B).subst Y) := by
+  have hSMY : HasSubst (map (algebraMap R K) Y) := .of_constantCoeff_zero' hMY₀
+  have hB : B.subst (algebraMap R K a • map (algebraMap R K) Y) =
+      map (algebraMap R K) ((rescale a B).subst Y) := by
     -- Use the univariate `map` in the substitution identity.
-    have hmap : M ((rescale a B).subst Y) = (M (rescale a B)).subst (M Y) :=
+    have hmap : map (algebraMap R K) ((rescale a B).subst Y) =
+        (map (algebraMap R K) (rescale a B)).subst (map (algebraMap R K) Y) :=
       map_subst hSY (rescale a B)
-    rw [hmap, show M (rescale a B) = rescale A (M B) from (rescale_map _ _ _).symm]
-    simp only [rescale_eq_subst, subst_comp_subst_apply (.smul_X' A) hSMY,
+    rw [hmap, ← rescale_map]
+    simp only [rescale_eq_subst, subst_comp_subst_apply (.smul_X' (algebraMap R K a)) hSMY,
       subst_smul hSMY, subst_X hSMY]
-    change B.subst (A • M Y) = (map (algebraMap R K) B).subst (A • M Y)
     rw [map_algebraMap_eq_subst_X B, subst_comp_subst_apply HasSubst.X' hTY, subst_X hTY]
   have hC : (C l).subst (algebraMap R K a • map (algebraMap R K) Y) =
       (C (algebraMap R K l) : K⟦X⟧) := by
     simpa only [coe_substAlgHom, PowerSeries.algebraMap_apply, Algebra.algebraMap_self_apply]
       using (substAlgHom hTY).commutes l
-  rw [rescale_eq_subst, subst_comp_subst_apply (.of_constantCoeff_zero' hT₀) (.smul_X' A),
-    ← rescale_eq_subst, hT]
+  rw [rescale_eq_subst, subst_comp_subst_apply (.of_constantCoeff_zero' hT₀)
+    (.smul_X' (algebraMap R K a)), ← rescale_eq_subst, hT]
   simp only [subst_mul hTY, subst_pow hTY, subst_add hTY, subst_X hTY, hC, hB, smul_pow,
-    M, map_mul, map_add, map_pow, map_C, smul_mul_assoc]
+    map_mul, map_add, map_pow, map_C, smul_mul_assoc]
   rw [← map_pow (C (R := K)), ← smul_eq_C_mul]
 
 /-- Suppose the projected logarithm `g` satisfies `p² g(X) - g(pX) = p H(T(X))`, where
