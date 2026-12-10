@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Combinatorics.SimpleGraph.Reconstruction.NashWilliams
 import TauCeti.Combinatorics.SimpleGraph.Counting
+import TauCeti.Data.Nat.Factorial.Basic
 
 /-!
 # Lovász's and Müller's edge reconstruction theorems
@@ -26,7 +27,8 @@ criterion applies.
 the second criterion applies, since `G` has at least one automorphism.
 
 *Logarithmic form.* If `n * logb 2 n < m` and `n ≥ 2`, then `n ^ n < 2 ^ m`, and
-`2 * n ! ≤ n ^ n`, so Müller's condition holds. If `n ≤ 1`, then `G` has no edge.
+`2 * n ! ≤ n * n ^ (n - 1) = n ^ n` (`Nat.factorial_le_pow_sub_one`), so Müller's condition
+holds. If `n ≤ 1`, then `G` has no edge.
 
 ## Main statements
 
@@ -109,12 +111,8 @@ theorem isEdgeReconstructible_of_card_mul_logb_lt {G : SimpleGraph V}
       _ = (2 : ℝ) ^ (n * Real.logb 2 n) := by rw [← Real.rpow_mul zero_le_two, mul_comm]
       _ < (2 : ℝ) ^ (G.edgeSet.ncard : ℝ) := (Real.rpow_lt_rpow_left_iff one_lt_two).2 h
       _ = (2 : ℝ) ^ G.edgeSet.ncard := Real.rpow_natCast _ _
-  -- `n ! = n.descFactorial (n - 1) ≤ n ^ (n - 1)`, so `2 * n ! ≤ n * n ^ (n - 1) = n ^ n`.
-  have hfac : 2 * n.factorial ≤ n ^ n := by
-    calc 2 * n.factorial = 2 * n.descFactorial (n - 1) := by
-          rw [← Nat.factorial_mul_descFactorial (Nat.sub_le n 1), Nat.sub_sub_self hn.le,
-            Nat.factorial_one, one_mul]
-      _ ≤ n * n ^ (n - 1) := Nat.mul_le_mul (by omega) (Nat.descFactorial_le_pow _ _)
+  have hfac : 2 * n.factorial ≤ n ^ n :=
+    calc 2 * n.factorial ≤ n * n ^ (n - 1) := Nat.mul_le_mul (by omega) n.factorial_le_pow_sub_one
       _ = n ^ n := by rw [← pow_succ', Nat.sub_add_cancel hn.le]
   exact hfac.trans_lt (by exact_mod_cast hpow)
 
