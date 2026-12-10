@@ -100,126 +100,6 @@ theorem jucysMurphy_succ (k : ℕ) (hk : k + 1 < n) :
   simp only [map_mul, toInfinite_jucysMurphy, toInfinite_T,
     InfiniteTypeAHeckeAlgebra.jucysMurphy_succ]
 
-/-! ### Conjugating by products of generators
-
-The Jucys–Murphy element of strand `b + m` is the conjugate of that of strand `b` by the
-ascending and descending words in the generators `T_b`, …, `T_(b+m-1)`. To write these words
-without carrying bounds, the generators are indexed by natural numbers through
-`TauCeti.TypeAHeckeAlgebra.natT`. -/
-
-section Words
-
-variable (q n) in
-/-- The generator `T_i` indexed by a natural number: `T q ⟨i, h⟩` for `i < n - 1`, and `1`
-otherwise. -/
-noncomputable def natT (i : ℕ) : TypeAHeckeAlgebra R q n :=
-  if h : i < n - 1 then T q ⟨i, h⟩ else 1
-
-/-- Below `n - 1`, `natT q n i` is the generator `T_i`. -/
-theorem natT_of_lt {i : ℕ} (h : i < n - 1) : natT q n i = T (R := R) q ⟨i, h⟩ := by
-  simp [natT, h]
-
-/-- From `n - 1` on, `natT q n i` is `1`. -/
-theorem natT_of_le {i : ℕ} (h : n - 1 ≤ i) : natT (R := R) q n i = 1 := by
-  simp [natT, Nat.not_lt.mpr h]
-
-/-- At the index of a generator, `natT` is that generator. -/
-@[simp]
-theorem natT_val (i : Fin (n - 1)) : natT q n i = T (R := R) q i :=
-  natT_of_lt i.isLt
-
-/-- The quadratic relation for the generators indexed by natural numbers. -/
-theorem natT_mul_self {i : ℕ} (h : i < n - 1) :
-    natT (R := R) q n i * natT q n i = ((q : R) - ↑q⁻¹) • natT q n i + 1 := by
-  simp only [natT_of_lt h, T_mul_self]
-
-/-- The braid relation for the generators indexed by natural numbers. -/
-theorem natT_braid {i : ℕ} (h : i + 1 < n - 1) :
-    natT (R := R) q n i * natT q n (i + 1) * natT q n i =
-      natT q n (i + 1) * natT q n i * natT q n (i + 1) := by
-  rw [natT_of_lt (by omega : i < n - 1), natT_of_lt h]
-  exact T_braid (Or.inl rfl)
-
-/-- Generators indexed by natural numbers at distance at least two commute. -/
-theorem commute_natT {i j : ℕ} (h : i + 2 ≤ j ∨ j + 2 ≤ i) :
-    Commute (natT (R := R) q n i) (natT q n j) := by
-  unfold natT
-  split_ifs with hi hj
-  · exact commute_T h
-  · exact Commute.one_right _
-  · exact Commute.one_left _
-  · exact Commute.one_left _
-
-variable (q n) in
-/-- The ascending word `T_b T_(b+1) ⋯ T_(b+m-1)`. -/
-noncomputable def ascendingWord (b : ℕ) : ℕ → TypeAHeckeAlgebra R q n
-  | 0 => 1
-  | m + 1 => natT q n b * ascendingWord (b + 1) m
-
-variable (q n) in
-/-- The descending word `T_(b+m-1) ⋯ T_(b+1) T_b`. -/
-noncomputable def descendingWord (b : ℕ) : ℕ → TypeAHeckeAlgebra R q n
-  | 0 => 1
-  | m + 1 => natT q n (b + m) * descendingWord b m
-
-/-- The empty ascending word is `1`. -/
-@[simp]
-theorem ascendingWord_zero (b : ℕ) : ascendingWord (R := R) q n b 0 = 1 := by
-  rw [ascendingWord]
-
-/-- The ascending word starting at `T_b` is `T_b` times the ascending word starting at
-`T_(b+1)`. -/
-theorem ascendingWord_succ' (b m : ℕ) :
-    ascendingWord (R := R) q n b (m + 1) = natT q n b * ascendingWord q n (b + 1) m := by
-  rw [ascendingWord]
-
-/-- The ascending word ending at `T_(b+m)` is the one ending at `T_(b+m-1)` times `T_(b+m)`. -/
-theorem ascendingWord_succ (b m : ℕ) :
-    ascendingWord (R := R) q n b (m + 1) = ascendingWord q n b m * natT q n (b + m) := by
-  induction m generalizing b with
-  | zero => simp [ascendingWord_succ']
-  | succ m ih =>
-    rw [ascendingWord_succ', ih (b + 1), ascendingWord_succ', mul_assoc,
-      show b + 1 + m = b + (m + 1) by omega]
-
-/-- The empty descending word is `1`. -/
-@[simp]
-theorem descendingWord_zero (b : ℕ) : descendingWord (R := R) q n b 0 = 1 := by
-  rw [descendingWord]
-
-/-- The descending word starting at `T_(b+m)` is `T_(b+m)` times the one starting at
-`T_(b+m-1)`. -/
-theorem descendingWord_succ (b m : ℕ) :
-    descendingWord (R := R) q n b (m + 1) = natT q n (b + m) * descendingWord q n b m := by
-  rw [descendingWord]
-
-/-- A generator commutes with an ascending word whose generators are at distance at least two
-from it. -/
-theorem commute_natT_ascendingWord {l b : ℕ} (m : ℕ) (h : l + 2 ≤ b ∨ b + m + 1 ≤ l) :
-    Commute (natT (R := R) q n l) (ascendingWord q n b m) := by
-  induction m generalizing b with
-  | zero => simp
-  | succ m ih =>
-    rw [ascendingWord_succ']
-    exact (commute_natT (by omega)).mul_right (ih (by omega))
-
-/-- Moving a generator through an ascending word lowers its index by one. -/
-theorem natT_mul_ascendingWord {l b : ℕ} (m : ℕ) (hl₁ : b + 1 ≤ l) (hl₂ : l + 1 ≤ b + m)
-    (hn : l < n - 1) :
-    natT (R := R) q n l * ascendingWord q n b m = ascendingWord q n b m * natT q n (l - 1) := by
-  induction m generalizing b with
-  | zero => omega
-  | succ m ih =>
-    rw [ascendingWord_succ']
-    rcases Nat.lt_or_ge l (b + 2) with hlb | hlb
-    · obtain rfl : l = b + 1 := by omega
-      obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-      rw [ascendingWord_succ', Nat.add_sub_cancel, ← mul_assoc, ← mul_assoc, ← natT_braid hn,
-        mul_assoc, (commute_natT_ascendingWord (b := b + 1 + 1) m (Or.inl (by omega))).eq]
-      simp only [mul_assoc]
-    · rw [← mul_assoc, (commute_natT (by omega)).eq, mul_assoc, ih (by omega) (by omega),
-        mul_assoc]
-
 /-- The Jucys–Murphy element `J_(b+m)` is the conjugate of `J_b` by the descending and
 ascending words in the generators between the strands `b` and `b + m`. -/
 theorem jucysMurphy_add_eq_descendingWord_mul_mul_ascendingWord {b m : ℕ} (hbm : b + m < n) :
@@ -230,11 +110,11 @@ theorem jucysMurphy_add_eq_descendingWord_mul_mul_ascendingWord {b m : ℕ} (hbm
   | succ m ih =>
     have h := jucysMurphy_succ (q := q) (b + m) hbm
     rw [ih (by omega)] at h
-    rw [show (⟨b + (m + 1), hbm⟩ : Fin n) = ⟨b + m + 1, hbm⟩ from rfl, h, descendingWord_succ,
+    have hindex : (⟨b + (m + 1), hbm⟩ : Fin n) = ⟨b + m + 1, hbm⟩ :=
+      Fin.ext (Nat.add_assoc b m 1).symm
+    rw [hindex, h, descendingWord_succ,
       ascendingWord_succ, ← natT_of_lt (by omega : b + m < n - 1)]
     simp only [mul_assoc]
-
-end Words
 
 /-- Coefficient change preserves the normalized Jucys–Murphy elements, including at
 singular parameters. -/

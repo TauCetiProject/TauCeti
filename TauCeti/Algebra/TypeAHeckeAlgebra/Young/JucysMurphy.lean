@@ -459,7 +459,7 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_zero (μ : Y
       TwoSidedIdeal.span (youngRowSymmetrizer q '' Set.Ioi (shapePartition μ)) := by
   have hrlen : r < μ.rowLens.length := by
     rw [YoungDiagram.length_rowLens]
-    exact YoungDiagram.mem_iff_lt_colLen.mp hr
+    exact YoungDiagram.lt_colLen_zero_of_mem hr
   have hrow := YoungDiagram.rowLens_eq_take_append_cons hr
   set A := μ.rowLens.take r with hA
   set ℓ := μ.rowLen r
@@ -502,9 +502,9 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_mem (μ : Yo
   induction j with
   | zero =>
     have hcoeff : ((q ^ (2 * (((0 : ℕ) : ℤ) - r)) : Rˣ) : R) = (↑q⁻¹ : R) ^ (2 * r) := by
-      rw [Nat.cast_zero, zero_sub, mul_neg, zpow_neg, ← inv_zpow,
-        show (2 : ℤ) * r = ((2 * r : ℕ) : ℤ) by push_cast; ring, zpow_natCast,
-        Units.val_pow_eq_pow_val]
+      have hu : q ^ (2 * (((0 : ℕ) : ℤ) - r)) = (q⁻¹) ^ (2 * r) := by
+        simp [mul_comm, zpow_mul, pow_mul]
+      exact congrArg (fun u : Rˣ => (u : R)) hu
     rw [hcoeff]
     exact jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_zero μ h _
       (YoungDiagram.readingIndex_eq_sum_take_rowLens_add μ r 0)
@@ -526,8 +526,11 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_mem (μ : Yo
       exact congrArg _ (Fin.ext hk₁)
     set c := ((q ^ (2 * ((j : ℤ) - r)) : Rˣ) : R)
     have hc : ((q ^ (2 * (((j + 1 : ℕ) : ℤ) - r)) : Rˣ) : R) = c * (q : R) * q := by
-      rw [show (2 : ℤ) * (((j + 1 : ℕ) : ℤ) - r) = 2 * ((j : ℤ) - r) + 1 + 1 by push_cast; ring,
-        zpow_add_one, zpow_add_one, Units.val_mul, Units.val_mul]
+      have hu : q ^ (2 * (((j + 1 : ℕ) : ℤ) - r)) =
+          q ^ (2 * ((j : ℤ) - r)) * q * q := by
+        push_cast
+        group
+      exact congrArg (fun u : Rˣ => (u : R)) hu
     have e : jucysMurphy q ⟨YoungDiagram.readingIndex μ (r, j + 1),
         YoungDiagram.readingIndex_lt_card h⟩ * x -
           ((q ^ (2 * (((j + 1 : ℕ) : ℤ) - r)) : Rˣ) : R) • x =

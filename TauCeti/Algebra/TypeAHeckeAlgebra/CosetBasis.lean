@@ -535,4 +535,31 @@ end CosetEquivRight
 
 end InfiniteTypeAHeckeAlgebra
 
+namespace TypeAHeckeAlgebra
+
+variable {R : Type*} [CommRing R] {q : Rˣ} {n : ℕ}
+
+/-- The descending finite word embeds as the infinite coset representative. -/
+theorem toInfinite_descendingWord {b m : ℕ} (hbm : b + m < n) :
+    toInfinite R q n (descendingWord q n b m) =
+      InfiniteTypeAHeckeAlgebra.cosetRep q (b + m) b := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [descendingWord_succ, map_mul, toInfinite_natT (by omega), ih (by omega),
+      Nat.add_succ, InfiniteTypeAHeckeAlgebra.cosetRep_succ (by omega)]
+
+/-- The ascending finite word embeds as the reversal of the infinite coset representative. -/
+theorem toInfinite_ascendingWord {b m : ℕ} (hbm : b + m < n) :
+    toInfinite R q n (ascendingWord q n b m) =
+      InfiniteTypeAHeckeAlgebra.reverse q (InfiniteTypeAHeckeAlgebra.cosetRep q (b + m) b) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [ascendingWord_succ, map_mul, toInfinite_natT (by omega), ih (by omega),
+      Nat.add_succ, InfiniteTypeAHeckeAlgebra.cosetRep_succ (by omega),
+      InfiniteTypeAHeckeAlgebra.reverse_mul, InfiniteTypeAHeckeAlgebra.reverse_T]
+
+end TypeAHeckeAlgebra
+
 end TauCeti

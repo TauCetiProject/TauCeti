@@ -68,14 +68,7 @@ theorem mem_partialSums_append {L₁ L₂ : List M} {s : M} :
 @[simp]
 theorem mem_partialSums_cons {a : M} {L : List M} {s : M} :
     s ∈ (a :: L).partialSums ↔ s = 0 ∨ ∃ t ∈ L.partialSums, s = a + t := by
-  simp only [partialSums_cons, mem_cons, mem_map]
-  constructor
-  · rintro (rfl | ⟨t, ht, rfl⟩)
-    · exact Or.inl rfl
-    · exact Or.inr ⟨t, ht, rfl⟩
-  · rintro (rfl | ⟨t, ht, rfl⟩)
-    · exact Or.inl rfl
-    · exact Or.inr ⟨t, ht, rfl⟩
+  simp [partialSums_cons, eq_comm]
 
 /-- `0` is a partial sum of every list. -/
 @[simp]

@@ -191,6 +191,170 @@ theorem commute_T {i j : Fin (n - 1)} (h : (i : ℕ) + 2 ≤ j ∨ (j : ℕ) + 2
   · simpa only [map_mul, mkAlgHom_ι] using mkAlgHom_rel (Rel.distant (R := R) (q := q) h)
   · simpa only [map_mul, mkAlgHom_ι] using (mkAlgHom_rel (Rel.distant (R := R) (q := q) h)).symm
 
+/-! ### Products of generators
+
+The generators indexed by natural numbers, `natT`, are `1` beyond the finite range.
+The words `ascendingWord` and `descendingWord` multiply consecutive generators in the two
+orders without carrying index bounds. -/
+
+section Words
+
+variable (q n) in
+/-- The generator `T_i` indexed by a natural number: `T q ⟨i, h⟩` for `i < n - 1`, and `1`
+otherwise. -/
+noncomputable def natT (i : ℕ) : TypeAHeckeAlgebra R q n :=
+  if h : i < n - 1 then T q ⟨i, h⟩ else 1
+
+/-- Below `n - 1`, `natT q n i` is the generator `T_i`. -/
+theorem natT_of_lt {i : ℕ} (h : i < n - 1) : natT q n i = T (R := R) q ⟨i, h⟩ := by
+  simp [natT, h]
+
+/-- From `n - 1` on, `natT q n i` is `1`. -/
+theorem natT_of_le {i : ℕ} (h : n - 1 ≤ i) : natT (R := R) q n i = 1 := by
+  simp [natT, Nat.not_lt.mpr h]
+
+/-- At the index of a generator, `natT` is that generator. -/
+@[simp]
+theorem natT_val (i : Fin (n - 1)) : natT q n i = T (R := R) q i :=
+  natT_of_lt i.isLt
+
+/-- The quadratic relation for the generators indexed by natural numbers. -/
+theorem natT_mul_self {i : ℕ} (h : i < n - 1) :
+    natT (R := R) q n i * natT q n i = ((q : R) - ↑q⁻¹) • natT q n i + 1 := by
+  simp only [natT_of_lt h, T_mul_self]
+
+/-- The braid relation for the generators indexed by natural numbers. -/
+theorem natT_braid {i : ℕ} (h : i + 1 < n - 1) :
+    natT (R := R) q n i * natT q n (i + 1) * natT q n i =
+      natT q n (i + 1) * natT q n i * natT q n (i + 1) := by
+  rw [natT_of_lt (by omega : i < n - 1), natT_of_lt h]
+  exact T_braid (Or.inl rfl)
+
+/-- Generators indexed by natural numbers at distance at least two commute. -/
+theorem commute_natT {i j : ℕ} (h : i + 2 ≤ j ∨ j + 2 ≤ i) :
+    Commute (natT (R := R) q n i) (natT q n j) := by
+  unfold natT
+  split_ifs with hi hj
+  · exact commute_T h
+  · exact Commute.one_right _
+  · exact Commute.one_left _
+  · exact Commute.one_left _
+
+variable (q n) in
+/-- The ascending word `T_b T_(b+1) ⋯ T_(b+m-1)`. -/
+noncomputable def ascendingWord (b : ℕ) : ℕ → TypeAHeckeAlgebra R q n
+  | 0 => 1
+  | m + 1 => natT q n b * ascendingWord (b + 1) m
+
+variable (q n) in
+/-- The descending word `T_(b+m-1) ⋯ T_(b+1) T_b`. -/
+noncomputable def descendingWord (b : ℕ) : ℕ → TypeAHeckeAlgebra R q n
+  | 0 => 1
+  | m + 1 => natT q n (b + m) * descendingWord b m
+
+/-- The empty ascending word is `1`. -/
+@[simp]
+theorem ascendingWord_zero (b : ℕ) : ascendingWord (R := R) q n b 0 = 1 := by
+  rw [ascendingWord]
+
+/-- The ascending word starting at `T_b` is `T_b` times the ascending word starting at
+`T_(b+1)`. -/
+theorem ascendingWord_succ' (b m : ℕ) :
+    ascendingWord (R := R) q n b (m + 1) = natT q n b * ascendingWord q n (b + 1) m := by
+  rw [ascendingWord]
+
+/-- The ascending word ending at `T_(b+m)` is the one ending at `T_(b+m-1)` times `T_(b+m)`. -/
+theorem ascendingWord_succ (b m : ℕ) :
+    ascendingWord (R := R) q n b (m + 1) = ascendingWord q n b m * natT q n (b + m) := by
+  induction m generalizing b with
+  | zero => simp [ascendingWord_succ']
+  | succ m ih =>
+    rw [ascendingWord_succ', ih (b + 1), ascendingWord_succ', mul_assoc,
+      show b + 1 + m = b + (m + 1) by omega]
+
+/-- The empty descending word is `1`. -/
+@[simp]
+theorem descendingWord_zero (b : ℕ) : descendingWord (R := R) q n b 0 = 1 := by
+  rw [descendingWord]
+
+/-- The descending word starting at `T_(b+m)` is `T_(b+m)` times the one starting at
+`T_(b+m-1)`. -/
+theorem descendingWord_succ (b m : ℕ) :
+    descendingWord (R := R) q n b (m + 1) = natT q n (b + m) * descendingWord q n b m := by
+  rw [descendingWord]
+
+/-- A generator commutes with an ascending word whose generators are at distance at least two
+from it. -/
+theorem commute_natT_ascendingWord {l b : ℕ} (m : ℕ) (h : l + 2 ≤ b ∨ b + m + 1 ≤ l) :
+    Commute (natT (R := R) q n l) (ascendingWord q n b m) := by
+  induction m generalizing b with
+  | zero => simp
+  | succ m ih =>
+    rw [ascendingWord_succ']
+    exact (commute_natT (by omega)).mul_right (ih (by omega))
+
+/-- Moving a generator through an ascending word lowers its index by one. -/
+theorem natT_mul_ascendingWord {l b : ℕ} (m : ℕ) (hl₁ : b + 1 ≤ l) (hl₂ : l + 1 ≤ b + m)
+    (hn : l < n - 1) :
+    natT (R := R) q n l * ascendingWord q n b m = ascendingWord q n b m * natT q n (l - 1) := by
+  induction m generalizing b with
+  | zero => omega
+  | succ m ih =>
+    rw [ascendingWord_succ']
+    rcases Nat.lt_or_ge l (b + 2) with hlb | hlb
+    · obtain rfl : l = b + 1 := by omega
+      obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+      rw [ascendingWord_succ', Nat.add_sub_cancel, ← mul_assoc, ← mul_assoc, ← natT_braid hn,
+        mul_assoc, (commute_natT_ascendingWord (b := b + 1 + 1) m (Or.inl (by omega))).eq]
+      simp only [mul_assoc]
+    · rw [← mul_assoc, (commute_natT (by omega)).eq, mul_assoc, ih (by omega) (by omega),
+        mul_assoc]
+
+/-- Peeling the lowest generator off the right of a descending word. -/
+theorem descendingWord_succ' (b m : ℕ) :
+    descendingWord (R := R) q n b (m + 1) =
+      descendingWord q n (b + 1) m * natT q n b := by
+  induction m generalizing b with
+  | zero => simp [descendingWord_succ]
+  | succ m ih =>
+    rw [descendingWord_succ, ih, descendingWord_succ, ← mul_assoc,
+      Nat.add_right_comm b 1 m, Nat.add_assoc]
+
+/-- A generator commutes with a descending word whose generators are at distance at least two
+from it. -/
+theorem commute_natT_descendingWord {l b : ℕ} (m : ℕ) (h : l + 2 ≤ b ∨ b + m + 1 ≤ l) :
+    Commute (natT (R := R) q n l) (descendingWord q n b m) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [descendingWord_succ]
+    exact (commute_natT (by omega)).mul_right (ih (by omega))
+
+/-- Moving a generator left through a descending word lowers its index by one. -/
+theorem descendingWord_mul_natT {l b : ℕ} (m : ℕ) (hl₁ : b + 1 ≤ l) (hl₂ : l + 1 ≤ b + m)
+    (hn : l < n - 1) :
+    descendingWord (R := R) q n b m * natT q n l =
+      natT q n (l - 1) * descendingWord q n b m := by
+  induction m generalizing b with
+  | zero => omega
+  | succ m ih =>
+    rw [descendingWord_succ']
+    rcases Nat.lt_or_ge l (b + 2) with hlb | hlb
+    · obtain rfl : l = b + 1 := by omega
+      obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+      rw [descendingWord_succ', Nat.add_sub_cancel]
+      simp only [mul_assoc]
+      rw [← mul_assoc (natT q n (b + 1)) (natT q n b) (natT q n (b + 1)),
+        ← natT_braid hn]
+      simp only [mul_assoc]
+      rw [← mul_assoc, ← (commute_natT_descendingWord (l := b) (b := b + 1 + 1) m
+        (Or.inl (by omega))).eq]
+      simp only [mul_assoc]
+    · rw [mul_assoc, ← (commute_natT (by omega)).eq, ← mul_assoc,
+        ih (by omega) (by omega), ← mul_assoc]
+
+end Words
+
 section Units
 
 variable (q) in
@@ -396,6 +560,11 @@ same index. -/
 theorem toInfinite_T (i : Fin (n - 1)) :
     toInfinite R q n (T q i) = InfiniteTypeAHeckeAlgebra.T q i := by
   rw [toInfinite, lift_T]
+
+/-- Below the finite bound, the embedding preserves the naturally indexed generator. -/
+theorem toInfinite_natT {i : ℕ} (hi : i < n - 1) :
+    toInfinite R q n (natT q n i) = InfiniteTypeAHeckeAlgebra.T q i := by
+  rw [natT_of_lt hi, toInfinite_T]
 
 /-- The image of the type-A Hecke algebra on `n` strands in the infinite type-A Hecke algebra is
 the stage of the first `n` strands. -/

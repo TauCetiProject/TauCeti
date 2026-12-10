@@ -229,7 +229,7 @@ theorem rowLens_eq_take_append_cons {μ : YoungDiagram} {r : ℕ} (hr : (r, 0) �
     μ.rowLens = μ.rowLens.take r ++ μ.rowLen r :: μ.rowLens.drop (r + 1) := by
   have hrlen : r < μ.rowLens.length := by
     rw [length_rowLens]
-    exact mem_iff_lt_colLen.mp hr
+    exact lt_colLen_zero_of_mem hr
   conv_lhs => rw [← List.take_append_drop r μ.rowLens, List.drop_eq_getElem_cons hrlen]
   rw [get_rowLens]
 
