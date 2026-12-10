@@ -6,23 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 
 /-!
 # Smith factorization relative to a split summand
 
 To describe the image of a matrix modulo a split summand, project away from the summand
-before taking a Smith factorization. The nonzero Smith columns then come from the kernel
-of the given retraction.
+before taking a Smith factorization. A column `U.col j` of the resulting invertible matrix
+then lies in the kernel of the given retraction whenever its scale factor `d j` is nonzero.
 
 ## Main results
 
 * `Matrix.exists_range_sup_range_eq_range_sup_span_smul_col`: modulo the image of a split
-  inclusion, the image of a matrix is spanned by scaled columns of an invertible matrix lying in
-  the kernel of the retraction.
+  inclusion, the image of a matrix is spanned by scaled columns `d j • U.col j` of an invertible
+  matrix `U`, where `U.col j` lies in the kernel of the retraction whenever `d j ≠ 0`.
 
 This is the relative factorization used in `New.exists_elementary_divisors_mod_summand`
 in lsernau/grh-lean, `grh/src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean`
@@ -41,7 +41,7 @@ namespace Matrix
 from a column annihilated by the retraction. -/
 theorem exists_range_sup_range_eq_range_sup_span_smul_col {O ι κ : Type*} [CommRing O]
     [IsDomain O] [PreValuationRing O] [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
-    {Q B : Matrix κ ι O} {L : Matrix ι κ O} (hL : L * Q = 1) :
+    (Q : Matrix κ ι O) {B : Matrix κ ι O} {L : Matrix ι κ O} (hL : L * Q = 1) :
     ∃ (U : GL κ O) (d : κ → O),
       (∀ j, d j ≠ 0 → L *ᵥ (U : Matrix κ κ O).col j = 0) ∧
       Q.mulVecLin.range ⊔ B.mulVecLin.range =
@@ -50,28 +50,26 @@ theorem exists_range_sup_range_eq_range_sup_span_smul_col {O ι κ : Type*} [Com
   let D := P * B * L
   obtain ⟨U, V, d, hD⟩ := D.exists_eq_mul_diagonal_mul_of_preValuationRing
   have hLQ (v : ι → O) : L *ᵥ (Q *ᵥ v) = v := by rw [mulVec_mulVec, hL, one_mulVec]
-  have hP (v : κ → O) : P *ᵥ v = v - Q *ᵥ (L *ᵥ v) := by
-    simp [P, sub_mulVec, mulVec_mulVec]
+  -- The single formula for the projected matrix used by all three branches below.
+  have hDv (v : κ → O) : D *ᵥ v = B *ᵥ (L *ᵥ v) - Q *ᵥ (L *ᵥ (B *ᵥ (L *ᵥ v))) := by
+    simp [D, P, ← mulVec_mulVec, sub_mulVec]
+  have hLD : L * D = 0 := by
+    have hLP : L * P = 0 := by
+      rw [Matrix.mul_sub, Matrix.mul_one, ← Matrix.mul_assoc, hL, Matrix.one_mul, sub_self]
+    simp only [D, ← Matrix.mul_assoc, hLP, Matrix.zero_mul]
   have hDR : D.mulVecLin.range = span O (Set.range fun j ↦ d j • (U : Matrix κ κ O).col j) := by
     rw [hD]
     exact range_mulVecLin_mul_diagonal_mul (U : Matrix κ κ O) V d
   refine ⟨U, d, fun j hj ↦ ?_, ?_⟩
-  · obtain ⟨v, hv⟩ : d j • (U : Matrix κ κ O).col j ∈ D.mulVecLin.range :=
-      hDR ▸ subset_span ⟨j, rfl⟩
-    rw [mulVecLin_apply] at hv
-    have hz : L *ᵥ (D *ᵥ v) = 0 := by
-      simp [D, ← mulVec_mulVec, hP, mulVec_sub, hLQ]
-    rw [hv, mulVec_smul, smul_eq_zero] at hz
+  · have hz := mul_eq_zero_iff_range_mulVecLin_le_ker.mp hLD (hDR.ge (subset_span ⟨j, rfl⟩))
+    rw [LinearMap.mem_ker, mulVecLin_apply, mulVec_smul, smul_eq_zero] at hz
     exact hz.resolve_left hj
   · rw [← hDR]
     refine le_antisymm (sup_le le_sup_left ?_) (sup_le le_sup_left ?_)
     · rintro _ ⟨v, rfl⟩
-      have hDv : D *ᵥ (Q *ᵥ v) = B *ᵥ v - Q *ᵥ (L *ᵥ (B *ᵥ v)) := by
-        simp [D, ← mulVec_mulVec, hLQ, hP]
-      exact mem_sup.mpr ⟨_, ⟨L *ᵥ (B *ᵥ v), rfl⟩, _, ⟨Q *ᵥ v, hDv⟩, by simp⟩
+      have hDQv : D *ᵥ (Q *ᵥ v) = B *ᵥ v - Q *ᵥ (L *ᵥ (B *ᵥ v)) := by rw [hDv, hLQ]
+      exact mem_sup.mpr ⟨_, ⟨L *ᵥ (B *ᵥ v), rfl⟩, _, ⟨Q *ᵥ v, hDQv⟩, by simp⟩
     · rintro _ ⟨v, rfl⟩
-      have hDv : D *ᵥ v = B *ᵥ (L *ᵥ v) - Q *ᵥ (L *ᵥ (B *ᵥ (L *ᵥ v))) := by
-        simp [D, ← mulVec_mulVec, hP]
       rw [mulVecLin_apply, hDv]
       exact sub_mem (mem_sup_right ⟨_, rfl⟩) (mem_sup_left ⟨_, rfl⟩)
 

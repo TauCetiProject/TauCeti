@@ -8,9 +8,7 @@ module
 public import Mathlib.Data.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Algebra.Group.Pi.Units
 import Mathlib.Algebra.Ring.Int.Units
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 
@@ -268,15 +266,19 @@ theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field
     exact congrArg diagonal (funext fun i ↦ inv_mul_cancel₀ (hv i))
 
 /-- For invertible `V`, the image of `U * diagonal d * V` is spanned by the columns of `U`
-scaled by the entries of `d`. The matrix `U` may be rectangular and singular. -/
-theorem range_mulVecLin_mul_diagonal_mul {R m n : Type*} [CommRing R] [Fintype n]
+scaled by the entries of `d`. The matrix `U` may be rectangular and singular.
+Adapted from Tau Ceti PR #50400 by sqrt-of-2, which carried out this range calculation inline
+for the relative Smith factorization. -/
+theorem range_mulVecLin_mul_diagonal_mul {R m n : Type*} [CommSemiring R] [Fintype n]
     [DecidableEq n] (U : Matrix m n R) (V : GL n R) (d : n → R) :
     (U * diagonal d * (V : Matrix n n R)).mulVecLin.range =
       Submodule.span R (Set.range fun j ↦ d j • U.col j) := by
-  rw [mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _
-    (LinearMap.range_eq_top.mpr (mulVec_surjective_iff_isUnit.mpr V.isUnit)), range_mulVecLin]
+  have hV : Function.Surjective (V : Matrix n n R).mulVec := fun w ↦
+    ⟨(↑V⁻¹ : Matrix n n R) *ᵥ w, by rw [mulVec_mulVec, Units.mul_inv, one_mulVec]⟩
+  rw [mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.mpr hV),
+    range_mulVecLin]
   congr 2
   funext j i
-  exact (mul_diagonal _ _ _ _).trans (mul_comm _ _)
+  simp only [col_apply, mul_diagonal, Pi.smul_apply, smul_eq_mul, mul_comm]
 
 end Matrix

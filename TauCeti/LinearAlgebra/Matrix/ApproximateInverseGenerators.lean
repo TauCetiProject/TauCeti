@@ -7,27 +7,28 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.RingTheory.Finiteness.Nakayama.SMul
 import TauCeti.LinearAlgebra.Matrix.KernelExtension
+import TauCeti.LinearAlgebra.Matrix.Residue.SplitColumns
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Relative
 
 /-!
 # Few generators from an approximate inverse over a valuation ring
 
-Suppose a matrix admits a right inverse up to a scalar and a sufficiently small error. If
-that approximate inverse and a split summand satisfy the same integral conditions, the
-residue dimension of those conditions bounds how many generators must be added to the
-image of the summand to capture the scalar multiple of the target.
+Suppose a matrix admits a right inverse up to a scalar and a sufficiently small error, and that
+the images of the approximate inverse and of a split summand lie in a common submodule `C`. Let
+`S` be a residue subspace containing the reduction of every `v` with `u • v ∈ C`, where `u` is
+the error scalar. Then `dim S` bounds how many generators must be added to the image of the
+summand to capture the scalar multiple of the target.
 
 The error here is measured by divisibility in a valuation ring; for norm-error forms of
 approximate inverses see `TauCeti.Analysis.Matrix.ApproximateInverse`.
 
 ## Main results
 
-* `Matrix.exists_finset_card_le_smul_top_le_sup_span`: the generator bound.
+* `Matrix.exists_finset_card_add_card_le_finrank_and_smul_top_le_sup_span`: the generator bound.
 
 This is the generator bound used for the edge pairing in lsernau/grh-lean,
 `grh/src/New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem.lean`,
@@ -46,64 +47,40 @@ namespace Matrix
 variable {O ι κ : Type*} [CommRing O] [IsDomain O] [ValuationRing O]
   [Fintype ι] [Fintype κ] [DecidableEq ι]
 
-omit [ValuationRing O] [IsDomain O] in
-/-- The selected Smith columns whose factors divide the error scalar occupy independent
-residue directions alongside the columns of the original split inclusion. -/
-private theorem card_add_card_smith_le [IsLocalRing O] [DecidableEq κ]
-    {Q : Matrix κ ι O} {L : Matrix ι κ O}
-    (hL : L * Q = 1) (U : GL κ O) (d : κ → O) (u : O) (J : Finset κ)
-    (hJ : ∀ j ∈ J, d j ∣ u)
-    {C : Submodule O (κ → O)} {S : Submodule (ResidueField O) (κ → ResidueField O)}
-    (hQ : Q.mulVecLin.range ≤ C) (hcol : ∀ j ∈ J, d j • (U : Matrix κ κ O).col j ∈ C)
-    (hker : ∀ j ∈ J, L *ᵥ (U : Matrix κ κ O).col j = 0)
-    (hS : ∀ v : κ → O, u • v ∈ C → (fun i ↦ residue O (v i)) ∈ S) :
-    Fintype.card ι + J.card ≤ finrank (ResidueField O) S := by
-  classical
-  let Qbar := Q.map (residue O)
-  let Lbar := L.map (residue O)
-  let Ubar := (U : Matrix κ κ O).map (residue O)
-  have hLQ : Lbar * Qbar = 1 := by
-    simpa only [Qbar, Lbar, Matrix.map_mul, Matrix.map_one _ (map_zero _) (map_one _)] using
-      congrArg (·.map (residue O)) hL
-  have hLU (j : J) : Lbar *ᵥ Ubar.col j = 0 := by
-    funext i
-    exact ((residue O).map_mulVec L ((U : Matrix κ κ O).col j) i).symm.trans
-      (by simp [hker j j.property])
-  let v : ι ⊕ J → κ → ResidueField O := Sum.elim Qbar.col fun j : J ↦ Ubar.col j
-  have hQli : LinearIndependent (ResidueField O) Qbar.col := by
-    rw [← mulVec_injective_iff]
-    exact Function.LeftInverse.injective (fun w ↦ by rw [mulVec_mulVec, hLQ, one_mulVec] :
-      Function.LeftInverse Lbar.mulVec Qbar.mulVec)
-  have hUli : LinearIndependent (ResidueField O) Ubar.col :=
-    linearIndependent_col_iff_isUnit.mpr (U.isUnit.map (RingHom.mapMatrix (residue O)))
-  have hli : LinearIndependent (ResidueField O) v := by
-    apply linearIndependent_sum.mpr
-    refine ⟨hQli, hUli.comp _ Subtype.val_injective, ?_⟩
-    -- The `Q`-columns span the range of `Qbar`, and the chosen Smith columns lie in `ker Lbar`.
-    have hsU : span (ResidueField O) (Set.range (v ∘ Sum.inr)) ≤ Lbar.mulVecLin.ker :=
-      span_le.mpr (by rintro _ ⟨j, rfl⟩; exact hLU j)
-    have hrange : span (ResidueField O) (Set.range (v ∘ Sum.inl)) = Qbar.mulVecLin.range := by
-      rw [range_mulVecLin]
-      rfl
-    rw [hrange]
-    exact (disjoint_range_mulVecLin_ker_of_mul_eq_one (u := 1) (by simpa using hLQ)).mono_right hsU
-  have hv (j : ι ⊕ J) : v j ∈ S := by
-    cases j with
-    | inl j =>
-      exact hS _ (C.smul_mem u (hQ ⟨Pi.single j 1, mulVec_single_one Q j⟩))
-    | inr j =>
-      obtain ⟨z, hz⟩ := hJ j j.property
-      apply hS
-      rw [hz, mul_comm, mul_smul]
-      exact C.smul_mem _ (hcol j j.property)
-  have hdim := Submodule.finrank_mono (span_le.mpr (Set.range_subset_iff.mpr hv))
-  rwa [finrank_span_eq_card hli, Fintype.card_sum, Fintype.card_coe] at hdim
+omit [IsDomain O] [ValuationRing O] in
+/-- If `A * B ≡ a • 1` modulo `a * z` with `z` in the maximal ideal, and the image of `A * B`
+lies in `G ⊔ (a * z) • ⊤`, then `a • ⊤ ≤ G`, by Nakayama's lemma. -/
+private theorem smul_top_le_of_range_mul_le [IsLocalRing O] (A : Matrix ι κ O)
+    {B : Matrix κ ι O} {a z : O} (hz : z ∈ maximalIdeal O) {G : Submodule O (ι → O)}
+    (hAB : ∀ i j, a * z ∣ (A * B - a • (1 : Matrix ι ι O)) i j)
+    (hG : (A * B).mulVecLin.range ≤ G ⊔ (a * z) • ⊤) :
+    a • (⊤ : Submodule O (ι → O)) ≤ G := by
+  choose c hc using hAB
+  have hE : A * B - a • (1 : Matrix ι ι O) = (a * z) • of c := by
+    ext i j
+    simp only [Matrix.smul_apply, Matrix.of_apply, smul_eq_mul]
+    exact hc i j
+  have hfg : (a • (⊤ : Submodule O (ι → O))).FG := by
+    rw [Submodule.pointwise_smul_def]
+    exact Module.Finite.fg_top.map _
+  refine G.smul_top_le_of_le_sup_mul_smul_top hfg ((ringJacobson_eq_maximalIdeal O).ge hz)
+    fun _ hv ↦ ?_
+  obtain ⟨v, -, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp hv
+  have hABv : A *ᵥ (B *ᵥ v) ∈ G ⊔ (a * z) • ⊤ := by
+    rw [mulVec_mulVec]
+    exact hG (LinearMap.mem_range_self _ v)
+  have hEq : A *ᵥ (B *ᵥ v) - a • v = (a * z) • (of c *ᵥ v) := by
+    simpa only [sub_mulVec, smul_mulVec, one_mulVec, ← mulVec_mulVec] using
+      congrArg (· *ᵥ v) hE
+  rw [← sub_sub_cancel (A *ᵥ (B *ᵥ v)) (a • v), hEq]
+  exact sub_mem hABv (mem_sup_right (smul_mem_pointwise_smul _ _ _ trivial))
 
 /-- If `A * B` agrees with `a • 1` modulo `u`, where `u` is `a` times an element of the
 maximal ideal, the image of `A * Q` can be enlarged to contain `a • ⊤` with at most
 `dim S - card ι` further generators. Here `Q` is split, its image and the image of `B` lie
 in `C`, and `S` contains the reductions of all vectors carried into `C` by `u`. -/
-theorem exists_finset_card_le_smul_top_le_sup_span {A L : Matrix ι κ O} {Q B : Matrix κ ι O}
+theorem exists_finset_card_add_card_le_finrank_and_smul_top_le_sup_span (A : Matrix ι κ O)
+    {L : Matrix ι κ O} {Q B : Matrix κ ι O}
     {a u : O} {C : Submodule O (κ → O)} {S : Submodule (ResidueField O) (κ → ResidueField O)}
     (hL : L * Q = 1) (hu : ∃ z ∈ maximalIdeal O, u = a * z)
     (hAB : ∀ i j, u ∣ (A * B - a • (1 : Matrix ι ι O)) i j)
@@ -113,21 +90,31 @@ theorem exists_finset_card_le_smul_top_le_sup_span {A L : Matrix ι κ O} {Q B :
       Fintype.card ι + s.card ≤ finrank (ResidueField O) S ∧
       a • (⊤ : Submodule O (ι → O)) ≤ (A * Q).mulVecLin.range ⊔ span O (s : Set (ι → O)) := by
   classical
-  obtain ⟨U, d, hker, hspan⟩ := exists_range_sup_range_eq_range_sup_span_smul_col (B := B) hL
+  obtain ⟨U, d, hker, hspan⟩ := Q.exists_range_sup_range_eq_range_sup_span_smul_col (B := B) hL
   let J := Finset.univ.filter fun j ↦ d j ≠ 0 ∧ d j ∣ u
   let s := J.image fun j ↦ A *ᵥ (U : Matrix κ κ O).col j
   have hcol (j) : d j • (U : Matrix κ κ O).col j ∈ C :=
     (hspan.ge.trans (sup_le hQ hB)) (mem_sup_right (subset_span ⟨j, rfl⟩))
-  have hcount := card_add_card_smith_le hL U d u J (fun _ hj ↦ (Finset.mem_filter.mp hj).2.2)
-    hQ (fun j _ ↦ hcol j) (fun j hj ↦ hker j (Finset.mem_filter.mp hj).2.1) hS
+  -- The reductions of the columns of `Q` and of the selected columns of `U` lie in `S`.
+  have hQS (i : ι) : (Q.map (residue O)).col i ∈ S := by
+    rw [col_map]
+    exact hS _ (C.smul_mem u (hQ (Q.col_mem_range_mulVecLin i)))
+  have hUS (j) (hj : j ∈ J) : ((U : Matrix κ κ O).map (residue O)).col j ∈ S := by
+    obtain ⟨z, hz⟩ := (Finset.mem_filter.mp hj).2.2
+    rw [col_map]
+    apply hS
+    rw [hz, mul_comm, mul_smul]
+    exact C.smul_mem _ (hcol j)
+  have hcount := Q.card_add_card_le_finrank hL U
+    (fun j hj ↦ hker j (Finset.mem_filter.mp hj).2.1) hQS hUS
   refine ⟨s, (Nat.add_le_add_left Finset.card_image_le _).trans hcount, ?_⟩
   let G := (A * Q).mulVecLin.range ⊔ span O (s : Set (ι → O))
   -- The omitted columns vanish modulo `u`; the selected ones are paid for by the residue count.
   have hmap : (Q.mulVecLin.range ⊔ B.mulVecLin.range).map A.mulVecLin ≤ G ⊔ u • ⊤ := by
     rw [hspan, Submodule.map_sup]
     refine sup_le ?_ ((map_span_le _ _ _).mpr ?_)
-    · rintro _ ⟨_, ⟨v, rfl⟩, rfl⟩
-      exact mem_sup_left (mem_sup_left ⟨v, by simp [mulVec_mulVec]⟩)
+    · rw [← LinearMap.range_comp, ← mulVecLin_mul]
+      exact le_sup_left.trans le_sup_left
     rintro _ ⟨j, rfl⟩
     rw [map_smul, mulVecLin_apply]
     by_cases hj : j ∈ J
@@ -139,18 +126,9 @@ theorem exists_finset_card_le_smul_top_le_sup_span {A L : Matrix ι κ O} {Q B :
       obtain ⟨z, hz⟩ := hd
       rw [hz, mul_smul]
       exact mem_sup_right (smul_mem_pointwise_smul _ _ _ trivial)
-  choose c hc using hAB
-  have hE : A * B - a • (1 : Matrix ι ι O) = u • of c := ext hc
   obtain ⟨z, hz, rfl⟩ := hu
-  refine smul_top_le_of_le_sup_mul_smul_top ((ringJacobson_eq_maximalIdeal O).ge hz)
-    fun _ hv ↦ ?_
-  obtain ⟨v, -, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp hv
-  have hABv : A *ᵥ (B *ᵥ v) ∈ G ⊔ (a * z) • ⊤ :=
-    hmap (mem_map.mpr ⟨B *ᵥ v, mem_sup_right ⟨v, rfl⟩, rfl⟩)
-  have hEq : A *ᵥ (B *ᵥ v) - a • v = (a * z) • (of c *ᵥ v) := by
-    simpa only [sub_mulVec, smul_mulVec, one_mulVec, ← mulVec_mulVec] using
-      congrArg (· *ᵥ v) hE
-  rw [← sub_sub_cancel (A *ᵥ (B *ᵥ v)) (a • v), hEq]
-  exact sub_mem hABv (mem_sup_right (smul_mem_pointwise_smul _ _ _ trivial))
+  refine A.smul_top_le_of_range_mul_le hz hAB ?_
+  rw [mulVecLin_mul, LinearMap.range_comp]
+  exact (Submodule.map_mono le_sup_right).trans hmap
 
 end Matrix
