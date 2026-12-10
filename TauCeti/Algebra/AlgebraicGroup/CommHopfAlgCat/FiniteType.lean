@@ -7,10 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Embedding
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
-public import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
-import TauCeti.Algebra.HopfAlgebra.Subalgebra
+public import TauCeti.Algebra.HopfAlgebra.Subalgebra
 
 /-!
 # Finite generation of Hopf subalgebras
@@ -25,11 +22,10 @@ of commutative Hopf algebras is approximated by morphisms between finitely gener
 subalgebras of its source and target.
 
 If a coordinate morphism lands in a Noetherian algebra, a finite-type part of its source
-already detects its entire scheme-theoretic kernel. When the codomain is geometrically reduced
-and finite type, the existing faithful-flatness theorem makes this finite-type approximation
-surjective onto an injective morphism's source. Consequently every Hopf subalgebra of a
-geometrically reduced finite-type commutative Hopf algebra is finite type. This supplies
-finite generation of coordinate algebras for normal affine-group quotients.
+already detects its entire scheme-theoretic kernel. Together with the faithful flatness of
+injective morphisms, this shows that every Hopf subalgebra of a finite-type commutative Hopf
+algebra is finite type; that consequence, `CommHopfAlgCat.finiteType_of_injective`, is proved
+with the faithful flatness theorem.
 
 The construction reuses `Comodule.coordinateBialgHom` and the finite-dimensional subcoalgebra
 argument in `Comodule.exists_coordinateBialgHom_surjective`.
@@ -156,30 +152,6 @@ theorem exists_finiteType_injective_kernelHopfIdeal_eq
   have hzmem := mem_kernelHopfIdeal_of_mem_augmentation (i ≫ f) hc
   exact HopfIdeal.mem_toIdeal.mpr (by
     simpa only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply, hiz] using hzmem)
-
-/-- A commutative Hopf algebra that embeds in a geometrically reduced finite-type commutative
-Hopf algebra over a field is itself finite type. -/
-theorem finiteType_of_injective
-    {H K : _root_.CommHopfAlgCat.{u} k} [Algebra.FiniteType k K]
-    [Algebra.IsGeometricallyReduced k K] (f : H ⟶ K)
-    (hf : Function.Injective f.hom) : Algebra.FiniteType k H := by
-  let : IsNoetherianRing K := Algebra.FiniteType.isNoetherianRing k K
-  obtain ⟨L, hL, i, hi, hker⟩ := exists_finiteType_injective_kernelHopfIdeal_eq f
-  let : Algebra.FiniteType k L := hL
-  have hcomp : Function.Injective (i ≫ f).hom := hf.comp hi
-  let : Algebra.IsGeometricallyReduced k L :=
-    Algebra.IsGeometricallyReduced.of_injective (i ≫ f).hom.toAlgHom hcomp
-  have hflat := (faithfullyFlat_iff_injective_of_isGeometricallyReduced (i ≫ f)).mpr hcomp
-  have hcoinv := coinvariants_kernelHopfIdeal_eq_range (i ≫ f) hflat
-  rw [hker] at hcoinv
-  have hi_surjective : Function.Surjective i.hom := by
-    intro x
-    have hx := (HopfIdeal.forall_hom_mem_coinvariants_iff f).mpr le_rfl x
-    rw [hcoinv] at hx
-    obtain ⟨y, hy⟩ := hx
-    refine ⟨y, hf ?_⟩
-    exact hy
-  exact Algebra.FiniteType.of_surjective i.hom.toAlgHom hi_surjective
 
 end
 

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.RingHom.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero

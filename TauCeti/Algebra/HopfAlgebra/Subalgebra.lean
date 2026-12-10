@@ -416,6 +416,12 @@ theorem hopfSubalgebraι_apply (hA : A.IsHopfSubalgebra) (x : A) :
     (hopfSubalgebraι hA).hom x = x :=
   (rfl)
 
+/-- The ring homomorphism underlying the inclusion morphism of a Hopf subalgebra is the inclusion
+of the underlying subalgebra. -/
+theorem toRingHom_hopfSubalgebraι (hA : A.IsHopfSubalgebra) :
+    (hopfSubalgebraι hA).hom.toAlgHom.toRingHom = A.val.toRingHom :=
+  RingHom.ext (hopfSubalgebraι_apply hA)
+
 /-- The range of the inclusion morphism of a Hopf subalgebra is the Hopf subalgebra. -/
 @[simp]
 theorem range_hopfSubalgebraι (hA : A.IsHopfSubalgebra) :

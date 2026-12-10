@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Exactness
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FiniteType
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
 import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 

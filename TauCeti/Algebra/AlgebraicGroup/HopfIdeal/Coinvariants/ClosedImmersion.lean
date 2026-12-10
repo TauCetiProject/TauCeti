@@ -14,7 +14,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.ClosedImm
 
 Let `G` be an affine group of finite type over a field `k`, let `N` be a normal closed subgroup,
 cut out by a normal Hopf ideal `I`, and let `T` be a closed subgroup of `G`, cut out by a Hopf
-ideal `J`. This file proves that if `G` and `T` are geometrically reduced and the composite
+ideal `J`. This file proves that if `T` is geometrically reduced and the composite
 `T → G → G ⧸ N` has trivial scheme-theoretic kernel, then it is a closed immersion. If moreover
 `G` is smooth and geometrically connected, `T` is smooth and connected, and the Lie algebra of
 `T` has dimension at least that of `G ⧸ N`, then the composite is an isomorphism.
@@ -48,12 +48,12 @@ universe u
 variable {k : Type u} [Field k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
 
 /-- **A geometrically reduced subgroup meeting a normal subgroup `N` trivially maps to `G ⧸ N`
-by a closed immersion**, for a geometrically reduced `G` over any field. If the Hopf ideal `J`
+by a closed immersion**, over any field; `G` itself need not be reduced. If the Hopf ideal `J`
 cuts out a geometrically reduced subgroup `T`, the normal Hopf ideal `I` cuts out `N`, and the
 composite `T → G → G ⧸ N` has trivial kernel,
 then its coordinate map `coinvariantsι ≫ mkQuotient G J` is surjective. -/
 theorem coinvariantsι_comp_mkQuotient_surjective
-    [Algebra.IsGeometricallyReduced k G] {I : HopfIdeal k G} (hI : I.IsNormal)
+    {I : HopfIdeal k G} (hI : I.IsNormal)
     {J : HopfIdeal k G}
     [Algebra.IsGeometricallyReduced k (quotient G J)]
     (hker : CommHopfAlgCat.kernelHopfIdeal
@@ -94,7 +94,6 @@ theorem isIso_coinvariantsι_comp_mkQuotient [Algebra.Smooth k G]
       CommHopfAlgCat.mkQuotient G.obj J) := by
   have hG_red := geometricallyReducedCommHopfAlgProperty_of_smooth k G.obj
     ((smoothCommHopfAlgProperty_iff _).mpr inferInstance)
-  have : Algebra.IsGeometricallyReduced k G := hG_red.isGeometricallyReduced
   let _ := hI.isHopfSubalgebra_coinvariants.hopfAlgebra
   have : Algebra.FiniteType k (CommHopfAlgCat.coinvariants hI) := hI.finiteType_coinvariants
   -- `O(G ⧸ N)` is a Hopf subalgebra of `O(G)`, so it inherits geometric reducedness
