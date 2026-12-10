@@ -8,7 +8,7 @@ module
 public import TauCeti.LowDimTopology.Heegaard.AlexanderGrading
 public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic
 import Mathlib.Algebra.Field.ZMod
-import Mathlib.Algebra.MvPolynomial.Nilpotent
+import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
 # The generalized Floer complexes `A⁻(H, s)` of a link and their inclusion maps
@@ -104,30 +104,6 @@ universe u v w
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint} {K : Type*}
-
-/-- No product of powers of the variables `U_q` vanishes. -/
-private theorem prod_X_pow_ne_zero [Fintype K] (e : K → ℕ) :
-    ∏ q, (X q : MvPolynomial K (ZMod 2)) ^ e q ≠ 0 :=
-  Finset.prod_ne_zero_iff.2 fun q _ => pow_ne_zero _ (X_ne_zero q)
-
-/-- A product of powers of the variables `U_q` is `1` exactly when every exponent is `0`. -/
-private theorem prod_X_pow_eq_one_iff [Fintype K] {e : K → ℕ} :
-    ∏ q, (X q : MvPolynomial K (ZMod 2)) ^ e q = 1 ↔ ∀ q, e q = 0 := by
-  rw [prod_X_pow, ← C_1, C_apply, monomial_left_inj one_ne_zero, Finsupp.ext_iff]
-  refine forall_congr' fun q => ?_
-  rw [Finsupp.indicator_of_mem (Finset.mem_univ q), Finsupp.coe_zero, Pi.zero_apply]
-
-/-- A product of powers of the variables `U_q` is a unit exactly when it is `1`. -/
-private theorem isUnit_prod_X_pow_iff [Fintype K] {e : K → ℕ} :
-    IsUnit (∏ q, (X q : MvPolynomial K (ZMod 2)) ^ e q) ↔
-      ∏ q, (X q : MvPolynomial K (ZMod 2)) ^ e q = 1 := by
-  refine ⟨fun hu => ?_, fun h => h ▸ isUnit_one⟩
-  obtain ⟨r, -, hr⟩ := isUnit_iff_eq_C_of_isReduced.mp hu
-  rw [hr]
-  rw [prod_X_pow, C_apply, monomial_eq_monomial_iff] at hr
-  rcases hr with ⟨-, rfl⟩ | ⟨h1, -⟩
-  · exact C_1
-  · exact absurd h1 one_ne_zero
 
 section Variable
 
