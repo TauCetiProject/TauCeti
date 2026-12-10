@@ -21,7 +21,10 @@ probability measures `μ i` on the coordinates, the cylinder set of `x` on `U` h
 `∏ i ∈ U, μ i {x i}`; for a constant family `μ i = p` this is the Bernoulli measure of a cylinder.
 Over the alphabet `Bool`, the cylinder sets `{x : x = 1 on F}` of the constant `1` alone generate
 the product σ-algebra, so a finite measure on `I → Bool` is determined by its values on them, and a
-finite measure on a set of such configurations by its values on their traces.
+finite measure on a set of such configurations by its values on their traces. On two-sided paths
+`ℤ → A` over a countable alphabet with measurable singletons, a finite measure is determined by
+the masses of the events fixing finitely many consecutive coordinates, the form in which the laws
+of stationary Markov chains are specified.
 
 ## Main results
 
@@ -34,7 +37,8 @@ finite measure on a set of such configurations by its values on their traces.
 * `SymbolicDynamics.FullShift.measure_ext_of_cylinder`: over a countable alphabet with measurable
   singletons, a finite measure is determined by its values on the cylinder sets.
 * `TauCeti.measure_ext_of_forall_setOf_add_eq`: on integer-indexed paths over a countable
-  alphabet, a finite measure is determined by the masses of consecutive-coordinate windows.
+  alphabet with measurable singletons, a finite measure is determined by the masses of
+  consecutive-coordinate windows.
 * `TauCeti.measurableSpace_pi_eq_generateFrom_cylinder_true`: the cylinder sets of the constant
   `1` generate the product σ-algebra on `I → Bool`.
 * `TauCeti.measure_ext_of_cylinder_true`: a finite measure on `I → Bool` is determined by its
