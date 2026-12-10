@@ -53,12 +53,8 @@ theorem integral_hilbertSchmidtInner_convolutionLp {V W : Type*} [NormedAddCommG
     [InnerProductSpace ℝ W] [CompleteSpace W] (hke : ∀ x, k (-x) = k x)
     (G₁ G₂ : Lp (V →L[ℝ] W) 2 μ) :
     ∫ x, (convolutionLp ENNReal.ofNat_ne_top k μ G₁ x).hilbertSchmidtInner (G₂ x) ∂μ =
-      ∫ x, (G₁ x).hilbertSchmidtInner (convolutionLp ENNReal.ofNat_ne_top k μ G₂ x) ∂μ := by
-  set b := stdOrthonormalBasis ℝ V
-  rw [Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b,
-    Lp.integral_hilbertSchmidtInner_eq_sum_inner _ _ b]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [compLpL_convolutionLp, compLpL_convolutionLp]
-  exact inner_convolutionLp_left hke _ _
+      ∫ x, (G₁ x).hilbertSchmidtInner (convolutionLp ENNReal.ofNat_ne_top k μ G₂ x) ∂μ :=
+  Lp.integral_hilbertSchmidtInner_of_isSymmetric (inner_convolutionLp_left hke)
+    (fun _ _ ↦ compLpL_convolutionLp _ _ _ _) G₁ G₂
 
 end TauCeti

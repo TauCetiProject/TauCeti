@@ -15,10 +15,11 @@ import TauCeti.Analysis.Semigroups.Orbit.Algebra
 
 Let `E` be a finite-dimensional real inner product space with Lebesgue measure. The heat semigroup
 `e^{tΔ}` maps `H¹_σ(E)` into itself and commutes with the weak gradient
-(`TauCeti.SolenoidalW1p.heat`). It is self-adjoint on `L²` and, with the Hilbert–Schmidt pairing,
-on matrix fields (`TauCeti.integral_hilbertSchmidtInner_heatSemigroup`). So it commutes with the
-functionals `TauCeti.SolenoidalW1p.divergenceL` and `TauCeti.SolenoidalW1p.gradientForm` that make
-up the weak form of the linear Stokes system. As a consequence, the heat flow `e^{tΔ} u` of a weak
+(`TauCeti.SolenoidalW1p.heat`, an instance of `TauCeti.SolenoidalW1p.mapL`). It is self-adjoint
+on `L²` and, with the Hilbert–Schmidt pairing, on matrix fields
+(`TauCeti.integral_hilbertSchmidtInner_heatSemigroup`). So it commutes with the functionals
+`TauCeti.SolenoidalW1p.divergenceL` and `TauCeti.SolenoidalW1p.gradientForm` that make up the weak
+form of the linear Stokes system. As a consequence, the heat flow `e^{tΔ} u` of a weak
 solution `u` with data `f` and `F` is a weak solution with data `e^{tΔ} f` and `e^{tΔ} F`
 (`TauCeti.IsLinearStokesSolution.heat`).
 
@@ -52,73 +53,27 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace SolenoidalW1p
 
-/-- The heat flow of a field of `H¹_σ(E)` is a field of `H¹_σ(E)` whose weak gradient is the heat
-flow of the gradient. -/
-private theorem exists_heat (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
-    ∃ v : SolenoidalW1p E 2 (volume : Measure E),
-      (toLpL E 2 volume v : Lp E 2 (volume : Measure E)) =
-          heatSemigroup ENNReal.ofNat_ne_top t (toLpL E 2 volume u : Lp E 2 volume) ∧
-        weakFDerivL E 2 volume v =
-          heatSemigroup ENNReal.ofNat_ne_top t (weakFDerivL E 2 volume u) :=
-  exists_toLpL_eq_and_weakFDerivL_eq
-    (heatSemigroup_mem_solenoidalLp ENNReal.ofNat_ne_top t (toLpL E 2 volume u).property)
-    ((hasWeakFDerivOn u).heatSemigroup ENNReal.ofNat_ne_top t)
-
-/-- The field of `H¹_σ(E)` chosen by `TauCeti.SolenoidalW1p.exists_heat`. -/
-private def heatAux (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
-    SolenoidalW1p E 2 (volume : Measure E) :=
-  (exists_heat t u).choose
-
-private theorem coe_toLpL_heatAux (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
-    (toLpL E 2 volume (heatAux t u) : Lp E 2 (volume : Measure E)) =
-      heatSemigroup ENNReal.ofNat_ne_top t (toLpL E 2 volume u : Lp E 2 volume) :=
-  (exists_heat t u).choose_spec.1
-
-private theorem weakFDerivL_heatAux (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
-    weakFDerivL E 2 volume (heatAux t u) =
-      heatSemigroup ENNReal.ofNat_ne_top t (weakFDerivL E 2 volume u) :=
-  (exists_heat t u).choose_spec.2
-
-/-- The norm of the heat flow in `H¹_σ(E)` is at most the norm of the field. -/
-private theorem norm_heatAux_le (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
-    ‖heatAux t u‖ ≤ ‖u‖ := by
-  have h₁ : ‖toLpL E 2 volume (heatAux t u)‖ ≤ ‖toLpL E 2 volume u‖ := by
-    rw [← Submodule.norm_coe, ← Submodule.norm_coe, coe_toLpL_heatAux]
-    exact (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).norm_apply_le t _
-  have h₂ : ‖weakFDerivL E 2 volume (heatAux t u)‖ ≤ ‖weakFDerivL E 2 volume u‖ := by
-    rw [weakFDerivL_heatAux]
-    exact (heatSemigroup (p := 2) ENNReal.ofNat_ne_top).norm_apply_le t _
-  have h := norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq (heatAux t u)
-  have h' := norm_sq_eq_norm_toLpL_sq_add_norm_weakFDerivL_sq u
-  refine (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
-  rw [h, h']
-  gcongr
-
 variable (E) in
 /-- **The heat semigroup on `H¹_σ(E)`**: `e^{tΔ} u` for `u ∈ H¹_σ(E)`, whose class in `L²` is the
 heat flow of `u` (`TauCeti.SolenoidalW1p.coe_toLpL_heat`) and whose weak gradient is the heat flow
 of the gradient (`TauCeti.SolenoidalW1p.weakFDerivL_heat`). -/
 def heat (t : ℝ≥0) :
     SolenoidalW1p E 2 (volume : Measure E) →L[ℝ] SolenoidalW1p E 2 (volume : Measure E) :=
-  LinearMap.mkContinuous
-    { toFun := heatAux t
-      map_add' u v := toLpL_injective (Subtype.ext (by
-        simp only [map_add, Submodule.coe_add, coe_toLpL_heatAux]))
-      map_smul' c u := toLpL_injective (Subtype.ext (by
-        simp only [map_smul, Submodule.coe_smul, coe_toLpL_heatAux, RingHom.id_apply])) }
-    1 fun u ↦ by simpa only [LinearMap.coe_mk, AddHom.coe_mk, one_mul] using norm_heatAux_le t u
+  mapL (heatSemigroup ENNReal.ofNat_ne_top t) (heatSemigroup ENNReal.ofNat_ne_top t)
+    (fun _ ↦ heatSemigroup_mem_solenoidalLp ENNReal.ofNat_ne_top t)
+    (fun _ _ h ↦ h.heatSemigroup ENNReal.ofNat_ne_top t)
 
 /-- The class in `L²` of the heat flow on `H¹_σ(E)` is the heat flow of the class. -/
 theorem coe_toLpL_heat (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     (toLpL E 2 volume (heat E t u) : Lp E 2 (volume : Measure E)) =
       heatSemigroup ENNReal.ofNat_ne_top t (toLpL E 2 volume u : Lp E 2 volume) :=
-  coe_toLpL_heatAux t u
+  coe_toLpL_mapL _ _ u
 
 /-- The weak gradient of the heat flow on `H¹_σ(E)` is the heat flow of the gradient. -/
 theorem weakFDerivL_heat (t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
     weakFDerivL E 2 volume (heat E t u) =
       heatSemigroup ENNReal.ofNat_ne_top t (weakFDerivL E 2 volume u) :=
-  weakFDerivL_heatAux t u
+  weakFDerivL_mapL _ _ u
 
 /-- **The semigroup law** on `H¹_σ(E)`: `e^{(s + t)Δ} u = e^{tΔ} e^{sΔ} u`. -/
 theorem heat_add (s t : ℝ≥0) (u : SolenoidalW1p E 2 (volume : Measure E)) :
@@ -139,24 +94,21 @@ theorem inner_heat (t : ℝ≥0) (u v : SolenoidalW1p E 2 (volume : Measure E)) 
     ⟪(toLpL E 2 volume (heat E t u) : Lp E 2 (volume : Measure E)),
         (toLpL E 2 volume v : Lp E 2 volume)⟫_ℝ =
       ⟪(toLpL E 2 volume u : Lp E 2 (volume : Measure E)),
-        (toLpL E 2 volume (heat E t v) : Lp E 2 volume)⟫_ℝ := by
-  rw [coe_toLpL_heat, coe_toLpL_heat]
-  exact (isSelfAdjoint_heatSemigroup t).isSymmetric _ _
+        (toLpL E 2 volume (heat E t v) : Lp E 2 volume)⟫_ℝ :=
+  inner_mapL (isSelfAdjoint_heatSemigroup t).isSymmetric u v
 
 /-- The heat flow moves across `TauCeti.SolenoidalW1p.divergenceL`:
 `-∫ ⟪F, ∇ e^{tΔ} v⟫ = -∫ ⟪e^{tΔ} F, ∇v⟫`. -/
 theorem divergenceL_heat (t : ℝ≥0) (F : Lp (E →L[ℝ] E) 2 (volume : Measure E))
     (v : SolenoidalW1p E 2 (volume : Measure E)) :
     divergenceL volume F (heat E t v) =
-      divergenceL volume (heatSemigroup ENNReal.ofNat_ne_top t F) v := by
-  rw [divergenceL_apply_apply, divergenceL_apply_apply, weakFDerivL_heat,
-    integral_hilbertSchmidtInner_heatSemigroup]
+      divergenceL volume (heatSemigroup ENNReal.ofNat_ne_top t F) v :=
+  divergenceL_mapL (integral_hilbertSchmidtInner_heatSemigroup t) F v
 
 /-- The heat flow moves across the gradient form: `∫ ⟪∇ e^{tΔ} u, ∇v⟫ = ∫ ⟪∇u, ∇ e^{tΔ} v⟫`. -/
 theorem gradientForm_heat (t : ℝ≥0) (u v : SolenoidalW1p E 2 (volume : Measure E)) :
-    gradientForm volume (heat E t u) v = gradientForm volume u (heat E t v) := by
-  rw [gradientForm_apply_apply, gradientForm_apply_apply, weakFDerivL_heat, weakFDerivL_heat,
-    integral_hilbertSchmidtInner_heatSemigroup]
+    gradientForm volume (heat E t u) v = gradientForm volume u (heat E t v) :=
+  gradientForm_mapL (integral_hilbertSchmidtInner_heatSemigroup t) u v
 
 end SolenoidalW1p
 
@@ -171,27 +123,7 @@ with data `e^{tΔ} f` and `e^{tΔ} F`. -/
 theorem IsLinearStokesSolution.heat (h : IsLinearStokesSolution ν f F a b u) (t : ℝ≥0) :
     IsLinearStokesSolution ν (fun r ↦ heatSemigroup ENNReal.ofNat_ne_top t (f r))
       (fun r ↦ heatSemigroup ENNReal.ofNat_ne_top t (F r)) a b
-      (fun r ↦ SolenoidalW1p.heat E t (u r)) where
-  memLp := (SolenoidalW1p.heat E t).comp_memLp' h.memLp
-  hasWeakLineDerivOn v := by
-    have hv := h.hasWeakLineDerivOn (SolenoidalW1p.heat E t v)
-    have h₁ : (fun r ↦ ⟪(toLpL E 2 volume (SolenoidalW1p.heat E t (u r)) :
-          Lp E 2 (volume : Measure E)), (toLpL E 2 volume v : Lp E 2 (volume : Measure E))⟫_ℝ) =
-        fun r ↦ ⟪(toLpL E 2 volume (u r) : Lp E 2 (volume : Measure E)),
-          (toLpL E 2 volume (SolenoidalW1p.heat E t v) : Lp E 2 (volume : Measure E))⟫_ℝ :=
-      funext fun r ↦ inner_heat t (u r) v
-    have h₂ : (fun r ↦ ⟪heatSemigroup ENNReal.ofNat_ne_top t (f r),
-          (toLpL E 2 volume v : Lp E 2 volume)⟫_ℝ +
-        divergenceL volume (heatSemigroup ENNReal.ofNat_ne_top t (F r)) v -
-          ν * gradientForm volume (SolenoidalW1p.heat E t (u r)) v) =
-        fun r ↦ ⟪f r, (toLpL E 2 volume (SolenoidalW1p.heat E t v) : Lp E 2 volume)⟫_ℝ +
-          divergenceL volume (F r) (SolenoidalW1p.heat E t v) -
-            ν * gradientForm volume (u r) (SolenoidalW1p.heat E t v) := by
-      funext r
-      rw [divergenceL_heat, gradientForm_heat, coe_toLpL_heat]
-      congr 2
-      exact (isSelfAdjoint_heatSemigroup t).isSymmetric _ _
-    rw [h₁, h₂]
-    exact hv
+      (fun r ↦ SolenoidalW1p.heat E t (u r)) :=
+  h.mapL (isSelfAdjoint_heatSemigroup t).isSymmetric (integral_hilbertSchmidtInner_heatSemigroup t)
 
 end TauCeti
