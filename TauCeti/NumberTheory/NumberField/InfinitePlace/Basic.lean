@@ -14,6 +14,7 @@ public import Mathlib.NumberTheory.Ostrowski
 import Mathlib.Analysis.Complex.Order
 import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
 # Totally real and totally complex fields at infinite places
@@ -465,14 +466,6 @@ theorem InfinitePlace.not_isEquiv_of_isNonarchimedean (v : InfinitePlace K)
   have hv : v.val = w.nonarchRpow hw hc :=
     AbsoluteValue.ext fun x ↦ by rw [w.nonarchRpow_apply, ← congrFun hcw x]
   exact v.not_isNonarchimedean (hv ▸ w.isNonarchimedean_nonarchRpow hw hc)
-
-/-- Under a ring homomorphism to `ℂ`, a square root of an integer `D` has norm `√|D|`. -/
-theorem _root_.RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Ring E]
-    (σ : E →+* ℂ) {D : ℤ} {b : E} (hb : b ^ 2 = (D : E)) : ‖σ b‖ = √|(D : ℝ)| := by
-  have hs : ‖σ b‖ ^ 2 = |(D : ℝ)| := by
-    simpa only [map_pow, norm_pow, map_intCast, Complex.norm_intCast] using
-      congrArg (fun x : E ↦ ‖σ x‖) hb
-  rw [← hs, Real.sqrt_sq (norm_nonneg _)]
 
 /-- At an infinite place, a square root of an integer `D` has size `√|D|`. -/
 theorem InfinitePlace.apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Field E]

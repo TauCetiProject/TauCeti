@@ -21,7 +21,7 @@ The normalization is that of `New.Parameters.constantBound` in
 `grh/src/New/Reduction/Data/AdmissibleData.lean` of lsernau/grh-lean (revision `72fead1`). The
 placewise bound uses
 `NumberField.InfinitePlace.exists_pos_apply_cyclotomic_different_generator_of_apply_eq`, which
-needs only the sizes of the correction `u` and of `b` at the place.
+needs only the size of the correction `u` at the place.
 -/
 
 public section
@@ -41,10 +41,10 @@ theorem abs_log_apply_different_sub_le_constantBound_of_apply_eq (P : Parameters
       log ((towerDeg s : ℝ) * √(P.d : ℝ))| ≤ P.constantBound vacuumBound := by
   rw [P.q₁_def s] at hζ ⊢
   obtain ⟨A, hA, hv, hlog⟩ := v.exists_pos_apply_cyclotomic_different_generator_of_apply_eq
-    P.q₀_ne_zero (P.primeFactors_towerDeg_subset s) hζ hu hb
+    (b := b) P.q₀_ne_zero (P.primeFactors_towerDeg_subset s) hζ hu
   have hscale : 0 < (towerDeg s : ℝ) * √(P.d : ℝ) :=
     mul_pos (by exact_mod_cast towerDeg_pos s) (sqrt_pos.2 (by exact_mod_cast P.prime_d.pos))
-  rw [hv, mul_assoc, log_mul hA.ne' hscale.ne', add_sub_cancel_right]
+  rw [hv, hb, mul_assoc, log_mul hA.ne' hscale.ne', add_sub_cancel_right]
   exact hlog.trans (P.sum_abs_log_norm_eval_cyclotomic_derivative_le_constantBound vacuumBound)
 
 /-- At each infinite place the logarithmic size of the cyclotomic different expression
