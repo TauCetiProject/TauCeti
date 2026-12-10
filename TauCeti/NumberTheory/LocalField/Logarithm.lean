@@ -123,7 +123,7 @@ theorem hasSum_log_of_mem_unitFiltration_one (p : ℕ) [Fact p.Prime]
     refine lt_of_le_of_lt ?_ hM
     rw [← mul_le_mul_iff_left₀ (pow_pos hγ0 (absoluteRamificationIndex K p * padicValNat p n)),
       valuation_logSeries_coeff_mul p hπ hn0, ← pow_add, map_pow]
-    exact (pow_le_pow_left₀ zero_le hxγ n).trans (pow_le_pow_right_of_le_one' hγ1.le hn)
+    exact (pow_le_pow_left₀ zero_le hxγ n).trans (pow_le_pow_right_of_le_one hγ1.le hn)
   rw [log_eq_tsum K]
   simpa only [smul_eq_mul] using hsum.hasSum
 
@@ -158,7 +158,7 @@ private theorem valuation_logSeries_coeff_mul_pow_sub_pow_mul_le (p : ℕ) [Fact
         rw [mul_assoc, ← pow_add, add_comm (C + 1)]
     _ ≤ valuation K ((-1) ^ (n + 1) / n * (a ^ n - b ^ n)) *
           valuation K (π : K) ^ (absoluteRamificationIndex K p * padicValNat p n) :=
-        mul_le_mul_right (pow_le_pow_right_of_le_one' hγ1.le hexp) _
+        mul_le_mul_right (pow_le_pow_right_of_le_one hγ1.le hexp) _
     _ = valuation K (a ^ n - b ^ n) := valuation_logSeries_coeff_mul p hπ hn _
     _ ≤ valuation K (a - b) * valuation K (π : K) ^ (1 * (n - 1)) := by
         rw [one_mul]
@@ -214,7 +214,7 @@ private theorem valuation_logSeries_coeff_mul_pow_sub_pow_le {π : 𝒪[K]} (hπ
     _ ≤ valuation K (a - b) * valuation K (π : K) ^
           (absoluteRamificationIndex K p * padicValNat p n + 1) := by
         rw [← pow_mul]
-        exact mul_le_mul_right (pow_le_pow_right_of_le_one' hγ1.le
+        exact mul_le_mul_right (pow_le_pow_right_of_le_one hγ1.le
           (mul_padicValNat_lt_mul_sub_one hi hn)) _
     _ = _ := by rw [pow_succ, mul_right_comm, mul_assoc]
 

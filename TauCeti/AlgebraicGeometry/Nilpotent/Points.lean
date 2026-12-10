@@ -39,12 +39,12 @@ variable {A : Type u} [CommRing A] [Algebra k A]
 defining ideal vanishes. A vector is specified by its values on the linear functions. -/
 noncomputable def nilpotentConePointEquiv :
     {f : Spec (.of A) ⟶ nilpotentCone k H // f.IsOver (Spec (.of k))} ≃
-      {x : Module.Dual k 𝔤 →ₗ[k] A // I ≤ RingHom.ker (SymmetricAlgebra.lift x)} :=
+      {x : Module.Dual k 𝔤 →ₗ[k] A // I ≤ RingHom.ker (SymmetricAlgebra.lift x : P →+* A)} :=
   TauCeti.AlgebraicGeometry.specOverHomEquivAlgHom.trans
     { toFun := fun f ↦ ⟨SymmetricAlgebra.lift.symm (f.comp (Ideal.Quotient.mkₐ k I)), by
         rw [Equiv.apply_symm_apply]
         intro p hp
-        rw [RingHom.mem_ker, AlgHom.comp_apply]
+        rw [RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply]
         simp only [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hp, map_zero]⟩
       invFun := fun x ↦ Ideal.Quotient.liftₐ I (SymmetricAlgebra.lift x.val)
         (fun _ hp ↦ RingHom.mem_ker.mp (x.property hp))
@@ -86,7 +86,7 @@ theorem nilpotentConePointEquiv_comp_ι
 the full coordinate ideal. -/
 @[simp]
 theorem nilpotentConePointEquiv_symm_apply
-    (x : {x : Module.Dual k 𝔤 →ₗ[k] A // I ≤ RingHom.ker (SymmetricAlgebra.lift x)}) :
+    (x : {x : Module.Dual k 𝔤 →ₗ[k] A // I ≤ RingHom.ker (SymmetricAlgebra.lift x : P →+* A)}) :
     ((nilpotentConePointEquiv k H).symm x).val = Spec.map (CommRingCat.ofHom
       (Ideal.Quotient.liftₐ I (SymmetricAlgebra.lift x.val)
         (fun _ hp ↦ RingHom.mem_ker.mp (x.property hp))).toRingHom) := by
