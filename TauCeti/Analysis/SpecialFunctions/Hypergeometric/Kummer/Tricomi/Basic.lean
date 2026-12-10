@@ -253,16 +253,16 @@ theorem kummerU_zero_left (b z : ℂ) : kummerU 0 b z = 1 := by
 parameter (DLMF 13.6.4). Off the integers it is the bracket identity
 `Complex.kummerUBracket_add_one`, and both sides are continuous in `a`. -/
 theorem kummerULog_add_one (a w : ℂ) : kummerULog a (a + 1) w = exp (-(a * w)) := by
-  refine congrFun (Continuous.ext_on dense_integerComplement
+  refine congrFun (eq_of_forall_ne_intCast
     (f := fun a ↦ kummerULog a (a + 1) w) (g := fun a ↦ exp (-(a * w)))
-    (by fun_prop) (by fun_prop) fun a ha ↦ ?_) a
-  have ha1 := (add_intCast_mem_integerComplement 1).mpr ha
-  rw [Int.cast_one] at ha1
-  have hb (n : ℤ) : a + 1 ≠ n := fun h ↦ mem_integerComplement_iff.mp ha1 ⟨n, h.symm⟩
-  have hs : sin (π * a) ≠ 0 := sin_pi_mul_ne_zero ha
+    (by fun_prop) (by fun_prop) fun a hb ↦ ?_) a
+  have hb1 (n : ℤ) : a + 1 ≠ n := fun h ↦ hb (n - 1) (by
+    push_cast
+    linear_combination h)
+  have hs : sin (π * a) ≠ 0 := sin_pi_mul_ne_zero
+    (mem_integerComplement_iff.mpr (not_exists.mpr fun n hn ↦ hb n hn.symm))
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  dsimp only
-  rw [kummerULog_eq_div_sin a hb, kummerUBracket_add_one, mul_add, mul_one, sin_add_pi]
+  rw [kummerULog_eq_div_sin a hb1, kummerUBracket_add_one, mul_add, mul_one, sin_add_pi]
   field_simp
 
 /-- **DLMF 13.6.4**: `U(a, a + 1, z) = z ^ (-a)` on the principal branch, for `z ≠ 0` and every

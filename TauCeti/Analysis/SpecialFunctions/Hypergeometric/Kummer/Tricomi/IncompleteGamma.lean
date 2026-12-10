@@ -55,19 +55,17 @@ namespace Complex
 /-- **DLMF 13.6.6**: `U(a, a, z) = e^z Γ(1 - a, z)` on the slit plane, for every complex `a`. -/
 theorem kummerU_self (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     kummerU a a z = exp z * upperIncompleteGamma (1 - a) z := by
-  refine congrFun (Continuous.ext_on dense_integerComplement
+  refine congrFun (eq_of_forall_ne_intCast
     (f := fun a ↦ kummerU a a z) (g := fun a ↦ exp z * upperIncompleteGamma (1 - a) z)
     ((differentiable_kummerU_left z).continuous.comp (continuous_id.prodMk continuous_id))
     (continuous_const.mul ((differentiable_upperIncompleteGamma_left hz).continuous.comp
-      (continuous_const.sub continuous_id))) fun a ha ↦ ?_) a
-  have hb (n : ℤ) : a ≠ n := fun h ↦ mem_integerComplement_iff.mp ha ⟨n, h.symm⟩
+      (continuous_const.sub continuous_id))) fun a hb ↦ ?_) a
   have hG : Gamma (1 - a) ≠ 0 := Gamma_ne_zero fun n h ↦ hb (n + 1) <| by
     rw [Int.cast_add, Int.cast_natCast, Int.cast_one]; linear_combination -h
   have hGa : Gamma a ≠ 0 := Gamma_ne_zero fun n h ↦ hb (-n) <| by
     rw [Int.cast_neg, Int.cast_natCast, h]
   have he : exp z * exp (-z) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
   have h₂ : 1 - a + 1 = 2 - a := by ring
-  dsimp only
   calc kummerU a a z
       = exp z * (regularizedGammaQ (1 - a) z * Gamma (1 - a)) := by
         rw [kummerU_eq_div_sin a hb (slitPlane_ne_zero hz), sub_self, zero_add, Gamma_one, div_one,
