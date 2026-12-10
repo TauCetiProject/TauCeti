@@ -222,6 +222,14 @@ theorem looseComp_def {a b c : MonoidalDouble.{u} C} (m : Loose a b) (n : Loose 
 theorem cellId_def {a b : MonoidalDouble.{u} C} (m : Loose a b) : cellId m = 𝟙 (m : C) :=
   (rfl)
 
+/-- Transport of tight frames does not change the underlying monoidal morphism. -/
+@[simp]
+theorem cast_cell {a b c d : MonoidalDouble.{u} C} {m : Loose a b} {n : Loose c d}
+    {f f' : a ⟶ c} {g g' : b ⟶ d} (α : Cell m n f g) (hf : f = f') (hg : g = g') :
+    α.cast hf hg = (α : (m : C) ⟶ n) := by
+  subst hf hg
+  exact Cell.cast_rfl α
+
 @[simp]
 theorem vcomp_def {a b c d e e' : MonoidalDouble.{u} C}
     {m : Loose a b} {n : Loose c d} {p : Loose e e'}
