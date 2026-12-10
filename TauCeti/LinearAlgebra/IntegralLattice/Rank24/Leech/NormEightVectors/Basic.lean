@@ -14,7 +14,9 @@ The Leech lattice `Λ ⊆ ℚ^(Fin 24)` has minimum `4`. Its shortest vectors on
 are the `48` vectors `±4 eᵢ`, of norm `8`. This file lists all the vectors of norm `8`. In the
 congruence coordinates `x = a / 2` of `TauCeti.mem_leechLattice_carrier_iff_exists`, where the
 norm is `∑ aᵢ² / 8`, such a vector is an integer vector `a` with `∑ aᵢ² = 64`, and there are eight
-exhaustive families of them. Six lie in the even class, where every coordinate of `a` is even:
+exhaustive families of them. The families are pairwise disjoint and are counted in
+`TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.NormEightVectors.Count`. Six lie in the even
+class, where every coordinate of `a` is even:
 
 * `TauCeti.leechAxisVectors`: one coordinate `±8`, the others `0`.
 * `TauCeti.leechTetradVectors`: four coordinates `±4`, the others `0`.
