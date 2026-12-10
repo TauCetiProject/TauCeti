@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
-public import TauCeti.NumberTheory.ThetaLift.DescentBlockDatum
+public import TauCeti.NumberTheory.ThetaLift.DescentBlock.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.NumberTheory.MulChar.Real
 
