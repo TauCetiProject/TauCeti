@@ -225,12 +225,7 @@ Hecke module `φ` is `φ` transported along `TauCeti.TypeAHeckeAlgebra.groupAlge
 theorem asAlgebraHom_groupRepresentationEquiv {V : Type*} [AddCommMonoid V] [Module R V]
     (hq : q = q⁻¹) (φ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R V) (a : MonoidAlgebra R W) :
     (groupRepresentationEquiv cs hq φ).asAlgebraHom a = φ ((groupAlgebraEquiv cs hq).symm a) := by
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => rw [map_add, ha, hb, map_add, map_add]
-  | single w r =>
-    rw [Representation.asAlgebraHom_single, groupAlgebraEquiv_symm_single, map_smul,
-      groupRepresentationEquiv_apply]
+  simp [Representation.asAlgebraHom_def, groupRepresentationEquiv]
 
 /-- A linear map intertwines two representations of `TypeAHeckeAlgebra R q n` at `q = q⁻¹`
 exactly when it intertwines the corresponding representations of `W`. -/

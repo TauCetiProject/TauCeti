@@ -10,6 +10,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal
 public import TauCeti.RepresentationTheory.Character.Twist
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 public import TauCeti.RepresentationTheory.Symmetric.Specht.SubmoduleTheorem
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Irreducible
 import TauCeti.RepresentationTheory.Intertwining
@@ -187,16 +188,9 @@ private theorem colSubgroup_le_stabilizer_charTwist_youngSeminormalRep :
   intro i hi
   rw [mem_stabilizer, charTwist_apply_apply, youngSeminormalRep_apply, Tw_simple,
     seminormalRep_T_single_of_mem_levelParabolicSet_colIndex _ hi,
-    coe_signLinearCharacter_apply, permCoxeterSystem_simple, BraidGroup.transposition_eq_swap,
-    Equiv.Perm.sign_swap (BraidGroup.strand_ne_strandSucc i)]
+    coe_signLinearCharacter_apply, ← Equiv.Perm.neg_one_pow_length_permCoxeterSystem,
+    CoxeterSystem.length_simple]
   simp
-
-omit [CharZero K] in
-private theorem sign_smul_sign_smul (σ : Equiv.Perm (Fin μ.card))
-    (v : StandardYoungTableau μ → K) :
-    ((Equiv.Perm.sign σ : ℤ) : K) • (((Equiv.Perm.sign σ : ℤ) : K) • v) = v := by
-  rw [smul_smul, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self,
-    Units.val_one, Int.cast_one, one_smul]
 
 /-- **The column group acts on the column-reading vector by the sign.** The adjacent
 transpositions inside a column of the column-reading tableau `t_μ` negate its vector `v_(t_μ)`,
@@ -208,7 +202,8 @@ theorem youngSeminormalRep_apply_single_colSuperstandard {σ : Equiv.Perm (Fin �
         Pi.single (StandardYoungTableau.colSuperstandard μ) 1 := by
   have h := mem_stabilizer.mp (colSubgroup_le_stabilizer_charTwist_youngSeminormalRep K μ hσ)
   rw [charTwist_apply_apply, coe_signLinearCharacter_apply] at h
-  conv_rhs => rw [← h, sign_smul_sign_smul]
+  conv_rhs => rw [← h]
+  simp [smul_smul, Int.cast_units_mul_self]
 
 /-- The column antisymmetrizer of the column-reading tableau does not kill its vector in Young's
 seminormal form: it multiplies it by the order of the column group. -/
@@ -221,7 +216,8 @@ private theorem asAlgebraHom_columnAntisymmetrizer_youngSeminormalRep_ne_zero :
       ((Equiv.Perm.sign (τ : Equiv.Perm (Fin μ.card)) : ℤ) : K) •
           youngSeminormalRep K μ τ (Pi.single (StandardYoungTableau.colSuperstandard μ) 1) =
         Pi.single (StandardYoungTableau.colSuperstandard μ) 1 := fun τ => by
-    rw [youngSeminormalRep_apply_single_colSuperstandard K μ τ.property, sign_smul_sign_smul]
+    simp [youngSeminormalRep_apply_single_colSuperstandard K μ τ.property, smul_smul,
+      Int.cast_units_mul_self]
   rw [Finset.sum_congr rfl fun τ _ => hterm τ, Finset.sum_const, Finset.card_univ]
   exact smul_ne_zero Fintype.card_ne_zero (Pi.single_ne_zero_iff.mpr one_ne_zero)
 
