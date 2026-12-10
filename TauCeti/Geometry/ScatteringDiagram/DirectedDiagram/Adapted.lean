@@ -204,7 +204,7 @@ theorem exists_positive_isolating_level_joint_loop (k : ℕ) {J : Set V}
   · rintro j ⟨q, hqs, hqj⟩
     obtain ⟨Q, hqQ, hQj, -⟩ := D.exists_mem_adaptedComplex_walls_subset_affineSpan_eq k j hqj
     exact (hcells Q (mem_cellsOfCodimension.mp Q.property).1 ⟨q, hqs, hqQ⟩).trans hQj
-  · rw [← hvert, D.adaptedPathPrefunctor_def k]
-    simp
+  · simpa only [Prefunctor.vertices_mapPath, List.map_map, Function.comp_def,
+      adaptedPathPrefunctor_obj_val] using hvert
 
 end TauCeti.DirectedDiagram

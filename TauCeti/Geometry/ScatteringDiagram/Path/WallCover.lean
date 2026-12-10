@@ -88,7 +88,9 @@ theorem toContinuousPath_wallCoverPrefunctor {x y : WallComplement W'}
       (toContinuousPath p).cast (WallComplement.wallCoverPrefunctor_obj_val hclosed hcover x)
         (WallComplement.wallCoverPrefunctor_obj_val hclosed hcover y) := by
   unfold WallComplement.wallCoverPrefunctor
-  refine Eq.trans ?_ (_root_.Path.cast_rfl_rfl (toContinuousPath p)).symm
+  -- The public wall-cover map hides its body. Here the coarsening map's endpoints
+  -- compute to the original ambient endpoints, so the endpoint cast is reflexive.
+  rw [_root_.Path.cast_rfl_rfl]
   exact toContinuousPath_coarsenPrefunctor _ _ p
 
 end Quiver.Path
