@@ -33,9 +33,10 @@ The Koszul factor cannot be dropped. The identity `α ⊗ ℓ ↦ α ⊗ ℓ` is
 acts on `𝓕` as `(-1)^(n k) σ` does
 (`TauCeti.RankOneLocalSystem.exists_hom_eq_shiftedTensorEquiv_iff`). For odd `n`, over a ground
 ring with `2 ≠ 0`, this fails already for the regular DG local system `C_*(Ω_b B; R)`
-(`TauCeti.RankOneLocalSystem.not_exists_hom_eq_shiftedTensorEquiv_regular`): for `n = 1` the
-`1`-chain of the constant loops of durations in `[0, 1]` has homological degree `1`, where the Koszul
-factor is `-1`, and a nonzero boundary, so the identity does not commute with the differentials.
+(`TauCeti.RankOneLocalSystem.not_exists_hom_eq_shiftedTensorEquiv_regular`): the `1`-chain of the
+constant loops of durations in `[0, 1]` has homological degree `1`, where the Koszul factor
+`(-1)^n` is `-1`, and its boundary is not killed by `2`, so the identity does not commute with the
+differentials.
 
 In the Viterbo isomorphism of Barraud–Damian–Humilière–Oancea for a closed `n`-manifold `Q`, the
 graded twist is `η_gr = η₀[n]` for a degree-zero twist `η₀` on the free loop space, and this
