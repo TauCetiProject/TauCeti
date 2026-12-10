@@ -21,16 +21,21 @@ trace. Normalised Markov traces are the traces from which the Jones tower of a
 finite-dimensional inclusion, and its commuting squares, are built.
 
 The extension is unique when it exists, because `⟨B, e_A⟩` is spanned by the operators `L x` and
-`(L x) e_A (L y)`. Its existence is decided by a quasi-basis: if `uᵢ, vᵢ` are finitely many
-elements of `B` with `z = ∑ᵢ uᵢ E_A (vᵢ z)` for every `z` (which exist when `A` is semisimple and
-`B` is finite-dimensional, by `Subalgebra.exists_sum_mul_traceExpectation_mul_eq`), then the
-element `∑ᵢ uᵢ vᵢ`, the index of the expectation `E_A`, does not depend on the quasi-basis, and
+`(L x) e_A (L y)`. Its existence is decided by a quasi-basis. Suppose `τ` is tracial, with
+nondegenerate trace pairing `(x, y) ↦ τ (x * y)` on `A` and on `B` (as for a faithful trace), and
+let `uᵢ, vᵢ` be finitely many elements of `B` with `z = ∑ᵢ uᵢ E_A (vᵢ z)` for every `z` (which exist
+when `A` is semisimple and `B` is finite-dimensional, by
+`Subalgebra.exists_sum_mul_traceExpectation_mul_eq`). Then the element `∑ᵢ uᵢ vᵢ`, the index of
+the expectation `E_A`, does not depend on the quasi-basis (`Subalgebra.sum_mul_eq_sum_mul`), and
 `τ` is a Markov trace with parameter `c` exactly when `c • ∑ᵢ uᵢ vᵢ = 1`. The extension is then
-`z ↦ c * ∑ᵢ τ (vᵢ * z uᵢ)`.
+`z ↦ c * ∑ᵢ τ (vᵢ * z uᵢ)`; for this direction nondegeneracy on `B` is not needed.
 
-A Markov trace propagates up the tower: the extended trace on `⟨B, e_A⟩` is again a Markov trace
-with the same parameter for the inclusion `B ⊆ ⟨B, e_A⟩`, the expectation onto `B` sending
-`(L x) e_A (L y)` to `c • L (x * y)`.
+A Markov trace propagates up the tower. Let `τ` be a Markov trace with parameter `c` whose trace
+pairing is nondegenerate on `A` and on `B`, with `B` finite-dimensional and `E_A` admitting a
+quasi-basis. Then the extended trace on `⟨B, e_A⟩` is again a Markov trace with the same parameter
+for the inclusion `B ⊆ ⟨B, e_A⟩`, the expectation onto `B` sending `(L x) e_A (L y)` to
+`c • L (x * y)`. Its trace pairing is nondegenerate on `⟨B, e_A⟩` and on `B`, so the step can be
+repeated.
 
 ## Main definitions
 
@@ -41,9 +46,10 @@ with the same parameter for the inclusion `B ⊆ ⟨B, e_A⟩`, the expectation 
 ## Main results
 
 * `Subalgebra.IsMarkovTrace.eq_basicConstructionTrace`: uniqueness of the extension.
-* `Subalgebra.sum_mul_eq_sum_mul`: the index `∑ᵢ uᵢ vᵢ` does not depend on the quasi-basis.
 * `Subalgebra.isMarkovTrace_iff_smul_sum_mul_eq_one`: `τ` is a Markov trace with parameter `c`
   exactly when `c` times the index is `1`.
+* `Subalgebra.basicConstructionTrace_apply_of_smul_sum_mul_eq_one`: the extension is then
+  `z ↦ c * ∑ᵢ τ (vᵢ * z uᵢ)`.
 * `Subalgebra.IsMarkovTrace.traceExpectation_toBasicConstruction_mul_jonesProjection_mul`: the
   expectation of `⟨B, e_A⟩` onto `B` sends `(L x) e_A (L y)` to `c • L (x * y)`.
 * `Subalgebra.IsMarkovTrace.sum_mul_traceExpectation_mul_eq`: a quasi-basis of `E_A` gives one of
@@ -178,6 +184,13 @@ section QuasiBasis
 
 variable {ι : Type*} [Fintype ι] {u v : ι → B}
 
+/-- For a tracial `τ`, `τ (x * c • ∑ᵢ uᵢ vᵢ) = c * ∑ᵢ τ (vᵢ * x * uᵢ)`. -/
+private theorem apply_mul_smul_sum_mul (hτ : ∀ a b, τ (a * b) = τ (b * a)) (x : B) :
+    τ (x * c • ∑ i, u i * v i) = c * ∑ i, τ (v i * x * u i) := by
+  simp only [mul_smul_comm, map_smul, Finset.mul_sum, map_sum, smul_eq_mul, mul_assoc]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← mul_assoc, hτ (x * u i)]
+
 /-- If `τ` is a Markov trace with parameter `c` and its trace pairing is nondegenerate on `B`, then
 `c` times the index `∑ᵢ uᵢ vᵢ` of any quasi-basis of `E_A` is `1`. -/
 theorem IsMarkovTrace.smul_sum_mul_eq_one (h : A.IsMarkovTrace τ c)
@@ -187,44 +200,18 @@ theorem IsMarkovTrace.smul_sum_mul_eq_one (h : A.IsMarkovTrace τ c)
   refine hB _ fun y ↦ ?_
   -- `τ y = tr (L y * ∑ᵢ (L uᵢ) e_A (L vᵢ)) = c * ∑ᵢ τ (vᵢ * y * uᵢ) = τ (y * c • ∑ᵢ uᵢ vᵢ)`.
   have key : τ y = τ (y * c • ∑ i, u i * v i) := by
-    rw [← h.basicConstructionTrace_toBasicConstruction y, ← mul_one (A.toBasicConstruction τ y),
+    rw [apply_mul_smul_sum_mul h.apply_mul_comm, ← h.basicConstructionTrace_toBasicConstruction y,
+      ← mul_one (A.toBasicConstruction τ y),
       ← sum_toBasicConstruction_mul_jonesProjection_mul_eq_one huv, Finset.mul_sum, map_sum,
-      mul_smul_comm, map_smul, Finset.mul_sum, map_sum, Finset.smul_sum]
+      Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [h.basicConstructionTrace_mul_comm, mul_assoc _ (A.toBasicConstruction τ (v i)), ← map_mul,
-      h.basicConstructionTrace_toBasicConstruction_mul_jonesProjection_mul, smul_eq_mul,
-      ← mul_assoc, h.apply_mul_comm, ← mul_assoc]
+      h.basicConstructionTrace_toBasicConstruction_mul_jonesProjection_mul, h.apply_mul_comm]
   rw [h.apply_mul_comm, mul_sub, mul_one, map_sub, ← key, sub_self]
 
 variable [FiniteDimensional K A] (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0)
   (hτ : ∀ a b, τ (a * b) = τ (b * a)) (hB : ∀ x, (∀ y, τ (x * y) = 0) → x = 0)
-include hA hτ hB
-
-/-- A quasi-basis `uᵢ, vᵢ` of `E_A`, with `z = ∑ᵢ uᵢ E_A (vᵢ z)` for every `z`, also satisfies
-`z = ∑ᵢ E_A (z uᵢ) vᵢ`. -/
-theorem sum_traceExpectation_mul_mul_eq
-    (huv : ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z) (z : B) :
-    ∑ i, A.traceExpectation τ (z * u i) * v i = z := by
-  rw [← sub_eq_zero]
-  refine hB _ fun y ↦ ?_
-  have key : τ (z * y) = ∑ i, τ (A.traceExpectation τ (z * u i) * v i * y) := by
-    conv_lhs => rw [← huv y]
-    rw [Finset.mul_sum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [← mul_assoc, apply_mul_traceExpectation hA hτ, mul_assoc]
-  rw [sub_mul, map_sub, Finset.sum_mul, map_sum, key, sub_self]
-
-/-- The index `∑ᵢ uᵢ vᵢ` of a quasi-basis of `E_A` does not depend on the quasi-basis. -/
-theorem sum_mul_eq_sum_mul {ι' : Type*} [Fintype ι'] {u' v' : ι' → B}
-    (huv : ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z)
-    (huv' : ∀ z, ∑ j, u' j * A.traceExpectation τ (v' j * z) = z) :
-    ∑ i, u i * v i = ∑ j, u' j * v' j := by
-  calc ∑ i, u i * v i = ∑ i, u i * ∑ j, A.traceExpectation τ (v i * u' j) * v' j := by
-        simp only [sum_traceExpectation_mul_mul_eq hA hτ hB huv']
-    _ = ∑ j, (∑ i, u i * A.traceExpectation τ (v i * u' j)) * v' j := by
-        simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]
-        exact Finset.sum_comm
-    _ = ∑ j, u' j * v' j := by simp only [huv]
+include hA hτ
 
 /-- The functional `z ↦ ∑ᵢ τ (vᵢ * z uᵢ)` on the basic construction, for a quasi-basis `uᵢ, vᵢ`. -/
 private noncomputable def quasiBasisTrace (A : Subalgebra K B) (τ : B →ₗ[K] K) (u v : ι → B) :
@@ -233,12 +220,12 @@ private noncomputable def quasiBasisTrace (A : Subalgebra K B) (τ : B →ₗ[K]
   map_add' z w := by simp [mul_add, Finset.sum_add_distrib]
   map_smul' a z := by simp [Finset.mul_sum]
 
-omit [FiniteDimensional K A] hA hτ hB in
+omit [FiniteDimensional K A] hA hτ in
 private theorem quasiBasisTrace_apply (z : A.basicConstruction τ) :
     quasiBasisTrace A τ u v z = ∑ i, τ (v i * (z : Module.End K B) (u i)) :=
   rfl
 
-omit [FiniteDimensional K A] hA hτ hB in
+omit [FiniteDimensional K A] hA hτ in
 /-- Expanding `w uᵢ` in the quasi-basis and using right `A`-linearity of `z`. -/
 private theorem quasiBasisTrace_mul
     (huv : ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z) (z w : A.basicConstruction τ) :
@@ -252,7 +239,6 @@ private theorem quasiBasisTrace_mul
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [apply_mul_of_mem_basicConstruction z.property _ (traceExpectation_mem _), mul_assoc]
 
-omit hB in
 /-- The functional `z ↦ ∑ᵢ τ (vᵢ * z uᵢ)` is tracial on the basic construction. -/
 private theorem quasiBasisTrace_mul_comm
     (huv : ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z) (z w : A.basicConstruction τ) :
@@ -261,35 +247,56 @@ private theorem quasiBasisTrace_mul_comm
   refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
   rw [apply_mul_traceExpectation hA hτ, hτ]
 
-/-- If `c` times the index `∑ᵢ uᵢ vᵢ` of a quasi-basis of `E_A` is `1`, then `τ` is a Markov trace
-with parameter `c`, extended to the basic construction by `z ↦ c * ∑ᵢ τ (vᵢ * z uᵢ)`. -/
-theorem isMarkovTrace_of_smul_sum_mul_eq_one
+/-- If `c` times the index `∑ᵢ uᵢ vᵢ` of a quasi-basis of `E_A` is `1`, then
+`z ↦ c * ∑ᵢ τ (vᵢ * z uᵢ)` has the three properties of the extension of a Markov trace. -/
+private theorem smul_quasiBasisTrace_spec
     (huv : ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z)
-    (hc : c • ∑ i, u i * v i = 1) : A.IsMarkovTrace τ c := by
-  refine ⟨c • quasiBasisTrace A τ u v, fun z w ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
+    (hc : c • ∑ i, u i * v i = 1) :
+    (∀ z w, (c • quasiBasisTrace A τ u v) (z * w) = (c • quasiBasisTrace A τ u v) (w * z)) ∧
+      (∀ x, (c • quasiBasisTrace A τ u v) (A.toBasicConstruction τ x) = τ x) ∧
+      ∀ x, (c • quasiBasisTrace A τ u v) (A.toBasicConstruction τ x * A.jonesProjection τ) =
+        c * τ x := by
+  refine ⟨fun z w ↦ ?_, fun x ↦ ?_, fun x ↦ ?_⟩
   · simp only [LinearMap.smul_apply, quasiBasisTrace_mul_comm hA hτ huv]
   · -- `c * ∑ᵢ τ (vᵢ * x * uᵢ) = τ (x * c • ∑ᵢ uᵢ vᵢ) = τ x`.
-    rw [LinearMap.smul_apply, quasiBasisTrace_apply, smul_eq_mul, Finset.mul_sum]
-    conv_rhs => rw [← mul_one x, ← hc, mul_smul_comm, map_smul, Finset.mul_sum, map_sum,
-      Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [coe_toBasicConstruction, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', smul_eq_mul, hτ,
-      mul_assoc]
-  · -- `c * ∑ᵢ τ (vᵢ * x * E_A uᵢ) = c * τ (x * ∑ᵢ E_A uᵢ * vᵢ) = c * τ x`.
+    conv_rhs => rw [← mul_one x, ← hc, apply_mul_smul_sum_mul hτ]
+    simp [quasiBasisTrace_apply, mul_assoc]
+  · -- `c * ∑ᵢ τ (vᵢ * x * E_A uᵢ) = c * τ (∑ᵢ E_A uᵢ * vᵢ * x) = c * τ x`.
     rw [LinearMap.smul_apply, quasiBasisTrace_apply, smul_eq_mul]
     congr 1
-    conv_rhs => rw [← mul_one x, ← sum_traceExpectation_mul_mul_eq hA hτ hB huv 1,
-      Finset.mul_sum, map_sum]
+    conv_rhs => rw [← one_mul x, apply_mul_eq_sum_apply_traceExpectation_mul_mul hA hτ huv]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [Subalgebra.coe_mul, coe_toBasicConstruction, coe_jonesProjection, mul_apply_eq_comp,
-      Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', one_mul, hτ, mul_assoc]
+      Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', one_mul, hτ, mul_assoc, hτ]
 
-/-- For a quasi-basis `uᵢ, vᵢ` of `E_A`, `τ` is a Markov trace with parameter `c` for `A ⊆ B`
-exactly when `c` times the index `∑ᵢ uᵢ vᵢ` of `E_A` is `1`. -/
+/-- For a tracial `τ` whose trace pairing is nondegenerate on `A`, if `c` times the index
+`∑ᵢ uᵢ vᵢ` of a quasi-basis of `E_A` is `1`, then `τ` is a Markov trace with parameter `c`. Its
+extension to the basic construction is `z ↦ c * ∑ᵢ τ (vᵢ * z uᵢ)`
+(`Subalgebra.basicConstructionTrace_apply_of_smul_sum_mul_eq_one`). -/
+theorem isMarkovTrace_of_smul_sum_mul_eq_one
+    (huv : ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z)
+    (hc : c • ∑ i, u i * v i = 1) : A.IsMarkovTrace τ c :=
+  ⟨_, smul_quasiBasisTrace_spec hA hτ huv hc⟩
+
+/-- For a tracial `τ` whose trace pairing is nondegenerate on `A`, if `c` times the index
+`∑ᵢ uᵢ vᵢ` of a quasi-basis of `E_A` is `1`, then the extension of the Markov trace `τ` to the
+basic construction is `z ↦ c * ∑ᵢ τ (vᵢ * z uᵢ)`. -/
+theorem basicConstructionTrace_apply_of_smul_sum_mul_eq_one
+    (huv : ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z)
+    (hc : c • ∑ i, u i * v i = 1) (z : A.basicConstruction τ) :
+    A.basicConstructionTrace τ c z = c * ∑ i, τ (v i * (z : Module.End K B) (u i)) := by
+  have hs := smul_quasiBasisTrace_spec hA hτ huv hc
+  rw [← (isMarkovTrace_of_smul_sum_mul_eq_one hA hτ huv hc).eq_basicConstructionTrace hs.1 hs.2.1
+    hs.2.2, LinearMap.smul_apply, quasiBasisTrace_apply, smul_eq_mul]
+
+include hB in
+/-- For a tracial `τ` whose trace pairing is nondegenerate on `A` and on `B`, and a quasi-basis
+`uᵢ, vᵢ` of `E_A`, `τ` is a Markov trace with parameter `c` for `A ⊆ B` exactly when `c` times the
+index `∑ᵢ uᵢ vᵢ` of `E_A` is `1`. -/
 theorem isMarkovTrace_iff_smul_sum_mul_eq_one
     (huv : ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z) :
     A.IsMarkovTrace τ c ↔ c • ∑ i, u i * v i = 1 :=
-  ⟨fun h ↦ h.smul_sum_mul_eq_one hB huv, isMarkovTrace_of_smul_sum_mul_eq_one hA hτ hB huv⟩
+  ⟨fun h ↦ h.smul_sum_mul_eq_one hB huv, isMarkovTrace_of_smul_sum_mul_eq_one hA hτ huv⟩
 
 end QuasiBasis
 
@@ -313,8 +320,8 @@ private theorem IsMarkovTrace.subsingleton_of_eq_zero (hc : c = 0) :
   exact ⟨fun _ _ ↦ Subtype.ext <| LinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
 
 include huv in
-/-- If the trace pairing of a Markov trace `τ` is nondegenerate on `B`, then so is the trace pairing
-of its extension on the basic construction. -/
+/-- If the trace pairing of a Markov trace `τ` is nondegenerate on `B` and `E_A` has a quasi-basis,
+then the trace pairing of its extension is nondegenerate on the basic construction. -/
 theorem IsMarkovTrace.eq_zero_of_forall_basicConstructionTrace_mul_eq_zero
     {z : A.basicConstruction τ} (hz : ∀ w, A.basicConstructionTrace τ c (z * w) = 0) : z = 0 := by
   rcases eq_or_ne c 0 with hc | hc
@@ -340,7 +347,8 @@ theorem IsMarkovTrace.eq_zero_of_forall_mem_range_basicConstructionTrace_mul_eq_
 variable [FiniteDimensional K B]
 
 /-- The expectation of the basic construction onto `B`, for the extension of a Markov trace with
-parameter `c`, sends `(L x) e_A (L y)` to `c • L (x * y)`. -/
+parameter `c` whose trace pairing is nondegenerate on a finite-dimensional `B`, sends
+`(L x) e_A (L y)` to `c • L (x * y)`. -/
 theorem IsMarkovTrace.traceExpectation_toBasicConstruction_mul_jonesProjection_mul (x y : B) :
     (A.toBasicConstruction τ).range.traceExpectation (A.basicConstructionTrace τ c)
         (A.toBasicConstruction τ x * A.jonesProjection τ * A.toBasicConstruction τ y) =
@@ -362,12 +370,28 @@ theorem IsMarkovTrace.traceExpectation_jonesProjection :
   simpa [Algebra.algebraMap_eq_smul_one] using
     h.traceExpectation_toBasicConstruction_mul_jonesProjection_mul hB 1 1
 
+namespace IsMarkovTrace
+
+/-- The expectation of the basic construction onto `B`, for the extension of a Markov trace with
+parameter `c` whose trace pairing is nondegenerate on a finite-dimensional `B`, sends
+`e_A (L x) e_A (L y)` to `c • L (E_A x * y)`. -/
+theorem traceExpectation_jonesProjection_mul_toBasicConstruction_mul_jonesProjection_mul (x y : B) :
+    (A.toBasicConstruction τ).range.traceExpectation (A.basicConstructionTrace τ c)
+        (A.jonesProjection τ * A.toBasicConstruction τ x * A.jonesProjection τ *
+          A.toBasicConstruction τ y) =
+      A.toBasicConstruction τ (c • (A.traceExpectation τ x * y)) := by
+  rw [jonesProjection_mul_toBasicConstruction_mul_jonesProjection,
+    h.traceExpectation_toBasicConstruction_mul_jonesProjection_mul hB]
+
+end IsMarkovTrace
+
 variable (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0)
 include hA huv
 
 /-- A quasi-basis one step up the tower: if `uᵢ, vᵢ` is a quasi-basis of `E_A`, then the elements
 `(L uᵢ) e_A` and `c⁻¹ • e_A (L vᵢ)` form a quasi-basis of the expectation of the basic
-construction onto `B`, for the extension of a Markov trace with parameter `c`. -/
+construction onto `B`, for the extension of a Markov trace with parameter `c` whose trace pairing
+is nondegenerate on `A` and on `B`, when `B` is finite-dimensional. -/
 theorem IsMarkovTrace.sum_mul_traceExpectation_mul_eq (z : A.basicConstruction τ) :
     ∑ i, A.toBasicConstruction τ (u i) * A.jonesProjection τ *
       (A.toBasicConstruction τ).range.traceExpectation (A.basicConstructionTrace τ c)
@@ -384,16 +408,19 @@ theorem IsMarkovTrace.sum_mul_traceExpectation_mul_eq (z : A.basicConstruction �
     refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans (b := ∑ i, A.toBasicConstruction τ
       (u i * A.traceExpectation τ (v i * x)) * A.jonesProjection τ * A.toBasicConstruction τ y)
       (by rw [← Finset.sum_mul, ← Finset.sum_mul, ← map_sum, huv])
-    -- `c⁻¹ • e_A (L vᵢ) (L x) e_A (L y) = c⁻¹ • L (E_A (vᵢ x)) e_A (L y)`, whose expectation onto
-    -- `B` is `L (E_A (vᵢ x) y)`, and `e_A` commutes with `L (E_A (vᵢ x))`.
-    rw [smul_mul_assoc, ← mul_assoc, ← mul_assoc, mul_assoc _ (A.toBasicConstruction τ (v i)),
-      ← map_mul (A.toBasicConstruction τ),
-      jonesProjection_mul_toBasicConstruction_mul_jonesProjection, map_smul,
-      h.traceExpectation_toBasicConstruction_mul_jonesProjection_mul hB, map_smul, smul_smul,
-      inv_mul_cancel₀ hc, one_smul, map_mul (A.toBasicConstruction τ), ← mul_assoc,
-      mul_assoc _ (A.jonesProjection τ),
-      ← (commute_toBasicConstruction_jonesProjection hA hτ (traceExpectation_mem _)).eq,
-      ← mul_assoc, ← map_mul (A.toBasicConstruction τ)]
+    -- The expectation of `c⁻¹ • e_A (L (vᵢ x)) e_A (L y)` onto `B` is `L (E_A (vᵢ x) y)`, and
+    -- `e_A` commutes with `L (E_A (vᵢ x))`.
+    have hmul : A.jonesProjection τ * A.toBasicConstruction τ (v i) *
+        (A.toBasicConstruction τ x * A.jonesProjection τ * A.toBasicConstruction τ y) =
+        A.jonesProjection τ * A.toBasicConstruction τ (v i * x) * A.jonesProjection τ *
+          A.toBasicConstruction τ y := by
+      simp only [map_mul, mul_assoc]
+    have hcomm := (commute_toBasicConstruction_jonesProjection hA hτ
+      (traceExpectation_mem (τ := τ) (v i * x))).eq
+    rw [smul_mul_assoc, hmul, map_smul,
+      h.traceExpectation_jonesProjection_mul_toBasicConstruction_mul_jonesProjection_mul hB,
+      ← map_smul, smul_smul, inv_mul_cancel₀ hc, one_smul]
+    simp only [map_mul, mul_assoc, hcomm]
   -- Expand `z = ∑ⱼ L (z uⱼ) e_A (L vⱼ)` on both sides and apply `key` termwise.
   conv_lhs => rw [← sum_toBasicConstruction_apply_mul_jonesProjection_mul huv z]
   conv_rhs => rw [← sum_toBasicConstruction_apply_mul_jonesProjection_mul huv z]
@@ -401,9 +428,10 @@ theorem IsMarkovTrace.sum_mul_traceExpectation_mul_eq (z : A.basicConstruction �
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun j _ ↦ key _ _
 
-/-- A Markov trace propagates up the tower: the extension of a Markov trace `τ` with parameter `c`
-for `A ⊆ B` to the basic construction is a Markov trace with the same parameter for the inclusion
-`B ⊆ ⟨B, e_A⟩`. -/
+/-- A Markov trace propagates up the tower: if the trace pairing of a Markov trace `τ` with
+parameter `c` for `A ⊆ B` is nondegenerate on `A` and on `B`, `B` is finite-dimensional and `E_A`
+has a quasi-basis, then the extension of `τ` to the basic construction is a Markov trace with the
+same parameter for the inclusion `B ⊆ ⟨B, e_A⟩`. -/
 theorem IsMarkovTrace.range_toBasicConstruction :
     IsMarkovTrace (B := A.basicConstruction τ) (A.toBasicConstruction τ).range
       (A.basicConstructionTrace τ c) c := by
@@ -416,9 +444,7 @@ theorem IsMarkovTrace.range_toBasicConstruction :
     (u := fun i ↦ A.toBasicConstruction τ (u i) * A.jonesProjection τ)
     (v := fun i ↦ c⁻¹ • (A.jonesProjection τ * A.toBasicConstruction τ (v i)))
     (fun _ hX ↦ h.eq_zero_of_forall_mem_range_basicConstructionTrace_mul_eq_zero hB hX)
-    h.basicConstructionTrace_mul_comm
-    (fun _ hz ↦ h.eq_zero_of_forall_basicConstructionTrace_mul_eq_zero hB huv hz)
-    (h.sum_mul_traceExpectation_mul_eq hB huv hA) ?_
+    h.basicConstructionTrace_mul_comm (h.sum_mul_traceExpectation_mul_eq hB huv hA) ?_
   have he := (isIdempotentElem_jonesProjection hA (τ := τ)).eq
   simp only [mul_smul_comm, ← Finset.smul_sum, smul_smul, mul_inv_cancel₀ hc, one_smul,
     ← mul_assoc, mul_assoc _ (A.jonesProjection τ) (A.jonesProjection τ), he]
