@@ -121,22 +121,6 @@ theorem centeredMaximalConditionalOscillation_le_maximalConditionalOscillation (
   -- The running oscillation from time `k + 1` is the one after time `k`.
   simpa only [ge_iff_le, gt_iff_lt, Order.add_one_le_iff, add_sub_cancel_right] using h
 
-/-- Passing from a set `A` to a set `G ⊇ A` with `μ G ≤ K μ A` costs at most the factor
-`K^(1/q)` in a `q`-th power mean. -/
-private theorem rpow_setLAverage_le_mul_of_subset (hq : 0 ≤ q) {g : Ω → ℝ≥0∞} {G : Set Ω}
-    {K : ℝ≥0} (hAG : A ⊆ G) (hGK : μ G ≤ K * μ A) (h_top : μ A < ∞) {c : ℝ≥0∞}
-    (hc : (⨍⁻ ω in G, g ω ^ q ∂μ) ^ q⁻¹ ≤ c) :
-    (⨍⁻ ω in A, g ω ^ q ∂μ) ^ q⁻¹ ≤ (K : ℝ≥0∞) ^ q⁻¹ * c := by
-  have hG_top : μ G ≠ ∞ := (hGK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h_top)).ne
-  have havg : ⨍⁻ ω in A, g ω ^ q ∂μ ≤ K * ⨍⁻ ω in G, g ω ^ q ∂μ :=
-    (setLAverage_le_div_mul_setLAverage_of_subset hAG hG_top).trans
-      (mul_le_mul_left (ENNReal.div_le_of_le_mul hGK) _)
-  calc (⨍⁻ ω in A, g ω ^ q ∂μ) ^ q⁻¹ ≤ (K * ⨍⁻ ω in G, g ω ^ q ∂μ) ^ q⁻¹ :=
-        ENNReal.rpow_le_rpow havg (inv_nonneg.2 hq)
-    _ = (K : ℝ≥0∞) ^ q⁻¹ * (⨍⁻ ω in G, g ω ^ q ∂μ) ^ q⁻¹ :=
-        ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hq)
-    _ ≤ (K : ℝ≥0∞) ^ q⁻¹ * c := by gcongr
-
 /-- **Regular filtrations.** Suppose that every `ℱₖ`-measurable set `A` of positive finite
 measure lies in an `ℱₖ₋₁`-measurable set `G` with `μ G ≤ K μ A`. Then for `q ≥ 0` the conditional
 `q`-oscillation is at most `K^(1/q)` times the centered conditional `q`-oscillation. -/
@@ -146,9 +130,11 @@ theorem conditionalOscillation_le_mul_centeredConditionalOscillation (hq : 0 ≤
     conditionalOscillation μ F f q ≤ (K : ℝ≥0∞) ^ q⁻¹ * centeredConditionalOscillation μ F f q := by
   refine conditionalOscillation_le_iff.2 fun k A hA h₀ h_top n hkn ↦ ?_
   obtain ⟨G, hG, hAG, hGK⟩ := hK k A hA h₀ h_top
-  refine rpow_setLAverage_le_mul_of_subset hq hAG hGK h_top
-    (le_centeredConditionalOscillation hG (h₀.trans_le (measure_mono hAG)) ?_ (by omega))
-  exact hGK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h_top)
+  have hG_top : μ G < ∞ := hGK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h_top)
+  refine (rpow_setLAverage_le_mul_rpow_setLAverage_of_subset (inv_nonneg.2 hq) hAG hG_top.ne
+    hGK).trans ?_
+  gcongr
+  exact le_centeredConditionalOscillation hG (h₀.trans_le (measure_mono hAG)) hG_top (by omega)
 
 /-- **Regular filtrations.** Suppose that every `ℱₖ`-measurable set `A` of positive finite
 measure lies in an `ℱₖ₋₁`-measurable set `G` with `μ G ≤ K μ A`. Then for `q ≥ 0` the maximal
@@ -165,6 +151,7 @@ theorem maximalConditionalOscillation_le_mul_centeredMaximalConditionalOscillati
     (h₀.trans_le (measure_mono hAG)) (hGK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h_top))
   -- The running oscillation after time `k - 1` is the one from time `k`.
   simp only [gt_iff_lt, Order.sub_one_lt_iff] at h
-  exact rpow_setLAverage_le_mul_of_subset hq hAG hGK h_top h
+  exact (rpow_setLAverage_le_mul_rpow_setLAverage_of_subset (inv_nonneg.2 hq) hAG
+    (hGK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h_top)).ne hGK).trans (by gcongr)
 
 end TauCeti
