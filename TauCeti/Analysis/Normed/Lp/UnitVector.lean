@@ -10,13 +10,14 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 /-!
 # Centred unit vectors of `ℓ¹`
 
-A unit vector `e_k` of `ℓ¹` has extended norm one. The `ℓ¹` distance between `e_k` and the
+The vector `lp.single p i x` of `ℓᵖ` has the extended norm of `x`; in particular a unit vector
+`e_k` of `ℓ¹` has extended norm one. The `ℓ¹` distance between `e_k` and the
 uniform distribution `N⁻¹ ∑_{i < N} eᵢ` on the first `N` coordinates is `2 - 2 / N` whenever
 `k < N`. Scaling by a real number `c` multiplies this distance by `‖c‖`.
 
 ## Main declarations
 
-* `TauCeti.eNorm_lp_single_one`: the extended norm of `e_k`.
+* `TauCeti.eNorm_lp_single`: the extended norm of `lp.single p i x`.
 * `TauCeti.norm_lp_single_sub_smul_sum_lp_single`: the norm of `e_k - N⁻¹ ∑_{i < N} eᵢ`.
 * `TauCeti.eNorm_smul_lp_single_sub_smul_sum_lp_single`: the extended norm of a real multiple
   of it.
@@ -29,10 +30,12 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- A unit vector of `ℓ¹` has extended norm one. -/
+/-- The vector of `ℓᵖ` with the single nonzero coordinate `x` has the extended norm of `x`. -/
 @[simp]
-theorem eNorm_lp_single_one (k : ℕ) : ‖(lp.single 1 k (1 : ℝ) : lp (fun _ : ℕ => ℝ) 1)‖ₑ = 1 := by
-  rw [← ofReal_norm, lp.norm_single zero_lt_one, norm_one, ENNReal.ofReal_one]
+theorem eNorm_lp_single {ι : Type*} {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
+    [DecidableEq ι] {p : ℝ≥0∞} [Fact (1 ≤ p)] (i : ι) (x : E i) :
+    ‖lp.single p i x‖ₑ = ‖x‖ₑ := by
+  rw [← ofReal_norm, lp.norm_single (zero_lt_one.trans_le Fact.out), ofReal_norm]
 
 /-- Centring a unit vector of `ℓ¹` at the uniform distribution on the first `N` coordinates
 moves it by `2 - 2 / N`. -/

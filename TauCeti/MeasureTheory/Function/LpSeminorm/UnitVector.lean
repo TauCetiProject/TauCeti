@@ -9,11 +9,13 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 
 /-!
-# Unit vectors of `ℓ¹` at a measurable index
+# Single-coordinate vectors of `ℓᵖ` at a measurable index
 
-For a measurable `U : Ω → ℕ`, the map `x ↦ e_(U x)` to the unit vectors of `ℓ¹` is strongly
-measurable (`TauCeti.stronglyMeasurable_lp_single`) and, having norm one, essentially bounded
-(`TauCeti.memLp_top_lp_single`).
+For a measurable map `U : Ω → ι` into a countable discrete index type and a fixed `x : E`, the
+map `ω ↦ lp.single p (U ω) x` to `ℓᵖ` is strongly measurable
+(`TauCeti.stronglyMeasurable_lp_single`) and, having norm `‖x‖`, essentially bounded
+(`TauCeti.memLp_top_lp_single`). The case `p = 1`, `x = 1` gives the unit vectors `e_(U ω)`
+of `ℓ¹`.
 -/
 
 public section
@@ -23,18 +25,21 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {U : Ω → ℕ}
+variable {Ω ι E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [MeasurableSpace ι]
+  [DiscreteMeasurableSpace ι] [Countable ι] [DecidableEq ι] [NormedAddCommGroup E]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)] {U : Ω → ι}
 
-/-- The unit vector of `ℓ¹` at a measurable index is a strongly measurable function. -/
-theorem stronglyMeasurable_lp_single (hU : Measurable U) :
-    StronglyMeasurable fun x => (lp.single 1 (U x) 1 : lp (fun _ : ℕ => ℝ) 1) :=
+/-- The vector of `ℓᵖ` with the value `x` at a measurable index is a strongly measurable
+function. -/
+theorem stronglyMeasurable_lp_single (hU : Measurable U) (x : E) :
+    StronglyMeasurable fun ω => (lp.single p (U ω) x : lp (fun _ : ι => E) p) :=
   (StronglyMeasurable.of_discrete
-    (f := fun k : ℕ => (lp.single 1 k 1 : lp (fun _ : ℕ => ℝ) 1))).comp_measurable hU
+    (f := fun i : ι => (lp.single p i x : lp (fun _ : ι => E) p))).comp_measurable hU
 
-/-- The unit vector of `ℓ¹` at a measurable index is essentially bounded. -/
-theorem memLp_top_lp_single (hU : Measurable U) :
-    MemLp (fun x => (lp.single 1 (U x) 1 : lp (fun _ : ℕ => ℝ) 1)) ∞ μ :=
-  memLp_top_of_bound (stronglyMeasurable_lp_single hU).aestronglyMeasurable 1
-    (.of_forall fun x => by simp [lp.norm_single])
+/-- The vector of `ℓᵖ` with the value `x` at a measurable index is essentially bounded. -/
+theorem memLp_top_lp_single (hU : Measurable U) (x : E) :
+    MemLp (fun ω => (lp.single p (U ω) x : lp (fun _ : ι => E) p)) ∞ μ :=
+  memLp_top_of_bound (stronglyMeasurable_lp_single hU x).aestronglyMeasurable ‖x‖
+    (.of_forall fun _ => (lp.norm_single (zero_lt_one.trans_le Fact.out) _ _).le)
 
 end TauCeti
