@@ -48,6 +48,10 @@ divides every coefficient of `a` exactly when `N ≤ coefficientValuation p a`.
 * `TauCeti.Computational.phiExpansion_X`: for `φ = X` the coefficients are `C (f.coeff i)`.
 * `TauCeti.Computational.le_coefficientValuation_iff`: `N ≤ coefficientValuation p a` exactly
   when `p ^ N` divides every coefficient of `a`.
+* `TauCeti.Computational.coefficientValuation_eq_iff`: `coefficientValuation p a = N` exactly
+  when `p ^ N` divides every coefficient of `a` and `p ^ (N + 1)` does not divide some coefficient.
+* `TauCeti.Computational.coefficientValuation_C_eq`: `C c` has coefficient valuation `N` when
+  `p ^ N` divides `c` and `p ^ (N + 1)` does not.
 * `TauCeti.Computational.coefficientValuation_le`: a nonzero coefficient bounds the coefficient
   valuation from above.
 * `TauCeti.Computational.coefficientValuation_C`,
@@ -211,6 +215,37 @@ theorem le_coefficientValuation_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[
   refine forall_congr' fun i ↦ ?_
   rw [padicValInt_dvd_iff_of_ne_one hp]
   tauto
+
+/-- For `p ≠ 1`, the coefficient valuation of `a` is `N` exactly when `p ^ N` divides every
+coefficient of `a` and `p ^ (N + 1)` does not divide some coefficient of `a`. -/
+theorem coefficientValuation_eq_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[X]} :
+    coefficientValuation p a = N ↔
+      (∀ i, (p : ℤ) ^ N ∣ a.coeff i) ∧ ∃ i, ¬(p : ℤ) ^ (N + 1) ∣ a.coeff i := by
+  have hsucc := le_coefficientValuation_iff hp (N := N + 1) (a := a)
+  rw [← le_coefficientValuation_iff hp]
+  constructor
+  · intro h
+    refine ⟨h.ge, ?_⟩
+    by_contra! h'
+    have h1 := hsucc.2 h'
+    rw [h, Nat.cast_le] at h1
+    omega
+  · rintro ⟨h1, i, hi⟩
+    refine le_antisymm (not_lt.1 fun h ↦ ?_) h1
+    rw [Nat.cast_add, Nat.cast_one] at hsucc
+    exact hi (hsucc.1 (ENat.natCast_add_one_le_iff.2 h) i)
+
+/-- If `p ^ N` divides `c` and `p ^ (N + 1)` does not, then the constant `C c` has coefficient
+valuation `N`. -/
+theorem coefficientValuation_C_eq {p : ℕ} {c : ℤ} {N : ℕ} (h1 : (p : ℤ) ^ N ∣ c)
+    (h2 : ¬(p : ℤ) ^ (N + 1) ∣ c) : coefficientValuation p (C c) = N := by
+  rcases eq_or_ne p 1 with rfl | hp
+  · simp at h2
+  refine (coefficientValuation_eq_iff hp).2 ⟨fun i ↦ ?_, 0, by simpa using h2⟩
+  rw [coeff_C]
+  split_ifs
+  · simpa using h1
+  · exact dvd_zero _
 
 example : phiExpansion (X - 1) (X ^ 2 : ℤ[X]) 0 = 1 ∧ phiExpansion (X - 1) (X ^ 2 : ℤ[X]) 1 = 2 ∧
     phiExpansion (X - 1) (X ^ 2 : ℤ[X]) 2 = 1 := by
