@@ -260,6 +260,12 @@ theorem contDiff_plumbingMap (q : Puncture) (L : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℂ n (q.plumbingMap L) :=
   contDiff_const.add (contDiff_const.mul contDiff_id)
 
+/-- The plumbing map depends continuously on the neck length and the point. -/
+theorem continuous_uncurry_plumbingMap (q : Puncture) :
+    Continuous (Function.uncurry q.plumbingMap) := by
+  simp only [Function.uncurry_def, plumbingMap_apply, plumbingFactor_def]
+  fun_prop
+
 /-- The plumbing map is smooth in the real coordinates. -/
 theorem contDiff_realChart_plumbingMap (q : Puncture) (L : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℝ n (realChart (q.plumbingMap L)) :=

@@ -46,11 +46,14 @@ radius `b`. In a real inner product space it is smooth away from `c`
   distance `b` beyond that distance.
 * `TauCeti.continuous_radialClamp`: for `0 < b < a` it is continuous, its center included, since
   it is the identity near the center (`TauCeti.radialClamp_eventuallyEq_id`).
+* `TauCeti.continuousAt_radialClamp_of_ne`, `TauCeti.continuousAt_radialClamp_of_lt`: it depends
+  continuously on its two radii, jointly with the point, away from its center when `a ≠ b`, and
+  everywhere when `0 < b < a`, as needed when the radii move with a parameter.
 -/
 
 public section
 
-open Set Real
+open Set Real Topology
 
 namespace TauCeti
 
@@ -155,21 +158,54 @@ theorem radialClamp_eventuallyEq_id (hb : 0 < b) (hba : b < a) :
   rw [Metric.mem_ball, dist_eq_norm] at hx
   exact radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))
 
+/-- **The radial clamp depends continuously on its radii away from its center.** For radii
+`a ≠ b` and a point `x ≠ c`, the clamp `(a', b', x') ↦ radialClamp c a' b' x'` is continuous at
+`(a, b, x)`, jointly in the two radii and the point. -/
+theorem continuousAt_radialClamp_of_ne (hab : a ≠ b) (hx : x ≠ c) :
+    ContinuousAt (fun p : ℝ × ℝ × E ↦ radialClamp c p.1 p.2.1 p.2.2) (a, b, x) := by
+  have hn : ‖x - c‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hx)
+  have hd : b - a ≠ 0 := sub_ne_zero.2 hab.symm
+  have hs : ContinuousAt (fun p : ℝ × ℝ × E ↦ p.2.2 - c) (a, b, x) := by fun_prop
+  -- The clamp is `c + (g ‖x - c‖ / ‖x - c‖) • (x - c)` for the truncation `g` between the radii.
+  have hr : ContinuousAt (fun p : ℝ × ℝ × E ↦ ‖p.2.2 - c‖ - p.1) (a, b, x) :=
+    hs.norm.sub continuousAt_fst
+  have hg : ContinuousAt (fun p : ℝ × ℝ × E ↦ smoothLowerTruncation p.1 p.2.1 ‖p.2.2 - c‖)
+      (a, b, x) := by
+    simp only [smoothLowerTruncation_def]
+    exact continuousAt_fst.add ((Real.smoothTransition.continuous.continuousAt.comp
+      (hr.div (continuousAt_snd.fst.sub continuousAt_fst) hd)).mul hr)
+  simp only [radialClamp_def, radialRescale_apply]
+  exact continuousAt_const.add ((hg.div hs.norm hn).smul hs)
+
+/-- **A radial clamp onto a sphere from outside depends continuously on its radii.** For
+`0 < b < a`, the clamp `(a', b', x') ↦ radialClamp c a' b' x'` is continuous at `(a, b, x)` for
+every point `x`, its center included, jointly in the two radii and the point: near the center it is
+the identity for all nearby radii. -/
+theorem continuousAt_radialClamp_of_lt (hb : 0 < b) (hba : b < a) (x : E) :
+    ContinuousAt (fun p : ℝ × ℝ × E ↦ radialClamp c p.1 p.2.1 p.2.2) (a, b, x) := by
+  by_cases hx : x = c
+  · subst hx
+    -- Near `(a, b, x)` the radii satisfy `b / 2 < b' < a'` and the point lies within `b / 2` of
+    -- the center, where the clamp is the identity.
+    have h₁ : ∀ᶠ p : ℝ × ℝ × E in 𝓝 (a, b, x), b / 2 < p.2.1 :=
+      continuousAt_snd.fst.eventually (lt_mem_nhds (by linarith))
+    have h₂ : ∀ᶠ p : ℝ × ℝ × E in 𝓝 (a, b, x), p.2.1 < p.1 :=
+      continuousAt_snd.fst.eventually_lt continuousAt_fst hba
+    have h₃ : ∀ᶠ p : ℝ × ℝ × E in 𝓝 (a, b, x), p.2.2 ∈ Metric.ball x (b / 2) :=
+      continuousAt_snd.snd.preimage_mem_nhds (Metric.ball_mem_nhds x (by linarith))
+    refine continuousAt_snd.snd.congr ?_
+    filter_upwards [h₁, h₂, h₃] with p h₁ h₂ h₃
+    rw [Metric.mem_ball, dist_eq_norm] at h₃
+    exact (radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))).symm
+  · exact continuousAt_radialClamp_of_ne hba.ne' hx
+
 /-- **A radial clamp onto a sphere from outside is continuous.** For `0 < b < a` the clamp, which
 pulls everything outside the sphere of radius `a` onto it and is the identity inside the ball of
 radius `b`, is continuous everywhere, its center included. -/
 theorem continuous_radialClamp (c : E) (hb : 0 < b) (hba : b < a) :
-    Continuous (radialClamp c a b) := by
-  refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  rcases eq_or_ne x c with rfl | hx
-  · exact continuousAt_id.congr (radialClamp_eventuallyEq_id hb hba).symm
-  · have hn : ‖x - c‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hx)
-    have hs : ContinuousAt (fun y ↦ y - c) x := continuousAt_id.sub continuousAt_const
-    have hg : ContinuousAt (fun r ↦ smoothLowerTruncation a b r / r) ‖x - c‖ :=
-      ((contDiff_smoothLowerTruncation a b (n := 0)).continuous.continuousAt).div
-        continuousAt_id hn
-    simp only [funext (radialClamp_def c a b), radialRescale_apply]
-    exact continuousAt_const.add ((hg.comp (f := fun y ↦ ‖y - c‖) hs.norm).smul hs)
+    Continuous (radialClamp c a b) :=
+  continuous_iff_continuousAt.2 fun x ↦ (continuousAt_radialClamp_of_lt hb hba x).comp_of_eq
+    (f := fun y : E ↦ (a, b, y)) (by fun_prop) rfl
 
 end NormedSpace
 
