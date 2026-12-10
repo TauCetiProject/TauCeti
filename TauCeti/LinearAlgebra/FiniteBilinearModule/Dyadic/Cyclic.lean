@@ -89,7 +89,6 @@ theorem dyadicCyclic_quadratic_intCast (j : ℤ) :
 
 /-- The pairing of `q_θ^{(2)}(2^k)` on the reductions of integers `i` and `j` is
 `θij / 2^k`. -/
-@[simp]
 theorem dyadicCyclic_pairing_intCast (i j : ℤ) :
     (dyadicCyclic k θ).toFiniteBilinearModule.pairing (i : ZMod (2 ^ k)) (j : ZMod (2 ^ k)) =
       ((θ * i * j / 2 ^ k : ℚ) : AddCircle (1 : ℚ)) := by
@@ -99,6 +98,19 @@ theorem dyadicCyclic_pairing_intCast (i j : ℤ) :
   push_cast
   field_simp
   ring
+
+/-- The cyclic dyadic pairing is multiplication by the coefficient, read in `ℚ/ℤ`
+through the canonical embedding of `ℤ/2^k`. -/
+@[simp]
+theorem dyadicCyclic_pairing (x y : ZMod (2 ^ k)) :
+    (dyadicCyclic k θ).toFiniteBilinearModule.pairing x y =
+      ZMod.toRatAddCircle (2 ^ k) ((θ : ZMod (2 ^ k)) * x * y) := by
+  obtain ⟨i, rfl⟩ := ZMod.intCast_surjective x
+  obtain ⟨j, rfl⟩ := ZMod.intCast_surjective y
+  rw [dyadicCyclic_pairing_intCast]
+  simp only [← Int.cast_mul]
+  rw [ZMod.toRatAddCircle_intCast]
+  simp only [Int.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- `q_θ^{(2)}(2^k)` has `2^k` elements. Its carrier is `ℤ/2^k` by definition. -/
 @[simp]
