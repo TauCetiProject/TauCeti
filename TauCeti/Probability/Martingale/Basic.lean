@@ -57,11 +57,12 @@ The following results need only a preordered time index. Sampling along a monoto
 preserves martingales, supermartingales, and submartingales with respect to the sampled
 filtration (`MeasureTheory.Martingale.comp`, `MeasureTheory.Supermartingale.comp`, and
 `MeasureTheory.Submartingale.comp`). The norm of a Banach-valued
-martingale is a submartingale (`MeasureTheory.Martingale.norm`), and raising an almost everywhere
-nonnegative real submartingale — in particular the norm of a Banach-valued martingale — to an
-integrable power `p ≥ 1` gives a submartingale (`MeasureTheory.Submartingale.rpow` and
-`MeasureTheory.Martingale.norm_rpow`). A square-integrable real
-martingale has conditional square equal to its current square plus the conditional square
+martingale is a submartingale (`MeasureTheory.Martingale.norm`), a continuous linear map between
+Banach spaces sends martingales to martingales (`ContinuousLinearMap.martingale_comp`), and raising
+an almost everywhere nonnegative real submartingale — in particular the norm of a Banach-valued
+martingale — to an integrable power `p ≥ 1` gives a submartingale
+(`MeasureTheory.Submartingale.rpow` and `MeasureTheory.Martingale.norm_rpow`). A square-integrable
+real martingale has conditional square equal to its current square plus the conditional square
 of its future increment (`MeasureTheory.Martingale.condExp_sq`), and the integral of its squared
 increment on an earlier event equals the integral of the difference of its squares
 (`MeasureTheory.Martingale.setIntegral_sub_sq`). For a real submartingale,
@@ -387,6 +388,14 @@ theorem Martingale.norm (hX : Martingale X ℱ μ) :
     fun t => (hX.integrable t).norm⟩
   filter_upwards [hX.condExp_ae_eq hst, norm_condExp_le (m := ℱ s) (X t)] with ω he hle
   simpa only [he] using hle
+
+/-- A continuous linear map between Banach spaces sends martingales to martingales. -/
+theorem _root_.ContinuousLinearMap.martingale_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] (T : E →L[ℝ] F) (hX : Martingale X ℱ μ) :
+    Martingale (fun t ω ↦ T (X t ω)) ℱ μ :=
+  ⟨fun t ↦ T.continuous.comp_stronglyMeasurable (hX.stronglyAdapted t), fun s t hst ↦
+    (T.comp_condExp_comm (hX.integrable t)).symm.trans
+      ((hX.condExp_ae_eq hst).mono fun ω hω ↦ by simp only [Function.comp_apply, hω])⟩
 
 /-- A martingale value inherits Lᵖ integrability from a later value for `p ≥ 1`. -/
 theorem Martingale.memLp_of_le (hX : Martingale X ℱ μ) {i j : ι} (hij : i ≤ j)
