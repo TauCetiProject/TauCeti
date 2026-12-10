@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import Mathlib.MeasureTheory.Integral.Prod
 public import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -359,13 +360,6 @@ theorem norm_prodKernel_le (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
 
 variable {R : Type*} [NormedRing R] [Module R A] [IsBoundedSMul R A]
 
-omit [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η] in
-/-- Composition with a measure-preserving map commutes with scalar multiplication. -/
-theorem compMeasurePreserving_smul {f : γ → δ} (hf : MeasurePreserving f ξ η) (c : R)
-    (g : Lp A p η) : compMeasurePreserving f hf (c • g) = c • compMeasurePreserving f hf g := by
-  simpa only [compMeasurePreservingₗ_apply, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] using
-    map_smul (compMeasurePreservingₗ R f hf) c g
-
 /-- Scalars on the left kernel pull out of the product kernel. -/
 @[simp] theorem prodKernel_smul_left [IsScalarTower R A A] (c : R) (K : Lp A p (μ.prod ν))
     (L : Lp A p (ξ.prod η)) : prodKernel (c • K) L = c • prodKernel K L := by
@@ -433,15 +427,8 @@ variable [NonUnitalNormedCommRing A] [StarRing A] [NormedStarGroup A] {γ δ : T
 /-- The conjugate of a product kernel is the product kernel of the conjugates. -/
 @[simp] theorem star_prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
     star (prodKernel K L) = prodKernel (star K) (star L) := by
-  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, ← star_prodMul]
-  apply Lp.ext
-  have h := measurePreserving_prodProdProdComm μ ξ ν η
-  filter_upwards [Lp.coeFn_star (compMeasurePreserving _ h (prodMul K L)),
-    coeFn_compMeasurePreserving (star (prodMul K L)) h,
-    h.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_star (prodMul K L)),
-    coeFn_compMeasurePreserving (prodMul K L) h] with z h₁ h₂ h₃ h₄
-  simp only [Pi.star_apply, Function.comp_apply] at h₁ h₂ h₃ h₄
-  rw [h₁, h₂, h₃, h₄]
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, ← star_prodMul,
+    star_compMeasurePreserving]
 
 end StarKernel
 
