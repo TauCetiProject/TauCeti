@@ -111,8 +111,7 @@ theorem proj_factorialIndex (x : CycloCompletion R {n | 0 < n}) (N : ℕ) :
   rw [← hp, sum_congr rfl fun n hn ↦ by
     rw [factorialDigit_eq_of_proj_eq_mk hp.symm (mem_range.mp hn)], AdjoinRoot.mk_eq_mk,
     factorialIndex_dvd_iff]
-  exact ⟨p.factorialResidual N,
-    sub_eq_iff_eq_add'.mpr (p.sum_factorialDigit_mul_add_mul_factorialResidual N).symm⟩
+  exact p.factorialPoly_dvd_sub_sum_factorialDigit N
 
 /-- The factorial partial sums of `x` agree with `x` modulo every index, from some precision on. -/
 theorem eventually_mk_sum_factorialDigit_eq_proj (x : CycloCompletion R {n | 0 < n})
