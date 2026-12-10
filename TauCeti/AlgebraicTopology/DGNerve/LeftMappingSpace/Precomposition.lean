@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.DGNerve.LeftMappingSpace
+public import TauCeti.AlgebraicTopology.DGNerve.LeftMappingSpace.Basic
 public import TauCeti.AlgebraicTopology.DGNerve.Quasicategory
 public import TauCeti.AlgebraicTopology.Quasicategory.Postcomposition
 public import TauCeti.CategoryTheory.DG.CochainComplex.HomotopyCategory
