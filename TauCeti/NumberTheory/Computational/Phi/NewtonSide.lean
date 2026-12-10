@@ -164,8 +164,8 @@ theorem ne_one (hS : IsPhiNewtonSide p φ f s u e h d) : p ≠ 1 := by
     by_contra! h0
     exact hS.phiExpansion_left_ne_zero (by ext i; simp [h0 i])
   have hle := coefficientValuation_le (p := 1) hi
-  rw [hS.coefficientValuation_left, padicValInt.eq_zero_iff.2 (Or.inl rfl), Nat.cast_zero,
-    nonpos_iff_eq_zero, Nat.cast_eq_zero] at hle
+  rw [hS.coefficientValuation_left] at hle
+  have hu : u = 0 := by simpa [padicValInt.eq_zero_iff.2 (Or.inl rfl)] using hle
   have := Nat.mul_pos hS.h_pos hS.d_pos
   have := hS.h_mul_d_le
   omega
@@ -206,7 +206,7 @@ theorem monic (hS : IsPhiNewtonSide p φ f s u e h d) : φ.Monic := by
     rw [hexp, pow_add, ← divByMonic_divByMonic hs, hb, ← smul_eq_C_mul, smul_divByMonic,
       le_coefficientValuation_iff hp]
     intro i
-    rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
+    rw [smul_eq_C_mul, coeff_C_mul]
     exact dvd_mul_right _ _
   rw [hS.coefficientValuation_right, Nat.cast_le] at hr
   have := Nat.mul_pos hS.h_pos hS.d_pos
