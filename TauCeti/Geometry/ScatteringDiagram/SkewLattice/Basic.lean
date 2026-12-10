@@ -121,19 +121,6 @@ instance isTorsionFree_quotient_unfrozen : Module.IsTorsionFree ℤ (N ⧸ d.unf
 theorem exists_isCompl_unfrozen : ∃ T : Submodule ℤ N, IsCompl d.unfrozen T :=
   d.unfrozen.exists_isCompl_iff_isTorsionFree_quotient.mpr d.isTorsionFree_quotient_unfrozen
 
-/-- The index `[N : N°]` is positive. -/
-theorem index_pos : 0 < d.dualSublattice.toAddSubgroup.index :=
-  AddSubgroup.index_pos
-
-/-- The index `[N : N°]` is nonzero. -/
-theorem index_ne_zero : d.dualSublattice.toAddSubgroup.index ≠ 0 :=
-  AddSubgroup.index_ne_zero
-
-/-- Scaling any vector of `N` by `[N : N°]` lands in `N°`. -/
-theorem nsmul_index_mem (n : N) :
-    d.dualSublattice.toAddSubgroup.index • n ∈ d.dualSublattice :=
-  d.dualSublattice.toAddSubgroup.nsmul_index_mem n
-
 /-- `{N°, N_uf} ⊆ ℤ` by skew-symmetry. -/
 theorem form_dualSublattice_unfrozen_den_eq_one {x y : N} (hx : x ∈ d.dualSublattice)
     (hy : y ∈ d.unfrozen) : (d.form x y).den = 1 := by
@@ -178,55 +165,42 @@ theorem dualIncl_injective : Function.Injective d.dualIncl := by
   ext n
   have hmul : d.dualSublattice.toAddSubgroup.index • ψ₁ n =
       d.dualSublattice.toAddSubgroup.index • ψ₂ n := by
-    have heq := LinearMap.congr_fun h ⟨_, d.nsmul_index_mem n⟩
+    have heq := LinearMap.congr_fun h ⟨_, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩
     simpa [dualIncl_apply, map_nsmul] using heq
-  exact Int.eq_of_mul_eq_mul_left (Int.natCast_ne_zero.mpr d.index_ne_zero)
+  exact Int.eq_of_mul_eq_mul_left (Int.natCast_ne_zero.mpr AddSubgroup.index_ne_zero)
     (by simpa [nsmul_eq_mul] using hmul)
 
 /-- The rational pairing `N × M° → ℚ` extending the integer pairing on `N° × M°`. -/
-def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ where
-  toFun n :=
-    { toFun := fun φ ↦
-        (φ ⟨d.dualSublattice.toAddSubgroup.index • n, d.nsmul_index_mem n⟩ : ℚ) /
-          (d.dualSublattice.toAddSubgroup.index : ℚ)
-      map_add' := fun φ₁ φ₂ ↦ by simp [add_div]
-      map_smul' := fun c φ ↦ by simp [mul_div_assoc] }
-  map_add' n₁ n₂ := by
-    ext φ
-    have hmem : (⟨d.dualSublattice.toAddSubgroup.index • (n₁ + n₂),
-        d.nsmul_index_mem (n₁ + n₂)⟩ : d.dualSublattice) =
-        ⟨_, d.nsmul_index_mem n₁⟩ + ⟨_, d.nsmul_index_mem n₂⟩ := by
-      ext1; exact smul_add _ _ _
-    dsimp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.add_apply]
-    rw [hmem, map_add, Int.cast_add, add_div]
-  map_smul' c n := by
-    ext φ
-    have hmem : (⟨d.dualSublattice.toAddSubgroup.index • (c • n),
-        d.nsmul_index_mem (c • n)⟩ : d.dualSublattice) =
-        c • ⟨_, d.nsmul_index_mem n⟩ := by
-      ext1; exact smul_comm _ _ _
-    dsimp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply]
-    rw [hmem, map_zsmul, zsmul_eq_mul, Int.cast_mul, zsmul_eq_mul, Int.cast_id, mul_div_assoc]
+def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
+  let idx := d.dualSublattice.toAddSubgroup.index
+  let scale := (DistribSMul.toLinearMap ℤ N idx).codRestrict d.dualSublattice
+    d.dualSublattice.toAddSubgroup.nsmul_index_mem
+  (idx : ℚ)⁻¹ • ((Module.Dual.eval ℤ d.dualSublattice).comp scale).compr₂
+    (Int.castAddHom ℚ).toIntLinearMap
 
 private theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ =
-      (φ ⟨d.dualSublattice.toAddSubgroup.index • n, d.nsmul_index_mem n⟩ : ℚ) /
-        (d.dualSublattice.toAddSubgroup.index : ℚ) := (rfl)
+      (φ ⟨d.dualSublattice.toAddSubgroup.index • n,
+        d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ : ℚ) /
+        (d.dualSublattice.toAddSubgroup.index : ℚ) := by
+  rw [div_eq_mul_inv, mul_comm]
+  rfl
 
 /-- The pairing can be computed using any nonzero natural multiple of `n` that lies in `N°`. -/
 theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
     (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
   set idx := d.dualSublattice.toAddSubgroup.index
-  have hidx : (idx : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr d.index_ne_zero
+  have hidx : (idx : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
   have hk' : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hk
-  have hsub : k • (⟨idx • n, d.nsmul_index_mem n⟩ : d.dualSublattice) =
+  have hsub : k • (⟨idx • n, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ : d.dualSublattice) =
       idx • (⟨k • n, hkn⟩ : d.dualSublattice) :=
     Subtype.ext (smul_comm k idx n)
-  have hφ : (k : ℤ) * φ ⟨idx • n, d.nsmul_index_mem n⟩ = (idx : ℤ) * φ ⟨k • n, hkn⟩ := by
+  have hφ : (k : ℤ) * φ ⟨idx • n, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ =
+      (idx : ℤ) * φ ⟨k • n, hkn⟩ := by
     have := congrArg φ hsub
     simpa only [map_nsmul, nsmul_eq_mul] using this
-  have hq : (k : ℚ) * (φ ⟨idx • n, d.nsmul_index_mem n⟩ : ℚ) =
+  have hq : (k : ℚ) * (φ ⟨idx • n, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ : ℚ) =
       (idx : ℚ) * (φ ⟨k • n, hkn⟩ : ℚ) := by
     exact_mod_cast hφ
   rw [pair_apply, div_eq_div_iff hidx hk']
@@ -265,7 +239,7 @@ theorem pair_of_mem {n : N} (hn : n ∈ d.dualSublattice)
 theorem pair_dualIncl (n : N) (ψ : Module.Dual ℤ N) :
     d.pair n (d.dualIncl ψ) = (ψ n : ℚ) := by
   have hidx : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr d.index_ne_zero
+    Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
   rw [pair_apply, dualIncl_apply, map_nsmul, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast,
     mul_div_cancel_left₀ _ hidx]
 
@@ -276,7 +250,7 @@ theorem eq_pair_of_restrict {B : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice 
     B = d.pair := by
   ext n φ
   have hidx : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr d.index_ne_zero
+    Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
   have h1 : (d.dualSublattice.toAddSubgroup.index : ℚ) * B n φ =
       B (d.dualSublattice.toAddSubgroup.index • n) φ := by
     rw [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
@@ -284,7 +258,8 @@ theorem eq_pair_of_restrict {B : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice 
       d.pair (d.dualSublattice.toAddSubgroup.index • n) φ := by
     rw [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
   apply mul_left_cancel₀ hidx
-  rw [h1, h2, hB ⟨_, d.nsmul_index_mem n⟩ φ, d.pair_of_mem (d.nsmul_index_mem n) φ]
+  have hn := d.dualSublattice.toAddSubgroup.nsmul_index_mem n
+  rw [h1, h2, hB ⟨_, hn⟩ φ, d.pair_of_mem hn φ]
 
 /-- The pairing detects zero in `M°`. -/
 theorem pair_right_eq_zero_iff (φ : Module.Dual ℤ d.dualSublattice) :
@@ -350,8 +325,9 @@ theorem intCast_skewMap_apply (n : d.unfrozen) (y : d.dualSublattice) :
 theorem pair_skewMap (x : N) (n : d.unfrozen) :
     d.pair x (d.skewMap n) = d.form n.val x := by
   have hidx : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr d.index_ne_zero
-  rw [d.pair_eq_div_of_nsmul_mem d.index_ne_zero (d.nsmul_index_mem x),
+    Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
+  rw [d.pair_eq_div_of_nsmul_mem AddSubgroup.index_ne_zero
+    (d.dualSublattice.toAddSubgroup.nsmul_index_mem x),
     d.intCast_skewMap_apply, map_nsmul, nsmul_eq_mul, mul_div_cancel_left₀ _ hidx]
 
 /-- `p₁*(n)` annihilates `n`. -/
@@ -494,11 +470,12 @@ theorem pair_dualMap (f : d₁.Hom d₂) (x : N₁) (φ : Module.Dual ℤ d₂.d
     d₁.pair x (f.dualMap φ) = d₂.pair (f x) φ := by
   have hmem : d₁.dualSublattice.toAddSubgroup.index • f x ∈ d₂.dualSublattice := by
     rw [← toLinearMap_apply f, ← map_nsmul]
-    exact f.map_dualSublattice (d₁.nsmul_index_mem x)
-  rw [d₁.pair_eq_div_of_nsmul_mem d₁.index_ne_zero (d₁.nsmul_index_mem x),
-    d₂.pair_eq_div_of_nsmul_mem d₁.index_ne_zero hmem]
+    exact f.map_dualSublattice (d₁.dualSublattice.toAddSubgroup.nsmul_index_mem x)
+  have hx := d₁.dualSublattice.toAddSubgroup.nsmul_index_mem x
+  rw [d₁.pair_eq_div_of_nsmul_mem AddSubgroup.index_ne_zero hx,
+    d₂.pair_eq_div_of_nsmul_mem AddSubgroup.index_ne_zero hmem]
   have hsub : f.restrictDualSublattice ⟨d₁.dualSublattice.toAddSubgroup.index • x,
-      d₁.nsmul_index_mem x⟩ = ⟨d₁.dualSublattice.toAddSubgroup.index • f x, hmem⟩ := by
+      hx⟩ = ⟨d₁.dualSublattice.toAddSubgroup.index • f x, hmem⟩ := by
     ext1
     rw [restrictDualSublattice_apply, ← toLinearMap_apply f, map_nsmul, toLinearMap_apply]
   rw [dualMap_apply, hsub]

@@ -5,14 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Basis
 public import TauCeti.Algebra.Lie.Graded.ChangeDegree
 public import TauCeti.Algebra.PositiveDegrees.Cone
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Ray
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 
-import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.LinearAlgebra.Matrix.Diagonal
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.PositiveDegrees.Basis
 import TauCeti.Algebra.PositiveDegrees.Grading
@@ -26,10 +27,10 @@ An adapted basis for a `TauCeti.SkewLatticeDatum` consists of a `ℤ`-basis `e` 
 `d_i • e_i` span `N°`. Both `I_uf` and `d_i` are uniquely determined by the underlying basis `e`
 (`e_i ∈ N_uf ↔ i ∈ I_uf` and `d_i = κ(e_i)`), giving extensionality on `basis` alone.
 
-An adapted basis induces `ℤ`-bases on `N_uf`, `N°`, and `M° = Hom(N°, ℤ)`, together with the
-positive monoid `N_B^+` spanned by `(e_i)_{i ∈ I_uf}`, a `PositiveDegrees` structure, and the
-corresponding lattice-rational cone in `ℝ ⊗[ℤ] N` identifying the completed Baker–Campbell–Hausdorff
-group via `TauCeti.PositiveDegrees.changeDegreeEquiv`.
+An adapted basis induces `ℤ`-bases on `N_uf` and `N°`. The basis of `N°` has a dual basis on
+`M° = Hom(N°, ℤ)`. The vectors `(e_i)_{i ∈ I_uf}` generate the positive monoid `N_B^+`, with its
+`PositiveDegrees` structure and corresponding lattice-rational cone in `ℝ ⊗[ℤ] N`. These identify
+the completed Baker–Campbell–Hausdorff groups via `TauCeti.PositiveDegrees.changeDegreeEquiv`.
 
 ## References
 
@@ -86,13 +87,8 @@ theorem mem_unfrozen_iff {n : N} :
 /-- A basis vector `B.basis i` lies in `N_uf` if and only if `i ∈ B.unfrozenIndex`. -/
 @[simp]
 theorem basis_mem_unfrozen_iff (i : I) : B.basis i ∈ d.unfrozen ↔ i ∈ B.unfrozenIndex := by
-  classical
-  rw [B.mem_unfrozen_iff]
-  refine ⟨fun h ↦ h i (by simp), fun hi j hj ↦ ?_⟩
-  rw [B.basis.repr_self, Finsupp.single_apply] at hj
-  split_ifs at hj with hij
-  · exact hij ▸ hi
-  · exact absurd rfl hj
+  rw [← B.span_unfrozen]
+  exact B.basis.self_mem_span_image
 
 /-- A rescaled basis vector `B.weight i • B.basis i` lies in `N°`. -/
 @[simp]
@@ -224,60 +220,32 @@ theorem form_basis_mul_weight_den_eq_one {i j : I}
 
 section DualBasis
 
-/-- The `ℤ`-basis of `M° = Hom(N°, ℤ)` dual to `B.dualSublatticeBasis`. -/
-def dualSublatticeDualBasis : Module.Basis I ℤ (Module.Dual ℤ d.dualSublattice) :=
-  haveI := B.finite_index
-  by classical exact B.dualSublatticeBasis.dualBasis
-
-/-- The coordinates of `φ ∈ M°` in the dual basis are its values on `B.dualSublatticeBasis`. -/
-@[simp]
-theorem dualSublatticeDualBasis_repr (φ : Module.Dual ℤ d.dualSublattice) (i : I) :
-    B.dualSublatticeDualBasis.repr φ i = φ (B.dualSublatticeBasis i) := by
-  have := B.finite_index
-  classical
-  rw [dualSublatticeDualBasis]
-  exact B.dualSublatticeBasis.dualBasis_repr φ i
-
-/-- Evaluating `B.dualSublatticeDualBasis i` on `B.dualSublatticeBasis j` gives `1` if `j = i`
-and `0` otherwise. -/
-theorem dualSublatticeDualBasis_apply [DecidableEq I] (i j : I) :
-    B.dualSublatticeDualBasis i (B.dualSublatticeBasis j) = if j = i then 1 else 0 := by
-  rw [← B.dualSublatticeDualBasis_repr, B.dualSublatticeDualBasis.repr_self, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
-
-/-- Pairing `B.basis i` with `B.dualSublatticeDualBasis j` gives `(B.weight i)⁻¹` on the diagonal
-and `0` off the diagonal. -/
+/-- Pairing `B.basis i` with the `j`th dual basis vector of `B.dualSublatticeBasis` gives
+`(B.weight i)⁻¹` on the diagonal and `0` off the diagonal. -/
 theorem pair_basis_dualSublatticeDualBasis [DecidableEq I] (i j : I) :
-    d.pair (B.basis i) (B.dualSublatticeDualBasis j) = if i = j then (B.weight i : ℚ)⁻¹ else 0 := by
+    letI : Finite I := B.finite_index
+    d.pair (B.basis i) (B.dualSublatticeBasis.dualBasis j) =
+      if i = j then (B.weight i : ℚ)⁻¹ else 0 := by
+  have : Finite I := B.finite_index
   rw [d.pair_eq_div_of_nsmul_mem (B.weight_pos i).ne' (B.weight_smul_basis_mem i)]
   have hsub : (⟨B.weight i • B.basis i, B.weight_smul_basis_mem i⟩ : d.dualSublattice) =
-      B.dualSublatticeBasis i := by
-    ext1
-    simp
-  rw [hsub, B.dualSublatticeDualBasis_apply j i]
+      B.dualSublatticeBasis i := Subtype.ext (B.dualSublatticeBasis_apply i).symm
+  rw [hsub, B.dualSublatticeBasis.dualBasis_apply_self]
   split_ifs with h
-  · rw [h, Int.cast_one, one_div]
+  · rw [Int.cast_one, one_div]
   · simp
 
 /-- Explicit expansion of `d.pair n φ` in the adapted basis `B` and its dual basis. -/
 theorem pair_eq_sum [Fintype I] (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ =
-      ∑ i, (B.basis.repr n i : ℚ) * (B.dualSublatticeDualBasis.repr φ i : ℚ) / B.weight i := by
-  classical
-  have hn : d.pair n φ = ∑ i, (B.basis.repr n i : ℚ) * d.pair (B.basis i) φ := by
-    conv_lhs => rw [← B.basis.sum_repr n]
-    simp only [map_sum, map_zsmul, LinearMap.sum_apply, LinearMap.smul_apply, zsmul_eq_mul]
-  rw [hn]
+      ∑ i, (B.basis.repr n i : ℚ) * (φ (B.dualSublatticeBasis i) : ℚ) / B.weight i := by
+  conv_lhs => rw [← B.basis.sum_repr n]
+  simp only [map_sum, map_zsmul, LinearMap.sum_apply, LinearMap.smul_apply, zsmul_eq_mul]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hφ : d.pair (B.basis i) φ =
-      ∑ j, (B.dualSublatticeDualBasis.repr φ j : ℚ) *
-        d.pair (B.basis i) (B.dualSublatticeDualBasis j) := by
-    conv_lhs => rw [← B.dualSublatticeDualBasis.sum_repr φ]
-    simp only [map_sum, map_zsmul, zsmul_eq_mul]
-  rw [hφ]
-  simp only [B.pair_basis_dualSublatticeDualBasis, mul_ite, mul_zero, Finset.sum_ite_eq,
-    Finset.mem_univ, ite_true]
-  ring
+  have hsub : (⟨B.weight i • B.basis i, B.weight_smul_basis_mem i⟩ : d.dualSublattice) =
+      B.dualSublatticeBasis i := Subtype.ext (B.dualSublatticeBasis_apply i).symm
+  rw [d.pair_eq_div_of_nsmul_mem (B.weight_pos i).ne' (B.weight_smul_basis_mem i),
+    hsub, ← mul_div_assoc]
 
 end DualBasis
 
@@ -346,8 +314,8 @@ private theorem constr_indicator_eq_sum_of_mem_posMonoid [Fintype I] {n : N}
     (B.basis.constr ℤ (Set.indicator B.unfrozenIndex (fun _ ↦ (1 : ℤ)))) n =
       ∑ i, B.basis.repr n i := by
   classical
-  conv_lhs => rw [← B.basis.sum_repr n]
-  simp only [map_sum, map_zsmul, Module.Basis.constr_basis, smul_eq_mul, Set.indicator_apply]
+  simp only [Module.Basis.constr_apply_fintype, Module.Basis.equivFun_apply, smul_eq_mul,
+    Set.indicator_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   split_ifs with hi
   · rw [mul_one]
@@ -405,9 +373,8 @@ theorem positiveDegrees_degree_eq_sum [Fintype I] [DecidablePred (· ∈ B.unfro
       ∑ i with i ∈ B.unfrozenIndex, B.basis.repr n i := by
   rw [B.positiveDegrees_degree]
   dsimp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, LinearMap.toAddMonoidHom_coe]
-  conv_lhs => rw [← B.basis.sum_repr n]
-  simp only [map_sum, map_zsmul, Module.Basis.constr_basis, smul_eq_mul, Set.indicator_apply,
-    mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
+  simp only [Module.Basis.constr_apply_fintype, Module.Basis.equivFun_apply, smul_eq_mul,
+    Set.indicator_apply, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
 
 /-- The rational cone in `ℝ ⊗[ℤ] N` spanned by the unfrozen basis rays `1 ⊗ₜ B.basis i`. -/
 def posCone : PointedCone ℝ (ℝ ⊗[ℤ] N) :=
@@ -514,22 +481,14 @@ section Example
 
 /-- Scaling map `ℤ² → ℤ²` sending `(e₀, e₁)` to `(2 e₀, 4 e₁)`. -/
 private def rankTwoScaleMap : (Fin 2 → ℤ) →ₗ[ℤ] (Fin 2 → ℤ) :=
-  (Pi.basisFun ℤ (Fin 2)).constr ℤ fun i ↦ (![2, 4] : Fin 2 → ℕ) i • Pi.basisFun ℤ (Fin 2) i
-
-private theorem rankTwoScaleMap_apply (x : Fin 2 → ℤ) (i : Fin 2) :
-    rankTwoScaleMap x i = ((![2, 4] : Fin 2 → ℕ) i : ℤ) * x i := by
-  let b := Pi.basisFun ℤ (Fin 2)
-  have hx : x = x 0 • b 0 + x 1 • b 1 := by
-    ext j
-    fin_cases j <;> simp [b]
-  rw [hx, map_add, map_zsmul, map_zsmul, rankTwoScaleMap, b.constr_basis, b.constr_basis]
-  fin_cases i <;> simp [b, mul_comm]
+  (Matrix.diagonal fun i ↦ ((![2, 4] : Fin 2 → ℕ) i : ℤ)).mulVecLin
 
 private theorem rankTwoScaleMap_range_finiteIndex :
     (LinearMap.range rankTwoScaleMap).toAddSubgroup.FiniteIndex := by
   have hinj : Function.Injective rankTwoScaleMap := fun x y h ↦ funext fun i ↦ by
     have hi := congrFun h i
-    rw [rankTwoScaleMap_apply, rankTwoScaleMap_apply] at hi
+    simp only [rankTwoScaleMap, Matrix.mulVecLin_diagonal, LinearMap.pi_apply,
+      LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul] at hi
     exact mul_left_cancel₀ (by fin_cases i <;> decide) hi
   have : Finite ((Fin 2 → ℤ) ⧸ LinearMap.range rankTwoScaleMap) :=
     Submodule.finiteQuotientOfFreeOfRankEq _ (LinearMap.finrank_range_of_inj hinj)
@@ -539,7 +498,8 @@ private theorem rankTwoScaleMap_range_finiteIndex :
 private theorem rankTwoScaleMap_even {x y : Fin 2 → ℤ} (hy : y ∈ LinearMap.range rankTwoScaleMap) :
     (2 : ℤ) ∣ x 0 * y 1 - x 1 * y 0 := by
   obtain ⟨z, rfl⟩ := hy
-  rw [rankTwoScaleMap_apply z 0, rankTwoScaleMap_apply z 1]
+  simp only [rankTwoScaleMap, Matrix.mulVecLin_diagonal, LinearMap.pi_apply,
+    LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul]
   exact ⟨x 0 * (2 * z 1) - x 1 * z 0, by simp; ring⟩
 
 /-- Rank-two skew lattice datum with `{e₀, e₁} = 1/2` and multipliers `(2, 4)`. -/
@@ -578,7 +538,13 @@ example :
       span_dualSublattice := by
         dsimp only [rankTwoExampleDatum]
         rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
-        congr 1; ext v; simp [rankTwoScaleMap, b] }
+        apply congrArg (Submodule.span ℤ ∘ Set.range)
+        funext i
+        symm
+        simpa [rankTwoScaleMap, b, LinearMap.comp_apply, LinearMap.coe_single,
+          ← natCast_zsmul] using
+          DFunLike.congr_fun (Matrix.diagonal_comp_single
+            (fun j ↦ ((![2, 4] : Fin 2 → ℕ) j : ℤ)) i) 1 }
   refine ⟨rankTwoExampleDatum, ?_, ?_, fun x ↦
     rankTwoExampleDatum.form_rayGenerator_den_eq_one x (by simp [rankTwoExampleDatum])⟩
   · simpa [B, b] using B.rayMultiplier_basis 0
