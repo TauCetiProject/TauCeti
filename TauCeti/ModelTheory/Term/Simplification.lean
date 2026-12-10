@@ -9,7 +9,6 @@ public import TauCeti.ModelTheory.Term.Rewriting
 public import TauCeti.Combinatorics.Tree.HomeomorphicEmbedding
 import TauCeti.Combinatorics.Tree.Kruskal
 import TauCeti.Data.List.Forall2
-import Mathlib.Data.Finset.Piecewise
 import Mathlib.Basic.Finite.Sum
 
 /-!
@@ -27,9 +26,6 @@ function symbols and variables, and applies Kruskal's tree theorem.
 
 ## Main statements
 
-* `FirstOrder.Language.IsMonotoneTermRel.func_eq_or_rel`: in a transitive monotone relation, a
-  term whose arguments are equal to or below the arguments of a second term is equal to or below
-  the second term.
 * `FirstOrder.Language.Term.eq_or_rel_of_embeds_toPlaneTree`: if the tree of `s` embeds into the
   tree of `t`, then `s = t` or `s` lies below `t` in every transitive monotone relation with the
   subterm property.
@@ -51,32 +47,6 @@ namespace FirstOrder.Language
 open TauCeti Term
 
 variable {L : Language} {α : Type*} {r : L.Term α → L.Term α → Prop}
-
-/-- In a transitive monotone relation, a term whose arguments are equal to or below the
-corresponding arguments of a second term with the same head symbol is equal to or below the
-second term. -/
-theorem IsMonotoneTermRel.func_eq_or_rel [IsTrans (L.Term α) r] (hmono : IsMonotoneTermRel r)
-    {n : ℕ} (f : L.Functions n) {ss ts : Fin n → L.Term α}
-    (h : ∀ i, ss i = ts i ∨ r (ss i) (ts i)) :
-    func f ss = func f ts ∨ r (func f ss) (func f ts) := by
-  classical
-  -- Replace the arguments of `ss` by those of `ts` on a growing set of positions.
-  suffices ∀ S : Finset (Fin n), func f ss = func f (S.piecewise ts ss) ∨
-      r (func f ss) (func f (S.piecewise ts ss)) by simpa using this Finset.univ
-  intro S
-  induction S using Finset.induction_on with
-  | empty => simp
-  | insert a S ha ih =>
-    rw [Finset.piecewise_insert]
-    have hu : S.piecewise ts ss a = ss a := Finset.piecewise_eq_of_notMem _ _ _ ha
-    rcases h a with he | hr
-    · rwa [← he, ← hu, Function.update_eq_self]
-    · have hstep := hmono.func_update f (S.piecewise ts ss) a hr
-      rw [← hu, Function.update_eq_self] at hstep
-      rcases ih with ih | ih
-      · rw [ih]
-        exact .inr hstep
-      · exact .inr (_root_.trans ih hstep)
 
 namespace Term
 

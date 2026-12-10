@@ -9,6 +9,7 @@ public import Mathlib.ModelTheory.Syntax
 public import Mathlib.Logic.Relation
 import TauCeti.ModelTheory.Term.Substitution
 public import TauCeti.ModelTheory.Term.Symbols
+import Mathlib.Data.Finset.Piecewise
 
 /-!
 # Term rewriting and reduction orders
@@ -30,6 +31,9 @@ well-founded, monotone and stable strict order.
 
 ## Main statements
 
+* `FirstOrder.Language.IsMonotoneTermRel.func_eq_or_rel`: in a transitive monotone relation, a
+  term whose arguments are equal to or below the arguments of a second term with the same head
+  symbol is equal to or below the second term.
 * `FirstOrder.Language.IsMonotoneTermRel.transGen`,
   `FirstOrder.Language.IsStableTermRel.transGen`: the transitive closure of a monotone or a
   stable relation is monotone or stable.
@@ -105,6 +109,32 @@ theorem IsMonotoneTermRel.func_update (h : IsMonotoneTermRel r) {n : ℕ} (f : L
     (ts : Fin n → L.Term α) (i : Fin n) {s t : L.Term α} (hst : r s t) :
     r (func f (Function.update ts i s)) (func f (Function.update ts i t)) := by
   simpa using h f (Function.update ts i t) i s (by simpa using hst)
+
+/-- In a transitive monotone relation, a term whose arguments are equal to or below the
+corresponding arguments of a second term with the same head symbol is equal to or below the
+second term. -/
+theorem IsMonotoneTermRel.func_eq_or_rel [IsTrans (L.Term α) r] (hmono : IsMonotoneTermRel r)
+    {n : ℕ} (f : L.Functions n) {ss ts : Fin n → L.Term α}
+    (h : ∀ i, ss i = ts i ∨ r (ss i) (ts i)) :
+    func f ss = func f ts ∨ r (func f ss) (func f ts) := by
+  classical
+  -- Replace the arguments of `ss` by those of `ts` on a growing set of positions.
+  suffices ∀ S : Finset (Fin n), func f ss = func f (S.piecewise ts ss) ∨
+      r (func f ss) (func f (S.piecewise ts ss)) by simpa using this Finset.univ
+  intro S
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert a S ha ih =>
+    rw [Finset.piecewise_insert]
+    have hu : S.piecewise ts ss a = ss a := Finset.piecewise_eq_of_notMem _ _ _ ha
+    rcases h a with he | hr
+    · rwa [← he, ← hu, Function.update_eq_self]
+    · have hstep := hmono.func_update f (S.piecewise ts ss) a hr
+      rw [← hu, Function.update_eq_self] at hstep
+      rcases ih with ih | ih
+      · rw [ih]
+        exact .inr hstep
+      · exact .inr (_root_.trans ih hstep)
 
 /-- In a relation with the subterm property, every argument of a term lies below the term. -/
 theorem HasSubtermProperty.rel_func (h : HasSubtermProperty r) {n : ℕ} (f : L.Functions n)
