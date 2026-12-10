@@ -16,6 +16,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
+import TauCeti.MeasureTheory.Integral.ERealTruncation
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Compactness.Normed
@@ -253,28 +254,9 @@ theorem logarithmicEnergy_eq_lintegral_sub_add {V : ℝ → ℝ} (μ : Probabili
     (EReal.coe_toReal htop (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _)
       (le_sInf (by simpa only [forall_mem_range] using ha)))).le.trans
       (sInf_le (mem_range_self z))
-  let ν := (μ.prod μ).toMeasure
-  let J (r : ℝ) : EReal :=
-    ((∫⁻ z, (logarithmicEnergyKernel V z - (r : EReal)).toENNReal ∂ν :
-      ℝ≥0∞) : EReal) + (r : EReal)
-  have heq (l u : ℝ) (hlu : l ≤ u) (hu : ∀ z, (u : EReal) ≤ logarithmicEnergyKernel V z) :
-      J l = J u := by
-    have hsub (z : ℝ × ℝ) :
-        (logarithmicEnergyKernel V z - (l : EReal)).toENNReal =
-          (logarithmicEnergyKernel V z - (u : EReal)).toENNReal + ENNReal.ofReal (u - l) := by
-      rw [← EReal.real_coe_toENNReal, ← EReal.toENNReal_add,
-        EReal.coe_sub, add_comm (logarithmicEnergyKernel V z - (u : EReal)),
-        EReal.sub_coe_add_eq_add_sub, add_comm (u : EReal), EReal.sub_add_cancel]
-      · exact EReal.sub_nonneg (Or.inr (EReal.coe_ne_top _)) (Or.inr (EReal.coe_ne_bot _)) |>.mpr
-          (hu z)
-      · exact EReal.coe_nonneg.mpr (sub_nonneg.mpr hlu)
-    dsimp [J]
-    simp_rw [hsub]
-    rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one,
-      EReal.coe_ennreal_add, ← EReal.real_coe_toENNReal, EReal.coe_toENNReal
-        (EReal.coe_nonneg.mpr (sub_nonneg.mpr hlu)), add_assoc, EReal.coe_sub, EReal.sub_add_cancel]
-  exact (heq (min a b) b (min_le_right ..) hb).symm.trans
-    (heq (min a b) a (min_le_left ..) ha)
+  exact (coe_lintegral_toENNReal_sub_add_eq_of_ae_le (μ := (μ.prod μ).toMeasure)
+    (min_le_right a b) (.of_forall hb)).symm.trans
+    (coe_lintegral_toENNReal_sub_add_eq_of_ae_le (min_le_left a b) (.of_forall ha))
 
 /-- The weighted logarithmic energy is lower semicontinuous for weak convergence. -/
 theorem lowerSemicontinuous_logarithmicEnergy {V : ℝ → ℝ} (hV : LowerSemicontinuous V) :
