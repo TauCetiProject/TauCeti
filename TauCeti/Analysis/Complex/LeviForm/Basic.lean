@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Calculus.SecondDerivative
 public import TauCeti.LinearAlgebra.Complex.Finrank
 public import TauCeti.LinearAlgebra.Complex.LeviForm
 
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Topology.MetricSpace.ContinuousRadius
 
@@ -84,6 +85,8 @@ function.
 * `TauCeti.hessianQuadraticForm_re`, `TauCeti.leviForm_re_eq_zero`: the real Hessian of the real
   part of a holomorphic function is the real part of its complex Hessian, and its Levi form
   vanishes (it is pluriharmonic).
+* `TauCeti.leviForm_log_norm_sq_eq_zero`: `log ‖g‖²` is pluriharmonic where the holomorphic
+  function `g` does not vanish.
 * `TauCeti.abs_re_leviForm_apply_self_sub_le`: the Levi diagonal is Lipschitz in the second
   derivative, with constant `‖v‖² / 2`.
 * `IsCompact.exists_pos_mul_sq_norm_le_re_leviForm`: a continuous family of bilinear forms whose
@@ -363,6 +366,24 @@ theorem leviForm_re_eq_zero {g : V → ℂ} (hg : ContDiffAt ℂ 2 g x) :
   rw [leviForm_def, LinearMap.BilinForm.leviForm_eq_zero_iff]
   intro v w
   simp [fderiv_fderiv_re_apply hg]
+
+/-- **`log ‖g‖²` is pluriharmonic** where the holomorphic function `g` does not vanish: its Levi
+form vanishes. -/
+theorem leviForm_log_norm_sq_eq_zero {g : V → ℂ} (hg : ContDiffAt ℂ 2 g x) (hx : g x ≠ 0) :
+    leviForm (fun z ↦ Real.log (‖g z‖ ^ 2)) x = 0 := by
+  -- Near `x`, `log ‖g‖² = 2 Re (log (g / g x)) + log ‖g x‖²`, and `g / g x` is near `1`.
+  have hlog : ContDiffAt ℂ 2 (fun z ↦ log (g z / g x)) x :=
+    (contDiffAt_log (by simp [hx])).comp x (hg.div_const _)
+  have heq : (fun z ↦ Real.log (‖g z‖ ^ 2)) =ᶠ[𝓝 x]
+      (2 : ℝ) • (fun z ↦ (log (g z / g x)).re) + fun _ ↦ Real.log (‖g x‖ ^ 2) := by
+    filter_upwards [hg.continuousAt.eventually_ne hx] with z hz
+    simp [log_re, Real.log_div, Real.log_pow, hz, hx]
+    ring
+  have hre : ContDiffAt ℝ 2 ((2 : ℝ) • fun z ↦ (log (g z / g x)).re) x :=
+    ((reCLM.contDiff.contDiffAt.comp x (hlog.restrict_scalars ℝ)).const_smul (2 : ℝ))
+  rw [leviForm_congr_of_eventuallyEq heq, leviForm_add hre contDiffAt_const, leviForm_smul,
+    leviForm_re_eq_zero hlog, leviForm_const]
+  simp
 
 /-! ### Perturbations of the Levi form -/
 
