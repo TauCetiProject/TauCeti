@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cellular.BaseChange
-public import TauCeti.Algebra.Cellular.Simple
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 
 /-!
