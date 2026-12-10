@@ -33,6 +33,14 @@ A `C^n` group homomorphism `ρ : G →* H` pushes cocycles and cohomologous pair
 inducing the pointed map `TauCeti.NonabelianCechH1.map ρ`, which is functorial under identity and
 composition and commutes with cover refinement.
 
+For a commutative Lie group `A`, pointwise products and inverses of `C^n` cocycles are `C^n`
+cocycles, compatibly with being cohomologous, so the nonabelian Čech `H¹` is a commutative group
+(`TauCeti.NonabelianCechH1.instCommGroup`) with unit the base point. The product is the class of
+the tensor product of two principal `A`-bundles trivialized over the cover, and the inverse, the
+pushforward along `a ↦ a⁻¹` (`TauCeti.NonabelianCechH1.map_invMonoidHom`), is the class of the dual
+bundle. Refinement maps are group homomorphisms (`TauCeti.NonabelianCechH1.refine_mul`,
+`TauCeti.NonabelianCechH1.refine_inv`).
+
 Mathlib's `CategoryTheory.PresheafOfGroups.H1` is the corresponding set for a presheaf of groups on
 a category, whose `1`-cochains are compatible families of sections over every object mapping to
 two members of the cover. Here cochains are functions `B → G` on a cover by arbitrary subsets,
@@ -50,6 +58,9 @@ The classification of principal bundles by this set is in
   `TauCeti.NonabelianCechH1.refine` its refinement maps, `TauCeti.NonabelianCechH1.map` its
   pushforward along `C^n` group homomorphisms, and `TauCeti.NonabelianCechH1.lift`
   descending cohomology-invariant functions of cocycles to it.
+* `TauCeti.NonabelianCechH1.instCommGroup`: for a commutative Lie group, the group of classes
+  under the pointwise product of cocycles (`TauCeti.NonabelianCechH1.mk_mul`,
+  `TauCeti.NonabelianCechH1.mk_inv`).
 
 ## References
 
@@ -367,5 +378,140 @@ theorem refine_map [LieGroup IH n H] (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (�
 end NonabelianCechH1
 
 end Map
+
+/-! ### The group of classes of a commutative Lie group -/
+
+section CommGroup
+
+variable {A : Type*} [CommGroup A] [TopologicalSpace A] [ChartedSpace HG A]
+  {U : ι → Set B} {V : κ → Set B} {c c' d d' : ι → ι → B → A}
+
+/-- **The product of two cocycles.** For a commutative group `A` with `C^n` multiplication, the
+pointwise product of two `C^n` cocycles is a `C^n` cocycle. For a Lie group `A`, these are the
+transition functions of the tensor product of two principal `A`-bundles trivialized over the same
+cover. -/
+theorem IsContMDiffGroupCocycle.mul [ContMDiffMul IG n A]
+    (hc : IsContMDiffGroupCocycle IB IG n U c) (hc' : IsContMDiffGroupCocycle IB IG n U c') :
+    IsContMDiffGroupCocycle IB IG n U (c * c') where
+  mul_eq i j k b hb := by
+    simp only [Pi.mul_apply]
+    rw [mul_mul_mul_comm, hc.mul_eq i j k b hb, hc'.mul_eq i j k b hb]
+  contMDiffOn i j := (hc.contMDiffOn i j).mul (hc'.contMDiffOn i j)
+
+/-- For a commutative group `A` with `C^n` multiplication, products of cohomologous families are
+cohomologous, through the product of the cochains. -/
+theorem IsContMDiffCohomologous.mul [ContMDiffMul IG n A]
+    (h : IsContMDiffCohomologous IB IG n U c d) (h' : IsContMDiffCohomologous IB IG n U c' d') :
+    IsContMDiffCohomologous IB IG n U (c * c') (d * d') := by
+  obtain ⟨h, hh, hcd⟩ := h
+  obtain ⟨h', hh', hcd'⟩ := h'
+  refine ⟨h * h', fun i ↦ (hh i).mul (hh' i), fun i j b hb ↦ ?_⟩
+  simp only [Pi.mul_apply, hcd i j b hb, hcd' i j b hb, mul_inv]
+  ac_rfl
+
+variable [LieGroup IG n A]
+
+/-- **The inverse of a cocycle.** For a commutative Lie group `A`, the pointwise inverse of a
+`C^n` cocycle is a `C^n` cocycle. These are the transition functions of the principal
+`A`-bundle associated with the character `a ↦ a⁻¹`. -/
+theorem IsContMDiffGroupCocycle.inv (hc : IsContMDiffGroupCocycle IB IG n U c) :
+    IsContMDiffGroupCocycle IB IG n U c⁻¹ where
+  mul_eq i j k b hb := by
+    simp only [Pi.inv_apply]
+    rw [← mul_inv, hc.mul_eq i j k b hb]
+  contMDiffOn i j := (hc.contMDiffOn i j).inv
+
+/-- For a commutative Lie group `A`, inverses of cohomologous families are cohomologous, through
+the inverse cochain. -/
+theorem IsContMDiffCohomologous.inv (h : IsContMDiffCohomologous IB IG n U c d) :
+    IsContMDiffCohomologous IB IG n U c⁻¹ d⁻¹ := by
+  obtain ⟨h, hh, hcd⟩ := h
+  refine ⟨h⁻¹, fun i ↦ (hh i).inv, fun i j b hb ↦ ?_⟩
+  simp only [Pi.inv_apply, hcd i j b hb, mul_inv, inv_inv]
+
+namespace NonabelianCechH1
+
+/-- The product of classes of cocycles of a commutative Lie group: the class of the pointwise
+product of representatives. -/
+instance instMul : Mul (NonabelianCechH1 IB IG n A U) :=
+  ⟨lift (fun c hc ↦ lift (fun c' hc' ↦ mk (c * c') (hc.mul hc'))
+      fun _ _ _ _ h' ↦ mk_eq_mk_iff.2 ((IsContMDiffCohomologous.refl c).mul h'))
+    fun _ _ _ _ h ↦ funext <| ind fun c' _ ↦ by
+      rw [lift_mk, lift_mk]
+      exact mk_eq_mk_iff.2 (h.mul (IsContMDiffCohomologous.refl c'))⟩
+
+/-- The inverse of a class of cocycles of a commutative Lie group: the class of the pointwise
+inverse of a representative. -/
+instance instInv : Inv (NonabelianCechH1 IB IG n A U) :=
+  ⟨lift (fun c hc ↦ mk c⁻¹ hc.inv) fun _ _ _ _ h ↦ mk_eq_mk_iff.2 h.inv⟩
+
+/-- The product of the classes of two cocycles is the class of their pointwise product. -/
+@[simp]
+theorem mk_mul (hc : IsContMDiffGroupCocycle IB IG n U c)
+    (hc' : IsContMDiffGroupCocycle IB IG n U c') :
+    mk c hc * mk c' hc' = mk (c * c') (hc.mul hc') :=
+  (rfl)
+
+/-- The inverse of the class of a cocycle is the class of its pointwise inverse. -/
+@[simp]
+theorem mk_inv (hc : IsContMDiffGroupCocycle IB IG n U c) : (mk c hc)⁻¹ = mk c⁻¹ hc.inv :=
+  (rfl)
+
+/-- **The group of classes.** For a commutative Lie group `A`, the nonabelian Čech `H¹` is a
+commutative group under the pointwise product of cocycles, with unit the base point `1`. For
+`A` the circle, the product is the tensor product of principal circle bundles trivialized over
+the cover, and the inverse is the dual bundle. -/
+instance instCommGroup : CommGroup (NonabelianCechH1 IB IG n A U) where
+  one := 1
+  mul_assoc x y z := by
+    induction x using ind with | mk c hc => ?_
+    induction y using ind with | mk c' hc' => ?_
+    induction z using ind with | mk c'' hc'' => ?_
+    simp only [mk_mul, mul_assoc]
+  one_mul x := by
+    induction x using ind with | mk c hc => ?_
+    simp only [one_def, mk_mul]
+    exact mk_eq_mk_iff.2 <| .of_eqOn fun _ _ _ _ ↦ one_mul _
+  mul_one x := by
+    induction x using ind with | mk c hc => ?_
+    simp only [one_def, mk_mul]
+    exact mk_eq_mk_iff.2 <| .of_eqOn fun _ _ _ _ ↦ mul_one _
+  inv_mul_cancel x := by
+    induction x using ind with | mk c hc => ?_
+    simp only [one_def, mk_inv, mk_mul]
+    exact mk_eq_mk_iff.2 <| .of_eqOn fun _ _ _ _ ↦ inv_mul_cancel _
+  mul_comm x y := by
+    induction x using ind with | mk c hc => ?_
+    induction y using ind with | mk c' hc' => ?_
+    simp only [mk_mul, mul_comm]
+
+/-- Refinement maps are multiplicative. -/
+@[simp]
+theorem refine_mul (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k)) (x y : NonabelianCechH1 IB IG n A U) :
+    refine τ hτ (x * y) = refine τ hτ x * refine τ hτ y := by
+  induction x using ind with | mk c hc => ?_
+  induction y using ind with | mk c' hc' => ?_
+  simp only [mk_mul, refine_mk, Pi.mul_def]
+
+/-- Refinement maps commute with inverses. -/
+@[simp]
+theorem refine_inv (τ : κ → ι) (hτ : ∀ k, V k ⊆ U (τ k)) (x : NonabelianCechH1 IB IG n A U) :
+    refine τ hτ x⁻¹ = (refine τ hτ x)⁻¹ := by
+  induction x using ind with | mk c hc => ?_
+  simp only [mk_inv, refine_mk, Pi.inv_def]
+
+/-- **The inverse is the pushforward along inversion.** For a commutative Lie group `A`, pushing a
+class forward along the homomorphism `a ↦ a⁻¹` gives its inverse. -/
+theorem map_invMonoidHom (x : NonabelianCechH1 IB IG n A U) :
+    map invMonoidHom (contMDiff_inv IG n) x = x⁻¹ := by
+  induction x using ind with | mk c hc => ?_
+  rw [mk_inv]
+  -- `rw [map_mk]` misses: the instances of `invMonoidHom` and of `map` reach `MulOneClass A` along
+  -- different paths, so the pattern only unifies up to instance unfolding.
+  exact (map_mk _ _ c hc).trans (mk_eq_mk_iff.2 (.of_eqOn fun _ _ _ _ ↦ invMonoidHom_apply _))
+
+end NonabelianCechH1
+
+end CommGroup
 
 end TauCeti

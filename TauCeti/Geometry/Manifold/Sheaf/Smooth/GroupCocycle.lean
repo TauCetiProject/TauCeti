@@ -33,7 +33,11 @@ each `c i j` to `U i ∩ U j` gives a Čech one-cocycle
 (`TauCeti.NonabelianCechH1.cechHomologyEquiv`). The identification sends the base point to zero
 and commutes with refinement of covers
 (`TauCeti.NonabelianCechH1.toCechHomology_refine`), and its inverse extends a Čech cocycle by `1`
-outside the overlaps (`TauCeti.NonabelianCechH1.cechHomologyEquiv_symm_toHomology`).
+outside the overlaps (`TauCeti.NonabelianCechH1.cechHomologyEquiv_symm_toHomology`). It is an
+isomorphism of groups for the pointwise product of cocycles
+(`TauCeti.NonabelianCechH1.instCommGroup`): the class of the tensor product of two bundles is the
+sum of their classes, and the class of the dual bundle is the negative
+(`TauCeti.NonabelianCechH1.toCechHomology_mul`, `TauCeti.NonabelianCechH1.toCechHomology_inv`).
 
 For an open cover `U` of `B`, two principal `G`-bundles with trivializations of their atlases over
 the `U i` are isomorphic exactly when their transition cocycles have the same class in
@@ -80,6 +84,11 @@ only constrain the values on the overlaps.
 * `TauCeti.NonabelianCechH1.toCechHomology_eq_zero_iff`: a class maps to zero exactly when it is
   the base point.
 * `TauCeti.NonabelianCechH1.toCechHomology_refine`: the class map commutes with refinement.
+* `TauCeti.NonabelianCechH1.toCechHomology_mul`, `TauCeti.NonabelianCechH1.toCechHomology_inv`:
+  the class map is a group homomorphism, and so is
+  `TauCeti.NonabelianCechH1.smoothCechHomologyEquiv`
+  (`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_mul`,
+  `TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_inv`).
 * `TauCeti.NonabelianCechH1.cechHomologyEquiv_symm_toHomology`: the inverse bijection extends a
   Čech cocycle by `1`.
 * `TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv_homologyπ`: the comparison with
@@ -261,6 +270,27 @@ theorem cechCocycle_isContMDiffGroupCocycle_extend
     (isContMDiffGroupCocycle_extend c).cechCocycle = c :=
   Subtype.ext <| funext fun _ ↦ funext fun _ ↦ ofContMDiffOn_extend_eval _
 
+/-- The Čech cocycle of the pointwise product of two cocycles is the sum of their Čech cocycles. -/
+@[simp]
+theorem IsContMDiffGroupCocycle.cechCocycle_mul
+    (hc : IsContMDiffGroupCocycle IB IG n (fun i ↦ (U i : Set B)) c)
+    (hc' : IsContMDiffGroupCocycle IB IG n (fun i ↦ (U i : Set B)) c') :
+    (hc.mul hc').cechCocycle = hc.cechCocycle + hc'.cechCocycle := by
+  refine Subtype.ext <| funext fun i ↦ funext fun j ↦ ?_
+  ext x
+  rw [Submodule.coe_add, Pi.add_apply, Pi.add_apply, eval_add, eval_cechCocycle, eval_cechCocycle,
+    eval_cechCocycle, Pi.mul_apply, Pi.mul_apply, Pi.mul_apply]
+
+/-- The Čech cocycle of the pointwise inverse of a cocycle is the negative of its Čech cocycle. -/
+@[simp]
+theorem IsContMDiffGroupCocycle.cechCocycle_inv
+    (hc : IsContMDiffGroupCocycle IB IG n (fun i ↦ (U i : Set B)) c) :
+    hc.inv.cechCocycle = -hc.cechCocycle := by
+  refine Subtype.ext <| funext fun i ↦ funext fun j ↦ ?_
+  ext x
+  rw [NegMemClass.coe_neg, Pi.neg_apply, Pi.neg_apply, eval_neg, eval_cechCocycle,
+    eval_cechCocycle, Pi.inv_apply, Pi.inv_apply, Pi.inv_apply]
+
 /-- **Cohomologous cocycles are Čech-cohomologous.** Two `C^n` cocycles of a commutative Lie group
 are `C^n`-cohomologous exactly when their Čech cocycles differ by the Čech coboundary of a
 zero-cochain: `c' i j = (h j)⁻¹ * c i j * h i` reads `c - c' = d₀₁ h` additively. -/
@@ -385,6 +415,25 @@ theorem toCechHomology_refine {κ : Type u} {V : κ → Opens (TopCat.of B)}
   rw [cocyclesMap₁_apply_coe, cochainsMap₁_apply]
   ext x
   simp only [eval_map, IsContMDiffGroupCocycle.eval_cechCocycle, Opens.coe_inf]
+
+/-- **The class map is additive.** The class of the product of two classes, the tensor product
+of the corresponding bundles, is the sum of their classes. -/
+@[simp]
+theorem toCechHomology_mul (x y : NonabelianCechH1 IB IG n G (fun i ↦ (U i : Set B))) :
+    toCechHomology U (x * y) = toCechHomology U x + toCechHomology U y := by
+  induction x using ind with | mk c hc => ?_
+  induction y using ind with | mk c' hc' => ?_
+  rw [mk_mul, toCechHomology_mk, toCechHomology_mk, toCechHomology_mk,
+    IsContMDiffGroupCocycle.cechCocycle_mul, map_add]
+
+/-- The class map sends the inverse of a class, the dual of the corresponding bundle, to the
+negative of its class. -/
+@[simp]
+theorem toCechHomology_inv (x : NonabelianCechH1 IB IG n G (fun i ↦ (U i : Set B))) :
+    toCechHomology U x⁻¹ = -toCechHomology U x := by
+  induction x using ind with | mk c hc => ?_
+  rw [mk_inv, toCechHomology_mk, toCechHomology_mk, IsContMDiffGroupCocycle.cechCocycle_inv,
+    map_neg]
 
 end NonabelianCechH1
 
@@ -705,6 +754,22 @@ theorem NonabelianCechH1.smoothCechHomologyEquiv_refine {κ : Type u}
         (smoothCechHomologyEquiv U x) := by
   rw [smoothCechHomologyEquiv_apply, toCechHomology_refine,
     homologyCechComplexAddEquiv_homologyMap_cechComplexMap, smoothCechHomologyEquiv_apply]
+
+/-- **The smooth transition class is additive.** The class of the product of two classes, the
+tensor product of the corresponding bundles, is the sum of their classes. -/
+theorem NonabelianCechH1.smoothCechHomologyEquiv_mul
+    (x y : NonabelianCechH1 IB IG ∞ G (fun i ↦ (U i : Set B))) :
+    smoothCechHomologyEquiv U (x * y) =
+      smoothCechHomologyEquiv U x + smoothCechHomologyEquiv U y := by
+  rw [smoothCechHomologyEquiv_apply, toCechHomology_mul, map_add, smoothCechHomologyEquiv_apply,
+    smoothCechHomologyEquiv_apply]
+
+/-- The smooth transition class of the inverse of a class, the dual of the corresponding bundle,
+is the negative of its class. -/
+theorem NonabelianCechH1.smoothCechHomologyEquiv_inv
+    (x : NonabelianCechH1 IB IG ∞ G (fun i ↦ (U i : Set B))) :
+    smoothCechHomologyEquiv U x⁻¹ = -smoothCechHomologyEquiv U x := by
+  rw [smoothCechHomologyEquiv_apply, toCechHomology_inv, map_neg, smoothCechHomologyEquiv_apply]
 
 end Smooth
 
