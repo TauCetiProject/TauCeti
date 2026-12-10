@@ -38,9 +38,9 @@ A manifold modelled on any four-dimensional normed space `E` is first remodelled
 atlases, along which the Kähler pair pulls back (`TauCeti.SmoothTwoForm.IsKahler.pullback`) and the
 de Rham cohomology is unchanged (`TauCeti.deRhamCohomology.equivOfDiffeomorph`).
 
-Every compact symplectic manifold has even second Betti number, so the parity of `b₁` is the
-classical test that separates Kähler surfaces among symplectic ones; it applies to the
-Kodaira–Thurston manifold, whose first Betti number is three.
+On a compact symplectic manifold the even-degree Betti numbers are nonzero (the powers `[σ]ᵏ`
+are nonzero), so they cannot tell Kähler surfaces apart from symplectic ones, while the parity of
+`b₁` can; it applies to the Kodaira–Thurston manifold, whose first Betti number is three.
 
 ## References
 

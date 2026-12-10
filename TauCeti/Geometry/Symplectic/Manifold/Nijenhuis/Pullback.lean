@@ -59,7 +59,7 @@ theorem pullback_apply_mpullback (Z : Π y : N, TangentSpace I' y) (x : M) :
       VectorField.mpullback I I' h (fun y ↦ J y (Z y)) x := by
   have hx := h.isInvertible_mfderiv (x := x) (by simp)
   rw [pullback_apply, VectorField.mpullback_apply, VectorField.mpullback_apply,
-    ← hx.inverse_apply_eq.1 rfl]
+    hx.self_apply_inverse]
 
 /-- **Naturality of the Nijenhuis tensor.** For a diffeomorphism `h`,
 `dh_x (N_{h^* J}(v, w)) = N_J(dh_x v, dh_x w)`. -/
@@ -67,8 +67,6 @@ theorem mfderiv_nijenhuis_pullback (x : M) (v w : TangentSpace I x) :
     mfderiv I I' h x ((pullback h J).nijenhuis x v w) =
       J.nijenhuis (h x) (mfderiv I I' h x v) (mfderiv I I' h x w) := by
   have hx := h.isInvertible_mfderiv (x := x) (by simp)
-  have key (y : TangentSpace I' (h x)) : mfderiv I I' h x ((mfderiv I I' h x).inverse y) = y :=
-    (hx.inverse_apply_eq.1 rfl).symm
   have hhx : ContMDiffAt I I' ∞ h x := h.contMDiff x
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold I' (minSmoothness ℝ 2) N := IsManifold.of_le (n := ∞) (by simp)
@@ -81,9 +79,9 @@ theorem mfderiv_nijenhuis_pullback (x : M) (v w : TangentSpace I x) :
       MDiffAt (T% (VectorField.mpullback I I' h Z)) x :=
     hZ.mpullback_vectorField hhx hx (by simp)
   have hXv : VectorField.mpullback I I' h (FiberBundle.extend E' (mfderiv I I' h x v)) x = v := by
-    rw [VectorField.mpullback_apply, FiberBundle.extend_apply_self, hx.inverse_apply_eq]
+    rw [VectorField.mpullback_apply, FiberBundle.extend_apply_self, hx.inverse_apply_self]
   have hYw : VectorField.mpullback I I' h (FiberBundle.extend E' (mfderiv I I' h x w)) x = w := by
-    rw [VectorField.mpullback_apply, FiberBundle.extend_apply_self, hx.inverse_apply_eq]
+    rw [VectorField.mpullback_apply, FiberBundle.extend_apply_self, hx.inverse_apply_self]
   have hN := J.nijenhuis_apply hV hW
   rw [FiberBundle.extend_apply_self, FiberBundle.extend_apply_self] at hN
   conv_lhs => rw [← hXv, ← hYw, nijenhuis_apply _ (hpull hV) (hpull hW)]
@@ -92,7 +90,7 @@ theorem mfderiv_nijenhuis_pullback (x : M) (v w : TangentSpace I x) :
     ← mpullback_mlieBracket hJV hJW hhx (by simp), ← mpullback_mlieBracket hV hW hhx (by simp),
     ← mpullback_mlieBracket hJV hW hhx (by simp), ← mpullback_mlieBracket hV hJW hhx (by simp),
     pullback_apply_mpullback, pullback_apply_mpullback]
-  simp only [VectorField.mpullback_apply, map_sub, key]
+  simp only [VectorField.mpullback_apply, map_sub, hx.self_apply_inverse]
 
 /-- If `J` is integrable, so is `h^* J`. -/
 private lemma nijenhuis_pullback_eq_zero (hJ : J.nijenhuis = 0) : (pullback h J).nijenhuis = 0 := by
@@ -104,6 +102,7 @@ private lemma nijenhuis_pullback_eq_zero (hJ : J.nijenhuis = 0) : (pullback h J)
 
 /-- **Integrability is invariant under diffeomorphisms**: `h^* J` has vanishing Nijenhuis tensor
 exactly when `J` does. -/
+@[simp]
 theorem nijenhuis_pullback_eq_zero_iff : (pullback h J).nijenhuis = 0 ↔ J.nijenhuis = 0 :=
   ⟨fun hJ ↦ by simpa using nijenhuis_pullback_eq_zero h.symm _ hJ,
     nijenhuis_pullback_eq_zero h J⟩
