@@ -156,4 +156,12 @@ theorem upperClusterAlgebra_eq_upperBound (s : Seed c row u D)
     s.upperClusterAlgebra Set.univ = s.upperBound Set.univ := by
   rw [upperClusterAlgebra_def, s.upperBound_eq_iInf_chartAlgebra_reachable hrank]
 
+/-- Every cluster algebra of a seed in a division ring is contained in the range of its
+initial based chart. -/
+theorem clusterAlgebra_le_range (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    s.clusterAlgebra S ≤ s.chart.eval.range := by
+  rw [← chartAlgebra_univ_eq_range]
+  exact s.clusterAlgebra_le_chartAlgebra S (.refl s)
+
 end TauCeti.Seed

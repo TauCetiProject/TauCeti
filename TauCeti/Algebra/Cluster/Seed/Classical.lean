@@ -49,53 +49,6 @@ noncomputable section
 
 namespace TauCeti
 
-namespace QsfZero
-
-/-- An integral Laurent polynomial agreeing with a subtraction-free rational function in the
-polynomial fraction field also agrees with its image in the Laurent fraction field. -/
-theorem algebraMap_eq_toLaurentFractionRing_of_toPolynomialFractionRing_eq {K : Type*}
-    {p : LaurentRing ℤ K} {a : QsfZero K}
-    (h : LaurentRing.toPolynomialFractionRing p = toFractionRing K a) :
-    algebraMap (LaurentRing ℤ K) (FractionRing (LaurentRing ℤ K)) p = toLaurentFractionRing a := by
-  have heval : ∀ q : LaurentRing ℤ K,
-      @LaurentRing.aeval ℤ K _ (FractionRing (LaurentRing ℤ K)) _ (Ring.toIntAlgebra _)
-          (fun i ↦ Units.map (toLaurentFractionRing (K := K)).toMonoidHom (Qsf.X i)) q =
-        algebraMap (LaurentRing ℤ K) (FractionRing (LaurentRing ℤ K)) q := by
-    intro q
-    induction q using AddMonoidAlgebra.induction_linear with
-    | zero => simp
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-    | single m r =>
-      conv_rhs =>
-        rw [← mul_one r, ← AddMonoidAlgebra.smul_single', Algebra.smul_def,
-          map_mul, eq_intCast (algebraMap ℤ (AddMonoidAlgebra ℤ (K →₀ ℤ))), map_intCast]
-      rw [@LaurentRing.aeval_single ℤ K _ (FractionRing (LaurentRing ℤ K)) _ (Ring.toIntAlgebra _),
-        @Algebra.smul_def ℤ _ _ _ (Ring.toIntAlgebra _),
-        (rfl : (@algebraMap ℤ (FractionRing (LaurentRing ℤ K)) _ _ (Ring.toIntAlgebra _)) r =
-          (r : FractionRing (LaurentRing ℤ K)))]
-      congr 1
-      have hsingle : (AddMonoidAlgebra.single m (1 : ℤ) : LaurentRing ℤ K) =
-          (m.prod fun i n ↦ LaurentRing.unitX i ^ n : (LaurentRing ℤ K)ˣ) := by
-        simpa only [one_smul] using LaurentRing.single_eq_smul_prod m (1 : ℤ)
-      rw [hsingle]
-      have hr : (algebraMap (LaurentRing ℤ K) (FractionRing (LaurentRing ℤ K)))
-            ↑(m.prod fun i n ↦ LaurentRing.unitX (R := ℤ) i ^ n) =
-          ↑(Units.map (algebraMap (LaurentRing ℤ K) (FractionRing (LaurentRing ℤ K))).toMonoidHom
-            (m.prod fun i n ↦ LaurentRing.unitX (R := ℤ) i ^ n)) := rfl
-      rw [hr]
-      congr 1
-      rw [map_finsuppProd]
-      refine Finset.prod_congr rfl fun i _ ↦ ?_
-      dsimp only
-      rw [map_zpow]
-      congr 1
-      ext
-      simp [LaurentRing.val_unitX, Qsf.val_X]
-  rw [← heval p]
-  exact aeval_eq_of_toFractionRing_eq toLaurentFractionRing h
-
-end QsfZero
-
 namespace Seed
 
 section FormIndependence
@@ -125,14 +78,19 @@ theorem laurentChart_withZeroForm (s : Seed c row 1 B) :
     s.withZeroForm.laurentChart = s.laurentChart :=
   laurentChart_ofLaurentChart _ _ _ _
 
+/-- Seeds at unit parameter `1` with the same Laurent chart share all normalized monomials. -/
+theorem monomial_eq_of_laurentChart_eq {s₁ s₂ : Seed c row 1 B}
+    (hchart : s₁.laurentChart = s₂.laurentChart) (a : I →₀ ℤ) :
+    s₁.chart.monomial a = s₂.chart.monomial a := by
+  apply Units.ext
+  have h := congrArg (fun f : LaurentRing R I →ₐ[R] B ↦ f (AddMonoidAlgebra.single a 1)) hchart
+  simpa only [laurentChart_single, one_smul] using h
+
 /-- Zeroing the form preserves every normalized chart monomial. -/
 @[simp]
 theorem withZeroForm_monomial (s : Seed c row 1 B) (a : I →₀ ℤ) :
-    s.withZeroForm.chart.monomial a = s.chart.monomial a := by
-  apply Units.ext
-  have h := congrArg (fun f : LaurentRing R I →ₐ[R] B ↦ f (AddMonoidAlgebra.single a 1))
-    s.laurentChart_withZeroForm
-  simpa only [laurentChart_single, one_smul] using h
+    s.withZeroForm.chart.monomial a = s.chart.monomial a :=
+  monomial_eq_of_laurentChart_eq s.laurentChart_withZeroForm a
 
 /-- Zeroing the form preserves every exchange element. -/
 @[simp]
@@ -146,17 +104,7 @@ theorem withZeroForm_eq_of_state_eq_of_laurentChart_eq {s₁ s₂ : Seed c row 1
     (hstate : s₁.state = s₂.state) (hchart : s₁.laurentChart = s₂.laurentChart) :
     s₁.withZeroForm = s₂.withZeroForm := by
   refine Seed.ext (by simp [hstate]) (by simp) fun a ↦ ?_
-  apply Units.ext
-  have h := congrArg (fun f : LaurentRing R I →ₐ[R] B ↦ f (AddMonoidAlgebra.single a 1)) hchart
-  simpa only [withZeroForm_monomial, laurentChart_single, one_smul] using h
-
-/-- Seeds at unit parameter `1` with the same Laurent chart share all normalized monomials. -/
-theorem monomial_eq_of_laurentChart_eq {s₁ s₂ : Seed c row 1 B}
-    (hchart : s₁.laurentChart = s₂.laurentChart) (a : I →₀ ℤ) :
-    s₁.chart.monomial a = s₂.chart.monomial a := by
-  apply Units.ext
-  have h := congrArg (fun f : LaurentRing R I →ₐ[R] B ↦ f (AddMonoidAlgebra.single a 1)) hchart
-  simpa only [laurentChart_single, one_smul] using h
+  simpa only [withZeroForm_monomial] using monomial_eq_of_laurentChart_eq hchart a
 
 /-- Seeds at unit parameter `1` with the same state and Laurent chart have the same exchange
 elements. -/
@@ -336,11 +284,8 @@ theorem existsUnique_laurentChart_eq (s : Seed c row 1 D) {t : Seed c row 1 D}
   let e := QuantumTorus.untwistedEquiv (R := R) (L := I →₀ ℤ) (1 : Rˣ) s.form
     (fun _ _ ↦ one_zpow _)
   have he (q : QuantumTorus R (I →₀ ℤ) 1 s.form) : s.laurentChart (e q) = s.chart.eval q := by
-    have hcomp : s.laurentChart = s.chart.eval.comp e.symm.toAlgHom := by
-      apply LaurentRing.algHom_ext
-      intro j
-      simp [e, LaurentRing.X_def, QuantumTorus.untwistedEquiv_symm_single]
-    rw [hcomp, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, e.symm_apply_apply]
+    rw [laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply, AlgHom.comp_apply,
+      AlgEquiv.toAlgHom_apply, e.symm_apply_apply]
   obtain ⟨q, hq, huniq⟩ := s.existsUnique_monomial_laurentExpansion ht (a := Finsupp.single i 1)
     (fun k ↦ by rw [Finsupp.single_apply]; split <;> decide)
   refine ⟨e q, (he q).trans hq, fun p hp ↦ ?_⟩
@@ -388,13 +333,13 @@ theorem classicalLaurentExpansion_map {D' : Type*} [DivisionRing D'] [Algebra R 
   have hcomp : (s.map f hf).laurentChart = f.comp s.laurentChart := by
     apply LaurentRing.algHom_ext
     intro j
-    rw [laurentChart_X, AlgHom.comp_apply, laurentChart_X, map_monomial]
-    rfl
-  rw [hcomp, AlgHom.comp_apply, s.laurentChart_classicalLaurentExpansion ht i, map_monomial]
-  rfl
+    simp only [laurentChart_X, AlgHom.comp_apply, map_monomial, Units.coe_map,
+      AlgHom.coe_toMonoidHom]
+  simp only [hcomp, AlgHom.comp_apply, s.laurentChart_classicalLaurentExpansion ht i,
+    map_monomial, Units.coe_map, AlgHom.coe_toMonoidHom]
 
-/-- Classical Laurent expansions depend only on the exchange data and Laurent chart. -/
-theorem classicalLaurentExpansion_eq_of_state_eq_of_laurentChart_eq
+/-- Equal initial and target Laurent charts give equal Laurent expansions. -/
+theorem classicalLaurentExpansion_eq_of_laurentChart_eq
     {s₁ s₂ t₁ t₂ : Seed c row 1 D} (ht₁ : s₁.Reachable t₁) (ht₂ : s₂.Reachable t₂)
     (hchart_s : s₁.laurentChart = s₂.laurentChart)
     (hchart_t : t₁.laurentChart = t₂.laurentChart) (i : I) :
@@ -465,17 +410,8 @@ theorem isGenerating_classicalBinary (B : ExchangeMatrix (Function.Embedding.inl
     exact LaurentRing.toPolynomialFractionRing.commutes n
   · rw [laurentChart_classicalBinary, AlgEquiv.ofCommutes_apply, AlgEquiv.coe_toRingEquiv,
       e0.commutes]
-    rfl
-
-/-- Every binary seed over `R` in an ambient algebra where `2` is a unit is admissible. -/
-theorem admissible_of_isBinary {R I' K' F : Type*} [CommSemiring R] [Fintype I'] [DecidableEq I']
-    [Semiring F] [Algebra R F] {row' : K' ↪ I'} {u : Rˣ}
-    (s : Seed (CoefficientSystem.trivial R) row' u F) (hs : s.state.IsBinary)
-    (h2 : IsUnit (algebraMap R F 2)) : s.Admissible := by
-  rw [admissible_iff]
-  intro k _
-  rw [hs.valueAtOne (CoefficientSystem.trivial R) k]
-  simpa using h2
+    rw [RingHom.algebraMap_toAlgebra]
+    exact congrFun (AlgHom.coe_toRingHom LaurentRing.toPolynomialFractionRing) p
 
 /-- The canonical binary seed in the polynomial fraction field is admissible. -/
 @[simp]
@@ -500,16 +436,6 @@ theorem existsUnique_isMutationWord_classicalBinary
     isTotal_admissible.isMutationWord_mutationWord s₀ w,
     fun _ ht ↦ ((isTotal_admissible.isMutationWord_iff s₀ _ w).mp ht).symm⟩
 
-private theorem mutationWord_binary {𝕂 R I' K' : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R]
-    [DecidableEq I'] [DecidableEq K'] {c : CoefficientSystem 𝕂 R} {row' : K' ↪ I'}
-    (hc : c.IsNormalized ExchangePolynomial.binary) (B : ExchangeMatrix row') (w : List K') :
-    (ExchangeData.binary (𝕂 := 𝕂) B).mutationWord c w = ExchangeData.binary (B.mutationWord w) := by
-  induction w generalizing B with
-  | nil => simp
-  | cons k w ih =>
-    rw [ExchangeData.mutationWord_cons, ExchangeData.mutation_binary hc,
-      ExchangeMatrix.mutationWord_cons, ih]
-
 private theorem isMutationWord_classicalBinary_state
     {B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)} {w : List K}
     {t : Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.inl : K ↪ K ⊕ J) 1
@@ -517,48 +443,13 @@ private theorem isMutationWord_classicalBinary_state
     (h : (classicalBinary B).IsMutationWord w t) :
     t.state = ExchangeData.binary (B.mutationWord w) := by
   rw [h.state_eq, classicalBinary_state,
-    mutationWord_binary (CoefficientSystem.isNormalized_trivial _) B w]
-
-private theorem prod_classicalBinary_pow_toNat_eq_univ
-    (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)) (w : List K)
-    {t₁ : Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.inl : K ↪ K ⊕ J) 1
-      (FractionRing (MvPolynomial (K ⊕ J) ℤ))}
-    (k : K) (ε : ℤ) (hself : ε * (B.mutationWord w).matrix (Sum.inl k) k = 0)
-    [instF : Fintype {i : K ⊕ J // i ≠ (Function.Embedding.inl : K ↪ K ⊕ J) k}] :
-    (∏ i : {i : K ⊕ J // i ≠ (Function.Embedding.inl : K ↪ K ⊕ J) k},
-      (t₁.chart.monomial (Finsupp.single i.val 1) :
-        FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^
-          (ε * (B.mutationWord w).matrix i.val k)⁺.toNat) =
-      ∏ i : K ⊕ J, (t₁.chart.monomial (Finsupp.single i 1) :
-        FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^
-          (ε * (B.mutationWord w).matrix i k)⁺.toNat := by
-  have hsplit : (∏ i : {i : K ⊕ J // i ≠ (Function.Embedding.inl : K ↪ K ⊕ J) k},
-        (t₁.chart.monomial (Finsupp.single i.val 1) :
-          FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^
-            (ε * (B.mutationWord w).matrix i.val k)⁺.toNat) =
-      @Finset.prod {i : K ⊕ J // i ≠ (Function.Embedding.inl : K ↪ K ⊕ J) k} _ _
-        (@Finset.univ _ (Subtype.fintype _))
-        (fun i ↦ (t₁.chart.monomial (Finsupp.single i.val 1) :
-          FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^
-            (ε * (B.mutationWord w).matrix i.val k)⁺.toNat) :=
-    congrArg (fun inst ↦ @Finset.prod _ _ _ (@Finset.univ _ inst) _)
-      (Subsingleton.elim instF _)
-  rw [hsplit]
-  have hsplit2 := (Fintype.prod_eq_mul_prod_subtype_ne
-    (fun i ↦ (t₁.chart.monomial (Finsupp.single i 1) :
-      FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^
-        (ε * (B.mutationWord w).matrix i k)⁺.toNat)
-    ((Function.Embedding.inl : K ↪ K ⊕ J) k)).symm
-  rw [Function.Embedding.inl_apply, hself, posPart_zero, Int.toNat_zero, pow_zero,
-    one_mul] at hsplit2
-  exact hsplit2
+    ExchangeData.mutationWord_binary (CoefficientSystem.isNormalized_trivial _) B w]
 
 private theorem prod_classicalBinary_pow_toNat
     {B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)} {w : List K}
     {t₁ : Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.inl : K ↪ K ⊕ J) 1
       (FractionRing (MvPolynomial (K ⊕ J) ℤ))}
     (h₁ : (classicalBinary B).IsMutationWord w t₁) (k : K) (ε : ℤ)
-    (hself : ε * (B.mutationWord w).matrix (Sum.inl k) k = 0)
     (ih : ∀ j, (t₁.chart.monomial (Finsupp.single (Sum.inl j) 1) :
         FractionRing (MvPolynomial (K ⊕ J) ℤ)) =
       QsfZero.toFractionRing (K ⊕ J)
@@ -579,8 +470,20 @@ private theorem prod_classicalBinary_pow_toNat
   let sY := B.toTropicalYSeed B.hasFiniteFrozenColumnSupport_of_finite
   have hmat : (sY.mutationWord w).toExtendedMatrix = B.mutationWord w := by
     rw [YSeed.toExtendedMatrix_mutationWord, ExchangeMatrix.toExtendedMatrix_toTropicalYSeed]
-  rw [prod_classicalBinary_pow_toNat_eq_univ B w k ε hself, Units.coe_prod, map_prod]
+  let factor (i : K ⊕ J) :=
+    (t₁.chart.monomial (Finsupp.single i 1) : FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^
+      (ε * (B.mutationWord w).matrix i k)⁺.toNat
+  have hpivot : factor ((Function.Embedding.inl : K ↪ K ⊕ J) k) = 1 := by
+    dsimp only [factor]
+    rw [ExchangeMatrix.matrix_row_self, mul_zero, posPart_zero, Int.toNat_zero, pow_zero]
+  -- Match prod_subtype using the named factor and the given subtype enumeration.
+  change (∏ i : {i : K ⊕ J // i ≠ (Function.Embedding.inl : K ↪ K ⊕ J) k}, factor i) = _
+  rw [← Finset.prod_subtype (F := instF)
+    (Finset.univ.erase ((Function.Embedding.inl : K ↪ K ⊕ J) k)) (by simp) factor,
+    Finset.prod_erase Finset.univ hpivot]
+  rw [Units.coe_prod, map_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
+  dsimp only [factor]
   have hrw (u : Qsf (K ⊕ J)) (m : ℤ) :
       QsfZero.toFractionRing (K ⊕ J) ((u ^ m⁺ : Qsf (K ⊕ J)) : QsfZero (K ⊕ J)) =
         (QsfZero.toFractionRing (K ⊕ J) (u : QsfZero (K ⊕ J))) ^ m⁺.toNat := by
@@ -596,13 +499,6 @@ private theorem prod_classicalBinary_pow_toNat
       h₁.reachable.frozen_coordinate_eq (by simp)
     rw [hrw, hf, hmat, val_classicalBinary_coordinate]
     simp
-
-omit [Fintype K] [Fintype J] [DecidableEq K] [DecidableEq J] in
-private theorem dividedColumn_binary
-    (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)) (k : K) (i : K ⊕ J) :
-    (ExchangeData.binary (𝕂 := ℤ) B).dividedColumn k i = B.matrix i k := by
-  rw [ExchangeData.dividedColumn_def, ExchangeData.binary_exchange, ExchangeData.binary_polynomial,
-    ExchangePolynomial.degree_binary, Nat.cast_one, Int.ediv_one]
 
 private theorem aeval_classicalBinary_exchangeNumerator
     {B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)} {w : List K}
@@ -638,19 +534,15 @@ private theorem aeval_classicalBinary_exchangeNumerator
   rw [Finsupp.prod_fintype _ _ (fun _ ↦ zpow_zero _),
     Finsupp.prod_fintype _ _ (fun _ ↦ zpow_zero _)]
   simp only [Algebra.smul_def, map_one, one_mul, ExchangeData.negExponent_apply,
-    ExchangeData.posExponent_apply, dividedColumn_binary, Units.coe_prod,
+    ExchangeData.posExponent_apply, ExchangeData.dividedColumn_binary, Units.coe_prod,
     Units.val_zpow_eq_zpow_val, ← posPart_neg]
   have hpow (x : ℤ) (u : (FractionRing (MvPolynomial (K ⊕ J) ℤ))ˣ) :
       (u : FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^ x⁺ =
         (u : FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^ x⁺.toNat := by
     conv_lhs => rw [← Int.toNat_of_nonneg (posPart_nonneg x), zpow_natCast]
   simp_rw [hpow]
-  have hneg := prod_classicalBinary_pow_toNat h₁ k (-1)
-    (by rw [← Function.Embedding.inl_apply (β := J) k, ExchangeMatrix.matrix_row_self, mul_zero])
-    ih
-  have hpos := prod_classicalBinary_pow_toNat h₁ k 1
-    (by rw [← Function.Embedding.inl_apply (β := J) k, ExchangeMatrix.matrix_row_self, mul_zero])
-    ih
+  have hneg := prod_classicalBinary_pow_toNat h₁ k (-1) ih
+  have hpos := prod_classicalBinary_pow_toNat h₁ k 1 ih
   simp only [neg_one_mul, one_mul] at hneg hpos
   rw [hneg, hpos]
   simp only [Units.coe_prod, Units.val_zpow_eq_zpow_val]
@@ -770,6 +662,16 @@ theorem classicalPrincipal_state (B : ExchangeMatrix (Function.Embedding.refl K)
   classicalBinary_state B.principalExtension
 
 @[simp]
+theorem classicalPrincipal_form (B : ExchangeMatrix (Function.Embedding.refl K)) :
+    (classicalPrincipal B).form = 0 :=
+  classicalBinary_form B.principalExtension
+
+@[simp]
+theorem classicalPrincipal_weights (B : ExchangeMatrix (Function.Embedding.refl K)) :
+    (classicalPrincipal B).weights = 0 :=
+  classicalBinary_weights B.principalExtension
+
+@[simp]
 theorem laurentChart_classicalPrincipal (B : ExchangeMatrix (Function.Embedding.refl K)) :
     (classicalPrincipal B).laurentChart = LaurentRing.toPolynomialFractionRing :=
   laurentChart_classicalBinary B.principalExtension
@@ -806,24 +708,6 @@ end Seed
 namespace ExchangeMatrix
 
 variable {K : Type*} [DecidableEq K]
-
-private theorem toTropicalYSeed_principalExtension
-    (B : ExchangeMatrix (Function.Embedding.refl K))
-    (h : B.principalExtension.HasFiniteFrozenColumnSupport) :
-    B.principalExtension.toTropicalYSeed h = B.principalYSeed := by
-  apply YSeed.toExtendedMatrix_injective
-  simp
-
-private theorem principalYSeed_subtractionFreeCoordinate [Fintype K]
-    (B : ExchangeMatrix (Function.Embedding.refl K)) (w : List K) (j : K) :
-    B.principalYSeed.subtractionFreeCoordinate w j = B.principalPoint w j := by
-  rw [YSeed.subtractionFreeCoordinate_def, ← B.eval_principalPoint
-    (fun i ↦ Qsf.X (Sum.inl i)) (fun j ↦ Qsf.X (Sum.inr j)) w j]
-  have helim : Sum.elim (fun i : K ↦ Qsf.X (Sum.inl i)) (fun j : K ↦ Qsf.X (Sum.inr j)) =
-      (Qsf.X : K ⊕ K → Qsf (K ⊕ K)) := by
-    ext x
-    cases x <;> rfl
-  simp [helim]
 
 variable [Fintype K]
 
@@ -932,10 +816,10 @@ end Seed
 
 section RankOneCheck
 
-/-- Rank-one principal check: for the `1 × 1` zero matrix, the first mutated coordinate has
-integral Laurent representative `(1 + u) / x`. -/
+/-- For every rank-one exchange matrix, the first mutated principal coordinate has integral
+Laurent representative `(1 + u) / x`. -/
 theorem ExchangeMatrix.principalLaurent_zero_singleton
-    (B : ExchangeMatrix (Function.Embedding.refl Unit)) (hB : B.matrix () () = 0) :
+    (B : ExchangeMatrix (Function.Embedding.refl Unit)) :
     B.principalLaurent [()] () =
       (1 + LaurentRing.X (Sum.inr ())) *
         (((LaurentRing.unitX (Sum.inl ()) : (LaurentRing ℤ (Unit ⊕ Unit))ˣ)⁻¹ :
@@ -943,6 +827,7 @@ theorem ExchangeMatrix.principalLaurent_zero_singleton
           LaurentRing ℤ (Unit ⊕ Unit)) := by
   symm
   apply B.principalLaurent_unique [()] ()
+  have hB : B.matrix () () = 0 := B.matrix_row_self ()
   rw [← ExchangeMatrix.principalYSeed_subtractionFreeCoordinate,
     YSeed.subtractionFreeCoordinate_def]
   simp only [YSeed.pointMutationWordEquiv_cons, Equiv.trans_apply, YSeed.pointMutationWordEquiv_nil,
