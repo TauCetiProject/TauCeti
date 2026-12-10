@@ -5,49 +5,52 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+public import Mathlib.NumberTheory.HeckeRing.Defs
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude
-import Mathlib.Topology.Algebra.Group.Units
-import Mathlib.Topology.Instances.Matrix
-import TauCeti.GroupTheory.Commensurable.Inf
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
+import TauCeti.GroupTheory.Commensurable
 
 /-!
 # The Hecke pair of unitary similitudes and a principal level
 
-Let `E` be a CM field, `n` a finite type, `GU ⊆ GL_n(𝔸_f)` the unitary similitudes with rational
-multipliers (`TauCeti.unitarySimilitudes`), `GU⁺ ⊆ GU` the monoid of those with integral inverse
+Let `E` be a CM field, `n` a finite type, `GU ⊆ GL_n(𝔸_f)` the unitary similitudes whose
+multipliers are finite ideles of `ℚ`, that is, lie in the image of the finite ideles of `ℚ` in
+those of `E` (`TauCeti.unitarySimilitudes`), `GU⁺ ⊆ GU` the monoid of those with integral inverse
 (`TauCeti.unitarySimilitudesPlus`) and `K(𝔑) = GU ∩ K_{GL}(𝔑)` the principal level of an
 ideal `𝔑` of `𝓞 E` (`TauCeti.similitudePrincipalLevel`), where `K_{GL}(𝔑)` is the principal
 congruence level of `GL_n(𝔸_f)`.
 
-Every element of `GU` commensurates `K(𝔑)`: for `𝔑 ≠ ⊥` the level `K_{GL}(𝔑)` is compact and
-open in `GL_n(𝔸_f)`, so the whole of `GL_n(𝔸_f)` commensurates it, and an element of `GU`
-commensurates its intersection with `GU`; `K(⊥)` is trivial. As `K(𝔑) ⊆ GU⁺`, both
-`(GU, K(𝔑))` and `(GU⁺, K(𝔑))` are Hecke pairs, so every double coset `K(𝔑) g K(𝔑)` with
-`g ∈ GU` is a finite union of cosets `h K(𝔑)`.
+Every element of `GU` commensurates `K(𝔑)`: the whole of `GL_n(𝔸_f)` commensurates `K_{GL}(𝔑)`
+(`IsDedekindDomain.FiniteAdeleRing.commensurator_principalLevel_eq_top`), and an element of `GU`
+commensurates `GU` itself, hence the intersection. As `K(𝔑) ⊆ GU⁺`, both `(K(𝔑), GU)` and
+`(K(𝔑), GU⁺)` are Hecke pairs, in `GL_n(𝔸_f)` and, through the trace `K(𝔑) ∩ GU` of `K(𝔑)` on
+`GU`, in `GU`. So every double coset `K(𝔑) g K(𝔑)` with `g ∈ GU` is a finite union of cosets
+`h K(𝔑)`: the general `Fintype` instance on `DoubleCoset.DecompQuotient` for an element of the
+monoid of a Hecke triple, with `Subgroup.IsCosetSystem.finite_iff`, applies.
 
 ## Main results
 
 * `TauCeti.unitarySimilitudes_le_commensurator_similitudePrincipalLevel`: `GU` commensurates
   `K(𝔑)`.
-* `TauCeti.similitudePrincipalLevel_le_unitarySimilitudesPlus`: `K(𝔑) ⊆ GU⁺`.
 * `TauCeti.isHeckeTriple_unitarySimilitudes_similitudePrincipalLevel`,
   `TauCeti.isHeckeTriple_unitarySimilitudesPlus_similitudePrincipalLevel`: the Hecke pairs
-  `(GU, K(𝔑))` and `(GU⁺, K(𝔑))`.
-* `TauCeti.finite_decompQuotient_similitudePrincipalLevel`,
-  `TauCeti.finite_image_mk_doubleCoset_similitudePrincipalLevel`: `K(𝔑) g K(𝔑)` is a finite
-  union of cosets `h K(𝔑)` for `g ∈ GU`.
+  `(K(𝔑), GU)` and `(K(𝔑), GU⁺)` in `GL_n(𝔸_f)`.
+* `TauCeti.commensurator_subgroupOf_similitudePrincipalLevel_eq_top`: `GU` commensurates the trace
+  of `K(𝔑)` on `GU`.
+* `TauCeti.isHeckeTriple_top_subgroupOf_similitudePrincipalLevel`,
+  `TauCeti.isHeckeTriple_comap_unitarySimilitudesPlus_subgroupOf_similitudePrincipalLevel`: the
+  Hecke pairs `(K(𝔑), GU)` and `(K(𝔑), GU⁺)` in `GU`.
 
 ## References
 
 * https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
   it descends from https://github.com/lsernau/grh-lean): the monoid `New.Variety.GUPlus`
   (`src/Lib/Shimura/Uniformisation/AdelicFrames.lean`), the level `New.Variety.levelGU`
-  (`src/Lib/Shimura/HeckeTower/HeckeData.lean`) and the common level for finitely many conjugates
-  `New.Variety.exists_level_conj_mem` (`src/Lib/Shimura/HeckeTower/Model.lean`). The source does
-  not form the Hecke pair; here it follows from compactness and openness of the principal
-  congruence levels of `GL_n(𝔸_f)`.
+  (`src/Lib/Shimura/HeckeTower/HeckeData.lean`), the common level for finitely many conjugates
+  `New.Variety.exists_level_conj_mem` and the anonymous instance that
+  `(levelGU n 𝔪).subgroupOf (levelGU n 𝔑)` has finite index, whose argument through the
+  intersection with `GU` is generalised by `Subgroup.Commensurable.inf`
+  (`src/Lib/Shimura/HeckeTower/Model.lean`). The source does not form the Hecke pair; here it
+  follows from compactness and openness of the principal congruence levels of `GL_n(𝔸_f)`.
 -/
 
 public section
@@ -64,60 +67,58 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintyp
 `K(𝔑)`. -/
 theorem unitarySimilitudes_le_commensurator_similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) :
     unitarySimilitudes E n ≤ commensurator (similitudePrincipalLevel E n 𝔑) := by
-  rcases eq_or_ne 𝔑 ⊥ with rfl | h𝔑
-  · -- `K(⊥)` is trivial, and every conjugate of the trivial subgroup is trivial.
-    intro g _
-    rw [similitudePrincipalLevel_bot, commensurator_mem_iff, Subgroup.smul_bot]
-  -- `K(𝔑)` is `GU ⊓ K_{GL}(𝔑)` by definition.
-  have hK : similitudePrincipalLevel E n 𝔑 = unitarySimilitudes E n ⊓ principalLevel E n 𝔑 :=
-    SetLike.ext fun _ ↦ mem_similitudePrincipalLevel_iff
-  rw [hK]
-  refine le_trans ?_ (inf_commensurator_le _ _)
-  rw [commensurator_eq_top_of_isCompact_of_isOpen (isCompact_principalLevel E n 𝔑)
-    (isOpen_principalLevel E n h𝔑), inf_top_eq]
+  rw [similitudePrincipalLevel_def]
+  refine (le_inf (Subgroup.le_commensurator _) ?_).trans
+    (Subgroup.commensurator_inf_commensurator_le_commensurator_inf _ _)
+  rw [commensurator_principalLevel_eq_top]
+  exact le_top
 
-/-- The principal level lies in `GU⁺`: an element of `K(𝔑)` has integral inverse. -/
-theorem similitudePrincipalLevel_le_unitarySimilitudesPlus (𝔑 : Ideal (𝓞 E)) :
-    (similitudePrincipalLevel E n 𝔑).toSubmonoid ≤ unitarySimilitudesPlus E n := fun _ hg ↦
-  let ⟨hGU, _, hinv, _⟩ := mem_similitudePrincipalLevel_iff_forall.mp hg
-  mem_unitarySimilitudesPlus_iff.mpr ⟨hGU, hinv⟩
-
-/-- **The Hecke pair `(GU, K(𝔑))`**: the principal level `K(𝔑)` and the group `GU`
-of unitary similitudes form a Hecke pair. -/
+/-- **The Hecke pair `(K(𝔑), GU)`**: the principal level `K(𝔑)` and the group `GU`
+of unitary similitudes form a Hecke pair in `GL_n(𝔸_f)`. -/
 instance isHeckeTriple_unitarySimilitudes_similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) :
     IsHeckeTriple (unitarySimilitudes E n).toSubmonoid (similitudePrincipalLevel E n 𝔑)
       (similitudePrincipalLevel E n 𝔑) :=
-  .of_diagonal (similitudePrincipalLevel_le 𝔑)
-    (unitarySimilitudes_le_commensurator_similitudePrincipalLevel 𝔑)
+  .of_diagonal (Subgroup.toSubmonoid_le.mpr (similitudePrincipalLevel_le 𝔑))
+    (Subgroup.toSubmonoid_le.mpr (unitarySimilitudes_le_commensurator_similitudePrincipalLevel 𝔑))
 
-/-- **The Hecke pair `(GU⁺, K(𝔑))`**: the principal level `K(𝔑)` and the monoid
-`GU⁺` of unitary similitudes with integral inverse form a Hecke pair. -/
+/-- **The Hecke pair `(K(𝔑), GU⁺)`**: the principal level `K(𝔑)` and the monoid
+`GU⁺` of unitary similitudes with integral inverse form a Hecke pair in `GL_n(𝔸_f)`. -/
 instance isHeckeTriple_unitarySimilitudesPlus_similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) :
     IsHeckeTriple (unitarySimilitudesPlus E n) (similitudePrincipalLevel E n 𝔑)
       (similitudePrincipalLevel E n 𝔑) :=
   .of_diagonal (similitudePrincipalLevel_le_unitarySimilitudesPlus 𝔑)
-    (unitarySimilitudesPlus_le.trans
-      (unitarySimilitudes_le_commensurator_similitudePrincipalLevel 𝔑))
+    (unitarySimilitudesPlus_le.trans (Subgroup.toSubmonoid_le.mpr
+      (unitarySimilitudes_le_commensurator_similitudePrincipalLevel 𝔑)))
 
-/-- **Double cosets of the principal level decompose into finitely many cosets**: for `g ∈ GU`,
-the decomposition quotient `K(𝔑) ⧸ (K(𝔑) ∩ g K(𝔑) g⁻¹)`, which indexes the left cosets of `K(𝔑)`
-in `K(𝔑) g K(𝔑)`, is finite. -/
-theorem finite_decompQuotient_similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) {g : GL n 𝔸ᶠ[E]}
-    (hg : g ∈ unitarySimilitudes E n) :
-    Finite (DoubleCoset.DecompQuotient (similitudePrincipalLevel E n 𝔑)
-      (similitudePrincipalLevel E n 𝔑) g) := by
-  have := (IsHeckeTriple.commensurable_conjAct_right (H₁ := similitudePrincipalLevel E n 𝔑)
-    (H₂ := similitudePrincipalLevel E n 𝔑) (⟨g, hg⟩ : (unitarySimilitudes E n).toSubmonoid)).1
-  infer_instance
+/-- **`GU` commensurates the principal level inside `GU`**: every element of `GU` commensurates the
+trace `K(𝔑) ∩ GU` of `K(𝔑)` on `GU`, as a subgroup of `GU`. -/
+theorem commensurator_subgroupOf_similitudePrincipalLevel_eq_top (𝔑 : Ideal (𝓞 E)) :
+    commensurator ((similitudePrincipalLevel E n 𝔑).subgroupOf (unitarySimilitudes E n)) = ⊤ := by
+  rw [← comap_commensurator_map (unitarySimilitudes E n).subtype_injective,
+    Subgroup.subgroupOf_map_subtype, inf_of_le_left (similitudePrincipalLevel_le 𝔑), eq_top_iff]
+  exact fun g _ ↦ Subgroup.mem_comap.mpr
+    (unitarySimilitudes_le_commensurator_similitudePrincipalLevel 𝔑 g.property)
 
-/-- **Double cosets of the principal level are finite unions of cosets**: for `g ∈ GU`, the
-double coset `K(𝔑) g K(𝔑)` meets only finitely many left cosets `h K(𝔑)`. -/
-theorem finite_image_mk_doubleCoset_similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) {g : GL n 𝔸ᶠ[E]}
-    (hg : g ∈ unitarySimilitudes E n) :
-    ((QuotientGroup.mk : GL n 𝔸ᶠ[E] → GL n 𝔸ᶠ[E] ⧸ similitudePrincipalLevel E n 𝔑) ''
-      DoubleCoset.doubleCoset g (similitudePrincipalLevel E n 𝔑)
-        (similitudePrincipalLevel E n 𝔑)).Finite :=
-  (Subgroup.isCosetSystem_out_mul _ _ g).finite_iff.mp
-    (finite_decompQuotient_similitudePrincipalLevel 𝔑 hg)
+/-- **The Hecke pair `(K(𝔑), GU)` in `GU`**: the trace of `K(𝔑)` on `GU` and the whole group `GU`
+form a Hecke pair in `GU`. -/
+instance isHeckeTriple_top_subgroupOf_similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) :
+    IsHeckeTriple (⊤ : Submonoid (unitarySimilitudes E n))
+      ((similitudePrincipalLevel E n 𝔑).subgroupOf (unitarySimilitudes E n))
+      ((similitudePrincipalLevel E n 𝔑).subgroupOf (unitarySimilitudes E n)) :=
+  .of_diagonal le_top (by
+    rw [commensurator_subgroupOf_similitudePrincipalLevel_eq_top, Subgroup.top_toSubmonoid])
+
+/-- **The Hecke pair `(K(𝔑), GU⁺)` in `GU`**: the trace of `K(𝔑)` on `GU` and the monoid `GU⁺`,
+pulled back to `GU`, form a Hecke pair in `GU`. -/
+instance isHeckeTriple_comap_unitarySimilitudesPlus_subgroupOf_similitudePrincipalLevel
+    (𝔑 : Ideal (𝓞 E)) :
+    IsHeckeTriple ((unitarySimilitudesPlus E n).comap (unitarySimilitudes E n).subtype)
+      ((similitudePrincipalLevel E n 𝔑).subgroupOf (unitarySimilitudes E n))
+      ((similitudePrincipalLevel E n 𝔑).subgroupOf (unitarySimilitudes E n)) :=
+  .of_diagonal
+    (fun _ hg ↦ Submonoid.mem_comap.mpr (similitudePrincipalLevel_le_unitarySimilitudesPlus 𝔑
+      (Subgroup.mem_subgroupOf.mp ((Subgroup.mem_toSubmonoid _ _).mp hg))))
+    (by rw [commensurator_subgroupOf_similitudePrincipalLevel_eq_top, Subgroup.top_toSubmonoid]
+        exact le_top)
 
 end TauCeti

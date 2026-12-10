@@ -48,6 +48,7 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
 * `TauCeti.finiteAdelicUnitaryGroup_le_unitarySimilitudes`: `U(1_n)(𝔸_f) ⊆ GU`.
 * `TauCeti.mem_similitudePrincipalLevel_iff_forall`: the entrywise description of `K(𝔑)`;
   `TauCeti.similitudePrincipalLevel_mono`, `TauCeti.similitudePrincipalLevel_bot`.
+* `TauCeti.similitudePrincipalLevel_le_unitarySimilitudesPlus`: `K(𝔑) ⊆ GU⁺`.
 * `TauCeti.principalUnitaryLevel_eq_subgroupOf`: the unitary principal level is the trace of
   `K(𝔑)` on `U(1_n)(𝔸_f)`.
 * `TauCeti.IsFrameFor.exists_pos_isFrameFor_mul`: frames under `GU`.
@@ -63,7 +64,8 @@ transpose of a matrix `g` over `𝔸_f`. The units `Ô_ℚ^×` map to `𝔸_f^×
   `New.Variety.levelGU`).
 * https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, file
   `src/Lib/Shimura/HeckeTower/HeckeData.lean` (the proof of `New.Variety.eventually_isNeat`, for
-  the frames for `1`); Apache 2.0, descended from https://github.com/lsernau/grh-lean.
+  the frames for `1`, and `New.Variety.mem_GUPlus_of_mem_levelGU`, for `K(𝔑) ⊆ GU⁺`); Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -187,6 +189,12 @@ the intersection of `GU` with the principal congruence level `principalLevel E n
 def similitudePrincipalLevel (𝔑 : Ideal (𝓞 E)) : Subgroup (GL n 𝔸ᶠ[E]) :=
   unitarySimilitudes E n ⊓ principalLevel E n 𝔑
 
+variable (E n) in
+/-- The principal level `K(𝔑)` is, by definition, `GU ⊓ principalLevel E n 𝔑`. -/
+theorem similitudePrincipalLevel_def (𝔑 : Ideal (𝓞 E)) :
+    similitudePrincipalLevel E n 𝔑 = unitarySimilitudes E n ⊓ principalLevel E n 𝔑 :=
+  (rfl)
+
 theorem mem_similitudePrincipalLevel_iff {𝔑 : Ideal (𝓞 E)} {g : GL n 𝔸ᶠ[E]} :
     g ∈ similitudePrincipalLevel E n 𝔑 ↔
       g ∈ unitarySimilitudes E n ∧ g ∈ principalLevel E n 𝔑 :=
@@ -205,6 +213,13 @@ theorem mem_similitudePrincipalLevel_iff_forall {𝔑 : Ideal (𝓞 E)} {g : GL 
 theorem similitudePrincipalLevel_le (𝔑 : Ideal (𝓞 E)) :
     similitudePrincipalLevel E n 𝔑 ≤ unitarySimilitudes E n :=
   inf_le_left
+
+/-- The principal level lies in `GU⁺`: an element of `K(𝔑)` has integral inverse. -/
+theorem similitudePrincipalLevel_le_unitarySimilitudesPlus (𝔑 : Ideal (𝓞 E)) :
+    (similitudePrincipalLevel E n 𝔑).toSubmonoid ≤ unitarySimilitudesPlus E n := fun _ hg ↦
+  let ⟨hGU, _, hinv, _⟩ :=
+    mem_similitudePrincipalLevel_iff_forall.mp ((Subgroup.mem_toSubmonoid _ _).mp hg)
+  mem_unitarySimilitudesPlus_iff.mpr ⟨hGU, hinv⟩
 
 variable (E n) in
 /-- `K(𝔐) ≤ K(𝔑)` whenever `𝔐 ⊆ 𝔑`. -/
