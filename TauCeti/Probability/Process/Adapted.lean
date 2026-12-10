@@ -41,7 +41,7 @@ theorem StronglyAdapted.measurable_iSup_eNorm_sub [Countable ι] (hu : StronglyA
     (((hu n).mono (ℱ.le n)).sub ((hu l).mono (ℱ.le l))).eNorm
 
 /-- The running maximum `⨆ n ≤ i, ‖u n‖ₑ` of a strongly adapted process with countable time is
-measurable with respect to `ℱ i`; it is thus a predictable majorant for jumps after time `i`. -/
+measurable with respect to `ℱ i`. -/
 theorem StronglyAdapted.measurable_biSup_eNorm [Countable ι] (hu : StronglyAdapted ℱ u) (i : ι) :
     Measurable[ℱ i] fun ω ↦ ⨆ n ≤ i, ‖u n ω‖ₑ :=
   Measurable.iSup fun _ ↦ Measurable.iSup fun hn ↦ (hu.stronglyMeasurable_le hn).eNorm
