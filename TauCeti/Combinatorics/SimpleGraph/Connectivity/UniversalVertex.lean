@@ -43,9 +43,8 @@ theorem IsUniversal.isVertexConnected_iff (hx : G.IsUniversal x) :
       simp [add_comm, add_left_comm]
     · by_cases hxs : x ∈ s
       · have heq : Subtype.val '' ({x}ᶜ ↓∩ s) = s \ {x} := by
-          ext y
-          simp only [Set.mem_image, Set.mem_preimage, Set.mem_sdiff, Set.mem_singleton_iff]
-          aesop
+          simpa only [Set.sdiff_eq, Set.inter_comm] using
+            Subtype.image_preimage_val ({x}ᶜ : Set V) s
         have ht : ({x}ᶜ ↓∩ s).encard < k := by
           have hc := Set.encard_sdiff_singleton_add_one hxs
           rw [← heq, Subtype.val_injective.encard_image] at hc
