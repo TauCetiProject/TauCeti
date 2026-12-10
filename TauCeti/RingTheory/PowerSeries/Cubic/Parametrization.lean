@@ -24,7 +24,8 @@ Along a normalized parametrization, `y = X + O(X²)` and `x = X² + O(X³)`
 (`IsNormalizedCubicParametrization.coeff_one_y`, `coeff_two_x`, and
 `coeff_one_eq_zero_of_cubic_series`). If `a` lies in a subring `𝒪`, then `x` lies in the ring
 `𝒪⟦y⟧` of series in `y` over `𝒪`, and `d/dX` maps `𝒪⟦y⟧` into itself
-(`TauCeti.mem_substSubring_of_cubic_series`, `IsNormalizedCubicParametrization.mem_substSubring`,
+(`TauCeti.mem_substSubring_of_cubic_series` in `Cubic/Basic.lean`,
+`IsNormalizedCubicParametrization.mem_substSubring`,
 `IsNormalizedCubicParametrization.derivative_mem_substSubring`).
 
 `IsNormalizedCubicParametrization.map` gives a normalized parametrization over the target
@@ -73,14 +74,6 @@ theorem IsNormalizedCubicParametrization.coeff_two_x {a : R} {x y : R⟦X⟧}
     (h : IsNormalizedCubicParametrization a x y) : coeff 2 x = 1 := by
   rw [coeff_two_eq_of_cubic_series h.constantCoeff_x h.constantCoeff_y h.equation, h.coeff_one_y,
     one_pow]
-
-/-- If `a` lies in a subring `𝒪` and `x, y` with zero constant terms lie on the cubic
-`y² + axy = x³ + x`, then `x` is a series in `y` with coefficients in `𝒪`. -/
-theorem mem_substSubring_of_cubic_series {𝒪 : Subring R} {a : R} (ha : a ∈ 𝒪) {x y : R⟦X⟧}
-    (hx : constantCoeff x = 0) (hy : constantCoeff y = 0)
-    (h : y ^ 2 + C a * x * y = x ^ 3 + x) : x ∈ substSubring 𝒪 y hy := by
-  obtain ⟨f, -, -, hf⟩ := 𝒪.subtype.exists_map_subst_eq_of_cubic_series ⟨a, ha⟩ hx hy h
-  exact mem_substSubring_iff.2 ⟨f, hf⟩
 
 /-- If `a` lies in a subring `𝒪`, the first coordinate is a series in the second one with
 coefficients in `𝒪`. -/
