@@ -40,6 +40,7 @@ namespace TauCeti
 /-- Over a finite field `k` of characteristic two, the plane `[a, b]`, that is
 `a * x ^ 2 + x * y + b * y ^ 2`, is anisotropic exactly when the absolute trace of `a * b` is
 nonzero. -/
+@[simp low]
 theorem anisotropic_binaryQuadraticForm_iff_trace_mul_ne_zero {k : Type*} [Field k] [Finite k]
     [Algebra (ZMod 2) k] (a b : k) :
     (binaryQuadraticForm k a b).Anisotropic ↔ Algebra.trace (ZMod 2) k (a * b) ≠ 0 := by
