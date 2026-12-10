@@ -61,6 +61,7 @@ theorem functionsIn_relabel (t : L.Term α) (g : α → β) :
 
 /-- The function symbols of a substituted term are those of the original term and those of the
 terms substituted for its variables. -/
+@[simp]
 theorem functionsIn_subst [DecidableEq α] (t : L.Term α) (f : α → L.Term β) :
     (t.subst f).functionsIn = t.functionsIn ∪ ⋃ a ∈ t.varFinset, (f a).functionsIn := by
   induction t with
