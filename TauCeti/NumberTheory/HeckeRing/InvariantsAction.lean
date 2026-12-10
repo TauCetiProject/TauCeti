@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.HeckeRing.Algebra
 public import TauCeti.NumberTheory.HeckeRing.Representation
 import TauCeti.NumberTheory.HeckeRing.LinearExtension
-import TauCeti.NumberTheory.HeckeRing.One
 
 /-!
 # The action of a Hecke ring on invariant vectors
@@ -20,9 +19,9 @@ finite union `⊔ᵢ bᵢ H` of left cosets and acts on the `H`-invariants of `V
 ring `𝕋 Δ H R`, the `R`-linear combinations of double cosets with the convolution product, on
 the `H`-invariants: `f` acts by `v ↦ ∑_{g H} f(g) ρ(g) v`. It is an `R`-algebra homomorphism
 `𝕋 Δ H R →ₐ[R] Module.End R (invariants (ρ.comp H.subtype))`
-(`HeckeCosetModule.invariantsAction`): the identity double coset `H` acts as the identity, and a
-product of double cosets acts as the composition of their actions
-(`HeckeCoset.invariantsHecke_comp`).
+(`HeckeCosetModule.invariantsAction`): the identity double coset `H` acts as the identity
+(`HeckeCoset.invariantsHecke_one`), and a product of double cosets acts as the composition of
+their actions (`HeckeCoset.invariantsHecke_comp`).
 
 ## Main definitions
 
@@ -32,7 +31,6 @@ product of double cosets acts as the composition of their actions
 
 ## Main results
 
-* `HeckeCoset.invariantsHecke_one`: the identity double coset acts as the identity.
 * `HeckeCosetModule.invariantsAction_single`: a multiple `c [D]` of a double coset acts as `c`
   times the action of `D`.
 * `HeckeCosetModule.coe_invariantsAction_apply`: `f` acts by `v ↦ ∑_{gH} f(g) ρ(g) v`, the Hecke
@@ -54,20 +52,6 @@ open scoped HeckeCosetModule
 
 variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V] {Δ : Submonoid G}
   {H : Subgroup G} [IsHeckeTriple Δ H H] (ρ : Representation R G V)
-
-namespace HeckeCoset
-
-/-- **The identity double coset acts as the identity** on the `H`-invariants. -/
-@[simp]
-theorem invariantsHecke_one : (1 : HeckeCoset Δ H H).invariantsHecke ρ = 1 := by
-  ext v
-  have hrep : (((1 : HeckeCoset Δ H H).rep : Δ) : G) ∈ doubleCoset (1 : G) H H :=
-    rep_mk_mem_doubleCoset (H₁ := H) (H₂ := H) ⟨1, Δ.one_mem⟩
-  rw [invariantsHecke_eq_sum_of_isCosetSystem _ ρ
-    ((Subgroup.isCosetSystem_congr_of_mem hrep).2 (Subgroup.isCosetSystem_one H)) v]
-  simp
-
-end HeckeCoset
 
 namespace HeckeCosetModule
 
