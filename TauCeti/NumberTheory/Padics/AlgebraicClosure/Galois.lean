@@ -131,7 +131,7 @@ theorem mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one
 end LocalField
 
 /-- For a finite extension `K / ℚ_[p]` inside `PadicAlgCl p`, there is a Frobenius element
-`φ ∈ K.fixingSubgroup` for `p ^ inertiaDegree ℚ_[p] K` such that `K.fixingSubgroup` is contained
+`φ ∈ K.fixingSubgroup` for `p ^ f`, for some `f ≠ 0`, such that `K.fixingSubgroup` is contained
 in the closure of `{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}`. -/
 theorem exists_isFrob_and_fixingSubgroup_subset_closure
     (K : IntermediateField ℚ_[p] (PadicAlgCl p)) [FiniteDimensional ℚ_[p] K] :
