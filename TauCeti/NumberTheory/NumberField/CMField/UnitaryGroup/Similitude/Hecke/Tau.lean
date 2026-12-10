@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.SafePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.CentralScalar
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.SplitHecke
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.SplitPlace
 public import TauCeti.RepresentationTheory.Level.Algebra
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Integrality

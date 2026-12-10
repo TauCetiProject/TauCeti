@@ -375,8 +375,8 @@ theorem mul_left_of_commute {K L : Subgroup G} {g c : G} (hc : ∀ k ∈ K, Comm
 /-- **The coset function of a coset system.** For a finite coset system `reps` of `KgL`, the image
 of `∑ᵢ [reps i]` under `G → G ⧸ L`, evaluated at the coset of `x`, is `1` for `x ∈ KgL` and `0`
 otherwise. -/
-theorem mapDomain_sum_single_apply {S : Type*} [Semiring S] {K L : Subgroup G} {g : G}
-    [Fintype ι] {reps : ι → G} (h : IsCosetSystem K L g reps) (x : G) :
+theorem mapDomain_sum_single_apply {S : Type*} [AddCommMonoid S] [One S] {K L : Subgroup G}
+    {g : G} [Fintype ι] {reps : ι → G} (h : IsCosetSystem K L g reps) (x : G) :
     Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ L) (∑ i, Finsupp.single (reps i) (1 : S)) x =
       (doubleCoset g K L).indicator 1 x := by
   classical

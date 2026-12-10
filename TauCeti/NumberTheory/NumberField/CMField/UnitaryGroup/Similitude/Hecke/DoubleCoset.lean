@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Pair
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.TauHecke
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Tau
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.InverseTranspose
 
 /-!
@@ -19,8 +19,9 @@ quadratic field. Let `w` be a split finite place of `E` with `𝔑` contained in
 `conj w`, in particular a safe place (`TauCeti.IsSafePlace.not_le`,
 `TauCeti.IsSafePlace.not_le_conjPlace`), `ϖ` a uniformizer of `𝒪_w` with image `π` in `E_w`,
 `j ≤ n`, and `c_w` the central scalar of `π` (`TauCeti.centralScalar`). For each `j`-dimensional
-subspace `U` of `k_wⁿ` let `γ_U ∈ GL_n(E_w)` be the image of an integral `A` with `A B = ϖ 1` whose
-reduction has kernel `U`, and `g_U = c_w^{-j} j_w(γ_Uᵀ)` (`TauCeti.heckeElement`).
+subspace `U` of `k_wⁿ` let `γ_U ∈ GL_n(E_w)` be the image of an integral `A` with `A B = ϖ 1` for
+an integral `B`, whose reduction has kernel `U`, and `g_U = c_w^{-j} j_w(γ_Uᵀ)`
+(`TauCeti.heckeElement`).
 
 * The cosets `g_U K(𝔑)` are distinct and their union is the double coset `K(𝔑) g_{w,j} K(𝔑)` of
   `g_{w,j} = c_w^{-j} j_w(η_jᵀ)`, `η_j = diag(π 1_j, 1_{n - j})`, which is contained in `GU⁺`.
@@ -85,8 +86,9 @@ variable {n : ℕ} {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w) {�
 /-- **The cosets `g_U K(𝔑)` decompose `K(𝔑) g_{w,j} K(𝔑)`.** Let `𝔑` be contained in neither `w`
 nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π`, `j ≤ n`, `s` the set of `j`-dimensional
 subspaces `U` of `k_wⁿ`, and for `U ∈ s` let `γ_U` be the image of an integral `A` with `A B = ϖ 1`
-whose reduction has kernel `U`. Then the cosets `c_w^{-j} j_w(γ_Uᵀ) K(𝔑)`, `U ∈ s`, are distinct
-and their union is `K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`, for `η_j = diag(π 1_j, 1_{n - j})`. -/
+for an integral `B`, whose reduction has kernel `U`. Then the cosets
+`c_w^{-j} j_w(γ_Uᵀ) K(𝔑)`, `U ∈ s`, are distinct and their union is
+`K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`, for `η_j = diag(π 1_j, 1_{n - j})`. -/
 theorem isCosetSystem_heckeElement (h𝔑 : ¬ 𝔑 ≤ w.asIdeal) (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal)
     (hϖ : Irreducible ϖ) (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n)
     (s : Finset (Submodule (ResidueField (w.adicCompletionIntegers E))
@@ -146,9 +148,9 @@ variable (K₀) in
 /-- **The coset function of `τ_{w,j}` is the indicator of `K(𝔑) g_{w,j} K(𝔑)`.** Let `𝔑` be
 contained in neither `w` nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π`, `j ≤ n`, and for
 each `j`-dimensional subspace `U` of `k_wⁿ` let `γ_U` be the image of an integral `A` with
-`A B = ϖ 1` whose reduction has kernel `U`. The image of `τ_{w,j} = ∑_{dim U = j} [g_U]` in the
-functions on `GL_n(𝔸_f) ⧸ K(𝔑)` takes the value `1` at the cosets in
-`K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)` and `0` elsewhere. -/
+`A B = ϖ 1` for an integral `B`, whose reduction has kernel `U`. The image of
+`τ_{w,j} = ∑_{dim U = j} [g_U]` in the functions on `GL_n(𝔸_f) ⧸ K(𝔑)` takes the value `1` at the
+cosets in `K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)` and `0` elsewhere. -/
 theorem mapDomain_coeff_tauHecke_apply (S : Type*) [Semiring S] (h𝔑 : ¬ 𝔑 ≤ w.asIdeal)
     (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) (hϖ : Irreducible ϖ)
     (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {j : ℕ} (hj : j ≤ n)
@@ -187,8 +189,9 @@ variable {S : Type*} [CommSemiring S] {V : Type*} [AddCommMonoid V] [Module S V]
 /-- **`τ_{w,j}` acts on `K(𝔑)`-fixed vectors as its double coset operator.** Let `𝔑` be contained
 in neither `w` nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π`, `j ≤ n`, and for each
 `j`-dimensional subspace `U` of `k_wⁿ` let `γ_U` be the image of an integral `A` with `A B = ϖ 1`
-whose reduction has kernel `U`. On a `K(𝔑)`-fixed vector `v` of a representation `ρ` of
-`GL_n(𝔸_f)`, `τ_{w,j}` acts as the double coset operator of `K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`. -/
+for an integral `B`, whose reduction has kernel `U`. On a `K(𝔑)`-fixed vector `v` of a
+representation `ρ` of `GL_n(𝔸_f)`, `τ_{w,j}` acts as the double coset operator of
+`K(𝔑) c_w^{-j} j_w(η_jᵀ) K(𝔑)`. -/
 theorem asAlgebraHom_tauHecke_apply_eq_doubleCosetOperator
     (ρ : Representation S (GL (Fin n) 𝔸ᶠ[E]) V) (hw : w.conjPlace ≠ w) {𝔑 : Ideal (𝓞 E)}
     (h𝔑 : ¬ 𝔑 ≤ w.asIdeal) (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) {v : V}
