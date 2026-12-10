@@ -10,7 +10,7 @@ public import TauCeti.Analysis.BoundedVariation.Perimeter
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.BoundedVariation.Convolution
 import TauCeti.Analysis.FunctionalSpaces.SobolevInequality
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # The Sobolev inequality for functions of bounded variation

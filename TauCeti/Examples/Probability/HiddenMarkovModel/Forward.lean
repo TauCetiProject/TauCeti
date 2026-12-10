@@ -49,7 +49,7 @@ theorem forward_likelihood_two_state :
     model.likelihood obs 0 = ENNReal.ofReal (1 / 2) ∧
     model.likelihood obs 1 = ENNReal.ofReal (9 / 32) ∧
     model.likelihood obs 2 = ENNReal.ofReal (15 / 128) := by
-  norm_num [HMM.likelihood_eq_tsum_forward, tsum_fintype, Fin.sum_univ_two,
+  norm_num [HMM.likelihood_def, tsum_fintype, Fin.sum_univ_two,
     model, obs,
     fair, noisy, PMF.ofFintype_apply, ← ENNReal.ofReal_mul, ← ENNReal.ofReal_add]
 

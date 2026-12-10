@@ -60,6 +60,8 @@ symplectic manifold at a critical point; the manifold statement is not proved he
 
 ## Main results
 
+* `SymplecticForm.hasDerivAt_const_hamiltonianVectorField`: the constant curve at a critical point
+  of `F` is an integral curve of `X_F`.
 * `SymplecticForm.fderiv_timeDependentHamiltonianFlow_const_mul`: at a critical point `p`, the
   derivative of the evolution of `εF` from `s` to `t` is `exp ((t - s) ε dX_F(p))`.
 * `SymplecticForm.isNondegenerateCriticalPoint_of_isNondegenerateFixedPt`: a nondegenerate constant
@@ -89,6 +91,13 @@ namespace TauCeti.SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   (ω : SymplecticForm V) {F : V → ℝ} {p : V}
+
+/-- At a critical point `p` of `F` the Hamiltonian vector field `X_F` vanishes, so the constant
+curve at `p` is an integral curve of `X_F`. -/
+theorem hasDerivAt_const_hamiltonianVectorField (hp : fderiv ℝ F p = 0) (t : ℝ) :
+    HasDerivAt (fun _ : ℝ ↦ p) (ω.hamiltonianVectorField F p) t := by
+  rw [(ω.hamiltonianVectorField_eq_zero_iff F p).2 hp]
+  exact hasDerivAt_const t p
 
 /-- At a critical point of `F` the Hamiltonian vector field of `εF` vanishes, so the constant curve
 is an integral curve. -/

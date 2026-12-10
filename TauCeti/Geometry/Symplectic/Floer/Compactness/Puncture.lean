@@ -90,10 +90,12 @@ its values: near a puncture of finite energy the energy density blows up strictl
   (`IsNondegenerate.lipschitzOnWith_comp_of_floerEnergyDensity_le`), so a disc of a fixed small
   radius has small image, and the mean-value inequality without constant term bounds the density
   at the centre by a multiple of the energy, which tends to zero. Its rescaled form
-  (`IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral`), for the rescaled
-  maps of `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_and_setIntegral_rescale_le`, says
-  that if the energies over discs `B_{s a}(p a)` tend to zero along any filter, then so do the
-  scaled densities `(s a)² ρ(p a)`.
+  (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`), for the
+  rescaled maps of `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_and_setIntegral_rescale_le`,
+  says that on a disc `B_s(p)` of any radius, energy less than `δ` gives `s² ρ(p) < η`; so if the
+  energies over discs `B_{s a}(p a)` tend to zero along any filter, then so do the scaled
+  densities `(s a)² ρ(p a)`
+  (`IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral`).
 * **Decay at a puncture** (`IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE`,
   `IsNondegenerate.tendsto_norm_sub_mul_norm_fderiv_comp_nhdsNE`). For a `J₀`-holomorphic map of
   finite energy on a punctured disc `B_R(z₀) \ {z₀}`, `|z - z₀|² ρ(z) → 0` and
@@ -114,8 +116,12 @@ derivative `o(1)` in the angle through `e`. In a vector space the corresponding 
 the decay of the energy and the continuous extension across the puncture. In a closed manifold the
 continuous extension across a puncture is proved from these estimates in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity`
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`); the removal
-of the singularity at infinity of a bubble is not proved here.
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_continuousOn_update_of_finite_energy`), together
+with the smoothness of the filling
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_contMDiffOn_update_of_finite_energy`), and the
+removal of the singularity at infinity of a bubble in
+`TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity`
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`).
 
 ## References
 
@@ -780,19 +786,56 @@ theorem IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_l
   exact (hρ k).not_gt hk
 
 /-- **Small energy, small energy density, at every scale.** Under the hypotheses of
-`IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt`, let `u` be `C³` on an
-open set `U ⊆ ℝ × ℝ` and `J₀`-holomorphic there, with energy density `ρ`. Let `B_{s a}(p a)` be
+`IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt`, for every `η > 0`
+there is `δ > 0` with the following property. Let `u` be `C³` and `J₀`-holomorphic on a ball
+`B_s(p)` of `ℝ × ℝ`, `s > 0`, with integrable energy density `ρ`. If the energy `∫_{B_s(p)} ρ` is
+less than `δ`, then the scaled energy density `s² ρ(p)` at the centre is less than `η`. This is
+the unit-ball statement for the rescaled map `w ↦ u(p + s • w)`; the threshold does not depend on
+the radius. -/
+theorem IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt
+    (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
+    (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
+      hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
+    {η : ℝ} (hη : 0 < η) :
+    ∃ δ > 0, ∀ ⦃u : ℝ × ℝ → M⦄ ⦃p : ℝ × ℝ⦄ ⦃s : ℝ⦄, 0 < s →
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u (ball p s) →
+      (∀ y ∈ ball p s, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (J₀.almostComplexStructureAt (u y))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y).toLinearMap) →
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u) (ball p s) →
+      ∫ y in ball p s, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y < δ →
+      s ^ 2 * ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u p < η := by
+  obtain ⟨δ, hδ, hsmall⟩ :=
+    hω.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt J₀ hJ₀ he he_inj hc hJc hη
+  refine ⟨δ, hδ, fun u p s hs hu hhol hint hE ↦ ?_⟩
+  have hball : ball p (s * 1) = ball p s := by rw [mul_one]
+  -- The rescaled map `w ↦ u(p + s • w)` on the unit ball.
+  have hmem {w : ℝ × ℝ} (hw : w ∈ ball (0 : ℝ × ℝ) 1) : p + s • w ∈ ball p s :=
+    hball ▸ add_smul_mem_ball hs hw
+  obtain ⟨hintv, hEv⟩ := hω.integrableOn_and_setIntegral_rescale_le hJ₀ isOpen_ball
+    (hu.of_le (by norm_num)) hs hball.subset (fun y hy ↦ hhol y (hball ▸ hy))
+    (hball.symm ▸ hint)
+  have h := hsmall ((hu.comp_add_smul p s).mono fun w hw ↦ hmem hw)
+    (fun w hw ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hs.ne').2
+      (hhol _ (hmem hw))) hintv (hEv.trans_lt (hball ▸ hE))
+  rwa [floerEnergyDensity_zero_rescale, smul_zero, add_zero] at h
+
+/-- **Small energy, small energy density, along a filter.** Under the hypotheses of
+`IsNondegenerate.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt`, let `u` be `C³` on a
+set `U ⊆ ℝ × ℝ` and `J₀`-holomorphic there, with energy density `ρ`. Let `B_{s a}(p a)` be
 discs, indexed by `a` along a filter `l`, that eventually have positive radius, lie in `U` and
 carry integrable `ρ`. If the energies `∫_{B_{s a}(p a)} ρ` tend to `0` along `l`, then so do the
-scaled energy densities `(s a)² ρ(p a)` at the centres. This is the previous statement for the
-rescaled maps `w ↦ u(p a + s a • w)`. -/
+scaled energy densities `(s a)² ρ(p a)` at the centres
+(`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt`). -/
 theorem IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
       hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u U)
+    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u U)
     (hhol : ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J₀.almostComplexStructureAt (u y))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y).toLinearMap)
@@ -807,19 +850,10 @@ theorem IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral
   rw [Metric.tendsto_nhds]
   intro η hη
   obtain ⟨δ, hδ, hsmall⟩ :=
-    hω.exists_pos_forall_floerEnergyDensity_lt_of_setIntegral_lt J₀ hJ₀ he he_inj hc hJc hη
+    hω.exists_pos_forall_sq_mul_floerEnergyDensity_lt_of_setIntegral_lt J₀ hJ₀ he he_inj hc hJc
+      hη
   filter_upwards [hs, hpsU, hint, hE.eventually (gt_mem_nhds hδ)] with a hsa hsub hinta hEa
-  have hball : ball (p a) (s a * 1) = ball (p a) (s a) := by rw [mul_one]
-  -- The rescaled map `w ↦ u(p a + s a • w)` on the unit ball.
-  have hmem {w : ℝ × ℝ} (hw : w ∈ ball (0 : ℝ × ℝ) 1) : p a + s a • w ∈ U :=
-    hsub (hball ▸ add_smul_mem_ball hsa hw)
-  obtain ⟨hintv, hEv⟩ := hω.integrableOn_and_setIntegral_rescale_le hJ₀ hU
-    (hu.of_le (by norm_num)) hsa (hball.symm ▸ hsub) (fun y hy ↦ hhol y (hsub (hball ▸ hy)))
-    (hball.symm ▸ hinta)
-  have h := hsmall ((hu.comp_add_smul (p a) (s a)).mono fun w hw ↦ hmem hw)
-    (fun w hw ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_rescale_iff hsa.ne').2
-      (hhol _ (hmem hw))) hintv (hEv.trans_lt (hball ▸ hEa))
-  rw [floerEnergyDensity_zero_rescale, smul_zero, add_zero] at h
+  have h := hsmall hsa (hu.mono hsub) (fun y hy ↦ hhol y (hsub hy)) hinta hEa
   rwa [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (sq_nonneg _)
     (floerEnergyDensity_nonneg hω (hJ₀ _) (hhol _ (hsub (mem_ball_self hsa)))))]
 
@@ -864,7 +898,7 @@ private theorem IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_set
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
       hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u U)
+    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u U)
     (hhol : ∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J₀.almostComplexStructureAt (u y))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u y).toLinearMap)
@@ -877,7 +911,7 @@ private theorem IsNondegenerate.tendsto_sq_mul_floerEnergyDensity_of_tendsto_set
       (𝓝 0) := by
   set ρ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u
   have h := hω.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral J₀ hJ₀ he he_inj hc hJc
-    hU hu hhol (p := fun z ↦ z) (s := fun z ↦ t z / 2) (ht.mono fun _ ↦ half_pos) hsubU
+    hu hhol (p := fun z ↦ z) (s := fun z ↦ t z / 2) (ht.mono fun _ ↦ half_pos) hsubU
     (hsubU.mono fun _ hz ↦ hint.mono_set hz) ?_
   · -- `(t z)² ρ(z) = 4 (t z / 2)² ρ(z)`.
     have h4 := h.const_mul 4
@@ -930,7 +964,7 @@ theorem IsNondegenerate.tendsto_norm_sub_sq_mul_floerEnergyDensity_nhdsNE
   -- The disc of radius `|z - z₀| / 2` about `z` lies in `U` and in the disc of radius
   -- `2 |z - z₀|` about `z₀`.
   refine hω.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral_norm J₀ hJ₀ he he_inj hc hJc
-    (isOpen_ball.sdiff isClosed_singleton) hu hhol (hint.mono_set sdiff_subset)
+    hu hhol (hint.mono_set sdiff_subset)
     (hev.mono fun z hz ↦ norm_pos_iff.2 (sub_ne_zero.2 hz.2))
     (hev.mono fun z hz ↦ (ball_half_norm_sub_subset hz).trans inter_subset_left)
     (hev.mono fun z hz ↦ (ball_half_norm_sub_subset hz).trans inter_subset_right) ?_
@@ -994,7 +1028,7 @@ theorem IsNondegenerate.tendsto_norm_sq_mul_floerEnergyDensity_cocompact
   -- The disc of radius `|z| / 2` about `z` lies outside the closed disc of radius `T` and outside
   -- the disc of radius `|z| / 2` about `0`.
   exact hω.tendsto_sq_mul_floerEnergyDensity_of_tendsto_setIntegral_norm J₀ hJ₀ he he_inj hc hJc
-    isClosed_closedBall.isOpen_compl hu hhol hint
+    hu hhol hint
     (hev.mono fun z hz ↦ (mul_nonneg zero_le_two (le_max_right T 0)).trans_lt hz)
     (hev.mono fun z hz ↦ (ball_half_norm_subset hz).trans inter_subset_right)
     (hev.mono fun z hz ↦ (ball_half_norm_subset hz).trans

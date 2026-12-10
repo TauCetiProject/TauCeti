@@ -30,6 +30,8 @@ valuation pair inside `F` (`ValuationSubring.isValuationPair_toSubring`).
   totally ordered (no nontrivial idempotents needed).
 * `Subring.IsValuationPair.top_subring`: if `R ⊆ A` is a valuation pair, then `⊤ : Subring R` is a
   valuation pair.
+* `Subring.IsValuationPair.exists_unit_mul_mem_iff`: over a valuation pair, the conductor
+  `{c ∈ R | a * c ∈ R}` of any `a : A` is `η⁻¹ R` for a unit `η` of `A`.
 * `Subring.isValuationPair_top`: every `PreValuationRing A` is a valuation pair inside itself.
 * `Subring.IsValuationPair.pi`: the product `⨅ w, (R w).comap (Pi.evalRingHom B w)` of valuation
   pairs `R w ⊆ B w` is a valuation pair in `∀ w, B w`.
@@ -43,7 +45,11 @@ valuation pair inside `F` (`ValuationSubring.isValuationPair_toSubring`).
 
 * L. Alpöge and L. Sernau, Lean formalization of the generalized Riemann hypothesis for Dirichlet
   `L`-functions (`Lib/General/LinearAlgebra/IntegralLattices.lean`, `New.IsValuationPair`),
-  <https://github.com/lsernau/grh-lean> (Apache 2.0).
+  <https://github.com/lsernau/grh-lean> (Apache 2.0). The conductor lemma
+  `Subring.IsValuationPair.exists_unit_mul_mem_iff` follows
+  `New.Floors.IntegralPlace.exists_unit_sub_mem` in
+  `Lib/SiegelWeil/OneVector/SemilocalDensityBounds.lean` of the same repository, commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`.
 * N. Bourbaki, *Commutative Algebra*, Chapter VI (valuation rings and finitely generated ideals).
 -/
 
@@ -83,6 +89,26 @@ theorem isValuationPair_top [PreValuationRing A] : (⊤ : Subring A).IsValuation
     obtain ⟨c, hc | hc⟩ := PreValuationRing.cond a b
     · exact Or.inr (mem_span_singleton.2 ⟨⟨c, trivial⟩, by simp [Subring.smul_def, mul_comm, hc]⟩)
     · exact Or.inl (mem_span_singleton.2 ⟨⟨c, trivial⟩, by simp [Subring.smul_def, mul_comm, hc]⟩)
+
+/-- **Conductors over a valuation pair are principal.** If `R ⊆ A` is a valuation pair, then for
+every `a : A` there is a unit `η` of `A` such that `η * c ∈ R` exactly when `c ∈ R` and
+`a * c ∈ R`. So the conductor `{c ∈ R | a * c ∈ R}` of `a` is the set `η⁻¹ R` of the multiples of
+`η⁻¹`, which lies in `R`. For an element `e` given by the valuation-pair condition at `1` and `a`,
+the unit is `1 - e * (1 - a)`. -/
+theorem IsValuationPair.exists_unit_mul_mem_iff {R : Subring A} (hR : R.IsValuationPair) (a : A) :
+    ∃ η : Aˣ, ∀ c : A, (η : A) * c ∈ R ↔ c ∈ R ∧ a * c ∈ R := by
+  obtain ⟨e, -, hle⟩ := hR 1 a
+  obtain ⟨r, hr⟩ := mem_span_singleton.1 (le_sup_left.trans hle (mem_span_singleton_self 1))
+  obtain ⟨s, hs⟩ := mem_span_singleton.1 (le_sup_right.trans hle (mem_span_singleton_self a))
+  rw [Subring.smul_def, smul_eq_mul] at hr hs
+  obtain ⟨η, hη⟩ := IsUnit.of_mul_eq_one_right _ hr
+  rw [← hη] at hr hs
+  refine ⟨η, fun c ↦ ⟨fun hc ↦ ⟨?_, ?_⟩, fun ⟨hc, hac⟩ ↦ ?_⟩⟩
+  · simpa [← mul_assoc, hr] using R.mul_mem r.property hc
+  · simpa [← mul_assoc, hs] using R.mul_mem s.property hc
+  · have h_eq : (η : A) * c = (1 - e) * c + e * (a * c) := by rw [hη]; ring
+    rw [h_eq]
+    exact R.add_mem (R.mul_mem (R.sub_mem R.one_mem e.property) hc) (R.mul_mem e.property hac)
 
 section Pi
 

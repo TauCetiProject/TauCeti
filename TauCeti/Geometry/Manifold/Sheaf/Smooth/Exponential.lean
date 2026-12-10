@@ -17,6 +17,10 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Cohomology
 public import TauCeti.Topology.Sheaves.Exact
 public import TauCeti.Topology.Sheaves.LocallyConstant.Basic
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Topology.Covering.AddCircle
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Covering
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The smooth exponential sequence of a manifold
@@ -42,7 +46,11 @@ facts behind its exactness.
   (`AddCircle.exists_contMDiffOn_coe_comp_eq`). Equivalently, the morphism is surjective on every
   stalk (`TauCeti.smoothSheafAddCommGroup.stalkFunctor_map_coeAddCircle_surjective`). Only this
   local statement is claimed: lifts on overlapping open sets may differ by elements of `pℤ`, and
-  these differences are what the connecting maps of the sequence record.
+  these differences are what the connecting maps of the sequence record. Over a simply connected
+  open set the lift is global (`TauCeti.smoothSheafAddCommGroup.coeAddCircle_app_surjective`), by
+  the lifting criterion for the covering map `ℝ → AddCircle p`, a smooth local diffeomorphism
+  (`IsCoveringMap.exists_contMDiff_lift`); over the circle itself, the identity function has no
+  smooth logarithm.
 * Its **kernel** consists of `p` times the locally constant integer-valued functions
   (`TauCeti.smoothSheafAddCommGroup.coeAddCircle_app_eq_zero_iff`): a smooth real function whose
   class vanishes is continuous with values in the discrete subgroup `pℤ`, hence locally constant.
@@ -78,9 +86,10 @@ bundle is read off its transition functions. In
 degree zero, every class of `H¹(M; ℤ_M)` is the image of a smooth global function with values in
 the circle.
 
-The comparison of `ℤ_M` with Mathlib's sheafified constant sheaf `constantSheaf`, and of
-`C^∞(-, ℝ / ℤ)` with Mathlib's multiplicative sheaf `smoothSheafCommGroup` of `Circle`-valued
-functions, are not constructed here.
+The comparison of `ℤ_M` with Mathlib's sheafified constant sheaf `constantSheaf` is not
+constructed here. The comparison of `C^∞(-, AddCircle p)` with Mathlib's multiplicative sheaf
+`smoothSheafCommGroup` of `Circle`-valued functions, and the exponential sequence with values in
+`Circle`, are in `TauCeti.Geometry.Manifold.Sheaf.Smooth.Circle`.
 
 ## Main definitions
 
@@ -98,6 +107,8 @@ functions, are not constructed here.
 * `TauCeti.smoothSheafAddCommGroup.isLocallySurjective_coeAddCircle` and
   `TauCeti.smoothSheafAddCommGroup.stalkFunctor_map_coeAddCircle_surjective`: the quotient map is
   locally surjective, and surjective on stalks.
+* `TauCeti.smoothSheafAddCommGroup.coeAddCircle_app_surjective`: over a simply connected open set
+  the quotient map is surjective on sections.
 * `TauCeti.smoothSheafAddCommGroup.coeAddCircle_app_eq_zero_iff_forall_mem_zmultiples` and
   `TauCeti.smoothSheafAddCommGroup.coeAddCircle_app_eq_zero_iff`: a section lies in the kernel
   exactly when its values lie in `pℤ`, exactly when it is `p` times a locally constant
@@ -150,6 +161,14 @@ theorem coeAddCircle_app_apply {U : Opens (TopCat.of M)} (f : C^∞⟮IM, U; �
         (no_index ((coeAddCircle IM M p).hom.app (op U) f)) x = (f x : AddCircle p) :=
   (rfl)
 
+variable (IM M p) in
+/-- The morphism `coeAddCircle` is postcomposition with the quotient map `ℝ → AddCircle p`. -/
+theorem coeAddCircle_eq_compLeft :
+    coeAddCircle IM M p = smoothSheafAddCommGroup.compLeft IM 𝓘(ℝ) 𝓘(ℝ) M ℝ (AddCircle p)
+      (QuotientAddGroup.mk' (AddSubgroup.zmultiples p)) (AddCircle.contMDiff_coe p ∞) := by
+  ext U : 3
+  exact AddCommGrpCat.ext fun f ↦ ContMDiffMap.ext fun x ↦ coeAddCircle_app_apply f x
+
 /-- **Smooth circle-valued functions have local logarithms.** The morphism
 `C^∞(-, ℝ) ⟶ C^∞(-, AddCircle p)` is locally surjective: near each point of its domain, a smooth
 function with values in `AddCircle p` is the class of a smooth real function. -/
@@ -179,6 +198,24 @@ theorem stalkFunctor_map_coeAddCircle_surjective (x : M) :
         (coeAddCircle IM M p).hom) :=
   (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).1
     isLocallySurjective_coeAddCircle x
+
+/-- **Smooth logarithms over simply connected open sets.** Over a simply connected open set `U`,
+the morphism `C^∞(-, ℝ) ⟶ C^∞(-, AddCircle p)` is surjective: every smooth function on `U` with
+values in `AddCircle p` is the class of a smooth real function on `U`. -/
+theorem coeAddCircle_app_surjective {U : Opens (TopCat.of M)} [SimplyConnectedSpace U] :
+    Function.Surjective ((coeAddCircle IM M p).hom.app (op U)) := by
+  intro g
+  have := IM.locallyPathConnectedSpace_of_chartedSpace U
+  obtain ⟨x₀⟩ := (inferInstance : Nonempty U)
+  -- Lift `g` through the covering map `ℝ → AddCircle p`, a smooth local diffeomorphism.
+  have hlift {G : U → AddCircle p} (hG : ContMDiff IM 𝓘(ℝ) ∞ G) :
+      ∃ f : U → ℝ, ContMDiff IM 𝓘(ℝ) ∞ f ∧ (↑) ∘ f = G := by
+    obtain ⟨t₀, ht₀⟩ := QuotientAddGroup.mk_surjective (G x₀)
+    obtain ⟨f, hf, hfG, -⟩ := (AddCircle.isCoveringMap_coe p).exists_contMDiff_lift
+      (AddCircle.isLocalDiffeomorph_coe p ∞) hG x₀ ht₀
+    exact ⟨f, hf, hfG⟩
+  obtain ⟨f, hf, hfg⟩ := hlift (smoothSheaf.contMDiff_section g)
+  exact ⟨⟨f, hf⟩, ContMDiffMap.ext fun x ↦ (coeAddCircle_app_apply _ x).trans (congrFun hfg x)⟩
 
 /-- A smooth real function on an open set has zero class in `AddCircle p` exactly when all its
 values lie in `pℤ`. -/

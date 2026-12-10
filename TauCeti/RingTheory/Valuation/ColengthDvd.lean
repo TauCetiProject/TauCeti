@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Adjugate
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
 import TauCeti.RingTheory.Valuation.FinsetDvd
 
@@ -34,6 +36,11 @@ isomorphism `ι : ℂ ≃ PadicAlgCl ℓ`, with the absolute value of `PadicAlgC
 * `Submodule.colengthDvd_top_smul_inf_comap_span`: combining coordinate scaling and a
   linear congruence multiplies their colength bounds.
 * `Submodule.colengthDvd_sup_span`: `(N + span S) ⊸_{z ^ #S} (N + z • V)` for a finite set `S`.
+* `Submodule.colengthDvd_iff_exists_matrix`: for a finite family `Φ` spanning `M`, `M ⊸_z N` holds
+  exactly when one square matrix with determinant dividing `z` carries `Φ` into `N`.
+* `Module.Basis.colengthDvd_iff_exists_basis_smul_mem`: for `M` free of finite rank, `M ⊸_z N` holds
+  exactly when `M ∩ N` contains a submodule of `M` whose elementary divisors have product
+  dividing `z`; `Submodule.colengthDvd_top_span_singleton_iff`: `O ⊸_w (z)` exactly when `z ∣ w`.
 * `Submodule.map_smul_le_integralVectors`: reciprocal valuation bounds put the scaled image
   in the integral vectors.
 * `Submodule.ColengthDvd.map_smul_integralVectors`: the same colength witness passes to the
@@ -50,6 +57,10 @@ Adapted from the formal proof of the Riemann hypothesis for Dirichlet L-function
 
 The scaled-image application follows `New.Data.normalizedPoincare_mem_integralVectors` in
 `grh/src/New/Reduction/ShortAndEnough.lean` of lsernau/grh-lean (commit `72fead1`).
+
+The comparison with elementary divisors (`Module.Basis.colengthDvd_iff_exists_basis_smul_mem`) is
+not in grh-lean; it applies the diagonal form of a square matrix over such a ring, as in the
+elementary divisor theorem (N. Bourbaki, *Algebra*, Chapter VII, §4).
 -/
 
 public section
@@ -194,5 +205,68 @@ theorem colengthDvd_sup_span (N : Submodule O V) (s : Finset V) (z : O) :
   refine h_free.map comb (by rw [h_range, sup_comm]; exact sup_le_sup_left le_sup_left _) ?_
   rw [map_pointwise_smul]
   exact le_sup_of_le_right (smul_mono_right z le_top)
+
+/-- **Colength through a generating family.** Over a commutative ring with total divisibility, let
+the finite family `Φ` span `M`. Then the colength of `N` in `M` divides `z` exactly when a single
+square matrix `A` with `det A ∣ z` carries `Φ` into `N`. The forward direction holds over every
+commutative ring (`Submodule.ColengthDvd.exists_matrix`). -/
+theorem colengthDvd_iff_exists_matrix [Fintype ι] [DecidableEq ι] {M N : Submodule O V}
+    {Φ : ι → V} (hΦ : span O (Set.range Φ) = M) :
+    M.ColengthDvd N z ↔ ∃ A : Matrix ι ι O, A.det ∣ z ∧ ∀ i, ∑ k, A i k • Φ k ∈ N := by
+  refine ⟨fun h ↦ h.exists_matrix Φ fun k ↦ hΦ ▸ subset_span ⟨k, rfl⟩, fun ⟨A, hdet, hA⟩ ↦ ?_⟩
+  -- the coefficient vectors whose combination of `Φ` lies in `N` contain the rows of `A`
+  let comb : (ι → O) →ₗ[O] V := Fintype.linearCombination O Φ
+  have hle : LinearMap.range Aᵀ.mulVecLin ≤ N.comap comb := by
+    rw [range_mulVecLin, col_transpose, span_le]
+    rintro _ ⟨i, rfl⟩
+    simpa [comb, Fintype.linearCombination_apply] using hA i
+  refine (ColengthDvd.of_det_dvd (by rwa [det_transpose]) hle).map comb ?_ (map_comap_le _ _)
+  rw [map_top, Fintype.range_linearCombination, hΦ]
+  exact le_sup_left
+
+/-- **Elementary divisors.** Over a commutative ring with total divisibility, let `M` be free with
+a basis indexed by `ι`. The colength of `N` in `M` divides `z` exactly when there are a basis `b'`
+of `M` indexed by `ι` and elements `a i` with `∏ i, a i ∣ z` and every `a i • b' i` in `N`: then
+`M ∩ N` contains the submodule of `M` with elementary divisors `a i`, whose product divides `z`. -/
+theorem _root_.Module.Basis.colengthDvd_iff_exists_basis_smul_mem [Fintype ι] {M N : Submodule O V}
+    (b : Module.Basis ι O M) :
+    M.ColengthDvd N z ↔
+      ∃ (b' : Module.Basis ι O M) (a : ι → O), ∏ i, a i ∣ z ∧ ∀ i, a i • (b' i : V) ∈ N := by
+  classical
+  refine ⟨fun h ↦ ?_, fun ⟨b', a, hdvd, ha⟩ ↦ (colengthDvd_iff_exists_matrix b'.span_range_coe).2
+    ⟨diagonal a, by rwa [det_diagonal], fun i ↦ by simpa [diagonal_apply, ite_smul] using ha i⟩⟩
+  -- write a matrix carrying `b` into `N` in diagonal form `L * A * Q = diagonal d`
+  obtain ⟨A, hdet, hA⟩ := (colengthDvd_iff_exists_matrix b.span_range_coe).1 h
+  obtain ⟨L, Q, d, hL, hQ, hLAQ⟩ := exists_mul_mul_eq_diagonal_of_preValuationRing A
+  -- the endomorphism with matrix `Aᵀ` sends `b` into `N`; transposing `L * A * Q = diagonal d`
+  -- presents its range by the rescaled vectors `d i • b' i` of a new basis `b'`
+  obtain ⟨b', -, hrange⟩ :=
+    (Matrix.toLin b b Aᵀ).exists_basis_range_eq_span_range_smul_of_mul_toMatrix_mul_eq
+      (e := Function.Embedding.refl ι) (e' := Function.Embedding.refl ι) (a := d) b b
+      (L := Qᵀ) (Q := Lᵀ) (by rwa [det_transpose]) (by rwa [det_transpose])
+      (by rw [LinearMap.toMatrix_toLin, ← transpose_mul, ← transpose_mul, ← Matrix.mul_assoc,
+        hLAQ, diagonal_transpose]; exact (sum_single_eq_diagonal d).symm)
+  refine ⟨b', d, ?_, fun i ↦ ?_⟩
+  · have hprod : ∏ i, d i = A.det * (L.det * Q.det) := by
+      rw [← det_diagonal, ← hLAQ, det_mul, det_mul]
+      ring
+    rwa [hprod, (hL.mul hQ).mul_right_dvd]
+  · have hle : LinearMap.range (Matrix.toLin b b Aᵀ) ≤ N.comap M.subtype := by
+      rw [LinearMap.range_eq_map, ← b.span_eq, map_span, span_le]
+      rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+      simpa [toLin_self] using hA j
+    exact hle (hrange ▸ subset_span (Set.mem_range_self i))
+
+/-- Over a commutative ring with total divisibility, the colength of the ideal `(z)` in `O`
+divides `w` exactly when `z ∣ w`. -/
+@[simp]
+theorem colengthDvd_top_span_singleton_iff {w : O} :
+    (⊤ : Submodule O O).ColengthDvd (Ideal.span {z}) w ↔ z ∣ w := by
+  refine ⟨fun h ↦ Ideal.mem_span_singleton.1 (by simpa using h.smul_le (smul_mem_pointwise_smul
+    1 w ⊤ mem_top)), fun h ↦ ?_⟩
+  refine ((colengthDvd_iff_exists_matrix (Φ := fun _ : Unit ↦ (1 : O)) ?_).2
+    ⟨Matrix.of fun _ _ ↦ z, by simp, fun _ ↦ by simp⟩).trans_dvd h
+  rw [eq_top_iff, ← Ideal.span_singleton_one]
+  exact span_mono (by simp)
 
 end Submodule

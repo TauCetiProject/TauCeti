@@ -162,7 +162,7 @@ theorem universalGSpaceCellularChainLinearEquiv_comp_permutationAugmentation :
   refine (cellularChainBasis (univ : Set (universalGSpace G)) k 0).ext fun i ↦ ?_
   obtain ⟨c, rfl⟩ := (realizationCellEquiv _ 0).symm.surjective i
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-    ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
   rw [universalGSpaceCellularChainLinearEquiv_cellularChainBasis,
     forget₂_map_permutationAugmentation]
   simp only [cellularChainBasis_apply, ← ConcreteCategory.comp_apply,
@@ -269,7 +269,7 @@ theorem universalGSpaceCellularChainLinearEquiv_translation (g : G) (n : ℕ)
     LinearMap.congr_fun h x
   refine (cellularChainBasis (univ : Set (universalGSpace G)) k n).ext fun i ↦ ?_
   obtain ⟨c, rfl⟩ := (realizationCellEquiv _ n).symm.surjective i
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [cellularChainGroupMap_universalGSpaceCellularTranslation_cellularChainBasis,
     ← realizationCellEquiv_symm_smul]
   rw [universalGSpaceCellularChainLinearEquiv_cellularChainBasis,

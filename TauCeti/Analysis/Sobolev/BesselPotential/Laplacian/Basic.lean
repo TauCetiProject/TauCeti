@@ -65,15 +65,8 @@ Schrödinger equation with zero potential: this is Green's second identity. -/
 private theorem integral_mul_neg_laplacian_add_zero_mul_eq {f : E → ℝ} (hf : ContDiff ℝ 2 f)
     (φ : E → ℝ) (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ) :
     ∫ z, f z * (-Δ φ z + (0 : E → ℝ) z * φ z) = ∫ z, (-Δ f) z * φ z := by
-  -- Green's second identity against `φ`, viewed as a test function on `E`.
-  let φ' : 𝓓((⊤ : TopologicalSpace.Opens E), ℝ) :=
-    ⟨φ, hφ, hφc, by simp only [TopologicalSpace.Opens.coe_top, Set.subset_univ]⟩
-  have hcoe : (φ' : E → ℝ) = φ := TestFunction.coe_mk
-  have h := hf.contDiffOn.integral_laplacian_smul_eq_integral_smul_laplacian (μ := volume) φ'
-  simp only [smul_eq_mul, hcoe] at h
-  simp only [Pi.zero_apply, zero_mul, add_zero, mul_neg, Pi.neg_apply, neg_mul, integral_neg,
-    neg_inj]
-  simpa only [mul_comm] using h
+  rw [integral_mul_neg_laplacian_add_mul_eq_integral_neg_laplacian_add_mul_mul hf φ hφ hφc]
+  simp only [Pi.zero_apply, zero_mul, add_zero, Pi.neg_apply]
 
 /-- **Elliptic regularity of the classical Laplacian.** A real `C²` function `f` with `f` and
 `Δf` in `H^s(E)` lies in `H^(s + 2)(E)`. -/

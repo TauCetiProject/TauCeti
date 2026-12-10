@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Deriv
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 public import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Calculus.IteratedFDeriv.FDerivApply
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -27,6 +28,9 @@ coordinate commutes with differentiation along any direction
 On the plane `ℂ`, the Laplacian is the sum of the second derivatives along `1` and `I`.
 On `𝓢(ℝ, F)`, the `m`-th power of `SchwartzMap.derivCLM` is the `m`-th iterated derivative
 (`SchwartzMap.coe_derivCLM_pow`).
+A directional derivative raises the order of differentiation in the Schwartz seminorms by one,
+`p_{k,n}(∂_v f) ≤ ‖v‖ p_{k,n+1}(f)` (`SchwartzMap.seminorm_lineDerivOp_le`), and an iterated one
+`∂^{v} f` along `v : Fin m → V` raises it by `m` (`SchwartzMap.seminorm_iteratedLineDerivOp_le`).
 
 Applying a continuous real- or complex-linear map to the values of a Schwartz function commutes
 with directional differentiation, and hence with the Laplacian. In particular, real and imaginary
@@ -141,6 +145,43 @@ theorem coe_derivCLM_pow (m : ℕ) (f : 𝓢(ℝ, F)) :
       show ⇑(derivCLM 𝕜 F f) = deriv f from funext (derivCLM_apply 𝕜 f)]
 
 end RCLike
+
+section Seminorm
+
+variable [NormedField 𝕜] [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F]
+
+/-- A directional derivative raises the order of differentiation of a Schwartz seminorm by one:
+`p_{k,n}(∂_v f) ≤ ‖v‖ p_{k,n+1}(f)`. -/
+theorem seminorm_lineDerivOp_le (v : V) (f : 𝓢(V, F)) (k n : ℕ) :
+    SchwartzMap.seminorm 𝕜 k n (∂_{v} f) ≤ ‖v‖ * SchwartzMap.seminorm 𝕜 k (n + 1) f := by
+  refine seminorm_le_bound 𝕜 k n _ (by positivity) fun x ↦ ?_
+  have hfun : ⇑(∂_{v} f : 𝓢(V, F)) = fun y ↦ fderiv ℝ f y v :=
+    funext fun y ↦ lineDerivOp_apply_eq_fderiv v f y
+  rw [hfun]
+  calc ‖x‖ ^ k * ‖iteratedFDeriv ℝ n (fun y ↦ fderiv ℝ f y v) x‖
+      ≤ ‖x‖ ^ k * (‖iteratedFDeriv ℝ (n + 1) f x‖ * ‖v‖) := by
+        gcongr
+        exact (f.smooth (n + 1)).norm_iteratedFDeriv_fderiv_apply_le (by simp) v x
+    _ = ‖v‖ * (‖x‖ ^ k * ‖iteratedFDeriv ℝ (n + 1) f x‖) := by ring
+    _ ≤ ‖v‖ * SchwartzMap.seminorm 𝕜 k (n + 1) f := by
+        gcongr
+        exact le_seminorm 𝕜 k (n + 1) f x
+
+/-- An iterated directional derivative along `v : Fin m → V` raises the order of
+differentiation of a Schwartz seminorm by `m`: `p_{k,n}(∂^{v} f) ≤ (∏ ‖vᵢ‖) p_{k,n+m}(f)`. -/
+theorem seminorm_iteratedLineDerivOp_le {m : ℕ} (v : Fin m → V) (f : 𝓢(V, F)) (k n : ℕ) :
+    SchwartzMap.seminorm 𝕜 k n (∂^{v} f) ≤
+      (∏ i, ‖v i‖) * SchwartzMap.seminorm 𝕜 k (n + m) f := by
+  induction m generalizing n with
+  | zero => simp
+  | succ m ih =>
+    rw [LineDeriv.iteratedLineDerivOp_succ_left, Fin.prod_univ_succ, mul_assoc]
+    refine (seminorm_lineDerivOp_le (v 0) _ k n).trans ?_
+    gcongr
+    rw [← add_assoc, add_right_comm n m 1]
+    exact ih (Fin.tail v) (n + 1)
+
+end Seminorm
 
 open scoped Topology in
 /-- A Schwartz function that is constant near a point has line derivatives vanishing near that

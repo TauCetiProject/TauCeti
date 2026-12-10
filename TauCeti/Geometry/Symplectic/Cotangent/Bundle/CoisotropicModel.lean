@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.Distribution.Complement
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.TwoForm.Kernel
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.VectorBundle.Hom
 
 /-!
@@ -61,6 +62,16 @@ coisotropic embedding theorem.
   For a closed `σ` and the canonical bundle structure on the annihilators of a smooth
   distribution, `Ω` is a symplectic form there
   (`TauCeti.CotangentBundle.exists_opens_isSymplectic_mpullback_coisotropicModelForm`).
+* Whatever the complement `D`, on every open neighbourhood `U` of the zero section on which `Ω`
+  is nondegenerate the zero section, read in `U`, is a coisotropic embedding
+  (`TauCeti.CotangentBundle.isCoisotropicEmbedding_zeroSection_coisotropicModelForm`) pulling the
+  restriction of `Ω` back to `σ`
+  (`TauCeti.CotangentBundle.mpullback_zeroSection_mpullback_coisotropicModelForm`). Via the
+  coisotropic embedding theorem, for a compact Hausdorff second-countable boundaryless `Q` and
+  neighbourhoods on which the model forms are symplectic (so `σ` is closed), the germ of `Ω` along
+  the zero section therefore does not depend on `D`
+  (`TauCeti.CotangentBundle.exists_diffeomorph_opens_coisotropicModelForm`, in
+  `TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Coisotropic.NormalForm`).
 * **Gotay's coisotropic embedding theorem.** If `σ` is closed and its kernels have constant
   dimension, a smooth complement `D` of its kernel distribution exists
   (`TauCeti.IsContMDiffDistribution.exists_isCompl`), so on a Hausdorff σ-compact boundaryless
@@ -69,11 +80,19 @@ coisotropic embedding theorem.
   (`TauCeti.CotangentBundle.exists_isCoisotropicEmbedding_coisotropicModelForm`). Every
   presymplectic manifold is therefore an embedded coisotropic submanifold of a symplectic
   manifold, with the induced form.
+* **The zero form.** For `σ = 0` the complement of the kernel is the zero distribution, whose
+  annihilator bundle is the whole cotangent bundle: the inclusion `ι` is a diffeomorphism onto
+  `T*Q`, and the model form is the pullback of `ω` along it
+  (`TauCeti.CotangentBundle.exists_diffeomorph_coisotropicModelForm_zero`). This is the model of a
+  Lagrangian submanifold.
 
-Apart from the last two statements, the results hold for any smooth vector bundle structure on the
-annihilators, with model fibre `F`, for which the inclusion into `T*Q` is smooth. This keeps the
-local bundle instances of `TauCeti.IsContMDiffDistribution.annihilatorFiberBundle` out of the
-statements; the last two statements instantiate them.
+Apart from `TauCeti.CotangentBundle.exists_opens_isSymplectic_mpullback_coisotropicModelForm`,
+`TauCeti.CotangentBundle.exists_isCoisotropicEmbedding_coisotropicModelForm` and
+`TauCeti.CotangentBundle.exists_diffeomorph_coisotropicModelForm_zero`, the results hold for any
+smooth vector bundle structure on the annihilators, with model fibre `F`, for which the inclusion
+into `T*Q` is smooth. This keeps the local bundle instances of
+`TauCeti.IsContMDiffDistribution.annihilatorFiberBundle` out of the statements; those three
+declarations instantiate them.
 
 ## References
 
@@ -174,6 +193,20 @@ theorem mpullback_zeroSection_coisotropicModelForm :
     TauCeti.Bundle.zeroSectionTangentEquiv_mfderiv_zeroSection,
     TauCeti.Bundle.zeroSectionTangentEquiv_mfderiv_zeroSection]
   simp
+
+/-- The zero section of `D⁰`, read in an open neighbourhood `U` of it, pulls the restriction of the
+coisotropic model form to `U` back to `σ`. -/
+theorem mpullback_zeroSection_mpullback_coisotropicModelForm {U : TopologicalSpace.Opens N}
+    (hζU : ∀ q, zeroSection F (fun x ↦ annihilatorSpace I D x) q ∈ U)
+    (hz : ContMDiff I (I.prod 𝓘(ℝ, F)) ∞
+      fun q ↦ (⟨zeroSection F (fun x ↦ annihilatorSpace I D x) q, hζU q⟩ : U)) :
+    SmoothForm.mpullback (fun q ↦ (⟨zeroSection F (fun x ↦ annihilatorSpace I D x) q, hζU q⟩ : U))
+        hz (SmoothForm.mpullback (Subtype.val : U → N) contMDiff_subtypeVal
+          (coisotropicModelForm σ hι)) = σ := by
+  rw [SmoothForm.mpullback_mpullback]
+  -- Read in `N`, the zero section of `U` is the zero section itself, by definition of the
+  -- subtype; the smoothness proofs do not matter.
+  exact mpullback_zeroSection_coisotropicModelForm σ hι
 
 /-- **The coisotropic model form is closed exactly when `σ` is.** -/
 theorem isClosed_coisotropicModelForm_iff : (coisotropicModelForm σ hι).IsClosed ↔ σ.IsClosed := by
@@ -296,14 +329,47 @@ theorem exists_opens_isNondegenerate_mpullback_coisotropicModelForm [FiniteDimen
       (F₂ := E × F →L[ℝ] ℝ) (E₁ := TangentSpace (I.prod 𝓘(ℝ, F)))
       (E₂ := fun z : N ↦ TangentSpace (I.prod 𝓘(ℝ, F)) z →L[ℝ] ℝ) (b := fun z ↦ z)
       (ϕ := (coisotropicModelForm σ hι).flat) (coisotropicModelForm σ hι).contMDiff_flat.continuous
-  refine ⟨⟨_, hU⟩, fun q ↦ ?_, SmoothTwoForm.isNondegenerate_iff_separatingLeft.mpr
-    fun z v hv ↦ ?_⟩
-  · exact SmoothTwoForm.isInvertible_flat_iff.mpr
-      (nondegenerate_bilinFormAt_coisotropicModelForm_zeroSection σ hι q (hσC q))
-  · exact ((SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_subtype_val_iff
-      (σ := coisotropicModelForm σ hι) z).mpr
-        (SmoothTwoForm.isInvertible_flat_iff.mp z.property)).1 v
-      fun w ↦ (SmoothForm.bilinFormAt_apply _ z v w).trans (hv w)
+  exact ⟨⟨_, hU⟩, fun q ↦ SmoothTwoForm.isInvertible_flat_iff.mpr
+      (nondegenerate_bilinFormAt_coisotropicModelForm_zeroSection σ hι q (hσC q)),
+    SmoothTwoForm.isNondegenerate_mpullback_subtype_val_of_forall fun z ↦
+      SmoothTwoForm.isInvertible_flat_iff.mp z.property⟩
+
+/-- **The zero section is a coisotropic embedding into the model.** Let `D` be complementary to the
+kernel of `σ` at every point, and let `U` be an open neighbourhood of the zero section of `D⁰` on
+which the coisotropic model form is nondegenerate. Then the zero section, read in `U`, is a
+coisotropic embedding for the restriction of the model form to `U`. -/
+theorem isCoisotropicEmbedding_zeroSection_coisotropicModelForm [FiniteDimensional ℝ F]
+    [I.Boundaryless] (hσC : ∀ q, IsCompl (D q) (LinearMap.ker (σ.bilinFormAt q)))
+    {U : TopologicalSpace.Opens N}
+    (hζU : ∀ q, zeroSection F (fun x ↦ annihilatorSpace I D x) q ∈ U)
+    (hU : SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback (Subtype.val : U → N)
+      contMDiff_subtypeVal (coisotropicModelForm σ hι))) :
+    hU.IsCoisotropicEmbedding I
+      fun q ↦ (⟨zeroSection F (fun x ↦ annihilatorSpace I D x) q, hζU q⟩ : U) := by
+  set ζ := zeroSection F (fun x ↦ annihilatorSpace I D x)
+  set z : Q → U := fun q ↦ ⟨ζ q, hζU q⟩
+  have hzζ : (Subtype.val : U → N) ∘ z = ζ := rfl
+  -- The zero section is a smooth embedding, with the projection as a smooth left inverse.
+  have hz : Manifold.IsSmoothEmbedding I (I.prod 𝓘(ℝ, F)) ∞ z :=
+    TauCeti.isSmoothEmbedding_subtypeVal_comp_iff.1
+      (hzζ ▸ Bundle.isSmoothEmbedding_zeroSection _ (by simp))
+  refine (SmoothTwoForm.IsNondegenerate.isCoisotropicEmbedding_iff_of_isSmoothEmbedding hz).2 <|
+    (hU.isCoisotropicMap_iff (J := I) (f := z)).2 fun q ↦
+      SymplecticForm.isCoisotropic_iff.2 fun w hw ↦ ?_
+  -- A vector orthogonal to the tangent space of the zero section is tangent to it along the
+  -- kernel of `σ`, by the coisotropy of the model.
+  have hw' : ∀ v, SmoothBundleForm.eval₂ (coisotropicModelForm σ hι) (ζ q)
+      (mfderiv I (I.prod 𝓘(ℝ, F)) ζ q v) w = 0 := fun v ↦ by
+    have h := (SymplecticForm.mem_orthogonal_iff.1 hw) _ ⟨v, rfl⟩
+    rw [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply, SmoothForm.eval₂_mpullback,
+      Manifold.mfderiv_subtype_val_apply, Manifold.mfderiv_subtype_val_apply,
+      ContinuousLinearMap.coe_coe, ← Manifold.mfderiv_subtype_val_comp_apply (f := z), hzζ] at h
+    exact h
+  obtain ⟨v, -, rfl⟩ :=
+    (forall_eval₂_coisotropicModelForm_mfderiv_zeroSection_eq_zero_iff σ hι q (hσC q) w).1 hw'
+  exact ⟨v, by
+    rw [ContinuousLinearMap.coe_coe, ← Manifold.mfderiv_subtype_val_comp_apply, hzζ,
+      ContinuousLinearMap.coe_coe]⟩
 
 end Model
 
@@ -373,39 +439,67 @@ theorem exists_isCoisotropicEmbedding_coisotropicModelForm {k r : ℕ} (hσ : σ
   let := hD.annihilatorFiberBundle hk
   let := hD.annihilatorVectorBundle hk
   let := hD.annihilatorContMDiffVectorBundle hk
-  set hι := hD.contMDiff_annihilatorInclusion hk
   obtain ⟨U, hζU, hU⟩ :=
     exists_opens_isSymplectic_mpullback_coisotropicModelForm σ hσ hD hk fun q ↦ (hDK q).symm
-  -- The zero section is a smooth embedding, with the projection as a smooth left inverse.
-  let ζ := zeroSection (Fin r → ℝ) (fun x ↦ annihilatorSpace I D x)
-  have hζ : Manifold.IsSmoothEmbedding I (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ ζ :=
-    Bundle.isSmoothEmbedding_zeroSection _ (by simp)
-  let z : Q → U := fun q ↦ ⟨ζ q, hζU q⟩
-  have hzζ : (Subtype.val : U → _) ∘ z = ζ := rfl
-  have hz : Manifold.IsSmoothEmbedding I (I.prod 𝓘(ℝ, Fin r → ℝ)) ∞ z :=
-    TauCeti.isSmoothEmbedding_subtypeVal_comp_iff.1 (hzζ ▸ hζ)
-  refine ⟨U, hU, z, hz.contMDiff, fun q ↦ rfl,
-    (SmoothTwoForm.IsNondegenerate.isCoisotropicEmbedding_iff_of_isSmoothEmbedding hz).2 <|
-      (hU.isNondegenerate.isCoisotropicMap_iff (J := I) (f := z)).2 fun q ↦
-        SymplecticForm.isCoisotropic_iff.2 fun w hw ↦ ?_, ?_⟩
-  · -- A vector orthogonal to the tangent space of the zero section is tangent to it along the
-    -- kernel of `σ`, by the coisotropy of the model.
-    have hw' : ∀ v, SmoothBundleForm.eval₂ (coisotropicModelForm σ hι) (ζ q)
-        (mfderiv I (I.prod 𝓘(ℝ, Fin r → ℝ)) ζ q v) w = 0 := fun v ↦ by
-      have h := (SymplecticForm.mem_orthogonal_iff.1 hw) _ ⟨v, rfl⟩
-      rw [SmoothTwoForm.IsNondegenerate.symplecticFormAt_apply, SmoothForm.eval₂_mpullback,
-        Manifold.mfderiv_subtype_val_apply, Manifold.mfderiv_subtype_val_apply,
-        ContinuousLinearMap.coe_coe, ← Manifold.mfderiv_subtype_val_comp_apply (f := z), hzζ] at h
-      exact h
-    obtain ⟨v, -, rfl⟩ :=
-      (forall_eval₂_coisotropicModelForm_mfderiv_zeroSection_eq_zero_iff σ hι q
-        (hDK q).symm w).1 hw'
-    exact ⟨v, by
-      rw [ContinuousLinearMap.coe_coe, ← Manifold.mfderiv_subtype_val_comp_apply, hzζ,
-        ContinuousLinearMap.coe_coe]⟩
-  · rw [SmoothForm.mpullback_mpullback]
-    exact mpullback_zeroSection_coisotropicModelForm σ hι
+  have hz := isCoisotropicEmbedding_zeroSection_coisotropicModelForm σ
+    (hD.contMDiff_annihilatorInclusion hk) (fun q ↦ (hDK q).symm) hζU hU.isNondegenerate
+  exact ⟨U, hU, _, hz.isImmersion.contMDiff, fun q ↦ rfl, hz,
+    mpullback_zeroSection_mpullback_coisotropicModelForm σ _ hζU _⟩
 
 end Existence
+
+section Zero
+
+variable [FiniteDimensional ℝ E] [I.Boundaryless]
+
+/-- **The coisotropic model of the zero form is the cotangent bundle.** The kernel of the zero
+two-form on `Q` is the whole tangent bundle, so its only complementary distribution is `D = 0`,
+of rank `0`, and the fibres of the annihilator bundle `D⁰ = (ker 0)*` are the whole cotangent
+spaces. The inclusion `ι : D⁰ → T*Q` is then a diffeomorphism, and the coisotropic model form of
+`0` is the pullback along it of the canonical symplectic form `ω = -dλ` of `T*Q`. So for a
+Lagrangian submanifold, on which the induced form vanishes, the coisotropic model is the
+cotangent model of Weinstein's neighbourhood theorem. -/
+theorem exists_diffeomorph_coisotropicModelForm_zero :
+    -- `∞ + 1` is definitionally `∞` in `WithTop ℕ∞`, so the smooth structure is reused as is.
+    haveI : IsManifold I (∞ + 1) Q := ‹IsManifold I ∞ Q›
+    letI := (isContMDiffDistribution_bot (I := I) (n := ∞) (M := Q)).annihilatorFiberBundle
+      (zero_add (finrank ℝ E))
+    letI := (isContMDiffDistribution_bot (I := I) (n := ∞) (M := Q)).annihilatorVectorBundle
+      (zero_add (finrank ℝ E))
+    letI :=
+      (isContMDiffDistribution_bot (I := I) (n := ∞) (M := Q)).annihilatorContMDiffVectorBundle
+        (zero_add (finrank ℝ E))
+    ∃ Φ : (TotalSpace (Fin (finrank ℝ E) → ℝ) fun x : Q ↦ annihilatorSpace I (fun _ ↦ ⊥) x) ≃ₘ⟮
+        I.prod 𝓘(ℝ, Fin (finrank ℝ E) → ℝ), I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ CotangentBundle I Q,
+      ⇑Φ = annihilatorInclusion I (fun _ ↦ ⊥) (Fin (finrank ℝ E) → ℝ) ∧
+      coisotropicModelForm (0 : SmoothTwoForm I Q)
+          ((isContMDiffDistribution_bot (I := I) (n := ∞) (M := Q)).contMDiff_annihilatorInclusion
+            (zero_add (finrank ℝ E))) =
+        SmoothForm.mpullback Φ Φ.contMDiff (symplecticForm I Q) := by
+  have : IsManifold I (∞ + 1) Q := ‹IsManifold I ∞ Q›
+  set hD := isContMDiffDistribution_bot (I := I) (n := ∞) (M := Q)
+  set hk := zero_add (finrank ℝ E)
+  let := hD.annihilatorFiberBundle hk
+  let := hD.annihilatorVectorBundle hk
+  let := hD.annihilatorContMDiffVectorBundle hk
+  set ι := annihilatorInclusion I (fun _ : Q ↦ ⊥) (Fin (finrank ℝ E) → ℝ)
+  have hemb := hD.isSmoothEmbedding_annihilatorInclusion hk
+  -- Every covector annihilates the zero subspace, so `ι` is onto.
+  have hsurj : Function.Surjective ι := by
+    refine Set.range_eq_univ.1 ?_
+    rw [range_annihilatorInclusion]
+    exact Set.eq_univ_of_forall fun w ↦ mem_annihilatorSpace_iff.2 fun v hv ↦ by
+      rw [(Submodule.mem_bot ℝ).1 hv, map_zero]
+  -- An injective immersion between manifolds of the same dimension is a local diffeomorphism.
+  have hdim : finrank ℝ (E × (Fin (finrank ℝ E) → ℝ)) = finrank ℝ (E × (E →L[ℝ] ℝ)) := by
+    simp [Module.finrank_prod, ContinuousLinearMap.dual_finrank_eq]
+  have hloc : IsLocalDiffeomorph (I.prod 𝓘(ℝ, Fin (finrank ℝ E) → ℝ))
+      (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ ι := hemb.isImmersion.isLocalDiffeomorph hdim (by simp)
+  refine ⟨hloc.diffeomorphOfBijective ⟨annihilatorInclusion_injective I _ _, hsurj⟩,
+    IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _, ?_⟩
+  rw [coisotropicModelForm, map_zero, zero_add]
+  exact SmoothForm.mpullback_congr _ _ (IsLocalDiffeomorph.coe_diffeomorphOfBijective _ _).symm _
+
+end Zero
 
 end TauCeti.CotangentBundle
