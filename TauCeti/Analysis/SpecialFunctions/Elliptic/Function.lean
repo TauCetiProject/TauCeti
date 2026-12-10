@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 
@@ -20,8 +21,11 @@ functions `ℂ → ℂ`, with constants, sums and products taken pointwise (Lang
 Chapter 1, §2, p. 8). They are also closed under negation, subtraction, inversion
 (`PeriodPair.IsEllipticFunction.inv`), division (`PeriodPair.IsEllipticFunction.div`),
 logarithmic differentiation (`PeriodPair.IsEllipticFunction.logDeriv`), translation
-(`PeriodPair.IsEllipticFunction.comp_add_const`) and reflection
-(`PeriodPair.IsEllipticFunction.comp_neg`).
+(`PeriodPair.IsEllipticFunction.comp_add_const`), reflection
+(`PeriodPair.IsEllipticFunction.comp_neg`) and polynomial expressions
+(`PeriodPair.IsEllipticFunction.polynomial_eval`). The Weierstrass function `℘` and its derivative
+are elliptic (`PeriodPair.isEllipticFunction_weierstrassP`,
+`PeriodPair.isEllipticFunction_derivWeierstrassP`).
 -/
 
 public section
@@ -35,6 +39,15 @@ structure IsEllipticFunction (L : PeriodPair) (f : ℂ → ℂ) : Prop where
   meromorphic : Meromorphic f
   /-- Every vector in the lattice is a period of the function. -/
   periodic : ∀ l ∈ L.lattice, Function.Periodic f l
+
+/-- The Weierstrass function `℘` of `L` is elliptic for `L`. -/
+theorem isEllipticFunction_weierstrassP (L : PeriodPair) : L.IsEllipticFunction L.weierstrassP :=
+  ⟨L.meromorphic_weierstrassP, fun l hl ↦ L.periodic_weierstrassP ⟨l, hl⟩⟩
+
+/-- The derivative `℘'` of the Weierstrass function of `L` is elliptic for `L`. -/
+theorem isEllipticFunction_derivWeierstrassP (L : PeriodPair) :
+    L.IsEllipticFunction L.derivWeierstrassP :=
+  ⟨L.meromorphic_derivWeierstrassP, fun l hl ↦ L.periodic_derivWeierstrassP ⟨l, hl⟩⟩
 
 /-- The derivative of an elliptic function for `L` is elliptic for the same lattice. -/
 protected theorem IsEllipticFunction.deriv {L : PeriodPair} {f : ℂ → ℂ}
@@ -103,6 +116,21 @@ protected theorem comp_neg (hf : L.IsEllipticFunction f) : L.IsEllipticFunction 
   ⟨meromorphicOn_univ.1 (hf.meromorphic.comp_analyticOnNhd analyticOnNhd_id.neg), fun l hl z ↦ by
     rw [neg_add, ← sub_eq_add_neg]
     exact (hf.periodic l hl).sub_eq (-z)⟩
+
+/-- A polynomial `z ↦ P (f z)` in an elliptic function `f` for `L` is elliptic. -/
+protected theorem polynomial_eval (hf : L.IsEllipticFunction f) (P : Polynomial ℂ) :
+    L.IsEllipticFunction fun z ↦ P.eval (f z) := by
+  induction P using Polynomial.induction_on with
+  | C a => simpa only [Polynomial.eval_C] using IsEllipticFunction.const L a
+  | add p q hp hq =>
+    convert hp.add hq using 1
+    ext z
+    simp only [Polynomial.eval_add, Pi.add_apply]
+  | monomial n a h =>
+    convert h.mul hf using 1
+    ext z
+    simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
+      Pi.mul_apply, pow_succ, mul_assoc]
 
 end IsEllipticFunction
 
