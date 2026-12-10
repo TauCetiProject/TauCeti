@@ -65,6 +65,12 @@ private def correctionWallLog (j : D.active (k + 1)) : K :=
       by_contra hn
       exact hj (hs ((D.mem_active k j.val).mpr hn))⟩
 
+open Classical in
+@[simp]
+private theorem coe_correctionWallLog (j : D.active (k + 1)) :
+    (D.correctionWallLog hs j : Lₖ₊₁) =
+      (if j.val ∈ s then 0 else log (levelLabel j) : Lₖ₊₁) := (rfl)
+
 variable {x y : WallComplement (D.levelSupport (k + 1))}
 
 /-- Sum the signed logarithms of the walls outside the retained set along a path. The sum
@@ -80,8 +86,11 @@ outside the retained set and zero coefficients on it. -/
 theorem coe_correctionCrossingSum (p : AdmissiblePLPath x y) :
     (D.correctionCrossingSum hs p : Lₖ₊₁) =
       p.wallCrossingSum (E := Lₖ₊₁) levelNormal
-        (fun j => if j.val ∈ s then 0 else log (levelLabel j)) :=
-  AddMonoidHom.map_wallCrossingSum (K).toSubmodule.subtype.toAddMonoidHom p levelNormal _
+        (fun j => if j.val ∈ s then 0 else log (levelLabel j)) := by
+  simpa only [correctionCrossingSum, LinearMap.toAddMonoidHom_coe, Submodule.coe_subtype,
+    coe_correctionWallLog] using
+    AddMonoidHom.map_wallCrossingSum (K).toSubmodule.subtype.toAddMonoidHom p levelNormal
+      (D.correctionWallLog hs)
 
 /-- The empty path has zero correction sum. -/
 @[simp]
@@ -107,9 +116,11 @@ theorem correctionCrossingSum_reverse (p : AdmissiblePLPath x y) :
 /-- At the next order, adjoining the omitted walls multiplies retained transport by the
 exponential of their signed logarithmic crossing sum. -/
 theorem levelPathProduct_eq_exp_correctionCrossingSum_mul_restrict (p : AdmissiblePLPath x y) :
-    D.levelPathProduct (k + 1) p =
-      Mul.mul (α := BCHGroup Lₖ₊₁) (exp (D.correctionCrossingSum hs p : Lₖ₊₁))
-        ((D.restrict s).levelPathProduct (k + 1) ((D.restrictLevelPath s (k + 1)).mapPath p)) := by
+    (D.levelPathProduct (k + 1) p : BCHGroup Lₖ₊₁) =
+      exp (D.correctionCrossingSum hs p : Lₖ₊₁) *
+        -- Select BCH multiplication by typing the retained tower component as a BCH value.
+        (show BCHGroup Lₖ₊₁ from
+          (D.restrict s).levelPathProduct (k + 1) ((D.restrictLevelPath s (k + 1)).mapPath p)) := by
   classical
   let retained (j : D.active (k + 1)) : BCHGroup Lₖ₊₁ := if j.val ∈ s then levelLabel j else 1
   have hkeep (j : D.active (k + 1)) (hj : j.val ∈ s) : retained j = levelLabel j := ite_eq_left hj
@@ -125,37 +136,29 @@ theorem levelPathProduct_eq_exp_correctionCrossingSum_mul_restrict (p : Admissib
         exact Commute.one_right _
     · rw [hdrop a ha]
       exact Commute.one_left _
-  rw [levelPathProduct_def,
-    D.levelPathProduct_restrict_eq_wallPathProduct s (k + 1) retained hcomm hkeep hdrop]
-  -- Exponentiation is multiplicative on the additive copy of the central Lie kernel.
-  let f : Multiplicative K →* BCHGroup Lₖ₊₁ :=
-    { toFun := fun a => exp (a.toAdd : Lₖ₊₁)
-      map_one' := exp_zero
-      map_mul' := fun a b => exp_add_of_lie_eq_zero
-        ((LieModule.mem_maxTrivSubmodule ℚ Lₖ₊₁ Lₖ₊₁ (b.toAdd : Lₖ₊₁)).mp
-          (d.ker_truncationMap_succ_le_center ℒℚ k b.toAdd.property) a.toAdd) }
-  have hcentral (a : K) (g : BCHGroup Lₖ₊₁) : Commute (f (Multiplicative.ofAdd a)) g := by
-    have hz := (LieModule.mem_maxTrivSubmodule ℚ Lₖ₊₁ Lₖ₊₁ (a : Lₖ₊₁)).mp
-      (d.ker_truncationMap_succ_le_center ℒℚ k a.property) (log g)
-    simpa only [f, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd, exp_log] using
-      (commute_exp_of_lie_eq_zero hz).symm
-  have hf (a : Multiplicative K) : f a = exp (a.toAdd : Lₖ₊₁) := (rfl)
   have hfactor (j : D.active (k + 1)) :
-      levelLabel j = f (Multiplicative.ofAdd (D.correctionWallLog hs j)) * retained j := by
-    have he : f (Multiplicative.ofAdd (D.correctionWallLog hs j)) =
-        exp (if j.val ∈ s then 0 else log (levelLabel j) : Lₖ₊₁) := (rfl)
+      levelLabel j = expTruncationKernel d ℒℚ k (ofAdd (D.correctionWallLog hs j)) *
+        retained j := by
+    rw [expTruncationKernel_apply, toAdd_ofAdd, coe_correctionWallLog]
     by_cases hj : j.val ∈ s
-    · rw [he, ite_eq_left hj, exp_zero, one_mul]
+    · rw [ite_eq_left hj, exp_zero, one_mul]
       exact (hkeep j hj).symm
-    · rw [he, ite_eq_right hj, hdrop j hj, mul_one]
+    · rw [ite_eq_right hj, hdrop j hj, mul_one]
       exact (exp_log (levelLabel j)).symm
-  -- The group at this tower component is the concrete BCH group of the Lie truncation.
-  simpa only [correctionCrossingSum, Quiver.Path.wallCrossingSum_eq_toAdd_wallPathProduct,
-    Function.comp_def, hf] using!
-    p.wallPathProduct_eq_map_mul_of_eq_mul (G := BCHGroup Lₖ₊₁) (ν := levelNormal)
-      (ha := D.commute_projection_of_affineSpan_eq (k + 1)) (hb := hcomm)
-      (hc := fun _ _ _ => Commute.all _ _) f
-      (fun a b => hcentral (D.correctionWallLog hs a) (retained b)) hfactor
+  have htransport : (D.levelPathProduct (k + 1) p : BCHGroup Lₖ₊₁) =
+      p.wallPathProduct (G := BCHGroup Lₖ₊₁) levelNormal levelLabel
+        (D.commute_projection_of_affineSpan_eq (k + 1)) :=
+    D.levelPathProduct_def (k + 1) p
+  rw [htransport,
+    D.levelPathProduct_restrict_eq_wallPathProduct s (k + 1) retained hcomm hkeep hdrop]
+  have hprod := p.wallPathProduct_eq_map_mul_of_eq_mul (G := BCHGroup Lₖ₊₁) (ν := levelNormal)
+    (ha := D.commute_projection_of_affineSpan_eq (k + 1)) (hb := hcomm)
+    (hc := fun _ _ _ => Commute.all _ _) (expTruncationKernel d ℒℚ k)
+    (fun a b => expTruncationKernel_commute d ℒℚ k (ofAdd (D.correctionWallLog hs a)) (retained b))
+    hfactor
+  rw [expTruncationKernel_apply] at hprod
+  rw [correctionCrossingSum, Quiver.Path.wallCrossingSum_eq_toAdd_wallPathProduct]
+  exact hprod
 
 /-- The change in the logarithm of path transport is the signed sum of the added wall
 logarithms, even when the retained labels are noncommutative. -/
@@ -166,13 +169,15 @@ theorem log_levelPathProduct_eq_correctionCrossingSum_add_restrict (p : Admissib
   let a := D.correctionCrossingSum hs p
   let b : BCHGroup Lₖ₊₁ :=
     (D.restrict s).levelPathProduct (k + 1) ((D.restrictLevelPath s (k + 1)).mapPath p)
-  have hz := (LieModule.mem_maxTrivSubmodule ℚ Lₖ₊₁ Lₖ₊₁ (a : Lₖ₊₁)).mp
-    (d.ker_truncationMap_succ_le_center ℒℚ k a.property) (log b)
-  have hlie : ⁅(a : Lₖ₊₁), log b⁆ = 0 := by rw [← lie_skew, hz, neg_zero]
-  calc
-    _ = log (exp (a : Lₖ₊₁) * b) :=
-      congrArg (log (L := Lₖ₊₁)) (D.levelPathProduct_eq_exp_correctionCrossingSum_mul_restrict hs p)
-    _ = (a : Lₖ₊₁) + log b := by rw [log_mul, log_exp, bch_eq_add_of_lie_eq_zero hlie]
+  have hcentral : Commute (exp (a : Lₖ₊₁)) b := by
+    simpa only [expTruncationKernel_apply, toAdd_ofAdd] using
+      expTruncationKernel_commute d ℒℚ k (ofAdd a) b
+  have ha : exp (a : Lₖ₊₁) ∈ (truncationMap d ℒℚ (Nat.le_succ k)).ker := by
+    rw [mem_ker_truncationMap_iff, log_exp]
+    exact a.property
+  rw [D.levelPathProduct_eq_exp_correctionCrossingSum_mul_restrict hs p, hcentral.eq,
+    log_mul_of_right_mem_truncationMap_ker_succ d ℒℚ k b ha, log_exp]
+  exact add_comm (log b) (a : Lₖ₊₁)
 
 /-- The loop obstruction of the full diagram is the sum of the corrections and the obstruction
 of the retained diagram, in the same successive truncation kernel. -/

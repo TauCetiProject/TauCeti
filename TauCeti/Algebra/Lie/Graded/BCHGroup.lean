@@ -64,6 +64,29 @@ theorem mem_ker_truncationMap_iff {k l : ℕ} (h : k ≤ l) {b : BCHGroup (d.tru
   rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
     LieSubmodule.mem_restrictScalars]
 
+/-- On the successive Lie truncation kernel, exponential sends addition to multiplication. -/
+noncomputable def expTruncationKernel (k : ℕ) :
+    Multiplicative (d.truncationMap ℒ (Nat.le_succ k)).ker →*
+      BCHGroup (d.truncatedLie ℒ (k + 1)) where
+  toFun a := exp (a.toAdd : d.truncatedLie ℒ (k + 1))
+  map_one' := exp_zero
+  map_mul' a b := exp_add_of_lie_eq_zero
+    (d.lie_eq_zero_of_mem_ker_truncationMap_succ ℒ k b.toAdd.property a.toAdd)
+
+/-- The kernel homomorphism is the exponential of the underlying Lie element. -/
+theorem expTruncationKernel_apply (k : ℕ)
+    (a : Multiplicative (d.truncationMap ℒ (Nat.le_succ k)).ker) :
+    expTruncationKernel d ℒ k a = exp (a.toAdd : d.truncatedLie ℒ (k + 1)) := (rfl)
+
+/-- The image of the successive Lie truncation kernel under exponential is central. -/
+theorem expTruncationKernel_commute (k : ℕ)
+    (a : Multiplicative (d.truncationMap ℒ (Nat.le_succ k)).ker)
+    (g : BCHGroup (d.truncatedLie ℒ (k + 1))) :
+    Commute (expTruncationKernel d ℒ k a) g := by
+  simpa only [expTruncationKernel_apply, exp_log] using
+    (commute_exp_of_lie_eq_zero
+      (d.lie_eq_zero_of_mem_ker_truncationMap_succ ℒ k a.toAdd.property (log g))).symm
+
 /-- The logarithm of an element of the successive truncation kernel lies in the Lie center. -/
 theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
     {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
@@ -76,8 +99,8 @@ theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
     (a : BCHGroup (d.truncatedLie ℒ (k + 1))) {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
     (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
     log (a * b) = log a + log b := by
-  have hc := log_mem_center_of_mem_truncationMap_ker_succ d ℒ k hb
-  have hz := (LieModule.mem_maxTrivSubmodule R _ _ _).mp hc (log a)
+  have hz := d.lie_eq_zero_of_mem_ker_truncationMap_succ ℒ k
+    ((mem_ker_truncationMap_iff d ℒ (Nat.le_succ k)).mp hb) (log a)
   apply exp.injective
   simp only [exp_log, exp_add_of_lie_eq_zero hz]
 
