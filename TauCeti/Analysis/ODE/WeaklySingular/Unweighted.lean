@@ -26,19 +26,12 @@ open MeasureTheory ProbabilityTheory Set
 variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
   [NormedSpace ℝ Y] {T a C K : ℝ} {S : ℝ → Y →L[ℝ] X} (B : X →L[ℝ] X →L[ℝ] Y)
 
-private noncomputable def intervalPath (hT : 0 ≤ T) (w : C(Icc 0 T, X)) (t : ℝ) : X :=
-  w (projIcc 0 T hT t)
-
-omit [NormedSpace ℝ X] in
-private theorem intervalPath_continuous (hT : 0 ≤ T) (w : C(Icc 0 T, X)) :
-    Continuous (intervalPath hT w) := w.continuous.comp continuous_projIcc
-
 private theorem continuousOn_weighted_bilinear_intervalPath (ha : a < 1) (hT : 0 ≤ T)
     (w z : C(Icc 0 T, X)) :
-    ContinuousOn (fun s ↦ s ^ (1 - a) • B (intervalPath hT w s) (intervalPath hT z s))
+    ContinuousOn (fun s ↦ s ^ (1 - a) • B (IccExtend hT w s) (IccExtend hT z s))
       (Icc 0 T) := by
-  have hcont := (B.continuous.comp (intervalPath_continuous hT w)).clm_apply
-    (intervalPath_continuous hT z)
+  have hcont := (B.continuous.comp (w.continuous.Icc_extend' (h := hT))).clm_apply
+    (z.continuous.Icc_extend' (h := hT))
   exact (Real.continuous_rpow_const (by linarith : 0 ≤ 1 - a)).continuousOn.smul hcont.continuousOn
 
 private theorem exists_unweighted_duhamel_bilin (ha₀ : 0 < a) (ha : a < 1) (hT : 0 ≤ T)
@@ -47,9 +40,9 @@ private theorem exists_unweighted_duhamel_bilin (ha₀ : 0 < a) (ha : a < 1) (hT
     ∃ D : C(Icc 0 T, X) →L[ℝ] C(Icc 0 T, X) →L[ℝ] C(Icc 0 T, X),
       (∀ w z, ‖D w z‖ ≤ C * beta a (1 - a) * T ^ (1 - a) * K * ‖w‖ * ‖z‖) ∧
       ∀ w z (t : Icc 0 T), D w z t =
-        ∫ s in 0..(t : ℝ), S (t - s) (B (intervalPath hT w s) (intervalPath hT z s)) := by
+        ∫ s in 0..(t : ℝ), S (t - s) (B (IccExtend hT w s) (IccExtend hT z s)) := by
   have hzero : a + (1 - a) - 1 = 0 := by ring
-  let F (w z : C(Icc 0 T, X)) s := B (intervalPath hT w s) (intervalPath hT z s)
+  let F (w z : C(Icc 0 T, X)) s := B (IccExtend hT w s) (IccExtend hT z s)
   have hcont (w z : C(Icc 0 T, X)) : ContinuousOn
       (fun t ↦ ∫ s in 0..t, S (t - s) (F w z s)) (Icc 0 T) := by
     simpa only [hzero, Real.rpow_zero, one_smul] using continuousOn_rpow_smul_integral_clm_apply
@@ -64,15 +57,15 @@ private theorem exists_unweighted_duhamel_bilin (ha₀ : 0 < a) (ha : a < 1) (hT
   let D : C(Icc 0 T, X) →ₗ[ℝ] C(Icc 0 T, X) →ₗ[ℝ] C(Icc 0 T, X) :=
     LinearMap.mk₂ ℝ I
       (fun w v z ↦ ContinuousMap.ext fun t ↦ by
-        simpa [I, F, intervalPath, map_add, add_apply] using
+        simpa [I, F, IccExtend, map_add, add_apply] using
           intervalIntegral.integral_add (hint w z t) (hint v z t))
       (fun c w z ↦ ContinuousMap.ext fun t ↦ by
-        simp [I, F, intervalPath, map_smul, smul_apply, intervalIntegral.integral_smul])
+        simp [I, F, IccExtend, map_smul, smul_apply, intervalIntegral.integral_smul])
       (fun w z v ↦ ContinuousMap.ext fun t ↦ by
-        simpa [I, F, intervalPath, map_add] using
+        simpa [I, F, IccExtend, map_add] using
           intervalIntegral.integral_add (hint w z t) (hint w v t))
       (fun c w z ↦ ContinuousMap.ext fun t ↦ by
-        simp [I, F, intervalPath, map_smul, intervalIntegral.integral_smul])
+        simp [I, F, IccExtend, map_smul, intervalIntegral.integral_smul])
   have hC := nonneg_of_norm_le_rpow hSC
   have hβ := (beta_pos ha₀ (sub_pos.mpr ha)).le
   have hD (w z : C(Icc 0 T, X)) : ‖D w z‖ ≤
@@ -111,10 +104,10 @@ theorem exists_continuousOn_eq_add_integral_clm_apply_bilin [CompleteSpace X]
   have hβ := (beta_pos ha₀ (sub_pos.mpr ha)).le
   obtain ⟨w, hw, hwM, -⟩ := D.exists_add_apply_apply_eq (by positivity) hD (a := v)
     ((mul_le_mul_of_nonneg_left hv (by positivity)).trans_lt hsmall)
-  refine ⟨intervalPath hT w, (intervalPath_continuous hT w).continuousOn, fun t _ ↦
+  refine ⟨IccExtend hT w, (w.continuous.Icc_extend' (h := hT)).continuousOn, fun t _ ↦
     (ContinuousMap.norm_coe_le_norm _ _).trans (hwM.trans (by gcongr)), fun t ht ↦ ?_⟩
   have heq := DFunLike.congr_fun hw ⟨t, ht⟩
   rw [ContinuousMap.add_apply, hDt] at heq
-  simpa [intervalPath, projIcc_of_mem hT ht, v] using heq.symm
+  simpa [IccExtend_of_mem hT _ ht, v] using heq.symm
 
 end TauCeti
