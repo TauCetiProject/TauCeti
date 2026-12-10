@@ -7,12 +7,13 @@ module
 
 public import Mathlib.LinearAlgebra.Projectivization.Constructions
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
-public import TauCeti.LinearAlgebra.Projectivization.Collinear
+public import Mathlib.LinearAlgebra.Projectivization.Collinear
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Projectivization.Independence
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.CrossProduct
+import TauCeti.LinearAlgebra.Projectivization.Collinear
 import TauCeti.LinearAlgebra.Matrix.Determinant.FinThree
 import TauCeti.LinearAlgebra.QuadraticForm.FinThree
 
@@ -48,8 +49,8 @@ determinant of the `6 × 6` matrix with row `i` equal to `x², y², z², xy, xz,
 
 ## References
 
-* Schultz, Theorem VII.24 (Pascal) and Theorem VII.26 (the converse), pp. 169-171, for a
-  nonsingular conic over a field with `2 ≠ 0`.
+* R. Schultz, *Essential Concepts of Projective Geometry*, Theorem VII.24 (Pascal) and
+  Theorem VII.26 (the converse), pp. 169-171, for a nonsingular conic over a field with `2 ≠ 0`.
 -/
 
 public section
@@ -83,7 +84,10 @@ theorem det_cross_cross_eq_det_conicMatrix (u : Fin 6 → Fin 3 → R) :
       (u 2 ⨯₃ u 3) ⨯₃ (u 5 ⨯₃ u 0)]) = det (conicMatrix u) := by
   have h₁ (a b c : Fin 3 → R) : (a ⨯₃ b) ⬝ᵥ c = det (of ![a, b, c]) := by
     rw [dotProduct_comm, triple_product_permutation]
+    -- Mathlib states `triple_product_eq_det` with the matrix `![a, b, c]`, that is
+    -- `of ![a, b, c]`.
     exact triple_product_eq_det a b c
+  -- As above, the matrix `![a, b, c]` of `triple_product_eq_det` is `of ![a, b, c]`.
   have h₂ (a b c : Fin 3 → R) : a ⬝ᵥ (b ⨯₃ c) = det (of ![a, b, c]) :=
     triple_product_eq_det a b c
   simp only [cross_cross_eq_smul_sub_smul', h₁, h₂, det_of_smul_sub_smul]
@@ -96,6 +100,15 @@ theorem det_cross_cross_eq_det_conicMatrix (u : Fin 6 → Fin 3 → R) :
     Fin.val_succ, Fin.val_eq_zero, zero_add, pow_one, Fin.castSucc_succ, neg_mul, Fin.succ_pos,
     Finset.sum_neg_distrib, Finset.sum_singleton, not_lt_zero, Fin.reduceCastSucc,
     Fin.reduceLT, Fin.lt_one_iff, Fin.reduceEq, cons_val_succ]
+  ring
+
+/-- The entry `i` of `conicMatrix u *ᵥ c` is the quadratic form with coefficients `c` at `u i`. -/
+theorem conicMatrix_mulVec_apply (u : Fin 6 → Fin 3 → R) (c : Fin 6 → R) (i : Fin 6) :
+    (conicMatrix u *ᵥ c) i = c 0 * u i 0 ^ 2 + c 1 * u i 1 ^ 2 + c 2 * u i 2 ^ 2 +
+      c 3 * (u i 0 * u i 1) + c 4 * (u i 0 * u i 2) + c 5 * (u i 1 * u i 2) := by
+  simp only [mulVec, dotProduct, conicMatrix_apply, Fin.isValue, Fin.sum_univ_succ,
+    cons_val_zero, cons_val_succ, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.reduceSucc,
+    Finset.univ_unique, Fin.default_eq_zero, cons_val_fin_one, Finset.sum_singleton]
   ring
 
 /-- The six quadratic monomials `x², y², z², xy, xz, yz` on `R³` are linearly independent as
@@ -144,12 +157,9 @@ theorem exists_quadraticForm_ne_zero_iff_det_conicMatrix_eq_zero (u : Fin 6 → 
       rw [QuadraticMap.apply_fin_three, h0, h1, h2, h3, h4, h5]
       simp
     · funext i
-      have h := hu i
-      rw [QuadraticMap.apply_fin_three] at h
-      simp only [mulVec, dotProduct, conicMatrix_apply, Fin.isValue, Fin.sum_univ_succ,
-        cons_val_zero, cons_val_succ, Finset.univ_unique, Fin.default_eq_zero, cons_val_fin_one,
-        Finset.sum_const, Finset.card_singleton, one_smul, Pi.zero_apply]
-      linear_combination h
+      rw [conicMatrix_mulVec_apply, Pi.zero_apply, ← hu i, QuadraticMap.apply_fin_three Q (u i)]
+      simp only [Fin.isValue, cons_val_zero, cons_val_one, cons_val]
+      ring
   · rintro ⟨c, hc, hMc⟩
     let Q : QuadraticForm R (Fin 3 → R) :=
       c 0 • QuadraticMap.proj 0 0 + c 1 • QuadraticMap.proj 1 1 + c 2 • QuadraticMap.proj 2 2 +
@@ -163,10 +173,7 @@ theorem exists_quadraticForm_ne_zero_iff_det_conicMatrix_eq_zero (u : Fin 6 → 
       simp
     · rw [hQ]
       have h := congrFun hMc i
-      simp only [mulVec, dotProduct, conicMatrix_apply, Fin.isValue, Fin.sum_univ_succ,
-        cons_val_zero, cons_val_succ, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.reduceSucc,
-        Finset.univ_unique, Fin.default_eq_zero, cons_val_fin_one, Finset.sum_singleton,
-        Pi.zero_apply] at h
+      rw [conicMatrix_mulVec_apply, Pi.zero_apply] at h
       linear_combination h
 
 end CommRing
@@ -182,6 +189,7 @@ theorem isCollinear_mk_iff_det_eq_zero {u v w : Fin 3 → K} (hu : u ≠ 0) (hv 
     IsCollinear {mk K u hu, mk K v hv, mk K w hw} ↔ det (of ![u, v, w]) = 0 := by
   rw [← not_iff_not, ← linearIndependent_iff_not_isCollinear_mk hu hv hw, ← ne_eq,
     ← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← linearIndependent_row_iff_isUnit]
+  -- The rows `(of ![u, v, w]).row` are `![u, v, w]` by definition.
   rfl
 
 /-- If `a ≠ b`, `c ≠ d` and the four points `a, b, c, d` are not collinear, then the lines
@@ -227,6 +235,7 @@ theorem exists_quadraticForm_iff_isCollinear (p : Fin 6 → ℙ K (Fin 3 → K))
       IsCollinear {cross (cross (p 0) (p 1)) (cross (p 3) (p 4)),
         cross (cross (p 1) (p 2)) (cross (p 4) (p 5)),
         cross (cross (p 2) (p 3)) (cross (p 5) (p 0))} := by
+  -- In `Fin 6`, `i + 1` reduces to the next numeral, and `5 + 1` to `0`.
   have h01 : p 0 ≠ p 1 := hp 0
   have h12 : p 1 ≠ p 2 := hp 1
   have h23 : p 2 ≠ p 3 := hp 2
