@@ -99,18 +99,19 @@ variable {α : Type*} [MeasurableSpace α] {E : Type*} [NormedAddCommGroup E] [N
   [CompleteSpace E] [MeasurableSpace E] [BorelSpace E]
 
 open scoped Function in
-/-- A common integrable observable of pairwise independent samples obeys the real strong law. -/
-theorem strong_law_ae_real_comp_of_hasLaw
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {q : Measure α} {X : ℕ → Ω → α}
-    (hX : ∀ i, HasLaw (X i) q P)
-    (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) {g : α → ℝ} (hg : Integrable g q) :
-    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ (∑ i ∈ Finset.range n, g (X i ω)) / n)
+/-- A common integrable observable of pairwise independent samples obeys the strong law. -/
+theorem strong_law_ae_comp_of_hasLaw
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {q : Measure α} [IsProbabilityMeasure q]
+    {X : ℕ → Ω → α} (hX : ∀ i, HasLaw (X i) q P)
+    (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) {g : α → E} (hg : Integrable g q) :
+    ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, g (X i ω))
       atTop (𝓝 (∫ x, g x ∂q)) := by
+  let : IsProbabilityMeasure P := (hX 0).isProbabilityMeasure
   have hgX (i : ℕ) : AEMeasurable g (P.map (X i)) := by
     rw [(hX i).map_eq]
     exact hg.aemeasurable
   rw [← (hX 0).integral_comp hg.aestronglyMeasurable]
-  apply strong_law_ae_real (fun i ↦ g ∘ X i) ((hX 0).integrable_comp hg)
+  apply strong_law_ae (fun i ↦ g ∘ X i) ((hX 0).integrable_comp hg)
   · intro i j hij
     exact (hind hij).comp₀ (hX i).aemeasurable (hX j).aemeasurable
       (hgX i) (hgX j)
@@ -129,28 +130,10 @@ theorem strong_law_ae_infinitePi (Q : Measure α) [IsProbabilityMeasure Q] {f : 
     ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => Q),
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ∑ i ∈ Finset.range n, f (x i)) atTop
         (𝓝 (∫ y, f y ∂Q)) := by
-  set P : Measure (ℕ → α) := Measure.infinitePi fun _ : ℕ => Q
-  -- Every coordinate is measure preserving onto `Q`; integrability, identical distribution and the
-  -- value of the limit all come from that one fact.
-  have heval : ∀ i : ℕ, MeasurePreserving (fun x : ℕ → α => x i) P Q := fun i =>
-    measurePreserving_eval_infinitePi (fun _ : ℕ => Q) i
-  have hf : ∀ i : ℕ, AEMeasurable f (P.map fun x : ℕ → α => x i) := fun i => by
-    rw [(heval i).map_eq]
-    exact hint.1.aemeasurable
-  have hident : ∀ i : ℕ,
-      IdentDistrib (fun x : ℕ → α => f (x i)) (fun x : ℕ → α => f (x 0)) P P := fun i =>
-    (Q.identDistrib_eval_infinitePi i 0).comp_of_aemeasurable (hf i)
-  have hindep : ∀ i j : ℕ, i ≠ j →
-      IndepFun (fun x : ℕ → α => f (x i)) (fun x : ℕ → α => f (x j)) P :=
-    fun _ _ hij =>
-      ((iIndepFun_eval_infinitePi _).comp₀ (fun _ => f)
-        (fun i => (measurable_pi_apply i).aemeasurable) hf).indepFun hij
-  have hlimit : ∫ x, f (x 0) ∂P = ∫ y, f y ∂Q := by
-    rw [← (heval 0).map_eq, integral_map (measurable_pi_apply 0).aemeasurable
-      (by rw [(heval 0).map_eq]; exact hint.1)]
-  simpa only [hlimit] using
-    strong_law_ae (fun i (x : ℕ → α) => f (x i)) (((heval 0).integrable_comp hint.1).2 hint)
-      hindep hident
+  have hX (i : ℕ) : HasLaw (fun x : ℕ → α ↦ x i) Q (Measure.infinitePi fun _ : ℕ ↦ Q) :=
+    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ Q) i).hasLaw
+  exact strong_law_ae_comp_of_hasLaw hX
+    (fun _ _ hij ↦ (iIndepFun_eval_infinitePi (fun _ : ℕ ↦ Q)).indepFun hij) hint
 
 variable [SecondCountableTopology E]
 
