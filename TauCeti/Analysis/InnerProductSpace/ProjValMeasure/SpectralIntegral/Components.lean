@@ -6,7 +6,6 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
-public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 
 /-!
@@ -38,13 +37,6 @@ namespace TauCeti.ProjValMeasure
 
 variable {X H : Type*} [MeasurableSpace X]
   [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-omit [MeasurableSpace X] in
-private theorem ofReal_re_add_I_smul_ofReal_im (f : X → ℂ) :
-    (fun t => ((f t).re : ℂ)) + Complex.I • (fun t => ((f t).im : ℂ)) = f := by
-  funext t
-  simpa only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_comm Complex.I] using
-    Complex.re_add_im (f t)
 
 /-- Every vector in the original spectral domain belongs to the real component domain. -/
 theorem mem_spectralIntegral_re_domain (P : ProjValMeasure X H) {f : X → ℂ}
@@ -106,7 +98,9 @@ theorem spectralIntegral_eq_re_add_I_smul_im (P : ProjValMeasure X H) {f : X →
   have heq : P.spectralIntegral (r + Complex.I • s) (hr.add (hs.const_smul Complex.I)) =
       P.spectralIntegral f hf :=
     P.spectralIntegral_congr_ae _ hf
-      (Eventually.of_forall fun t => congrFun (ofReal_re_add_I_smul_ofReal_im f) t)
+      (Eventually.of_forall fun t => by
+        simpa only [r, s, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+          mul_comm Complex.I] using Complex.re_add_im (f t))
   have hle : P.spectralIntegral r hr + Complex.I • P.spectralIntegral s hs ≤
       P.spectralIntegral f hf := by
     have h := P.add_le_spectralIntegral_add hr (hs.const_smul Complex.I)
