@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Field.PowerModulus
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.Covolume
 
-import TauCeti.LinearAlgebra.Basis.SumExtend
+import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Completion
 
 /-!
 # Auxiliary vectors of a twisted lattice
@@ -74,13 +74,14 @@ theorem exists_span_auxiliaryVectors_eq_top (L : TwistedLattice S C V)
   exact span_mono (image_subset_iff.mpr fun v hv ↦
     (L.mem_auxiliaryVectors_iff).mpr ⟨hint v hv, hshort v hv⟩)
 
+open scoped ComplexOrder in
 /-- Complete an independent family to a basis using auxiliary vectors. The new vectors use the
 same clearing scalar at every allowed twist, while the logarithmic squared covolume increases
 by at most the codimension times the common size bound. Only spanning modulo the original
 family is needed. -/
-theorem exists_basis_completion_of_auxiliary_vectors {U : Type*} [AddCommGroup U]
+theorem exists_basis_completion_of_auxiliaryVectors {U : Type*} [AddCommGroup U]
     [Module ℂ U] [FiniteDimensional ℂ U] (L : TwistedLattice S C U)
-    {I : Type*} [Fintype I] [DecidableEq I] {v : I → U} (hv : LinearIndependent ℂ v)
+    {I : Type u} [Fintype I] [DecidableEq I] {v : I → U} (hv : LinearIndependent ℂ v)
     {γ : T → ℂ} {h c : ℝ}
     (hspan : span ℂ (range v ∪ L.auxiliaryVectors γ h) = ⊤)
     (hc : L.CovolumeLE v c) :
@@ -88,15 +89,14 @@ theorem exists_basis_completion_of_auxiliary_vectors {U : Type*} [AddCommGroup U
     ∃ b : Module.Basis (I ⊕ Fin k) ℂ U,
       (∀ i, b (.inl i) = v i) ∧ (∀ j, b (.inr j) ∈ L.auxiliaryVectors γ h) ∧
       L.CovolumeLE b (c + k * h) := by
-  intro k
-  obtain ⟨b, hinl, hinr⟩ := hv.exists_basis_sum_fin_of_span_union_eq_top hspan
-  have hb : ⇑b = Sum.elim v (fun j ↦ b (.inr j)) :=
-    funext fun | .inl i => hinl i | .inr _ => rfl
-  refine ⟨b, hinl, hinr, ?_⟩
-  rw [hb]
-  apply hc.sumElim
-  simpa only [Fintype.card_fin] using
-    (covolumeLE_of_normSqAt_le (y := fun j : Fin k ↦ b (.inr j)) fun σ j ↦
-      (L.mem_auxiliaryVectors_iff.mp (hinr j)).2 σ)
+  have hcoord {n : Type u} (y : n → U) :
+      L.liftCoordMatrix y = Matrix.of (fun a i ↦ L.coord (L.lift 1 (y i)) a) := by
+    ext i j
+    simp only [liftCoordMatrix_apply, Matrix.of_apply]
+  simp only [L.covolumeLE_iff, hcoord] at hc ⊢
+  exact hv.exists_basis_completion_of_covolumeLE hspan (fun x ↦ L.coord (L.lift 1 x))
+    L.posDef_gram.posSemidef hc fun x hx σ ↦ by
+      rw [L.norm_dotProduct_liftCoord]
+      exact (L.mem_auxiliaryVectors_iff.mp hx).2 σ
 
 end TauCeti.TwistedLattice
