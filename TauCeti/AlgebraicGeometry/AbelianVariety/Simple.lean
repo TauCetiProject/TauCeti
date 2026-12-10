@@ -232,21 +232,35 @@ theorem IsSimple.isUnit_iff_ne_zero [CharZero K] (hA : IsSimple A) {x : End0 A} 
   ⟨IsUnit.ne_zero (M₀ := End0 A), hA.isUnit_of_ne_zero⟩
 
 /-- In characteristic zero, the rational endomorphism algebra of a simple abelian variety is a
-division ring. The structure extends the ring structure of `End0 A`, and its actions of `ℚ` and
-`ℚ≥0` are the scalar actions of the tensor product, so no diamond arises. -/
+division ring. The structure extends the ring structure of `End0 A`, its casts from `ℚ` and `ℚ≥0`
+are the algebra map of the tensor product, and its actions of `ℚ` and `ℚ≥0` are the scalar actions
+of the tensor product, so the induced `ℚ`- and `ℚ≥0`-algebra structures are definitionally the
+existing ones. -/
 noncomputable abbrev IsSimple.divisionRingEnd0 [CharZero K] (hA : IsSimple A) :
     DivisionRing (End0 A) :=
   let base : DivisionRing (End0 A) := @DivisionRing.ofIsUnitOrEqZero _
     (nontrivial_end0 hA.dim_ne_zero) _ fun _ ↦ or_iff_not_imp_right.mpr hA.isUnit_of_ne_zero
   { base with
+    ratCast q := algebraMap ℚ (End0 A) q
+    ratCast_def q := by
+      let : DivisionRing (End0 A) := base
+      change algebraMap ℚ (End0 A) q = _
+      conv_lhs => rw [← Rat.num_div_den q]
+      rw [map_div₀, map_intCast, map_natCast]
+    nnratCast q := algebraMap ℚ (End0 A) q
+    nnratCast_def q := by
+      let : DivisionRing (End0 A) := base
+      change algebraMap ℚ (End0 A) q = _
+      conv_lhs => rw [← NNRat.num_div_den q]
+      rw [NNRat.cast_div, NNRat.cast_natCast, NNRat.cast_natCast, map_div₀, map_natCast,
+        map_natCast]
     nnqsmul := (· • ·)
     nnqsmul_def q a := by
-      let : DivisionRing (End0 A) := base
-      rw [← Rat.cast_nnratCast, ← map_ratCast (algebraMap ℚ (End0 A)), Rat.cast_id,
-        ← Algebra.smul_def, ← smul_one_smul ℚ q a, NNRat.smul_def, mul_one]
+      change q • a = algebraMap ℚ (End0 A) q * a
+      rw [← Algebra.smul_def, ← smul_one_smul ℚ q a, NNRat.smul_def, mul_one]
     qsmul := (· • ·)
     qsmul_def q a := by
-      let : DivisionRing (End0 A) := base
-      rw [← map_ratCast (algebraMap ℚ (End0 A)), Rat.cast_id, ← Algebra.smul_def] }
+      change q • a = algebraMap ℚ (End0 A) q * a
+      exact Algebra.smul_def q a }
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
