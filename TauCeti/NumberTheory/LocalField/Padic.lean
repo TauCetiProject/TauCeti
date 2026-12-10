@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import TauCeti.NumberTheory.LocalField.FractionalIdeal
+public import TauCeti.NumberTheory.LocalField.InertiaDegree
 public import TauCeti.NumberTheory.LocalField.NatCastValuation
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import Mathlib.NumberTheory.Padics.LocalField
@@ -50,7 +51,9 @@ concrete p-adic norm and valuation APIs.
   `Padic.normalizedRealAddVal_valuation`: identifications of `(ValuativeRel.valuation ℚ_[p])`'s
   `discreteNormalization`, `intAddVal`, and `normalizedRealAddVal` with `Padic.mulValuation`,
   `Padic.addValuation`, and `TauCeti.padicRealValuation p`.
-* `Padic.natCard_residueField` computes the residue-field cardinality of `ℚ_[p]`.
+* `Padic.natCard_residueField` computes the residue-field cardinality of `ℚ_[p]`, and
+  `TauCeti.natCard_residueField_eq_pow_inertiaDegree` gives `Nat.card 𝓀[K] = p ^ f(K/ℚ_[p])` for
+  a finite local-field extension `K / ℚ_[p]`.
 * `Padic.normalizedAbsoluteValue_eq_nnnorm` identifies the normalized absolute value with
   Mathlib's norm on `ℚ_[p]`.
 * `Padic.natCastValuation_eq_padicValNat` identifies the normalized valuation of a natural
@@ -390,6 +393,14 @@ theorem isUniformizer_padicPrimeUnit : IsUniformizer ℚ_[p] (padicPrimeUnit p) 
 theorem normalizedValuation_padicPrimeUnit :
     normalizedValuation ℚ_[p] (padicPrimeUnit p) = .ofAdd 1 :=
   (isUniformizer_def _).1 (isUniformizer_padicPrimeUnit p)
+
+/-- The residue field of a finite local-field extension `K / ℚ_[p]` has cardinality
+`p ^ inertiaDegree ℚ_[p] K`. -/
+theorem natCard_residueField_eq_pow_inertiaDegree (K : Type*) [Field K] [ValuativeRel K]
+    [TopologicalSpace K] [IsNonarchimedeanLocalField K] [Algebra ℚ_[p] K]
+    [ValuativeExtension ℚ_[p] K] :
+    Nat.card 𝓀[K] = p ^ inertiaDegree ℚ_[p] K := by
+  rw [TauCeti.natCard_residueField ℚ_[p] K, _root_.Padic.natCard_residueField]
 
 end TauCeti
 
