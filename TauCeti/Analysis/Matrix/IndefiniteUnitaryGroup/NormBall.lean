@@ -56,6 +56,9 @@ into a bound on the Bochner integral of `(2 / ‖j s‖) ^ c` for integers `c > 
 * `Matrix.unitaryGroupOf.integrable_and_integral_norm_mul_rpow_neg_le`: if the translated norm is
   a.e. measurable and `B` has finite measure, the inverse power is integrable and the same bound
   holds for its real integral.
+* `Matrix.unitaryGroupOf.integrable_and_integral_rpow_mul_norm_le_of_decay`: a kernel with
+  a.e. measurable norm, bounded a.e. by `C ‖y j s‖ ^ (-a)`, has an integrable `‖y j s‖ ^ k`-weighted
+  absolute moment, with the same kind of bound, when `a - k > 2 d`.
 * `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg` and
   `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg_of_isMulRightInvariant`: integrability of
   inverse norm powers for continuous `j` when the ball `{s | ‖j s - 1‖ ≤ 1}` has finite measure.
@@ -84,6 +87,14 @@ may be any unitary matrix. The covering bound is stated for units of any finite-
 normed algebra. The net comes from the volumetric covering bound
 `TauCeti.exists_finset_isCover_of_subset_closedBall`, and the exponent is any real `A > 2 d`
 (`A > 4 n²` over `ℂ`).
+
+In `Matrix.unitaryGroupOf.integrable_and_integral_rpow_mul_norm_le_of_decay`, the weight
+absorption follows the step `integrand_le` in the proof of
+`New.Exchange.norm_le_half_of_le_firstMinimum`, and the one-place mass bound follows the factor
+bound in `New.Exchange.integral_typeKernelMajorant_le`, both in
+`grh/src/New/Determinant/AuxiliaryForms/DeepLevelVanishing.lean` of grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`. It ports the approach of @sqrt-of-2,
+[Tau Ceti PR #50924](https://github.com/TauCetiProject/TauCeti/pull/50924).
 
 ## References
 
@@ -224,6 +235,46 @@ theorem integrable_and_integral_norm_mul_rpow_neg_le (ν : Measure S) [ν.IsMulL
     div_nonneg (by positivity) (sub_pos.mpr hA).le
   simpa only [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_ofReal hC] using
     ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hν) hle
+
+/-- A kernel whose norm is a.e. measurable and bounded almost everywhere by
+`C * ‖y * j s‖ ^ (-a)` has an integrable absolute moment with weight `‖y * j s‖ ^ k` provided
+`a - k` exceeds twice the real dimension of the matrices. The moment bound is uniform in the
+translating matrix `y`. Instead of continuity of `j`, only a.e. measurability of the translated
+norm is required, together with finite mass of the unit ball about `1`. -/
+theorem integrable_and_integral_rpow_mul_norm_le_of_decay {E : Type*} [SeminormedAddCommGroup E]
+    (μ : Measure S) [μ.IsMulLeftInvariant]
+    (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J) (y : unitaryGroupOf J)
+    (hj : AEMeasurable (fun s ↦ ‖((y * j s : unitaryGroupOf J) : GL n 𝕜).val‖) μ)
+    (hμ : μ {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤)
+    {f : S → E} (hf : AEMeasurable (fun s ↦ ‖f s‖) μ) (C : NNReal) {a k : ℝ}
+    (hak : 2 * finrank ℝ (Matrix n n 𝕜) < a - k)
+    (hdecay : ∀ᵐ s ∂μ, ‖f s‖ ≤ (C : ℝ) *
+      ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-a)) :
+    Integrable (fun s ↦
+        ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ k * ‖f s‖) μ ∧
+      ∫ s, ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ k * ‖f s‖ ∂μ ≤
+        (C : ℝ) * (3 ^ finrank ℝ (Matrix n n 𝕜) * (a - k) /
+          (a - k - 2 * finrank ℝ (Matrix n n 𝕜))) *
+          μ.real {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
+  let r (s : S) := ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖
+  have hbound : (fun s ↦ r s ^ k * ‖f s‖) ≤ᵐ[μ] fun s ↦ (C : ℝ) * r s ^ (-(a - k)) := by
+    filter_upwards [hdecay] with s hs
+    calc
+      _ ≤ r s ^ k * ((C : ℝ) * r s ^ (-a)) :=
+        mul_le_mul_of_nonneg_left hs (Real.rpow_nonneg (norm_nonneg _) _)
+      _ = _ := by
+        rw [mul_left_comm, ← Real.rpow_add' (norm_nonneg _) (by linarith : k + -a ≠ 0)]
+        congr 2
+        ring
+  obtain ⟨hint₀, hle⟩ := integrable_and_integral_norm_mul_rpow_neg_le μ hJ j y hj hμ hak
+  have hmajor := hint₀.const_mul (C : ℝ)
+  have hint : Integrable (fun s ↦ r s ^ k * ‖f s‖) μ := by
+    refine hmajor.mono' ((hj.pow_const k).aestronglyMeasurable.mul hf.aestronglyMeasurable) ?_
+    filter_upwards [hbound] with s hs
+    rwa [Real.norm_of_nonneg (by positivity)]
+  refine ⟨hint, (integral_mono_ae hint hmajor hbound).trans ?_⟩
+  rw [integral_const_mul, mul_assoc]
+  exact mul_le_mul_of_nonneg_left hle C.coe_nonneg
 
 omit [MeasurableSpace S] [MeasurableMul S] in
 /-- `(2 / ‖j s‖) ^ c = 2 ^ c ‖j s * 1‖ ^ (-c)`, the form of the right-invariant bounds with
