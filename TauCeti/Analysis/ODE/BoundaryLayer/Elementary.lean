@@ -35,10 +35,14 @@ namespace TauCeti
 
 variable {ε : ℝ} {u : ℝ → ℝ}
 
+/-- The derivative of the decaying exponential layer. -/
+private theorem hasDerivAt_exp_neg_div (ε y : ℝ) :
+    HasDerivAt (fun y ↦ Real.exp (-y / ε)) (-(Real.exp (-y / ε) / ε)) y :=
+  ((hasDerivAt_neg y).div_const ε).exp.congr_deriv (by ring)
+
 /-- The derivative of the composite, using continuity only on the closed interval. -/
 private theorem hasDerivAt_elementaryComposite {f : ℝ → ℝ}
     (hf : ContinuousOn f (Icc 0 1)) (ε c A : ℝ)
-    (he : ∀ y, HasDerivAt (fun y ↦ Real.exp (-y / ε)) (-(Real.exp (-y / ε) / ε)) y)
     (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) :
     HasDerivAt (fun y ↦ A - (∫ s in y..1, f s) + c * Real.exp (-y / ε))
       (f y + c * (-(Real.exp (-y / ε) / ε))) y := by
@@ -49,21 +53,21 @@ private theorem hasDerivAt_elementaryComposite {f : ℝ → ℝ}
         (hf.mono (Icc_subset_Icc hy.1.le le_rfl)))
       (ContinuousOn.stronglyMeasurableAtFilter isOpen_Ioo
         (hf.mono Ioo_subset_Icc_self) y hy) hfc
-  exact ((h₁.const_sub A).fun_add ((he y).const_mul c)).congr_deriv (by ring)
+  exact ((h₁.const_sub A).fun_add
+    ((hasDerivAt_exp_neg_div ε y).const_mul c)).congr_deriv (by ring)
 
 /-- The residual of the elementary composite; its exponential part is in the kernel. -/
 private theorem bvpOperator_elementaryComposite {f : ℝ → ℝ}
     (hε : ε ≠ 0) (hf : ContinuousOn f (Icc 0 1)) (hf' : ContDiffOn ℝ 1 f (Ioo 0 1))
     (c A : ℝ)
-    (he : ∀ y, HasDerivAt (fun y ↦ Real.exp (-y / ε)) (-(Real.exp (-y / ε) / ε)) y)
     (y : ℝ) (hy : y ∈ Ioo (0 : ℝ) 1) :
     bvpOperator ε (fun _ ↦ 1) (fun _ ↦ 0)
       (fun z ↦ A - (∫ s in z..1, f s) + c * Real.exp (-z / ε)) y = f y + ε * deriv f y := by
-  have hd := hasDerivAt_elementaryComposite hf ε c A he
+  have hd := hasDerivAt_elementaryComposite hf ε c A
   have hd₂ : HasDerivAt (fun z ↦ f z + c * (-(Real.exp (-z / ε) / ε)))
       (deriv f y + c * (Real.exp (-y / ε) / ε / ε)) y :=
     (((hf'.contDiffAt (isOpen_Ioo.mem_nhds hy)).differentiableAt (by norm_num)).hasDerivAt.fun_add
-      ((((he y).div_const ε).fun_neg).const_mul c)).congr_deriv (by ring)
+      ((((hasDerivAt_exp_neg_div ε y).div_const ε).fun_neg).const_mul c)).congr_deriv (by ring)
   rw [bvpOperator_eq_of_hasDerivAt
     (Filter.Eventually.mono (isOpen_Ioo.mem_nhds hy) fun z hz ↦ hd z hz) hd₂]
   field_simp
@@ -85,10 +89,7 @@ theorem abs_sub_elementaryComposite_le {M A₀ A₁ : ℝ} {f : ℝ → ℝ} (h�
         ε * (M + |A₀ - (A₁ - ∫ s in (0 : ℝ)..1, f s)|) := by
   set c := A₀ - (A₁ - ∫ s in (0 : ℝ)..1, f s) with hc
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM (1 / 2) (by constructor <;> norm_num))
-  have he (y : ℝ) : HasDerivAt (fun y ↦ Real.exp (-y / ε))
-      (-(Real.exp (-y / ε) / ε)) y :=
-    ((hasDerivAt_neg y).div_const ε).exp.congr_deriv (by ring)
-  have hd := hasDerivAt_elementaryComposite hf ε c A₁ he
+  have hd := hasDerivAt_elementaryComposite hf ε c A₁
   have hcomp : ContDiffOn ℝ 2 (fun y ↦ A₁ - (∫ s in y..1, f s) + c * Real.exp (-y / ε))
       (Ioo 0 1) := by
     refine (contDiffOn_succ_iff_deriv_of_isOpen (n := 1) isOpen_Ioo).2
@@ -104,6 +105,11 @@ theorem abs_sub_elementaryComposite_le {M A₀ A₁ : ℝ} {f : ℝ → ℝ} (h�
       (by fun_prop)
   have hexp : Real.exp (-1 / ε) ≤ ε := by
     simpa [neg_div] using (exp_neg_le_factorial_div_pow (one_div_pos.mpr hε) 1)
+  have hleft : |u 0 - (A₁ - (∫ s in (0 : ℝ)..1, f s) + c * Real.exp (-0 / ε))| = 0 := by
+    simp [hc, h0]
+  have hright : |u 1 - (A₁ - (∫ s in (1 : ℝ)..1, f s) + c * Real.exp (-1 / ε))| =
+      |c| * Real.exp (-1 / ε) := by
+    simp [h1, abs_mul, abs_of_pos (Real.exp_pos _)]
   intro x hx
   have h := abs_le_of_convection (a := fun _ ↦ 1) (b := fun _ ↦ 0)
     (w := u - fun y ↦ A₁ - (∫ s in y..1, f s) + c * Real.exp (-y / ε)) (α := 1) (R := ε * M)
@@ -111,16 +117,17 @@ theorem abs_sub_elementaryComposite_le {M A₀ A₁ : ℝ} {f : ℝ → ℝ} (h�
     (hu.sub hcont)
     (fun y hy ↦ (hu' y hy).sub (hcomp.contDiffAt (isOpen_Ioo.mem_nhds hy)))
     (fun y hy ↦ by
-      rw [bvpOperator_sub (hu' y hy) (hcomp.contDiffAt (isOpen_Ioo.mem_nhds hy)), heq y hy,
-        bvpOperator_elementaryComposite hε.ne' hf hf' c A₁ he y hy, sub_add_cancel_left,
-        abs_neg, abs_mul, abs_of_pos hε]
-      exact mul_le_mul_of_nonneg_left (hM y hy) hε.le) x hx
-  simp only [Pi.sub_apply, h0, h1, intervalIntegral.integral_same, sub_zero, neg_zero, zero_div,
-    Real.exp_zero, mul_one, div_one] at h
-  have hleft : A₀ - (A₁ - (∫ s in (0 : ℝ)..1, f s) + c) = 0 := by rw [hc]; ring
-  have hright : A₁ - (A₁ + c * Real.exp (-1 / ε)) = -(c * Real.exp (-1 / ε)) := by ring
-  rw [hleft, hright, abs_zero, abs_neg,
-    abs_mul, abs_of_pos (Real.exp_pos _), max_eq_right (by positivity), ← sub_sub] at h
+      have hres : bvpOperator ε (fun _ ↦ 1) (fun _ ↦ 0)
+          (u - fun z ↦ A₁ - (∫ s in z..1, f s) + c * Real.exp (-z / ε)) y =
+          -(ε * deriv f y) := by
+        rw [bvpOperator_sub (hu' y hy) (hcomp.contDiffAt (isOpen_Ioo.mem_nhds hy)), heq y hy,
+          bvpOperator_elementaryComposite hε.ne' hf hf' c A₁ y hy]
+        ring
+      simpa [hres, abs_mul, abs_of_pos hε] using
+        mul_le_mul_of_nonneg_left (hM y hy) hε.le) x hx
+  simp only [Pi.sub_apply, hleft, hright,
+    max_eq_right (mul_nonneg (abs_nonneg c) (Real.exp_pos _).le), div_one] at h
+  rw [← sub_sub] at h
   have h₄ : |c| * Real.exp (-1 / ε) ≤ |c| * ε := mul_le_mul_of_nonneg_left hexp (abs_nonneg _)
   have h₅ : ε * M * (1 - x) ≤ ε * M := mul_le_of_le_one_right (by positivity) (by linarith [hx.1])
   linarith

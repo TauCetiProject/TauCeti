@@ -15,7 +15,7 @@ For `L u = ε u'' + a u' + b u` with `ε > 0`, we prove comparison and stability
 intervals; these are the estimates used for singularly perturbed boundary value problems.
 The weak comparison principle assumes bounded drift; the convection and dissipative
 estimates use strict barriers and need no upper drift bound. The small-parameter estimate
-allows a bounded zeroth-order coefficient of either sign by an exponential change of variable.
+allows a zeroth-order coefficient bounded above by an exponential change of variable.
 
 ## Main results
 
@@ -231,17 +231,17 @@ theorem abs_le_of_dissipative {β R : ℝ} {w : ℝ → ℝ} (hlr : l < r) (hε 
   have h₃ : 0 < β * δ := mul_pos hβ hδ
   nlinarith
 
-/-- Stability for `a ≥ α > 0` and `|b| ≤ B` on `[l, r]` when
+/-- Stability for `a ≥ α > 0` and `b ≤ B`, with `B ≥ 0`, on `(l, r)` when
 `ε ≤ α² / (2 (B + 1)²)`. The exponential weight is normalized at `l`, and the bound
 is `exp ((B + 1) / α * (r - l))` times the boundary and residual bound. -/
 theorem abs_le_of_convection_of_small {α B R : ℝ} {w : ℝ → ℝ}
     (hlr : l < r) (hε : 0 < ε) (hα : 0 < α) (haα : ∀ x ∈ Ioo l r, α ≤ a x)
-    (hbB : ∀ x ∈ Ioo l r, |b x| ≤ B) (hsmall : ε ≤ α ^ 2 / (2 * (B + 1) ^ 2))
+    (hB : 0 ≤ B) (hbB : ∀ x ∈ Ioo l r, b x ≤ B)
+    (hsmall : ε ≤ α ^ 2 / (2 * (B + 1) ^ 2))
     (hw : ContinuousOn w (Icc l r)) (hw' : ∀ x ∈ Ioo l r, ContDiffAt ℝ 2 w x)
     (hR : ∀ x ∈ Ioo l r, |bvpOperator ε a b w x| ≤ R) :
     ∀ x ∈ Icc l r,
       |w x| ≤ Real.exp ((B + 1) / α * (r - l)) * (max |w l| |w r| + 2 * R) := by
-  have hB : 0 ≤ B := (abs_nonneg _).trans (hbB ((l + r) / 2) (by constructor <;> linarith))
   let k := (B + 1) / α
   have hk : 0 < k := div_pos (by linarith) hα
   have hk1 : 1 ≤ Real.exp (k * (r - l)) := Real.one_le_exp (by positivity)
@@ -256,7 +256,7 @@ theorem abs_le_of_convection_of_small {α B R : ℝ} {w : ℝ → ℝ}
     (R := Real.exp (k * (r - l)) * R) hlr hε (by norm_num) (fun y hy ↦ by
       have h₁ : α * k = B + 1 := mul_div_cancel₀ _ hα.ne'
       have h₂ := mul_le_mul_of_nonneg_right (haα y hy) hk.le
-      linarith [le_abs_self (b y), hbB y hy])
+      linarith [hbB y hy])
     ((by fun_prop : Continuous (fun y : ℝ ↦ Real.exp (k * y + -(k * l)))).continuousOn.mul hw)
     (fun y hy ↦ (by fun_prop : ContDiffAt ℝ 2
       (fun y : ℝ ↦ Real.exp (k * y + -(k * l))) y).mul (hw' y hy)) (fun y hy ↦ by
