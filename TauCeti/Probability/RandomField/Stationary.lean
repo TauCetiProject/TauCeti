@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PositiveDefinite.AddGroup
 public import TauCeti.Probability.RandomField.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
@@ -35,6 +36,10 @@ Let `Z : G → Ω → ℝ` be a real random field on an additive commutative gro
   coincide.
 * `TauCeti.IsIntrinsicallyStationary.variance_sub`: the increments of an intrinsically stationary
   field have variance `Var(Z (s + h) - Z s) = 2 γ(h)`.
+* `TauCeti.semivariogram_nonneg`, `TauCeti.IsIntrinsicallyStationary.semivariogram_neg`: the
+  semivariogram is nonnegative, and even for an intrinsically stationary field.
+* `TauCeti.IsSecondOrderStationary.semivariogram_eq`: over a finite measure, the semivariogram of
+  a second-order stationary field is `γ(h) = C(0) - C(h)`.
 * `TauCeti.IsSecondOrderStationary.isIntrinsicallyStationary`: a second-order stationary field
   over a finite measure is intrinsically stationary, with `γ(h) = C(0) - C(h)`.
 * `TauCeti.IsSecondOrderStationary.stationaryCov_properties`: `C(0) ≥ 0`, `C(-h) = C(h)`,
@@ -150,12 +155,28 @@ theorem variance_sub (hZ : IsIntrinsicallyStationary Z P) (s h : G) :
   rw [hZ.variance_sub_eq s 0 h, zero_add, semivariogram_def]
   ring
 
+/-- The semivariogram of an intrinsically stationary field is even: `γ(-h) = γ(h)`. -/
+theorem semivariogram_neg (hZ : IsIntrinsicallyStationary Z P) (h : G) :
+    semivariogram Z P (-h) = semivariogram Z P h := by
+  have hv := hZ.variance_sub_eq h 0 (-h)
+  simp only [add_neg_cancel, zero_add] at hv
+  -- `Var(Z 0 - Z h) = Var(Z h - Z 0)`, the variance being invariant under negation.
+  have hneg : (fun ω ↦ Z 0 ω - Z h ω) = -fun ω ↦ Z h ω - Z 0 ω := by
+    ext ω
+    simp
+  rw [semivariogram_def, semivariogram_def, ← hv, hneg, variance_neg]
+
 end IsIntrinsicallyStationary
 
 /-- The semivariogram vanishes at the origin. -/
 @[simp]
 theorem semivariogram_zero : semivariogram Z P 0 = 0 := by
   simp [semivariogram_def, ← Pi.zero_def, variance_zero]
+
+/-- The semivariogram is nonnegative. -/
+theorem semivariogram_nonneg (h : G) : 0 ≤ semivariogram Z P h := by
+  rw [semivariogram_def]
+  exact div_nonneg (variance_nonneg _ _) zero_le_two
 
 /-- The stationary covariance at the origin, `cov(Z 0, Z 0)`, is nonnegative. -/
 theorem stationaryCov_zero_nonneg : 0 ≤ stationaryCov Z P 0 := by
@@ -245,12 +266,14 @@ theorem posSemidef_covariance (hZ : IsSecondOrderStationary Z P) :
   rw [h0]
   exact Matrix.PosSemidef.zero
 
+open scoped ComplexOrder in
 /-- The stationary covariance of a second-order stationary field is positive definite. -/
 theorem isPositiveDefiniteSub_stationaryCov (hZ : IsSecondOrderStationary Z P) :
     IsPositiveDefiniteSub fun h ↦ (stationaryCov Z P h : ℂ) := by
   rw [isPositiveDefiniteSub_iff_posSemidef]
-  have h := hZ.posSemidef_covariance.map_ofReal
-  have heq : (Matrix.of fun s t ↦ cov[Z s, Z t; P]).map ((↑) : ℝ → ℂ) =
+  have h := hZ.posSemidef_covariance.map Complex.ofRealHom (fun _ _ h ↦ Complex.real_le_real.2 h)
+    fun x ↦ by simp
+  have heq : (Matrix.of fun s t ↦ cov[Z s, Z t; P]).map Complex.ofRealHom =
       fun a b ↦ (stationaryCov Z P (a - b) : ℂ) := by
     ext a b
     simp [hZ.covariance_eq]
@@ -281,6 +304,15 @@ theorem variance_sub [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (s h
   simp only [sub_self, add_sub_cancel_left]
   ring
 
+/-- Over a finite measure, the semivariogram of a second-order stationary field is
+`γ(h) = C(0) - C(h)`. -/
+theorem semivariogram_eq [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) (h : G) :
+    semivariogram Z P h = stationaryCov Z P 0 - stationaryCov Z P h := by
+  have := hZ.variance_sub 0 h
+  simp only [zero_add] at this
+  rw [semivariogram_def, this]
+  ring
+
 /-- **Stationary implies intrinsic**: over a finite measure, a second-order stationary field is
 intrinsically stationary, with semivariogram `γ(h) = C(0) - C(h)`. Gaetan–Guyon, (1.5). -/
 theorem isIntrinsicallyStationary [IsFiniteMeasure P] (hZ : IsSecondOrderStationary Z P) :
@@ -288,13 +320,9 @@ theorem isIntrinsicallyStationary [IsFiniteMeasure P] (hZ : IsSecondOrderStation
       ∀ h, semivariogram Z P h = stationaryCov Z P 0 - stationaryCov Z P h := by
   have hL := hZ.isSecondOrderField.memLp
   refine ⟨⟨fun s h ↦ (hL _).sub (hL _), fun s h ↦ ?_,
-    fun s t h ↦ by rw [hZ.variance_sub, hZ.variance_sub]⟩, fun h ↦ ?_⟩
-  · rw [integral_sub ((hL _).integrable one_le_two) ((hL _).integrable one_le_two),
-      hZ.integral_eq, sub_self]
-  · have := hZ.variance_sub 0 h
-    simp only [zero_add] at this
-    rw [semivariogram_def, this]
-    ring
+    fun s t h ↦ by rw [hZ.variance_sub, hZ.variance_sub]⟩, hZ.semivariogram_eq⟩
+  rw [integral_sub ((hL _).integrable one_le_two) ((hL _).integrable one_le_two),
+    hZ.integral_eq, sub_self]
 
 end IsSecondOrderStationary
 
