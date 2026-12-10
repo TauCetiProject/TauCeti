@@ -78,7 +78,7 @@ theorem ballDist_eq_zero_of_mul_nonpos {w w' : EuclideanSpace 𝕜 q}
 theorem ballDist_comm (w w' : EuclideanSpace 𝕜 q) : ballDist w w' = ballDist w' w := by
   have h : ‖1 - inner 𝕜 w w'‖ = ‖1 - inner 𝕜 w' w‖ := by
     have hc : ‖starRingEnd 𝕜 (1 - inner 𝕜 w' w)‖ = ‖1 - inner 𝕜 w' w‖ := RCLike.norm_conj _
-    simpa using hc
+    simpa only [map_sub, map_one, inner_conj_symm] using hc
   rw [ballDist_def, ballDist_def, h, mul_comm (1 - ‖w‖ ^ 2)]
 
 /-- **The distance from a point to itself**: `ballDist w w = 0`. On the open ball the argument of
@@ -129,9 +129,9 @@ are `0` (`TauCeti.ballDist_eq_zero_of_mul_nonpos` and `Real.artanh_eq_zero_iff`)
 theorem ballDist_zero_left (w : EuclideanSpace 𝕜 q) : ballDist 0 w = √2 * artanh ‖w‖ := by
   rcases lt_or_ge ‖w‖ 1 with hw | hw
   · simp only [ballDist_def, inner_zero_left, sub_zero, norm_one, norm_zero, ne_eq,
-      OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_mul, one_div, mul_eq_mul_left_iff,
+      OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, one_mul, mul_eq_mul_left_iff,
       Nat.ofNat_nonneg, sqrt_eq_zero, or_false]
-    rw [← one_div, ← cosh_artanh ⟨by linarith [norm_nonneg w], hw⟩,
+    rw [← cosh_artanh ⟨by linarith [norm_nonneg w], hw⟩,
       arcosh_cosh (artanh_nonneg (norm_nonneg w))]
   · rw [ballDist_eq_zero_of_mul_nonpos (by rw [norm_zero]; nlinarith),
       artanh_eq_zero_iff.mpr (Or.inr (Or.inr hw)), mul_zero]
