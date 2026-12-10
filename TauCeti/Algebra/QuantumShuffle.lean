@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.Data.List.Perm.Basic
+public import TauCeti.Data.List.Shuffle
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Ring
 
@@ -27,7 +28,9 @@ recursion
 ```
 
 which is the definition used here (`TauCeti.QuantumShuffle.shuffleWord`). When the letter `b`
-is placed first, it precedes every letter of `a :: u`, and this produces the twist.
+is placed first, it precedes every letter of `a :: u`, and this produces the twist. This is the
+recursion of `List.shuffles` with a weight attached to each shuffle, so the words occurring in
+`u ∘ v` are among `List.shuffles u v` (`TauCeti.QuantumShuffle.support_shuffleWord_subset`).
 
 The product extends bilinearly to `List I →₀ R`. It is associative for every `χ`: on both
 sides of `(u ∘ v) ∘ w = u ∘ (v ∘ w)`, a term carries the weight `χ c d` for each pair of
@@ -50,8 +53,8 @@ quantum shuffle algebra that receives the characters of modules over quiver Heck
 ## Main statements
 
 * `TauCeti.QuantumShuffle.shuffle_assoc`: associativity of the quantum shuffle product.
-* `TauCeti.QuantumShuffle.perm_of_mem_support_shuffleWord`: every word occurring in `u ∘ v` is
-  a rearrangement of `u ++ v`.
+* `TauCeti.QuantumShuffle.support_shuffleWord_subset`: every word occurring in `u ∘ v` is a
+  shuffle of `u` and `v`, hence (`perm_of_mem_support_shuffleWord`) a rearrangement of `u ++ v`.
 * `TauCeti.QuantumShuffleAlgebra.word_singleton_mul_word_singleton`: `i ∘ j = ij + χ i j • ji`.
 
 ## References
@@ -119,29 +122,24 @@ theorem shuffleWord_cons_cons (a b : I) (u v : List I) :
         twistFactor χ (a :: u) b • mapDomain (List.cons b) (shuffleWord χ (a :: u) v) := by
   rw [shuffleWord]
 
+/-- Every word occurring in a quantum shuffle of `u` and `v` is a shuffle of `u` and `v`. -/
+theorem support_shuffleWord_subset [DecidableEq I] (u v : List I) :
+    (shuffleWord χ u v).support ⊆ (List.shuffles u v).toFinset := by
+  induction u, v using shuffleWord.induct with
+  | case1 v => simpa using support_single_subset
+  | case2 a u => simpa using support_single_subset
+  | case3 a u b v ih₁ ih₂ =>
+    rw [shuffleWord_cons_cons, List.shuffles_cons_cons, List.toFinset_append, List.toFinset_map,
+      List.toFinset_map]
+    refine support_add.trans (Finset.union_subset_union ?_ ?_)
+    · exact mapDomain_support.trans (Finset.image_subset_image ih₁)
+    · exact (support_smul.trans mapDomain_support).trans (Finset.image_subset_image ih₂)
+
 /-- Every word occurring in a quantum shuffle of `u` and `v` is a rearrangement of `u ++ v`. -/
 theorem perm_of_mem_support_shuffleWord {u v w : List I}
     (hw : w ∈ (shuffleWord χ u v).support) : w.Perm (u ++ v) := by
   classical
-  induction hn : u.length + v.length using Nat.strong_induction_on generalizing u v w with
-  | ind n ih =>
-    match u, v with
-    | [], v =>
-      rw [shuffleWord_nil_left] at hw
-      obtain rfl := Finset.mem_singleton.1 (support_single_subset hw)
-      simp
-    | u, [] =>
-      rw [shuffleWord_nil_right] at hw
-      obtain rfl := Finset.mem_singleton.1 (support_single_subset hw)
-      simp
-    | a :: u, b :: v =>
-      rw [shuffleWord_cons_cons] at hw
-      rcases Finset.mem_union.1 (support_add hw) with hw | hw
-      · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 (mapDomain_support hw)
-        exact (ih _ (by simp at hn ⊢; omega) hx rfl).cons a
-      · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 (mapDomain_support (support_smul hw))
-        refine ((ih _ (by simp at hn ⊢; omega) hx rfl).cons b).trans ?_
-        simpa using (List.perm_middle (a := b) (l₁ := a :: u) (l₂ := v)).symm
+  exact List.perm_append_of_mem_shuffles (List.mem_toFinset.1 (support_shuffleWord_subset χ u v hw))
 
 /-- The quantum shuffle product, extended bilinearly to formal combinations of words. -/
 def shuffle : (List I →₀ R) →ₗ[R] (List I →₀ R) →ₗ[R] (List I →₀ R) :=
@@ -202,17 +200,13 @@ private theorem consMap_mapDomain (a : I) (X : List I →₀ R) :
 private theorem twist_shuffleWord (c : I) (u v : List I) :
     twist χ c (shuffleWord χ u v) =
       (twistFactor χ u c * twistFactor χ v c) • shuffleWord χ u v := by
-  induction hn : u.length + v.length using Nat.strong_induction_on generalizing u v with
-  | ind n ih =>
-    match u, v with
-    | [], v => simp [smul_single]
-    | u, [] => simp [smul_single]
-    | a :: u, b :: v =>
-      have h₁ := ih _ (by simp at hn ⊢; omega) u (b :: v) rfl
-      have h₂ := ih _ (by simp at hn ⊢; omega) (a :: u) v rfl
-      simp only [shuffleWord_cons_cons, map_add, map_smul, ← consMap_mapDomain, twist_consMap,
-        h₁, h₂, smul_add, smul_smul, twistFactor_cons]
-      congr 2 <;> ring
+  induction u, v using shuffleWord.induct with
+  | case1 v => simp [smul_single]
+  | case2 a u => simp [smul_single]
+  | case3 a u b v h₁ h₂ =>
+    simp only [shuffleWord_cons_cons, map_add, map_smul, ← consMap_mapDomain, twist_consMap,
+      h₁, h₂, smul_add, smul_smul, twistFactor_cons]
+    congr 2 <;> ring
 
 /-- Twisting is multiplicative for the quantum shuffle product. -/
 private theorem twist_shuffle (c : I) (X Y : List I →₀ R) :
@@ -255,8 +249,10 @@ private theorem shuffle_shuffle_consMap (a b c : I) (X Y Z : List I →₀ R) :
         consMap b (shuffle χ (shuffle χ (twist χ b (consMap a X)) Y) (consMap c Z)) +
           consMap c (shuffle χ (shuffle χ (twist χ c (consMap a X))
             (twist χ c (consMap b Y))) Z) := by
-  rw [← twist_shuffle, shuffle_consMap_consMap, map_add, LinearMap.add_apply,
-    shuffle_consMap_consMap, shuffle_consMap_consMap]
+  -- `twist_shuffle` moves the twist by `c` inside the inner product, so the term in which `c`
+  -- comes first has the same shape as in `shuffle_consMap_shuffle`.
+  rw [← twist_shuffle, shuffle_consMap_consMap χ a b X Y, map_add, LinearMap.add_apply,
+    shuffle_consMap_consMap χ a c, shuffle_consMap_consMap χ b c]
   simp only [map_add, LinearMap.add_apply]
   abel
 
@@ -273,25 +269,21 @@ private theorem shuffle_consMap_shuffle (a b c : I) (X Y Z : List I →₀ R) :
   simp only [map_add]
   abel
 
-/-- Associativity of the quantum shuffle product on single words. -/
-private theorem shuffle_assoc_single (u v w : List I) (r s t : R) :
+/-- Associativity of the quantum shuffle product on single words, by recursion on the total
+length of the three words. -/
+private theorem shuffle_assoc_single : (u v w : List I) → (r s t : R) →
     shuffle χ (shuffle χ (single u r) (single v s)) (single w t) =
-      shuffle χ (single u r) (shuffle χ (single v s) (single w t)) := by
-  induction hn : u.length + v.length + w.length using Nat.strong_induction_on
-    generalizing u v w r s t with
-  | ind n ih =>
-    match u, v, w with
-    | [], v, w => simp [shuffle_single_nil_left, smul_smul, mul_comm, mul_left_comm]
-    | u, [], w =>
-      simp [shuffle_single_nil_right, mul_comm, mul_left_comm]
-    | u, v, [] => simp [shuffle_single_nil_right, smul_smul, mul_comm, mul_left_comm]
-    | a :: u, b :: v, c :: w =>
-      simp only [← consMap_single (R := R)]
-      rw [shuffle_shuffle_consMap, shuffle_consMap_shuffle]
-      simp only [consMap_single, twist_single]
-      rw [ih _ (by simp at hn ⊢; omega) u (b :: v) (c :: w) _ _ _ rfl,
-        ih _ (by simp at hn ⊢; omega) (a :: u) v (c :: w) _ _ _ rfl,
-        ih _ (by simp at hn ⊢; omega) (a :: u) (b :: v) w _ _ _ rfl]
+      shuffle χ (single u r) (shuffle χ (single v s) (single w t))
+  | [], v, w, r, s, t => by simp [shuffle_single_nil_left, smul_smul, mul_comm, mul_left_comm]
+  | u, [], w, r, s, t => by simp [shuffle_single_nil_right, mul_comm, mul_left_comm]
+  | u, v, [], r, s, t => by simp [shuffle_single_nil_right, smul_smul, mul_comm, mul_left_comm]
+  | a :: u, b :: v, c :: w, r, s, t => by
+    simp only [← consMap_single (R := R)]
+    rw [shuffle_shuffle_consMap, shuffle_consMap_shuffle]
+    simp only [consMap_single, twist_single]
+    rw [shuffle_assoc_single u (b :: v) (c :: w), shuffle_assoc_single (a :: u) v (c :: w),
+      shuffle_assoc_single (a :: u) (b :: v) w]
+termination_by u v w => u.length + v.length + w.length
 
 /-- The quantum shuffle product is associative. -/
 theorem shuffle_assoc (X Y Z : List I →₀ R) :
@@ -382,6 +374,22 @@ theorem basis_apply (u : List I) : basis χ u = word χ u := (rfl)
 @[simp]
 theorem word_nil : word χ ([] : List I) = 1 :=
   ext_equivFinsupp χ (by simp)
+
+@[simp]
+theorem equivFinsupp_symm_single (u : List I) (r : R) :
+    (equivFinsupp χ).symm (single u r) = r • word χ u :=
+  ext_equivFinsupp χ (by simp [smul_single])
+
+/-- The scalars of the quantum shuffle algebra are the multiples of the empty word. -/
+theorem algebraMap_eq (r : R) : algebraMap R (QuantumShuffleAlgebra χ) r = r • word χ [] := by
+  rw [Algebra.algebraMap_eq_smul_one, word_nil]
+
+/-- The product of two words is their quantum shuffle, expanded in the words. -/
+theorem word_mul_word (u v : List I) :
+    word χ u * word χ v = (shuffleWord χ u v).sum fun w r => r • word χ w := by
+  refine ext_equivFinsupp χ ?_
+  rw [map_finsuppSum]
+  simp
 
 /-- The product of two words is their quantum shuffle. -/
 theorem equivFinsupp_word_mul_word (u v : List I) :

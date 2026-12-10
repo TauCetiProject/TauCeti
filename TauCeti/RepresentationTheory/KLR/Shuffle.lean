@@ -67,7 +67,7 @@ theorem twistFactor_shuffleTwist (u : List I) (b : I) :
   induction u with
   | nil => simp
   | cons a u ih =>
-    rw [twistFactor_cons, ih, List.map_cons, List.sum_cons, T_add, shuffleTwist]
+    simp only [twistFactor_cons, ih, List.map_cons, List.sum_cons, T_add, shuffleTwist]
 
 /-- The quantum shuffle algebra `Sh` over `ℤ[q, q⁻¹]` on the colours, with the twist
 `q^{-(αᵢ, αⱼ)}`, in which the characters of quiver Hecke modules take values. -/
@@ -75,7 +75,7 @@ abbrev ShuffleAlgebra : Type _ :=
   QuantumShuffleAlgebra (shuffleTwist A)
 
 /-- **Check.** `i ∘ j = ij + q^{-(αᵢ, αⱼ)} ji` in the quantum shuffle algebra of characters. -/
-theorem word_singleton_mul_word_singleton (i j : I) :
+theorem shuffleAlgebra_word_singleton_mul_word_singleton (i j : I) :
     (word (shuffleTwist A) [i] : ShuffleAlgebra A) * word (shuffleTwist A) [j] =
       word (shuffleTwist A) [i, j] +
         (T (-A.symmetrizedMatrix i j) : ℤ[T;T⁻¹]) • word (shuffleTwist A) [j, i] := by
