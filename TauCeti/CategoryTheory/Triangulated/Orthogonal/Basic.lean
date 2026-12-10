@@ -77,21 +77,19 @@ morphism to any shift of `M` if and only if precomposition with `X₁ ⟶ X₂` 
 theorem forall_hom_shift_eq_zero_iff {T : Triangle D} (hT : T ∈ distTriang D) (M : D) :
     (∀ (n : ℤ) (φ : T.obj₃ ⟶ M⟦n⟧), φ = 0) ↔
       ∀ n : ℤ, Function.Bijective fun g : T.obj₂ ⟶ M⟦n⟧ ↦ T.mor₁ ≫ g := by
-  -- Shifting by `1` identifies morphisms `X ⟶ M⟦n⟧` with morphisms `X⟦1⟧ ⟶ M⟦n + 1⟧`.
-  let e (n : ℤ) : (M⟦n⟧)⟦(1 : ℤ)⟧ ≅ M⟦n + 1⟧ := (shiftFunctorAdd' D n 1 (n + 1) rfl).symm.app M
   constructor
   · intro h n
     refine ⟨T.mor₁_comp_injective hT (h n), fun k ↦ ?_⟩
-    -- Every map `X₃ ⟶ M⟦n⟧⟦1⟧ ≅ M⟦n + 1⟧` vanishes, so every map `X₃⟦-1⟧ ⟶ M⟦n⟧` does.
+    -- Every map `X₃ ⟶ M⟦n⟧⟦1⟧` vanishes, through `M⟦n⟧⟦1⟧ ≅ M⟦n + 1⟧`, so every map
+    -- `X₃⟦-1⟧ ⟶ M⟦n⟧` does.
     have h₃ : ∀ φ : T.obj₃⟦(-1 : ℤ)⟧ ⟶ M⟦n⟧, φ = 0 :=
       (forall_shift_hom_eq_zero_iff T.obj₃ (M⟦n⟧) (neg_add_cancel (1 : ℤ))).2 fun φ ↦ by
-        rw [← cancel_mono (e n).hom, zero_comp]
+        rw [← cancel_mono ((shiftFunctorAdd' D n 1 (n + 1) rfl).symm.app M).hom, zero_comp]
         exact h (n + 1) _
-    -- `k` extends along `X₁ ⟶ X₂` since its composite with `X₃⟦-1⟧ ⟶ X₁` vanishes. By
-    -- definition of `Triangle.invRotate`, `T.invRotate` has first vertex `X₃⟦-1⟧` and second map
-    -- `T.mor₁`.
-    obtain ⟨g, hg⟩ := Triangle.yoneda_exact₂ _ (inv_rot_of_distTriang T hT) k (h₃ _)
-    exact ⟨g, hg.symm⟩
+    -- `k` extends along `X₁ ⟶ X₂` since its composite with `X₃⟦-1⟧ ⟶ X₁` vanishes: exactness of
+    -- `Hom(-, M⟦n⟧)` along `T.invRotate`, whose first vertex is `X₃⟦-1⟧` and whose second map is
+    -- `T.mor₁`, by definition of `Triangle.invRotate`
+    exact (Triangle.exact_leftComp (inv_rot_of_distTriang T hT) (M⟦n⟧) k).1 (h₃ _)
   · intro h n φ
     -- The composite `X₂ ⟶ X₃ ⟶ M⟦n⟧` vanishes since precomposition with `X₁ ⟶ X₂` is injective.
     have h₂ : T.mor₂ ≫ φ = 0 := (T.mor₁_comp_injective_iff hT).1 (h n).1 φ
