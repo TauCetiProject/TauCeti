@@ -304,8 +304,10 @@ theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [DivisionSemiring 
   have hx : (j ! : K) * (N - j)! ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.2 j.factorial_ne_zero)
     (Nat.cast_ne_zero.2 (N - j).factorial_ne_zero)
   have hN : (N ! : K) = (j ! : K) * (N - j)! * N.choose j := by
-    rw [← Nat.cast_mul, ← Nat.cast_mul, Nat.mul_comm (j ! * (N - j)!), ← mul_assoc,
-      Nat.choose_mul_factorial_mul_factorial hjN]
+    have h : N ! = j ! * (N - j)! * N.choose j := by
+      rw [← Nat.choose_mul_factorial_mul_factorial hjN]
+      ring
+    exact_mod_cast h
   rw [hN, one_div, inv_mul_cancel_left₀ hx]
 
 /-- **The derivative of the binomial theorem** in factorial form: in a semifield of characteristic

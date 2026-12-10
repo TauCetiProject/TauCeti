@@ -78,10 +78,11 @@ theorem abs_measureReal_map_card_fixedPoints_sub_poissonMeasure_le (j : ℕ) :
     |((uniformOn (Set.univ : Set (Perm α))).map fun σ => #{x | σ x = x}).real {j} -
         Po(1).real {j}| ≤ 1 / ((j ! : ℝ) * (Fintype.card α + 1 - j)!) := by
   rcases lt_or_ge (Fintype.card α) j with hj | hj
-  · rw [measureReal_map_card_fixedPoints_singleton_eq_zero hj, Nat.sub_eq_zero_of_le hj,
-      Nat.factorial_zero, Nat.cast_one, mul_one, zero_sub, abs_neg, poissonMeasure_real_singleton]
-    simp only [NNReal.coe_one, one_pow, mul_one]
-    rw [abs_of_pos (by positivity)]
+  · have hP : Po(1).real {j} = Real.exp (-1) / j ! := by simp [poissonMeasure_real_singleton]
+    have hF : ((j ! : ℝ) * (Fintype.card α + 1 - j)!) = j ! := by
+      simp [Nat.sub_eq_zero_of_le hj]
+    rw [measureReal_map_card_fixedPoints_singleton_eq_zero hj, hP, hF, zero_sub, abs_neg,
+      abs_of_pos (by positivity)]
     exact div_le_div_of_nonneg_right (Real.exp_le_one_iff.2 (by norm_num)) (by positivity)
   · rw [measureReal_map_card_fixedPoints_singleton, poissonMeasure_real_singleton]
     simp only [NNReal.coe_one, one_pow, mul_one]
@@ -115,20 +116,12 @@ theorem tvDist_fixedPoints_le :
     rw [measureReal_map_card_fixedPoints_singleton_eq_zero
       (n.lt_succ_self.trans_le (Nat.le_add_left _ _)), zero_sub, abs_neg,
       abs_of_nonneg measureReal_nonneg]
-  have h₃ := Nat.sum_range_one_div_factorial_mul_factorial (K := ℝ) (n + 1)
-  rw [sum_range_succ, Nat.sub_self, Nat.factorial_zero, Nat.cast_one, mul_one] at h₃
-  have h₄ : ∑' k, Po(1).real {k + (n + 1)} ≤ 1 / (n + 1)! := by
-    refine Real.tsum_le_of_sum_range_le (fun _ => measureReal_nonneg) fun m => ?_
-    calc ∑ k ∈ range m, Po(1).real {k + (n + 1)}
-        = Po(1).real ↑((range m).map (addRightEmbedding (n + 1))) := by
-          rw [← sum_measureReal_singleton, sum_map]
-          simp only [addRightEmbedding_apply]
-      _ ≤ Po(1).real (Set.Ici (n + 1)) := by
-          refine measureReal_mono fun x hx => ?_
-          obtain ⟨k, -, rfl⟩ := mem_map.1 (mem_coe.1 hx)
-          simp
-      _ ≤ 1 / (n + 1)! := by
-          simpa only [NNReal.coe_one, one_pow] using poissonMeasure_real_Ici_le 1 (n + 1)
+  have h₃ : ∑ j ∈ range (n + 1), 1 / ((j ! : ℝ) * (n + 1 - j)!) + 1 / (n + 1)! =
+      2 ^ (n + 1) / (n + 1)! := by
+    simpa [sum_range_succ] using Nat.sum_range_one_div_factorial_mul_factorial (K := ℝ) (n + 1)
+  have h₄ : ∑' k, Po(1).real {k + (n + 1)} ≤ 1 / (n + 1)! :=
+    (tsum_measureReal_singleton_add_le _ (n + 1)).trans <| by
+      simpa only [NNReal.coe_one, one_pow] using poissonMeasure_real_Ici_le 1 (n + 1)
   linarith
 
 end TauCeti.Probability
