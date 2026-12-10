@@ -17,7 +17,9 @@ import TauCeti.Analysis.SpecificLimits.Alternating
 The proportion `numDerangements n / n!` of derangements among the permutations of `n` points is
 the partial sum `∑ k ≤ n, (-1) ^ k / k!` of the exponential series at `-1`. By the alternating
 series bound it differs from `exp (-1)` by at most `1 / (n + 1)!`. Mathlib's
-`numDerangements_tendsto_inv_e` gives the limit.
+`numDerangements_tendsto_inv_e` gives the limit; the proof of
+`numDerangements_div_factorial_eq_sum` is the first step of its proof (by Henry Swanson and
+Patrick Massot).
 
 ## Main statements
 

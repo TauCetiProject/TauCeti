@@ -37,7 +37,7 @@ the event `TauCeti.Probability.measureReal_Iic_gammaMeasure` measures.
   `1 - P(n + 1, r)`;
 * `TauCeti.Probability.sum_range_poissonMeasure_real_singleton` — the same identity written as the
   classical partial sum `∑ k ≤ n, exp (-r) * r ^ k / k !`;
-* `TauCeti.Probability.tsum_poissonMeasure_one_real_singleton_add_le` — the mass of `Po(1)` above
+* `TauCeti.Probability.tsum_poissonMeasure_one_real_singleton_add_le`: the mass of `Po(1)` above
   `n` is at most `1 / (n + 1)!`;
 * `TauCeti.Probability.cdf_map_cast_poissonMeasure` — the cumulative distribution function of the
   real-valued law `Po(ℝ, r)`, a step function with its jumps at the natural numbers;

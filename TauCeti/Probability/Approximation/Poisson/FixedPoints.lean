@@ -35,6 +35,12 @@ derangements differs from `exp (-1)` by at most `1 / (n - j + 1)!`. These differ
 * `measureReal_map_card_fixedPoints_singleton`: the law of the number of fixed points.
 * `tvDist_fixedPoints_le`: the law of the number of fixed points is within
   `2 ^ (n + 1) / (n + 1)!` of `Po(1)`.
+
+## References
+
+* Nathan Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210-293;
+  arXiv:1109.1880, version 1. Example 4.21, p. 57, proves the bound `4 / n` in the half
+  normalization by exchangeable pairs; the bound here is smaller for every `n ≥ 1`.
 -/
 
 public section
