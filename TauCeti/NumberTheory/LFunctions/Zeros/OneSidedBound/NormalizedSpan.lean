@@ -31,13 +31,14 @@ namespace TauCeti.OneSidedBound
 /-- Suppose a set of integral source vectors spans the source, and its projected images
 satisfy the squared-norm estimate with the prime gains included. After rescaling the maps
 by the inverse gain factor, integral source vectors satisfying the gain-free estimate at
-all translates and all conjugates still span. Here `H` is the main amount minus the
-weighted remainder, and `θ(X) + log N` pays for rounding the prime exponents. -/
-theorem span_short_of_inverse_gain_factor
+all translates and all conjugates still span. The exponent has an arbitrary real baseline `H`;
+in the Poincaré application it is the main amount minus the weighted remainder.
+The term `θ(X) + log N` pays for rounding the prime exponents. -/
+theorem span_short_inverseGainFactor_smul_eq_top
     {T C U V ι : Type*} [One T] [Fintype C] [AddCommMonoid U] [Module ℂ U]
     [AddCommMonoid V] [Module ℂ V] {S : T → Type*}
     [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
-    (L : TwistedLattice S C V) (P : ι → U →ₗ[ℂ] V) {integral gen : Set U}
+    (L : TwistedLattice S C V) (P : ι → U → V) {integral gen : Set U}
     (hspan : Submodule.span ℂ gen = ⊤) (hint : gen ⊆ integral)
     (d : ℕ) [Fact d.Prime] (N : Nat.Primes) {X m f x b : ℕ}
     (gain loss : Nat.Primes → ℝ) (H : ℝ)
@@ -64,15 +65,12 @@ theorem span_short_of_inverse_gain_factor
     by_contra! h
     have hmpos : 0 < m ^ 2 := pow_pos (Nat.pos_of_ne_zero hm₀) _
     omega
-  have hc₀ : (0 : ℝ) ≤ (c : ℝ) := by exact_mod_cast (primes.inverseGainFactor_pos gain loss).le
   have hc' := log_inverseGainFactor_le_of_le_allowedLoss d N gain loss hb hscale hm hN hloss
   simp only [Nat.cast_mul] at hc'
   have hc : log ‖(c : ℝ)‖ ≤ -G + f * (x * (b : ℝ)) * log b ^ 3 + b := by
-    rw [Real.norm_of_nonneg hc₀]
+    rw [Real.norm_eq_abs, Real.log_abs]
     exact hc'.trans (by linarith only [hround])
-  apply top_unique
-  rw [← hspan]
-  apply Submodule.span_mono
+  refine eq_top_mono (Submodule.span_mono ?_) hspan
   intro u hu
   refine ⟨hint hu, fun i σ ↦ ?_⟩
   -- Apply the scalar estimate to the real square root of the conjugated Gram norm.
