@@ -13,6 +13,8 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Geometry.Symplectic.Annulus.Collar.JetRemoval
 import TauCeti.Geometry.Symplectic.Annulus.Collar.Straightening
 import TauCeti.Topology.Instances.Real.Strip
@@ -27,7 +29,10 @@ circles pointwise. This file deforms `h`, through diffeomorphisms of the strip o
 into a map equal to the identity on collars `ℝ × [0, δ]` and `ℝ × [1 - δ, 1]` of the two lines
 (`TauCeti.exists_isotopy_eq_self_on_strip_collars`). The deformation does not move `h` away from
 the boundary: for a prescribed `η > 0` every map of the family agrees with `h` on the band
-`η ≤ y ≤ 1 - η`.
+`η ≤ y ≤ 1 - η`. Every map of the family also fixes each vertical segment `{x₀} × [0, 1]` that `h`
+fixes pointwise: there `h` is tangent to the identity at the ends `(x₀, 0)` and `(x₀, 1)`, so the
+jet corrections below fix the vertical line `x = x₀`, and the straightenings fix every point that
+the map they straighten fixes.
 
 The deformation runs in three stages, joined by smooth changes of time
 (`Real.smoothTransition`), so the whole family is `C^n` jointly in the time and the point.
@@ -54,8 +59,9 @@ the strip.
 
 In the proof that a diffeomorphism of the closed annulus preserving orientation and each boundary
 component is isotopic to the identity, this makes the map the identity near both boundary circles.
-Once it is also the identity near a segment `{0} × [0, 1]` joining them, it is a diffeomorphism of
-the square equal to the identity near the boundary, to which Smale's theorem applies.
+Once it is also the identity near a segment `{0} × [0, 1]` joining them
+(`TauCeti.exists_isotopy_eq_self_near_strip_collars_and_segments`), it is a diffeomorphism of the
+square equal to the identity near the boundary, to which Smale's theorem applies.
 
 ## Main results
 
@@ -189,6 +195,26 @@ private theorem IsStripMap.bijOn {f : ℝ × ℝ → ℝ × ℝ} (hf : IsStripMa
 
 /-! ### Jet removal along both lines -/
 
+/-- A map fixing the line `y = 0` and the segment `{x₀} × [0, 1]` pointwise is tangent to the
+identity at their common point `(x₀, 0)`. -/
+private theorem fderiv_mk_zero_eq_id {h : ℝ × ℝ → ℝ × ℝ} {x₀ : ℝ}
+    (hh : DifferentiableAt ℝ h (x₀, 0)) (h₀ : ∀ x : ℝ, h (x, 0) = (x, 0))
+    (hseg : ∀ y ∈ Icc (0 : ℝ) 1, h (x₀, y) = (x₀, y)) :
+    fderiv ℝ h (x₀, 0) = ContinuousLinearMap.id ℝ (ℝ × ℝ) := by
+  have h₁ : fderiv ℝ h (x₀, 0) (1, 0) = (1, 0) := by
+    rw [fderiv_apply_mk_one_zero hh]
+    simpa only [h₀] using (hasDerivAt_prodMk_left x₀ (0 : ℝ)).deriv
+  -- The vertical direction is the one-sided derivative along the segment.
+  have h0 : (0 : ℝ) ∈ Icc (0 : ℝ) 1 := left_mem_Icc.2 zero_le_one
+  have h₂ : fderiv ℝ h (x₀, 0) (0, 1) = (0, 1) :=
+    (uniqueDiffOn_Icc zero_lt_one 0 h0).eq_deriv _
+      ((hasDerivAt_slice_right hh).hasDerivWithinAt (s := Icc 0 1))
+      ((hasDerivAt_prodMk_right x₀ (0 : ℝ)).hasDerivWithinAt.congr (fun y hy ↦ hseg y hy)
+        (hseg 0 h0))
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  rw [← Prod.mk.eta (p := v), ContinuousLinearMap.apply_mk_eq_smul_add_smul, h₁, h₂]
+  simp
+
 /-- Jet removal along the line `y = 0` for a map fixing both boundary lines: a jointly `C^n` family
 of maps `K_s` fixing both lines, equal to the identity off the collar `|y| < η`, such that
 `h ∘ K_1` is tangent to the identity along the line `y = 0`. -/
@@ -197,14 +223,23 @@ private theorem exists_isStripMap_jetCorrection {n : ℕ∞} (hn : 1 ≤ n)
     (hη1 : η ≤ 1) :
     ∃ K : ℝ → ℝ × ℝ → ℝ × ℝ, (ContDiff ℝ n fun q : ℝ × ℝ × ℝ ↦ K q.1 q.2) ∧ K 0 = id ∧
       (∀ s ∈ Icc (0 : ℝ) 1, IsStripMap (K s) ∧ ∀ p : ℝ × ℝ, η ≤ |p.2| → K s p = p) ∧
-      ∀ x : ℝ, HasFDerivAt (h ∘ K 1) (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 0) := by
-  obtain ⟨α, β, w, ε, -, hα, hβ, hw, hαp, hβp, hw0, hK, hjet⟩ :=
+      (∀ x : ℝ, HasFDerivAt (h ∘ K 1) (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 0)) ∧
+      ∀ x₀ : ℝ, fderiv ℝ h (x₀, 0) = ContinuousLinearMap.id ℝ (ℝ × ℝ) →
+        ∀ (s y : ℝ), K s (x₀, y) = (x₀, y) := by
+  obtain ⟨α, β, w, ε, -, hα, hβ, hw, hαp, hβp, hw0, hαβ, hK, hjet⟩ :=
     exists_stripJetCorrection_hasFDerivAt_comp_one (by exact_mod_cast hn) hh hhs.add_int
       hhs.mk_zero hhs.mapsTo
       (fun x ↦ hhs.isInvertible _ ⟨mem_univ _, le_rfl, zero_le_one⟩) hη
   refine ⟨stripJetCorrection α β w ε, contDiff_stripJetCorrection hα hβ
     (hw.of_le (by exact_mod_cast le_top)) ε,
-    stripJetCorrection_zero α β w ε, fun s hs ↦ ?_, hjet⟩
+    stripJetCorrection_zero α β w ε, fun s hs ↦ ?_, hjet, fun x₀ hx₀ s y ↦ ?_⟩
+  swap
+  · -- Where `h` is tangent to the identity, the data are `α = 0` and `β = 1`, and the
+    -- correction fixes the vertical line.
+    have hαβ₀ := hαβ x₀
+    rw [hx₀, ContinuousLinearMap.id_apply, Prod.mk.injEq] at hαβ₀
+    simp [stripJetCorrection_apply, stripEdgeShear_apply, stripEdgeScaling_apply, hαβ₀.1,
+      hαβ₀.2]
   obtain ⟨hbij, hpre, hid, hinv⟩ := hK s hs
   exact ⟨{ add_int := stripJetCorrection_add_int hαp hβp
            mk_zero := stripJetCorrection_mk_zero hw0
@@ -228,18 +263,21 @@ private theorem exists_isStripMap_jetCorrections {n : ℕ∞} (hn : 1 ≤ n) {h 
       (∀ s ∈ Icc (0 : ℝ) 1, IsStripMap (G s) ∧
         ∀ p : ℝ × ℝ, η ≤ p.2 → p.2 ≤ 1 - η → G s p = h p) ∧
       (∀ x : ℝ, HasFDerivAt (G 1) (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 0)) ∧
-      ∀ x : ℝ, HasFDerivAt (G 1) (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 1) := by
+      (∀ x : ℝ, HasFDerivAt (G 1) (ContinuousLinearMap.id ℝ (ℝ × ℝ)) (x, 1)) ∧
+      ∀ x₀ : ℝ, (∀ y ∈ Icc (0 : ℝ) 1, h (x₀, y) = (x₀, y)) →
+        ∀ (s : ℝ), ∀ y ∈ Icc (0 : ℝ) 1, G s (x₀, y) = (x₀, y) := by
   have hn0 : (n : WithTop ℕ∞) ≠ 0 := (zero_lt_one.trans_le (by exact_mod_cast hn)).ne'
   have hhd : Differentiable ℝ h := hh.differentiable (by simp)
   have hh' : ContDiff ℝ n h := hh.of_le le_self_add
-  obtain ⟨K, hKc, hK0, hK, hjet⟩ := exists_isStripMap_jetCorrection hn hh hhs hη (by linarith)
-  obtain ⟨K', hK'c, hK'0, hK', hjet'⟩ := exists_isStripMap_jetCorrection hn
+  obtain ⟨K, hKc, hK0, hK, hjet, hKseg⟩ :=
+    exists_isStripMap_jetCorrection hn hh hhs hη (by linarith)
+  obtain ⟨K', hK'c, hK'0, hK', hjet', hK'seg⟩ := exists_isStripMap_jetCorrection hn
     (contDiff_stripFlip.comp (hh.comp contDiff_stripFlip)) (hhs.stripFlip_comp_comp hhd) hη
     (by linarith)
   have hφc := contDiff_stripFlip_comp_comp hK'c
   have hψc := hKc.comp (contDiff_fst.prodMk hφc)
   refine ⟨fun s ↦ h ∘ K s ∘ stripFlip ∘ K' s ∘ stripFlip, hh'.comp hψc, ?_,
-    fun s hs ↦ ⟨?_, fun p hp₁ hp₂ ↦ ?_⟩, fun x ↦ ?_, fun x ↦ ?_⟩
+    fun s hs ↦ ⟨?_, fun p hp₁ hp₂ ↦ ?_⟩, fun x ↦ ?_, fun x ↦ ?_, fun x₀ hseg s y hy ↦ ?_⟩
   · ext1 p
     simp [hK0, hK'0, stripFlip_stripFlip]
   · exact hhs.comp ((hK s hs).1.comp ((hK' s hs).1.stripFlip_comp_comp
@@ -279,6 +317,15 @@ private theorem exists_isStripMap_jetCorrections {n : ℕ∞} (hn : 1 ≤ n) {h 
     have hp' : η < ((stripFlip ∘ K' 1 ∘ stripFlip) p).2 := hp
     simp only [comp_apply, stripFlip_stripFlip] at hp' ⊢
     rw [(hK 1 ⟨zero_le_one, le_rfl⟩).2 _ (hp'.le.trans (le_abs_self _))]
+  · -- Both corrections fix the vertical line through `x₀`, since `h` and its reflection
+    -- `ρ ∘ h ∘ ρ` fix the line `y = 0` and the segment `{x₀} × [0, 1]`.
+    have hD := fderiv_mk_zero_eq_id (hhd _) hhs.mk_zero hseg
+    have hD' := fderiv_mk_zero_eq_id (h := stripFlip ∘ h ∘ stripFlip) (x₀ := x₀)
+      ((contDiff_stripFlip.comp (hh.comp contDiff_stripFlip)).differentiable (by simp) _)
+      (fun x ↦ by simp [stripFlip_mk, hhs.mk_one]) (fun y hy ↦ by
+        simp [stripFlip_mk, hseg (1 - y) ⟨by linarith [hy.2], by linarith [hy.1]⟩])
+    simp only [comp_apply, stripFlip_mk]
+    rw [hK'seg x₀ hD' s, stripFlip_mk, sub_sub_cancel, hKseg x₀ hD s, hseg y hy]
 
 /-! ### Straightening near both lines -/
 
@@ -320,7 +367,7 @@ private theorem exists_pos_forall_isStripMap_stripCollarStraightening {g : ℝ �
   obtain ⟨hinj, hinv⟩ := H _ ⟨hε, min_le_left _ _⟩ s hs
   exact
     { add_int := stripCollarStraightening_add_int hgs.add_int
-      mk_zero x := stripCollarStraightening_mk_zero (hgs.mk_zero x)
+      mk_zero x := stripCollarStraightening_of_apply_eq (hgs.mk_zero x)
       mk_one x := by
         rw [stripCollarStraightening_of_eq_zero (collarProfile_div_eq_zero hε (by
           rw [abs_one]; linarith)), hgs.mk_one]
@@ -356,6 +403,15 @@ private theorem stripCollarsStraightening_apply_of_mem {ε₁ ε₂ : ℝ} (hε�
   simp only [comp_apply, stripFlip_stripFlip]
   exact stripCollarStraightening_of_eq_zero (collarProfile_div_eq_zero hε₁
     (hp₁.trans (le_abs_self _)))
+
+/-- The two straightenings fix every point that the map fixes. -/
+private theorem stripCollarsStraightening_of_apply_eq {ε₁ ε₂ : ℝ} {X : ℝ × ℝ → ℝ × ℝ}
+    (s₁ s₂ : ℝ) {p : ℝ × ℝ} (hp : X p = p) : stripCollarsStraightening ε₁ ε₂ X s₁ s₂ p = p := by
+  have hq : (stripFlip ∘ stripCollarStraightening X collarProfile ε₁ s₁ ∘ stripFlip)
+      (stripFlip p) = stripFlip p := by
+    simp only [comp_apply, stripFlip_stripFlip, stripCollarStraightening_of_apply_eq hp]
+  simp only [stripCollarsStraightening, comp_apply]
+  rw [stripCollarStraightening_of_apply_eq hq, stripFlip_stripFlip]
 
 /-- Near the line `y = 0`, the two straightenings at time `1` are the identity. -/
 private theorem stripCollarsStraightening_one_one_of_le {ε₁ ε₂ : ℝ} (hε₁ : 0 < ε₁)
@@ -496,8 +552,9 @@ point of the strip. For every `η > 0` there is a family `H_t` of maps, jointly 
 and the point, from `H_0 = h` to a map `H_1` equal to the identity on the collars `ℝ × [0, δ]`
 and `ℝ × [1 - δ, 1]` of the two lines, for some `δ > 0`, such that every `H_t`, `t ∈ [0, 1]`,
 commutes with the deck translations, fixes both lines pointwise, maps the strip bijectively onto
-itself with invertible differential at every point of the strip, and agrees with `h` on the band
-`η ≤ y ≤ 1 - η`. -/
+itself with invertible differential at every point of the strip, agrees with `h` on the band
+`η ≤ y ≤ 1 - η`, and fixes pointwise every vertical segment `{x₀} × [0, 1]` that `h` fixes
+pointwise. -/
 theorem exists_isotopy_eq_self_on_strip_collars {n : ℕ∞} (hn : 1 ≤ n) {h : ℝ × ℝ → ℝ × ℝ}
     (hh : ContDiff ℝ (n + 1) h)
     (hper : ∀ (p : ℝ × ℝ) (k : ℤ), h (p + ((k : ℝ), 0)) = h p + ((k : ℝ), 0))
@@ -511,12 +568,14 @@ theorem exists_isotopy_eq_self_on_strip_collars {n : ℕ∞} (hn : 1 ≤ n) {h :
         (∀ x : ℝ, H t (x, 0) = (x, 0)) ∧ (∀ x : ℝ, H t (x, 1) = (x, 1)) ∧
         BijOn (H t) (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) ∧
         (∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, (fderiv ℝ (H t) p).IsInvertible) ∧
-        ∀ p : ℝ × ℝ, η ≤ p.2 → p.2 ≤ 1 - η → H t p = h p) ∧
+        (∀ p : ℝ × ℝ, η ≤ p.2 → p.2 ≤ 1 - η → H t p = h p) ∧
+        ∀ x₀ : ℝ, (∀ y ∈ Icc (0 : ℝ) 1, h (x₀, y) = (x₀, y)) →
+          ∀ y ∈ Icc (0 : ℝ) 1, H t (x₀, y) = (x₀, y)) ∧
       ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, p.2 ≤ δ ∨ 1 - δ ≤ p.2 → H 1 p = p := by
   have hη₀ : 0 < min η (1 / 2) := by positivity
   have hη₀1 : min η (1 / 2) ≤ 1 / 2 := min_le_right _ _
   -- First remove the jets along both lines, then straighten near `y = 0`, then near `y = 1`.
-  obtain ⟨G, hGc, hG0, hG, hG₀, hG₁⟩ := exists_isStripMap_jetCorrections hn hh
+  obtain ⟨G, hGc, hG0, hG, hG₀, hG₁, hGseg⟩ := exists_isStripMap_jetCorrections hn hh
     ⟨hper, h₀, h₁, hmaps, hinj, hinv⟩ hη₀ hη₀1
   obtain ⟨ε₁, hε₁, ε₂, hε₂, h2ε₁, h2ε₂, hT⟩ := exists_isStripMap_stripCollarsStraightening hn
     (contDiff_slice hGc 1) (hG 1 ⟨zero_le_one, le_rfl⟩).1 hG₀ hG₁ hη₀ hη₀1
@@ -532,7 +591,8 @@ theorem exists_isotopy_eq_self_on_strip_collars {n : ℕ∞} (hn : 1 ≤ n) {h :
     refine ⟨hs.add_int, hs.mk_zero, hs.mk_one, hs.bijOn ((contDiff_slice
       (F := fun t ↦ stripCollarsStraightening ε₁ ε₂ (G (stageTime 0 t)) (stageTime 1 t)
         (stageTime 2 t)) hHc t).continuous),
-      hs.isInvertible, fun p hp₁ hp₂ ↦ ?_⟩
+      hs.isInvertible, fun p hp₁ hp₂ ↦ ?_, fun x₀ hseg y hy ↦
+        stripCollarsStraightening_of_apply_eq _ _ (hGseg x₀ hseg _ y hy)⟩
     have hp₁' : min η (1 / 2) ≤ p.2 := (min_le_left _ _).trans hp₁
     have hp₂' : p.2 ≤ 1 - min η (1 / 2) := hp₂.trans (by linarith [min_le_left η (1 / 2)])
     beta_reduce

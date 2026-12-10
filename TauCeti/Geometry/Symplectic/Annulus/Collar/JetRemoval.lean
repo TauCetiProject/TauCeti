@@ -667,13 +667,13 @@ theorem exists_pos_forall_bijective_stripJetCorrection (hα : ContDiff ℝ 1 α)
 /-- **Removing the first-order jet of a map of the strip along a boundary line.** Let `h` be a
 `C^(n + 1)` map of the plane, `n ≥ 1`, commuting with the deck translations, fixing the line
 `y = 0` pointwise and mapping the strip `ℝ × [0, 1]` into itself, with invertible differential
-along the line. For every `η > 0` there are `C^n` data `α`, `β` of period `1`, a smooth profile `w`
-with `w(0) = 0` and a width `ε > 0` such that the jet corrections `K_t`, `t ∈ [0, 1]`, are
-bijections of the plane with invertible differential, mapping the strip onto itself and equal to
-the identity outside the collar `|y| < η`, and `h ∘ K_1` is tangent to the identity along the
-line. The family `K_t` is `C^n` jointly in `t` and the point
-(`TauCeti.contDiff_stripJetCorrection`), fixes the line pointwise
-(`TauCeti.stripJetCorrection_mk_zero`) and commutes with the deck translations
+along the line. For every `η > 0` there are `C^n` data `α`, `β` of period `1`, with `Dh (x, 0)`
+sending `(α(x), β(x))` to the vertical unit vector `(0, 1)`, a smooth profile `w` with `w(0) = 0`
+and a width `ε > 0` such that the jet corrections `K_t`, `t ∈ [0, 1]`, are bijections of the
+plane with invertible differential, mapping the strip onto itself and equal to the identity
+outside the collar `|y| < η`, and `h ∘ K_1` is tangent to the identity along the line. The family
+`K_t` is `C^n` jointly in `t` and the point (`TauCeti.contDiff_stripJetCorrection`), fixes the
+line pointwise (`TauCeti.stripJetCorrection_mk_zero`) and commutes with the deck translations
 (`TauCeti.stripJetCorrection_add_int`); so `h ∘ K_t` deforms `h` into a map `h ∘ K_1` satisfying
 the hypotheses `hfix` and `hedge` of `TauCeti.exists_pos_forall_injOn_stripCollarStraightening`.
 Injectivity on the strip, which that theorem also requires, passes from `h` to `h ∘ K_1` because
@@ -684,7 +684,7 @@ theorem exists_stripJetCorrection_hasFDerivAt_comp_one {n : WithTop ℕ∞} (hn 
     (hfix : ∀ x : ℝ, h (x, 0) = (x, 0)) (hstrip : MapsTo h (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1))
     (hinv : ∀ x : ℝ, (fderiv ℝ h (x, 0)).IsInvertible) {η : ℝ} (hη : 0 < η) :
     ∃ (α β w : ℝ → ℝ) (ε : ℝ), 0 < ε ∧ ContDiff ℝ n α ∧ ContDiff ℝ n β ∧ ContDiff ℝ ∞ w ∧
-      Periodic α 1 ∧ Periodic β 1 ∧ w 0 = 0 ∧
+      Periodic α 1 ∧ Periodic β 1 ∧ w 0 = 0 ∧ (∀ x, fderiv ℝ h (x, 0) (α x, β x) = (0, 1)) ∧
       (∀ t ∈ Icc (0 : ℝ) 1, Bijective (stripJetCorrection α β w ε t) ∧
         stripJetCorrection α β w ε t ⁻¹' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1 ∧
         (∀ p : ℝ × ℝ, η ≤ |p.2| → stripJetCorrection α β w ε t p = p) ∧
@@ -702,7 +702,7 @@ theorem exists_stripJetCorrection_hasFDerivAt_comp_one {n : WithTop ℕ∞} (hn 
   obtain ⟨ε, hε, hK⟩ := exists_pos_forall_bijective_stripJetCorrection (hα.of_le hn) hαp
     (hβ.differentiable hn0) (hw.differentiable (by simp)) hwc hw0
     (fun x u ↦ hwpos _ ⟨hx₀ (mem_range_self x), hM (mem_range_self x)⟩ u) hη
-  refine ⟨α, β, w, ε, hε, hα, hβ, hw, hαp, hβp, hw0, fun t ht ↦ hK ε ⟨hε, le_rfl⟩ t ht,
+  refine ⟨α, β, w, ε, hε, hα, hβ, hw, hαp, hβp, hw0, hjet, fun t ht ↦ hK ε ⟨hε, le_rfl⟩ t ht,
     fun x ↦ ?_⟩
   exact hasFDerivAt_comp_stripJetCorrection_one_mk_zero (hh.differentiable (by simp) _) hfix
     (hjet x) (hα.differentiable hn0 x) (hβ.differentiable hn0 x) hw0 hw1 hε.ne'
