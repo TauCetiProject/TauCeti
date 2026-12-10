@@ -396,6 +396,24 @@ theorem trans_inv {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose 
   subst hf hg
   rfl
 
+/-- Left unit law for tight composition of invertible cells. -/
+@[simp]
+theorem refl_trans {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂)
+    (hf : Iso.refl a ≪≫ e₁ = e₁ := Iso.refl_trans e₁)
+    (hg : Iso.refl b ≪≫ e₂ = e₂ := Iso.refl_trans e₂) :
+    (refl m).trans α hf hg = α :=
+  ext_hom (by simp)
+
+/-- Right unit law for tight composition of invertible cells. -/
+@[simp]
+theorem trans_refl {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {e₁ : a ≅ c} {e₂ : b ≅ d} (α : CellIso m n e₁ e₂)
+    (hf : e₁ ≪≫ Iso.refl c = e₁ := Iso.trans_refl e₁)
+    (hg : e₂ ≪≫ Iso.refl d = e₂ := Iso.trans_refl e₂) :
+    α.trans (refl n) hf hg = α :=
+  ext_hom (by simp)
+
 /-- Loose composition of invertible cells. -/
 def hcomp {a b c a' b' c' : D} {m : Loose a b} {m' : Loose b c}
     {n : Loose a' b'} {n' : Loose b' c'} {e₁ : a ≅ a'} {e₂ : b ≅ b'} {e₃ : c ≅ c'}
