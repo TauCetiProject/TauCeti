@@ -81,6 +81,20 @@ variable {α 𝕜 X : Type*} [MeasurableSpace α] [RCLike 𝕜]
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] {μ : Measure α}
   {Y : Submodule 𝕜 (StrongDual 𝕜 X)}
 
+private theorem toLp_mem_lp {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    {g : α → StrongDual 𝕜 X} (hg : MemLp g q μ) (hgY : ∀ x, g x ∈ Y) :
+    hg.toLp g ∈ Y.lp q μ :=
+  (Y.mem_lp_iff _).2 (hg.coeFn_toLp.mono fun x hx ↦ hx ▸ hgY x)
+
+private theorem enorm_integral_apply_le_of_pairing_bound {p q : ℝ≥0∞}
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] [q.HolderConjugate p]
+    (f : Lp X p μ) {g : α → StrongDual 𝕜 X} (hg : MemLp g q μ) {C : ℝ}
+    (hC : 0 ≤ C) (hbound : ‖bochnerDualMap 𝕜 X μ p q (hg.toLp g) f‖ ≤ C * ‖hg.toLp g‖) :
+    ‖∫ x, g x (f x) ∂μ‖ₑ ≤ ENNReal.ofReal C * eLpNorm g q μ := by
+  rw [bochnerDualMap_apply_of_ae_eq hg.coeFn_toLp .rfl] at hbound
+  simpa only [ENNReal.ofReal_mul hC, ofReal_norm, Lp.eNorm_toLp] using
+    ENNReal.ofReal_le_ofReal hbound
+
 /-- The `Y`-valued `L¹` classes norm `L∞_σ(μ; X)` whenever `Y` norms `X`, for any measure. -/
 theorem norm_le_of_submodule_dual_pairing_bound_linftySigma
     (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖)
@@ -91,16 +105,10 @@ theorem norm_le_of_submodule_dual_pairing_bound_linftySigma
     |>.eLpNorm_top_le_of_forall_enorm_integral_apply_le hY (C := ENNReal.ofReal C)
       (fun g hgY hg ↦ ?_)
   · rw [← Submodule.norm_coe, Lp.norm_def]
-    simpa only [ENNReal.toReal_ofReal hC] using
-      ENNReal.toReal_mono ENNReal.ofReal_ne_top hle
-  let gLp := (memLp_one_iff_integrable.2 hg).toLp g
-  have hmem : gLp ∈ Y.lp 1 μ := (Y.mem_lp_iff _).2 <|
-    (memLp_one_iff_integrable.2 hg).coeFn_toLp.mono fun x hx ↦ hx ▸ hgY x
-  have hb := hbound ⟨gLp, hmem⟩
-  simp only [← Submodule.norm_coe] at hb
-  rw [bochnerDualMap_apply_of_ae_eq (memLp_one_iff_integrable.2 hg).coeFn_toLp .rfl] at hb
-  simpa only [ENNReal.ofReal_mul hC, ofReal_norm, Submodule.norm_coe, gLp,
-    Lp.eNorm_toLp] using ENNReal.ofReal_le_ofReal hb
+    exact ENNReal.toReal_le_of_le_ofReal hC hle
+  have hgm := memLp_one_iff_integrable.2 hg
+  exact enorm_integral_apply_le_of_pairing_bound _ hgm hC
+    (hbound ⟨hgm.toLp g, toLp_mem_lp hgm hgY⟩)
 
 /-- The support-restricted, `Y`-valued infinity classes norm `L¹(μ; X)` whenever `Y` norms `X`.
 This holds for arbitrary measures, with no separability or closedness assumption on `Y`. -/
@@ -112,18 +120,12 @@ theorem norm_le_of_linftySigma_submodule_pairing_bound
   have hle := (Lp.memLp f).eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top
     hY (q' := ∞) ENNReal.one_ne_top (C := ENNReal.ofReal C) (fun g hgY hg ↦ ?_)
   · rw [Lp.norm_def]
-    simpa only [ENNReal.toReal_ofReal hC] using
-      ENNReal.toReal_mono ENNReal.ofReal_ne_top hle
+    exact ENNReal.toReal_le_of_le_ofReal hC hle
   let gLp := (g.memLp_top μ).toLp g
-  have hmemY : gLp ∈ Y.lp ∞ μ := (Y.mem_lp_iff _).2 <|
-    (g.memLp_top μ).coeFn_toLp.mono fun x hx ↦ hx ▸ hgY x
   have hmemσ : gLp ∈ linftySigma 𝕜 (StrongDual 𝕜 X) μ :=
     (mem_linftySigma_iff_of_ae_eq (g.memLp_top μ).coeFn_toLp).2
       ((memLp_one_iff_integrable.2 hg).aefinStronglyMeasurable one_ne_zero ENNReal.one_ne_top)
-  have hb := hbound ⟨gLp, hmemY, hmemσ⟩
-  simp only [← Submodule.norm_coe] at hb
-  rw [bochnerDualMap_apply_of_ae_eq (g.memLp_top μ).coeFn_toLp .rfl] at hb
-  simpa only [ENNReal.ofReal_mul hC, ofReal_norm, Submodule.norm_coe, gLp,
-    Lp.eNorm_toLp] using ENNReal.ofReal_le_ofReal hb
+  exact enorm_integral_apply_le_of_pairing_bound _ (g.memLp_top μ) hC
+    (hbound ⟨gLp, toLp_mem_lp (g.memLp_top μ) hgY, hmemσ⟩)
 
 end TauCeti
