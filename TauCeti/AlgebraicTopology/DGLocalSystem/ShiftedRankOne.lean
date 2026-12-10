@@ -28,6 +28,15 @@ it with the shift `(𝓕 ⊗ L)[n]`, whose differential is `(-1)^n d`
 `p` the comparison is multiplication by `(-1)^(n p)`
 (`TauCeti.RankOneLocalSystem.shiftEquiv_shiftedTensorIsoShift_hom_app_of_mem`), natural in `𝓕`.
 
+The Koszul factor cannot be dropped. The identity `α ⊗ ℓ ↦ α ⊗ ℓ` is a morphism of DG local systems
+`𝓕 ⊗ L[n] ⟶ (𝓕 ⊗ L)[n]` exactly when `(-1)^n d = d` on `𝓕` and every cube `σ` of dimension `k`
+acts on `𝓕` as `(-1)^(n k) σ` does
+(`TauCeti.RankOneLocalSystem.exists_hom_eq_shiftedTensorEquiv_iff`). For odd `n`, over a ground
+ring with `2 ≠ 0`, this fails already for the regular DG local system `C_*(Ω_b B; R)`
+(`TauCeti.RankOneLocalSystem.not_exists_hom_eq_shiftedTensorEquiv_regular`): for `n = 1` the
+`1`-chain of the constant loops of durations in `[0, 1]` has homological degree `1`, where the Koszul
+factor is `-1`, and a nonzero boundary, so the identity does not commute with the differentials.
+
 In the Viterbo isomorphism of Barraud–Damian–Humilière–Oancea for a closed `n`-manifold `Q`, the
 graded twist is `η_gr = η₀[n]` for a degree-zero twist `η₀` on the free loop space, and this
 comparison is the identification `𝓕 ⊗ η_gr ≅ (𝓕 ⊗ η₀)[n]`, with its Koszul factor, between the
@@ -47,6 +56,10 @@ twisted coefficients written with the graded twist and the shifted ones written 
   homological degree `p` of `𝓕`, the comparison is multiplication by `(-1)^(n p)`, and
   `TauCeti.RankOneLocalSystem.shiftedTensorEquiv_shiftedTensorIsoShift_inv_app_of_mem`, the same
   for its inverse.
+* `TauCeti.RankOneLocalSystem.exists_hom_eq_shiftedTensorEquiv_iff`: the comparison without the
+  Koszul factor is a morphism only when the Koszul signs act trivially on `𝓕`.
+* `TauCeti.RankOneLocalSystem.not_exists_hom_eq_shiftedTensorEquiv_regular`: for odd `n` and
+  `2 ≠ 0` it is not a morphism on the regular DG local system.
 
 ## References
 
@@ -180,5 +193,101 @@ theorem shiftedTensorEquiv_shiftedTensorIsoShift_inv_app_of_mem (n : ℤ)
   rw [shiftedTensorIsoShift_inv_app, shiftedTensorEquiv_apply,
     DGRightModuleCat.rightShiftEquiv_rightShiftIsoShift_inv_apply_of_mem _ _ hx', map_zsmul_unit,
     neg_mul_neg]
+
+/-- **The Koszul factor of `𝓕 ⊗ L[n] ≅ (𝓕 ⊗ L)[n]` cannot be dropped**: the identity
+`α ⊗ ℓ ↦ α ⊗ ℓ` is a morphism of DG local systems from `𝓕 ⊗ L[n]` to `(𝓕 ⊗ L)[n]` exactly when
+`(-1)^n d = d` on `𝓕` and every cube `σ` of dimension `k` acts on `𝓕` as `(-1)^(n k) σ` does. For
+odd `n` the first condition says that `2 d = 0` on `𝓕`. -/
+theorem exists_hom_eq_shiftedTensorEquiv_iff (n : ℤ) (𝓕 : DGLocalSystem.{uM} B b R) :
+    (∃ f : (L.shiftedTensor n).obj 𝓕 ⟶ (L.tensor ⋙ DGRightModuleCat.shiftFunctor (-n)).obj 𝓕,
+        ∀ x, DGRightModuleCat.restrictScalarsEquiv L.twist 𝓕
+          ((L.tensor.obj 𝓕).shiftEquiv (-n) (f x)) = L.shiftedTensorEquiv n 𝓕 x) ↔
+      (∀ x : 𝓕, n.negOnePow • 𝓕.differential x = 𝓕.differential x) ∧
+        ∀ (k : ℕ) (σ : SingularCube (MooreLoopSpace B b) k) (x : 𝓕),
+          (n * k).negOnePow • (op (cubicalChainLof (MooreLoopSpace B b) R k
+              (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R σ)) • x) =
+            op (cubicalChainLof (MooreLoopSpace B b) R k
+              (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R σ)) • x := by
+  let e := DGRightModuleCat.restrictScalarsEquiv L.twist 𝓕
+  have h := (L.tensor.obj 𝓕).exists_hom_shiftEquiv_eq_rightShiftEquiv_iff (-n)
+  rw [Int.negOnePow_neg] at h
+  refine (exists_congr fun f ↦ forall_congr' fun x ↦ ?_).trans (h.trans ?_)
+  · rw [shiftedTensorEquiv_apply]
+    exact e.injective.eq_iff
+  refine and_congr ⟨fun hd x ↦ ?_, fun hd x ↦ e.injective ?_⟩ ⟨fun hs k σ x ↦ ?_, fun hs a ↦ ?_⟩
+  · simpa only [map_zsmul_unit, DGRightModuleCat.restrictScalarsEquiv_differential,
+      LinearEquiv.apply_symm_apply, e] using congrArg e (hd (e.symm x))
+  · rw [map_zsmul_unit, DGRightModuleCat.restrictScalarsEquiv_differential, hd]
+  · have hσ := congrArg e (hs (cubicalChainLof (MooreLoopSpace B b) R k
+      (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R σ)) (e.symm x))
+    rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ _ (cubicalChainLof_mem _ _ _),
+      neg_mul_neg, op_smul, smul_assoc, map_zsmul_unit, tensor_smul_lof_ofCube,
+      LinearEquiv.apply_symm_apply, smul_comm] at hσ
+    exact (smul_left_cancel_iff (L.ρ (σ 0))).1 (by simpa only [Units.smul_def] using hσ)
+  · -- Both sides are additive and `R`-linear in `a`, so it suffices to treat a cube.
+    induction a using DirectSum.induction_on with
+    | zero => intro x; rw [map_zero, MulOpposite.op_zero, zero_smul]
+    | of k y =>
+      rw [← DirectSum.lof_eq_of R]
+      induction y using NormalizedCubicalChain.induction_on with
+      | zero => intro x; rw [map_zero, map_zero, MulOpposite.op_zero, zero_smul]
+      | add y z hy hz =>
+        intro x
+        rw [map_add, map_add, MulOpposite.op_add, add_smul, hy, hz, MulOpposite.op_add, add_smul]
+      | smul r y hy =>
+        intro x
+        rw [map_smul, map_smul, op_smul, smul_assoc, hy, op_smul, smul_assoc]
+      | ofCube σ =>
+        intro x
+        refine e.injective ?_
+        rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem _ _ (cubicalChainLof_mem _ _ _),
+          neg_mul_neg, op_smul, smul_assoc, map_zsmul_unit, tensor_smul_lof_ofCube, smul_comm, hs]
+    | add a a' ha ha' =>
+      intro x
+      rw [map_add, MulOpposite.op_add, add_smul, ha, ha', MulOpposite.op_add, add_smul]
+
+/-- **On the loop chains the identity is not a comparison.** For odd `n`, over a ground ring in
+which `2 ≠ 0`, the identity `α ⊗ ℓ ↦ α ⊗ ℓ` is not a morphism of DG local systems from
+`𝓕 ⊗ L[n]` to `(𝓕 ⊗ L)[n]` for the regular DG local system `𝓕 = C_*(Ω_b B; R)`: the `1`-chain
+of the constant loops of durations `t ∈ [0, 1]` has homological degree `1`, where the Koszul
+factor is `-1`, and its boundary `[const₀] - [const₁]` is not fixed by `(-1)^n = -1`. -/
+theorem not_exists_hom_eq_shiftedTensorEquiv_regular {n : ℤ} (hn : Odd n) (h2 : (2 : R) ≠ 0) :
+    ¬ ∃ f : (L.shiftedTensor n).obj
+          (DGRightModuleCat.of (loopChain_isDGAlgebra B b R).isDGRightModule) ⟶
+        (L.tensor ⋙ DGRightModuleCat.shiftFunctor (-n)).obj
+          (DGRightModuleCat.of (loopChain_isDGAlgebra B b R).isDGRightModule),
+      ∀ x, DGRightModuleCat.restrictScalarsEquiv L.twist _
+          ((L.tensor.obj _).shiftEquiv (-n) (f x)) = L.shiftedTensorEquiv n _ x := by
+  intro hf
+  have hd := ((L.exists_hom_eq_shiftedTensorEquiv_iff n _).1 hf).1
+  -- The `1`-cube of the constant loops of durations `t ∈ [0, 1]`.
+  let c : SingularCube (MooreLoopSpace B b) 1 :=
+    ⟨fun t ↦ MooreLoopSpace.constOfLength b ⟨t 0, unitInterval.nonneg _⟩, by fun_prop⟩
+  let w := NormalizedCubicalChain.boundary (MooreLoopSpace B b) R 0
+    (NormalizedCubicalChain.ofCube (MooreLoopSpace B b) R c)
+  have hw : -w = w := by
+    have h := hd (cubicalChainLof (MooreLoopSpace B b) R 1 (NormalizedCubicalChain.ofCube _ R c))
+    rw [Int.negOnePow_odd n hn, Units.neg_smul, one_smul] at h
+    -- The differential of the regular module is that of the loop chains.
+    have h' : -cubicalChainLof (MooreLoopSpace B b) R 0 w =
+        cubicalChainLof (MooreLoopSpace B b) R 0 w := by
+      simpa only [cubicalChainDifferential_lof_succ] using h
+    rw [← map_neg] at h'
+    exact DirectSum.of_injective (β := fun k ↦ NormalizedCubicalChain (MooreLoopSpace B b) R k) 0 h'
+  have h1 : MooreLoopSpace.constOfLength b 1 ≠ 1 := fun h ↦ by
+    simpa using congrArg MooreLoopSpace.length h
+  have hc0 : c (fun _ ↦ 0) = MooreLoopSpace.constOfLength b 0 :=
+    congrArg (MooreLoopSpace.constOfLength b) (NNReal.eq (rfl))
+  have hc1 : c (fun _ ↦ 1) = MooreLoopSpace.constOfLength b 1 :=
+    congrArg (MooreLoopSpace.constOfLength b) (NNReal.eq (rfl))
+  have hz := congrArg (fun y ↦ NormalizedCubicalChain.zeroEquiv (MooreLoopSpace B b) R y
+    (MooreLoopSpace.constOfLength b 1)) hw
+  simp only [w, NormalizedCubicalChain.boundary_ofCube, SingularCube.face_eq_point, hc0, hc1] at hz
+  simp only [Nat.reduceAdd, Finset.univ_unique, Fin.default_eq_zero, Fin.val_eq_zero, pow_zero,
+    MooreLoopSpace.constOfLength_zero, one_smul, Finset.sum_sub_distrib, Finset.sum_const,
+    Finset.card_singleton, neg_sub, map_sub, NormalizedCubicalChain.zeroEquiv_ofCube_point,
+    Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_eq_same, Finsupp.single_eq_of_ne' h1.symm,
+    sub_zero, zero_sub] at hz
+  exact h2 (by linear_combination hz)
 
 end TauCeti.RankOneLocalSystem

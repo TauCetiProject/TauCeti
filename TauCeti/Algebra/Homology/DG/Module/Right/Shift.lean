@@ -32,7 +32,11 @@ isomorphic, but not through the identity.
 The Koszul rule for exchanging the two suspensions gives the isomorphism
 `M ⊗ R[n] ≅ M[n]` (`TauCeti.DGRightModuleCat.rightShiftIsoShift`), which multiplies an element of
 degree `p` of `M` by `(-1)^(n p)`. It commutes with the differentials and the actions exactly
-because of this sign.
+because of this sign. Without it, the identity of `M` is a morphism `M ⊗ R[n] ⟶ M[n]` exactly when
+`(-1)^n dM = dM` and every element of `A` acts on `M` as its Koszul twist does
+(`TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff`); for odd `n` this says
+that `2 dM = 0` and that the elements of odd degree act by maps killed by `2`
+(`TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd`).
 
 The right shift is the shape of a tensor product `𝓕 ⊗ L[n]` of a DG local system with a rank-one
 local system placed in a nonzero degree, as in the graded twist of the Viterbo isomorphism of
@@ -50,6 +54,10 @@ Barraud–Damian–Humilière–Oancea, and the isomorphism compares it with the
 
 * `TauCeti.DGRightModuleCat.shiftEquiv_rightShiftIsoShift_hom_apply_of_mem`: on an element of
   degree `p` of `M`, the isomorphism is multiplication by `(-1)^(n p)`.
+* `TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff`,
+  `TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd`: the identity of
+  `M` is a morphism `M ⊗ R[n] ⟶ M[n]` only when the Koszul signs act trivially on `M`, for odd `n`
+  only up to two-torsion.
 
 ## References
 
@@ -457,5 +465,80 @@ theorem rightShiftFunctorIsoShiftFunctor_hom_app (n : ℤ) (M : DGRightModuleCat
 theorem rightShiftFunctorIsoShiftFunctor_inv_app (n : ℤ) (M : DGRightModuleCat.{uR, uA, uM} h) :
     (rightShiftFunctorIsoShiftFunctor n).inv.app M = (M.rightShiftIsoShift n).inv :=
   (rfl)
+
+/-! ### The identity is not a comparison -/
+
+/-- The identity of the underlying module, from `M ⊗ R[n]` to `M[n]`, as a right-linear
+equivalence, when every element acts on `M` as its Koszul twist does. -/
+private noncomputable def rightShiftLinearEquivShiftOfSmul (M : DGRightModuleCat.{uR, uA, uM} h)
+    (n : ℤ)
+    (hs : ∀ (a : A) (x : M), op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x) :
+    M.rightShift n ≃ₗ[Aᵐᵒᵖ] M.shift n where
+  toFun x := (M.shiftEquiv n).symm (M.rightShiftEquiv n x)
+  invFun y := (M.rightShiftEquiv n).symm (M.shiftEquiv n y)
+  map_add' x y := (rfl)
+  map_smul' a x := by
+    rw [rightShiftEquiv_smul, hs, op_unop, map_smul, RingHom.id_apply]
+  left_inv x := (rfl)
+  right_inv y := (rfl)
+
+/-- **The Koszul sign of `M ⊗ R[n] ≅ M[n]` cannot be dropped**: the identity of the underlying
+module of `M` is a morphism of DG right modules from `M ⊗ R[n]` to `M[n]` exactly when
+`(-1)^n dM = dM` and every `a ∈ A` acts on `M` as its Koszul twist does, a homogeneous `a ∈ Aᵉ`
+acting as `(-1)^(n e) a`. For odd `n` this asks that `2 dM` vanish and that the elements of odd
+degree act by maps killed by `2`
+(`TauCeti.DGRightModuleCat.exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd`). -/
+theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff (M : DGRightModuleCat.{uR, uA, uM} h)
+    (n : ℤ) :
+    (∃ f : M.rightShift n ⟶ M.shift n, ∀ x, M.shiftEquiv n (f x) = M.rightShiftEquiv n x) ↔
+      (∀ x : M, n.negOnePow • M.differential x = M.differential x) ∧
+        ∀ (a : A) (x : M), op (InternalGrading.koszulTwistAlgEquiv 𝒜 n a) • x = op a • x := by
+  constructor
+  · rintro ⟨f, hf⟩
+    refine ⟨fun x ↦ ?_, fun a x ↦ ?_⟩
+    · have hd := congrArg (M.shiftEquiv n) (map_d f ((M.rightShiftEquiv n).symm x))
+      rwa [shiftEquiv_differential, hf, hf, rightShiftEquiv_differential,
+        LinearEquiv.apply_symm_apply] at hd
+    · have hs := congrArg (M.shiftEquiv n) (map_smul f (op a) ((M.rightShiftEquiv n).symm x))
+      rwa [hf, rightShiftEquiv_smul, unop_op, LinearEquiv.apply_symm_apply, map_smul, hf,
+        LinearEquiv.apply_symm_apply] at hs
+  · rintro ⟨hd, hs⟩
+    refine ⟨(isoMk (M.rightShiftLinearEquivShiftOfSmul n hs) (fun q x ↦ ?_) (fun x ↦ ?_)).hom,
+      fun x ↦ by rw [isoMk_hom_apply]; rfl⟩
+    · rw [← rightShiftEquiv_mem_grading_iff, ← shiftEquiv_mem_grading_iff]
+      rfl
+    · refine (M.shiftEquiv n).injective ?_
+      rw [shiftEquiv_differential]
+      exact hd _
+
+/-- **For odd `n` the identity is a comparison only up to two-torsion**: the identity of the
+underlying module of `M` is a morphism of DG right modules from `M ⊗ R[n]` to `M[n]` exactly when
+`2 dM = 0` and every element of odd degree of `A` acts on `M` by a map killed by `2`. -/
+theorem exists_hom_shiftEquiv_eq_rightShiftEquiv_iff_of_odd (M : DGRightModuleCat.{uR, uA, uM} h)
+    {n : ℤ} (hn : Odd n) :
+    (∃ f : M.rightShift n ⟶ M.shift n, ∀ x, M.shiftEquiv n (f x) = M.rightShiftEquiv n x) ↔
+      (∀ x : M, 2 • M.differential x = 0) ∧
+        ∀ (e : ℤ), Odd e → ∀ a ∈ 𝒜 e, ∀ x : M, 2 • (op a • x) = 0 := by
+  rw [exists_hom_shiftEquiv_eq_rightShiftEquiv_iff, Int.negOnePow_odd n hn]
+  refine and_congr (forall_congr' fun x ↦ ?_) ⟨fun hs e he a ha x ↦ ?_, fun hs a x ↦ ?_⟩
+  · rw [Units.neg_smul, one_smul, neg_eq_iff_add_eq_zero, ← two_nsmul]
+  · have hax := hs a x
+    rwa [InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒜 n ha, Int.negOnePow_odd _ (hn.mul he),
+      Units.neg_smul, one_smul, MulOpposite.op_neg, neg_smul, neg_eq_iff_add_eq_zero,
+      ← two_nsmul] at hax
+  · -- Both sides are additive in `a`, so it suffices to treat a homogeneous `a ∈ Aᵉ`, which the
+    -- Koszul twist multiplies by `(-1)^(n e)`.
+    induction a using DirectSum.Decomposition.inductionOn 𝒜 with
+    | zero => rw [map_zero]
+    | homogeneous a =>
+      obtain ⟨a, ha⟩ := a
+      rw [InternalGrading.koszulTwistAlgEquiv_apply_of_mem 𝒜 n ha]
+      rcases Int.even_or_odd ‹ℤ› with he | he
+      · rw [Int.negOnePow_even _ (he.mul_left n), one_smul]
+      · rw [Int.negOnePow_odd _ (hn.mul he), Units.neg_smul, one_smul, MulOpposite.op_neg, neg_smul,
+          neg_eq_iff_add_eq_zero, ← two_nsmul]
+        exact hs _ he a ha x
+    | add a b ha hb =>
+      rw [map_add, MulOpposite.op_add, add_smul, ha, hb, MulOpposite.op_add, add_smul]
 
 end TauCeti.DGRightModuleCat
