@@ -194,7 +194,9 @@ noncomputable def dyadicCyclicBilinearIsometryOfModEq {k : ℕ} [NeZero k] {θ �
       (dyadicCyclic k η).toFiniteBilinearModule :=
     { toAddMonoidHom := AddMonoidHom.id (ZMod (2 ^ k))
       map_pairing' := fun x y ↦ by
-        -- Evaluate the identity homomorphism on the concrete cyclic carrier.
+        -- Both dyadic carriers unfold to `ZMod (2 ^ k)`. The identity hom is typed on
+        -- these distinct carriers, so `simp only [AddMonoidHom.id_apply]` cannot typecheck
+        -- at implicit transparency. `change` evaluates it; `erw` unfolds the carriers.
         change (dyadicCyclic k η).toFiniteBilinearModule.pairing
             (x : ZMod (2 ^ k)) (y : ZMod (2 ^ k)) =
           (dyadicCyclic k θ).toFiniteBilinearModule.pairing x y
