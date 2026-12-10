@@ -86,18 +86,12 @@ private theorem oriented_of_k_notMem_range_same_sign (h : B.IsSkewSymmetrizer s)
   · exact Or.inr fun a ↦ by
       rw [ExchangeDiagram.edge_def, hentry]; exact (h.diagram.edge_def _ _).mp (hbwd a)
 
-private theorem mutated_entry_eq_of_not_both_in_S {B : Matrix K K ℤ} (A : Matrix K K ℤ)
-    {s : K → ℤ} (h : B.IsSkewSymmetrizer s) (k : K)
-    {x y : K} (hxk : x ≠ k) (hyk : y ≠ k) (hnot : B x k = 0 ∨ B y k = 0) :
-    TauCeti.matrixMutation (Function.Embedding.refl K) B k x y = B x y ∧
-      quasiCartanMutation B A k x y = A x y := by
-  have hkb : B x k = 0 ∨ B k y = 0 :=
-    hnot.elim Or.inl (fun h2 ↦ Or.inr (h.apply_eq_zero_iff.mp h2))
-  refine ⟨?_, ?_⟩
-  · rw [matrixMutation_apply_of_ne (row := Function.Embedding.refl K) hxk hyk]
-    rcases hkb with h1 | h1 <;> simp [h1]
-  · rw [quasiCartanMutation_apply_of_ne B A hxk hyk]
-    rcases hkb with h1 | h1 <;> simp [h1]
+private theorem matrixMutation_apply_of_column_eq_zero (h : B.IsSkewSymmetrizer s) (k : K)
+    {x y : K} (hxk : x ≠ k) (hyk : y ≠ k) (hzero : B x k = 0 ∨ B y k = 0) :
+    TauCeti.matrixMutation (Function.Embedding.refl K) B k x y = B x y := by
+  rcases hzero with hx | hy
+  · exact matrixMutation_apply_of_apply_col_eq_zero hxk hx y
+  · exact matrixMutation_apply_of_apply_row_eq_zero hyk (h.apply_eq_zero_iff.mp hy) x
 
 private theorem arc_hadj_succ (h : B.IsSkewSymmetrizer s) (k : K) {m : ℕ} [NeZero m]
     {v : Fin m → K} (hk : k ∉ Set.range v) (hv : (h.matrixMutation k).diagram.IsChordlessCycle v)
@@ -112,10 +106,10 @@ private theorem arc_hadj_succ (h : B.IsSkewSymmetrizer s) (k : K) {m : ℕ} [NeZ
   have heq : TauCeti.matrixMutation (Function.Embedding.refl K) B k
       (v (f r + (Nat.cast j.val : Fin m))) (v (f r + (Nat.cast (j.val + 1) : Fin m))) =
       B (v (f r + (Nat.cast j.val : Fin m))) (v (f r + (Nat.cast (j.val + 1) : Fin m))) := by
-    exact (mutated_entry_eq_of_not_both_in_S B h k
+    exact matrixMutation_apply_of_column_eq_zero h k
       (fun heq ↦ hk ⟨_, heq⟩) (fun heq ↦ hk ⟨_, heq⟩)
       (by simpa only [← hfS, not_ne_iff] using
-        f.notMem_range_or_notMem_range_of_succ_offsets r hL j)).1
+        f.notMem_range_or_notMem_range_of_succ_offsets r hL j)
   refine ⟨heq, ?_⟩
   rw [h.diagram_graph_adj_iff, ← heq, ← h'.diagram_graph_adj_iff]
   have hadj' := hv.adj_succ (f r + (Nat.cast j.val : Fin m))
@@ -131,10 +125,10 @@ private theorem arc_not_adj_of_not_consecutive_sub (h : B.IsSkewSymmetrizer s) (
   set h' := h.matrixMutation k
   rcases eq_or_ne a' b' with rfl | hab'
   · exact fun hadj ↦ h.diagram.graph.ne_of_adj hadj rfl
-  have hB_eq := (mutated_entry_eq_of_not_both_in_S B h k
+  have hB_eq := matrixMutation_apply_of_column_eq_zero h k
     (fun heq ↦ hk ⟨_, heq⟩) (fun heq ↦ hk ⟨_, heq⟩)
     (by simpa only [← hfS, not_ne_iff] using
-      f.notMem_range_or_notMem_range_of_nonconsecutive_offsets r hab' h1 h2)).1
+      f.notMem_range_or_notMem_range_of_nonconsecutive_offsets r hab' h1 h2)
   have hnot' : ¬h'.diagram.graph.Adj (v (f r + (Nat.cast a'.val : Fin m)))
       (v (f r + (Nat.cast b'.val : Fin m))) := by
     rw [hv.adj_iff]
@@ -360,14 +354,18 @@ private theorem oriented_of_k_notMem_range_subcaseB (h : B.IsSkewSymmetrizer s)
     rw [Fin.last_add_one, f.cyclicArcSnoc_zero, f.cyclicArcSnoc_last, h.diagram_edge_iff] at h0l
     rw [Fin.castSucc_last_add_one, f.cyclicArcSnoc_last, f.cyclicArcSnoc_castSucc_last hf0,
       h.diagram_edge_iff] at hlc
-    have h_neg := (h.isChordlessCycle_diagram_neg_matrixMutation_iff k).mpr hv
-    have hori_neg := h.allChordlessCyclesOriented_diagram_neg_iff.mpr hori
+    have h_neg : (h.neg.matrixMutation k).diagram.IsChordlessCycle v := by
+      simpa only [h.neg.diagram_matrixMutation k, h.diagram_matrixMutation k, h.diagram_neg,
+        ExchangeDiagram.mutation_neg, ExchangeDiagram.isChordlessCycle_neg_iff] using hv
+    have hori_neg : h.neg.diagram.AllChordlessCyclesOriented := by
+      simpa only [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff] using hori
     have hfS_neg (a : Fin m) : (-B) (v a) k ≠ 0 ↔ a ∈ Set.range f := by simpa using hfS a
     have hres := oriented_of_k_notMem_range_subcaseB_pos h.neg hori_neg k hk h_neg ht f hf0 hfS_neg
       r hL (by simp [hB0]) (by simp [h0l])
       (by simpa using (h.apply_pos_iff (i := k) (j := v (f (r + 1)))).mp hlc)
     right; intro a
-    simpa only [h.edge_diagram_neg_matrixMutation_iff] using hres a
+    simpa only [h.neg.diagram_matrixMutation k, h.diagram_matrixMutation k, h.diagram_neg,
+      ExchangeDiagram.mutation_neg, ExchangeDiagram.neg_edge] using hres a
 
 private theorem subcaseA_one_opp (h : B.IsSkewSymmetrizer s)
     (hori : h.diagram.AllChordlessCyclesOriented) (k : K) {m t : ℕ} [NeZero m] [NeZero t]
@@ -526,10 +524,11 @@ private theorem oriented_of_k_notMem_range_subcaseA_ge_two (h : B.IsSkewSymmetri
         (v (f r + (Nat.cast j.val : Fin m) + 1)))) =
       ∏ j : Fin L, (-Int.sign (A (w j.castSucc) (w j.succ))) := by
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hmutA := (mutated_entry_eq_of_not_both_in_S A h k (fun heq ↦ hk ⟨_, heq⟩)
-      (fun heq ↦ hk ⟨_, heq⟩)
-      (by simpa only [← hfS, not_ne_iff] using
-        f.notMem_range_or_notMem_range_of_succ_offsets r hL j)).2
+    have hzero := f.notMem_range_or_notMem_range_of_succ_offsets r hL j
+    simp only [← hfS, not_ne_iff] at hzero
+    have hmutA := quasiCartanMutation_apply_of_eq_zero B A
+      (fun heq ↦ hk ⟨_, heq⟩) (fun heq ↦ hk ⟨_, heq⟩)
+      (hzero.imp id h.apply_eq_zero_iff.mp)
     simp only [w, Fin.val_castSucc, Fin.val_succ]
     rw [Nat.cast_add, Nat.cast_one, ← add_assoc] at hmutA ⊢; rw [hmutA]
   rw [hA'eq]

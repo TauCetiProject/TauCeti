@@ -199,15 +199,41 @@ theorem entry_eq_zero_of_not_consecutive {Γ : ExchangeDiagram K} {m : ℕ} [NeZ
     rintro (h | h) <;> contradiction
   exact not_ne_iff.mp ((Γ.graph_adj _ _).not.mp hnot)
 
-private theorem entry_zero_to_zero {Γ : ExchangeDiagram K} {m : ℕ}
-    {v : Fin (m + 1) → K} (hv : Γ.IsChordlessCycle v) {c : Fin m}
-    (hc1 : (c.succ : Fin (m + 1)) ≠ 1) (hcl : (c.succ : Fin (m + 1)) ≠ Fin.last m) :
-    Γ.entry (v c.succ) (v 0) = 0 :=
+/-- The entry from a vertex off the two cyclic neighbors of the first vertex to the first
+vertex is zero. -/
+theorem entry_to_first_eq_zero_of_ne_one_of_ne_last {Γ : ExchangeDiagram K} {m : ℕ}
+    {v : Fin (m + 1) → K} (hv : Γ.IsChordlessCycle v) {c : Fin (m + 1)}
+    (hc1 : c ≠ 1) (hcl : c ≠ Fin.last m) : Γ.entry (v c) (v 0) = 0 :=
   hv.entry_eq_zero_of_not_consecutive
     (fun h ↦ hcl (add_right_cancel (by rw [Fin.last_add_one]; exact h.symm)))
     (fun h ↦ hc1 (by simpa using h))
 
 variable [DecidableEq K]
+
+/-- Mutating at the first vertex of a chordless cycle leaves the entries between surviving
+vertices unchanged except for the pair of its two cyclic neighbors. -/
+theorem mutation_entry_succ_eq_of_not_bridge {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m]
+    {v : Fin (m + 1) → K} (hv : Γ.IsChordlessCycle v) {a b : Fin m}
+    (hbridge : ¬((a + 1 = 0 ∧ b = 0) ∨ (b + 1 = 0 ∧ a = 0))) :
+    (Γ.mutation (v 0)).entry (v a.succ) (v b.succ) = Γ.entry (v a.succ) (v b.succ) := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp
+  refine Γ.mutation_entry_of_eq_zero (hv.injective.ne (Fin.succ_ne_zero a))
+    (hv.injective.ne (Fin.succ_ne_zero b)) ?_
+  by_cases ha1 : a.succ = 1
+  · have ha0 : a = 0 := Fin.succ_eq_one_iff.mp ha1
+    have hb1 : b.succ ≠ 1 := fun h ↦ hab (Fin.succ_injective _ (ha1.trans h.symm))
+    have hbl : b.succ ≠ Fin.last m := fun h ↦
+      hbridge (Or.inr ⟨Fin.succ_eq_last_iff_add_one_eq_zero.mp h, ha0⟩)
+    exact Or.inr
+      ((Γ.entry_eq_zero_iff _ _).mp (hv.entry_to_first_eq_zero_of_ne_one_of_ne_last hb1 hbl))
+  · by_cases hal : a.succ = Fin.last m
+    · have ha0 : a + 1 = 0 := Fin.succ_eq_last_iff_add_one_eq_zero.mp hal
+      have hb1 : b.succ ≠ 1 := fun h ↦ hbridge (Or.inl ⟨ha0, Fin.succ_eq_one_iff.mp h⟩)
+      have hbl : b.succ ≠ Fin.last m := fun h ↦ hab (Fin.succ_injective _ (hal.trans h.symm))
+      exact Or.inr
+        ((Γ.entry_eq_zero_iff _ _).mp (hv.entry_to_first_eq_zero_of_ne_one_of_ne_last hb1 hbl))
+    · exact Or.inl (hv.entry_to_first_eq_zero_of_ne_one_of_ne_last ha1 hal)
 
 private theorem contract_cycle_entry_succ {Γ : ExchangeDiagram K} {m : ℕ} [NeZero m]
     {v : Fin (m + 1) → K} (hv : Γ.IsChordlessCycle v) (hm : 3 ≤ m) (h01 : Γ.edge (v 0) (v 1))
@@ -218,21 +244,10 @@ private theorem contract_cycle_entry_succ {Γ : ExchangeDiagram K} {m : ℕ} [Ne
       Γ.entry (v (Fin.last m)) (v 0) * Γ.entry (v 0) (v 1)) := by
   -- Split on whether the edge `(a.succ, b.succ)` bridges the contracted vertex `v 0`.
   refine ⟨fun ha ↦ ?_, fun ha ↦ ?_⟩
-  · rcases eq_or_ne (a.succ : Fin (m + 1)) 1 with ha1 | ha1
-    · have ha0 : a = 0 := Fin.succ_eq_one_iff.mp ha1
-      have hb1 : (b.succ : Fin (m + 1)) ≠ 1 := by
-        rw [ne_eq, Fin.succ_eq_one_iff, hb, ha0]
-        exact add_one_ne_self (by omega) 0
-      have hbl : (b.succ : Fin (m + 1)) ≠ Fin.last m := by
-        rw [ne_eq, Fin.succ_eq_last_iff_add_one_eq_zero, hb, ha0]
-        exact add_one_add_one_ne_self hm 0
-      exact Γ.mutation_entry_of_eq_zero (hv.injective.ne (Fin.succ_ne_zero a))
-        (hv.injective.ne (Fin.succ_ne_zero b))
-        (Or.inr ((Γ.entry_eq_zero_iff _ _).mp (hv.entry_zero_to_zero hb1 hbl)))
-    · have hal : (a.succ : Fin (m + 1)) ≠ Fin.last m :=
-        mt Fin.succ_eq_last_iff_add_one_eq_zero.mp ha
-      exact Γ.mutation_entry_of_eq_zero (hv.injective.ne (Fin.succ_ne_zero a))
-        (hv.injective.ne (Fin.succ_ne_zero b)) (Or.inl (hv.entry_zero_to_zero ha1 hal))
+  · apply hv.mutation_entry_succ_eq_of_not_bridge
+    rintro (⟨h, _⟩ | ⟨h, rfl⟩)
+    · exact ha h
+    · exact add_one_add_one_ne_self hm 0 (hb ▸ h)
   · have hal : (a.succ : Fin (m + 1)) = Fin.last m := Fin.succ_eq_last_iff_add_one_eq_zero.mpr ha
     have hb1 : (b.succ : Fin (m + 1)) = 1 := by rw [hb, ha, Fin.succ_zero_eq_one']
     rw [hal, hb1]
@@ -250,9 +265,6 @@ private theorem contract_cycle_entry_eq_zero_of_not_consecutive {Γ : ExchangeDi
     [NeZero m] {v : Fin (m + 1) → K} (hv : Γ.IsChordlessCycle v) {a b : Fin m}
     (hb : b ≠ a + 1) (ha : a ≠ b + 1) :
     (Γ.mutation (v 0)).entry (v a.succ) (v b.succ) = 0 := by
-  -- Nonadjacent vertices stay nonadjacent; check boundary neighbors `1` and `last`.
-  rcases eq_or_ne a b with rfl | hab
-  · simp
   have not_succ_eq (x y : Fin m) (hxy : y ≠ x + 1) : (y.succ : Fin (m + 1)) ≠ x.succ + 1 := by
     intro h
     by_cases hx0 : x + 1 = 0
@@ -262,26 +274,10 @@ private theorem contract_cycle_entry_eq_zero_of_not_consecutive {Γ : ExchangeDi
       exact hxy (Fin.succ_injective _ h)
   have hzero : Γ.entry (v a.succ) (v b.succ) = 0 :=
     hv.entry_eq_zero_of_not_consecutive (not_succ_eq a b hb) (not_succ_eq b a ha)
-  have hne_a := hv.injective.ne (Fin.succ_ne_zero a)
-  have hne_b := hv.injective.ne (Fin.succ_ne_zero b)
-  by_cases ha1 : (a.succ : Fin (m + 1)) = 1
-  · have ha0 : a = 0 := Fin.succ_eq_one_iff.mp ha1
-    have hb1 : (b.succ : Fin (m + 1)) ≠ 1 := fun h ↦ hab (Fin.succ_injective _ (ha1.trans h.symm))
-    have hbl : (b.succ : Fin (m + 1)) ≠ Fin.last m := by
-      rw [ne_eq, Fin.succ_eq_last_iff_add_one_eq_zero]
-      exact fun h ↦ ha (ha0.trans h.symm)
-    rw [Γ.mutation_entry_of_eq_zero hne_a hne_b
-      (Or.inr ((Γ.entry_eq_zero_iff _ _).mp (hv.entry_zero_to_zero hb1 hbl))), hzero]
-  · by_cases hal : (a.succ : Fin (m + 1)) = Fin.last m
-    · have ha0 : a + 1 = 0 := Fin.succ_eq_last_iff_add_one_eq_zero.mp hal
-      have hb1 : (b.succ : Fin (m + 1)) ≠ 1 := by
-        rw [ne_eq, Fin.succ_eq_one_iff]
-        exact fun h ↦ hb (h.trans ha0.symm)
-      have hbl : (b.succ : Fin (m + 1)) ≠ Fin.last m :=
-        fun h ↦ hab (Fin.succ_injective _ (hal.trans h.symm))
-      rw [Γ.mutation_entry_of_eq_zero hne_a hne_b
-        (Or.inr ((Γ.entry_eq_zero_iff _ _).mp (hv.entry_zero_to_zero hb1 hbl))), hzero]
-    · rw [Γ.mutation_entry_of_eq_zero hne_a hne_b (Or.inl (hv.entry_zero_to_zero ha1 hal)), hzero]
+  rw [hv.mutation_entry_succ_eq_of_not_bridge, hzero]
+  rintro (⟨h, rfl⟩ | ⟨h, rfl⟩)
+  · exact hb h.symm
+  · exact ha h.symm
 
 end IsChordlessCycle
 
@@ -788,22 +784,6 @@ theorem diagram_graph_adj_iff {B : Matrix K K ℤ} {s : K → ℤ}
   rw [h.diagram_graph, diagramGraph_adj]
   refine and_congr_right fun hne ↦ ?_
   simp [hne, hne.symm, h.apply_eq_zero_iff (i := x) (j := y)]
-
-omit [DecidableEq K] in
-/-- Negating the exchange matrix preserves coherent orientation of all chordless cycles. -/
-theorem allChordlessCyclesOriented_diagram_neg_iff {B : Matrix K K ℤ} {s : K → ℤ}
-    (h : B.IsSkewSymmetrizer s) :
-    h.neg.diagram.AllChordlessCyclesOriented ↔ h.diagram.AllChordlessCyclesOriented := by
-  rw [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff]
-
-omit [DecidableEq K] in
-/-- Negating the original exchange matrix preserves the chordless cycles of its mutated diagram. -/
-theorem isChordlessCycle_diagram_neg_matrixMutation_iff {B : Matrix K K ℤ}
-    {s : K → ℤ} [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : K)
-    {m : ℕ} [NeZero m] {v : Fin m → K} :
-    (h.neg.matrixMutation k).diagram.IsChordlessCycle v ↔
-      (h.matrixMutation k).diagram.IsChordlessCycle v := by
-  rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.isChordlessCycle_neg_iff]
 
 omit [DecidableEq K] in
 /-- Three distinct vertices with nonzero cyclic matrix entries form a chordless triangle. -/

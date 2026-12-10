@@ -30,8 +30,8 @@ theorem OrderEmbedding.prod_univ_eq_prod_cyclicArc {m t : ℕ} [NeZero m] [NeZer
   let cut : Fin (t + 1) → Fin (m + 1) := Fin.snoc (fun r ↦ (f r).castSucc) (Fin.last m)
   have hcut (r : Fin (t + 1)) : (cut r).val = f.cyclicArcEnd r.val := by
     rcases Fin.eq_castSucc_or_eq_last r with ⟨r, rfl⟩ | rfl
-    · simp [cut, f.cyclicArcEnd_of_lt r.isLt]
-    · simp [cut, f.cyclicArcEnd_of_le (q := t) le_rfl]
+    · simp [cut]
+    · simp [cut]
   have hlen (r : Fin t) : (cut r.succ : ℕ) - cut r.castSucc = f.cyclicArcLength r := by
     rw [hcut, hcut, Fin.val_succ, Fin.val_castSucc, f.cyclicArcLength_def,
       f.cyclicArcEnd_of_lt r.isLt]

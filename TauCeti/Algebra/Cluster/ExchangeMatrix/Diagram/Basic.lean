@@ -567,21 +567,29 @@ theorem IsTwoFinite.neg {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite) : (-Γ).
   rw [mutationWord_neg, neg_weight]
   exact hΓ w i j
 
-/-- **Lemma 7.5 of Fomin–Zelevinsky II**: a 2-finite diagram with weights at least `1` cannot
-contain a non-oriented triangle `a → b → c` with `a → c`. -/
-theorem IsTwoFinite.not_nonoriented_triangle {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite)
-    {a b c : K} (hab : Γ.edge a b) (hbc : Γ.edge b c) (hac : Γ.edge a c)
-    (wab : 1 ≤ Γ.weight a b) (wbc : 1 ≤ Γ.weight b c) (wac : 1 ≤ Γ.weight a c) : False := by
+/-- Mutating the middle vertex of a non-oriented triangle whose edge weights are at least
+`1` raises the weight between its endpoints to at least `4`. -/
+theorem four_le_mutation_weight_of_nonoriented_triangle (Γ : ExchangeDiagram K) {a b c : K}
+    (hab : Γ.edge a b) (hbc : Γ.edge b c) (hac : Γ.edge a c)
+    (wab : 1 ≤ Γ.weight a b) (wbc : 1 ≤ Γ.weight b c) (wac : 1 ≤ Γ.weight a c) :
+    4 ≤ (Γ.mutation b).weight a c := by
   have ha : 1 ≤ Γ.entry a b := Γ.one_le_entry_of_edge hab wab
   have hb : 1 ≤ Γ.entry b c := Γ.one_le_entry_of_edge hbc wbc
   have hc : 1 ≤ Γ.entry a c := Γ.one_le_entry_of_edge hac wac
   have hmut : (Γ.mutation b).entry a c = Γ.entry a c + Γ.entry a b * Γ.entry b c :=
     Γ.mutation_entry_of_edge_edge hab hbc
   have hge : 2 ≤ (Γ.mutation b).entry a c := by nlinarith
-  have hw : 4 ≤ (Γ.mutation b).weight a c := by
-    rw [weight_def]
-    nlinarith
-  linarith [(hΓ.mutation b).weight_le_three a c]
+  rw [weight_def]
+  nlinarith
+
+/-- **Lemma 7.5 of Fomin–Zelevinsky II**: a 2-finite diagram with weights at least `1` cannot
+contain a non-oriented triangle `a → b → c` with `a → c`. -/
+theorem IsTwoFinite.not_nonoriented_triangle {Γ : ExchangeDiagram K} (hΓ : Γ.IsTwoFinite)
+    {a b c : K} (hab : Γ.edge a b) (hbc : Γ.edge b c) (hac : Γ.edge a c)
+    (wab : 1 ≤ Γ.weight a b) (wbc : 1 ≤ Γ.weight b c) (wac : 1 ≤ Γ.weight a c) : False :=
+  (not_le_of_gt (by norm_num : (3 : ℝ) < 4))
+    ((Γ.four_le_mutation_weight_of_nonoriented_triangle hab hbc hac wab wbc wac).trans
+      ((hΓ.mutation b).weight_le_three a c))
 
 end TwoFinite
 
@@ -740,23 +748,6 @@ theorem diagram_matrixMutation [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : 
   push_cast
   rw [← hsqrt]
   ring
-
-/-- Negating the exchange matrix reverses all edges in its mutated diagram. -/
-theorem diagram_neg_matrixMutation [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : K) :
-    (h.neg.matrixMutation k).diagram = -(h.matrixMutation k).diagram := by
-  rw [h.neg.diagram_matrixMutation, h.diagram_matrixMutation, h.diagram_neg,
-    ExchangeDiagram.mutation_neg]
-
-/-- The original diagram is recovered by mutating the diagram of the mutated matrix again. -/
-theorem diagram_eq_mutation_matrixMutation [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : K) :
-    h.diagram = (h.matrixMutation k).diagram.mutation k := by
-  rw [h.diagram_matrixMutation, ExchangeDiagram.mutation_mutation]
-
-/-- In a mutated diagram, negating the original exchange matrix reverses each edge. -/
-theorem edge_diagram_neg_matrixMutation_iff [DecidableEq K] (h : B.IsSkewSymmetrizer s)
-    (k i j : K) :
-    (h.neg.matrixMutation k).diagram.edge i j ↔ (h.matrixMutation k).diagram.edge j i := by
-  rw [h.diagram_neg_matrixMutation k, ExchangeDiagram.neg_edge]
 
 /-- Iterating matrix mutations along a word commutes with passing to the exchange diagram. -/
 @[simp]

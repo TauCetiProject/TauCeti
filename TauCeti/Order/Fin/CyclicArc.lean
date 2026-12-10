@@ -34,11 +34,13 @@ def cyclicArcEnd (f : Fin t ↪o Fin m) (q : ℕ) : ℕ :=
   if hq : q < t then (f ⟨q, hq⟩).val else m
 
 /-- Below `t`, the endpoint at index `q` is the underlying value of the selected position. -/
+@[simp]
 theorem cyclicArcEnd_of_lt (f : Fin t ↪o Fin m) {q : ℕ} (hq : q < t) :
     f.cyclicArcEnd q = (f ⟨q, hq⟩).val := by
   simp [cyclicArcEnd, hq]
 
 /-- At or beyond `t`, the endpoint is `m`. -/
+@[simp]
 theorem cyclicArcEnd_of_le (f : Fin t ↪o Fin m) {q : ℕ} (hq : t ≤ q) :
     f.cyclicArcEnd q = m := by
   simp [cyclicArcEnd, Nat.not_lt.mpr hq]
