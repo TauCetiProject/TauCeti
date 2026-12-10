@@ -62,6 +62,9 @@ the valuation ring of a nonarchimedean field.
 * `TauCeti.isUnit_unitClosedBall_iff_norm_eq_one`, `TauCeti.isLocalRing_unitClosedBall` and
   `TauCeti.maximalIdeal_unitClosedBall`: over an ultrametric normed division ring the unit ball
   is a local ring, and over an ultrametric normed field its maximal ideal is the open-ball ideal.
+* `TauCeti.mk_unitBallIdeal_eq_mk_iff` and `TauCeti.charP_quotient_unitBallIdeal`: over an
+  ultrametric normed field, two elements of `K⁰` have the same reduction exactly when their
+  distance is less than one, and the residue field has characteristic `p` when `‖p‖ < 1`.
 * `TauCeti.isPrincipalIdealRing_unitClosedBall_of_norm_eq_zpow`: if the nonzero norms of `K` are
   the integer powers of `‖π‖` for some `0 < ‖π‖ < 1`, then `K⁰` is a principal ideal ring.
 * `TauCeti.norm_map_eq_one_of_isUnit`: a ring homomorphism into the closed unit ball maps units
@@ -319,6 +322,20 @@ theorem maximalIdeal_unitClosedBall :
 `K⁰ ⧸ K⁰⁰` is a field (`Ideal.Quotient.field`). -/
 instance isMaximal_unitBallIdeal : (unitBallIdeal K).IsMaximal :=
   maximalIdeal_unitClosedBall (K := K) ▸ IsLocalRing.maximalIdeal.isMaximal _
+
+/-- Two elements of the unit ball `K⁰` have the same reduction in `K⁰ ⧸ K⁰⁰` exactly when their
+distance is less than one. -/
+theorem mk_unitBallIdeal_eq_mk_iff {x y : Subring.unitClosedBall K} :
+    Ideal.Quotient.mk (unitBallIdeal K) x = Ideal.Quotient.mk (unitBallIdeal K) y ↔
+      ‖(x : K) - y‖ < 1 := by
+  rw [Ideal.Quotient.eq, mem_unitBallIdeal, AddSubgroupClass.coe_sub]
+
+/-- If `‖p‖ < 1` for a prime `p`, the residue field `K⁰ ⧸ K⁰⁰` has characteristic `p`. -/
+theorem charP_quotient_unitBallIdeal {p : ℕ} (hp : p.Prime) (h : ‖(p : K)‖ < 1) :
+    CharP (Subring.unitClosedBall K ⧸ unitBallIdeal K) p :=
+  (CharP.charP_iff_prime_eq_zero hp).2 <| by
+    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem, mem_unitBallIdeal]
+    simpa using h
 
 /-- **Discretely valued fields.** If every nonzero norm of `K` is an integer power of `‖π‖` for
 some `0 < ‖π‖ < 1`, then the unit ball `K⁰` is a principal ideal ring, hence noetherian: a nonzero
