@@ -18,10 +18,10 @@ Let `V = (J, x)` be a hermitian space over a CM field `E` with an adelic frame o
 let `Z` be a subspace of `E^ι` that is isotropic for `J`. Its adelic points `Z(𝔸)` modulo its
 rational points `Z(E)` form a compact group (`Submodule.compactSpace_adelicPoints_quotient`). In
 the coordinates `x⁻¹ a = V.frameCoords.symm a` the adelic Heisenberg datum `β_s` is trivial on
-`Z(𝔸)` (`TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_frameCoords_symm_eq_one`), so for a
-bounded form `Λ` on the space of data `𝒮(V)` with `Λ (ϱ (x⁻¹ γ) f) = Λ f` for `γ ∈ Z` and a
-finite measure on `Z(𝔸) / Z(E)` for a measurable structure in which open sets are measurable, the
-mean `Λ₀ f` of `Λ (ϱ (x⁻¹ a) f)` over `a ∈ Z(𝔸) / Z(E)` is again a bounded form. When addition
+`Z(𝔸)` (`TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one`), so
+for a bounded form `Λ` on the space of data `𝒮(V)` with `Λ (ϱ (x⁻¹ γ) f) = Λ f` for `γ ∈ Z` and
+a finite measure on `Z(𝔸) / Z(E)` for a measurable structure in which open sets are measurable,
+the mean `Λ₀ f` of `Λ (ϱ (x⁻¹ a) f)` over `a ∈ Z(𝔸) / Z(E)` is again a bounded form. When addition
 on `Z(𝔸) / Z(E)` is measurable and the measure is right-invariant (for instance the Haar
 probability), `Λ₀` is invariant under the operators `ϱ (x⁻¹ a)` for all `a ∈ Z(𝔸)`.
 
@@ -69,16 +69,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   (hZ : ∀ γ ∈ Z, ∀ η ∈ Z, V.gramForm γ η = 0) {ℓ : W.spaceOfData s →L[ℂ] ℂ}
   (hℓ : ∀ γ ∈ Z, ∀ f, ℓ (W.dataHeisenbergRep s (V.rationalVectors γ) f) = ℓ f)
 
-include hZ in
-/-- The datum vanishes on the coordinates of the adelic points of an isotropic subspace, in the
-form taken by `HeisenbergDatum.Representation.isotropicMean`. -/
-private theorem adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one (t : E)
-    (ht : t ∈ skewAdjoint E) (a b : Z.adelicPoints) :
-    adelicHeisenbergDatum ι t ht s (V.adelicPointsFrameCoords Z a)
-      (V.adelicPointsFrameCoords Z b) = 1 := by
-  rw [adelicPointsFrameCoords_apply, adelicPointsFrameCoords_apply]
-  exact V.adelicHeisenbergDatum_frameCoords_symm_eq_one _ _ hZ a.property b.property
-
 include hℓ in
 /-- The invariance of `Λ` under the rational points, in the form taken by
 `HeisenbergDatum.Representation.isotropicMean`. -/
@@ -101,7 +91,7 @@ theorem apply_dataHeisenbergRep_out_mk (a : Z.adelicPoints) (f : W.spaceOfData s
   exact QuotientAddGroup.apply_out_mk
     (f := fun b ↦ ℓ (W.dataHeisenbergRep s (V.adelicPointsFrameCoords Z b) f))
     (fun b _ hγ ↦ (W.dataHeisenbergRep s).apply_map_add_of_mem
-      (V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one hZ _ _)
+      (V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one _ _ hZ)
       (fun _ hγ ↦ V.apply_dataHeisenbergRep_adelicPointsFrameCoords_of_mem W hℓ hγ) f b hγ) a
 
 variable [MeasurableSpace (Z.adelicPoints ⧸ Z.rationalPoints)]
@@ -118,7 +108,7 @@ class. -/
 def subspaceMean : W.spaceOfData s →L[ℂ] ℂ :=
   (W.dataHeisenbergRep s).isotropicMean (Γ := Z.rationalPoints) (ℓ := ℓ)
     (φ := V.adelicPointsFrameCoords Z) ν
-    (V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one hZ _ _)
+    (V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one _ _ hZ)
     (fun _ hγ ↦ V.apply_dataHeisenbergRep_adelicPointsFrameCoords_of_mem W hℓ hγ)
 
 include hZ hℓ in
@@ -129,7 +119,7 @@ theorem integrable_apply_dataHeisenbergRep_out (f : W.spaceOfData s) :
       ℓ (W.dataHeisenbergRep s (V.frameCoords.symm (Quotient.out q : Z.adelicPoints)) f)) ν := by
   simpa only [adelicPointsFrameCoords_apply] using
     (W.dataHeisenbergRep s).integrable_apply_map_out (φ := V.adelicPointsFrameCoords Z) ν
-      (V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one hZ _ _)
+      (V.adelicHeisenbergDatum_adelicPointsFrameCoords_eq_one _ _ hZ)
       (fun _ hγ ↦ V.apply_dataHeisenbergRep_adelicPointsFrameCoords_of_mem W hℓ hγ) f
 
 /-- The mean of an invariant form over `Z(𝔸) / Z(E)` is the integral of `Λ (ϱ (x⁻¹ a) f)`. -/

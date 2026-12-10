@@ -38,8 +38,9 @@ invertible matrix, hence bijective.
 A linearly independent family of linear forms `l : ι → ι → K` over a commutative semiring,
 indexed by the same finite type `ι` as the coordinates, cannot all vanish at a nonzero point.
 Orthogonality to a set under `w ⬝ᵥ ·`, `w ⬝ᵥ J *ᵥ ·`, or `star · ⬝ᵥ w` extends to its span. In
-particular, if the form `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` vanishes on a set, then for a star-compatible
-ring homomorphism `f` the form of `J.map f` vanishes on the span of the image of the set. Over a
+particular, if the pairing `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of a rectangular matrix vanishes on two
+sets, then for a ring homomorphism `f` commuting with `star` the pairing of `J.map f` vanishes on
+the spans of their images. Over a
 field in which `2 ≠ 0`, every unit vector in a space of dimension at least two has an orthogonal
 unit vector.
 
@@ -83,9 +84,9 @@ the coordinate `u` makes the form negative.
 * `Matrix.dotProduct_eq_zero_of_mem_span`, `Matrix.dotProduct_mulVec_eq_zero_of_mem_span`,
   `Matrix.star_dotProduct_eq_zero_of_mem_span`, `Matrix.star_dotProduct_eq_of_sub_mem_span`:
   orthogonality to a set extends to its span.
-* `Matrix.star_dotProduct_map_mulVec_eq_zero_of_mem_span`: if the form of `J` vanishes on a set
-  `s`, the form of `J.map f` vanishes on the span of its image under a star-compatible ring
-  homomorphism `f`.
+* `RingHom.star_dotProduct_map_mulVec_eq_zero_of_mem_span`: if the pairing of `J` vanishes on
+  `s × t`, the pairing of `J.map f` vanishes on the spans of their images under a ring
+  homomorphism `f` commuting with `star`.
 * `TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero`: over a field in which `2 ≠ 0`,
   every unit vector in a space of dimension at least two has an orthogonal unit vector.
 * `Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le`: over a strictly linearly
@@ -326,21 +327,23 @@ theorem Matrix.star_dotProduct_eq_of_sub_mem_span {n R : Type*} [Fintype n] [Com
   have h0 := star_dotProduct_eq_zero_of_mem_span h hu
   rwa [star_sub, sub_dotProduct, sub_eq_zero] at h0
 
-/-- **Isotropy extends along a ring homomorphism**: if the form `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of a
-matrix `J` over `K` vanishes on a set `s`, and `f : K →+* R` satisfies `f (star c) = star (f c)`,
-then the form of `J.map f` vanishes on the `R`-span of the images `f ∘ z`, `z ∈ s`. -/
-theorem Matrix.star_dotProduct_map_mulVec_eq_zero_of_mem_span {n K R : Type*} [Fintype n]
-    [CommSemiring K] [StarRing K] [CommSemiring R] [StarRing R] (f : K →+* R)
-    (hf : ∀ c, f (star c) = star (f c)) {J : Matrix n n K} {s : Set (n → K)}
-    (hs : ∀ γ ∈ s, ∀ η ∈ s, star γ ⬝ᵥ J *ᵥ η = 0) {a b : n → R}
-    (ha : a ∈ Submodule.span R ((f ∘ ·) '' s)) (hb : b ∈ Submodule.span R ((f ∘ ·) '' s)) :
+/-- **Isotropy extends along a ring homomorphism**: if the pairing `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of
+a matrix `J : Matrix m n K` vanishes on `s × t`, and `f : K →+* R` satisfies
+`f (star c) = star (f c)`, then the pairing of `J.map f` vanishes on pairs from the `R`-spans of
+the images `f ∘ γ`, `γ ∈ s`, and `f ∘ η`, `η ∈ t`. -/
+theorem RingHom.star_dotProduct_map_mulVec_eq_zero_of_mem_span {m n K R : Type*} [Fintype m]
+    [Fintype n] [NonAssocSemiring K] [Star K] [CommSemiring R] [StarRing R] (f : K →+* R)
+    (hf : ∀ c, f (star c) = star (f c)) {J : Matrix m n K} {s : Set (m → K)} {t : Set (n → K)}
+    (hst : ∀ γ ∈ s, ∀ η ∈ t, star γ ⬝ᵥ J *ᵥ η = 0) {a : n → R} {b : m → R}
+    (ha : a ∈ Submodule.span R ((f ∘ ·) '' t)) (hb : b ∈ Submodule.span R ((f ∘ ·) '' s)) :
     star b ⬝ᵥ J.map f *ᵥ a = 0 := by
-  refine star_dotProduct_eq_zero_of_mem_span (fun v hv ↦ ?_) hb
-  obtain ⟨η, hη, rfl⟩ := hv
-  refine dotProduct_mulVec_eq_zero_of_mem_span (fun u hu ↦ ?_) ha
-  obtain ⟨γ, hγ, rfl⟩ := hu
-  rw [show star (f ∘ η) = f ∘ star η from funext fun i ↦ (hf (η i)).symm,
-    ← RingHom.map_dotProduct_mulVec, hs η hη γ hγ, map_zero]
+  refine Matrix.star_dotProduct_eq_zero_of_mem_span (fun v hv ↦ ?_) hb
+  obtain ⟨γ, hγ, rfl⟩ := hv
+  refine Matrix.dotProduct_mulVec_eq_zero_of_mem_span (fun u hu ↦ ?_) ha
+  obtain ⟨η, hη, rfl⟩ := hu
+  have h_star : star (f ∘ γ) = f ∘ star γ := funext fun i ↦ by
+    simpa only [Pi.star_apply, Function.comp_apply] using (hf (γ i)).symm
+  rw [h_star, ← f.map_dotProduct_mulVec, hst γ hγ η hη, map_zero]
 
 /-- Over a field in which `2 ≠ 0`, **every unit vector in a space of dimension at least two has an
 orthogonal unit vector**: the reflection exchanging a suitable signed standard basis vector `±eᵢ`

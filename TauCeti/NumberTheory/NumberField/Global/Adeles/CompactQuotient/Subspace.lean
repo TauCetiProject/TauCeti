@@ -34,10 +34,10 @@ compactness holds for all subspaces of `K^ι`.
 
 * `Submodule.adelicPoints_le_iff`: `Z(𝔸)` lies in an `𝔸[K]`-submodule exactly when the images
   of the vectors of `Z` do.
-* `Submodule.star_comp_dotProduct_mulVec_comp_eq_zero`: the sesquilinear form of a matrix over
-  `K` that vanishes on `Z` vanishes, after mapping the matrix to `R`, on the images of `Z(𝔸)`
-  under a ring homomorphism `F : 𝔸[K] →+* R` with `F (star c) = star (F c)` for `c` in the
-  image of `K`.
+* `Submodule.star_comp_dotProduct_mulVec_comp_eq_zero`: the sesquilinear pairing of a matrix
+  over `K` that vanishes on `Z` vanishes, after mapping the matrix to `R`, on the images of
+  `Z(𝔸)` under a ring homomorphism `F : 𝔸[K] →+* R` whose composite
+  `F.comp (algebraMap K 𝔸[K])` with the embedding of `K` commutes with `star`.
 * `Submodule.mem_adelicPoints_iff_exists_sum_smul`: the adelic points of `Z` are the
   `𝔸[K]`-combinations of the images of a basis of `Z`.
 * `Submodule.exists_isCompact_forall_exists_sub_mem_rationalPoints`: a compact set of
@@ -91,13 +91,14 @@ theorem adelicPoints_mono {Z W : Submodule K (ι → K)} (h : Z ≤ W) :
   adelicPoints_le_iff.mpr fun _ hz ↦ algebraMap_comp_mem_adelicPoints (h hz)
 
 open Matrix in
-/-- If the form `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of a matrix `J` over `K` vanishes on `Z`, and a ring
-homomorphism `F` out of the adeles satisfies `F (star c) = star (F c)` on the image of `K`, then
-the form of `J' = J.map (F.comp (algebraMap K 𝔸[K]))` vanishes on the images under `F` of the
-adelic points of `Z`: `star (F ∘ b) ⬝ᵥ J' *ᵥ (F ∘ a) = 0` for `a, b ∈ Z(𝔸)`. -/
-theorem star_comp_dotProduct_mulVec_comp_eq_zero [StarRing K] [Fintype ι] (Z : Submodule K (ι → K))
-    {R : Type*} [CommRing R] [StarRing R] (F : 𝔸[K] →+* R)
-    (hF : ∀ c : K, F (algebraMap K 𝔸[K] (star c)) = star (F (algebraMap K 𝔸[K] c)))
+/-- If the pairing `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of a matrix `J` over `K` vanishes on `Z`, and the
+composite `f = F.comp (algebraMap K 𝔸[K])` of a ring homomorphism `F` out of the adeles with the
+embedding of `K` commutes with `star` (`f (star c) = star (f c)` for `c : K`), then the pairing of
+`J.map f` vanishes on the images under `F` of the adelic points of `Z`:
+`star (F ∘ b) ⬝ᵥ J.map f *ᵥ (F ∘ a) = 0` for `a, b ∈ Z(𝔸)`. -/
+theorem star_comp_dotProduct_mulVec_comp_eq_zero [Star K] [Fintype ι] (Z : Submodule K (ι → K))
+    {R : Type*} [CommSemiring R] [StarRing R] (F : 𝔸[K] →+* R)
+    (hF : ∀ c : K, F.comp (algebraMap K 𝔸[K]) (star c) = star (F.comp (algebraMap K 𝔸[K]) c))
     {J : Matrix ι ι K} (hZ : ∀ γ ∈ Z, ∀ η ∈ Z, star γ ⬝ᵥ J *ᵥ η = 0)
     {a b : ι → 𝔸[K]} (ha : a ∈ Z.adelicPoints) (hb : b ∈ Z.adelicPoints) :
     star (F ∘ b) ⬝ᵥ J.map (F.comp (algebraMap K 𝔸[K])) *ᵥ (F ∘ a) = 0 := by
@@ -109,7 +110,8 @@ theorem star_comp_dotProduct_mulVec_comp_eq_zero [StarRing K] [Fintype ι] (Z : 
       F ∘ c ∈ span R ((F.comp (algebraMap K 𝔸[K]) ∘ ·) '' Z) := by
     convert mem_comap.1 (h_le hc) using 1
     ext; simp
-  exact Matrix.star_dotProduct_map_mulVec_eq_zero_of_mem_span _ hF hZ (h_map ha) (h_map hb)
+  exact (F.comp (algebraMap K 𝔸[K])).star_dotProduct_map_mulVec_eq_zero_of_mem_span hF hZ
+    (h_map ha) (h_map hb)
 
 /-- An adelic point of `Z` is a rational point if and only if it is the coordinatewise image of
 a vector of `Z`. -/
