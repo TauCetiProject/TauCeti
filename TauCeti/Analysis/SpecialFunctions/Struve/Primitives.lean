@@ -10,6 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Struve.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Complex.DerivDense
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
@@ -41,7 +42,7 @@ recurrence in the order. The derivative formulas use the slit plane except for t
   `Re ν > −1`; `Complex.struveHPrimitive_zero` gives the normalization at the origin.
 * `Complex.struveHPrimitive_add_one`: the recurrence
   `f_{ν+1}(z) = (2ν + 1) f_ν(z) − z^{ν+1} 𝐇_ν(z) + z^{2ν+2}/(2^{ν+1} (ν + 1) √π Γ(ν + 3/2))` for
-  `Re ν > −1` (DLMF 11.7.6).
+  `Re ν > −1` and every complex `z` (DLMF 11.7.6).
 * `Complex.hasDerivAt_mul_struveH_sub_mul_struveH`: for `ν + ½ ∉ {0, −1, −2, …}` and every pair
   `f`, `g` with the derivatives of a cylinder function of orders `ν` and `ν − 1`, the function
   `√π 2^{ν−1} Γ(ν + ½) z (f 𝐇_{ν−1} − g 𝐇_ν)` is a primitive of `z^ν f` (DLMF 10.22.2);
@@ -52,8 +53,8 @@ recurrence in the order. The derivative formulas use the slit plane except for t
 ## Implementation notes
 
 DLMF 11.7.6 prints the last numerator as `(z²/2)^{ν+1}`. With principal powers that agrees with
-`z^{2ν+2}/2^{ν+1}` only for `|ph z| ≤ π/2`, and the recurrence holds on the whole slit plane in
-the second form, which is the one used here.
+`z^{2ν+2}/2^{ν+1}` only for `−π/2 < ph z ≤ π/2`, and the recurrence holds for every complex `z`
+in the second form, which is the one used here.
 
 The cylinder functions of DLMF 10.22.2 and 10.43.2 enter only through their two first-order
 derivative formulas, so those are the hypotheses of the general statements.
@@ -106,98 +107,64 @@ theorem hasDerivAt_cpow_mul_struveL (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) 
 theorem hasDerivAt_cpow_neg_mul_struveH (ν z : ℂ) :
     HasDerivAt (fun w => w ^ (-ν) * struveH ν w)
       (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) - z ^ (-ν) * struveH (ν + 1) z) z := by
-  have hslit (z : ℂ) (hz : z ∈ slitPlane) :
-      HasDerivAt (fun w => w ^ (-ν) * struveH ν w)
-        (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) - z ^ (-ν) * struveH (ν + 1) z) z := by
-    have hz0 := slitPlane_ne_zero hz
-    refine (((hasDerivAt_id' z).cpow_const (c := -ν) hz).mul (hasDerivAt_struveH ν hz)).congr_deriv
-      ?_
-    have hp : (z / 2) ^ ν = z ^ ν / 2 ^ ν := by
-      simpa using TauCeti.div_ofReal_cpow zero_le_two z ν
-    rw [hp, cpow_sub _ _ hz0, cpow_one, cpow_neg, cpow_neg]
-    have hzν : z ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hz0)
+  have heq : (fun w => w ^ (-ν) * struveH ν w) = fun w => w / 2 ^ (ν + 1) *
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(w / 2) ^ 2) :=
+    funext (cpow_neg_mul_struveH ν)
+  -- Both sides are entire, so the slit-plane computation extends by density.
+  have hF : Differentiable ℂ fun w : ℂ => w / 2 ^ (ν + 1) *
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(w / 2) ^ 2) := fun w =>
+    (differentiableAt_id.div_const _).mul
+      ((differentiable_regularizedHGFun_of_card_le (by simp) _).comp w (by fun_prop))
+  have hD : Continuous fun w : ℂ => 2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) -
+      w ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 5 / 2} (-(w / 2) ^ 2) :=
+    continuous_const.sub (((continuous_id.pow 2).div_const _).mul
+      ((differentiable_regularizedHGFun_of_card_le (by simp)).continuous.comp (by fun_prop)))
+  rw [heq, cpow_neg_mul_struveH_add_one]
+  refine hF.hasDerivAt_of_dense hD dense_slitPlane (fun w hw => ?_) z
+  have hw0 := slitPlane_ne_zero hw
+  have key : HasDerivAt (fun w => w ^ (-ν) * struveH ν w)
+      (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) - w ^ (-ν) * struveH (ν + 1) w) w := by
+    refine (((hasDerivAt_id' w).cpow_const (c := -ν) hw).mul
+      (hasDerivAt_struveH ν hw)).congr_deriv ?_
+    have hp : (w / 2) ^ ν = w ^ ν / 2 ^ ν := by
+      simpa using TauCeti.div_ofReal_cpow zero_le_two w ν
+    rw [hp, cpow_sub _ _ hw0, cpow_one, cpow_neg, cpow_neg]
+    have hwν : w ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hw0)
     field_simp
     ring
-  -- Express both the product and its derivative as entire functions before extending by density.
-  let F : ℂ → ℂ := fun w => w / 2 ^ (ν + 1) *
-    regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(w / 2) ^ 2)
-  let D : ℂ → ℂ := fun w => 2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) -
-    w ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 1 + 3 / 2}
-      (-(w / 2) ^ 2)
-  have heq : (fun w => w ^ (-ν) * struveH ν w) = F :=
-    funext (cpow_neg_mul_struveH ν)
-  have hshift (w : ℂ) : w ^ (-ν) * struveH (ν + 1) w =
-      w ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 1 + 3 / 2}
-        (-(w / 2) ^ 2) := by
-    have hpow : ν + 1 + 1 = ν + 2 := by ring
-    have hp : w ^ (-ν) * (w / 2) ^ (ν + 2) = w ^ 2 / 2 ^ (ν + 2) := by
-      simpa only [ofReal_ofNat, cpow_two] using
-        cpow_neg_mul_div_ofReal_cpow_add ν 2 w zero_le_two (Or.inr two_ne_zero)
-    rw [struveH_def, hpow, ← mul_assoc, hp]
-  have hF : Differentiable ℂ F := by
-    intro w
-    exact ((differentiableAt_id.div_const _).mul
-      ((differentiable_regularizedHGFun_of_card_le (by simp) _).comp w (by fun_prop)))
-  have hD : Continuous D := by
-    exact continuous_const.sub
-      (((continuous_id.pow 2).div_const _).mul
-        ((differentiable_regularizedHGFun_of_card_le (by simp)).continuous.comp (by fun_prop)))
-  have hd : deriv F = D := by
-    apply funext
-    exact dense_slitPlane.induction
-      (fun w hw => by simpa only [heq, hshift, D] using (hslit w hw).deriv)
-      (isClosed_eq hF.deriv.continuous hD)
-  rw [heq]
-  simpa only [hd, D, hshift] using (hF z).hasDerivAt
+  rwa [heq, cpow_neg_mul_struveH_add_one] at key
 
 /-- **DLMF 11.7.4**: the derivative of `z^{−ν} 𝐋_ν(z)` is
 `2^{−ν}/(√π Γ(ν + 3/2)) + z^{−ν} 𝐋_{ν+1}(z)`, including on the cut and at zero. -/
 theorem hasDerivAt_cpow_neg_mul_struveL (ν z : ℂ) :
     HasDerivAt (fun w => w ^ (-ν) * struveL ν w)
       (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) + z ^ (-ν) * struveL (ν + 1) z) z := by
-  have hslit (z : ℂ) (hz : z ∈ slitPlane) :
-      HasDerivAt (fun w => w ^ (-ν) * struveL ν w)
-        (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) + z ^ (-ν) * struveL (ν + 1) z) z := by
-    have hz0 := slitPlane_ne_zero hz
-    refine (((hasDerivAt_id' z).cpow_const (c := -ν) hz).mul (hasDerivAt_struveL ν hz)).congr_deriv
-      ?_
-    have hp : (z / 2) ^ ν = z ^ ν / 2 ^ ν := by
-      simpa using TauCeti.div_ofReal_cpow zero_le_two z ν
-    rw [hp, cpow_sub _ _ hz0, cpow_one, cpow_neg, cpow_neg]
-    have hzν : z ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hz0)
+  have heq : (fun w => w ^ (-ν) * struveL ν w) = fun w => w / 2 ^ (ν + 1) *
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((w / 2) ^ 2) :=
+    funext (cpow_neg_mul_struveL ν)
+  -- Both sides are entire, so the slit-plane computation extends by density.
+  have hF : Differentiable ℂ fun w : ℂ => w / 2 ^ (ν + 1) *
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((w / 2) ^ 2) := fun w =>
+    (differentiableAt_id.div_const _).mul
+      ((differentiable_regularizedHGFun_of_card_le (by simp) _).comp w (by fun_prop))
+  have hD : Continuous fun w : ℂ => 2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) +
+      w ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 5 / 2} ((w / 2) ^ 2) :=
+    continuous_const.add (((continuous_id.pow 2).div_const _).mul
+      ((differentiable_regularizedHGFun_of_card_le (by simp)).continuous.comp (by fun_prop)))
+  rw [heq, cpow_neg_mul_struveL_add_one]
+  refine hF.hasDerivAt_of_dense hD dense_slitPlane (fun w hw => ?_) z
+  have hw0 := slitPlane_ne_zero hw
+  have key : HasDerivAt (fun w => w ^ (-ν) * struveL ν w)
+      (2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) + w ^ (-ν) * struveL (ν + 1) w) w := by
+    refine (((hasDerivAt_id' w).cpow_const (c := -ν) hw).mul
+      (hasDerivAt_struveL ν hw)).congr_deriv ?_
+    have hp : (w / 2) ^ ν = w ^ ν / 2 ^ ν := by
+      simpa using TauCeti.div_ofReal_cpow zero_le_two w ν
+    rw [hp, cpow_sub _ _ hw0, cpow_one, cpow_neg, cpow_neg]
+    have hwν : w ^ ν ≠ 0 := cpow_ne_zero_iff.2 (Or.inl hw0)
     field_simp
     ring
-  -- Express both the product and its derivative as entire functions before extending by density.
-  let F : ℂ → ℂ := fun w => w / 2 ^ (ν + 1) *
-    regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((w / 2) ^ 2)
-  let D : ℂ → ℂ := fun w => 2 ^ (-ν) / (√π * Gamma (ν + 3 / 2)) +
-    w ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 1 + 3 / 2}
-      ((w / 2) ^ 2)
-  have heq : (fun w => w ^ (-ν) * struveL ν w) = F :=
-    funext (cpow_neg_mul_struveL ν)
-  have hshift (w : ℂ) : w ^ (-ν) * struveL (ν + 1) w =
-      w ^ 2 / 2 ^ (ν + 2) * regularizedHGFun {1} {3 / 2, ν + 1 + 3 / 2}
-        ((w / 2) ^ 2) := by
-    have hpow : ν + 1 + 1 = ν + 2 := by ring
-    have hp : w ^ (-ν) * (w / 2) ^ (ν + 2) = w ^ 2 / 2 ^ (ν + 2) := by
-      simpa only [ofReal_ofNat, cpow_two] using
-        cpow_neg_mul_div_ofReal_cpow_add ν 2 w zero_le_two (Or.inr two_ne_zero)
-    rw [struveL_def, hpow, ← mul_assoc, hp]
-  have hF : Differentiable ℂ F := by
-    intro w
-    exact ((differentiableAt_id.div_const _).mul
-      ((differentiable_regularizedHGFun_of_card_le (by simp) _).comp w (by fun_prop)))
-  have hD : Continuous D := by
-    exact continuous_const.add
-      (((continuous_id.pow 2).div_const _).mul
-        ((differentiable_regularizedHGFun_of_card_le (by simp)).continuous.comp (by fun_prop)))
-  have hd : deriv F = D := by
-    apply funext
-    exact dense_slitPlane.induction
-      (fun w hw => by simpa only [heq, hshift, D] using (hslit w hw).deriv)
-      (isClosed_eq hF.deriv.continuous hD)
-  rw [heq]
-  simpa only [hd, D, hshift] using (hF z).hasDerivAt
+  rwa [heq, cpow_neg_mul_struveL_add_one] at key
 
 /-- The derivative of `z^{ν+1} 𝐇_ν(z)` on the slit plane is
 `(2ν + 1) z^ν 𝐇_ν(z) − z^{ν+1} 𝐇_{ν+1}(z) + z^{2ν+1}/(2^ν √π Γ(ν + 3/2))`. -/
@@ -266,9 +233,26 @@ theorem intervalIntegrable_cpow_mul_struveH_ofReal_mul {κ μ : ℂ} (h : -1 < (
   rw [uIoc_of_le zero_le_one] at hs
   exact (cpow_mul_struveH_ofReal_mul κ μ z hs.1).symm
 
-/-- Factoring out the powers leaves an integrable scalar weight times an entire function. -/
-private theorem differentiableAt_struveHPrimitive {ν z : ℂ} (hν : -1 < ν.re)
-    (hz : z ∈ slitPlane) : DifferentiableAt ℂ (struveHPrimitive ν) z := by
+/-- Factoring out the powers writes the segment primitive as an explicit power of `z` times an
+integral of an integrable scalar weight against an entire function. -/
+private theorem struveHPrimitive_eq_mul_integral (ν z : ℂ) :
+    struveHPrimitive ν z = z * (z ^ ν * (z / 2) ^ (ν + 1)) *
+      ∫ s : ℝ in 0..1, (s : ℂ) ^ (ν + ν + 1) *
+        regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(s * z / 2) ^ 2) := by
+  rw [struveHPrimitive_def, mul_assoc]
+  congr 1
+  rw [← intervalIntegral.integral_const_mul]
+  apply intervalIntegral.integral_congr_Ioo_of_le zero_le_one
+  intro s hs
+  dsimp only
+  rw [cpow_mul_struveH_ofReal_mul ν ν z hs.1]
+  ring
+
+/-- For `Re ν > −1`, the integral factor of `Complex.struveHPrimitive` is an entire function. -/
+private theorem differentiable_integral_struveSeries {ν : ℂ} (hν : -1 < ν.re) :
+    Differentiable ℂ fun w : ℂ => ∫ s : ℝ in 0..1, (s : ℂ) ^ (ν + ν + 1) *
+      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(s * w / 2) ^ 2) := by
+  intro z
   let G : ℂ → ℂ := fun w => regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(w / 2) ^ 2)
   have hG : Differentiable ℂ G := fun w =>
     (differentiable_regularizedHGFun_of_card_le (by simp) _).comp w (by fun_prop)
@@ -279,40 +263,31 @@ private theorem differentiableAt_struveHPrimitive {ν z : ℂ} (hν : -1 < ν.re
   obtain ⟨C, hC⟩ := ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
     (isCompact_closedBall z 1)).exists_bound_of_continuousOn hGc.continuousOn
   -- The integrable power controls the endpoint; compactness bounds the entire series factor.
-  have hint : DifferentiableAt ℂ
-      (fun w => ∫ s : ℝ in 0..1, (s : ℂ) ^ (ν + ν + 1) * G (s * w)) z := by
-    have hd := TauCeti.hasDerivAt_integral_of_dominated_of_differentiableOn
-      (μ := volume.restrict (Ioc (0 : ℝ) 1)) (U := Metric.ball z 1) (w₀ := z)
-      (F := fun w s => (s : ℂ) ^ (ν + ν + 1) * G (s * w))
-      (bound := fun s => ‖(s : ℂ) ^ (ν + ν + 1)‖ * C)
-      Metric.isOpen_ball (Metric.mem_ball_self zero_lt_one) ?_ ?_ (hw.norm.mul_const C) ?_
-    · simpa only [intervalIntegral.integral_of_le zero_le_one] using hd.differentiableAt
-    · intro w _
-      exact hw.aestronglyMeasurable.mul ((hGc.comp (by fun_prop :
-        Continuous fun s : ℝ => (s, w))).aestronglyMeasurable)
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs w hwball
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left (hC (s, w)
-        ⟨Ioc_subset_Icc_self hs, Metric.ball_subset_closedBall hwball⟩) (norm_nonneg _)
-    · exact Filter.Eventually.of_forall fun s w _ =>
-        (differentiableAt_const _).mul ((hG (s * w)).comp w (by fun_prop)) |>.differentiableWithinAt
-  have heq : struveHPrimitive ν = fun w =>
-      (w * (w ^ ν * (w / 2) ^ (ν + 1))) *
-        ∫ s : ℝ in 0..1, (s : ℂ) ^ (ν + ν + 1) * G (s * w) := by
-    funext w
-    rw [struveHPrimitive_def, mul_assoc]
-    congr 1
-    rw [← intervalIntegral.integral_const_mul]
-    apply intervalIntegral.integral_congr_Ioo_of_le zero_le_one
-    intro s hs
-    dsimp only
-    rw [cpow_mul_struveH_ofReal_mul ν ν w hs.1]
-    dsimp [G]
-    ring
+  have hd := TauCeti.hasDerivAt_integral_of_dominated_of_differentiableOn
+    (μ := volume.restrict (Ioc (0 : ℝ) 1)) (U := Metric.ball z 1) (w₀ := z)
+    (F := fun w s => (s : ℂ) ^ (ν + ν + 1) * G (s * w))
+    (bound := fun s => ‖(s : ℂ) ^ (ν + ν + 1)‖ * C)
+    Metric.isOpen_ball (Metric.mem_ball_self zero_lt_one) ?_ ?_ (hw.norm.mul_const C) ?_
+  · simpa only [intervalIntegral.integral_of_le zero_le_one] using hd.differentiableAt
+  · intro w _
+    exact hw.aestronglyMeasurable.mul ((hGc.comp (by fun_prop :
+      Continuous fun s : ℝ => (s, w))).aestronglyMeasurable)
+  · filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs w hwball
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left (hC (s, w)
+      ⟨Ioc_subset_Icc_self hs, Metric.ball_subset_closedBall hwball⟩) (norm_nonneg _)
+  · exact Filter.Eventually.of_forall fun s w _ =>
+      (differentiableAt_const _).mul ((hG (s * w)).comp w (by fun_prop)) |>.differentiableWithinAt
+
+/-- For `Re ν > −1`, the segment primitive is complex differentiable on the slit plane. -/
+private theorem differentiableAt_struveHPrimitive {ν z : ℂ} (hν : -1 < ν.re)
+    (hz : z ∈ slitPlane) : DifferentiableAt ℂ (struveHPrimitive ν) z := by
+  have heq : struveHPrimitive ν = fun w => _ := funext (struveHPrimitive_eq_mul_integral ν)
   rw [heq]
   exact (differentiableAt_id.mul (((hasDerivAt_id' z).cpow_const hz).differentiableAt.mul
     (((hasDerivAt_id' z).div_const 2).cpow_const
-      (TauCeti.div_ofReal_mem_slitPlane hz two_pos)).differentiableAt)).mul hint
+      (TauCeti.div_ofReal_mem_slitPlane hz two_pos)).differentiableAt)).mul
+    (differentiable_integral_struveSeries hν z)
 
 /-- **DLMF 11.7.5**: for `Re ν > −1`, the segment primitive has derivative `z^ν 𝐇_ν(z)`
 on the slit plane. -/
@@ -373,10 +348,10 @@ theorem hasDerivAt_neg_cpow_add_one_mul_struveH_add {ν : ℂ} (hν : ν + 1 ≠
   rw [e]
   ring
 
-/-- **DLMF 11.7.6**: for `Re ν > −1` and `z` in the slit plane, the primitives
-`f_ν(z) = ∫₀^z t^ν 𝐇_ν(t) dt` satisfy
-`f_{ν+1}(z) = (2ν + 1) f_ν(z) − z^{ν+1} 𝐇_ν(z) + z^{2ν+2}/(2^{ν+1} (ν + 1) √π Γ(ν + 3/2))`. -/
-theorem struveHPrimitive_add_one {ν : ℂ} (hν : -1 < ν.re) {z : ℂ} (hz : z ∈ slitPlane) :
+/-- The recurrence `Complex.struveHPrimitive_add_one` on the slit plane, where the primitives
+are differentiable along the ray from the origin. -/
+private theorem struveHPrimitive_add_one_of_mem_slitPlane {ν : ℂ} (hν : -1 < ν.re) {z : ℂ}
+    (hz : z ∈ slitPlane) :
     struveHPrimitive (ν + 1) z = (2 * ν + 1) * struveHPrimitive ν z - z ^ (ν + 1) * struveH ν z +
       z ^ (2 * ν + 2) / (2 ^ (ν + 1) * (ν + 1) * (√π * Gamma (ν + 3 / 2))) := by
   have hν1 : ν + 1 ≠ 0 := fun h => by
@@ -426,6 +401,51 @@ theorem struveHPrimitive_add_one {ν : ℂ} (hν : -1 < ν.re) {z : ℂ} (hz : z
   rw [struveHPrimitive_def, struveHPrimitive_def]
   simp only [hG] at hFTC
   linear_combination hFTC
+
+/-- **DLMF 11.7.6**: for `Re ν > −1` and every complex `z`, the primitives
+`f_ν(z) = ∫₀^z t^ν 𝐇_ν(t) dt` satisfy
+`f_{ν+1}(z) = (2ν + 1) f_ν(z) − z^{ν+1} 𝐇_ν(z) + z^{2ν+2}/(2^{ν+1} (ν + 1) √π Γ(ν + 3/2))`. -/
+theorem struveHPrimitive_add_one {ν : ℂ} (hν : -1 < ν.re) (z : ℂ) :
+    struveHPrimitive (ν + 1) z = (2 * ν + 1) * struveHPrimitive ν z - z ^ (ν + 1) * struveH ν z +
+      z ^ (2 * ν + 2) / (2 ^ (ν + 1) * (ν + 1) * (√π * Gamma (ν + 3 / 2))) := by
+  have hν1 : ν + 1 ≠ 0 := fun h => by
+    have := congrArg re h
+    simp at this
+    linarith
+  have hν2 : 2 * ν + 2 ≠ 0 := fun h => hν1 (by linear_combination h / 2)
+  set D : ℂ := 2 ^ (ν + 1) * (ν + 1) * (√π * Gamma (ν + 3 / 2)) with hD
+  -- Every term is `z^{2ν+2}` times an entire function `E`; the slit-plane case forces `E = 0`.
+  set I : ℂ → ℂ → ℂ := fun κ w => ∫ s : ℝ in 0..1, (s : ℂ) ^ (κ + κ + 1) *
+    regularizedHGFun {1} {3 / 2, κ + 3 / 2} (-(s * w / 2) ^ 2) with hI
+  set E : ℂ → ℂ := fun w => w ^ 2 / 2 ^ (ν + 2) * I (ν + 1) w - ((2 * ν + 1) *
+    (I ν w / 2 ^ (ν + 1)) - regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(w / 2) ^ 2) / 2 ^ (ν + 1) +
+      D⁻¹) with hE
+  have hfac (w : ℂ) : struveHPrimitive (ν + 1) w - ((2 * ν + 1) * struveHPrimitive ν w -
+      w ^ (ν + 1) * struveH ν w + w ^ (2 * ν + 2) / D) = w ^ (2 * ν + 2) * E w := by
+    rcases eq_or_ne w 0 with rfl | hw
+    · simp [zero_cpow hν1, zero_cpow hν2]
+    have h2 (κ : ℂ) : (w / 2) ^ κ = w ^ κ / 2 ^ κ := by
+      simpa using TauCeti.div_ofReal_cpow zero_le_two w κ
+    have e1 : ν + 1 + 1 = ν + 2 := by ring
+    have e2 : 2 * ν + 2 = ν + ν + 2 := by ring
+    rw [struveHPrimitive_eq_mul_integral, struveHPrimitive_eq_mul_integral, struveH_def, e1, e2]
+    simp only [hE, hI, h2, cpow_add _ _ hw, cpow_one, cpow_two]
+    ring
+  have hEc : Continuous E := by
+    have hR : Continuous fun w : ℂ => regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(w / 2) ^ 2) :=
+      (differentiable_regularizedHGFun_of_card_le (by simp)).continuous.comp (by fun_prop)
+    exact (((continuous_id.pow 2).div_const _).mul
+      (differentiable_integral_struveSeries (ν := ν + 1) (by simp; linarith)).continuous).sub
+        (((continuous_const.mul ((differentiable_integral_struveSeries hν).continuous.div_const
+          _)).sub (hR.div_const _)).add continuous_const)
+  have hE0 (w : ℂ) : E w = 0 := dense_slitPlane.induction (P := fun w => E w = 0)
+    (fun w hw => by
+      have h := hfac w
+      rw [struveHPrimitive_add_one_of_mem_slitPlane hν hw, ← hD, sub_self] at h
+      exact (mul_eq_zero.1 h.symm).resolve_left
+        (cpow_ne_zero_iff.2 (Or.inl (slitPlane_ne_zero hw))))
+    (isClosed_eq hEc continuous_const) w
+  linear_combination hfac z + z ^ (2 * ν + 2) * hE0 z
 
 /-! ### Products with cylinder functions -/
 

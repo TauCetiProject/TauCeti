@@ -44,7 +44,9 @@ This file defines `Complex.struveH` and `Complex.struveL` and proves:
   `Re ν ≤ −1`), while `𝐇₋₁(0) = 2/π` (`Complex.struveH_neg_one_zero_right`), and the same for
   `𝐋_ν`;
 * `Complex.cpow_neg_mul_struveH`, `Complex.cpow_neg_mul_struveL`: entire expressions for the
-  products `z^{−ν} 𝐇_ν(z)` and `z^{−ν} 𝐋_ν(z)`, including at zero;
+  products `z^{−ν} 𝐇_ν(z)` and `z^{−ν} 𝐋_ν(z)`, including at zero, and
+  `Complex.cpow_neg_mul_struveH_add_one`, `Complex.cpow_neg_mul_struveL_add_one`: the same for
+  `z^{−ν} 𝐇_{ν+1}(z)` and `z^{−ν} 𝐋_{ν+1}(z)`;
 * the rotation `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` where `ph(iz) = ph z + π/2`
   (`Complex.struveL_eq_mul_struveH_I_mul`), and the reality of
   `𝐇_ν(x)` and `𝐋_ν(x)` for real `ν` and `x ≥ 0`;
@@ -438,6 +440,30 @@ theorem cpow_neg_mul_struveL (ν z : ℂ) :
     simpa only [ofReal_ofNat, cpow_one] using
       cpow_neg_mul_div_ofReal_cpow_add ν 1 z zero_le_two (Or.inr one_ne_zero)
   rw [struveL_def, ← mul_assoc, hp]
+
+/-- The branch powers in `z^{−ν} 𝐇_{ν+1}(z)` cancel, including at zero, giving an entire
+function. -/
+theorem cpow_neg_mul_struveH_add_one (ν z : ℂ) :
+    z ^ (-ν) * struveH (ν + 1) z = z ^ 2 / 2 ^ (ν + 2) *
+      regularizedHGFun {1} {3 / 2, ν + 5 / 2} (-(z / 2) ^ 2) := by
+  have hp : z ^ (-ν) * (z / 2) ^ (ν + 2) = z ^ 2 / 2 ^ (ν + 2) := by
+    simpa only [ofReal_ofNat, cpow_two] using
+      cpow_neg_mul_div_ofReal_cpow_add ν 2 z zero_le_two (Or.inr two_ne_zero)
+  have h1 : ν + 1 + 1 = ν + 2 := by ring
+  have h2 : ν + 1 + 3 / 2 = ν + 5 / 2 := by ring
+  rw [struveH_def, h1, h2, ← mul_assoc, hp]
+
+/-- The branch powers in `z^{−ν} 𝐋_{ν+1}(z)` cancel, including at zero, giving an entire
+function. -/
+theorem cpow_neg_mul_struveL_add_one (ν z : ℂ) :
+    z ^ (-ν) * struveL (ν + 1) z = z ^ 2 / 2 ^ (ν + 2) *
+      regularizedHGFun {1} {3 / 2, ν + 5 / 2} ((z / 2) ^ 2) := by
+  have hp : z ^ (-ν) * (z / 2) ^ (ν + 2) = z ^ 2 / 2 ^ (ν + 2) := by
+    simpa only [ofReal_ofNat, cpow_two] using
+      cpow_neg_mul_div_ofReal_cpow_add ν 2 z zero_le_two (Or.inr two_ne_zero)
+  have h1 : ν + 1 + 1 = ν + 2 := by ring
+  have h2 : ν + 1 + 3 / 2 = ν + 5 / 2 := by ring
+  rw [struveL_def, h1, h2, ← mul_assoc, hp]
 
 /-- The ratio `𝐇_ν(z) / (z/2)^{ν+1}` tends to `(Γ(3/2) Γ(ν + 3/2))⁻¹` as `z → 0`, the leading
 coefficient of the series. When `ν + 3/2` is not a pole of `Γ` this limit is nonzero, so that
