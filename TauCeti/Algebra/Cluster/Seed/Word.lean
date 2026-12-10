@@ -259,6 +259,14 @@ structure IsTotal (S : Set (Seed c row u B)) : Prop where
   isUnit_exchangeElement : ∀ ⦃s⦄, s ∈ S → ∀ k, IsUnit (s.exchangeElement k)
   mem_of_isMutation : ∀ ⦃s t k⦄, s ∈ S → s.IsMutation k t → t ∈ S
 
+/-- In a zero-sum-free semifield, all seeds of any coefficient system form a total class. -/
+theorem isTotal_univ_of_subsingleton_addUnits {𝕂 R I K F : Type*} [CommMonoidWithZero 𝕂]
+    [CommSemiring R] [Fintype I] [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R}
+    {row : K ↪ I} {u : Rˣ} [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F] :
+    IsTotal (Set.univ : Set (Seed c row u F)) where
+  isUnit_exchangeElement := fun {s} _ k ↦ s.isUnit_exchangeElement_of_subsingleton_addUnits k
+  mem_of_isMutation := fun {_ _ _} _ _ ↦ Set.mem_univ _
+
 namespace IsTotal
 
 variable {S : Set (Seed c row u B)}
