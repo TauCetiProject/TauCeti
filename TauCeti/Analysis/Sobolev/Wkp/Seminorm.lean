@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import TauCeti.Analysis.Sobolev.Wkp.Classical
 public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -46,6 +47,8 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
 
 ## Main results
 
+* `TauCeti.Wkp.seminorm_one_apply`: the order-one seminorm is the `Lᵖ` norm of the weak gradient
+  of the first-order part.
 * `TauCeti.Wkp.seminorm_toOrderL`, `TauCeti.Wkp.seminorm_lowerOrder`,
   `TauCeti.Wkp.seminorm_zero_eq_zero_iff`, `TauCeti.Wkp.continuous_seminorm`: compatibility with
   order truncation, vanishing of the order-zero seminorm, and continuity.
@@ -55,6 +58,8 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
   `TauCeti.Wkp.norm_iteratedFDeriv_le_seminorm_exponent_top_of_contDiffOn`: classical
   identification, finite-exponent integral formula, and pointwise `L^∞` bounds for `C^j`
   representatives.
+* `TauCeti.Wkp.exists_value_ae_eq_and_seminorm_le_of_contDiffOn`: a `Cᵏ` function with bounded
+  derivatives is an element of `W^{k,∞}(Ω)` whose seminorms are bounded by those bounds.
 * `TauCeti.Wkp.seminorm_restrictL_le`, `TauCeti.Wkp.seminorm_ofExponentLEL_le`,
   `TauCeti.Wkp.seminorm_lineDerivL_le`: monotonicity under subdomain restriction, Hölder scaling
   `μ(Ω) ^ (1/p - 1/q)` under exponent lowering, and componentwise bound under directional
@@ -62,6 +67,9 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
 * `TauCeti.Wkp.diam_rpow_mul_seminorm_ofExponentLEL_le`: on a bounded domain in dimension `n`, the
   diameter-weighted seminorms `(diam Ω) ^ (j - n/p) |u|_{j,p}` grow by at most the factor
   `μ(B(0, 1)) ^ (1/p - 1/q)` when the exponent is lowered from `q` to `p`.
+* `TauCeti.Wkp.norm_le_sum_seminorm`: the norm is at most the sum of the seminorms;
+  `TauCeti.Wkp.norm_le_of_value_eq_lineDerivL`: the `W^{1,p}` norm of `∂_τ U` is at most
+  `‖τ‖ (|U|_{1,p} + |U|_{2,p})`.
 * `TauCeti.Wkp.norm_eq_sqrt_sum_seminorm_sq`, `TauCeti.Wkp.norm_le_sqrt_two_mul`,
   `TauCeti.Wkp.sqrt_le_sqrt_two_mul_norm`, `TauCeti.Wkp.tendsto_iff_forall_seminorm_sub`: exact
   `p = 2` identity, sharp `√2` norm comparisons for every `k` and `p`, and characterization of
@@ -142,6 +150,13 @@ theorem seminorm_succ_apply (k j : ℕ) (h : j + 1 ≤ k) (u : Wkp mu Omega p k)
 theorem seminorm_succ_self_apply (k : ℕ) (h : k + 1 ≤ k + 1) (u : Wkp mu Omega p (k + 1)) :
     seminorm (k + 1) (k + 1) h u = ‖iteratedGradient k u‖ := by
   rw [seminorm_succ_apply, toOrderL_self, ContinuousLinearMap.id_apply]
+
+/-- On `W^{k+1,p}(Ω)`, the order-one seminorm is the `Lᵖ` norm of the weak gradient of the
+first-order part. -/
+theorem seminorm_one_apply (k : ℕ) (h : 1 ≤ k + 1) (u : Wkp mu Omega p (k + 1)) :
+    seminorm (k + 1) 1 h u = ‖W1p.gradient (firstOrder k u)‖ := by
+  rw [seminorm_succ_apply, toOrderL_one_left_apply]
+  exact congrArg norm (iteratedGradient_zero _)
 
 /-- Pulling back the order-`i` seminorm along truncation `toOrderL h₂` gives the order-`i` seminorm
 on the higher-order space. -/
@@ -330,6 +345,21 @@ theorem seminorm_exponent_top_le_of_contDiffOn {j k : ℕ} (h : j ≤ k) (u : Wk
   filter_upwards [hmem.coeFn_toLp, ae_restrict_mem Omega.isOpen.measurableSet] with x hx hxΩ
   exact hx ▸ hbound x hxΩ
 
+/-- **`Cᵏ` functions with bounded derivatives in `W^{k,∞}`, with their seminorms.** If `f` is `Cᵏ`
+on `Ω` and its derivatives of each order `l ≤ k` are bounded on `Ω` by `R l ≥ 0`, then `f`
+represents an element of `W^{k,∞}(Ω)` whose seminorm of each order `l` is at most `R l`. -/
+theorem exists_value_ae_eq_and_seminorm_le_of_contDiffOn (k : ℕ) {f : E → ℝ}
+    (hf : ContDiffOn ℝ k f Omega) {R : ℕ → ℝ} (hR : ∀ l ≤ k, 0 ≤ R l)
+    (hb : ∀ l ≤ k, ∀ x ∈ Omega, ‖iteratedFDeriv ℝ l f x‖ ≤ R l) :
+    ∃ u : Wkp mu Omega ∞ k, (value k u : E → ℝ) =ᵐ[mu.restrict Omega] f ∧
+      ∀ l (hl : l ≤ k), seminorm k l hl u ≤ R l := by
+  obtain ⟨u, hu⟩ := exists_value_ae_eq_of_contDiffOn (mu := mu) (p := ∞) k hf fun l hl =>
+    memLp_top_of_bound ((ContinuousOn.continuousOn_iteratedFDeriv hf Omega.isOpen
+      (by exact_mod_cast hl)).aestronglyMeasurable Omega.isOpen.measurableSet) (R l)
+      ((ae_restrict_mem Omega.isOpen.measurableSet).mono (hb l hl))
+  exact ⟨u, hu, fun l hl => seminorm_exponent_top_le_of_contDiffOn hl u
+    (hf.of_le (by exact_mod_cast hl)) hu (hR l hl) (hb l hl)⟩
+
 /-- At exponent `p = ∞`, if `u ∈ W^{k,∞}(Ω)` is represented almost everywhere on `Ω` by a `C^j`
 function `f` with `j ≤ k`, then `‖iteratedFDeriv ℝ j f x₀‖ ≤ seminorm k j h u` at every point
 `x₀ ∈ Omega`. -/
@@ -381,6 +411,34 @@ every order `k`. -/
 theorem norm_eq_sqrt_sum_seminorm_sq (k : ℕ) (u : Wkp mu Omega 2 k) :
     ‖u‖ = √(∑ j : Fin (k + 1), seminorm k j j.is_le u ^ 2) := by
   rw [← norm_sq_eq_sum_seminorm_sq k u, Real.sqrt_sq (norm_nonneg u)]
+
+/-- For every order `k` and exponent `p`, the Sobolev norm is at most the sum of the seminorms. -/
+theorem norm_le_sum_seminorm :
+    ∀ (k : ℕ) (u : Wkp mu Omega p k), ‖u‖ ≤ ∑ j : Fin (k + 1), seminorm k j j.is_le u
+  | 0, u => by simp
+  | k + 1, u => by
+      rw [Fin.sum_univ_castSucc]
+      simp only [Fin.val_last, Fin.val_castSucc]
+      rw [seminorm_succ_self_apply]
+      refine (norm_le_norm_lowerOrder_add_norm_iteratedGradient k u).trans
+        (add_le_add_left ((norm_le_sum_seminorm k (lowerOrder k u)).trans_eq ?_) _)
+      exact Finset.sum_congr rfl fun j _ => seminorm_lowerOrder j.is_le u
+
+/-- **The `W^{1,p}` norm of a directional derivative.** If `t ∈ W^{1,p}(Ω)` has the value of the
+derivative `∂_τ U` of `U ∈ W^{k+2,p}(Ω)`, then `‖t‖ ≤ ‖τ‖ (|U|_{1,p} + |U|_{2,p})`. -/
+theorem norm_le_of_value_eq_lineDerivL {k : ℕ} (U : Wkp mu Omega p (k + 2)) (τ : E)
+    {t : W1p mu Omega p} (ht : W1p.value t = value (k + 1) (lineDerivL τ (k + 1) U)) :
+    ‖t‖ ≤ ‖τ‖ * (seminorm (k + 2) 1 (by omega) U + seminorm (k + 2) 2 (by omega) U) := by
+  have h1 : (1 : ℕ) ≤ k + 1 := by omega
+  have htT : t = toOrderL h1 (lineDerivL τ (k + 1) U) := by
+    refine W1p.ext_value ?_
+    rw [ht, ← value_one, value_toOrderL]
+  rw [htT]
+  refine (norm_le_sum_seminorm 1 _).trans ?_
+  rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_zero]
+  simp only [Fin.val_zero, Fin.val_succ, zero_add, add_zero]
+  rw [seminorm_toOrderL, seminorm_toOrderL, mul_add]
+  exact add_le_add (seminorm_lineDerivL_le τ (Nat.zero_le _) U) (seminorm_lineDerivL_le τ h1 U)
 
 /-- For every order `k` and exponent `p`, the squared Sobolev norm is at most twice the sum of the
 squared seminorms. -/

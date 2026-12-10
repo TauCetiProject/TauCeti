@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Content
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Ample
@@ -496,23 +497,18 @@ theorem boundaryLattice_inf_orthogonal_eq_span (hdim : topologicalKrullDim X ≤
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y))
     (hconn : _root_.IsPreconnected (⋃ η ∈ Y.support, closure {(η : X)})) :
     boundaryLattice Y ⊓ (classIntersectionForm k hdim).orthogonal (boundaryLattice Y) =
-      ℤ ∙ ∑ η : Y.support, (Y η / Y.support.gcd Y) •
+      ℤ ∙ ∑ η : Y.support, Y.primPart η •
         Additive.ofMul (LineBundleClass.primeDivisorClass η.val) := by
   -- The integral relations orthogonal to `R_∂` are the multiples of `(mᵢ / g)`.
   have hspan (c : Y.support → ℤ) :
       ∑ η, c η • Additive.ofMul (LineBundleClass.primeDivisorClass η.val) ∈
           (classIntersectionForm k hdim).orthogonal (boundaryLattice Y) ↔
-        c ∈ ℤ ∙ fun η : Y.support ↦ Y η / Y.support.gcd Y := by
+        c ∈ ℤ ∙ fun η : Y.support ↦ Y.primPart η := by
     rcases isEmpty_or_nonempty Y.support with _ | ⟨⟨η₀⟩⟩
     · simp [Subsingleton.elim c 0]
-    have hg : Finset.univ.gcd (fun η : Y.support ↦ Y η) = Y.support.gcd Y := by
-      classical
-      rw [Finset.univ_eq_attach]
-      exact (Finset.gcd_image (f := Y) (g := Subtype.val) _).symm.trans
-        (by rw [Finset.attach_image_val])
-    rw [sum_mem_orthogonal_boundaryLattice_iff k hdim hY₀ hY hconn, ← hg]
-    exact forall_mul_eq_iff_mem_span_div_gcd (fun η : Y.support ↦ Y η)
-      ⟨η₀, Finsupp.mem_support_iff.mp η₀.property⟩ c
+    rw [sum_mem_orthogonal_boundaryLattice_iff k hdim hY₀ hY hconn]
+    exact WeilDivisor.forall_mul_eq_iff_mem_span_primPart
+      (Finsupp.support_nonempty_iff.mp ⟨η₀.val, η₀.property⟩) c
   refine le_antisymm (fun x ⟨hx₁, hx₂⟩ ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).mpr
     ⟨mem_boundaryLattice_iff.mpr ⟨_, rfl⟩, (hspan _).mpr (Submodule.mem_span_singleton_self _)⟩)
   obtain ⟨c, rfl⟩ := mem_boundaryLattice_iff.mp hx₁
@@ -527,12 +523,12 @@ theorem boundaryLattice_inf_orthogonal_eq_span_weilToLineBundleClassHom
     (hY : Scheme.CartierDivisor.weilToLineBundleClassHom X Y ∈
       (classIntersectionForm k hdim).orthogonal (boundaryLattice Y))
     (hconn : _root_.IsPreconnected (⋃ η ∈ Y.support, closure {(η : X)}))
-    (hgcd : Y.support.gcd Y = 1) :
+    (hgcd : Y.content = 1) :
     boundaryLattice Y ⊓ (classIntersectionForm k hdim).orthogonal (boundaryLattice Y) =
       ℤ ∙ Scheme.CartierDivisor.weilToLineBundleClassHom X Y := by
-  rw [boundaryLattice_inf_orthogonal_eq_span k hdim hY₀ hY hconn, hgcd,
+  rw [boundaryLattice_inf_orthogonal_eq_span k hdim hY₀ hY hconn,
     LineBundleClass.weilToLineBundleClassHom_eq_sum]
-  simp only [Int.ediv_one]
+  simp only [WeilDivisor.primPart_apply, hgcd, Int.ediv_one]
 
 /-- **The components of a connected boundary are linearly independent in the Picard group.** Let
 `Y` be an effective Weil divisor with preconnected support on an integral projective surface over

@@ -7,11 +7,17 @@ module
 
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Integral
 public import TauCeti.MeasureTheory.Measure.Haar.RestrictedProduct.Pi
+public import TauCeti.NumberTheory.LocalField.AddChar.PairingSelfDual
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.Dual.BaseChange
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ProductFormula
 
 /-!
 # The finite-adele Fourier transform of a product over the places
@@ -31,13 +37,18 @@ transform `finiteAdeleFourier` (measure `μ_f`, giving `Ô` mass one) the same p
 factor `|d_K|^(1/2)` (`finiteAdeleFourier_finprod`). The local transform fixes `1_{𝒪_v}` at every
 place not dividing the different (`adicCompletionSelfDualFourier_indicator_adicCompletionIntegers`),
 so the local transforms `𝓕_v f_v` are again `1_{𝒪_v}` for all but finitely many `v`
-(`eventually_adicCompletionSelfDualFourier_eq_indicator`).
+(`eventually_adicCompletionSelfDualFourier_eq_indicator`). The local transform takes locally
+constant compactly supported functions to locally constant compactly supported functions
+(`isLocallyConstant_adicCompletionSelfDualFourier`,
+`hasCompactSupport_adicCompletionSelfDualFourier`).
 
 The same holds on `𝔸_f^ι` for a finite type `ι`. At a finite place `v`, the transform on `K_v^ι`
 for `ψ_v`, the dot product and the product of the self-dual measures of `ψ_v` is
 `adicCompletionPiSelfDualFourier K ι v`; it takes `x ↦ ∏ᵢ gᵢ (xᵢ)` to `y ↦ ∏ᵢ 𝓕_v gᵢ (yᵢ)`
 (`adicCompletionPiSelfDualFourier_prod`), so it fixes `1_{𝒪_v^ι}` at every place not dividing the
-different (`adicCompletionPiSelfDualFourier_indicator_pi`). The swap of coordinates
+different (`adicCompletionPiSelfDualFourier_indicator_pi`), and it preserves locally constant
+compactly supported functions (`isLocallyConstant_adicCompletionPiSelfDualFourier`,
+`hasCompactSupport_adicCompletionPiSelfDualFourier`). The swap of coordinates
 `𝔸_f^ι ≃ Πʳ v, [K_v^ι, 𝒪_v^ι]` carries the product of the finite self-dual measures to the
 restricted product of the local product measures
 (`measurePreserving_addPiRestrictedProductContinuousAddEquiv_finiteAdeleSelfDualHaar`). So for
@@ -45,12 +56,28 @@ restricted product of the local product measures
 `x ↦ ∏ᶠ v, f_v (x_v)` for `ψ_f` and the dot product is `y ↦ ∏ᶠ v, 𝓕_v f_v (y_v)`
 (`fourierIntegral_pi_finiteAdeleSelfDualHaar_finprod`).
 
+For a finite-dimensional `K`-vector space `V` with a bilinear form `B`, the transform on
+`K_v ⊗[K] V` for `ψ_v (B_v (·, ·))`, with `B_v` the base change of `B`, and the self-dual measure
+of `B_v` (`AddChar.pairingSelfDualMeasure`) is `adicCompletionTensorSelfDualFourier K B v`. In the
+coordinates of a basis `b` of `V` the self-dual measure is `|det G_b|_v^(1/2)` times the product
+of the self-dual measures of `K_v`, where `G_b` is the Gram matrix of `B` in `b`
+(`pairingSelfDualMeasure_baseChange_adicCompletion`). For nondegenerate `B` with `B`-dual basis `c`
+of `b`, the transform read in the coordinates of `b` is `|det G_b|_v^(-1/2)` times
+`adicCompletionPiSelfDualFourier K ι v` of the function read in the coordinates of `c`
+(`adicCompletionTensorSelfDualFourier_comp_equivFun_symm`). As `det G_b` is a nonzero element of
+`K`, `|det G_b|_v = 1` for all but finitely many `v`
+(`eventually_normalizedAbsoluteValue_det_toMatrix_eq_one`), and there the constant is `1`
+(`eventually_pairingSelfDualMeasure_baseChange_adicCompletion`,
+`eventually_adicCompletionTensorSelfDualFourier_comp_equivFun_symm`).
+
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.adicCompletionSelfDualFourier`: the Fourier transform on `K_v` for
   `ψ_v` and its self-dual measure.
 * `TauCeti.GlobalNumberFields.adicCompletionPiSelfDualFourier`: the self-dual transform on
   `K_v^ι` for the dot product.
+* `TauCeti.GlobalNumberFields.adicCompletionTensorSelfDualFourier`: the self-dual transform on
+  `K_v ⊗[K] V` for the base change of a bilinear form.
 
 ## Main results
 
@@ -65,6 +92,10 @@ restricted product of the local product measures
   product measures on `K_v^ι`.
 * `TauCeti.GlobalNumberFields.fourierIntegral_pi_finiteAdeleSelfDualHaar_finprod`: the transform on
   `𝔸_f^ι` of `∏ᶠ v, f_v` is `∏ᶠ v, 𝓕_v f_v`.
+* `TauCeti.GlobalNumberFields.adicCompletionTensorSelfDualFourier_comp_equivFun_symm`: the
+  transform on `K_v ⊗[K] V` in the coordinates of a basis and its dual basis, and
+  `eventually_adicCompletionTensorSelfDualFourier_comp_equivFun_symm`: without constant at all but
+  finitely many places.
 
 ## References
 
@@ -77,9 +108,9 @@ public section
 
 noncomputable section
 
-open Filter IsDedekindDomain IsDedekindDomain.HeightOneSpectrum MeasureTheory NumberField Set
-  Function
-open scoped nonZeroDivisors
+open Filter IsDedekindDomain IsDedekindDomain.HeightOneSpectrum MeasureTheory Module NumberField
+  Set Function
+open scoped nonZeroDivisors TensorProduct ENNReal
 
 namespace TauCeti.GlobalNumberFields
 
@@ -145,6 +176,22 @@ theorem eventually_adicCompletionSelfDualFourier_eq_indicator
   filter_upwards [hf, eventually_adicCompletionSelfDualFourier_indicator_adicCompletionIntegers K]
     with v hv hv'
   rw [hv, hv']
+
+/-- The self-dual transform at `v` of a compactly supported function on `K_v` is locally
+constant. -/
+theorem isLocallyConstant_adicCompletionSelfDualFourier {v : HeightOneSpectrum (𝓞 K)}
+    {f : v.adicCompletion K → ℂ} (hfc : HasCompactSupport f) :
+    IsLocallyConstant (adicCompletionSelfDualFourier K v f) := by
+  rw [adicCompletionSelfDualFourier_eq_fourierIntegral]
+  exact AddChar.isLocallyConstant_fourierIntegral continuous_adicCompletionAddChar _ hfc
+
+/-- The self-dual transform at `v` of a locally constant compactly supported function on `K_v` has
+compact support. -/
+theorem hasCompactSupport_adicCompletionSelfDualFourier {v : HeightOneSpectrum (𝓞 K)}
+    {f : v.adicCompletion K → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) :
+    HasCompactSupport (adicCompletionSelfDualFourier K v f) := by
+  rw [adicCompletionSelfDualFourier_eq_fourierIntegral]
+  exact AddChar.hasCompactSupport_fourierIntegral adicCompletionAddChar_ne_one _ hf hfc
 
 /-! ### Products over the places -/
 
@@ -315,6 +362,24 @@ theorem eventually_adicCompletionPiSelfDualFourier_eq_indicator
     with v hv hv'
   rw [hv, hv']
 
+/-- The self-dual transform on `K_v^ι` of a compactly supported function is locally constant. -/
+theorem isLocallyConstant_adicCompletionPiSelfDualFourier {v : HeightOneSpectrum (𝓞 K)}
+    {f : (ι → v.adicCompletion K) → ℂ} (hfc : HasCompactSupport f) :
+    IsLocallyConstant (adicCompletionPiSelfDualFourier K ι v f) := by
+  rw [adicCompletionPiSelfDualFourier_eq_fourierIntegral]
+  exact VectorFourier.isLocallyConstant_fourierIntegral_of_hasCompactSupport
+    continuous_adicCompletionAddChar _ _ hfc
+
+/-- The self-dual transform on `K_v^ι` of a locally constant compactly supported function has
+compact support. -/
+theorem hasCompactSupport_adicCompletionPiSelfDualFourier {v : HeightOneSpectrum (𝓞 K)}
+    {f : (ι → v.adicCompletion K) → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) :
+    HasCompactSupport (adicCompletionPiSelfDualFourier K ι v f) := by
+  rw [adicCompletionPiSelfDualFourier_eq_fourierIntegral]
+  exact VectorFourier.hasCompactSupport_fourierIntegral_of_isLocallyConstant
+    continuous_adicCompletionAddChar adicCompletionAddChar_ne_one
+    (TauCeti.dotProductBilin_isPerfPair _ ι).nondegenerate _ hf hfc
+
 /-! ### Products over the places on `𝔸_f^ι` -/
 
 variable (K ι) in
@@ -393,5 +458,130 @@ theorem fourierIntegral_pi_finiteAdeleSelfDualHaar_finprod
   simp only [adicCompletionPiSelfDualFourier_apply]
 
 end Pi
+
+section Tensor
+
+/-! ### The local transforms on `K_v ⊗[K] V` -/
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {V : Type*} [AddCommGroup V] [Module K V]
+
+variable [FiniteDimensional K V]
+
+variable (K) in
+/-- **The self-dual Fourier transform on `K_v ⊗[K] V`**: for a bilinear form `B` on `V`, the
+transform `𝓕_v f (y) = ∫ ψ_v (-B_v x y) f (x) dx` for the base change `B_v` of `B` to `K_v` and
+the self-dual measure of `B_v` for `ψ_v` (`AddChar.pairingSelfDualMeasure`). -/
+def adicCompletionTensorSelfDualFourier (B : LinearMap.BilinForm K V)
+    (v : HeightOneSpectrum (𝓞 K)) [MeasurableSpace (v.adicCompletion K ⊗[K] V)]
+    (f : v.adicCompletion K ⊗[K] V → ℂ) :
+    v.adicCompletion K ⊗[K] V → ℂ :=
+  VectorFourier.fourierIntegral (adicCompletionAddChar K v)
+    (AddChar.pairingSelfDualMeasure (adicCompletionAddChar K v) (B.baseChange (v.adicCompletion K)))
+    (B.baseChange (v.adicCompletion K)) f
+
+/-- Unfolding `adicCompletionTensorSelfDualFourier` to the transform for `ψ_v (B_v (·, ·))` and the
+self-dual measure of `B_v`. -/
+theorem adicCompletionTensorSelfDualFourier_eq_fourierIntegral (B : LinearMap.BilinForm K V)
+    (v : HeightOneSpectrum (𝓞 K)) [MeasurableSpace (v.adicCompletion K ⊗[K] V)]
+    (f : v.adicCompletion K ⊗[K] V → ℂ) :
+    adicCompletionTensorSelfDualFourier K B v f =
+      VectorFourier.fourierIntegral (adicCompletionAddChar K v)
+        (AddChar.pairingSelfDualMeasure (adicCompletionAddChar K v)
+          (B.baseChange (v.adicCompletion K)))
+        (B.baseChange (v.adicCompletion K)) f :=
+  (rfl)
+
+omit [FiniteDimensional K V] in
+/-- **The Gram determinant is a unit at almost all places**: for a nondegenerate `B` and a basis `b`
+of `V`, the Gram determinant of `B` in `b` has normalized absolute value `1` at all but finitely
+many `v`. -/
+theorem eventually_normalizedAbsoluteValue_det_toMatrix_eq_one {B : LinearMap.BilinForm K V}
+    (hB : B.Nondegenerate) (b : Basis ι K V) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, normalizedAbsoluteValue (v.adicCompletion K)
+      (algebraMap K (v.adicCompletion K) (LinearMap.BilinForm.toMatrix b B).det) = 1 :=
+  hasFiniteMulSupport_iff_eventually_eq_one.1
+    (hasFiniteMulSupport_normalizedAbsoluteValue_algebraMap (𝓞 K)
+      ((LinearMap.BilinForm.nondegenerate_iff_det_ne_zero b).1 hB))
+
+/-- **The self-dual measure on `K_v ⊗[K] V` in coordinates**: for a basis `b` of `V`, the
+self-dual measure of `B_v` is `|det G_b|_v^(1/2)` times the product of the self-dual measures of
+`K_v` in the coordinates of `b`, where `G_b` is the Gram matrix of `B` in `b`. -/
+theorem pairingSelfDualMeasure_baseChange_adicCompletion (B : LinearMap.BilinForm K V)
+    (b : Basis ι K V) (v : HeightOneSpectrum (𝓞 K)) [TopologicalSpace (v.adicCompletion K ⊗[K] V)]
+    [IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] V)]
+    [MeasurableSpace (v.adicCompletion K ⊗[K] V)] [BorelSpace (v.adicCompletion K ⊗[K] V)] :
+    AddChar.pairingSelfDualMeasure (adicCompletionAddChar K v)
+        (B.baseChange (v.adicCompletion K)) =
+      (NNReal.sqrt (normalizedAbsoluteValue (v.adicCompletion K)
+          (algebraMap K (v.adicCompletion K) (LinearMap.BilinForm.toMatrix b B).det)) : ℝ≥0∞) •
+        (Measure.pi fun _ : ι ↦ (adicCompletionAddChar K v).selfDualMeasure).map
+          (b.baseChange (v.adicCompletion K)).equivFun.symm := by
+  rw [AddChar.pairingSelfDualMeasure_eq_smul_map _ _ (b.baseChange (v.adicCompletion K)),
+    LinearMap.BilinForm.det_toMatrix_baseChange]
+
+omit [DecidableEq ι] in
+/-- **At almost all places the self-dual measure is the coordinate measure**: for a nondegenerate
+`B` and a basis `b` of `V`, for all but finitely many `v` the self-dual measure of `B_v` is the
+product of the self-dual measures of `K_v` in the coordinates of `b`. -/
+theorem eventually_pairingSelfDualMeasure_baseChange_adicCompletion
+    [∀ v : HeightOneSpectrum (𝓞 K), TopologicalSpace (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K),
+      IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K), MeasurableSpace (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K), BorelSpace (v.adicCompletion K ⊗[K] V)]
+    {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate) (b : Basis ι K V) :
+    ∀ᶠ v in cofinite, AddChar.pairingSelfDualMeasure (adicCompletionAddChar K v)
+        (B.baseChange (v.adicCompletion K)) =
+      (Measure.pi fun _ : ι ↦ (adicCompletionAddChar K v).selfDualMeasure).map
+        (b.baseChange (v.adicCompletion K)).equivFun.symm := by
+  classical
+  filter_upwards [eventually_normalizedAbsoluteValue_det_toMatrix_eq_one hB b] with v hv
+  rw [pairingSelfDualMeasure_baseChange_adicCompletion B b, hv]
+  simp
+
+/-- **The transform on `K_v ⊗[K] V` in coordinates**: for a nondegenerate `B`, a basis `b` of `V`
+and its `B`-dual basis `c`, the self-dual transform on `K_v ⊗[K] V` for `ψ_v (B_v (·, ·))`, read in
+the coordinates of `b`, is `|det G_b|_v^(-1/2)` times the self-dual transform on `K_v^ι` for the dot
+product of `f` read in the coordinates of `c`. -/
+theorem adicCompletionTensorSelfDualFourier_comp_equivFun_symm {B : LinearMap.BilinForm K V}
+    (hB : B.Nondegenerate) (b : Basis ι K V) (v : HeightOneSpectrum (𝓞 K))
+    [TopologicalSpace (v.adicCompletion K ⊗[K] V)]
+    [IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] V)]
+    [MeasurableSpace (v.adicCompletion K ⊗[K] V)] [BorelSpace (v.adicCompletion K ⊗[K] V)]
+    (f : v.adicCompletion K ⊗[K] V → ℂ) :
+    adicCompletionTensorSelfDualFourier K B v f ∘
+        (b.baseChange (v.adicCompletion K)).equivFun.symm =
+      (NNReal.sqrt (normalizedAbsoluteValue (v.adicCompletion K)
+          (algebraMap K (v.adicCompletion K) (LinearMap.BilinForm.toMatrix b B).det)) : ℝ)⁻¹ •
+        adicCompletionPiSelfDualFourier K ι v
+          (f ∘ ((B.dualBasis hB b).baseChange (v.adicCompletion K)).equivFun.symm) := by
+  funext t
+  rw [comp_apply, adicCompletionTensorSelfDualFourier_eq_fourierIntegral,
+    AddChar.fourierIntegral_pairingSelfDualMeasure_equivFun_symm _
+      (hB.baseChange (v.adicCompletion K)), LinearMap.BilinForm.dualBasis_baseChange,
+    LinearMap.BilinForm.det_toMatrix_baseChange, Pi.smul_apply,
+    adicCompletionPiSelfDualFourier_eq_fourierIntegral]
+
+/-- **At almost all places the transform on `K_v ⊗[K] V` is the coordinate transform**: for a
+nondegenerate `B`, a basis `b` of `V` and its `B`-dual basis `c`, for all but finitely many `v`
+and every `f`, the self-dual transform of `f` on `K_v ⊗[K] V`, read in the coordinates of `b`, is
+the self-dual transform on `K_v^ι` of `f` read in the coordinates of `c`. -/
+theorem eventually_adicCompletionTensorSelfDualFourier_comp_equivFun_symm
+    [∀ v : HeightOneSpectrum (𝓞 K), TopologicalSpace (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K),
+      IsModuleTopology (v.adicCompletion K) (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K), MeasurableSpace (v.adicCompletion K ⊗[K] V)]
+    [∀ v : HeightOneSpectrum (𝓞 K), BorelSpace (v.adicCompletion K ⊗[K] V)]
+    {B : LinearMap.BilinForm K V} (hB : B.Nondegenerate) (b : Basis ι K V) :
+    ∀ᶠ v in cofinite, ∀ f : v.adicCompletion K ⊗[K] V → ℂ,
+      adicCompletionTensorSelfDualFourier K B v f ∘
+          (b.baseChange (v.adicCompletion K)).equivFun.symm =
+        adicCompletionPiSelfDualFourier K ι v
+          (f ∘ ((B.dualBasis hB b).baseChange (v.adicCompletion K)).equivFun.symm) := by
+  filter_upwards [eventually_normalizedAbsoluteValue_det_toMatrix_eq_one hB b] with v hv f
+  rw [adicCompletionTensorSelfDualFourier_comp_equivFun_symm hB b, hv]
+  simp
+
+end Tensor
 
 end TauCeti.GlobalNumberFields

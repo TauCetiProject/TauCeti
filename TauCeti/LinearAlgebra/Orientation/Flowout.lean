@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Orientation.FiberProduct
+public import TauCeti.LinearAlgebra.Orientation.FiberProduct.Basic
 public import TauCeti.LinearAlgebra.Prod.FiberProduct
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Exact

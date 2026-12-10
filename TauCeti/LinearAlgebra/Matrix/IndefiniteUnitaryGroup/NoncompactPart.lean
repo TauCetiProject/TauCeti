@@ -36,6 +36,11 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   `compactPart` and `noncompactPart` under multiplication by block-diagonal matrices
   (`compactPart ε K = K`): multiplying on either side by such a `K` (for instance an element
   of the maximal compact subgroup) commutes with `compactPart` and `noncompactPart`.
+* `Matrix.compactPart_diagonal_mul_mul_diagonal`, `Matrix.noncompactPart_diagonal_mul_mul_diagonal`:
+  conjugation by `J = diagonal (fun i ↦ (ε i : R))` fixes the compact part and negates the
+  noncompact part.
+* `Matrix.sub_diagonal_mul_mul_diagonal_eq_two_nsmul_noncompactPart`:
+  subtracting the conjugate by `J` gives twice the noncompact part.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
 
@@ -217,6 +222,42 @@ theorem noncompactPart_mul_of_compactPart_eq_right [Fintype n] [NonUnitalNonAsso
   · simp only [hij, ne_eq, not_false_eq_true, ↓reduceIte]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     by_cases hkj : ε k = ε j <;> simp [hkj, hij]
+
+/-- Conjugation by `J = diagonal (fun i ↦ (ε i : R))` fixes the compact part. -/
+@[simp] theorem compactPart_diagonal_mul_mul_diagonal [Fintype n] [DecidableEq n] [NonAssocRing R]
+    (ε : n → ℤˣ) (A : Matrix n n R) :
+    compactPart ε (diagonal (fun i ↦ (ε i : R)) * A * diagonal (fun i ↦ (ε i : R))) =
+      compactPart ε A := by
+  ext i j
+  rcases Int.units_eq_one_or (ε i) with hi | hi <;>
+    rcases Int.units_eq_one_or (ε j) with hj | hj <;> simp [hi, hj]
+
+/-- Conjugation by `J = diagonal (fun i ↦ (ε i : R))` negates the noncompact part. -/
+@[simp] theorem noncompactPart_diagonal_mul_mul_diagonal [Fintype n] [DecidableEq n]
+    [NonAssocRing R] (ε : n → ℤˣ) (A : Matrix n n R) :
+    noncompactPart ε (diagonal (fun i ↦ (ε i : R)) * A * diagonal (fun i ↦ (ε i : R))) =
+      -noncompactPart ε A := by
+  ext i j
+  rcases Int.units_eq_one_or (ε i) with hi | hi <;>
+    rcases Int.units_eq_one_or (ε j) with hj | hj <;> simp [hi, hj]
+
+/-- Subtracting the conjugate by the diagonal sign matrix leaves twice the noncompact part. -/
+theorem sub_diagonal_mul_mul_diagonal_eq_two_nsmul_noncompactPart [Fintype n] [DecidableEq n]
+    [NonAssocRing R] (A : Matrix n n R) (ε : n → ℤˣ) :
+    A - diagonal (fun i ↦ (ε i : R)) * A * diagonal (fun i ↦ (ε i : R)) =
+      (2 : ℕ) • noncompactPart ε A := by
+  let J := diagonal (fun i ↦ (ε i : R))
+  have hconj : J * A * J = compactPart ε A - noncompactPart ε A := by
+    calc
+      _ = compactPart ε (J * A * J) + noncompactPart ε (J * A * J) :=
+        (compactPart_add_noncompactPart _ _).symm
+      _ = _ := by
+        dsimp only [J]
+        rw [compactPart_diagonal_mul_mul_diagonal, noncompactPart_diagonal_mul_mul_diagonal,
+          sub_eq_add_neg]
+  rw [hconj, two_nsmul]
+  nth_rw 1 [← compactPart_add_noncompactPart ε A]
+  rw [sub_sub_eq_add_sub, add_assoc, add_comm (compactPart ε A), add_sub_cancel_right]
 
 /-- For `A` preserving `J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`),
 `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`. -/

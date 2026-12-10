@@ -319,18 +319,14 @@ section Cell
 
 variable [T2Space B] (n : ℕ) (j : cell C n)
 
-private lemma mem_preimage_skeletonLT_succ (x : (cellDiskPullbackPair p C n j).fst) :
-    x.val.2 ∈ p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B) := by
-  rw [mem_preimage, ← x.property]
-  exact cellULiftMap_mem_skeletonLT_succ j x.val.1
-
 variable (p C) in
 /-- The projection `(Pⱼ, Pⱼ ∖ Fⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ ∖ {χⱼ(0)}))`. -/
 private def cellDiskPullbackComplFiberPairMap :
     cellDiskPullbackComplFiberPair p C n j ⟶ preimageSkeletonComplFiberPair p C n (map n j 0) :=
-  TopPair.ofHom (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2, mem_preimage_skeletonLT_succ n j x⟩,
-      by fun_prop⟩)
-    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.val.2, mem_preimage_skeletonLT_succ n j x.val,
+  TopPair.ofHom (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2,
+      cellDiskPullback_mem_preimage_skeletonLT (Nat.lt_succ_self n) j x⟩, by fun_prop⟩)
+    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.val.2,
+      cellDiskPullback_mem_preimage_skeletonLT (Nat.lt_succ_self n) j x.val,
       fun h ↦ apply_cellDiskPullback_ne n j x.val x.property h⟩, by fun_prop⟩)
     rfl
 
@@ -434,8 +430,9 @@ theorem singularHomologyMap_cellDiskPullbackPairMap_comp_preimageSkeletonPairToC
   refine TopPair.singularHomologyMap_eq_zero_of_fac
     (cellDiskPullbackPairMap p C n j' ≫
       preimageSkeletonPairToComplFiber p C n (map_zero_notMem_skeletonLT j)) M
-    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2, mem_preimage_skeletonLT_succ n j' x,
-      fun h ↦ hne x h⟩, by fun_prop⟩) ?_ k
+    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨x.val.2,
+      cellDiskPullback_mem_preimage_skeletonLT (Nat.lt_succ_self n) j' x, fun h ↦ hne x h⟩,
+      by fun_prop⟩) ?_ k
   ext x
   exact Subtype.ext (coe_cellDiskPullbackPairMap_fst_apply n j' x).symm
 

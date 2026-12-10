@@ -51,11 +51,7 @@ both conditions. The extended operator is then Fredholm of index
 `morseIndex f p - morseIndex f q + dim ker Hess f(p)`, which is `λ_C - λ_D + dim C`: the expected
 dimension of the space of trajectories from `C` to `D` near `γ` (its dimension when the operator
 is surjective), before dividing by the translations of time. The spectral gaps come from the
-finiteness of the spectrum (`Module.End.eventually_nhdsNE_not_hasEigenvalue`). On a compact set of
-ends on which the nullity of the Hessian is locally constant, as on a compact subset of the critical
-manifolds of a Morse–Bott function, the nonzero spectrum of the Hessian is bounded away from zero
-uniformly (`IsCompact.exists_pos_forall_le_norm_of_hasEigenvalue`), so one threshold serves every
-path with ends in that set.
+finiteness of the spectrum (`Module.End.eventually_nhdsNE_not_hasEigenvalue`).
 
 For the weight `δ log (cosh s)`, of slope `δ tanh s`, this holds for every `0 < δ < δ₀`. The
 threshold is assembled from a statement for explicitly given one-sided spectral gaps, which
@@ -70,6 +66,18 @@ nondegenerate critical point, the free variable at `-∞` vanishes and the index
 `q` is nondegenerate too, the free variables vanish and the index agrees with that of the
 unweighted linearized operator, `IsIntegralCurve.index_trajectoryOperator_hessianOperator`.
 
+The threshold can be chosen once for compact families of trajectories. On compact sets `K⁻` and
+`K⁺` of ends on each of which the nullity of the Hessian is locally constant, as on compact subsets
+of two critical manifolds of a Morse–Bott function, the nonzero spectrum of the Hessian is bounded
+away from zero uniformly (`IsCompact.exists_pos_forall_le_norm_of_hasEigenvalue`). If moreover `f`
+is `C³` and satisfies the Łojasiewicz inequality at every point of `K⁻` and `K⁺`, and is constant
+on each, the negative gradient trajectories from `K⁻` to `K⁺` converge to their ends at one common
+exponential rate (`IsCompact.exists_forall_memLp_endTail_hessianOperator_atBot` and its `atTop`
+companion). Below both, one threshold `δ₀ > 0` serves every trajectory from `K⁻` to `K⁺`: every
+weight of growth rate below `δ₀` whose slope has limits in `(-δ₀, 0)` and `(0, δ₀)` meets the
+weighted-tail condition along each of them, and makes each extended operator Fredholm of index
+`λ_C - λ_D + dim C`. The statement for a single trajectory is the case of singletons.
+
 ## Main results
 
 * `ContDiff.isFredholm_and_index_coprod_endTailL_hessianOperator`: for slopes with limits
@@ -80,11 +88,14 @@ unweighted linearized operator, `IsIntegralCurve.index_trajectoryOperator_hessia
   `δ₀ > 0`, below both spectral gaps, for which the same holds for every slope with limits in
   `(-δ₀, 0)` and `(0, δ₀)`, assuming the weighted-tail condition.
 * `ContDiff.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact`: one
-  threshold `δ₀ > 0` for all paths with ends in a compact set on which the nullity of the Hessian
-  is locally constant, assuming the weighted-tail condition.
+  threshold `δ₀ > 0` for all paths from a compact set `K⁻` to a compact set `K⁺`, on each of which
+  the nullity of the Hessian is locally constant, assuming the weighted-tail condition.
+* `IsCompact.exists_forall_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator`:
+  one threshold `δ₀ > 0` for all negative gradient trajectories from `K⁻` to `K⁺`, below which
+  every weight gives the weighted-tail condition and the extended operators are Fredholm of index
+  `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
 * `IsIntegralCurve.exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator`:
-  a threshold `δ₀ > 0` below which every weight gives the weighted-tail condition and the
-  extended operator is Fredholm of index `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
+  the same for a single trajectory.
 * `exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator_log_cosh`
   (namespace `IsIntegralCurve`): the same for the weights `δ log (cosh s)` with `0 < δ < δ₀`.
 * `exists_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isNondegenerateCriticalPoint`
@@ -198,22 +209,27 @@ theorem exists_isFredholm_and_index_coprod_endTailL_hessianOperator
         rw [Real.dist_0_eq_abs, abs_of_pos hμ.1]; linarith [hμ.2, min_le_right εp εq]))
       hmem AL hAL⟩
 
-/-- **A spectral-gap threshold uniform over a compact set of ends.** Let `f` be a `C²` function on
-a finite-dimensional real inner product space and `K` a compact set, for instance a compact subset
-of the critical manifolds of a Morse–Bott function, on which the nullity of the Hessian is locally
-constant (it suffices that near each `x ∈ K` within `K` it is eventually at least its value at
-`x`). There is one threshold `δ₀ > 0`, below the nonzero spectrum of `Hess f(x)` in absolute value
-for every `x ∈ K`, such that for every continuous path `γ` from a point `p ∈ K` at `-∞` to a point
-`q ∈ K` at `+∞`, every continuous slope with limits in `(-δ₀, 0)` at `-∞` and `(0, δ₀)` at `+∞`,
-and every weight and cutoffs meeting the weighted-tail condition `hmem` (which is assumed here),
-the extended operator is Fredholm of index `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
-The uniform gap is `IsCompact.exists_pos_forall_le_norm_of_hasEigenvalue`. -/
+/-- **A spectral-gap threshold uniform over compact sets of ends.** Let `f` be a `C²` function on
+a finite-dimensional real inner product space, and `K⁻` and `K⁺` compact sets, for instance compact
+subsets of two critical manifolds of a Morse–Bott function, on each of which the nullity of the
+Hessian is locally constant (it suffices that near each `x` within the set it is eventually at
+least its value at `x`). There is one threshold `δ₀ > 0`, below the nonzero spectrum of `Hess f(x)`
+in absolute value for every `x ∈ K⁻ ∪ K⁺`, such that for every continuous path `γ` from a point
+`p ∈ K⁻` at `-∞` to a point `q ∈ K⁺` at `+∞`, every continuous slope with limits in `(-δ₀, 0)` at
+`-∞` and `(0, δ₀)` at `+∞`, and every weight and cutoffs meeting the weighted-tail condition `hmem`
+(which is assumed here), the extended operator is Fredholm of index
+`morseIndex f p - morseIndex f q + dim ker Hess f(p)`. The uniform gaps are
+`IsCompact.exists_pos_forall_le_norm_of_hasEigenvalue`. -/
 theorem exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact
-    (hf : ContDiff ℝ 2 f) {K : Set E} (hK : IsCompact K)
-    (hker : ∀ x ∈ K, ∀ᶠ y in 𝓝[K] x,
+    (hf : ContDiff ℝ 2 f) {Kminus Kplus : Set E} (hKminus : IsCompact Kminus)
+    (hKplus : IsCompact Kplus)
+    (hkerminus : ∀ x ∈ Kminus, ∀ᶠ y in 𝓝[Kminus] x,
+      Module.finrank ℝ (LinearMap.ker (hessianOperator f x : E →ₗ[ℝ] E)) ≤
+        Module.finrank ℝ (LinearMap.ker (hessianOperator f y : E →ₗ[ℝ] E)))
+    (hkerplus : ∀ x ∈ Kplus, ∀ᶠ y in 𝓝[Kplus] x,
       Module.finrank ℝ (LinearMap.ker (hessianOperator f x : E →ₗ[ℝ] E)) ≤
         Module.finrank ℝ (LinearMap.ker (hessianOperator f y : E →ₗ[ℝ] E))) :
-    ∃ δ₀ > 0, ∀ {γ : ℝ → E} {p q : E}, p ∈ K → q ∈ K → Continuous γ →
+    ∃ δ₀ > 0, ∀ {γ : ℝ → E} {p q : E}, p ∈ Kminus → q ∈ Kplus → Continuous γ →
       Tendsto γ atBot (𝓝 p) → Tendsto γ atTop (𝓝 q) →
       ∀ {w c : ℝ → ℝ} {χ : Fin 2 → ℝ → ℝ} {δminus δplus : ℝ},
       Continuous c → Tendsto c atBot (𝓝 δminus) → Tendsto c atTop (𝓝 δplus) →
@@ -231,18 +247,22 @@ theorem exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_is
             w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) hmem)).index =
             (morseIndex f p : ℤ) - morseIndex f q +
               Module.finrank ℝ (LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E)) := by
-  obtain ⟨δ₀, hδ₀, hgap⟩ := hK.exists_pos_forall_le_norm_of_hasEigenvalue
-    (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous.continuousOn
-    (fun x _ ↦ (hf.contDiffAt (x := x)).isSelfAdjoint_hessianOperator.isSymmetric) hker
-  refine ⟨δ₀, hδ₀, fun hp hq hγ hbot htop _ _ _ _ _ hc hcbot hctop hδminus' hδminus hδplus
-    hδplus' hmem AL hAL ↦ hf.isFredholm_and_index_coprod_endTailL_hessianOperator hγ hbot htop
-      hc hcbot hctop hδminus hδplus (fun μ hμ hμe ↦ ?_) (fun μ hμ hμe ↦ ?_) hmem AL hAL⟩
-  · have := hgap _ hp μ hμe hμ.2.ne
+  have hH := (hf.contDiff_hessianOperator (m := 0) (by norm_num)).continuous
+  have hsym (x : E) := (hf.contDiffAt (x := x)).isSelfAdjoint_hessianOperator.isSymmetric
+  obtain ⟨εminus, hεminus, hgapminus⟩ :=
+    hKminus.exists_pos_forall_le_norm_of_hasEigenvalue hH.continuousOn (fun x _ ↦ hsym x) hkerminus
+  obtain ⟨εplus, hεplus, hgapplus⟩ :=
+    hKplus.exists_pos_forall_le_norm_of_hasEigenvalue hH.continuousOn (fun x _ ↦ hsym x) hkerplus
+  refine ⟨min εminus εplus, lt_min hεminus hεplus, fun hp hq hγ hbot htop _ _ _ _ _ hc hcbot hctop
+    hδminus' hδminus hδplus hδplus' hmem AL hAL ↦
+      hf.isFredholm_and_index_coprod_endTailL_hessianOperator hγ hbot htop hc hcbot hctop hδminus
+        hδplus (fun μ hμ hμe ↦ ?_) (fun μ hμ hμe ↦ ?_) hmem AL hAL⟩
+  · have := hgapminus _ hp μ hμe hμ.2.ne
     rw [Real.norm_eq_abs, abs_of_neg hμ.2] at this
-    linarith [hμ.1]
-  · have := hgap _ hq μ hμe hμ.1.ne'
+    linarith [hμ.1, min_le_left εminus εplus]
+  · have := hgapplus _ hq μ hμe hμ.1.ne'
     rw [Real.norm_eq_abs, abs_of_pos hμ.1] at this
-    linarith [hμ.2]
+    linarith [hμ.2, min_le_right εminus εplus]
 
 /-- **A nondegenerate starting point.** Let `γ` be a continuous path, for instance a negative
 gradient trajectory, of a `C²` function from a nondegenerate critical point `p` to a critical
@@ -282,6 +302,92 @@ theorem exists_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isNondege
     Nat.cast_zero, add_zero]
 
 end ContDiff
+
+namespace IsCompact
+
+/-- **The Morse–Bott linearization with free endpoints, uniformly over compact families.** Let `f`
+be a `C²` function on a finite-dimensional real inner product space, and `K⁻` and `K⁺` compact
+sets on which `f` takes the values `a` and `b`, at each point of which `f` is `C³` and
+satisfies the Łojasiewicz inequality `lam * |f x - f p| ≤ ‖∇f x‖ ^ 2`, and on each of which the
+nullity of the Hessian is locally constant: for instance compact pieces of two critical manifolds
+of a Morse–Bott function. There is one threshold `δ₀ > 0`, below a common rate of exponential
+convergence of the trajectories at their ends and below the nonzero spectrum of all the Hessians
+at points of `K⁻ ∪ K⁺` in absolute value, with the following property. Let `γ` be any negative
+gradient trajectory from a point `p ∈ K⁻` at `-∞` to a point `q ∈ K⁺` at `+∞`. Let `w` be a
+continuous weight growing at most like `δ |s| + C` on the supports of the cutoffs, with `δ < δ₀`,
+let `c` be a continuous slope with limits `δ⁻ ∈ (-δ₀, 0)` at `-∞` and `δ⁺ ∈ (0, δ₀)` at `+∞`, and
+let `χ 0` and `χ 1` be `C¹` cutoffs bounded by `1`, with compactly supported derivatives, vanishing
+on half-lines `(b₀, ∞)` and `(-∞, b₁)`. Then:
+
+* the end tails of the free variables `v ∈ ker Hess f(p)` through `χ 0` and `v ∈ ker Hess f(q)`
+  through `χ 1` lie in `L²`;
+* the trajectory operator `u ↦ u' + (Hess f(γ) - c) u` from `W^{1,2}(ℝ, E)` to `L²(ℝ, E)` with
+  these free variables adjoined is Fredholm of index
+  `morseIndex f p - morseIndex f q + dim ker Hess f(p)`.
+
+So one weight, for instance `δ log (cosh s)` with `δ < δ₀`, serves every trajectory between the
+two families. The common rate is `IsCompact.exists_forall_memLp_endTail_hessianOperator_atBot`
+and its `atTop` companion, and the common spectral gap is
+`ContDiff.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact`. The
+case of a single trajectory, with `K⁻ = {p}` and `K⁺ = {q}`, is
+`IsIntegralCurve.exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator`. -/
+theorem exists_forall_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator
+    {Kminus Kplus : Set E} {a b : ℝ} (hKminus : IsCompact Kminus) (hKplus : IsCompact Kplus)
+    (hf : ContDiff ℝ 2 f) (hf₃minus : ∀ p ∈ Kminus, ContDiffAt ℝ 3 f p)
+    (hf₃plus : ∀ q ∈ Kplus, ContDiffAt ℝ 3 f q) (hfminus : ∀ p ∈ Kminus, f p = a)
+    (hfplus : ∀ q ∈ Kplus, f q = b)
+    (hlojminus : ∀ p ∈ Kminus, ∃ lam > 0, ∀ᶠ x in 𝓝 p, lam * |f x - f p| ≤ ‖∇ f x‖ ^ 2)
+    (hlojplus : ∀ q ∈ Kplus, ∃ lam > 0, ∀ᶠ x in 𝓝 q, lam * |f x - f q| ≤ ‖∇ f x‖ ^ 2)
+    (hkerminus : ∀ x ∈ Kminus, ∀ᶠ y in 𝓝[Kminus] x,
+      Module.finrank ℝ (LinearMap.ker (hessianOperator f x : E →ₗ[ℝ] E)) ≤
+        Module.finrank ℝ (LinearMap.ker (hessianOperator f y : E →ₗ[ℝ] E)))
+    (hkerplus : ∀ x ∈ Kplus, ∀ᶠ y in 𝓝[Kplus] x,
+      Module.finrank ℝ (LinearMap.ker (hessianOperator f x : E →ₗ[ℝ] E)) ≤
+        Module.finrank ℝ (LinearMap.ker (hessianOperator f y : E →ₗ[ℝ] E))) :
+    ∃ δ₀ > 0, ∀ {γ : ℝ → E} {p q : E}, IsIntegralCurve γ (fun _ x ↦ -∇ f x) → p ∈ Kminus →
+      q ∈ Kplus → Tendsto γ atBot (𝓝 p) → Tendsto γ atTop (𝓝 q) →
+      ∀ {w c : ℝ → ℝ} {χ : Fin 2 → ℝ → ℝ} {δ C b₀ b₁ δminus δplus : ℝ},
+      Continuous w → (∀ i, ∀ s ∈ Function.support (χ i), w s ≤ δ * |s| + C) → δ < δ₀ →
+      Continuous c → Tendsto c atBot (𝓝 δminus) → Tendsto c atTop (𝓝 δplus) →
+      -δ₀ < δminus → δminus < 0 → 0 < δplus → δplus < δ₀ →
+      (∀ i, ContDiff ℝ 1 (χ i)) → (∀ i, HasCompactSupport (deriv (χ i))) →
+      (∀ i s, |χ i s| ≤ 1) → Function.support (χ 0) ⊆ Iic b₀ →
+      Function.support (χ 1) ⊆ Ici b₁ →
+      (∀ i, ∀ v ∈ ![LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E),
+          LinearMap.ker (hessianOperator f q : E →ₗ[ℝ] E)] i,
+        MemLp (endTail w (χ i) (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) v) 2) ∧
+      ∀ hmem (AL : Lp (E →L[ℝ] E) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))),
+        AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
+          (fun s ↦ hessianOperator f (γ s) - c s • ContinuousLinearMap.id ℝ E) →
+        ((trajectoryOperator (p := 2) AL).coprod (endTailL (K := ![LinearMap.ker
+            (hessianOperator f p : E →ₗ[ℝ] E), LinearMap.ker (hessianOperator f q : E →ₗ[ℝ] E)])
+            w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) hmem)).IsFredholm ∧
+          ((trajectoryOperator (p := 2) AL).coprod (endTailL (K := ![LinearMap.ker
+            (hessianOperator f p : E →ₗ[ℝ] E), LinearMap.ker (hessianOperator f q : E →ₗ[ℝ] E)])
+            w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) hmem)).index =
+            (morseIndex f p : ℤ) - morseIndex f q +
+              Module.finrank ℝ (LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E)) := by
+  obtain ⟨κminus, hκminus, hmemminus⟩ :=
+    hKminus.exists_forall_memLp_endTail_hessianOperator_atBot hf hf₃minus hfminus hlojminus
+  obtain ⟨κplus, hκplus, hmemplus⟩ :=
+    hKplus.exists_forall_memLp_endTail_hessianOperator_atTop hf hf₃plus hfplus hlojplus
+  obtain ⟨ε, hε, hgap⟩ :=
+    hf.exists_forall_isFredholm_and_index_coprod_endTailL_hessianOperator_of_isCompact hKminus
+      hKplus hkerminus hkerplus
+  -- The threshold lies below both rates of convergence and both spectral gaps.
+  have h₁ : min (min κminus κplus) ε ≤ κminus := (min_le_left _ _).trans (min_le_left _ _)
+  have h₂ : min (min κminus κplus) ε ≤ κplus := (min_le_left _ _).trans (min_le_right _ _)
+  have h₃ : min (min κminus κplus) ε ≤ ε := min_le_right _ _
+  refine ⟨min (min κminus κplus) ε, lt_min (lt_min hκminus hκplus) hε, ?_⟩
+  intro γ p q hγ hp hq hbot htop w c χ δ C b₀ b₁ δminus δplus hw hwδ hδ hc hcbot hctop hδminus'
+    hδminus hδplus hδplus' hχ hχ' hχ₁ hχ₀ hχ₁'
+  exact ⟨Fin.forall_fin_two.2 ⟨fun v hv ↦ hmemminus hγ hp hbot hw (hχ 0) (hχ' 0) (hχ₁ 0) hχ₀
+    (hwδ 0) (hδ.trans_le h₁) (LinearMap.mem_ker.1 hv) 2, fun v hv ↦ hmemplus hγ hq htop hw (hχ 1)
+    (hχ' 1) (hχ₁ 1) hχ₁' (hwδ 1) (hδ.trans_le h₂) (LinearMap.mem_ker.1 hv) 2⟩,
+    hgap hp hq hγ.continuous hbot htop hc hcbot hctop ((neg_le_neg h₃).trans_lt hδminus') hδminus
+      hδplus (hδplus'.trans_le h₃)⟩
+
+end IsCompact
 
 namespace IsIntegralCurve
 
@@ -330,21 +436,19 @@ theorem exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOpe
             w χ (.id ℝ E) (fun s ↦ hessianOperator f (γ s)) hmem)).index =
             (morseIndex f p : ℤ) - morseIndex f q +
               Module.finrank ℝ (LinearMap.ker (hessianOperator f p : E →ₗ[ℝ] E)) := by
-  obtain ⟨κp, hκp, hmemp⟩ := hγ.exists_forall_memLp_endTail_hessianOperator_atBot hf hp hlojp hbot
-  obtain ⟨κq, hκq, hmemq⟩ := hγ.exists_forall_memLp_endTail_hessianOperator_atTop hf hq hlojq htop
-  obtain ⟨ε, hε, hgap⟩ :=
-    hf.exists_isFredholm_and_index_coprod_endTailL_hessianOperator hγ.continuous hbot htop
-  -- The threshold lies below both rates of convergence and both spectral gaps.
-  have h₁ : min (min κp κq) ε ≤ κp := (min_le_left _ _).trans (min_le_left _ _)
-  have h₂ : min (min κp κq) ε ≤ κq := (min_le_left _ _).trans (min_le_right _ _)
-  have h₃ : min (min κp κq) ε ≤ ε := min_le_right _ _
-  refine ⟨min (min κp κq) ε, lt_min (lt_min hκp hκq) hε, ?_⟩
-  intro w c χ δ C b₀ b₁ δminus δplus hw hwδ hδ hc hcbot hctop hδminus' hδminus hδplus hδplus'
-    hχ hχ' hχ₁ hχ₀ hχ₁'
-  exact ⟨Fin.forall_fin_two.2 ⟨fun v hv ↦ hmemp hw (hχ 0) (hχ' 0) (hχ₁ 0) hχ₀ (hwδ 0)
-    (hδ.trans_le h₁) (LinearMap.mem_ker.1 hv) 2, fun v hv ↦ hmemq hw (hχ 1) (hχ' 1) (hχ₁ 1) hχ₁'
-    (hwδ 1) (hδ.trans_le h₂) (LinearMap.mem_ker.1 hv) 2⟩,
-    hgap hc hcbot hctop ((neg_le_neg h₃).trans_lt hδminus') hδminus hδplus (hδplus'.trans_le h₃)⟩
+  -- The singleton case of the uniform statement: on a singleton the nullity is constant.
+  have hker {x : E} : ∀ y ∈ ({x} : Set E), ∀ᶠ z in 𝓝[{x}] y,
+      Module.finrank ℝ (LinearMap.ker (hessianOperator f y : E →ₗ[ℝ] E)) ≤
+        Module.finrank ℝ (LinearMap.ker (hessianOperator f z : E →ₗ[ℝ] E)) := fun y hy ↦
+    eventually_nhdsWithin_of_forall fun z hz ↦ by
+      rw [Set.mem_singleton_iff.1 hy, Set.mem_singleton_iff.1 hz]
+  exact (isCompact_singleton
+    |>.exists_forall_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator
+      isCompact_singleton hf (by simpa using hp) (by simpa using hq)
+      (fun _ h ↦ congrArg f (Set.mem_singleton_iff.1 h))
+      (fun _ h ↦ congrArg f (Set.mem_singleton_iff.1 h)) (by simpa using hlojp)
+      (by simpa using hlojq) hker hker).imp fun _ ⟨hδ₀, h⟩ ↦
+        ⟨hδ₀, h hγ (Set.mem_singleton p) (Set.mem_singleton q) hbot htop⟩
 
 /-- **The weights `δ log (cosh s)`.** Under the hypotheses of
 `IsIntegralCurve.exists_memLp_endTail_and_isFredholm_and_index_coprod_endTailL_hessianOperator`,

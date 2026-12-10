@@ -15,7 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Parabolic and column-frame stabilizer indices in general linear groups
@@ -53,7 +53,7 @@ of `grh-lean` (commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Co
 Anthropic, PBC), reusing `TauCeti.BlockTriangularGroup.diagBlock`,
 `TauCeti.BlockTriangularGroup.diagBlocks_surjective`, and `TauCeti.orbit_submatrix_one`,
 `Matrix.submatrix_one_mul_submatrix_one` and `Matrix.mulVec_submatrix_one_injective` from
-`TauCeti.LinearAlgebra.Matrix.Submatrix`, and `TauCeti.blockTriangularGroup`. Generalizes
+`TauCeti.LinearAlgebra.Matrix.Submatrix.Basic`, and `TauCeti.blockTriangularGroup`. Generalizes
 `index_stabilizer_submatrix_one` to arbitrary fields `k` (dropping `[Finite k]`) and
 `cast_index_stabilizer_submatrix_one` from `ℂ` to any field `K` with `(Nat.card k : K) ≠ 0`
 (also dropping `[Finite k]`).

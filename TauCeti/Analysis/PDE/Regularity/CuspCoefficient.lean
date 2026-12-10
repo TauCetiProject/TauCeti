@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import Mathlib.Topology.MetricSpace.Holder
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Topology.MetricSpace.Holder

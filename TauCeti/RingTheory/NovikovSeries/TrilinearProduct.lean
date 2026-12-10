@@ -50,6 +50,16 @@ product well defined. No basis enters the definition, so the product does not de
   (`TauCeti.NovikovSeries.trilinearProduct_mem_gradeByCoeff`). For the Poincaré pairing of a
   closed manifold of dimension `2d`, with `n = n' = 2d`, the degree axiom `δ A = 2 c₁(A)` and
   `deg q^A = 2 c₁(A)`, this says `deg (a ⋆ b) = deg a + deg b`.
+* **Structure constants.** For finite bases `bV`, `bW` and `bM` of `V`, `W` and `M`, the
+  structure constants `Mᵢⱼₖ = ∑_A q^A b^*_k(bV i ⋆_A bW j)` are Novikov series
+  (`TauCeti.NovikovSeries.trilinearProductMatrix`); in the left dual basis of a basis `e` of `P`
+  the coefficient of `q^A` in `Mᵢⱼₖ` is `Ω_A(bV i, bW j, e_k)`
+  (`TauCeti.NovikovSeries.coeff_trilinearProductMatrix_leftDualBasis`). Over a commutative
+  exponent monoid they determine the product: in coordinates, `(a ⋆ b)ₖ = ∑ᵢ ∑ⱼ aᵢ bⱼ Mᵢⱼₖ`
+  (`TauCeti.NovikovSeries.basisCoords_trilinearProduct`). If `Ω_A` vanishes on basis vectors
+  whose degrees do not add up to `n + δ A`, so do the structure constants in the left dual
+  basis of `e`
+  (`TauCeti.NovikovSeries.add_add_eq_of_mem_support_trilinearProductMatrix_leftDualBasis`).
 * **Bilinearity over the Novikov ring.** Over a commutative exponent monoid the product is
   bilinear for the action of `Λ = NovikovSeries R H N`
   (`TauCeti.NovikovSeries.trilinearProduct_smul_left`,
@@ -66,6 +76,13 @@ product well defined. No basis enters the definition, so the product does not de
   `Ω_A(a, u, c) = 0` for `A ≠ 0`, then the constant series `u` is a right unit
   (`TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_right`), and likewise on the left
   (`TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_left`).
+* **Naturality in the exponents.** Pushing the product forward along a period-rescaling
+  homomorphism `φ` of exponents gives the product of the pushforwards for the pushforward of `Ω`
+  (`TauCeti.NovikovSeries.map_trilinearProduct`). So the coefficient comparison `q^A ↦ e^(-q A)`
+  carries the quantum product to a product over the Floer Novikov ring. If the nonzero forms of
+  `Ω` lie in the range of an injective `φ`, as the three-point forms of a symplectic manifold lie
+  in the spherical classes, the product of series pushed forward along `φ` is computed by the
+  restriction of `Ω` (`TauCeti.NovikovSeries.trilinearProduct_map_map_of_support_subset`).
 * **Associativity.** Over a commutative exponent monoid both bracketings of three series are triple
   convolutions with series of trilinear maps, so the product is associative as soon as it is
   associative on constant series (`TauCeti.NovikovSeries.trilinearProduct_assoc_of_single`). The
@@ -91,6 +108,8 @@ product well defined. No basis enters the definition, so the product does not de
   of trilinear forms `Ω` through a perfect pairing `p`.
 * `TauCeti.NovikovSeries.trilinearProductₗ Ω p`: the same product as a bilinear map over the
   Novikov ring.
+* `TauCeti.NovikovSeries.trilinearProductMatrix`: the structure constants of the product in
+  finite bases.
 
 ## Main results
 
@@ -103,6 +122,12 @@ product well defined. No basis enters the definition, so the product does not de
   degree axiom.
 * `TauCeti.NovikovSeries.trilinearProduct_smul_left`,
   `TauCeti.NovikovSeries.trilinearProduct_smul_right`: bilinearity over the Novikov ring.
+* `TauCeti.NovikovSeries.map_trilinearProduct`: the product is natural in the exponents.
+* `TauCeti.NovikovSeries.trilinearProduct_map_map_of_support_subset`: if the support of `Ω` lies
+  in the range of an injective `φ`, the product of the pushforwards of two series along `φ` is the
+  pushforward of their product for the restriction `comap φ Ω`.
+* `TauCeti.NovikovSeries.basisCoords_trilinearProduct`: the product in coordinates, through its
+  structure constants.
 * `TauCeti.NovikovSeries.trilinearProduct_apply_eq_neg_one_pow_smul`: graded commutativity.
 * `TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_right`,
   `TauCeti.NovikovSeries.trilinearProduct_apply_eq_self_left`: the unit.
@@ -223,6 +248,46 @@ theorem coeff_trilinearProduct_single_zero_single_zero_eq_sum {ι : Type*} [Deci
   rw [coeff_trilinearProduct_single_zero_single_zero, p.trilinearProduct_apply_eq_sum e]
 
 end AddZeroClass
+
+section Map
+
+variable {H' : Type*} [AddZeroClass H'] {N' : H' →+ ℝ} (p : M →ₗ[R] P →ₗ[R] R) [p.IsPerfPair]
+
+/-- **The product is natural in the exponents.** Pushing the product `a ⋆ b` forward along a
+period-rescaling homomorphism `φ` of exponents gives the product of the pushforwards of `a` and
+`b` for the pushforward of `Ω`. For the coefficient comparison `q^A ↦ e^(-q A)` from the classes
+of `H₂(X; ℤ)` to the period group of capped Floer theory, this carries the small quantum product
+over `Λ_ω` to the product over the Floer Novikov ring of the compared series of three-point
+forms. -/
+theorem map_trilinearProduct [AddZeroClass H] {N : H →+ ℝ}
+    (Ω : NovikovSeries (V →ₗ[R] W →ₗ[R] P →ₗ[R] R) H N) (φ : H →+ H')
+    (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) (a : NovikovSeries V H N) (b : NovikovSeries W H N) :
+    map (AddMonoidHom.id M) φ hφ (Ω.trilinearProduct p a b) =
+      (map (AddMonoidHom.id _) φ hφ Ω).trilinearProduct p (map (AddMonoidHom.id V) φ hφ a)
+        (map (AddMonoidHom.id W) φ hφ b) := by
+  rw [trilinearProduct_apply, trilinearProduct_apply,
+    map_convolutionₗ φ hφ (β' := LinearMap.id) (ρ := AddMonoidHom.id _) (σ := AddMonoidHom.id _)
+      (fun _ _ => by simp),
+    map_convolutionₗ φ hφ (β' := LinearMap.id) (ρ := AddMonoidHom.id _) (σ := AddMonoidHom.id _)
+      (fun _ _ => by simp),
+    map_mapLinearEquiv]
+
+/-- **The product of series supported on a subgroup of classes.** If the exponents of nonzero
+coefficient of `Ω` lie in the range of an injective homomorphism `φ`, then the product of the
+pushforwards of two series along `φ` is the pushforward of their product for the restriction of
+`Ω`. For the inclusion of the spherical classes into `H₂(X; ℤ)`, whose three-point forms vanish
+outside the spherical classes, this computes the quantum product of series of spherical classes
+by the spherical three-point forms alone. -/
+theorem trilinearProduct_map_map_of_support_subset [AddGroup H] {N : H →+ ℝ}
+    {Ω : NovikovSeries (V →ₗ[R] W →ₗ[R] P →ₗ[R] R) H' N'} {φ : H →+ H'}
+    (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h) (hker : (φ.ker : Set H).Finite)
+    (hinj : Function.Injective φ) (hΩ : Ω.support ⊆ Set.range φ) (a : NovikovSeries V H N)
+    (b : NovikovSeries W H N) :
+    Ω.trilinearProduct p (map (AddMonoidHom.id V) φ hφ a) (map (AddMonoidHom.id W) φ hφ b) =
+      map (AddMonoidHom.id M) φ hφ ((comap φ hφ hker Ω).trilinearProduct p a b) := by
+  rw [map_trilinearProduct, map_comap_of_support_subset φ hφ hker hinj hΩ]
+
+end Map
 
 section AddMonoid
 
@@ -715,6 +780,97 @@ theorem trilinearProduct_assoc
     LinearMap.comp_apply, LinearMap.llcomp_apply] using congr($hext x y z w)
 
 end SuperAssociativity
+
+section StructureConstants
+
+variable {ι₁ ι₂ ι₀ : Type*} [Finite ι₀] (p : M →ₗ[R] P →ₗ[R] R) [p.IsPerfPair]
+  (bV : Module.Basis ι₁ R V) (bW : Module.Basis ι₂ R W) (bM : Module.Basis ι₀ R M)
+
+section AddZeroClass
+
+variable [AddZeroClass H] {N : H →+ ℝ} (Ω : NovikovSeries (V →ₗ[R] W →ₗ[R] P →ₗ[R] R) H N)
+
+/-- **The structure constants of the product** in bases `bV`, `bW` and `bM`: the `(i, j, k)` entry
+is the Novikov series of the `k`-th coordinates in `bM` of the products of the basis vectors,
+`∑_A q^A b^*_k(bV i ⋆_A bW j)`, so that `bV i ⋆ bW j = ∑_k Mᵢⱼₖ bM k`. In the left dual basis of a
+basis `e` of `P` its coefficient at `A` is `Ω_A(bV i, bW j, e_k)`
+(`TauCeti.NovikovSeries.coeff_trilinearProductMatrix_leftDualBasis`). -/
+def trilinearProductMatrix (Ω : NovikovSeries (V →ₗ[R] W →ₗ[R] P →ₗ[R] R) H N)
+    (p : M →ₗ[R] P →ₗ[R] R) [p.IsPerfPair] (bV : Module.Basis ι₁ R V) (bW : Module.Basis ι₂ R W)
+    (bM : Module.Basis ι₀ R M) (i : ι₁) (j : ι₂) (k : ι₀) : NovikovSeries R H N :=
+  basisCoords bM (Ω.trilinearProduct p (single 0 (bV i)) (single 0 (bW j))) k
+
+/-- The coefficient of `q^A` in a structure constant is the coordinate of the product `⋆_A` of the
+basis vectors. -/
+@[simp]
+theorem coeff_trilinearProductMatrix (i : ι₁) (j : ι₂) (k : ι₀) (A : H) :
+    (Ω.trilinearProductMatrix p bV bW bM i j k).coeff A =
+      bM.repr (p.trilinearProduct (Ω.coeff A) (bV i) (bW j)) k := by
+  rw [trilinearProductMatrix, coeff_basisCoords, coeff_trilinearProduct_single_zero_single_zero]
+
+/-- **The structure constants in a left dual basis.** For the left dual basis `e^k` of a basis `e`
+of `P`, the coefficient of `q^A` in the `(i, j, k)` structure constant is the value
+`Ω_A(bV i, bW j, e_k)` of the trilinear form: `bV i ⋆ bW j = ∑_A q^A ∑_k Ω_A(bV i, bW j, e_k) e^k`.
+For the Poincaré pairing and the three-point Gromov–Witten forms this is the formula of the quantum
+product through the left Poincaré duals. -/
+theorem coeff_trilinearProductMatrix_leftDualBasis [DecidableEq ι₀] (e : Module.Basis ι₀ R P)
+    (i : ι₁) (j : ι₂) (k : ι₀) (A : H) :
+    (Ω.trilinearProductMatrix p bV bW (p.leftDualBasis e) i j k).coeff A =
+      Ω.coeff A (bV i) (bW j) (e k) := by
+  rw [coeff_trilinearProductMatrix, LinearMap.leftDualBasis_repr_apply,
+    LinearMap.apply_trilinearProduct]
+
+/-- **The index condition of the structure constants.** Let the basis vectors have degrees `dV`,
+`dW` and `dP`, and let `Ω_A(bV i, bW j, e_l)` vanish unless `dV i + dW j + dP l = n + δ A`, as for
+the three-point forms of a closed symplectic manifold of dimension `n` with `δ A = 2 c₁(A)`. Then
+the structure constants in the left dual basis of `e` are supported on the classes `A` with
+`dV i + dW j + dP k = n + δ A`. -/
+theorem add_add_eq_of_mem_support_trilinearProductMatrix_leftDualBasis {Γ : Type*}
+    [AddCommMonoid Γ] [DecidableEq ι₀] {dV : ι₁ → Γ} {dW : ι₂ → Γ} {dP : ι₀ → Γ} {δ : H → Γ} {n : Γ}
+    (e : Module.Basis ι₀ R P)
+    (hΩ : ∀ A i j l, Ω.coeff A (bV i) (bW j) (e l) ≠ 0 → dV i + dW j + dP l = n + δ A)
+    {i : ι₁} {j : ι₂} {k : ι₀} {A : H}
+    (hA : A ∈ (Ω.trilinearProductMatrix p bV bW (p.leftDualBasis e) i j k).support) :
+    dV i + dW j + dP k = n + δ A := by
+  refine hΩ A i j k ?_
+  rw [← coeff_trilinearProductMatrix_leftDualBasis p bV bW Ω e]
+  exact mem_support.1 hA
+
+end AddZeroClass
+
+section AddCommMonoid
+
+variable [AddCommMonoid H] {N : H →+ ℝ} (Ω : NovikovSeries (V →ₗ[R] W →ₗ[R] P →ₗ[R] R) H N)
+  [Fintype ι₁] [Fintype ι₂]
+
+/-- **The product in coordinates.** In the coordinates of finite bases `bV`, `bW` and `bM`, the
+product of two Novikov series is given by the structure constants:
+`(a ⋆ b)ₖ = ∑ᵢ ∑ⱼ aᵢ bⱼ Mᵢⱼₖ`, products of Novikov series. Over the Novikov ring the product is
+bilinear and the constant series of the basis vectors form a basis, so the product is determined by
+the products of basis vectors. -/
+theorem basisCoords_trilinearProduct (a : NovikovSeries V H N) (b : NovikovSeries W H N)
+    (k : ι₀) :
+    basisCoords bM (Ω.trilinearProduct p a b) k =
+      ∑ i, ∑ j,
+        basisCoords bV a i * basisCoords bW b j * Ω.trilinearProductMatrix p bV bW bM i j k := by
+  let := module R V N
+  let := module R W N
+  let := module R M N
+  have := Fintype.ofFinite ι₀
+  have ha := (basis (N := N) bV).sum_repr a
+  have hb := (basis (N := N) bW).sum_repr b
+  simp only [basis_repr_apply, basis_apply] at ha hb
+  conv_lhs => rw [← trilinearProductₗ_apply Ω p, ← ha, ← hb]
+  simp only [map_sum, LinearMap.sum_apply, LinearMap.map_smul, LinearMap.smul_apply,
+    basisCoords_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  rw [trilinearProductMatrix, trilinearProductₗ_apply]
+  ring
+
+end AddCommMonoid
+
+end StructureConstants
 
 end NovikovSeries
 

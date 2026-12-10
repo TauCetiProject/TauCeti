@@ -25,6 +25,8 @@ converge when the other factor decays faster than any geometric sequence, as for
 * `PowerSeries.norm_coeff_invOfUnit_coe_le`: for a polynomial `p` and a unit `u`, the `k`-th
   coefficient of `invOfUnit p u` is at most `‖u⁻¹‖ * (1 + ‖u⁻¹‖ * ∑ᵢ ‖pᵢ‖) ^ k`. When `u` is the
   constant coefficient of `p`, `invOfUnit p u` is the inverse of `p`.
+* `PowerSeries.eq_invOfUnit_of_mul_mul_eq`: a common right-regular factor can be cancelled
+  when identifying an inverse.
 -/
 
 public section
@@ -32,6 +34,14 @@ public section
 namespace PowerSeries
 
 open Finset
+
+/-- If multiplying `S * B` on the right by a right-regular series `A` gives `A`, then `S`
+is the inverse of `B` with unit constant coefficient `u`. -/
+theorem eq_invOfUnit_of_mul_mul_eq {R : Type*} [Ring R] (S : R⟦X⟧) {A B : R⟦X⟧} {u : Rˣ}
+    (hA : IsRightRegular A) (hB : constantCoeff B = u) (h : S * (B * A) = A) :
+    S = B.invOfUnit u := by
+  apply left_inv_eq_right_inv _ (mul_invOfUnit B u hB)
+  exact hA (by simpa only [mul_assoc, one_mul] using h)
 
 variable {R : Type*} [SeminormedRing R]
 

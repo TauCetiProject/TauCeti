@@ -70,6 +70,10 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
 * `Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior`: at every point `x` outside the
   interior of a nonempty convex set `C` in a finite-dimensional real Hausdorff topological vector
   space, some nonzero continuous linear functional `l` has `l c ≤ l x` for all `c ∈ C`.
+* `TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub`: finitely many points of a
+  set `A` in a finite-dimensional real inner product space surround an interior point `t` of the
+  convex hull of `A` uniformly: in every direction `η` one of them lies at height at least
+  `κ * ‖η‖` above `t`, for a fixed `κ > 0`.
 
 ## References
 
@@ -77,6 +81,10 @@ relative-frontier points reduce the dimension in the Minkowski–Carathéodory t
   and 11.6.
 * J. M. Borwein and J. D. Vanderwerff, *Convex Functions: Constructions, Characterizations and
   Counterexamples*, Cambridge University Press, 2010, Theorem 2.4.7.
+
+`TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub` is adapted from
+`CKSD/Inference/ExponentialFamilyMLE.lean` in the lean-CKSD project,
+https://github.com/bjbraams/lean-CKSD.
 -/
 
 public section
@@ -245,3 +253,133 @@ theorem Convex.exists_strongDual_ne_zero_forall_le_of_notMem_interior {V : Type*
   · have := hle _ (subset_closure (mem_image_of_mem e hc))
     simp only [inner_sub_left, sub_nonpos] at this
     simpa [real_inner_comm] using this
+
+/-- **Finitely many points of a set surround an interior point of its convex hull.** If `t` lies
+in the interior of the convex hull of a set `A` in a finite-dimensional real inner product space,
+then there are a finite set `F ⊆ A` and `κ > 0` such that in every direction `η` some `y ∈ F` lies
+at height at least `κ * ‖η‖` above `t`, that is `κ * ‖η‖ ≤ ⟪η, y - t⟫`. -/
+theorem TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Set E} {t : E}
+    (ht : t ∈ interior (convexHull ℝ A)) :
+    ∃ F : Finset E, ↑F ⊆ A ∧ ∃ κ > 0, ∀ η : E, ∃ y ∈ F, κ * ‖η‖ ≤ ⟪η, y - t⟫ := by
+  classical
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.1 (mem_interior_iff_mem_nhds.1 ht)
+  set d := Module.finrank ℝ E
+  let b := stdOrthonormalBasis ℝ E
+  -- `t` and the points `t ± (ε / 2) • b i` lie in the convex hull of `A`
+  let z : Option (Fin d × Bool) → E := fun p ↦ p.elim t fun q ↦
+    t + ((if q.2 then 1 else -1) * (ε / 2)) • b q.1
+  have hz (p : Option (Fin d × Bool)) : z p ∈ convexHull ℝ A := by
+    rcases p with _ | ⟨i, s⟩
+    · exact interior_subset ht
+    refine hball ?_
+    rw [Metric.mem_ball, dist_eq_norm]
+    cases s <;> simp [z, norm_smul, b.orthonormal.1 i, abs_of_pos hε, hε]
+  have hG (p : Option (Fin d × Bool)) :
+      ∃ G : Finset E, ↑G ⊆ A ∧ z p ∈ convexHull ℝ (G : Set E) := by
+    simpa [convexHull_eq_union_convexHull_finite_subsets A] using hz p
+  choose G hGA hzG using hG
+  refine ⟨Finset.univ.biUnion G, by simpa using hGA, ε / 2 / (d + 1), by positivity, fun η ↦ ?_⟩
+  -- in direction `η`, each `z p` is at most as high as some point of `F`
+  have hgo (p : Option (Fin d × Bool)) :
+      ∃ y ∈ Finset.univ.biUnion G, ⟪η, z p - t⟫ ≤ ⟪η, y - t⟫ := by
+    obtain ⟨y, hy, hle⟩ := ((innerSL ℝ η).toLinearMap.convexOn convex_univ)
+      |>.exists_ge_of_mem_convexHull (subset_univ _) (hzG p)
+    refine ⟨y, Finset.mem_biUnion.2 ⟨p, Finset.mem_univ _, hy⟩, ?_⟩
+    simpa [inner_sub_right] using hle
+  have hnorm : ‖η‖ ≤ ∑ i, |⟪b i, η⟫| := by
+    conv_lhs => rw [← b.sum_repr' η]
+    refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+    rw [norm_smul, b.orthonormal.1 i, mul_one, Real.norm_eq_abs]
+  rcases isEmpty_or_nonempty (Fin d) with hd | hd
+  · obtain ⟨y, hy, hle⟩ := hgo none
+    refine ⟨y, hy, ?_⟩
+    simpa [z, le_antisymm (by simpa using hnorm) (norm_nonneg η)] using hle
+  obtain ⟨j, -, hj⟩ := Finset.exists_max_image Finset.univ (fun i ↦ |⟪b i, η⟫|)
+    Finset.univ_nonempty
+  have hsum : ‖η‖ ≤ (d + 1) * |⟪b j, η⟫| := by
+    have h := hnorm.trans (Finset.sum_le_card_nsmul _ _ _ fun i hi ↦ hj i hi)
+    simp only [Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h
+    nlinarith [abs_nonneg ⟪b j, η⟫]
+  obtain ⟨y, hy, hle⟩ := hgo (some (j, decide (0 ≤ ⟪b j, η⟫)))
+  refine ⟨y, hy, le_trans ?_ hle⟩
+  have hzt : ⟪η, z (some (j, decide (0 ≤ ⟪b j, η⟫))) - t⟫ = ε / 2 * |⟪b j, η⟫| := by
+    simp only [z, Option.elim_some, add_sub_cancel_left, inner_smul_right, real_inner_comm η]
+    rcases le_or_gt 0 ⟪η, b j⟫ with h | h
+    · simp [h, abs_of_nonneg h]
+    · simp [h.not_ge, abs_of_neg h]
+  rw [hzt, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+  nlinarith
+
+namespace Convex
+
+open Module
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [FiniteDimensional ℝ V] {P Q : Set V}
+
+/-- A nonempty convex set and a nonempty convex subset of its affine span disjoint from
+its relative interior admit a weak separation by a functional nonconstant on the first set.
+
+Adapted from `Mei/Analysis/Convex/Separation.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex. -/
+theorem exists_separating_of_disjoint_intrinsicInterior (hP : Convex ℝ P)
+    (hQ : Convex ℝ Q) (hneP : P.Nonempty) (hneQ : Q.Nonempty)
+    (hPQ : Q ⊆ affineSpan ℝ P) (hdisj : Disjoint (intrinsicInterior ℝ P) Q) :
+    ∃ (l : V →L[ℝ] ℝ) (c : ℝ),
+      l.toLinearMap.comp (vectorSpan ℝ P).subtype ≠ 0 ∧
+        (∀ x ∈ P, l x ≤ c) ∧ ∀ y ∈ Q, c ≤ l y := by
+  classical
+  obtain ⟨q, hq⟩ := hneP
+  let A := affineSpan ℝ P
+  let qA : A := ⟨q, subset_affineSpan ℝ P hq⟩
+  let : Nonempty A := ⟨qA⟩
+  let e := AffineIsometryEquiv.vaddConst ℝ qA
+  let a : A.direction →ᵃ[ℝ] V := A.subtype.comp e.toAffineEquiv.toAffineMap
+  have ha_coe (v : A.direction) : a v = (e v : V) := by
+    simp only [a, AffineMap.comp_apply, AffineSubspace.subtype_apply,
+      AffineEquiv.coe_toAffineMap, AffineIsometryEquiv.coe_toAffineEquiv]
+  have ha (v : A.direction) : a v = (v : V) + q := by
+    simpa [e, qA, vadd_eq_add] using ha_coe v
+  -- In these coordinates the relative interior is the ordinary interior.
+  have hpreimage (s : Set V) : a ⁻¹' s = e.toHomeomorph ⁻¹' ((↑) ⁻¹' s : Set A) := by
+    ext v
+    simp only [mem_preimage, ha_coe, AffineIsometryEquiv.coe_toHomeomorph]
+  have hint : interior (a ⁻¹' P) = a ⁻¹' intrinsicInterior ℝ P := by
+    rw [hpreimage, ← e.toHomeomorph.preimage_interior, hpreimage]
+    congr 1
+    ext x
+    simp only [A, mem_preimage, mem_intrinsicInterior, Subtype.coe_inj, exists_eq_right]
+  have hne_preimage {s : Set V} (hs : s ⊆ A) (hne : s.Nonempty) : (a ⁻¹' s).Nonempty := by
+    obtain ⟨x, hx⟩ := hne
+    refine ⟨⟨x - q, A.vsub_mem_direction (hs hx) qA.property⟩, ?_⟩
+    simpa only [mem_preimage, ha, sub_add_cancel] using hx
+  obtain ⟨f, c, hf, hfP, hfQ⟩ := geometric_hahn_banach_of_nonempty_interior
+    (hP.affine_preimage a) (hQ.affine_preimage a) (hint.symm ▸ hdisj.preimage a)
+    (hint.symm ▸ hne_preimage TauCeti.intrinsicInterior_subset_affineSpan
+      (Set.Nonempty.intrinsicInterior hP ⟨q, hq⟩)) (hne_preimage hPQ hneQ)
+  -- Extend the linear functional, absorbing the coordinate origin into the cutoff.
+  obtain ⟨g, hg⟩ := f.toLinearMap.exists_extend
+  let l : V →L[ℝ] ℝ := ⟨g, g.continuous_of_finiteDimensional⟩
+  have hl (v : A.direction) : l v = f v := DFunLike.congr_fun hg v
+  refine ⟨l, c + l q, ?_, ?_, ?_⟩
+  · intro hz
+    apply hf
+    ext v
+    have hv : (v : V) ∈ vectorSpan ℝ P := by
+      simpa only [A, direction_affineSpan] using v.property
+    have he := DFunLike.congr_fun hz ⟨v, hv⟩
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.zero_apply,
+      ContinuousLinearMap.coe_coe, zero_apply, hl] using he
+  · intro x hx
+    let v : A.direction := ⟨x - q, A.vsub_mem_direction (subset_affineSpan ℝ P hx) qA.property⟩
+    have hv : v ∈ a ⁻¹' P := by simpa only [mem_preimage, ha, v, sub_add_cancel] using hx
+    simpa only [← hl, v, map_sub, sub_le_iff_le_add] using hfP v hv
+  · intro x hx
+    let v : A.direction := ⟨x - q, A.vsub_mem_direction (hPQ hx) qA.property⟩
+    have hv : v ∈ a ⁻¹' Q := by simpa only [mem_preimage, ha, v, sub_add_cancel] using hx
+    simpa only [← hl, v, map_sub, le_sub_iff_add_le] using hfQ v hv
+
+end Convex

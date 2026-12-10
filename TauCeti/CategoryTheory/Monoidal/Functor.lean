@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import Mathlib.CategoryTheory.Functor.TwoSquare
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
+import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
+
 /-!
 # Monoidal functors: tensor comparisons, transport, and conjugates
 
@@ -148,11 +150,8 @@ theorem isIso_δ_of_isColimit_left {J : Type*} [Category* J] (K : J ⥤ C)
     (c : Cocone K) (hc : IsColimit c) (B : C)
     [PreservesColimit K (tensorRight B ⋙ F)]
     [PreservesColimit K (F ⋙ tensorRight (F.obj B))]
-    (h : ∀ j, IsIso (δ F (K.obj j) B)) : IsIso (δ F c.pt B) := by
-  have : IsIso (whiskerLeft K (F.oplaxCommTensorRight B)) := by
-    rw [NatTrans.isIso_iff_isIso_app]
-    exact h
-  exact isIso_app_coconePt_of_preservesColimit K (F.oplaxCommTensorRight B) c hc
+    (h : ∀ j, IsIso (δ F (K.obj j) B)) : IsIso (δ F c.pt B) :=
+  TauCeti.isIso_app_coconePt_of_forall_isIso_app (F.oplaxCommTensorRight B) hc h
 
 /-- An invertible unit comparison makes the tensor comparison at the right unit invertible. -/
 theorem isIso_δ_tensorUnit_right [IsIso (η F)] (A : C) :
@@ -168,11 +167,8 @@ theorem isIso_δ_of_isColimit_right {J : Type*} [Category* J] (K : J ⥤ C)
     (c : Cocone K) (hc : IsColimit c) (A : C)
     [PreservesColimit K (tensorLeft A ⋙ F)]
     [PreservesColimit K (F ⋙ tensorLeft (F.obj A))]
-    (h : ∀ j, IsIso (δ F A (K.obj j))) : IsIso (δ F A c.pt) := by
-  have : IsIso (whiskerLeft K (F.oplaxCommTensorLeft A)) := by
-    rw [NatTrans.isIso_iff_isIso_app]
-    exact h
-  exact isIso_app_coconePt_of_preservesColimit K (F.oplaxCommTensorLeft A) c hc
+    (h : ∀ j, IsIso (δ F A (K.obj j))) : IsIso (δ F A c.pt) :=
+  TauCeti.isIso_app_coconePt_of_forall_isIso_app (F.oplaxCommTensorLeft A) hc h
 
 /-- The unit comparison of an oplax monoidal functor carries the image of the left unitor
 `λ_ X` to the left unitor of the target: for any `g : F.obj X ⟶ Y`, the composite

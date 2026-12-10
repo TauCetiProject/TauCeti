@@ -47,7 +47,8 @@ of the first formula is the dimension of the orbit through `μ`
 an element of the Weyl group of `P^∨`, twice the counts are `dim O_μ - 2 ℓ(w)` for `X` in the open
 dominant chamber and `2 ℓ(w)` for `X` in the open antidominant chamber. Every element of this
 Weyl group acts on `t` as an element of the geometric Weyl group `N(T) / T`
-(`TauCeti.IsRootPlaneDecomposition.exists_forall_weylOrbitPoint_eq_smul`), and
+(`TauCeti.IsRootPlaneDecomposition.exists_forall_weylOrbitPoint_eq_smul`); for connected groups
+the two are isomorphic, covariantly on `t` (`TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv`).
 `TauCeti.Geometry.Symplectic.Coadjoint.Height.Length` reads these counts as Morse indices on the
 orbit manifold.
 

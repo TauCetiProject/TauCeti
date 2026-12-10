@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -87,6 +88,9 @@ at `f x`.
   the transition `ψ ∘ φ⁻¹` is differentiable.
 * `PartialDiffeomorph.fderiv_comp_symm_eq_comp`: the derivatives of transitions compose, the
   chain rule `D(ψ ∘ φ⁻¹) = D(ψ ∘ χ⁻¹) ∘ D(χ ∘ φ⁻¹)`.
+* `PartialDiffeomorph.mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero`: a map into a normed space
+  is critical at a point exactly when its coordinate expression through a partial diffeomorphism
+  onto a normed space is critical at the image point.
 * `PartialDiffeomorph.exists_norm_fderiv_comp_symm_le_mul_norm_fderiv_comp_extChartAt_symm`: on a
   boundaryless manifold, the differential of a `C¹` map into a normed space read through a partial
   diffeomorphism onto a normed space is bounded by a multiple of the one read in the preferred
@@ -412,6 +416,48 @@ theorem differentiableAt_comp_symm (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G
     DifferentiableAt 𝕜 (fun z ↦ ψ (φ.symm z)) (φ x) :=
   mdifferentiableAt_iff_differentiableAt.1 <| (ψ.mdifferentiableAt hn hψ).comp_of_eq (φ x)
     (φ.symm.mdifferentiableAt hn (φ.map_source hφ)) (φ.left_inv hφ)
+
+/-- A map `f` which is `C^m` at a point `x` of the source of a `C^n` partial diffeomorphism `ψ`
+into a normed space, with `m ≤ n`, has a coordinate expression `f ∘ ψ⁻¹` which is `C^m` at
+`ψ x`. -/
+theorem contDiffAt_comp_symm (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) {m : WithTop ℕ∞}
+    (hmn : m ≤ n) {f : M → G} {x : M} (hx : x ∈ ψ.source) (hf : ContMDiffAt I 𝓘(𝕜, G) m f x) :
+    ContDiffAt 𝕜 m (f ∘ ψ.symm) (ψ x) :=
+  contMDiffAt_iff_contDiffAt.1 <| hf.comp_of_eq
+    ((ψ.symm.contMDiffOn.contMDiffAt (ψ.open_target.mem_nhds (ψ.map_source hx))).of_le hmn)
+    (ψ.left_inv hx)
+
+/-- A map `f` which is critical at a point `x` of the source of a partial diffeomorphism `ψ` of
+nonzero regularity into a normed space has a coordinate expression `f ∘ ψ⁻¹` which is critical at
+`ψ x`. -/
+theorem fderiv_comp_symm_eq_zero (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) (hn : n ≠ 0)
+    {f : M → G} {x : M} (hx : x ∈ ψ.source) (hf : MDifferentiableAt I 𝓘(𝕜, G) f x)
+    (hfx : mvfderiv I f x = 0) : fderiv 𝕜 (f ∘ ψ.symm) (ψ x) = 0 := by
+  rw [← ψ.left_inv hx] at hf hfx
+  have h0 : mvfderiv 𝓘(𝕜, G') (f ∘ ψ.symm) (ψ x) = 0 := ContinuousLinearMap.ext fun u ↦
+    (mvfderiv_comp_apply (ψ x) hf (ψ.symm.mdifferentiableAt hn (ψ.map_source hx)) u).trans
+      (by simp [hfx])
+  exact ContinuousLinearMap.ext fun u ↦
+    (TauCeti.mvfderiv_eq_fderiv_apply _ _ u).symm.trans congr($h0 u)
+
+/-- **Criticality read through a partial diffeomorphism onto a normed space.** A map `f`
+differentiable at a point `x` of the source of a partial diffeomorphism `ψ` of nonzero regularity
+into a normed space is critical at `x` exactly when its coordinate expression `f ∘ ψ⁻¹` is critical
+at `ψ x`. -/
+theorem mvfderiv_eq_zero_iff_fderiv_comp_symm_eq_zero (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n)
+    (hn : n ≠ 0) {f : M → G} {x : M} (hx : x ∈ ψ.source) (hf : MDifferentiableAt I 𝓘(𝕜, G) f x) :
+    mvfderiv I f x = 0 ↔ fderiv 𝕜 (f ∘ ψ.symm) (ψ x) = 0 := by
+  refine ⟨ψ.fderiv_comp_symm_eq_zero hn hx hf, fun h ↦ ?_⟩
+  -- Near `x`, `f` is its coordinate expression read through `ψ`.
+  have hev : f =ᶠ[𝓝 x] (f ∘ ψ.symm) ∘ ψ :=
+    eventually_of_mem (ψ.open_source.mem_nhds hx) fun y hy ↦ by simp [ψ.left_inv hy]
+  have hf' := hf
+  rw [← ψ.left_inv hx] at hf'
+  have hg : MDifferentiableAt 𝓘(𝕜, G') 𝓘(𝕜, G) (f ∘ ψ.symm) (ψ x) :=
+    hf'.comp (ψ x) (ψ.symm.mdifferentiableAt hn (ψ.map_source hx))
+  rw [hev.mvfderiv_eq,
+    TauCeti.mvfderiv_comp_eq_zero_iff_of_isInvertible hg (ψ.isInvertible_mfderiv hn hx),
+    mvfderiv_eq_fderiv, h, ContinuousLinearMap.zero_comp]
 
 /-- **The chain rule for transitions.** For partial diffeomorphisms `ψ`, `χ`, `φ` into normed
 spaces whose sources contain `x`, the derivative of the transition `ψ ∘ φ⁻¹` at `φ x` is the

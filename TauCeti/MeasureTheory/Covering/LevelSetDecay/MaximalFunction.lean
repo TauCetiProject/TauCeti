@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Covering.LevelSetDecay
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.SetLIntegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # Decay of the level sets of a maximal function
@@ -111,8 +112,6 @@ theorem setLIntegral_maximalFunction_rpow_le_of_forall_measure_lt {S : Set E} {h
           (s ^ q * μ S + ∫⁻ z in S, g z ^ q ∂μ) := by
   have hσ : s ^ q ≠ 0 := (ENNReal.rpow_pos (pos_iff_ne_zero.2 hs) hs').ne'
   have hσ' : s ^ q ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hq.le hs'
-  have hDσ : (D * s) ^ q ≠ 0 :=
-    (ENNReal.rpow_pos (pos_iff_ne_zero.2 (mul_ne_zero hD hs)) (ENNReal.mul_ne_top hD' hs')).ne'
   -- The `Lᵖ` bound of the covering lemma for `f / s` and `g / (D s)`.
   have hcov := setLIntegral_rpow_le_of_forall_ball (μ := μ) (S := S) (R := R) (c := c)
     (ε := ε) (N := N) (p := q) (f := fun z => maximalFunction μ h z / s)
@@ -123,12 +122,11 @@ theorem setLIntegral_maximalFunction_rpow_le_of_forall_measure_lt {S : Set E} {h
     fun k x hx _ r hr hfill => subset_union_of_forall_measure_lt hD hD' hs hs' hspread k hx hr.2
       hfill
   -- `∫_S (φ / b)^q = (∫_S φ^q) (b^q)⁻¹` for the two rescaled functions.
-  have hdiv (φ : E → ℝ≥0∞) {b : ℝ≥0∞} (hb : b ^ q ≠ 0) :
+  have hdiv (φ : E → ℝ≥0∞) {b : ℝ≥0∞} (hb : b ≠ 0) :
       ∫⁻ z in S, (φ z / b) ^ q ∂μ = (∫⁻ z in S, φ z ^ q ∂μ) * (b ^ q)⁻¹ := by
-    simp_rw [ENNReal.div_rpow_of_nonneg _ _ hq.le, div_eq_mul_inv]
-    exact lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 hb)
+    rw [lintegral_div_const_rpow φ hb hq.le, mul_comm]
   beta_reduce at hcov
-  rw [hdiv _ hσ, hdiv _ hDσ, ENNReal.mul_rpow_of_nonneg _ _ hq.le,
+  rw [hdiv _ hs, hdiv _ (mul_ne_zero hD hs), ENNReal.mul_rpow_of_nonneg _ _ hq.le,
     ENNReal.mul_inv (Or.inl (ENNReal.rpow_pos (pos_iff_ne_zero.2 hD) hD').ne')
       (Or.inl (ENNReal.rpow_ne_top_of_nonneg hq.le hD'))] at hcov
   set A := N ^ q * (1 - 4 ^ finrank ℝ E * ε / c * N ^ q)⁻¹

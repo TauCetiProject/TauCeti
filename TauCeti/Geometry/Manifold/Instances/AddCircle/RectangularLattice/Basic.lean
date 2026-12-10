@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 public import TauCeti.Geometry.Manifold.Algebra.Quotient
 public import TauCeti.Geometry.Manifold.Instances.AddCircle
+public import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # The torus `ℝ / pℤ × ℝ / qℤ` as the quotient of `ℂ` by a rectangular lattice
@@ -43,6 +44,7 @@ are local diffeomorphisms; along them the isomorphism is the real-linear identif
   representatives.
 * `TauCeti.hasMFDerivAt_rectangularLatticeQuotientAddEquiv`: its derivative at every point is
   `z ↦ (Re z, Im z)`.
+* `TauCeti.mfderiv_rectangularLatticeQuotientAddEquiv`: the same, stated for `mfderiv`.
 
 ## References
 
@@ -130,10 +132,6 @@ instance : DiscreteTopology (rectangularLattice p q) :=
 
 instance : IsZLattice ℝ (rectangularLattice p q).toIntSubmodule :=
   inferInstanceAs (IsZLattice ℝ (rectangularPeriodPair p q).lattice)
-
-/-- The torus `ℂ ⧸ (pℤ + qiℤ)` is connected, as the image of `ℂ`. -/
-instance : ConnectedSpace (ℂ ⧸ rectangularLattice p q) :=
-  QuotientAddGroup.mk_surjective.connectedSpace continuous_quotient_mk'
 
 /-- A complex number lies in the lattice `pℤ + qiℤ` exactly when its real part vanishes in
 `ℝ / pℤ` and its imaginary part in `ℝ / qℤ`, that is, when they are integer multiples of `p` and
@@ -250,5 +248,22 @@ theorem hasMFDerivAt_rectangularLatticeQuotientAddEquiv (z : ℂ) :
     ext v
     exact congr($(h₁.mfderiv.symm.trans h₂.mfderiv) v)
   rwa [hd] at hΦ
+
+/-- The isomorphism `ℂ ⧸ (pℤ + qiℤ) ≃ ℝ / pℤ × ℝ / qℤ` is continuous. -/
+@[fun_prop]
+theorem continuous_rectangularLatticeQuotientAddEquiv :
+    Continuous (rectangularLatticeQuotientAddEquiv p q) := by
+  rw [← coe_rectangularLatticeQuotientDiffeomorph p q 0]
+  exact Diffeomorph.continuous _
+
+/-- The differential of `ℂ ⧸ (pℤ + qiℤ) ≃ ℝ / pℤ × ℝ / qℤ` at every point is the real-linear
+identification `z ↦ (Re z, Im z)` of the model `ℂ` with `ℝ × ℝ`, the tangent spaces of both sides
+being read in their quotient charts. -/
+@[simp]
+theorem mfderiv_rectangularLatticeQuotientAddEquiv (z : ℂ) :
+    mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ).prod 𝓘(ℝ)) (rectangularLatticeQuotientAddEquiv p q)
+        (z : ℂ ⧸ rectangularLattice p q) =
+      (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) :=
+  (hasMFDerivAt_rectangularLatticeQuotientAddEquiv p q z).mfderiv
 
 end TauCeti

@@ -460,6 +460,22 @@ theorem minimalCosetRepProdParabolicEquiv_apply (J : Set B)
     cs.minimalCosetRepProdParabolicEquiv J p = p.1.val * p.2.val :=
   (rfl)
 
+/-- **The length generating function factors along a standard parabolic subgroup.** Since
+`CoxeterSystem.minimalCosetRepProdParabolicEquiv` identifies `W` with pairs of a minimal coset
+representative and an element of `cs.parabolic J`, and lengths add, the length generating
+function of `W` is that of the minimal representatives times that of `cs.parabolic J`. -/
+theorem sum_pow_length_eq_mul [Fintype W] (J : Set B)
+    [Fintype {u : W // cs.IsMinimalCosetRep J u}] [Fintype (cs.parabolic J)]
+    {R : Type*} [Semiring R] (x : R) :
+    ∑ w : W, x ^ ℓ w =
+      (∑ u : {u : W // cs.IsMinimalCosetRep J u}, x ^ ℓ u.val) *
+        ∑ v : cs.parabolic J, x ^ ℓ v.val := by
+  rw [← (cs.minimalCosetRepProdParabolicEquiv J).sum_comp, Fintype.sum_prod_type,
+    Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
+  rw [minimalCosetRepProdParabolicEquiv_apply,
+    cs.length_mul_of_isMinimalCosetRep u.property v.property, pow_add]
+
 /-- For nested standard parabolic subgroups, multiplication restricts the minimal-coset
 factorization to the larger subgroup. In particular, the minimal representative of a coset
 inside the larger subgroup stays in that subgroup. -/

@@ -47,6 +47,10 @@ instance RingCon.isTwoSided_zeroIdeal (c : RingCon R) : c.zeroIdeal.IsTwoSided :
 @[simp] theorem RingCon.mem_zeroIdeal (c : RingCon R) {a : R} : a ∈ c.zeroIdeal ↔ c a 0 :=
   Set.ext_iff.mp c.coe_zeroIdeal a
 
+/-- The quotient map of `c` sends `a` to `0` exactly when `a` is related to `0` by `c`. -/
+theorem RingCon.mk'_eq_zero_iff (c : RingCon R) {a : R} : c.mk' a = 0 ↔ c a 0 := by
+  rw [← map_zero c.mk', RingCon.coe_mk', RingCon.eq]
+
 /-- Taking the zero class of a pullback is the same as pulling back the zero class. -/
 @[simp] theorem RingCon.zeroIdeal_comap {S : Type*} [Semiring S] (c : RingCon S)
     (f : R →+* S) : (c.comap f).zeroIdeal = c.zeroIdeal.comap f := by
@@ -84,9 +88,19 @@ theorem RingCon.zeroIdeal_mono : Monotone (RingCon.zeroIdeal (R := R)) :=
     (⨆ i, I i).toRingCon = ⨆ i, (I i).toRingCon :=
   Ideal.gc_toRingCon.l_iSup
 
+/-- The zero ideal generates the trivial congruence. -/
+@[simp] theorem Ideal.toRingCon_bot : (⊥ : Ideal R).toRingCon = ⊥ :=
+  Ideal.gc_toRingCon.l_bot
+
 /-- Every member of `I` is related to zero in `I.toRingCon`. -/
 theorem Ideal.toRingCon_of_mem (I : Ideal R) {a : R} (ha : a ∈ I) : I.toRingCon a 0 :=
   I.toRingCon.mem_zeroIdeal.mp ((Ideal.gc_toRingCon.le_u_l I) ha)
+
+/-- The unit ideal generates the congruence relating all elements. -/
+@[simp] theorem Ideal.toRingCon_top : (⊤ : Ideal R).toRingCon = ⊤ :=
+  eq_top_iff.mpr fun _ _ _ ↦ (⊤ : Ideal R).toRingCon.trans
+    ((⊤ : Ideal R).toRingCon_of_mem Submodule.mem_top)
+    ((⊤ : Ideal R).toRingCon.symm ((⊤ : Ideal R).toRingCon_of_mem Submodule.mem_top))
 
 /-- Mapping the generated congruence with `RingCon.mapGen` agrees with generating the
 congruence of the image ideal, even when the homomorphism is not surjective. -/

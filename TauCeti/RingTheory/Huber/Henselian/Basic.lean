@@ -87,7 +87,7 @@ theorem henselianRing_of_isOpen_subring {B : Subring A}
     HenselianRing B I := by
   classical
   refine ⟨fun x hx ↦ mem_jacobson_of_isOpen_subring hopen hle (hI x hx),
-    fun f hf a hfa hu ↦ ?_⟩
+    fun f _ a hfa hu ↦ ?_⟩
   obtain ⟨b, hb⟩ := isUnit_iff_exists_inv.mp hu
   obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
   have hbc : f.derivative.eval a * b - 1 ∈ I := by
@@ -104,8 +104,9 @@ theorem henselianRing_of_isOpen_subring {B : Subring A}
     rw [lifts_iff_coeffs_subset_range]
     exact fun x hx ↦ hrange x (Finset.mem_union_right _ hx)
   have := P.henselianRing (I := I.comap ι) fun x hx ↦ hI (ι x) hx
-  exact HenselianRing.exists_isRoot_of_lifts hf hlift hfa hbc
+  obtain ⟨x, ⟨-, hx, hxa⟩, -⟩ := HenselianRing.existsUnique_mem_range_isRoot_of_lifts hlift hfa hbc
     (hrange a (by simp [s])) (hrange b (by simp [s]))
+  exact ⟨x, hx, hxa⟩
 
 /-- An open subring of the power-bounded elements of a complete Hausdorff Huber ring is
 henselian along the principal ideal of any of its elements that is topologically nilpotent in the

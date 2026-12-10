@@ -296,13 +296,8 @@ theorem exists_isEquivalence [InnerFibration p] (T T' : CoCartesianTransport p e
           hend T' 1 hl₁ 0 (CosimplicialObject.δ_comp_δ _ (i := 0) (j := 0) le_rfl).symm]))
   -- Its components are equivalences, by uniqueness of coCartesian lifts.
   refine ⟨α, (Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt α).2 fun x ↦ ?_⟩
-  have hev (φ : (fiber p s : SSet) ⟶ (fiber p t : SSet)) :
-      (evalAt x _).app _ ((ihomObj₀Equiv _ _).symm φ) = φ.app _ x := by
-    have h := yonedaEquiv_comp (yonedaEquiv.symm ((ihomObj₀Equiv _ _).symm φ)) (evalAt x _)
-    rw [Equiv.apply_symm_apply] at h
-    rw [← h, yonedaEquiv_symm_ihomObj₀Equiv_symm, curry_evalAt, lift_fst_assoc, const_comp,
-      yonedaEquiv_const]
-  rw [← Edge.isEquivalence_ofEq_iff (hev T.functor) (hev T'.functor)]
+  rw [← Edge.isEquivalence_ofEq_iff (evalAt_app_ihomObj₀Equiv_symm x T.functor)
+    (evalAt_app_ihomObj₀Equiv_symm x T'.functor)]
   refine isEquivalence_of_lift T T' hl₂ hl₁ hlp x ?_
   -- The component of `α` at `x` is the evaluation of `curry g'` at `x`.
   change (fiber p t).ι.app _ ((evalAt x _).app _ (yonedaEquiv (curry g'))) = _

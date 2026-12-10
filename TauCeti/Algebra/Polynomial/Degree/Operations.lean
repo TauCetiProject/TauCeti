@@ -40,7 +40,11 @@ Over a formally real semiring, the degree of `a ^ 2 + b ^ 2` is twice the larger
 `Polynomial.sub_C_ne_zero` records that a nonconstant polynomial differs from every constant
 polynomial, and `Polynomial.natDegree_one_sub_C_mul_le` bounds the degree of `1 - C a * p` by that
 of `p`; in particular `Polynomial.natDegree_one_sub_C_mul_X_le` shows that `1 - t X` has degree at
-most one.
+most one, and `Polynomial.coeff_zero_prod_one_sub_C_mul_X` that a product of such factors has
+constant term one and so is nonzero over a nontrivial ring
+(`Polynomial.prod_one_sub_C_mul_X_ne_zero`).
+`Polynomial.natDegree_sub_smul_le` lowers the degree of `q` below `n + 1` by subtracting the
+multiple of a polynomial `f` of degree `n + 1` that matches the coefficient of `X ^ (n + 1)`.
 -/
 
 public section
@@ -144,6 +148,31 @@ theorem _root_.Polynomial.natDegree_one_sub_C_mul_le {S : Type*} [Ring S] (a : S
 theorem _root_.Polynomial.natDegree_one_sub_C_mul_X_le {S : Type*} [Ring S] (t : S) :
     (1 - C t * X).natDegree ≤ 1 :=
   (natDegree_one_sub_C_mul_le t X).trans natDegree_X_le
+
+/-- Over a division ring, subtracting from a polynomial `q` of degree at most `n + 1` the multiple
+of a polynomial `f` of degree `n + 1` with the same coefficient of `X ^ (n + 1)` leaves degree at
+most `n`. -/
+theorem _root_.Polynomial.natDegree_sub_smul_le {K : Type*} [DivisionRing K] {q f : K[X]} {n : ℕ}
+    (hq : q.natDegree ≤ n + 1) (hf : f.natDegree = n + 1) :
+    (q - (q.coeff (n + 1) / f.leadingCoeff) • f).natDegree ≤ n := by
+  have hf0 : f.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (by rintro rfl; simp at hf)
+  rw [natDegree_le_iff_coeff_eq_zero]
+  intro m hm
+  rw [coeff_sub, smul_eq_C_mul, coeff_C_mul]
+  rcases (Nat.succ_le_of_lt hm).eq_or_lt with rfl | hm'
+  · rw [leadingCoeff, hf, div_mul_cancel₀ _ (hf ▸ hf0), sub_self]
+  · rw [coeff_eq_zero_of_natDegree_lt (p := q) (by omega),
+      coeff_eq_zero_of_natDegree_lt (p := f) (by omega), mul_zero, sub_zero]
+
+/-- A finite product `∏ i ∈ s, (1 - a i X)` has constant term one. -/
+theorem _root_.Polynomial.coeff_zero_prod_one_sub_C_mul_X {ι S : Type*} [CommRing S]
+    (s : Finset ι) (a : ι → S) : (∏ i ∈ s, (1 - C (a i) * X)).coeff 0 = 1 := by
+  simp [coeff_zero_eq_eval_zero, eval_prod]
+
+/-- Over a nontrivial ring, a finite product `∏ i ∈ s, (1 - a i X)` is nonzero. -/
+theorem _root_.Polynomial.prod_one_sub_C_mul_X_ne_zero {ι S : Type*} [CommRing S] [Nontrivial S]
+    (s : Finset ι) (a : ι → S) : ∏ i ∈ s, (1 - C (a i) * X) ≠ 0 := fun h ↦ by
+  simpa [h] using coeff_zero_prod_one_sub_C_mul_X s a
 
 /-- For `2 ≤ n`, the trinomial `X ^ n + C a * X + C b` has degree `n`. -/
 theorem _root_.Polynomial.natDegree_X_pow_add_C_mul_X_add_C [Nontrivial R] (a b : R) {n : ℕ}

@@ -95,7 +95,7 @@ theorem besselU0Volume_homogeneousBall_eq_volume (hN : N ≠ 0) (ρ : ℝ) :
     besselU0Volume ϱ κ N (Subtype.val ⁻¹' homogeneousBall ϱ κ N ρ) =
       volume {c : BesselFreeCoords ϱ κ |
         ‖besselOmegaOfFreeCoords c‖ ≤ ρ ∧ ‖besselMuOfFreeCoords c‖ ≤ ρ ^ 2} := by
-  rw [← (measurePreserving_besselFreeEntries_besselU0Volume hN).measure_preimage
+  rw [← (measurePreserving_besselU0FreeEntriesHomeomorph hN).measure_preimage
     (isClosed_setOf_norm_besselOmegaOfFreeCoords_le ρ).nullMeasurableSet]
   congr 1
   ext u
