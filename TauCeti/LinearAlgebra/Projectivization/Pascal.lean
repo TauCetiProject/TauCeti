@@ -82,16 +82,8 @@ of its six vertices. -/
 theorem det_cross_cross_eq_det_conicMatrix (u : Fin 6 → Fin 3 → R) :
     det (of ![(u 0 ⨯₃ u 1) ⨯₃ (u 3 ⨯₃ u 4), (u 1 ⨯₃ u 2) ⨯₃ (u 4 ⨯₃ u 5),
       (u 2 ⨯₃ u 3) ⨯₃ (u 5 ⨯₃ u 0)]) = det (conicMatrix u) := by
-  have h₁ (a b c : Fin 3 → R) : (a ⨯₃ b) ⬝ᵥ c = det (of ![a, b, c]) := by
-    rw [dotProduct_comm, triple_product_permutation]
-    -- Mathlib states `triple_product_eq_det` with the matrix `![a, b, c]`, that is
-    -- `of ![a, b, c]`.
-    exact triple_product_eq_det a b c
-  -- As above, the matrix `![a, b, c]` of `triple_product_eq_det` is `of ![a, b, c]`.
-  have h₂ (a b c : Fin 3 → R) : a ⬝ᵥ (b ⨯₃ c) = det (of ![a, b, c]) :=
-    triple_product_eq_det a b c
-  simp only [cross_cross_eq_smul_sub_smul', h₁, h₂, det_of_smul_sub_smul]
-  simp only [conicMatrix, det_fin_three]
+  simp only [cross_cross_eq_smul_sub_smul', det_of_smul_sub_smul]
+  simp only [vec3_dotProduct, cross_apply, conicMatrix, det_fin_three]
   simp only [Fin.isValue, of_apply, cons_val', cons_val_fin_one, cons_val_zero, cons_val_one,
     cons_val, det_succ_row_zero, submatrix_apply, Fin.succ_zero_eq_one, Fin.succAbove,
     submatrix_submatrix, Function.comp_apply, Fin.succ_one_eq_two, Fin.reduceSucc, det_unique,
@@ -113,7 +105,7 @@ theorem conicMatrix_mulVec_apply (u : Fin 6 → Fin 3 → R) (c : Fin 6 → R) (
 
 /-- The six quadratic monomials `x², y², z², xy, xz, yz` on `R³` are linearly independent as
 functions: a combination that vanishes at every vector has zero coefficients. -/
-theorem eq_zero_of_forall_conic_eq_zero (c : Fin 6 → R)
+private theorem eq_zero_of_forall_conic_eq_zero (c : Fin 6 → R)
     (e : ∀ v : Fin 3 → R, c 0 * (v 0 * v 0) + c 1 * (v 1 * v 1) + c 2 * (v 2 * v 2) +
       c 3 * (v 0 * v 1) + c 4 * (v 0 * v 2) + c 5 * (v 1 * v 2) = 0) : c = 0 := by
   have e0 := e ![1, 0, 0]
@@ -194,9 +186,7 @@ theorem isCollinear_mk_iff_det_eq_zero {u v w : Fin 3 → K} (hu : u ≠ 0) (hv 
     (hw : w ≠ 0) :
     IsCollinear {mk K u hu, mk K v hv, mk K w hw} ↔ det (of ![u, v, w]) = 0 := by
   rw [← not_iff_not, ← linearIndependent_iff_not_isCollinear_mk hu hv hw, ← ne_eq,
-    ← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← linearIndependent_row_iff_isUnit]
-  -- The rows `(of ![u, v, w]).row` are `![u, v, w]` by definition.
-  rfl
+    ← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← linearIndependent_row_iff_isUnit, row_of]
 
 /-- If `a ≠ b`, `c ≠ d` and the four points `a, b, c, d` are not collinear, then the lines
 `a × b` and `c × d` are distinct: the vector `(a × b) × (c × d)` of representatives is nonzero. -/
@@ -241,13 +231,12 @@ theorem exists_quadraticForm_iff_isCollinear (p : Fin 6 → ℙ K (Fin 3 → K))
       IsCollinear {cross (cross (p 0) (p 1)) (cross (p 3) (p 4)),
         cross (cross (p 1) (p 2)) (cross (p 4) (p 5)),
         cross (cross (p 2) (p 3)) (cross (p 5) (p 0))} := by
-  -- In `Fin 6`, `i + 1` reduces to the next numeral, and `5 + 1` to `0`.
-  have h01 : p 0 ≠ p 1 := hp 0
-  have h12 : p 1 ≠ p 2 := hp 1
-  have h23 : p 2 ≠ p 3 := hp 2
-  have h34 : p 3 ≠ p 4 := hp 3
-  have h45 : p 4 ≠ p 5 := hp 4
-  have h50 : p 5 ≠ p 0 := hp 5
+  have h01 : p 0 ≠ p 1 := by simpa using hp 0
+  have h12 : p 1 ≠ p 2 := by simpa using hp 1
+  have h23 : p 2 ≠ p 3 := by simpa using hp 2
+  have h34 : p 3 ≠ p 4 := by simpa using hp 3
+  have h45 : p 4 ≠ p 5 := by simpa using hp 4
+  have h50 : p 5 ≠ p 0 := by simpa using hp 5
   rw [cross_cross_eq_mk h01 h34 h₀, cross_cross_eq_mk h12 h45 h₁,
     cross_cross_eq_mk h23 h50 h₂, isCollinear_mk_iff_det_eq_zero,
     det_cross_cross_eq_det_conicMatrix (fun i => (p i).rep)]
