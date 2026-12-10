@@ -370,6 +370,10 @@ the basis `1, e, I_w`. -/
 def effectiveCone : AddSubmonoid RealWeilRepRing :=
   AddSubmonoid.closure (Set.range basis)
 
+/-- The basis vectors `1`, `e` and `I_w` (`w ≥ 1`) are effective. -/
+theorem basis_mem_effectiveCone (i : Irr) : basis i ∈ effectiveCone :=
+  AddSubmonoid.subset_closure (Set.mem_range_self i)
+
 /-- An element is effective exactly when all its basis coefficients are nonnegative. -/
 theorem mem_effectiveCone_iff {x : RealWeilRepRing} :
     x ∈ effectiveCone ↔ ∀ i, 0 ≤ basis.repr x i := by
