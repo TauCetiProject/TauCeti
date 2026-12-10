@@ -11,10 +11,12 @@ public import TauCeti.Topology.Algebra.MulAction.Discrete
 /-!
 # Closedness of decomposition and inertia groups at a place of a fixed closure
 
-Let a topological group `Γ` act continuously on a field `Ω` with the discrete topology (for a
-topological group, equivalently with open stabilisers, `continuousSMul_iff_stabilizer_isOpen`),
-and let `A` be a valuation subring of `Ω`. Then the decomposition group of `A`, the set of
-Frobenius elements for any `q` at `A`, and the inertia group of `A` are closed in `Γ`.
+Let a topological group `Γ` act continuously on a field `Ω` with the discrete topology, and let
+`A` be a valuation subring of `Ω`. For a topological group, continuity of the action is equivalent
+to every point stabiliser being open (`continuousSMul_iff_stabilizer_isOpen`); this does not make
+the decomposition group open. The decomposition group of `A`, the set of Frobenius elements for
+any `q` at `A`, and the inertia group of `A` are closed in `Γ`. Closedness of these subgroups is
+what makes the corresponding quotients of `Γ` Hausdorff.
 
 ## Main results
 

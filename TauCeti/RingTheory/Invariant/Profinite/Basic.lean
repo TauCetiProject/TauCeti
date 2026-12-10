@@ -77,8 +77,8 @@ theorem Ideal.isClosed_stabilizer [Semiring S] [MulSemiringAction G S] [Continuo
     ext g
     rw [SetLike.mem_coe, SetLike.mem_coe, mem_stabilizer_set, mem_stabilizer_iff]
     refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
-    · nth_rewrite 1 [← h]
-      exact Ideal.smul_mem_pointwise_smul_iff
+    · simpa only [h, SetLike.mem_coe] using
+        Ideal.smul_mem_pointwise_smul_iff (a := g) (S := Q) (x := x)
     · ext y
       rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem]
       simpa using (h (g⁻¹ • y)).symm

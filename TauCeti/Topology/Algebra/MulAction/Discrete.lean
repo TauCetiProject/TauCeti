@@ -82,11 +82,12 @@ section Stabilizer
 open scoped Pointwise
 
 /-- **Set stabilizers of a discrete continuous action are closed.** If `G` acts continuously on a
-space `X` with the discrete topology, the stabilizer of any set `s ⊆ X` is closed in `G`: it is
-the intersection over `x` of the preimages of `{y | y ∈ s ↔ x ∈ s}` under the orbit maps. -/
+space `X` with the discrete topology, the stabilizer of any set `s ⊆ X` is closed in `G`. -/
 theorem MulAction.isClosed_stabilizer_set {G X : Type*} [Group G] [MulAction G X]
     [TopologicalSpace G] [TopologicalSpace X] [DiscreteTopology X] [ContinuousSMul G X]
     (s : Set X) : IsClosed (MulAction.stabilizer G s : Set G) := by
+  -- The stabilizer is the intersection over `x` of the preimages of `{y | y ∈ s ↔ x ∈ s}` under
+  -- the orbit maps, each closed since `X` is discrete.
   have : (MulAction.stabilizer G s : Set G) = ⋂ x : X, (· • x) ⁻¹' {y | y ∈ s ↔ x ∈ s} :=
     Set.ext fun g ↦ by simpa using MulAction.mem_stabilizer_set (a := g) (s := s)
   rw [this]
