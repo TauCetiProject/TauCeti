@@ -357,7 +357,7 @@ private theorem analyticAt_thetaCoord_of_analyticAt (hb₀ : b₀ ∈ f.domain) 
   filter_upwards [(continuous_fst.tendsto (b₀, z)).eventually hmem] with p hp
   exact (f.thetaCoord_eq b₀ hp t p.2).symm
 
-/-- **Analytic theta coordinates** (roadmap §5.5 (a)). For an analytic family and `b₀` in its
+/-- **Analytic theta coordinates.** For an analytic family and `b₀` in its
 domain, there are theta functions `ϑ_b` of the members `Y_b` for `Λ_Λ`, nonzero for `b` near `b₀`,
 whose theta coordinates `(b, z) ↦ θ_t (b, z)` are analytic at `(b₀, z)` for every `t ∈ T` and
 every `z`. See `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_mul_analyticAt_thetaCoord` for
@@ -392,7 +392,7 @@ theorem exists_analyticAt_thetaCoord [FiniteDimensional ℂ P] {b₀ : P} (hb₀
   exact ⟨ϑ, hmem, fun t z ↦ f.analyticAt_thetaCoord_of_analyticAt b₀ hb₀
     (hϑ b₀ (mem_of_mem_nhds hU)) (hmem.mono fun _ h ↦ h.1) t z⟩
 
-/-- **Analytic theta coordinates of given generators** (roadmap §5.5 (a)). Let `γ_b` be nonzero
+/-- **Analytic theta coordinates of given generators.** Let `γ_b` be nonzero
 theta functions of the members `Y_b` for `Λ_Λ`, for `b` near `b₀`; as these theta functions form a
 line (`TauCeti.PolarizedPeriodMap.finrank_thetaSpace_appellHumbertData_lagrangian`), `γ_b` is a
 generator. Then there is a function `c` with `c (b) ≠ 0` near `b₀` such that

@@ -131,6 +131,27 @@ theorem poincareSeries_add (ξ : V →L[ℂ] ℂ) (y : V) (l : L) :
 
 variable {D}
 
+/-- On the ball of radius `R`, the real part of `B₁ (y, y) / 2` is at most `‖B₁‖ R² / 2`. -/
+private theorem re_complexBilinearPart_div_two_le {y : V} {R : ℝ} (hy : ‖y‖ ≤ R) :
+    (D.complexBilinearPart y y / 2).re ≤ ‖D.complexBilinearPart‖ * R ^ 2 / 2 := by
+  have hR : 0 ≤ R := (norm_nonneg y).trans hy
+  have := (D.complexBilinearPart y y).re_le_norm.trans (D.complexBilinearPart.le_opNorm₂ y y)
+  rw [div_ofNat_re]
+  nlinarith [norm_nonneg y, norm_nonneg D.complexBilinearPart,
+    mul_le_mul hy hy (norm_nonneg y) hR]
+
+/-- On the ball of radius `R`, the real part of `-(B - B₁) (v, y)` is at most
+`‖B - B₁‖ R ‖v‖`. -/
+private theorem re_neg_hermitianPart_le (v : V) {y : V} {R : ℝ} (hy : ‖y‖ ≤ R) :
+    (-D.hermitianPart v y).re ≤ ‖D.hermitianPart‖ * R * ‖v‖ := by
+  have h0 := (abs_le.mp (abs_re_le_norm (D.hermitianPart v y))).1
+  have h1 := (D.hermitianPart v).le_opNorm y
+  have h2 := D.hermitianPart.le_opNorm v
+  rw [neg_re]
+  calc -(D.hermitianPart v y).re ≤ ‖D.hermitianPart v‖ * ‖y‖ := by linarith
+    _ ≤ (‖D.hermitianPart‖ * ‖v‖) * R := by gcongr
+    _ = _ := by ring
+
 /-- The terms of the Poincaré series are dominated, uniformly for `y` in a ball and for `ξ` of norm
 at most `r`, by a Gaussian `K exp (-c ‖l‖²)` in `l`, where `c` does not depend on `r` and the
 radius. -/
@@ -146,28 +167,17 @@ theorem IsPositive.exists_norm_factor_inv_mul_exp_le [FiniteDimensional ℂ V] (
   refine ⟨Real.exp (‖D.complexBilinearPart‖ * R ^ 2 / 2 + r * R + A ^ 2 / c'),
     fun ξ hξ y hy l ↦ ?_⟩
   have hy' : ‖y‖ ≤ R := by simpa using hy
-  have hR : 0 ≤ R := (norm_nonneg y).trans hy'
   have hr : 0 ≤ r := (norm_nonneg ξ).trans hξ
   set t := ‖(l : V)‖
   rw [factor_inv_mul_exp_eq, norm_mul, norm_inv, Circle.norm_coe, inv_one, one_mul, norm_exp,
     ← Real.exp_add]
   refine Real.exp_le_exp.mpr ?_
   -- Bound each piece of the real part of the exponent.
-  have h1 : (D.complexBilinearPart y y / 2).re ≤ ‖D.complexBilinearPart‖ * R ^ 2 / 2 := by
-    have := (D.complexBilinearPart y y).re_le_norm.trans (D.complexBilinearPart.le_opNorm₂ y y)
-    rw [div_ofNat_re]
-    nlinarith [norm_nonneg y, norm_nonneg D.complexBilinearPart,
-      mul_le_mul hy' hy' (norm_nonneg y) hR]
+  have h1 := re_complexBilinearPart_div_two_le (D := D) hy'
   have h2 : (ξ y).re ≤ r * R :=
     (ξ y).re_le_norm.trans ((ξ.le_opNorm y).trans (mul_le_mul hξ hy' (norm_nonneg y) hr))
-  have h3 : (-D.hermitianPart l y).re ≤ ‖D.hermitianPart‖ * R * t := by
-    have h0 := (abs_le.mp (abs_re_le_norm (D.hermitianPart l y))).1
-    have h1 := (D.hermitianPart l).le_opNorm y
-    have h2 := D.hermitianPart.le_opNorm (l : V)
-    rw [neg_re]
-    calc -(D.hermitianPart l y).re ≤ ‖D.hermitianPart l‖ * ‖y‖ := by linarith
-      _ ≤ (‖D.hermitianPart‖ * t) * R := by gcongr
-      _ = _ := by ring
+  have h3 : (-D.hermitianPart l y).re ≤ ‖D.hermitianPart‖ * R * t :=
+    re_neg_hermitianPart_le (l : V) hy'
   have h4 : (ξ l).re ≤ r * t :=
     (ξ l).re_le_norm.trans ((ξ.le_opNorm _).trans (mul_le_mul_of_nonneg_right hξ (norm_nonneg _)))
   have h5 : (D.hermitianPart l l / 2).re ≥ π * c * t ^ 2 / 2 := by
