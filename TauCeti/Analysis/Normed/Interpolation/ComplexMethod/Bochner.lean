@@ -175,7 +175,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
     not_not.1 fun h' => h (Finset.mem_filter.2 ⟨f.mem_range_self a, h'⟩)
   set A : S → Set α := fun y => f ⁻¹' {y.val}
   have hA (y : S) : MeasurableSet (A y) := f.measurableSet_fiber _
-  have hμA (y : S) : μ (A y) ≠ ∞ := (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top f
+  have hμA (y : S) : μ (A y) ≠ ∞ := (SimpleFunc.measure_preimage_lt_top_of_memLp hp_top f
     ((Lp.memLp g).ae_eq hfg) y.val (Finset.mem_filter.1 y.property).2).ne
   have hd : Pairwise (Function.onFun Disjoint A) := fun y y' hyy' =>
     Disjoint.preimage f (disjoint_singleton.2 fun h => hyy' (Subtype.ext h))
