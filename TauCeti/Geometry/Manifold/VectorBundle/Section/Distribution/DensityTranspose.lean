@@ -328,6 +328,42 @@ theorem IsDensityTranspose.extendBundleDistributionCLM_ofSection (h : A.IsDensit
       rw [h.densityTranspose_eq]
       exact h φ t
 
+variable {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
+
+omit [FiniteDimensional ℝ F'] in
+/-- **Density transposition is additive.** If `B` is a density transpose of `A` and `B'` one of
+`A'`, then `B + B'` is a density transpose of `A + A'`. -/
+theorem IsDensityTranspose.add (h : A.IsDensityTranspose B) (h' : A'.IsDensityTranspose B₁) :
+    (A + A').IsDensityTranspose (B + B₁) := fun φ t ↦ by
+  -- Both pairings are integrals of densities paired from a test and a dual-density test, which
+  -- are integrable, and sums of maps and of densities are both pointwise.
+  have hN : (fun y ↦ (B + B₁) φ y (t y) : RoughDensity J N (Module.finrank ℝ E')) =
+      (fun y ↦ B φ y (t y)) + fun y ↦ B₁ φ y (t y) := by
+    funext y
+    rw [add_apply, BundleTest.add_apply]
+    rfl
+  have hM : (fun x ↦ φ x ((A + A') t x) : RoughDensity I M (Module.finrank ℝ E)) =
+      (fun x ↦ φ x (A t x)) + fun x ↦ φ x (A' t x) := by
+    funext x
+    rw [add_apply, BundleTest.add_apply, map_add]
+    rfl
+  have ht := t.contMDiff.continuous.locallyIntegrableSection J
+  rw [hN, hM, integralDensity_add (ht.integrableDensity (B φ)) (ht.integrableDensity (B₁ φ)),
+    integralDensity_add
+      (((A t).contMDiff.continuous.locallyIntegrableSection I).integrableDensity φ)
+      (((A' t).contMDiff.continuous.locallyIntegrableSection I).integrableDensity φ), h φ t,
+    h' φ t]
+
+/-- **The action on distributional sections of a sum** is the sum of the actions, when both
+operators have density transposes. -/
+theorem extendBundleDistributionCLM_add (hA : ∃ B, A.IsDensityTranspose B)
+    (hA' : ∃ B, A'.IsDensityTranspose B) :
+    (A + A').extendBundleDistributionCLM =
+      A.extendBundleDistributionCLM + A'.extendBundleDistributionCLM := by
+  ext T φ
+  simp [(hA.choose_spec.isDensityTranspose_densityTranspose.add
+    hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq]
+
 end ofSection
 
 variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']

@@ -465,6 +465,34 @@ theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp
     ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hR⟩
     ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
 
+/-- **The parametrix identity on distributional sections.** For classical pseudodifferential
+operators `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(E)`, the actions on a distributional section `u` of
+`E` satisfy `Q (P u) - u = (Q ∘ P - 1) u`. -/
+theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp_sub {m' r : ℝ}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hR : Q ∘ₗ P - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators r)
+    (u : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E) :
+    (sectionPseudodifferentialCLM Q hQ).extendBundleDistributionCLM
+        ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM u) - u =
+      (sectionPseudodifferentialCLM _ hR).extendBundleDistributionCLM u := by
+  have h : sectionPseudodifferentialCLM _ hR + ContinuousLinearMap.id ℝ _ =
+      sectionPseudodifferentialCLM Q hQ ∘L sectionPseudodifferentialCLM P hP := by
+    rw [← sectionPseudodifferentialCLM_comp hQ hP, ← sectionPseudodifferentialCLM_id,
+      ← sectionPseudodifferentialCLM_add hR id_mem_sectionClassicalPseudodifferentialOperators
+        (by simpa using comp_mem_sectionClassicalPseudodifferentialOperators hQ hP)]
+    simp_rw [sub_add_cancel]
+  rw [sub_eq_iff_eq_add, ← ContinuousLinearMap.comp_apply,
+    ← ContinuousLinearMap.extendBundleDistributionCLM_comp
+      ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hQ⟩
+      ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩, ← h,
+    ContinuousLinearMap.extendBundleDistributionCLM_add
+      ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hR⟩
+      ⟨_, ContinuousLinearMap.isDensityTranspose_id⟩,
+    ContinuousLinearMap.extendBundleDistributionCLM_id, _root_.add_apply,
+    ContinuousLinearMap.id_apply]
+
 /-- **The kernel of the density transpose is the transposed kernel.** On a σ-compact manifold of
 positive dimension, the Schwartz kernel of the density transpose `Pᵗ` of a classical
 pseudodifferential operator `P : Γ(E) → Γ(F)`, read through evaluation
