@@ -87,11 +87,6 @@ theorem successorPrefixLength_of_successor_eq_some {u v : w.BfzVertex}
     (h : u.successor = some v) : u.successorPrefixLength = ↑v.wordPrefix.length := by
   simp [successorPrefixLength, h]
 
-/-- The successor prefix length is the terminal sentinel when there is no successor. -/
-theorem successorPrefixLength_eq_top_of_successor_eq_none {v : w.BfzVertex}
-    (h : v.successor = none) : v.successorPrefixLength = ⊤ := by
-  simp [successorPrefixLength, h]
-
 @[simp]
 theorem successorPrefixLength_eq_top_iff (v : w.BfzVertex) :
     v.successorPrefixLength = ⊤ ↔ v.level = w.bfzColorCount v.color := by

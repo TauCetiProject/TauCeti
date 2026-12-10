@@ -46,16 +46,6 @@ theorem bfzColorCount_cons (w : List (I ⊕ I)) (l : I ⊕ I) (i : I) :
     (l :: w).bfzColorCount i = w.bfzColorCount i + if Sum.elim id id l = i then 1 else 0 := by
   by_cases h : Sum.elim id id l = i <;> simp [bfzColorCount, h]
 
-/-- A singleton word contains one letter of its own colour. -/
-theorem bfzColorCount_singleton_self (l : I ⊕ I) :
-    [l].bfzColorCount (Sum.elim id id l) = 1 := by
-  simp
-
-/-- A singleton word has no letters of a different colour. -/
-theorem bfzColorCount_singleton_ne (l : I ⊕ I) {i : I} (hi : i ≠ Sum.elim id id l) :
-    [l].bfzColorCount i = 0 := by
-  simp [hi.symm]
-
 @[simp]
 theorem bfzColorCount_append (u v : List (I ⊕ I)) (i : I) :
     (u ++ v).bfzColorCount i = u.bfzColorCount i + v.bfzColorCount i := by

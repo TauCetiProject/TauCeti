@@ -317,7 +317,7 @@ theorem bfzLetterVertexEmb_level_zero_of_color_eq_iff (w : List (I ⊕ I)) (a : 
     cases hs : u.successor with
     | none =>
       have htop : u.successorPrefixLength = ⊤ :=
-        BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hs
+        (u.successorPrefixLength_eq_top_iff).2 ((u.successor_eq_none_iff).1 hs)
       rw [htop] at hsp
       exact False.elim (WithTop.top_ne_coe hsp)
     | some u' =>
@@ -334,6 +334,25 @@ theorem bfzLetterVertexEmb_level_zero_of_color_eq_iff (w : List (I ⊕ I)) (a : 
       rw [hc]
       omega
 
+/-- A positive-level vertex whose prefix ends at index `a` is the image of the right boundary
+of the letter at `a` in that letter's colour. -/
+theorem mem_range_bfzLetterVertexEmb_of_wordPrefix_length_eq (w : List (I ⊕ I))
+    (a : Fin w.length) {v : w.BfzVertex} (hv : 0 < v.level)
+    (h : v.wordPrefix.length = a.val + 1) :
+    v ∈ Set.range (w.bfzLetterVertexEmb a) := by
+  refine ⟨[w[a]].bfzRightBoundary (Sum.elim id id w[a]), ?_⟩
+  exact (bfzLetterVertexEmb_level_one_eq_iff w a _ (by simp) v).2 ⟨hv, h⟩
+
+/-- A vertex whose successor's prefix ends at index `a` is the image of the left boundary
+of the letter at `a` in that letter's colour. -/
+theorem mem_range_bfzLetterVertexEmb_of_successor_eq_some (w : List (I ⊕ I))
+    (a : Fin w.length) {v v' : w.BfzVertex} (hs : v.successor = some v')
+    (h : v'.wordPrefix.length = a.val + 1) :
+    v ∈ Set.range (w.bfzLetterVertexEmb a) := by
+  refine ⟨[w[a]].bfzLeftBoundary (Sum.elim id id w[a]), ?_⟩
+  apply (bfzLetterVertexEmb_level_zero_of_color_eq_iff w a _ (by simp) v).2
+  rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs, h]
+
 private theorem bfzLetterVertexEmb_of_color_ne_mp (w : List (I ⊕ I)) (a : Fin w.length)
     {u : w.BfzVertex} (hu : u.color ≠ Sum.elim id id w[a])
     (hp : w.take (a.val + 1) <+: w) (hlen : (w.take (a.val + 1)).length = a.val + 1)
@@ -349,7 +368,7 @@ private theorem bfzLetterVertexEmb_of_color_ne_mp (w : List (I ⊕ I)) (a : Fin 
   refine ⟨hu1, ?_⟩
   cases hs : u.successor with
   | none =>
-    rw [BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hs]
+    rw [(u.successorPrefixLength_eq_top_iff).2 ((u.successor_eq_none_iff).1 hs)]
     exact WithTop.coe_lt_top _
   | some u' =>
     rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs, WithTop.coe_lt_coe]
@@ -369,9 +388,10 @@ theorem bfzLetterVertexEmb_of_color_ne_iff (w : List (I ⊕ I)) (a : Fin w.lengt
       u.wordPrefix.length < a.val + 1 ∧
         WithTop.some (a.val + 1) < u.successorPrefixLength := by
   have htake : (w.take (a.val + 1)).bfzColorCount u.color = (w.take a).bfzColorCount u.color := by
-    have hsingle := bfzColorCount_singleton_ne w[a] hu
-    rw [Fin.getElem_fin] at hsingle
-    rw [take_succ_eq_append_getElem a.isLt, bfzColorCount_append, hsingle, add_zero]
+    have hne := Ne.symm hu
+    rw [Fin.getElem_fin] at hne
+    rw [take_succ_eq_append_getElem a.isLt, bfzColorCount_append]
+    simp [hne]
   have hp : w.take (a.val + 1) <+: w := take_prefix _ _
   have hlen : (w.take (a.val + 1)).length = a.val + 1 := by
     rw [length_take, Nat.min_eq_left a.isLt]

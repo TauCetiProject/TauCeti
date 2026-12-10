@@ -918,6 +918,28 @@ theorem isIntegralAt_bfzTripleAmalgamate_mutation_mid (u v t : List (I ⊕ I))
   exact isIntegralAt_bfzTripleAmalgamate_mutation_mid_of_isIntegralAt u v t hs _ _ _ _ _ _ k _
     (isIntegralAt_bfzTripleAmalgamate_bfzQuiver u v t A s hs hAs l)
 
+private theorem mutation_defrost_bfzTripleAmalgamate_mid (u v t : List (I ⊕ I)) {s : I → ℤ}
+    (hs : ∀ i, 0 < s i) (q₀ : WeightedIceQuiver u.bfzExchangeableEmb)
+    (q₁ : WeightedIceQuiver v.bfzExchangeableEmb) (q₂ : WeightedIceQuiver t.bfzExchangeableEmb)
+    (hq₀ : q₀.weight = fun x ↦ s x.color) (hq₁ : q₁.weight = fun x ↦ s x.color)
+    (hq₂ : q₂.weight = fun x ↦ s x.color) (k : v.BfzExchangeable)
+    (hint : ∀ l, l ∉ Set.range (bfzTripleExchangeableEmb u v t) →
+      (bfzTripleAmalgamate u v t hs q₀ q₁ q₂ hq₀ hq₁ hq₂).IsIntegralAt
+        ((u ++ v ++ t).bfzExchangeableEmb l)) :
+    ((bfzTripleAmalgamate u v t hs q₀ q₁ q₂ hq₀ hq₁ hq₂).defrost
+        (bfzTripleExchangeableEmb u v t) (u ++ v ++ t).bfzExchangeableEmb
+        (bfzExchangeableEmb_bfzTripleExchangeableEmb u v t) hint).mutation
+        (bfzSubwordExchangeableEmb u v t k) =
+      (bfzTripleAmalgamate u v t hs q₀ (q₁.mutation k) q₂ hq₀ (by simp [hq₁]) hq₂).defrost
+        (bfzTripleExchangeableEmb u v t) (u ++ v ++ t).bfzExchangeableEmb
+        (bfzExchangeableEmb_bfzTripleExchangeableEmb u v t)
+        (fun l hl ↦ isIntegralAt_bfzTripleAmalgamate_mutation_mid_of_isIntegralAt
+          u v t hs q₀ q₁ q₂ hq₀ hq₁ hq₂ k _ (hint l hl)) := by
+  rw [← bfzTripleExchangeableEmb_mid, ← WeightedIceQuiver.defrost_mutation
+    (ι := bfzTripleExchangeableEmb u v t) (k := ⟨1, k⟩)]
+  exact WeightedIceQuiver.defrost_congr
+    (mutation_bfzTripleAmalgamate_mid u v t hs q₀ q₁ q₂ hq₀ hq₁ hq₂ k) _ _ _ _ _
+
 /-- Mutating `Q(u ++ v ++ t)` at an exchangeable vertex of the middle subword `v` commutes with
 triple amalgamation and defrosting, leaving `Q(u)` and `Q(t)` unchanged. -/
 theorem mutation_bfzQuiver_subword (u v t : List (I ⊕ I)) (A : Matrix I I ℤ)
@@ -930,10 +952,9 @@ theorem mutation_bfzQuiver_subword (u v t : List (I ⊕ I)) (A : Matrix I I ℤ)
           (bfzTripleExchangeableEmb u v t) (u ++ v ++ t).bfzExchangeableEmb
           (bfzExchangeableEmb_bfzTripleExchangeableEmb u v t)
           (fun l _ ↦ isIntegralAt_bfzTripleAmalgamate_mutation_mid u v t A s hs hAs k l) := by
-  rw [← bfzQuiver_append_append u v t A s hs hAs, ← bfzTripleExchangeableEmb_mid]
-  rw [← WeightedIceQuiver.defrost_mutation (ι := bfzTripleExchangeableEmb u v t) (k := ⟨1, k⟩)]
-  exact WeightedIceQuiver.defrost_congr
-    (mutation_bfzTripleAmalgamate_mid u v t hs _ _ _ _ _ _ k) _ _ _ _ _
+  rw [← bfzQuiver_append_append u v t A s hs hAs]
+  exact mutation_defrost_bfzTripleAmalgamate_mid u v t hs _ _ _ _ _ _ k
+    (fun l _ ↦ isIntegralAt_bfzTripleAmalgamate_bfzQuiver u v t A s hs hAs l)
 
 /-- If the initial triple amalgamation is integral at each exchangeable vertex of `u ++ v ++ t`
 outside the image of `bfzTripleExchangeableEmb`, it remains integral at those vertices after a
@@ -986,19 +1007,7 @@ private theorem foldl_mutation_defrost_bfzTripleAmalgamate (u v t : List (I ⊕ 
           hq₀ (by simp [hq₁]) hq₂).IsIntegralAt ((u ++ v ++ t).bfzExchangeableEmb l) :=
       fun l hl ↦ isIntegralAt_bfzTripleAmalgamate_mutation_mid_of_isIntegralAt
         u v t hs q₀ q₁ q₂ hq₀ hq₁ hq₂ m _ (hint1 l hl)
-    have hstep :
-        ((bfzTripleAmalgamate u v t hs q₀ q₁ q₂ hq₀ hq₁ hq₂).defrost
-            (bfzTripleExchangeableEmb u v t) (u ++ v ++ t).bfzExchangeableEmb
-            (bfzExchangeableEmb_bfzTripleExchangeableEmb u v t) hint1).mutation
-            (bfzSubwordExchangeableEmb u v t m) =
-          (bfzTripleAmalgamate u v t hs q₀ (q₁.mutation m) q₂
-            hq₀ (by simp [hq₁]) hq₂).defrost
-              (bfzTripleExchangeableEmb u v t) (u ++ v ++ t).bfzExchangeableEmb
-              (bfzExchangeableEmb_bfzTripleExchangeableEmb u v t) hmut_hint := by
-      rw [← bfzTripleExchangeableEmb_mid, ← WeightedIceQuiver.defrost_mutation
-        (ι := bfzTripleExchangeableEmb u v t) (k := ⟨1, m⟩)]
-      exact WeightedIceQuiver.defrost_congr
-        (mutation_bfzTripleAmalgamate_mid u v t hs q₀ q₁ q₂ hq₀ hq₁ hq₂ m) _ _ _ _ _
+    have hstep := mutation_defrost_bfzTripleAmalgamate_mid u v t hs q₀ q₁ q₂ hq₀ hq₁ hq₂ m hint1
     simpa only [List.map_cons, List.foldl_cons, hstep] using
       ih (q₁.mutation m) (by simp [hq₁]) hmut_hint
 

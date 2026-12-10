@@ -97,9 +97,11 @@ private theorem fullMatrix_elementary_extendByZero_same_color_in_range (w : List
   · have hyk : y.color ≠ Sum.elim id id w[a] := fun h ↦ hxk (hxyc.trans h)
     rw [Matrix.bfzElementaryFullMatrix_apply_of_color_ne A w[a] hxk hyk]
     have hx0 : x.level = 0 := by
-      have := x.level_le; rw [bfzColorCount_singleton_ne w[a] hxk] at this; omega
+      simp only [Fin.getElem_fin] at hxk
+      simpa [Ne.symm hxk] using x.level_le
     have hy0 : y.level = 0 := by
-      have := y.level_le; rw [bfzColorCount_singleton_ne w[a] hyk] at this; omega
+      simp only [Fin.getElem_fin] at hyk
+      simpa [Ne.symm hyk] using y.level_le
     have heq : w.bfzLetterVertexEmb a x = w.bfzLetterVertexEmb a y := by
       rw [BfzVertex.ext_iff]
       simp only [color_bfzLetterVertexEmb, level_bfzLetterVertexEmb, hxyc, hx0, hy0, and_self]
@@ -111,8 +113,6 @@ private theorem fullMatrix_elementary_extendByZero_same_color (w : List (I ⊕ I
         (w.bfzLetterVertexEmb a) (w.bfzLetterVertexEmb a) u v =
       (if u.successor = some v ∧ v.wordPrefix.length = a.val + 1 then (v.sign : ℚ) else 0) +
       (if v.successor = some u ∧ u.wordPrefix.length = a.val + 1 then -(u.sign : ℚ) else 0) := by
-  have h1le : 1 ≤ [w[a]].bfzColorCount (Sum.elim id id w[a]) := by
-    rw [bfzColorCount_singleton_self]
   by_cases hu : u ∈ Set.range (w.bfzLetterVertexEmb a)
   · by_cases hv : v ∈ Set.range (w.bfzLetterVertexEmb a)
     · obtain ⟨x, hx⟩ := hu; obtain ⟨y, hy⟩ := hv
@@ -121,28 +121,20 @@ private theorem fullMatrix_elementary_extendByZero_same_color (w : List (I ⊕ I
     · rw [Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hv]
       have h1 : ¬(u.successor = some v ∧ v.wordPrefix.length = a.val + 1) := by
         rintro ⟨hs, hlen⟩
-        have hpos : 0 < v.level := BfzVertex.level_pos_of_successor_eq_some hs
-        exact hv ⟨⟨Sum.elim id id w[a], 1, h1le⟩,
-          (bfzLetterVertexEmb_level_one_eq_iff w a _ ⟨rfl, rfl⟩ v).mpr ⟨hpos, hlen⟩⟩
+        exact hv (mem_range_bfzLetterVertexEmb_of_wordPrefix_length_eq w a
+          (BfzVertex.level_pos_of_successor_eq_some hs) hlen)
       have h2 : ¬(v.successor = some u ∧ u.wordPrefix.length = a.val + 1) := by
         rintro ⟨hs, hlen⟩
-        have hsp : v.successorPrefixLength = WithTop.some (a.val + 1) := by
-          rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs, hlen]
-        exact hv ⟨⟨Sum.elim id id w[a], 0, Nat.zero_le _⟩,
-          (bfzLetterVertexEmb_level_zero_of_color_eq_iff w a _ ⟨rfl, rfl⟩ v).mpr hsp⟩
+        exact hv (mem_range_bfzLetterVertexEmb_of_successor_eq_some w a hs hlen)
       simp only [h1, h2, ↓reduceIte, add_zero]
   · rw [Matrix.extendByZero_apply_of_notMem_range_left _ _ _ hu]
     have h1 : ¬(u.successor = some v ∧ v.wordPrefix.length = a.val + 1) := by
       rintro ⟨hs, hlen⟩
-      have hsp : u.successorPrefixLength = WithTop.some (a.val + 1) := by
-        rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs, hlen]
-      exact hu ⟨⟨Sum.elim id id w[a], 0, Nat.zero_le _⟩,
-        (bfzLetterVertexEmb_level_zero_of_color_eq_iff w a _ ⟨rfl, rfl⟩ u).mpr hsp⟩
+      exact hu (mem_range_bfzLetterVertexEmb_of_successor_eq_some w a hs hlen)
     have h2 : ¬(v.successor = some u ∧ u.wordPrefix.length = a.val + 1) := by
       rintro ⟨hs, hlen⟩
-      have hpos : 0 < u.level := BfzVertex.level_pos_of_successor_eq_some hs
-      exact hu ⟨⟨Sum.elim id id w[a], 1, h1le⟩,
-        (bfzLetterVertexEmb_level_one_eq_iff w a _ ⟨rfl, rfl⟩ u).mpr ⟨hpos, hlen⟩⟩
+      exact hu (mem_range_bfzLetterVertexEmb_of_wordPrefix_length_eq w a
+        (BfzVertex.level_pos_of_successor_eq_some hs) hlen)
     simp only [h1, h2, ↓reduceIte, add_zero]
 
 private theorem sum_ite_wordPrefix_length_eq (w : List (I ⊕ I)) (v : w.BfzVertex) (P : Prop)
@@ -257,7 +249,7 @@ private theorem bfzHalfContribAt_of_color_eq (w : List (I ⊕ I)) (a : Fin w.len
       (bfzLetterVertexEmb_level_zero_of_color_eq_iff w a x ⟨hxk, hx0⟩ v).mp hx
     cases hs : v.successor with
     | none =>
-      rw [BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hs] at hsp
+      rw [(v.successorPrefixLength_eq_top_iff).2 ((v.successor_eq_none_iff).1 hs)] at hsp
       exact False.elim (WithTop.top_ne_coe hsp)
     | some v' =>
       have hlen : v'.wordPrefix.length = a.val + 1 := by
@@ -287,14 +279,11 @@ private theorem bfzHalfContribAt_of_color_eq (w : List (I ⊕ I)) (a : Fin w.len
 private theorem bfzHalfContribAt_eq_zero_of_notMem_range (w : List (I ⊕ I)) (a : Fin w.length)
     (u v : w.BfzVertex) (hv : v ∉ Set.range (w.bfzLetterVertexEmb a)) :
     bfzHalfContribAt w a u v = 0 := by
-  have h1le : 1 ≤ [w[a]].bfzColorCount (Sum.elim id id w[a]) := by
-    rw [bfzColorCount_singleton_self]
   by_cases hvc : v.color = Sum.elim id id w[a]
   · have hn1 : ¬(0 < v.level ∧ u.wordPrefix.length < v.wordPrefix.length ∧
         WithTop.some v.wordPrefix.length < u.successorPrefixLength ∧
         v.wordPrefix.length = a.val + 1) := fun h ↦
-      hv ⟨⟨Sum.elim id id w[a], 1, h1le⟩,
-        (bfzLetterVertexEmb_level_one_eq_iff w a _ ⟨rfl, rfl⟩ v).mpr ⟨h.1, h.2.2.2⟩⟩
+      hv (mem_range_bfzLetterVertexEmb_of_wordPrefix_length_eq w a h.1 h.2.2.2)
     rw [bfzHalfContribAt]
     simp only [hn1, ↓reduceIte, zero_sub, neg_eq_zero]
     cases hs : v.successor with
@@ -303,10 +292,7 @@ private theorem bfzHalfContribAt_eq_zero_of_notMem_range (w : List (I ⊕ I)) (a
       dsimp only
       rw [ite_eq_right]
       rintro ⟨_, _, hlen⟩
-      have hsp : v.successorPrefixLength = WithTop.some (a.val + 1) := by
-        rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs, hlen]
-      exact hv ⟨⟨Sum.elim id id w[a], 0, Nat.zero_le _⟩,
-        (bfzLetterVertexEmb_level_zero_of_color_eq_iff w a _ ⟨rfl, rfl⟩ v).mpr hsp⟩
+      exact hv (mem_range_bfzLetterVertexEmb_of_successor_eq_some w a hs hlen)
   · exact bfzHalfContribAt_eq_zero_of_color_ne w a u v hvc
 
 private theorem fullMatrix_elementary_ne_color_in_range (w : List (I ⊕ I)) (A : Matrix I I ℤ)
@@ -442,7 +428,7 @@ private theorem bfzHalfContrib_sub_lt_none {w : List (I ⊕ I)} {u : w.BfzVertex
       if u.IsInclinedPair v.val then (v.val.sign : ℚ) else 0 := by
   have hvv' := BfzVertex.wordPrefix_length_lt_of_successor_eq_some hv'
   have hspv := BfzVertex.successorPrefixLength_of_successor_eq_some hv'
-  have htop := BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hu
+  have htop := (u.successorPrefixLength_eq_top_iff).2 ((u.successor_eq_none_iff).1 hu)
   have hltv' : u.wordPrefix.length < v'.wordPrefix.length := hlt.trans hvv'
   simp only [hlt, hltv', htop, WithTop.coe_lt_top, and_self, ↓reduceIte]
   by_cases hv's : v'.sign = -v.val.sign
@@ -553,7 +539,7 @@ private theorem bfzHalfContrib_sub_gt_lt_none {w : List (I ⊕ I)} {u : w.BfzVer
     -((1 / 2 : ℚ) * (v'.sign : ℚ) + (1 / 2 : ℚ) * (u.sign : ℚ)) =
       if v.val.IsInclinedPair u then -(u.sign : ℚ) else 0 := by
   have hspv := BfzVertex.successorPrefixLength_of_successor_eq_some hv'
-  have htop := BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hu
+  have htop := (u.successorPrefixLength_eq_top_iff).2 ((u.successor_eq_none_iff).1 hu)
   by_cases hv's : v'.sign = u.sign
   · have hi : v.val.IsInclinedPair u := (BfzVertex.isInclinedPair_iff _ _).mpr
       ⟨hgt, Or.inl ⟨by rw [hspv, WithTop.coe_lt_coe]; exact hlt1,
@@ -631,7 +617,7 @@ private theorem bfzHalfContrib_sub_of_isExchangeable_gt {w : List (I ⊕ I)} {u 
   rcases lt_or_gt_of_ne hneq1 with hlt1 | hgt1
   · cases hu : u.successor with
     | none =>
-      have htop := BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hu
+      have htop := (u.successorPrefixLength_eq_top_iff).2 ((u.successor_eq_none_iff).1 hu)
       simp only [hlt1, htop, WithTop.coe_lt_top, and_self, ↓reduceIte, sub_zero]
       rw [← bfzHalfContrib_sub_gt_lt_none hv' hgt hlt1 hu]; ring
     | some u' =>
