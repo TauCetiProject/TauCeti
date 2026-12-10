@@ -31,6 +31,8 @@ base `T`.
   every point specializes to a fixed point, every line-bundle class is trivial;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.subsingleton_spec_of_isLocalRing`: the Picard group
   of the spectrum of a local ring is trivial;
+* `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_fst_pullback_eq_one`: a class pulled back
+  from the base is trivial on every fibre over a scheme with trivial Picard group;
 * `TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_discreteTopology` and
   `TauCeti.AlgebraicGeometry.LineBundleClass.subsingleton_of_discreteTopology`: the Picard group
   of a scheme with discrete underlying space is trivial.
@@ -80,6 +82,15 @@ instance subsingleton_spec_of_isLocalRing (R : Type u) [CommRing R] [IsLocalRing
     Subsingleton (LineBundleClass (Spec (.of R))) :=
   ⟨fun a b ↦ (eq_one_of_forall_specializes IsLocalRing.specializes_closedPoint a).trans
     (eq_one_of_forall_specializes IsLocalRing.specializes_closedPoint b).symm⟩
+
+/-- **Classes from the base are trivial on fibres with trivial Picard group.** If `T` has trivial
+Picard group, for instance if it is the spectrum of a field, then for every `π : X ⟶ S` and every
+`s : T ⟶ S` the pullback of a class on `S` to the fibre product `X ×_S T` is trivial. -/
+theorem pullback_fst_pullback_eq_one {S T : Scheme.{u}} [Subsingleton (LineBundleClass T)]
+    (π : X ⟶ S) (s : T ⟶ S) (c : LineBundleClass S) :
+    pullback (Limits.pullback.fst π s) (pullback π c) = 1 := by
+  rw [pullback_comp, Limits.pullback.condition, ← pullback_comp, Subsingleton.elim (pullback s c) 1,
+    pullback_one]
 
 /-- **Line bundles on a discrete scheme are trivial.** If the underlying space of `X` is discrete,
 as it is for a locally Artinian scheme such as a scheme finite over a field, then every

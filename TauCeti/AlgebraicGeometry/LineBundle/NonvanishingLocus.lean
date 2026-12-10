@@ -891,13 +891,14 @@ theorem pullback_ι_mk_eq_one_iff (L : InvertibleSheaf X) (V : X.Opens) :
     refine ⟨t, fun x hx ↦ ?_⟩
     have hx' : (⟨x, hx⟩ : V.toScheme) ∈ V.ι ⁻¹ᵁ L.obj.nonvanishingLocus t := by
       rw [← hι, ht, Scheme.Modules.nonvanishingLocus_hom_app, hs]
-      trivial
-    exact hx'
+      exact TopologicalSpace.Opens.mem_top _
+    simpa only [Scheme.Opens.ι_apply] using (V.ι.mem_preimage (x := ⟨x, hx⟩)).mp hx'
   · rintro ⟨t, ht⟩
     refine ⟨i.inv.app ⊤ (V.ι.pullbackSectionsLE L.obj V ⊤ (by simp) t), ?_⟩
     rw [← Iso.symm_hom, Scheme.Modules.nonvanishingLocus_hom_app, hι, eq_top_iff]
     rintro ⟨x, hx⟩ -
-    exact ht hx
+    refine (V.ι.mem_preimage (x := ⟨x, hx⟩)).mpr ?_
+    simpa only [Scheme.Opens.ι_apply] using ht hx
 
 /-- When the global functions on `X` form a field, for instance on an integral scheme universally
 closed over a field, a global section of a line bundle of trivial class vanishes either everywhere
