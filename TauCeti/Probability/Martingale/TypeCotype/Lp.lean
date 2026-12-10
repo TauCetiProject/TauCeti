@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.TypeCotype
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.MixedNorm
 import TauCeti.MeasureTheory.Function.SimpleFunc.Fubini
@@ -28,8 +30,9 @@ The proof works fibrewise. A martingale `f` on a finite probability space `S` wi
 `Lʳ(T; X)` has, for almost every `t ∈ T`, an `X`-valued fibre martingale `ω ↦ f i ω t`
 (`MeasureTheory.Martingale.ae_martingale_coeFn`). Since the outer exponent equals the exponent of
 the Bochner space, the `r`-th power of the `Lʳ(S; Lʳ(T; X))` norm of `f n` is the iterated
-integral of `‖f n ω t‖ ^ r`, and the order of integration can be exchanged because `ω` enters only
-through finitely many values (`MeasureTheory.SimpleFunc.lintegral_lintegral_swap`). Applying the
+integral of `‖f n ω t‖ ^ r` (`MeasureTheory.Lp.eLpNorm_rpow_eq_lintegral_lintegral`), and the order
+of integration can be exchanged because `ω` ranges over a finite space
+(`MeasureTheory.lintegral_lintegral_swap_of_finite`). Applying the
 bound for `X` to every fibre and integrating over `t` leaves a comparison, at each `ω`, between the
 `Lʳ(T)` norm of the pointwise jump norm of the fibres and the jump norm of the `Lʳ(T; X)` norms.
 Minkowski's inequality in mixed norms gives this comparison when the inner exponent is at most `r`
@@ -60,30 +63,6 @@ open scoped ENNReal NNReal
 namespace TauCeti
 
 variable {Ω T X : Type*} [MeasurableSpace T] {μ : Measure T} [NormedAddCommGroup X] {r : ℝ≥0∞}
-
-/-- The norms of the initial value and of the differences of a sequence: `‖f 0‖` at `0` and
-`‖f (j + 1) - f j‖` at `j + 1`. The jump norm is their `ℓˢ` norm over `range (N + 1)`. -/
-private noncomputable def jumpTerm (f : ℕ → Ω → X) : ℕ → Ω → ℝ≥0∞
-  | 0 => fun ω ↦ ‖f 0 ω‖ₑ
-  | j + 1 => fun ω ↦ ‖f (j + 1) ω - f j ω‖ₑ
-
-private theorem jumpTerm_zero (f : ℕ → Ω → X) : jumpTerm f 0 = fun ω ↦ ‖f 0 ω‖ₑ :=
-  rfl
-
-private theorem jumpTerm_succ (f : ℕ → Ω → X) (j : ℕ) :
-    jumpTerm f (j + 1) = fun ω ↦ ‖f (j + 1) ω - f j ω‖ₑ :=
-  rfl
-
-private theorem jumpNorm_eq_sum_jumpTerm (f : ℕ → Ω → X) (N : ℕ) (s : ℝ) (ω : Ω) :
-    jumpNorm f N s ω = (∑ i ∈ range (N + 1), jumpTerm f i ω ^ s) ^ (1 / s) := by
-  rw [jumpNorm_def, sum_range_succ', add_comm]
-  simp only [jumpTerm_zero, jumpTerm_succ]
-
-private theorem aemeasurable_jumpTerm {f : ℕ → T → X} (hf : ∀ k, AEStronglyMeasurable (f k) μ)
-    (i : ℕ) : AEMeasurable (jumpTerm f i) μ := by
-  cases i with
-  | zero => rw [jumpTerm_zero]; exact (hf 0).eNorm
-  | succ j => rw [jumpTerm_succ]; exact ((hf (j + 1)).sub (hf j)).eNorm
 
 /-- The `Lʳ(T)` norms of the jump terms of the representatives of a sequence in `Lʳ(T; X)` are the
 jump terms of the sequence. -/
@@ -134,32 +113,6 @@ section Transfer
 variable [NormedSpace ℝ X] [CompleteSpace X] [Fact (1 ≤ r)] {S : Type} [Finite S]
   {a : MeasurableSpace S} {ν : Measure S}
 
-omit [NormedSpace ℝ X] [CompleteSpace X] [Finite S] in
-/-- For `0 < r < ∞`, the `r`-th power of the `Lʳ(S; Lʳ(T; X))` norm of `g` is the iterated
-integral of `‖g ω t‖ ^ r`. -/
-private theorem eLpNorm_rpow_eq_lintegral_lintegral {g : S → Lp X r μ}
-    (hg : AEStronglyMeasurable g ν) (hr0 : r ≠ 0) (hr : r ≠ ∞) :
-    eLpNorm g r ν ^ r.toReal = ∫⁻ ω, ∫⁻ t, ‖(g ω : T → X) t‖ₑ ^ r.toReal ∂μ ∂ν := by
-  rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 hr hg]
-  refine lintegral_congr fun ω ↦ ?_
-  rw [Lp.eNorm_def, lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 hr (Lp.aestronglyMeasurable _)]
-
-omit [NormedSpace ℝ X] [CompleteSpace X] in
-/-- Tonelli's theorem for a function of `t` and of the values `f k ω` of finitely many measurable
-functions on a finite space. -/
-private theorem lintegral_lintegral_swap_of_finite {f : ℕ → S → Lp X r μ}
-    (hf : ∀ k, StronglyMeasurable (f k)) {Ψ : (ℕ → Lp X r μ) → T → ℝ≥0∞}
-    (hΨ : ∀ y, AEMeasurable (Ψ y) μ) :
-    ∫⁻ ω, ∫⁻ t, Ψ (fun k ↦ f k ω) t ∂μ ∂ν = ∫⁻ t, ∫⁻ ω, Ψ (fun k ↦ f k ω) t ∂ν ∂μ := by
-  have hfib (y : ℕ → Lp X r μ) :
-      MeasurableSet ((fun ω k ↦ f k ω) ⁻¹' {y}) := by
-    have : (fun ω k ↦ f k ω) ⁻¹' {y} = ⋂ k, {ω | f k ω = y k} := by
-      ext ω
-      simp [funext_iff]
-    rw [this]
-    exact .iInter fun k ↦ (hf k).measurableSet_eq_fun stronglyMeasurable_const
-  exact SimpleFunc.lintegral_lintegral_swap ⟨fun ω k ↦ f k ω, hfib, Set.finite_range _⟩ hΨ
-
 /-- The martingale type bound of `X`, applied to almost every fibre of an `Lʳ(T; X)`-valued
 martingale, in integrated form. -/
 private theorem ae_lintegral_rpow_le_of_martingaleTypeBound {s : ℝ} {C : ℝ≥0}
@@ -179,9 +132,9 @@ private theorem ae_lintegral_rpow_le_of_martingaleTypeBound {s : ℝ} {C : ℝ�
     _ ≤ (C * eLpNorm (jumpNorm (fun k ω ↦ (f k ω : T → X) t) n s) r ν) ^ r.toReal :=
         ENNReal.rpow_le_rpow hbound hR.le
     _ = C ^ r.toReal * ∫⁻ ω, jumpNorm (fun k ↦ ⇑(f k ω)) n s t ^ r.toReal ∂ν := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hR.le, ← lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 hr
-          (aemeasurable_jumpNorm (fun k _ ↦ hmeas k) s).aestronglyMeasurable]
-        simp only [eNorm_eq_self, jumpNorm_def]
+        rw [ENNReal.mul_rpow_of_nonneg _ _ hR.le, eLpNorm_rpow_eq_lintegral hr0 hr
+          (aemeasurable_jumpNorm (fun k _ ↦ hmeas k) s)]
+        simp only [jumpNorm_def]
 
 /-- The martingale cotype bound of `X`, applied to almost every fibre of an `Lʳ(T; X)`-valued
 martingale, in integrated form. -/
@@ -198,9 +151,8 @@ private theorem ae_lintegral_rpow_le_of_martingaleCotypeBound {s : ℝ} {C : ℝ
   rw [ENNReal.ofReal_toReal hr] at hbound
   calc ∫⁻ ω, jumpNorm (fun k ↦ ⇑(f k ω)) n s t ^ r.toReal ∂ν
       = eLpNorm (jumpNorm (fun k ω ↦ (f k ω : T → X) t) n s) r ν ^ r.toReal := by
-        rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 hr
-          (aemeasurable_jumpNorm (fun k _ ↦ hmeas k) s).aestronglyMeasurable]
-        simp only [eNorm_eq_self, jumpNorm_def]
+        rw [eLpNorm_rpow_eq_lintegral hr0 hr (aemeasurable_jumpNorm (fun k _ ↦ hmeas k) s)]
+        simp only [jumpNorm_def]
     _ ≤ (C * eLpNorm (fun ω ↦ (f n ω : T → X) t) r ν) ^ r.toReal :=
         ENNReal.rpow_le_rpow hbound hR.le
     _ = C ^ r.toReal * ∫⁻ ω, ‖(f n ω : T → X) t‖ₑ ^ r.toReal ∂ν := by
@@ -230,7 +182,7 @@ theorem martingaleTypeBound_Lp (μ : Measure T) {s : ℝ} (hs : 0 < s) {C : ℝ�
   have hpt := ae_lintegral_rpow_le_of_martingaleTypeBound (μ := μ) h hf n hr0 hr
   calc eLpNorm (f n) r ν ^ r.toReal
       = ∫⁻ ω, ∫⁻ t, ‖(f n ω : T → X) t‖ₑ ^ r.toReal ∂μ ∂ν :=
-        eLpNorm_rpow_eq_lintegral_lintegral (hfm n).aestronglyMeasurable hr0 hr
+        Lp.eLpNorm_rpow_eq_lintegral_lintegral hr (hfm n).aestronglyMeasurable
     _ = ∫⁻ t, ∫⁻ ω, ‖(f n ω : T → X) t‖ₑ ^ r.toReal ∂ν ∂μ :=
         lintegral_lintegral_swap_of_finite hfm (Ψ := fun y t ↦ ‖(y n : T → X) t‖ₑ ^ r.toReal)
           fun y ↦ (Lp.aestronglyMeasurable _).eNorm.pow_const _
@@ -246,13 +198,11 @@ theorem martingaleTypeBound_Lp (μ : Measure T) {s : ℝ} (hs : 0 < s) {C : ℝ�
         refine le_of_eq_of_le ?_ (ENNReal.rpow_le_rpow ((eLpNorm_jumpNorm_le_of_exponent_le
           (fun k _ ↦ Lp.aestronglyMeasurable _) ht (min_le_left _ _) r).trans
           (eLpNorm_jumpNorm_coeFn_le f n ht htr ω)) hR.le)
-        rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 hr
-          (aemeasurable_jumpNorm (fun k _ ↦ Lp.aestronglyMeasurable _) s).aestronglyMeasurable]
-        simp only [eNorm_eq_self]
+        exact (eLpNorm_rpow_eq_lintegral hr0 hr
+          (aemeasurable_jumpNorm (fun k _ ↦ Lp.aestronglyMeasurable _) s)).symm
     _ = C ^ r.toReal * eLpNorm (jumpNorm f n (min s r.toReal)) r ν ^ r.toReal := by
-        rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 hr (aemeasurable_jumpNorm
-          (fun k _ ↦ (hfm k).aestronglyMeasurable) _).aestronglyMeasurable]
-        simp only [eNorm_eq_self]
+        rw [← eLpNorm_rpow_eq_lintegral hr0 hr
+          (aemeasurable_jumpNorm (fun k _ ↦ (hfm k).aestronglyMeasurable) _)]
 
 /-- **Martingale cotype passes to Bochner spaces.** If `X` has martingale cotype `s > 0` with outer
 exponent `r` and constant `C`, then for every measure space `(T, μ)` the Bochner space `Lʳ(T; X)`
@@ -277,18 +227,16 @@ theorem martingaleCotypeBound_Lp (μ : Measure T) {s : ℝ} (hs : 0 < s) {C : �
   rw [ENNReal.ofReal_toReal hr, ← ENNReal.rpow_le_rpow_iff hR, ENNReal.mul_rpow_of_nonneg _ _ hR.le]
   have hpt := ae_lintegral_rpow_le_of_martingaleCotypeBound (μ := μ) h hf n hr0 hr
   calc eLpNorm (jumpNorm f n (max s r.toReal)) r ν ^ r.toReal
-      = ∫⁻ ω, jumpNorm f n (max s r.toReal) ω ^ r.toReal ∂ν := by
-        rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 hr (hJm _).aestronglyMeasurable]
-        simp only [eNorm_eq_self]
+      = ∫⁻ ω, jumpNorm f n (max s r.toReal) ω ^ r.toReal ∂ν :=
+        eLpNorm_rpow_eq_lintegral hr0 hr (hJm _)
     _ ≤ ∫⁻ ω, ∫⁻ t, jumpNorm (fun k ↦ ⇑(f k ω)) n s t ^ r.toReal ∂μ ∂ν := by
         refine lintegral_mono fun ω ↦ ?_
         -- Fibrewise: Minkowski above the diagonal, then lower the inner exponent to `s`.
         refine (ENNReal.rpow_le_rpow ((jumpNorm_le_eLpNorm_jumpNorm_coeFn f n hrq ω).trans
           (eLpNorm_jumpNorm_le_of_exponent_le (fun k _ ↦ Lp.aestronglyMeasurable _) hs
             (le_max_left _ _) r)) hR.le).trans_eq ?_
-        rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hr0 hr
-          (aemeasurable_jumpNorm (fun k _ ↦ Lp.aestronglyMeasurable _) s).aestronglyMeasurable]
-        simp only [eNorm_eq_self]
+        exact eLpNorm_rpow_eq_lintegral hr0 hr
+          (aemeasurable_jumpNorm (fun k _ ↦ Lp.aestronglyMeasurable _) s)
     _ = ∫⁻ t, ∫⁻ ω, jumpNorm (fun k ↦ ⇑(f k ω)) n s t ^ r.toReal ∂ν ∂μ :=
         lintegral_lintegral_swap_of_finite hfm
           (Ψ := fun y t ↦ jumpNorm (fun k ↦ ⇑(y k)) n s t ^ r.toReal)
@@ -299,7 +247,7 @@ theorem martingaleCotypeBound_Lp (μ : Measure T) {s : ℝ} (hs : 0 < s) {C : �
         rw [lintegral_const_mul' _ _ hCR, ← lintegral_lintegral_swap_of_finite hfm
           (Ψ := fun y t ↦ ‖(y n : T → X) t‖ₑ ^ r.toReal)
           fun y ↦ (Lp.aestronglyMeasurable _).eNorm.pow_const _,
-          eLpNorm_rpow_eq_lintegral_lintegral (hfm n).aestronglyMeasurable hr0 hr]
+          Lp.eLpNorm_rpow_eq_lintegral_lintegral hr (hfm n).aestronglyMeasurable]
 
 end Transfer
 

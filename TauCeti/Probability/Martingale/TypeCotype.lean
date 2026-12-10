@@ -51,6 +51,8 @@ We prove the elementary facts about these notions:
 ## Main definitions
 
 * `TauCeti.jumpNorm f N s`: the `ℓˢ` norm of `(f 0, f 1 - f 0, …, f N - f (N - 1))`.
+* `TauCeti.jumpTerm f`: the norms `‖f 0‖, ‖f 1 - f 0‖, …` whose `ℓˢ` norm over `range (N + 1)` is
+  the jump norm (`TauCeti.jumpNorm_eq_sum_jumpTerm`).
 * `TauCeti.MartingaleTypeBound X t r C`, `TauCeti.MartingaleCotypeBound X q r C`: martingale type
   and cotype bounds tested on finite probability spaces.
 
@@ -99,6 +101,37 @@ theorem jumpNorm_def (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) (ω : Ω) :
     jumpNorm f N s ω = (‖f 0 ω‖ₑ ^ s + ∑ j ∈ range N, ‖f (j + 1) ω - f j ω‖ₑ ^ s) ^ (1 / s) :=
   (rfl)
 
+/-- The jump terms of `f : ℕ → Ω → E`: the norm `‖f 0‖` of the initial value at `0` and the norm
+`‖f (j + 1) - f j‖` of the difference at `j + 1`. The jump norm `TauCeti.jumpNorm f N s` is their
+`ℓˢ` norm over `range (N + 1)` (`TauCeti.jumpNorm_eq_sum_jumpTerm`). -/
+noncomputable def jumpTerm (f : ℕ → Ω → E) : ℕ → Ω → ℝ≥0∞
+  | 0 => fun ω ↦ ‖f 0 ω‖ₑ
+  | j + 1 => fun ω ↦ ‖f (j + 1) ω - f j ω‖ₑ
+
+/-- The jump term at `0` is the norm of the initial value. -/
+@[simp]
+theorem jumpTerm_zero (f : ℕ → Ω → E) : jumpTerm f 0 = fun ω ↦ ‖f 0 ω‖ₑ := by
+  rw [jumpTerm]
+
+/-- The jump term at `j + 1` is the norm of the difference `f (j + 1) - f j`. -/
+@[simp]
+theorem jumpTerm_succ (f : ℕ → Ω → E) (j : ℕ) :
+    jumpTerm f (j + 1) = fun ω ↦ ‖f (j + 1) ω - f j ω‖ₑ := by
+  rw [jumpTerm]
+
+/-- The jump norm is the `ℓˢ` norm of the jump terms over `range (N + 1)`. -/
+theorem jumpNorm_eq_sum_jumpTerm (f : ℕ → Ω → E) (N : ℕ) (s : ℝ) (ω : Ω) :
+    jumpNorm f N s ω = (∑ i ∈ range (N + 1), jumpTerm f i ω ^ s) ^ (1 / s) := by
+  rw [jumpNorm_def, sum_range_succ', add_comm]
+  simp only [jumpTerm_zero, jumpTerm_succ]
+
+/-- The jump terms of a.e. strongly measurable functions are a.e. measurable. -/
+theorem aemeasurable_jumpTerm [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E}
+    (hf : ∀ k, AEStronglyMeasurable (f k) μ) (i : ℕ) : AEMeasurable (jumpTerm f i) μ := by
+  cases i with
+  | zero => rw [jumpTerm_zero]; exact (hf 0).eNorm
+  | succ j => rw [jumpTerm_succ]; exact ((hf (j + 1)).sub (hf j)).eNorm
+
 /-- The `s`-th power of the jump norm is the sum of the `s`-th powers of the norms of the initial
 value and of the differences. -/
 theorem jumpNorm_rpow (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : s ≠ 0) (ω : Ω) :
@@ -130,15 +163,8 @@ theorem eNorm_le_jumpNorm_one (f : ℕ → Ω → E) (N : ℕ) (ω : Ω) :
 /-- The jump norm is antitone in the exponent `s > 0`, like every `ℓˢ` norm. -/
 theorem jumpNorm_le_jumpNorm_of_exponent_le (f : ℕ → Ω → E) (N : ℕ) {s t : ℝ} (hs : 0 < s)
     (hst : s ≤ t) (ω : Ω) : jumpNorm f N t ω ≤ jumpNorm f N s ω := by
-  -- Collect the initial value and the differences into one finite family indexed by `range (N+1)`.
-  let a : ℕ → ℝ≥0∞ := fun
-    | 0 => ‖f 0 ω‖ₑ
-    | j + 1 => ‖f (j + 1) ω - f j ω‖ₑ
-  have h (u : ℝ) : ‖f 0 ω‖ₑ ^ u + ∑ j ∈ range N, ‖f (j + 1) ω - f j ω‖ₑ ^ u =
-      ∑ i ∈ range (N + 1), a i ^ u := by
-    -- `rw` closes the goal by `rfl`: `a 0` and `a (j + 1)` reduce by the defining match.
-    rw [sum_range_succ', add_comm]
-  simpa only [jumpNorm_def, h] using ENNReal.rpow_sum_rpow_le (range (N + 1)) a hs hst
+  simpa only [jumpNorm_eq_sum_jumpTerm] using
+    ENNReal.rpow_sum_rpow_le (range (N + 1)) (jumpTerm f · ω) hs hst
 
 /-- The jump norm of a.e. strongly measurable functions is a.e. measurable. -/
 theorem aemeasurable_jumpNorm [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E} {N : ℕ}

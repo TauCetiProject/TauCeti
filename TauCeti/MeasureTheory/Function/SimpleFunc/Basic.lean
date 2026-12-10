@@ -46,7 +46,9 @@ measurable function of two variables.
 
 A finite family of simple functions is one simple function into the product,
 `MeasureTheory.SimpleFunc.pi`. On a space with measurable singletons, a function vanishing off a
-finite set is a simple function, `MeasureTheory.SimpleFunc.finsetIndicator`.
+finite set is a simple function, `MeasureTheory.SimpleFunc.finsetIndicator`. On a finite space, a
+strongly measurable function into a metrizable space is a simple function,
+`MeasureTheory.StronglyMeasurable.toSimpleFunc`.
 
 Over `ℝ` or `ℂ`, a simple function `f` is the image of its scalar norm `‖f‖` under multiplication
 by its direction `f / ‖f‖`, a linear map that does not increase pointwise norms
@@ -286,3 +288,21 @@ theorem exists_linearMap_norm_apply_le (𝕜 : Type*) {X : Type*} [RCLike 𝕜] 
     · simp [u, smul_inv_smul₀ (RCLike.ofReal_ne_zero (K := 𝕜).2 (norm_ne_zero_iff.2 h))]
 
 end MeasureTheory.SimpleFunc
+
+namespace MeasureTheory.StronglyMeasurable
+
+variable {α β : Type*} [MeasurableSpace α] [Finite α] [TopologicalSpace β]
+  [TopologicalSpace.MetrizableSpace β]
+  {f : α → β}
+
+/-- On a finite space, a strongly measurable function into a metrizable space is a simple function:
+its range is finite and its fibres are measurable. No measurable singletons are needed. -/
+noncomputable def toSimpleFunc (hf : StronglyMeasurable f) : SimpleFunc α β :=
+  ⟨f, fun _ ↦ hf.measurableSet_eq_fun stronglyMeasurable_const, Set.finite_range f⟩
+
+/-- The simple function `hf.toSimpleFunc` is `f`. -/
+@[simp]
+theorem coe_toSimpleFunc (hf : StronglyMeasurable f) : ⇑hf.toSimpleFunc = f :=
+  (rfl)
+
+end MeasureTheory.StronglyMeasurable

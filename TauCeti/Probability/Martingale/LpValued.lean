@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Martingale.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.CountablyValued
 
 /-!
@@ -46,10 +47,10 @@ theorem Martingale.ae_martingale_coeFn [IsFiniteMeasure ν] [Preorder ι] [Count
   have hsm (i : ι) (t : T) : StronglyMeasurable[ℱ i] fun ω ↦ (f i ω : T → E) t :=
     (hf.stronglyMeasurable i).comp_of_countable_range (Set.finite_range _).countable
       fun y : Lp E p μ ↦ (y : T → E) t
-  have hint (i : ι) (t : T) : Integrable (fun ω ↦ (f i ω : T → E) t) ν :=
+  have hint (i : ι) (t : T) : Integrable (fun ω ↦ (f i ω : T → E) t) ν := by
     -- On the finite space `S`, a strongly measurable function is a simple function.
-    (⟨_, fun _ ↦ ((hsm i t).mono (ℱ.le i)).measurableSet_eq_fun stronglyMeasurable_const,
-      Set.finite_range _⟩ : SimpleFunc S E).integrable_of_isFiniteMeasure
+    simpa only [StronglyMeasurable.coe_toSimpleFunc] using
+      ((hsm i t).mono (ℱ.le i)).toSimpleFunc.integrable_of_isFiniteMeasure (μ := ν)
   -- For `i ≤ j`, the fibres of `f i` and `f j` have the same integrals over `ℱ i`-sets.
   have hset (i j : ι) (hij : i ≤ j) : ∀ᵐ t ∂μ, ∀ A : Set S, MeasurableSet[ℱ i] A →
       ∫ ω in A, (f i ω : T → E) t ∂ν = ∫ ω in A, (f j ω : T → E) t ∂ν := by
@@ -57,11 +58,10 @@ theorem Martingale.ae_martingale_coeFn [IsFiniteMeasure ν] [Preorder ι] [Count
     intro A
     by_cases hA : MeasurableSet[ℱ i] A
     · have hφ (k : ι) := SimpleFunc.coeFn_integral_Lp (μ := ν.restrict A)
-        ⟨f k, fun _ ↦ ((hf.stronglyMeasurable k).mono (ℱ.le k)).measurableSet_eq_fun
-          stronglyMeasurable_const, Set.finite_range _⟩
+        ((hf.stronglyMeasurable k).mono (ℱ.le k)).toSimpleFunc
         (SimpleFunc.integrable_of_isFiniteMeasure _)
+      simp only [StronglyMeasurable.coe_toSimpleFunc] at hφ
       filter_upwards [hφ i, hφ j] with t hi hj _
-      -- The simple function `⟨f k, _, _⟩` coerces to `f k` by definition (`SimpleFunc.coe_mk`).
       calc ∫ ω in A, (f i ω : T → E) t ∂ν = ⇑(∫ ω in A, f i ω ∂ν) t := hi.symm
         _ = ⇑(∫ ω in A, f j ω ∂ν) t := by rw [hf.setIntegral_eq hij hA]
         _ = ∫ ω in A, (f j ω : T → E) t ∂ν := hj
