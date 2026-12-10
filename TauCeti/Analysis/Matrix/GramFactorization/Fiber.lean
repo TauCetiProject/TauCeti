@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
 # Unitary matrices preserving a partition of the coordinates
@@ -43,12 +44,6 @@ open Matrix
 
 namespace TauCeti
 
-/-- `Equiv.sigmaSubtypeFiberEquiv` sends a point of the fibre over `c` to its underlying point. -/
-private theorem sigmaSubtypeFiberEquiv_apply {α β : Type*} (f : α → β) (q : β → Prop)
-    (h : ∀ x, q (f x)) (c : Subtype q) (i : {x // f x = c.val}) :
-    Equiv.sigmaSubtypeFiberEquiv f q h ⟨c, i⟩ = i.val :=
-  rfl
-
 variable {𝕜 : Type*} [RCLike 𝕜] {n p σ : Type*} [Fintype n] [DecidableEq n]
 
 /-- **Unitary matrices respecting a labelling.** Let `s : n → σ` label the rows. If for each label
@@ -61,45 +56,55 @@ theorem exists_mem_unitaryGroup_apply_eq_zero_and_mul_eq_of_conjTranspose_submat
       (Y.submatrix (Subtype.val : {i // s i = c} → n) id)ᴴ *
         Y.submatrix (Subtype.val : {i // s i = c} → n) id) :
     ∃ U ∈ unitaryGroup n 𝕜, (∀ i j, s i ≠ s j → U i j = 0) ∧ U * X = Y := by
-  let : DecidableEq (Set.range s) := Classical.decEq _
+  classical
   let : Fintype (Set.range s) := Fintype.ofFinite _
+  -- Work with the labels in the range of `s`, through `b = Set.rangeFactorization s`.
+  obtain ⟨b, hb⟩ : ∃ b : n → Set.range s, ∀ c i, b i = c ↔ s i = c.val :=
+    ⟨Set.rangeFactorization s, fun _ _ ↦ Subtype.ext_iff⟩
+  -- The fibres of `b` are those of `s`, so the hypothesis holds on them.
+  have h' (c : Set.range s) : (X.submatrix (Subtype.val : {i // b i = c} → n) id)ᴴ *
+      X.submatrix (Subtype.val : {i // b i = c} → n) id =
+        (Y.submatrix (Subtype.val : {i // b i = c} → n) id)ᴴ *
+          Y.submatrix (Subtype.val : {i // b i = c} → n) id := by
+    have key (Z : Matrix n p 𝕜) :
+        (Z.submatrix (Subtype.val : {i // b i = c} → n) id)ᴴ *
+          Z.submatrix (Subtype.val : {i // b i = c} → n) id =
+        (Z.submatrix (Subtype.val : {i // s i = c.val} → n) id)ᴴ *
+          Z.submatrix (Subtype.val : {i // s i = c.val} → n) id := by
+      let e : {i // b i = c} ≃ {i // s i = c.val} := Equiv.subtypeEquivRight (hb c)
+      calc _ = (Z.submatrix (Subtype.val : {i // s i = c.val} → n) id)ᴴ.submatrix id e *
+            (Z.submatrix (Subtype.val : {i // s i = c.val} → n) id).submatrix e id := rfl
+        _ = _ := by rw [submatrix_mul_equiv, submatrix_id_id]
+    rw [key X, key Y]
+    exact h c.val
   -- On the rows of each label, a unitary matrix carries the rows of `X` to those of `Y`.
-  choose g hg using fun c ↦ conjTranspose_mul_self_eq_iff_exists_unitary_mul.mp (h c)
-  -- Only the finitely many labels in the range of `s` occur.
-  let G (c : Set.range s) : Matrix {i // s i = c.val} {i // s i = c.val} 𝕜 := g c.val
-  let e : n ≃ Σ c : Set.range s, {i // s i = c.val} :=
-    (Equiv.sigmaSubtypeFiberEquiv s (· ∈ Set.range s) fun i ↦ Set.mem_range_self i).symm
-  have hproj (c : Set.range s) (i : {i // s i = c.val}) : e.symm ⟨c, i⟩ = i.val := by
-    rw [Equiv.symm_symm, sigmaSubtypeFiberEquiv_apply]
-  have he (c : Set.range s) (i : {i // s i = c.val}) : e i.val = ⟨c, i⟩ :=
-    e.eq_symm_apply.mp (hproj c i).symm
-  have he' (i : n) : e i = ⟨⟨s i, i, rfl⟩, ⟨i, rfl⟩⟩ := he ⟨s i, i, rfl⟩ ⟨i, rfl⟩
+  choose g hg using fun c ↦ conjTranspose_mul_self_eq_iff_exists_unitary_mul.mp (h' c)
+  let G (c : Set.range s) : Matrix {i // b i = c} {i // b i = c} 𝕜 := g c
   -- `U` is the block diagonal matrix of these unitary matrices.
-  let U : Matrix n n 𝕜 := (blockDiagonal' G).submatrix e e
-  have hzero (i j : n) (hij : s i ≠ s j) : U i j = 0 := by
+  let U : Matrix n n 𝕜 :=
+    (blockDiagonal' G).submatrix (Equiv.sigmaFiberEquiv b).symm (Equiv.sigmaFiberEquiv b).symm
+  have hzero (i j : n) (hij : b i ≠ b j) : U i j = 0 := by
     simp only [U, submatrix_apply]
-    rw [he', he']
-    exact blockDiagonal'_apply_ne G _ _ fun h ↦ hij (congrArg Subtype.val h)
-  refine ⟨U, submatrix_equiv_mem_unitary.mpr ?_, hzero, ?_⟩
+    refine blockDiagonal'_apply_ne G _ _ ?_
+    exact hij
+  refine ⟨U, submatrix_equiv_mem_unitary.mpr ?_,
+    fun i j hij ↦ hzero i j fun h ↦ hij (((hb _ i).1 h).trans ((hb _ j).1 rfl).symm), ?_⟩
   · have hblock : (fun c ↦ (G c)ᴴ) * G = 1 :=
-      (Unitary.mem_iff.mp (Pi.mem_unitary_iff.mpr fun c : Set.range s ↦ (g c.val).prop)).1
+      (Unitary.mem_iff.mp (Pi.mem_unitary_iff.mpr fun c : Set.range s ↦ (g c).prop)).1
     refine mem_unitaryGroup_iff'.mpr ?_
     rw [star_eq_conjTranspose, blockDiagonal'_conjTranspose]
     simpa only [blockDiagonal'RingHom_apply, map_mul, map_one] using
       congrArg (blockDiagonal'RingHom _ 𝕜) hblock
   · ext i k
-    -- Row `i` of `U * X` only involves the rows of label `s i`, where `U` is the block `G (s i)`.
-    have hfiber :
-        U.submatrix (Subtype.val : {j // s j = s i} → n) Subtype.val = G ⟨s i, i, rfl⟩ := by
-      ext a b
-      simp only [U, submatrix_apply]
-      rw [he ⟨s i, i, rfl⟩ a, he ⟨s i, i, rfl⟩ b, blockDiagonal'_apply_eq]
+    -- Row `i` of `U * X` only involves the rows of label `b i`, where `U` is the block `G (b i)`.
+    have hfiber : U.submatrix (Subtype.val : {j // b j = b i} → n) Subtype.val = G (b i) :=
+      toSquareBlock_reindex_blockDiagonal' G (b i)
     calc (U * X) i k
-        = ((U * X).submatrix (Subtype.val : {j // s j = s i} → n) id) ⟨i, rfl⟩ k := by
+        = ((U * X).submatrix (Subtype.val : {j // b j = b i} → n) id) ⟨i, rfl⟩ k := by
           rw [submatrix_apply, id]
-      _ = (G ⟨s i, i, rfl⟩ * X.submatrix (Subtype.val : {j // s j = s i} → n) id) ⟨i, rfl⟩ k := by
-          rw [submatrix_val_mul_of_forall U X id fun a b ha hb ↦ hzero a b (ha.trans_ne
-            (Ne.symm hb)), hfiber]
-      _ = Y i k := by rw [← hg (s i), submatrix_apply, id]
+      _ = (G (b i) * X.submatrix (Subtype.val : {j // b j = b i} → n) id) ⟨i, rfl⟩ k := by
+          rw [submatrix_val_mul_of_forall U X id fun a c ha hc ↦ hzero a c (ha.trans_ne
+            (Ne.symm hc)), hfiber]
+      _ = Y i k := by rw [← hg (b i), submatrix_apply, id]
 
 end TauCeti
