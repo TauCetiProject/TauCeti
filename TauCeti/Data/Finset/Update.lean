@@ -29,6 +29,8 @@ with a given one off a finite set `s` form a finite set, the range of the update
 (`Finset.setOf_forall_notMem_eq_congr`), and sums over this set are sums over the values placed
 in `s` (`Finset.sum_toFinset_setOf_forall_notMem_eq`). Updating `s.piecewise f g` at an index
 outside `s` by its own value changes nothing (`Finset.update_piecewise_self_of_notMem`).
+Over a finite index type, a map on dependent functions that does not change under an update at
+one index is constant (`Function.apply_eq_apply_of_forall_update_eq`).
 -/
 
 public section
@@ -84,6 +86,18 @@ theorem updateFinset_eq_of_eqOn_compl (h : ∀ i ∉ s, x i = z i) :
   by_cases hi : i ∈ s
   · rw [updateFinset_apply_of_mem hi, updateFinset_apply_of_mem hi]
   · rw [updateFinset_apply_of_notMem hi, updateFinset_apply_of_notMem hi, h i hi]
+
+/-- On dependent functions with a finite domain, a map `F` whose value does not change under an
+update at one point takes the same value at any two functions `x` and `z`. -/
+theorem apply_eq_apply_of_forall_update_eq [Finite ι] {γ : Sort*} {F : (∀ i, π i) → γ}
+    (h : ∀ x i y, F (update x i y) = F x) (x z : ∀ i, π i) : F x = F z := by
+  cases nonempty_fintype ι
+  -- Change the coordinates of `x` to those of `z` one index at a time.
+  have hs (s : Finset ι) : F (s.piecewise z x) = F x := by
+    induction s using Finset.induction_on with
+    | empty => rw [Finset.piecewise_empty]
+    | insert i s _ ih => rw [Finset.piecewise_insert, h, ih]
+  rw [← hs Finset.univ, Finset.piecewise_univ]
 
 end Function
 

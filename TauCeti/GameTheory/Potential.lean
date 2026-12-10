@@ -10,7 +10,7 @@ public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.GameTheory.PureNash
 import Mathlib.Data.Set.Card
-import TauCeti.Logic.Function.Update
+import TauCeti.Data.Finset.Update
 
 /-!
 # Potential games
@@ -53,7 +53,8 @@ unrestricted strategy sets: a lower cost is a higher payoff.
 
 ## References
 
-* Monderer and Shapley 1996.
+* Monderer and Shapley (1996): the notions and the theorems of this file. The paper was not
+  consulted, and the citation gives no title and no locator.
 -/
 
 public section
@@ -246,13 +247,13 @@ equilibrium. -/
 theorem HasFiniteImprovementProperty.exists_isPureNashEquilibrium [LinearOrder R]
     [Nonempty (∀ i, A i)] (h : HasFiniteImprovementProperty C) :
     ∃ a, IsPureNashEquilibrium (fun _ ↦ Set.univ) (fun i x ↦ OrderDual.toDual (C i x)) a := by
-  -- A minimal profile of the well-founded relation has no improvement step from it.
-  obtain ⟨a, -, ha⟩ :=
-    (hasFiniteImprovementProperty_iff_wellFounded.1 h).has_min Set.univ Set.univ_nonempty
+  -- Some profile has no improvement step from it.
+  have hstop := (hasFiniteImprovementProperty_iff_wellFounded.1 h).not_leftTotal
+  simp only [Relator.LeftTotal, not_forall, not_exists] at hstop
+  obtain ⟨a, ha⟩ := hstop
   refine ⟨a, isPureNashEquilibrium_univ_iff.2 fun i b ↦ ?_⟩
   rw [OrderDual.toDual_le_toDual]
-  -- `ha` is stated with `swap (IsImprovementStep C) x a`, which is `IsImprovementStep C a x`.
-  exact not_lt.1 fun hlt ↦ ha _ (Set.mem_univ _) (isImprovementStep_update hlt)
+  exact not_lt.1 fun hlt ↦ ha _ (isImprovementStep_update hlt)
 
 /-- A game with finitely many players, finite nonempty strategy sets and a generalized ordinal
 potential has a pure Nash equilibrium. -/
@@ -270,12 +271,12 @@ theorem HasFiniteImprovementProperty.exists_isGeneralizedOrdinalPotential [Finit
   -- The potential of `a` is the number of profiles that a nonempty finite sequence of
   -- improvement steps reaches from `a`.
   have hwf := (hasFiniteImprovementProperty_iff_wellFounded.1 h).transGen
-  refine ⟨fun a ↦ {x | Relation.TransGen (swap (IsImprovementStep C)) x a}.ncard,
+  refine ⟨fun a ↦ {x | Relation.TransGen (IsImprovementStep C) a x}.ncard,
     isGeneralizedOrdinalPotential_iff.2 fun a i b hlt ↦ Set.ncard_lt_ncard ?_⟩
-  -- `swap (IsImprovementStep C) x a` is `IsImprovementStep C a x`.
-  have hstep : swap (IsImprovementStep C) (update a i b) a := isImprovementStep_update hlt
-  refine (Set.ssubset_iff_of_subset fun x hx ↦ Relation.TransGen.tail hx hstep).2
-    ⟨update a i b, Relation.TransGen.single hstep, fun hx ↦ hwf.irrefl.irrefl _ hx⟩
+  have hstep : IsImprovementStep C a (update a i b) := isImprovementStep_update hlt
+  refine (Set.ssubset_iff_of_subset fun x hx ↦ Relation.TransGen.head hstep hx).2
+    ⟨update a i b, Relation.TransGen.single hstep,
+      fun hx ↦ hwf.irrefl.irrefl _ (Relation.transGen_swap.2 hx)⟩
 
 /-- With finitely many players and finite strategy sets, a game has the finite improvement
 property exactly when it has a real-valued generalized ordinal potential. -/
