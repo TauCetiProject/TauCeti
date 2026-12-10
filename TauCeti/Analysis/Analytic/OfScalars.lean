@@ -12,7 +12,6 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.Topology.Algebra.InfiniteSum.Real
-import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Normed.Group.Basic
 
@@ -433,37 +432,6 @@ theorem summable_mul_pow_of_ofReal_lt_radius_ofScalars {a : ℕ → ℝ} {y : �
   refine Summable.of_abs ((summable_norm_mul_pow _ h).congr fun n ↦ ?_)
   exact norm_ofScalars_ofReal_mul_pow a hy n
 
-/-- **Re-expansion at a real point.** Let `x ≥ 0`, and let `t` be complex with
-`∑ aₙ (x + |t|)ⁿ` absolutely convergent. Then `∑ₙ aₙ (x + t)ⁿ = ∑ₖ bₖ tᵏ` with
-`bₖ = ∑ₙ (n choose k) aₙ x^(n-k)`. -/
-theorem hasSum_tsum_choose_mul_pow {a : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)
-    {t : ℂ} (hs : Summable fun n ↦ a n * (x + ‖t‖) ^ n) :
-    HasSum (fun k ↦ ((∑' n, (n.choose k : ℝ) * a n * x ^ (n - k) : ℝ) : ℂ) * t ^ k)
-      (∑' n, (a n : ℂ) * ((x : ℂ) + t) ^ n) := by
-  have hu := (summable_choose_mul_pow_mul_pow_iff a hx (norm_nonneg t)).2 hs
-  have hv : Summable fun p : ℕ × ℕ ↦
-      (p.1.choose p.2 : ℂ) * a p.1 * x ^ (p.1 - p.2) * t ^ p.2 := by
-    refine Summable.of_norm (hu.abs.congr fun p ↦ ?_)
-    simp only [norm_mul, norm_pow, Complex.norm_natCast, Complex.norm_real, Real.norm_eq_abs,
-      abs_mul, abs_pow, Nat.abs_cast, abs_norm]
-  have h1 : HasSum (fun n ↦ (a n : ℂ) * ((x : ℂ) + t) ^ n)
-      (∑' p : ℕ × ℕ, (p.1.choose p.2 : ℂ) * a p.1 * x ^ (p.1 - p.2) * t ^ p.2) :=
-    hv.hasSum.prod_fiberwise fun n ↦ hasSum_choose_mul_pow_mul_pow (a n : ℂ) (x : ℂ) t n
-  have h2 : HasSum (fun k ↦ ∑' n, (n.choose k : ℂ) * a n * x ^ (n - k) * t ^ k)
-      (∑' p : ℕ × ℕ, (p.1.choose p.2 : ℂ) * a p.1 * x ^ (p.1 - p.2) * t ^ p.2) := by
-    have := hv.prod_symm.hasSum.prod_fiberwise fun k ↦ (hv.prod_symm.prod_factor k).hasSum
-    convert this using 1
-    · funext k
-      simp only [Prod.swap_prod_mk]
-    exact ((Equiv.prodComm ℕ ℕ).tsum_eq (fun p : ℕ × ℕ ↦
-      (p.1.choose p.2 : ℂ) * a p.1 * x ^ (p.1 - p.2) * t ^ p.2)).symm
-  rw [h1.tsum_eq.symm] at h2
-  refine h2.congr_fun fun k ↦ ?_
-  rw [Complex.ofReal_tsum, ← tsum_mul_right]
-  refine tsum_congr fun n ↦ ?_
-  push_cast
-  ring
-
 /-- For `0 ≤ x` inside the disc of convergence of `∑ aₙ zⁿ`, the series
 `∑ₙ (n choose k) aₙ x^(n-k)` of the `k`-th Taylor coefficient at `x` converges. -/
 theorem summable_choose_mul_mul_pow {a : ℕ → ℝ} {x : ℝ} (hx : 0 ≤ x)
@@ -487,24 +455,35 @@ theorem hasFPowerSeriesOnBall_ofScalars_tsum_choose {a : ℕ → ℝ} {x : ℝ}
     HasFPowerSeriesOnBall (fun z : ℂ ↦ ∑' n, (a n : ℂ) * z ^ n)
       (ofScalars ℂ fun k ↦ ((∑' n, (n.choose k : ℝ) * a n * x ^ (n - k) : ℝ) : ℂ)) (x : ℂ)
       ((ofScalars ℂ fun n ↦ (a n : ℂ)).radius - ENNReal.ofReal x) := by
-  have key : ∀ y : ℝ, 0 ≤ y → ENNReal.ofReal x + ENNReal.ofReal y <
-      (ofScalars ℂ fun n ↦ (a n : ℂ)).radius → Summable fun n ↦ a n * (x + y) ^ n := fun y hy h ↦
-    summable_mul_pow_of_ofReal_lt_radius_ofScalars (by positivity)
-      (by rwa [ENNReal.ofReal_add hx hy])
-  refine ⟨?_, tsub_pos_of_lt hxR, ?_⟩
-  · refine ENNReal.le_of_forall_nnreal_lt fun y hy ↦ ?_
-    have hs := key y y.coe_nonneg (by rw [ENNReal.ofReal_coe_nnreal]; exact lt_tsub_iff_left.1 hy)
-    have h2 := ((summable_choose_mul_pow_mul_pow_iff a hx y.coe_nonneg).2 hs).prod_symm.prod
-    refine le_radius_of_summable _ (h2.abs.congr fun k ↦ ?_)
-    simp only [Prod.swap_prod_mk]
-    rw [tsum_mul_right]
-    simpa only [Real.coe_toNNReal _ y.coe_nonneg] using
-      (norm_ofScalars_ofReal_mul_pow (fun k ↦ ∑' n, (n.choose k : ℝ) * a n * x ^ (n - k))
-        y.coe_nonneg k).symm
-  · intro y hy
-    rw [Metric.mem_eball, edist_zero_right] at hy
-    have hs := key ‖y‖ (norm_nonneg y) (by rw [ofReal_norm]; exact lt_tsub_iff_left.1 hy)
-    simpa only [ofScalars_apply_eq, smul_eq_mul] using hasSum_tsum_choose_mul_pow hx hs
+  set p := ofScalars ℂ fun n ↦ (a n : ℂ)
+  have hxn : (‖(x : ℂ)‖₊ : ℝ≥0∞) = ENNReal.ofReal x := by
+    rw [Complex.nnNorm_real, ← ENNReal.ofReal_coe_nnreal, coe_nnNorm, Real.norm_of_nonneg hx]
+  have hr : 0 < p.radius := pos_of_gt hxR
+  -- the series of `f` recentred at `x` is the change of origin of `p` to `x`
+  have h := (p.hasFPowerSeriesOnBall hr).changeOrigin (y := (x : ℂ)) (by rwa [hxn])
+  rw [zero_add, hxn] at h
+  convert h using 1
+  · funext z
+    simp only [FormalMultilinearSeries.sum, p, ofScalars_apply_eq, smul_eq_mul]
+  -- its `k`-th coefficient is the sum of the change-of-origin series evaluated at `x` and `1`
+  rw [← ofScalars_coeff (p.changeOrigin x)]
+  congr 1
+  funext k
+  have hsum := ContinuousMultilinearMap.hasSum_eval
+    ((p.hasFPowerSeriesOnBall_changeOrigin k hr).hasSum
+      (mem_eball_zero_iff.mpr (hxn ▸ hxR : (‖(x : ℂ)‖₊ : ℝ≥0∞) < p.radius))) fun _ ↦ (1 : ℂ)
+  rw [zero_add] at hsum
+  -- reindex along `l ↦ l + k`: the terms with `n < k` vanish since `n.choose k = 0`
+  have hf : HasSum (fun n ↦ (((n.choose k : ℝ) * a n * x ^ (n - k) : ℝ) : ℂ))
+      (p.changeOrigin x k fun _ ↦ 1) := by
+    refine ((add_left_injective k).hasSum_iff fun n hn ↦ ?_).mp (hsum.congr_fun fun l ↦ ?_)
+    · simp [Nat.choose_eq_zero_of_lt (not_le.mp fun h ↦ hn ⟨n - k, Nat.sub_add_cancel h⟩)]
+    · simp only [Function.comp_apply, p, changeOriginSeries_ofScalars_apply,
+        Nat.add_sub_cancel, nsmul_eq_mul, smul_eq_mul, one_pow, mul_one]
+      rw [add_comm l k, Nat.choose_symm_add]
+      push_cast
+      ring
+  rw [Complex.ofReal_tsum, hf.tsum_eq, coeff, Pi.one_def]
 
 end RealCoefficients
 
