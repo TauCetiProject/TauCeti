@@ -34,11 +34,11 @@ has **normal form** `HasNormalForm p S pr ϖ l F` if
 
 * `MvPowerSeries.coupling`, `MvPowerSeries.couplingSum`, `MvPowerSeries.HasNormalForm`.
 * `MvPowerSeries.map_couplingSum`: coefficient maps act on the weights of the coupling sum.
-* `TauCeti.Coupling.couplingExponent`: the coupling sum in one coordinate, a power series in `X`.
+* `TauCeti.couplingExponent`: the coupling sum in one coordinate, a power series in `X`.
   For `1 < p` it is the coefficientwise sum `∑_{e ∈ S} ∑_j l e j • X ^ ((p ^ e + 1) * p ^ j)`
-  (`TauCeti.Coupling.hasSum_couplingExponent`); for `1 < p` over a Hausdorff coefficient ring its
+  (`TauCeti.hasSum_couplingExponent`); for `1 < p` over a Hausdorff coefficient ring its
   coefficients
-  are finite sums of weights (`TauCeti.Coupling.coeff_couplingExponent`). The one-variable API is
+  are finite sums of weights (`TauCeti.coeff_couplingExponent`). The one-variable API is
   adapted from Tau Ceti PR #48930 by sqrt-of-2.
 * `MvPowerSeries.HasNormalForm.exists_subst_eq_mul_exp`, `MvPowerSeries.HasNormalForm.rescale`,
   `MvPowerSeries.HasNormalForm.exists_of_norm_eq`: substitution, rescaling, and dependence on `‖ϖ‖`.
@@ -543,7 +543,7 @@ end NormalForm
 
 end MvPowerSeries
 
-namespace TauCeti.Coupling
+namespace TauCeti
 
 open scoped _root_.PowerSeries _root_.PowerSeries.WithPiTopology
 
@@ -580,14 +580,19 @@ variable [TopologicalSpace R]
 
 /-- The one-variable coupling exponent `∑_{e ∈ S} ∑_j l e j • X ^ ((p ^ e + 1) * p ^ j)`: the
 coupling sum in a single coordinate, with its variable identified with `X`. For `1 < p` the
-monomial sum converges coefficientwise (`TauCeti.Coupling.hasSum_couplingExponent`). -/
+monomial sum converges coefficientwise (`TauCeti.hasSum_couplingExponent`). -/
 noncomputable def couplingExponent (p : ℕ) (S : Set ℕ) (l : ℕ → ℕ → R) : R⟦X⟧ :=
   (MvPowerSeries.couplingSum p S (fun _ (_ : Unit) ↦ ()) l :
     MvPowerSeries (Unit × Unit) R).subst fun _ ↦ PowerSeries.X
 
+/-- Definitional unfolding of `TauCeti.couplingExponent`. -/
+theorem couplingExponent_def (p : ℕ) (S : Set ℕ) (l : ℕ → ℕ → R) :
+    couplingExponent p S l = (MvPowerSeries.couplingSum p S (fun _ (_ : Unit) ↦ ()) l :
+      MvPowerSeries (Unit × Unit) R).subst fun _ ↦ PowerSeries.X := by rfl
+
 /-- The coefficient of the one-variable exponent in degree `n` is that of the coupling sum at
 the monomial of degree `n`. -/
-private theorem coeff_couplingExponent_eq_coeff_couplingSum (p : ℕ) (S : Set ℕ)
+theorem coeff_couplingExponent_eq_coeff_couplingSum (p : ℕ) (S : Set ℕ)
     (l : ℕ → ℕ → R) (n : ℕ) :
     PowerSeries.coeff n (couplingExponent p S l) =
       MvPowerSeries.coeff (Finsupp.single ((), ()) n)
@@ -693,4 +698,4 @@ with reduced weights. -/
     coeff_couplingExponent_eq_coeff_couplingSum, ← MvPowerSeries.coeff_map,
     MvPowerSeries.map_couplingSum f hp]
 
-end TauCeti.Coupling
+end TauCeti

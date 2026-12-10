@@ -23,7 +23,7 @@ higher Frobenius powers that occur in the exponent of a product of theta functio
 The congruence comes from `New.Parameters.piPrimeInt_dvd_sum_linearSeries_sub_coupling` in
 `grh/src/New/Derivatives/FormalGroup/ThetaProducts.lean` of lsernau/grh-lean at `72fead1`.
 
-Summing over the exponents of a theta product, `TauCeti.Coupling.C_dvd_sum_subst_sub_couplingSum`
+Summing over the exponents of a theta product, `TauCeti.C_dvd_sum_subst_sub_couplingSum`
 shows that the weighted sum of a one-variable exponent `G`, substituted along the linear forms of
 the resolution, is congruent modulo `π` to the coupling sum. This needs `G` to agree with the
 one-variable coupling exponent modulo `π`, and the resolution identity and Frobenius partner
@@ -100,7 +100,7 @@ theorem C_dvd_sum_sub_coupling_pow {R : Type*} [CommRing R] {p : ℕ} (hp : p.Pr
 
 end MvPowerSeries
 
-namespace TauCeti.Coupling
+namespace TauCeti
 
 open _root_.MvPowerSeries
 
@@ -144,4 +144,4 @@ theorem C_dvd_sum_subst_sub_couplingSum {R : Type*} [CommRing R] [TopologicalSpa
   simp only [coeff_smul, nsmul_eq_mul, mul_left_comm (↑(m _) : R), ← Finset.mul_sum, ← mul_sub]
   simpa only [nsmul_eq_mul, L] using dvd_mul_of_dvd_right h (l x.1 x.2)
 
-end TauCeti.Coupling
+end TauCeti
