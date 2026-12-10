@@ -126,22 +126,30 @@ private theorem rpow_mul_height_rpow {m c : ℝ} (hm : 0 < m) (hq : 0 < q) (hc :
     rw [max_mul_of_nonneg _ _ hq.le, one_mul, one_div, inv_mul_cancel₀ hq.ne', max_comm]
   have hprod : m / (m + q) * (1 + q / m) = 1 := by
     field_simp
-  rw [Real.mul_rpow (by positivity) hc, Real.mul_rpow (by positivity) (by positivity),
-    ← Real.rpow_mul zero_le_two, hmq, ← Real.rpow_mul (by positivity),
-    div_mul_cancel₀ m hq.ne']
-  calc (m / (m + q)) ^ m * (2 ^ max q 1 * (1 + q / m) ^ m * c ^ q)
-      = (m / (m + q) * (1 + q / m)) ^ m * 2 ^ max q 1 * c ^ q := by
+  calc (m / (m + q)) ^ m * (2 ^ max 1 (1 / q) * (1 + q / m) ^ (m / q) * c) ^ q
+      = (m / (m + q)) ^ m * ((2 ^ max 1 (1 / q)) ^ q * ((1 + q / m) ^ (m / q)) ^ q * c ^ q) := by
+        rw [Real.mul_rpow (by positivity) hc, Real.mul_rpow (by positivity) (by positivity)]
+    _ = (m / (m + q)) ^ m * (2 ^ max q 1 * (1 + q / m) ^ m * c ^ q) := by
+        simp (disch := positivity) only [← Real.rpow_mul, hmq, div_mul_cancel₀ m hq.ne']
+    _ = (m / (m + q) * (1 + q / m)) ^ m * 2 ^ max q 1 * c ^ q := by
         rw [Real.mul_rpow (by positivity) (by positivity)]
         ring
     _ = 2 ^ max q 1 * c ^ q := by rw [hprod, Real.one_rpow, one_mul]
+
+/-- The fraction `η = (m / (m + q))^m` satisfies `1 - η^(1/m) = q / (m + q)`. -/
+private theorem one_sub_rpow_rpow_inv {m : ℝ} (hm : 0 < m) (hq : 0 < q) :
+    1 - ((m / (m + q)) ^ m) ^ m⁻¹ = q / (m + q) := by
+  rw [Real.rpow_rpow_inv (by positivity) hm.ne']
+  field_simp
+  ring
 
 /-- The geometric factor of the fraction `η = (m / (m + q))^m` is
 `(1 - η^(1/m))⁻¹ = 1 + m/q`. -/
 private theorem inv_one_sub_rpow_rpow_inv {m : ℝ} (hm : 0 < m) (hq : 0 < q) :
     (1 - ((m / (m + q)) ^ m) ^ m⁻¹)⁻¹ = 1 + m / q := by
-  have hmq : m + q ≠ 0 := by positivity
-  rw [Real.rpow_rpow_inv (by positivity) hm.ne', one_sub_div hmq, add_sub_cancel_left, inv_div,
-    add_div, div_self hq.ne', add_comm]
+  rw [one_sub_rpow_rpow_inv hm hq]
+  field_simp
+  ring
 
 /-- **The John–Nirenberg inequality for adapted sequences.** Let `f` be strongly adapted to a
 filtration indexed by `ℤ` with σ-finite levels. For all exponents `p, q > 0`, the maximal
@@ -185,8 +193,8 @@ theorem maximalConditionalOscillation_le_johnNirenbergFactor_mul [SigmaFiniteFil
         hbound.maximalConditionalOscillation_le hf (Real.toNNReal_pos.2 hx) (le_max_right p 1)
     _ = ENNReal.ofReal (x * (1 - (r ^ M) ^ M⁻¹)⁻¹) := by
         have hr1 : 0 < 1 - (r ^ M) ^ M⁻¹ := by
-          rw [Real.rpow_rpow_inv (by positivity) hM0.ne', sub_pos, div_lt_one (by positivity)]
-          linarith
+          rw [one_sub_rpow_rpow_inv hM0 hq]
+          positivity
         simp (disch := positivity) only [ENNReal.ofNNReal_toNNReal, ENNReal.ofReal_mul,
           ENNReal.ofReal_inv_of_pos hr1, ENNReal.ofReal_sub, ENNReal.ofReal_one,
           ← ENNReal.ofReal_rpow_of_nonneg]
