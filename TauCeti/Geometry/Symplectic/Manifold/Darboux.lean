@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import TauCeti.Geometry.Symplectic.Darboux.EuclideanBasis
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Chart
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Darboux.Basic
 import TauCeti.Geometry.Symplectic.PolarCompatible
@@ -43,6 +45,23 @@ standard Euclidean Darboux coordinates pulling `TauCeti.stdSymplecticForm` back 
 (`IsSymplectic.exists_standardDarbouxChart`), and using a basis adapted to a nonzero vector
 straightens any prescribed nonzero tangent vector at `x₀` to `(0, EuclideanSpace.single 0 1)` or
 `(EuclideanSpace.single 0 1, 0)`.
+
+The whole differential of the chart at `x₀` may be prescribed. If `L : T_{x₀} M ≃ W` is a
+continuous linear isomorphism carrying a symplectic form `form₀` on `W` to `form` at `x₀`, there
+is a centred Darboux chart into `W` pulling `form₀` back to `form` with differential `L` at `x₀`
+(`TauCeti.SmoothTwoForm.exists_darbouxChart_mvfderiv_eq_of_isInteriorPoint`). Comparing such charts
+at two points gives **Darboux's theorem with prescribed value and differential at a point**. Let
+`θ` and `σ` be closed two-forms on `M` and `N`, with `θ` nondegenerate at `x`. Every continuous
+linear isomorphism `A : T_x M ≃ T_y N` carrying `σ` to `θ` is the differential at `x` of a smooth
+partial diffeomorphism `Φ` with `Φ x = y` which pulls `σ` back to `θ` on its source
+(`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_mfderiv_eq_of_isInteriorPoint`): for a Darboux
+chart `κ_N` at `y` and the Darboux chart `κ_M` at `x` with differential `dκ_N ∘ A`, the map
+`Φ = κ_N⁻¹ ∘ κ_M` will do. Conversely the differential of any such `Φ` carries `σ` to `θ`, so this
+condition characterizes the differentials of local symplectomorphisms
+(`TauCeti.SmoothTwoForm.exists_partialDiffeomorph_mfderiv_eq_iff_of_isInteriorPoint`). This is the
+case of a point of the neighbourhood theorem with a prescribed ambient derivative along a compact
+submanifold (`TauCeti.SmoothTwoForm.exists_diffeomorph_opens_mfderiv_eq`), here at interior points
+of manifolds that need not be Hausdorff, second countable or boundaryless.
 
 When `W` is a real inner product space, prescribing the model form as the symplectic form
 `⟪J₀ ·, ·⟫` of the polar normalization `J₀` of a symplectic form on `W`
@@ -102,6 +121,12 @@ form is nondegenerate at `x₀`
   `TauCeti.SmoothTwoForm.IsSymplectic.exists_standardDarbouxChart_fst_single`, and their
   `_of_isInteriorPoint` counterparts: standard Euclidean Darboux charts straightening a prescribed
   nonzero tangent vector at `x₀`.
+* `TauCeti.SmoothTwoForm.exists_darbouxChart_mvfderiv_eq` and its `_of_isInteriorPoint`
+  counterpart: Darboux charts with a prescribed differential at `x₀`.
+* `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_mfderiv_eq`,
+  `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_mfderiv_eq_iff`, and their
+  `_of_isInteriorPoint` counterparts: local symplectomorphisms with prescribed value and
+  differential at a point, and the characterization of their differentials.
 * `TauCeti.SmoothTwoForm.eval₂_mfderiv_eq_of_darbouxChart`: a diffeomorphism of `M` which reads,
   in a Darboux chart, as a form-preserving diffeomorphism of the model space, and is the identity
   near every point outside the chart, preserves the symplectic form.
@@ -346,6 +371,49 @@ theorem exists_darbouxChart_iff_nondegenerate_of_isInteriorPoint
   ⟨fun ⟨_, _, hx₀s, _, hchart⟩ ↦ nondegenerate_bilinFormAt_of_darbouxChart (by simp) hchart hx₀s,
     fun hnd ↦ exists_darbouxChart_of_nondegenerate_of_isInteriorPoint hcl hnd hx₀⟩
 
+/-- **Darboux charts with a prescribed differential, at an interior point.** Let `form` be a closed
+two-form on `M`, let `x₀` be an interior point, and let `L : T_{x₀} M ≃ W` be a continuous linear
+isomorphism onto a real normed space `W` carrying a symplectic form `form₀` of `W` to `form` at
+`x₀`: `form₀(L v, L w) = form(v, w)`. Then there is a smooth partial diffeomorphism `chart` into
+`W` with `x₀ ∈ chart.source`, `chart x₀ = 0` and differential `L` at `x₀`, pulling `form₀` back to
+`form` on `chart.source`. Nondegeneracy of `form` at `x₀` is not assumed: `L` carries it over from
+`form₀`. -/
+theorem exists_darbouxChart_mvfderiv_eq_of_isInteriorPoint {W : Type*} [NormedAddCommGroup W]
+    [NormedSpace ℝ W] {form : SmoothTwoForm I M} (hcl : form.IsClosed) {x₀ : M}
+    (hx₀ : I.IsInteriorPoint x₀) (form₀ : SymplecticForm W) (L : TangentSpace I x₀ ≃L[ℝ] W)
+    (hL : ∀ v w, form₀ (L v) (L w) = form.eval₂ x₀ v w) :
+    ∃ chart : PartialDiffeomorph I 𝓘(ℝ, W) M W ∞,
+      x₀ ∈ chart.source ∧ chart x₀ = 0 ∧ mvfderiv I chart x₀ = L ∧
+      ∀ x ∈ chart.source, ∀ v w : TangentSpace I x,
+        form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) := by
+  -- `form` is nondegenerate at `x₀`, since `L` carries the nondegenerate form `form₀` to it.
+  have hnd : (form.bilinFormAt x₀).Nondegenerate := by
+    refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft
+      (SmoothForm.isAlt_bilinFormAt form x₀).isRefl).2 fun v hv ↦ L.injective ?_
+    rw [map_zero]
+    refine form₀.nondegenerate.1 _ fun u ↦ ?_
+    obtain ⟨w, rfl⟩ := L.surjective u
+    exact (hL v w).trans (by rw [← SmoothForm.bilinFormAt_apply, hv w])
+  obtain ⟨chart₁, ω₁, hx₀₁, h0₁, hchart₁⟩ :=
+    exists_darbouxChart_of_nondegenerate_of_isInteriorPoint hcl hnd hx₀
+  -- The differential `D` of `chart₁` at `x₀` is an isomorphism onto `E`, the tangent space of the
+  -- model at `chart₁ x₀`, and `e = L ∘ D⁻¹` carries `ω₁` to `form₀`.
+  obtain ⟨D, hD⟩ := chart₁.isInvertible_mfderiv (by simp) hx₀₁
+  have hDv (v : TangentSpace I x₀) : mvfderiv I chart₁ x₀ v = D v := by
+    rw [mvfderiv_apply_eq_mfderiv_apply, ← hD, ContinuousLinearEquiv.coe_coe]
+  let e : E ≃L[ℝ] W := D.symm.trans L
+  have he' (v : TangentSpace I x₀) : e (D v) = L v := congrArg L (D.symm_apply_apply v)
+  have he : SymplecticForm.IsSymplectomorphism ω₁ form₀ e.toLinearEquiv :=
+    SymplecticForm.isSymplectomorphism_iff.2 fun u u' ↦ by
+      obtain ⟨v, rfl⟩ := D.surjective u
+      obtain ⟨v', rfl⟩ := D.surjective u'
+      rw [ContinuousLinearEquiv.coe_toLinearEquiv, he', he', ← hDv, ← hDv]
+      exact (hL v v').trans (hchart₁ x₀ hx₀₁ v v')
+  obtain ⟨hx₀', h0', hderiv, hpull⟩ := trans_toDiffeomorph_darboux hx₀₁ h0₁ hchart₁ e he
+  refine ⟨_, hx₀', h0', ContinuousLinearMap.ext fun v ↦ ?_, hpull⟩
+  rw [hderiv x₀ hx₀', ContinuousLinearMap.comp_apply, hDv, ContinuousLinearEquiv.coe_coe, he',
+    ContinuousLinearEquiv.coe_coe]
+
 /-- **Darboux's theorem at an interior point.** Around any interior point `x₀` of a smooth manifold
 carrying a symplectic two-form `form`, there are a smooth partial diffeomorphism `chart` into the
 model space `E` with `x₀ ∈ chart.source` and `chart x₀ = 0` and a constant symplectic form `form₀`
@@ -530,6 +598,20 @@ theorem IsSymplectic.exists_darbouxChart
         form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) :=
   hform.exists_darbouxChart_of_isInteriorPoint BoundarylessManifold.isInteriorPoint
 
+/-- **Darboux charts with a prescribed differential.** On a boundaryless manifold, let `form` be a
+closed two-form and `L : T_{x₀} M ≃ W` a continuous linear isomorphism carrying a symplectic form
+`form₀` of `W` to `form` at `x₀`. Then there is a centered smooth partial diffeomorphism into `W`
+with differential `L` at `x₀`, pulling `form₀` back to `form` on its source. -/
+theorem exists_darbouxChart_mvfderiv_eq {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {form : SmoothTwoForm I M} (hcl : form.IsClosed) (x₀ : M) (form₀ : SymplecticForm W)
+    (L : TangentSpace I x₀ ≃L[ℝ] W) (hL : ∀ v w, form₀ (L v) (L w) = form.eval₂ x₀ v w) :
+    ∃ chart : PartialDiffeomorph I 𝓘(ℝ, W) M W ∞,
+      x₀ ∈ chart.source ∧ chart x₀ = 0 ∧ mvfderiv I chart x₀ = L ∧
+      ∀ x ∈ chart.source, ∀ v w : TangentSpace I x,
+        form.eval₂ x v w = form₀ (mvfderiv I chart x v) (mvfderiv I chart x w) :=
+  exists_darbouxChart_mvfderiv_eq_of_isInteriorPoint hcl BoundarylessManifold.isInteriorPoint
+    form₀ L hL
+
 /-- **Darboux's theorem for a prescribed model symplectic form on a space of the same dimension.**
 Let `W` be a finite-dimensional real normed space of the dimension of the model space `E`. Around
 every point `x₀` of a boundaryless symplectic manifold `(M, form)` and for any symplectic form
@@ -640,6 +722,139 @@ theorem IsSymplectic.exists_standardDarbouxChart_fst_single
 end Boundaryless
 
 end Darboux
+
+section PrescribedDifferential
+
+variable {E H M F G N : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [TopologicalSpace G] {K : ModelWithCorners ℝ F G}
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold K ∞ N]
+
+/-- **Local symplectomorphisms with a prescribed differential at a point, at interior points.**
+Let `θ` and `σ` be closed two-forms on `M` and `N`, with `θ` nondegenerate at an interior point
+`x` of `M`, and let `y` be an interior point of `N`. Every continuous linear isomorphism
+`A : T_x M ≃ T_y N` carrying `σ` to `θ`, `σ(A v, A w) = θ(v, w)`, is the differential at `x` of a
+smooth partial diffeomorphism `Φ` from `M` to `N` with `Φ x = y` which pulls `σ` back to `θ` on its
+source. This is Darboux's theorem with prescribed value and differential at the point. -/
+theorem exists_partialDiffeomorph_mfderiv_eq_of_isInteriorPoint {θ : SmoothTwoForm I M}
+    (hθ : θ.IsClosed) {σ : SmoothTwoForm K N} (hσ : σ.IsClosed) {x : M} {y : N}
+    (hx : I.IsInteriorPoint x) (hy : K.IsInteriorPoint y) (hnd : (θ.bilinFormAt x).Nondegenerate)
+    (A : TangentSpace I x ≃L[ℝ] TangentSpace K y)
+    (hA : ∀ v w, σ.eval₂ y (A v) (A w) = θ.eval₂ x v w) :
+    ∃ Φ : PartialDiffeomorph I K M N ∞, x ∈ Φ.source ∧ Φ x = y ∧ (∀ v, mfderiv I K Φ x v = A v) ∧
+      θ.IsSymplecticMapOn σ Φ Φ.source := by
+  -- The model `F` is finite-dimensional, being isomorphic to `E` through `A`.
+  have : FiniteDimensional ℝ F := A.toLinearEquiv.finiteDimensional
+  -- `σ` is nondegenerate at `y`, since `A` carries it to the nondegenerate `θ`.
+  have hndσ : (σ.bilinFormAt y).Nondegenerate := by
+    refine (LinearMap.IsRefl.nondegenerate_iff_separatingLeft
+      (SmoothForm.isAlt_bilinFormAt σ y).isRefl).2 fun u hu ↦ ?_
+    obtain ⟨v, rfl⟩ := A.surjective u
+    rw [(LinearMap.IsRefl.nondegenerate_iff_separatingLeft
+      (SmoothForm.isAlt_bilinFormAt θ x).isRefl).1 hnd v fun w ↦ ?_, map_zero]
+    rw [SmoothForm.bilinFormAt_apply, ← hA, ← SmoothForm.bilinFormAt_apply, hu]
+  -- A Darboux chart `κN` at `y`, with constant form `ω₀` and differential `D` at `y`.
+  obtain ⟨κN, ω₀, hyN, h0N, hκN⟩ :=
+    exists_darbouxChart_of_nondegenerate_of_isInteriorPoint hσ hndσ hy
+  obtain ⟨D, hD⟩ := κN.isInvertible_mfderiv (by simp) hyN
+  have hDv (u : TangentSpace K y) : mvfderiv K κN y u = D u := by
+    rw [mvfderiv_apply_eq_mfderiv_apply, ← hD, ContinuousLinearEquiv.coe_coe]
+  -- A Darboux chart `κM` at `x` into `F` with differential `D ∘ A`, pulling back the same `ω₀`.
+  -- `D` takes values in the tangent space of the model `F` at `κN y`, which is `F` itself.
+  obtain ⟨D', hD'⟩ : ∃ D' : TangentSpace K y ≃L[ℝ] F, ∀ u, D' u = D u := ⟨D, fun _ ↦ rfl⟩
+  obtain ⟨κM, hxM, h0M, hdM, hκM⟩ := exists_darbouxChart_mvfderiv_eq_of_isInteriorPoint hθ hx ω₀
+    (A.trans D') fun v w ↦ by
+      have h := hκN y hyN (A v) (A w)
+      rw [hDv, hDv, ← hD', ← hD'] at h
+      exact h.symm.trans (hA v w)
+  have h0 : κM x = κN y := h0M.trans h0N.symm
+  let Φ := κM.trans κN.symm
+  have hxΦ : x ∈ Φ.source := by
+    rw [PartialDiffeomorph.trans_source]
+    exact ⟨hxM, by rw [Set.mem_preimage, h0]; exact κN.map_source hyN⟩
+  -- Near a point of the source of `Φ = κN⁻¹ ∘ κM`, `κN ∘ Φ = κM`, so `dκN ∘ dΦ = dκM` there.
+  have hκ (z : M) (hz : z ∈ Φ.source) (u : TangentSpace I z) :
+      mvfderiv K κN (Φ z) (mfderiv I K Φ z u) = mvfderiv I κM z u := by
+    have hev : κN ∘ Φ =ᶠ[𝓝 z] κM := by
+      filter_upwards [Φ.open_source.mem_nhds hz] with w hw
+      exact κN.right_inv hw.2
+    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+      ← mfderiv_comp_apply z (κN.mdifferentiableAt (by simp) (Φ.map_source hz).1)
+        (Φ.mdifferentiableAt (by simp) hz), hev.mfderiv_eq]
+    -- The cast `tangentSpaceCast` inserted by `mfderiv_eq` acts as the identity by definition.
+    rfl
+  have hΦx : Φ x = y := by
+    rw [PartialDiffeomorph.coe_trans, Function.comp_apply, h0]
+    exact κN.left_inv hyN
+  refine ⟨Φ, hxΦ, hΦx, fun v ↦ ?_, isSymplecticMapOn_iff.2 fun z hz v w ↦ ?_⟩
+  · -- `dΦ_x v` and `A v` have the same image `D (A v)` under the injective differential of `κN`
+    -- at `Φ x = y`.
+    have key : ∀ (p : N) (_ : p = y) (a : TangentSpace K p),
+        mvfderiv K κN p a = mvfderiv K κN y (A v) → a = A v := by
+      rintro p rfl a h
+      exact (κN.bijective_mvfderiv (by simp) hyN).1 h
+    refine key _ hΦx _ ?_
+    rw [hκ x hxΦ, hdM, ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply, hD',
+      hDv]
+  · have hmem : Φ z ∈ κN.source := (Φ.map_source hz).1
+    rw [hκN (Φ z) hmem, hκ z hz, hκ z hz]
+    exact (hκM z hz.1 v w).symm
+
+/-- **Local symplectomorphisms with a prescribed differential at a point, characterized, at
+interior points.** Let `θ` and `σ` be closed two-forms on `M` and `N`, with `θ` nondegenerate at an
+interior point `x` of `M`, and let `y` be an interior point of `N`. A continuous linear isomorphism
+`A : T_x M ≃ T_y N` is the differential at `x` of a smooth partial diffeomorphism `Φ` from `M` to
+`N` with `Φ x = y` pulling `σ` back to `θ` on its source exactly when it carries `σ` to `θ`. -/
+theorem exists_partialDiffeomorph_mfderiv_eq_iff_of_isInteriorPoint {θ : SmoothTwoForm I M}
+    (hθ : θ.IsClosed) {σ : SmoothTwoForm K N} (hσ : σ.IsClosed) {x : M} {y : N}
+    (hx : I.IsInteriorPoint x) (hy : K.IsInteriorPoint y) (hnd : (θ.bilinFormAt x).Nondegenerate)
+    (A : TangentSpace I x ≃L[ℝ] TangentSpace K y) :
+    (∃ Φ : PartialDiffeomorph I K M N ∞, x ∈ Φ.source ∧ Φ x = y ∧
+      (∀ v, mfderiv I K Φ x v = A v) ∧ θ.IsSymplecticMapOn σ Φ Φ.source) ↔
+      ∀ v w, σ.eval₂ y (A v) (A w) = θ.eval₂ x v w := by
+  refine ⟨fun ⟨Φ, hxΦ, hΦx, hd, hΦ⟩ v w ↦ ?_,
+    exists_partialDiffeomorph_mfderiv_eq_of_isInteriorPoint hθ hσ hx hy hnd A⟩
+  subst hΦx
+  rw [← hd v, ← hd w]
+  exact hΦ.apply hxΦ v w
+
+section Boundaryless
+
+variable [BoundarylessManifold I M] [BoundarylessManifold K N]
+
+/-- **Local symplectomorphisms with a prescribed differential at a point.** Let `θ` and `σ` be
+closed two-forms on boundaryless manifolds `M` and `N`, with `θ` nondegenerate at `x`. Every
+continuous linear isomorphism `A : T_x M ≃ T_y N` carrying `σ` to `θ` is the differential at `x` of
+a smooth partial diffeomorphism `Φ` from `M` to `N` with `Φ x = y` which pulls `σ` back to `θ` on
+its source. -/
+theorem exists_partialDiffeomorph_mfderiv_eq {θ : SmoothTwoForm I M} (hθ : θ.IsClosed)
+    {σ : SmoothTwoForm K N} (hσ : σ.IsClosed) {x : M} {y : N}
+    (hnd : (θ.bilinFormAt x).Nondegenerate) (A : TangentSpace I x ≃L[ℝ] TangentSpace K y)
+    (hA : ∀ v w, σ.eval₂ y (A v) (A w) = θ.eval₂ x v w) :
+    ∃ Φ : PartialDiffeomorph I K M N ∞, x ∈ Φ.source ∧ Φ x = y ∧ (∀ v, mfderiv I K Φ x v = A v) ∧
+      θ.IsSymplecticMapOn σ Φ Φ.source :=
+  exists_partialDiffeomorph_mfderiv_eq_of_isInteriorPoint hθ hσ
+    BoundarylessManifold.isInteriorPoint BoundarylessManifold.isInteriorPoint hnd A hA
+
+/-- **Local symplectomorphisms with a prescribed differential at a point, characterized.** On
+boundaryless manifolds, with `θ` nondegenerate at `x`, a continuous linear isomorphism
+`A : T_x M ≃ T_y N` is the differential at `x` of a smooth partial diffeomorphism `Φ` with
+`Φ x = y` pulling `σ` back to `θ` on its source exactly when it carries `σ` to `θ`. -/
+theorem exists_partialDiffeomorph_mfderiv_eq_iff {θ : SmoothTwoForm I M} (hθ : θ.IsClosed)
+    {σ : SmoothTwoForm K N} (hσ : σ.IsClosed) {x : M} {y : N}
+    (hnd : (θ.bilinFormAt x).Nondegenerate) (A : TangentSpace I x ≃L[ℝ] TangentSpace K y) :
+    (∃ Φ : PartialDiffeomorph I K M N ∞, x ∈ Φ.source ∧ Φ x = y ∧
+      (∀ v, mfderiv I K Φ x v = A v) ∧ θ.IsSymplecticMapOn σ Φ Φ.source) ↔
+      ∀ v w, σ.eval₂ y (A v) (A w) = θ.eval₂ x v w :=
+  exists_partialDiffeomorph_mfderiv_eq_iff_of_isInteriorPoint hθ hσ
+    BoundarylessManifold.isInteriorPoint BoundarylessManifold.isInteriorPoint hnd A
+
+end Boundaryless
+
+end PrescribedDifferential
 
 end SmoothTwoForm
 
