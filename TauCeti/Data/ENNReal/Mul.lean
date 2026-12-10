@@ -16,10 +16,13 @@ import Mathlib.Basic.ENNReal.Inv
 A bound `L ≤ a * b` in `ℝ≥0∞` holds trivially when one factor is infinite and none vanishes.
 So when `L` vanishes whenever a factor does, it suffices to prove the bound for finite factors.
 This is the shape of estimates such as `‖B(f, g)‖ ≤ C ‖B‖ ‖f‖ ‖g‖` with extended norms.
-The file also records how real linear combinations convert to `ℝ≥0∞` via `ENNReal.ofReal`.
+The file also records how real linear combinations convert to `ℝ≥0∞` via `ENNReal.ofReal`, and
+how a strict inequality between two ratios is separated by a rational number.
 
 ## Main declarations
 
+* `ENNReal.exists_rat_mul_lt_of_mul_lt_mul`: a strict inequality `a * d < c * b` with finite `a`
+  and `d` is witnessed by a rational `q` with `a < q * b` and `q * d < c`.
 * `ENNReal.lt_two_mul_of_le`: `a < 2 p` whenever `a ≤ p` with `p` finite and nonzero.
 * `ENNReal.fact_one_le_coe_two_mul`: the instance `Fact (1 ≤ 2 p)` from `Fact (1 ≤ p)`, for
   exponents `p ∈ ℝ≥0`, so that `L^{2p}` and `W^{1,2p}` are normed spaces.
