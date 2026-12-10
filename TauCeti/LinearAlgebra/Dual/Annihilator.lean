@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
-# Pulling back annihilators
+# Annihilators and scalar duality
 
 Over a field, pulling back functionals that annihilate a subspace gives exactly the
 annihilator of its inverse image. This is the extension-of-functionals statement needed
@@ -33,6 +33,9 @@ when `coker f` is, and `coker f^*` when `ker f` is.
 The linear algebra of Lagrange multipliers follows over a field: if `DF` does not map `ker D` onto
 its codomain, then some nonzero functional `f` makes `f ∘ DF` a pullback `g ∘ D`
 (`LinearMap.exists_ne_zero_comp_eq_comp_of_map_ker_ne_top`).
+
+A projective module and its scalar dual have the same module annihilator when the acting
+semiring acts on the dual by transposing each operator (`LinearEquiv.annihilator_eq_of_dual`).
 -/
 
 public section
@@ -197,3 +200,30 @@ theorem exists_ne_zero_comp_eq_comp_of_map_ker_ne_top {D : V →ₗ[k] W} {DF : 
 end Lagrange
 
 end LinearMap
+
+namespace LinearEquiv
+
+variable {k A M N : Type*} [CommSemiring k] [Semiring A]
+  [AddCommMonoid M] [Module k M] [Module A M]
+  [AddCommMonoid N] [Module k N] [Module A N]
+
+/-- A projective module and its scalar dual have the same module annihilator when the acting
+semiring acts on the dual by transposing its action on the original module.
+No finiteness is needed. -/
+theorem annihilator_eq_of_dual [Module.Projective k M] (e : N ≃ₗ[k] Module.Dual k M)
+    (he : ∀ (a : A) (n : N) (m : M), e (a • n) m = e n (a • m)) :
+    Module.annihilator A N = Module.annihilator A M := by
+  ext a
+  simp only [Module.mem_annihilator]
+  constructor
+  · intro ha m
+    apply (Module.forall_dual_apply_eq_zero_iff k _).mp
+    intro φ
+    obtain ⟨n, rfl⟩ := e.surjective φ
+    rw [← he, ha, map_zero, LinearMap.zero_apply]
+  · intro ha n
+    apply e.injective
+    ext m
+    simp [he, ha]
+
+end LinearEquiv
