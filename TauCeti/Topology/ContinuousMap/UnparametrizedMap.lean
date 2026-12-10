@@ -39,6 +39,18 @@ marked points, two horizontal leaves agree exactly when they lie on the same sli
 holds for the **vertical leaves** `[y ↦ (t, y), w]` of a target `M × Y`
 (`TauCeti.MarkedUnparametrizedMap.verticalLeaf`), the marked classes of the slices `{t} × Y`.
 
+**Change of target.** Composing with an injective continuous map `φ : X → X'` keeps maps
+nonconstant and commutes with reparametrization, so it acts on all three spaces
+(`TauCeti.NonconstantMap.map`, `TauCeti.UnparametrizedMap.map`,
+`TauCeti.MarkedUnparametrizedMap.map`), continuously, injectively and functorially in `φ`. On
+one-marked maps it commutes with evaluation, `eval [φ ∘ u, z] = φ (u z)`
+(`TauCeti.MarkedUnparametrizedMap.eval_map`), and with forgetting the marked point
+(`TauCeti.MarkedUnparametrizedMap.forget_map`). A homeomorphism of targets induces homeomorphisms
+of the three spaces (`TauCeti.MarkedUnparametrizedMap.mapHomeomorph` and its companions). For a
+symplectomorphism or diffeomorphism of the target, this is the map by which it acts on moduli
+spaces of spheres. The factor swap `Y × M ≃ₜ M × Y` exchanges the marked horizontal and vertical
+leaves (`TauCeti.MarkedUnparametrizedMap.mapHomeomorph_prodComm_horizontalLeaf`).
+
 The main example is the group `PSL(2, 𝕜)` of Möbius transformations acting on the projective line
 `OnePoint 𝕜`; for `𝕜 = ℂ` the two orbit spaces are the spaces of unparametrized and one-marked
 continuous spheres. That action on nonconstant maps is proper, so both orbit spaces are Hausdorff
@@ -57,6 +69,11 @@ continuous spheres. That action on nonconstant maps is proper, so both orbit spa
   in `Y × M`.
 * `TauCeti.MarkedUnparametrizedMap.verticalLeaf`: the marked vertical leaf `[y ↦ (t, y), w]` in
   `M × Y`.
+* `TauCeti.NonconstantMap.map`, `TauCeti.UnparametrizedMap.map`,
+  `TauCeti.MarkedUnparametrizedMap.map`: change of target along an injective continuous map.
+* `TauCeti.NonconstantMap.mapHomeomorph`, `TauCeti.UnparametrizedMap.mapHomeomorph`,
+  `TauCeti.MarkedUnparametrizedMap.mapHomeomorph`: the homeomorphisms induced by a homeomorphism
+  of targets.
 
 ## Main results
 
@@ -78,6 +95,13 @@ continuous spheres. That action on nonconstant maps is proper, so both orbit spa
   surjection.
 * `TauCeti.MarkedUnparametrizedMap.exists_coe_eq_comp_smul_of_mk_eq_mk`: two representatives of
   one class differ by a reparametrization.
+* `TauCeti.MarkedUnparametrizedMap.eval_map`, `TauCeti.MarkedUnparametrizedMap.forget_map`:
+  change of target commutes with evaluation and with forgetting the marked point.
+* `TauCeti.UnparametrizedMap.map_injective`, `TauCeti.MarkedUnparametrizedMap.map_injective`:
+  change of target along an injective map is injective on the orbit spaces.
+* `TauCeti.MarkedUnparametrizedMap.mapHomeomorph_prodComm_horizontalLeaf`,
+  `TauCeti.MarkedUnparametrizedMap.mapHomeomorph_prodComm_verticalLeaf`: the factor swap exchanges
+  horizontal and vertical leaves.
 -/
 
 public section
@@ -262,6 +286,76 @@ theorem continuous_prodMkRight : Continuous (prodMkRight : M → NonconstantMap 
 
 end ProdMkRight
 
+section Map
+
+variable {X' X'' : Type*} [TopologicalSpace X'] [TopologicalSpace X''] (φ : C(X, X'))
+  (hφ : Injective φ)
+
+/-- **Change of target.** The composite `φ ∘ u` of a nonconstant map `u : Y → X` with an injective
+continuous map `φ : X → X'`, which is again nonconstant. -/
+def map (u : NonconstantMap Y X) : NonconstantMap Y X' :=
+  mk (φ.comp u.toContinuousMap) <| by
+    obtain ⟨z, w, h⟩ := u.exists_apply_ne
+    exact ⟨z, w, hφ.ne h⟩
+
+@[simp]
+theorem map_apply (u : NonconstantMap Y X) (z : Y) : map φ hφ u z = φ (u z) :=
+  (rfl)
+
+@[simp]
+theorem toContinuousMap_map (u : NonconstantMap Y X) :
+    (map φ hφ u).toContinuousMap = φ.comp u.toContinuousMap :=
+  (rfl)
+
+@[simp]
+theorem map_id (u : NonconstantMap Y X) : map (ContinuousMap.id X) injective_id u = u :=
+  ext fun _ ↦ rfl
+
+theorem map_comp (ψ : C(X', X'')) (hψ : Injective ψ) (u : NonconstantMap Y X) :
+    map (ψ.comp φ) (hψ.comp hφ) u = map ψ hψ (map φ hφ u) :=
+  ext fun _ ↦ rfl
+
+theorem map_injective : Injective (map (Y := Y) φ hφ) := fun _ _ h ↦
+  ext fun z ↦ hφ (DFunLike.congr_fun h z)
+
+/-- The image of `φ ∘ u` is the image under `φ` of the image of `u`. -/
+@[simp]
+theorem range_map (u : NonconstantMap Y X) : Set.range (map φ hφ u) = φ '' Set.range u :=
+  Set.range_comp φ u
+
+/-- Change of target is continuous, as composition is for the compact-open topology. -/
+@[fun_prop]
+theorem continuous_map : Continuous (map (Y := Y) φ hφ) :=
+  isEmbedding_toContinuousMap.continuous_iff.2 <|
+    (ContinuousMap.continuous_postcomp φ).comp continuous_toContinuousMap
+
+/-- Change of target commutes with reparametrization. -/
+theorem map_smul [ContinuousConstSMul G Y] (g : G) (u : NonconstantMap Y X) :
+    map φ hφ (g • u) = g • map φ hφ u :=
+  ext fun _ ↦ rfl
+
+variable (Y) in
+/-- A homeomorphism of targets `X ≃ₜ X'` induces a homeomorphism of nonconstant maps,
+`u ↦ φ ∘ u`. -/
+def mapHomeomorph (φ : X ≃ₜ X') : NonconstantMap Y X ≃ₜ NonconstantMap Y X' where
+  toFun := map φ.toContinuousMap φ.injective
+  invFun := map φ.symm.toContinuousMap φ.symm.injective
+  left_inv u := ext fun z ↦ φ.symm_apply_apply (u z)
+  right_inv u := ext fun z ↦ φ.apply_symm_apply (u z)
+  continuous_toFun := continuous_map _ _
+  continuous_invFun := continuous_map _ _
+
+@[simp]
+theorem mapHomeomorph_apply (φ : X ≃ₜ X') (u : NonconstantMap Y X) (z : Y) :
+    mapHomeomorph Y φ u z = φ (u z) :=
+  (rfl)
+
+@[simp]
+theorem mapHomeomorph_symm (φ : X ≃ₜ X') : (mapHomeomorph Y φ).symm = mapHomeomorph Y φ.symm :=
+  (rfl)
+
+end Map
+
 end NonconstantMap
 
 end Maps
@@ -279,6 +373,74 @@ nonconstant map and a point under `g • (u, z) = (g • u, g • z)`, which ide
 `(u ∘ (g • ·), z)` with `(u, g • z)`. -/
 abbrev MarkedUnparametrizedMap : Type _ :=
   MulAction.orbitRel.Quotient G (NonconstantMap Y X × Y)
+
+namespace UnparametrizedMap
+
+variable {G Y X} {X' X'' : Type*} [TopologicalSpace X'] [TopologicalSpace X''] (φ : C(X, X'))
+  (hφ : Injective φ)
+
+/-- **Change of target** for unparametrized maps, `[u] ↦ [φ ∘ u]`, for an injective continuous map
+`φ : X → X'`. It is well defined since composing with `φ` commutes with reparametrization. -/
+def map : UnparametrizedMap G Y X → UnparametrizedMap G Y X' :=
+  Quotient.map' (NonconstantMap.map φ hφ) <| by
+    rintro _ u ⟨g, rfl⟩
+    exact ⟨g, (NonconstantMap.map_smul φ hφ g u).symm⟩
+
+@[simp]
+theorem map_mk (u : NonconstantMap Y X) :
+    map φ hφ (Quotient.mk _ u : UnparametrizedMap G Y X) = Quotient.mk _ (u.map φ hφ) :=
+  (rfl)
+
+@[simp]
+theorem map_id (x : UnparametrizedMap G Y X) : map (ContinuousMap.id X) injective_id x = x := by
+  induction x using Quotient.inductionOn with | h u => rfl
+
+theorem map_comp (ψ : C(X', X'')) (hψ : Injective ψ) (x : UnparametrizedMap G Y X) :
+    map (ψ.comp φ) (hψ.comp hφ) x = map ψ hψ (map φ hφ x) := by
+  induction x using Quotient.inductionOn with | h u => rfl
+
+/-- Change of target is injective on unparametrized maps: if `φ ∘ u` and `φ ∘ v` are
+reparametrizations of each other, then so are `u` and `v`. -/
+theorem map_injective : Injective (map (G := G) (Y := Y) φ hφ) := by
+  intro x y h
+  induction x using Quotient.inductionOn with | h u =>
+  induction y using Quotient.inductionOn with | h v =>
+  obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h)
+  refine Quotient.sound ⟨g, NonconstantMap.map_injective φ hφ ?_⟩
+  rwa [NonconstantMap.map_smul]
+
+@[fun_prop]
+theorem continuous_map : Continuous (map (G := G) (Y := Y) φ hφ) :=
+  isQuotientMap_quotient_mk'.continuous_iff.2 <|
+    continuous_quotient_mk'.comp (NonconstantMap.continuous_map φ hφ)
+
+variable (G Y) in
+/-- A homeomorphism of targets `X ≃ₜ X'` induces a homeomorphism of unparametrized maps,
+`[u] ↦ [φ ∘ u]`. -/
+def mapHomeomorph (φ : X ≃ₜ X') : UnparametrizedMap G Y X ≃ₜ UnparametrizedMap G Y X' where
+  toFun := map φ.toContinuousMap φ.injective
+  invFun := map φ.symm.toContinuousMap φ.symm.injective
+  left_inv x := by
+    induction x using Quotient.inductionOn with | h u =>
+    exact congrArg (Quotient.mk _) ((NonconstantMap.mapHomeomorph Y φ).symm_apply_apply u)
+  right_inv x := by
+    induction x using Quotient.inductionOn with | h u =>
+    exact congrArg (Quotient.mk _) ((NonconstantMap.mapHomeomorph Y φ).apply_symm_apply u)
+  continuous_toFun := continuous_map _ _
+  continuous_invFun := continuous_map _ _
+
+@[simp]
+theorem mapHomeomorph_mk (φ : X ≃ₜ X') (u : NonconstantMap Y X) :
+    mapHomeomorph G Y φ (Quotient.mk _ u : UnparametrizedMap G Y X) =
+      Quotient.mk _ (NonconstantMap.mapHomeomorph Y φ u) :=
+  (rfl)
+
+@[simp]
+theorem mapHomeomorph_symm (φ : X ≃ₜ X') :
+    (mapHomeomorph G Y φ).symm = mapHomeomorph G Y φ.symm :=
+  (rfl)
+
+end UnparametrizedMap
 
 namespace MarkedUnparametrizedMap
 
@@ -334,6 +496,100 @@ theorem exists_coe_eq_comp_smul_of_mk_eq_mk {u v : NonconstantMap Y X} {z w : Y}
   have hgu : g • u = v := congrArg Prod.fst hg
   refine ⟨g, funext fun y ↦ ?_⟩
   rw [comp_apply, ← hgu, NonconstantMap.smul_apply_smul]
+
+section Map
+
+variable {X' X'' : Type*} [TopologicalSpace X'] [TopologicalSpace X''] (φ : C(X, X'))
+  (hφ : Injective φ)
+
+/-- **Change of target** for one-marked unparametrized maps, `[u, z] ↦ [φ ∘ u, z]`, for an
+injective continuous map `φ : X → X'`. -/
+def map : MarkedUnparametrizedMap G Y X → MarkedUnparametrizedMap G Y X' :=
+  Quotient.map' (Prod.map (NonconstantMap.map φ hφ) id) <| by
+    rintro _ ⟨u, z⟩ ⟨g, rfl⟩
+    exact ⟨g, Prod.ext (NonconstantMap.map_smul φ hφ g u).symm rfl⟩
+
+@[simp]
+theorem map_mk (u : NonconstantMap Y X) (z : Y) :
+    map φ hφ (Quotient.mk _ (u, z) : MarkedUnparametrizedMap G Y X) =
+      Quotient.mk _ (u.map φ hφ, z) :=
+  (rfl)
+
+/-- **Evaluation is natural**: `φ ∘ u` evaluates at the marked point to `φ (u z)`. -/
+@[simp]
+theorem eval_map (x : MarkedUnparametrizedMap G Y X) : eval (map φ hφ x) = φ (eval x) := by
+  induction x using Quotient.inductionOn with | h p => rfl
+
+/-- Forgetting the marked point commutes with change of target. -/
+@[simp]
+theorem forget_map (x : MarkedUnparametrizedMap G Y X) :
+    forget (map φ hφ x) = UnparametrizedMap.map φ hφ (forget x) := by
+  induction x using Quotient.inductionOn with | h p => rfl
+
+@[simp]
+theorem map_id (x : MarkedUnparametrizedMap G Y X) :
+    map (ContinuousMap.id X) injective_id x = x := by
+  induction x using Quotient.inductionOn with | h p => rfl
+
+theorem map_comp (ψ : C(X', X'')) (hψ : Injective ψ) (x : MarkedUnparametrizedMap G Y X) :
+    map (ψ.comp φ) (hψ.comp hφ) x = map ψ hψ (map φ hφ x) := by
+  induction x using Quotient.inductionOn with | h p => rfl
+
+/-- Change of target is injective on one-marked unparametrized maps. -/
+theorem map_injective : Injective (map (G := G) (Y := Y) φ hφ) := by
+  intro x y h
+  induction x using Quotient.inductionOn with | h p =>
+  induction y using Quotient.inductionOn with | h q =>
+  obtain ⟨g, hg⟩ := MulAction.orbitRel_apply.1 (Quotient.exact h)
+  refine Quotient.sound ⟨g, Prod.ext (NonconstantMap.map_injective φ hφ ?_) ?_⟩
+  · simpa [NonconstantMap.map_smul] using congrArg Prod.fst hg
+  · simpa using congrArg Prod.snd hg
+
+@[fun_prop]
+theorem continuous_map : Continuous (map (G := G) (Y := Y) φ hφ) :=
+  isQuotientMap_quotient_mk'.continuous_iff.2 <|
+    continuous_quotient_mk'.comp ((NonconstantMap.continuous_map φ hφ).prodMap continuous_id)
+
+variable (G Y) in
+/-- A homeomorphism of targets `X ≃ₜ X'` induces a homeomorphism of one-marked unparametrized
+maps, `[u, z] ↦ [φ ∘ u, z]`. -/
+def mapHomeomorph (φ : X ≃ₜ X') :
+    MarkedUnparametrizedMap G Y X ≃ₜ MarkedUnparametrizedMap G Y X' where
+  toFun := map φ.toContinuousMap φ.injective
+  invFun := map φ.symm.toContinuousMap φ.symm.injective
+  left_inv x := by
+    induction x using Quotient.inductionOn with | h p =>
+    exact congrArg (Quotient.mk _)
+      (Prod.ext ((NonconstantMap.mapHomeomorph Y φ).symm_apply_apply p.1) rfl)
+  right_inv x := by
+    induction x using Quotient.inductionOn with | h p =>
+    exact congrArg (Quotient.mk _)
+      (Prod.ext ((NonconstantMap.mapHomeomorph Y φ).apply_symm_apply p.1) rfl)
+  continuous_toFun := continuous_map _ _
+  continuous_invFun := continuous_map _ _
+
+@[simp]
+theorem mapHomeomorph_mk (φ : X ≃ₜ X') (u : NonconstantMap Y X) (z : Y) :
+    mapHomeomorph G Y φ (Quotient.mk _ (u, z) : MarkedUnparametrizedMap G Y X) =
+      Quotient.mk _ (NonconstantMap.mapHomeomorph Y φ u, z) :=
+  (rfl)
+
+@[simp]
+theorem eval_mapHomeomorph (φ : X ≃ₜ X') (x : MarkedUnparametrizedMap G Y X) :
+    eval (mapHomeomorph G Y φ x) = φ (eval x) :=
+  eval_map φ.toContinuousMap φ.injective x
+
+@[simp]
+theorem forget_mapHomeomorph (φ : X ≃ₜ X') (x : MarkedUnparametrizedMap G Y X) :
+    forget (mapHomeomorph G Y φ x) = UnparametrizedMap.mapHomeomorph G Y φ (forget x) :=
+  forget_map φ.toContinuousMap φ.injective x
+
+@[simp]
+theorem mapHomeomorph_symm (φ : X ≃ₜ X') :
+    (mapHomeomorph G Y φ).symm = mapHomeomorph G Y φ.symm :=
+  (rfl)
+
+end Map
 
 section HorizontalLeaf
 
@@ -522,6 +778,24 @@ theorem coe_rangeVerticalLeafHomeomorph_symm_apply (p : M × Y) :
   (rfl)
 
 end VerticalLeaf
+
+/-- **The factor swap exchanges horizontal and vertical leaves.** Composing the marked horizontal
+leaf through `p` of `Y × M` with the swap `Y × M ≃ₜ M × Y` gives the marked vertical leaf through
+`p.swap`. -/
+@[simp]
+theorem mapHomeomorph_prodComm_horizontalLeaf [Nontrivial Y] {M : Type*} [TopologicalSpace M]
+    (p : Y × M) :
+    mapHomeomorph G Y (Homeomorph.prodComm Y M) (horizontalLeaf G p) = verticalLeaf G p.swap :=
+  (rfl)
+
+/-- **The factor swap exchanges vertical and horizontal leaves.** Composing the marked vertical
+leaf through `p` of `M × Y` with the swap `M × Y ≃ₜ Y × M` gives the marked horizontal leaf
+through `p.swap`. -/
+@[simp]
+theorem mapHomeomorph_prodComm_verticalLeaf [Nontrivial Y] {M : Type*} [TopologicalSpace M]
+    (p : M × Y) :
+    mapHomeomorph G Y (Homeomorph.prodComm M Y) (verticalLeaf G p) = horizontalLeaf G p.swap :=
+  (rfl)
 
 end MarkedUnparametrizedMap
 
