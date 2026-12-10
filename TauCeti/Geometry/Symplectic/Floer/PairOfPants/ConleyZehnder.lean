@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.DecayingPerturbation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
 
@@ -66,9 +67,22 @@ under changes of the map
 data (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_pairOfPants_data`) over a
 compact core.
 
-The ends of the pairs of pants here are exactly the orbits beyond a height, and the structures on
-the ends are `i`. Floer pairs of pants converge to their orbits only asymptotically, and the
-index for them, and for other compatible structures on the ends, is not treated here.
+**Asymptotic ends.** A Floer pair of pants converges to its orbits only asymptotically. Let `u` be
+`C¹` on `S`, solve the Floer equation far out on the ends, and have loops `u ∘ φ'_q` converging
+uniformly to the orbits `y_q`, with slice defects tending uniformly to zero. Then `D_u` is Fredholm
+(`TauCeti.SymplecticForm.isFredholm_floerConformalSobolevOperator_pairOfPants`) with the same index
+(`isFredholm_and_index_floerConformalSobolevOperator_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto`,
+in the namespace `TauCeti.SymplecticForm`). After changing the data over the core to the
+pair-of-pants datum of `H` with the structure `i`, compare `u` with the map `w` of the formula,
+whose ends are exactly the orbits beyond a height. Far out on each end the coefficient fields of
+both operators are close to the end model at `y_q`
+(`eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt`, in the namespace
+`TauCeti.SymplecticForm`), so they come together off compact subsets of `S`, and `D_u - D_w` is a
+compact operator
+(`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_eq_of_tendsto_zero`).
+
+The structures on the ends are `i` throughout; other compatible structures on the ends are not
+treated here.
 
 ## Main results
 
@@ -76,6 +90,9 @@ index for them, and for other compatible structures on the ends, is not treated 
   changing the Hamiltonian at one end changes the index by a difference of Conley–Zehnder indices.
 * `isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub`, in the
   namespace `TauCeti.SymplecticForm`: the index formula.
+* `isFredholm_and_index_floerConformalSobolevOperator_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto`
+  (in the namespace `TauCeti.SymplecticForm`): the index formula for pairs of pants whose ends
+  converge to the orbits.
 
 ## References
 
@@ -634,6 +651,98 @@ private theorem index_eq_of_comp_positiveEndChart_eq {H : Puncture → ℝ → F
     (fun z hz ↦ (hu.sub hw).contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hFw' hwy'
     hδw hFw
 
+/-- **Changing the data far from the ends.** Let `u` be `C¹` on `S`, solve the Floer equation of
+the pair-of-pants datum of `H` with the structure `i` beyond the height `R₁` of every end, and have
+loops converging uniformly to the nondegenerate orbits `y_q`, with slice defects tending uniformly
+to zero, and let the realization of the linearized operator of that datum along `u` be Fredholm.
+Let `(J, K_s, K_t)` be data agreeing with the structure `i` and the pair-of-pants perturbation of
+`H` beyond the height `R` of every end, `ω`-tame, `C¹` along `u` and compatible with `ω` along `u`
+over the core, with `(K_s, K_t)` `C²` along `u`. Then the realization of the linearized Floer
+operator of `(J, K_s, K_t)` along `u` is Fredholm, with the index of the operator of the
+pair-of-pants datum of `H` with the structure `i`. -/
+private theorem isFredholm_and_index_eq_of_pairOfPants_end {H : Puncture → ℝ → F → ℝ}
+    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {Λ : Puncture → ℝ≥0}
+    (hX : ∀ q, LipschitzWith (Λ q) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+      (positiveEndHamiltonian H q)))
+    {y : Puncture → ℝ → F}
+    (hy : ∀ q t, HasDerivAt (y q)
+      ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y q t)) t)
+    (hnd : ∀ q, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q)
+        0 1) (y q 0))
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {R R₁ : ℝ} {u : ℝ × ℝ → F}
+    {Ks Kt : ℝ × ℝ → F → ℝ}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hJt : ∀ z y, (imInnerSymplecticForm F).Tames (J z y))
+    (hJr : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      J z = fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, (∀ q, (positiveEndCoord q z).1 < R) →
+      (imInnerSymplecticForm F).Compatible (J z (u z)))
+    (hu : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 u z)
+    (hKs : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hK : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1) ∧
+        Kt z = fun x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I)
+    (hFi : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R₁ ≤ (positiveEndCoord q z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (AlmostComplexStructure.ofComplexModule F)
+        ((imInnerSymplecticForm F).perturbedFDeriv
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u z :
+            ℝ × ℝ →ₗ[ℝ] F))
+    (hux : ∀ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (y q) atTop
+      (Icc 0 1))
+    (hδ : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t))
+        (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1))
+    (hFred : ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u).IsFredholm) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ∧
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index =
+      ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u).index := by
+  have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
+    imInnerSymplecticForm_compatible
+  -- The structure `J` is `i` on the ends, so it is compatible with `ω` along `u` on all of `S`.
+  have hJc' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
+      (imInnerSymplecticForm F).Compatible (J z (u z)) := by
+    by_cases h : ∀ q, (positiveEndCoord q z).1 < R
+    · exact hJc z hz h
+    · obtain ⟨q, hq⟩ := not_forall.1 h
+      rw [hJr q z hz (not_lt.1 hq)]
+      exact hi
+  have hJeq (q : Puncture) (ζ : ℝ × ℝ) (hζ : max R 1 ≤ ζ.1) :
+      J (positiveEndChart q ζ) = fun _ ↦ AlmostComplexStructure.ofComplexModule F :=
+    hJr q _ (positiveEndChart_mem_thricePuncturedSphereReal
+      (zero_lt_one.trans_le ((le_max_right R 1).trans hζ)))
+      (by rw [fst_positiveEndCoord_positiveEndChart]; exact (le_max_left R 1).trans hζ)
+  have hKH (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
+    contDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz (u z) v
+  have hK' (q : Puncture) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
+      (hzR : max R 1 ≤ (positiveEndCoord q z).1) := hK q z hz ((le_max_left R 1).trans hzR)
+  exact ⟨(isFredholm_floerConformalSobolevOperator_iff_of_pairOfPants_data _ hH hHs hX hy hnd
+    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
+    (fun _ _ ↦ hi) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (J' := J)
+    (R₁ := R₁) (R₁' := max R 1) (fun _ _ _ ↦ rfl) hJeq (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) hK'
+    (fun _ _ ↦ contDiffAt_const) hJ (hKH 1) (hKH I) hKs hKt (fun _ _ ↦ hi.tames) hJt
+    (fun _ _ ↦ hi) hJc' hu hFi hux hδ).1 hFred,
+    index_floerConformalSobolevOperator_eq_of_pairOfPants_data _ hH hHs hX hy hnd
+    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
+    (fun _ _ ↦ hi) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (J' := J)
+    (R₁ := R₁) (R₁' := max R 1) (fun _ _ _ ↦ rfl) hJeq (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) hK'
+    (fun _ _ ↦ contDiffAt_const) hJ (hKH 1) (hKH I) hKs hKt (fun _ _ ↦ hi.tames) hJt
+    (fun _ _ ↦ hi) hJc' hu hFi hux hδ hFred⟩
+
 /-- **Changing the data far from the ends.** Let `u` be `C³` on `S` with ends the nondegenerate
 orbits `y_q` beyond the height `R`, and let `(J, K_s, K_t)` be data agreeing with the structure `i`
 and the pair-of-pants perturbation of `H` beyond the height `R` of every end, `ω`-tame, `C¹` along
@@ -677,45 +786,15 @@ private theorem isFredholm_and_index_eq_of_comp_positiveEndChart_eq {H : Punctur
       (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u).index := by
   have hHs₂ (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) := (hHs q).of_le (by norm_num)
-  have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
-    imInnerSymplecticForm_compatible
   have hT : 2 ≤ max R 2 := le_max_right _ _
   have hur' (q : Puncture) (ζ : ℝ × ℝ) (hζ : max R 2 ≤ ζ.1) := hur q ζ ((le_max_left _ _).trans hζ)
   obtain ⟨hFu, huy, hδu⟩ := pairOfPants_end_of_comp_positiveEndChart_eq hH hHs₂ hy hT
     (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (hu.of_le (by norm_num)) hur'
-  have hFi := (isFredholm_and_memLp_of_comp_positiveEndChart_eq hH hHs hX hy hyp hnd
-    (hu.of_le (by norm_num)) hT hur').1
-  -- The structure `J` is `i` on the ends, so it is compatible with `ω` along `u` on all of `S`.
-  have hJc' (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      (imInnerSymplecticForm F).Compatible (J z (u z)) := by
-    by_cases h : ∀ q, (positiveEndCoord q z).1 < R
-    · exact hJc z hz h
-    · obtain ⟨q, hq⟩ := not_forall.1 h
-      rw [hJr q z hz (not_lt.1 hq)]
-      exact hi
-  have hJeq (q : Puncture) (ζ : ℝ × ℝ) (hζ : max R 1 ≤ ζ.1) :
-      J (positiveEndChart q ζ) = fun _ ↦ AlmostComplexStructure.ofComplexModule F :=
-    hJr q _ (positiveEndChart_mem_thricePuncturedSphereReal
-      (zero_lt_one.trans_le ((le_max_right R 1).trans hζ)))
-      (by rw [fst_positiveEndCoord_positiveEndChart]; exact (le_max_left R 1).trans hζ)
-  have hKH (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    contDiffAt_uncurry_pairOfPantsPerturbation hH hHs₂ hz (u z) v
-  have hu₁ (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ 1 u z :=
-    (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)).of_le (by norm_num)
-  have hK' (q : Puncture) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
-      (hzR : max R 1 ≤ (positiveEndCoord q z).1) := hK q z hz ((le_max_left R 1).trans hzR)
-  exact ⟨(isFredholm_floerConformalSobolevOperator_iff_of_pairOfPants_data _ hH hHs₂ hX hy hnd
-    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
-    (fun _ _ ↦ hi) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (J' := J)
-    (R₁ := max R 2 + 1) (R₁' := max R 1) (fun _ _ _ ↦ rfl) hJeq (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) hK'
-    (fun _ _ ↦ contDiffAt_const) hJ (hKH 1) (hKH I) hKs hKt (fun _ _ ↦ hi.tames) hJt
-    (fun _ _ ↦ hi) hJc' hu₁ hFu huy hδu).1 hFi,
-    index_floerConformalSobolevOperator_eq_of_pairOfPants_data _ hH hHs₂ hX hy hnd
-    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
-    (fun _ _ ↦ hi) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (J' := J)
-    (R₁ := max R 2 + 1) (R₁' := max R 1) (fun _ _ _ ↦ rfl) hJeq (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) hK'
-    (fun _ _ ↦ contDiffAt_const) hJ (hKH 1) (hKH I) hKs hKt (fun _ _ ↦ hi.tames) hJt
-    (fun _ _ ↦ hi) hJc' hu₁ hFu huy hδu hFi⟩
+  exact isFredholm_and_index_eq_of_pairOfPants_end hH hHs₂ hX hy hnd hJ hJt hJr hJc
+    (fun z hz ↦ (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)).of_le
+      (by norm_num)) hKs hKt hK hFu huy hδu
+    (isFredholm_and_memLp_of_comp_positiveEndChart_eq hH hHs hX hy hyp hnd
+      (hu.of_le (by norm_num)) hT hur').1
 
 /-- **The index of a pair of pants is given by the Conley–Zehnder indices of its ends.** Let `F`
 be a finite-dimensional complex inner product space of complex dimension `n`, with the symplectic
@@ -782,6 +861,332 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZeh
   rw [hdata, index_eq_of_comp_positiveEndChart_eq hH hHs hX hy hnd hu hw hT hur hwy hFw, hindw,
     Finset.sum_sub_distrib, ← Finset.sum_mul]
   simp [Puncture.sum_univ]
+
+/-! ### Pairs of pants whose ends converge to the orbits -/
+
+/-- **Along a map with asymptotic ends the coefficients approach the end models.** Let `v` be `C¹`
+on `S`, solve the Floer equation of the pair-of-pants datum of `H` with the structure `i` beyond the
+height `R` of every end, and have loops converging uniformly to continuous loops `y_q`, with slice
+defects tending uniformly to zero. Then far out, uniformly over the three ends and the angles
+`t ∈ [0, 1]`, the coefficient field of the linearized operator of this datum along `v`, read
+through the jet coefficient of the transfer, is within `ε` of the end model at `y_q`. -/
+private theorem eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
+    {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {y : Puncture → ℝ → F}
+    (hyc : ∀ q, Continuous (y q)) {v : ℝ × ℝ → F} {R : ℝ}
+    (hv : ContDiffOn ℝ 1 v thricePuncturedSphereReal)
+    (hFv : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (AlmostComplexStructure.ofComplexModule F)
+        ((imInnerSymplecticForm F).perturbedFDeriv
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) v z :
+            ℝ × ℝ →ₗ[ℝ] F))
+    (hvx : ∀ q, TendstoUniformlyOn (fun s t ↦ v (positiveEndChart q (s, t))) (y q) atTop
+      (Icc 0 1))
+    (hδv : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t))
+        (v ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ s in atTop, ∀ q, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖((imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
+          (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) v
+          (positiveEndChart q (s, t))).comp
+            ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
+        endModelCoeff q (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+          (fun t ↦ fderiv ℝ ((imInnerSymplecticForm F).hamiltonianVectorField
+            (positiveEndHamiltonian H q t)) (y q t)) (s, t)‖ < ε := by
+  -- Beyond the height `max R 1`, the points of the end chart lie in `S` beyond the height `R`.
+  have hmem (q : Puncture) (ζ : ℝ × ℝ) (hζ : max R 1 ≤ ζ.1) :
+      positiveEndChart q ζ ∈ thricePuncturedSphereReal ∧
+        R ≤ (positiveEndCoord q (positiveEndChart q ζ)).1 :=
+    ⟨positiveEndChart_mem_thricePuncturedSphereReal
+      (zero_lt_one.trans_le ((le_max_right R 1).trans hζ)),
+      by rw [fst_positiveEndCoord_positiveEndChart]; exact (le_max_left R 1).trans hζ⟩
+  refine eventually_all.2 fun q ↦
+    eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
+    (imInnerSymplecticForm F) hH (hHs q)
+    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (T := max R 1)
+    (fun _ _ ↦ rfl) (fun _ _ ↦ ⟨rfl, rfl⟩)
+    (fun ζ hζ ↦ (hv.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+      (hmem q ζ hζ).1)).differentiableAt one_ne_zero)
+    (fun ζ hζ ↦ hFv q _ (hmem q ζ hζ).1 (hmem q ζ hζ).2) (β := fun _ ↦ 1)
+    (fun _ _ ↦ ⟨rfl, fderiv_const_apply _⟩) (hyc q) (hvx q) (hδv q) hε
+
+/-- **Two maps with the same asymptotic ends have close coefficients far out.** Let `u` and `w` be
+`C¹` on `S`, solve the Floer equation of the pair-of-pants datum of `H` with the structure `i`
+beyond the height `R` of every end, and have loops converging uniformly to the same continuous
+loops `y_q`, with slice defects tending uniformly to zero. Then for every `ε > 0` the coefficient
+fields of the linearized operators of this datum along `u` and along `w` are within `ε` of each
+other off a compact subset of `S`: far out on each end both are close to the end model at `y_q`
+(`eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt`, in the namespace
+`TauCeti.SymplecticForm`), read through the jet coefficient of the transfer, which loses at most a
+factor `2` (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`). -/
+private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_le
+    {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {y : Puncture → ℝ → F}
+    (hyc : ∀ q, Continuous (y q)) {u w : ℝ × ℝ → F} {R : ℝ}
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hw : ContDiffOn ℝ 1 w thricePuncturedSphereReal)
+    (hFu : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (AlmostComplexStructure.ofComplexModule F)
+        ((imInnerSymplecticForm F).perturbedFDeriv
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u z :
+            ℝ × ℝ →ₗ[ℝ] F))
+    (hFw : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (AlmostComplexStructure.ofComplexModule F)
+        ((imInnerSymplecticForm F).perturbedFDeriv
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) w z :
+            ℝ × ℝ →ₗ[ℝ] F))
+    (hux : ∀ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (y q) atTop
+      (Icc 0 1))
+    (hwx : ∀ q, TendstoUniformlyOn (fun s t ↦ w (positiveEndChart q (s, t))) (y q) atTop
+      (Icc 0 1))
+    (hδu : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t))
+        (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1))
+    (hδw : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t))
+        (w ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ K, IsCompact K ∧ K ⊆ thricePuncturedSphereReal ∧ ∀ z ∈ thricePuncturedSphereReal, z ∉ K →
+      ‖(imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
+          (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u z -
+        (imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
+          (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) w z‖ ≤ ε := by
+  -- Far out on every end both coefficient fields, read through the transfer, are within `ε / 4`
+  -- of the end model at the orbit.
+  obtain ⟨S₀, hS₀⟩ := eventually_atTop.1
+    ((eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt hH hHs hyc
+      hu hFu hux hδu (div_pos hε four_pos)).and
+    (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt hH hHs hyc
+      hw hFw hwx hδw (div_pos hε four_pos)))
+  -- The compact set is the truncation at the height `max S₀ 1`.
+  refine ⟨Complex.equivRealProdCLM.symm ⁻¹' truncation (max S₀ 1),
+    isCompact_preimage_truncation _, preimage_truncation_subset_thricePuncturedSphereReal _,
+    fun z hz hzK ↦ ?_⟩
+  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzK
+  -- The point `z` is `φ'_q(ζ)` for its band coordinates `ζ = (s, t)`, with `t ∈ [0, 1)`.
+  have hζ₁ : (endBandCoord q z).1 = (positiveEndCoord q z).1 := by rw [endBandCoord_apply]
+  set ζ := endBandCoord q z
+  have hz' : positiveEndChart q ζ = z := by
+    rw [← apply_positiveEndCoord_eq_apply_endBandCoord (positiveEndChart_add_one q)]
+    exact positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
+      (zero_lt_one.trans_le ((le_max_right S₀ 1).trans hq.le))
+  have ht : ζ.2 ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self (endBandCoord_mem q z).2
+  obtain ⟨hu', hw'⟩ := hS₀ ζ.1 (hζ₁ ▸ (le_max_left S₀ 1).trans hq.le)
+  have h₁ := hu' q ζ.2 ht
+  have h₂ := hw' q ζ.2 ht
+  rw [Prod.mk.eta, hz'] at h₁ h₂
+  -- The transfer loses at most a factor `2`, since `r √ρ ≥ 2π ≥ 1` on the end.
+  have hρ : 1 ≤ (positiveEndBandChart q).scale ζ *
+      √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) :=
+    le_trans (by linarith [two_le_pi])
+      (two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q _)
+  refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one hρ _).trans ?_
+  rw [ContinuousLinearMap.sub_comp]
+  have h₃ := norm_sub_le_norm_sub_add_norm_sub
+    (((imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u z).comp
+        ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ))
+    (endModelCoeff q (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+      (fun t ↦ fderiv ℝ ((imInnerSymplecticForm F).hamiltonianVectorField
+        (positiveEndHamiltonian H q t)) (y q t)) ζ)
+    (((imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) w z).comp
+        ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ))
+  rw [norm_sub_rev (endModelCoeff _ _ _ _)] at h₃
+  linarith
+
+/-- **The index along a map with asymptotic ends, for the pair-of-pants datum.** Let `u` be `C¹`
+on `S`, solve the Floer equation of the pair-of-pants datum of `H` with the structure `i` beyond the
+height `R` of every end, and have loops converging uniformly to the nondegenerate orbits `y_q`, with
+slice defects tending uniformly to zero. Then the realization of the linearized operator of this
+datum along `u` is Fredholm, of index `∑ CZ(H'_q, y_q) - n`: it differs by a compact operator from
+the operator along a map of the formula whose ends are exactly the orbits beyond a height. -/
+private theorem isFredholm_and_index_pairOfPants_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto
+    {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) {Λ : Puncture → ℝ≥0}
+    (hX : ∀ q, LipschitzWith (Λ q) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+      (positiveEndHamiltonian H q)))
+    {y : Puncture → ℝ → F}
+    (hy : ∀ q t, HasDerivAt (y q)
+      ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y q t)) t)
+    (hyp : ∀ q, Periodic (y q) 1)
+    (hnd : ∀ q, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q)
+        0 1) (y q 0))
+    {R : ℝ} {u : ℝ × ℝ → F} (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hFi : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (AlmostComplexStructure.ofComplexModule F)
+        ((imInnerSymplecticForm F).perturbedFDeriv
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u z :
+            ℝ × ℝ →ₗ[ℝ] F))
+    (hux : ∀ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (y q) atTop
+      (Icc 0 1))
+    (hδ : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t))
+        (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1)) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u).IsFredholm ∧
+    (((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+        cylindricalWeight
+        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u).index : ℝ) =
+      ∑ q, (imInnerSymplecticForm F).orbitConleyZehnderIndex
+          (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) -
+        Module.finrank ℂ F := by
+  have hHs₂ (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) := (hHs q).of_le (by norm_num)
+  have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
+    imInnerSymplecticForm_compatible
+  have hyc (q : Puncture) : Continuous (y q) :=
+    continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt
+  have hu₁ (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) : ContDiffAt ℝ 1 u z :=
+    hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)
+  have hKH (v : ℂ) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
+    contDiffAt_uncurry_pairOfPantsPerturbation hH hHs₂ hz (u z) v
+  have hMu := memLp_floerConformalJetCoeff_pairOfPants_of_tendstoUniformlyOn _ hH hHs₂
+    (fun q ↦ (hyc q).continuousOn) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (R₁ := R)
+    (fun _ ↦ contDiff_const) (fun _ _ _ ↦ rfl) (fun _ _ _ _ ↦ ⟨rfl, rfl⟩)
+    (fun _ _ ↦ contDiffAt_const) (hKH 1) (hKH I) hu₁ hFi hux hδ
+  -- A map `w` whose ends are the orbits beyond a height, built from the quadratic model with the
+  -- slopes `-π` by changing the Hamiltonians on all three ends to `H`.
+  obtain ⟨w, hw, T, hT, hwy, hFw, hindw⟩ := exists_isFredholm_and_index_piecewise
+    (c := fun _ ↦ -π) (fun _ ↦ by linarith [pi_pos]) (fun _ ↦ by linarith [pi_pos]) hH hHs hX hy
+    hyp hnd Finset.univ
+  simp only [Finset.piecewise_univ] at hwy hFw hindw
+  obtain ⟨hFw', hwy', hδw⟩ := pairOfPants_end_of_comp_positiveEndChart_eq hH hHs₂ hy hT
+    (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (hw.of_le (by norm_num)) hwy
+  have hMw := (isFredholm_and_memLp_of_comp_positiveEndChart_eq hH hHs hX hy hyp hnd
+    (hw.of_le (by norm_num)) hT hwy).2
+  refine ⟨isFredholm_floerConformalSobolevOperator_pairOfPants _ imInnerSymplecticForm_apply
+    hH hHs hX hy hyp hnd (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (R₁ := R)
+    (fun _ ↦ contDiff_const) (fun _ _ ↦ hi) (fun _ ↦ contDiff_const) (fun _ _ _ ↦ rfl)
+    (fun _ _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ contDiffAt_const) (hKH 1) (hKH I) hu₁
+    (fun _ _ ↦ hi) hFi hux hδ, ?_⟩
+  -- The operators along `u` and `w` differ by a zeroth-order operator whose coefficients tend to
+  -- zero along the ends, so they have the same index.
+  rw [index_floerConformalSobolevOperator_eq_of_tendsto_zero _ isWeight_cylindricalWeight hMu hMw
+    (fun _ _ ↦ rfl) (fun ε hε ↦
+      exists_isCompact_forall_norm_floerConformalJetCoeff_sub_le hH hHs₂ hyc
+        (R := max R (T + 1)) hu (hw.of_le (by norm_num))
+        (fun q z hz hzR ↦ hFi q z hz ((le_max_left _ _).trans hzR))
+        (fun q z hz hzR ↦ hFw' q z hz ((le_max_right _ _).trans hzR)) hux hwy' hδ hδw hε) hFw,
+    hindw, Finset.sum_sub_distrib, ← Finset.sum_mul]
+  simp [Puncture.sum_univ]
+
+/-- **The index of a pair of pants whose ends converge to the orbits.** Let `F` be a
+finite-dimensional complex inner product space of complex dimension `n`, with the symplectic form
+`ω = Im ⟪·, ·⟫`, and let `H_q` be period-one, jointly `C³` Hamiltonians on the three ends `q` of
+the pair of pants `S = ℂ ∖ {0, 1}`, whose end Hamiltonians `H'_q`, read in the positive end charts,
+have globally Lipschitz vector fields and nondegenerate one-periodic orbits `y_q`. Let
+`(J, K_s, K_t)` be data on `S` that agree beyond the height `R` of every end with the
+pair-of-pants data of `H`: there `J` is the complex structure `i` and `(K_s, K_t)` is the
+pair-of-pants perturbation of `H`. Let `J` tame `ω`, be `C¹` along `u` and compatible with `ω`
+along `u` over the core, let `u` be `C¹` on `S` and `(K_s, K_t)` be `C²` along `u`. Suppose that
+`u` solves the Floer equation beyond the height `R` of every end, and that its loops `u ∘ φ'_q`
+converge uniformly to `y_q`, with slice defects `∂t (u ∘ φ'_q) - X_{H'_q}(u ∘ φ'_q)` tending
+uniformly to zero: `u` is a Floer pair of pants far out on the ends, asymptotic to the orbits
+`y_q`. Then the realization `D_u : W^{1,2}_0(S, F) → L²(S, F)` of the linearized Floer operator of
+`(J, K_s, K_t)` along `u` is Fredholm, of index
+
+`ind D_u = CZ(H'_0, y_0) + CZ(H'_1, y_1) + CZ(H'_∞, y_∞) - n`.
+
+This extends
+`isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub`, in the
+namespace `TauCeti.SymplecticForm`, from maps whose ends are exactly the orbits beyond a height to
+maps whose ends only converge to them. -/
+theorem
+    isFredholm_and_index_floerConformalSobolevOperator_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto
+    {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q))) {Λ : Puncture → ℝ≥0}
+    (hX : ∀ q, LipschitzWith (Λ q) ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
+      (positiveEndHamiltonian H q)))
+    {y : Puncture → ℝ → F}
+    (hy : ∀ q t, HasDerivAt (y q)
+      ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y q t)) t)
+    (hyp : ∀ q, Periodic (y q) 1)
+    (hnd : ∀ q, IsNondegenerateFixedPt 𝓘(ℝ, F)
+      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q)
+        0 1) (y q 0))
+    {J : ℝ × ℝ → F → AlmostComplexStructure F} {R : ℝ} {u : ℝ × ℝ → F} {Ks Kt : ℝ × ℝ → F → ℝ}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
+    (hJt : ∀ z y, (imInnerSymplecticForm F).Tames (J z y))
+    (hJr : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      J z = fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (hJc : ∀ z ∈ thricePuncturedSphereReal, (∀ q, (positiveEndCoord q z).1 < R) →
+      (imInnerSymplecticForm F).Compatible (J z (u z)))
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hKs : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
+    (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
+    (hK : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      Ks z = (fun x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1) ∧
+        Kt z = fun x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I)
+    (hF : ∀ q, ∀ z ∈ thricePuncturedSphereReal, R ≤ (positiveEndCoord q z).1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        ((imInnerSymplecticForm F).perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] F))
+    (hux : ∀ q, TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) (y q) atTop
+      (Icc 0 1))
+    (hδ : ∀ q, TendstoUniformlyOn (fun s t ↦ sliceDefect
+      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t))
+        (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1)) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ∧
+    (((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
+      cylindricalWeight (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index : ℝ) =
+      ∑ q, (imInnerSymplecticForm F).orbitConleyZehnderIndex
+          (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
+          (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) -
+        Module.finrank ℂ F := by
+  have hHs₂ (q : Puncture) : ContDiff ℝ 2 (uncurry (H q)) := (hHs q).of_le (by norm_num)
+  -- Far out on the ends, `u` solves the Floer equation of the pair-of-pants datum of `H` with
+  -- the structure `i`.
+  have hFi (q : Puncture) (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal)
+      (hzR : R ≤ (positiveEndCoord q z).1) :
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (AlmostComplexStructure.ofComplexModule F)
+        ((imInnerSymplecticForm F).perturbedFDeriv
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) u z :
+            ℝ × ℝ →ₗ[ℝ] F) := by
+    have h := hF q z hz hzR
+    rwa [hJr q z hz hzR, perturbedFDeriv_congr _ u
+      (Ks' := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I)
+      (hK q z hz hzR).1 (hK q z hz hzR).2] at h
+  obtain ⟨hFred, hind⟩ :=
+    isFredholm_and_index_pairOfPants_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto hH hHs hX hy
+      hyp hnd hu hFi hux hδ
+  -- Changing the data over the core keeps the Fredholm property and the index.
+  obtain ⟨hFJ, hindJ⟩ := isFredholm_and_index_eq_of_pairOfPants_end hH hHs₂ hX hy hnd hJ hJt hJr
+    hJc (fun z hz ↦ hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) hKs hKt hK hFi
+    hux hδ hFred
+  exact ⟨hFJ, by rw [hindJ]; exact hind⟩
 
 end Index
 
