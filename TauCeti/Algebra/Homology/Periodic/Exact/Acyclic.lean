@@ -129,8 +129,7 @@ noncomputable def unfold (h : E.PeriodicAcyclicData K) :
     (ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (eqToIso (congrArg h.Z (Int.cast_add_one m).symm))
       (by simp) (by simp)) (h.conflation m)
   fac m := by
-    rw [Category.assoc, eqToHom_i h (Int.cast_add_one m).symm, reassoc_of% (h.fac (m : ZMod n)),
-      d_comp_XIsoOfEq_hom, unfoldFunctor_obj_d]
+    simp [eqToHom_i, reassoc_of% (h.fac (m : ZMod n)), unfoldFunctor_obj_d]
 
 end PeriodicAcyclicData
 
@@ -151,8 +150,8 @@ private theorem i_comp_d (a : ℤ) (j : ZMod n) : h.i a ≫ K.d (a : ZMod n) j =
 compatible with their inflations: both are kernels of the same differential. -/
 private noncomputable def cyclesHom {a b : ℤ} (e : (a : ZMod n) = b) : h.Z a ⟶ h.Z b :=
   h.liftZ b (h.i a ≫ (K.XIsoOfEq e).hom) (by
-    rw [← cancel_mono (h.i (b + 1)), Category.assoc, Category.assoc, h.fac, zero_comp,
-      unfoldFunctor_obj_d, XIsoOfEq_hom_comp_d, i_comp_d])
+    rw [← cancel_mono (h.i (b + 1))]
+    simp [h.fac, unfoldFunctor_obj_d, i_comp_d])
 
 @[reassoc (attr := simp)]
 private theorem cyclesHom_i {a b : ℤ} (e : (a : ZMod n) = b) :
@@ -192,9 +191,7 @@ noncomputable def periodic : E.PeriodicAcyclicData K where
     (ShortComplex.isoMk (Iso.refl _) (K.XIsoOfEq (ZMod.intCast_zmod_cast r))
       (cyclesIso h (by simp)) (by simp) (by simp)) (h.conflation _)
   fac r := by
-    simp only [Category.assoc, cyclesIso_hom_i_assoc]
-    rw [reassoc_of% (h.fac (r.cast : ℤ)), unfoldFunctor_obj_d, XIsoOfEq_hom_comp_XIsoOfEq_hom,
-      d_comp_XIsoOfEq_hom, XIsoOfEq_inv_comp_d]
+    simp [reassoc_of% (h.fac (r.cast : ℤ)), unfoldFunctor_obj_d]
 
 end AcyclicData
 
