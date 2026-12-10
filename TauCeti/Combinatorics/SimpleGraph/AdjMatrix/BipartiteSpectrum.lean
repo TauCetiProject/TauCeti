@@ -11,7 +11,9 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Analysis.Matrix.Spectrum
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 
@@ -39,33 +41,17 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
 
-/-- A diagonal matrix of signs `±1` squares to the identity. -/
-theorem diagonal_mul_self_of_forall_eq_one_or_eq_neg_one {R : Type*} [Ring R] {ε : V → R}
-    (hpm : ∀ v, ε v = 1 ∨ ε v = -1) : diagonal ε * diagonal ε = 1 := by
-  rw [diagonal_mul_diagonal, ← diagonal_one]
-  congr 1
-  funext v
-  rcases hpm v with hv | hv <;> simp [hv]
-
-/-- A sign `ε` that changes along every edge makes `diagonal ε` anticommute with the adjacency
-matrix. -/
-theorem diagonal_mul_adjMatrix_of_forall_adj {R : Type*} [Ring R] {ε : V → R}
-    (hε : ∀ ⦃v w⦄, G.Adj v w → ε v = -ε w) :
-    diagonal ε * G.adjMatrix R = -(G.adjMatrix R * diagonal ε) := by
-  ext u v
-  rw [diagonal_mul, Matrix.neg_apply, mul_diagonal]
-  by_cases hadj : G.Adj u v
-  · simp [adjMatrix_apply, hadj, hε hadj]
-  · simp [adjMatrix_apply, hadj]
-
 /-- For a bipartite graph the adjacency matrix and its negative have the same characteristic
 polynomial over any commutative ring. -/
 theorem IsBipartite.charpoly_neg_adjMatrix (h : G.IsBipartite) (R : Type*) [CommRing R] :
     (-(G.adjMatrix R)).charpoly = (G.adjMatrix R).charpoly := by
-  obtain ⟨ε, hε, hpm⟩ := h.exists_sign (R := R)
-  have hD := diagonal_mul_self_of_forall_eq_one_or_eq_neg_one hpm
-  have hconj : diagonal ε * G.adjMatrix R * diagonal ε = -G.adjMatrix R := by
-    rw [diagonal_mul_adjMatrix_of_forall_adj hε, Matrix.neg_mul, mul_assoc, hD, mul_one]
+  obtain ⟨ε, hε, -⟩ := h.exists_sign (R := ℤˣ)
+  let D : Matrix V V R := diagonal fun v ↦ (ε v : R)
+  have hD : D * D = 1 := TauCeti.diagonal_intCast_units_mul_self ε
+  have hconj : D * G.adjMatrix R * D = -G.adjMatrix R := by
+    rw [G.diagonal_mul_adjMatrix_eq_neg_adjMatrix_mul_diagonal fun v w hvw ↦ by
+        rw [hε hvw, Units.val_neg, Int.cast_neg],
+      Matrix.neg_mul, mul_assoc, hD, mul_one]
   rw [← hconj, charpoly_mul_comm, ← mul_assoc, hD, one_mul]
 
 /-- Over a characteristic-zero commutative ring, the adjacency matrix has the same
