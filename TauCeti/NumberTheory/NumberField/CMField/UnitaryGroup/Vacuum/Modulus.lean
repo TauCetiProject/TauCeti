@@ -29,7 +29,8 @@ invariance of the lattice index itself under such multiplication
 (`TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_mul_left_of_mem` and
 `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_mul_right_of_mem` in
 `UnitaryGroup/Neighbor/Index.lean`), the index form of the corresponding
-invariance of the multiplier.
+invariance of the multiplier. Finally, a drop of the lattice index by a factor `r`
+bounds the modulus by `r^{-M/2}` times the modulus at the lower index.
 
 ## Attribution
 
@@ -41,6 +42,11 @@ grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
 Anthropic, PBC), with the multiplier replaced throughout by the lattice index
 `[L : L ∩ g⁻¹L]`, whose square root is its modulus. The modulus formula is
 `New.SiegelWeil.norm_vacuumCoeff` of the same file, read in the index form.
+
+`TauCeti.finiteAdelicUnitaryGroup.vacuumCoeffNorm_le_rpow_mul_of_mul_relIndexLattice_le` is
+adapted from `New.SiegelWeil.norm_vacuumCoeff_le_of_mul_sq_le` in the same file of grh-lean (at
+commit `72fead102f663d5c7a407964a13dc0cf9d977207`), with the squared modulus of the multiplier
+read as the lattice index.
 -/
 
 public section
@@ -116,6 +122,19 @@ theorem vacuumCoeffNorm_sq (M : ℕ) (g : finiteAdelicUnitaryGroup E ι) :
   rw [vacuumCoeffNorm_def, ← Real.rpow_natCast _ 2, ← Real.rpow_mul hpos]
   congr 1
   ring
+
+/-- A drop of the lattice index by a factor `r > 0`, `r · [L : L ∩ g'⁻¹L] ≤ [L : L ∩ g⁻¹L]`,
+bounds the modulus of the vacuum coefficient of `g` by `r^{-M/2}` times that of `g'`. So across
+a neighbour step, which lowers the index by the factor `q_w`, the coefficient before the step is
+at most `q_w^{-M/2}` times the coefficient after it. -/
+theorem vacuumCoeffNorm_le_rpow_mul_of_mul_relIndexLattice_le (M : ℕ)
+    {g g' : finiteAdelicUnitaryGroup E ι} {r : ℝ} (hr : 0 < r)
+    (h : r * relIndexLattice g' ≤ relIndexLattice g) :
+    vacuumCoeffNorm M g ≤ r ^ (-(M : ℝ) / 2) * vacuumCoeffNorm M g' := by
+  have hg' : (0 : ℝ) < relIndexLattice g' := by exact_mod_cast relIndexLattice_pos g'
+  rw [vacuumCoeffNorm_def, vacuumCoeffNorm_def, ← Real.mul_rpow hr.le hg'.le]
+  exact Real.rpow_le_rpow_of_nonpos (mul_pos hr hg') h
+    (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (Nat.cast_nonneg M)) zero_le_two)
 
 end TauCeti.finiteAdelicUnitaryGroup
 
