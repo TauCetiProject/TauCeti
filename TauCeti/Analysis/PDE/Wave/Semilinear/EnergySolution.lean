@@ -56,8 +56,6 @@ propagator of `√(m² - Δ)`.
 
 ## Main declarations
 
-* `TauCeti.NLW.powerNonlinearity μ p`: the nonlinearity `z ↦ μ|z|^{p-1}z`, with
-  `|μ|z|^{p-1}z| = |μ||z|^p` (`TauCeti.NLW.norm_powerNonlinearity`).
 * `TauCeti.NLW.strichartzExponent E`: the exponent `2(d + 1)/(d - 2)`, which is `8` in dimension
   three (`TauCeti.NLW.strichartzExponent_eq_eight`).
 * `TauCeti.IsNLWSolution μ m p T u v`: `(u, v)` is an energy-class solution on `[0, T)`; it

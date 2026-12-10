@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Semilinear.PowerNonlinearity.Basic
 public import TauCeti.Analysis.InnerProductSpace.NormPow
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
@@ -25,8 +24,9 @@ These estimates allow the nonlinear term in Duhamel's formula to be treated by c
 The exact norm formula `TauCeti.NLW.eLpNorm_powerNonlinearity` also gives the mapping property
 `L^{sp} → L^s` (`TauCeti.NLW.memLp_powerNonlinearity`).
 
-The existing definition uses the wave-equation exponent `p`; the Schrödinger power `α > 0`
-corresponds to `p > 1`. All Lebesgue estimates below hold on an arbitrary measure space.
+The nonlinearity is parametrised by the exponent `p` of `μ|z|^{p-1}z`; the Schrödinger
+power `α > 0` corresponds to `p = α + 1 > 1`. All Lebesgue estimates below hold on an arbitrary
+measure space.
 
 ## References
 
@@ -38,7 +38,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set Metric
+open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
 namespace TauCeti.NLW
@@ -56,24 +56,20 @@ theorem hasFDerivAt_powerNonlinearity (μ : ℝ) (hp : 1 ≤ p) (z : ℂ) :
 /-- The derivative is bounded by `|μ| p |z|^{p-1}`. -/
 theorem norm_fderiv_powerNonlinearity_le (μ : ℝ) (hp : 1 ≤ p) (z : ℂ) :
     ‖fderiv ℝ (powerNonlinearity μ p) z‖ ≤ |μ| * p * ‖z‖ ^ (p - 1) := by
-  rw [(hasFDerivAt_powerNonlinearity μ hp z).fderiv, norm_smul, Real.norm_eq_abs]
-  have h := TauCeti.norm_rpow_smul_id_add_smulRight_le (p - 1) z
-  rw [abs_of_nonneg (sub_nonneg.2 hp)] at h
-  convert mul_le_mul_of_nonneg_left h (abs_nonneg μ) using 1
+  rw [funext (powerNonlinearity_eq_smul μ p),
+    fderiv_fun_const_smul (TauCeti.hasFDerivAt_norm_rpow_smul_self
+      (sub_nonneg.2 hp) z).differentiableAt, norm_smul, Real.norm_eq_abs]
+  convert mul_le_mul_of_nonneg_left
+    (TauCeti.norm_fderiv_norm_rpow_smul_self_le (sub_nonneg.2 hp) z) (abs_nonneg μ) using 1
   ring
 
 /-- The pointwise Lipschitz estimate, with the maximum of the two amplitudes. -/
 theorem norm_powerNonlinearity_sub_le (μ : ℝ) (hp : 1 ≤ p) (z w : ℂ) :
     ‖powerNonlinearity μ p z - powerNonlinearity μ p w‖ ≤
       |μ| * p * max ‖z‖ ‖w‖ ^ (p - 1) * ‖z - w‖ := by
-  have hbound (x : ℂ) (hx : x ∈ closedBall (0 : ℂ) (max ‖z‖ ‖w‖)) :
-      ‖fderiv ℝ (powerNonlinearity μ p) x‖ ≤ |μ| * p * max ‖z‖ ‖w‖ ^ (p - 1) := by
-    refine (norm_fderiv_powerNonlinearity_le μ hp x).trans ?_
-    gcongr
-    simpa using hx
-  exact (convex_closedBall (0 : ℂ) (max ‖z‖ ‖w‖)).norm_image_sub_le_of_norm_fderiv_le
-    (fun x _ ↦ (hasFDerivAt_powerNonlinearity μ hp x).differentiableAt)
-    hbound (by simp) (by simp)
+  simpa only [powerNonlinearity_eq_smul, ← smul_sub, norm_smul, Real.norm_eq_abs,
+    mul_assoc, ← add_sub_assoc, add_sub_cancel_left] using mul_le_mul_of_nonneg_left
+      (TauCeti.norm_norm_rpow_smul_self_sub_le (sub_nonneg.2 hp) z w) (abs_nonneg μ)
 
 /-- A version adapted to Hölder's inequality, with the sum of the two amplitudes. -/
 theorem norm_powerNonlinearity_sub_le_add (μ : ℝ) (hp : 1 ≤ p) (z w : ℂ) :
@@ -93,26 +89,8 @@ theorem continuous_powerNonlinearity (μ : ℝ) (hp : 0 < p) :
 /-- For `p ≥ 1` the nonlinearity is continuously differentiable as a map of the real plane. -/
 theorem contDiff_powerNonlinearity (μ : ℝ) (hp : 1 ≤ p) :
     ContDiff ℝ 1 (powerNonlinearity μ p) := by
-  rcases hp.eq_or_lt with hp | hp
-  · subst p
-    rw [funext (powerNonlinearity_one μ)]
-    exact contDiff_id.const_smul μ
-  have hm : 0 < p - 1 := by linarith
-  refine contDiff_one_iff_fderiv.2
-    ⟨fun z ↦ (hasFDerivAt_powerNonlinearity μ hp.le z).differentiableAt,
-      continuous_iff_continuousAt.2 fun z ↦ ?_⟩
-  rcases eq_or_ne z 0 with rfl | hz
-  · have hzero : fderiv ℝ (powerNonlinearity μ p) 0 = 0 := by
-      rw [(hasFDerivAt_powerNonlinearity μ hp.le 0).fderiv]
-      simp [Real.zero_rpow hm.ne']
-    rw [ContinuousAt, hzero]
-    refine squeeze_zero_norm (norm_fderiv_powerNonlinearity_le μ hp.le) ?_
-    simpa [Real.zero_rpow hm.ne'] using
-      ((continuous_norm.rpow_const (fun _ ↦ Or.inr hm.le)).const_mul (|μ| * p)).tendsto (0 : ℂ)
-  · have hcd : ContDiffAt ℝ 2 (powerNonlinearity μ p) z := by
-      simpa only [Pi.smul_def, Pi.smul_apply', id_eq, ← powerNonlinearity_eq_smul] using
-        ((TauCeti.contDiffAt_norm_rpow_of_ne (n := 2) (p - 1) hz).smul contDiffAt_id).const_smul μ
-    exact hcd.continuousAt_fderiv (by norm_num)
+  simpa only [Pi.smul_def, ← powerNonlinearity_eq_smul] using
+    (TauCeti.contDiff_norm_rpow_smul_self (E := ℂ) (sub_nonneg.2 hp)).const_smul μ
 
 /-- The product of the nonlinearity with the conjugate of its argument is real. -/
 theorem im_powerNonlinearity_mul_conj (μ p : ℝ) (z : ℂ) :
