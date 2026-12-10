@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
-public import TauCeti.RepresentationTheory.KLR.Symmetries.Grading
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
+public import TauCeti.RepresentationTheory.KLR.Symmetries.Basic
 
 /-!
 # The anti-involution of a cyclotomic quiver Hecke algebra
@@ -18,11 +18,6 @@ sequence idempotents. So `ω` preserves the cyclotomic ideal of every weight `Λ
 to an anti-involution `CyclotomicQuiverHeckeAlgebra.reverseOpEquiv` of `R^Λ`, bundled as an
 algebra equivalence `R^Λ ≃ₐ[k] (R^Λ)ᵐᵒᵖ`. This holds over every commutative ring and for all
 parameters.
-
-The anti-involution `ω` preserves the coloured word spans of each degree
-(`QuiverHeckeAlgebra.unop_reverseOpEquiv_mem_gradedPiece_iff`), so the descended
-anti-involution preserves the homogeneous pieces of the cyclotomic quotient
-(`CyclotomicQuiverHeckeAlgebra.unop_reverseOpEquiv_mem_gradedPiece_iff`).
 
 Since `ω` fixes every sequence idempotent, it turns a right ideal `e R^Λ` into the left ideal
 `R^Λ e`, and turns statements about right `R^Λ`-modules into statements about left ones.
@@ -110,22 +105,5 @@ theorem reverseOpEquiv_unop_reverseOpEquiv (x : CyclotomicQuiverHeckeAlgebra P n
     reverseOpEquiv P n Λ (unop (reverseOpEquiv P n Λ x)) = op x := by
   simpa only [reverseOpEquiv_symm_apply, unop_op] using
     (reverseOpEquiv P n Λ).apply_symm_apply (op x)
-
-/-- The cyclotomic anti-involution preserves the homogeneous piece of each degree, for all
-parameters. -/
-theorem unop_reverseOpEquiv_mem_gradedPiece {d : ℤ} {x : CyclotomicQuiverHeckeAlgebra P n Λ}
-    (hx : x ∈ gradedPiece P n Λ d) : unop (reverseOpEquiv P n Λ x) ∈ gradedPiece P n Λ d := by
-  obtain ⟨a, ha, rfl⟩ := mem_gradedPiece_iff.mp hx
-  simpa using mkAlgHom_mem_gradedPiece (Λ := Λ)
-    (QuiverHeckeAlgebra.unop_reverseOpEquiv_mem_gradedPiece ha)
-
-/-- The cyclotomic anti-involution preserves and reflects membership in each homogeneous
-piece. It is not a simp lemma: `mem_gradedPiece_iff` already unfolds both sides to quiver Hecke
-representatives. -/
-theorem unop_reverseOpEquiv_mem_gradedPiece_iff {d : ℤ}
-    {x : CyclotomicQuiverHeckeAlgebra P n Λ} :
-    unop (reverseOpEquiv P n Λ x) ∈ gradedPiece P n Λ d ↔ x ∈ gradedPiece P n Λ d := by
-  refine ⟨fun hx => ?_, unop_reverseOpEquiv_mem_gradedPiece⟩
-  simpa using unop_reverseOpEquiv_mem_gradedPiece hx
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

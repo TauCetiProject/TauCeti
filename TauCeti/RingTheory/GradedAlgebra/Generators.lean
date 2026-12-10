@@ -206,15 +206,14 @@ theorem unop_map_mem_of_mem_wordSpan {B S' Γ' F : Type*} [Semiring B] [Algebra 
     (f : F) (σ : Γ →+ Γ') {e : S → A} {deg : S → Γ}
     (hf : ∀ s, MulOpposite.unop (f (e s)) ∈ ℬ (σ (deg s))) {c : Γ} {x : A}
     (hx : x ∈ wordSpan R e deg c) : MulOpposite.unop (f x) ∈ ℬ (σ c) := by
-  induction hx using Submodule.span_induction with
-  | mem _ h =>
-    obtain ⟨l, hl, rfl⟩ := h
+  induction hx using wordSpan_induction with
+  | word l hl =>
     have hprod := SetLike.list_prod_map_mem_graded l.reverse (fun s => σ (deg s))
       (fun s => MulOpposite.unop (f (e s))) fun s _ => hf s
     have hsum : (l.map fun s => σ (deg s)).reverse.sum = σ c := by
       simpa only [List.sum_reverse, List.map_map, Function.comp_def, map_list_sum] using
         congrArg σ hl
-    simpa only [map_list_prod, MulOpposite.unop_list_prod, List.map_map, Function.comp_def,
+    simpa only [unop_map_list_prod, List.map_map, Function.comp_def,
       List.map_reverse, hsum] using hprod
   | zero => simp [zero_mem]
   | add _ _ _ _ ha hb => simpa only [map_add, MulOpposite.unop_add] using add_mem ha hb
