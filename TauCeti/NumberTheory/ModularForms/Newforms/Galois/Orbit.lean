@@ -316,6 +316,7 @@ theorem smul_eq_galoisConjugate (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) :
 
 /-- The conjugate of `f` by the embedding that `HeckeRing.GL2.Newform.orbitEquivAlgHom` attaches to
 a member `g` of the Galois orbit of `f` is `g`. -/
+@[simp]
 theorem galoisConjugate_orbitEquivAlgHom (f : Newform N k)
     (g : MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f) :
     f.galoisConjugate (orbitEquivAlgHom f (CoefficientField_def f) g) = g :=
