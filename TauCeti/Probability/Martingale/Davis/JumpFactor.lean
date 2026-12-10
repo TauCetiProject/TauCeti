@@ -77,8 +77,8 @@ theorem davis_jump_factor_sharp (c A : ℝ≥0) (hc : c < 2) :
   obtain ⟨n, hn⟩ := exists_nat_gt ((A : ℝ) / δ)
   have : NeZero (b ^ n) := ⟨by positivity⟩
   refine ⟨b ^ n, n, uniformOn Set.univ, treeFiltration b n, leafDistribution b n,
-    inferInstance, martingale_leafDistribution hbpos n,
-    fun j _ x => norm_leafDistribution hbpos n j x, fun g h hfgh hg => ?_⟩
+    inferInstance, martingale_leafDistribution b n,
+    fun j _ x => norm_leafDistribution b n j x, fun g h hfgh hg => ?_⟩
   -- Almost surely every generation puts at least `δ` of variation into `h`.
   have hjump : ∀ᵐ ω ∂(uniformOn Set.univ), ∀ j ∈ range n,
       ENNReal.ofReal δ ≤ ‖h (j + 1) ω - h j ω‖ₑ := by

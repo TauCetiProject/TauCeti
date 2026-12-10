@@ -69,8 +69,9 @@ private lemma blockWeight_nonneg (m q i : ℕ) : 0 ≤ blockWeight m q i := by
 
 /-- The block of `x` has `m` elements in `range N` when `m` divides `N`, so its weights sum
 to one. -/
-private lemma sum_blockWeight {N m x : ℕ} (hm : 0 < m) (hmN : m ∣ N) (hx : x < N) :
+private lemma sum_blockWeight {N m x : ℕ} (hmN : m ∣ N) (hx : x < N) :
     ∑ i ∈ range N, blockWeight m (x / m) i = 1 := by
+  have hm : 0 < m := Nat.pos_of_dvd_of_pos hmN (by omega)
   obtain ⟨t, rfl⟩ := hmN
   have hq : x / m < t := (Nat.div_lt_iff_lt_mul hm).2 (by linarith [mul_comm m t])
   have hle : x / m * m + m ≤ m * t := by nlinarith
@@ -85,13 +86,13 @@ private lemma sum_blockWeight {N m x : ℕ} (hm : 0 < m) (hmN : m ∣ N) (hx : x
   field_simp
 
 /-- Each block average is a probability vector, hence has norm one. -/
-private lemma norm_blockAverage {N m x : ℕ} (hm : 0 < m) (hmN : m ∣ N) (hx : x < N) :
+private lemma norm_blockAverage {N m x : ℕ} (hmN : m ∣ N) (hx : x < N) :
     ‖blockAverage N m (x / m)‖ = 1 := by
   have h := lp.norm_sum_single (E := fun _ : ℕ => ℝ) (p := 1) (by simp)
     (blockWeight m (x / m)) (range N)
   simp only [ENNReal.toReal_one, Real.rpow_one, Real.norm_eq_abs,
     abs_of_nonneg (blockWeight_nonneg _ _ _)] at h
-  rw [blockAverage, h, sum_blockWeight hm hmN hx]
+  rw [blockAverage, h, sum_blockWeight hmN hx]
 
 /-- Pointwise form of the distance between the weights of a block of length `m * b` and of
 its child of length `m`. -/
@@ -125,12 +126,12 @@ private lemma norm_blockAverage_sub {N m b x : ℕ} (hm : 0 < m) (hb : 0 < b)
   rw [blockAverage, blockAverage, h]
   simp_rw [abs_blockWeight_sub hm hb]
   rw [sum_sub_distrib, sum_add_distrib, ← mul_sum, ← mul_sum,
-    sum_blockWeight hm hmN' hx, sum_blockWeight (Nat.mul_pos hm hb) hmN hx]
+    sum_blockWeight hmN' hx, sum_blockWeight hmN hx]
   ring
 
 /-- Summing the block averages over a union of blocks gives the sum of the coordinate vectors
 of that union: this is the martingale property of the block averages. -/
-private lemma sum_indicator_blockAverage {N m : ℕ} (hm : 0 < m) (hmN : m ∣ N) (T : Set ℕ) :
+private lemma sum_indicator_blockAverage {N m : ℕ} (hmN : m ∣ N) (T : Set ℕ) :
     ∑ k ∈ range N, ((· / m) ⁻¹' T).indicator (fun k => blockAverage N m (k / m)) k =
       ∑ i ∈ range N, lp.single 1 i (((· / m) ⁻¹' T).indicator 1 i) := by
   classical
@@ -153,7 +154,7 @@ private lemma sum_indicator_blockAverage {N m : ℕ} (hm : 0 < m) (hmN : m ∣ N
     · simp [hki, Ne.symm hki]
   simp_rw [hswap]
   split_ifs
-  · exact sum_blockWeight hm hmN (mem_range.1 hi)
+  · exact sum_blockWeight hmN (mem_range.1 hi)
   · simp
 
 /-! ### The tree filtration -/
@@ -218,9 +219,9 @@ theorem leafDistribution_apply (b n j : ℕ) (x : Fin (b ^ n)) (i : ℕ) :
 
 /-- Every level of the leaf distribution is a probability vector, so it has norm one. -/
 @[simp]
-theorem norm_leafDistribution {b : ℕ} (hb : 0 < b) (n j : ℕ) (x : Fin (b ^ n)) :
+theorem norm_leafDistribution (b n j : ℕ) (x : Fin (b ^ n)) :
     ‖leafDistribution b n j x‖ = 1 :=
-  norm_blockAverage (by positivity) (pow_sub_dvd b n j) x.isLt
+  norm_blockAverage (pow_sub_dvd b n j) x.isLt
 
 /-- Every jump of the leaf distribution before the depth `n` has norm `2 - 2 / b`. -/
 theorem norm_leafDistribution_succ_sub {b n j : ℕ} (hb : 0 < b) (hj : j < n)
@@ -235,7 +236,7 @@ theorem norm_leafDistribution_succ_sub {b n j : ℕ} (hb : 0 < b) (hj : j < n)
 
 /-- The set integral of the level-`j` leaf distribution over a level-`j` event does not
 depend on `j`: it is the normalized sum of the coordinate vectors of the leaves in the event. -/
-private lemma setIntegral_leafDistribution {b n j : ℕ} (hb : 0 < b) (s : Set (Fin (b ^ n)))
+private lemma setIntegral_leafDistribution {b n j : ℕ} (s : Set (Fin (b ^ n)))
     (hs : MeasurableSet[treeFiltration b n j] s) :
     ∫ x in s, leafDistribution b n j x ∂(uniformOn Set.univ) =
       ((b ^ n : ℕ) : ℝ)⁻¹ • ∑ x : Fin (b ^ n), lp.single 1 (x : ℕ) (s.indicator 1 x) := by
@@ -259,17 +260,17 @@ private lemma setIntegral_leafDistribution {b n j : ℕ} (hb : 0 < b) (s : Set (
       (fun k => blockAverage (b ^ n) (b ^ (n - j)) (k / b ^ (n - j))) k),
     Fin.sum_univ_eq_sum_range (fun k => lp.single 1 k (((· / b ^ (n - j)) ⁻¹' T).indicator
       (1 : ℕ → ℝ) k))]
-  exact sum_indicator_blockAverage (by positivity) (pow_sub_dvd b n j) T
+  exact sum_indicator_blockAverage (pow_sub_dvd b n j) T
 
 /-- The leaf distribution is a martingale for the tree filtration and the uniform probability
 measure on the leaves. -/
-theorem martingale_leafDistribution {b : ℕ} (hb : 0 < b) (n : ℕ) :
+theorem martingale_leafDistribution (b n : ℕ) :
     Martingale (leafDistribution b n) (treeFiltration b n) (uniformOn Set.univ) := by
   refine martingale_of_setIntegral_eq_succ (fun j => ?_) (fun _ => Integrable.of_finite)
     fun j s hs => ?_
   · exact (StronglyMeasurable.of_discrete
       (f := blockAverage (b ^ n) (b ^ (n - j)))).comp_measurable (comap_measurable _)
-  · rw [setIntegral_leafDistribution hb s hs,
-      setIntegral_leafDistribution hb s ((treeFiltration b n).mono j.le_succ s hs)]
+  · rw [setIntegral_leafDistribution s hs,
+      setIntegral_leafDistribution s ((treeFiltration b n).mono j.le_succ s hs)]
 
 end TauCeti

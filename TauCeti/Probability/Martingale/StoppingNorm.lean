@@ -229,7 +229,7 @@ theorem exists_stop_start_counterexample {c : ℝ≥0∞} (hc : c < 2) :
     ext1 x
     simp [stoppedProcess, σ, τ]
   refine ⟨b ^ 1, uniformOn Set.univ, (treeFiltration b 1).comp hmono, f, σ, τ, inferInstance,
-    (martingale_leafDistribution hbpos 1).comp hmono, isStoppingTime_const _ _,
+    (martingale_leafDistribution b 1).comp hmono, isStoppingTime_const _ _,
     isStoppingTime_const _ _, fun p hp => ?_⟩
   -- Every function here has constant norm, which is then its `Lᵖ` seminorm.
   have hL {g : Fin (b ^ 1) → lp (fun _ : ℕ => ℝ) 1} {a : ℝ} (hg : ∀ x, ‖g x‖ = a) :
@@ -238,7 +238,7 @@ theorem exists_stop_start_counterexample {c : ℝ≥0∞} (hc : c < 2) :
       StronglyMeasurable.of_discrete.aestronglyMeasurable (.of_forall hg) hp
       (IsProbabilityMeasure.ne_zero (uniformOn Set.univ))
   have hnorm (k : ℤ) : eLpNorm (f k) p (uniformOn Set.univ) = 1 := by
-    simpa using hL fun x => norm_leafDistribution hbpos 1 k.toNat x
+    simpa using hL fun x => norm_leafDistribution b 1 k.toNat x
   have hlt : c * eLpNorm (f 1) p (uniformOn Set.univ) <
       eLpNorm (f 1 - f 0) p (uniformOn Set.univ) := by
     rw [hnorm, mul_one, hL (g := f 1 - f 0) fun x => norm_leafDistribution_succ_sub hbpos
