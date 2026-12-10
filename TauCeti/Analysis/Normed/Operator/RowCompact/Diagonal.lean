@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.RowCompact.CompletelyContinuous
+public import TauCeti.Analysis.Normed.Operator.RowCompact.PrModule
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Diagonal
 
 /-!
@@ -16,9 +17,10 @@ diagonal operator `ZeroAtInftyContinuousMap.diagonalCLM d` of `C₀(I, R)` has m
 `Matrix.diagonal d`, so its `i`-th row norm is `‖d i‖`
 (`ZeroAtInftyContinuousMap.rowNorm_diagonalCLM`). Hence a diagonal operator is row compact
 exactly when its entries tend to zero along the cofinite filter
-(`ZeroAtInftyContinuousMap.isRowCompact_diagonalCLM_iff`). Over an ultrametric ring it is then
-completely continuous, and over a complete ultrametric field Serre's criterion makes complete
-continuity equivalent to the decay of the entries
+(`ZeroAtInftyContinuousMap.isRowCompact_diagonalCLM_iff`). Over an ultrametric Tate ring it is
+then row compact in the sense of (Pr) modules (`ZeroAtInftyContinuousMap.isPrCompact_diagonalCLM`).
+Over an ultrametric ring it is completely continuous, and over a complete ultrametric field
+Serre's criterion makes complete continuity equivalent to the decay of the entries
 (`ZeroAtInftyContinuousMap.isCompletelyContinuous_diagonalCLM_iff`).
 
 On the other hand, over a ring with the strong rank condition, a diagonal operator whose entries
@@ -35,6 +37,8 @@ strong rank condition complete continuity is strictly weaker than finite rank
 * `ZeroAtInftyContinuousMap.rowNorm_diagonalCLM`: the row norms are the norms of the entries.
 * `ZeroAtInftyContinuousMap.isRowCompact_diagonalCLM_iff`: a diagonal operator is row compact
   exactly when its entries tend to zero.
+* `ZeroAtInftyContinuousMap.isPrCompact_diagonalCLM`: over an ultrametric Tate ring, a diagonal
+  operator whose entries tend to zero is row compact in the sense of (Pr) modules.
 * `ZeroAtInftyContinuousMap.isCompletelyContinuous_diagonalCLM_iff`: over a complete ultrametric
   field, the same holds for complete continuity.
 * `ZeroAtInftyContinuousMap.exists_isCompletelyContinuous_not_isFiniteRank`: over an ultrametric
@@ -118,6 +122,14 @@ theorem exists_isCompletelyContinuous_not_isFiniteRank [TauCeti.NormedRing.IsTat
   · exact Set.infinite_univ.mono fun n _ ↦ ϖ.unit.isUnit.pow n
 
 end Ultrametric
+
+/-- Over an ultrametric Tate ring, a diagonal operator whose entries tend to zero is row compact
+in the sense of (Pr) modules. -/
+theorem isPrCompact_diagonalCLM [NormedCommRing R] [IsUltrametricDist R]
+    [TauCeti.NormedRing.IsTate R] {d : I →ᵇ R} (hd : Tendsto d cofinite (𝓝 0)) :
+    (diagonalCLM d).IsPrCompact := by
+  classical
+  exact isPrCompact_iff_isRowCompact.2 (isRowCompact_diagonalCLM hd)
 
 /-- **Serre's criterion for diagonal operators**: over a complete ultrametric nontrivially normed
 field, a diagonal operator is completely continuous exactly when its entries tend to zero. -/

@@ -41,6 +41,8 @@ and more generally instantiates the `n` bound positions of a formula at a tuple 
   bound substitution.
 * `FirstOrder.Language.BoundedFormulaInf.mapBound_eq_substBounds`: relabelling is substitution of
   bound positions for bound positions.
+* `FirstOrder.Language.BoundedFormulaInf.mapBound_substBounds`: relabelling the bound positions of
+  a substituted formula relabels the substituted terms.
 * `FirstOrder.Language.BoundedFormulaInf.inst_substBounds_liftSubst`: instantiating the body of a
   quantified formula after substituting closed terms extends the tuple of substituted terms.
 * `FirstOrder.Language.BoundedFormulaInf.IsAtomic.substBounds`: bound substitution keeps atomic
@@ -343,6 +345,19 @@ theorem mapBound_eq_substBounds : ∀ {m n : ℕ} (f : Fin m → Fin n) (φ : L.
   | all φ ih => simp only [mapBound_all, substBounds_all, ih, hlift]
   | iSup φs ih => simp [ih]
   | iInf φs ih => simp [ih]
+
+/-- Relabelling the bound positions of a substituted formula along `f` relabels the bound positions
+of the substituted terms along `f`. -/
+theorem mapBound_substBounds {m k n : ℕ} (f : Fin k → Fin n) (σ : Fin m → L.Term (α ⊕ Fin k))
+    (φ : L.BoundedFormulaInf ι α m) :
+    mapBound f (substBounds σ φ) = substBounds (fun i => (σ i).relabel (Sum.map id f)) φ := by
+  rw [mapBound_eq_substBounds, substBounds_substBounds]
+  congr 1
+  funext i
+  rw [relabel_eq_subst]
+  congr 1
+  funext a
+  cases a <;> rfl
 
 /-! ### Instantiation -/
 

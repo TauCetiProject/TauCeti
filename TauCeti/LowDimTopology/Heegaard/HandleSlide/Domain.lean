@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide.Nice
 public import TauCeti.LowDimTopology.Heegaard.RelativeGrading
 public import TauCeti.LowDimTopology.Heegaard.StrongAdmissibility
+import TauCeti.GroupTheory.Perm.Cycle.Invariant
 
 /-!
 # Domains, periodic domains and admissibility after a handle slide
@@ -358,25 +359,6 @@ theorem betaArcBoundary_handleSlide_sumElim (f : Point → ℤ) :
     · rw [H.handleSlideBetaNext_symm_inr_of_not_isPositiveCrossing hpos, Sum.elim_inl]
       simp only [hpos, ↓reduceIte, sub_self]
 
-omit [DecidableEq Point] h in
-/-- A function on the points of `α₂` that takes the same value at every point other than `c` and
-at its successor along `α₂` is constant, since `α₂` is a single cycle through `c`. -/
-private theorem apply_eq_apply_self_of_forall_ne {M : Type*}
-    {g : {q // H.alpha q = H.alpha c} → M}
-    (hg : ∀ q : {q // H.alpha q = H.alpha c}, q.val ≠ c →
-      g ⟨H.alphaNext q, by simp [q.property]⟩ = g q)
-    (q : {q // H.alpha q = H.alpha c}) : g q = g ⟨c, rfl⟩ := by
-  have := H.pointFintype
-  obtain ⟨q, hq⟩ := q
-  obtain ⟨k, hk⟩ := ((H.alphaNext_isCycleOn (H.alpha c)).2 hq rfl).exists_nat_pow_eq
-  induction k generalizing q with
-  | zero => exact congrArg g (Subtype.ext (by simpa using hk))
-  | succ k ih =>
-    by_cases hqc : q = c
-    · exact congrArg g (Subtype.ext hqc)
-    · rw [← hg ⟨q, hq⟩ hqc]
-      exact ih _ (by simp [hq]) (by rwa [pow_succ, Equiv.Perm.mul_apply] at hk)
-
 /-- A domain of the new diagram whose boundary has no corner at the copies of the points of `α₂`,
 as read along `α₁'`, is the transport of its restriction to the old regions: its `α`-part has the
 same coefficient on all the copied arcs as on the `α`-arc starting at `a`, which fixes its
@@ -395,7 +377,15 @@ theorem eq_handleSlideDomain_of_alphaArcBoundary
     exact this.symm
   have hconst (q : {q // H.alpha q = H.alpha c}) : f (Sum.inr q) = f (Sum.inl a) := by
     rw [← hfirst]
-    refine apply_eq_apply_self_of_forall_ne (g := fun q => f (Sum.inr q)) (fun q hq => ?_) q
+    -- `α₂` is one cycle through `c`, and only the step from the copy of `c` can change the
+    -- coefficient.
+    have := H.pointFintype
+    refine Equiv.Perm.SameCycle.apply_eq_of_forall_ne_apply_eq (f := fun q => f (Sum.inr q))
+      (σ := H.alphaNext.subtypePerm fun p => by simp)
+      (Equiv.Perm.sameCycle_subtypePerm.2
+        ((H.alphaNext_isCycleOn (H.alpha c)).2 q.property rfl))
+      (fun q hq => ?_)
+    replace hq : q.val ≠ c := fun e => hq (Subtype.ext e)
     have := hα q
     rw [alphaArcBoundary_apply, handleSlide_alphaNext, H.handleSlideAlphaNext_symm_inr_of_ne hq,
       sub_eq_zero] at this

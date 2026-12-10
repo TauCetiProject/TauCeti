@@ -18,9 +18,12 @@ Let `m ≤ m0` be a sub-σ-algebra. If `μ` is σ-finite on `m`, there is an eve
 (`MeasureTheory.Measure.sigmaFinite_trim_withDensity`). A function with finite Lebesgue integral
 has arbitrarily small integral off some `m`-measurable set of finite measure
 (`MeasureTheory.exists_setLIntegral_compl_lt_of_sigmaFinite_trim`), the `m`-measurable form of
-Mathlib's `exists_setLIntegral_compl_lt`. If `X` is an `m`-measurable density of `μ` with respect
-to `ν` on `m`, lower integrals of `m`-measurable functions against `μ` over `m`-measurable sets
-are lower integrals against `ν` weighted by `X`
+Mathlib's `exists_setLIntegral_compl_lt`. Comparing two densities on the sets of `m` compares their
+integrals against every `m`-measurable multiplier
+(`MeasureTheory.lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le`), with no σ-finiteness
+of `μ` on `m`. If `X` is an `m`-measurable density of `μ` with respect to `ν` on `m`, lower
+integrals of `m`-measurable functions against `μ` over `m`-measurable sets are lower integrals
+against `ν` weighted by `X`
 (`MeasureTheory.setLIntegral_eq_setLIntegral_mul_of_forall_setLIntegral_eq`).
 -/
 
@@ -69,6 +72,27 @@ theorem exists_setLIntegral_compl_lt_of_sigmaFinite_trim (hm : m ≤ m0) {μ : M
   refine ⟨S n, hS n, ?_, by rwa [withDensity_apply _ (hm _ (hS n)).compl] at hn⟩
   rw [← trim_measurableSet_eq hm (hS n)]
   exact measure_spanningSets_lt_top _ n
+
+/-- If the integral of `f` is at most that of `g` over every `m`-measurable set, the same
+holds after multiplying both by an `m`-measurable weight. Neither σ-finiteness of `μ` on `m`
+nor finiteness of the integrals is needed. -/
+theorem lintegral_mul_le_lintegral_mul_of_forall_setLIntegral_le (hm : m ≤ m0) {μ : Measure α}
+    {f g h : α → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (hh : Measurable[m] h)
+    (hfg : ∀ s, MeasurableSet[m] s → ∫⁻ x in s, f x ∂μ ≤ ∫⁻ x in s, g x ∂μ) :
+    ∫⁻ x, h x * f x ∂μ ≤ ∫⁻ x, h x * g x ∂μ := by
+  -- Both sides are integrals of `h` against the densities `f μ` and `g μ` trimmed to `m`.
+  have hle : (μ.withDensity f).trim hm ≤ (μ.withDensity g).trim hm := by
+    refine Measure.le_iff.2 fun s hs ↦ ?_
+    rw [trim_measurableSet_eq hm hs, trim_measurableSet_eq hm hs, withDensity_apply _ (hm s hs),
+      withDensity_apply _ (hm s hs)]
+    exact hfg s hs
+  have hh' : Measurable h := hh.mono hm le_rfl
+  have key (k : α → ℝ≥0∞) (hk : AEMeasurable k μ) :
+      ∫⁻ x, h x * k x ∂μ = ∫⁻ x, h x ∂(μ.withDensity k).trim hm := by
+    rw [lintegral_trim hm hh, lintegral_withDensity_eq_lintegral_mul₀ hk hh'.aemeasurable]
+    simp only [Pi.mul_apply, mul_comm]
+  rw [key f hf, key g hg]
+  exact lintegral_mono' hle le_rfl
 
 /-- If `X` is an `m`-measurable density of `μ` with respect to `ν` on a sub-σ-algebra `m`, then
 the lower integral against `μ` of an `m`-measurable function over an `m`-measurable set is its
