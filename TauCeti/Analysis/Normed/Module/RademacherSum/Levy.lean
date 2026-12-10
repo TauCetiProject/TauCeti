@@ -148,26 +148,12 @@ private theorem ncard_lt_norm_sum_finset_le [NormedSpace ℝ E] (x : ι → E) (
 
 /-- If one summand exceeds the threshold, at least half the sign choices produce a full signed
 sum exceeding it. -/
-theorem ncard_exists_lt_norm_sign_smul_le [NormedSpace ℝ E] (x : ι → E) (t : ℝ) :
-    {ε : ι → ℤˣ | ∃ i, t < ‖ε i • x i‖}.ncard ≤
-      2 * {ε : ι → ℤˣ | t < ‖∑ j, ε j • x j‖}.ncard := by
+theorem natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm [NormedSpace ℝ E]
+    (x : ι → E) (t : ℝ) (h : ∃ i, t < ‖x i‖) :
+    Nat.card (ι → ℤˣ) ≤ 2 * {ε : ι → ℤˣ | t < ‖∑ j, ε j • x j‖}.ncard := by
   classical
-  by_cases h : ∃ i, t < ‖x i‖
-  · obtain ⟨i, hi⟩ := h
-    apply (Set.ncard_le_ncard (Set.subset_univ _)).trans
-    have hu : {ε : ι → ℤˣ | t < ‖∑ j ∈ ({i} : Finset ι), ε j • x j‖} = Set.univ := by
-      ext ε
-      simp only [sum_singleton, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-      rcases Int.units_eq_one_or (ε i) with e | e <;> simpa [e, Units.smul_def] using hi
-    simpa only [hu] using ncard_lt_norm_sum_finset_le x {i} t
-  · have he : {ε : ι → ℤˣ | ∃ i, t < ‖ε i • x i‖} = ∅ := by
-      apply Set.eq_empty_iff_forall_notMem.2
-      rintro ε ⟨i, hi⟩
-      apply h
-      refine ⟨i, ?_⟩
-      rcases Int.units_eq_one_or (ε i) with e | e <;> simpa [e, Units.smul_def] using hi
-    rw [he, Set.ncard_empty]
-    exact Nat.zero_le _
+  obtain ⟨i, hi⟩ := h
+  simpa [hi, norm_units_zsmul] using ncard_lt_norm_sum_finset_le x {i} t
 
 end Reflection
 
@@ -435,9 +421,9 @@ theorem two_pow_card_mul_ncard_three_mul_lt_norm_sum_le [NormedSpace ℝ E] (x :
     rw [h3, ← ncard_lt_norm_sum_comp_equiv e x, ← ncard_lt_norm_sum_comp_equiv e x]
     exact two_pow_mul_ncard_two_mul_add_lt_norm_sum_le_fin (x ∘ e) ht (fun j ↦ hmax (e j)) t
   · push Not at hmax
-    obtain ⟨i₀, hi₀⟩ := hmax
     have h2B : 2 ^ Fintype.card ι ≤ 2 * B.ncard := by
-      simpa [norm_units_zsmul, hi₀, B] using ncard_lt_norm_sum_finset_le x ({i₀} : Finset ι) t
+      simpa [Nat.card_eq_fintype_card, B] using
+        natCard_le_two_mul_ncard_lt_norm_sum_of_exists_lt_norm x t hmax
     nlinarith
 
 /-- **Rademacher tail iteration** (probability form):

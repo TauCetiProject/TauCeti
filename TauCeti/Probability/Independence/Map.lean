@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.IdentDistribIndep
 
 /-!
 # Independence under a pushforward
@@ -18,6 +19,7 @@ only be almost everywhere measurable.
 ## Main results
 
 * `ProbabilityTheory.indepFun_map_iff_comp`
+* `ProbabilityTheory.iIndepFun.identDistrib_sign_smul`
 -/
 
 public section
@@ -46,5 +48,19 @@ theorem indepFun_map_iff_comp {m : Ω → Ω'} (hm : AEMeasurable m μ) {f : Ω'
         Measure.map_apply_of_aemeasurable hm ((hf.measurable_mk hs).inter (hg.measurable_mk ht)),
         Set.preimage_inter, Set.preimage_comp, Set.preimage_comp]
     _ ↔ IndepFun (f ∘ m) (g ∘ m) μ := ⟨(·.congr hfm.symm hgm.symm), (·.congr hfm hgm)⟩
+
+/-- A countable independent family with symmetric marginal laws has the same joint law after
+any deterministic choice of coordinatewise signs. -/
+theorem iIndepFun.identDistrib_sign_smul {ι E : Type*} [Countable ι] [AddGroup E]
+    [MeasurableSpace E] [MeasurableConstSMul ℤ E] {X : ι → Ω → E} (hind : iIndepFun X μ)
+    (hX : ∀ i, AEMeasurable (X i) μ) (hs : ∀ i, μ.map (fun ω ↦ -X i ω) = μ.map (X i))
+    (ε : ι → ℤˣ) : IdentDistrib (fun ω i ↦ ε i • X i ω) (fun ω i ↦ X i ω) μ μ := by
+  let F (i : ι) (x : E) := ε i • x
+  have hm (i : ι) : Measurable (F i) := measurable_const_smul (ε i : ℤ)
+  refine IdentDistrib.pi (X := fun i ↦ F i ∘ X i) (Y := X) (fun i ↦ ?_) (hind.comp F hm) hind
+  refine ⟨(hm i).comp_aemeasurable (hX i), hX i, ?_⟩
+  rcases Int.units_eq_one_or (ε i) with hi | hi
+  · simp [F, Function.comp_def, hi]
+  · simpa [F, Function.comp_def, hi, Units.smul_def] using hs i
 
 end ProbabilityTheory

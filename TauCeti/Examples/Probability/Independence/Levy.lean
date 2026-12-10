@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Independence.Levy
-public import Mathlib.Probability.UniformOn
+public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # Sharpness of Lévy's maximal inequalities
@@ -23,7 +22,7 @@ open MeasureTheory Measure ProbabilityTheory
 namespace TauCeti.Examples
 
 /-- Two fair signs exhibit the sharp factor two for both the increment and partial-sum bound. -/
-theorem levy_two_fair_signs :
+theorem measureReal_two_fair_signs_tails :
     let P := uniformOn (Set.univ : Set (Bool × Bool))
     let sign := fun b : Bool ↦ if b then (1 : ℝ) else -1
     P.real {ω | 0 < ‖sign ω.1‖ ∨ 0 < ‖sign ω.1 + sign ω.2‖} = 1 ∧
@@ -39,7 +38,7 @@ theorem levy_two_fair_signs :
   have he : {ω : Bool × Bool | 0 < ‖sign ω.1 + sign ω.2‖} = (D : Set (Bool × Bool)) := by
     ext ⟨a, b⟩
     cases a <;> cases b <;> norm_num [sign, D]
-  rw [he, measureReal_def, uniformOn_univ, Measure.count_apply_finset]
-  norm_num [D, Fintype.card_prod, ENNReal.toReal_div]
+  rw [he, Finset.uniformOn_univ_real_finset D]
+  norm_num [D, Fintype.card_prod]
 
 end TauCeti.Examples
