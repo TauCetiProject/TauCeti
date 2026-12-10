@@ -117,7 +117,7 @@ theorem localMass_comapLinearEquivField [CompleteSpace F] (B : E → F ≃L[ℝ]
     localMass (comapLinearEquivField B hB' T) U =
       localMassWithComass (comassOfContinuousLinearEquiv ∘ B) T U := by
   let L := applyFieldCLM (fun x ↦ (B x).toContinuousLinearMap)
-    (ContinuousLinearEquiv.contDiffOn_toContinuousLinearMap_of_symm B hB')
+    (TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB')
   let M := applyFieldCLM (fun x ↦ (B x).symm.toContinuousLinearMap) hB'
   have hM (φ : Test) : tsupport (M φ) ⊆ tsupport φ := tsupport_applyFieldCLM_subset _ _ _
   have hL (φ : Test) : tsupport (L φ) ⊆ tsupport φ := tsupport_applyFieldCLM_subset _ _ _
@@ -178,7 +178,7 @@ theorem hasLocallyFiniteMass_comapLinearEquivField_iff [CompleteSpace F]
     (T : Test →L[ℝ] ℝ) :
     HasLocallyFiniteMass (comapLinearEquivField B hB' T) ↔ HasLocallyFiniteMass T := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.comapLinearEquivField B hB'⟩
-  have hB := ContinuousLinearEquiv.contDiffOn_toContinuousLinearMap_of_symm B hB'
+  have hB := TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'
   simpa only [comapLinearEquivField_symm_comapLinearEquivField B hB hB' T] using
     h.comapLinearEquivField (fun x ↦ (B x).symm)
       (by simpa only [ContinuousLinearEquiv.symm_symm] using hB)

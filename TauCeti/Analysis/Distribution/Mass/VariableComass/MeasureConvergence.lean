@@ -78,7 +78,7 @@ private theorem restrict_massMeasures_le_smul_of_pos
     (massMeasureOfLinearEquivField B hB' T).restrict A ≤ c • (massMeasure T).restrict A ∧
       (massMeasure T).restrict A ≤ c • (massMeasureOfLinearEquivField B hB' T).restrict A := by
   have hB : ContDiffOn ℝ n (fun x ↦ (B x).toContinuousLinearMap) Ω :=
-    ContinuousLinearEquiv.contDiffOn_toContinuousLinearMap_of_symm B hB'
+    TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm B hB'
   have hd (d : ℝ≥0) (hcd : c < d) :
       (massMeasureOfLinearEquivField B hB' T).restrict A ≤ d • (massMeasure T).restrict A ∧
         (massMeasure T).restrict A ≤ d • (massMeasureOfLinearEquivField B hB' T).restrict A := by

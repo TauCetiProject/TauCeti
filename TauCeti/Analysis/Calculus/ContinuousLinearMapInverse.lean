@@ -330,7 +330,7 @@ theorem TauCeti.contDiffOn_of_comp_eq_id [CompleteSpace G] {g : E → H →L[�
 
 /-- A field of continuous linear equivalences is smooth on a set when its inverse field is
 smooth there. -/
-theorem ContinuousLinearEquiv.contDiffOn_toContinuousLinearMap_of_symm [CompleteSpace H]
+theorem TauCeti.contDiffOn_toContinuousLinearMap_of_contDiffOn_symm [CompleteSpace H]
     (B : E → G ≃L[𝕜'] H)
     (hB' : ContDiffOn 𝕜 n (fun x ↦ (B x).symm.toContinuousLinearMap) s) :
     ContDiffOn 𝕜 n (fun x ↦ (B x).toContinuousLinearMap) s :=
