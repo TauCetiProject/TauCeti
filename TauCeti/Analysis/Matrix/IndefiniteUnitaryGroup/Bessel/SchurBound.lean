@@ -16,7 +16,8 @@ Let `G` be a group with a measure `μ` and a second measure `μq`, standing for 
 quotient read on a fundamental domain. A function `W : G → E` satisfies **Schur's inequality**
 with constant `D` (`TauCeti.SchurLe μ μq W D`) if, for every integrable `φ` on `G`,
 `∫⁻ ‖∫ φ(y) W(γ y) dμ(y)‖² dμq(γ) ≤ D · ∫⁻ |φ|² dμ`, with lower Lebesgue integrals outside. The
-predicate does not make `γ ↦ ∫ φ(y) W(γ y) dμ(y)` measurable.
+inner Bochner integral is `0` at every `γ` where `y ↦ φ(y) • W(γ y)` is not `μ`-integrable, and
+the predicate does not make `γ ↦ ∫ φ(y) W(γ y) dμ(y)` measurable.
 
 On the unitary group `G` of the split form of `diag(1_κ, -N)`, a function `W` has a **Schur bound**
 `(B, D)` for the type `π` (`TauCeti.HasSchurBound`) if it is the first member `V []` of a family
@@ -71,8 +72,9 @@ section SchurLe
 variable {G E : Type*} [Group G] [MeasurableSpace G] [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 /-- **Schur's inequality** with constant `D`: for every `μ`-integrable `φ` on `G`, the lower
-Lebesgue integral `∫⁻ ‖∫ φ(y) W(γ y) dμ(y)‖² dμq(γ)` is at most `D · ∫⁻ |φ|² dμ`. The predicate
-does not make `γ ↦ ∫ φ(y) W(γ y) dμ(y)` measurable. -/
+Lebesgue integral `∫⁻ ‖∫ φ(y) W(γ y) dμ(y)‖² dμq(γ)` is at most `D · ∫⁻ |φ|² dμ`. The inner
+Bochner integral is `0` at every `γ` where `y ↦ φ(y) • W(γ y)` is not `μ`-integrable, and the
+predicate does not make `γ ↦ ∫ φ(y) W(γ y) dμ(y)` measurable. -/
 -- `[CompleteSpace E]` is not used by the formula: without it the Bochner integral is `0` and
 -- the inequality holds for every `W`, so it is required to make the predicate meaningful.
 @[nolint unusedArguments]
@@ -90,6 +92,10 @@ theorem schurLe_def : SchurLe μ μq W D ↔ ∀ φ : G → ℂ, Integrable φ �
 /-- Schur's inequality persists for a larger constant. -/
 theorem SchurLe.mono (h : SchurLe μ μq W D) (hD : D ≤ D') : SchurLe μ μq W D' :=
   fun φ hφ ↦ (h φ hφ).trans (by gcongr)
+
+/-- The zero function satisfies Schur's inequality with every constant. -/
+@[simp]
+theorem schurLe_zero : SchurLe μ μq (0 : G → E) D := fun φ _ ↦ by simp
 
 end SchurLe
 
@@ -148,30 +154,39 @@ theorem hasSchurBound_def : HasSchurBound ϱ N μ μq π W B D ↔
           SchurLe μ μq (V w) (ENNReal.ofReal (B ^ (2 * w.length)) * D)) :=
   Iff.rfl
 
+/-- The zero function has every Schur bound: take the zero family. -/
+@[simp]
+theorem hasSchurBound_zero :
+    HasSchurBound ϱ N μ μq π (0 : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E) B D :=
+  ⟨fun _ ↦ 0, rfl, fun _ ↦ ⟨IsBesselFunction.zero, fun _ _ _ _ ↦ by simp, fun _ ↦ schurLe_zero⟩⟩
+
 namespace HasSchurBound
 
 /-- A function with a Schur bound is a Bessel function. -/
+@[grind →]
 theorem isBesselFunction (h : HasSchurBound ϱ N μ μq π W B D) : IsBesselFunction ϱ N π W := by
   obtain ⟨V, rfl, hV⟩ := h
   exact (hV []).1
 
 /-- A function with a Schur bound is continuous. -/
+@[grind →]
 theorem continuous (h : HasSchurBound ϱ N μ μq π W B D) : Continuous W := by
   obtain ⟨V, rfl, -⟩ := h
   exact (V []).continuous
 
 /-- A function with a Schur bound `(B, D)` satisfies Schur's inequality with constant `D`. -/
+@[grind →]
 theorem schurLe (h : HasSchurBound ϱ N μ μq π W B D) : SchurLe μ μq W D := by
   obtain ⟨V, rfl, hV⟩ := h
   simpa using (hV []).2.2 (Nat.zero_le _)
 
-/-- A Schur bound `(B, D)` is also a Schur bound `(B', D')` for `|B| ≤ B'` and `D ≤ D'`. -/
-theorem mono (h : HasSchurBound ϱ N μ μq π W B D) (hB : |B| ≤ B') (hD : D ≤ D') :
+/-- A Schur bound `(B, D)` is also a Schur bound `(B', D')` for `|B| ≤ |B'|` and `D ≤ D'`. -/
+theorem mono (h : HasSchurBound ϱ N μ μq π W B D) (hB : |B| ≤ |B'|) (hD : D ≤ D') :
     HasSchurBound ϱ N μ μq π W B' D' := by
   obtain ⟨V, hW, hV⟩ := h
   refine ⟨V, hW, fun w ↦ ⟨(hV w).1, (hV w).2.1, fun hw ↦ ((hV w).2.2 hw).mono ?_⟩⟩
-  -- the exponent is even, so `B ^ (2 |w|) = |B| ^ (2 |w|)`
-  rw [← (even_two_mul w.length).pow_abs]
+  -- the exponent is even, so `B ^ (2 |w|) = |B| ^ (2 |w|)`, and likewise for `B'`
+  rw [← (even_two_mul w.length).pow_abs B, ← (even_two_mul w.length).pow_abs B']
   gcongr
 
 end HasSchurBound
