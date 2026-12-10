@@ -14,7 +14,9 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.QuotSMulTop
+public import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.Idempotents
+import Mathlib.RingTheory.OrzechProperty
 import Mathlib.RingTheory.Nilpotent.Basic
 import TauCeti.Algebra.Module.Projective.LinearMap
 
@@ -52,6 +54,8 @@ the reduction map over an `(r)`-adically complete base, without requiring the ke
   nilpotent as soon as `I` is.
 * `Ideal.isUnit_of_endMapQ_eq_one`: for a nilpotent ideal, an endomorphism reducing to the
   identity is invertible.
+* `Ideal.isUnit_of_endMapQ_eq_one_of_le_jacobson`: the same for an ideal inside the Jacobson
+  radical of a commutative ring, when the module is finitely generated (Nakayama's lemma).
 * `Ideal.bijective_of_mapQ_bijective`: a map to a projective module is bijective if its
   reduction modulo a nilpotent ideal is bijective.
 * `Ideal.exists_isIdempotentElem_endMapQ_eq`: for a projective module and a nilpotent ideal, every
@@ -245,5 +249,23 @@ theorem endMapQuot_eq_zero_iff {f : Module.End R M} :
     (LinearMap.restrictScalars_injective R).eq_iff]
 
 end Residue
+
+section Jacobson
+
+variable {R : Type u} [CommRing R] (I : Ideal R) (M : Type v) [AddCommGroup M] [Module R M]
+  [Module.Finite R M]
+
+/-- **Units lift along reduction modulo a radical ideal**: over a commutative ring, if `I` lies in
+the Jacobson radical and `M` is finitely generated, an endomorphism of `M` reducing to the identity
+of `M ⧸ I • M` is invertible. Compare `Ideal.isUnit_of_endMapQ_eq_one`, for a nilpotent ideal and
+any module. -/
+theorem isUnit_of_endMapQ_eq_one_of_le_jacobson (hI : I ≤ Ring.jacobson R)
+    {f : Module.End R M} (hf : endMapQ I M f = 1) : IsUnit f := by
+  refine (Module.End.isUnit_iff f).2 (OrzechProperty.bijective_of_surjective_endomorphism f ?_)
+  refine LinearMap.surjective_of_surjective_comp_mkQ f I hI fun y ↦ ?_
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ y
+  exact ⟨x, (endMapQ_mk I M f x).symm.trans (LinearMap.congr_fun hf _)⟩
+
+end Jacobson
 
 end Ideal
