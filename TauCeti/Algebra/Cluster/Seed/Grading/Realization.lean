@@ -78,6 +78,40 @@ theorem exists_mem_grade_of_nonneg (s : Seed c row u B) {𝒜 : H → Submodule 
           smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
   simpa only [Finsupp.univ_sum_single] using hfin Finset.univ
 
+omit [DecidableEq H] in
+/-- The product of the selected coordinate with its exchange element has a homogeneous lift
+of degree equal to the sum of the old and transported coordinate degrees. -/
+theorem exists_mem_grade_mul_exchangeElement (s : Seed c row u B) (k : K)
+    {𝒜 : H → Submodule R A} [SetLike.GradedMonoid 𝒜]
+    (ι : A →ₐ[R] B) {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : g (s.state.dividedColumnVector k) = 0)
+    (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
+      ι x = (s.chart.monomial (Finsupp.single i 1) : B)) :
+    ∃ z ∈ 𝒜 (g (Finsupp.single (row k) 1) +
+        s.state.exchange.degreeMutation k g (Finsupp.single (row k) 1)),
+      ι z = (s.chart.monomial (Finsupp.single (row k) 1) : B) * s.exchangeElement k := by
+  let e : I →₀ ℤ := Finsupp.single (row k) 1
+  let g' := s.state.exchange.degreeMutation k g
+  let terms := Finset.range ((s.state.polynomial k).degree + 1)
+  have hg_col : g (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)) = 0 := by
+    simpa only [ExchangeData.dividedColumnVector_def] using hg
+  have hlift (l : terms) : ∃ z ∈ 𝒜 (g e + g' e),
+      ι z = (s.chart.monomial (e + s.state.exchangeExponent k l) : B) := by
+    have hl := Nat.lt_succ_iff.mp (Finset.mem_range.mp l.property)
+    have hdeg : g (e + s.state.exchangeExponent k l) = g e + g' e := by
+      rw [map_add, s.apply_exchangeExponent_eq_degreeMutation g k hg_col hl]
+    rw [← hdeg]
+    exact s.exists_mem_grade_of_nonneg ι g hcoord fun i ↦ by
+      simpa only [add_comm e] using s.state.exchangeExponent_add_single_nonneg k l i
+  choose z hz_mem hz_eq using hlift
+  refine ⟨∑ l ∈ terms.attach,
+    (c.toScalar ((s.state.polynomial k).coeff l) *
+      ((u ^ s.form e (s.state.exchangeExponent k l) : Rˣ) : R)) • z l,
+    Submodule.sum_mem _ (fun l _ ↦ Submodule.smul_mem _ _ (hz_mem l)), ?_⟩
+  rw [s.exchangeElement_def, Finset.mul_sum, map_sum]
+  conv_rhs => rw [← Finset.sum_attach]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [map_smul, hz_eq, Algebra.mul_smul_comm, s.chart.val_monomial_mul, smul_smul]
+
 /-- Along a single seed mutation, if every initial coordinate of `s` lifts to a homogeneous element
 of `𝒜` and the new coordinate lies in `ι.range`, then every coordinate of `t` lifts to a
 homogeneous element of `𝒜` of its transported degree. -/
@@ -94,37 +128,13 @@ theorem IsMutation.exists_mem_grade_coordinate [DecidableEq K] {s t : Seed c row
   obtain rfl | hi := eq_or_ne i (row k)
   · obtain ⟨y, hy⟩ := ι.mem_range.mp htk
     obtain ⟨xk, hxk_mem, hxk_eq⟩ := hcoord (row k)
-    let e : I →₀ ℤ := Finsupp.single (row k) 1
-    let g' := s.state.exchange.degreeMutation k g
-    have hg_col : g (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)) = 0 := by
-      simpa only [ExchangeData.dividedColumnVector_def] using hg
-    have hl_lift (l : ℕ) : ∃ z : A, (l ≤ (s.state.polynomial k).degree →
-        z ∈ 𝒜 (g e + g' e) ∧
-          ι z = (s.chart.monomial (e + s.state.exchangeExponent k l) : B)) := by
-      by_cases hl : l ≤ (s.state.polynomial k).degree
-      · obtain ⟨z, hz, hze⟩ := exists_mem_grade_of_nonneg s ι g hcoord fun m ↦ by
-          simpa only [add_comm e] using s.state.exchangeExponent_add_single_nonneg k l m
-        rw [add_comm (s.state.exchangeExponent k l) e] at hz hze
-        have hdeg : g (e + s.state.exchangeExponent k l) = g e + g' e := by
-          rw [map_add, s.apply_exchangeExponent_eq_degreeMutation g k hg_col hl]
-        exact ⟨z, fun _ ↦ ⟨hdeg ▸ hz, hze⟩⟩
-      · exact ⟨0, fun h' ↦ (hl h').elim⟩
-    let zsum : A := ∑ l ∈ Finset.range ((s.state.polynomial k).degree + 1),
-      (c.toScalar ((s.state.polynomial k).coeff l) *
-        ((u ^ s.form e (s.state.exchangeExponent k l) : Rˣ) : R)) • (hl_lift l).choose
-    have hz_mem : zsum ∈ 𝒜 (g e + g' e) := Submodule.sum_mem _ fun l hl ↦
-      Submodule.smul_mem _ _
-        ((hl_lift l).choose_spec (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl))).1
-    have hιz : ι zsum = ι (xk * y) := by
-      rw [map_mul, hxk_eq, hy, h.coordinate_eq, s.exchangeElement_def, Finset.mul_sum, map_sum]
-      refine Finset.sum_congr rfl fun l hl ↦ ?_
-      have hz_eq := ((hl_lift l).choose_spec (Nat.lt_succ_iff.mp (Finset.mem_range.mp hl))).2
-      rw [map_smul, hz_eq, Algebra.mul_smul_comm, s.chart.val_monomial_mul, smul_smul]
+    obtain ⟨z, hz_mem, hz_eq⟩ := s.exists_mem_grade_mul_exchangeElement k ι hg hcoord
+    have hxy : xk * y = z := hι <| by
+      rw [map_mul, hxk_eq, hy, h.coordinate_eq, hz_eq]
     refine ⟨y, ?_, hy⟩
-    have hxy : xk * y = zsum := hι hιz.symm
     exact TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft 𝒜 hxk_mem
       (mem_nonZeroDivisors_of_injective (f := ι) hι
-        (hxk_eq.symm ▸ (s.chart.monomial e).isUnit.mem_nonZeroDivisors :
+        (hxk_eq.symm ▸ (s.chart.monomial (Finsupp.single (row k) 1)).isUnit.mem_nonZeroDivisors :
           ι xk ∈ nonZeroDivisors B)).1
       (hxy ▸ hz_mem)
   · rw [h.coordinate_eq_of_ne i hi, ExchangeMatrix.degreeMutation_single_of_ne _ _ _ hi]
@@ -181,6 +191,17 @@ variable {𝕂 R I K A B H : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [
   [DecidableEq I] [DecidableEq K] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
   [AddCommGroup H] [DecidableEq H] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
 
+omit [DecidableEq K] [DecidableEq H] in
+/-- Homogeneous lifts of the initial coordinates place every frozen coordinate in the image. -/
+theorem frozenCoordinate_mem_range_of_exists_mem_grade {s : Seed c row u B}
+    {𝒜 : H → Submodule R A} {ι : A →ₐ[R] B} {g : (I →₀ ℤ) →ₗ[ℤ] H}
+    (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
+      ι x = (s.chart.monomial (Finsupp.single i 1) : B))
+    (j : {i : I // i ∉ Set.range row}) :
+    (s.chart.monomial (Finsupp.single j.val 1) : B) ∈ ι.range := by
+  obtain ⟨a, _, ha⟩ := hcoord j.val
+  exact ⟨a, ha⟩
+
 /-- When every cluster variable lies in the upper cluster algebra and every initial coordinate lifts
 to a homogeneous element of `𝒜`, `s.realizeClusterAlgebra` upgrades to a `GradedAlgHom`. -/
 noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
@@ -195,23 +216,21 @@ noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
     (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) →ₐᵍ[R] 𝒜 := by
   letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
   let φ := s.realizeClusterAlgebra S ι hι hvar
-    (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩) hinv
+    (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv
   refine GradedAlgHom.ofAdjoinRangeEqTop φ
     (s.adjoin_clusterGen_eq_top S) (s.clusterGen_mem_grade hg hU S) ?_
-  · rintro (⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j)
-    · obtain ⟨a, ha, hae⟩ := hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
-      have heq : φ (s.clusterGen S (Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩)) = a := hι (by
-        simpa only [φ, apply_realizeClusterAlgebra, coe_clusterGen_mutable] using hae.symm)
-      simpa only [clusterGenDegree_mutable] using heq ▸ ha
-    · obtain ⟨a, ha, hae⟩ := hcoord j.val
-      have heq : φ (s.clusterGen S (Sum.inr (Sum.inl j))) = a := hι (by
-        simpa only [φ, apply_realizeClusterAlgebra, coe_clusterGen_frozen] using hae.symm)
-      simpa only [clusterGenDegree_frozen] using heq ▸ ha
-    · obtain ⟨a, ha, hae⟩ := s.exists_mem_grade_inv_coordinate ι hι g (hcoord j.val.val)
-        (hinv j.val j.property)
-      have heq : φ (s.clusterGen S (Sum.inr (Sum.inr j))) = a := hι (by
-        simpa only [φ, apply_realizeClusterAlgebra, coe_clusterGen_frozen_inv] using hae.symm)
-      simpa only [clusterGenDegree_frozen_inv] using heq ▸ ha
+  intro i
+  suffices ∃ a ∈ 𝒜 (s.clusterGenDegree S g i), ι a = (s.clusterGen S i : B) by
+    obtain ⟨a, ha, hae⟩ := this
+    have heq : φ (s.clusterGen S i) = a := hι (by
+      simpa only [φ, apply_realizeClusterAlgebra] using hae.symm)
+    exact heq ▸ ha
+  rcases i with ⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j
+  · simpa only [coe_clusterGen_mutable, clusterGenDegree_mutable] using
+      hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
+  · simpa only [coe_clusterGen_frozen, clusterGenDegree_frozen] using hcoord j.val
+  · simpa only [coe_clusterGen_frozen_inv, clusterGenDegree_frozen_inv] using
+      s.exists_mem_grade_inv_coordinate ι hι g (hcoord j.val.val) (hinv j.val j.property)
 
 /-- The underlying algebra homomorphism of `realizeClusterAlgebraGradedOfSubset` is
 `realizeClusterAlgebra`. -/
@@ -226,8 +245,8 @@ theorem toAlgHom_realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range) :
     letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
     (s.realizeClusterAlgebraGradedOfSubset S ι hι hg hU hvar hcoord hinv).toAlgHom =
-      s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
-        hinv := by
+      s.realizeClusterAlgebra S ι hι hvar
+        (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv := by
   apply AlgHom.ext
   intro x
   simp only [realizeClusterAlgebraGradedOfSubset, GradedAlgHom.coe_toAlgHom,
@@ -246,8 +265,8 @@ theorem realizeClusterAlgebra_mem_grade_of_subset {s : Seed c row u B}
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range)
     {d : H} {x : s.clusterAlgebra S}
     (hx : x ∈ (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) d) :
-    s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
-      hinv x ∈ 𝒜 d := by
+    s.realizeClusterAlgebra S ι hι hvar
+      (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv x ∈ 𝒜 d := by
   let := clusterAlgebraGradedAlgebraOfSubset hg hU S
   rw [← s.toAlgHom_realizeClusterAlgebraGradedOfSubset S ι hι hg hU hvar hcoord hinv,
     GradedAlgHom.coe_toAlgHom]
@@ -272,8 +291,8 @@ theorem realizeClusterAlgebra_mem_grade {s : Seed c row u D}
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) ∈ ι.range)
     {d : H} {x : s.clusterAlgebra S}
     (hx : x ∈ (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) d) :
-    s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
-      hinv x ∈ 𝒜 d :=
+    s.realizeClusterAlgebra S ι hι hvar
+      (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv x ∈ 𝒜 d :=
   s.realizeClusterAlgebra_mem_grade_of_subset S ι hι hg
     s.clusterVariables_subset_upperClusterAlgebra_univ hvar hcoord hinv hx
 
@@ -286,7 +305,8 @@ noncomputable def realizeClusterAlgebraGraded {s : Seed c row u D}
     (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
       ι x = (s.chart.monomial (Finsupp.single i 1) : D))
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) ∈ ι.range) :
-    letI := clusterAlgebraGradedAlgebra hg S
+    letI :=
+      clusterAlgebraGradedAlgebraOfSubset hg s.clusterVariables_subset_upperClusterAlgebra_univ S
     (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) →ₐᵍ[R] 𝒜 :=
   s.realizeClusterAlgebraGradedOfSubset S ι hι hg
     s.clusterVariables_subset_upperClusterAlgebra_univ hvar hcoord hinv
@@ -301,10 +321,11 @@ theorem toAlgHom_realizeClusterAlgebraGraded {s : Seed c row u D}
     (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
       ι x = (s.chart.monomial (Finsupp.single i 1) : D))
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) ∈ ι.range) :
-    letI := clusterAlgebraGradedAlgebra hg S
+    letI :=
+      clusterAlgebraGradedAlgebraOfSubset hg s.clusterVariables_subset_upperClusterAlgebra_univ S
     (s.realizeClusterAlgebraGraded S ι hι hg hvar hcoord hinv).toAlgHom =
-      s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
-        hinv :=
+      s.realizeClusterAlgebra S ι hι hvar
+        (frozenCoordinate_mem_range_of_exists_mem_grade hcoord) hinv :=
   s.toAlgHom_realizeClusterAlgebraGradedOfSubset S ι hι hg
     s.clusterVariables_subset_upperClusterAlgebra_univ hvar hcoord hinv
 

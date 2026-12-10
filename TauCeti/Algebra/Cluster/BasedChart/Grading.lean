@@ -235,6 +235,36 @@ theorem isInternal_grading_of_isHomogeneous [DecidableEq G] (M : BasedChart u Λ
       using x.property
   exact ⟨⟨_, hh g hmem⟩, rfl⟩
 
+/-- The inclusion into the chart range preserves the gradings induced by the chart degree. -/
+noncomputable def gradedInclusionRange [DecidableEq G] (M : BasedChart u Λ B) (d : L →+ G)
+    {T : Subalgebra R B} (hT : T ≤ M.eval.range) [GradedAlgebra (T.grading (M.grade d))] :
+    T.grading (M.grade d) →ₐᵍ[R] M.eval.range.grading (M.grade d) where
+  __ := Subalgebra.inclusion hT
+  map_mem := by
+    intro g x hx
+    -- GradedAlgHom checks membership using the underlying ring homomorphism.
+    change Subalgebra.inclusion hT x ∈ M.eval.range.grading (M.grade d) g
+    simpa only [Subalgebra.mem_grading_iff, Subalgebra.coe_inclusion] using hx
+
+/-- The graded inclusion into the chart range acts by the underlying subalgebra inclusion. -/
+@[simp]
+theorem gradedInclusionRange_apply [DecidableEq G] (M : BasedChart u Λ B) (d : L →+ G)
+    {T : Subalgebra R B} (hT : T ≤ M.eval.range) [GradedAlgebra (T.grading (M.grade d))] (x : T) :
+    M.gradedInclusionRange d hT x = Subalgebra.inclusion hT x :=
+  (rfl)
+
+/-- A subalgebra and the chart range give the same ambient value for each homogeneous component. -/
+theorem coe_decompose_grading_eq_range [DecidableEq G] (M : BasedChart u Λ B) (d : L →+ G)
+    {T : Subalgebra R B} (hT : T ≤ M.eval.range) [GradedAlgebra (T.grading (M.grade d))]
+    (x : T) (g : G) :
+    ((DirectSum.decompose (T.grading (M.grade d)) x g : T) : B) =
+      ((DirectSum.decompose (M.eval.range.grading (M.grade d)) (Subalgebra.inclusion hT x) g :
+        M.eval.range) : B) := by
+  simpa only [gradedInclusionRange_apply, Subalgebra.coe_inclusion] using
+    congrArg Subtype.val
+      (map_directSumDecompose (T.grading (M.grade d)) (M.eval.range.grading (M.grade d))
+        (M.gradedInclusionRange d hT) (x := x) (i := g))
+
 /-- The Laurent expansion equivalence as a graded algebra homomorphism. -/
 noncomputable def laurentExpansionGraded [DecidableEq G] (M : BasedChart u Λ B) (d : L →+ G) :
     (M.eval.range.grading (M.grade d)) →ₐᵍ[R]

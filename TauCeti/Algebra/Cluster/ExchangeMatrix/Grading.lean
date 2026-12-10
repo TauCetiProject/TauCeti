@@ -77,18 +77,12 @@ theorem degreeMutation_single_of_ne (A : ExchangeMatrix row) (k : K)
   simp [matrixMutationLeft_apply_of_ne row A.matrix k 1 j hi, Matrix.one_apply,
     Finsupp.single_apply, eq_comm]
 
-omit [DecidableEq K] [AddCommGroup H] in
-private theorem matrixMutationLeft_mulVec_of_zero (A : ExchangeMatrix row) (k : K)
-    {v : I → ℤ} (hv : v (row k) = 0) : matrixMutationLeft row A.matrix k 1 *ᵥ v = v := by
-  funext i
-  by_cases hi : i = row k <;> simp [matrixMutationLeft_mulVec_apply, hi, hv]
-
 omit [DecidableEq K] in
 /-- Mutating leaves the degree of every exponent vanishing at the mutated row unchanged. -/
 theorem degreeMutation_apply_of_apply_eq_zero (A : ExchangeMatrix row) (k : K)
     (g : (I →₀ ℤ) →ₗ[ℤ] H) {a : I →₀ ℤ} (ha : a (row k) = 0) :
     A.degreeMutation k g a = g a := by
-  rw [A.degreeMutation_apply, matrixMutationLeft_mulVec_of_zero A k ha]
+  rw [A.degreeMutation_apply, matrixMutationLeft_mulVec_of_zero row A.matrix k 1 ha]
   exact congrArg g (Finsupp.equivFunOnFinite.symm_apply_apply a)
 
 omit [DecidableEq K] in

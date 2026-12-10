@@ -351,7 +351,7 @@ theorem isInternal_clusterAlgebraGrading [DecidableEq H] {s : Seed c row u D}
 
 /-- Over a division ring, the `GradedAlgebra` structure on `s.clusterAlgebra S` induced by a
 cluster grading. This is the general structure specialized to the Laurent property of the seed. -/
-@[expose, instance_reducible]
+@[instance_reducible]
 noncomputable def clusterAlgebraGradedAlgebra [DecidableEq H] {s : Seed c row u D}
     {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g) (S : Set {i : I // i ∉ Set.range row}) :
     GradedAlgebra ((s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom)) :=
