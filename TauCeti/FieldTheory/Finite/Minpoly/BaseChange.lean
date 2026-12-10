@@ -44,8 +44,8 @@ cardinality `|k'| ^ (m / d) = |k| ^ lcm(m, l)` (`Irreducible.card_pow_natDegree_
   `Irreducible.bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots`: if every root of `P` is
   conjugate over `k'` to some `x ^ |k| ^ a j` by an exponent `|k'| ^ v` with `v < f`, and
   `l * f = m * s`, the powers `F ^ (a j + m * i)` (`i < s`) of the Frobenius `F` of `k'/k`
-  exhaust `Gal(k'/k)`, once each when `g * f = m`. They match the irreducible factors of `P`
-  over `k'` with the cosets of `⟨F ^ m⟩` in `Gal(k'/k)`.
+  exhaust `Gal(k'/k)`, once each when `g * f = m`. They are used to compare the irreducible
+  factors of `P` over `k'` with the cosets of `⟨F ^ m⟩` in `Gal(k'/k)`.
 
 ## References
 
@@ -212,7 +212,7 @@ end MinimalPolynomial
 section FrobeniusCoset
 
 variable {k k' K : Type*} [Field k] [Fintype k] [Field k'] [Fintype k'] [Algebra k k']
-  [CommRing K] [Nontrivial K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
+  [CommRing K] [Nontrivial K] [Algebra k K]
 
 /-- Let `x` be a root of the irreducible `P` over `k`, and let every root of `P` be conjugate
 over `k'` to some `x ^ |k| ^ a j` (`a j < deg P`) by an exponent `|k'| ^ v` with `v < f`. If
@@ -220,15 +220,14 @@ over `k'` to some `x ^ |k| ^ a j` (`a j < deg P`) by an exponent `|k'| ^ v` with
 `k'` over `k` exhaust `Gal(k'/k)`. -/
 theorem surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots {P : k[X]} (hP : Irreducible P)
     {x : K} (hx : aeval x P = 0) {g s f : ℕ} {a : Fin g → ℕ}
-    (roots : ∀ z : K, aeval z (P.map (algebraMap k k')) = 0 →
+    (roots : ∀ z : K, aeval z P = 0 →
       ∃ j : Fin g, ∃ v < f, a j < P.natDegree ∧ z ^ Fintype.card k' ^ v = x ^ Fintype.card k ^ a j)
     (hs : Module.finrank k k' * f = P.natDegree * s) :
     Function.Surjective fun i : Fin g × Fin s ↦
       FiniteField.frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + P.natDegree * i.2) := by
   refine (FiniteField.bijective_frobeniusAlgEquivOfAlgebraic_pow k k').2.forall.mpr fun u ↦ ?_
   -- The root `x ^ q ^ u` of `P` is conjugate over `k'` to some `x ^ q ^ a j`.
-  have h_root : aeval (x ^ Fintype.card k ^ (u : ℕ)) (P.map (algebraMap k k')) = 0 := by
-    rw [aeval_map_algebraMap]
+  have h_root : aeval (x ^ Fintype.card k ^ (u : ℕ)) P = 0 := by
     simpa only [Nat.card_eq_fintype_card] using aeval_pow_card_pow_eq_zero hx (u : ℕ)
   obtain ⟨j, v, hv, a_lt, h_conj⟩ := roots _ h_root
   have h_mod : ((u : ℕ) + Module.finrank k k' * v) % P.natDegree = a j := by
@@ -242,16 +241,19 @@ theorem surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots {P : k[X]} (hP : Ir
       u + Module.finrank k k' * v := by
     rw [← h_mod, Nat.mod_add_div]
   refine ⟨(j, ⟨_, Nat.div_lt_of_lt_mul h_bound⟩), ?_⟩
-  ext y
-  simp [h_exp, pow_add, pow_mul, FiniteField.coe_frobeniusAlgEquivOfAlgebraic,
-    ← Module.card_eq_pow_finrank, FiniteField.pow_card_pow]
+  -- `F ^ [k' : k] = 1`, so `F ^ (u + [k' : k] * v) = F ^ u`
+  have hF : FiniteField.frobeniusAlgEquivOfAlgebraic k k' ^ Module.finrank k k' = 1 := by
+    rw [← FiniteField.orderOf_frobeniusAlgEquivOfAlgebraic]
+    exact pow_orderOf_eq_one _
+  dsimp only
+  rw [h_exp, pow_add, pow_mul, hF, one_pow, mul_one]
 
 /-- Under the hypotheses of `Irreducible.surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots`,
 if moreover `g * f = deg P`, the powers `F ^ (a j + deg P * i)` run through `Gal(k'/k)` exactly
 once. -/
 theorem bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots {P : k[X]} (hP : Irreducible P)
     {x : K} (hx : aeval x P = 0) {g s f : ℕ} {a : Fin g → ℕ}
-    (roots : ∀ z : K, aeval z (P.map (algebraMap k k')) = 0 →
+    (roots : ∀ z : K, aeval z P = 0 →
       ∃ j : Fin g, ∃ v < f, a j < P.natDegree ∧ z ^ Fintype.card k' ^ v = x ^ Fintype.card k ^ a j)
     (hg : g * f = P.natDegree) (hs : Module.finrank k k' * f = P.natDegree * s) :
     Function.Bijective fun i : Fin g × Fin s ↦
