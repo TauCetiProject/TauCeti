@@ -17,8 +17,15 @@ Under a product unfolding with constant cutoff fibre mass, the translated-cutoff
 correlations of two functions with a common unit phase sum to the fibre mass times
 their Gram entry. The phase cancels along the fibres and is trivial on the counting subgroup.
 
-This is the analytic unfolding step toward `New.Filling.amplitudeSum_besselS_one_eq_ite` in
-[lsernau/grh-lean][short-proof].
+In the Bessel application, `H` is the real unipotent group, `Γ` is the class unipotent
+lattice, `χ` is the Bessel character, and `u` and `v` are coordinate functions of the full
+Bessel function. Once the rational terms at identity reduction in a fixed class are
+identified with `Γ`, the sum over `Γ` gives that diagonal class block. When the cutoff
+fibre mass is the unipotent covolume, the block is that covolume times the quotient
+Gram matrix. The theorem takes the indexing subgroup and fibre mass as inputs.
+
+The Bessel identity-block formula is due to `New.Filling.amplitudeSum_besselS_one_eq_ite`
+in [lsernau/grh-lean][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/AmplitudeSums.lean
 -/

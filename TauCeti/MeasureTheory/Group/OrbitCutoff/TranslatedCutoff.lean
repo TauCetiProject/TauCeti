@@ -11,9 +11,10 @@ import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 /-!
 # Summing correlations of an orbit cutoff
 
-The sum of the integrals of a fixed function with two cutoff factors, one of them
-translated, is its integral with a single cutoff. Decompose the cutoff measure as a sum
-of measures before taking signed or complex integrals.
+For a counting orbit cutoff, `sum_withDensity_mul_inv_smul` identifies the sum of measures
+weighted by the cutoff times each inverse translate with the measure weighted by the cutoff
+alone. The corresponding `hasSum_integral_mul_inv_smul` states this identity for Bochner
+integrals of a function integrable against the single-cutoff measure.
 -/
 
 public section
