@@ -42,7 +42,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- The mean width of the segment `[x, y]` is `m_d ‖x - y‖`, where `d = finrank ℝ E` and
 `m_d = sphereAbsMean d`. -/
-theorem meanWidth_segment (x y : E) :
+@[simp] theorem meanWidth_segment (x y : E) :
     meanWidth (segment ℝ x y) = sphereAbsMean (finrank ℝ E) * ‖x - y‖ := by
   simp only [meanWidth_def, widthFunction_segment, integral_abs_inner_uniformSphereMeasure]
 
