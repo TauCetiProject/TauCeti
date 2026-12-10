@@ -60,6 +60,8 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.surjective_coprod_iff`, `LinearMap.surjective_coprod_neg_iff`: `f.coprod g` and
   `f.coprod (-g)` are surjective if and only if `range f ⊔ range g = ⊤`;
   `LinearMap.surjective_coprod_of_surjective_left`: `f.coprod g` is onto when `f` is.
+* `LinearMap.prodMap_inj`: products of linear maps are equal exactly when their factors are.
+* `Submodule.prod_le_prod_iff`: `p.prod q ≤ p'.prod q'` exactly when `p ≤ p'` and `q ≤ q'`.
 * `LinearMap.injective_prodMap`, `LinearMap.surjective_prodMap`: a product of injective, resp.
   surjective, linear maps is injective, resp. surjective, stated for the coercion of
   `f.prodMap g`.
@@ -70,6 +72,7 @@ quadratic forms with the subgroup preserving both summands.
 * `LinearMap.prodMap_comp_inl`, `LinearMap.snd_comp_prodMap`: the commuting squares of the split
   rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`,
   `f.prodMap g` and `g`.
+* `LinearMap.prodMap_comp_inr`: `f.prodMap g` restricted to the second factor is `inr ∘ₗ g`.
 * `LinearMap.kerProdMapEquiv`: the kernel of `f.prodMap g` is `ker f × ker g`.
 * `LinearMap.kerProdMapEquivOfInjective`: for injective `f`, the kernel of `f.prodMap g` is the
   kernel of `g`.
@@ -392,6 +395,15 @@ theorem surjective_coprod_of_surjective_left (g : M₂ →ₗ[R] M₃) {f : M₁
 
 variable {M₄ : Type*} [AddCommMonoid M₄] [Module R M₄]
 
+/-- Two componentwise products of linear maps agree exactly when their factors do. -/
+@[simp]
+theorem prodMap_inj {f f' : M₁ →ₗ[R] M₃} {g g' : M₂ →ₗ[R] M₄} :
+    f.prodMap g = f'.prodMap g' ↔ f = f' ∧ g = g' := by
+  refine ⟨fun h ↦ ⟨LinearMap.ext fun x ↦ ?_, LinearMap.ext fun y ↦ ?_⟩,
+    fun ⟨hf, hg⟩ ↦ hf ▸ hg ▸ rfl⟩
+  · simpa using congrArg Prod.fst (LinearMap.congr_fun h (x, 0))
+  · simpa using congrArg Prod.snd (LinearMap.congr_fun h (0, y))
+
 /-- A product of injective linear maps is injective, stated for the coercion of `f.prodMap g`. -/
 theorem injective_prodMap {f : M₁ →ₗ[R] M₃} {g : M₂ →ₗ[R] M₄} (hf : Function.Injective f)
     (hg : Function.Injective g) : Function.Injective (f.prodMap g) := hf.prodMap hg
@@ -420,6 +432,11 @@ theorem prodMap_comp_append (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) 
 `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
 theorem prodMap_comp_inl (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
     f.prodMap g ∘ₗ inl R M₁ M₂ = inl R M₃ M₄ ∘ₗ f := by ext <;> simp
+
+/-- The counterpart of `LinearMap.prodMap_comp_inl` for the second factor: `f.prodMap g` restricted
+to `M₂` is `g` followed by the inclusion of `M₄`. -/
+theorem prodMap_comp_inr (f : M₁ →ₗ[R] M₃) (g : M₂ →ₗ[R] M₄) :
+    f.prodMap g ∘ₗ inr R M₁ M₂ = inr R M₃ M₄ ∘ₗ g := by ext <;> simp
 
 /-- The right square of the split rows `0 → M₁ → M₁ × M₂ → M₂ → 0` and
 `0 → M₃ → M₃ × M₄ → M₄ → 0` with vertical maps `f`, `f.prodMap g` and `g` commutes. -/
@@ -660,6 +677,21 @@ theorem notMem_range_inclusion_ker_id_prodMap_comp {P N' : Type*} [AddCommMonoid
 end KerProdMap
 
 end LinearMap
+
+namespace Submodule
+
+variable {R M₁ M₂ : Type*} [Semiring R] [AddCommMonoid M₁] [Module R M₁] [AddCommMonoid M₂]
+  [Module R M₂]
+
+/-- A product of submodules lies in another product exactly when each factor lies in the
+corresponding factor. Unlike `Set.prod_subset_prod_iff`, no nonemptiness hypothesis is needed,
+because every submodule contains `0`. -/
+theorem prod_le_prod_iff {p p' : Submodule R M₁} {q q' : Submodule R M₂} :
+    p.prod q ≤ p'.prod q' ↔ p ≤ p' ∧ q ≤ q' :=
+  ⟨fun h ↦ ⟨fun x hx ↦ (h (x := (x, 0)) ⟨hx, zero_mem q⟩).1,
+    fun y hy ↦ (h (x := (0, y)) ⟨zero_mem p, hy⟩).2⟩, fun h ↦ prod_mono h.1 h.2⟩
+
+end Submodule
 
 namespace Module.Basis
 

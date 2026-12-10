@@ -32,6 +32,8 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 ## Main definitions
 
 * `TauCeti.tensorSMul`: the action map `A ⊗[R] M →ₗ[A] M`, `a ⊗ m ↦ a • m`.
+* `TensorProduct.AlgebraTensorModule.distribBaseChangeTriple`: scalar extension distributed
+  over a tensor product of three modules.
 
 ## Main results
 
@@ -63,6 +65,7 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 * `Submodule.map_cancelBaseChange_baseChange_baseChange`: along a tower `R → K → A`, cancelling
   the base change carries `(N_K)_A` onto `N_A`.
 * `LinearMap.baseChange_leftInverse`: base change preserves left inverses.
+* `LinearMap.baseChange_sum`: base change commutes with finite sums of linear maps.
 * `LinearMap.liftBaseChangeSemilinear`, `AddMonoidHom.liftBaseChangeSemilinear`,
   `LinearMap.ext_one_tmul`, `LinearMap.ext_one_tmul_tmul`, `LinearMap.ext_one_tmul₂`,
   `LinearMap.eq_liftBaseChangeSemilinear_iff`, `AddMonoidHom.eq_liftBaseChangeSemilinear_iff`,
@@ -75,6 +78,48 @@ an `A`-linear map `A ⊗[R] M → M`. Mathlib's `LinearMap.liftBaseChange` and
 public section
 
 open TensorProduct
+
+section DistribBaseChangeTriple
+
+variable (R A M N P : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+variable [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+variable [AddCommMonoid P] [Module R P]
+
+/-- Scalar extension distributes over a left-associated tensor product of three modules. -/
+noncomputable def TensorProduct.AlgebraTensorModule.distribBaseChangeTriple :
+    A ⊗[R] ((M ⊗[R] N) ⊗[R] P) ≃ₗ[A]
+      ((A ⊗[R] M) ⊗[A] (A ⊗[R] N)) ⊗[A] (A ⊗[R] P) :=
+  distribBaseChange R A (M ⊗[R] N) P ≪≫ₗ
+    TensorProduct.congr (distribBaseChange R A M N) (LinearEquiv.refl A _)
+
+/-- Three-factor distribution applies two-factor distribution to the first two factors
+after distributing the final factor. -/
+theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_apply
+    (t : A ⊗[R] ((M ⊗[R] N) ⊗[R] P)) :
+    distribBaseChangeTriple R A M N P t =
+      (distribBaseChange R A M N).toLinearMap.rTensor (A ⊗[R] P)
+        (distribBaseChange R A (M ⊗[R] N) P t) := by
+  simp only [distribBaseChangeTriple, LinearEquiv.trans_apply, ← LinearEquiv.coe_toLinearMap,
+    TensorProduct.toLinearMap_congr, LinearEquiv.refl_toLinearMap, LinearMap.rTensor_def]
+
+/-- Three-factor scalar distribution on pure tensors. -/
+@[simp]
+theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_tmul
+    (a : A) (m : M) (n : N) (p : P) :
+    distribBaseChangeTriple R A M N P (a ⊗ₜ[R] ((m ⊗ₜ[R] n) ⊗ₜ[R] p)) =
+      ((a ⊗ₜ[R] m) ⊗ₜ[A] ((1 : A) ⊗ₜ[R] n)) ⊗ₜ[A] ((1 : A) ⊗ₜ[R] p) := by
+  simp [distribBaseChangeTriple_apply]
+
+/-- Inverse three-factor scalar distribution on pure tensors. -/
+@[simp]
+theorem TensorProduct.AlgebraTensorModule.distribBaseChangeTriple_symm_tmul
+    (a b c : A) (m : M) (n : N) (p : P) :
+    (distribBaseChangeTriple R A M N P).symm
+        (((a ⊗ₜ[R] m) ⊗ₜ[A] (b ⊗ₜ[R] n)) ⊗ₜ[A] (c ⊗ₜ[R] p)) =
+      ((a * b) * c) ⊗ₜ[R] ((m ⊗ₜ[R] n) ⊗ₜ[R] p) := by
+  simp [distribBaseChangeTriple]
+
+end DistribBaseChangeTriple
 
 /-- The comparison `A ⊗[R] M → B ⊗[R] M` of scalar extensions induced by an algebra map `f`
 is semilinear over `f`. -/
@@ -251,6 +296,13 @@ theorem LinearMap.baseChange_leftInverse {R A M N : Type*} [CommSemiring R] [Sem
     Function.LeftInverse (f.baseChange A) (g.baseChange A) := fun z ↦ by
   rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h, LinearMap.baseChange_id,
     LinearMap.id_apply]
+
+/-- Base change commutes with finite sums of linear maps. -/
+@[simp]
+theorem LinearMap.baseChange_sum {R A M N κ : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] (s : Finset κ)
+    (f : κ → M →ₗ[R] N) : (∑ i ∈ s, f i).baseChange A = ∑ i ∈ s, (f i).baseChange A :=
+  map_sum (LinearMap.baseChangeHom R A M N) f s
 
 section Semilinear
 

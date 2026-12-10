@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Dual.BaseChange
@@ -12,6 +13,7 @@ public import TauCeti.LinearAlgebra.Trace.Projective
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Smooth.Fiber
 import TauCeti.RingTheory.Etale.Discriminant
+import TauCeti.RingTheory.Etale.Trace
 import TauCeti.RingTheory.LocalProperties.Fiber
 import TauCeti.RingTheory.Unramified.Fiber
 
@@ -30,7 +32,9 @@ the locally constant rank of `S`. The main result is the trace-form criterion fo
 finite projective algebra is étale iff its trace form, read as a map `S → Hom_R(S, R)`, is
 bijective (`Algebra.etale_iff_projectiveTraceForm_bijective`). Both sides can be checked on the
 fibres at the primes of `R`, where the criterion is the classical one for finite algebras over a
-field (`TauCeti.Algebra.etale_iff_traceForm_nondegenerate`).
+field (`TauCeti.Algebra.etale_iff_traceForm_nondegenerate`). For an étale algebra the trace is
+computed by geometric points: after any map `R → Ω` to an algebraically closed field it becomes the
+sum of the values at the `R`-algebra maps `S → Ω`.
 
 ## Main definitions
 
@@ -49,11 +53,15 @@ field (`TauCeti.Algebra.etale_iff_traceForm_nondegenerate`).
 * `Algebra.projectiveTrace_trans`: transitivity in towers, `Tr_{C/R} = Tr_{B/R} ∘ Tr_{C/B}`.
 * `Algebra.etale_iff_projectiveTraceForm_bijective`: a finite projective algebra is étale iff its
   trace pairing is perfect.
+* `Algebra.algebraMap_projectiveTrace_eq_finsum`: for a finite projective étale algebra, the
+  trace at a geometric point `R → Ω` of the base is the sum over the geometric points of `S`
+  above it.
 
 ## References
 
-* The Stacks Project, Exercise 111.22.7 (02DV), the trace of a finite locally free algebra, and
-  Lemma 49.3.1 (0BJF), étaleness via the discriminant.
+* The Stacks Project, Exercise 111.22.7 (02DV), the trace of a finite locally free algebra,
+  Lemma 49.3.1 (0BJF), étaleness via the discriminant, and Section 59.66 (03SH), the trace of a
+  finite étale morphism as a sum over the sheets.
 * K. S. Kedlaya and R. Liu, *Relative p-adic Hodge theory: foundations*, Astérisque 371 (2015),
   §1.2, where the trace of a finite projective algebra and this criterion are used.
 -/
@@ -271,6 +279,25 @@ theorem etale_iff_projectiveTraceForm_bijective :
               ((LinearEquiv.ofBijective _ h).lTensor p.ResidueField).bijective)
         infer_instance
     exact Etale.of_formallyUnramified_of_flat
+
+/-- **The trace of a finite étale algebra is the sum over its geometric points.** Let `S` be a
+finite projective étale algebra over a commutative ring `R` and `Ω` an algebraically closed field
+with a ring map `R → Ω`. The image of `Tr_{S/R}(s)` in `Ω` is `∑_σ σ(s)`, the sum over the
+`R`-algebra maps `σ : S → Ω`; these are as many as the rank of `S` at the kernel of `R → Ω`
+(`TauCeti.Algebra.Etale.card_algHom_eq_rankAtStalk`). Over a field `R = k` this is the
+classical formula: a finite étale `k`-algebra has `dim_k S` geometric points, and its trace is the
+sum of their values. -/
+@[stacks 03SH "affine form, for the geometric points of a finite étale algebra"]
+theorem algebraMap_projectiveTrace_eq_finsum [Etale R S] (Ω : Type*) [Field Ω] [IsAlgClosed Ω]
+    [Algebra R Ω] (s : S) :
+    algebraMap R Ω (projectiveTrace R S s) = ∑ᶠ σ : S →ₐ[R] Ω, σ s := by
+  -- Base change to `Ω`, where `Ω ⊗[R] S` is finite étale over the field `Ω`.
+  have h : algebraMap R Ω (projectiveTrace R S s) = trace Ω (Ω ⊗[R] S) (1 ⊗ₜ s) := by
+    simpa [projectiveTrace_eq_trace] using (projectiveTrace_tmul (R := R) Ω 1 s).symm
+  have hsum := TauCeti.Algebra.Etale.algebraMap_trace_eq_finsum (K := Ω) Ω (1 ⊗ₜ[R] s : Ω ⊗[R] S)
+  rw [Algebra.algebraMap_self_apply] at hsum
+  rw [h, hsum, ← finsum_comp_equiv (AlgHom.liftEquiv R Ω S Ω)]
+  simp
 
 end CommRing
 

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Instances.Matrix
+public import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # The Bessel subgroups of the unitary group of the split form are closed and locally compact
@@ -19,7 +21,8 @@ Bessel group `U = TauCeti.besselU ϱ T`, the frame fixer `TauCeti.frameFixingSub
 their intersection `U⁰ = TauCeti.besselU0 ϱ T` are cut out of the unitary group of the split form
 of `T` in this way, by prescribing the entries of the identity matrix: at the positions `(i, j)`
 with `level j ≤ level i` for `U`, and in the columns of the frame for the frame fixer. So all
-three are closed.
+three are closed. Over a Polish topological ring with continuous star, `U` is therefore a Polish
+space, being closed in the unitary group, which is closed in the Polish group `GL`.
 
 Over a locally compact Hausdorff field, the unitary group `G_N` of the split form of
 `diag(1_κ, -N)`, for `N ≠ 0`, is closed in the matrices, so `G_N` and its closed subgroup `U` are
@@ -29,6 +32,7 @@ locally compact, and `G_N` is σ-compact when the field is.
 
 * `Matrix.isClosed_besselU`, `Matrix.isClosed_frameFixingSubgroup`, `Matrix.isClosed_besselU0`:
   `U`, the frame fixer and `U⁰` are closed in the unitary group of the split form.
+* `Matrix.polishSpace_besselU`: `U` is a Polish space over a Polish topological ring.
 * `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
   `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
   `G_N` is σ-compact.
@@ -82,6 +86,14 @@ instance isClosed_besselU0 (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
     ext g
     exact mem_besselU0 ϱ T
   exact heq ▸ (isClosed_besselU T).inter (isClosed_frameFixingSubgroup T)
+
+/-- **The unipotent Bessel group `U` is a Polish space** over a Polish topological ring with
+continuous star: it is closed in the unitary group of the split form of `T`, which is closed in the
+Polish group `GL`. -/
+instance polishSpace_besselU [IsTopologicalRing R] [ContinuousStar R] [PolishSpace R]
+    (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) : PolishSpace (besselU ϱ T) :=
+  ((isClosed_unitaryGroupOf _).isClosedEmbedding_subtypeVal.comp
+    (isClosed_besselU T).isClosedEmbedding_subtypeVal).polishSpace
 
 section Field
 
