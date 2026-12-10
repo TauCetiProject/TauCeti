@@ -85,7 +85,7 @@ private theorem jValue_gamma1QuotientEquivYOnePoints_mk (hN : 4 ≤ N) (z : ℍ)
       PointedWeierstrassCurve.smul_curve, pointedWeierstrassCurve_curve]
   rw [jValue, map_yOneι_gamma1QuotientEquivYOnePoints_mk N hN z hc,
     SchemePointTopology.affineHomeomorph_symm_apply, Equiv.apply_symm_apply]
-  change liftULift hc curveULift.j = _
+  simp only [AlgHom.coe_mk]
   rw [← WeierstrassCurve.map_j, ← weierstrassCurve_j_periodPair,
     ← WeierstrassCurve.variableChange_j z.periodPair.weierstrassCurve C]
   -- the `j`-invariants agree since the curves do
@@ -131,6 +131,15 @@ noncomputable def gamma1QuotientHomeomorphYOnePoints (hN : 4 ≤ N) :
 theorem gamma1QuotientHomeomorphYOnePoints_apply_val (hN : 4 ≤ N)
     (q : orbitRel.Quotient (Gamma1 N) ℍ) :
     (gamma1QuotientHomeomorphYOnePoints N hN q).val = gamma1QuotientEquivYOnePoints N hN q :=
+  (rfl)
+
+/-- The inverse of the homeomorphism `TauCeti.gamma1QuotientHomeomorphYOnePoints` is the inverse
+of the uniformisation `TauCeti.gamma1QuotientEquivYOnePoints`. -/
+@[simp]
+theorem gamma1QuotientHomeomorphYOnePoints_symm_apply (hN : 4 ≤ N)
+    (x : Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring))) :
+    (gamma1QuotientHomeomorphYOnePoints N hN).symm x =
+      (gamma1QuotientEquivYOnePoints N hN).symm x.val :=
   (rfl)
 
 end TauCeti
