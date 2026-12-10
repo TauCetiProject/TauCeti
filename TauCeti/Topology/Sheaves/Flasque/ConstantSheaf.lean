@@ -43,6 +43,8 @@ A spectral space with a generic point is irreducible, so this applies to it.
 * `TauCeti.Topology.bijective_toSheafify_app_const`: the map `A ⟶ A_X(U)` is bijective when `U`
   is nonempty and preconnected; by `TauCeti.Topology.bijective_toSheafify_app_const_iff`, for a
   preconnected `U` and `A` with two distinct elements, exactly when `U` is nonempty.
+* `TauCeti.Topology.constantSheaf_map_hom_app_surjective`: a surjection `A ⟶ B` is surjective on
+  the sections of the constant sheaves over a nonempty preconnected open.
 * `TauCeti.Topology.constantSheafSectionsIso`: the isomorphism `A ≅ A_X(U)` for nonempty
   preconnected `U`;
   by `TauCeti.Topology.constantSheafSectionsIso_hom_comp_map`, it turns restriction maps into
@@ -136,6 +138,22 @@ theorem bijective_toSheafify_app_const [(Opens.grothendieckTopology X).HasSheafC
   rcases (W : Set X).eq_empty_or_nonempty with hW | ⟨w, hw⟩
   · exact (TopCat.Sheaf.subsingleton_obj_of_eq_empty F hW).elim _ _
   · rw [huniq (hall w (g.le hw)) ⟨W, g, hw, hb⟩]
+
+/-- Over a nonempty preconnected open `U`, a surjection `φ : A ⟶ B` induces a surjection
+`A_X(U) ⟶ B_X(U)` on the sections of the constant sheaves: every section of `B_X` over `U` is the
+constant section of some `b = φ a`. -/
+theorem constantSheaf_map_hom_app_surjective
+    [(Opens.grothendieckTopology X).HasSheafCompose (forget D)] {A B : D} {φ : A ⟶ B}
+    (hφ : Function.Surjective φ) {U : Opens X} (hne : (U : Set X).Nonempty)
+    (hU : IsPreconnected (U : Set X)) :
+    Function.Surjective
+      (((constantSheaf (Opens.grothendieckTopology X) D).map φ).hom.app (op U)) := by
+  intro s
+  obtain ⟨b, rfl⟩ := (bijective_toSheafify_app_const B hne hU).2 s
+  obtain ⟨a, rfl⟩ := hφ b
+  exact ⟨(toSheafify (Opens.grothendieckTopology X) ((Functor.const _).obj A)).app (op U) a, by
+    simpa using ConcreteCategory.congr_hom
+      (NatTrans.congr_app (toSheafify_comp_constantSheaf_map_hom _ φ) (op U)) a⟩
 
 /-- Over a preconnected open `U`, if `A` has two distinct elements, the canonical map from `A` to
 the sections of the constant sheaf `A_X` over `U` is bijective exactly when `U` is nonempty: over

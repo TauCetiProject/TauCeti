@@ -184,13 +184,6 @@ theorem hasSumLocallyUniformlyOn_logDeriv_dirichletData_entireCompletion_sub :
 
 /-! ### Real parts of the sum over zeros -/
 
-/-- Every zero of `Λ₀` has `0 ≤ Re ρ`, the zero-location hypothesis of the general real-part
-lemmas. -/
-private theorem re_nonneg_of_divisor_dirichletData_entireCompletion_pos (ρ : ℂ)
-    (hρ : 0 < MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ) :
-    0 ≤ ρ.re :=
-  (re_mem_Ioo_of_divisor_dirichletData_entireCompletion_pos χ hχ hρ).1.le
-
 /-- Every zero of `Λ₀` has `|Re ρ| ≤ 1`. -/
 private theorem abs_re_le_one_of_divisor_dirichletData_entireCompletion_pos (ρ : ℂ)
     (hρ : 0 < MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ) :
@@ -224,7 +217,7 @@ theorem divisor_dirichletData_entireCompletion_mul_re_one_div_sub_nonneg {s : �
     (hs : 1 ≤ s.re) (ρ : ℂ) :
     0 ≤ ((MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ).toNat : ℝ) *
       (1 / (s - ρ)).re :=
-  divisor_mul_re_one_div_sub_nonneg fun hρ ↦
+  divisor_toNat_mul_re_one_div_sub_nonneg fun hρ ↦
     (re_mem_Ioo_of_divisor_dirichletData_entireCompletion_pos χ hχ hρ).2.le.trans hs
 
 /-- For `1 ≤ Re s`, the weighted summand `m_ρ Re (1 / (s - ρ))` at a zero `ρ` is positive, since
@@ -234,7 +227,7 @@ theorem divisor_dirichletData_entireCompletion_mul_re_one_div_sub_pos {s ρ : �
     (hρ : 0 < MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ) :
     0 < ((MeromorphicOn.divisor (dirichletData χ hχ).entireCompletion Set.univ ρ).toNat : ℝ) *
       (1 / (s - ρ)).re :=
-  divisor_mul_re_one_div_sub_pos hρ
+  divisor_toNat_mul_re_one_div_sub_pos hρ
     ((re_mem_Ioo_of_divisor_dirichletData_entireCompletion_pos χ hχ hρ).2.trans_le hs)
 
 /-- **Positivity of the sum over zeros.** For `1 ≤ Re s`, `0 ≤ ∑_ρ m_ρ Re (1 / (s - ρ))`, an

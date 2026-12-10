@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Cotangent.Reduce
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Stages.ReducedSpace
 import TauCeti.Geometry.Manifold.GroupAction.Quotient.Submersion
 import TauCeti.GroupTheory.Coset.Fiber
+import TauCeti.Geometry.Manifold.Submersion.Split
 
 -- Elaboration performance: the statements about `U(2)` below are about smooth forms on manifolds
 -- with long instance-laden presentations, and checking that two such form types agree needs the
@@ -27,9 +28,9 @@ multiplication, and so does its normal subgroup `SU(n)`, the kernel of the deter
 `det : U(n) → U(1)`. This file computes the reduced spaces at zero that appear when this example
 is reduced in stages. For `U(2)`, it also shows that a lift of the reduction map along the
 determinant intertwines the residual action of `U(2) ⧸ SU(2)` on the first stage with the
-cotangent lift of left multiplication of `U(1)` on `T*U(1)`, and matches the moment maps. The file
-does not feed these residual data into the reduction by stages theorem, so it does not verify that
-theorem itself: each stage is computed separately.
+cotangent lift of left multiplication of `U(1)` on `T*U(1)`, and matches the moment maps, and it
+feeds these residual data into the normal-subgroup reduction by stages theorem, so that the
+two-stage and the direct reductions of `T*U(2)` are compared by that theorem.
 
 * **First stage, by `SU(n)` at zero.** The cotangent moment map of `SU(n)` is coadjoint
   equivariant and every value is regular, since `SU(n)` acts freely on `U(n)`
@@ -86,16 +87,23 @@ with `T*U(1)` as well.
   (`momentMap_apply_quotientMk_firstStage_comp`): this is the equation that characterizes the
   residual moment map of reduction in stages. These are the residual data that the
   normal-subgroup stages theorem `exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range`
-  (in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) needs. The file does not yet
-  feed them into that theorem, nor compare the two-stage and direct reductions through it. Both
-  statements come from the equivariance of the reduction map along the determinant, proved for
-  all `n` (`reductionMap_detCircle_smul`,
-  `momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap`, in the namespace
-  `TauCeti.Examples.UnitaryCotangentStages`).
+  (in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`) needs. Both statements come
+  from the equivariance of the reduction map along the determinant, proved for all `n`
+  (`reductionMap_detCircle_smul`, `momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap`, in
+  the namespace `TauCeti.Examples.UnitaryCotangentStages`).
 * **The tautological forms descend compatibly.** The reduction map `p ↦ p'` pulls the Liouville
   form and the canonical symplectic form of `T*U(1)` back to the restrictions of those of `T*U(2)`
   to the level (`mpullback_reductionMap_comp_firstStage_liouvilleForm`,
   `mpullback_reductionMap_comp_firstStage_symplecticForm`).
+* **Reduction in stages.** The closing example applies the stages theorem to the homomorphisms
+  `SU(2) →ι U(2) →det U(1)`, whose Lie algebra sequence `0 → 𝔰𝔲(2) → 𝔲(2) → 𝔲(1) → 0` is exact in
+  the middle (`Matrix.UnitaryGroup.range_groupLieAlgebraMap_subtype_ker_detCircle`). The first
+  stage is presented by the reduction map along the determinant onto `T*U(1)`, a submersion whose
+  fibres are the `SU(2)`-orbits. The second stage, by `U(1)` on `T*U(1)` at zero, and the direct
+  reduction, by `U(2)` on `T*U(2)` at zero, are presented by the maps to a point: each zero level is
+  a single orbit (`TauCeti.CotangentBundle.exists_smul_eq_of_stabilizer_eq_top`) on which the
+  canonical form restricts to zero
+  (`TauCeti.CotangentBundle.mpullback_coe_levelSubMulAction_zero_symplecticForm_eq_zero`).
 
 The proof is cotangent reduction at zero along the determinant
 (`TauCeti.CotangentBundle.exists_diffeomorph_comp_eq_reductionMap_comp`), applied to the
@@ -676,5 +684,105 @@ theorem momentMap_apply_quotientMk_firstStage_comp {Φ : Q₁ → CotangentBundl
   rw [hΦz]
   exact momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap
     (snd_eq_zero_of_mfderiv_detCircle_eq_zero z)
+
+/-! ### Reduction in stages for `T*U(2)` -/
+
+/-- The cotangent moment map of left multiplication of `U(1)` on `T*U(1)` is a
+coadjoint-equivariant moment map for the canonical symplectic form. -/
+local notation "hμU₁" =>
+  isEquivariantMomentMap_momentMap (IG := 𝓡 1) (G := Circle) (I := 𝓡 1) (M := Circle)
+
+-- Elaboration performance: the action of `U(1)` on `T*U(1)` is otherwise found only after a long
+-- search through the actions on total spaces of bundles.
+local instance : ContMDiffSMul (𝓡 1) 𝓣₁ ∞ Circle (CotangentBundle (𝓡 1) Circle) := inferInstance
+
+/-- `T*U(2)` has dimension `dim U(2) + 4`, so its level `μ⁻¹(0)` has dimension `8 - 4 = 4`. -/
+private theorem finrank_sub_finrank_unitary :
+    finrank ℝ (𝔲₂ × (𝔲₂ →L[ℝ] ℝ)) - finrank ℝ (GroupLieAlgebra 𝓤 U₂) = 4 := by
+  -- `GroupLieAlgebra 𝓤 U₂` is by definition the model space `𝔲(2)`.
+  have hU : finrank ℝ 𝔲₂ = 2 * 2 := finrank_groupLieAlgebra_unitaryGroup (ι := Fin 2)
+  have hU' : finrank ℝ (GroupLieAlgebra 𝓤 U₂) = 2 * 2 :=
+    finrank_groupLieAlgebra_unitaryGroup (ι := Fin 2)
+  rw [finrank_prod, ContinuousLinearMap.dual_finrank_eq]
+  omega
+
+/-- `T*U(1)` has dimension `2`, so its level `μ⁻¹(0)` has dimension `2 - 1 = 1`. -/
+private theorem finrank_sub_finrank_circle :
+    finrank ℝ (EuclideanSpace ℝ (Fin 1) × (EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ)) -
+      finrank ℝ (GroupLieAlgebra (𝓡 1) Circle) = 1 := by
+  have hC : finrank ℝ (GroupLieAlgebra (𝓡 1) Circle) = 1 := finrank_euclideanSpace_fin
+  rw [finrank_prod, ContinuousLinearMap.dual_finrank_eq, finrank_euclideanSpace_fin, hC]
+
+/-- The reduction map along the determinant, from the first-stage level to `T*U(1)`, is a
+submersion: it is the orbit projection `Z₁ → Q₁` followed by the diffeomorphism `Q₁ ≅ T*U(1)`. -/
+private theorem isSubmersion_reductionMap_comp_firstStage :
+    IsSubmersion 𝓘(ℝ, Fin 5 → ℝ) 𝓣₁ ∞
+      (reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → T*U₂)) := by
+  obtain ⟨Φ, hΦ, -⟩ := exists_diffeomorph_comp_quotientMk_firstStage
+  rw [← hΦ]
+  exact isSubmersion_quotientMk_firstStage.diffeomorph_comp Φ (by simp)
+
+-- `SU(2)` acts on `T*U(2)` by restricting the action of `U(2)`, as for the `SMul` above: the
+-- stages theorem takes the action as an instance, and its smoothness instance is stated for the
+-- restriction.
+/-- `SU(2)` acts on `T*U(2)` by restricting the action of `U(2)`. -/
+local instance (priority := high) : MulAction SU₂ T*U₂ := Subgroup.instMulActionSubtypeMem
+
+/-- The reduction map along the determinant from the first-stage level onto `T*U(1)`. -/
+local notation "π₁" => reductionMap 𝓤 (𝓡 1) detCircle ∘ (Subtype.val : Z₁ → T*U₂)
+
+/-- The reduction map along the determinant is onto `T*U(1)`. -/
+private theorem surjective_reductionMap_comp_firstStage : Surjective π₁ := by
+  obtain ⟨Φ, hΦ, -⟩ := exists_diffeomorph_comp_quotientMk_firstStage
+  exact hΦ ▸ Φ.surjective.comp Quotient.mk_surjective
+
+/-- The fibres of the reduction map along the determinant on the first-stage level are the
+`SU(2)`-orbits. -/
+private theorem reductionMap_comp_firstStage_eq_iff (z z' : Z₁) :
+    π₁ z = π₁ z' ↔ ∃ k : SU₂, k • (z' : T*U₂) = z := by
+  obtain ⟨Φ, hΦ, -⟩ := exists_diffeomorph_comp_quotientMk_firstStage
+  rw [← hΦ, Function.comp_apply, Function.comp_apply, EmbeddingLike.apply_eq_iff_eq]
+  exact (hμ).quotientMk_eq_quotientMk_iff_subtypeLevel hSU₂ z z'
+
+/-- The reduction map along the determinant intertwines the actions through the determinant. -/
+private theorem reductionMap_comp_firstStage_smul (g : U₂) (z z' : Z₁)
+    (h : (z' : T*U₂) = g • (z : T*U₂)) : π₁ z' = detCircle g • π₁ z := by
+  rw [Function.comp_apply, Function.comp_apply, h]
+  exact reductionMap_detCircle_smul g (snd_eq_zero_of_mfderiv_detCircle_eq_zero z)
+
+open SmoothTwoForm.IsEquivariantMomentMap in
+/-- **Reduction in stages for `T*U(2)`.** Reducing `T*U(2)` first by the normal subgroup `SU(2)` at
+zero, presented by the reduction map along the determinant onto `T*U(1)` with its residual action
+and moment map of `U(1)`, and then `T*U(1)` by `U(1)` at zero, onto a point, agrees with the
+direct reduction by `U(2)` at zero, onto a point: these presentations satisfy every hypothesis of
+the normal-subgroup stages theorem for `SU(2) →ι U(2) →det U(1)`
+(`IsEquivariantMomentMap.exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range`). Both
+zero levels, of `U(1)` on `T*U(1)` and of `U(2)` on `T*U(2)`, are single orbits on which the
+canonical forms restrict to zero, so the forms on the two points are zero. -/
+example : ∃ Φ : PUnit.{1} ≃ₘ⟮𝓘(ℝ, PUnit.{1}), 𝓘(ℝ, PUnit.{1})⟯ PUnit.{1},
+    SmoothForm.mpullback Φ Φ.contMDiff (0 : SmoothTwoForm 𝓘(ℝ, PUnit.{1}) PUnit.{1}) = 0 := by
+  obtain ⟨Φ, -, hΦ⟩ := exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range hμ
+    ((Lie.EmbeddedLieSubgroupData.ofIsClosed (I := 𝓤) hSU₂).contMDiff_subtypeVal.mdifferentiableAt
+      (by simp)) (fun _ _ ↦ rfl) (detCircle_surjective (n := Fin 2))
+    (surjective_groupLieAlgebraMap_detCircle (n := Fin 2))
+    (range_groupLieAlgebraMap_subtype_ker_detCircle (n := Fin 2)).ge
+    forall_differential_surjective_restrict finrank_sub_finrank_specialUnitary
+    finrank_sub_finrank_unitary hμU₁ (fun y _ ↦ differential_momentMap_surjective hμU₁ y)
+    finrank_sub_finrank_circle surjective_reductionMap_comp_firstStage
+    reductionMap_comp_firstStage_eq_iff reductionMap_comp_firstStage_smul
+    (fun z ↦ momentMap_reductionMap_detCircle_comp_groupLieAlgebraMap
+      (snd_eq_zero_of_mfderiv_detCircle_eq_zero z))
+    (fun _ ↦ ⟨Classical.arbitrary _, rfl⟩)
+    (fun y y' ↦ ⟨fun _ ↦ exists_smul_eq_of_stabilizer_eq_top
+      (Representation.stabilizer_zero _) y y', fun _ ↦ rfl⟩)
+    (fun _ ↦ ⟨Classical.arbitrary _, rfl⟩)
+    (fun z z' ↦ ⟨fun _ ↦ exists_smul_eq_of_stabilizer_eq_top
+      (Representation.stabilizer_zero _) z z', fun _ ↦ rfl⟩)
+    isSubmersion_reductionMap_comp_firstStage (isSubmersion_levelSubMulAction_punit _ _ _)
+    (isSubmersion_levelSubMulAction_punit _ _ _)
+    mpullback_reductionMap_comp_firstStage_symplecticForm
+    (by rw [map_zero, mpullback_coe_levelSubMulAction_zero_symplecticForm_eq_zero])
+    (by rw [map_zero, mpullback_coe_levelSubMulAction_zero_symplecticForm_eq_zero])
+  exact ⟨Φ, hΦ⟩
 
 end TauCeti.Examples.UnitaryCotangentStages.UnitaryTwo

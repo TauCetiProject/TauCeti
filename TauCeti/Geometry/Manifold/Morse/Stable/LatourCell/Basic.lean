@@ -96,6 +96,8 @@ spaces `U x`, the maps `κ x y` and the associativity hypothesis of a cell chain
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isCompact_morseLatourCell`,
   `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.compactSpace_morseLatourCell`: the Latour cells of
   a Morse–Smale pseudo-gradient are compact.
+* `TauCeti.IsAdaptedPseudoGradient.mk_self_mem_morseLatourCell`: the constant half-trajectory at a
+  critical point lies in its Latour cell.
 * `TauCeti.IsAdaptedPseudoGradient.morseLatourCellComp_assoc`: the composition maps are
   associative.
 * `exists_morseLatourCellComp_eq_of_mem_morseLatourCellBoundary` in
@@ -460,6 +462,12 @@ theorem mem_morseLatourCell {x : M} {yw : M × (c ⁻¹' Iio (f x) → M)} :
     yw ∈ hX.morseLatourCell c x ↔
       yw ∈ hX.morseBrokenUnstableRecords x ((c ⁻¹' Iio (f x)).domRestrict c) :=
   Iff.rfl
+
+variable (hX c) in
+/-- **The constant half-trajectory at a critical point lies in its Latour cell.** -/
+theorem mk_self_mem_morseLatourCell {p : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0) :
+    (p, fun _ ↦ p) ∈ hX.morseLatourCell c p :=
+  mem_morseLatourCell.2 <| hX.mk_self_mem_morseBrokenUnstableRecords hp fun i ↦ le_of_lt i.property
 
 /-- Membership in the boundary of a Latour cell. -/
 @[simp]

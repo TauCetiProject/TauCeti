@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.RestrictInject
 
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
+import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Comaximal
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 
 /-!
@@ -39,10 +40,6 @@ example : RadicalRel (cyclotomic 2 ℤ) (cyclotomic 1 ℤ) := by
   rw [cyclotomic_two, cyclotomic_one, Ideal.map_span, Set.image_singleton,
     show (X + 1 : ℤ[X]) = X - 1 + C 2 by rw [C_ofNat]; ring]
   exact Submodule.add_mem_sup (Ideal.mem_span_singleton_self _) (Ideal.mem_span_singleton_self _)
-
-/-- `Φ₆ - q Φ₁ = 1`: the cyclotomic polynomials of orders one and six are coprime over `ℤ`. -/
-theorem isCoprime_cyclotomic_one_six : IsCoprime (cyclotomic 1 ℤ) (cyclotomic 6 ℤ) :=
-  ⟨-X, 1, by rw [cyclotomic_one, cyclotomic_six]; ring⟩
 
 /-- The comaximal pair `Φ₁`, `Φ₆` is not related over `ℤ`. -/
 theorem not_radicalRel_cyclotomic_one_six :
@@ -97,7 +94,7 @@ example : Function.Injective (reduce (g := fun k : ℕ ↦ (cyclotomic 1 ℤ * c
 example : Function.Injective
     (restrict ℤ (Set.singleton_subset_iff.2 (Set.mem_insert 1 {2}) : ({1} : Set ℕ) ⊆ {1, 2})) :=
   restrict_injective_of_isCycloAdjConnected
-    (isCycloAdjConnected_pair_iff.2
+    (Relation.isChainConnectedOn_pair_iff.2
       (cycloAdjacent_int_iff.2 (.inr ⟨2, Nat.prime_two, 1, one_pos, .inr rfl⟩)))
     (Set.singleton_nonempty 1) _
 
