@@ -25,6 +25,7 @@ unity. The uniformiser and the root may depend on `n`, and the primitive root is
 ## Main definitions
 
 * `ValuationSubring.IsTameGeneratorAt A v γ`: `γ` is a tame generator of inertia at `A` above `v`.
+  `ValuationSubring.isTameGeneratorAt_iff` unfolds it into its two conditions.
 
 ## Main results
 
@@ -84,6 +85,7 @@ inertia group of `A`, and for every `n` prime to the residue characteristic of `
 uniformiser `π ∈ K` at `v` and `y ∈ Ω` with `y ^ n = π` such that `γ y / y` is a primitive
 `n`-th root of unity. It is meant for `A` lying over `v` (`ValuationSubring.LiesOver`), which the
 results below assume where they need it. -/
+@[mk_iff]
 structure IsTameGeneratorAt (γ : Ω ≃ₐ[K] Ω) : Prop where
   /-- `γ` lies in the inertia group of `A`, read in `Gal(Ω/K)`. -/
   mem_inertia : γ ∈ (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype
