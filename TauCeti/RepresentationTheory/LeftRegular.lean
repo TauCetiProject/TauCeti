@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coset.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 public import TauCeti.RepresentationTheory.FreeOfBasis
+public import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # The regular representation restricted along a homomorphism
@@ -112,28 +113,27 @@ variable {V : Type*} [AddCommMonoid V] [Module k V] (σ : Representation k M V)
 transversal.** For `p : M →* N` and `T : I → N` such that every element of `N` is uniquely
 `p m * T i`, an `M`-equivariant linear map `F : k[N] → V` is determined by its values `F [T i]`,
 and these values are arbitrary: `F ↦ (F [T i])ᵢ` is a linear equivalence
-`Hom_{k[M]}(k[N], V) ≃ (I → V)`. The inverse sends `v` to the map with `[p m * T i] ↦ σ m (v i)`
-(`Representation.leftRegularCompMapEquivOfBijective_symm_single`). -/
+`Hom_{k[M]}(k[N], V) ≃ (I → V)` (`Representation.leftRegularCompMapEquivOfBijective_apply`).
+The inverse sends `v` to the map with `[p m * T i] ↦ σ m (v i)`
+(`Representation.leftRegularCompMapEquivOfBijective_symm_single`). It is the free description
+`Representation.freeEquivLeftRegularCompOfBijective` followed by the universal property of the
+free representation, `Representation.freeLiftLEquiv`. -/
 def leftRegularCompMapEquivOfBijective (p : M →* N) (T : I → N)
     (hT : Function.Bijective fun im : Σ _ : I, M ↦ p im.2 * T im.1) :
-    IntertwiningMap ((leftRegular k N).comp p) σ ≃ₗ[k] (I → V) where
-  toFun F i := F (single (T i) 1)
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun v :=
-    (freeLift σ v).comp (freeEquivLeftRegularCompOfBijective k p T hT).symm.toIntertwiningMap
-  left_inv F := by
-    refine IntertwiningMap.ext (MonoidAlgebra.lhom_ext' fun n ↦ LinearMap.ext_ring ?_)
-    obtain ⟨⟨i, m⟩, rfl⟩ := hT.2 n
-    have h := (freeEquivLeftRegularCompOfBijective k p T hT).symm_apply_apply
-      (Finsupp.single i (single m 1))
-    rw [freeEquivLeftRegularCompOfBijective_single] at h
-    simp [h, ← F.isIntertwining]
-  right_inv v := funext fun i ↦ by
-    have h := (freeEquivLeftRegularCompOfBijective k p T hT).symm_apply_apply
-      (Finsupp.single i (single 1 1))
-    rw [freeEquivLeftRegularCompOfBijective_single, map_one, one_mul] at h
-    simp [h]
+    IntertwiningMap ((leftRegular k N).comp p) σ ≃ₗ[k] (I → V) :=
+  (freeEquivLeftRegularCompOfBijective k p T hT).symm.intertwiningMapCongr (.refl σ) ≪≫ₗ
+    freeLiftLEquiv σ I
+
+@[simp]
+theorem leftRegularCompMapEquivOfBijective_apply (p : M →* N) (T : I → N)
+    (hT : Function.Bijective fun im : Σ _ : I, M ↦ p im.2 * T im.1)
+    (F : IntertwiningMap ((leftRegular k N).comp p) σ) (i : I) :
+    leftRegularCompMapEquivOfBijective k σ p T hT F i = F (single (T i) 1) := by
+  have h := freeEquivLeftRegularCompOfBijective_single k p T hT i 1 (1 : k)
+  rw [map_one, one_mul] at h
+  simp only [leftRegularCompMapEquivOfBijective, LinearEquiv.trans_apply, freeLiftLEquiv_apply,
+    Equiv.intertwiningMapCongr_apply, Representation.Equiv.refl_apply]
+  exact congrArg F h
 
 /-- The equivariant map with values `v` at the monomials `T i` sends `[p m * T i]` to
 `σ m (v i)`. -/
