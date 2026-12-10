@@ -13,6 +13,7 @@ public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Integral.Lebesgue.ShiftedSuperlevel
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
+import TauCeti.Probability.Process.Adapted
 
 /-!
 # Weighted level-set and norm inequalities for Doob's maximal function
@@ -258,12 +259,6 @@ theorem tsub_mul_setLIntegral_lt_iSup_le_lintegral_tsub_mul [Countable ι]
         mul_le_mul_right (lintegral_mono_set hset) _
     _ ≤ ∫⁻ ω in {ω | t - c < ⨆ j ≤ n, (u j ω - c)}, (u n ω - c) * ⨆ j ≤ n, v j ω ∂μ := h
     _ ≤ ∫⁻ ω, (u n ω - c) * ⨆ j ≤ n, v j ω ∂μ := setLIntegral_le_lintegral _ _
-
-/-- The running supremum up to `n` of a process that is measurable for `ℱ j` at each time `j ≤ n`
-is measurable. -/
-theorem measurable_biSup_le [Countable ι] (hu : ∀ j ≤ n, Measurable[ℱ j] (u j)) :
-    Measurable fun ω ↦ ⨆ j ≤ n, u j ω :=
-  Measurable.biSup (Iic n) (to_countable _) fun j hj ↦ (hu j hj).mono (ℱ.le j) le_rfl
 
 /-- The shifted level-set inequality between the output measure `w dμ` and the input measure
 `(⨆ j ≤ n, v j) dμ`. -/

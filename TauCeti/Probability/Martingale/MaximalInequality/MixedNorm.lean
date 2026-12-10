@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Process.Adapted
 
 /-!
 # Doob's inequality in mixed norms `Lᵖ(ℓ^q)`
