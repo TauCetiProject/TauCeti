@@ -57,22 +57,6 @@ theorem freePairing_eq_zero_of_mem_wordSpan_of_ne {μ ν : I →₀ ℕ} (h : μ
   exact freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne χ
     (fun he => h (u.property.symm.trans (he.trans v.property)))
 
-/-- Pairing with a homogeneous element keeps only the component of the same degree. -/
-private theorem freePairing_decompose_left {ν : I →₀ ℕ} {y : FreeAlgebra R I}
-    (hy : y ∈ 𝒯 ν) (x : FreeAlgebra R I) :
-    freePairing χ (DirectSum.decompose 𝒯 x ν) y = freePairing χ x y := by
-  induction x using DirectSum.Decomposition.inductionOn 𝒯 with
-  | zero => simp
-  | homogeneous z =>
-    rename_i μ
-    by_cases h : μ = ν
-    · subst μ
-      rw [DirectSum.decompose_of_mem_same 𝒯 z.property]
-    · rw [DirectSum.decompose_of_mem_ne 𝒯 z.property h, map_zero, LinearMap.zero_apply,
-        freePairing_eq_zero_of_mem_wordSpan_of_ne χ h z.property hy]
-  | add x z hx hz => simp only [DirectSum.decompose_add, DirectSum.add_apply,
-      Submodule.coe_add, map_add, LinearMap.add_apply, hx, hz]
-
 end FreePairing
 
 variable [CommRing R] [DecidableEq I] (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
@@ -82,16 +66,8 @@ theorem isHomogeneous_halfIdeal : (halfIdeal χ hχ).IsHomogeneous 𝒯 := by
   intro ν x hx
   rw [mem_halfIdeal, mem_halfRadical] at hx ⊢
   intro y
-  induction y using DirectSum.Decomposition.inductionOn 𝒯 with
-  | zero => simp
-  | homogeneous z =>
-    rename_i μ
-    by_cases h : ν = μ
-    · subst μ
-      rw [freePairing_decompose_left χ z.property, hx]
-    · exact freePairing_eq_zero_of_mem_wordSpan_of_ne χ h
-        (DirectSum.decompose 𝒯 x ν).property z.property
-  | add y z hy hz => simp [hy, hz]
+  exact ((freePairing χ).apply_decompose_left_eq_apply_decompose_right 𝒯
+    (fun _ _ h _ ha _ hb ↦ freePairing_eq_zero_of_mem_wordSpan_of_ne χ h ha hb) ν x y).trans (hx _)
 
 /-- The multidegree component of Lusztig's half algebra, obtained by descending the free grading. -/
 abbrev halfGradedPiece : (I →₀ ℕ) → Submodule R (Half χ hχ) :=
@@ -156,22 +132,8 @@ theorem halfAugmentation_eq_zero_of_mem {ν : I →₀ ℕ} (hν : ν ≠ 0) {x 
 /-- The pairing restricted to one multidegree component is nondegenerate. -/
 theorem halfPairing_restrict_nondegenerate (ν : I →₀ ℕ) :
     ((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).Nondegenerate := by
-  have hs : ((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).IsSymm :=
-    ⟨fun x y => (isSymm_halfPairing χ hχ).eq x y⟩
-  apply hs.isRefl.nondegenerate_iff_separatingLeft.mpr
-  intro x hx
-  apply Subtype.ext
-  apply (halfPairing_nondegenerate χ hχ).1
-  intro y
-  induction y using DirectSum.Decomposition.inductionOn (halfGradedPiece χ hχ) with
-  | zero => simp
-  | homogeneous z =>
-    rename_i μ
-    by_cases h : ν = μ
-    · subst μ
-      exact hx z
-    · exact halfPairing_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ h x.property z.property
-  | add y z hy hz => simp [hy, hz]
+  exact (halfPairing_nondegenerate χ hχ).restrict_of_orthogonal (halfGradedPiece χ hχ)
+    (fun _ _ h _ hx _ hy ↦ halfPairing_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ h hx hy) ν
 
 /-- Over a field, Lusztig's form identifies each multidegree component with its linear dual. -/
 instance {K : Type*} [Field K] (χ : I → I → K) (hχ : ∀ i j, χ i j = χ j i) (ν : I →₀ ℕ) :
