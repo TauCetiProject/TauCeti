@@ -249,6 +249,27 @@ theorem hcomp_def {a b c a' b' c' : MonoidalDouble.{u} C}
     hcomp α β = (α : (m : C) ⟶ n) ⊗ₘ (β : (m' : C) ⟶ n') :=
   (rfl)
 
+/-- Globular composition is composition in the monoidal category. -/
+@[simp]
+theorem globular_comp {a b : MonoidalDouble.{u} C} {m n p : Loose a b}
+    (α : Globular m n) (β : Globular n p) :
+    Globular.comp α β = (α : (m : C) ⟶ n) ≫ β := by
+  simp only [Globular.comp_def, vcomp_def]
+
+/-- Left whiskering of globular cells is monoidal left whiskering. -/
+@[simp]
+theorem globular_whiskerLeft {a b c : MonoidalDouble.{u} C}
+    (m : Loose a b) {n p : Loose b c} (α : Globular n p) :
+    Globular.whiskerLeft m α = (m : C) ◁ (α : (n : C) ⟶ p) := by
+  simp only [Globular.whiskerLeft_def, hcomp_def, cellId_def, MonoidalCategory.id_tensorHom]
+
+/-- Right whiskering of globular cells is monoidal right whiskering. -/
+@[simp]
+theorem globular_whiskerRight {a b c : MonoidalDouble.{u} C}
+    {m n : Loose a b} (α : Globular m n) (p : Loose b c) :
+    Globular.whiskerRight α p = (α : (m : C) ⟶ n) ▷ (p : C) := by
+  simp only [Globular.whiskerRight_def, hcomp_def, cellId_def, MonoidalCategory.tensorHom_id]
+
 @[simp]
 theorem leftUnitor_def {a b : MonoidalDouble.{u} C} (m : Loose a b) :
     leftUnitor m = (λ_ (m : C)).hom :=

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Monoidal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 
@@ -16,8 +15,9 @@ A lax monoidal functor gives a lax double functor between the associated monoida
 categories. Conversely, evaluation at the unique tight object recovers a lax monoidal functor.
 These constructions are inverse, including the unit and tensor comparison morphisms.
 
-The tight category must be discrete: this identifies the cells with ordinary morphisms of the
-monoidal category, so no additional action on cells with nonidentity tight frames is needed.
+The tight category of `MonoidalDouble C` has one object and only its identity tight arrow.
+Its cells are defined to be morphisms of `C`, so no additional action on cells with nonidentity
+tight frames is needed.
 
 ## References
 
@@ -35,6 +35,53 @@ open scoped PseudoDoubleCategoryStruct
 
 variable {C : Type w₁} [Category.{v₁} C] [MonoidalCategory C]
   {E : Type w₂} [Category.{v₂} E] [MonoidalCategory E]
+
+namespace TauCeti.PrelaxDoubleFunctor
+
+/-- Globular frame transport into a monoidal double category leaves the morphism unchanged. -/
+@[simp]
+theorem mapGlobular_monoidalDouble
+    {D : Type*} [Category D] [PseudoDoubleCategory D]
+    (F : PrelaxDoubleFunctor D (MonoidalDouble.{u₂} E))
+    {a b : D} {m n : Loose a b} (α : Globular m n) :
+    F.mapGlobular α = F.mapCell α := by
+  simp only [mapGlobular_def, MonoidalDouble.cast_cell]
+
+/-- Evaluate a prelax double functor at the unique tight object to recover its loose functor. -/
+-- Keep the object and cell formulas computable in C and E; reuse mapHomFunctor for the laws.
+-- Exposed so the types of the monoidal comparisons compute to the loose-arrow images.
+@[expose]
+def looseFunctor
+    (F : PrelaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)) : C ⥤ E where
+  obj m := F.mapLoose (a := MonoidalDouble.star C) (b := MonoidalDouble.star C) m
+  map α := F.mapCell (f := 𝟙 (MonoidalDouble.star C)) (g := 𝟙 (MonoidalDouble.star C)) α
+  map_id m := by
+    have h := (F.mapHomFunctor (MonoidalDouble.star C) (MonoidalDouble.star C)).map_id m
+    dsimp only [mapHomFunctor] at h
+    simpa only [LooseHom.id_def (a := MonoidalDouble.star C) (b := MonoidalDouble.star C),
+      LooseHom.id_def (a := F.obj (MonoidalDouble.star C)) (b := F.obj (MonoidalDouble.star C)),
+      MonoidalDouble.cellId_def, mapGlobular_monoidalDouble] using h
+  map_comp α β := by
+    have h := (F.mapHomFunctor (MonoidalDouble.star C) (MonoidalDouble.star C)).map_comp α β
+    dsimp only [mapHomFunctor] at h
+    simpa only [LooseHom.comp_def (a := MonoidalDouble.star C) (b := MonoidalDouble.star C),
+      LooseHom.comp_def (a := F.obj (MonoidalDouble.star C)) (b := F.obj (MonoidalDouble.star C)),
+      MonoidalDouble.vcomp_def, mapGlobular_monoidalDouble] using h
+
+@[simp]
+theorem looseFunctor_obj
+    (F : PrelaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)) (m : C) :
+    F.looseFunctor.obj m =
+      F.mapLoose (a := MonoidalDouble.star C) (b := MonoidalDouble.star C) m := (rfl)
+
+@[simp]
+theorem looseFunctor_map
+    (F : PrelaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E))
+    {m n : C} (α : m ⟶ n) :
+    F.looseFunctor.map α =
+      F.mapCell (f := 𝟙 (MonoidalDouble.star C)) (g := 𝟙 (MonoidalDouble.star C)) α := (rfl)
+
+end TauCeti.PrelaxDoubleFunctor
 
 namespace CategoryTheory.LaxMonoidalFunctor
 
@@ -57,28 +104,32 @@ def toLaxDoubleFunctor (F : LaxMonoidalFunctor C E) :
         (F.toFunctor.map_id (𝟙_ C)).symm))
   mapComp_naturality α β := Functor.LaxMonoidal.μ_natural F.toFunctor α β
   mapComp_assoc m n p := by
-    simp only [Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-      PrelaxDoubleFunctor.mapGlobular_def, MonoidalDouble.cast_cell,
-      MonoidalDouble.vcomp_def, MonoidalDouble.hcomp_def, MonoidalDouble.cellId_def,
-      MonoidalDouble.associator_def, tensorHom_id, id_tensorHom]
+    simp only [MonoidalDouble.globular_comp, MonoidalDouble.globular_whiskerLeft,
+      MonoidalDouble.globular_whiskerRight, PrelaxDoubleFunctor.mapGlobular_monoidalDouble,
+      MonoidalDouble.associator_def]
     exact Functor.LaxMonoidal.associativity F.toFunctor m n p
   mapUnit_left m := by
-    simp only [Globular.comp_def, Globular.whiskerRight_def,
-      PrelaxDoubleFunctor.mapGlobular_def, MonoidalDouble.cast_cell,
-      MonoidalDouble.vcomp_def, MonoidalDouble.hcomp_def, MonoidalDouble.cellId_def,
-      MonoidalDouble.leftUnitor_def, tensorHom_id]
+    simp only [MonoidalDouble.globular_comp, MonoidalDouble.globular_whiskerRight,
+      PrelaxDoubleFunctor.mapGlobular_monoidalDouble,
+      MonoidalDouble.leftUnitor_def]
     exact (Functor.LaxMonoidal.left_unitality F.toFunctor m).symm
   mapUnit_right m := by
-    simp only [Globular.comp_def, Globular.whiskerLeft_def,
-      PrelaxDoubleFunctor.mapGlobular_def, MonoidalDouble.cast_cell,
-      MonoidalDouble.vcomp_def, MonoidalDouble.hcomp_def, MonoidalDouble.cellId_def,
-      MonoidalDouble.rightUnitor_def, id_tensorHom]
+    simp only [MonoidalDouble.globular_comp, MonoidalDouble.globular_whiskerLeft,
+      PrelaxDoubleFunctor.mapGlobular_monoidalDouble,
+      MonoidalDouble.rightUnitor_def]
     exact (Functor.LaxMonoidal.right_unitality F.toFunctor m).symm
 
 @[simp]
 theorem toLaxDoubleFunctor_obj (F : LaxMonoidalFunctor C E) (a : MonoidalDouble.{u₁} C) :
     (F.toLaxDoubleFunctor : LaxDoubleFunctor
       (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)).obj a = MonoidalDouble.star E := (rfl)
+
+@[simp]
+theorem toLaxDoubleFunctor_map (F : LaxMonoidalFunctor C E)
+    {a b : MonoidalDouble.{u₁} C} (f : a ⟶ b) :
+    (F.toLaxDoubleFunctor : LaxDoubleFunctor
+      (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)).map f =
+        𝟙 (MonoidalDouble.star E) := (rfl)
 
 @[simp]
 theorem toLaxDoubleFunctor_mapLoose (F : LaxMonoidalFunctor C E)
@@ -112,67 +163,40 @@ namespace TauCeti.LaxDoubleFunctor
 
 variable (F : LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E))
 
-/-- Evaluate a lax double functor at the unique tight object to recover its loose functor. -/
--- Exposed so the types of the monoidal comparisons compute to the loose-arrow images.
-@[expose]
-def monoidalFunctor : C ⥤ E where
-  obj m := F.mapLoose (a := MonoidalDouble.star C) (b := MonoidalDouble.star C) m
-  map α := F.mapCell (f := 𝟙 (MonoidalDouble.star C)) (g := 𝟙 (MonoidalDouble.star C)) α
-  map_id m := by
-    simpa only [MonoidalDouble.cellId_def, MonoidalDouble.cast_cell] using F.mapCell_id m
-  map_comp α β := F.mapCell_vcomp α β rfl rfl
-
-@[simp]
-theorem monoidalFunctor_obj (m : C) :
-    F.monoidalFunctor.obj m =
-      F.mapLoose (a := MonoidalDouble.star C) (b := MonoidalDouble.star C) m := (rfl)
-
-@[simp]
-theorem monoidalFunctor_map {m n : C} (α : m ⟶ n) :
-    F.monoidalFunctor.map α =
-      F.mapCell (f := 𝟙 (MonoidalDouble.star C)) (g := 𝟙 (MonoidalDouble.star C)) α := (rfl)
-
-/-- The unit and composition comparisons make the recovered functor lax monoidal. -/
--- Exposed so the reconstructed bundled functor computes in dependent transformation types.
-@[expose, instance_reducible]
-def monoidalFunctorLaxMonoidal : F.monoidalFunctor.LaxMonoidal :=
-  Functor.LaxMonoidal.ofTensorHom
-    (F.mapUnit (MonoidalDouble.star C))
-    (fun m n ↦ F.mapComp (a := MonoidalDouble.star C) (b := MonoidalDouble.star C)
-      (c := MonoidalDouble.star C) m n)
-    (fun α β ↦ F.mapComp_naturality α β)
-    (fun m n p ↦ by
-      have h := F.mapComp_assoc (a := MonoidalDouble.star C) (b := MonoidalDouble.star C)
-        (c := MonoidalDouble.star C) (d := MonoidalDouble.star C) m n p
-      simp only [Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-        PrelaxDoubleFunctor.mapGlobular_def, MonoidalDouble.cast_cell,
-        MonoidalDouble.vcomp_def, MonoidalDouble.hcomp_def, MonoidalDouble.cellId_def,
-        MonoidalDouble.associator_def] at h
-      exact h)
-    (fun m ↦ by
-      have h := F.mapUnit_left (a := MonoidalDouble.star C) (b := MonoidalDouble.star C) m
-      simp only [Globular.comp_def, Globular.whiskerRight_def,
-        PrelaxDoubleFunctor.mapGlobular_def, MonoidalDouble.cast_cell,
-        MonoidalDouble.vcomp_def, MonoidalDouble.hcomp_def, MonoidalDouble.cellId_def,
-        MonoidalDouble.leftUnitor_def] at h
-      exact h.symm)
-    (fun m ↦ by
-      have h := F.mapUnit_right (a := MonoidalDouble.star C) (b := MonoidalDouble.star C) m
-      simp only [Globular.comp_def, Globular.whiskerLeft_def,
-        PrelaxDoubleFunctor.mapGlobular_def, MonoidalDouble.cast_cell,
-        MonoidalDouble.vcomp_def, MonoidalDouble.hcomp_def, MonoidalDouble.cellId_def,
-        MonoidalDouble.rightUnitor_def] at h
-      exact h.symm)
-
 /-- Recover a bundled lax monoidal functor from a lax double functor of monoidal doubles. -/
 -- Exposed so its underlying functor and comparison data compute in transformation types.
 @[expose]
-def toLaxMonoidalFunctor : LaxMonoidalFunctor C E where
-  toFunctor := F.monoidalFunctor
-  laxMonoidal := F.monoidalFunctorLaxMonoidal
+def toLaxMonoidalFunctor : LaxMonoidalFunctor C E :=
+  let inst : F.toPrelaxDoubleFunctor.looseFunctor.LaxMonoidal :=
+    Functor.LaxMonoidal.ofTensorHom
+      (F.mapUnit (MonoidalDouble.star C))
+      (fun m n ↦ F.mapComp (a := MonoidalDouble.star C) (b := MonoidalDouble.star C)
+        (c := MonoidalDouble.star C) m n)
+      (fun α β ↦ F.mapComp_naturality α β)
+      (fun m n p ↦ by
+        have h := F.mapComp_assoc (a := MonoidalDouble.star C) (b := MonoidalDouble.star C)
+          (c := MonoidalDouble.star C) (d := MonoidalDouble.star C) m n p
+        simp only [MonoidalDouble.globular_comp, MonoidalDouble.globular_whiskerLeft,
+          MonoidalDouble.globular_whiskerRight, PrelaxDoubleFunctor.mapGlobular_monoidalDouble,
+          MonoidalDouble.associator_def, ← tensorHom_id, ← id_tensorHom] at h
+        exact h)
+      (fun m ↦ by
+        have h := F.mapUnit_left (a := MonoidalDouble.star C) (b := MonoidalDouble.star C) m
+        simp only [MonoidalDouble.globular_comp, MonoidalDouble.globular_whiskerRight,
+          PrelaxDoubleFunctor.mapGlobular_monoidalDouble,
+          MonoidalDouble.leftUnitor_def, ← tensorHom_id] at h
+        exact h.symm)
+      (fun m ↦ by
+        have h := F.mapUnit_right (a := MonoidalDouble.star C) (b := MonoidalDouble.star C) m
+        simp only [MonoidalDouble.globular_comp, MonoidalDouble.globular_whiskerLeft,
+          PrelaxDoubleFunctor.mapGlobular_monoidalDouble,
+          MonoidalDouble.rightUnitor_def, ← id_tensorHom] at h
+        exact h.symm)
+  ⟨F.toPrelaxDoubleFunctor.looseFunctor, inst⟩
 
 @[simp]
-theorem toLaxMonoidalFunctor_toFunctor : F.toLaxMonoidalFunctor.toFunctor = F.monoidalFunctor :=
+theorem toLaxMonoidalFunctor_toFunctor : F.toLaxMonoidalFunctor.toFunctor =
+      F.toPrelaxDoubleFunctor.looseFunctor :=
   (rfl)
 
 @[simp]
@@ -195,6 +219,7 @@ namespace CategoryTheory.LaxMonoidalFunctor
 theorem toLaxDoubleFunctor_toLaxMonoidalFunctor (F : LaxMonoidalFunctor C E) :
     (F.toLaxDoubleFunctor : LaxDoubleFunctor
       (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)).toLaxMonoidalFunctor = F := by
+  -- ofTensorHom copies the unit and tensorator; coherence fields agree by proof irrelevance.
   cases F
   rfl
 
@@ -217,7 +242,7 @@ theorem toLaxMonoidalFunctor_toLaxDoubleFunctor
     · intro a b m
       obtain rfl := Unique.eq_default a
       obtain rfl := Unique.eq_default b
-      exact HEq.rfl
+      exact heq_of_eq (F.toPrelaxDoubleFunctor.looseFunctor_obj m)
     · intro a b c d m n f g α
       obtain rfl := Unique.eq_default a
       obtain rfl := Unique.eq_default b
@@ -225,14 +250,14 @@ theorem toLaxMonoidalFunctor_toLaxDoubleFunctor
       obtain rfl := Unique.eq_default d
       obtain rfl : f = 𝟙 default := Subsingleton.elim _ _
       obtain rfl : g = 𝟙 default := Subsingleton.elim _ _
-      exact HEq.rfl
+      exact heq_of_eq (F.toPrelaxDoubleFunctor.looseFunctor_map α)
   · intro a
     obtain rfl := Unique.eq_default a
-    exact HEq.rfl
+    exact heq_of_eq F.toLaxMonoidalFunctor_ε
   · intro a b c m n
     obtain rfl := Unique.eq_default a
     obtain rfl := Unique.eq_default b
     obtain rfl := Unique.eq_default c
-    exact HEq.rfl
+    exact heq_of_eq (F.toLaxMonoidalFunctor_μ m n)
 
 end TauCeti.LaxDoubleFunctor

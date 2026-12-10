@@ -21,7 +21,8 @@ The resulting categories of functors are isomorphic.
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories
-  **20** (2008), no. 18, 650–738, Definitions 6.1 and 6.15 and Proposition 6.17.
+  **20** (2008), no. 18, 650–738; [arXiv:0706.1286v2](https://arxiv.org/abs/0706.1286v2),
+  Definitions 6.1 and 6.15 and Remark 6.18 (arXiv numbering).
 -/
 
 public section
@@ -71,6 +72,23 @@ end CategoryTheory.LaxMonoidalFunctor.Hom
 
 namespace TauCeti.LaxTightTrans
 
+/-- An identity tight transformation into a monoidal double has identity loose components. -/
+@[simp]
+theorem id_appLoose_monoidalDouble
+    {D : Type*} [Category D] [PseudoDoubleCategory D]
+    (F : LaxDoubleFunctor D (MonoidalDouble.{u₂} E)) {a b : D} (m : Loose a b) :
+    (𝟙 F : F ⟶ F).appLoose m = 𝟙 (F.mapLoose m : E) :=
+  PrelaxTightTrans.id_appLoose F.toPrelaxDoubleFunctor m
+
+/-- Composition of tight transformations into a monoidal double is componentwise composition. -/
+@[simp]
+theorem comp_appLoose_monoidalDouble
+    {D : Type*} [Category D] [PseudoDoubleCategory D]
+    {F G H : LaxDoubleFunctor D (MonoidalDouble.{u₂} E)}
+    (τ : F ⟶ G) (σ : G ⟶ H) {a b : D} (m : Loose a b) :
+    (τ ≫ σ).appLoose m = (τ.appLoose m : (F.mapLoose m : E) ⟶ G.mapLoose m) ≫ σ.appLoose m :=
+  PrelaxTightTrans.comp_appLoose τ.toPrelaxTightTrans σ.toPrelaxTightTrans m
+
 variable {F G : LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)}
 
 /-- Recover a monoidal natural transformation from a tight transformation of monoidal doubles. -/
@@ -104,7 +122,7 @@ namespace TauCeti.MonoidalDouble
 /-- The functor from lax monoidal functors to lax double functors of monoidal doubles. -/
 -- Exposed so morphism types use the stated double functors without equality transports.
 @[expose]
-def laxFunctor : LaxMonoidalFunctor C E ⥤
+def laxMonoidalToDoubleFunctor : LaxMonoidalFunctor C E ⥤
     LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E) where
   obj := LaxMonoidalFunctor.toLaxDoubleFunctor
   map := LaxMonoidalFunctor.Hom.toLaxTightTrans
@@ -112,17 +130,23 @@ def laxFunctor : LaxMonoidalFunctor C E ⥤
     refine LaxTightTrans.ext (fun _ ↦ Subsingleton.elim _ _) ?_
     intro a b m
     simp only [cast_cell]
+    simp only [LaxMonoidalFunctor.Hom.toLaxTightTrans_appLoose,
+      LaxMonoidalFunctor.id_hom, NatTrans.id_app,
+      LaxTightTrans.id_appLoose_monoidalDouble]
     rfl
   map_comp τ σ := by
     refine LaxTightTrans.ext (fun _ ↦ Subsingleton.elim _ _) ?_
     intro a b m
     simp only [cast_cell]
+    simp only [LaxMonoidalFunctor.Hom.toLaxTightTrans_appLoose,
+      LaxMonoidalFunctor.comp_hom, NatTrans.comp_app,
+      LaxTightTrans.comp_appLoose_monoidalDouble]
     rfl
 
 /-- Evaluation at the unique tight object, on functors and transformations. -/
 -- Exposed so morphism types compute to the recovered bundled monoidal functors.
 @[expose]
-def laxFunctorInverse :
+def laxDoubleToMonoidalFunctor :
     LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E) ⥤
       LaxMonoidalFunctor C E where
   obj := LaxDoubleFunctor.toLaxMonoidalFunctor
@@ -131,51 +155,59 @@ def laxFunctorInverse :
     apply LaxMonoidalFunctor.hom_ext
     apply NatTrans.ext
     funext m
+    simp only [LaxTightTrans.toMonoidalHom_app, LaxMonoidalFunctor.id_hom, NatTrans.id_app,
+      LaxTightTrans.id_appLoose_monoidalDouble]
     rfl
   map_comp τ σ := by
     apply LaxMonoidalFunctor.hom_ext
     apply NatTrans.ext
     funext m
+    simp only [LaxTightTrans.toMonoidalHom_app, LaxMonoidalFunctor.comp_hom, NatTrans.comp_app,
+      LaxTightTrans.comp_appLoose_monoidalDouble]
     rfl
 
 @[simp]
-theorem laxFunctor_obj (F : LaxMonoidalFunctor C E) :
-    (laxFunctor : LaxMonoidalFunctor C E ⥤ LaxDoubleFunctor
+theorem laxMonoidalToDoubleFunctor_obj (F : LaxMonoidalFunctor C E) :
+    (laxMonoidalToDoubleFunctor : LaxMonoidalFunctor C E ⥤ LaxDoubleFunctor
       (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)).obj F = F.toLaxDoubleFunctor := (rfl)
 
 @[simp]
-theorem laxFunctor_map {F G : LaxMonoidalFunctor C E} (τ : F ⟶ G) :
-    (laxFunctor : LaxMonoidalFunctor C E ⥤ LaxDoubleFunctor
+theorem laxMonoidalToDoubleFunctor_map {F G : LaxMonoidalFunctor C E} (τ : F ⟶ G) :
+    (laxMonoidalToDoubleFunctor : LaxMonoidalFunctor C E ⥤ LaxDoubleFunctor
       (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)).map τ = τ.toLaxTightTrans := (rfl)
 
 @[simp]
-theorem laxFunctorInverse_obj
+theorem laxDoubleToMonoidalFunctor_obj
     (F : LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)) :
-    laxFunctorInverse.obj F = F.toLaxMonoidalFunctor := (rfl)
+    laxDoubleToMonoidalFunctor.obj F = F.toLaxMonoidalFunctor := (rfl)
 
 @[simp]
-theorem laxFunctorInverse_map
+theorem laxDoubleToMonoidalFunctor_map
     {F G : LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)} (τ : F ⟶ G) :
-    laxFunctorInverse.map τ = τ.toMonoidalHom := (rfl)
+    laxDoubleToMonoidalFunctor.map τ = τ.toMonoidalHom := (rfl)
 
 /-- The monoidal round trip is the identity on functors and natural transformations. -/
 @[simp]
-theorem laxFunctor_comp_inverse :
-    (laxFunctor : LaxMonoidalFunctor C E ⥤ LaxDoubleFunctor
-      (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)) ⋙ laxFunctorInverse = 𝟭 _ := by
+theorem laxMonoidalToDoubleFunctor_comp_inverse :
+    (laxMonoidalToDoubleFunctor : LaxMonoidalFunctor C E ⥤ LaxDoubleFunctor
+      (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)) ⋙ laxDoubleToMonoidalFunctor = 𝟭 _ := by
   refine Functor.hext
     (fun F ↦ LaxMonoidalFunctor.toLaxDoubleFunctor_toLaxMonoidalFunctor F) ?_
   intro F G τ
   apply heq_of_eq
   apply LaxMonoidalFunctor.hom_ext
-  rfl
+  apply NatTrans.ext
+  funext m
+  exact (LaxTightTrans.toMonoidalHom_app
+    (LaxMonoidalFunctor.Hom.toLaxTightTrans.{u₁, u₂} τ) m).trans
+      (LaxMonoidalFunctor.Hom.toLaxTightTrans_appLoose.{u₁, u₂} τ m)
 
 /-- Evaluation followed by the double construction is the identity, including transformations. -/
 @[simp]
-theorem laxFunctorInverse_comp :
-    (laxFunctorInverse : LaxDoubleFunctor
-      (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E) ⥤ LaxMonoidalFunctor C E) ⋙ laxFunctor =
-      𝟭 _ := by
+theorem laxDoubleToMonoidalFunctor_comp :
+    (laxDoubleToMonoidalFunctor : LaxDoubleFunctor
+      (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E) ⥤ LaxMonoidalFunctor C E) ⋙
+      laxMonoidalToDoubleFunctor = 𝟭 _ := by
   refine Functor.ext (fun F ↦ F.toLaxMonoidalFunctor_toLaxDoubleFunctor) ?_
   intro F G τ
   apply LaxTightTrans.ext_toPrelax
@@ -191,27 +223,42 @@ theorem laxFunctorInverse_comp :
   · intro a b m
     obtain rfl := Unique.eq_default a
     obtain rfl := Unique.eq_default b
-    exact HEq.rfl
+    exact heq_of_eq ((LaxMonoidalFunctor.Hom.toLaxTightTrans_appLoose.{u₁, u₂}
+      τ.toMonoidalHom m).trans
+      (LaxTightTrans.toMonoidalHom_app τ m)).symm
 
 /-- An isomorphism of categories identifies lax monoidal functors and monoidal transformations
 with lax double functors and tight transformations of their monoidal double categories. -/
-def laxFunctorIso : IsoCat (LaxMonoidalFunctor C E)
+def laxMonoidalFunctorIsoCat : IsoCat (LaxMonoidalFunctor C E)
     (LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)) where
-  functor := laxFunctor
-  inverse := laxFunctorInverse
-  unit_eq := laxFunctor_comp_inverse.symm
-  counit_eq := laxFunctorInverse_comp
+  functor := laxMonoidalToDoubleFunctor
+  inverse := laxDoubleToMonoidalFunctor
+  unit_eq := laxMonoidalToDoubleFunctor_comp_inverse.symm
+  counit_eq := laxDoubleToMonoidalFunctor_comp
 
 @[simp]
-theorem laxFunctorIso_functor :
-    (laxFunctorIso : IsoCat (LaxMonoidalFunctor C E)
-      (LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E))).functor = laxFunctor :=
+theorem laxMonoidalFunctorIsoCat_functor :
+    (laxMonoidalFunctorIsoCat : IsoCat (LaxMonoidalFunctor C E)
+      (LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E))).functor =
+        laxMonoidalToDoubleFunctor :=
   (rfl)
 
 @[simp]
-theorem laxFunctorIso_inverse :
-    (laxFunctorIso : IsoCat (LaxMonoidalFunctor C E)
+theorem laxMonoidalFunctorIsoCat_inverse :
+    (laxMonoidalFunctorIsoCat : IsoCat (LaxMonoidalFunctor C E)
       (LaxDoubleFunctor (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E))).inverse =
-      laxFunctorInverse := (rfl)
+      laxDoubleToMonoidalFunctor := (rfl)
+
+/-- The forward comparison is an isomorphism of categories. -/
+instance : (laxMonoidalToDoubleFunctor : LaxMonoidalFunctor C E ⥤ LaxDoubleFunctor
+    (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E)).IsIso := by
+  rw [← laxMonoidalFunctorIsoCat_functor]
+  infer_instance
+
+/-- The reverse comparison is an isomorphism of categories. -/
+instance : (laxDoubleToMonoidalFunctor : LaxDoubleFunctor
+    (MonoidalDouble.{u₁} C) (MonoidalDouble.{u₂} E) ⥤ LaxMonoidalFunctor C E).IsIso := by
+  rw [← laxMonoidalFunctorIsoCat_inverse]
+  infer_instance
 
 end TauCeti.MonoidalDouble
