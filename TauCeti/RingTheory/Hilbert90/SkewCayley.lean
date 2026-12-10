@@ -5,12 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.Algebra.Star.RootQuotient
 public import TauCeti.RingTheory.AdjoinRoot.Basic
 public import TauCeti.RingTheory.Hilbert90.Profinite
 
 import TauCeti.Algebra.Polynomial.Star
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
+import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
+import TauCeti.LinearAlgebra.Matrix.Charpoly.ConjTranspose
 import TauCeti.RingTheory.AdjoinRoot.Automorphism
 
 /-!
@@ -37,6 +41,8 @@ satisfying `star B * (1 + m • B) = -B`.
 * `TauCeti.TameHilbert90.exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm`: evaluates the
   resulting polynomials at any root `B` of `Q` in an `O`-algebra `A` with compatible `star`,
   yielding `IsRootQuotient`.
+* `TauCeti.TameHilbert90.exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm_of_charpoly`: the
+  same for `Q` the characteristic polynomial of a matrix `Y` with `Yᴴ * (1 + m • Y) = -Y`.
 
 ## References
 
@@ -46,6 +52,11 @@ satisfying `star B * (1 + m • B) = -B`.
   (`k = 1`) in `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of
   [grh-lean](https://github.com/lsernau/grh-lean) (commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `TauCeti.TameHilbert90.exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm_of_charpoly` is
+  adapted from steps of `New.exists_twisted_root_of_smul_sub_one` and
+  `New.exists_isNormRoot_and_mem_of_mem` in
+  `src/Lib/GaloisRep/BaseChange/CongruenceLevelMatching.lean` of the Riemann Hypothesis repository
+  (<https://github.com/leanprover-community/riemann-hypothesis>, commit `bc0e48a9c6`, Apache 2.0).
 -/
 
 public section
@@ -175,5 +186,44 @@ theorem exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm {O : Type*} [Comm
   have hval := congrArg ev hz_rel
   rw [map_mul, h1m, hev_ρ, AdjoinRoot.algHomEquiv_symm_apply_mk] at hval
   exact isRootQuotient_iff.mpr hval
+
+/-- **Twisted norm root quotients at roots of a characteristic polynomial.** Let `Y` be a square
+matrix over `O` with `Yᴴ * (1 + m • Y) = -Y` and characteristic polynomial fixed by `τ`, and let
+`τ`, `e`, `c` and `m` be as in `exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm`. Then
+there are `z, z' : O[X]` such that at every root `B` of `Y.charpoly` in an `O`-algebra `A` with
+compatible `star`, `(1 + m • z') * (1 + m • z)` evaluates to `1`, and whenever
+`star B * (1 + m • B) = -B`, the element `1 + m • B` is a root quotient at `B` of the twisted norm
+of `1 + m • z`. -/
+theorem exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm_of_charpoly {O n : Type*}
+    [CommRing O] [StarRing O] [IsProfiniteRing O] [Fintype n] [DecidableEq n] {τ : O →+* O}
+    {p : ℕ} {m : O} (h_tame : IsTameAtLevel τ p m) {e : O} (he : ∑ i ∈ range p, (τ ^ i) e = 1)
+    (hτ_star : ∀ x : O, τ (star x) = star (τ x)) {c : O} (hc : τ c = c)
+    (hc_unit : IsUnit (c - star c)) (hm_star : star m = m) {Y : Matrix n n O}
+    (hY : Y.conjTranspose * (1 + m • Y) = -Y)
+    (hYτ : Y.charpoly.map τ = Y.charpoly) :
+    ∃ z z' : O[X], ∀ ⦃A : Type*⦄ [Ring A] [StarRing A] [Algebra O A] [StarModule O A] ⦃B : A⦄,
+      aeval B Y.charpoly = 0 →
+      aeval B ((1 + m • z') * (1 + m • z)) = 1 ∧
+      (star B * (1 + m • B) = -B →
+        IsRootQuotient (MonoidHom.twistedNorm (Polynomial.mapRingHom τ) p (1 + m • z))
+          B (1 + m • B)) := by
+  -- `1 + m • Yᴴ` is a left inverse of `1 + m • Y`
+  have hY_unit : IsUnit (1 + m • Y) := .of_mul_eq_one_right (1 + m • Y.conjTranspose) (by
+    rw [add_mul, one_mul, smul_mul_assoc, hY, smul_neg, add_neg_cancel_right])
+  have h_aeval : aeval Y (1 + m • X : O[X]) = 1 + m • Y := by simp
+  obtain ⟨a, w, hw⟩ : IsCoprime Y.charpoly (1 + m • X) :=
+    Matrix.isUnit_aeval_iff_isCoprime_charpoly.mp (h_aeval ▸ hY_unit)
+  -- `Yᴴ = -Y * w(Y)`, as `w(Y)` inverts `1 + m • Y`, so `charpoly Yᴴ` divides
+  -- `(charpoly Y).comp (-(X * w))`
+  have hwY : (1 + m • Y) * aeval Y w = 1 := by
+    simpa [Matrix.aeval_self_charpoly, mul_comm w] using congrArg (aeval Y) hw
+  have h_star : Y.conjTranspose = aeval Y (-(X * w)) := by
+    calc Y.conjTranspose = Y.conjTranspose * ((1 + m • Y) * aeval Y w) := by rw [hwY, mul_one]
+      _ = aeval Y (-(X * w)) := by rw [← mul_assoc, hY]; simp
+  have hQ_dvd : Y.charpoly ∣ (Y.charpoly.map (starRingEnd O)).comp (-(X * w)) := by
+    have h := Y.charpoly_dvd_charpoly_aeval_comp (-(X * w))
+    rwa [← h_star, Matrix.charpoly_conjTranspose] at h
+  exact exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm h_tame he hτ_star hc hc_unit
+    hm_star Y.charpoly_monic hYτ hw hQ_dvd
 
 end TauCeti.TameHilbert90

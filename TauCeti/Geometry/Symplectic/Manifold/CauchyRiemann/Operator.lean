@@ -61,7 +61,7 @@ this is the smoothness of the linearization along a pseudoholomorphic curve
 carries it to the complex bundle, because the pulled-back structure is a smooth section of the
 endomorphism bundle of `f *ᵖ TN`
 (`TauCeti.SmoothAlmostComplexStructure.contMDiffAt_pullbackComplexStructure`,
-`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_totalSpace_fiberEquiv_symm`). For the
+`TauCeti.Bundle.ContinuousComplexStructure.contMDiff_hom_fiberEquiv_symm`). For the
 same reason `f^*(TN, J)` is a smooth vector bundle
 (`TauCeti.SmoothAlmostComplexStructure.contMDiffVectorBundle_pullbackComplexStructure`). So on a
 closed Riemann surface the Fredholm theory of smooth real Cauchy–Riemann operators applies to
@@ -295,10 +295,7 @@ theorem contMDiffCovariantDerivativeOn_linearizedCauchyRiemannOperator
         ((contMDiffOn_univ.1 hξ).of_le (mod_cast le_self_add)))
     -- The identity of the fibres `f *ᵖ TN → f^*(TN, J)` is a smooth bundle map, so composing
     -- with it reads the linearization in the complex bundle without losing smoothness.
-    have hI (x : S) : ContMDiffAt 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E →L[ℝ] G)) ∞
-        (fun y ↦ TotalSpace.mk' (E →L[ℝ] G) (E := fun y ↦ V y →L[ℝ] (Jf).Fiber y) y
-          (((Jf).fiberEquiv y).symm : V y →L[ℝ] (Jf).Fiber y)) x :=
-      (contMDiffAt_hom_bundle_iff _ x).2 fun _ ↦ (Jf).contMDiff_totalSpace_fiberEquiv_symm G hJ _
+    have hI := (Jf).contMDiff_hom_fiberEquiv_symm G hJ
     exact fun x _ ↦ ((hI x).clm_bundle_comp (V₁ := TangentSpace 𝓘(ℝ, ℂ)) (hL x)).contMDiffWithinAt
 
 end TauCeti

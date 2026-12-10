@@ -28,6 +28,8 @@ unit of `K` and `a ↦ a • x` is bijective.
   generators.
 * `LinearEquiv.span_singleton_eq_top_iff_isUnit`: an element of a module isomorphic to the base
   ring generates it exactly when its image is a unit.
+* `LinearEquiv.span_singleton_eq_top_iff_surjective`: a functional on such a module generates its
+  dual exactly when it is surjective.
 * `LinearEquiv.span_singleton_tmul_eq_top_iff`: a pure tensor generates a tensor product of two
   modules isomorphic to the base ring exactly when both factors generate.
 * `LinearEquiv.exists_units_smul_eq_of_span_singleton_eq_top`: any two generators of a module
@@ -73,6 +75,28 @@ theorem span_singleton_eq_top_iff_isUnit {R M : Type*} [Semiring R] [IsDedekindF
   rw [← e.span_singleton_apply_eq_top_iff, Ideal.eq_top_iff_one, Submodule.mem_span_singleton,
     isUnit_iff_exists_inv']
   simp only [smul_eq_mul]
+
+/-- A functional on a module isomorphic to the base semiring generates its dual exactly when it
+is surjective. -/
+theorem span_singleton_eq_top_iff_surjective {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] (e : R ≃ₗ[R] M) (φ : M →ₗ[R] R) :
+    Submodule.span R {φ} = ⊤ ↔ Function.Surjective φ := by
+  let c := (e.symm.arrowCongr (LinearEquiv.refl R R)).trans (LinearMap.ringLmapEquivSelf R R R)
+  rw [c.span_singleton_eq_top_iff_isUnit]
+  simp only [c, trans_apply, LinearMap.ringLmapEquivSelf_apply, arrowCongr_apply,
+    symm_symm, refl_apply]
+  have hmul (a : R) : φ (e a) = a * φ (e 1) := by
+    have h : e a = a • e 1 := by rw [← map_smul, smul_eq_mul, mul_one]
+    rw [h, φ.map_smul, smul_eq_mul]
+  constructor
+  · intro h
+    exact LinearMap.range_eq_top.mp
+      (Ideal.eq_top_of_isUnit_mem (LinearMap.range φ) ⟨e 1, rfl⟩ h)
+  · intro h
+    obtain ⟨m, hm⟩ := h 1
+    obtain ⟨a, rfl⟩ := e.surjective m
+    rw [hmul] at hm
+    exact isUnit_of_mul_isUnit_right (hm ▸ isUnit_one)
 
 /-- **Any two generators of a module isomorphic to the base ring differ by a unit**: for
 `e : M ≃ₗ[R] R`, if `x` and `y` both span `M`, then `(u : R) • x = y` for some unit `u : Rˣ`. -/
