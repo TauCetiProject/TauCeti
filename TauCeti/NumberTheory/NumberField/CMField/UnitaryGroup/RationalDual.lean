@@ -19,7 +19,10 @@ import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Pairing
 
 For a frame of any signs and an integer `N` in the different, `N` carries the trace dual of the
 frame lattice into the frame lattice
-(`TauCeti.FramedHermitianSpace.smul_mem_lattice_of_mem_traceForm_dualSubmodule`).
+(`TauCeti.FramedHermitianSpace.smul_mem_lattice_of_mem_traceForm_dualSubmodule`). Hence nonzero
+vectors of the Euclidean dual of the frame lattice in trace coordinates have length at least
+`√2 λ(V) / N`, where `λ(V)` is the first minimum
+(`TauCeti.FramedHermitianSpace.le_norm_of_mem_dual_map_traceCoords_lattice`).
 
 For a definite frame, nonzero vectors of the Euclidean dual of a lattice in trace coordinates
 are bounded below in two ways.
@@ -69,6 +72,31 @@ theorem smul_mem_lattice_of_mem_traceForm_dualSubmodule {s : ι → ℤˣ}
     exact ⟨k, by rw [hk, V.traceForm_apply, V.gramForm_apply]⟩
   · rw [map_natCast, ← map_natCast (algebraMap (𝓞 E) E)]
     exact FractionalIdeal.mem_coeIdeal_of_mem _ hN
+
+/-- If an integer `N` lies in the different of `E`, every nonzero vector of the Euclidean dual of
+the trace-coordinate image of `Λ_V` has length at least `√2 λ(V) / N`. -/
+theorem le_norm_of_mem_dual_map_traceCoords_lattice {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) {N : ℕ}
+    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {u : EuclideanSpace ℂ (ι × InfinitePlace E)}
+    (hu : u ∈ ZLattice.dual ((V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)))
+    (hu₀ : u ≠ 0) :
+    √2 * V.firstMinimum / N ≤ ‖u‖ := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp
+  rw [V.dual_map_traceCoords _
+    (Submodule.IsFullLattice.span_eq_top (M := V.lattice.restrictScalars ℤ))] at hu
+  obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
+  have hx₀ : x ≠ 0 := by
+    rintro rfl
+    exact hu₀ (map_zero _)
+  have hNx := V.smul_mem_lattice_of_mem_traceForm_dualSubmodule hNd hx
+  rw [Nat.cast_smul_eq_nsmul] at hNx
+  have hlen := V.firstMinimum_le_vectorLength hNx (smul_ne_zero hN.ne' hx₀)
+  rw [vectorLength_nsmul] at hlen
+  rw [LinearMap.restrictScalars_apply, norm_signedTraceCoords, div_le_iff₀ (by positivity),
+    mul_assoc]
+  gcongr
+  linarith
 
 /-- For a definite frame, if a positive integer `N` lies in the different, every nonzero vector
 whose trace coordinates lie in the dual of the trace-coordinate lattice has squared

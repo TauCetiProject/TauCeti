@@ -8,8 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
-import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.LastMinimum
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.RationalDual
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
 
 /-!
 # Covering and short bases for frames of any signs
@@ -30,9 +29,10 @@ not depend on the frame.
 
 In trace coordinates the Euclidean dual of `Λ_V` is the signed image of its trace dual. The
 integer `N` carries the trace dual into the Hermitian dual, which lies in `Λ_V`. So nonzero dual
-vectors have length at least `√2 λ(V) / N`, and Euclidean transference bounds every successive
-minimum of `Λ_V` by `m N / (√2 λ(V))`. Short bases then come from a real basis attaining the
-minima, and covering from rounding coordinates in that basis.
+vectors have length at least `√2 λ(V) / N` (`le_norm_of_mem_dual_map_traceCoords_lattice`), and
+Euclidean transference bounds every successive minimum of `Λ_V` by `m N / (√2 λ(V))`
+(`successiveMin_map_traceCoords_lattice_le`). Short bases then come from a real basis attaining
+the minima, and covering from rounding coordinates in that basis.
 
 These are `New.Space.exists_norm_sub_archCoords_le` and `New.Space.exists_short_basis` in
 `src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
@@ -50,59 +50,6 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s) {N : ℕ}
-
-/-- If an integer `N` lies in the different of `E`, every nonzero vector of the Euclidean dual of
-the trace-coordinate image of `Λ_V` has length at least `√2 λ(V) / N`. -/
-theorem le_norm_of_mem_dual_map_traceCoords_lattice
-    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {u : EuclideanSpace ℂ (ι × InfinitePlace E)}
-    (hu : u ∈ ZLattice.dual ((V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)))
-    (hu₀ : u ≠ 0) :
-    √2 * V.firstMinimum / N ≤ ‖u‖ := by
-  rcases N.eq_zero_or_pos with rfl | hN
-  · simp
-  rw [V.dual_map_traceCoords _
-    (Submodule.IsFullLattice.span_eq_top (M := V.lattice.restrictScalars ℤ))] at hu
-  obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
-  have hx₀ : x ≠ 0 := by
-    rintro rfl
-    exact hu₀ (map_zero _)
-  have hNx := V.smul_mem_lattice_of_mem_traceForm_dualSubmodule hNd hx
-  rw [Nat.cast_smul_eq_nsmul] at hNx
-  have hlen := V.firstMinimum_le_vectorLength hNx (smul_ne_zero hN.ne' hx₀)
-  rw [vectorLength_nsmul] at hlen
-  rw [LinearMap.restrictScalars_apply, norm_signedTraceCoords, div_le_iff₀ (by positivity),
-    mul_assoc]
-  gcongr
-  linarith
-
-/-- If a positive integer `N` lies in the different of `E`, every successive minimum of the
-trace-coordinate image of `Λ_V` is at most `[E : ℚ] · n · N / (√2 λ(V))`, where `n` is the rank. -/
-theorem successiveMin_map_traceCoords_lattice_le (hN : N ≠ 0)
-    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E))
-    (i : Fin (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)))) :
-    ZLattice.successiveMin ((V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
-      (ConvexBody.closedUnitBall _) i ≤
-      finrank ℚ E * Fintype.card ι * N / (√2 * V.firstMinimum) := by
-  set A := (V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)
-  let K := ConvexBody.closedUnitBall (EuclideanSpace ℂ (ι × InfinitePlace E))
-  have hK : 0 ∈ interior (K : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) :=
-    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
-  have hdim := V.finrank_euclideanSpace_eq_finrank_mul_card
-  have hm := V.two_le_finrank_euclideanSpace i.pos
-  have hρ : 0 < √2 * V.firstMinimum / N := by
-    have := V.firstMinimum_pos
-    positivity
-  have hlower : √2 * V.firstMinimum / N ≤ ZLattice.successiveMin (ZLattice.dual A) K
-      ⟨0, by omega⟩ :=
-    ZLattice.le_firstMinimum_of_forall_le_norm _ (by omega) fun u hu hu₀ ↦
-      V.le_norm_of_mem_dual_map_traceCoords_lattice hNd hu hu₀
-  have hmono := ZLattice.monotone_successiveMin A hK
-    (Fin.le_def.mpr (by simp only; omega) :
-      i ≤ ⟨finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) - 1, by omega⟩)
-  have htrans := (mul_le_mul_of_nonneg_left hlower (ZLattice.successiveMin_nonneg A K _)).trans
-    (ZLattice.successiveMin_last_mul_successiveMin_dual_zero_le_finrank A hm)
-  refine hmono.trans (((le_div_iff₀ hρ).mpr htrans).trans (le_of_eq ?_))
-  rw [hdim, Nat.cast_mul, div_div_eq_mul_div]
 
 /-- **Covering by the lattice of a frame of any signs.** If a positive integer `N` lies in the
 different of `E`, every point `u` of the archimedean coordinate space lies within
