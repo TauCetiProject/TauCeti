@@ -117,7 +117,7 @@ restriction of `p` to `s` strengthens `q` exactly when `p` does: `p.restrict s` 
 condition supported in `s` that `p` strengthens. -/
 theorem restrict_le_iff (hq : ↑q.keys ⊆ s) : p.restrict s ≤ q ↔ p ≤ q := by
   refine ⟨(le_restrict p s).trans, fun h => le_def.2 fun i b hb => ?_⟩
-  rw [lookup_restrict_of_mem (hq (Finset.mem_coe.2 (mem_keys_of_lookup_eq_some hb)))]
+  rw [lookup_restrict_of_mem (hq (Finset.mem_coe.2 (mem_keys_iff_exists.2 ⟨_, hb⟩)))]
   exact le_def.1 h hb
 
 /-- Restriction to `s` is monotone. -/
@@ -212,7 +212,7 @@ theorem exists_le_restrict_eq_iff :
   · rintro ⟨q, hq, rfl⟩
     exact ⟨coe_keys_restrict_subset q s, restrict_mono hq⟩
   · refine agree_iff.2 fun i b b' hb hb' => Option.some.inj (hb.symm.trans (le_def.1 h ?_))
-    rwa [lookup_restrict_of_mem (hx (Finset.mem_coe.2 (mem_keys_of_lookup_eq_some hb)))]
+    rwa [lookup_restrict_of_mem (hx (Finset.mem_coe.2 (mem_keys_iff_exists.2 ⟨_, hb⟩)))]
   · rw [restrict_union, restrict_eq_self_iff.2 hx, union_eq_left_of_le h]
 
 end TauCeti.Forcing.FinitePartialFunction

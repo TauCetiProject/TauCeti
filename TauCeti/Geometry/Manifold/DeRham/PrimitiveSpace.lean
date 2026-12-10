@@ -24,6 +24,12 @@ Translation by a constant preserves a connected component exactly when the const
 period. Such translations give all homeomorphisms of the component over the base: its deck
 group is isomorphic to the group of periods, with the value function changing by that period.
 
+Since translations preserve or move whole components, the period group is the same at the
+projections of all points of one component
+(`TauCeti.PrimitiveSpace.range_periodHom_eq_of_mem_connectedComponent`). Each component covers a
+connected manifold, so there the periods do not depend on the base point
+(`TauCeti.range_periodHom_eq`).
+
 ## References
 
 * M. Farber, *Topology of Closed One-Forms*, Section 1.1.
@@ -61,14 +67,20 @@ theorem monodromy_eq_iff (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0
     · exact ((isCoveringMap_proj le_rfl hφ hclosed).monodromy γ e).property.trans e'.property.symm
     · rw [value_monodromy hφ hclosed, h, add_sub_cancel]
 
+/-- The space of local primitives of a closed `C¹` `1`-form is locally path-connected, as it
+covers the manifold. -/
+theorem locallyPathConnectedSpace (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0) :
+    LocallyPathConnectedSpace (PrimitiveSpace φ) :=
+  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
+  (isCoveringMap_proj le_rfl hφ hclosed).isLocalHomeomorph.locallyPathConnectedSpace
+
 /-- The projection from each connected component of the space of local primitives is a
 covering map, including when the group of periods is dense. -/
 theorem isCoveringMap_proj_connectedComponent (hφ : IsSmoothForm I 1 φ)
     (hclosed : mextDeriv φ = 0) (e : PrimitiveSpace φ) :
     IsCoveringMap (fun y : connectedComponent e ↦ proj φ y) := by
-  let : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
-  let : LocallyPathConnectedSpace (PrimitiveSpace φ) :=
-    (isCoveringMap_proj le_rfl hφ hclosed).isLocalHomeomorph.locallyPathConnectedSpace
+  have : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
+  have := locallyPathConnectedSpace hφ hclosed
   exact (isCoveringMap_proj le_rfl hφ hclosed).domRestrict_of_isClopen_of_locallyConnectedSpace
     isClopen_connectedComponent
 
@@ -113,9 +125,7 @@ theorem mem_connectedComponent_iff_sub_mem_range_periodHom (hφ : IsSmoothForm I
     (hclosed : mextDeriv φ = 0) {x : M} (e e' : proj φ ⁻¹' {x}) :
     (e' : PrimitiveSpace φ) ∈ connectedComponent (e : PrimitiveSpace φ) ↔
       value φ e' - value φ e ∈ (periodHom φ x).range := by
-  let : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
-  let : LocallyPathConnectedSpace (PrimitiveSpace φ) :=
-    (isCoveringMap_proj le_rfl hφ hclosed).isLocalHomeomorph.locallyPathConnectedSpace
+  have := locallyPathConnectedSpace hφ hclosed
   rw [← pathComponent_eq_connectedComponent, mem_pathComponent_iff]
   exact joined_iff_sub_mem_range_periodHom hφ hclosed e e'
 
@@ -159,6 +169,23 @@ theorem translate_mem_connectedComponent (hφ : IsSmoothForm I 1 φ)
     translate φ c y ∈ connectedComponent e := by
   rw [← (connectedComponent_translate_eq_iff hφ hclosed e c).2 hc]
   exact (continuous_translate c).mapsTo_connectedComponent e hy
+
+/-- **Periods are constant along a component.** The period group at the projection of any point
+of the connected component of `e` is the period group at the projection of `e`. -/
+theorem range_periodHom_eq_of_mem_connectedComponent (hφ : IsSmoothForm I 1 φ)
+    (hclosed : mextDeriv φ = 0) {e e' : PrimitiveSpace φ} (he' : e' ∈ connectedComponent e) :
+    (periodHom φ (proj φ e')).range = (periodHom φ (proj φ e)).range := by
+  -- translation by a period at one of the two points keeps the component, so is a period at the
+  -- other
+  have key {a b : PrimitiveSpace φ} (hb : b ∈ connectedComponent a) :
+      (periodHom φ (proj φ b)).range ≤ (periodHom φ (proj φ a)).range := by
+    intro c hc
+    have hab := connectedComponent_eq hb
+    rw [← connectedComponent_translate_eq_iff hφ hclosed a c, connectedComponent_eq_iff_mem, hab,
+      connectedComponent_eq (translate_mem_connectedComponent hφ hclosed b hc
+        mem_connectedComponent)]
+    exact (continuous_translate c).mapsTo_connectedComponent b (hab ▸ mem_connectedComponent)
+  exact le_antisymm (key he') (key (connectedComponent_eq he' ▸ mem_connectedComponent))
 
 private def componentTranslate (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0)
     (e : PrimitiveSpace φ) (c : (periodHom φ (proj φ e)).range) :
@@ -282,3 +309,25 @@ theorem coe_componentDeckEquiv_symm_apply (hφ : IsSmoothForm I 1 φ)
     ⟨e, mem_connectedComponent⟩).symm
 
 end TauCeti.PrimitiveSpace
+
+namespace TauCeti
+
+variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
+  {φ : RoughForm I M F 1}
+
+/-- **Periods do not depend on the base point.** On a connected manifold, the periods of a closed
+`C¹` `1`-form at any two points form the same subgroup. -/
+theorem range_periodHom_eq [ConnectedSpace M] (hφ : IsSmoothForm I 1 φ)
+    (hclosed : mextDeriv φ = 0) (x y : M) : (periodHom φ x).range = (periodHom φ y).range := by
+  -- a point over `x` in the component of a point over `y`
+  have : Nonempty (connectedComponent (PrimitiveSpace.graph φ 0 y)) :=
+    ⟨⟨_, mem_connectedComponent⟩⟩
+  obtain ⟨a, rfl⟩ := (PrimitiveSpace.isCoveringMap_proj_connectedComponent hφ hclosed
+    (PrimitiveSpace.graph φ 0 y)).surjective x
+  have h := PrimitiveSpace.range_periodHom_eq_of_mem_connectedComponent hφ hclosed a.property
+  rwa [PrimitiveSpace.proj_graph] at h
+
+end TauCeti

@@ -122,6 +122,12 @@ theorem IsLubinTateSeries.exponent_ne_zero {π : O} {q : ℕ} {f : O⟦X⟧}
   have h := congrArg (coeff 0) hf.map_residue
   simp [coeff_map, coeff_zero_eq_constantCoeff_apply, hf.constantCoeff_eq_zero] at h
 
+/-- A local ring admitting a Lubin–Tate series whose exponent is its residue-field cardinality
+has finite residue field. -/
+theorem IsLubinTateSeries.finite_residueField {π : O} {f : O⟦X⟧}
+    (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f) : Finite (ResidueField O) :=
+  Nat.finite_of_card_ne_zero hf.exponent_ne_zero
+
 /-- A Lubin–Tate series can be substituted into power series. -/
 theorem IsLubinTateSeries.hasSubst {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTateSeries π q f) :
     HasSubst f :=
@@ -595,7 +601,7 @@ theorem IsLubinTateSeries.existsUnique_isLubinTateInterpolant [Finite σ]
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) (a : σ → O) :
     ∃! H, IsLubinTateInterpolant f g a H := by
-  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero hf.exponent_ne_zero
+  have := hf.finite_residueField
   obtain ⟨H, h, hu, _⟩ := exists_lubinTate_interpolation hπ hf hg (FractionRing O) a
   simp only [← toMvPowerSeries_eq_subst] at h hu
   exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦
