@@ -123,10 +123,12 @@ theorem ι_succ_mul (i : ℕ) (x : A) : ι a (i + 1) (x * a i) = ι a i x := by
 
 /-- **The relations of Bass's module**: `zᵢ = a i • zᵢ₊₁`. -/
 theorem ι_one (i : ℕ) : ι a i 1 = a i • ι a (i + 1) 1 := by
-  rw [← map_smul, smul_eq_mul, mul_one, ← ι_succ_mul a i 1, one_mul]
+  simpa [← map_smul] using (ι_succ_mul a i 1).symm
 
-/-- Linear maps out of Bass's module agree when they agree on every generator `zᵢ`. -/
-@[ext]
+/-- Linear maps out of Bass's module agree when they agree on every generator `zᵢ`. Its priority
+is above that of `Submodule.linearMap_qext` and `Finsupp.lhom_ext'`, so `ext` reduces to the
+generators. -/
+@[ext high + 1]
 theorem hom_ext {M : Type v} [AddCommGroup M] [Module A M] {f g : BassModule a →ₗ[A] M}
     (h : ∀ i, f (ι a i 1) = g (ι a i 1)) : f = g :=
   Submodule.linearMap_qext _ (Finsupp.lhom_ext' fun i ↦ LinearMap.ext_ring (h i))

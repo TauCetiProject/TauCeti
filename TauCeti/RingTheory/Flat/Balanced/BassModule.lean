@@ -98,25 +98,22 @@ noncomputable def isColimitCocone : IsColimit (cocone a) where
     exact hom_ext a fun i ↦ (ConcreteCategory.congr_hom (hm i) (1 : A)).trans
       ((lift_ι (M := s.pt) a (fun j ↦ s.ι.app j (1 : A)) _ i 1).trans (one_smul A _)).symm
 
-/-- The comparison of `TauCeti.BassModule.diagram a`, carried to `SingleObj Aᵐᵒᵖ`, with the Bass
-diagram of the arrows `op (a i)`, by `moduleCatEquivModCatSelfIso` at each stage. -/
-private noncomputable def diagramHom :
-    diagram a ⋙ (moduleCatEquivModCat.{u} A).functor ⟶
-      ModCat.bassDiagram (fun _ ↦ SingleObj.star Aᵐᵒᵖ) fun i ↦ (op (a i) : Aᵐᵒᵖ) :=
-  NatTrans.ofSequence (fun _ ↦ (moduleCatEquivModCatSelfIso A).hom) fun i ↦ by
-    rw [Functor.comp_map, Functor.ofSequence_map_homOfLE_succ,
-      ModCat.bassDiagram_map_homOfLE_succ]
-    exact moduleCatEquivModCat_functor_map_toSpanSingleton_comp_moduleCatEquivModCatSelfIso_hom A
-      (a i)
-
 /-- `moduleCatEquivModCat` carries the sequence `A → A → ⋯` of right multiplications by the terms
 of `a` to the Bass diagram of the arrows `op (a i)` in `SingleObj Aᵐᵒᵖ`, through
 `moduleCatEquivModCatSelfIso` at each stage. -/
 noncomputable def diagramIso :
     diagram a ⋙ (moduleCatEquivModCat.{u} A).functor ≅
       ModCat.bassDiagram (fun _ ↦ SingleObj.star Aᵐᵒᵖ) fun i ↦ (op (a i) : Aᵐᵒᵖ) :=
-  NatIso.ofComponents (fun _ ↦ moduleCatEquivModCatSelfIso A) fun f ↦ by
-    simpa [diagramHom] using (diagramHom a).naturality f
+  -- `NatTrans.ofSequence` reduces naturality to the squares at `i ⟶ i + 1`; its components are
+  -- those of `NatIso.ofComponents` by definition.
+  NatIso.ofComponents (fun _ ↦ moduleCatEquivModCatSelfIso A) fun f ↦
+    (NatTrans.ofSequence (F := diagram a ⋙ (moduleCatEquivModCat.{u} A).functor)
+      (G := ModCat.bassDiagram (fun _ ↦ SingleObj.star Aᵐᵒᵖ) fun i ↦ (op (a i) : Aᵐᵒᵖ))
+      (fun _ ↦ (moduleCatEquivModCatSelfIso A).hom) fun i ↦ by
+        rw [Functor.comp_map, Functor.ofSequence_map_homOfLE_succ,
+          ModCat.bassDiagram_map_homOfLE_succ]
+        exact moduleCatEquivModCat_functor_map_toSpanSingleton_comp_moduleCatEquivModCatSelfIso_hom
+          A (a i)).naturality f
 
 /-- Each component of `TauCeti.BassModule.diagramIso a` is `moduleCatEquivModCatSelfIso`. -/
 @[simp]
