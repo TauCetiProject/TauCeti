@@ -80,6 +80,10 @@ nonnegative weight, the positive part of a function inherits integrability from 
 weighted function (`MeasureTheory.Integrable.pos_part_mul`). A function integrable for the
 measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
 (`MeasureTheory.integrable_smul_of_integrable_withDensity_enorm`).
+For a countable family of a.e. strongly measurable functions whose norm supremum `⨆ i, ‖f i‖ₑ`
+has finite lower integral, the real supremum is an integrable majorant
+(`MeasureTheory.integrable_toReal_iSup_eNorm`) dominating every member almost everywhere
+(`MeasureTheory.ae_norm_le_toReal_iSup_eNorm`).
 An integrable product with a multiplier bounded away from zero has an integrable
 unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`).
 
@@ -304,6 +308,26 @@ theorem Integrable.smul_of_support_subset {α 𝕜 E : Type*} [NormedRing 𝕜]
     Integrable (fun x ↦ g x • f x) μ :=
   (hf.norm.const_mul K).mono' (hg.smul hf.1)
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
+
+/-- For a countable family of a.e. strongly measurable functions whose norm supremum
+`⨆ i, ‖f i‖ₑ` has finite lower integral, the real supremum `(⨆ i, ‖f i‖ₑ).toReal` is
+integrable. -/
+theorem integrable_toReal_iSup_eNorm {α ι E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Countable ι] [NormedAddCommGroup E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hmax : ∫⁻ x, ⨆ i, ‖f i x‖ₑ ∂μ ≠ ∞) :
+    Integrable (fun x ↦ (⨆ i, ‖f i x‖ₑ).toReal) μ :=
+  integrable_toReal_of_lintegral_ne_top (AEMeasurable.iSup fun i ↦ (hf i).eNorm) hmax
+
+/-- For a countable family of a.e. strongly measurable functions whose norm supremum
+`⨆ i, ‖f i‖ₑ` has finite lower integral, each `‖f i‖` is bounded almost everywhere by the real
+supremum `(⨆ j, ‖f j‖ₑ).toReal`. -/
+theorem ae_norm_le_toReal_iSup_eNorm {α ι E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Countable ι] [NormedAddCommGroup E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hmax : ∫⁻ x, ⨆ i, ‖f i x‖ₑ ∂μ ≠ ∞) (i : ι) :
+    ∀ᵐ x ∂μ, ‖f i x‖ ≤ (⨆ j, ‖f j x‖ₑ).toReal := by
+  filter_upwards [ae_lt_top' (AEMeasurable.iSup fun j ↦ (hf j).eNorm) hmax] with x hx
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hx.ne (le_iSup (fun j ↦ ‖f j x‖ₑ) i)
 
 /-- The reciprocal of a density is integrable under the changed measure when the
 original measure is finite, even if the changed measure is infinite. Zero and infinite

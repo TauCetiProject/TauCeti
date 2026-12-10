@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.OptionalStopping
+import Mathlib.Probability.Martingale.OptionalSampling
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
-# Conditional optional sampling for supermartingales
+# Conditional optional sampling for supermartingales and norms of stopped martingales
 
 `MeasureTheory.Supermartingale.stoppedProcess` shows that stopping a real supermartingale
 at a stopping time preserves the supermartingale property for a sigma-finite filtration.
@@ -25,6 +26,9 @@ of a stopped value using only integrability up to its almost-sure bound.
 process at its first entrance into a measurable set between two times, assuming only
 integrability of the process at the times this hitting time can take, not that it is adapted or
 measurable.
+`MeasureTheory.Martingale.setLIntegral_eNorm_stoppedValue_le` shows that, on every set of the
+stopped σ-algebra, the integrated norm of a Banach-valued martingale at a bounded stopping time
+is at most the integrated norm at the bound.
 `MeasureTheory.IsStoppingTime.integral_stoppedValue_eq_of_condExp_ae_eq` shows that the expected
 value of a process at a bounded stopping time depends only on the conditional expectations of its
 values given the filtration at the same time, so a reward that is not adapted can be replaced by
@@ -139,6 +143,23 @@ theorem integrable_stoppedValue_hittingBtwn {E : Type*} [NormedAddCommGroup E]
   rcases le_total n N with hnN | hNn
   · exact (min_le_left n N).trans (le_hittingBtwn hnN ω)
   · exact (hittingBtwn_of_le hNn).symm ▸ min_le_right n N
+
+/-- On a set `s` of the σ-algebra of a stopping time `τ` bounded by `n`, the integrated norm of a
+martingale at `τ` is at most its integrated norm at time `n`. -/
+theorem Martingale.setLIntegral_eNorm_stoppedValue_le {ι E : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [Countable ι] [Nonempty ι] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ]
+    {f : ι → Ω → E} {τ : Ω → WithTop ι} {n : ι} (hf : Martingale f ℱ μ)
+    (hτ : IsStoppingTime ℱ τ) (hτ_le : ∀ ω, τ ω ≤ n)
+    [SigmaFinite (μ.trim (hτ.measurableSpace_le_of_le hτ_le))] {s : Set Ω}
+    (hs : MeasurableSet[hτ.measurableSpace] s) :
+    ∫⁻ ω in s, ‖stoppedValue f τ ω‖ₑ ∂μ ≤ ∫⁻ ω in s, ‖f n ω‖ₑ ∂μ := by
+  have hae := hf.stoppedValue_ae_eq_condExp_of_le_const hτ hτ_le
+  rw [setLIntegral_congr_fun_ae (hτ.measurableSpace_le_of_le hτ_le _ hs)
+      (hae.mono fun ω hω _ ↦ by rw [hω]),
+    ← ofReal_integral_norm_eq_lintegral_eNorm integrable_condExp.integrableOn,
+    ← ofReal_integral_norm_eq_lintegral_eNorm (hf.integrable n).integrableOn]
+  exact ENNReal.ofReal_le_ofReal (setIntegral_norm_condExp_le hs _)
 
 /-- The expected value of a process `Z` at a stopping time `τ` bounded by `N` depends only on the
 conditional expectations of `Z i` given `ℱ i`: if `μ[Z i | ℱ i] = Y i` almost everywhere for every

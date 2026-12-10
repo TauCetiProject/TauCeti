@@ -42,15 +42,11 @@ theorem eval_principalPoint_append_singleton_mul
   have hs : s.coefficient = fun j ↦ y j * ∏ i, x i ^ B.matrix i j := by
     funext j
     simp [s]
-  have hseed : ({ coefficient := s.coefficient, exchangeMatrix := B } : YSeed K Q) = s :=
-    YSeed.ext rfl (by simp [s])
+  have hB : s.exchangeMatrix = B := by simp [s]
   have hc : ((B.principalYSeed.hat (Trop.eval y) x).mutationWord w).coefficient k =
       Qsf.eval (fun j ↦ y j * ∏ i, x i ^ B.matrix i j)
         ((B.universalYSeed.mutationWord w).coefficient k) := by
-    have h := B.eval_universalYSeed_mutationWord_coefficient s.coefficient w k
-    rw [hseed] at h
-    rw [← hs]
-    exact h.symm
+    simpa only [hs, hB] using (s.eval_universalYSeed_mutationWord_coefficient w k).symm
   simp only [eval_principalPoint, B.principalYSeed.pointMutationWordEquiv_append_singleton_mul,
     hc, YSeed.mutationWord_exchangeMatrix, principalYSeed_exchangeMatrix]
 

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.BasedChart.Basic
 public import TauCeti.Algebra.Cluster.ExponentLattice
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.RingTheory.AlgebraTower
+public import Mathlib.Algebra.Group.Submonoid.Units
 public import Mathlib.Algebra.Ring.Action.ConjAct
 public import Mathlib.Algebra.Ring.Subsemiring.Pointwise
 
@@ -92,6 +93,12 @@ theorem subalgebra_eq_adjoin (M : BasedChart u Λ B) (N : S) :
     M.subalgebra N = Algebra.adjoin R ((fun a ↦ (M.monomial a : B)) '' N) :=
   (rfl)
 
+/-- Viewing an exponent subgroup as an integer submodule gives the same chart subalgebra. -/
+@[simp]
+theorem subalgebra_toIntSubmodule (M : BasedChart u Λ B) (N : AddSubgroup L) :
+    M.subalgebra N.toIntSubmodule = M.subalgebra N := by
+  rw [subalgebra_eq_adjoin, subalgebra_eq_adjoin, AddSubgroup.coe_toIntSubmodule]
+
 omit [AddSubmonoidClass S L] in
 /-- Enlarging the set of exponents enlarges the corresponding chart subalgebra. -/
 theorem subalgebra_mono (M : BasedChart u Λ B) {N N' : S} (h : (N : Set L) ⊆ N') :
@@ -131,6 +138,20 @@ omit [AddSubmonoidClass S L] in
 theorem monomial_mem_subalgebra (M : BasedChart u Λ B) {N : S} {a : L}
     (ha : a ∈ N) : (M.monomial a : B) ∈ M.subalgebra N :=
   Algebra.subset_adjoin ⟨a, ha, rfl⟩
+
+omit [AddSubmonoidClass S L] in
+/-- A scalar unit times a chart monomial belongs to the unit group of the subalgebra on an
+additive subgroup containing its exponent. -/
+theorem algebraMap_mul_monomial_mem_subalgebra_units [AddSubgroupClass S L]
+    (M : BasedChart u Λ B) {N : S} (r : Rˣ) {a : L} (ha : a ∈ N) :
+    Units.map (algebraMap R B).toMonoidHom r * M.monomial a ∈
+      (M.subalgebra N).toSubmonoid.units := by
+  apply mul_mem
+  · rw [Submonoid.mem_units_iff, ← map_inv, Units.coe_map, Units.coe_map]
+    exact ⟨(M.subalgebra N).algebraMap_mem _, (M.subalgebra N).algebraMap_mem _⟩
+  · rw [Submonoid.mem_units_iff, M.val_inv_monomial]
+    exact ⟨M.monomial_mem_subalgebra ha,
+      (M.subalgebra N).smul_mem (M.monomial_mem_subalgebra (neg_mem ha)) _⟩
 
 omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
 /-- A chart monomial belongs to a subalgebra whenever it contains the coordinates and
@@ -220,6 +241,19 @@ theorem subalgebra_pairHalfspace_eq_adjoin {I : Type*}
     rintro _ ⟨a, ha, rfl⟩
     obtain ⟨hi, hj⟩ := mem_pairLattice.mp ha
     exact M.monomial_mem_subalgebra (mem_pairHalfspace.mpr ⟨hi, hj.ge⟩)
+
+/-- The underlying subring of the pair halfspace algebra is generated as a ring by the
+pair lattice algebra and the coordinate monomial at `j`. -/
+theorem toSubring_subalgebra_pairHalfspace_eq_closure {R B I : Type*}
+    [CommRing R] [Ring B] [Algebra R B] {u : Rˣ}
+    {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B) (hΛ : Λ.IsAlt)
+    {i j : I} (hij : i ≠ j) :
+    (M.subalgebra (pairHalfspace i j)).toSubring =
+      Subring.closure (insert (M.monomial (Finsupp.single j 1) : B)
+        (M.subalgebra (pairLattice i j) : Set B)) := by
+  rw [M.subalgebra_pairHalfspace_eq_adjoin hΛ hij, Algebra.adjoin_eq_ring_closure,
+    Set.union_eq_right.mpr (Set.range_subset_iff.mpr fun r ↦
+      Set.mem_insert_of_mem _ ((M.subalgebra (pairLattice i j)).algebraMap_mem r))]
 
 omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
 /-- A subalgebra contains the chart subalgebra on exponents supported in `U` and nonnegative

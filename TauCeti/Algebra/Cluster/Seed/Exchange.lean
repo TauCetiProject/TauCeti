@@ -34,6 +34,10 @@ already supplies the unit needed to cancel the mutated coordinate, so mutating t
 direction recovers the seed. Reversal of the selected polynomial matches its reflected
 coefficients with the original exchange terms one by one.
 
+Admitted mutations also lift back along injective local ambient algebra homomorphisms and along
+morphisms of coefficient systems (`IsMutation.exists_of_map_of_isLocalHom`,
+`IsMutation.exists_of_mapCoefficients`).
+
 ## References
 
 * A. Berenstein and A. Zelevinsky, *Quantum cluster algebras*, Advances in Mathematics
@@ -499,5 +503,27 @@ theorem exists_isMutation_iff (s : Seed c row u B) (k : K) :
 theorem IsMutation.eq_mutation (h : s.IsMutation k t) :
     t = s.mutation k h.isUnit_exchangeElement :=
   h.eq (s.isMutation_mutation k _)
+
+/-- Under an injective local homomorphism, a mutation of the mapped seed lifts to a mutation
+of the source seed. -/
+theorem IsMutation.exists_of_map_of_isLocalHom {B' : Type*} [Semiring B'] [Algebra R B']
+    {f : B →ₐ[R] B'} {hf : Function.Injective f} [IsLocalHom f] {v : Seed c row u B'}
+    (h : (s.map f hf).IsMutation k v) :
+    ∃ t, t.map f hf = v ∧ s.IsMutation k t := by
+  have hu := h.isUnit_exchangeElement
+  rw [exchangeElement_map, isUnit_map_iff] at hu
+  exact ⟨s.mutation k hu, ((s.isMutation_mutation k hu).map f hf).eq h,
+    s.isMutation_mutation k hu⟩
+
+/-- A mutation of a seed transported along a morphism of coefficient systems lifts to a
+mutation of the source seed. -/
+theorem IsMutation.exists_of_mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} {g : c.Hom c'} {v : Seed c' row u B}
+    (h : (s.mapCoefficients g).IsMutation k v) :
+    ∃ t, t.mapCoefficients g = v ∧ s.IsMutation k t := by
+  have hu := h.isUnit_exchangeElement
+  rw [exchangeElement_mapCoefficients] at hu
+  exact ⟨s.mutation k hu, ((s.isMutation_mutation k hu).mapCoefficients g).eq h,
+    s.isMutation_mutation k hu⟩
 
 end TauCeti.Seed

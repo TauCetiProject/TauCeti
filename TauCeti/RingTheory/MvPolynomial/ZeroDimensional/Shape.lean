@@ -55,6 +55,13 @@ The ideal `(X_0 ^ 2, X_1)` of `k[X_0, X_1]` has a two-dimensional quotient and t
 `(t, t)` with pairwise distinct last coordinates, but its quotient `k[x_1]` is infinite-dimensional
 and `x_1` is not integral.
 
+Nor can properness be dropped when `n ≠ 0`. The unit ideal has the zero quotient and no points,
+so the hypotheses on the points hold vacuously, but its reduced Gröbner basis is `{1}`
+(`MonomialOrder.IsReducedGroebnerBasis.eq_singleton_one_iff`), which has the shape only for
+`n = 0` (`TauCeti.exists_isReducedGroebnerBasis_lex_shape_top_iff`). Hence the shape lemma holds
+for every ideal of `k[X_0, …, X_n]`, proper or not, exactly when `n = 0`
+(`TauCeti.forall_exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus_iff`).
+
 ## References
 
 * B. Sturmfels, *Solving Systems of Polynomial Equations*, CBMS Regional Conference Series in
@@ -252,3 +259,60 @@ theorem exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus {K : Type*} 
   simp only [aeval_X]
 
 end Ideal
+
+namespace TauCeti
+
+variable {k : Type*} [Field k] {n : ℕ}
+
+/-- The unit ideal of `k[X_0, …, X_n]` has a reduced lexicographic Gröbner basis of the shape
+`{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}`, with `r` monic of natural degree `dim A` and every `q_i`
+of smaller natural degree, if and only if `n = 0`. The quotient by the unit ideal is zero, so `r`
+would have natural degree `0`, and for `n ≠ 0` no `q_i` can have smaller natural degree. -/
+theorem exists_isReducedGroebnerBasis_lex_shape_top_iff :
+    (∃ (r : Polynomial k) (q : Fin n → Polynomial k),
+      r.Monic ∧
+        r.natDegree = Module.finrank k
+          (MvPolynomial (Fin (n + 1)) k ⧸ (⊤ : Ideal (MvPolynomial (Fin (n + 1)) k))) ∧
+      (∀ i, (q i).natDegree < r.natDegree) ∧
+      lex.IsReducedGroebnerBasis
+        (insert (Polynomial.aeval (X (Fin.last n)) r)
+          (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
+        (⊤ : Ideal (MvPolynomial (Fin (n + 1)) k))) ↔
+      n = 0 := by
+  constructor
+  · rintro ⟨r, q, -, hr, hq, -⟩
+    rw [Module.finrank_zero_of_subsingleton] at hr
+    by_contra hn
+    exact Nat.not_lt_zero _ (hr ▸ hq ⟨0, Nat.pos_of_ne_zero hn⟩)
+  · rintro rfl
+    refine ⟨1, finZeroElim, Polynomial.monic_one, ?_, finZeroElim, ?_⟩ <;>
+      simp [Module.finrank_zero_of_subsingleton]
+
+/-- **Properness is needed in the shape lemma.** Properness cannot be dropped from
+`Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus` unless there is a single
+variable: for any field extension `K` of `k`, the shape lemma holds for every ideal of
+`k[X_0, …, X_n]` with finite-dimensional quotient and at least `dim A` points over `K`, the unit
+ideal included, if and only if `n = 0`. The unit ideal has no points, so they vacuously have
+distinct last coordinates, but for `n ≠ 0` its reduced basis `{1}` does not have the shape. -/
+theorem forall_exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus_iff (K : Type*)
+    [Field K] [Algebra k K] :
+    (∀ (I : Ideal (MvPolynomial (Fin (n + 1)) k))
+      [Module.Finite k (MvPolynomial (Fin (n + 1)) k ⧸ I)],
+      Module.finrank k (MvPolynomial (Fin (n + 1)) k ⧸ I) ≤ Nat.card (zeroLocus K I) →
+      ((∃ (r : Polynomial k) (q : Fin n → Polynomial k),
+        r.Monic ∧ r.natDegree = Module.finrank k (MvPolynomial (Fin (n + 1)) k ⧸ I) ∧
+        (∀ i, (q i).natDegree < r.natDegree) ∧
+        lex.IsReducedGroebnerBasis
+          (insert (Polynomial.aeval (X (Fin.last n)) r)
+            (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
+          I) ↔
+        (zeroLocus K I).InjOn fun a ↦ a (Fin.last n))) ↔
+      n = 0 := by
+  refine ⟨fun h ↦ exists_isReducedGroebnerBasis_lex_shape_top_iff.1
+    ((h ⊤ (by simp [Module.finrank_zero_of_subsingleton])).2 (by simp)), ?_⟩
+  rintro rfl I _ hcard
+  rcases eq_or_ne I ⊤ with rfl | hI
+  · exact iff_of_true (exists_isReducedGroebnerBasis_lex_shape_top_iff.2 rfl) (by simp)
+  · exact I.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus hI hcard
+
+end TauCeti

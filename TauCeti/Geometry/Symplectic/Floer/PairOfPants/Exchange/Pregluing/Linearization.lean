@@ -355,35 +355,24 @@ private theorem exists_forall_norm_transferCoeff_translate_endCutoff_le {c : ℝ
   rw [endCenter_inf, sub_zero] at h₃
   set Z := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
   -- The value term: `2π |Z| √ρ(φ(ζ) + (c, 0)) |β| ≤ 14π`, as `β` vanishes for `|Z| ≤ 2` and
-  -- `ρ(φ(ζ) + (c, 0)) ≤ 8 ρ(φ(ζ)) ≤ 40 / |Z|²` beyond.
+  -- `2π |Z| √ρ(φ(ζ) + (c, 0)) ≤ 13π` beyond.
   have hval : 2 * Real.pi * ‖Z‖ * (√(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) *
       |endCutoff inf 2 (positiveEndChart inf ζ)|) ≤ 14 * Real.pi := by
     rcases le_or_gt ζ.1 1 with hζ | hζ
     · rw [endCutoff_positiveEndChart_eq_zero inf (by linarith), abs_zero, mul_zero, mul_zero]
       positivity
-    · have hZ : 4 ≤ ‖Z‖ := by
-        have hn : ‖Z‖ = 2 * Real.exp (2 * Real.pi * ζ.1) :=
-          norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-        have h2π : 2 * Real.pi ≤ 2 * Real.pi * ζ.1 :=
-          le_mul_of_one_le_right (by positivity) hζ.le
-        linarith [Real.add_one_le_exp (2 * Real.pi * ζ.1), Real.two_le_pi]
-      have h5 : ‖Z‖ ^ 2 * cylindricalWeight (positiveEndChart inf ζ) ≤ 5 := by
-        have h := norm_sub_endCenter_sq_mul_cylindricalWeight_le inf
-          (positiveEndChart_mem_thricePuncturedSphereReal (by linarith))
-          (by rw [fst_positiveEndCoord_positiveEndChart]; linarith)
-        rwa [endCenter_inf, sub_zero] at h
-      have h8 := mul_le_mul_of_nonneg_right (cylindricalWeight_add_le hc₀ hc₁ hZ)
-        (sq_nonneg ‖Z‖)
-      have hρ : √(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) ≤ 7 / ‖Z‖ := by
-        rw [show 7 / ‖Z‖ = √((7 / ‖Z‖) ^ 2) from (Real.sqrt_sq (by positivity)).symm]
-        refine Real.sqrt_le_sqrt ?_
-        rw [div_pow, le_div_iff₀ (by positivity)]
-        linarith
+    · have h13 := positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi
+        hc₀ hc₁ (ζ := ζ) (by linarith)
+      rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale,
+        positiveEndBandChart_translate_chart, positiveEndChartScale_apply, endCenter_inf,
+        sub_zero] at h13
       have hβ1 : |endCutoff inf 2 (positiveEndChart inf ζ)| ≤ 1 := by
         rw [abs_of_nonneg (endCutoff_nonneg _ _ _)]
         exact endCutoff_le_one _ _ _
-      calc _ ≤ 2 * Real.pi * ‖Z‖ * (7 / ‖Z‖ * 1) := by gcongr
-        _ = 14 * Real.pi := by field_simp; ring
+      calc _ = 2 * Real.pi * ‖Z‖ * √(cylindricalWeight (positiveEndChart inf ζ + (c, 0))) *
+            |endCutoff inf 2 (positiveEndChart inf ζ)| := by ring
+        _ ≤ 13 * Real.pi * 1 := mul_le_mul h13 hβ1 (abs_nonneg _) (by positivity)
+        _ ≤ 14 * Real.pi := by linarith [Real.pi_pos]
   have hder : 2 * Real.pi * ‖Z‖ * ‖fderiv ℝ (endCutoff inf 2) (positiveEndChart inf ζ)‖ ≤
       2 * Real.pi * B := by
     rw [mul_assoc]

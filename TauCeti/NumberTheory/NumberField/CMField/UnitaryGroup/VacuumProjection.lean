@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
+import TauCeti.Analysis.HeisenbergModel.Fock.Fischer
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Basic
 import TauCeti.MeasureTheory.Integral.AddChar
 import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
@@ -42,17 +43,27 @@ indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral a
 * `TauCeti.WeilData.innerSL_projOn`: `P^S` is self-adjoint.
 * `TauCeti.WeilData.projOn_apply_apply`: `(P^S f)(x) = f(x)` if `α⁻¹ x_f` is integral at every
   place of `S ∪ conj S`, and `0` otherwise.
-* `TauCeti.WeilData.isIdempotentElem_projOn`, `TauCeti.WeilData.projOn_union`,
-  `TauCeti.WeilData.projOn_empty`: `P^S` is idempotent, `P^{S ∪ S'} = P^S P^{S'}`, and
-  `P^∅ = 1`.
+* `TauCeti.WeilData.isIdempotentElem_projOn`, `TauCeti.WeilData.projOn_projOn_apply`,
+  `TauCeti.WeilData.projOn_union`, `TauCeti.WeilData.projOn_empty`: `P^S` is idempotent,
+  `P^S (P^S f) = P^S f`, `P^{S ∪ S'} = P^S P^{S'}`, and `P^∅ = 1`.
 * `TauCeti.WeilData.projOn_finHeisenbergOp_of_projOn_eq`: if `P^S f = f`, then `P^S ϱ_f(z) f` is
   `ϱ_f(z) f` when `z` is integral at every place of `S ∪ conj S`, and `0` otherwise.
+* `TauCeti.WeilData.innerSL_dataVacuum_smul_dataVacuum`: `⟨vac, f⟩ · vac = pr_∞ (P^{all} f)`,
+  for the real projection `pr_∞` and the set `all` of all finite places.
+* `TauCeti.WeilData.projOn_mem_finitePart`: the finite part `𝒮_f(V)` is stable under `P^S`.
+* `TauCeti.WeilData.projOn_dataHeisenbergRep_finVec`: `P^S` commutes with `ϱ(finVec v)` for `v`
+  zero above `S ∪ conj S`.
+* `TauCeti.WeilData.map_eq_zero_of_map_realIntegrated_polyVector_eq_zero`: a bounded linear map
+  vanishing on the vectors `v_P ⊗ ϱ_f(y) vac`, for polynomial vectors `v_P` and `y` zero above
+  `S ∪ conj S`, vanishes on the image of `P^S`.
 
 ## Attribution
 
 The projections and their laws are ported from `New.Space.projOn` in
 `src/Lib/Weil/Construction/AdelicRepresentation.lean` and from `New.Space.dataInner_projOn`,
-`New.Space.projOn_val`, `New.Space.projOn_projOn`, `New.Space.projOn_union` and their neighbours
+`New.Space.projOn_val`, `New.Space.projOn_projOn`, `New.Space.projOn_union`,
+`New.Space.dataInner_vacElem_smul_vacElem`, `New.Space.map_eq_zero_of_map_integrated_eq_zero`,
+`New.Space.projOn_mem_finitePart` and their neighbours
 in `src/Lib/Weil/Construction/VacuumProjections.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There the elements of the space of data are
@@ -188,6 +199,20 @@ theorem projOn_dataHeisenbergRep_realVec (y : InfinitePlace E × n → ℂ) (f :
   refine setIntegral_congr_fun (isOpen_piIntegralAdeles _ _ _).measurableSet fun x _ ↦ ?_
   simp only [finHeisenbergOp_apply, map_smul, W.dataHeisenbergRep_realVec_finVec_comm]
 
+/-- The vacuum projection `P^S` commutes with the Heisenberg operator of a finite vector `v` that
+vanishes at every place of `S ∪ conj S`. -/
+theorem projOn_dataHeisenbergRep_finVec {v : n → 𝔸ᶠ[E]}
+    (hv : projectPlaces (S ∪ conjPlace ⁻¹' S) v = 0) (f : W.spaceOfData s) :
+    W.projOn s S (W.dataHeisenbergRep s (W.finVec v) f) =
+      W.dataHeisenbergRep s (W.finVec v) (W.projOn s S f) := by
+  rw [W.map_projOn (W.dataHeisenbergRep s (W.finVec v)), projOn_apply]
+  refine setIntegral_congr_fun (isOpen_piIntegralAdeles _ _ _).measurableSet fun x _ ↦ ?_
+  -- `ϱ_f(v)` commutes with `ϱ_f(e_{S ∪ conj S} x)`, up to `ψ₀((e_{S ∪ conj S} v)* x) = 1`.
+  rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp,
+    dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, map_smul,
+    finHeisenbergOp_finHeisenbergOp_eq_smul_swap, star_dotProduct_projectPlaces, hv]
+  simp
+
 omit [DecidableEq n] in
 open scoped Classical in
 /-- **The mean of a character of `Ôⁿ`**: the mean over `Ôⁿ` of `x ↦ ψ₀(z* e_{S ∪ conj S} x)` is `1`
@@ -260,12 +285,7 @@ theorem projOn_apply_apply (f : W.spaceOfData s) (x : (n → InfiniteAdeleRing E
   -- Write `x = realVec y + finVec z`, so that `ϱ(x) vac = ϱ(realVec y) (semi(z)⁻¹ ϱ_f(z) vac)`,
   -- and move `P^S` to this vector, where it acts by the indicator of `z`.
   obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
-  have hx : W.dataHeisenbergRep s (W.coordEquiv (y, z)) (W.dataVacuum s) =
-      (((W.semichar z)⁻¹ : Circle) : ℂ) • W.dataHeisenbergRep s (W.realVec y)
-        (W.finHeisenbergOp s z (W.dataVacuum s)) := by
-    simp only [finHeisenbergOp_apply, map_smul, smul_smul, ← Circle.coe_mul, inv_mul_cancel,
-      Circle.coe_one, one_smul, HeisenbergDatum.Representation.apply_apply,
-      adelicHeisenbergDatum_realVec_finVec, realVec_add_finVec]
+  have hx := W.dataHeisenbergRep_coordEquiv s y z (W.dataVacuum s)
   have hz : W.α⁻¹ • (W.coordEquiv (y, z)).2 = z := by
     rw [coordEquiv_apply, finCoord_apply, inv_smul_smul]
   rw [← innerSL_dataHeisenbergRep_dataVacuum, ← innerSL_projOn, hx, map_smul,
@@ -283,10 +303,16 @@ theorem projOn_union (S' : Set (HeightOneSpectrum (𝓞 E))) (f : W.spaceOfData 
     Set.mem_union, Set.mem_preimage]
   split_ifs <;> grind
 
+/-- The vacuum projection fixes its values: `P^S (P^S f) = P^S f`. -/
+@[simp]
+theorem projOn_projOn_apply (f : W.spaceOfData s) :
+    W.projOn s S (W.projOn s S f) = W.projOn s S f := by
+  rw [← projOn_union, Set.union_self]
+
 /-- **The vacuum projection is idempotent**: `P^S P^S = P^S`. -/
 theorem isIdempotentElem_projOn : IsIdempotentElem (W.projOn s S) :=
   ContinuousLinearMap.ext fun f ↦ by
-    rw [mul_apply_eq_comp, ← projOn_union, Set.union_self]
+    rw [mul_apply_eq_comp, projOn_projOn_apply]
 
 /-- The vacuum projection above the empty set of places is the identity. -/
 @[simp]
@@ -294,5 +320,107 @@ theorem projOn_empty : W.projOn s ∅ = 1 :=
   ContinuousLinearMap.ext fun f ↦ ReproducingModel.ext fun x ↦ by
     classical
     simp [projOn_apply_apply]
+
+/-! ### The finite part -/
+
+/-- **The finite part is stable under the vacuum projections**: `P^S f ∈ 𝒮_f(V)` for
+`f ∈ 𝒮_f(V)`. -/
+theorem projOn_mem_finitePart {f : W.spaceOfData s} (hf : f ∈ W.finitePart s) :
+    W.projOn s S f ∈ W.finitePart s := by
+  classical
+  rw [finitePart_def] at hf
+  refine Submodule.span_le (p := (W.finitePart s).comap (W.projOn s S).toLinearMap)
+    |>.2 (Set.range_subset_iff.2 fun z ↦ ?_) hf
+  -- `P^S ϱ_f(z) vac` is `ϱ_f(z) vac` or `0`
+  simp only [SetLike.mem_coe, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    projOn_finHeisenbergOp_dataVacuum]
+  split_ifs
+  · exact W.finHeisenbergOp_vacuum_mem_finitePart s z
+  · exact zero_mem _
+
+/-- **The vacuum coefficient through the projections**: `⟨vac, f⟩ · vac = pr_∞ (P^{all} f)`,
+where `all` is the set of all finite places. -/
+theorem innerSL_dataVacuum_smul_dataVacuum (f : W.spaceOfData s) :
+    ReproducingModel.innerSL (W.dataVacuum s) f • W.dataVacuum s =
+      W.projReal s (W.projOn s Set.univ f) := by
+  have hv (u : W.spaceOfData s) : ReproducingModel.innerSL (W.dataVacuum s) u = u 0 := by
+    rw [dataVacuum_eq, ReproducingModel.innerSL_vacuum]
+  -- on the real translates of the vacuum both sides are `e_∞(-y) · vac`
+  have hreal (y : InfinitePlace E × n → ℂ) :
+      ReproducingModel.innerSL (W.dataVacuum s)
+          (W.dataHeisenbergRep s (W.realVec y) (W.dataVacuum s)) • W.dataVacuum s =
+        W.projReal s (W.dataHeisenbergRep s (W.realVec y) (W.dataVacuum s)) := by
+    refine ReproducingModel.ext fun x ↦ ?_
+    obtain ⟨⟨y', z'⟩, rfl⟩ := W.coordEquiv.surjective x
+    have h0 : 0 - W.realVec y = W.coordEquiv (-y, 0) := by
+      rw [realVec_eq_coordEquiv, zero_sub, ← map_neg, Prod.neg_mk, neg_zero]
+    have h1 : W.finVec z' - W.realVec y = W.coordEquiv (-y, z') := by
+      rw [finVec_eq_coordEquiv, realVec_eq_coordEquiv, ← map_sub, Prod.mk_sub_mk, zero_sub,
+        sub_zero]
+    simp only [hv, ReproducingModel.smul_apply, projReal_apply_coordEquiv, dataHeisenbergRep_apply,
+      HeisenbergDatum.apply_zero, adelicHeisenbergDatum_realVec_finVec, h0, h1, dataVacuum_apply,
+      adelicVacuum_coordEquiv, W.finiteVacuum_of_mem (zero_mem _), semichar_zero, Circle.coe_one]
+    ring
+  -- `⟨vac, f⟩ = ⟨vac, P^{all} f⟩`, so both sides are bounded linear maps of `P^{all} f`, and it
+  -- suffices to compare them on the translates of the vacuum
+  have hproj : ReproducingModel.innerSL (W.dataVacuum s) f =
+      ReproducingModel.innerSL (W.dataVacuum s) (W.projOn s Set.univ f) := by
+    rw [← innerSL_projOn, projOn_dataVacuum]
+  suffices h : ((ReproducingModel.innerSL (W.dataVacuum s)).comp (W.projOn s Set.univ)).smulRight
+      (W.dataVacuum s) = (W.projReal s).comp (W.projOn s Set.univ) by
+    simpa [hproj] using DFunLike.congr_fun h f
+  refine ReproducingModel.hom_ext fun x ↦ ?_
+  obtain ⟨⟨y, z⟩, rfl⟩ := W.coordEquiv.surjective x
+  rw [← dataVacuum_eq, ← dataHeisenbergRep_eq, dataHeisenbergRep_coordEquiv, map_smul,
+    map_smul, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, projOn_dataHeisenbergRep_realVec,
+    projOn_finHeisenbergOp_dataVacuum]
+  have hbox : z ∈ integralBox (Set.univ ∪ conjPlace ⁻¹' Set.univ) ↔
+      z ∈ piIntegralAdeles (𝓞 E) E n := by
+    simp
+  split_ifs with hz
+  · rw [W.finHeisenbergOp_dataVacuum s (hbox.1 hz), hreal]
+  · rw [map_zero, map_zero, map_zero, zero_smul]
+
+/-- **A bounded map vanishing on the polynomial translates vanishes on the image of `P^S`**: let
+`f = P^S f`, and let `L` be a bounded linear map that vanishes on every `v_P ⊗ ϱ_f(y) vac`, where
+`v_P` is the polynomial vector of a polynomial `P` in the real coordinates, `⊗` is the real
+insertion and `y ∈ 𝔸_fⁿ` is zero at the places of `S ∪ conj S`. Then `L f = 0`. -/
+theorem map_eq_zero_of_map_realIntegrated_polyVector_eq_zero [DecidableEq (InfinitePlace E)]
+    {f : W.spaceOfData s} (hf : W.projOn s S f = f) {L : W.spaceOfData s →L[ℂ] Y}
+    (hL : ∀ (P : MvPolynomial (InfinitePlace E × n) ℂ) (y : n → 𝔸ᶠ[E]),
+      projectPlaces (S ∪ conjPlace ⁻¹' S) y = 0 →
+        L (W.realIntegrated s (Fock.polyVector (Fock.blockSign (InfinitePlace E) s) P)
+          (W.finHeisenbergOp s y (W.dataVacuum s))) = 0) :
+    L f = 0 := by
+  set T := S ∪ conjPlace ⁻¹' S
+  -- pass to the completion of `Y`, and show that `L ∘ P^S` vanishes on the translates of the vacuum
+  set L' := UniformSpace.Completion.toComplL.comp L
+  suffices h : L'.comp (W.projOn s S) = 0 by
+    have := DFunLike.congr_fun h f
+    simpa [L', hf] using this
+  -- for `y` zero above `T`, the real translates of `ϱ_f(y) vac` are real insertions of Fock
+  -- vectors, and `L'` vanishes on those by density of the polynomial vectors
+  have hzero (y : n → 𝔸ᶠ[E]) (hy : projectPlaces T y = 0) (a : InfinitePlace E × n → ℂ) :
+      L' (W.dataHeisenbergRep s (W.realVec a) (W.finHeisenbergOp s y (W.dataVacuum s))) = 0 := by
+    rw [← W.projReal_eq_self_of_mem_finitePart s (W.finHeisenbergOp_vacuum_mem_finitePart s y),
+      projReal_apply, ← realIntegrated_heisenbergRep]
+    refine (Fock.denseRange_polyVector (ε := Fock.blockSign (InfinitePlace E) s)).induction_on
+      (p := fun v ↦ L' (W.realIntegrated s v (W.finHeisenbergOp s y (W.dataVacuum s))) = 0)
+      (ReproducingModel.heisenbergRep a ReproducingModel.vacuum)
+      (isClosed_eq (by fun_prop) continuous_const) fun P ↦ ?_
+    simp only [L', ContinuousLinearMap.comp_apply, hL P y hy, map_zero]
+  refine ReproducingModel.hom_ext fun x ↦ ?_
+  obtain ⟨⟨a, z⟩, rfl⟩ := W.coordEquiv.surjective x
+  rw [← dataVacuum_eq, ← dataHeisenbergRep_eq, dataHeisenbergRep_coordEquiv, map_smul,
+    map_smul, ContinuousLinearMap.comp_apply, projOn_dataHeisenbergRep_realVec,
+    projOn_finHeisenbergOp_dataVacuum, _root_.zero_apply]
+  split_ifs with hz
+  · -- `ϱ_f(z) vac` is a multiple of `ϱ_f(z - e_T z) vac`, as `e_T z ∈ Ôⁿ` fixes the vacuum
+    have hT : -projectPlaces T z ∈ piIntegralAdeles (𝓞 E) E n :=
+      neg_mem ((mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles T z).1 hz)
+    rw [W.finHeisenbergOp_dataVacuum_eq_smul_add s z hT, map_smul, map_smul, ← sub_eq_add_neg,
+      hzero _ (by simp) a, smul_zero, smul_zero]
+  · rw [map_zero, map_zero, smul_zero]
 
 end TauCeti.WeilData

@@ -56,6 +56,11 @@ def cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℕ :=
 theorem cutoffWeight_def (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     D.cutoffWeight τ = (if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁) := (rfl)
 
+/-- The direction weights as a function: `b` on the sparse places and `xb/x₁` elsewhere. -/
+theorem cutoffWeight_eq_ite :
+    D.cutoffWeight = fun τ ↦ if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁ :=
+  funext D.cutoffWeight_def
+
 /-- The cyclotomic order divides every direction weight. -/
 theorem order_dvd_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     P.q₁ (22 * D.e) ∣ D.cutoffWeight τ :=

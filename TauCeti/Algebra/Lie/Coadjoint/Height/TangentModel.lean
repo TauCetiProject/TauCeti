@@ -175,7 +175,7 @@ private theorem codisjoint_biSup_compl [DecidableEq ι] (hD : IsRootPlaneDecompo
 
 /-- The planes `E_i` with `α_i(p) ≠ 0` meet the stabilizer of `ν = B p` only in `0`, for a
 separating invariant form and `p ∈ t`. -/
-private theorem disjoint_biSup_lieAnnihilator [DecidableEq R] [DecidableEq ι]
+theorem disjoint_biSup_lieAnnihilator [DecidableEq R] [DecidableEq ι]
     (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L) (hsep : B.SeparatingLeft)
     (p : t) :
     Disjoint (⨆ i ∈ ({i | α i p = 0} : Finset ι)ᶜ, E i)

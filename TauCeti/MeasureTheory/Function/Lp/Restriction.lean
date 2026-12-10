@@ -52,6 +52,8 @@ finite-measure sets.
   integral of the norm is at most the `Lᵖ` norm.
 * `TauCeti.eNorm_setIntegral_le_rpow_mul_eLpNorm`: Hölder's inequality on a set `s`,
   `‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}` for `1 ≤ p`.
+* `TauCeti.eNorm_smul_setIntegral_le`: its rescaled form `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}` when
+  `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1`.
 * `MeasureTheory.MemLp.coeFn_toLp_indicator_restrict`: recover a function from its zero extension
   on a measurable subset.
 * `MeasureTheory.Lp.toReal_eLpNorm_restrict_mono`: the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` on
@@ -317,6 +319,27 @@ theorem eNorm_setIntegral_le_rpow_mul_eLpNorm [NormedSpace ℝ F] (hp : 1 ≤ p)
         eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hg
     _ = _ := by
         rw [Measure.restrict_apply_univ, ENNReal.toReal_one, div_one, mul_comm]
+
+/-- **Hölder's inequality on one cell, rescaled.** If `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1` for a set `s`
+of finite measure and `1 ≤ p`, then `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}`. -/
+theorem eNorm_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedField 𝕜]
+    [NormedSpace 𝕜 F] (hp : 1 ≤ p) {s : Set α} (hμs : μ s ≠ ∞) {c : 𝕜}
+    (hc : μ.real s ^ (1 - p.toReal⁻¹) * ‖c‖ ≤ 1) {g : α → F}
+    (hg : AEStronglyMeasurable g (μ.restrict s)) :
+    ‖c • ∫ x in s, g x ∂μ‖ₑ ≤ eLpNorm g p (μ.restrict s) := by
+  have hexp : 0 ≤ 1 - p.toReal⁻¹ := by
+    simpa [one_div] using ENNReal.one_div_toReal_sub_one_div_toReal_nonneg one_ne_zero hp
+  have hc' : μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ ≤ 1 := by
+    rw [← ofReal_measureReal hμs, ← ofReal_norm, one_div,
+      ENNReal.ofReal_rpow_of_nonneg measureReal_nonneg hexp,
+      ← ENNReal.ofReal_mul (by positivity)]
+    exact ENNReal.ofReal_le_one.2 hc
+  rw [eNorm_smul]
+  calc ‖c‖ₑ * ‖∫ x in s, g x ∂μ‖ₑ
+      ≤ ‖c‖ₑ * (μ s ^ (1 - 1 / p.toReal) * eLpNorm g p (μ.restrict s)) :=
+        mul_le_mul_right (eNorm_setIntegral_le_rpow_mul_eLpNorm hp hg) _
+    _ = μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ * eLpNorm g p (μ.restrict s) := by ring
+    _ ≤ eLpNorm g p (μ.restrict s) := mul_le_of_le_one_left' hc'
 
 end TauCeti
 

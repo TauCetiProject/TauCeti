@@ -15,6 +15,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Exchange data and polynomial state mutation
@@ -107,6 +108,24 @@ noncomputable def dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k 
 @[simp]
 theorem dividedColumnVector_apply [Finite I] (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumnVector k i = d.dividedColumn k i := (rfl)
+
+/-- Two independent exchange columns remain independent after division by their degrees. -/
+theorem linearIndependent_pair_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row)
+    {i j : K} (h : LinearIndependent ℤ ![d.exchange.matrix.col i, d.exchange.matrix.col j]) :
+    LinearIndependent ℤ ![d.dividedColumnVector i, d.dividedColumnVector j] := by
+  have hdiv : LinearIndependent ℤ ![((d.polynomial i).degree : ℤ) • d.dividedColumn i,
+      ((d.polynomial j).degree : ℤ) • d.dividedColumn j] := by
+    have hcol (k : K) :
+        ((d.polynomial k).degree : ℤ) • d.dividedColumn k = d.exchange.matrix.col k := by
+      funext a
+      exact d.mul_dividedColumn k a
+    simpa only [hcol] using h
+  have hli := (LinearIndependent.pair_add_smul_add_smul_iff
+    (x := d.dividedColumn i) (y := d.dividedColumn j)
+    ((d.polynomial i).degree : ℤ) 0 0 ((d.polynomial j).degree : ℤ)).mp (by simpa using hdiv)
+  apply LinearIndependent.of_comp (Finsupp.lcoeFun : (I →₀ ℤ) →ₗ[ℤ] I → ℤ)
+  simpa only [Matrix.comp_vec2, Finsupp.lcoeFun_apply, dividedColumnVector,
+    Finsupp.coe_equivFunOnFinite_symm] using hli.1
 
 /-- A divided-column entry is positive iff the exchange matrix entry is positive. -/
 @[simp]

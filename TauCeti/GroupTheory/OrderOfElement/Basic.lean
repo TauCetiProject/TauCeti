@@ -316,6 +316,12 @@ end Subgroup
 
 namespace TauCeti
 
+/-- The inverse of a power with exponent at most the order of the element is the power with
+the complementary exponent. -/
+theorem inv_pow_eq_pow_orderOf_sub {G : Type*} [Group G] (g : G) {m : ℕ} (hm : m ≤ orderOf g) :
+    (g ^ m)⁻¹ = g ^ (orderOf g - m) := by
+  rw [pow_sub g hm, pow_orderOf_eq_one, one_mul]
+
 /-- In a finite additive group with one of cardinality `q`, the cast of `q - 1` is `-1`. -/
 theorem natCast_natCard_sub_one_eq_neg_one (R : Type*) [AddGroupWithOne R] [Finite R] :
     ((Nat.card R - 1 : ℕ) : R) = -1 := by

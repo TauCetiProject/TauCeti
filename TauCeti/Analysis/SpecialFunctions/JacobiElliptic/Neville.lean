@@ -46,6 +46,7 @@ lowest terms, and its junk values are exactly at its poles.
   `TauCeti.hasDerivAt_nevilleTheta_s_zero`; hence `sn(0) = 0`, `cn(0) = dn(0) = 1`
   (`TauCeti.jacobiSnTau_zero`, `TauCeti.jacobiCnTau_zero`, `TauCeti.jacobiDnTau_zero`).
 * `TauCeti.differentiable_nevilleTheta`: each `θ_p(·|τ)` is entire.
+* `TauCeti.hasDerivAt_jacobiGlaisherTau`: the quotient rule for `pq(·|τ) = θ_p/θ_q`.
 * `TauCeti.nevilleTheta_eq_zero_iff_zeroOffset`: the zero set of each Neville theta, using
   `TauCeti.JacobiLetter.zeroOffset` for its half-period offset.
 * `TauCeti.nevilleTheta_ne_zero_of_eq_zero`: two different Neville thetas have no common zero.
@@ -247,6 +248,16 @@ theorem differentiable_nevilleTheta (p : JacobiLetter) (τ : ℂ) :
     exact ((differentiable_jacobiThetaThree hτ).comp hζ).div_const _
   · simp only [funext (nevilleTheta_n τ)]
     exact ((differentiable_jacobiThetaFour hτ).comp hζ).div_const _
+
+/-- The quotient rule for `pq(·|τ) = θ_p/θ_q` at a point where `θ_q` does not vanish. -/
+theorem hasDerivAt_jacobiGlaisherTau (p q : JacobiLetter) {τ u : ℂ}
+    (hu : nevilleTheta q τ u ≠ 0) :
+    HasDerivAt (jacobiGlaisherTau p q τ)
+      ((deriv (nevilleTheta p τ) u * nevilleTheta q τ u -
+        nevilleTheta p τ u * deriv (nevilleTheta q τ) u) / nevilleTheta q τ u ^ 2) u := by
+  rw [funext (jacobiGlaisherTau_def p q τ)]
+  exact (differentiable_nevilleTheta p τ u).hasDerivAt.div
+    (differentiable_nevilleTheta q τ u).hasDerivAt hu
 
 /-! ### Zeros -/
 

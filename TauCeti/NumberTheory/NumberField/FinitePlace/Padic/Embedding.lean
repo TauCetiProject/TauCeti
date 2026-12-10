@@ -14,7 +14,9 @@ import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Embeddings of a number field into a `p`-adic normed field
@@ -71,6 +73,8 @@ complete, and `σ` is continuous for the `v`-adic topology because its norm is a
   `RingHom.norm_adicCompletionExtension_le_iff`, `RingHom.norm_adicCompletionExtension_le_one_iff`,
   `RingHom.norm_adicCompletionExtension_eq_iff`: its norm is the local-degree root of the norm of
   `E_v`, so it compares norms as the valuation of `E_v` does.
+* `RingHom.asIdeal_padicPrime_comp`, `RingHom.padicPrime_comp_ringEquiv`: the prime of `σ ∘ g`,
+  for a field embedding (or isomorphism) `g`, is the contraction of the prime of `σ` along `g`.
 
 ## References
 
@@ -294,5 +298,28 @@ theorem norm_apply_le_norm_apply_iff (x y : E) :
     ‖σ x‖ ≤ ‖σ y‖ ↔ (σ.padicPrime p).valuation E x ≤ (σ.padicPrime p).valuation E y := by
   simpa [valuedAdicCompletion_eq_valuation'] using
     σ.norm_adicCompletionExtension_le_iff p (x : (σ.padicPrime p).adicCompletion E) y
+
+/-! ### Primes of embeddings along field embeddings -/
+
+/-- **The prime of an embedding restricted along a field embedding.** For a ring homomorphism
+`g : E' →+* E` of number fields, the prime of `σ ∘ g` is the contraction of the prime of `σ` along
+`g` on rings of integers: `x ∈ v_{σ ∘ g}` exactly when `g x ∈ v_σ`. -/
+theorem asIdeal_padicPrime_comp {E' : Type*} [Field E'] [NumberField E'] (g : E' →+* E) :
+    ((σ.comp g).padicPrime p).asIdeal =
+      (σ.padicPrime p).asIdeal.comap (RingOfIntegers.mapRingHom g) := by
+  refine Ideal.ext fun x ↦ ?_
+  simp only [Ideal.mem_comap, mem_padicPrime_iff, RingOfIntegers.mapRingHom_apply,
+    RingHom.comp_apply]
+
+/-- **The prime of an embedding precomposed with a field isomorphism.** For a ring isomorphism
+`g : E' ≃+* E`, the prime of `σ ∘ g` is the pullback of the prime of `σ` along `g`; this is
+`asIdeal_padicPrime_comp` for `g`, bundled as an equivalence of height one primes. -/
+theorem padicPrime_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E'] (g : E' ≃+* E) :
+    (σ.comp (g : E' →+* E)).padicPrime p =
+      (equivOfRingEquiv (RingOfIntegers.mapRingEquiv g)).symm (σ.padicPrime p) := by
+  refine HeightOneSpectrum.ext ?_
+  rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm, σ.asIdeal_padicPrime_comp p (g : E' →+* E)]
+  rw [← RingOfIntegers.mapRingEquiv_toRingHom]
+  rfl
 
 end RingHom

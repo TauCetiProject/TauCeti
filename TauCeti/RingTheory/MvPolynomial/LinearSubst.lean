@@ -45,6 +45,10 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `MvPolynomial.linearSubst`: the substitution `Xᵢ ↦ ∑ⱼ Mᵢⱼ Xⱼ`.
 * `MvPolynomial.linearSubstRep`: its restriction to forms of degree `n`, as a representation of
   `(Matrix σ σ R)ᵐᵒᵖ`.
+* `MvPolynomial.linearSubstAlgEquiv`: the substitution by an invertible matrix, as an algebra
+  automorphism.
+* `Ideal.quotientComapLinearSubstEquiv`: the quotient by the pullback of an ideal along an
+  invertible substitution is isomorphic to the quotient by the ideal.
 * `TauCeti.polynomialAction`: the substitution of standard vectors by a square matrix.
 * `TauCeti.polynomialRep`: its restriction to forms of degree `d`, as a representation of
   `GL σ R`.
@@ -266,6 +270,46 @@ theorem linearSubst_mul_apply (M N : Matrix σ σ R) (p : MvPolynomial σ R) :
     linearSubst (M * N) p = linearSubst N (linearSubst M p) := by
   rw [linearSubst_mul, AlgHom.comp_apply]
 
+/-- The linear change of variables by an invertible matrix `M`, as an `R`-algebra automorphism
+whose inverse is the change of variables by `M⁻¹`. -/
+noncomputable def linearSubstAlgEquiv [DecidableEq σ] (M : GL σ R) :
+    MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
+  AlgEquiv.ofAlgHom (linearSubst M.val) (linearSubst M⁻¹.val)
+    (by rw [← linearSubst_mul, Units.inv_mul, linearSubst_one])
+    (by rw [← linearSubst_mul, Units.mul_inv, linearSubst_one])
+
+@[simp]
+theorem linearSubstAlgEquiv_apply [DecidableEq σ] (M : GL σ R) (p : MvPolynomial σ R) :
+    linearSubstAlgEquiv M p = linearSubst M.val p :=
+  (rfl)
+
+@[simp]
+theorem toAlgHom_linearSubstAlgEquiv [DecidableEq σ] (M : GL σ R) :
+    (linearSubstAlgEquiv M : MvPolynomial σ R →ₐ[R] MvPolynomial σ R) = linearSubst M.val :=
+  (rfl)
+
+@[simp]
+theorem linearSubstAlgEquiv_symm [DecidableEq σ] (M : GL σ R) :
+    (linearSubstAlgEquiv M).symm = linearSubstAlgEquiv M⁻¹ :=
+  (rfl)
+
+/-- The change of variables along the identity matrix is the identity. -/
+@[simp]
+theorem linearSubstAlgEquiv_one [DecidableEq σ] :
+    linearSubstAlgEquiv (1 : GL σ R) = AlgEquiv.refl :=
+  AlgEquiv.ext fun p ↦ by simp
+
+/-- The change of variables along `M * N` is the change along `M` followed by the change along
+`N`, matching `linearSubst_mul`. -/
+theorem linearSubstAlgEquiv_mul [DecidableEq σ] (M N : GL σ R) :
+    linearSubstAlgEquiv (M * N) = (linearSubstAlgEquiv M).trans (linearSubstAlgEquiv N) :=
+  AlgEquiv.ext fun p ↦ by simp [linearSubst_mul_apply]
+
+/-- A linear change of variables by an invertible matrix is surjective. -/
+theorem linearSubst_surjective [DecidableEq σ] (M : GL σ R) :
+    Function.Surjective (linearSubst M.val) :=
+  (linearSubstAlgEquiv M).surjective
+
 /-- A linear change of variables preserves homogeneity. -/
 theorem IsHomogeneous.linearSubst {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n)
     (M : Matrix σ σ R) : (MvPolynomial.linearSubst M p).IsHomogeneous n := by
@@ -320,6 +364,29 @@ theorem linearSubst_injective_of_det_mem_nonZeroDivisors [DecidableEq σ] {R : T
 theorem linearSubst_injective [DecidableEq σ] {R : Type*} [CommRing R] [IsDomain R]
     {M : Matrix σ σ R} (hM : M.det ≠ 0) : Function.Injective (linearSubst M) :=
   linearSubst_injective_of_det_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hM)
+
+/-- The quotient by the pullback of an ideal `I` along an invertible linear change of variables
+`M` is isomorphic to the quotient by `I`: the class of `p` goes to the class of
+`linearSubst M p`. -/
+noncomputable def _root_.Ideal.quotientComapLinearSubstEquiv [DecidableEq σ] {R : Type*}
+    [CommRing R] (I : Ideal (MvPolynomial σ R)) (M : GL σ R) :
+    (MvPolynomial σ R ⧸ I.comap (linearSubst M.val)) ≃ₐ[R] MvPolynomial σ R ⧸ I :=
+  Ideal.quotientEquivAlg _ _ (linearSubstAlgEquiv M)
+    (Ideal.map_comap_of_surjective _ (linearSubst_surjective M) I).symm
+
+@[simp]
+theorem _root_.Ideal.quotientComapLinearSubstEquiv_mk [DecidableEq σ] {R : Type*} [CommRing R]
+    (I : Ideal (MvPolynomial σ R)) (M : GL σ R) (p : MvPolynomial σ R) :
+    I.quotientComapLinearSubstEquiv M (Ideal.Quotient.mk _ p) =
+      Ideal.Quotient.mk I (linearSubst M.val p) :=
+  (rfl)
+
+@[simp]
+theorem _root_.Ideal.quotientComapLinearSubstEquiv_symm_mk [DecidableEq σ] {R : Type*}
+    [CommRing R] (I : Ideal (MvPolynomial σ R)) (M : GL σ R) (p : MvPolynomial σ R) :
+    (I.quotientComapLinearSubstEquiv M).symm (Ideal.Quotient.mk I p) =
+      Ideal.Quotient.mk _ (linearSubst M⁻¹.val p) :=
+  (rfl)
 
 variable (σ R) in
 /-- The linear changes of variables restricted to the forms of degree `n`, as a representation

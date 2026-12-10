@@ -61,23 +61,6 @@ open scoped Real Nat
 
 namespace Complex
 
-/-- The normalized Struve series: for `ν + 3/2 ∉ {0, −1, …}`,
-`Γ(3/2) Γ(ν + 3/2) 𝐅₁₂(3/2, ν + 3/2; x) = ∑ₖ xᵏ / ((3/2)ₖ (ν + 3/2)ₖ)`. -/
-private theorem hasSum_Gamma_mul_Gamma_mul_regularizedHGFun {ν : ℂ}
-    (hν : ∀ m : ℕ, ν + 3 / 2 ≠ -m) (x : ℂ) :
-    HasSum (fun k => x ^ k / ((ascPochhammer ℂ k).eval (3 / 2) *
-        (ascPochhammer ℂ k).eval (ν + 3 / 2)))
-      (Gamma (3 / 2) * Gamma (ν + 3 / 2) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} x) := by
-  have h32 : ∀ m : ℕ, (3 / 2 : ℂ) ≠ -m := ne_neg_natCast_of_re_pos (by norm_num)
-  have h : HasSum (fun k : ℕ => (Gamma (3 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹ * x ^ k)
-      (regularizedHGFun {1} {3 / 2, ν + 3 / 2} x) := by
-    simpa using hasSum_regularizedHGFun (a := {1}) (b := {3 / 2, ν + 3 / 2}) (by simp) x
-  refine (h.mul_left _).congr_fun fun k => ?_
-  rw [Gamma_add_natCast_eq_ascPochhammer_eval_mul h32,
-    Gamma_add_natCast_eq_ascPochhammer_eval_mul hν]
-  generalize ν + 3 / 2 = b at hν ⊢
-  field_simp [Gamma_ne_zero h32, Gamma_ne_zero hν]
-
 /-- Each term of the normalized Struve series after the first is at most the corresponding term
 `(2/3) (|x|/d)ⁿ⁺¹ / (n + 1)!` of the exponential majorant, if `0 < d ≤ |ν + 3/2 + k|` for all
 `k`. -/
@@ -137,7 +120,14 @@ theorem norm_Gamma_mul_Gamma_mul_regularizedHGFun_sub_one_lt {ν x : ℂ} (hx : 
     (ascPochhammer ℂ k).eval (ν + 3 / 2))
   have ht : HasSum (fun n => T (n + 1))
       (Gamma (3 / 2) * Gamma (ν + 3 / 2) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} x - 1) := by
-    simpa [T] using (hasSum_nat_add_iff' 1).mpr (hasSum_Gamma_mul_Gamma_mul_regularizedHGFun hν x)
+    -- the normalized series `∑ₖ xᵏ / ((3/2)ₖ (ν + 3/2)ₖ)` at the regular parameters `3/2`,
+    -- `ν + 3/2`
+    have hreg : ∀ c ∈ ({3 / 2, ν + 3 / 2} : Multiset ℂ), ∀ m : ℕ, c ≠ -m := by
+      simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton]
+      rintro c (rfl | rfl)
+      exacts [ne_neg_natCast_of_re_pos (by norm_num), hν]
+    simpa [T] using (hasSum_nat_add_iff' 1).mpr
+      (hasSum_prod_Gamma_mul_regularizedHGFun_one_left (by simp) hreg x)
   -- the exponential majorant `(2/3) ∑ₙ (|x|/d)ⁿ⁺¹ / (n + 1)!`
   have hm : HasSum (fun n : ℕ => 2 / 3 * ((‖x‖ / d) ^ (n + 1) / ((n + 1)! : ℝ)))
       (2 / 3 * (Real.exp (‖x‖ / d) - 1)) := by

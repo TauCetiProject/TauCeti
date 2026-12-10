@@ -691,6 +691,17 @@ theorem adelicUnitaryGroup.ofInfinite_mul_ofFinite {s : ι → ℤˣ}
       adelicUnitaryGroup.ofFinite E s a * adelicUnitaryGroup.ofInfinite E s z :=
   Subtype.ext <| Prod.ext (by simp) (by simp)
 
+/-- Every element of `G(s) = G_∞(s) × G_f` is the product of its finite and archimedean
+parts. -/
+theorem adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart {s : ι → ℤˣ}
+    (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g) *
+      adelicUnitaryGroup.ofInfinite E s (adelicUnitaryGroup.infinitePart E s g) = g :=
+  Subtype.ext <| Prod.ext (by simp [adelicUnitaryGroup.coe_ofFinite,
+    adelicUnitaryGroup.coe_ofInfinite, adelicUnitaryGroup.coe_infinitePart])
+    (by simp [adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_ofInfinite,
+      adelicUnitaryGroup.coe_finitePart])
+
 /-- The element of `G(s)` defined by a pair `(M, N)` of matrices over the infinite and the finite
 adeles preserving the forms, `M* diag(s) M = diag(s)` and `N* N = 1`: such matrices are
 invertible. -/

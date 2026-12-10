@@ -205,7 +205,34 @@ namespace TauCeti.Polynomial
 
 open _root_.Polynomial
 
+/-- Monic irreducible polynomials over a semiring. -/
+abbrev MonicIrreducible (R : Type*) [Semiring R] := {q : R[X] // q.Monic ∧ Irreducible q}
+
 variable (R : Type*) [Semiring R]
+
+/-- The degree-`d` stratum of monic irreducibles is equivalent to the subtype of
+`Polynomial.monicIrreduciblesOfDegree R d`. -/
+def monicIrreducibleDegreeEquiv (d : ℕ) :
+    {q : MonicIrreducible R // q.val.natDegree = d} ≃ monicIrreduciblesOfDegree R d :=
+  (Equiv.subtypeSubtypeEquivSubtypeInter (fun q : R[X] ↦ q.Monic ∧ Irreducible q)
+    (fun q ↦ q.natDegree = d)).trans (Equiv.subtypeEquivRight fun q ↦ by
+      rw [mem_monicIrreduciblesOfDegree_iff, and_assoc])
+
+/-- The degree-stratum equivalence preserves the underlying polynomial. -/
+@[simp]
+theorem monicIrreducibleDegreeEquiv_apply {d : ℕ}
+    (q : {q : MonicIrreducible R // q.val.natDegree = d}) :
+    (monicIrreducibleDegreeEquiv R d q).val = q.val.val := by
+  simp [monicIrreducibleDegreeEquiv]
+
+/-- The inverse degree-stratum equivalence retains the monic irreducible polynomial. -/
+@[simp]
+theorem monicIrreducibleDegreeEquiv_symm_apply {d : ℕ} (q : monicIrreduciblesOfDegree R d) :
+    ((monicIrreducibleDegreeEquiv R d).symm q).val =
+      ⟨q.val, (mem_monicIrreduciblesOfDegree_iff.mp q.property).1,
+        (mem_monicIrreduciblesOfDegree_iff.mp q.property).2.1⟩ := by
+  apply Subtype.ext
+  simp [monicIrreducibleDegreeEquiv]
 
 /-- Over a finite semiring, some finite set of monic irreducible polynomials contains every monic
 irreducible polynomial of degree at most `n`. -/

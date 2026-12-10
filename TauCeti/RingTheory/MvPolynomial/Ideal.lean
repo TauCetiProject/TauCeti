@@ -88,7 +88,9 @@ its graph equations `Y i - f i`. These formulas need no monomial order.
 * `Ideal.adjoin_range_quotient_mk_X_eq_top`: the residue classes of the variables generate any
   quotient `MvPolynomial σ R ⧸ I` as an `R`-algebra.
   So evaluation at an element `x` of the quotient is onto exactly when every residue class of a
-  variable is in its range (`Ideal.aeval_surjective_iff_forall_quotient_mk_X_mem_range`).
+  variable is in its range (`Ideal.aeval_surjective_iff_forall_quotient_mk_X_mem_range`). In
+  particular, the residue class of `X j` generates the quotient when the residue classes of all
+  other variables vanish (`Ideal.aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero`).
 * `Ideal.Quotient.mk_toMvPolynomial`: modulo `I`, a polynomial `p(Xᵢ)` in one variable is `p`
   evaluated at the residue class of `Xᵢ`.
 * `Module.IsTorsionBySet.ker_mvPolynomial_map`: an `MvPolynomial σ A`-module annihilated by
@@ -625,6 +627,17 @@ theorem aeval_surjective_iff_forall_quotient_mk_X_mem_range {I : Ideal (MvPolyno
   rw [← AlgHom.range_eq_top, eq_top_iff, ← adjoin_range_quotient_mk_X_eq_top,
     Algebra.adjoin_le_iff]
   exact Set.range_subset_iff.2 h
+
+/-- The residue class of `X j` generates `MvPolynomial σ R ⧸ I` as an `R`-algebra when the residue
+class of every other variable is zero. -/
+theorem aeval_surjective_of_forall_ne_quotient_mk_X_eq_zero (I : Ideal (MvPolynomial σ R)) {j : σ}
+    (h : ∀ i ≠ j, Quotient.mk I (X i) = 0) :
+    Function.Surjective (Polynomial.aeval (R := R) (Quotient.mk I (X j))) := by
+  refine (aeval_surjective_iff_forall_quotient_mk_X_mem_range _).2 fun i ↦ ?_
+  obtain rfl | hi := eq_or_ne i j
+  · exact (AlgHom.mem_range _).2 ⟨Polynomial.X, Polynomial.aeval_X _⟩
+  · rw [h i hi]
+    exact zero_mem _
 
 /-- In the quotient by `I`, a polynomial `p(Xᵢ)` in one variable becomes `p` evaluated at the
 residue class of `Xᵢ`. -/

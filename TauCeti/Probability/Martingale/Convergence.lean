@@ -8,11 +8,15 @@ module
 public import Mathlib.Probability.Martingale.Convergence
 -- Non-public: `AntitoneLimit` supplies the a.e.-limit-existence lemma, and the generic
 -- `AEStronglyMeasurable` / `ConditionalExpectation` helpers the `⨅`-measurability and L¹-continuity
--- steps — all used only in proofs, so they are not re-exported through the flagship path.
+-- steps, `DominatedConvergence` the cut-off step on a σ-finite tail, and `AtTopBot.Group` the
+-- passage from `ℤ` to `ℕ` time — all used only in proofs, so they are not re-exported through the
+-- flagship path.
 import TauCeti.Probability.Martingale.AntitoneLimit
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.Order.Filter.AtTopBot.Group
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
 /-!
@@ -30,14 +34,20 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
 
 ## Main results
 
-- `tendsto_ae_condExp_iInf`: Lévy's downward theorem — for antitone `𝔽`, the sequence
-  `μ[f | 𝔽 n]` converges a.e. to `μ[f | ⨅ n, 𝔽 n]` (the reverse-martingale limit), spelled in
-  the Mathlib convergence-API grammar (conclusion-first).
+- `tendsto_ae_condExp_iInf`: Lévy's downward theorem — for antitone `𝔽` such that `μ` is
+  σ-finite on the tail σ-algebra `⨅ n, 𝔽 n`, the sequence `μ[f | 𝔽 n]` converges a.e. to
+  `μ[f | ⨅ n, 𝔽 n]` (the reverse-martingale limit), spelled in the Mathlib convergence-API
+  grammar (conclusion-first). The measure itself may be infinite.
 - `tendsto_eLpNorm_condExp_iInf`: the L¹ form of the same theorem — the convergence also holds in
   `L¹`, i.e. `eLpNorm (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n]) 1 μ → 0`, the form most downstream
   analytic uses want; it mirrors Mathlib's upward `MeasureTheory.tendsto_eLpNorm_condExp`.
 - `MemLp.tendsto_eLpNorm_condExp_iInf`: the `Lᵖ` form — for `f ∈ Lᵖ` with values in a real
-  Banach space and `p < ∞`, the convergence holds in `Lᵖ`.
+  Banach space and `1 ≤ p < ∞`, the convergence holds in `Lᵖ`, again under σ-finiteness of the
+  tail σ-algebra only.
+- `Martingale.ae_tendsto_condExp_iInf` and `Martingale.tendsto_eLpNorm_sub_condExp_iInf`: the
+  backward convergence of a martingale indexed by `ℤ` as time tends to `-∞`, almost everywhere for
+  real martingales and in `Lᵖ`, `1 ≤ p < ∞`, for martingales with values in a real Banach space.
+  The limit is the conditional expectation of any level on the tail σ-algebra `⨅ j, F j`.
 - `MemLp.tendsto_eLpNorm_condExp`: Lévy's upward theorem in `Lᵖ` — for a filtration `ℱ` and
   `f ∈ Lᵖ` with values in a real Banach space and `p < ∞`, `μ[f | ℱ n]` converges in `Lᵖ` to
   `μ[f | ⨆ n, ℱ n]`, upgrading Mathlib's real `L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`.
@@ -71,6 +81,7 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
 * Kallenberg, *Probabilistic Symmetries and Invariance Principles* (2005), Section 1
 * Durrett, *Probability: Theory and Examples* (2019), Section 5.5
 * Williams, *Probability with Martingales* (1991), Theorem 12.12
+* Hytönen, van Neerven, Veraar, Weis, *Analysis in Banach Spaces, Volume I* (2016), Section 3.3
 
 The downward theorems are adapted from `cameronfreer/exchangeability`
 (`Probability/Martingale/Convergence.lean`, pin `e0532e59ceff23edab44dda9ab0655debbc9cc22`). The
@@ -135,8 +146,9 @@ private lemma condExp_iInf_ae_eq_of_tendsto_ae_of_tendsto_eLpNorm
 The `L¹` convergence is not an afterthought of the a.e. convergence: the Vitali step that upgrades
 a.e. convergence of the uniformly integrable family `μ[f | 𝔽ₙ]` to `L¹` convergence is what
 identifies the a.e. limit as `μ[f | ⨅ₙ 𝔽ₙ]` in the first place. Proving the two conclusions in one
-pass avoids running that step twice; the public `tendsto_ae_condExp_iInf` and
-`tendsto_eLpNorm_condExp_iInf` are its two projections. -/
+pass avoids running that step twice. This is the finite-measure case; the public
+`tendsto_ae_condExp_iInf` and `tendsto_eLpNorm_condExp_iInf` extend its two conclusions to a
+measure that is σ-finite on the tail σ-algebra by restricting to tail sets of finite measure. -/
 private theorem tendsto_ae_and_eLpNorm_condExp_iInf [IsFiniteMeasure μ] {𝔽 : ℕ → MeasurableSpace Ω}
     (h_filtration : Antitone 𝔽) (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω)) (f : Ω → ℝ) :
     (∀ᵐ ω ∂μ, Tendsto (fun n => μ[f | 𝔽 n] ω)
@@ -181,34 +193,53 @@ private theorem tendsto_ae_and_eLpNorm_condExp_iInf [IsFiniteMeasure μ] {𝔽 :
       eLpNorm_congr_ae (by filter_upwards [hXlim_eq] with ω h_eq using by simp [h_eq])
     simpa only [h_eLp] using hL1_conv
 
+/-- **Localization to a tail set.** On a set `s` of the tail σ-algebra `⨅ₙ 𝔽ₙ` of a decreasing
+filtration on which `μ` is σ-finite, the conditional expectations for `μ` on every level `𝔽ₙ` and
+on the tail agree almost everywhere on `s` with those for the restriction `μ.restrict s`. -/
+private lemma condExp_restrict_ae_eq_restrict_of_antitone {𝔽 : ℕ → MeasurableSpace Ω}
+    (h_filtration : Antitone 𝔽) (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω))
+    [SigmaFinite (μ.trim ((iInf_le 𝔽 0).trans h_le0))]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : Ω → E}
+    (hfi : Integrable f μ) {s : Set Ω} (hs : MeasurableSet[⨅ n, 𝔽 n] s) :
+    (∀ n, (μ.restrict s)[f | 𝔽 n] =ᵐ[μ.restrict s] μ[f | 𝔽 n]) ∧
+      (μ.restrict s)[f | ⨅ n, 𝔽 n] =ᵐ[μ.restrict s] μ[f | ⨅ n, 𝔽 n] := by
+  have h_le (n : ℕ) : 𝔽 n ≤ mΩ := (h_filtration (Nat.zero_le n)).trans h_le0
+  have (n : ℕ) : SigmaFinite (μ.trim (h_le n)) := sigmaFiniteTrim_mono (h_le n) (iInf_le 𝔽 n)
+  exact ⟨fun n => condExp_restrict_ae_eq_restrict (h_le n) (iInf_le 𝔽 n _ hs) hfi,
+    condExp_restrict_ae_eq_restrict _ hs hfi⟩
+
 /-- **Conditional expectation converges along a decreasing filtration (Lévy's downward theorem).**
 
-For a decreasing filtration `𝔽ₙ`, the sequence `μ[f | 𝔽ₙ]` converges almost surely to
-`μ[f | ⨅ₙ 𝔽ₙ]` — the reverse-martingale (Lévy downward) limit. As in Mathlib's upward
-`MeasureTheory.tendsto_ae_condExp`, no integrability hypothesis is needed: `condExp` vanishes on
-non-integrable arguments, so the statement is trivial there. -/
-theorem tendsto_ae_condExp_iInf [IsFiniteMeasure μ] {𝔽 : ℕ → MeasurableSpace Ω}
-    (h_filtration : Antitone 𝔽) (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω)) (f : Ω → ℝ) :
+For a decreasing filtration `𝔽ₙ` such that `μ` is σ-finite on the tail σ-algebra `⨅ₙ 𝔽ₙ`, the
+sequence `μ[f | 𝔽ₙ]` converges almost everywhere to `μ[f | ⨅ₙ 𝔽ₙ]` — the reverse-martingale
+(Lévy downward) limit. The measure `μ` itself may be infinite; a finite measure is σ-finite on
+every sub-σ-algebra. As in Mathlib's upward `MeasureTheory.tendsto_ae_condExp`, no integrability
+hypothesis is needed: `condExp` vanishes on non-integrable arguments, so the statement is trivial
+there. -/
+theorem tendsto_ae_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω} (h_filtration : Antitone 𝔽)
+    (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω))
+    [SigmaFinite (μ.trim ((iInf_le 𝔽 0).trans h_le0))] (f : Ω → ℝ) :
     ∀ᵐ ω ∂μ, Tendsto
       (fun n => μ[f | 𝔽 n] ω)
       atTop
-      (𝓝 (μ[f | ⨅ n, 𝔽 n] ω)) :=
-  (tendsto_ae_and_eLpNorm_condExp_iInf h_filtration h_le0 f).1
-
-/-- **Conditional expectation converges in `L¹` along a decreasing filtration (Lévy's downward
-theorem, `L¹` form).**
-
-For a decreasing filtration `𝔽ₙ`, the sequence `μ[f | 𝔽ₙ]` converges in `L¹` to `μ[f | ⨅ₙ 𝔽ₙ]`.
-This upgrades the almost-everywhere statement `tendsto_ae_condExp_iInf`: the conditional
-expectations `μ[f | 𝔽ₙ]` of a fixed integrable function form a uniformly integrable family, so
-their a.e. convergence is convergence in `L¹` by Vitali's theorem. As in Mathlib's upward
-`MeasureTheory.tendsto_eLpNorm_condExp`, which this is the downward analogue of, no integrability
-hypothesis is needed: `condExp` vanishes on non-integrable arguments, so the statement is trivial
-there. -/
-theorem tendsto_eLpNorm_condExp_iInf [IsFiniteMeasure μ] {𝔽 : ℕ → MeasurableSpace Ω}
-    (h_filtration : Antitone 𝔽) (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω)) (f : Ω → ℝ) :
-    Tendsto (fun n => eLpNorm (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n]) 1 μ) atTop (𝓝 0) :=
-  (tendsto_ae_and_eLpNorm_condExp_iInf h_filtration h_le0 f).2
+      (𝓝 (μ[f | ⨅ n, 𝔽 n] ω)) := by
+  by_cases hfi : Integrable f μ
+  swap
+  · simp only [condExp_of_not_integrable hfi]
+    exact ae_of_all _ fun _ => tendsto_const_nhds
+  have hle : ⨅ n, 𝔽 n ≤ mΩ := (iInf_le 𝔽 0).trans h_le0
+  -- Cover the space by tail sets of finite measure. On each of them, the conditional expectations
+  -- for `μ` are those for the finite restriction of `μ`, to which the finite case applies.
+  set S := spanningSets (μ.trim hle)
+  have hS (i : ℕ) : MeasurableSet[⨅ n, 𝔽 n] (S i) := measurableSet_spanningSets _ i
+  suffices h : ∀ᵐ ω ∂μ.restrict (⋃ i, S i),
+      Tendsto (fun n => μ[f | 𝔽 n] ω) atTop (𝓝 (μ[f | ⨅ n, 𝔽 n] ω)) by
+    rwa [iUnion_spanningSets, Measure.restrict_univ] at h
+  refine (ae_restrict_iUnion_iff _ _).2 fun i => ?_
+  obtain ⟨hn, hlim⟩ := condExp_restrict_ae_eq_restrict_of_antitone h_filtration h_le0 hfi (hS i)
+  filter_upwards [(tendsto_ae_and_eLpNorm_condExp_iInf (μ := μ.restrict (S i)) h_filtration
+      h_le0 f).1, ae_all_iff.2 hn, hlim] with ω hω hn hlim
+  simpa only [← hn, ← hlim] using hω
 
 /-- `Lᵖ` convergence of the conditional expectations of an essentially bounded function, for
 `p < ∞`, given their convergence in `L¹`. -/
@@ -351,19 +382,144 @@ theorem MemLp.tendsto_eLpNorm_condExp_of_tendsto [IsFiniteMeasure μ]
         (memLp_one_iff_integrable.2 hfi))
   · exact tendsto_eLpNorm_condExp_of_tendsto_of_one_le h_L1 hp1 hp hf
 
+/-- The `Lᵖ` form of Lévy's downward theorem on a tail set `s` of finite measure: there the
+conditional expectations for `μ` agree with those for the finite measure `μ.restrict s`. -/
+private theorem tendsto_eLpNorm_indicator_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω}
+    (h_filtration : Antitone 𝔽) (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω))
+    [SigmaFinite (μ.trim ((iInf_le 𝔽 0).trans h_le0))]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) (hfi : Integrable f μ) {s : Set Ω}
+    (hs : MeasurableSet[⨅ n, 𝔽 n] s) (hμs : μ s ≠ ∞) :
+    Tendsto (fun n => eLpNorm (s.indicator (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n])) p μ) atTop (𝓝 0) := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
+  obtain ⟨hn, hlim⟩ := condExp_restrict_ae_eq_restrict_of_antitone h_filtration h_le0 hfi hs
+  refine ((hf.restrict s).tendsto_eLpNorm_condExp_of_tendsto (fun g =>
+    (tendsto_ae_and_eLpNorm_condExp_iInf (μ := μ.restrict s) h_filtration h_le0 g).2)
+    hp).congr fun n => ?_
+  rw [eLpNorm_indicator_eq_eLpNorm_restrict
+    (((iInf_le 𝔽 0).trans h_le0) _ hs).nullMeasurableSet]
+  exact eLpNorm_congr_ae ((hn n).sub hlim)
+
 /-- **Conditional expectation converges in `Lᵖ` along a decreasing filtration (Lévy's downward
 theorem, `Lᵖ` form).**
 
-For a decreasing filtration `𝔽ₙ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a real
-Banach space, the sequence `μ[f | 𝔽ₙ]` converges in `Lᵖ` to `μ[f | ⨅ₙ 𝔽ₙ]`. For a real `f` and
-`p = 1` the integrability hypothesis is superfluous; see `tendsto_eLpNorm_condExp_iInf`. -/
-theorem MemLp.tendsto_eLpNorm_condExp_iInf [IsFiniteMeasure μ] {𝔽 : ℕ → MeasurableSpace Ω}
+For a decreasing filtration `𝔽ₙ` such that `μ` is σ-finite on the tail σ-algebra `⨅ₙ 𝔽ₙ`, an
+exponent `1 ≤ p < ∞` and `f ∈ Lᵖ` with values in a real Banach space, the sequence `μ[f | 𝔽ₙ]`
+converges in `Lᵖ` to `μ[f | ⨅ₙ 𝔽ₙ]`. The measure `μ` itself may be infinite. For a real `f` and
+`p = 1` the integrability hypothesis is superfluous; see `tendsto_eLpNorm_condExp_iInf`. For a
+finite measure and `p < 1`, the `L¹` convergence gives the `Lᵖ` convergence through
+`TauCeti.MeasureTheory.tendsto_eLpNorm_of_tendsto_eLpNorm_one`. -/
+theorem MemLp.tendsto_eLpNorm_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω}
     (h_filtration : Antitone 𝔽) (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω))
+    [SigmaFinite (μ.trim ((iInf_le 𝔽 0).trans h_le0))]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
-    Tendsto (fun n => eLpNorm (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n]) p μ) atTop (𝓝 0) :=
-  hf.tendsto_eLpNorm_condExp_of_tendsto
-    (MeasureTheory.tendsto_eLpNorm_condExp_iInf h_filtration h_le0) hp
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
+    Tendsto (fun n => eLpNorm (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n]) p μ) atTop (𝓝 0) := by
+  -- Without integrability every conditional expectation of `f` vanishes.
+  by_cases hfi : Integrable f μ
+  swap
+  · simp [condExp_of_not_integrable hfi]
+  have hle : ⨅ n, 𝔽 n ≤ mΩ := (iInf_le 𝔽 0).trans h_le0
+  -- Cover the space by an increasing sequence of tail sets `S i` of finite measure.
+  set S := spanningSets (μ.trim hle)
+  have hS (i : ℕ) : MeasurableSet[⨅ n, 𝔽 n] (S i) := measurableSet_spanningSets _ i
+  have hSn (i n : ℕ) : MeasurableSet[𝔽 n] (S i) := iInf_le 𝔽 n _ (hS i)
+  -- Off `S i`, conditional expectation commutes with the cut-off to the tail set `(S i)ᶜ` and
+  -- contracts the `Lᵖ` seminorm, and the cut-offs of `f` tend to zero by dominated convergence.
+  have htail : Tendsto (fun i => eLpNorm ((S i)ᶜ.indicator f) p μ) atTop (𝓝 0) :=
+    (TauCeti.tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp hf (s := fun i => (S i)ᶜ)
+      (.of_forall fun i => (hle _ (hS i)).compl.nullMeasurableSet)
+      (ae_of_all _ fun ω => (eventually_mem_spanningSets (μ.trim hle) ω).mono
+        fun _ h => not_not.2 h)).congr
+      fun i => (eLpNorm_indicator_eq_eLpNorm_restrict (hle _ (hS i)).compl.nullMeasurableSet).symm
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
+  have hε3 : 0 < ε / 3 := ENNReal.div_pos hε.ne' ENNReal.ofNat_ne_top
+  obtain ⟨i, hi⟩ := (ENNReal.tendsto_nhds_zero.1 htail (ε / 3) hε3).exists
+  -- On `S i` the finite-measure theorem applies.
+  filter_upwards [ENNReal.tendsto_nhds_zero.1 (tendsto_eLpNorm_indicator_condExp_iInf h_filtration
+    h_le0 hp hf hfi (hS i) (measure_spanningSets_trim_lt_top hle μ i).ne) (ε / 3) hε3] with n hn
+  have h_split : μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n] =ᵐ[μ]
+      (S i).indicator (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n]) +
+        (μ[(S i)ᶜ.indicator f | 𝔽 n] - μ[(S i)ᶜ.indicator f | ⨅ n, 𝔽 n]) := by
+    filter_upwards [condExp_indicator hfi (hSn i n).compl,
+      condExp_indicator hfi (hS i).compl] with ω h₁ h₂
+    simp only [Pi.add_apply, Pi.sub_apply, h₁, h₂]
+    by_cases hω : ω ∈ S i <;> simp [hω]
+  have h_compl (m' : MeasurableSpace Ω) : eLpNorm (μ[(S i)ᶜ.indicator f | m']) p μ ≤ ε / 3 :=
+    (eLpNorm_condExp_le_eLpNorm _ hp1).trans hi
+  calc eLpNorm (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n]) p μ
+      ≤ eLpNorm ((S i).indicator (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n])) p μ
+          + (eLpNorm (μ[(S i)ᶜ.indicator f | 𝔽 n]) p μ
+            + eLpNorm (μ[(S i)ᶜ.indicator f | ⨅ n, 𝔽 n]) p μ) := by
+        rw [eLpNorm_congr_ae h_split]
+        refine (eLpNorm_add_le hp1).trans ?_
+        gcongr
+        exact eLpNorm_sub_le hp1
+    _ ≤ ε / 3 + (ε / 3 + ε / 3) := by gcongr <;> apply h_compl
+    _ = ε := by rw [← add_assoc, ENNReal.add_thirds]
+
+/-- **Conditional expectation converges in `L¹` along a decreasing filtration (Lévy's downward
+theorem, `L¹` form).**
+
+For a decreasing filtration `𝔽ₙ` such that `μ` is σ-finite on the tail σ-algebra `⨅ₙ 𝔽ₙ`, the
+sequence `μ[f | 𝔽ₙ]` converges in `L¹` to `μ[f | ⨅ₙ 𝔽ₙ]`. This upgrades the almost-everywhere
+statement `tendsto_ae_condExp_iInf`. As in Mathlib's upward `MeasureTheory.tendsto_eLpNorm_condExp`,
+which this is the downward analogue of, no integrability hypothesis is needed: `condExp` vanishes
+on non-integrable arguments, so the statement is trivial there. -/
+theorem tendsto_eLpNorm_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω} (h_filtration : Antitone 𝔽)
+    (h_le0 : 𝔽 0 ≤ (inferInstance : MeasurableSpace Ω))
+    [SigmaFinite (μ.trim ((iInf_le 𝔽 0).trans h_le0))] (f : Ω → ℝ) :
+    Tendsto (fun n => eLpNorm (μ[f | 𝔽 n] - μ[f | ⨅ n, 𝔽 n]) 1 μ) atTop (𝓝 0) := by
+  by_cases hfi : Integrable f μ
+  · exact (memLp_one_iff_integrable.2 hfi).tendsto_eLpNorm_condExp_iInf h_filtration h_le0
+      le_rfl ENNReal.one_ne_top
+  · simp [condExp_of_not_integrable hfi]
+
+/-- Running the time of a filtration `F` indexed by `ℤ` backwards from `n`, the levels `F (n - i)`
+decrease in `i : ℕ` to the same tail `⨅ j, F j`, so `μ` stays σ-finite on their tail. -/
+lemma Filtration.antitone_sub_natCast_iInf (F : Filtration ℤ mΩ)
+    [SigmaFinite (μ.trim (iInf_le_of_le 0 (F.le 0)))] (n : ℤ) :
+    Antitone (fun i : ℕ => F (n - i)) ∧ ⨅ i : ℕ, F (n - i) = ⨅ j, F j ∧
+      SigmaFinite (μ.trim ((iInf_le (fun i : ℕ => F (n - i)) 0).trans (F.le _))) := by
+  have h_iInf : ⨅ i : ℕ, F (n - i) = ⨅ j, F j :=
+    Monotone.iInf_comp_tendsto_atBot (fun _ _ h => F.mono h)
+      (TauCeti.map_sub_natCast_atTop_eq n).le
+  exact ⟨fun _ _ h => F.mono (by omega), h_iInf,
+    sigmaFiniteTrim_mono ((iInf_le (fun i : ℕ => F (n - i)) 0).trans (F.le _)) h_iInf.ge⟩
+
+/-- **Backward convergence of a martingale, almost everywhere.** A real martingale `f` indexed by
+`ℤ`, for a filtration `F` such that `μ` is σ-finite on the tail σ-algebra `⨅ j, F j`, converges
+almost everywhere as `j → -∞`. The limit is the tail conditional expectation `μ[f n | ⨅ j, F j]`
+of any level `f n`. -/
+theorem Martingale.ae_tendsto_condExp_iInf {F : Filtration ℤ mΩ}
+    [SigmaFinite (μ.trim (iInf_le_of_le 0 (F.le 0)))] {f : ℤ → Ω → ℝ} (hf : Martingale f F μ)
+    (n : ℤ) : ∀ᵐ ω ∂μ, Tendsto (fun j => f j ω) atBot (𝓝 (μ[f n | ⨅ j, F j] ω)) := by
+  -- Run time backwards from `n`: the levels `F (n - i)` decrease in `i : ℕ` to the same tail.
+  obtain ⟨h_anti, h_iInf, _⟩ := F.antitone_sub_natCast_iInf (μ := μ) n
+  have h := tendsto_ae_condExp_iInf (μ := μ) h_anti (F.le _) (f n)
+  rw [h_iInf] at h
+  filter_upwards [h, ae_all_iff.2 fun i : ℕ =>
+    hf.condExp_ae_eq (sub_le_self n (Nat.cast_nonneg i))] with ω hω hi
+  rw [← TauCeti.map_sub_natCast_atTop_eq n, tendsto_map'_iff]
+  exact hω.congr hi
+
+/-- **Backward convergence of a martingale in `Lᵖ`.** A martingale `f` indexed by `ℤ` with values
+in a real Banach space, for a filtration `F` such that `μ` is σ-finite on the tail σ-algebra
+`⨅ j, F j`, converges in `Lᵖ`, `1 ≤ p < ∞`, as `j → -∞`, as soon as one level `f n` lies in `Lᵖ`.
+The limit is the tail conditional expectation `μ[f n | ⨅ j, F j]`. -/
+theorem Martingale.tendsto_eLpNorm_sub_condExp_iInf {F : Filtration ℤ mΩ}
+    [SigmaFinite (μ.trim (iInf_le_of_le 0 (F.le 0)))]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℤ → Ω → E}
+    (hf : Martingale f F μ) {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {n : ℤ}
+    (hfn : MemLp (f n) p μ) :
+    Tendsto (fun j => eLpNorm (f j - μ[f n | ⨅ j, F j]) p μ) atBot (𝓝 0) := by
+  -- Run time backwards from `n`: the levels `F (n - i)` decrease in `i : ℕ` to the same tail.
+  obtain ⟨h_anti, h_iInf, _⟩ := F.antitone_sub_natCast_iInf (μ := μ) n
+  have h := hfn.tendsto_eLpNorm_condExp_iInf h_anti (F.le _) hp1 hp
+  rw [h_iInf] at h
+  rw [← TauCeti.map_sub_natCast_atTop_eq n, tendsto_map'_iff]
+  exact h.congr fun i => eLpNorm_congr_ae
+    ((hf.condExp_ae_eq (sub_le_self n (Nat.cast_nonneg i))).sub EventuallyEq.rfl)
 
 /-- **Conditional expectation converges in `Lᵖ` along a filtration (Lévy's upward theorem, `Lᵖ`
 form).**

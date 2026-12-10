@@ -19,7 +19,7 @@ import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
-import TauCeti.Probability.Moments.Covariance
+import TauCeti.Probability.Moments.Covariance.Basic
 
 /-!
 # Vector Brownian motion on real inner-product spaces

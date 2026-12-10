@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Embedding
+public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.BaseChange
 
 /-!
@@ -22,7 +23,9 @@ With `Q = q²`, the additive elements satisfy `J_i = 1 + (Q - 1) L_i`. They are 
 at `Q = 1`, without dividing by `Q - 1`. The last element centralizes the preceding stage;
 these are the commuting elements used to distinguish successive branches of finite Hecke
 modules. Self-adjointness for the real-parameter involution is proved in
-`TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Star`.
+`TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Star`; for any representation and any bilinear
+form for which the generators act self-adjointly, so do the additive elements
+(`TauCeti.TypeAHeckeAlgebra.isSelfAdjoint_additiveJucysMurphy_of_forall_isSelfAdjoint_T`).
 
 ## References
 
@@ -262,5 +265,31 @@ theorem commute_sum_additiveJucysMurphy (x : TypeAHeckeAlgebra R q n) :
   cases n with
   | zero => exact Fin.elim0 i
   | succ n => exact (commute_T_sum_additiveJucysMurphy i).symm
+
+section Representation
+
+variable {M : Type*} [AddCommGroup M] [Module R M]
+  {ρ : TypeAHeckeAlgebra R q n →ₐ[R] Module.End R M} {B : LinearMap.BilinForm R M}
+
+/-- If the generators of `H_n(q)` act self-adjointly for a bilinear form, so do the additive
+Jucys–Murphy elements. -/
+theorem isSelfAdjoint_additiveJucysMurphy_of_forall_isSelfAdjoint_T
+    (hB : ∀ i, B.IsSelfAdjoint (ρ (T q i))) (i : Fin n) :
+    B.IsSelfAdjoint (ρ (additiveJucysMurphy q i)) := by
+  obtain ⟨k, hk⟩ := i
+  induction k with
+  | zero =>
+    have : NeZero n := ⟨by omega⟩
+    rw [show (⟨0, hk⟩ : Fin n) = 0 from Fin.ext (Fin.val_zero n).symm, additiveJucysMurphy_zero,
+      map_zero]
+    exact LinearMap.isAdjointPair_zero
+  | succ k ih =>
+    have hT := hB ⟨k, by omega⟩
+    have h := ((hT.mul (ih (by omega))).mul hT).add (hT.smul (↑q⁻¹ : R))
+    rw [← mul_assoc] at h
+    rw [additiveJucysMurphy_succ, map_add, map_mul, map_mul, map_smul]
+    exact h
+
+end Representation
 
 end TauCeti.TypeAHeckeAlgebra

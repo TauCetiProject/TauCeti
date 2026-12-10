@@ -72,6 +72,7 @@ composition. Immersions of affinoid spaces are defined by conditions on these st
 * `TauCeti.AffinoidSubdomain.instIsLocalRingStalk`: the stalk is a local ring.
 * `TauCeti.AffinoidSubdomain.maximalIdeal_stalk`: its maximal ideal is `𝔪ₓ 𝒪_{Sp A,x}`.
 * `TauCeti.AffinoidSubdomain.localizationToStalk_injective`: `A_𝔪 → 𝒪_{Sp A,x}` is injective.
+* `TauCeti.AffinoidSubdomain.comap_maximalIdeal_stalk_pow`: the germ map pulls `𝔪ⁿ` back to `𝔪ₓⁿ`.
 * `TauCeti.AffinoidSubdomain.germ_mem_map_germ_iff`: membership of a germ in an ideal extended
   from the sections over a neighbourhood is witnessed on a smaller neighbourhood.
 * `TauCeti.AffinoidSubdomain.iInf_sup_maximalIdeal_stalk_pow_eq`: finitely generated ideals of the
@@ -403,6 +404,13 @@ germ. -/
 theorem quotientPowEquiv_mk (n : ℕ) (a : A) :
     quotientPowEquiv K x n (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (toStalk K x a) :=
   (rfl)
+
+/-- The germ map `A → 𝒪_{Sp A,x}` pulls the `n`-th power of the maximal ideal back to `𝔪ₓⁿ`. -/
+theorem comap_maximalIdeal_stalk_pow (n : ℕ) :
+    (maximalIdeal (stalk K x) ^ n).comap (toStalk K x) = x.asIdeal ^ n :=
+  Ideal.ext fun a ↦ by
+    rw [Ideal.mem_comap, ← Ideal.Quotient.eq_zero_iff_mem, ← quotientPowEquiv_mk,
+      EmbeddingLike.map_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem]
 
 variable (K x) in
 /-- **The completions agree.** The germ map induces an isomorphism from the `𝔪ₓ`-adic completion

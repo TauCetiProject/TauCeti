@@ -144,7 +144,7 @@ lemma heckeGen_mem_pLocalSubring (k : Fin n) : heckeGen n p k ∈ pLocalSubring 
   have h_eq : heckeGen n p k = diagElem (primePowDiag n p (heckeGenExponent n k)) :=
     congrArg diagElem (heckeGenDiag_eq_primePowDiag n p k)
   rw [h_eq]
-  exact diagElem_primePowDiag_mem_pLocalSubring n p _ (heckeGenExponent_monotone n k)
+  exact diagElem_primePowDiag_mem_pLocalSubring n p _
 
 end TGen
 
