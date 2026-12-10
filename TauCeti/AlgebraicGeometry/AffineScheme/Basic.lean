@@ -13,9 +13,11 @@ public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
 # Affine schemes: the spectrum, fixed points, and actions on global sections
@@ -118,6 +120,8 @@ be injective. This is the local reason why an affine blowup changes nothing away
   open of `f` is covered by those of a set `s` iff `f` is in the radical of the ideal spanned by
   `s`; `AlgebraicGeometry.IsAffineOpen.mem_radical_span_setOf_basicOpen_mem_sieve` is the
   resulting statement for covering sieves of a basic open.
+* `AlgebraicGeometry.Scheme.dense_basicOpen_of_mem_nonZeroDivisors`: on an affine scheme, the
+  basic open of a nonzerodivisor is dense.
 * `TauCeti.AlgebraicGeometry.overPullback_map_bijective_of_isIso_appTop`: over an affine base,
   base change along `j : T ⟶ S` is a bijection on morphisms `Y ⟶ Y'` into an affine `Y'` when
   `Γ(Y, 𝒪) → Γ(Y ×_S T, 𝒪)` is an isomorphism.
@@ -729,6 +733,15 @@ theorem Scheme.Hom.isLocalization_app_of_inf_opensRange_eq {X Y : Scheme.{u}} (j
         congrArg (j.appIso (j ⁻¹ᵁ U)).hom congr($(key).hom x)
     _ = _ := (j.appIso (j ⁻¹ᵁ U)).inv_hom_id_apply _
 
+/-- On an affine scheme, the basic open of a nonzerodivisor is dense: this is
+`PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors` transported along `Spec Γ(S, ⊤) ≅ S`. -/
+theorem Scheme.dense_basicOpen_of_mem_nonZeroDivisors {S : Scheme.{u}} [IsAffine S]
+    {g : Γ(S, ⊤)} (hg : g ∈ nonZeroDivisors Γ(S, ⊤)) : Dense (S.basicOpen g : Set S) := by
+  have hS := isAffineOpen_top S
+  rw [← hS.fromSpec_image_basicOpen]
+  exact DenseRange.dense_image (f := hS.fromSpec) (by simp [DenseRange])
+    hS.fromSpec.continuous (PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors hg)
+
 end AlgebraicGeometry
 
 namespace TauCeti.AlgebraicGeometry
@@ -817,16 +830,10 @@ theorem overPullback_map_bijective_of_isIntegrallyClosedIn {S T : Scheme.{u}} [I
         ← Scheme.Hom.comp_appTop, hχS]
     rw [hcomp] at hb
     exact hint hb.of_comp
-  choose σ hσ using hrange
-  let σr : Γ(Y'.left, ⊤) ⟶ Γ(Y.left, ⊤) := CommRingCat.ofHom
-    { toFun := σ
-      map_one' := hinj (by rw [hσ, map_one, map_one])
-      map_mul' := fun a b ↦ hinj (by rw [hσ, map_mul, map_mul, hσ, hσ])
-      map_zero' := hinj (by rw [hσ, map_zero, map_zero])
-      map_add' := fun a b ↦ hinj (by rw [hσ, map_add, map_add, hσ, hσ]) }
-  have hσr : σr ≫ e.appTop = χ.appTop := by
-    ext b
-    exact hσ b
+  let σr : Γ(Y'.left, ⊤) ⟶ Γ(Y.left, ⊤) :=
+    CommRingCat.ofHom (χ.appTop.hom.codRestrictOfInjective e.appTop.hom hinj hrange)
+  have hσr : σr ≫ e.appTop = χ.appTop :=
+    CommRingCat.hom_ext (RingHom.codRestrictOfInjective_comp _ _ hinj hrange)
   -- The extension is the morphism into the affine scheme `Y'` with this effect on functions.
   refine ⟨Y.left.toSpecΓ ≫ Spec.map σr ≫ Y'.left.isoSpec.inv, ?_⟩
   rw [Scheme.toSpecΓ_naturality_assoc, ← Spec.map_comp_assoc, hσr,

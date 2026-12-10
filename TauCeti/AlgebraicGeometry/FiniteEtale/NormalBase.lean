@@ -13,7 +13,7 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
 import TauCeti.AlgebraicGeometry.FiniteEtale.ZariskiLocal
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Normal
 import TauCeti.AlgebraicGeometry.PuncturedSpectrum.Normal
-import TauCeti.RingTheory.Spectrum.Prime.Topology
+import TauCeti.RingTheory.Flat.NonZeroDivisors
 
 /-!
 # Restricting finite étale schemes over a normal base to a dense open
@@ -85,14 +85,6 @@ section Affine
 
 variable {S : Scheme.{u}} [IsAffine S]
 
-/-- On an affine scheme, the basic open of a nonzerodivisor is dense. -/
-private theorem dense_basicOpen_of_mem_nonZeroDivisors {g : Γ(S, ⊤)} (hg : g ∈ Γ(S, ⊤)⁰) :
-    Dense (S.basicOpen g : Set S) := by
-  have hS := isAffineOpen_top S
-  rw [← hS.fromSpec_image_basicOpen]
-  exact DenseRange.dense_image (f := hS.fromSpec) (by simp [DenseRange])
-    hS.fromSpec.continuous (PrimeSpectrum.dense_basicOpen_of_mem_nonZeroDivisors hg)
-
 /-- Over a normal affine scheme `S`, the functions of a finite étale scheme `Y` are integrally
 closed in the functions of its restriction to the basic open of a nonzerodivisor `g` of
 `Γ(S, 𝒪)`. -/
@@ -111,14 +103,7 @@ private theorem isIntegrallyClosedIn_appTop_pullback_fst_basicOpen [IsNormalSche
   have hB : IsNormalScheme (Spec Γ(Y.obj.left, ⊤)) :=
     isNormalScheme_iff_forall_affineOpens.mp hY ⟨⊤, isAffineOpen_top _⟩
   -- The image `s` of `g` is a nonzerodivisor, as `Y` is flat over `S`.
-  have hs : s ∈ Γ(Y.obj.left, ⊤)⁰ := by
-    have := Y.obj.hom.flat_appTop
-    algebraize [Y.obj.hom.appTop.hom]
-    have hreg := Module.Flat.isSMulRegular_of_nonZeroDivisors (M := Γ(Y.obj.left, ⊤)) hg
-    refine mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ hreg ?_
-    change g • x = g • 0
-    rw [smul_zero, Algebra.smul_def, mul_comm]
-    exact hx
+  have hs : s ∈ Γ(Y.obj.left, ⊤)⁰ := Y.obj.hom.flat_appTop.map_mem_nonZeroDivisors hg
   -- `Y ×_S D(g)` is the basic open of `s` in `Y`, so its functions are `Γ(Y, 𝒪)_s`.
   have hrange : ⊤ ⊓ e.opensRange = Y.obj.left.basicOpen s := by
     rw [top_inf_eq, Scheme.Hom.opensRange_pullbackFst, Scheme.Opens.opensRange_ι,
@@ -130,7 +115,8 @@ private theorem isIntegrallyClosedIn_appTop_pullback_fst_basicOpen [IsNormalSche
     (Submonoid.powers_le.mpr hs) ⊤
     (fun p _ ↦ ((isNormalScheme_Spec_iff_forall_localization _).mp hB p.asIdeal).2)
     (by
-      rw [show (⊤ : (Spec (.of Γ(Y.obj.left, ⊤))).Opens).leTop = 𝟙 ⊤ from rfl, op_id,
+      -- Morphisms between opens are unique, so `⊤ ≤ ⊤` is the identity.
+      rw [Subsingleton.elim (⊤ : (Spec (.of Γ(Y.obj.left, ⊤))).Opens).leTop (𝟙 ⊤), op_id,
         CategoryTheory.Functor.map_id]
       exact Function.bijective_id)
 
@@ -149,7 +135,7 @@ noncomputable def fullyFaithfulPullbackιOfBasicOpenLE [IsNormalScheme S] (W : S
     {g : Γ(S, ⊤)} (hg : g ∈ Γ(S, ⊤)⁰) (hW : S.basicOpen g ≤ W) :
     (pullback W.ι).FullyFaithful :=
   have ⟨_, _⟩ : (pullback W.ι).Full ∧ (pullback W.ι).Faithful := by
-    have hdense := dense_basicOpen_of_mem_nonZeroDivisors hg
+    have hdense := Scheme.dense_basicOpen_of_mem_nonZeroDivisors hg
     have := Opens.isDominant_ι (hdense.mono hW)
     have := Opens.isDominant_homOfLE hdense hW
     have := full_pullback_basicOpen_ι hg
