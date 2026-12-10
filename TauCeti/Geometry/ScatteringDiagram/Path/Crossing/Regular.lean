@@ -50,16 +50,8 @@ theorem segmentCrossingWord_eq_zpow_of_single_wall
   by_cases hex : ∃ t, (P, t) ∈ crossings x y
   · rw [ite_eq_left hex]
     obtain ⟨t, ht⟩ := hex
-    have hlist : C.orderedCrossings e = [(P, t)] := by
-      refine (C.orderedCrossings_eq_iff e _).mpr ⟨by simp, fun a => ?_⟩
-      rcases a with ⟨Q, s⟩
-      refine List.mem_singleton.trans ⟨fun he => he ▸ ht, fun hs => ?_⟩
-      have hQP := hcross hs
-      subst Q
-      exact Prod.ext rfl (e.down.subsingleton_crossing P
-        ((mem_crossings x y P s).mp hs) ((mem_crossings x y P t).mp ht))
-    simp only [segmentCrossingWord_def, hlist, List.reverse_singleton, List.map_singleton,
-      List.prod_singleton, crossingLetter_eq_zpow]
+    simp only [segmentCrossingWord_def, C.orderedCrossings_eq_singleton_of_single_wall e ht hcross,
+      List.reverse_singleton, List.map_singleton, List.prod_singleton, crossingLetter_eq_zpow]
   · have hempty : crossings x y = ∅ := by
       refine eq_empty_iff_forall_notMem.mpr ?_
       rintro ⟨Q, t⟩ ht
@@ -78,18 +70,12 @@ theorem crossingWord_eq_one_of_forall_disjoint (p : AdmissiblePLPath x y)
     (hmiss : ∀ P : C.walls, Disjoint U (P : Set V))
     (hp : ∀ z ∈ p.vertices, z.val ∈ U) :
     p.crossingWord ν = 1 := by
-  induction p with
-  | nil => simp
-  | @cons u v p e ih =>
-    have hp' : ∀ z ∈ p.vertices, z.val ∈ U :=
-      fun z hz => hp z ((p.mem_vertices_cons e).mpr (.inl hz))
-    have he : crossings u v = ∅ := by
-      refine eq_empty_iff_forall_notMem.mpr ?_
-      rintro ⟨P, t⟩
-      exact notMem_crossings_of_disjoint hU (hp' u p.end_mem_vertices)
-        (hp v (p.cons e).end_mem_vertices) (hmiss P)
-    rw [crossingWord_cons, C.segmentCrossingWord_eq_one_of_crossings_eq_empty ν e he, ih hp',
-      one_mul]
+  have he : p.signedCrossingEvents ν = [] := by
+    refine List.eq_nil_iff_forall_not_mem.mpr fun S hS => ?_
+    obtain ⟨a, ha⟩ := nonempty_of_mem_signedCrossingEvents ν p hS
+    exact (inter_nonempty_of_mem_signedCrossingEvents p ν hU hp hS ha).ne_empty (hmiss a.1).inter_eq
+  simp only [crossingWord_eq_prod_signedCrossingEvents, he, List.reverse_nil, List.map_nil,
+    List.prod_nil]
 
 /-- All paths with vertices in a convex region with one hyperplane slice have crossing
 word determined by the drop in the endpoint side indicator of that wall. -/
