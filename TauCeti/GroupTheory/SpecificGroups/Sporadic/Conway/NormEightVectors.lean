@@ -140,13 +140,8 @@ private theorem exists_mem_apply_zero_eq (hN : monomialSubgroup ≤ K)
 /-- Isometries of the Leech lattice permute the vectors of norm `8`, in congruence
 coordinates. -/
 private theorem exists_apply_intCast_div_two_eq (g : Co0) {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors) :
-    ∃ a' ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors,
-      g (fun i ↦ (a i : ℚ) / 2) = fun i ↦ (a' i : ℚ) / 2 := by
+    (ha : a ∈ leechNormEightVectors) :
+    ∃ a' ∈ leechNormEightVectors, g (fun i ↦ (a i : ℚ) / 2) = fun i ↦ (a' i : ℚ) / 2 := by
   have hx := ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_sixtyFour_iff a).mpr ha).1
   have hnorm : g.carrierEquiv ⟨_, hx⟩ ∈ leechLattice.vectorsOfNorm 8 :=
     (g.carrierEquiv_mem_vectorsOfNorm_iff _ 8).mpr
@@ -161,14 +156,9 @@ subgroup and Conway's isometry carries `a` to a vector of norm `8` whose coordin
 `(v + 3 w) / 2`. -/
 private theorem exists_two_mul_apply_zero_eq (hN : monomialSubgroup ≤ K)
     (hξ : sextetIsometry isSextet_standardSextet 0 ∈ K) {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors)
-    {S : Finset (Fin 24)} (hS : 2 < #S) {q : Fin 24} (hq : q ∉ S) {v w : ℤ} (hv : |a q| = v)
-    (hw : ∀ p ∈ S, |a p| = w) :
-    ∃ g ∈ K, ∃ a' ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors,
+    (ha : a ∈ leechNormEightVectors) {S : Finset (Fin 24)} (hS : 2 < #S) {q : Fin 24}
+    (hq : q ∉ S) {v w : ℤ} (hv : |a q| = v) (hw : ∀ p ∈ S, |a p| = w) :
+    ∃ g ∈ K, ∃ a' ∈ leechNormEightVectors,
       g (fun i ↦ (a i : ℚ) / 2) = (fun i ↦ (a' i : ℚ) / 2) ∧ 2 * a' 0 = v + 3 * w := by
   obtain ⟨p₁, hp₁, p₂, hp₂, p₃, hp₃, h₁₂, h₁₃, h₂₃⟩ := two_lt_card.mp hS
   have hnodup : [q, p₁, p₂, p₃].Nodup := by
@@ -250,14 +240,11 @@ include hN hξ
 absolute value `w`, where `v + 3 w = 10`, lies in the orbit of the base vector: the fusion step
 carries it to a vector with the coordinate `5`, which has the shape `(±5, ∓3², ±1²¹)`. -/
 private theorem exists_mem_apply_eq_baseVector_of_add_eq_ten {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors)
-    {S : Finset (Fin 24)} (hS : 2 < #S) {q : Fin 24} (hq : q ∉ S) {v w : ℤ} (hv : |a q| = v)
-    (hw : ∀ p ∈ S, |a p| = w) (h : v + 3 * w = 10) :
+    (ha : a ∈ leechNormEightVectors) {S : Finset (Fin 24)} (hS : 2 < #S) {q : Fin 24}
+    (hq : q ∉ S) {v w : ℤ} (hv : |a q| = v) (hw : ∀ p ∈ S, |a p| = w) (h : v + 3 * w = 10) :
     ∃ g ∈ K, g (fun i ↦ (a i : ℚ) / 2) = baseVector := by
   obtain ⟨g, hg, a', ha', hga', ha'0⟩ := exists_two_mul_apply_zero_eq hN hξ ha hS hq hv hw
-  have h5 : |a' 0| = 5 := by rw [show a' 0 = 5 by omega]; rfl
+  have h5 : |a' 0| = 5 := by rw [show a' 0 = 5 by omega]; norm_num
   exact exists_mem_apply_eq_baseVector_of_apply_eq hg hga'
     (exists_mem_apply_eq_baseVector_of_mem_leechOddTriadVectors hN
       (mem_leechOddTriadVectors_of_abs_apply_eq_five ha' h5))
@@ -270,7 +257,7 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechOddPentadVectors {a :
   obtain ⟨q, -, hq⟩ := exists_mem_notMem_of_card_lt_card
     (by rw [hT, card_univ, Fintype.card_fin]; norm_num : #T < #(univ : Finset (Fin 24)))
   refine exists_mem_apply_eq_baseVector_of_add_eq_ten hN hξ
-    (Or.inl (Or.inr ha)) (S := T) (by omega) hq
+    (leechOddPentadVectors_subset_leechNormEightVectors ha) (S := T) (by omega) hq
     (v := 1) (w := 3) ?_ (fun p hp ↦ ?_) (by norm_num)
   · rcases (c q).eq_zero_or_eq_one with h | h <;> simp [hq, h, ZMod.val_one]
   · rcases (c p).eq_zero_or_eq_one with h | h <;> simp [hp, h, ZMod.val_one]
@@ -282,7 +269,7 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechOctadPairVectors {a :
   obtain ⟨c, -, hc8, d, -, -, i, j, hij, hi, hj, s, t, rfl⟩ := mem_leechOctadPairVectors.mp ha
   rw [hammingNorm] at hc8
   refine exists_mem_apply_eq_baseVector_of_add_eq_ten hN hξ
-    (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ha)))))) (S := univ.filter fun k ↦ c k ≠ 0)
+    (leechOctadPairVectors_subset_leechNormEightVectors ha) (S := univ.filter fun k ↦ c k ≠ 0)
     (by omega) (q := i) (by simp [hi]) (v := 4) (w := 2) ?_ (fun p hp ↦ ?_) (by norm_num)
   · have h0 : leechOctadVector c d i = 0 := by
       rw [← abs_eq_zero, abs_leechOctadVector, hi, ZMod.val_zero, Nat.cast_zero, mul_zero]
@@ -303,7 +290,7 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechDodecadVectors {a : F
   obtain ⟨c, -, hc12, d, -, -, j, hj, s, rfl⟩ := mem_leechDodecadVectors.mp ha
   rw [hammingNorm] at hc12
   refine exists_mem_apply_eq_baseVector_of_add_eq_ten hN hξ
-    (Or.inl (Or.inl (Or.inl (Or.inr ha)))) (S := univ.filter fun k ↦ c k ≠ 0)
+    (leechDodecadVectors_subset_leechNormEightVectors ha) (S := univ.filter fun k ↦ c k ≠ 0)
     (by omega) (q := j) (by simp [hj]) (v := 4) (w := 2) ?_ (fun p hp ↦ ?_) (by norm_num)
   · have h0 : leechOctadVector c d j = 0 := by
       rw [← abs_eq_zero, abs_leechOctadVector, hj, ZMod.val_zero, Nat.cast_zero, mul_zero]
@@ -318,14 +305,11 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechDodecadVectors {a : F
 the orbit of the base vector: the fusion step carries it to a vector with the coordinate `3`,
 which has one of the two odd shapes. -/
 private theorem exists_mem_apply_eq_baseVector_of_abs_eq_two {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors)
-    {S : Finset (Fin 24)} (hS : 2 < #S) {q : Fin 24} (hq : q ∉ S) (hv : |a q| = 0)
-    (hw : ∀ p ∈ S, |a p| = 2) :
+    (ha : a ∈ leechNormEightVectors) {S : Finset (Fin 24)} (hS : 2 < #S) {q : Fin 24}
+    (hq : q ∉ S) (hv : |a q| = 0) (hw : ∀ p ∈ S, |a p| = 2) :
     ∃ g ∈ K, g (fun i ↦ (a i : ℚ) / 2) = baseVector := by
   obtain ⟨g, hg, a', ha', hga', ha'0⟩ := exists_two_mul_apply_zero_eq hN hξ ha hS hq hv hw
-  have h3 : |a' 0| = 3 := by rw [show a' 0 = 3 by omega]; rfl
+  have h3 : |a' 0| = 3 := by rw [show a' 0 = 3 by omega]; norm_num
   refine exists_mem_apply_eq_baseVector_of_apply_eq hg hga' ?_
   rcases mem_leechOddPentadVectors_union_leechOddTriadVectors_of_abs_apply_eq_three ha' h3
     with h | h
@@ -345,7 +329,7 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechTripledOctadVectors {
   have hq0 := hq (mem_univ q)
   -- The seven coordinates `±2` of the octad, and a coordinate `0` off it.
   refine exists_mem_apply_eq_baseVector_of_abs_eq_two hN hξ
-    (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ha)))))
+    (leechTripledOctadVectors_subset_leechNormEightVectors ha)
     (S := (univ.filter fun k ↦ c k ≠ 0).erase j)
     (by rw [card_erase_of_mem (by simpa using hj), hc8]; norm_num) (q := q)
     (fun h ↦ (mem_filter.mp (mem_of_mem_erase h)).2 hq0) ?_ fun p hp ↦ ?_
@@ -365,7 +349,7 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechHexadecadVectors {a :
     (by rw [hc16, card_univ, Fintype.card_fin]; norm_num :
       #(univ.filter fun k ↦ c k ≠ 0) < #(univ : Finset (Fin 24)))
   refine exists_mem_apply_eq_baseVector_of_abs_eq_two hN hξ
-    (Or.inl (Or.inl (Or.inr ha))) (S := univ.filter fun k ↦ c k ≠ 0)
+    (leechHexadecadVectors_subset_leechNormEightVectors ha) (S := univ.filter fun k ↦ c k ≠ 0)
     (by omega) hq ?_ fun p hp ↦ ?_
   · rw [mem_filter, not_and, not_not] at hq
     rw [abs_leechOctadVector, hq (mem_univ q), ZMod.val_zero, Nat.cast_zero, mul_zero]
@@ -384,7 +368,7 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechTetradVectors {a : Fi
     (by rw [hc4, card_univ, Fintype.card_fin]; norm_num :
       #(univ.filter fun k ↦ c k ≠ 0) < #(univ : Finset (Fin 24)))
   obtain ⟨g, hg, a', ha', hga', ha'0⟩ := exists_two_mul_apply_zero_eq hN hξ
-    (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ha)))))))
+    (leechTetradVectors_subset_leechNormEightVectors ha)
     (S := univ.filter fun k ↦ c k ≠ 0)
     (by omega) hq (v := 0) (w := 4)
     (by
@@ -395,7 +379,7 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechTetradVectors {a : Fi
       rw [abs_mul, abs_leechOctadVector,
         (c p).eq_zero_or_eq_one.resolve_left (mem_filter.mp hp).2, ZMod.val_one]
       norm_num
-  have h6 : |a' 0| = 6 := by rw [show a' 0 = 6 by omega]; rfl
+  have h6 : |a' 0| = 6 := by rw [show a' 0 = 6 by omega]; norm_num
   exact exists_mem_apply_eq_baseVector_of_apply_eq hg hga'
     (exists_mem_apply_eq_baseVector_of_mem_leechTripledOctadVectors hN hξ
       (mem_leechTripledOctadVectors_of_abs_apply_eq_six ha' h6))
@@ -408,17 +392,23 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechAxisVectors {a : Fin 
     ∃ g ∈ K, g (fun i ↦ (a i : ℚ) / 2) = baseVector := by
   obtain ⟨i, s, rfl⟩ := mem_leechAxisVectors.mp ha
   obtain ⟨g, hg, a', ha', hga', ha'0⟩ := exists_two_mul_apply_zero_eq hN hξ
-    (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ha))))))) (S := univ.erase i)
+    (leechAxisVectors_subset_leechNormEightVectors ha) (S := univ.erase i)
     (by rw [card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin]; norm_num)
     (notMem_erase i univ) (v := 8) (w := 0)
     (by rcases Int.units_eq_one_or s with rfl | rfl <;> simp)
     fun p hp ↦ by rw [Pi.single_eq_of_ne (ne_of_mem_erase hp), abs_zero]
-  have h4 : |a' 0| = 4 := by rw [show a' 0 = 4 by omega]; rfl
+  have h4 : |a' 0| = 4 := by rw [show a' 0 = 4 by omega]; norm_num
   refine exists_mem_apply_eq_baseVector_of_apply_eq hg hga' ?_
-  rcases mem_leechTetradVectors_union_of_abs_apply_eq_four ha' h4 with (h | h) | h
+  -- Of the eight shapes, the other five have no coordinate `±4`.
+  rcases mem_leechNormEightVectors.mp ha' with h | h | h | h | h | h | h | h
+  · simpa [h4] using abs_apply_mem_of_mem_leechAxisVectors h 0
   · exact exists_mem_apply_eq_baseVector_of_mem_leechTetradVectors hN hξ h
   · exact exists_mem_apply_eq_baseVector_of_mem_leechOctadPairVectors hN hξ h
+  · simpa [h4] using abs_apply_mem_of_mem_leechTripledOctadVectors h 0
   · exact exists_mem_apply_eq_baseVector_of_mem_leechDodecadVectors hN hξ h
+  · simpa [h4] using abs_apply_mem_of_mem_leechHexadecadVectors h 0
+  · simpa [h4] using abs_apply_mem_of_mem_leechOddPentadVectors h 0
+  · simpa [h4] using abs_apply_mem_of_mem_leechOddTriadVectors h 0
 
 /-! ### Transitivity on the vectors of norm eight -/
 
@@ -426,11 +416,9 @@ private theorem exists_mem_apply_eq_baseVector_of_mem_leechAxisVectors {a : Fin 
 of `(5, -3, -3, 1, …, 1) / 2` under any subgroup of `Co₀` containing the monomial subgroup and
 Conway's isometry of the standard sextet. -/
 private theorem exists_mem_apply_eq_baseVector {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors) :
+    (ha : a ∈ leechNormEightVectors) :
     ∃ g ∈ K, g (fun i ↦ (a i : ℚ) / 2) = baseVector := by
-  rcases ha with ((((((h | h) | h) | h) | h) | h) | h) | h
+  rcases mem_leechNormEightVectors.mp ha with h | h | h | h | h | h | h | h
   exacts [exists_mem_apply_eq_baseVector_of_mem_leechAxisVectors hN hξ h,
     exists_mem_apply_eq_baseVector_of_mem_leechTetradVectors hN hξ h,
     exists_mem_apply_eq_baseVector_of_mem_leechOctadPairVectors hN hξ h,
@@ -459,9 +447,7 @@ private theorem exists_mem_apply_eq_of_mem_vectorsOfNorm_eight {x y : leechLatti
 
 /-- **The monomial subgroup and Conway's isometry generate `Co₀`**: a subgroup of the isometry
 group of the Leech lattice containing the monomial subgroup `2¹² : M₂₄` and Conway's isometry of
-the standard sextet is the whole group. Such a subgroup is transitive on the vectors of norm `8`,
-so it moves the frame class of `Λ / 2Λ` to every class of its orbit, and it contains the
-stabilizer of the frame class. -/
+the standard sextet is the whole group. -/
 theorem eq_top_of_monomialSubgroup_le_of_sextetIsometry_mem : K = ⊤ := by
   refine eq_top_of_monomialSubgroup_le hN fun g ↦ ?_
   have h0 : leechFrameVector 0 ∈ leechLattice.vectorsOfNorm 8 :=

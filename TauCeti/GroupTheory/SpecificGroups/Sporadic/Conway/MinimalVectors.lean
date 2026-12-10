@@ -175,11 +175,10 @@ private theorem exists_apply_zero_eq_units {K : Subgroup Co0}
     ∃ g ∈ K, ∃ s : ℤˣ, g (fun i ↦ (a i : ℚ) / 2) 0 = ((2 * (s : ℤ) : ℤ) : ℚ) / 2 := by
   obtain ⟨i, j, hij, s, t, rfl⟩ := mem_leechPairVectors.mp ha
   -- A Golay automorphism `σ` with `σ 0 = i` and `σ 4 = j`.
-  have : IsMultiplyPretransitive (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
-      (Fin 24) 2 := isMultiplyPretransitive_of_le (n := 5) (by norm_num) (by simp)
-  obtain ⟨σ, hσ0, hσ4⟩ := is_two_pretransitive_iff.mp this
-    (show (0 : Fin 24) ≠ 4 by decide) hij.ne
-  rw [Subgroup.smul_def, Equiv.Perm.smul_def] at hσ0 hσ4
+  obtain ⟨σ, hσ⟩ := exists_permutationAut_apply_eq (n := 2) (by norm_num)
+    ⟨![0, 4], by decide⟩ ⟨![i, j], List.nodup_ofFn.mp (by simpa using hij.ne)⟩
+  have hσ0 : (σ : Equiv.Perm (Fin 24)) 0 = i := hσ 0
+  have hσ4 : (σ : Equiv.Perm (Fin 24)) 4 = j := hσ 1
   have hne : ∀ k : Fin 24, k ≠ 0 → k ≠ 4 →
       (σ : Equiv.Perm (Fin 24)) k ≠ i ∧ (σ : Equiv.Perm (Fin 24)) k ≠ j := fun k hk0 hk4 ↦
     ⟨fun h ↦ hk0 ((σ : Equiv.Perm (Fin 24)).injective (h.trans hσ0.symm)),

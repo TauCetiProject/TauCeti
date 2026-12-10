@@ -50,6 +50,7 @@ congruence holds automatically, because Golay weights are divisible by four.
   `TauCeti.leechTripledOctadVectors`, `TauCeti.leechDodecadVectors`,
   `TauCeti.leechHexadecadVectors`, `TauCeti.leechOddPentadVectors`,
   `TauCeti.leechOddTriadVectors`: the eight families, as sets of integer vectors.
+* `TauCeti.leechNormEightVectors`: their union.
 
 ## Main results
 
@@ -63,10 +64,9 @@ congruence holds automatically, because Golay weights are divisible by four.
 * `TauCeti.abs_apply_mem_of_mem_leechAxisVectors` and its seven analogues: the absolute values
   that the coordinates of a vector of each family take.
 * `TauCeti.mem_leechOddPentadVectors_union_leechOddTriadVectors_of_abs_apply_eq_three`,
-  `TauCeti.mem_leechTetradVectors_union_of_abs_apply_eq_four`,
   `TauCeti.mem_leechOddTriadVectors_of_abs_apply_eq_five` and
-  `TauCeti.mem_leechTripledOctadVectors_of_abs_apply_eq_six`: a single coordinate `±3`, `±4`,
-  `±5` or `±6` of a vector of norm `8` restricts its family.
+  `TauCeti.mem_leechTripledOctadVectors_of_abs_apply_eq_six`: a single coordinate `±3`, `±5` or
+  `±6` of a vector of norm `8` restricts its family.
 
 ## References
 
@@ -201,6 +201,62 @@ theorem mem_leechOddTriadVectors {a : Fin 24 → ℤ} :
       #T = 2 ∧ j ∉ T ∧
       (fun k ↦ (if k = j then 5 else if k ∈ T then -3 else 1) * (1 - 2 * ((c k).val : ℤ))) = a :=
   Iff.rfl
+
+/-! ### The union of the eight shapes -/
+
+/-- The Leech vectors of norm `8`, in congruence coordinates: the union of the eight shapes. By
+`TauCeti.intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_sixtyFour_iff` these are exactly
+the integer vectors `a` with `∑ aᵢ² = 64` that halve into the Leech lattice. -/
+def leechNormEightVectors : Set (Fin 24 → ℤ) :=
+  leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪ leechTripledOctadVectors ∪
+    leechDodecadVectors ∪ leechHexadecadVectors ∪ leechOddPentadVectors ∪ leechOddTriadVectors
+
+/-- A Leech vector of norm `8`, in congruence coordinates, has one of the eight shapes. -/
+theorem mem_leechNormEightVectors {a : Fin 24 → ℤ} :
+    a ∈ leechNormEightVectors ↔ a ∈ leechAxisVectors ∨ a ∈ leechTetradVectors ∨
+      a ∈ leechOctadPairVectors ∨ a ∈ leechTripledOctadVectors ∨ a ∈ leechDodecadVectors ∨
+      a ∈ leechHexadecadVectors ∨ a ∈ leechOddPentadVectors ∨ a ∈ leechOddTriadVectors := by
+  simp only [leechNormEightVectors, Set.mem_union, or_assoc]
+
+/-- The vectors of shape `(±8, 0²³)` are Leech vectors of norm `8`. -/
+theorem leechAxisVectors_subset_leechNormEightVectors :
+    leechAxisVectors ⊆ leechNormEightVectors :=
+  fun _ h ↦ mem_leechNormEightVectors.mpr (by tauto)
+
+/-- The vectors of shape `(±4⁴, 0²⁰)` are Leech vectors of norm `8`. -/
+theorem leechTetradVectors_subset_leechNormEightVectors :
+    leechTetradVectors ⊆ leechNormEightVectors :=
+  fun _ h ↦ mem_leechNormEightVectors.mpr (by tauto)
+
+/-- The vectors of shape `(±2⁸, ±4², 0¹⁴)` are Leech vectors of norm `8`. -/
+theorem leechOctadPairVectors_subset_leechNormEightVectors :
+    leechOctadPairVectors ⊆ leechNormEightVectors :=
+  fun _ h ↦ mem_leechNormEightVectors.mpr (by tauto)
+
+/-- The vectors of shape `(±6, ±2⁷, 0¹⁶)` are Leech vectors of norm `8`. -/
+theorem leechTripledOctadVectors_subset_leechNormEightVectors :
+    leechTripledOctadVectors ⊆ leechNormEightVectors :=
+  fun _ h ↦ mem_leechNormEightVectors.mpr (by tauto)
+
+/-- The vectors of shape `(±2¹², ±4, 0¹¹)` are Leech vectors of norm `8`. -/
+theorem leechDodecadVectors_subset_leechNormEightVectors :
+    leechDodecadVectors ⊆ leechNormEightVectors :=
+  fun _ h ↦ mem_leechNormEightVectors.mpr (by tauto)
+
+/-- The vectors of shape `(±2¹⁶, 0⁸)` are Leech vectors of norm `8`. -/
+theorem leechHexadecadVectors_subset_leechNormEightVectors :
+    leechHexadecadVectors ⊆ leechNormEightVectors :=
+  fun _ h ↦ mem_leechNormEightVectors.mpr (by tauto)
+
+/-- The vectors of shape `(∓3⁵, ±1¹⁹)` are Leech vectors of norm `8`. -/
+theorem leechOddPentadVectors_subset_leechNormEightVectors :
+    leechOddPentadVectors ⊆ leechNormEightVectors :=
+  fun _ h ↦ mem_leechNormEightVectors.mpr (by tauto)
+
+/-- The vectors of shape `(±5, ∓3², ±1²¹)` are Leech vectors of norm `8`. -/
+theorem leechOddTriadVectors_subset_leechNormEightVectors :
+    leechOddTriadVectors ⊆ leechNormEightVectors :=
+  fun _ h ↦ mem_leechNormEightVectors.mpr (by tauto)
 
 /-! ### The eight shapes are vectors of norm eight -/
 
@@ -651,10 +707,8 @@ coordinates: an integer vector `a` halves into a Leech lattice vector of norm `8
 `∑ aᵢ² = 64`, exactly when it has one of the eight shapes. -/
 theorem intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_sixtyFour_iff (a : Fin 24 → ℤ) :
     (fun i ↦ (a i : ℚ) / 2) ∈ leechLattice.carrier ∧ ∑ i, a i ^ 2 = 64 ↔
-      a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-        leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-        leechOddPentadVectors ∪ leechOddTriadVectors := by
-  simp only [Set.mem_union]
+      a ∈ leechNormEightVectors := by
+  rw [mem_leechNormEightVectors]
   constructor
   · rintro ⟨ha, hsq⟩
     obtain ⟨m, hm, b, hb, hsum, rfl⟩ := (intCast_div_two_mem_leechLattice_carrier_iff a).1 ha
@@ -673,7 +727,7 @@ theorem intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_sixtyFour_iff (a 
     · have := two_mul_add_one_mem_of_sum_sq hb hsq
       simp only [Set.mem_union] at this
       tauto
-  · rintro (((((((h | h) | h) | h) | h) | h) | h) | h)
+  · rintro (h | h | h | h | h | h | h | h)
     exacts [intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_mem_leechAxisVectors h,
       intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_mem_leechTetradVectors h,
       intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_of_mem_leechOctadPairVectors h,
@@ -687,10 +741,7 @@ theorem intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_sixtyFour_iff (a 
 when it is half of an integer vector of one of the eight shapes. -/
 theorem mem_vectorsOfNorm_eight_leechLattice_iff (x : leechLattice) :
     x ∈ leechLattice.vectorsOfNorm 8 ↔
-      ∃ a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-        leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-        leechOddPentadVectors ∪ leechOddTriadVectors,
-        (x : Fin 24 → ℚ) = fun i ↦ (a i : ℚ) / 2 := by
+      ∃ a ∈ leechNormEightVectors, (x : Fin 24 → ℚ) = fun i ↦ (a i : ℚ) / 2 := by
   -- In congruence coordinates the norm `8` is `64 / 8`.
   have h8 : (8 : ℚ) = ((64 : ℤ) : ℚ) / 8 := by norm_num
   rw [h8, mem_vectorsOfNorm_leechLattice_iff]
@@ -778,77 +829,49 @@ theorem abs_apply_mem_of_mem_leechOddTriadVectors {a : Fin 24 → ℤ}
 
 /-! ### Reading a shape off one coordinate -/
 
-/-- The shape of a vector of norm eight together with the absolute values that its coordinates
-take on that shape. -/
-private theorem mem_and_abs_apply_cases {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors) (k : Fin 24) :
-    a ∈ leechAxisVectors ∧ (|a k| = 0 ∨ |a k| = 8) ∨
-      a ∈ leechTetradVectors ∧ (|a k| = 0 ∨ |a k| = 4) ∨
-      a ∈ leechOctadPairVectors ∧ (|a k| = 0 ∨ |a k| = 2 ∨ |a k| = 4) ∨
-      a ∈ leechTripledOctadVectors ∧ (|a k| = 0 ∨ |a k| = 2 ∨ |a k| = 6) ∨
-      a ∈ leechDodecadVectors ∧ (|a k| = 0 ∨ |a k| = 2 ∨ |a k| = 4) ∨
-      a ∈ leechHexadecadVectors ∧ (|a k| = 0 ∨ |a k| = 2) ∨
-      a ∈ leechOddPentadVectors ∧ (|a k| = 1 ∨ |a k| = 3) ∨
-      a ∈ leechOddTriadVectors ∧ (|a k| = 1 ∨ |a k| = 3 ∨ |a k| = 5) := by
-  rcases ha with ((((((h | h) | h) | h) | h) | h) | h) | h
-  · exact .inl ⟨h, abs_apply_mem_of_mem_leechAxisVectors h k⟩
-  · exact .inr (.inl ⟨h, abs_apply_mem_of_mem_leechTetradVectors h k⟩)
-  · exact .inr (.inr (.inl ⟨h, abs_apply_mem_of_mem_leechOctadPairVectors h k⟩))
-  · exact .inr (.inr (.inr (.inl ⟨h, abs_apply_mem_of_mem_leechTripledOctadVectors h k⟩)))
-  · exact .inr (.inr (.inr (.inr (.inl ⟨h, abs_apply_mem_of_mem_leechDodecadVectors h k⟩))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inl
-      ⟨h, abs_apply_mem_of_mem_leechHexadecadVectors h k⟩)))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inl
-      ⟨h, abs_apply_mem_of_mem_leechOddPentadVectors h k⟩))))))
-  · exact .inr (.inr (.inr (.inr (.inr (.inr (.inr
-      ⟨h, abs_apply_mem_of_mem_leechOddTriadVectors h k⟩))))))
-
 /-- **A vector of norm eight with a coordinate `±3` has one of the two odd shapes**, in
 congruence coordinates: the coordinates of the six even shapes are even. -/
 theorem mem_leechOddPentadVectors_union_leechOddTriadVectors_of_abs_apply_eq_three
-    {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors) {k : Fin 24} (hk : |a k| = 3) :
+    {a : Fin 24 → ℤ} (ha : a ∈ leechNormEightVectors) {k : Fin 24} (hk : |a k| = 3) :
     a ∈ leechOddPentadVectors ∪ leechOddTriadVectors := by
-  rcases mem_and_abs_apply_cases ha k with
-    ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩
-  exacts [by omega, by omega, by omega, by omega, by omega, by omega, .inl h, .inr h]
-
-/-- **A vector of norm eight with a coordinate `±4` has four coordinates `±4`, or `±2` on an octad
-and two coordinates `±4`, or `±2` on a dodecad and one coordinate `±4`**, in congruence
-coordinates. -/
-theorem mem_leechTetradVectors_union_of_abs_apply_eq_four {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors) {k : Fin 24} (hk : |a k| = 4) :
-    a ∈ leechTetradVectors ∪ leechOctadPairVectors ∪ leechDodecadVectors := by
-  rcases mem_and_abs_apply_cases ha k with
-    ⟨-, h⟩ | ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩
-  exacts [by omega, .inl (.inl h), .inl (.inr h), by omega, .inr h, by omega, by omega, by omega]
+  rcases mem_leechNormEightVectors.mp ha with h | h | h | h | h | h | h | h
+  · simpa [hk] using abs_apply_mem_of_mem_leechAxisVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechTetradVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechOctadPairVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechTripledOctadVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechDodecadVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechHexadecadVectors h k
+  · exact .inl h
+  · exact .inr h
 
 /-- **A vector of norm eight with a coordinate `±5` has the shape `(±5, ∓3², ±1²¹)`**, in
 congruence coordinates. -/
 theorem mem_leechOddTriadVectors_of_abs_apply_eq_five {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors) {k : Fin 24} (hk : |a k| = 5) :
+    (ha : a ∈ leechNormEightVectors) {k : Fin 24} (hk : |a k| = 5) :
     a ∈ leechOddTriadVectors := by
-  rcases mem_and_abs_apply_cases ha k with
-    ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨h, -⟩
-  exacts [by omega, by omega, by omega, by omega, by omega, by omega, by omega, h]
+  rcases mem_leechNormEightVectors.mp ha with h | h | h | h | h | h | h | h
+  · simpa [hk] using abs_apply_mem_of_mem_leechAxisVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechTetradVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechOctadPairVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechTripledOctadVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechDodecadVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechHexadecadVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechOddPentadVectors h k
+  · exact h
 
 /-- **A vector of norm eight with a coordinate `±6` has the shape `(±6, ±2⁷, 0¹⁶)`**, in
 congruence coordinates. -/
 theorem mem_leechTripledOctadVectors_of_abs_apply_eq_six {a : Fin 24 → ℤ}
-    (ha : a ∈ leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
-      leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
-      leechOddPentadVectors ∪ leechOddTriadVectors) {k : Fin 24} (hk : |a k| = 6) :
+    (ha : a ∈ leechNormEightVectors) {k : Fin 24} (hk : |a k| = 6) :
     a ∈ leechTripledOctadVectors := by
-  rcases mem_and_abs_apply_cases ha k with
-    ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨h, -⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩ | ⟨-, h⟩
-  exacts [by omega, by omega, by omega, h, by omega, by omega, by omega, by omega]
+  rcases mem_leechNormEightVectors.mp ha with h | h | h | h | h | h | h | h
+  · simpa [hk] using abs_apply_mem_of_mem_leechAxisVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechTetradVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechOctadPairVectors h k
+  · exact h
+  · simpa [hk] using abs_apply_mem_of_mem_leechDodecadVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechHexadecadVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechOddPentadVectors h k
+  · simpa [hk] using abs_apply_mem_of_mem_leechOddTriadVectors h k
 
 end TauCeti
