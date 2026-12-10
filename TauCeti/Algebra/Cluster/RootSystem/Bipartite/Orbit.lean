@@ -533,9 +533,8 @@ private lemma almostPosChain_step_odd (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i : b.support) {m : ℕ} (hm : ¬ Even m) :
     b.bipartiteAlmostPosReflection c (!(c i)) (almostPosChain b c i m) =
       almostPosChain b c i (m + 1) := by
-  have hal : altBool (c i) m = !(c i) :=
-    Bool.eq_not_iff.mpr (by simpa [altBool_eq_iff_even] using hm)
-  rw [← hal, bipartiteAlmostPosReflection_almostPosChain]
+  rw [← (altBool_eq_not_iff_odd _ _).mpr (Nat.not_even_iff_odd.mp hm),
+    bipartiteAlmostPosReflection_almostPosChain]
 
 private lemma periodicAlmostPosChain_σ₁_le (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
@@ -602,8 +601,8 @@ private lemma periodicAlmostPosChain_σ₂_le (b : P.Base)
     · have hmσ : min (altStep (h + 2) false t).val
           (2 * (h + 2) - 1 - (altStep (h + 2) false t).val) = h + 1 := by rw [hσ, ht1]; omega
       have hcol : c (oppositionPerm P b i) ≠ !(c i) := by
-        rw [color_oppositionPerm_eq_altBool P b c i, ne_eq, Bool.eq_not_iff, not_not,
-          altBool_eq_iff_even]
+        rw [color_oppositionPerm_eq_altBool P b c i, ne_eq, altBool_eq_not_iff_odd,
+          ← Nat.not_even_iff_odd, not_not]
         simpa [ht1, Nat.even_add_one] using hev
       rw [hmσ, ht1, almostPosChain_orderOf_add_one,
         b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne _ hcol]
@@ -648,12 +647,12 @@ lemma almostPosWalk_periodicAlmostPosChain (b : P.Base)
       · simp only [Bool.false_eq_true, ↓reduceIte, hm]
         rw [altBool_not, (altBool_eq_iff_even _ _).mpr hm]
       · have hne : altBool (c i) m = !(c i) :=
-          Bool.eq_not_iff.mpr (by simpa [altBool_eq_iff_even] using hm)
+          (altBool_eq_not_iff_odd _ _).mpr (Nat.not_even_iff_odd.mp hm)
         simp only [Bool.false_eq_true, ↓reduceIte, hm, Bool.not_false, altBool_not, hne,
           Bool.not_not]
       · simp only [↓reduceIte, hm]; rw [(altBool_eq_iff_even _ _).mpr hm]
       · have hne : altBool (c i) m = !(c i) :=
-          Bool.eq_not_iff.mpr (by simpa [altBool_eq_iff_even] using hm)
+          (altBool_eq_not_iff_odd _ _).mpr (Nat.not_even_iff_odd.mp hm)
         simp only [↓reduceIte, hm, Bool.not_true, Bool.false_eq_true, hne]
     rw [hal, periodicAlmostPosChain_altStep]
 

@@ -172,9 +172,7 @@ private lemma almostPosWalk_orderOf_add_one_almostPosChain (b : P.Base)
     by_cases he : Even m
     · rw [(altBool_eq_iff_even _ _).mpr he]
       cases x <;> cases c i <;> simp [t, he]
-    · have ha : altBool (c i) m = !(c i) :=
-        Bool.eq_not_iff.mpr (fun heq ↦ he ((altBool_eq_iff_even _ _).mp heq))
-      rw [ha]
+    · rw [(altBool_eq_not_iff_odd _ _).mpr (Nat.not_even_iff_odd.mp he)]
       cases x <;> cases c i <;> simp [t, he]
   have hprev : h + 1 - m = (h - m) + 1 := by omega
   by_cases hx : x = altBool (c i) m
@@ -273,9 +271,8 @@ private lemma rootCoefficients_apply_eq_of_walk_period (b : P.Base)
     simpa only [almostPosWalk_succ b c (c i) (2 * h + 3)] using hper
   have hwalk_eq : almostPosWalk b c (c i) (2 * h + 3) =
       b.bipartiteAlmostPosReflection c (!(c i)) := by
-    have halt : altBool (c i) (2 * h + 3) = !(c i) := by
-      rw [Bool.eq_not_iff, ne_eq, altBool_eq_iff_even]
-      intro ⟨k, hk⟩; omega
+    have halt : altBool (c i) (2 * h + 3) = !(c i) :=
+      (altBool_eq_not_iff_odd _ _).mpr ⟨h + 1, by omega⟩
     rw [halt] at hsucc
     simpa [← mul_assoc, Equiv.Perm.ext_iff] using
       congrArg (b.bipartiteAlmostPosReflection c (!(c i)) * ·) hsucc

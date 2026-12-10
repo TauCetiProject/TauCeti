@@ -9,6 +9,7 @@ public import TauCeti.Data.Fin.AlternatingWalk
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Element.Orbit
 import TauCeti.LinearAlgebra.RootSystem.Coxeter.Number
 
@@ -154,7 +155,7 @@ theorem mem_or_neg_mem_of_weylGroupToPerm_colorClassProd_eq_neg (x : Bool) {β :
     exact ⟨i, hi, (neg_eq_iff_eq_neg.mp hiβ.symm).symm⟩
 
 /-- The bipartite Coxeter element sends every simple root of colour `false` to a negative root. -/
-theorem isNeg_weylGroupToPerm_bipartiteCoxeterElement_of_false {i : b.support}
+theorem not_isPos_weylGroupToPerm_bipartiteCoxeterElement_of_false {i : b.support}
     (hi : c i = false) :
     ¬ b.IsPos (P.weylGroupToPerm ((weylCoxeterSystem P b).bipartiteCoxeterElement c) (i : ι)) := by
   let := P.indexNeg
@@ -165,7 +166,7 @@ theorem isNeg_weylGroupToPerm_bipartiteCoxeterElement_of_false {i : b.support}
 
 /-- The inverse bipartite Coxeter element sends every simple root of colour `true` to a negative
 root. -/
-theorem isNeg_weylGroupToPerm_bipartiteCoxeterElement_inv_of_true {i : b.support}
+theorem not_isPos_weylGroupToPerm_bipartiteCoxeterElement_inv_of_true {i : b.support}
     (hi : c i = true) :
     ¬ b.IsPos
       (P.weylGroupToPerm ((weylCoxeterSystem P b).bipartiteCoxeterElement c)⁻¹ (i : ι)) := by
@@ -281,10 +282,7 @@ private theorem bipartiteCoxeterElement_pow_injOn (j : ι) {m₁ m₂ : ℕ}
   choose k _ hkinv using exists_lt_orderOf_weylGroupToPerm_pow_mem_inversions b
     (bipartiteCoxeterElement_fixed_eq_zero P b c)
   have hconj (m : ℕ) (hm : m < orderOf u) : (u ^ ((orderOf u - m) % orderOf u))⁻¹ = u ^ m := by
-    rw [inv_eq_iff_mul_eq_one, ← pow_add]
-    by_cases hm0 : m = 0
-    · simp [hm0]
-    · rw [Nat.mod_eq_of_lt (by omega), Nat.sub_add_cancel hm.le, pow_orderOf_eq_one]
+    rw [pow_mod_orderOf, ← inv_pow_eq_pow_orderOf_sub u hm.le, inv_inv]
   have heqγ : P.weylGroupToPerm (u ^ m₁) (P.weylGroupToPerm (u ^ k j) j) =
       P.weylGroupToPerm (u ^ m₂) (P.weylGroupToPerm (u ^ k j) j) := by
     rw [← Equiv.Perm.mul_apply, ← Equiv.Perm.mul_apply, ← map_mul, ← map_mul,
@@ -322,7 +320,7 @@ private theorem bipartiteCoxeterElement_neg_monotonicity {i : b.support} (hi : c
   have hinv : -P.weylGroupToPerm u⁻¹ (i : ι) ∈ inversions P b u := by
     refine (mem_inversions P b _ _).mpr ⟨?_, ?_⟩
     · rw [Base.IsPos.neg_iff_not]
-      exact isNeg_weylGroupToPerm_bipartiteCoxeterElement_inv_of_true P b c hi
+      exact not_isPos_weylGroupToPerm_bipartiteCoxeterElement_inv_of_true P b c hi
     · rw [weylGroupToPerm_neg, ← Equiv.Perm.mul_apply, ← map_mul, mul_inv_cancel, map_one,
         Equiv.Perm.one_apply, Base.IsPos.neg_iff_not, not_not]
       exact b.isPos_of_mem_support i.property
@@ -360,12 +358,9 @@ theorem isPos_weylGroupToPerm_bipartiteCoxeterElement_pow {i : b.support} (hi : 
   have hhmlt : orderOf u - m < orderOf u := by omega
   have hneg2 : ¬ b.IsPos (P.weylGroupToPerm (u ^ (orderOf u - m)) (i : ι)) :=
     bipartiteCoxeterElement_neg_monotonicity P b c hi (by omega) hhmlt hneg
-  have hconj : wT * u ^ m = u ^ (orderOf u - m) * wT := by
-    have hs := (weylCoxeterSystem P b).semiconjBy_colorClassProd_bipartiteCoxeterElement c true
-    rw [(hs.pow_right m).eq]
-    congr 1
-    rw [inv_pow, inv_eq_iff_mul_eq_one, ← pow_add, add_comm m, Nat.sub_add_cancel (by omega),
-      pow_orderOf_eq_one]
+  have hconj : wT * u ^ m = u ^ (orderOf u - m) * wT :=
+    (weylCoxeterSystem P b).colorClassProd_mul_bipartiteCoxeterElement_pow c true
+      (show m ≤ orderOf u by omega)
   have hwTneg : P.weylGroupToPerm wT (P.weylGroupToPerm (u ^ m) (i : ι)) =
       -P.weylGroupToPerm (u ^ (orderOf u - m)) (i : ι) := by
     rw [← Equiv.Perm.mul_apply, ← map_mul, hconj, map_mul, Equiv.Perm.mul_apply,
@@ -388,7 +383,7 @@ theorem isPos_weylGroupToPerm_bipartiteCoxeterElement_pow {i : b.support} (hi : 
   dsimp only [u] at hm hhmlt hmid
   omega
 
-private theorem isNeg_bipartiteCoxeterElement_pow_half_of_even
+private theorem not_isPos_bipartiteCoxeterElement_pow_half_of_even
     (heven : Even (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)))
     (c' : (coxeterMatrixOfBase P b).graph.Coloring Bool) {s : b.support} (hc' : c' s = true)
     (hord' : orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c') =
@@ -406,10 +401,9 @@ private theorem isNeg_bipartiteCoxeterElement_pow_half_of_even
       (weylCoxeterSystem P b).bipartiteCoxeterElement c' ^ k =
       (weylCoxeterSystem P b).bipartiteCoxeterElement c' ^ k *
         (weylCoxeterSystem P b).colorClassProd c' true := by
-    have hs := (weylCoxeterSystem P b).semiconjBy_colorClassProd_bipartiteCoxeterElement c' true
-    rw [(hs.pow_right k).eq]
-    congr 1
-    rw [inv_pow, inv_eq_iff_mul_eq_one, ← pow_add, ← two_mul, hk2, ← hord', pow_orderOf_eq_one]
+    have hs := (weylCoxeterSystem P b).colorClassProd_mul_bipartiteCoxeterElement_pow c' true
+      (m := k) (by omega)
+    rwa [show orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c') - k = k by omega] at hs
   have hneg : P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c' true)
       (P.weylGroupToPerm ((weylCoxeterSystem P b).bipartiteCoxeterElement c' ^ k) (s : ι)) =
       -P.weylGroupToPerm ((weylCoxeterSystem P b).bipartiteCoxeterElement c' ^ k) (s : ι) := by
@@ -425,7 +419,7 @@ private theorem isNeg_bipartiteCoxeterElement_pow_half_of_even
           (weylCoxeterSystem P b).bipartiteCoxeterElement c' ^ k :=
       eq_inv_mul_iff_mul_eq.mpr (by rw [← pow_succ', Nat.sub_add_cancel hkpos])
     rw [hpow, map_mul, Equiv.Perm.mul_apply, ← hs'eq] at hprev
-    exact isNeg_weylGroupToPerm_bipartiteCoxeterElement_inv_of_true P b c' hs' hprev
+    exact not_isPos_weylGroupToPerm_bipartiteCoxeterElement_inv_of_true P b c' hs' hprev
   · rw [← hs'eq, Base.IsPos.neg_iff_not, not_not]
     exact b.isPos_of_mem_support s'.property
 
@@ -451,12 +445,12 @@ theorem longestElement_eq_bipartiteCoxeterElement_pow
     have hord' : orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c') = orderOf u :=
       (weylCoxeterSystem P b).orderOf_bipartiteCoxeterElement_recolorOfEquiv_boolNot c
     have hpow' : (weylCoxeterSystem P b).bipartiteCoxeterElement c' ^ k = u ^ k := by
-      rw [hu', inv_pow, inv_eq_iff_mul_eq_one, ← pow_add, ← two_mul, hk2, pow_orderOf_eq_one]
-    have hs' := isNeg_bipartiteCoxeterElement_pow_half_of_even P b c heven c'
+      rw [hu', inv_pow, inv_pow_eq_pow_orderOf_sub u (by omega), show orderOf u - k = k by omega]
+    have hs' := not_isPos_bipartiteCoxeterElement_pow_half_of_even P b c heven c'
       (s := ⟨i, hi⟩) (by simp [c', hc]) hord'
     rwa [← show k = orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c) / 2 from rfl,
       hpow'] at hs'
-  · exact isNeg_bipartiteCoxeterElement_pow_half_of_even P b c heven c hc rfl
+  · exact not_isPos_bipartiteCoxeterElement_pow_half_of_even P b c heven c hc rfl
 
 /-- If the bipartite Coxeter order is `2 * q`, its `q`-th power is the longest element. -/
 theorem longestElement_eq_bipartiteCoxeterElement_pow_of_orderOf_eq {q : ℕ}
@@ -634,9 +628,8 @@ theorem longestElement_mul_colorClassProd (x : Bool) :
   rcases Nat.even_or_odd (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) with h | h
   · rw [(altBool_eq_iff_even _ _).mpr h,
       longestElement_mul_colorClassProd_mul_longestElement_of_even P b c h]
-  · have hnot : altBool x (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) = !x :=
-      Bool.eq_not_iff.mpr (fun he ↦ (Nat.not_even_iff_odd.mpr h) ((altBool_eq_iff_even _ _).mp he))
-    rw [hnot, longestElement_mul_colorClassProd_mul_longestElement_of_odd P b c h]
+  · rw [(altBool_eq_not_iff_odd _ _).mpr h,
+      longestElement_mul_colorClassProd_mul_longestElement_of_odd P b c h]
 
 /-- The colour of `oppositionPerm P b i` equals the `h`-th alternating colour starting from
 `c i`. -/
@@ -645,9 +638,7 @@ theorem color_oppositionPerm_eq_altBool (i : b.support) :
       altBool (c i) (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) := by
   rcases Nat.even_or_odd (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) with h | h
   · rw [color_oppositionPerm_of_even P b c h, (altBool_eq_iff_even _ _).mpr h]
-  · have hne : altBool (c i) (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) ≠ c i :=
-      by rw [ne_eq, altBool_eq_iff_even]; exact Nat.not_even_iff_odd.mpr h
-    rw [color_oppositionPerm_of_odd P b c h]; exact (Bool.eq_not_iff.mpr hne).symm
+  · rw [color_oppositionPerm_of_odd P b c h, (altBool_eq_not_iff_odd _ _).mpr h]
 
 end IrreducibleLongest
 

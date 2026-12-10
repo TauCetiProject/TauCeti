@@ -11,6 +11,8 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.GroupTheory.Coxeter.Graph
+import TauCeti.Algebra.Group.Basic
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # The bipartite Coxeter element
@@ -167,16 +169,6 @@ theorem colorClassProd_true_mul_bipartiteCoxeterElement :
     cs.colorClassProd c true * cs.bipartiteCoxeterElement c = cs.colorClassProd c false := by
   rw [bipartiteCoxeterElement_def, ← mul_assoc, colorClassProd_mul_self, one_mul]
 
-/-- The second colour-class product cancels the leading factor of the inverse Coxeter element. -/
-theorem colorClassProd_false_mul_bipartiteCoxeterElement_inv :
-    cs.colorClassProd c false * (cs.bipartiteCoxeterElement c)⁻¹ = cs.colorClassProd c true := by
-  rw [bipartiteCoxeterElement_inv, ← mul_assoc, colorClassProd_mul_self, one_mul]
-
-/-- The first colour-class product cancels the trailing factor of the inverse Coxeter element. -/
-theorem bipartiteCoxeterElement_inv_mul_colorClassProd_true :
-    (cs.bipartiteCoxeterElement c)⁻¹ * cs.colorClassProd c true = cs.colorClassProd c false := by
-  rw [bipartiteCoxeterElement_inv, mul_assoc, colorClassProd_mul_self, mul_one]
-
 /-- Every word listing first the indices coloured `true` and then those coloured `false`, each
 once and in any order within its colour class, spells the bipartite Coxeter element. -/
 theorem wordProd_append_eq_bipartiteCoxeterElement {l₁ l₂ : List B} (hl₁ : l₁.Nodup)
@@ -209,13 +201,23 @@ theorem semiconjBy_colorClassProd_bipartiteCoxeterElement (x : Bool) :
     SemiconjBy (cs.colorClassProd c x) (cs.bipartiteCoxeterElement c)
       (cs.bipartiteCoxeterElement c)⁻¹ := by
   cases x
-  · have h : SemiconjBy (cs.colorClassProd c false) (cs.bipartiteCoxeterElement c)⁻¹
-        (cs.bipartiteCoxeterElement c) := by
-      rw [SemiconjBy, colorClassProd_false_mul_bipartiteCoxeterElement_inv,
-        bipartiteCoxeterElement_def, mul_assoc, colorClassProd_mul_self, mul_one]
+  · have h := TauCeti.semiconjBy_mul_inv_of_mul_self_eq_one
+      (cs.colorClassProd_mul_self c false) (cs.colorClassProd_mul_self c true)
+    rw [← cs.bipartiteCoxeterElement_inv c] at h
     simpa only [inv_inv] using h.inv_right
-  · rw [SemiconjBy, colorClassProd_true_mul_bipartiteCoxeterElement,
-      bipartiteCoxeterElement_inv_mul_colorClassProd_true]
+  · rw [cs.bipartiteCoxeterElement_def c]
+    exact TauCeti.semiconjBy_mul_inv_of_mul_self_eq_one
+      (cs.colorClassProd_mul_self c true) (cs.colorClassProd_mul_self c false)
+
+/-- Moving a colour-class product across a power of the bipartite Coxeter element replaces the
+exponent by its complement in the order of the element. -/
+theorem colorClassProd_mul_bipartiteCoxeterElement_pow (x : Bool) {m : ℕ}
+    (hm : m ≤ orderOf (cs.bipartiteCoxeterElement c)) :
+    cs.colorClassProd c x * cs.bipartiteCoxeterElement c ^ m =
+      cs.bipartiteCoxeterElement c ^ (orderOf (cs.bipartiteCoxeterElement c) - m) *
+        cs.colorClassProd c x := by
+  rw [((cs.semiconjBy_colorClassProd_bipartiteCoxeterElement c x).pow_right m).eq,
+    inv_pow, TauCeti.inv_pow_eq_pow_orderOf_sub _ hm]
 
 /-- **Exchanging the colours inverts the bipartite Coxeter element.** -/
 theorem bipartiteCoxeterElement_recolorOfEquiv_boolNot :

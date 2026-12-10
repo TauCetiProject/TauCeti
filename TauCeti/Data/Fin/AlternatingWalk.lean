@@ -64,6 +64,10 @@ lemma altBool_eq_iff_even (x : Bool) (n : ℕ) : altBool x n = x ↔ Even n := b
     rw [altBool_succ, Bool.not_eq_eq_eq_not, Nat.even_add_one]
     cases hx : x <;> cases ha : altBool x n <;> simp_all
 
+/-- The alternating sequence has the opposite colour exactly at odd indices. -/
+lemma altBool_eq_not_iff_odd (x : Bool) (n : ℕ) : altBool x n = !x ↔ Odd n := by
+  rw [Bool.eq_not_iff, ne_eq, altBool_eq_iff_even, Nat.not_even_iff_odd]
+
 private def altStepFun (n : ℕ) [NeZero n] (s : Bool) (t : Fin (2 * n)) : Fin (2 * n) :=
   if s = decide (Even t.val) then t + 1 else t - 1
 
