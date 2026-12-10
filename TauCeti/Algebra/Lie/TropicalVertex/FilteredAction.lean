@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Filtered.Action
 public import TauCeti.Algebra.Lie.TropicalVertex.Action
 public import TauCeti.Algebra.PositiveDegrees.Filtration
 import TauCeti.Algebra.MonoidAlgebra.Filtration.Derivation
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The filtered tropical vertex Lie action
@@ -78,18 +79,6 @@ local notation "ℒ" => grading (R := R) d ρ
 
 local instance : Fact (d.monoid ≤ d.monoid) := ⟨le_rfl⟩
 
-private theorem exists_character_apply_ne_zero {n : Γ} {m : characters d ρ R n} (hm : m ≠ 0)
-    (hspan : Submodule.span ℚ ((fun p : Γ => (1 : ℚ) ⊗ₜ[ℤ] ρ p) '' d.monoid) = ⊤) :
-    ∃ p : d.monoid, m.val (ρ p.val) ≠ 0 := by
-  by_contra! h
-  let f := m.val.toIntLinearMap.liftBaseChange ℚ
-  have hf : f = 0 := LinearMap.ext_on hspan (by
-    rintro _ ⟨p, hp, rfl⟩
-    simpa [f] using h ⟨p, hp⟩)
-  apply hm
-  ext v
-  simpa [f] using DFunLike.congr_fun hf ((1 : ℚ) ⊗ₜ[ℤ] v)
-
 /-- Positive coefficients detect each Lie cutoff when the spatial images of the positive
 monoid span the rational tangent space. -/
 theorem isFiltrationDetected
@@ -106,7 +95,14 @@ theorem isFiltrationDetected
     have hnP : n ∈ d.monoid := by
       by_contra hnP
       exact hm (character_eq_zero_of_notMem_or_degree_eq_zero d ρ (Or.inl hnP) m)
-    obtain ⟨p, hp⟩ := exists_character_apply_ne_zero d ρ hm hspan
+    have hdetect : ∃ p : d.monoid, m.val (ρ p.val) ≠ 0 := by
+      by_contra! h
+      apply hm (Subtype.ext ?_)
+      apply AddMonoidHom.ext_on_of_span_one_tmul_eq_top (S := ℚ) (s := ρ '' d.monoid)
+      · simpa only [Set.image_image, Function.comp_apply] using hspan
+      · rintro _ ⟨p, hp, rfl⟩
+        exact h ⟨p, hp⟩
+    obtain ⟨p, hp⟩ := hdetect
     let b := (d.degree p.val).toNat
     have hb : (b : ℤ) = d.degree p.val := Int.toNat_of_nonneg (d.degree_nonneg p.property)
     let nP : d.monoid := ⟨n, hnP⟩
