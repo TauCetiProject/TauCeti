@@ -166,12 +166,23 @@ def restrictInfFunctor : (Compacts X)ᵒᵖ ⥤ KPresheaf A X where
     exact F.map_comp _ _
 
 /-- The values of `F(Y ∩ -)` at `M`, as a functor of `Y`, form the restriction `F(M ∩ -)`. -/
-@[expose, simps!]
 def restrictInfFunctorEvalIso :
     F.restrictInfFunctor ⋙ (evaluation _ _).obj (op M) ≅ F.restrictInf M :=
   NatIso.ofComponents
     (fun Y ↦ F.mapIso (eqToIso (congrArg op (inf_comm Y.unop M).symm)).symm)
     fun _ ↦ Functor.map_comp_map_eq_map_comp_map F _ _ _ _
+
+@[simp]
+theorem restrictInfFunctorEvalIso_hom_app (Y : (Compacts X)ᵒᵖ) :
+    (F.restrictInfFunctorEvalIso M).hom.app Y =
+      F.map (opHomOfLE (inf_comm M Y.unop).le) :=
+  F.congr_map (Subsingleton.elim _ _)
+
+@[simp]
+theorem restrictInfFunctorEvalIso_inv_app (Y : (Compacts X)ᵒᵖ) :
+    (F.restrictInfFunctorEvalIso M).inv.app Y =
+      F.map (opHomOfLE (inf_comm Y.unop M).le) :=
+  F.congr_map (Subsingleton.elim _ _)
 
 variable [CompactSpace X]
 
@@ -215,12 +226,21 @@ theorem restrictInfTopIso_inv_app (K : (Compacts X)ᵒᵖ) :
   (rfl)
 
 /-- The sections of `F(Y ∩ -)` over `X`, as a functor of `Y`, are those of `F`. -/
-@[expose, simps!]
 def restrictInfFunctorTopIso :
     F.restrictInfFunctor ⋙ (evaluation _ _).obj (op ⊤) ≅ F :=
   NatIso.ofComponents
     (fun Y ↦ F.mapIso (eqToIso (congrArg op (inf_top_eq Y.unop).symm)).symm)
     fun _ ↦ Functor.map_comp_map_eq_map_comp_map F _ _ _ _
+
+@[simp]
+theorem restrictInfFunctorTopIso_hom_app (Y : (Compacts X)ᵒᵖ) :
+    F.restrictInfFunctorTopIso.hom.app Y = F.map (opHomOfLE (inf_top_eq Y.unop).ge) :=
+  F.congr_map (Subsingleton.elim _ _)
+
+@[simp]
+theorem restrictInfFunctorTopIso_inv_app (Y : (Compacts X)ᵒᵖ) :
+    F.restrictInfFunctorTopIso.inv.app Y = F.map (opHomOfLE (inf_top_eq Y.unop).le) :=
+  F.congr_map (Subsingleton.elim _ _)
 
 end Restriction
 

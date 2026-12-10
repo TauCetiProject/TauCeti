@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
-public import TauCeti.CategoryTheory.ObjectProperty.FunctorCategory.Shift
 public import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.TotalComplex.Functor
 
