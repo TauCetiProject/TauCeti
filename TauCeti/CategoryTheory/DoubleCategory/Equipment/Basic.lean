@@ -226,24 +226,10 @@ theorem Restriction.hcomp_vcomp_ofConjointRight_cell {a b d : D} {g : b ⟶ d}
     vcomp (hcomp β (cellId G.loose)) (Restriction.ofConjointRight m' G).cell
         (Category.id_comp (𝟙 a)) (Category.id_comp g) =
       vcomp (Restriction.ofConjointRight m G).cell β
-        (Category.comp_id (𝟙 a)) (Category.comp_id g) := by
-  rw [Restriction.ofConjointRight_cell, Restriction.ofConjointRight_cell,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp β (cellId G.loose))
-      (hcomp (cellId m') G.counit) (rightUnitor m') (f₁₂ := 𝟙 a) (g₁₂ := g),
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _)
-      (hg := Category.id_comp _) (hh := Category.id_comp _),
-    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
-  conv_lhs =>
-    rw [← PseudoDoubleCategory.id_vcomp β, ← PseudoDoubleCategory.vcomp_id G.counit,
-      PseudoDoubleCategory.interchange (hf := Category.id_comp _)
-        (hg := Category.id_comp _) (hh := Category.comp_id _)]
-  rw [PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m) G.counit)
-      (hcomp β (cellId (looseId d))) (rightUnitor m') (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 d),
-    ← PseudoDoubleCategory.unitCell_id d, PseudoDoubleCategory.rightUnitor_naturality β,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m) G.counit) (rightUnitor m) β
-      (f₁₂ := 𝟙 a) (g₁₂ := g)]
-  -- Both sides agree up to proof irrelevance on the tight frame equality arguments of `vcomp`.
-  rfl
+        (Category.comp_id (𝟙 a)) (Category.comp_id g) :=
+  congrArg LooseOp.Cell.unlop
+    (Restriction.hcomp_vcomp_ofCompanionLeft_cell
+      ((Companion.looseOpEquivConjoint g).symm G) (LooseOp.Cell.lop β))
 
 /-- Slide a globular cell past a right-conjoint restriction with an arbitrary trailing cell. -/
 theorem Restriction.hcomp_vcomp_ofConjointRight_cell_vcomp {a b c d e : D}
