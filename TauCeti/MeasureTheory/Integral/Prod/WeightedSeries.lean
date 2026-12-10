@@ -7,13 +7,15 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
-# Weighted product integrals and their series
+# Series of weighted product integrals
 
-A bounded weight times a separated product has integrated norm at most the weight bound times
-the product of the integrated norms of the two factors. For a series of such weighted products,
-this bounds the error after removing a distinguished term.
+For a series of separated products times a bounded weight, the error after removing a
+distinguished term is bounded by the weight bound, the integrated norms of the second factors and a
+summable majorant of the integrated norms of the first factors. Each term is bounded by
+`MeasureTheory.Integrable.integral_norm_mul_mul_prod_le`.
 
 The motivating use is the product-integration and summation step in
 `New.Exchange.norm_poincare_period_sub_le` in
@@ -28,40 +30,6 @@ namespace TauCeti
 
 open MeasureTheory Set
 open scoped ENNReal NNReal
-
-/-- The integrated norm of a separated product times an a.e. bounded weight is at most the weight
-bound times the product of the integrated norms of the factors. -/
-theorem integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNormedRing 𝕜]
-    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
-    {k : X → 𝕜} (hk : Integrable k μ) {g : Y → 𝕜}
-    (hg : Integrable g ν) {F : X × Y → 𝕜} {B : ℝ≥0}
-    (hB : ∀ᵐ z ∂μ.prod ν, ‖F z‖ ≤ (B : ℝ)) :
-    (∫ z, ‖F z * (k z.1 * g z.2)‖ ∂μ.prod ν) ≤
-      (B : ℝ) * (∫ x, ‖k x‖ ∂μ) * ∫ y, ‖g y‖ ∂ν := by
-  by_cases hν : SFinite ν
-  swap
-  · rw [Measure.prod_eq_zero_of_not_sfinite hν, integral_zero_measure]
-    positivity
-  have hP := hk.norm.mul_prod hg.norm
-  have hM := hP.const_mul (B : ℝ)
-  have hprod : (∫ z, ‖k z.1‖ * ‖g z.2‖ ∂μ.prod ν) =
-      (∫ x, ‖k x‖ ∂μ) * ∫ y, ‖g y‖ ∂ν := by
-    rw [integral_eq_lintegral_of_nonneg_ae
-      (ae_of_all _ fun z ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)) hP.aestronglyMeasurable,
-      integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x ↦ norm_nonneg (k x))
-        hk.norm.aestronglyMeasurable,
-      integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun y ↦ norm_nonneg (g y))
-        hg.norm.aestronglyMeasurable]
-    simp_rw [ENNReal.ofReal_mul (norm_nonneg _)]
-    rw [lintegral_prod_mul hk.norm.aemeasurable.ennreal_ofReal hg.norm.aemeasurable.ennreal_ofReal,
-      ENNReal.toReal_mul]
-  have hdom : ∀ᵐ z ∂μ.prod ν, ‖F z * (k z.1 * g z.2)‖ ≤ (B : ℝ) * (‖k z.1‖ * ‖g z.2‖) := by
-    filter_upwards [hB] with z hz
-    exact (norm_mul_le _ _).trans (mul_le_mul hz (norm_mul_le _ _) (norm_nonneg _) B.coe_nonneg)
-  calc
-    _ ≤ ∫ z, (B : ℝ) * (‖k z.1‖ * ‖g z.2‖) ∂μ.prod ν :=
-      integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _) hM hdom
-    _ = _ := by rw [integral_const_mul, hprod, mul_assoc]
 
 /-- The norm of the integral of a series of weighted separated products `F z * (k i z.1 * g i z.2)`,
 minus the integral of the `i₀` term, is at most `B * V * ∑' i, a i`. Only the other terms need
@@ -91,7 +59,7 @@ theorem norm_integral_tsum_mul_mul_sub_integral_le {𝕜 X Y ι : Type*}
       (∫ z, ‖f i z‖ ∂μ.prod ν) ≤ ((B : ℝ) * V) * a i := by
     calc
       _ ≤ (B : ℝ) * (∫ x, ‖k i x‖ ∂μ) * ∫ y, ‖g i y‖ ∂ν :=
-        integral_norm_mul_mul_prod_le (hk i) (hg i) hB
+        (hk i).integral_norm_mul_mul_prod_le (hg i) hB
       _ ≤ (B : ℝ) * a i * V :=
         mul_le_mul (mul_le_mul_of_nonneg_left (hmajor i) B.coe_nonneg)
           (hgV i (mem_compl_singleton_iff.mp i.property)) (integral_nonneg fun _ ↦ norm_nonneg _)
