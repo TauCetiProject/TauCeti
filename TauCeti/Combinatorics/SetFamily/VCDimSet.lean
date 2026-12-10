@@ -32,6 +32,8 @@ be infinite, so `Set.vcDimSet` takes values in `ℕ∞`. The two agree on finite
 * `Set.vcDimSet_mono`: the VC dimension is monotone in the family.
 * `Set.vcDimSet_image_coe`: on a finite family of finite sets, `Set.vcDimSet` is
   `Finset.vcDim`.
+* `Set.vcDimSet_range_Iio`: in a nontrivial linear order, the initial segments have VC
+  dimension `1`.
 
 ## References
 
@@ -97,5 +99,26 @@ theorem vcDimSet_image_coe [DecidableEq X] (𝒜 : Finset (Finset X)) :
     · obtain ⟨s, hs, hsup⟩ := Finset.exists_mem_eq_sup _ h Finset.card
       rw [Finset.vcDim, hsup]
       exact le_vcDimSet ((key s).2 (Finset.mem_shatterer.1 hs))
+
+/-- In a nontrivial linear order, the initial segments `Set.Iio a` have VC dimension `1`: they
+shatter each one-point set, and for `a < b` no initial segment contains `b` but not `a`. -/
+theorem vcDimSet_range_Iio {α : Type*} [LinearOrder α] [Nontrivial α] :
+    (range (Iio : α → Set α)).vcDimSet = 1 := by
+  refine le_antisymm (vcDimSet_le_iff.2 fun s hs ↦ ?_) ?_
+  · -- An initial segment that contains `b` contains each `a < b`.
+    have key : ∀ a ∈ s, ∀ b ∈ s, ¬a < b := by
+      intro a ha b hb hab
+      obtain ⟨_, ⟨c, rfl⟩, hc⟩ := hs {b} (Finset.singleton_subset_iff.2 hb)
+      have hbc : b < c := mem_Iio.1 ((hc b hb).2 (Finset.mem_singleton_self b))
+      exact hab.ne (Finset.mem_singleton.1 ((hc a ha).1 (mem_Iio.2 (hab.trans hbc))))
+    exact_mod_cast Finset.card_le_one.2 fun a ha b hb ↦
+      le_antisymm (not_lt.1 (key b hb a ha)) (not_lt.1 (key a ha b hb))
+  · obtain ⟨x, y, hxy⟩ := exists_pair_lt α
+    have h : (({x} : Finset α).card : ℕ∞) ≤ (range (Iio : α → Set α)).vcDimSet :=
+      le_vcDimSet fun u hu ↦ by
+        rcases Finset.subset_singleton_iff.1 hu with rfl | rfl
+        · exact ⟨Iio x, ⟨x, rfl⟩, by simp⟩
+        · exact ⟨Iio y, ⟨y, rfl⟩, by simp [hxy]⟩
+    simpa using h
 
 end Set

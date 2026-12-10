@@ -45,7 +45,7 @@ public section
 
 namespace Set
 
-variable {X : Type*} {H : Set (X → Bool)}
+variable {X : Type*}
 
 /-- The VC dimension of a class, that of the family of the sets on which its members are `true`,
 is at most its Littlestone dimension. -/
@@ -88,26 +88,11 @@ theorem image_natThresholds :
   ext x
   simp
 
-/-- The thresholds on `ℕ` have VC dimension `1`: they shatter each one-point set, and for
-`a < b` no threshold is `false` at `a` and `true` at `b`. -/
+/-- The thresholds on `ℕ` have VC dimension `1`: the family of the sets where they are `true` is
+`Set.range Set.Iio`. -/
 theorem vcDimSet_natThresholds :
     ((fun h : ℕ → Bool ↦ {x | h x = true}) '' natThresholds).vcDimSet = 1 := by
-  rw [image_natThresholds]
-  refine le_antisymm (Set.vcDimSet_le_iff.2 fun s hs ↦ ?_) ?_
-  · -- A threshold that contains `b` contains each `a < b`.
-    have key : ∀ a ∈ s, ∀ b ∈ s, ¬a < b := by
-      intro a ha b hb hab
-      obtain ⟨_, ⟨c, rfl⟩, hc⟩ := hs {b} (Finset.singleton_subset_iff.2 hb)
-      have hbc : b < c := Set.mem_Iio.1 ((hc b hb).2 (Finset.mem_singleton_self b))
-      exact hab.ne (Finset.mem_singleton.1 ((hc a ha).1 (Set.mem_Iio.2 (hab.trans hbc))))
-    exact_mod_cast Finset.card_le_one.2 fun a ha b hb ↦
-      le_antisymm (not_lt.1 (key b hb a ha)) (not_lt.1 (key a ha b hb))
-  · have h0 : (({0} : Finset ℕ).card : ℕ∞) ≤ (Set.range Set.Iio).vcDimSet :=
-      Set.le_vcDimSet fun u hu ↦ by
-        rcases Finset.subset_singleton_iff.1 hu with rfl | rfl
-        · exact ⟨Set.Iio 0, ⟨0, rfl⟩, by simp⟩
-        · exact ⟨Set.Iio 1, ⟨1, rfl⟩, by simp⟩
-    simpa using h0
+  rw [image_natThresholds, Set.vcDimSet_range_Iio]
 
 /-- The thresholds `x ↦ decide (x < a)` with `k < a ≤ k + 2 ^ d` shatter a tree of depth `d`. -/
 theorem exists_isShatteredTree_image_Ioc (d k : ℕ) :
