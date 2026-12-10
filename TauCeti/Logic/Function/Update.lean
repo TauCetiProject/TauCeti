@@ -44,6 +44,10 @@ Applying an involution at one coordinate of a dependent function is itself an in
   equal to `v` up to the equality of the points.
 * `Function.Embedding.update_id_comp_eq_update_id_comp_iff`: two embeddings have the same
   composite with `Function.update id b a` exactly when they agree up to `Equiv.swap a b`.
+* `Function.eq_update_add_one_iff`: for `ℕ`-valued functions, adding one at `j` takes `m` to `n`
+  exactly when `n j` is positive and subtracting one at `j` takes `n` to `m`.
+* `Function.update_update_sub_one_add_one_eq_iff`: for `ℕ`-valued functions, moving one unit from
+  `j` to `k ≠ j` takes `n` to `m` exactly when moving one unit from `k` to `j` takes `m` to `n`.
 -/
 
 public section
@@ -142,6 +146,12 @@ theorem comp_update_id_eq_self_iff {β : Sort*} {x : α → β} :
     x ∘ update id b a = x ↔ x a = x b := by
   rw [comp_update, comp_id, update_eq_self_iff]
 
+/-- Pointwise formula for a dependent update using a cast between the two fibers. -/
+theorem update_apply_cast {ι : Sort*} [DecidableEq ι] {β : ι → Sort*} (f : ∀ x, β x)
+    (i : ι) (v : β i) (j : ι) :
+    update f i v j = if h : j = i then cast (congrArg β h).symm v else f j := by
+  simp only [update, eqRec_eq_cast]
+
 /-- At a point `b` equal to `a`, the dependent function `update f a v` takes the value `w` that
 equals `v` up to the equality `a = b` of the points. This is the `HEq` form of `update_self`, for
 families whose values at `a` and `b` lie in types that are only propositionally equal. -/
@@ -190,3 +200,36 @@ theorem update_id_comp_eq_update_id_comp_iff {ι : Type*} (f g : ι ↪ α) :
       exact update_id_swap_apply (f i)
 
 end Function.Embedding
+
+namespace Function
+
+/-- For functions with values in `ℕ`, `n` is `m` with one more at `j` exactly when `n` is positive
+at `j` and `m` is `n` with one fewer at `j`. -/
+theorem eq_update_add_one_iff {n m : α → ℕ} {j : α} :
+    n = update m j (m j + 1) ↔ 0 < n j ∧ m = update n j (n j - 1) := by
+  constructor
+  · rintro rfl
+    refine ⟨by simp, funext fun i ↦ ?_⟩
+    simp only [update_apply]
+    split_ifs <;> grind
+  · rintro ⟨hn, rfl⟩
+    funext i
+    simp only [update_apply]
+    split_ifs <;> grind
+
+/-- For functions with values in `ℕ` and `j ≠ k`: moving one unit from `j` to `k` takes `n` to `m`
+exactly when moving one unit from `k` to `j` takes `m` to `n`. -/
+theorem update_update_sub_one_add_one_eq_iff {n m : α → ℕ} {j k : α} :
+    (j ≠ k ∧ 0 < n j ∧ m = update (update n j (n j - 1)) k (n k + 1)) ↔
+      (j ≠ k ∧ 0 < m k) ∧ n = update (update m k (m k - 1)) j (m j + 1) := by
+  constructor
+  · rintro ⟨hjk, hn, rfl⟩
+    refine ⟨⟨hjk, by simp⟩, funext fun i ↦ ?_⟩
+    simp only [update_apply]
+    split_ifs <;> grind
+  · rintro ⟨⟨hjk, hm⟩, rfl⟩
+    refine ⟨hjk, by simp, funext fun i ↦ ?_⟩
+    simp only [update_apply]
+    split_ifs <;> grind
+
+end Function

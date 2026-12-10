@@ -7,7 +7,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Fatou.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
-public import TauCeti.MeasureTheory.Function.Lp.Convolution
+public import TauCeti.MeasureTheory.Function.Lp.Convolution.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.PoissonSlices
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Contraction

@@ -370,6 +370,18 @@ theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) (φ : 
     map (g.comp f) φ = map g (map f φ) :=
   FormalCoordinate.ext rfl
 
+/-- Base change of coefficients commutes with the linear coefficient. -/
+@[simp]
+theorem linearCoeff_map (f : R →+* S) (φ : FormalCoordinate R) :
+    linearCoeff (map f φ) = Units.map f (linearCoeff φ) :=
+  Units.ext <| by simp
+
+/-- Base change of coefficients maps strict coordinates to strict coordinates. -/
+theorem ker_linearCoeff_le_comap_map (f : R →+* S) :
+    (linearCoeff (R := R)).ker ≤ (linearCoeff (R := S)).ker.comap (map f) := by
+  intro φ hφ
+  rw [Subgroup.mem_comap, MonoidHom.mem_ker, linearCoeff_map, MonoidHom.mem_ker.mp hφ, map_one]
+
 /-- Substitution is natural in the coefficients: base change along `f` carries `p (φ)` to the
 substitution of the base-changed coordinate into the base-changed series. -/
 theorem map_substAlgEquiv (f : R →+* S) (φ : FormalCoordinate R) (p : R⟦X⟧) :
@@ -517,6 +529,12 @@ theorem toPowerSeries_homothety (u : Rˣ) : (homothety u).toPowerSeries = (u : R
 @[simp]
 theorem linearCoeff_homothety (u : Rˣ) : linearCoeff (homothety u) = u :=
   Units.ext <| by simp [linearCoeff]
+
+/-- Base change of the homothety by `u` along `f` is the homothety by the image of `u`. -/
+@[simp]
+theorem map_homothety {S : Type*} [CommRing S] (f : R →+* S) (u : Rˣ) :
+    map f (homothety u) = homothety (Units.map f u) :=
+  FormalCoordinate.ext <| by simp [smul_eq_C_mul]
 
 /-- Left-multiplying a formal coordinate by `homothety u` scales its power series by `u`. -/
 theorem toPowerSeries_homothety_mul (u : Rˣ) (φ : FormalCoordinate R) :

@@ -45,13 +45,6 @@ universe u
 
 variable (k : Type u) [CommRing k] {G : Type u} [Monoid G] {O : Type*} [CommRing O] [Algebra O k]
 
-/-- The module of a reduction `k ⊗_O W` that is finitely generated over `k`, for instance because
-`W` is finitely generated over `O`, is finitely generated over `k[G]`. -/
-instance instModuleFiniteAsModuleBaseChange {W : Type u} [AddCommGroup W] [Module O W]
-    [Module.Finite k (k ⊗[O] W)] (ρ : Representation O G W) :
-    Module.Finite k[G] (Representation.baseChange k ρ).asModule :=
-  Module.Finite.of_restrictScalars_finite k k[G] _
-
 variable {W : Type u} [AddCommGroup W] [Module O W] [Module.Finite k (k ⊗[O] W)]
 
 /-- **The reduction class** of a representation `ρ` of `G` on an `O`-module `W` whose reduction
