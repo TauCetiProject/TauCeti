@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.FunctionNorm
 public import TauCeti.MeasureTheory.Function.DecreasingRearrangement
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
-import TauCeti.MeasureTheory.Function.DecreasingRearrangement.DisjointTransport
+import TauCeti.MeasureTheory.Function.DecreasingRearrangement.Disjoint.Transport
 
 /-!
 # Common majorants for transported disjoint functions

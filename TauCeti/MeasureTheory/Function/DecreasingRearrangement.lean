@@ -763,11 +763,9 @@ theorem setLIntegral_decreasingRearrangement_tsub (c : ℝ≥0∞) (hc : c ≠ �
     let m := (min (ENNReal.ofReal t) (μ {x | c < f x})).toReal
     ∫⁻ r in Ioc 0 t, (μ.decreasingRearrangement f r - c) =
       (∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r) - ENNReal.ofReal m * c := by
-  let d := μ {x | c < f x}
   -- Split at the end of the superlevel set, clipped to the integration interval.
-  let m := (min (ENNReal.ofReal t) d).toReal
-  change (∫⁻ r in Ioc 0 t, (μ.decreasingRearrangement f r - c)) =
-    (∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r) - ENNReal.ofReal m * c
+  intro m
+  let d := μ {x | c < f x}
   have hm0 : 0 ≤ m := ENNReal.toReal_nonneg
   have hmfin : min (ENNReal.ofReal t) d ≠ ∞ :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (min_le_left _ _)
@@ -812,9 +810,7 @@ private theorem setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound
     ∫⁻ r in Ioc 0 (n : ℝ), (μ.decreasingRearrangement f r - ENNReal.ofReal l) ≤
       ENNReal.ofReal a := by
   rw [μ.setLIntegral_decreasingRearrangement_tsub _ ENNReal.ofReal_ne_top (Nat.cast_nonneg n)]
-  let m := (min (ENNReal.ofReal n) (μ {x | ENNReal.ofReal l < f x})).toReal
-  change (∫⁻ r in Ioc 0 m, μ.decreasingRearrangement f r) -
-    ENNReal.ofReal m * ENNReal.ofReal l ≤ ENNReal.ofReal a
+  set m := (min (ENNReal.ofReal n) (μ {x | ENNReal.ofReal l < f x})).toReal
   rcases ENNReal.toReal_nonneg.eq_or_lt with (hm : 0 = m) | (hm : 0 < m)
   · simp [← hm]
   calc
