@@ -59,11 +59,11 @@ Integrating against `dt / t` is integrating `t⁻¹ f(t)` over `(0, ∞)`
 absolutely continuous (`TauCeti.multHaar_absolutelyContinuous_volume_Ioi`,
 `TauCeti.volume_Ioi_absolutelyContinuous_multHaar`) and share the same almost-everywhere filter
 (`TauCeti.ae_multHaar_eq_ae_volume_Ioi`), converting `Lᵖ(0, ∞)` seminorms into weighted
-`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). A function that does
-not vanish `dt / t`-almost everywhere has a nonzero integral over some `(0, s]`
-(`TauCeti.exists_setLIntegral_Ioc_multHaar_ne_zero`). An interval `[a, b]`
-with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a function with
-`t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
+`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). An almost everywhere
+measurable `ℝ≥0∞`-valued function that does not vanish `dt / t`-almost everywhere has a nonzero
+integral over some `(0, s]` (`TauCeti.exists_setLIntegral_Ioc_multHaar_ne_zero`). An interval
+`[a, b]` with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a function
+with `t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
 (`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`). The `p`-th power of an
 `Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for
 `t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
@@ -208,23 +208,24 @@ theorem ae_eventually_mem_Icc_inv_natCast_add_one_multHaar :
   filter_upwards [hinv, hle] with n h₁ h₂
   exact ⟨h₁, h₂⟩
 
-/-- A function on `ℝ` that does not vanish `dt / t`-almost everywhere has a nonzero prefix integral
-`∫₀ˢ ψ(r) dr / r`. -/
-theorem exists_setLIntegral_Ioc_multHaar_ne_zero {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar)
-    (hψ0 : ¬ψ =ᵐ[multHaar] 0) : ∃ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ 0 := by
-  by_contra hcon
-  push Not at hcon
-  refine hψ0 ?_
-  have hn (n : ℕ) : ∀ᵐ r ∂multHaar, r ∈ Ioc 0 ((n : ℝ) + 1) → ψ r = 0 :=
-    (ae_restrict_iff' measurableSet_Ioc).1 ((lintegral_eq_zero_iff' hψ.restrict).1 (hcon _))
-  filter_upwards [ae_all_iff.2 hn, ae_pos_multHaar] with r hr hr0
-  exact hr ⌈r⌉₊ ⟨hr0, (Nat.le_ceil r).trans (by linarith)⟩
-
 /-- Restricting `dt / t` to an upper ray with nonpositive cutoff leaves it unchanged. -/
 @[simp]
 theorem multHaar_restrict_Ioi_of_nonpos {a : ℝ} (ha : a ≤ 0) :
     multHaar.restrict (Ioi a) = multHaar :=
   Measure.restrict_eq_self_of_ae_mem (ae_pos_multHaar.mono fun _ ht ↦ ha.trans_lt ht)
+
+/-- An almost everywhere measurable function `ψ : ℝ → ℝ≥0∞` that does not vanish
+`dt / t`-almost everywhere has a nonzero prefix integral `∫₀ˢ ψ(r) dr / r`. -/
+theorem exists_setLIntegral_Ioc_multHaar_ne_zero {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar)
+    (hψ0 : ¬ψ =ᵐ[multHaar] 0) : ∃ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ 0 := by
+  by_contra hcon
+  push Not at hcon
+  refine hψ0 ?_
+  -- `ψ` vanishes almost everywhere on each `(0, n]`, and these intervals exhaust `(0, ∞)`.
+  have h := (ae_restrict_iUnion_iff (fun n : ℕ ↦ Ioc 0 (n : ℝ)) _).2
+    fun n ↦ (lintegral_eq_zero_iff' hψ.restrict).1 (hcon n)
+  rwa [iUnion_Ioc_eq_Ioi_self_iff.2 fun x _ ↦ exists_nat_ge x,
+    multHaar_restrict_Ioi_of_nonpos le_rfl] at h
 
 instance : NullSingletonClass multHaar := by
   rw [multHaar_def]

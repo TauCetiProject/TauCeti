@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.ExponentialPartition
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Hardy
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 import TauCeti.MeasureTheory.Measure.Haar.MultHaar.PrefixIntegral
 
@@ -28,21 +30,21 @@ diagonal second mean is the K-method space
 continuous linear isomorphism between the second mean space and the real interpolation space
 (`TauCeti.CompatibleCouple.MeanSpace.equivKMethodSpace`).
 
-For the exponents `1 ≤ p₀ < ∞` and `p₁ = ∞`, with `1 / p = (1 - θ) / p₀`, the Hardy inequalities
-no longer reach the exponent `p`, and the split point has to depend on the representation. With
-`a(s) = ∫₀ˢ ‖u(r)‖_{X₀} dr / r` and `‖t ^ (1 - θ) u‖_{L^∞(X₁)} ≤ β`, a split at any `s` with
-`s ^ (1 - θ) a(s) > c t`, `c = β / (1 - θ)`, gives `K(t, x) ≤ 2 a(s)`; letting `s` decrease to the
-supremum of the `r` with `r ^ (1 - θ) a(r) ≤ c t` bounds `K(t, x)` by twice `a` there. Writing
-`a(s) ^ p = p ∫₀ˢ a ^ (p - 1) ‖u‖_{X₀} dr / r`
-(`TauCeti.setLIntegral_Ioc_multHaar_rpow_add_one`) and exchanging the integrals in `t` and `r`,
-Hölder's inequality and the prefix Hardy inequality
-(`TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le`) give
-`‖x‖_{θ,p} ≤ 2 (β / (1 - θ)) ^ θ θ ^ (θ - 1) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)`
-(`TauCeti.CompatibleCouple.IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le`).
-Balancing the two weighted norms then bounds the `K`-method norm by `2 max(θ⁻¹, (1 - θ)⁻¹)` times
-the second mean (`TauCeti.CompatibleCouple.kMethodENorm_le_secondMean_top`), so elements of
+For `0 < θ < 1`, the exponents `1 ≤ p₀ ≤ ∞` and `p₁ = ∞`, and `1 / p = (1 - θ) / p₀`, the
+`K`-method norm of `(X₀, X₁)_{θ,p}` is at most `2 max(θ⁻¹, (1 - θ)⁻¹)` times the second mean with
+exponents `p₀` and `∞` (`TauCeti.CompatibleCouple.kMethodENorm_le_secondMean_top`), so elements of
 finite second mean lie in `(X₀, X₁)_{θ,p}`
-(`TauCeti.CompatibleCouple.mem_kMethod_of_secondMean_top_lt_top`).
+(`TauCeti.CompatibleCouple.mem_kMethod_of_secondMean_top_lt_top`). For `p₀ = ∞` this is the
+diagonal case. For finite `p₀`, a representation `u` of `x` with `‖t ^ (1 - θ) u‖_{L^∞(X₁)} ≤ β`
+gives `‖x‖_{θ,p} ≤ 2 (β / (1 - θ)) ^ θ θ ^ (θ - 1) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)`
+(`TauCeti.CompatibleCouple.IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le`).
+
+The construction used here splits the representation at a point depending on `u` and `t`: with
+`a(s) = ∫₀ˢ ‖u(r)‖_{X₀} dr / r` and `c = β / (1 - θ)`, a split at any `s` with
+`s ^ (1 - θ) a(s) > c t` gives `K(t, x) ≤ 2 a(s)`. The power identity for prefix integrals
+(`TauCeti.setLIntegral_Ioc_multHaar_rpow_add_one`), an exchange of the integrals in `t` and `r`,
+Hölder's inequality and the prefix Hardy inequality
+(`TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le`) then bound `‖x‖_{θ,p} ^ p`.
 
 ## References
 
@@ -192,16 +194,10 @@ theorem secondMeanDomain_eq_kMethod (hθ : θ ∈ Ioo 0 1) {p : ℝ≥0∞} (hp 
 
 /-! ### An infinite second exponent -/
 
-/-- The weights `r ^ (θ - 1)` and `r ^ (1 - θ)` are reciprocal for `r > 0`. -/
-private theorem rpow_sub_one_mul_rpow_one_sub {r : ℝ} (hr : 0 < r) (θ : ℝ) :
-    r ^ (θ - 1) * r ^ (1 - θ) = 1 := by
-  rw [← Real.rpow_add hr, sub_add_sub_cancel, sub_self, Real.rpow_zero]
-
-/-- **Balancing the split.** Let `a(s) = ∫₀ˢ ψ(r) dr / r` be finite and not identically zero, and
-let `k` be at most `2 a(s)` whenever `r ^ (1 - θ) a(r)` exceeds `c t` at `r = s`. Then `k ^ P` is at
-most `2 ^ P P ∫ a ^ (P - 1) ψ dr / r` over the `r > 0` with `r ^ (1 - θ) a(r) ≤ c t`: take `s`
-just above the supremum `s'` of these `r`, use the right-continuity of `a` at `s'` and write
-`a(s') ^ P = P ∫₀^{s'} a ^ (P - 1) ψ dr / r`. -/
+/-- **Balancing the split.** Let `θ < 1` and `P > 1`, and let `a(s) = ∫₀ˢ ψ(r) dr / r` be finite
+for every `s` and nonzero for some `s`. If `k ≤ 2 a(s)` for every `s > 0` with
+`s ^ (1 - θ) a(s) > c t`, then `k ^ P ≤ 2 ^ P P ∫ a ^ (P - 1) ψ dr / r`, integrated over the
+`r > 0` with `r ^ (1 - θ) a(r) ≤ c t`. -/
 private theorem rpow_le_setLIntegral_of_le_two_mul_of_lt {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
     (hψ : AEMeasurable ψ multHaar) (hθ : θ < 1) {c P t : ℝ} (hP : 1 < P)
     (hfin : ∀ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ⊤)
@@ -212,6 +208,8 @@ private theorem rpow_le_setLIntegral_of_le_two_mul_of_lt {θ : ℝ} {ψ : ℝ �
     k ^ P ≤ 2 ^ P * ENNReal.ofReal P * ∫⁻ r in {r | 0 < r ∧ ENNReal.ofReal (r ^ (1 - θ)) *
         ∫⁻ v in Ioc 0 r, ψ v ∂multHaar ≤ ENNReal.ofReal (c * t)},
       (∫⁻ v in Ioc 0 r, ψ v ∂multHaar) ^ (P - 1) * ψ r ∂multHaar := by
+  -- Take `s` just above the supremum `s'` of the integration set `E`, use the right-continuity
+  -- of `a` at `s'`, and write `a(s') ^ P = P ∫₀^{s'} a ^ (P - 1) ψ dr / r`.
   set a : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar
   have ha_mono : Monotone a := monotone_setLIntegral_Ioc ψ 0
   set E : Set ℝ := {r | 0 < r ∧ ENNReal.ofReal (r ^ (1 - θ)) * a r ≤ ENNReal.ofReal (c * t)}
@@ -229,7 +227,7 @@ private theorem rpow_le_setLIntegral_of_le_two_mul_of_lt {θ : ℝ} {ψ : ℝ �
     exact hk s hs0 (hnot hs0)
   have hpow : a s' ^ P = ENNReal.ofReal P *
       ∫⁻ r in Ioc 0 s', a r ^ (P - 1) * ψ r ∂multHaar := by
-    have := setLIntegral_Ioc_multHaar_rpow_add_one hψ (q := P - 1) (by linarith) (hfin s')
+    have := setLIntegral_Ioc_multHaar_rpow_add_one hψ.restrict (q := P - 1) (by linarith) (hfin s')
     rwa [sub_add_cancel] at this
   -- Below `s'` every `r > 0` lies in `E`, and `s'` itself is null.
   have hsub : Ioo 0 s' ⊆ E := by
@@ -281,10 +279,10 @@ private theorem rpow_sub_one_mul_mul_rpow_neg_le {θ r P P₀ : ℝ} (hr : 0 < r
           ← Real.rpow_mul hr.le]
         ring
 
-/-- **Exchanging the integrals.** Integrating the sets of
-`rpow_le_setLIntegral_of_le_two_mul_of_lt` against `t ^ (-θ P) dt / t` and exchanging the
-integrals gives `c ^ (θ P) / (θ P)` times `∫ (r ^ (-θ) a(r)) ^ (P₀ - 1) r ^ (-θ) ψ(r) dr / r`,
-where `P₀ = (1 - θ) P`. -/
+/-- **Exchanging the integrals.** For `θ > 0`, `c > 0`, `P > 1` and `P₀ = (1 - θ) P ≥ 1`, the
+integral against `t ^ (-θ P) dt / t` of the integrals over the sets of
+`rpow_le_setLIntegral_of_le_two_mul_of_lt` is at most `c ^ (θ P) / (θ P)` times
+`∫ (r ^ (-θ) a(r)) ^ (P₀ - 1) r ^ (-θ) ψ(r) dr / r`. -/
 private theorem lintegral_rpow_mul_setLIntegral_le {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
     (hψ : AEMeasurable ψ multHaar) (hθ : 0 < θ) {c P P₀ : ℝ} (hc : 0 < c) (hP : 1 < P)
     (hP₀ : 1 ≤ P₀)
@@ -299,58 +297,21 @@ private theorem lintegral_rpow_mul_setLIntegral_le {θ : ℝ} {ψ : ℝ → ℝ�
   have ha_mono : Monotone a := monotone_setLIntegral_Ioc ψ 0
   set G : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (r ^ (1 - θ)) * a r
   have hG : Measurable G := (measurable_id.pow_const _).ennreal_ofReal.mul ha_mono.measurable
-  set F : ℝ → ℝ≥0∞ := fun r ↦ a r ^ (P - 1) * ψ r
-  have hF : AEMeasurable F multHaar := (ha_mono.measurable.pow_const _).aemeasurable.mul hψ
-  set S : Set (ℝ × ℝ) := {q | 0 < q.2 ∧ G q.2 ≤ ENNReal.ofReal (c * q.1)}
-  have hS : MeasurableSet S :=
+  have hR : MeasurableSet {q : ℝ × ℝ | 0 < q.2 ∧ G q.2 ≤ ENNReal.ofReal (c * q.1)} :=
     (measurableSet_lt measurable_const measurable_snd).inter (measurableSet_le
       (hG.comp measurable_snd) ((measurable_const.mul measurable_fst).ennreal_ofReal))
-  -- The slice of `S` at the height `t` is `{r | 0 < r ∧ G r ≤ c t}`.
-  have hmemS (t r : ℝ) : (t, r) ∈ S ↔ 0 < r ∧ G r ≤ ENNReal.ofReal (c * t) := by
-    simp only [S, mem_ofPred_eq]
-  set Φ : ℝ → ℝ → ℝ≥0∞ := fun t r ↦
-    ENNReal.ofReal (t ^ (-(θ * P))) * S.indicator (fun q ↦ F q.2) (t, r)
-  have hΦ : AEMeasurable (Function.uncurry Φ) (multHaar.prod multHaar) :=
-    ((measurable_fst.pow_const _).ennreal_ofReal.aemeasurable).mul (hF.comp_snd.indicator hS)
   have hθP : 0 < θ * P := mul_pos hθ (by linarith)
+  refine (lintegral_mul_setLIntegral_eq (R := fun t r ↦ 0 < r ∧ G r ≤ ENNReal.ofReal (c * t)) hR
+    ((ha_mono.measurable.pow_const _).aemeasurable.mul hψ)
+    (by fun_prop : Measurable fun t : ℝ ↦ ENNReal.ofReal (t ^ (-(θ * P)))).aemeasurable).trans_le ?_
+  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono_ae ?_
   -- For fixed `r > 0`, the heights `t` with `G r ≤ c t` carry `c ^ (θ P) / (θ P) G(r) ^ (-θ P)`.
-  have hinner (r : ℝ) (hr : 0 < r) :
-      ∫⁻ t, Φ t r ∂multHaar =
-        F r * (ENNReal.ofReal (c ^ (θ * P) / (θ * P)) * G r ^ (-(θ * P))) := by
-    set T : Set ℝ := {t | G r ≤ ENNReal.ofReal (c * t)}
-    have hmemT (t : ℝ) : t ∈ T ↔ G r ≤ ENNReal.ofReal (c * t) := by simp only [T, mem_ofPred_eq]
-    have hpt (t : ℝ) : Φ t r = F r * T.indicator (fun t ↦ ENNReal.ofReal (t ^ (-(θ * P)))) t := by
-      simp only [Φ]
-      by_cases hGt : G r ≤ ENNReal.ofReal (c * t)
-      · rw [indicator_of_mem ((hmemS t r).2 ⟨hr, hGt⟩), indicator_of_mem ((hmemT t).2 hGt),
-          mul_comm]
-      · rw [indicator_of_notMem (fun h ↦ hGt ((hmemS t r).1 h).2),
-          indicator_of_notMem (fun h ↦ hGt ((hmemT t).1 h)), mul_zero, mul_zero]
-    have hT : MeasurableSet T := measurableSet_le measurable_const (by fun_prop)
-    simp_rw [hpt]
-    rw [lintegral_const_mul _ ((by fun_prop : Measurable fun t : ℝ ↦
-      ENNReal.ofReal (t ^ (-(θ * P)))).indicator hT),
-      lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar hc hθP]
-  calc _ = ∫⁻ t, ∫⁻ r, Φ t r ∂multHaar ∂multHaar := by
-        refine lintegral_congr fun t ↦ ?_
-        -- The set integrated over is the slice `Prod.mk t ⁻¹' S`, where `F` is the integrand.
-        have hslice : Prod.mk t ⁻¹' S = {r | 0 < r ∧ G r ≤ ENNReal.ofReal (c * t)} := by
-          ext r
-          rw [mem_preimage, hmemS, mem_ofPred_eq]
-        have hE : MeasurableSet {r | 0 < r ∧ G r ≤ ENNReal.ofReal (c * t)} :=
-          hslice ▸ hS.preimage measurable_prodMk_left
-        simp only [Φ]
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_indicator hE, ← hslice]
-        exact congrArg _ (lintegral_congr fun r ↦ (indicator_comp_right (s := S)
-          (g := fun q ↦ F q.2) (Prod.mk t) (x := r)).symm)
-    _ = ∫⁻ r, ∫⁻ t, Φ t r ∂multHaar ∂multHaar := lintegral_lintegral_swap hΦ
-    _ ≤ ∫⁻ r, ENNReal.ofReal (c ^ (θ * P) / (θ * P)) * ((ENNReal.ofReal (r ^ (-θ)) * a r) ^
-          (P₀ - 1) * (ENNReal.ofReal (r ^ (-θ)) * ψ r)) ∂multHaar := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [ae_pos_multHaar] with r hr
-        rw [hinner r hr, mul_left_comm]
-        exact mul_le_mul_right (rpow_sub_one_mul_mul_rpow_neg_le hr hP hP₀ hP₀P (hfin r) _) _
-    _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
+  filter_upwards [ae_pos_multHaar] with r hr
+  simp only [hr, true_and]
+  rw [lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar hc hθP, mul_assoc]
+  exact mul_le_mul_right ((mul_comm _ _).trans_le
+    (rpow_sub_one_mul_mul_rpow_neg_le hr hP hP₀ hP₀P (hfin r) _)) _
 
 /-- The constant of `IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le`: with
 `P₀ = (1 - θ) P`, both sides are `2 ^ P c ^ (θ P) θ ^ (-P₀) α ^ P₀`. -/
@@ -430,8 +391,10 @@ private theorem IsMeanRepresentation.ofReal_kFunctional_le_two_mul
             (ENNReal.ofReal (s ^ (1 - θ)) * ∫⁻ r in Ioc 0 s, ‖C.interFst (u r)‖ₑ ∂multHaar) :=
           mul_le_mul_right hGs.le _
       _ = _ := by
-          rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg hs0.le _),
-            rpow_sub_one_mul_rpow_one_sub hs0, ENNReal.ofReal_one, one_mul]
+          have hw : s ^ (θ - 1) * s ^ (1 - θ) = 1 := by
+            simpa only [mul_one, neg_sub] using Real.rpow_mul_mul_rpow_neg_mul hs0 (θ - 1) 1
+          rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.rpow_nonneg hs0.le _), hw,
+            ENNReal.ofReal_one, one_mul]
   calc ENNReal.ofReal (C.kFunctional t x)
       ≤ (∫⁻ r in Ioc 0 s, ‖C.interFst (u r)‖ₑ ∂multHaar) +
           ENNReal.ofReal t * ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar :=
@@ -440,15 +403,21 @@ private theorem IsMeanRepresentation.ofReal_kFunctional_le_two_mul
 
 /-- **The K-method norm against a mean representation with second exponent `∞`.** Let
 `0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`. If `x = ∫ u(t) dt / t` with
-`‖t ^ (1 - θ) u‖_{L^∞(X₁)} ≤ β` for some `β > 0`, then
+`‖t ^ (1 - θ) u‖_{L^∞(X₁)} ≤ β` for some `β ≥ 0`, then
 `‖x‖_{θ,p} ≤ 2 (β / (1 - θ)) ^ θ θ ^ (θ - 1) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)`. -/
 theorem IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le
     (hu : C.IsMeanRepresentation u x) {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p : ℝ≥0∞} (hp₀ : 1 ≤ p₀)
     (hp₀top : p₀ ≠ ⊤)
-    (hp : (p⁻¹).toReal = (1 - θ) * (p₀⁻¹).toReal) {β : ℝ} (hβ : 0 < β)
+    (hp : (p⁻¹).toReal = (1 - θ) * (p₀⁻¹).toReal) {β : ℝ} (hβ : 0 ≤ β)
     (hB : C.meanENormSnd θ ⊤ u ≤ ENNReal.ofReal β) :
     C.kMethodENorm θ p x ≤
       ENNReal.ofReal (2 * (β / (1 - θ)) ^ θ * θ ^ (θ - 1)) * C.meanENormFst θ p₀ u ^ (1 - θ) := by
+  -- For `β = 0` the representation vanishes, and so does `x`.
+  rcases hβ.eq_or_lt with rfl | hβ
+  · rw [ENNReal.ofReal_zero, nonpos_iff_eq_zero] at hB
+    rw [hu.eq_zero_of_ae_eq_zero ((meanENormSnd_eq_zero_iff ENNReal.top_ne_zero).1 hB),
+      kMethodENorm_zero]
+    exact zero_le
   obtain ⟨hθ0, hθ1⟩ := hθ
   have hθ1' : 0 < 1 - θ := sub_pos.2 hθ1
   -- The exponents: `P₀ = p₀ ≥ 1` and `P = p = P₀ / (1 - θ) > 1`.
@@ -495,9 +464,9 @@ theorem IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le
         (ENNReal.ofReal (r ^ (-θ)) * ψ r) ∂multHaar ≤ (ENNReal.ofReal θ⁻¹ * A) ^ (P₀ - 1) * A := by
       rw [hA]
       exact lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le hθ0 hp₀ hp₀top hψ
-    rw [kMethodENorm_def, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop
-      (aestronglyMeasurable_rpow_neg_mul_kFunctional θ x), ← hPdef, ← ENNReal.rpow_mul,
-      one_div_mul_cancel hPpos.ne', ENNReal.rpow_one]
+    rw [kMethodENorm_def, eLpNorm_eq_eLpNorm' hp0 hptop
+      (aestronglyMeasurable_rpow_neg_mul_kFunctional θ x), ← hPdef,
+      ← lintegral_rpow_eNorm_eq_rpow_eLpNorm' hPpos]
     calc ∫⁻ t, ‖t ^ (-θ) * C.kFunctional t x‖ₑ ^ P ∂multHaar
         ≤ ∫⁻ t, 2 ^ P * ENNReal.ofReal P * (ENNReal.ofReal (t ^ (-(θ * P))) *
             ∫⁻ r in {r | 0 < r ∧ ENNReal.ofReal (r ^ (1 - θ)) * ∫⁻ v in Ioc 0 r, ψ v ∂multHaar ≤
@@ -526,12 +495,22 @@ theorem IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le
   exact two_rpow_mul_mul_eq_rpow ⟨hθ0, hθ1⟩ hc hα hPpos hP₀ hP₀P
 
 /-- **The K-method norm is controlled by the second mean with second exponent `∞`.** For
-`0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`, the `K`-method norm of `(X₀, X₁)_{θ,p}` is
+`0 < θ < 1`, `1 ≤ p₀ ≤ ∞` and `1 / p = (1 - θ) / p₀`, the `K`-method norm of `(X₀, X₁)_{θ,p}` is
 at most `2 max(θ⁻¹, (1 - θ)⁻¹)` times the second mean with exponents `p₀` and `∞`. -/
 theorem kMethodENorm_le_secondMean_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p : ℝ≥0∞} (hp₀ : 1 ≤ p₀)
-    (hp₀top : p₀ ≠ ⊤) (hp : (p⁻¹).toReal = (1 - θ) * (p₀⁻¹).toReal) (x : C.SumSpace) :
+    (hp : (p⁻¹).toReal = (1 - θ) * (p₀⁻¹).toReal) (x : C.SumSpace) :
     C.kMethodENorm θ p x ≤ ENNReal.ofReal (2 * max θ⁻¹ (1 - θ)⁻¹) * C.secondMean θ p₀ ⊤ x := by
   obtain ⟨hθ0, hθ1⟩ := hθ
+  -- For `p₀ = ∞` the exponent relation leaves `p = ∞`, the diagonal case, or `p = 0`.
+  rcases eq_or_ne p₀ ⊤ with rfl | hp₀top
+  · have hp' : p = 0 ∨ p = ⊤ := by simpa [ENNReal.toReal_eq_zero_iff] using hp
+    rcases hp' with rfl | rfl
+    · rw [kMethodENorm_def, eLpNorm_exponent_zero
+        (aestronglyMeasurable_rpow_neg_mul_kFunctional θ x)]
+      exact zero_le
+    · refine (kMethodENorm_le_secondMean ⟨hθ0, hθ1⟩ le_top x).trans
+        (mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _)
+      linarith [le_max_left θ⁻¹ (1 - θ)⁻¹, le_max_right θ⁻¹ (1 - θ)⁻¹]
   have hθ1' : 0 < 1 - θ := sub_pos.2 hθ1
   have hp₀0 : p₀ ≠ 0 := (zero_lt_one.trans_le hp₀).ne'
   have hm : 0 < 2 * max θ⁻¹ (1 - θ)⁻¹ :=
@@ -542,46 +521,42 @@ theorem kMethodENorm_le_secondMean_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p
   refine le_iInf fun u ↦ ?_
   rw [ENNReal.mul_iInf_of_ne hm' ENNReal.ofReal_ne_top]
   refine le_iInf fun hu ↦ ?_
-  -- If a weighted norm vanishes, so does `x`; if the second one is infinite, the bound is `∞`.
+  -- If the first weighted norm vanishes, so does `x`; if the second is `∞`, so is the bound.
   rcases eq_or_ne (C.meanENormFst θ p₀ u) 0 with hA0 | hA0
   · rw [hu.eq_zero_of_ae_eq_zero ((meanENormFst_eq_zero_iff hp₀0).1 hA0), kMethodENorm_zero]
-    exact zero_le
-  rcases eq_or_ne (C.meanENormSnd θ ⊤ u) 0 with hB0 | hB0
-  · rw [hu.eq_zero_of_ae_eq_zero ((meanENormSnd_eq_zero_iff ENNReal.top_ne_zero).1 hB0),
-      kMethodENorm_zero]
     exact zero_le
   rcases eq_or_ne (C.meanENormSnd θ ⊤ u) ⊤ with hBtop | hBtop
   · rw [hBtop, ENNReal.top_rpow_of_pos hθ0, ENNReal.mul_top (by
       simp [ENNReal.rpow_eq_zero_iff, hA0, hθ1'.not_gt]), ENNReal.mul_top hm']
     exact le_top
   set β := (C.meanENormSnd θ ⊤ u).toReal
-  have hβ : 0 < β := ENNReal.toReal_pos hB0 hBtop
+  have hβ : 0 ≤ β := ENNReal.toReal_nonneg
   refine (hu.kMethodENorm_le_of_meanENormSnd_top_le ⟨hθ0, hθ1⟩ hp₀ hp₀top hp hβ
     (ENNReal.ofReal_toReal hBtop).ge).trans ?_
   have hconst : 2 * (β / (1 - θ)) ^ θ * θ ^ (θ - 1) ≤ 2 * max θ⁻¹ (1 - θ)⁻¹ * β ^ θ := by
-    rw [div_eq_mul_inv, Real.mul_rpow hβ.le (inv_nonneg.2 hθ1'.le)]
+    rw [div_eq_mul_inv, Real.mul_rpow hβ (inv_nonneg.2 hθ1'.le)]
     -- A weighted geometric mean of `θ⁻¹` and `(1 - θ)⁻¹` is at most their maximum.
     have hθinv : θ ^ (θ - 1) = θ⁻¹ ^ (1 - θ) := by
       rw [Real.inv_rpow hθ0.le, ← Real.rpow_neg hθ0.le, neg_sub]
     have : (1 - θ)⁻¹ ^ θ * θ ^ (θ - 1) ≤ max θ⁻¹ (1 - θ)⁻¹ := by
       rw [hθinv, mul_comm]
       exact rpow_mul_rpow_le_max (inv_nonneg.2 hθ0.le) (inv_nonneg.2 hθ1'.le) ⟨hθ0.le, hθ1.le⟩
-    have hβθ : 0 < β ^ θ := Real.rpow_pos_of_pos hβ θ
+    have hβθ : 0 ≤ β ^ θ := Real.rpow_nonneg hβ θ
     nlinarith
   calc ENNReal.ofReal (2 * (β / (1 - θ)) ^ θ * θ ^ (θ - 1)) * C.meanENormFst θ p₀ u ^ (1 - θ)
       ≤ ENNReal.ofReal (2 * max θ⁻¹ (1 - θ)⁻¹ * β ^ θ) * C.meanENormFst θ p₀ u ^ (1 - θ) :=
         mul_le_mul_left (ENNReal.ofReal_le_ofReal hconst) _
     _ = _ := by
-        rw [ENNReal.ofReal_mul hm.le, ← ENNReal.ofReal_rpow_of_nonneg hβ.le hθ0.le,
+        rw [ENNReal.ofReal_mul hm.le, ← ENNReal.ofReal_rpow_of_nonneg hβ hθ0.le,
           ENNReal.ofReal_toReal hBtop]
         ring
 
-/-- For `0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`, an element with finite second
+/-- For `0 < θ < 1`, `1 ≤ p₀ ≤ ∞` and `1 / p = (1 - θ) / p₀`, an element with finite second
 mean for the exponents `p₀` and `∞` lies in the real interpolation space `(X₀, X₁)_{θ,p}`. -/
 theorem mem_kMethod_of_secondMean_top_lt_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p : ℝ≥0∞}
-    (hp₀ : 1 ≤ p₀) (hp₀top : p₀ ≠ ⊤) (hp : (p⁻¹).toReal = (1 - θ) * (p₀⁻¹).toReal)
+    (hp₀ : 1 ≤ p₀) (hp : (p⁻¹).toReal = (1 - θ) * (p₀⁻¹).toReal)
     (hx : C.secondMean θ p₀ ⊤ x < ⊤) : x ∈ C.kMethod θ p :=
-  mem_kMethod_iff.2 ((kMethodENorm_le_secondMean_top hθ hp₀ hp₀top hp x).trans_lt
+  mem_kMethod_iff.2 ((kMethodENorm_le_secondMean_top hθ hp₀ hp x).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx))
 
 namespace MeanSpace

@@ -11,10 +11,11 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 /-!
 # Powers of prefix integrals against `dr / r`
 
-For a function `ψ ≥ 0` on the positive reals, almost everywhere measurable for the multiplicative
-Haar measure `dr / r` (`TauCeti.multHaar`), whose prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is
-finite, and a real `q ≥ 0`, the fundamental theorem of calculus for the absolutely continuous
-function `a ^ (q + 1)` gives `a(s) ^ (q + 1) = (q + 1) ∫₀ˢ a(r) ^ q ψ(r) dr / r`
+For a function `ψ ≥ 0` on the positive reals, almost everywhere measurable on `(0, s]` for the
+multiplicative Haar measure `dr / r` (`TauCeti.multHaar`), whose prefix integral
+`a(s) = ∫₀ˢ ψ(r) dr / r` is finite, and a real `q ≥ 0`, the fundamental theorem of calculus for
+the absolutely continuous function `a ^ (q + 1)` gives
+`a(s) ^ (q + 1) = (q + 1) ∫₀ˢ a(r) ^ q ψ(r) dr / r`
 (`TauCeti.setLIntegral_Ioc_multHaar_rpow_add_one`). The values are in `ℝ≥0∞`, and no
 integrability of `ψ` beyond the finiteness of `a(s)` is needed.
 
@@ -31,10 +32,11 @@ open scoped ENNReal
 namespace TauCeti
 
 /-- **Powers of a prefix integral.** For `q ≥ 0` and a function `ψ ≥ 0`, almost everywhere
-measurable for `dr / r`, whose prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is finite,
+measurable on `(0, s]` for `dr / r`, whose prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is finite,
 `a(s) ^ (q + 1) = (q + 1) ∫₀ˢ a(r) ^ q ψ(r) dr / r`. -/
-theorem setLIntegral_Ioc_multHaar_rpow_add_one {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar)
-    {q s : ℝ} (hq : 0 ≤ q) (hs : ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ∞) :
+theorem setLIntegral_Ioc_multHaar_rpow_add_one {ψ : ℝ → ℝ≥0∞} {q s : ℝ}
+    (hψ : AEMeasurable ψ (multHaar.restrict (Ioc 0 s))) (hq : 0 ≤ q)
+    (hs : ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ∞) :
     (∫⁻ r in Ioc 0 s, ψ r ∂multHaar) ^ (q + 1) =
       ENNReal.ofReal (q + 1) *
         ∫⁻ r in Ioc 0 s, (∫⁻ v in Ioc 0 r, ψ v ∂multHaar) ^ q * ψ r ∂multHaar := by
@@ -48,10 +50,12 @@ theorem setLIntegral_Ioc_multHaar_rpow_add_one {ψ : ℝ → ℝ≥0∞} (hψ : 
   have hprefix (r : ℝ) : ∫⁻ v in Ioc 0 r, ψ v ∂multHaar = ∫⁻ v in Ioc 0 r, f v := by
     rw [setLIntegral_multHaar_eq_setLIntegral measurableSet_Ioc,
       inter_eq_self_of_subset_left Ioc_subset_Ioi_self]
+  have hac : volume.restrict (Ioc 0 s) ≪ multHaar.restrict (Ioc 0 s) := by
+    have := volume_Ioi_absolutelyContinuous_multHaar.restrict (Ioc 0 s)
+    rwa [Measure.restrict_restrict measurableSet_Ioc,
+      inter_eq_self_of_subset_left Ioc_subset_Ioi_self] at this
   have hf : AEMeasurable f (volume.restrict (Ioc 0 s)) :=
-    (measurable_inv.ennreal_ofReal.aemeasurable.mul
-      (hψ.mono_ac volume_Ioi_absolutelyContinuous_multHaar)).mono_measure
-      (Measure.restrict_mono Ioc_subset_Ioi_self le_rfl)
+    measurable_inv.ennreal_ofReal.aemeasurable.mul (hψ.mono_ac hac)
   have hfin : ∫⁻ v in Ioc 0 s, f v ≠ ∞ := hprefix s ▸ hs
   set g : ℝ → ℝ := fun r ↦ (f r).toReal
   have hg : IntegrableOn g (Ioc 0 s) := integrable_toReal_of_lintegral_ne_top hf hfin

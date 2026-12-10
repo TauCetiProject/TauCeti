@@ -147,8 +147,9 @@ theorem meanENormSnd_eq_eLpNorm_eNorm (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ �
   exact eLpNorm_ofReal (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖)
     (ae_pos_multHaar.mono fun t ht ↦ by positivity)
 
-/-- With the second exponent `∞`, the tail integrals of the second endpoint norm of `u` decay like
-`s ^ (θ - 1)`: `∫_s^∞ ‖u(r)‖_{X₁} dr / r ≤ s ^ (θ - 1) / (1 - θ) ‖t ^ (1 - θ) u‖_{L^∞(X₁)}`. -/
+/-- For `θ < 1` and `s > 0`, with the second exponent `∞`, the tail integrals of the second
+endpoint norm of `u` decay like `s ^ (θ - 1)`:
+`∫_s^∞ ‖u(r)‖_{X₁} dr / r ≤ s ^ (θ - 1) / (1 - θ) ‖t ^ (1 - θ) u‖_{L^∞(X₁)}`. -/
 theorem setLIntegral_Ici_eNorm_interSnd_le {θ : ℝ} (hθ : θ < 1) (u : ℝ → C.inter) {s : ℝ}
     (hs : 0 < s) :
     ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar ≤
@@ -162,9 +163,10 @@ theorem setLIntegral_Ici_eNorm_interSnd_le {θ : ℝ} (hθ : θ < 1) (u : ℝ �
       exact eLpNormEssSup_le_eLpNorm_top
     calc ‖C.interSnd (u r)‖ₑ
         = ENNReal.ofReal (r ^ (θ - 1)) * ‖r ^ (1 - θ) * ‖C.interSnd (u r)‖‖ₑ := by
+          have hw : r ^ (θ - 1) * r ^ (1 - θ) = 1 := by
+            simpa only [mul_one, neg_sub] using Real.rpow_mul_mul_rpow_neg_mul hr (θ - 1) 1
           rw [eNorm_mul, Real.eNorm_of_nonneg (Real.rpow_nonneg hr.le _), eNorm_norm, ← mul_assoc,
-            ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), ← Real.rpow_add hr,
-            sub_add_sub_cancel, sub_self, Real.rpow_zero, ENNReal.ofReal_one, one_mul]
+            ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), hw, ENNReal.ofReal_one, one_mul]
       _ ≤ ENNReal.ofReal (r ^ (θ - 1)) * B := mul_le_mul_right (hle.trans hB) _
   have hint : ∫⁻ r in Ici s, ENNReal.ofReal (r ^ (θ - 1)) ∂multHaar =
       ENNReal.ofReal (s ^ (θ - 1) / (1 - θ)) := by
