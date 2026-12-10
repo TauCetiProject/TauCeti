@@ -30,6 +30,7 @@ is `p' h(t)`, so the running maximum of the generated martingale has weak norm a
 
 * `TauCeti.halfLineAtomFiltration`: the filtration of the real line collapsing `(0, -n δ]` at
   level `n`.
+* `TauCeti.iInf_halfLineAtomFiltration`: for `δ > 0` its tail σ-algebra collapses `(0, ∞)`.
 * `TauCeti.inv_mul_setIntegral_le_condExp_halfLineAtomFiltration`: for `t > 0`, the conditional
   expectation at level `-⌈t / δ⌉` dominates the averaged integral `(t + δ)⁻¹ ∫₀ᵗ h`.
 * `TauCeti.exists_weak_doob_counterexample`: for every `C < p'` there is a martingale on the
@@ -71,6 +72,24 @@ theorem halfLineAtomFiltration_of_nonneg (δ : ℝ≥0) {n : ℤ} (hn : 0 ≤ n)
     halfLineAtomFiltration δ n = (inferInstance : MeasurableSpace ℝ) := by
   rw [halfLineAtomFiltration_apply, Ioc_eq_empty (not_lt.2 (mul_nonpos_of_nonpos_of_nonneg
     (neg_nonpos.2 (by exact_mod_cast hn)) δ.coe_nonneg)), MeasurableSpace.collapse_empty]
+
+/-- For `δ > 0` the tail σ-algebra of the half-line atom filtration collapses the whole
+half-line `(0, ∞)`: its sets are the Borel sets that contain `(0, ∞)` or are disjoint from it. -/
+theorem iInf_halfLineAtomFiltration {δ : ℝ≥0} (hδ : 0 < δ) :
+    ⨅ n, halfLineAtomFiltration δ n =
+      MeasurableSpace.collapse (inferInstance : MeasurableSpace ℝ) (Ioi 0) := by
+  simp_rw [halfLineAtomFiltration_apply]
+  rw [MeasurableSpace.iInf_collapse fun i j => ⟨min i j, Ioc_subset_Ioc_right (by gcongr; simp),
+    Ioc_subset_Ioc_right (by gcongr; simp)⟩]
+  congr 1
+  ext x
+  simp only [mem_iUnion, mem_Ioc, mem_Ioi]
+  refine ⟨fun ⟨_, hx, _⟩ => hx, fun hx => ?_⟩
+  obtain ⟨k, hk⟩ := exists_nat_gt (x / δ)
+  refine ⟨-k, hx, ?_⟩
+  rw [div_lt_iff₀ (by exact_mod_cast hδ)] at hk
+  push_cast
+  linarith
 
 /-- The half-line atom filtration is σ-finite for every measure that is finite on compact sets. -/
 instance (δ : ℝ≥0) (μ : Measure ℝ) [IsFiniteMeasureOnCompacts μ] :
