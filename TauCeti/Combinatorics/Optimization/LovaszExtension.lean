@@ -13,6 +13,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Order.UpperLower.Basic
+import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
@@ -43,6 +44,8 @@ those theorems are not proved here.
 * `TauCeti.lovaszExtension_eq_sum_of_antitone`: the formula along a listing of `α` by
   nonincreasing values of `w`.
 * `TauCeti.lovaszExtension_indicator`: the value at the indicator of a set.
+* `TauCeti.lovaszExtension_indicator_add_indicator`: the value at the sum of the indicators of two
+  sets.
 * `TauCeti.lovaszExtension_smul_right`, `TauCeti.lovaszExtension_add_const_right`: positive
   homogeneity and the effect of adding a constant to `w`.
 * `TauCeti.lovaszExtension_add_left`, `TauCeti.lovaszExtension_smul_left`,
@@ -151,6 +154,33 @@ theorem lovaszExtension_indicator (f : Finset α → ℝ) (S : Finset α) :
   · intro t ht
     obtain ⟨i, -, rfl⟩ := mem_image.1 ht
     by_cases hi : i ∈ S <;> simp [hi]
+
+/-- The Lovász extension at the sum of the indicators of `S` and `T` is
+`f (S ∪ T) + f (S ∩ T) - 2 * f ∅`. -/
+@[simp]
+theorem lovaszExtension_indicator_add_indicator [DecidableEq α] (f : Finset α → ℝ)
+    (S T : Finset α) :
+    lovaszExtension f ((S : Set α).indicator 1 + (T : Set α).indicator 1) =
+      f (S ∪ T) + f (S ∩ T) - 2 * f ∅ := by
+  set u : α → ℝ := (S : Set α).indicator 1 + (T : Set α).indicator 1 with hu
+  have h₁ : ({i | (1 : ℝ) ≤ u i} : Finset α) = S ∪ T := by
+    ext i
+    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+  have h₂ : ({i | (1 : ℝ) < u i} : Finset α) = S ∩ T := by
+    ext i
+    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+  have h₃ : ({i | (2 : ℝ) ≤ u i} : Finset α) = S ∩ T := by
+    ext i
+    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+  have h₄ : ({i | (2 : ℝ) < u i} : Finset α) = ∅ := by
+    ext i
+    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+  rw [lovaszExtension_eq_sum_of_image_subset (T := {0, 1, 2}), sum_insert (by norm_num),
+    sum_pair (by norm_num), h₁, h₂, h₃, h₄]
+  · ring
+  · intro t ht
+    obtain ⟨i, -, rfl⟩ := mem_image.1 ht
+    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
 
 /-- The Lovász extension at the constant vector `1`, the indicator of `univ`, is
 `f univ - f ∅`. -/
