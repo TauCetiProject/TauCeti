@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.Torus.Slope
 public import TauCeti.Probability.Gibbs.Dimer.Lozenge.LocalLimit
+public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Boltzmann
 public import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Window
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
@@ -41,6 +42,13 @@ nonempty (`TauCeti.exists_mem_lozengeGibbsInvariant_lozengeSlope_eq`); with
 `TauCeti.convex_setOf_mem_lozengeGibbsInvariant_lozengeSlope_eq` it is nonempty, compact and
 convex. Ergodicity of the limit is not asserted.
 
+The same holds for the Boltzmann measures `μ^w_{n₁,n₂}` of positive type weights `w(e) = t(e.k)`
+on all torus tilings: they are mixtures of the measures `μ^{(a,b)}_{n₁,n₂}`, so they satisfy the
+same cylinder identities (`TauCeti.torusBoltzmannMeasure_cylinder_eq`), and their local limits and
+weak limit points as `n₁, n₂ → ∞` are translation-invariant lozenge Gibbs measures
+(`TauCeti.mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure`,
+`TauCeti.mem_lozengeGibbsInvariant_of_mapClusterPt_torusBoltzmannMeasure`).
+
 ## Main statements
 
 * `TauCeti.mem_lozengeGibbsInvariant_of_localConvergence_torusHeightMeasure`: a local limit of the
@@ -52,6 +60,10 @@ convex. Ergodicity of the limit is not asserted.
   every weak limit point of `(μ^{s,t}_n)_n`.
 * `TauCeti.exists_mem_lozengeGibbsInvariant_lozengeSlope_eq`: for every `(s, t)` in the closed
   slope triangle there is an invariant lozenge Gibbs probability measure of slope `(s, t)`.
+* `TauCeti.mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure`,
+  `TauCeti.mem_lozengeGibbsInvariant_of_mapClusterPt_torusBoltzmannMeasure`: local limits and weak
+  limit points of the torus Boltzmann measures `μ^w_{n₁,n₂}` of type weights with `n₁, n₂ → ∞`
+  are invariant lozenge Gibbs measures.
 
 ## References
 
@@ -187,5 +199,64 @@ theorem exists_mem_lozengeGibbsInvariant_lozengeSlope_eq {s t : ℝ} (hs : 0 ≤
     mem_lozengeGibbsInvariant_and_lozengeSlope_eq_of_mapClusterPt_torusMeasure hs ht hst ?_ hν⟩
   filter_upwards [eventually_ge_atTop 1] with n hn
   simp [μ, max_eq_left hn]
+
+/-! ### Weighted torus limits -/
+
+/-- Local limits of type-weight torus Boltzmann measures that are eventually probability measures
+are invariant lozenge Gibbs measures. -/
+private theorem mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure_of_eventually
+    {ι : Type*} {l : Filter ι} [l.NeBot] {n₁ n₂ : ι → ℕ} [∀ k, NeZero (n₁ k)]
+    [∀ k, NeZero (n₂ k)] (hn₁ : Tendsto n₁ l atTop) (hn₂ : Tendsto n₂ l atTop) {t : Fin 3 → ℝ}
+    (hprob : ∀ᶠ k in l, IsProbabilityMeasure (torusBoltzmannMeasure (n₁ k) (n₂ k) fun e => t e.k))
+    {ν : Measure (TriEdge → Bool)}
+    (hν : LocalConvergence l (fun k => torusBoltzmannMeasure (n₁ k) (n₂ k) fun e => t e.k)
+      (fun _ => 0) ν) :
+    ν ∈ lozengeGibbsInvariant := by
+  have hG : IsLozengeGibbs ν := by
+    refine isLozengeGibbs_of_localConvergence_of_eventually hprob
+      (.of_forall fun k => torusBoltzmannMeasure_setOf_not_isTiling _)
+      (fun F E ω ω' hω hω' hF hE => ?_) hν
+    obtain ⟨c, d, hbox⟩ := exists_eventually_mem_box hn₁ hn₂ E
+    exact hbox.mono fun k hk => torusBoltzmannMeasure_cylinder_eq t hω hω' hF hE hk
+  have := hG.isProbabilityMeasure
+  exact mem_lozengeGibbsInvariant_iff.2 ⟨hG, vaddInvariantMeasure_of_localConvergence hν⟩
+
+/-- **Torus Boltzmann limits are invariant lozenge Gibbs measures.** For positive type weights `t`,
+torus sizes `n₁`, `n₂` tending to infinity along a non-trivial filter `l`, and a measure `ν` to
+which the Boltzmann measures `μ^w_{n₁,n₂}` of the weight `w(e) = t(e.k)` converge locally around the
+origin, `ν` is a translation-invariant lozenge Gibbs measure. -/
+theorem mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure {ι : Type*}
+    {l : Filter ι} [l.NeBot] {n₁ n₂ : ι → ℕ} [∀ k, NeZero (n₁ k)] [∀ k, NeZero (n₂ k)]
+    (hn₁ : Tendsto n₁ l atTop) (hn₂ : Tendsto n₂ l atTop) {t : Fin 3 → ℝ} (ht : ∀ j, 0 < t j)
+    {ν : Measure (TriEdge → Bool)}
+    (hν : LocalConvergence l (fun k => torusBoltzmannMeasure (n₁ k) (n₂ k) fun e => t e.k)
+      (fun _ => 0) ν) :
+    ν ∈ lozengeGibbsInvariant :=
+  mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure_of_eventually hn₁ hn₂
+    (.of_forall fun _ => isProbabilityMeasure_torusBoltzmannMeasure (fun e => (ht e.k).le)
+      (torusPartitionFunction_pos (NeZero.pos _) (NeZero.pos _) fun e => ht e.k)) hν
+
+/-- **Weak limit points of torus Boltzmann measures are invariant lozenge Gibbs measures.** For type
+weights `t` and torus sizes `n₁`, `n₂` tending to infinity along a filter `l`, let `μ_k` be
+probability measures equal to the Boltzmann measures `μ^w_{n₁ k, n₂ k}` of the weight
+`w(e) = t(e.k)` eventually along `l`, as they are for positive `t`. Every weak limit point `ν` of
+`μ` along `l` is a translation-invariant lozenge Gibbs measure. -/
+theorem mem_lozengeGibbsInvariant_of_mapClusterPt_torusBoltzmannMeasure {ι : Type*}
+    {l : Filter ι} {n₁ n₂ : ι → ℕ} [∀ k, NeZero (n₁ k)] [∀ k, NeZero (n₂ k)]
+    (hn₁ : Tendsto n₁ l atTop) (hn₂ : Tendsto n₂ l atTop) {t : Fin 3 → ℝ}
+    {μ : ι → ProbabilityMeasure (TriEdge → Bool)}
+    (hμ : ∀ᶠ k in l, (μ k : Measure (TriEdge → Bool)) =
+      torusBoltzmannMeasure (n₁ k) (n₂ k) fun e => t e.k)
+    {ν : ProbabilityMeasure (TriEdge → Bool)} (hν : MapClusterPt ν l μ) :
+    (ν : Measure (TriEdge → Bool)) ∈ lozengeGibbsInvariant := by
+  obtain ⟨U, hU, hT⟩ := mapClusterPt_iff_ultrafilter.1 hν
+  have hloc := localConvergence_zero_iff.1 (localConvergence_zero_iff_tendsto.2 hT)
+  refine mem_lozengeGibbsInvariant_of_localConvergence_torusBoltzmannMeasure_of_eventually
+    (hn₁.mono_left hU) (hn₂.mono_left hU) ((hμ.filter_mono hU).mono fun k hk => by
+      rw [← hk]
+      infer_instance)
+    (localConvergence_zero_iff.2 fun E σ => (hloc E σ).congr' ?_)
+  filter_upwards [hμ.filter_mono hU] with k hk
+  rw [hk]
 
 end TauCeti
