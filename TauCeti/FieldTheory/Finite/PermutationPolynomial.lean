@@ -15,21 +15,32 @@ import TauCeti.FieldTheory.Finite.PowerSums
 /-!
 # Permutation polynomials of a finite field
 
-Let `K` be a finite field with `q` elements. The polynomial `X ^ q - X` vanishes on `K`, so a
-polynomial `f` and its remainder modulo `X ^ q - X` define the same map `K → K`. In particular `f`
-is a permutation polynomial of `K` exactly when its remainder is.
+Let `K` be a finite field with `q` elements and characteristic `p`. The polynomial `X ^ q - X`
+vanishes on `K`, so a polynomial `f` and its remainder modulo `X ^ q - X` define the same map
+`K → K`. The sum `∑ c, g(c)` is minus the coefficient of `X ^ (q - 1)` in the remainder of `g`.
+With the power sum criterion `TauCeti.FiniteField.injective_iff_sum_pow` for injectivity, this
+gives Hermite's criterion for permutation polynomials.
 
 ## Main statements
 
-* `Polynomial.eval_modByMonic_X_pow_card_sub_X`: `f %ₘ (X ^ q - X)` and `f` take the same values
-  on `K`.
 * `Polynomial.isPermutationPolynomial_modByMonic_iff`: `f` is a permutation polynomial of `K`
   exactly when `f %ₘ (X ^ q - X)` is.
+* `Polynomial.sum_eval_eq_neg_coeff_modByMonic`: `∑ c, g(c)` is minus the coefficient of
+  `X ^ (q - 1)` in `g %ₘ (X ^ q - X)`.
+* `Polynomial.isPermutationPolynomial_iff_hermite`: Hermite's criterion. `f` is a permutation
+  polynomial exactly when it has exactly one root in `K`, and for `1 ≤ t ≤ q - 2` with `p ∤ t`
+  the remainder of `f ^ t` modulo `X ^ q - X` has degree at most `q - 2`.
+* `Polynomial.isPermutationPolynomial_iff_natDegree_pow_modByMonic`: the second form, with the
+  root condition replaced by the condition that the remainder of `f ^ (q - 1)` has degree
+  `q - 1`.
+* `Polynomial.not_isPermutationPolynomial_of_natDegree_dvd_card_sub_one`: a polynomial whose
+  degree `d > 1` divides `q - 1` is not a permutation polynomial.
 
 ## References
 
 * R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Encyclopedia of Mathematics and its
-  Applications 20, Cambridge University Press, 1997: Lemma 7.2, p. 348.
+  Applications 20, Cambridge University Press, 1997: Lemma 7.2, p. 348; Theorem 7.4 and
+  Corollary 7.5, p. 349; Theorem 7.6, p. 350.
 -/
 
 public section
@@ -78,23 +89,51 @@ theorem natDegree_modByMonic_X_pow_card_sub_X_lt (f : K[X]) :
     omega
   simpa only [natDegree_X_pow_sub_X hq] using natDegree_modByMonic_lt f hm h1
 
-/-- Over a finite field `K` with `q` elements, the power sum `∑ c, f(c) ^ t` is minus the
-coefficient of `X ^ (q - 1)` in the remainder of `f ^ t` modulo `X ^ q - X`. -/
-theorem sum_eval_pow_eq_neg_coeff_modByMonic (f : K[X]) (t : ℕ) :
-    ∑ c, f.eval c ^ t =
-      -((f ^ t) %ₘ (X ^ Fintype.card K - X)).coeff (Fintype.card K - 1) := by
+/-- Over a finite field `K` with `q` elements, the sum `∑ c, g(c)` is minus the coefficient of
+`X ^ (q - 1)` in the remainder of `g` modulo `X ^ q - X`. -/
+theorem sum_eval_eq_neg_coeff_modByMonic (g : K[X]) :
+    ∑ c, g.eval c = -(g %ₘ (X ^ Fintype.card K - X)).coeff (Fintype.card K - 1) := by
   have hq := Fintype.one_lt_card (α := K)
-  have h : ∀ c, ((f ^ t) %ₘ (X ^ Fintype.card K - X)).eval c = f.eval c ^ t := by
-    intro c
-    rw [← eval_pow]
-    simpa only [Nat.card_eq_fintype_card] using eval_modByMonic_X_pow_card_sub_X (f ^ t) c
+  have h : ∀ c, (g %ₘ (X ^ Fintype.card K - X)).eval c = g.eval c := by
+    simpa only [Nat.card_eq_fintype_card] using eval_modByMonic_X_pow_card_sub_X g
   simp_rw [← h]
-  have := natDegree_modByMonic_X_pow_card_sub_X_lt (f ^ t)
+  have := natDegree_modByMonic_X_pow_card_sub_X_lt g
   exact TauCeti.FiniteField.sum_eval_of_natDegree_lt (by omega)
+
+/-- Over a finite field `K` with `q` elements, the remainder of `g` modulo `X ^ q - X` has degree
+at most `q - 2` exactly when `∑ c, g(c) = 0`. -/
+theorem degree_modByMonic_X_pow_card_sub_X_le_iff (g : K[X]) :
+    (g %ₘ (X ^ Fintype.card K - X)).degree ≤ (Fintype.card K - 2 : ℕ) ↔ ∑ c, g.eval c = 0 := by
+  have hq := Fintype.one_lt_card (α := K)
+  have hlt := natDegree_modByMonic_X_pow_card_sub_X_lt g
+  rw [sum_eval_eq_neg_coeff_modByMonic, neg_eq_zero, degree_le_iff_coeff_zero]
+  refine ⟨fun h ↦ h _ (by exact_mod_cast (by omega : Fintype.card K - 2 < Fintype.card K - 1)),
+    fun h m hm ↦ ?_⟩
+  have hm' : Fintype.card K - 2 < m := by exact_mod_cast hm
+  by_cases hm1 : m = Fintype.card K - 1
+  · rwa [hm1]
+  · exact coeff_eq_zero_of_natDegree_lt (by omega)
+
+/-- Over a finite field `K` with `q` elements, the remainder of `g` modulo `X ^ q - X` has degree
+`q - 1` exactly when `∑ c, g(c) ≠ 0`. -/
+theorem natDegree_modByMonic_X_pow_card_sub_X_eq_iff (g : K[X]) :
+    (g %ₘ (X ^ Fintype.card K - X)).natDegree = Fintype.card K - 1 ↔ ∑ c, g.eval c ≠ 0 := by
+  have hq := Fintype.one_lt_card (α := K)
+  have hlt := natDegree_modByMonic_X_pow_card_sub_X_lt g
+  rw [sum_eval_eq_neg_coeff_modByMonic, neg_ne_zero]
+  refine ⟨fun h hc ↦ ?_, fun h ↦ natDegree_eq_of_le_of_coeff_ne_zero (by omega) h⟩
+  have hr : g %ₘ (X ^ Fintype.card K - X) ≠ 0 := by
+    intro hr
+    rw [hr, natDegree_zero] at h
+    omega
+  exact hr (leadingCoeff_eq_zero.1 (by rw [leadingCoeff, h]; exact hc))
 
 end Fintype
 
-variable [Finite K] in
+section Finite
+
+variable [Finite K]
+
 /-- **Hermite's criterion, second form**: over a finite field `K` with `q` elements and
 characteristic `p`, `f` is a permutation polynomial exactly when the remainder of `f ^ (q - 1)`
 modulo `X ^ q - X` has degree `q - 1`, and for `1 ≤ t ≤ q - 2` with `p ∤ t` the remainder of
@@ -106,32 +145,58 @@ theorem isPermutationPolynomial_iff_natDegree_pow_modByMonic {f : K[X]} :
           ((f ^ t) %ₘ (X ^ Nat.card K - X)).degree ≤ (Nat.card K - 2 : ℕ) := by
   have := Fintype.ofFinite K
   have hq := Fintype.one_lt_card (α := K)
-  simp only [Nat.card_eq_fintype_card]
-  have hlt := fun t ↦ natDegree_modByMonic_X_pow_card_sub_X_lt (f ^ t)
-  have hdeg : ∀ t, ((f ^ t) %ₘ (X ^ Fintype.card K - X)).degree ≤ (Fintype.card K - 2 : ℕ) ↔
-      ∑ c, f.eval c ^ t = 0 := by
-    intro t
-    rw [sum_eval_pow_eq_neg_coeff_modByMonic, neg_eq_zero, degree_le_iff_coeff_zero]
-    refine ⟨fun h ↦ h _ (by exact_mod_cast (by omega : Fintype.card K - 2 < Fintype.card K - 1)),
-      fun h m hm ↦ ?_⟩
-    have hm' : Fintype.card K - 2 < m := by exact_mod_cast hm
-    by_cases hm1 : m = Fintype.card K - 1
-    · rwa [hm1]
-    · exact coeff_eq_zero_of_natDegree_lt (by have := hlt t; omega)
-  have hnat : ((f ^ (Fintype.card K - 1)) %ₘ (X ^ Fintype.card K - X)).natDegree =
-      Fintype.card K - 1 ↔ ∑ c, f.eval c ^ (Fintype.card K - 1) ≠ 0 := by
-    rw [sum_eval_pow_eq_neg_coeff_modByMonic, neg_ne_zero]
-    refine ⟨fun h hc ↦ ?_, fun h ↦ natDegree_eq_of_le_of_coeff_ne_zero
-      (by have := hlt (Fintype.card K - 1); omega) h⟩
-    have hr : (f ^ (Fintype.card K - 1)) %ₘ (X ^ Fintype.card K - X) ≠ 0 := by
-      intro hr
-      rw [hr, natDegree_zero] at h
-      omega
-    exact hr (leadingCoeff_eq_zero.1 (by rw [leadingCoeff, h]; exact hc))
+  simp only [Nat.card_eq_fintype_card, natDegree_modByMonic_X_pow_card_sub_X_eq_iff,
+    degree_modByMonic_X_pow_card_sub_X_le_iff, eval_pow]
   rw [isPermutationPolynomial_iff, ← Finite.injective_iff_bijective,
-    TauCeti.FiniteField.injective_iff_sum_pow, hnat]
-  simp only [hdeg]
+    TauCeti.FiniteField.injective_iff_sum_pow]
   exact ⟨fun ⟨h0, h1⟩ ↦ ⟨h1, fun t _ ht _ ↦ h0 t (by omega)⟩,
     fun ⟨h1, h0⟩ ↦ ⟨TauCeti.FiniteField.sum_pow_eq_zero_of_not_dvd h0, h1⟩⟩
+
+/-- **Hermite's criterion**: over a finite field `K` with `q` elements and characteristic `p`,
+`f` is a permutation polynomial exactly when `f` has exactly one root in `K`, and for
+`1 ≤ t ≤ q - 2` with `p ∤ t` the remainder of `f ^ t` modulo `X ^ q - X` has degree at most
+`q - 2`. -/
+theorem isPermutationPolynomial_iff_hermite {f : K[X]} :
+    IsPermutationPolynomial f ↔
+      (∃! c : K, f.eval c = 0) ∧
+        ∀ t : ℕ, 1 ≤ t → t ≤ Nat.card K - 2 → ¬ ringChar K ∣ t →
+          ((f ^ t) %ₘ (X ^ Nat.card K - X)).degree ≤ (Nat.card K - 2 : ℕ) := by
+  refine ⟨fun hf ↦ ⟨(isPermutationPolynomial_iff.1 hf).existsUnique 0,
+    (isPermutationPolynomial_iff_natDegree_pow_modByMonic.1 hf).2⟩,
+    fun ⟨⟨c₀, hc₀, huniq⟩, hD⟩ ↦ isPermutationPolynomial_iff_natDegree_pow_modByMonic.2 ⟨?_, hD⟩⟩
+  classical
+  have := Fintype.ofFinite K
+  have hq := Fintype.one_lt_card (α := K)
+  have h : ∀ c, f.eval c ^ (Fintype.card K - 1) = 1 - if c = c₀ then 1 else 0 := by
+    intro c
+    split_ifs with hc
+    · rw [hc, hc₀, zero_pow (by omega), sub_self]
+    · rw [FiniteField.pow_card_sub_one_eq_one _ fun h' ↦ hc (huniq c h'), sub_zero]
+  simp only [Nat.card_eq_fintype_card, natDegree_modByMonic_X_pow_card_sub_X_eq_iff, eval_pow, h]
+  simp [Finset.sum_sub_distrib]
+
+/-- Over a finite field `K` with `q` elements, a polynomial `f` whose degree `d > 1` divides
+`q - 1` is not a permutation polynomial: `f ^ ((q - 1) / d)` has degree `q - 1`, so its power
+sum `∑ c, f(c) ^ ((q - 1) / d)` is minus its leading coefficient, which is not zero. -/
+theorem not_isPermutationPolynomial_of_natDegree_dvd_card_sub_one {f : K[X]}
+    (hd : 1 < f.natDegree) (hdvd : f.natDegree ∣ Nat.card K - 1) :
+    ¬ IsPermutationPolynomial f := by
+  have := Fintype.ofFinite K
+  have hq := Fintype.one_lt_card (α := K)
+  obtain ⟨t, ht⟩ := hdvd
+  rw [Nat.card_eq_fintype_card] at ht
+  have ht0 : 0 < t := Nat.pos_of_ne_zero (by rintro rfl; omega)
+  have htlt : t < f.natDegree * t := lt_mul_left ht0 hd
+  have hdeg : (f ^ t).natDegree = Fintype.card K - 1 := by rw [natDegree_pow, ht, mul_comm]
+  intro hf
+  have hS : ∑ c, f.eval c ^ t = 0 :=
+    (TauCeti.FiniteField.injective_iff_sum_pow.1 (isPermutationPolynomial_iff.1 hf).injective).1
+      t (by omega)
+  simp_rw [← eval_pow] at hS
+  rw [TauCeti.FiniteField.sum_eval_of_natDegree_lt (by omega), neg_eq_zero, ← hdeg,
+    coeff_natDegree, leadingCoeff_eq_zero] at hS
+  exact pow_ne_zero t (ne_zero_of_natDegree_gt hd) hS
+
+end Finite
 
 end Polynomial
