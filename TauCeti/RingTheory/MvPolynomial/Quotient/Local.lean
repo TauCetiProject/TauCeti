@@ -30,8 +30,8 @@ Noetherian; they separate semiprimary and perfect rings from Artinian rings.
 
 * `MvPolynomial.isMaximal_map_idealOfVars_quotient`: over a field, if `I ≤ J`, the image of `J` in
   `K[X_i : i ∈ σ] ⧸ I` is a maximal ideal.
-* `MvPolynomial.isLocalRing_quotient`: over a field, if `I ≤ J` and each variable has a power in
-  `I`, then `K[X_i : i ∈ σ] ⧸ I` is a local ring.
+* `MvPolynomial.isLocalRing_quotient_of_le_idealOfVars`: over a field, if `I ≤ J` and each
+  variable has a power in `I`, then `K[X_i : i ∈ σ] ⧸ I` is a local ring.
 * `MvPolynomial.not_isNoetherianRing_quotient_of_le_sq_idealOfVars`: over a nontrivial commutative
   ring, if `σ` is infinite and `I ≤ J ^ 2`, then `R[X_i : i ∈ σ] ⧸ I` is not Noetherian.
 -/
@@ -49,20 +49,15 @@ variable {K : Type*} [Field K] {I : Ideal (MvPolynomial σ K)}
 /-- Over a field, the image of the ideal of the variables in a quotient `K[X_i : i ∈ σ] ⧸ I` with
 `I ≤ (X_i : i ∈ σ)` is a maximal ideal: it is the kernel of the constant coefficient. -/
 theorem isMaximal_map_idealOfVars_quotient (hI : I ≤ idealOfVars σ K) :
-    ((idealOfVars σ K).map (Ideal.Quotient.mk I)).IsMaximal := by
-  refine (Ideal.map_eq_top_or_isMaximal_of_surjective _ Ideal.Quotient.mk_surjective
-    (isMaximal_idealOfVars σ K)).resolve_left fun htop ↦ ?_
-  have h1 := Ideal.mem_comap.mpr (htop ▸ Submodule.mem_top :
-    Ideal.Quotient.mk I 1 ∈ (idealOfVars σ K).map (Ideal.Quotient.mk I))
-  rw [Ideal.comap_map_of_surjective' _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
-    sup_eq_left.mpr hI] at h1
-  exact (isMaximal_idealOfVars σ K).ne_top ((Ideal.eq_top_iff_one _).mpr h1)
+    ((idealOfVars σ K).map (Ideal.Quotient.mk I)).IsMaximal :=
+  .map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective (by rwa [Ideal.mk_ker])
 
 /-- Over a field, a quotient `K[X_i : i ∈ σ] ⧸ I` with `I ≤ (X_i : i ∈ σ)` in which every variable
 is nilpotent is a local ring. Its maximal ideal is the image of the ideal of the variables
 (`MvPolynomial.isMaximal_map_idealOfVars_quotient`), which is a nil ideal and hence lies in every
 prime ideal. -/
-theorem isLocalRing_quotient (hI : I ≤ idealOfVars σ K) (hX : ∀ i, ∃ n : ℕ, X i ^ n ∈ I) :
+theorem isLocalRing_quotient_of_le_idealOfVars (hI : I ≤ idealOfVars σ K)
+    (hX : ∀ i, ∃ n : ℕ, X i ^ n ∈ I) :
     IsLocalRing (MvPolynomial σ K ⧸ I) := by
   refine .of_unique_max_ideal ⟨_, isMaximal_map_idealOfVars_quotient hI, fun M hM ↦ ?_⟩
   refine ((isMaximal_map_idealOfVars_quotient hI).eq_of_le hM.ne_top ?_).symm
