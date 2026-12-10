@@ -198,11 +198,13 @@ theorem charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy {R : Type*} [Co
       rw [map_additiveJucysMurphy, seminormalPiEquiv_additiveJucysMurphy]
       congr 1
       funext t
-      rw [map_unitAdditiveContent_pow val_fractionGenericUnit.symm,
+      rw [map_unitAdditiveContent_of_eq (v := fractionGenericUnit ^ 2) (by
+          simp only [Units.val_pow_eq_pow_val, map_pow, ← val_fractionGenericUnit]),
         unitAdditiveContent_eq_additiveContent, Units.val_pow_eq_pow_val])]
   congr 1
   funext t
-  rw [map_unitAdditiveContent_pow (laurentEval_genericUnit q)]
+  rw [map_unitAdditiveContent_of_eq (v := q ^ 2) (by
+    simp only [Units.val_pow_eq_pow_val, map_pow, laurentEval_genericUnit])]
 
 /-- **The trace of `L_i` on the Specht modules.** Over every commutative ring and at every unit
 parameter, the trace of `L_i` on `S^p` is the sum of `[c_t(i)]_Q` over the standard `p`-tableaux. At

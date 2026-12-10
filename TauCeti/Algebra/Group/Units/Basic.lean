@@ -75,13 +75,17 @@ end TauCeti
 
 namespace Units
 
+/-- A monoid homomorphism maps a unit to another unit when it maps their values. -/
+theorem map_eq_of_val_eq {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
+    [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) :
+    Units.map (g : A →* B) u = v :=
+  Units.ext (by simpa only [Units.coe_map, MonoidHom.coe_ofClass] using h)
+
 /-- A monoid homomorphism sending a unit `u` to a unit `v` sends `u ^ k` to `v ^ k`. -/
 theorem map_val_zpow {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
     [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) (k : ℤ) :
     g ((u ^ k : Aˣ) : A) = ((v ^ k : Bˣ) : B) := by
-  have hu : Units.map (g : A →* B) u = v :=
-    Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, h])
-  rw [← hu, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+  rw [← map_eq_of_val_eq h, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
 
 
 /-- `Units.map (Units.coeHom M) : Mˣˣ →* Mˣ` is bijective, being the inverse of Mathlib's

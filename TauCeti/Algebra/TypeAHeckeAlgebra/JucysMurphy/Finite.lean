@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Units.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Embedding
 public import TauCeti.Algebra.TypeAHeckeAlgebra.BaseChange
@@ -137,16 +138,15 @@ theorem map_additiveJucysMurphy {S : Type*} [CommRing S] [Algebra R S] {q' : Sˣ
     (h : algebraMap R S q = q') (i : Fin n) :
     map n h (additiveJucysMurphy q i) = additiveJucysMurphy q' i := by
   have hinv : algebraMap R S ↑q⁻¹ = ↑q'⁻¹ := by
-    have hq : Units.map (algebraMap R S : R →* S) q = q' := Units.ext h
-    rw [← hq, Units.coe_map_inv, MonoidHom.coe_ofClass]
+    rw [← Units.map_eq_of_val_eq h, Units.coe_map_inv, MonoidHom.coe_ofClass]
   obtain ⟨i, hi⟩ := i
   induction i with
   | zero =>
     let : NeZero n := ⟨by omega⟩
     simp
   | succ i ih =>
-    rw [additiveJucysMurphy_succ i hi, additiveJucysMurphy_succ i hi, map_add, map_mul, map_mul,
-      map_smul, map_T, ih, ← algebraMap_smul S, hinv]
+    simp only [additiveJucysMurphy_succ i hi, map_add, map_mul, map_smul, map_T, ih]
+    rw [← algebraMap_smul S, hinv]
 
 /-- The finite additive recursion in the normalization `g_k = q • T k`, `Q = q²`. -/
 theorem additiveJucysMurphy_succ_eq_smul (k : ℕ) (hk : k + 1 < n) :

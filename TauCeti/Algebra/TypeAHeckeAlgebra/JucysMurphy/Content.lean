@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Units.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Combinatorics.Young.Addable
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
+public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Tactic.LinearCombination
@@ -62,6 +64,41 @@ theorem unitAdditiveContent_neg_natCast {R : Type*} [CommRing R] (Q : Rˣ) (n : 
   | zero => simp [unitAdditiveContent]
   | succ n => rfl
 
+/-- The content zero has value zero at every unit parameter. -/
+@[simp]
+theorem unitAdditiveContent_zero {R : Type*} [CommRing R] (Q : Rˣ) :
+    unitAdditiveContent Q 0 = 0 := by
+  simp [unitAdditiveContent]
+
+/-- The content one has value one at every unit parameter. -/
+@[simp]
+theorem unitAdditiveContent_one_right {R : Type*} [CommRing R] (Q : Rˣ) :
+    unitAdditiveContent Q 1 = 1 := by
+  simp [unitAdditiveContent]
+
+/-- At the unit parameter one, additive content is the ordinary integer content. -/
+@[simp]
+theorem unitAdditiveContent_one {R : Type*} [CommRing R] (c : ℤ) :
+    unitAdditiveContent (1 : Rˣ) c = c := by
+  cases c <;> simp [unitAdditiveContent, Int.cast_negSucc]
+
+/-- The Laurent-polynomial identity relating unit-parameter additive and multiplicative
+contents, without division by the parameter minus one. -/
+theorem sub_one_mul_unitAdditiveContent {R : Type*} [CommRing R] (Q : Rˣ) (c : ℤ) :
+    ((Q : R) - 1) * unitAdditiveContent Q c = ((Q ^ c : Rˣ) : R) - 1 := by
+  cases c with
+  | ofNat n =>
+    simpa only [unitAdditiveContent, Int.ofNat_eq_natCast, zpow_natCast,
+      Units.val_pow_eq_pow_val] using mul_geom_sum (Q : R) n
+  | negSucc n =>
+    simp only [unitAdditiveContent, zpow_negSucc]
+    rw [← inv_pow, Units.val_pow_eq_pow_val]
+    simp_rw [pow_succ (↑Q⁻¹ : R)]
+    rw [← Finset.sum_mul, mul_neg]
+    have h : -((Q : R) - 1) * (↑Q⁻¹ : R) = (↑Q⁻¹ : R) - 1 := by
+      rw [neg_mul, sub_mul, Units.mul_inv, one_mul, neg_sub]
+    rw [← neg_mul, mul_left_comm, h, geom_sum_mul, pow_succ]
+
 /-- Additive content at a unit parameter commutes with change of coefficients. -/
 @[simp]
 theorem map_unitAdditiveContent {R S G : Type*} [CommRing R] [CommRing S]
@@ -69,14 +106,12 @@ theorem map_unitAdditiveContent {R S G : Type*} [CommRing R] [CommRing S]
     g (unitAdditiveContent Q c) = unitAdditiveContent (Units.map (g : R →* S) Q) c := by
   cases c <;> simp [unitAdditiveContent, map_sum]
 
-/-- A coefficient map sending a unit `u` to `v` preserves contents at their natural powers. -/
-theorem map_unitAdditiveContent_pow {R S G : Type*} [CommRing R] [CommRing S]
+/-- A coefficient map sending a unit to another unit preserves their additive contents. -/
+theorem map_unitAdditiveContent_of_eq {R S G : Type*} [CommRing R] [CommRing S]
     [FunLike G R S] [RingHomClass G R S] {g : G} {u : Rˣ} {v : Sˣ}
-    (h : g u = v) (k : ℕ) (c : ℤ) :
-    g (unitAdditiveContent (u ^ k) c) = unitAdditiveContent (v ^ k) c := by
-  have hu : Units.map (g : R →* S) u = v :=
-    Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, h])
-  rw [map_unitAdditiveContent, map_pow, hu]
+    (h : g u = v) (c : ℤ) :
+    g (unitAdditiveContent u c) = unitAdditiveContent v c := by
+  rw [map_unitAdditiveContent, Units.map_eq_of_val_eq h]
 
 variable {R : Type*} [Field R]
 
