@@ -11,31 +11,25 @@ public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 /-!
 # Admissibility of eigenquotients
 
-Let `G` act on a commutative `F`-algebra `B` and let `E` be a ring of `G`-invariant scalars of
-`B`. If equivariant `F`-linear maps `f j : V j → W` from representations `ρ j` to a representation
-`σ` have images spanning `W` over `F`, and every comparison map `(ρ j).periodComparison B E` is
-surjective, then so is `σ.periodComparison B E`
-(`Representation.periodComparison_surjective_of_span_eq_top`): the image of `D_B(V j)` under the
-base change of `f j` consists of period invariants of `σ`, so `1 ⊗ f j v` lies in the range of the
-comparison map of `σ`, and these elements span `B ⊗[F] W` over `B`. This generalises
-`Representation.periodComparison_surjective_of_surjective` from one surjection to a spanning family.
-
 For an eigenquotient `F i : V i → Q` (`TauCeti.IsEigenQuotient`) of representations `ρ i` over `K`,
 with values in a representation `r` on an `L`-module `Q`, the `K`-linear maps `x ↦ l • F i x`
-(`l : L`) are equivariant and their images span `Q` over `K`. Hence the comparison map of `r`, read
-as a representation over `K`, is surjective as soon as those of all `ρ i` are
+(`l : L`) are equivariant and their images span `Q` over `K`
+(`TauCeti.IsEigenQuotient.span_range_smul_eq_top`). By
+`Representation.periodComparison_surjective_of_span_eq_top`, the comparison map of `r`, read as a
+representation over `K`, is therefore surjective as soon as those of all `ρ i` are
 (`TauCeti.IsEigenQuotient.periodComparison_surjective`). For a regular period ring `B` over a field
 `K`, with field of invariants `E`, the comparison maps are injective, so bijectivity
 (`B`-admissibility) passes from the `ρ i` to `r`
-(`TauCeti.IsEigenQuotient.periodComparison_bijective`). For `B = B_cris` this says that the
-eigenquotient of crystalline representations is crystalline. No hypothesis on the image of `Γ` in
-a Galois group is needed in this abstract form: crystallinity is the bijectivity of the comparison
-map for whatever action of `Γ` on `B` is given.
+(`TauCeti.IsEigenQuotient.periodComparison_bijective`).
+
+For `B = B_cris`, with field of `Γ`-invariants `E = K₀`, bijectivity of the comparison map is the
+crystallinity predicate (PadicPeriodRings §7.3), so an eigenquotient of crystalline
+representations is crystalline. The open-image hypothesis of (b) in the adapted theorem (see
+Attribution) enters only through the regularity hypothesis `hB` (it is what makes the
+`Γ`-invariants of `B_cris` a field); the surjective half needs no hypothesis on `Γ`.
 
 ## Main results
 
-* `Representation.periodComparison_surjective_of_span_eq_top`: spanning families of equivariant
-  maps preserve surjectivity of `periodComparison`.
 * `TauCeti.IsEigenQuotient.periodComparison_surjective`,
   `TauCeti.IsEigenQuotient.periodComparison_bijective`: surjectivity and bijectivity of
   `periodComparison` pass to an eigenquotient.
@@ -52,40 +46,6 @@ public section
 
 open TensorProduct
 
-namespace Representation
-
-variable {F G : Type*} (B : Type*) [CommSemiring F] [CommSemiring B] [Algebra F B] [Monoid G]
-  [MulSemiringAction G B] [SMulCommClass G F B] (E : Type*) [CommSemiring E] [Algebra E B]
-  [SMulCommClass G E B]
-
-/-- If equivariant maps `f j : V j → W` from representations `ρ j` to `σ` have images spanning
-`W`, and every `(ρ j).periodComparison B E` is surjective, then `σ.periodComparison B E` is
-surjective. -/
-theorem periodComparison_surjective_of_span_eq_top {ι : Type*} {V : ι → Type*}
-    [∀ j, AddCommMonoid (V j)] [∀ j, Module F (V j)] {ρ : ∀ j, Representation F G (V j)}
-    {W : Type*} [AddCommMonoid W] [Module F W] {σ : Representation F G W}
-    (f : ∀ j, V j →ₗ[F] W) (hf : ∀ j g v, f j (ρ j g v) = σ g (f j v))
-    (hspan : Submodule.span F (⋃ j, Set.range (f j)) = ⊤)
-    (h : ∀ j, Function.Surjective ((ρ j).periodComparison B E)) :
-    Function.Surjective (σ.periodComparison B E) := by
-  -- The vectors `w` with `1 ⊗ w` in the range of the comparison map form an `F`-submodule.
-  let S : Submodule F W :=
-    ((LinearMap.range (σ.periodComparison B E)).restrictScalars F).comap
-      (TensorProduct.mk F B W 1)
-  have hS : ⊤ ≤ S := by
-    rw [← hspan, Submodule.span_le]
-    intro w hw
-    obtain ⟨j, v, rfl⟩ := Set.mem_iUnion.1 hw
-    let p : (ρ j).IntertwiningMap σ :=
-      LinearMap.intertwiningMap_of_isIntertwiningMap _ _ (f j) (hf j)
-    obtain ⟨z, hz⟩ := h j ((1 : B) ⊗ₜ[F] v)
-    refine ⟨(periodInvariants.map B E p).baseChange B z, ?_⟩
-    rw [← baseChange_periodComparison_apply, hz]
-    rfl
-  exact periodComparison_surjective_of_one_tmul_mem_range σ fun w ↦ hS Submodule.mem_top
-
-end Representation
-
 namespace TauCeti
 
 variable {K L Γ S ι : Type*} {V : ι → Type*}
@@ -97,19 +57,6 @@ variable [CommSemiring K] [CommSemiring L] [Algebra K L]
   {ρ : ∀ i, Representation K Γ (V i)} {T : ∀ i, S → Module.End K (V i)} {θ : S → L}
   {Q : Type*} [AddCommMonoid Q] [Module L Q] [Module K Q] [IsScalarTower K L Q]
   {r : Representation L Γ Q} {F : ∀ i, V i →ₗ[K] Q}
-
-/-- The images of the `K`-linear maps `x ↦ l • F i x`, for `l : L`, of an eigenquotient span its
-module over `K`. -/
-theorem IsEigenQuotient.span_range_smul_eq_top (h : IsEigenQuotient ρ T θ r F) :
-    Submodule.span K
-      (⋃ p : L × ι, Set.range ((LinearMap.lsmul L Q p.1).restrictScalars K ∘ₗ F p.2)) = ⊤ := by
-  have htop := Submodule.span_smul_of_span_eq_top (R := K) (Submodule.span_univ (R := K) (M := L))
-    (⋃ i, Set.range (F i))
-  rw [h.span_eq_top, Submodule.restrictScalars_top] at htop
-  refine eq_top_iff.2 (htop ▸ Submodule.span_mono ?_)
-  rintro _ ⟨l, -, _, hx, rfl⟩
-  obtain ⟨i, v, rfl⟩ := Set.mem_iUnion.1 hx
-  exact Set.mem_iUnion.2 ⟨(l, i), v, rfl⟩
 
 variable (B : Type*) [CommSemiring B] [Algebra K B] [MulSemiringAction Γ B] [SMulCommClass Γ K B]
   (E : Type*) [CommSemiring E] [Algebra E B] [SMulCommClass Γ E B]
@@ -125,7 +72,7 @@ theorem IsEigenQuotient.periodComparison_surjective (h : IsEigenQuotient ρ T θ
 
 end Semiring
 
-variable [Field K] [CommRing L] [Algebra K L] [Monoid Γ] [∀ i, AddCommGroup (V i)]
+variable [Field K] [CommSemiring L] [Algebra K L] [Monoid Γ] [∀ i, AddCommMonoid (V i)]
   [∀ i, Module K (V i)] {ρ : ∀ i, Representation K Γ (V i)} {T : ∀ i, S → Module.End K (V i)}
   {θ : S → L} {Q : Type*} [AddCommGroup Q] [Module L Q] [Module K Q] [IsScalarTower K L Q]
   {r : Representation L Γ Q} {F : ∀ i, V i →ₗ[K] Q} {B : Type*} [CommRing B] [Algebra K B]
