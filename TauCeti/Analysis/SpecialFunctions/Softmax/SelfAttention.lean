@@ -17,11 +17,13 @@ rows `Σ_j P_ij x_jᵀ B`, where `B : Matrix d e ℝ` is a value matrix and the 
 `A : Matrix d d ℝ`. With query and key matrices `W_Q`, `W_K` the form is `A = W_Q W_Kᵀ / √k`.
 
 The derivative of self-attention has a covariance form: in row `i` and direction `H` (rows `h_j`)
-it is `(Σ_j P_ij h_j + h_iᵀ A Cov_i + Σ_j P_ij (x_iᵀ A h_j) (x_j - μ_i))ᵀ B`, where
-`μ_i = Σ_j P_ij x_j` is the mean of the tokens under the weights of row `i` and
-`Cov_i = Σ_j P_ij x_j x_jᵀ - μ_i μ_iᵀ` is their covariance matrix. The covariance term grows
-quadratically with the size of the tokens; it is the source of the failure of the Lipschitz
-property for dot-product self-attention.
+it is the row vector `(Σ_j P_ij h_jᵀ + h_iᵀ A Cov_i + Σ_j P_ij (x_iᵀ A h_j) (x_j - μ_i)ᵀ) B`,
+where `μ_i = Σ_j P_ij x_j` is the mean of the tokens under the weights of row `i` and
+`Cov_i = Σ_j P_ij x_j x_jᵀ - μ_i μ_iᵀ` is their covariance matrix. The covariance term can grow
+quadratically with the size of the tokens: for `N` tokens with rows `x_0 = 0`, `x_1 = r u` and
+`x_j = 0` otherwise (the family of roadmap target 2.3), the weights of row `0` are uniform and
+`Cov_0 = r² (N - 1) / N² u uᵀ`. This is the mechanism behind the failure of the Lipschitz property
+of dot-product self-attention when there are at least two tokens and `A` and `B` are nonzero.
 
 ## Main definitions
 
@@ -221,7 +223,7 @@ theorem differentiable_attentionMean (A : Matrix d d ℝ) :
 
 /-- **The derivative of the weighted mean in covariance form.** In the direction `H` (rows
 `h_j`), row `i` of the derivative of `attentionMean A` is
-`Σ_j P_ij h_j + h_iᵀ A Cov_i + Σ_j P_ij (x_iᵀ A h_j) (x_j - μ_i)`. -/
+the row vector `Σ_j P_ij h_jᵀ + h_iᵀ A Cov_i + Σ_j P_ij (x_iᵀ A h_j) (x_j - μ_i)ᵀ`. -/
 theorem fderiv_attentionMean_apply (A : Matrix d d ℝ) (X H : n → d → ℝ) (i : n) :
     fderiv ℝ (attentionMean A) X H i = ∑ j, selfAttentionProbs A X i j • H j +
       H i ᵥ* A ᵥ* attentionCovariance A X i +
@@ -253,7 +255,7 @@ theorem differentiable_selfAttention (A : Matrix d d ℝ) (B : Matrix d e ℝ) :
 
 /-- **The derivative of self-attention in covariance form.** In the direction `H` (rows `h_j`),
 row `i` of the derivative of self-attention is
-`(Σ_j P_ij h_j + h_iᵀ A Cov_i + Σ_j P_ij (x_iᵀ A h_j) (x_j - μ_i))ᵀ B`. -/
+the row vector `(Σ_j P_ij h_jᵀ + h_iᵀ A Cov_i + Σ_j P_ij (x_iᵀ A h_j) (x_j - μ_i)ᵀ) B`. -/
 theorem fderiv_selfAttention_apply (A : Matrix d d ℝ) (B : Matrix d e ℝ) (X H : n → d → ℝ)
     (i : n) :
     fderiv ℝ (selfAttention A B) X H i = (∑ j, selfAttentionProbs A X i j • H j +
