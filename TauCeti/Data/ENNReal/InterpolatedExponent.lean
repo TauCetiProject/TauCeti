@@ -38,6 +38,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
   `sⱼ rⱼ = s` also for `s = ∞`.
 * `TauCeti.mem_Icc_and_ne_top_of_inv_eq`: for `s₀ ≤ s₁`, `s₀ < ∞` and `0 < θ < 1`, `s` lies in
   `[s₀, s₁]` and is finite.
+* `TauCeti.eq_ofReal_toReal_div_of_inv_eq_mul_inv`: for `s₁ = ∞`, `θ < 1` and `s₀ < ∞`, the
+  interpolated exponent is `s = s₀ / (1 - θ)`.
 * `TauCeti.exists_mul_ofReal_eq_of_inv_eq`: for `0 < θ < 1` and finite nonzero `s₀`, `s₁`, the
   ratios `r₀ = s / s₀` and `r₁ = s / s₁` are positive reals with `(1 - θ) r₀ + θ r₁ = 1`.
 * `TauCeti.one_le_of_inv_eq`: interpolating exponents in `[1, ∞]` stays in `[1, ∞]`.
@@ -230,6 +232,15 @@ theorem mem_Icc_and_ne_top_of_inv_eq (h : s₀ ≤ s₁) (hs₀ : s₀ ≠ ∞) 
     s ∈ Set.Icc s₀ s₁ ∧ s ≠ ∞ :=
   ⟨Set.uIcc_of_le h ▸ mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hs,
     fun h' => hs₀ ((eq_top_iff_of_inv_eq hθ hs).1 h').1⟩
+
+/-- With an infinite second endpoint the interpolated exponent is explicit: for `θ < 1` and
+`s₀ < ∞`, `1 / s = (1 - θ) / s₀` gives `s = s₀ / (1 - θ)`. -/
+theorem eq_ofReal_toReal_div_of_inv_eq_mul_inv (hs₀ : s₀ ≠ ∞) (hθ : θ < 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹) : s = ENNReal.ofReal (s₀.toReal / (1 - θ)) := by
+  have h1θ : 0 < 1 - θ := sub_pos.2 hθ
+  rw [← inv_inv s, hs,
+    ENNReal.mul_inv (.inl (ENNReal.ofReal_pos.2 h1θ).ne') (.inl ENNReal.ofReal_ne_top), inv_inv,
+    ENNReal.ofReal_div_of_pos h1θ, ENNReal.ofReal_toReal hs₀, div_eq_mul_inv, mul_comm]
 
 /-- For `0 < θ < 1` and finite nonzero endpoint exponents, the ratios `r₀ = s / s₀` and
 `r₁ = s / s₁` of the interpolated exponent `1 / s = (1 - θ) / s₀ + θ / s₁` are positive reals with
