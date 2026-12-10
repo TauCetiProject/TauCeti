@@ -220,8 +220,7 @@ theorem ofReal_integral_sub_log_integral_exp_le_klDiv [IsProbabilityMeasure μ]
 /-- **Finite relative entropy preserves integrability under an exponential moment.** If
 `exp f` is integrable with respect to a probability measure `μ`, then a function `f` that is
 almost everywhere nonnegative for a probability measure `ν` of finite relative entropy with
-respect to `μ` is `ν`-integrable. By the Donsker–Varadhan inequality the truncations satisfy
-`∫ min f n ∂ν ≤ D(ν ‖ μ) + log ∫ exp f ∂μ`. -/
+respect to `μ` is `ν`-integrable. -/
 theorem integrable_of_integrable_exp_of_klDiv_ne_top [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {f : α → ℝ} (hf : 0 ≤ᵐ[ν] f)
     (hef : Integrable (fun x ↦ exp (f x)) μ) (hν : klDiv ν μ ≠ ∞) : Integrable f ν := by
@@ -229,6 +228,8 @@ theorem integrable_of_integrable_exp_of_klDiv_ne_top [IsProbabilityMeasure μ]
   have hfμ : AEMeasurable f μ := by
     simpa only [log_exp] using hef.aemeasurable.log
   have hfν : AEMeasurable f ν := hfμ.mono_ac hac
+  -- By the Donsker–Varadhan inequality the truncations `min f n` have `ν`-integral at most
+  -- `B = D(ν ‖ μ) + log ∫ exp f ∂μ`; monotone convergence then bounds `∫⁻ f ∂ν`.
   set B := (klDiv ν μ).toReal + log (∫ x, exp (f x) ∂μ)
   have hin (n : ℕ) : Integrable (fun x ↦ min (f x) n) ν :=
     .of_mem_Icc 0 n (hfν.min aemeasurable_const) <| by

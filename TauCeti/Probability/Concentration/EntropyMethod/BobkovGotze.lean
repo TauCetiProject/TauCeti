@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.InformationTheory.KullbackLeibler.Basic
-public import Mathlib.Probability.Moments.SubGaussian
-public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
+public import TauCeti.Probability.Concentration.EntropyMethod.T1
 public import TauCeti.Probability.Moments.SubGamma
 import TauCeti.InformationTheory.KullbackLeibler.Variational
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
@@ -15,36 +13,34 @@ import TauCeti.Probability.Concentration.EntropyMethod.Transportation
 import TauCeti.Probability.Moments.Basic
 
 /-!
-# The transportation inequality `T₁` and the Bobkov–Götze theorem
+# The Bobkov–Götze theorem
 
-A probability measure `μ` on a metric space satisfies the transportation inequality `T₁(C)` when
-`W₁(ν, μ) ≤ √(2 C D(ν ‖ μ))` for every probability measure `ν` of finite relative entropy with
-respect to `μ`: the `1`-Wasserstein distance to `μ` is controlled by the relative entropy. The
-Bobkov–Götze theorem identifies this with a concentration property: `T₁(C)` holds exactly when
-every `1`-Lipschitz function is sub-Gaussian about its mean with variance proxy `C`.
+A probability measure `μ` on a metric space satisfies the transportation inequality `T₁(C)`
+(`TauCeti.SatisfiesT1`) when `W₁(ν, μ) ≤ √(2 C D(ν ‖ μ))` for every probability measure `ν` of
+finite relative entropy with respect to `μ`. The Bobkov–Götze theorem identifies this with a
+concentration property: on a second-countable pseudometric space whose measurable structure is
+standard Borel and contains the open sets, a probability measure `μ` with finite first moment
+satisfies `T₁(C)` exactly when every `1`-Lipschitz function is sub-Gaussian about its mean with
+variance proxy `C`.
 
-By Kantorovich–Rubinstein duality `T₁(C)` says that `E_ν f - E_μ f ≤ √(2 C D(ν ‖ μ))` for every
-`1`-Lipschitz `f` and every probability measure `ν` of finite relative entropy with respect to `μ`,
-and by the transportation lemma
-`TauCeti.hasSubgammaMGF_zero_iff_forall_klDiv` this is the one-sided sub-Gaussian bound for `f`;
-applied to `f` and to `-f` it gives the two-sided bound. The implication from `T₁(C)` uses the
-weak half of the duality only and holds on every extended pseudometric space with any measurable
-structure. The converse uses the duality theorem `TauCeti.wassersteinEDist_one_eq_iSup`, which
-needs both measures to have a finite first moment; for `ν` of finite relative entropy this follows
-from the exponential integrability of the distance function under `μ`.
-
-## Main definitions
-
-* `TauCeti.SatisfiesT1`: the transportation inequality `T₁(C)`, stated as
-  `W₁(ν, μ)² ≤ 2 C D(ν ‖ μ)` in `ℝ≥0∞` for the probability measures `ν` of finite relative
-  entropy.
+By the weak half of Kantorovich–Rubinstein duality, `T₁(C)` gives
+`E_ν f - E_μ f ≤ √(2 C D(ν ‖ μ))` for every `1`-Lipschitz `f` integrable under both `μ` and `ν`
+and every probability measure `ν` of finite relative entropy with respect to `μ`; by the
+transportation lemma `TauCeti.hasSubgammaMGF_zero_iff_forall_klDiv` this is the one-sided
+sub-Gaussian bound for `f`, and applied to `f` and to `-f` it gives the two-sided bound. This
+direction holds on every extended pseudometric space with any measurable structure, with no
+compatibility between the two required. For the converse, the sub-Gaussian bound for the
+distance to a point makes it exponentially integrable under `μ`, so every `ν` of finite relative
+entropy has a finite first moment; the duality theorem `TauCeti.wassersteinEDist_one_eq_iSup`,
+which needs finite first moments of both measures, then turns the mean bounds into `T₁(C)`.
 
 ## Main results
 
 * `TauCeti.satisfiesT1_iff`: the Bobkov–Götze theorem.
+* `TauCeti.SatisfiesT1.integral_sub_le_sqrt_klDiv`: under `T₁(C)`, the mean bound for a
+  `1`-Lipschitz function integrable under both measures.
 * `TauCeti.SatisfiesT1.hasSubgaussianMGF`: under `T₁(C)`, integrable `1`-Lipschitz functions are
   sub-Gaussian about their mean, on any extended pseudometric space.
-* `TauCeti.satisfiesT1_iff_le_sqrt`: the square root form of `T₁(C)`.
 
 ## References
 
@@ -65,42 +61,8 @@ namespace TauCeti
 
 variable {X : Type*}
 
-/-- A measure `μ` satisfies the **transportation inequality** `T₁(C)` when
-`W₁(ν, μ)² ≤ 2 C D(ν ‖ μ)` for every probability measure `ν` of finite relative entropy with
-respect to `μ`, with `W₁` the `1`-Wasserstein distance and all quantities in `ℝ≥0∞`.
-
-For `C > 0` the restriction to finite relative entropy changes nothing, since the right side is
-`∞` otherwise. For `C = 0` it keeps the inequality meaningful: in `ℝ≥0∞`, `2 * 0 * ∞ = 0`, so
-without it `T₁(0)` would demand `W₁(ν, μ) = 0` for every `ν`, the singular ones included. -/
-def SatisfiesT1 [PseudoEMetricSpace X] [MeasurableSpace X] (μ : Measure X) (C : ℝ≥0) : Prop :=
-  ∀ ν : Measure X, IsProbabilityMeasure ν → klDiv ν μ ≠ ∞ →
-    wassersteinEDist 1 ν μ ^ 2 ≤ 2 * (C : ℝ≥0∞) * klDiv ν μ
-
-/-- The transportation inequality `T₁(C)`, unfolded. -/
-theorem satisfiesT1_def [PseudoEMetricSpace X] [MeasurableSpace X] {μ : Measure X} {C : ℝ≥0} :
-    SatisfiesT1 μ C ↔ ∀ ν : Measure X, IsProbabilityMeasure ν → klDiv ν μ ≠ ∞ →
-      wassersteinEDist 1 ν μ ^ 2 ≤ 2 * (C : ℝ≥0∞) * klDiv ν μ :=
-  Iff.rfl
-
-/-- The transportation inequality `T₁(C)` implies `T₁(C')` for `C ≤ C'`. -/
-theorem SatisfiesT1.mono [PseudoEMetricSpace X] [MeasurableSpace X] {μ : Measure X} {C C' : ℝ≥0}
-    (h : SatisfiesT1 μ C) (hC : C ≤ C') : SatisfiesT1 μ C' := fun ν hν hfin ↦
-  (h ν hν hfin).trans (by gcongr)
-
 section
 variable [PseudoEMetricSpace X] [MeasurableSpace X] {μ : Measure X} {C : ℝ≥0}
-
-/-- The transportation inequality `T₁(C)` in square root form:
-`W₁(ν, μ) ≤ √(2 C D(ν ‖ μ))` for every probability measure `ν` of finite relative entropy. -/
-theorem satisfiesT1_iff_le_sqrt :
-    SatisfiesT1 μ C ↔ ∀ ν : Measure X, IsProbabilityMeasure ν → klDiv ν μ ≠ ∞ →
-      wassersteinEDist 1 ν μ ≤ ENNReal.ofReal √(2 * C * (klDiv ν μ).toReal) := by
-  refine forall₃_congr fun ν _ hν ↦ ?_
-  have h2 : 2 * (C : ℝ≥0∞) * klDiv ν μ = ENNReal.ofReal √(2 * C * (klDiv ν μ).toReal) ^ 2 := by
-    rw [← ENNReal.ofReal_pow (sqrt_nonneg _), sq_sqrt (by positivity),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul zero_le_two,
-      ENNReal.ofReal_toReal hν, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_ofNat]
-  rw [h2, ENNReal.pow_le_pow_left_iff two_ne_zero]
 
 /-- Under `T₁(C)`, a change of measure of finite relative entropy increases the mean of a
 `1`-Lipschitz function integrable under both measures by at most `√(2 C D(ν ‖ μ))`. This is the
@@ -122,8 +84,9 @@ theorem SatisfiesT1.hasSubgammaMGF [IsProbabilityMeasure μ] (h : SatisfiesT1 μ
     h.integral_sub_le_sqrt_klDiv hf hfμ hfν hν
 
 /-- Under `T₁(C)`, a `μ`-integrable `1`-Lipschitz function is sub-Gaussian about its mean with
-variance proxy `C`. This direction of the Bobkov–Götze theorem needs neither strong duality nor
-any assumption on the space. -/
+variance proxy `C`. This direction of the Bobkov–Götze theorem does not use strong duality: it
+works on any extended pseudometric space equipped with any measurable structure, with no
+compatibility between the two required. -/
 theorem SatisfiesT1.hasSubgaussianMGF [IsProbabilityMeasure μ] (h : SatisfiesT1 μ C) {f : X → ℝ}
     (hf : LipschitzWith 1 f) (hfμ : Integrable f μ) :
     HasSubgaussianMGF (fun x ↦ f x - ∫ y, f y ∂μ) C μ := by
