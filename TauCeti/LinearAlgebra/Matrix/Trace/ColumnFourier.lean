@@ -64,15 +64,14 @@ theorem columnFourier_zero (ψ : AddChar R S) (x : Matrix b a R) (z : Matrix t b
 theorem columnFourier_add (ψ : AddChar R S) (f g : Matrix b (a ⊕ t) R → S)
     (x : Matrix b a R) (z : Matrix t b R) :
     ψ.columnFourier (f + g) x z = ψ.columnFourier f x z + ψ.columnFourier g x z := by
-  exact congr_fun (map_add ψ.fourierTransform (fun v ↦ f (fromCols x v))
-    (fun v ↦ g (fromCols x v))) _
+  simp only [columnFourier, Pi.add_apply, ← Pi.add_def, map_add]
 
 /-- The partial Fourier transform commutes with scalar multiplication of data. -/
 @[simp]
 theorem columnFourier_smul (ψ : AddChar R S) (c : S) (f : Matrix b (a ⊕ t) R → S)
     (x : Matrix b a R) (z : Matrix t b R) :
     ψ.columnFourier (c • f) x z = c • ψ.columnFourier f x z := by
-  exact congr_fun (map_smul ψ.fourierTransform c (fun v ↦ f (fromCols x v))) _
+  simp only [columnFourier, Pi.smul_apply, ← Pi.smul_def, map_smul]
 
 /-- A nonzero transformed value has a completion at which the original datum is nonzero. -/
 theorem exists_ne_zero_of_columnFourier_ne_zero (ψ : AddChar R S)
