@@ -64,6 +64,11 @@ private noncomputable def fontaineThetaAlgHom
     exact (congrArg (fun a : 𝓞_ℂ_[p] ↦ (a : ℂ_[p])) h1).trans
       (PadicComplex.integralCoefficientMap_coe p r)
 
+private lemma fontaineThetaAlgHom_apply [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))]
+    (w : WittVector p (PreTilt 𝓞_ℂ_[p] p)) :
+    fontaineThetaAlgHom w = (WittVector.fontaineTheta 𝓞_ℂ_[p] p w : ℂ_[p]) :=
+  rfl
+
 private noncomputable def coeffRingAlgHom (O : PadicAlgCl.CoeffRing p) :
     O.val →ₐ[ℤ_[p]] ℂ_[p] where
   toRingHom := (algebraMap (PadicAlgCl p) ℂ_[p]).comp O.val.val.toRingHom
@@ -71,6 +76,10 @@ private noncomputable def coeffRingAlgHom (O : PadicAlgCl.CoeffRing p) :
     simp [RingHom.algebraMap_toAlgebra,
       IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p),
       ← IsScalarTower.algebraMap_apply ℚ_[p] (PadicAlgCl p) ℂ_[p]]
+
+private lemma coeffRingAlgHom_apply (O : PadicAlgCl.CoeffRing p) (o : O.val) :
+    coeffRingAlgHom O o = algebraMap (PadicAlgCl p) ℂ_[p] (o : PadicAlgCl p) :=
+  rfl
 
 /-- The ring homomorphism `W(PreTilt 𝓞_ℂ_[p] p) ⊗[ℤ_[p]] O →+* ℂ_[p]` induced by Fontaine's
 map `θ` and the inclusion `O ⊆ PadicAlgCl p ↪ ℂ_[p]`. -/
@@ -90,8 +99,7 @@ theorem fontaineThetaTensor_tmul
       (WittVector.fontaineTheta 𝓞_ℂ_[p] p w : ℂ_[p]) *
         algebraMap (PadicAlgCl p) ℂ_[p] (o : PadicAlgCl p) := by
   rw [fontaineThetaTensor, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    Algebra.TensorProduct.lift_tmul]
-  rfl
+    Algebra.TensorProduct.lift_tmul, fontaineThetaAlgHom_apply, coeffRingAlgHom_apply]
 
 end
 

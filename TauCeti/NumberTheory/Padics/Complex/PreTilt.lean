@@ -53,8 +53,7 @@ attribute [local instance] galoisPreTiltAction
 theorem galoisPreTiltAction_smul (s : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     (x : PreTilt 𝓞_ℂ_[p] p) :
     s • x = PreTilt.map p (galoisEquiv s).toRingHom x := by
-  rw [galoisPreTiltAction, MulAction.compHom_smul_def, MonoidHom.coe_mk, OneHom.coe_mk,
-    RingAut.smul_def, PreTilt.mapEquiv_apply, RingEquiv.toRingHom_eq_coe]
+  simp [MulAction.compHom_smul_def, RingAut.smul_def]
 
 /-- `MulSemiringAction.toRingHom` for `galoisPreTiltAction` is
 `PreTilt.map p (galoisEquiv s).toRingHom`. -/
