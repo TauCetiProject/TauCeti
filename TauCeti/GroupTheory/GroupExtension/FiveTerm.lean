@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.GroupExtension.ClassMap
 import TauCeti.GroupTheory.Abelianization.Basic
+import TauCeti.RepresentationTheory.Homological.GroupHomology.Functoriality
 import TauCeti.RepresentationTheory.Homological.GroupHomology.LowDegree
 
 /-!
@@ -29,9 +30,10 @@ extension, one whose kernel lies in the commutator subgroup `[E, E]`, the class 
 ## Main results
 
 * `GroupExtension.range_map_rightHom_eq_ker_classMap`: exactness at `H₂(G, ℤ)`.
-* `GroupExtension.range_classMap_eq_ker`: exactness at `A`.
-* `GroupExtension.range_abelianizationOf_comp_inl_eq_ker`: exactness at `Eᵃᵇ`. That `Eᵃᵇ → Gᵃᵇ`
-  is onto is `Group.Abelianization.map_surjective` applied to `S.rightHom_surjective`.
+* `GroupExtension.range_classMap_eq_ker_abelianizationOf_comp_inl`: exactness at `A`.
+* `GroupExtension.range_abelianizationOf_comp_inl_eq_ker_abelianizationMap_rightHom`:
+  exactness at `Eᵃᵇ`. That `Eᵃᵇ → Gᵃᵇ` is onto is `Group.Abelianization.map_surjective` applied
+  to `S.rightHom_surjective`.
 * `GroupExtension.classMap_surjective_of_le_commutator` and
   `GroupExtension.abelianizationMap_rightHom_bijective_of_le_commutator`: the class map of a
   central stem extension is onto, and `Eᵃᵇ → Gᵃᵇ` is bijective for a stem extension.
@@ -69,7 +71,7 @@ variable {N E G : Type*} [Group N] [Group E] [Group G] (S : GroupExtension N E G
 /-- **Exactness of the five-term sequence at `Eᵃᵇ`.** For a group extension
 `1 → N → E → G → 1`, an element of `Eᵃᵇ` maps to `1` in `Gᵃᵇ` exactly when it is the class of an
 element of `N`. The kernel need not be central or commutative. -/
-theorem range_abelianizationOf_comp_inl_eq_ker :
+theorem range_abelianizationOf_comp_inl_eq_ker_abelianizationMap_rightHom :
     (Group.Abelianization.of.comp S.inl).range = (Group.Abelianization.map S.rightHom).ker := by
   rw [← Group.Abelianization.map_ker_eq_ker_map _ S.rightHom_surjective,
     ← S.range_inl_eq_ker_rightHom, MonoidHom.range_comp]
@@ -80,7 +82,8 @@ theorem abelianizationMap_rightHom_bijective_of_le_commutator
     (hS : S.inl.range ≤ commutator E) :
     Function.Bijective (Group.Abelianization.map S.rightHom) := by
   refine ⟨?_, Group.Abelianization.map_surjective S.rightHom_surjective⟩
-  rw [← MonoidHom.ker_eq_bot_iff, ← range_abelianizationOf_comp_inl_eq_ker, eq_bot_iff]
+  rw [← MonoidHom.ker_eq_bot_iff,
+    ← range_abelianizationOf_comp_inl_eq_ker_abelianizationMap_rightHom, eq_bot_iff]
   rintro _ ⟨n, rfl⟩
   rw [Subgroup.mem_bot, MonoidHom.comp_apply, Group.Abelianization.of_eq_one_iff]
   exact hS ⟨n, rfl⟩
@@ -118,6 +121,20 @@ private theorem evalFactorSet_mapDomain_rightHom (hS : S.inl.range ≤ Subgroup.
       factorSetFun_rightHom hS σ hd]
     simp only [map_sub, map_add, linearCombination_single, Representation.trivial_apply,
       ofMul_mul, ofMul_inv]
+    module
+
+/-- Read in `Eᵃᵇ`, the factor set of a section `σ` is the coboundary of `g ↦ [σ g]`. -/
+private theorem abelianizationOf_inl_evalFactorSet (σ : S.Section) (c : G × G →₀ ℤ) :
+    (Group.Abelianization.of.comp S.inl).toAdditive.toIntLinearMap (S.evalFactorSet ℤ σ c) =
+      linearCombination ℤ (fun g ↦ Additive.ofMul (Group.Abelianization.of (σ g)))
+        (d₂₁ (Rep.trivial ℤ G ℤ) c) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+  | single p n =>
+    obtain ⟨g, h⟩ := p
+    rw [evalFactorSet_single, d₂₁_single]
+    simp [inl_factorSetFun]
     module
 
 /-- The lift `[σ g | σ h] - [f(g, h) | σ(gh)]` of a `2`-chain of `G` to `E`, where `f` is the
@@ -216,25 +233,14 @@ variable (S) in
 /-- **Exactness of the five-term sequence at `A`.** For a central extension
 `1 → A → E → G → 1`, an element of `A` is a value of the class map `τ_E : H₂(G, ℤ) → A` exactly
 when it becomes trivial in the abelianization of `E`. -/
-theorem range_classMap_eq_ker (hS : S.inl.range ≤ Subgroup.center E) :
+theorem range_classMap_eq_ker_abelianizationOf_comp_inl (hS : S.inl.range ≤ Subgroup.center E) :
     LinearMap.range (S.classMap ℤ hS) =
       LinearMap.ker (Group.Abelianization.of.comp S.inl).toAdditive.toIntLinearMap := by
   set σ := S.surjInvRightHom
   apply le_antisymm
   · rintro _ ⟨x, rfl⟩
     induction x using H2_induction_on with | h z => ?_
-    have h : (Group.Abelianization.of.comp S.inl).toAdditive.toIntLinearMap ∘ₗ
-        S.evalFactorSet ℤ σ = linearCombination ℤ
-          (fun g ↦ Additive.ofMul (Group.Abelianization.of (σ g))) ∘ₗ
-            (d₂₁ (Rep.trivial ℤ G ℤ)).hom := by
-      refine lhom_ext fun ⟨g, h⟩ n ↦ ?_
-      rw [LinearMap.comp_apply, LinearMap.comp_apply, evalFactorSet_single, map_zsmul,
-        AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply, toMul_ofMul,
-        MonoidHom.comp_apply, inl_factorSetFun, d₂₁_single]
-      simp only [Representation.trivial_apply, map_sub, map_add, linearCombination_single,
-        map_mul, map_inv, ofMul_mul, ofMul_inv]
-      module
-    rw [S.classMap_H2π hS σ, LinearMap.mem_ker, ← LinearMap.comp_apply, h, LinearMap.comp_apply,
+    rw [S.classMap_H2π hS σ, LinearMap.mem_ker, abelianizationOf_inl_evalFactorSet,
       LinearMap.mem_ker.1 z.property, map_zero]
   · intro a ha
     choose d hd using σ.exists_eq_inl_mul_section
@@ -266,11 +272,11 @@ theorem classMap_surjective_of_le_commutator (hS : S.inl.range ≤ Subgroup.cent
     (hS' : S.inl.range ≤ commutator E) : Function.Surjective (S.classMap ℤ hS) := by
   intro a
   have : a ∈ LinearMap.range (S.classMap ℤ hS) := by
-    rw [range_classMap_eq_ker, LinearMap.mem_ker, AddMonoidHom.coe_toIntLinearMap,
-      MonoidHom.toAdditive_apply_apply, MonoidHom.comp_apply, ofMul_eq_zero,
-      Group.Abelianization.of_eq_one_iff]
+    rw [range_classMap_eq_ker_abelianizationOf_comp_inl, LinearMap.mem_ker,
+      AddMonoidHom.coe_toIntLinearMap, MonoidHom.toAdditive_apply_apply, MonoidHom.comp_apply,
+      ofMul_eq_zero, Group.Abelianization.of_eq_one_iff]
     exact hS' ⟨_, rfl⟩
-  exact this
+  exact LinearMap.mem_range.mp this
 
 end Homology
 

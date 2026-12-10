@@ -5,7 +5,6 @@ Authors: Claude
 -/
 module
 
-public import Mathlib.RepresentationTheory.Homological.GroupHomology.Functoriality
 public import Mathlib.RepresentationTheory.Homological.GroupHomology.LowDegree
 public import TauCeti.RepresentationTheory.Coinvariants
 import Mathlib.CategoryTheory.Abelian.ShortExact
@@ -19,10 +18,8 @@ identifies `H₀(G, A)` with the coinvariants of `A`, and `H₁(G, A)` with `G�
 coefficients `A`.
 
 For trivial coefficients this file also reads off from that identification which `1`-chains are
-boundaries, and records two chain-level facts in degree two: the inhomogeneous differential
-`d₂₁` commutes with the maps of chains induced by a group homomorphism, and a `2`-cycle
-supported on the pairs `(1, g)` is a boundary. These are the chain-level inputs of the low-degree
-exact sequence of a central extension.
+boundaries, and records that a `2`-cycle supported on the pairs `(1, g)` is a boundary. These are
+chain-level inputs of the low-degree exact sequence of a central extension.
 
 It also records the `H₁` criterion for taking coinvariants to preserve a short exact sequence
 `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`. The general result for `G`-coinvariants follows from the degree-zero
@@ -52,10 +49,6 @@ to the restricted sequence and retains the quotient-group action.
   `TauCeti.groupHomology.mem_boundaries₁_trivial_int_iff`: for trivial coefficients, a `1`-chain
   `∑ [gᵢ] ⊗ aᵢ` is a boundary exactly when `∑ [gᵢ] ⊗ aᵢ` vanishes in `Gᵃᵇ ⊗ A`; for integer
   coefficients, exactly when `∑ nᵢ [gᵢ]` vanishes in `Gᵃᵇ`.
-* `TauCeti.groupHomology.d₂₁_trivial_mapDomain`: for trivial coefficients, `d₂₁` commutes with the
-  maps of chains induced by a group homomorphism.
-* `TauCeti.groupHomology.chainsMap₂_trivial_hom_apply`: a map of trivial coefficients fixing `1`
-  acts on `2`-chains by `mapDomain`.
 * `TauCeti.groupHomology.mapDomain_one_prod_mem_boundaries₂_iff`: a `2`-chain supported on the
   pairs `(1, g)` is a boundary exactly when it is a cycle.
 -/
@@ -156,31 +149,6 @@ theorem mem_boundaries₁_trivial_int_iff {G : Type} [Group G] (x : G →₀ ℤ
     linearCombination_apply, map_finsuppSum]
   simp
 
-/-- For trivial coefficients, the differential `d₂₁` commutes with the maps of chains induced by
-a group homomorphism `f`: `d₂₁ (f_* c) = f_* (d₂₁ c)`. -/
-theorem d₂₁_trivial_mapDomain {H : Type u} [Group H] (V : Type u) [AddCommGroup V] [Module k V]
-    (f : G →* H) (c : G × G →₀ V) :
-    d₂₁ (Rep.trivial k H V) (mapDomain (Prod.map f f) c) =
-      mapDomain f (d₂₁ (Rep.trivial k G V) c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy => rw [mapDomain_add, map_add, map_add, hx, hy, mapDomain_add]
-  | single p n =>
-    rw [mapDomain_single, d₂₁_single, d₂₁_single]
-    simp [mapDomain_sub, mapDomain_add]
-
-/-- A map `φ` of trivial coefficients `k` with `φ 1 = 1` acts on `2`-chains as the map
-`f_* = mapDomain (f × f)` induced by the group homomorphism `f`. -/
-theorem chainsMap₂_trivial_hom_apply {H : Type u} [Group H] (f : G →* H)
-    {φ : Rep.trivial k G k ⟶ Rep.res f (Rep.trivial k H k)} (hφ : φ.hom (1 : k) = 1)
-    (c : G × G →₀ k) :
-    (chainsMap₂ f φ).hom c = mapDomain (Prod.map f f) c := by
-  have h (n : k) : φ.hom n = n := by
-    rw [← Representation.IntertwiningMap.toLinearMap_apply, ← mul_one n, ← smul_eq_mul, map_smul,
-      Representation.IntertwiningMap.toLinearMap_apply, hφ, smul_eq_mul]
-  ext p
-  simp [h]
-
 /-- A `2`-chain `∑ aᵢ [1 | gᵢ]`, supported on the pairs `(1, g)`, is a boundary exactly when it
 is a cycle, that is, exactly when `∑ aᵢ = 0`. -/
 theorem mapDomain_one_prod_mem_boundaries₂_iff {y : G →₀ A} :
@@ -209,7 +177,7 @@ theorem mapDomain_one_prod_mem_boundaries₂_iff {y : G →₀ A} :
       simpa using single_one_fst_sub_single_one_fst_mem_boundaries₂ (A := A) 1 g a
   have hs : (y.sum fun _ a ↦ a) = 0 := by
     rw [← single_eq_zero (a := (1 : G)), ← hd]
-    exact hy
+    exact LinearMap.mem_ker.1 hy
   simpa [hs] using hb y
 
 end Chains
