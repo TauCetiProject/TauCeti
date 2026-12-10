@@ -44,6 +44,9 @@ because they shift weights differently. No commutator formula is used.
   degree by a positive amount is nilpotent and has trace zero.
 * `Matrix.RaisesDegree.isUnit_one_add_of_sub_one`: adding the identity to a matrix that differs
   from the identity by a strictly degree-raising matrix gives a unit when `2` is a unit.
+* `Matrix.exists_conjTranspose_mul_mul_one_add_mul_eq`: if `a + star a = 1` and `T` raises the
+  degree by at least `1` with `Tᴴ * B = B * T`, some `n` with `n - 1` raising the degree by at
+  least `1` has `nᴴ * (B * (1 + T)) * n = B`.
 * `Matrix.RaisesDegree.of_shift`: a matrix shifting weights by `a` raises their degree by
   `degree a`.
 * `TauCeti.Matrix.raisesDegree_list_prod_sub`: the leading-degree congruence for an ordered product.
@@ -224,6 +227,63 @@ theorem RaisesDegree.isUnit_one_add_of_sub_one [Ring A] [Fintype η] [DecidableE
     (h2 : IsUnit (2 : Matrix η η A)) : IsUnit (1 + X) := by
   have h := (hX.isNilpotent hd).isUnit_add_left_of_commute h2 (Commute.ofNat_right _ 2)
   rwa [← one_add_one_eq_two, add_assoc, add_sub_cancel] at h
+
+/-- **Removing a self-adjoint error of positive degree.** Let `a + star a = 1` and let `T` raise
+the degree by at least `1` and be self-adjoint for `B`: `Tᴴ * B = B * T`. Then some `n` with
+`n - 1` raising the degree by at least `1` carries `B * (1 + T)` to `B`. This iterative removal
+of the error follows a suggestion of the Tau Ceti contributor `witeg4`. -/
+theorem exists_conjTranspose_mul_mul_one_add_mul_eq [CommRing A] [StarRing A] [Fintype η]
+    [DecidableEq η] {a : A} (ha : a + star a = 1) {B T : Matrix η η A}
+    (hT : RaisesDegree deg 1 T) (hTB : Tᴴ * B = B * T) :
+    ∃ n, RaisesDegree deg 1 (n - 1) ∧ nᴴ * (B * (1 + T)) * n = B := by
+  -- a matrix raising the degree by more than `2 * ∑ i, |deg i|` vanishes
+  have hD {d : ℤ} {X : Matrix η η A} (hd : 2 * ∑ i, |deg i| < d) (hX : RaisesDegree deg d X) :
+      X = 0 := by
+    ext r s
+    by_contra h
+    have h₁ := Finset.single_le_sum (f := fun i ↦ |deg i|) (fun i _ ↦ abs_nonneg _)
+      (Finset.mem_univ r)
+    have h₂ := Finset.single_le_sum (f := fun i ↦ |deg i|) (fun i _ ↦ abs_nonneg _)
+      (Finset.mem_univ s)
+    have := hX r s h
+    have := le_abs_self (deg r)
+    have := neg_abs_le (deg s)
+    omega
+  -- changing basis by `1 - a • T` turns the error `T` into
+  -- `(a * star a - 1) • T ^ 2 + (a * star a) • T ^ 3`, of larger degree
+  suffices ∀ k : ℕ, ∀ d, 1 ≤ d → 2 * ∑ i, |deg i| < d + k → ∀ T : Matrix η η A,
+      RaisesDegree deg d T → Tᴴ * B = B * T →
+      ∃ n, RaisesDegree deg 1 (n - 1) ∧ nᴴ * (B * (1 + T)) * n = B from
+    this (2 * ∑ i, |deg i|).toNat 1 le_rfl (by omega) T hT hTB
+  intro k
+  induction k with
+  | zero => exact fun d _ hk T hT _ ↦ ⟨1, by simp, by simp [hD (by simpa using hk) hT]⟩
+  | succ k ih =>
+    intro d hd hk T hT hTB
+    have hs : star (a * star a) = a * star a := by rw [star_mul, star_star, mul_comm]
+    obtain ⟨n, hn, hnB⟩ := ih (d + 1) (by omega) (by push_cast at hk; omega)
+      ((a * star a - 1) • (T * T) + (a * star a) • (T * T * T))
+      ((((hT.mul hT).smul _).add ((((hT.mul hT).mul hT).smul _).mono (by omega))).mono
+        (by omega))
+      (by simp only [conjTranspose_add, conjTranspose_smul, conjTranspose_mul, star_sub, hs,
+        star_one, add_mul, mul_add, smul_mul_assoc, mul_smul_comm, Matrix.mul_assoc, hTB]
+          simp only [← Matrix.mul_assoc, hTB])
+    refine ⟨(1 - a • T) * n, (sub_sub_cancel_left 1 (a • T) ▸ ((hT.smul a).neg.mono
+      (by omega))).mul_sub_one hn zero_le_one, ?_⟩
+    have h₁ : (1 - a • T)ᴴ * B = B * (1 - star a • T) := by
+      simp [Matrix.sub_mul, Matrix.mul_sub, hTB]
+    have h₂ : (1 - a • T)ᴴ * (B * (1 + T)) * (1 - a • T) =
+        B * (1 + ((a * star a - 1) • (T * T) + (a * star a) • (T * T * T))) := by
+      rw [← Matrix.mul_assoc, h₁, Matrix.mul_assoc, Matrix.mul_assoc]
+      congr 1
+      simp only [Matrix.mul_assoc, Matrix.sub_mul, Matrix.mul_sub, Matrix.add_mul,
+        Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, smul_mul_assoc, mul_smul_comm]
+      rw [← sub_eq_iff_eq_add'.2 ha.symm]
+      module
+    calc ((1 - a • T) * n)ᴴ * (B * (1 + T)) * ((1 - a • T) * n)
+        _ = nᴴ * ((1 - a • T)ᴴ * (B * (1 + T)) * (1 - a • T)) * n := by
+          simp only [conjTranspose_mul, Matrix.mul_assoc]
+        _ = B := by rw [h₂, hnB]
 
 /-- A matrix raising the degree by a positive amount has trace zero: its diagonal entries
 vanish. -/
