@@ -321,8 +321,7 @@ theorem pathProduct_toPath_eq_of_positive_single_crossings_same_wall
   have hker := Module.Dual.ker_eq_of_le_of_finrank_add_one ν hνne hν
     (mem_cellsOfCodimension.mp Q.property).2
   have hle : ν.ker ≤ (normal j).ker := by
-    rw [hker, show (normal j).ker = (affineSpan ℝ (D.levelSupport k j)).direction from
-      (D.wall j).direction_support.symm]
+    simp only [hker, normal, ← (D.wall j).direction_support]
     exact AffineSubspace.direction_le (affineSpan_mono ℝ ((hmem j).mp hj))
   obtain ⟨c, hcν⟩ :=
     Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hle)

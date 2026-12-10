@@ -165,12 +165,11 @@ theorem Convex.mem_closure_interior_inter_linearMap_lt
   obtain ⟨t, ht, htU⟩ := (hsmall.and (hlim.eventually hU)).exists
   refine ⟨_, htU, hP.openSegment_closure_interior_subset_interior hp ha
     (lineMap_mem_openSegment ℝ p a ht), ?_⟩
-  change ν p < ν (AffineMap.lineMap p a t)
-  rw [show ν (AffineMap.lineMap p a t) = AffineMap.lineMap (ν p) (ν a) t from
-    ν.toAffineMap.apply_lineMap p a t]
-  have hval : AffineMap.lineMap (ν p) (ν a) t ∈ Ioo (ν p) (ν a) := by
-    simpa only [openSegment_eq_Ioo hν] using lineMap_mem_openSegment ℝ (ν p) (ν a) ht
-  exact hval.1
+  have hval : ν.toAffineMap (AffineMap.lineMap p a t) ∈ Ioo (ν p) (ν a) := by
+    rw [ν.toAffineMap.apply_lineMap]
+    simpa only [LinearMap.coe_toAffineMap, openSegment_eq_Ioo hν] using
+      lineMap_mem_openSegment ℝ (ν p) (ν a) ht
+  simpa only [mem_ofPred_eq, LinearMap.coe_toAffineMap] using hval.1
 
 namespace Affine.Simplex
 
