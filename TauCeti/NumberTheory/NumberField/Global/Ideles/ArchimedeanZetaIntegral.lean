@@ -41,24 +41,25 @@ open scoped Classical in
 /-- The archimedean zeta integral on the infinite ideles with the tent
 `max (ρ - dist (ι∞ x) 1) 0` and the weight `χ`. The Mellin variable is the complex
 exponent of the absolute algebra norm, not of the metric norm on the mixed space. -/
-noncomputable def archimedeanTentZeta (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ : ℝ) (s : ℂ) : ℂ :=
+noncomputable def archimedeanTentZetaIntegral (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ : ℝ)
+    (s : ℂ) : ℂ :=
   ∫ x, (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s
     ∂infiniteIdeleHaar K
 
 open scoped Classical in
 /-- The archimedean zeta integral in mixed-embedding coordinates. -/
-theorem archimedeanTentZeta_def (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ : ℝ) (s : ℂ) :
-    archimedeanTentZeta χ ρ s =
+theorem archimedeanTentZetaIntegral_def (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ : ℝ) (s : ℂ) :
+    archimedeanTentZetaIntegral χ ρ s =
       ∫ x, (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s
         ∂infiniteIdeleHaar K := (rfl)
 
 open scoped Classical in
 /-- At a real argument, the zeta integral uses the real power of the absolute algebra norm. -/
-theorem archimedeanTentZeta_ofReal (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ s : ℝ) :
-    archimedeanTentZeta χ ρ (s : ℂ) =
+theorem archimedeanTentZetaIntegral_ofReal (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ s : ℝ) :
+    archimedeanTentZetaIntegral χ ρ (s : ℂ) =
       ∫ x, (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x * (mixedEmbedding.norm (ι∞ x) ^ s : ℝ)
         ∂infiniteIdeleHaar K := by
-  rw [archimedeanTentZeta_def]
+  rw [archimedeanTentZetaIntegral_def]
   exact integral_congr_ae <| .of_forall fun x ↦ by
     simp only [ofReal_cpow (mixedEmbedding.norm_nonneg (ι∞ x))]
 
@@ -69,10 +70,7 @@ private theorem exists_tent_ball {χ : (InfiniteAdeleRing K)ˣ → ℂ}
     (hχ : ContinuousAt χ 1) (hχ₁ : 0 < (χ 1).re) :
     ∃ r : ℝ, 0 < r ∧ r < 1 ∧ IsCompact (ι∞ ⁻¹' Metric.closedBall (1 : mixedSpace K) r) ∧
       ∀ x : (InfiniteAdeleRing K)ˣ, dist (ι∞ x) 1 ≤ r → 0 < (χ x).re := by
-  have he : IsOpenEmbedding (ι∞) := by
-    simpa only [Function.comp_def, InfiniteAdeleRing.homeomorphMixedSpace_apply] using
-      (InfiniteAdeleRing.homeomorphMixedSpace K).isOpenEmbedding.comp
-        (IsOpenUnits.isOpenEmbedding_unitsVal (M := InfiniteAdeleRing K))
+  have he := isOpenEmbedding_ringEquiv_mixedSpace_units K
   have hU : {x | 0 < (χ x).re} ∈ nhds (1 : (InfiniteAdeleRing K)ˣ) :=
     (continuous_re.continuousAt.comp hχ) (isOpen_Ioi.mem_nhds hχ₁)
   have hI : (ι∞) '' {x | 0 < (χ x).re} ∈ nhds (1 : mixedSpace K) := by
@@ -91,20 +89,17 @@ open scoped Classical in
 entire zeta integral. At positive widths its real part is positive at every real exponent.
 In particular, one can use two radii `r` and `r / 3` in a theta-sum comparison and divide
 by the integral for the smaller radius near `1`. -/
-theorem exists_radius_archimedeanTentZeta {χ : (InfiniteAdeleRing K)ˣ → ℂ}
+theorem exists_radius_archimedeanTentZetaIntegral {χ : (InfiniteAdeleRing K)ˣ → ℂ}
     (hχ : Continuous χ) (hχ₁ : 0 < (χ 1).re) :
     ∃ r : ℝ, 0 < r ∧ r < 1 ∧ ∀ ρ ≤ r,
       (∀ s : ℂ, Integrable (fun x ↦ (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x *
         (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s) (infiniteIdeleHaar K)) ∧
-      (∀ s : ℂ, AnalyticAt ℂ (archimedeanTentZeta χ ρ) s) ∧
-      (0 < ρ → ∀ s : ℝ, 0 < (archimedeanTentZeta χ ρ s).re) := by
+      (∀ s : ℂ, AnalyticAt ℂ (archimedeanTentZetaIntegral χ ρ) s) ∧
+      (0 < ρ → ∀ s : ℝ, 0 < (archimedeanTentZetaIntegral χ ρ s).re) := by
   obtain ⟨r, hr, hr₁, hK, hball⟩ := exists_tent_ball hχ.continuousAt hχ₁
-  have hι : Continuous (ι∞) :=
-    (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp Units.continuous_val
+  have hι := continuous_ringEquiv_mixedSpace_units K
   have hn := (mixedEmbedding.continuous_norm (K := K)).comp hι
-  have hpos (x : (InfiniteAdeleRing K)ˣ) : 0 < mixedEmbedding.norm (ι∞ x) :=
-    (mixedEmbedding.norm_nonneg _).lt_of_ne' <|
-      (x.isUnit.map (InfiniteAdeleRing.ringEquiv_mixedSpace K)).map mixedEmbedding.norm |>.ne_zero
+  have hpos := mixedEmbedding_norm_ringEquiv_mixedSpace_units_pos K
   refine ⟨r, hr, hr₁, fun ρ hρ ↦ ?_⟩
   let F : (InfiniteAdeleRing K)ˣ → ℂ := fun x ↦ (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x
   have hF : Continuous F :=
@@ -118,9 +113,9 @@ theorem exists_radius_archimedeanTentZeta {χ : (InfiniteAdeleRing K)ˣ → ℂ}
       ofReal_mem_slitPlane.mpr (hpos x))
   have hint (s : ℂ) : Integrable (fun x ↦ F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s)
       (infiniteIdeleHaar K) := (hcont s).integrable_of_hasCompactSupport hFs.mul_right
-  have hζ : archimedeanTentZeta χ ρ = fun z ↦
+  have hζ : archimedeanTentZetaIntegral χ ρ = fun z ↦
       ∫ x, F x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ z ∂infiniteIdeleHaar K :=
-    funext fun z ↦ by simpa only [F] using archimedeanTentZeta_def χ ρ z
+    funext fun z ↦ by simpa only [F] using archimedeanTentZetaIntegral_def χ ρ z
   refine ⟨hint, fun s ↦ ?_, fun hρ₀ s ↦ ?_⟩
   · rw [hζ]
     refine Differentiable.analyticAt (fun z ↦ ?_) s

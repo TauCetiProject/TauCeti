@@ -34,8 +34,11 @@ additive measure `μ_∞` (`dx`, `2 dx dy`) with density `∏_w |x_w|_w⁻¹`
 ## Main results
 
 * `TauCeti.GlobalNumberFields.isHaarMeasure_infiniteIdeleHaar`: `d^×x_∞` is a Haar measure.
-* `TauCeti.GlobalNumberFields.measurable_ringEquiv_mixedSpace_units`: reading an infinite idele
-  in the mixed space is measurable.
+* `TauCeti.GlobalNumberFields.isOpenEmbedding_ringEquiv_mixedSpace_units`: reading an infinite
+  idele in the mixed space gives an open embedding when there are finitely many infinite places.
+* `TauCeti.GlobalNumberFields.measurable_ringEquiv_mixedSpace_units`: this map is measurable.
+* `TauCeti.GlobalNumberFields.mixedEmbedding_norm_ringEquiv_mixedSpace_units_pos`: the mixed-space
+  norm is positive on the image of this map.
 * `TauCeti.GlobalNumberFields.map_infiniteIdeleHaar`: its pushforward to the mixed space is
   `TauCeti.mixedMultHaar`.
 * `TauCeti.GlobalNumberFields.infiniteIdeleHaar_preimage`: the `d^×x_∞` mass of the units in a
@@ -49,6 +52,7 @@ public section
 noncomputable section
 
 open MeasureTheory Measure NumberField NumberField.InfinitePlace NumberField.mixedEmbedding
+  Topology
 
 namespace TauCeti.GlobalNumberFields
 
@@ -81,10 +85,34 @@ instance isHaarMeasure_infiniteIdeleHaar : (infiniteIdeleHaar K).IsHaarMeasure :
   rw [infiniteIdeleHaar_def]
   exact ContinuousMulEquiv.isHaarMeasure_map _ _
 
+omit [NumberField K] in
+/-- Reading an infinite idele in the mixed space `ℝ^{r₁} × ℂ^{r₂}` is continuous. -/
+theorem continuous_ringEquiv_mixedSpace_units :
+    Continuous fun x : (InfiniteAdeleRing K)ˣ ↦ InfiniteAdeleRing.ringEquiv_mixedSpace K x :=
+  (InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp Units.continuous_val
+
+omit [NumberField K] in
+/-- With finitely many infinite places, the infinite ideles form an open subspace of the mixed
+space. -/
+theorem isOpenEmbedding_ringEquiv_mixedSpace_units [Finite (InfinitePlace K)] :
+    IsOpenEmbedding (fun x : (InfiniteAdeleRing K)ˣ ↦
+      InfiniteAdeleRing.ringEquiv_mixedSpace K x) := by
+  let : IsOpenUnits (InfiniteAdeleRing K) :=
+    inferInstanceAs (IsOpenUnits ((v : InfinitePlace K) → v.Completion))
+  simpa only [Function.comp_def, InfiniteAdeleRing.homeomorphMixedSpace_apply] using
+    (InfiniteAdeleRing.homeomorphMixedSpace K).isOpenEmbedding.comp
+      (IsOpenUnits.isOpenEmbedding_unitsVal (M := InfiniteAdeleRing K))
+
 /-- Reading an infinite idele in the mixed space `ℝ^{r₁} × ℂ^{r₂}` is measurable. -/
 theorem measurable_ringEquiv_mixedSpace_units :
     Measurable fun x : (InfiniteAdeleRing K)ˣ ↦ InfiniteAdeleRing.ringEquiv_mixedSpace K x :=
-  ((InfiniteAdeleRing.continuous_ringEquiv_mixedSpace K).comp Units.continuous_val).measurable
+  (continuous_ringEquiv_mixedSpace_units K).measurable
+
+/-- The absolute algebra norm of the mixed-space image of an infinite idele is positive. -/
+theorem mixedEmbedding_norm_ringEquiv_mixedSpace_units_pos (x : (InfiniteAdeleRing K)ˣ) :
+    0 < mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x) :=
+  (mixedEmbedding.norm_nonneg _).lt_of_ne' <|
+    ((x.isUnit.map (InfiniteAdeleRing.ringEquiv_mixedSpace K)).map mixedEmbedding.norm).ne_zero
 
 open scoped Classical in
 /-- **The defining equation of `d^×x_∞`.** Carried to the mixed space `ℝ^{r₁} × ℂ^{r₂}`, the Haar
