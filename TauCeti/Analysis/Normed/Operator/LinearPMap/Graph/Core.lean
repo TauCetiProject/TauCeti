@@ -22,7 +22,8 @@ open Filter Topology
 namespace LinearPMap.HasCore
 
 variable {R E F G : Type*} [CommRing R] [TopologicalSpace R]
-  [NormedAddCommGroup E] [NormedAddCommGroup F] [NormedAddCommGroup G]
+  [AddCommGroup E] [TopologicalSpace E] [FirstCountableTopology E] [ContinuousAdd E]
+  [SeminormedAddCommGroup F] [SeminormedAddCommGroup G]
   [Module R E] [Module R F] [Module R G] [ContinuousSMul R E] [ContinuousSMul R F]
   [CompleteSpace G] {T : E →ₗ.[R] F} {U : E →ₗ.[R] G} {S : Submodule R E}
   (hT : T.HasCore S) (hU : U.IsClosed) (hle : S ≤ U.domain)

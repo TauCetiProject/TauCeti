@@ -70,9 +70,10 @@ private theorem norm_eq_modulus_on_core (x : T.adjointComp.domain) :
       (norm_eq_modulus_on_core hc hd))
 
 /-- On the full domain of the original operator, its modulus preserves its output norm. -/
-@[simp] theorem norm_modulus_apply (x : T.domain) (hx : (x : H) ∈ (T.modulus hc hd).domain) :
-    ‖T.modulus hc hd ⟨x, hx⟩‖ = ‖T x‖ :=
+@[simp] theorem norm_modulus_apply (x : (T.modulus hc hd).domain) :
+    ‖T.modulus hc hd x‖ = ‖T ⟨x, modulus_domain hc hd ▸ x.property⟩‖ :=
   (hc.hasCore_adjointComp_domain.norm_apply_eq_of_norm_eq (isSelfAdjoint_modulus hc hd).isClosed
-    (modulus_hasCore_adjointComp_domain hc hd).le_domain (norm_eq_modulus_on_core hc hd) x hx).symm
+    (modulus_hasCore_adjointComp_domain hc hd).le_domain (norm_eq_modulus_on_core hc hd)
+    ⟨x, modulus_domain hc hd ▸ x.property⟩ x.property).symm
 
 end LinearPMap
