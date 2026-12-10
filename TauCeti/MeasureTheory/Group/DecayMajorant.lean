@@ -5,23 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.OrbitalMajorant
+public import Mathlib.Analysis.Normed.Group.Defs
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
 # Decay majorants
 
-Let `G` be a monoid with a measure `μq`, standing for the measure of a quotient `S \ G` computed on
-`G`, where a group `S` acts on `G` by left multiplication through `j : S →* G`. Let `w : G → [0, ∞]`
-be a weight, such as a power of a length function on `S \ G`, and let `W t` (`t : ι`) be a family
-of functions on `G`. A *decay majorant* of the family with bound `C` is a measurable left
-`S`-invariant function `A : G → [0, ∞]` that dominates every `w * ‖W t‖`, is bounded by a finite
-number `a`, and has `a * ∫ A ≤ C` (`TauCeti.IsDecayMajorant`).
+Let `G` carry a measure `μq` and let `S` act on `G` by left multiplication through `j : S →* G`.
+In applications `μq` computes integrals over a quotient `U \ G` by a subgroup `U` whose left
+translations, like those of `S`, fix the functions considered. Let `w : G → [0, ∞]` be a weight,
+such as a power of a length function, and let `W t` (`t : ι`) be a family of functions on `G`.
+A *decay majorant* of the family with bound `C` is a measurable left `S`-invariant function
+`A : G → [0, ∞]` that dominates every `w * ‖W t‖`, is bounded by a finite number `a`, and has
+`a * ∫ A ≤ C` (`TauCeti.IsDecayMajorant`).
 
 A decay majorant controls the weighted `L²` norm: `∫ (w * ‖W t‖)² ≤ a * ∫ A ≤ C`
 (`TauCeti.IsDecayMajorant.lintegral_sq_le`), and where `1 ≤ w` it bounds `‖W t‖` by `a`
-(`TauCeti.IsDecayMajorant.enorm_le`). An orbital bound for a single function, normalised to a
-prescribed energy, gives a decay majorant of the normalised function
-(`TauCeti.exists_smul_isDecayMajorant_of_orbital`).
+(`TauCeti.IsDecayMajorant.enorm_le`). For a finite bound the majorant has finite integral, and
+so do the functions of the family where the weight is at least one
+(`TauCeti.IsDecayMajorant.lintegral_lt_top`, `TauCeti.IsDecayMajorant.lintegral_enorm_lt_top`).
+Decay majorants are produced from orbital bounds by
+`MeasureTheory.MeasurePreserving.exists_smul_lintegral_orbital_majorant`.
 
 ## Main definitions
 
@@ -32,13 +36,14 @@ prescribed energy, gives a decay majorant of the normalised function
 
 * `TauCeti.IsDecayMajorant.lintegral_sq_le`: the weighted `L²` bound.
 * `TauCeti.IsDecayMajorant.enorm_le`: the pointwise bound where the weight is at least one.
-* `TauCeti.exists_smul_isDecayMajorant_of_orbital`: decay majorants from orbital bounds.
+* `TauCeti.IsDecayMajorant.lintegral_lt_top`, `TauCeti.IsDecayMajorant.lintegral_enorm_lt_top`:
+  finiteness of the integrals.
 
 ## References
 
-* For a cut pair `(W, W♭)` of Bessel functions on `G₁`, with `μq` the measure of `𝖴 \ G₁`, the
-  weight `ℓ_b ^ (3 r³ f)` and the bound `b ^ (400 r²) · #I`, this is `New.IsDecayMajorant` in
-  [lsernau/grh-lean, `New/Spanning/Bessel/Basic.lean`][short-proof], with `S` the Bessel subgroup.
+* For a cut pair `(W, W♭)` of Bessel functions on `G₁`, with `S` the Bessel subgroup, `μq` the
+  measure of `𝖴 \ G₁`, the weight `ℓ_b ^ (3 r³ f)` and the bound `b ^ (400 r²) · #I`, this is
+  `New.IsDecayMajorant` in [lsernau/grh-lean, `New/Spanning/Bessel/Basic.lean`][short-proof].
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Bessel/Basic.lean
 -/
@@ -50,7 +55,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {G S ι E : Type*} [Monoid G] [Group S] [MeasurableSpace G] [ENorm E]
+variable {G S ι E : Type*} [MulOneClass G] [MulOneClass S] [MeasurableSpace G] [ENorm E]
 
 /-- `A` is a *decay majorant* of the family `W` for the weight `w`, with bound `C`: it is
 measurable and invariant under left multiplication by `j s`, it dominates `w * ‖W t‖` for every
@@ -102,24 +107,24 @@ theorem lintegral_sq_le (h : IsDecayMajorant j μq w C W A a) (t : ι) :
     _ = a * ∫⁻ y, A y ∂μq := lintegral_const_mul a h.measurable
     _ ≤ C := h.bound_mul_lintegral_le
 
-end IsDecayMajorant
+/-- For a finite bound the majorant has finite integral: either `a = 0`, and then `A = 0`, or
+`∫ A ≤ C / a`. -/
+theorem lintegral_lt_top (h : IsDecayMajorant j μq w C W A a) (hC : C ≠ ∞) :
+    ∫⁻ y, A y ∂μq < ∞ := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp [show A = 0 from funext fun y ↦ nonpos_iff_eq_zero.mp (h.le_bound y)]
+  · have hle : ∫⁻ y, A y ∂μq ≤ C / a := (ENNReal.le_div_iff_mul_le (.inl ha)
+      (.inl h.bound_ne_top)).mpr (by simpa only [mul_comm] using h.bound_mul_lintegral_le)
+    exact hle.trans_lt (ENNReal.div_lt_top hC ha)
 
-/-- **Decay majorants from orbital bounds.** Suppose orbit multiplication unfolds `μq × ν` to `μ`,
-and a weighted function `W` of finite nonzero energy is bounded by orbital integrals of a
-measurable kernel `φ ≥ 0`, each at most `B` times the energy of `W`. Then for every `N` some
-multiple `c • W` has energy `N` and a decay majorant with bound `B * N * ∫ φ ∂μ`. -/
-theorem exists_smul_isDecayMajorant_of_orbital {E : Type*} [SeminormedAddCommGroup E]
-    [NormedSpace ℝ E] [MeasurableSpace S] [MeasurableMul S] {μq μ : Measure G} {ν : Measure S}
-    [SFinite ν] [ν.IsMulRightInvariant] {j : S →* G}
-    (hunfold : MeasurePreserving (fun p : G × S ↦ j p.2 * p.1) (μq.prod ν) μ)
-    {φ : G → ℝ≥0∞} (hφ : Measurable φ) {W : G → E} {w : G → ℝ≥0∞} {B : ℝ≥0} (N : ℝ≥0)
-    (hzero : (∫⁻ y, ‖W y‖ₑ ^ 2 ∂μq) ≠ 0) (hfinite : (∫⁻ y, ‖W y‖ₑ ^ 2 ∂μq) ≠ ∞)
-    (hdecay : ∀ y, w y * ‖W y‖ₑ ≤ ∫⁻ s, φ (j s * y) ∂ν)
-    (hbound : ∀ y, (∫⁻ s, φ (j s * y) ∂ν) ≤ B * ∫⁻ z, ‖W z‖ₑ ^ 2 ∂μq) :
-    ∃ (c : ℝ) (A : G → ℝ≥0∞) (a : ℝ≥0∞), (∫⁻ y, ‖c • W y‖ₑ ^ 2 ∂μq) = N ∧
-      IsDecayMajorant j μq w (B * N * ∫⁻ g, φ g ∂μ) (fun _ : Unit ↦ fun y ↦ c • W y) A a := by
-  obtain ⟨c, A, a, hN, hA, hinv, hdom, hle, ha, hint⟩ :=
-    hunfold.exists_smul_lintegral_orbital_majorant hφ N hzero hfinite hdecay hbound
-  exact ⟨c, A, a, hN, hA, hinv, fun _ ↦ hdom, hle, ha, hint⟩
+/-- For a finite bound and a weight that is at least one, every function of the family has
+finite integral, being dominated by the majorant. -/
+theorem lintegral_enorm_lt_top (h : IsDecayMajorant j μq w C W A a) (hC : C ≠ ∞)
+    (hw : ∀ y, 1 ≤ w y) (t : ι) : ∫⁻ y, ‖W t y‖ₑ ∂μq < ∞ :=
+  (lintegral_mono fun y ↦ calc ‖W t y‖ₑ = 1 * ‖W t y‖ₑ := (one_mul _).symm
+    _ ≤ w y * ‖W t y‖ₑ := by gcongr; exact hw y
+    _ ≤ A y := h.mul_enorm_le t y).trans_lt (h.lintegral_lt_top hC)
+
+end IsDecayMajorant
 
 end TauCeti
