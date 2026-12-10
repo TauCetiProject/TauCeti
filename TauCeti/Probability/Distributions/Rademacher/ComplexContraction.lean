@@ -27,7 +27,8 @@ coefficients `cᵢ` in the closed unit disc, the contraction principle holds wit
 `‖∑ i, (cᵢ rᵢ) • xᵢ‖_{Lᵖ} ≤ (π / 2) ‖∑ i, rᵢ • xᵢ‖_{Lᵖ}`.
 The constant is optimal over complex Banach spaces. For real coefficients the constant is `1`
 (`TauCeti.rademacherMoment_smul_le` on the sign cube), and so it is for complex coefficients
-acting on independent unit-circle variables (`TauCeti.IndependentPhases.eLpNorm_sum_mul_smul_le`).
+acting on independent unit-circle variables whose laws are invariant under all rotations, that
+is, Haar-distributed Steinhaus variables (`TauCeti.IndependentPhases.eLpNorm_sum_mul_smul_le`).
 
 The inequality reduces to a deterministic one. The vector `c` is a complex combination
 `c = ∑ ε, w ε • ε` of real sign vectors `ε : ι → ℤˣ` with `∑ ε, ‖w ε‖ ≤ π / 2`
