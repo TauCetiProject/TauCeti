@@ -67,8 +67,10 @@ The discriminant of a lattice, for a CM field, is in
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.of_le`: sublattices of finite index.
 * `NumberField.FiniteAdeleRing.IsLatticeOfRank.submoduleZeta_le`: the bound on sums over
   sublattices.
-* `NumberField.FiniteAdeleRing.isOpen_span_col`, `NumberField.FiniteAdeleRing.isCompact_span_col`:
-  the `Ô`-span of the columns of `w ∈ GL_n(𝔸_f)` is open and compact.
+* `NumberField.FiniteAdeleRing.isCompact_span_col`: the `Ô`-span of the columns of any matrix
+  over `𝔸_f` is compact.
+* `NumberField.FiniteAdeleRing.isOpen_span_col`: the `Ô`-span of the columns of `w ∈ GL_n(𝔸_f)`
+  is open.
 * `NumberField.FiniteAdeleRing.exists_span_col_mul_eq_of_gl`: its submodules of finite index are
   spanned by the columns of `w a`, with `[det a]` the index.
 * `NumberField.FiniteAdeleRing.genIndex_det_eq_relIndex`: `[det u] = [Ôⁿ : u Ôⁿ]` for an integral
@@ -398,6 +400,18 @@ theorem finite_and_ncard_le_genIndex_of_vecMul_eq_smul [Fintype κ] [DecidableEq
   rw [← h_idxA, ← h_idxd]
   exact_mod_cast h_le
 
+/-- The `Ô`-span of the columns of a matrix over `𝔸_f` is compact. -/
+theorem isCompact_span_col {m o : Type*} [Finite o] (M : Matrix m o 𝔸ᶠ[E]) :
+    IsCompact (Submodule.span (integralAdeles (𝓞 E) E) (Set.range M.col) : Set (m → 𝔸ᶠ[E])) := by
+  have := Fintype.ofFinite o
+  have h : (Submodule.span (integralAdeles (𝓞 E) E) (Set.range M.col) : Set (m → 𝔸ᶠ[E])) =
+      (fun y ↦ M *ᵥ y) '' Set.univ.pi fun _ ↦ (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]) := by
+    ext x
+    simp [mem_span_col_iff, Set.mem_image]
+  rw [h]
+  exact (isCompact_univ_pi fun _ ↦ isCompact_integralAdeles).image
+    (continuous_const.matrix_mulVec continuous_id)
+
 /-! ### Lattices spanned by invertible matrices -/
 
 section InvertibleMatrices
@@ -420,19 +434,6 @@ theorem isOpen_span_col (w : GL n 𝔸ᶠ[E]) :
       Set (n → 𝔸ᶠ[E])) := by
   rw [coe_span_col_eq_preimage]
   exact (isOpen_set_pi Set.finite_univ fun _ _ ↦ isOpen_integralAdeles (𝓞 E) E).preimage
-    (continuous_const.matrix_mulVec continuous_id)
-
-/-- The `Ô`-span of the columns of `w ∈ GL_n(𝔸_f)` is compact. -/
-theorem isCompact_span_col (w : GL n 𝔸ᶠ[E]) :
-    IsCompact (Submodule.span (integralAdeles (𝓞 E) E) (Set.range (w : Matrix n n 𝔸ᶠ[E]).col) :
-      Set (n → 𝔸ᶠ[E])) := by
-  have h : (Submodule.span (integralAdeles (𝓞 E) E) (Set.range (w : Matrix n n 𝔸ᶠ[E]).col) :
-      Set (n → 𝔸ᶠ[E])) = (fun y ↦ (w : Matrix n n 𝔸ᶠ[E]) *ᵥ y) ''
-        Set.univ.pi fun _ ↦ (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E]) := by
-    ext x
-    simp [mem_span_col_iff, Set.mem_image]
-  rw [h]
-  exact (isCompact_univ_pi fun _ ↦ isCompact_integralAdeles).image
     (continuous_const.matrix_mulVec continuous_id)
 
 /-- An `Ô`-submodule of the column span of `w ∈ GL_n(𝔸_f)` of finite index in it is spanned by the
@@ -482,7 +483,7 @@ theorem genIndex_det_eq_relIndex {u : GL n 𝔸ᶠ[E]}
     exact mem_span_col_one_iff.2 fun i ↦ hu i j
   obtain ⟨a, ha_span, ha_index⟩ := exists_span_col_mul_eq_of_gl 1 h_le
     (AddSubgroup.relIndex_ne_zero_of_isOpen_of_isCompact (isOpen_span_col u)
-      (isCompact_span_col 1))
+      (isCompact_span_col (1 : Matrix n n 𝔸ᶠ[E])))
   rw [one_mul] at ha_span
   -- `u` differs from `a` by an element `k` of `GL_n(Ô)`, whose determinant has index `1`.
   obtain ⟨k, rfl⟩ := exists_eq_mul_map_of_span_col_eq ha_span
