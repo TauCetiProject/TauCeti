@@ -45,15 +45,15 @@ theorem exists_polynomial_facet_moment_functional
     (i : Fin (n + 2)) (k : ℕ) {a : EuclideanSpace ℝ ι}
     (ha : a ∈ (K.faceOpposite i).closedInterior) :
     ∃ g ∈ polynomialsDegLE ι k,
-      ∃ L : StrongDual ℝ (W1p volume (Opens.interior K.closedInterior) p),
+      ∃ L : StrongDual ℝ (W1p volume K.cellOpen p),
         (∀ u, L u = ∫ x in (K.faceOpposite i).closedInterior,
           g x * K.facetTrace hF hp i u x ∂μHE[n]) ∧
         (∀ (f : EuclideanSpace ℝ ι → ℝ),
           f ∈ polynomialsDegLE ι k →
-          ∀ u : W1p volume (Opens.interior K.closedInterior) p,
-            W1p.value u =ᵐ[volume.restrict (interior K.closedInterior)] f → L u = f a) ∧
+          ∀ u : W1p volume K.cellOpen p,
+            W1p.value u =ᵐ[volume.restrict (K.cellOpen : Set _)] f → L u = f a) ∧
         ∀ (Ω : Opens (EuclideanSpace ℝ ι))
-          (hK : Opens.interior K.closedInterior ≤ Ω),
+          (hK : K.cellOpen ≤ Ω),
           (K.faceOpposite i).closedInterior ⊆ frontier (Ω : Set _) →
           ∀ u ∈ w1p0Submodule volume Ω p, L (W1p.restrictL hK u) = 0 := by
   let F : Simplex ℝ (EuclideanSpace ℝ ι) n := K.faceOpposite i

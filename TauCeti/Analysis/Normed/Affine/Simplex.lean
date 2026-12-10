@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
+public import Mathlib.Topology.Sets.Opens
 import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 
@@ -91,6 +92,16 @@ theorem interior_closedInterior {n : ℕ} [NeZero n] (s : Simplex ℝ P n)
   simp_rw [← (isOpenMap_barycentric_coord b _).preimage_interior_eq_interior_preimage
     (continuous_barycentric_coord b _), interior_Icc]
 
+/-- The open cell of a simplex: the topological interior of the closed simplex, as an open set. -/
+def cellOpen {n : ℕ} (K : Simplex ℝ P n) : TopologicalSpace.Opens P :=
+  ⟨interior K.closedInterior, isOpen_interior⟩
+
+/-- The underlying set of the open cell. -/
+@[simp]
+theorem coe_cellOpen {n : ℕ} (K : Simplex ℝ P n) :
+    (K.cellOpen : Set P) = interior K.closedInterior :=
+  (rfl)
+
 /-- The topological interior of a closed simplex is bounded. -/
 theorem isBounded_interior_closedInterior {n : ℕ} (K : Simplex ℝ P n) :
     Bornology.IsBounded (interior K.closedInterior) :=
@@ -124,9 +135,12 @@ theorem closedInterior_faceOpposite_subset_frontier_interior_closedInterior {n :
       L.interior_closedInterior hL, L.closedInterior_sdiff_interior]
     exact subset_iUnion (fun j ↦ (L.faceOpposite j).closedInterior) i
   apply (image_subset_image_iff e.injective).mp
-  change e.toHomeomorph '' _ ⊆ e.toHomeomorph '' _
+  rw [← AffineIsometryEquiv.coe_toHomeomorph e]
   rw [e.toHomeomorph.image_frontier, e.toHomeomorph.image_interior]
-  change f '' _ ⊆ frontier (interior (f '' _))
+  have hfe : ⇑f = ⇑e := by
+    dsimp only [f]
+    rw [AffineEquiv.coe_toAffineMap, AffineIsometryEquiv.coe_toAffineEquiv]
+  rw [AffineIsometryEquiv.coe_toHomeomorph, ← hfe]
   rw [← K.closedInterior_map hf,
     ← (K.faceOpposite i).closedInterior_map hf]
   exact hsub

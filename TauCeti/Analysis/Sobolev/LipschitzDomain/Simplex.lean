@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Polyhedron
 public import TauCeti.Analysis.Normed.Affine.Simplex
-import TauCeti.Analysis.Convex.Topology
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 
