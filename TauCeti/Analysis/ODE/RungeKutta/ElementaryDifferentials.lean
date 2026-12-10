@@ -204,6 +204,7 @@ theorem differential_node_zero : (node 0 : ButcherTree).differential 𝕜 f y = 
 
 /-- The elementary differential of a root with one child: `F([t])(y) = f'(y) F(t)(y)`, at a point
 where the vector field is of class `C^n` with `minSmoothness 𝕜 |t| ≤ n`. -/
+@[simp]
 theorem differential_node_singleton (t : ButcherTree)
     (hf : ContDiffAt 𝕜 (minSmoothness 𝕜 (t.order : ℕ∞ω)) f y) :
     (node {t}).differential 𝕜 f y = fderiv 𝕜 f y (t.differential 𝕜 f y) := by
