@@ -244,6 +244,59 @@ theorem Restriction.ofCompanionConjoint_lift {a b c d a' b' : D} {f : a ⟶ c} {
   rw [hlift, Restriction.ofCompanionLeft_lift, Restriction.ofConjointRight_lift]
   grind only [Category.comp_id]
 
+/-- A conjoint `F` of `f : a ⟶ c` gives an extension of `m : Loose a b` along `(f, 𝟙 b)` with
+underlying loose arrow `F.loose ⊙ m`. Exposed so `loose` and `cell` types reduce definitionally. -/
+@[expose]
+def Extension.ofConjointLeft {a b c : D} {f : a ⟶ c} (F : Conjoint f) (m : Loose a b) :
+    Extension f m (𝟙 b) :=
+  Restriction.tightOpEquivExtension f m (𝟙 b)
+    (Restriction.ofCompanionLeft ((Companion.tightOpEquivConjoint f).symm F) (TightOp.opLoose m))
+
+@[simp]
+theorem Extension.ofConjointLeft_loose {a b c : D} {f : a ⟶ c} (F : Conjoint f) (m : Loose a b) :
+    (Extension.ofConjointLeft F m).loose = F.loose ⊙ m := (rfl)
+
+@[simp]
+theorem Extension.ofConjointLeft_cell {a b c : D} {f : a ⟶ c} (F : Conjoint f) (m : Loose a b) :
+    (Extension.ofConjointLeft F m).cell =
+      vcomp (leftUnitorInv m) (hcomp F.unit (cellId m))
+        (Category.id_comp f) (Category.id_comp (𝟙 b)) := (rfl)
+
+@[simp]
+theorem Extension.ofConjointLeft_desc {a b c c' d' : D} {f : a ⟶ c} (F : Conjoint f)
+    (m : Loose a b) {p : Loose c' d'} {h : c ⟶ c'} {k : b ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (θ : Cell m p f' g') (hf : f ≫ h = f') (hg : 𝟙 b ≫ k = g') :
+    (Extension.ofConjointLeft F m).desc θ hf hg =
+      vcomp (hcomp (vcomp F.counit (unitCell h) (Category.id_comp h) hf) θ) (leftUnitor p)
+        (Category.comp_id h) (by rw [Category.comp_id, ← hg, Category.id_comp]) := (rfl)
+
+/-- A companion `G` of `g : b ⟶ d` gives an extension of `m : Loose a b` along `(𝟙 a, g)` with
+underlying loose arrow `m ⊙ G.loose`. Exposed so `loose` and `cell` types reduce definitionally. -/
+@[expose]
+def Extension.ofCompanionRight {a b d : D} {g : b ⟶ d} (m : Loose a b) (G : Companion g) :
+    Extension (𝟙 a) m g :=
+  Restriction.tightOpEquivExtension (𝟙 a) m g
+    (Restriction.ofConjointRight (TightOp.opLoose m) ((Conjoint.tightOpEquivCompanion g).symm G))
+
+@[simp]
+theorem Extension.ofCompanionRight_loose {a b d : D} {g : b ⟶ d} (m : Loose a b)
+    (G : Companion g) : (Extension.ofCompanionRight m G).loose = m ⊙ G.loose := (rfl)
+
+@[simp]
+theorem Extension.ofCompanionRight_cell {a b d : D} {g : b ⟶ d} (m : Loose a b)
+    (G : Companion g) :
+    (Extension.ofCompanionRight m G).cell =
+      vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
+        (Category.id_comp (𝟙 a)) (Category.id_comp g) := (rfl)
+
+@[simp]
+theorem Extension.ofCompanionRight_desc {a b d c' d' : D} {g : b ⟶ d} (m : Loose a b)
+    (G : Companion g) {p : Loose c' d'} {h : a ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (θ : Cell m p f' g') (hf : 𝟙 a ≫ h = f') (hg : g ≫ k = g') :
+    (Extension.ofCompanionRight m G).desc θ hf hg =
+      vcomp (hcomp θ (vcomp G.counit (unitCell k) hg (Category.id_comp k))) (rightUnitor p)
+        (by rw [Category.comp_id, ← hf, Category.id_comp]) (Category.comp_id k) := (rfl)
+
 /-- A conjoint `F` of `f : a ⟶ c` and a companion `G` of `g : b ⟶ d` give an extension of
 `m : Loose a b` along `(f, g)` with loose arrow `(F.loose ⊙ m) ⊙ G.loose`. Exposed so `loose`
 and `cell` types reduce definitionally. -/
