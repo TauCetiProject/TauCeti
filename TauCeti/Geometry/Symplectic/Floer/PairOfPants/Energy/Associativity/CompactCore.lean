@@ -101,7 +101,8 @@ loops `x i` and along the output end to a loop `xout`. Then
 `∫ E_{K_τ + δ}(u) = ∫ u^*ω + (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt)`
 `  - ∫ R_{K_τ}(u) - ∫ R_δ(u)`,
 
-the first three integrals over the sphere minus its punctures and the last over the plane. -/
+the integrals of `E_{K_τ + δ}(u)`, `u^*ω` and `R_{K_τ}(u)` over the sphere minus its punctures and
+that of `R_δ(u)` over the plane. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_associativityPerturbation_add
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
