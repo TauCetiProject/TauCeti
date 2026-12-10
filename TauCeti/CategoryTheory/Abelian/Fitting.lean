@@ -66,29 +66,16 @@ universe v u
 
 namespace TauCeti
 
-variable {C : Type u} [Category.{v} C] [Abelian C] {X : C}
+section HasImages
+
+variable {C : Type u} [Category.{v} C] {X : C}
 
 /-- The image of `f ≫ g` is at most as long as the image of `g`. -/
-theorem length_image_comp_le {Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) :
+theorem length_image_comp_le {Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) [HasImage g] [HasImage (f ≫ g)] :
     length (image (f ≫ g)) ≤ length (image g) :=
   length_le_of_mono (image.preComp f g)
 
-/-- **The stable image of an endomorphism.** If the image of `g ≫ g` is as long as the image of
-`g`, and `X` has finite length, then `g` restricts to an automorphism of its image: the
-endomorphism `image.ι g ≫ factorThruImage g` of `image g` is an isomorphism. -/
-theorem isIso_image_ι_comp_factorThruImage (hX : length X ≠ ⊤) {g : X ⟶ X}
-    (hg : length (image (g ≫ g)) = length (image g)) :
-    IsIso (image.ι g ≫ factorThruImage g) := by
-  set θ := image.ι g ≫ factorThruImage g
-  have hI : length (image g) ≠ ⊤ := ne_top_of_le_ne_top hX (length_image_le_right g)
-  -- `g ≫ g` factors as `factorThruImage g ≫ θ ≫ image.ι g`, so its image is that of `θ`.
-  have hV : length (image (g ≫ g)) = length (image θ) :=
-    length_image_eq_of_fac (e := factorThruImage g ≫ factorThruImage θ)
-      (m := image.ι θ ≫ image.ι g) (by simp [θ])
-  have hlen : length (image θ) = length (image g) := hV.symm.trans hg
-  have := mono_of_length_image_eq θ hlen hI
-  have := epi_of_length_image_eq θ hlen hI
-  exact isIso_of_mono_of_epi θ
+variable [HasImages C]
 
 /-- The lengths of the images of the powers of an endomorphism decrease. -/
 theorem length_image_pow_asHom_antitone (f : End X) :
@@ -97,8 +84,8 @@ theorem length_image_pow_asHom_antitone (f : End X) :
     rw [pow_succ, End.mul_asHom]
     exact length_image_comp_le _ _
 
-/-- Some positive power `g` of an endomorphism of an object of finite length restricts to an
-automorphism of its image, in the form `length (image (g ≫ g)) = length (image g)`. -/
+/-- The lengths of the images of the powers of an endomorphism stabilise: some positive power `g`
+of it has image as long as the image of `g ≫ g`. -/
 theorem exists_length_image_pow_comp_eq (f : End X) :
     ∃ n : ℕ, length (image ((f ^ (n + 1)).asHom ≫ (f ^ (n + 1)).asHom)) =
       length (image (f ^ (n + 1)).asHom) := by
@@ -108,6 +95,26 @@ theorem exists_length_image_pow_comp_eq (f : End X) :
     exact length_image_pow_asHom_antitone f (by omega)
   · rw [← End.mul_asHom, ← pow_add, show n + 1 + (n + 1) = (2 * n + 1) + 1 by omega]
     exact Function.argmin_le (fun m : ℕ ↦ length (image (f ^ (m + 1)).asHom)) _
+
+end HasImages
+
+variable {C : Type u} [Category.{v} C] [Abelian C] {X : C}
+
+/-- **The stable image of an endomorphism.** If the image of `g ≫ g` is as long as the image of
+`g`, and the image of `g` has finite length, then `g` restricts to an automorphism of its image:
+the endomorphism `image.ι g ≫ factorThruImage g` of `image g` is an isomorphism. -/
+theorem isIso_image_ι_comp_factorThruImage {g : X ⟶ X} (hI : length (image g) ≠ ⊤)
+    (hg : length (image (g ≫ g)) = length (image g)) :
+    IsIso (image.ι g ≫ factorThruImage g) := by
+  set θ := image.ι g ≫ factorThruImage g
+  -- `g ≫ g` factors as `factorThruImage g ≫ θ ≫ image.ι g`, so its image is that of `θ`.
+  have hV : length (image (g ≫ g)) = length (image θ) :=
+    length_image_eq_of_fac (e := factorThruImage g ≫ factorThruImage θ)
+      (m := image.ι θ ≫ image.ι g) (by simp [θ])
+  have hlen : length (image θ) = length (image g) := hV.symm.trans hg
+  have := mono_of_length_image_eq θ hlen hI
+  have := epi_of_length_image_eq θ hlen hI
+  exact isIso_of_mono_of_epi θ
 
 end TauCeti
 
@@ -123,7 +130,8 @@ theorem isNilpotent_or_isUnit (hX : Indecomposable X) (hfin : length X ≠ ⊤) 
     IsNilpotent f ∨ IsUnit f := by
   obtain ⟨n, hn⟩ := exists_length_image_pow_comp_eq f
   set g := f ^ (n + 1) with hg
-  have := isIso_image_ι_comp_factorThruImage hfin hn
+  have := isIso_image_ι_comp_factorThruImage
+    (ne_top_of_le_ne_top hfin (length_image_le_right g.asHom)) hn
   set p := factorThruImage g.asHom
   set i := image.ι g.asHom
   have hθ : i ≫ p ≫ inv (i ≫ p) = 𝟙 _ := by rw [← Category.assoc, IsIso.hom_inv_id]
