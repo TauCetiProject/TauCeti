@@ -188,6 +188,19 @@ theorem coe_cornerBallFacesCollar_symm_apply_snd {δ : ℝ} (s : cornerBall ι F
         (δ - maxCoord (s : (ι → ℝ) × F).1 + minCoord (s : (ι → ℝ) × F).1) := by
   rfl
 
+/-- The diagonal collar at depth `0` is the identity on the faces. -/
+@[simp]
+theorem cornerBallFacesCollar_apply_zero {δ : ℝ} (a : cornerBallFaces ι F δ) :
+    cornerBallFacesCollar ι F δ (a, ⟨0, by norm_num⟩) = a :=
+  Subtype.ext ((coe_cornerBallFacesCollar_apply (a, _)).trans (by simp))
+
+variable (ι F) in
+/-- **The faces of the corner ball are collared** by the diagonal collar. -/
+theorem isCollar_cornerBallFacesCollar (δ : ℝ) :
+    IsCollar (Subtype.val : cornerBallFaces ι F δ → cornerBall ι F δ)
+      (cornerBallFacesCollar ι F δ) :=
+  ⟨(cornerBallFacesCollar ι F δ).isOpenEmbedding, cornerBallFacesCollar_apply_zero⟩
+
 omit [Fintype ι] [Nonempty ι] in
 /-- **A local collar from a corner-ball chart.** Let `χ` be a homeomorphism from an open set `O` of
 `L` onto the corner ball `[0, δ)^ι × B(0, δ)` that carries the points of `B` in `O` onto its faces,
@@ -207,8 +220,7 @@ theorem exists_isCollar_of_homeomorph_cornerBall [Finite ι] {B O : Set L} (hO :
     obtain ⟨col, hcol⟩ := isCollared_iff.1
       (isCollared_of_isEmpty ((Subtype.val : B → L) ∘ ((↑) : (Subtype.val ⁻¹' O : Set B) → B)))
     exact ⟨col, hcol, fun q ↦ isEmptyElim q.1⟩
-  exact exists_isCollar_of_homeomorph hO χ hB ⟨(cornerBallFacesCollar ι F δ).isOpenEmbedding,
-    fun a ↦ Subtype.ext ((coe_cornerBallFacesCollar_apply (a, _)).trans (by simp))⟩
+  exact exists_isCollar_of_homeomorph hO χ hB (isCollar_cornerBallFacesCollar ι F δ)
 
 omit [Fintype ι] [Nonempty ι] in
 /-- **A corner-ball chart from a map injective on a compact neighbourhood.** Let
