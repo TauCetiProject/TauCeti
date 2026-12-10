@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cellular.BaseChange
+public import TauCeti.Algebra.TensorProduct.Module
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -39,7 +40,23 @@ section Ring
 
 variable {R A Λ : Type*} [CommRing R] [Ring A] [Algebra R A] [Preorder Λ]
   {M : Λ → Type*} [∀ μ, Fintype (M μ)] [∀ μ, DecidableEq (M μ)] (c : CellularBasis R A M)
-  (S : Type*) [CommRing S] [Algebra R S] [Module.Flat R S]
+  (S : Type*) [CommRing S] [Algebra R S]
+
+/-- The scalar extension of a cell head carries the separate actions of the coefficient
+algebra and the original cellular algebra. -/
+noncomputable instance baseChangeCellHeadModule (μ : Λ) :
+    Module (S ⊗[R] A) (S ⊗[R] (c.CellModule μ ⧸ c.cellRadical μ)) :=
+  Module.compHom _ (BialgebraModule.tensorPairAction R S
+    (c.CellModule μ ⧸ c.cellRadical μ)).toRingHom
+
+/-- A pure tensor acts on the two factors of the extended cell head separately. -/
+@[simp]
+theorem tmul_smul_tmul_cellHead (μ : Λ) (s₁ s₂ : S) (a : A)
+    (x : c.CellModule μ ⧸ c.cellRadical μ) :
+    (s₁ ⊗ₜ[R] a) • (s₂ ⊗ₜ[R] x) = (s₁ * s₂) ⊗ₜ[R] (a • x) :=
+  BialgebraModule.tensorPairAction_tmul R S (c.CellModule μ ⧸ c.cellRadical μ) s₁ a s₂ x
+
+variable [Module.Flat R S]
 
 /-- Flat extension of coefficients commutes with taking the quotient by the cell radical.
 No nondegeneracy hypothesis on the cell form is required. -/
@@ -95,6 +112,38 @@ theorem tmul_smul_baseChangeCellHeadEquiv_tmul (μ : Λ) (s₁ s₂ : S) (a : A)
   rw [baseChangeCellHeadEquiv_tmul_mk, ← Submodule.Quotient.mk_smul,
     tmul_smul_baseChangeCellModuleEquiv_tmul,
     ← Submodule.Quotient.mk_smul, baseChangeCellHeadEquiv_tmul_mk]
+
+/-- The head comparison is linear over the extended cellular algebra. In particular it
+transfers simplicity to the scalar extension of the original head. -/
+noncomputable def baseChangeCellHeadAlgEquiv (μ : Λ) :
+    S ⊗[R] (c.CellModule μ ⧸ c.cellRadical μ) ≃ₗ[S ⊗[R] A]
+      (c.baseChange S).CellModule μ ⧸ (c.baseChange S).cellRadical μ where
+  toAddEquiv := (c.baseChangeCellHeadEquiv S μ).toAddEquiv
+  map_smul' a x := by
+    -- The structure field presents the map as toAddEquiv.toFun, which prevents the
+    -- comparison lemmas from matching; expose its scalar-linear forward map first.
+    change c.baseChangeCellHeadEquiv S μ (a • x) =
+      a • c.baseChangeCellHeadEquiv S μ x
+    induction a using TensorProduct.inductionOn with
+    | tmul s a =>
+      induction x using TensorProduct.inductionOn with
+      | tmul t x =>
+        rw [tmul_smul_tmul_cellHead, tmul_smul_baseChangeCellHeadEquiv_tmul]
+      | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+    | add a b ha hb => simp only [add_smul, map_add, ha, hb]
+
+/-- The algebra-linear head comparison has the same forward map as the scalar-linear one. -/
+@[simp]
+theorem baseChangeCellHeadAlgEquiv_apply (μ : Λ)
+    (x : S ⊗[R] (c.CellModule μ ⧸ c.cellRadical μ)) :
+    c.baseChangeCellHeadAlgEquiv S μ x = c.baseChangeCellHeadEquiv S μ x := (rfl)
+
+/-- The algebra-linear head comparison has the same inverse as the scalar-linear one. -/
+@[simp]
+theorem baseChangeCellHeadAlgEquiv_symm_apply (μ : Λ)
+    (x : (c.baseChange S).CellModule μ ⧸ (c.baseChange S).cellRadical μ) :
+    (c.baseChangeCellHeadAlgEquiv S μ).symm x =
+      (c.baseChangeCellHeadEquiv S μ).symm x := (rfl)
 
 end Ring
 
