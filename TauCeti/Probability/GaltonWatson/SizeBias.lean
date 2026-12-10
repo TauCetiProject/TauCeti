@@ -50,6 +50,8 @@ theorem gwKernel_conv_weighted_apply_singleton (ν : Measure ℕ) [IsProbability
   rw [weighted_apply _ _ (measurableSet_singleton k), lintegral_singleton] at hk
   simp only [ENNReal.coe_natCast] at hk
   rw [lintegral_gwKernel_apply] at hk
-  simpa [div_eq_mul_inv, mul_comm] using hk.symm
+  rw [Nat.cast_add, Nat.cast_one] at hk
+  rw [div_eq_mul_inv, mul_comm ((k : ℝ≥0∞) * ν.gwKernel (n + 1) {k})]
+  exact hk.symm
 
 end MeasureTheory.Measure
