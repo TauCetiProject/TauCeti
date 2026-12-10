@@ -527,6 +527,18 @@ theorem ext {e₁ e₂ : d₁.Equiv d₂} (h : ∀ x, e₁ x = e₂ x) : e₁ = 
 @[simp]
 theorem toLinearEquiv_apply (e : d₁.Equiv d₂) (x : N₁) : e.toLinearEquiv x = e x := (rfl)
 
+/-- A skew lattice equivalence preserves and reflects membership in the unfrozen sublattice. -/
+@[simp]
+theorem apply_mem_unfrozen_iff (e : d₁.Equiv d₂) (x : N₁) :
+    e x ∈ d₂.unfrozen ↔ x ∈ d₁.unfrozen := by
+  simpa only [toLinearEquiv_apply] using e.map_unfrozen_iff x
+
+/-- A skew lattice equivalence preserves and reflects membership in the dual sublattice. -/
+@[simp]
+theorem apply_mem_dualSublattice_iff (e : d₁.Equiv d₂) (x : N₁) :
+    e x ∈ d₂.dualSublattice ↔ x ∈ d₁.dualSublattice := by
+  simpa only [toLinearEquiv_apply] using e.map_dualSublattice_iff x
+
 /-- A skew lattice equivalence preserves the skew form. -/
 @[simp]
 theorem form_apply_apply (e : d₁.Equiv d₂) (x y : N₁) :
