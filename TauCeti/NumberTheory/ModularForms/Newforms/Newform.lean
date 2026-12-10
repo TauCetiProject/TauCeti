@@ -207,10 +207,11 @@ theorem qExpansion_coeff_one (f : Newform N k) : (qExpansion 1 f.toCuspForm).coe
   f.isNorm
 
 /-- The first coefficient of a finite sum of newforms is the number of summands. -/
+@[simp]
 theorem qExpansion_coeff_one_sum_toCuspForm {ι : Type*} (s : Finset ι) (F : ι → Newform N k) :
     (qExpansion 1 ⇑(∑ i ∈ s, (F i).toCuspForm)).coeff 1 = s.card := by
-  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N),
-    Finset.sum_congr rfl fun i _ ↦ (F i).isNorm, Finset.sum_const, nsmul_eq_mul, mul_one]
+  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N)]
+  simp
 
 /-- **Extensionality**: two newforms with the same underlying cusp form are equal. -/
 @[ext]

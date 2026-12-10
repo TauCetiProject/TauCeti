@@ -19,11 +19,15 @@ Let `f` be a newform of level `N ≥ 1` and weight `k`. Its coefficient field
 embedding `φ : K_f → ℂ` is realized by a unique newform `f^φ` of the same level and weight with
 `aₙ(f^φ) = φ(aₙ(f))` for `n ≥ 1`, its Galois conjugate (`HeckeRing.GL2.Newform.galoisConjugate`,
 in `Newforms/Embedding/Realization.lean`).
-The **trace form** of `f` is the cusp form `∑_φ f^φ`, the sum over the `[K_f : ℚ]` embeddings.
-Its `n`-th coefficient is `∑_φ φ(aₙ(f)) = Tr_{K_f/ℚ}(aₙ(f))`. As `aₙ(f)` is an algebraic integer,
-this is a rational integer, fixed by every automorphism of `ℂ`; the first coefficient is
-`[K_f : ℚ]`. The newforms `f^φ` make up the Galois orbit of `f`, each once, so the trace form is
-the sum of the members of that orbit (Diamond–Shurman §6.5); the arguments here do not need this.
+The **trace form** of `f` is the cusp form `∑_φ f^φ`, the sum over the `[K_f : ℚ]` embeddings
+(`HeckeRing.GL2.Newform.traceForm_eq_sum`), whose conjugates `f^φ` are distinct
+(`HeckeRing.GL2.Newform.galoisConjugate_injective`). Its `n`-th coefficient is
+`∑_φ φ(aₙ(f)) = Tr_{K_f/ℚ}(aₙ(f))`. As `aₙ(f)` is an algebraic integer, this is a rational
+integer, fixed by every automorphism of `ℂ`; the first coefficient is `[K_f : ℚ]`. A conjugate
+`f^φ` has the same trace form as `f` (`HeckeRing.GL2.Newform.traceForm_galoisConjugate`).
+Classically, the newforms `f^φ` make up the Galois orbit of `f`, so the trace form is the sum of
+the members of that orbit (Diamond–Shurman §6.5). That description is background here: the
+definition and the arguments below use the sum over the embeddings, `traceForm_eq_sum`.
 
 Since the newforms are linearly independent, a sum of newforms determines the multiset of its
 summands (`HeckeRing.GL2.Newform.injective_multiset_sum_toCuspForm`), so the trace form of `f`
@@ -46,6 +50,7 @@ such as unions of Galois orbits (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_
 * `HeckeRing.GL2.Newform.exists_intCast_eq_qExpansion_coeff_traceForm`: these coefficients are
   integers.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_one_traceForm`: the first coefficient is `[K_f : ℚ]`.
+* `HeckeRing.GL2.Newform.traceForm_galoisConjugate`: conjugate newforms have the same trace form.
 * `HeckeRing.GL2.Newform.exists_galoisConjugate_eq_of_traceForm_eq`: newforms with the same trace
   form are Galois conjugate.
 * `HeckeRing.GL2.Newform.exists_galoisConjugate_eq_of_forall_qExpansion_coeff_traceForm_eq`:
@@ -57,8 +62,10 @@ such as unions of Galois orbits (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_
 * [F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005], §§5.8, 6.5.
 * J. Sturm, *On the congruence of modular forms*, in *Number theory (New York, 1984–1985)*,
   Lecture Notes in Math. 1240, Springer, 1987, 275–280.
-* J. Best, J. Bober, A. R. Booker, E. Costa, J. E. Cremona, M. Derickx, M. Lee, D. Lowry-Duda,
-  D. Roe, A. V. Sutherland, J. Voight, *Computing classical modular forms*.
+* A. J. Best, J. Bober, A. R. Booker, E. Costa, J. E. Cremona, M. Derickx, M. Lee,
+  D. Lowry-Duda, D. Roe, A. V. Sutherland, J. Voight, *Computing classical modular forms*, in
+  *Arithmetic Geometry, Number Theory, and Computation*, Simons Symp., Springer, 2021, 131–213,
+  §4.5 (the trace form) and §8.6 (trace forms and the Sturm bound).
 -/
 
 public section
@@ -118,6 +125,7 @@ theorem exists_intCast_eq_qExpansion_coeff_traceForm (f : Newform N k) (n : ℕ)
 
 /-- The coefficients of the trace form are fixed by every ring endomorphism of `ℂ`, in particular
 by every automorphism. -/
+@[simp]
 theorem map_qExpansion_coeff_traceForm (f : Newform N k) (σ : ℂ →+* ℂ) (n : ℕ) :
     σ ((qExpansion 1 f.traceForm).coeff n) = (qExpansion 1 f.traceForm).coeff n := by
   obtain ⟨m, hm⟩ := f.exists_intCast_eq_qExpansion_coeff_traceForm n
@@ -125,6 +133,7 @@ theorem map_qExpansion_coeff_traceForm (f : Newform N k) (σ : ℂ →+* ℂ) (n
 
 /-- **The first coefficient of the trace form is the degree `[K_f : ℚ]`**: the trace form is a sum
 of newforms indexed by the `[K_f : ℚ]` embeddings of `K_f` (`AlgHom.card`). -/
+@[simp]
 theorem qExpansion_coeff_one_traceForm (f : Newform N k) :
     (qExpansion 1 f.traceForm).coeff 1 = finrank ℚ (CoefficientField f) := by
   rw [traceForm_eq_sum, qExpansion_coeff_one_sum_toCuspForm, Finset.card_univ, AlgHom.card]
@@ -137,6 +146,25 @@ theorem traceForm_eq_toCuspForm_of_finrank_eq_one (f : Newform N k)
     ((AlgHom.card ℚ (CoefficientField f) ℂ).trans h).le
   rw [traceForm_eq_sum, Fintype.sum_subsingleton _ (CoefficientField f).val,
     galoisConjugate_val]
+
+/-- **Conjugate newforms have the same trace form**: `φ` identifies `K_f` with the coefficient
+field `φ(K_f)` of `f^φ` (`CoefficientField_galoisConjugate`), so the embeddings `ψ` of the latter
+are those of `K_f` composed with `φ⁻¹`, and the conjugate of `f^φ` by `ψ` is the conjugate of `f`
+by `ψ ∘ φ`. -/
+@[simp]
+theorem traceForm_galoisConjugate (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ) :
+    (f.galoisConjugate φ).traceForm = f.traceForm := by
+  -- `φ`, as an isomorphism of `K_f` onto the coefficient field `φ(K_f)` of `f^φ`
+  let e : CoefficientField f ≃ₐ[ℚ] CoefficientField (f.galoisConjugate φ) :=
+    φ.equivFieldRange.trans
+      (IntermediateField.equivOfEq (f.CoefficientField_galoisConjugate φ).symm)
+  have he (n : ℕ+) : e ⟨_, coeff_mem_CoefficientField f n⟩ =
+      ⟨_, coeff_mem_CoefficientField (f.galoisConjugate φ) n⟩ :=
+    Subtype.ext (f.qExpansion_coeff_galoisConjugate φ n).symm
+  rw [traceForm_eq_sum, traceForm_eq_sum]
+  refine Fintype.sum_equiv (e.symm.arrowCongr AlgEquiv.refl) _ _ fun ψ ↦
+    congrArg (fun g : Newform N k ↦ g.toCuspForm) (galoisConjugate_eq_iff.mpr fun n ↦ ?_)
+  simp [he]
 
 /-! ### Separation -/
 
