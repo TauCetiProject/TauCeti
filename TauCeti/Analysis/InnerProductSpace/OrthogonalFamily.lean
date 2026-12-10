@@ -73,20 +73,23 @@ section Seminormed
 
 variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
+/-- The squared norm of a finite sum is the real part of the sum of all pairwise inner products. -/
+theorem norm_sum_sq_eq_re_sum_inner (v : ι → E) (s : Finset ι) :
+    ‖∑ i ∈ s, v i‖ ^ 2 = RCLike.re (∑ i ∈ s, ∑ j ∈ s, ⟪v i, v j⟫_𝕜) := by
+  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), sum_inner]
+  simp_rw [inner_sum]
+
 /-- The squared norm of a finite sum is the sum of the squared norms plus the real parts of the
-inner products over ordered pairs of distinct indices. -/
+inner products over ordered pairs of distinct indices. Adapted from
+https://github.com/TauCetiProject/TauCeti/pull/50830 (sqrt-of-2). -/
 theorem norm_sum_sq_eq_sum_norm_sq_add_sum_offDiag (s : Finset ι) (v : ι → E) :
     ‖∑ i ∈ s, v i‖ ^ 2 = (∑ i ∈ s, ‖v i‖ ^ 2) +
       ∑ p ∈ s.offDiag, RCLike.re ⟪v p.1, v p.2⟫_𝕜 := by
   classical
-  calc
-    _ = ∑ p ∈ s ×ˢ s, RCLike.re ⟪v p.1, v p.2⟫_𝕜 := by
-      rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), Finset.sum_product]
-      simp only [sum_inner, inner_sum, map_sum]
-      exact Finset.sum_comm
-    _ = _ := by
-      rw [← Finset.diag_union_offDiag, Finset.sum_union (Finset.disjoint_diag_offDiag s)]
-      simp [Finset.diag]
+  rw [norm_sum_sq_eq_re_sum_inner (𝕜 := 𝕜), ← Finset.sum_product', map_sum,
+    ← Finset.diag_union_offDiag, Finset.sum_union (Finset.disjoint_diag_offDiag s),
+    Finset.sum_diag]
+  simp only [inner_self_eq_norm_sq]
 
 /-- **Pythagoras for pairwise orthogonal vectors.** The squared norm of a finite sum of pairwise
 orthogonal vectors is the sum of their squared norms. Only the vectors indexed by the finite set
@@ -98,12 +101,6 @@ theorem norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero {v : ι → E} {s :
   refine Finset.sum_eq_zero fun p hp ↦ ?_
   obtain ⟨h₁, h₂, hne⟩ := Finset.mem_offDiag.mp hp
   rw [hv h₁ h₂ hne, map_zero]
-
-/-- The squared norm of a finite sum is the real part of the sum of all pairwise inner products. -/
-theorem norm_sum_sq_eq_re_sum_inner (v : ι → E) (s : Finset ι) :
-    ‖∑ i ∈ s, v i‖ ^ 2 = RCLike.re (∑ i ∈ s, ∑ j ∈ s, ⟪v i, v j⟫_𝕜) := by
-  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), sum_inner]
-  simp_rw [inner_sum]
 
 /-- **Pythagoras for an orthogonal series.** If pairwise orthogonal vectors sum to `y`, then
 their squared norms sum to `‖y‖²`. -/
