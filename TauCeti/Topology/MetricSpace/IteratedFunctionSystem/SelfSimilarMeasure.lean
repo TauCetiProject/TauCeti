@@ -103,7 +103,8 @@ theorem measure_eq (hμ : F.IsSelfSimilarMeasure p μ) {A : Set X} (hA : Measura
 theorem sum_eq_one [IsProbabilityMeasure μ] (hμ : F.IsSelfSimilarMeasure p μ) : ∑ i, p i = 1 := by
   simpa using (hμ.measure_eq MeasurableSet.univ).symm
 
-/-- A constant multiple of a self-similar measure is self-similar with the same weights. -/
+/-- A constant multiple `c • μ` of a self-similar measure `μ` is self-similar with the same
+weights. -/
 protected theorem smul (hμ : F.IsSelfSimilarMeasure p μ) (c : ℝ≥0∞) :
     F.IsSelfSimilarMeasure p (c • μ) := by
   have h (i : ι) : p i • (c • μ).map (F i) = c • (p i • μ.map (F i)) := by
