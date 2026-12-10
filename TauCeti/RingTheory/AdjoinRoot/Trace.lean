@@ -49,6 +49,8 @@ for `g` running through the monic polynomials of a fixed large degree, vanish wh
 * `AdjoinRoot.trace_root_pow_mul`, `AdjoinRoot.trace_mk_mul`: additivity along products of monic
   polynomials.
 * `AdjoinRoot.trace_mk_X_sub_C`: `Tr_{X - c}(f) = f(c)`.
+* `AdjoinRoot.trace_mk_multiset_prod_X_sub_C`: `Tr_g(f) = ∑ f(a)` for `g = ∏ (X - a)`, over a
+  multiset of roots.
 * `AdjoinRoot.trace_root_pow_sub_trace_root_pow`, `AdjoinRoot.trace_mk_sub_trace_mk`: the change
   of the traces under a change of the coefficient of `X ^ (e - r)`.
 
@@ -144,6 +146,20 @@ theorem trace_mk_X_sub_C (c : R) (f : R[X]) :
     rw [algebraMap_eq, ← mk_C, mk_eq_mk]
     exact X_sub_C_dvd_sub_C_eval
   rw [hmk, trace_algebraMap (monic_X_sub_C c), natDegree_X_sub_C, one_smul]
+
+/-- The trace of `f` modulo a product `∏ (X - a)` of linear factors, over a multiset `s` of roots,
+is the sum `∑ f(a)` of the values of `f` at the roots, counted with multiplicity. -/
+theorem trace_mk_multiset_prod_X_sub_C (s : Multiset R) (f : R[X]) :
+    Algebra.trace R (AdjoinRoot (s.map fun a ↦ X - C a).prod)
+        (mk (s.map fun a ↦ X - C a).prod f) = (s.map f.eval).sum := by
+  induction s using Multiset.induction_on with
+  | empty =>
+    rw [Multiset.map_zero, Multiset.prod_zero, Multiset.map_zero, Multiset.sum_zero,
+      mk_eq_zero.mpr (one_dvd f), map_zero]
+  | cons a s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons,
+      trace_mk_mul (monic_X_sub_C a) (monic_multiset_prod_of_monic _ _ fun b _ ↦ monic_X_sub_C b),
+      trace_mk_X_sub_C, ih, Multiset.map_cons, Multiset.sum_cons]
 
 /-- **Newton's identities** for the traces `p_j = Tr(α ^ j)` in `AdjoinRoot g`, `g` monic of degree
 `e`: for `0 < r ≤ e`, the coefficients of `X ^ (e - i)` in `g` satisfy
