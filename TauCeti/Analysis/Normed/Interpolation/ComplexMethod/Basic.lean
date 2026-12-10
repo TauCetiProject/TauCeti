@@ -834,8 +834,8 @@ theorem toSum_reflEquiv_symm_apply {X : Type*} [NormedAddCommGroup X] [NormedSpa
     (hθ : θ ∈ Icc 0 1) (x : X) :
     toSum ((reflEquiv hθ).symm x) = (refl ℂ X).fstToSum x :=
   (refl ℂ X).sumSpace_ext (by
-    rw [← reflEquiv_apply hθ, LinearIsometryEquiv.apply_symm_apply, sumSpaceEmbed_fstToSum,
-      refl_embed₀, ContinuousLinearMap.id_apply])
+    rw [← reflEquiv_apply hθ, LinearIsometryEquiv.apply_symm_apply]
+    simp)
 
 end ComplexMethodSpace
 

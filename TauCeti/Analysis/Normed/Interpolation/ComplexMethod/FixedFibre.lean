@@ -140,16 +140,20 @@ theorem toSum_reflBochnerLebesgueEquiv
   rw [reflBochnerLebesgueEquiv_apply, ComplexMethodSpace.toSum_mapEquiv, hv, map_add]
   simp
 
-/-- The inverse of `reflBochnerLebesgueEquiv` keeps decompositions. -/
-private theorem toSum_reflBochnerLebesgueEquiv_symm
-    (w : (lebesgue ℂ X μ p₀ p₁).ComplexMethodSpace θ) (g₀ : Lp X p₀ μ) (g₁ : Lp X p₁ μ)
+/-- The inverse of `reflBochnerLebesgueEquiv` keeps decompositions: an element of
+`[L^{p₀}, L^{p₁}]_θ` represented by `g₀ + g₁` is sent to the element of the interpolation space of
+the Bochner couple represented by the same pair of functions. -/
+theorem toSum_reflBochnerLebesgueEquiv_symm
+    (w : (lebesgue ℂ X μ p₀ p₁).ComplexMethodSpace θ) (g₀ : Lp X p₀ μ)
+    (g₁ : bochnerUpperEndpoint ℂ X p₁ μ)
     (hw : ComplexMethodSpace.toSum w =
-      (lebesgue ℂ X μ p₀ p₁).fstToSum g₀ + (lebesgue ℂ X μ p₀ p₁).sndToSum g₁) :
+      (lebesgue ℂ X μ p₀ p₁).fstToSum g₀ + (lebesgue ℂ X μ p₀ p₁).sndToSum (g₁ : Lp X p₁ μ)) :
     ComplexMethodSpace.toSum ((reflBochnerLebesgueEquiv X μ p₀ p₁ θ).symm w) =
       ((refl ℂ X).bochnerCouple p₀ p₁ μ).fstToSum g₀ +
-        ((refl ℂ X).bochnerCouple p₀ p₁ μ).sndToSum (upperEquiv.symm g₁) := by
+        ((refl ℂ X).bochnerCouple p₀ p₁ μ).sndToSum g₁ := by
+  have h₁ : upperEquiv.symm (g₁ : Lp X p₁ μ) = g₁ := upperEquiv.symm_apply_apply g₁
   rw [reflBochnerLebesgueEquiv_symm_apply, ComplexMethodSpace.toSum_mapEquiv_symm, hw, map_add]
-  simp
+  simp [h₁]
 
 end Couple
 
@@ -209,7 +213,7 @@ theorem sumSpaceEmbed_toSum_reflBochnerComplexMethodEquiv_symm_apply
     (ComplexMethodSpace.toSum w)
   have hw := sumSpaceEmbed_toSum_lebesgueComplexMethodEquiv_symm_apply hθ hp (J.compLpₗᵢ p μ f)
   rw [← hg, lebesgue_sumSpaceEmbed_fstToSum_add_sndToSum_eq_ofLp_iff] at hw
-  rw [hsymm, toSum_reflBochnerLebesgueEquiv_symm w g₀ g₁ hg.symm, map_add,
+  rw [hsymm, toSum_reflBochnerLebesgueEquiv_symm w g₀ (upperEquiv.symm g₁) hg.symm, map_add,
     sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_apply,
     bochnerCouple_embed₁_apply, coe_upperEquiv_symm_apply]
   -- Compare the two sides almost everywhere, through `X + X = X`.
@@ -220,10 +224,7 @@ theorem sumSpaceEmbed_toSum_reflBochnerComplexMethodEquiv_symm_apply
         ComplexMethodSpace.toSum.coeFn_compLp f, hw, J.coeFn_compLpₗᵢ f]
         with a h₀ h₁ h₂ h₃ h₄
       refine (refl ℂ X).sumSpaceEmbed_injective ?_
-      rw [Pi.add_apply, h₀, h₁, h₂, map_add, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
-        refl_embed₀, refl_embed₁, ContinuousLinearMap.id_apply, ContinuousLinearMap.id_apply,
-        ← ComplexMethodSpace.reflEquiv_apply (Ioo_subset_Icc_self hθ), ← h₄]
-      exact h₃)
+      simpa [h₀, h₁, h₂, h₄, J] using h₃)
   simpa only [map_add, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, lebesgue_embed₀,
     lebesgue_embed₁] using key
 
