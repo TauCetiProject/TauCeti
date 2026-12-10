@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
-public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Transversal
+public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Basic
 import all TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Transversal
 import TauCeti.GroupTheory.GroupAction.Primitive.Basic
 
@@ -27,15 +27,15 @@ used. The two ranges are the suborbits of lengths `416` and `1365` of the action
 the Suzuki group on the cosets of `G₂(4)`, but that they are different orbits of the stabilizer of
 `0` is not shown here.
 
-For each point `x` other than `0` there is an explicit word in the generators `Suz.a`, …, `Suz.f`
-that fixes `0` and sends `1` to `x`, when `x ≤ 416`, or `417` to `x`, when `416 < x`. The words
-for `x ≤ 416` are those of the second level of the transversal of
-`TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Transversal`, which send `1` to `1`, …, `416`
-in this order; this file reads that private table and the evaluation of words from there. The
-`1365` words for `416 < x` are new, and were found by a breadth-first search on ordered pairs of
-points. All of them are private computation data: only the kernel-checked evaluations of the
-words at two points enter the proofs. Neither the order of the model nor its simplicity is
-asserted here.
+The points `1`, …, `416` lie in the orbit of `1` under the stabilizer of `0` by
+`TauCeti.Sporadic.Suz.mem_orbit_stabilizer_zero_one`, which comes from the second level of the
+transversal of `TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Transversal`. For each point
+`x` with `416 < x` there is an explicit word in the generators `Suz.a`, …, `Suz.f` that fixes `0`
+and sends `417` to `x`. These `1365` words were found by a breadth-first search on ordered pairs
+of points. This file reads them with the private evaluation of words of that module, and reads
+none of its tables. The words are private computation data: only their kernel-checked evaluations
+at the points `0` and `417` enter the proofs. Neither the order of the model nor its simplicity
+is asserted here.
 
 The argument is that of `TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Tits.Primitive`
 for the model of the Tits group, with one word for each point in place of a table of depths.
@@ -187,29 +187,36 @@ private def suborbit (x : Fin 1782) : Bool := decide (x ≤ 416)
 /-- The representatives `1` and `417` of the two sets. -/
 private def suborbitRep (t : Bool) : Fin 1782 := if t then 1 else 417
 
-/-- The word of a point `x` other than `0`: the word of index `x - 1` of the second level of the
-transversal when `x ≤ 416`, and the word of index `x - 417` of `farWords` otherwise. -/
-private noncomputable def stabilizerWord (x : Fin 1782) : ℕ :=
-  if suborbit x then Nat.bitField 21 secondWords (x.val - 1)
-  else Nat.bitField 21 farWords (x.val - 417)
+/-- The word of a point `x` of `417`, …, `1781`: the word of index `x - 417` of `farWords`. -/
+private noncomputable def farWord (x : Fin 1782) : ℕ :=
+  Nat.bitField 21 farWords (x.val - 417)
 
-/-- The finite check: the word of a point `x` other than `0` fixes the point `0` and sends the
-representative of the set of `x` to `x`. -/
-private theorem word_stabilizerWord_apply : ∀ x : Fin 1782, x ≠ 0 →
-    word (stabilizerWord x) 0 = 0 ∧ word (stabilizerWord x) (suborbitRep (suborbit x)) = x := by
+/-- The finite check: the word of a point `x` of `417`, …, `1781` fixes the point `0` and sends
+the point `417` to `x`. -/
+private theorem word_farWord_apply : ∀ x : Fin 1782, 416 < x →
+    word (farWord x) 0 = 0 ∧ word (farWord x) 417 = x := by
   decide +kernel
 
 /-! ### Primitivity -/
+
+/-- Each of the points `417`, …, `1781` lies in the orbit of the point `417` under the stabilizer
+of the point `0`. -/
+private theorem mem_orbit_stabilizer_zero_of_lt {x : Fin 1782} (hlt : 416 < x) :
+    x ∈ orbit (stabilizer Suz (0 : Fin 1782)) 417 := by
+  obtain ⟨h0, h417⟩ := word_farWord_apply x hlt
+  refine mem_orbit_iff.mpr ⟨⟨⟨word (farWord x), word_mem _⟩, mem_stabilizer_iff.mpr ?_⟩, ?_⟩
+  · simpa only [Subgroup.mk_smul, Equiv.Perm.smul_def] using h0
+  · simpa only [Subgroup.mk_smul, Equiv.Perm.smul_def] using h417
 
 /-- Every point other than `0` lies in the orbit of the representative of its set under the
 stabilizer of `0`. -/
 private theorem mem_orbit_suborbitRep {x : Fin 1782} (hx : x ≠ 0) :
     x ∈ orbit (stabilizer Suz (0 : Fin 1782)) (suborbitRep (suborbit x)) := by
-  obtain ⟨h0, hx⟩ := word_stabilizerWord_apply x hx
-  refine mem_orbit_iff.mpr
-    ⟨⟨⟨word (stabilizerWord x), word_mem _⟩, mem_stabilizer_iff.mpr ?_⟩, ?_⟩
-  · rw [Subgroup.mk_smul, Equiv.Perm.smul_def, h0]
-  · rw [Subgroup.mk_smul, Subgroup.mk_smul, Equiv.Perm.smul_def, hx]
+  by_cases hle : x ≤ 416
+  · simpa only [suborbit, suborbitRep, decide_eq_true hle, ite_true] using
+      mem_orbit_stabilizer_zero_one hx hle
+  · simpa only [suborbit, suborbitRep, decide_eq_false hle, Bool.false_eq_true, ite_false] using
+      mem_orbit_stabilizer_zero_of_lt (not_le.mp hle)
 
 /-- Two points other than `0` in the same set lie in one orbit of the stabilizer of `0`. -/
 private theorem mem_orbit_stabilizer {x y : Fin 1782} (hx : x ≠ 0) (hy : y ≠ 0)
@@ -222,7 +229,7 @@ instance instIsPreprimitive : IsPreprimitive Suz (Fin 1782) := by
   refine IsPreprimitive.of_forall_mem_orbit_stabilizer 0 suborbit
     (fun x y hx hy h ↦ mem_orbit_stabilizer hx hy h) fun s ↦ ?_
   -- A union of `0` and of some of the two sets has `1`, `417`, `1366` or `1782` elements.
-  rw [Nat.card_eq_fintype_card, Fintype.card_fin, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
+  simp only [Nat.card_fin, Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
   revert s
   decide +kernel
 
