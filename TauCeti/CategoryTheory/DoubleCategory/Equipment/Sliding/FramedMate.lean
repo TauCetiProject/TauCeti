@@ -54,7 +54,7 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 /-- The framed mate equivalence between cells `Cell m n f g` and globular cells
 `Globular (n' ⊙ F'.loose) (G'.loose ⊙ m')` obtained by sliding along conjoints `F'` and `G'` and
 taking bicategorical mates in `LooseBicat D`. -/
-@[expose] def framedMateEquiv {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+def framedMateEquiv {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F' : Conjoint f) (G' : Conjoint g)
     {m : Loose a b} {m' : Loose b a} {n : Loose c d} {n' : Loose d c}
     (adj_m : Bicategory.Adjunction (B := LooseBicat D) (a := ⟨a⟩) (b := ⟨b⟩) m m')
@@ -71,7 +71,7 @@ theorem framedMateEquiv_apply {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (α : Cell m n f g) :
     framedMateEquiv F' G' adj_m adj_n α =
       Bicategory.mateEquiv adj_n adj_m (slideConjoints F' G' m n α) :=
-  rfl
+  (rfl)
 
 /-- The inverse of `framedMateEquiv` composes `(Bicategory.mateEquiv adj_n adj_m).symm` with
 `(slideConjoints F' G' m n).symm`. -/
@@ -84,7 +84,7 @@ theorem framedMateEquiv_symm_apply {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (γ : Globular (n' ⊙ F'.loose) (G'.loose ⊙ m')) :
     (framedMateEquiv F' G' adj_m adj_n).symm γ =
       (slideConjoints F' G' m n).symm ((Bicategory.mateEquiv adj_n adj_m).symm γ) :=
-  rfl
+  (rfl)
 
 /-- At identity conjoints, `framedMateEquiv` agrees with `Bicategory.conjugateEquiv` conjugated by
 the unitors of `LooseBicat D`. -/
@@ -106,9 +106,8 @@ theorem framedMateEquiv_id {a b : D} {m n : Loose a b} {m' n' : Loose b a}
   simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv,
     LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv] at h
   rw [framedMateEquiv_apply, slideConjoints_id]
-  simp only [Globular.comp_def]
-  convert h using 0
-  exact Iff.rfl
+  simp only [Conjoint.id_loose, Globular.comp_def]
+  exact h
 
 /-- `Bicategory.conjugateEquiv` recovered from `framedMateEquiv` at identity conjoints. -/
 theorem conjugateEquiv_eq_framedMateEquiv_id {a b : D} {m n : Loose a b} {m' n' : Loose b a}
@@ -119,13 +118,12 @@ theorem conjugateEquiv_eq_framedMateEquiv_id {a b : D} {m n : Loose a b} {m' n' 
       Globular.comp (rightUnitorInv n')
         (Globular.comp (framedMateEquiv (Conjoint.id a) (Conjoint.id b) adj_m adj_n α)
           (leftUnitor m')) := by
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩
-  let m₁ : a' ⟶ b' := m; let n₁ : a' ⟶ b' := n
-  have h := Bicategory.conjugateEquiv_apply adj_n adj_m (α : m₁ ⟶ n₁)
+  have h := Bicategory.conjugateEquiv_apply (B := LooseBicat D) (c := ⟨a⟩) (d := ⟨b⟩)
+    adj_n adj_m α
   simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_inv] at h
   rw [framedMateEquiv_apply, slideConjoints_id]
   simp only [Conjoint.id_loose, Globular.comp_def]
-  convert h using 0
+  exact h
 
 /-- Under `framedMateEquiv` at identity adjunctions, `unitCell f` corresponds to the unitor
 isomorphism `looseId c ⊙ F'.loose ≅ F'.loose ⊙ looseId a`. -/
@@ -137,15 +135,19 @@ theorem framedMateEquiv_unitCell {a c : D} {f : a ⟶ c} (F' : Conjoint f) :
   let a' : LooseBicat D := ⟨a⟩; let c' : LooseBicat D := ⟨c⟩
   let f' : c' ⟶ a' := F'.loose
   have h := Bicategory.mateEquiv_adjunction_id (B := LooseBicat D) (σ := 𝟙 f')
+  dsimp only [a', c', f'] at h
   simp only [LooseBicat.hom_id_def, LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
     LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
     PseudoDoubleCategory.id_vcomp] at h
-  rw [framedMateEquiv_apply, Globular.comp_def]
-  refine Eq.trans ?_ h
-  congr 1
-  have hs := slideConjoints_unitCell F'
-  rw [Globular.comp_def] at hs
-  exact (by convert hs)
+  -- `(𝟙 (⟨a⟩ : LooseBicat D))` and `(𝟙 (⟨c⟩ : LooseBicat D))` are definitionally
+  -- `looseId a` and `looseId c`.
+  have hs :
+      slideConjoints F' F' (𝟙 (⟨a⟩ : LooseBicat D)) (𝟙 (⟨c⟩ : LooseBicat D)) (unitCell f) =
+        vcomp (rightUnitor F'.loose) (leftUnitorInv F'.loose)
+          (Category.id_comp _) (Category.id_comp _) :=
+    (slideConjoints_unitCell F').trans (Globular.comp_def _ _)
+  rw [framedMateEquiv_apply, hs, Globular.comp_def]
+  exact h
 
 /-- `framedMateEquiv` sends globular precomposition on the left to post-whiskering with the
 bicategorical conjugate. -/
@@ -224,16 +226,10 @@ theorem framedMateEquiv_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
   have hc := adj_n.mateEquiv_comp_whiskerLeft adj_m
     (slideConjoints F₁' G₁' m n α) ((G₁'.uniqueUpToIso G₂').hom : g₁' ⟶ g₂')
   dsimp only [a', b', c', d', n'', g₁', g₂', f₁', f₂'] at hw hc
-  simpa only [framedMateEquiv_apply, LooseBicat.hom_comp_def, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-    Globular.comp_def] using hw.trans (by
-      simpa only [framedMateEquiv_apply, LooseBicat.hom_comp_def, LooseBicat.whiskerLeft_def,
-        LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-        Globular.comp_def] using congrArg
-          (fun x => Globular.comp (hcomp (cellId n') (F₁'.uniqueUpToIso F₂').inv) x)
-          (by simpa only [LooseBicat.hom_comp_def, LooseBicat.whiskerLeft_def,
-            LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-            Globular.comp_def] using hc))
+  simp only [LooseBicat.hom_comp_def, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
+    Globular.whiskerLeft_def, Globular.whiskerRight_def, ← Globular.comp_def] at hw hc
+  rw [framedMateEquiv_apply]
+  exact hw.trans (congrArg (Globular.comp (hcomp (cellId n') (F₁'.uniqueUpToIso F₂').inv)) hc)
 
 end
 

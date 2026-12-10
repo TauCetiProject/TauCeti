@@ -231,6 +231,65 @@ theorem hcomp_unit_counit {a b : D} {f : a ⟶ b} (F : Companion f) :
     leftUnitorIso_hom] at h
   exact h
 
+/-- Slide a right-unitor-and-unit pasting past a cell `η` with identity right frame. -/
+theorem rightUnitorInv_vcomp_hcomp_unit {a' a b d : D} {f : a' ⟶ a} {g : b ⟶ d}
+    (G : Companion g) {m' : Loose a' b} {m : Loose a b} (η : Cell m' m f (𝟙 b)) :
+    vcomp (rightUnitorInv m') (hcomp η G.unit) (Category.id_comp f) (Category.id_comp g) =
+      vcomp η (vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
+          (Category.id_comp (𝟙 a)) (Category.id_comp g))
+        (Category.comp_id f) (Category.id_comp g) := by
+  rw [← vcomp_globular_vcomp, PseudoDoubleCategory.rightUnitorInv_naturality η,
+    globular_vcomp_vcomp, PseudoDoubleCategory.unitCell_id b,
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp (𝟙 b))
+      (hh := Category.id_comp g),
+    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
+
+/-- Whiskering on the left by `η` commutes past the companion-unit extension cell
+`m' ⇒ m' ⊙ G.loose`. -/
+theorem rightUnitorInv_hcomp_unit_vcomp_whiskerRight {a' a b d : D} {f : a' ⟶ a} {g : b ⟶ d}
+    (G : Companion g) {m' : Loose a' b} {m : Loose a b} (η : Cell m' m f (𝟙 b)) :
+    vcomp (vcomp (rightUnitorInv m') (hcomp (cellId m') G.unit)
+          (Category.id_comp (𝟙 a')) (Category.id_comp g))
+        (hcomp η (cellId G.loose)) (Category.id_comp f) (Category.comp_id g) =
+      vcomp η (vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
+          (Category.id_comp (𝟙 a)) (Category.id_comp g))
+        (Category.comp_id f) (Category.id_comp g) := by
+  rw [globular_vcomp_vcomp (rightUnitorInv m'),
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp (𝟙 b))
+      (hh := Category.comp_id g),
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id,
+    G.rightUnitorInv_vcomp_hcomp_unit η]
+
+/-- Slide a counit-and-left-unitor pasting past a cell `θ` with identity left frame. -/
+theorem hcomp_counit_vcomp_leftUnitor {a c d d' : D} {f : a ⟶ c} {g : d ⟶ d'}
+    (F : Companion f) {n : Loose c d} {n' : Loose c d'} (θ : Cell n n' (𝟙 c) g) :
+    vcomp (hcomp F.counit θ) (leftUnitor n') (Category.comp_id f) (Category.comp_id g) =
+      vcomp (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
+          (Category.comp_id f) (Category.comp_id (𝟙 d)))
+        θ (Category.comp_id f) (Category.id_comp g) := by
+  rw [vcomp_globular_vcomp, ← PseudoDoubleCategory.leftUnitor_naturality θ,
+    ← vcomp_vcomp_globular, PseudoDoubleCategory.unitCell_id c,
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp (𝟙 c))
+      (hh := Category.id_comp g),
+    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
+
+/-- Whiskering on the right by `θ` commutes past the companion-counit restriction cell
+`F.loose ⊙ n ⇒ n`. -/
+theorem whiskerLeft_vcomp_hcomp_counit_leftUnitor {a c d d' : D} {f : a ⟶ c} {g : d ⟶ d'}
+    (F : Companion f) {n : Loose c d} {n' : Loose c d'} (θ : Cell n n' (𝟙 c) g) :
+    vcomp (hcomp (cellId F.loose) θ)
+        (vcomp (hcomp F.counit (cellId n')) (leftUnitor n')
+          (Category.comp_id f) (Category.comp_id (𝟙 d')))
+        (Category.id_comp f) (Category.comp_id g) =
+      vcomp (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
+          (Category.comp_id f) (Category.comp_id (𝟙 d)))
+        θ (Category.comp_id f) (Category.id_comp g) := by
+  rw [← vcomp_vcomp_globular,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp (𝟙 c))
+      (hh := Category.comp_id g),
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id,
+    F.hcomp_counit_vcomp_leftUnitor θ]
+
 /-- The loose identity `looseId a` is a companion of the tight identity `𝟙 a`. -/
 -- Body exposed so consumers can compute `unit`/`counit` types from `(Companion.id a).loose`.
 @[expose] def id (a : D) : Companion (𝟙 a) where
@@ -351,6 +410,13 @@ theorem unit_vcomp_uniqueUpToIso_hom {a b : D} {f : a ⟶ b} (F₁ F₂ : Compan
     vcomp F₁.unit (F₁.uniqueUpToIso F₂).hom (Category.comp_id _) (Category.comp_id _) =
       F₂.unit :=
   unit_vcomp_uniqueUpToIsoHom F₁ F₂
+
+/-- The inverse canonical comparison carries the second binding unit back to the first. -/
+theorem unit_vcomp_uniqueUpToIso_inv {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) :
+    vcomp F₂.unit (F₁.uniqueUpToIso F₂).inv (Category.comp_id _) (Category.comp_id _) =
+      F₁.unit := by
+  rw [uniqueUpToIso_inv]
+  exact F₂.unit_vcomp_uniqueUpToIso_hom F₁
 
 /-- Reassociated unit compatibility of the canonical companion comparison. -/
 @[simp]
@@ -580,6 +646,65 @@ theorem hcomp_counit_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     rightUnitorIso_hom] at h
   exact h
 
+/-- Slide a left-unitor-and-unit pasting past a cell `η` with identity left frame. -/
+theorem leftUnitorInv_vcomp_hcomp_unit {a b' b c : D} {f : a ⟶ c} {g : b' ⟶ b}
+    (F' : Conjoint f) {m' : Loose a b'} {m : Loose a b} (η : Cell m' m (𝟙 a) g) :
+    vcomp (leftUnitorInv m') (hcomp F'.unit η) (Category.id_comp f) (Category.id_comp g) =
+      vcomp η (vcomp (leftUnitorInv m) (hcomp F'.unit (cellId m))
+          (Category.id_comp f) (Category.id_comp (𝟙 b)))
+        (Category.id_comp f) (Category.comp_id g) := by
+  rw [← vcomp_globular_vcomp, PseudoDoubleCategory.leftUnitorInv_naturality η,
+    globular_vcomp_vcomp, PseudoDoubleCategory.unitCell_id a,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp (𝟙 a))
+      (hh := Category.comp_id g),
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
+
+/-- Whiskering on the right by `η` commutes past the conjoint-unit extension cell
+`m' ⇒ F'.loose ⊙ m'`. -/
+theorem leftUnitorInv_hcomp_unit_vcomp_whiskerLeft {a b' b c : D} {f : a ⟶ c} {g : b' ⟶ b}
+    (F' : Conjoint f) {m' : Loose a b'} {m : Loose a b} (η : Cell m' m (𝟙 a) g) :
+    vcomp (vcomp (leftUnitorInv m') (hcomp F'.unit (cellId m'))
+          (Category.id_comp f) (Category.id_comp (𝟙 b')))
+        (hcomp (cellId F'.loose) η) (Category.comp_id f) (Category.id_comp g) =
+      vcomp η (vcomp (leftUnitorInv m) (hcomp F'.unit (cellId m))
+          (Category.id_comp f) (Category.id_comp (𝟙 b)))
+        (Category.id_comp f) (Category.comp_id g) := by
+  rw [globular_vcomp_vcomp (leftUnitorInv m'),
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp (𝟙 a))
+      (hh := Category.id_comp g),
+    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp,
+    F'.leftUnitorInv_vcomp_hcomp_unit η]
+
+/-- Slide a counit-and-right-unitor pasting past a cell `η` with identity right frame. -/
+theorem hcomp_counit_vcomp_rightUnitor {a a' b d : D} {f : a ⟶ a'} {g : b ⟶ d}
+    (G' : Conjoint g) {m : Loose a d} {m' : Loose a' d} (η : Cell m m' f (𝟙 d)) :
+    vcomp (hcomp η G'.counit) (rightUnitor m') (Category.comp_id f) (Category.comp_id g) =
+      vcomp (vcomp (hcomp (cellId m) G'.counit) (rightUnitor m)
+          (Category.comp_id (𝟙 a)) (Category.comp_id g))
+        η (Category.id_comp f) (Category.comp_id g) := by
+  rw [vcomp_globular_vcomp, ← PseudoDoubleCategory.rightUnitor_naturality η,
+    ← vcomp_vcomp_globular, PseudoDoubleCategory.unitCell_id d,
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp (𝟙 d))
+      (hh := Category.comp_id g),
+    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
+
+/-- Whiskering on the left by `η` commutes past the conjoint-counit restriction cell
+`m ⊙ G'.loose ⇒ m`. -/
+theorem whiskerRight_vcomp_hcomp_counit_rightUnitor {a a' b d : D} {f : a ⟶ a'} {g : b ⟶ d}
+    (G' : Conjoint g) {m : Loose a d} {m' : Loose a' d} (η : Cell m m' f (𝟙 d)) :
+    vcomp (hcomp η (cellId G'.loose))
+        (vcomp (hcomp (cellId m') G'.counit) (rightUnitor m')
+          (Category.comp_id (𝟙 a')) (Category.comp_id g))
+        (Category.comp_id f) (Category.id_comp g) =
+      vcomp (vcomp (hcomp (cellId m) G'.counit) (rightUnitor m)
+          (Category.comp_id (𝟙 a)) (Category.comp_id g))
+        η (Category.id_comp f) (Category.comp_id g) := by
+  rw [← vcomp_vcomp_globular,
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp (𝟙 d))
+      (hh := Category.id_comp g),
+    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp,
+    G'.hcomp_counit_vcomp_rightUnitor η]
+
 /-- The loose identity `looseId a` is a conjoint of the tight identity `𝟙 a`. -/
 -- Body exposed so consumers can compute `unit`/`counit` types from `(Conjoint.id a).loose`.
 @[expose] def id (a : D) : Conjoint (𝟙 a) where
@@ -700,6 +825,13 @@ theorem unit_vcomp_uniqueUpToIso_hom {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoi
     vcomp G₁.unit (G₁.uniqueUpToIso G₂).hom (Category.comp_id _) (Category.comp_id _) =
       G₂.unit :=
   unit_vcomp_uniqueUpToIsoHom G₁ G₂
+
+/-- The inverse canonical comparison carries the second binding unit back to the first. -/
+theorem unit_vcomp_uniqueUpToIso_inv {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
+    vcomp G₂.unit (G₁.uniqueUpToIso G₂).inv (Category.comp_id _) (Category.comp_id _) =
+      G₁.unit := by
+  rw [uniqueUpToIso_inv]
+  exact G₂.unit_vcomp_uniqueUpToIso_hom G₁
 
 /-- Reassociated unit compatibility of the canonical conjoint comparison. -/
 @[simp]

@@ -1110,6 +1110,36 @@ theorem leftUnitorInv_vcomp_associatorInv {a b c : D} (m : Loose a b) (n : Loose
     LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
   exact hb
 
+/-- Composing the inverse left and right unitors with the associator reverses the order of the
+inverse unitors. -/
+theorem leftUnitorInv_rightUnitorInv_vcomp_associator {a b : D} (m : Loose a b) :
+    vcomp (vcomp (leftUnitorInv m) (rightUnitorInv (looseId a ⊙ m))
+        (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
+      (associator (looseId a) m (looseId b))
+      (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)) =
+    vcomp (rightUnitorInv m) (leftUnitorInv (m ⊙ looseId b))
+      (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)) := by
+  rw [globular_vcomp_vcomp, rightUnitorInv_vcomp_associator, ← PseudoDoubleCategory.unitCell_id a,
+    ← PseudoDoubleCategory.leftUnitorInv_naturality (rightUnitorInv m)]
+
+/-- The inverse associator followed by the right and left unitors reassociates into the left and
+right unitors. -/
+theorem associatorInv_vcomp_rightUnitor_leftUnitor {c d : D} (n : Loose c d) :
+    vcomp (associatorInv (looseId c) n (looseId d))
+        (vcomp (rightUnitor (looseId c ⊙ n)) (leftUnitor n)
+          (Category.comp_id (𝟙 c)) (Category.comp_id (𝟙 d)))
+        (Category.id_comp (𝟙 c)) (Category.id_comp (𝟙 d)) =
+      vcomp (leftUnitor (n ⊙ looseId d)) (rightUnitor n)
+        (Category.comp_id (𝟙 c)) (Category.id_comp (𝟙 d)) := by
+  have hb := (Bicategory.whiskerLeft_rightUnitor
+    (a := (⟨c⟩ : LooseBicat D)) (b := ⟨c⟩) (c := ⟨d⟩) (looseId c) n).symm
+  dsimp only [CategoryStruct.id, CategoryStruct.comp, Bicategory.toCategoryStruct,
+    LooseBicat.categoryStruct] at hb
+  simp only [Globular.comp_def, LooseBicat.rightUnitor_hom, LooseBicat.associator_inv,
+    LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def] at hb
+  rw [← globular_vcomp_vcomp, hb, ← PseudoDoubleCategory.unitCell_id c,
+    PseudoDoubleCategory.leftUnitor_naturality (rightUnitor n)]
+
 /-- The left and right unitors on the loose identity arrow `looseId a` are equal. -/
 @[simp]
 theorem leftUnitor_looseId_eq_rightUnitor_looseId (a : D) :
