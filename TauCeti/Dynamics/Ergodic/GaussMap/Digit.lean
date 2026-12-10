@@ -32,6 +32,10 @@ positive.
 * `Real.gaussDigit_zero`: digit `0` of `x` is `⌊x⁻¹⌋₊`.
 * `Real.gaussDigit_zero_left`: each digit of `0` is `0`.
 * `Real.gaussDigit_gaussMap`: digit `n` of `T x` is digit `n + 1` of `x`.
+* `Real.gaussDigit_iterate_gaussMap`: digit `n` of `T^[k] x` is digit `n + k` of `x`.
+* `Real.inv_eq_gaussDigit_zero_add_gaussMap`: for `0 ≤ x`, `x⁻¹` is digit `0` of `x` plus `T x`.
+* `Real.gaussDigit_inv_natCast_add_zero`: for `a : ℕ` and `y ∈ [0, 1)`, digit `0` of
+  `(a + y)⁻¹` is `a`.
 * `Real.measurable_gaussDigit`: each digit is a measurable function of `x`.
 * `Real.gaussDigit_pos_iff`: digit `n` of `x` is positive if and only if `T^[n] x ∈ (0, 1]`.
 * `Real.partDens_get?_eq_ite_gaussDigit`: for each real `v`, the partial denominator `n` of
@@ -84,6 +88,28 @@ theorem gaussDigit_zero_left (n : ℕ) : gaussDigit 0 n = 0 := by
 @[simp]
 theorem gaussDigit_gaussMap (x : ℝ) (n : ℕ) : gaussDigit (gaussMap x) n = gaussDigit x (n + 1) := by
   rw [gaussDigit_def, gaussDigit_def, Function.iterate_succ_apply]
+
+/-- Digit `n` of `gaussMap^[k] x` is digit `n + k` of `x`. -/
+@[simp]
+theorem gaussDigit_iterate_gaussMap (x : ℝ) (k n : ℕ) :
+    gaussDigit ((gaussMap^[k]) x) n = gaussDigit x (n + k) := by
+  induction k generalizing x with
+  | zero => rw [Function.iterate_zero_apply, Nat.add_zero]
+  | succ k ih => rw [Function.iterate_succ_apply, ih, gaussDigit_gaussMap, Nat.add_assoc]
+
+/-- For `0 ≤ x`, the inverse `x⁻¹` is digit `0` of `x` plus `gaussMap x`. -/
+theorem inv_eq_gaussDigit_zero_add_gaussMap {x : ℝ} (hx : 0 ≤ x) :
+    x⁻¹ = gaussDigit x 0 + gaussMap x := by
+  rw [gaussDigit_zero, gaussMap_apply, natCast_floor_eq_intCast_floor (inv_nonneg.2 hx),
+    Int.floor_add_fract]
+
+/-- For a natural number `a` and `y ∈ [0, 1)`, digit `0` of `(a + y)⁻¹` is `a`. For `a ≥ 1` the
+maps `y ↦ (a + y)⁻¹` are the inverse branches of the Gauss map, see
+`TauCeti.gaussMap_inv_intCast_add`. -/
+theorem gaussDigit_inv_natCast_add_zero (a : ℕ) {y : ℝ} (hy : y ∈ Set.Ico (0 : ℝ) 1) :
+    gaussDigit (a + y)⁻¹ 0 = a := by
+  rw [gaussDigit_zero, inv_inv, add_comm, Nat.floor_add_natCast hy.1, Nat.floor_eq_zero.2 hy.2,
+    Nat.zero_add]
 
 /-- Each digit is a Borel measurable function of `x`. -/
 @[fun_prop]
