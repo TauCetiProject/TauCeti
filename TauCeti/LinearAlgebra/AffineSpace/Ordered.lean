@@ -261,10 +261,6 @@ namespace AffineMap
 
 open Submodule
 
-private theorem linear_sub_eq_of_eq_zero {𝕜 V : Type*} [Ring 𝕜] [AddCommGroup V] [Module 𝕜 V]
-    (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : g p = 0) (y : V) : g.linear (y - p) = g y := by
-  simpa only [vsub_eq_sub, hp, sub_zero] using g.linear_apply_vsub y p
-
 variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [AddCommGroup V] [Module 𝕜 V] {P F : Set V}
 
 private theorem exists_projected_inward (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : p ∈ F)
@@ -284,7 +280,7 @@ private theorem exists_projected_inward (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : 
     exact sub_mem (vsub_mem_vectorSpan 𝕜 hx (hFP hp)) (vectorSpan_mono 𝕜 hFP a.property)
   · have hga := congrArg g.linear hau
     rw [map_add, ha, zero_add] at hga
-    rw [hga, g.linear_sub_eq_of_eq_zero (hface ▸ hp).2]
+    rw [hga, ← vsub_eq_sub, g.linear_apply_vsub_of_apply_eq_zero (hface ▸ hp).2]
     exact hgx
 
 variable [IsStrictOrderedRing 𝕜]
@@ -303,7 +299,8 @@ theorem exists_lineMap_iff_halfspace (g : V →ᵃ[𝕜] 𝕜)
   have hpP := subset_affineSpan 𝕜 P (hface ▸ hpF).1
   have hgp := (hface ▸ hpF).2
   obtain ⟨u, hu, hlu⟩ := exists_projected_inward g hpF hg hface hker hne hA
-  have hlin := g.linear_sub_eq_of_eq_zero hgp
+  have hlin (y : V) : g.linear (y - p) = g y := by
+    simpa only [vsub_eq_sub] using g.linear_apply_vsub_of_apply_eq_zero hgp y
   have hval (t : 𝕜) : g (AffineMap.lineMap p (u + p) t) = t * g.linear u := by
     rw [← hlin, AffineMap.lineMap_apply_module', add_sub_cancel_right, add_sub_cancel_right,
       map_smul, smul_eq_mul]
