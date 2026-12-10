@@ -31,6 +31,8 @@ and a finite one is a forest exactly when equality holds.
   at most one.
 * `SimpleGraph.IsAcyclic.exists_degree_eq_one_of_ne_bot`: a finite forest with an edge has a
   vertex of degree one.
+* `SimpleGraph.exists_isCycle_of_forall_degree_ne_one`: a finite graph with an edge and no vertex
+  of degree one contains a cycle.
 * `SimpleGraph.IsAcyclic.involutive_of_forall_adj`: a permutation of a finite forest that moves
   vertices only to neighbours is an involution.
 * `SimpleGraph.IsAcyclic.degree_le_one_of_isRegularOfDegree`: a nonempty finite regular
@@ -182,6 +184,14 @@ theorem IsAcyclic.exists_degree_eq_one_of_ne_bot {V : Type*} {G : SimpleGraph V}
   rw [degree_induce_support] at hw
   have hpos := (G.degree_pos_iff_mem_support (v := w)).mpr w.property
   exact ⟨w, by omega⟩
+
+/-- **A finite graph with an edge and no leaf contains a cycle**: a graph with an edge and no
+vertex of degree one is not a forest. -/
+theorem exists_isCycle_of_forall_degree_ne_one {V : Type*} {G : SimpleGraph V}
+    [DecidableRel G.Adj] [Fintype V] (h : ∀ v, G.degree v ≠ 1) (hG : G ≠ ⊥) :
+    ∃ (v : V) (c : G.Walk v v), c.IsCycle :=
+  not_isAcyclic_iff_exists_isCycle.mp fun hac ↦
+    (hac.exists_degree_eq_one_of_ne_bot hG).elim fun v hv ↦ h v hv
 
 /-- A permutation of a finite forest that sends every moved vertex to a neighbour is an
 involution: its nontrivial cycles can only exchange the endpoints of an edge. -/

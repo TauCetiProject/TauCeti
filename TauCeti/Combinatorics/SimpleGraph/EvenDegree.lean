@@ -24,8 +24,6 @@ finite forest with an edge has a vertex of degree one, so it contains a cycle.
   edges of a closed trail is even.
 * `SimpleGraph.Walk.IsTrail.even_degree_deleteEdges_iff`: deleting the edges of a closed trail
   keeps the parity of every degree.
-* `SimpleGraph.exists_isCycle_of_forall_even_degree`: a finite graph with an edge and even
-  degrees contains a cycle.
 * `SimpleGraph.forall_even_degree_iff_exists_cycle_partition`: **Veblen's theorem**. Every degree
   of a finite simple graph is even if and only if there is a set of pairwise disjoint sets of
   edges, each the edge set of a cycle, whose union is the edge set.
@@ -65,27 +63,20 @@ theorem Walk.IsTrail.even_degree_deleteEdges_iff [DecidableRel G.Adj] {u : V} {c
   classical
   have hK : fromEdgeSet c.edgeSet ≤ G :=
     (fromEdgeSet_le (G := G)).mpr fun e he ↦ c.edgeSet_subset_edgeSet he.1
-  -- `G.deleteEdges s` is by definition `G \ fromEdgeSet s`.
   have hG : G.deleteEdges c.edgeSet ⊔ fromEdgeSet c.edgeSet = G := by
-    rw [deleteEdges]
-    exact sdiff_sup_cancel hK
-  have hsum := degree_sup_of_disjoint (G₁ := G.deleteEdges c.edgeSet)
-    (G₂ := fromEdgeSet c.edgeSet) v (by rw [deleteEdges]; exact disjoint_sdiff_self_left)
+    refine le_antisymm (sup_le (G.deleteEdges_le _) hK) ?_
+    rw [sup_comm]
+    exact (deleteEdges_le_iff _ _).mp le_rfl
+  have hdisj : Disjoint (G.deleteEdges c.edgeSet) (fromEdgeSet c.edgeSet) := by
+    rw [disjoint_fromEdgeSet, edgeSet_deleteEdges]
+    exact Set.disjoint_sdiff_left
+  have hsum := degree_sup_of_disjoint v hdisj
   have hK' := hc.even_degree_fromEdgeSet v
   -- Degrees as cardinalities of neighbour sets do not depend on the `Fintype` instances.
   simp only [← ncard_neighborSet] at hsum hK' ⊢
   rw [hG] at hsum
   rw [hsum, Nat.even_add]
   exact (iff_true_right hK').symm
-
-/-- A finite graph with an edge whose degrees are all even contains a cycle. -/
-theorem exists_isCycle_of_forall_even_degree [DecidableRel G.Adj] (h : ∀ v, Even (G.degree v))
-    (hG : G ≠ ⊥) : ∃ (v : V) (c : G.Walk v v), c.IsCycle := by
-  refine not_isAcyclic_iff_exists_isCycle.mp fun hac ↦ ?_
-  obtain ⟨v, hv⟩ := hac.exists_degree_eq_one_of_ne_bot hG
-  have hev := h v
-  rw [hv] at hev
-  exact Nat.not_even_one hev
 
 omit [Fintype V] in
 /-- A cycle partition of `G.deleteEdges c.edgeSet` together with the edge set of the cycle `c`
@@ -162,7 +153,8 @@ theorem forall_even_degree_iff_exists_cycle_partition (G : SimpleGraph V) [Decid
     exact forall_congr' fun v ↦ (hc.isTrail.even_degree_deleteEdges_iff v).symm
   constructor
   · intro h
-    obtain ⟨u, c, hc⟩ := exists_isCycle_of_forall_even_degree h hG
+    obtain ⟨u, c, hc⟩ := exists_isCycle_of_forall_degree_ne_one
+      (fun v hv ↦ Nat.not_even_one (by rw [← hv]; exact h v)) hG
     obtain ⟨C, hC, hdisj, hU⟩ := (hstep hc).mp h
     exact exists_cycle_partition_of_deleteEdges hc hC hdisj hU
   · rintro ⟨C, hC, hdisj, hU⟩
