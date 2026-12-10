@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
+public import TauCeti.AlgebraicTopology.Singular.HomeomorphAction
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LocalIndex
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.Degree.Boundaryless
@@ -100,6 +101,12 @@ disc.
   no regular value named.
 * `TauCeti.Manifold.Orientation.degree_toHomologicalOrientation_eq_degree`: the homological
   degree of a proper `C¹` map onto a preconnected σ-compact manifold is its mapping degree.
+* `TauCeti.Manifold.Orientation.degree_eq_of_mapFundamentalClass_eq`: `C¹` maps from a compact
+  manifold to a preconnected one sending its fundamental class to the same class have the same
+  mapping degree.
+* `TauCeti.Manifold.Orientation.degree_comp_comp_eq_of_singularHomologyAction_eq_one`: a
+  homeomorphism `φ` acting trivially on `Hₙ₊₁(X; ℤ)` does not change the mapping degree of a
+  composite `p ∘ u` through `X`: `deg(p ∘ φ ∘ u) = deg(p ∘ u)`.
 * `TauCeti.Manifold.Orientation.integralTopForm_mpullback_eq_degree_toHomologicalOrientation_mul`:
   `∫_M f^*φ = deg(f) ∫_N φ` for a proper smooth map, with the homological degree.
 * `TauCeti.Manifold.Orientation.degree_toBoundarylessModel_toHomologicalOrientation` and
@@ -393,6 +400,48 @@ theorem degree_toHomologicalOrientation_eq_degree [SigmaCompactSpace N] [Preconn
     (dense_isRegularValue rfl (hf.mdifferentiable one_ne_zero)).nonempty
   rw [degree_eq_degreeAtRegularValue_choose h]
   exact degree_toHomologicalOrientation hE hE o o' hfp h.choose_spec
+
+/-- **The mapping degree depends only on the image of the fundamental class.** For `C¹` maps `f`
+and `g` from a compact manifold `M` onto a preconnected manifold `N` with `f_*[M] = g_*[M]` in
+`Hₙ₊₁(N; ℤ)`, for the fundamental class of the homological orientation of `o`, the mapping degrees
+of `f` and `g` agree. -/
+theorem degree_eq_of_mapFundamentalClass_eq [CompactSpace M] [PreconnectedSpace N]
+    {f g : C(M, N)} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) 1 f) (hg : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) 1 g)
+    (h : (o.toHomologicalOrientation hE).mapFundamentalClass hE f =
+      (o.toHomologicalOrientation hE).mapFundamentalClass hE g) :
+    degree o o' f = degree o o' g := by
+  rcases isEmpty_or_nonempty N with hN | hN
+  · rw [degree_of_isEmpty, degree_of_isEmpty]
+  -- On the compact source Sard's theorem gives a regular value, where the homological degree is
+  -- the signed count of preimages.
+  have key {f : C(M, N)} (hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) 1 f) :
+      (o.toHomologicalOrientation hE).degree (o'.toHomologicalOrientation hE) hE f =
+        degree o o' f := by
+    have hy : ∃ y, IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ, E) f y :=
+      (dense_isRegularValue rfl (hf.mdifferentiable one_ne_zero)).nonempty
+    rw [degree_eq_degreeAtRegularValue_choose hy]
+    exact degree_toHomologicalOrientation hE hE o o' f.continuous.isProperMap hy.choose_spec
+  rw [← key hf, ← key hg]
+  exact HomologicalOrientation.degree_eq_of_mapFundamentalClass_eq _ _ hE hE h
+
+include hE in
+/-- **Homeomorphisms acting trivially on homology preserve mapping degrees through them.** Let
+`φ` be a homeomorphism of a space `X` acting trivially on `Hₙ₊₁(X; ℤ)`, and let `u : M → X` and
+`p : X → N` be continuous, with `M` compact and `N` preconnected. If `p ∘ φ ∘ u`
+and `p ∘ u` are `C¹`, they have the same mapping degree: both send the fundamental class of `M`
+to `p_* u_* [M]`. -/
+theorem degree_comp_comp_eq_of_singularHomologyAction_eq_one [CompactSpace M]
+    [PreconnectedSpace N] {X : Type} [TopologicalSpace X] {φ : X ≃ₜ X}
+    (hφ : Homeomorph.singularHomologyAction (ModuleCat.of ℤ (ULift.{0} ℤ)) (n + 1) φ = 1)
+    (u : C(M, X)) (p : C(X, N)) (hφu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (p ∘ φ ∘ u))
+    (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (p ∘ u)) :
+    degree o o' (p ∘ φ ∘ u) = degree o o' (p ∘ u) := by
+  refine degree_eq_of_mapFundamentalClass_eq hE o o' (f := p.comp (φ.toContinuousMap.comp u))
+    (g := p.comp u) hφu hu ?_
+  -- Both sides are `p_*` of a class; on the left it is `φ_* u_* [M]`, and `φ_*` is the identity.
+  rw [HomologicalOrientation.mapFundamentalClass_comp,
+    HomologicalOrientation.mapFundamentalClass_comp, ← Homeomorph.singularHomologyAction_apply,
+    hφ, one_apply_eq_self, HomologicalOrientation.mapFundamentalClass_comp]
 
 open scoped ContDiff in
 /-- **The degree formula for the homological degree.** For a proper smooth map `f : M → N` onto a

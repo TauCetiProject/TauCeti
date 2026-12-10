@@ -64,6 +64,9 @@ classes along the parts.
 * `TauCeti.HomologicalOrientation.isLocallyConstant_localDegree`: the local degree of a proper
   map is locally constant, so it equals the degree on a preconnected target
   (`TauCeti.HomologicalOrientation.localDegree_eq_degree`).
+* `TauCeti.HomologicalOrientation.degree_eq_of_mapFundamentalClass_eq`: for compact `M`, maps
+  with `f_*[M] = g_*[M]` have the same degree, and the same local degrees
+  (`TauCeti.HomologicalOrientation.localDegree_eq_of_mapFundamentalClass_eq`).
 * `TauCeti.HomologicalOrientation.localHomologyMap_fundamentalClassOn_preimage`:
   `f_*[M]_{f⁻¹(K)} = deg f • [N]_K` for every compact `K`, and its converse
   `TauCeti.HomologicalOrientation.degree_eq_iff` for nonempty `K`.
@@ -286,6 +289,27 @@ theorem localDegree_eq_degree (hF : finrank ℝ F = n) [PreconnectedSpace N] {f 
     o.localDegree o' hE f y = o.degree o' hE f := by
   rw [degree_eq_localDegree_some o o' hE f ⟨y⟩]
   exact (o.isLocallyConstant_localDegree o' hE hF hf).apply_eq_of_preconnectedSpace _ _
+
+/-- **The local degree depends only on the image of the fundamental class.** For maps `f` and `g`
+from a compact oriented manifold `M` with `f_*[M] = g_*[M]` in `Hₙ(N; ℤ)`, the local degrees of
+`f` and `g` agree at every point: both are read off from the image of that class in the local
+homology at the point. -/
+theorem localDegree_eq_of_mapFundamentalClass_eq (hF : finrank ℝ F = n) [CompactSpace M]
+    {f g : C(M, N)} (h : o.mapFundamentalClass hE f = o.mapFundamentalClass hE g) (y : N) :
+    o.localDegree o' hE f y = o.localDegree o' hE g y :=
+  o'.zsmul_left_injective hF y <|
+    (o.singularHomologyToLocalHomology_mapFundamentalClass o' hE f y).symm.trans <| by
+      rw [h, o.singularHomologyToLocalHomology_mapFundamentalClass o' hE g y]
+
+/-- **The degree depends only on the image of the fundamental class**: maps `f` and `g` from a
+compact oriented manifold `M` with `f_*[M] = g_*[M]` in `Hₙ(N; ℤ)` have the same degree. -/
+theorem degree_eq_of_mapFundamentalClass_eq (hF : finrank ℝ F = n) [CompactSpace M]
+    {f g : C(M, N)} (h : o.mapFundamentalClass hE f = o.mapFundamentalClass hE g) :
+    o.degree o' hE f = o.degree o' hE g := by
+  rcases isEmpty_or_nonempty N with hN | hN
+  · simp
+  rw [degree_eq_localDegree_some o o' hE f hN, degree_eq_localDegree_some o o' hE g hN,
+    o.localDegree_eq_of_mapFundamentalClass_eq o' hE hF h]
 
 /-- **The degree computes the image of every fundamental class**: for a proper map `f` onto a
 preconnected manifold and every compact `K ⊆ N`, `f_*[M]_{f⁻¹(K)} = deg f • [N]_K`. In particular
