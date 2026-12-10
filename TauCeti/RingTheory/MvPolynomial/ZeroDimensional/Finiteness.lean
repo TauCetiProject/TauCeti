@@ -1,0 +1,176 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.MvPolynomial.Groebner.ZeroDimensional
+public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
+import TauCeti.RingTheory.MvPolynomial.Quotient.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.Finiteness.Descent
+public import Mathlib.RingTheory.Nullstellensatz
+public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import Mathlib.RingTheory.Algebraic.Integral
+import Mathlib.Tactic.TFAE
+
+/-!
+# Zero-dimensional ideals: finite dimension and the set of points
+
+An ideal `I` of a polynomial ring `k[X_σ]` over a field `k` is *zero-dimensional* when the
+quotient `A = k[X_σ] ⧸ I` is a finite-dimensional `k`-vector space. For finitely many variables
+this is equivalent to each of the following: the set of standard monomials of `I` is finite; for
+every variable, some pure power of it is the leading monomial of a nonzero member of `I`; every
+variable satisfies a nonzero univariate polynomial in `I`; and the set of points of `I` over an
+algebraically closed extension of `k` is finite (`MonomialOrder.finiteness_tfae`).
+
+Whatever the monomial order, the dimension of `A` is the number of standard monomials
+(`MonomialOrder.finrank_quotient_eq_nat_card_standardMonomials`).
+
+Since the points of `I` over a field `K` are the `k`-algebra maps `A → K`
+(`Ideal.zeroLocusEquivAlgHom`), a finite-dimensional quotient has at most `finrank k A` points over
+every field extension `K` (`Ideal.card_zeroLocus_le_finrank`), by linear independence of characters.
+
+## Main results
+
+* `MvPolynomial.moduleFinite_quotient_iff_forall_isIntegral`: the quotient is finite-dimensional
+  exactly when each variable is integral in it.
+* `MvPolynomial.moduleFinite_quotient_iff_finite_zeroLocus`: over an algebraically closed field,
+  the quotient is finite-dimensional exactly when there are finitely many points.
+* `MonomialOrder.finiteness_tfae`: the finiteness theorem, combining finite dimension with its
+  combinatorial counterparts (finitely many standard monomials, a pure power of each variable
+  among the leading monomials, a univariate polynomial of each variable in `I`) and with finitely
+  many points.
+
+## References
+
+The equivalence of finite dimension and finiteness of the set of points is stated in Cox (2020),
+p. 1, with a reference to Cox–Little–O'Shea; Sturmfels states the equivalence with the finiteness
+of the set of standard monomials.
+
+* D. Cox, J. Little, D. O'Shea, *Ideals, Varieties, and Algorithms*, Chapter 5, §3, Theorem 6.
+* D. A. Cox, *Stickelberger and the Eigenvalue Theorem*, arXiv:2007.12573, p. 1.
+* B. Sturmfels, *Solving Systems of Polynomial Equations*, CBMS 97, AMS 2002, Proposition 2.1.
+-/
+
+public section
+
+open TensorProduct MvPolynomial
+
+namespace MvPolynomial
+
+section Integrality
+
+variable {k : Type*} [CommRing k] {σ : Type*} [Finite σ] {I : Ideal (MvPolynomial σ k)}
+
+/-- For a finite type of variables `σ`, a quotient of `k[X_σ]` is a finite `k`-module exactly when
+the class of every variable is integral over `k`. -/
+theorem moduleFinite_quotient_iff_forall_isIntegral :
+    Module.Finite k (MvPolynomial σ k ⧸ I) ↔ ∀ i, IsIntegral k (Ideal.Quotient.mk I (X i)) := by
+  constructor
+  · intro h i
+    exact IsIntegral.of_finite k _
+  · intro h
+    have htop : Algebra.adjoin k (Set.range fun i => Ideal.Quotient.mk I (X i)) = ⊤ := by
+      rw [Algebra.adjoin_range_eq_range_aeval, ← MvPolynomial.mkₐ_eq_aeval,
+        (AlgHom.range_eq_top _).2 (Ideal.Quotient.mkₐ_surjective k I)]
+    have hfin := Algebra.finite_adjoin_of_finite_of_isIntegral (Set.finite_range _)
+      (fun x hx => by obtain ⟨i, rfl⟩ := Set.mem_range.1 hx; exact h i)
+    rw [htop] at hfin
+    have := hfin
+    exact Module.Finite.equiv Subalgebra.topEquiv.toLinearEquiv
+
+end Integrality
+
+section Finiteness
+
+variable {k : Type*} [Field k] {σ : Type*} [Finite σ] {I : Ideal (MvPolynomial σ k)}
+
+/-- **The finiteness theorem.** Over an algebraically closed field `K` over `k`, the quotient of
+`k[X_σ]` by an ideal `I` is finite-dimensional exactly when `I` has finitely many points in
+`K^σ`. -/
+theorem moduleFinite_quotient_iff_finite_zeroLocus (K : Type*) [Field K] [IsAlgClosed K]
+    [Algebra k K] (I : Ideal (MvPolynomial σ k)) :
+    Module.Finite k (MvPolynomial σ k ⧸ I) ↔ (zeroLocus K I).Finite := by
+  refine ⟨fun _ => Ideal.finite_zeroLocus (K := K) I, fun hpts => ?_⟩
+  classical
+  -- By the Nullstellensatz, each variable is integral over `K` in the quotient by the
+  -- extension of `I` to `K`.
+  have hint : ∀ i, IsIntegral K (Ideal.Quotient.mk (I.map (map (algebraMap k K))) (X i)) := by
+    intro i
+    -- A monic polynomial in one variable vanishing at the `i`-th coordinates of the points.
+    obtain ⟨q, hq, hq0⟩ : ∃ q : Polynomial K, q.Monic ∧
+        ∀ a ∈ zeroLocus K I, (Polynomial.aeval (a i)) q = 0 :=
+      ⟨∏ b ∈ hpts.toFinset, (Polynomial.X - Polynomial.C (b i)),
+        Polynomial.monic_prod_X_sub_C _ _, fun a ha => by
+        rw [map_prod]
+        exact Finset.prod_eq_zero (hpts.mem_toFinset.2 ha) (by simp)⟩
+    have hrad : (Polynomial.aeval (X i : MvPolynomial σ K)) q ∈
+        (I.map (map (algebraMap k K))).radical := by
+      rw [← vanishingIdeal_zeroLocus_eq_radical (K := K) (k := K), mem_vanishingIdeal_iff]
+      intro a ha
+      rw [zeroLocus_map_algebraMap K I] at ha
+      rw [← Polynomial.aeval_algHom_apply, MvPolynomial.aeval_X]
+      exact hq0 a ha
+    obtain ⟨n, hn⟩ := Ideal.mem_radical_iff.1 hrad
+    have hzero : Polynomial.aeval
+        (Ideal.Quotient.mk (I.map (map (algebraMap k K))) (X i)) (q ^ n) = 0 := by
+      rw [map_pow, Ideal.Quotient.aeval_mk, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]
+      exact hn
+    exact ⟨q ^ n, hq.pow n, hzero⟩
+  -- The extension of `I` to `K` has a finite-dimensional quotient over `K`. It is the base
+  -- change of the quotient of `I`, and module-finiteness descends along the faithfully flat ring
+  -- extension `k → K`.
+  have hJ : Module.Finite K (MvPolynomial σ K ⧸ I.map (map (algebraMap k K))) :=
+    moduleFinite_quotient_iff_forall_isIntegral.2 hint
+  have e : (MvPolynomial σ K ⧸ I.map (map (algebraMap k K))) ≃ₗ[K]
+      K ⊗[k] (MvPolynomial σ k ⧸ I) :=
+    AlgEquiv.toLinearEquiv (R := K) (A₂ := K ⊗[k] (MvPolynomial σ k ⧸ I))
+      (I.tensorQuotientMvPolynomialEquiv (A := k) (B := K)).symm
+  have := hJ
+  have := Module.Finite.equiv e
+  exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat K
+
+end Finiteness
+
+end MvPolynomial
+
+namespace MonomialOrder
+
+open MvPolynomial
+
+variable {k : Type*} [Field k] {σ : Type*}
+
+/-- **The finiteness theorem for zero-dimensional ideals.** Let `k` be a field, `σ` a finite type
+of variables, `m` a monomial order and `K` an algebraically closed field over `k`. For an ideal
+`I` of `k[X_σ]`, the following are equivalent:
+
+1. the quotient `k[X_σ] ⧸ I` is a finite-dimensional `k`-vector space;
+2. `I` has finitely many standard monomials for `m`;
+3. for every variable `i`, some pure power of `X i` is the leading monomial of a nonzero member
+   of `I`;
+4. for every variable `i`, some nonzero polynomial `p` in one variable satisfies `p(X i) ∈ I`;
+5. `I` has finitely many points over `K`. -/
+theorem finiteness_tfae [Finite σ] (m : MonomialOrder σ) (K : Type*) [Field K] [IsAlgClosed K]
+    [Algebra k K] (I : Ideal (MvPolynomial σ k)) :
+    List.TFAE
+      [Module.Finite k (MvPolynomial σ k ⧸ I),
+        (m.standardMonomials I).Finite,
+        ∀ i, ∃ n : ℕ, ∃ p ∈ I, p ≠ 0 ∧ m.degree p = Finsupp.single i n,
+        ∀ i, ∃ p : Polynomial k, p ≠ 0 ∧ Polynomial.aeval (X i : MvPolynomial σ k) p ∈ I,
+        (zeroLocus K I).Finite] := by
+  tfae_have 1 ↔ 2 := m.finite_quotient_iff_finite_standardMonomials I
+  tfae_have 2 ↔ 3 := m.finite_standardMonomials_iff_forall_exists_degree_eq_single I
+  tfae_have 1 ↔ 4 := by
+    -- A variable is integral exactly when it satisfies a nonzero univariate polynomial in `I`.
+    rw [moduleFinite_quotient_iff_forall_isIntegral]
+    refine forall_congr' fun i => isAlgebraic_iff_isIntegral.symm.trans ?_
+    refine ⟨fun ⟨q, hq, h0⟩ => ⟨q, hq, ?_⟩, fun ⟨p, hp0, hp⟩ => ⟨p, hp0, ?_⟩⟩
+    · rwa [Ideal.Quotient.aeval_mk, Ideal.Quotient.eq_zero_iff_mem] at h0
+    · rw [Ideal.Quotient.aeval_mk]
+      exact Ideal.Quotient.eq_zero_iff_mem.2 hp
+  tfae_have 1 ↔ 5 := moduleFinite_quotient_iff_finite_zeroLocus K I
+  tfae_finish
+
+end MonomialOrder
