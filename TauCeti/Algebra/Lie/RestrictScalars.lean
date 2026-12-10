@@ -145,6 +145,12 @@ theorem restrictScalars_toLinearMap (f : L →ₗ⁅S⁆ L') :
 theorem restrictScalars_apply (f : L →ₗ⁅S⁆ L') (x : L) :
     f.restrictScalars R x = f x := (rfl)
 
+/-- Restricting scalars to the original ring fixes a Lie homomorphism. -/
+@[simp]
+theorem restrictScalars_self (f : L →ₗ⁅S⁆ L') : f.restrictScalars S = f := by
+  ext x
+  rfl
+
 /-- Scalar restriction preserves the identity homomorphism. -/
 @[simp]
 theorem restrictScalars_id :

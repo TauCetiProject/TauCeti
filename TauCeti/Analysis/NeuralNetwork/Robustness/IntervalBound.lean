@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.Bounds.Defs
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
+import TauCeti.Algebra.Module.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.Matrix.Notation
@@ -50,6 +51,7 @@ strictly larger.
 
 * `TauCeti.ibpAffine W b l u`: the lower and upper bounds of the image of the box `Set.Icc l u`
   under `x ↦ W *ᵥ x + b`.
+* `TauCeti.ibpAffine_sub_add`: these bounds on the box `Set.Icc (x₀ - r) (x₀ + r)`.
 * `TauCeti.mulVec_add_mem_ibpAffine`: the soundness of these bounds.
 * `TauCeti.isLeast_ibpAffine_fst`, `TauCeti.isGreatest_ibpAffine_snd`: their coordinatewise
   exactness on a nonempty box.
@@ -122,9 +124,17 @@ variable [IsStrictOrderedRing 𝕜]
 @[simp]
 theorem ibpAffine_self (W : Matrix m n 𝕜) (b : m → 𝕜) (l : n → 𝕜) :
     ibpAffine W b l l = (W *ᵥ l + b, W *ᵥ l + b) := by
-  have hc : (2 : 𝕜)⁻¹ • (l + l) = l := by
-    rw [← two_smul 𝕜 l, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-  simp [ibpAffine, hc]
+  rw [ibpAffine, inv_two_smul_add_self]
+  simp
+
+/-- On the box `Set.Icc (x₀ - r) (x₀ + r)`, the box of radius vector `r` about `x₀` (the closed
+`ℓ∞` ball of radius `ε` when `r` is the constant `ε ≥ 0`), the interval bounds of an affine layer
+are its value at `x₀` minus and plus `|W|` applied to `r`. -/
+theorem ibpAffine_sub_add (W : Matrix m n 𝕜) (b : m → 𝕜) (x₀ r : n → 𝕜) :
+    ibpAffine W b (x₀ - r) (x₀ + r) =
+      (W *ᵥ x₀ + b - W.map abs *ᵥ r, W *ᵥ x₀ + b + W.map abs *ᵥ r) := by
+  rw [ibpAffine, sub_add_add_cancel, add_sub_sub_cancel, inv_two_smul_add_self,
+    inv_two_smul_add_self]
 
 /-- **Soundness of interval bounds for an affine layer.** If `x` lies in the box `Set.Icc l u`,
 then `W *ᵥ x + b` lies between the interval bounds `ibpAffine W b l u`. -/
