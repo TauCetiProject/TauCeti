@@ -255,8 +255,6 @@ private theorem genericPoint_coefficientMatrix_mem [Finite ι] (b : Module.Basis
       fun j ↦ X.adjugate j i).map ev).det ≠ 0 := by
     rwa [← AlgHom.mapMatrix_apply, ← AlgHom.map_det, Matrix.det_one_updateCol]
   have hd' : ev X.det ≠ 0 := by rwa [AlgHom.map_det, AlgHom.mapMatrix_apply]
-  have hval (Z : Matrix (Fin n) (Fin n) K) (hZ : Z.det ≠ 0) :
-      (Matrix.GeneralLinearGroup.mkOfDetNeZero Z hZ).val = Z := rfl
   -- The factorisation of the generic matrix, read in the group of invertible matrices over `K`.
   have hdiag : (diagGL (Function.update (1 : Fin n → Kˣ) i (Units.mk0 _ hd'))).val =
       ev.mapMatrix (Matrix.diagonal (Function.update 1 i X.det)) := by
@@ -273,13 +271,13 @@ private theorem genericPoint_coefficientMatrix_mem [Finite ι] (b : Module.Basis
     rw [eq_mul_inv_iff_mul_eq]
     apply Units.ext
     rw [Units.val_mul, Units.val_mul, hdiag]
-    have hmul := congrArg ev.mapMatrix (Matrix.mul_updateCol_one_adjugate X i)
-    rw [map_mul, map_mul] at hmul
-    exact hmul
+    simp only [Matrix.GeneralLinearGroup.val_mkOfDetNeZero, ← AlgHom.mapMatrix_apply, ← map_mul]
+    exact congrArg ev.mapMatrix (Matrix.mul_updateCol_one_adjugate X i)
   -- Both polynomial factors are invertible over `S`, which contains the inverse of the cofactor.
   obtain ⟨h, hh⟩ := (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S
     (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hW)).mpr ⟨fun a b ↦ hev _, by
-      rw [Units.val_inv_eq_inv_val, Matrix.GeneralLinearGroup.val_det_apply, hval,
+      rw [Units.val_inv_eq_inv_val, Matrix.GeneralLinearGroup.val_det_apply,
+        Matrix.GeneralLinearGroup.val_mkOfDetNeZero,
         ← AlgHom.mapMatrix_apply, ← AlgHom.map_det, Matrix.det_one_updateCol]
       exact hinv⟩
   obtain ⟨hWinv, hWdet⟩ := (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S
@@ -287,7 +285,8 @@ private theorem genericPoint_coefficientMatrix_mem [Finite ι] (b : Module.Basis
   rw [hfac]
   exact generalLinearToPoint_mul_diagGL_mul_coefficientMatrix_mem S b i hM
     (fun a b ↦ hev _) (by
-      rw [Units.val_inv_eq_inv_val, Matrix.GeneralLinearGroup.val_det_apply, hval,
+      rw [Units.val_inv_eq_inv_val, Matrix.GeneralLinearGroup.val_det_apply,
+        Matrix.GeneralLinearGroup.val_mkOfDetNeZero,
         ← AlgHom.mapMatrix_apply, ← AlgHom.map_det, Matrix.det_updateCol_single_one]
       exact hinv)
     hWinv hWdet (hev _) r c
@@ -330,11 +329,12 @@ private theorem exists_det_pow_dvd_adjugate_pow_mul [IsDomain R] [Finite ι]
   have hval := congrArg
     (generalLinearToPoint (R := R) n (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hd)).ofConv hmp
   have hdet : (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hd).val.det = ev X.det := by
-    rw [AlgHom.map_det, AlgHom.mapMatrix_apply]
-    rfl
+    rw [Matrix.GeneralLinearGroup.val_mkOfDetNeZero, AlgHom.map_det, AlgHom.mapMatrix_apply]
   have haeval : MvPolynomial.aeval (fun ij : Fin n × Fin n ↦
-      (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hd).val ij.1 ij.2) p = ev p :=
-    (DFunLike.congr_fun (MvPolynomial.aeval_unique ev) p).symm
+      (Matrix.GeneralLinearGroup.mkOfDetNeZero _ hd).val ij.1 ij.2) p = ev p := by
+    simp only [Matrix.GeneralLinearGroup.val_mkOfDetNeZero, X, Matrix.map_apply,
+      Matrix.mvPolynomialX_apply, Prod.mk.eta]
+    exact (DFunLike.congr_fun (MvPolynomial.aeval_unique ev) p).symm
   rw [map_mul, map_pow, generalLinearToPoint_det, generalLinearToPoint_coordinateRingMap, hdet,
     haeval] at hval
   refine ⟨N, q, hinj ?_⟩

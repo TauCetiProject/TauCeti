@@ -96,7 +96,9 @@ theorem mem_range_map_val_iff_inv_det_mem (S : Subalgebra R A)
     have hunit : IsUnit G.det := IsUnit.of_mul_eq_one ⟨_, hdet⟩ (Subtype.ext (by
       rw [Subalgebra.coe_mul, hdetG, Subalgebra.coe_one,
         ← Matrix.GeneralLinearGroup.val_det_apply, Units.mul_inv]))
-    exact ⟨Matrix.GeneralLinearGroup.mk'' G hunit, Units.ext hG⟩
+    refine ⟨Matrix.GeneralLinearGroup.mk'' G hunit, Units.ext ?_⟩
+    rw [Matrix.GeneralLinearGroup.val_map_apply, Matrix.GeneralLinearGroup.val_mk'',
+      RingHom.coe_coe, hG]
 
 /-- **Matrices over a subalgebra preserve the vectors over it.** For `g` coming from the
 subalgebra `S`, the vector `g v` has its entries in `S` exactly when `v` does, as the entries of
