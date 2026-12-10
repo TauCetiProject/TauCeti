@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Projectivization.Collinear
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
+import TauCeti.LinearAlgebra.LinearIndependent.Triple
 
 /-!
 # Fano's theorem on the diagonal points of a complete quadrangle
@@ -148,10 +149,8 @@ theorem isCollinear_diagonal_iff {A B C D X Y Z : ℙ K V}
   -- Take representatives `a`, `b`, `c` and `a + b + c` of the vertices.
   obtain ⟨a, b, c, ha, hb, hc, hd, rfl, rfl, rfl, rfl⟩ :=
     exists_mk_eq_add_add_of_isCollinear hABC hABD hACD hBCD hX hX'
-  have hind (r s t : K) (h : r • a + s • b + t • c = 0) : r = 0 ∧ s = 0 ∧ t = 0 := by
-    have := Fintype.linearIndependent_iff.1 ((linearIndependent_iff_not_isCollinear_mk ha hb hc).2
-      hABC) ![r, s, t] (by simpa [Fin.sum_univ_three] using h)
-    exact ⟨this 0, this 1, this 2⟩
+  have hind := LinearIndependent.triple_iff.1
+    ((linearIndependent_iff_not_isCollinear_mk ha hb hc).2 hABC)
   have hab : a + b ≠ 0 := fun h => one_ne_zero (hind 1 1 0 (by simp [h])).1
   have hac : a + c ≠ 0 := fun h => one_ne_zero (hind 1 0 1 (by simp [h])).1
   have hbc : b + c ≠ 0 := fun h => one_ne_zero (hind 0 1 1 (by simp [h])).2.1

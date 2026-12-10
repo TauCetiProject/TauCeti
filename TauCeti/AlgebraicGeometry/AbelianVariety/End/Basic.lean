@@ -117,6 +117,10 @@ instance instAddCommGroup (A : AbelianVariety K) : AddCommGroup (End A) :=
 @[simp] lemma toHom_sub (x y : End A) : toHom (x - y) = toHom x / toHom y :=
   _root_.toMul_sub x y
 
+@[simp] lemma toHom_sum {ι : Type*} (s : Finset ι) (x : ι → End A) :
+    toHom (∑ i ∈ s, x i) = ∏ i ∈ s, toHom (x i) :=
+  _root_.toMul_sum s x
+
 /-! The two scalar-multiplication lemmas are deliberately not `@[simp]`, unlike the rest of this
 section: `simp` rewrites a scalar multiple in a ring to a product (`nsmul_eq_mul`, `zsmul_eq_mul`),
 so their left-hand sides are not in `simp` normal form. Use `AbelianVariety.End.toHom_natCast` or
@@ -296,6 +300,17 @@ lemma intCast_asHom_eq_mulBy_hom (A : AbelianVariety K) (n : ℤ) :
       simp only [mulBy_eq_zpow, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom,
         ← Hom.homMulEquiv_apply, map_zpow, Grp.Hom.hom_hom_zpow]
     _ = _ := by rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
+
+open scoped CategoryTheory.MonObj in
+/-- The integer `n` in the commutative group endomorphism ring maps to multiplication by
+`n` in the category of group schemes over `Spec K`. -/
+lemma forget₂Grp_map_intCast (A : AbelianVariety K) (n : ℤ) :
+    (CommGrp.forget₂Grp (Over (Spec (.of K)))).map
+        (n : CategoryTheory.End (CommGrp.mk A.toOver)).asHom =
+      Grp.ofHom (Hom.toOverHom (mulBy A n)) := by
+  rw [intCast_asHom_eq_mulBy_hom]
+  apply Grp.hom_ext
+  rw [Grp.ofHom_hom_hom, toOverHom_eq_forget₂Grp_map]
 
 /-- The natural number `n` of the endomorphism ring of `A`, regarded as a commutative group object
 of schemes over `K`, is multiplication by `n`. -/
