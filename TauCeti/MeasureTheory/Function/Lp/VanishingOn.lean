@@ -105,8 +105,8 @@ theorem vanishingOn_union_sup_vanishingOn_union_compl {s t : Set α} (ht : NullM
   rw [hx, Pi.add_apply, hx₁, hx₂, add_comm, indicator_self_add_compl_apply]
 
 /-- **Infinite rank survives a split.** If the sections vanishing off `s` do not form a finite
-module, then neither do the sections vanishing off `s \ t`, or those vanishing off `s ∩ t`, for a
-null measurable set `t`: the first module is the sum of the other two. -/
+module, then for a null measurable set `t` the sections vanishing off `s \ t`, or those vanishing
+off `s ∩ t`, do not form a finite module: the first module is the sum of the other two. -/
 theorem not_finite_vanishingOn_compl_diff_or_inter {s t : Set α} (ht : NullMeasurableSet t μ)
     (h : ¬ Module.Finite 𝕜 (vanishingOn 𝕜 F p μ sᶜ)) :
     ¬ Module.Finite 𝕜 (vanishingOn 𝕜 F p μ (s \ t)ᶜ) ∨
