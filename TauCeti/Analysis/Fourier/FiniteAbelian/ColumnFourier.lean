@@ -9,19 +9,18 @@ public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Analysis.Fourier.FiniteAbelian.ModuleDual
+import TauCeti.LinearAlgebra.Matrix.Submatrix
 
 /-!
-# Partial Fourier transform of theta-lift column data
+# Partial Fourier transform in a block of matrix columns
 
-At a diagonal corner of a pair of theta-lift paths, a matrix has a block of columns
-from the smaller space and additional columns from the added line. Fourier transform
-only the additional columns. A change of basis at the smaller space acts on the retained
-columns, while the change at the target acts contragrediently on the Fourier rows. The
-transform retains the left-invertibility condition on the smaller block when the old edge
-requires left-invertible support. Its expression as a finite-module Fourier transform
-also allows term-count bounds for data given by sums of roots of unity.
+This transform fixes the first block of columns and sums over the second against the trace
+pairing. A source change acts on the retained columns, while a target change acts
+contragrediently on the Fourier rows. Nonzero transformed values retain left-invertibility
+of the fixed block if the original datum is supported on left-invertible matrices.
 
-The application is the column transform in `New.Data.Corner.IsTurn.exists_isPathDatum`,
+At a diagonal corner of two theta-lift paths, the moving columns are those of the added line.
+This is the column transform in `New.Data.Corner.IsTurn.exists_isPathDatum`,
 in `grh/src/New/Determinant/AuxiliaryForms/Turns.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`.
 -/
@@ -47,17 +46,11 @@ def columnFourier (ψ : AddChar R S) (f : Matrix b (a ⊕ t) R → S)
   ψ.fourierTransform (fun v ↦ f (fromCols x v))
     ((traceLinearMap t R R).comp (mulLeftLinearMap t R z))
 
-/-- The partial transform is the finite Fourier transform on the matrix of moving columns. -/
-theorem columnFourier_def (ψ : AddChar R S) (f : Matrix b (a ⊕ t) R → S)
-    (x : Matrix b a R) (z : Matrix t b R) :
-    ψ.columnFourier f x z = ψ.fourierTransform (fun v ↦ f (fromCols x v))
-      ((traceLinearMap t R R).comp (mulLeftLinearMap t R z)) := (rfl)
-
 /-- The partial Fourier transform is the sum over completions of the fixed block of columns. -/
 theorem columnFourier_apply (ψ : AddChar R S) (f : Matrix b (a ⊕ t) R → S)
     (x : Matrix b a R) (z : Matrix t b R) :
     ψ.columnFourier f x z = ∑ v : Matrix b t R, f (fromCols x v) * ψ (z * v).trace := by
-  simp only [columnFourier_def, fourierTransform_apply, LinearMap.comp_apply, traceLinearMap_apply,
+  simp only [columnFourier, fourierTransform_apply, LinearMap.comp_apply, traceLinearMap_apply,
     mulLeftLinearMap_apply]
 
 /-- The partial Fourier transform of the zero datum is zero. -/
@@ -66,12 +59,28 @@ theorem columnFourier_zero (ψ : AddChar R S) (x : Matrix b a R) (z : Matrix t b
     ψ.columnFourier 0 x z = 0 := by
   simp [columnFourier_apply]
 
+/-- The partial Fourier transform preserves addition of data. -/
+@[simp]
+theorem columnFourier_add (ψ : AddChar R S) (f g : Matrix b (a ⊕ t) R → S)
+    (x : Matrix b a R) (z : Matrix t b R) :
+    ψ.columnFourier (f + g) x z = ψ.columnFourier f x z + ψ.columnFourier g x z := by
+  exact congr_fun (map_add ψ.fourierTransform (fun v ↦ f (fromCols x v))
+    (fun v ↦ g (fromCols x v))) _
+
+/-- The partial Fourier transform commutes with scalar multiplication of data. -/
+@[simp]
+theorem columnFourier_smul (ψ : AddChar R S) (c : S) (f : Matrix b (a ⊕ t) R → S)
+    (x : Matrix b a R) (z : Matrix t b R) :
+    ψ.columnFourier (c • f) x z = c • ψ.columnFourier f x z := by
+  exact congr_fun (map_smul ψ.fourierTransform c (fun v ↦ f (fromCols x v))) _
+
 /-- A nonzero transformed value has a completion at which the original datum is nonzero. -/
 theorem exists_ne_zero_of_columnFourier_ne_zero (ψ : AddChar R S)
     {f : Matrix b (a ⊕ t) R → S} {x : Matrix b a R} {z : Matrix t b R}
     (h : ψ.columnFourier f x z ≠ 0) : ∃ v : Matrix b t R, f (fromCols x v) ≠ 0 := by
-  contrapose! h
-  simp [columnFourier_apply, h]
+  rw [columnFourier_apply] at h
+  obtain ⟨v, _, hv⟩ := Finset.exists_ne_zero_of_sum_ne_zero h
+  exact ⟨v, left_ne_zero_of_mul hv⟩
 
 /-- Left-invertible support of the input datum implies left-invertibility of the retained
 columns wherever the partial transform is nonzero. -/
@@ -81,9 +90,7 @@ theorem exists_mul_eq_one_of_columnFourier_ne_zero [DecidableEq a]
     (h : ψ.columnFourier f x z ≠ 0) : ∃ L : Matrix a b R, L * x = 1 := by
   obtain ⟨v, hv⟩ := ψ.exists_ne_zero_of_columnFourier_ne_zero h
   obtain ⟨L, hL⟩ := hs _ hv
-  refine ⟨L.toRows₁, ?_⟩
-  rw [← fromRows_toRows L, fromRows_mul_fromCols, ← fromBlocks_one] at hL
-  exact (fromBlocks_inj.mp hL).1
+  exact ⟨L.toRows₁, submatrix_mul_submatrix_eq_one Sum.inl_injective hL⟩
 
 /-- The partial Fourier transform transports a matrix covariance law through the added columns.
 The target basis change `u` acts on the Fourier rows by right multiplication; the source
@@ -104,8 +111,10 @@ theorem mul_columnFourier_eq_of_mul_fromBlocks [Fintype a]
   symm
   refine Fintype.sum_equiv e _ _ fun v ↦ ?_
   have he : e v = (↑u⁻¹ : Matrix b b R) * v := (rfl)
-  rw [he, ← mul_assoc, Matrix.mul_assoc z, ← Matrix.mul_assoc (u : Matrix b b R),
-    u.mul_inv, Matrix.one_mul, ← h v]
+  have hpairing : ((z * (u : Matrix b b R)) * ((↑u⁻¹ : Matrix b b R) * v)).trace =
+      (z * v).trace := by
+    rw [Matrix.mul_assoc z, ← Matrix.mul_assoc (u : Matrix b b R), u.mul_inv, Matrix.one_mul]
+  rw [he, hpairing, ← mul_assoc, ← h v]
   simp only [mul_fromCols, fromCols_mul_fromBlocks, Matrix.mul_zero, Matrix.mul_one,
     add_zero, zero_add]
 
