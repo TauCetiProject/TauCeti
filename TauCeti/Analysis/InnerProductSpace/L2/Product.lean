@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.MeasureTheory.Function.Lp.Product
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Pointwise products of `L²` functions on a product measure
@@ -51,6 +52,7 @@ complex `L²` spaces.
 * `MeasureTheory.Lp.norm_prodMul` — the tensor construction is norm-multiplicative, so
   `MeasureTheory.Lp.prodMul_eq_zero_iff`: a tensor vanishes exactly when one of its factors does.
 * `MeasureTheory.Lp.norm_prodKernel` — the product kernel is norm-multiplicative as well.
+* `MeasureTheory.Lp.inner_prodKernel` — the inner product of two product kernels factors.
 * `Orthonormal.prodMul` — products of orthonormal families are orthonormal.
 * `HilbertBasis.orthogonal_span_range_prodMul_eq_bot` — the basis tensors have trivial orthogonal
   complement.
@@ -94,6 +96,16 @@ theorem inner_prodMul [SFinite μ] [SFinite ν] (F₁ F₂ : Lp 𝕜 2 μ) (G₁
           integral_prod_mul (fun x => inner 𝕜 (F₁ x) (F₂ x))
             (fun y => inner 𝕜 (G₁ y) (G₂ y))
     _ = inner 𝕜 F₁ F₂ * inner 𝕜 G₁ G₂ := by rw [← L2.inner_def, ← L2.inner_def]
+
+/-- The inner product of two product kernels factors as the product of the inner products of
+the kernels. -/
+theorem inner_prodKernel {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
+    {ξ : Measure γ} {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+    (K₁ K₂ : Lp 𝕜 2 (μ.prod ν)) (L₁ L₂ : Lp 𝕜 2 (ξ.prod η)) :
+    inner 𝕜 (prodKernel K₁ L₁) (prodKernel K₂ L₂) = inner 𝕜 K₁ K₂ * inner 𝕜 L₁ L₂ := by
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving]
+  simpa only [compMeasurePreservingₗᵢ_apply] using ((compMeasurePreservingₗᵢ (E := 𝕜) (p := 2) 𝕜 _
+    (measurePreserving_prodProdProdComm μ ξ ν η)).inner_map_map _ _).trans (inner_prodMul _ _ _ _)
 
 end MeasureTheory.Lp
 

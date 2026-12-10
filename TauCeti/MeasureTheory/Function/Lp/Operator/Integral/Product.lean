@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.L2.TensorProduct
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 
 /-!
 # Tensor products of square-integrable kernels
@@ -46,18 +45,19 @@ variable {𝕜 α β γ δ : Type*} [MeasurableSpace α] [MeasurableSpace β] [M
 
 namespace TauCeti
 
-variable [RCLike 𝕜] [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ξ] [SigmaFinite η]
+variable [RCLike 𝕜]
 
 /-- The matrix element of the product operator between product vectors factors. -/
 private theorem inner_prodMul_integralOperatorL2_prodKernel
+    [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
     (K : Lp 𝕜 2 (μ.prod ν)) (L : Lp 𝕜 2 (ξ.prod η))
     (a : Lp 𝕜 2 μ) (b : Lp 𝕜 2 ξ) (u : Lp 𝕜 2 ν) (v : Lp 𝕜 2 η) :
     ⟪prodMul a b, integralOperatorL2 _ _ (prodKernel K L) (prodMul u v)⟫_𝕜 =
       ⟪a, integralOperatorL2 μ ν K u⟫_𝕜 * ⟪b, integralOperatorL2 ξ η L v⟫_𝕜 := by
-  simp only [inner_integralOperatorL2, star_prodMul, prodMul_prodMul_eq_prodKernel]
-  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving]
-  simpa only [compMeasurePreservingₗᵢ_apply] using ((compMeasurePreservingₗᵢ (E := 𝕜) (p := 2) 𝕜 _
-    (measurePreserving_prodProdProdComm μ ξ ν η)).inner_map_map _ _).trans (inner_prodMul _ _ _ _)
+  simp only [inner_integralOperatorL2, star_prodMul, prodMul_prodMul_eq_prodKernel,
+    inner_prodKernel]
+
+variable [SigmaFinite μ] [SigmaFinite ν] [SigmaFinite ξ] [SigmaFinite η]
 
 /-- Under the canonical `L²` product isometries, the operator of a product kernel is the
 completed tensor product of the two integral operators. -/

@@ -35,6 +35,8 @@ commutative star ring the conjugate of a product is the product of the conjugate
 function `((x, z), (y, w)) ↦ K (x, y) * L (z, w)` on `(μ ⊗ ξ) ⊗ (ν ⊗ η)`, is `prodMul K L`
 regrouped by `Equiv.prodProdProdComm`; over a commutative ring a product of two product vectors is
 the product kernel of the regrouped products (`MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel`).
+Its norm is at most `‖K‖ * ‖L‖` (`MeasureTheory.Lp.norm_prodKernel_le`), and conjugation acts
+factorwise (`MeasureTheory.Lp.star_prodKernel`).
 The norm is at most the product of the factor norms. For `1 ≤ p` and a nonunital normed ring that
 is a normed space over a nontrivially normed field `𝕜` whose scalars associate and commute with the
 multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit and no `NormedAlgebra`
@@ -331,6 +333,12 @@ theorem coeFn_prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
   rw [h₁]
   simpa only [Function.comp_apply, Equiv.prodProdProdComm_apply] using h₂
 
+/-- The `Lᵖ` norm of the product kernel is at most the product of the norms of the kernels. -/
+theorem norm_prodKernel_le (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    ‖prodKernel K L‖ ≤ ‖K‖ * ‖L‖ := by
+  rw [prodKernel_eq_compMeasurePreserving, norm_compMeasurePreserving]
+  exact norm_prodMul_le K L
+
 /-- The product kernel with a zero left kernel is zero. -/
 @[simp] theorem prodKernel_zero_left (L : Lp A p (ξ.prod η)) :
     prodKernel (0 : Lp A p (μ.prod ν)) L = 0 := by simp [prodKernel_eq_compMeasurePreserving]
@@ -351,23 +359,24 @@ theorem coeFn_prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
 
 variable {R : Type*} [NormedRing R] [Module R A] [IsBoundedSMul R A]
 
+omit [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η] in
+/-- Composition with a measure-preserving map commutes with scalar multiplication. -/
+theorem compMeasurePreserving_smul {f : γ → δ} (hf : MeasurePreserving f ξ η) (c : R)
+    (g : Lp A p η) : compMeasurePreserving f hf (c • g) = c • compMeasurePreserving f hf g := by
+  simpa only [compMeasurePreservingₗ_apply, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] using
+    map_smul (compMeasurePreservingₗ R f hf) c g
+
 /-- Scalars on the left kernel pull out of the product kernel. -/
 @[simp] theorem prodKernel_smul_left [IsScalarTower R A A] (c : R) (K : Lp A p (μ.prod ν))
     (L : Lp A p (ξ.prod η)) : prodKernel (c • K) L = c • prodKernel K L := by
-  have h := map_smul (compMeasurePreservingₗ R _ (measurePreserving_prodProdProdComm μ ξ ν η)) c
-    (prodMul K L)
-  simp only [compMeasurePreservingₗ_apply, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] at h
   rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_left,
-    h]
+    compMeasurePreserving_smul]
 
 /-- Scalars on the right kernel pull out of the product kernel. -/
 @[simp] theorem prodKernel_smul_right [SMulCommClass R A A] (c : R) (K : Lp A p (μ.prod ν))
     (L : Lp A p (ξ.prod η)) : prodKernel K (c • L) = c • prodKernel K L := by
-  have h := map_smul (compMeasurePreservingₗ R _ (measurePreserving_prodProdProdComm μ ξ ν η)) c
-    (prodMul K L)
-  simp only [compMeasurePreservingₗ_apply, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] at h
   rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, prodMul_smul_right,
-    h]
+    compMeasurePreserving_smul]
 
 end Kernel
 
@@ -414,5 +423,26 @@ theorem prodMul_prodMul_eq_prodKernel [SFinite μ] [SFinite ν] [SFinite ξ] [SF
   rw [h₁, h₂, h₃, h₄, h₅, h₆, mul_mul_mul_comm]
 
 end CommKernel
+
+section StarKernel
+
+variable [NonUnitalNormedCommRing A] [StarRing A] [NormedStarGroup A] {γ δ : Type*}
+  {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ} {ξ : Measure γ} {η : Measure δ}
+  [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+
+/-- The conjugate of a product kernel is the product kernel of the conjugates. -/
+@[simp] theorem star_prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
+    star (prodKernel K L) = prodKernel (star K) (star L) := by
+  rw [prodKernel_eq_compMeasurePreserving, prodKernel_eq_compMeasurePreserving, ← star_prodMul]
+  apply Lp.ext
+  have h := measurePreserving_prodProdProdComm μ ξ ν η
+  filter_upwards [Lp.coeFn_star (compMeasurePreserving _ h (prodMul K L)),
+    coeFn_compMeasurePreserving (star (prodMul K L)) h,
+    h.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_star (prodMul K L)),
+    coeFn_compMeasurePreserving (prodMul K L) h] with z h₁ h₂ h₃ h₄
+  simp only [Pi.star_apply, Function.comp_apply] at h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
+
+end StarKernel
 
 end MeasureTheory.Lp
