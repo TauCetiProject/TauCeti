@@ -57,13 +57,6 @@ namespace MonoidHom
 variable {K : Type*} [Field K] [NumberField K] {F : Type*} [NormedDivisionRing F]
   (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F]
 
-/-- The norm of the extension of `σ` to the finite adeles is `1` exactly when the component at
-the prime of `σ` has valuation `1`. -/
-private theorem norm_finiteAdeleRingExtension_eq_one_iff (σ : K →+* F)
-    (x : FiniteAdeleRing (𝓞 K) K) :
-    ‖σ.finiteAdeleRingExtension p x‖ = 1 ↔ Valued.v (x (σ.padicPrime p)) = 1 := by
-  simpa using σ.norm_finiteAdeleRingExtension_eq_iff p x 1
-
 /-- **`p`-adic absolute values of algebraic Hecke character values.** Let `θ` be a character of
 the finite ideles with open kernel and values `θ(γ) = ∏_τ τ(γ)^{-n_τ}` on principal finite ideles,
 and let `ι : ℂ →+* F` be a ring homomorphism into a normed division ring `F` that is a normed
@@ -86,7 +79,8 @@ theorem norm_map_apply_eq_prod_of_isOpen_ker (θ : (FiniteAdeleRing (𝓞 K) K)�
   -- The unit `y ^ N / γ` has norm `1`, so `y ^ N` and `γ` have equal norms.
   have hγ (τ : K →+* ℂ) : e τ y ^ N = ‖ι (τ (γ : K))‖ := by
     have h1 : e τ (y ^ N / unitEmbedding (𝓞 K) K γ) = 1 :=
-      (norm_finiteAdeleRingExtension_eq_one_iff p _ _).2 (mem_integralUnits_iff.mp hu _)
+      ((ι.comp τ).norm_finiteAdeleRingExtension_eq_one_iff p _).2
+        (mem_integralUnits_iff.mp hu _)
     have hfac : e τ (y ^ N) =
         e τ (y ^ N / unitEmbedding (𝓞 K) K γ) * e τ (unitEmbedding (𝓞 K) K γ) := by
       rw [← map_mul, div_mul_cancel]
@@ -121,7 +115,7 @@ theorem norm_map_apply_eq_one_of_isOpen_ker (θ : (FiniteAdeleRing (𝓞 K) K)ˣ
     ‖ι (θ y : ℂ)‖ = 1 := by
   have h_unit (τ : K →+* ℂ) :
       ‖(ι.comp τ).finiteAdeleRingExtension p (y : FiniteAdeleRing (𝓞 K) K)‖ = 1 :=
-    (norm_finiteAdeleRingExtension_eq_one_iff p _ _).2
+    ((ι.comp τ).norm_finiteAdeleRingExtension_eq_one_iff p _).2
       (hy _ ((ι.comp τ).natCast_p_mem_padicPrime p))
   rw [norm_map_apply_eq_prod_of_isOpen_ker p θ hopen hθ ι y]
   simp only [h_unit, one_zpow, Finset.prod_const_one]
