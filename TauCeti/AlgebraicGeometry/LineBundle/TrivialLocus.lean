@@ -17,6 +17,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.FieldExtension
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The locus where a line bundle is trivial on the fibres
@@ -157,8 +158,7 @@ private theorem isClosed_setOf_pullback_fiberι_eq_one_of_affine (c : LineBundle
     exact isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral L
       (fun x ↦ L.obj.flat_stalk_over_base R x)
   refine Set.ext fun (p : PrimeSpectrum R) ↦ ?_
-  have hp : r p (IsLocalRing.closedPoint _) = p :=
-    (PrimeSpectrum.residueField_comap p).subset ⟨_, rfl⟩
+  have hp : r p (IsLocalRing.closedPoint _) = p := Spec.map_algebraMap_residueField_closedPoint p
   have key := (mk L).pullback_eq_one_iff_pullback_fiberι_eq_one (X ↘ Spec (.of R))
     (IsPullback.of_hasPullback (X ↘ Spec (.of R)) (r p))
   rw [hp] at key
@@ -180,10 +180,10 @@ theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleC
   -- of `f` to `f⁻¹ U`, which is the base change of `f` along `Spec Γ(S, U) ≅ U ⊆ S`.
   let e := U.property.isoSpec
   let g : (f ⁻¹ᵁ U.val).toScheme ⟶ Spec (.of Γ(S, U.val)) := f ∣_ U.val ≫ e.hom
-  have H : IsPullback (f ⁻¹ᵁ U.val).ι g f (e.inv ≫ U.val.ι) := by
+  have H : IsPullback (f ⁻¹ᵁ U.val).ι g f U.property.fromSpec := by
     have H := (isPullback_morphismRestrict f U.val).flip.paste_vert
       (IsPullback.of_vert_isIso (fst := U.val.ι) (snd := e.hom) (f := 𝟙 S)
-        (g := e.inv ≫ U.val.ι) ⟨by simp⟩)
+        (g := U.property.fromSpec) ⟨by simp [e, U.property.isoSpec_hom_fromSpec]⟩)
     rwa [Category.comp_id] at H
   have : IsNoetherianRing Γ(S, U.val) := IsLocallyNoetherian.component_noetherian U
   let : (f ⁻¹ᵁ U.val).toScheme.Over (Spec (.of Γ(S, U.val))) := ⟨g⟩
@@ -201,7 +201,7 @@ theorem isClosed_setOf_pullback_fiberι_eq_one {X : Scheme.{u}} (c : LineBundleC
   -- View `x` as a point of the scheme `U`, on which `e` is defined.
   let y : U.val.toScheme := x
   have key := c.pullback_fiberι_pullback_eq_one_iff f H (e.hom y)
-  rw [Scheme.Hom.comp_apply, Scheme.hom_inv_apply] at key
+  rw [← Scheme.Hom.comp_apply, U.property.isoSpec_hom_fromSpec] at key
   exact key.symm
 
 end LineBundleClass
