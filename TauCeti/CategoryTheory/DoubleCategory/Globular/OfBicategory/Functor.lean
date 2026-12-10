@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Discrete.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Basic
 
 /-!
@@ -183,22 +184,6 @@ namespace TauCeti.StrictDoubleCategory
 open CategoryTheory DoubleCategoryStruct
 open scoped Bicategory
 
-/-- Dependent elimination for edges in a discrete category: every edge has equal endpoints
-and equals the identity edge. The body is exposed so it computes definitionally at identity
-edges in dependent cell types. -/
-@[expose, elab_as_elim]
-def edgeRecOfIsDiscrete {O : Type u} {V : Category.{v} O} [hV : @CategoryTheory.IsDiscrete O V]
-    {motive : ∀ {a b : O}, Edge V a b → Sort*}
-    (id : ∀ a : O, motive (edgeId V a)) {a b : O} (f : Edge V a b) : motive f := by
-  cases @CategoryTheory.IsDiscrete.eq_of_hom O V hV a b f
-  exact (@Subsingleton.elim _ (@CategoryTheory.IsDiscrete.subsingleton O V hV a a) _ f) ▸ id a
-
-theorem edgeRecOfIsDiscrete_id {O : Type u} {V : Category.{v} O}
-    [hV : @CategoryTheory.IsDiscrete O V]
-    {motive : ∀ {a b : O}, Edge V a b → Sort*}
-    (id : ∀ a : O, motive (edgeId V a)) (a : O) :
-    @edgeRecOfIsDiscrete O V hV motive id a a (edgeId V a) = id a := (rfl)
-
 variable {O : Type u} {H : Category.{h} O} {V : Category.{v} O}
   (D : StrictDoubleCategory.{s} O H V)
 
@@ -269,23 +254,33 @@ noncomputable def ofGlobularDouble :
     vMap_comp := @CategoryTheory.Functor.map_comp _
       (pathCategory _ (GlobularDouble.emptyQuiver _)) _ V vF
     map {a b c d p q l r} α := by
-      induction l using edgeRecOfIsDiscrete with | id a =>
-      induction r using edgeRecOfIsDiscrete with | id b =>
+      induction l using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id a =>
+      induction r using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id b =>
       exact (GlobularDouble.cellEquiv D.HorizontalBicategory p q α).cell
     map_hId {a _} l := by
-      induction l using edgeRecOfIsDiscrete with | id a =>
+      induction l using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id a =>
       exact ofGlobularDouble_hId_cell D a
     map_vId p := by exact ofGlobularDouble_vId_cell D p
     map_hComp {_ _ _ _ _ _ p q r t l m n} α β := by
-      induction l using edgeRecOfIsDiscrete with | id _ =>
-      induction m using edgeRecOfIsDiscrete with | id _ =>
-      induction n using edgeRecOfIsDiscrete with | id _ =>
+      induction l using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction m using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction n using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
       exact ofGlobularDouble_hComp_cell D α β
     map_vComp {_ _ _ _ _ _ p q r l m n t} α β := by
-      induction l using edgeRecOfIsDiscrete with | id _ =>
-      induction m using edgeRecOfIsDiscrete with | id _ =>
-      induction n using edgeRecOfIsDiscrete with | id _ =>
-      induction t using edgeRecOfIsDiscrete with | id _ =>
+      induction l using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction m using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction n using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+      induction t using @IsDiscrete.homRec D.HorizontalBicategory
+          (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
       exact ofGlobularDouble_vComp_cell D α β }
 
 variable {D}
@@ -336,11 +331,14 @@ theorem ofGlobularDouble_naturality (F : StrictDoubleFunctor D₁ D₂) :
   · intro a; rfl
   · intro a b p; rfl
   · intro a b l
-    induction l using edgeRecOfIsDiscrete with | id a =>
+    induction l using @IsDiscrete.homRec D₁.HorizontalBicategory
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id a =>
     exact heq_of_eq (F.vMap_id a.obj).symm
   · intro a b c d p q l r α
-    induction l using edgeRecOfIsDiscrete with | id _ =>
-    induction r using edgeRecOfIsDiscrete with | id _ =>
+    induction l using @IsDiscrete.homRec D₁.HorizontalBicategory
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+    induction r using @IsDiscrete.homRec D₁.HorizontalBicategory
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
     dsimp only [comp_map]
     -- Unfold the empty-path boundary maps of `globularDoubleFunctor` across the cell equality.
     erw [StrictDoubleCategory.ofGlobularDouble_map, StrictPseudofunctor.globularDoubleFunctor_map,
@@ -367,8 +365,10 @@ theorem ofGlobularDouble_doubleCategory :
   · intro a b _
     exact heq_of_eq (@Subsingleton.elim _ (Quiver.subsingleton_path_of_isEmpty _ _ _) _ _)
   · intro a b c d p q l r α
-    induction l using edgeRecOfIsDiscrete with | id _ =>
-    induction r using edgeRecOfIsDiscrete with | id _ =>
+    induction l using @IsDiscrete.homRec ((doubleCategory B).HorizontalBicategory)
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+    induction r using @IsDiscrete.homRec ((doubleCategory B).HorizontalBicategory)
+        (pathCategory _ (GlobularDouble.emptyQuiver _)) _ with | id _ =>
     apply heq_of_eq
     apply (cellEquiv B _ _).injective
     -- Bridge the `doubleCategory` cell equivalence with `(evaluation B).globularDoubleFunctor`.

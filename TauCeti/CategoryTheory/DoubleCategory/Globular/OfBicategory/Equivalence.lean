@@ -345,14 +345,14 @@ noncomputable def toGlobularDouble :
   let vM {a b : O} (l : Edge V a b) :
       Edge (pathCategory D.HorizontalBicategory (GlobularDouble.emptyQuiver D.HorizontalBicategory))
         ⟨a⟩ ⟨b⟩ := by
-    induction l using edgeRecOfIsDiscrete with | id a =>
+    induction l using @IsDiscrete.homRec _ V _ with | id a =>
     exact @Quiver.Path.nil D.HorizontalBicategory
       (GlobularDouble.emptyQuiver D.HorizontalBicategory) ⟨a⟩
   let m {a b c d : O} {p : Edge H a b} {q : Edge H c d} {l : Edge V a c} {r : Edge V b d}
       (α : D.Cell p q l r) :
       (GlobularDouble.doubleCategory D.HorizontalBicategory).Cell ⟨p⟩ ⟨q⟩ (vM l) (vM r) := by
-    induction l using edgeRecOfIsDiscrete with | id a =>
-    induction r using edgeRecOfIsDiscrete with | id b =>
+    induction l using @IsDiscrete.homRec _ V _ with | id a =>
+    induction r using @IsDiscrete.homRec _ V _ with | id b =>
     exact (GlobularDouble.cellEquiv D.HorizontalBicategory
       (HorizontalGlobular.mk p) (HorizontalGlobular.mk q)).symm ⟨α⟩
   { obj a := ⟨a⟩
@@ -364,19 +364,19 @@ noncomputable def toGlobularDouble :
     vMap_comp _ _ := @Subsingleton.elim _ (Quiver.subsingleton_path_of_isEmpty _ _ _) _ _
     map := m
     map_hId {a _} l := by
-      induction l using edgeRecOfIsDiscrete with | id a =>
+      induction l using @IsDiscrete.homRec _ V _ with | id a =>
       exact toGlobularDouble_hId_aux D a
     map_vId p := by exact toGlobularDouble_vId_aux D p
     map_hComp {_ _ _ _ _ _ p q r t l m' n} α β := by
-      induction l using edgeRecOfIsDiscrete with | id _ =>
-      induction m' using edgeRecOfIsDiscrete with | id _ =>
-      induction n using edgeRecOfIsDiscrete with | id _ =>
+      induction l using @IsDiscrete.homRec _ V _ with | id _ =>
+      induction m' using @IsDiscrete.homRec _ V _ with | id _ =>
+      induction n using @IsDiscrete.homRec _ V _ with | id _ =>
       exact toGlobularDouble_hComp_aux D α β
     map_vComp {_ _ _ _ _ _ p q r l m' n t} α β := by
-      induction l using edgeRecOfIsDiscrete with | id _ =>
-      induction m' using edgeRecOfIsDiscrete with | id _ =>
-      induction n using edgeRecOfIsDiscrete with | id a =>
-      induction t using edgeRecOfIsDiscrete with | id b =>
+      induction l using @IsDiscrete.homRec _ V _ with | id _ =>
+      induction m' using @IsDiscrete.homRec _ V _ with | id _ =>
+      induction n using @IsDiscrete.homRec _ V _ with | id a =>
+      induction t using @IsDiscrete.homRec _ V _ with | id b =>
       exact toGlobularDouble_vComp_aux D α β
         (Category.id_comp (self := V) (edgeId V a))
         (Category.id_comp (self := V) (edgeId V b))
@@ -418,8 +418,8 @@ theorem toGlobularDouble_comp_ofGlobularDouble :
   · intro a b _
     exact heq_of_eq (Subsingleton.elim _ _)
   · intro a b c d p q l r α
-    induction l using edgeRecOfIsDiscrete with | id _ =>
-    induction r using edgeRecOfIsDiscrete with | id _ =>
+    induction l using @IsDiscrete.homRec _ V _ with | id _ =>
+    induction r using @IsDiscrete.homRec _ V _ with | id _ =>
     apply heq_of_eq
     dsimp only [StrictDoubleFunctor.comp_map, StrictDoubleFunctor.id_map]
     -- Unfold the identity-boundary maps of `toGlobularDouble`.
@@ -437,8 +437,10 @@ theorem ofGlobularDouble_comp_toGlobularDouble :
   · intro a b _
     exact heq_of_eq (@Subsingleton.elim _ (Quiver.subsingleton_path_of_isEmpty _ _ _) _ _)
   · intro a b c d p q l r α
-    induction l using edgeRecOfIsDiscrete with | id _ =>
-    induction r using edgeRecOfIsDiscrete with | id _ =>
+    induction l using @IsDiscrete.homRec _
+        (pathCategory D.HorizontalBicategory (GlobularDouble.emptyQuiver _)) _ with | id _ =>
+    induction r using @IsDiscrete.homRec _
+        (pathCategory D.HorizontalBicategory (GlobularDouble.emptyQuiver _)) _ with | id _ =>
     rcases p with ⟨p⟩
     rcases q with ⟨q⟩
     apply heq_of_eq
