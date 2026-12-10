@@ -1,0 +1,125 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.SimpleGraph.Walk.InducedPath
+
+/-!
+# Berge graphs
+
+A graph is Berge if neither it nor its complement contains an induced odd cycle of length at
+least five. The forbidden cycles can equivalently be tested on walks: every hole in the graph
+and in its complement must have even length. This allows parity arguments about specific walks
+to use the forbidden-induced-subgraph definition directly. In particular, two induced paths that
+close up into a hole have lengths of the same parity, and a vertex adjacent to both ends of an odd
+induced path of length at least three has a neighbour in its interior.
+
+The vertex type may be infinite. Every obstruction is witnessed on the finite image of an
+embedded cycle graph.
+
+## References
+
+* M. Chudnovsky, N. Robertson, P. Seymour and R. Thomas, *The strong perfect graph theorem*,
+  Annals of Mathematics 164 (2006), 51–229.
+-/
+
+public section
+
+namespace SimpleGraph
+
+variable {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+
+/-- A graph is *Berge* if it and its complement contain no induced odd cycle of length at least
+five. -/
+def IsBerge (G : SimpleGraph V) : Prop :=
+  ∀ n, 5 ≤ n → Odd n → ¬cycleGraph n ⊴ G ∧ ¬cycleGraph n ⊴ Gᶜ
+
+theorem isBerge_def :
+    G.IsBerge ↔ ∀ n, 5 ≤ n → Odd n → ¬cycleGraph n ⊴ G ∧ ¬cycleGraph n ⊴ Gᶜ :=
+  Iff.rfl
+
+/-- Taking the complement preserves the Berge property. -/
+theorem IsBerge.compl (hG : G.IsBerge) : Gᶜ.IsBerge := by
+  intro n hn ho
+  simpa only [compl_compl] using (hG n hn ho).symm
+
+@[simp]
+theorem isBerge_compl_iff : Gᶜ.IsBerge ↔ G.IsBerge :=
+  ⟨fun h ↦ compl_compl G ▸ h.compl, IsBerge.compl⟩
+
+/-- Induced containment preserves the Berge property downwards. -/
+theorem IsBerge.of_isIndContained (hG : G.IsBerge) (h : H ⊴ G) : H.IsBerge := by
+  intro n hn ho
+  obtain ⟨hg, hc⟩ := hG n hn ho
+  exact ⟨fun e ↦ hg (e.trans h), fun e ↦ hc (e.trans h.compl)⟩
+
+/-- Every induced subgraph of a Berge graph is Berge. -/
+theorem IsBerge.induce (hG : G.IsBerge) (s : Set V) : (G.induce s).IsBerge :=
+  hG.of_isIndContained (Embedding.induce s).isIndContained
+
+/-- Being Berge is invariant under graph isomorphisms. -/
+theorem Iso.isBerge_iff (e : G ≃g H) : G.IsBerge ↔ H.IsBerge :=
+  ⟨fun h ↦ h.of_isIndContained e.isIndContained', fun h ↦ h.of_isIndContained e.isIndContained⟩
+
+/-- An odd cycle graph on at least five vertices is itself a forbidden induced subgraph. -/
+theorem not_isBerge_cycleGraph {n : ℕ} (hn : 5 ≤ n) (ho : Odd n) : ¬(cycleGraph n).IsBerge :=
+  fun h ↦ (h n hn ho).1 .rfl
+
+/-- A graph is Berge exactly when all its finite induced subgraphs are Berge. -/
+theorem isBerge_iff_forall_finite_induce :
+    G.IsBerge ↔ ∀ s : Set V, s.Finite → (G.induce s).IsBerge := by
+  refine ⟨fun h s _ ↦ h.induce s, fun h ↦ ?_⟩
+  have transfer {U : Type} [Finite U] {F : SimpleGraph U} (e : F ⊴ G) : F.IsBerge := by
+    obtain ⟨f⟩ := e
+    exact f.isoInduceRange.isBerge_iff.2 (h _ (Set.finite_range f))
+  intro n hn ho
+  have hcycle := not_isBerge_cycleGraph hn ho
+  refine ⟨fun e ↦ hcycle (transfer e), fun e ↦ ?_⟩
+  have he : (cycleGraph n)ᶜ ⊴ G := by simpa only [compl_compl] using e.compl
+  exact hcycle (isBerge_compl_iff.1 (transfer he))
+
+/-- In a Berge graph every hole has even length. -/
+theorem IsBerge.even_length_of_isHole (hG : G.IsBerge) {v : V} {c : G.Walk v v}
+    (hc : c.IsHole) : Even c.length := by
+  by_contra! ho
+  have hfive : 5 ≤ c.length := by have := hc.four_le_length; obtain ⟨k, hk⟩ := ho; omega
+  exact (hG _ hfive ho).1 hc.cycleGraph_isIndContained
+
+/-- **Parity of paths in a Berge graph.** Two internally disjoint induced paths between distinct
+nonadjacent vertices, with no edge between the two interiors, have lengths of the same parity. -/
+theorem IsBerge.even_length_iff_of_isInducedPath (hG : G.IsBerge) {u v : V} {p q : G.Walk u v}
+    (hp : p.IsInducedPath) (hq : q.IsInducedPath) (huv : u ≠ v) (hadj : ¬G.Adj u v)
+    (hd : p.InternallyDisjoint q)
+    (hpq : ∀ y ∈ p.interior, ∀ z ∈ q.interior, ¬G.Adj y z) :
+    Even p.length ↔ Even q.length := by
+  have := hG.even_length_of_isHole (hp.isHole_append_reverse hq huv hadj hd hpq)
+  rw [Walk.length_append, Walk.length_reverse] at this
+  exact Nat.even_add.1 this
+
+/-- In a Berge graph, a vertex outside an induced path of odd length at least three that is
+adjacent to both ends of the path is adjacent to some interior vertex of it. -/
+theorem IsBerge.exists_mem_interior_adj (hG : G.IsBerge) {u v x : V} {p : G.Walk u v}
+    (hp : p.IsInducedPath) (hodd : Odd p.length) (hl : 3 ≤ p.length) (hx : x ∉ p.support)
+    (hux : G.Adj u x) (hvx : G.Adj v x) : ∃ y ∈ p.interior, G.Adj y x := by
+  by_contra! hn
+  have := hG.even_length_of_isHole (hp.isHole_concat_concat (by lia) hx hux hvx hn)
+  rw [Walk.length_concat, Walk.length_concat] at this
+  exact Nat.not_even_iff_odd.2 hodd (by simpa [Nat.even_add_one] using this)
+
+/-- A graph is Berge exactly when every hole in it and in its complement has even length. -/
+theorem isBerge_iff_forall_isHole :
+    G.IsBerge ↔
+      (∀ (v : V) (c : G.Walk v v), c.IsHole → Even c.length) ∧
+      (∀ (v : V) (c : Gᶜ.Walk v v), c.IsHole → Even c.length) := by
+  refine ⟨fun h ↦ ⟨fun _ _ ↦ h.even_length_of_isHole, fun _ _ ↦ h.compl.even_length_of_isHole⟩,
+    ?_⟩
+  rintro ⟨hg, hc⟩ n hn ho
+  constructor <;> intro e <;>
+    obtain ⟨v, p, hp, hi, rfl⟩ := (cycleGraph_isIndContained_iff (by omega)).1 e
+  · exact Nat.not_even_iff_odd.2 ho (hg v p (Walk.isHole_iff_isInduced.2 ⟨hp, hi, by omega⟩))
+  · exact Nat.not_even_iff_odd.2 ho (hc v p (Walk.isHole_iff_isInduced.2 ⟨hp, hi, by omega⟩))
+
+end SimpleGraph

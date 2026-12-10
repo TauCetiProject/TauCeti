@@ -273,7 +273,7 @@ noncomputable def functionFieldEquiv (hi : ¬ G ∣ X i) :
   have := nonempty_basicOpen (hG := hG) hi
   have := isDomain_quotient_dehomogenize hG hi
   have := isFractionRing_functionField (hG := hG) hi
-  AlgEquiv.ofRingEquiv (f := IsFractionRing.ringEquivOfRingEquiv (chartSectionsEquiv hG i))
+  AlgEquiv.ofCommutes (e := IsFractionRing.ringEquivOfRingEquiv (chartSectionsEquiv hG i))
     fun c ↦ by
       -- the constants of the function field come from the constants on the chart `D₊(Xᵢ)`
       rw [Scheme.algebraMap_functionField_eq_baseRingToFunctionField,

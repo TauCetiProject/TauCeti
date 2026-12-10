@@ -15,7 +15,7 @@ import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Order.Disjoint
 import TauCeti.RingTheory.Idempotents.Clopen.Basic
 import TauCeti.RingTheory.Idempotents.Module
-import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
 import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.CharFn
 import TauCeti.Topology.LocallyConstant.Connected

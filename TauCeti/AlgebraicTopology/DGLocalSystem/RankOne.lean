@@ -762,16 +762,6 @@ variable {M : Type uM} [AddCommGroup M] [Module R M] [Module (loopChainAlgebra B
     (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece ℳ]
   {dM : M →ₗ[R] M}
 
-/- The generic instance for a restricted grading needs the `Algebra` structure of the chain algebra
-of the loop space while unifying, one pending-synthesis level deeper than instance search reaches,
-so it is supplied from `gradedSMul_restrictScalarsGrading`. -/
-/-- The action of `C_*(Ω_b B)` on a module restricted along `Φ^L` respects degrees. -/
-instance (f : DGAlgHom (loopChain_isDGAlgebra B b R) (loopChain_isDGAlgebra B b R)) :
-    SetLike.GradedSMul
-      (InternalGrading.ofDecomposition (cubicalChainGrading (MooreLoopSpace B b) R)).opposite.piece
-      (IsDGRightModule.restrictScalarsGrading (ℳ := ℳ) f) :=
-  gradedSMul_restrictScalarsGrading f
-
 /-- **The twisted complex of `𝓕 ⊗ L`** with a twisting cocycle `m` is isomorphic to the twisted
 complex of `𝓕` with the twisted cocycle `m^L` (the source's Proposition `prop:FotimesL-mL`).
 Here `𝓕 = (ℳ, dM)` and `𝓕 ⊗ L` is its restriction of scalars along `Φ^L`. -/

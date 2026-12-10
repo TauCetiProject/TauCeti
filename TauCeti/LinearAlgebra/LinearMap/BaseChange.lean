@@ -95,7 +95,7 @@ noncomputable def baseChangeTensorHomEquiv :
       intro a f
       apply TensorProduct.AlgebraTensorModule.ext
       intro b m
-      simp only [e, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      simp only [e, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
         LinearEquiv.restrictScalars_apply, lTensorHomEquivHomLTensor_apply,
         LinearMap.restrictScalars_apply, baseChangeTensorHom_tmul, LinearMap.smul_apply,
         LinearMap.baseChange_tmul]

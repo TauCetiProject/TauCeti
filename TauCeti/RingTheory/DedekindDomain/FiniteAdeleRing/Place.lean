@@ -54,10 +54,14 @@ others to `0`. This projection is continuous, additive, idempotent and commutes 
   is the set of finite adeles vanishing away from `v`;
   `IsDedekindDomain.FiniteAdeleRing.isClosedEmbedding_ofAdicCompletion` is the multiplicative
   counterpart.
+* `IsDedekindDomain.FiniteAdeleRing.sum_single_apply`: a finite sum of finite adeles supported at
+  the places of `S` has the prescribed components at `S` and `0` elsewhere.
 * `IsDedekindDomain.FiniteAdeleRing.tendsto_ofAdicCompletion_cofinite`: local integers placed at
   single places tend to `1` in the finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.single_mem_integralAdeles_iff`: a finite adele supported at
   `v` is integral exactly when its `v`-component is.
+  `IsDedekindDomain.FiniteAdeleRing.single_mem_integralAdeles` states the forward direction as
+  membership in the integral finite adeles.
 
 ## References
 
@@ -228,6 +232,21 @@ theorem single_mul (v : HeightOneSpectrum R) (x : v.adicCompletion K) (a : Finit
     single K v (x * a v) = single K v x * a := by
   rw [mul_comm x, mul_single, mul_comm]
 
+/-- A finite sum of finite adeles supported at single places: the sum over `u ∈ S` of the finite
+adeles supported at `u` with component `x u` has the component `x w` at `w ∈ S` and `0`
+elsewhere. -/
+@[simp]
+theorem sum_single_apply [DecidableEq (HeightOneSpectrum R)]
+    (x : ∀ v : HeightOneSpectrum R, v.adicCompletion K) (S : Finset (HeightOneSpectrum R))
+    (w : HeightOneSpectrum R) :
+    (∑ u ∈ S, single K u (x u)) w = if w ∈ S then x w else 0 := by
+  rw [← proj_apply, map_sum]
+  simp only [proj_apply]
+  split_ifs with hw
+  · rw [Finset.sum_eq_single_of_mem w hw fun u _ hu ↦ single_apply_of_ne hu.symm _,
+      single_apply_self]
+  · exact Finset.sum_eq_zero fun u hu ↦ single_apply_of_ne (ne_of_mem_of_not_mem hu hw).symm _
+
 /-- `single K v` is a closed embedding of the completion at `v` into the finite adele ring. -/
 theorem isClosedEmbedding_single (v : HeightOneSpectrum R) :
     IsClosedEmbedding (single K v) := by
@@ -283,6 +302,12 @@ theorem single_mem_integralAdeles_iff (v : HeightOneSpectrum R) {x : v.adicCompl
   · rwa [single_apply_self]
   · rw [single_apply_of_ne hw]
     exact zero_mem _
+
+/-- A finite adele supported at `v` whose `v`-component lies in the local integers is an integral
+finite adele. -/
+theorem single_mem_integralAdeles (v : HeightOneSpectrum R) {x : v.adicCompletion K}
+    (hx : x ∈ v.adicCompletionIntegers K) : single K v x ∈ integralAdeles R K :=
+  mem_integralAdeles.2 ((single_mem_integralAdeles_iff v).2 hx)
 
 /-! ### Topological properties of the projection -/
 

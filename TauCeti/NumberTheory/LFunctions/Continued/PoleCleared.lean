@@ -32,6 +32,13 @@ clearing the poles on a closed vertical strip makes it holomorphic on the open s
 continuous on its closure (`diffContOnCl_poleClearedContinuedL`).
 Taking `P = 1` bounds the order of the continued function itself (`orderLE_continuedL`).
 
+Under meromorphic continuation with exact poles, the polar polynomial `d.polarPolynomial`, whose
+root multiplicities are the recorded polar orders
+(`AnalyticLFunctionData.rootMultiplicity_polarPolynomial`), clears every pole of the continued
+function
+(`HasMeromorphicContinuation.meromorphicOrderAt_continuedL_add_polarOrder_nonneg`): dividing by
+the gamma factor, which has no zeros, creates no new pole.
+
 The order bound is the finite-order hypothesis for the Phragmén–Lindelöf principle on vertical
 strips; it holds on the whole plane.
 
@@ -129,6 +136,23 @@ theorem poleClearedContinuedL_zero : d.poleClearedContinuedL 0 = 0 :=
 @[simp]
 theorem poleClearedContinuedL_one : d.poleClearedContinuedL 1 = d.continuedL :=
   funext fun s ↦ by rw [poleClearedContinuedL_eq_of_eval_ne_zero (by simp), eval_one, one_mul]
+
+/-- **The polar polynomial clears the poles of the continued function.** Under meromorphic
+continuation with exact poles, the continued function has order at least `-polarOrder s` at
+every `s`: dividing the completed function by the gamma factor, which has no zeros, creates no
+pole. Hence `d.polarPolynomial` is a clearing polynomial for `d.continuedL` on the whole plane. -/
+theorem HasMeromorphicContinuation.meromorphicOrderAt_continuedL_add_polarOrder_nonneg
+    (h : d.HasMeromorphicContinuation) (s : ℂ) :
+    0 ≤ meromorphicOrderAt d.continuedL s + (d.polarOrder s : ℕ) := by
+  have hE := (h.analyticAt_entireCompletion s).meromorphicOrderAt_nonneg
+  rw [h.meromorphicOrderAt_entireCompletion] at hE
+  rw [d.meromorphicOrderAt_continuedL h.meromorphic, d.meromorphicOrderAt_gammaFactor_eq_neg_count]
+  generalize meromorphicOrderAt d.completed s = x at hE ⊢
+  cases x with
+  | top => simp
+  | coe m =>
+    norm_cast at hE ⊢
+    omega
 
 /-- If `P` clears every pole of the continued function, the pole-cleared function is entire. -/
 theorem differentiable_poleClearedContinuedL

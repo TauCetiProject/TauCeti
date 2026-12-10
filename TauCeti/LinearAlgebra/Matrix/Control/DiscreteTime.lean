@@ -20,9 +20,14 @@ for `j < k`. Combined with the Cayley–Hamilton reduction of the reachable subs
 that `(A, B)` is controllable exactly when every state can be steered to every other state in
 `Fintype.card n` steps.
 
+The file also defines the state of the time-varying system `x(k+1) = A k x(k) + B k u(k)`, which
+reduces to `Matrix.discreteState` for constant coefficients.
+
 ## Main definitions
 
 * `Matrix.discreteState A B x₀ u k`: the state at time `k` of the discrete-time system.
+* `TauCeti.ltvState A B x₀ u k`: the state at time `k` of the time-varying system
+  `x(k+1) = A k x(k) + B k u(k)`.
 
 ## Main results
 
@@ -31,6 +36,10 @@ that `(A, B)` is controllable exactly when every state can be steered to every o
   columns of `A ^ j * B` for `j < k`.
 * `Matrix.isControllable_iff_forall_exists_discreteState`: `(A, B)` is controllable if and only if
   every state can be steered to every state in `Fintype.card n` steps.
+* `TauCeti.ltvState_const`: for constant coefficients the time-varying state is
+  `Matrix.discreteState`.
+* `TauCeti.exists_forall_eq_mulVec_ltvState`: every sequence of feedback gains is realized by an
+  input sequence.
 
 ## References
 
@@ -110,7 +119,7 @@ theorem setOf_discreteState_zero (k : ℕ) :
       rintro j _ ⟨v, rfl⟩
       refine ⟨Pi.single (k - 1 - j) v, ?_⟩
       rw [discreteState_zero_initial, sum_eq_single (j : ℕ)]
-      · simp
+      · simp [-Matrix.mulVecLin_pow, Matrix.mulVec_mulVec]
       · intro i hi hij
         rw [Pi.single_eq_of_ne (by have := mem_range.1 hi; omega), mulVec_zero]
       · exact fun h => absurd (mem_range.2 j.isLt) h
@@ -142,3 +151,69 @@ theorem isControllable_iff_forall_exists_discreteState :
 end CommRing
 
 end Matrix
+
+/-! ### The time-varying system -/
+
+namespace TauCeti
+
+open Matrix
+
+variable {R : Type*} {n m : Type*} [Fintype n] [Fintype m] [CommSemiring R]
+
+/-- The state at time `k` of the time-varying discrete-time system
+`x (k + 1) = A k x k + B k u k` with initial state `x₀` and input sequence `u`. -/
+def ltvState (A : ℕ → Matrix n n R) (B : ℕ → Matrix n m R) (x₀ : n → R) (u : ℕ → m → R) :
+    ℕ → n → R
+  | 0 => x₀
+  | k + 1 => A k *ᵥ ltvState A B x₀ u k + B k *ᵥ u k
+
+section State
+
+variable {A : ℕ → Matrix n n R} {B : ℕ → Matrix n m R} {x₀ : n → R} {u : ℕ → m → R}
+
+@[simp]
+theorem ltvState_zero : ltvState A B x₀ u 0 = x₀ := by
+  simp [ltvState]
+
+@[simp]
+theorem ltvState_succ (k : ℕ) :
+    ltvState A B x₀ u (k + 1) = A k *ᵥ ltvState A B x₀ u k + B k *ᵥ u k := by
+  simp [ltvState]
+
+/-- The state at time `j + k` is the state at time `k` of the system shifted by `j`, started at
+the state at time `j` and driven by the shifted input. -/
+theorem ltvState_add (j k : ℕ) :
+    ltvState A B x₀ u (j + k) = ltvState (fun i => A (j + i)) (fun i => B (j + i))
+      (ltvState A B x₀ u j) (fun i => u (j + i)) k := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [← add_assoc, ltvState_succ, ltvState_succ, ih]
+
+/-- For constant coefficients the state is that of the time-invariant system. -/
+theorem ltvState_const (A : Matrix n n R) (B : Matrix n m R) (x₀ : n → R)
+    (u : ℕ → m → R) : ltvState (fun _ => A) (fun _ => B) x₀ u = discreteState A B x₀ u := by
+  funext k
+  induction k with
+  | zero => simp
+  | succ k ih => simp [ih]
+
+/-- Every sequence of feedback gains is realized by an input sequence: for gains
+`K : ℕ → Matrix m n R` some input `u` satisfies `u k = K k x k` at every time `k`, where `x` is
+the state driven by `u`. -/
+theorem exists_forall_eq_mulVec_ltvState (A : ℕ → Matrix n n R) (B : ℕ → Matrix n m R)
+    (K : ℕ → Matrix m n R) (x₀ : n → R) :
+    ∃ u : ℕ → m → R, ∀ k, u k = K k *ᵥ ltvState A B x₀ u k := by
+  -- The input is the feedback along the closed-loop state, the free motion of `A k + B k K k`.
+  set xc := fun k => ltvState (fun k => A k + B k * K k) B x₀ 0 k
+  have hx : ∀ k, xc k = ltvState A B x₀ (fun k => K k *ᵥ xc k) k := by
+    intro k
+    induction k with
+    | zero => simp [xc]
+    | succ k ih =>
+      rw [ltvState_succ (u := fun k => K k *ᵥ xc k), ← ih]
+      simp [xc, add_mulVec, mulVec_mulVec]
+  exact ⟨fun k => K k *ᵥ xc k, fun k => congrArg (K k *ᵥ ·) (hx k)⟩
+
+end State
+
+end TauCeti

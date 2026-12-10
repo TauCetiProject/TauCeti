@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import Mathlib.RingTheory.IsTensorProduct
+public import TauCeti.LinearAlgebra.TensorProduct.Submodule
 public import TauCeti.NumberTheory.NumberField.ComplexEmbedding.Codomain
 public import TauCeti.RingTheory.FractionalIdeal.BaseChange
 public import TauCeti.RingTheory.FractionalIdeal.LinearEquiv
@@ -36,6 +37,9 @@ extension `Codomain σ ⊗[𝓞 K] E`, a complex vector space, where
 `NumberField.ComplexEmbedding.Codomain σ` is a copy of `ℂ` carrying the `K`-algebra structure
 given by `σ`. The hermitian forms are complex sesquilinear forms on these fibres,
 conjugate-linear in the first argument as in Mathlib.
+
+The lemma `TauCeti.HermitianMetric.form_tmul_map_tmul_map_eq_mul_of_span_eq_top` extends
+a comparison of pulled-back metric forms from a spanning family to all vectors.
 
 ## Main definitions
 
@@ -66,7 +70,8 @@ conjugate-linear in the first argument as in Mathlib.
   isometry from the line of `f⁻¹ 𝔞` with weights `λ_v - log |f|_v` to the line of `𝔞` with weights
   `λ_v`.
 * `TauCeti.HermitianBundle K`: a finitely generated projective `𝓞 K`-module with a hermitian
-  metric, with its `TauCeti.HermitianBundle.rank`.
+  metric, with its `TauCeti.HermitianBundle.rank`, and its rescaling
+  `TauCeti.HermitianBundle.rescale`.
 
 ## References
 
@@ -176,6 +181,33 @@ theorem ext_tmul {h' : HermitianMetric K E}
     induction v using TensorProduct.inductionOn with
     | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul d y => rw [h.form_tmul_tmul, h'.form_tmul_tmul, hh]
+
+/-- Two pullbacks of the arguments of a metric form along `f` and `f'` give `c` times
+another metric form if this holds on pairs from a spanning family `w`. -/
+theorem form_tmul_map_tmul_map_eq_mul_of_span_eq_top {F ι : Type*}
+    [AddCommGroup F] [Module (𝓞 K) F] {w : ι → E}
+    {g : HermitianMetric K E} {g' : HermitianMetric K F} (f f' : E →ₗ[𝓞 K] F)
+    (σ : K →+* ℂ) (c : ℂ) (hw : Submodule.span (𝓞 K) (Set.range w) = ⊤)
+    (hf : ∀ i j, g'.form σ (1 ⊗ₜ f (w i)) (1 ⊗ₜ f' (w j)) =
+      c * g.form σ (1 ⊗ₜ w i) (1 ⊗ₜ w j)) (x y : E) :
+    g'.form σ (1 ⊗ₜ f x) (1 ⊗ₜ f' y) = c * g.form σ (1 ⊗ₜ x) (1 ⊗ₜ y) := by
+  let v (i : ι) := (1 : Codomain σ) ⊗ₜ[𝓞 K] w i
+  have hv : Submodule.span ℂ (Set.range v) = ⊤ := by
+    rw [← Submodule.restrictScalars_span ℂ (Codomain σ)
+      (Codomain.bijective_algebraMap σ).surjective, Submodule.restrictScalars_eq_top_iff]
+    exact span_one_tmul_eq_top hw
+  let a := (f.baseChange (Codomain σ)).restrictScalars ℂ
+  let b := (f'.baseChange (Codomain σ)).restrictScalars ℂ
+  have he : ((g'.form σ).compl₂ b).comp a = c • g.form σ := by
+    apply LinearMap.ext_on_range hv
+    intro i
+    apply LinearMap.ext_on_range hv
+    intro j
+    simpa only [LinearMap.comp_apply, LinearMap.compl₂_apply, LinearMap.smul_apply, smul_eq_mul,
+      LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, a, b, v] using hf i j
+  simpa only [LinearMap.comp_apply, LinearMap.compl₂_apply, LinearMap.smul_apply, smul_eq_mul,
+    LinearMap.restrictScalars_apply, LinearMap.baseChange_tmul, a, b] using
+    LinearMap.congr_fun (LinearMap.congr_fun he (1 ⊗ₜ x)) (1 ⊗ₜ y)
 
 /-- The normed group structure on the complex fibre at `σ` given by the core `h.toCore σ`, whose
 norm is `HermitianMetric.norm`; used locally to read off the norm axioms. -/
@@ -495,7 +527,7 @@ theorem form_toLinearMap_baseChange (e : IsometryEquiv h h') (σ : K →+* ℂ)
     | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂]
     | tmul d y =>
       rw [LinearMap.baseChange_tmul, LinearMap.baseChange_tmul, h'.form_tmul_tmul,
-        h.form_tmul_tmul, LinearEquiv.coe_coe, e.form_tmul]
+        h.form_tmul_tmul, LinearEquiv.coe_toLinearMap, e.form_tmul]
 
 theorem norm_toLinearMap_baseChange (e : IsometryEquiv h h') (σ : K →+* ℂ)
     (u : Codomain σ ⊗[𝓞 K] E) :
@@ -550,6 +582,9 @@ theorem symm_apply_apply (e : IsometryEquiv h h') (x : E) : e.symm (e x) = x :=
 @[simp]
 theorem apply_symm_apply (e : IsometryEquiv h h') (x : F) : e (e.symm x) = x :=
   e.toLinearEquiv.apply_symm_apply x
+
+theorem symm_apply_eq (e : IsometryEquiv h h') {x : F} {y : E} : e.symm x = y ↔ x = e y :=
+  e.toLinearEquiv.symm_apply_eq
 
 @[simp]
 theorem trans_apply (e : IsometryEquiv h h') (e' : IsometryEquiv h' h'') (x : E) :
@@ -820,6 +855,21 @@ theorem rank_def (Ē : HermitianBundle K) : Ē.rank = Module.finrank (𝓞 K) Ē
 theorem rank_eq_finrank_tensorProduct (Ē : HermitianBundle K) :
     Ē.rank = Module.finrank K (K ⊗[𝓞 K] Ē) :=
   (TensorProduct.isBaseChange (𝓞 K) Ē K).finrank_eq.symm
+
+/-- The **rescaled bundle** `Ē(c)`: the same module with every norm multiplied by `e^{-c}`
+(`TauCeti.HermitianMetric.rescale`). -/
+@[expose] def rescale (Ē : HermitianBundle.{u, v} K) (c : ℝ) : HermitianBundle.{u, v} K where
+  carrier := Ē
+  metric := Ē.metric.rescale c
+
+theorem rescale_metric (Ē : HermitianBundle.{u, v} K) (c : ℝ) :
+    (Ē.rescale c).metric = Ē.metric.rescale c :=
+  (rfl)
+
+/-- Rescaling the metric does not change the rank. -/
+@[simp]
+theorem rank_rescale (Ē : HermitianBundle.{u, v} K) (c : ℝ) : (Ē.rescale c).rank = Ē.rank :=
+  (rfl)
 
 variable (K)
 

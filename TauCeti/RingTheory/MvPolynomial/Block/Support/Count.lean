@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous
+public import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 import TauCeti.Algebra.Order.Antidiag.Moments
 import TauCeti.Combinatorics.Enumerative.AntidiagLargeDeviation
 import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding

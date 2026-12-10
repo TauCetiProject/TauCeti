@@ -38,6 +38,8 @@ nontangential limit is also a vertical limit and the filter is nontrivial.
   nontangential approach.
 * `TauCeti.nontangentialFilter_le_nhds`, `TauCeti.tendsto_im_nontangentialFilter`: nontangential
   approach to `x` is approach to `x`, so `Im z → 0`.
+* `TauCeti.eventually_im_pos_nontangentialFilter`: along a nontangential approach, eventually
+  `Im z > 0`.
 * `TauCeti.tendsto_ray_nontangentialFilter`: straight-line approach inside the cone is
   nontangential; in particular so is vertical approach
   (`TauCeti.tendsto_vertical_nontangentialFilter`).
@@ -108,6 +110,11 @@ theorem nontangentialFilter_le_nhds (α x : ℝ) : nontangentialFilter α x ≤ 
 theorem tendsto_im_nontangentialFilter (α x : ℝ) :
     Tendsto Complex.im (nontangentialFilter α x) (𝓝 0) := by
   simpa using (continuous_im.tendsto (x : ℂ)).mono_left (nontangentialFilter_le_nhds α x)
+
+/-- Along a nontangential approach to the real axis, eventually `Im z > 0`. -/
+theorem eventually_im_pos_nontangentialFilter (α x : ℝ) :
+    ∀ᶠ z in nontangentialFilter α x, 0 < z.im :=
+  eventually_mem_nhdsWithin.mono fun _ hz ↦ (mem_nontangentialCone.1 hz).1
 
 /-- Along a nontangential approach to `x`, eventually `Im z > 0` and `|Re z - x| ≤ δ / 2`. -/
 theorem eventually_nontangentialFilter_abs_re_sub_le (α x : ℝ) {δ : ℝ} (hδ : 0 < δ) :

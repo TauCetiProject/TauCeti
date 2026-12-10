@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.Exchangeability.L2.Cesaro.Convergence
 public import TauCeti.Probability.Process.BlockAverage.Tail
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # The Cesàro limit of an observable of a contractable process is tail-measurable

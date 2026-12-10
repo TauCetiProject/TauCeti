@@ -12,7 +12,10 @@ public import Mathlib.Data.List.TakeDrop
 
 For `m ≤ n`, the suffix `l.drop m` splits at the position `n` of `l` into the window
 `(l.take n).drop m` of the entries `m, …, n - 1` and the suffix `l.drop n`. This is
-`List.drop_take_append_drop` with the window written as a suffix of a prefix.
+`List.drop_take_append_drop` with the window written as a suffix of a prefix. For `i ≤ j ≤ k`,
+the consecutive windows of the entries `i, …, j - 1` and `j, …, k - 1`, written as prefixes of
+suffixes, concatenate to the window of the entries `i, …, k - 1`
+(`List.take_drop_append_take_drop`).
 
 Mapping over the prefix `l.take d` while preserving `l.drop d` keeps the length `l.length`
 (`List.length_map_take_append_drop`).
@@ -27,6 +30,9 @@ If a predicate `p` holds of an entry whenever it holds of a later one (for insta
 weakly increasing list), the entries satisfying `p` form a prefix of the list: the first
 `l.countP p` entries are `l.filter p` (`List.take_countP_eq_filter`), and the remaining ones are
 those failing `p` (`List.drop_countP_eq_filter`).
+
+Reading the last `m` entries of `W` followed by `W` reads `W` cyclically from position
+`|W| - m` (`List.getElem?_drop_append_self`).
 -/
 
 public section
@@ -41,6 +47,13 @@ theorem drop_take_append_drop_of_le (l : List α) {m n : ℕ} (h : m ≤ n) :
     (l.take n).drop m ++ l.drop n = l.drop m := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le h
   simp [drop_take]
+
+/-- For `i ≤ j ≤ k`, the consecutive windows `(l.drop i).take (j - i)` and
+`(l.drop j).take (k - j)` concatenate to the window `(l.drop i).take (k - i)`. -/
+theorem take_drop_append_take_drop (l : List α) {i j k : ℕ} (hij : i ≤ j) (hjk : j ≤ k) :
+    (l.drop i).take (j - i) ++ (l.drop j).take (k - j) = (l.drop i).take (k - i) := by
+  rw [show k - i = (j - i) + (k - j) by omega, take_add, drop_drop,
+    show i + (j - i) = j by omega]
 
 /-- Mapping over the prefix `l.take d` while keeping the remaining suffix `l.drop d` preserves
 the length of `l`. -/
@@ -107,5 +120,17 @@ theorem drop_countP_eq_filter {l : List α} {p : α → Bool}
   conv_rhs => rw [← hl, take_countP_eq_filter h, filter_append, filter_filter]
   rw [filter_eq_nil_iff.2 fun _ _ ↦ by simp, nil_append,
     filter_eq_self.2 fun b hb ↦ by simpa using countP_eq_zero.1 hdrop b hb]
+
+/-- Reading the last `m` letters of `W` followed by `W` is reading `W` cyclically from
+position `|W| - m` on. -/
+theorem getElem?_drop_append_self {W : List α} {m t : ℕ}
+    (hm : m ≤ W.length) (ht : t < m + W.length) :
+    (W.drop (W.length - m) ++ W)[t]? = W[(W.length - m + t) % W.length]? := by
+  rcases Nat.lt_or_ge t m with h | h
+  · rw [getElem?_append_left (by simp only [length_drop]; omega), getElem?_drop,
+      Nat.mod_eq_of_lt (by omega)]
+  · rw [getElem?_append_right (by simp only [length_drop]; omega),
+      Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega), length_drop,
+      show t - (W.length - (W.length - m)) = W.length - m + t - W.length by omega]
 
 end List

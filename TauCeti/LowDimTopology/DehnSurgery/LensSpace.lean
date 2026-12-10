@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.DehnSurgery.Uniqueness
 public import TauCeti.LowDimTopology.Heegaard.LensSpace.Splitting
 public import TauCeti.LowDimTopology.SolidTorusNeighborhood.Unknot
+import Mathlib.Data.ZMod.Units
 
 /-!
 # Lens spaces as surgeries on the unknot
@@ -210,6 +211,13 @@ theorem unknotLensSpaceDehnFilling_gluing_apply (hst : s * p + t * q = 1)
       (x.1 ^ (p : ℤ) * x.2 ^ (-t), x.1 ^ q * x.2 ^ s) :=
   torusGluing_apply _ _ _ _ _ x
 
+/-- The `p / q`-surgery on the unknot glues the meridian `(1, 0)` of the filling solid torus to
+the `(p, q)` curve of the boundary torus of the exterior. -/
+theorem unknotLensSpaceDehnFilling_gluing_torusCurve (hst : s * p + t * q = 1)
+    (hℓ : (ℓ 1 : ZMod p) = -q * ℓ 0) (τ : unitInterval) :
+    (unknotLensSpaceDehnFilling p ℓ hst hℓ).gluing (torusCurve 1 0 τ) = torusCurve p q τ :=
+  torusGluing_torusCurve p q s t hst τ
+
 /-- The filling embedding evaluated on the power-map cover of the solid torus. The left cover
 is the unit vector proportional to `(x.1 * x.2 ^ (-t), x.2)`. -/
 @[simp]
@@ -271,15 +279,15 @@ theorem nonempty_homeomorph_lensSpace_of_unknot_slopeValue (hℓ : (ℓ 1 : ZMod
       (isSolidTorusNeighborhood_unknotSolidTorus.framedBoundaryTorus.slopeEquiv.symm
         (slopeValue (p, q))) Y)
     {A : GL (Fin 2) ℤ}
-    (hA : Isotopic (F.gluing : C(Circle × Circle, Circle × Circle)) A.torusHomeomorph) :
+    (hA : Isotopic F.gluing.toContinuousMap A.torusHomeomorph.toContinuousMap) :
     Nonempty (Y ≃ₜ LensSpace p ℓ) := by
   -- `q = -ℓ₁ ℓ₀⁻¹` is a unit modulo `p`, so `s p + t q = 1` for some integers `s`, `t`.
   have hq : (q : ZMod p) = ↑(-(ℓ 1 * (ℓ 0)⁻¹)) := by
     rw [Units.val_neg, Units.val_mul, hℓ, mul_assoc, Units.mul_inv, mul_one, neg_neg]
   obtain ⟨s, t, hst⟩ := (ZMod.isUnit_intCast_iff_isCoprime q p).1 (hq ▸ Units.isUnit _)
   obtain ⟨B, -, hB⟩ := exists_torusHomeomorph_eq_torusGluing p q s t hst
-  have hB' : Isotopic ((unknotLensSpaceDehnFilling p ℓ hst hℓ).gluing :
-      C(Circle × Circle, Circle × Circle)) B.torusHomeomorph := by
+  have hB' : Isotopic ((unknotLensSpaceDehnFilling p ℓ hst hℓ).gluing).toContinuousMap
+      B.torusHomeomorph.toContinuousMap := by
     rw [unknotLensSpaceDehnFilling_gluing, hB]
     exact Isotopic.refl _ (torusGluing p q s t hst).isEmbedding
   obtain ⟨e, -⟩ := F.exists_homeomorph_of_isotopic_torusHomeomorph

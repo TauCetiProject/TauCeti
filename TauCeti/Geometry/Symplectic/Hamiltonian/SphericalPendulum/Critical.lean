@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.PhaseSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.LinearAlgebra.Dual.Annihilator
 
 /-!
@@ -25,7 +27,8 @@ Lagrange multipliers `l dH + m dJ = a dg₁ + b dg₂` on `ℝ³ × ℝ³`. Solv
 equations, the critical points are
 
 * the two equilibria at rest at the poles, `q = (0, 0, ±1)` and `p = 0`, where `dF` vanishes on the
-  tangent space;
+  tangent space; these are exactly the rank-zero points of `F`
+  (`TauCeti.mvfderiv_sphericalPendulumEnergyMomentum_eq_zero_iff`);
 * the relative equilibria: the horizontal circular motions, with `p₃ = 0`, at a height `z` and
   vertical angular momentum `j ≠ 0` related by `j² z + (1 - z²)² = 0`. These are exactly the
   points where `z` is the minimum `z_j` of the effective potential
@@ -42,11 +45,18 @@ value of the pendulum, is isolated among the critical values: every other value 
 (`TauCeti.mem_interior_image_sphericalPendulumEnergyMomentum`, proved with the image of `F` in
 `TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum`).
 
+On the phase space the tangent space at `(q, p)` is `{(a, b) : ⟪q, a⟫ = 0, ⟪q, b⟫ + ⟪a, p⟫ = 0}`,
+and `dF (a, b) = (⟪p, b⟫ + a₃, a₁ p₂ - a₂ p₁ + q₁ b₂ - q₂ b₁)`. If this vanishes on the tangent
+space, then the tangent vector `(0, p)` gives `‖p‖² = 0`, and then the tangent vector
+`(e₃ - q₃ q, 0)` gives `1 - q₃² = 0`, so `q = ±e₃`.
+
 ## Main results
 
 * `TauCeti.isRegularPoint_sphericalPendulumEnergyMomentum_iff`: regular points of `F` on the phase
   space, through the tangent space `ker dg`.
 * `TauCeti.not_isRegularPoint_sphericalPendulumEnergyMomentum_iff`: the critical points.
+* `TauCeti.mvfderiv_sphericalPendulumEnergyMomentum_eq_zero_iff`: the rank-zero points of `F` are
+  the two poles at rest.
 * `TauCeti.image_setOf_not_isRegularPoint_sphericalPendulumEnergyMomentum` and
   `TauCeti.isRegularValue_sphericalPendulumEnergyMomentum_iff`: the critical and regular values.
 * `TauCeti.eventually_isRegularValue_sphericalPendulumEnergyMomentum_nhdsNE`: the value `(1, 0)`
@@ -70,6 +80,25 @@ namespace TauCeti
 
 /-! ### Regular points -/
 
+/-- The differential of `F = (H, J)` on the phase space at `x` has the same image as the tangent
+space `ker dg` under the differential of `F` on `ℝ³ × ℝ³`. -/
+private theorem range_mvfderiv_eq_map_ker (x : sphericalPendulumPhaseSpace) :
+    (mvfderiv 𝓘(ℝ, Fin 4 → ℝ)
+        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x).range =
+      (fderiv ℝ sphericalPendulumConstraint x).ker.map
+        (fderiv ℝ sphericalPendulumEnergyMomentum x : _ →ₗ[ℝ] ℝ × ℝ) := by
+  have hval := isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff.mdifferentiableAt
+    (x := x) (by simp)
+  have hF : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
+      𝓘(ℝ, ℝ × ℝ) sphericalPendulumEnergyMomentum x :=
+    (contDiff_sphericalPendulumEnergyMomentum (n := 1)).contMDiff.mdifferentiableAt one_ne_zero
+  have h := range_mfderiv_comp hF hval
+  rw [range_mfderiv_coe_sphericalPendulumPhaseSpace, mfderiv_eq_fderiv] at h
+  rw [← Submodule.map_top, Submodule.map_mvfderiv_eq_map_mfderiv, Submodule.map_top]
+  -- `F` on the phase space is `F ∘ Subtype.val`, and the tangent spaces of the model spaces
+  -- `ℝ³ × ℝ³` and `ℝ × ℝ` are these spaces themselves.
+  exact h
+
 /-- A point of the phase space is a regular point of the energy–momentum map `F = (H, J)` on the
 phase space exactly when the differential of `F` maps the tangent space `ker dg` onto `ℝ²`. -/
 theorem isRegularPoint_sphericalPendulumEnergyMomentum_iff (x : sphericalPendulumPhaseSpace) :
@@ -77,17 +106,8 @@ theorem isRegularPoint_sphericalPendulumEnergyMomentum_iff (x : sphericalPendulu
         (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x ↔
       (fderiv ℝ sphericalPendulumConstraint x).ker.map
         (fderiv ℝ sphericalPendulumEnergyMomentum x : _ →ₗ[ℝ] ℝ × ℝ) = ⊤ := by
-  have hval := isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff.mdifferentiableAt
-    (x := x) (by simp)
-  have hF : MDifferentiableAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
-      𝓘(ℝ, ℝ × ℝ) sphericalPendulumEnergyMomentum x :=
-    (contDiff_sphericalPendulumEnergyMomentum (n := 1)).contMDiff.mdifferentiableAt one_ne_zero
-  rw [show (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) =
-      sphericalPendulumEnergyMomentum ∘ Subtype.val from rfl, isRegularPoint_comp_iff hF hval,
-    range_mfderiv_coe_sphericalPendulumPhaseSpace, mfderiv_eq_fderiv]
-  -- The identifications `NormedSpace.fromTangentSpace` of the tangent spaces with `ℝ³ × ℝ³` and
-  -- `ℝ × ℝ` are the identity.
-  rfl
+  rw [isRegularPoint_iff_surjective_mvfderiv, ← range_mvfderiv_eq_map_ker, LinearMap.range_eq_top,
+    ContinuousLinearMap.coe_coe]
 
 /-! ### Critical points -/
 
@@ -182,6 +202,26 @@ private theorem fderiv_coords (q p a b : EuclideanSpace ℝ (Fin 3)) :
   simp only [PiLp.inner_apply, Fin.sum_univ_three, RCLike.inner_apply, conj_trivial]
   refine ⟨Prod.ext ?_ ?_, Prod.ext ?_ ?_⟩ <;> dsimp only <;> ring
 
+/-- At a pole at rest, `dF` vanishes on the tangent space `ker dg`: there `dF (a, b) = (a₃, 0)`,
+and the tangent vectors have `a₃ = 0`. -/
+private theorem fderiv_apply_eq_zero_of_pole {q p : EuclideanSpace ℝ (Fin 3)}
+    (hx : (q, p) ∈ sphericalPendulumPhaseSpace) (hp : p = 0) (hq2 : q 2 ^ 2 = 1)
+    {v : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)}
+    (hv : v ∈ (fderiv ℝ sphericalPendulumConstraint (q, p)).ker) :
+    fderiv ℝ sphericalPendulumEnergyMomentum (q, p) v = 0 := by
+  obtain ⟨hq, -⟩ := sum_sq_eq_one_and_sum_mul_eq_zero_of_mem_sphericalPendulumPhaseSpace hx
+  dsimp only at hq
+  obtain ⟨a, b⟩ := v
+  obtain ⟨hD, hDF⟩ := fderiv_coords q p a b
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hD, Prod.mk_eq_zero] at hv
+  have hq0 : q 0 = 0 := by nlinarith [sq_nonneg (q 0), sq_nonneg (q 1)]
+  have hq1 : q 1 = 0 := by nlinarith [sq_nonneg (q 0), sq_nonneg (q 1)]
+  have hq2' : q 2 ≠ 0 := by rintro h; rw [h] at hq2; norm_num at hq2
+  have ha2 : a 2 = 0 :=
+    (mul_eq_zero.1 (by rw [hq0, hq1] at hv; linarith [hv.1] : q 2 * a 2 = 0)).resolve_left hq2'
+  rw [hDF, hp, hq0, hq1, ha2]
+  simp
+
 /-- **Lagrange multipliers.** If `dF` does not map the tangent space `ker dg` of the phase space
 onto `ℝ²` at `(q, p)`, then some `(l, m) ≠ 0` and `(a, b)` satisfy `l dH + m dJ = a dg₁ + b dg₂`
 on `ℝ³ × ℝ³`, and the point is at rest at a pole or is a relative equilibrium. -/
@@ -235,18 +275,16 @@ private theorem map_ne_top_of_pole_or_relativeEquilibrium {q p : EuclideanSpace 
   -- At a critical point no tangent vector has image `(1, 0)` under `dF`.
   have hw : ((1 : ℝ), (0 : ℝ)) ∈ (⊤ : Submodule ℝ (ℝ × ℝ)) := Submodule.mem_top
   rw [← htop] at hw
-  obtain ⟨⟨a, b⟩, hv, hvw⟩ := Submodule.mem_map.1 hw
-  obtain ⟨hD, hDF⟩ := fderiv_coords q p a b
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hD, Prod.mk_eq_zero] at hv
-  rw [ContinuousLinearMap.coe_coe, hDF, Prod.mk.injEq] at hvw
+  obtain ⟨v, hv, hvw⟩ := Submodule.mem_map.1 hw
   rcases hcase with ⟨hp, hq2⟩ | ⟨hJ0, hp2, hcrit⟩
-  · -- At a pole at rest, `dH (a, b) = a₃` vanishes on the tangent space.
-    have hq0 : q 0 = 0 := by nlinarith [sq_nonneg (q 0), sq_nonneg (q 1)]
-    have hq1 : q 1 = 0 := by nlinarith [sq_nonneg (q 0), sq_nonneg (q 1)]
-    have hq2' : q 2 ≠ 0 := by rintro h; rw [h] at hq2; norm_num at hq2
-    simp only [hp, PiLp.zero_apply, zero_mul, zero_add, hq0, hq1] at hv hvw
-    exact hq2' (by nlinarith [hv.1, hvw.1])
+  · -- At a pole at rest, `dF` vanishes on the tangent space.
+    rw [ContinuousLinearMap.coe_coe, fderiv_apply_eq_zero_of_pole hx hp hq2 hv] at hvw
+    exact zero_ne_one (congrArg Prod.fst hvw)
   · -- At a relative equilibrium, `r (r dH - J dJ) = 0` on the tangent space, `r = 1 - q₃²`.
+    obtain ⟨a, b⟩ := v
+    obtain ⟨hD, hDF⟩ := fderiv_coords q p a b
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hD, Prod.mk_eq_zero] at hv
+    rw [ContinuousLinearMap.coe_coe, hDF, Prod.mk.injEq] at hvw
     rw [hp2] at hqp hvw
     have hr : q 0 ^ 2 + q 1 ^ 2 = 1 - q 2 ^ 2 := by linarith
     have hK : (q 0 * p 1 - q 1 * p 0) ^ 2 * q 2 + (q 0 ^ 2 + q 1 ^ 2) ^ 2 = 0 := by
@@ -296,6 +334,65 @@ theorem not_isRegularPoint_sphericalPendulumEnergyMomentum_iff (x : sphericalPen
     · have hcrit := (hmin hJ0).1 hm
       rw [hJ] at hJ0 hcrit
       exact map_ne_top_of_pole_or_relativeEquilibrium hx (Or.inr ⟨hJ0, hp2, hcrit⟩)
+
+/-- **The rank-zero points of the spherical pendulum.** The differential of the energy–momentum
+map `F = (H, J)` on the phase space vanishes exactly at the two equilibria at rest at the poles,
+`(-e₃, 0)` and `(e₃, 0)`. -/
+theorem mvfderiv_sphericalPendulumEnergyMomentum_eq_zero_iff (x : sphericalPendulumPhaseSpace) :
+    mvfderiv 𝓘(ℝ, Fin 4 → ℝ)
+        (fun y : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum y) x = 0 ↔
+      (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) =
+          (-EuclideanSpace.single 2 1, 0) ∨
+        (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) =
+          (EuclideanSpace.single 2 1, 0) := by
+  -- The differential vanishes exactly when `dF` vanishes on the tangent space `ker dg`.
+  rw [← ContinuousLinearMap.coe_inj, ContinuousLinearMap.toLinearMap_zero,
+    ← LinearMap.range_eq_bot, range_mvfderiv_eq_map_ker, Submodule.eq_bot_iff]
+  obtain ⟨⟨q, p⟩, hx⟩ := x
+  obtain ⟨hq, hqp⟩ := sum_sq_eq_one_and_sum_mul_eq_zero_of_mem_sphericalPendulumPhaseSpace hx
+  dsimp only at hq hqp ⊢
+  constructor
+  · intro h
+    -- `dH (a, b) = ⟪p, b⟫ + a₃` vanishes on the tangent vectors `(a, b)`.
+    have hdH (a b : EuclideanSpace ℝ (Fin 3)) (h₁ : q 0 * a 0 + q 1 * a 1 + q 2 * a 2 = 0)
+        (h₂ : q 0 * b 0 + q 1 * b 1 + q 2 * b 2 + (a 0 * p 0 + a 1 * p 1 + a 2 * p 2) = 0) :
+        p 0 * b 0 + p 1 * b 1 + p 2 * b 2 + a 2 = 0 := by
+      obtain ⟨hD, hDF⟩ := fderiv_coords q p a b
+      have hv : (a, b) ∈ (fderiv ℝ sphericalPendulumConstraint (q, p)).ker := by
+        rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hD, h₁, h₂, mul_zero, Prod.mk_zero_zero]
+      have h0 := h _ (Submodule.mem_map_of_mem hv)
+      rw [ContinuousLinearMap.coe_coe, hDF, Prod.mk_eq_zero] at h0
+      exact h0.1
+    -- The vector `(0, p)` is tangent, and `dH (0, p) = ‖p‖²`, so `p = 0`.
+    have h₁ := hdH 0 p (by simp) <| by
+      simp only [PiLp.zero_apply, zero_mul, add_zero]
+      linear_combination hqp
+    simp only [PiLp.zero_apply, add_zero] at h₁
+    have hp0 : p 0 = 0 := by nlinarith [sq_nonneg (p 0), sq_nonneg (p 1), sq_nonneg (p 2)]
+    have hp1 : p 1 = 0 := by nlinarith [sq_nonneg (p 0), sq_nonneg (p 1), sq_nonneg (p 2)]
+    have hp2 : p 2 = 0 := by nlinarith [sq_nonneg (p 0), sq_nonneg (p 1), sq_nonneg (p 2)]
+    -- The vector `(e₃ - q₃ q, 0)` is tangent, and `dH (e₃ - q₃ q, 0) = 1 - q₃²`, so `q₃² = 1`.
+    have h₂ := hdH (EuclideanSpace.single 2 1 - q 2 • q) 0
+      (by simp; linear_combination (-(q 2)) * hq) (by simp [hp0, hp1, hp2])
+    simp only [PiLp.zero_apply, mul_zero, add_zero, PiLp.sub_apply, PiLp.single_eq_same,
+      PiLp.smul_apply, smul_eq_mul, zero_add] at h₂
+    -- Hence `q₁ = q₂ = 0` and `q₃ = ±1`.
+    have hq0 : q 0 = 0 := by nlinarith [sq_nonneg (q 0), sq_nonneg (q 1)]
+    have hq1 : q 1 = 0 := by nlinarith [sq_nonneg (q 0), sq_nonneg (q 1)]
+    have hp : p = 0 := by
+      ext i
+      fin_cases i <;> simp [hp0, hp1, hp2]
+    rcases mul_self_eq_one_iff.1 (by linarith : q 2 * q 2 = 1) with hq2 | hq2
+    · refine Or.inr (Prod.ext ?_ hp)
+      ext i
+      fin_cases i <;> simp [hq0, hq1, hq2]
+    · refine Or.inl (Prod.ext ?_ hp)
+      ext i
+      fin_cases i <;> simp [hq0, hq1, hq2]
+  · -- At a pole at rest, `dF` vanishes on the tangent space.
+    rintro hpole _ ⟨v, hv, rfl⟩
+    rcases hpole with h | h <;> rw [Prod.mk.injEq] at h <;>
+      exact fderiv_apply_eq_zero_of_pole hx h.2 (by simp [h.1]) hv
 
 /-! ### Critical values -/
 

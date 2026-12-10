@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LocalField.QuasiCharacter
 public import TauCeti.NumberTheory.LocalField.TateZeta.Basic
-public import TauCeti.NumberTheory.LocalField.Units.Haar
+public import TauCeti.NumberTheory.LocalField.Units.Haar.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.SpecificLimits.Normed
@@ -46,12 +46,16 @@ and `dₙ = 0` for `n < -N`, which converges absolutely for `re s + r > 0`.
   for `re s + r > 0`; for unitary `ω` this is the half-plane `re s > 0`.
 * `TauCeti.TateZeta.differentiableOn_localZetaIntegral`: `s ↦ z(s, ω; f)` is holomorphic on
   `re s + r > 0`.
+* `TauCeti.TateZeta.norm_apply_mul_natCard_cpow_lt_one`,
+  `TauCeti.TateZeta.one_sub_apply_mul_natCard_cpow_ne_zero`: `‖ω(ϖ) q ^ (-s)‖ < 1`, so
+  `1 - ω(ϖ) q ^ (-s) ≠ 0`, for a uniformizer `ϖ` and `re s + r > 0`.
 * `TauCeti.TateZeta.localZetaIntegral_indicator_integer_of_unramified`: for `ω` unramified,
   `z(s, ω; 1_𝒪) = ν(𝒪[K]ˣ) (1 - ω(ϖ) q ^ (-s))⁻¹` on `re s + r > 0`, where `ϖ` is a uniformizer;
   with the normalized measure `TauCeti.unitsHaar K` (`ν(𝒪[K]ˣ) = 1`) this is the local
   `L`-factor `(1 - ω(ϖ) q ^ (-s))⁻¹`
   (`localZetaIntegral_unitsHaar_indicator_integer_of_unramified`), and for `ω = 1` it is
   `(1 - q ^ (-s))⁻¹` on `re s > 0` (`localZetaIntegral_unitsHaar_indicator_integer_one`).
+* `TauCeti.TateZeta.localZetaIntegral_comp_inv_mul`: `z(s, ω; f(a⁻¹ ·)) = ω(a) |a| ^ s z(s, ω; f)`.
 * `TauCeti.TateZeta.localZetaIntegral_eq_zero_of_apply_ne_one`: `z(s, ω; f) = 0` when `f` is
   invariant under a unit `u ∈ 𝒪[K]ˣ` with `ω(u) ≠ 1`.
 * `TauCeti.TateZeta.localZetaIntegral_eq_zero_of_ramified`: for `ω` ramified, that is
@@ -107,6 +111,26 @@ private theorem norm_apply_of_mem_valuationShell (c : Kˣ →ₜ* ℂˣ) {n : �
   congr 1
   push_cast
   ring
+
+/-- For a uniformizer `ϖ` and `re s + r > 0`, where `r` is the exponent of `ω`,
+`‖ω(ϖ) q ^ (-s)‖ = q ^ (-(re s + r)) < 1`. -/
+theorem norm_apply_mul_natCard_cpow_lt_one {ω : Kˣ →ₜ* ℂˣ} {ϖ : Kˣ} (hϖ : IsUniformizer K ϖ)
+    {s : ℂ} (hs : 0 < s.re + characterExponent K ω) :
+    ‖(ω ϖ : ℂ) * (Nat.card 𝓀[K] : ℂ) ^ (-s)‖ < 1 := by
+  have hq := one_lt_natCard_residueField (K := K) (R := ℝ)
+  have hq₀ : (0 : ℝ) < Nat.card 𝓀[K] := zero_lt_one.trans hq
+  have hϖ1 : ϖ ∈ valuationShell K 1 :=
+    mem_valuationShell.2 (by rw [(isUniformizer_def ϖ).1 hϖ, toAdd_ofAdd])
+  rw [norm_mul, norm_apply_of_mem_valuationShell ω hϖ1, zpow_one, ← ofReal_natCast,
+    norm_cpow_eq_rpow_re_of_pos hq₀, neg_re, ← Real.rpow_add hq₀]
+  exact Real.rpow_lt_one_of_one_lt_of_neg hq (by linarith)
+
+/-- For a uniformizer `ϖ` and `re s + r > 0`, where `r` is the exponent of `ω`,
+`1 - ω(ϖ) q ^ (-s) ≠ 0`: the second term has norm `q ^ (-(re s + r)) < 1`. -/
+theorem one_sub_apply_mul_natCard_cpow_ne_zero {ω : Kˣ →ₜ* ℂˣ} {ϖ : Kˣ}
+    (hϖ : IsUniformizer K ϖ) {s : ℂ} (hs : 0 < s.re + characterExponent K ω) :
+    1 - (ω ϖ : ℂ) * (Nat.card 𝓀[K] : ℂ) ^ (-s) ≠ 0 := fun h ↦
+  (norm_apply_mul_natCard_cpow_lt_one hϖ hs).ne (by rw [← sub_eq_zero.1 h, norm_one])
 
 variable [MeasurableSpace K] [BorelSpace K]
 
@@ -275,16 +299,9 @@ theorem localZetaIntegral_indicator_integer_of_unramified (ν : Measure Kˣ) [ν
     localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω
         ((𝒪[K] : Set K).indicator 1) s =
       ν.real (unitFiltration K 0 : Set Kˣ) * (1 - ω ϖ * (Nat.card 𝓀[K] : ℂ) ^ (-s))⁻¹ := by
-  have hq := one_lt_natCard_residueField (K := K) (R := ℝ)
-  have hq₀ : (0 : ℝ) < Nat.card 𝓀[K] := zero_lt_one.trans hq
-  have hϖ1 : ϖ ∈ valuationShell K 1 :=
-    mem_valuationShell.2 (by rw [(isUniformizer_def ϖ).1 hϖ, toAdd_ofAdd])
   set c : ℂ := (ν.real (unitFiltration K 0 : Set Kˣ) : ℂ)
   set w := (ω ϖ : ℂ) * (Nat.card 𝓀[K] : ℂ) ^ (-s)
-  have hw : ‖w‖ < 1 := by
-    rw [norm_mul, norm_apply_of_mem_valuationShell ω hϖ1, zpow_one, ← ofReal_natCast,
-      norm_cpow_eq_rpow_re_of_pos hq₀, neg_re, ← Real.rpow_add hq₀]
-    exact Real.rpow_lt_one_of_one_lt_of_neg hq (by linarith)
+  have hw : ‖w‖ < 1 := norm_apply_mul_natCard_cpow_lt_one hϖ hs
   have hd (n : ℤ) :
       (∫ x in valuationShell K n, (𝒪[K] : Set K).indicator 1 (x : K) * (ω x : ℂ) ∂ν) *
         ((Nat.card 𝓀[K] : ℂ) ^ (-s)) ^ n = if 0 ≤ n then c * w ^ n else 0 := by
@@ -343,6 +360,23 @@ theorem localZetaIntegral_unitsHaar_indicator_integer_one {s : ℂ} (hs : 0 < s.
   simpa using localZetaIntegral_unitsHaar_indicator_integer_of_unramified
     (ω := 1) (fun _ _ ↦ rfl) hϖ (s := s) (by simpa using hs)
 
+/-- **Translating the test function.** Translating `f` by `a ∈ Kˣ` multiplies the zeta integral
+by `(ω ω_s)(a) = ω(a) |a| ^ s`: `z(s, ω; f(a⁻¹ ·)) = ω(a) |a| ^ s z(s, ω; f)`. -/
+theorem localZetaIntegral_comp_inv_mul (ν : Measure Kˣ) [ν.IsMulLeftInvariant] (ω : Kˣ →ₜ* ℂˣ)
+    (f : K → ℂ) (a : Kˣ) (s : ℂ) :
+    localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω
+        (fun x ↦ f ((a⁻¹ : Kˣ) * x)) s =
+      ((ω * normalizedAbsCpowCharacter K s) a : ℂ) *
+        localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω f s := by
+  -- `|a⁻¹| ^ (-s) = |a| ^ s`, through the character `ω_(-s)`.
+  have ha : (((normalizedAbsoluteValue K ((a⁻¹ : Kˣ) : K) : ℚ≥0) : ℝ) : ℂ) ^ (-s) =
+      (((normalizedAbsoluteValue K (a : K) : ℚ≥0) : ℝ) : ℂ) ^ s := by
+    rw [← coe_normalizedAbsCpowCharacter_apply, map_inv]
+    simp [Complex.cpow_neg]
+  rw [localZetaIntegral_comp_mul_left ν _ ω (fun x ↦ coe_normalizedAbsoluteValue_pos x)
+    (fun x y ↦ by simp), ha]
+  simp [map_inv, Units.val_inv_eq_inv_val, coe_normalizedAbsCpowCharacter_apply]
+
 /-- **Vanishing under a unit.** If `f` is invariant under multiplication by a unit `u ∈ 𝒪[K]ˣ`
 with `ω(u) ≠ 1`, then `z(s, ω; f) = 0` for every `s`: the substitution `x ↦ u x` multiplies the
 integral by `ω(u)⁻¹ ≠ 1`. -/
@@ -364,7 +398,7 @@ theorem localZetaIntegral_eq_zero_of_ramified (ν : Measure Kˣ) [ν.IsMulLeftIn
     {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker) {f : K → ℂ}
     (hf : ∀ v ∈ unitFiltration K 0, ∀ x, f (v * x) = f x) (s : ℂ) :
     localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω f s = 0 := by
-  obtain ⟨u, hu, hωu⟩ := IsConcreteLE.not_le_iff_exists.1 hω
+  obtain ⟨u, hu, hωu⟩ := not_le_iff_exists_mem_notMem.1 hω
   exact localZetaIntegral_eq_zero_of_apply_ne_one ν hu hωu (hf u hu) s
 
 /-- For `ω` nontrivial on `𝒪[K]ˣ`, `z(s, ω; 1_𝒪) = 0` for every `s`. -/
@@ -372,8 +406,7 @@ theorem localZetaIntegral_indicator_integer_of_ramified (ν : Measure Kˣ) [ν.I
     {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker) (s : ℂ) :
     localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω
       ((𝒪[K] : Set K).indicator 1) s = 0 := by
-  refine localZetaIntegral_eq_zero_of_ramified ν hω (fun v hv x ↦ ?_) s
-  simp only [Set.indicator, SetLike.mem_coe, mem_integer_iff_normalizedAbsoluteValue_le_one,
-    map_mul, normalizedAbsoluteValue_of_mem_unitFiltration_zero hv, one_mul, Pi.one_apply]
+  exact localZetaIntegral_eq_zero_of_ramified ν hω
+    (fun _ hv x ↦ indicator_integer_mul_of_mem_unitFiltration_zero hv x) s
 
 end TauCeti.TateZeta

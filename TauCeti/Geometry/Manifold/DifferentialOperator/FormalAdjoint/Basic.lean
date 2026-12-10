@@ -55,6 +55,15 @@ every compactly supported smooth function `φ`.
   a smooth function is its own formal adjoint (`LinearMap.isFormalAdjoint_lsmul`).
 * `LinearMap.IsFormalAdjoint.withDensity`: change of density, from `μ` to `ρ μ` for a smooth
   `ρ ≥ 0`.
+* `LinearMap.IsFormalAdjoint.integral_inner_comp_add_comp_apply_self`: the quadratic form
+  `∫ ⟪(P Q + R' R) u, u⟫ dμ = ∫ ‖Q u‖² dμ + ∫ ‖R u‖² dμ` of a Laplacian built from formal adjoints,
+  on compactly supported sections.
+* `LinearMap.IsFormalAdjoint.isFormalAdjoint_comp_add_comp`: on a compact manifold such a
+  Laplacian is formally self-adjoint.
+* `LinearMap.IsFormalAdjoint.disjoint_range_ker`: on a compact manifold the range of an operator
+  meets the kernel of its formal adjoint trivially.
+* `LinearMap.IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker`: on a compact manifold, the kernel of a
+  Laplacian `P Q + R' R` built from formal adjoints is `ker Q ⊓ ker R`.
 * `LinearMap.IsFormalAdjoint.unique`: uniqueness of formal adjoints.
 * `LinearMap.IsFormalAdjoint.formalAdjoint_eq`,
   `LinearMap.IsFormalAdjoint.formalAdjoint_formalAdjoint`: the formal adjoint is characterized by
@@ -268,6 +277,85 @@ theorem IsFormalAdjoint.sub (h₁ : P₁.IsFormalAdjoint Q₁ μ) (h₂ : P₂.I
 
 end Integrable
 
+/-! ### Kernels of Laplacians -/
+
+section Laplacian
+
+variable [OpensMeasurableSpace M] [IsFiniteMeasureOnCompacts μ] [IsContinuousRiemannianBundle F' W]
+  {R : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F'', U⟯} {R' : Cₛ^∞⟮I; F'', U⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯}
+
+/-- **The quadratic form of a Laplacian.** If `Q` is a formal adjoint of `P : Γ(V) → Γ(W)` and
+`R'` one of `R : Γ(W) → Γ(U)`, then on a compactly supported section `u` of `W` the Laplacian
+`P Q + R' R` at `W` has the quadratic form
+
+`∫ ⟪(P Q + R' R) u, u⟫ dμ = ∫ ‖Q u‖² dμ + ∫ ‖R u‖² dμ`. -/
+theorem IsFormalAdjoint.integral_inner_comp_add_comp_apply_self (hPQ : P.IsFormalAdjoint Q μ)
+    (hRR' : R.IsFormalAdjoint R' μ) {u : Cₛ^∞⟮I; F', W⟯} (hu : IsCompact u.tsupport) :
+    ∫ x, ⟪(P ∘ₗ Q + R' ∘ₗ R) u x, u x⟫ ∂μ =
+      ∫ x, ⟪Q u x, Q u x⟫ ∂μ + ∫ x, ⟪R u x, R u x⟫ ∂μ := by
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, ContMDiffSection.coe_add, Pi.add_apply,
+    inner_add_left]
+  rw [integral_add (ContMDiffSection.integrable_inner (.inr hu))
+      (ContMDiffSection.integrable_inner (.inr hu)),
+    hPQ.integral_inner_eq (.inr hu), hRR'.symm.integral_inner_eq (.inr hu)]
+
+/-- **Laplacians are formally self-adjoint.** On a compact manifold, if `Q` is a formal adjoint of
+`P : Γ(V) → Γ(W)` and `R'` one of `R : Γ(W) → Γ(U)`, then the Laplacian `P Q + R' R` at `W` is
+its own formal adjoint: `∫ ⟪(P Q + R' R) s, t⟫ dμ = ∫ ⟪Q s, Q t⟫ dμ + ∫ ⟪R s, R t⟫ dμ`, which
+is symmetric in `s` and `t`. -/
+theorem IsFormalAdjoint.isFormalAdjoint_comp_add_comp [CompactSpace M]
+    (hPQ : P.IsFormalAdjoint Q μ) (hRR' : R.IsFormalAdjoint R' μ) :
+    (P ∘ₗ Q + R' ∘ₗ R).IsFormalAdjoint (P ∘ₗ Q + R' ∘ₗ R) μ := by
+  intro s t _
+  have hK {σ : Cₛ^∞⟮I; F', W⟯} : IsCompact σ.tsupport := σ.isClosed_tsupport.isCompact
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, ContMDiffSection.coe_add, Pi.add_apply,
+    inner_add_left, inner_add_right]
+  rw [integral_add (ContMDiffSection.integrable_inner (.inr hK))
+      (ContMDiffSection.integrable_inner (.inr hK)),
+    integral_add (ContMDiffSection.integrable_inner (.inl hK))
+      (ContMDiffSection.integrable_inner (.inl hK)),
+    hPQ.integral_inner_eq (.inr hK), hRR'.symm.integral_inner_eq (.inr hK),
+    hPQ.symm.integral_inner_eq (.inl hK), hRR'.integral_inner_eq (.inl hK)]
+
+/-- **The range of an operator meets the kernel of its formal adjoint trivially.** On a compact
+manifold, for a measure that is positive on nonempty open sets, if `Q` is a formal adjoint of
+`P : Γ(V) → Γ(W)`, then `Q (P s) = 0` forces `P s = 0`, since
+`∫ ‖P s‖² dμ = ∫ ⟪s, Q (P s)⟫ dμ`. -/
+theorem IsFormalAdjoint.disjoint_range_ker [CompactSpace M] [μ.IsOpenPosMeasure]
+    (hPQ : P.IsFormalAdjoint Q μ) : Disjoint (range P) (ker Q) := by
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨s, rfl⟩ hs
+  refine ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
+    (P s).isClosed_tsupport.isCompact ?_
+  rw [hPQ.integral_inner_eq (.inr (P s).isClosed_tsupport.isCompact), LinearMap.mem_ker.1 hs]
+  simp
+
+variable [CompactSpace M] [μ.IsOpenPosMeasure] [IsContinuousRiemannianBundle F V]
+  [IsContinuousRiemannianBundle F'' U]
+
+/-- **Kernels of Laplacians.** Let `P : Γ(V) → Γ(W)` and `R : Γ(W) → Γ(U)` be linear operators
+between the smooth sections of continuous Riemannian bundles over a compact manifold, with formal
+adjoints `Q` and `R'` for a measure `μ` that is finite on compact sets and positive on nonempty open
+sets. Then the smooth sections killed by the Laplacian `P Q + R' R` are those killed by both `Q`
+and `R`, since `∫ ⟪(P Q + R' R) u, u⟫ dμ = ∫ ‖Q u‖² dμ + ∫ ‖R u‖² dμ`
+(`LinearMap.IsFormalAdjoint.integral_inner_comp_add_comp_apply_self`). -/
+theorem IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker (hPQ : P.IsFormalAdjoint Q μ)
+    (hRR' : R.IsFormalAdjoint R' μ) : ker (P ∘ₗ Q + R' ∘ₗ R) = ker Q ⊓ ker R := by
+  ext u
+  simp only [mem_ker, Submodule.mem_inf]
+  refine ⟨fun h ↦ ?_, fun h ↦ by simp [h.1, h.2]⟩
+  -- Every section has compact support, and the quadratic form vanishes on `u`.
+  have h0 := hPQ.integral_inner_comp_add_comp_apply_self hRR' u.isClosed_tsupport.isCompact
+  rw [h] at h0
+  simp only [ContMDiffSection.coe_zero, Pi.zero_apply, inner_zero_left, integral_zero] at h0
+  have h' := (add_eq_zero_iff_of_nonneg (integral_nonneg fun _ ↦ real_inner_self_nonneg)
+    (integral_nonneg fun _ ↦ real_inner_self_nonneg)).1 h0.symm
+  exact ⟨ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero
+      (Q u).isClosed_tsupport.isCompact h'.1,
+    ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (R u).isClosed_tsupport.isCompact h'.2⟩
+
+end Laplacian
+
 /-! ### Multiplication by smooth functions -/
 
 section Multiplication
@@ -423,11 +511,9 @@ theorem IsFormalAdjoint.smulCommutator_pow (h : P.IsFormalAdjoint Q μ)
   | succ j ih =>
     rw [pow_succ, mul_apply_eq_comp, pow_succ, mul_apply_eq_comp]
     -- The formal adjoint `-[Q, a]` of `[P, a]` is the commutator `[Q, -a]`.
-    have hneg : -TauCeti.smulCommutator ℝ a Q = TauCeti.smulCommutator ℝ (-a) Q := by
-      ext t : 1
-      simp only [LinearMap.neg_apply, smulCommutator_apply_apply, neg_smul, map_neg]
-      abel
-    exact ih (hneg ▸ h.smulCommutator hPs hQs a)
+    have h' := h.smulCommutator hPs hQs a
+    rw [← LinearMap.neg_apply, ← smulCommutator_neg] at h'
+    exact ih h'
       (tsupport_smulCommutator_section_apply_subset hPs a)
       (tsupport_smulCommutator_section_apply_subset hQs (-a))
 

@@ -645,9 +645,8 @@ strand doubles back on itself, as in the first Reidemeister move. -/
 def kink : PDCode 1 where
   halfEdge := 1
   edgePair := PerfectMatching.congr (crossingSlotEquiv 1)
-    (PerfectMatching.mk (Equiv.prodCongrRight fun _ ↦ slotSmoothing true)
-      (fun p ↦ Prod.ext rfl (slotSmoothing_apply_apply true p.2))
-      (fun p h ↦ slotSmoothing_ne true p.2 (congrArg Prod.snd h)))
+    ⟨Equiv.prodCongrRight fun _ ↦ slotSmoothing true,
+      PerfectMatching.isPerfectMatching_prodCongrRight fun _ ↦ isPerfectMatching_slotSmoothing true⟩
   crossinglessComponentCount := 0
   overPair := fun _ ↦ true
 
@@ -670,7 +669,12 @@ theorem kink_crossing (i : Fin 1) (t : Fin 4) :
 @[simp] theorem kink_edgePair_apply (i : Fin 1) (t : Fin 4) :
     kink.edgePair.val (crossingSlotEquiv 1 (i, t))
       = crossingSlotEquiv 1 (i, slotSmoothing true t) := by
-  simp [kink, PerfectMatching.congr_val, PerfectMatching.val_mk]
+  dsimp only [kink]
+  calc
+    _ = crossingSlotEquiv 1 ((Equiv.prodCongrRight fun _ : Fin 1 ↦ slotSmoothing true) (i, t)) :=
+      -- The underlying permutation is the first projection of the matching in `kink`.
+      PerfectMatching.congr_val_apply_apply (crossingSlotEquiv 1) _ (i, t)
+    _ = _ := by rw [Equiv.prodCongrRight_apply]
 
 end PDCode
 

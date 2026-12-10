@@ -247,7 +247,7 @@ theorem setIntegral_inner_orbitTorusOperator_eq_setIntegral_inner_orbitTorusAdjo
 theorem orbitTorusOperator_comp_neg_fst (z : ℝ × ℝ) :
     orbitTorusOperator J₀ S (fun w => u (-w.1, w.2)) z = orbitTorusAdjoint J₀ S u (-z.1, z.2) := by
   simp only [orbitTorusOperator_apply, orbitTorusAdjoint_apply, stdComplexLineReal,
-    stdComplexLineImag, fderiv_comp_neg_fst_apply_one_zero, fderiv_comp_neg_fst_apply_zero_one]
+    stdComplexLineImag, fderiv_comp_neg_fst_apply_mk_zero, fderiv_comp_neg_fst_apply_zero_mk]
 
 /-- **Reflection intertwines `D†` and `D`.** The formal adjoint `D†` applied to the reflection
 `(s, t) ↦ u (-s, t)` is the reflection of `D u`. -/
@@ -442,8 +442,8 @@ theorem fderiv_apply_stdComplexLineReal_eq_zero_of_orbitTorusOperator_eq_zero (h
   have hu0 := hu.continuous
   have hf : Continuous fun z : ℝ × ℝ => ‖fderiv ℝ u z stdComplexLineReal‖ ^ 2 +
       ‖J₀ (fderiv ℝ u z stdComplexLineImag) + S z.2 (u z)‖ ^ 2 := by fun_prop
-  have hzero := eqOn_zero_of_setIntegral_rect_eq_zero hℓ hd hf
-      (fun z => by positivity) <| by
+  have hzero := eqOn_zero_of_setIntegral_rect_eq_zero hℓ hd hf.continuousOn
+      (fun z _ => by positivity) <| by
     rw [← setIntegral_norm_sq_orbitTorusOperator hJ₀ hS hScont hu hε₁ hε₂ hs ht]
     simp [hD]
   -- `‖∂s u‖` is periodic in both variables, so it suffices to look at the rectangle.

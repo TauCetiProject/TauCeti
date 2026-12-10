@@ -19,7 +19,8 @@ canonical choice of information coordinates.
 
 This file characterizes information sets by puncturing and shortening, constructs the
 restriction equivalence, and proves that every finite-length linear code has an information
-set of cardinality equal to its dimension. Information sets are preserved by coordinate
+set of cardinality equal to its dimension. A set of that many coordinates is an information set
+exactly when no nonzero codeword vanishes on it. Information sets are preserved by coordinate
 reindexing. These results provide the intrinsic input for systematic matrix presentations.
 
 ## References
@@ -163,6 +164,28 @@ theorem IsInformationSet.ncard_eq_finrank {C : LinearCode F ι} {s : Set ι}
   let := Fintype.ofFinite s
   rw [h.equiv.finrank_eq, Module.finrank_fintype_fun_eq_card]
   exact (Set.fintypeCard_eq_ncard s).symm
+
+/-- A finite set of as many coordinates as the dimension of a finite-dimensional code is an
+information set exactly when no nonzero codeword vanishes on it. -/
+theorem isInformationSet_iff_forall_eq_zero_of_ncard_eq {C : LinearCode F ι} {s : Set ι}
+    [FiniteDimensional F C] [Finite s] (hs : s.ncard = Module.finrank F C) :
+    IsInformationSet C s ↔ ∀ x ∈ C, (∀ i ∈ s, x i = 0) → x = 0 := by
+  let := Fintype.ofFinite s
+  let f := (LinearMap.funLeft F F (Subtype.val : s → ι)).domRestrict C
+  have hf : ⇑f = fun x : C ↦ fun i : s ↦ (x : ι → F) i := by
+    ext
+    simp [f, LinearMap.funLeft_apply]
+  -- Restriction is a linear map between spaces of the same dimension.
+  have hdim : Module.finrank F C = Module.finrank F (s → F) := by
+    rw [Module.finrank_fintype_fun_eq_card, Set.fintypeCard_eq_ncard, hs]
+  rw [isInformationSet_def, ← hf, Function.Bijective,
+    ← LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim, and_self,
+    injective_iff_map_eq_zero]
+  constructor
+  · intro h x hx hxs
+    exact congrArg Subtype.val (h ⟨x, hx⟩ (funext fun i ↦ by simpa [hf] using hxs i i.property))
+  · rintro h ⟨x, hx⟩ hfx
+    exact Subtype.ext (h x hx fun i hi ↦ by simpa [hf] using congrFun hfx ⟨i, hi⟩)
 
 /-- Every finite-dimensional linear code has a finite information set. No particular set is
 canonical; finite-length codes are a special case. -/

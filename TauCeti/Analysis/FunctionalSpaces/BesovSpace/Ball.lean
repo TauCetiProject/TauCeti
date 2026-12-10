@@ -9,6 +9,7 @@ public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # Reconstruction from pieces with spectra in dyadic balls
@@ -118,8 +119,7 @@ theorem exists_hasSum_toDistr_and_norm_le_of_ball (hs : 0 < s) (R : ℝ) :
   have hGn (k : ℕ) : 2 ^ (s * k) * ‖G k‖ ≤ ((K * 2 ^ (|s| * N)) • A + K • T) k := by
     rw [lp.coeFn_add, lp.coeFn_smul, lp.coeFn_smul, Pi.add_apply, Pi.smul_apply, Pi.smul_apply,
       smul_eq_mul, smul_eq_mul, hA]
-    exact TauCeti.two_rpow_mul_norm_tsum_le (le_max_right _ _) (hg0 k) (hgn' · k)
-      (fun _ ↦ norm_nonneg _) ha (hgsum k) (hT k)
+    exact TauCeti.two_rpow_mul_norm_tsum_le (le_max_right _ _) (hg0 k) (hgn' · k) ha (hT k)
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq G _ hG hGn
   refine ⟨v, hv ▸ hW, hvn.trans ?_⟩
   calc ‖(K * 2 ^ (|s| * N)) • A + K • T‖ ≤ K * 2 ^ (|s| * N) * ‖A‖ + K * ‖T‖ := by

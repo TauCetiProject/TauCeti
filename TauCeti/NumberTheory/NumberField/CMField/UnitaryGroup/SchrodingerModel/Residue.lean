@@ -70,24 +70,32 @@ private theorem exists_residuePhase_apply_mk (δ : 𝓞 E) (u : n → 𝔸ᶠ[E]
     (dotProductBilin 𝔸ᶠ[E] 𝔸ᶠ[E] u).toAddMonoidHom.comp
       (AddMonoidHom.piMap fun _ ↦ (O).val.toAddMonoidHom)
   let p := AddChar.toAddMonoidHomEquiv (W.selfDualAddChar.compAddMonoidHom d)
+  have hq_apply (z : n → O) : q z = fun i ↦ red(δ) (z i) := by
+    funext i
+    rw [AddMonoidHom.piMap_apply]
+    -- The quotient ring hom and its additive hom have the same underlying function.
+    rfl
+  have hd (z : n → O) : d z = u ⬝ᵥ fun i ↦ (z i : 𝔸ᶠ[E]) := by
+    simp only [d, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
+      dotProductBilin_apply_apply]
+    congr 1
   have hk : q.ker ≤ p.ker := by
     intro z hz
-    have he (i : n) : red(δ) (z i) = red(δ) ((0 : n → O) i) := by
-      rw [Pi.zero_apply, map_zero]
-      exact congrFun (AddMonoidHom.mem_ker.mp hz) i
-    rw [AddMonoidHom.mem_ker]
-    change Additive.ofMul (W.selfDualAddChar (u ⬝ᵥ fun i ↦ (z i : 𝔸ᶠ[E]))) = Additive.ofMul 1
-    rw [W.selfDualAddChar_eq_of_mk_eq_mk δ hu he]
+    have he := AddMonoidHom.mem_ker.mp hz
+    rw [← map_zero q, hq_apply z, hq_apply 0] at he
+    simp only [AddMonoidHom.mem_ker, p, AddChar.toAddMonoidHomEquiv_apply,
+      AddChar.compAddMonoidHom_apply, hd, ofMul_eq_zero]
+    rw [W.selfDualAddChar_eq_of_mk_eq_mk δ hu (congrFun he)]
     simp
   refine ⟨AddChar.toAddMonoidHomEquiv.symm (q.liftOfSurjective hq ⟨p, hk⟩), fun z ↦ ?_⟩
-  change AddChar.toAddMonoidHomEquiv.symm (q.liftOfSurjective hq ⟨p, hk⟩) (q z) = _
-  rw [AddChar.toAddMonoidHomEquiv_symm_apply, AddMonoidHom.liftOfRightInverse_comp_apply]
-  rfl
+  rw [← hq_apply, AddChar.toAddMonoidHomEquiv_symm_apply,
+    AddMonoidHom.liftOfRightInverse_comp_apply]
+  simp only [p, AddChar.toAddMonoidHomEquiv_apply, AddChar.compAddMonoidHom_apply, hd, toMul_ofMul]
 
 /-- When `S` is disjoint from its conjugate, `δ` clears the projected phase denominators,
 and the scalar residue ring is finite, the conjugate-side shift of the integral box expands
 in residue indicators, with coefficients of order dividing the scalar residue cardinality. -/
-theorem exists_schrodingerAct_star_smul_integralBox_eq_sum
+theorem exists_schrodingerAct_star_smul_indicator_integralBox_eq_finsum
     (S : Set (HeightOneSpectrum (𝓞 E))) (δ : 𝓞 E) [Finite (Q(δ))]
     (hS : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     (y : n → 𝔸ᶠ[E]) (hy : ∀ i, algebraMap (𝓞 E) 𝔸ᶠ[E] δ * (star y i * indicatorOne S) ∈ O) :
@@ -114,22 +122,29 @@ theorem exists_schrodingerAct_star_smul_integralBox_eq_sum
   · funext x
     simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
     by_cases hx : x ∈ integralBox (K := E) S
-    · rw [Set.indicator_of_mem hx, Pi.one_apply, ← projectPlaces_eq_smul]
-      simp only [integralBoxResidueIndicator_of_mem S _ _ hx, Set.indicator_apply,
-        Set.mem_singleton_iff, Pi.one_apply, mul_ite, mul_one, mul_zero]
-      simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true, hχ]
-      have h := hproj (projectPlaces S x)
-      rw [projectPlaces_projectPlaces] at h
-      rw [h]
-    · rw [Set.indicator_of_notMem hx, mul_zero]
-      simp [integralBoxResidueIndicator_of_notMem S _ _ hx]
+    · have hphase : χ (integralBoxResidue S (Ideal.span {δ}) ⟨x, hx⟩) =
+          W.selfDualAddChar (star y ⬝ᵥ projectPlaces S x) := by
+        rw [← hproj]
+        simp_rw [funext (integralBoxResidue_apply S (Ideal.span {δ}) ⟨x, hx⟩), hχ, hproj,
+          projectPlaces_projectPlaces]
+      have hsum := congrFun
+        (finsum_integralBoxResidueIndicator S (Ideal.span {δ}) (Set.toFinite _)) x
+      rw [finsum_eq_sum_of_fintype] at hsum
+      simp only [Finset.sum_apply] at hsum
+      rw [← projectPlaces_eq_smul, ← hphase, ← hsum, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun a _ ↦ ?_
+      by_cases ha : integralBoxResidue S (Ideal.span {δ}) ⟨x, hx⟩ = a
+      · rw [ha]
+      · rw [integralBoxResidueIndicator_of_integralBoxResidue_ne S _ a hx ha, mul_zero, mul_zero]
+    · simp only [Set.indicator_of_notMem hx, mul_zero,
+        integralBoxResidueIndicator_eq_zero_of_notMem_integralBox S _ _ hx, Finset.sum_const_zero]
   · simp only [Set.indicator_apply, SetLike.mem_coe, projectPlaces_mem_integralBox, Pi.one_apply]
 
 /-- When `S` is disjoint from its conjugate, `δ` clears the projected phase denominators,
 and the scalar residue ring is finite, the shifted box belongs to any submodule containing the
 residue indicators. In an ultrametric realization of the scalars, its linear-functional value
 is bounded in norm by the value on one of those indicators. -/
-theorem exists_norm_map_schrodingerAct_star_smul_integralBox_le
+theorem exists_norm_map_schrodingerAct_star_smul_indicator_integralBox_le
     (S : Set (HeightOneSpectrum (𝓞 E))) (δ : 𝓞 E) [Finite (Q(δ))]
     (hS : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
     (y : n → 𝔸ᶠ[E]) (hy : ∀ i, algebraMap (𝓞 E) 𝔸ᶠ[E] δ * (star y i * indicatorOne S) ∈ O)
@@ -141,7 +156,8 @@ theorem exists_norm_map_schrodingerAct_star_smul_integralBox_le
       ‖σ (L ⟨_, hf⟩)‖ ≤ ‖σ (L ⟨_, hM a⟩)‖ := by
   classical
   let := Fintype.ofFinite (Q(δ))
-  obtain ⟨c, hc, heq⟩ := W.exists_schrodingerAct_star_smul_integralBox_eq_sum S δ hS y hy
+  obtain ⟨c, hc, heq⟩ :=
+    W.exists_schrodingerAct_star_smul_indicator_integralBox_eq_finsum S δ hS y hy
   let g (a : n → Q(δ)) : M := ⟨_, hM a⟩
   rw [finsum_eq_sum_of_fintype] at heq
   have heq' := heq.trans (Submodule.coe_sum M (fun a ↦ c a • g a) Finset.univ).symm
