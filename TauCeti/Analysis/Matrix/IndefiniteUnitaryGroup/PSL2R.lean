@@ -46,8 +46,8 @@ The rotation `w ↦ -w` of the disc corresponds to the inversion `z ↦ -1 / z`:
 * `TauCeti.Matrix.continuous_cayleyHom`: `cayleyHom` is continuous.
 * `TauCeti.Matrix.exists_eq_scalarHom_mul_cayleyHom`: every element of `U(1, 1)` is a unit
   scalar times an element of the image of `cayleyHom`.
-* `TauCeti.Matrix.pslEquivProjectiveIndefiniteUnitaryGroup_mk`: the isomorphism sends the class
-  of `M` to the class of `cayleyHom M`.
+* `Matrix.SpecialLinearGroup.pslEquivProjectiveIndefiniteUnitaryGroup_mk`: the isomorphism sends
+  the class of `M` to the class of `cayleyHom M`.
 * `TauCeti.Matrix.ballMap_apply_zero_of_mk_eq`: if `h ∈ U(1, 1)` represents the image of
   `g ∈ PSL(2, ℝ)`, then `h` sends `(z - i) / (z + i)` to `(g • z - i) / (g • z + i)`.
 * `TauCeti.Matrix.I_mul_one_add_ballMap_div_one_sub_ballMap`: the same statement through the
@@ -72,19 +72,10 @@ namespace TauCeti.Matrix
 theorem continuous_cayleyHom : Continuous cayleyHom := by
   have h : Continuous fun M : SL(2, ℝ) =>
       ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) := by
-    simp_rw [coe_cayleyHom_apply]
+    simp_rw [SpecialLinearGroup.coe_cayleyHom_apply]
     fun_prop
   refine continuous_induced_rng.2 (Units.continuous_iff.2 ⟨h, ?_⟩)
   simpa only [Function.comp_def, ← Subgroup.coe_inv, ← map_inv] using h.comp continuous_inv
-
-/-- The kernel of `cayleyHom` followed by the quotient map onto `PU(1, 1)` is the centre of
-`SL(2, ℝ)`. -/
-theorem ker_mk_comp_cayleyHom :
-    ((QuotientGroup.mk' (Subgroup.center (indefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ))).comp
-      cayleyHom).ker = Subgroup.center SL(2, ℝ) := by
-  ext M
-  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-    QuotientGroup.eq_one_iff, cayleyHom_mem_center_iff]
 
 /-- Every element of `U(1, 1)` is a unit scalar times an element of the image of `cayleyHom`. -/
 theorem exists_eq_scalarHom_mul_cayleyHom (g : indefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) :
@@ -147,7 +138,8 @@ noncomputable def pslEquivProjectiveIndefiniteUnitaryGroup :
 /-- The isomorphism `PSL(2, ℝ) ≃ₜ* PU(1, 1)` sends the class of `M` to the class of
 `cayleyHom M`. -/
 @[simp]
-theorem pslEquivProjectiveIndefiniteUnitaryGroup_mk (M : SL(2, ℝ)) :
+theorem _root_.Matrix.SpecialLinearGroup.pslEquivProjectiveIndefiniteUnitaryGroup_mk
+    (M : SL(2, ℝ)) :
     pslEquivProjectiveIndefiniteUnitaryGroup (M : PSL(2, ℝ)) =
       (cayleyHom M : ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) := by
   rw [pslEquivProjectiveIndefiniteUnitaryGroup, MulEquiv.toContinuousMulEquiv_apply]
@@ -158,7 +150,8 @@ theorem pslEquivProjectiveIndefiniteUnitaryGroup_mk (M : SL(2, ℝ)) :
 
 /-- `C⁻¹ M C` sends the vector `(1, (z - i) / (z + i))` to a multiple of
 `(M • z + i, M • z - i)`. -/
-theorem cayleyHom_mulVec_sumElim (M : SL(2, ℝ)) (z : ℍ) {w : Fin 1 → ℂ}
+theorem _root_.Matrix.SpecialLinearGroup.cayleyHom_mulVec_sumElim (M : SL(2, ℝ)) (z : ℍ)
+    {w : Fin 1 → ℂ}
     (hw : w 0 = ((z : ℂ) - I) / (z + I)) :
     ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) *ᵥ
         Sum.elim 1 w =
@@ -172,8 +165,8 @@ theorem cayleyHom_mulVec_sumElim (M : SL(2, ℝ)) (z : ℍ) {w : Fin 1 → ℂ}
     simp only [denom, Fin.isValue, SpecialLinearGroup.mapGL_coe_matrix, Algebra.algebraMap_self,
       SpecialLinearGroup.map_id, MonoidHom.id_apply]
   have hd : ((M 1 0 : ℝ) : ℂ) * z + (M 1 1 : ℝ) ≠ 0 := hden ▸ denom_ne_zero _ z
-  rw [hden, coe_cayleyHom_apply, coe_cayleyMatrix_inv, coe_cayleyMatrix, ← mulVec_mulVec,
-    ← mulVec_mulVec, coe_specialLinearGroup_apply]
+  rw [hden, SpecialLinearGroup.coe_cayleyHom_apply, coe_cayleyMatrix_inv, coe_cayleyMatrix,
+    ← mulVec_mulVec, ← mulVec_mulVec, coe_specialLinearGroup_apply]
   ext (i | i)
   all_goals
     rw [Unique.eq_default i]
@@ -193,12 +186,13 @@ theorem cayleyHom_mulVec_sumElim (M : SL(2, ℝ)) (z : ℍ) {w : Fin 1 → ℂ}
 
 /-- `cayleyHom M` acts on the unit disc as `M` acts on the upper half-plane, through
 `z ↦ (z - i) / (z + i)`. -/
-theorem ballMap_cayleyHom_apply_zero (M : SL(2, ℝ)) (z : ℍ) {w : EuclideanSpace ℂ (Fin 1)}
+theorem _root_.Matrix.SpecialLinearGroup.ballMap_cayleyHom_apply_zero (M : SL(2, ℝ)) (z : ℍ)
+    {w : EuclideanSpace ℂ (Fin 1)}
     (hw : w 0 = ((z : ℂ) - I) / (z + I)) :
     GeneralLinearGroup.ballMap (cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) w 0 =
       (((M • z : ℍ) : ℂ) - I) / ((M • z : ℍ) + I) := by
   rw [GeneralLinearGroup.ballMap_apply, GeneralLinearGroup.ballMapDenom_def,
-    cayleyHom_mulVec_sumElim M z hw]
+    M.cayleyHom_mulVec_sumElim z hw]
   simp only [Pi.smul_apply, Sum.elim_inl, Sum.elim_inr, smul_eq_mul]
   exact mul_div_mul_left _ _
     (div_ne_zero (denom_ne_zero _ z) (add_I_ne_zero_of_im_nonneg z.im_pos.le))
@@ -213,13 +207,13 @@ theorem ballMap_apply_zero_of_mk_eq {g : PSL(2, ℝ)}
     GeneralLinearGroup.ballMap (h : GL (Fin 1 ⊕ Fin 1) ℂ) w 0 =
       (((g • z : ℍ) : ℂ) - I) / ((g • z : ℍ) + I) := by
   obtain ⟨M, rfl⟩ := QuotientGroup.mk_surjective g
-  rw [pslEquivProjectiveIndefiniteUnitaryGroup_mk] at hh
+  rw [SpecialLinearGroup.pslEquivProjectiveIndefiniteUnitaryGroup_mk] at hh
   have hwb : w ∈ Metric.ball 0 1 := by
     rw [mem_ball_zero_iff, EuclideanSpace.norm_eq, Fin.sum_univ_one,
       Real.sqrt_sq (norm_nonneg _), hw]
     exact (norm_sub_I_div_add_I_lt_one_iff (add_I_ne_zero_of_im_nonneg z.im_pos.le)).mpr z.im_pos
   rw [indefiniteUnitaryGroup.eqOn_ballMap_ball_iff.mpr hh hwb,
-    ballMap_cayleyHom_apply_zero M z hw, pslMk_smul]
+    M.ballMap_cayleyHom_apply_zero z hw, pslMk_smul]
 
 /-- **Intertwining through the Cayley transform.** If `h ∈ U(1, 1)` represents the image of
 `g ∈ PSL(2, ℝ)` in `PU(1, 1)` and `z = i (1 + w) / (1 - w)`, then the Cayley transform of the
@@ -238,28 +232,6 @@ theorem I_mul_one_add_ballMap_div_one_sub_ballMap {g : PSL(2, ℝ)}
   rw [ballMap_apply_zero_of_mk_eq hh z
       (by rw [hz, sub_I_div_add_I_I_mul_one_add_div_one_sub hw1]),
     I_mul_one_add_sub_I_div_add_I_div_one_sub (add_I_ne_zero_of_im_nonneg (g • z).im_pos.le)]
-
-/-- The image under `cayleyHom` of `[[0, -1], [1, 0]]` is `i • diag(1, -1)`. -/
-theorem coe_cayleyHom_eq_I_smul_indefiniteDiagonal {M : SL(2, ℝ)}
-    (hM : (M : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0]) :
-    ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) =
-      I • indefiniteDiagonal (Fin 1) (Fin 1) ℂ := by
-  have e0 : (finSumFinEquiv (Sum.inl 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 0 := (rfl)
-  have e1 : (finSumFinEquiv (Sum.inr 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 1 := (rfl)
-  rw [coe_cayleyHom_apply, coe_cayleyMatrix_inv, coe_cayleyMatrix, hM]
-  ext (i | i) (j | j)
-  all_goals
-    rw [Unique.eq_default i, Unique.eq_default j]
-    simp only [scalar_apply, Nat.reduceAdd, reindex_apply, Equiv.symm_symm, Algebra.smul_mul_assoc,
-      Fin.default_eq_zero, Fin.isValue, Matrix.mul_apply, Matrix.smul_apply, map_apply,
-      submatrix_apply, of_apply, cons_val', cons_val_fin_one, Fintype.sum_sum_type,
-      Finset.univ_unique, fromBlocks_apply₁₁, Finset.sum_singleton, diagonal_apply_eq, e0,
-      cons_val_zero, neg_mul, fromBlocks_apply₁₂, one_apply_eq, e1, cons_val_one, one_mul,
-      smul_eq_mul, ofReal_zero, mul_zero, neg_zero, ofReal_one, zero_add, mul_one,
-      fromBlocks_apply₂₁, ofReal_neg, mul_neg, neg_neg, add_zero, indefiniteDiagonal, Sum.elim_inl,
-      fromBlocks_apply₂₂, Matrix.neg_apply, Finset.sum_neg_distrib, add_neg_cancel, ne_eq,
-      reduceCtorEq, not_false_eq_true, diagonal_apply_ne, neg_add_cancel, Sum.elim_inr]
-  all_goals ring_nf
 
 /-- The image under `cayleyHom` of `[[0, -1], [1, 0]]`, which acts on the upper half-plane
 by `z ↦ -1 / z`, acts on the unit disc by `w ↦ -w`. -/

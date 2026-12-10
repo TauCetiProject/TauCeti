@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Projective
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.RealSymplectic
 
 /-!
@@ -131,7 +132,7 @@ noncomputable def cayleyHom : SL(2, ℝ) →* indefiniteUnitaryGroup (Fin 1) (Fi
       fun _ => SpecialLinearGroup.toGL_map_mem_unitaryGroupOf_smul_J _ _)
 
 /-- The matrix of `cayleyHom M` is `C⁻¹ M C`, with `M` read on `Fin 1 ⊕ Fin 1` over `ℂ`. -/
-theorem coe_cayleyHom_apply (M : SL(2, ℝ)) :
+theorem _root_.Matrix.SpecialLinearGroup.coe_cayleyHom_apply (M : SL(2, ℝ)) :
     ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) =
       ((cayleyMatrix⁻¹ : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) *
         (reindex finSumFinEquiv.symm finSumFinEquiv.symm
@@ -146,24 +147,26 @@ theorem coe_cayleyHom_apply (M : SL(2, ℝ)) :
     (SpecialLinearGroup.reindex_apply_coe _ _ M)
 
 /-- The Cayley matrix intertwines `M` and `cayleyHom M`: `C * cayleyHom M = M * C`. -/
-theorem cayleyMatrix_mul_coe_cayleyHom (M : SL(2, ℝ)) :
+theorem _root_.Matrix.SpecialLinearGroup.cayleyMatrix_mul_coe_cayleyHom (M : SL(2, ℝ)) :
     (cayleyMatrix : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) *
         ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) =
       (reindex finSumFinEquiv.symm finSumFinEquiv.symm
           (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) ℝ)).map (↑) *
         (cayleyMatrix : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) := by
-  rw [coe_cayleyHom_apply, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Units.mul_inv,
+  rw [SpecialLinearGroup.coe_cayleyHom_apply, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Units.mul_inv,
     Matrix.one_mul]
 
 /-- `TauCeti.Matrix.cayleyHom` is injective. -/
 theorem cayleyHom_injective : Function.Injective cayleyHom := by
   intro M N h
-  have h' := cayleyMatrix_mul_coe_cayleyHom N
-  rw [← h, cayleyMatrix_mul_coe_cayleyHom, cayleyMatrix.isUnit.mul_left_inj] at h'
+  have h' := N.cayleyMatrix_mul_coe_cayleyHom
+  rw [← h, SpecialLinearGroup.cayleyMatrix_mul_coe_cayleyHom,
+    cayleyMatrix.isUnit.mul_left_inj] at h'
   exact Subtype.ext <| (reindex _ _).injective <| Matrix.map_injective ofReal_injective h'
 
 /-- **The centre**: `cayleyHom M` is central in `U(1, 1)` exactly when `M` is central in
 `SL(2, ℝ)`, that is `M = ± 1`. -/
+@[simp]
 theorem cayleyHom_mem_center_iff {M : SL(2, ℝ)} :
     cayleyHom M ∈ Subgroup.center (indefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) ↔
       M ∈ Subgroup.center SL(2, ℝ) := by
@@ -182,9 +185,9 @@ theorem cayleyHom_mem_center_iff {M : SL(2, ℝ)} :
     simp [scalar_apply, diagonal_apply, apply_ite ((↑) : ℝ → ℂ)]
   rw [indefiniteUnitaryGroup.center_eq_range_scalarHom]
   refine ⟨⟨(r : ℂ), Unitary.mem_iff_star_mul_self.mpr hr2⟩, unitaryGroupOf.ext ?_⟩
-  rw [unitaryGroupOf.val_scalarHom, coe_cayleyHom_apply, hscalar, Matrix.mul_assoc,
-    (scalar_commute (r : ℂ) (Commute.all _) _).eq, ← Matrix.mul_assoc, Units.inv_mul,
-    Matrix.one_mul]
+  rw [unitaryGroupOf.val_scalarHom, SpecialLinearGroup.coe_cayleyHom_apply, hscalar,
+    Matrix.mul_assoc, (scalar_commute (r : ℂ) (Commute.all _) _).eq, ← Matrix.mul_assoc,
+    Units.inv_mul, Matrix.one_mul]
 
 /-- **Every element of `U(1, 1)` of determinant one is `C⁻¹ M C` for some `M ∈ SL(2, ℝ)`.** -/
 theorem exists_cayleyHom_eq_of_det_eq_one {g : indefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ}
@@ -203,8 +206,39 @@ theorem exists_cayleyHom_eq_of_det_eq_one {g : indefiniteUnitaryGroup (Fin 1) (F
         SL(2, ℝ)) : Matrix (Fin (1 + 1)) (Fin (1 + 1)) ℝ)) = N :=
     (SpecialLinearGroup.reindex_apply_coe ℝ _ _).symm.trans
       (congrArg Subtype.val (MulEquiv.apply_symm_apply _ N))
-  rw [coe_cayleyHom_apply, unitaryGroupOf.coe_conjEquiv_apply, coe_units_inv, ← hN,
-    SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.map_apply_coe, hM,
+  rw [SpecialLinearGroup.coe_cayleyHom_apply, unitaryGroupOf.coe_conjEquiv_apply, coe_units_inv,
+    ← hN, SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.map_apply_coe, hM,
     Complex.coe_algebraMap]
+
+/-- The kernel of `cayleyHom` followed by the quotient map onto `PU(1, 1)` is the centre of
+`SL(2, ℝ)`. -/
+theorem ker_mk_comp_cayleyHom :
+    ((QuotientGroup.mk' (Subgroup.center (indefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ))).comp
+      cayleyHom).ker = Subgroup.center SL(2, ℝ) := by
+  ext M
+  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    QuotientGroup.eq_one_iff, cayleyHom_mem_center_iff]
+
+/-- The image under `cayleyHom` of `[[0, -1], [1, 0]]` is `i • diag(1, -1)`. -/
+theorem coe_cayleyHom_eq_I_smul_indefiniteDiagonal {M : SL(2, ℝ)}
+    (hM : (M : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0]) :
+    ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) =
+      I • indefiniteDiagonal (Fin 1) (Fin 1) ℂ := by
+  have e0 : (finSumFinEquiv (Sum.inl 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 0 := (rfl)
+  have e1 : (finSumFinEquiv (Sum.inr 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 1 := (rfl)
+  rw [SpecialLinearGroup.coe_cayleyHom_apply, coe_cayleyMatrix_inv, coe_cayleyMatrix, hM]
+  ext (i | i) (j | j)
+  all_goals
+    rw [Unique.eq_default i, Unique.eq_default j]
+    simp only [scalar_apply, Nat.reduceAdd, reindex_apply, Equiv.symm_symm, Algebra.smul_mul_assoc,
+      Fin.default_eq_zero, Fin.isValue, Matrix.mul_apply, Matrix.smul_apply, map_apply,
+      submatrix_apply, of_apply, cons_val', cons_val_fin_one, Fintype.sum_sum_type,
+      Finset.univ_unique, fromBlocks_apply₁₁, Finset.sum_singleton, diagonal_apply_eq, e0,
+      cons_val_zero, neg_mul, fromBlocks_apply₁₂, one_apply_eq, e1, cons_val_one, one_mul,
+      smul_eq_mul, ofReal_zero, mul_zero, neg_zero, ofReal_one, zero_add, mul_one,
+      fromBlocks_apply₂₁, ofReal_neg, mul_neg, neg_neg, add_zero, indefiniteDiagonal, Sum.elim_inl,
+      fromBlocks_apply₂₂, Matrix.neg_apply, Finset.sum_neg_distrib, add_neg_cancel, ne_eq,
+      reduceCtorEq, not_false_eq_true, diagonal_apply_ne, neg_add_cancel, Sum.elim_inr]
+  all_goals ring_nf
 
 end TauCeti.Matrix

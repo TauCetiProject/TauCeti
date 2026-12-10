@@ -15,7 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 Let `J = Matrix.J l ℂ` be the standard symplectic form on `l ⊕ l`, with `l` a singleton, and let
 `c : ℂ`. A real `2 × 2` matrix `M` satisfies `Mᵀ J M = det M • J`, and for a real matrix
-`Mᴴ = Mᵀ`. So a real matrix of determinant one, read over `ℂ`, preserves the Hermitian form of
+`Mᴴ = Mᵀ`. So a real matrix of determinant one, read over `ℂ`, preserves the sesquilinear form of
 Gram matrix `c • J`. Conversely, for `c ≠ 0`, an element of `Matrix.unitaryGroupOf (c • J)` of
 determinant one is a real matrix.
 
@@ -36,7 +36,7 @@ namespace Matrix
 variable {l : Type*} [Fintype l] [Unique l] [DecidableEq l]
 
 /-- A real matrix of determinant one on `l ⊕ l`, for a singleton `l`, read over `ℂ`, lies in
-the unitary group of the Hermitian form of Gram matrix `c • J`, for every `c : ℂ`. -/
+the unitary group of the sesquilinear form of Gram matrix `c • J`, for every `c : ℂ`. -/
 theorem SpecialLinearGroup.toGL_map_mem_unitaryGroupOf_smul_J (c : ℂ)
     (N : SpecialLinearGroup (l ⊕ l) ℝ) :
     SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℝ ℂ) N) ∈
@@ -56,7 +56,7 @@ theorem exists_toGL_map_eq_of_mem_unitaryGroupOf_smul_J {c : ℂ} (hc : c ≠ 0)
     (hdet : (h : Matrix (l ⊕ l) (l ⊕ l) ℂ).det = 1) :
     ∃ N : SpecialLinearGroup (l ⊕ l) ℝ,
       SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℝ ℂ) N) = h := by
-  -- `h` preserves the Hermitian form `hᴴ (c J) h = c J` and, since `det h = 1`, the bilinear
+  -- `h` preserves the sesquilinear form `hᴴ (c J) h = c J` and, since `det h = 1`, the bilinear
   -- form `hᵀ J h = J`, so `hᴴ = hᵀ` and every entry of `h` is real.
   set H : Matrix (l ⊕ l) (l ⊕ l) ℂ := (h : Matrix (l ⊕ l) (l ⊕ l) ℂ)
   have hJ : IsUnit (J l ℂ * H) :=
