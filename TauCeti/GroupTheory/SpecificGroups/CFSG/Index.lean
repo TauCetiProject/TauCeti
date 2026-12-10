@@ -600,6 +600,12 @@ theorem fieldOrder_eq_characteristic_pow (d : ValidLieTypeIndex) :
 theorem fieldExponent_pos (d : ValidLieTypeIndex) : 0 < d.fieldExponent :=
   d.val.fieldExponent_pos
 
+/-- The recorded power of the characteristic of a valid index, its Frobenius parameter, is greater
+than one. -/
+theorem one_lt_characteristic_pow_fieldExponent (d : ValidLieTypeIndex) :
+    1 < d.characteristic ^ d.fieldExponent :=
+  Nat.one_lt_pow d.fieldExponent_pos.ne' d.characteristic_prime.one_lt
+
 /-- The Frobenius parameter of a valid index is positive. -/
 theorem fieldOrder_pos (d : ValidLieTypeIndex) : 0 < d.fieldOrder :=
   d.val.fieldOrder_pos
