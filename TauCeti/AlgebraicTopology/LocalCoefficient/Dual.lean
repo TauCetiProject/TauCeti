@@ -24,6 +24,14 @@ Equivalently, transport in `L^∨` and in `L` preserve the evaluation pairing
 Since the fundamental groupoid is a groupoid, reversing paths turns the contravariant functor
 `x ↦ Hom_R(L(x), R)` back into a covariant one.
 
+More generally, for an `R`-module `M` the **Hom system** `Hom_R(L, M)`
+(`TauCeti.LocalCoefficientSystem.homSystem`) has fibre the module of morphisms `L(x) ⟶ M` at `x`,
+and transports a morphism along `γ` by precomposing it with transport in `L` along `γ⁻¹`
+(`TauCeti.LocalCoefficientSystem.homSystem_map_hom_apply`). For `M = R` its fibres are the duals
+`Hom_R(L(x), R)`, as for the dual system. It is contravariant in `L`
+(`TauCeti.LocalCoefficientSystem.homSystemMap`), and the Hom system of a constant system is
+constant (`TauCeti.LocalCoefficientSystem.homSystemConstantIso`).
+
 The dual system is the coefficient system of the cochains dual to the chains with coefficients in
 `L`. In Morse theory, the twisted Morse boundary of `-f` with coefficients in `L^∨` is the signed
 transpose of the twisted Morse boundary of `f` with coefficients in `L` on an oriented manifold
@@ -33,6 +41,9 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
 
 * `TauCeti.LocalCoefficientSystem.dual`: the dual `x ↦ Hom_R(L(x), R)` of a local coefficient
   system.
+* `TauCeti.LocalCoefficientSystem.homSystem`: the Hom system `x ↦ Hom_R(L(x), M)`.
+* `TauCeti.LocalCoefficientSystem.homSystemMap`: the morphism of Hom systems induced by a morphism
+  of local coefficient systems.
 
 ## Main results
 
@@ -49,6 +60,8 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
 -/
 
 public section
+
+open CategoryTheory
 
 universe u v w
 
@@ -113,5 +126,81 @@ theorem eval_transport_transport_dual {x y : X} (γ : Path.Homotopic.Quotient x 
   rw [transport_dual]
   -- The transported form evaluates `φ` on transport of `transport L γ a` back along `γ`.
   exact congrArg (Module.Dual.eval R _ · φ) ((transport L γ).symm_apply_apply a)
+
+section HomSystem
+
+variable (L : LocalCoefficientSystem.{u, v, w} R X) (M : ModuleCat.{w} R)
+
+/-- **The Hom system** `Hom_R(L, M)` of a local coefficient system `L` with values in an
+`R`-module `M`. Its fibre at `x` is the module of morphisms `L(x) ⟶ M`, and a path class `γ` acts
+by precomposition with the action of its inverse on `L`. -/
+-- The body is exposed: statements about the Hom system read its fibres as modules of morphisms.
+@[expose]
+noncomputable def homSystem : LocalCoefficientSystem.{u, v, w} R X where
+  obj x := ModuleCat.of R (L.obj x ⟶ M)
+  map γ := ModuleCat.ofHom (Linear.leftComp R M (L.map (inv γ)))
+  map_id x := by
+    ext φ
+    simp
+  map_comp γ δ := by
+    ext φ
+    simp
+
+/-- The fibre of the Hom system at `x` is the module of morphisms `L(x) ⟶ M`. -/
+theorem homSystem_obj (x : FundamentalGroupoid X) :
+    (L.homSystem M).obj x = ModuleCat.of R (L.obj x ⟶ M) :=
+  (rfl)
+
+/-- A path class `γ` acts on the Hom system by precomposition with the action of `γ⁻¹` on `L`. -/
+@[simp]
+theorem homSystem_map_hom_apply {x y : FundamentalGroupoid X} (γ : x ⟶ y)
+    (φ : (L.homSystem M).obj x) :
+    ((L.homSystem M).map γ).hom φ = (L.map (inv γ) ≫ φ : L.obj y ⟶ M) :=
+  (rfl)
+
+variable {L} {K : LocalCoefficientSystem.{u, v, w} R X}
+
+/-- The morphism of Hom systems `Hom_R(K, M) ⟶ Hom_R(L, M)` induced by a morphism `η : L ⟶ K` of
+local coefficient systems: precomposition with `η` on every fibre. -/
+-- The body is exposed: statements about the induced maps read them as precomposition with `η`.
+@[expose]
+def homSystemMap (η : L ⟶ K) : K.homSystem M ⟶ L.homSystem M where
+  app x := ModuleCat.ofHom (Linear.leftComp R M (η.app x))
+  naturality x y γ := by
+    ext φ
+    -- Both sides precompose `φ` with a side of the naturality square of `η` at `γ⁻¹`.
+    exact (Category.assoc _ _ _).symm.trans
+      ((congrArg (· ≫ φ) (η.naturality (inv γ)).symm).trans (Category.assoc _ _ _))
+
+/-- On a fibre, the morphism of Hom systems induced by `η` is precomposition with `η`. -/
+@[simp]
+theorem homSystemMap_app_hom_apply (η : L ⟶ K) (x : FundamentalGroupoid X)
+    (φ : (K.homSystem M).obj x) :
+    ((homSystemMap M η).app x).hom φ = (η.app x ≫ φ : L.obj x ⟶ M) :=
+  (rfl)
+
+variable (X) in
+/-- The Hom system of the constant system with fibre `N` is the constant system with fibre the
+module of morphisms `N ⟶ M`. -/
+noncomputable def homSystemConstantIso (N : ModuleCat.{w} R) :
+    ((constantFunctor X).obj N).homSystem M ≅ (constantFunctor X).obj (ModuleCat.of R (N ⟶ M)) :=
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) fun γ ↦ by
+    ext φ
+    -- A constant system transports by identities, so the Hom system does too.
+    exact Category.id_comp (φ : N ⟶ M)
+
+/-- The comparison of the Hom system of a constant system with a constant system is the identity
+on every fibre. -/
+@[simp]
+theorem homSystemConstantIso_hom_app (N : ModuleCat.{w} R) (x : FundamentalGroupoid X) :
+    (homSystemConstantIso X M N).hom.app x = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+theorem homSystemConstantIso_inv_app (N : ModuleCat.{w} R) (x : FundamentalGroupoid X) :
+    (homSystemConstantIso X M N).inv.app x = 𝟙 _ :=
+  (rfl)
+
+end HomSystem
 
 end TauCeti.LocalCoefficientSystem
