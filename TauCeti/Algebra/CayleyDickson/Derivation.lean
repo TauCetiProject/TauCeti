@@ -25,9 +25,9 @@ idempotent.
 * `TauCeti.CayleyDickson.trace_derivation_apply_eq_zero`: a derivation has trace-zero values.
 * `TauCeti.CayleyDickson.derivation_apply_mem_imaginary`: its image lies in `imaginary R`.
 * `TauCeti.CayleyDickson.derivation_apply_star`: it commutes with conjugation.
-* `TauCeti.CayleyDickson.trace_mul_star_derivation_eq_zero`:
+* `TauCeti.CayleyDickson.trace_mul_star_derivation_apply_self_eq_zero`:
   the quadratic skewness `trace (x * star (D x)) = 0`.
-* `TauCeti.CayleyDickson.trace_mul_star_derivation_left_eq_neg`:
+* `TauCeti.CayleyDickson.trace_derivation_apply_mul_star_eq_neg`:
   the polarized skewness `trace (D x * star y) = −trace (x * star (D y))`.
 
 ## References
@@ -139,19 +139,25 @@ theorem derivation_apply_star (x : CayleyDickson ℍ[R]) :
     mem_imaginary_iff_star_eq_neg.mp (derivation_apply_mem_imaginary D x)]
 
 /-- **Quadratic skewness**: `trace (x * star (D x)) = 0`. -/
-theorem trace_mul_star_derivation_eq_zero (x : CayleyDickson ℍ[R]) :
+theorem trace_mul_star_derivation_apply_self_eq_zero (x : CayleyDickson ℍ[R]) :
     trace (x * star ((D : Module.End R (CayleyDickson ℍ[R])) x)) = 0 := by
   have h := trace_derivation_apply_smul_eq_smul_one D x
   rw [trace_derivation_apply_eq_zero, zero_smul] at h
   exact eq_zero_of_smul_one_eq_zero h.symm
 
+@[deprecated (since := "2026-12-10")]
+alias trace_mul_star_derivation_eq_zero := trace_mul_star_derivation_apply_self_eq_zero
+
 /-- **Polarized skewness**: `trace (D x * star y) = −trace (x * star (D y))`. -/
-theorem trace_mul_star_derivation_left_eq_neg (x y : CayleyDickson ℍ[R]) :
+theorem trace_derivation_apply_mul_star_eq_neg (x y : CayleyDickson ℍ[R]) :
     trace ((D : Module.End R (CayleyDickson ℍ[R])) x * star y) =
       -trace (x * star ((D : Module.End R (CayleyDickson ℍ[R])) y)) := by
   have h₁ := trace_derivation_apply_eq_zero D (x * star y)
   rw [derivationLieAlgebra.leibniz, derivation_apply_star, map_add] at h₁
   linear_combination h₁
+
+@[deprecated (since := "2026-12-10")]
+alias trace_mul_star_derivation_left_eq_neg := trace_derivation_apply_mul_star_eq_neg
 
 end CayleyDickson
 
