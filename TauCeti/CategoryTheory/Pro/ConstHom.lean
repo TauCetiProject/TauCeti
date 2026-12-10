@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Pro.Reindex
 public import Mathlib.CategoryTheory.Limits.Final.Type
+public import Mathlib.CategoryTheory.Limits.Types.Yoneda
 
 /-!
 # Maps from constant pro-objects
@@ -31,35 +32,28 @@ variable {C : Type u} [Category.{v} C]
 
 /-- Maps from a constant pro-object are compatible families of maps to the stages. -/
 def constHomEquiv (X : C) (F : I ⥤ C) :
-    (const.obj X ⟶ mk F) ≃ (F ⋙ coyoneda.obj (op X)).sections where
-  toFun p :=
-    ⟨fun i ↦ const.preimage (p ≫ π F i), fun f ↦ by
-      apply const.map_injective
-      simp⟩
-  invFun x := lift
-    { pt := const.obj X
-      π :=
-        { app i := const.map (x.val i)
-          naturality i j f := by
-            dsimp
-            rw [Category.id_comp, ← const.map_comp]
-            exact congrArg const.map (x.property f).symm } }
-  left_inv p := hom_ext fun i ↦ by simp
-  right_inv x := by
-    ext i
-    simp
+    (const.obj X ⟶ mk F) ≃ (F ⋙ coyoneda.obj (op X)).sections :=
+  (mkConeIsLimit F).homEquiv.trans
+    ((Iso.homCongr (Functor.constComp I X const).symm (Iso.refl _)).trans
+      (((Functor.FullyFaithful.ofFullyFaithful const).whiskeringRight I).homEquiv.symm.trans
+        (compCoyonedaSectionsEquiv F X).symm))
 
 /-- The stage coordinate of a map from a constant pro-object. -/
 -- Keep this unfolding explicit so simp uses the naturality rules for sections instead.
 theorem constHomEquiv_apply_val (X : C) (F : I ⥤ C) (p : const.obj X ⟶ mk F) (i : I) :
-    (constHomEquiv X F p).val i = const.preimage (p ≫ π F i) := (rfl)
+    (constHomEquiv X F p).val i = const.preimage (p ≫ π F i) := by
+  -- Compute the component: the constant-functor comparison contributes only identities.
+  change const.preimage (𝟙 _ ≫ (p ≫ π F i) ≫ 𝟙 _) = _
+  simp
 
 /-- The map constructed from a compatible family has the prescribed stage projections. -/
 @[reassoc (attr := simp)]
 theorem constHomEquiv_symm_π (X : C) (F : I ⥤ C)
     (x : (F ⋙ coyoneda.obj (op X)).sections) (i : I) :
-    (constHomEquiv X F).symm x ≫ π F i = const.map (x.val i) :=
-  lift_π _ i
+    (constHomEquiv X F).symm x ≫ π F i = const.map (x.val i) := by
+  have h := congrArg const.map
+    (constHomEquiv_apply_val X F ((constHomEquiv X F).symm x) i)
+  simpa using h.symm
 
 /-- Level maps act by postcomposition on the coordinates of a map from a constant object. -/
 @[simp]

@@ -160,6 +160,29 @@ theorem verticesOfPoint_reindex (H : J ⥤ I) (F : I ⥤ SSet.{u})
   ext j
   exact congrArg (fun x ↦ SSet.yonedaEquiv (x.val j)) (Pro.constHomEquiv_reindex Δ[0] H F p)
 
+/-- Level maps carry the point of a vertex family to the point of its image family. -/
+@[simp]
+theorem pointOfVertices_lim_map {F G : I ⥤ SSet.{u}} (a : F ⟶ G) (x : Vertices F) :
+    pointOfVertices F x ≫ Pro.lim.map a =
+      pointOfVertices G
+        ((Functor.sectionsFunctor I).map
+          (Functor.whiskerRight a (SSet.evaluation.obj (op ⦋0⦌))) x) := by
+  apply point_ext
+  intro i
+  -- Normalize the sections functor's object types before using the vertex correspondence.
+  dsimp only [Functor.sectionsFunctor]
+  simp only [verticesOfPoint_lim_map, verticesOfPoint_pointOfVertices]
+  rfl
+
+/-- Reindexing carries the point of a vertex family to the point of its restriction. -/
+@[simp]
+theorem pointOfVertices_reindex (H : J ⥤ I) (F : I ⥤ SSet.{u}) (x : Vertices F) :
+    pointOfVertices F x ≫ Pro.reindex H F =
+      pointOfVertices (H ⋙ F) (H.sectionsPrecomp x) := by
+  apply point_ext
+  intro j
+  simp only [verticesOfPoint_reindex, verticesOfPoint_pointOfVertices]
+
 /-- Compatible vertices turn an unpointed diagram into a diagram of pointed simplicial sets. -/
 -- Expose the levels so their pointing maps can be compared without equality transports.
 @[expose]
@@ -230,12 +253,7 @@ pointed pro-simplicial set. -/
 def reindexPointedIso (H : J ⥤ I) [H.Initial] (F : I ⥤ SSet.{u}) (x : Vertices F) :
     mkPointed F x ≅ mkPointed (H ⋙ F) (H.sectionsPrecomp x) := by
   let e : Pro.mk F ≅ Pro.mk (H ⋙ F) := asIso (Pro.reindex H F)
-  have h : pointOfVertices F x ≫ Pro.reindex H F =
-      pointOfVertices (H ⋙ F) (H.sectionsPrecomp x) := by
-    apply point_ext
-    intro j
-    simp only [verticesOfPoint_reindex, verticesOfPoint_pointOfVertices]
-  exact Under.isoMk e h
+  exact Under.isoMk e (pointOfVertices_reindex H F x)
 
 /-- The pointed reindexing comparison has the ordinary reindexing map underneath. -/
 @[simp]
