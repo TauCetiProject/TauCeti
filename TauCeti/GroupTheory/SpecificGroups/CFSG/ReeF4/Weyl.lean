@@ -211,6 +211,15 @@ theorem fixedMiddleWeylRepresentative_conj_fixedTorus
       (t.1 : d.val.fixedField) := by
     rw [d.two_pow_halfExponent_mul_two_pow_halfExponent_add_one]
     exact d.val.mem_fixedField.mp (t.1 : d.val.fixedField).property
+  -- The third coordinate, for field elements `a` and `b` with `a ^ q = a`.
+  have key (a b : d.val.Closure) (ha : a ^ (2 ^ d.toSuzukiReeIndex.halfExponent *
+      2 ^ (d.toSuzukiReeIndex.halfExponent + 1)) = a) :
+      a * (b ^ 2 ^ d.toSuzukiReeIndex.halfExponent)⁻¹ *
+          (a ^ 2 ^ d.toSuzukiReeIndex.halfExponent) ^ 2 =
+        (a ^ (2 ^ (d.toSuzukiReeIndex.halfExponent + 1) + 2) * b⁻¹) ^
+          2 ^ d.toSuzukiReeIndex.halfExponent := by
+    linear_combination (-(a ^ 2 ^ d.toSuzukiReeIndex.halfExponent) ^ 2 *
+      (b ^ 2 ^ d.toSuzukiReeIndex.halfExponent)⁻¹) * ha
   apply Subtype.ext
   rw [Subgroup.coe_mul, Subgroup.coe_mul, Subgroup.coe_inv, coe_fixedMiddleWeylRepresentative,
     coe_fixedTorus, coe_fixedTorus, middleNodesWeylPoint_conj_weightTorusPoints]
@@ -219,17 +228,10 @@ theorem fixedMiddleWeylRepresentative_conj_fixedTorus
   fin_cases i
   · rfl
   · apply Units.ext
-    simp only [Fin.mk_one, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val,
-      Units.coe_map, map_mul, map_pow, map_inv]
+    simp
     ring
   · apply Units.ext
-    simp only [Fin.reduceFinMk, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val,
-      Units.coe_map, map_mul, map_pow, map_inv, RingHom.toMonoidHom_eq_coe,
-      MonoidHom.coe_ofClass, Subfield.subtype_apply]
-    nth_rewrite 1 [← hq]
-    ring
+    simpa using key _ ((t.2 : d.val.fixedField) : d.val.Closure) hq
   · rfl
 
 /-- The second Weyl representative normalizes the torus of the Ree group. -/

@@ -89,14 +89,12 @@ section Torus
 
 variable (A : Type v) [CommRing A] [Algebra (ZMod 2) A]
 
-/-- Conjugation by the representative of a word is conjugation by the representative of its
-tail followed by conjugation by the representative of its first node. -/
-private theorem weylWordPoint_cons_conj (i : Fin 4) (l : List (Fin 4)) (g : points A) :
-    weylWordPoint (i :: l) A * g * (weylWordPoint (i :: l) A)⁻¹ =
-      simpleWeylPoint i A * (weylWordPoint l A * g * (weylWordPoint l A)⁻¹) *
-        (simpleWeylPoint i A)⁻¹ := by
-  rw [weylWordPoint_cons]
-  group
+/- The torus-action formulas below compare two explicit points of the rank-four weight torus.
+This local tactic compares their four coordinates; each is an identity between products of powers
+in the commutative group of units, which is proved in additive notation. -/
+local macro "torus_coordinates" : tactic =>
+  `(tactic| (congr 1; funext j; fin_cases j <;> apply Additive.ofMul.injective <;>
+    simp [ofMul_mul, ofMul_inv, ofMul_pow] <;> abel))
 
 /-! ### The end nodes -/
 
@@ -136,12 +134,11 @@ sends `(s₀, s₁, s₂, s₃)` to `(s₀⁻¹ s₁, s₁, s₂, s₃⁻¹ s₂
 theorem endNodesWeylPoint_conj_weightTorusPoints (s : Fin 4 → Aˣ) :
     endNodesWeylPoint A * weightTorusPoints A s * (endNodesWeylPoint A)⁻¹ =
       weightTorusPoints A ![(s 0)⁻¹ * s 1, s 1, s 2, (s 3)⁻¹ * s 2] := by
-  simp only [endNodesWeylPoint_def, weylWordPoint_cons_conj, weylWordPoint_nil, one_mul,
-    inv_one, mul_one, simpleWeylPoint_conj_weightTorusPoints,
-    geckSimpleReflectionTorusPoint_F4]
-  congr 1
-  funext j
-  fin_cases j <;> simp
+  simp only [endNodesWeylPoint_def, weylWordPoint_cons, weylWordPoint_nil, mul_one]
+  rw [mul_conj_apply_of_conj_apply (simpleWeylPoint_conj_weightTorusPoints 0 A)
+    (simpleWeylPoint_conj_weightTorusPoints 3 A)]
+  simp only [geckSimpleReflectionTorusPoint_F4]
+  torus_coordinates
 
 /-- The end-node representative normalizes the weight torus. -/
 theorem endNodesWeylPoint_mem_normalizer_weightTorusPoints :
@@ -197,17 +194,12 @@ theorem middleNodesWeylPoint_conj_weightTorusPoints (s : Fin 4 → Aˣ) :
     middleNodesWeylPoint A * weightTorusPoints A s * (middleNodesWeylPoint A)⁻¹ =
       weightTorusPoints A
         ![s 0, s 0 ^ 2 * (s 1)⁻¹ * s 3 ^ 2, s 0 * (s 2)⁻¹ * s 3 ^ 2, s 3] := by
-  simp only [middleNodesWeylPoint_def, weylWordPoint_cons_conj, weylWordPoint_nil, one_mul,
-    inv_one, mul_one, simpleWeylPoint_conj_weightTorusPoints,
-    geckSimpleReflectionTorusPoint_F4]
-  congr 1
-  funext j
-  fin_cases j <;>
-    simp only [Fin.isValue, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.cons_val, ne_eq,
-      Fin.reduceEq, not_false_eq_true, Function.update_of_ne, Function.update_self,
-      Matrix.cons_val_one, Matrix.cons_val_zero, mul_inv_rev, inv_inv, zero_ne_one, Fin.mk_one,
-      Fin.reduceFinMk, Fin.zero_eta] <;>
-    apply Additive.ofMul.injective <;> simp only [ofMul_mul, ofMul_inv, ofMul_pow] <;> abel
+  have h (i : Fin 4) := simpleWeylPoint_conj_weightTorusPoints i A
+  simp only [middleNodesWeylPoint_def, weylWordPoint_cons, weylWordPoint_nil, mul_one]
+  rw [mul_conj_apply_of_conj_apply (h 1) (mul_conj_apply_of_conj_apply (h 2)
+    (mul_conj_apply_of_conj_apply (h 1) (h 2)))]
+  simp only [geckSimpleReflectionTorusPoint_F4]
+  torus_coordinates
 
 /-- The middle-node representative normalizes the weight torus. -/
 theorem middleNodesWeylPoint_mem_normalizer_weightTorusPoints :
@@ -253,15 +245,9 @@ theorem fixedCoxeterWeylPoint_conj_weightTorusPoints (s : Fin 4 → Aˣ) :
     fixedCoxeterWeylPoint A * weightTorusPoints A s * (fixedCoxeterWeylPoint A)⁻¹ =
       weightTorusPoints A ![s 0 * (s 1)⁻¹ * s 3 ^ 2, s 0 ^ 2 * (s 1)⁻¹ * s 3 ^ 2,
         s 0 * (s 2)⁻¹ * s 3 ^ 2, s 0 * (s 2)⁻¹ * s 3] := by
-  rw [fixedCoxeterWeylPoint_def, ← MulAut.conj_apply, map_mul, MulAut.mul_apply,
-    MulAut.conj_apply, MulAut.conj_apply, middleNodesWeylPoint_conj_weightTorusPoints,
-    endNodesWeylPoint_conj_weightTorusPoints]
-  congr 1
-  funext j
-  fin_cases j <;>
-    simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-      Nat.succ_eq_add_one, Nat.reduceAdd, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
-    apply Additive.ofMul.injective <;> simp only [ofMul_mul, ofMul_inv, ofMul_pow] <;> abel
+  rw [fixedCoxeterWeylPoint_def, mul_conj_apply_of_conj_apply
+    (endNodesWeylPoint_conj_weightTorusPoints A) (middleNodesWeylPoint_conj_weightTorusPoints A)]
+  torus_coordinates
 
 /-- The fixed Coxeter representative normalizes the weight torus. -/
 theorem fixedCoxeterWeylPoint_mem_normalizer_weightTorusPoints :
@@ -286,15 +272,10 @@ private theorem fixedCoxeterWeylPoint_sq_conj_weightTorusPoints (s : Fin 4 → A
       weightTorusPoints A ![s 0 * (s 2 ^ 2)⁻¹ * s 3 ^ 2,
         s 0 ^ 2 * (s 1)⁻¹ * (s 2 ^ 2)⁻¹ * s 3 ^ 4, s 0 ^ 2 * (s 1)⁻¹ * (s 2)⁻¹ * s 3 ^ 2,
         s 0 * (s 1)⁻¹ * s 3] := by
-  rw [← MulAut.conj_apply, map_pow, pow_two, MulAut.mul_apply, MulAut.conj_apply,
-    MulAut.conj_apply, fixedCoxeterWeylPoint_conj_weightTorusPoints,
-    fixedCoxeterWeylPoint_conj_weightTorusPoints]
-  congr 1
-  funext j
-  fin_cases j <;>
-    simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-      Nat.succ_eq_add_one, Nat.reduceAdd, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
-    apply Additive.ofMul.injective <;> simp only [ofMul_mul, ofMul_inv, ofMul_pow] <;> abel
+  rw [pow_two (fixedCoxeterWeylPoint A), mul_conj_apply_of_conj_apply
+    (fixedCoxeterWeylPoint_conj_weightTorusPoints A)
+    (fixedCoxeterWeylPoint_conj_weightTorusPoints A)]
+  torus_coordinates
 
 /-- **The fourth power of the fixed Coxeter representative inverts the weight torus.** It
 represents the longest element of the Weyl group, which acts on the character lattice as `-1`
@@ -304,17 +285,10 @@ theorem fixedCoxeterWeylPoint_pow_four_conj_weightTorusPoints (s : Fin 4 → Aˣ
     fixedCoxeterWeylPoint A ^ 4 * weightTorusPoints A s *
         (fixedCoxeterWeylPoint A ^ 4)⁻¹ = (weightTorusPoints A s)⁻¹ := by
   have hpow : fixedCoxeterWeylPoint A ^ 4 = (fixedCoxeterWeylPoint A ^ 2) ^ 2 := pow_mul _ 2 2
-  rw [hpow, ← MulAut.conj_apply, map_pow, pow_two, MulAut.mul_apply, MulAut.conj_apply,
-    MulAut.conj_apply,
-    fixedCoxeterWeylPoint_sq_conj_weightTorusPoints,
-    fixedCoxeterWeylPoint_sq_conj_weightTorusPoints, ← map_inv]
-  congr 1
-  funext j
-  fin_cases j <;>
-    simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-      Nat.succ_eq_add_one, Nat.reduceAdd, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-      Pi.inv_apply] <;>
-    apply Additive.ofMul.injective <;> simp only [ofMul_mul, ofMul_inv, ofMul_pow] <;> abel
+  rw [hpow, pow_two (fixedCoxeterWeylPoint A ^ 2), mul_conj_apply_of_conj_apply
+    (fixedCoxeterWeylPoint_sq_conj_weightTorusPoints A)
+    (fixedCoxeterWeylPoint_sq_conj_weightTorusPoints A), ← map_inv]
+  torus_coordinates
 
 /-- **The fourth power of the fixed Coxeter representative is not in the weight torus**, over
 a reduced coefficient algebra with a unit other than one: it inverts the torus, and such an
@@ -344,12 +318,12 @@ theorem fixedCoxeterWeylPoint_pow_eight_mem_centralizer_range_weightTorusPoints 
       Subgroup.centralizer ((weightTorusPoints A).range : Set (points A)) := by
   rintro _ ⟨s, rfl⟩
   have hpow : fixedCoxeterWeylPoint A ^ 8 = (fixedCoxeterWeylPoint A ^ 4) ^ 2 := pow_mul _ 4 2
+  have h4 (t : Fin 4 → Aˣ) : fixedCoxeterWeylPoint A ^ 4 * weightTorusPoints A t *
+      (fixedCoxeterWeylPoint A ^ 4)⁻¹ = weightTorusPoints A t⁻¹ := by
+    rw [fixedCoxeterWeylPoint_pow_four_conj_weightTorusPoints, map_inv]
   have h : fixedCoxeterWeylPoint A ^ 8 * weightTorusPoints A s *
       (fixedCoxeterWeylPoint A ^ 8)⁻¹ = weightTorusPoints A s := by
-    rw [hpow, ← MulAut.conj_apply, map_pow, pow_two, MulAut.mul_apply, MulAut.conj_apply,
-      MulAut.conj_apply,
-      fixedCoxeterWeylPoint_pow_four_conj_weightTorusPoints, ← map_inv,
-      fixedCoxeterWeylPoint_pow_four_conj_weightTorusPoints, map_inv, inv_inv]
+    rw [hpow, pow_two (fixedCoxeterWeylPoint A ^ 4), mul_conj_apply_of_conj_apply h4 h4, inv_inv]
   exact (mul_inv_eq_iff_eq_mul.mp h).symm
 
 end Torus

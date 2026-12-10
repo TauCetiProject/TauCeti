@@ -53,13 +53,9 @@ theorem geckSimpleReflectionTorusPoint_F4 {A : Type*} [CommRing A] (i : Fin 4)
   · subst hj
     rw [weylReflectTorusPoint_apply_same, Function.update_self, torusCharacter_def,
       Fin.prod_univ_four]
-    fin_cases j <;>
-      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue, cartanMatrix_F4,
-        CartanMatrix.F₄, Int.reduceNeg, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_fin_one, Matrix.cons_val_one, Matrix.cons_val, zpow_ofNat, zpow_neg,
-        pow_one, pow_zero, mul_one, one_mul, mul_inv_rev, inv_inv, Nat.succ_eq_add_one,
-        Nat.reduceAdd] <;>
-      apply Additive.ofMul.injective <;> simp only [ofMul_mul, ofMul_inv, ofMul_pow] <;> abel
+    -- Each coordinate is an identity in the commutative group of units, proved additively.
+    fin_cases j <;> apply Additive.ofMul.injective <;>
+      simp [cartanMatrix_F4, CartanMatrix.F₄, ofMul_mul, ofMul_inv, ofMul_pow] <;> abel
   · rw [weylReflectTorusPoint_apply_of_ne _ hj, Function.update_of_ne hj]
 
 end TauCeti.DynkinType
