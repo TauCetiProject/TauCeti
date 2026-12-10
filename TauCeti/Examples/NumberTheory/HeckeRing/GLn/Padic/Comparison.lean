@@ -131,8 +131,8 @@ example (g : GL (Fin 1) ℚ_[p]) : ∃ a : ℤ, g ∈ DoubleCoset.doubleCoset
     (by rw [coe_padicPrimeUnit, map_natCast]) g
   have hconst : (fun i : Fin 1 ↦ padicPrimeUnit p ^ a i) = fun _ ↦ padicPrimeUnit p ^ a 0 :=
     funext fun i ↦ by rw [Subsingleton.elim i 0]
-  rw [hconst] at ha
-  exact ⟨a 0, by rw [glPadicInt_eq_integralGL]; exact ha⟩
+  rw [hconst, ← integralGL, ← glPadicInt_eq_integralGL] at ha
+  exact ⟨a 0, ha⟩
 
 /-- **Rank one, `p⁻¹`**: the scalar `p⁻¹` does not have entries in `ℤ_p`. -/
 example : (padicScalar 1 p)⁻¹ ∉ padicIntEntries (Fin 1) p :=

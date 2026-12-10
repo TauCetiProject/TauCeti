@@ -94,9 +94,12 @@ theorem diagCoset_comp_perm (a : Fin n → ℕ) (σ : Equiv.Perm (Fin n)) :
     have hu : permutationGL (k := ℚ) σ⁻¹ ∈ GLnZ n :=
       map_permutationGL (Int.castRingHom ℚ) σ⁻¹ ▸ map_intCast_mem_GLnZ n _
     set t : Fin n → ℚˣ := fun i ↦ Units.mk0 (a i : ℚ) (Nat.cast_ne_zero.mpr (ha i).ne')
-    have ht : natDiagGL n a = diagGL t := Units.ext (by rw [natDiagGL_coe n a ha, diagGL_coe]; rfl)
-    have htσ : natDiagGL n (a ∘ σ) = diagGL fun i ↦ t (σ i) :=
-      Units.ext (by rw [natDiagGL_coe n (a ∘ σ) fun i ↦ ha (σ i), diagGL_coe]; rfl)
+    have ht : natDiagGL n a = diagGL t := Units.ext (by
+      rw [natDiagGL_coe n a ha, diagGL_coe]
+      simp only [t, Units.val_mk0])
+    have htσ : natDiagGL n (a ∘ σ) = diagGL fun i ↦ t (σ i) := Units.ext (by
+      rw [natDiagGL_coe n (a ∘ σ) fun i ↦ ha (σ i), diagGL_coe]
+      simp only [t, Units.val_mk0, Function.comp_apply])
     have key : natDiagGL n (a ∘ σ) =
         permutationGL σ⁻¹ * natDiagGL n a * (permutationGL σ⁻¹)⁻¹ := by
       rw [ht, htσ, permutationGL_mul_diagGL_mul_inv, inv_inv]
