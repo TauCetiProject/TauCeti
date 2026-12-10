@@ -55,8 +55,8 @@ namespace TauCeti.Seed
 
 section ChartInclusion
 
-variable {𝕂 C R F I K : Type*} [CommMonoidWithZero 𝕂] [CommSemiring C] [CommRing R] [Field F]
-  [Algebra C R] [Algebra C F] [Algebra R F] [IsScalarTower C R F]
+variable {𝕂 C R F I K : Type*} [CommMonoidWithZero 𝕂] [CommSemiring C] [CommSemiring R]
+  [Semifield F] [Algebra C R] [Algebra C F] [Algebra R F] [IsScalarTower C R F]
   [Fintype I] [DecidableEq I] {c : CoefficientSystem 𝕂 C} {row : K ↪ I}
 
 /-- A seed chart over `C` in `F` whose coordinates come from `x : I → R`, with selected frozen

@@ -168,7 +168,7 @@ theorem upperBound_eq_mutation_upperBound {V : Type*} (seed : V → Seed c row u
 
 section Realization
 
-variable {A : Type*} [CommRing A] [Algebra R A] [Algebra A B] [IsScalarTower R A B]
+variable {A : Type*} [CommSemiring A] [Algebra R A] [Algebra A B] [IsScalarTower R A B]
 
 /-- Restricting the ambient inclusion `A → B` when `s.upperBound S ≤ range (A → B)` gives an
 injective `R`-algebra homomorphism `s.upperBound S →ₐ[R] A`. -/

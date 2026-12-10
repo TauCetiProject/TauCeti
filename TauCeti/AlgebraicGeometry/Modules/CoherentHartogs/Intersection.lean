@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.CoherentHartogs
+public import TauCeti.AlgebraicGeometry.Modules.CoherentHartogs.Basic
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
 public import TauCeti.RingTheory.SerreCondition.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Depth
@@ -14,17 +14,17 @@ import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Localization.FractionRing
 
 /-!
-# Finite Laurent chart families and Hartogs intersection
+# Hartogs intersection for Laurent chart families
 
-On an integral locally Noetherian scheme `X`, the sections of `𝒪_X` over an open subset `W`
-equal the intersection of the section rings over any cover of `W`, inside the function field
-`K(X)`. When every point outside `W` has local ring of depth at least two, coherent Hartogs
-extension (`AlgebraicGeometry.Scheme.presheaf_map_leTop_bijective_of_two_le_depth`) identifies
-this intersection with the global functions `Γ(X, 𝒪_X)`.
+On an integral locally Noetherian scheme `X`, the sections of `𝒪_X` over a nonempty open subset `W`
+equal the intersection of the section rings over a cover of `W` by nonempty opens, inside the
+function field `K(X)`. When every point outside `W` has local ring of depth at least two,
+coherent Hartogs extension (`AlgebraicGeometry.Scheme.presheaf_map_leTop_bijective_of_two_le_depth`)
+identifies this intersection with the global functions `Γ(X, 𝒪_X)`.
 
-Applied to a finite family of coordinate lists `x_{t,i} ∈ Γ(X, 𝒪_X)` and the basic opens `D(∏_i
-x_{t,i})`, the Laurent subalgebras `C[x_{t,i}^{±1}]` lie in `Γ(X, D(∏_i x_{t,i}))`, so their
-intersection lies in `Γ(X, 𝒪_X)` whenever all points outside `⋃_t D(∏_i x_{t,i})` have depth
+For a nonempty family of finite coordinate lists of nonzero global functions
+`x_{t,i} ∈ Γ(X, 𝒪_X)`, each Laurent subalgebra `C[x_{t,i}^{±1}]` lies in `Γ(X, D(∏_i x_{t,i}))`.
+Their intersection lies in `Γ(X, 𝒪_X)` whenever all points outside `⋃_t D(∏_i x_{t,i})` have depth
 at least two.
 
 For an affine integral Noetherian scheme `Spec R` with fraction field `F`, the section ring on a
@@ -35,12 +35,13 @@ nonzero elements whose basic opens cover every height-one prime.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.iInf_range_germToFunctionField_eq_range`: sections over an open equal
-  the intersection of sections over any open cover inside `K(X)`.
+* `AlgebraicGeometry.Scheme.iInf_range_germToFunctionField_eq_range`: sections over a nonempty
+  open equal the intersection of sections over a cover by nonempty opens inside `K(X)`.
 * `AlgebraicGeometry.Scheme.iInf_range_germToFunctionField_eq_range_top_of_two_le_depth`: Hartogs
   intersection over a cover whose complement has depth at least two.
 * `AlgebraicGeometry.Scheme.iInf_adjoin_range_union_range_inv_le_range_top_of_two_le_depth`:
-  finite Laurent family inclusion into global functions under the depth-two hypothesis.
+  inclusion of the intersection of Laurent algebras into global functions under the depth-two
+  hypothesis.
 * `TauCeti.iInf_adjoin_inv_eq_range_of_two_le_depth` and
   `TauCeti.iInf_adjoin_inv_eq_range_of_satisfiesSerreS_two`: affine intersection `⋂_t R[a_t⁻¹] = R`
   under the depth-two hypothesis and under Serre's `(S₂)` condition.
