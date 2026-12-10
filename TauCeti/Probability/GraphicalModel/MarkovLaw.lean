@@ -8,12 +8,13 @@ module
 public import TauCeti.Probability.GraphicalModel.MeasureLaw
 public import TauCeti.Probability.GraphicalModel.UndirectedMarkov
 public import TauCeti.Probability.Independence.Conditional
+public import TauCeti.Probability.Independence.CylinderEvents
 
 /-!
 # The Markov properties of a law on a product space
 
-Let `G` be a simple graph on a finite index set `ι` and `P` a finite measure on the configurations
-`∀ i, X i` with values in standard Borel spaces `X i`. Writing `x_S` for the restriction of a
+Let `G` be a simple graph on a finite index set `ι` and `P` a finite measure on the standard
+Borel space of configurations `∀ i, X i`. Writing `x_S` for the restriction of a
 configuration to a set `S` of coordinates (`Finset.restrict`), the graph is read as a list of
 conditional independences of the coordinate blocks under `P` in three ways.
 
@@ -22,7 +23,7 @@ conditional independences of the coordinate blocks under `P` in three ways.
 * `P` is *locally Markov* for `G` when each coordinate is conditionally independent of the
   coordinates other than itself and its neighbours, given its neighbours.
 * `P` is *globally Markov* for `G` when `x_A ⟂ x_B ∣ x_S` for pairwise disjoint `A`, `B`, `S` such
-  that `S` separates `A` from `B` in `G`. This property is stated for a countable index set and
+  that `S` separates `A` from `B` in `G`. This property is stated for an arbitrary index set and
   finite `A`, `B`, `S`.
 
 Conditional independence is Mathlib's `ProbabilityTheory.CondIndepFun`, so no density, positivity
@@ -66,14 +67,13 @@ namespace SimpleGraph
 
 open TauCeti.MeasureTheory TauCeti.Probability
 
-variable {ι : Type*} {X : ι → Type*}
-  [∀ i, MeasurableSpace (X i)] [∀ i, StandardBorelSpace (X i)]
+variable {ι : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
 
 section Global
 
-variable [Countable ι]
+variable [StandardBorelSpace (∀ i, X i)]
 
-/-- The finite measure `P` on `∀ i, X i`, for a countable index set `ι`, is *globally Markov*
+/-- The finite measure `P` on `∀ i, X i` is *globally Markov*
 for `G` when, for pairwise disjoint finite sets `A`, `B`, `S` with `S` separating `A` from `B`
 in `G`, the blocks `x_A` and `x_B` are conditionally independent given `x_S`. -/
 def IsGlobalMarkovLaw (G : SimpleGraph ι) (P : Measure (∀ i, X i)) [IsFiniteMeasure P] : Prop :=
@@ -92,6 +92,10 @@ theorem isGlobalMarkovLaw_def {G : SimpleGraph ι} {P : Measure (∀ i, X i)} [I
 end Global
 
 variable [Fintype ι] [DecidableEq ι]
+
+section StandardBorel
+
+variable [StandardBorelSpace (∀ i, X i)]
 
 /-- The finite measure `P` on `∀ i, X i` is *pairwise Markov* for `G` when any two distinct
 non-adjacent coordinates are conditionally independent given all the other coordinates. -/
@@ -174,11 +178,14 @@ theorem IsGlobalMarkovLaw.isPairwiseMarkovLaw (h : G.IsGlobalMarkovLaw P) :
     G.IsPairwiseMarkovLaw P := by
   classical exact h.isLocalMarkovLaw.isPairwiseMarkovLaw
 
+end StandardBorel
+
 /-! ### Agreement with the Markov properties of a mass function -/
 
 section Finite
 
-variable [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)]
+variable [∀ i, Fintype (X i)] [∀ i, DecidableEq (X i)] [∀ i, MeasurableSingletonClass (X i)]
+  {G : SimpleGraph ι} {P : Measure (∀ i, X i)} [IsFiniteMeasure P]
 
 /-- On a finite state space a finite measure is pairwise Markov for `G` exactly when its mass
 function is. -/
