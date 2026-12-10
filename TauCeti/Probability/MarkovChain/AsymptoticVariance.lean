@@ -61,6 +61,11 @@ probability `π` such that `1 - P + Π` is invertible, as is the case for every 
 * `ProbabilityTheory.Kernel.asymptoticVariance_eq_sum_measureReal_mul_sub_sq`: the Poisson
   formula as the `π`-average `Σ_x π {x} (P (g ^ 2) x - (P g x) ^ 2)` of the row variances of `g`.
 * `ProbabilityTheory.Kernel.asymptoticVariance_nonneg`: `σ²(f) ≥ 0`.
+* `ProbabilityTheory.Kernel.asymptoticVariance_eq_zero_iff`: for an irreducible kernel,
+  `σ²(f) = 0` exactly when `f x - E_π f = u x - u y` for some `u` and every transition `x → y`
+  of positive probability; the reverse implication
+  (`ProbabilityTheory.Kernel.asymptoticVariance_eq_zero_of_forall_sub_integral_eq_sub`) only needs
+  `1 - P + Π` to be invertible.
 * `ProbabilityTheory.Kernel.Invariant.integral_variance_eq_sum_measureReal_mul_sub_sq`: for a
   stationary `π`, the `π`-mean of the row variances `Var[g; κ x]` is
   `Σ_x π {x} (g x ^ 2 - (P g x) ^ 2)`.
@@ -247,6 +252,56 @@ theorem asymptoticVariance_nonneg (hπ : κ.Invariant π)
     (fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f)]
   exact Finset.sum_nonneg fun x _ => mul_nonneg measureReal_nonneg
     (sub_nonneg.mpr (transitionMatrix_mulVec_apply_sq_le κ _ x))
+
+/-- The asymptotic variance vanishes when `f - E_π f` is a coboundary along the transitions:
+`f x - E_π f = u x - u y` for some `u` whenever `κ` moves from `x` to `y` with positive
+probability. Here `π` is a stationary probability of a Markov kernel such that `1 - P + Π` is
+invertible; irreducibility is not needed. -/
+theorem asymptoticVariance_eq_zero_of_forall_sub_integral_eq_sub (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {f u : S → ℝ}
+    (hu : ∀ x y, 0 < κ x {y} → f x - ∫ z, f z ∂π = u x - u y) :
+    κ.asymptoticVariance π f = 0 := by
+  -- `u` takes the value `u x - f₀ x` at every state charged from `x`, so it solves the Poisson
+  -- equation and is constant on the support of each row.
+  have hPu (x : S) : (κ.transitionMatrix *ᵥ u) x = u x - (f x - ∫ z, f z ∂π) := by
+    calc (κ.transitionMatrix *ᵥ u) x =
+          (κ.transitionMatrix *ᵥ fun _ => u x - (f x - ∫ z, f z ∂π)) x := by
+          simp only [transitionMatrix_mulVec_apply]
+          refine Finset.sum_congr rfl fun y _ => ?_
+          rcases eq_or_ne (κ x {y}) 0 with hy | hy
+          · simp [measureReal_def, hy]
+          · rw [hu x y (pos_iff_ne_zero.2 hy), sub_sub_cancel]
+      _ = u x - (f x - ∫ z, f z ∂π) := by rw [transitionMatrix_mulVec_const]
+  have hg : u - κ.transitionMatrix *ᵥ u = f - fun _ => ∫ x, f x ∂π := by
+    funext x
+    simp [hPu]
+  rw [asymptoticVariance_eq_sum_measureReal_mul_sub_sq hπ hA hg]
+  refine Finset.sum_eq_zero fun x _ => ?_
+  rw [← (transitionMatrix_mulVec_apply_sq_eq_iff κ u x).2 fun y hy => ?_, sub_self, mul_zero]
+  rw [hPu, hu x y hy, sub_sub_cancel]
+
+/-- **The asymptotic variance vanishes exactly on coboundaries.** For an irreducible Markov kernel
+with stationary probability `π`, `σ²(f) = 0` exactly when there is `u` with
+`f x - E_π f = u x - u y` whenever `κ` moves from `x` to `y` with positive probability. -/
+theorem asymptoticVariance_eq_zero_iff [IsIrreducible Measure.count κ] (hπ : κ.Invariant π)
+    (f : S → ℝ) :
+    κ.asymptoticVariance π f = 0 ↔
+      ∃ u : S → ℝ, ∀ x y, 0 < κ x {y} → f x - ∫ z, f z ∂π = u x - u y := by
+  have hA := isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π
+  refine ⟨fun h0 => ?_, fun ⟨u, hu⟩ =>
+    asymptoticVariance_eq_zero_of_forall_sub_integral_eq_sub hπ hA hu⟩
+  -- Every row variance of the Poisson solution `g = Z f` vanishes, since `π` charges every state.
+  set g := κ.fundamentalMatrix π *ᵥ f
+  have hg := fundamentalMatrix_mulVec_sub_transitionMatrix_mulVec hπ hA f
+  rw [asymptoticVariance_eq_sum_measureReal_mul_sub_sq hπ hA hg,
+    Finset.sum_eq_zero_iff_of_nonneg fun x _ => mul_nonneg measureReal_nonneg
+      (sub_nonneg.2 (transitionMatrix_mulVec_apply_sq_le κ g x))] at h0
+  refine ⟨g, fun x y hy => ?_⟩
+  have hx := (mul_eq_zero.1 (h0 x (Finset.mem_univ x))).resolve_left
+    (hπ.measureReal_singleton_pos x).ne'
+  have hf := congrFun hg x
+  simp only [Pi.sub_apply] at hf
+  rw [(transitionMatrix_mulVec_apply_sq_eq_iff κ g x).1 (sub_eq_zero.1 hx).symm y hy, hf]
 
 /-- The lazy chain, which stays put with probability `1 / 2` and otherwise moves according to
 `κ`, has asymptotic variance `2 σ²(f) + Var_π f`, for a stationary probability `π` of a Markov

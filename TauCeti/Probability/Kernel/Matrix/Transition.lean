@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Analysis.Convex.Mul
+import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Probability.Kernel.Invariance
 
@@ -36,7 +37,8 @@ the fundamental matrix of a finite chain.
   (`transitionMatrix_mulVec_apply_le_of_forall_le`,
   `le_transitionMatrix_mulVec_apply_of_forall_le`); for any kernel it is monotone
   (`transitionMatrix_mulVec_mono`). For a Markov kernel it also does not increase squares on
-  average (`transitionMatrix_mulVec_apply_sq_le`).
+  average (`transitionMatrix_mulVec_apply_sq_le`), with equality at `x` exactly when `g` is
+  constant on the states charged from `x` (`transitionMatrix_mulVec_apply_sq_eq_iff`).
 * `ProbabilityTheory.Kernel.nonpos_of_forall_le_sum_measureReal_mul`: the maximum principle. A
   function that is nonpositive on a set `A` reachable from every state and subharmonic off `A` is
   nonpositive.
@@ -161,6 +163,26 @@ theorem transitionMatrix_mulVec_apply_sq_le (κ : Kernel S S) [IsMarkovKernel κ
     (Even.convexOn_pow even_two).map_sum_le (t := Finset.univ)
       (fun y _ => transitionMatrix_nonneg κ x y) (sum_transitionMatrix_apply κ x)
       (fun y _ => Set.mem_univ (g y))
+
+/-- **The equality case of Jensen's inequality** for one step of a Markov kernel:
+`(P g x) ^ 2 = P (g ^ 2) x` exactly when `g` takes the value `P g x` at every state charged from
+`x`. -/
+theorem transitionMatrix_mulVec_apply_sq_eq_iff (κ : Kernel S S) [IsMarkovKernel κ]
+    (g : S → ℝ) (x : S) :
+    (κ.transitionMatrix *ᵥ g) x ^ 2 = (κ.transitionMatrix *ᵥ fun y => g y ^ 2) x ↔
+      ∀ y, 0 < κ x {y} → g y = (κ.transitionMatrix *ᵥ g) x := by
+  -- The weighted variance decomposition with `a = 0`:
+  -- `P (g ^ 2) x = (P g x) ^ 2 + ∑ y, κ(x, y) (P g x - g y) ^ 2`.
+  have hw : ∑ y, (κ x).real {y} = 1 := by simp
+  have hsum := Finset.sum_mul_sub_sq_eq Finset.univ hw 0 g
+  simp only [zero_sub, neg_sq] at hsum
+  simp only [transitionMatrix_mulVec_apply, hsum, left_eq_add]
+  rw [Finset.sum_eq_zero_iff_of_nonneg fun y _ => mul_nonneg measureReal_nonneg (sq_nonneg _)]
+  refine forall_congr' fun y => ?_
+  rw [mul_eq_zero, measureReal_eq_zero_iff, pow_eq_zero_iff two_ne_zero, sub_eq_zero,
+    or_iff_not_imp_left, pos_iff_ne_zero]
+  simp only [Finset.mem_univ, true_implies]
+  exact ⟨fun h hy => (h hy).symm, fun h hy => (h hy).symm⟩
 
 /-- If one step of a Markov kernel leaves a function unchanged at a point where it is maximal,
 then the function takes the same value at every state charged from that point. -/
