@@ -286,6 +286,13 @@ noncomputable instance instAddCommGroup : AddCommGroup (Hom F G) where
       G.subst_addInvX_self_eq_zero f.hasSubst i
   zsmul := zsmulRec
 
+/-- The coordinates of `f - g` substitute `f` and the negation of `g` into the codomain law. -/
+@[simp]
+theorem toPowerSeries_sub (f g : Hom F G) :
+    (f - g).toPowerSeries = fun i ↦
+      (G.law i).subst (Sum.elim f.toPowerSeries fun j ↦ (G.addInvX j).subst g.toPowerSeries) := by
+  rw [sub_eq_add_neg, toPowerSeries_add, toPowerSeries_neg]
+
 /-- Composition commutes with negation of its outer homomorphism. -/
 @[simp]
 theorem neg_comp (g : Hom G H) (f : Hom F G) : (-g).comp f = -g.comp f :=
