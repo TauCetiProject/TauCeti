@@ -11,8 +11,10 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Eigenform
 public import TauCeti.NumberTheory.ModularForms.Newforms.Newform
 public import TauCeti.NumberTheory.ModularForms.LFunction.Reflection
 public import TauCeti.NumberTheory.DirichletCharacter.Conductor
+public import TauCeti.NumberTheory.LSeries.SmoothFactor
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
+import Mathlib.NumberTheory.LSeries.Nonvanishing
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.LSeries.EulerProduct
 import TauCeti.NumberTheory.ModularForms.LFunction.Basic
@@ -93,6 +95,8 @@ many factors at the primes dividing `Q` gives `χ(ℓ) = χ'(ℓ)`; that compari
 * `HeckeRing.GL2.Newform.smoothFactor_mul_LFunction_eq`: the same after the functional equations
   of the Dirichlet L-functions at `2 - w` and `4 - 2w`, with every L-function in its half-plane of
   absolute convergence and the remaining factors collected in `Newform.smoothFactor`.
+* `HeckeRing.GL2.Newform.isSmoothFactor_smoothFactor`: `Newform.smoothFactor` is `D^s` times a
+  nonzero Dirichlet series supported on the `Q`-smooth numbers (`TauCeti.LSeries.IsSmoothFactor`).
 
 ## References
 
@@ -634,8 +638,8 @@ conductor, `ε(ψ₀)` for the root number, `P⁺(ψ, z) = ∏_{p ∣ Q} (1 - ψ
 `    · ε(χ₀) c(χ)^(1/2-z) P⁺(χ, z) P⁻(χ', z) · ε((χ'²)₀) c(χ'²)^(1/2-2z) P⁺(χ'², 2z) P⁻(χ², 2z)`.
 
 Apart from constants, it is a finite product of powers of `N` and of the conductors, which divide
-`Q`, and of Euler factors at the primes dividing `Q`. -/
-@[expose] noncomputable def smoothFactor (f : Newform N k) (g : Newform M k) (hN : N ∣ Q)
+`Q`, and of Euler factors at the primes dividing `Q` (`Newform.isSmoothFactor_smoothFactor`). -/
+noncomputable def smoothFactor (f : Newform N k) (g : Newform M k) (hN : N ∣ Q)
     (hM : M ∣ Q) (s : ℂ) : ℂ :=
   f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
     (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (s - k) +
@@ -654,6 +658,68 @@ Apart from constants, it is a finite product of powers of `N` and of the conduct
         (p : ℂ) ^ (4 * s - 2 * k - 2))) *
       ∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift ^ 2).primitiveCharacter⁻¹ p *
         (p : ℂ) ^ (2 * k - 4 * s + 1)))
+
+/-- The value of `Newform.smoothFactor` at `s`. -/
+theorem smoothFactor_def (f : Newform N k) (g : Newform M k) (hN : N ∣ Q) (hM : M ∣ Q) (s : ℂ) :
+    smoothFactor f g hN hM s = f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
+      (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (s - k) +
+        f.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (2 * (s - k)))) *
+      (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 g.conj.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
+        g.conj.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (-2 * s))) *
+      ((changeLevel hN f.dirichletLift).primitiveCharacter.rootNumber *
+        ((changeLevel hN f.dirichletLift).conductor : ℂ) ^ (2 * s - k - 1 / 2) *
+        (∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift).primitiveCharacter p *
+          (p : ℂ) ^ (2 * s - k - 1))) *
+        ∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift).primitiveCharacter⁻¹ p *
+          (p : ℂ) ^ (k - 2 * s))) *
+      ((changeLevel hM g.dirichletLift ^ 2).primitiveCharacter.rootNumber *
+        ((changeLevel hM g.dirichletLift ^ 2).conductor : ℂ) ^ (4 * s - 2 * k - 3 / 2) *
+        (∏ p ∈ Q.primeFactors, (1 - (changeLevel hM g.dirichletLift ^ 2).primitiveCharacter p *
+          (p : ℂ) ^ (4 * s - 2 * k - 2))) *
+        ∏ p ∈ Q.primeFactors, (1 - (changeLevel hN f.dirichletLift ^ 2).primitiveCharacter⁻¹ p *
+          (p : ℂ) ^ (2 * k - 4 * s + 1))) := by
+  rw [smoothFactor]
+
+open TauCeti.LSeries in
+/-- **The factor in front of the Dirichlet L-functions is a smooth factor.** For `Q ≠ 0`,
+`Newform.smoothFactor` is `D^s` times a nonzero Dirichlet series that converges absolutely
+everywhere and is supported on the `Q`-smooth numbers (`TauCeti.LSeries.IsSmoothFactor`): it is a
+product of nonzero constants, of powers `n^(j s + w)` of divisors `n` of `Q`, and of Euler factors
+at the prime factors of `Q`. -/
+theorem isSmoothFactor_smoothFactor (f : Newform N k) (g : Newform M k) (hN : N ∣ Q)
+    (hM : M ∣ Q) : IsSmoothFactor Q (smoothFactor f g hN hM) := by
+  have hdvd {n : ℕ} (hn : n ∣ Q) : n ∈ Nat.factoredNumbers Q.primeFactors :=
+    Nat.mem_factoredNumbers_iff_primeFactors_subset.mpr
+      ⟨ne_zero_of_dvd_ne_zero (NeZero.ne Q) hn, Nat.primeFactors_mono hn (NeZero.ne Q)⟩
+  have hsm {p : ℕ} (hp : p ∈ Q.primeFactors) := hdvd (Nat.dvd_of_mem_primeFactors hp)
+  have hgt {p : ℕ} (hp : p ∈ Q.primeFactors) := (Nat.prime_of_mem_primeFactors hp).one_lt
+  -- the Fricke pseudo-eigenvalue, the power of `N`, and the Euler factors of `f` and `g.conj`
+  have hfg : IsSmoothFactor Q fun s ↦ f.frickePseudoEigenvalue * (N : ℂ) ^ (s - (k : ℂ) / 2) *
+      (∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 f.toCuspForm).coeff p * (p : ℂ) ^ (s - k) +
+        f.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (2 * (s - k)))) *
+      ∏ p ∈ Q.primeFactors, (1 - (qExpansion 1 g.conj.toCuspForm).coeff p * (p : ℂ) ^ (-s) +
+        g.conj.dirichletLift p * (p : ℂ) ^ (k - 1) * (p : ℂ) ^ (-2 * s)) :=
+    .mul (.mul (.mul (isSmoothFactor_const f.frickePseudoEigenvalue_ne_zero)
+      (isSmoothFactor_cpow (hdvd hN) 1 (-((k : ℂ) / 2)) fun s ↦ by push_cast; ring))
+      (.prod fun p hp ↦ isSmoothFactor_eulerFactor_sub (hsm hp) (hgt hp) _ _ _))
+      (.prod fun p hp ↦ isSmoothFactor_eulerFactor (hsm hp) (hgt hp) _ _)
+  -- the factor `ε(ψ₀) c(ψ)^(1/2-z) P⁺(ψ, z) P⁻(ψ', z)` of a functional equation, at `z = w - j s`
+  have hfe (ψ ψ' : DirichletCharacter ℂ Q) {j : ℕ} (hj : j ≠ 0) (w : ℂ) {e₁ e₂ e₃ : ℂ → ℂ}
+      (he₁ : ∀ s, e₁ s = j * s + (1 / 2 - w)) (he₂ : ∀ s, e₂ s = j * s + -w)
+      (he₃ : ∀ s, e₃ s = w - 1 - j * s) :
+      IsSmoothFactor Q fun s ↦ ψ.primitiveCharacter.rootNumber * (ψ.conductor : ℂ) ^ e₁ s *
+        (∏ p ∈ Q.primeFactors, (1 - ψ.primitiveCharacter p * (p : ℂ) ^ e₂ s)) *
+        ∏ p ∈ Q.primeFactors, (1 - ψ'.primitiveCharacter⁻¹ p * (p : ℂ) ^ e₃ s) :=
+    .mul (.mul (.mul (isSmoothFactor_const (rootNumber_ne_zero ψ.primitiveCharacter_isPrimitive))
+      (isSmoothFactor_cpow (hdvd (conductor_dvd_level ψ)) j _ he₁))
+      (.prod fun p hp ↦ isSmoothFactor_one_sub_cpow (hsm hp) (hgt hp) _ _ hj he₂))
+      (.prod fun p hp ↦ isSmoothFactor_one_sub_cpow_sub (hsm hp) (hgt hp) _ _ hj he₃)
+  -- the factors of the functional equations at `z = k - 2s + 1` and at `2z`
+  unfold smoothFactor
+  exact .mul (.mul hfg (hfe _ _ two_ne_zero (k + 1) (fun s ↦ by push_cast; ring)
+    (fun s ↦ by push_cast; ring) fun s ↦ by push_cast; ring))
+    (hfe _ _ four_ne_zero (2 * k + 2) (fun s ↦ by push_cast; ring) (fun s ↦ by push_cast; ring)
+      fun s ↦ by push_cast; ring)
 
 /-- The identity of `Newform.smoothFactor_mul_LFunction_eq` at a point where the archimedean
 factors of the functional equations do not vanish. -/

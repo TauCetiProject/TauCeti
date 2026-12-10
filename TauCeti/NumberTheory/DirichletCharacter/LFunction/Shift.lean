@@ -14,14 +14,16 @@ import TauCeti.NumberTheory.LSeries.Twist
 # Translates of Dirichlet L-functions as Dirichlet series
 
 For a Dirichlet character `ψ` modulo `Q` and `w : ℂ`, the arithmetic function
-`DirichletCharacter.twistCoeff ψ w` has the values `ψ(n) n^w`. Its Dirichlet series at `z` is that
-of `ψ` at `z - w` (`TauCeti.LSeries.LSeries_mul_natCast_cpow`), so on `Re (z - w) > 1` it sums to
-the translate `L(z - w, ψ)` of the Dirichlet L-function. Like `ψ`, it is supported on the integers
-coprime to `Q`, and it takes the value `1` at `1`.
+`DirichletCharacter.twistCoeff ψ w` has the value `ψ(n) n^w` at `n ≥ 1`, and `0` at `0`. For
+every `z`, its L-series at `z` is the L-series of `ψ` at `z - w`
+(`TauCeti.LSeries.LSeries_mul_natCast_cpow`), so for `Q ≠ 0` and `Re (z - w) > 1` it sums to the
+Dirichlet L-function `LFunction ψ (z - w)`. Like `ψ`, it is supported on the integers coprime to
+`Q`, and it takes the value `1` at `1`.
 
 ## Main definitions
 
-* `DirichletCharacter.twistCoeff ψ w`: the arithmetic function `n ↦ ψ(n) n^w`.
+* `DirichletCharacter.twistCoeff ψ w`: the arithmetic function `n ↦ ψ(n) n^w` for `n ≥ 1`, with
+  the value `0` at `0`.
 
 ## Main results
 
@@ -29,8 +31,8 @@ coprime to `Q`, and it takes the value `1` at `1`.
   coprime to `Q`.
 * `DirichletCharacter.LSeries_twistCoeff`, `DirichletCharacter.LSeriesSummable_twistCoeff_iff`:
   its L-series at `z` is the L-series of `ψ` at `z - w`.
-* `DirichletCharacter.LSeriesHasSum_twistCoeff`: on `Re (z - w) > 1` its L-series sums to
-  `L(z - w, ψ)`.
+* `DirichletCharacter.LSeriesHasSum_twistCoeff`: for `Q ≠ 0` and `Re (z - w) > 1`, its L-series
+  at `z` sums to `LFunction ψ (z - w)`.
 
 ## References
 
@@ -46,7 +48,8 @@ namespace DirichletCharacter
 
 variable {Q : ℕ} (ψ : DirichletCharacter ℂ Q) (w : ℂ)
 
-/-- The coefficients `ψ(n) n^w` of the Dirichlet series `L(s - w, ψ)`. -/
+/-- The arithmetic function with value `ψ(n) n^w` at `n ≥ 1` (and `0` at `0`): the coefficients of
+the L-series of `ψ` at `s - w`, as a function of `s`. -/
 noncomputable def twistCoeff : ArithmeticFunction ℂ :=
   toArithmeticFunction fun n ↦ ψ n * (n : ℂ) ^ w
 
@@ -81,11 +84,12 @@ theorem LSeriesSummable_twistCoeff_iff {z : ℂ} :
   rw [twistCoeff, LSeriesSummable_congr z fun hn ↦ TauCeti.toArithmeticFunction_apply _ hn,
     TauCeti.LSeries.LSeriesSummable_mul_natCast_cpow_iff]
 
-/-- On `Re (z - w) > 1`, the L-series of `twistCoeff ψ w` sums to `L(z - w, ψ)`. -/
+/-- For `Q ≠ 0` and `Re (z - w) > 1`, the L-series of `twistCoeff ψ w` at `z` sums to the Dirichlet
+L-function `LFunction ψ (z - w)`. -/
 theorem LSeriesHasSum_twistCoeff [NeZero Q] {z : ℂ} (hz : 1 < (z - w).re) :
     LSeriesHasSum ↗(ψ.twistCoeff w) z (LFunction ψ (z - w)) := by
-  rw [LFunction_eq_LSeries ψ hz, ← LSeries_twistCoeff ψ w z]
-  exact ((LSeriesSummable_twistCoeff_iff ψ w).mpr
-    (ψ.LSeriesSummable_of_one_lt_re hz)).LSeriesHasSum
+  rw [twistCoeff, LSeriesHasSum_congr z _ fun hn ↦ TauCeti.toArithmeticFunction_apply _ hn,
+    TauCeti.LSeries.LSeriesHasSum_mul_natCast_cpow_iff, LFunction_eq_LSeries ψ hz]
+  exact (ψ.LSeriesSummable_of_one_lt_re hz).LSeriesHasSum
 
 end DirichletCharacter

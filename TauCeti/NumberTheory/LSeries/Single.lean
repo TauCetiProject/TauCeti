@@ -5,30 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.LSeries.Convolution
-import TauCeti.NumberTheory.LSeries.Convolution
+public import Mathlib.NumberTheory.LSeries.Basic
+public import TauCeti.NumberTheory.ArithmeticFunction.Single
 
 /-!
-# Arithmetic functions supported at one index and their L-series
+# The L-series of functions supported at one index
 
-`ArithmeticFunction.single m c` is the arithmetic function with value `c` at `m ≠ 0` and `0`
-elsewhere (it is `0` for `m = 0`). Its L-series is the single term `c m^(-s)`, which converges
-everywhere. Dirichlet convolution with it moves the values of an arithmetic function `F` to the
-multiples of `m`, `(single m c * F)(m k) = c F(k)`, so the L-series of `single m c * F` is
-`c m^(-s)` times that of `F`, whether or not the latter converges.
-
-## Main definitions
-
-* `ArithmeticFunction.single`: the arithmetic function with value `c` at `m` and `0` elsewhere.
+For `m ≠ 0`, the L-series of the function with value `c` at `m` and `0` elsewhere, as
+`Pi.single m c` or as the arithmetic function `ArithmeticFunction.single m c`, is the single term
+`c m^(-s)`. For `m = 0` both L-series are `0`, because an L-series does not see the value at `0`.
+In every case they converge absolutely everywhere. For `m ≠ 0`, Dirichlet convolution with
+`ArithmeticFunction.single m c` moves the values of an arithmetic function `F` to the multiples of
+`m` (`ArithmeticFunction.single_mul_apply`), so the L-series of `single m c * F` is `c m^(-s)`
+times that of `F`, whether or not the latter converges.
 
 ## Main results
 
-* `LSeries_pi_single`, `LSeriesSummable_pi_single`: the L-series of `Pi.single m c` is
-  `c m^(-s)` and converges everywhere.
+* `TauCeti.LSeries.LSeries_pi_single`, `TauCeti.LSeries.LSeriesSummable_pi_single`: the L-series
+  of `Pi.single m c` is `c m^(-s)` for `m ≠ 0`, and it converges absolutely everywhere.
 * `ArithmeticFunction.LSeries_single`, `ArithmeticFunction.LSeriesSummable_single`: the same for
   `ArithmeticFunction.single m c`.
-* `ArithmeticFunction.single_mul_apply`: `(single m c * F)(n)` is `c F(n / m)` if `m ∣ n` and `0`
-  otherwise.
 * `ArithmeticFunction.LSeries_single_mul`: `L(single m c * F, s) = c m^(-s) L(F, s)` for `m ≠ 0`.
 
 ## References
@@ -39,6 +35,8 @@ multiples of `m`, `(single m c * F)(m k) = c F(k)`, so the L-series of `single m
 public section
 
 open scoped LSeries.notation
+
+namespace TauCeti.LSeries
 
 /-- The L-series of the function with value `c` at `m ≠ 0` and `0` elsewhere is `c m^(-s)`. -/
 theorem LSeries_pi_single {m : ℕ} (hm : m ≠ 0) (c s : ℂ) :
@@ -51,71 +49,25 @@ theorem LSeriesSummable_pi_single (m : ℕ) (c s : ℂ) : LSeriesSummable (Pi.si
   summable_of_ne_finset_zero (s := {m}) fun n hn ↦ by
     simp [LSeries.term_def, Pi.single_eq_of_ne (Finset.notMem_singleton.mp hn)]
 
+end TauCeti.LSeries
+
 namespace ArithmeticFunction
-
-variable {R : Type*}
-
-section Zero
-
-variable [Zero R]
-
-/-- The arithmetic function with value `c` at `m` and `0` elsewhere; it is `0` for `m = 0`. -/
-def single (m : ℕ) (c : R) : ArithmeticFunction R :=
-  toArithmeticFunction (Pi.single m c)
-
-/-- The value of `single m c` at `m ≠ 0` is `c`. -/
-theorem single_apply_self {m : ℕ} (hm : m ≠ 0) (c : R) : single m c m = c := by
-  simp [single, TauCeti.toArithmeticFunction_apply _ hm]
-
-/-- The value of `single m c` off `m` is `0`. -/
-theorem single_apply_of_ne {m n : ℕ} (h : n ≠ m) (c : R) : single m c n = 0 := by
-  simp [single, toArithmeticFunction, Pi.single_eq_of_ne h]
-
-/-- `single m c` is nonzero for `m ≠ 0` and `c ≠ 0`. -/
-theorem single_ne_zero {m : ℕ} (hm : m ≠ 0) {c : R} (hc : c ≠ 0) : single m c ≠ 0 :=
-  fun h ↦ hc (by rw [← single_apply_self hm c, h, zero_apply])
-
-/-- `single m c` is supported on `{m}`. -/
-theorem support_single_subset (m : ℕ) (c : R) : Function.support (single m c) ⊆ {m} :=
-  fun _ hn ↦ by_contra fun h ↦ hn (single_apply_of_ne h c)
-
-end Zero
-
-/-- Convolution with `single m c` moves the values of `F` to the multiples of `m`, multiplied by
-`c`. -/
-theorem single_mul_apply [Semiring R] (m : ℕ) (c : R) (F : ArithmeticFunction R) (n : ℕ) :
-    (single m c * F) n = if m ∣ n then c * F (n / m) else 0 := by
-  rw [ArithmeticFunction.mul_apply]
-  split_ifs with h
-  · rcases eq_or_ne n 0 with rfl | hn
-    · simp
-    have hm : m ≠ 0 := ne_zero_of_dvd_ne_zero hn h
-    rw [Finset.sum_eq_single (m, n / m), single_apply_self hm]
-    · rintro ⟨a, b⟩ hab hne
-      rw [Nat.mem_divisorsAntidiagonal] at hab
-      refine mul_eq_zero_of_left (single_apply_of_ne (fun ha ↦ hne ?_) c) _
-      dsimp only at ha hab
-      subst ha
-      rw [← hab.1, Nat.mul_div_cancel_left b (Nat.pos_of_ne_zero hm)]
-    · exact fun hmn ↦ absurd (Nat.mem_divisorsAntidiagonal.mpr ⟨Nat.mul_div_cancel' h, hn⟩) hmn
-  · refine Finset.sum_eq_zero fun ⟨a, b⟩ hab ↦ mul_eq_zero_of_left (single_apply_of_ne ?_ c) _
-    rintro rfl
-    exact h ⟨b, (Nat.mem_divisorsAntidiagonal.mp hab).1.symm⟩
 
 /-- The L-series of `single m c` is `c m^(-s)`, for `m ≠ 0`. -/
 theorem LSeries_single {m : ℕ} (hm : m ≠ 0) (c s : ℂ) :
     LSeries ↗(single m c) s = c * (m : ℂ) ^ (-s) := by
-  rw [← LSeries_pi_single hm]
-  exact LSeries_congr (fun hn ↦ TauCeti.toArithmeticFunction_apply _ hn) s
+  rw [← TauCeti.LSeries.LSeries_pi_single hm]
+  exact LSeries_congr (fun hn ↦ by simp [single_apply, hn]) s
 
 /-- The L-series of `single m c` converges absolutely everywhere. -/
 theorem LSeriesSummable_single (m : ℕ) (c s : ℂ) : LSeriesSummable ↗(single m c) s :=
-  (LSeriesSummable_congr s fun hn ↦ TauCeti.toArithmeticFunction_apply _ hn).mpr
-    (LSeriesSummable_pi_single m c s)
+  (LSeriesSummable_congr s fun hn ↦ by simp [single_apply, hn]).mpr
+    (TauCeti.LSeries.LSeriesSummable_pi_single m c s)
 
 /-- **Convolution with a function supported at one index.** For `m ≠ 0`,
-`L(single m c * F, s) = c m^(-s) L(F, s)`. No convergence is assumed: the terms of the left side
-are those of the right side, moved to the multiples of `m`, so the two series converge together. -/
+`L(single m c * F, s) = c m^(-s) L(F, s)`. No convergence is assumed: the terms of the series on
+the left are those of the series of `F`, multiplied by `c m^(-s)` and moved to the multiples of
+`m`. -/
 theorem LSeries_single_mul {m : ℕ} (hm : m ≠ 0) (c : ℂ) (F : ArithmeticFunction ℂ) (s : ℂ) :
     LSeries ↗(single m c * F) s = c * (m : ℂ) ^ (-s) * LSeries ↗F s := by
   have hterm (k : ℕ) : LSeries.term ↗(single m c * F) s (m * k) =

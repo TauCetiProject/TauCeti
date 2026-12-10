@@ -26,8 +26,8 @@ in the finite set `S`. This file describes these numbers through `p`-adic valuat
   the reciprocal case `TauCeti.hasSum_inv_factoredNumbers` and the version
   `TauCeti.hasSum_rpow_neg_smoothNumbers` for the `N`-smooth numbers;
 * `Nat.pow_mem_factoredNumbers`: powers of `S`-factored numbers are `S`-factored;
-* `Nat.coprime_of_mem_factoredNumbers`: a number all of whose prime factors divide `Q` is coprime
-  to every number coprime to `Q`.
+* `Nat.coprime_of_mem_factoredNumbers`: an element of `Nat.factoredNumbers Q.primeFactors` is
+  coprime to every number coprime to `Q`.
 
 The valuation results are the arithmetic inputs for describing the rational `S`-units. The
 reciprocal sum bounds harmonic sums over integers whose prime factors are restricted, as in the
@@ -115,8 +115,9 @@ theorem pow_mem_factoredNumbers {S : Finset ℕ} {n : ℕ} (hn : n ∈ factoredN
   | zero => simp [mem_factoredNumbers]
   | succ j ih => exact pow_succ n j ▸ mul_mem_factoredNumbers ih hn
 
-/-- A number all of whose prime factors divide `Q` is coprime to every number coprime to `Q`: a
-common prime factor would divide both `Q` and a number coprime to it. -/
+/-- An element of `Nat.factoredNumbers Q.primeFactors`, a nonzero number whose prime factors are
+prime factors of `Q`, is coprime to every number coprime to `Q`: a common prime factor would divide
+both `Q` and a number coprime to it. -/
 theorem coprime_of_mem_factoredNumbers {Q m r : ℕ} (hm : m ∈ factoredNumbers Q.primeFactors)
     (hr : r.Coprime Q) : m.Coprime r := by
   rw [mem_factoredNumbers_iff_primeFactors_subset] at hm

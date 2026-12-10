@@ -7,15 +7,11 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.LFunction
 public import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Nebentypus
-import Mathlib.NumberTheory.LSeries.Nonvanishing
+import TauCeti.NumberTheory.ArithmeticFunction.Defs
 import TauCeti.NumberTheory.ArithmeticFunction.Misc
-import TauCeti.NumberTheory.ArithmeticFunction.SmoothCoprime
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Shift
 import TauCeti.NumberTheory.DirichletCharacter.PrimeValues
 import TauCeti.NumberTheory.LSeries.DilateSq
-import TauCeti.NumberTheory.LSeries.SmoothFactor
-import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
-import TauCeti.NumberTheory.ModularForms.Newforms.Fricke
 
 /-!
 # Strong multiplicity one across levels from the coefficients at the primes
@@ -39,11 +35,11 @@ is a product of Dirichlet L-functions of characters modulo `Q`, `B_g` is the sam
 `χ'` exchanged, and `A_f`, `A_g` (`Newform.smoothFactor`) are finite products of constants, powers
 `n^s` and Euler factors at the primes dividing `Q`. So `A_f(s) = D^s ∑ α(n) n^(-s)` for some `D`
 and some nonzero `α` supported on the `Q`-smooth numbers `Nat.factoredNumbers Q.primeFactors`, the
-positive integers all of whose prime factors divide `Q` (`LSeries.IsSmoothFactor`). The
-coefficients `b_f` of `B_f` are supported on the integers prime to `Q`, with `b_f(1) = 1`.
-Clearing the powers `D^s` and comparing coefficients, the `Q`-smooth and the coprime parts
-separate, so `b_f = b_g` (`LSeries.IsSmoothFactor.eq_of_mul_eq_mul`). At the square of a prime
-`ℓ ∤ Q`,
+positive integers all of whose prime factors divide `Q` (`TauCeti.LSeries.IsSmoothFactor`,
+`Newform.isSmoothFactor_smoothFactor`). The coefficients `b_f` of `B_f` are supported on the
+integers prime to `Q`, with `b_f(1) = 1`. Clearing the powers `D^s` and comparing coefficients,
+the `Q`-smooth and the coprime parts separate, so `b_f = b_g`
+(`TauCeti.LSeries.IsSmoothFactor.eq_of_mul_eq_mul`). At the square of a prime `ℓ ∤ Q`,
 
 `b_f(ℓ²) = χ(ℓ)⁻¹ ℓ^k + χ'(ℓ)⁻¹ ℓ^(k-1)` and `b_g(ℓ²) = χ'(ℓ)⁻¹ ℓ^k + χ(ℓ)⁻¹ ℓ^(k-1)`,
 
@@ -67,7 +63,7 @@ All in the namespace `HeckeRing.GL2.Newform`:
 
 public section
 
-open UpperHalfPlane LSeries DirichletCharacter ArithmeticFunction
+open UpperHalfPlane DirichletCharacter ArithmeticFunction
 open scoped LSeries.notation
 
 namespace HeckeRing.GL2.Newform
@@ -76,14 +72,17 @@ variable {Q : ℕ}
 
 /-! ### The Dirichlet L-functions of the nebentypus identity as one Dirichlet series -/
 
-/-- The coefficients of `L(2s - k, ψ₁) L(4s - 2k - 1, ψ₂) L(2s - k + 1, ψ₃) L(4s - 2k + 2, ψ₄)`. -/
+/-- The Dirichlet coefficients of the product of the L-series of `ψ₁` at `2s - k`, of `ψ₂` at
+`4s - 2k - 1`, of `ψ₃` at `2s - k + 1` and of `ψ₄` at `4s - 2k + 2`. For `Q ≠ 0` and
+`Re s > k / 2 + 1 / 2` its L-series sums to the product of the Dirichlet L-functions `LFunction`
+at these points (`LSeriesHasSum_bCoeff`). -/
 private noncomputable def bCoeff (k : ℤ) (ψ₁ ψ₂ ψ₃ ψ₄ : DirichletCharacter ℂ Q) :
     ArithmeticFunction ℂ :=
   (ψ₁.twistCoeff k * (ψ₂.twistCoeff (2 * k + 1)).dilateSq * ψ₃.twistCoeff (k - 1) *
     (ψ₄.twistCoeff (2 * k - 2)).dilateSq).dilateSq
 
 private theorem LSeriesHasSum_bCoeff [NeZero Q] (k : ℤ) (ψ₁ ψ₂ ψ₃ ψ₄ : DirichletCharacter ℂ Q)
-    {s : ℂ} (hs : (k : ℝ) / 2 + 1 < s.re) :
+    {s : ℂ} (hs : (k : ℝ) / 2 + 1 / 2 < s.re) :
     LSeriesHasSum ↗(bCoeff k ψ₁ ψ₂ ψ₃ ψ₄) s (LFunction ψ₁ (2 * s - k) *
       LFunction ψ₂ (4 * s - 2 * k - 1) * LFunction ψ₃ (2 * s - k + 1) *
         LFunction ψ₄ (2 * (2 * s - k + 1))) := by
@@ -127,75 +126,38 @@ private theorem support_bCoeff_subset (k : ℤ) (ψ₁ ψ₂ ψ₃ ψ₄ : Diric
 
 private theorem bCoeff_apply_one (k : ℤ) (ψ₁ ψ₂ ψ₃ ψ₄ : DirichletCharacter ℂ Q) :
     bCoeff k ψ₁ ψ₂ ψ₃ ψ₄ 1 = 1 := by
-  -- a dilation by squares keeps its value at `1 = 1²`
-  have hone (F : ArithmeticFunction ℂ) : F.dilateSq 1 = F 1 := by
-    simpa only [one_pow] using F.dilateSq_apply_sq 1
-  simp only [bCoeff, hone, ArithmeticFunction.mul_apply_one, twistCoeff_apply_one, mul_one]
+  simp only [bCoeff, dilateSq_apply_one, ArithmeticFunction.mul_apply_one, twistCoeff_apply_one,
+    mul_one]
 
-/-- At the square of a prime `ℓ` only `L(2s - k, ψ₁)` and `L(2s - k + 1, ψ₃)` contribute. -/
+/-- At the square of a prime `ℓ` only the L-series of `ψ₁` and `ψ₃` contribute. -/
 private theorem bCoeff_apply_sq (k : ℤ) (ψ₁ ψ₂ ψ₃ ψ₄ : DirichletCharacter ℂ Q) {ℓ : ℕ}
     (hℓ : ℓ.Prime) :
     bCoeff k ψ₁ ψ₂ ψ₃ ψ₄ (ℓ ^ 2) = ψ₁ ℓ * (ℓ : ℂ) ^ (k : ℂ) + ψ₃ ℓ * (ℓ : ℂ) ^ ((k : ℂ) - 1) := by
   -- a convolution at `ℓ = ℓ¹` has the two terms at `(1, ℓ)` and `(ℓ, 1)`
   have hmul (F G : ArithmeticFunction ℂ) : (F * G) ℓ = F 1 * G ℓ + F ℓ * G 1 := by
     simpa [Finset.Nat.antidiagonal_succ, add_comm] using mul_apply_prime_pow F G hℓ 1
-  -- a dilation by squares vanishes at `ℓ` and keeps its value at `1 = 1²`
+  -- a dilation by squares vanishes at `ℓ`
   have hsq (F : ArithmeticFunction ℂ) : F.dilateSq ℓ = 0 :=
     F.dilateSq_apply_of_not_isSquare hℓ.prime.not_isSquare
-  have hone (F : ArithmeticFunction ℂ) : F.dilateSq 1 = F 1 := by
-    simpa only [one_pow] using F.dilateSq_apply_sq 1
   rw [bCoeff, dilateSq_apply_sq, hmul, hmul, hmul, hsq, hsq, twistCoeff_apply _ _ hℓ.ne_zero,
     twistCoeff_apply _ _ hℓ.ne_zero]
-  simp only [hone, ArithmeticFunction.mul_apply_one, twistCoeff_apply_one]
+  simp only [dilateSq_apply_one, ArithmeticFunction.mul_apply_one, twistCoeff_apply_one]
   ring
 
 /-! ### Comparing the coefficients of the nebentypus identity -/
 
 variable {N M : ℕ} [NeZero N] [NeZero M] {k : ℤ}
 
-/-- The factor in front of the Dirichlet L-functions is `D^s` times a nonzero Dirichlet series
-supported on the `Q`-smooth numbers: a product of nonzero constants, powers of divisors of `Q` and
-Euler factors at the primes dividing `Q`. -/
-private theorem isSmoothFactor_smoothFactor [NeZero Q] (f : Newform N k) (g : Newform M k)
-    (hN : N ∣ Q) (hM : M ∣ Q) : IsSmoothFactor Q (smoothFactor f g hN hM) := by
-  have hdvd {n : ℕ} (hn : n ∣ Q) : n ∈ Nat.factoredNumbers Q.primeFactors :=
-    Nat.mem_factoredNumbers_iff_primeFactors_subset.mpr
-      ⟨ne_zero_of_dvd_ne_zero (NeZero.ne Q) hn, Nat.primeFactors_mono hn (NeZero.ne Q)⟩
-  have hsm {p : ℕ} (hp : p ∈ Q.primeFactors) := hdvd (Nat.dvd_of_mem_primeFactors hp)
-  have hgt {p : ℕ} (hp : p ∈ Q.primeFactors) := (Nat.prime_of_mem_primeFactors hp).one_lt
-  have hε (ψ : DirichletCharacter ℂ Q) : ψ.primitiveCharacter.rootNumber ≠ 0 :=
-    rootNumber_ne_zero ψ.primitiveCharacter_isPrimitive
-  unfold smoothFactor
-  refine .mul (.mul (.mul (.mul (.mul ?_ ?_) ?_) ?_) (.mul (.mul (.mul ?_ ?_) ?_) ?_))
-    (.mul (.mul (.mul ?_ ?_) ?_) ?_)
-  · exact isSmoothFactor_const f.frickePseudoEigenvalue_ne_zero
-  · exact isSmoothFactor_cpow (hdvd hN) 1 (-((k : ℂ) / 2)) fun s ↦ by push_cast; ring
-  · exact .prod fun p hp ↦ isSmoothFactor_eulerFactor_sub (hsm hp) (hgt hp) _ _ _
-  · exact .prod fun p hp ↦ isSmoothFactor_eulerFactor (hsm hp) (hgt hp) _ _
-  · exact isSmoothFactor_const (hε _)
-  · exact isSmoothFactor_cpow (hdvd (conductor_dvd_level _)) 2 (-(k : ℂ) - 1 / 2) fun s ↦ by
-      push_cast; ring
-  · exact .prod fun p hp ↦ isSmoothFactor_one_sub_cpow (hsm hp) (hgt hp) _ (-(k : ℂ) - 1)
-      two_ne_zero fun s ↦ by push_cast; ring
-  · exact .prod fun p hp ↦ isSmoothFactor_one_sub_cpow_sub (hsm hp) (hgt hp) _ (k : ℂ)
-      two_ne_zero fun s ↦ by push_cast; ring
-  · exact isSmoothFactor_const (hε _)
-  · exact isSmoothFactor_cpow (hdvd (conductor_dvd_level _)) 4 (-2 * (k : ℂ) - 3 / 2) fun s ↦ by
-      push_cast; ring
-  · exact .prod fun p hp ↦ isSmoothFactor_one_sub_cpow (hsm hp) (hgt hp) _ (-2 * (k : ℂ) - 2)
-      four_ne_zero fun s ↦ by push_cast; ring
-  · exact .prod fun p hp ↦ isSmoothFactor_one_sub_cpow_sub (hsm hp) (hgt hp) _ (2 * (k : ℂ) + 1)
-      four_ne_zero fun s ↦ by push_cast; ring
-
-/-- The coefficients of the product of Dirichlet L-functions on the left side of the nebentypus
-identity. -/
+/-- The Dirichlet coefficients of the four Dirichlet L-functions on the left side of the
+nebentypus identity. For `Q ≠ 0` and `Re s > k / 2 + 1 / 2` its L-series sums to their product
+(`LSeriesHasSum_lFunctionCoeff`). -/
 private noncomputable def lFunctionCoeff (f : Newform N k) (g : Newform M k) (hN : N ∣ Q)
     (hM : M ∣ Q) : ArithmeticFunction ℂ :=
   bCoeff k (changeLevel hN f.dirichletLift)⁻¹ (changeLevel hM g.dirichletLift ^ 2)⁻¹
     (changeLevel hM g.conj.dirichletLift) (changeLevel hN f.conj.dirichletLift ^ 2)
 
 private theorem LSeriesHasSum_lFunctionCoeff [NeZero Q] (f : Newform N k) (g : Newform M k)
-    (hN : N ∣ Q) (hM : M ∣ Q) {s : ℂ} (hs : (k : ℝ) / 2 + 1 < s.re) :
+    (hN : N ∣ Q) (hM : M ∣ Q) {s : ℂ} (hs : (k : ℝ) / 2 + 1 / 2 < s.re) :
     LSeriesHasSum ↗(lFunctionCoeff f g hN hM) s
       (LFunction (changeLevel hN f.dirichletLift)⁻¹ (2 * s - k) *
         LFunction (changeLevel hM g.dirichletLift ^ 2)⁻¹ (4 * s - 2 * k - 1) *
@@ -214,8 +176,9 @@ private theorem lFunctionCoeff_apply_one (f : Newform N k) (g : Newform M k) (hN
   rw [lFunctionCoeff, bCoeff_apply_one]
 
 /-- Cancelling the smooth factors from the nebentypus identity
-(`LSeries.IsSmoothFactor.eq_of_mul_eq_mul`): the coefficients of the Dirichlet L-functions on its
-two sides are equal. (For `Q = 0` both are supported on `{1}`, where they take the value `1`.) -/
+(`TauCeti.LSeries.IsSmoothFactor.eq_of_mul_eq_mul`): the coefficients of the Dirichlet L-functions
+on its two sides are equal. (For `Q = 0` both are supported on `{1}`, where they take the value
+`1`.) -/
 private theorem lFunctionCoeff_eq (f : Newform N k) (g : Newform M k) (hN : N ∣ Q) (hM : M ∣ Q)
     (h : ∀ p : ℕ, p.Prime → p.Coprime Q →
       (qExpansion 1 f.toCuspForm).coeff p = (qExpansion 1 g.toCuspForm).coeff p) :
@@ -228,12 +191,12 @@ private theorem lFunctionCoeff_eq (f : Newform N k) (g : Newform M k) (hN : N �
       Function.notMem_support.mp fun hFn ↦ hn ((Nat.coprime_zero_right n).mp (hF hFn))
     rw [h0 (support_lFunctionCoeff_subset f g hN hM), h0 (support_lFunctionCoeff_subset g f hM hN)]
   have : NeZero Q := ⟨hQ⟩
-  exact (isSmoothFactor_smoothFactor f g hN hM).eq_of_mul_eq_mul
+  exact (isSmoothFactor_smoothFactor f g hN hM).eq_of_mul_eq_mul (x := (k : ℝ) / 2 + 1)
     (isSmoothFactor_smoothFactor g f hM hN)
     (support_lFunctionCoeff_subset f g hN hM) (support_lFunctionCoeff_subset g f hM hN)
     (lFunctionCoeff_apply_one f g hN hM) (lFunctionCoeff_apply_one g f hM hN)
-    (fun _ hs ↦ LSeriesHasSum_lFunctionCoeff f g hN hM hs)
-    (fun _ hs ↦ LSeriesHasSum_lFunctionCoeff g f hM hN hs)
+    (fun _ hs ↦ LSeriesHasSum_lFunctionCoeff f g hN hM (by linarith))
+    (fun _ hs ↦ LSeriesHasSum_lFunctionCoeff g f hM hN (by linarith))
     fun _ hs ↦ by simpa only [mul_assoc] using smoothFactor_mul_LFunction_eq f g hN hM h hs
 
 /-- The nebentypes of newforms whose coefficients agree at every prime `p ∤ Q` induce the same
@@ -279,9 +242,9 @@ character modulo `Q`. (For `Q = 0` no prime is prime to `Q`, and the conclusion 
 both nebentypes take the value `(-1)^k` at `-1`.)
 
 Unlike `Newform.χ_comp_unitsMap_eq_of_forall_notMem_qExpansion_coeff_eq`, nothing is assumed at
-the composite indices. The proof compares the coefficients of the two sides of the nebentypus
-identity `Newform.smoothFactor_mul_LFunction_eq` at a multiple of `Q` divisible by the exceptional
-primes. -/
+the composite indices. For `Q ≠ 0` the proof compares the coefficients of the two sides of the
+nebentypus identity `Newform.smoothFactor_mul_LFunction_eq` at a multiple of `Q` divisible by the
+exceptional primes. -/
 theorem χ_comp_unitsMap_eq_of_forall_notMem_prime_qExpansion_coeff_eq (f : Newform N k)
     (g : Newform M k) (hN : N ∣ Q) (hM : M ∣ Q) {S : Finset ℕ}
     (h : ∀ p : ℕ, p.Prime → p.Coprime Q → p ∉ S →

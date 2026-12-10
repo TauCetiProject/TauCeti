@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 public import Mathlib.NumberTheory.SmoothNumbers
-public import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
 import TauCeti.NumberTheory.SmoothNumbers.Basic
 
 /-!
@@ -19,22 +19,18 @@ integers all of whose prime factors divide `Q`, and every positive integer facto
 only number coprime to `Q` are both `1`.) Consequently, if `γ` is an arithmetic function supported
 on the `Q`-smooth numbers and `b` one supported on the numbers coprime to `Q`, the Dirichlet
 convolution `γ * b` takes the value `γ(m) b(r)` at `m r`: its values record both factors
-separately. When `b(1) = 1` and `γ ≠ 0`, the product `γ * b` therefore determines `γ` and `b`.
-
-Both sets of indices are closed under multiplication, so functions supported on them stay
-supported on them under Dirichlet convolution, and under dilation by squares
-(`ArithmeticFunction.dilateSq`).
+separately. When `b(1) = 1` and `γ ≠ 0`, and the values lie in a semiring in which nonzero
+elements cancel from the left (`IsLeftCancelMulZero`), the product `γ * b` therefore determines
+`γ` and `b`.
 
 ## Main results
 
-* `ArithmeticFunction.support_mul_subset`, `ArithmeticFunction.support_dilateSq_subset`:
-  Dirichlet convolution and dilation by squares keep the support in a set of indices closed under
-  multiplication, respectively under squaring.
 * `ArithmeticFunction.mul_apply_mul_of_smooth_support_of_coprime_support`:
   `(γ * b)(m r) = γ(m) b(r)` for `γ` supported on the `Q`-smooth numbers, `b` on the numbers
   coprime to `Q`, `m` smooth and `r` coprime to `Q`.
-* `ArithmeticFunction.mul_eq_mul_iff_of_smooth_support_of_coprime_support`: in that situation, if
-  `b₁ 1 = b₂ 1 = 1` and `γ₁ ≠ 0`, then `γ₁ * b₁ = γ₂ * b₂` exactly when `γ₁ = γ₂` and `b₁ = b₂`.
+* `ArithmeticFunction.mul_eq_mul_iff_of_smooth_support_of_coprime_support`: in that situation,
+  over a semiring in which nonzero elements cancel from the left, if `b₁ 1 = b₂ 1 = 1` and
+  `γ₁ ≠ 0`, then `γ₁ * b₁ = γ₂ * b₂` exactly when `γ₁ = γ₂` and `b₁ = b₂`.
 
 ## References
 
@@ -50,30 +46,11 @@ namespace ArithmeticFunction
 
 variable {R : Type*}
 
-/-- **Dirichlet convolution keeps supports closed under multiplication.** If `F` and `G` are
-supported on a set `T` of indices closed under multiplication, so is `F * G`: a nonzero value
-`(F * G)(n)` has a nonzero summand `F(d) G(e)` with `d e = n`. -/
-theorem support_mul_subset [Semiring R] {T : Set ℕ} (hT : ∀ a ∈ T, ∀ b ∈ T, a * b ∈ T)
-    {F G : ArithmeticFunction R} (hF : Function.support F ⊆ T) (hG : Function.support G ⊆ T) :
-    Function.support (F * G) ⊆ T := fun n hn ↦ by
-  rw [Function.mem_support, ArithmeticFunction.mul_apply] at hn
-  obtain ⟨⟨d, e⟩, hde, hne⟩ := exists_ne_zero_of_sum_ne_zero hn
-  rw [← (Nat.mem_divisorsAntidiagonal.mp hde).1]
-  exact hT d (hF (left_ne_zero_of_mul hne)) e (hG (right_ne_zero_of_mul hne))
-
-/-- **Dilation by squares keeps supports closed under squaring.** The dilation `F_□` vanishes
-off the squares `m²` of the indices `m` with `F(m) ≠ 0`. -/
-theorem support_dilateSq_subset [Zero R] {T : Set ℕ} (hT : ∀ m ∈ T, m ^ 2 ∈ T)
-    {F : ArithmeticFunction R} (hF : Function.support F ⊆ T) :
-    Function.support F.dilateSq ⊆ T := fun n hn ↦ by
-  obtain ⟨m, rfl⟩ := F.exists_eq_sq_of_dilateSq_apply_ne_zero hn
-  rw [Function.mem_support, dilateSq_apply_sq] at hn
-  exact hT m (hF hn)
-
 /-- **A convolution of a smooth and a coprime function.** Let `γ` be supported on the `Q`-smooth
 numbers and `b` on the numbers coprime to `Q`. For `m` smooth and `r` coprime to `Q`,
-`(γ * b)(m r) = γ(m) b(r)`: the only factorization `m r = d e` with `d` smooth and `e` coprime to
-`Q` is `d = m`, `e = r`. -/
+`(γ * b)(m r) = γ(m) b(r)`: if `m r ≠ 0`, its only factorization `d e` with `d` smooth and `e`
+coprime to `Q` is `d = m`, `e = r`, and if `m r = 0`, then `r = 0` and both sides vanish, as
+arithmetic functions vanish at `0`. -/
 theorem mul_apply_mul_of_smooth_support_of_coprime_support [Semiring R] {Q : ℕ}
     {γ b : ArithmeticFunction R} (hγ : Function.support γ ⊆ Nat.factoredNumbers Q.primeFactors)
     (hb : Function.support b ⊆ {n | n.Coprime Q}) {m r : ℕ}
@@ -102,10 +79,11 @@ theorem mul_apply_mul_of_smooth_support_of_coprime_support [Semiring R] {Q : ℕ
   · exact fun h ↦ absurd (Nat.mem_divisorsAntidiagonal.mpr ⟨rfl, hmr⟩) h
 
 /-- **The factors of a convolution of a smooth and a coprime function are determined by the
-product.** Let `γ₁`, `γ₂` be supported on the `Q`-smooth numbers and `b₁`, `b₂` on the numbers
-coprime to `Q`, with `b₁ 1 = b₂ 1 = 1` and `γ₁ ≠ 0`. Then `γ₁ * b₁ = γ₂ * b₂` exactly when
-`γ₁ = γ₂` and `b₁ = b₂`. Evaluating at `m` smooth gives `γ₁(m) = γ₂(m)`, and then at `m r`, for an
-`m` with `γ₁(m) ≠ 0`, gives `b₁(r) = b₂(r)`. -/
+product.** Let `R` be a semiring in which nonzero elements cancel from the left, let `γ₁`, `γ₂`
+be supported on the `Q`-smooth numbers and `b₁`, `b₂` on the numbers coprime to `Q`, with
+`b₁ 1 = b₂ 1 = 1` and `γ₁ ≠ 0`. Then `γ₁ * b₁ = γ₂ * b₂` exactly when `γ₁ = γ₂` and `b₁ = b₂`.
+Evaluating at `m` smooth gives `γ₁(m) = γ₂(m)`, and then at `m r`, for an `m` with `γ₁(m) ≠ 0`,
+gives `γ₁(m) b₁(r) = γ₁(m) b₂(r)`, so `b₁(r) = b₂(r)` by cancelling `γ₁(m)`. -/
 theorem mul_eq_mul_iff_of_smooth_support_of_coprime_support [Semiring R]
     [IsLeftCancelMulZero R] {Q : ℕ} {γ₁ γ₂ b₁ b₂ : ArithmeticFunction R}
     (hγ₁ : Function.support γ₁ ⊆ Nat.factoredNumbers Q.primeFactors)

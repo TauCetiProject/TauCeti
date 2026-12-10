@@ -13,15 +13,18 @@ public import TauCeti.NumberTheory.ArithmeticFunction.DilateSq
 
 The dilation `f_□` of an arithmetic function `f` by squares (`ArithmeticFunction.dilateSq`) has
 the value `f(m)` at `m²` and vanishes off the perfect squares, so its L-series at `s` is the
-L-series of `f` at `2 s`: `∑ f(m) (m²)^(-s) = ∑ f(m) m^(-2s)`. For instance, for a Dirichlet
-character `χ`, the function `L(χ, 2s)` is the L-series of `χ_□`.
+L-series of `f` at `2 s`: `LSeries f_□ s = ∑ f(m) (m²)^(-s) = ∑ f(m) m^(-2s) = LSeries f (2 s)`,
+for every `s`, and either series converges absolutely exactly when the other does. For instance,
+for a Dirichlet character `χ` of nonzero modulus, viewed as an arithmetic function,
+`LSeries χ_□ s = LSeries χ (2 s)` for every `s`, and this is the Dirichlet L-function
+`LFunction χ (2 s)` when `1 < (2 * s).re` (`DirichletCharacter.LFunction_eq_LSeries`).
 
 ## Main results
 
 * `ArithmeticFunction.term_dilateSq_sq`, `ArithmeticFunction.term_dilateSq_eq_zero`: the term of
   the L-series of `f_□` at `m²` is the term of the L-series of `f` at `m`, taken at `2 s`, and
   the terms off the squares vanish.
-* `ArithmeticFunction.LSeries_dilateSq`: `L(f_□, s) = L(f, 2 s)`.
+* `ArithmeticFunction.LSeries_dilateSq`: `LSeries f_□ s = LSeries f (2 s)`.
 * `ArithmeticFunction.LSeriesSummable_dilateSq_iff`,
   `ArithmeticFunction.LSeriesHasSum_dilateSq_iff`: the L-series of `f_□` converges absolutely at
   `s`, respectively has sum `a` there, exactly when that of `f` does at `2 s`.
@@ -65,18 +68,16 @@ theorem LSeriesSummable_dilateSq_iff :
     fun n hn ↦ term_dilateSq_eq_zero f s hn]
   exact Iff.of_eq (congrArg Summable (funext (term_dilateSq_sq f s)))
 
-/-- The L-series of `f_□` has sum `a` at `s` if and only if the L-series of `f` has sum `a` at
-`2 s`. -/
-theorem LSeriesHasSum_dilateSq_iff {a : ℂ} :
-    LSeriesHasSum ↗f.dilateSq s a ↔ LSeriesHasSum ↗f (2 * s) a := by
-  rw [LSeriesHasSum, LSeriesHasSum, ← (Nat.pow_left_injective two_ne_zero).hasSum_iff
-    fun n hn ↦ term_dilateSq_eq_zero f s hn]
-  exact Iff.of_eq (congrArg (HasSum · a) (funext (term_dilateSq_sq f s)))
-
-/-- **The L-series of a function dilated by squares.** `L(f_□, s) = L(f, 2 s)`. -/
+/-- **The L-series of a function dilated by squares.** `LSeries f_□ s = LSeries f (2 s)`. -/
 theorem LSeries_dilateSq : LSeries ↗f.dilateSq s = LSeries ↗f (2 * s) := by
   rw [LSeries, LSeries, ← (Nat.pow_left_injective two_ne_zero).tsum_eq fun n hn ↦
     by_contra fun h ↦ hn (term_dilateSq_eq_zero f s h)]
   exact tsum_congr (term_dilateSq_sq f s)
+
+/-- The L-series of `f_□` has sum `a` at `s` if and only if the L-series of `f` has sum `a` at
+`2 s`. -/
+theorem LSeriesHasSum_dilateSq_iff {a : ℂ} :
+    LSeriesHasSum ↗f.dilateSq s a ↔ LSeriesHasSum ↗f (2 * s) a := by
+  simp only [LSeriesHasSum_iff, LSeriesSummable_dilateSq_iff, LSeries_dilateSq]
 
 end ArithmeticFunction

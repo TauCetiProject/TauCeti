@@ -8,13 +8,15 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 
 /-!
-# Casts and zero divisors of arithmetic functions
+# Casts, zero divisors and supports of arithmetic functions
 
 Mathlib's `ArithmeticFunction.natCoe_one` and `ArithmeticFunction.natCoe_mul` say that the cast
 `ArithmeticFunction ℕ → ArithmeticFunction R` into a semiring preserves the Dirichlet unit and
 Dirichlet convolution. This file adds the consequence for convolution powers. It also shows that
 over a semiring without zero divisors, arithmetic functions have no zero divisors either: if `m`
 and `n` are the least indices at which `f` and `g` do not vanish, then `(f * g)(m n) = f(m) g(n)`.
+Finally, Dirichlet convolution keeps the support in a set of indices closed under multiplication,
+such as the numbers coprime to a given one.
 
 ## Main results
 
@@ -22,6 +24,8 @@ and `n` are the least indices at which `f` and `g` do not vanish, then `(f * g)(
   commutes with convolution powers.
 * `ArithmeticFunction.instNoZeroDivisors`: arithmetic functions over a semiring without zero
   divisors have no zero divisors.
+* `ArithmeticFunction.support_mul_subset`: if `F` and `G` are supported on a set of indices closed
+  under multiplication, so is `F * G`.
 
 ## References
 
@@ -78,5 +82,17 @@ instance instNoZeroDivisors {R : Type*} [Semiring R] [NoZeroDivisors R] :
       subst ha'
       rw [Nat.mul_left_cancel (Nat.pos_of_ne_zero hm0) hab.1]
     · exact fun h ↦ absurd (Nat.mem_divisorsAntidiagonal.mpr ⟨rfl, mul_ne_zero hm0 hn0⟩) h
+
+/-- **Dirichlet convolution keeps supports closed under multiplication.** If `F` and `G` are
+supported on a set `T` of indices closed under multiplication, so is `F * G`: a nonzero value
+`(F * G)(n)` has a nonzero summand `F(d) G(e)` with `d e = n`. -/
+theorem support_mul_subset {R : Type*} [Semiring R] {T : Set ℕ}
+    (hT : ∀ a ∈ T, ∀ b ∈ T, a * b ∈ T) {F G : ArithmeticFunction R}
+    (hF : Function.support F ⊆ T) (hG : Function.support G ⊆ T) :
+    Function.support (F * G) ⊆ T := fun n hn ↦ by
+  rw [Function.mem_support, ArithmeticFunction.mul_apply] at hn
+  obtain ⟨⟨d, e⟩, hde, hne⟩ := exists_ne_zero_of_sum_ne_zero hn
+  rw [← (Nat.mem_divisorsAntidiagonal.mp hde).1]
+  exact hT d (hF (left_ne_zero_of_mul hne)) e (hG (right_ne_zero_of_mul hne))
 
 end ArithmeticFunction
