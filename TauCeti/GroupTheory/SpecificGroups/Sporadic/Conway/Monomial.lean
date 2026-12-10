@@ -348,12 +348,14 @@ noncomputable def monomialSubgroup : Subgroup Co0 := monomialHom.range
 theorem monomialSubgroup_def : monomialSubgroup = monomialHom.range := (rfl)
 
 /-- The sign change by a Golay codeword lies in the monomial subgroup. -/
+@[simp]
 theorem signChangeHom_mem_monomialSubgroup (c : Multiplicative BinaryGolay.code.toAddSubgroup) :
     signChangeHom c ∈ monomialSubgroup :=
   ⟨SemidirectProduct.inl c, SemidirectProduct.lift_inl _ _ _ c⟩
 
 /-- The coordinate permutation by a Golay permutation automorphism lies in the monomial
 subgroup. -/
+@[simp]
 theorem coordPermHom_mem_monomialSubgroup
     (σ : AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup) :
     coordPermHom σ ∈ monomialSubgroup :=

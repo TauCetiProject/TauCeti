@@ -318,9 +318,8 @@ open MulAction
 
 /-- **The first five basic orbits of the Golay automorphism group are as large as possible**: for
 `i < 5`, the automorphisms fixing the first `i` points of the base `0, 1, 2, 3, 4, 17, 5` carry
-the next base point to every other coordinate. The seven basic-orbit lengths are at most
-`24, 23, 22, 21, 20, 3, 16`, and the product of these bounds is the order `244823040` of the
-group, so each bound is attained. -/
+the next base point to every other coordinate: the `i`-th basic orbit is the complement of the
+earlier base points. -/
 theorem orbit_stabilizerChain_permutationAut_eq_compl {i : ℕ} (hi : i < 5) :
     orbit ((AdditiveCode.permutationAut code.toAddSubgroup).stabilizerChain base i) (base i) =
       (base '' Set.Iio i)ᶜ := by

@@ -18,8 +18,9 @@ This file proves that the monomial subgroup together with Conway's isometry `ξ`
 transitively on the minimal vectors. Hence `Co₀` is transitive on the `196560` minimal vectors,
 and `Co₁ = Co₀ / {±1}` is transitive on the `98280` antipodal pairs of minimal vectors and on the
 `98280` classes of type 2 in `Λ / 2Λ`. By the orbit–stabilizer theorem the stabilizer in `Co₁` of
-a minimal pair, or of a class of type 2, has index `98280`; this stabilizer is the second Conway
-group.
+a minimal pair, or of a class of type 2, has index `98280`. Classically this stabilizer is the
+second Conway group `Co₂`; its identification with the model `TauCeti.Sporadic.Co2` is not proved
+here.
 
 The argument uses that the automorphism group of the Golay code is 5-transitive on the
 coordinates (`TauCeti.BinaryGolay.isMultiplyPretransitive_permutationAut_five`), and the value of
@@ -94,18 +95,23 @@ private theorem sextetIsometry_mul_coordPermHom_inv_apply_zero
 /-! ### The three shapes of minimal vectors -/
 
 /-- Isometries of the Leech lattice permute the minimal vectors, in congruence coordinates: this
-is the action `Isometry.normShellHom` on the vectors of norm `4`. -/
+is the action `Isometry.normShellHom` on the vectors of norm `4`. A coordinate of the image known
+to be `n / 2` for an integer `n` is the coordinate `n` of its congruence coordinates. -/
 private theorem exists_apply_intCast_div_two_eq (g : Co0) {a : Fin 24 → ℤ}
-    (ha : a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) :
+    (ha : a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) {k : Fin 24} {n : ℤ}
+    (hn : g (fun i ↦ (a i : ℚ) / 2) k = (n : ℚ) / 2) :
     ∃ a' ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors,
-      g (fun i ↦ (a i : ℚ) / 2) = fun i ↦ (a' i : ℚ) / 2 := by
+      g (fun i ↦ (a i : ℚ) / 2) = (fun i ↦ (a' i : ℚ) / 2) ∧ a' k = n := by
   let x : leechLattice := ⟨fun i ↦ (a i : ℚ) / 2,
     ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a).mpr ha).1⟩
   have hx : x ∈ leechLattice.vectorsOfNorm 4 :=
     (mem_vectorsOfNorm_four_leechLattice_iff x).mpr ⟨a, ha, rfl⟩
   obtain ⟨a', ha', hga'⟩ := (mem_vectorsOfNorm_four_leechLattice_iff _).mp
     (Isometry.normShellHom leechLattice 4 g ⟨x, hx⟩).property
-  exact ⟨a', ha', by rw [← hga', Isometry.coe_normShellHom_apply]⟩
+  rw [Isometry.coe_normShellHom_apply] at hga'
+  refine ⟨a', ha', hga', ?_⟩
+  rw [hga'] at hn
+  exact_mod_cast (div_left_inj₀ (two_ne_zero' ℚ)).mp hn
 
 /-- **The minimal vectors of the third shape form one orbit of the monomial subgroup**: a sign
 change by a Golay codeword followed by a coordinate permutation carries the vector of the Golay
@@ -158,8 +164,10 @@ private theorem exists_apply_zero_eq_odd_div_two {K : Subgroup Co0}
       (Fin 24) 4 := isMultiplyPretransitive_of_le (n := 5) (by norm_num) (by simp)
   obtain ⟨σ, hσ⟩ := exists_smul_eq (AdditiveCode.permutationAut BinaryGolay.code.toAddSubgroup)
     (⟨![0, 1, 2, 3], by decide⟩ : Fin 4 ↪ Fin 24) ⟨![q, p₁, p₂, p₃], hinj⟩
-  have hσi : ∀ i : Fin 4, (σ : Equiv.Perm (Fin 24)) (![0, 1, 2, 3] i) = ![q, p₁, p₂, p₃] i :=
-    fun i ↦ congrArg (fun e : Fin 4 ↪ Fin 24 ↦ e i) hσ
+  have hσi : ∀ i : Fin 4, (σ : Equiv.Perm (Fin 24)) (![0, 1, 2, 3] i) = ![q, p₁, p₂, p₃] i := by
+    intro i
+    have h := DFunLike.congr_fun hσ i
+    rwa [smul_apply, Subgroup.smul_def, Equiv.Perm.smul_def] at h
   have h0 : (σ : Equiv.Perm (Fin 24)) 0 = q := hσi 0
   have h1 : (σ : Equiv.Perm (Fin 24)) 1 = p₁ := hσi 1
   have h2 : (σ : Equiv.Perm (Fin 24)) 2 = p₂ := hσi 2
@@ -211,10 +219,7 @@ private theorem exists_mem_apply_eq_of_mem_leechOctadVectors
     {a : Fin 24 → ℤ} (ha : a ∈ leechOctadVectors) :
     ∃ g ∈ K, g (fun i ↦ (a i : ℚ) / 2) = fun i ↦ (leechOddVector 0 0 i : ℚ) / 2 := by
   obtain ⟨g₁, hg₁, m, hm, hg₁m⟩ := exists_apply_zero_eq_odd_div_two hN hξ ha
-  obtain ⟨a', ha', hga'⟩ := exists_apply_intCast_div_two_eq g₁ (Or.inl (Or.inr ha))
-  have ha'0 : a' 0 = m := by
-    rw [hga'] at hg₁m
-    exact_mod_cast (div_left_inj₀ (two_ne_zero' ℚ)).mp hg₁m
+  obtain ⟨a', ha', hga', ha'0⟩ := exists_apply_intCast_div_two_eq g₁ (Or.inl (Or.inr ha)) hg₁m
   obtain ⟨c, hc, j, rfl⟩ := mem_leechOddVectors.mp (mem_leechOddVectors_of_odd ha' (ha'0 ▸ hm))
   obtain ⟨g₂, hg₂, hg₂v⟩ := exists_mem_monomialSubgroup_apply_leechOddVector hc j
   exact ⟨g₂ * g₁, K.mul_mem (hN hg₂) hg₁, by rw [Isometry.mul_apply, hga', hg₂v]⟩
@@ -229,10 +234,8 @@ private theorem exists_mem_apply_eq_leechOddVector
   rcases ha with (hpair | hoct) | hodd
   · -- Conway's isometry carries the first shape to the second.
     obtain ⟨g₁, hg₁, s, hg₁s⟩ := exists_apply_zero_eq_units hN hξ hpair
-    obtain ⟨a', ha', hga'⟩ := exists_apply_intCast_div_two_eq g₁ (Or.inl (Or.inl hpair))
-    have ha'0 : a' 0 = 2 * (s : ℤ) := by
-      rw [hga'] at hg₁s
-      exact_mod_cast (div_left_inj₀ (two_ne_zero' ℚ)).mp hg₁s
+    obtain ⟨a', ha', hga', ha'0⟩ :=
+      exists_apply_intCast_div_two_eq g₁ (Or.inl (Or.inl hpair)) hg₁s
     have hoct' : a' ∈ leechOctadVectors := by
       refine mem_leechOctadVectors_of_even_of_not_four_dvd ha' (k := 0)
         (ha'0 ▸ even_two_mul _) fun h4 ↦ ?_
