@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale
 
 import Mathlib.Analysis.Real.Pi.Bounds

@@ -32,7 +32,14 @@ Since `√|A_L| > 0`, the formula determines `n` modulo `8` from the discriminan
 exactly when the Gauss sum is the positive real number `√|A_L|`. For an even unimodular lattice of
 even rank the group `A_L` is trivial and the sum is `1`, so `8 ∣ n`; the general statement for even
 unimodular lattices of any rank is `ZLattice.IsEven.eight_dvd_finrank`. The root lattice `A₂`, of
-rank `2` with `|A_L| = 3`, has Gauss sum `i √3`.
+rank `2` with `|A_L| = 3`, has Gauss sum `i √3`, and `D₄`, of rank `4` with `|A_L| = 4`, has Gauss
+sum `-2`.
+
+The Gauss sum of the discriminant form of an orthogonal sum is the product of the Gauss sums of the
+summands (`ZLattice.IsEven.sum_discriminantQuadraticChar_orthSum`), since `q_{L ⊕ M}` is the sum of
+`q_L` and `q_M`. Both sides of Milgram's formula are multiplicative, and the orthogonal sums
+`A₂ ⊕ A₂` and `D₄ ⊕ D₄` check this against the formula in ranks `4` and `8`: their Gauss sums are
+`(i √3)² = -3 = √9 · i²` and `(-2)² = 4 = √16 · i⁴`.
 
 ## Main statements
 
@@ -42,6 +49,11 @@ rank `2` with `|A_L| = 3`, has Gauss sum `i √3`.
   even rank `n`, `8 ∣ n` if and only if `∑_{γ ∈ A_L} e(q_L(γ)) = √|A_L|`.
 * `TauCeti.IntegralLattice.finsum_discriminantQuadraticChar_realModel_typeARootLattice_two`: the
   Gauss sum of the discriminant form of the root lattice `A₂` is `i √3`.
+* `TauCeti.IntegralLattice.finsum_discriminantQuadraticChar_realModel_checkerboardLattice_four`:
+  the Gauss sum of the discriminant form of the root lattice `D₄` is `-2`.
+* `TauCeti.IntegralLattice.finsum_discriminantQuadraticChar_orthSum_realModel_typeARootLattice_two`
+  and its analogue `…_orthSum_realModel_checkerboardLattice_four` for `D₄`: the Gauss sums of
+  `A₂ ⊕ A₂` and `D₄ ⊕ D₄` are `-3` and `4`, the products of the sums of their summands.
 
 ## References
 
@@ -127,6 +139,47 @@ theorem finsum_discriminantQuadraticChar_realModel_typeARootLattice_two :
   rw [finsum_eq_sum_of_fintype, ZLattice.IsEven.sum_discriminantQuadraticChar _ (k := 1)
       (by simp [RealModelSpace.finrank_eq, finrank_carrier]),
     natCard_discriminantGroup_realModel_typeARootLattice_two, pow_one]
+  norm_num
+
+/-- **Milgram's formula for `D₄`.** The Gauss sum of the discriminant form of the real model of
+the root lattice `D₄`, of rank `4` and determinant `4`, is `√4 · i² = -2`: the three nonzero
+classes of `(ℤ/2)²` have `q = 1/2`. -/
+theorem finsum_discriminantQuadraticChar_realModel_checkerboardLattice_four :
+    ∑ᶠ γ, ((isEven_realModel_iff _ (isPosDef_checkerboardLattice 4)).mpr
+      (isEven_checkerboardLattice 4)).discriminantQuadraticChar γ = -2 := by
+  have := (isIntegral_realModel _ (isPosDef_checkerboardLattice 4)).finite_discriminantGroup
+  let _ := Fintype.ofFinite (ZLattice.DiscriminantGroup
+    ((checkerboardLattice 4).realModel (isPosDef_checkerboardLattice 4)))
+  rw [finsum_eq_sum_of_fintype, ZLattice.IsEven.sum_discriminantQuadraticChar _ (k := 2)
+      (by simp [finrank_carrier]),
+    natCard_discriminantGroup_realModel_checkerboardLattice_four, Nat.cast_ofNat,
+    show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq zero_le_two]
+  simp
+
+/-- **The discriminant Gauss sum of `A₂ ⊕ A₂`.** The Gauss sum of the discriminant form of the
+orthogonal sum of two copies of the real model of `A₂` is the product `(i √3)² = -3` of the sums
+of the summands. This is the value `√9 · i²` of Milgram's formula in rank `4`. -/
+theorem finsum_discriminantQuadraticChar_orthSum_realModel_typeARootLattice_two :
+    ∑ᶠ γ, (ZLattice.isEven_orthSum_iff.mpr
+      ⟨(isEven_realModel_iff _ (isPosDef_typeARootLattice 2)).mpr (isEven_typeARootLattice 2),
+        (isEven_realModel_iff _ (isPosDef_typeARootLattice 2)).mpr
+          (isEven_typeARootLattice 2)⟩).discriminantQuadraticChar γ = -3 := by
+  rw [ZLattice.IsEven.finsum_discriminantQuadraticChar_orthSum,
+    finsum_discriminantQuadraticChar_realModel_typeARootLattice_two, mul_mul_mul_comm,
+    ← ofReal_mul, Real.mul_self_sqrt (by norm_num)]
+  simp
+
+/-- **The discriminant Gauss sum of `D₄ ⊕ D₄`.** The Gauss sum of the discriminant form of the
+orthogonal sum of two copies of the real model of `D₄` is the product `(-2)² = 4` of the sums of
+the summands: on `(ℤ/2)⁴`, `q` is `1/2` on the `6` pairs with exactly one nonzero entry and `0` on
+the other `10` classes. This is the value `√16 · i⁴` of Milgram's formula in rank `8`. -/
+theorem finsum_discriminantQuadraticChar_orthSum_realModel_checkerboardLattice_four :
+    ∑ᶠ γ, (ZLattice.isEven_orthSum_iff.mpr
+      ⟨(isEven_realModel_iff _ (isPosDef_checkerboardLattice 4)).mpr (isEven_checkerboardLattice 4),
+        (isEven_realModel_iff _ (isPosDef_checkerboardLattice 4)).mpr
+          (isEven_checkerboardLattice 4)⟩).discriminantQuadraticChar γ = 4 := by
+  rw [ZLattice.IsEven.finsum_discriminantQuadraticChar_orthSum,
+    finsum_discriminantQuadraticChar_realModel_checkerboardLattice_four]
   norm_num
 
 end TauCeti.IntegralLattice

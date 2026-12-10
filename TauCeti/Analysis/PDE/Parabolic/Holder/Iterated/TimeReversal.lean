@@ -37,6 +37,8 @@ the initial-value problem in every order to terminal-value problems. On the orde
 * `TauCeti.ParabolicCkHolderSpace.timeReverseLIE`: time reversal about `T`, with
   `TauCeti.ParabolicCkHolderSpace.timeReverseLIE_apply` and the inverse
   `TauCeti.ParabolicCkHolderSpace.timeReverseLIE_symm`.
+* `TauCeti.ParabolicCkHolderSpace.coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE`: on the
+  values, it is composition with `R` on Hölder maps.
 * `TauCeti.ParabolicCkHolderSpace.mixedDerivL_timeReverseLIE`: its mixed derivatives.
 * `TauCeti.ParabolicCkHolderSpace.timeSliceL_timeReverseLIE` and
   `TauCeti.ParabolicCkHolderSpace.mixedDerivHolderL_timeReverseLIE`: its time slices and its
@@ -224,6 +226,15 @@ variable {T ha hb}
 theorem timeReverseLIE_apply (f : ParabolicCkHolderSpace k α E F hab)
     (p : slab (E := E) a' b') : timeReverseLIE T ha hb f p = f (slabTimeReverse T ha hb p) := by
   rw [timeReverseLIE_eq_reverse, reverse_apply]
+
+/-- If a Hölder map `f'` has the values of `f`, then its composition with `R` has the values of
+`timeReverseLIE T ha hb f`. -/
+theorem coe_compLipschitzL_slabTimeReverse_eq_timeReverseLIE
+    {f : ParabolicCkHolderSpace k α E F hab} {f' : HolderSpace α (slab (E := E) a b) F}
+    (h : ⇑f' = ⇑f) :
+    ⇑(HolderSpace.compLipschitzL _ (slabTimeReverse T ha hb).isometry.lipschitzWith f') =
+      ⇑(timeReverseLIE T ha hb f) :=
+  funext fun p ↦ by simp [h]
 
 /-- The mixed derivatives of the time reversal: `D_t^r D_x^m (u ∘ R) = (-1)^r (D_t^r D_x^m u) ∘ R`.
 -/
