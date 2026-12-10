@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.MeasureTheory.Integral.RieszPotential.Basic
 
@@ -44,6 +45,8 @@ bounds in `L^q`. Since `J^s u = J^{-δ} (J^{s + δ} u)`, an element of `H^{s + �
   into `L^q` for `1 < p` and `1 / q = 1 / p - δ / n`.
 * `TemperedDistribution.MemSobolev.of_add_of_inv_eq`: the Sobolev embedding for the predicate.
 * `BesselPotentialSpace.sobolevEmbedding`: the Sobolev embedding as a continuous linear map.
+* `BesselPotentialSpace.memSobolev_zero_of_inv_ge`: `H¹ ⊆ L^q` for finite `q ≥ 2` in the
+  Sobolev range, including the critical endpoint and dimension zero.
 * `SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_of_lt`: for Schwartz functions and
   `1 < p < q < ∞`, `‖u‖_{H^{t,q}} ≤ C ‖u‖_{H^{s,p}}` whenever `t + n (1 / p - 1 / q) ≤ s`, in every
   dimension `n`.
@@ -193,6 +196,41 @@ end TemperedDistribution
 namespace BesselPotentialSpace
 
 open TemperedDistribution
+
+/-- Every `H¹` function belongs to `L^q` when `2 ≤ q < ∞` and
+`n (1/2 - 1/q) ≤ 1`, where `n` is the dimension of `E`. This includes the critical
+endpoint and dimension zero, and holds for every complete complex normed target. -/
+theorem memSobolev_zero_of_inv_ge {q : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
+    (f : H^{1}(E, F)) (hq : 2 ≤ q)
+    (hS : (Module.finrank ℝ E : ℝ) * (1 / 2 - (q : ℝ)⁻¹) ≤ 1) :
+    MemSobolev 0 q f.toDistr := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : CompactSpace E := Finite.compactSpace
+    let g := inclusionLp zero_le_one f
+    have hg : MemLp (g : E → F) (q : ℝ≥0∞) volume := by
+      have heq : (g : E → F) = fun _ ↦ g 0 := funext fun x ↦ congrArg g (Subsingleton.elim x 0)
+      rw [heq]
+      exact MeasureTheory.memLp_const _
+    exact memSobolev_zero_iff.2 ⟨hg.toLp g,
+      (toTemperedDistribution_inclusionLp zero_le_one f).symm.trans
+        (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hg.coeFn_toLp.symm)⟩
+  · rcases eq_or_lt_of_le hq with hqeq | hq
+    · have hqcast : (q : ℝ≥0∞) = 2 := by rw [← hqeq, ENNReal.coe_two]
+      simpa only [hqcast] using f.memSobolev_toDistr.of_le zero_le_one
+    let δ : ℝ := Module.finrank ℝ E * (1 / 2 - (q : ℝ)⁻¹)
+    have hn : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos (R := ℝ)
+    have hq' : (2 : ℝ) < q := by exact_mod_cast hq
+    have hδ : 0 < δ := mul_pos hn (by
+      have := (inv_lt_inv₀ (by linarith : 0 < (q : ℝ)) (by norm_num : (0 : ℝ) < 2)).2 hq'
+      linarith)
+    have he : (q : ℝ)⁻¹ = (2 : ℝ)⁻¹ - δ / Module.finrank ℝ E := by
+      dsimp only [δ]
+      rw [mul_div_cancel_left₀ _ hn.ne']
+      ring
+    have hf : MemSobolev (0 + δ) 2 f.toDistr := by
+      simpa only [zero_add] using f.memSobolev_toDistr.of_le hS
+    let _ : Fact (1 ≤ ((2 : ℝ≥0) : ℝ≥0∞)) := ⟨by norm_num⟩
+    exact hf.of_add_of_inv_eq hδ (by norm_num) he
 
 variable {δ s : ℝ} {p q : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0∞))] [Fact (1 ≤ (q : ℝ≥0∞))]
 

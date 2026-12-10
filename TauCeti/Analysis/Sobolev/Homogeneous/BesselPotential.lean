@@ -11,9 +11,11 @@ public import TauCeti.Analysis.Sobolev.BesselPotential.LineDeriv
 /-!
 # The gradient seminorm on the Bessel-potential space `H¹`
 
-The homogeneous Sobolev seminorm of the `L²` function represented by an element of `H¹`
-is the square sum of its directional derivative norms. This identifies the Fourier-side
-gradient term used in wave energies with a continuous function on `H¹`.
+For `u ∈ H¹`, the squared homogeneous Sobolev seminorm of its `L²` representative `ι u`
+is `(2π)²(‖u‖²_{H¹} - ‖ι u‖²_{L²})`. Hence the Fourier-side gradient term used in wave
+energies is continuous on `H¹`. The norm-difference formula follows from the directional
+derivative identity `MeasureTheory.Lp.eHomogeneousSobolevNorm_one_sq` and the Bessel-potential
+norm identity `BesselPotentialSpace.norm_sq_eq_norm_sq_add_mul_sum_norm_sq`.
 -/
 
 public section
