@@ -113,7 +113,7 @@ perturbation of `H` beyond the height `T ≥ 2` of every end, and let `u` be `C�
 complex structure `i` on the ends, `u` solves the Floer equation beyond `T + 1`, and its loops
 converge to the orbits with slice defects tending to zero: the end hypotheses of the Fredholm
 theory of the pair-of-pants operator. -/
-private theorem pairOfPants_end_of_comp_positiveEndChart_eq {H : Puncture → ℝ → F → ℝ}
+theorem pairOfPants_end_of_comp_positiveEndChart_eq {H : Puncture → ℝ → F → ℝ}
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
     {x : Puncture → ℝ → F}
     (hx : ∀ q t, HasDerivAt (x q)
