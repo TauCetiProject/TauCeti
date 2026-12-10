@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Process.StoppedValue
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Stopped and started martingales on a cover
@@ -20,9 +21,9 @@ process `f^τ` is again a martingale on a cover (`TauCeti.MartingaleOnCover.stop
 increment from `i` to `Order.succ i` is the increment of `f` on the event `{i < τ}`
 (`MeasureTheory.stoppedProcess_succ_sub_stoppedProcess`), and this event belongs to the level `i`,
 so the increment keeps relative conditional mean zero. The started process `f - f^τ` and the
-difference `f^τ - f^(τ ∧ σ)` of a stopped process and its restart at `σ` are then martingales on
-a cover by `TauCeti.MartingaleOnCover.sub`; the increments of the started process are those of `f`
-on `{τ ≤ i}` (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
+stopped process `f^τ` started at `σ`, namely `f^τ - (f^τ)^σ = f^τ - f^(τ ∧ σ)`, are then
+martingales on a cover by `TauCeti.MartingaleOnCover.sub`; the increments of the started process
+are those of `f` on `{τ ≤ i}` (`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 
 On a σ-finite filtration, sampling at a stopping time bounded by `j` contracts every `Lᵖ`
 seminorm, `1 ≤ p ≤ ∞`, onto that of `f j` (`TauCeti.MartingaleOnCover.eLpNorm_stoppedValue_le`).
