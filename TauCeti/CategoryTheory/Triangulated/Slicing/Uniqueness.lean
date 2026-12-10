@@ -48,9 +48,8 @@ isomorphism.
   `TauCeti.Slicing.nonempty_iso_hnFactor_shift`: the factors of any filtration of `E`, the
   Harder–Narasimhan factors of an object isomorphic to `E`, and the shifted Harder–Narasimhan
   factors of `E` are isomorphic to those of `E`, of `E`, and of the shift of `E`.
-* `TauCeti.Slicing.isZero_of_forall_P_isZero`: if the slices contain only zero objects, every
-  object is zero; so the family of zero objects is a slicing only of a category whose objects are
-  all zero.
+* `TauCeti.Slicing.hnFiltration_n_shift`, `TauCeti.Slicing.hnFiltration_phase_shift`: `E⟦a⟧` has
+  as many Harder–Narasimhan factors as `E`, with phases increased by `a`.
 
 ## References
 
@@ -83,14 +82,11 @@ theorem phase_eq_of_iso_obj_succ (F : HNFiltration s.P X) (G : HNFiltration s.P 
 theorem exists_comp_mor_eq_mor_comp (F : HNFiltration s.P X) (G : HNFiltration s.P Y)
     {i : Fin F.n} {j : Fin G.n} (f : F.obj i.succ ⟶ G.obj j.succ)
     (hψ : ∀ l : Fin F.n, l < i → G.phase j < F.phase l) :
-    ∃ u : F.obj i.castSucc ⟶ G.obj j.castSucc, u ≫ G.mor j = F.mor i ≫ f := by
-  obtain ⟨g, k, hT⟩ := G.exists_distTriang j
+    ∃ u : F.obj i.castSucc ⟶ G.obj j.castSucc, u ≫ G.mor j = F.mor i ≫ f :=
   -- `Eᵢ` is built from the factors `Aₗ`, `l < i`, of phases `φₗ > ψⱼ`, so it has no nonzero map
-  -- to `A'ⱼ ∈ P ψⱼ`
-  have h := s.leftOrthogonal_obj_of_lt_phase F i.castSucc (φ := G.phase j) fun l hl ↦
-    hψ l (Fin.castSucc_lt_castSucc_iff.1 hl)
-  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ hT (F.mor i ≫ f) (h _ (G.mem_factor j))
-  exact ⟨u, hu.symm⟩
+  -- to `P ψⱼ`
+  s.exists_comp_mor_eq G j (s.leftOrthogonal_obj_of_lt_phase F i.castSucc fun l hl ↦
+    hψ l (Fin.castSucc_lt_castSucc_iff.1 hl)) _
 
 /-- Two maps `u : Eᵢ → E'ⱼ` and `v : E'ⱼ → Eᵢ` that lift an isomorphism `e : Eᵢ₊₁ ≅ E'ⱼ₊₁` and
 its inverse along the maps `Eᵢ → Eᵢ₊₁` and `E'ⱼ → E'ⱼ₊₁` compose to the identity of `Eᵢ`. -/
@@ -127,9 +123,7 @@ theorem nonempty_iso_factor_of_iso_obj_succ (F : HNFiltration s.P X) (G : HNFilt
   obtain ⟨g, k, hT⟩ := F.exists_distTriang i
   obtain ⟨g', k', hT'⟩ := G.exists_distTriang j
   obtain ⟨eT, -, -⟩ := exists_iso_of_arrow_iso _ _ hT hT' (Arrow.isoMk' _ _ e' e he')
-  -- the third vertices of the two triangles are `Aᵢ` and `A'ⱼ`, by definition of `Triangle.π₃`
-  -- and `Triangle.mk`
-  exact ⟨Triangle.π₃.mapIso eT⟩
+  simpa using (⟨Triangle.π₃.mapIso eT⟩ : Nonempty _)
 
 /-- Isomorphic steps `Eᵢ ≅ E'ⱼ` of two Harder–Narasimhan filtrations for the slices of `s` have the
 same index: `i = j` as natural numbers. -/
@@ -231,7 +225,7 @@ lemma mem_hnFactor (i : Fin (s.hnFiltration E).n) :
   rw [hnFactor_def]
   exact (s.hnFiltration E).mem_factor i
 
-/-- The Harder–Narasimhan factors of `E` are nonzero. -/
+/-- The Harder–Narasimhan factors of `E` for the slices of `s` are nonzero. -/
 lemma not_isZero_hnFactor (i : Fin (s.hnFiltration E).n) : ¬ IsZero (s.hnFactor E i) := by
   rw [hnFactor_def]
   exact (s.hnFiltration E).not_isZero_factor i
@@ -243,43 +237,38 @@ theorem nonempty_iso_hnFactor (F : HNFiltration s.P E) {i : Fin F.n}
   rw [hnFactor_def]
   exact s.nonempty_iso_factor F _ (Iso.refl E) h
 
-/-- Isomorphic objects have isomorphic Harder–Narasimhan factors, index by index. -/
+/-- Isomorphic objects have isomorphic Harder–Narasimhan factors for the slices of `s`, index by
+index. -/
 theorem nonempty_iso_hnFactor_of_iso {E' : C} (e : E ≅ E') {i : Fin (s.hnFiltration E).n}
     {j : Fin (s.hnFiltration E').n} (h : (i : ℕ) = j) :
     Nonempty (s.hnFactor E i ≅ s.hnFactor E' j) := by
   rw [hnFactor_def, hnFactor_def]
   exact s.nonempty_iso_factor _ _ e h
 
-/-- `E⟦a⟧` has as many Harder–Narasimhan factors as `E`. -/
+/-- `E⟦a⟧` has as many Harder–Narasimhan factors for the slices of `s` as `E`. -/
 @[simp]
 theorem hnFiltration_n_shift (a : ℤ) : (s.hnFiltration (E⟦a⟧)).n = (s.hnFiltration E).n :=
   (s.n_eq_n _ ((s.hnFiltration E).shift a fun φ X ↦ (s.shift_int_iff φ a X).2) (Iso.refl _)).trans
     (HNFiltration.shift_n ..)
 
-/-- The Harder–Narasimhan phases of `E⟦a⟧` are those of `E` increased by `a`, index by index. -/
+/-- The Harder–Narasimhan phases of `E⟦a⟧` for the slices of `s` are those of `E` increased by
+`a`, index by index. -/
 theorem hnFiltration_phase_shift (a : ℤ) {i : Fin (s.hnFiltration E).n}
     {j : Fin (s.hnFiltration (E⟦a⟧)).n} (h : (i : ℕ) = j) :
     (s.hnFiltration (E⟦a⟧)).phase j = (s.hnFiltration E).phase i + a := by
   have hP : ∀ (φ : ℝ) (X : C), s.P φ X → s.P (φ + a) (X⟦a⟧) := fun φ X ↦ (s.shift_int_iff φ a X).2
-  rw [← s.phase_eq_phase ((s.hnFiltration E).shift a hP) _ (Iso.refl _)
-    (i := i.cast ((s.hnFiltration E).shift_n a hP).symm) (by simpa using h),
-    HNFiltration.shift_phase_eq_add, Fin.cast_cast, Fin.cast_eq_self]
+  simpa using (s.phase_eq_phase ((s.hnFiltration E).shift a hP) (s.hnFiltration (E⟦a⟧))
+    (Iso.refl _) (i := i.cast ((s.hnFiltration E).shift_n a hP).symm) (by simpa using h)).symm
 
-/-- The Harder–Narasimhan factors of `E⟦a⟧` are those of `E` shifted by `a`, index by index. -/
+/-- The Harder–Narasimhan factors of `E⟦a⟧` for the slices of `s` are those of `E` shifted by `a`,
+index by index. -/
 theorem nonempty_iso_hnFactor_shift (a : ℤ) {i : Fin (s.hnFiltration E).n}
     {j : Fin (s.hnFiltration (E⟦a⟧)).n} (h : (i : ℕ) = j) :
     Nonempty (s.hnFactor (E⟦a⟧) j ≅ (s.hnFactor E i)⟦a⟧) := by
-  rw [s.hnFactor_def i]
   have hP : ∀ (φ : ℝ) (X : C), s.P φ X → s.P (φ + a) (X⟦a⟧) := fun φ X ↦ (s.shift_int_iff φ a X).2
   obtain ⟨e⟩ := s.nonempty_iso_hnFactor ((s.hnFiltration E).shift a hP)
     (i := i.cast ((s.hnFiltration E).shift_n a hP).symm) (by simpa using h)
-  rw [HNFiltration.shift_factor, Fin.cast_cast, Fin.cast_eq_self] at e
-  exact ⟨e.symm⟩
-
-/-- **The family of zero objects is a slicing only of a category whose objects are all zero.** If
-every slice of `s` contains only zero objects, every object of `C` is zero. -/
-theorem isZero_of_forall_P_isZero (h : ∀ φ X, s.P φ X → IsZero X) (E : C) : IsZero E :=
-  (s.hnFiltration E).isZero_of_forall_isZero h
+  exact ⟨(by simpa [hnFactor_def] using e : _ ≅ _).symm⟩
 
 end Slicing
 

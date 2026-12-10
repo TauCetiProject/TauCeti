@@ -80,20 +80,22 @@ lemma shift_shift (a b : ℝ) : (s.shift a).shift b = s.shift (a + b) :=
 
 /-- For nonzero `E`, `φ⁺(E)` for `s.shift c` is `φ⁺(E)` for `s` decreased by `c`. -/
 theorem shift_phiPlus (c : ℝ) (hE : ¬ IsZero E) : (s.shift c).phiPlus E = s.phiPlus E - c := by
-  obtain ⟨⟨A, f, hA, hf⟩, h⟩ := s.isGreatest_phiPlus hE
-  refine ((s.shift c).isGreatest_phiPlus hE).unique ⟨⟨A, f, by simpa using hA, hf⟩, ?_⟩
-  rintro φ ⟨B, g, hB, hg⟩
-  have := h ⟨B, g, by simpa using hB, hg⟩
-  linarith
+  obtain ⟨F⟩ := s.nonempty_hnFiltration E
+  have := NeZero.of_pos (F.n_pos hE)
+  have hf : StrictMonoOn (· - c) (Set.range F.phase) := fun _ _ _ _ h ↦ sub_lt_sub_right h c
+  have hQ : ∀ i, (s.shift c).P (F.phase i - c) (F.factor i) := fun i ↦ by simpa using F.mem_factor i
+  rw [(s.shift c).phiPlus_eq_phase (F.mapPhase (· - c) hf hQ), s.phiPlus_eq_phase F]
+  simp
 
 /-- For nonzero `E`, `φ⁻(E)` for `s.shift c` is `φ⁻(E)` for `s` decreased by `c`. -/
 theorem shift_phiMinus (c : ℝ) (hE : ¬ IsZero E) :
     (s.shift c).phiMinus E = s.phiMinus E - c := by
-  obtain ⟨⟨B, f, hB, hf⟩, h⟩ := s.isLeast_phiMinus hE
-  refine ((s.shift c).isLeast_phiMinus hE).unique ⟨⟨B, f, by simpa using hB, hf⟩, ?_⟩
-  rintro φ ⟨B', g, hB', hg⟩
-  have := h ⟨B', g, by simpa using hB', hg⟩
-  linarith
+  obtain ⟨F⟩ := s.nonempty_hnFiltration E
+  have := NeZero.of_pos (F.n_pos hE)
+  have hf : StrictMonoOn (· - c) (Set.range F.phase) := fun _ _ _ _ h ↦ sub_lt_sub_right h c
+  have hQ : ∀ i, (s.shift c).P (F.phase i - c) (F.factor i) := fun i ↦ by simpa using F.mem_factor i
+  rw [(s.shift c).phiMinus_eq_phase (F.mapPhase (· - c) hf hQ), s.phiMinus_eq_phase F]
+  simp
 
 /-- When `C` has a nonzero object `E`, slicings moved by different real numbers differ. -/
 theorem shift_injective (hE : ¬ IsZero E) : Function.Injective s.shift := fun a b h ↦ by

@@ -79,16 +79,6 @@ theorem isGreatest_phase_zero (F : HNFiltration s.P E) [NeZero F.n] :
   obtain ⟨f, hf⟩ := s.exists_hom_from_factor_zero_ne_zero F
   exact ⟨_, f, F.mem_factor _, hf⟩
 
-/-- The last phase `φₙ₋₁`, at the index `⊤`, of a Harder–Narasimhan filtration of `E` for the
-slices of `s` with a factor is the smallest phase `φ` such that `E` maps nonzero to an object of
-`P φ`. -/
-theorem isLeast_phase_last (F : HNFiltration s.P E) [NeZero F.n] :
-    IsLeast {φ | ∃ (B : C) (f : E ⟶ B), s.P φ B ∧ f ≠ 0} (F.phase ⊤) := by
-  refine ⟨?_, fun φ ⟨B, f, hB, hf⟩ ↦ not_lt.1 fun h ↦
-    hf (s.leftOrthogonal_of_lt_phase F (fun j ↦ h.trans_le (F.phase_last_le_phase j)) f hB)⟩
-  obtain ⟨f, hf⟩ := s.exists_hom_to_factor_last_ne_zero F
-  exact ⟨_, f, F.mem_factor _, hf⟩
-
 /-- The phase `φᵢ` of a Harder–Narasimhan filtration for the slices of `s` is the smallest phase
 `φ` such that the step `Eᵢ₊₁` maps nonzero to an object of `P φ`. -/
 theorem isLeast_phase_obj_succ (F : HNFiltration s.P E) (i : Fin F.n) :
@@ -97,6 +87,15 @@ theorem isLeast_phase_obj_succ (F : HNFiltration s.P E) (i : Fin F.n) :
     (fun j hj ↦ h.trans_le (F.phase_strictAnti.antitone (Fin.castSucc_lt_succ_iff.1 hj))) f hB)⟩
   obtain ⟨g, k, hT⟩ := F.exists_distTriang i
   exact ⟨_, g, F.mem_factor i, s.mor₂_ne_zero_of_distTriang F i hT⟩
+
+/-- The last phase `φₙ₋₁`, at the index `⊤`, of a Harder–Narasimhan filtration of `E` for the
+slices of `s` with a factor is the smallest phase `φ` such that `E` maps nonzero to an object of
+`P φ`. -/
+theorem isLeast_phase_last (F : HNFiltration s.P E) [NeZero F.n] :
+    IsLeast {φ | ∃ (B : C) (f : E ⟶ B), s.P φ B ∧ f ≠ 0} (F.phase ⊤) := by
+  obtain ⟨⟨B, f, hB, hf⟩, h⟩ := s.isLeast_phase_obj_succ F ⊤
+  exact ⟨⟨B, F.isoSuccTop.inv ≫ f, hB, by simpa using hf⟩, fun φ ⟨B', g, hB', hg⟩ ↦
+    h ⟨B', F.isoSuccTop.hom ≫ g, hB', by simpa using hg⟩⟩
 
 /-- The supremum `φ⁺(E)` of the phases `φ` such that an object of `P φ` maps nonzero to `E`.
 When `E` is nonzero it is the largest such phase

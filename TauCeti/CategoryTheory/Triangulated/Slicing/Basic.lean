@@ -52,6 +52,9 @@ semistable objects of phase `φ`.
 * `TauCeti.Slicing.ext`: a slicing is determined by its slices.
 * `TauCeti.Slicing.shift_int_iff`: `P (φ + n) (X⟦n⟧) ↔ P φ X` for every integer `n`, and its
   form `TauCeti.Slicing.shift_P` as an equality of properties of objects.
+* `TauCeti.Slicing.isZero_of_forall_P_isZero`: if the slices contain only zero objects, every
+  object is zero; so the family of zero objects is a slicing only of a category whose objects are
+  all zero.
 
 ## References
 
@@ -173,6 +176,7 @@ lemma nonempty_iso_obj_one_factor_zero (F : HNFiltration P E) [NeZero F.n] :
 /-- Every Harder–Narasimhan filtration of a nonzero object has a factor. -/
 lemma n_pos (F : HNFiltration P E) (hE : ¬ IsZero E) : 0 < F.n :=
   Nat.pos_of_ne_zero fun h ↦ hE (F.isZero_of_n_eq_zero h)
+
 /-- An object with a Harder–Narasimhan filtration for a family `P` whose members contain only zero
 objects is zero. -/
 lemma isZero_of_forall_isZero (F : HNFiltration P E) (h : ∀ φ X, P φ X → IsZero X) : IsZero E :=
@@ -195,6 +199,7 @@ with `Eₙ` indexed as the step after the last factor index `⊤`. -/
 @[simps!]
 def isoSuccTop (F : HNFiltration P E) [NeZero F.n] : F.obj (⊤ : Fin F.n).succ ≅ E :=
   eqToIso (congrArg F.obj (by rw [Fin.succ_top, Fin.top_eq_last])) ≪≫ F.isoTop
+
 section ι
 
 variable (F : HNFiltration P E)
@@ -467,6 +472,15 @@ lemma mapPhase_phase (j : Fin (F.mapPhase f hf hQ).n) :
     (F.mapPhase f hf hQ).phase j = f (F.phase (j.cast (F.mapPhase_n f hf hQ))) :=
   (rfl)
 
+/-- The map `Eⱼ → E` of `F.mapPhase f hf hQ` at its own indices is that of `F`, with its source
+identified by `HNFiltration.mapPhase_obj`. -/
+@[simp]
+lemma mapPhase_ι (j : Fin ((F.mapPhase f hf hQ).n + 1)) :
+    (F.mapPhase f hf hQ).ι j =
+      eqToHom (by simp) ≫ F.ι (j.cast (congrArg (· + 1) (F.mapPhase_n f hf hQ))) :=
+  -- the `eqToHom` is the identity, and `mapPhase` keeps `obj`, `mor` and `isoTop`, by definition
+  (Category.id_comp _).symm
+
 /-- A filtration with its phases moved has a factor whenever the original filtration has a
 factor. -/
 instance [NeZero F.n] : NeZero (F.mapPhase f hf hQ).n :=
@@ -532,6 +546,11 @@ lemma shift_P (φ : ℝ) (n : ℤ) : (s.P φ).shift n = s.P (φ - n) := by
 @[simp]
 lemma shift_int_iff (φ : ℝ) (n : ℤ) (X : C) : s.P (φ + n) (X⟦n⟧) ↔ s.P φ X := by
   rw [← (s.P (φ + n)).prop_shift_iff, shift_P, add_sub_cancel_right]
+
+/-- **The family of zero objects is a slicing only of a category whose objects are all zero.** If
+every slice of `s` contains only zero objects, every object of `C` is zero. -/
+theorem isZero_of_forall_P_isZero (h : ∀ φ X, s.P φ X → IsZero X) (E : C) : IsZero E :=
+  (s.nonempty_hnFiltration E).elim fun F ↦ F.isZero_of_forall_isZero h
 
 end Slicing
 
