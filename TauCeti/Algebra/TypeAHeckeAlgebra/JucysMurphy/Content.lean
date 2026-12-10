@@ -23,7 +23,7 @@ content `c`. Negative contents use negative powers of `Q`. These are the scalar
 values associated with the rescaled Jucys–Murphy elements, in the convention
 `g_i = q T_i` and `Q = q²`.
 
-The ring-valued `unitAdditiveContent Q c` gives `[c]_Q` over every commutative ring
+The ring-valued `unitAdditiveContent Q c` gives `[c]_Q` over every ring
 at a unit `Q`, without division by `Q - 1`. It commutes with coefficient change
 (`map_unitAdditiveContent`) and agrees with `additiveContent` over fields
 (`unitAdditiveContent_eq_additiveContent`).
@@ -46,19 +46,19 @@ public section
 
 namespace TauCeti.TypeAHeckeAlgebra
 
-/-- The additive quantum content at a unit parameter, over any commutative ring.
+/-- The additive quantum content at a unit parameter, over any ring.
 Finite geometric sums give `[c]_Q` without division by `Q - 1`, including at `Q = 1`. -/
-def unitAdditiveContent {R : Type*} [CommRing R] (Q : Rˣ) : ℤ → R
+def unitAdditiveContent {R : Type*} [Ring R] (Q : Rˣ) : ℤ → R
   | .ofNat n => ∑ i ∈ Finset.range n, (Q : R) ^ i
   | .negSucc n => -∑ i ∈ Finset.range (n + 1), (↑Q⁻¹ : R) ^ (i + 1)
 
 /-- A nonnegative unit-parameter content is a geometric sum. -/
 @[simp]
-theorem unitAdditiveContent_natCast {R : Type*} [CommRing R] (Q : Rˣ) (n : ℕ) :
+theorem unitAdditiveContent_natCast {R : Type*} [Ring R] (Q : Rˣ) (n : ℕ) :
     unitAdditiveContent Q (n : ℤ) = ∑ i ∈ Finset.range n, (Q : R) ^ i := (rfl)
 
 /-- A negative unit-parameter content is a negative sum of inverse powers. -/
-theorem unitAdditiveContent_neg_natCast {R : Type*} [CommRing R] (Q : Rˣ) (n : ℕ) :
+theorem unitAdditiveContent_neg_natCast {R : Type*} [Ring R] (Q : Rˣ) (n : ℕ) :
     unitAdditiveContent Q (-(n : ℤ)) = -∑ i ∈ Finset.range n, (↑Q⁻¹ : R) ^ (i + 1) := by
   cases n with
   | zero => simp [unitAdditiveContent]
@@ -66,25 +66,25 @@ theorem unitAdditiveContent_neg_natCast {R : Type*} [CommRing R] (Q : Rˣ) (n : 
 
 /-- The content zero has value zero at every unit parameter. -/
 @[simp]
-theorem unitAdditiveContent_zero {R : Type*} [CommRing R] (Q : Rˣ) :
+theorem unitAdditiveContent_zero {R : Type*} [Ring R] (Q : Rˣ) :
     unitAdditiveContent Q 0 = 0 := by
   simp [unitAdditiveContent]
 
 /-- The content one has value one at every unit parameter. -/
 @[simp]
-theorem unitAdditiveContent_one_right {R : Type*} [CommRing R] (Q : Rˣ) :
+theorem unitAdditiveContent_one_right {R : Type*} [Ring R] (Q : Rˣ) :
     unitAdditiveContent Q 1 = 1 := by
   simp [unitAdditiveContent]
 
 /-- At the unit parameter one, additive content is the ordinary integer content. -/
 @[simp]
-theorem unitAdditiveContent_one {R : Type*} [CommRing R] (c : ℤ) :
+theorem unitAdditiveContent_one {R : Type*} [Ring R] (c : ℤ) :
     unitAdditiveContent (1 : Rˣ) c = c := by
   cases c <;> simp [unitAdditiveContent, Int.cast_negSucc]
 
 /-- The Laurent-polynomial identity relating unit-parameter additive and multiplicative
 contents, without division by the parameter minus one. -/
-theorem sub_one_mul_unitAdditiveContent {R : Type*} [CommRing R] (Q : Rˣ) (c : ℤ) :
+theorem sub_one_mul_unitAdditiveContent {R : Type*} [Ring R] (Q : Rˣ) (c : ℤ) :
     ((Q : R) - 1) * unitAdditiveContent Q c = ((Q ^ c : Rˣ) : R) - 1 := by
   cases c with
   | ofNat n =>
@@ -93,21 +93,21 @@ theorem sub_one_mul_unitAdditiveContent {R : Type*} [CommRing R] (Q : Rˣ) (c : 
   | negSucc n =>
     simp only [unitAdditiveContent, zpow_negSucc]
     rw [← inv_pow, Units.val_pow_eq_pow_val]
-    simp_rw [pow_succ (↑Q⁻¹ : R)]
-    rw [← Finset.sum_mul, mul_neg]
+    simp_rw [pow_succ' (↑Q⁻¹ : R)]
+    rw [← Finset.mul_sum, mul_neg]
     have h : -((Q : R) - 1) * (↑Q⁻¹ : R) = (↑Q⁻¹ : R) - 1 := by
       rw [neg_mul, sub_mul, Units.mul_inv, one_mul, neg_sub]
-    rw [← neg_mul, mul_left_comm, h, geom_sum_mul, pow_succ]
+    rw [← mul_assoc, ← neg_mul, ← neg_mul, h, mul_geom_sum, pow_succ']
 
 /-- Additive content at a unit parameter commutes with change of coefficients. -/
 @[simp]
-theorem map_unitAdditiveContent {R S G : Type*} [CommRing R] [CommRing S]
+theorem map_unitAdditiveContent {R S G : Type*} [Ring R] [Ring S]
     [FunLike G R S] [RingHomClass G R S] (g : G) (Q : Rˣ) (c : ℤ) :
     g (unitAdditiveContent Q c) = unitAdditiveContent (Units.map (g : R →* S) Q) c := by
   cases c <;> simp [unitAdditiveContent, map_sum]
 
 /-- A coefficient map sending a unit to another unit preserves their additive contents. -/
-theorem map_unitAdditiveContent_of_eq {R S G : Type*} [CommRing R] [CommRing S]
+theorem map_unitAdditiveContent_of_eq {R S G : Type*} [Ring R] [Ring S]
     [FunLike G R S] [RingHomClass G R S] {g : G} {u : Rˣ} {v : Sˣ}
     (h : g u = v) (c : ℤ) :
     g (unitAdditiveContent u c) = unitAdditiveContent v c := by

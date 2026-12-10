@@ -90,9 +90,8 @@ private theorem charpoly_cellRep_murphyCellularBasis_eq_of_seminormal {K : Type*
     ((murphyCellularBasis q n).cellRep p a).charpoly =
       (seminormalPiEquiv hn a (ofDual p)).charpoly := by
   obtain ⟨P, hP, hPa⟩ := exists_isUnit_mul_cellRep_murphyCellularBasis_eq hn p
-  have hdet : (C P.det : K[X]) ≠ 0 :=
-    C_ne_zero.mpr ((Matrix.isUnit_iff_isUnit_det P).mp hP).ne_zero
-  exact mul_left_cancel₀ hdet (Matrix.C_det_mul_charpoly_of_mul_eq_mul (hPa a).symm).symm
+  exact (Matrix.charpoly_eq_of_mul_eq_mul ((Matrix.isUnit_iff_isUnit_det P).mp hP).ne_zero
+    (hPa a).symm).symm
 
 /-- **The generic characteristic polynomial.** Over `ℤ[v, v⁻¹]` at the generic parameter, if the
 seminormal matrix of `a` on the shape of `p` is diagonal with entries `d t` read in the fraction
