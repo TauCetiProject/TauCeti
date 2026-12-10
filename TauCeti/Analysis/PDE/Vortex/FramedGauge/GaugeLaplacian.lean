@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PDE.Vortex.Gauge.Laplacian
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.PDE.Vortex.Divisor.RealCoordinates
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding
+import TauCeti.Analysis.Sobolev.BesselPotential.ZeroAtInfty
 
 /-!
 # Smooth dependence of the gauge Laplacian and its inverse on the field
@@ -67,6 +68,16 @@ representatives of both sides solve the Coulomb condition weakly. Each of the th
 smooth in `c`, so the gauge velocity is a smooth function of the divisor coefficients in every
 `H^s(ℂ)`, collisions of zeros included (`TauCeti.Vortex.contDiff_realSobolevGaugeVelocity`).
 
+**Joint smoothness.** The Sobolev embedding of a `Cⁿ` family in `H^(n+2)(ℂ)` is `Cⁿ` jointly in
+the parameter and the point (`ContDiff.toZeroAtInfty_apply`), so `(c, v, z) ↦ u_c(v)(z)` is `C^∞`
+(`TauCeti.Vortex.contDiff_gaugeVelocity_uncurry`). The kernel field `E_c⁻¹ v` with divisor
+coordinates `v` is the velocity `∂_v y_c` minus `d₀ u_c(v)`, and both are jointly smooth, the first
+because `(c, z) ↦ y_c(z)` is (`TauCeti.Vortex.contDiff_normalizedVortex_uncurry`); so
+`(c, v, z) ↦ (E_c⁻¹ v)(z)` is `C^∞`
+(`TauCeti.Vortex.contDiff_normalizedVortexKernelEquiv_symm_uncurry`).
+A vortex inserted along a curve, with its divisor moving with the point of the curve, needs these
+mixed derivatives in the divisor and the point.
+
 ## Main definitions
 
 * `TauCeti.Vortex.realSobolevGaugeLaplacian`: the gauge Laplacian `d₀* d₀` in the real chart of
@@ -88,6 +99,9 @@ smooth in `c`, so the gauge velocity is a smooth function of the divisor coeffic
   is `(d₀* d₀)⁻¹ ∘ d₀* ∘ ∂_c y_c`.
 * `TauCeti.Vortex.contDiff_realSobolevGaugeVelocity`: the gauge velocity is smooth over the
   divisor space in every `H^s(ℂ)`.
+* `TauCeti.Vortex.contDiff_gaugeVelocity_uncurry`,
+  `TauCeti.Vortex.contDiff_normalizedVortexKernelEquiv_symm_uncurry`: the gauge velocity and the
+  kernel fields are jointly smooth in the divisor, the direction and the point.
 
 ## References
 
@@ -380,6 +394,60 @@ theorem contDiff_realSobolevGaugeVelocity (h : 0 ≤ s) :
         (hy.fderiv_right le_rfl))
   rw [hR]
   exact contDiff_const.clm_comp hU
+
+/-! ### Joint smoothness in the divisor, the direction and the point -/
+
+/-- **The gauge velocity is jointly smooth in the divisor, the direction and the point.** For
+`m ≥ 1`, the gauge velocity `u_c(v)` of the normalized vortex `y_c` (`gaugeVelocity`) satisfies:
+`(c, v, z) ↦ u_c(v)(z)` is `C^∞`, collisions of zeros included. -/
+theorem contDiff_gaugeVelocity_uncurry :
+    ContDiff ℝ ∞ fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦ gaugeVelocity hm p.1 p.2.1 p.2.2 := by
+  refine contDiff_infty.2 fun n ↦ ?_
+  have h : (0 : ℝ) ≤ n + 2 := by positivity
+  have hn : (Module.finrank ℝ ℂ : ℝ) + 2 * n < 2 * (n + 2) := by
+    rw [Complex.finrank_real_complex]
+    push_cast
+    linarith
+  -- The gauge velocities form a smooth family in `H^(n+2)(ℂ)`, whose Sobolev embedding is `Cⁿ`
+  -- jointly in the parameter and the point.
+  have hU : ContDiff ℝ n fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦
+      ((realSobolevGaugeVelocity hm h p.1 p.2.1 : realSubmodule ℂ h) : H^{(n : ℝ) + 2}(ℂ)) :=
+    (realSubmodule ℂ h).subtypeL.contDiff.comp
+      ((((contDiff_realSobolevGaugeVelocity hm h).of_le (by exact_mod_cast le_top)).comp
+        contDiff_fst).clm_apply contDiff_snd.fst)
+  convert Complex.reCLM.contDiff.comp (hU.toZeroAtInfty_apply hn contDiff_snd.snd) using 1
+  ext p
+  simp [toZeroAtInfty_coe_apply_eq_continuousRep,
+    continuousRep_realSobolevGaugeVelocity hm (s := (n : ℝ) + 2) (by linarith)]
+
+/-- **The kernel fields are jointly smooth in the divisor, the direction and the point.** For
+`m ≥ 1`, the field `E_c⁻¹ v` of the kernel of the gauge-fixed operator at the normalized vortex
+`y_c` with divisor coordinates `v` (`normalizedVortexKernelEquiv`) satisfies:
+`(c, v, z) ↦ (E_c⁻¹ v)(z)` is `C^∞`, collisions of zeros included. -/
+theorem contDiff_normalizedVortexKernelEquiv_symm_uncurry :
+    ContDiff ℝ ∞ fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦
+      ((normalizedVortexKernelEquiv hm p.1).symm p.2.1 : ℂ → EuclideanSpace ℝ (Fin 4)) p.2.2 := by
+  -- `E_c⁻¹ v = ∂_v y_c - d₀ u_c(v)`, and both terms are jointly smooth.
+  have hE : (fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦
+      ((normalizedVortexKernelEquiv hm p.1).symm p.2.1 : ℂ → EuclideanSpace ℝ (Fin 4)) p.2.2) =
+      fun p ↦ fderiv ℝ (fun c ↦ normalizedVortex c p.2.2) p.1 p.2.1 -
+        gaugeDirection (normalizedVortex p.1) (gaugeVelocity hm p.1 p.2.1) p.2.2 := by
+    funext p
+    rw [congrFun (fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity hm p.1 p.2.1) p.2.2,
+      Pi.add_apply, add_sub_cancel_right]
+  rw [hE]
+  refine ContDiff.sub (ContDiff.fderiv_apply (f := fun p : (Fin m → ℂ) × (Fin m → ℂ) × ℂ ↦
+      fun c ↦ normalizedVortex c p.2.2)
+    (contDiff_normalizedVortex_uncurry.comp (contDiff_snd.prodMk contDiff_fst.snd.snd))
+    contDiff_fst contDiff_snd.fst (by simp)) ?_
+  -- The infinitesimal gauge action, with the divisor and the direction as parameter.
+  have hd := contDiff_parametric_gaugeDirection (n := ∞)
+    (x := fun q : (Fin m → ℂ) × (Fin m → ℂ) ↦ normalizedVortex q.1)
+    (f := fun q : (Fin m → ℂ) × (Fin m → ℂ) ↦ gaugeVelocity hm q.1 q.2)
+    (contDiff_normalizedVortex_uncurry.comp (contDiff_fst.fst.prodMk contDiff_snd))
+    ((contDiff_gaugeVelocity_uncurry hm).comp
+      (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd)))
+  exact hd.comp ((contDiff_fst.prodMk contDiff_snd.fst).prodMk contDiff_snd.snd)
 
 end GaugeVelocity
 
