@@ -74,6 +74,11 @@ theorem asIdeal_smul_eq_comap (σ : G) (w : HeightOneSpectrum R) :
     (σ • w).asIdeal = w.asIdeal.comap (MulSemiringAction.toRingHom G R σ⁻¹) :=
   Ideal.pointwise_smul_eq_comap w.asIdeal
 
+/-- Acting on a height-one prime does not change which natural numbers it contains. -/
+theorem natCast_mem_smul_iff (w : HeightOneSpectrum R) (σ : G) (n : ℕ) :
+    (n : R) ∈ (σ • w).asIdeal ↔ (n : R) ∈ w.asIdeal := by
+  simp only [asIdeal_smul_eq_comap, Ideal.mem_comap, map_natCast]
+
 /-- Transporting a place along the ring automorphism `MulSemiringAction.toRingEquiv G R σ` is
 acting on it by `σ`. -/
 theorem equivOfRingEquiv_toRingEquiv (σ : G) (w : HeightOneSpectrum R) :

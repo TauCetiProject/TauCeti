@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.MetricSpace.Bounded
 
@@ -26,6 +29,8 @@ reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most
 
 A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
 by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
+An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`
+(`TauCeti.eq_zero_of_mul_norm_le_norm`).
 
 An unbounded set stays unbounded after removing a closed ball, since a closed ball is bounded.
 
@@ -57,6 +62,9 @@ The points at which a map comes within `ε` of a set form the preimage of the un
 
 A point off a finite set stays farther than `ε` from all of its points for every small enough
 `ε > 0`.
+
+Over a pairwise disjoint family of sets `Aᵢ`, a finite sum `∑ᵢ 𝟙_{Aᵢ} cᵢ` is bounded in norm by
+any bound on its coefficients (`Pairwise.norm_sum_indicator_le`).
 
 A fixed point `v` of a map `T` with `‖T v‖ ≤ R + γ ‖v‖` and `γ < 1` has norm at most
 `R / (1 - γ)`.
@@ -156,6 +164,11 @@ theorem norm_sub_le_of_mul_norm_sub_le {V : Type*} [SeminormedAddCommGroup V]
         rw [norm_sub_rev uh]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
     _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
     _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
+
+/-- An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`. -/
+theorem eq_zero_of_mul_norm_le_norm {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
+    {c : ℝ} (hc : 0 < c) {x : E} {y : F} (h : c * ‖x‖ ≤ ‖y‖) (hy : y = 0) : x = 0 :=
+  norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hy] using h) hc)
 
 /-- **Squared triangle inequality.** The squared distance from `a` to `b` is at most twice the sum
 of the squared distances from `a` and from `b` to an intermediate point `c`. -/
@@ -424,3 +437,18 @@ theorem exists_isPeak {X E : Type*} [NormedAddGroup E] {F : X → E}
     exact ⟨y, norm_pos_iff.mpr hy⟩
 
 end TauCeti
+
+/-- Over a pairwise disjoint family of sets `Aᵢ`, a finite sum `∑ᵢ 𝟙_{Aᵢ} cᵢ` of indicators of
+constants is bounded in norm by any nonnegative bound on the coefficients. -/
+theorem Pairwise.norm_sum_indicator_le {ι α E : Type*} [SeminormedAddCommGroup E]
+    {A : ι → Set α} (hd : Pairwise (Function.onFun Disjoint A)) {s : Finset ι} {c : ι → E}
+    {C : ℝ} (hC : 0 ≤ C) (hc : ∀ i ∈ s, ‖c i‖ ≤ C) (x : α) :
+    ‖∑ i ∈ s, (A i).indicator (fun _ => c i) x‖ ≤ C := by
+  calc ‖∑ i ∈ s, (A i).indicator (fun _ => c i) x‖
+      ≤ ∑ i ∈ s, (A i).indicator (fun _ => C) x := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)
+        rw [norm_indicator_eq_indicator_norm]
+        exact Set.indicator_le_indicator (hc i hi)
+    _ = (⋃ i ∈ s, A i).indicator (fun _ => C) x :=
+        (Finset.indicator_biUnion_apply s A (fun i _ j _ hij => hd hij) x).symm
+    _ ≤ C := Set.indicator_apply_le' (fun _ => le_rfl) fun _ => hC
