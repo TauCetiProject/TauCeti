@@ -95,13 +95,14 @@ theorem ncard_orbit_fixingSubgroup_eq (T : Subgroup G) [T.Normal] {s : Set Ω} {
 finite type `Ω`, and let `s` be a set of `k` points. Let `Q` be a subgroup of
 `fixingSubgroup G s` that is normalized by `fixingSubgroup G s` and regular on the points outside
 `s`. Then `Q` is elementary abelian: it is commutative and there is a prime `p` with `x ^ p = 1`
-for all `x : Q`. -/
+for all `x : Q`. This is the statement `commutative_of_regular_of_normal_in_fixingSubgroup` of
+the roadmap. -/
 theorem exists_prime_pow_eq_one_of_regular_of_le_normalizer [Finite Ω] [FaithfulSMul G Ω]
     {s : Set Ω} {k : ℕ} (hk : s.ncard = k) [IsMultiplyPretransitive G Ω (k + 2)]
     (Q : Subgroup G) (hQ : Q ≤ fixingSubgroup G s)
     (hnorm : fixingSubgroup G s ≤ normalizer (Q : Set G))
     (hreg : ∀ a b : Ω, a ∉ s → b ∉ s → ∃! q : Q, q • a = b) :
-    (∀ x y : Q, x * y = y * x) ∧ ∃ p : ℕ, p.Prime ∧ ∀ x : Q, x ^ p = 1 := by
+    IsMulCommutative Q ∧ ∃ p : ℕ, p.Prime ∧ ∀ x : Q, x ^ p = 1 := by
   rcases isEmpty_or_nonempty (ofFixingSubgroup G s) with hX | hX
   · -- No point lies outside `s`, so `Q` fixes every point and is trivial.
     have hs : s = Set.univ := Set.eq_univ_of_forall fun y ↦ by_contra fun hy ↦
@@ -110,7 +111,7 @@ theorem exists_prime_pow_eq_one_of_regular_of_le_normalizer [Finite Ω] [Faithfu
       have hx := hQ x.property
       rw [hs, TauCeti.fixingSubgroup_univ, mem_bot] at hx
       exact OneMemClass.coe_eq_one.mp hx
-    exact ⟨fun x y ↦ by rw [hQ1 x, hQ1 y], 2, Nat.prime_two, fun x ↦ by rw [hQ1 x, one_pow]⟩
+    exact ⟨⟨⟨fun x y ↦ by rw [hQ1 x, hQ1 y]⟩⟩, 2, Nat.prime_two, fun x ↦ by rw [hQ1 x, one_pow]⟩
   -- `Q` is a regular normal subgroup of the 2-transitive group `G_s` on the points outside `s`.
   let e := subgroupOfEquivOfLe hQ
   have : IsMultiplyPretransitive (fixingSubgroup G s) (ofFixingSubgroup G s) 2 :=
@@ -133,10 +134,8 @@ theorem exists_prime_pow_eq_one_of_regular_of_le_normalizer [Finite Ω] [Faithfu
   obtain ⟨hc, p, hp, hpN, -⟩ :=
     (Q.subgroupOf (fixingSubgroup G s)).exists_prime_pow_eq_one_of_regular_normal
       (Ω := ofFixingSubgroup G s)
-  refine ⟨fun x y ↦ ?_, p, hp, fun x ↦ ?_⟩
-  · simpa only [map_mul, MulEquiv.apply_symm_apply] using
-      congrArg e (hc.is_comm.comm (e.symm x) (e.symm y))
-  · simpa only [map_pow, map_one, MulEquiv.apply_symm_apply] using congrArg e (hpN (e.symm x))
+  refine ⟨e.isMulCommutative.mp hc, p, hp, fun x ↦ ?_⟩
+  simpa only [map_pow, map_one, MulEquiv.apply_symm_apply] using congrArg e (hpN (e.symm x))
 
 /-- **Transitive stabilizers.** Let `G` be `(k + 2)`-transitive, let `T` be a normal subgroup of
 `G`, and let `s` be a finite set of `k` points. If `fixingSubgroup T s` moves some point, then it
