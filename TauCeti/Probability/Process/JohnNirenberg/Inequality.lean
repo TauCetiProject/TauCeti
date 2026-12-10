@@ -151,7 +151,7 @@ theorem maximalConditionalOscillation_le_johnNirenbergFactor_mul [SigmaFiniteFil
     (hf : StronglyAdapted F f) (hp : 0 < p) (hq : 0 < q) :
     maximalConditionalOscillation μ F f p ≤
       ENNReal.ofReal (johnNirenbergFactor p q) * conditionalOscillation μ F f q := by
-  set M := max p 1 with hM
+  set M := max p 1
   have hM0 : 0 < M := lt_max_of_lt_right one_pos
   have hK0 : ENNReal.ofReal (johnNirenbergFactor p q) ≠ 0 :=
     (ENNReal.ofReal_pos.2 (johnNirenbergFactor_pos p hq)).ne'
@@ -168,31 +168,33 @@ theorem maximalConditionalOscillation_le_johnNirenbergFactor_mul [SigmaFiniteFil
   set r : ℝ := M / (M + q)
   set x : ℝ := 2 ^ max 1 (1 / q) * (1 + q / M) ^ (M / q) * c
   have hx : 0 < x := by positivity
-  have hr : 0 ≤ r ^ M := by positivity
   have hbound : StoppedOscillationBound μ F f x.toNNReal (ENNReal.ofReal (r ^ M)) := by
     refine stoppedOscillationBound_of_two_rpow_mul_conditionalOscillation_rpow_le
       (fun n ↦ ((hf n).mono (F.le n)).aestronglyMeasurable) hq.le (Real.toNNReal_pos.2 hx) ?_
     calc 2 ^ max q 1 * conditionalOscillation μ F f q ^ q
         ≤ 2 ^ max q 1 * (c : ℝ≥0∞) ^ q := by gcongr
+      _ = ENNReal.ofReal (2 ^ max q 1 * c ^ q) := by
+        simp (disch := positivity) [ENNReal.ofReal_mul, ← ENNReal.ofReal_rpow_of_nonneg]
+      _ = ENNReal.ofReal (r ^ M * x ^ q) :=
+        congrArg ENNReal.ofReal (rpow_mul_height_rpow hM0 hq c.coe_nonneg).symm
       _ = ENNReal.ofReal (r ^ M) * (x.toNNReal : ℝ≥0∞) ^ q := by
-        rw [ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_coe_nnreal,
-          ENNReal.ofReal_rpow_of_nonneg hx.le hq.le, ← ENNReal.ofReal_mul hr,
-          rpow_mul_height_rpow hM0 hq c.coe_nonneg, ENNReal.ofReal_mul (by positivity),
-          ENNReal.ofReal_rpow_of_nonneg c.coe_nonneg hq.le, ← ENNReal.ofReal_ofNat 2,
-          ENNReal.ofReal_rpow_of_nonneg zero_le_two (by positivity)]
+        simp (disch := positivity) [ENNReal.ofNNReal_toNNReal, ENNReal.ofReal_mul,
+          ← ENNReal.ofReal_rpow_of_nonneg]
   calc maximalConditionalOscillation μ F f M
       ≤ x.toNNReal * (1 - ENNReal.ofReal (r ^ M) ^ M⁻¹)⁻¹ :=
         hbound.maximalConditionalOscillation_le hf (Real.toNNReal_pos.2 hx) (le_max_right p 1)
-    _ = ENNReal.ofReal (johnNirenbergFactor p q) * c := by
+    _ = ENNReal.ofReal (x * (1 - (r ^ M) ^ M⁻¹)⁻¹) := by
         have hr1 : 0 < 1 - (r ^ M) ^ M⁻¹ := by
           rw [Real.rpow_rpow_inv (by positivity) hM0.ne', sub_pos, div_lt_one (by positivity)]
           linarith
-        rw [ENNReal.ofNNReal_toNNReal, ENNReal.ofReal_rpow_of_nonneg hr (inv_nonneg.2 hM0.le),
-          ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by positivity),
-          ← ENNReal.ofReal_inv_of_pos hr1, ← ENNReal.ofReal_mul hx.le,
-          inv_one_sub_rpow_rpow_inv hM0 hq, ← ENNReal.ofReal_coe_nnreal,
-          ← ENNReal.ofReal_mul (johnNirenbergFactor_pos p hq).le, johnNirenbergFactor_def, ← hM]
+        simp (disch := positivity) only [ENNReal.ofNNReal_toNNReal, ENNReal.ofReal_mul,
+          ENNReal.ofReal_inv_of_pos hr1, ENNReal.ofReal_sub, ENNReal.ofReal_one,
+          ← ENNReal.ofReal_rpow_of_nonneg]
+    _ = ENNReal.ofReal (johnNirenbergFactor p q * c) := by
+        rw [inv_one_sub_rpow_rpow_inv hM0 hq, johnNirenbergFactor_def]
         congr 1
         ring
+    _ = ENNReal.ofReal (johnNirenbergFactor p q) * c := by
+        simp [ENNReal.ofReal_mul (johnNirenbergFactor_pos p hq).le]
 
 end TauCeti
