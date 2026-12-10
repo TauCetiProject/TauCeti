@@ -160,7 +160,7 @@ theorem inner_toL2_wickPower (hW : IsIsonormal W P) (n m : ℕ) (h g : H) :
       if n = m then (n.factorial : ℝ) * ⟪h, g⟫ ^ n else 0 := by
   rw [(hW.memLp_wickPower n h (by simp)).inner_toL2 (hW.memLp_wickPower m g (by simp)),
     ← hW.integral_wickPower_mul n m h g]
-  exact integral_congr_ae (.of_forall fun ω ↦ mul_comm _ _)
+  exact integral_congr_ae (.of_forall fun ω ↦ Real.inner_apply _ _)
 
 /-- For an isonormal process, Wiener chaoses of different orders are orthogonal. -/
 theorem isOrtho_wienerChaos (hW : IsIsonormal W P) {n m : ℕ} (hnm : n ≠ m) :
