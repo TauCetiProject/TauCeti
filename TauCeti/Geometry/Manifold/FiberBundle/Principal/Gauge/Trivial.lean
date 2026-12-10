@@ -21,19 +21,19 @@ yielding a multiplicative equivalence `C^∞⟮IB, B; IG, G⟯ ≃* gaugeGroup G
 (`TauCeti.PrincipalBundle.trivialGaugeEquiv`).
 
 Under the inverse-pullback left action `ω ↦ (Φ_{u⁻¹})^* ω` on
-`ω = trivialConnectionForm IG G a`, specializing the local-potential transformation law
+`ω = unitSectionConnectionForm IG G a`, specializing the local-potential transformation law
 `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_op_smul_apply_sub_mpullback_apply` along the
 unit section `s₁` gives
 
 `s₁^* ((Φ_{u⁻¹})^* ω) = Ad(O) a + (O⁻¹)^* θ`
 
-(`TauCeti.PrincipalBundle.mpullback_unitSection_mpullback_gaugeMap_inv_trivialConnectionForm`),
+(`mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm`),
 which for a matrix group is `Ad(O) a - (dO) O⁻¹`.
 
 When `EG` is finite-dimensional and both `IB` and `IG` are boundaryless, specializing
 `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_apply` to the canonical
 Lie bracket `GroupLieAlgebra.bracketCLM IG G` shows that the local curvature transforms by `Ad(O)`
-(`mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_trivialConnectionForm`).
+(`mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm`).
 
 ## Main definitions
 
@@ -46,10 +46,10 @@ Lie bracket `GroupLieAlgebra.bracketCLM IG G` shows that the local curvature tra
 ## Main results
 
 * `TauCeti.PrincipalBundle.gaugeMap_trivialGauge_homeomorph`: `Φ_u(b, g) = (b, O(b) g)`.
-* `TauCeti.PrincipalBundle.mpullback_unitSection_mpullback_gaugeMap_inv_trivialConnectionForm`:
+* `mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm`:
   the left gauge action of `trivialGauge hO` sends the local potential `a` to `Ad(O) a + (O⁻¹)^* θ`
   (specializing `IsConnectionForm.mpullback_op_smul_apply_sub_mpullback_apply`).
-* `mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_trivialConnectionForm`:
+* `mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm`:
   for a finite-dimensional Lie algebra and boundaryless base and group models, the left gauge
   action of `trivialGauge hO` sends the local curvature `F_a` (computed with
   `GroupLieAlgebra.bracketCLM IG G`) to `Ad(O) F_a` (specializing
@@ -98,7 +98,13 @@ def trivialGauge {O : B → G} (hO : ContMDiff IB IG ∞ O) :
     refine ⟨((contMDiff_trivialFiberCoord.inv.mul
       (hO.comp (ManifoldTotalSpace.contMDiff_proj ∞ G (Bundle.Trivial B G) IB IG))).mul
         contMDiff_trivialFiberCoord), fun g x ↦ ?_⟩
-    simp only [trivialFiberCoord_op_smul, proj_smul]
+    have hcoord (y : ManifoldTotalSpace G (Bundle.Trivial B G)) :
+        (ManifoldTotalSpace.diffeomorphProd ∞ B G IB IG y).2 = trivialFiberCoord B G y := by
+      conv_lhs => rw [← ManifoldTotalSpace.homeomorph_proj_trivialFiberCoord y,
+        ManifoldTotalSpace.diffeomorphProd_homeomorph]
+    have hsmul : trivialFiberCoord B G (op g • x) = trivialFiberCoord B G x * g := by
+      simpa only [hcoord] using (snd_diffeomorphProd_op_smul (n := ∞) (IB := IB) (IG := IG) x g)
+    simp only [hsmul, proj_smul]
     group
 
 /-- Evaluating `trivialGauge hO` at `(b, g)` gives `g⁻¹ * O b * g`. -/
@@ -211,10 +217,10 @@ theorem trivialGaugeEquiv_symm_apply (u : gaugeGroup G (Bundle.Trivial B G) IB I
 
 variable [IsManifold IB ∞ B]
 
-/-- **Left gauge action on local potentials**: pulling back `trivialConnectionForm a` along the
+/-- **Left gauge action on local potentials**: pulling back `unitSectionConnectionForm a` along the
 inverse gauge automorphism `Φ_{u⁻¹}` (where `u = trivialGauge hO`) and restricting to the unit
 section yields `Ad(O) a + (O⁻¹)^* θ`. -/
-theorem mpullback_unitSection_mpullback_gaugeMap_inv_trivialConnectionForm
+theorem mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm
     (a : SmoothForm IB B EG 1) {O : B → G} (hO : ContMDiff IB IG ∞ O) (b : B)
     (v : TangentSpace IB b) :
     (SmoothForm.mpullback (unitSection B G) (contMDiff_unitSection (IB := IB) (IF := IG))
@@ -222,7 +228,7 @@ theorem mpullback_unitSection_mpullback_gaugeMap_inv_trivialConnectionForm
         (gaugeMap ((trivialGauge (IB := IB) (IG := IG) hO)⁻¹).val)
         (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup
           (trivialGauge (IB := IB) (IG := IG) hO)⁻¹.property))
-        (trivialConnectionForm IG G a))).val b ![v] =
+        (unitSectionConnectionForm IG G a))).val b ![v] =
       HAdd.hAdd (α := EG) (β := EG)
         (Lie.adjointContinuousLinearMap (I := IG) (O b) (a.val b ![v]))
         ((SmoothForm.mpullback (fun y ↦ (O y)⁻¹) hO.inv
@@ -237,14 +243,14 @@ theorem mpullback_unitSection_mpullback_gaugeMap_inv_trivialConnectionForm
       (trivialGauge (IB := IB) (IG := IG) hO)⁻¹.property)).comp
       (contMDiff_unitSection (IB := IB) (IF := IG))
   have h :=
-    (isConnectionForm_trivialConnectionForm IG G a).mpullback_op_smul_apply_sub_mpullback_apply
+    (isConnectionForm_unitSectionConnectionForm IG G a).mpullback_op_smul_apply_sub_mpullback_apply
       (s := unitSection B G) (g := fun y ↦ (O y)⁻¹)
       ((contMDiff_unitSection (n := ∞) (IB := IB) (IF := IG) b).mdifferentiableAt (by simp))
       ((hO.inv b).mdifferentiableAt (by simp)) v
   have ha : mpullback (F := EG) IB (IB.prod IG) (unitSection B G)
-      (trivialConnectionForm IG G a).val b ![v] = a.val b ![v] := by
+      (unitSectionConnectionForm IG G a).val b ![v] = a.val b ![v] := by
     have hm := congrArg (fun φ ↦ φ.val b ![v])
-      (mpullback_unitSection_trivialConnectionForm (IB := IB) (IG := IG) (G := G) a)
+      (mpullback_unitSection_unitSectionConnectionForm (IB := IB) (IG := IG) (G := G) a)
     simpa only [SmoothForm.coe_mpullback] using hm
   rw [inv_inv, ha] at h
   rw [SmoothForm.mpullback_mpullback,
@@ -254,8 +260,8 @@ theorem mpullback_unitSection_mpullback_gaugeMap_inv_trivialConnectionForm
 
 /-- **Left gauge action on local curvature**: for a finite-dimensional Lie algebra and boundaryless
 base and group models, the curvature (with `GroupLieAlgebra.bracketCLM IG G`) of
-`(Φ_{u⁻¹})^* (trivialConnectionForm a)` pulled back along `unitSection` is `Ad(O) F_a`. -/
-theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_trivialConnectionForm
+`(Φ_{u⁻¹})^* (unitSectionConnectionForm a)` pulled back along `unitSection` is `Ad(O) F_a`. -/
+theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm
     [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
     (a : SmoothForm IB B EG 1) {O : B → G} (hO : ContMDiff IB IG ∞ O) (b : B)
     (v w : TangentSpace IB b) :
@@ -265,25 +271,25 @@ theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_trivialConne
           (gaugeMap ((trivialGauge (IB := IB) (IG := IG) hO)⁻¹).val)
           (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup
             (trivialGauge (IB := IB) (IG := IG) hO)⁻¹.property))
-          (trivialConnectionForm IG G a)))).val b ![v, w] =
+          (unitSectionConnectionForm IG G a)))).val b ![v, w] =
       Lie.adjointContinuousLinearMap (I := IG) (O b)
         ((gaugeCurvature (𝔨 := EG)
           (GroupLieAlgebra.bracketCLM IG G : EG →L[ℝ] EG →L[ℝ] EG) a).val b ![v, w]) := by
   let β : EG →L[ℝ] EG →L[ℝ] EG := GroupLieAlgebra.bracketCLM IG G
   have hcurv :=
-    (isConnectionForm_trivialConnectionForm IG G a).gaugeCurvature_mpullback_gaugeMap_apply
+    (isConnectionForm_unitSectionConnectionForm IG G a).gaugeCurvature_mpullback_gaugeMap_apply
       (β := β) (GroupLieAlgebra.bracketCLM_apply IG G)
       (contMDiff_of_mem_gaugeGroup (trivialGauge (IB := IB) (IG := IG) hO)⁻¹.property)
       (unitSection B G b)
       (mfderiv IB (IB.prod IG) (unitSection B G) b v)
       (mfderiv IB (IB.prod IG) (unitSection B G) b w)
-  have hF : (gaugeCurvature (𝔨 := EG) β (trivialConnectionForm IG G a)).val (unitSection B G b)
+  have hF : (gaugeCurvature (𝔨 := EG) β (unitSectionConnectionForm IG G a)).val (unitSection B G b)
         ![mfderiv IB (IB.prod IG) (unitSection B G) b v,
           mfderiv IB (IB.prod IG) (unitSection B G) b w] =
       (gaugeCurvature (𝔨 := EG) β a).val b ![v, w] := by
     have hm := congrArg (fun φ ↦ φ.val b ![v, w])
-      (mpullback_unitSection_gaugeCurvature_trivialConnectionForm (IB := IB) (IG := IG) (G := G)
-        β a)
+      (mpullback_unitSection_gaugeCurvature_unitSectionConnectionForm
+        (IB := IB) (IG := IG) (G := G) β a)
     simpa only [SmoothForm.coe_mpullback, TauCeti.mpullback_apply_pair] using hm
   have hu : (((trivialGauge (IB := IB) (IG := IG) hO)⁻¹).val (unitSection B G b))⁻¹ = O b := by
     rw [← trivialGauge_inv hO, trivialGauge_apply_unitSection, inv_inv]

@@ -33,7 +33,7 @@ Lie algebra and adjoint action with their concrete matrix formulas:
   (`ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap`).
 
 The matrix formulas for the left Maurer–Cartan form and its pullbacks live in
-`TauCeti.Geometry.Lie.MaurerCartan.Unitary`. All manifold statements are stated with
+`TauCeti.Geometry.Lie.MaurerCartan.Unitary.ClosedSubgroup`. All manifold statements are stated with
 `Matrix.linftyOpTopologicalSpace` (the operator-norm topology on matrices, matching
 `ClosedSubgroup.instLieGroup`).
 

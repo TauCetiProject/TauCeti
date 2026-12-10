@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Unitary.GroupLieAlgebra
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Trivial
 import Mathlib.LinearAlgebra.Projection
-import TauCeti.Geometry.Lie.MaurerCartan.Unitary
+import TauCeti.Geometry.Lie.MaurerCartan.Unitary.ClosedSubgroup
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!
@@ -27,10 +27,10 @@ smooth `G`-valued gauge transformation `O : E → Matrix n n 𝕜` by
 This file specializes the trivial principal-bundle connection and gauge APIs of
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Trivial` and
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Trivial`
-(`TauCeti.PrincipalBundle.trivialConnectionForm`, `TauCeti.PrincipalBundle.trivialGauge`,
-`TauCeti.PrincipalBundle.mpullback_unitSection_gaugeCurvature_trivialConnectionForm`,
-`TauCeti.PrincipalBundle.mpullback_unitSection_mpullback_gaugeMap_inv_trivialConnectionForm`, and
-`mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_trivialConnectionForm`) to `G` via
+(`TauCeti.PrincipalBundle.unitSectionConnectionForm`, `TauCeti.PrincipalBundle.trivialGauge`,
+`TauCeti.PrincipalBundle.mpullback_unitSection_gaugeCurvature_unitSectionConnectionForm`,
+`mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm`, and
+`mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm`) via
 `ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra`, identifying the coordinate gauge calculus
 with the intrinsic geometry of principal connections on `Bundle.Trivial X G`:
 
@@ -40,7 +40,7 @@ with the intrinsic geometry of principal connections on `Bundle.Trivial X G`:
   `ClosedSubgroup.mapCoeff_mvfderiv_smoothPotentialForm`), and hence a principal connection form
   `ClosedSubgroup.principalConnectionForm` on `Bundle.Trivial X G`
   (`ClosedSubgroup.isConnectionForm_principalConnectionForm`), defined as
-  `PrincipalBundle.trivialConnectionForm _ G (G.smoothPotentialForm hA hAmem)`.
+  `PrincipalBundle.unitSectionConnectionForm _ G (G.smoothPotentialForm hA hAmem)`.
 * Pulling `principalConnectionForm` back along the canonical unit section `x ↦ (x, 1)` recovers `A`
   under `ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra`, and this uniquely characterizes
   `principalConnectionForm` among principal connections on `Bundle.Trivial X G`
@@ -218,17 +218,17 @@ def principalConnectionForm {X : Opens E} {A : E → E →L[ℝ] Matrix n n 𝕜
         𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule))
       (ManifoldTotalSpace G (Bundle.Trivial X G))
       (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule 1 :=
-  PrincipalBundle.trivialConnectionForm
+  PrincipalBundle.unitSectionConnectionForm
     𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
     G (G.smoothPotentialForm hA hAmem)
 
-/-- `principalConnectionForm` is `PrincipalBundle.trivialConnectionForm` of
+/-- `principalConnectionForm` is `PrincipalBundle.unitSectionConnectionForm` of
 `G.smoothPotentialForm hA hAmem`. -/
-theorem principalConnectionForm_eq_trivialConnectionForm {X : Opens E}
+theorem principalConnectionForm_eq_unitSectionConnectionForm {X : Opens E}
     {A : E → E →L[ℝ] Matrix n n 𝕜} (hA : ContDiffOn ℝ ∞ A X)
     (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) :
     G.principalConnectionForm hA hAmem =
-      PrincipalBundle.trivialConnectionForm
+      PrincipalBundle.unitSectionConnectionForm
         𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
         G (G.smoothPotentialForm hA hAmem) :=
   (rfl)
@@ -237,7 +237,7 @@ theorem principalConnectionForm_eq_trivialConnectionForm {X : Opens E}
 theorem isConnectionForm_principalConnectionForm {X : Opens E} {A : E → E →L[ℝ] Matrix n n 𝕜}
     (hA : ContDiffOn ℝ ∞ A X) (hAmem : ∀ x ∈ X, ∀ v, A x v ∈ G.matrixLieAlgebra) :
     PrincipalBundle.IsConnectionForm (G.principalConnectionForm hA hAmem) :=
-  PrincipalBundle.isConnectionForm_trivialConnectionForm _ G (G.smoothPotentialForm hA hAmem)
+  PrincipalBundle.isConnectionForm_unitSectionConnectionForm _ G (G.smoothPotentialForm hA hAmem)
 
 /-- Pulling `principalConnectionForm` back along the unit section `x ↦ (x, 1)` yields
 `smoothPotentialForm`. -/
@@ -248,7 +248,7 @@ theorem mpullback_unitSection_principalConnectionForm {X : Opens E}
     SmoothForm.mpullback (unitSection X G) contMDiff_unitSection
         (G.principalConnectionForm hA hAmem) =
       G.smoothPotentialForm hA hAmem :=
-  PrincipalBundle.mpullback_unitSection_trivialConnectionForm (G.smoothPotentialForm hA hAmem)
+  PrincipalBundle.mpullback_unitSection_unitSectionConnectionForm (G.smoothPotentialForm hA hAmem)
 
 /-- **The local potential of `principalConnectionForm` in the section `x ↦ (x, 1)` is `A`.** -/
 theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_mpullback_unitSection_principalConnectionForm
@@ -380,8 +380,8 @@ theorem mpullback_unitSection_gaugeCurvature_principalConnectionForm
           connectionCurvature_mem_matrixLieAlgebra
             (Filter.eventually_of_mem (X.isOpen.mem_nhds x.property) hAmem) v w⟩ := by
   refine G.groupLieAlgebraEquivMatrixLieAlgebra.eq_symm_apply.mpr (Subtype.ext ?_)
-  rw [G.principalConnectionForm_eq_trivialConnectionForm,
-    PrincipalBundle.mpullback_unitSection_gaugeCurvature_trivialConnectionForm]
+  rw [G.principalConnectionForm_eq_unitSectionConnectionForm,
+    PrincipalBundle.mpullback_unitSection_gaugeCurvature_unitSectionConnectionForm]
   exact G.coe_groupLieAlgebraEquivMatrixLieAlgebra_gaugeCurvature_smoothPotentialForm hA hAmem x v w
 
 /-! ### Gauge transformation comparison -/
@@ -442,7 +442,7 @@ theorem mpullback_unitSection_mpullback_gaugeMap_inv_principalConnectionForm
   let O' := G.liftOfMemOn hOmem
   have hO' : ContMDiff 𝓘(ℝ, E) _ ∞ O' := G.contMDiff_liftOfMemOn le_rfl hO hOmem
   have htriv :=
-    PrincipalBundle.mpullback_unitSection_mpullback_gaugeMap_inv_trivialConnectionForm
+    PrincipalBundle.mpullback_unitSection_mpullback_gaugeMap_inv_unitSectionConnectionForm
       (G.smoothPotentialForm hA hAmem) hO' x v
   have hdO : mvfderiv 𝓘(ℝ, E)
         (fun y : X ↦ ((O' y : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) x v =
@@ -508,7 +508,7 @@ theorem mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_principalCon
   refine G.groupLieAlgebraEquivMatrixLieAlgebra.eq_symm_apply.mpr (Subtype.ext ?_)
   dsimp only
   have htriv :=
-    mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_trivialConnectionForm
+    mpullback_unitSection_gaugeCurvature_mpullback_gaugeMap_inv_unitSectionConnectionForm
       (G.smoothPotentialForm hA hAmem) (G.contMDiff_liftOfMemOn le_rfl hO hOmem) x v w
   have had := G.coe_groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap
     (G.liftOfMemOn hOmem x)
@@ -546,7 +546,7 @@ theorem eq_principalConnectionForm_of_mpullback_unitSection_eq
           ((SmoothForm.mpullback (unitSection X G) contMDiff_unitSection φ).val x ![v]) :
             Matrix n n 𝕜) = A x v) :
     φ = G.principalConnectionForm hA hAmem := by
-  refine hφ.eq_trivialConnectionForm_of_mpullback_unitSection_eq ?_
+  refine hφ.eq_unitSectionConnectionForm_of_mpullback_unitSection_eq ?_
   refine SmoothBundleForm.ext_eval₁ fun x v ↦ G.groupLieAlgebraEquivMatrixLieAlgebra.injective <|
     Subtype.ext ?_
   exact (hpot x v).trans

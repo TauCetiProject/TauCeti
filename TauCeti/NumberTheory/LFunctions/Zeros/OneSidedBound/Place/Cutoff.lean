@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Bounds
 
 /-!
@@ -42,6 +43,10 @@ theorem aPlaces_def : D.aPlaces =
     τ ∈ D.aPlaces ↔ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1 := by
   simp [aPlaces_def]
 
+/-- The number of long-row places equals the degree of the tower. -/
+theorem card_aPlaces : D.aPlaces.card = towerDeg (22 * D.e) := by
+  rw [D.aPlaces_def, ← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
+
 /-- The jet order at a place: `b` on the sparse set, and the exact quotient `xb / x₁`
 elsewhere. -/
 def cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) : ℕ :=
@@ -65,11 +70,16 @@ theorem cutoffWeight_mem_Icc (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
 theorem cast_cutoffWeight (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
     (D.cutoffWeight τ : ℝ) =
       if τ ∈ D.bPlaces then (x : ℝ) * D.b / x else (x : ℝ) * D.b / D.x₁ := by
-  have hd : D.x₁ ∣ x * D.b := ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b).trans
-    (dvd_mul_left D.b x)
-  by_cases h : τ ∈ D.bPlaces
-  · simp [cutoffWeight_def, h, mul_div_cancel_left₀, Nat.cast_ne_zero.mpr D.x_pos.ne']
-  · simp [cutoffWeight_def, h, Nat.cast_div hd (Nat.cast_ne_zero.mpr D.x₁_pos.ne')]
+  simpa only [D.cutoffWeight_def, Nat.cast_mul] using
+    (cast_twoCutoffWeight (K := ℝ) (τ ∈ D.bPlaces) D.x_pos D.x₁_dvd_mul_b)
+
+/-- The real cap is between the full order divided by the second cutoff and the full order. -/
+theorem cast_cutoffWeight_mem_Icc (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+    (D.cutoffWeight τ : ℝ) ∈ Set.Icc ((x * D.b : ℕ) / (D.x₁ : ℝ)) (x * D.b : ℕ) := by
+  have h := D.cutoffWeight_mem_Icc τ
+  refine ⟨?_, Nat.cast_le.mpr (h.2.trans (Nat.le_mul_of_pos_left _ D.x_pos))⟩
+  rw [← Nat.cast_div_charZero D.x₁_dvd_mul_b]
+  exact Nat.cast_le.mpr h.1
 
 /-- The level window gives a lower bound for `log N` in terms of the mean logarithmic
 cutoff weight, auxiliary level and host root discriminant. -/

@@ -26,7 +26,10 @@ morphism to an affine scheme factors through the structure morphism
 sheaf over the whole scheme are identified base-linearly with global functions by
 `Scheme.Modules.structureSheafSectionsBaseLinearEquiv`. Pullback of local functions by a morphism
 over the base preserves these images
-(`AlgebraicGeometry.Scheme.Modules.app_baseRingToStructurePresheaf`).
+(`AlgebraicGeometry.Scheme.Modules.app_baseRingToStructurePresheaf`), and so does pullback of
+global functions (`AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections`).
+The structure morphism factors through the spectrum of the global functions
+(`AlgebraicGeometry.Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections`).
 
 In a commuting square over `Spec S ⟶ Spec R`,
 `Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app` gives the compatible base-ring
@@ -267,6 +270,20 @@ lemma baseRingToGlobalSections_apply (r : R) :
       (X ↘ Spec (.of R)).appTop ((Scheme.ΓSpecIso (.of R)).inv r) :=
   (rfl)
 
+/-- The structure morphism to an affine base factors through the spectrum of global
+functions. -/
+theorem _root_.AlgebraicGeometry.Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections
+    (X : Scheme.{u}) (R : Type u) [CommRing R] [X.Over (Spec (.of R))] :
+    X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (baseRingToGlobalSections R X)) =
+      X ↘ Spec (.of R) := by
+  have hring : CommRingCat.ofHom (baseRingToGlobalSections R X) =
+      (Scheme.ΓSpecIso (.of R)).inv ≫ (X ↘ Spec (.of R)).appTop := by
+    ext r
+    exact baseRingToGlobalSections_apply R X r
+  rw [hring, Spec.map_comp, ← Category.assoc, ← Scheme.toSpecΓ_naturality,
+    ← SpecMap_ΓSpecIso_hom, Category.assoc, ← Spec.map_comp, Iso.inv_hom_id,
+    Spec.map_id, Category.comp_id]
+
 /-- Through `f ≫ Y.toSpecΓ`, a global function `r` on `Y` acts on `X` as `f^* r`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.baseRingToGlobalSections_eq_appTop
     {X Y : Scheme.{u}} (f : X ⟶ Y) (r : Γ(Y, ⊤)) :
@@ -386,6 +403,15 @@ lemma app_baseRingToStructurePresheaf {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
   rw [ConcreteCategory.comp_apply, baseRingToGlobalSections_apply,
     baseRingToGlobalSections_apply, ← h, ConcreteCategory.comp_apply]
   rfl
+
+variable {R X} in
+/-- A morphism `f : X ⟶ Y` over `Spec R` carries the image of the base ring in the global
+functions of `Y` to that in the global functions of `X`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (r : R) :
+    f.appTop (baseRingToGlobalSections R Y r) = baseRingToGlobalSections R X r := by
+  rw [baseRingToGlobalSections_apply, baseRingToGlobalSections_apply,
+    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, HomIsOver.comp_over]
 
 /-- Global sections of a sheaf of modules on a scheme over a commutative ring form a module over
 the base ring. The priority is below the default so that the canonical action of

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DividedPowers.Basic
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.RingTheory.WittVector.AdicLift
+import Mathlib.Combinatorics.Enumerative.Bell
 import Mathlib.Data.Nat.Choose.Factorization
 import TauCeti.RingTheory.AdicCompletion.Perfection
 import TauCeti.RingTheory.Jacobson.Basic
@@ -44,6 +45,8 @@ with crystalline period rings.
 ## Main results
 
 * `TauCeti.mem_factorialDvdPowIdeal`: the defining property.
+* `TauCeti.mem_factorialDvdPowIdeal_of_factorial_mul_eq_pow`: closure of `𝔡(R)` under dividing
+  `x ^ n` by `n !` for `n ≠ 0` when `n !` is regular.
 * `TauCeti.map_mem_factorialDvdPowIdeal`, `TauCeti.factorialDvdPowIdeal_le_comap`: ring maps send
   `𝔡` into `𝔡`.
 * `DividedPowers.le_factorialDvdPowIdeal`: an ideal with divided powers lies in `𝔡`.
@@ -126,6 +129,22 @@ theorem factorialDvdPowIdeal_le_comap {S : Type*} [CommSemiring S] (f : R →+* 
     factorialDvdPowIdeal R ≤ (factorialDvdPowIdeal S).comap f :=
   fun _ hx ↦ map_mem_factorialDvdPowIdeal f hx
 
+/-- If `x ∈ 𝔡(R)`, `n ≠ 0`, `n !` is regular in `R`, and `n ! * y = x ^ n`, then `y ∈ 𝔡(R)`. -/
+theorem mem_factorialDvdPowIdeal_of_factorial_mul_eq_pow {x y : R}
+    (hx : x ∈ factorialDvdPowIdeal R) {n : ℕ} (hn : n ≠ 0)
+    (hreg : IsSMulRegular R (n ! : R)) (hxy : (n ! : R) * y = x ^ n) :
+    y ∈ factorialDvdPowIdeal R := by
+  refine mem_factorialDvdPowIdeal.mpr fun m ↦ ?_
+  obtain ⟨c, hc⟩ := mem_factorialDvdPowIdeal.mp hx (m * n)
+  refine ⟨Nat.uniformBell m n * c, (hreg.pow m) ?_⟩
+  have hbell : (Nat.uniformBell m n * n ! ^ m * m ! : R) = ((m * n)! : R) := by
+    simpa using congrArg (Nat.cast : ℕ → R) (Nat.uniformBell_mul_eq m hn)
+  simp only [smul_eq_mul]
+  calc (n ! : R) ^ m * y ^ m = ((n ! : R) * y) ^ m := (mul_pow _ _ m).symm
+    _ = x ^ (m * n) := by rw [hxy, ← pow_mul, mul_comm m n]
+    _ = ((m * n)! : R) * c := hc
+    _ = (n ! : R) ^ m * ((m ! : R) * (Nat.uniformBell m n * c)) := by rw [← hbell]; ring
+
 /-- If `x ∈ 𝔡(R)` and `n ≠ 0`, then `xⁿ ∈ n R`, since `n` divides `n!`. For a commutative ring
 `R` and a prime `p`, this is the hypothesis under which `Ideal.frobeniusQuot` is a ring map
 `R ⧸ 𝔡(R) →+* R ⧸ p`, `x ↦ x ^ p`. -/
@@ -173,13 +192,8 @@ theorem natCast_mem_factorialDvdPowIdeal (h : (n : S) ∈ Ring.jacobson S) :
     rw [pow_succ]
     exact (mul_dvd_mul hv hqm).trans (dvd_of_eq hm.symm)
   -- `m` is prime to `n`, hence a unit since `n` lies in the Jacobson radical.
-  have hu : IsUnit (m : S) := by
-    obtain ⟨a, b, hab⟩ := hcop.isCoprime.map (Int.castRingHom S)
-    simp only [map_natCast] at hab
-    refine isUnit_of_mul_isUnit_right (x := b) ?_
-    rw [show b * (m : S) = n * -a + 1 by linear_combination hab]
-    exact Ring.mem_jacobson_iff.mp h (-a)
-  rw [hm, Nat.cast_mul, hu.mul_right_dvd, ← Nat.cast_pow]
+  rw [hm, Nat.cast_mul, (Ring.isUnit_natCast_of_coprime_of_mem_jacobson h hcop).mul_right_dvd,
+    ← Nat.cast_pow]
   exact Nat.cast_dvd_cast (Nat.gcd_dvd_right _ _)
 
 /-- If a nonzero `n` lies in the Jacobson radical, so does `𝔡(S)`: every `x ∈ 𝔡(S)` has

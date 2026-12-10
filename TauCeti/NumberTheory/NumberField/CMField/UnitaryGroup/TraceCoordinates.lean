@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import Mathlib.Algebra.Module.LinearMap.Rat
-import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
@@ -25,7 +24,7 @@ coordinates. For an integer submodule spanning over `ℚ`, the Euclidean dual of
 exactly the signed image of its trace dual, including for indefinite frames. This identifies
 the vectors whose lengths enter Euclidean transference inequalities.
 
-The trace coordinates of a rational basis in a definite frame form a real basis, so the image
+The trace coordinates of a rational basis form a real basis, so the image
 of a full rational lattice is a discrete `ℤ`-lattice spanning the Euclidean space, whose real
 dimension is `[E : ℚ]` times the Hermitian rank.
 
@@ -136,6 +135,10 @@ noncomputable def traceCoords : (ι → E) →ₗ[ℚ] EuclideanSpace ℂ (ι ×
 
 /-- The trace coordinates are the archimedean frame coordinates scaled by `√2`. -/
 theorem traceCoords_apply (x : ι → E) : V.traceCoords x = √(2 : ℝ) • V.archCoords x := (rfl)
+
+/-- The trace length of a vector is `√2` times its length. -/
+@[simp] theorem norm_traceCoords (x : ι → E) : ‖V.traceCoords x‖ = √2 * V.vectorLength x := by
+  rw [traceCoords_apply, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), vectorLength_def]
 
 /-- The trace coordinates embed the rational vector space into its Euclidean realization. -/
 theorem traceCoords_injective : Function.Injective V.traceCoords := by
@@ -314,29 +317,27 @@ theorem dual_map_traceCoords (L : Submodule ℤ (ι → E))
     obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
     exact (V.signedTraceCoords_mem_dual_iff L x).mpr hx
 
-end Signed
-
-section Definite
-
-variable (V : FramedHermitianSpace E (1 : ι → ℤˣ))
-
-/-- The trace-coordinate images of a rational basis of a definite Hermitian space form a real
-basis of its Euclidean space. Their Gram matrix is the rational trace matrix with scalars extended
-from `ℚ` to `ℝ`. -/
+/-- The trace-coordinate images of a rational basis form a real basis of the Euclidean space,
+for any frame signs. Pairing them against their signed versions gives the rational trace matrix,
+which is invertible. -/
 noncomputable def traceCoordsBasis {κ : Type*} [Fintype κ] (b : Basis κ ℚ (ι → E)) :
     Basis κ ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by
   classical
   refine Basis.mk (v := V.traceCoords ∘ b) ?_ ?_
-  · apply Matrix.linearIndependent_of_det_gram_ne_zero (𝕜 := ℝ)
-    have heq : Matrix.gram ℝ (V.traceCoords ∘ b) =
-        (algebraMap ℚ ℝ).mapMatrix (LinearMap.BilinForm.toMatrix b V.traceForm) := by
-      ext i j
-      simp only [Matrix.gram, Matrix.of_apply, Function.comp_apply, V.inner_traceCoords,
-        RingHom.mapMatrix_apply, Matrix.map_apply, LinearMap.BilinForm.toMatrix_apply,
-        V.traceForm_apply, eq_ratCast]
-    rw [heq, ← RingHom.map_det]
-    exact (map_ne_zero (algebraMap ℚ ℝ)).mpr
-      ((LinearMap.nondegenerate_iff_det_ne_zero b).mp V.nondegenerate_traceForm)
+  · rw [Fintype.linearIndependent_iff]
+    intro c hc
+    -- Pairing the relation with each signed coordinate vector applies the trace matrix to `c`.
+    let M := (algebraMap ℚ ℝ).mapMatrix (LinearMap.BilinForm.toMatrix b V.traceForm)
+    have hM : M *ᵥ c = 0 := funext fun i ↦ by
+      simpa only [M, Matrix.mulVec, dotProduct, RingHom.mapMatrix_apply, Matrix.map_apply,
+        LinearMap.BilinForm.toMatrix_apply, V.traceForm_apply, eq_ratCast, inner_sum,
+        inner_smul_right, Function.comp_apply, V.inner_signedTraceCoords_traceCoords, mul_comm,
+        inner_zero_right, Pi.zero_apply] using congrArg (⟪V.signedTraceCoords (b i), ·⟫) hc
+    have hdet : M.det ≠ 0 := by
+      rw [← RingHom.map_det]
+      exact (map_ne_zero (algebraMap ℚ ℝ)).mpr
+        ((LinearMap.nondegenerate_iff_det_ne_zero b).mp V.nondegenerate_traceForm)
+    exact congrFun (Matrix.eq_zero_of_mulVec_eq_zero hdet hM)
   · let S := Submodule.span ℝ (Set.range (V.traceCoords ∘ b))
     have htop : ⊤ ≤ (S.restrictScalars ℚ).comap V.traceCoords := by
       rw [← b.span_eq, Submodule.span_le]
@@ -353,13 +354,25 @@ noncomputable def traceCoordsBasis {κ : Type*} [Fintype κ] (b : Basis κ ℚ (
   simp only [traceCoordsBasis, Basis.mk_apply, Function.comp_apply]
 
 include V in
-/-- The real dimension of the Euclidean space of a definite frame is `[E : ℚ]` times the
-Hermitian rank. -/
+/-- The real dimension of the Euclidean space of a frame is `[E : ℚ]` times the Hermitian rank. -/
 theorem finrank_euclideanSpace_eq_finrank_mul_card :
     finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) = finrank ℚ E * Fintype.card ι := by
   rw [finrank_eq_card_basis (V.traceCoordsBasis (Module.finBasis ℚ (ι → E))), Fintype.card_fin,
     Module.finrank_pi_fintype]
   simp [mul_comm]
+
+include V in
+/-- The real dimension `[E : ℚ] · k` of the Euclidean space of a frame is at least two once it is
+positive, since a CM field has degree at least two. -/
+theorem two_le_finrank_euclideanSpace
+    (h : 0 < finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E))) :
+    2 ≤ finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by
+  rw [V.finrank_euclideanSpace_eq_finrank_mul_card] at h ⊢
+  have hd : 2 ≤ finrank ℚ E := by
+    have hp : 0 < finrank ℚ E := finrank_pos
+    rw [IsTotallyComplex.finrank E] at hp ⊢
+    omega
+  exact hd.trans (Nat.le_mul_of_pos_right _ (Nat.pos_of_mul_pos_left h))
 
 /-- In trace coordinates a full rational lattice is the integer span of a real basis. -/
 theorem map_traceCoords_eq_span_basis {L : Submodule ℤ (ι → E)} [L.IsFullLattice ℚ]
@@ -390,6 +403,6 @@ instance isZLattice_map_traceCoords (L : Submodule ℤ (ι → E)) [L.IsFullLatt
     rw [V.map_traceCoords_eq_span_basis (Module.Free.chooseBasis ℤ L)]
     exact ZSpan.span_top _
 
-end Definite
+end Signed
 
 end TauCeti.FramedHermitianSpace

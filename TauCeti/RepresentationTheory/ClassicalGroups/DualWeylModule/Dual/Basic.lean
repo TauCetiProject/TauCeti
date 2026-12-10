@@ -8,8 +8,7 @@ module
 public import Mathlib.Data.Matrix.PEquiv
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.Order.Hom.PowersetCard
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
-import Mathlib.LinearAlgebra.Matrix.MvPolynomial
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Permutation
 import TauCeti.Algebra.Ring.Int.Units
@@ -375,14 +374,6 @@ theorem dualIsometryMatrix_def (hrow : μ'.rowLen 0 = μ.rowLen 0)
       (dualTensorMatrix hrow hcol * tensorEmbedding ℤ N μ').submatrix ofBoundedSSYT id :=
   (rfl)
 
-private theorem span_range_evalVector_det_ne_zero (hμ : μ.colLen 0 ≤ N) :
-    Submodule.span ℚ (Set.range fun x :
-        {x ∈ Set.pi Set.univ (fun _ : Fin N × Fin N ↦ (Set.univ : Set ℚ)) |
-          MvPolynomial.eval x (Matrix.mvPolynomialX (Fin N) (Fin N) ℚ).det ≠ 0} ↦
-        evalVector μ hμ (Matrix.of fun a b ↦ x.val (a, b))) = ⊤ :=
-  span_range_evalVector_eq_top (K := ℚ) (N := N) (n := N) μ hμ
-    (s := fun _ ↦ Set.univ) (fun _ ↦ Set.infinite_univ) (Matrix.det_mvPolynomialX_ne_zero (Fin N) ℚ)
-
 /-- `dualIsometryMatrix` is the restriction of `dualTensorMatrix` along `tensorEmbedding`:
 `ι_μ * J = P * ι_{μ'}`. -/
 theorem tensorEmbedding_mul_dualIsometryMatrix (hrow : μ'.rowLen 0 = μ.rowLen 0)
@@ -396,11 +387,7 @@ theorem tensorEmbedding_mul_dualIsometryMatrix (hrow : μ'.rowLen 0 = μ.rowLen 
   have hQ : tensorEmbedding ℚ N μ * (dualIsometryMatrix hrow hcol).map (Int.castRingHom ℚ) =
       (dualTensorMatrix hrow hcol).map (Int.castRingHom ℚ) * tensorEmbedding ℚ N μ' := by
     refine Matrix.mulVecLin_injective
-      (LinearMap.ext_on_range (span_range_evalVector_det_ne_zero hμ') fun x ↦ ?_)
-    have hy : IsUnit (Matrix.of fun a b ↦ x.val (a, b)).det := by
-      refine isUnit_iff_ne_zero.mpr ?_
-      rw [← Matrix.eval_det_mvPolynomialX]
-      exact x.property.right
+      (LinearMap.ext_on_range (span_range_evalVector_isUnit_det_eq_top μ' hμ') fun y ↦ ?_)
     simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
     have hJQ : (dualIsometryMatrix hrow hcol).map (Int.castRingHom ℚ) =
         ((dualTensorMatrix hrow hcol).map (Int.castRingHom ℚ) *
@@ -408,11 +395,11 @@ theorem tensorEmbedding_mul_dualIsometryMatrix (hrow : μ'.rowLen 0 = μ.rowLen 
       rw [dualIsometryMatrix_def, ← Matrix.submatrix_map, Matrix.map_mul, tensorEmbedding_map]
     have h1 := Matrix.submatrix_mulVec_equiv
       ((dualTensorMatrix hrow hcol).map (Int.castRingHom ℚ) * tensorEmbedding ℚ N μ')
-      (evalVector μ' hμ' (Matrix.of fun a b ↦ x.val (a, b))) ofBoundedSSYT (Equiv.refl _)
+      (evalVector μ' hμ' y.val) ofBoundedSSYT (Equiv.refl _)
     simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id, ← Matrix.mulVec_mulVec] at h1
-    rw [hJQ, h1, dualTensorMatrix_mulVec_tensorEmbedding_evalVector hrow hcol hy]
+    rw [hJQ, h1, dualTensorMatrix_mulVec_tensorEmbedding_evalVector hrow hcol y.property]
     have hrec := Matrix.submatrix_mulVec_equiv (tensorEmbedding ℚ N μ)
-      (evalVector μ hμ ((Matrix.of fun a b ↦ x.val (a, b))⁻¹ᵀ * Fin.revPerm.toPEquiv.toMatrix))
+      (evalVector μ hμ (y.val⁻¹ᵀ * Fin.revPerm.toPEquiv.toMatrix))
       ofBoundedSSYT (Equiv.refl _)
     simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id,
       submatrix_tensorEmbedding_ofBoundedSSYT, Matrix.one_mulVec] at hrec
@@ -620,15 +607,14 @@ theorem exists_dualIsometry_pi [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))
     ∃ J : Matrix (∀ τ, BoundedSSYT (N τ) (μ τ)) (∀ τ, BoundedSSYT (N τ) (μ' τ)) ℤ,
       (∃ K : Matrix (∀ τ, BoundedSSYT (N τ) (μ' τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) ℤ,
         J * K = 1 ∧ K * J = 1) ∧
-      Jᵀ * kroneckerPi (fun τ ↦ gramMatrix ℤ (N τ) (μ τ)) * J =
-        kroneckerPi (fun τ ↦ gramMatrix ℤ (N τ) (μ' τ)) ∧
+      Jᵀ * prodGramMatrix ℤ N μ * J = prodGramMatrix ℤ N μ' ∧
       (∀ (R : Type*) [CommRing R],
         J.map (Int.castRingHom R) *ᵥ
-            (fun U' ↦ ∏ τ, evalVector (μ' τ)
-              (colLen_zero_le_of_compl (hrow τ).symm (compl_colLen_symm (hrow τ) (hcol τ)))
-              (p τ).toPEquiv.toMatrix (U' τ)) =
-          fun U ↦ ∏ τ, evalVector (μ τ) (colLen_zero_le_of_compl (hrow τ) (hcol τ))
-            ((p τ).trans Fin.revPerm).toPEquiv.toMatrix (U τ)) ∧
+            prodEvalVector μ'
+              (fun τ ↦ colLen_zero_le_of_compl (hrow τ).symm (compl_colLen_symm (hrow τ) (hcol τ)))
+              (fun τ ↦ (p τ).toPEquiv.toMatrix) =
+          prodEvalVector μ (fun τ ↦ colLen_zero_le_of_compl (hrow τ) (hcol τ))
+            (fun τ ↦ ((p τ).trans Fin.revPerm).toPEquiv.toMatrix)) ∧
       (∀ (R : Type*) [CommRing R] (g : ∀ τ, GL (Fin (N τ)) R),
         kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)⁻¹.valᵀ) * J.map (Int.castRingHom R) =
           J.map (Int.castRingHom R) *
@@ -648,11 +634,13 @@ theorem exists_dualIsometry_pi [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))
       congr 1; funext τ
       simp only [J₁, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Int.units_coe_mul_self,
         one_smul, hKJ₁ τ]
-  · rw [transpose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
+  · simp only [prodGramMatrix_def]
+    rw [transpose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
     congr 1; funext τ
     simp only [J₁, Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
       Int.units_coe_mul_self, one_smul, dualIsometryMatrix_transpose_mul_gramMatrix_mul]
   · intro R _
+    simp only [prodEvalVector_def]
     rw [map_kroneckerPi, kroneckerPi_mulVec_prod]
     funext U
     exact Finset.prod_congr rfl fun τ _ ↦

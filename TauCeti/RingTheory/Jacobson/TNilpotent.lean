@@ -73,6 +73,14 @@ theorem isLeftTNilpotent_iff {S : Set A} :
     IsLeftTNilpotent S ↔ ∀ a : ℕ → A, (∀ i, a i ∈ S) → ∃ n, ((List.range n).map a).prod = 0 :=
   (Iff.rfl)
 
+/-- An initial product `a 0 * ⋯ * a (n - 1)` that vanishes stays zero when further factors are
+appended on the right, so a witness `n` of `TauCeti.IsLeftTNilpotent` may be enlarged. -/
+theorem prod_range_eq_zero_of_le {a : ℕ → A} {n m : ℕ} (hnm : n ≤ m)
+    (h : ((List.range n).map a).prod = 0) : ((List.range m).map a).prod = 0 := by
+  induction m, hnm using Nat.le_induction with
+  | base => exact h
+  | succ m _ ih => rw [List.prod_range_succ, ih, zero_mul]
+
 /-- A subset of a left T-nilpotent set is left T-nilpotent. -/
 theorem IsLeftTNilpotent.mono {S T : Set A} (hT : IsLeftTNilpotent T) (h : S ⊆ T) :
     IsLeftTNilpotent S :=

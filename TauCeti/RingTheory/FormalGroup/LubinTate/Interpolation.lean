@@ -122,6 +122,12 @@ theorem IsLubinTateSeries.exponent_ne_zero {π : O} {q : ℕ} {f : O⟦X⟧}
   have h := congrArg (coeff 0) hf.map_residue
   simp [coeff_map, coeff_zero_eq_constantCoeff_apply, hf.constantCoeff_eq_zero] at h
 
+/-- A local ring admitting a Lubin–Tate series whose exponent is its residue-field cardinality
+has finite residue field. -/
+theorem IsLubinTateSeries.finite_residueField {π : O} {f : O⟦X⟧}
+    (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f) : Finite (ResidueField O) :=
+  Nat.finite_of_card_ne_zero hf.exponent_ne_zero
+
 /-- A Lubin–Tate series can be substituted into power series. -/
 theorem IsLubinTateSeries.hasSubst {π : O} {q : ℕ} {f : O⟦X⟧} (hf : IsLubinTateSeries π q f) :
     HasSubst f :=
@@ -254,7 +260,8 @@ private theorem coeff_defect_sub_defect (f : R⟦X⟧) {g : R⟦X⟧} (hg₀ : c
       (coeff 1 f - coeff 1 g ^ e.degree) * MvPowerSeries.coeff e (H' - H) := by
   have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) f
     (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
-  have hg := coeff_subst_subst_X_of_le_order (S := R) hg₀ he
+  have hg := MvPowerSeries.coeff_subst_toMvPowerSeries_of_le_order he hg₀
+  simp only [toMvPowerSeries_eq_subst] at hg
   rw [MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀), Algebra.algebraMap_self,
     RingHom.id_apply] at hg
   rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, smul_eq_mul, ← subst_def, ← subst_def] at hf
@@ -594,7 +601,7 @@ theorem IsLubinTateSeries.existsUnique_isLubinTateInterpolant [Finite σ]
     (hf : IsLubinTateSeries π (Nat.card (ResidueField O)) f)
     (hg : IsLubinTateSeries π (Nat.card (ResidueField O)) g) (hπ : Irreducible π) (a : σ → O) :
     ∃! H, IsLubinTateInterpolant f g a H := by
-  have : Finite (ResidueField O) := Nat.finite_of_card_ne_zero hf.exponent_ne_zero
+  have := hf.finite_residueField
   obtain ⟨H, h, hu, _⟩ := exists_lubinTate_interpolation hπ hf hg (FractionRing O) a
   simp only [← toMvPowerSeries_eq_subst] at h hu
   exact ⟨H, ⟨h.1, h.2.1, h.2.2⟩, fun G hG ↦

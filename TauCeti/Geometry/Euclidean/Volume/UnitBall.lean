@@ -21,8 +21,12 @@ This file defines `ω_k = TauCeti.unitBallVolume k`, the volume of the unit ball
 (`TauCeti.volume_ball_eq_unitBallVolume_mul`, `TauCeti.volume_closedBall_eq_unitBallVolume_mul`).
 The vectors `v : ι → EuclideanSpace ℝ κ` with `∑ i, ‖v i‖ ^ 2 ≤ R ^ 2` form a ball of
 radius `R` in dimension `card ι * card κ` (`TauCeti.volume_sum_norm_sq_le`).
-It records `ω_0 = 1`, `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_zero`,
-`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`),
+It records `ω_0 = 1`, `ω_1 = 2`, `ω_2 = π` and `ω_3 = 4π/3` (`TauCeti.unitBallVolume_zero`,
+`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`, `TauCeti.unitBallVolume_three`),
+the even-dimensional values `ω_{2k} = π ^ k / k!` (`TauCeti.unitBallVolume_two_mul`), among them
+`ω_4`, `ω_8` and `ω_24`, the bound `ω_k < 2 ^ k` for `k ≥ 2` (`TauCeti.unitBallVolume_lt_two_pow`:
+the ball misses the corners of the cube `(-1, 1) ^ k`), the real value `ω_k = √π ^ k / Γ(k / 2 + 1)`
+(`TauCeti.unitBallVolume_toReal`),
 and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
 (`EuclideanSpace.volume_ball_fin_two_eq_ofReal`).
 The duplication formula for `Real.Gamma` evaluates the factorial-weighted real volume
@@ -138,11 +142,90 @@ theorem unitBallVolume_one : unitBallVolume 1 = 2 := by
   simp only [Real.volume_ball, Module.finrank_self, ENNReal.ofReal_one, one_pow, mul_one] at h
   rw [← h, ENNReal.ofReal_ofNat]
 
+open Set in
+/-- In dimension `k ≥ 2` the unit ball of `ℝ ^ k` has volume `ω_k < 2 ^ k`. -/
+theorem unitBallVolume_lt_two_pow {k : ℕ} (hk : 2 ≤ k) : unitBallVolume k < 2 ^ k := by
+  -- The ball lies in the open cube `C = (-1, 1) ^ k`, of volume `2 ^ k`, and misses the nonempty
+  -- open part `U` of the cube outside the closed unit ball, which contains the point with every
+  -- coordinate `3 / 4`.
+  set C : Set (EuclideanSpace ℝ (Fin k)) := WithLp.ofLp ⁻¹' ball (0 : Fin k → ℝ) 1
+  set U : Set (EuclideanSpace ℝ (Fin k)) := C \ closedBall 0 1
+  have hC : volume C = 2 ^ k := by
+    rw [(PiLp.volume_preserving_ofLp (Fin k)).measure_preimage
+      measurableSet_ball.nullMeasurableSet, Real.volume_pi_ball _ one_pos]
+    simp
+  have hBC : ball (0 : EuclideanSpace ℝ (Fin k)) 1 ⊆ C := fun x hx => by
+    rw [mem_ball_zero_iff] at hx
+    simp only [C, mem_preimage, mem_ball_zero_iff, pi_norm_lt_iff one_pos]
+    exact fun i => (PiLp.norm_apply_le x i).trans_lt hx
+  have hU : IsOpen U :=
+    (isOpen_ball.preimage (PiLp.continuous_ofLp 2 _)).sdiff isClosed_closedBall
+  have hUne : U.Nonempty := by
+    refine ⟨WithLp.toLp 2 fun _ => 3 / 4, ?_, ?_⟩
+    · simp only [C, mem_preimage, mem_ball_zero_iff, pi_norm_lt_iff one_pos]
+      intro i
+      norm_num
+    · have hk' : (2 : ℝ) ≤ k := by exact_mod_cast hk
+      rw [mem_closedBall_zero_iff, EuclideanSpace.norm_eq, not_le, Real.lt_sqrt zero_le_one]
+      simp only [Real.norm_eq_abs, Finset.sum_const, Finset.card_univ,
+        Fintype.card_fin, nsmul_eq_mul]
+      norm_num
+      linarith
+  have hdisj : Disjoint (ball (0 : EuclideanSpace ℝ (Fin k)) 1) U :=
+    disjoint_left.2 fun x hx hxU => hxU.2 (ball_subset_closedBall hx)
+  calc unitBallVolume k
+      < volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) + volume U :=
+        ENNReal.lt_add_right (unitBallVolume_ne_top k) (hU.measure_pos volume hUne).ne'
+    _ = volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1 ∪ U) :=
+        (measure_union hdisj hU.measurableSet).symm
+    _ ≤ volume C := measure_mono (union_subset hBC sdiff_subset)
+    _ = 2 ^ k := hC
+
 /-- `ω_2 = π`: the unit disc has area `π`. -/
 @[simp]
 theorem unitBallVolume_two : unitBallVolume 2 = ENNReal.ofReal Real.pi := by
   rw [unitBallVolume_def, EuclideanSpace.volume_ball_fin_two, ENNReal.ofReal_one, one_pow,
     one_mul]
+
+/-- `ω_3 = 4π/3`: the unit ball of `ℝ ^ 3` has volume `4π/3`. -/
+@[simp]
+theorem unitBallVolume_three : unitBallVolume 3 = ENNReal.ofReal (Real.pi * 4 / 3) := by
+  rw [unitBallVolume_def, EuclideanSpace.volume_ball_fin_three, ENNReal.ofReal_one, one_pow,
+    one_mul]
+
+/-- In even dimension, `ω_{2k} = π ^ k / k!`. -/
+theorem unitBallVolume_two_mul (k : ℕ) :
+    unitBallVolume (2 * k) = ENNReal.ofReal (Real.pi ^ k / k.factorial) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  have : Nonempty (Fin (2 * k)) := ⟨⟨0, by omega⟩⟩
+  rw [unitBallVolume_def, InnerProductSpace.volume_ball_of_dim_even (finrank_euclideanSpace_fin),
+    ENNReal.ofReal_one, one_pow, one_mul]
+
+/-- `ω_4 = π² / 2`. -/
+@[simp]
+theorem unitBallVolume_four : unitBallVolume 4 = ENNReal.ofReal (Real.pi ^ 2 / 2) := by
+  rw [show 4 = 2 * 2 from rfl, unitBallVolume_two_mul]
+  norm_num [Nat.factorial]
+
+/-- `ω_8 = π⁴ / 24`, the volume entering the density of `E₈`. -/
+@[simp]
+theorem unitBallVolume_eight : unitBallVolume 8 = ENNReal.ofReal (Real.pi ^ 4 / 24) := by
+  rw [show 8 = 2 * 4 from rfl, unitBallVolume_two_mul]
+  norm_num [Nat.factorial]
+
+/-- `ω_24 = π¹² / 12!`, the volume entering the density of the Leech lattice. -/
+@[simp]
+theorem unitBallVolume_twentyFour :
+    unitBallVolume 24 = ENNReal.ofReal (Real.pi ^ 12 / (12).factorial) := by
+  rw [show 24 = 2 * 12 from rfl, unitBallVolume_two_mul]
+
+/-- The real value of `ω_k` is `√π ^ k / Γ(k / 2 + 1)`. -/
+theorem unitBallVolume_toReal (k : ℕ) :
+    (unitBallVolume k).toReal = Real.sqrt Real.pi ^ k / Real.Gamma (k / 2 + 1) := by
+  simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
+    Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
+    (volume_real_unitBall (V := EuclideanSpace ℝ (Fin k)))
 
 /-- The factorial-weighted real unit ball volume `n! ω_n` is positive in every dimension. -/
 theorem factorial_mul_unitBallVolume_toReal_pos (n : ℕ) :
@@ -167,11 +250,7 @@ theorem factorial_mul_unitBallVolume_toReal_eq (n : ℕ) :
   have hgamma : Real.Gamma ((n : ℝ) / 2 + 1) ≠ 0 :=
     (Real.Gamma_pos_of_pos (by positivity)).ne'
   have hsqrt : Real.sqrt Real.pi ≠ 0 := by positivity
-  have hvol : (unitBallVolume n).toReal = Real.sqrt Real.pi ^ n / Real.Gamma (n / 2 + 1) := by
-    simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
-      Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
-      (volume_real_unitBall (V := EuclideanSpace ℝ (Fin n)))
-  rw [hvol, mul_pow]
+  rw [unitBallVolume_toReal, mul_pow]
   field_simp [htwo, hgamma, hsqrt] at hdup ⊢; linear_combination -hdup
 
 end TauCeti

@@ -36,17 +36,26 @@ external product of two elliptic operators. This file shows:
   (`HilbertBasis.index_evenToOddPart_gradedTensorSum`).
 
 The kernel of `D⁺` is the even part of `ker D` and, since `D` is self-adjoint with closed range,
-its cokernel is the odd part (`LinearPMap.index_evenToOddPart`); the graded dimension of `ker D`
-is multiplicative (`HilbertBasis.finrank_ker_gradedTensorSum_inf_eigenspace_sub`). The kernel of
-`D` is finite-dimensional because it is spanned by the `b i ⊗ c j` with `λ i = 0` and `μ j = 0`
-(`HilbertBasis.finiteDimensional_ker_gradedTensorSum`), so `D` is Fredholm on its graph space
-(`IsSelfAdjoint.isFredholm_graphSnd_iff`), and hence so is `D⁺`
-(`LinearPMap.isFredholm_evenToOddPart`).
+its cokernel is the odd part (`LinearPMap.index_evenToOddPart`), so the index of `D⁺` is the
+graded dimension of `ker D`
+(`HilbertBasis.index_evenToOddPart_gradedTensorSum_eq_finrank_sub`); the graded dimension of
+`ker D` is multiplicative (`HilbertBasis.finrank_ker_gradedTensorSum_inf_eigenspace_sub`). The
+kernel of `D` is finite-dimensional because it is spanned by the `b i ⊗ c j` with `λ i = 0` and
+`μ j = 0` (`HilbertBasis.finiteDimensional_ker_gradedTensorSum`), so `D` is Fredholm on its graph
+space (`IsSelfAdjoint.isFredholm_graphSnd_iff`), and hence so is `D⁺`
+(`LinearPMap.isFredholm_evenToOddPart`). The Fredholm property only needs `ker D` to be
+finite-dimensional and the range of `D` to be closed, as when `D` has compact resolvent
+(`HilbertBasis.isFredholm_evenToOddPart_gradedTensorSum_of_finiteDimensional_ker`).
 
 ## Main results
 
+* `HilbertBasis.isFredholm_evenToOddPart_gradedTensorSum_of_finiteDimensional_ker`: the
+  even-to-odd block of `D = S ⊗ 1 + Γ ⊗ T` is Fredholm when `ker D` is finite-dimensional and `D`
+  has closed range, for instance when `D` has compact resolvent.
 * `HilbertBasis.isFredholm_evenToOddPart_gradedTensorSum`: the even-to-odd block of
-  `S ⊗ 1 + Γ ⊗ T` is Fredholm.
+  `S ⊗ 1 + Γ ⊗ T` is Fredholm when `ker S` and `ker T` are finite-dimensional.
+* `HilbertBasis.index_evenToOddPart_gradedTensorSum_eq_finrank_sub`: its index is the graded
+  dimension of `ker D`.
 * `HilbertBasis.index_evenToOddPart_gradedTensorSum`: its index is the product of the graded
   dimensions of `ker S` and `ker T`.
 
@@ -77,6 +86,41 @@ variable {ι κ 𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerPro
 
 include hΓ hΓ2 hΓb hΓ'2 hΓ'c hR
 
+omit [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
+  [FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker] in
+/-- **The even-to-odd block of the graded tensor sum is Fredholm when its kernel is
+finite-dimensional.** Let `Γ` and `Γ'` be gradings that only connect basis vectors with opposite
+eigenvalues of `S = b.diagonalPMap λ` and `T = c.diagonalPMap μ`. If `D = S ⊗ 1 + Γ ⊗ T` has a
+finite-dimensional kernel and closed range, for instance because `D` has compact resolvent, its
+even-to-odd block `D⁺ : dom D ∩ (E ⊗̂ F)₊ → (E ⊗̂ F)₋` for the total grading `Γ ⊗ Γ'` is a Fredholm
+operator. -/
+theorem isFredholm_evenToOddPart_gradedTensorSum_of_finiteDimensional_ker
+    [FiniteDimensional 𝕜 (b.gradedTensorSum c lam mu Γ).ker] :
+    (evenToOddPart fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum hΓb hΓ'c).IsFredholm :=
+  isFredholm_evenToOddPart _ (ContinuousLinearMap.involutive_of_mul_self_eq_one
+      (mapLCompletion_mul_self_eq_one hΓ2 hΓ'2))
+    ((isSelfAdjoint_gradedTensorSum hΓ hΓ2 hΓb).isFredholm_graphSnd_iff.2 ⟨‹_›, hR⟩)
+
+omit [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
+  [FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker] in
+/-- **The index of the even-to-odd block of the graded tensor sum is the graded dimension of its
+kernel.** Let `Γ` and `Γ'` be gradings that only connect basis vectors with opposite eigenvalues of
+`S = b.diagonalPMap λ` and `T = c.diagonalPMap μ`. If `D = S ⊗ 1 + Γ ⊗ T` has closed range, the
+even-to-odd block `D⁺` of `D` for the total grading `G = Γ ⊗ Γ'` has index
+
+`index D⁺ = dim (ker D ∩ (E ⊗̂ F)₊) - dim (ker D ∩ (E ⊗̂ F)₋)`,
+
+where `(E ⊗̂ F)₊` and `(E ⊗̂ F)₋` are the `±1`-eigenspaces of `G`. -/
+theorem index_evenToOddPart_gradedTensorSum_eq_finrank_sub :
+    (evenToOddPart fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum hΓb hΓ'c).index =
+      (finrank 𝕜 ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
+          End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) 1) : ℤ) -
+        finrank 𝕜 ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
+          End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) (-1)) :=
+  index_evenToOddPart _ (ContinuousLinearMap.involutive_of_mul_self_eq_one
+      (mapLCompletion_mul_self_eq_one hΓ2 hΓ'2))
+    (isSelfAdjoint_gradedTensorSum hΓ hΓ2 hΓb) hR
+
 /-- **The even-to-odd block of the graded tensor sum is Fredholm.** Let `Γ` and `Γ'` be gradings
 that only connect basis vectors with opposite eigenvalues of `S = b.diagonalPMap λ` and
 `T = c.diagonalPMap μ`, and let `ker S` and `ker T` be finite-dimensional. If
@@ -85,9 +129,7 @@ for the total grading `Γ ⊗ Γ'` is a Fredholm operator. -/
 theorem isFredholm_evenToOddPart_gradedTensorSum :
     (evenToOddPart fun _ _ ↦ mapLCompletion_mem_graph_gradedTensorSum hΓb hΓ'c).IsFredholm :=
   have := finiteDimensional_ker_gradedTensorSum hΓ hΓ2 hΓb (c := c) (mu := mu)
-  isFredholm_evenToOddPart _ (ContinuousLinearMap.involutive_of_mul_self_eq_one
-      (mapLCompletion_mul_self_eq_one hΓ2 hΓ'2))
-    ((isSelfAdjoint_gradedTensorSum hΓ hΓ2 hΓb).isFredholm_graphSnd_iff.2 ⟨this, hR⟩)
+  isFredholm_evenToOddPart_gradedTensorSum_of_finiteDimensional_ker hΓ hΓ2 hΓb hΓ'2 hΓ'c hR
 
 /-- **The index of the even-to-odd block of the graded tensor sum.** Let `Γ` and `Γ'` be gradings
 that only connect basis vectors with opposite eigenvalues of `S = b.diagonalPMap λ` and
@@ -108,9 +150,7 @@ theorem index_evenToOddPart_gradedTensorSum :
           End.eigenspace (Γ' : End 𝕜 F) 1) : ℤ) -
           finrank 𝕜 ↥((c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker ⊓
             End.eigenspace (Γ' : End 𝕜 F) (-1))) := by
-  rw [index_evenToOddPart _ (ContinuousLinearMap.involutive_of_mul_self_eq_one
-      (mapLCompletion_mul_self_eq_one hΓ2 hΓ'2))
-    (isSelfAdjoint_gradedTensorSum hΓ hΓ2 hΓb) hR]
+  rw [index_evenToOddPart_gradedTensorSum_eq_finrank_sub hΓ hΓ2 hΓb hΓ'2 hΓ'c hR]
   exact finrank_ker_gradedTensorSum_inf_eigenspace_sub hΓ hΓ2 hΓb hΓ'2 hΓ'c
 
 end HilbertBasis

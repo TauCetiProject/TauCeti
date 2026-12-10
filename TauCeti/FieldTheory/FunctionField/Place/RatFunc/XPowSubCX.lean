@@ -23,9 +23,15 @@ since `t` has order one at the place `t = 0`. So `k(t)[Y] / (Y ^ n - t)` is a fi
 `k(t)` of degree `n`, and it is separable when `n` is invertible in `k`. It is the function field
 of the source of the power map `u ↦ u ^ n` of the projective line.
 
+The same valuative argument at the place at infinity, where a polynomial `f` has order
+`-deg f`, shows that `Y ^ n - f` is irreducible over `k[t]` when `n ≠ 0` is coprime to `deg f`:
+it is irreducible over `k(t)`, and Gauss's lemma descends irreducibility to `k[t]`.
+
 ## Main results
 
 * `TauCeti.irreducible_X_pow_sub_C_X`: `Y ^ n - t` is irreducible over `k(t)`.
+* `TauCeti.irreducible_X_pow_sub_C_of_coprime_natDegree`: `Y ^ n - f` is irreducible over `k[t]`
+  when `n ≠ 0` is coprime to `deg f`.
 * `TauCeti.finrank_adjoinRoot_X_pow_sub_C_X`: `k(t)[Y] / (Y ^ n - t)` has degree `n` over `k(t)`.
 * `TauCeti.isSeparable_adjoinRoot_X_pow_sub_C_X`: it is separable over `k(t)` when `n` is
   invertible in `k`.
@@ -53,6 +59,18 @@ public section
 open Polynomial
 
 namespace TauCeti
+
+/-- **`Y ^ n - f` is irreducible over `k[t]` when `n` is coprime to `deg f`**: if `n ≠ 0` is
+coprime to the degree of `f ∈ k[t]`, then `Y ^ n - f` is irreducible over `k[t]`. -/
+theorem irreducible_X_pow_sub_C_of_coprime_natDegree {k : Type*} [Field k] {n : ℕ} {f : k[X]}
+    (hn : n ≠ 0) (hcop : n.Coprime f.natDegree) : Irreducible (X ^ n - C f : k[X][X]) := by
+  -- by Gauss's lemma it suffices to work over `k(t)`, where `f` has order `-deg f` at infinity
+  rw [(monic_X_pow_sub_C f hn).irreducible_iff_irreducible_map_fraction_map (K := RatFunc k),
+    Polynomial.map_sub, Polynomial.map_pow, map_X, map_C]
+  refine (Place.infty k).valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn ?_
+  rw [Place.ord_valuation, Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg,
+    Int.gcd_natCast_natCast]
+  exact hcop
 
 variable (k : Type*) [Field k] (n : ℕ) [NeZero n]
 

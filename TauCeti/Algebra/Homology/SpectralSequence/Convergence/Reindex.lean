@@ -35,9 +35,12 @@ Weak convergence, convergence and strong convergence of `E` with respect to `A` 
 structures for `E'` with respect to `A.comap d f`, with the same abutment
 (`CategoryTheory.SpectralSequence.WeakConvergence.reindex`,
 `CategoryTheory.SpectralSequence.Convergence.reindex`,
-`CategoryTheory.SpectralSequence.StrongConvergence.reindex`). This is how a convergence theorem
-proved in the native indexing of a spectral sequence, such as Mathlib's indexing of the spectral
-sequence of a filtered complex, is read in the classical homological or cohomological indexings.
+`CategoryTheory.SpectralSequence.StrongConvergence.reindex`). A comparison of `E` that is natural
+in the spectral sequence stays natural after reindexing
+(`CategoryTheory.SpectralSequence.WeakConvergence.limitPageMap_comp_reindex_comparison_hom`).
+This is how a convergence theorem proved in the native indexing of a spectral sequence, such as
+Mathlib's indexing of the spectral sequence of a filtered complex, is read in the classical
+homological or cohomological indexings.
 
 ## Main definitions
 
@@ -56,6 +59,8 @@ sequence of a filtered complex, is read in the classical homological or cohomolo
   `j` if and only if `E` has one at `f j`.
 * `CategoryTheory.SpectralSequence.Hom.limitPageMap_comp_reindexLimitPageIso_hom`: naturality of
   `reindexLimitPageIso`.
+* `CategoryTheory.SpectralSequence.WeakConvergence.limitPageMap_comp_reindex_comparison_hom`:
+  naturality of the comparison of a reindexed weak convergence structure.
 -/
 
 public section
@@ -438,6 +443,34 @@ theorem reindex_comparison (V : E.WeakConvergence A I H) (j : κ')
     letI := (E.hasLimitPageAt_reindex_iff d f hf hd j).2 this
     (V.reindex d f hf hd).comparison j hj =
       E.reindexLimitPageIso d f hf hd j ≪≫ V.comparison (f j) hj := (rfl)
+
+/-- **The comparison of a reindexed spectral sequence is natural.** Let `φ : E ⟶ E'` be a morphism
+of spectral sequences converging weakly through `V` and `V'`, and let `g` be a map of graded pieces
+of the abutments at `f j` such that the comparisons of `V` and `V'` at `f j` carry the map of limit
+pages induced by `φ` to `g`. Then the comparisons of the reindexed structures at `j` carry the map
+of limit pages induced by `reindexMap d f φ` to the same `g`. -/
+@[reassoc]
+theorem limitPageMap_comp_reindex_comparison_hom {E E' : SpectralSequence C c r₀}
+    (φ : E ⟶ E') {H' : ℤ → FilteredObject C ℤᵒᵖ} (V : E.WeakConvergence A I H)
+    (V' : E'.WeakConvergence A I H') (j : κ') (hj : A.deg (f j) ∈ I)
+    (g : (FilteredObject.gr (A.fil (f j))).obj (H (A.deg (f j))) ⟶
+      (FilteredObject.gr (A.fil (f j))).obj (H' (A.deg (f j))))
+    (h : letI := V.hasLimitPageAt (f j) hj
+      letI := V'.hasLimitPageAt (f j) hj
+      φ.limitPageMap (f j) ≫ (V'.comparison (f j) hj).hom = (V.comparison (f j) hj).hom ≫ g) :
+    letI := V.hasLimitPageAt (f j) hj
+    letI := V'.hasLimitPageAt (f j) hj
+    (reindexMap d f hf hd φ).limitPageMap j ≫ ((V'.reindex d f hf hd).comparison j hj).hom =
+      ((V.reindex d f hf hd).comparison j hj).hom ≫ g :=
+  -- The comparison of `V.reindex` is `reindexLimitPageIso` followed by that of `V`
+  -- (`WeakConvergence.reindex_comparison`, which holds by `rfl`), so the square is the naturality
+  -- square of `reindexLimitPageIso` stacked on the one given by `h`. It is not obtained by
+  -- rewriting: `hj` is a membership proof for the total degree of `A` at `f j`, which is that of
+  -- `A.comap d f` at `j` only up to unfolding `comap`.
+  letI := V.hasLimitPageAt (f j) hj
+  letI := V'.hasLimitPageAt (f j) hj
+  ((CommSq.mk (Hom.limitPageMap_comp_reindexLimitPageIso_hom d f hf hd φ j)).vert_comp
+    (CommSq.mk h)).w
 
 end WeakConvergence
 

@@ -20,11 +20,13 @@ conjugate of `μ` dominates `ν` (`Nat.Partition.exists_zeroOne_matrix_iff_conju
 
 The number `M_{μν}` of such matrices, with the rows and the columns listed in the order of
 decreasing parts, is `Nat.Partition.zeroOneMatrixCount μ ν`. It is the coefficient of the
-monomial symmetric function `m_ν` in the elementary symmetric function `e_μ`, the reason these
-matrices matter for symmetric functions; that expansion is not proved here. In these terms the
-theorem reads `M_{μν} ≠ 0 ↔ μᵗ ⊵ ν` (`Nat.Partition.zeroOneMatrixCount_ne_zero_iff`). Transposing
-matrices gives `M_{μν} = M_{νμ}` (`Nat.Partition.zeroOneMatrixCount_comm`), and the indicator
-matrix of the Young diagram of `μ` is the only matrix counted by `M_{μμᵗ}`
+monomial symmetric function `m_ν` in the elementary symmetric function `e_μ`
+(`TauCeti.esymmPart_eq_sum_zeroOneMatrixCount_smul_msymm`), the reason these matrices matter for
+symmetric functions; reading each row of such a matrix as a set of letters, as that expansion
+does, gives `Nat.Partition.zeroOneMatrixCount_eq_card`. In these terms the theorem reads
+`M_{μν} ≠ 0 ↔ μᵗ ⊵ ν` (`Nat.Partition.zeroOneMatrixCount_ne_zero_iff`). Transposing matrices gives
+`M_{μν} = M_{νμ}` (`Nat.Partition.zeroOneMatrixCount_comm`), and the indicator matrix of the Young
+diagram of `μ` is the only matrix counted by `M_{μμᵗ}`
 (`Nat.Partition.zeroOneMatrixCount_conjugate`).
 
 The theorem is derived from the Gale–Ryser theorem for conjugate column sums
@@ -48,6 +50,9 @@ row of `μᵢ`, and `∑ᵢ min k μᵢ` is the sum of the `k` largest parts of 
 * `Nat.Partition.exists_zeroOne_matrix_iff_conjugate_dominates`: the Gale–Ryser theorem.
 * `Nat.Partition.zeroOneMatrixCount_ne_zero_iff`, `Nat.Partition.zeroOneMatrixCount_pos_iff`:
   `M_{μν} ≠ 0` exactly when `μᵗ` dominates `ν`.
+* `Nat.Partition.zeroOneMatrixCount_eq_card`: `M_{μν}` counts the families of sets of letters of
+  any alphabet, of sizes the parts of `μ`, in which the letters naming the parts of `ν` occur as
+  often as those parts are large and the other letters do not occur.
 * `Nat.Partition.zeroOneMatrixCount_comm`: `M_{μν} = M_{νμ}`.
 * `Nat.Partition.zeroOneMatrixCount_conjugate`: `M_{μμᵗ} = 1`.
 
@@ -256,8 +261,8 @@ theorem exists_zeroOne_matrix_iff_conjugate_dominates {μ ν : n.Partition} :
 /-- The number `M_{μν}` of `0`-`1` matrices with a row for each part of `μ` and a column for each
 part of `ν`, whose row sums are the parts of `μ` and whose column sums are the parts of `ν`, both
 listed in decreasing order. In the theory of symmetric functions it is the coefficient of the
-monomial symmetric function `m_ν` in the elementary symmetric function `e_μ`; that expansion is not
-part of this file. -/
+monomial symmetric function `m_ν` in the elementary symmetric function `e_μ`
+(`TauCeti.esymmPart_eq_sum_zeroOneMatrixCount_smul_msymm`). -/
 noncomputable def zeroOneMatrixCount (μ ν : n.Partition) : ℕ :=
   Nat.card {A : Fin μ.parts.card → Fin ν.parts.card → Bool //
     (∀ i, #{j | A i j} = (YoungDiagram.ofPartition μ).rowLen i) ∧
@@ -271,6 +276,61 @@ theorem zeroOneMatrixCount_def (μ ν : n.Partition) :
         (∀ i, #{j | A i j} = (YoungDiagram.ofPartition μ).rowLen i) ∧
           ∀ j, #{i | A i j} = (YoungDiagram.ofPartition ν).rowLen j} :=
   (rfl)
+
+/-- **`M_{μν}` in any alphabet, row by row.** Name the parts of `ν` by letters of an alphabet `τ`
+through an injective map `g`, and let `w : τ → ℕ` give each letter the size of the part it names,
+and `0` to the letters naming no part. Reading the `i`-th row of a `0`-`1` matrix as the set of
+letters naming the columns where it has a one, the matrices counted by `M_{μν}` are the families
+of sets of letters, the `i`-th of size `μᵢ`, in which each letter `k` lies in exactly `w k` of the
+sets: a letter of weight `0` lies in none of them. -/
+theorem zeroOneMatrixCount_eq_card {τ : Type*} [Fintype τ] [DecidableEq τ] (μ ν : n.Partition)
+    {g : Fin ν.parts.card → τ} (hg : Function.Injective g) {w : τ → ℕ}
+    (hw : ∀ j, w (g j) = (YoungDiagram.ofPartition ν).rowLen j)
+    (hw₀ : ∀ k, k ∉ Set.range g → w k = 0) :
+    zeroOneMatrixCount μ ν = #{A ∈ Fintype.piFinset fun i : Fin μ.parts.card =>
+      powersetCard ((YoungDiagram.ofPartition μ).rowLen i) univ | ∀ k, #{i | k ∈ A i} = w k} := by
+  -- In such a family every set consists of letters naming parts of `ν`, as a letter of weight
+  -- `0` lies in none of the sets, so each set is the image of the parts whose letters it holds.
+  have hmap {A : Fin μ.parts.card → Finset τ} (hA : ∀ k, #{i | k ∈ A i} = w k)
+      (i : Fin μ.parts.card) : ({j | g j ∈ A i} : Finset _).map ⟨g, hg⟩ = A i := by
+    ext k
+    simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coeFn_mk]
+    refine ⟨fun ⟨_, hj, hjk⟩ => hjk ▸ hj, fun hk => ?_⟩
+    by_cases h : k ∈ Set.range g
+    · obtain ⟨j, rfl⟩ := h
+      exact ⟨j, hk, rfl⟩
+    · have hzero := (hA k).trans (hw₀ k h)
+      rw [Finset.card_eq_zero, filter_eq_empty_iff] at hzero
+      exact absurd hk (hzero (mem_univ i))
+  rw [zeroOneMatrixCount_def, ← Nat.card_eq_finsetCard]
+  refine Nat.card_congr
+    { toFun B := ⟨fun i => ({j | B.val i j} : Finset _).map ⟨g, hg⟩, ?_⟩
+      invFun A := ⟨fun i j => decide (g j ∈ A.val i), ?_⟩
+      left_inv B := ?_
+      right_inv A := ?_ }
+  · obtain ⟨B, hrow, hcol⟩ := B
+    simp only [mem_filter, Fintype.mem_piFinset, mem_powersetCard_univ, card_map, hrow,
+      implies_true, true_and]
+    intro k
+    by_cases hk : k ∈ Set.range g
+    · obtain ⟨j, rfl⟩ := hk
+      simp only [mem_map, mem_filter, mem_univ, true_and, Function.Embedding.coeFn_mk, hg.eq_iff,
+        exists_eq_right, hw j, hcol j]
+    · rw [hw₀ k hk, Finset.card_eq_zero, filter_eq_empty_iff]
+      simp only [mem_map, Function.Embedding.coeFn_mk, not_exists, not_and]
+      exact fun i _ j _ hj => hk ⟨j, hj⟩
+  · obtain ⟨A, hA⟩ := A
+    simp only [mem_filter, Fintype.mem_piFinset, mem_powersetCard_univ] at hA
+    refine ⟨fun i => ?_, fun j => by simp only [decide_eq_true_eq, hA.2, hw j]⟩
+    rw [← hA.1 i, ← hmap hA.2 i, card_map]
+    simp only [decide_eq_true_eq]
+  · ext i j
+    simp
+  · obtain ⟨A, hA⟩ := A
+    simp only [mem_filter] at hA
+    ext1
+    funext i
+    simpa only [decide_eq_true_eq] using hmap hA.2 i
 
 /-- Transposition matches the matrices counted by `M_{μν}` with those counted by `M_{νμ}`. -/
 theorem zeroOneMatrixCount_comm (μ ν : n.Partition) :

@@ -30,6 +30,11 @@ multilinear map in four arguments is stated as `f (m ∘ σ) = c • f m`. Conve
 `s ∘ swap 0 1 = vecCons a (vecCons b x)` holds exactly when `s = vecCons b (vecCons a x)`
 (`Matrix.comp_swap_zero_one_eq_iff`).
 
+Precomposing `Sum.elim v ![x]` with the triple `![Sum.inl 0, Sum.inl 1, Sum.inr 0]` gives the
+triple `![v 0, v 1, x]` (`Matrix.sumElim_comp_vecCons_inl_inl_inr`). This is the form in which a
+first-order formula in three free variables, relabelled to the first two parameters and a newly
+bound variable, is evaluated.
+
 ## Main results
 
 * `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`.
@@ -42,6 +47,8 @@ multilinear map in four arguments is stated as `f (m ∘ σ) = c • f m`. Conve
 * `Matrix.vec4_comp_swap_pairs`: a four-tuple precomposed with `Equiv.swap 0 2 * Equiv.swap 1 3`.
 * `Matrix.comp_swap_zero_one_eq_iff`: `s ∘ swap 0 1 = vecCons a (vecCons b x)` if and only if
   `s = vecCons b (vecCons a x)`.
+* `Matrix.sumElim_comp_vecCons_inl_inl_inr`:
+  `Sum.elim v ![x] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![v 0, v 1, x]`.
 -/
 
 public section
@@ -98,6 +105,12 @@ theorem comp_swap_zero_one_eq_iff {n : ℕ} (s : Fin (n + 2) → α) (a b : α) 
   exact (Equiv.swap (0 : Fin (n + 2)) 1).surjective.injective_comp_right.eq_iff
 
 end Swap
+
+/-- Precomposing `Sum.elim v ![x]` with `![Sum.inl 0, Sum.inl 1, Sum.inr 0]` picks out the first
+two entries of `v` followed by `x`. -/
+theorem sumElim_comp_vecCons_inl_inl_inr {α : Type*} {n : ℕ} (v : Fin (n + 2) → α) (x : α) :
+    Sum.elim v ![x] ∘ ![Sum.inl 0, Sum.inl 1, Sum.inr 0] = ![v 0, v 1, x] := by
+  ext i; fin_cases i <;> rfl
 
 end Matrix
 

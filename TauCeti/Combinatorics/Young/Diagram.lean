@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
+public import Mathlib.Order.Interval.Finset.Defs
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Order.Interval.Finset.Nat
 
@@ -35,7 +36,7 @@ a finite type labelled by a row and injected into the cells, no two of them shar
 a column, by the cells of the first `k` rows.  The same row-by-row reading applies to any property
 of the cells, not only to counting them all: `YoungDiagram.card_filter_cells` counts the cells
 satisfying a predicate one row at a time, and `YoungDiagram.prod_cells_eq_prod_range` reads a
-product over the cells the same way.
+product over the cells the same way (`YoungDiagram.sum_cells_eq_sum_range` for a sum).
 
 The partial sums are the shape of every dominance statement about partitions, since dominance
 compares partial sums of decreasingly sorted parts, and the sorted parts of a partition are the
@@ -43,7 +44,8 @@ row lengths of its Young diagram.
 
 Reading the rows also describes containment: one diagram is contained in another exactly when
 each of its rows is shorter (`YoungDiagram.le_iff_forall_rowLen_le`), from which a diagram
-has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`).  Columns are monotone in
+has only finitely many sub-diagrams (`YoungDiagram.finite_Iic`), so that Young diagrams form a
+locally finite order.  Columns are monotone in
 containment as well (`YoungDiagram.colLen_le_of_le`).  Every column of a diagram has
 positive height (`YoungDiagram.card_filter_colLen_eq_zero`), and its columns of height `m + 1`
 are the columns `j` with `μ.rowLen (m + 1) ≤ j < μ.rowLen m`
@@ -99,6 +101,13 @@ theorem lt_colLen_zero_of_mem {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ μ
 theorem snd_lt_of_rowLen_zero_le_of_mem {μ : YoungDiagram} {d : ℕ}
     (hμ : μ.rowLen 0 ≤ d) {i j : ℕ} (h : (i, j) ∈ μ) : j < d :=
   (mem_iff_lt_rowLen.mp h).trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hμ)
+
+/-- Filtering `range K` (with `μ.rowLen 0 ≤ K`) by `i < μ.colLen j` gives `range (μ.rowLen i)`. -/
+theorem filter_range_lt_colLen (μ : YoungDiagram) {K : ℕ} (hK : μ.rowLen 0 ≤ K) (i : ℕ) :
+    (Finset.range K).filter (fun j ↦ i < μ.colLen j) = Finset.range (μ.rowLen i) := by
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_range, ← mem_iff_lt_colLen, mem_iff_lt_rowLen]
+  exact ⟨And.right, fun h ↦ ⟨h.trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hK), h⟩⟩
 
 /-- The empty Young diagram has no cells, so every row of it is empty. -/
 @[simp]
@@ -209,6 +218,10 @@ theorem card_filter_cells (μ : YoungDiagram) (p : ℕ × ℕ → Prop) [Decidab
 their row index by `Prod.fst`, and the fibre of `i` is the row `YoungDiagram.row μ i`, which is
 `{i} ×ˢ Finset.range (μ.rowLen i)`.  The range of rows is any range containing all of them, as in
 `YoungDiagram.card_eq_sum_range_rowLen`; a row past the last one contributes an empty product. -/
+@[to_additive /-- **A sum over the cells of a Young diagram, read row by row.**  The cells are
+fibred over their row index by `Prod.fst`, and the fibre of `i` is the row `YoungDiagram.row μ i`,
+which is `{i} ×ˢ Finset.range (μ.rowLen i)`.  The range of rows is any range containing all of
+them; a row past the last one contributes an empty sum. -/]
 theorem prod_cells_eq_prod_range {M : Type*} [CommMonoid M] (μ : YoungDiagram) {N : ℕ}
     (hN : μ.colLen 0 ≤ N) (f : ℕ × ℕ → M) :
     ∏ c ∈ μ.cells, f c = ∏ i ∈ Finset.range N, ∏ j ∈ Finset.range (μ.rowLen i), f (i, j) := by
@@ -365,6 +378,12 @@ theorem finite_Iic (μ : YoungDiagram) : (Set.Iic μ).Finite := by
   refine Set.Finite.subset (μ.cells.powerset : Finset (Finset (ℕ × ℕ))).finite_toSet ?_
   rintro s ⟨ξ, hξ, rfl⟩
   exact Finset.mem_coe.mpr (Finset.mem_powerset.mpr fun c hc => Set.mem_Iic.mp hξ hc)
+
+/-- Young diagrams form a locally finite order: the diagrams between two diagrams form a finite
+set, since all of them are sub-diagrams of the larger one. This makes `Finset.Icc ν μ` available
+to index sums over the intermediate diagrams of a skew shape `μ / ν`. -/
+noncomputable instance instLocallyFiniteOrder : LocallyFiniteOrder YoungDiagram :=
+  LocallyFiniteOrder.ofFiniteIcc fun _ μ => (finite_Iic μ).subset Set.Icc_subset_Iic_self
 
 section FullColumns
 
@@ -534,6 +553,14 @@ theorem colLen_dropRows (μ : YoungDiagram) (q j : ℕ) :
 theorem colLen_dropRows_le {μ : YoungDiagram} {q j n : ℕ} (h : μ.colLen j ≤ q + n) :
     (μ.dropRows q).colLen j ≤ n := by
   rw [colLen_dropRows]; omega
+
+/-- The skew cells of `outer / inner` are convex for the product order: if a cell `c₁` outside
+`inner` lies weakly above and to the left of a cell `c₂` of `outer`, then both are skew cells. -/
+theorem mem_cells_sdiff_of_le {inner outer : YoungDiagram} {c₁ c₂ : ℕ × ℕ} (hc : c₁ ≤ c₂)
+    (h₁ : c₁ ∉ inner) (h₂ : c₂ ∈ outer) :
+    c₁ ∈ outer.cells \ inner.cells ∧ c₂ ∈ outer.cells \ inner.cells := by
+  simp only [Finset.mem_sdiff, mem_cells]
+  exact ⟨⟨outer.isLowerSet hc h₂, h₁⟩, h₂, fun h => h₁ (inner.isLowerSet hc h)⟩
 
 end YoungDiagram
 
