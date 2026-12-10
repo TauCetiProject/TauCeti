@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Above
+public import Mathlib.RingTheory.Valuation.RamificationGroup
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Over
 
 /-!
@@ -31,6 +31,8 @@ unity. The uniformiser and the root may depend on `n`, and the primitive root is
   tame generator moves an `n`-th root of a uniformiser of `K` at `v`.
 * `ValuationSubring.IsTameGeneratorAt.ne_one`, `ValuationSubring.not_isTameGeneratorAt_one`: a
   tame generator is not the identity.
+* `ValuationSubring.IsTameGeneratorAt.inv`, `ValuationSubring.isTameGeneratorAt_inv_iff`: tame
+  generators are stable under inversion.
 
 ## Implementation notes
 
@@ -42,14 +44,16 @@ it excludes
 irreducibility in `A ∩ K` (`ValuationSubring.LiesOver.irreducible_iff`). Inertia membership is
 stated in `Gal(Ω/K)`, as in `TauCeti.GaloisRep.inertiaAbove`, so a tame generator at `A` over
 `v ∈ T` lies in `I_T` (`TauCeti.GaloisRep.map_inertiaSubgroup_subset_inertiaAbove`). Tame
-generators are used to prescribe the value of a tamely ramified character on inertia. Their
-existence, via the transitivity of inertia on the roots of `X ^ n - π`, is not proved here.
+generators are used to prescribe the value of a tamely ramified character on inertia. The
+definition makes sense for any extension `Ω` of `K`; tame generators need not exist for a general
+`Ω`. Their existence when `Ω` is an algebraic closure of `K` and `A` lies over `v` (via the
+transitivity of inertia on the roots of `X ^ n - π`) is not proved here.
 
 ## References
 
 * [J.-P. Serre, *Corps locaux*][serre1968] (*Local Fields*), Chapter IV, §2, for tame inertia.
-* [J. Neukirch, *Algebraic Number Theory*][Neukirch1992], Chapter II, §9, for tamely ramified
-  extensions.
+* J. Neukirch, *Algebraic Number Theory*, Grundlehren **322**, Springer, 1999, Chapter II, §9,
+  for tamely ramified extensions.
 
 ## Provenance
 
@@ -100,10 +104,8 @@ theorem exists_root_apply_ne_self (h : A.IsTameGeneratorAt v γ) {n : ℕ}
 theorem ne_one (h : A.IsTameGeneratorAt v γ) : γ ≠ 1 := by
   have h23 : ((2 : ℕ) : 𝓞 K) ∉ v.asIdeal ∨ ((3 : ℕ) : 𝓞 K) ∉ v.asIdeal := by
     by_contra! hc
-    have h1 : ((3 : ℕ) : 𝓞 K) - ((2 : ℕ) : 𝓞 K) = 1 := by norm_num
-    have hmem : ((3 : ℕ) : 𝓞 K) - ((2 : ℕ) : 𝓞 K) ∈ v.asIdeal := v.asIdeal.sub_mem hc.2 hc.1
-    rw [h1] at hmem
-    exact v.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr hmem)
+    have := v.isPrime
+    exact Ideal.IsPrime.notMem_of_isCoprime_of_mem (by decide : Nat.Coprime 2 3).cast hc.1 hc.2
   rintro rfl
   rcases h23 with h2 | h3
   · obtain ⟨_, _, y, _, hy⟩ := h.exists_root_apply_ne_self h2 one_lt_two
@@ -111,7 +113,21 @@ theorem ne_one (h : A.IsTameGeneratorAt v γ) : γ ≠ 1 := by
   · obtain ⟨_, _, y, _, hy⟩ := h.exists_root_apply_ne_self h3 (by norm_num)
     exact hy (AlgEquiv.one_apply y)
 
+/-- The inverse of a tame generator is a tame generator. -/
+theorem inv (h : A.IsTameGeneratorAt v γ) : A.IsTameGeneratorAt v γ⁻¹ where
+  mem_inertia := inv_mem h.mem_inertia
+  exists_root n hn := by
+    obtain ⟨π, hπ, y, hy, hprim⟩ := h.exists_root n hn
+    refine ⟨π, hπ, γ y, by rw [← map_pow, hy, AlgEquiv.commutes], ?_⟩
+    simpa only [AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply, inv_div] using hprim.inv
+
 end IsTameGeneratorAt
+
+/-- `γ⁻¹` is a tame generator exactly when `γ` is. -/
+@[simp]
+theorem isTameGeneratorAt_inv_iff {γ : Ω ≃ₐ[K] Ω} :
+    A.IsTameGeneratorAt v γ⁻¹ ↔ A.IsTameGeneratorAt v γ :=
+  ⟨fun h ↦ by simpa only [inv_inv] using h.inv, IsTameGeneratorAt.inv⟩
 
 /-- The identity is not a tame generator. -/
 @[simp]
