@@ -226,7 +226,7 @@ private theorem imaginaryForm_derivation_skew
     (D : derivationLieAlgebra R (CayleyDickson ℍ[R]))
     {x y : CayleyDickson ℍ[R]} (_hx : x ∈ imaginary R) (hy : y ∈ imaginary R) :
     imaginaryForm (D.val x) y = -imaginaryForm (D.val y) x := by
-  have hskew := trace_mul_star_derivation_left_eq_neg D x y
+  have hskew := trace_derivation_apply_mul_star_eq_neg D x y
   rw [mem_imaginary_iff_star_eq_neg.mp hy,
     mem_imaginary_iff_star_eq_neg.mp (derivation_apply_mem_imaginary D y)] at hskew
   simp only [mul_neg, map_neg, neg_neg] at hskew
