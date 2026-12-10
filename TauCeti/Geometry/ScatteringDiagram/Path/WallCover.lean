@@ -18,9 +18,8 @@ the same vertices and segments. The cover may include extra walls.
 Adapted from `Mei/Geometry/Convex/Polyhedron/Path/Coarsening.lean` in
 [Mei](https://github.com/yuma-mizuno-lean/Mei) at commit
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
-Original copyright (c) 2026 Mei contributors. The construction follows
-`WallComplement.restrictPrefunctor`; its ambient vertex law follows
-`WallComplement.vertices_restrictPrefunctor`.
+Original copyright (c) 2026 Mei contributors. Like `WallComplement.restrictPrefunctor`,
+the wall-cover map specializes `WallComplement.coarsenPrefunctor`.
 -/
 
 public section
@@ -39,7 +38,6 @@ namespace WallComplement
 
 include hclosed hcover in
 /-- Forget the additional cuts of a wall cover, preserving ambient points and segments. -/
-@[expose]
 def wallCoverPrefunctor : WallComplement W' ⥤q WallComplement W :=
   coarsenPrefunctor (singularSupport_subset_of_wall_cover hclosed hcover) (fun j x hx => by
     obtain ⟨a, ha, _, hspan⟩ := hcover j x hx
@@ -81,11 +79,14 @@ variable {V ι κ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧ W' a ⊆ W j ∧
     affineSpan ℝ (W' a) = affineSpan ℝ (W j))
 
-/-- Forgetting the additional cuts of a wall cover preserves the continuous realization. -/
+/-- Forgetting the additional cuts of a wall cover preserves the continuous realization,
+with endpoints identified by their ambient values. -/
+@[simp]
 theorem toContinuousPath_wallCoverPrefunctor {x y : WallComplement W'}
     (p : AdmissiblePLPath x y) :
     toContinuousPath ((WallComplement.wallCoverPrefunctor hclosed hcover).mapPath p) =
-      toContinuousPath p := by
+      (toContinuousPath p).cast (WallComplement.wallCoverPrefunctor_obj_val hclosed hcover x)
+        (WallComplement.wallCoverPrefunctor_obj_val hclosed hcover y) := by
   unfold WallComplement.wallCoverPrefunctor
   exact toContinuousPath_coarsenPrefunctor _ _ p
 
