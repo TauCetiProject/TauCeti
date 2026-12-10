@@ -57,7 +57,9 @@ split, as all short exact sequences of finitely generated projective modules do.
 * `TauCeti.RelativeK0.tripleBiprod x y`: the direct sum of two triples, with its isomorphisms
   `TauCeti.RelativeK0.tripleBiprodMapIso` (functoriality), `TauCeti.RelativeK0.tripleBiprodComm`,
   `TauCeti.RelativeK0.tripleBiprodAssoc` and `TauCeti.RelativeK0.tripleBiprodReflIso` (the sum of
-  two identity triples).
+  two identity triples), and their composites `TauCeti.RelativeK0.tripleBiprodReflAssoc`,
+  `TauCeti.RelativeK0.tripleBiprodReflSwap` and `TauCeti.RelativeK0.tripleBiprodMiddleFour`, used
+  to compare triples stabilized by identity triples.
 * `TauCeti.RelativeK0 T`: the relative group, with class map `TauCeti.RelativeK0.of`.
 * `TauCeti.RelativeK0.AdditiveInvariant T G`: the functions on triples that factor through
   `K₀(T)`, and `TauCeti.RelativeK0.lift` the bijection between them and homomorphisms out of
@@ -290,6 +292,28 @@ lemma tripleBiprodReflIso_inv_fst (S S' : C) :
 @[simp]
 lemma tripleBiprodReflIso_inv_snd (S S' : C) :
     (tripleBiprodReflIso (T := T) S S').inv.snd = 𝟙 (S ⊞ S') := (rfl)
+
+/-- Adding `(S, id, S)` and then `(S', id, S')` is adding `(S ⊞ S', id, S ⊞ S')`. -/
+noncomputable def tripleBiprodReflAssoc (x : T ⊡ T) (S S' : C) :
+    tripleBiprod T (tripleBiprod T x ⟨S, S, Iso.refl _⟩) ⟨S', S', Iso.refl _⟩ ≅
+      tripleBiprod T x ⟨S ⊞ S', S ⊞ S', Iso.refl _⟩ :=
+  tripleBiprodAssoc _ _ _ ≪≫ tripleBiprodMapIso (Iso.refl x) (tripleBiprodReflIso S S')
+
+/-- Identity triples can be added in either order. -/
+noncomputable def tripleBiprodReflSwap (x : T ⊡ T) (S S' : C) :
+    tripleBiprod T (tripleBiprod T x ⟨S, S, Iso.refl _⟩) ⟨S', S', Iso.refl _⟩ ≅
+      tripleBiprod T (tripleBiprod T x ⟨S', S', Iso.refl _⟩) ⟨S, S, Iso.refl _⟩ :=
+  tripleBiprodAssoc _ _ _ ≪≫ tripleBiprodMapIso (Iso.refl x) (tripleBiprodComm _ _) ≪≫
+    (tripleBiprodAssoc _ _ _).symm
+
+/-- The middle-four interchange `(a ⊞ b) ⊞ (c ⊞ d) ≅ (a ⊞ c) ⊞ (b ⊞ d)` of triples. -/
+noncomputable def tripleBiprodMiddleFour (a b c d : T ⊡ T) :
+    tripleBiprod T (tripleBiprod T a b) (tripleBiprod T c d) ≅
+      tripleBiprod T (tripleBiprod T a c) (tripleBiprod T b d) :=
+  tripleBiprodAssoc _ _ _ ≪≫
+    tripleBiprodMapIso (Iso.refl a) ((tripleBiprodAssoc _ _ _).symm ≪≫
+      tripleBiprodMapIso (tripleBiprodComm b c) (Iso.refl d) ≪≫ tripleBiprodAssoc _ _ _) ≪≫
+    (tripleBiprodAssoc _ _ _).symm
 
 end RelativeK0
 

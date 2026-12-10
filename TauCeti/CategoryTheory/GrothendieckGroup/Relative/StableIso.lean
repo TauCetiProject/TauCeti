@@ -136,28 +136,6 @@ private def StablyIso (x y : T ⊡ T) : Prop :=
   ∃ S S' : C,
     Nonempty (tripleBiprod T x ⟨S, S, Iso.refl _⟩ ≅ tripleBiprod T y ⟨S', S', Iso.refl _⟩)
 
-/-- Adding `(S, id, S)` and then `(S', id, S')` is adding `(S ⊞ S', id, S ⊞ S')`. -/
-private noncomputable def tripleBiprodReflAssoc (x : T ⊡ T) (S S' : C) :
-    tripleBiprod T (tripleBiprod T x ⟨S, S, Iso.refl _⟩) ⟨S', S', Iso.refl _⟩ ≅
-      tripleBiprod T x ⟨S ⊞ S', S ⊞ S', Iso.refl _⟩ :=
-  tripleBiprodAssoc _ _ _ ≪≫ tripleBiprodMapIso (Iso.refl x) (tripleBiprodReflIso S S')
-
-/-- Identity triples can be added in either order. -/
-private noncomputable def tripleBiprodReflSwap (x : T ⊡ T) (S S' : C) :
-    tripleBiprod T (tripleBiprod T x ⟨S, S, Iso.refl _⟩) ⟨S', S', Iso.refl _⟩ ≅
-      tripleBiprod T (tripleBiprod T x ⟨S', S', Iso.refl _⟩) ⟨S, S, Iso.refl _⟩ :=
-  tripleBiprodAssoc _ _ _ ≪≫ tripleBiprodMapIso (Iso.refl x) (tripleBiprodComm _ _) ≪≫
-    (tripleBiprodAssoc _ _ _).symm
-
-/-- The middle-four interchange `(a ⊞ b) ⊞ (c ⊞ d) ≅ (a ⊞ c) ⊞ (b ⊞ d)` of triples. -/
-private noncomputable def tripleBiprodMiddleFour (a b c d : T ⊡ T) :
-    tripleBiprod T (tripleBiprod T a b) (tripleBiprod T c d) ≅
-      tripleBiprod T (tripleBiprod T a c) (tripleBiprod T b d) :=
-  tripleBiprodAssoc _ _ _ ≪≫
-    tripleBiprodMapIso (Iso.refl a) ((tripleBiprodAssoc _ _ _).symm ≪≫
-      tripleBiprodMapIso (tripleBiprodComm b c) (Iso.refl d) ≪≫ tripleBiprodAssoc _ _ _) ≪≫
-    (tripleBiprodAssoc _ _ _).symm
-
 private lemma stablyIso_of_iso {x y : T ⊡ T} (e : x ≅ y) : StablyIso x y :=
   ⟨x.fst, x.fst, ⟨tripleBiprodMapIso e (Iso.refl _)⟩⟩
 
