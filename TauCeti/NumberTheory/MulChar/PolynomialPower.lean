@@ -14,6 +14,10 @@ public import TauCeti.RingTheory.Polynomial.PowerReduction
 Extracting a maximal scalar power from a polynomial lowers the character order and preserves
 the radical. Over a perfect field, `TauCeti.Polynomial.exists_map_eq_C_mul_pow_iff` also carries
 the resulting power exclusions to the algebraic closure.
+
+If `f` is not a scalar times an `orderOf χ`-th power, some irreducible factor has multiplicity
+`m` with `χ ^ m ≠ 1`. In the power case `f = C c * h ^ d`, when `d > 0` and `χ ^ d = 1`, the
+sum of `χ (f.eval x)` over a finite set is `χ c` times the number of points where `h.eval x ≠ 0`.
 -/
 
 public section

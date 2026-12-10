@@ -39,7 +39,8 @@ open scoped Polynomial
 
 namespace TauCeti.Polynomial
 
-/-- The character of the norm of `f` in the quotient by the monic modulus `g`. -/
+/-- The character of the norm of `f` in `R[X] ⧸ (g)`. For monic `g` this is
+`χ (g.resultant f)`. -/
 noncomputable def mulCharResultant {R T : Type*} [CommRing R] [CommMonoidWithZero T]
     (χ : MulChar R T) (f g : R[X]) : T :=
   χ (Algebra.norm R (AdjoinRoot.mk g f))

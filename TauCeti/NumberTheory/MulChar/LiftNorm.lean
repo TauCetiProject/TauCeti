@@ -48,6 +48,9 @@ characteristic.
 * `MulChar.liftNorm_apply_algEquiv`: the norm lift of any multiplicative character is invariant
   under every `F`-algebra automorphism of `E`.
 * `MulChar.liftNorm_injective`: over finite fields, lifting is injective.
+* `MulChar.sum_apply_norm_pow_eq_zero`: if `χ ^ m ≠ 1`, the sum of `χ (Algebra.norm F x) ^ m`
+  over a finite field `E` extending `F` vanishes when the target commutative semiring admits
+  right cancellation by nonzero factors.
 * `MulChar.orderOf_liftNorm`: over finite fields, lifting preserves the order of a character.
 * `MulChar.exists_liftNorm_eq_iff_forall_norm_eq_one` and `MulChar.exists_liftNorm_eq_iff`: a
   character of `E` is a lift exactly when it is trivial on the units of norm one, equivalently when
