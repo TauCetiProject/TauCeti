@@ -198,4 +198,13 @@ theorem Iso.reindex_lapMatrix {R : Type*} [AddGroupWithOne R] (e : G ≃g H) :
   ext i j
   simp
 
+/-- Along an isomorphism `e`, the Laplacian of `H` applied to `v ∘ e.symm` is the Laplacian of `G`
+applied to `v`, composed with `e.symm`. -/
+theorem Iso.lapMatrix_mulVec_comp_symm {R : Type*} [NonAssocRing R] (e : G ≃g H) (v : V → R) :
+    H.lapMatrix R *ᵥ (v ∘ e.symm) = (G.lapMatrix R *ᵥ v) ∘ e.symm := by
+  rw [← e.reindex_lapMatrix, reindex_apply, submatrix_mulVec_equiv]
+  congr 2
+  ext x
+  simp
+
 end SimpleGraph
