@@ -19,9 +19,10 @@ import TauCeti.Algebra.Order.Field.Basic
 We define `bernsteinEllipse` by the sum of distances to its foci. Its openness, nesting,
 real interval inclusion and Joukowski membership are given by `isOpen_bernsteinEllipse`,
 `bernsteinEllipse_mono`, `ofReal_mem_bernsteinEllipse_of_mem_Icc` and
-`joukowski_mem_bernsteinEllipse_iff`. The parameter can be inverted by
-`bernsteinEllipse_inv`, and the nesting and Joukowski criteria use `strictMonoOn_add_inv`
-for the focal-distance threshold. For `1 ≤ ρ`,
+`joukowski_mem_bernsteinEllipse_iff`; by `joukowski_mem_bernsteinEllipse_iff_of_ne_zero`, the
+nonzero points with Joukowski image in the ellipse form the annulus `ρ⁻¹ < ‖w‖ < ρ`. The
+parameter can be inverted by `bernsteinEllipse_inv`, and the nesting and Joukowski criteria use
+`strictMonoOn_add_inv` for the focal-distance threshold. For `1 ≤ ρ`,
 `ofReal_mem_bernsteinEllipse_iff` and `ofReal_mul_I_mem_bernsteinEllipse_iff` give exact
 membership criteria for real points `α` with `1 ≤ α` and imaginary points `β * Complex.I` with
 `0 ≤ β`, respectively. Analyticity on Bernstein ellipses controls the decay of Chebyshev
@@ -99,6 +100,23 @@ exactly when `‖w‖ < ρ`. -/
     field_simp [hw₀.ne']
   rw [hquot]
   exact strictMonoOn_add_inv.lt_iff_lt hw hρ
+
+/-- For `1 ≤ ρ` and `w ≠ 0`, the Joukowski image of `w` is in the Bernstein ellipse exactly
+when `w` lies in the open annulus `ρ⁻¹ < ‖w‖ < ρ`. -/
+theorem joukowski_mem_bernsteinEllipse_iff_of_ne_zero {ρ : ℝ} {w : ℂ}
+    (hρ : 1 ≤ ρ) (hw : w ≠ 0) :
+    (w + w⁻¹) / 2 ∈ bernsteinEllipse ρ ↔ ρ⁻¹ < ‖w‖ ∧ ‖w‖ < ρ := by
+  have hw₀ : 0 < ‖w‖ := norm_pos_iff.mpr hw
+  have hρ₀ : 0 < ρ := zero_lt_one.trans_le hρ
+  rcases le_or_gt 1 ‖w‖ with h1 | h1
+  · rw [joukowski_mem_bernsteinEllipse_iff hρ h1]
+    refine ⟨fun h ↦ ⟨(inv_lt_one_of_one_lt₀ (h1.trans_lt h)).trans_le h1, h⟩, And.right⟩
+  · have h1' : 1 ≤ ‖w⁻¹‖ := by
+      rw [norm_inv]
+      exact (one_lt_inv₀ hw₀).mpr h1 |>.le
+    have hJ : (w + w⁻¹) / 2 = (w⁻¹ + w⁻¹⁻¹) / 2 := by rw [inv_inv, add_comm]
+    rw [hJ, joukowski_mem_bernsteinEllipse_iff hρ h1', norm_inv, inv_lt_comm₀ hw₀ hρ₀]
+    exact ⟨fun h ↦ ⟨h, h1.trans_le hρ⟩, And.left⟩
 
 /-- For `1 ≤ α`, the sum of the focal distances at `α` is `2 * α`, so membership in
 `bernsteinEllipse ρ` is equivalent to `2 * α < ρ + ρ⁻¹`. -/

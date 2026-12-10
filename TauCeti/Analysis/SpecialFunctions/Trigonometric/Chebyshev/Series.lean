@@ -37,6 +37,7 @@ projection are defined to be zero, even for nonzero constant functions.
 
 * `TauCeti.chebyshevCoeff_eq_integral_measureT`: the weighted form of the coefficients.
 * `TauCeti.chebyshevCoeff_T`: coefficients of a Chebyshev polynomial are Kronecker deltas.
+* `TauCeti.norm_chebyshevCoeff_le`: a bound `M` on `[-1, 1]` gives `‖a_k‖ ≤ c_k M`.
 * `TauCeti.chebyshevProj_eval_of_degree_le`: the projection reproduces polynomials of degree
   at most `n`.
 
@@ -100,6 +101,22 @@ theorem chebyshevCoeff_eq_integral_measureT (f : ℝ → ℝ) (k : ℕ) :
   congr 1
   refine intervalIntegral.integral_congr fun θ _ => ?_
   simp [Chebyshev.T_real_cos, mul_comm]
+
+/-- If `‖f x‖ ≤ M` on `[-1, 1]`, then `‖a_k‖ ≤ c_k M`, with `c₀ = 1` and `c_k = 2` for
+`k ≥ 1`. -/
+theorem norm_chebyshevCoeff_le {f : ℝ → E} {M : ℝ} (hM : ∀ x ∈ Set.Icc (-1) 1, ‖f x‖ ≤ M)
+    (k : ℕ) : ‖chebyshevCoeff f k‖ ≤ (if k = 0 then 1 else 2) * M := by
+  have hc : 0 ≤ (if k = 0 then 1 else 2 : ℝ) := by split_ifs <;> norm_num
+  have hI : ‖∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ)‖ ≤ M * |π - 0| :=
+    intervalIntegral.norm_integral_le_of_norm_le_const fun θ _ ↦ by
+      rw [norm_smul, Real.norm_eq_abs]
+      exact (mul_le_of_le_one_left (norm_nonneg _) (Real.abs_cos_le_one _)).trans
+        (hM _ ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩)
+  rw [sub_zero, abs_of_pos Real.pi_pos] at hI
+  rw [chebyshevCoeff_def, norm_smul, Real.norm_of_nonneg (div_nonneg hc Real.pi_pos.le)]
+  calc
+    _ ≤ (if k = 0 then 1 else 2) / π * (M * π) := by gcongr
+    _ = (if k = 0 then 1 else 2) * M := by field_simp
 
 /-- Chebyshev coefficients depend only on the function on `[-1, 1]`. -/
 theorem chebyshevCoeff_congr {f g : ℝ → E} (h : Set.EqOn f g (Set.Icc (-1) 1)) (k : ℕ) :
