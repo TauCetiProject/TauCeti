@@ -101,19 +101,20 @@ theorem coe_intensity (ξ : Measure (ι → Bool)) :
 
 omit [Fintype ι] in
 /-- The mean of an indicator is its probability. -/
-theorem integral_toNat_apply [Finite ι] (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ] (i : ι) :
+theorem integral_toNat_apply (ξ : Measure (ι → Bool)) (i : ι) :
     ∫ x, ((x i).toNat : ℝ) ∂ξ = ξ.real {x | x i = true} := by
-  rw [← integral_indicator_one (Set.toFinite _).measurableSet]
+  rw [← integral_indicator_one (measurableSet_eq_fun (measurable_pi_apply i) measurable_const)]
   congr 1
   funext x
   cases h : x i <;> simp [h]
 
 omit [Fintype ι] in
 /-- The mean of the product of two indicators is the probability that both are `true`. -/
-theorem integral_toNat_mul_toNat_apply [Finite ι] (ξ : Measure (ι → Bool)) [IsFiniteMeasure ξ]
-    (i j : ι) :
+theorem integral_toNat_mul_toNat_apply (ξ : Measure (ι → Bool)) (i j : ι) :
     ∫ x, ((x i).toNat : ℝ) * (x j).toNat ∂ξ = ξ.real {x | x i = true ∧ x j = true} := by
-  rw [← integral_indicator_one (Set.toFinite _).measurableSet]
+  rw [Set.ofPred_and, ← integral_indicator_one
+    ((measurableSet_eq_fun (measurable_pi_apply i) measurable_const).inter
+      (measurableSet_eq_fun (measurable_pi_apply j) measurable_const))]
   congr 1
   funext x
   cases h : x i <;> cases h' : x j <;> simp [h, h']
@@ -352,6 +353,8 @@ theorem tvDist_poissonBinomialMeasure_le (p : ι → unitInterval) :
     have h := (iIndepFun_pi (μ := fun i ↦ bernoulliMeasure true false (p i))
       (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).indepFun_finset {i} {i}ᶜ
       disjoint_compl_right fun _ ↦ measurable_of_finite _
+    -- The composed maps are the coordinate `x i` and the restriction of `x` to the
+    -- complement of `{i}`, up to `Function.comp` and `id`.
     exact h.comp (φ := fun y : ({i} : Finset ι) → Bool ↦ y ⟨i, Finset.mem_singleton_self i⟩)
       (ψ := fun (y : ({i}ᶜ : Finset ι) → Bool) (j : {j // j ∉ ({i} : Finset ι)}) ↦
         y ⟨j.val, Finset.mem_compl.2 j.property⟩)
