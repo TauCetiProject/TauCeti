@@ -32,15 +32,19 @@ For a real external potential `V`, the weighted logarithmic kernel is
 The logarithmic energy of a probability measure integrates this kernel against its square.
 A real lower bound allows the integral to be expressed as a nonnegative lower integral after a
 shift. This also handles measures of infinite energy, including every measure with an atom.
+When the kernel is not bounded below the shift is zero, so `logarithmicEnergy` integrates only
+the positive part of the kernel. The facts proved for every potential, such as the energy never
+being `-∞`, concern this clipped quantity; they describe the signed energy only for a kernel
+bounded below by a real constant, for instance under a real floor on the confinement term.
 A kernel bounded below together with an integrable `exp (-(β / 2) V)` forces `β > 0`.
 
 The confinement estimate comes from bounding the distance between two points by
 `(1 + |x|) (1 + |y|)`. When `V x / 2 - log (1 + |x|)` tends to infinity outside compact sets,
 the energy controls tightness and, for lower semicontinuous `V`, attains a finite minimum. A
-measurable potential is bounded above on a subset of the unit interval of positive Lebesgue
-measure, and the normalized Lebesgue measure on that subset is a finite-energy competitor. Upper
-truncations of the kernel give lower semicontinuous approximations for lower semicontinuous
-potentials and continuous approximations for continuous potentials. On an empirical
+measurable potential is bounded in absolute value on a subset of the unit interval of positive
+Lebesgue measure, and the normalized Lebesgue measure on that subset is a finite-energy
+competitor. Upper truncations of the kernel give lower semicontinuous approximations for lower
+semicontinuous potentials and continuous approximations for continuous potentials. On an empirical
 measure their diagonal contribution is explicit, which gives a lower limit bound for the
 off-diagonal energies of finite particle configurations. The off-diagonal energy of `N` particles
 also dominates `2 (N - 1) / N²` times their confinement sum.
@@ -261,7 +265,8 @@ theorem bddBelow_range_logarithmicConfinement {V : ℝ → ℝ} (hV : LowerSemic
 
 /-- Weighted logarithmic energy. For a kernel bounded below by a real constant, the energy
 is its extended integral against the square of `μ`. The kernel is shifted by its infimum
-before taking the nonnegative lower integral. -/
+before taking the nonnegative lower integral. When the kernel is not bounded below, the shift is
+zero and the energy is the integral of the positive part of the kernel. -/
 def logarithmicEnergy (V : ℝ → ℝ) (μ : ProbabilityMeasure ℝ) : EReal :=
   let b := (sInf (range (logarithmicEnergyKernel V))).toReal
   ((∫⁻ z, (logarithmicEnergyKernel V z - (b : EReal)).toENNReal ∂(μ.prod μ).toMeasure :
@@ -535,19 +540,22 @@ theorem integrable_log_abs_sub_of_logarithmicEnergy_ne_top {V : ℝ → ℝ}
   simp
 
 /-- A measurable potential admits a probability measure of finite weighted logarithmic energy.
-The potential is bounded above on a subset of the unit interval of positive Lebesgue measure, and
-the normalized Lebesgue measure on that subset has finite energy. -/
+The potential satisfies `|V| ≤ n` on a subset `A` of the unit interval of positive Lebesgue
+measure. Off the diagonal of `A × A` the kernel lies between `-n` and `n - log |x - y|`, so the
+normalized Lebesgue measure on `A` has finite signed energy. Its `logarithmicEnergy` is finite as
+well, also when the kernel is not bounded below and only its positive part is integrated. -/
 theorem exists_logarithmicEnergy_lt_top {V : ℝ → ℝ} (hV : Measurable V) :
     ∃ μ : ProbabilityMeasure ℝ, logarithmicEnergy V μ < ⊤ := by
-  have hcover : ⋃ n : ℕ, {y | V y ≤ n} = univ :=
-    eq_univ_of_forall fun y ↦ mem_iUnion.mpr ⟨⌈V y⌉₊, Nat.le_ceil (V y)⟩
-  obtain ⟨n, hvol⟩ : ∃ n : ℕ, volume (Icc (0 : ℝ) 1 ∩ {y | V y ≤ n}) ≠ 0 := by
+  have hcover : ⋃ n : ℕ, {y | |V y| ≤ n} = univ :=
+    eq_univ_of_forall fun y ↦ mem_iUnion.mpr ⟨⌈|V y|⌉₊, Nat.le_ceil |V y|⟩
+  obtain ⟨n, hvol⟩ : ∃ n : ℕ, volume (Icc (0 : ℝ) 1 ∩ {y | |V y| ≤ n}) ≠ 0 := by
     by_contra! h
     have h0 := measure_iUnion_null h
     rw [← inter_iUnion, hcover, inter_univ, Real.volume_Icc] at h0
     norm_num at h0
-  set A := Icc (0 : ℝ) 1 ∩ {y | V y ≤ n}
-  have hA : MeasurableSet A := measurableSet_Icc.inter (measurableSet_le hV measurable_const)
+  set A := Icc (0 : ℝ) 1 ∩ {y | |V y| ≤ n}
+  have hA : MeasurableSet A :=
+    measurableSet_Icc.inter (measurableSet_le (continuous_abs.measurable.comp hV) measurable_const)
   let μ : ProbabilityMeasure ℝ := ⟨ProbabilityTheory.cond volume A,
     ProbabilityTheory.cond_isProbabilityMeasure_of_finite hvol
       ((measure_mono inter_subset_left).trans_lt measure_Icc_lt_top).ne⟩
@@ -581,14 +589,15 @@ theorem exists_logarithmicEnergy_lt_top {V : ℝ → ℝ} (hV : Measurable V) :
   refine EReal.add_lt_top (EReal.coe_ennreal_eq_top_iff.not.mpr ?_) (EReal.coe_ne_top _)
   refine (lt_of_le_of_lt (lintegral_mono_ae ?_) hint.lintegral_lt_top).ne
   filter_upwards [hae] with ⟨y, w⟩ ⟨⟨hy, hw⟩, hne⟩
-  have hVy : V y ≤ n := hy.2
-  have hVw : V w ≤ n := hw.2
+  have hVy : V y ≤ n := (le_abs_self _).trans hy.2
+  have hVw : V w ≤ n := (le_abs_self _).trans hw.2
   rw [logarithmicEnergyKernel_of_ne V hne, ← EReal.coe_sub, EReal.real_coe_toENNReal]
   refine ENNReal.ofReal_le_ofReal ?_
   linarith [le_abs_self ((n : ℝ) - b), neg_abs_le (Real.log |y - w|)]
 
 /-- A global minimizer of the weighted logarithmic energy for a measurable potential has finite
-energy. -/
+energy. When the kernel is not bounded below, `logarithmicEnergy` is the integral of the positive
+part of the kernel, and this is a statement about that clipped energy. -/
 theorem logarithmicEnergy_lt_top_of_isMinOn {V : ℝ → ℝ} (hV : Measurable V)
     {μ : ProbabilityMeasure ℝ} (hμ : IsMinOn (logarithmicEnergy V) univ μ) :
     logarithmicEnergy V μ < ⊤ := by
@@ -630,18 +639,24 @@ private theorem coe_toReal_sInf_le_logarithmicEnergy (V : ℝ → ℝ) (μ : Pro
   rw [logarithmicEnergy_def]
   exact le_add_of_nonneg_left (EReal.coe_ennreal_nonneg _)
 
-/-- The weighted logarithmic energy of a probability measure is above `-∞`. -/
+/-- The weighted logarithmic energy of a probability measure is above `-∞`. For a kernel bounded
+below by a real constant this is a fact about the signed energy. Otherwise `logarithmicEnergy`
+integrates only the positive part of the kernel, and this holds because of that clipping. -/
 theorem logarithmicEnergy_ne_bot (V : ℝ → ℝ) (μ : ProbabilityMeasure ℝ) :
     logarithmicEnergy V μ ≠ ⊥ :=
   ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (coe_toReal_sInf_le_logarithmicEnergy V μ)
 
-/-- A weighted logarithmic energy below `⊤` is the coercion of its real value. -/
+/-- A weighted logarithmic energy below `⊤` is the coercion of its real value. This uses
+`logarithmicEnergy_ne_bot`, which for a kernel unbounded below holds by clipping. -/
 theorem coe_toReal_logarithmicEnergy {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
     (hμ : logarithmicEnergy V μ ≠ ⊤) :
     ((logarithmicEnergy V μ).toReal : EReal) = logarithmicEnergy V μ :=
   EReal.coe_toReal hμ (logarithmicEnergy_ne_bot V μ)
 
-/-- The infimum of the weighted logarithmic energy over probability measures is above `-∞`. -/
+/-- The infimum of the weighted logarithmic energy over probability measures is above `-∞`. Every
+energy is at least the real shift of the definition. That shift is the infimum of the kernel when
+the kernel is bounded below, and zero otherwise, when only the positive part of the kernel is
+integrated. -/
 theorem iInf_logarithmicEnergy_ne_bot (V : ℝ → ℝ) :
     (⨅ ν, logarithmicEnergy V ν) ≠ ⊥ :=
   ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) (le_iInf (coe_toReal_sInf_le_logarithmicEnergy V))
