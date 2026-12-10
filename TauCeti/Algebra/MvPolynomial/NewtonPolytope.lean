@@ -19,6 +19,7 @@ import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.Algebra.Ring.SumsOfSquares
+import TauCeti.Analysis.Convex.Extreme
 
 /-!
 # The Newton polytope of a multivariate polynomial
@@ -125,6 +126,67 @@ theorem newtonPolytope_monomial {α : σ →₀ ℕ} {r : R} (hr : r ≠ 0) :
     newtonPolytope (monomial α r) = {exponentVector α} := by
   classical
   simp [newtonPolytope_def, support_monomial, hr]
+
+/-! ### Products: Ostrowski's theorem -/
+
+/-- The Newton polytope of a product lies in the Minkowski sum of the Newton polytopes, over any
+commutative semiring. -/
+theorem newtonPolytope_mul_subset (f g : MvPolynomial σ R) :
+    newtonPolytope (f * g) ⊆ newtonPolytope f + newtonPolytope g := by
+  classical
+  refine (newtonPolytope_subset_iff ((convex_newtonPolytope f).add (convex_newtonPolytope g))).2
+    fun α hα ↦ ?_
+  obtain ⟨a, ha, b, hb, rfl⟩ := Finset.mem_add.1 (support_mul f g hα)
+  rw [map_add]
+  exact Set.add_mem_add (exponentVector_mem_newtonPolytope ha)
+    (exponentVector_mem_newtonPolytope hb)
+
+/-- **Coefficients at extreme points** (Schinzel, §1.10, Corollary 3): at an extreme point
+`a + b` of `C(f) + C(g)`, with `a` and `b` exponents of `f` and `g`, the coefficient of `f g` is
+the product of the coefficients of `f` at `a` and of `g` at `b`. -/
+theorem coeff_mul_of_mem_extremePoints {f g : MvPolynomial σ R} {a b : σ →₀ ℕ}
+    (ha : a ∈ f.support) (hb : b ∈ g.support)
+    (h : exponentVector (a + b) ∈ (newtonPolytope f + newtonPolytope g).extremePoints ℝ) :
+    (f * g).coeff (a + b) = f.coeff a * g.coeff b := by
+  classical
+  rw [coeff_mul, Finset.sum_eq_single (a, b)]
+  · rintro ⟨c, d⟩ hcd hne
+    by_contra hne0
+    -- `c` and `d` are exponents of `f` and `g` with `c + d = a + b`, so `(c, d) = (a, b)`.
+    have hc : c ∈ f.support := mem_support_iff.2 (left_ne_zero_of_mul hne0)
+    have hd : d ∈ g.support := mem_support_iff.2 (right_ne_zero_of_mul hne0)
+    have he : exponentVector c + exponentVector d = exponentVector a + exponentVector b := by
+      rw [← map_add, ← map_add, Finset.mem_antidiagonal.1 hcd]
+    rw [map_add] at h
+    obtain ⟨h₁, h₂⟩ := eq_and_eq_of_add_eq_of_mem_extremePoints_add
+      (exponentVector_mem_newtonPolytope ha) (exponentVector_mem_newtonPolytope hb)
+      (exponentVector_mem_newtonPolytope hc) (exponentVector_mem_newtonPolytope hd) h he
+    exact hne (Prod.ext (exponentVector_injective h₁) (exponentVector_injective h₂))
+  · intro h
+    simp at h
+
+/-- **Ostrowski's theorem** (Schinzel, §1.10, Theorem 18): over a commutative semiring without
+zero divisors, the Newton polytope of a product is the Minkowski sum of the Newton polytopes. -/
+theorem newtonPolytope_mul [NoZeroDivisors R] (f g : MvPolynomial σ R) :
+    newtonPolytope (f * g) = newtonPolytope f + newtonPolytope g := by
+  refine (newtonPolytope_mul_subset f g).antisymm ?_
+  -- By the Krein–Milman theorem it suffices that every extreme point of `C(f) + C(g)` lies in the
+  -- closed convex set `C(f g)`.
+  rw [← closure_convexHull_extremePoints
+    ((isCompact_newtonPolytope f).add (isCompact_newtonPolytope g))
+    ((convex_newtonPolytope f).add (convex_newtonPolytope g))]
+  refine closure_minimal (convexHull_min (fun v hv ↦ ?_) (convex_newtonPolytope _))
+    (isClosed_newtonPolytope _)
+  -- An extreme point is `a + b` for exponents `a` of `f` and `b` of `g`, and the coefficient of
+  -- `f g` there is `f_a g_b ≠ 0`.
+  have hv' := hv
+  rw [newtonPolytope_def f, newtonPolytope_def g] at hv'
+  obtain ⟨⟨_, _⟩, ⟨⟨a, ha, rfl⟩, ⟨b, hb, rfl⟩, rfl⟩, -⟩ :=
+    existsUnique_add_of_mem_extremePoints hv'
+  rw [← map_add] at hv ⊢
+  refine exponentVector_mem_newtonPolytope (mem_support_iff.2 ?_)
+  rw [coeff_mul_of_mem_extremePoints ha hb hv]
+  exact mul_ne_zero (mem_support_iff.1 ha) (mem_support_iff.1 hb)
 
 /-- Let the set `T` contain the exponents of all the polynomials `q i`, `i ∈ s`. If the exponent
 `β` is an extreme point of `T`, the monomial `x^(β + β)` arises in `∑ i ∈ s, q i ^ 2` only as the

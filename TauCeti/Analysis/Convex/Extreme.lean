@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
 public import TauCeti.Analysis.Convex.Intrinsic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Extreme subsets and convex combinations
@@ -40,6 +42,13 @@ strictly positive weights is `IsExtreme.subset_of_centerMass_mem`.
 An extreme subset meeting the intrinsic interior of its ambient set is the whole set
 (`IsExtreme.eq_of_mem_intrinsicInterior`); hence proper extreme subsets lie in the intrinsic
 frontier, without convexity or finite dimension.
+
+An extreme point `p + q` of a Minkowski sum `P + Q`, with `p ∈ P` and `q ∈ Q`, has extreme
+summands (`TauCeti.mem_extremePoints_of_add_mem_extremePoints_add_left` and `_right`), and over a
+linearly ordered field this decomposition is unique
+(`TauCeti.eq_and_eq_of_add_eq_of_mem_extremePoints_add`). Thus an extreme point of
+`convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for exactly one pair `a ∈ A`, `b ∈ B`
+(`TauCeti.existsUnique_add_of_mem_extremePoints`).
 -/
 
 public section
@@ -143,6 +152,34 @@ end Module
 
 end OrderedSemiring
 
+section MinkowskiSum
+
+open scoped Pointwise
+
+variable {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [AddCancelCommMonoid E] [Module 𝕜 E]
+  {P Q : Set E} {p q : E}
+
+/-- If `p + q` is an extreme point of the Minkowski sum `P + Q`, with `p ∈ P` and `q ∈ Q`, then
+`p` is an extreme point of `P`. -/
+theorem TauCeti.mem_extremePoints_of_add_mem_extremePoints_add_left (hp : p ∈ P) (hq : q ∈ Q)
+    (h : p + q ∈ (P + Q).extremePoints 𝕜) : p ∈ P.extremePoints 𝕜 := by
+  refine mem_extremePoints.2 ⟨hp, fun x₁ hx₁ x₂ hx₂ hseg ↦ ?_⟩
+  obtain ⟨a, b, ha, hb, hab, rfl⟩ := hseg
+  have hseg' : a • x₁ + b • x₂ + q ∈ openSegment 𝕜 (x₁ + q) (x₂ + q) :=
+    ⟨a, b, ha, hb, hab, by rw [smul_add, smul_add, add_add_add_comm, ← add_smul, hab, one_smul]⟩
+  obtain ⟨h₁, h₂⟩ :=
+    (mem_extremePoints.1 h).2 _ (add_mem_add hx₁ hq) _ (add_mem_add hx₂ hq) hseg'
+  exact ⟨add_right_cancel h₁, add_right_cancel h₂⟩
+
+/-- If `p + q` is an extreme point of the Minkowski sum `P + Q`, with `p ∈ P` and `q ∈ Q`, then
+`q` is an extreme point of `Q`. -/
+theorem TauCeti.mem_extremePoints_of_add_mem_extremePoints_add_right (hp : p ∈ P) (hq : q ∈ Q)
+    (h : p + q ∈ (P + Q).extremePoints 𝕜) : q ∈ Q.extremePoints 𝕜 := by
+  rw [add_comm P, add_comm p] at h
+  exact TauCeti.mem_extremePoints_of_add_mem_extremePoints_add_left hq hp h
+
+end MinkowskiSum
+
 section StrictOrderedSemiring
 
 variable {𝕜 E : Type*} [Semiring 𝕜] [PartialOrder 𝕜] [IsStrictOrderedRing 𝕜]
@@ -224,6 +261,40 @@ theorem IsExtreme.subset_of_centerMass_mem (hAB : IsExtreme 𝕜 A B) {s : Finse
     (hB : s.centerMass w id ∈ B) : (s : Set E) ⊆ B := fun i hi ↦
   hAB.mem_of_centerMass_mem (t := s) (z := id) (fun j hj ↦ (hw j hj).le)
     (by simpa only [Set.image_id] using hsA) hB (mem_coe.1 hi) (hw i (mem_coe.1 hi))
+
+section MinkowskiSum
+
+open scoped Pointwise
+
+/-- An extreme point of a Minkowski sum `P + Q` has only one decomposition as `p + q` with
+`p ∈ P` and `q ∈ Q`. -/
+theorem TauCeti.eq_and_eq_of_add_eq_of_mem_extremePoints_add {P Q : Set E} {p q p' q' : E}
+    (hp : p ∈ P) (hq : q ∈ Q) (hp' : p' ∈ P) (hq' : q' ∈ Q)
+    (h : p + q ∈ (P + Q).extremePoints 𝕜) (he : p' + q' = p + q) : p' = p ∧ q' = q := by
+  -- `p + q` is the midpoint of `p + q'` and `p' + q`.
+  have hseg : p + q ∈ openSegment 𝕜 (p + q') (p' + q) :=
+    ⟨2⁻¹, 2⁻¹, by positivity, by positivity, by norm_num,
+      by linear_combination (norm := module) (2⁻¹ : 𝕜) • he⟩
+  obtain ⟨h₁, h₂⟩ :=
+    (mem_extremePoints.1 h).2 _ (Set.add_mem_add hp hq') _ (Set.add_mem_add hp' hq) hseg
+  exact ⟨add_right_cancel h₂, add_left_cancel h₁⟩
+
+/-- An extreme point of the Minkowski sum `convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for
+exactly one pair `a ∈ A`, `b ∈ B`. -/
+theorem TauCeti.existsUnique_add_of_mem_extremePoints {v : E}
+    (hv : v ∈ (convexHull 𝕜 A + convexHull 𝕜 B).extremePoints 𝕜) :
+    ∃! p : E × E, p.1 ∈ A ∧ p.2 ∈ B ∧ p.1 + p.2 = v := by
+  obtain ⟨p, hp, q, hq, rfl⟩ := Set.mem_add.1 (extremePoints_subset hv)
+  refine ⟨(p, q), ⟨extremePoints_convexHull_subset
+      (mem_extremePoints_of_add_mem_extremePoints_add_left hp hq hv),
+    extremePoints_convexHull_subset
+      (mem_extremePoints_of_add_mem_extremePoints_add_right hp hq hv), rfl⟩, ?_⟩
+  rintro ⟨p', q'⟩ ⟨hp', hq', he⟩
+  obtain ⟨rfl, rfl⟩ := eq_and_eq_of_add_eq_of_mem_extremePoints_add hp hq
+    (subset_convexHull 𝕜 A hp') (subset_convexHull 𝕜 B hq') hv he
+  rfl
+
+end MinkowskiSum
 
 end LinearOrderedField
 
