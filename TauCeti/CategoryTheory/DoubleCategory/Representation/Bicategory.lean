@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.LocallyInduced.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Bicategory
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
+public import Mathlib.CategoryTheory.Functor.Currying
 
 /-!
 # The bicategory of represented generators
@@ -96,9 +97,22 @@ theorem generatorBicategory_compFunctor_map {f f' : a ⟶ b} {g g' : b ⟶ c}
     (η : f ⟶ f') (θ : g ⟶ g') :
     (R.compFunctor a.obj b.obj c.obj).map (Prod.mkHom η θ) = η ▷ g ≫ f' ◁ θ := by
   rw [generatorBicategory_whiskerRight, generatorBicategory_whiskerLeft]
+  -- `GeneratorBicategory` hom-categories share the `Category` instance of `D.HorizontalGenerator`.
   erw [← Functor.map_comp]
   congr 1
   exact Prod.hom_ext (Category.comp_id _).symm (Category.id_comp _).symm
+
+/-- Uncurried bicategorical composition on the generator bicategory equals the
+represented composition bifunctor. -/
+theorem generatorBicategory_uncurry_precomposing (a b c : R.GeneratorBicategory) :
+    Functor.uncurry.obj (Bicategory.precomposing a b c) =
+      R.compFunctor a.obj b.obj c.obj := by
+  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) (fun fg fg' α ↦ ?_)
+  dsimp only [Functor.uncurry_obj_map, Bicategory.precomposing_obj,
+    Bicategory.precomposing_map_app, Bicategory.precomp_map]
+  -- `GeneratorBicategory` hom-categories share the `Category` instance of `D.HorizontalGenerator`.
+  erw [eqToHom_refl, Category.comp_id, Category.id_comp]
+  exact (generatorBicategory_compFunctor_map α.1 α.2).symm
 
 /-- Mapping a left-whiskered isomorphism of generators into horizontal globular paths conjugates
 left-whiskered path pasting by the chosen binary comparisons. -/

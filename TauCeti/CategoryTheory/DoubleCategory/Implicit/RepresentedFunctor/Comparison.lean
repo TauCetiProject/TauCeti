@@ -120,6 +120,54 @@ theorem repFunctorComparison_inv_app {a b : O₁} (p : D₁.HorizontalGlobular a
       eqToHom (C := D₂.HorizontalGenerator (F.obj a) (F.obj b))
         (hF.map_rep p.edge).symm := (rfl)
 
+/-- At the empty path the natural reduction comparison agrees with preservation of
+the chosen identity generator, after mapping the empty path to the empty path. -/
+theorem repFunctorComparison_nil (a : O₁) :
+    (hF.repFunctorComparison a a).hom.app ⟨@Quiver.Path.nil O₁ H₁ a⟩ ≫
+      (R₂.repFunctor (F.obj a) (F.obj a)).map
+        (eqToHom (HorizontalGlobular.ext (F.hMap_id a))) =
+      eqToHom (C := D₂.HorizontalGenerator (F.obj a) (F.obj a)) (hF.map_unit a) := by
+  apply eq_of_heq
+  let mid : D₂.HorizontalGenerator (F.obj a) (F.obj a) :=
+    R₂.rep (F.hMap (@Quiver.Path.nil O₁ H₁ a))
+  let tgt : D₂.HorizontalGenerator (F.obj a) (F.obj a) := R₂.unit (F.obj a)
+  have h₁ : (hF.repFunctorComparison a a).hom.app ⟨@Quiver.Path.nil O₁ H₁ a⟩ ≍ 𝟙 mid := by
+    have ha := hF.repFunctorComparison_hom_app ⟨@Quiver.Path.nil O₁ H₁ a⟩
+    have hb := eqToHom_comp_heq (𝟙 mid) (hF.map_rep (@Quiver.Path.nil O₁ H₁ a))
+    rw [Category.comp_id] at hb
+    exact (heq_of_eq ha).trans (by exact hb)
+  have h₂ : (R₂.repFunctor (F.obj a) (F.obj a)).map
+        (eqToHom (HorizontalGlobular.ext (F.hMap_id a))) ≍ 𝟙 mid := by
+    have hb : eqToHom (congrArg (R₂.repFunctor (F.obj a) (F.obj a)).obj
+        (HorizontalGlobular.ext (F.hMap_id a))) ≍ 𝟙 mid := by
+      have hc : eqToHom (congrArg (R₂.repFunctor (F.obj a) (F.obj a)).obj
+          (HorizontalGlobular.ext (F.hMap_id a))) ≍
+          𝟙 ((R₂.repFunctor (F.obj a) (F.obj a)).obj
+            ⟨F.hMap (edgeId (pathCategory O₁ H₁) a)⟩) := by
+        simpa only [Category.id_comp] using
+          comp_eqToHom_heq (𝟙 ((R₂.repFunctor (F.obj a) (F.obj a)).obj
+            ⟨F.hMap (edgeId (pathCategory O₁ H₁) a)⟩))
+            (congrArg (R₂.repFunctor (F.obj a) (F.obj a)).obj
+              (HorizontalGlobular.ext (F.hMap_id a)))
+      exact hc.trans (congr_arg_heq (fun x : D₂.HorizontalGenerator (F.obj a) (F.obj a) ↦ 𝟙 x)
+        (R₂.repFunctor_obj ⟨F.hMap (edgeId (pathCategory O₁ H₁) a)⟩))
+    simpa only [← eqToHom_map (R₂.repFunctor (F.obj a) (F.obj a))
+      (HorizontalGlobular.ext (F.hMap_id a))] using hb
+  have hmid : mid = tgt := by
+    change R₂.rep (F.hMap (edgeId (pathCategory O₁ H₁) a)) = R₂.unit (F.obj a)
+    rw [F.hMap_id]
+    exact R₂.rep_nil (F.obj a)
+  have h₃ : 𝟙 tgt ≍ eqToHom (C := D₂.HorizontalGenerator (F.obj a) (F.obj a)) (hF.map_unit a) := by
+    simpa only [Category.comp_id] using (eqToHom_comp_heq (𝟙 tgt) (hF.map_unit a)).symm
+  refine ((heq_comp ?_ ?_ ?_ h₁ h₂).trans (heq_of_eq (Category.id_comp (𝟙 mid)))).trans
+    ((congr_arg_heq (fun x : D₂.HorizontalGenerator (F.obj a) (F.obj a) ↦ 𝟙 x) hmid).trans h₃)
+  · simp only [Functor.comp_obj, HorizontalRepresentation.repFunctor_obj,
+      horizontalGeneratorFunctor_obj, hF.map_rep, mid]
+  · simp only [Functor.comp_obj, HorizontalRepresentation.repFunctor_obj]
+    rfl
+  · simp only [HorizontalRepresentation.repFunctor_obj]
+    exact (R₂.rep_nil (F.obj a)).trans hmid.symm
+
 /-- For an identity double functor the reduction comparison is the equality
 isomorphism between the two identity composites. -/
 @[simp]
