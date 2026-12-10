@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.LocalRep
 public import TauCeti.RepresentationTheory.Coinduced.Pairing
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 
@@ -28,9 +27,6 @@ used to obtain a basis of joint Hecke eigenforms.
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsPairing`: the pairing, with
   `isInvariantSesqForm_algebraicModularFormsPairing`, `isSymm_algebraicModularFormsPairing` and
   `algebraicModularFormsPairing_self_eq_zero_iff` and `re_algebraicModularFormsPairing_self_pos`.
-* `TauCeti.FramedHermitianSpace.isInvariantSesqForm_algebraicModularFormsPairing_atSplitPlace`:
-  the pairing is invariant under `GL_n(E_w)` at a split place `w`, acting through
-  `Representation.atSplitPlace`.
 
 ## Provenance
 
@@ -38,9 +34,6 @@ Adapted from `New.Space.exists_isUnitary_formTranslation` in
 [grh-lean’s Hecke eigenform file at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/AutomorphicForms/HeckeEigenforms.lean)
 (Apache 2.0, Copyright 2026 Anthropic, PBC), for an arbitrary coefficient representation with an
 invariant positive definite form.
-`isInvariantSesqForm_algebraicModularFormsPairing_atSplitPlace` is adapted from
-`New.isUnitary_localFormRep` in
-[grh-lean’s local form types file at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/GaloisRep/LocalGlobal/LocalFormTypes.lean).
 -/
 
 public section
@@ -105,24 +98,5 @@ theorem re_algebraicModularFormsPairing_self_pos {𝕜 : Type*} [RCLike 𝕜] [M
     {f : (V.algebraicModularForms ρ).toSubmodule} (hf : f ≠ 0) :
     0 < RCLike.re (V.algebraicModularFormsPairing ρ B hB f f) :=
   Representation.re_coindPairing_self_pos _ _ _ hB hBpos hf
-
-end TauCeti.FramedHermitianSpace
-
-namespace TauCeti.FramedHermitianSpace
-
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : ℕ} {𝕜 W : Type*} [CommRing 𝕜]
-  [StarRing 𝕜] [Module ℚ 𝕜] [AddCommMonoid W] [Module 𝕜 W]
-  {V : FramedHermitianSpace E (1 : Fin n → ℤˣ)}
-  {ρ : Representation 𝕜 (infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ)) W}
-  {B : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜}
-
-/-- The `G_f`-invariant pairing on algebraic modular forms is invariant under `GL_n(E_w)` acting
-through the local representation at a split place `w`. -/
-theorem isInvariantSesqForm_algebraicModularFormsPairing_atSplitPlace
-    (hB : IsInvariantSesqForm (V.coefficientRep ρ) B)
-    (w : IsDedekindDomain.HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
-    IsInvariantSesqForm ((V.algebraicModularForms ρ).toRepresentation.atSplitPlace w hw)
-      (V.algebraicModularFormsPairing ρ B hB) :=
-  (isInvariantSesqForm_algebraicModularFormsPairing hB).atSplitPlace w hw
 
 end TauCeti.FramedHermitianSpace

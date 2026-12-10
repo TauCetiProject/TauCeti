@@ -141,7 +141,7 @@ theorem IsInvariantSesqForm.smul (c : R) (hH : IsInvariantSesqForm ρ H) :
 forms invariant. -/
 theorem IsInvariantSesqForm.comp {G' : Type*} [Monoid G'] (hH : IsInvariantSesqForm ρ H)
     (f : G' →* G) : IsInvariantSesqForm (ρ.comp f) H :=
-  fun g ↦ hH (f g)
+  isInvariantSesqForm_iff.mpr fun g x y ↦ by simpa using hH.apply (f g) x y
 
 variable [Fintype G]
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial
-public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
+public import TauCeti.RepresentationTheory.Iwahori.Parahoric.ParahoricType
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -30,18 +30,17 @@ Hecke eigenform (respectively spherical off `S`) with the same system of Hecke p
 
 ## Main definitions
 
-* `Representation.atSplitPlace ρ w hw`: the local representation `ρ.comp (ofSplitPlace E (Fin n) w
-  hw)` of `GL (Fin n) (w.adicCompletion E)` on `W`.
+* `Representation.atSplitPlace ρ w hw`: the local representation `ρ.comp (ofSplitPlace E ι w hw)`
+  of `GL ι (w.adicCompletion E)` on `W`.
 
 ## Main results
 
 * `Representation.instIsSmoothAtSplitPlace`: if `ρ` is smooth, then `ρ.atSplitPlace w hw` is smooth.
-* `Representation.IsInvariantSesqForm.atSplitPlace`: a sesquilinear form invariant under `G_f` is
-  invariant under `GL_n(E_w)`.
 * `Representation.mem_splitSphericalVectors_iff_atSplitPlace`: `v` is spherical at `w` exactly
   when every `k ∈ GL_n(𝒪_w)` fixes it in the local representation.
 * `Representation.hasSplitHeckePolynomialAt_iff_atSplitPlace`: the Hecke polynomial at `w` read
   in the local representation, through the double coset operators of `diag(π 1_j, 1_{n-j})`.
+* `Representation.hasParahoricType_one_iff_mem_splitSphericalVectors`: trivial type ↔ spherical.
 * `Representation.HasSplitHeckePolynomialAt.of_mem_cyclicSubrepresentation_atSplitPlace`: for a
   split place `u ∉ {w, w.conjPlace}`, `HasSplitHeckePolynomialAt ρ u hu _ P` passes from `v` to
   every vector in `(ρ.atSplitPlace w hw).cyclicSubrepresentation v`.
@@ -56,8 +55,8 @@ Hecke eigenform (respectively spherical off `S`) with the same system of Hecke p
 
 Adapted and generalized (from algebraic modular forms on definite unitary groups over `ℂ` to
 arbitrary representations of `G_f` over a commutative ring) from `New.Patching.localFormRep`, the
-smoothness instance on `localFormRep`, `New.isUnitary_localFormRep`,
-`New.hasHeckePolyAt_iff_localFormRep` and `New.IsEigenform.of_mem_cyclicSpan` in
+smoothness instance on `localFormRep`, `New.hasHeckePolyAt_iff_localFormRep` and
+`New.IsEigenform.of_mem_cyclicSpan` in
 `grh/src/Lib/GaloisRep/LocalGlobal/LocalFormTypes.lean` of
 https://github.com/lsernau/grh-lean (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -74,25 +73,31 @@ namespace Representation
 section AtSplitPlace
 
 variable {E A W : Type*} [Field E] [NumberField E] [IsCMField E]
-  [Semiring A] [AddCommMonoid W] [Module A W] {n : ℕ}
+  [Semiring A] [AddCommMonoid W] [Module A W] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- The local representation of `GL_n(E_w)` on `W` obtained by restricting a representation `ρ` of
 the finite adelic unitary group `G_f` along the split-place embedding `ι_w`. -/
-def atSplitPlace (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
+def atSplitPlace (ρ : Representation A (finiteAdelicUnitaryGroup E ι) W)
     (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
-    Representation A (GL (Fin n) (w.adicCompletion E)) W :=
-  ρ.comp (ofSplitPlace E (Fin n) w hw)
+    Representation A (GL ι (w.adicCompletion E)) W :=
+  ρ.comp (ofSplitPlace E ι w hw)
 
 @[simp]
-theorem atSplitPlace_apply (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
+theorem atSplitPlace_apply (ρ : Representation A (finiteAdelicUnitaryGroup E ι) W)
     (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w)
-    (g : GL (Fin n) (w.adicCompletion E)) :
-    ρ.atSplitPlace w hw g = ρ (ofSplitPlace E (Fin n) w hw g) := by
+    (g : GL ι (w.adicCompletion E)) :
+    ρ.atSplitPlace w hw g = ρ (ofSplitPlace E ι w hw g) := by
   simp [atSplitPlace]
+
+/-- The local representation is the pullback of `ρ` along `ι_w`. -/
+theorem atSplitPlace_eq_comp (ρ : Representation A (finiteAdelicUnitaryGroup E ι) W)
+    (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
+    ρ.atSplitPlace w hw = ρ.comp (ofSplitPlace E ι w hw) :=
+  MonoidHom.ext (atSplitPlace_apply ρ w hw)
 
 /-- Pulling back a smooth representation of `G_f` to `GL_n(E_w)` at a split place yields a smooth
 representation. -/
-instance instIsSmoothAtSplitPlace (ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W)
+instance instIsSmoothAtSplitPlace (ρ : Representation A (finiteAdelicUnitaryGroup E ι) W)
     [IsSmooth ρ] (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
     IsSmooth (ρ.atSplitPlace w hw) :=
   IsSmooth.comp (continuous_ofSplitPlace hw)
@@ -102,28 +107,32 @@ end AtSplitPlace
 section LocalNotions
 
 variable {E A W : Type*} [Field E] [NumberField E] [IsCMField E]
-  [CommSemiring A] [AddCommMonoid W] [Module A W] {n : ℕ}
-  {ρ : Representation A (finiteAdelicUnitaryGroup E (Fin n)) W}
-
-/-- A sesquilinear form invariant under `G_f` is invariant under `GL_n(E_w)` acting through the
-local representation at a split place `w`. -/
-theorem IsInvariantSesqForm.atSplitPlace [StarRing A] {B : W →ₗ⋆[A] W →ₗ[A] A}
-    (hB : IsInvariantSesqForm ρ B) (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w) :
-    IsInvariantSesqForm (ρ.atSplitPlace w hw) B :=
-  hB.comp _
+  [CommSemiring A] [AddCommMonoid W] [Module A W] {ι : Type*} [Fintype ι] [DecidableEq ι]
+  {ρ : Representation A (finiteAdelicUnitaryGroup E ι) W}
 
 /-- A vector is spherical at the split place `w` exactly when every `k ∈ GL_n(𝒪_w)` fixes it in
 the local representation at `w`. -/
 theorem mem_splitSphericalVectors_iff_atSplitPlace {w : HeightOneSpectrum (𝓞 E)}
     (hw : w.conjPlace ≠ w) {v : W} :
     v ∈ ρ.splitSphericalVectors w hw ↔
-      ∀ k : GL (Fin n) (w.adicCompletionIntegers E),
+      ∀ k : GL ι (w.adicCompletionIntegers E),
         ρ.atSplitPlace w hw
           (Matrix.GeneralLinearGroup.map (algebraMap _ (w.adicCompletion E)) k) v = v := by
-  rw [mem_splitSphericalVectors_iff_mem_weightSpace, mem_weightSpace]
-  refine ⟨fun h k ↦ by simpa using h ⟨_, k, rfl⟩, ?_⟩
-  rintro h ⟨_, k, rfl⟩
-  simpa using h k
+  rw [mem_splitSphericalVectors_iff_mem_weightSpace, mem_weightSpace_comp_subgroup_subtype_one_iff]
+  simp only [MonoidHom.mem_range, forall_exists_index, forall_apply_eq_imp_iff,
+    MonoidHom.comp_apply, atSplitPlace_apply]
+
+/-- `v` has the trivial parahoric type `(1, ∅, fun _ ↦ v)` for the one-block decomposition, for
+`GL_n(𝒪_w)` acting through the local representation at `w`, exactly when `v` is spherical at
+`w`. -/
+theorem hasParahoricType_one_iff_mem_splitSphericalVectors {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w.conjPlace ≠ w) {v : W} :
+    HasParahoricType ((ρ.atSplitPlace w hw).comp (Matrix.GeneralLinearGroup.map
+        (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E)))) v
+        (Function.Embedding.refl ι) (fun _ ↦ (0 : Fin 1)) 1 Fin.elim0 (fun _ ↦ v) ↔
+      v ∈ ρ.splitSphericalVectors w hw := by
+  rw [hasParahoricType_one_iff, mem_splitSphericalVectors_iff_atSplitPlace]
+  rfl
 
 end LocalNotions
 
@@ -133,8 +142,8 @@ variable {E A W : Type*} [Field E] [NumberField E] [IsCMField E]
 
 /-- At a split place `w` with uniformizer `ϖ` of image `π` in `E_w`, `v` has Hecke polynomial `P`
 exactly when, in the local representation of `GL_n(E_w)`, every `k ∈ GL_n(𝒪_w)` fixes `v`, the
-double coset operator of `diag(π 1_j, 1_{n-j})` scales `v` by `t j`, and `P` is the Hecke
-polynomial with coefficients `t`. -/
+double coset operator of `diag(π 1_j, 1_{n-j})` scales `v` by `t j`, and
+`P = glnHeckePolynomial n q_w t`, where `q_w` is the cardinality of the residue field at `w`. -/
 theorem hasSplitHeckePolynomialAt_iff_atSplitPlace {w : HeightOneSpectrum (𝓞 E)}
     (hw : w.conjPlace ≠ w) {ϖ : w.adicCompletionIntegers E} {π : (w.adicCompletion E)ˣ}
     (hϖ : Irreducible ϖ) (hπ : algebraMap _ (w.adicCompletion E) ϖ = π) {v : W} {P : A[X]} :
@@ -147,9 +156,8 @@ theorem hasSplitHeckePolynomialAt_iff_atSplitPlace {w : HeightOneSpectrum (𝓞 
         ∀ j : Fin (n + 1), doubleCosetOperator (ρ.atSplitPlace w hw)
           (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
           (minusculeDiag π n j) v = t j • v := by
-  have hloc : ρ.atSplitPlace w hw = ρ.comp (ofSplitPlace E (Fin n) w hw) := rfl
   rw [hasSplitHeckePolynomialAt_iff, mem_splitSphericalVectors_iff_atSplitPlace]
-  simp only [hloc, splitHeckeOperator_eq (ρ := ρ) hw hϖ hπ]
+  simp only [atSplitPlace_eq_comp, splitHeckeOperator_eq (ρ := ρ) hw hϖ hπ]
 
 /-- If `u` is a split place outside `{w, w.conjPlace}` and `v` has Hecke polynomial `P` at `u`,
 then every vector `y` in the `GL_n(E_w)`-cyclic subrepresentation generated by `v` also has Hecke
