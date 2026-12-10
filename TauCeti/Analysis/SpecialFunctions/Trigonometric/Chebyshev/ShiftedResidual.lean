@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Algebra.Polynomial
 import Mathlib.Topology.Order.Compact
-import TauCeti.Algebra.Polynomial.Degree.LinearComp
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Growth
 
 /-!
@@ -25,15 +25,16 @@ Chebyshev polynomial of the first kind. For `0 ≤ α < β` the affine map
 
 ## Main definitions
 
-* `TauCeti.chebyshevResidual`: the Chebyshev residual polynomial of degree `k` for `[α, β]`.
+* `TauCeti.chebyshevResidual`: the Chebyshev residual polynomial of degree at most `k` for
+  `[α, β]`.
 
 ## Main statements
 
-* `TauCeti.chebyshevResidual_spec`: for `0 < α < β`, the residual polynomial has degree at most
+* `TauCeti.chebyshevResidual_spec`: for `0 ≤ α < β`, the residual polynomial has degree at most
   `k`, value `1` at `0`, and absolute value at most `1/T_k(μ)` on `[α, β]`.
 * `TauCeti.eval_zero_le_eval_T_of_abs_le_one`: for `0 ≤ α < β`, a real polynomial of degree at
   most `k` with absolute value at most `1` on `[α, β]` has value at most `T_k(μ)` at `0`.
-* `TauCeti.exists_inv_eval_T_le_abs_eval`: the min-max property. For `0 < α < β`, every real
+* `TauCeti.exists_inv_eval_T_le_abs_eval`: the min-max property. For `0 ≤ α < β`, every real
   polynomial `p` of degree at most `k` with `p(0) = 1` has `1/T_k(μ) ≤ |p(t)|` at some
   `t ∈ [α, β]`.
 * `TauCeti.inv_eval_T_le_two_mul_pow`: the closed-form bound
@@ -53,7 +54,7 @@ open Polynomial Real
 
 namespace TauCeti
 
-/-- The Chebyshev residual polynomial of degree `k` for the interval `[α, β]`:
+/-- The Chebyshev residual polynomial of degree at most `k` for the interval `[α, β]`:
 `T_k((β + α - 2t)/(β - α)) / T_k((β + α)/(β - α))`. For `α = β` the convention `x / 0 = 0`
 gives the constant polynomial `T_k(0)⁻¹ T_k(0)`: `1` for even `k` and `0` for odd `k`. -/
 def chebyshevResidual (α β : ℝ) (k : ℕ) : ℝ[X] :=
@@ -73,7 +74,7 @@ theorem eval_chebyshevResidual (α β : ℝ) (k : ℕ) (t : ℝ) :
       (Chebyshev.T ℝ k).eval ((β + α) / (β - α) - 2 / (β - α) * t) := by
   simp [chebyshevResidual_def, eval_comp]
 
-/-- The Chebyshev residual polynomial of degree `k` has degree at most `k`. -/
+/-- The Chebyshev residual polynomial `chebyshevResidual α β k` has degree at most `k`. -/
 theorem natDegree_chebyshevResidual_le (α β : ℝ) (k : ℕ) :
     (chebyshevResidual α β k).natDegree ≤ k := by
   rw [chebyshevResidual_def]
@@ -96,6 +97,7 @@ theorem abs_add_div_sub_sub_div_mul_le_one {α β t : ℝ} (ht : t ∈ Set.Icc �
   · simp
 
 /-- For `0 ≤ α < β`, the Chebyshev residual polynomial has value `1` at `0`. -/
+@[simp]
 theorem eval_zero_chebyshevResidual {α β : ℝ} (hα : 0 ≤ α) (hαβ : α < β) (k : ℕ) :
     (chebyshevResidual α β k).eval 0 = 1 := by
   rw [eval_chebyshevResidual, mul_zero, sub_zero,
@@ -111,14 +113,14 @@ theorem abs_eval_chebyshevResidual_le {α β t : ℝ} (hα : 0 ≤ α) (hαβ : 
   exact mul_le_of_le_one_right (inv_nonneg.2 hT.le)
     (Chebyshev.abs_eval_T_real_le_one _ (abs_add_div_sub_sub_div_mul_le_one ht))
 
-/-- For `0 < α < β` the Chebyshev residual polynomial has degree at most `k`, value `1` at
+/-- For `0 ≤ α < β` the Chebyshev residual polynomial has degree at most `k`, value `1` at
 `0`, and absolute value at most `1 / T_k((β + α)/(β - α))` on `[α, β]`. -/
-theorem chebyshevResidual_spec {α β : ℝ} (hα : 0 < α) (hαβ : α < β) (k : ℕ) :
+theorem chebyshevResidual_spec {α β : ℝ} (hα : 0 ≤ α) (hαβ : α < β) (k : ℕ) :
     (chebyshevResidual α β k).natDegree ≤ k ∧ (chebyshevResidual α β k).eval 0 = 1 ∧
       ∀ t ∈ Set.Icc α β, |(chebyshevResidual α β k).eval t| ≤
         ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ :=
-  ⟨natDegree_chebyshevResidual_le α β k, eval_zero_chebyshevResidual hα.le hαβ k,
-    fun _ ht => abs_eval_chebyshevResidual_le hα.le hαβ k ht⟩
+  ⟨natDegree_chebyshevResidual_le α β k, eval_zero_chebyshevResidual hα hαβ k,
+    fun _ ht => abs_eval_chebyshevResidual_le hα hαβ k ht⟩
 
 /-- For `0 ≤ α < β`, a real polynomial of degree at most `k` with absolute value at most `1` on
 `[α, β]` has value at most `T_k((β + α)/(β - α))` at `0`. -/
@@ -144,9 +146,9 @@ theorem eval_zero_le_eval_T_of_abs_le_one {α β : ℝ} (hα : 0 ≤ α) (hαβ 
     ((one_le_div hβα).2 (by linarith : β - α ≤ β + α)) hdeg hbound
   simpa only [Function.iterate_zero, id_eq, hqeval, h0] using h
 
-/-- The min-max property: for `0 < α < β`, every real polynomial of degree at most `k` with
+/-- The min-max property: for `0 ≤ α < β`, every real polynomial of degree at most `k` with
 value `1` at `0` has absolute value at least `1 / T_k((β + α)/(β - α))` somewhere on `[α, β]`. -/
-theorem exists_inv_eval_T_le_abs_eval {α β : ℝ} (hα : 0 < α) (hαβ : α < β) {k : ℕ} {p : ℝ[X]}
+theorem exists_inv_eval_T_le_abs_eval {α β : ℝ} (hα : 0 ≤ α) (hαβ : α < β) {k : ℕ} {p : ℝ[X]}
     (hp : p.natDegree ≤ k) (hp0 : p.eval 0 = 1) :
     ∃ t ∈ Set.Icc α β, ((Chebyshev.T ℝ k).eval ((β + α) / (β - α)))⁻¹ ≤ |p.eval t| := by
   obtain ⟨t, ht, hmax⟩ := isCompact_Icc.exists_isMaxOn (Set.nonempty_Icc.2 hαβ.le)
@@ -161,7 +163,7 @@ theorem exists_inv_eval_T_le_abs_eval {α β : ℝ} (hα : 0 < α) (hαβ : α <
         (abs_nonneg _))))
     rw [hzero, eval_zero] at hp0
     exact zero_ne_one hp0
-  have h := eval_zero_le_eval_T_of_abs_le_one hα.le hαβ
+  have h := eval_zero_le_eval_T_of_abs_le_one hα hαβ
     ((natDegree_C_mul_le (|p.eval t|)⁻¹ p).trans hp) fun s hs => by
       rw [eval_mul, eval_C, abs_mul, abs_inv, abs_abs, inv_mul_le_iff₀ hc, mul_one]
       exact hmax' s hs
