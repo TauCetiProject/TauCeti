@@ -16,10 +16,10 @@ import TauCeti.RingTheory.Ideal.ConjugateFactor
 For an integral ideal factorization `J = I C`, a multiple `a` of the complementary factor
 `C` that is coprime to `I` generates `I⁻¹` together with the integers after scaling by `J⁻¹`
 (`Ideal.inv_coeIdeal_eq_one_add_spanSingleton_mul_inv`). For `J = I e(I)` with `I` supported at
-primes containing an element `b` coprime to `e b`, this gives `I⁻¹ = 1 + (e b)^j J⁻¹`
-(`Ideal.conjugate_factor_inv_eq`).
+primes containing an element `b` coprime to `e b`, this gives `I⁻¹ = 1 + (e b)^j J⁻¹` for any
+`j` with `(b * e b)^j ∈ J` (`Ideal.conjugate_factor_inv_eq`).
 
-Both statements and proofs are taken from Tau Ceti PR #50771 by sqrt-of-2.
+Both statements and proofs are adapted from Tau Ceti PR #50771 by sqrt-of-2.
 -/
 
 public section

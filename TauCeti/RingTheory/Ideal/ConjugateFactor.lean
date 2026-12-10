@@ -16,8 +16,9 @@ and those containing its conjugate. The corresponding factor supported on the fi
 can be computed as `J + (b^n)` for any sufficiently large `n`. This construction does
 not require prime factorization of ideals.
 
-The two comaximality steps of the uniqueness proof are stated separately as
-`Ideal.sup_span_pow_eq_top_of_forall_prime` and `Ideal.le_of_sup_eq_top_of_mul_le`.
+If `x, y` are coprime and every prime over `L` contains `x`, then `L ⊔ (y^k) = ⊤`
+(`Ideal.sup_span_pow_eq_top_of_forall_prime`); if `L ⊔ B = ⊤` and `B * C ≤ L`, then `C ≤ L`
+(`Ideal.le_of_sup_eq_top_of_mul_le`).
 -/
 
 public section
