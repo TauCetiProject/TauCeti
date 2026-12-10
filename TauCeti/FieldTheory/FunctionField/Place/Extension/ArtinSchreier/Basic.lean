@@ -11,6 +11,8 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 public import TauCeti.RingTheory.Valuation.Discrete.PowerSubSelf
 
 import Mathlib.Data.Nat.Prime.Int
+import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.FieldTheory.Minpoly.DegreeBound
 import TauCeti.FieldTheory.ArtinSchreier.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
@@ -111,7 +113,7 @@ private theorem finrank_eq_and_ramificationIdx_eq_of_pow_sub_self_eq
     rw [hfr]
     exact minpoly.natDegree_pos hint)
   have hmonic : (X ^ n - (X + C u) : F[X]).Monic :=
-    monic_X_pow_sub (by rw [degree_X_add_C]; exact_mod_cast hn)
+    by simpa only [sub_sub] using monic_X_pow_sub_X_sub_C u hn
   have hroot : aeval y (X ^ n - (X + C u)) = 0 := by
     simp only [map_sub, map_pow, aeval_X, map_add, aeval_C]
     rw [sub_add_eq_sub_sub, hy, sub_self]
@@ -291,8 +293,11 @@ theorem irreducible_X_pow_sub_X_sub_C_of_coprime_pole (hF : IsFunctionField k F)
     (P : Place k F) {q : ℕ} (hq : 1 < q) {u : F} (hu : P.ord u < 0)
     (hcop : Int.gcd q (P.ord u) = 1) : Irreducible (X ^ q - X - C u : F[X]) := by
   classical
-  apply irreducible_X_pow_sub_X_sub_C_of_finrank hq
+  have hdeg : (X ^ q - X - C u : F[X]).natDegree = q := by
+    rw [natDegree_sub_C, natDegree_X_pow_sub_X hq]
+  apply irreducible_of_finrank_adjoinRoot (by rw [hdeg]; omega)
   intro g hg hdvd
+  rw [hdeg]
   let : Fact (Irreducible g) := ⟨hg⟩
   let : FiniteDimensional F (AdjoinRoot g) := (AdjoinRoot.powerBasis hg.ne_zero).finite
   obtain ⟨Q, hQ : Q.restrict k F = P⟩ := Place.restrict_surjective_of_finiteDimensional

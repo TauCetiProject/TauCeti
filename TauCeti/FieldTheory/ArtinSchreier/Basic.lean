@@ -10,6 +10,8 @@ public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.GroupTheory.Coset.Card
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
+import TauCeti.Algebra.Polynomial.Monic
+import TauCeti.FieldTheory.Minpoly.DegreeBound
 
 /-!
 # Artin–Schreier extensions
@@ -49,13 +51,6 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 variable {p : ℕ} [Fact p.Prime]
 variable {u : K}
 
-private theorem monic_polynomial (u : K) : (X ^ p - X - C u : K[X]).Monic := by
-  have h : (X + C u).degree < ↑p := by
-    rw [degree_X_add_C]
-    exact_mod_cast (Fact.out : p.Prime).one_lt
-  convert monic_X_pow_sub h using 1
-  ring
-
 section Root
 
 -- `y` is a root of `X ^ p - X - u` in `L`, a field extension of `K`.
@@ -63,7 +58,7 @@ variable {y : L} (hy : y ^ p - y = algebraMap K L u)
 include hy
 
 private theorem integral_root : IsIntegral K y := by
-  refine ⟨X ^ p - X - C u, monic_polynomial u, ?_⟩
+  refine ⟨X ^ p - X - C u, monic_X_pow_sub_X_sub_C u (Fact.out : p.Prime).one_lt, ?_⟩
   simp [hy]
 
 omit [Fact p.Prime] in
@@ -189,7 +184,8 @@ theorem isSplittingField : IsSplittingField K L (X ^ p - X - C u) := by
     rw [← IntermediateField.top_toSubalgebra, ← hgen,
       IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hint.isAlgebraic]
     apply Algebra.adjoin_mono
-    rw [Set.singleton_subset_iff, mem_rootSet_of_ne (monic_polynomial u).ne_zero]
+    rw [Set.singleton_subset_iff,
+      mem_rootSet_of_ne (monic_X_pow_sub_X_sub_C u (Fact.out : p.Prime).one_lt).ne_zero]
     simp [hy]
   · refine top_unique fun x _ ↦ ?_
     obtain ⟨r, rfl⟩ := algebraMap_surjective_of_eq_zero hy hgen hp x
@@ -279,25 +275,6 @@ theorem root_pow_sub_root_of_dvd {R : Type*} [CommRing R] {u : R} {g : R[X]}
     AdjoinRoot.root g ^ p - AdjoinRoot.root g = algebraMap R (AdjoinRoot g) u := by
   simpa [sub_eq_zero] using AdjoinRoot.mk_eq_zero.mpr hg
 
-/-- An Artin–Schreier polynomial of degree `q > 1` is irreducible if adjoining a root of
-each irreducible factor gives an extension of degree `q`. -/
-theorem irreducible_X_pow_sub_X_sub_C_of_finrank {q : ℕ} (hq : 1 < q)
-    (h : ∀ (g : K[X]), Irreducible g → g ∣ X ^ q - X - C u →
-      Module.finrank K (AdjoinRoot g) = q) :
-    Irreducible (X ^ q - X - C u : K[X]) := by
-  classical
-  have hdeg : (X ^ q - X - C u : K[X]).natDegree = q := by
-    rw [natDegree_sub_C, natDegree_X_pow_sub_X hq]
-  have hne : (X ^ q - X - C u : K[X]) ≠ 0 :=
-    ne_zero_of_natDegree_gt (hdeg ▸ (by omega : 0 < q))
-  have hnu : ¬ IsUnit (X ^ q - X - C u : K[X]) := by
-    rw [isUnit_iff_degree_eq_zero, degree_eq_natDegree hne, hdeg, Nat.cast_eq_zero]
-    omega
-  obtain ⟨g, hg, hdvd⟩ := WfDvdMonoid.exists_irreducible_factor hnu hne
-  have hdegree := h g hg hdvd
-  rw [(AdjoinRoot.powerBasis hg.ne_zero).finrank, AdjoinRoot.powerBasis_dim] at hdegree
-  exact (associated_of_dvd_of_natDegree_le hdvd hne (hdeg.trans hdegree.symm).le).irreducible hg
-
 section Irreducible
 
 variable (p) [CharP K p]
@@ -309,8 +286,11 @@ theorem irreducible_X_pow_sub_X_sub_C (hu : ∀ w : K, w ^ p - w ≠ u) :
     Irreducible (X ^ p - X - C u : K[X]) := by
   rcases CharP.char_is_prime_or_zero K p with hp | hp
   · have := Fact.mk hp
-    apply irreducible_X_pow_sub_X_sub_C_of_finrank hp.one_lt
+    have hdeg : (X ^ p - X - C u : K[X]).natDegree = p := by
+      rw [natDegree_sub_C, natDegree_X_pow_sub_X hp.one_lt]
+    apply irreducible_of_finrank_adjoinRoot (by rw [hdeg]; exact hp.pos)
     intro g hg hgf
+    rw [hdeg]
     let : Fact (Irreducible g) := ⟨hg⟩
     exact finrank_eq (root_pow_sub_root_of_dvd hgf) (IntermediateField.adjoin_root_eq_top g) hu
   · exact absurd (by simp [hp]) (hu (1 - u))
