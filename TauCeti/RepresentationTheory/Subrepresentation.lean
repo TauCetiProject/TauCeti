@@ -804,20 +804,11 @@ variable {A G : Type*} [CommRing A] [Monoid G] {V W : Type*} [AddCommGroup V] [M
 /-- The product of two subrepresentations is a subrepresentation of the product
 representation: its carrier is the product of the carriers, and the product action preserves
 it factor by factor. -/
-@[expose, reducible]
 def Subrepresentation.prod (Lρ : Subrepresentation ρ) (Lσ : Subrepresentation σ) :
     Subrepresentation (ρ.prod σ) where
   toSubmodule := Lρ.toSubmodule.prod Lσ.toSubmodule
   apply_mem_toSubmodule g _ hv :=
     ⟨Lρ.apply_mem_toSubmodule g hv.1, Lσ.apply_mem_toSubmodule g hv.2⟩
-
-/-- The submodule underlying a product of subrepresentations is the product of the
-submodules. -/
-@[simp]
-theorem Subrepresentation.toSubmodule_prod (Lρ : Subrepresentation ρ)
-    (Lσ : Subrepresentation σ) :
-    (Lρ.prod Lσ).toSubmodule = Submodule.prod Lρ.toSubmodule Lσ.toSubmodule :=
-  rfl
 
 /-- A pair lies in the product of two subrepresentations exactly when its components lie in
 the factors. -/
@@ -826,15 +817,25 @@ theorem Subrepresentation.mem_prod (Lρ : Subrepresentation ρ) (Lσ : Subrepres
     v ∈ (Lρ.prod Lσ).toSubmodule ↔ v.1 ∈ Lρ.toSubmodule ∧ v.2 ∈ Lσ.toSubmodule :=
   Submodule.mem_prod
 
+/-- The submodule underlying a product of subrepresentations is the product of the
+submodules. -/
+@[simp]
+theorem Subrepresentation.toSubmodule_prod (Lρ : Subrepresentation ρ)
+    (Lσ : Subrepresentation σ) :
+    (Lρ.prod Lσ).toSubmodule = Submodule.prod Lρ.toSubmodule Lσ.toSubmodule := by
+  ext v
+  exact Subrepresentation.mem_prod _ _
+
 /-- The representation on a product of subrepresentations is the product of the
-representations on the factors, under the canonical identification of the carriers. The
-intertwining identity holds definitionally: both sides send `v` to
-`(ρ g v.1, σ g v.2)` componentwise. -/
+representations on the factors, under the canonical identification of the carriers. -/
 noncomputable def Subrepresentation.prodEquivProd (Lρ : Subrepresentation ρ)
     (Lσ : Subrepresentation σ) :
     Representation.Equiv (Lρ.prod Lσ).toRepresentation
       (Representation.prod Lρ.toRepresentation Lσ.toRepresentation) where
-  toLinearEquiv := Submodule.prodEquiv Lρ.toSubmodule Lσ.toSubmodule
+  toLinearEquiv := LinearEquiv.ofEq _ _ (Subrepresentation.toSubmodule_prod _ _) ≪≫ₗ
+    Submodule.prodEquiv _ _
+  -- The intertwining identity holds definitionally: both sides send `v` to
+  -- `(ρ g v.1, σ g v.2)` componentwise.
   isIntertwining' g := by
     ext v <;> rfl
 
@@ -844,8 +845,8 @@ factors sends `v` to the pair of its components. -/
 theorem Subrepresentation.prodEquivProd_apply (Lρ : Subrepresentation ρ)
     (Lσ : Subrepresentation σ) (v : (Lρ.prod Lσ).toSubmodule) :
     Lρ.prodEquivProd Lσ v =
-      (⟨v.val.1, (Submodule.mem_prod.1 v.property).1⟩,
-        ⟨v.val.2, (Submodule.mem_prod.1 v.property).2⟩) :=
+      (⟨v.val.1, ((Subrepresentation.mem_prod _ _).1 v.property).1⟩,
+        ⟨v.val.2, ((Subrepresentation.mem_prod _ _).1 v.property).2⟩) :=
   Submodule.prodEquiv_apply _ _ _
 
 end Prod

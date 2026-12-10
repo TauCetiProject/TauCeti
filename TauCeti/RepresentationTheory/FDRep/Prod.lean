@@ -169,4 +169,60 @@ noncomputable def biprodEquivProd (X Y : FDRep R G) [HasBinaryBiproduct X Y]
       (FDRep.ofShrinkProdIso X.ρ Y.ρ).symm)).trans
     (FDRep.ofShrinkEquiv (Representation.prod X.ρ Y.ρ))
 
+/-- The first component of the identification of a biproduct with the product of the
+factors is the first biproduct projection. -/
+@[simp]
+theorem biprodEquivProd_fst_apply (X Y : FDRep R G) [HasBinaryBiproduct X Y]
+    [HasBinaryBiproduct (ofShrink X.ρ) (ofShrink Y.ρ)] (v : ↥(X ⊞ Y)) :
+    (biprodEquivProd X Y v).1 = (biprod.fst : (X ⊞ Y : FDRep R G) ⟶ X).hom v := by
+  have hle : ∀ {A B : FDRep R G} (i : A ≅ B) (w : ↥A),
+      isoToLinearEquiv i w = i.hom.hom.hom w := fun i w => rfl
+  have hcc : ∀ {A B : FDRep R G} (f : A ⟶ B) (w : ↥A),
+      (ConcreteCategory.hom f.hom.hom) w = f.hom.hom.hom w := fun f w => rfl
+  have hfd : ∀ {A B : FDRep R G} (e : A ≃ₗ[R] B)
+      (he : ∀ (g : G) (x : A), e (A.ρ g x) = B.ρ g (e x)) (w : ↥A),
+      (e.toFDRepIso he).hom.hom.hom w = e w := fun e he w =>
+        LinearEquiv.toFDRepIso_hom_hom_hom e he w
+  have hie : ∀ {A B : FDRep R G} (i : A ≅ B) (w : ↥A),
+      isoToEquiv i w = isoToLinearEquiv i w :=
+    fun i w => DFunLike.congr_fun (toLinearEquiv_isoToEquiv i) w
+  simp only [biprodEquivProd, Representation.Equiv.trans_apply]
+  rw [hie]
+  rw [isoToLinearEquiv_trans, LinearEquiv.trans_apply, hle, hle, hcc, hcc, hcc]
+  rw [← ofShrinkProdIso_hom_fst_apply]
+  simp only [← comp_hom_hom_hom_apply]
+  simp only [Category.assoc, biprod.mapIso_hom]
+  simp only [Iso.symm_hom, Iso.inv_hom_id_assoc]
+  simp only [biprod.map_fst]
+  rw [comp_hom_hom_hom_apply, hfd]
+  exact (ofShrinkEquiv X.ρ).toLinearEquiv.apply_symm_apply _
+
+/-- The second component of the identification of a biproduct with the product of the
+factors is the second biproduct projection. -/
+@[simp]
+theorem biprodEquivProd_snd_apply (X Y : FDRep R G) [HasBinaryBiproduct X Y]
+    [HasBinaryBiproduct (ofShrink X.ρ) (ofShrink Y.ρ)] (v : ↥(X ⊞ Y)) :
+    (biprodEquivProd X Y v).2 = (biprod.snd : (X ⊞ Y : FDRep R G) ⟶ Y).hom v := by
+  have hle : ∀ {A B : FDRep R G} (i : A ≅ B) (w : ↥A),
+      isoToLinearEquiv i w = i.hom.hom.hom w := fun i w => rfl
+  have hcc : ∀ {A B : FDRep R G} (f : A ⟶ B) (w : ↥A),
+      (ConcreteCategory.hom f.hom.hom) w = f.hom.hom.hom w := fun f w => rfl
+  have hfd : ∀ {A B : FDRep R G} (e : A ≃ₗ[R] B)
+      (he : ∀ (g : G) (x : A), e (A.ρ g x) = B.ρ g (e x)) (w : ↥A),
+      (e.toFDRepIso he).hom.hom.hom w = e w := fun e he w =>
+        LinearEquiv.toFDRepIso_hom_hom_hom e he w
+  have hie : ∀ {A B : FDRep R G} (i : A ≅ B) (w : ↥A),
+      isoToEquiv i w = isoToLinearEquiv i w :=
+    fun i w => DFunLike.congr_fun (toLinearEquiv_isoToEquiv i) w
+  simp only [biprodEquivProd, Representation.Equiv.trans_apply]
+  rw [hie]
+  rw [isoToLinearEquiv_trans, LinearEquiv.trans_apply, hle, hle, hcc, hcc, hcc]
+  rw [← ofShrinkProdIso_hom_snd_apply]
+  simp only [← comp_hom_hom_hom_apply]
+  simp only [Category.assoc, biprod.mapIso_hom]
+  simp only [Iso.symm_hom, Iso.inv_hom_id_assoc]
+  simp only [biprod.map_snd]
+  rw [comp_hom_hom_hom_apply, hfd]
+  exact (ofShrinkEquiv Y.ρ).toLinearEquiv.apply_symm_apply _
+
 end FDRep

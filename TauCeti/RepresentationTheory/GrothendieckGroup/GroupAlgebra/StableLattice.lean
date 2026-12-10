@@ -184,6 +184,25 @@ theorem reductionK0_eq_of_pow_smul_le [IsNoetherianRing O] [Module.Finite O N] {
       (IsSMulRegular.submodule P.toSubmodule r hN)
       (IsSMulRegular.submodule T.toSubmodule r hN)).trans (ih hTQ le_sup_right)
 
+/-- **The reduction class of a product of subrepresentations.** For subrepresentations
+`Lρ` and `Lσ` whose reductions `k ⊗[O] Lρ` and `k ⊗[O] Lσ` are finitely generated over
+`k`, the reduction class of the product subrepresentation is the sum of the reduction
+classes of the factors. -/
+theorem reductionK0_prod_subrepresentation (Lρ : Subrepresentation ρ)
+    (Lσ : Subrepresentation σ) [Module.Finite k (k ⊗[O] ↥Lρ.toSubmodule)]
+    [Module.Finite k (k ⊗[O] ↥Lσ.toSubmodule)] :
+    letI : Module.Finite k (k ⊗[O] (↥Lρ.toSubmodule × ↥Lσ.toSubmodule)) :=
+      Module.Finite.equiv (TensorProduct.prodRight O k k ↥Lρ.toSubmodule ↥Lσ.toSubmodule).symm
+    letI : Module.Finite k (k ⊗[O] ↥(Lρ.prod Lσ).toSubmodule) :=
+      Module.Finite.equiv ((Lρ.prodEquivProd Lσ).toLinearEquiv.baseChange O k _ _).symm
+    reductionK0 k (Lρ.prod Lσ).toRepresentation =
+      reductionK0 k Lρ.toRepresentation + reductionK0 k Lσ.toRepresentation := by
+  have : Module.Finite k (k ⊗[O] (↥Lρ.toSubmodule × ↥Lσ.toSubmodule)) :=
+    Module.Finite.equiv (TensorProduct.prodRight O k k ↥Lρ.toSubmodule ↥Lσ.toSubmodule).symm
+  have : Module.Finite k (k ⊗[O] ↥(Lρ.prod Lσ).toSubmodule) :=
+    Module.Finite.equiv ((Lρ.prodEquivProd Lσ).toLinearEquiv.baseChange O k _ _).symm
+  exact (reductionK0_congr k (Lρ.prodEquivProd Lσ)).trans (reductionK0_prod k _ _)
+
 end Reduction
 
 /-! ### Lattices over a discrete valuation ring -/
@@ -280,30 +299,6 @@ theorem reductionK0_eq_of_equiv_of_isFullLattice {V W : Type u} [AddCommGroup V]
   have := Module.IsTorsionFree.trans_faithfulSMul O K W
   exact reductionK0_residueField_eq_of_nonempty_equiv_baseChange K
     ⟨Lρ.rationalizationEquiv.trans (e.trans Lσ.rationalizationEquiv.symm)⟩
-
-/-- The reduction class of a product of full stable lattices is the sum of the reduction
-classes of the factors. -/
-theorem reductionK0_prod_subrepresentation {V W : Type u} [AddCommGroup V] [Module K V]
-    [Module O V] [IsScalarTower O K V] [AddCommGroup W] [Module K W] [Module O W]
-    [IsScalarTower O K W] {ρ : Representation K G V} {σ : Representation K G W}
-    (Lρ : Subrepresentation (ρ.restrictScalars O)) (Lσ : Subrepresentation (σ.restrictScalars O))
-    [Lρ.toSubmodule.IsFullLattice K] [Lσ.toSubmodule.IsFullLattice K] :
-    letI : Module.Finite O (Lρ.prod Lσ).toSubmodule :=
-      letI := Subrepresentation.isFullLattice_prod Lρ Lσ
-      Submodule.IsLattice.finite K _
-    letI : Module.Finite O Lρ.toSubmodule := Submodule.IsLattice.finite K _
-    letI : Module.Finite O Lσ.toSubmodule := Submodule.IsLattice.finite K _
-    reductionK0 (IsLocalRing.ResidueField O) (Lρ.prod Lσ).toRepresentation =
-      reductionK0 (IsLocalRing.ResidueField O) Lρ.toRepresentation +
-        reductionK0 (IsLocalRing.ResidueField O) Lσ.toRepresentation := by
-  let : Module.Finite O (Lρ.prod Lσ).toSubmodule := Submodule.IsLattice.finite K _
-  let : Module.Finite O Lρ.toSubmodule := Submodule.IsLattice.finite K _
-  let : Module.Finite O Lσ.toSubmodule := Submodule.IsLattice.finite K _
-  refine (reductionK0_congr (IsLocalRing.ResidueField O)
-    (ρ := (Lρ.prod Lσ).toRepresentation)
-    (σ := Representation.prod Lρ.toRepresentation Lσ.toRepresentation)
-    (Lρ.prodEquivProd Lσ)).trans
-    (reductionK0_prod (IsLocalRing.ResidueField O) Lρ.toRepresentation Lσ.toRepresentation)
 
 variable {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K]
 

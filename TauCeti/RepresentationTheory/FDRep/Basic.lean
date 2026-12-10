@@ -616,4 +616,14 @@ noncomputable def _root_.LinearEquiv.toFDRepIso {R : Type u} {G : Type v} [CommR
   Action.mkIso e.toFGModuleCatIso fun g =>
     FGModuleCat.hom_ext (by simpa using LinearMap.ext (he g))
 
+/-- The isomorphism `LinearEquiv.toFDRepIso e he` evaluates as `e` on underlying
+vectors. -/
+@[simp]
+theorem _root_.LinearEquiv.toFDRepIso_hom_hom_hom {R : Type u} {G : Type v} [CommRing R]
+    [Monoid G] {X Y : FDRep R G} (e : X ≃ₗ[R] Y)
+    (he : ∀ (g : G) (x : X), e (X.ρ g x) = Y.ρ g (e x)) (x : X) :
+    (e.toFDRepIso he).hom.hom.hom x = e x := by
+  simp only [LinearEquiv.toFDRepIso, Action.mkIso_hom_hom, LinearEquiv.toFGModuleCatIso_hom]
+  rfl
+
 end TauCeti
