@@ -33,7 +33,7 @@ so a finite window of differences determines a single terminal value.
 The main result is the adjoint pairing
 (`TauCeti.integral_apply_martingaleTransform_eq_integral_martingaleTransform_apply`). Let `f` be an
 `E`-valued martingale and `g` a martingale with values in the dual of `Y`, both on a cover of a
-filtration with σ-finite levels, with `f b ∈ Lᵖ` and `g b ∈ Lᑫ` for Hölder conjugate exponents
+filtration with σ-finite levels, with `f b ∈ L^p` and `g b ∈ L^q` for Hölder conjugate exponents
 `1 ≤ p, q ≤ ∞`, including both endpoint pairs. Then
 
   `∫ ⟪g b, T_b f⟫ = ∫ ⟪T*_b g, f b⟫`,
@@ -217,7 +217,7 @@ variable [CompleteSpace E] {ℱ : Filtration ℤ m} {g : ℤ → Ω → StrongDu
   {p q : ℝ≥0∞} [p.HolderConjugate q]
 
 omit [CompleteSpace E] in
-/-- Hölder's inequality for the pairing of an `Lᑫ` dual-valued function with an `Lᵖ` function. -/
+/-- Hölder's inequality for the pairing of an `L^q` dual-valued function with an `L^p` function. -/
 private theorem integrable_apply_of_memLp {h : Ω → StrongDual ℝ Y} {y : Ω → Y}
     (hh : MemLp h q μ) (hy : MemLp y p μ) : Integrable (fun ω ↦ h ω (y ω)) μ :=
   memLp_one_iff_integrable.1 <| by
@@ -323,7 +323,7 @@ private theorem integral_apply_clm_apply_sub_right (hf : MartingaleOnCover f ℱ
 
 /-- **The adjoint pairing of a martingale transform.** Let `f` be an `E`-valued martingale and `g`
 a martingale with values in the dual of `Y`, both on a cover of a filtration with σ-finite levels,
-with `f b ∈ Lᵖ` and `g b ∈ Lᑫ` for Hölder conjugate exponents. Let the orbits of `z` be strongly
+with `f b ∈ L^p` and `g b ∈ L^q` for Hölder conjugate exponents. Let the orbits of `z` be strongly
 measurable at time `a ≤ b`, those of each `v j` at time `j - 1`, and let all orbits obey essential
 bounds `‖z ω x‖ ≤ C ‖x‖` and `‖v j ω x‖ ≤ C_j ‖x‖`. Then pairing `g b` with the transform of `f`
 gives the integral of the transform of `g` with the pointwise adjoint coefficients `ℓ ↦ ℓ ∘ z`
