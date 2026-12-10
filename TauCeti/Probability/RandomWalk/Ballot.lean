@@ -12,7 +12,7 @@ import TauCeti.Probability.RandomWalk.Endpoints
 import TauCeti.Probability.RandomWalk.HittingTime
 
 /-!
-# The ballot theorem for the simple random walk
+# The ballot theorem and walks that avoid zero
 
 Let `S n = partialSum ξ n` be the position of a simple random walk. The ballot theorem says that
 
@@ -22,10 +22,19 @@ for all natural numbers `n` and `k`. For `1 ≤ k ≤ n` with `n + k` even, the 
 end at `k` stays positive with probability `k / n`. The multiplied form also holds at `n = 0`,
 where the divided form fails.
 
+Summed over the end points `k = 2 * n - 2 * j`, the ballot theorem gives
+`2 · P(S j > 0 for j = 1, ..., 2 * n) = P(S (2 * n) = 0)` for `n ≥ 1`. A walk with steps `±1`
+that avoids `0` keeps the sign of its first step, so with the negated walk this gives
+`P(S j ≠ 0 for j = 1, ..., 2 * n) = P(S (2 * n) = 0)` for every `n`.
+
 ## Main statements
 
 * `TauCeti.Probability.IsSimpleRandomWalk.natCast_mul_measure_forall_pos_and_partialSum_eq`:
   the ballot theorem.
+* `TauCeti.Probability.IsSimpleRandomWalk.two_mul_measure_forall_pos_eq`: for `n ≥ 1`, the walk
+  is positive at times `1, ..., 2 * n` with half the probability that `S (2 * n) = 0`.
+* `TauCeti.Probability.IsSimpleRandomWalk.measure_forall_ne_zero_eq`: the walk avoids `0` at
+  times `1, ..., 2 * n` with the probability that `S (2 * n) = 0`.
 
 ## Implementation notes
 
@@ -38,7 +47,7 @@ and is at `0` at time `n` is the event that `S` is positive at times `1, ..., n`
 ## References
 
 * R. Durrett, *Probability: Theory and Examples*, fifth edition, Cambridge University Press,
-  2019, §4.9, Theorem 4.9.2.
+  2019, §4.9, Theorem 4.9.2 and Lemma 4.9.3.
 -/
 
 public section

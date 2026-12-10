@@ -18,6 +18,7 @@ The position of the walk driven by `ξ` is `partialSum ξ n`, the sum of its fir
 Finite path events have probability equal to their number of sign vectors divided by `2 ^ n`.
 In particular, the endpoint `n - 2 * k` has probability `n.choose k / 2 ^ n`, and the return
 probability at time `2 * n` is `n.centralBinom / 4 ^ n`.
+Almost surely the position at time `n` is `n - 2 * j` for some `j ≤ n`.
 
 The counting input is `TauCeti.card_filter_sum_units_eq_card_sub_two_mul_eq_choose`.
 The probabilistic formulas are those of R. Durrett, *Probability: Theory and Examples*,
