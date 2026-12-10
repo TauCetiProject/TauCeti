@@ -72,7 +72,7 @@ example {B : Type*} [Semiring B] [Algebra ℤ B] {ζ : B} (hζ : aeval ζ (cyclo
 /-- Kontsevich's element takes the value `1` at `q = 1`. -/
 private theorem evalRoot_one_kontsevich :
     evalRoot (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ) = 1 := by
-  rw [kontsevich_def, evalRoot_factorialSeries _ _ _ _ le_rfl]
+  rw [kontsevich_def, evalRoot_factorialSeries]
   simp
 
 /-- The evaluation equation: `F(q ^ 2)` takes at `q = -1` the value `F(1) = 1`. -/

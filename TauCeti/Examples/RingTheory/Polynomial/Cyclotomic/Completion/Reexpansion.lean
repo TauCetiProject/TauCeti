@@ -74,7 +74,7 @@ theorem hasSum_kontsevich_order_one_at_neg_two :
   have hζ : Polynomial.aeval (1 : ℤ_[2]) (Polynomial.cyclotomic 1 ℤ) = 0 := by simp
   have hζ' : Polynomial.aeval (-1 : ℤ_[2]) (Polynomial.cyclotomic 2 ℤ) = 0 := by simp
   have hev : evalRoot (S := {n | 0 < n}) (by simp) (-1) hζ' (kontsevich ℤ) = 3 := by
-    rw [kontsevich_def, evalRoot_factorialSeries _ _ _ _ le_rfl]
+    rw [kontsevich_def, evalRoot_factorialSeries]
     norm_num [Finset.sum_range_succ]
   have hclose : PowerSeries.HasEval ((-1 : ℤ_[2]) - 1) := by
     simpa only [sub_eq_add_neg, ← neg_add, one_add_one_eq_two] using hasEval_neg_two
