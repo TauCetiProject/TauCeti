@@ -159,13 +159,6 @@ theorem mem_eqTest {p : P} :
       ∃ j, p ≤ τ.cond j ∧ ∀ q ≤ p, ¬(τ.child j).ForcesMem σ q :=
   Iff.rfl
 
-/-- Below a condition not forcing `σ ∈ τ` lies a condition below which no condition forces it. -/
-private theorem exists_le_forall_not_forcesMem {p : P} (h : ¬σ.ForcesMem τ p) :
-    ∃ r ≤ p, ∀ q ≤ r, ¬σ.ForcesMem τ q := by
-  rw [forcesMem_iff_dense] at h
-  push Not at h
-  exact h
-
 /-- The conditions deciding membership through a child are dense. -/
 theorem isCoinitial_memTest (σ τ : PName.{u, w} P) : IsCoinitial (memTest σ τ) := by
   intro p
@@ -186,9 +179,9 @@ theorem isCoinitial_eqTest (σ τ : PName.{u, w} P) : IsCoinitial (eqTest σ τ)
   rw [forcesEq_iff_forcesMem] at h
   simp only [not_and_or, not_forall] at h
   rcases h with ⟨i, r, hrp, hri, hr⟩ | ⟨j, r, hrp, hrj, hr⟩
-  · obtain ⟨s, hsr, hs⟩ := exists_le_forall_not_forcesMem hr
+  · obtain ⟨s, hsr, hs⟩ := exists_le_forall_not_forcesMem_of_not_forcesMem hr
     exact ⟨s, .inr (.inl ⟨i, hsr.trans hri, hs⟩), hsr.trans hrp⟩
-  · obtain ⟨s, hsr, hs⟩ := exists_le_forall_not_forcesMem hr
+  · obtain ⟨s, hsr, hs⟩ := exists_le_forall_not_forcesMem_of_not_forcesMem hr
     exact ⟨s, .inr (.inr ⟨j, hsr.trans hrj, hs⟩), hsr.trans hrp⟩
 
 variable (N) in
@@ -196,6 +189,14 @@ variable (N) in
 names `σ` and `τ` of `N`. -/
 def atomicTests : Set (Set P) :=
   image2 memTest N N ∪ image2 eqTest N N
+
+/-- The atomic tests of `N` are the tests `memTest σ τ` and `eqTest σ τ` for names `σ` and `τ`
+of `N`. -/
+@[simp]
+theorem mem_atomicTests {D : Set P} :
+    D ∈ atomicTests N ↔ ∃ σ ∈ N, ∃ τ ∈ N, D = memTest σ τ ∨ D = eqTest σ τ := by
+  simp only [atomicTests, mem_union, mem_image2]
+  grind
 
 /-- A filter meets the atomic tests of `N` exactly when it meets `memTest σ τ` and `eqTest σ τ`
 for all names `σ` and `τ` of `N`. -/
@@ -209,7 +210,7 @@ theorem isGeneric_atomicTests_iff {G : PFilter P} :
 
 /-- Every atomic test is dense. -/
 theorem isCoinitial_of_mem_atomicTests {D : Set P} (hD : D ∈ atomicTests N) : IsCoinitial D := by
-  rcases hD with ⟨σ, -, τ, -, rfl⟩ | ⟨σ, -, τ, -, rfl⟩
+  obtain ⟨σ, -, τ, -, rfl | rfl⟩ := mem_atomicTests.1 hD
   exacts [isCoinitial_memTest σ τ, isCoinitial_eqTest σ τ]
 
 /-- A countable set of names has countably many atomic tests. -/
@@ -221,6 +222,13 @@ theorem countable_atomicTests (hN : N.Countable) : (atomicTests N).Countable :=
 section Atomic
 
 variable {G : PFilter P}
+
+/-- A filter cannot contain both a condition forcing `σ ∈ τ` and a condition below which no
+condition forces it. -/
+private theorem false_of_forcesMem_of_forall_not_forcesMem {p q : P} (hp : p ∈ G)
+    (hpm : σ.ForcesMem τ p) (hq : q ∈ G) (hn : ∀ r ≤ q, ¬σ.ForcesMem τ r) : False :=
+  let ⟨r, _, hrp, hrq⟩ := G.directed p hp q hq
+  hn r hrq (hpm.mono hrp)
 
 /-- Membership of valuations from equality of valuations: if the equality of the valuations of
 `σ` and of each child of `τ` is witnessed by forced equality in `G`, and `G` meets `memTest σ τ`,
@@ -236,8 +244,7 @@ private theorem val_mem_val_iff_of_forall (hmem : ∃ p ∈ G, p ∈ memTest σ 
     exact ⟨r, hr, forcesMem_iff.2 fun q hq ↦ ⟨q, le_rfl, j, hq.trans hrj, hpe.mono (hq.trans hrp)⟩⟩
   · rintro ⟨p, hp, hpm⟩
     obtain ⟨q, hq, hn | ⟨j, hqj, hqe⟩⟩ := hmem
-    · obtain ⟨r, -, hrp, hrq⟩ := G.directed p hp q hq
-      exact (hn r hrq (hpm.mono hrp)).elim
+    · exact (false_of_forcesMem_of_forall_not_forcesMem hp hpm hq hn).elim
     · exact ⟨j, G.mem_of_le hqj hq, (h j).2 ⟨q, hq, hqe⟩⟩
 
 variable (hN : SubnameClosed N) (hG : G.IsGeneric (atomicTests N))
@@ -264,12 +271,10 @@ private theorem val_equiv_val_iff_of_forall (hσ : σ ∈ N) (hτ : τ ∈ N)
     · exact ⟨q, hq, hqe⟩
     · obtain ⟨p, hp, hpm⟩ := (hστ i).1 ((PSet.Mem.congr_right he).1
         (val_child_mem_val (G.mem_of_le hqi hq)))
-      obtain ⟨r, -, hrp, hrq⟩ := G.directed p hp q hq
-      exact (hn r hrq (hpm.mono hrp)).elim
+      exact (false_of_forcesMem_of_forall_not_forcesMem hp hpm hq hn).elim
     · obtain ⟨p, hp, hpm⟩ := (hτσ j).1 ((PSet.Mem.congr_right he).2
         (val_child_mem_val (G.mem_of_le hqj hq)))
-      obtain ⟨r, -, hrp, hrq⟩ := G.directed p hp q hq
-      exact (hn r hrq (hpm.mono hrp)).elim
+      exact (false_of_forcesMem_of_forall_not_forcesMem hp hpm hq hn).elim
   · rintro ⟨p, hp, hpe⟩
     rw [forcesEq_iff_forcesMem] at hpe
     refine PSet.Mem.ext fun z ↦ ⟨fun hz ↦ ?_, fun hz ↦ ?_⟩
@@ -307,8 +312,8 @@ variable {α : Type*} {n : ℕ}
 
 variable (N) in
 /-- The truth tests of a bounded formula `φ` of set theory whose free variables are assigned the
-names `v`: the sets of conditions that a filter `G` has to meet for the truth lemma for `φ` to
-hold at `G`, for every assignment of names of `N` to the bound variables.
+names `v`: sets of conditions such that the truth lemma for `φ` holds at any filter `G` meeting
+them, for every assignment of names of `N` to the bound variables.
 
 * An atomic formula has the atomic tests of `N`.
 * An implication `φ → ψ` has the tests of `φ` and of `ψ`, and the conditions deciding `φ`.
@@ -390,6 +395,13 @@ section TruthLemma
 
 variable {G : PFilter P}
 
+/-- A filter cannot contain both a condition forcing a formula and one forcing its negation. -/
+private theorem false_of_forces_of_forces_not {φ : Language.set.BoundedFormula α n}
+    {xs : Fin n → N} {p q : P} (hp : p ∈ G) (hpφ : Forces N φ v xs p) (hq : q ∈ G)
+    (hqn : Forces N φ.not v xs q) : False :=
+  let ⟨_, _, hrp, hrq⟩ := G.directed p hp q hq
+  (hpφ.mono hrp).not_forces_not (hqn.mono hrq)
+
 /-- A term of set theory, a variable, is realized in the extension at valuations of names by the
 valuation of the name assigned to that variable. -/
 private theorem realize_term_toExtension (t : Language.set.Term (α ⊕ Fin n)) (xs : Fin n → N) :
@@ -447,8 +459,7 @@ theorem realize_toExtension_iff_exists_forces (hN : SubnameClosed N)
       obtain ⟨q, hq, hqa | ⟨τ, hqn⟩⟩ := hall.exists_mem (mem_range_self xs)
       · exact ⟨q, hq, (forces_all φ).1 hqa⟩
       · obtain ⟨p, hp, hpφ⟩ := h τ
-        obtain ⟨r, -, hrp, hrq⟩ := G.directed p hp q hq
-        exact ((hpφ.mono hrp).not_forces_not (hqn.mono hrq)).elim
+        exact (false_of_forces_of_forces_not hp hpφ hq hqn).elim
     · rintro ⟨p, hp, hpa⟩ τ
       exact ⟨p, hp, hpa τ⟩
 
@@ -468,8 +479,7 @@ theorem forces_iff_forall_realize_toExtension (hN : SubnameClosed N) (hNc : N.Co
   obtain ⟨G, hrG, hG⟩ := exists_mem_isGeneric_truthTests hNc φ v r
   obtain ⟨q, hq, hqφ⟩ :=
     (realize_toExtension_iff_exists_forces hN hG xs).1 (h G (G.mem_of_le hrp hrG) hG)
-  obtain ⟨s, -, hsq, hsr⟩ := G.directed q hq r hrG
-  exact (hqφ.mono hsq).not_forces_not (hr.mono hsr)
+  exact false_of_forces_of_forces_not hq hqφ hrG hr
 
 end TruthLemma
 
