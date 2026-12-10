@@ -19,8 +19,9 @@ under an invertible affine change of variables. No measurability hypothesis on t
 is needed: the change of variables is a measurable equivalence. This form also handles reversal
 of time and infinite integrals, as needed when integrating the speed of a metric curve.
 
-For real-valued interval integrals, `intervalIntegral.integral_comp_two_mul_sub_one` records
-the substitution from `[0, 1]` to `[-1, 1]`, used to relate beta integrals and Jacobi weights.
+For interval integrals valued in a real normed space,
+`intervalIntegral.integral_comp_two_mul_sub_one` records the substitution from `[0, 1]` to
+`[-1, 1]`, used to relate beta integrals and Jacobi weights.
 -/
 
 public section
@@ -60,10 +61,11 @@ namespace intervalIntegral
 
 /-- The substitution `x = 2t - 1` carries `[0, 1]` onto `[-1, 1]`: an integral over `[-1, 1]` is
 twice the integral of the composite over `[0, 1]`. -/
-theorem integral_comp_two_mul_sub_one (f : ℝ → ℝ) :
-    ∫ x in (-1)..1, f x = 2 * ∫ t in 0..1, f (2 * t - 1) := by
+theorem integral_comp_two_mul_sub_one {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (f : ℝ → E) :
+    ∫ x in (-1)..1, f x = (2 : ℝ) • ∫ t in 0..1, f (2 * t - 1) := by
   have h := intervalIntegral.smul_integral_comp_mul_add f (a := 0) (b := 1) 2 (-1)
   norm_num only [mul_zero, zero_add, mul_one] at h
-  simpa only [smul_eq_mul, ← sub_eq_add_neg] using h.symm
+  simpa only [← sub_eq_add_neg] using h.symm
 
 end intervalIntegral

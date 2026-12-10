@@ -348,14 +348,15 @@ theorem integral_jacobi_mul_jacobi_two_mul_sub_one {α β : ℝ} (hα : -1 < α)
       ← integral_jacobiMeasure]
     exact integral_jacobi_mul_jacobi_jacobiMeasure hα hβ m n
   have h₂ : ∫ t in (0 : ℝ)..1, f (2 * t - 1) = 2⁻¹ * ∫ x in (-1 : ℝ)..1, f x := by
-    linarith [intervalIntegral.integral_comp_two_mul_sub_one f]
+    rw [intervalIntegral.integral_comp_two_mul_sub_one f, smul_eq_mul,
+      inv_mul_cancel_left₀ two_ne_zero]
   have h₃ : ∀ t ∈ Ioo (0 : ℝ) 1, (1 - t) ^ α * t ^ β *
       ((jacobi α β m).eval (2 * t - 1) * (jacobi α β n).eval (2 * t - 1)) =
         (2 ^ (α + β))⁻¹ * f (2 * t - 1) := by
-    intro t ht
+    intro t _
     rw [hf]
     simp only [smul_eq_mul]
-    rw [jacobiWeight_two_mul_sub_one α β ⟨ht.1.le, ht.2.le⟩]
+    rw [jacobiWeight_two_mul_sub_one α β t]
     simp only [add_sub_cancel_right]
     field_simp
   rw [setIntegral_congr_fun measurableSet_Ioo h₃, integral_const_mul,

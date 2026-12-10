@@ -43,6 +43,8 @@ polynomials in `L²(jacobiMeasure α β)`. At `α = β = 0` the measure is Lebes
 
 ## Main statements
 
+* `Polynomial.jacobiWeight_two_mul_sub_one`: along `x = 2t - 1` the weight is `2 ^ (α + β)` times
+  the Beta integrand `t ^ β (1 - t) ^ α`.
 * `Polynomial.integrableOn_jacobiWeight_iff`, `Polynomial.integral_jacobiWeight`: the weight is
   integrable on `(-1, 1)` iff `-1 < α` and `-1 < β`, with integral
   `2 ^ (α + β + 1) B(α + 1, β + 1)`.
@@ -71,15 +73,23 @@ namespace Polynomial
 
 /-! ### The Jacobi weight on `(-1, 1)` -/
 
-/-- Along `x = 2t - 1` the Jacobi weight on `[0, 1]` is `2 ^ (a + b)` times the integrand of the
-Beta integral `B(b + 1, a + 1)`, in the shape of `TauCeti.integral_rpow_mul_one_sub_rpow`. -/
-theorem jacobiWeight_two_mul_sub_one (a b : ℝ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+/-- Along `x = 2t - 1` the Jacobi weight is `2 ^ (a + b)` times the integrand of the Beta
+integral `B(b + 1, a + 1)`, in the shape of `TauCeti.integral_rpow_mul_one_sub_rpow`. This holds for
+every real `t`, also outside `[0, 1]` with Mathlib's convention `x ^ y = exp (log x * y) cos (y π)`
+for `x < 0`. -/
+theorem jacobiWeight_two_mul_sub_one (a b t : ℝ) :
     (1 - (2 * t - 1)) ^ a * (1 + (2 * t - 1)) ^ b =
       2 ^ (a + b) * (t ^ (b + 1 - 1) * (1 - t) ^ (a + 1 - 1)) := by
+  -- `(2 y) ^ z = 2 ^ z y ^ z` also for `y < 0`, since `log (2 y) = log 2 + log y` there
+  have hmul (y z : ℝ) : (2 * y) ^ z = 2 ^ z * y ^ z := by
+    rcases le_or_gt 0 y with hy | hy
+    · exact mul_rpow zero_le_two hy
+    · rw [rpow_def_of_neg (by linarith), rpow_def_of_neg hy, rpow_def_of_pos two_pos,
+        log_mul two_ne_zero hy.ne, add_mul, exp_add]
+      ring
   have h1 : 1 - (2 * t - 1) = 2 * (1 - t) := by ring
   have h2 : 1 + (2 * t - 1) = 2 * t := by ring
-  rw [h1, h2, mul_rpow zero_le_two (sub_nonneg.2 ht.2), mul_rpow zero_le_two ht.1,
-    rpow_add two_pos, add_sub_cancel_right, add_sub_cancel_right]
+  rw [h1, h2, hmul, hmul, rpow_add two_pos, add_sub_cancel_right, add_sub_cancel_right]
   ring
 
 /-- The substitution `x = 2t - 1` carries `[0, 1]` onto `[-1, 1]`: interval integrability on
@@ -98,9 +108,8 @@ private theorem intervalIntegrable_jacobiWeight_iff (a b : ℝ) :
     IntervalIntegrable (fun x : ℝ => (1 - x) ^ a * (1 + x) ^ b) volume (-1) 1 ↔
       IntervalIntegrable (fun t : ℝ => t ^ (b + 1 - 1) * (1 - t) ^ (a + 1 - 1)) volume 0 1 := by
   rw [← intervalIntegrable_comp_two_mul_sub_one_iff, intervalIntegrable_congr (g := fun t =>
-    2 ^ (a + b) * (t ^ (b + 1 - 1) * (1 - t) ^ (a + 1 - 1))) fun t ht =>
-      jacobiWeight_two_mul_sub_one a b
-        (Ioc_subset_Icc_self ((uIoc_of_le (zero_le_one : (0 : ℝ) ≤ 1)) ▸ ht))]
+    2 ^ (a + b) * (t ^ (b + 1 - 1) * (1 - t) ^ (a + 1 - 1))) fun t _ =>
+      jacobiWeight_two_mul_sub_one a b t]
   refine ⟨fun hg => ?_, fun hg => hg.const_mul _⟩
   have := hg.const_mul (2 ^ (a + b))⁻¹
   simp_rw [← mul_assoc, inv_mul_cancel₀ (rpow_pos_of_pos two_pos (a + b)).ne', one_mul] at this
@@ -122,10 +131,9 @@ theorem integrableOn_jacobiWeight_iff {a b : ℝ} :
 theorem integral_jacobiWeight {a b : ℝ} (ha : -1 < a) (hb : -1 < b) :
     ∫ x in Ioo (-1) 1, (1 - x) ^ a * (1 + x) ^ b = 2 ^ (a + b + 1) * beta (a + 1) (b + 1) := by
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le (by norm_num),
-    intervalIntegral.integral_comp_two_mul_sub_one]
+    intervalIntegral.integral_comp_two_mul_sub_one, smul_eq_mul]
   rw [intervalIntegral.integral_congr (g := fun t => 2 ^ (a + b) *
-    (t ^ (b + 1 - 1) * (1 - t) ^ (a + 1 - 1))) fun t ht => jacobiWeight_two_mul_sub_one a b
-      ((uIcc_of_le (zero_le_one : (0 : ℝ) ≤ 1)) ▸ ht)]
+    (t ^ (b + 1 - 1) * (1 - t) ^ (a + 1 - 1))) fun t _ => jacobiWeight_two_mul_sub_one a b t]
   rw [intervalIntegral.integral_const_mul,
     TauCeti.integral_rpow_mul_one_sub_rpow (by linarith) (by linarith), beta_comm]
   rw [rpow_add two_pos (a + b) 1, rpow_one]
