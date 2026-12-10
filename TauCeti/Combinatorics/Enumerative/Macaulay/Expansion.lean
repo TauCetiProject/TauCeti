@@ -327,14 +327,19 @@ theorem IsMacaulayExpansion.macaulayLower_eq {d a : ℕ} {s : List ℕ}
   simp [macaulayLower]
 
 /-- The upper operator on one binomial term raises both entries by one. -/
-@[simp] theorem macaulayUpper_choose {d m : ℕ} (hd : 0 < d) (hm : d ≤ m) :
+@[simp] theorem macaulayUpper_choose {d m : ℕ} (hd : 0 < d) :
     macaulayUpper d (m.choose d) = (m + 1).choose (d + 1) := by
-  simp [macaulayUpper, macaulayCoeffs_choose hd hm]
+  rcases le_or_gt d m with hm | hm
+  · simp [macaulayUpper, macaulayCoeffs_choose hd hm]
+  · simp [Nat.choose_eq_zero_of_lt hm, Nat.choose_eq_zero_of_lt (Nat.succ_lt_succ hm)]
 
 /-- The lower operator on one binomial term lowers its top entry by one. -/
-@[simp] theorem macaulayLower_choose {d m : ℕ} (hd : 0 < d) (hm : d ≤ m) :
+@[simp] theorem macaulayLower_choose {d m : ℕ} (hd : 0 < d) :
     macaulayLower d (m.choose d) = (m - 1).choose d := by
-  simp [macaulayLower, macaulayCoeffs_choose hd hm]
+  rcases le_or_gt d m with hm | hm
+  · simp [macaulayLower, macaulayCoeffs_choose hd hm]
+  · simp [Nat.choose_eq_zero_of_lt hm,
+      Nat.choose_eq_zero_of_lt (lt_of_le_of_lt (Nat.sub_le m 1) hm)]
 
 example : macaulayCoeffs 4 21 = [6, 4, 2, 1] := by decide
 
