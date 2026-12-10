@@ -89,10 +89,12 @@ theorem liminf_coe_mul_log_mono {u v : ι → ℝ≥0∞} (h : ∀ᶠ i in l, u 
 /-- **Exponential lower bounds give lower rates.** If eventually `ε i > 0` and
 `exp (r i / ε i) ≤ u i` along `l`, with `r i → t`, then the lower limit of the scaled logarithms
 `ε i * log (u i)` is at least `t`. -/
-theorem le_liminf_coe_mul_log_of_ofReal_exp_div_le [l.NeBot] {u : ι → ℝ≥0∞} {r : ι → ℝ} {t : ℝ}
+theorem le_liminf_coe_mul_log_of_ofReal_exp_div_le {u : ι → ℝ≥0∞} {r : ι → ℝ} {t : ℝ}
     (hε : ∀ᶠ i in l, 0 < ε i) (hu : ∀ᶠ i in l, ENNReal.ofReal (Real.exp (r i / ε i)) ≤ u i)
     (hr : Tendsto r l (𝓝 t)) :
     (t : EReal) ≤ liminf (fun i => ((ε i : ℝ) : EReal) * ENNReal.log (u i)) l := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
   calc (t : EReal) = liminf (fun i => (r i : EReal)) l :=
         ((continuous_coe_real_ereal.tendsto _).comp hr).liminf_eq.symm
     _ = liminf (fun i => ((ε i : ℝ) : EReal) *
