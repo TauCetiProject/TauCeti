@@ -206,27 +206,26 @@ theorem exists_segment_pathProduct_eq_one_of_chamber_eq
   have hy : y.val ∈ interior (P : Set V) := by
     simpa only [P, hxy] using A.mem_interior_chamber y
   have hPC := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1
-  have hseg (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-      AffineMap.lineMap x.val y.val t ∈ interior (P : Set V) :=
-    (C.isConvexPolyhedron hPC).convex.interior.lineMap_mem hx hy ht
-  have hf (Q : C.walls) (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-      AffineMap.lineMap x.val y.val t ∉ (Q : Set V) := by
-    intro hQ
-    exact (C.interiorVertex P ⟨_, hseg t ht⟩).notMem Q
-      (by simpa only [FinitePolyhedralComplex.interiorVertex_val] using hQ)
+  have hseg : segment ℝ x.val y.val ⊆ interior (P : Set V) :=
+    (C.isConvexPolyhedron hPC).convex.interior.segment_subset hx hy
+  have hf (Q : C.walls) {z : V} (hz : z ∈ segment ℝ x.val y.val) : z ∉ (Q : Set V) := by
+    simpa only [FinitePolyhedralComplex.interiorVertex_val] using
+      (C.interiorVertex P ⟨z, hseg hz⟩).notMem Q
   let e : x ⟶ y := ⟨WallComplement.AdmissibleSegment.of_crossings_eq_empty C.isClosed_wall
     (Set.eq_empty_iff_forall_notMem.mpr fun ⟨Q, t⟩ hQt => by
       obtain ⟨ht, hQ⟩ := (WallComplement.mem_crossings x y Q t).mp hQt
-      exact hf Q t ht hQ)⟩
-  have he : WallComplement.crossings (A.pathPrefunctor.obj x) (A.pathPrefunctor.obj y) = ∅ := by
-    refine Set.eq_empty_iff_forall_notMem.mpr fun ⟨j, t⟩ hj => ?_
-    obtain ⟨ht, hj⟩ := (WallComplement.mem_crossings _ _ j t).mp hj
-    obtain ⟨Q, hQ, _, _⟩ := A.wallCover j _ hj
-    exact hf Q t ht (by simpa only [pathPrefunctor_obj_val] using hQ)
+      exact hf Q (lineMap_mem_segment ℝ x.val y.val ht) hQ)⟩
   refine ⟨e, ?_⟩
-  rw [pathProduct_def, Prefunctor.mapPath_toPath, levelPathProduct_def,
+  rw [pathProduct_def]
+  -- The tower object is the bundled BCH group (`PositiveDegrees.bchTower_obj`),
+  -- so its identity is definitionally the identity in the conclusion.
+  change _ = (1 : (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).obj (Opposite.op k))
+  rw [Prefunctor.mapPath_toPath, levelPathProduct_def,
     Quiver.Path.wallPathProduct_toPath]
-  exact WallComplement.segmentPathProduct_eq_one_of_crossings_eq_empty _ _ _ _ he
+  apply WallComplement.segmentPathProduct_eq_one_of_forall_notMem_of_ne_one
+  intro z hz j _ hj
+  obtain ⟨Q, hzQ, _, _⟩ := A.wallCover j z hj
+  exact hf Q (by simpa only [pathPrefunctor_obj_val] using hz) hzQ
 
 /-- If the diagram is consistent at a lower cutoff, projection to that cutoff
 gives the same product for all adapted paths with common endpoints. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Chamber
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 
 /-!
 # Paths in polyhedral complexes
@@ -16,8 +17,8 @@ interior point of a wall,
 short segments in a transverse direction isolate that wall and cross it from
 negative to positive for a normal positive on the direction.
 
-The local crossing construction specializes the midpoint crossing theorem of
-`TauCeti.WallComplement`, adapted from
+The local crossing construction uses the singleton midpoint crossing theorem for
+polyhedral complexes, adapted from
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache-2.0).
 -/
@@ -53,7 +54,6 @@ theorem eventually_exists_positive_crossing {P : C.walls} {p v : V}
         x.val = p - a • v ∧ y.val = p + a • v ∧
         ν (x.val - p) < 0 ∧ 0 < ν (y.val - p) ∧
         WallComplement.crossings x y = {(P, 1 / 2)} := by
-  let := h.finiteDimensional
   have hreg : p ∉ singularSupport (fun Q : C.walls => (Q : Set V)) := by
     intro hs
     rcases mem_singularSupport.mp hs with ⟨Q, hQ⟩ | ⟨Q, S, hne, hQ, hS⟩
@@ -65,11 +65,11 @@ theorem eventually_exists_positive_crossing {P : C.walls} {p v : V}
     · exact hne (congrArg (fun Q : C.walls => (affineSpan ℝ (Q : Set V)).direction)
         ((C.eq_wall_of_mem_intrinsicInterior hp hQ).trans
           (C.eq_wall_of_mem_intrinsicInterior hp hS).symm))
-  have htrans (Q : C.walls) (hQ : p ∈ (Q : Set V)) :
-      v ∉ (affineSpan ℝ (Q : Set V)).direction := by
-    rw [C.eq_wall_of_mem_intrinsicInterior hp hQ, ← hν, LinearMap.mem_ker]
+  have htrans : v ∉ (affineSpan ℝ (P : Set V)).direction := by
+    rw [← hν, LinearMap.mem_ker]
     exact hv.ne'
-  filter_upwards [WallComplement.eventually_exists_crossings_midpoint C.isClosed_wall hreg htrans,
+  filter_upwards [C.eventually_exists_orderedCrossings_eq_singleton_midpoint
+    (intrinsicInterior_subset hp) hreg htrans,
     self_mem_nhdsWithin] with a ha hapos
   obtain ⟨x, y, e, hx, hy, hcross⟩ := ha
   have ha0 : 0 < a := hapos
@@ -78,10 +78,7 @@ theorem eventually_exists_positive_crossing {P : C.walls} {p v : V}
     exact neg_neg_of_pos (mul_pos ha0 hv)
   · rw [hy, add_sub_cancel_left, map_smul, smul_eq_mul]
     exact mul_pos ha0 hv
-  · ext ⟨Q, t⟩
-    rw [hcross]
-    simp only [mem_singleton_iff, Prod.mk.injEq]
-    exact and_congr_left' ⟨C.eq_wall_of_mem_intrinsicInterior hp,
-      fun hQP => hQP.symm ▸ intrinsicInterior_subset hp⟩
+  · ext a
+    rw [← C.mem_orderedCrossings e a, hcross, List.mem_singleton, Set.mem_singleton_iff]
 
 end TauCeti.FinitePolyhedralComplex
