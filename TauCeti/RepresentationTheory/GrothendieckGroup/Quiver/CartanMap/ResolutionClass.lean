@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.CartanMap.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Quiver.CartanMap.Matrix
-public import TauCeti.RepresentationTheory.Quiver.Reflection.Basic
 import TauCeti.RepresentationTheory.GrothendieckGroup.UnimodularCartanMatrix
 
 /-!
@@ -34,9 +33,6 @@ coordinates of each simple class in the vertex-projective class basis.
   projective resolution of `Sⱼ` is `[kQ eⱼ] - ∑ i, #(j ⟶ i) • [kQ eᵢ]`.
 * `TauCeti.PathAlgebra.cartanEquiv_symm_vertexSimpleModuleFG`: the inverse of the Cartan
   equivalence sends `[Sⱼ]` to `[kQ eⱼ] - ∑ i, #(j ⟶ i) • [kQ eᵢ]`.
-* `TauCeti.PathAlgebra.moduleEulerClassOf_vertexSimpleModule_of_isSink` and
-  `TauCeti.PathAlgebra.cartanEquiv_symm_vertexSimpleModuleFG_of_isSink`: at a sink `j`, the
-  resolution class and inverse Cartan image of `[Sⱼ]` reduce to `[kQ eⱼ]`.
 
 ## References
 
@@ -127,32 +123,5 @@ theorem cartanEquiv_symm_vertexSimpleModuleFG (j : Q) :
   simp
 
 end General
-
-section IsSink
-
-variable (k : Type (max u v)) (Q : Type u) [Field k] [Quiver.{v} Q] [Finite Q]
-  [FiniteDimensional k (pathAlgebra k Q)]
-
-/-- Because `j` is a sink (no outgoing arrows), its vertex simple `Sⱼ` has resolution class
-`[kQ eⱼ]`. -/
-theorem moduleEulerClassOf_vertexSimpleModule_of_isSink (j : Q) (hj : Quiver.IsSink j)
-    (h : (ExactStructure.abelian (ModuleCat.{max u v} (pathAlgebra k Q))).admitsFiniteResolution
-      (finiteProjectiveModules (pathAlgebra k Q)) (vertexSimpleModule k Q j)) :
-    moduleEulerClassOf (pathAlgebra k Q) h =
-      ExactK0.of.{max u v} (vertexProjective k Q j) := by
-  let _ := Fintype.ofFinite Q
-  have hcard (i : Q) : Nat.card (j ⟶ i) = 0 := @Nat.card_of_isEmpty _ (hj.isEmpty_hom i)
-  simp [hcard]
-
-/-- Because `j` is a sink (no outgoing arrows), the inverse of the Cartan equivalence sends `[Sⱼ]`
-to `[kQ eⱼ]`. -/
-theorem cartanEquiv_symm_vertexSimpleModuleFG_of_isSink (j : Q) (hj : Quiver.IsSink j) :
-    (cartanEquiv (pathAlgebra k Q) (finiteModules_le_admitsFiniteResolution k Q)).symm
-        (ExactK0.of.{max u v} (vertexSimpleModuleFG k Q j)) =
-      ExactK0.of.{max u v} (vertexProjective k Q j) := by
-  simpa only [cartanEquiv_symm_apply, cartanInverse_of, vertexSimpleModuleFG_obj] using
-    moduleEulerClassOf_vertexSimpleModule_of_isSink k Q j hj _
-
-end IsSink
 
 end TauCeti.PathAlgebra
