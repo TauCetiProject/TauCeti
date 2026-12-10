@@ -362,15 +362,26 @@ theorem exists_isNavierStokesMildSolution (hd : (Module.finrank ℝ E : ℝ≥0�
     ((continuousOn_rpow_smul_heatConvolutionL_mul_apply hd hν u₀).mono Icc_subset_Ici_self)
   exact ⟨T, hT.1, u, (isNavierStokesMildSolution_iff_eq_add_integral hp hν).2 hu', hu⟩
 
+/-- The critical-space path given by the heat term minus the Oseen integral. -/
+private noncomputable def criticalPath (hp : p ≠ ∞) (ν : ℝ)
+    (u₀ : Lp E p (volume : Measure E)) (u : ℝ → Lp E r (volume : Measure E)) (t : ℝ) :
+    Lp E p (volume : Measure E) :=
+  (heatSemigroup hp).realOperator (ν * t) u₀ - oseenDuhamel (le_refl p) ν u u t
+
+private theorem criticalPath_apply (hp : p ≠ ∞) (ν : ℝ)
+    (u₀ : Lp E p (volume : Measure E)) (u : ℝ → Lp E r (volume : Measure E)) (t : ℝ) :
+    criticalPath hp ν u₀ u t = (heatSemigroup hp).realOperator (ν * t) u₀ -
+      oseenDuhamel (le_refl p) ν u u t := rfl
+
 /-- Properties of the critical-space representative supplied by the integral equation. -/
 private theorem IsNavierStokesMildSolution.criticalPath_spec {hp : p ≠ ∞}
     {u₀ : Lp E p (volume : Measure E)}
     {u : ℝ → Lp E r (volume : Measure E)} (hu : IsNavierStokesMildSolution p hp ν T u₀ u)
     (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hν : 0 < ν)
     (hu' : ContinuousOn (fun t ↦ t ^ (1 / 4 : ℝ) • u t) (Icc 0 T)) :
-    let w := fun t ↦ (heatSemigroup hp).realOperator (ν * t) u₀ -
-      oseenDuhamel (le_refl p) ν u u t
-    ContinuousOn w (Icc 0 T) ∧ w 0 = u₀ ∧ ∀ t ∈ Ioc 0 T, w t =ᵐ[volume] u t := by
+    ContinuousOn (criticalPath hp ν u₀ u) (Icc 0 T) ∧ criticalPath hp ν u₀ u 0 = u₀ ∧
+      ∀ t ∈ Ioc 0 T, criticalPath hp ν u₀ u t =ᵐ[volume] u t := by
+  simp only [criticalPath_apply]
   refine ⟨?_, ?_, fun t ht ↦ ?_⟩
   · exact (((heatSemigroup hp).continuous_realOperator_apply u₀).comp
       (by fun_prop)).continuousOn.sub (continuousOn_oseenDuhamel_self hd hν hu' hu')
@@ -393,7 +404,7 @@ theorem IsNavierStokesMildSolution.exists_continuousOn {hp : p ≠ ∞}
     (hu' : ContinuousOn (fun t ↦ t ^ (1 / 4 : ℝ) • u t) (Icc 0 T)) :
     ∃ w : ℝ → Lp E p (volume : Measure E), ContinuousOn w (Icc 0 T) ∧ w 0 = u₀ ∧
       ∀ t ∈ Ioc 0 T, w t =ᵐ[volume] u t := by
-  exact ⟨_, hu.criticalPath_spec hd hν hu'⟩
+  exact ⟨criticalPath hp ν u₀ u, hu.criticalPath_spec hd hν hu'⟩
 
 /-- Every critical datum has a neighborhood on which the weighted heat term is uniformly
 small on a common positive time interval. -/
@@ -538,16 +549,15 @@ theorem exists_isNavierStokesMildSolution_lipschitzWith
   obtain ⟨C, hC, hD⟩ := exists_norm_heatSemigroup_sub_oseenDuhamel_sub_le (r := r) hd hp
   let k := (4 * Real.pi * ν) ^ (-(1 / 4) : ℝ)
   have hk : 0 ≤ k := by dsimp [k]; positivity
-  let w := fun (a : Metric.ball u₀ ε) t ↦ (heatSemigroup hp).realOperator (ν * t) a.val -
-    oseenDuhamel (le_refl p) ν (u a) (u a) t
+  let w := fun (a : Metric.ball u₀ ε) ↦ criticalPath hp ν a.val (u a)
   let L : ℝ≥0 := ⟨1 + 2 * C * ν ^ (-(1 / 2) : ℝ) * R * (2 * k), by positivity⟩
   refine ⟨T, hT, ε, hε, L, u, w, fun a ↦ ⟨(hu a).1, (hu a).2.1, ?_⟩, fun t ht ↦
     ⟨LipschitzWith.of_dist_le_mul fun a b ↦ ?_, LipschitzWith.of_dist_le_mul fun a b ↦ ?_⟩⟩
   · exact (hu a).1.criticalPath_spec hd hν (hu a).2.1
   · rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm]
-    -- Unfold the chosen critical path and the real value of its Lipschitz bound.
-    change ‖w a t - w b t‖ ≤ (1 + 2 * C * ν ^ (-(1 / 2) : ℝ) * R * (2 * k)) *
-      ‖a.val - b.val‖
+    have hL : (L : ℝ) = 1 + 2 * C * ν ^ (-(1 / 2) : ℝ) * R * (2 * k) := rfl
+    rw [hL]
+    simp only [w, criticalPath_apply]
     exact (hD hν a.val b.val (hu a).2.1 (hu b).2.1 (hu a).2.2 (hu b).2.2
       (hdist a b) t ht).trans_eq (by dsimp only [k]; ring)
   · rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm, ← smul_sub,
