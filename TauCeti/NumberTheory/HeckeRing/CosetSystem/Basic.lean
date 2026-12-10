@@ -50,10 +50,13 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 * `Subgroup.isCosetSystem_iff`: the disjoint-union characterization.
 * `Subgroup.isCosetSystem_iff_injective_and_range_eq`: the characterization by the classes in
   `G ⧸ K`.
+* `Subgroup.IsCosetSystem.finite_support_indicator`: a finite coset system bounds the support
+  of a double coset indicator on the left coset quotient.
 * `Subgroup.isCosetSystem_congr`, `Subgroup.IsCosetSystem.mul_right`: changing representatives
   within their cosets; `Subgroup.isCosetSystem_comp_equiv_iff`: reindexing;
   `Subgroup.isCosetSystem_congr_of_mem`: changing the representative `g` of the double coset.
-* `Subgroup.isCosetSystem_out_mul`: the canonical coset system indexed by `H ⧸ (H ∩ gKg⁻¹)`.
+* `Subgroup.isCosetSystem_out_mul`, `Subgroup.isCosetSystem_mul_of_section`: coset systems
+  indexed by `H ⧸ (H ∩ gKg⁻¹)`, using the canonical or an arbitrary choice of representatives.
 * `Subgroup.IsCosetSystem.natCard_eq_relIndex`: a coset system has `[H : H ∩ gKg⁻¹]` members.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
@@ -194,6 +197,17 @@ theorem isCosetSystem_out_mul (H K : Subgroup G) (g : G) :
   doubleCoset_subset_iUnion := (doubleCoset_eq_iUnion_leftCosets H K g).le
   injective := mk_out_mul_injective H K g
 
+/-- Any choice of representatives of `H ⧸ (H ∩ gKg⁻¹)`, multiplied on the right by `g`,
+forms a coset system for `HgK`. -/
+theorem isCosetSystem_mul_of_section {s : DecompQuotient H K g → H}
+    (hs : ∀ q, QuotientGroup.mk (s q) = q) :
+    IsCosetSystem H K g fun q ↦ (s q : G) * g := by
+  refine (isCosetSystem_congr (fun q ↦ QuotientGroup.eq.mpr ?_)).mpr
+    (isCosetSystem_out_mul H K g)
+  -- Equal decomposition classes give equal left cosets after right multiplication by `g`.
+  simpa only [_root_.mul_inv_rev, mul_assoc] using
+    conj_mem_of_mk_eq g ((hs _).trans (QuotientGroup.out_eq' _).symm)
+
 namespace IsCosetSystem
 
 /-- The index type of a coset system is in bijection with the set of left cosets of `K` contained
@@ -234,6 +248,16 @@ theorem finite_iff (h : IsCosetSystem H K g reps) :
     Finite ι ↔ (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)).Finite := by
   rw [Set.finite_coe_iff.symm]
   exact h.equivCosets.finite_iff
+
+/-- Restricting a function `f` to a double coset with a finite coset system `reps` gives
+finite support on the left coset quotient, evaluated at `Quotient.out`. -/
+theorem finite_support_indicator [Finite ι] (h : IsCosetSystem H K g reps)
+    {M : Type*} [Zero M] (f : G → M) :
+    (Function.support fun q : G ⧸ K ↦ (doubleCoset g H K).indicator f q.out).Finite := by
+  have hfinite : (QuotientGroup.mk '' doubleCoset g H K : Set (G ⧸ K)).Finite :=
+    h.finite_iff.mp inferInstance
+  exact hfinite.subset fun q hq ↦
+    ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq' q⟩
 
 end IsCosetSystem
 

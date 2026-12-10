@@ -34,6 +34,8 @@ Poincare--Birkhoff--Witt theorem or injectivity of the canonical Lie map is asse
   homomorphism on the canonical generators.
 * `TauCeti.UniversalEnvelopingAlgebra.map_id` and
   `TauCeti.UniversalEnvelopingAlgebra.map_comp`: enveloping-algebra maps are functorial.
+* `TauCeti.UniversalEnvelopingAlgebra.lift_comp_map`: lifting a Lie algebra map after an induced
+  map is the lift of the composite.
 * `TauCeti.UniversalEnvelopingAlgebra.map_surjective_of_surjective`: surjective Lie maps induce
   surjective enveloping-algebra maps.
 * `UniversalEnvelopingAlgebra.map_representation_of_map_lie`: a linear map intertwining
@@ -123,6 +125,16 @@ theorem map_comp (f : LieHom R L M) (g : LieHom R M N) :
   apply LieHom.ext
   intro x
   simp only [map_ι, LieHom.comp_apply, AlgHom.coe_toLieHom, AlgHom.comp_apply]
+
+/-- Lifting a Lie algebra map `φ` after the map induced by `f` is the lift of `φ ∘ f`. -/
+theorem lift_comp_map {A : Type*} [Ring A] [Algebra R A] (φ : LieHom R M A) (f : LieHom R L M) :
+    (_root_.UniversalEnvelopingAlgebra.lift R φ).comp (map R f) =
+      _root_.UniversalEnvelopingAlgebra.lift R (φ.comp f) := by
+  apply _root_.UniversalEnvelopingAlgebra.hom_ext
+  apply LieHom.ext
+  intro x
+  simp only [map_ι, AlgHom.coe_toLieHom, LieHom.comp_apply, AlgHom.comp_apply,
+    _root_.UniversalEnvelopingAlgebra.lift_ι_apply]
 
 /-- For Lie subalgebras `A ≤ B` of `L`, mapping `U(A)` into `U(B)` and then into `U(L)` is the map
 induced by the inclusion of `A` in `L`. -/

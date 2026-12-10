@@ -58,6 +58,9 @@ inequality, bounds `u` itself by its `W^{1,p}` norm.
   point about which its open domain is star-convex is bounded by its `W^{1,p}` norm. For a fixed
   space, Haar measure, exponent and radius `r`, the constant is uniform over all domains whose
   intersection with the ball of radius `r` about that point has measure at least a given `m`.
+* `TauCeti.exists_enorm_le_rpow_mul_eLpNorm_add_rpow_mul_eLpNorm_fderiv_ball`: on a ball of
+  radius `r`, `‖u x‖ ≤ C (r ^ (-n / p) ‖u‖_{Lᵖ} + r ^ (1 - n / p) ‖Du‖_{Lᵖ})` at its center, with
+  one constant for all radii.
 * `TauCeti.exists_eLpNorm_top_le_mul_eLpNorm_add_eLpNorm_fderiv`: on the whole space,
   `‖u‖_∞ ≤ C (‖u‖_{Lᵖ} + ‖Du‖_{Lᵖ})` for every `C¹` function `u`.
 * `TauCeti.enorm_sub_le_of_mem_ball_of_finrank_lt`: Morrey's inequality on a ball.
@@ -237,6 +240,72 @@ theorem exists_enorm_le_mul_eLpNorm_add_eLpNorm_fderiv [CompleteSpace F] (hp1 : 
       · exact le_self_add
       · exact le_add_self
     _ = C₀ * (eLpNorm u p (μ.restrict Ω) + eLpNorm (fderiv ℝ u) p (μ.restrict Ω)) := by ring
+
+/-- **Morrey's supremum bound on a ball, with its dependence on the radius.** Let `p ≥ 1` exceed
+the dimension `n` of the space. There is a constant `C`, depending only on `n`, `p` and `μ`, such
+that every `u` that is `C¹` on a ball `B` of radius `r > 0` about `x` satisfies
+
+`‖u x‖ ≤ C (r ^ (-n / p) ‖u‖_{Lᵖ(B)} + r ^ (1 - n / p) ‖Du‖_{Lᵖ(B)})`.
+
+The two powers of `r` are those for which both sides scale alike under dilation, so the bound
+applies on balls of every size with one constant, as on a surface whose metric is a varying
+multiple of the flat one. -/
+theorem exists_enorm_le_rpow_mul_eLpNorm_add_rpow_mul_eLpNorm_fderiv_ball [CompleteSpace F]
+    (hp1 : 1 ≤ p) (hp : (finrank ℝ E : ℝ≥0) < p) :
+    ∃ C : ℝ≥0, ∀ (u : E → F) (x : E) {r : ℝ}, 0 < r → ContDiffOn ℝ 1 u (ball x r) →
+      ‖u x‖ₑ ≤ C * (ENNReal.ofReal (r ^ (-(finrank ℝ E / (p : ℝ)))) *
+          eLpNorm u p (μ.restrict (ball x r)) +
+        ENNReal.ofReal (r ^ (1 - finrank ℝ E / (p : ℝ))) *
+          eLpNorm (fderiv ℝ u) p (μ.restrict (ball x r))) := by
+  set n := finrank ℝ E
+  have hω0 : μ (ball (0 : E) 1) ≠ 0 := (measure_ball_pos μ 0 one_pos).ne'
+  set K : ℝ := (n * μ.real (ball 0 1) * (p - 1) / (p - n)) ^ (1 - 1 / (p : ℝ))
+  have hK : 0 ≤ K := Real.rpow_nonneg (div_nonneg (mul_nonneg (by positivity)
+    (sub_nonneg.2 (by exact_mod_cast hp1))) (sub_pos.2 (by exact_mod_cast hp)).le) _
+  -- The coefficients of the oscillation term and of the mean, for the unit ball.
+  set A : ℝ≥0∞ := ENNReal.ofReal (1 / n) / μ (ball 0 1) * ENNReal.ofReal K
+  set B : ℝ≥0∞ := μ (ball (0 : E) 1) ^ (-(p : ℝ)⁻¹)
+  have hAB : A + B ≠ ∞ := ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (ENNReal.div_ne_top
+    ENNReal.ofReal_ne_top hω0) ENNReal.ofReal_ne_top,
+    ENNReal.rpow_ne_top_of_nonneg' (pos_iff_ne_zero.2 hω0) measure_ball_lt_top.ne⟩
+  refine ⟨(A + B).toNNReal, fun u x r hr hu ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal hAB]
+  have hrn : 0 < r ^ n := pow_pos hr n
+  have hμB : μ (ball x r) = ENNReal.ofReal (r ^ n) * μ (ball 0 1) :=
+    Measure.addHaar_ball_of_pos μ x hr
+  have hB0 : μ (ball x r) ≠ 0 := (measure_ball_pos μ x hr).ne'
+  -- The deviation of `u x` from the mean of `u` over the ball, by the Morrey potential estimate.
+  have h₁ := enorm_sub_setAverage_le_of_starConvex_of_finrank_lt (μ := μ) isOpen_ball hu
+    ((convex_ball x r).starConvex (mem_ball_self hr)) ball_subset_closedBall subset_rfl hB0 hp
+  have hc₁ : ENNReal.ofReal (r ^ n / n) / μ (ball x r) *
+      ENNReal.ofReal (K * r ^ (1 - n / (p : ℝ))) = A * ENNReal.ofReal (r ^ (1 - n / (p : ℝ))) := by
+    rw [hμB, div_eq_mul_one_div (r ^ n), ENNReal.ofReal_mul hrn.le,
+      ENNReal.mul_div_mul_left _ _ (ENNReal.ofReal_pos.2 hrn).ne' ENNReal.ofReal_ne_top,
+      ENNReal.ofReal_mul hK, mul_assoc]
+  -- The mean itself, by Hölder's inequality.
+  have h₂ := enorm_setAverage_le (f := u) (mu := μ) (s := ball x r) (p := p)
+    (by exact_mod_cast hp1)
+  rw [ENNReal.coe_toReal] at h₂
+  have hc₂ : μ (ball x r) ^ (-(p : ℝ)⁻¹) = B * ENNReal.ofReal (r ^ (-(n / (p : ℝ)))) := by
+    rw [hμB, ENNReal.mul_rpow_of_ne_zero (ENNReal.ofReal_pos.2 hrn).ne' hω0,
+      ENNReal.ofReal_rpow_of_pos hrn, ← Real.rpow_natCast, ← Real.rpow_mul hr.le, mul_comm]
+    congr 3
+    ring
+  calc ‖u x‖ₑ ≤ ‖u x - ⨍ y in ball x r, u y ∂μ‖ₑ + ‖⨍ y in ball x r, u y ∂μ‖ₑ := by
+        simpa only [sub_add_cancel] using
+          eNorm_add_le (u x - ⨍ y in ball x r, u y ∂μ) (⨍ y in ball x r, u y ∂μ)
+    _ ≤ A * ENNReal.ofReal (r ^ (1 - n / (p : ℝ))) *
+          eLpNorm (fderiv ℝ u) p (μ.restrict (ball x r)) +
+        B * ENNReal.ofReal (r ^ (-(n / (p : ℝ)))) * eLpNorm u p (μ.restrict (ball x r)) := by
+      gcongr
+      · exact hc₁ ▸ h₁
+      · exact hc₂ ▸ h₂
+    _ ≤ (A + B) * (ENNReal.ofReal (r ^ (-(n / (p : ℝ)))) * eLpNorm u p (μ.restrict (ball x r)) +
+        ENNReal.ofReal (r ^ (1 - n / (p : ℝ))) *
+          eLpNorm (fderiv ℝ u) p (μ.restrict (ball x r))) := by
+      rw [mul_assoc A, mul_assoc B, mul_add, add_comm (A * _)]
+      gcongr
+      exacts [le_add_self, le_self_add]
 
 /-- **The supremum of a `C¹` function is bounded by its `W^{1,p}` norm for `p > n`.** There is a
 constant `C`, depending only on `n`, `p` and `μ`, such that every `C¹` function `u` on the whole

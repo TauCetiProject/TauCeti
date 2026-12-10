@@ -14,6 +14,7 @@ import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Finite
 import Mathlib.Tactic.Abel
 import TauCeti.Data.Fin.Basic
+import TauCeti.GroupTheory.Perm.Splice
 import TauCeti.GroupTheory.Perm.WreathProduct.Basic
 
 /-!
@@ -32,6 +33,8 @@ one. Every cycle stays inside one of the two halves, so all the cycle data simpl
   the cycle quotients of the two summands.
 * `Equiv.Perm.orbitCount_sumCongr_one_mul_swap_mul_swap_mul_swap_mul_swap`: splicing four
   adjoined fixed points into the orbits of a permutation leaves its number of orbits.
+* `Equiv.Perm.isCycleOn_sumCongr_mul_swap_fiber`: one transposition splices a whole finite cycle
+  of the right summand into a cycle of the left one.
 * `Equiv.Perm.sumCongr_zpow`, `Equiv.Perm.sumCongr_pow`: powers are taken summandwise.
 * `Equiv.Perm.minimalPeriod_sumCongr_inl`, `Equiv.Perm.minimalPeriod_sumCongr_inr`: so are the
   lengths of the cycles.
@@ -41,6 +44,10 @@ one. Every cycle stays inside one of the two halves, so all the cycle data simpl
   summand on a set is a cycle of the sum permutation on the copy of that set.
 * `Equiv.Perm.isCycleOn_sumCongr_fiber`: adjoining a whole cycle as one new fibre keeps a
   permutation a cycle on every fibre.
+* `Equiv.Perm.isCycleOn_sumCongr_one_mul_swap_mul_swap_fiber`: splicing two adjoined fixed points
+  after a point `a` keeps a permutation a cycle on every fibre, when both new points join the
+  fibre of `a`; `Equiv.Perm.sumCongr_one_mul_swap_mul_swap_apply_inl_self` and its companions
+  evaluate the spliced permutation and its inverse.
 * `Equiv.Perm.existsUnique_sameCycle_sumCongr`: representatives of the cycles of the two summands
   together represent the cycles of the sum.
 * `Equiv.Perm.exists_sumCongr_mul_prodCongrLeft_of_commute_sumSwap`: a permutation of `α ⊕ α`
@@ -191,6 +198,159 @@ theorem isCycleOn_sumCongr_fiber {n : ℕ} {σ : Perm α} {τ : Perm β} {f : α
   | cast i =>
     convert (hσ i).sumCongr_inl _ using 2
     ext (a | b) <;> simp [(Fin.castSucc_ne_last _).symm]
+
+/-- Splice the two adjoined fixed points `Sum.inr 0` and `Sum.inr 1`, in this order, after `a`
+into the cycle of `σ` through `a`. If `σ` is one cycle on every fibre of `f`, the result is one
+cycle on every fibre of the extension of `f` sending both new points to `f a`. -/
+theorem isCycleOn_sumCongr_one_mul_swap_mul_swap_fiber {ι : Type*} [DecidableEq α]
+    {σ : Perm α} {f : α → ι} (hσ : ∀ i, σ.IsCycleOn {x | f x = i}) (a : α) (i : ι) :
+    (Perm.sumCongr σ (1 : Perm (Fin 2)) * Equiv.swap (Sum.inl a) (Sum.inr 1) *
+        Equiv.swap (Sum.inl a) (Sum.inr 0)).IsCycleOn {y | Sum.elim f (fun _ => f a) y = i} := by
+  have h₀ := (hσ i).sumCongr_inl (1 : Perm (Fin 2))
+  by_cases hi : f a = i
+  · have hset : {y : α ⊕ Fin 2 | Sum.elim f (fun _ => f a) y = i} =
+        insert (Sum.inr 0) (insert (Sum.inr 1) (Sum.inl '' {x | f x = i})) := by
+      ext (x | k)
+      · simp
+      · fin_cases k <;> simp [hi]
+    rw [hset]
+    have h₁ := h₀.mul_swap_insert (a := .inl a) (p := .inr 1) ⟨a, hi, rfl⟩ (by simp) (by simp)
+    exact h₁.mul_swap_insert (Set.mem_insert_of_mem _ ⟨a, hi, rfl⟩)
+      (by simp [swap_apply_of_ne_of_ne]) (by simp)
+  · have hset : {y : α ⊕ Fin 2 | Sum.elim f (fun _ => f a) y = i} =
+        Sum.inl '' {x | f x = i} := by
+      ext (x | k) <;> simp [hi]
+    rw [hset]
+    refine h₀.congr ?_
+    rintro _ ⟨x, hx, rfl⟩
+    have hxa : x ≠ a := fun h => hi (h ▸ hx)
+    simp [swap_apply_of_ne_of_ne, hxa]
+
+/-- **Splicing a whole finite cycle after a point.** If `σ` is one cycle on every fibre of `f` and
+the finite type `β` is one cycle of `τ`, then `Equiv.Perm.sumCongr σ τ * swap (.inl a) (.inr b)`,
+which follows `a` by `τ b` and the predecessor of `τ b` by `σ a`, is one cycle on every fibre of
+the extension of `f` sending all of `β` to `f a`. -/
+theorem isCycleOn_sumCongr_mul_swap_fiber {ι : Type*} [DecidableEq α] [DecidableEq β] [Finite β]
+    {σ : Perm α} {τ : Perm β} {f : α → ι} (hσ : ∀ i, σ.IsCycleOn {x | f x = i})
+    (hτ : ∀ b b', τ.SameCycle b b') (a : α) (b : β) (i : ι) :
+    (Perm.sumCongr σ τ * swap (Sum.inl a) (Sum.inr b)).IsCycleOn
+      {y | Sum.elim f (fun _ => f a) y = i} := by
+  set ρ := Perm.sumCongr σ τ with hρ
+  have hf (x : α) : f (σ x) = f x := (hσ (f x)).1.mapsTo rfl
+  -- The product merges the cycle of `σ a` with the cycle `β` of `τ`.
+  have hswap : ρ * swap (Sum.inl a) (Sum.inr b) = swap (Sum.inl (σ a)) (Sum.inr (τ b)) * ρ := by
+    rw [mul_swap_eq_swap_mul]
+    simp [hρ]
+  have hper : (Sum.inr (τ b) : α ⊕ β) ∈ Function.periodicPts ρ := by
+    rw [← Function.minimalPeriod_pos_iff_mem_periodicPts, hρ, minimalPeriod_sumCongr_inr,
+      Function.minimalPeriod_pos_iff_mem_periodicPts]
+    exact τ.injective.mem_periodicPts _
+  have hab : (swap (Sum.inl (σ a)) (Sum.inr (τ b)) * ρ).SameCycle (Sum.inl (σ a)) (Sum.inr (τ b)) :=
+    sameCycle_swap_mul_of_mem_periodicPts_of_not_sameCycle hper
+      (not_sameCycle_sumCongr_inl_inr _ _ _ _)
+  have hρπ {x y} (hxy : ρ.SameCycle x y) : (ρ * swap (Sum.inl a) (Sum.inr b)).SameCycle x y := by
+    rw [hswap]
+    exact hab.swap_mul_of_sameCycle hxy
+  have hright (c c' : β) : ρ.SameCycle (Sum.inr c) (Sum.inr c') :=
+    sameCycle_sumCongr_inr.mpr (hτ c c')
+  have hleft {x x'} (hxx' : f x = f x') : ρ.SameCycle (Sum.inl x) (Sum.inl x') :=
+    sameCycle_sumCongr_inl.mpr ((hσ (f x)).2 rfl hxx'.symm)
+  have hmix (x c) (hx : f x = f a) :
+      (ρ * swap (Sum.inl a) (Sum.inr b)).SameCycle (Sum.inl x) (Sum.inr c) := by
+    have h₁ := hρπ (hleft (x' := σ a) (hx.trans (hf a).symm))
+    rw [hswap] at h₁ ⊢
+    exact (h₁.trans hab).trans (hab.swap_mul_of_sameCycle (hright _ _))
+  have hgπ (y) : Sum.elim f (fun _ => f a) ((ρ * swap (Sum.inl a) (Sum.inr b)) y) =
+      Sum.elim f (fun _ => f a) y := by
+    have hgρ (z) : Sum.elim f (fun _ => f a) (ρ z) = Sum.elim f (fun _ => f a) z := by
+      rcases z with x | c <;> simp [hρ, hf]
+    rw [mul_apply, hgρ]
+    rcases eq_or_ne y (Sum.inl a) with rfl | hya
+    · simp
+    rcases eq_or_ne y (Sum.inr b) with rfl | hyb
+    · simp
+    rw [swap_apply_of_ne_of_ne hya hyb]
+  refine ⟨(ρ * swap (Sum.inl a) (Sum.inr b)).bijOn fun y => by
+    simp only [Set.mem_ofPred_eq, hgπ], ?_⟩
+  rintro (x | c) hx (x' | c') hy <;>
+    simp only [Set.mem_ofPred_eq, Sum.elim_inl, Sum.elim_inr] at hx hy
+  · exact hρπ (hleft (hx.trans hy.symm))
+  · exact hmix x c' (hx.trans hy.symm)
+  · exact (hmix x' c (hy.trans hx.symm)).symm
+  · exact hρπ (hright c c')
+
+/-! ### Splicing two adjoined fixed points after a point
+
+`Equiv.Perm.sumCongr σ 1 * swap (.inl a) (.inr 1) * swap (.inl a) (.inr 0)` inserts the two
+adjoined points `Sum.inr 0` and then `Sum.inr 1` after `a` into the cycle of `σ` through `a`. -/
+
+section SpliceTwo
+
+variable [DecidableEq α] (σ : Perm α) (a : α)
+
+/-- After splicing, `a` is followed by the first new point. -/
+theorem sumCongr_one_mul_swap_mul_swap_apply_inl_self :
+    (Perm.sumCongr σ (1 : Perm (Fin 2)) * swap (Sum.inl a) (Sum.inr 1) *
+      swap (Sum.inl a) (Sum.inr 0) : Perm (α ⊕ Fin 2)) (Sum.inl a) = Sum.inr 0 := by
+  simp [swap_apply_def]
+
+/-- After splicing, the first new point is followed by the second one. -/
+theorem sumCongr_one_mul_swap_mul_swap_apply_inr_zero :
+    (Perm.sumCongr σ (1 : Perm (Fin 2)) * swap (Sum.inl a) (Sum.inr 1) *
+      swap (Sum.inl a) (Sum.inr 0) : Perm (α ⊕ Fin 2)) (Sum.inr 0) = Sum.inr 1 := by
+  simp
+
+/-- After splicing, the second new point is followed by the old successor of `a`. -/
+theorem sumCongr_one_mul_swap_mul_swap_apply_inr_one :
+    (Perm.sumCongr σ (1 : Perm (Fin 2)) * swap (Sum.inl a) (Sum.inr 1) *
+      swap (Sum.inl a) (Sum.inr 0) : Perm (α ⊕ Fin 2)) (Sum.inr 1) = Sum.inl (σ a) := by
+  simp [swap_apply_def]
+
+/-- Splicing after `a` moves an old point other than `a` as before. -/
+theorem sumCongr_one_mul_swap_mul_swap_apply_inl_of_ne {q : α} (hq : q ≠ a) :
+    (Perm.sumCongr σ (1 : Perm (Fin 2)) * swap (Sum.inl a) (Sum.inr 1) *
+      swap (Sum.inl a) (Sum.inr 0) : Perm (α ⊕ Fin 2)) (Sum.inl q) = Sum.inl (σ q) := by
+  simp [swap_apply_def, hq]
+
+/-- After splicing, the predecessor of the first new point is `a`. -/
+theorem sumCongr_one_mul_swap_mul_swap_symm_apply_inr_zero :
+    (Perm.sumCongr σ (1 : Perm (Fin 2)) * swap (Sum.inl a) (Sum.inr 1) *
+      swap (Sum.inl a) (Sum.inr 0)).symm (Sum.inr 0) = Sum.inl a := by
+  rw [symm_apply_eq, sumCongr_one_mul_swap_mul_swap_apply_inl_self]
+
+/-- After splicing, the predecessor of the second new point is the first one. -/
+theorem sumCongr_one_mul_swap_mul_swap_symm_apply_inr_one :
+    (Perm.sumCongr σ (1 : Perm (Fin 2)) * swap (Sum.inl a) (Sum.inr 1) *
+      swap (Sum.inl a) (Sum.inr 0)).symm (Sum.inr 1) = Sum.inr 0 := by
+  rw [symm_apply_eq, sumCongr_one_mul_swap_mul_swap_apply_inr_zero]
+
+/-- After splicing, the predecessor of the old successor of `a` is the second new point. -/
+theorem sumCongr_one_mul_swap_mul_swap_symm_apply_inl_apply_self :
+    (Perm.sumCongr σ (1 : Perm (Fin 2)) * swap (Sum.inl a) (Sum.inr 1) *
+      swap (Sum.inl a) (Sum.inr 0)).symm (Sum.inl (σ a)) = Sum.inr 1 := by
+  rw [symm_apply_eq, sumCongr_one_mul_swap_mul_swap_apply_inr_one]
+
+/-- After splicing, an old point other than the old successor of `a` has its old predecessor. -/
+theorem sumCongr_one_mul_swap_mul_swap_symm_apply_inl_of_ne {q : α} (hq : q ≠ σ a) :
+    (Perm.sumCongr σ (1 : Perm (Fin 2)) * swap (Sum.inl a) (Sum.inr 1) *
+      swap (Sum.inl a) (Sum.inr 0)).symm (Sum.inl q) = Sum.inl (σ.symm q) := by
+  have hq' : σ.symm q ≠ a := fun h => hq (by rw [← h, apply_symm_apply])
+  rw [symm_apply_eq, sumCongr_one_mul_swap_mul_swap_apply_inl_of_ne σ a hq', apply_symm_apply]
+
+/-- Labels read at the predecessor of an old point after splicing: a labelling `f` of the new
+points that agrees with `g` away from `a` and gives the second new point the label of `a` reads
+the label of the old predecessor. -/
+theorem apply_sumCongr_one_mul_swap_mul_swap_symm_apply_inl {X : Type*} {f : α ⊕ Fin 2 → X}
+    {g : α → X} (h₁ : f (Sum.inr 1) = g a) (hne : ∀ r, r ≠ a → f (.inl r) = g r) (q : α) :
+    f ((Perm.sumCongr σ (1 : Perm (Fin 2)) * swap (Sum.inl a) (Sum.inr 1) *
+      swap (Sum.inl a) (Sum.inr 0)).symm (Sum.inl q)) = g (σ.symm q) := by
+  by_cases hq : q = σ a
+  · subst hq
+    rw [sumCongr_one_mul_swap_mul_swap_symm_apply_inl_apply_self, h₁, symm_apply_apply]
+  · have hq' : σ.symm q ≠ a := fun h => hq (by rw [← h, apply_symm_apply])
+    rw [sumCongr_one_mul_swap_mul_swap_symm_apply_inl_of_ne σ a hq, hne _ hq']
+
+end SpliceTwo
 
 /-- Choices of one point on every cycle of `σ` and of `τ` together choose one point on every
 cycle of `Equiv.Perm.sumCongr σ τ`. -/

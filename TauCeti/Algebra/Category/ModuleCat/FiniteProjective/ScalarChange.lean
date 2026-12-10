@@ -32,7 +32,7 @@ whose split Grothendieck group is the projective `K₀`.
   between the two categories, which induces the transfer `K₀(S) → K₀(R)`.
 
 The module-level statements are the `Module.Finite` and `Module.Projective` instances on
-`TauCeti.BalancedExtension f P`, and `RingHom.isFG_restrictScalars_of_finite` together with
+`TauCeti.BalancedExtension f P`, and `RingHom.finite_restrictScalars_iff_of_finite` together with
 `RingHom.projective_restrictScalars_of_projective`.
 
 ## Main definitions
@@ -41,6 +41,8 @@ The module-level statements are the `Module.Finite` and `Module.Projective` inst
   between the categories of finitely generated projective modules.
 * `RingHom.finiteProjectiveModulesExtendScalarsCompιIso`: followed by the inclusion into all
   modules, it is extension of scalars `TauCeti.BalancedExtension.functor` on all modules.
+* `RingHom.finiteProjectiveModulesExtendScalarsObjEquiv`: over commutative rings, the base change
+  `S ⊗_R P` is the extended module.
 * `RingHom.finiteProjectiveModulesExtendScalarsCompIso`: for a commuting square
   `g₁ ∘ f₁ = g₂ ∘ f₂` of ring homomorphisms, the natural isomorphism between extending along `f₁`
   then `g₁` and along `f₂` then `g₂`, through extension along the common composite.
@@ -172,6 +174,22 @@ theorem finiteProjectiveModulesExtendScalars_comp_obj_obj {T : Type u} [Ring T] 
       (congrArg (BalancedExtension.functor g).obj
         ((f.finiteProjectiveModulesExtendScalars_obj_obj P).trans
           (BalancedExtension.functor_obj f P.obj).symm))
+
+section CommRing
+
+variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
+
+/-- Over commutative rings, the base change `S ⊗_R P` of a finitely generated projective module
+`P` along `f` is its extension of scalars, by `TauCeti.BalancedExtension.tensorProductEquiv`. -/
+noncomputable def finiteProjectiveModulesExtendScalarsObjEquiv
+    (P : (finiteProjectiveModules R).FullSubcategory) :
+    letI := f.toAlgebra
+    TensorProduct R S P.obj ≃ₗ[S] (f.finiteProjectiveModulesExtendScalars.obj P).obj :=
+  letI := f.toAlgebra
+  (BalancedExtension.tensorProductEquiv R S P.obj).symm.trans
+    (eqToIso (f.finiteProjectiveModulesExtendScalars_obj_obj P)).symm.toLinearEquiv
+
+end CommRing
 
 section Square
 
@@ -355,8 +373,7 @@ theorem finiteProjectiveModules_le_inverseImage_restrictScalars_iff :
       (finiteProjectiveModules_iff.mpr ⟨Module.Finite.self S, Module.Projective.of_free⟩))
   · obtain ⟨hMfin, _⟩ := finiteProjectiveModules_iff.mp hM
     exact finiteProjectiveModules_iff.mpr
-      ⟨(ModuleCat.isFG_iff _).mp (f.isFG_restrictScalars_of_finite hfin
-          ((ModuleCat.isFG_iff M).mpr hMfin)),
+      ⟨(f.finite_restrictScalars_iff_of_finite hfin M).mpr hMfin,
         f.projective_restrictScalars_of_projective hproj M⟩
 
 /-- **Restriction of scalars on finitely generated projective modules.** A ring homomorphism

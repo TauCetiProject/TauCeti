@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.LinearAlgebra.Determinant.Basic
+import Mathlib.RingTheory.MvPolynomial.Tower
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.GroupTheory.Perm.FiberSubgroup
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
 
@@ -67,6 +69,17 @@ sign appears: that is the dual Pieri rule.
   `(∏ i, X i) ^ c`.
 * `TauCeti.alternant_fin_val_eq_vandermonde`: for the exponents `0, 1, …, n - 1` the alternant
   is the Vandermonde product `∏_{i < j} (X_j - X_i)`.
+* `TauCeti.rename_equiv_alternant` and `TauCeti.alternant_card_lt_eq_prod`: renaming along a
+  bijection of alphabets, and the Vandermonde product for an arbitrary injective order `l`: the
+  alternant of the exponents `#{b | l b < l a}` is `∏ (X a - X b)` over the pairs `l b < l a`.
+* `TauCeti.sum_sign_smul_prod_X_pow_eq_prod_rename_alternant` and
+  `TauCeti.sum_sign_smul_prod_X_pow_card_lt_eq_prod`: the signed sum over the permutations
+  preserving the fibers of a map `f` is the product of the alternants of the fibers, and so, for
+  the exponents `#{b | f b = f a ∧ l b < l a}`, the Vandermonde product within the fibers.
+* `TauCeti.aeval_pow_alternant`: at the geometric progression `1, q, …, q ^ (n - 1)` the
+  alternant `a_α` is the Vandermonde product `∏_{i < j < n} (q ^ α_j - q ^ α_i)`.
+* `TauCeti.sum_sign_smul_prod_pow_eq_prod_det` and `TauCeti.sum_sign_smul_prod_pow_card_lt_eq_prod`:
+  the same identities evaluated at a point `x : σ → R`.
 * `MvPolynomial.rename_vandermonde` and `MvPolynomial.vandermonde_ne_zero`: the Vandermonde
   product is antisymmetric, and nonzero over a nontrivial ring.
 * `TauCeti.prodVandermonde`: the product of the Vandermonde polynomials of the label fibres.
@@ -114,6 +127,15 @@ theorem alternant_def (α : σ → ℕ) :
 theorem eval_alternant (x : σ → R) (α : σ → ℕ) :
     eval x (alternant σ R α) = (Matrix.of fun i j => x i ^ α j).det := by
   rw [alternant_def, RingHom.map_det]
+  congr 1
+  ext i j
+  simp
+
+/-- Changing coefficients commutes with forming an alternant. -/
+@[simp]
+theorem map_alternant (α : σ → ℕ) {S : Type*} [CommRing S] (f : R →+* S) :
+    map f (alternant σ R α) = alternant σ S α := by
+  rw [alternant_def, RingHom.map_det, alternant_def]
   congr 1
   ext i j
   simp
@@ -238,6 +260,189 @@ Vandermonde product `∏_{i < j} (X_j - X_i)`. -/
 theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
     alternant (Fin n) R (fun j => (j : ℕ)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) :=
   Matrix.det_vandermonde (X : Fin n → MvPolynomial (Fin n) R)
+
+/-- Renaming the variables along a bijection `e` of alphabets turns the alternant of `α` into
+the alternant of `α ∘ e.symm`. -/
+@[simp]
+theorem rename_equiv_alternant {τ : Type*} [Fintype τ] [DecidableEq τ] (e : τ ≃ σ)
+    (α : τ → ℕ) : rename e (alternant τ R α) = alternant σ R (α ∘ e.symm) := by
+  rw [alternant_def, alternant_def, AlgHom.map_det, ← Matrix.det_reindex_self e]
+  congr 1
+  ext i j
+  simp
+
+/-- **The Vandermonde alternant for an arbitrary order.** Let `l` be an injective map of the
+alphabet into a linear order, and `δ a` the number of letters `b` with `l b < l a`. Then the
+alternant `a_δ` is the product of `X a - X b` over the pairs with `l b < l a`. -/
+theorem alternant_card_lt_eq_prod {β : Type*} [LinearOrder β] {l : σ → β}
+    (hl : Function.Injective l) :
+    alternant σ R (fun a => #{b | l b < l a}) =
+      ∏ a, ∏ b ∈ ({b | l b < l a} : Finset σ), (X a - X b) := by
+  let _ : LinearOrder σ := LinearOrder.lift' l hl
+  -- In the order pulled back along `l`, `x < y` means `l x < l y` by definition of
+  -- `LinearOrder.lift'`.
+  have hlt (x y : σ) : x < y ↔ l x < l y := Iff.rfl
+  let g : Fin (Fintype.card σ) ≃o σ := Fintype.orderIsoFinOfCardEq σ rfl
+  -- The letters below `a` are the images under `g` of the numbers below `g.symm a`.
+  have hfilter (a : σ) :
+      ({b | l b < l a} : Finset σ) = (Finset.Iio (g.symm a)).map g.toEquiv.toEmbedding := by
+    ext b
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_Iio]
+    constructor
+    · intro hb
+      exact ⟨g.symm b, g.symm.lt_iff_lt.2 ((hlt b a).2 hb), by simp⟩
+    · rintro ⟨i, hi, rfl⟩
+      have := g.lt_iff_lt.2 hi
+      rw [OrderIso.apply_symm_apply] at this
+      exact (hlt _ _).1 this
+  have hδ : (fun a => #{b | l b < l a}) = (fun i : Fin (Fintype.card σ) => (i : ℕ)) ∘
+      g.toEquiv.symm := by
+    funext a
+    -- The count is `#(Iio (g.symm a)) = g.symm a` in `Fin (card σ)`.
+    simp [hfilter]
+  rw [hδ, ← rename_equiv_alternant, alternant_fin_val_eq_vandermonde]
+  simp only [map_prod, map_sub, rename_X]
+  rw [Finset.prod_comm' (t' := univ) (s' := fun j => Finset.Iio j) (by simp [and_comm]),
+    ← g.toEquiv.prod_comp]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  rw [hfilter, Finset.prod_map]
+  simp
+
+/-- **Signed sums over the permutations preserving the fibers of a map.** For `f` on the alphabet
+and exponents `e`, the signed sum of the monomials `∏ a, X (w a) ^ e a` over the permutations `w`
+preserving the fibers of `f` (`TauCeti.fiberSubgroup f`) is the product, over the values `k` of
+`f`, of the alternants of the fibers `{a // f a = k}` with the exponents `e`, renamed into `σ`. -/
+theorem sum_sign_smul_prod_X_pow_eq_prod_rename_alternant {ι : Type*} [DecidableEq ι]
+    (f : σ → ι) (e : σ → ℕ) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+        Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ e a =
+      ∏ k ∈ univ.image f, rename Subtype.val (alternant {a // f a = k} R (e ∘ Subtype.val)) := by
+  let M : Matrix σ σ (MvPolynomial σ R) := Matrix.of fun i j ↦ if f i = f j then X i ^ e j else 0
+  -- In the Leibniz expansion of `det M`, only the permutations preserving the fibers contribute.
+  have h_det : M.det = ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+      Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ e a := by
+    rw [Matrix.det_apply, Finset.sum_filter]
+    refine Finset.sum_congr rfl fun w _ ↦ ?_
+    split_ifs with hw
+    · simp [M, hw]
+    · obtain ⟨a, ha⟩ := not_forall.1 hw
+      rw [Finset.prod_eq_zero (mem_univ a) (by simp [M, ha]), smul_zero]
+  -- For any linear order on `ι`, `M` is block triangular for `f`, with the fiber alternants as
+  -- its blocks.
+  let _ : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
+  have hM : M.BlockTriangular f := fun i j h ↦ by simp [M, h.ne']
+  rw [← h_det, hM.det]
+  refine Finset.prod_congr (by congr) fun k _ ↦ ?_
+  rw [alternant_def, AlgHom.map_det]
+  congr 1
+  refine Matrix.ext fun i j ↦ ?_
+  simp [M, Matrix.toSquareBlock, i.property, j.property]
+
+/-- **The Vandermonde alternant within the fibers of a map.** Let `f` be a map on the alphabet,
+`l` be a map into a linear order that is injective on each fiber of `f`, and `δ a` the number of
+letters `b` in the fiber of `a` with `l b < l a`. Then the signed sum of the monomials
+`∏ a, X (w a) ^ δ a` over the permutations `w` preserving the fibers of `f`
+(`TauCeti.fiberSubgroup f`) is the product of `X a - X b` over the pairs in a common fiber with
+`l b < l a`. -/
+theorem sum_sign_smul_prod_X_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι] [LinearOrder β]
+    (f : σ → ι) {l : σ → β} (hl : ∀ a b, f a = f b → l a = l b → a = b) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+        Perm.sign w • ∏ a, (X (w a) : MvPolynomial σ R) ^ #{b | f b = f a ∧ l b < l a} =
+      ∏ a, ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (X a - X b) := by
+  rw [sum_sign_smul_prod_X_pow_eq_prod_rename_alternant, ← Finset.prod_fiberwise_of_maps_to
+    (t := univ.image f) (g := f) (fun a _ ↦ mem_image_of_mem f (mem_univ a))]
+  refine Finset.prod_congr rfl fun k _ ↦ ?_
+  -- The letters of the fiber of `a` below `a` correspond to those of the subtype of the fiber.
+  have h_map (a : {a // f a = k}) :
+      ({b | l b < l a} : Finset {a // f a = k}).map (Function.Embedding.subtype _) =
+        ({b | f b = f a ∧ l b < l a} : Finset σ) := by
+    ext b
+    simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+      Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right,
+      a.property, exists_prop]
+  have hδ : (fun a ↦ #{b | f b = f a ∧ l b < l a}) ∘ Subtype.val =
+      fun a : {a // f a = k} ↦ #({b | l b < l a} : Finset {a // f a = k}) := by
+    funext a
+    rw [Function.comp_apply, ← h_map, Finset.card_map]
+  -- On each fiber, the alternant is the Vandermonde product of `alternant_card_lt_eq_prod`.
+  have h_fiber := alternant_card_lt_eq_prod (σ := {a // f a = k}) (R := R) (l := fun a ↦ l a.val)
+    fun a b h ↦ Subtype.ext (hl a b (a.property.trans b.property.symm) h)
+  rw [hδ, h_fiber]
+  simp only [map_prod, map_sub, rename_X]
+  rw [Finset.prod_subtype (p := fun a ↦ f a = k) ({a | f a = k} : Finset σ) (fun a ↦ by simp)
+    fun i ↦ ∏ b ∈ ({b | f b = f i ∧ l b < l i} : Finset σ), (X i - X b)]
+  refine Finset.prod_congr rfl fun a _ ↦ ?_
+  simp only [← h_map, Finset.prod_map, Function.Embedding.coe_subtype]
+
+/-- **The fiber factorization at a point.** For any `x : σ → R`, the signed sum over the
+permutations preserving the fibers of `f` of `∏ a, x (w a) ^ e a` is the product over the fibers
+of `f` of the determinants `det (x i ^ e j)` of the fibers. -/
+theorem sum_sign_smul_prod_pow_eq_prod_det {ι : Type*} [DecidableEq ι] (f : σ → ι) (e : σ → ℕ)
+    (x : σ → R) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)), Perm.sign w • ∏ a, x (w a) ^ e a =
+      ∏ k ∈ univ.image f, (Matrix.of fun i j : {a // f a = k} ↦ x i ^ e j).det := by
+  simpa only [map_sum, Units.smul_def, map_zsmul, map_prod, map_pow, eval_X, eval_rename,
+    eval_alternant, Function.comp_apply] using
+    congrArg (eval x) (sum_sign_smul_prod_X_pow_eq_prod_rename_alternant (R := R) f e)
+
+/-- **The denominator formula within the fibers at a point.** For `l` injective on each fiber of
+`f` and `x : σ → R`, the signed sum over the permutations preserving the fibers of
+`∏ a, x (w a) ^ #{b | f b = f a ∧ l b < l a}` is `∏ (x a - x b)` over the pairs in a common fiber
+with `l b < l a`. -/
+theorem sum_sign_smul_prod_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι] [LinearOrder β]
+    (f : σ → ι) {l : σ → β} (hl : ∀ a b, f a = f b → l a = l b → a = b) (x : σ → R) :
+    ∑ w ∈ ({w | ∀ a, f (w a) = f a} : Finset (Perm σ)),
+        Perm.sign w • ∏ a, x (w a) ^ #{b | f b = f a ∧ l b < l a} =
+      ∏ a, ∏ b ∈ ({b | f b = f a ∧ l b < l a} : Finset σ), (x a - x b) := by
+  simpa only [map_sum, Units.smul_def, map_zsmul, map_prod, map_pow, map_sub, eval_X] using
+    congrArg (eval x) (sum_sign_smul_prod_X_pow_card_lt_eq_prod (R := R) f hl)
+
+/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
+theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      Perm.sign (Fin.revPerm : Perm (Fin n)) • alternant (Fin n) R (fun i => i.val) := by
+  rw [← alternant_comp_perm]
+  apply congrArg (alternant (Fin n) R)
+  funext i
+  simp only [Function.comp_apply, Fin.revPerm_apply]
+
+/-- The descending-staircase alternant is the Vandermonde product with differences
+`X i - X j` for `i < j`. -/
+theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      ∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j) := by
+  have he : alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      rename Fin.revPerm (alternant (Fin n) R (fun i => i.val)) := by
+    rw [alternant_rev_fin_val_eq_sign_smul, rename_alternant]
+  rw [he, alternant_fin_val_eq_vandermonde]
+  simp only [map_prod, map_sub, rename_X, Fin.revPerm_apply]
+  rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp),
+    ← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
+  refine prod_bij (fun x _ => (x.2.rev, x.1.rev)) ?_ ?_ ?_ ?_
+  · intro x hx
+    simpa using (mem_filter.mp hx).2
+  · intro x _ y _ hxy
+    simpa [Prod.ext_iff, and_comm] using hxy
+  · intro x hx
+    exact ⟨(x.2.rev, x.1.rev), by simpa using hx, by simp⟩
+  · intro x _
+    rfl
+
+/-- **An alternant at a geometric progression.** Evaluating `a_α` at `1, q, …, q ^ (n - 1)`, in any
+`R`-algebra, gives the determinant `det ((q ^ α_j) ^ i)`, the transposed Vandermonde determinant of
+the powers `q ^ α_j`: `a_α(1, q, …, q ^ (n - 1)) = ∏_{i < j < n} (q ^ α_j - q ^ α_i)`. -/
+theorem aeval_pow_alternant {n : ℕ} {A : Type*} [CommRing A] [Algebra R A] (q : A)
+    (α : ℕ → ℕ) :
+    aeval (fun i : Fin n => q ^ (i : ℕ)) (alternant (Fin n) R fun j => α j) =
+      ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, (q ^ α j - q ^ α i) := by
+  rw [← aeval_map_algebraMap A, map_alternant, aeval_eq_eval, eval_alternant,
+    ← Matrix.det_transpose]
+  have hmat : Matrix.transpose (Matrix.of fun i j : Fin n => (q ^ (i : ℕ)) ^ α j) =
+      Matrix.vandermonde fun j : Fin n => q ^ α j := by
+    ext i j
+    simp [Matrix.vandermonde_apply, ← pow_mul, mul_comm]
+  rw [hmat, Matrix.det_vandermonde,
+    Fin.prod_prod_Ioi_eq_prod_range_prod_Ico n fun i j => q ^ α j - q ^ α i]
 
 /-- **The power-sum multiplication rule for alternants**: multiplying `a_α` by the power sum
 `p_r = ∑ᵢ X_i ^ r` gives the sum of the alternants obtained from `α` by raising a single exponent

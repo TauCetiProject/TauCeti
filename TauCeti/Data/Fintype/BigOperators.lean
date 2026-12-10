@@ -8,14 +8,19 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Order.Prod.Lex.Basic
+public import Mathlib.Order.Sum.Order
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Algebra.Module.Defs
 import Mathlib.Tactic.Linarith
 import Mathlib.Algebra.NoZeroSMulDivisors.Basic
 import Mathlib.Tactic.Module
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # Sums over finite types
+
+`Fintype.sum_sumLex_ne_inl` splits a sum over a lexicographic sum of two finite types
+with a deleted left index into sums over the remaining left indices and all right indices.
 
 A sum of values that are all equal to `d` on the indices satisfying `p`, and zero elsewhere, is
 the number of such indices times `d` (`Fintype.sum_ite_eq_card_nsmul`).
@@ -49,7 +54,12 @@ over the labels `v` (`Fintype.sum_labelDev`) and has absolute value at most one
 Quasirandom splitting arguments average it over all labellings.
 
 Selecting, among all maps, those that agree with a fixed map `f` away from a coordinate `i` and
-summing over them is summing over the value at `i` (`Fintype.sum_ite_eq_update`). A sum over maps
+summing over them is summing over the value at `i` (`Fintype.sum_ite_eq_update`). A double sum
+`∑ i, ∑ k, B (update (update u i (a i)) k (c i k))` splits into its diagonal part
+`∑ i, B (update u i (c i i))` and its off-diagonal part (`Fintype.sum_sum_update_update`), in
+which the two updating families may be exchanged (`Fintype.sum_sum_ite_update_update_comm`).
+Commutator computations for derivations acting on all arguments of a multilinear map use this.
+A sum over maps
 on `Fin (n + 1)` splits as a sum over their first `n` values and their last value
 (`Fintype.sum_fin_snoc`). A sum over pairs in `(α × β) × (γ × δ)` whose first coordinates satisfy
 `r p.1.1 p.2.1` splits over pairs in `α × γ` satisfying `r` and both second coordinates
@@ -63,6 +73,14 @@ A triple sum `∑ i, ∑ k, ∑ l, c i k l • x i k l` of a coefficient invaria
 permutations of its indices against a family whose cyclic sums `x i k l + x k l i + x l i k`
 vanish is zero (`Fintype.sum_sum_sum_smul_eq_zero_of_cyclic`), over any field of characteristic
 zero.
+
+Summing a function of the last nonzero coordinate `j ≥ m` over all vectors `c : ι → k` that are
+nonzero on a finset `I` counts each `j ≥ m` bounding `I` from above
+`(|k| - 1) ^ #(insert j I) * |k| ^ #{r : ι | r < j ∧ r ∉ I}` times
+(`Fintype.sum_by_last_nonzero_coord`), and
+`Fintype.pow_card_mul_pow_card_insert_mul_pow_card_filter_lt_notMem` relates these coefficients for
+a finset `I` strictly below `j` to the unconstrained coefficient
+`(|k| - 1) * |k| ^ #{r : ι | r < j}`.
 -/
 
 public section
@@ -70,6 +88,24 @@ public section
 open Finset
 
 namespace Fintype
+
+/-- Deleting a left index from a lexicographic sum of finite types splits the sum into
+the remaining left indices and the entire right summand. -/
+theorem sum_sumLex_ne_inl {α β S : Type*} [Fintype β] [AddCommMonoid S] (a : α)
+    [Fintype {i : α // i ≠ a}] [Fintype {x : α ⊕ₗ β // x ≠ toLex (Sum.inl a)}]
+    (f : {x : α ⊕ₗ β // x ≠ toLex (Sum.inl a)} → S) :
+    ∑ x, f x = (∑ i : {i : α // i ≠ a},
+        f ⟨toLex (Sum.inl i.val), by simpa using i.property⟩) +
+      ∑ j : β, f ⟨toLex (Sum.inr j), by simp⟩ := by
+  let e : ({i : α // i ≠ a} ⊕ β) ≃ {x : α ⊕ₗ β // x ≠ toLex (Sum.inl a)} :=
+    (Equiv.sumSubtypeNe a).trans (toLex.subtypeEquiv fun _ ↦ by simp)
+  have he (x : {i : α // i ≠ a} ⊕ β) :
+      (e x).val = toLex (Sum.map Subtype.val id x) := by
+    simp only [e, Equiv.trans_apply, Equiv.subtypeEquiv_apply, Equiv.coe_sumSubtypeNe_apply]
+  rw [← e.sum_comp f, Fintype.sum_sum_type]
+  congr 1 <;> apply Finset.sum_congr rfl <;> intro i _ <;>
+    exact congrArg f (Subtype.ext (by simp only [he, Sum.map_inl,
+      Sum.map_inr, id_eq]))
 
 /-- A sum of values `f i` over the indices satisfying `p`, all of which are equal to `d`, is the
 number of such indices times `d`. -/
@@ -318,6 +354,37 @@ theorem prod_ite_eq_update {ι α M : Type*} [Fintype ι] [DecidableEq ι] [Fint
       simp
   rw [himage, prod_image fun x _ y _ h ↦ Function.update_injective f i h]
 
+open Function in
+/-- A double sum of a function of twice updated families splits into its diagonal, where the
+second update overwrites the first, and its off-diagonal part. -/
+theorem sum_sum_update_update {ι P Q : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid Q]
+    (B : (ι → P) → Q) (u a : ι → P) (c : ι → ι → P) :
+    ∑ i, ∑ k, B (update (update u i (a i)) k (c i k)) =
+      ∑ i, B (update u i (c i i)) +
+        ∑ i, ∑ k, if k = i then 0 else B (update (update u i (a i)) k (c i k)) := by
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h (k : ι) : B (update (update u i (a i)) k (c i k)) =
+      (if k = i then B (update (update u i (a i)) k (c i k)) else 0) +
+        (if k = i then 0 else B (update (update u i (a i)) k (c i k))) := by
+    split_ifs <;> simp
+  rw [Finset.sum_congr rfl fun k _ ↦ h k, Finset.sum_add_distrib, Finset.sum_ite_eq']
+  simp
+
+open Function in
+/-- In the off-diagonal part of a double sum of a function of twice updated families, the two
+families may be exchanged, since updating two different slots does not depend on the order. -/
+theorem sum_sum_ite_update_update_comm {ι P Q : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommMonoid Q] (B : (ι → P) → Q) (u a b : ι → P) :
+    ∑ i, ∑ k, (if k = i then 0 else B (update (update u i (a i)) k (b k))) =
+      ∑ i, ∑ k, (if k = i then 0 else B (update (update u i (b i)) k (a k))) := by
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  rcases eq_or_ne k i with rfl | hki
+  · simp
+  · simp only [hki, hki.symm, ↓reduceIte]
+    rw [update_comm hki.symm]
+
 /-- A product over the maps on `Fin (n + 1)` splits as a product over their restrictions to the
 first `n` coordinates and over their last values, glued back together with `Fin.snoc`. -/
 @[to_additive /-- A sum over the maps on `Fin (n + 1)` splits as a sum over their restrictions to
@@ -455,5 +522,74 @@ theorem sum_sum_sum_smul_eq_zero_of_cyclic {ι R W : Type*} [Fintype ι] [Field 
     rw [← h]
     module
   exact (smul_eq_zero.1 h₃).resolve_left (OfNat.ofNat_ne_zero 3)
+
+/-- Summing `a j` over the last nonzero coordinate `j ≥ m` of all vectors `c : ι → k` that are
+nonzero on a finset `I`: each `j ≥ m` bounding `I` from above occurs
+`(|k| - 1) ^ #(insert j I) * |k| ^ #{r : ι | r < j ∧ r ∉ I}` times.
+
+Adapted from `New.sum_by_last_nonzero_coord` in `src/Lib/LocalGL/Iwahori/SphericalExponents.lean`
+of `lsernau/grh-lean` (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026
+Anthropic PBC). -/
+theorem sum_by_last_nonzero_coord {k ι M : Type*} [Zero k] [Fintype k] [DecidableEq k]
+    [Fintype ι] [LinearOrder ι] [AddCommMonoid M] (m : ι) (I : Finset ι) (a : ι → M) :
+    ∑ c : ι → k with ∀ s ∈ I, c s ≠ 0,
+      ∑ j : ι with m ≤ j ∧ c j ≠ 0 ∧ ∀ r > j, c r = 0, a j =
+      ∑ j : ι with m ≤ j ∧ ∀ s ∈ I, s ≤ j,
+        ((Fintype.card k - 1) ^ #(insert j I) *
+          Fintype.card k ^ #{r : ι | r < j ∧ r ∉ I}) • a j := by
+  let allowed (j r : ι) : Finset k :=
+    if r ∈ insert j I then univ.erase 0 else if j < r then {0} else univ
+  refine (Finset.sum_comm' (s' := fun j ↦ Fintype.piFinset (allowed j)) fun c j ↦ ?_).trans
+    (Finset.sum_congr rfl fun j _ ↦ ?_)
+  · simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset, allowed]; grind
+  · rw [sum_const, Fintype.card_piFinset]
+    congr 1
+    let below : Finset ι := univ.filter fun r ↦ r < j ∧ r ∉ I
+    have hdisj : Disjoint (insert j I) below := by rw [disjoint_left]; grind
+    calc ∏ r : ι, #(allowed j r)
+        = ∏ r ∈ insert j I ∪ below, #(allowed j r) := by
+          refine (Finset.prod_subset (subset_univ _) fun r _ hr ↦ ?_).symm
+          have hr1 : r ∉ insert j I := fun h ↦ hr (mem_union_left _ h)
+          have hjr : j < r := by grind
+          simp only [allowed, ite_eq_right hr1, ite_eq_left hjr, card_singleton]
+      _ = (∏ r ∈ insert j I, #(allowed j r)) * ∏ r ∈ below, #(allowed j r) := prod_union hdisj
+      _ = (Fintype.card k - 1) ^ #(insert j I) * Fintype.card k ^ #below := by
+          congr 1
+          · rw [← prod_const]
+            exact Finset.prod_congr rfl fun r hr ↦ by simp only [allowed, ite_eq_left hr,
+              card_erase_of_mem (mem_univ (0 : k)), card_univ]
+          · rw [← prod_const]
+            exact Finset.prod_congr rfl fun r hr ↦ by
+              have hlt : r < j := (mem_filter.mp hr).right.left
+              have hr1 : r ∉ insert j I := by grind
+              simp only [allowed, ite_eq_right hr1, ite_eq_right (not_lt.mpr hlt.le), card_univ]
+
+/-- For a finset `I` of indices strictly below `j` in a finite preorder `ι`, multiplying the
+counting coefficient `b ^ #(insert j I) * a ^ #{r | r < j ∧ r ∉ I}` by `a ^ #I` recovers
+`b ^ #I * (b * a ^ #{r | r < j})`. -/
+theorem pow_card_mul_pow_card_insert_mul_pow_card_filter_lt_notMem {ι R : Type*} [Fintype ι]
+    [Preorder ι] [DecidableLT ι] [DecidableEq ι] [CommSemiring R] (a b : R) {I : Finset ι}
+    {j : ι} (hI : ∀ s ∈ I, s < j) :
+    a ^ #I * (b ^ #(insert j I) * a ^ #{r : ι | r < j ∧ r ∉ I}) =
+      b ^ #I * (b * a ^ #{r : ι | r < j}) := by
+  have hj : j ∉ I := fun h ↦ lt_irrefl j (hI j h)
+  have hsub : (univ.filter fun r : ι ↦ r < j ∧ r ∉ I) = (univ.filter fun r : ι ↦ r < j) \ I := by
+    ext r
+    simp only [mem_filter, mem_univ, true_and, mem_sdiff]
+  have hcard : #{r : ι | r < j ∧ r ∉ I} + #I = #{r : ι | r < j} := by
+    rw [hsub]
+    exact card_sdiff_add_card_eq_card fun s hs ↦ mem_filter.mpr ⟨mem_univ s, hI s hs⟩
+  rw [card_insert_of_notMem hj, pow_succ, ← hcard, pow_add]
+  ac_rfl
+
+/-- Repeating each index `i` of `ι` as often as the cardinality of `κ i`, in some enumeration `e` of
+the resulting sigma type, the members `a` whose index satisfies `P` number
+`∑ i with P i, Fintype.card (κ i)`. -/
+theorem card_filter_equiv_sigma {ι α : Type*} {κ : ι → Type*} [Fintype ι] [∀ i, Fintype (κ i)]
+    [Fintype α] (e : (Σ i, κ i) ≃ α) (P : ι → Prop) [DecidablePred P] :
+    #{a : α | P (e.symm a).1} = ∑ i ∈ {i | P i}, Fintype.card (κ i) := by
+  rw [Finset.card_equiv e.symm (t := {x : (Σ i, κ i) | P x.1}) (by simp), Finset.card_eq_sum_ones,
+    Finset.sum_filter, Fintype.sum_sigma, Finset.sum_filter]
+  exact Finset.sum_congr rfl fun i _ ↦ by split_ifs <;> simp
 
 end Fintype

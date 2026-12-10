@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.Analysis.InnerProductSpace.Nondegenerate
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
+import Mathlib.Analysis.InnerProductSpace.Dual
 
 /-!
 # Metric trace of a bilinear map
@@ -34,7 +35,8 @@ covariant tensor, making it independent of any choice of basis.
   canonical covariant tensor is `∑ᵢ bᵢ ⊗ b'ᵢ`, where `b'` is the dual basis of `b` for the inner
   product.
 * `LinearMap.BilinMap.metricTrace_eq_sum`: in an orthonormal basis, the metric trace is the sum of
-  the diagonal values.
+  the diagonal values, so it is at most the dimension times a bound on these
+  (`LinearMap.BilinMap.norm_metricTrace_le`).
 * `LinearMap.BilinMap.metricTrace_eq_sum_dualBasis`: in an arbitrary basis, the metric trace pairs
   the basis with its metric dual basis.
 * `LinearMap.BilinMap.metricTrace_eq_sum_inv_gram`: in an arbitrary basis, the metric trace
@@ -104,6 +106,14 @@ theorem metricTrace_eq_sum {ι : Type*} [Fintype ι] (B : BilinMap ℝ W N)
   rw [metricTrace_apply, InnerProductSpace.canonicalCovariantTensor_eq_sum W b, map_sum]
   simp only [TensorProduct.lift.tmul]
 
+/-- The metric trace of a bilinear map with values in a normed space is at most the dimension
+times a bound on its diagonal values in an orthonormal basis. -/
+theorem norm_metricTrace_le {G : Type*} [SeminormedAddCommGroup G] [NormedSpace ℝ G] {ι : Type*}
+    [Fintype ι] (B : BilinMap ℝ W G) (b : OrthonormalBasis ι ℝ W) {C : ℝ}
+    (hB : ∀ i, ‖B (b i) (b i)‖ ≤ C) : ‖metricTrace B‖ ≤ Module.finrank ℝ W * C := by
+  rw [metricTrace_eq_sum B b, Module.finrank_eq_card_basis b.toBasis]
+  simpa using norm_sum_le_of_le Finset.univ fun i _ ↦ hB i
+
 /-- On a real inner product line, the metric trace is the value on any unit vector
 in both slots. -/
 theorem metricTrace_eq_apply_of_finrank_eq_one (B : BilinMap ℝ W N)
@@ -160,7 +170,7 @@ theorem metricTrace_compl₁₂_linearIsometryEquiv {W' : Type*} [NormedAddCommG
       metricTrace B := by
   let b := stdOrthonormalBasis ℝ W
   rw [metricTrace_eq_sum _ b, metricTrace_eq_sum B (b.map e)]
-  simp only [LinearMap.compl₁₂_apply, OrthonormalBasis.map_apply, LinearEquiv.coe_coe,
+  simp only [LinearMap.compl₁₂_apply, OrthonormalBasis.map_apply, LinearEquiv.coe_toLinearMap,
     LinearIsometryEquiv.coe_toLinearEquiv]
 
 /-- The metric trace of the rank-one bilinear map `(v, w) ↦ ⟪u, v⟫ • A w` is `A u`. For the
@@ -192,6 +202,24 @@ theorem metricTrace_inner : metricTrace (innerₗ W) = Module.finrank ℝ W := b
   simp
 
 end LinearMap.BilinMap
+
+/-- The squared norm of a real linear functional is its inverse Gram contraction in any basis. -/
+theorem Module.Basis.norm_dual_sq_eq_sum_inv_gram
+    {V ι : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι ℝ V) (L : V →L[ℝ] ℝ) :
+    ‖L‖ ^ 2 = ∑ i, ∑ j, (Matrix.gram ℝ b)⁻¹ i j * (L (b i) * L (b j)) := by
+  let := b.finiteDimensional_of_finite
+  let B := (LinearMap.mul ℝ ℝ).compl₁₂ L.toLinearMap L.toLinearMap
+  calc
+    _ = LinearMap.BilinMap.metricTrace B := by
+      rw [(stdOrthonormalBasis ℝ V).norm_dual,
+        LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ V)]
+      simp only [B, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
+        ContinuousLinearMap.coe_coe, pow_two]
+    _ = _ := by
+      rw [LinearMap.BilinMap.metricTrace_eq_sum_inv_gram B b]
+      simp only [B, LinearMap.compl₁₂_apply, LinearMap.mul_apply',
+        ContinuousLinearMap.coe_coe, smul_eq_mul]
 
 namespace LinearMap
 

@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Commensurable
+import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
@@ -45,6 +46,8 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 
 * `HeckeRing.GLn.mem_integralGL_iff`: `g ∈ GL_ι(R)` exactly when `g` is the image of an integral
   matrix with unit determinant.
+* `HeckeRing.GLn.transpose_inv_mul_transpose_mem_integralGL_iff`: transposition swaps left and
+  right cosets of `GL_ι(R)`, `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly when `GL_ι(R) g = GL_ι(R) h`.
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
   `γ ∈ GL_ι(R)` with integral entries lies in `GL_ι(R)`, since its determinant is that of `γ`
   (`HeckeRing.GLn.det_inv_mul_map_mul`).
@@ -105,12 +108,40 @@ theorem inverseTranspose_mem_integralGL_iff {g : GL ι K} :
   · rintro ⟨u, rfl⟩
     exact ⟨GeneralLinearGroup.inverseTranspose u, hmap u⟩
 
+/-- Inverse transpose maps `GL_ι(R)` onto itself. -/
+theorem image_inverseTranspose_integralGL :
+    GeneralLinearGroup.inverseTranspose '' (integralGL R K ι : Set (GL ι K)) =
+      (integralGL R K ι : Set (GL ι K)) := by
+  rw [Set.image_eq_preimage_of_inverse GeneralLinearGroup.inverseTranspose_inverseTranspose
+    GeneralLinearGroup.inverseTranspose_inverseTranspose]
+  exact Set.ext fun _ ↦ inverseTranspose_mem_integralGL_iff
+
+/-- Membership in an `integralGL` double coset is preserved by `inverseTranspose`. -/
+theorem inverseTranspose_mem_doubleCoset_integralGL_iff {g h : GL ι K} :
+    GeneralLinearGroup.inverseTranspose h ∈
+        DoubleCoset.doubleCoset (GeneralLinearGroup.inverseTranspose g)
+          (integralGL R K ι) (integralGL R K ι) ↔
+      h ∈ DoubleCoset.doubleCoset g (integralGL R K ι) (integralGL R K ι) := by
+  simpa only [image_inverseTranspose_integralGL] using
+    DoubleCoset.mem_doubleCoset_image_iff GeneralLinearGroup.inverseTranspose.injective
+      g (integralGL R K ι : Set (GL ι K)) (integralGL R K ι : Set (GL ι K)) h
+
 /-- Transposition preserves `GL_ι(R)`. -/
 theorem transposeMulEquiv_mem_integralGL {g : GL ι K} (hg : g ∈ integralGL R K ι) :
     (GeneralLinearGroup.transposeMulEquiv ι g).unop ∈ integralGL R K ι := by
   rw [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv,
     inverseTranspose_mem_integralGL_iff]
   exact Subgroup.inv_mem _ hg
+
+/-- **Transposition swaps left and right cosets of `GL_ι(R)`**: `gᵀ GL_ι(R) = hᵀ GL_ι(R)` exactly
+when `GL_ι(R) g = GL_ι(R) h`. -/
+theorem transpose_inv_mul_transpose_mem_integralGL_iff (g h : GL ι K) :
+    ((GeneralLinearGroup.transposeMulEquiv ι g).unop)⁻¹ *
+        (GeneralLinearGroup.transposeMulEquiv ι h).unop ∈ integralGL R K ι ↔
+      h * g⁻¹ ∈ integralGL R K ι := by
+  simp only [GeneralLinearGroup.unop_transposeMulEquiv_eq_inverseTranspose_inv, ← map_inv,
+    ← map_mul, inverseTranspose_mem_integralGL_iff, ← inv_mem_iff (x := h * g⁻¹),
+    _root_.mul_inv_rev, inv_inv]
 
 /-- When `R → K` is injective, an invertible matrix over `K` whose determinant is the image of a
 unit of `R` lies in `GL_ι(R)` as soon as its entries lie in `R`. -/

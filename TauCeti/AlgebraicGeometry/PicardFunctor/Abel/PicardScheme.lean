@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Jacobi
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Scheme
-import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
 # The Abel morphism into the Picard scheme
@@ -68,14 +67,6 @@ private def graphClass {T : Over S} (x : T ⟶ Over.mk f) : LineBundleClass (pul
   (LineBundleClass.mk (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
     (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf)⁻¹
 
-variable {f} in
-/-- The Abel map sends the graph divisor of `x` to the class of `𝒪(Γₓ)`. -/
-private lemma abelMap_app_graphDivisor {T : Over S} (x : T ⟶ Over.mk f) :
-    (abelMap f).app (op T) (ULift.up ((graphDivisor f).app (op T) x)) =
-      (QuotientGroup.mk (graphClass x) : (relativePicardPresheaf f).obj (op T)) := by
-  rw [abelMap_app_apply, graphClass, LineBundleClass.mk_toInvertibleSheaf_congr _ _
-    (graphDivisor_app_apply_val x)]
-
 /-- **The Abel map on points**: the natural transformation from the functor of points of `X`
 over `S` to the relative Picard fppf sheaf sending a `T`-point `x` to the class of the line
 bundle `𝒪(Γₓ)` of its graph (`abelMapToPicFppf_app_apply`). It is the graph divisor followed by
@@ -108,7 +99,7 @@ private lemma abelMapToPicFppf_app_graphClass {T : Over S} (x : T ⟶ Over.mk f)
       (relativePicardToFppfSheaf f).app (op T)
         (relativePicardAddPresheafMk f (op T) (graphClass x)) := by
   rw [abelMapToPicFppf_app_eq_relativePicardToFppfSheafOfMul, abelMap_app_graphDivisor,
-    relativePicardToFppfSheafOfMul_app_mk]
+    relativePicardToFppfSheafOfMul_app_mk, graphClass]
 
 -- The source and target of `(abelMapToPicFppf f).app (op T)` are spelled out in their
 -- simp-normal form, so that the left-hand side passes the `simpNF` linter.

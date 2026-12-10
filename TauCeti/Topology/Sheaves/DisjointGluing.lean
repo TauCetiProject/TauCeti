@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Sheaves.SheafCondition.PairwiseIntersections
+public import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
+import Mathlib.CategoryTheory.Limits.Types.Products
 
 /-!
 # Gluing sections of sheaves on disjoint opens
@@ -17,6 +19,10 @@ condition on the intersection: the sections over the empty open form a terminal 
 sections over the union form the binary product of those over the two opens, and the forgetful
 functor sends this product to the product of the underlying types. The hypothesis holds in
 particular for sheaves of commutative rings.
+
+For sheaves of sets the same holds for any family of pairwise disjoint opens
+(`TopCat.Presheaf.IsSheaf.exists_isGluing_of_pairwise_disjoint`): a family of sections over them
+is automatically compatible, because there is a unique section over the empty open.
 -/
 
 public section
@@ -46,3 +52,21 @@ theorem exists_section_sup_of_disjoint {C : Type*} [Category* C] {FC : C → C �
     ConcreteCategory.congr_hom h₁ PUnit.unit, ConcreteCategory.congr_hom h₂ PUnit.unit⟩
 
 end TopCat.Sheaf
+
+namespace TopCat.Presheaf
+
+variable {X : TopCat.{w}}
+
+/-- Sections of a sheaf of sets on pairwise disjoint opens glue to a section on their union. There
+is no compatibility condition, since a sheaf of sets has a unique section over the empty open. -/
+theorem IsSheaf.exists_isGluing_of_pairwise_disjoint {H : X.Presheaf (Type*)} (hH : H.IsSheaf)
+    {ι : Type*} {W : ι → Opens X} (hW : _root_.Pairwise (Function.onFun Disjoint W))
+    (sf : ∀ i, H.obj (op (W i))) :
+    ∃ s : H.obj (op (iSup W)), IsGluing H W sf s := by
+  refine (hH.isSheafUniqueGluing_types sf fun i j ↦ ?_).exists
+  rcases eq_or_ne i j with rfl | hij
+  · rfl
+  · exact (Types.isTerminalEquivUnique _ (TopCat.Sheaf.isTerminalOfEqEmpty ⟨H, hH⟩
+      (disjoint_iff.1 (hW hij)))).instSubsingleton.elim _ _
+
+end TopCat.Presheaf

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Stokes.LocalIdentities
 public import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Box
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.MeasureTheory.Constructions.Pi.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -20,8 +21,11 @@ and subtracts the pairing with the same coordinate traction on the back face, wh
 normal is `-eᵢ`.
 
 The box work identity integrates the local stress identity by Mathlib's divergence theorem.
-The comparison velocity can be any `C¹` field. For two incompressible solutions with the same
-viscosity this gives Lorentz reciprocity with body forces. The velocities and pressures have
+The comparison velocity can be any `C¹` field. For a single incompressible solution,
+`boxBoundaryWork_dissipation` identifies total work with the integrated strain contraction, and
+`boxBoundaryWork_dissipation_nonneg` gives its sign for nonnegative viscosity.
+For two incompressible solutions with the same viscosity, the box work identity gives Lorentz
+reciprocity with body forces. The velocities and pressures have
 the required regularity at every point of the closed box, and the equations hold in its interior.
 The results allow degenerate boxes. A constant pressure shift changes boundary work by a
 multiple of the total comparison flux.
@@ -258,6 +262,44 @@ theorem boxBoundaryWork_eq_setIntegral_of_stressDivergence_eq_zero {a b : Fin (n
   simpa using boxBoundaryWork_add_setIntegral_dotProduct hab μ hu hp hv
     (f := 0) (fun x hx ↦ by simpa using hm x hx)
 
+/-- For ordered box endpoints `a ≤ b`, a velocity that is `C²` at every point of the closed box,
+a pressure that is `C¹` at every point of the closed box, and an incompressible Stokes solution
+satisfying the Stokes equations only in the open box, boundary work plus body-force work equals
+`2 * μ` times the integral of the symmetric velocity gradient contracted with itself. The identity
+holds for any real viscosity. -/
+theorem boxBoundaryWork_dissipation {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) {μ : ℝ}
+    {u f : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    {p : (Fin (n + 1) → ℝ) → ℝ}
+    (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 2 u x)
+    (hp : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 p x)
+    (hsol : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)), IsStokesSolutionAt μ u p f x) :
+    boxBoundaryWork a b μ u p u + (∫ x in Icc a b, u x ⬝ᵥ f x) =
+      2 * μ * ∫ x in Icc a b, ((coefficientSymmetricPart (velocityGradient u x))ᵀ *
+        coefficientSymmetricPart (velocityGradient u x)).trace := by
+  have hu₁ : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 u x :=
+    fun x hx ↦ (hu x hx).of_le (by norm_num)
+  rw [boxBoundaryWork_add_setIntegral_dotProduct hab μ hu hp hu₁
+    (fun x hx ↦ (hsol x hx).stressDivergence_add_eq_zero), ← integral_const_mul]
+  apply integral_congr_ae
+  refine ae_restrict_Icc_mem_pi_Ioo.mono fun x hx ↦ ?_
+  simp only [(hsol x hx).trace_velocityGradient_eq_zero, mul_zero, sub_zero]
+
+/-- For ordered box endpoints `a ≤ b`, a velocity that is `C²` at every point of the closed box,
+a pressure that is `C¹` at every point of the closed box, and an incompressible Stokes solution
+satisfying the Stokes equations only in the open box, the sum of boundary work and body-force work
+against the solution velocity is nonnegative when the viscosity is nonnegative. -/
+theorem boxBoundaryWork_dissipation_nonneg {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
+    {μ : ℝ} (hμ : 0 ≤ μ)
+    {u f : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    {p : (Fin (n + 1) → ℝ) → ℝ}
+    (hu : ∀ x ∈ Icc a b, ContDiffAt ℝ 2 u x)
+    (hp : ∀ x ∈ Icc a b, ContDiffAt ℝ 1 p x)
+    (hsol : ∀ x ∈ pi univ (fun i ↦ Ioo (a i) (b i)), IsStokesSolutionAt μ u p f x) :
+    0 ≤ boxBoundaryWork a b μ u p u + (∫ x in Icc a b, u x ⬝ᵥ f x) := by
+  rw [boxBoundaryWork_dissipation hab hu hp hsol]
+  exact mul_nonneg (mul_nonneg zero_le_two hμ)
+    (integral_nonneg fun _ ↦ Matrix.trace_transpose_mul_self_nonneg _)
+
 /-- **Lorentz reciprocity on a box.** The total traction and body-force work of two
 incompressible solutions is symmetric. Both solutions have the same real viscosity. -/
 theorem boxBoundaryWork_reciprocity {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ : ℝ)
@@ -336,6 +378,17 @@ theorem boxBoundaryWork_smul_right (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
   simp only [boxBoundaryWork_eq_boxBoundarySum, Pi.smul_apply, mulVec_smul]
   exact boxBoundarySum_smul a b c _
 
+/-- Boundary work is additive over a finite family of comparison fields whenever each work flux
+is continuous on the closed box. -/
+theorem boxBoundaryWork_finsetSum_right {κ : Type*} {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
+    (μ : ℝ) (u : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ) (p : (Fin (n + 1) → ℝ) → ℝ)
+    {s : Finset κ} {v : κ → (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    (hv : ∀ k ∈ s, ContinuousOn (fun x ↦ stress μ u p x *ᵥ v k x) (Icc a b)) :
+    boxBoundaryWork a b μ u p (∑ k ∈ s, v k) = ∑ k ∈ s, boxBoundaryWork a b μ u p (v k) := by
+  simp only [boxBoundaryWork_eq_boxBoundarySum, Finset.sum_apply, mulVec_sum]
+  exact boxBoundarySum_finsetSum_of_continuousOn hab
+    fun k hk i ↦ (continuous_apply i).comp_continuousOn (hv k hk)
+
 /-- Boundary work is additive in the velocity-pressure pair when its work fluxes are
 continuous and both velocities are differentiable on the closed box. -/
 theorem boxBoundaryWork_add_left {a b : Fin (n + 1) → ℝ} (hab : a ≤ b) (μ : ℝ)
@@ -367,6 +420,22 @@ theorem boxBoundaryWork_smul_left (a b : Fin (n + 1) → ℝ) (μ c : ℝ)
     boxBoundaryWork a b μ (c • u) (c • p) v = c • boxBoundaryWork a b μ u p v := by
   simp only [boxBoundaryWork_eq_boxBoundarySum, stress_const_smul, smul_mulVec, Pi.smul_apply]
   exact boxBoundarySum_smul a b c _
+
+/-- Boundary work is additive over a finite family of velocity-pressure pairs when each velocity
+is differentiable on the closed box and each work flux is continuous there. -/
+theorem boxBoundaryWork_finsetSum_left {κ : Type*} {a b : Fin (n + 1) → ℝ} (hab : a ≤ b)
+    (μ : ℝ) {s : Finset κ} {u : κ → (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ}
+    (p : κ → (Fin (n + 1) → ℝ) → ℝ) (v : (Fin (n + 1) → ℝ) → Fin (n + 1) → ℝ)
+    (hu : ∀ k ∈ s, ∀ x ∈ Icc a b, DifferentiableAt ℝ (u k) x)
+    (huv : ∀ k ∈ s, ContinuousOn (fun x ↦ stress μ (u k) (p k) x *ᵥ v x) (Icc a b)) :
+    boxBoundaryWork a b μ (∑ k ∈ s, u k) (∑ k ∈ s, p k) v =
+      ∑ k ∈ s, boxBoundaryWork a b μ (u k) (p k) v := by
+  simp only [boxBoundaryWork_eq_boxBoundarySum]
+  rw [← boxBoundarySum_finsetSum_of_continuousOn hab
+    (F := fun k i x ↦ (stress μ (u k) (p k) x *ᵥ v x) i)
+    fun k hk i ↦ (continuous_apply i).comp_continuousOn (huv k hk)]
+  refine boxBoundarySum_congr hab fun i x hx ↦ ?_
+  simp only [stress_finsetSum μ fun k hk ↦ hu k hk x hx, sum_mulVec, Finset.sum_apply]
 
 /-- Boundary work against the zero comparison field vanishes. -/
 @[simp]

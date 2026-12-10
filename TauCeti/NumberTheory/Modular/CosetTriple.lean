@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.LevelOne.Triangle.Group
 public import TauCeti.Combinatorics.PermutationTriple.Examples
 public import TauCeti.GroupTheory.QuotientGroup.MulAut
 public import TauCeti.GroupTheory.TriangleGroup.CosetTriple
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
@@ -786,7 +786,7 @@ theorem natCard_orbit_ofIndex_eq_div_automorphismOrder [NeZero n]
     (ω : MulAction.orbitRel.Quotient (ConjAct PSL(2, ℤ)) (Subgroup.ofIndex PSL(2, ℤ) n)) :
     Nat.card (MulAction.orbitRel.Quotient.orbit ω) =
       n / (modularConnectedIsoClassEquiv ω).val.automorphismOrder :=
-  Quotient.inductionOn' ω fun Γ' ↦ by
+  Quotient.inductionOn ω fun Γ' ↦ by
     let e := Γ'.val.quotientEquivFin (Subgroup.mem_ofIndex.mp Γ'.property)
     rw [MulAction.orbitRel.Quotient.orbit_mk, Nat.card_congr (Subgroup.orbitOfIndexEquiv Γ'),
       natCard_orbit_conjAct_eq_div_automorphismGroup Γ'.val e,
@@ -842,7 +842,7 @@ theorem infinite_ofIndex_zero : Infinite (Subgroup.ofIndex PSL(2, ℤ) 0) :=
   Infinite.of_surjective
     (Quotient.mk'' : Subgroup.ofIndex PSL(2, ℤ) 0 →
       MulAction.orbitRel.Quotient (ConjAct PSL(2, ℤ)) (Subgroup.ofIndex PSL(2, ℤ) 0))
-    fun q ↦ Quotient.inductionOn' q fun H ↦ ⟨H, rfl⟩
+    fun q ↦ Quotient.inductionOn q fun H ↦ ⟨H, rfl⟩
 
 /-! ### Computable conjugacy-class and subgroup counts -/
 

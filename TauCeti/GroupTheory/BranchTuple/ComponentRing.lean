@@ -38,6 +38,13 @@ extends uniquely to an algebra map out of `R` (`TauCeti.ComponentRing.lift`). Th
 `c`, the basis element of a tuple of ordered product one is central, and simultaneous
 conjugation acts on `R` by algebra maps preserving the length and the augmentation.
 
+For finite `c` and a block length `m`, the *stabilization sum* `U = ∑_(a ∈ c) r_a ^ m` is the sum
+of the basis elements of the constant tuples `(a, …, a)` of length `m`; it is homogeneous of length
+`m`. For conjugation-invariant `c`, `U` is fixed by simultaneous conjugation, and when moreover
+`a ^ m = 1` for every `a ∈ c`, each block has ordered product one, so `U` is central.
+Multiplication by `U` is the stabilization operator whose eventual bijectivity on graded
+`R`-modules is the subject of homological stability for Hurwitz spaces.
+
 ## Main definitions
 
 * `TauCeti.ComponentRing k c`: the monoid algebra of the braid-orbit monoid.
@@ -48,6 +55,7 @@ conjugation acts on `R` by algebra maps preserving the length and the augmentati
   `n`, with the instance `GradedAlgebra (TauCeti.ComponentRing.lengthGrade k c)`.
 * `TauCeti.ComponentRing.augmentation k c`: the augmentation `R → R_0 = k`.
 * `TauCeti.ComponentRing.conj k hc g`: simultaneous conjugation by `g`.
+* `TauCeti.ComponentRing.stabilizationSum k c m`: the stabilization sum `U = ∑_(a ∈ c) r_a ^ m`.
 
 ## Main results
 
@@ -68,11 +76,16 @@ conjugation acts on `R` by algebra maps preserving the length and the augmentati
   (`TauCeti.ComponentRing.algebraMap_augmentation_of_mem_lengthGrade_zero`).
 * `TauCeti.ComponentRing.single_mem_center`: the basis element of a braid orbit of ordered product
   one is central.
+* `TauCeti.ComponentRing.stabilizationSum_mem_center`,
+  `TauCeti.ComponentRing.stabilizationSum_mem_lengthGrade` and
+  `TauCeti.ComponentRing.conj_stabilizationSum`: the stabilization sum is central, homogeneous and
+  fixed by simultaneous conjugation.
 
 ## References
 
 * J. S. Ellenberg, A. Venkatesh, C. Westerland, *Homological stability for Hurwitz spaces and the
-  Cohen-Lenstra conjecture over function fields*, Ann. of Math. 183 (2016), §3.3.
+  Cohen-Lenstra conjecture over function fields*, Ann. of Math. 183 (2016), §3.3 and
+  Lemma 3.5.
 -/
 
 public section
@@ -192,7 +205,7 @@ private theorem mem_lengthGrade_iff_toAdditive {n : ℕ} {a : ComponentRing k c}
     a ∈ lengthGrade k c n ↔
       toAdditiveAlgEquiv k k (BraidOrbitMonoid c) a ∈
         AddMonoidAlgebra.gradeBy k (lengthAddHom c) n := by
-  rw [lengthGrade, Submodule.mem_comap, LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply]
+  rw [lengthGrade, Submodule.mem_comap, LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply]
 
 private theorem lengthGrade_eq_map (n : ℕ) :
     lengthGrade k c n = (AddMonoidAlgebra.gradeBy k (lengthAddHom c) n).map
@@ -412,6 +425,82 @@ theorem augmentation_conj (g : G) (a : ComponentRing k c) :
   exact algHom_ext fun b ↦ by simp
 
 end Conj
+
+/-! ### The stabilization sum -/
+
+section StabilizationSum
+
+variable [Fintype c]
+
+variable (k c) in
+/-- The stabilization sum `U = ∑_(a ∈ c) r_a ^ m` of block length `m`: the sum over `a ∈ c` of the
+basis elements of the constant tuples `(a, …, a)` of length `m`. When `m` is a multiple of the
+orders of the elements of `c`, every block has ordered product one, so for conjugation-invariant
+`c` the sum `U` is central (`TauCeti.ComponentRing.stabilizationSum_mem_center`); multiplication by
+`U` is the stabilization operator of homological stability for Hurwitz spaces. -/
+def stabilizationSum (m : ℕ) : ComponentRing k c :=
+  ∑ a : c, gen k a ^ m
+
+/-- The stabilization sum is the sum of the `m`-th powers of the generators `r_a`, `a ∈ c`. -/
+theorem stabilizationSum_def (m : ℕ) : stabilizationSum k c m = ∑ a : c, gen k a ^ m :=
+  (rfl)
+
+/-- The stabilization sum is the sum of the basis elements of the constant blocks `[a] ^ m`. -/
+theorem stabilizationSum_eq_sum_single (m : ℕ) :
+    stabilizationSum k c m = ∑ a : c, single (PresentedMonoid.of (HurwitzRel c) a ^ m) 1 := by
+  simp [stabilizationSum_def, gen_def, single_pow]
+
+/-- The stabilization sum of block length `m` lies in the piece `R_m`. -/
+theorem stabilizationSum_mem_lengthGrade (m : ℕ) :
+    stabilizationSum k c m ∈ lengthGrade k c m :=
+  Submodule.sum_mem _ fun a _ ↦ by
+    simpa using SetLike.pow_mem_graded m (gen_mem_lengthGrade (k := k) a)
+
+/-- The augmentation kills a stabilization sum of positive block length. -/
+@[simp]
+theorem augmentation_stabilizationSum {m : ℕ} (hm : m ≠ 0) :
+    augmentation k c (stabilizationSum k c m) = 0 :=
+  augmentation_eq_zero_of_mem_lengthGrade hm (stabilizationSum_mem_lengthGrade m)
+
+/-- If `a ^ m = 1` for every `a ∈ c`, every braid orbit in the support of the stabilization sum
+has ordered product one. -/
+theorem product_eq_one_of_mem_support_stabilizationSum {m : ℕ} (hm : ∀ a ∈ c, a ^ m = 1)
+    {x : BraidOrbitMonoid c} (hx : x ∈ (stabilizationSum k c m).coeff.support) : product x = 1 := by
+  by_contra h
+  apply Finsupp.mem_support_iff.1 hx
+  rw [stabilizationSum_eq_sum_single, coeff_sum, Finsupp.finsetSum_apply]
+  refine Finset.sum_eq_zero fun a _ ↦ ?_
+  rw [coeff_single]
+  refine Finsupp.single_eq_of_ne fun he ↦ h ?_
+  rw [he, map_pow, product_of, hm a a.property]
+
+variable (hc : ∀ g : G, ∀ x ∈ c, g * x * g⁻¹ ∈ c)
+
+include hc in
+/-- If `a ^ m = 1` for every `a ∈ c`, the stabilization sum is central in the component ring. -/
+theorem stabilizationSum_mem_center {m : ℕ} (hm : ∀ a ∈ c, a ^ m = 1) :
+    stabilizationSum k c m ∈ Set.center (ComponentRing k c) := by
+  rw [stabilizationSum_eq_sum_single]
+  exact Subsemiring.sum_mem (Subsemiring.center _) fun a _ ↦
+    single_mem_center hc (by rw [map_pow, product_of, hm a a.property]) 1
+
+include hc in
+/-- If `a ^ m = 1` for every `a ∈ c`, the stabilization sum commutes with every element of the
+component ring. -/
+theorem commute_stabilizationSum {m : ℕ} (hm : ∀ a ∈ c, a ^ m = 1) (x : ComponentRing k c) :
+    Commute (stabilizationSum k c m) x :=
+  ((Semigroup.mem_center_iff.1 (stabilizationSum_mem_center hc hm)) x).symm
+
+/-- Simultaneous conjugation fixes the stabilization sum: it permutes the blocks `r_a ^ m`. -/
+@[simp]
+theorem conj_stabilizationSum (g : G) (m : ℕ) :
+    conj k hc g (stabilizationSum k c m) = stabilizationSum k c m := by
+  let e : c ≃ c := (MulAut.conj g).toEquiv.subtypeEquiv fun a ↦
+    ⟨hc g a, fun h ↦ by simpa [mul_assoc] using hc g⁻¹ _ h⟩
+  simp only [stabilizationSum_def, map_sum, map_pow, conj_gen]
+  exact Fintype.sum_equiv e _ _ fun a ↦ by simp [e]
+
+end StabilizationSum
 
 end ComponentRing
 
