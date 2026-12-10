@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
+public import TauCeti.RepresentationTheory.Coset
 
 /-!
 # Vectors with a label at a split place
@@ -92,6 +93,14 @@ def HasSplitLabelAt (v : W) (Ξ : GL ι (ResidueField (w.adicCompletionIntegers 
 
 variable {ρ w hw} {v : W} {Ξ : GL ι (ResidueField (w.adicCompletionIntegers E)) → A}
 
+/-- The defining formula of `Representation.splitLabelSum`. -/
+theorem splitLabelSum_def
+    (ℓ : GL ι (ResidueField (w.adicCompletionIntegers E)) → GL ι (w.adicCompletionIntegers E)) :
+    ρ.splitLabelSum w hw Ξ ℓ v = ∑ᶠ x, star (Ξ x) • ρ (ofSplitPlace E ι w hw
+      (GeneralLinearGroup.map (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E))
+        (ℓ x))) v := by
+  rw [splitLabelSum]
+
 /-- **The label sum does not depend on the lift.** If `ρ ∘ ι_w` fixes `v` on the kernel of
 reduction, any two lifts `ℓ`, `ℓ'` give the same sum. -/
 theorem splitLabelSum_congr_lift
@@ -103,11 +112,11 @@ theorem splitLabelSum_congr_lift
     (hℓ' : ∀ x, GeneralLinearGroup.map (residue _) (ℓ' x) = x) :
     ρ.splitLabelSum w hw Ξ ℓ v = ρ.splitLabelSum w hw Ξ ℓ' v := by
   refine finsum_congr fun x ↦ congrArg _ ?_
-  -- `ℓ x = ℓ' x * k` with `k = (ℓ' x)⁻¹ * ℓ x` reducing to `1`.
-  have hk : GeneralLinearGroup.map (residue _) ((ℓ' x)⁻¹ * ℓ x) = 1 := by
-    rw [map_mul, map_inv, hℓ, hℓ', inv_mul_cancel]
-  rw [← mul_inv_cancel_left (ℓ' x) (ℓ x), map_mul, map_mul, map_mul, Module.End.mul_eq_comp,
-    LinearMap.comp_apply, hinv _ hk]
+  refine apply_eq_apply_of_quotientGroup_mk_eq (ρ.comp ((ofSplitPlace E ι w hw).comp
+    (GeneralLinearGroup.map (algebraMap (w.adicCompletionIntegers E) (w.adicCompletion E)))))
+    (H := (GeneralLinearGroup.map (residue _)).ker)
+    (fun k ↦ hinv k (MonoidHom.mem_ker.mp k.property)) ?_
+  rw [QuotientGroup.eq, MonoidHom.mem_ker, map_mul, map_inv, hℓ, hℓ', inv_mul_cancel]
 
 /-- `v` has the label `Ξ` at `w` exactly when `ρ ∘ ι_w` fixes `v` on the kernel of reduction and,
 for any given lift `ℓ`, the label sum built with `ℓ` is nonzero. -/
