@@ -32,12 +32,12 @@ example : IsCoinitial (range fun _ : Unit ↦ (0 : ℕ)) ∧
 -- Meeting the range of a dense embedding once does not give the local range condition.
 example :
     let e : ℕ ↪o ℕ :=
-      OrderEmbedding.ofStrictMono (2 * ·) fun a b (h : a < b) ↦ show 2 * a < 2 * b by omega
+      OrderEmbedding.ofStrictMono (2 * ·) fun a b (h : a < b) ↦ by simp only; omega
     IsCoinitial (range e) ∧ (∃ q ∈ principal (1 : ℕ), q ∈ range e) ∧
       ¬∀ q ∈ principal (1 : ℕ), ∃ p, e p ∈ principal 1 ∧ e p ≤ q := by
   intro e
-  have he (n : ℕ) : e n = 2 * n := rfl
-  refine ⟨fun n ↦ ⟨0, ⟨0, rfl⟩, n.zero_le⟩, ⟨2, by simp, 1, rfl⟩, fun h ↦ ?_⟩
+  have he (n : ℕ) : e n = 2 * n := congrFun (OrderEmbedding.coe_ofStrictMono _) n
+  refine ⟨fun n ↦ ⟨0, ⟨0, by simp [he]⟩, n.zero_le⟩, ⟨2, by simp, 1, by simp [he]⟩, fun h ↦ ?_⟩
   obtain ⟨p, hp, hp1⟩ := h 1 (by simp)
   simp only [mem_principal, he] at hp hp1
   omega

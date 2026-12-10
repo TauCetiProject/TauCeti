@@ -28,18 +28,18 @@ valuation `τ.val G`. Two hypotheses are needed:
 * `U` is generic over the translated family (`TauCeti.Forcing.BName.IsGeneric`).
 
 In forcing, `f = e` is a completion map `e : CompletionMap P B` into a complete Boolean algebra,
-`G` is a filter of conditions and `U = U_G` is the filter of `B` it generates
-(`TauCeti.Forcing.CompletionMap.generatedFilter`). Each hypothesis is then met by every filter
+`G` is a filter of conditions and `U = U_G` is the filter `G.map e` of `B` it generates
+(`Order.PFilter.map`). Each hypothesis is then met by every filter
 meeting the corresponding dense sets of conditions:
 
 * `U_G` recovers `G` for a separative `P`, and for a filter meeting the dense sets
   `{r | r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q}`
-  (`TauCeti.Forcing.CompletionMap.apply_mem_generatedFilter_iff_of_separative`,
-  `TauCeti.Forcing.CompletionMap.apply_mem_generatedFilter_iff_of_forall_exists`).
+  (`TauCeti.Forcing.CompletionMap.apply_mem_map_iff_of_separative`,
+  `TauCeti.Forcing.CompletionMap.apply_mem_map_iff_of_forall_exists`).
 * `U_G` is generic over a family `D` when `G` meets, for every pair of names `x` and `y` of `D`,
   the dense sets of conditions `TauCeti.Forcing.CompletionMap.memTest e x y` and
   `TauCeti.Forcing.CompletionMap.eqTest e x y`
-  (`TauCeti.Forcing.CompletionMap.isGeneric_generatedFilter`): conditions deciding `⟦x ∈ y⟧`
+  (`TauCeti.Forcing.CompletionMap.isGeneric_map`): conditions deciding `⟦x ∈ y⟧`
   through a child of `y`, and conditions forcing `⟦x = y⟧` or refuting it through a child.
 
 The forcing relation is not used: the statements are about Boolean values and valuations only.
@@ -48,7 +48,7 @@ The forcing relation is not used: the statements are about Boolean values and va
 
 * `TauCeti.Forcing.CompletionMap.memTest`, `TauCeti.Forcing.CompletionMap.eqTest`: the dense sets
   of conditions that make the generated filter generic.
-* `TauCeti.Forcing.CompletionMap.isGeneric_generatedFilter`: a filter of conditions meeting them
+* `TauCeti.Forcing.CompletionMap.isGeneric_map`: a filter of conditions meeting them
   generates a generic filter.
 * `TauCeti.Forcing.PName.memVal_relabel_mem_iff`, `TauCeti.Forcing.PName.eqVal_relabel_mem_iff`:
   the atomic comparison.
@@ -118,22 +118,21 @@ theorem isCoinitial_eqTest (x y : BName.{v, w} B) : IsCoinitial (e.eqTest x y) :
 
 /-- If a filter `G` of conditions meets the sets `memTest e x y` and `eqTest e x y` for all names
 `x` and `y` of a family `D`, then the filter of `B` it generates is generic over `D`. -/
-theorem isGeneric_generatedFilter {D : Set (BName.{v, w} B)} {G : PFilter P}
+theorem isGeneric_map {D : Set (BName.{v, w} B)} {G : PFilter P}
     (hmem : ∀ x ∈ D, ∀ y ∈ D, ∃ p ∈ G, p ∈ e.memTest x y)
     (heq : ∀ x ∈ D, ∀ y ∈ D, ∃ p ∈ G, p ∈ e.eqTest x y) :
-    IsGeneric (e.generatedFilter G) D := by
+    IsGeneric (G.map e) D := by
   -- A condition of `G` below `a \ m` puts `a` in the generated filter and keeps `m` out of it.
-  have hsdiff {a m : B} (h : ∃ p ∈ G, e p ≤ a \ m) (ham : a ∈ e.generatedFilter G →
-      m ∈ e.generatedFilter G) : False := by
-    rw [← e.mem_generatedFilter, sdiff_eq, PFilter.inf_mem_iff] at h
-    exact PFilter.compl_notMem e.bot_notMem_generatedFilter (ham h.1) h.2
+  have hsdiff {a m : B} (h : ∃ p ∈ G, e p ≤ a \ m) (ham : a ∈ G.map e → m ∈ G.map e) :
+      False := by
+    rw [← PFilter.mem_map, sdiff_eq, PFilter.inf_mem_iff] at h
+    exact PFilter.compl_notMem e.bot_notMem_map (ham h.1) h.2
   refine ⟨fun x hx y hy hxy ↦ ?_, fun x hx y hy hxy hyx ↦ ?_⟩
   · obtain ⟨p, hp, hpc | ⟨j, hpj⟩⟩ := hmem x hx y hy
-    · exact (PFilter.compl_notMem e.bot_notMem_generatedFilter hxy
-        (e.mem_generatedFilter.2 ⟨p, hp, hpc⟩)).elim
-    · exact ⟨j, PFilter.inf_mem_iff.1 (e.mem_generatedFilter.2 ⟨p, hp, hpj⟩)⟩
+    · exact (PFilter.compl_notMem e.bot_notMem_map hxy ((PFilter.mem_map e).2 ⟨p, hp, hpc⟩)).elim
+    · exact ⟨j, PFilter.inf_mem_iff.1 ((PFilter.mem_map e).2 ⟨p, hp, hpj⟩)⟩
   · obtain ⟨p, hp, hpe | ⟨i, hpi⟩ | ⟨j, hpj⟩⟩ := heq x hx y hy
-    · exact e.mem_generatedFilter.2 ⟨p, hp, hpe⟩
+    · exact (PFilter.mem_map e).2 ⟨p, hp, hpe⟩
     · exact (hsdiff ⟨p, hp, hpi⟩ (hxy i)).elim
     · exact (hsdiff ⟨p, hp, hpj⟩ (hyx j)).elim
 
