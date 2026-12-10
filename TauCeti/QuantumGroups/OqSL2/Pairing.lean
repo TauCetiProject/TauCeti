@@ -376,8 +376,8 @@ theorem hopfPairing_star_right [Fact (IsSelfAdjoint q)]
 /-- For positive real `q` and the orthonormal normalization `β = q^(-1/2)`,
 the Hopf pairing respects the compact involutions. -/
 theorem hopfPairing_star_left_normalized {q : ℝ} (hq : 0 < q) (hd : q - q⁻¹ ≠ 0)
-    [Fact ((q : ℂ) ≠ 0)] [Fact (IsSelfAdjoint (q : ℂ))]
     (x : UqSl2 (q : ℂ)) (f : OqSL2 (q : ℂ)) :
+    letI : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
     hopfPairing (q := (q : ℂ)) (by exact_mod_cast hd)
         (Units.mk0 (Real.sqrt q : ℂ)⁻¹
           (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) (star x) f =
@@ -385,6 +385,7 @@ theorem hopfPairing_star_left_normalized {q : ℝ} (hq : 0 < q) (hd : q - q⁻¹
         (Units.mk0 (Real.sqrt q : ℂ)⁻¹
           (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) x
         (star (HopfAlgebra.antipode ℂ f))) := by
+  let : Fact ((q : ℂ) ≠ 0) := ⟨by exact_mod_cast hq.ne'⟩
   exact hopfPairing_star_left _ _ (Complex.star_mk0_inv_sqrt hq) x f
 
 /-! ### Uniqueness -/
