@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm.Analytic
-import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Subscheme
 
