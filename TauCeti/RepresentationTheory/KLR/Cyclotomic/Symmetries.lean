@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
-public import TauCeti.RepresentationTheory.KLR.Symmetries
+public import TauCeti.RepresentationTheory.KLR.Symmetries.Grading
 
 /-!
 # The anti-involution of a cyclotomic quiver Hecke algebra
@@ -55,11 +55,10 @@ private def reverseOpHom :
     CyclotomicQuiverHeckeAlgebra P n Λ →ₐ[k] (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ :=
   lift ((AlgHom.op mkAlgHom).comp (QuiverHeckeAlgebra.reverseOpEquiv P n).toAlgHom)
     fun r hr i => by
-      rw [← map_pow, ← map_mul, AlgHom.comp_apply, AlgHom.op_apply_apply, op_eq_zero_iff,
-        AlgEquiv.coe_toAlgHom, map_mul, map_pow, QuiverHeckeAlgebra.reverseOpEquiv_y,
-        QuiverHeckeAlgebra.reverseOpEquiv_e, ← op_pow, ← op_mul, unop_op,
-        ← ((commute_y_e r i).pow_left _).eq, mkAlgHom_eq_zero_iff]
-      exact y_pow_mul_e_mem_cyclotomicIdeal Λ r hr i
+      rw [← map_pow, ← map_mul, AlgHom.comp_apply, AlgHom.op_apply_apply,
+        op_eq_zero_iff]
+      simpa only [AlgEquiv.toAlgHom_apply, unop_reverseOpEquiv_y_pow_mul_e,
+        mkAlgHom_eq_zero_iff] using y_pow_mul_e_mem_cyclotomicIdeal (P := P) Λ r hr i
 
 private theorem reverseOpHom_mkAlgHom (a : QuiverHeckeAlgebra P n) :
     reverseOpHom (Λ := Λ) (mkAlgHom a) =

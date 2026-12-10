@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Grading
+public import TauCeti.RepresentationTheory.KLR.Presentation
 
 import Mathlib.Tactic.NoncommRing
 import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
@@ -32,12 +32,6 @@ is preserved because the divided difference of `Q` is symmetric in its two outer
 
 Both symmetries are first proved at the level of `QuiverHeckeAlgebra.Relations`, for generator
 families in any algebra, so they also transport representations.
-
-The horizontal reflection `ω` preserves the coloured word span `QuiverHeckeAlgebra.gradedPiece`
-of each degree (`QuiverHeckeAlgebra.unop_reverseOpEquiv_mem_gradedPiece_iff`), for all
-parameters: it reverses each word, and sends a coloured generator `g e(i)` to `e(i) g`, which is
-again a coloured generator of the same degree. For homogeneous parameters `ω` is therefore a
-graded anti-involution.
 
 ## References
 
@@ -461,6 +455,11 @@ theorem reverseOpEquiv_unop_reverseOpEquiv (a : QuiverHeckeAlgebra P n) :
   simpa only [reverseOpEquiv_symm_apply, unop_op] using
     (reverseOpEquiv P n).apply_symm_apply (op a)
 
+/-- Horizontal reflection fixes a power of a dot multiplied by a sequence idempotent. -/
+theorem unop_reverseOpEquiv_y_pow_mul_e (r : Fin n) (m : ℕ) (i : Fin n → I) :
+    unop (reverseOpEquiv P n (y r ^ m * e i)) = y r ^ m * e i := by
+  simp [← ((commute_y_e r i).pow_left m).eq]
+
 end Horizontal
 
 section Vertical
@@ -517,38 +516,5 @@ theorem reverseOpEquiv_strandRevEquiv (a : QuiverHeckeAlgebra P n) :
     AlgHom.congr_fun he a
 
 end Vertical
-
-section Grading
-
-/-- Horizontal reflection preserves the span of coloured words of each degree, for all
-parameters. -/
-theorem unop_reverseOpEquiv_mem_gradedPiece {d : ℤ} {a : QuiverHeckeAlgebra P n}
-    (ha : a ∈ gradedPiece P n d) : unop (reverseOpEquiv P n a) ∈ gradedPiece P n d := by
-  rw [gradedPiece_def] at ha
-  -- `ω` reverses each word, and sends a coloured generator `g e(i)` to `e(i) g`, which is a
-  -- coloured generator of the same degree.
-  refine TauCeti.GradedAlgebra.unop_map_mem_of_mem_wordSpan (reverseOpEquiv P n)
-    (AddMonoidHom.id ℤ) (fun s => ?_) ha
-  obtain ⟨g, i⟩ := s
-  cases g with
-  | idempotent j =>
-    simpa only [coloredGenerator_idempotent, map_mul, reverseOpEquiv_e, unop_mul, unop_op,
-      generatorDegree_idempotent, AddMonoidHom.id_apply, zero_add] using
-      SetLike.mul_mem_graded (e_mem_gradedPiece P i) (e_mem_gradedPiece P j)
-  | dot r => simpa [(commute_y_e r i).eq] using y_mul_e_mem_gradedPiece P r i
-  | crossing r =>
-    have h := psi_mul_e_mem_gradedPiece P r (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)
-    simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right] at h
-    rw [A.crossingDegree_comm] at h
-    simpa [e_mul_psi] using h
-
-/-- Horizontal reflection preserves and reflects membership in each homogeneous piece. -/
-@[simp]
-theorem unop_reverseOpEquiv_mem_gradedPiece_iff {d : ℤ} {a : QuiverHeckeAlgebra P n} :
-    unop (reverseOpEquiv P n a) ∈ gradedPiece P n d ↔ a ∈ gradedPiece P n d := by
-  refine ⟨fun ha => ?_, unop_reverseOpEquiv_mem_gradedPiece⟩
-  simpa using unop_reverseOpEquiv_mem_gradedPiece ha
-
-end Grading
 
 end TauCeti.KLR.QuiverHeckeAlgebra
