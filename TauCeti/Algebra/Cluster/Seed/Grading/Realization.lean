@@ -107,8 +107,7 @@ theorem IsMutation.exists_mem_grade_coordinate [DecidableEq K] {s t : Seed c row
     let e : I →₀ ℤ := Finsupp.single (row k) 1
     let g' := s.state.exchange.degreeMutation k g
     have hg_col : g (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)) = 0 := by
-      rw [← hg]
-      exact congrArg g (Finsupp.ext fun m ↦ (s.state.dividedColumnVector_apply k m).symm)
+      simpa only [ExchangeData.dividedColumnVector_def] using hg
     have hl_lift (l : ℕ) : ∃ z : A, (l ≤ (s.state.polynomial k).degree →
         z ∈ 𝒜 (g e + g' e) ∧
           ι z = (s.chart.monomial (e + s.state.exchangeExponent k l) : B)) := by
@@ -153,9 +152,7 @@ theorem IsMutationWord.exists_mem_grade_coordinate [DecidableEq K] {s t : Seed c
   | nil =>
     simpa only [ExchangeMatrix.degreeMutationWord_nil] using hcoord
   | @cons a b v k w hab _ ih =>
-    have h_ex : b.state.exchange = a.state.exchange.mutation k := by
-      rw [hab.state_eq, ExchangeData.mutation_exchange]
-    rw [ExchangeMatrix.degreeMutationWord_cons, ← h_ex]
+    rw [ExchangeMatrix.degreeMutationWord_cons, ← hab.exchange_eq]
     refine ih (hg.mutation hab) (fun x hx ↦ hvar ?_) ?_
     · exact (hab.step.reachable.clusterVariables_eq ▸ hx)
     · exact hab.exists_mem_grade_coordinate ι hι (hg.apply k) hcoord
@@ -205,20 +202,28 @@ private noncomputable def clusterGen (s : Seed c row u B)
 private theorem adjoin_clusterGen_eq_top (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) :
     Algebra.adjoin R (Set.range (s.clusterGen S)) = ⊤ := by
-  rw [eq_top_iff]
-  intro x _
-  have hmap : s.clusterAlgebra S ≤
-      (Algebra.adjoin R (Set.range (s.clusterGen S))).map (s.clusterAlgebra S).val := by
-    refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
-    · obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
-      exact ⟨s.clusterGen S (Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩),
-        Algebra.subset_adjoin (Set.mem_range_self _), rfl⟩
-    · exact ⟨s.clusterGen S (Sum.inr (Sum.inl j)),
-        Algebra.subset_adjoin (Set.mem_range_self _), rfl⟩
-    · exact ⟨s.clusterGen S (Sum.inr (Sum.inr ⟨j, hj⟩)),
-        Algebra.subset_adjoin (Set.mem_range_self _), rfl⟩
-  obtain ⟨y, hy, hyx⟩ := hmap x.property
-  exact Subtype.ext hyx ▸ hy
+  have hgen : Set.range (s.clusterGen S) = (s.clusterAlgebra S).val ⁻¹'
+      (s.clusterVariables ∪
+        Set.range (fun j : {i : I // i ∉ Set.range row} ↦
+          (s.chart.monomial (Finsupp.single j.val 1) : B)) ∪
+        (fun j : {i : I // i ∉ Set.range row} ↦
+          (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)) '' S) := by
+    ext x
+    simp only [Set.mem_range, Set.mem_preimage, Set.mem_union, mem_clusterVariables_iff,
+      Set.mem_image, Subalgebra.val_apply]
+    constructor
+    · rintro ⟨(⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j), rfl⟩
+      · exact Or.inl (Or.inl ⟨t, hw.reachable, k, rfl⟩)
+      · exact Or.inl (Or.inr ⟨j, rfl⟩)
+      · exact Or.inr ⟨j.val, j.property, rfl⟩
+    · rintro ((⟨t, ht, k, hk⟩ | ⟨j, hj⟩) | ⟨j, hj, hjx⟩)
+      · obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
+        exact ⟨Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩, Subtype.ext hk.symm⟩
+      · exact ⟨Sum.inr (Sum.inl j), Subtype.ext hj⟩
+      · exact ⟨Sum.inr (Sum.inr ⟨j, hj⟩), Subtype.ext hjx⟩
+  rw [hgen, ← s.comap_clusterAlgebra_eq_adjoin S le_rfl]
+  ext x
+  simp [Subalgebra.mem_comap]
 
 /-- When every cluster variable lies in the upper cluster algebra and every initial coordinate lifts
 to a homogeneous element of `𝒜`, the realization homomorphism `s.realizeClusterAlgebra` preserves
@@ -231,7 +236,8 @@ theorem realizeClusterAlgebra_mem_grade_of_subset {s : Seed c row u B}
     (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
       ι x = (s.chart.monomial (Finsupp.single i 1) : B))
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range)
-    {d : H} {x : s.clusterAlgebra S} (hx : x ∈ s.clusterAlgebraGrading g S d) :
+    {d : H} {x : s.clusterAlgebra S}
+    (hx : x ∈ (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) d) :
     s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
       hinv x ∈ 𝒜 d := by
   have := clusterAlgebraGradedAlgebraOfSubset hg hU S
@@ -244,12 +250,12 @@ theorem realizeClusterAlgebra_mem_grade_of_subset {s : Seed c row u B}
   refine φ.map_mem_of_adjoin_range_eq_top (e := s.clusterGen S) (deg := deg)
     (s.adjoin_clusterGen_eq_top S) ?_ ?_ hx
   · rintro (⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j) <;> dsimp only [clusterGen, deg, Sum.elim_inl, Sum.elim_inr]
-    · rw [mem_clusterAlgebraGrading_iff, hw.mem_grade_iff_of_mem_upperClusterAlgebra hg
+    · rw [Subalgebra.mem_grading_iff, hw.mem_grade_iff_of_mem_upperClusterAlgebra hg
         (hU (mutable_coordinate_mem_clusterVariables hw.reachable k))]
       exact t.chart.monomial_mem_grade _ _
-    · rw [mem_clusterAlgebraGrading_iff]
+    · rw [Subalgebra.mem_grading_iff]
       exact s.chart.monomial_mem_grade g.toAddMonoidHom _
-    · simp only [mem_clusterAlgebraGrading_iff, s.chart.monomial_inv s.isAlt]
+    · simp only [Subalgebra.mem_grading_iff, s.chart.monomial_inv s.isAlt]
       exact s.chart.monomial_mem_grade g.toAddMonoidHom _
   · rintro (⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j)
     · obtain ⟨a, ha, hae⟩ := hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
@@ -278,7 +284,7 @@ noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
       ι x = (s.chart.monomial (Finsupp.single i 1) : B))
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range) :
     letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
-    s.clusterAlgebraGrading g S →ₐᵍ[R] 𝒜 :=
+    (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) →ₐᵍ[R] 𝒜 :=
   letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
   { toAlgHom := s.realizeClusterAlgebra S ι hι hvar
       (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩) hinv
@@ -318,7 +324,8 @@ theorem realizeClusterAlgebra_mem_grade {s : Seed c row u D}
     (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
       ι x = (s.chart.monomial (Finsupp.single i 1) : D))
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) ∈ ι.range)
-    {d : H} {x : s.clusterAlgebra S} (hx : x ∈ s.clusterAlgebraGrading g S d) :
+    {d : H} {x : s.clusterAlgebra S}
+    (hx : x ∈ (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) d) :
     s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
       hinv x ∈ 𝒜 d :=
   s.realizeClusterAlgebra_mem_grade_of_subset S ι hι hg
@@ -334,7 +341,7 @@ noncomputable def realizeClusterAlgebraGraded {s : Seed c row u D}
       ι x = (s.chart.monomial (Finsupp.single i 1) : D))
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) ∈ ι.range) :
     letI := clusterAlgebraGradedAlgebra hg S
-    s.clusterAlgebraGrading g S →ₐᵍ[R] 𝒜 :=
+    (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) →ₐᵍ[R] 𝒜 :=
   letI := clusterAlgebraGradedAlgebra hg S
   { toAlgHom := s.realizeClusterAlgebra S ι hι hvar
       (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩) hinv

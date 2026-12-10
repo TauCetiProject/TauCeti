@@ -38,6 +38,32 @@ variable [DecidableEq K] {s t : Seed c row u B} {i : K}
 variable {G : Type*} [AddCommGroup G]
   {d d' : (I →₀ ℤ) →+ G}
 
+/-- If the degree maps agree on exponents vanishing at the mutation direction and the exchanged
+coordinate is homogeneous, a monomial with nonnegative exponent in that direction is homogeneous
+in the original chart with its degree in the adjacent chart. -/
+theorem IsMutation.monomial_mem_grade_of_compatible (h : s.IsMutation i t)
+    (hDegrees : ∀ a, a (row i) = 0 → d' a = d a)
+    (hy : (t.chart.monomial (single (row i) 1) : B) ∈ s.chart.grade d (d' (single (row i) 1)))
+    {a : I →₀ ℤ} (ha : 0 ≤ a (row i)) :
+    (t.chart.monomial a : B) ∈ s.chart.grade d (d' a) := by
+  let e : I →₀ ℤ := single (row i) 1
+  let a₀ := a - a (row i) • e
+  have hoff : a₀ (row i) = 0 := by simp [a₀, e]
+  have hsplit : a (row i) • e + a₀ = a := by dsimp only [a₀]; abel
+  have hm : (t.chart.monomial a₀ : B) ∈ s.chart.grade d (d' a₀) := by
+    rw [h.monomial_eq_of_apply_eq_zero hoff, hDegrees a₀ hoff]
+    exact s.chart.monomial_mem_grade d _
+  have hn' : (((t.chart.monomial e) ^ a (row i) : Bˣ) : B) ∈
+      s.chart.grade d (a (row i) • d' e) := by
+    rw [← Int.toNat_of_nonneg ha, zpow_natCast, Units.val_pow_eq_pow_val,
+      Nat.cast_smul_eq_nsmul]
+    exact s.chart.pow_mem_grade d hy _
+  have hp := s.chart.mul_mem_grade d hn' hm
+  rw [t.chart.monomial_zpow t.isAlt, t.chart.val_monomial_mul, hsplit,
+    ← map_zsmul, ← map_add, hsplit] at hp
+  exact (Submodule.smul_mem_iff_of_isUnit (s.chart.grade d (d' a))
+    (u ^ t.form (a (row i) • e) a₀).isUnit).mp hp
+
 /-- If the degree maps agree away from the mutated coordinate and the exchanged coordinate
 is homogeneous in the original chart, an adjacent component with only nonnegative exponents
 in that coordinate lies in the same component of the original chart. -/
@@ -49,24 +75,8 @@ theorem IsMutation.grade_le_grade_of_nonneg (h : s.IsMutation i t)
   rw [BasedChart.grade_def]
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨a, ha : d' a = g, rfl⟩
-  let e : I →₀ ℤ := single (row i) 1
-  let a₀ := a - a (row i) • e
-  have hoff : a₀ (row i) = 0 := by simp [a₀, e]
-  have hsplit : a (row i) • e + a₀ = a := by dsimp only [a₀]; abel
-  have hm : (t.chart.monomial a₀ : B) ∈ s.chart.grade d (d' a₀) := by
-    rw [h.monomial_eq_of_apply_eq_zero hoff, hDegrees a₀ hoff]
-    exact s.chart.monomial_mem_grade d _
-  have hn' : (((t.chart.monomial e) ^ a (row i) : Bˣ) : B) ∈
-      s.chart.grade d (a (row i) • d' e) := by
-    rw [← Int.toNat_of_nonneg (hn a ha), zpow_natCast, Units.val_pow_eq_pow_val,
-      Nat.cast_smul_eq_nsmul]
-    exact s.chart.pow_mem_grade d hy _
-  rw [← hsplit] at ha
-  rw [map_add, map_zsmul] at ha
-  have hp := s.chart.mul_mem_grade d hn' hm
-  rw [t.chart.monomial_zpow t.isAlt, t.chart.val_monomial_mul, hsplit, ha] at hp
-  exact (Submodule.smul_mem_iff_of_isUnit (s.chart.grade d g)
-    (u ^ t.form (a (row i) • e) a₀).isUnit).mp hp
+  rw [← ha]
+  exact h.monomial_mem_grade_of_compatible hDegrees hy (hn a ha)
 
 /-- If compatible degree maps agree off the mutated coordinate and reverse its degree,
 a homogeneous sum from the original chart that belongs to the adjacent chart has each

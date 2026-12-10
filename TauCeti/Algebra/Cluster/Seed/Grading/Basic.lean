@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.BasedChart.Grading
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Grading
-public import TauCeti.Algebra.Cluster.Seed.Exchange
-public import TauCeti.Algebra.MonoidAlgebra.Twisted.Grading
+public import TauCeti.Algebra.Cluster.Seed.Homogeneous
 
 /-!
 # Homogeneous polynomial exchanges
@@ -130,11 +128,7 @@ omit [DecidableEq K] in
 theorem IsGrading.column_eq_zero {s : Seed c row u B} {g : (I →₀ ℤ) →ₗ[ℤ] H}
     (hg : s.IsGrading g) (k : K) :
     g (Finsupp.equivFunOnFinite.symm (s.state.exchange.matrix.col k)) = 0 := by
-  have hcol : Finsupp.equivFunOnFinite.symm (s.state.exchange.matrix.col k) =
-      ((s.state.polynomial k).degree : ℤ) • s.state.dividedColumnVector k := by
-    ext i
-    simp [s.state.mul_dividedColumn]
-  rw [hcol, map_smul, hg k, smul_zero]
+  rw [s.state.column_eq_degree_smul_dividedColumnVector, map_smul, hg k, smul_zero]
 
 omit [DecidableEq K] in
 /-- For binary exchange data, a linear map is a grading iff it kills the exchange columns. -/
@@ -142,29 +136,28 @@ theorem isGrading_iff_of_isBinary {s : Seed c row u B} (hb : s.state.IsBinary)
     (g : (I →₀ ℤ) →ₗ[ℤ] H) :
     s.IsGrading g ↔ ∀ k, g (Finsupp.equivFunOnFinite.symm (s.state.exchange.matrix.col k)) = 0 := by
   refine ⟨fun hg ↦ hg.column_eq_zero, fun hg k ↦ ?_⟩
-  have hdeg : ((s.state.polynomial k).degree : ℤ) = 1 := by simp [hb.apply k]
-  have hcol : s.state.dividedColumnVector k =
-      Finsupp.equivFunOnFinite.symm (s.state.exchange.matrix.col k) := by
-    ext i
-    have hmul := s.state.mul_dividedColumn k i
-    rw [hdeg, one_mul] at hmul
-    simp [hmul]
-  rw [hcol, hg k]
+  simpa only [s.state.column_eq_degree_smul_dividedColumnVector, hb.apply k,
+    ExchangePolynomial.degree_binary, Nat.cast_one, one_smul]
+    using hg k
 
 omit [DecidableEq K] in
-private theorem dividedColumnVector_eq_symm (s : Seed c row u B) (k : K) :
-    s.state.dividedColumnVector k = Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k) := by
-  ext i
-  simp [ExchangeData.dividedColumnVector_apply]
+/-- A degree map into a torsion-free group is a grading iff it kills the exchange columns. -/
+theorem isGrading_iff_of_isAddTorsionFree [IsAddTorsionFree H] (s : Seed c row u B)
+    (g : (I →₀ ℤ) →ₗ[ℤ] H) :
+    s.IsGrading g ↔ ∀ k, g (Finsupp.equivFunOnFinite.symm (s.state.exchange.matrix.col k)) = 0 := by
+  refine ⟨fun hg ↦ hg.column_eq_zero, fun hg k ↦ ?_⟩
+  have hk := hg k
+  rwa [s.state.column_eq_degree_smul_dividedColumnVector, map_smul,
+    IsAddTorsionFree.zsmul_eq_zero_iff_right (s.state.degree_ne_zero_int k)] at hk
 
 /-- Mutating a seed transports every grading along `degreeMutation`. -/
 theorem IsGrading.mutation {s t : Seed c row u B} {k : K}
     (h : s.IsMutation k t) {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g) :
     t.IsGrading (s.state.exchange.degreeMutation k g) := by
   intro j
-  rw [t.dividedColumnVector_eq_symm j]
-  exact h.degreeMutation_dividedColumn_eq_zero g
-    (fun m ↦ (s.dividedColumnVector_eq_symm m) ▸ hg m) j
+  simpa only [ExchangeData.dividedColumnVector_def] using
+    h.degreeMutation_dividedColumn_eq_zero g (fun m ↦ by
+      simpa only [ExchangeData.dividedColumnVector_def] using hg m) j
 
 omit [DecidableEq K] in
 /-- The exchange element lies in the homogeneous piece of `s.chart.grade` having the new
@@ -176,7 +169,7 @@ theorem exchangeElement_mem_grade_degreeMutation (s : Seed c row u B) (g : (I �
         (s.state.exchange.degreeMutation k g (Finsupp.single (row k) 1)) := by
   rw [s.chart.grade_eq_map]
   exact s.exchangeElement_mem_map_gradeByAddHom g k
-    ((s.dividedColumnVector_eq_symm k) ▸ hg)
+    (by simpa only [ExchangeData.dividedColumnVector_def] using hg)
 
 /-- Every coordinate of an adjacent seed is homogeneous in `s.chart.grade`, with degree given
 by `degreeMutation`. -/
@@ -188,7 +181,7 @@ theorem IsMutation.coordinate_mem_grade {s t : Seed c row u B} {k : K}
         (s.state.exchange.degreeMutation k g (Finsupp.single i 1)) := by
   rw [s.chart.grade_eq_map]
   exact h.coordinate_mem_map_gradeByAddHom g i
-    ((s.dividedColumnVector_eq_symm k) ▸ hg)
+    (by simpa only [ExchangeData.dividedColumnVector_def] using hg)
 
 end IsGrading
 
@@ -203,26 +196,10 @@ theorem IsMutation.monomial_mem_grade_of_nonneg {s t : Seed c row u B} {k : K}
     (hg : g (s.state.dividedColumnVector k) = 0) {a : I →₀ ℤ} (ha : 0 ≤ a (row k)) :
     (t.chart.monomial a : B) ∈
       s.chart.grade g.toAddMonoidHom (s.state.exchange.degreeMutation k g a) := by
-  let e : I →₀ ℤ := Finsupp.single (row k) 1
-  let g' := s.state.exchange.degreeMutation k g
-  let a₀ := a - a (row k) • e
-  have hoff : a₀ (row k) = 0 := by simp [a₀, e]
-  have hsplit : a (row k) • e + a₀ = a := by dsimp only [a₀]; abel
-  have hm : (t.chart.monomial a₀ : B) ∈ s.chart.grade g.toAddMonoidHom (g' a₀) := by
-    rw [h.monomial_eq_of_apply_eq_zero hoff,
-      ExchangeMatrix.degreeMutation_apply_of_apply_eq_zero _ _ _ hoff]
-    exact s.chart.monomial_mem_grade g.toAddMonoidHom a₀
-  have hn : (t.chart.monomial (a (row k) • e) : B) ∈
-      s.chart.grade g.toAddMonoidHom (g' (a (row k) • e)) := by
-    have hpow := s.chart.pow_mem_grade g.toAddMonoidHom (h.coordinate_mem_grade g (row k) hg)
-      (a (row k)).toNat
-    rw [t.chart.val_monomial_pow t.isAlt, ← Nat.cast_smul_eq_nsmul ℤ _ e,
-      ← Nat.cast_smul_eq_nsmul ℤ _ (g' e), Int.toNat_of_nonneg ha] at hpow
-    simpa only [LinearMap.toAddMonoidHom_coe, map_zsmul] using hpow
-  have hp := s.chart.mul_mem_grade g.toAddMonoidHom hn hm
-  rw [t.chart.val_monomial_mul, hsplit, ← map_add, hsplit] at hp
-  exact (Submodule.smul_mem_iff_of_isUnit (s.chart.grade g.toAddMonoidHom (g' a))
-    (u ^ t.form (a (row k) • e) a₀).isUnit).mp hp
+  exact h.monomial_mem_grade_of_compatible (d := g.toAddMonoidHom)
+    (d' := (s.state.exchange.degreeMutation k g).toAddMonoidHom)
+    (fun b hb ↦ ExchangeMatrix.degreeMutation_apply_of_apply_eq_zero _ _ _ hb)
+    (h.coordinate_mem_grade g (row k) hg) ha
 
 private theorem IsMutation.eval_mem_grade_of_support_nonneg {s t : Seed c row u B} {k : K}
     (h : s.IsMutation k t) (g : (I →₀ ℤ) →ₗ[ℤ] H)
@@ -239,20 +216,22 @@ private theorem IsMutation.eval_mem_grade_of_support_nonneg {s t : Seed c row u 
 private theorem IsMutation.mul_decompose_mem_grade [DecidableEq H] {s t : Seed c row u B} {k : K}
     (h : s.IsMutation k t) (g : (I →₀ ℤ) →ₗ[ℤ] H)
     (hg : g (s.state.dividedColumnVector k) = 0) {x : B} (htx : x ∈ t.chart.eval.range)
-    (a : H) :
-    let g' := s.state.exchange.degreeMutation k g
-    let e : I →₀ ℤ := Finsupp.single (row k) 1
-    let p := t.chart.laurentExpansion ⟨x, htx⟩
-    let n := ((QuantumTorus.basis u t.form).repr p).support.sup fun b ↦ (-b (row k)).toNat
-    let y : Bˣ := t.chart.monomial e ^ n
-    (y : B) * (DirectSum.decompose (t.chart.rangeGrading g'.toAddMonoidHom) ⟨x, htx⟩ a :
-        t.chart.eval.range) ∈
-      s.chart.grade g.toAddMonoidHom (n • g' e + a) := by
-  intro g' e p n y
+    (n : ℕ) (hn : ∀ b ∈ ((QuantumTorus.basis u t.form).repr
+      (t.chart.laurentExpansion ⟨x, htx⟩)).support, (-b (row k)).toNat ≤ n) (a : H) :
+    ((t.chart.monomial (Finsupp.single (row k) 1) ^ n : Bˣ) : B) *
+        (DirectSum.decompose (t.chart.eval.range.grading
+          (t.chart.grade (s.state.exchange.degreeMutation k g).toAddMonoidHom)) ⟨x, htx⟩ a :
+          t.chart.eval.range) ∈
+      s.chart.grade g.toAddMonoidHom
+        (n • s.state.exchange.degreeMutation k g (Finsupp.single (row k) 1) + a) := by
+  let g' := s.state.exchange.degreeMutation k g
+  let e : I →₀ ℤ := Finsupp.single (row k) 1
   let q := t.chart.laurentExpansion
-    (DirectSum.decompose (t.chart.rangeGrading g'.toAddMonoidHom) ⟨x, htx⟩ a : t.chart.eval.range)
-  have heq : (y : B) * (DirectSum.decompose (t.chart.rangeGrading g'.toAddMonoidHom)
-      ⟨x, htx⟩ a : t.chart.eval.range) =
+    (DirectSum.decompose (t.chart.eval.range.grading (t.chart.grade g'.toAddMonoidHom))
+      ⟨x, htx⟩ a : t.chart.eval.range)
+  have heq : ((t.chart.monomial e ^ n : Bˣ) : B) *
+      (DirectSum.decompose (t.chart.eval.range.grading (t.chart.grade g'.toAddMonoidHom))
+        ⟨x, htx⟩ a : t.chart.eval.range) =
       t.chart.eval (QuantumTorus.monomial u t.form (n • e) * q) := by
     rw [map_mul, t.chart.eval_monomial, t.chart.eval_laurentExpansion,
       ← t.chart.val_monomial_pow t.isAlt, Units.val_pow_eq_pow_val]
@@ -262,10 +241,10 @@ private theorem IsMutation.mul_decompose_mem_grade [DecidableEq H] {s t : Seed c
   have hqb : (QuantumTorus.basis u t.form).repr q (b - n • e) ≠ 0 := left_ne_zero_of_mul hb
   rw [BasedChart.basis_repr_laurentExpansion_decompose_rangeGrading] at hqb
   split_ifs at hqb with hdeg
-  · have hsup : b - n • e ∈ ((QuantumTorus.basis u t.form).repr p).support :=
-      Finsupp.mem_support_iff.mpr hqb
+  · have hsup : b - n • e ∈ ((QuantumTorus.basis u t.form).repr
+        (t.chart.laurentExpansion ⟨x, htx⟩)).support := Finsupp.mem_support_iff.mpr hqb
     have hle : (-(b - n • e) (row k)).toNat ≤ n :=
-      Finset.le_sup (f := fun b ↦ (-b (row k)).toNat) hsup
+      hn _ hsup
     simp only [Finsupp.sub_apply, Finsupp.smul_apply, e, Finsupp.single_eq_same,
       nsmul_eq_mul, mul_one] at hle
     refine ⟨?_, by omega⟩
@@ -277,16 +256,18 @@ private theorem IsMutation.mul_decompose_mem_grade [DecidableEq H] {s t : Seed c
 omit [Fintype I] [DecidableEq I] in
 private theorem sum_coe_decompose_rangeGrading [DecidableEq H]
     {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B) (g : (I →₀ ℤ) →ₗ[ℤ] H)
-    [(i : H) → (y : M.rangeGrading g.toAddMonoidHom i) → Decidable (y ≠ 0)]
+    [(i : H) → (y : M.eval.range.grading (M.grade g.toAddMonoidHom) i) → Decidable (y ≠ 0)]
     {x : B} (hx : x ∈ M.eval.range) {U : Finset H}
-    (hU : (DirectSum.decompose (M.rangeGrading g.toAddMonoidHom) ⟨x, hx⟩).support ⊆ U) :
-    ∑ a ∈ U, ((DirectSum.decompose (M.rangeGrading g.toAddMonoidHom) ⟨x, hx⟩ a :
+    (hU : (DirectSum.decompose (M.eval.range.grading (M.grade g.toAddMonoidHom))
+      ⟨x, hx⟩).support ⊆ U) :
+    ∑ a ∈ U, ((DirectSum.decompose (M.eval.range.grading (M.grade g.toAddMonoidHom)) ⟨x, hx⟩ a :
       M.eval.range) : B) = x := by
-  have hsub : ∑ a ∈ (DirectSum.decompose (M.rangeGrading g.toAddMonoidHom) ⟨x, hx⟩).support,
-      ((DirectSum.decompose (M.rangeGrading g.toAddMonoidHom) ⟨x, hx⟩ a :
+  have hsub : ∑ a ∈ (DirectSum.decompose (M.eval.range.grading (M.grade g.toAddMonoidHom))
+      ⟨x, hx⟩).support,
+      ((DirectSum.decompose (M.eval.range.grading (M.grade g.toAddMonoidHom)) ⟨x, hx⟩ a :
         M.eval.range) : B) = x := by
     simpa using congrArg Subtype.val
-      (DirectSum.sum_support_decompose (M.rangeGrading g.toAddMonoidHom) ⟨x, hx⟩)
+      (DirectSum.sum_support_decompose (M.eval.range.grading (M.grade g.toAddMonoidHom)) ⟨x, hx⟩)
   exact (Finset.sum_subset hU fun a _ ha ↦ by
     rw [DFinsupp.notMem_support_iff.mp ha]
     rfl).symm.trans hsub
@@ -297,19 +278,21 @@ theorem IsMutation.coe_decompose_eq [DecidableEq H] {s t : Seed c row u B} {k : 
     (h : s.IsMutation k t) (g : (I →₀ ℤ) →ₗ[ℤ] H)
     (hg : g (s.state.dividedColumnVector k) = 0)
     {x : B} (hsx : x ∈ s.chart.eval.range) (htx : x ∈ t.chart.eval.range) (d : H) :
-    ((DirectSum.decompose (s.chart.rangeGrading g.toAddMonoidHom) ⟨x, hsx⟩ d :
+    ((DirectSum.decompose (s.chart.eval.range.grading (s.chart.grade g.toAddMonoidHom)) ⟨x, hsx⟩ d :
         s.chart.eval.range) : B) =
       ((DirectSum.decompose
-          (t.chart.rangeGrading (s.state.exchange.degreeMutation k g).toAddMonoidHom)
+          (t.chart.eval.range.grading
+            (t.chart.grade (s.state.exchange.degreeMutation k g).toAddMonoidHom))
           ⟨x, htx⟩ d : t.chart.eval.range) : B) := by
   classical
   let g' := s.state.exchange.degreeMutation k g
-  let f_s := fun a ↦ ((DirectSum.decompose (s.chart.rangeGrading g.toAddMonoidHom)
-    ⟨x, hsx⟩ a : s.chart.eval.range) : B)
-  let f_t := fun a ↦ ((DirectSum.decompose (t.chart.rangeGrading g'.toAddMonoidHom)
-    ⟨x, htx⟩ a : t.chart.eval.range) : B)
-  let U := (DirectSum.decompose (s.chart.rangeGrading g.toAddMonoidHom) ⟨x, hsx⟩).support ∪
-    (DirectSum.decompose (t.chart.rangeGrading g'.toAddMonoidHom) ⟨x, htx⟩).support
+  let ds := DirectSum.decompose (s.chart.eval.range.grading (s.chart.grade g.toAddMonoidHom))
+    ⟨x, hsx⟩
+  let dt := DirectSum.decompose (t.chart.eval.range.grading (t.chart.grade g'.toAddMonoidHom))
+    ⟨x, htx⟩
+  let f_s := fun a ↦ ((ds a : s.chart.eval.range) : B)
+  let f_t := fun a ↦ ((dt a : t.chart.eval.range) : B)
+  let U := ds.support ∪ dt.support
   by_cases hd : d ∈ U
   · let e : I →₀ ℤ := Finsupp.single (row k) 1
     let p := t.chart.laurentExpansion ⟨x, htx⟩
@@ -330,20 +313,21 @@ theorem IsMutation.coe_decompose_eq [DecidableEq H] {s t : Seed c row u B} {k : 
       (f' := fun b ↦ (y : B) * f_t (b - n • g' e))
       (fun b _ ↦ by
         have hfs : f_s (b - n • g' e) ∈ s.chart.grade g.toAddMonoidHom (b - n • g' e) :=
-          (s.chart.mem_rangeGrading_iff g.toAddMonoidHom).mp
-            (DirectSum.decompose (s.chart.rangeGrading g.toAddMonoidHom) ⟨x, hsx⟩ _).property
+          (Subalgebra.mem_grading_iff _ _).mp
+            (ds _).property
         simpa only [add_sub_cancel] using s.chart.mul_mem_grade g.toAddMonoidHom hy hfs)
       (fun b _ ↦ by
-        simpa [y, n, p, g', e, f_t] using h.mul_decompose_mem_grade g hg htx (b - n • g' e))
+        have hm : _ ∈ s.chart.grade g.toAddMonoidHom (n • g' e + (b - n • g' e)) :=
+          h.mul_decompose_mem_grade g hg htx n
+            (fun _ hb ↦ Finset.le_sup (f := fun a ↦ (-a (row k)).toNat) hb) (b - n • g' e)
+        rwa [add_sub_cancel] at hm)
       hsum_eq (Finset.mem_map.mpr ⟨d, hd, rfl⟩)
     simp only [Function.Embedding.coeFn_mk, shift, add_sub_cancel_left] at hcoeff
     exact y.mul_right_inj.mp hcoeff
   · have hds := DFinsupp.notMem_support_iff.mp fun hmem ↦ hd (Finset.mem_union_left _ hmem)
     have hdt := DFinsupp.notMem_support_iff.mp fun hmem ↦ hd (Finset.mem_union_right _ hmem)
-    change ((DirectSum.decompose (s.chart.rangeGrading g.toAddMonoidHom) ⟨x, hsx⟩ d :
-        s.chart.eval.range) : B) =
-      ((DirectSum.decompose (t.chart.rangeGrading g'.toAddMonoidHom) ⟨x, htx⟩ d :
-        t.chart.eval.range) : B)
+    dsimp only [ds] at hds
+    dsimp only [dt, g'] at hdt
     simp [hds, hdt]
 
 /-- An element lying in both adjacent chart ranges is homogeneous in one chart iff it is
@@ -354,24 +338,8 @@ theorem IsMutation.mem_grade_iff {s t : Seed c row u B} {k : K} (h : s.IsMutatio
     x ∈ s.chart.grade g.toAddMonoidHom d ↔
       x ∈ t.chart.grade (s.state.exchange.degreeMutation k g).toAddMonoidHom d := by
   classical
-  constructor
-  · intro hx
-    have hdec : ((DirectSum.decompose (s.chart.rangeGrading g.toAddMonoidHom)
-        ⟨x, hsx⟩ d : s.chart.eval.range) : B) = x := by
-      rw [DirectSum.decompose_of_mem_same (s.chart.rangeGrading g.toAddMonoidHom)
-        ((s.chart.mem_rangeGrading_iff g.toAddMonoidHom).mpr hx)]
-    rw [← hdec, h.coe_decompose_eq g hg hsx htx d]
-    exact (t.chart.mem_rangeGrading_iff _).mp
-      (DirectSum.decompose (t.chart.rangeGrading _) ⟨x, htx⟩ d).property
-  · intro hx
-    have hdec : ((DirectSum.decompose
-        (t.chart.rangeGrading (s.state.exchange.degreeMutation k g).toAddMonoidHom)
-        ⟨x, htx⟩ d : t.chart.eval.range) : B) = x := by
-      rw [DirectSum.decompose_of_mem_same (t.chart.rangeGrading _)
-        ((t.chart.mem_rangeGrading_iff _).mpr hx)]
-    rw [← hdec, ← h.coe_decompose_eq g hg hsx htx d]
-    exact (s.chart.mem_rangeGrading_iff _).mp
-      (DirectSum.decompose (s.chart.rangeGrading _) ⟨x, hsx⟩ d).property
+  rw [s.chart.mem_grade_iff_coe_decompose_eq _ ⟨x, hsx⟩ d,
+    t.chart.mem_grade_iff_coe_decompose_eq _ ⟨x, htx⟩ d, h.coe_decompose_eq g hg hsx htx d]
 
 /-- An element of `s.chart.eval.range` that is homogeneous in an adjacent chart is homogeneous
 of the corresponding degree in `s`. -/

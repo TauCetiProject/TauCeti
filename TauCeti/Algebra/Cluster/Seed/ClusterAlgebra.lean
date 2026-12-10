@@ -268,6 +268,24 @@ theorem clusterAlgebra_def (s : Seed c row u B) (S : Set {i : I // i ∉ Set.ran
           (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)) '' S) :=
   (rfl)
 
+/-- Inside any subalgebra containing the cluster algebra, the preimages of its generators
+adjoin to the preimage of the cluster algebra. -/
+theorem comap_clusterAlgebra_eq_adjoin (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {T : Subalgebra R B} (hT : s.clusterAlgebra S ≤ T) :
+    (s.clusterAlgebra S).comap T.val = Algebra.adjoin R
+      (T.val ⁻¹' (s.clusterVariables ∪
+        Set.range (fun j : {i : I // i ∉ Set.range row} ↦
+          (s.chart.monomial (Finsupp.single j.val 1) : B)) ∪
+        (fun j : {i : I // i ∉ Set.range row} ↦
+          (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)) '' S)) := by
+  refine (Subalgebra.map_injective (f := T.val) Subtype.val_injective) ?_
+  rw [Subalgebra.map_comap_eq_self (by simpa only [Subalgebra.range_val] using hT),
+    AlgHom.map_adjoin, Set.image_preimage_eq_of_subset, s.clusterAlgebra_def]
+  intro x hx
+  apply (AlgHom.mem_range T.val).mp
+  rw [Subalgebra.range_val]
+  exact hT (s.clusterAlgebra_def S ▸ Algebra.subset_adjoin hx)
+
 /-- The generators characterize containment of the cluster algebra. -/
 theorem clusterAlgebra_le_iff (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
     (A : Subalgebra R B) :
@@ -339,6 +357,19 @@ theorem inv_frozen_mem_clusterAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) {j : {i : I // i ∉ Set.range row}} (hj : j ∈ S) :
     (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ s.clusterAlgebra S :=
   ((s.clusterAlgebra_le_iff S _).mp le_rfl).2.2 j hj
+
+/-- Every monomial of a reachable seed with nonnegative mutable exponents belongs to the cluster
+algebra with all frozen coordinates inverted. -/
+theorem Reachable.monomial_mem_clusterAlgebra (h : s.Reachable t)
+    {a : I →₀ ℤ} (ha : ∀ k, 0 ≤ a (row k)) :
+    (t.chart.monomial a : B) ∈ s.clusterAlgebra Set.univ := by
+  refine t.chart.monomial_mem_of_coordinate_mem t.isAlt _
+    (fun i _ ↦ coordinate_mem_clusterAlgebra h Set.univ i) fun i hi ↦ ?_
+  have hnot : i ∉ Set.range row := by
+    rintro ⟨k, rfl⟩
+    exact not_lt_of_ge (ha k) hi
+  rw [h.frozen_coordinate_eq hnot]
+  exact s.inv_frozen_mem_clusterAlgebra Set.univ (j := ⟨i, hnot⟩) (Set.mem_univ _)
 
 /-- The frozen algebra is contained in the cluster algebra. -/
 theorem frozenAlgebra_le_clusterAlgebra (s : Seed c row u B)
@@ -512,18 +543,24 @@ theorem clusterAlgebra_le_upperClusterAlgebra_iff (s : Seed c row u B)
     exact sup_le (Algebra.adjoin_le fun _ hv ↦ mem_upperClusterAlgebra.mpr fun t ht ↦ h t ht hv)
       (s.frozenAlgebra_le_upperClusterAlgebra S)
 
+/-- If every cluster variable lies in the upper cluster algebra with all frozen coordinates
+inverted, so does the cluster algebra. -/
+theorem clusterAlgebra_le_upperClusterAlgebra_of_subset {s : Seed c row u B}
+    (hU : s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ) :
+    s.clusterAlgebra Set.univ ≤ s.upperClusterAlgebra Set.univ :=
+  (s.clusterAlgebra_le_upperClusterAlgebra_iff Set.univ).mpr fun _ ht _ hx ↦
+    s.upperClusterAlgebra_le_chartAlgebra ht Set.univ (hU hx)
+
 /-- Whenever every cluster variable lies in the upper cluster algebra, every cluster algebra
 lies inside the initial chart evaluation range. -/
 theorem clusterAlgebra_le_range_of_clusterVariables_subset_upperClusterAlgebra
     {s : Seed c row u B} (hU : s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ)
     (S : Set {i : I // i ∉ Set.range row}) :
-    s.clusterAlgebra S ≤ s.chart.eval.range := by
-  have hle : s.clusterAlgebra Set.univ ≤ s.upperClusterAlgebra Set.univ :=
-    (s.clusterAlgebra_le_upperClusterAlgebra_iff Set.univ).mpr fun _ ht _ hx ↦
-      s.upperClusterAlgebra_le_chartAlgebra ht Set.univ (hU hx)
-  exact (s.clusterAlgebra_mono (Set.subset_univ S)).trans
-    (hle.trans ((s.upperClusterAlgebra_le_chartAlgebra_self Set.univ).trans
-      (s.chartAlgebra_le_range Set.univ)))
+    s.clusterAlgebra S ≤ s.chart.eval.range :=
+  (s.clusterAlgebra_mono (Set.subset_univ S)).trans
+    ((clusterAlgebra_le_upperClusterAlgebra_of_subset hU).trans
+      ((s.upperClusterAlgebra_le_chartAlgebra_self Set.univ).trans
+        (s.chartAlgebra_le_range Set.univ)))
 
 /-- With no mutable directions, the upper cluster algebra coincides with the frozen algebra. -/
 theorem upperClusterAlgebra_eq_frozenAlgebra_of_isEmpty [IsEmpty K] (s : Seed c row u B)

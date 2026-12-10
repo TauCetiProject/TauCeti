@@ -105,9 +105,22 @@ noncomputable def dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k 
     I →₀ ℤ :=
   Finsupp.equivFunOnFinite.symm (d.dividedColumn k)
 
+/-- The lattice vector of a divided column corresponds to that column under the equivalence
+between finitely supported and ordinary functions on the finite index type. -/
+theorem dividedColumnVector_def [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    d.dividedColumnVector k = Finsupp.equivFunOnFinite.symm (d.dividedColumn k) :=
+  (rfl)
+
 @[simp]
 theorem dividedColumnVector_apply [Finite I] (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumnVector k i = d.dividedColumn k i := (rfl)
+
+/-- The exchange column vector is the divided column vector scaled by the polynomial degree. -/
+theorem column_eq_degree_smul_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k : K) :
+    Finsupp.equivFunOnFinite.symm (d.exchange.matrix.col k) =
+      ((d.polynomial k).degree : ℤ) • d.dividedColumnVector k := by
+  ext i
+  simp [d.mul_dividedColumn]
 
 /-- Two independent exchange columns remain independent after division by their degrees. -/
 theorem linearIndependent_pair_dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row)

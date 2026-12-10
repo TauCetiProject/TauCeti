@@ -111,14 +111,10 @@ theorem clusterVariables_subset_upperClusterAlgebra_univ (s : Seed c row u D) :
 chart algebra with all frozen coordinates inverted. -/
 theorem Reachable.monomial_mem_chartAlgebra {s t : Seed c row u D}
     (ht : s.Reachable t) {a : I →₀ ℤ} (ha : ∀ k, 0 ≤ a (row k)) :
-    (t.chart.monomial a : D) ∈ s.chartAlgebra Set.univ := by
-  refine t.chart.monomial_mem_of_coordinate_mem t.isAlt (s.chartAlgebra Set.univ)
-    (fun i _ ↦ ht.coordinate_mem_chartAlgebra i) fun i hi ↦ ?_
-  have hnot : i ∉ Set.range row := by
-    rintro ⟨k, rfl⟩
-    exact not_lt_of_ge (ha k) hi
-  rw [ht.frozen_coordinate_eq hnot]
-  exact s.inv_coordinate_mem_chartAlgebra Set.univ fun _ ↦ Set.mem_univ _
+    (t.chart.monomial a : D) ∈ s.chartAlgebra Set.univ :=
+  s.upperClusterAlgebra_le_chartAlgebra_self Set.univ
+    (clusterAlgebra_le_upperClusterAlgebra_of_subset
+      s.clusterVariables_subset_upperClusterAlgebra_univ (ht.monomial_mem_clusterAlgebra ha))
 
 /-- Every monomial of a reachable seed with nonnegative mutable exponents has a unique
 finite Laurent expansion in the initial based quantum torus. -/
