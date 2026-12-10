@@ -219,7 +219,7 @@ theorem certifiedRadius_id_eq_iInf (x : ι → ℝ) (i : ι) :
   simp only [one_mulVec, add_zero] at h
   rw [h]
   refine iInf_congr fun j ↦ iInf_congr fun hj ↦ ?_
-  simp [one_eq_pi_single, Fintype.sum_abs_pi_single_sub_pi_single hj.symm,
+  simp [one_eq_pi_single, sum_abs_pi_single_sub_pi_single hj.symm, one_add_one_eq_two,
     ENNReal.ofReal_div_of_pos]
 
 end Identity

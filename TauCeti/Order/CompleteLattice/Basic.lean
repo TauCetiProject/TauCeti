@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.Ring.Int
 public import Mathlib.Data.Finset.Range
 
 import Mathlib.Data.Fin.Basic
+import TauCeti.Data.Fin.Rev
 
 /-!
 # Suprema and infima in complete lattices
@@ -59,7 +60,8 @@ index. -/
 @[simp]
 theorem iInf_ne_fin_two {α : Type*} [CompleteLattice α] (f : Fin 2 → α) (i : Fin 2) :
     ⨅ (j) (_ : j ≠ i), f j = f i.rev := by
-  have key : ∀ j : Fin 2, j ≠ i ↔ j = i.rev := by revert i; decide
+  have key (j : Fin 2) : j ≠ i ↔ j = i.rev :=
+    ⟨(Fin.fin_two_eq_or_eq_rev i j).resolve_left, fun h ↦ h ▸ (Fin.ne_rev_of_even i even_two).symm⟩
   simp only [key, iInf_iInf_eq_left]
 
 /-- **Splitting a supremum over `ℤ` by the sign of `n * c`.** For `c ≠ 0`, the supremum of

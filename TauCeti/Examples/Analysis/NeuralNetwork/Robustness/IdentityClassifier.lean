@@ -105,9 +105,9 @@ theorem not_certifiedOn_closedBall_ofLp :
       ← Real.sqrt_inv]
     refine Real.sqrt_le_sqrt (le_of_eq ?_)
     simp only [ofLp_center]
-    norm_num [Real.dist_eq]
+    norm_num [Real.dist_eq, PiLp.toLp_apply]
   have := h.lt hmem (j := 1) Fin.zero_lt_one.ne'
-  norm_num at this
+  norm_num [WithLp.ofLp_toLp] at this
 
 /-- The Lipschitz-margin certificate is sharp at `(1, 0)`: the identity of the Euclidean plane
 is `1`-Lipschitz with margin `1` at `(1, 0)`, so `certifiedOn_ball_of_lipschitzWith` certifies the

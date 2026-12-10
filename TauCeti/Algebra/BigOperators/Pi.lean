@@ -35,8 +35,6 @@ coordinate `i` to another coordinate.
   `∑ j, χ j g j` by `c g i`.
 * `Fintype.sum_add_pi_single_sq`: adding `a` at coordinate `j` changes `∑ i, f i ^ 2` by
   `2 a f j + a²`.
-* `Fintype.sum_abs_pi_single_sub_pi_single`: the `ℓ¹` norm of `Pi.single i a - Pi.single j a`
-  with `i ≠ j` is `2 • |a|`.
 * `Pi.exists_eq_add_single_one`: an exponent vector with a positive `i`-th entry is `γ + e_i`.
 * `Pi.eq_single_of_apply_eq_sum`: an exponent vector of degree `d` with `i`-th entry `d` is
   `Pi.single i d`.
@@ -46,6 +44,8 @@ coordinate `i` to another coordinate.
   from `Pi.single i d` and moving one unit at a time from the coordinate `i` to another coordinate.
 * `TauCeti.multiIndex_induction_add_single`: induction on exponent vectors by adding unit vectors.
 * `TauCeti.sum_abs_eq_one_iff`: an integer vector of `ℓ¹` norm `1` is `± Pi.single i 1`.
+* `TauCeti.sum_abs_pi_single_sub_pi_single`: the `ℓ¹` norm of `Pi.single i a - Pi.single j b`
+  with `i ≠ j` is `|a| + |b|`.
 -/
 
 public section
@@ -109,15 +109,6 @@ theorem Fintype.sum_add_pi_single_sq [Fintype ι] [DecidableEq ι] {R : Type*} [
       ring
     · simp [Pi.single_eq_of_ne hi]
   simp only [h, Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_univ, ite_true]
-
-/-- The `ℓ¹` norm of the difference `Pi.single i a - Pi.single j a` of two one-hot vectors at
-distinct coordinates is `2 • |a|`. -/
-theorem Fintype.sum_abs_pi_single_sub_pi_single [Fintype ι] [DecidableEq ι] {R : Type*}
-    [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R] {i j : ι} (hij : i ≠ j) (a : R) :
-    ∑ p, |Pi.single (M := fun _ ↦ R) i a p - Pi.single (M := fun _ ↦ R) j a p| = 2 • |a| := by
-  rw [sum_eq_add i j hij (fun p _ hp ↦ by simp [Pi.single_eq_of_ne hp.1, Pi.single_eq_of_ne hp.2])
-    (by simp) (by simp)]
-  simp [hij, hij.symm, two_nsmul]
 
 /-- An exponent vector with a positive `i`-th entry is of the form `γ + e_i`. -/
 theorem Pi.exists_eq_add_single_one [DecidableEq ι] {β : ι → ℕ} {i : ι} (h : 0 < β i) :
@@ -207,5 +198,14 @@ theorem sum_abs_eq_one_iff [Fintype ι] [DecidableEq ι] {z : ι → ℤ} :
       ext j <;> obtain rfl | hj := eq_or_ne j i <;> simp [*]
   · rintro ⟨i, rfl | rfl⟩ <;>
       simp [Pi.single_apply, apply_ite, abs_one]
+
+/-- The `ℓ¹` norm of the difference `Pi.single i a - Pi.single j b` of two one-hot vectors at
+distinct coordinates is `|a| + |b|`. -/
+theorem sum_abs_pi_single_sub_pi_single [Fintype ι] [DecidableEq ι] {R : Type*}
+    [AddCommGroup R] [LinearOrder R] [IsOrderedAddMonoid R] {i j : ι} (hij : i ≠ j) (a b : R) :
+    ∑ p, |Pi.single (M := fun _ ↦ R) i a p - Pi.single (M := fun _ ↦ R) j b p| = |a| + |b| := by
+  rw [sum_eq_add i j hij (fun p _ hp ↦ by simp [Pi.single_eq_of_ne hp.1, Pi.single_eq_of_ne hp.2])
+    (by simp) (by simp)]
+  simp [hij, hij.symm]
 
 end TauCeti
