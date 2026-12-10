@@ -79,9 +79,19 @@ that the `i`-th indicator is `true`. It is the mean of `occurrences` under `ξ`
 noncomputable def intensity (ξ : Measure (ι → Bool)) : ℝ≥0 :=
   ∑ i, (ξ.real {x | x i = true}).toNNReal
 
+/-- The defining formula of `occurrences`. -/
+theorem occurrences_def (x : ι → Bool) :
+    occurrences x = (Finset.univ.filter fun i ↦ x i = true).card :=
+  (rfl)
+
+/-- The defining formula of `intensity`. -/
+theorem intensity_def (ξ : Measure (ι → Bool)) :
+    intensity ξ = ∑ i, (ξ.real {x | x i = true}).toNNReal :=
+  (rfl)
+
 /-- The number of occurrences is the sum of the indicators. -/
 theorem occurrences_eq_sum_toNat (x : ι → Bool) : occurrences x = ∑ i, (x i).toNat := by
-  rw [occurrences, Finset.card_filter]
+  rw [occurrences_def, Finset.card_filter]
   exact Finset.sum_congr rfl fun i _ ↦ by cases x i <;> rfl
 
 /-- Setting the indicators in `s` to `false` lowers the count by the number of indicators in `s`
@@ -97,7 +107,7 @@ theorem occurrences_ite_add_sum_toNat [DecidableEq ι] (s : Finset ι) (x : ι �
 /-- The intensity as a real number is the sum of the probabilities of the indicators. -/
 theorem coe_intensity (ξ : Measure (ι → Bool)) :
     (intensity ξ : ℝ) = ∑ i, ξ.real {x | x i = true} := by
-  simp [intensity, Real.coe_toNNReal _ measureReal_nonneg]
+  simp [intensity_def, Real.coe_toNNReal _ measureReal_nonneg]
 
 omit [Fintype ι] in
 /-- The mean of an indicator is its probability. -/
@@ -131,12 +141,12 @@ occurrences is the Dirac mass at `0`. -/
 theorem map_occurrences_eq_dirac_zero {ξ : Measure (ι → Bool)} [IsProbabilityMeasure ξ]
     (h : intensity ξ = 0) : ξ.map occurrences = Measure.dirac 0 := by
   have hp : ∀ i, ξ {x | x i = true} = 0 := fun i ↦ by
-    have hi := Finset.sum_eq_zero_iff.1 h i (Finset.mem_univ i)
+    have hi := Finset.sum_eq_zero_iff.1 ((intensity_def ξ).symm.trans h) i (Finset.mem_univ i)
     rw [Real.toNNReal_eq_zero] at hi
     exact (measureReal_eq_zero_iff).1 (le_antisymm hi measureReal_nonneg)
   have hae : ∀ᵐ x ∂ξ, occurrences x = 0 := by
     filter_upwards [ae_all_iff.2 fun i ↦ measure_eq_zero_iff_ae_notMem.1 (hp i)] with x hx
-    rw [occurrences, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rw [occurrences_def, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     exact fun i _ ↦ hx i
   rw [Measure.map_congr (g := fun _ ↦ 0) hae, Measure.map_const, measure_univ, one_smul]
 
@@ -336,14 +346,14 @@ theorem tvDist_poissonBinomialMeasure_le (p : ι → unitInterval) :
     have hocc : (occurrences : (ι → Bool) → ℕ) =
         fun x ↦ (Finset.univ.filter fun i ↦ x i ∈ ({true} : Set Bool)).card := by
       funext x
-      simp [occurrences]
+      simp [occurrences_def]
     rw [hocc, h.map_eq]
     congr 1
     funext i
     apply Subtype.ext
     simp [bernoulliMeasure_real_apply _ (measurableSet_singleton _)]
   have hint : intensity ξ = ∑ i, unitInterval.toNNReal (p i) := by
-    rw [intensity]
+    rw [intensity_def]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [hp]
     ext
