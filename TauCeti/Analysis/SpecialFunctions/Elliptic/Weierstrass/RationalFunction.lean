@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 import Mathlib.Analysis.Analytic.Polynomial
+import TauCeti.Analysis.Meromorphic.Identity
 import TauCeti.Analysis.Meromorphic.NormalForm
+import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Parallelogram.Basic
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.EvenFunctions
@@ -20,7 +22,8 @@ function `℘` and its derivative `℘'`: off a discrete set,
 `f = P₁(℘) / Q₁(℘) + ℘' · P₂(℘) / Q₂(℘)` for polynomials `Pᵢ`, `Qᵢ` with `Qᵢ ≠ 0`
 (`PeriodPair.IsEllipticFunction.exists_eventuallyEq_div_add_mul_div`), and an even one is a
 rational function of `℘` alone (`PeriodPair.IsEllipticFunction.exists_eventuallyEq_div_of_even`).
-So the field of elliptic functions for `L` is `ℂ(℘, ℘')`.
+So every elliptic function for `L` agrees, off a discrete set, with an element of the field
+generated over `ℂ` by `℘` and `℘'`.
 
 The proof is classical. Multiplying an elliptic function `f` by `Q(℘)`, where `Q` has the root
 `℘(a)` with multiplicity the pole order of `f` at `a` for each pole `a` of `f` in the period
@@ -33,7 +36,8 @@ from `PeriodPair.exists_eval_weierstrassP_of_even`). In general `f` is the sum o
 `(f(z) + f(-z)) / 2` and of `℘'` times the even elliptic function `(f(z) - f(-z)) / (2 ℘'(z))`.
 
 A nonzero polynomial in `℘` vanishes only on a discrete set, since `℘` tends to infinity at its
-pole `0` (`PeriodPair.eventually_codiscrete_eval_weierstrassP_ne_zero`), and so does `℘'`, whose
+pole `0` (`PeriodPair.eventually_nhdsNE_zero_eval_weierstrassP_ne_zero`,
+`PeriodPair.eventually_codiscrete_eval_weierstrassP_ne_zero`), and so does `℘'`, whose
 square is the polynomial `4 ℘³ - g₂ ℘ - g₃` in `℘`
 (`PeriodPair.eventually_codiscrete_derivWeierstrassP_ne_zero`). Equalities of meromorphic
 functions hold off a discrete set, as in `PeriodPair.IsEllipticFunction.exists_eventuallyEq_const`,
@@ -61,29 +65,9 @@ namespace PeriodPair
 
 variable {L : PeriodPair}
 
-/-- A function meromorphic at `z` of order at least `-m`, multiplied by a function analytic at `z`
-of order at least `m`, has nonnegative order at `z`. -/
-private theorem meromorphicOrderAt_mul_nonneg {f g : ℂ → ℂ} {z : ℂ} {m : ℕ}
-    (hf : MeromorphicAt f z) (hg : AnalyticAt ℂ g z)
-    (hfm : ((-m : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f z) (hgm : (m : ℕ∞) ≤ analyticOrderAt g z) :
-    0 ≤ meromorphicOrderAt (fun w ↦ f w * g w) z := by
-  rw [fun_meromorphicOrderAt_mul hf hg.meromorphicAt, hg.meromorphicOrderAt_eq]
-  cases h : meromorphicOrderAt f z with
-  | top => simp
-  | coe a =>
-    cases h' : analyticOrderAt g z with
-    | top => simp
-    | coe k =>
-      rw [h] at hfm
-      rw [h'] at hgm
-      have h₁ : -(m : ℤ) ≤ a := WithTop.coe_le_coe.1 hfm
-      have h₂ : m ≤ k := by exact_mod_cast hgm
-      simp only [ENat.map_natCast, ← WithTop.coe_add, WithTop.coe_nonneg]
-      omega
-
 /-- Near the pole `0` of `℘`, a nonzero polynomial in `℘` does not vanish: `℘` tends to infinity
 there, so it avoids the finitely many roots of the polynomial. -/
-theorem eventually_eval_weierstrassP_ne_zero {Q : ℂ[X]} (hQ : Q ≠ 0) :
+theorem eventually_nhdsNE_zero_eval_weierstrassP_ne_zero {Q : ℂ[X]} (hQ : Q ≠ 0) :
     ∀ᶠ z in 𝓝[≠] (0 : ℂ), Q.eval (L.weierstrassP z) ≠ 0 := by
   have hinf : Tendsto L.weierstrassP (𝓝[≠] 0) (Bornology.cobounded ℂ) :=
     tendsto_cobounded_of_meromorphicOrderAt_neg (by
@@ -93,20 +77,11 @@ theorem eventually_eval_weierstrassP_ne_zero {Q : ℂ[X]} (hQ : Q ≠ 0) :
     fun r _ ↦ hinf.eventually_ne_cobounded r] with z hz hQz
   exact hz _ (Multiset.mem_toFinset.2 ((mem_roots hQ).2 hQz)) rfl
 
-/-- A function meromorphic on `ℂ` that does not vanish on a punctured neighbourhood of `0`
-vanishes only on a discrete set. -/
-private theorem eventually_codiscrete_ne_zero {f : ℂ → ℂ} (hf : Meromorphic f)
-    (h₀ : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f z ≠ 0) : ∀ᶠ z in codiscrete ℂ, f z ≠ 0 := by
-  have hmo : MeromorphicOn f univ := meromorphicOn_univ.2 hf
-  exact hmo.eventually_codiscreteWithin_apply_ne_zero fun x _ ↦
-    hmo.meromorphicOrderAt_ne_top_of_isPreconnected isPreconnected_univ (mem_univ 0) (mem_univ x)
-      ((meromorphicOrderAt_ne_top_iff_eventually_ne_zero (hf 0)).2 h₀)
-
 /-- A nonzero polynomial in `℘` vanishes only on a discrete set. -/
 theorem eventually_codiscrete_eval_weierstrassP_ne_zero {Q : ℂ[X]} (hQ : Q ≠ 0) :
     ∀ᶠ z in codiscrete ℂ, Q.eval (L.weierstrassP z) ≠ 0 :=
-  eventually_codiscrete_ne_zero (L.isEllipticFunction_weierstrassP.polynomial_eval Q).meromorphic
-    (eventually_eval_weierstrassP_ne_zero hQ)
+  (L.isEllipticFunction_weierstrassP.polynomial_eval Q).meromorphic.eventually_codiscrete_ne_zero
+    (eventually_nhdsNE_zero_eval_weierstrassP_ne_zero hQ)
 
 /-- The derivative `℘'` of the Weierstrass function vanishes only on a discrete set: its square is
 `4 ℘³ - g₂ ℘ - g₃`, a nonzero polynomial in `℘`. -/
@@ -115,9 +90,9 @@ theorem eventually_codiscrete_derivWeierstrassP_ne_zero :
   set C₃ : ℂ[X] := C 4 * X ^ 3 - C L.g₂ * X - C L.g₃
   have hC₃ : C₃ ≠ 0 := fun h ↦ by
     simpa [C₃, coeff_X, coeff_C] using congrArg (fun p : ℂ[X] ↦ p.coeff 3) h
-  refine eventually_codiscrete_ne_zero L.meromorphic_derivWeierstrassP ?_
-  filter_upwards [eventually_eval_weierstrassP_ne_zero hC₃, L.eventually_notMem_lattice 0]
-    with z hz hzl h
+  refine L.meromorphic_derivWeierstrassP.eventually_codiscrete_ne_zero (x := 0) ?_
+  filter_upwards [eventually_nhdsNE_zero_eval_weierstrassP_ne_zero hC₃,
+    L.eventually_notMem_lattice 0] with z hz hzl h
   refine hz ?_
   simpa [C₃, h] using (L.derivWeierstrassP_sq z hzl).symm
 
@@ -125,15 +100,10 @@ namespace IsEllipticFunction
 
 variable {f : ℂ → ℂ}
 
-/-- The order of an elliptic function is invariant under translation by the lattice. -/
-theorem meromorphicOrderAt_add_of_mem_lattice (hf : L.IsEllipticFunction f) {l : ℂ}
-    (hl : l ∈ L.lattice) (z : ℂ) : meromorphicOrderAt f (z + l) = meromorphicOrderAt f z := by
-  rw [← meromorphicOrderAt_comp_add_const_eq_meromorphicOrderAt]
-  exact congrArg (meromorphicOrderAt · z) (funext (hf.periodic l hl))
-
 /-- **Clearing the poles off the lattice.** For an elliptic function `f` there is a nonzero
-polynomial `Q` such that `f · Q(℘)` has no pole off the lattice: for each pole `a` of `f` in the
-period parallelogram, `Q` has the root `℘(a)` with multiplicity the pole order of `f` at `a`. -/
+polynomial `Q` such that `f · Q(℘)` has no pole off the lattice. The proof builds `Q` from the
+poles of `f` in the period parallelogram, as the product of the factors `X - ℘(a)` over the poles
+`a`, each to the power of the pole order. -/
 theorem exists_meromorphicOrderAt_mul_eval_weierstrassP_nonneg (hf : L.IsEllipticFunction f) :
     ∃ Q : ℂ[X], Q ≠ 0 ∧ ∀ z ∉ L.lattice,
       0 ≤ meromorphicOrderAt (fun w ↦ f w * Q.eval (L.weierstrassP w)) z := by
@@ -164,11 +134,11 @@ theorem exists_meromorphicOrderAt_mul_eval_weierstrassP_nonneg (hf : L.IsEllipti
     (AnalyticOnNhd.eval_polynomial R _ (mem_univ _)).comp hp
   rw [hR]
   simp only [eval_mul, eval_pow, eval_sub, eval_X, eval_C]
-  refine meromorphicOrderAt_mul_nonneg (m := m) (g := g₀ ^ m * fun w ↦ R.eval (L.weierstrassP w))
-    (hf.meromorphic z) ((hg₀.pow m).mul hR') ?_ ?_
+  refine AnalyticAt.meromorphicOrderAt_mul_nonneg_of_le (f := f) (m := m)
+    (g := g₀ ^ m * fun w ↦ R.eval (L.weierstrassP w)) ((hg₀.pow m).mul hR') ?_ ?_
   · -- the order of `f` at `z` is its order at `a`, at least `-m`
     have hfa : meromorphicOrderAt f z = meromorphicOrderAt f a := by
-      simpa using (hf.meromorphicOrderAt_add_of_mem_lattice haz z).symm
+      simpa using (meromorphicOrderAt_add_of_periodic (hf.periodic _ haz) z).symm
     rw [hfa]
     simp only [m, MeromorphicOn.divisor_apply hmo (mem_univ a)]
     cases meromorphicOrderAt f a with
@@ -204,9 +174,10 @@ theorem exists_eventuallyEq_eval_weierstrassP_of_even (hf : L.IsEllipticFunction
       (TauCeti.toMeromorphicNFOn_comp_add_const_apply f univ l z).symm
   -- the germ of `F` at `0` is even, since `f` is even and agrees with `F` near `0`
   have h₀ : ∀ᶠ z in 𝓝[≠] (0 : ℂ), f z = F z := nhdsNE_le_codiscrete 0 hfF
-  have hneg : Tendsto (fun z : ℂ ↦ -z) (𝓝[≠] 0) (𝓝[≠] 0) :=
-    tendsto_nhdsWithin_iff.2 ⟨(continuous_neg.tendsto' 0 0 neg_zero).mono_left nhdsWithin_le_nhds,
-      eventually_mem_nhdsWithin.mono fun z hz ↦ by simpa using hz⟩
+  have hneg : Tendsto (fun z : ℂ ↦ -z) (𝓝[≠] 0) (𝓝[≠] 0) := by
+    have h := ((Homeomorph.neg ℂ).map_punctured_nhds_eq 0).le
+    rw [Homeomorph.coe_neg, neg_zero] at h
+    exact h
   have he' : ∀ᶠ z in 𝓝[≠] (0 : ℂ), F (-z) = F z := by
     filter_upwards [h₀, hneg.eventually h₀] with z hz hz'
     rw [← hz', he, hz]

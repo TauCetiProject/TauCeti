@@ -117,21 +117,6 @@ protected theorem comp_neg (hf : L.IsEllipticFunction f) : L.IsEllipticFunction 
     rw [neg_add, ← sub_eq_add_neg]
     exact (hf.periodic l hl).sub_eq (-z)⟩
 
-/-- A polynomial `z ↦ P (f z)` in an elliptic function `f` for `L` is elliptic. -/
-protected theorem polynomial_eval (hf : L.IsEllipticFunction f) (P : Polynomial ℂ) :
-    L.IsEllipticFunction fun z ↦ P.eval (f z) := by
-  induction P using Polynomial.induction_on with
-  | C a => simpa only [Polynomial.eval_C] using IsEllipticFunction.const L a
-  | add p q hp hq =>
-    convert hp.add hq using 1
-    ext z
-    simp only [Polynomial.eval_add, Pi.add_apply]
-  | monomial n a h =>
-    convert h.mul hf using 1
-    ext z
-    simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X,
-      Pi.mul_apply, pow_succ, mul_assoc]
-
 end IsEllipticFunction
 
 /-- The elliptic functions for `L` form a `ℂ`-subalgebra of the functions `ℂ → ℂ`, with constants,
@@ -146,5 +131,16 @@ def ellipticSubalgebra (L : PeriodPair) : Subalgebra ℂ (ℂ → ℂ) where
 theorem mem_ellipticSubalgebra {L : PeriodPair} {f : ℂ → ℂ} :
     f ∈ L.ellipticSubalgebra ↔ L.IsEllipticFunction f :=
   Iff.rfl
+
+/-- A polynomial `z ↦ P (f z)` in an elliptic function `f` for `L` is elliptic: it is the
+evaluation of `P` at `f` in the subalgebra `PeriodPair.ellipticSubalgebra L`. -/
+protected theorem IsEllipticFunction.polynomial_eval {L : PeriodPair} {f : ℂ → ℂ}
+    (hf : L.IsEllipticFunction f) (P : Polynomial ℂ) :
+    L.IsEllipticFunction fun z ↦ P.eval (f z) := by
+  have h := (Polynomial.aeval (⟨f, mem_ellipticSubalgebra.2 hf⟩ : L.ellipticSubalgebra) P).property
+  rw [Polynomial.aeval_subalgebra_coe] at h
+  convert mem_ellipticSubalgebra.1 h using 1
+  ext z
+  simp [Polynomial.aeval_fn_apply]
 
 end PeriodPair
