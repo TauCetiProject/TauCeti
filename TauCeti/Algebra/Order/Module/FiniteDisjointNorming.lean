@@ -39,6 +39,16 @@ variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
   [Module ℝ E]
 variable {ι : Type*} [Fintype ι]
 
+/-- The sum over all indices except one is bounded by the full cardinality times a common
+nonnegative upper bound. -/
+private theorem sum_erase_le_card_mul [DecidableEq ι] (g : ι → ℝ) (j : ι)
+    {r : ℝ} (hr : 0 ≤ r) (h : ∀ i ∈ univ.erase j, g i ≤ r) :
+    ∑ i ∈ univ.erase j, g i ≤ (Fintype.card ι : ℝ) * r := by
+  have hs := Finset.sum_le_card_nsmul (univ.erase j) g r h
+  rw [nsmul_eq_mul] at hs
+  have hc : ((univ.erase j).card : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_erase_le
+  exact hs.trans (mul_le_mul_of_nonneg_right hc hr)
+
 private theorem finite_near_norming_vectors (f : ι → E →ₚ[ℝ] ℝ)
     {w : E} (hw : 0 ≤ w) {r : ℝ} (hr : 0 < r)
     (hpair : ∀ i j, i ≠ j → ∃ x ∈ Icc 0 w, f i x + f j (w - x) < r) :
@@ -61,14 +71,11 @@ private theorem finite_near_norming_vectors (f : ι → E →ₚ[ℝ] ℝ)
       sub_le_comm.1 (le_posPart _)
     have h : f j (w - z j) ≤ f j (∑ i ∈ univ.erase j, (w - x i j)) := (f j).monotone hz
     rw [map_sub, map_sum] at h
-    have hs := Finset.sum_le_card_nsmul (univ.erase j) (fun i ↦ f j (w - x i j)) r
-      (fun i hi ↦ by
-        have hlt := hxlt i j (mem_erase.1 hi).1
-        have hpos := (f i).map_nonneg (hxmem i j).1
-        linarith)
-    rw [nsmul_eq_mul] at hs
-    have hc : ((univ.erase j).card : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_erase_le
-    linarith [hs.trans (mul_le_mul_of_nonneg_right hc hr.le)]
+    have hs := sum_erase_le_card_mul (fun i ↦ f j (w - x i j)) j hr.le fun i hi ↦ by
+      have hlt := hxlt i j (mem_erase.1 hi).1
+      have hpos := (f i).map_nonneg (hxmem i j).1
+      linarith
+    linarith
   · intro i j hij
     have hle : w - x i j ≤ ∑ k ∈ univ.erase j, (w - x k j) :=
       single_le_sum (f := fun k ↦ w - x k j) (fun k _ ↦ hdiff k j)
@@ -103,11 +110,9 @@ private theorem trim_finite_near_norming_vectors (f : ι → E →ₚ[ℝ] ℝ)
     have h : f j (z j - ∑ k ∈ univ.erase j, z k) ≤ f j (v j) :=
       (f j).monotone (le_posPart _)
     rw [map_sub, map_sum] at h
-    have hs := Finset.sum_le_card_nsmul (univ.erase j) (fun k ↦ f j (z k)) r
+    have hs := sum_erase_le_card_mul (fun k ↦ f j (z k)) j hr
       (fun k hk ↦ hoff j k (mem_erase.1 hk).1.symm)
-    rw [nsmul_eq_mul] at hs
-    have hc : ((univ.erase j).card : ℝ) ≤ Fintype.card ι := by exact_mod_cast card_erase_le
-    linarith [hnorm j, hs.trans (mul_le_mul_of_nonneg_right hc hr)]
+    linarith [hnorm j]
 
 omit [Fintype ι] in
 /-- If each pair admits complementary cuts at `w` with arbitrarily small combined evaluation,
