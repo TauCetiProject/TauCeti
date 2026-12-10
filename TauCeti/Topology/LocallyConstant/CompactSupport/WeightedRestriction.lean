@@ -74,6 +74,7 @@ nonzero. -/
 theorem hasFiniteSupport_congrLeftₗ_extendByZero_restrict (f : compactlySupported R X M) :
     HasFiniteSupport fun i ↦ congrLeftₗ R M (e i) (extendByZero R M hU.isOpen
       (restrict R M hU.isClosed (congrLeftₗ R M (e i).symm f))) :=
+  -- `HasFiniteSupport g` is by definition `(support g).Finite`.
   Set.Finite.subset (hasFiniteSupport_restrict_congrLeftₗ hU e hdisj hcover f) fun i hi ↦
     mem_support.mpr fun h ↦ hi (by simp [h])
 
