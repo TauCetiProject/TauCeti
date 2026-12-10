@@ -80,6 +80,8 @@ theorem span_auxiliaryVectors_inter_range_eq_range (L : TwistedLattice S C V)
     rw [map_smul, smul_comm (γ t)]
     exact (L.integral t ι ht).smul_mem (⟨a, ha⟩ : ι.integers) (hclear x hx g t ι ht)
   · intro σ
+    -- `seminormAt` is a seminorm over `ℚ`, so its triangle inequality for the sum below
+    -- needs the `ℚ`-module structure obtained by restricting scalars.
     let : Module ℚ V := Module.restrictScalars ℚ ℂ V
     have hp : L.seminormAt σ (P x) ≤ (Nat.card G : ℝ) ^ 2 * √(Real.exp h) := by
       rw [hsum, Nat.card_eq_fintype_card]
@@ -98,7 +100,8 @@ theorem span_auxiliaryVectors_inter_range_eq_range (L : TwistedLattice S C V)
       _ ≤ ((Nat.card G : ℝ) ^ 2 * √(Real.exp h)) ^ 2 := by gcongr
       _ = (Nat.card G : ℝ) ^ 4 * Real.exp h := by
         rw [mul_pow, ← pow_mul, Real.sq_sqrt (Real.exp_pos h).le]
-      _ = _ := by rw [Real.exp_add, ← Real.log_rpow hG, Real.exp_log (by positivity), mul_comm,
-        ← Real.rpow_natCast]; norm_num
+      _ = _ := by
+        rw [Real.exp_add, show (4 : ℝ) * Real.log (Nat.card G) = Real.log ((Nat.card G : ℝ) ^ 4) by
+          rw [Real.log_pow]; norm_num, Real.exp_log (by positivity), mul_comm]
 
 end TauCeti.TwistedLattice

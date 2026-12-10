@@ -145,9 +145,11 @@ distinguished lift. -/
       σ c • fun i ↦ σ (L.coord (L.lift 1 x) i) := by
     ext i
     simp [smul_eq_mul]
-  rw [L.normSqAt_def, L.normSqAt_def, hv, star_smul, Matrix.mulVec_smul, dotProduct_smul,
-    smul_dotProduct, smul_smul, smul_eq_mul, Complex.star_def, Complex.mul_conj',
-    ← Complex.ofReal_pow, Complex.re_ofReal_mul]
+  rw [L.normSqAt_def, L.normSqAt_def, hv]
+  -- Pull both scalars out of the Hermitian form, then take the real part of `‖σ c‖ ^ 2 * z`.
+  simp only [star_smul, Matrix.mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul,
+    Complex.star_def]
+  rw [← mul_assoc, Complex.mul_conj', ← Complex.ofReal_pow, Complex.re_ofReal_mul]
 
 /-- A rational multiple changes the squared norm by the square of the rational norm, at every
 complex field automorphism. -/
