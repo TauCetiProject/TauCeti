@@ -17,22 +17,27 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 
 At the spectral parameter `λ = i(2k + ρ)`, with `ρ = α + β + 1` and `k` a natural number, the
 first upper parameter `(ρ + iλ)/2` of the Gauss function in `Complex.jacobiFunction` is `-k`, so
-the series terminates, and the Jacobi function is a Jacobi polynomial in `cosh 2t`:
+the series terminates. This file gives two forms of the Jacobi function at these parameters.
 
-  `φ_{i(2k+ρ)}^{(α,β)}(t) = k! / (α + 1)_k · P_k^{(α,β)}(cosh 2t)`,
+* The terminating Pfaff form
+  `φ_{i(2k+ρ)}^{(α,β)}(t) = (cosh² t)^k Γ(α + 1) 𝐅(-k, -k - β; α + 1; tanh² t)` holds for all
+  complex `α` and `β`; when `α + 1` is a pole of `Γ` both sides vanish.
+* When `α + 1` is not a pole of `Γ`, the Jacobi function is a Jacobi polynomial in `cosh 2t`:
 
-when `α + 1` is not a pole of `Γ`. The proof compares the terminating series in Pfaff's form,
-`(cosh² t)^k Γ(α + 1) 𝐅(-k, -k - β; α + 1; tanh² t)`, term by term with the expansion
-`Polynomial.eval_one_add_two_mul_jacobi` of `P_k^{(α,β)}` about `1` at `u = sinh² t`, where
-`cosh 2t = 1 + 2 sinh² t`. The same polynomial identity at `λ = -i(2k + ρ)` follows from
-evenness in the spectral parameter (`Complex.jacobiFunction_neg_spectral`).
+  `φ_{±i(2k+ρ)}^{(α,β)}(t) = k! / (α + 1)_k · P_k^{(α,β)}(cosh 2t)`,
+
+  at either sign of the spectral parameter. At `λ = -i(2k + ρ)` the series need not terminate;
+  this case follows from evenness in the spectral parameter
+  (`Complex.jacobiFunction_neg_spectral`).
 
 ## Main results
 
 * `Complex.jacobiFunction_I_mul_eq_pow_mul_Gamma_mul_regularizedGaussHGFun`: the terminating
   Pfaff form at `λ = i(2k + ρ)`, for all complex `α` and `β`.
-* `Complex.jacobiFunction_eq_jacobi`: `φ_{i(2k+ρ)}(t) = k! / (α + 1)_k · P_k^{(α,β)}(cosh 2t)`.
-* `Complex.jacobiFunction_neg_eq_jacobi`: the same at `λ = -i(2k + ρ)`.
+* `Complex.jacobiFunction_eq_jacobi`: if `α + 1` is not a pole of `Γ`, then
+  `φ_{i(2k+ρ)}(t) = k! / (α + 1)_k · P_k^{(α,β)}(cosh 2t)`.
+* `Complex.jacobiFunction_neg_eq_jacobi`: if `α + 1` is not a pole of `Γ`, the same at
+  `λ = -i(2k + ρ)`.
 
 ## References
 
