@@ -13,6 +13,7 @@ import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.MvPolynomial.Motzkin
 import TauCeti.Algebra.MvPolynomial.NewtonPolytope
 import TauCeti.Algebra.MvPolynomial.SumsOfSquares.Basic
+import TauCeti.Algebra.MvPolynomial.SumsOfSquares.Number
 
 /-!
 # Checks for sums of squares of real polynomials
