@@ -98,38 +98,12 @@ theorem wallCrossingSum_toPath (e : x ⟶ y) (ν : ι → V →ₗ[ℝ] ℝ) (c 
         crossingExponent (ν j (y.val - x.val)) else 0) • c j := by
   classical
   let := Fintype.ofFinite ι
-  have hevent (t : ℝ) :
-      (∑ a ∈ signedCrossingEvent ν x y t, a.2 • c a.1) =
-        ∑ j, if j ∈ crossingWalls x y t then
-          crossingExponent (ν j (y.val - x.val)) • c j else 0 := by
-    rw [signedCrossingEvent_def, Finset.sum_image]
-    · rw [← Finset.sum_filter, Finset.filter_univ_mem]
-    · intro a _ b _ hab
-      exact (Prod.mk.inj hab).1
-  simp only [Quiver.Path.wallCrossingSum_def, toPath, Quiver.Path.signedCrossingEvents_cons,
-    Quiver.Path.signedCrossingEvents_nil, List.nil_append, segmentCrossingEvents_def, List.map_map,
-    Function.comp_def, hevent]
-  rw [← List.sum_toFinset _ (pairwise_orderedCrossingTimes e).nodup, Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro j _
-  by_cases hj : ∃ t, (j, t) ∈ crossings x y
-  · obtain ⟨t, ht⟩ := hj
-    have htmem : t ∈ (orderedCrossingTimes e).toFinset := by
-      simpa using (mem_orderedCrossingTimes e t).mpr ⟨j, ht⟩
-    have hjt : ∃ s, (j, s) ∈ crossings x y := ⟨t, ht⟩
-    simp only [hjt, ↓reduceIte]
-    rw [Finset.sum_eq_single t]
-    · simp [ht]
-    · intro s _ hst
-      have hs : (j, s) ∉ crossings x y := fun hs => hst
-        (e.down.subsingleton_crossing j ((mem_crossings x y j s).mp hs)
-          ((mem_crossings x y j t).mp ht))
-      simp [hs]
-    · exact fun hn => (hn htmem).elim
-  · simp only [hj, ↓reduceIte, zero_zsmul]
-    refine Finset.sum_eq_zero fun t _ => ?_
-    have ht : (j, t) ∉ crossings x y := fun ht => hj ⟨t, ht⟩
-    simp only [mem_crossingWalls, ht, ↓reduceIte]
+  rw [Quiver.Path.wallCrossingSum, Quiver.Path.wallPathProduct_toPath, segmentPathProduct_eq_prod,
+    toAdd_prod]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  split_ifs
+  · simp only [toAdd_zpow, Function.comp_apply, toAdd_ofAdd]
+  · simp only [toAdd_one, zero_zsmul]
 
 end Quiver.Hom
 
