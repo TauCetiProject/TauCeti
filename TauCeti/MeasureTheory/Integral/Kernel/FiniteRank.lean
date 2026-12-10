@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 
 /-!
 # Finite rank projection kernels
 
 A finite family of functions with values in a ring with an involution defines its Gram
 kernel by summing their outer products. The kernel is Hermitian, its evaluation matrices
-factor through the evaluation matrix of the family and are positive semidefinite over a star
-ordered ring, and its sections inherit any `Lᵖ` bound of the family in a normed star ring.
+factor through the evaluation matrix of the family, so they are singular at more points than
+there are functions, and positive semidefinite over a star ordered ring, and its sections
+inherit any `Lᵖ` bound of the family in a normed star ring.
 
 For an orthonormal family of real or complex functions, integration against this kernel is a
 projection: it fixes the generating functions and reproduces the kernel itself. Its integrated
@@ -108,6 +110,14 @@ theorem det_finiteRankKernel [DecidableEq ι] (φ : ι → E → 𝕜) (x : ι �
     Matrix.det_conjTranspose, Matrix.det_transpose]
   simpa only [starRingEnd_apply, RCLike.ofReal_pow] using
     RCLike.mul_conj (det (Matrix.of fun i j ↦ φ i (x j)))
+
+/-- An evaluation matrix of a finite rank kernel at more points than generating functions is
+singular: it factors through the evaluation matrix of the family. -/
+theorem det_finiteRankKernel_eq_zero_of_card_lt {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (φ : ι → E → 𝕜) (x : κ → E) (h : Fintype.card ι < Fintype.card κ) :
+    det (Matrix.of fun i j ↦ finiteRankKernel φ (x i) (x j)) = 0 := by
+  rw [matrix_finiteRankKernel_eq_mul_conjTranspose]
+  exact det_mul_eq_zero_of_card_lt _ _ h
 
 /-- Measurable functions give a jointly measurable finite rank kernel. -/
 theorem measurable_finiteRankKernel [MeasurableSpace E] {φ : ι → E → 𝕜}

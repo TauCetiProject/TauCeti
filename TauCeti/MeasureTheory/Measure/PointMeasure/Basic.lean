@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Floor.Extended
 public import Mathlib.Topology.Instances.ENat
 public import TauCeti.MeasureTheory.Measure.IntegerValued.Atomic
 public import TauCeti.MeasureTheory.Measure.LocallyFiniteMeasure.Basic
+import Mathlib.Data.Fintype.CardEmbedding
 
 /-!
 # Point measures and their counts
@@ -51,6 +52,8 @@ finite measures are additive.
   `a ≠ b`.
 * `TauCeti.PointMeasure.factorialCountMoment_const`: with every index assigned to one window,
   the factorial count moment is a single falling factorial of its count.
+* `TauCeti.PointMeasure.factorialCountMoment_sum_dirac`: on disjoint windows, the factorial count
+  moment of `∑ₐ δ_{x a}` counts the injective labellings of the indices by points in their windows.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac`: the atomic decomposition of a point measure.
 * `TauCeti.PointMeasure.exists_eq_sum_dirac_lt_count_univ`: the same decomposition for a σ-finite
   point measure on a standard Borel space, indexed by the naturals below its total count.
@@ -478,6 +481,65 @@ theorem factorialCountMoment_eq_zero_of_count_iUnion_lt (ξ : PointMeasure S) {B
         simp only [Nat.cast_sum]
     _ ≤ ∑ j, ξ.count (B j) := Finset.sum_le_sum fun j _ ↦
         (Nat.cast_le.2 (hle j)).trans (ENat.natCast_toNat_le_self _)
+
+/-- The count of `∑ₐ δ_{x a}` on a measurable set is the number of labels `a` with `x a` in it. -/
+theorem count_sum_dirac {α : Type*} [Fintype α] (x : α → S) {A : Set S} (hA : MeasurableSet A)
+    [DecidablePred fun a ↦ x a ∈ A] :
+    (∑ a, PointMeasure.dirac (x a)).count A = #{a | x a ∈ A} := by
+  simp [count_finsetSum, count_dirac _ hA, Finset.sum_boole]
+
+/-- **Factorial count moments of a finite superposition.** On pairwise disjoint measurable windows,
+the factorial count moment of `∑ₐ δ_{x a}` counts the injective labellings `σ : ι ↪ α` that put
+the point of each index `i` in its window `B (c i)`: a point carried by several labels is counted
+once for each label. -/
+theorem factorialCountMoment_sum_dirac {α : Type*} [Fintype α] (x : α → S)
+    {B : κ → Set S} (hB : ∀ j, MeasurableSet (B j))
+    (hd : Pairwise (Function.onFun Disjoint B)) (c : ι → κ) :
+    (∑ a, PointMeasure.dirac (x a)).factorialCountMoment B c =
+      ∑ σ : ι ↪ α, (Set.univ.pi fun i ↦ B (c i)).indicator 1 (x ∘ σ) := by
+  classical
+  simp only [factorialCountMoment_def, count_sum_dirac x (hB _), ENat.toNat_natCast,
+    Set.indicator_apply, Set.mem_univ_pi, Function.comp_apply, Pi.one_apply]
+  rw [Finset.sum_boole, ← Nat.cast_prod, Nat.cast_inj, ← Fintype.card_subtype]
+  -- The product of falling factorials counts the families of injections from the indices
+  -- assigned to each window into the labels whose points lie in that window.
+  have hfib (j : κ) : (#{a | x a ∈ B j}).descFactorial #{i | c i = j} =
+      Fintype.card ({i // c i = j} ↪ {a // x a ∈ B j}) := by
+    rw [Fintype.card_embedding_eq, Fintype.card_subtype, Fintype.card_subtype]
+  simp_rw [hfib]
+  rw [← Fintype.card_pi]
+  -- An injective labelling restricts to such a family, and a family glues to one, since points in
+  -- different windows are distinct.
+  have hval (τ : ∀ j, {i // c i = j} ↪ {a // x a ∈ B j}) (i : ι) (j : κ) (h : c i = j) :
+      (τ j ⟨i, h⟩ : α) = τ (c i) ⟨i, rfl⟩ := by
+    subst h
+    rfl
+  have hmem (σ : {σ : ι ↪ α // ∀ i, x (σ i) ∈ B (c i)}) (j : κ) (p : {i // c i = j}) :
+      x (σ.val p.val) ∈ B j := by
+    obtain ⟨i, rfl⟩ := p
+    exact σ.property i
+  refine Fintype.card_congr
+    { toFun := fun τ ↦
+        ⟨⟨fun i ↦ τ (c i) ⟨i, rfl⟩, fun i i' h ↦ ?_⟩, fun i ↦ (τ (c i) ⟨i, rfl⟩).property⟩
+      invFun := fun σ j ↦ ⟨fun p ↦ ⟨σ.val p.val, hmem σ j p⟩, fun p q h ↦
+        Subtype.ext (σ.val.injective (congrArg Subtype.val h))⟩
+      left_inv := fun τ ↦ ?_
+      right_inv := fun σ ↦ rfl }
+  · have hc : c i' = c i := by
+      by_contra hne
+      have hi := (τ (c i) ⟨i, rfl⟩).property
+      have hi' := (τ (c i') ⟨i', rfl⟩).property
+      simp only at h
+      rw [h] at hi
+      exact Set.disjoint_left.1 (hd (Ne.symm hne)) hi hi'
+    have h' : (τ (c i) ⟨i, rfl⟩ : α) = τ (c i) ⟨i', hc⟩ := by
+      simp only at h
+      rw [h, hval τ i' (c i) hc]
+    exact congrArg Subtype.val ((τ (c i)).injective (Subtype.ext h'))
+  · funext j
+    ext p
+    obtain ⟨i, rfl⟩ := p
+    rfl
 
 end FactorialCountMoment
 
