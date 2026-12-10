@@ -6,10 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.RCLike.Basic
-public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
-import Mathlib.Algebra.Algebra.Hom.Rat
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -69,7 +65,8 @@ theorem re_dotProduct_comp_le_of_forall_norm_map_dotProduct_le {m n : Type*}
   refine H.re_dotProduct_conjTranspose_mul_mul_mulVec_le_of_forall_norm_dotProduct_le
     A (σ ∘ z) fun v ↦ ?_
   have hmap : (P.map (algebraMap ℚ ℂ)).map σ = P.map (algebraMap ℚ ℂ) :=
-    Matrix.ext fun i j ↦ σ.toRatAlgEquiv.commutes (P i j)
+    Matrix.ext fun i j ↦ by
+      simp only [Matrix.map_apply, ← RingEquiv.coe_toRingHom σ, RingHom.map_rat_algebraMap]
   have hσv : σ ∘ (σ.symm ∘ v) = v := funext fun i ↦ σ.apply_symm_apply (v i)
   have heq := (σ : ℂ →+* ℂ).map_dotProduct_mulVec (P.map (algebraMap ℚ ℂ)) (σ.symm ∘ v) z
   rw [RingEquiv.coe_toRingHom, hmap] at heq

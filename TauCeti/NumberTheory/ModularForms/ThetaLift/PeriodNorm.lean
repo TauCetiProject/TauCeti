@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Exp
-public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.Analysis.Matrix.DualBounds
 
 /-!
@@ -54,7 +51,8 @@ theorem re_dotProduct_mulVec_comp_le_exp_of_period {m n : Type*} [Fintype m] [Fi
       rw [hvalue v, map_mul, norm_mul]
       simpa only [mul_assoc] using mul_le_mul hc (hperiod v) (norm_nonneg _) (exp_pos N).le
     _ = _ := by
-      rw [mul_pow, sq_sqrt (exp_pos B).le, ← exp_add, ← exp_natCast_mul, Nat.cast_two, ← exp_add]
+      rw [mul_pow, sq_sqrt (exp_pos B).le]
+      simp only [two_mul, exp_add, pow_two]
 
 /-- The last-path period estimate gives the bound `exp (x^202 * b^2)` for a normalized
 lift of a short form. The rational factor `q` is the clearing numerator (the hook factor
@@ -71,7 +69,9 @@ theorem re_dotProduct_mulVec_comp_le_exp_of_lastPathPeriod {m n : Type*} [Fintyp
       sqrt (((σ ∘ v) ⬝ᵥ (H *ᵥ star (σ ∘ v))).re)) :
     (star (σ ∘ z) ⬝ᵥ (G *ᵥ (σ ∘ z))).re ≤ exp (x ^ 202 * b ^ 2) := by
   have hc : ‖σ ((q : ℂ) * ε)‖ ≤ exp (x ^ 201 * b ^ 2 - x ^ 200 * b ^ 2) := by
-    rw [map_mul, map_ratCast, norm_mul, exp_sub, le_div_iff₀ (exp_pos _)]
+    rw [exp_sub]
+    apply (le_div_iff₀ (exp_pos _)).2
+    simp only [map_mul, map_ratCast, norm_mul]
     calc
       _ ≤ (‖(q : ℂ)‖ * 1) * exp (x ^ 200 * b ^ 2) := by gcongr
       _ ≤ _ := by simpa only [mul_one] using hq
