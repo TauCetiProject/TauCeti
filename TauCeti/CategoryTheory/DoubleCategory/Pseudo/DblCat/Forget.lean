@@ -32,6 +32,24 @@ namespace TauCeti.DblCat
 
 open CategoryTheory
 
+private theorem toCatHom₂_whiskerLeft {C D E : Type u} [Category.{v} C] [Category.{v} D]
+    [Category.{v} E] (F : C ⥤ D) {G H : D ⥤ E} (τ : G ⟶ H) :
+    (Functor.whiskerLeft F τ).toCatHom₂ =
+      eqToHom (rfl : (F ⋙ G).toCatHom = F.toCatHom ≫ G.toCatHom) ≫
+        Bicategory.whiskerLeft F.toCatHom τ.toCatHom₂ ≫
+          eqToHom (rfl : (F ⋙ H).toCatHom = F.toCatHom ≫ H.toCatHom).symm := by
+  apply Cat.Hom₂.ext
+  simp
+
+private theorem toCatHom₂_whiskerRight {C D E : Type u} [Category.{v} C] [Category.{v} D]
+    [Category.{v} E] {F G : C ⥤ D} (τ : F ⟶ G) (H : D ⥤ E) :
+    (Functor.whiskerRight τ H).toCatHom₂ =
+      eqToHom (rfl : (F ⋙ H).toCatHom = F.toCatHom ≫ H.toCatHom) ≫
+        Bicategory.whiskerRight τ.toCatHom₂ H.toCatHom ≫
+          eqToHom (rfl : (G ⋙ H).toCatHom = G.toCatHom ≫ H.toCatHom).symm := by
+  apply Cat.Hom₂.ext
+  simp
+
 /-- The strict 2-functor taking the tight category of a pseudo double category. -/
 -- Exposed so the endpoint categories and functors of its 2-cells compute.
 @[expose] def tight : StrictPseudofunctor DblCat.{u, v, w, x} Cat.{v, u} :=
@@ -44,19 +62,13 @@ open CategoryTheory
       map_id _ := rfl
       map_comp _ _ := rfl
       map₂_whisker_left {_ _ _} F {_ _} τ := by
-        simp only [whiskerLeft_def, PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans]
-        dsimp +instances only [Cat.bicategory,
-          Cat.Hom.instCategory, Functor.toCatHom, NatTrans.toCatHom₂]
-        -- The comparisons are reflexive after identifying the composite functor projections.
-        erw [eqToHom_refl, Category.id_comp, Category.comp_id]
-        exact congrArg NatTrans.toCatHom₂ (PrelaxTightTrans.whiskerLeft_toNatTrans _ _)
+        simp only [whiskerLeft_def, PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans,
+          PrelaxTightTrans.whiskerLeft_toNatTrans]
+        exact toCatHom₂_whiskerLeft F.toFunctor τ.toPrelaxTightTrans.toNatTrans
       map₂_whisker_right τ H := by
-        simp only [whiskerRight_def, PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans]
-        dsimp +instances only [Cat.bicategory,
-          Cat.Hom.instCategory, Functor.toCatHom, NatTrans.toCatHom₂]
-        -- The comparisons are reflexive after identifying the composite functor projections.
-        erw [eqToHom_refl, Category.id_comp, Category.comp_id]
-        exact congrArg NatTrans.toCatHom₂ (PrelaxTightTrans.whiskerRight_toNatTrans _ _) }
+        simp only [whiskerRight_def, PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans,
+          PrelaxTightTrans.whiskerRight_toNatTrans]
+        exact toCatHom₂_whiskerRight τ.toPrelaxTightTrans.toNatTrans H.toFunctor }
 
 /-- The strict 2-functor taking the category of loose arrows of a pseudo double category. -/
 -- Exposed so the endpoint categories and functors of its 2-cells compute.
@@ -83,18 +95,16 @@ open CategoryTheory
           G.toPrelaxDoubleFunctor
       map₂_whisker_left {_ _ _} F {_ _} τ := by
         simp only [whiskerLeft_def, PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans]
-        dsimp +instances only [Cat.bicategory,
-          Cat.Hom.instCategory, Functor.toCatHom, NatTrans.toCatHom₂]
-        -- The comparisons are reflexive after identifying the composite functor projections.
-        erw [eqToHom_refl, Category.id_comp, Category.comp_id]
-        exact congrArg NatTrans.toCatHom₂ (PrelaxTightTrans.toLooseArrowNatTrans_whiskerLeft _ _)
+        exact (congrArg NatTrans.toCatHom₂
+          (PrelaxTightTrans.toLooseArrowNatTrans_whiskerLeft _ _)).trans
+          (toCatHom₂_whiskerLeft F.toPrelaxDoubleFunctor.mapLooseArrow
+            τ.toPrelaxTightTrans.toLooseArrowNatTrans)
       map₂_whisker_right τ H := by
         simp only [whiskerRight_def, PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans]
-        dsimp +instances only [Cat.bicategory,
-          Cat.Hom.instCategory, Functor.toCatHom, NatTrans.toCatHom₂]
-        -- The comparisons are reflexive after identifying the composite functor projections.
-        erw [eqToHom_refl, Category.id_comp, Category.comp_id]
-        exact congrArg NatTrans.toCatHom₂ (PrelaxTightTrans.toLooseArrowNatTrans_whiskerRight _ _) }
+        exact (congrArg NatTrans.toCatHom₂
+          (PrelaxTightTrans.toLooseArrowNatTrans_whiskerRight _ _)).trans
+          (toCatHom₂_whiskerRight τ.toPrelaxTightTrans.toLooseArrowNatTrans
+            H.toPrelaxDoubleFunctor.mapLooseArrow) }
 
 @[simp]
 theorem tight_obj (D : DblCat.{u, v, w, x}) : tight.obj D = Cat.of D := (rfl)
