@@ -193,6 +193,7 @@ theorem firstDividedDifference_mem_weightFiltration {u v n : ℕ}
   exact Or.inl (by nlinarith)
 
 /-- The first divided difference is symmetric in its first two variables `u,u'`. -/
+@[simp]
 theorem rename_swap_firstDividedDifference (Q : MvPolynomial (Fin 2) R) :
     rename (Equiv.swap (0 : Fin 3) 1) (firstDividedDifference Q) = firstDividedDifference Q := by
   induction Q using induction_on' with

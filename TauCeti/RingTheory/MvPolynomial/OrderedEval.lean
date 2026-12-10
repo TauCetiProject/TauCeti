@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.RingTheory.MvPolynomial.Rescale
+public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
 
 /-!
 # Ordered evaluation of polynomials in a noncommutative algebra
@@ -216,39 +217,51 @@ theorem orderedProdEval_mul_eq_rescale_of_mul_eq {x z : Fin m → B} {c : Fin m 
   exact orderedProdEval_mul_eq_of_mul_eq (fun t => by rw [hx, smul_mul_assoc])
     (fun t => (hz t).smul_left _) p
 
-open scoped IsMulCommutative in
+/-- Ordered evaluation at commuting points agrees with the algebra homomorphism evaluating
+at those points. -/
+theorem orderedProdEval_eq_aevalOfCommute (x : Fin m → B)
+    (hx : ∀ i j, Commute (x i) (x j)) (p : MvPolynomial (Fin m) R) :
+    orderedProdEval x p = aevalOfCommute x hx p := by
+  simpa only [Function.comp_def, aevalOfCommute_X, orderedProdEval_eq_aeval,
+    aeval_X_left_apply] using
+    ((aevalOfCommute x hx).map_orderedProdEval (fun i => X i) p).symm
+
 /-- For a pairwise commuting family, ordered evaluation of a renamed polynomial is ordered
 evaluation at the reindexed family. -/
 theorem orderedProdEval_rename_of_pairwise_commute {m' : ℕ} {x : Fin m' → B}
     (hx : Pairwise fun i j => Commute (x i) (x j)) (σ : Fin m → Fin m')
     (p : MvPolynomial (Fin m) R) :
     orderedProdEval x (rename σ p) = orderedProdEval (x ∘ σ) p := by
-  have := Algebra.isMulCommutative_adjoin R hx.range_pairwise
-  let z : Fin m' → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
-  have hz (i) : (Algebra.adjoin R (Set.range x)).val (z i) = x i :=
-    Subalgebra.val_apply _ _
-  have hxz : x = (Algebra.adjoin R (Set.range x)).val ∘ z := funext fun i => (hz i).symm
-  rw [hxz, Function.comp_assoc, ← AlgHom.map_orderedProdEval, ← AlgHom.map_orderedProdEval,
-    orderedProdEval_eq_aeval, orderedProdEval_eq_aeval, aeval_rename]
+  have hc : ∀ i j, Commute (x i) (x j) := by
+    intro i j
+    exact if h : i = j then h ▸ Commute.refl _ else hx h
+  rw [orderedProdEval_eq_aevalOfCommute x hc,
+    orderedProdEval_eq_aevalOfCommute (x ∘ σ) (fun i j => hc _ _)]
+  have he : (aevalOfCommute (R := R) x hc).comp (rename σ) =
+      aevalOfCommute (x ∘ σ) (fun i j => hc _ _) := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    simp
+  exact DFunLike.congr_fun he p
 
-open scoped IsMulCommutative in
 /-- For a pairwise commuting family, ordered evaluation commutes with passing to the opposite
 algebra. -/
 theorem orderedProdEval_op_of_pairwise_commute {x : Fin m → B}
     (hx : Pairwise fun i j => Commute (x i) (x j)) (p : MvPolynomial (Fin m) R) :
     orderedProdEval (fun i => MulOpposite.op (x i)) p = MulOpposite.op (orderedProdEval x p) := by
-  have := Algebra.isMulCommutative_adjoin R hx.range_pairwise
-  let z : Fin m → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
-  let f := (Algebra.adjoin R (Set.range x)).val.toOpposite fun a b =>
-    congrArg Subtype.val (mul_comm a b)
-  have hf (a) : f a = MulOpposite.op ((Algebra.adjoin R (Set.range x)).val a) :=
-    congrFun (AlgHom.toOpposite_apply _ _) a
-  have hz (i) : (Algebra.adjoin R (Set.range x)).val (z i) = x i :=
-    Subalgebra.val_apply _ _
-  have hop : (fun i => MulOpposite.op (x i)) = f ∘ z :=
-    funext fun i => by rw [Function.comp_apply, hf, hz]
-  have hxz : (Algebra.adjoin R (Set.range x)).val ∘ z = x := funext hz
-  rw [hop, ← AlgHom.map_orderedProdEval, hf]
-  rw [AlgHom.map_orderedProdEval, hxz]
+  have hc : ∀ i j, Commute (x i) (x j) := by
+    intro i j
+    exact if h : i = j then h ▸ Commute.refl _ else hx h
+  let f := aevalOfCommute (R := R) x hc
+  have hf (a b) : Commute (f a) (f b) := by
+    exact (Commute.all a b).map f
+  have he : aevalOfCommute (fun i => MulOpposite.op (x i)) (fun i j => (hc i j).op) =
+      f.toOpposite hf := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    simp [f, AlgHom.toOpposite_apply]
+  rw [orderedProdEval_eq_aevalOfCommute _ (fun i j => (hc i j).op), he,
+    AlgHom.toOpposite_apply, orderedProdEval_eq_aevalOfCommute x hc]
+  rfl
 
 end TauCeti

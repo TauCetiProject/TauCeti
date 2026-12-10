@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Presentation
 
 import Mathlib.Tactic.NoncommRing
+import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 
 /-!
 # Diagram reflections of the quiver Hecke algebra
@@ -68,13 +69,17 @@ private theorem ite_mul_e_comp_swap [DecidableEq I] {B : Type*} [Semiring B]
 
 /-- The mirror of the right strand of crossing `r` is the left strand of the mirror crossing. -/
 private theorem rev_mk_succ (r : Fin (n - 1)) (h : (r : ℕ) + 1 < n) :
-    (⟨r + 1, h⟩ : Fin n).rev = ⟨r.rev, by have := r.rev.isLt; omega⟩ :=
-  Fin.ext (by simp only [Fin.val_rev]; omega)
+    (⟨r + 1, h⟩ : Fin n).rev = ⟨r.rev, by have := r.rev.isLt; omega⟩ := by
+  apply Fin.ext
+  simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
+    congrArg Fin.val (BraidGroup.strand_rev r).symm
 
 /-- The mirror of the left strand of crossing `r` is the right strand of the mirror crossing. -/
 private theorem rev_mk (r : Fin (n - 1)) (h : (r : ℕ) < n) :
-    (⟨r, h⟩ : Fin n).rev = ⟨r.rev + 1, by have := r.rev.isLt; omega⟩ :=
-  Fin.ext (by simp only [Fin.val_rev]; omega)
+    (⟨r, h⟩ : Fin n).rev = ⟨r.rev + 1, by have := r.rev.isLt; omega⟩ := by
+  apply Fin.ext
+  simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
+    congrArg Fin.val (BraidGroup.strandSucc_rev r).symm
 
 /-- The mirror of the left strand of the mirror crossing is the right strand of crossing `r`. -/
 private theorem rev_mk_rev (r : Fin (n - 1)) (h : (r.rev : ℕ) < n) :
@@ -97,21 +102,33 @@ private theorem comp_swap_braid (i : Fin n → I) {r s : Fin (n - 1)} (hr : (r :
       i ∘ Equiv.swap ⟨r, by omega⟩ ⟨s + 1, by omega⟩ := by
   have hrs : (⟨r + 1, by omega⟩ : Fin n) = ⟨s, by omega⟩ := Fin.ext hr
   simp only [hrs, Function.comp_assoc, ← Equiv.Perm.coe_mul]
-  constructor
-  · rw [Equiv.swap_mul_swap_mul_swap (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega),
-      Equiv.swap_comm]
-  · rw [Equiv.swap_comm (⟨r, by omega⟩ : Fin n) ⟨s, by omega⟩,
-      Equiv.swap_comm (⟨s, by omega⟩ : Fin n) ⟨s + 1, by omega⟩,
-      Equiv.swap_mul_swap_mul_swap (by simp [Fin.ext_iff]) (by simp [Fin.ext_iff]; omega)]
+  have hfirst :
+      Equiv.swap (⟨s, by omega⟩ : Fin n) ⟨s + 1, by omega⟩ *
+        Equiv.swap ⟨r, by omega⟩ ⟨s, by omega⟩ *
+        Equiv.swap ⟨s, by omega⟩ ⟨s + 1, by omega⟩ =
+      Equiv.swap ⟨r, by omega⟩ ⟨s + 1, by omega⟩ := by
+    rw [Equiv.swap_mul_swap_mul_swap (by simp [Fin.ext_iff]; omega)
+      (by simp [Fin.ext_iff]; omega), Equiv.swap_comm]
+  rw [TauCeti.swap_braid (by simp [Fin.ext_iff]; omega)
+    (by simp [Fin.ext_iff])]
+  exact ⟨congrArg (fun σ : Equiv.Perm (Fin n) => i ∘ σ) hfirst,
+    congrArg (fun σ : Equiv.Perm (Fin n) => i ∘ σ) hfirst⟩
 
 /-- Reversing the strands conjugates the transposition of crossing `r` to the mirror one. -/
 private theorem comp_rev_comp_swap (i : Fin n → I) (r : Fin (n - 1)) :
     (i ∘ Fin.rev) ∘ Equiv.swap ⟨r.rev, by have := r.rev.isLt; omega⟩
         ⟨r.rev + 1, by have := r.rev.isLt; omega⟩ =
       (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) ∘ Fin.rev := by
-  rw [Function.comp_assoc, ← Fin.rev_injective.swap_comp, rev_mk_rev, rev_mk_rev_succ,
-    Equiv.swap_comm]
-  rfl
+  have hs (t : Fin (n - 1)) :
+      BraidGroup.strand t = (⟨t, by omega⟩ : Fin n) :=
+    Fin.ext (BraidGroup.val_strand t)
+  have ht (t : Fin (n - 1)) :
+      BraidGroup.strandSucc t = (⟨t + 1, by omega⟩ : Fin n) :=
+    Fin.ext (BraidGroup.val_strandSucc t)
+  have he := BraidGroup.revPerm_mul_transposition r.rev
+  rw [BraidGroup.transposition_eq_swap, BraidGroup.transposition_eq_swap,
+    Fin.rev_rev, hs, ht, hs, ht] at he
+  exact congrArg (fun σ : Equiv.Perm (Fin n) => i ∘ σ) he
 
 end Indices
 
