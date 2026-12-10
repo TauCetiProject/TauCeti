@@ -61,6 +61,8 @@ coCartesian edges of
 * `SSet.Quasicategory.kanComplex_of_forall_isEquivalence`,
   `SSet.kanComplex_iff_quasicategory_and_forall_isEquivalence`: **Joyal's criterion**, a simplicial
   set is a Kan complex if and only if it is a quasicategory in which every edge is an equivalence.
+* `SSet.hasLiftingProperty_horn_zero_ι_core_ι`: the inclusion of the core lifts against the outer
+  horn inclusions `Λ[n + 2, 0] ⟶ Δ[n + 2]`.
 * `SSet.core.kanComplex`, `SSet.isGreatest_core`: the core of a quasicategory is a Kan complex, and
   the greatest Kan subcomplex of `C`.
 
@@ -425,12 +427,12 @@ variable {C : SSet.{u}}
 /-- The missing face `δ 0` of a filler in `C` of an outer horn `Λ[2, 0]` in `C.core` is an
 equivalence, by two-out-of-three from the faces `δ 2` and `δ 1`. -/
 private lemma isEquivalence_of_horn₂₀ [Quasicategory C] {a : (Λ[2, 0] : SSet) ⟶ C.core}
-    {b : Δ[2] ⟶ C} (hab : a ≫ C.core.ι = Λ[2, 0].ι ≫ b) (y : Δ[2] _⦋1⦌)
+    {b : Δ[2] ⟶ C} (sq : CommSq a Λ[2, 0].ι C.core.ι b) (y : Δ[2] _⦋1⦌)
     (hy : y ∉ Λ[2, 0].obj (op ⦋1⦌)) : (mk' (b.app _ y)).IsEquivalence := by
   obtain ⟨s, rfl⟩ := yonedaEquiv.symm.surjective b
   have hface (j : Fin 3) (hj : j ≠ 0) : (mk' (C.δ j s)).IsEquivalence := by
     have h : yonedaEquiv.symm (C.δ j s) = horn.ι 0 j hj ≫ a ≫ C.core.ι := by
-      rw [← stdSimplex.δ_comp_yonedaEquiv_symm, ← horn.ι_ι 0 j hj, Category.assoc, hab]
+      rw [← stdSimplex.δ_comp_yonedaEquiv_symm, ← horn.ι_ι 0 j hj, Category.assoc, sq.w]
     rw [← edge_mem_core_iff, mk'_edge, ← yonedaEquiv.apply_symm_apply (C.δ j s), h,
       yonedaEquiv_comp]
     exact (a.app _ _).property
@@ -443,6 +445,24 @@ private lemma isEquivalence_of_horn₂₀ [Quasicategory C] {a : (Λ[2, 0] : SSe
   · exact absurd ((objEquiv_symm_δ_notMem_horn_iff _ _).1 hy) (by decide)
   · exact isEquivalence_mk'_map_of_eq _ _ rfl
 
+/-- The inclusion of the core of a quasicategory has the right lifting property against the outer
+horn inclusions `Λ[n + 2, 0] ⟶ Δ[n + 2]`: a simplex of `C` whose horn at `0` lies in the core lies
+in the core. -/
+lemma hasLiftingProperty_horn_zero_ι_core_ι [Quasicategory C] (n : ℕ) :
+    HasLiftingProperty Λ[n + 2, 0].ι C.core.ι where
+  sq_hasLift {a b} sq := by
+    have hrange : Subcomplex.range b ≤ C.core := by
+      rw [range_le_core_iff]
+      intro y
+      by_cases hy : y ∈ Λ[n + 2, 0].obj (op ⦋1⦌)
+      · have : b.app _ y = (a.app _ ⟨y, hy⟩).val := congr($(sq.w).app _ ⟨y, hy⟩).symm
+        exact (edge_mem_core_iff (mk' _)).1 (this ▸ (a.app _ ⟨y, hy⟩).property)
+      obtain _ | n := n
+      · exact isEquivalence_of_horn₂₀ sq y hy
+      · exact (hy (horn_obj_eq_univ (0 : Fin (n + 4)) 1 (by lia) ▸ Set.mem_univ y)).elim
+    exact ⟨⟨{ l := Subcomplex.lift b hrange
+              fac_left := by rw [← cancel_mono C.core.ι]; simp [sq.w] }⟩⟩
+
 /-- Every outer horn `Λ[n + 2, 0]` in the core of a quasicategory can be filled. -/
 theorem core.hornFilling_zero [Quasicategory C] {n : ℕ}
     (σ₀ : (Λ[n + 2, 0] : SSet) ⟶ C.core) :
@@ -451,16 +471,9 @@ theorem core.hornFilling_zero [Quasicategory C] {n : ℕ}
       (horn.edge (n + 2) 0 0 1 (Fin.zero_le _) (by simp)))).IsEquivalence :=
     (edge_mem_core_iff (mk' _)).1 (σ₀.app _ _).property
   obtain ⟨b, hb⟩ := Quasicategory.hornFilling_zero (σ₀ ≫ C.core.ι) he
-  have hrange : Subcomplex.range b ≤ C.core := by
-    rw [range_le_core_iff]
-    intro y
-    by_cases hy : y ∈ Λ[n + 2, 0].obj (op ⦋1⦌)
-    · have : b.app _ y = (σ₀.app _ ⟨y, hy⟩).val := congr($(hb).app _ ⟨y, hy⟩).symm
-      exact (edge_mem_core_iff (mk' _)).1 (this ▸ (σ₀.app _ ⟨y, hy⟩).property)
-    obtain _ | n := n
-    · exact isEquivalence_of_horn₂₀ hb y hy
-    · exact (hy (horn_obj_eq_univ (0 : Fin (n + 4)) 1 (by lia) ▸ Set.mem_univ y)).elim
-  exact ⟨Subcomplex.lift b hrange, by rw [← cancel_mono C.core.ι]; simp [hb]⟩
+  have := hasLiftingProperty_horn_zero_ι_core_ι (C := C) n
+  have sq : CommSq σ₀ Λ[n + 2, 0].ι C.core.ι b := ⟨hb⟩
+  exact ⟨sq.lift, sq.fac_left.symm⟩
 
 /-- Every outer horn `Λ[n + 2, Fin.last (n + 2)]` in the core of a quasicategory can be filled. -/
 theorem core.hornFilling_last [Quasicategory C] {n : ℕ}

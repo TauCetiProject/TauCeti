@@ -36,10 +36,8 @@ unipotentRadicalDefiningIdeal_eq_of_multiplicativeType_coinvariants` there.
   extension.
 
 The corresponding coordinate Hopf-algebra isomorphism and equality of closed subgroup schemes are
-`TauCeti.FiniteTypeCommHopfAlgCat.unipotentRadicalBaseChangeIsoOfEq` and
-`TauCeti.FiniteTypeCommHopfAlgCat.
-mapIso_baseChange_quotientClosedSubgroup_unipotentRadicalDefiningIdeal_of_eq` applied to this
-equality.
+`TauCeti.FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq` and
+`CommHopfAlgCat.mapIso_baseChange_quotientClosedSubgroup` applied to this equality.
 
 ## References
 

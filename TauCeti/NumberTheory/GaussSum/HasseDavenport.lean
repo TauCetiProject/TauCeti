@@ -8,8 +8,9 @@ module
 public import TauCeti.NumberTheory.GaussSum.Canonical
 public import TauCeti.NumberTheory.LSeries.MonicPolynomial
 public import TauCeti.NumberTheory.MulChar.LiftNorm
-import Mathlib.RingTheory.Norm.Transitivity
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
+import TauCeti.RingTheory.Norm.Minpoly
 
 /-!
 # The Hasse–Davenport lifting relation for Gauss sums
@@ -200,8 +201,6 @@ theorem lSeries_hasseDavenportWeight_eq {F R : Type*} [CommRing F] [Fintype F] [
 
 section HasseDavenport
 
-open scoped IntermediateField
-
 /-- The lifted sum `TauCeti.Polynomial.extensionSum E (χ.hasseDavenportWeight ψ)` over a finite
 extension `E / F` equals the Gauss sum `g(χ.liftNorm E, ψ.liftTrace E)`. -/
 theorem extensionSum_hasseDavenportWeight {F : Type*} [Field F] (E : Type*) [Field E] [Fintype E]
@@ -211,24 +210,13 @@ theorem extensionSum_hasseDavenportWeight {F : Type*} [Field F] (E : Type*) [Fie
   have : Module.Finite F E := .of_finite
   rw [Polynomial.extensionSum_def, gaussSum]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  have hα : IsIntegral F α := .of_finite F α
-  let P := minpoly F α
-  let pb := IntermediateField.adjoin.powerBasis hα
-  have hdegpos : 0 < P.natDegree := (minpoly.natDegree_pos hα)
-  have hdiv : Module.finrank F E / P.natDegree = Module.finrank F⟮α⟯ E := by
-    rw [← Module.finrank_mul_finrank F F⟮α⟯ E, IntermediateField.adjoin.finrank hα,
-      Nat.mul_div_cancel_left _ hdegpos]
-  have hnorm : Algebra.norm F α =
-      ((-1) ^ P.natDegree * P.coeff 0) ^ (Module.finrank F E / P.natDegree) := by
-    rw [Algebra.norm_eq_norm_adjoin F α, ← IntermediateField.adjoin.powerBasis_gen hα,
-      Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly pb,
-      IntermediateField.adjoin.powerBasis_dim hα,
-      IntermediateField.adjoin.powerBasis_gen hα, IntermediateField.minpoly_gen F α, hdiv]
   have htrace : Algebra.trace F E α =
-      (Module.finrank F E / P.natDegree) • (-P.nextCoeff) := by
-    rw [trace_eq_finrank_mul_minpoly_nextCoeff F α, hdiv, nsmul_eq_mul]
+      (Module.finrank F E / (minpoly F α).natDegree) • (-(minpoly F α).nextCoeff) := by
+    rw [trace_eq_finrank_mul_minpoly_nextCoeff F α,
+      IntermediateField.finrank_div_natDegree_minpoly, nsmul_eq_mul]
   rw [MulChar.hasseDavenportWeight_apply, mul_pow, ← map_pow, ← AddChar.map_nsmul_eq_pow,
-    ← hnorm, ← htrace, MulChar.liftNorm_apply, AddChar.liftTrace_apply]
+    ← Algebra.norm_eq_coeff_zero_minpoly_pow, ← htrace, MulChar.liftNorm_apply,
+    AddChar.liftTrace_apply]
 
 /-- **The Hasse–Davenport lifting relation.** For a finite extension `E / F` of finite fields and
 characters `χ` and `ψ` of `F` with values in an integral domain `R` that are not both trivial,

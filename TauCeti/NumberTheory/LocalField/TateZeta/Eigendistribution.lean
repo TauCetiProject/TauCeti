@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.TateZeta.FunctionalEquation
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
+public import TauCeti.RepresentationTheory.Smooth.CompactSupport.Dirac
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.Units
 import TauCeti.RepresentationTheory.Dual
 
@@ -52,6 +53,8 @@ nonarchimedean local field.
 * `TauCeti.TateZeta.restrictUnits ω`: restriction `S′(ω) → C_c^∞(G₀ˣ)′(ω)`.
 * `TauCeti.TateZeta.localZetaFunctional ν ω hs`: for a nonarchimedean local field `K` and
   `re s + r > 0` (`r` the exponent of `ω`), the zeta distribution `f ↦ z(s, ω; f)` on `S(K)`.
+* `TauCeti.TateZeta.gammaTestVector ω`: Tate's test vector, the indicator of `U(K, c(ω))`, as a
+  test function in `S(K)`.
 
 ## Main results
 
@@ -60,9 +63,11 @@ nonarchimedean local field.
   sequence `0 → S′(ω)₀ → S′(ω) → C_c^∞(G₀ˣ)′(ω)`.
 * `TauCeti.TateZeta.evalₗ_zero_mem_eigendistributions_one`: `δ₀ ∈ S′(1)`;
   `TauCeti.TateZeta.evalₗ_zero_mem_eigendistributions_iff`: when `δ₀ ≠ 0`, `δ₀ ∈ S′(ω)` exactly
-  for `ω = 1`.
+  for `ω = 1`, and `TauCeti.TateZeta.evalₗ_zero_mem_eigendistributions_iff_of_totallyDisconnected`:
+  the same with no hypothesis when `G₀` is an l-space.
 * `TauCeti.TateZeta.eigendistributionsSupportedAtZero_one`: `S′(1)₀ = ℂ δ₀`;
-  `TauCeti.TateZeta.eigendistributionsSupportedAtZero_eq_bot`: `S′(ω)₀ = 0` for `ω ≠ 1`.
+  `TauCeti.TateZeta.eigendistributionsSupportedAtZero_eq_bot`: `S′(ω)₀ = 0` for `ω ≠ 1`, so
+  restriction to `G₀ˣ` is injective on `S′(ω)` (`TauCeti.TateZeta.ker_restrictUnits_of_ne_one`).
 * `TauCeti.TateZeta.localZetaFunctional_mem_eigendistributions`: `z(s, ω) ∈ S′(ω ω_s)`, where
   `ω_s = |·| ^ s`; `TauCeti.TateZeta.localZetaFunctional_ne_zero`: `z(s, ω) ≠ 0`.
 
@@ -94,6 +99,13 @@ def eigendistributions (ω : G₀ˣ →* ℂˣ) :
     Submodule ℂ (Module.Dual ℂ (compactlySupported ℂ G₀ ℂ)) :=
   (compactlySupportedRep ℂ G₀ˣ G₀ ℂ).dual.charEigenspace ω⁻¹
 
+/-- Translating a test function by a unit `a` gives `x ↦ f(a⁻¹ x)`. -/
+theorem coe_compactlySupportedRep_units (a : G₀ˣ) (f : compactlySupported ℂ G₀ ℂ) :
+    ⇑(compactlySupportedRep ℂ G₀ˣ G₀ ℂ a f : LocallyConstant G₀ ℂ) =
+      fun x => (f : LocallyConstant G₀ ℂ) ((a⁻¹ : G₀ˣ) * x) := by
+  ext x
+  rw [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul]
+
 /-- A distribution `T` is an `ω`-eigendistribution exactly when `T(f(a⁻¹ ·)) = ω(a) T(f)` for every
 `a` and every test function `f`. -/
 theorem mem_eigendistributions_iff {ω : G₀ˣ →* ℂˣ}
@@ -123,6 +135,15 @@ theorem evalₗ_zero_mem_eigendistributions_iff (h : compactlySupported.evalₗ 
   have := mem_eigendistributions_iff.1 hω a f
   simp only [compactlySupported.evalₗ_apply, compactlySupportedRep_apply_coe, smul_zero] at this
   simpa using mul_right_cancel₀ hf (this.symm.trans (one_mul _).symm)
+
+/-- **`δ₀ ∈ S′(ω)` exactly for the trivial character**, when `G₀` is an l-space: there `δ₀` is
+surjective, hence nonzero. -/
+theorem evalₗ_zero_mem_eigendistributions_iff_of_totallyDisconnected [T2Space G₀]
+    [WeaklyLocallyCompactSpace G₀] [TotallyDisconnectedSpace G₀] {ω : G₀ˣ →* ℂˣ} :
+    compactlySupported.evalₗ ℂ ℂ (0 : G₀) ∈ eigendistributions ω ↔ ω = 1 := by
+  rw [eigendistributions, evalₗ_mem_charEigenspace_dual_compactlySupportedRep_iff
+    fun a => smul_zero a]
+  exact inv_eq_one (a := ω)
 
 variable [IsOpenUnits G₀] [T2Space G₀]
 
@@ -203,6 +224,12 @@ theorem eigendistributionsSupportedAtZero_eq_bot {ω : G₀ˣ →* ℂˣ} (hω :
   rw [smul_smul, inv_mul_cancel₀ hc, one_smul, evalₗ_zero_mem_eigendistributions_iff h0] at this
   exact absurd this hω
 
+/-- **Restriction to `G₀ˣ` is injective on `S′(ω)` for `ω ≠ 1`**, as `S′(ω)₀ = 0`. -/
+theorem ker_restrictUnits_of_ne_one {ω : G₀ˣ →* ℂˣ} (hω : ω ≠ 1) :
+    LinearMap.ker (restrictUnits ω) = ⊥ := by
+  rw [ker_restrictUnits, eigendistributionsSupportedAtZero_eq_bot hω, Submodule.comap_bot,
+    Submodule.ker_subtype]
+
 end Eigendistribution
 
 /-! ### The zeta distribution -/
@@ -242,28 +269,38 @@ theorem localZetaFunctional_mem_eigendistributions (ν : Measure Kˣ) [ν.IsHaar
     localZetaFunctional ν ω hs ∈
       eigendistributions ((ω * normalizedAbsCpowCharacter K s : Kˣ →ₜ* ℂˣ) : Kˣ →* ℂˣ) := by
   refine mem_eigendistributions_iff.2 fun a f => ?_
-  have hf : ⇑(compactlySupportedRep ℂ Kˣ K ℂ a f : LocallyConstant K ℂ) =
-      fun x => (f : LocallyConstant K ℂ) ((a⁻¹ : Kˣ) * x) := by
-    ext x
-    rw [compactlySupportedRep_apply_coe, Units.smul_def, smul_eq_mul]
-  -- `|a⁻¹| ^ (-s) = |a| ^ s`, through the character `ω_(-s)`.
-  have ha : (((normalizedAbsoluteValue K ((a⁻¹ : Kˣ) : K) : ℚ≥0) : ℝ) : ℂ) ^ (-s) =
-      (((normalizedAbsoluteValue K (a : K) : ℚ≥0) : ℝ) : ℂ) ^ s := by
-    rw [← coe_normalizedAbsCpowCharacter_apply, map_inv]
-    simp [Complex.cpow_neg]
-  rw [localZetaFunctional_apply, localZetaFunctional_apply, hf,
-    localZetaIntegral_comp_mul_left ν _ ω (fun x ↦ coe_normalizedAbsoluteValue_pos x)
-      (fun x y ↦ by simp), ha]
-  simp [map_inv, Units.val_inv_eq_inv_val, coe_normalizedAbsCpowCharacter_apply]
+  rw [localZetaFunctional_apply, localZetaFunctional_apply, coe_compactlySupportedRep_units,
+    localZetaIntegral_comp_inv_mul, MonoidHom.coe_ofClass]
+
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- Tate's test vector `TauCeti.TateZeta.gammaTestFunction ω`, the indicator of `U(K, c(ω))`, as a
+test function in `S(K)`. -/
+def gammaTestVector (ω : Kˣ →ₜ* ℂˣ) : compactlySupported ℂ K ℂ :=
+  ⟨⟨gammaTestFunction ω, isLocallyConstant_gammaTestFunction ω⟩,
+    mem_compactlySupported.2 (hasCompactSupport_gammaTestFunction ω)⟩
+
+omit [MeasurableSpace K] [BorelSpace K] in
+@[simp]
+theorem coe_gammaTestVector (ω : Kˣ →ₜ* ℂˣ) :
+    ⇑(gammaTestVector ω : LocallyConstant K ℂ) = gammaTestFunction ω :=
+  (rfl)
+
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- Tate's test vector vanishes at `0`: it is supported on units. -/
+@[simp]
+theorem gammaTestVector_apply_zero (ω : Kˣ →ₜ* ℂˣ) :
+    (gammaTestVector ω : LocallyConstant K ℂ) 0 = 0 := by
+  rw [coe_gammaTestVector, gammaTestFunction_def, Set.indicator_of_notMem]
+  rintro ⟨u, -, hu⟩
+  exact u.ne_zero hu
 
 /-- **The zeta distribution is nonzero**: it takes the value `ν(U(K, c(ω))) ≠ 0` on Tate's test
 vector, the indicator of the unit subgroup on which `ω` is trivial. -/
 theorem localZetaFunctional_ne_zero (ν : Measure Kˣ) [ν.IsHaarMeasure] (ω : Kˣ →ₜ* ℂˣ) {s : ℂ}
     (hs : 0 < s.re + characterExponent K ω) : localZetaFunctional ν ω hs ≠ 0 := by
   intro h
-  have := LinearMap.congr_fun h ⟨⟨gammaTestFunction ω, isLocallyConstant_gammaTestFunction ω⟩,
-    mem_compactlySupported.2 (hasCompactSupport_gammaTestFunction ω)⟩
-  rw [localZetaFunctional_apply, LinearMap.zero_apply] at this
+  have := LinearMap.congr_fun h (gammaTestVector ω)
+  rw [localZetaFunctional_apply, coe_gammaTestVector, LinearMap.zero_apply] at this
   exact (measureReal_unitFiltration_pos ν _).ne' (Complex.ofReal_eq_zero.1
     ((localZetaIntegral_gammaTestFunction ω ν s).symm.trans this))
 

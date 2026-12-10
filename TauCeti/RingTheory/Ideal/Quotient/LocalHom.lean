@@ -13,7 +13,8 @@ import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 
 The reduction map between two ideal quotients is local precisely when the larger ideal
 lies in the Jacobson radical of the smaller one. This can be used to count invertible
-matrices under reduction without separately describing their inverses.
+matrices under reduction without separately describing their inverses. Unlike a nilpotent-kernel
+criterion, it also applies to the residue map of a local domain with nonzero maximal ideal.
 -/
 
 public section

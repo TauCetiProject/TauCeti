@@ -225,6 +225,20 @@ theorem basisEraseSign_mul_basisEraseSign_erase {I : Type w} [LinearOrder I] {J 
   simp only [basisEraseSign_eq_neg_one_pow_card_filter_lt]
   exact Finset.neg_one_pow_card_filter_lt_mul_erase hj hk hjk
 
+/-- For distinct indices `j` and `k` of `J`, the product of the signs of removing `j` from
+`J.erase k` and `k` from `J.erase j` is the opposite of the product of the signs of removing `j`
+and `k` from `J`. -/
+theorem basisEraseSign_erase_mul_basisEraseSign_erase {I : Type w} [LinearOrder I]
+    {J : Finset I} {j k : I} (hj : j ∈ J) (hk : k ∈ J) (hjk : j ≠ k) :
+    basisEraseSign j (J.erase k) * basisEraseSign k (J.erase j) =
+      -(basisEraseSign k J * basisEraseSign j J) := by
+  have h := basisEraseSign_mul_basisEraseSign_erase hj hk hjk
+  -- Every sign squares to one, so `h` can be solved for `basisEraseSign k (J.erase j)`.
+  rw [eq_inv_mul_of_mul_eq h, Int.units_inv_eq_self, mul_neg, mul_neg, neg_inj]
+  calc _ = basisEraseSign j (J.erase k) * basisEraseSign j (J.erase k) *
+        (basisEraseSign k J * basisEraseSign j J) := by ac_rfl
+    _ = _ := by rw [Int.units_mul_self, one_mul]
+
 /-- The exterior-basis vector indexed by a singleton is the image of the corresponding basis
 vector under the exterior-algebra generator. -/
 @[simp]
@@ -405,6 +419,15 @@ theorem contractLeft_mem_exteriorPower (d : Module.Dual R M) {n : ℕ}
       exact zero_mem _
     · rw [Nat.add_sub_cancel] at ih
       exact ι_mul_mem_exteriorPower v ih
+
+/-- **A double contraction annihilates exterior degrees below two.** -/
+theorem contractLeft_contractLeft_eq_zero_of_lt_two (d d' : Module.Dual R M) {n : ℕ} (hn : n < 2)
+    {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^n M) :
+    contractLeft (Q := (0 : QuadraticForm R M)) d (contractLeft d' x) = 0 := by
+  obtain _ | _ | n := n
+  · rw [contractLeft_eq_zero_of_mem_exteriorPower_zero _ hx, map_zero]
+  · exact contractLeft_eq_zero_of_mem_exteriorPower_zero _ (contractLeft_mem_exteriorPower _ hx)
+  · omega
 
 /-- **Contraction of a wedge product of vectors** is the alternating sum of the contractions of
 its factors: `d ⌋ (v₀ ∧ ⋯ ∧ vₙ) = ∑ᵢ (-1) ^ i d(vᵢ) v₀ ∧ ⋯ ∧ v̂ᵢ ∧ ⋯ ∧ vₙ`. -/

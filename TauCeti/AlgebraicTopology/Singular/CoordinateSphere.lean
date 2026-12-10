@@ -12,7 +12,7 @@ import TauCeti.AlgebraicTopology.Disk.CubeBoundary
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 import TauCeti.Topology.Homotopy.Contractible
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The coordinate sphere class
@@ -48,8 +48,26 @@ cube class `[Iᵐ⁺¹, ∂Iᵐ⁺¹]` (`TauCeti.coordinateCubeClass`) and a pos
 
 The coordinate sphere class is therefore a unit multiple of the standard generator
 `TauCeti.singularHomologyTopCatSphereGenerator`, which is built by iterated suspension; this file
-does not compute that unit. The zero-sphere, whose reference class lives in reduced homology, is
-not treated here.
+does not compute that unit.
+
+For the zero-sphere `S⁰ = {e₀, -e₀}` (`TauCeti.spherePlus`, `TauCeti.sphereMinus`), a single local
+image does not determine a class of `H₀(S⁰; k)`, so the reference class lives in reduced
+homology. In dimension zero the chart sends the point, whose class has augmentation `1`, to `e₀`,
+so the positive local generator at `e₀` is the class of the point `e₀`.
+
+* The **zero-sphere class** `TauCeti.coordinateSphereZeroClass k`, in reduced `H₀(S⁰; k)`, has
+  ordinary image `[e₀] - [-e₀]` (`TauCeti.reducedSingularHomologyι_coordinateSphereZeroClass`),
+  hence augmentation zero (`TauCeti.singularHomology₀ε_coordinateSphereZeroClass`). Its local
+  image is the class of `e₀` at `e₀` and minus the class of `-e₀` at `-e₀`
+  (`TauCeti.singularHomologyToLocalHomology_spherePlus_coordinateSphereZeroClass`,
+  `TauCeti.singularHomologyToLocalHomology_sphereMinus_coordinateSphereZeroClass`).
+* It is the unique reduced class with this local image at `e₀`
+  (`TauCeti.eq_coordinateSphereZeroClass_iff`); in ordinary homology, the local image at `e₀`
+  together with augmentation zero determines it
+  (`TauCeti.eq_reducedSingularHomologyι_coordinateSphereZeroClass_iff`). It generates reduced
+  `H₀(S⁰; k)` (`TauCeti.bijective_smul_coordinateSphereZeroClass`), and it is the negative of the
+  standard generator `[-e₀] - [e₀]` of `TauCeti.reducedSingularHomologyTopCatSphereIso`
+  (`TauCeti.reducedSingularHomologyTopCatSphereIso_hom_coordinateSphereZeroClass`).
 
 ## References
 
@@ -62,7 +80,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Metric Set Topology
+open CategoryTheory Limits Metric Set Topology
 open scoped unitInterval
 
 universe u
@@ -528,6 +546,176 @@ theorem isFundamentalClass_coordinateSphereClass :
   exact h.of_smul
 
 end Class
+
+/-! ### The zero-sphere -/
+
+section Zero
+
+variable (k : Type u) [Ring k]
+
+/-- **The reference class of the zero-sphere** `s₀`: the class of reduced `H₀(S⁰; k)` whose image in
+`H₀(S⁰; k)` is `[e₀] - [-e₀]` (`TauCeti.reducedSingularHomologyι_coordinateSphereZeroClass`). It is
+the unique reduced class whose local image at the pole `e₀` is the class of `e₀`
+(`TauCeti.eq_coordinateSphereZeroClass_iff`). It is the negative of the standard generator
+`[-e₀] - [e₀]` of `TauCeti.reducedSingularHomologyTopCatSphereIso`
+(`TauCeti.reducedSingularHomologyTopCatSphereIso_hom_coordinateSphereZeroClass`). -/
+def coordinateSphereZeroClass :
+    (reducedSingularHomologyFunctor (ModuleCat.of k k) 0).obj (TopCat.sphere.{u} 0) :=
+  -(reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) 0).inv (1 : k)
+
+/-- The zero-sphere class is the negative of the standard generator of reduced `H₀(S⁰; k)`. -/
+-- Not a simp lemma: `reducedSingularHomologyTopCatSphereIso_hom` unfolds the left-hand side first.
+theorem reducedSingularHomologyTopCatSphereIso_hom_coordinateSphereZeroClass :
+    (reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) 0).hom
+      (coordinateSphereZeroClass k) = -1 := by
+  rw [coordinateSphereZeroClass, map_neg, Iso.inv_hom_id_apply]
+
+/-- The standard generator of reduced `H₀(S⁰; k)` sends `c` to `-c • s₀`. -/
+private lemma reducedSingularHomologyTopCatSphereIso_inv_apply (c : k) :
+    (reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) 0).inv c =
+      (-c) • coordinateSphereZeroClass k := by
+  rw [coordinateSphereZeroClass, smul_neg, neg_smul, neg_neg, ← map_smul, smul_eq_mul, mul_one]
+
+/-- **The ordinary image of the zero-sphere class** in `H₀(S⁰; k)` is `[e₀] - [-e₀]`. -/
+theorem reducedSingularHomologyι_coordinateSphereZeroClass :
+    (reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0)
+        (coordinateSphereZeroClass k) =
+      singularHomology₀Section (ModuleCat.of k k) (X := TopCat.sphere.{u} 0) spherePlus (1 : k) -
+        singularHomology₀Section (ModuleCat.of k k) (X := TopCat.sphere.{u} 0) sphereMinus
+          (1 : k) := by
+  -- The standard generator is stated with the poles' homology over `TopCat.diskBoundary 1`, the
+  -- type of the poles; this restates it over `TopCat.sphere 0`, the same space up to unfolding,
+  -- and as the negative of `[e₀] - [-e₀]`.
+  have hgen : (reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) 0).inv ≫
+      (reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0) =
+      -(singularHomology₀Section (ModuleCat.of k k) (X := TopCat.sphere.{u} 0) spherePlus -
+        singularHomology₀Section (ModuleCat.of k k) (X := TopCat.sphere.{u} 0) sphereMinus) :=
+    (reducedSingularHomologyTopCatSphereIso_zero_inv_ι _).trans (neg_sub _ _).symm
+  rw [coordinateSphereZeroClass, map_neg, ← ConcreteCategory.comp_apply, hgen]
+  simp
+
+/-- **The zero-sphere class has augmentation zero** in `H₀(S⁰; k)`. -/
+theorem singularHomology₀ε_coordinateSphereZeroClass :
+    (TopCat.sphere.{u} 0).singularHomology₀ε (ModuleCat.of k k)
+      ((reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0)
+        (coordinateSphereZeroClass k)) = 0 := by
+  simp
+
+/-- The local image at `x` of `[x] - [y]`, for `y ≠ x`, is the point class of `x`. -/
+private lemma singularHomologyToLocalHomology_sub_singularHomology₀Section {M : Type u}
+    [TopologicalSpace M] {x y : M} (hxy : y ≠ x) :
+    singularHomologyToLocalHomology (ModuleCat.of k k) x 0
+        (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) x (1 : k) -
+          singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) y (1 : k)) =
+      localHomologyPointClass (ModuleCat.of k k) {x} x (1 : k) := by
+  -- `rw [map_sub]` and `simp` do not see the argument as an element of the domain of
+  -- `singularHomologyToLocalHomology` (the two homology types agree only up to unfolding), so
+  -- `map_sub` is applied explicitly.
+  have h := (singularHomologyToLocalHomology (ModuleCat.of k k) x 0).map_sub
+    (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) x (1 : k))
+    (singularHomology₀Section (ModuleCat.of k k) (X := TopCat.of M) y (1 : k))
+  rw [singularHomologyToLocalHomology_singularHomology₀Section,
+    singularHomologyToLocalHomology_singularHomology₀Section,
+    localHomologyPointClass_eq_zero_of_notMem _ (y := y) hxy] at h
+  exact h.trans (by simp)
+
+/-- **The local image of the zero-sphere class at `e₀`** is the class of the point `e₀`, the
+positive generator of `H₀(S⁰, S⁰ ∖ {e₀}; k)`. -/
+theorem singularHomologyToLocalHomology_spherePlus_coordinateSphereZeroClass :
+    singularHomologyToLocalHomology (ModuleCat.of k k) (spherePlus : TopCat.sphere.{u} 0) 0
+        ((reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0)
+          (coordinateSphereZeroClass k)) =
+      localHomologyPointClass (ModuleCat.of k k) {(spherePlus : TopCat.sphere.{u} 0)} spherePlus
+        (1 : k) := by
+  rw [reducedSingularHomologyι_coordinateSphereZeroClass]
+  exact singularHomologyToLocalHomology_sub_singularHomology₀Section k sphereMinus_ne_spherePlus
+
+/-- **The local image of the zero-sphere class at `-e₀`** is minus the class of the point `-e₀`. -/
+theorem singularHomologyToLocalHomology_sphereMinus_coordinateSphereZeroClass :
+    singularHomologyToLocalHomology (ModuleCat.of k k) (sphereMinus : TopCat.sphere.{u} 0) 0
+        ((reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0)
+          (coordinateSphereZeroClass k)) =
+      -localHomologyPointClass (ModuleCat.of k k) {(sphereMinus : TopCat.sphere.{u} 0)}
+        sphereMinus (1 : k) := by
+  rw [reducedSingularHomologyι_coordinateSphereZeroClass, ← neg_sub]
+  -- As above, `map_neg` is applied explicitly; then `[-e₀] - [e₀]` has local image `[-e₀]`.
+  refine ((singularHomologyToLocalHomology _ _ 0).map_neg _).trans ?_
+  exact congrArg Neg.neg
+    (singularHomologyToLocalHomology_sub_singularHomology₀Section k sphereMinus_ne_spherePlus.symm)
+
+/-- **The zero-sphere class generates**: `a ↦ a • s₀` is a bijection from `k` onto reduced
+`H₀(S⁰; k)`. -/
+theorem bijective_smul_coordinateSphereZeroClass :
+    Function.Bijective fun a : k ↦ a • coordinateSphereZeroClass k := by
+  set e := (reducedSingularHomologyTopCatSphereIso.{u} (ModuleCat.of k k) 0).toLinearEquiv
+  have hf : (fun a : k ↦ a • coordinateSphereZeroClass k) = e.symm ∘ Neg.neg := by
+    funext a
+    exact ((reducedSingularHomologyTopCatSphereIso_inv_apply k (-a)).trans (by rw [neg_neg])).symm
+  rw [hf]
+  exact e.symm.bijective.comp neg_bijective
+
+/-- **Uniqueness of the zero-sphere class**: a reduced class of `S⁰` is the zero-sphere class
+exactly when its local image at `e₀` is the class of the point `e₀`. -/
+theorem eq_coordinateSphereZeroClass_iff
+    (z : (reducedSingularHomologyFunctor (ModuleCat.of k k) 0).obj (TopCat.sphere.{u} 0)) :
+    z = coordinateSphereZeroClass k ↔
+      singularHomologyToLocalHomology (ModuleCat.of k k) (spherePlus : TopCat.sphere.{u} 0) 0
+          ((reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0) z) =
+        localHomologyPointClass (ModuleCat.of k k) {(spherePlus : TopCat.sphere.{u} 0)}
+          spherePlus (1 : k) := by
+  refine ⟨fun h ↦ h ▸ singularHomologyToLocalHomology_spherePlus_coordinateSphereZeroClass k,
+    fun h ↦ ?_⟩
+  set e := reducedSingularHomologyTopCatSphereIso.{u} (ModuleCat.of k k) 0
+  set P := localHomologyPointClass (ModuleCat.of k k) {(spherePlus : TopCat.sphere.{u} 0)}
+    spherePlus
+  -- The point `e₀` is isolated in `S⁰`, so `a ↦ a • [e₀]` is injective on local homology.
+  have : IsIso P := isIso_localHomologyPointClass_of_isClopen _ (isClopen_discrete _)
+  -- The local image at `e₀`, as a linear map on reduced homology.
+  let L := (singularHomologyToLocalHomology (ModuleCat.of k k)
+    (spherePlus : TopCat.sphere.{u} 0) 0).comp
+      ((reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0)).hom
+  -- Unfolding `L` applies the two maps in turn.
+  have hL : L (coordinateSphereZeroClass k) = P 1 := by
+    simp only [L]
+    exact singularHomologyToLocalHomology_spherePlus_coordinateSphereZeroClass k
+  have hz : z = (-e.hom z) • coordinateSphereZeroClass k := by
+    rw [← reducedSingularHomologyTopCatSphereIso_inv_apply, Iso.hom_inv_id_apply]
+  have h' : L z = P 1 := by
+    simp only [L]
+    exact h
+  rw [hz, map_smul, hL, ← map_smul, smul_eq_mul, mul_one] at h'
+  rw [hz, (ConcreteCategory.bijective_of_isIso P).1 h', one_smul]
+
+/-- **The zero-sphere class in ordinary homology**: a class of `H₀(S⁰; k)` is the image of the
+zero-sphere class exactly when its local image at `e₀` is the class of the point `e₀` and its
+augmentation is zero. Neither condition alone suffices: `[e₀] + [-e₀]` has the same local image at
+`e₀`, and `0` has augmentation zero. -/
+theorem eq_reducedSingularHomologyι_coordinateSphereZeroClass_iff
+    (z : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) 0).obj
+      (ModuleCat.of k k)).obj (TopCat.sphere.{u} 0)) :
+    z = (reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0)
+        (coordinateSphereZeroClass k) ↔
+      singularHomologyToLocalHomology (ModuleCat.of k k) (spherePlus : TopCat.sphere.{u} 0) 0 z =
+          localHomologyPointClass (ModuleCat.of k k) {(spherePlus : TopCat.sphere.{u} 0)}
+            spherePlus (1 : k) ∧
+        (TopCat.sphere.{u} 0).singularHomology₀ε (ModuleCat.of k k) z = 0 := by
+  refine ⟨fun h ↦ h ▸ ⟨singularHomologyToLocalHomology_spherePlus_coordinateSphereZeroClass k,
+    singularHomology₀ε_coordinateSphereZeroClass k⟩, fun ⟨hloc, hε⟩ ↦ ?_⟩
+  -- A class of augmentation zero is the image of a reduced class, the augmentation kernel.
+  let ε := (TopCat.sphere.{u} 0).singularHomology₀ε (ModuleCat.of k k)
+  let w := eqToHom (reducedSingularHomologyFunctor_zero_obj (ModuleCat.of k k)
+    (TopCat.sphere.{u} 0)).symm ((ModuleCat.kernelIsoKer ε).inv ⟨z, hε⟩)
+  have hι : eqToHom (reducedSingularHomologyFunctor_zero_obj (ModuleCat.of k k)
+      (TopCat.sphere.{u} 0)).symm ≫
+        (reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0) = kernel.ι ε := by
+    simp [ε]
+  have hw : (reducedSingularHomologyι (ModuleCat.of k k) 0).app (TopCat.sphere.{u} 0) w = z := by
+    rw [← ConcreteCategory.comp_apply, hι]
+    exact ModuleCat.kernelIsoKer_inv_kernel_ι_apply ε _
+  rw [← hw] at hloc ⊢
+  rw [(eq_coordinateSphereZeroClass_iff k w).2 hloc]
+
+end Zero
 
 
 end TauCeti

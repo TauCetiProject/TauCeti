@@ -26,8 +26,10 @@ A `C^n` vector bundle for `I` is a `C^n` vector bundle for `I.transContinuousLin
 along this change of model:
 
 * a `C^n` section for the new model is a `C^n` section for `I`
-  (`ContMDiffSection.ofTransContinuousLinearEquiv`). Over `ℝ` this is continuous for the frame
-  topologies (`ContMDiffSection.continuous_ofTransContinuousLinearEquiv_frameTopology`): its frame
+  (`ContMDiffSection.ofTransContinuousLinearEquiv`), and conversely
+  (`ContMDiffSection.toTransContinuousLinearEquiv`). Over `ℝ`, `ofTransContinuousLinearEquiv` is
+  continuous for the frame topologies
+  (`ContMDiffSection.continuous_ofTransContinuousLinearEquiv_frameTopology`): its frame
   coefficients for `I` are those for the new model composed with the identity of the frame domain,
   a smooth map between the two models;
 * consequently, over `ℝ`, a bundle test for the new model is a bundle test for `I`, as a continuous
@@ -72,6 +74,21 @@ theorem ofTransContinuousLinearEquiv_apply (s : Cₛ^n⟮I.transContinuousLinear
 theorem tsupport_ofTransContinuousLinearEquiv (s : Cₛ^n⟮I.transContinuousLinearEquiv e; F, V⟯) :
     (ofTransContinuousLinearEquiv e s).tsupport = s.tsupport := by
   simp only [tsupport_def, ofTransContinuousLinearEquiv_apply]
+
+/-- A `C^n` section for `I` is a `C^n` section for the model `I.transContinuousLinearEquiv e`, with
+the same values. -/
+def toTransContinuousLinearEquiv :
+    Cₛ^n⟮I; F, V⟯ →ₗ[𝕜] Cₛ^n⟮I.transContinuousLinearEquiv e; F, V⟯ where
+  toFun s := ⟨s, fun x ↦ (Bundle.contMDiffAt_section_iff x).2 <|
+    e.contMDiffAt_transContinuousLinearEquiv_left.2
+      ((Bundle.contMDiffAt_section_iff x).1 (s.contMDiff x))⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem toTransContinuousLinearEquiv_apply (s : Cₛ^n⟮I; F, V⟯) (x : M) :
+    toTransContinuousLinearEquiv e s x = s x :=
+  (rfl)
 
 end ContMDiffSection
 

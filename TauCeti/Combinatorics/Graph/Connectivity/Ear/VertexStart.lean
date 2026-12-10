@@ -416,6 +416,13 @@ theorem toVertexStart_eq_self {d : G.EarDecomposition H} (h : d.IsVertexStart) :
         (Fin.natAdd (if d.start.IsCycle then 1 else 0) i) := Fin.ext (by simp [hnc])
   rw [hi, d.earAt_toVertexStart_natAdd i]
 
+/-- Normalizing to a vertex start commutes with reindexing the target graph via `copy`. -/
+@[simp]
+theorem toVertexStart_copy {H' : Graph α β} (d : G.EarDecomposition H) (h : H = H') :
+    (d.copy h).toVertexStart = d.toVertexStart.copy h := by
+  subst h
+  rw [copy_rfl, copy_rfl]
+
 private theorem toVertexDecomposition_of_heq_cycle {K : Graph α β} (start : G.EarStart K)
     {s : α} {walk : G.Walk s s} {isCycle : walk.IsCycle}
     (hK : K = G.walkGraph walk) (hstart : HEq start (EarStart.cycle walk isCycle)) :
@@ -428,15 +435,28 @@ private theorem toVertexDecomposition_of_heq_cycle {K : Graph α β} (start : G.
   exact ⟨EarStart.initial_toVertexDecomposition_cycle walk isCycle,
     EarStart.earAt_toVertexDecomposition_cycle walk isCycle⟩
 
-private theorem earAt_toVertexStart_zero_of_heq_cycle (d : G.EarDecomposition H)
+/-- If `d` starts from the cycle `walk`, then `d.toVertexStart` starts at `s`. -/
+theorem initial_toVertexStart_of_heq_cycle (d : G.EarDecomposition H)
     {s : α} {walk : G.Walk s s} {isCycle : walk.IsCycle}
-    (hK : d.graphAfter 0 = G.walkGraph walk)
+    (hK : d.initial = G.walkGraph walk)
+    (hstart : HEq d.start (EarStart.cycle walk isCycle)) :
+    d.toVertexStart.initial = Graph.noEdge {s} β :=
+  d.initial_toVertexStart.trans
+    (toVertexDecomposition_of_heq_cycle d.start
+      (d.initial_eq_graphAfter.symm.trans hK) hstart).1
+
+/-- If `d` starts from the cycle `walk`, then the first ear of `d.toVertexStart` is the closed ear
+formed by `walk`. -/
+theorem earAt_toVertexStart_zero_of_heq_cycle (d : G.EarDecomposition H)
+    {s : α} {walk : G.Walk s s} {isCycle : walk.IsCycle}
+    (hK : d.initial = G.walkGraph walk)
     (hstart : HEq d.start (EarStart.cycle walk isCycle))
     (i : Fin d.toVertexStart.length) (hi : i.val = 0) :
     d.toVertexStart.earAt i = ⟨Graph.noEdge {s} β, Ear.ofIsCycle walk isCycle⟩ := by
-  obtain ⟨_, hear₀⟩ := toVertexDecomposition_of_heq_cycle d.start hK hstart
+  have hK' : d.graphAfter 0 = G.walkGraph walk := d.initial_eq_graphAfter.symm.trans hK
+  obtain ⟨_, hear₀⟩ := toVertexDecomposition_of_heq_cycle d.start hK' hstart
   have hc : d.start.IsCycle :=
-    (EarStart.isCycle_iff_of_heq hK hstart).mpr ((EarStart.isCycle_cycle walk isCycle).mpr trivial)
+    (EarStart.isCycle_iff_of_heq hK' hstart).mpr ((EarStart.isCycle_cycle walk isCycle).mpr trivial)
   let j₀ : Fin d.normalizedStart.length := ⟨0, by simp [d.length_normalizedStart, hc]⟩
   have hi' : Fin.cast d.length_toVertexStart_eq i =
       Fin.cast (d.length_replaceInitial d.normalizedStart).symm (Fin.castAdd d.length j₀) :=
@@ -444,8 +464,8 @@ private theorem earAt_toVertexStart_zero_of_heq_cycle (d : G.EarDecomposition H)
   rw [d.earAt_toVertexStart, hi', d.earAt_replaceInitial_castAdd, d.earAt_normalizedStart]
   exact hear₀ _
 
-/-- When `d` starts from a cycle, `d.toVertexStart` starts at the cycle's base vertex and its first
-ear is the closed ear formed by that initial cycle. -/
+/-- When `d` starts from a cycle, there exists a cycle tracing `d.initial` whose base vertex is
+the new start of `d.toVertexStart` and whose walk forms its first closed ear. -/
 theorem exists_cycle_earAt_toVertexStart_zero {d : G.EarDecomposition H} (h : d.start.IsCycle) :
     ∃ (s : α) (walk : G.Walk s s) (isCycle : walk.IsCycle),
       d.initial = G.walkGraph walk ∧ d.toVertexStart.initial = Graph.noEdge {s} β ∧
@@ -453,16 +473,16 @@ theorem exists_cycle_earAt_toVertexStart_zero {d : G.EarDecomposition H} (h : d.
         (Fin.cast (d.length_toVertexStart_of_isCycle h).symm (Fin.castAdd d.length 0)) =
         ⟨Graph.noEdge {s} β, Ear.ofIsCycle walk isCycle⟩ := by
   obtain ⟨s, walk, isCycle, hK, hheq⟩ := EarStart.exists_cycle_of_isCycle h
-  obtain ⟨hinit₀, _⟩ := toVertexDecomposition_of_heq_cycle d.start hK hheq
-  exact ⟨s, walk, isCycle, d.initial_eq_graphAfter.trans hK, d.initial_toVertexStart.trans hinit₀,
-    d.earAt_toVertexStart_zero_of_heq_cycle hK hheq _ (by simp)⟩
+  have hinit : d.initial = G.walkGraph walk := d.initial_eq_graphAfter.trans hK
+  exact ⟨s, walk, isCycle, hinit,
+    d.initial_toVertexStart_of_heq_cycle hinit hheq,
+    d.earAt_toVertexStart_zero_of_heq_cycle hinit hheq _ (by simp)⟩
 
 /-- Normalizing a single-cycle decomposition sets its initial graph to the cycle's base vertex. -/
 theorem initial_toVertexStart_cycle {s : α} (walk : G.Walk s s) (isCycle : walk.IsCycle) :
     (cycle walk isCycle).toVertexStart.initial = Graph.noEdge {s} β :=
-  (cycle walk isCycle).initial_toVertexStart.trans
-    (toVertexDecomposition_of_heq_cycle (cycle walk isCycle).start
-      (graphAfter_cycle_zero walk isCycle) (heq_start_cycle walk isCycle)).1
+  (cycle walk isCycle).initial_toVertexStart_of_heq_cycle
+    (initial_cycle walk isCycle) (heq_start_cycle walk isCycle)
 
 @[simp]
 theorem length_toVertexStart_cycle {s : α} (walk : G.Walk s s) (isCycle : walk.IsCycle) :
@@ -476,7 +496,7 @@ theorem earAt_toVertexStart_cycle {s : α} (walk : G.Walk s s) (isCycle : walk.I
     (cycle walk isCycle).toVertexStart.earAt i =
       ⟨Graph.noEdge {s} β, Ear.ofIsCycle walk isCycle⟩ :=
   (cycle walk isCycle).earAt_toVertexStart_zero_of_heq_cycle
-    (graphAfter_cycle_zero walk isCycle) (heq_start_cycle walk isCycle) i
+    (initial_cycle walk isCycle) (heq_start_cycle walk isCycle) i
     (Nat.lt_one_iff.mp (i.isLt.trans_eq (length_toVertexStart_cycle walk isCycle)))
 
 end EarDecomposition

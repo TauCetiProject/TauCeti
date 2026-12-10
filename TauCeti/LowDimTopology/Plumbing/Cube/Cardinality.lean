@@ -81,16 +81,11 @@ noncomputable def cubeVertexSubsetEquiv (x : V → ℤ) (S : Finset V) :
     apply Subtype.ext
     exact (Classical.choose_spec ((mem_cubeVertices x S y.val).mp y.property)).2
 
-private theorem cubeVertexSubsetEquiv_apply_aux
-    (x : V → ℤ) (S : Finset V) (T : {T : Finset V // T ⊆ S}) :
-    (cubeVertexSubsetEquiv x S T).val = cubeVertex x T.val :=
-  rfl
-
 /-- The subset-to-vertex equivalence sends a subset of directions to its cube vertex. -/
 @[simp]
 theorem cubeVertexSubsetEquiv_apply (x : V → ℤ) (S : Finset V) (T : {T : Finset V // T ⊆ S}) :
     (cubeVertexSubsetEquiv x S T).val = cubeVertex x T.val :=
-  cubeVertexSubsetEquiv_apply_aux x S T
+  (rfl)
 
 /-- The inverse of the subset-to-vertex equivalence returns a subset whose vertex is the
 specified cube vertex. -/

@@ -38,6 +38,10 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
 ## Main results
 
 * `TauCeti.AppellHumbertData.factorsThrough_mkQ_of_mem_thetaSizes`: sizes are periodic modulo `L`.
+* `TauCeti.AppellHumbertData.thetaSize_pullbackForm`: sizes in a pulled-back degree are sizes
+  at the images.
+* `TauCeti.AppellHumbertData.hasShiftBound_iff_of_sub_mem`: shift bounds only depend on the shift
+  modulo `L`.
 * `TauCeti.AppellHumbertData.mul_shift_mem_thetaSizes`: products of sizes with torsion translates
   of sizes are sizes of the sum of degrees.
 * `TauCeti.AppellHumbertData.bddAbove_of_mem_thetaSizes`: every size of a full lattice is bounded
@@ -46,10 +50,12 @@ theta functions (`TauCeti.AppellHumbertData.thetaSpace`) at the torsion points o
   datum on a full lattice, the theta norm is the finite `ℝ≥0` supremum of its sizes.
 * `TauCeti.AppellHumbertData.HasMultiplicativeThetaNorm.thetaNorm_mul`: under a multiplicative
   theta norm, the theta norm of a product of theta functions is the product of their theta norms.
+* `TauCeti.AppellHumbertData.thetaNorm_eq_of_le_of_nsmul_mem`: commensurable lattices
+  (`L ≤ L₀`, `N • L₀ ≤ L`) induce the same theta norm.
 * `TauCeti.AppellHumbertData.thetaNorm_pos`: on a full lattice, a nonzero continuous function has
   positive theta norm.
 * `TauCeti.AppellHumbertData.HasGoodReduction.nsmul_pow`: good reduction passes from `D` to
-  `r ^ j • D`.
+  `r ^ j • D`; the case `j = 1` is `TauCeti.AppellHumbertData.HasGoodReduction.nsmul_level`.
 * `TauCeti.AppellHumbertData.HasShiftBound.of_hasPositiveRiemannForm_sub`: a shift bound on
   `D.thetaSpace` passes to any degree `B'` such that `D.form - B'` has positive Riemann form.
 * `TauCeti.AppellHumbertData.mul_le_iSup_of_hasShiftBound`: with constant `1` at `y - x - w`,
@@ -187,6 +193,13 @@ theorem thetaSize_smul (c : ℂ) (f : V → ℂ) (x : L.torsionPoints) :
     thetaSize L v B (c • f) x = v c * thetaSize L v B f x := by
   simp only [thetaSize_apply, Pi.smul_apply, smul_eq_mul, ← mul_left_comm c, map_mul]
 
+/-- The size of `t` in the pulled-back degree `g^* B` (`ContinuousLinearMap.pullbackForm`) at `x`
+is the size in degree `B` at `g x` of any `s` with `s ∘ g = t`. -/
+theorem thetaSize_pullbackForm {g : V →L[ℂ] V} {s t : V → ℂ} (hst : ∀ u, s (g u) = t u)
+    {x y : L.torsionPoints} (hxy : (y : V) = g x) :
+    thetaSize L v (B.pullbackForm g) t x = thetaSize L v B s y := by
+  rw [thetaSize_apply, thetaSize_apply, hxy, hst, ContinuousLinearMap.pullbackForm_apply]
+
 /-- The size of a sum is at most the maximum of the sizes (the ultrametric inequality). -/
 theorem thetaSize_add_le_max (f g : V → ℂ) (x : L.torsionPoints) :
     thetaSize L v B (f + g) x ≤ max (thetaSize L v B f x) (thetaSize L v B g x) := by
@@ -200,6 +213,13 @@ theorem thetaSize_sum_le {ι : Type*} {s : Finset ι} {g : ι → V → ℂ} {x 
   rw [thetaSize_apply, Finset.sum_apply, Finset.mul_sum]
   exact v.map_sum_le fun i hi ↦ by
     simpa only [thetaSize_apply] using h i hi
+
+/-- The size of a finite sum at `x` is at most the size at `x` of one of the summands. -/
+theorem exists_thetaSize_sum_le {ι : Type*} {s : Finset ι} (hs : s.Nonempty) (g : ι → V → ℂ)
+    (x : L.torsionPoints) :
+    ∃ i ∈ s, thetaSize L v B (∑ j ∈ s, g j) x ≤ thetaSize L v B (g i) x := by
+  obtain ⟨i, hi, hmax⟩ := s.exists_max_image (fun i ↦ thetaSize L v B (g i) x) hs
+  exact ⟨i, hi, thetaSize_sum_le hmax⟩
 
 /-- Each size is at most the theta norm. -/
 theorem thetaSize_le_thetaNorm (f : V → ℂ) (x : L.torsionPoints) :
@@ -224,6 +244,15 @@ theorem thetaNorm_add_le_max (f g : V → ℂ) :
     rw [ENNReal.coe_max]
     exact max_le_max (thetaSize_le_thetaNorm f x) (thetaSize_le_thetaNorm g x)
 
+/-- Commensurable lattices (`L ≤ L₀` with `N • L₀ ≤ L` for some `N ≠ 0`) have the same torsion
+points and hence induce the same theta norm. -/
+theorem thetaNorm_eq_of_le_of_nsmul_mem {L₀ : Submodule ℤ V} (h_le : L ≤ L₀) {N : ℕ} (hN : N ≠ 0)
+    (hN_le : ∀ x ∈ L₀, N • x ∈ L) (f : V → ℂ) : thetaNorm L v B f = thetaNorm L₀ v B f := by
+  have hE := Submodule.torsionPoints_eq_of_le_of_nsmul_mem h_le hN hN_le
+  refine le_antisymm (thetaNorm_le_iff.mpr fun ⟨x, hx⟩ ↦ ?_) (thetaNorm_le_iff.mpr fun ⟨x, hx⟩ ↦ ?_)
+  · simpa only [thetaSize_apply] using thetaSize_le_thetaNorm (L := L₀) (B := B) f ⟨x, hE ▸ hx⟩
+  · simpa only [thetaSize_apply] using thetaSize_le_thetaNorm (L := L) (B := B) f ⟨x, hE.symm ▸ hx⟩
+
 /-- The size of a product in the sum of degrees is the product of the sizes. -/
 @[simp]
 theorem thetaSize_add_mul (f g : V → ℂ) :
@@ -231,6 +260,13 @@ theorem thetaSize_add_mul (f g : V → ℂ) :
   ext x
   simp only [thetaSize_apply, _root_.add_apply, Pi.mul_apply, add_div, neg_add, exp_add, map_mul]
   exact mul_mul_mul_comm _ _ _ _
+
+/-- The theta norm of a product in the sum of degrees is at most the product of the theta norms. -/
+theorem thetaNorm_add_mul_le (f g : V → ℂ) :
+    thetaNorm L v (B + B') (f * g) ≤ thetaNorm L v B f * thetaNorm L v B' g :=
+  thetaNorm_le_iff.mpr fun x ↦ by
+    rw [thetaSize_add_mul, Pi.mul_apply, ENNReal.coe_mul]
+    exact mul_le_mul' (thetaSize_le_thetaNorm f x) (thetaSize_le_thetaNorm g x)
 
 /-- The size of `f ^ n` in degree `n • B` is the `n`-th power of the size of `f` in degree `B`. -/
 @[simp]
@@ -295,6 +331,22 @@ theorem thetaSize_twistedTranslate (D : AppellHumbertData L) (f : V → ℂ)
     Pi.smul_apply, smul_eq_mul, map_mul, valuation_exp_neg_pi_mul_I_riemannForm_eq_one, one_mul,
     ← Submodule.coe_add, ← thetaSize_eq_valuation_twistedTranslate]
 
+/-- The size at `x` of the normalised translate `D.normalizedTranslate b w f` is the size of `f`
+at `x + w`, for torsion points `w`, `x` such that `b w` is a torsion point: the multiplier
+`χ_b (w) = exp (πi E (w, b w))` is then a root of unity. -/
+theorem thetaSize_normalizedTranslate (D : AppellHumbertData L) (b : V →L[ℂ] V) (f : V → ℂ)
+    (w x : L.torsionPoints) (hbw : b w ∈ L.torsionPoints) :
+    thetaSize L v D.form (D.normalizedTranslate b w f) x = thetaSize L v D.form f (x + w) := by
+  have h_mult : v (Circle.exp (π * D.riemannForm w (b w)) : ℂ) = 1 := by
+    have h := valuation_exp_neg_pi_mul_I_riemannForm_eq_one (v := v) D w ⟨b w, hbw⟩
+    rw [exp_neg, map_inv₀, inv_eq_one] at h
+    rw [Circle.coe_exp, ← h]
+    congr 2
+    push_cast
+    ring
+  rw [normalizedTranslate_apply, thetaSize_smul, map_inv₀, h_mult, inv_one, one_mul,
+    thetaSize_twistedTranslate]
+
 /-- Twisted translation by a torsion point `w` preserves the theta norm. -/
 @[simp]
 theorem thetaNorm_twistedTranslate (D : AppellHumbertData L) (f : V → ℂ) (w : L.torsionPoints) :
@@ -327,6 +379,18 @@ theorem factorsThrough_mkQ_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0}
           exact twistedTranslate_eq_smul_of_mem_thetaSpace hf ⟨x - y, hxy⟩
         rw [htr, thetaSize_smul, hval, one_mul]
 
+/-- Shift bounds only depend on the class of the shift modulo `L`. -/
+theorem hasShiftBound_iff_of_sub_mem {w w' : L.torsionPoints} (hw : (w - w' : V) ∈ L)
+    {C : ℝ≥0} : HasShiftBound L v B w C ↔ HasShiftBound L v B w' C := by
+  have h_shift {φ : L.torsionPoints → ℝ≥0} (hφ : φ ∈ thetaSizes L v B) (x : L.torsionPoints) :
+      φ (x + w) = φ (x + w') := by
+    refine factorsThrough_mkQ_of_mem_thetaSizes hφ ?_
+    simp only [Submodule.mkQ_apply]
+    rw [Submodule.Quotient.eq]
+    simpa only [Submodule.coe_add, add_sub_add_left_eq_sub] using hw
+  simp only [hasShiftBound_iff]
+  exact forall₂_congr fun φ hφ ↦ by simp only [h_shift hφ]
+
 /-- For sizes `φ`, `ψ` of degrees `B`, `B'` and a torsion point `w`, the function
 `x ↦ φ x * ψ (x + w)` is a size of degree `B + B'`. -/
 theorem mul_shift_mem_thetaSizes {φ ψ : L.torsionPoints → ℝ≥0} (hφ : φ ∈ thetaSizes L v B)
@@ -351,12 +415,17 @@ theorem HasGoodReduction.nsmul_pow {D : AppellHumbertData L} {r : ℕ}
     intro a ha
     have ha' : r ^ j • a ∈ D.riemannForm.dualSubmodule L :=
       (LinearMap.BilinForm.mem_dualSubmodule _).mpr fun l hl ↦ by
-        simpa [riemannForm_nsmul, map_nsmul] using
+        simpa [map_nsmul] using
           (LinearMap.BilinForm.mem_dualSubmodule _).mp ha l hl
     simpa [mul_smul] using hN_kills _ ha'
   exact
     { h_amp, hG with
       exists_val_eq_one_nsmul_mem := ⟨N * r ^ j, by simp [hN_val, hG.val_level_eq_one], h_dual⟩ }
+
+/-- Good reduction passes from `D` to `r • D`, with the same valuation `v` and level `r`. -/
+theorem HasGoodReduction.nsmul_level {D : AppellHumbertData L} {r : ℕ}
+    (hG : D.HasGoodReduction v r) : (r • D).HasGoodReduction v r := by
+  simpa using hG.nsmul_pow 1
 
 /-- A fixed-point doubling argument for `HasShiftBound`: if some constant `D₀` serves every
 `(B i, w i)`, and whenever `D` serves every `(B i, w i)` the constant `D * C` serves every
@@ -447,7 +516,7 @@ theorem bddAbove_of_mem_thetaSizes {φ : L.torsionPoints → ℝ≥0} (hφ : φ 
     rw [← hc]
     refine thetaSize_sum_le fun i _ ↦ ?_
     let a : L.torsionPoints :=
-      ⟨i, Submodule.mem_torsionPoints_iff.mpr ⟨N, hN, hNL _ (ht i.property)⟩⟩
+      ⟨i, Submodule.le_torsionPoints_of_nsmul_mem hN hNL (ht i.property)⟩
     have ha : a ∈ H := (hmem_H a).mpr (by
       rw [mul_comm, mul_smul]; exact nsmul_mem (hNL _ (ht i.property)) m)
     rw [← map_smul]

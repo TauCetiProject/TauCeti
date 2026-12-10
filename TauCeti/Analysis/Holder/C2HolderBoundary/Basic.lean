@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.Continuous
 public import Mathlib.Topology.MetricSpace.Holder
-public import TauCeti.Analysis.InnerProductSpace.GraphPatch
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
@@ -22,7 +22,7 @@ Schauder theory (Gilbarg–Trudinger, Section 6.2). Such a set is open
 (`Set.HasC2HolderBoundary.hasLipschitzGraphBoundary`) and `C¹` graph boundary
 (`Set.HasC2HolderBoundary.hasC1GraphBoundary`), indeed `C^{1,1}` graph boundary
 (`Set.HasC2HolderBoundary.hasC11GraphBoundary`). The geometry of the region above a graph
-near the boundary is in `TauCeti/Analysis/InnerProductSpace/GraphPatch.lean`, and the global
+near the boundary is in `TauCeti/Analysis/InnerProductSpace/Graph/Patch.lean`, and the global
 Schauder estimate on such a domain is in
 `TauCeti/Analysis/PDE/Regularity/Hessian/Schauder/BoundedDomain.lean`.
 -/

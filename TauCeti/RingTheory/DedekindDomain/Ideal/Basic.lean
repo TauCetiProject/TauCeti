@@ -37,6 +37,7 @@ ideals over any integral domain, with injectivity in the exponent over a Dedekin
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
 A nonzero ideal lies in only finitely many height-one primes (`Ideal.finite_heightOneSpectrum_le`),
+and so does a nonzero element (`TauCeti.finite_setOf_mem_asIdeal`);
 their intersection is its radical (`Ideal.iInf_heightOneSpectrum_eq_radical`, in any commutative
 ring), and a power of that intersection lies in the ideal
 (`Ideal.exists_iInf_heightOneSpectrum_pow_le`, in any Noetherian ring).
@@ -58,7 +59,13 @@ input to the adic-valuation transport in
 [AINTLIB](https://github.com/CBirkbeck/AINTLIB) (Apache-2.0), commit `513e83879e2f`,
 `projects/HasseWeil/HasseWeil/WeilPairing/DivisorGalois.lean`. The inverse transport
 `(equivOfRingEquiv e).symm` is `Ideal.comap e` on underlying ideals
-(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm`).
+(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm`). The transport sends the
+identity, inverses and composites to the identity, inverses and composites
+(`IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_refl`,
+`IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_symm`,
+`IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_trans`), so `equivOfRingEquiv e.symm` carries
+back any set of primes that `equivOfRingEquiv e` carries forward
+(`IsDedekindDomain.HeightOneSpectrum.image_equivOfRingEquiv_symm`).
 
 In the context of arithmetic Dirichlet series, `Ideal.IsPrimeTo I S` expresses that a nonzero
 ideal `I` avoids a set `S` of bad primes; nonzeroness is built into the predicate so that `⊥` is
@@ -369,6 +376,36 @@ theorem asIdeal_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) :
 theorem asIdeal_equivOfRingEquiv_symm (e : R ≃+* R') (w : HeightOneSpectrum R') :
     ((equivOfRingEquiv e).symm w).asIdeal = Ideal.comap e w.asIdeal := rfl
 
+/-- The identity ring isomorphism induces the identity on height one primes. -/
+@[simp]
+theorem equivOfRingEquiv_refl : equivOfRingEquiv (RingEquiv.refl R) = Equiv.refl _ :=
+  Equiv.ext fun v ↦ HeightOneSpectrum.ext <| by
+    rw [asIdeal_equivOfRingEquiv, Equiv.refl_apply, ← Ideal.map_coe, RingEquiv.toRingHom_refl,
+      Ideal.map_id]
+
+/-- Inverting the ring isomorphism inverts the induced bijection of height one primes. -/
+@[simp]
+theorem equivOfRingEquiv_symm (e : R ≃+* R') :
+    (equivOfRingEquiv e).symm = equivOfRingEquiv e.symm :=
+  Equiv.ext fun w ↦ HeightOneSpectrum.ext <| by
+    rw [asIdeal_equivOfRingEquiv_symm, asIdeal_equivOfRingEquiv, Ideal.map_symm]
+
+/-- Transporting height one primes along a composite of ring isomorphisms is the composite of the
+transports. -/
+theorem equivOfRingEquiv_trans {R'' : Type*} [CommRing R''] (e : R ≃+* R') (e' : R' ≃+* R'') :
+    equivOfRingEquiv (e.trans e') = (equivOfRingEquiv e).trans (equivOfRingEquiv e') :=
+  Equiv.ext fun v ↦ HeightOneSpectrum.ext <| by
+    rw [Equiv.trans_apply, asIdeal_equivOfRingEquiv, asIdeal_equivOfRingEquiv,
+      asIdeal_equivOfRingEquiv, ← Ideal.map_coe, ← Ideal.map_coe e', ← Ideal.map_coe e,
+      Ideal.map_map, RingEquiv.toRingHom_trans]
+
+/-- If `equivOfRingEquiv e` carries a set `S` of height one primes onto `S'`, then
+`equivOfRingEquiv e.symm` carries `S'` back onto `S`. -/
+theorem image_equivOfRingEquiv_symm (e : R ≃+* R') {S : Set (HeightOneSpectrum R)}
+    {S' : Set (HeightOneSpectrum R')} (hS : equivOfRingEquiv e '' S = S') :
+    equivOfRingEquiv e.symm '' S' = S := by
+  rw [← hS, ← equivOfRingEquiv_symm, Equiv.symm_image_image]
+
 end RingEquivTransport
 
 section OfIrreducible
@@ -652,6 +689,20 @@ theorem finite_heightOneSpectrum_le (hI : I ≠ ⊥) :
     fun _ hv ↦ dvd_iff_le.mpr hv).to_subtype
 
 end Ideal
+
+namespace TauCeti
+
+open IsDedekindDomain
+
+/-- A nonzero element of a Dedekind domain lies in only finitely many height-one primes. This is
+the element form of `Ideal.finite_heightOneSpectrum_le`. -/
+theorem finite_setOf_mem_asIdeal {R : Type*} [CommRing R] [IsDedekindDomain R] {x : R}
+    (hx : x ≠ 0) : {v : HeightOneSpectrum R | x ∈ v.asIdeal}.Finite := by
+  have := Ideal.finite_heightOneSpectrum_le (I := Ideal.span {x}) (by simpa using hx)
+  simpa only [Ideal.span_singleton_le_iff_mem] using
+    Set.toFinite {v : HeightOneSpectrum R | Ideal.span {x} ≤ v.asIdeal}
+
+end TauCeti
 
 section DiscreteValuationRing
 

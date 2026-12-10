@@ -12,7 +12,9 @@ public import TauCeti.RepresentationTheory.Homological.TateCohomology.Functorial
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.LowDegree
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.NegativeCorestriction
 public import TauCeti.RepresentationTheory.RelativeNorm
+import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.RepresentationTheory.Coinvariants
+import TauCeti.RepresentationTheory.Homological.TateCohomology.Periodic
 
 /-!
 # Restriction in negative Tate degrees and maps in the two low degrees
@@ -82,6 +84,8 @@ cohomology of `Rep.trivial ℤ H ℤ` on the restricted representation.
   `TauCeti.TateCohomology.isZero_tateCohomology_one_res_trivial_int`: degree-zero Tate cohomology
   of the restricted trivial integral representation has the order of the subgroup, and its
   degree-one Tate cohomology vanishes.
+* `TauCeti.TateCohomology.natCard_groupCohomology_two_res_trivial_int`: for a subgroup `S` of a
+  finite cyclic group, `H²(S, ℤ)` has the order of `S`.
 
 ## References
 
@@ -425,6 +429,16 @@ theorem isZero_tateCohomology_one_res_trivial_int (S : Subgroup G) :
   ((TauCeti.groupCohomology.isZero_H1_of_isTrivial (Rep.trivial ℤ S ℤ)).of_iso
     ((TateCohomology.isoGroupCohomology 1).app (Rep.trivial ℤ S ℤ))).of_iso
       (trivialResIso S 1).symm
+
+/-- For a subgroup `S` of a finite cyclic group `G`, the second cohomology `H²(S, ℤ)` of the
+restricted trivial integral representation has `|S|` elements. -/
+theorem natCard_groupCohomology_two_res_trivial_int [IsCyclic G] (S : Subgroup G) :
+    Nat.card (groupCohomology (Rep.res S.subtype (Rep.trivial ℤ G ℤ)) 2) = Nat.card S := by
+  -- `S` is cyclic, so `H²(S, ℤ) = Ĥ²(S, ℤ)` has the order of `Ĥ⁰(S, ℤ)` by periodicity.
+  rw [← natCard_tateCohomology_zero_res_trivial_int_eq_card S,
+    ← Rep.FiniteCyclicGroup.natCard_tateCohomology_eq_of_modEq _ 2 0 rfl]
+  exact Nat.card_congr
+    ((TateCohomology.isoGroupCohomology 2).app _).toLinearEquiv.toEquiv.symm
 
 end TrivialInt
 

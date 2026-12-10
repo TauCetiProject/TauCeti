@@ -766,7 +766,7 @@ theorem _root_.IsTopologicallyNilpotent.exists_pow_mul {A : Type*} [CommRing A]
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
   have := P.toNonarchimedeanRing
   obtain ⟨i, hi⟩ := exists_mul_pow_mem_of_isTopologicallyNilpotent hϖ
-    P.isOpen_ringOfDefinition s
+    (P.isOpen_ringOfDefinition.mem_nhds (zero_mem _)) s
   rw [mul_comm] at hi
   have hpb : IsPowerBounded (ϖ ^ i * s) :=
     mem_powerBoundedSubring.mp (P.le_powerBoundedSubring hi)

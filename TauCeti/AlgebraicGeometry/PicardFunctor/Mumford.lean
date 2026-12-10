@@ -19,11 +19,19 @@ from the functor of points of `G` to its rigidified Picard functor. At a point `
 its underlying line-bundle class is the translate of `L_T` by `a` divided by `L_T`.
 The base factors are the pullbacks of the inverse of `a^*L` and of `e^*L`.
 
+The family is natural in homomorphisms: for `f : G ⟶ H` and a line bundle `L` on `H`, the
+family of `f^*L` is that of `L` precomposed with `f` on points and followed by pullback of
+rigidified classes along `f` (`mumfordPicardMap_pullback`), that is, `φ_{f^*L} = f^∨ ∘ φ_L ∘ f`.
+
+Its kernel at `T` is the subgroup `K(L)(T)` of `T`-points in the kernel of the pairing of `L`
+(`mumfordPicardMap_app_eq_one_iff`).
+
 For an abelian variety this is the family underlying the map to the dual abelian variety.
 
 ## References
 
 * B. Conrad, *Polarizations*, Example 2.2.
+* G. Faltings and C.-L. Chai, *Degeneration of Abelian Varieties*, Chapter I, §1.
 -/
 
 public section
@@ -120,18 +128,32 @@ Mumford family for `L` at `a ≫ f`. -/
 theorem mumfordPicardMap_app_pullback {H : Over S} [MonObj H] (f : G ⟶ H) [IsMonHom f]
     (L : InvertibleSheaf H.left) {T : Over S} (a : T ⟶ G) :
     (mumfordPicardMap ((InvertibleSheaf.pullback f.left).obj L)).app (op T) ⟨a⟩ =
-      RigidifiedLineBundleClass.pullback (h := (T ◁ f).left) (g := 𝟙 T.left) (by
-        rw [baseChangeSection_eq_lift_left η[G], baseChangeSection_eq_lift_left η[H],
-          Category.id_comp, ← Over.comp_left]
-        apply congrArg (fun k : T ⟶ T ⊗ H ↦ k.left)
-        simp only [lift_whiskerLeft, Category.assoc, IsMonHom.one_hom])
-        ((mumfordPicardMap L).app (op T) ⟨a ≫ f⟩) := by
+      (rigidifiedPicardFunctorPullback (η[G].w.trans Over.tensorUnit_hom)
+        (η[H].w.trans Over.tensorUnit_hom) f (by rw [← Over.comp_left, IsMonHom.one_hom])).app
+        (op T) ((mumfordPicardMap L).app (op T) ⟨a ≫ f⟩) := by
+  refine Eq.trans ?_ (rigidifiedPicardFunctorPullback_app_apply _ _ f _ (op T) _).symm
   apply toLineBundleClass_injective_baseChangeUnit (G := G) T
   have h : (a ▷ G) ≫ (f ⊗ₘ f) = (T ◁ f) ≫ (a ≫ f) ▷ H := by
     rw [whiskerRight_comp_tensorHom, tensorHom_def']
   refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_pullback _ _).symm
   simp only [toLineBundleClass_mumfordPicardMap_app_eq_pullback, ← LineBundleClass.pullback_mk,
     ← pullback_mumfordClass, LineBundleClass.pullback_comp, ← Over.comp_left, h]
+
+/-- **The Mumford map of a pullback**, `φ_{f^*L} = f^∨ ∘ φ_L ∘ f`: for a homomorphism
+`f : G ⟶ H` of monoid schemes and a line bundle `L` on `H`, the Mumford family of `f^*L` is the
+Mumford family of `L` precomposed with `f` on points and followed by pullback of rigidified
+classes along `f`. -/
+theorem mumfordPicardMap_pullback {H : Over S} [MonObj H] (f : G ⟶ H) [IsMonHom f]
+    (L : InvertibleSheaf H.left) :
+    mumfordPicardMap ((InvertibleSheaf.pullback f.left).obj L) =
+      uliftYoneda.{u + 1}.map f ≫ mumfordPicardMap L ≫
+        Functor.whiskerRight (rigidifiedPicardFunctorPullback (η[G].w.trans Over.tensorUnit_hom)
+          (η[H].w.trans Over.tensorUnit_hom) f (by rw [← Over.comp_left, IsMonHom.one_hom]))
+          (forget CommGrpCat) := by
+  ext T ⟨a⟩
+  -- Composites of maps of types apply their components in turn, and `uliftYoneda.map f` sends
+  -- `⟨a⟩` to `⟨a ≫ f⟩`, so the pointwise identity is the value at `⟨a⟩`.
+  exact mumfordPicardMap_app_pullback f L a
 
 /-- On `T`-points the normalized class is `tₐ^*L_T ⊗ L_T⁻¹` with the inverse of the
 pullback of `a^*L` and the pullback of `e^*L` from the base. The product
@@ -198,6 +220,24 @@ theorem mumfordPicardMap_app_tensorProduct (L M : InvertibleSheaf G.left) {T : O
     ((mumfordPicardMap L).app (op T) ⟨a⟩) ((mumfordPicardMap M).app (op T) ⟨a⟩)).symm
   simp only [toLineBundleClass_mumfordPicardMap_app_eq_pullback,
     LineBundleClass.mk_tensorProduct, map_mul, LineBundleClass.pullback_mul]
+
+section Group
+
+variable {G : Over S} [GrpObj G]
+
+/-- **The kernel of the Mumford family.** The Mumford family of `L` sends a `T`-point `a` to the
+trivial rigidified class exactly when `a` is in the kernel of the pairing of the class of `L`:
+the kernel of `φ_L` is `K(L)`. -/
+theorem mumfordPicardMap_app_eq_one_iff (L : InvertibleSheaf G.left) {T : Over S} (a : T ⟶ G) :
+    ((mumfordPicardMap L).app (op T) ⟨a⟩ : RigidifiedLineBundleClass
+        (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) = 1 ↔
+      a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T := by
+  rw [mem_pairingKernel_iff_pullback_mumfordClass,
+    ← toLineBundleClass_mumfordPicardMap_app_eq_pullback,
+    ← RigidifiedLineBundleClass.toLineBundleClass_one]
+  exact (toLineBundleClass_injective_baseChangeUnit (G := G) T).eq_iff.symm
+
+end Group
 
 
 section BaseChange

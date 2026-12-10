@@ -12,8 +12,8 @@ import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 import TauCeti.AlgebraicTopology.Singular.MayerVietoris.Reduced
 import TauCeti.LowDimTopology.SolidTorusNeighborhood.Exterior
 import TauCeti.LowDimTopology.SolidTorusNeighborhood.Meridian
-import TauCeti.Topology.Homotopy.HomotopyEquiv
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 import TauCeti.Topology.JordanCurve.Basic
 
 /-!

@@ -115,6 +115,8 @@ reflection comparing the Floer theory of a symplectomorphism with that of its in
   reversed Hamiltonian.
 * `TauCeti.cylinderFluxAction_mextDeriv_ofFunction`: for a Hamiltonian family `θ_t = d H_t`, the
   action with a flux term is the Hamiltonian action up to a term depending on the far end.
+* `TauCeti.cylinderFluxAction_comp_prodMap_affine`: the action with a flux term of a cylinder
+  restricted to a strip `[s₀, s₁] × [0, 1]` and rescaled.
 * `TauCeti.SmoothTwoForm.seamedReferenceAction_comp_one_sub`: reversing time negates the action of
   seamed paths, replacing the seam by its inverse;
   `TauCeti.SmoothTwoForm.referenceAction_comp_one_sub` and
@@ -306,6 +308,28 @@ theorem cylinderAction_sub_cylinderAction (hσ : IsSmoothForm I 0 σ) (H : ℝ �
   simp only [cylinderAction_def, rectangleIntegral_rectangleTrans_comp_prodMap_one_sub hσ hu hv h,
     h]
   ring
+
+/-- **The action with a flux term of a rescaled cylinder.** For a continuous two-form `σ`,
+one-forms `θ_t` continuous for `t ∈ [0, 1]` and a `C¹` map `u`, the action with a flux term of `u`
+restricted to the strip `[s₀, s₁] × [0, 1]` and rescaled to `[0, 1] × [0, 1]` is the area of `u`
+over the strip plus the time integral of the line integrals of `θ_t` along `s ↦ u (s, t)` from `s₀`
+to `s₁`. -/
+theorem cylinderFluxAction_comp_prodMap_affine (hσ : IsSmoothForm I 0 σ)
+    {θ : ℝ → RoughForm I M ℝ 1} (hθ : ∀ t ∈ Icc (0 : ℝ) 1, IsSmoothForm I 0 (θ t))
+    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (s₀ s₁ : ℝ) :
+    cylinderFluxAction σ θ (u ∘ Prod.map (fun s ↦ s₀ + (s₁ - s₀) * s) id) =
+      rectangleIntegral σ u (s₀, 0) (s₁, 1) +
+        ∫ t in (0 : ℝ)..1, pathIntegral (θ t) (fun s ↦ u (s, t)) s₀ s₁ := by
+  rw [cylinderFluxAction_def, rectangleIntegral_comp_prodMap_affine hσ hu]
+  congr 1
+  refine intervalIntegral.integral_congr fun t ht ↦ ?_
+  rw [uIcc_of_le zero_le_one] at ht
+  -- Along each curve `s ↦ u (s, t)` the affine reparametrization moves the endpoints `0, 1` to
+  -- `s₀, s₁`.
+  have h := pathIntegral_comp_of_contDiff (hθ t ht) (γ := fun s ↦ u (s, t))
+    (hu.comp (contDiff_id.prodMk (contDiff_const (c := t))).contMDiff)
+    (σ := fun s ↦ s₀ + (s₁ - s₀) * s) (by fun_prop) 0 1
+  simpa [Function.comp_def] using h
 
 end Continuous
 

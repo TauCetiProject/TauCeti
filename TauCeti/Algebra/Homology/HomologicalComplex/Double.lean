@@ -20,10 +20,12 @@ splitting of the short complex `X₁[i₁] ⟶ (X₀ ⟶ X₁) ⟶ X₀[i₀]` t
 complexes induced by a commutative square. It also compares the two-term complex of `F.map g`
 with the termwise image under a functor `F` of the two-term complex of `g`, and computes the
 homology of the two-term complex: it is a kernel of `g` in degree `i₀`, a cokernel of `g` in
-degree `i₁`, and zero in every other degree. Nothing depends on the shape `c`.
+degree `i₁`, and zero in every other degree; so the two-term complex of an isomorphism is
+acyclic. Nothing depends on the shape `c`.
 
 The structural maps and `HomologicalComplex.doubleMap` need zero morphisms and a zero object; the
-degreewise splitting needs a preadditive category with a zero object.
+degreewise splitting and the acyclicity of the two-term complex of an isomorphism need a preadditive
+category with a zero object.
 
 ## Main definitions
 
@@ -43,6 +45,7 @@ degreewise splitting needs a preadditive category with a zero object.
   and the projection from `X₁` (`HomologicalComplex.homologyπ_doubleHomologyIso₀_hom_ι` and
   `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι`).
 * `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
+* `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
 -/
 
 public section
@@ -303,5 +306,33 @@ theorem doubleSplitting_r₁ : (doubleSplitting g hi₀₁ h i₁).r =
   simpa [doubleι₁_f₁] using (doubleSplitting g hi₀₁ h i₁).f_r
 
 end Preadditive
+
+section Acyclic
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+  {X₀ X₁ : C} (g : X₀ ⟶ X₁) [IsIso g] {ι : Type*} {c : ComplexShape ι} {i₀ i₁ : ι}
+  (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁)
+
+include h
+
+/-- The two-term complex `X₀ ⟶ X₁` of an isomorphism `g` is acyclic. -/
+theorem acyclic_double_of_isIso : (double g hi₀₁).Acyclic := by
+  have : IsIso ((double g hi₀₁).d i₀ i₁) := by
+    rw [double_d g hi₀₁ h]
+    infer_instance
+  intro k
+  by_cases h₀ : k = i₀
+  · subst h₀
+    rw [exactAt_iff' _ (c.prev k) k i₁ rfl (c.next_eq' hi₀₁),
+      ShortComplex.exact_iff_mono _ (double_d_eq_zero₁ g hi₀₁ _ _ h)]
+    exact inferInstanceAs (Mono ((double g hi₀₁).d k i₁))
+  by_cases h₁ : k = i₁
+  · subst h₁
+    rw [exactAt_iff' _ i₀ k (c.next k) (c.prev_eq' hi₀₁) rfl,
+      ShortComplex.exact_iff_epi _ (double_d_eq_zero₀ g hi₀₁ _ _ h.symm)]
+    exact inferInstanceAs (Epi ((double g hi₀₁).d i₀ k))
+  exact ExactAt.of_isZero (isZero_double_X g hi₀₁ k h₀ h₁)
+
+end Acyclic
 
 end HomologicalComplex

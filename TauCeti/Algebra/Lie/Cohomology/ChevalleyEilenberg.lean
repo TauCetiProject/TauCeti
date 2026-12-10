@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ConcreteCategory
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Cochain
-import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 public import TauCeti.Algebra.Lie.Cohomology.LowDegree
 public import TauCeti.Algebra.Lie.AlternatingMap
 public import TauCeti.Data.Fin.Tuple.Basic
@@ -47,6 +48,8 @@ using `HomologicalComplex.homologyEquivOfIncomingDEqZero` and the comparison
 * `TauCeti.LieModule.Cohomology.d`: the Chevalley–Eilenberg differential in degree `n`.
 * `TauCeti.LieModule.Cohomology.cochainComplex`: the Chevalley–Eilenberg cochain complex.
 * `TauCeti.LieModule.Cohomology.cohomology`: Lie algebra cohomology in degree `n`.
+* `TauCeti.LieModule.Cohomology.cocyclesMk`: a cochain with vanishing differential, as a cycle of
+  the complex.
 * `TauCeti.LieModule.Cohomology.oneCochainEquiv`, `TauCeti.LieModule.Cohomology.twoCochainEquiv`:
   the comparison with the low-degree cochains.
 
@@ -180,6 +183,20 @@ theorem curryLeft_d_succ {n : ℕ} (ω : L [⋀^Fin (n + 1)]→ₗ[R] M) (x : L)
 theorem d_zero_apply (ω : L [⋀^Fin 0]→ₗ[R] M) (v : Fin 1 → L) :
     d R L M 0 ω v = ⁅v 0, ω ![]⁆ := by
   simp [d_apply_eq_dAux, dAux_zero_apply, Subsingleton.elim (tail v) ![]]
+
+/-- A Chevalley–Eilenberg `0`-cochain has zero differential exactly when its value at the
+empty tuple belongs to `LieModule.maxTrivSubmodule`. -/
+theorem d_zero_eq_zero_iff (ω : L [⋀^Fin 0]→ₗ[R] M) :
+    d R L M 0 ω = 0 ↔ ω ![] ∈ LieModule.maxTrivSubmodule R L M := by
+  rw [LieModule.mem_maxTrivSubmodule]
+  constructor
+  · intro h x
+    have hx : d R L M 0 ω ![x] = 0 := DFunLike.congr_fun h ![x]
+    simpa only [d_zero_apply, Matrix.cons_val_zero] using hx
+  · intro h
+    ext v
+    rw [d_zero_apply, zero_apply]
+    exact h (v 0)
 
 /-- The differential commutes with the action of `L`: it is a map of `L`-modules. -/
 @[simp]
@@ -348,6 +365,30 @@ Chevalley–Eilenberg complex in degree `n`. -/
 noncomputable abbrev cohomology (n : ℕ) : ModuleCat R :=
   (cochainComplex R L M).homology n
 
+variable {R L M}
+
+/-- An `n`-cochain whose differential vanishes, as an `n`-cocycle of the Chevalley–Eilenberg
+complex. -/
+noncomputable def cocyclesMk {n : ℕ} (ω : L [⋀^Fin n]→ₗ[R] M) (hω : d R L M n ω = 0) :
+    (cochainComplex R L M).cycles n :=
+  (cochainComplex R L M).cyclesMk ω (n + 1) (by simp) (by
+    rw [cochainComplex_d_succ]
+    exact hω)
+
+/-- `cocyclesMk` is Mathlib's cycle constructor `HomologicalComplex.cyclesMk` for the
+Chevalley–Eilenberg complex. -/
+theorem cocyclesMk_eq_cyclesMk {n : ℕ} (ω : L [⋀^Fin n]→ₗ[R] M) (hω : d R L M n ω = 0) :
+    cocyclesMk ω hω = (cochainComplex R L M).cyclesMk ω (n + 1) (by simp) (by
+      rw [cochainComplex_d_succ]
+      exact hω) :=
+  (rfl)
+
+/-- The cocycle `cocyclesMk ω hω` is the cochain `ω`. -/
+@[simp]
+theorem iCycles_cocyclesMk {n : ℕ} (ω : L [⋀^Fin n]→ₗ[R] M) (hω : d R L M n ω = 0) :
+    ((cochainComplex R L M).iCycles n).hom (cocyclesMk ω hω) = ω :=
+  (cochainComplex R L M).i_cyclesMk ω (n + 1) (by simp) _
+
 end Complex
 
 /-! ### Comparison with the low-degree cochains -/
@@ -504,5 +545,15 @@ theorem cohomologyZeroEquiv_symm_apply (m : LieModule.maxTrivSubmodule R L M)
     (cohomologyZeroEquiv R L M).symm m = (cochainComplex R L M).homologyπ 0 z :=
   (LinearEquiv.symm_apply_eq _).2
     (Subtype.ext ((cohomologyZeroEquiv_homologyπ_apply R L M z).trans hz).symm)
+
+/-- Under `cohomologyZeroEquiv`, the invariant vector `m` represents the class of `z` exactly
+when it is the value of `z` on the empty tuple. -/
+@[simp]
+theorem cohomologyZeroEquiv_symm_apply_eq_homologyπ_iff
+    {m : LieModule.maxTrivSubmodule R L M} (z : (cochainComplex R L M).cycles 0) :
+    (cohomologyZeroEquiv R L M).symm m = (cochainComplex R L M).homologyπ 0 z ↔
+      (m : M) =
+        DFunLike.coe (F := L [⋀^Fin 0]→ₗ[R] M) (((cochainComplex R L M).iCycles 0).hom z) ![] := by
+  rw [LinearEquiv.symm_apply_eq, ← Subtype.coe_inj, cohomologyZeroEquiv_homologyπ_apply]
 
 end TauCeti.LieModule.Cohomology

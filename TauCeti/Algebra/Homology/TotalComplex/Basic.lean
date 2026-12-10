@@ -41,6 +41,8 @@ compares the homology sequences of these short exact sequences.
 
 ## Main definitions and results
 
+* `HomologicalComplex₂.mono_ιTotal`: the inclusion of a summand into a total complex is a
+  monomorphism.
 * `HomologicalComplex₂.hasTotal_down_nat`: first-quadrant bicomplexes have total complexes.
 * `HomologicalComplex₂.totalAugmentation`: the chain map from the total complex induced by an
   augmentation of the column `0`.
@@ -57,7 +59,8 @@ compares the homology sequences of these short exact sequences.
   are natural (`HomologicalComplex₂.rowZeroι_naturality`,
   `HomologicalComplex₂.dropRowZero_naturality`) along the morphisms
   `HomologicalComplex₂.rowsSuccMap` of the bicomplexes of rows `≥ 1`.
-* `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`: naturality of the signed isomorphism
+* `HomologicalComplex₂.total_map_flip_totalFlipIso_hom`,
+  `HomologicalComplex₂.total_map_totalFlipIso_inv`: naturality of the signed isomorphism
   between the total complexes of a bicomplex and of its flip, for any total complex shape with a
   symmetry.
 * `HomologicalComplex₂.quasiIso_total_map_flip_iff`: a map of bicomplexes induces a
@@ -96,6 +99,16 @@ universe v u
 namespace HomologicalComplex₂
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- The inclusion of a summand into a total complex is a monomorphism, split by the coproduct
+projection onto that summand. -/
+instance mono_ιTotal {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
+    (K : HomologicalComplex₂ C c₁ c₂) (c₁₂ : ComplexShape I₁₂) [TotalComplexShape c₁ c₂ c₁₂]
+    [DecidableEq I₁₂] [K.HasTotal c₁₂] (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
+    (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = i₁₂) : Mono (K.ιTotal c₁₂ i₁ i₂ i₁₂ h) := by
+  classical
+  exact SplitMono.mono ⟨Sigma.π (K.toGradedObject.mapObjFun (ComplexShape.π c₁ c₂ c₁₂) i₁₂)
+    ⟨(i₁, i₂), h⟩, Sigma.ι_π_eq_id _ _⟩
 
 /-- A first-quadrant bicomplex has a total complex as soon as finite coproducts exist. -/
 instance hasTotal_down_nat [HasFiniteCoproducts C]
@@ -267,6 +280,13 @@ lemma total_map_flip_totalFlipIso_hom :
       (K.totalFlipIso c).hom ≫ total.map φ c := by
   ext j i₂ i₁ h
   simp [ιTotal_totalFlipIso_f_hom_assoc]
+
+/-- The inverse of the signed isomorphism `HomologicalComplex₂.totalFlipIso` is natural. -/
+@[reassoc]
+lemma total_map_totalFlipIso_inv :
+    total.map φ c ≫ (L.totalFlipIso c).inv =
+      (K.totalFlipIso c).inv ≫ total.map ((flipFunctor C c₁ c₂).map φ) c := by
+  rw [Iso.comp_inv_eq, Category.assoc, total_map_flip_totalFlipIso_hom, Iso.inv_hom_id_assoc]
 
 /-- A morphism of bicomplexes induces a quasi-isomorphism of total complexes if and only if its
 flip does. -/

@@ -13,6 +13,7 @@ import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Smooth.AdicCompletion
 import TauCeti.Algebra.AlgebraicGroup.Trivial
 import TauCeti.RingTheory.AdicCompletion.Pow
+import TauCeti.RingTheory.PowerSeries.Ideal
 
 /-!
 # Formal loop groups and their congruence subgroups
@@ -121,6 +122,12 @@ lemma positiveLoopGroup_map_apply {R S : CommAlgCat.{w} k} (f : R ⟶ S)
 noncomputable def positiveLoopToLoop : positiveLoopGroup.{u, v, w} k H ⟶ loopGroup k H :=
   Functor.whiskerRight (CommAlgCat.ofPowerSeries k) (pointsFunctor (H := H))
 
+/-- The homomorphism `L⁺G → LG` is the points functor whiskered with `R⟦t⟧ → R⸨t⸩`. -/
+theorem positiveLoopToLoop_def :
+    positiveLoopToLoop.{u, v, w} k H =
+      Functor.whiskerRight (CommAlgCat.ofPowerSeries k) (pointsFunctor (H := H)) :=
+  (rfl)
+
 /-- The homomorphism `L⁺G(R) → LG(R)` composes a positive loop with `R⟦t⟧ → R⸨t⸩`. -/
 lemma positiveLoopToLoop_app_apply (R : CommAlgCat.{w} k) (g : (positiveLoopGroup k H).obj R) :
     (positiveLoopToLoop k H).app R g = AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) g :=
@@ -129,10 +136,15 @@ lemma positiveLoopToLoop_app_apply (R : CommAlgCat.{w} k) (g : (positiveLoopGrou
     rw [CommAlgCat.ofPowerSeries_app_hom]
     exact (AlgHom.mapValue_apply _ g).symm
 
+/-- The homomorphism `L⁺G(R) → LG(R)` is the map of points induced by `R⟦t⟧ → R⸨t⸩`. -/
+lemma positiveLoopToLoop_app_hom (R : CommAlgCat.{w} k) :
+    ((positiveLoopToLoop k H).app R).hom = AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) := by
+  rw [positiveLoopToLoop_def, whiskerRight_pointsFunctor_app_hom, CommAlgCat.ofPowerSeries_app_hom]
+
 /-- A positive loop is determined by the loop it defines. -/
 theorem positiveLoopToLoop_app_injective (R : CommAlgCat.{w} k) :
     Function.Injective ((positiveLoopToLoop k H).app R) :=
-  AlgHom.mapValue_injective (CommAlgCat.ofPowerSeries_app_injective k R)
+  whiskerRight_pointsFunctor_app_injective (CommAlgCat.ofPowerSeries_app_injective k R)
 
 end LoopGroups
 
@@ -154,10 +166,7 @@ variable (k H) in
 intersect trivially: a positive loop congruent to `1` modulo every `t ^ N` is `1`. -/
 theorem iInf_congruenceSubgroup_span_X_pow :
     ⨅ N : ℕ, congruenceSubgroup k H (Ideal.span {(X : R⟦X⟧) ^ N}) = ⊥ := by
-  -- `R⟦t⟧` is `t`-adically Hausdorff, so the ideals `(t ^ N)` intersect in `0`.
-  have h := (inferInstance : IsHausdorff (Ideal.span {(X : R⟦X⟧)}) R⟦X⟧).iInf_pow_smul
-  simp only [Ideal.span_singleton_pow, smul_eq_mul, Ideal.mul_top] at h
-  rw [← congruenceSubgroup_iInf, h, congruenceSubgroup_bot]
+  rw [← congruenceSubgroup_iInf, PowerSeries.iInf_span_X_pow_eq_bot, congruenceSubgroup_bot]
 
 variable {R} in
 /-- A coefficient map `f : R →ₐ[k] S` carries `K_N(R)` into `K_N(S)`. -/
