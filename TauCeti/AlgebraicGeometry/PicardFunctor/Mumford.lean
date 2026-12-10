@@ -126,6 +126,15 @@ theorem toLineBundleClass_mumfordPicardMap_app_eq_pullback (L : InvertibleSheaf 
     RigidifiedLineBundleClass.toLineBundleClass_mk, hmap]
   exact congrArg (LineBundleClass.pullback (a ▷ G).left) (mk_mumfordLineBundle G L)
 
+/-- The underlying line-bundle class of the Mumford family at a point `a : T ⟶ G` is the
+pairing `⟨fst ≫ a, snd⟩` of the class of `L` on `T ×_S G`. -/
+theorem toLineBundleClass_mumfordPicardMap_app_eq_pairing (L : InvertibleSheaf G.left)
+    {T : Over S} (a : T ⟶ G) :
+    RigidifiedLineBundleClass.toLineBundleClass ((mumfordPicardMap L).app (op T) ⟨a⟩) =
+      LineBundleClass.pairing (LineBundleClass.mk L) (fst T G ≫ a) (snd T G) := by
+  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
+    LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd]
+
 /-- Two line bundles have the same Mumford family exactly when their normalized Mumford classes
 on `G ×_S G` agree. -/
 theorem mumfordPicardMap_eq_iff {L M : InvertibleSheaf G.left} :
@@ -215,9 +224,8 @@ theorem toLineBundleClass_mumfordPicardMap_app (L : InvertibleSheaf G.left) {T :
         (LineBundleClass.pullback (fst T G ≫ a).left (LineBundleClass.mk L) *
          LineBundleClass.pullback (snd T G).left (LineBundleClass.mk L)) *
       LineBundleClass.pullback (toUnit (T ⊗ G) ≫ η[G]).left (LineBundleClass.mk L) := by
-  rw [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
-    LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd,
-    LineBundleClass.pairing_def, Hom.one_def]
+  rw [toLineBundleClass_mumfordPicardMap_app_eq_pairing, LineBundleClass.pairing_def,
+    Hom.one_def]
   simp only [div_eq_mul_inv, mul_inv_rev]
   ac_rfl
 
@@ -283,8 +291,7 @@ theorem mumfordPicardMap_app_mul_of_cubeClass_eq_one {L : InvertibleSheaf G.left
         (mumfordPicardMap L).app (op T) ⟨b⟩ := by
   apply toLineBundleClass_injective_baseChangeUnit (G := G) T
   refine Eq.trans ?_ (RigidifiedLineBundleClass.toLineBundleClass_mul _ _).symm
-  simp only [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
-    LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd, MonObj.comp_mul]
+  simp only [toLineBundleClass_mumfordPicardMap_app_eq_pairing, MonObj.comp_mul]
   exact LineBundleClass.pairing_mul_left_of_cubeClass_eq_one hc _ _ _
 
 /-- The Mumford family of `L` is multiplicative on the universal pair of points `fst, snd` of
@@ -299,8 +306,7 @@ theorem cubeClass_eq_one_iff_mumfordPicardMap_app_fst_mul_snd (L : InvertibleShe
   -- The underlying classes of both sides are the two sides of the cube relation.
   have hc := (congrArg RigidifiedLineBundleClass.toLineBundleClass h).trans
     (RigidifiedLineBundleClass.toLineBundleClass_mul _ _)
-  simp only [toLineBundleClass_mumfordPicardMap_app_eq_pullback, mumfordClass_eq_pairing,
-    LineBundleClass.pullback_pairing, whiskerRight_fst, whiskerRight_snd, MonObj.comp_mul] at hc
+  simp only [toLineBundleClass_mumfordPicardMap_app_eq_pairing, MonObj.comp_mul] at hc
   -- The universal triple of `(G ×_S G) ×_S G` is the identity.
   have hid : lift (lift (fst (G ⊗ G) G ≫ fst G G) (fst (G ⊗ G) G ≫ snd G G)) (snd (G ⊗ G) G) =
       𝟙 ((G ⊗ G) ⊗ G) := by

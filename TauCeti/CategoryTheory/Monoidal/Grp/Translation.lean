@@ -46,6 +46,10 @@ comparison maps, with `F.obj G` carrying the image monoid structure.
 ## Main results
 
 * `TauCeti.MonObj.comp_mulLeft`: left multiplication by `x` sends a point `f` to `x * f`.
+* `TauCeti.MonObj.mulLeft_comp_mulLeft`: left multiplication by `x` and then by `y` is left
+  multiplication by `y * x`.
+* `TauCeti.MonObj.mulLeft_comp`: a homomorphism `i` intertwines left multiplication by `x` with
+  left multiplication by `x ≫ i`.
 * `TauCeti.comp_leftTranslation_hom`: translation by `x` sends a point `f` to `x * f`.
 * `TauCeti.leftTranslation_hom_comp`: a homomorphism `i` intertwines translation by `x` with
   translation by `x ≫ i`.
@@ -91,6 +95,23 @@ theorem comp_mulLeft {Y : C} (f : Y ⟶ G) (x : 𝟙_ C ⟶ G) :
     f ≫ mulLeft x = (toUnit Y ≫ x) * f := by
   simp [mulLeft_def, CategoryTheory.MonObj.comp_mul]
 
+/-- Left multiplication by the identity point is the identity morphism. -/
+@[simp]
+theorem mulLeft_one : mulLeft (1 : 𝟙_ C ⟶ G) = 𝟙 G := by
+  simp [mulLeft_def, CategoryTheory.MonObj.comp_one]
+
+/-- Multiplying on the left first by `x` and then by `y` is left multiplication by `y * x`. -/
+@[reassoc]
+theorem mulLeft_comp_mulLeft (x y : 𝟙_ C ⟶ G) : mulLeft x ≫ mulLeft y = mulLeft (y * x) := by
+  simp [mulLeft_def, CategoryTheory.MonObj.comp_mul, _root_.mul_assoc]
+
+/-- A homomorphism of monoid objects `i : H ⟶ G` intertwines left multiplication by a point `x`
+of `H` with left multiplication by its image `x ≫ i`. -/
+@[reassoc]
+theorem mulLeft_comp {H : C} [MonObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ C ⟶ H) :
+    mulLeft x ≫ i = i ≫ mulLeft (x ≫ i) := by
+  simp [mulLeft_def, CategoryTheory.MonObj.mul_comp, CategoryTheory.MonObj.comp_mul]
+
 end MonObj
 
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C] {G : C} [GrpObj G]
@@ -100,8 +121,8 @@ automorphism of `G`. Its inverse is the translation by `x⁻¹`. -/
 noncomputable def leftTranslation (x : 𝟙_ C ⟶ G) : G ≅ G where
   hom := MonObj.mulLeft x
   inv := MonObj.mulLeft x⁻¹
-  hom_inv_id := by simp [MonObj.mulLeft_def, MonObj.comp_mul, GrpObj.comp_inv, ← _root_.mul_assoc]
-  inv_hom_id := by simp [MonObj.mulLeft_def, MonObj.comp_mul, GrpObj.comp_inv, ← _root_.mul_assoc]
+  hom_inv_id := by rw [MonObj.mulLeft_comp_mulLeft, inv_mul_cancel, MonObj.mulLeft_one]
+  inv_hom_id := by rw [MonObj.mulLeft_comp_mulLeft, mul_inv_cancel, MonObj.mulLeft_one]
 
 /-- Translation by `x` is left multiplication by `x`. -/
 theorem leftTranslation_hom (x : 𝟙_ C ⟶ G) : (leftTranslation x).hom = MonObj.mulLeft x :=
@@ -133,15 +154,14 @@ theorem comp_leftTranslation_hom_eq_comp_mulRight (a b : 𝟙_ C ⟶ G) :
 
 /-- Left translation by the identity point is the identity morphism. -/
 @[simp]
-theorem leftTranslation_one_hom : (leftTranslation (1 : 𝟙_ C ⟶ G)).hom = 𝟙 G := by
-  simp [leftTranslation_hom, MonObj.mulLeft_def, CategoryTheory.MonObj.comp_one]
+theorem leftTranslation_one_hom : (leftTranslation (1 : 𝟙_ C ⟶ G)).hom = 𝟙 G :=
+  MonObj.mulLeft_one
 
 /-- Translating first by `x` and then by `y` is translation by `y * x`. -/
 @[reassoc]
 theorem leftTranslation_hom_comp_leftTranslation_hom (x y : 𝟙_ C ⟶ G) :
-    (leftTranslation x).hom ≫ (leftTranslation y).hom = (leftTranslation (y * x)).hom := by
-  rw [comp_leftTranslation_hom]
-  simp [leftTranslation_hom, MonObj.mulLeft_def, CategoryTheory.MonObj.comp_mul, _root_.mul_assoc]
+    (leftTranslation x).hom ≫ (leftTranslation y).hom = (leftTranslation (y * x)).hom :=
+  MonObj.mulLeft_comp_mulLeft x y
 
 /-- The power of left translation by a point is left translation by the corresponding power. -/
 theorem leftTranslation_hom_pow (x : 𝟙_ C ⟶ G) (n : ℕ) :
@@ -157,9 +177,8 @@ theorem leftTranslation_hom_pow (x : 𝟙_ C ⟶ G) (n : ℕ) :
 /-- A homomorphism of group objects `i : H ⟶ G` intertwines translation by a point `x` of `H` with
 translation by its image `x ≫ i`. -/
 theorem leftTranslation_hom_comp {H : C} [GrpObj H] (i : H ⟶ G) [IsMonHom i] (x : 𝟙_ C ⟶ H) :
-    (leftTranslation x).hom ≫ i = i ≫ (leftTranslation (x ≫ i)).hom := by
-  simp [leftTranslation_hom, MonObj.mulLeft_def, CategoryTheory.MonObj.mul_comp,
-    CategoryTheory.MonObj.comp_mul]
+    (leftTranslation x).hom ≫ i = i ≫ (leftTranslation (x ≫ i)).hom :=
+  MonObj.mulLeft_comp i x
 
 /-! ### Translation by a point with values in an object -/
 
