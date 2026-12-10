@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
-public import TauCeti.Probability.Process.Adapted
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Process.JohnNirenberg.Oscillation
