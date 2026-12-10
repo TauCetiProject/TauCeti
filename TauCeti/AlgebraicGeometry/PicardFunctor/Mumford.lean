@@ -31,8 +31,9 @@ For an abelian variety this is the family underlying the map to the dual abelian
 When the class of `L` has trivial cube class
 (`TauCeti.AlgebraicGeometry.LineBundleClass.cubeClass`), as every class on an abelian scheme does
 by the theorem of the cube, the family is multiplicative in the point
-(`TauCeti.GroupScheme.mumfordPicardMap_app_mul`) and, on a group scheme, is unchanged by
-translating `L` by a section (`TauCeti.GroupScheme.mumfordPicardMap_pullback_leftTranslation`).
+(`TauCeti.GroupScheme.mumfordPicardMap_app_mul_of_cubeClass_eq_one`) and, on a group scheme, is
+unchanged by translating `L` by a section
+(`TauCeti.GroupScheme.mumfordPicardMap_pullback_leftTranslation_of_cubeClass_eq_one`).
 
 ## References
 
@@ -242,7 +243,7 @@ theorem mumfordPicardMap_app_tensorProduct (L M : InvertibleSheaf G.left) {T : O
 /-- **The Mumford family is a homomorphism under the cube identity.** If the class of `L` has
 trivial cube class, then at the product of two points `a` and `b` the Mumford family is the product
 of its values at `a` and at `b`. -/
-theorem mumfordPicardMap_app_mul {L : InvertibleSheaf G.left}
+theorem mumfordPicardMap_app_mul_of_cubeClass_eq_one {L : InvertibleSheaf G.left}
     (hL : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a b : T ⟶ G) :
     (mumfordPicardMap L).app (op T) ⟨a * b⟩ =
       ((mumfordPicardMap L).app (op T) ⟨a⟩ : RigidifiedLineBundleClass
@@ -256,25 +257,26 @@ theorem mumfordPicardMap_app_mul {L : InvertibleSheaf G.left}
 
 /-- If the class of `L` has trivial cube class on a group scheme `G`, then the Mumford family sends
 the inverse of a point to the inverse of its value. -/
-theorem mumfordPicardMap_app_inv {G : Over S} [GrpObj G] {L : InvertibleSheaf G.left}
-    (hL : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1) {T : Over S} (a : T ⟶ G) :
+theorem mumfordPicardMap_app_inv_of_cubeClass_eq_one {G : Over S} [GrpObj G]
+    {L : InvertibleSheaf G.left} (hL : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1)
+    {T : Over S} (a : T ⟶ G) :
     (mumfordPicardMap L).app (op T) ⟨(a⁻¹ : T ⟶ G)⟩ =
       ((mumfordPicardMap L).app (op T) ⟨a⟩ : RigidifiedLineBundleClass
         (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T))⁻¹ := by
-  have h := mumfordPicardMap_app_mul hL a⁻¹ a
+  have h := mumfordPicardMap_app_mul_of_cubeClass_eq_one hL a⁻¹ a
   rw [inv_mul_cancel, mumfordPicardMap_app_one] at h
   exact eq_inv_of_mul_eq_one_left h.symm
 
 /-- If the class of `L` has trivial cube class on a group scheme `G`, then translating `L` by a
 section `a` of `G` does not change its Mumford family: `φ_{t_a^*L} = φ_L`, where `t_a` is the left
 translation `g ↦ a g`. -/
-theorem mumfordPicardMap_pullback_leftTranslation {G : Over S} [GrpObj G]
+theorem mumfordPicardMap_pullback_leftTranslation_of_cubeClass_eq_one {G : Over S} [GrpObj G]
     {L : InvertibleSheaf G.left} (hL : LineBundleClass.cubeClass (LineBundleClass.mk L) = 1)
     (a : 𝟙_ (Over S) ⟶ G) :
     mumfordPicardMap ((InvertibleSheaf.pullback (leftTranslation a).hom.left).obj L) =
       mumfordPicardMap L := by
   rw [mumfordPicardMap_eq_iff, ← LineBundleClass.pullback_mk,
-    mumfordClass_pullback_leftTranslation G hL]
+    mumfordClass_pullback_leftTranslation_of_cubeClass_eq_one G hL]
 
 section Group
 

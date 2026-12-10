@@ -148,7 +148,7 @@ theorem mumfordClass_pullback_hom (G : Over S) [MonObj G] (L : LineBundleClass S
 
 /-- On a group scheme, translating a class with trivial cube class by a section `a` of `G` does not
 change its Mumford class: `Λ(t_a^*L) = Λ(L)`, where `t_a` is the left translation `g ↦ a g`. -/
-theorem mumfordClass_pullback_leftTranslation (G : Over S) [GrpObj G]
+theorem mumfordClass_pullback_leftTranslation_of_cubeClass_eq_one (G : Over S) [GrpObj G]
     {L : LineBundleClass G.left} (hL : cubeClass L = 1) (a : 𝟙_ (Over S) ⟶ G) :
     mumfordClass G (pullback (leftTranslation a).hom.left L) = mumfordClass G L := by
   rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing,
