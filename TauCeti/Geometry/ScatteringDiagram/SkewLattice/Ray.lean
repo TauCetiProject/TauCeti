@@ -13,6 +13,7 @@ public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.LinearAlgebra.TensorProduct.IntegralRay
+import TauCeti.LinearAlgebra.TensorProduct.NSMul
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import Mathlib.Tactic.Linarith
 
@@ -199,8 +200,7 @@ theorem rayMultiplier_smul_tmul {R : Type*} [Field R] [CharZero R] (n : N) :
     apply smul_right_injective (R ⊗[ℤ] N) hbR
     dsimp only
     rw [smul_smul, hκ, Rat.cast_div, Rat.cast_natCast, Rat.cast_natCast, mul_div_cancel₀ _ hbR]
-    simpa only [map_nsmul, TensorProduct.mk_apply, Nat.cast_smul_eq_nsmul] using
-      congrArg (TensorProduct.mk ℤ R N 1) hgen.symm
+    exact TensorProduct.natCast_smul_one_tmul_eq_of_nsmul_eq ℤ R hgen.symm
 
 /-- The real ray `ℝ_{>0} n` meets `N°` in the positive integer multiples of `κ(n) n`
 inside `ℝ ⊗[ℤ] N`. -/
@@ -214,16 +214,14 @@ theorem real_ray_inter_dualSublattice_iff {n : N} (hn : n ≠ 0) (v : ℝ ⊗[�
       ⟨hy, (TensorProduct.exists_pos_smul_one_tmul_iff hn).mp hr⟩
     refine ⟨t, ht, ?_⟩
     rw [d.rayMultiplier_smul_tmul, hy']
-    exact (map_nsmul (TensorProduct.mk ℤ ℝ N 1) _ _).trans
-      (Nat.cast_smul_eq_nsmul ℝ _ _).symm
+    exact TensorProduct.one_tmul_nsmul ℤ ℝ _ _
   · rintro ⟨t, ht, rfl⟩
     refine ⟨⟨t • (d.rayGenerator n : N),
         d.dualSublattice.nsmul_mem (d.rayGenerator n).property t, ?_⟩,
         (t : ℝ) * (d.rayMultiplier n : ℝ),
         mul_pos (Nat.cast_pos.mpr ht) (Rat.cast_pos.mpr (d.rayMultiplier_pos hn)),
         (mul_smul _ _ _).symm⟩
-    rw [d.rayMultiplier_smul_tmul, Nat.cast_smul_eq_nsmul]
-    exact map_nsmul (TensorProduct.mk ℤ ℝ N 1) _ _
+    rw [d.rayMultiplier_smul_tmul, TensorProduct.one_tmul_nsmul]
 
 /-- The ray multiplier `κ(n)` is uniquely determined by `ℝ_{>0} n ∩ N° = ℕ_{>0} κ(n) n`
 in `ℝ ⊗[ℤ] N`. -/
@@ -325,10 +323,7 @@ theorem rayMultiplier_of_pos_nsmul_eq {m n : N} {a b : ℕ} (ha : 0 < a) (hb : 0
   · have hm : m = 0 := (smul_eq_zero_iff_right (Int.natCast_ne_zero.mpr ha.ne')).mp (by
       simpa only [natCast_zsmul, hn, smul_zero] using h)
     simp [hm, hn]
-  · have hQ :
-        (a : ℚ) • (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = (b : ℚ) • (1 ⊗ₜ[ℤ] n) := by
-      simpa only [map_nsmul, TensorProduct.mk_apply, Nat.cast_smul_eq_nsmul] using
-        congrArg (TensorProduct.mk ℤ ℚ N 1) h
+  · have hQ := TensorProduct.natCast_smul_one_tmul_eq_of_nsmul_eq ℤ ℚ h
     have hgen (x : N) :
         d.rayMultiplier x • (1 ⊗ₜ[ℤ] x : ℚ ⊗[ℤ] N) = 1 ⊗ₜ[ℤ] (d.rayGenerator x : N) :=
       d.rayMultiplier_smul_tmul x
@@ -355,10 +350,7 @@ theorem rayMultiplier_of_rat_smul_tmul {m n : N} {t : ℚ} (ht : 0 < t)
     simp [hm, hn]
   · obtain ⟨a, b, ha, hb, hab⟩ :=
       (TensorProduct.exists_pos_smul_one_tmul_iff (R := ℚ) hn).mp ⟨t, ht, h⟩
-    have hab' :
-        (b : ℚ) • (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = (a : ℚ) • (1 ⊗ₜ[ℤ] n) := by
-      simpa only [map_nsmul, TensorProduct.mk_apply, Nat.cast_smul_eq_nsmul] using
-        congrArg (TensorProduct.mk ℤ ℚ N 1) hab
+    have hab' := TensorProduct.natCast_smul_one_tmul_eq_of_nsmul_eq ℤ ℚ hab
     have hinj := TensorProduct.smul_one_tmul_injective (R := ℤ) (K := ℚ) hn
     have ht_eq : (b : ℚ) * t = a := by
       apply hinj

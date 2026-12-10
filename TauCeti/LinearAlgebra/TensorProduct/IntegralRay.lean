@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Primitive.Basic
+import TauCeti.LinearAlgebra.TensorProduct.NSMul
 
 /-!
 # Integral vectors on rays after scalar extension
@@ -33,10 +34,6 @@ theorem exists_pos_smul_one_tmul_iff {R N : Type*} [Field R] [LinearOrder R]
     [IsStrictOrderedRing R] [AddCommGroup N] [Module.Free ℤ N] {n y : N} (hn : n ≠ 0) :
     (∃ r : R, 0 < r ∧ (1 ⊗ₜ[ℤ] y : R ⊗[ℤ] N) = r • (1 ⊗ₜ[ℤ] n)) ↔
       ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ b • y = a • n := by
-  have hi (k : ℕ) (v : N) :
-      (1 ⊗ₜ[ℤ] (k • v) : R ⊗[ℤ] N) = (k : R) • (1 ⊗ₜ[ℤ] v) := by
-    rw [Nat.cast_smul_eq_nsmul R]
-    exact map_nsmul (TensorProduct.mk ℤ R N 1) k v
   constructor
   · rintro ⟨r, hr, h⟩
     obtain ⟨b, p, hb, hp, hnp⟩ := TauCeti.exists_eq_nsmul_isPrimitive hn
@@ -53,7 +50,7 @@ theorem exists_pos_smul_one_tmul_iff {R N : Type*} [Field R] [LinearOrder R]
     have ha' : (↑(φ y).toNat : R) = r * (b : R) := by
       rw [← Int.cast_natCast, Int.toNat_of_nonneg ha.le, h']
     have hmul : (1 ⊗ₜ[ℤ] (b • y) : R ⊗[ℤ] N) = 1 ⊗ₜ[ℤ] ((φ y).toNat • n) := by
-      rw [hi, hi, ha', h, smul_smul, mul_comm (b : R) r]
+      rw [one_tmul_nsmul, one_tmul_nsmul, ha', h, smul_smul, mul_comm (b : R) r]
     exact ⟨(φ y).toNat, b, Int.lt_toNat.mpr ha, hb,
       Module.Flat.tensorProduct_mk_injective ℤ N R hmul⟩
   · rintro ⟨a, b, ha, hb, hab⟩
@@ -61,6 +58,7 @@ theorem exists_pos_smul_one_tmul_iff {R N : Type*} [Field R] [LinearOrder R]
     refine ⟨(a : R) / b, div_pos (Nat.cast_pos.mpr ha) hbR,
       smul_right_injective (R ⊗[ℤ] N) hbR.ne' ?_⟩
     dsimp only
-    rw [smul_smul, mul_div_cancel₀ _ hbR.ne', ← hi, ← hi, hab]
+    rw [smul_smul, mul_div_cancel₀ _ hbR.ne']
+    exact natCast_smul_one_tmul_eq_of_nsmul_eq ℤ R hab
 
 end TensorProduct

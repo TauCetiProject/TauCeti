@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Data.Rat.Defs
-public import Mathlib.GroupTheory.IndexNSmul
-public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Module.Submodule.Saturation
+public import TauCeti.LinearAlgebra.Dual.FiniteIndex
 public import TauCeti.LinearAlgebra.Submodule.Primitive
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Tactic.Linarith
@@ -26,11 +27,12 @@ unfrozen sublattice `N_uf`, a finite-index dual sublattice `N°`, and a rational
 bilinear form `{-, -} : N × N → ℚ` satisfying the two integrality conditions `{N_uf, N°} ⊆ ℤ`
 and `{N, N_uf ∩ N°} ⊆ ℤ`.
 
-The finite-index inclusion `N° ≤ N` induces an embedding of the linear dual `Hom(N, ℤ)` into
-`M° := Hom(N°, ℤ)` (via `Submodule.dualRestrict`) and a canonical rational pairing
-`N × M° → ℚ` (`SkewLatticeDatum.pair`) extending evaluation on `N°`. The skew form determines
-the linear map `p₁* : N_uf → M°` given by `n ↦ {n, -}|_{N°}` (`SkewLatticeDatum.skewMap`)
-and its negative, the directed normal `n ↦ {-, n}|_{N°}` (`SkewLatticeDatum.directedNormal`).
+The finite-index inclusion `N° ≤ N` induces an embedding of the linear dual `Hom(N, ℤ)`
+into `M° := Hom(N°, ℤ)` (see `Submodule.dualRestrict_injective_of_finiteIndex`).
+The rational pairing `N × M° → ℚ` (`SkewLatticeDatum.pair`) extends evaluation on `N°`.
+The skew form determines the linear map `p₁* : N_uf → M°` given by `n ↦ {n, -}|_{N°}`
+(`SkewLatticeDatum.skewMap`) and its negative, the directed normal `n ↦ {-, n}|_{N°}`
+(`SkewLatticeDatum.directedNormal`).
 
 Morphisms of skew lattice data (`SkewLatticeDatum.Hom`) are integral linear maps preserving
 both sublattices and pulling back the skew form, and `SkewLatticeDatum.Equiv` packages
@@ -152,17 +154,6 @@ section DualAndPairing
 variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
   (d : SkewLatticeDatum N)
 
-/-- Because `N°` has finite index in `N`, `Hom(N, ℤ) → Hom(N°, ℤ)` is injective. -/
-theorem dualRestrict_injective : Function.Injective d.dualSublattice.dualRestrict := by
-  intro ψ₁ ψ₂ h
-  ext n
-  have hmul : d.dualSublattice.toAddSubgroup.index • ψ₁ n =
-      d.dualSublattice.toAddSubgroup.index • ψ₂ n := by
-    have heq := LinearMap.congr_fun h ⟨_, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩
-    simpa [Submodule.dualRestrict_apply, map_nsmul] using heq
-  exact Int.eq_of_mul_eq_mul_left (Int.natCast_ne_zero.mpr AddSubgroup.index_ne_zero)
-    (by simpa [nsmul_eq_mul] using hmul)
-
 private theorem index_cast_ne_zero : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
   Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
 
@@ -256,7 +247,7 @@ theorem eq_pair_of_restrict {B : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice 
   rw [h1, h2, hB ⟨_, hn⟩ φ, d.pair_of_mem hn φ]
 
 /-- The pairing detects zero in `M°`. -/
-theorem pair_right_eq_zero_iff (φ : Module.Dual ℤ d.dualSublattice) :
+theorem forall_pair_eq_zero_iff_right (φ : Module.Dual ℤ d.dualSublattice) :
     (∀ n : N, d.pair n φ = 0) ↔ φ = 0 := by
   refine ⟨fun h ↦ ?_, fun h n ↦ by simp [h]⟩
   ext y
@@ -265,7 +256,7 @@ theorem pair_right_eq_zero_iff (φ : Module.Dual ℤ d.dualSublattice) :
   exact hy
 
 /-- The pairing detects zero in `N`. -/
-theorem pair_left_eq_zero_iff (n : N) :
+theorem forall_pair_eq_zero_iff_left (n : N) :
     (∀ φ : Module.Dual ℤ d.dualSublattice, d.pair n φ = 0) ↔ n = 0 := by
   refine ⟨fun h ↦ ?_, fun h φ ↦ by simp [h]⟩
   exact (Module.forall_dual_apply_eq_zero_iff ℤ n).mp fun ψ ↦ by
@@ -323,6 +314,34 @@ theorem pair_self_directedNormal (n : d.unfrozen) :
   simp
 
 end DualAndPairing
+
+section DirectedNormal
+
+variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
+  {d : SkewLatticeDatum N}
+
+/-- Pairing with a directed normal expands the skew form along any finite basis of `N`. -/
+theorem pair_directedNormal_eq_sum (d : SkewLatticeDatum N) {I : Type*} [Fintype I]
+    (b : Module.Basis I ℤ N) (x : N) (n : d.unfrozen) :
+    d.pair x (d.directedNormal n) = ∑ j, (b.repr n.val j : ℚ) * d.form x (b j) := by
+  rw [d.pair_directedNormal]
+  conv_lhs => rw [← b.sum_repr n.val]
+  simp only [map_sum, map_zsmul, zsmul_eq_mul]
+
+/-- In a rank-two basis `b`, the directed normal `-p₁^*(n)` pairs with `b 0` to give
+`n_1 * {e_0, e_1}`. -/
+theorem pair_basis_zero_directedNormal (b : Module.Basis (Fin 2) ℤ N) (n : d.unfrozen) :
+    d.pair (b 0) (d.directedNormal n) = (b.repr n.val 1 : ℚ) * d.form (b 0) (b 1) := by
+  simp only [d.pair_directedNormal_eq_sum b, Fin.sum_univ_two, d.form_self, mul_zero, zero_add]
+
+/-- In a rank-two basis `b`, the directed normal `-p₁^*(n)` pairs with `b 1` to give
+`-n_0 * {e_0, e_1}`. -/
+theorem pair_basis_one_directedNormal (b : Module.Basis (Fin 2) ℤ N) (n : d.unfrozen) :
+    d.pair (b 1) (d.directedNormal n) = -(b.repr n.val 0 : ℚ) * d.form (b 0) (b 1) := by
+  rw [d.pair_directedNormal_eq_sum b, Fin.sum_univ_two, d.form_self, mul_zero, add_zero,
+    d.form_skew (b 1) (b 0), mul_neg, neg_mul]
+
+end DirectedNormal
 
 section Morphisms
 

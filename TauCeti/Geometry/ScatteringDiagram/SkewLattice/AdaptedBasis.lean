@@ -455,33 +455,6 @@ end PositiveDegrees
 
 end AdaptedBasis
 
-section DirectedNormal
-
-variable {d : SkewLatticeDatum N}
-
-/-- Pairing with a directed normal expands the skew form along any finite basis of `N`. -/
-theorem pair_directedNormal_eq_sum (d : SkewLatticeDatum N) {I : Type*} [Fintype I]
-    (b : Module.Basis I ℤ N) (x : N) (n : d.unfrozen) :
-    d.pair x (d.directedNormal n) = ∑ j, (b.repr n.val j : ℚ) * d.form x (b j) := by
-  rw [d.pair_directedNormal]
-  conv_lhs => rw [← b.sum_repr n.val]
-  simp only [map_sum, map_zsmul, zsmul_eq_mul]
-
-/-- In a rank-two basis `b`, the directed normal `-p₁^*(n)` pairs with `b 0` to give
-`n_1 * {e_0, e_1}`. -/
-theorem pair_basis_zero_directedNormal (b : Module.Basis (Fin 2) ℤ N) (n : d.unfrozen) :
-    d.pair (b 0) (d.directedNormal n) = (b.repr n.val 1 : ℚ) * d.form (b 0) (b 1) := by
-  simp only [d.pair_directedNormal_eq_sum b, Fin.sum_univ_two, d.form_self, mul_zero, zero_add]
-
-/-- In a rank-two basis `b`, the directed normal `-p₁^*(n)` pairs with `b 1` to give
-`-n_0 * {e_0, e_1}`. -/
-theorem pair_basis_one_directedNormal (b : Module.Basis (Fin 2) ℤ N) (n : d.unfrozen) :
-    d.pair (b 1) (d.directedNormal n) = -(b.repr n.val 0 : ℚ) * d.form (b 0) (b 1) := by
-  rw [d.pair_directedNormal_eq_sum b, Fin.sum_univ_two, d.form_self, mul_zero, add_zero,
-    d.form_skew (b 1) (b 0), mul_neg, neg_mul]
-
-end DirectedNormal
-
 section Example
 
 /-- Scaling map `ℤ² → ℤ²` sending `(e₀, e₁)` to `(2 e₀, 4 e₁)`. -/
