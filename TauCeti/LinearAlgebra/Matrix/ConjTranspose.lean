@@ -213,7 +213,7 @@ theorem conjTranspose_submatrix_id_mul_mul_submatrix_id {n p q R : Type*} [Finty
 /-- Selecting columns along an embedding `e : q ↪ p` commutes with the Gram defect from the
 identity: `(Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1`. -/
 theorem submatrix_conjTranspose_mul_self_sub_one {n p q R : Type*} [Fintype n] [DecidableEq p]
-    [DecidableEq q] [NonAssocRing R] [Star R] (F : Matrix n p R) (e : q ↪ p) :
+    [DecidableEq q] [NonAssocSemiring R] [Sub R] [Star R] (F : Matrix n p R) (e : q ↪ p) :
     (Fᴴ * F - 1).submatrix e e = (F.submatrix id e)ᴴ * F.submatrix id e - 1 := by
   classical
   have h := conjTranspose_submatrix_id_mul_mul_submatrix_id F 1 e
