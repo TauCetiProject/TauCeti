@@ -65,6 +65,10 @@ family of almost complex structures on a mapping torus has to reach after one tu
 * `TauCeti.SmoothAlmostComplexStructure.pullback_mul`,
   `TauCeti.SmoothAlmostComplexStructure.pullback_one`: pullback is a right action of the group of
   self-diffeomorphisms.
+* `TauCeti.SmoothAlmostComplexStructure.eq_pullback_iff_isPseudoholomorphic`: `h^* J` is the
+  only structure for which `h` is pseudoholomorphic into `J`.
+* `TauCeti.SmoothAlmostComplexStructure.isPseudoholomorphic_comp_iff`: `h ∘ u` is
+  `J`-holomorphic exactly when `u` is `h^* J`-holomorphic.
 * `TauCeti.SmoothAlmostComplexStructure.pullback_zpow_pullback_of_semiconj`: a diffeomorphism
   conjugating `φ` to `ψ` intertwines the pullbacks along their powers.
 * `TauCeti.SmoothTwoForm.Invariant.mpullback`, `TauCeti.SmoothTwoForm.Tames.mpullback`,
@@ -451,6 +455,28 @@ theorem pullback_symm_pullback (K : SmoothAlmostComplexStructure I' N) :
 theorem pullback_pullback_symm (K : SmoothAlmostComplexStructure I M) :
     pullback h (pullback h.symm K) = K := by
   rw [← pullback_trans, Diffeomorph.self_trans_symm, pullback_refl]
+
+/-- The pullback `h^* J` is the only almost complex structure on `M` for which the diffeomorphism
+`h` is pseudoholomorphic into `J`. -/
+theorem eq_pullback_iff_isPseudoholomorphic {K : SmoothAlmostComplexStructure I M} :
+    K = pullback h J ↔ IsPseudoholomorphic K J h := by
+  rw [eq_pullback_iff, isPseudoholomorphic_iff]
+  exact forall_congr' fun x ↦ (isPseudoholomorphicAt_iff_mfderiv.trans
+    (and_iff_right ((h.mdifferentiable (by simp)) x))).symm
+
+/-- **Composing with a diffeomorphism.** A map `u` into `M` composed with a diffeomorphism
+`h : M → N` is pseudoholomorphic into `J` exactly when `u` is pseudoholomorphic into the pullback
+`h^* J`. -/
+theorem isPseudoholomorphic_comp_iff {EC HC C : Type*} [NormedAddCommGroup EC]
+    [NormedSpace ℝ EC] [TopologicalSpace HC] {IC : ModelWithCorners ℝ EC HC} [TopologicalSpace C]
+    [ChartedSpace HC C] [IsManifold IC ∞ C] {j : SmoothAlmostComplexStructure IC C} {u : C → M} :
+    IsPseudoholomorphic j J (h ∘ u) ↔ IsPseudoholomorphic j (pullback h J) u := by
+  refine ⟨fun hu ↦ ?_, (isPseudoholomorphic_pullback h J).comp⟩
+  -- The inverse of `h` is pseudoholomorphic from `J` back to `h^* J`.
+  have hinv := isPseudoholomorphic_pullback h.symm (pullback h J)
+  rw [pullback_symm_pullback] at hinv
+  have hu' : ⇑h.symm ∘ (⇑h ∘ u) = u := funext fun x ↦ h.symm_apply_apply (u x)
+  simpa only [hu'] using hinv.comp hu
 
 /-- If `h` conjugates the self-diffeomorphism `φ` of `M` to the self-diffeomorphism `ψ` of `N`,
 then pulling back along `h` intertwines pulling back along the powers `φ ^ k` and `ψ ^ k`:
