@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Analysis.Fourier.ZMod
 
+import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Analysis.Fourier.ZMod.Matrix
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
-# The Biró–Tao uncertainty principle for a prime modulus
+# Uncertainty principles for the discrete Fourier transform
+
+For every nonzero modulus, Parseval and Cauchy–Schwarz give the Donoho–Stark product bound.
 
 Using the nonvanishing of every square minor of the prime-modulus discrete Fourier matrix
 (`TauCeti.det_submatrix_dftMatrix_ne_zero`), this file proves the additive uncertainty principle
@@ -20,6 +23,8 @@ valued in a complex vector space `E` satisfies `p + 1 ≤ |supp f| + |supp 𝓕f
 
 ## Main results
 
+* `TauCeti.le_ncard_support_mul`: the product of the support sizes of a nonzero complex signal
+  and its discrete Fourier transform is at least the modulus.
 * `TauCeti.add_one_le_ncard_support_add_ncard_support_dft`: the Biró–Tao uncertainty principle for
   a prime modulus, `p + 1 ≤ (Function.support f).ncard + (Function.support (ZMod.dft f)).ncard`
   for every nonzero `f : ZMod p → E`.
@@ -35,6 +40,41 @@ public section
 open scoped Matrix
 
 namespace TauCeti
+
+/-- **Donoho–Stark uncertainty principle.** For a nonzero signal on a finite cyclic
+group, the product of its time and frequency support sizes is at least the group order. -/
+theorem le_ncard_support_mul {N : ℕ} [NeZero N] (f : ZMod N → ℂ) (hf : f ≠ 0) :
+    N ≤ (Function.support f).ncard * (Function.support (ZMod.dft f)).ncard := by
+  classical
+  let S := (Function.support f).toFinset
+  let T := (Function.support (ZMod.dft f)).toFinset
+  let E := ∑ j, ‖f j‖ ^ 2
+  have restrictSum (g : ZMod N → ℂ) (w : ℂ → ℝ) (hw : w 0 = 0) :
+      ∑ j ∈ (Function.support g).toFinset, w (g j) = ∑ j, w (g j) := by
+    refine Finset.sum_subset (Finset.subset_univ _) fun j _ hj ↦ ?_
+    have h : g j = 0 := by simpa using hj
+    simpa [h] using hw
+  have hCS : (∑ j ∈ S, ‖f j‖) ^ 2 ≤ S.card * E := by
+    simpa [E, S, restrictSum f (fun z ↦ ‖z‖ ^ 2) (by simp)] using
+      Finset.sum_mul_sq_le_sq_mul_sq S (fun _ ↦ (1 : ℝ)) (fun j ↦ ‖f j‖)
+  have hcoeff (k : ZMod N) : ‖ZMod.dft f k‖ ^ 2 ≤ S.card * E := by
+    have h : ‖ZMod.dft f k‖ ≤ ∑ j ∈ S, ‖f j‖ := by
+      rw [ZMod.dft_apply, restrictSum f (fun z ↦ ‖z‖) (by simp)]
+      simpa [norm_smul, AddChar.norm_apply] using
+        norm_sum_le Finset.univ (fun j : ZMod N ↦ ZMod.stdAddChar (-(j * k)) • f j)
+    exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans hCS
+  have htotal : (N : ℝ) * E ≤ (S.card * T.card : ℝ) * E := calc
+    (N : ℝ) * E = ∑ k ∈ T, ‖ZMod.dft f k‖ ^ 2 := by
+      rw [restrictSum (ZMod.dft f) (fun z ↦ ‖z‖ ^ 2) (by simp), ZMod.sum_norm_sq_dft]
+    _ ≤ ∑ _k ∈ T, (S.card : ℝ) * E := Finset.sum_le_sum fun k _ ↦ hcoeff k
+    _ = (S.card * T.card : ℝ) * E := by simp [nsmul_eq_mul]; ring
+  obtain ⟨j, hj⟩ : ∃ j, f j ≠ 0 := by
+    by_contra! h
+    exact hf (funext h)
+  have hE : 0 < E := (sq_pos_of_pos (norm_pos_iff.mpr hj)).trans_le
+    (Finset.single_le_sum (fun k _ ↦ sq_nonneg ‖f k‖) (Finset.mem_univ j))
+  rw [Set.ncard_eq_toFinset_card', Set.ncard_eq_toFinset_card']
+  exact_mod_cast (le_of_mul_le_mul_right htotal hE)
 
 /-- **The Biró–Tao uncertainty principle for a prime modulus.** If `p` is prime and
 `f : ZMod p → E` is nonzero with values in a complex vector space `E`, then
