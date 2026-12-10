@@ -93,6 +93,7 @@ degree section is instead ported from the AINTLIB `LeanModularForms` project
   when `g` and `h` have the same underlying element of `G` and `HeckeCoset.rep_map_mem_doubleCoset`
   for chosen representatives of mapped cosets.
 * `HeckeCoset.toSet_injective`: a double coset is determined by its underlying set.
+* `HeckeCoset.eq_of_mem_doubleCoset_rep`: two double cosets sharing a point are equal.
 * `DoubleCoset.doubleCoset_eq_iUnion_rightCosets` and
   `DoubleCoset.op_mul_out_inv_smul_injective`: Shimura's decomposition `Γ₁gΓ₂ = ⊔ᵥ Γ₁(gτᵥ⁻¹)`
   into *right* cosets, indexed without repetition by `DecompQuotient Γ₂ Γ₁ g⁻¹` — the mirror of
@@ -218,6 +219,15 @@ This is `eq_iff` read at the level of double cosets rather than of representativ
 `D₁.toSet = D₂.toSet ↔ D₁ = D₂` is `toSet_injective.eq_iff`. -/
 lemma toSet_injective : Function.Injective (toSet : HeckeCoset Δ H₁ H₂ → Set G) :=
   Quotient.ind₂ fun a b h ↦ eq_iff.mpr (by rwa [← toSet_mk a, ← toSet_mk b])
+
+/-- **Double cosets sharing a point are equal**: if `x` lies in the double cosets of the
+representatives of `D` and of `D'`, then `D = D'`. -/
+lemma eq_of_mem_doubleCoset_rep {D D' : HeckeCoset Δ H₁ H₂} {x : G}
+    (hx : x ∈ doubleCoset (D.rep : G) H₁ H₂) (hx' : x ∈ doubleCoset (D'.rep : G) H₁ H₂) :
+    D = D' :=
+  toSet_injective <| by
+    rw [toSet_eq_doubleCoset_rep, toSet_eq_doubleCoset_rep]
+    exact eq_of_not_disjoint (Set.not_disjoint_iff.mpr ⟨x, hx, hx'⟩)
 
 /-- The chosen representative of a double coset lies in its underlying set.
 
