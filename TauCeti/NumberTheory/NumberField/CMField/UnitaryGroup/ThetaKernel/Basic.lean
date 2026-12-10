@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Growth
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion.Reduction
+import TauCeti.RepresentationTheory.Continuous.StronglyContinuous
 
 /-!
 # Theta kernels and their moderate growth
@@ -19,16 +20,17 @@ and `T` on a complex normed space `X` is a representation `ω` of `G(s) × G(t)`
 linear form `θ` such that `θ (ω (γ g, γ' h) φ) = θ (ω (g, h) φ)` for `γ ∈ Γ_S` and `γ' ∈ Γ_T`.
 
 Joint continuity of the action bounds the operators `ω p` uniformly on compact sets, without
-completeness of `X`. Reduction theory writes a rational translate `γ h` as a point of a compact
-set times at most `log₂ ht_T(h)` archimedean points from a fixed compact set, which bounds
-`‖ω (g₀, γ h)‖` by `(2 ht_T(h)) ^ a` for all large `a`. With the invariance of `θ`, the kernel
-`θ (ω (g, h) φ)` then grows at most like `‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
+completeness of `X` (`ContRepresentation.exists_norm_le_of_isCompact_of_continuous_apply_prod`).
+Reduction theory writes a rational translate `γ h` as a point of a compact set times at most
+`log₂ ht_T(h)` archimedean points from a fixed compact set, which bounds `‖ω (g₀, γ h)‖` by
+`(2 ht_T(h)) ^ a` for all large `a`. With the invariance of `θ`, the kernel `θ (ω (g, h) φ)` then
+grows at most like `‖φ‖ (ht_S(g) ht_T(h)) ^ A`.
 
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.ThetaKernel S T X`: a theta kernel for `S` and `T` on `X`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.swap`: the kernel for `T` and `S`, with the two groups
-  exchanged.
+  exchanged; `TauCeti.FramedHermitianSpace.ThetaKernel.swap_swap` says it is an involution.
 
 ## Main results
 
@@ -43,7 +45,6 @@ set times at most `log₂ ht_T(h)` archimedean points from a fixed compact set, 
 ## Attribution
 
 Ported from `New.ThetaKernel` in `src/Lib/Adelic/AutomorphicForms/Basic.lean` and from
-`New.ThetaKernel.exists_norm_le_of_isCompact`,
 `New.ThetaKernel.eventually_exists_norm_omega_le_mul_height_pow`, `New.ThetaKernel.swap`,
 `New.ThetaKernel.moderate_growth` and `New.ThetaKernel.isModerate` in
 `src/Lib/Weil/DualPair/ThetaLiftConvergence.lean`, of leanprover-community/riemann-hypothesis at
@@ -82,9 +83,16 @@ namespace ThetaKernel
 variable {S : FramedHermitianSpace E s} {T : FramedHermitianSpace E t} {X : Type*}
   [NormedAddCommGroup X] [NormedSpace ℂ X] (Θ : ThetaKernel S T X)
 
+/-- Two theta kernels with the same representation and the same linear form are equal. -/
+@[ext]
+theorem ext {Θ Θ' : ThetaKernel S T X} (hω : Θ.ω = Θ'.ω) (hθ : Θ.θ = Θ'.θ) : Θ = Θ' := by
+  cases Θ
+  cases Θ'
+  subst hω hθ
+  rfl
+
 /-- The theta kernel for `T` and `S`: the representation `(h, g) ↦ ω (g, h)` with the same linear
 form `θ`. -/
-@[expose]
 def swap : ThetaKernel T S X where
   ω := Θ.ω.res (ContinuousMonoidHom.swap _ _)
   θ := Θ.θ
@@ -100,28 +108,13 @@ theorem swap_omega_apply (p : adelicUnitaryGroup E t × adelicUnitaryGroup E s) 
 theorem swap_theta : Θ.swap.θ = Θ.θ :=
   (rfl)
 
-/-- **Local uniform boundedness.** The operators `ω p` are uniformly bounded for `p` in a compact
-subset of `G(s) × G(t)`. This follows from joint continuity of the action, without completeness
-of `X`. -/
-theorem exists_norm_omega_le_of_isCompact
-    {K : Set (adelicUnitaryGroup E s × adelicUnitaryGroup E t)} (hK : IsCompact K) :
-    ∃ C : ℝ, ∀ p ∈ K, ‖Θ.ω.toContRepresentation p‖ ≤ C := by
-  -- Joint continuity at the points `(0, p)` and compactness of `K` give `ε > 0` with
-  -- `‖ω p φ‖ < 1` for all `p ∈ K` and `‖φ‖ < ε`; rescaling then bounds `‖ω p‖` by `2 / ε`.
-  have hev : ∀ᶠ φ in 𝓝 (0 : X), ∀ p ∈ K, ‖Θ.ω p φ‖ < 1 :=
-    hK.eventually_forall_of_forall_eventually fun p _ ↦ by
-      have hlim := ((Θ.ω.continuous_action.comp continuous_swap).tendsto (0, p)).norm
-      simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap,
-        ContinuousRep.coe_toRepresentation, map_zero, norm_zero] at hlim
-      exact hlim.eventually (gt_mem_nhds zero_lt_one)
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.1 hev
-  refine ⟨2 / ε, fun p hp ↦ ContinuousLinearMap.opNorm_le_of_shell hε (by positivity)
-    (c := (2 : ℂ)) (by norm_num) fun φ hφε hφ ↦ ?_⟩
-  rw [Complex.norm_ofNat, div_le_iff₀ two_pos] at hφε
-  rw [ContinuousRep.toContRepresentation_apply]
-  refine (hball (by simpa using hφ) p hp).le.trans ?_
-  rw [div_mul_eq_mul_div, le_div_iff₀ hε]
-  linarith
+/-- Swapping twice gives back the original kernel. -/
+@[simp]
+theorem swap_swap : Θ.swap.swap = Θ := by
+  ext : 1
+  · ext p φ
+    simp
+  · simp
 
 /-- **Bounds along reduction.** Fix `g₀ ∈ G(s)`. For all large `a`, every `h ∈ G(t)` has a
 rational point `γ ∈ Γ_T` with `‖ω (g₀, γ h)‖ ≤ 2 ^ a ht_T(h) ^ a`. -/
@@ -131,8 +124,8 @@ theorem eventually_exists_norm_omega_le_two_pow_mul_height_pow (g₀ : adelicUni
   -- Write `γ h = z k₁ ⋯ k_m` with `z` in a compact set `Ω` and archimedean `kᵢ` of norm at most
   -- `2`, where `2 ^ m ≤ ht_T(h)`. Each of the `m + 1` factors acts with norm at most `2 ^ a`.
   obtain ⟨Ω, hΩ, hred⟩ := T.exists_isCompact_forall_exists_rationalPoints_mul_mul_inv_mem
-  obtain ⟨C, hC⟩ := Θ.exists_norm_omega_le_of_isCompact <|
-    ((isCompact_singleton (x := g₀)).insert 1).prod
+  obtain ⟨C, hC⟩ := Θ.ω.toContRepresentation.exists_norm_le_of_isCompact_of_continuous_apply_prod
+    (by simpa using Θ.ω.continuous_action) <| ((isCompact_singleton (x := g₀)).insert 1).prod
       (hΩ.union (isCompact_setOf_finitePart_eq_one_and_norm_archMatrixAt_le E t 2))
   filter_upwards [(tendsto_pow_atTop_atTop_of_one_lt one_lt_two).eventually_ge_atTop C]
     with a ha h

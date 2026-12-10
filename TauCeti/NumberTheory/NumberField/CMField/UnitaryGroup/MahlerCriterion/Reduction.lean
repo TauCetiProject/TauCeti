@@ -29,12 +29,8 @@ element close to `1` doubles all of them at once. This halves the height, or bri
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.gramForm_eq_zero_of_vectorLength_mul_lt_one`: lattice vectors whose
-  lengths have product below `1` are orthogonal.
 * `TauCeti.FramedHermitianSpace.isCompact_setOf_finitePart_eq_one_and_norm_archMatrixAt_le`: the
   archimedean points whose matrices have operator norm at most `R` form a compact set.
-* `TauCeti.FramedHermitianSpace.vectorLength_le_mul_vectorLength_smul`: moving by `h` changes
-  lengths by at most the operator norm of the archimedean matrices of `h`.
 * `TauCeti.FramedHermitianSpace.exists_archCoords_smul_inv_eq_two_smul`: one archimedean point
   doubles all lattice vectors of length below `1`.
 * `TauCeti.FramedHermitianSpace.exists_height_mul_inv_le_max`: one archimedean point of norm at
@@ -45,10 +41,8 @@ element close to `1` doubles all of them at once. This halves the height, or bri
 ## Attribution
 
 Ported from `New.Space.exists_height_mul_inv_le_max` and
-`New.Space.exists_reduction_norm_le_height` in `src/Lib/Weil/DualPair/ThetaLiftConvergence.lean`,
-and from `New.Space.form_eq_zero_of_norm_mul_lt_one` in
-`src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean`, of
-leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+`New.Space.exists_reduction_norm_le_height` in `src/Lib/Weil/DualPair/ThetaLiftConvergence.lean`
+of leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from
 https://github.com/lsernau/grh-lean).
 -/
@@ -64,28 +58,6 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-
-/-! ### Orthogonality of short lattice vectors -/
-
-/-- **Short lattice vectors are orthogonal.** If `y` and `y'` lie in the lattice of `V` and the
-product of their lengths is less than `1`, their hermitian pairing `h_J(y', y)` is `0`. -/
-theorem gramForm_eq_zero_of_vectorLength_mul_lt_one {y y' : ι → E} (hy : y ∈ V.lattice)
-    (hy' : y' ∈ V.lattice) (h : V.vectorLength y' * V.vectorLength y < 1) :
-    V.gramForm y' y = 0 := by
-  rw [gramForm_apply]
-  -- The pairing is an algebraic integer `a`; the coercion `(a : E)` is the pairing itself.
-  let a : 𝓞 E := ⟨_, V.isIntegral_star_dotProduct_gram_mulVec hy hy'⟩
-  have hlt (w : InfinitePlace E) : w (a : E) < 1 :=
-    calc w (star y' ⬝ᵥ V.gram *ᵥ y) ≤ ‖V.archCoordsAt w y'‖ * ‖V.archCoordsAt w y‖ :=
-          V.infinitePlace_gram_le w y' y
-      _ ≤ V.vectorLength y' * V.vectorLength y :=
-          mul_le_mul (V.norm_archCoordsAt_le_vectorLength w y')
-            (V.norm_archCoordsAt_le_vectorLength w y) (norm_nonneg _) (V.vectorLength_nonneg y')
-      _ < 1 := h
-  by_contra hne
-  obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace E))
-  have ha : a ≠ 0 := fun ha ↦ hne (congrArg ((↑) : 𝓞 E → E) ha)
-  exact (hlt w).not_ge (InfinitePlace.one_le_of_lt_one ha fun z _ ↦ hlt z)
 
 /-! ### Archimedean points of bounded norm -/
 
@@ -128,25 +100,6 @@ private theorem shortMatrix_isotropic (W : FramedHermitianSpace E s) (w : Infini
   rw [Matrix.zero_apply, h, mul_mul_apply]
   simp only [dotProduct, mulVec_diagonal, PiLp.sign_apply, Units.smul_def, zsmul_eq_mul]
   exact Finset.sum_congr rfl fun i _ ↦ by simp [shortMatrix]; ring
-
-/-- **Lengths under an archimedean move.** If the complex matrix of `h ∈ G(s)` has operator norm at
-most `C` at every infinite place, then `‖y‖_V ≤ C ‖y‖_{V·h}` for every rational vector `y`. -/
-theorem vectorLength_le_mul_vectorLength_smul (h : adelicUnitaryGroup E s) {C : ℝ}
-    (hC : ∀ w, ‖adelicUnitaryGroup.archMatrixAt w h‖ ≤ C) (y : ι → E) :
-    V.vectorLength y ≤ C * (MulOpposite.op h • V).vectorLength y := by
-  obtain ⟨w₀⟩ := (inferInstance : Nonempty (InfinitePlace E))
-  have hC₀ : 0 ≤ C := (norm_nonneg _).trans (hC w₀)
-  have hplace (w : InfinitePlace E) :
-      ‖V.archCoordsAt w y‖ ≤ C * ‖(MulOpposite.op h • V).archCoordsAt w y‖ := by
-    rw [V.archCoordsAt_eq_archMatrixAt_mulVec h w y]
-    exact (Matrix.l2_opNorm_mulVec _ _).trans (mul_le_mul_of_nonneg_right (hC w) (norm_nonneg _))
-  refine (pow_le_pow_iff_left₀ (V.vectorLength_nonneg y)
-    (mul_nonneg hC₀ (vectorLength_nonneg _ y)) two_ne_zero).1 ?_
-  rw [mul_pow, vectorLength_sq_eq_sum_norm_archCoordsAt_sq,
-    vectorLength_sq_eq_sum_norm_archCoordsAt_sq, Finset.mul_sum]
-  refine Finset.sum_le_sum fun w _ ↦ ?_
-  rw [← mul_pow]
-  exact pow_le_pow_left₀ (norm_nonneg _) (hplace w) 2
 
 /-- **Doubling the short vectors.** There is an archimedean point `k ∈ G(s)` such that the complex
 matrices of `k` and of `k⁻¹` have operator norm at most `2` at every infinite place, and moving `V`
@@ -197,10 +150,11 @@ theorem exists_archCoords_smul_inv_eq_two_smul :
   rw [← mul_smul, ← MulOpposite.op_mul, inv_mul_cancel, MulOpposite.op_one, one_smul,
     hk_arch] at h
   rw [← archCoordsAt_apply, h]
-  have hcol : (V.archCoordsAt w y).ofLp = (shortMatrix V w).col ⟨y, hy, hy_short⟩ :=
-    funext fun j ↦ V.archCoordsAt_apply w y j
+  have hcol : (V.archCoordsAt w y).ofLp = (shortMatrix V w).col ⟨y, hy, hy_short⟩ := by
+    ext j
+    simp [shortMatrix, archCoordsAt_apply]
   rw [hcol, ← col_mul_eq_mulVec_col, hz_dil w, col_smul]
-  rfl
+  simp [shortMatrix]
 
 /-- **One step of reduction.** For `g ∈ G(s)` there is an archimedean point `k`, whose complex
 matrix has operator norm at most `2` at every infinite place, with
