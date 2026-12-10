@@ -130,6 +130,17 @@ end NormalCrystal
 
 namespace KashiwaraCrystal
 
+private lemma IsSeminormal.coe_toNat_unbotD_ε {D : CartanDatum ι X Y'}
+    {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) (i : ι) (x : B) :
+    ((((c.ε i x).unbotD 0).toNat : ℤ) : WithBot ℤ) = c.ε i x := by
+  obtain ⟨n, hn⟩ := hc.exists_nat_ε i x
+  simp [hn]
+
+private lemma IsSeminormal.coe_toNat_unbotD_φ {D : CartanDatum ι X Y'}
+    {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) (i : ι) (x : B) :
+    ((((c.φ i x).unbotD 0).toNat : ℤ) : WithBot ℤ) = c.φ i x := by
+  simpa using hc.dual.coe_toNat_unbotD_ε i x
+
 /-- View a seminormal `KashiwaraCrystal` over a Cartan datum `D` compatible with `(P, b)` as a
 `NormalCrystal P b B`. -/
 def toNormalCrystal {D : CartanDatum b.support X Y'}
@@ -146,28 +157,19 @@ def toNormalCrystal {D : CartanDatum b.support X Y'}
     rw [← hroot i]
     exact c.wt_of_e_eq_some he
   ε_eq_zero_iff {i x} := by
-    obtain ⟨n, hn⟩ := hc.exists_nat_ε i x
-    rw [← hc.ε_eq_zero_iff i x, hn, WithBot.unbotD_coe, Int.toNat_natCast]
+    rw [← hc.ε_eq_zero_iff i x, ← hc.coe_toNat_unbotD_ε i x]
     norm_cast
   ε_of_e_eq_some {i x y} he := by
-    obtain ⟨nx, hnx⟩ := hc.exists_nat_ε i x
-    obtain ⟨ny, hny⟩ := hc.exists_nat_ε i y
     have hε := c.ε_of_e_eq_some he
-    rw [hnx, hny] at hε
+    rw [← hc.coe_toNat_unbotD_ε i x, ← hc.coe_toNat_unbotD_ε i y] at hε
     norm_cast at hε
-    simp only [hnx, hny, WithBot.unbotD_coe, Int.toNat_natCast]
-    omega
   φ_eq_zero_iff {i x} := by
-    obtain ⟨n, hn⟩ := hc.exists_nat_φ i x
-    rw [← hc.φ_eq_zero_iff i x, hn, WithBot.unbotD_coe, Int.toNat_natCast]
+    rw [← hc.φ_eq_zero_iff i x, ← hc.coe_toNat_unbotD_φ i x]
     norm_cast
   φ_sub_ε i x := by
-    obtain ⟨nε, hnε⟩ := hc.exists_nat_ε i x
-    obtain ⟨nφ, hnφ⟩ := hc.exists_nat_φ i x
     have hφ := c.φ_eq_ε_add i x
-    rw [hnε, hnφ, hpair] at hφ
+    rw [← hc.coe_toNat_unbotD_φ i x, ← hc.coe_toNat_unbotD_ε i x, hpair] at hφ
     norm_cast at hφ
-    simp only [hnε, hnφ, WithBot.unbotD_coe, Int.toNat_natCast]
     omega
 
 @[simp]
@@ -196,18 +198,16 @@ theorem coe_toNormalCrystal_ε {D : CartanDatum b.support X Y'}
     (hroot : ∀ i : b.support, D.root i = P.root i)
     (hpair : ∀ (x : X) (i : b.support), D.pairing x (D.coroot i) = P.toLinearMap x (P.coroot i))
     (c : KashiwaraCrystal D B) (hc : c.IsSeminormal) (i : b.support) (x : B) :
-    (((c.toNormalCrystal hroot hpair hc).ε i x : ℤ) : WithBot ℤ) = c.ε i x := by
-  obtain ⟨n, hn⟩ := hc.exists_nat_ε i x
-  simp [toNormalCrystal, hn]
+    (((c.toNormalCrystal hroot hpair hc).ε i x : ℤ) : WithBot ℤ) = c.ε i x :=
+  hc.coe_toNat_unbotD_ε i x
 
 @[simp]
 theorem coe_toNormalCrystal_φ {D : CartanDatum b.support X Y'}
     (hroot : ∀ i : b.support, D.root i = P.root i)
     (hpair : ∀ (x : X) (i : b.support), D.pairing x (D.coroot i) = P.toLinearMap x (P.coroot i))
     (c : KashiwaraCrystal D B) (hc : c.IsSeminormal) (i : b.support) (x : B) :
-    (((c.toNormalCrystal hroot hpair hc).φ i x : ℤ) : WithBot ℤ) = c.φ i x := by
-  obtain ⟨n, hn⟩ := hc.exists_nat_φ i x
-  simp [toNormalCrystal, hn]
+    (((c.toNormalCrystal hroot hpair hc).φ i x : ℤ) : WithBot ℤ) = c.φ i x :=
+  hc.coe_toNat_unbotD_φ i x
 
 /-- Converting a seminormal `KashiwaraCrystal` to a `NormalCrystal` and back is the identity. -/
 @[simp]

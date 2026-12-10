@@ -349,13 +349,11 @@ def dualTensor : Iso (c.tensor d).dual (d.dual.tensor c.dual) where
   wt_toFun x := by simp [add_comm]
   ε_toFun i x := by
     obtain ⟨x₁, x₂⟩ := x
-    dsimp only [Equiv.prodComm, Prod.swap_prod_mk]
-    simp only [dual_ε, tensor_φ, tensor_ε, dual_wt, map_neg, LinearMap.neg_apply, neg_neg,
-      max_comm]
+    simp only [Equiv.toFun_as_coe, Equiv.prodComm_apply, Prod.swap_prod_mk, dual_ε, tensor_φ,
+      tensor_ε, dual_wt, map_neg, LinearMap.neg_apply, neg_neg, max_comm]
   e_toFun i x := by
     obtain ⟨x₁, x₂⟩ := x
-    dsimp only [Equiv.prodComm, Prod.swap_prod_mk]
-    simp only [dual_e]
+    simp only [Equiv.toFun_as_coe, Equiv.prodComm_apply, Prod.swap_prod_mk, dual_e]
     by_cases hle : c.φ i x₁ ≤ d.ε i x₂
     · rw [tensor_e_of_le (c := d.dual) (d := c.dual) (by simpa using hle), tensor_f_of_le hle]
       simp [Option.map_map, Function.comp_def]
@@ -684,7 +682,7 @@ def ofWeightZeroTensor (c : KashiwaraCrystal D B₁) : Iso ((ofWeight D 0).tenso
   ε_toFun _ _ := by simp
   e_toFun i x := by
     obtain ⟨u, x₁⟩ := x
-    dsimp only [Equiv.punitProd]
+    simp only [Equiv.toFun_as_coe, Equiv.punitProd_apply]
     rw [tensor_e]
     simp only [ofWeight_φ]
     split_ifs with hbot
