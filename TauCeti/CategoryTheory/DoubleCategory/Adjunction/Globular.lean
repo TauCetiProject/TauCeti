@@ -248,6 +248,27 @@ theorem mates_horizontalEvaluation (a b : B) :
 
 variable {B}
 
+/-- If `β` has cell heterogeneously equal to the mate of a left-adjoint horizontal globular
+morphism `α` along equal boundary paths, then their horizontal evaluations are heterogeneously
+equal. -/
+theorem horizontalEvaluation_map_heq_of_mates_map_cell_heq
+    {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b}
+    {p' q' : (rightAdjointDoubleCategory B).HorizontalGlobular a b}
+    (hp : p.edge = p'.edge) (hq : q.edge = q'.edge)
+    {α : p ⟶ q} {β : p' ⟶ q'}
+    (h : (matesDoubleIso B).hom.map α.cell ≍ β.cell) :
+    (horizontalEvaluation B a b).map β ≍
+      (leftAdjointDoubleCategory.horizontalEvaluation B a b).map α := by
+  cases p; cases q; cases p'; cases q'
+  dsimp only at hp hq
+  subst hp hq
+  have hm : ((matesDoubleIso B).hom.horizontalGlobularFunctor a b).map α = β :=
+    HorizontalGlobular.hom_ext (eq_of_heq h)
+  refine heq_of_eq ?_
+  rw [← hm]
+  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
+  erw [horizontalEvaluation_mates_map]
+
 /-- Right-adjoint horizontal globular evaluation preserves pasting along `hCompFunctor`,
 conjugated by `Path.evalComp`. -/
 theorem horizontalEvaluation_hComp {a b c : B}
@@ -382,6 +403,27 @@ theorem verticalGlobular_cell
         (λ_ r.edge.evalAdjunction.r).inv :=
   ((verticalCellEquiv l.edge r.edge).symm_apply_apply β.cell).symm.trans
     (congrArg (verticalCellEquiv l.edge r.edge).symm (verticalEvaluation_map_τr β).symm)
+
+/-- If vertical evaluation agrees with a morphism `φ` up to endpoint equality transports, the
+underlying right-adjoint cell is `φ.unop.τr` flanked by the induced right-adjoint equality
+transports and the vertical globular unitors. -/
+theorem verticalGlobular_cell_eq_of_verticalEvaluation_eq
+    {l r : @Path B (adjunctionQuiver B) a b}
+    (β : (⟨l⟩ : (rightAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
+    {f₂ g₂ : (⟨a⟩ : Adj B) ⟶ ⟨b⟩}
+    (hf : l.evalAdjunction = f₂) (hg : r.evalAdjunction = g₂)
+    (φ : Opposite.op f₂ ⟶ Opposite.op g₂)
+    (h : (verticalEvaluation B a b).map β =
+      eqToHom (congrArg Opposite.op hf) ≫ φ ≫ eqToHom (congrArg Opposite.op hg.symm)) :
+    β.cell =
+      (ρ_ l.evalAdjunction.r).hom ≫
+        (eqToHom (congrArg Adj.Hom.r hf) ≫ φ.unop.τr ≫
+          eqToHom (congrArg Adj.Hom.r hg.symm)) ≫
+        (λ_ r.evalAdjunction.r).inv := by
+  subst hf hg
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h ⊢
+  exact (verticalGlobular_cell β).trans
+    (congrArg (fun τ ↦ (ρ_ l.evalAdjunction.r).hom ≫ τ.unop.τr ≫ (λ_ r.evalAdjunction.r).inv) h)
 
 variable (B)
 
