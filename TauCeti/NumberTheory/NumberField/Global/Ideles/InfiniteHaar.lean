@@ -34,9 +34,10 @@ additive measure `μ_∞` (`dx`, `2 dx dy`) with density `∏_w |x_w|_w⁻¹`
 ## Main results
 
 * `TauCeti.GlobalNumberFields.isHaarMeasure_infiniteIdeleHaar`: `d^×x_∞` is a Haar measure.
-* `TauCeti.GlobalNumberFields.isOpenEmbedding_ringEquiv_mixedSpace_units`,
-  `TauCeti.GlobalNumberFields.norm_ringEquiv_mixedSpace_units_pos`: the infinite ideles are open
-  in the mixed space, with positive norm.
+* `TauCeti.GlobalNumberFields.continuous_ringEquiv_mixedSpace_units`,
+  `TauCeti.GlobalNumberFields.isOpenEmbedding_ringEquiv_mixedSpace_units`,
+  `TauCeti.GlobalNumberFields.mixedEmbedding_norm_ringEquiv_mixedSpace_units_pos`: the infinite
+  ideles sit in the mixed space as an open subset, with positive norm.
 * `TauCeti.GlobalNumberFields.measurable_ringEquiv_mixedSpace_units`: reading an infinite idele
   in the mixed space is measurable.
 * `TauCeti.GlobalNumberFields.map_infiniteIdeleHaar`: its pushforward to the mixed space is
@@ -104,7 +105,7 @@ theorem measurable_ringEquiv_mixedSpace_units :
   (continuous_ringEquiv_mixedSpace_units K).measurable
 
 /-- An infinite idele has positive norm `∏_w |x_w|_w` in the mixed space. -/
-theorem norm_ringEquiv_mixedSpace_units_pos (x : (InfiniteAdeleRing K)ˣ) :
+theorem mixedEmbedding_norm_ringEquiv_mixedSpace_units_pos (x : (InfiniteAdeleRing K)ˣ) :
     0 < mixedEmbedding.norm (InfiniteAdeleRing.ringEquiv_mixedSpace K x) :=
   (mixedEmbedding.norm_nonneg _).lt_of_ne' <|
     (x.isUnit.map (InfiniteAdeleRing.ringEquiv_mixedSpace K)).map mixedEmbedding.norm |>.ne_zero

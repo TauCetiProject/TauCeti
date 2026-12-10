@@ -99,7 +99,7 @@ theorem exists_radius_archimedeanTentZetaIntegral {χ : (InfiniteAdeleRing K)ˣ 
   obtain ⟨r, hr, hr₁, hK, hball⟩ := exists_tent_ball hχ.continuousAt hχ₁
   have hι := continuous_ringEquiv_mixedSpace_units K
   have hn := (mixedEmbedding.continuous_norm (K := K)).comp hι
-  have hpos := norm_ringEquiv_mixedSpace_units_pos K
+  have hpos := mixedEmbedding_norm_ringEquiv_mixedSpace_units_pos K
   refine ⟨r, hr, hr₁, fun ρ hρ ↦ ?_⟩
   let F : (InfiniteAdeleRing K)ˣ → ℂ := fun x ↦ (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x
   have hF : Continuous F :=
