@@ -35,6 +35,8 @@ Interval integrals of elementary functions in closed form or as series, continui
 ## Main declarations
 
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
+* `TauCeti.integral_mul_sub_add`: the affine function `x ↦ K (x - a) + D` integrates to
+  `K (b - a)² / 2 + D (b - a)` over `[a, b]`.
 
 * `TauCeti.intervalIntegrable_sub_const_rpow`: the weight `(x - c)^r` is interval integrable on
   every interval, for `r > -1`;
@@ -152,6 +154,16 @@ theorem integral_sub_const_rpow {r : ℝ} (hr : -1 < r) (a b : ℝ) :
     ∫ x in a..b, (x - a) ^ r = (b - a) ^ (r + 1) / (r + 1) := by
   rw [intervalIntegral.integral_comp_sub_right (fun x => x ^ r), sub_self,
     integral_rpow (Or.inl hr), Real.zero_rpow (by linarith : r + 1 ≠ 0), sub_zero]
+
+/-- `∫ x in a..b, (K * (x - a) + D) = K * (b - a)^2 / 2 + D * (b - a)`. -/
+theorem integral_mul_sub_add (K D a b : ℝ) :
+    ∫ x in a..b, (K * (x - a) + D) = K * (b - a) ^ 2 / 2 + D * (b - a) := by
+  rw [intervalIntegral.integral_add
+      ((by fun_prop : Continuous fun x : ℝ ↦ K * (x - a)).intervalIntegrable _ _)
+      intervalIntegrable_const,
+    intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_sub_right (fun x ↦ x),
+    integral_id, intervalIntegral.integral_const, smul_eq_mul]
+  ring
 
 /-- The weight `(b - x)^r`, singular at `x = b`, is interval integrable between `a` and `b` for
 `r > -1`. -/

@@ -46,6 +46,10 @@ counted.
   factorization through the kernel of `f`
   (`LinearMap.detLineEquivOfBijectiveProd_eq_detLineEquivOfSurjective_trans`) and its
   naturality in `g` (`LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr`).
+* `LinearMap.detLineEquivOfBijectiveProd_detLineCongrKerCoker`: isomorphisms of the kernels and
+  the cokernels of `f` and `f'` compatible with the conditions commute with the isomorphisms
+  `det f ≃ det V` and `det f' ≃ det V` (bijectivity of the augmented maps transfers by
+  `LinearMap.bijective_prod_iff_of_kerCokerEquiv`).
 
 ## References
 
@@ -307,5 +311,51 @@ theorem detLineEquivOfBijectiveProd_eq_trans_detLineCongr {V' : Type*} [AddCommG
   simp [hg]
 
 end Bijective
+
+/-! ### Transport along isomorphisms of kernels and cokernels -/
+
+section KerCoker
+
+variable {M' N' : Type*} [AddCommGroup M'] [Module K M'] [AddCommGroup N'] [Module K N']
+  {f : M →ₗ[K] N} {g : M →ₗ[K] V} {f' : M' →ₗ[K] N'} {g' : M' →ₗ[K] V}
+
+variable [FiniteDimensional K V]
+
+/-- **Naturality of `LinearMap.detLineEquivOfBijectiveProd` along kernels and cokernels.** Let
+`e₁` and `e₂` be isomorphisms of the kernels and of the cokernels of `f` and `f'`, with `e₁`
+compatible with the conditions: `g' (e₁ k) = g k` on the kernel of `f`. When the augmented maps are
+bijective, the isomorphism `det f' ≃ det V` of `g'`, after the isomorphism `det f ≃ det f'` induced
+by `e₁` and `e₂` (`LinearMap.detLineCongrKerCoker`), is the isomorphism `det f ≃ det V` of `g`. So
+an orientation of `det f` and its transport to `det f'` are compared with the same orientation of
+`V`. The typical instance is an elliptic operator realized on two Sobolev scales, augmented by the
+evaluation at finitely many points. -/
+theorem detLineEquivOfBijectiveProd_detLineCongrKerCoker (e₁ : ker f ≃ₗ[K] ker f')
+    (e₂ : (N ⧸ range f) ≃ₗ[K] N' ⧸ range f') (hg : ∀ k, g' (e₁ k) = g k)
+    (h : Function.Bijective (f.prod g)) (h' : Function.Bijective (f'.prod g')) (x : f.detLine) :
+    f'.detLineEquivOfBijectiveProd g' h' (detLineCongrKerCoker e₁ e₂ x) =
+      f.detLineEquivOfBijectiveProd g h x := by
+  have := finite_ker_of_injective_prod h.1
+  have := finite_ker_of_injective_prod h'.1
+  suffices H : (f'.detLineEquivOfBijectiveProd g' h').toLinearMap ∘ₗ
+      (detLineCongrKerCoker e₁ e₂).toLinearMap =
+        (f.detLineEquivOfBijectiveProd g h).toLinearMap from LinearMap.congr_fun H x
+  -- Both sides are linear, so it suffices to compare them on `u₁ ∧ ⋯ ∧ uₙ ⊗ φ`.
+  refine TensorProduct.ext ?_
+  refine LinearMap.ext_on_range (exteriorPower.ιMulti_span K _ (ker f))
+    fun u ↦ LinearMap.ext fun φ ↦ Subtype.ext ?_
+  simp only [compr₂ₛₗ_apply, TensorProduct.mk_apply, coe_comp, LinearEquiv.coe_toLinearMap,
+    Function.comp_apply, detLineCongrKerCoker_tmul, LinearEquiv.detLineCongr_ιMulti,
+    coe_detLineEquivOfBijectiveProd_tmul f' g' h' _ _ 0,
+    coe_detLineEquivOfBijectiveProd_tmul f g h u φ 0, LinearMap.coe_comp,
+    LinearEquiv.detLineCongr_symm, LinearEquiv.detLineCongr_ιMulti]
+  -- The empty family of the cokernel of `f'` is carried to the empty family of that of `f`, and
+  -- `g' ∘ e₁ = g` on the kernel of `f`.
+  have h₀ : (⇑e₂.symm ∘ (0 : Fin (finrank K (N' ⧸ range f')) → N' ⧸ range f') ∘
+      Fin.cast e₂.symm.finrank_eq.symm) = 0 := funext fun _ ↦ by simp
+  have h₁ : (g'.domRestrict (ker f') ∘ (⇑e₁ ∘ u ∘ Fin.cast e₁.finrank_eq.symm)) =
+      (g.domRestrict (ker f) ∘ u) ∘ Fin.cast e₁.finrank_eq.symm := funext fun _ ↦ by simp [hg]
+  rw [h₀, h₁, TauCeti.ExteriorAlgebra.ιMulti_comp_cast]
+
+end KerCoker
 
 end LinearMap

@@ -9,9 +9,10 @@ public import TauCeti.Probability.RandomMatrices.Ginibre.Density
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.MeasureTheory.Measure.Matrix.Basic
 public import TauCeti.Probability.HasLaw
+import TauCeti.Probability.Distributions.Wishart.Agreement
 
 /-!
-# Exact rank of complex Gaussian Gram matrices
+# Exact rank of Gaussian Gram matrices
 
 A complex Ginibre matrix is absolutely continuous with respect to product planar volume.
 Consequently an `m × n` Ginibre matrix and its Gram matrix both have rank `min m n` almost
@@ -22,6 +23,10 @@ zero sample size and distinguish the number of samples from the matrix dimension
 
 The argument uses the almost-sure maximal rank theorem for absolutely continuous matrix laws,
 followed by the deterministic equality `rank (X * Xᴴ) = rank X`.
+
+For a real Ginibre `m × n` matrix `X` with `m ≤ n`, the Gram matrix `X Xᵀ` is the Gram sum of the
+`n` columns of `X`, which has the Wishart law; hence it is almost surely positive definite
+(`TauCeti.Probability.ae_posDef_mul_transpose_self_ginibreReal`), and `X` has full row rank.
 
 ## References
 
@@ -93,6 +98,16 @@ theorem ae_spectralMeasure_mul_conjTranspose_self_apply_singleton_zero_ginibreCo
   filter_upwards [ae_rank_eq_min_ginibreComplex m n] with X hX
   rw [Matrix.spectralMeasure_apply_singleton_zero, Fintype.card_fin,
     Matrix.rank_self_mul_conjTranspose, hX, tsub_min]
+
+/-- **A real Ginibre matrix with at least as many columns as rows has full row rank almost
+surely**: `X Xᵀ` is almost surely positive definite. -/
+theorem ae_posDef_mul_transpose_self_ginibreReal {m n : ℕ} (hmn : m ≤ n) :
+    ∀ᵐ X ∂ginibreReal m n, (X * Xᵀ).PosDef := by
+  have h := ae_of_ae_map measurable_wishartGram_columns.aemeasurable
+    (map_wishartGram_columns_ginibreReal m n ▸
+      ae_posDef_wishartGramMeasure Matrix.PosDef.one hmn)
+  filter_upwards [h] with X hX
+  rwa [coe_wishartGram_columns] at hX
 
 end TauCeti.Probability
 
