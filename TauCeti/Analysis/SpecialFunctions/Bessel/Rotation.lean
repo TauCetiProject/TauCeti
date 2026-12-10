@@ -38,8 +38,8 @@ order the formulas for `J_n` and `I_n` hold for every `z`.
   DLMF 10.11.1 and 10.34.1.
 * `Complex.besselJ_neg_of_arg_nonpos`, `Complex.besselJ_neg_of_arg_pos`,
   `Complex.besselI_neg_of_arg_nonpos`, `Complex.besselI_neg_of_arg_pos`: the same in terms of
-  `−z`, for every complex order (for an integer order see Mathlib's `Complex.besselJ_int_neg`
-  and `Complex.besselI_int_neg`).
+  `−z`, for every complex order (for an integer order see `Complex.besselJ_int_neg` in Mathlib
+  and `Complex.besselI_int_neg` in `TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI`).
 * `Complex.besselJ_conj`, `Complex.besselY_conj`, `Complex.besselI_conj`: conjugation of the order
   and the argument together, off the negative real axis; `Complex.besselJ_ofReal_conj`,
   `Complex.besselY_ofReal_conj`, `Complex.besselI_ofReal_conj` for a real order (DLMF 10.11.8,
