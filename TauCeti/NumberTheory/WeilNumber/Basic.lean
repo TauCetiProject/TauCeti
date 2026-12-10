@@ -20,6 +20,7 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import Mathlib.Tactic.ComputeDegree
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.FieldTheory.AlgebraicClosure
 import TauCeti.RingTheory.Polynomial.Roots
 
@@ -70,6 +71,8 @@ in `K`. Algebraicity is part of the definition: a transcendental element has min
   is a Weil `q ^ r`-number of weight `n`, for `r ≠ 0` and `0 ≤ q`.
 * `TauCeti.norm_eq_sqrt_of_sq_sub_mul_add_eq_zero`: a complex root of `X² - t X + q` with `t`
   real and `t² ≤ 4 q` has absolute value `√q`.
+* `TauCeti.norm_eq_sqrt_of_im_add_div_eq_zero`: for `0 ≤ q` and `z ≠ 0`, if `z + q / z` is a real
+  number in `[-2 √q, 2 √q]`, then `‖z‖ = √q`.
 * `TauCeti.im_eq_zero_and_abs_re_le_of_forall_norm_eq_sqrt`: conversely, if every complex root of
   `X² - u X + q` has absolute value `√q`, then `u` is real in `[-2 √q, 2 √q]`.
 
@@ -384,6 +387,18 @@ theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t : ℝ} (ht : t ^ 2 �
       subst hx
       linear_combination -hre
   rw [Complex.norm_def, hnorm]
+
+/-- A nonzero complex number `z` such that `z + q / z` is a real number in `[-2 √q, 2 √q]` has
+absolute value `√q`, for `0 ≤ q`. -/
+theorem norm_eq_sqrt_of_im_add_div_eq_zero (hq : 0 ≤ q) {z : ℂ} (hz : z ≠ 0)
+    (him : (z + q / z).im = 0) (hre : |(z + q / z).re| ≤ 2 * √q) : ‖z‖ = √q := by
+  -- `z` is a root of `X ^ 2 - t X + q` with `t = Re (z + q / z)` and `t ^ 2 ≤ 4 q`
+  set t := (z + q / z).re
+  have ht : (t : ℂ) = z + q / z := Complex.ext (Complex.ofReal_re _) (by simp [him])
+  refine norm_eq_sqrt_of_sq_sub_mul_add_eq_zero ((Real.abs_le_two_mul_sqrt_iff hq).1 hre) ?_
+  rw [ht]
+  field_simp
+  ring
 
 open ComplexConjugate in
 /-- If every complex root of `X² - u X + q` has absolute value `√q`, then `u` is a real number

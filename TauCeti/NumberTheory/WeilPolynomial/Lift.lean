@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.WeilPolynomial.Basic
-import TauCeti.NumberTheory.WeilPolynomial.RealWeil
+public import Mathlib.Algebra.Polynomial.AlgebraMap
+public import Mathlib.Algebra.Polynomial.Monic
+import Mathlib.Algebra.Polynomial.Degree.Lemmas
 
 /-!
 # The Weil lift of a polynomial
@@ -14,8 +15,8 @@ import TauCeti.NumberTheory.WeilPolynomial.RealWeil
 For a polynomial `h = ∑ a_i T^i` and a natural number `g ≥ deg h`, the Weil lift
 `weilLift q g h = ∑_{i ≤ g} a_i (X ^ 2 + q) ^ i X ^ (g - i)` is the polynomial
 `P(T) = T ^ g * h(T + q / T)` with the powers of `T` cleared. It reverses the passage from a
-symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial`: the identity
-`TauCeti.realWeilPolynomial_spec` says that `P` is the Weil lift of `realWeilPolynomial q g P`.
+symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial`
+(`TauCeti.realWeilPolynomial_spec`).
 
 ## Main definitions
 
@@ -28,8 +29,6 @@ symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial
 * `TauCeti.monic_weilLift`: if the coefficient of `X ^ g` in `h` is `1`, the Weil lift is monic.
 * `TauCeti.coeff_zero_weilLift`: the constant term of the Weil lift is `q ^ g` times the
   coefficient of `X ^ g` in `h`.
-* `TauCeti.isWeilPolynomial_weilLift`: for a monic `h ∈ ℤ[X]` of degree `g` whose complex roots
-  are real numbers in `[-2 √q, 2 √q]`, the Weil lift is a Weil `q`-polynomial.
 
 ## References
 
@@ -89,7 +88,9 @@ theorem monic_weilLift {q : R} {g : ℕ} {h : R[X]} (hh : h.coeff g = 1) :
   have hdeg : ((X ^ 2 + C q) ^ g).degree = ((2 * g : ℕ) : WithBot ℕ) := by
     rw [degree_eq_natDegree (hA.pow g).ne_zero, hA.natDegree_pow, natDegree_X_pow_add_C,
       mul_comm]
-  rw [weilLift_def, sum_range_succ, hh, map_one, one_mul, Nat.sub_self, pow_zero, mul_one]
+  have hlast : C (h.coeff g) * (X ^ 2 + C q) ^ g * X ^ (g - g) = (X ^ 2 + C q) ^ g := by
+    simp [hh]
+  rw [weilLift_def, sum_range_succ, hlast]
   refine (hA.pow g).add_of_right <| (degree_sum_le _ _).trans_lt <|
     (Finset.sup_lt_iff (by rw [hdeg]; exact WithBot.bot_lt_coe _)).2 fun i hi ↦ ?_
   have hi : i < g := mem_range.1 hi
@@ -101,27 +102,5 @@ theorem monic_weilLift {q : R} {g : ℕ} {h : R[X]} (hh : h.coeff g = 1) :
     hle.trans_lt (by omega)
   rw [hdeg]
   exact degree_le_natDegree.trans_lt (by exact_mod_cast hlt)
-
-/-- **The Weil lift of a polynomial with roots in `[-2 √q, 2 √q]` is a Weil polynomial.** If
-`h ∈ ℤ[X]` is monic and every complex root of `h` is a real number in `[-2 √q, 2 √q]`, then
-`weilLift q h.natDegree h` is a Weil `q`-polynomial. -/
-theorem isWeilPolynomial_weilLift {q : ℕ} {h : ℤ[X]} (hh : h.Monic)
-    (H : ∀ u ∈ h.aroots ℂ, u.im = 0 ∧ |u.re| ≤ 2 * √q) :
-    IsWeilPolynomial q (weilLift (q : ℤ) h.natDegree h) := by
-  refine ⟨monic_weilLift hh.coeff_natDegree, fun z hz ↦ ?_⟩
-  obtain ⟨-, hz⟩ := mem_aroots.1 hz
-  rcases eq_or_ne z 0 with rfl | hz0
-  · -- the constant term `q ^ deg h` of the Weil lift vanishes, so `q = 0`
-    rw [← coeff_zero_eq_aeval_zero', coeff_zero_weilLift, hh.coeff_natDegree, mul_one,
-      map_eq_zero_iff _ (RingHom.injective_int _)] at hz
-    obtain rfl : q = 0 := Nat.cast_eq_zero.1 (pow_eq_zero_iff'.1 hz).1
-    simp
-  -- `u = z + q / z` is a root of `h`, hence real in `[-2 √q, 2 √q]`
-  have hzw : z * (q / z) = algebraMap ℤ ℂ q := by rw [mul_div_cancel₀ _ hz0, map_natCast]
-  rw [aeval_weilLift le_rfl hzw] at hz
-  obtain ⟨him, hre⟩ := H _ <| mem_aroots.2
-    ⟨hh.ne_zero, (mul_eq_zero.1 hz).resolve_left (pow_ne_zero _ hz0)⟩
-  exact norm_eq_sqrt_of_im_add_div_eq_zero (Nat.cast_nonneg q) hz0 (by simpa using him)
-    (by simpa using hre)
 
 end TauCeti
