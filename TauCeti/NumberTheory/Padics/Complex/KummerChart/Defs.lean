@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.NumberTheory.Padics.Complex.KummerChart.Basic
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 
@@ -33,6 +32,8 @@ degree `f = f(K / ℚ_[p])` and `θ(z)` a uniformizer of `𝒪[K]` is a Kummer c
 
 ## Main results
 
+* `TauCeti.PadicComplexInt.KummerChart.mem_subgroup_iff`: `g ∈ Γ′` exactly when `j g` fixes `Λ`
+  and `θ(z)`.
 * `TauCeti.PadicComplexInt.KummerChart.differentBound_eq_zero_iff`: `d = 0 ↔ e = 1`.
 * `TauCeti.PadicComplexInt.KummerChart.IsUnramified.differentBound_eq_zero`.
 * `TauCeti.PadicComplexInt.KummerChart.exists_isUnramified_of_isUnramified`: for `K / ℚ_[p]`
@@ -93,6 +94,19 @@ namespace KummerChart
 variable {Γ : Type*} [Group Γ] {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
   {ε : PreTilt 𝓞_ℂ_[p] p} (k : KummerChart j ε)
 
+/-- An element of `Γ` lies in the chart subgroup `Γ′` exactly when its image in `G_p` fixes the
+constants `Λ` pointwise and fixes `θ(z)`. -/
+theorem mem_subgroup_iff {g : Γ} : g ∈ k.subgroup ↔ FixesConstAndThetaZ k.chart (j g) := by
+  refine ⟨k.fixes g, fun hg ↦ ?_⟩
+  obtain ⟨g', hg', hj⟩ := k.exists_eq_of_fixes _ hg
+  -- The kernel of `j` lies in `Γ′`, since `Γ′` contains a neighbourhood of `1` pulled back by `j`.
+  obtain ⟨t, ht, hsub⟩ := Filter.mem_comap.mp k.eventually_mem
+  have hker : g'⁻¹ * g ∈ k.subgroup := hsub <| by
+    change j (g'⁻¹ * g) ∈ t
+    rw [map_mul, map_inv, hj, inv_mul_cancel]
+    exact mem_of_mem_nhds ht
+  simpa using k.subgroup.mul_mem hg' hker
+
 /-- The number `d = 0` if the ramification index `e` of the chart is `1`, and `d = v_p(e) + 1`
 otherwise. -/
 def differentBound : ℕ := if k.chart.e = 1 then 0 else padicValNat p k.chart.e + 1
@@ -133,9 +147,9 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-- The Kummer chart of `G_K = Gal(PadicAlgCl p / K)`, for `K / ℚ_[p]` finite, with `j` the
 inclusion into `G_p` and `Γ′ = G_K`, attached to a chart `c` with `θ(c.z) = π` a uniformizer of
-`𝒪[K]` and to a compatible system `ε` of primitive `p ^ n`-th roots of unity. The uniformizer
-condition `Irreducible π` is what makes
-`G_K` exactly the stabiliser of the chart. -/
+`𝒪[K]` and to a compatible system `ε` of primitive `p ^ n`-th roots of unity. Since `π` is a
+uniformizer, the image of `G_K` in `G_p` is exactly the subgroup of elements fixing the constants
+`Λ` pointwise and fixing `θ(c.z) = π`; such elements need not fix `c.z` itself. -/
 @[expose, simps f chart subgroup]
 noncomputable def ofLocalField (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] (inertiaDegree ℚ_[p] K))
     {π : 𝒪[K]} (hπ : Irreducible π)
