@@ -23,9 +23,7 @@ filtration (`MeasureTheory.IsStoppingTime.map`), and stopping the sampled proces
 original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of_ne_top`).
 Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
 When the trim is sigma-finite at one time, sampling at or after that time gives a sigma-finite
-filtration (`MeasureTheory.Filtration.sigmaFiniteFiltration_comp_of_le`). Sampling along a time
-map tending to `atTop` keeps the supremum of the filtration
-(`MeasureTheory.Filtration.iSup_comp_of_tendsto_atTop`).
+filtration (`MeasureTheory.Filtration.sigmaFiniteFiltration_comp_of_le`).
 -/
 
 public section
@@ -94,13 +92,6 @@ theorem comp_comp {η : Type*} [Preorder η] (ℱ : Filtration ι m)
     (ℱ.comp hτ).comp hσ = ℱ.comp (hτ.comp hσ) := by
   ext n
   rfl
-
-/-- Sampling along a monotone time map that tends to `atTop` keeps the supremum of a
-filtration. -/
-theorem iSup_comp_of_tendsto_atTop (ℱ : Filtration ι m) {τ : κ → ι} (hτ : Monotone τ)
-    {l : Filter κ} [l.NeBot] (h : Filter.Tendsto τ l Filter.atTop) :
-    ⨆ n, ℱ.comp hτ n = ⨆ i, ℱ i :=
-  ℱ.mono'.iSup_comp_tendsto_atTop h
 
 /-- Sampling preserves the order between filtrations. -/
 theorem comp_mono {τ : κ → ι} (hτ : Monotone τ) :
