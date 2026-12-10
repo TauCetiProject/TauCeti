@@ -11,6 +11,8 @@ public import TauCeti.RepresentationTheory.KLR.Polynomial.Relations
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 public import Mathlib.Algebra.Algebra.Tower
 
+import TauCeti.LinearAlgebra.Pi.Map
+
 /-!
 # The polynomial representation of the quiver Hecke algebra
 
@@ -123,19 +125,6 @@ end Operators
 variable [DecidableEq I] {A : SymmetrizableDatum I} (P : Parameters A k) (n : ℕ)
   (F : I → I → MvPolynomial (Fin 2) k)
   (hF : ∀ i j, i ≠ j → F i j * rename (Equiv.swap 0 1) (F j i) = P.Q i j)
-
-private theorem idempotentOp_mul_idempotentOp [Finite I] (i j : Fin n → I) :
-    idempotentOp (k := k) i * idempotentOp j = if i = j then idempotentOp i else 0 := by
-  apply LinearMap.pi_ext
-  intro l p
-  rcases eq_or_ne l j with rfl | hlj
-  · rcases eq_or_ne l i with rfl | hli
-    · simp [idempotentOp_single]
-    · simp [idempotentOp_single, hli, Ne.symm hli]
-  · by_cases hij : i = j
-    · subst hij
-      simp [idempotentOp_single, hlj]
-    · simp [idempotentOp_single, hlj, hij]
 
 /-- Moving the right dot through a crossing, on the summand of `i`. -/
 private theorem crossingOp_mul_dot_mul_idempotentOp [Finite I] (r : Fin (n - 1))
@@ -255,11 +244,14 @@ include hF in
 private theorem polynomialRelations :
     Relations (P := P) (idempotentOp (k := k) (n := n))
       (fun r ↦ Algebra.lsmul k k _ (X r : MvPolynomial (Fin n) k)) (crossingOp F) where
-  idempotents := idempotentOp_mul_idempotentOp n
+  idempotents i j := by
+    simpa only [idempotentOp] using
+      (LinearMap.completeOrthogonalIdempotents_single_comp_proj k
+        (fun _ : Fin n → I ↦ MvPolynomial (Fin n) k)).toOrthogonalIdempotents.mul_eq i j
   sum_idempotents := by
-    apply LinearMap.pi_ext
-    intro l p
-    simp [LinearMap.sum_apply, idempotentOp_single]
+    simpa only [idempotentOp] using
+      (LinearMap.completeOrthogonalIdempotents_single_comp_proj k
+        (fun _ : Fin n → I ↦ MvPolynomial (Fin n) k)).complete
   dot_idempotent r i := by
     apply LinearMap.pi_ext
     intro j p
