@@ -27,9 +27,13 @@ by automorphisms of `Ω` fixing `K`.
 
 * `ValuationSubring.LiesOver.ordRat_eq`: if `A` lies over `v` and `x ^ n` (`n > 0`) has the
   valuation of `y ∈ K`, then `A.ordRat v x = -log (v y) / n`.
-* `ValuationSubring.LiesOver.ordRat_algebraMap`: on `K`, the rational order is the `v`-adic order.
+* `ValuationSubring.LiesOver.ordRat_algebraMap`: on `K`, the rational order is the `v`-adic order;
+  `ValuationSubring.LiesOver.ordRat_eq_one_of_valuation_eq`: uniformisers at `v` have order `1`.
+* `ValuationSubring.ordRat_congr`: the rational order only depends on the valuation.
 * `ValuationSubring.ordRat_smul`: `(g • A).ordRat v (g • x) = A.ordRat v x` for every `g` acting
   on `Ω` by ring automorphisms fixing `K`.
+* `ValuationSubring.isEquiv_comap_valuation_pointwise_smul`: the valuation of `g • A` pulled back
+  along `g` is equivalent to that of `A`.
 * `ValuationSubring.valuation_pointwise_smul_smul_eq_iff`: `g • a` and `g • b` have the same
   valuation for `g • A` exactly when `a` and `b` have the same valuation for `A`.
 
@@ -74,18 +78,21 @@ section Pointwise
 
 variable {G : Type*} [Group G] [MulSemiringAction G Ω]
 
+/-- For `g` acting on `Ω` by ring automorphisms, the valuation of `g • A` pulled back along `g`
+is equivalent to the valuation of `A`. -/
+theorem isEquiv_comap_valuation_pointwise_smul (A : ValuationSubring Ω) (g : G) :
+    ((g • A).valuation.comap (MulSemiringAction.toRingHom G Ω g)).IsEquiv A.valuation := by
+  rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
+    valuationSubring_valuation, valuationSubring_valuation]
+  ext x
+  rw [mem_comap, MulSemiringAction.toRingHom_apply, smul_mem_pointwise_smul_iff]
+
 /-- **Translation preserves comparisons of valuations.** For `g` acting on `Ω` by ring
 automorphisms, `g • a` and `g • b` have the same valuation for `g • A` exactly when `a` and `b`
 have the same valuation for `A`. -/
 theorem valuation_pointwise_smul_smul_eq_iff (A : ValuationSubring Ω) (g : G) {a b : Ω} :
-    (g • A).valuation (g • a) = (g • A).valuation (g • b) ↔ A.valuation a = A.valuation b := by
-  -- The valuation of `g • A` pulled back along `g` has valuation subring `A`.
-  have h : ((g • A).valuation.comap (MulSemiringAction.toRingHom G Ω g)).IsEquiv A.valuation := by
-    rw [Valuation.isEquiv_iff_valuationSubring, Valuation.valuationSubring_comap,
-      valuationSubring_valuation, valuationSubring_valuation]
-    ext x
-    rw [mem_comap, MulSemiringAction.toRingHom_apply, smul_mem_pointwise_smul_iff]
-  exact h.eq_iff (r := a) (s := b)
+    (g • A).valuation (g • a) = (g • A).valuation (g • b) ↔ A.valuation a = A.valuation b :=
+  (isEquiv_comap_valuation_pointwise_smul A g).eq_iff (r := a) (s := b)
 
 end Pointwise
 
@@ -144,13 +151,40 @@ theorem LiesOver.ordRat_eq (h : A.LiesOver v) {x : Ω} {n : ℕ} (hn : 0 < n) {y
   exact h.div_eq_div hm hn hz hxy
 
 /-- **On `K`, the rational order is the `v`-adic order.** If `A` lies over `v`, the rational
-order of an element `x` of `K` is `-log (v x)`; in particular uniformisers at `v` have order `1`. -/
+order of an element `x` of `K` is `-log (v x)`; in particular uniformisers at `v` have order `1`
+(`ValuationSubring.LiesOver.ordRat_eq_one_of_valuation_eq`). -/
 theorem LiesOver.ordRat_algebraMap (h : A.LiesOver v) (x : K) :
     A.ordRat v (algebraMap K Ω x) = -((v.valuation K x).log : ℚ) := by
   have := h.ordRat_eq (x := algebraMap K Ω x) (y := x) one_pos (by rw [pow_one])
   rwa [Nat.cast_one, div_one] at this
 
-/-- The rational order of `0` is `0`. -/
+/-- The rational order only depends on the valuation: elements with the same `A`-valuation have
+the same rational order, for any `A`. -/
+theorem ordRat_congr {x x' : Ω} (hx : A.valuation x = A.valuation x') :
+    A.ordRat v x = A.ordRat v x' := by
+  have hP : (fun q : ℚ ↦ ∃ n : ℕ, 0 < n ∧ ∃ y : K,
+      A.valuation (x ^ n) = A.valuation (algebraMap K Ω y) ∧
+        q = -((v.valuation K y).log : ℚ) / n) =
+      fun q : ℚ ↦ ∃ n : ℕ, 0 < n ∧ ∃ y : K,
+        A.valuation (x' ^ n) = A.valuation (algebraMap K Ω y) ∧
+          q = -((v.valuation K y).log : ℚ) / n := by
+    simp only [map_pow, hx]
+  open Classical in
+  exact congrArg (fun p : ℚ → Prop ↦ if h : ∃ q, p q then h.choose else 0) hP
+
+/-- On `K`, a rational order is determined by the `v`-adic valuation: an element of `K` of
+valuation `exp (-1)` at `v` (a uniformiser) has order `1`. -/
+theorem LiesOver.ordRat_eq_one_of_valuation_eq (h : A.LiesOver v) {π : K}
+    (hπ : v.valuation K π = WithZero.exp (-1)) : A.ordRat v (algebraMap K Ω π) = 1 := by
+  rw [h.ordRat_algebraMap, hπ, WithZero.log_exp]
+  norm_num
+
+/-- If `A` lies over `v`, the rational order of `1` is `0`. -/
+@[simp]
+theorem LiesOver.ordRat_one (h : A.LiesOver v) : A.ordRat v 1 = 0 := by
+  simpa using h.ordRat_algebraMap 1
+
+/-- The rational order of `0` is the junk value `0` (the order of `0` would be `∞`). -/
 @[simp]
 theorem ordRat_zero : A.ordRat v 0 = 0 := by
   obtain ⟨m, hm, z, hz, hq⟩ := ordRat_spec (A := A) v (x := 0) (y := 0) one_pos (by simp)
@@ -162,6 +196,7 @@ theorem ordRat_zero : A.ordRat v 0 = 0 := by
 
 /-- **Invariance of the rational order.** For `g` acting on `Ω` by ring automorphisms fixing `K`,
 the rational order of `g • x` at the place `g • A` is that of `x` at `A`. -/
+@[simp]
 theorem ordRat_smul {G : Type*} [Group G] [MulSemiringAction G Ω] [SMulCommClass G K Ω]
     (A : ValuationSubring Ω) (v : HeightOneSpectrum (𝓞 K)) (g : G) (x : Ω) :
     (g • A).ordRat v (g • x) = A.ordRat v x := by
