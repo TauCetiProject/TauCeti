@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.UnipotentRadical
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
+import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!
 # The adelic unipotent radical of a matrix
@@ -16,11 +17,18 @@ preserving the form `J` that is `diag(s)` at the infinite places and `1_n` at th
 an adelic matrix `a`, the subgroup `TauCeti.adelicUnipotentRadical s a` of `G(s)` consists of the
 `g` that fix the columns of `a` and act trivially on the form restricted to their `J`-orthogonal:
 componentwise, the subgroup `Matrix.unipotentRadical` of `diag(s)` and of the infinite components of
-`a`, times that of `1_n` and of the finite components. Place by place, when the components of the
-columns of `a` are totally isotropic with `a^⊥⊥ = a`, each component is the unipotent radical of the
-stabiliser of their span over that completion; it is the group of adelic points of the unipotent
-radical of a global parabolic only when the column span of `a` descends to a subspace defined over
-`E`. It is closed (`TauCeti.isClosed_adelicUnipotentRadical`).
+`a`, times that of `1_n` and of the finite components. It is closed
+(`TauCeti.isClosed_adelicUnipotentRadical`).
+
+Locally it is a product over the places `v` of the maximal totally real subfield `E⁺`. At a place
+`v` with a single place `w` of `E` above it, for columns of `a` totally isotropic with
+`a^⊥⊥ = a`, the factor is the unipotent radical of the stabiliser of their span over `E_w`. At a
+place `v` split into `w` and `w̄`, the involution exchanges the two factors, and the condition at
+`w` involves both the column span at `w` and the annihilator of the column span at `w̄`: the
+factor is the unipotent radical of the stabiliser of the flag they form. If the column span of `a`
+descends to a totally isotropic subspace of a compatible `FramedHermitianSpace` over `E`, the
+subgroup is the group of adelic points of the unipotent radical of the corresponding global
+parabolic.
 
 ## Attribution
 
@@ -44,9 +52,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι m : Type*} [Fin
 variable (s : ι → ℤˣ) (a : Matrix ι m 𝔸[E]) in
 /-- The elements `g = (g_∞, g_f)` of `G(s)` such that `g_∞` lies in `Matrix.unipotentRadical` of
 `diag(s)` and the infinite components of `a`, and `g_f` in that of `1_n` and the finite components
-of `a`. Place by place, for totally isotropic columns with `a^⊥⊥ = a`, its components are the
-unipotent radicals of the stabilisers of the column spans; see the module docstring for the
-global interpretation. -/
+of `a`. See the module docstring for its local factors over the places of `E⁺` and its global
+interpretation. -/
 noncomputable def adelicUnipotentRadical : Subgroup (adelicUnitaryGroup E s) :=
   ((unipotentRadical (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) (a.map Prod.fst)).prod
     (unipotentRadical 1 (a.map Prod.snd))).subgroupOf (adelicUnitaryGroup E s)
@@ -56,7 +63,11 @@ variable {s : ι → ℤˣ} {a : Matrix ι m 𝔸[E]}
 /-- `adelicUnipotentRadical s a` is closed in `G(s)`. -/
 theorem isClosed_adelicUnipotentRadical :
     IsClosed (adelicUnipotentRadical s a : Set (adelicUnitaryGroup E s)) := by
-  rw [adelicUnipotentRadical, Subgroup.coe_subgroupOf, Subgroup.coe_prod]
-  exact (isClosed_unipotentRadical.prod isClosed_unipotentRadical).preimage continuous_subtypeVal
+  have : IsClosed ((unipotentRadical (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E))
+      (a.map Prod.fst)).prod (unipotentRadical 1 (a.map Prod.snd)) :
+        Set (GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E])) := by
+    rw [Subgroup.coe_prod]
+    exact isClosed_unipotentRadical.prod isClosed_unipotentRadical
+  exact Subgroup.isClosed_subgroupOf _ _
 
 end TauCeti

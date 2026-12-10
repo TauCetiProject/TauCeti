@@ -38,15 +38,16 @@ theorem isClosed_unipotentRadical [TopologicalSpace R] [IsTopologicalSemiring R]
   have hc : Continuous fun g : GL n R ↦ (g : Matrix n n R) := Units.continuous_val
   have h : (unipotentRadical J A : Set (GL n R)) =
       (unitaryGroupOf J : Set (GL n R)) ∩ {g : GL n R | (g : Matrix n n R) * A = A} ∩
-        ⋂ (v : n → R) (w : n → R) (_ : (Aᴴ * J) *ᵥ v = 0) (_ : (Aᴴ * J) *ᵥ w = 0),
+        ⋂ v ∈ {v : n → R | (Aᴴ * J) *ᵥ v = 0}, ⋂ w ∈ {w : n → R | (Aᴴ * J) *ᵥ w = 0},
           {g : GL n R | star w ⬝ᵥ J *ᵥ ((g : Matrix n n R) *ᵥ v) = star w ⬝ᵥ J *ᵥ v} := by
     ext g
     simp only [SetLike.mem_coe, mem_unipotentRadical_iff, Set.mem_inter_iff,
       Set.mem_ofPred_eq, Set.mem_iInter, and_assoc]
+    exact Iff.rfl.and <| Iff.rfl.and
+      ⟨fun h v hv w hw ↦ h v w hv hw, fun h v w hv hw ↦ h v hv w hw⟩
   rw [h]
   refine ((isClosed_unitaryGroupOf J).inter (isClosed_eq ?_ continuous_const)).inter <|
-    isClosed_iInter fun v ↦ isClosed_iInter fun w ↦ isClosed_iInter fun _ ↦
-      isClosed_iInter fun _ ↦ isClosed_eq ?_ continuous_const
+    isClosed_biInter fun v _ ↦ isClosed_biInter fun w _ ↦ isClosed_eq ?_ continuous_const
   · exact hc.matrix_mul continuous_const
   · exact continuous_const.dotProduct (continuous_const.matrix_mulVec
       (hc.matrix_mulVec continuous_const))

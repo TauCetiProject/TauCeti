@@ -15,8 +15,9 @@ Let `J` be the Gram matrix of a sesquilinear form `⟨w, v⟩ = star w ⬝ᵥ J 
 and let `A` be a matrix, with column span also written `A`. The subgroup `Matrix.unipotentRadical J
 A` of `GL_n(R)` consists of the `g` preserving the form that fix the columns of `A` and act
 trivially on the form restricted to `A^⊥ = {v | Aᴴ J v = 0}`: `⟨w, g v⟩ = ⟨w, v⟩` for `v, w ∈ A^⊥`.
-In the usual unitary-group setting, a nondegenerate Hermitian form `J` over a field, with totally
-isotropic columns of `A` and `A^⊥⊥ = A`, these are the elements of the stabiliser of `A` acting
+In the usual unitary-group setting, a nondegenerate Hermitian form `J` over a quadratic field
+extension with its nontrivial involution, with totally isotropic columns of `A` and `A^⊥⊥ = A`,
+these are the elements of the stabiliser of `A` acting
 trivially on `A` and on `A^⊥ / A`: the unipotent radical of that parabolic subgroup. In general it
 is only the subgroup cut out by these matrix conditions.
 
@@ -48,10 +49,10 @@ variable {n m R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [StarRing R]
 variable (J A) in
 /-- The elements `g` of `unitaryGroupOf J` with `g A = A` and
 `star w ⬝ᵥ J *ᵥ (g *ᵥ v) = star w ⬝ᵥ J *ᵥ v` for all `v` and `w` in `A^⊥ = {v | Aᴴ J v = 0}`.
-For a nondegenerate Hermitian `J` over a field, with totally isotropic columns of `A` and
-`A^⊥⊥ = A`, this is the **unipotent radical** of the stabiliser of the span of `A`. In general it
-need not be unipotent: for `J = 0` it is the pointwise stabiliser of the columns of `A`, all of
-`GL_n(R)` if also `A = 0`. -/
+For a nondegenerate Hermitian `J` over a quadratic field extension with its nontrivial
+involution, with totally isotropic columns of `A` and `A^⊥⊥ = A`, this is the **unipotent
+radical** of the stabiliser of the span of `A`. In general it need not be unipotent: for `J = 0`
+it is the pointwise stabiliser of the columns of `A`, all of `GL_n(R)` if also `A = 0`. -/
 def unipotentRadical : Subgroup (GL n R) where
   carrier := {g | g ∈ unitaryGroupOf J ∧ (g : Matrix n n R) * A = A ∧
     ∀ v w : n → R, (Aᴴ * J) *ᵥ v = 0 → (Aᴴ * J) *ᵥ w = 0 →
@@ -64,9 +65,8 @@ def unipotentRadical : Subgroup (GL n R) where
     rw [Units.val_mul, ← mulVec_mulVec, hg.2.2 _ w hv' hw, hh.2.2 v w hv hw]
   inv_mem' {g} hg := by
     have hgA : (↑g⁻¹ : Matrix n n R) * A = A := by
-      calc (↑g⁻¹ : Matrix n n R) * A = ↑g⁻¹ * ((g : Matrix n n R) * A) := by rw [hg.2.1]
-        _ = A := by rw [← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-          Matrix.one_mul]
+      rw [← invOf_units]
+      exact (Matrix.invOf_mul_eq_iff_eq_mul_left (C := (g : Matrix n n R))).2 hg.2.1.symm
     refine ⟨inv_mem hg.1, hgA, fun v w hv hw ↦ ?_⟩
     -- Apply the condition for `g` to `u = g⁻¹ v`, which again lies in `A^⊥`.
     have hu := mulVec_mem_orthogonal_of_mem_unitaryGroupOf (inv_mem hg.1) hgA hv
