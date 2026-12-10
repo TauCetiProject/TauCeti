@@ -115,12 +115,19 @@ theorem conductance_nonneg {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j) (S :
   div_nonneg (cutWeight_nonneg hW S)
     (le_min (graphVolume_nonneg hW S) (graphVolume_nonneg hW Sᶜ))
 
-/-- For nonnegative weights, a set of volume `0` has conductance `0`. -/
+/-- A set whose volume or complement volume, whichever is smaller, is `0` has conductance `0`. -/
+theorem conductance_eq_zero_of_min_graphVolume_eq_zero (W : Matrix V V ℝ) {S : Finset V}
+    (h : min (graphVolume W S) (graphVolume W Sᶜ) = 0) : conductance W S = 0 := by
+  rw [conductance_def, h, div_zero]
+
+/-- For nonnegative weights, a set of volume `0`, or whose complement has volume `0`, has
+conductance `0`. -/
 theorem conductance_eq_zero_of_graphVolume_eq_zero {W : Matrix V V ℝ} (hW : ∀ i j, 0 ≤ W i j)
-    {S : Finset V} (hS : graphVolume W S = 0) : conductance W S = 0 := by
-  have hcut : cutWeight W S = 0 :=
-    le_antisymm (hS ▸ cutWeight_le_graphVolume hW S) (cutWeight_nonneg hW S)
-  rw [conductance_def, hcut, zero_div]
+    {S : Finset V} (hS : graphVolume W S = 0 ∨ graphVolume W Sᶜ = 0) : conductance W S = 0 := by
+  apply conductance_eq_zero_of_min_graphVolume_eq_zero
+  rcases hS with h | h
+  · rw [h]; exact min_eq_left (graphVolume_nonneg hW Sᶜ)
+  · rw [h]; exact min_eq_right (graphVolume_nonneg hW S)
 
 /-- In a weighted graph the conductance of every set of vertices is at most `1`. -/
 theorem conductance_le_one {W : Matrix V V ℝ} (hW : IsWeightedGraph W) (S : Finset V) :
@@ -218,7 +225,7 @@ theorem cheegerConstant_eq_zero_of_degree_eq_zero {W : Matrix V V ℝ} (hW : ∀
     have hSu : ({i} : Finset V) ≠ univ := fun h ↦ hj (mem_singleton.1 (h ▸ mem_univ j))
     have h0 : graphVolume W {i} = 0 := by rw [graphVolume_def, sum_singleton, hi]
     exact le_antisymm ((cheegerConstant_le_conductance W (singleton_nonempty i) hSu).trans_eq
-      (conductance_eq_zero_of_graphVolume_eq_zero hW h0)) (cheegerConstant_nonneg hW)
+      (conductance_eq_zero_of_graphVolume_eq_zero hW (.inl h0))) (cheegerConstant_nonneg hW)
 
 /-- **The isoperimetric form of the Cheeger constant.** For nonnegative weights, every set `S` of
 vertices has `h min (vol S) (vol Sᶜ) ≤ cut(S)`, where `h` is the Cheeger constant. -/
