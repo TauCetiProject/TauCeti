@@ -33,6 +33,11 @@ in measure to a strongly measurable limit.
   convergence in `κ`-measure for every finite `κ ≪ μ`.
 * `MeasureTheory.tendstoInMeasure_iff_forall_restrict`: for an equivalent finite measure `κ`,
   convergence in `κ`-measure is local convergence in `μ`-measure.
+* `MeasureTheory.tendstoInMeasure_restrict_of_tendsto_ae`: almost everywhere convergence of a
+  sequence gives local convergence in measure.
+* `MeasureTheory.exists_seq_tendsto_ae_of_forall_restrict`: local convergence in measure along a
+  nontrivial countably generated filter gives almost everywhere convergence along a sequence
+  tending to that filter.
 * `TauCeti.L0.tendsto_iff_forall_tendstoInMeasure_restrict`: the pseudometric of `L0 E κ`
   induces local convergence in `μ`-measure.
 * `TauCeti.L0.cauchySeq_of_forall_restrict`: local Cauchy sequences in measure are Cauchy in
@@ -69,6 +74,33 @@ theorem tendstoInMeasure_iff_forall_restrict [IsFiniteMeasure κ] [SigmaFinite �
   have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hμA.ne
   exact TendstoInMeasure.mono_ac h
     ((Measure.absolutelyContinuous_of_le Measure.restrict_le_self).trans hμκ)
+
+end MeasureTheory
+
+namespace MeasureTheory
+
+variable {α ι E : Type*} {m : MeasurableSpace α} {μ : Measure α} [PseudoEMetricSpace E]
+  {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {f : ι → α → E} {g : α → E}
+
+/-- A sequence of a.e. strongly measurable functions converging almost everywhere converges in
+measure on every set of finite measure. No σ-finiteness is needed. -/
+theorem tendstoInMeasure_restrict_of_tendsto_ae {u : ℕ → α → E}
+    (hu : ∀ n, AEStronglyMeasurable (u n) μ)
+    (hug : ∀ᵐ x ∂μ, Tendsto (fun n ↦ u n x) atTop (𝓝 (g x))) {A : Set α} (hA : μ A < ∞) :
+    TendstoInMeasure (μ.restrict A) u atTop g :=
+  have : IsFiniteMeasure (μ.restrict A) := isFiniteMeasure_restrict.2 hA.ne
+  tendstoInMeasure_of_tendsto_ae (fun n ↦ (hu n).restrict) (ae_restrict_of_ae hug)
+
+/-- On a σ-finite measure space, a family converging locally in measure along a nontrivial
+countably generated filter converges almost everywhere along some sequence tending to that
+filter. -/
+theorem exists_seq_tendsto_ae_of_forall_restrict [SigmaFinite μ]
+    (h : ∀ A, MeasurableSet A → μ A < ∞ → TendstoInMeasure (μ.restrict A) f l g) :
+    ∃ ns : ℕ → ι, Tendsto ns atTop l ∧
+      ∀ᵐ x ∂μ, Tendsto (fun n ↦ f (ns n) x) atTop (𝓝 (g x)) := by
+  obtain ⟨ns, hns, hae⟩ :=
+    (tendstoInMeasure_of_forall_restrict (toFinite_absolutelyContinuous μ) h).exists_seq_tendsto_ae'
+  exact ⟨ns, hns, by rwa [ae_toFinite] at hae⟩
 
 end MeasureTheory
 
