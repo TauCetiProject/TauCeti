@@ -276,6 +276,16 @@ theorem linearCombination_comp_compactlySupportedCoboundary (φ : G.Edge → M) 
   simp only [compactlySupportedCoboundary_apply, Option.elim_finsuppSingle, sub_smul, ite_smul,
     zero_smul, smul_sub, smul_ite, smul_zero, neg_sub]
 
+variable (R h) in
+/-- The value of the dual coboundary of `φ` at `v` is minus the pairing of `φ` with the coboundary
+of the basis vertex cochain at `v`. -/
+theorem dualCoboundary_apply_eq_neg_linearCombination (φ : G.Edge → M) (v : G.Vertex) :
+    G.dualCoboundary R M h φ v =
+      -Finsupp.linearCombination R φ
+        (G.compactlySupportedCoboundary R R h (Finsupp.single v 1)) := by
+  rw [← LinearMap.comp_apply, linearCombination_comp_compactlySupportedCoboundary,
+    LinearMap.neg_apply, Finsupp.linearCombination_single, one_smul, neg_neg]
+
 end Duality
 
 section LinearDual
