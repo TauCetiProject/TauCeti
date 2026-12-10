@@ -25,11 +25,6 @@ does not contain the empty clause and no literal is joined to its negation by ch
 directions. They also decide which clauses of width at most two a satisfiable set of width at
 most two entails.
 
-The proof of the criterion uses Zorn's lemma, which gives a maximal set `M` of literals that is
-closed under chains and contains no literal together with its negation. Maximality forces `M` to
-contain a literal of every variable, and the assignment that makes the literals of `M` true is
-then a model.
-
 ## Main definitions
 
 * `TauCeti.Propositional.Implies S a b`: the clause `{¬a, b}` belongs to `S`.
@@ -53,6 +48,13 @@ then a model.
   `TauCeti.Propositional.Satisfiable.entails_singleton_iff`: the clauses `{¬a, b}` and `{l}`
   entailed by a satisfiable clause set of width at most two.
 
+## Implementation notes
+
+The proof of the criterion uses Zorn's lemma, which gives a maximal set `M` of literals that is
+closed under chains and contains no literal together with its negation. Maximality forces `M` to
+contain a literal of every variable, and the assignment that makes the literals of `M` true is
+then a model.
+
 ## References
 
 * B. Aspvall, M. F. Plass and R. E. Tarjan, *A linear-time algorithm for testing the truth of
@@ -74,6 +76,7 @@ belongs to `S`. A unit clause `{b}` gives the single pair `(¬b, b)`. -/
 def Implies (S : Set (Clause V)) (a b : Literal V) : Prop :=
   ({a.negate, b} : Clause V) ∈ S
 
+/-- `a` implies `b` exactly when the clause `{¬a, b}` belongs to `S`. -/
 theorem implies_iff : Implies S a b ↔ ({a.negate, b} : Clause V) ∈ S := Iff.rfl
 
 /-- The negation of `a` implies `b` exactly when the clause `{a, b}` belongs to `S`. -/
@@ -91,11 +94,8 @@ from `b` to `a`. -/
 theorem reflTransGen_implies_negate_negate_iff :
     ReflTransGen (Implies S) a.negate b.negate ↔ ReflTransGen (Implies S) b a := by
   have key : ∀ {a b : Literal V}, ReflTransGen (Implies S) a b →
-      ReflTransGen (Implies S) b.negate a.negate := by
-    intro a b h
-    induction h with
-    | refl => exact .refl
-    | tail _ hbc ih => exact ih.head (implies_negate_negate_iff.2 hbc)
+      ReflTransGen (Implies S) b.negate a.negate := fun h ↦
+    (reflTransGen_swap.2 h).lift Literal.negate fun _ _ hxy ↦ implies_negate_negate_iff.2 hxy
   exact ⟨fun h ↦ by simpa using key h, key⟩
 
 /-- Soundness of an implication: if `a` implies `b`, a model of `S` that makes `a` true makes `b`
@@ -114,16 +114,19 @@ theorem Models.apply_eq_of_reflTransGen_implies (hτ : Models τ S)
   | refl => exact ha
   | tail _ hbc ih => exact hτ.apply_eq_of_implies hbc ih
 
+/-- If there is a chain from `a` to `¬a`, every model of `S` makes `a` false. -/
+theorem Models.apply_ne_of_reflTransGen_implies_negate (hτ : Models τ S)
+    (h : ReflTransGen (Implies S) a a.negate) : τ a.1 ≠ a.2 := fun ha ↦ by
+  simpa [ha] using hτ.apply_eq_of_reflTransGen_implies h ha
+
 /-- In a satisfiable clause set no literal is joined to its negation by chains in both
 directions. -/
 theorem Satisfiable.not_reflTransGen_implies_negate (h : Satisfiable S) (l : Literal V) :
     ¬(ReflTransGen (Implies S) l l.negate ∧ ReflTransGen (Implies S) l.negate l) := by
   obtain ⟨τ, hτ⟩ := satisfiable_iff.1 h
   rintro ⟨h₁, h₂⟩
-  by_cases hl : τ l.1 = l.2
-  · have hn := hτ.apply_eq_of_reflTransGen_implies h₁ hl
-    simp [hl] at hn
-  · exact hl (hτ.apply_eq_of_reflTransGen_implies h₂ (by simpa using Bool.eq_not_of_ne hl))
+  have hl := hτ.apply_ne_of_reflTransGen_implies_negate h₁
+  exact hl (hτ.apply_eq_of_reflTransGen_implies h₂ (by simpa using Bool.eq_not_of_ne hl))
 
 /-- If a clause `C` of `S` has at most two literals, then for each literal `x` of `C` the
 negation of `x` implies some literal of `C`: the other literal of `C`, or `x` itself when `C` is
@@ -140,22 +143,6 @@ theorem exists_mem_implies_negate_of_mem (hC : C ∈ S) (hC₂ : C.card ≤ 2) (
     have hCx : C = {x} := Finset.eq_singleton_iff_unique_mem.2 ⟨hx, h⟩
     refine ⟨x, hx, implies_negate_left_iff.2 ?_⟩
     rwa [Finset.pair_eq_singleton, ← hCx]
-
-/-- The union of a nonempty chain of sets of literals that are closed under chains of `S` and
-contain no literal together with its negation has the same two properties. -/
-private theorem sUnion_closed_consistent {c : Set (Set (Literal V))}
-    (hc : ∀ M ∈ c, (∀ a ∈ M, ∀ b, ReflTransGen (Implies S) a b → b ∈ M) ∧
-      ∀ a ∈ M, a.negate ∉ M)
-    (hchain : IsChain (· ⊆ ·) c) :
-    (∀ a ∈ ⋃₀ c, ∀ b, ReflTransGen (Implies S) a b → b ∈ ⋃₀ c) ∧
-      ∀ a ∈ ⋃₀ c, a.negate ∉ ⋃₀ c := by
-  refine ⟨?_, ?_⟩
-  · rintro a ⟨M, hM, ha⟩ b hab
-    exact Set.mem_sUnion_of_mem ((hc M hM).1 a ha b hab) hM
-  · rintro a ⟨M, hM, ha⟩ ⟨N, hN, hna⟩
-    rcases hchain.total hM hN with hMN | hNM
-    · exact (hc N hN).2 a (hMN ha) hna
-    · exact (hc M hM).2 a ha (hNM hna)
 
 /-- Adjoining to a set `M` of literals, closed under chains of `S` and without a literal together
 with its negation, all the literals reached by a chain from `j` keeps both properties, provided
@@ -185,14 +172,12 @@ private theorem union_closed_consistent {M : Set (Literal V)}
         (by simpa using reflTransGen_implies_negate_negate_iff.2 hna))
 
 /-- A maximal set of literals that is closed under chains of `S` and contains no literal together
-with its negation contains, for each literal, the literal or its negation, provided no literal is
-joined to its negation by chains in both directions. -/
-private theorem mem_or_negate_mem_of_maximal
-    (hl : ∀ l : Literal V,
-      ¬(ReflTransGen (Implies S) l l.negate ∧ ReflTransGen (Implies S) l.negate l))
-    {M : Set (Literal V)}
+with its negation contains `k` or `¬k`, provided `k` and `¬k` are not joined by chains in both
+directions. -/
+private theorem mem_or_negate_mem_of_maximal {M : Set (Literal V)}
     (hM : Maximal (fun M ↦ (∀ a ∈ M, ∀ b, ReflTransGen (Implies S) a b → b ∈ M) ∧
-      ∀ a ∈ M, a.negate ∉ M) M) (k : Literal V) :
+      ∀ a ∈ M, a.negate ∉ M) M) {k : Literal V}
+    (hk : ¬(ReflTransGen (Implies S) k k.negate ∧ ReflTransGen (Implies S) k.negate k)) :
     k ∈ M ∨ k.negate ∈ M := by
   -- A literal `j` with `j, j.negate ∉ M` has a chain to `j.negate`: otherwise the literals
   -- reached from `j` could be adjoined to `M`.
@@ -204,8 +189,8 @@ private theorem mem_or_negate_mem_of_maximal
     rw [← hM.eq_of_subset (union_closed_consistent hM.prop hjn hjj) Set.subset_union_left]
       at hjM
     exact hj hjM
-  by_contra! hk
-  exact hl k ⟨hext k hk.1 hk.2, by simpa using hext k.negate hk.2 (by simpa using hk.1)⟩
+  by_contra! hk'
+  exact hk ⟨hext k hk'.1 hk'.2, by simpa using hext k.negate hk'.2 (by simpa using hk'.1)⟩
 
 /-- Let `S` have width at most two, not contain the empty clause, and join no literal to its
 negation by chains in both directions. Then every set `T` of literals that is closed under
@@ -218,11 +203,18 @@ theorem exists_models_forall_apply_eq (hS : ∀ C ∈ S, C.card ≤ 2) (h₀ : �
     (hT : (∀ a ∈ T, ∀ b, ReflTransGen (Implies S) a b → b ∈ T) ∧ ∀ a ∈ T, a.negate ∉ T) :
     ∃ τ : V → Bool, Models τ S ∧ ∀ a ∈ T, τ a.1 = a.2 := by
   classical
-  obtain ⟨M, hTM, hM⟩ := zorn_subset_nonempty
-    {M : Set (Literal V) | (∀ a ∈ M, ∀ b, ReflTransGen (Implies S) a b → b ∈ M) ∧
-      ∀ a ∈ M, a.negate ∉ M}
-    (fun c hc hchain _ ↦ ⟨⋃₀ c, sUnion_closed_consistent (fun M hM ↦ hc hM) hchain,
-      fun _ hM ↦ Set.subset_sUnion_of_mem hM⟩) T hT
+  let P : Set (Set (Literal V)) :=
+    {M | (∀ a ∈ M, ∀ b, ReflTransGen (Implies S) a b → b ∈ M) ∧ ∀ a ∈ M, a.negate ∉ M}
+  -- The union of a chain of members of `P` is a member of `P`.
+  have hP : ∀ c ⊆ P, IsChain (· ⊆ ·) c → c.Nonempty → ∃ ub ∈ P, ∀ s ∈ c, s ⊆ ub := by
+    refine fun c hc hchain _ ↦ ⟨⋃₀ c, ⟨?_, ?_⟩, fun _ hM ↦ Set.subset_sUnion_of_mem hM⟩
+    · rintro a ⟨M, hM, ha⟩ b hab
+      exact Set.mem_sUnion_of_mem ((hc hM).1 a ha b hab) hM
+    · rintro a ⟨M, hM, ha⟩ ⟨N, hN, hna⟩
+      rcases hchain.total hM hN with hMN | hNM
+      · exact (hc hN).2 a (hMN ha) hna
+      · exact (hc hM).2 a ha (hNM hna)
+  obtain ⟨M, hTM, hM⟩ := zorn_subset_nonempty P hP T hT
   obtain ⟨hMc, hMn⟩ := hM.prop
   -- The assignment makes `v` true exactly when the positive literal of `v` belongs to `M`.
   have hlit : ∀ a ∈ M, decide ((a.1, true) ∈ M) = a.2 := by
@@ -238,7 +230,7 @@ theorem exists_models_forall_apply_eq (hS : ∀ C ∈ S, C.card ≤ 2) (h₀ : �
   by_cases hxM : x ∈ M
   · exact satisfies_of_mem hx (hlit x hxM)
   · obtain ⟨y, hy, hxy⟩ := exists_mem_implies_negate_of_mem hC (hS C hC) hx
-    have hnx := (mem_or_negate_mem_of_maximal hl hM x).resolve_left hxM
+    have hnx := (mem_or_negate_mem_of_maximal hM (hl x)).resolve_left hxM
     exact satisfies_of_mem hy (hlit y (hMc _ hnx _ (.single hxy)))
 
 /-- **The theorem of Aspvall, Plass and Tarjan**: a set of clauses with at most two literals
@@ -264,8 +256,7 @@ theorem entails_pair_of_reflTransGen_implies
   · refine satisfies_insert.2 (Or.inr (satisfies_singleton.2 ?_))
     rcases hab with hab | haa | hbb
     · exact hτ.apply_eq_of_reflTransGen_implies hab ha
-    · have hn := hτ.apply_eq_of_reflTransGen_implies haa ha
-      simp [ha] at hn
+    · exact absurd ha (hτ.apply_ne_of_reflTransGen_implies_negate haa)
     · by_contra hb
       exact hb (hτ.apply_eq_of_reflTransGen_implies hbb (by simpa using Bool.eq_not_of_ne hb))
   · exact satisfies_insert.2 (Or.inl (by simpa using Bool.eq_not_of_ne ha))
@@ -300,45 +291,5 @@ theorem Satisfiable.entails_singleton_iff (h : Satisfiable S) (hS : ∀ C ∈ S,
     (l : Literal V) :
     Entails S {l} ↔ ReflTransGen (Implies S) l.negate l := by
   simpa [Finset.pair_eq_singleton] using h.entails_pair_iff hS l.negate l
-
-/-! ### Examples -/
-
--- The unit convention: `{x}` gives the pair `(¬x, x)`.
-example (x : Literal V) : Implies {{x}} x.negate x := by
-  simp [implies_negate_left_iff]
-
--- `{{x}, {¬x}}` is unsatisfiable: `x` and `¬x` are joined by implications in both directions.
-example (x : Literal V) : ¬Satisfiable ({{x}, {x.negate}} : Set (Clause V)) := by
-  rw [satisfiable_iff_not_reflTransGen_implies _ (by simp)]
-  rintro ⟨-, hl⟩
-  refine hl x ⟨.single ?_, .single ?_⟩
-  · simp [implies_iff]
-  · simp [implies_negate_left_iff]
-
--- The condition `∅ ∉ S` is needed: `{∅}` gives no pairs at all and is unsatisfiable.
-example (a b : Literal V) : ¬Implies {∅} a b := by
-  simp [implies_iff]
-
--- The chains of `{{x, y}, {¬x, y}, {¬y}}`: `¬y → x → y` and `y → ¬y`; the set is unsatisfiable.
-example (x y : Literal V) :
-    ¬Satisfiable ({{x, y}, {x.negate, y}, {y.negate}} : Set (Clause V)) := by
-  rw [satisfiable_iff_not_reflTransGen_implies _ (by simp [Finset.card_le_two])]
-  rintro ⟨-, hl⟩
-  refine hl y ⟨.single ?_, .head (b := x) ?_ (.single ?_)⟩
-  · simp [implies_iff]
-  · exact implies_negate_left_iff.2 (by rw [Finset.pair_comm]; simp)
-  · simp [implies_iff]
-
--- A tautological clause `{x, ¬x}` gives the two loops `(x, x)` and `(¬x, ¬x)`.
-example (x : Literal V) :
-    Implies {{x, x.negate}} x x ∧ Implies {{x, x.negate}} x.negate x.negate :=
-  ⟨implies_iff.2 (by rw [Finset.pair_comm]; simp), implies_negate_left_iff.2 (by simp)⟩
-
--- The width hypothesis is needed: clauses with three literals give no pairs.
-example (S : Set (Clause V)) (hS : ∀ C ∈ S, C.card = 3) (a b : Literal V) : ¬Implies S a b :=
-  fun h ↦ by
-    have h₃ := hS _ (implies_iff.1 h)
-    have h₂ : ({a.negate, b} : Clause V).card ≤ 2 := Finset.card_le_two
-    omega
 
 end TauCeti.Propositional
