@@ -114,8 +114,7 @@ theorem isSpread_normalizedProjectedTranslate_of_isNearIsometry (hρ : ∀ g x, 
   rw [isSpread_normalizedProjectedTranslate_iff p P hc,
     ← isSpread_normalizedProjectedTranslate_iff p P ha]
   convert hspread using 2 with g
-  rw [normalizedProjectedTranslate_eq_orthogonalProjectionOnto_comp hp, LinearMap.comp_assoc,
-    LinearMap.comp_assoc, LinearMap.smul_comp, LinearMap.comp_assoc,
-    LinearEquiv.symm_comp, LinearMap.comp_id]
+  simp only [normalizedProjectedTranslate_eq_orthogonalProjectionOnto_comp hp,
+    LinearMap.comp_assoc, LinearMap.smul_comp, LinearEquiv.symm_comp, LinearMap.comp_id]
 
 end Representation.IntertwiningMap

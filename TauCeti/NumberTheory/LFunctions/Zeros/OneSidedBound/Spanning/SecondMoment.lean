@@ -97,9 +97,10 @@ theorem exists_card_mul_finrank_le_and_le_finrank_biSup_map_of_second_moment
   rw [hsup]
   exact hspan
 
-/-- **Spreading with the constants of the spanning theorem.** Let `72 ≤ b²`. The near-isometry
-bound `5/b⁴` and the moment bound with excess `9/b⁴` are tested on the scaled map
-`Q = a • P ∘ e⁻¹` in the source coordinates `e`; they give spreading with error `3/(16 b²)` of the
+/-- **Spreading with the constants of the spanning theorem.** Let `72 ≤ b²`, and let
+`Q = a • P ∘ e⁻¹` be the scaled map in the source coordinates `e`. The near-isometry bound
+`5/b⁴` on the projection of `Q` onto `range p` (the projected map at `1`) and the moment bound
+with excess `9/b⁴` on `Q` give spreading with error `3/(16 b²)` of the
 normalized projected translates of the original source map `P`, at every nonzero output scale
 `c`. This specializes
 `Representation.IntertwiningMap.isSpread_normalizedProjectedTranslate_of_isNearIsometry`. -/

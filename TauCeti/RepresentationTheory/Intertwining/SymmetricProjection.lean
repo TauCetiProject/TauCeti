@@ -16,6 +16,9 @@ For a representation `ρ` of a monoid on an inner product space, an intertwining
 to itself that is a symmetric projection is the orthogonal projection onto its range, and that
 orthogonal projection commutes with the action. No unitarity of `ρ` is needed.
 
+These lemmas are extracted from TauCetiProject/TauCeti#50604 by sqrt-of-2, where they were
+inline steps of the spreading argument.
+
 ## Main statements
 
 * `Representation.IntertwiningMap.apply_eq_starProjection_range`: an intertwining symmetric
