@@ -222,11 +222,8 @@ theorem mem_fixedUnipotentSubgroup_iff_exists (g : d.FixedPoints) :
       (((g : d.AmbientGroup) : GL (Fin 7) d.val.Closure) : Matrix (Fin 7) (Fin 7) d.val.Closure)
       with hM
     -- The matrix is a six-parameter normal form.
-    have h2 : IsRegular (2 : d.val.Closure) := by
-      have h2_eq : (2 : d.val.Closure) = -1 := by
-        linear_combination CharP.cast_eq_zero d.val.Closure 3
-      rw [h2_eq]
-      exact isUnit_one.neg.isRegular
+    have h2 : IsRegular (2 : d.val.Closure) :=
+      ((CharP.isUnit_ofNat_iff (p := 3) Nat.prime_three).mpr (by decide)).isRegular
     have hN := eq_crossUnipotentMatrix_of_preservesG2Cross h2 hg
       (preservesG2Cross_of_mem_points (g : d.AmbientGroup).property)
     -- Its entries lie in the fixed field, since the Steinberg map squares to the Frobenius.
