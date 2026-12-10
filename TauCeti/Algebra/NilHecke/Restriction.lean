@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.NilHecke.Coinvariant
+public import TauCeti.Algebra.NilHecke.Coinvariant.Basic
 public import TauCeti.Algebra.NilHecke.Concatenation
 import TauCeti.Algebra.Module.Projective.FullyInvariant
 import TauCeti.RingTheory.Ideal.AdjoinNilpotent

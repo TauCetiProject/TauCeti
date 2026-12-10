@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # The Pólya law
@@ -37,6 +38,7 @@ The Pólya law here is unrelated to the Pólya urn and to the Pólya–Eggenberg
 * `TauCeti.Probability.measureReal_polyaMeasure`: the mass of a set is the integral of the density.
 * `TauCeti.Probability.isProbabilityMeasure_polyaMeasure`: it is a probability measure for `L > 0`.
 * `TauCeti.Probability.charFun_polyaMeasure`: its characteristic function is `(1 - |t| / L)⁺`.
+* `TauCeti.Probability.isNegInvariant_polyaMeasure`: it is invariant under `x ↦ -x`.
 * `TauCeti.Probability.measureReal_polyaMeasure_tail_le`: its mass on `{x | a ≤ |x|}` is at most
   `4 / (π L a)`.
 * `TauCeti.Probability.polya_density_charFun_tail`: the three facts for the density
@@ -97,6 +99,10 @@ theorem charFun_polyaMeasure (hL : 0 < L) (t : ℝ) :
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
   simp only [Complex.real_smul]
   ring
+
+/-- The Pólya law of every parameter `L` is invariant under `x ↦ -x`, since its density is even. -/
+instance isNegInvariant_polyaMeasure (L : ℝ) : (polyaMeasure L).IsNegInvariant :=
+  Measure.isNegInvariant_withDensity fun x ↦ by rw [squaredSinc_neg_right]
 
 /-- **Tail bound for the Pólya law.** For `L ≥ 0` and `a > 0`, the Pólya law gives the set
 `{x | a ≤ |x|}` mass at most `4 / (π L a)`. -/

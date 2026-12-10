@@ -43,9 +43,7 @@ variable {S M : Type*} [CommSemiring S] [AddCommMonoid M] [Module S M]
 /-- Over a commutative semiring, the submodule `I • ⊤` is fully invariant for every ideal `I`. -/
 theorem isFullyInvariant_smul_top (I : Ideal S) : (I • ⊤ : Submodule S M).IsFullyInvariant := by
   intro f
-  rw [Submodule.smul_le]
-  intro s hs m _
-  simpa only [Submodule.mem_comap, map_smul] using Submodule.smul_mem_smul hs mem_top
+  simpa only [Submodule.comap_top] using Submodule.smul_comap_le_comap_smul f ⊤ I
 
 /-- **Fully invariant submodules of projective modules.** A submodule `N` of a projective
 module that is mapped into itself by every endomorphism is `N.colon Set.univ • ⊤`, the

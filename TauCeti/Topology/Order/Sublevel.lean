@@ -67,7 +67,10 @@ sublevel `{f ≤ b}` is homeomorphic to the whole space (`TauCeti.sublevelHomeom
 of the deformation of sublevels across a band without critical points, where the motion is the
 flow of a vector field `X` with `df(X) = -1` on the band. With its codomain restricted to the
 points of `{f ≤ b}` at which `f ≤ a`, `TauCeti.sublevelInclusion` is
-`TauCeti.sublevelInclusionHomeomorph`, a homeomorphism. The sublevels form the topological pair
+`TauCeti.sublevelInclusionHomeomorph`, a homeomorphism. The level `f⁻¹(c)` includes into the
+sublevel `{f ≤ c}` by `TauCeti.levelInclusion`, and an open sublevel `{f < c}` includes onto the
+complement of its range (`TauCeti.range_inclusion_eq_compl_range_levelInclusion`). The sublevels
+form the topological pair
 `TauCeti.sublevelPair f : ({f ≤ b}, {f ≤ a})`, whose relative homology measures the change in
 topology across the band; for `a ≤ a'` and `b ≤ b'` it includes into `({f ≤ b'}, {f ≤ a'})` by
 `TauCeti.sublevelPairInclusion`. The band itself, relative to its lower level, is the pair
@@ -288,6 +291,21 @@ theorem sublevelInclusion_sublevelInclusion {X β : Type*} [TopologicalSpace X] 
       sublevelInclusion f a c (hab.trans hbc) x :=
   Subtype.ext (rfl)
 
+/-- A retraction `r` of `{f ≤ b}` onto `{f ≤ a}`, one with
+`r ∘ TauCeti.sublevelInclusion f a b = id`, fixes the points of `{f ≤ b}` at which `f ≤ a`. -/
+theorem coe_apply_of_leftInverse_sublevelInclusion {X β : Type*} [TopologicalSpace X] [Preorder β]
+    {f : X → β} {a b : β} {hab : a ≤ b} {r : {x | f x ≤ b} → {x | f x ≤ a}}
+    (hr : ∀ x, r (sublevelInclusion f a b hab x) = x) (x : {x | f x ≤ b}) (hx : f x ≤ a) :
+    (r x : X) = x :=
+  congrArg Subtype.val (hr ⟨x, hx⟩)
+
+/-- A map `r : {f ≤ b} → {f ≤ a}` which fixes the points of `{f ≤ b}` at which `f ≤ a` sends such
+a point `x` to the same point `y = x` of `{f ≤ a}`. -/
+theorem apply_eq_mk_of_coe_apply_eq {X β : Type*} [Preorder β] {f : X → β} {a b : β}
+    {r : {x | f x ≤ b} → {x | f x ≤ a}} (hr : ∀ x : {x | f x ≤ b}, f x ≤ a → (r x : X) = x)
+    (x : {x | f x ≤ b}) {y : X} (hy : f y ≤ a) (hxy : (x : X) = y) : r x = ⟨y, hy⟩ :=
+  Subtype.ext ((hr x (hxy ▸ hy)).trans hxy)
+
 /-- The inclusion `{f ≤ a} → {f ≤ b}` of sublevels is the inclusion of sets. -/
 theorem sublevelInclusion_eq_inclusion {X β : Type*} [TopologicalSpace X] [Preorder β]
     (f : X → β) {a b : β} (hab : a ≤ b) :
@@ -301,6 +319,34 @@ theorem range_sublevelInclusion {X β : Type*} [TopologicalSpace X] [Preorder β
     {a b : β} (hab : a ≤ b) :
     range (sublevelInclusion f a b hab) = ((↑) ⁻¹' {x | f x ≤ a} : Set {x | f x ≤ b}) :=
   range_inclusion (sublevel_mono f hab)
+
+/-- The inclusion `f⁻¹(c) → {f ≤ c}` of a level of `f` into its sublevel. -/
+def levelInclusion {X β : Type*} [TopologicalSpace X] [Preorder β] (f : X → β) (c : β) :
+    C({x // f x = c}, {x | f x ≤ c}) :=
+  ⟨fun y ↦ ⟨y, y.property.le⟩, continuous_subtypeVal.subtype_mk _⟩
+
+@[simp]
+theorem coe_levelInclusion_apply {X β : Type*} [TopologicalSpace X] [Preorder β] (f : X → β)
+    (c : β) (y : {x // f x = c}) : (levelInclusion f c y : X) = y :=
+  (rfl)
+
+/-- The range of the inclusion `f⁻¹(c) → {f ≤ c}` consists of the points of `{f ≤ c}` at which
+`f = c`. -/
+theorem range_levelInclusion {X β : Type*} [TopologicalSpace X] [Preorder β] (f : X → β)
+    (c : β) : range (levelInclusion f c) = {y : {x | f x ≤ c} | f y = c} := by
+  ext y
+  exact ⟨fun ⟨z, hz⟩ ↦ hz ▸ z.property, fun hy ↦ ⟨⟨y, hy⟩, rfl⟩⟩
+
+/-- **The open sublevel is the complement of the level in the closed sublevel.** If `U` is the
+open sublevel `{f < c}`, its inclusion into the sublevel `{f ≤ c}` has range the complement of
+the range of the level `f⁻¹(c)`. -/
+theorem range_inclusion_eq_compl_range_levelInclusion {X β : Type*} [TopologicalSpace X]
+    [PartialOrder β] {f : X → β} {c : β} {U : Set X} (hU : ∀ x, x ∈ U ↔ f x < c)
+    (h : U ⊆ {x | f x ≤ c}) :
+    range (inclusion h) = (range (levelInclusion f c))ᶜ := by
+  ext y
+  rw [range_inclusion, range_levelInclusion, mem_compl_iff]
+  exact (hU y).trans y.property.lt_iff_ne
 
 /-- The inclusion of the sublevel `{f ≤ a}` onto the points of the sublevel `{f ≤ b}` at which
 `f ≤ a`, for `a ≤ b`, as a homeomorphism: `TauCeti.sublevelInclusion f a b hab` with its codomain

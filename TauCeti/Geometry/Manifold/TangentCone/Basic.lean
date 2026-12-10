@@ -25,7 +25,8 @@ on itself it is the tangent cone of `s` (`TauCeti.mtangentConeAt_eq_tangentConeA
 with charts in its model space it is read in the preferred chart itself
 (`TauCeti.mtangentConeAt_eq_tangentConeAt_chartAt`); read in any other chart around `y`, it is
 carried onto the tangent cone in that chart by the derivative of the transition map
-(`TauCeti.image_mtangentConeAt_eq_tangentConeAt`). The velocity of an integral curve that stays
+(`TauCeti.image_mtangentConeAt_eq_tangentConeAt`). It only depends on `s` near `y`
+(`TauCeti.mtangentConeAt_inter_nhds`). The velocity of an integral curve that stays
 in `s` lies in it (`IsMIntegralCurveAt.mem_mtangentConeAt`). At an accumulation point of `s` it
 contains a nonzero vector when the model space is proper
 (`TauCeti.mtangentConeAt_nonempty_of_properSpace`). On a manifold without boundary, the tangent
@@ -64,6 +65,7 @@ at `y`.
 
 * `TauCeti.mtangentConeAt`: the tangent cone of a subset of a manifold, read in the preferred
   chart.
+* `TauCeti.mtangentConeAt_inter_nhds`: the tangent cone only depends on the set near the point.
 * `TauCeti.mtangentConeAt_nonempty_of_properSpace`: at an accumulation point of the set, the
   tangent cone contains a nonzero vector.
 * `TauCeti.mtangentConeAt_eq_univ_of_mem_nhds`, `TauCeti.span_mtangentConeAt_eq_top_of_mem_nhds`:
@@ -140,6 +142,16 @@ variable {I}
 theorem mtangentConeAt_mono {s t : Set M} (hst : s ⊆ t) (y : M) :
     mtangentConeAt I s y ⊆ mtangentConeAt I t y :=
   tangentConeAt_mono (inter_subset_inter_left _ (preimage_mono hst))
+
+/-- The tangent cone of a set at `y` only depends on the set near `y`: intersecting it with a
+neighbourhood of `y` does not change it. This is the manifold form of
+`tangentConeAt_inter_nhds`. -/
+theorem mtangentConeAt_inter_nhds {s t : Set M} {y : M} (ht : t ∈ 𝓝 y) :
+    mtangentConeAt I (s ∩ t) y = mtangentConeAt I s y := by
+  have h := nhdsWithin_inter_of_mem'
+    (extChartAt_preimage_mem_nhdsWithin (I := I) (s := s) (mem_nhdsWithin_of_mem_nhds ht))
+  rw [mtangentConeAt_def, mtangentConeAt_def, ← tangentConeAt_congr h, preimage_inter,
+    inter_right_comm]
 
 /-- For a normed space modelled on itself, the tangent cone of a subset is its tangent cone in the
 usual sense. -/

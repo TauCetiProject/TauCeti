@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.AwayFromLevel
 
 import TauCeti.Algebra.Group.Semiconj

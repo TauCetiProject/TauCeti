@@ -36,6 +36,8 @@ coordinates, including one-sided approaches to the branch cut.
   `1` using `Complex.norm_exp_I_mul_ofReal_sub_one`.
 * `Complex.eq_mul_one_add_cexp_neg_log_mul_sub_one`: scalar reconstruction
   `y = p₀ * (1 + (exp (-log p₀) * y - 1))` for `p₀ ≠ 0`.
+* `Complex.exp_neg_natCast_mul_log_mul_pow`: `exp (-(n * log z)) * z ^ n = 1` for `z ≠ 0`, the
+  cancellation of `z ^ (-n)` against `z ^ n` written through the logarithm.
 * `Complex.eventually_log_mul_one_add`: for `p₀ ∈ Complex.slitPlane` and `u → 0` along a filter,
   eventually `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
 * `Complex.tendsto_log_ofReal_add_sub_log_ofReal`: for every `z : ℂ`,
@@ -82,6 +84,12 @@ theorem eq_mul_one_add_cexp_neg_log_mul_sub_one (p₀ : ℂ) (hp₀ : p₀ ≠ 0
   rw [exp_neg, exp_log hp₀]
   field_simp [hp₀]
   ring
+
+/-- `exp (-(n * log z)) * z ^ n = 1` for `z ≠ 0` and `n : ℕ`: `exp (-(n * log z))` is the
+inverse of `z ^ n`. -/
+theorem exp_neg_natCast_mul_log_mul_pow {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
+    exp (-(n * log z)) * z ^ n = 1 := by
+  rw [exp_neg, exp_natCast_mul, exp_log hz, inv_mul_cancel₀ (pow_ne_zero _ hz)]
 
 /-- Local branch law for the principal complex logarithm: when `p₀ ∈ Complex.slitPlane` and
 `u → 0` along `l`, eventually

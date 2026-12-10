@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Category.CommAlgCat.Away.Points
 public import TauCeti.Algebra.Category.Ring.Projective.Line.MultiHomogeneousIdeal
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
 
 /-!
 # Principal opens of affine space inside products of the projective line

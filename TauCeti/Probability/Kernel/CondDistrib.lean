@@ -33,6 +33,8 @@ masses.
 
 ## Main statements
 
+* `ProbabilityTheory.condDistrib_snd_fst_compProd` — under a joint kernel law `μ ⊗ₘ κ`, the
+  conditional distribution of the second coordinate given the first is `κ`, `μ`-almost everywhere.
 * `ProbabilityTheory.condDistrib_pair_ae_eq_compProd` — the conditional distribution of a pair
   `(Y, Z)` given `X` is `condDistrib Y X ⊗ₖ condDistrib Z (X, Y)`.
 * `ProbabilityTheory.condDistrib_ae_eq_comp` — the identity above.
@@ -50,6 +52,19 @@ public section
 open MeasureTheory
 
 namespace ProbabilityTheory
+
+/-- Under the joint law of a finite measure `μ` and a Markov kernel `κ`, the conditional
+distribution of the second coordinate given the first is `κ`, `μ`-almost everywhere. -/
+theorem condDistrib_snd_fst_compProd {α Ω : Type*} [MeasurableSpace α] [MeasurableSpace Ω]
+    [StandardBorelSpace Ω] [Nonempty Ω] (μ : Measure α) [IsFiniteMeasure μ]
+    (κ : Kernel α Ω) [IsMarkovKernel κ] :
+    condDistrib Prod.snd Prod.fst (μ ⊗ₘ κ) =ᵐ[μ] κ := by
+  have hfst : (μ ⊗ₘ κ).map Prod.fst = μ := Measure.fst_compProd μ κ
+  have h := condDistrib_ae_eq_of_measure_eq_compProd_of_measurable
+    (μ := μ ⊗ₘ κ) measurable_fst measurable_snd (κ := κ)
+    -- Pairing the two projections is the identity on the joint space.
+    (by simp only [Prod.mk.eta, Measure.map_id', hfst])
+  simpa only [hfst] using h
 
 variable {Ω β γ δ : Type*} [MeasurableSpace Ω] [MeasurableSpace β] [MeasurableSpace γ]
   [MeasurableSpace δ] [StandardBorelSpace γ] [Nonempty γ] [StandardBorelSpace δ] [Nonempty δ]

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Data.ZMod.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.EuclideanDomain
 import Mathlib.FieldTheory.Finite.Basic
 
 /-!

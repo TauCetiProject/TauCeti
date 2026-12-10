@@ -11,13 +11,12 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCh
 # Weyl's character formula for a product of general linear groups
 
 Let `R` be an integral domain, `ι` a finite index type, and for each `v : ι` let `μ v` be a
-Young diagram, `e v` an integer and `g v ∈ GL_{N v}(R)`. There is no Schur module of the product
-group `∏ v, GL_{N v}(R)` in the library, so the character of the external tensor product of the
-representations of weights `(μ v, e v)` is recorded factorwise: `prodSchurChar` is *defined* as
-the product over `v` of the factor traces — it is not the trace of a product-group
-representation object, since no such object exists in the library. For the tensor product
-representation this product is the trace, since the trace of a tensor product is the product of
-the traces.
+Young diagram, `e v` an integer and `g v ∈ GL_{N v}(R)`. The character of the external tensor
+product of the representations of weights `(μ v, e v)` is recorded factorwise: `prodSchurChar` is
+defined as the product over `v` of the factor traces. The corresponding product-group
+representation object `TauCeti.DualWeylModule.prodSchurRep` and the identification
+`TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar` are proved in
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep`.
 
 ## Main results
 
@@ -49,13 +48,12 @@ namespace DualWeylModule
 
 variable {R : Type*} [CommRing R] [IsDomain R] {ι : Type*} [Fintype ι]
 
-/-- **The character of a product of determinant-twisted Schur representations**, *defined*
+/-- **The character of a product of determinant-twisted Schur representations**, defined
 factorwise as the product over `v` of the traces of the representations of weights `(μ v, e v)`
-at `g v`. This is a definition, not the trace of a product-group representation object: the
-library has no Schur module of the product group `∏ v, GL_{N v}(R)` and no tensor-product
-representation over the family, and `prodSchurChar` does not assert that one exists. The
-definition records the scalar that such a representation would have as its character, since
-for the external tensor product representation the trace is the product of the factor traces. -/
+at `g v`. This equals the trace of the product-group representation
+`TauCeti.DualWeylModule.prodSchurRep` (see
+`TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar` in
+`TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep`). -/
 noncomputable def prodSchurChar (N : ι → ℕ) (μ : ι → YoungDiagram) (e : ι → ℤ)
     [∀ v, DecidableEq (BoundedSSYT (N v) (μ v))]
     (g : ∀ v, GL (Fin (N v)) R) : R :=

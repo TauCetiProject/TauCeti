@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Unitary
-public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Residue
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 
@@ -15,9 +14,10 @@ import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 # Norm-one finite ideles at split places of CM fields
 
 At a place distinct from its conjugate, any residue unit lifts to an integral norm-one finite
-idele that is `1` away from the pair. The lift uses `FiniteAdeleRing.unitsOfAdicCompletion`
-and `FiniteAdeleRing.unitsProj_star_eq_one_iff`. Choosing a generator of the residue unit group
-then gives a scaling whose residue has order `Nm(w) - 1`. By `orderOf_dvd_iff_pow_eq_one`,
+idele that is `1` away from the pair. The lift divides the embedded local unit
+`FiniteAdeleRing.integralUnitsOfAdicCompletion` by its conjugate. Choosing a generator of the
+residue unit group then gives a scaling whose residue has order `Nm(w) - 1`.
+By `orderOf_dvd_iff_pow_eq_one`,
 its `i`-th power reduces to `1` exactly when `Nm(w) - 1` divides `i`.
 
 The generator construction follows `New.Data.exists_isScalingAt_valuation_pow_iff` in
@@ -43,24 +43,16 @@ theorem exists_unitary_integral_idele_reduction_eq {E : Type*} [Field E] [Number
       (∀ v, v ≠ w → v ≠ w.conjPlace → unitsProj E v z = 1) ∧
       w.integralUnitsReduction z = r := by
   obtain ⟨u, rfl⟩ := (w.adicCompletionIntegers E).surjective_unitGroupToResidueFieldUnits r
-  let a := unitsOfAdicCompletion E w (u : (w.adicCompletion E)ˣ)
-  have ha : a ∈ integralUnits (𝓞 E) E := unitsOfAdicCompletion_mem_integralUnits_iff.mpr
-    ((Valuation.mem_unitGroup_iff _ Valued.v _).mp u.property)
-  have hstar : star a ∈ integralUnits (𝓞 E) E := star_mem_integralUnits_iff.mpr ha
-  let z : integralUnits (𝓞 E) E := ⟨a * (star a)⁻¹, (integralUnits (𝓞 E) E).mul_mem ha
-    ((integralUnits (𝓞 E) E).inv_mem hstar)⟩
-  have hproj (v : HeightOneSpectrum (𝓞 E)) (hv : v ≠ w.conjPlace) :
-      unitsProj E v z = unitsProj E v a := by
-    have hcv : v.conjPlace ≠ w := fun h ↦ hv ((conjPlace_conjPlace v).symm.trans (congrArg _ h))
-    have hstarOne := (unitsProj_star_eq_one_iff (v := v) (a := a)).2
-      (unitsProj_unitsOfAdicCompletion_of_ne hcv (u : (w.adicCompletion E)ˣ))
-    have hz : (z : (𝔸ᶠ[E])ˣ) = a * (star a)⁻¹ := rfl
-    simp only [hz, map_mul, map_inv, hstarOne, inv_one, mul_one]
-  refine ⟨z, (Unitary.mul_inv_mem_iff a (star a)).mpr ?_,
-    fun v hv hvc ↦ (hproj v hvc).trans (unitsProj_unitsOfAdicCompletion_of_ne hv _),
-    integralUnitsReduction_eq_of_unitsProj_eq w z u
-      ((hproj w hw.symm).trans (unitsProj_unitsOfAdicCompletion w _))⟩
-  rw [star_star, mul_comm]
+  let a := integralUnitsOfAdicCompletion E w u
+  refine ⟨a / star a, ?_, fun v hv hvc ↦ ?_, ?_⟩
+  · rw [Subgroup.coe_div, coe_star_integralUnits, div_eq_mul_inv, Unitary.mul_inv_mem_iff,
+      star_star, mul_comm]
+  · have hc : v.conjPlace ≠ w := (Function.Involutive.eq_iff conjPlace_conjPlace).not.mpr hvc
+    rw [Subgroup.coe_div, coe_star_integralUnits, map_div, coe_integralUnitsOfAdicCompletion,
+      unitsProj_unitsOfAdicCompletion_of_ne hv,
+      (unitsProj_star_eq_one_iff).mpr (unitsProj_unitsOfAdicCompletion_of_ne hc _), div_one]
+  · rw [map_div, w.integralUnitsReduction_integralUnitsOfAdicCompletion,
+      w.integralUnitsReduction_star_integralUnitsOfAdicCompletion_of_ne hw.symm, div_one]
 
 /-- At a split place of a CM number field there is an integral norm-one finite idele,
 trivial away from the conjugate pair, whose residue has order equal to the absolute norm

@@ -477,6 +477,13 @@ theorem complexifyLinearMap_apply (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N
     complexifyLinearMap D f = ofReal (D f.re) + Complex.I • ofReal (D f.im) :=
   (rfl)
 
+/-- The complexification of the identity is the identity. -/
+@[simp]
+theorem complexifyLinearMap_id :
+    complexifyLinearMap (LinearMap.id : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮I, M; ℝ⟯) = LinearMap.id := by
+  ext1 f
+  exact ofReal_re_add_I_smul_im f
+
 /-- The complexification of `D` extends `D` from real to complex functions. -/
 theorem complexifyLinearMap_ofReal (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N; ℝ⟯) (u : C^n⟮I, M; ℝ⟯) :
     complexifyLinearMap D (ofReal u) = ofReal (D u) := by

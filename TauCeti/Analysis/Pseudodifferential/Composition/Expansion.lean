@@ -70,6 +70,10 @@ and proves its order estimate.
   does not depend on the position near `K`.
 * `TauCeti.Symbol.isAsymptoticSum_sharp`: `a # b ∼ ∑ₖ sharpTerm a b k` as an asymptotic sum
   (`TauCeti.Symbol.IsAsymptoticSum`), so the terms determine `a # b` modulo smoothing symbols.
+* `TauCeti.Symbol.coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder`: if the smooth
+  functions `ψ` and `χ` have disjoint supports (and the multiplication symbol of `χ` has compact
+  spatial support), every term of the expansion of `(ψ a) # χ` vanishes, so `(ψ a) # χ` is the
+  remainder `R_N(ψ a, χ)` after `N` terms, for every `N`.
 * `TauCeti.Symbol.exists_coefficient_eq_sharp_sub_sharp`: if `a` and `b` both have compact
   spatial support and their values commute pointwise, for instance for scalar symbols, the
   commutator symbol `a # b - b # a` has order `m' + m - 1`.
@@ -950,6 +954,37 @@ theorem isAsymptoticSum_sharp (hb : b.HasCompactSpatialSupport) :
     IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k) (inclusion (by simp) (a.sharp b hb))
       (a.sharpTerm b) :=
   isAsymptoticSum_iff.2 fun N ↦ ⟨a.sharpRemainder b hb N, by simp⟩
+
+section SeparatedSupports
+
+variable [CompleteSpace V] {ψ χ : CoordinateSpace n → ℂ}
+
+/-- **The composition `(ψ a) # χ` is its own remainder.** If the smooth functions `ψ` and `χ`
+have disjoint supports, every term of the composition expansion of `(ψ a) # χ`, for `ψ a` the
+symbol `ψ(x) a(x, ξ)` and `χ` the symbol of multiplication by `χ`, vanishes: at each position
+either `ψ a` or `χ` vanishes nearby. So `(ψ a) # χ` is the remainder `R_N(ψ a, χ)` of the
+expansion after `N` terms, for every `N`. -/
+theorem coefficient_smulLeft_sharp_ofSpatial_eq_sharpRemainder (a : Symbol n V W m)
+    (hψ : ContDiff ℝ ∞ ψ) (hχ : ContDiff ℝ ∞ χ)
+    (hb : (ofSpatial (fun x ↦ χ x • ContinuousLinearMap.id ℂ V)
+      (hχ.smul contDiff_const)).HasCompactSpatialSupport)
+    (hψχ : Disjoint (tsupport ψ) (tsupport χ)) (N : ℕ) :
+    ((smulLeft hψ a).sharp _ hb).coefficient =
+      ((smulLeft hψ a).sharpRemainder _ hb N).coefficient := by
+  rw [coefficient_sharpRemainder, Finset.sum_eq_zero fun k _ ↦ ?_, sub_zero]
+  funext ⟨x, ξ⟩
+  by_cases hx : x ∈ tsupport χ
+  · -- Near `x` the function `ψ` vanishes, and with it `ψ a`.
+    have hψx := notMem_tsupport_iff_eventuallyEq.1 (hψχ.notMem_of_mem_right hx)
+    exact coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_left
+      (((continuous_fst.tendsto (x, ξ)).eventually hψx).mono fun p hp ↦ by simp [hp]) _ k
+  · -- Near `x` the function `χ` vanishes, and with it the symbol of multiplication by `χ`.
+    have hχx := notMem_tsupport_iff_eventuallyEq.1 hx
+    exact coefficient_sharpTerm_eq_zero_of_eventuallyEq_zero_right
+      (((continuous_fst.tendsto (x, ξ)).eventually hχx).mono fun p hp ↦ by
+        simp [coefficient_ofSpatial, hp]) _ k
+
+end SeparatedSupports
 
 end Symbol
 

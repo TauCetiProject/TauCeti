@@ -26,6 +26,11 @@ statement quantifies over.
   or are incompatible with `q`. Some hypothesis is needed: if `p < q` are the only conditions,
   then `P` is not separative, both are sent to `⊤`, and the filter `{q}` generates a filter
   containing `e p`.
+* More generally, if the images of a family of conditions `r j` lie below `b` and have supremum
+  `b`, then a filter `G` meeting the dense set of conditions that strengthen some `r j` or have
+  image disjoint from `b` contains `b` in `U_G` exactly when it contains some `r j`. This is how a
+  generic filter reads a weight `b` that a name lists through such a refining family, for instance
+  through a maximal antichain below `b`.
 * `U_G` contains `b` or `bᶜ` exactly when `G` meets the dense open set of conditions whose image
   lies below `b` or below `bᶜ`. Hence `U_G` is prime, that is an ultrafilter, exactly when `G`
   meets each of these sets. This is not automatic: a filter generic for a family of dense sets is
@@ -38,6 +43,16 @@ statement quantifies over.
   filters of `B`, and its image consists of the filters `U` with the local range condition: every
   member of `U` lies above the image of a condition whose image is in `U`. Such a `U` comes from
   the filter `e ⁻¹' U` of conditions.
+* For an arbitrary preorder, generating filters is an order isomorphism between two classes of
+  filters singled out by dense tests. On the side of `P` they are the filters meeting, for every
+  condition `q`, the dense set of conditions that strengthen `q` or are incompatible with `q`. On
+  the side of `B` they are the filters with the local range condition meeting, for all conditions
+  `p` and `q`, the images of the *pair test* of conditions that strengthen both `p` and `q` or are
+  incompatible with one of them; the pair tests are dense
+  (`isCoinitial_setOf_le_and_le_or_not_compatible`). The inverse again takes `U` to the
+  filter `e ⁻¹' U`. The pair tests are what makes `e ⁻¹' U` directed: without separativity, the
+  local range condition only provides a condition `r` with `e r ≤ e p ⊓ e q`, which says that
+  every strengthening of `r` is compatible with `p` and with `q`, not that `r ≤ p` and `r ≤ q`.
 
 ## Main declarations
 
@@ -49,6 +64,9 @@ statement quantifies over.
   `TauCeti.Forcing.CompletionMap.apply_mem_generatedFilter_iff_of_forall_exists`: `U_G` recovers
   `G`, for a separative `P` or for a filter meeting the sets
   `{r | r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q}`, which are dense.
+* `TauCeti.Forcing.CompletionMap.mem_generatedFilter_iff_exists_mem` and
+  `TauCeti.Forcing.CompletionMap.isCoinitial_setOf_exists_le_or_disjoint`: reading `b ∈ U_G` off
+  a refining family of `b`.
 * `TauCeti.Forcing.CompletionMap.isPrime_generatedFilter_iff`: `U_G` is prime exactly when `G`
   meets every decision set `{p | e p ≤ b ∨ e p ≤ bᶜ}`; these are dense
   (`TauCeti.Forcing.CompletionMap.isCoinitial_setOf_le_or_le_compl`).
@@ -57,6 +75,11 @@ statement quantifies over.
   conditions they pull back to.
 * `TauCeti.Forcing.CompletionMap.exists_generatedFilter_eq_iff`: for a separative `P`, the
   filters of the form `U_G` are those with the local range condition.
+* `TauCeti.Forcing.CompletionMap.isPFilter_preimage_of_forall_exists`: for an arbitrary `P`, the
+  conditions whose image lies in a proper filter `U` meeting the pair tests form a filter.
+* `TauCeti.Forcing.CompletionMap.generatedFilterOrderIso`: for an arbitrary `P`, the order
+  isomorphism between the filters of conditions meeting the single tests and the filters of `B`
+  with the local range condition meeting the pair tests.
 
 ## References
 
@@ -113,17 +136,39 @@ theorem generatedFilter_le_iff : e.generatedFilter G ≤ U ↔ ∀ p ∈ G, e p 
 theorem generatedFilter_mono : Monotone e.generatedFilter := fun _ _ hGH ↦
   e.generatedFilter_le_iff.2 fun _ hp ↦ e.apply_mem_generatedFilter (hGH hp)
 
-/-- The generated filter is proper: it does not contain `⊥`. -/
-theorem bot_notMem_generatedFilter : ⊥ ∉ e.generatedFilter G := fun h ↦ by
-  obtain ⟨p, -, hp⟩ := e.mem_generatedFilter.1 h
-  exact e.ne_bot p (le_bot_iff.1 hp)
-
 /-- The generated filter has the local range condition: each of its members lies above the image
 of a condition whose image belongs to it. -/
 theorem exists_apply_mem_generatedFilter_le (hb : b ∈ e.generatedFilter G) :
     ∃ p, e p ∈ e.generatedFilter G ∧ e p ≤ b := by
   obtain ⟨p, hp, hpb⟩ := e.mem_generatedFilter.1 hb
   exact ⟨p, e.apply_mem_generatedFilter hp, hpb⟩
+
+/-- A filter of `B` with the local range condition is proper: it does not contain `⊥`, as no
+condition is sent to `⊥`. -/
+theorem bot_notMem_of_forall_exists_apply_mem_le (hU : ∀ b ∈ U, ∃ p, e p ∈ U ∧ e p ≤ b) :
+    ⊥ ∉ U := fun h ↦ by
+  obtain ⟨p, -, hp⟩ := hU ⊥ h
+  exact e.ne_bot p (le_bot_iff.1 hp)
+
+/-- The generated filter is proper: it does not contain `⊥`. -/
+theorem bot_notMem_generatedFilter : ⊥ ∉ e.generatedFilter G :=
+  e.bot_notMem_of_forall_exists_apply_mem_le fun _ ↦ e.exists_apply_mem_generatedFilter_le
+
+/-- A filter `U` of `B` with the local range condition is generated by the filter of the
+conditions whose image lies in `U`. -/
+theorem generatedFilter_eq_of_forall_mem_iff (hG : ∀ p, p ∈ G ↔ e p ∈ U)
+    (hU : ∀ b ∈ U, ∃ p, e p ∈ U ∧ e p ≤ b) : e.generatedFilter G = U :=
+  le_antisymm (e.generatedFilter_le_iff.2 fun p hp ↦ (hG p).1 hp) fun b hb ↦
+    let ⟨p, hp, hpb⟩ := hU b hb
+    e.mem_generatedFilter.2 ⟨p, (hG p).2 hp, hpb⟩
+
+/-- If the filter generated by `H` contains the image of exactly the members of `H`, then the
+filter generated by `G` lies below it exactly when `G ≤ H`. -/
+theorem generatedFilter_le_generatedFilter_iff_of_forall_apply_mem_iff
+    (hH : ∀ p, e p ∈ e.generatedFilter H ↔ p ∈ H) :
+    e.generatedFilter G ≤ e.generatedFilter H ↔ G ≤ H := by
+  rw [generatedFilter_le_iff]
+  exact forall₂_congr fun p _ ↦ hH p
 
 /-! ### Recovering the filter of conditions -/
 
@@ -136,6 +181,24 @@ theorem apply_mem_generatedFilter_iff_of_separative
   obtain ⟨q, hq, hqp⟩ := e.mem_generatedFilter.1 h
   exact G.mem_of_le ((e.apply_le_apply_iff_of_separative hsep).1 hqp) hq
 
+/-- Let the images of the conditions `r j` lie below `b`. If `G` contains a condition that
+strengthens some `r j` or whose image is disjoint from `b`, then the filter generated by `G`
+contains `b` exactly when `G` contains some `r j`. When the images of the `r j` have supremum `b`,
+for instance when the `r j` list a maximal antichain among the conditions whose image lies below
+`b`, these conditions are dense
+(`TauCeti.Forcing.CompletionMap.isCoinitial_setOf_exists_le_or_disjoint`). -/
+theorem mem_generatedFilter_iff_exists_mem {ι : Sort*} {r : ι → P} (hr : ∀ j, e (r j) ≤ b)
+    (hG : ∃ q ∈ G, (∃ j, q ≤ r j) ∨ Disjoint (e q) b) :
+    b ∈ e.generatedFilter G ↔ ∃ j, r j ∈ G := by
+  refine ⟨fun h ↦ ?_, fun ⟨j, hj⟩ ↦ e.mem_generatedFilter.2 ⟨r j, hj, hr j⟩⟩
+  obtain ⟨p, hp, hpb⟩ := e.mem_generatedFilter.1 h
+  obtain ⟨q, hq, ⟨j, hqj⟩ | hqb⟩ := hG
+  · exact ⟨j, G.mem_of_le hqj hq⟩
+  · -- A common strengthening of `p` and `q` in `G` would have its image below both `e q` and `b`.
+    obtain ⟨s, -, hsp, hsq⟩ := G.directed p hp q hq
+    exact absurd (hqb.mono_left (OrderHomClass.mono e hsq) |>.eq_bot_of_le
+      ((OrderHomClass.mono e hsp).trans hpb)) (e.ne_bot s)
+
 /-- If `G` meets, for every condition `q`, the set of conditions that strengthen `q` or are
 incompatible with `q`, then the filter generated by `G` contains the image of exactly the members
 of `G`. These sets are dense: a condition compatible with `q` has a strengthening below `q`, and
@@ -144,15 +207,10 @@ of dense sets containing them; `P` need not be separative. -/
 theorem apply_mem_generatedFilter_iff_of_forall_exists
     (hG : ∀ q, ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q) :
     e p ∈ e.generatedFilter G ↔ p ∈ G := by
-  refine ⟨fun h ↦ ?_, e.apply_mem_generatedFilter⟩
-  obtain ⟨q, hq, hqp⟩ := e.mem_generatedFilter.1 h
-  obtain ⟨r, hr, hrp | hrp⟩ := hG p
-  · exact G.mem_of_le hrp hr
-  · -- A common strengthening of `r` and `q` in `G` has its image below `e p`, so it is
-    -- compatible with `p`, and hence so is `r`.
-    obtain ⟨s, -, hsr, hsq⟩ := G.directed r hr q hq
-    obtain ⟨t, hts, htp⟩ := e.le_iff.1 ((OrderHomClass.mono e hsq).trans hqp) s le_rfl
-    exact absurd ⟨t, hts.trans hsr, htp⟩ hrp
+  obtain ⟨r, hr, hrp⟩ := hG p
+  refine (e.mem_generatedFilter_iff_exists_mem (r := fun _ : Unit ↦ p) (fun _ ↦ le_rfl)
+    ⟨r, hr, hrp.imp (fun h ↦ ⟨(), h⟩) fun h ↦ ?_⟩).trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨(), h⟩⟩
+  exact e.disjoint_iff.2 h
 
 /-! ### Deciding Boolean elements -/
 
@@ -160,9 +218,27 @@ theorem apply_mem_generatedFilter_iff_of_forall_exists
 theorem isCoinitial_setOf_le_or_le_compl (b : B) : IsCoinitial {p | e p ≤ b ∨ e p ≤ bᶜ} :=
   fun p ↦ by
   by_cases h : e p ⊓ b = ⊥
-  · exact ⟨p, Or.inr (disjoint_iff.2 h).le_compl_right, le_rfl⟩
+  · exact ⟨p, Or.inr (_root_.disjoint_iff.2 h).le_compl_right, le_rfl⟩
   · obtain ⟨r, hrp, hr⟩ := e.exists_le_apply_le_of_inf_ne_bot h
     exact ⟨r, Or.inl hr, hrp⟩
+
+/-- If `bᶜ` lies below the join of the `c i`, the conditions whose image lies below `b` or below
+some `c i` are dense: a condition whose image is not below `b` meets `bᶜ`, hence some `c i`, and
+can be strengthened into it. -/
+theorem isCoinitial_setOf_le_or_exists_le {C : Type*} [CompleteBooleanAlgebra C]
+    (f : CompletionMap P C) {ι : Sort*} {b : C} {c : ι → C} (h : bᶜ ≤ ⨆ i, c i) :
+    IsCoinitial {p | f p ≤ b ∨ ∃ i, f p ≤ c i} := fun p ↦ by
+  by_cases hp : f p ≤ b
+  · exact ⟨p, .inl hp, le_rfl⟩
+  obtain ⟨i, hi⟩ : ∃ i, f p ⊓ c i ≠ ⊥ := by
+    by_contra! hc
+    refine hp (disjoint_compl_right_iff.1 (disjoint_iff_inf_le.2 ?_))
+    calc f p ⊓ bᶜ
+        _ ≤ f p ⊓ ⨆ i, c i := inf_le_inf_left _ h
+        _ = ⨆ i, f p ⊓ c i := inf_iSup_eq _ _
+        _ ≤ ⊥ := iSup_le fun i ↦ (hc i).le
+  obtain ⟨q, hqp, hq⟩ := f.exists_le_apply_le_of_inf_ne_bot hi
+  exact ⟨q, .inr ⟨i, hq⟩, hqp⟩
 
 /-- The conditions deciding `b` form a lower set. -/
 theorem isLowerSet_setOf_le_or_le_compl (b : B) : IsLowerSet {p | e p ≤ b ∨ e p ≤ bᶜ} :=
@@ -195,8 +271,70 @@ whose image lies below a member of `D` are dense. -/
 theorem isCoinitial_preimage_lowerClosure {D : Set B} (hD : ∀ b ≠ ⊥, ∃ d ∈ D, d ≠ ⊥ ∧ d ≤ b) :
     IsCoinitial (e ⁻¹' lowerClosure D) := fun q ↦ by
   obtain ⟨d, hd, hd₀, hdq⟩ := hD (e q) (e.ne_bot q)
-  obtain ⟨r, hrq, hr⟩ := e.exists_le_apply_le_of_inf_ne_bot (b := d) (by rwa [inf_eq_right.2 hdq])
+  obtain ⟨r, hrq, hr⟩ := e.exists_le_apply_le_of_le hd₀ hdq
   exact ⟨r, ⟨d, hd, hr⟩, hrq⟩
+
+/-! ### The filters generated over an arbitrary preorder -/
+
+/-- If the conditions whose image lies in a proper filter `U` of `B` meet every pair test, that
+is, if for all conditions `p` and `q` some condition `r` with `e r ∈ U` strengthens both `p` and `q`
+or is incompatible with one of them, then they form a filter. The pair tests are dense
+(`isCoinitial_setOf_le_and_le_or_not_compatible`); `P` need not be separative. -/
+theorem isPFilter_preimage_of_forall_exists (hU : ⊥ ∉ U)
+    (hUt : ∀ p q, ∃ r, e r ∈ U ∧
+      ((r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q)) :
+    IsPFilter (e ⁻¹' (U : Set B)) := by
+  -- Two conditions whose images lie in `U` are compatible, as their images meet in `U`.
+  have hcomp {p q : P} (hp : e p ∈ U) (hq : e q ∈ U) : ∃ s, s ≤ p ∧ s ≤ q :=
+    e.inf_ne_bot_iff.1 fun h ↦ hU (h ▸ U.inf_mem hp hq)
+  -- `B` is nontrivial, so there is a condition, and its pair test meets the preimage of `U`.
+  obtain ⟨p₀, -⟩ := e.exists_le fun h : (⊤ : B) = ⊥ ↦ hU (h ▸ U.top_mem)
+  obtain ⟨r, hr, -⟩ := hUt p₀ p₀
+  refine .of_def ⟨r, hr⟩ (fun p hp q hq ↦ ?_) fun hpq hp ↦ U.mem_of_le (OrderHomClass.mono e hpq) hp
+  obtain ⟨r, hr, ⟨hrp, hrq⟩ | hrp | hrq⟩ := hUt p q
+  · exact ⟨r, hr, hrp, hrq⟩
+  · exact absurd (hcomp hr hp) hrp
+  · exact absurd (hcomp hr hq) hrq
+
+/-- **The filter correspondence for an arbitrary preorder of conditions.** Generating filters is
+an order isomorphism from the filters of conditions meeting, for every condition `q`, the dense set
+of conditions that strengthen `q` or are incompatible with `q`, onto the filters `U` of `B` with
+the local range condition that meet every pair test: for all conditions `p` and `q`, `U` contains
+the image of a condition that strengthens both or is incompatible with one of them. The inverse
+takes `U` to the filter of the conditions whose image lies in `U`
+(`TauCeti.Forcing.CompletionMap.mem_generatedFilterOrderIso_symm_apply`). Every filter generic for
+a family of dense sets containing the single tests belongs to the domain. -/
+def generatedFilterOrderIso :
+    {G : PFilter P // ∀ q, ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q} ≃o
+      {U : PFilter B // (∀ b ∈ U, ∃ p, e p ∈ U ∧ e p ≤ b) ∧ ∀ p q, ∃ r, e r ∈ U ∧
+        ((r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q)} where
+  toFun G := ⟨e.generatedFilter G, fun _ ↦ e.exists_apply_mem_generatedFilter_le, fun p q ↦
+    let ⟨r, hr, h⟩ := PFilter.exists_mem_le_and_le_or_not_compatible G.property p q
+    ⟨r, e.apply_mem_generatedFilter hr, h⟩⟩
+  invFun U := ⟨(e.isPFilter_preimage_of_forall_exists
+      (e.bot_notMem_of_forall_exists_apply_mem_le U.property.1) U.property.2).toPFilter, fun q ↦
+    -- The pair test of `q` and `q` is the single test of `q`.
+    let ⟨r, hr, h⟩ := U.property.2 q q
+    ⟨r, (IsPFilter.mem_toPFilter _).2 hr, h.imp And.left (Or.elim · id id)⟩⟩
+  left_inv G := Subtype.ext <| SetLike.ext fun _ ↦
+    (IsPFilter.mem_toPFilter _).trans (e.apply_mem_generatedFilter_iff_of_forall_exists G.property)
+  right_inv U := Subtype.ext <|
+    e.generatedFilter_eq_of_forall_mem_iff (fun _ ↦ IsPFilter.mem_toPFilter _) U.property.1
+  map_rel_iff' {_ H} := e.generatedFilter_le_generatedFilter_iff_of_forall_apply_mem_iff fun _ ↦
+    e.apply_mem_generatedFilter_iff_of_forall_exists H.property
+
+@[simp]
+theorem coe_generatedFilterOrderIso_apply
+    (G : {G : PFilter P // ∀ q, ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q}) :
+    (e.generatedFilterOrderIso G : PFilter B) = e.generatedFilter G :=
+  (rfl)
+
+@[simp]
+theorem mem_generatedFilterOrderIso_symm_apply
+    (U : {U : PFilter B // (∀ b ∈ U, ∃ p, e p ∈ U ∧ e p ≤ b) ∧ ∀ p q, ∃ r, e r ∈ U ∧
+      ((r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q)}) :
+    p ∈ (e.generatedFilterOrderIso.symm U : PFilter P) ↔ e p ∈ (U : PFilter B) :=
+  (Iff.rfl)
 
 /-! ### The filters generated over a separative preorder -/
 
@@ -207,9 +345,9 @@ include hsep
 
 /-- For a separative preorder of conditions, generating filters reflects the order of filters. -/
 theorem generatedFilter_le_generatedFilter_iff :
-    e.generatedFilter G ≤ e.generatedFilter H ↔ G ≤ H := by
-  rw [generatedFilter_le_iff]
-  exact forall₂_congr fun _ _ ↦ e.apply_mem_generatedFilter_iff_of_separative hsep
+    e.generatedFilter G ≤ e.generatedFilter H ↔ G ≤ H :=
+  e.generatedFilter_le_generatedFilter_iff_of_forall_apply_mem_iff fun _ ↦
+    e.apply_mem_generatedFilter_iff_of_separative hsep
 
 /-- For a separative preorder of conditions, distinct filters generate distinct filters. -/
 theorem generatedFilter_injective : Function.Injective e.generatedFilter := fun _ _ h ↦
@@ -236,14 +374,31 @@ theorem exists_generatedFilter_eq_iff :
   · rintro ⟨G, rfl⟩ _ hb
     exact e.exists_apply_mem_generatedFilter_le hb
   · intro hU
-    -- Mathlib has no membership lemma for `IsPFilter.toPFilter`: membership in it is membership in
-    -- the underlying set `e ⁻¹' U` by definition.
-    refine ⟨(e.isPFilter_preimage hsep hU).toPFilter,
-      le_antisymm (e.generatedFilter_le_iff.2 fun _ hp ↦ hp) fun b hb ↦ ?_⟩
-    obtain ⟨p, hp, hpb⟩ := hU b hb
-    exact e.mem_generatedFilter.2 ⟨p, hp, hpb⟩
+    exact ⟨(e.isPFilter_preimage hsep hU).toPFilter,
+      e.generatedFilter_eq_of_forall_mem_iff (fun _ ↦ IsPFilter.mem_toPFilter _) hU⟩
 
 end Separative
+
+section CompleteBooleanAlgebra
+
+variable {B : Type*} [CompleteBooleanAlgebra B] (e : CompletionMap P B) {b : B}
+
+/-- If the images of the conditions `r j` have supremum at least `b`, then the conditions that
+strengthen some `r j` or whose image is disjoint from `b` are dense. If moreover each image
+`e (r j)` lies below `b`, a filter meeting them contains `b` in its generated filter exactly when it
+contains some `r j` (`TauCeti.Forcing.CompletionMap.mem_generatedFilter_iff_exists_mem`). -/
+theorem isCoinitial_setOf_exists_le_or_disjoint {ι : Sort*} {r : ι → P}
+    (hr : b ≤ ⨆ j, e (r j)) : IsCoinitial {q | (∃ j, q ≤ r j) ∨ Disjoint (e q) b} := fun q ↦ by
+  by_cases hqb : Disjoint (e q) b
+  · exact ⟨q, Or.inr hqb, le_rfl⟩
+  obtain ⟨q', hq'q, hq'b⟩ := e.exists_le_apply_le_of_inf_ne_bot (_root_.disjoint_iff.not.1 hqb)
+  have hq' : e q' ≤ ⨆ a ∈ Set.range r, e a := by
+    rw [iSup_range]
+    exact hq'b.trans hr
+  obtain ⟨_, ⟨j, rfl⟩, s, hsq', hsj⟩ := e.le_iSup₂_iff.1 hq' q' le_rfl
+  exact ⟨s, Or.inl ⟨j, hsj⟩, hsq'.trans hq'q⟩
+
+end CompleteBooleanAlgebra
 
 end CompletionMap
 

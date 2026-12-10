@@ -80,6 +80,15 @@ theorem additiveContent_one_right (Q : R) : additiveContent Q 1 = 1 := by
 theorem additiveContent_one (c : ℤ) : additiveContent (1 : R) c = c := by
   cases c <;> simp [additiveContent, Int.cast_negSucc]
 
+/-- At `Q = 1` the split-semisimplicity criterion `[d]_Q ≠ 0`, `0 < d ≤ n`, is implied by
+`n!` being nonzero. -/
+theorem additiveContent_ne_zero_of_factorial_ne_zero {Q : R} (hQ : Q = 1) {n : ℕ}
+    (hn : (n.factorial : R) ≠ 0) : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0 := by
+  intro d hd hdn h
+  rw [hQ, additiveContent_one, Int.cast_natCast] at h
+  obtain ⟨c, hc⟩ := Nat.dvd_factorial hd hdn
+  exact hn (by rw [hc, Nat.cast_mul, h, zero_mul])
+
 /-- Consecutive additive contents differ by `Q ^ c`. This identity also holds
 at `Q = 1`, unlike a computation using division by `Q - 1`. -/
 theorem additiveContent_add_one (Q : R) (c : ℤ) :

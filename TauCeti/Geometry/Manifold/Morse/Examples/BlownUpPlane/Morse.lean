@@ -10,9 +10,6 @@ public import TauCeti.Geometry.Manifold.Morse.CWModel.Lacunary
 public import TauCeti.Geometry.Manifold.Morse.Perfect
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
 import Mathlib.Geometry.Manifold.Algebra.Structures
-import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
-import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
 # The invariant height on the blown-up plane is a perfect Morse function
@@ -136,10 +133,7 @@ theorem projectiveBlownUpPlaneHeight_mk {z : Fin 3 → ℂ} {w : Fin 2 → ℂ} 
 plane: it is the restriction of a smooth function on `ℂP² × ℂP¹`. -/
 theorem contMDiff_projectiveBlownUpPlaneHeight (ε : ℝ) {r : ℕ∞ω} :
     ContMDiff 𝓘(ℝ, ℂ × ℂ) 𝓘(ℝ) r (projectiveBlownUpPlaneHeight ε) := by
-  have hval : ContMDiff 𝓘(ℝ, ℂ × ℂ) (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) r
-      (Subtype.val : projectiveBlownUpPlane → ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)) := by
-    simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
-      (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane r).contMDiff.restrictScalars ℝ
+  have hval := (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real r).contMDiff
   exact ((contMDiff_projectiveMomentFunction _).comp (contMDiff_fst.comp hval)).add
     (contMDiff_const.mul ((contMDiff_projectiveMomentFunction _).comp (contMDiff_snd.comp hval)))
 

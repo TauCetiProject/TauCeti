@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.CategoryTheory.Preadditive.Basic
 public import Mathlib.CategoryTheory.Whiskering
+public import Mathlib.CategoryTheory.Widesubcategory
 
 /-!
 # Transporting categorical morphisms along object equalities
@@ -40,6 +41,10 @@ and avoid exposing the definitional equality of the objects being transported.
   with conjugating along the composite object equalities.
 * `CategoryTheory.Functor.map_heq`: a functor sends morphisms which agree up to equalities of their
   endpoints to morphisms which agree in the same way.
+* `CategoryTheory.Functor.mono_of_map_heq` and `CategoryTheory.Functor.epi_of_map_heq`: a faithful
+  functor reflects monomorphisms and epimorphisms up to heterogeneous equality of morphisms.
+* `CategoryTheory.MorphismProperty.map_of_heq_of_comp_eq_id`: transport morphism properties along
+  heterogeneous equalities and strict functor retractions.
 * `CategoryTheory.Functor.eqToHom_conjugate_map_conjugate`: transporting a morphism along object
   equalities, applying a functor, and transporting along equalities of the images agrees with
   applying the functor and transporting directly along the composed equalities.
@@ -60,6 +65,8 @@ and avoid exposing the definitional equality of the objects being transported.
   comparisons that transport along an equality of functors.
 * `TauCeti.unop_heq`: `Quiver.Hom.unop` preserves heterogeneous equality of morphisms between
   equal endpoints.
+* `CategoryTheory.WideSubcategory.eqToHom_hom`: the underlying morphism of an `eqToHom` in a
+  wide subcategory is `eqToHom` on the underlying objects.
 -/
 
 public section
@@ -184,6 +191,24 @@ theorem map_heq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) {X Y X' 
     F.map f ≍ F.map f' := by
   subst hX hY
   rw [eq_of_heq h]
+
+/-- A faithful functor reflects monomorphisms up to heterogeneous equality of morphisms. -/
+theorem mono_of_map_heq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.Faithful]
+    {X Y : C} {A B : D} {f : X ⟶ Y} {g : A ⟶ B} (hX : F.obj X = A) (hY : F.obj Y = B)
+    (h : F.map f ≍ g) [Mono g] : Mono f := by
+  have : Mono (F.map f) := by
+    subst hX hY
+    rwa [eq_of_heq h]
+  exact F.mono_of_mono_map this
+
+/-- A faithful functor reflects epimorphisms up to heterogeneous equality of morphisms. -/
+theorem epi_of_map_heq {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) [F.Faithful]
+    {X Y : C} {A B : D} {f : X ⟶ Y} {g : A ⟶ B} (hX : F.obj X = A) (hY : F.obj Y = B)
+    (h : F.map f ≍ g) [Epi g] : Epi f := by
+  have : Epi (F.map f) := by
+    subst hX hY
+    rwa [eq_of_heq h]
+  exact F.epi_of_epi_map this
 
 /-- Transporting a morphism along object equalities, applying a functor `F`, and transporting along
 equalities of the images agrees with applying `F` and transporting directly along the composed
@@ -313,3 +338,32 @@ theorem whiskeringLeft_transport_comp_hom_app
       (fun K : C ⥤ E ↦ (whiskeringLeft C E A).obj K) q)).hom.app P))
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.WideSubcategory
+
+/-- The underlying morphism of an `eqToHom` in a wide subcategory is the `eqToHom` on the
+underlying objects. -/
+@[simp]
+lemma eqToHom_hom {C : Type*} [Category* C] {P : MorphismProperty C} [P.IsMultiplicative]
+    {X Y : WideSubcategory P} (h : X = Y) :
+    (eqToHom h).hom = eqToHom (congrArg WideSubcategory.obj h) := by
+  subst h
+  rfl
+
+end CategoryTheory.WideSubcategory
+
+namespace CategoryTheory.MorphismProperty
+
+/-- Transport a morphism property along a strict functor retraction `G ⋙ F = 𝟭 D` and a
+heterogeneous equality `G.map f ≍ g`. -/
+theorem map_of_heq_of_comp_eq_id {C D : Type*} [Category* C] [Category* D] (W : MorphismProperty D)
+    {F : C ⥤ D} {G : D ⥤ C} (hGF : G ⋙ F = 𝟭 D) {X Y : D} {f : X ⟶ Y} (hf : W f)
+    {A B : C} {g : A ⟶ B} (hA : G.obj X = A) (hB : G.obj Y = B) (h : G.map f ≍ g) :
+    W (F.map g) := by
+  have hX := ((congrArg F.obj hA.symm).trans (Functor.congr_obj hGF X))
+  have hY := ((congrArg F.obj hB.symm).trans (Functor.congr_obj hGF Y))
+  exact W.of_eq hf hX.symm hY.symm
+    ((conj_eqToHom_iff_heq' _ _ hX hY.symm).mpr
+      ((F.map_heq hA hB h).symm.trans (Functor.hcongr_hom hGF f)))
+
+end CategoryTheory.MorphismProperty

@@ -58,7 +58,6 @@ variable (K : Type*) [Field K] [NumberField K] [IsCMField K]
 
 /-- Complex conjugation of `𝓞 K`, extended to its fraction field `K`, is complex conjugation of
 `K`. -/
-@[simp]
 theorem ringEquivOfRingEquiv_ringOfIntegersComplexConj :
     IsFractionRing.ringEquivOfRingEquiv (K := K) (L := K)
       (ringOfIntegersComplexConj K).toRingEquiv = (complexConj K).toRingEquiv := by

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.RelativeGrading
 public import TauCeti.LowDimTopology.Heegaard.StrongAdmissibility
-public import TauCeti.LowDimTopology.Heegaard.Swap
+public import TauCeti.LowDimTopology.Heegaard.Swap.Basic
 import TauCeti.GroupTheory.Perm.SumCongr
 
 /-!
@@ -778,6 +778,15 @@ theorem fingerMoveDomain_inr_one (D : Region → ℤ) :
     H.fingerMoveDomain P D (Sum.inr 1) =
       D (H.betaLeft P.betaStart) + D (H.alphaRight P.alphaStart) - D (H.alphaLeft P.alphaStart) :=
   (rfl)
+
+/-- The tip of the finger carries the multiplicity of the region beyond the `β`-arc, lowered by the
+coefficient of the `α`-arc of the finger in the boundary: crossing into the tip from beyond the
+`β`-arc is crossing the `α`-arc from its left to its right. -/
+theorem fingerMoveDomain_inr_one_eq_sub_alphaBoundary (D : Region → ℤ) :
+    H.fingerMoveDomain P D (Sum.inr 1) =
+      D (H.betaLeft P.betaStart) - H.alphaBoundary D P.alphaStart := by
+  rw [fingerMoveDomain_inr_one, alphaBoundary_apply]
+  ring
 
 /-- Restricting a transported domain to the old regions recovers it. -/
 @[simp]

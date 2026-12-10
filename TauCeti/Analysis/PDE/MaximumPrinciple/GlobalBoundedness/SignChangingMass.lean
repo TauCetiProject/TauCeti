@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.LowerOrder
+import TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.DirichletBall
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.MeasureTheory.Function.Lp.Linfty.FixedPoint
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -333,7 +334,7 @@ theorem exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_l
   -- The solutions `S z` of the equation without mass term and with the datum `f - c z`.
   choose S hS hSb using fun z : Lp ℝ ∞ (mu.restrict (ball x₀ ρ)) =>
     hsolve (c := 0) (gamma := 0) h ha hb aestronglyMeasurable_const hb_bound (fun _ _ => by simp)
-      (fun _ _ => le_rfl) hsmall (hdatum z) hF hρ
+      (fun _ _ => le_rfl) hsmall (hdatum z) hF
   -- The values of `S` have a fixed point `z` in `L∞(B)`, and `w = S z` solves the equation.
   set P := K₁ * (ρ ^ (2 - (Fintype.card ι : ℝ) / r) *
       (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal +

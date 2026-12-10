@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.Data.PNat.Basic
 import TauCeti.Algebra.MvPolynomial.Monomial
+import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.MvPolynomial.Flat
 import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
@@ -24,7 +26,9 @@ commutative ring, and prepending a regular non-unit scalar `C r` preserves regul
 `MvPolynomial.isRegular_natCast_cons_map_X_succPNat_int`). This is the starting regular sequence
 for transporting polynomial coordinates to a polynomial algebra and then along a flat extension.
 Constant polynomials preserve regularity (`MvPolynomial.isSMulRegular_C_iff`), hence the constant
-polynomial of a nonzerodivisor is again a nonzerodivisor (`MvPolynomial.C_mem_nonZeroDivisors`).
+polynomial of a nonzerodivisor is again a nonzerodivisor (`MvPolynomial.C_mem_nonZeroDivisors`),
+and renaming variables along an injective map preserves nonzerodivisors
+(`MvPolynomial.rename_mem_nonZeroDivisors`).
 A monomial with coefficient `1` and nonzero exponent minus a constant is a nonzerodivisor
 (`MvPolynomial.monomial_one_sub_C_mem_nonZeroDivisors`); in particular so is
 `(∏ i, X i) ^ k - c` for `k ≠ 0` in at least one variable
@@ -62,6 +66,13 @@ theorem C_mem_nonZeroDivisors {r : R} (hr : r ∈ nonZeroDivisors R) :
     C r ∈ nonZeroDivisors (MvPolynomial σ R) :=
   isRegular_iff_mem_nonZeroDivisors.1 (isLeftRegular_iff_isRegular.1
     (isSMulRegular_C_iff.2 (isRegular_iff_mem_nonZeroDivisors.2 hr).left.isSMulRegular))
+
+/-- Renaming variables along an injective map preserves nonzerodivisors over every commutative
+ring. -/
+theorem rename_mem_nonZeroDivisors {τ : Type*} {f : σ → τ} (hf : Function.Injective f)
+    {p : MvPolynomial σ R} (hp : p ∈ nonZeroDivisors (MvPolynomial σ R)) :
+    rename f p ∈ nonZeroDivisors (MvPolynomial τ R) :=
+  (flat_rename hf).map_mem_nonZeroDivisors hp
 
 /-- For a nonzero exponent `d` and any constant `c`, `X ^ d - c` is a nonzerodivisor of
 `R[X_i]`. -/
