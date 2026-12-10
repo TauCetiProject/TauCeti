@@ -32,8 +32,8 @@ principal at the other finite places.
   place.
 * `TauCeti.OneSidedBound.AdmissibleData.auxiliaryResidueChar_apply_eq_one_of_pow_q₁_eq_one`:
   `ω` is trivial on the `q₁`-torsion of every residue field.
-* `TauCeti.OneSidedBound.AdmissibleData.completedAuxiliaryResidueChar_pow_ne_one`: `ω_w ^ j ≠ 1`
-  at every auxiliary place for `0 < j < q₂`.
+* `TauCeti.OneSidedBound.AdmissibleData.completedAuxiliaryResidueChar_pow_ne_one_iff`:
+  `ω_w ^ j ≠ 1` exactly when `w` is an auxiliary place and `q₂ ∤ j`.
 * The same order, support, `q₂`-power and `q₁`-torsion statements for
   `completedAuxiliaryResidueChar`, transported by
   `IsDedekindDomain.HeightOneSpectrum.mulCharEquivResidueFieldUnitsHom`.
