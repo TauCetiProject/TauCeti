@@ -56,7 +56,7 @@ their additive homomorphisms to `ZMod n`.
 * `IsPrimitiveRoot.pow_eq_pow_iff_natCast_eq`: for a primitive `k`-th root of unity `ζ` in a
   monoid (`k ≠ 0`), `ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k)`.
 * `IsPrimitiveRoot.zpow_eq_zpow_iff_intCast_eq`: the same for integer powers in a commutative
-  group with zero.
+  division monoid.
 * `IsPrimitiveRoot.exists_pow_eq_of_isUnit`: for `n ≠ 0`, every unit of `ZMod n` is a power of a
   primitive root modulo `n`.
 * `IsPrimitiveRoot.coprime_of_natCast`: a primitive root `b` modulo `n ≠ 0` is prime to `n`.
@@ -227,14 +227,15 @@ theorem pow_eq_pow_iff_natCast_eq {M : Type*} [CommMonoid M] {k : ℕ} {ζ : M}
     ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k) := by
   rw [(hζ.isOfFinOrder hk).pow_eq_pow_iff_modEq, ← hζ.eq_orderOf, ZMod.natCast_eq_natCast_iff]
 
-/-- For a primitive `k`-th root of unity `ζ` in a commutative group with zero (`k ≠ 0`), integer
+/-- For a primitive `k`-th root of unity `ζ` in a commutative division monoid (`k ≠ 0`), integer
 powers satisfy `ζ ^ a = ζ ^ b` if and only if `(a : ZMod k) = (b : ZMod k)`. -/
-theorem zpow_eq_zpow_iff_intCast_eq {G₀ : Type*} [CommGroupWithZero G₀] {k : ℕ} {ζ : G₀}
+theorem zpow_eq_zpow_iff_intCast_eq {M : Type*} [DivisionCommMonoid M] {k : ℕ} {ζ : M}
     (hζ : IsPrimitiveRoot ζ k) (hk : k ≠ 0) (a b : ℤ) :
     ζ ^ a = ζ ^ b ↔ (a : ZMod k) = (b : ZMod k) := by
-  have hζ0 : ζ ≠ 0 := hζ.ne_zero hk
-  rw [ZMod.intCast_eq_intCast_iff_dvd_sub, ← hζ.zpow_eq_one_iff_dvd, zpow_sub₀ hζ0,
-    div_eq_one_iff_eq (zpow_ne_zero _ hζ0), eq_comm]
+  obtain ⟨u, rfl⟩ := hζ.isUnit hk
+  rw [← Units.val_zpow_eq_zpow_val, ← Units.val_zpow_eq_zpow_val, Units.val_inj,
+    zpow_eq_zpow_iff_modEq, ← (IsPrimitiveRoot.coe_units_iff.1 hζ).eq_orderOf,
+    ZMod.intCast_eq_intCast_iff]
 
 /-- **A primitive root modulo `n` generates the units of `ZMod n`.** If `n ≠ 0` and `b` is a
 primitive `φ(n)`-th root of unity in `ZMod n`, every unit `x` of `ZMod n` is a power `b ^ k`. -/

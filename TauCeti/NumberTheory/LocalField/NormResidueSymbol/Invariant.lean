@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Brauer.CharacterFormula
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Kummer.CyclicClass
 import TauCeti.NumberTheory.LocalField.NormResidueSymbol.Steinberg
 import TauCeti.RingTheory.RootsOfUnity.ZMod
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.Kummer.Cyclic
 
 /-!
@@ -115,6 +116,13 @@ private theorem isOpen_ker_kummerRatCharacter {b : Kˣ} {β : (SeparableClosure 
   exact (isOpen_discrete
     {x : KummerCoeff K n | ZMod.toRatAddCircle n (kummerLog hζ x) = 0}).preimage this
 
+include hζ in
+/-- Two integer powers of `ζ` agree exactly when their exponents divided by `n` agree in `ℚ/ℤ`. -/
+private theorem zpow_eq_zpow_iff_ratAddCircle (a b : ℤ) :
+    ζ ^ a = ζ ^ b ↔ ((a / n : ℚ) : AddCircle (1 : ℚ)) = ((b / n : ℚ) : AddCircle (1 : ℚ)) := by
+  rw [hζ.zpow_eq_zpow_iff_intCast_eq (NeZero.ne n), ← (ZMod.toRatAddCircle_injective n).eq_iff,
+    ZMod.toRatAddCircle_intCast, ZMod.toRatAddCircle_intCast]
+
 variable [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [HasEnoughRootsOfUnity K n]
 
@@ -140,8 +148,8 @@ theorem invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow (a b : Kˣ) {k : �
   let s : L := AdjoinSimple.gen K (β : SeparableClosure K)
   have hβ' : (β : SeparableClosure K) ^ n = algebraMap K (SeparableClosure K) b := by
     simpa using congrArg Units.val hβ
-  have hs : s ^ n = algebraMap K L b := Subtype.ext hβ'
-  have hgen : K⟮s⟯ = ⊤ := lift_injective _ (by rw [lift_adjoin_simple, lift_top]; rfl)
+  have hs : s ^ n = algebraMap K L b := AdjoinSimple.gen_pow_eq_algebraMap_iff.2 hβ'
+  have hgen : K⟮s⟯ = ⊤ := adjoin_adjoinSimple_gen_eq_top (β : SeparableClosure K)
   have := isGalois_of_pow_eq_of_adjoin_eq_top hζ hs hgen
   obtain ⟨g, hg, hd, hgs⟩ := exists_forall_mem_zpowers_apply_eq hζ hs hgen
   have hord : orderOf g = finrank K L := by
@@ -172,29 +180,8 @@ theorem invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow (a b : Kˣ) {k : �
     (normResidueSymbol_spec_separableClosure a b σ hσ hβ')
   rw [hk, ← zpow_natCast, ← map_zpow₀] at h
   rw [kummerRatCharacter_apply, ZMod.toRatAddCircle_natCast, ← Int.cast_natCast,
-    ← ZMod.toRatAddCircle_intCast, ← ZMod.toRatAddCircle_intCast,
-    (ZMod.toRatAddCircle_injective n).eq_iff, ← hζ.zpow_eq_zpow_iff_intCast_eq (NeZero.ne n)]
-  exact (algebraMap K (SeparableClosure K)).injective
-    (by simpa using mul_right_cancel₀ (Units.ne_zero β) h)
-
-/-- **The signed invariant formula**, solved for the norm-residue symbol: if the local invariant of
-the Brauer symbol `β_ζ{a, b}` is `k / n`, then `(a, b)_{K, n} = ζ ^ (-k)`. -/
-theorem normResidueSymbol_eq_zpow_neg_of_invMap_kummerBrauerClass (a b : Kˣ) {k : ℤ}
-    (hk : invMap K (kummerBrauerClass ζ hζ a b) = ((k / n : ℚ) : AddCircle (1 : ℚ))) :
-    ((normResidueSymbol K n a b : Kˣ) : K) = ζ ^ (-k) := by
-  obtain ⟨j, hj⟩ := exists_normResidueSymbol_eq_zpow hζ a b
-  rw [invMap_kummerBrauerClass_of_normResidueSymbol_eq_zpow hζ a b hj, neg_eq_iff_eq_neg,
-    ← AddCircle.coe_neg, ← neg_div, ← Int.cast_neg] at hk
-  rw [hj, hζ.zpow_eq_zpow_iff_intCast_eq (NeZero.ne n), ← (ZMod.toRatAddCircle_injective n).eq_iff,
-    ZMod.toRatAddCircle_intCast, ZMod.toRatAddCircle_intCast, hk]
-
-/-- **The transposed invariant formula**: if the local invariant of the Brauer symbol `β_ζ{a, b}`
-is `k / n`, then `(b, a)_{K, n} = ζ ^ k`, with the positive exponent. -/
-theorem normResidueSymbol_swap_eq_zpow_of_invMap_kummerBrauerClass (a b : Kˣ) {k : ℤ}
-    (hk : invMap K (kummerBrauerClass ζ hζ a b) = ((k / n : ℚ) : AddCircle (1 : ℚ))) :
-    ((normResidueSymbol K n b a : Kˣ) : K) = ζ ^ k := by
-  rw [normResidueSymbol_swap, InvMemClass.coe_inv, Units.val_inv_eq_inv_val,
-    normResidueSymbol_eq_zpow_neg_of_invMap_kummerBrauerClass hζ a b hk, zpow_neg, inv_inv]
+    ← zpow_eq_zpow_iff_ratAddCircle hζ]
+  exact (algebraMap K (SeparableClosure K)).injective (mul_right_cancel₀ (Units.ne_zero β) h)
 
 /-- **The signed invariant formula in the normalized coordinate.** Through the normalized local
 invariant `h2MuEquivZMod K : H²(G_K, μₙ) ≃+ ℤ/n`, the cohomological local symbol of the Kummer
@@ -234,9 +221,25 @@ theorem normResidueHom_eq_zpow_neg_of_invMap_brauerSymbol (x : SymbolGroup K) {k
       · rw [map_add, map_add, hix, hjy, ← neg_add, ← AddCircle.coe_add, Int.cast_add, add_div]
   obtain ⟨j, hj, hjx⟩ := key x
   rw [hjx, neg_eq_iff_eq_neg, ← AddCircle.coe_neg, ← neg_div, ← Int.cast_neg] at hk
-  rw [hj, hζ.zpow_eq_zpow_iff_intCast_eq (NeZero.ne n), ← (ZMod.toRatAddCircle_injective n).eq_iff,
-    ZMod.toRatAddCircle_intCast, ZMod.toRatAddCircle_intCast, hk]
+  rw [hj, zpow_eq_zpow_iff_ratAddCircle hζ, hk]
 
 end SymbolGroup
+
+/-- **The signed invariant formula**, solved for the norm-residue symbol: if the local invariant of
+the Brauer symbol `β_ζ{a, b}` is `k / n`, then `(a, b)_{K, n} = ζ ^ (-k)`. -/
+theorem normResidueSymbol_eq_zpow_neg_of_invMap_kummerBrauerClass (a b : Kˣ) {k : ℤ}
+    (hk : invMap K (kummerBrauerClass ζ hζ a b) = ((k / n : ℚ) : AddCircle (1 : ℚ))) :
+    ((normResidueSymbol K n a b : Kˣ) : K) = ζ ^ (-k) := by
+  have h := SymbolGroup.normResidueHom_eq_zpow_neg_of_invMap_brauerSymbol hζ (.symbol a b)
+    (by rwa [brauerSymbol_symbol])
+  rwa [SymbolGroup.normResidueHom_symbol, toMul_ofMul] at h
+
+/-- **The transposed invariant formula**: if the local invariant of the Brauer symbol `β_ζ{a, b}`
+is `k / n`, then `(b, a)_{K, n} = ζ ^ k`, with the positive exponent. -/
+theorem normResidueSymbol_swap_eq_zpow_of_invMap_kummerBrauerClass (a b : Kˣ) {k : ℤ}
+    (hk : invMap K (kummerBrauerClass ζ hζ a b) = ((k / n : ℚ) : AddCircle (1 : ℚ))) :
+    ((normResidueSymbol K n b a : Kˣ) : K) = ζ ^ k := by
+  rw [normResidueSymbol_swap, InvMemClass.coe_inv, Units.val_inv_eq_inv_val,
+    normResidueSymbol_eq_zpow_neg_of_invMap_kummerBrauerClass hζ a b hk, zpow_neg, inv_inv]
 
 end TauCeti
