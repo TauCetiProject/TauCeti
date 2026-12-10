@@ -44,7 +44,7 @@ variable {G 𝕜 E : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G
 function differentiates by replacing the kernel with its derivative. Both the kernel and its
 continuous derivative are integrable. The derivative identity for the kernel only needs to
 hold on a common neighborhood of `t` for all starting points `z`. -/
-theorem hasDerivAt_convolution_right_translate [SFinite μ]
+theorem hasDerivAt_integral_smul_comp_inv_mul_mul [SFinite μ]
     (F : G →ᵇ E) {k k' : G → 𝕜} (hk : Integrable k μ) (hk' : Integrable k' μ)
     (hc' : Continuous k') {γ : ℝ → G} (hγ : Continuous γ) {t : ℝ}
     (hd : ∀ᶠ u in 𝓝 t, ∀ z, HasDerivAt (fun s : ℝ ↦ k (z * γ s)) (k' (z * γ u)) u)
@@ -106,14 +106,14 @@ theorem hasDerivAt_convolution_right_translate [SFinite μ]
 that same convolution. It suffices that the kernel derivative identity holds near a single
 parameter `t`. In particular, this applies to successive derivatives of a bounded idempotent
 kernel, with the undifferentiated kernel on the left. -/
-theorem convolution_rightDeriv_eq [SFinite μ] (F : G →ᵇ 𝕜)
+theorem integral_mul_inv_mul_of_hasDerivAt [SFinite μ] (F : G →ᵇ 𝕜)
     {k k' : G → 𝕜} (hk : Integrable k μ) (hk' : Integrable k' μ) (hc' : Continuous k')
     {γ : ℝ → G} (hγ : Continuous γ) {t : ℝ}
     (hd : ∀ᶠ u in 𝓝 t, ∀ z, HasDerivAt (fun s : ℝ ↦ k (z * γ s)) (k' (z * γ u)) u)
     (h : ∀ x, ∫ y, F y * k (y⁻¹ * x) ∂μ = k x) (x : G) :
     ∫ y, F y * k' (y⁻¹ * x) ∂μ = k' x := by
   let z := x * (γ t)⁻¹
-  have hconv := F.hasDerivAt_convolution_right_translate hk hk' hc' hγ hd z
+  have hconv := F.hasDerivAt_integral_smul_comp_inv_mul_mul hk hk' hc' hγ hd z
   simp only [smul_eq_mul, mul_comm _ (F _), h] at hconv
   simpa [z, mul_assoc] using hconv.unique (hd.self_of_nhds z)
 
