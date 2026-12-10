@@ -48,6 +48,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω →
 
 /-- The negated steps of a simple random walk drive a simple random walk. -/
 theorem neg (h : IsSimpleRandomWalk P ξ) : IsSimpleRandomWalk P (-ξ) where
+  -- The step `(-ξ) i` is the composition of `ξ i` with `fun x ↦ -x` by `Pi.neg_apply`.
   hasLaw i := HasLaw.comp (Y := fun x : ℤ ↦ -x)
     { aemeasurable := measurable_neg.aemeasurable, map_eq := signLaw_map_neg } (h.hasLaw i)
   indep := h.indep.comp (fun _ x ↦ -x) fun _ ↦ measurable_neg
