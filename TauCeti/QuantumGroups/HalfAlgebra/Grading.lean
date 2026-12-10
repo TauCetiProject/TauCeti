@@ -82,11 +82,17 @@ theorem isInternal_halfGradedPiece : DirectSum.IsInternal (halfGradedPiece χ h�
 instance : GradedAlgebra (halfGradedPiece χ hχ) :=
   (isInternal_halfGradedPiece χ hχ).gradedAlgebra
 
+/-- An element of the half algebra lies in a multidegree component exactly when it has a
+representative of that multidegree. -/
+theorem mem_halfGradedPiece_iff {ν : I →₀ ℕ} {x : Half χ hχ} :
+    x ∈ halfGradedPiece χ hχ ν ↔ ∃ a ∈ 𝒯 ν, halfMk χ hχ a = x := by
+  simpa only [halfMk_def, Ideal.Quotient.mkₐ_eq_mk] using
+    (GradedAlgebra.mem_quotientPiece_iff 𝒯 (halfIdeal χ hχ) (i := ν) (x := x))
+
 /-- A homogeneous representative has a homogeneous image of the same degree. -/
 theorem halfMk_mem_halfGradedPiece {ν : I →₀ ℕ} {x : FreeAlgebra R I} (hx : x ∈ 𝒯 ν) :
-    halfMk χ hχ x ∈ halfGradedPiece χ hχ ν := by
-  rw [halfMk_def]
-  exact GradedAlgebra.mk_mem_quotientPiece 𝒯 _ hx
+    halfMk χ hχ x ∈ halfGradedPiece χ hχ ν :=
+  (mem_halfGradedPiece_iff χ hχ).2 ⟨x, hx, rfl⟩
 
 /-- A simple generator has its simple multidegree. -/
 theorem halfGenerator_mem_halfGradedPiece (i : I) :
@@ -119,11 +125,9 @@ theorem halfGradedPiece_zero : halfGradedPiece χ hχ 0 = R ∙ 1 :=
 theorem halfPairing_eq_zero_of_mem_halfGradedPiece_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν)
     {x y : Half χ hχ} (hx : x ∈ halfGradedPiece χ hχ μ) (hy : y ∈ halfGradedPiece χ hχ ν) :
     halfPairing χ hχ x y = 0 := by
-  obtain ⟨a, ha, rfl⟩ := (GradedAlgebra.mem_quotientPiece_iff 𝒯 _).mp hx
-  obtain ⟨b, hb, rfl⟩ := (GradedAlgebra.mem_quotientPiece_iff 𝒯 _).mp hy
-  -- Express the ideal quotient map as the algebra map used by the descended pairing.
-  simpa only [halfMk_def, Ideal.Quotient.mkₐ_eq_mk] using
-    (halfPairing_halfMk χ hχ a b).trans (freePairing_eq_zero_of_mem_wordSpan_of_ne χ h ha hb)
+  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff χ hχ).mp hx
+  obtain ⟨b, hb, rfl⟩ := (mem_halfGradedPiece_iff χ hχ).mp hy
+  exact (halfPairing_halfMk χ hχ a b).trans (freePairing_eq_zero_of_mem_wordSpan_of_ne χ h ha hb)
 
 /-- The augmentation vanishes on each nonzero multidegree component. -/
 theorem halfAugmentation_eq_zero_of_mem {ν : I →₀ ℕ} (hν : ν ≠ 0) {x : Half χ hχ}
