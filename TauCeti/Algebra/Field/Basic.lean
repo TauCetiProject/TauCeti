@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Field.Basic
+public import Mathlib.Basic.Finite.Defs
+import Mathlib.Data.Fintype.EquivFin
 import Mathlib.RingTheory.SimpleRing.Field
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.FieldSimp
@@ -32,7 +34,8 @@ the nonvanishing equivalence `1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d`
 (`TauCeti.one_sub_mul_div_mul_ne_zero_iff`). Away from `0` and `1`, the elements `1 - 1 / x` and
 `x / (x - 1)` of a division ring are mutually inverse (`TauCeti.one_sub_one_div_mul_div_sub_one`).
 For `z ≠ 0` and `j ≤ n`, `z ^ n * (-z) ^ (-j) = (-1) ^ j * z ^ (n - j)`
-(`TauCeti.pow_mul_neg_zpow_neg`).
+(`TauCeti.pow_mul_neg_zpow_neg`). An infinite field contains an element `l` with `l ^ 3 - l` a
+unit (`TauCeti.exists_isUnit_pow_three_sub_self`).
 -/
 
 public section
@@ -96,6 +99,19 @@ theorem one_sub_mul_div_mul_ne_zero_iff {K : Type*} [Field K] {c d : K} (hc : c 
     1 - c * (x / (c * d)) ≠ 0 ↔ x ≠ d := by
   rw [one_sub_mul_div_mul hc hd, div_ne_zero_iff, sub_ne_zero, ne_comm]
   exact and_iff_left hd
+
+/-- An infinite field contains an element `l` with `l ^ 3 - l` a unit, namely any element other
+than `0`, `1` and `-1`. -/
+theorem exists_isUnit_pow_three_sub_self (k : Type*) [Field k] [Infinite k] :
+    ∃ l : k, IsUnit (l ^ 3 - l) := by
+  classical
+  obtain ⟨l, hl⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset k)
+  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hl
+  have hfactor : l ^ 3 - l = l * (l - 1) * (l + 1) := by ring
+  refine ⟨l, Ne.isUnit ?_⟩
+  rw [hfactor]
+  exact mul_ne_zero (mul_ne_zero hl.1 (sub_ne_zero.mpr hl.2.1))
+    (by rw [ne_eq, add_eq_zero_iff_eq_neg]; exact hl.2.2)
 
 variable {K : Type*} [DivisionRing K]
 

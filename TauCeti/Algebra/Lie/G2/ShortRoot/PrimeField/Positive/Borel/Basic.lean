@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.Positive.CarrierOvergr
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
 import TauCeti.Algebra.AlgebraicGroup.Solvable.BaseChange
+import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.UpperTriangular
 
 /-!

@@ -36,17 +36,19 @@ the twisted root subgroup of type `G₂` in Carter, §13.6.
 
 ## Main definitions
 
-* `TauCeti.G2ShortRoot.reeUnipotentMatrix`: the three-parameter normal form fixed by the twisted
-  special isogeny.
+* `TauCeti.G2ShortRoot.reeUnipotentMatrix`: the three-parameter normal form. In characteristic
+  three it is fixed by the twisted special isogeny when its parameters satisfy
+  `φ (φ t) ^ 3 = t` (`TauCeti.G2ShortRoot.g2SpecialIsogeny_map_reeUnipotentMatrix`).
 
 ## Main results
 
 * `TauCeti.G2ShortRoot.g2SpecialIsogeny_crossUnipotentMatrix`: the special isogeny of a normal
   form.
-* `TauCeti.G2ShortRoot.g2SpecialIsogeny_map_reeUnipotentMatrix`: the three-parameter matrices are
-  fixed by the twisted special isogeny.
+* `TauCeti.G2ShortRoot.g2SpecialIsogeny_map_reeUnipotentMatrix`: in characteristic three, the
+  three-parameter matrices whose parameters satisfy `φ (φ t) ^ 3 = t` are fixed by the twisted
+  special isogeny.
 * `TauCeti.G2ShortRoot.eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq`: conversely, a fixed
-  normal form is one of them.
+  normal form whose last four parameters satisfy that condition is one of them.
 * `TauCeti.G2ShortRoot.reeUnipotentMatrix_mul_reeUnipotentMatrix` and
   `TauCeti.G2ShortRoot.reeUnipotentMatrix_mul_reeUnipotentMatrix_eq_one`: the group law and the
   inverse.
@@ -80,11 +82,16 @@ theorem g2SpecialIsogeny_crossUnipotentMatrix [CharP R 3] (a b c d e f : R) :
   fin_cases i <;> fin_cases j <;> refine sub_eq_zero.mp ?_ <;>
     simp [crossUnipotentMatrix_def, pairMinor_eq] <;> ring_nf <;> reduce_mod_char!
 
-/-- The three-parameter upper-unitriangular matrix fixed by the special isogeny twisted by a ring
-endomorphism `φ`. It is the six-parameter normal form whose entries at `(0,1)`, `(0,2)` and
-`(3,6)` are `x`, `y` and `z`; the other three parameters are forced by the fixed-point equation.
-With `ψ t = (φ t) ^ 3`, they are `ψ x`, `ψ x * x ^ 3 - ψ y - x ^ 2 * y - x * z` and
-`-(ψ x ^ 2 * x ^ 3) + ψ x * ψ y + ψ z + x * y ^ 2 - y * z`. -/
+/-- The three-parameter upper-unitriangular matrix attached to a ring endomorphism `φ`. It is the
+six-parameter normal form whose parameters at `(0,1)`, `(0,2)` and `(3,6)` are `x`, `y` and `z`
+and whose other three parameters are, with `ψ t = (φ t) ^ 3`, the elements `ψ x`,
+`ψ x * x ^ 3 - ψ y - x ^ 2 * y - x * z` and
+`-(ψ x ^ 2 * x ^ 3) + ψ x * ψ y + ψ z + x * y ^ 2 - y * z`.
+
+In characteristic three, when `x`, `y` and `z` satisfy `φ (φ t) ^ 3 = t`, this matrix is fixed by
+the special isogeny twisted by `φ` (`TauCeti.G2ShortRoot.g2SpecialIsogeny_map_reeUnipotentMatrix`).
+Conversely, a fixed six-parameter normal form whose last four parameters satisfy that condition
+has this shape (`TauCeti.G2ShortRoot.eq_reeUnipotentMatrix_of_g2SpecialIsogeny_map_eq`). -/
 def reeUnipotentMatrix (φ : R →+* R) (x y z : R) : Matrix (Fin 7) (Fin 7) R :=
   crossUnipotentMatrix x (φ x ^ 3) y z (φ x ^ 3 * x ^ 3 - φ y ^ 3 - x ^ 2 * y - x * z)
     (-((φ x ^ 3) ^ 2 * x ^ 3) + φ x ^ 3 * φ y ^ 3 + φ z ^ 3 + x * y ^ 2 - y * z)

@@ -200,18 +200,6 @@ theorem exists_points_coe_eq_crossUnipotentMatrix {l : A} (hl : IsUnit (l ^ 3 - 
   let ⟨g, _, hg⟩ := isPositiveWord hl.val_inv_mul a b c d e f
   ⟨g, hg⟩
 
-/-- An infinite field contains an element `λ` with `λ³ - λ` a unit, namely any element other than
-`0`, `1` and `-1`. This supplies the hypothesis of the results of this file over such a field. -/
-theorem exists_isUnit_pow_three_sub_self (k : Type*) [Field k] [Infinite k] :
-    ∃ l : k, IsUnit (l ^ 3 - l) := by
-  classical
-  obtain ⟨l, hl⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset k)
-  simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hl
-  refine ⟨l, Ne.isUnit ?_⟩
-  rw [show l ^ 3 - l = l * (l - 1) * (l + 1) by ring]
-  exact mul_ne_zero (mul_ne_zero hl.1 (sub_ne_zero.mpr hl.2.1))
-    (by rw [ne_eq, add_eq_zero_iff_eq_neg]; exact hl.2.2)
-
 /-! ## The upper-triangular carrier points -/
 
 private theorem mem_closure_of_isUpperUnitriangular {l : A} (hl : IsUnit (l ^ 3 - l))

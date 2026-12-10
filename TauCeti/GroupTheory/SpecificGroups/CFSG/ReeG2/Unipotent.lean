@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.G2.ShortRoot.CrossProduct.SpecialIsogeny
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.UpperTriangular
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.ReeG2.Basic
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # The unipotent subgroup of the Ree G₂ fixed-point group
