@@ -153,8 +153,7 @@ theorem StronglyMeasurable.finite_range_of_finite_measurableSet {α β : Type*}
   · rintro _ ⟨y, -, rfl⟩
     exact hf.measurableSet_eq_fun stronglyMeasurable_const
   · rintro _ ⟨x, rfl⟩ _ ⟨x', rfl⟩ h
-    have hx : x ∈ f ⁻¹' {f x'} := (congrArg (x ∈ ·) h).mp rfl
-    exact hx
+    simpa using (Set.ext_iff.1 h x).1 (by simp)
 
 end MeasureTheory
 

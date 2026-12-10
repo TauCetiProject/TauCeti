@@ -92,6 +92,8 @@ theorem MeasurableSpace.finite_measurableSet_generateFrom {C : Set (Set X)} (hC 
   have : Finite C := hC.to_subtype
   let Φ : X → C → Prop := fun x c ↦ x ∈ (c : Set X)
   refine (Set.finite_range fun t : Set (C → Prop) ↦ Φ ⁻¹' t).subset fun s hs ↦ ?_
-  obtain ⟨t, -, rfl⟩ := (MeasurableSpace.generateFrom_le (m := MeasurableSpace.comap Φ ⊤)
-    fun c hc ↦ ⟨{x | x ⟨c, hc⟩}, trivial, rfl⟩) s hs
-  exact ⟨t, rfl⟩
+  have hle : MeasurableSpace.generateFrom C ≤ MeasurableSpace.comap Φ ⊤ :=
+    MeasurableSpace.generateFrom_le fun c hc ↦ MeasurableSpace.measurableSet_comap.2
+      ⟨{x | x ⟨c, hc⟩}, trivial, by ext; simp [Φ]⟩
+  obtain ⟨t, -, rfl⟩ := MeasurableSpace.measurableSet_comap.1 (hle s hs)
+  exact Set.mem_range_self t

@@ -23,9 +23,9 @@ Each level of `g` takes finitely many values and vanishes off `s`, and `g 0 = 0`
 almost everywhere.
 
 On a fixed `s` (`TauCeti.MartingaleOnCover.exists_simple_martingale_restrict_eLpNorm_sub_lt`),
-one may also prescribe finite σ-algebras `A j ≤ ℱ j` contained in the levels `G j`. A later choice
-of finitely-valued predictable multipliers stays predictable for `G` this way. On a σ-finite
-initial level, choosing `s` with small tails gives the approximation in `Lᵖ(μ)`
+one may also prescribe finite σ-algebras `A j ≤ ℱ j`, `j ≤ n`, contained in the levels `G j` up to
+time `n`. A later choice of finitely-valued predictable multipliers stays predictable for `G` this
+way. On a σ-finite initial level, choosing `s` with small tails gives the approximation in `Lᵖ(μ)`
 (`TauCeti.MartingaleOnCover.exists_simple_martingale_eLpNorm_sub_lt`).
 
 In the construction each level `f j` is approximated on `s` by an `ℱ j`-measurable simple
@@ -173,11 +173,11 @@ private theorem eLpNorm_sub_condExp_sub_condExp_add_lt [IsFiniteMeasure μ] {G :
 
 /-- **Simple martingale approximation on a set of finite measure.** Let `f` be a martingale on a
 cover whose levels up to time `n` lie in `Lᵖ` on an `ℱ 0`-measurable set `s` of finite measure,
-`1 ≤ p < ∞`, and let `A j ≤ ℱ j` be σ-algebras with finitely many sets. Then there are a filtration
-`G` with `A j ≤ G j ≤ ℱ j` and finitely many sets at each level, and a martingale `g` for `G` and
-`μ` restricted to `s`, whose levels take finitely many values and vanish off `s`, and which
-approximates `f` within `ε` in `Lᵖ(s)` up to time `n`. If `f 0 = 0` almost everywhere on `s`, then
-`g 0 = 0`. -/
+`1 ≤ p < ∞`, and let `A j ≤ ℱ j`, `j ≤ n`, be σ-algebras with finitely many sets. Then there are a
+filtration `G` with `G j ≤ ℱ j`, with `A j ≤ G j` for `j ≤ n`, and with finitely many sets at each
+level, and a martingale `g` for `G` and `μ` restricted to `s`, whose levels take finitely many
+values and vanish off `s`, and which approximates `f` within `ε` in `Lᵖ(s)` up to time `n`. If
+`f 0 = 0` almost everywhere on `s`, then `g 0 = 0`. -/
 theorem exists_simple_martingale_restrict_eLpNorm_sub_lt (hf : MartingaleOnCover f ℱ μ)
     {s : Set Ω} (hs : MeasurableSet[ℱ 0] s) (hμs : μ s ≠ ∞) {n : ℕ} {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hp' : p ≠ ∞) (hL : ∀ j ≤ n, MemLp (f j) p (μ.restrict s)) (A : ℕ → MeasurableSpace Ω)
