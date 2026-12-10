@@ -82,4 +82,19 @@ theorem conditionNumber_eq_singularValues_div (A : Matrix n n 𝕜) :
     l2_opNorm_inv_eq_inv_minimalStretch, LinearMap.minimalStretch_def, finrank_euclideanSpace,
     div_eq_mul_inv]
 
+omit [RCLike 𝕜] in
+/-- A real square matrix whose quadratic form is bounded below, `c ‖ξ‖² ≤ ξ ⬝ᵥ (A *ᵥ ξ)` with
+`c > 0`, has an inverse of `ℓ²` operator norm at most `c⁻¹`. No symmetry of `A` is required. -/
+theorem l2_opNorm_inv_le_inv_of_le_dotProduct_mulVec {A : Matrix n n ℝ} {c : ℝ} (hc : 0 < c)
+    (hA : ∀ ξ : EuclideanSpace ℝ n, c * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (A *ᵥ ξ)) : ‖A⁻¹‖ ≤ c⁻¹ := by
+  rw [l2_opNorm_inv_eq_inv_minimalStretch]
+  rcases isEmpty_or_nonempty n with hn | hn
+  · simp [LinearMap.minimalStretch_of_subsingleton, hc.le]
+  refine inv_anti₀ hc ((LinearMap.le_minimalStretch_iff _).mpr fun ξ ↦ ?_)
+  have h := (hA ξ).trans_eq (inner_toEuclideanLin_toLp_eq_dotProduct_mulVec A ξ.ofLp).symm
+  have hcs := (h.trans (real_inner_le_norm _ _)).trans_eq (mul_comm _ _)
+  rcases (norm_nonneg ξ).eq_or_lt with h0 | h0
+  · simp [← h0, norm_nonneg]
+  · nlinarith
+
 end Matrix
