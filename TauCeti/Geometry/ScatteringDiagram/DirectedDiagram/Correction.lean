@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Obstruction
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Restriction
-import TauCeti.Geometry.ScatteringDiagram.Path.CentralDifference
+import TauCeti.Geometry.ScatteringDiagram.Path.CentralDifference.Basic
 
 /-!
 # Transport under central corrections of directed scattering diagrams

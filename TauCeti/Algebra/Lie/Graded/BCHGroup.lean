@@ -74,6 +74,7 @@ noncomputable def expTruncationKernel (k : ℕ) :
     (d.lie_eq_zero_of_mem_ker_truncationMap_succ ℒ k b.toAdd.property a.toAdd)
 
 /-- The kernel homomorphism is the exponential of the underlying Lie element. -/
+@[simp]
 theorem expTruncationKernel_apply (k : ℕ)
     (a : Multiplicative (d.truncationMap ℒ (Nat.le_succ k)).ker) :
     expTruncationKernel d ℒ k a = exp (a.toAdd : d.truncatedLie ℒ (k + 1)) := (rfl)
