@@ -27,7 +27,7 @@ is only the subgroup cut out by these matrix conditions.
 * `Matrix.mem_unipotentRadical_iff`, `Matrix.unipotentRadical_le_unitaryGroupOf`.
 
 Closedness is `Matrix.isClosed_unipotentRadical` in
-`TauCeti.Topology.Algebra.Matrix.UnitaryGroup.UnipotentRadical`.
+`TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Unipotent.Radical`.
 
 ## Attribution
 

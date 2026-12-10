@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.UnipotentRadical
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Unipotent.Radical
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
@@ -24,8 +24,9 @@ Locally it is a product over the places `v` of the maximal totally real subfield
 `v` with a single place `w` of `E` above it, for columns of `a` totally isotropic with
 `a^⊥⊥ = a`, the factor is the unipotent radical of the stabiliser of their span over `E_w`. At a
 place `v` split into `w` and `w̄`, the involution exchanges the two factors, and the condition at
-`w` involves both the column span at `w` and the annihilator of the column span at `w̄`: the
-factor is the unipotent radical of the stabiliser of the flag they form. If the column span of `a`
+`w` involves both the column span at `w` and the annihilator of the column span at `w̄`. When the
+columns of `a` are totally isotropic, the first lies in the second, and the factor is the unipotent
+radical of the stabiliser of the flag they form. If the column span of `a`
 descends to a totally isotropic subspace of a compatible `FramedHermitianSpace` over `E`, the
 subgroup is the group of adelic points of the unipotent radical of the corresponding global
 parabolic.
