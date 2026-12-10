@@ -62,6 +62,8 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq`: a Frobenius bound by the operator norm, and
   `Matrix.sum_norm_sq_le_l2_opNorm_sq`: a bound on the squared norm of each row; conversely
   `Matrix.l2_opNorm_sq_le_sum_sum_norm_sq`: the operator norm is at most the Frobenius norm.
+* `Matrix.l2_opNorm_replicateRow` and `Matrix.l2_opNorm_replicateCol`: a matrix with a single row
+  or a single column `v` has operator norm the Euclidean norm of `v`.
 * `Matrix.l2_opNorm_sub_diagonal_diag_le`: zeroing the diagonal of a square matrix at most doubles
   its `ℓ²` operator norm.
 * `Matrix.l2_opNorm_map_ofReal`: a real, possibly rectangular, matrix has the same `ℓ²` operator
@@ -419,6 +421,25 @@ theorem l2_opNorm_sq_le_sum_sum_norm_sq {m : Type*} [Fintype m] (A : Matrix m n 
       gcongr
       simpa only [mulVec, dotProduct, norm_mul] using norm_sum_le Finset.univ fun j ↦ A i j * a j
     _ ≤ (∑ j, ‖A i j‖ ^ 2) * ∑ j, ‖a j‖ ^ 2 := Finset.sum_mul_sq_le_sq_mul_sq _ _ _
+
+/-- The `ℓ²` operator norm of a matrix with a single row `v` is the Euclidean norm of `v`: the
+functional `x ↦ v ⬝ᵥ x` on Euclidean space has dual norm `‖v‖₂`. -/
+@[simp]
+theorem l2_opNorm_replicateRow {ι : Type*} [Fintype ι] [Unique ι] (v : n → 𝕜) :
+    ‖replicateRow ι v‖ = ‖WithLp.toLp 2 v‖ := by
+  refine (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 (le_antisymm ?_ ?_)
+  · simpa [EuclideanSpace.norm_sq_eq] using l2_opNorm_sq_le_sum_sum_norm_sq (replicateRow ι v)
+  · simpa [EuclideanSpace.norm_sq_eq] using
+      sum_norm_sq_le_l2_opNorm_sq (replicateRow ι v) default
+
+/-- The `ℓ²` operator norm of a matrix with a single column `v` is the Euclidean norm of `v`. -/
+@[simp]
+theorem l2_opNorm_replicateCol {m ι : Type*} [Fintype m] [Fintype ι] [DecidableEq ι] [Unique ι]
+    (v : m → 𝕜) : ‖replicateCol ι v‖ = ‖WithLp.toLp 2 v‖ := by
+  classical
+  rw [← l2_opNorm_conjTranspose, conjTranspose_replicateCol, l2_opNorm_replicateRow,
+    EuclideanSpace.norm_eq, EuclideanSpace.norm_eq]
+  simp
 
 /-- Entrywise conjugation preserves the Euclidean operator norm. -/
 @[simp]
