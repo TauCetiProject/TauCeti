@@ -16,54 +16,52 @@ A module is uniserial when its submodules are totally ordered. We express this b
 
 ## Main results
 
-* `TauCeti.submodule_le_total_of_total` and `TauCeti.quotient_le_total_of_total` show that
-  submodules and quotients of uniserial modules are uniserial.
-* `TauCeti.le_jacobson_of_ne_top_of_total` places every proper submodule of a uniserial module
+* `Submodule.submodule_le_total_of_total` shows that submodules of uniserial modules are uniserial.
+  Applying `LinearMap.submodule_le_total_of_surjective` to a quotient map gives the quotient case.
+* `Submodule.le_jacobson_of_ne_top_of_total` places every proper submodule of a uniserial module
   inside its Jacobson radical.
 * `TauCeti.isSimpleModule_quotient_jacobson_of_total` and
   `TauCeti.isSimpleModule_socle_of_total` give the simple top and socle of a nonzero
   finite-length uniserial module.
+
+## References
+
+* W. Crawley-Boevey, *Representations of Algebras* (2025), Section 1.11, Lemma (3)(i).
 -/
 
 public section
 
-namespace TauCeti
+namespace LinearMap
 
-section Semiring
+variable {R S M N : Type*} [Semiring R] [Semiring S] [AddCommMonoid M] [Module R M]
+  [AddCommMonoid N] [Module S N] {σ : R →+* S} [RingHomSurjective σ]
 
-variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-  [AddCommMonoid N] [Module R N]
+/-- The source of an injective semilinear map into a uniserial module is uniserial. -/
+theorem submodule_le_total_of_injective [Std.Total (α := Submodule S N) (· ≤ ·)]
+    (f : M →ₛₗ[σ] N) (hf : Function.Injective f) :
+    Std.Total (α := Submodule R M) (· ≤ ·) :=
+  (OrderEmbedding.ofMapLEIff (Submodule.map f)
+    (Submodule.map_le_map_iff_of_injective hf)).total
 
-/-- The source of an injective linear map into a uniserial module is uniserial. -/
-theorem submodule_le_total_of_injective [Std.Total (α := Submodule R N) (· ≤ ·)]
-    (f : M →ₗ[R] N) (hf : Function.Injective f) :
-    Std.Total (α := Submodule R M) (· ≤ ·) where
-  total U V := (total_of (· ≤ ·) (U.map f) (V.map f)).imp
-    (Submodule.map_le_map_iff_of_injective hf U V).1
-    (Submodule.map_le_map_iff_of_injective hf V U).1
-
-/-- The target of a surjective linear map from a uniserial module is uniserial. -/
+/-- The target of a surjective semilinear map from a uniserial module is uniserial. -/
 theorem submodule_le_total_of_surjective [Std.Total (α := Submodule R M) (· ≤ ·)]
-    (f : M →ₗ[R] N) (hf : Function.Surjective f) :
-    Std.Total (α := Submodule R N) (· ≤ ·) where
-  total U V := (total_of (· ≤ ·) (U.comap f) (V.comap f)).imp
-    (Submodule.comap_le_comap_iff_of_surjective hf).1
-    (Submodule.comap_le_comap_iff_of_surjective hf).1
+    (f : M →ₛₗ[σ] N) (hf : Function.Surjective f) :
+    Std.Total (α := Submodule S N) (· ≤ ·) :=
+  (OrderEmbedding.ofMapLEIff (Submodule.comap f)
+    (fun _ _ ↦ Submodule.comap_le_comap_iff_of_surjective hf)).total
+
+end LinearMap
+
+namespace Submodule
 
 /-- Every submodule of a uniserial module is uniserial. -/
-theorem submodule_le_total_of_total [Std.Total (α := Submodule R M) (· ≤ ·)]
+theorem submodule_le_total_of_total {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [Std.Total (α := Submodule R M) (· ≤ ·)]
     (U : Submodule R M) : Std.Total (α := Submodule R U) (· ≤ ·) :=
-  submodule_le_total_of_injective U.subtype U.subtype_injective
-
-end Semiring
+  U.subtype.submodule_le_total_of_injective U.subtype_injective
 
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
   [Std.Total (α := Submodule R M) (· ≤ ·)]
-
-/-- Every quotient of a uniserial module is uniserial. -/
-theorem quotient_le_total_of_total (U : Submodule R M) :
-    Std.Total (α := Submodule R (M ⧸ U)) (· ≤ ·) :=
-  submodule_le_total_of_surjective U.mkQ U.mkQ_surjective
 
 /-- Every proper submodule of a uniserial module lies in its Jacobson radical. -/
 theorem le_jacobson_of_ne_top_of_total (U : Submodule R M) (hU : U ≠ ⊤) :
@@ -73,7 +71,12 @@ theorem le_jacobson_of_ne_top_of_total (U : Submodule R M) (hU : U ≠ ⊤) :
   · exact h
   · exact ((hC.le_iff_eq hU).1 h).le
 
-variable (R M)
+end Submodule
+
+namespace TauCeti
+
+variable (R M : Type*) [Ring R] [AddCommGroup M] [Module R M]
+  [Std.Total (α := Submodule R M) (· ≤ ·)]
 
 /-- A nonzero uniserial module with a coatomic submodule lattice has simple top. In particular,
 this holds for finitely generated uniserial modules. -/
@@ -82,7 +85,7 @@ theorem isSimpleModule_quotient_jacobson_of_total [IsCoatomic (Submodule R M)] [
   rw [isSimpleModule_iff_isCoatom]
   refine ⟨(Module.jacobson_lt_top R M).ne, fun U hU ↦ ?_⟩
   by_contra hne
-  exact hU.not_ge (le_jacobson_of_ne_top_of_total U hne)
+  exact hU.not_ge (U.le_jacobson_of_ne_top_of_total hne)
 
 /-- A nonzero uniserial module with an atomic submodule lattice has simple socle. In particular,
 this holds for Artinian uniserial modules. -/
