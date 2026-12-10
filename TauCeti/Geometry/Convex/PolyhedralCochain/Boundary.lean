@@ -154,6 +154,19 @@ theorem contract_boundaryFacet (σ : OrientedCell h k) {F : Set V}
       exact congrArg Neg.neg
         (Module.Ray.contract_wedgeCovector _ _ _ _ hle hlker hdim hv hpos)
 
+/-- An outward displacement prepended to a frame evaluates the boundary orientation
+with the negative of the parent's sign on that frame. -/
+theorem evalSign_boundaryFacet_vecCons (σ : OrientedCell h k) {F : Set V}
+    (hF : IsExposed ℝ σ.carrier F) (hne : F.Nonempty)
+    (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
+    {l : V →L[ℝ] ℝ} (hl : F = l.toExposed σ.carrier)
+    {v : V} (hv : v ∈ (affineSpan ℝ σ.carrier).direction) (hpos : 0 < l v)
+    (u : Fin k → V) :
+    (σ.boundaryFacet hF hne hd).orientation.evalSign (Matrix.vecCons v u) =
+      -σ.orientation.evalSign u := by
+  simpa only [Ray.evalSign_contract, Ray.evalSign_neg] using
+    congrArg (fun o => Ray.evalSign o u) (σ.contract_boundaryFacet hF hne hd hl hv hpos)
+
 /-- An oriented facet has the signed boundary orientation if contracting by an
 outward tangent vector gives the reversed orientation of the parent. -/
 theorem eq_boundaryFacet_of_contract (σ : OrientedCell h k)
@@ -333,6 +346,21 @@ theorem coe_boundaryFacetsEquiv_symm_apply (σ : OrientedCell h k)
       finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier)}) :
     (σ.boundaryFacetsEquiv.symm F).val =
       σ.boundaryFacet F.property.2.1 F.property.1 F.property.2.2 := (rfl)
+
+/-- The support of a signed boundary facet is exposed in the parent support. -/
+theorem isExposed_of_mem_boundaryFacets (σ : OrientedCell h k)
+    {τ : OrientedCell h (k + 1)} (hτ : τ ∈ σ.boundaryFacets) :
+    IsExposed ℝ σ.carrier τ.carrier := by
+  simpa only [coe_boundaryFacetsEquiv_apply] using
+    (σ.boundaryFacetsEquiv ⟨τ, hτ⟩).property.2.1
+
+/-- Two signed boundary facets of a cell with the same support are equal. -/
+theorem carrier_injOn_boundaryFacets (σ : OrientedCell h k) :
+    Set.InjOn carrier (σ.boundaryFacets : Set (OrientedCell h (k + 1))) := by
+  intro τ hτ υ hυ he
+  have he' : σ.boundaryFacetsEquiv ⟨τ, hτ⟩ = σ.boundaryFacetsEquiv ⟨υ, hυ⟩ :=
+    Subtype.ext (by simpa only [coe_boundaryFacetsEquiv_apply])
+  exact congrArg Subtype.val (σ.boundaryFacetsEquiv.injective he')
 
 /-- Transversality to a cell implies transversality to every boundary facet. -/
 theorem notMem_direction_of_mem_boundaryFacets (σ : OrientedCell h k)

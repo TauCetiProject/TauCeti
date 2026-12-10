@@ -11,7 +11,6 @@ import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.LebesgueBochner
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Nonnegative conditional expectations and changes of measure
@@ -43,13 +42,12 @@ the averages on the level sets of `E[Z | m]`. Combined with Kolmogorov's inequal
 `TauCeti.lintegral_rpow_le_mul_rpow_mul_measure_univ_rpow`, a weak-type bound
 `P (A ∩ {φ > t}) ≤ t ^ (-p) ∫_A h` on conditioning sets gives
 `E[φ ^ s | m] ≤ p / (p - s) E[h | m] ^ (s / p)` for `0 ≤ s < p`
-(`TauCeti.MeasureTheory.condLExp_rpow_le_of_measure_lt_le`). With Hölder's inequality on each
-conditioning set the same comparison gives the conditional Jensen inequality
-`E[X | m] ^ p ≤ E[X ^ p | m]` for `1 ≤ p`
-(`TauCeti.MeasureTheory.ae_rpow_condLExp_le_condLExp_rpow`), again with no integrability.
-For Banach-valued functions the extended norm of the Bochner conditional expectation is at most
-the nonnegative conditional expectation of the extended norm
-(`TauCeti.MeasureTheory.eNorm_condExp_le`), and for `0 < δ ≤ 1`
+(`TauCeti.MeasureTheory.condLExp_rpow_le_of_measure_lt_le`). Hölder's inequality on conditioning
+sets gives the conditional Jensen inequality `E[X | m] ≤ E[X ^ p | m] ^ (1 / p)` for `1 ≤ p`
+(`TauCeti.MeasureTheory.condLExp_le_rpow_condLExp_rpow`), so `E[· | m]` is a contraction on `Lᵖ`
+for `1 ≤ p ≤ ∞` (`TauCeti.MeasureTheory.eLpNorm_condLExp_le`). For Banach-valued functions the
+extended norm of the Bochner conditional expectation is at most the nonnegative conditional
+expectation of the extended norm (`TauCeti.MeasureTheory.eNorm_condExp_le`), and for `0 < δ ≤ 1`
 every `m`-measurable `y` satisfies
 `‖y‖ ≤ 2 ^ (1 / δ - 1) (E[‖g‖ ^ δ | m] ^ (1 / δ) + E[‖g - y‖ ^ δ | m] ^ (1 / δ))`
 (`TauCeti.MeasureTheory.ae_eNorm_le_mul_rpow_condLExp_add_rpow_condLExp`), by subadditivity of
@@ -287,27 +285,48 @@ theorem condLExp_le_mul_condLExp_rpow_of_setLIntegral_le {r : ℝ} (hr : 0 ≤ r
   obtain ⟨q, -, hzq, hqu⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hu
   exact (hsub ⟨hzq.le, hqu⟩).not_ge (hq q hzq.le)
 
-/-- **Conditional Jensen inequality for powers.** For `1 ≤ p`, `E[X | m] ^ p ≤ E[X ^ p | m]`
-almost everywhere. Both sides may be infinite, and `X` need not be measurable or integrable. -/
-theorem ae_rpow_condLExp_le_condLExp_rpow {p : ℝ} (hp : 1 ≤ p) :
-    ∀ᵐ ω ∂P, P⁻[X | m] ω ^ p ≤ P⁻[fun x => X x ^ p | m] ω := by
+/-- **Conditional Jensen inequality for powers.** For `1 ≤ p`,
+`E[X | m] ≤ E[X ^ p | m] ^ (1 / p)` almost everywhere. On each conditioning set `A` of finite
+measure Hölder's inequality gives `∫_A X ≤ (∫_A X ^ p) ^ (1 / p) P(A) ^ (1 - 1 / p)`, and
+`TauCeti.MeasureTheory.condLExp_le_mul_condLExp_rpow_of_setLIntegral_le` turns these bounds into
+the conditional one. -/
+theorem condLExp_le_rpow_condLExp_rpow (hX : AEMeasurable[m₀] X P) {p : ℝ} (hp : 1 ≤ p) :
+    P⁻[X | m] ≤ᵐ[P] fun ω ↦ P⁻[fun ω ↦ X ω ^ p | m] ω ^ p⁻¹ := by
   have hp0 : 0 < p := zero_lt_one.trans_le hp
-  -- Hölder's inequality bounds the average of `X` on each conditioning set by that of `X ^ p`.
-  have h := condLExp_le_mul_condLExp_rpow_of_setLIntegral_le (P := P) (m := m) (X := X)
-    (Z := fun x => X x ^ p) (one_div_nonneg.2 hp0.le) 1 fun A _ _ => by
-      -- the ambient sigma-algebra `m₀` is passed explicitly: instance search would find `m`
-      have hH := @rpow_lintegral_le_measure_univ_rpow_mul Ω m₀ (P.restrict A) X p hp
-      rw [Measure.restrict_apply_univ] at hH
-      calc ∫⁻ x in A, X x ∂P = ((∫⁻ x in A, X x ∂P) ^ p) ^ (1 / p) := by
-            rw [← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one]
-        _ ≤ (P A ^ (p - 1) * ∫⁻ x in A, X x ^ p ∂P) ^ (1 / p) := by gcongr
-        _ = _ := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul, ENNReal.coe_one,
-            one_mul, mul_comm, sub_mul, one_mul, mul_one_div_cancel hp0.ne']
-  filter_upwards [h] with ω hω
-  rw [ENNReal.coe_one, one_mul] at hω
-  calc P⁻[X | m] ω ^ p ≤ (P⁻[fun x => X x ^ p | m] ω ^ (1 / p)) ^ p := by gcongr
-    _ = _ := by rw [← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
+  simpa using condLExp_le_mul_condLExp_rpow_of_setLIntegral_le (m := m) (X := X)
+    (Z := fun ω ↦ X ω ^ p) (inv_nonneg.2 hp0.le) 1 fun A _ _ ↦ by
+    have hXA := hX.restrict (s := A).aestronglyMeasurable
+    have h := eLpNorm_le_eLpNorm_mul_rpow_measure_univ (p := 1) (q := .ofReal p)
+      (ENNReal.one_le_ofReal.2 hp) hXA
+    rw [eLpNorm_one_eq_lintegral_eNorm hXA, eLpNorm_eq_lintegral_rpow_eNorm_toReal
+      (by simpa using hp0) ENNReal.ofReal_ne_top hXA, Measure.restrict_apply_univ,
+      ENNReal.toReal_ofReal hp0.le] at h
+    simpa [one_div] using h
+
+/-- **The nonnegative conditional expectation is a contraction on `Lᵖ`** for `1 ≤ p ≤ ∞`:
+`‖E[X | m]‖ₚ ≤ ‖X‖ₚ`, including infinite norms. For finite `p` this integrates the conditional
+Jensen inequality `TauCeti.MeasureTheory.condLExp_le_rpow_condLExp_rpow`; for `p = ∞` the
+conditional expectation of `X` is at most that of the constant `‖X‖_∞`. -/
+theorem eLpNorm_condLExp_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] (hX : AEMeasurable[m₀] X P)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) : eLpNorm P⁻[X | m] p P ≤ eLpNorm X p P := by
+  have hE := (measurable_condLExp' m P X).aestronglyMeasurable (μ := P)
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · rw [eLpNorm_exponent_top hE, eLpNorm_exponent_top hX.aestronglyMeasurable]
+    refine essSup_le_of_ae_le _ ?_
+    filter_upwards [condLExp_mono (mΩ := m) (ae_le_eLpNormEssSup (f := X) (μ := P))] with ω hω
+    simpa [condLExp_const hm] using hω
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hp1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp_top hp
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hE,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hX.aestronglyMeasurable]
+  gcongr ?_ ^ _
+  simp only [eNorm_eq_self]
+  calc ∫⁻ ω, P⁻[X | m] ω ^ p.toReal ∂P
+      ≤ ∫⁻ ω, P⁻[fun ω ↦ X ω ^ p.toReal | m] ω ∂P := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [condLExp_le_rpow_condLExp_rpow (m := m) hX hp1] with ω hω
+        grw [hω, ← ENNReal.rpow_mul, inv_mul_cancel₀ (by positivity), ENNReal.rpow_one]
+    _ = _ := lintegral_condLExp hm P _
 
 /-- **Conditional Jensen inequality for the extended norm.** The extended norm of the Bochner
 conditional expectation is at most the nonnegative conditional expectation of the extended norm.

@@ -125,8 +125,10 @@ theorem eLpNorm_rpow_tsum_condLExp_rpow_le {a : ι → Ω → ℝ≥0∞} (ha : 
   refine le_trans (eLpNorm_mono_eNorm_ae hEm.aestronglyMeasurable ?_)
     (eLpNorm_tsum_condLExp_le (ℱ := ℱ) ham hp)
   filter_upwards [ae_all_iff.2 fun i ↦
-    MeasureTheory.ae_rpow_condLExp_le_condLExp_rpow (m := ℱ i) (P := μ) (X := a i) hs] with ω hω
-  simpa only [eNorm_eq_self] using tsum_le_tsum hω
+    MeasureTheory.condLExp_le_rpow_condLExp_rpow (m := ℱ i) (ha i) hs] with ω hω
+  simp only [eNorm_eq_self]
+  refine tsum_le_tsum fun i ↦ ?_
+  grw [hω i, ← ENNReal.rpow_mul, inv_mul_cancel₀ hs0.ne', ENNReal.rpow_one]
 
 /-- Conditional Jensen at the exponent `1` compares the Banach-valued mixed norm with the
 nonnegative one: `‖Eᵢ uᵢ‖ ≤ E[‖uᵢ‖ | ℱ i]` almost everywhere. -/
