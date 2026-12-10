@@ -384,6 +384,36 @@ theorem mem_map_prodMap_orderEmbOfFin_iff (s : Finset α) {k : ℕ} (h : #s = k)
     · simpa [← hi, ← hj] using hlt
     · simp [hi, hj]
 
+/-- The increasing enumeration of `{a, b}` for `a < b`, composed with the order isomorphism
+`Fin 2 ≃o Fin k`, is `![a, b]`. -/
+theorem orderEmbOfFin_pair_comp_castOrderIso {a b : α} (hab : a < b) {k : ℕ}
+    (h : ({a, b} : Finset α).card = k) :
+    ⇑(({a, b} : Finset α).orderEmbOfFin h) ∘
+      ⇑(Fin.castOrderIso ((card_pair hab.ne).symm.trans h)) = ![a, b] := by
+  let e : Fin 2 ≃o Fin k := Fin.castOrderIso ((card_pair hab.ne).symm.trans h)
+  have hf : StrictMono ![a, b] :=
+    Fin.strictMono_iff_lt_succ.mpr (Fin.forall_fin_one.mpr hab)
+  refine ((orderEmbOfFin _ h).strictMono.comp e.strictMono).eq_of_range_eq hf ?_
+  rw [Set.range_comp, e.surjective.range_eq, Set.image_univ, range_orderEmbOfFin,
+    coe_pair, Matrix.range_cons_cons_empty]
+
+/-- For `i < i'` in `Fin (n + 2)`, the increasing enumeration of `{i, i'}ᶜ` is
+`i'.succAbove ∘ (i.castPred (Fin.ne_last_of_lt hi)).succAbove`. -/
+theorem orderEmbOfFin_compl_pair {n : ℕ} {i i' : Fin (n + 2)} (hi : i < i')
+    (hIc : ({i, i'} : Finset (Fin (n + 2)))ᶜ.card = n) :
+    ⇑(({i, i'} : Finset (Fin (n + 2)))ᶜ.orderEmbOfFin hIc) =
+      i'.succAbove ∘ (i.castPred (Fin.ne_last_of_lt hi)).succAbove := by
+  set f : Fin n → Fin (n + 2) :=
+    i'.succAbove ∘ (i.castPred (Fin.ne_last_of_lt hi)).succAbove
+  have hf : StrictMono f := (Fin.strictMono_succAbove i').comp (Fin.strictMono_succAbove _)
+  refine (orderEmbOfFin _ hIc).strictMono.eq_of_range_eq hf ?_
+  rw [range_orderEmbOfFin, coe_compl, coe_pair, Set.range_comp, Fin.range_succAbove,
+    Set.image_compl_eq_range_sdiff_image Fin.succAbove_right_injective,
+    Fin.range_succAbove, Set.image_singleton,
+    Fin.succAbove_of_castSucc_lt _ _ (by simpa using hi)]
+  ext x
+  simp [not_or, and_comm]
+
 section Collapse
 
 variable {n : ℕ}
