@@ -35,7 +35,8 @@ the energy controls tightness and, for continuous `V`, attains a finite minimum.
 of the kernel give lower semicontinuous approximations for lower semicontinuous potentials and
 continuous approximations for continuous potentials. On an empirical
 measure their diagonal contribution is explicit, which gives a lower limit bound for the
-off-diagonal energies of finite particle configurations.
+off-diagonal energies of finite particle configurations. The off-diagonal energy of `N` particles
+also dominates `2 (N - 1) / N²` times their confinement sum.
 
 ## References
 
@@ -856,6 +857,35 @@ theorem coe_truncatedLogarithmicEnergy_sub_le_offDiag (V : ℝ → ℝ) (M : ℝ
   rw [← EReal.coe_le_coe_iff, coe_truncatedLogarithmicEnergyKernel,
     EReal.coe_toReal htop (logarithmicEnergyKernel_ne_bot V _)]
   exact min_le_left ..
+
+/-- The off-diagonal energy dominates the confinement average: for `N = card ι` particles,
+`2 (N - 1) / N² ∑ f(xᵢ) ≤ D(x)`, where `f` is the confinement term. -/
+theorem coe_mul_sum_logarithmicConfinement_le_offDiag (V : ℝ → ℝ) {ι : Type*} [Fintype ι]
+    (x : ι → ℝ) :
+    ((2 * ((Fintype.card ι : ℝ) - 1) / (Fintype.card ι : ℝ) ^ 2 *
+      ∑ i, logarithmicConfinement V (x i) : ℝ) : EReal) ≤ offDiagLogarithmicEnergy V x := by
+  classical
+  by_cases hx : Function.Injective x
+  swap
+  · rw [(offDiagLogarithmicEnergy_eq_top_iff V x).mpr hx]
+    exact le_top
+  rw [offDiagLogarithmicEnergy_of_injective V hx, EReal.coe_le_coe_iff]
+  have hterm (i j : ι) (hj : j ∈ Finset.univ.erase i) :
+      logarithmicConfinement V (x i) + logarithmicConfinement V (x j) ≤
+        (logarithmicEnergyKernel V (x i, x j)).toReal := by
+    have hne : x i ≠ x j := fun h ↦ (Finset.ne_of_mem_erase hj) (hx h).symm
+    have := coe_logarithmicConfinement_add_le_kernel V (x i, x j)
+    rw [logarithmicEnergyKernel_of_ne V hne] at this ⊢
+    exact EReal.coe_le_coe_iff.mp this
+  have hsum : (∑ i, ∑ j ∈ Finset.univ.erase i,
+      (logarithmicConfinement V (x i) + logarithmicConfinement V (x j))) =
+      2 * ((Fintype.card ι : ℝ) - 1) * ∑ i, logarithmicConfinement V (x i) := by
+    simp_rw [Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_sub_distrib,
+      Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
+    ring
+  rw [div_mul_eq_mul_div, ← hsum]
+  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum
+    fun j hj ↦ hterm i j hj) (sq_nonneg _)
 
 /-- Along empirical configurations with growing cardinality, the limiting measure's energy
 bounds the limit inferior of the off-diagonal energies. -/
