@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
-import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Laurent
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
@@ -74,7 +74,7 @@ example {B : Type*} [Semiring B] [Algebra ℤ B] {ζ : B} (hζ : aeval ζ (cyclo
 example : evalRoot (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp)
     (expand ℤ 2 (forall_div_gcd_mem_pos 2) (kontsevich ℤ)) = 1 := by
   rw [evalRoot_expand _ _ _ (n := 1) (by simp) (by simp)]
-  simpa using evalRoot_one_kontsevich (B := ℤ)
+  simpa using evalRoot_one_kontsevich (R := ℤ) (B := ℤ)
 
 /-- The evaluation equation at `q = i`, a root of order four, uses the root `i ^ 2 = -1` of
 order two. -/

@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Reexpansion
 
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.RingTheory.Huber.Padic.Basic
-import TauCeti.Examples.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.RegularLocalRing.PowerSeries
 import TauCeti.RingTheory.RootsOfUnity.Closeness
