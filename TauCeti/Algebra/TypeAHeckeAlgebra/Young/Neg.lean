@@ -36,57 +36,6 @@ open YoungTableau
 
 variable {R : Type*} [CommRing R] (q : Rˣ)
 
-/-- The parameter sign change preserves the unnormalized row symmetrizer. -/
-@[simp]
-theorem negEquiv_youngRowSymmetrizer {n : ℕ} (ν : n.Partition) :
-    negEquiv R q n (youngRowSymmetrizer q ν) = youngRowSymmetrizer (-q) ν := by
-  simp only [youngRowSymmetrizer_def, negEquiv_parabolicEigenSum, Units.val_neg]
-
-/-- The parameter sign change on Young permutation modules, linear over the coefficient ring
-and intertwining the Hecke actions along `negEquiv`. -/
-noncomputable def youngPermutationModuleNegEquiv {n : ℕ} (ν : n.Partition) :
-    youngPermutationModule (R := R) q ν ≃ₗ[R] youngPermutationModule (-q) ν := by
-  refine (negEquiv R q n).toLinearEquiv.ofSubmodules
-    ((youngPermutationModule q ν).restrictScalars R)
-    ((youngPermutationModule (-q) ν).restrictScalars R) ?_
-  simpa only [youngPermutationModule_def] using
-    map_permutationModule_neg (q := q) (permCoxeterSystem n) (youngParabolicSet ν)
-
-/-- The permutation-module comparison is the ambient algebra sign change. -/
-@[simp]
-theorem coe_youngPermutationModuleNegEquiv {n : ℕ} (ν : n.Partition)
-    (v : youngPermutationModule (R := R) q ν) :
-    (youngPermutationModuleNegEquiv q ν v : TypeAHeckeAlgebra R (-q) n) =
-      negEquiv R q n v :=
-  LinearEquiv.ofSubmodules_apply _ _ _
-
-/-- The inverse permutation-module comparison is the inverse ambient algebra sign change. -/
-@[simp]
-theorem coe_youngPermutationModuleNegEquiv_symm {n : ℕ} (ν : n.Partition)
-    (v : youngPermutationModule (R := R) (-q) ν) :
-    ((youngPermutationModuleNegEquiv q ν).symm v : TypeAHeckeAlgebra R q n) =
-      (negEquiv R q n).symm v :=
-  LinearEquiv.ofSubmodules_symm_apply _ _ _
-
-/-- The permutation-module comparison intertwines the full Hecke actions. -/
-theorem youngPermutationModuleNegEquiv_smul {n : ℕ} (ν : n.Partition)
-    (a : TypeAHeckeAlgebra R q n) (v : youngPermutationModule q ν) :
-    youngPermutationModuleNegEquiv q ν (a • v) =
-      negEquiv R q n a • youngPermutationModuleNegEquiv q ν v := by
-  apply Subtype.ext
-  simp only [coe_youngPermutationModuleNegEquiv, Submodule.coe_smul, smul_eq_mul, map_mul]
-
-/-- Each row-standard tableau vector acquires the sign of its row-reading conjugator. -/
-@[simp↓]
-theorem youngPermutationModuleNegEquiv_basis (μ : YoungDiagram) (t : RowStandardTableau μ) :
-    youngPermutationModuleNegEquiv q (shapePartition μ) (youngPermutationModuleBasis q μ t) =
-      (-1 : R) ^ (permCoxeterSystem μ.card).length (rowYoungConjugator t.toTableau) •
-        youngPermutationModuleBasis (-q) μ t := by
-  apply Subtype.ext
-  simp only [coe_youngPermutationModuleNegEquiv, coe_youngPermutationModuleBasis,
-    map_mul, negEquiv_Tw, negEquiv_youngRowSymmetrizer,
-    Submodule.coe_smul_of_tower, smul_mul_assoc]
-
 /-- The generating polytabloid acquires the length sign of the column-reading conjugator. -/
 @[simp↓]
 theorem youngPermutationModuleNegEquiv_youngPolytabloid (μ : YoungDiagram) :
