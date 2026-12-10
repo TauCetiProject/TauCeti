@@ -382,9 +382,9 @@ private theorem bfzLetterVertexEmb_of_color_ne_mp (w : List (I ⊕ I)) (a : Fin 
 /-- A vertex `u` of colour distinct from `w[a]` lies in the range of the `a`-th elementary
 embedding iff index `a` falls strictly between the prefix of `u` and the prefix of its
 successor. -/
-theorem bfzLetterVertexEmb_of_color_ne_iff (w : List (I ⊕ I)) (a : Fin w.length)
+theorem mem_range_bfzLetterVertexEmb_iff_of_color_ne (w : List (I ⊕ I)) (a : Fin w.length)
     {u : w.BfzVertex} (hu : u.color ≠ Sum.elim id id w[a]) :
-    (∃ x : [w[a]].BfzVertex, w.bfzLetterVertexEmb a x = u) ↔
+    u ∈ Set.range (w.bfzLetterVertexEmb a) ↔
       u.wordPrefix.length < a.val + 1 ∧
         WithTop.some (a.val + 1) < u.successorPrefixLength := by
   have htake : (w.take (a.val + 1)).bfzColorCount u.color = (w.take a).bfzColorCount u.color := by
@@ -397,7 +397,7 @@ theorem bfzLetterVertexEmb_of_color_ne_iff (w : List (I ⊕ I)) (a : Fin w.lengt
     rw [length_take, Nat.min_eq_left a.isLt]
   have hrange := mem_range_bfzLetterVertexEmb_iff w a u
   rw [htake, ← le_antisymm_iff] at hrange
-  rw [← Set.mem_range, hrange, ← htake]
+  rw [hrange, ← htake]
   refine ⟨bfzLetterVertexEmb_of_color_ne_mp w a hu hp hlen, ?_⟩
   rintro ⟨hlt, hgt⟩
   have hle1 : u.level ≤ (w.take a).bfzColorCount u.color := by

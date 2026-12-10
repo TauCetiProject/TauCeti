@@ -243,7 +243,7 @@ private theorem bfzHalfContribAt_of_color_eq (w : List (I ⊕ I)) (a : Fin w.len
     simpa [hxk] using x.level_le
   have hur : u ∈ Set.range (w.bfzLetterVertexEmb a) ↔
       u.wordPrefix.length < a.val + 1 ∧ WithTop.some (a.val + 1) < u.successorPrefixLength :=
-    bfzLetterVertexEmb_of_color_ne_iff w a hu
+    mem_range_bfzLetterVertexEmb_iff_of_color_ne w a hu
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hxle with hx0 | hx1
   · have hsp : v.successorPrefixLength = WithTop.some (a.val + 1) :=
       (bfzLetterVertexEmb_level_zero_of_color_eq_iff w a x ⟨hxk, hx0⟩ v).mp hx
