@@ -91,7 +91,9 @@ variable {Ω ι E : Type*} {a m : MeasurableSpace Ω} {μ : Measure Ω} {D : ι 
 /-- **The conditional expectation for cells generating a σ-algebra up to null sets.** Let the
 disjoint cells `D i` of a sub-σ-algebra `a` generate `a` up to `μ`-null sets: every set of `a`
 agrees almost everywhere with a union of cells. For a finite measure, the conditional expectation
-of an integrable `f` is almost everywhere equal on each cell to the average of `f` over it. -/
+of an integrable `f` is almost everywhere equal on each cell to the average of `f` over it.
+
+This lemma was first formalized in Tau Ceti PR #56913, which also needs it. -/
 theorem condExp_ae_eq_sum_indicator_setAverage [Fintype ι] [IsFiniteMeasure μ] (ha : a ≤ m)
     (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
     (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) {f : Ω → E}
@@ -104,8 +106,7 @@ theorem condExp_ae_eq_sum_indicator_setAverage [Fintype ι] [IsFiniteMeasure μ]
   -- On a cell, `g` and `f` have the same integral.
   have hcell (i : ι) : ∫ x in D i, g x ∂μ = ∫ x in D i, f x ∂μ := by
     rw [setIntegral_congr_fun (ha _ (hD i)) fun ω hω ↦ Finset.sum_indicator_apply_of_mem
-        (hdisj.set_pairwise _) (Finset.mem_univ i) hω _, setIntegral_const,
-      measure_smul_setAverage f (measure_ne_top μ _)]
+        (hdisj.set_pairwise _) (Finset.mem_univ i) hω _, setIntegral_setAverage]
   refine (ae_eq_condExp_of_forall_setIntegral_eq (g := g) ha hf
     (fun _ _ _ ↦ hg.integrableOn) (fun s hs _ ↦ ?_) (Finset.stronglyMeasurable_fun_sum (m := a)
       _ fun i _ ↦ stronglyMeasurable_const.indicator (hD i)).aestronglyMeasurable).symm
