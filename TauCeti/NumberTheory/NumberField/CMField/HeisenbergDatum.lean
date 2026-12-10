@@ -149,6 +149,12 @@ theorem finiteHeisenbergDatum_smul_smul (t : 𝔸ᶠ[E]) (ht : t ∈ skewAdjoint
 
 /-! ### The adelic Heisenberg datum -/
 
+/-- The image of a skew-adjoint scalar under `algebraMap` is skew-adjoint. -/
+theorem algebraMap_mem_skewAdjoint {A : Type*} [Ring A] [StarRing A] [Algebra E A]
+    [StarModule E A] {t : E} (ht : t ∈ skewAdjoint E) : algebraMap E A t ∈ skewAdjoint A := by
+  rw [Algebra.algebraMap_eq_smul_one]
+  exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht
+
 variable (ι) in
 /-- The **adelic Heisenberg datum** of signature `s` attached to `t ∈ E` with `conj t = -t`: the
 Heisenberg datum `β_s (x, y) = ψ (t · y* ε_s x)` on `𝔸^ι = E_∞^ι × 𝔸_f^ι`, where `ψ` is the
@@ -157,12 +163,15 @@ finite places. It is the product of the infinite datum and the finite datum of `
 imaginary `j ∈ E`, the datum `ψ (½ j · y* ε_s x)` is the case `t = ½ j`. -/
 def adelicHeisenbergDatum (t : E) (ht : t ∈ skewAdjoint E) (s : ι → ℤˣ) :
     HeisenbergDatum ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :=
-  (infiniteHeisenbergDatum ι (algebraMap E _ t) (by
-      rw [Algebra.algebraMap_eq_smul_one]
-      exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht) s).prod
-    (finiteHeisenbergDatum ι (algebraMap E _ t) (by
-      rw [Algebra.algebraMap_eq_smul_one]
-      exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht))
+  (infiniteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht) s).prod
+    (finiteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht))
+
+/-- The adelic Heisenberg datum is the product of the infinite and the finite datum. -/
+theorem adelicHeisenbergDatum_eq_prod (t : E) (ht : t ∈ skewAdjoint E) (s : ι → ℤˣ) :
+    adelicHeisenbergDatum ι t ht s =
+      (infiniteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht) s).prod
+        (finiteHeisenbergDatum ι (algebraMap E _ t) (algebraMap_mem_skewAdjoint ht)) := by
+  rw [adelicHeisenbergDatum]
 
 @[simp]
 theorem adelicHeisenbergDatum_apply (t : E) (ht : t ∈ skewAdjoint E) (s : ι → ℤˣ)
@@ -171,7 +180,7 @@ theorem adelicHeisenbergDatum_apply (t : E) (ht : t ∈ skewAdjoint E) (s : ι �
       infiniteAdeleAddChar E (algebraMap E _ t *
         (star y.1 ⬝ᵥ diagonal (fun i ↦ ((s i : ℤ) : _)) *ᵥ x.1)) *
       finiteAdeleAddChar E (algebraMap E _ t * (star y.2 ⬝ᵥ x.2)) := by
-  rw [adelicHeisenbergDatum, HeisenbergDatum.prod_apply, infiniteHeisenbergDatum_apply,
+  rw [adelicHeisenbergDatum_eq_prod, HeisenbergDatum.prod_apply, infiniteHeisenbergDatum_apply,
     finiteHeisenbergDatum_apply]
 
 /-! ### The adelic datum along a splitting -/

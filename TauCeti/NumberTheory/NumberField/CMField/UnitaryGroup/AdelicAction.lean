@@ -31,7 +31,8 @@ The action is adapted from the instance `DistribMulAction (New.G E s) (n → �
 
 * `TauCeti.adelicUnitaryGroup.instDistribMulActionInfinite`, `instDistribMulActionFinite`:
   `G(s)` acts on `E_∞^ι` and `𝔸_f^ι` through its components, hence on `𝔸^ι` componentwise, and
-  the action is continuous (`TauCeti.adelicUnitaryGroup.instContinuousSMul`).
+  the action is continuous componentwise (`instContinuousSMulInfinite`,
+  `instContinuousSMulFinite`).
 * `TauCeti.infiniteHeisenbergDatum_smul_smul_of_mem`,
   `TauCeti.finiteHeisenbergDatum_smul_smul_of_mem`: the infinite and finite data are invariant
   under `G_∞(s)` and `G_f`.
@@ -51,6 +52,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
   [DecidableEq ι] {s : ι → ℤˣ}
 
 /-- The infinite Heisenberg datum of signs `s` is invariant under `G_∞(s)`. -/
+@[simp↓]
 theorem infiniteHeisenbergDatum_smul_smul_of_mem (t : InfiniteAdeleRing E)
     (ht : t ∈ skewAdjoint (InfiniteAdeleRing E)) {g : GL ι (InfiniteAdeleRing E)}
     (hg : g ∈ infiniteAdelicUnitaryGroup E s) (x y : ι → InfiniteAdeleRing E) :
@@ -59,6 +61,7 @@ theorem infiniteHeisenbergDatum_smul_smul_of_mem (t : InfiniteAdeleRing E)
     mem_unitaryGroupOf_iff_forall_dotProduct.mp hg]
 
 /-- The finite Heisenberg datum is invariant under the finite adelic unitary group `G_f`. -/
+@[simp↓]
 theorem finiteHeisenbergDatum_smul_smul_of_mem (t : 𝔸ᶠ[E]) (ht : t ∈ skewAdjoint 𝔸ᶠ[E])
     {g : GL ι 𝔸ᶠ[E]} (hg : g ∈ finiteAdelicUnitaryGroup E ι) (x y : ι → 𝔸ᶠ[E]) :
     finiteHeisenbergDatum ι t ht (g • x) (g • y) = finiteHeisenbergDatum ι t ht x y := by
@@ -97,30 +100,30 @@ theorem smul_def (g : adelicUnitaryGroup E s) (x : (ι → InfiniteAdeleRing E) 
       (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 • x.2) :=
   (rfl)
 
-/-- The action of `G(s)` on `𝔸^ι` is jointly continuous. -/
-instance instContinuousSMul :
-    ContinuousSMul (adelicUnitaryGroup E s) ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) where
+/-- The action of `G(s)` on `E_∞^ι` is jointly continuous. -/
+instance instContinuousSMulInfinite :
+    ContinuousSMul (adelicUnitaryGroup E s) (ι → InfiniteAdeleRing E) where
   continuous_smul := by
-    simp only [smul_def, Units.smul_def, Matrix.smul_eq_mulVec]
+    simp only [smul_infinite_def, Units.smul_def, Matrix.smul_eq_mulVec]
+    fun_prop
+
+/-- The action of `G(s)` on `𝔸_f^ι` is jointly continuous; with `instContinuousSMulInfinite`,
+`Prod.continuousSMul` makes the action on `𝔸^ι` jointly continuous. -/
+instance instContinuousSMulFinite : ContinuousSMul (adelicUnitaryGroup E s) (ι → 𝔸ᶠ[E]) where
+  continuous_smul := by
+    simp only [smul_finite_def, Units.smul_def, Matrix.smul_eq_mulVec]
     fun_prop
 
 end adelicUnitaryGroup
 
 /-- **The adelic Heisenberg datum is invariant under `G(s)`**:
 `β_s (g x, g y) = β_s (x, y)`. -/
+@[simp↓]
 theorem adelicHeisenbergDatum_smul_smul (t : E) (ht : t ∈ skewAdjoint E)
     (g : adelicUnitaryGroup E s) (x y : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
     adelicHeisenbergDatum ι t ht s (g • x) (g • y) = adelicHeisenbergDatum ι t ht s x y := by
-  -- The two factors are the infinite and finite data of `t`, invariant under `g_∞` and `g_f`.
-  have hinf := infiniteHeisenbergDatum_smul_smul_of_mem (algebraMap E (InfiniteAdeleRing E) t)
-    (by rw [Algebra.algebraMap_eq_smul_one]; exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht)
-    g.property.1 x.1 y.1
-  have hfin := finiteHeisenbergDatum_smul_smul_of_mem (algebraMap E 𝔸ᶠ[E] t)
-    (by rw [Algebra.algebraMap_eq_smul_one]; exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht)
-    g.property.2 x.2 y.2
-  rw [infiniteHeisenbergDatum_apply, infiniteHeisenbergDatum_apply] at hinf
-  rw [finiteHeisenbergDatum_apply, finiteHeisenbergDatum_apply] at hfin
-  rw [adelicHeisenbergDatum_apply, adelicHeisenbergDatum_apply, adelicUnitaryGroup.smul_def,
-    adelicUnitaryGroup.smul_def, hinf, hfin]
+  simp only [adelicHeisenbergDatum_eq_prod, HeisenbergDatum.prod_apply, adelicUnitaryGroup.smul_def,
+    infiniteHeisenbergDatum_smul_smul_of_mem _ _ g.property.1,
+    finiteHeisenbergDatum_smul_smul_of_mem _ _ g.property.2]
 
 end TauCeti
