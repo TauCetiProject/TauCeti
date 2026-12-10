@@ -13,7 +13,7 @@ import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Kernel
 
 /-!

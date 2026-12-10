@@ -78,6 +78,13 @@ theorem baseChangeCoact_tmul (a : A) (m : M) :
   rw [baseChangeCoact, LinearMap.coe_comp, Function.comp_apply,
     LinearMap.baseChange_tmul, LinearEquiv.coe_toLinearMap]
 
+/-- The base-changed coaction is the composite of scalar extension of the original coaction
+with the distributivity equivalence. -/
+theorem baseChangeCoact_def :
+    baseChangeCoact (R := R) (H := H) (M := M) A =
+      (TensorProduct.AlgebraTensorModule.distribBaseChange R A M H).toLinearMap ∘ₗ
+        (coact (R := R) (C := H) (M := M)).baseChange A := (rfl)
+
 /-- The base-changed coaction is the scalar extension of the original coaction followed by the
 distributivity equivalence. -/
 theorem baseChangeCoact_apply (x : A ⊗[R] M) :
@@ -146,24 +153,6 @@ private theorem collapseTriple_comul (a : A) (z : M ⊗[R] H) :
         LinearMap.lTensor_tmul, TauCeti.Coalgebra.baseChange_comul_tmul,
         collapseTriple_comulTensor, LinearMap.lTensor_tmul]
 
-omit [Comodule R H M] in
-private theorem rid_counit_distrib (a : A) (z : M ⊗[R] H) :
-    TensorProduct.AlgebraTensorModule.rid A A (A ⊗[R] M)
-        (Coalgebra.counit.lTensor (A ⊗[R] M)
-          ((TensorProduct.AlgebraTensorModule.distribBaseChange R A M H)
-            (a ⊗ₜ[R] z))) =
-      a ⊗ₜ[R] TensorProduct.rid R M (Coalgebra.counit.lTensor M z) := by
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-  | tmul m h =>
-      rw [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
-        LinearMap.lTensor_tmul, TensorProduct.counit_tmul,
-        CommSemiring.counit_apply]
-      rw [TensorProduct.AlgebraTensorModule.rid_tmul,
-        LinearMap.lTensor_tmul, TensorProduct.rid_tmul]
-      rw [TensorProduct.tmul_smul]
-      simp [Algebra.smul_def, mul_comm]
-
 /-- Extending the coefficient coalgebra and the underlying module of a comodule along the
 same scalar morphism gives a comodule over the base-changed coalgebra.
 
@@ -185,7 +174,7 @@ noncomputable def baseChange : Comodule A (A ⊗[R] H) (A ⊗[R] M) where
     apply (TensorProduct.AlgebraTensorModule.rid A A (A ⊗[R] M)).injective
     simp only [LinearMap.coe_comp, Function.comp_apply]
     rw [baseChangeCoact_tmul]
-    rw [rid_counit_distrib, Comodule.lTensor_counit_coact]
+    rw [TauCeti.Coalgebra.rid_counit_distrib, Comodule.lTensor_counit_coact]
     simp
 
 /-- The coaction of the base-changed comodule is scalar extension of the original coaction,

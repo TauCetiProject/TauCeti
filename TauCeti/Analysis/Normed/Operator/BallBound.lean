@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 public import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import Mathlib.Analysis.Normed.Module.RCLike.Real
+import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Operator norms from bounds on a ball
@@ -24,6 +26,21 @@ vectors by the polarization identity `4 B v w = B (v + w) (v + w) - B (v - w) (v
 
 These bounds turn estimates of first and second derivatives in the directions of a cone, which is
 all that is available at a boundary point of a domain, into estimates of the full derivatives.
+
+An affine map `x ↦ f x + b` carrying an open ball of radius `r > 0` into a bounded set `s` has
+linear part of operator norm at most `diam s / (2 r)`
+(`ContinuousLinearMap.opNorm_le_diam_div_of_mapsTo_ball`): for a unit vector `v`, the images of
+the two antipodal points `y ± r v` of the closed ball lie in the closure of `s` and differ by
+`2 r f v`. Applied to the inverse, if the affine equivalence `F x = B x + b` and a set `s`
+containing an open ball of radius `r > 0` have a bounded preimage `F ⁻¹' s`, then
+`‖B⁻¹‖ ≤ diam (F ⁻¹' s) / (2 r)` (`ContinuousLinearEquiv.opNorm_symm_le_diam_preimage_div`).
+These are Ciarlet's bounds on the linear part of an affine map between two domains in terms of
+their diameters and of the radii of balls they contain, which control how Sobolev seminorms
+scale under the map.
+
+## References
+
+* P. G. Ciarlet, *The Finite Element Method for Elliptic Problems*, SIAM, 2002, Theorem 3.1.3.
 -/
 
 public section
@@ -95,4 +112,44 @@ theorem opNorm_le_of_forall_mem_closedBall_norm_apply_self_le {B : E →L[ℝ] E
   rw [le_div_iff₀ (by positivity)]
   linarith
 
+/-- **Ciarlet's bound on the linear part of an affine map.** If the affine map `x ↦ f x + b`
+carries an open ball of radius `r > 0` into a bounded set `s`, then `‖f‖ ≤ diam s / (2 r)`. -/
+theorem opNorm_le_diam_div_of_mapsTo_ball {f : E →L[ℝ] F} {b : F} {s : Set F} {y : E} {r : ℝ}
+    (hr : 0 < r) (hs : Bornology.IsBounded s)
+    (h : Set.MapsTo (fun x ↦ f x + b) (Metric.ball y r) s) :
+    ‖f‖ ≤ Metric.diam s / (2 * r) := by
+  -- By continuity the closed ball is carried into the closure of `s`, of the same diameter.
+  have hcl : Set.MapsTo (fun x ↦ f x + b) (Metric.closedBall y r) (closure s) := by
+    rw [← closure_ball y hr.ne']
+    exact h.closure (by fun_prop)
+  refine opNorm_le_of_unit_norm (div_nonneg Metric.diam_nonneg (by positivity)) fun v hv ↦ ?_
+  have hp : y + r • v ∈ Metric.closedBall y r := by simp [norm_smul, hv, abs_of_pos hr]
+  have hm : y - r • v ∈ Metric.closedBall y r := by simp [norm_smul, hv, abs_of_pos hr]
+  have hd := Metric.dist_le_diam_of_mem hs.closure (hcl hp) (hcl hm)
+  rw [Metric.diam_closure] at hd
+  have hsub : (f (y + r • v) + b) - (f (y - r • v) + b) = (2 * r) • f v := by
+    simp only [map_add, map_sub, map_smul]
+    module
+  rw [le_div_iff₀ (by positivity)]
+  calc ‖f v‖ * (2 * r) = dist (f (y + r • v) + b) (f (y - r • v) + b) := by
+        rw [dist_eq_norm, hsub, norm_smul, Real.norm_of_nonneg (by positivity), mul_comm]
+    _ ≤ Metric.diam s := hd
+
 end ContinuousLinearMap
+
+namespace ContinuousLinearEquiv
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+
+/-- **Ciarlet's bound on the inverse of the linear part of an affine equivalence.** If a set `s`
+contains an open ball of radius `r > 0` and its preimage under the affine equivalence
+`x ↦ B x + b` is bounded, then `‖B⁻¹‖ ≤ diam ((fun x ↦ B x + b) ⁻¹' s) / (2 r)`. -/
+theorem opNorm_symm_le_diam_preimage_div {B : E ≃L[ℝ] F} {b : F} {s : Set F} {z : F} {r : ℝ}
+    (hr : 0 < r) (hs : Bornology.IsBounded ((fun x ↦ B x + b) ⁻¹' s))
+    (h : Metric.ball z r ⊆ s) :
+    ‖(B.symm : F →L[ℝ] E)‖ ≤ Metric.diam ((fun x ↦ B x + b) ⁻¹' s) / (2 * r) :=
+  ContinuousLinearMap.opNorm_le_diam_div_of_mapsTo_ball (b := -B.symm b) hr hs fun x hx ↦ by
+    simpa using h hx
+
+end ContinuousLinearEquiv
