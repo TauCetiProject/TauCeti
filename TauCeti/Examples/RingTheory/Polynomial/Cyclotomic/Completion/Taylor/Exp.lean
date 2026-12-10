@@ -41,8 +41,8 @@ example :
       PowerSeries.coeff 2 (expTaylorAt hn ζ hζ (fromPoly ℤ S (X ^ 2))) = 2 * ζ ^ 2 := by
   have h : (PowerSeries.C ζ * PowerSeries.rescale (-1) (PowerSeries.exp K)) ^ 2 =
       PowerSeries.C (ζ ^ 2) * PowerSeries.rescale (-2) (PowerSeries.exp K) := by
-    rw [mul_pow, ← map_pow, ← map_pow, PowerSeries.exp_pow_eq_rescale_exp,
-      PowerSeries.rescale_rescale]
+    rw [mul_pow, pow_two (PowerSeries.rescale (-1 : K) (PowerSeries.exp K)),
+      PowerSeries.exp_mul_exp_eq_exp_add, ← map_pow]
     norm_num
   simp only [expTaylorAt_fromPoly, aeval_X_pow, h, PowerSeries.coeff_C_mul,
     PowerSeries.coeff_rescale, PowerSeries.coeff_exp]
