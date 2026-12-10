@@ -75,8 +75,7 @@ private theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
     log (a * (b : BCHGroup (d.truncatedLie ℒ (k + 1)))) =
       log a + log (b : BCHGroup (d.truncatedLie ℒ (k + 1))) := by
   have hc := log_mem_center_of_mem_map_ker _ (d.ker_truncationMap_succ_le_center ℒ k)
-    (a := b.val) (by
-      simpa only [truncationMap_eq_map, LieHom.restrictScalars_self] using b.property)
+    (a := b.val) (by simpa only [truncationMap_eq_map_rat] using b.property)
   have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp hc (log a)
   exact log_mul_of_lie_log_eq_zero hz
 
@@ -157,7 +156,7 @@ private theorem bijective_mul_truncatedSigns (k : ℕ) :
       rw [Subgroup.mem_center_iff]
       intro b
       have ha' := log_mem_center_of_mem_map_ker _ (d.ker_truncationMap_succ_le_center ℒ k)
-        (a := a) (by simpa only [p, truncationMap_eq_map, LieHom.restrictScalars_self] using ha)
+        (a := a) (by simpa only [p, truncationMap_eq_map_rat] using ha)
       have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp ha' (log b)
       exact (commute_of_lie_log_eq_zero hz).eq
     have hbottom : Function.Bijective (fun (a :

@@ -57,15 +57,18 @@ end TauCeti.WallComplement
 
 namespace Quiver.Path
 
-/-- If all segment products have central logarithmic differences, the logarithmic difference
-of path products is the signed sum of the differences of the label logarithms. The signed
-sum is expressed as wall transport in the multiplicative copy of the additive Lie algebra. -/
-theorem ofAdd_log_wallPathProduct_div (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι → BCHGroup L)
+/-- If the simultaneous crossing products along a path have central logarithmic differences,
+the logarithmic difference of its two products is the signed sum of the differences of the
+label logarithms, expressed as wall transport in the multiplicative copy of the Lie algebra. -/
+theorem ofAdd_log_wallPathProduct_div_of_crossingEventProduct
+    (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι → BCHGroup L)
     (ha : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (a j) (a k))
     (hb : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (b j) (b k))
-    (hab : ∀ {u v : WallComplement W} (e : u ⟶ v),
-      log (segmentPathProduct ν a ha e / segmentPathProduct ν b hb e) ∈ LieAlgebra.center ℚ L)
-    (p : AdmissiblePLPath x y) :
+    (p : AdmissiblePLPath x y)
+    (hab : ∀ {u v : WallComplement W} (q : AdmissiblePLPath x u) (e : u ⟶ v)
+      (r : AdmissiblePLPath v y) (t : ℝ), p = (q.cons e).comp r → t ∈ orderedCrossingTimes e →
+        log (crossingEventProduct ν a ha e t / crossingEventProduct ν b hb e t) ∈
+          LieAlgebra.center ℚ L) :
     Multiplicative.ofAdd (log (p.wallPathProduct ν a ha / p.wallPathProduct ν b hb)) =
       p.wallPathProduct ν (fun j => Multiplicative.ofAdd (log (a j) - log (b j)))
         (fun _ _ _ => Commute.all _ _) := by
@@ -74,10 +77,15 @@ theorem ofAdd_log_wallPathProduct_div (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι 
   have heq : ∀ S ∈ (p.signedCrossingEvents ν).reverse,
       log (prod a S / prod b S) ∈ LieAlgebra.center ℚ L := by
     intro S hS
-    obtain ⟨u, v, -, e, -, t, -, ht, rfl⟩ :=
+    obtain ⟨u, v, q, e, r, t, hp, ht, rfl⟩ :=
       (mem_signedCrossingEvents ν p S).mp (List.mem_reverse.mp hS)
-    obtain ⟨-, -, u', v', e', -, -, he'⟩ := exists_segmentCrossingEvents_eq_singleton ν e ht
-    simpa [segmentPathProduct_eq_prod_segmentCrossingEvents, he', prod] using hab e'
+    let S := signedCrossingEvent ν u v t
+    have hprod (c : ι → BCHGroup L)
+        (hc : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (c j) (c k)) :
+        crossingEventProduct ν c hc e t = prod c S :=
+      crossingEventProduct_eq_prod ν c hc e t S.toList
+        (Finset.nodup_toList _) (fun _ => Finset.mem_toList)
+    simpa only [hprod a ha, hprod b hb] using hab q e r t hp ht
   apply Multiplicative.toAdd.injective
   simp only [wallPathProduct_eq_prod_signedCrossingEvents, toAdd_ofAdd]
   rw [log_list_prod_div_prod _ (prod a) (prod b) heq, toAdd_list_sum, List.map_map]
@@ -95,5 +103,28 @@ theorem ofAdd_log_wallPathProduct_div (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι 
   simp only [Function.comp_apply, toAdd_list_sum, List.map_map, hevent a ha, hevent b hb,
     Finset.sum_map_toList, ofAdd_sub, toAdd_zpow, toAdd_div, toAdd_ofAdd, smul_sub,
     Finset.sum_sub_distrib]
+
+/-- Central logarithmic differences on every admissible segment give the signed-sum formula
+for the logarithmic difference along any admissible path. -/
+theorem ofAdd_log_wallPathProduct_div (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι → BCHGroup L)
+    (ha : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (a j) (a k))
+    (hb : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (b j) (b k))
+    (hab : ∀ {u v : WallComplement W} (e : u ⟶ v),
+      log (segmentPathProduct ν a ha e / segmentPathProduct ν b hb e) ∈ LieAlgebra.center ℚ L)
+    (p : AdmissiblePLPath x y) :
+    Multiplicative.ofAdd (log (p.wallPathProduct ν a ha / p.wallPathProduct ν b hb)) =
+      p.wallPathProduct ν (fun j => Multiplicative.ofAdd (log (a j) - log (b j)))
+        (fun _ _ _ => Commute.all _ _) := by
+  apply ofAdd_log_wallPathProduct_div_of_crossingEventProduct ν a b ha hb p
+  intro u v _ e _ t _ ht
+  obtain ⟨-, -, u', v', e', -, -, he'⟩ := exists_segmentCrossingEvents_eq_singleton ν e ht
+  have hsingle (c : ι → BCHGroup L)
+      (hc : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (c j) (c k)) :
+      segmentPathProduct ν c hc e' = crossingEventProduct ν c hc e t := by
+    rw [segmentPathProduct_eq_prod_segmentCrossingEvents, he',
+      crossingEventProduct_eq_prod ν c hc e t (signedCrossingEvent ν u v t).toList
+        (Finset.nodup_toList _) (fun _ => Finset.mem_toList)]
+    simp
+  simpa only [hsingle a ha, hsingle b hb] using hab e'
 
 end Quiver.Path

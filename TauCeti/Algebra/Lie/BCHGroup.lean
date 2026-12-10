@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Lie.InnerAutomorphism
 public import TauCeti.Algebra.Lie.LowerCentralSeries
 public import TauCeti.Algebra.Lie.Rat
 public import TauCeti.Algebra.Lie.RestrictScalars
+import TauCeti.LinearAlgebra.End.Exponential
 
 /-!
 # The Baker–Campbell–Hausdorff group of a nilpotent Lie algebra
@@ -514,19 +515,12 @@ theorem commute_iff_lie_log_eq_zero {a b : BCHGroup L} :
     rw [MulAut.conj_apply, exp_log, exp_log, h.eq, mul_inv_cancel_right,
       expAd_apply _ hn] at hc
     exact (exp.injective ((exp_log b).trans hc)).symm
-  have hz : (IsNilpotent.exp T - 1) (log b) = 0 := by
-    simp [LinearMap.sub_apply, hfix]
-  change T (log b) = 0
-  rw [← IsNilpotent.log_exp hn, IsNilpotent.log_def, LinearMap.sum_apply]
-  apply Finset.sum_eq_zero
-  intro j _
-  cases j with
-  | zero => simp
-  | succ j =>
-    rw [LinearMap.smul_apply]
-    have hp : (IsNilpotent.exp T - 1) ^ (j + 1) = (IsNilpotent.exp T - 1) ^ j *
-        (IsNilpotent.exp T - 1) := pow_succ _ _
-    rw [hp, mul_apply_eq_comp, hz, map_zero, smul_zero]
+  have hz : log b ∈ LinearMap.ker (IsNilpotent.exp T - 1) := by
+    simp [LinearMap.mem_ker, LinearMap.sub_apply, hfix]
+  have hker : LinearMap.ker (IsNilpotent.exp T - 1) = LinearMap.ker T := by
+    simpa only [pow_one] using Module.End.ker_pow_exp_sub_one T hn 1
+  rw [hker] at hz
+  simpa only [T, LinearMap.mem_ker, LieAlgebra.ad_apply] using hz
 
 /-- The logarithm of a product is the sum of the logarithms when their Lie bracket vanishes. -/
 theorem log_mul_of_lie_log_eq_zero {a b : BCHGroup L} (h : ⁅log a, log b⁆ = 0) :

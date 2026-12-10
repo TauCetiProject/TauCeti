@@ -122,9 +122,10 @@ private theorem mem_symmDiff_and_mem_rayDegrees_of_component_sub_ne_zero {s t : 
   · rw [Set.mem_symmDiff]
     by_contra hmem
     have he : j ∈ s ↔ j ∈ t := by tauto
+    have hlabel : subsetLabel F s k j = subsetLabel F t k j :=
+      mulIndicator_eq_mulIndicator he rfl
     apply hne
-    rw [show subsetLabel F s k j = subsetLabel F t k j from mulIndicator_eq_mulIndicator he rfl,
-      sub_self]
+    rw [hlabel, sub_self]
   · by_contra hn
     exact hne (by rw [hzero s hn, hzero t hn, sub_self])
 
@@ -142,10 +143,12 @@ private theorem ofAdd_log_subsetProduct_div {s t : Set ι} {k : ℕ}
   intro x y e
   apply log_div_mem_center_of_map_eq (d.truncationMap (rationalGrading ℒ) (Nat.le_succ k))
     (d.ker_truncationMap_succ_le_center (rationalGrading ℒ) k)
-  let f := BCHGroup.truncationMap d (rationalGrading ℒ) (Nat.le_succ k)
-  have he : f (subsetProduct F s _ e.toPath) = f (subsetProduct F t _ e.toPath) := by
-    simpa only [f, truncationMap_subsetProduct] using hprev e.toPath
-  simpa only [f, truncationMap_eq_map, LieHom.restrictScalars_self, subsetProduct,
+  have he : BCHGroup.truncationMap d (rationalGrading ℒ) (Nat.le_succ k)
+      (subsetProduct F s (k + 1) e.toPath) =
+      BCHGroup.truncationMap d (rationalGrading ℒ) (Nat.le_succ k)
+        (subsetProduct F t (k + 1) e.toPath) := by
+    simpa only [truncationMap_subsetProduct] using hprev e.toPath
+  simpa only [truncationMap_eq_map_rat, subsetProduct,
     Quiver.Path.wallPathProduct_toPath] using he
 
 private theorem subsetProduct_succ_eq {s t : Set ι} {k : ℕ}
@@ -311,7 +314,7 @@ theorem levelTransportEquiv_of_commonFamily {α β κ : Type*}
     (hcover : ∀ j : U.active k, j ∈ range a ∨ j ∈ range b)
     (hout : ∀ j ∈ range a ∆ range b, (U.wall j).Outgoing)
     (hD : D.IsLevelConsistent k) (hE : E.IsLevelConsistent k) : D.LevelTransportEquiv E k := by
-  apply LevelTransportEquiv.of_levelPathProduct_eq
+  apply (D.levelTransportEquiv_iff E k).mpr
   intro x y x' y' p q hx hy
   let F (j : U.active k) := U.wall j
   let A := selectPath F a haW
@@ -361,20 +364,21 @@ theorem levelTransportEquiv_of_outgoingCompletion (k : ℕ)
         exact ((not_ne_iff.mp fun h => hj.1 ((D.mem_active k _).mpr h))).trans
           (not_ne_iff.mp fun h => hj.2 ((E.mem_active k _).mpr h)).symm
     · rfl
-  let a := D.activeEmbedding U k left (fun j => by cases j <;> rfl)
+  have hleft (j : ι₀ ⊕ ι₁) : U.wall (left j) = D.wall j := by
+    cases j <;> rfl
+  let a := D.activeEmbedding U k left (fun j => congrArg (fun w => projection k w.label) (hleft j))
   let b := E.activeEmbedding U k right hright
-  have hleft (j : D.active k) : U.wall (a j) = D.wall j := by
-    change U.wall (a j).val = D.wall j.val
-    simp only [a, activeEmbedding_apply_val]
-    rcases j with ⟨j | j, _⟩ <;> rfl
-  have hdata (j : E.active k) :
-      U.levelSupport k (b j) = E.levelSupport k j ∧ (U.wall (b j)).normal = (E.wall j).normal := by
-    change (U.wall (b j).val).support = (E.wall j.val).support ∧
-      (U.wall (b j).val).normal = (E.wall j.val).normal
-    simp only [b, activeEmbedding_apply_val]
-    obtain ⟨j | j, hj⟩ := j
+  have hleftActive (j : D.active k) : U.wall (a j) = D.wall j := by
+    simpa only [a, activeEmbedding_apply_val] using hleft j.val
+  have hdata (j : ι₀ ⊕ ι₂) (hj : j ∈ E.active k) :
+      (U.wall (right j)).support = (E.wall j).support ∧
+        (U.wall (right j)).normal = (E.wall j).normal := by
+    rcases j with j | j
     · exact ⟨(hinitial j (Or.inr hj)).1, (hinitial j (Or.inr hj)).2.1⟩
     · exact ⟨rfl, rfl⟩
+  have hdataActive (j : E.active k) :
+      U.levelSupport k (b j) = E.levelSupport k j ∧ (U.wall (b j)).normal = (E.wall j).normal := by
+    simpa only [levelSupport, b, activeEmbedding_apply_val] using hdata j.val j.property
   have cover (j : U.active k) : j ∈ range a ∨ j ∈ range b := by
     rw [D.mem_range_activeEmbedding, E.mem_range_activeEmbedding]
     obtain ⟨j | j | j, _⟩ := j
@@ -384,16 +388,18 @@ theorem levelTransportEquiv_of_outgoingCompletion (k : ℕ)
   have hout : ∀ j ∈ range a ∆ range b, (U.wall j).Outgoing := by
     rintro ⟨j | j | j, hj⟩ hmem
     · rw [Set.mem_symmDiff, D.mem_range_activeEmbedding, E.mem_range_activeEmbedding] at hmem
-      exact (by simp [show Sum.inl j ∈ range left from ⟨Sum.inl j, rfl⟩,
-        show Sum.inl j ∈ range right from ⟨Sum.inl j, rfl⟩] at hmem)
-    · exact houtD j ((D.mem_active_iff_of_projection_eq U k (e := left) (j := Sum.inr j) rfl).mp hj)
+      have hL : Sum.inl j ∈ range left := ⟨Sum.inl j, rfl⟩
+      have hR : Sum.inl j ∈ range right := ⟨Sum.inl j, rfl⟩
+      simp [hL, hR] at hmem
+    · exact houtD j ((D.mem_active_iff_of_projection_eq U k
+        (congrArg (fun w => projection k w.label) (hleft (Sum.inr j)))).mp hj)
     · exact houtE j ((E.mem_active_iff_of_projection_eq U k (hright (Sum.inr j))).mp hj)
   refine levelTransportEquiv_of_commonFamily D E U k a b
-    (funext fun j => congrArg DirectedWall.support (hleft j)) (funext fun j => (hdata j).1)
-    (fun j => congrArg DirectedWall.normal (hleft j)) (fun j => (hdata j).2)
-    (fun j => congrArg (fun w => projection k w.label) (hleft j)) ?_ cover hout hD hE
+    (funext fun j => congrArg DirectedWall.support (hleftActive j))
+    (funext fun j => (hdataActive j).1)
+    (fun j => congrArg DirectedWall.normal (hleftActive j)) (fun j => (hdataActive j).2)
+    (fun j => congrArg (fun w => projection k w.label) (hleftActive j)) ?_ cover hout hD hE
   intro j
-  change projection k (U.wall (b j).val).label = projection k (E.wall j.val).label
   simpa only [b, activeEmbedding_apply_val] using hright j.val
 
 /-- Two consistent outgoing completions of the same initial walls have equivalent transport. -/
@@ -402,7 +408,7 @@ theorem outgoingCompletion_unique
     (hD : D.IsConsistent) (hE : E.IsConsistent)
     (houtD : ∀ j, (D.wall (Sum.inr j)).Outgoing)
     (houtE : ∀ j, (E.wall (Sum.inr j)).Outgoing) : D.TransportEquiv E :=
-  TransportEquiv.of_levelTransportEquiv fun k => D.levelTransportEquiv_of_outgoingCompletion E k
+  (D.transportEquiv_iff E).mpr fun k => D.levelTransportEquiv_of_outgoingCompletion E k
     (fun j _ => by rw [hinitial j]; exact ⟨rfl, rfl, rfl⟩)
     (D.isConsistent_iff.mp hD k) (E.isConsistent_iff.mp hE k)
     (fun j _ => houtD j) (fun j _ => houtE j)

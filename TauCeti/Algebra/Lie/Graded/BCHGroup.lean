@@ -78,6 +78,14 @@ theorem truncationMap_comp {k l m : ℕ} (hkl : k ≤ l) (hlm : l ≤ m) :
   rw [truncationMap, truncationMap, truncationMap, ← map_comp, ← LieHom.restrictScalars_comp,
     PositiveDegrees.truncationMap_comp]
 
+variable {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
+
+/-- Over `ℚ`, the Lie truncation itself induces the BCH transition. -/
+theorem truncationMap_eq_map_rat (ℒ' : N → Submodule ℚ L')
+    [GradedLieAlgebra ℒ'] [IsPositiveGrading d ℒ'] {k l : ℕ} (h : k ≤ l) :
+    truncationMap d ℒ' h = map (d.truncationMap ℒ' h) := by
+  rw [truncationMap_eq_map, LieHom.restrictScalars_self]
+
 end TauCeti.BCHGroup
 
 namespace TauCeti.PositiveDegrees
