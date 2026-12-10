@@ -40,10 +40,10 @@ over `u ↦ 𝟙_A u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.sumSpaceEmbed_
 These maps build the simple functions with values in an interpolation space of `(X₀, X₁)`.
 
 Conversely, integration over a set `A` of finite measure, `u ↦ ∫_A u`, is a map
-`TauCeti.CompatibleCouple.bochnerSetIntegral : L^{p₀}(μ; X₀) + L^{p₁}(μ; X₁) → X₀ + X₁` over the
-complex numbers. It is the set integral of the function with values in `X₀ + X₁` that represents
-`u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.bochnerSetIntegral_eq_setIntegral`). On a simple
-function `∑ i, 𝟙_{A i} x i` over pairwise disjoint cells it gives `μ(A i) x i`
+`TauCeti.CompatibleCouple.bochnerSetIntegral : L^{p₀}(μ; X₀) + L^{p₁}(μ; X₁) → X₀ + X₁` over
+real or complex scalars. It is the set integral of the function with values in `X₀ + X₁` that
+represents `u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.bochnerSetIntegral_eq_setIntegral`). On a
+simple function `∑ i, 𝟙_{A i} x i` over pairwise disjoint cells it gives `μ(A i) x i`
 (`TauCeti.CompatibleCouple.bochnerSetIntegral_eq_measureReal_smul`).
 
 ## References
@@ -255,10 +255,11 @@ end CompatibleCouple
 
 namespace CompatibleCouple
 
-variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] [NormedAddCommGroup X₁]
-  [NormedSpace ℂ X₁] [AddCommGroup V] [Module ℂ V] [TopologicalSpace V] [ContinuousAdd V]
-  [T1Space V] (C : CompatibleCouple ℂ X₀ X₁ V) {α : Type*} {mα : MeasurableSpace α}
-  {μ : Measure α} (p₀ p₁ : ℝ≥0∞) [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
+variable {𝕜 X₀ X₁ V : Type*} [RCLike 𝕜] [NormedAddCommGroup X₀] [NormedSpace 𝕜 X₀]
+  [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀] [NormedAddCommGroup X₁] [NormedSpace 𝕜 X₁]
+  [NormedSpace ℝ X₁] [IsScalarTower ℝ 𝕜 X₁] [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V]
+  [ContinuousAdd V] [T1Space V] (C : CompatibleCouple 𝕜 X₀ X₁ V) {α : Type*}
+  {mα : MeasurableSpace α} {μ : Measure α} (p₀ p₁ : ℝ≥0∞) [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)]
   [CompleteSpace X₀] [CompleteSpace X₁]
 
 /-- Integration over a set `A` of finite measure, `u ↦ ∫_A u`, as a map from the sum
@@ -267,10 +268,10 @@ set integrals on the two endpoints (`bochnerSetIntegral_fstToSum`, `bochnerSetIn
 and is the integral over `A` of the function `u` with values in `X₀ + X₁`
 (`bochnerSetIntegral_eq_setIntegral`). -/
 def bochnerSetIntegral {A : Set α} (hμA : μ A ≠ ∞) :
-    (C.bochnerCouple p₀ p₁ μ).SumSpace →L[ℂ] C.SumSpace :=
+    (C.bochnerCouple p₀ p₁ μ).SumSpace →L[𝕜] C.SumSpace :=
   (C.bochnerCouple p₀ p₁ μ).sumLift (C.fstToSum.comp (Set.setIntegralLp A hμA.lt_top))
     (C.sndToSum.comp ((Set.setIntegralLp A hμA.lt_top).comp
-      (bochnerUpperEndpoint ℂ X₁ p₁ μ).subtypeL)) fun x => by
+      (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL)) fun x => by
     have hA : Fact (μ A < ∞) := ⟨hμA.lt_top⟩
     obtain ⟨⟨f, g⟩, hfg⟩ := x
     have hx := (C.mem_bochnerCouple_inter_iff).1 hfg
@@ -293,7 +294,7 @@ theorem bochnerSetIntegral_fstToSum {A : Set α} (hμA : μ A ≠ ∞) (f : Lp X
 
 @[simp]
 theorem bochnerSetIntegral_sndToSum {A : Set α} (hμA : μ A ≠ ∞)
-    (g : bochnerUpperEndpoint ℂ X₁ p₁ μ) :
+    (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ) :
     C.bochnerSetIntegral p₀ p₁ hμA ((C.bochnerCouple p₀ p₁ μ).sndToSum g) =
       C.sndToSum (∫ a in A, (g : Lp X₁ p₁ μ) a ∂μ) := by
   simp [bochnerSetIntegral]
@@ -311,11 +312,11 @@ theorem bochnerSetIntegral_eq_setIntegral {q : ℝ≥0∞} [Fact (1 ≤ q)] {A :
     (Lp.memLp f).restrict A |>.integrable Fact.out
   -- in `L¹ + L^∞` the element is the sum of the two endpoint functions
   have hg : ⇑(C.fstToSum.compLp f₀) + ⇑(C.sndToSum.compLp (f₁ : Lp X₁ p₁ μ)) =ᵐ[μ] ⇑g := by
-    refine (L1AddLinfty.lpToAmbient_add_lpToAmbient_eq_iff ℂ).1 ?_
+    refine (L1AddLinfty.lpToAmbient_add_lpToAmbient_eq_iff 𝕜).1 ?_
     simpa only [map_add, sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum,
       bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply,
       L1AddLinfty.sumSpaceEmbed_ofLp] using
-      congrArg (CompatibleCouple.l1Linfty ℂ C.SumSpace μ).sumSpaceEmbed hug
+      congrArg (CompatibleCouple.l1Linfty 𝕜 C.SumSpace μ).sumSpaceEmbed hug
   rw [map_add, bochnerSetIntegral_fstToSum, bochnerSetIntegral_sndToSum,
     integral_congr_ae (ae_restrict_of_ae hg.symm), integral_add' (hint _) (hint _),
     integral_congr_ae (ae_restrict_of_ae (C.fstToSum.coeFn_compLp f₀)),
@@ -337,7 +338,7 @@ theorem bochnerSetIntegral_eq_measureReal_smul (hA : ∀ i, MeasurableSet (A i))
       L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) (i : ι) :
     C.bochnerSetIntegral p₀ p₁ (hμA i) u = μ.real (A i) • x i := by
   classical
-  rw [C.bochnerSetIntegral_eq_setIntegral (hμA i) hu, ← Set.setIntegralLp_apply (𝕜 := ℂ) _
+  rw [C.bochnerSetIntegral_eq_setIntegral (hμA i) hu, ← Set.setIntegralLp_apply (𝕜 := 𝕜) _
     (hμA i).lt_top, map_sum, Finset.sum_eq_single i]
   · rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i), Set.inter_self]
   · intro j _ hj
