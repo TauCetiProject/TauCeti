@@ -82,10 +82,10 @@ remaining term with a direct lift or a lift by `Ψ_row`, moved by an integral ma
 * `TauCeti.ThetaLift.gluedChain_eq_smul_directChain`: on ramified vectors, the first `p` glued
   double lifts of a chain are `∏_{i<p} (d_i · #prim_i · ∏_{j<2i+2} γ_j)` times the first `2p`
   direct lifts after `Up^p`.
-* `TauCeti.ThetaLift.gluingClasses`: the tuples of middle residue vectors.
+* `TauCeti.ThetaLift.GluingClasses`: the tuples of middle residue vectors.
 * `TauCeti.ThetaLift.gluedChainSummand`: the chain for a fixed tuple of middle residue vectors.
-* `TauCeti.ThetaLift.gluedChain_eq_smul_sum_summand`: expansion of a glued chain over tuples
-  of middle residue vectors, with its common scalar factored out. The cardinality lemmas
+* `TauCeti.ThetaLift.gluedChain_eq_smul_sum_gluedChainSummand`: expansion of a glued chain over
+  tuples of middle residue vectors, with its common scalar factored out. The cardinality lemmas
   `TauCeti.ThetaLift.card_gluingClasses_eq_pow_sum`, `TauCeti.ThetaLift.card_gluingClasses_le`,
   and `TauCeti.ThetaLift.card_gluingClasses_fun_le` control the multiplicity by the middle ranks.
 
@@ -729,7 +729,7 @@ section GluingExpansion
 
 /-- A gluing class chooses one vector with entries in `R` in the middle space of each of the
 first `p` double lifts, whose middle index types are `m (2 * i + 1)`. -/
-abbrev gluingClasses (R : Type*) (m : ℕ → Type*) (p : ℕ) := ∀ i : Fin p, m (2 * i + 1) → R
+abbrev GluingClasses (R : Type*) (m : ℕ → Type*) (p : ℕ) := ∀ i : Fin p, m (2 * i + 1) → R
 
 variable {k F R : Type*} [CommRing F] [Mul R] [AddCommMonoid R] [DecidableEq R]
   {m : ℕ → Type*} [∀ j, Fintype (m j)] [∀ j, DecidableEq (m j)] {V : ℕ → Type*}
@@ -743,7 +743,7 @@ variable [Semiring k] [∀ j, AddCommMonoid (V j)] [∀ j, Module k (V j)]
 
 /-- The summand of a glued chain with a specified residue vector at each middle space.
 The scalar factors of the double lifts are not included. -/
-def gluedChainSummand (p : ℕ) (y : gluingClasses R m p) : V 0 →ₗ[k] V (2 * p) :=
+def gluedChainSummand (p : ℕ) (y : GluingClasses R m p) : V 0 →ₗ[k] V (2 * p) :=
   Fin.dfoldl p (fun i ↦ V 0 →ₗ[k] V (2 * (i : ℕ)))
     (fun i acc ↦ π (2 * i + 2) (D (2 * i + 2)) ∘ₗ
       L (2 * i + 1) (charDatum ψ (l (2 * i + 2)) (y i)) ∘ₗ
@@ -751,14 +751,14 @@ def gluedChainSummand (p : ℕ) (y : gluingClasses R m p) : V 0 →ₗ[k] V (2 *
 
 /-- The chain summand with no double lifts is the identity. -/
 @[simp]
-theorem gluedChainSummand_zero (y : gluingClasses R m 0) :
+theorem gluedChainSummand_zero (y : GluingClasses R m 0) :
     gluedChainSummand π D L l ψ 0 y = LinearMap.id := by
   rw [gluedChainSummand, Fin.dfoldl_zero]
 
 /-- Appending a residue vector appends the corresponding pair of single lifts and the
 translation on the final space. -/
 @[simp]
-theorem gluedChainSummand_succ (p : ℕ) (y : gluingClasses R m (p + 1)) :
+theorem gluedChainSummand_succ (p : ℕ) (y : GluingClasses R m (p + 1)) :
     gluedChainSummand π D L l ψ (p + 1) y =
       π (2 * p + 2) (D (2 * p + 2)) ∘ₗ
         L (2 * p + 1) (charDatum ψ (l (2 * p + 2)) (y (Fin.last p))) ∘ₗ
@@ -778,7 +778,7 @@ variable [CommRing k] [Fintype R] [∀ j, AddCommGroup (V j)] [∀ j, Module k (
 
 /-- Expanding the residue sum in each glued double lift gives one term per tuple of middle
 residue vectors, with the product of the double-lift scalars common to all terms. -/
-theorem gluedChain_eq_smul_sum_summand (d : ℕ → k) (p : ℕ) :
+theorem gluedChain_eq_smul_sum_gluedChainSummand (d : ℕ → k) (p : ℕ) :
     gluedChain π D L l ψ d p =
       (∏ i ∈ range p, d i) • ∑ y, gluedChainSummand π D (fun j T ↦ L j T) l ψ p y := by
   classical
@@ -790,7 +790,7 @@ theorem gluedChain_eq_smul_sum_summand (d : ℕ → k) (p : ℕ) :
     rw [gluedChain_succ, prod_range_succ, ih]
     calc
       _ = ((∏ i ∈ range p, d i) * d p) •
-          ∑ y : gluingClasses R m p, ∑ z : m (2 * p + 1) → R,
+          ∑ y : GluingClasses R m p, ∑ z : m (2 * p + 1) → R,
             gluedChainSummand π D (fun j T ↦ L j T) l ψ (p + 1) (Fin.snoc y z) v := by
         simp only [gluedChainSummand_succ, Fin.snoc_last, Fin.init_snoc, LinearMap.sum_apply,
           LinearMap.smul_apply, LinearMap.comp_apply, gluedLift_apply, map_smul, map_sum,
@@ -814,8 +814,8 @@ section GluingCount
 the sum of the finite middle ranks, using `Nat.card` (zero on infinite types). -/
 theorem card_gluingClasses_eq_pow_sum {R : Type*} (m : ℕ → Type*) (p : ℕ)
     [∀ i : Fin p, Finite (m (2 * i + 1))] :
-    Nat.card (gluingClasses R m p) = Nat.card R ^ (∑ i : Fin p, Nat.card (m (2 * i + 1))) := by
-  rw [gluingClasses, Nat.card_pi]
+    Nat.card (GluingClasses R m p) = Nat.card R ^ (∑ i : Fin p, Nat.card (m (2 * i + 1))) := by
+  rw [GluingClasses, Nat.card_pi]
   simp only [Nat.card_fun, Finset.prod_pow_eq_pow_sum]
 
 /-- A uniform bound `n` on the middle ranks of `p` double lifts gives at most `(max 1 #R) ^ (p * n)`
@@ -823,10 +823,10 @@ gluing classes. The base is `Nat.card R` for a finite nonempty residue type and 
 `Nat.card R` is zero. -/
 theorem card_gluingClasses_le {R : Type*} (m : ℕ → Type*) {p n : ℕ}
     (hm : ∀ i : Fin p, Nat.card (m (2 * i + 1)) ≤ n) :
-    Nat.card (gluingClasses R m p) ≤ max 1 (Nat.card R) ^ (p * n) := by
+    Nat.card (GluingClasses R m p) ≤ max 1 (Nat.card R) ^ (p * n) := by
   have hsum : (∑ i : Fin p, Nat.card (m (2 * i + 1))) ≤ p * n := by
     simpa [nsmul_eq_mul] using Finset.sum_le_card_nsmul univ _ n (fun i _ ↦ hm i)
-  rw [gluingClasses, Nat.card_pi]
+  rw [GluingClasses, Nat.card_pi]
   calc
     _ ≤ ∏ i : Fin p, max 1 (Nat.card R) ^ Nat.card (m (2 * i + 1)) := by
       apply Finset.prod_le_prod
@@ -841,7 +841,7 @@ at most `#𝔽 ^ (#P * p * n)` gluing classes for `p` double lifts. All cardinal
 so the inequality also holds for infinite index types. -/
 theorem card_gluingClasses_fun_le {P 𝔽 : Type*} [Finite 𝔽] [Nonempty 𝔽]
     (m : ℕ → Type*) {p n : ℕ} (hm : ∀ i : Fin p, Nat.card (m (2 * i + 1)) ≤ n) :
-    Nat.card (gluingClasses (P → 𝔽) m p) ≤ Nat.card 𝔽 ^ (Nat.card P * p * n) := by
+    Nat.card (GluingClasses (P → 𝔽) m p) ≤ Nat.card 𝔽 ^ (Nat.card P * p * n) := by
   have hbase : max 1 (Nat.card (P → 𝔽)) ≤ Nat.card 𝔽 ^ Nat.card P :=
     max_le (pow_pos Nat.card_pos _) Nat.card_fun_le
   simpa only [← pow_mul, mul_assoc] using
