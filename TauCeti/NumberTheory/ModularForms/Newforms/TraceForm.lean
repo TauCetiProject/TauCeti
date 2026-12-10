@@ -7,13 +7,13 @@ module
 
 public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.RingTheory.Trace.Defs
+public import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Realization
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Multiset
-import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Realization
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
 import TauCeti.NumberTheory.ModularForms.SturmBound
@@ -24,7 +24,8 @@ import TauCeti.NumberTheory.ModularForms.SturmBound
 Let `f` be a newform of level `N ≥ 1` and weight `k`. Its coefficient field
 `K_f = ℚ(aₙ(f) : n ≥ 1)` is a number field (`TauCeti.numberField_CoefficientField`), and every
 embedding `φ : K_f → ℂ` is realized by a unique newform `f^φ` of the same level and weight with
-`aₙ(f^φ) = φ(aₙ(f))` for `n ≥ 1` (`HeckeRing.GL2.Newform.existsUnique_qExpansion_coeff_eq_map`).
+`aₙ(f^φ) = φ(aₙ(f))` for `n ≥ 1`, its Galois conjugate (`HeckeRing.GL2.Newform.galoisConjugate`,
+in `Newforms/Embedding/Realization.lean`).
 The **trace form** of `f` is the cusp form `∑_φ f^φ`, the sum over the `[K_f : ℚ]` embeddings.
 Its `n`-th coefficient is `∑_φ φ(aₙ(f)) = Tr_{K_f/ℚ}(aₙ(f))`. As `aₙ(f)` is an algebraic integer,
 this is a rational integer, fixed by every automorphism of `ℂ`; the first coefficient is
@@ -43,8 +44,6 @@ Galois orbits.
 
 ## Main definitions
 
-* `HeckeRing.GL2.Newform.galoisConjugate f φ`: the conjugate `f^φ` of a newform `f` by an
-  embedding `φ` of its coefficient field into `ℂ`.
 * `HeckeRing.GL2.Newform.traceForm f`: the trace form `∑_φ f^φ` of `f`.
 
 ## Main results
@@ -82,43 +81,6 @@ open scoped MatrixGroups
 namespace HeckeRing.GL2.Newform
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
-
-/-! ### Conjugates by embeddings of the coefficient field -/
-
-/-- The **Galois conjugate** `f^φ` of a newform `f` by an embedding `φ` of its coefficient field
-into `ℂ`: the unique newform of the same level and weight whose Fourier coefficients `aₙ`,
-`n ≥ 1`, are the images under `φ` of those of `f` (`existsUnique_qExpansion_coeff_eq_map`). -/
-def galoisConjugate (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ) : Newform N k :=
-  (f.existsUnique_qExpansion_coeff_eq_map φ).exists.choose
-
-/-- The coefficient `aₙ(f^φ)`, `n ≥ 1`, is `φ(aₙ(f))`. -/
-@[simp]
-theorem qExpansion_coeff_galoisConjugate (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ)
-    (n : ℕ+) : (qExpansion 1 (f.galoisConjugate φ).toCuspForm).coeff n =
-      φ ⟨(qExpansion 1 f.toCuspForm).coeff n, coeff_mem_CoefficientField f n⟩ :=
-  (f.existsUnique_qExpansion_coeff_eq_map φ).exists.choose_spec.1 n
-
-/-- The nebentypus of `f^φ` is that of `f` transported by `φ`. -/
-@[simp]
-theorem coe_χ_galoisConjugate_apply (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ)
-    (u : (ZMod N)ˣ) :
-    ((f.galoisConjugate φ).χ u : ℂ) = φ ⟨(f.χ u : ℂ), char_mem_CoefficientField f u⟩ :=
-  (f.existsUnique_qExpansion_coeff_eq_map φ).exists.choose_spec.2 u
-
-/-- `f^φ` is the only newform whose coefficients `aₙ`, `n ≥ 1`, are the images under `φ` of those
-of `f`. -/
-theorem galoisConjugate_eq_iff {f g : Newform N k} {φ : CoefficientField f →ₐ[ℚ] ℂ} :
-    f.galoisConjugate φ = g ↔ ∀ n : ℕ+, (qExpansion 1 g.toCuspForm).coeff n =
-      φ ⟨(qExpansion 1 f.toCuspForm).coeff n, coeff_mem_CoefficientField f n⟩ := by
-  refine ⟨by rintro rfl; exact f.qExpansion_coeff_galoisConjugate φ, fun h ↦ ?_⟩
-  exact injective_qExpansion_coeff_pnat
-    (funext fun n ↦ (f.qExpansion_coeff_galoisConjugate φ n).trans (h n).symm)
-
-/-- The conjugate of `f` by the inclusion of its coefficient field is `f`. -/
-@[simp]
-theorem galoisConjugate_val (f : Newform N k) :
-    f.galoisConjugate (CoefficientField f).val = f :=
-  galoisConjugate_eq_iff.mpr fun _ ↦ rfl
 
 /-! ### Trace forms -/
 
