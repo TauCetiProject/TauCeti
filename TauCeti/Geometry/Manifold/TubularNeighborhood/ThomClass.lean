@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
-public import TauCeti.Topology.VectorBundle.Thom.Tube
+public import TauCeti.Topology.VectorBundle.Thom.Tube.Basic
 
 /-!
 # The normal Euler class of an embedding extends to the ambient manifold
@@ -16,7 +16,7 @@ Hausdorff and second countable, and let `o` be an orientation of its intrinsic n
 `N_f`, of rank `r + 1`. The tubular neighbourhood theorem
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_normalBundle_subset`) gives an open embedding of the
 total space of `N_f` into `N` restricting to `f` on the zero section, a tube in the sense of
-`TauCeti.Topology.VectorBundle.Thom.Tube`; `TauCeti.SmoothEmbedding.tube` is a chosen one.
+`TauCeti.Topology.VectorBundle.Thom.Tube.Basic`; `TauCeti.SmoothEmbedding.tube` is a chosen one.
 The tubular extension of the Thom class of `o` along it is the class
 `η ∈ Hʳ⁺¹(N; ℤ)` (`TauCeti.SmoothEmbedding.normalThomExtension`). It vanishes on `N ∖ f(M)`
 (`TauCeti.SmoothEmbedding.singularCohomologyMap_map_normalThomExtension`) and pulls back along `f`
@@ -89,7 +89,7 @@ private theorem exists_isOpenEmbedding_normalBundle (f : SmoothEmbedding I J ∞
 /-- **The tube of a smooth embedding**: an open embedding of the total space of the normal
 bundle `N_f` into `N` restricting to `f` on the zero section, chosen by the tubular neighbourhood
 theorem (`TauCeti.SmoothEmbedding.exists_diffeomorph_normalBundle_subset`). It is a tube around
-`f` in the sense of `TauCeti.Topology.VectorBundle.Thom.Tube`. -/
+`f` in the sense of `TauCeti.Topology.VectorBundle.Thom.Tube.Basic`. -/
 def tube (f : SmoothEmbedding I J ∞ M N)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
