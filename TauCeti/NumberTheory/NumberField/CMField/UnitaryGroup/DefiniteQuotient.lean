@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 public import TauCeti.Topology.Algebra.Group.FiniteType
+import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!

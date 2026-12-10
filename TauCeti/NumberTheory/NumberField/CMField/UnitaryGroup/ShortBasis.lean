@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
 
@@ -26,10 +25,6 @@ The lattice `Λ_V` of a space of signs `(1, …, 1)` contains its Hermitian dual
 `1` and the bound depends only on the field and the rank
 (`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_norm_traceCoords_sq_le`).
 
-For a space of any signs, the vectors of `Λ_V` of bounded length have integral pairings bounded at
-every infinite place, so bases of bounded length have finitely many Gram matrices
-(`TauCeti.FramedHermitianSpace.exists_finite_forall_gram_mem`).
-
 ## Proof outline
 
 Euclidean transference bounds vectors spanning the trace-coordinate space. Their rational
@@ -42,7 +37,7 @@ The short-basis argument is used in `New.Space.exists_short_basis_stdSpace` in
 
 public section
 
-open Matrix Module NumberField
+open Module NumberField
 
 namespace TauCeti.FramedHermitianSpace
 
@@ -142,26 +137,5 @@ theorem shortBound_pos_of_nonempty (V : FramedHermitianSpace E (1 : ι → ℤˣ
   have hk : (0 : ℝ) < (Fintype.card ι : ℝ) ^ 2 :=
     pow_pos (Nat.cast_pos.mpr Fintype.card_pos) _
   exact mul_pos (mul_pos hd hk) (Real.rpow_pos_of_pos hq _)
-
-/-- **Short lattice vectors have finitely many Gram matrices.** For every `r` there is a finite set
-`S` of matrices over `E` that contains `Y* J Y` whenever the columns of `Y` lie in the lattice `Λ_W`
-of a space `W` of signs `s` and have length at most `r`, `J` being the matrix of `W`. -/
-theorem exists_finite_forall_gram_mem {s : ι → ℤˣ} (r : ℝ) :
-    ∃ S : Set (Matrix ι ι E), S.Finite ∧ ∀ (W : FramedHermitianSpace E s) (Y : Matrix ι ι E),
-      (∀ j, Y.col j ∈ W.lattice ∧ W.vectorLength (Y.col j) ≤ r) → Yᴴ * W.gram * Y ∈ S := by
-  refine ⟨Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦
-      {x : E | IsIntegral ℤ x ∧ ∀ φ : E →+* ℂ, ‖φ x‖ ≤ r * r},
-    Set.Finite.pi fun _ ↦ Set.Finite.pi fun _ ↦ Embeddings.finite_of_norm_le E ℂ (r * r),
-    fun W Y hY i _ j _ ↦ ⟨?_, fun φ ↦ ?_⟩⟩
-  · rw [conjTranspose_mul_mul_apply]
-    exact W.isIntegral_star_dotProduct_gram_mulVec (hY j).1 (hY i).1
-  · rw [conjTranspose_mul_mul_apply, ← InfinitePlace.apply]
-    calc _ ≤ ‖W.archCoordsAt _ (Y.col i)‖ * ‖W.archCoordsAt _ (Y.col j)‖ :=
-          W.infinitePlace_gram_le _ _ _
-      _ ≤ W.vectorLength (Y.col i) * W.vectorLength (Y.col j) :=
-        mul_le_mul (W.norm_archCoordsAt_le_vectorLength _ _)
-          (W.norm_archCoordsAt_le_vectorLength _ _) (norm_nonneg _) (W.vectorLength_nonneg _)
-      _ ≤ r * r := mul_le_mul (hY i).2 (hY j).2 (W.vectorLength_nonneg _)
-        ((W.vectorLength_nonneg _).trans (hY i).2)
 
 end TauCeti.FramedHermitianSpace
