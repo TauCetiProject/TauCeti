@@ -314,20 +314,20 @@ theorem y_mul_psi (r : Fin (n - 1)) (i : Fin n → I) :
 
 variable (P) in
 /-- The sum of the sequence idempotents whose colours at strands `r` and `r + 1` agree. -/
-def sameColourIdempotent (r : Fin (n - 1)) : QuiverHeckeAlgebra P n :=
+def sameColorIdempotent (r : Fin (n - 1)) : QuiverHeckeAlgebra P n :=
   ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0
 
 /-- Unfolds the equal-colour idempotent to its defining sum. -/
-theorem sameColourIdempotent_def (r : Fin (n - 1)) :
-    sameColourIdempotent P r =
+theorem sameColorIdempotent_def (r : Fin (n - 1)) :
+    sameColorIdempotent P r =
       ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := (rfl)
 
 /-- The equal-colour projector selects exactly the sequences with matching adjacent colours. -/
 @[simp]
-theorem sameColourIdempotent_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
-    sameColourIdempotent P r * e i =
+theorem sameColorIdempotent_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
+    sameColorIdempotent P r * e i =
       if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := by
-  rw [sameColourIdempotent_def, Finset.sum_mul]
+  rw [sameColorIdempotent_def, Finset.sum_mul]
   rw [Finset.sum_eq_single i]
   · split_ifs <;> simp
   · intro j _ hji
@@ -336,10 +336,10 @@ theorem sameColourIdempotent_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
 
 /-- A sequence idempotent on the left is selected by the same adjacent-colour condition. -/
 @[simp]
-theorem e_mul_sameColourIdempotent (i : Fin n → I) (r : Fin (n - 1)) :
-    e i * sameColourIdempotent P r =
+theorem e_mul_sameColorIdempotent (i : Fin n → I) (r : Fin (n - 1)) :
+    e i * sameColorIdempotent P r =
       if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := by
-  rw [sameColourIdempotent_def, Finset.mul_sum]
+  rw [sameColorIdempotent_def, Finset.mul_sum]
   rw [Finset.sum_eq_single i]
   · split_ifs <;> simp
   · intro j _ hji
@@ -348,8 +348,8 @@ theorem e_mul_sameColourIdempotent (i : Fin n → I) (r : Fin (n - 1)) :
 
 /-- The equal-colour projector is idempotent. -/
 @[simp]
-theorem sameColourIdempotent_mul_self (r : Fin (n - 1)) :
-    sameColourIdempotent P r * sameColourIdempotent P r = sameColourIdempotent P r := by
+theorem sameColorIdempotent_mul_self (r : Fin (n - 1)) :
+    sameColorIdempotent P r * sameColorIdempotent P r = sameColorIdempotent P r := by
   apply eq_of_forall_mul_e_eq
   intro i
   by_cases h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ <;> simp [mul_assoc, h]
@@ -357,7 +357,7 @@ theorem sameColourIdempotent_mul_self (r : Fin (n - 1)) :
 /-- Moving the right dot of a crossing to the left contributes the equal-colour idempotent. -/
 theorem y_succ_mul_psi (r : Fin (n - 1)) :
     y (P := P) ⟨r + 1, by omega⟩ * psi r =
-      psi r * y ⟨r, by omega⟩ + sameColourIdempotent P r := by
+      psi r * y ⟨r, by omega⟩ + sameColorIdempotent P r := by
   calc y (P := P) ⟨r + 1, by omega⟩ * psi r
       = ∑ i : Fin n → I, y (P := P) ⟨r + 1, by omega⟩ * psi r * e i := by
         rw [← Finset.mul_sum, sum_e, mul_one]
@@ -366,18 +366,18 @@ theorem y_succ_mul_psi (r : Fin (n - 1)) :
         refine Finset.sum_congr rfl fun i _ => ?_
         rw [y_mul_psi, add_mul]
         split_ifs <;> simp
-    _ = psi r * y ⟨r, by omega⟩ + sameColourIdempotent P r := by
-        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColourIdempotent_def]
+    _ = psi r * y ⟨r, by omega⟩ + sameColorIdempotent P r := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColorIdempotent_def]
 
 /-- Moving the left dot of a crossing to the right subtracts the equal-colour idempotent. -/
 theorem y_mul_psi_eq_sub (r : Fin (n - 1)) :
     y (P := P) ⟨r, by omega⟩ * psi r =
-      psi r * y ⟨r + 1, by omega⟩ - sameColourIdempotent P r := by
+      psi r * y ⟨r + 1, by omega⟩ - sameColorIdempotent P r := by
   refine eq_sub_of_add_eq ?_
-  calc y (P := P) ⟨r, by omega⟩ * psi r + sameColourIdempotent P r
+  calc y (P := P) ⟨r, by omega⟩ * psi r + sameColorIdempotent P r
       = ∑ i : Fin n → I, (y (P := P) ⟨r, by omega⟩ * psi r * e i +
           if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0) := by
-        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColourIdempotent_def]
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColorIdempotent_def]
     _ = ∑ i : Fin n → I, psi (P := P) r * y ⟨r + 1, by omega⟩ * e i := by
         refine Finset.sum_congr rfl fun i _ => ?_
         rw [psi_mul_y, add_mul]

@@ -265,20 +265,6 @@ private theorem one_mem_normalSpan : (1 : QuiverHeckeAlgebra P n) ∈ normalSpan
 
 /-! ### Moving idempotents and dots to the right of crossings -/
 
-open scoped IsMulCommutative in
-private theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
-    orderedProdEval (y (P := P)) (p * q) = orderedProdEval y p * orderedProdEval y q := by
-  let S := Algebra.adjoin k (Set.range (y (P := P) (n := n)))
-  have : IsMulCommutative S := Algebra.isMulCommutative_adjoin k <| by
-    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ _
-    exact commute_y i j
-  let yS : Fin n → S := fun i => ⟨y i, Algebra.subset_adjoin (Set.mem_range_self i)⟩
-  have h (p : MvPolynomial (Fin n) k) : orderedProdEval (y (P := P)) p = S.val (aeval yS p) := by
-    rw [← orderedProdEval_eq_aeval, AlgHom.map_orderedProdEval]
-    -- `S.val` sends each `yS i` back to the dot `y i`.
-    simp [Function.comp_def, yS]
-  rw [h, h, h, map_mul, map_mul]
-
 private theorem y_mul_orderedProdEval_monomial (s : Fin n) (a : Fin n →₀ ℕ) :
     y (P := P) s * orderedProdEval y (monomial a (1 : k)) =
       orderedProdEval y (monomial (Finsupp.single s 1 + a) (1 : k)) := by
@@ -316,9 +302,9 @@ private theorem e_mem_stabilizer (j : Fin n → I) : e (P := P) j ∈ stabilizer
   · rw [mul_zero]
     exact zero_mem _
 
-private theorem sameColourIdempotent_mem_stabilizer (r : Fin (n - 1)) :
-    sameColourIdempotent P r ∈ stabilizer P n := by
-  rw [sameColourIdempotent_def]
+private theorem sameColorIdempotent_mem_stabilizer (r : Fin (n - 1)) :
+    sameColorIdempotent P r ∈ stabilizer P n := by
+  rw [sameColorIdempotent_def]
   refine Subalgebra.sum_mem _ fun i _ => ?_
   split_ifs
   · exact e_mem_stabilizer i
@@ -337,7 +323,7 @@ private theorem y_mul_word_mem (s : Fin n) (ω : List (Fin (n - 1))) (a : Fin n 
     have hX : ((r :: ω).map (psi (P := P))).prod * orderedProdEval y (monomial a (1 : k)) * e i =
         psi r * ((ω.map psi).prod * orderedProdEval y (monomial a (1 : k)) * e i) := by
       simp [mul_assoc]
-    have hE := sameColourIdempotent_mem_stabilizer (P := P) r ω.length _
+    have hE := sameColorIdempotent_mem_stabilizer (P := P) r ω.length _
       (mem_normalSpan le_rfl a i)
     rw [hX, List.length_cons]
     rcases (by omega : ((s : ℕ) ≠ r ∧ (s : ℕ) ≠ r + 1) ∨ (s : ℕ) = r ∨ (s : ℕ) = r + 1)
