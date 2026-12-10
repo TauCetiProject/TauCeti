@@ -572,6 +572,27 @@ theorem toLinearEquiv_isoToEquiv {V W : FDRep R G} (i : V ≅ W) :
     (isoToEquiv i).toLinearEquiv = isoToLinearEquiv i :=
   (rfl)
 
+/-- The linear equivalence underlying an isomorphism in `FDRep R G` evaluates as the
+underlying morphism on vectors. -/
+@[simp]
+theorem isoToLinearEquiv_apply {V W : FDRep R G} (i : V ≅ W) (v : V) :
+    isoToLinearEquiv i v = i.hom.hom.hom v :=
+  (rfl)
+
+/-- The equivalence of representations underlying an isomorphism in `FDRep R G`
+evaluates as the underlying linear equivalence on vectors. -/
+@[simp]
+theorem isoToEquiv_apply {V W : FDRep R G} (i : V ≅ W) (v : V) :
+    isoToEquiv i v = isoToLinearEquiv i v :=
+  (rfl)
+
+/-- Reading a morphism of `FDRep R G` through `ConcreteCategory.hom` at the
+`FGModuleCat` layer evaluates as the underlying morphism on vectors. -/
+@[simp]
+theorem concreteCategory_hom_hom_apply {V W : FDRep R G} (f : V ⟶ W) (v : V) :
+    (ConcreteCategory.hom f.hom.hom) v = f.hom.hom.hom v :=
+  (rfl)
+
 /-- The linear equivalence underlying the identity isomorphism is the identity. -/
 @[simp]
 theorem isoToLinearEquiv_refl (V : FDRep R G) :
