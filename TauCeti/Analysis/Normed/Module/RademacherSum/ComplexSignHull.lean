@@ -120,8 +120,7 @@ theorem exists_sum_norm_le_and_sum_units_smul_eq_exp {ι : Type*} [Fintype ι] [
             intervalIntegral.integral_congr_ae ((hsign i).mono fun φ h _ ↦ by rw [h])
         _ = 4 * Complex.exp (β i * Complex.I) := by
             simpa using integral_sign_cos_sub_mul_exp 0 (β i)
-    simp_rw [Int.units_smul_eq_cast_mul, mul_div_assoc', ← Finset.sum_div,
-      ← Int.units_smul_eq_cast_mul, hW]
+    simp_rw [← smul_div_assoc, ← Finset.sum_div, hW]
     ring
 
 /-- **The complex polydisc lies in `π / 2` times the absolutely convex hull of the real sign
@@ -156,9 +155,8 @@ theorem exists_sum_norm_le_and_sum_units_smul_eq_of_norm_le_one {ι : Type*} [Fi
           2 * Complex.cos (Real.arccos ‖a i‖) * Complex.exp (Complex.arg (a i) * Complex.I) := by
       rw [Complex.two_cos]
       push_cast
-      rw [add_mul, sub_mul, Complex.exp_add, Complex.exp_sub, neg_mul, Complex.exp_neg,
-        div_eq_mul_inv]
-      ring
+      simp only [add_mul, sub_mul, neg_mul, Complex.exp_add, Complex.exp_sub, Complex.exp_neg]
+      field_simp
     rw [hsplit, hp, hm, hmid, hcos]
     conv_rhs => rw [← Complex.norm_mul_exp_arg_mul_I (a i)]
     ring
@@ -181,10 +179,11 @@ theorem norm_sum_units_smul_exp_le {n : ℕ} (ε : Fin n → ℤˣ) :
         (((j : ℕ) * (2 * π / n) - ψ : ℝ) : ℂ) * Complex.I := by
       push_cast
       ring
-    rw [← Complex.ofReal_re ‖T‖, hrot, hT, Finset.mul_sum, Complex.re_sum]
+    rw [← Complex.ofReal_re ‖T‖, hrot]
+    simp only [hT, Finset.mul_sum, Complex.re_sum]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Int.units_smul_eq_cast_mul, mul_left_comm, ← Complex.exp_add, hexp,
-      ← Complex.ofReal_intCast, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
+    simp only [Int.units_smul_eq_cast_mul, mul_left_comm (Complex.exp _), ← Complex.exp_add,
+      hexp, ← Complex.ofReal_intCast, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
   have hbound := mul_sum_abs_sin_add_le n (-ψ + π / 2)
   rw [hre]
   calc ∑ j : Fin n, ((ε j : ℤ) : ℝ) * Real.cos ((j : ℕ) * (2 * π / n) - ψ)
