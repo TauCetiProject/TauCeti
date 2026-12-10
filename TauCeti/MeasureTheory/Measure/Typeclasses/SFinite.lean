@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Trim
+public import Mathlib.MeasureTheory.Measure.AEMeasurable
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -152,16 +152,13 @@ theorem MeasureTheory.Measure.sigmaFinite_completion_restrict_iff {α : Type*}
     SigmaFinite (μ.completion.restrict s) ↔ SigmaFinite (μ.restrict s) :=
   sigmaFinite_iff_of_forall_apply_eq (μ.completion_restrict_apply s)
 
-/-- The trim of an s-finite measure to a sub-σ-algebra is s-finite: it is the sum of the trims of
-the finite summands `sfiniteSeq μ n`. A trim of a σ-finite measure need not be σ-finite. -/
+/-- The trim of an s-finite measure to a sub-σ-algebra is s-finite: it is the pushforward along
+the identity, and pushforwards of s-finite measures are s-finite. A trim of a σ-finite measure need
+not be σ-finite. -/
 instance MeasureTheory.sfinite_trim {α : Type*} {m m0 : MeasurableSpace α}
     {μ : Measure[m0] α} [SFinite μ] (hm : m ≤ m0) : SFinite (μ.trim hm) := by
-  refine ⟨⟨fun n ↦ (sfiniteSeq μ n).trim hm, fun n ↦ inferInstance, ?_⟩⟩
-  refine @Measure.ext _ m _ _ fun t ht ↦ ?_
-  rw [Measure.sum_apply (mα := m) _ ht, trim_measurableSet_eq hm ht]
-  conv_lhs => rw [← sum_sfiniteSeq μ]
-  rw [Measure.sum_apply _ (hm t ht)]
-  simp_rw [trim_measurableSet_eq hm ht]
+  rw [trim_eq_map]
+  infer_instance
 
 /-- A property holds almost everywhere for an s-finite measure if and only if it holds almost
 everywhere for each of its finite summands `sfiniteSeq μ n`. -/

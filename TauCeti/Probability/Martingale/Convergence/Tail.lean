@@ -26,8 +26,8 @@ For a martingale on a cover `f` with one level in `Lᵖ`, `1 ≤ p < ∞`, the t
 differently as time tends to `-∞`:
 
 * on `s`, the levels converge almost everywhere and in `Lᵖ(s)` to the relative tail expectation
-  of every level (`TauCeti.MartingaleOnCover.ae_tendsto_atBot_of_isRelativeCondExp` and
-  `TauCeti.MartingaleOnCover.tendsto_eLpNorm_atBot_of_isRelativeCondExp`);
+  of every level that is σ-integrable over the tail for the measure restricted to `s`, such as
+  every level in `Lᵖ` (`TauCeti.MartingaleOnCover.exists_tendsto_atBot_of_sigmaFinite`);
 * on `sᶜ`, the levels converge to `0` almost everywhere, and in `Lᵖ(sᶜ)` when `1 < p`
   (`TauCeti.MartingaleOnCover.ae_restrict_tendsto_atBot_zero` and
   `TauCeti.MartingaleOnCover.tendsto_eLpNorm_restrict_atBot_zero`).
@@ -61,28 +61,6 @@ namespace TauCeti.MartingaleOnCover
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {ℱ : Filtration ℤ mΩ} {f : ℤ → Ω → E}
-
-/-- On a σ-finite tail, a martingale on a cover with a level in `Lᵖ` has a backward limit in `Lᵖ`,
-almost everywhere and in norm, which is the relative tail expectation of every level that is
-σ-integrable over the tail. -/
-private theorem exists_tendsto_atBot_of_sigmaFinite
-    [SigmaFinite (μ.trim (iInf_le_of_le 0 (ℱ.le 0)))] (hf : MartingaleOnCover f ℱ μ)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) (hp_top : p ≠ ∞) {n : ℤ} (hn : MemLp (f n) p μ) :
-    ∃ u, MemLp u p μ ∧
-      (∀ j, SigmaIntegrable (⨅ i, ℱ i) (f j) μ →
-        IsRelativeCondExp (iInf_le_of_le 0 (ℱ.le 0)) μ (f j) u) ∧
-      (∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 (u ω))) ∧
-      Tendsto (fun j ↦ eLpNorm (f j - u) p μ) atBot (𝓝 0) := by
-  have hσ := hn.sigmaIntegrable (iInf_le_of_le 0 (ℱ.le 0)) hp
-  obtain ⟨u, hu⟩ := hσ.exists_isRelativeCondExp (iInf_le_of_le 0 (ℱ.le 0))
-  have hlim := hf.ae_tendsto_atBot_of_isRelativeCondExp hσ hu
-  refine ⟨u, hu.memLp hp hn, fun j hj ↦ ?_, hlim,
-    hf.tendsto_eLpNorm_atBot_of_isRelativeCondExp hn hp hp_top hu⟩
-  -- The tail expectation of `f j` is the backward limit too, so it agrees with `u`.
-  obtain ⟨v, hv⟩ := hj.exists_isRelativeCondExp (iInf_le_of_le 0 (ℱ.le 0))
-  refine hv.congr_right ?_
-  filter_upwards [hf.ae_tendsto_atBot_of_isRelativeCondExp hj hv, hlim] with ω h₁ h₂
-  exact tendsto_nhds_unique h₁ h₂
 
 /-- **Backward limits of martingales on a cover.** Let the measure be σ-finite on every level of
 a filtration `ℱ` indexed by `ℤ`, and let `f` be a martingale on a cover with one level `f n` in
