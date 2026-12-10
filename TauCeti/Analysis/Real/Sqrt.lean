@@ -265,6 +265,15 @@ theorem sqrt_le_sqrt_two_mul (x : ℝ) : √x ≤ √(2 * x) := by
   · rw [sqrt_eq_zero_of_nonpos h]
     positivity
 
+/-- An upper bound by the square root of a product gives a bound for the scaled square. -/
+theorem sq_div_le_of_le_sqrt_mul {a b c : ℝ} (ha : 0 ≤ a) (hc : 0 ≤ c)
+    (h : a ≤ √(b * c)) : a ^ 2 / b ≤ c := by
+  rcases le_or_gt b 0 with hb | hb
+  · exact (div_nonpos_of_nonneg_of_nonpos (sq_nonneg a) hb).trans hc
+  apply (div_le_iff₀ hb).mpr
+  simpa only [sq_sqrt (mul_nonneg hb.le hc), mul_comm c b] using
+    (sq_le_sq₀ ha (sqrt_nonneg _)).mpr h
+
 /-- Dividing by `p ≥ 0` preserves a square-root triangle inequality: if `√x ≤ √a + √b`, then
 `√(x / p) ≤ √(a / p) + √(b / p)`. -/
 theorem sqrt_div_le_sqrt_div_add_sqrt_div {x a b p : ℝ} (h : √x ≤ √a + √b) (hp : 0 ≤ p) :

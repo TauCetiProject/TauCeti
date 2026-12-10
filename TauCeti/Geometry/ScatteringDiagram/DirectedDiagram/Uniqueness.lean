@@ -142,10 +142,11 @@ private theorem ofAdd_log_subsetProduct_div {s t : Set ι} {k : ℕ}
   intro x y e
   apply log_div_mem_center_of_map_eq (d.truncationMap (rationalGrading ℒ) (Nat.le_succ k))
     (d.ker_truncationMap_succ_le_center (rationalGrading ℒ) k)
-  simp only [← Quiver.Path.wallPathProduct_toPath, ← truncationMap_eq_map]
   let f := BCHGroup.truncationMap d (rationalGrading ℒ) (Nat.le_succ k)
-  change f (subsetProduct F s _ e.toPath) = f (subsetProduct F t _ e.toPath)
-  simpa only [f, truncationMap_subsetProduct] using hprev e.toPath
+  have he : f (subsetProduct F s _ e.toPath) = f (subsetProduct F t _ e.toPath) := by
+    simpa only [f, truncationMap_subsetProduct] using hprev e.toPath
+  simpa only [f, truncationMap_eq_map, LieHom.restrictScalars_self, subsetProduct,
+    Quiver.Path.wallPathProduct_toPath] using he
 
 private theorem subsetProduct_succ_eq {s t : Set ι} {k : ℕ}
     (hs : WallComplement.IsConsistent (h.realCharacter ∘ DirectedWall.normal ∘ F)

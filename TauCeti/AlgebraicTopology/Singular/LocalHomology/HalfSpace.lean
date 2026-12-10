@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Compact
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Model
+public import TauCeti.Analysis.Normed.Module.HalfSpace
 public import TauCeti.Topology.Homotopy.StarConvexComplement
 public import Mathlib.Geometry.Manifold.Instances.Real
 import TauCeti.Geometry.Manifold.ModelTransport.Homeomorph
@@ -50,6 +51,12 @@ The argument is Hatcher's, run on the half-space model.
   (`TauCeti.isZero_localHomology_of_subset_source_halfSpace`), and covering a compact set by
   finitely many compact pieces in chart sources gives the theorem
   (`TauCeti.isZero_localHomology_of_isCompact_of_forall_mem_nhds`).
+* **Points.** At a point of `M` the local homology vanishes outside the dimension
+  (`TauCeti.isZero_localHomology_singleton_of_mem_source_halfSpace`): at an interior point
+  excision computes it in `E` (`TauCeti.isZero_localHomology_halfSpace_singleton_of_pos`), and at
+  a boundary point it vanishes in every degree
+  (`TauCeti.isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero`). This is the
+  input to the purity of local chains on a manifold with boundary.
 
 ## References
 
@@ -146,6 +153,44 @@ theorem isZero_localHomology_symm_image_halfSpace (hf : f ≠ 0) (hn : finrank �
   exact (isZero_localHomology_iff_of_isOpenEmbedding R j' hj' hKj.symm hKc.isClosed
     (fun y hy ↦ ⟨⟨φ.symm y, φ.map_target (hKφ hy)⟩, φ.right_inv (hKφ hy)⟩) k).2
     (isZero_localHomology_halfSpace_of_convex R hf hn hKv hKc hk)
+
+/-- **The local homology of the half-space at an interior point vanishes outside the
+dimension.** At a point `y` of the open half-space `f > 0`, `Hₖ(H, H ∖ {y})` vanishes for
+`k ≠ n`. The open half-space is open both in `H = {x | 0 ≤ f x}` and in `E`, so excision
+computes the local homology in `E`. -/
+theorem isZero_localHomology_halfSpace_singleton_of_pos (hn : finrank ℝ E = n)
+    {y : ↥{x : E | 0 ≤ f x}} (hy : 0 < f y) {k : ℕ} (hk : k ≠ n) :
+    IsZero (localHomology R {y} k) := by
+  let O : Set ↥{x : E | 0 ≤ f x} := {x | 0 < f x}
+  have hO : IsOpen O := isOpen_lt continuous_const (f.continuous.comp continuous_subtypeVal)
+  exact ((isZero_singularHomology_complSingleton_of_ne R (OpenPartialHomeomorph.refl E)
+    (mem_univ (y : E)) hn hk).of_iso (localHomologyIsoOfIsOpenEmbedding R
+      isOpenEmbedding_val_val_halfSpace_pos (⟨y, hy⟩ : O) k)).of_iso
+      (localHomologyIsoOfIsOpenEmbedding R hO.isOpenEmbedding_subtypeVal ⟨y, hy⟩ k).symm
+
+omit [FiniteDimensional ℝ E] in
+/-- **The local homology of a manifold with boundary vanishes at its boundary points.** For a
+chart `φ : M → H = {x | 0 ≤ f x}` with `f ≠ 0` and a point `x` of its source mapped to the
+boundary hyperplane `f = 0`, `Hₖ(M, M ∖ {x})` vanishes in every degree. So the K-sheaf
+`K ↦ Hₙ(M, M ∖ K)` of a manifold with boundary has zero stalks at the boundary, as the
+orientation sheaf relative to the boundary does. -/
+theorem isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero (hf : f ≠ 0)
+    {x : M} (hx : x ∈ φ.source) (hfx : f (φ x) = 0) (k : ℕ) : IsZero (localHomology R {x} k) :=
+  (isZero_localHomology_halfSpace_singleton R hf hfx k).of_iso
+    (singularHomologyComplSingletonIsoOfChart R φ hx k)
+
+/-- **The local homology of a manifold with boundary at a point vanishes outside the
+dimension.** For a chart `φ : M → H = {x | 0 ≤ f x}` with `f ≠ 0`, `E` of dimension `n` and a
+point `x` of the source of `φ`, `Hₖ(M, M ∖ {x})` vanishes for `k ≠ n`: in every degree if `φ x`
+lies on the boundary hyperplane, and otherwise as in `E`. -/
+theorem isZero_localHomology_singleton_of_mem_source_halfSpace (hf : f ≠ 0)
+    (hn : finrank ℝ E = n) {x : M} (hx : x ∈ φ.source) {k : ℕ} (hk : k ≠ n) :
+    IsZero (localHomology R {x} k) := by
+  rcases (show 0 ≤ f (φ x) from (φ x).property).eq_or_lt with h | h
+  · exact isZero_localHomology_singleton_of_mem_source_halfSpace_of_eq_zero R φ hf hx h.symm
+      k
+  · exact (isZero_localHomology_halfSpace_singleton_of_pos R hn h hk).of_iso
+      (singularHomologyComplSingletonIsoOfChart R φ hx k)
 
 end HalfSpace
 
