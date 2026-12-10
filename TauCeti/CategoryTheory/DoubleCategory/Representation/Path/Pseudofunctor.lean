@@ -50,12 +50,6 @@ private abbrev repCompHom {a b c : D.HorizontalBicategory} (p : a ⟶ b) (q : b 
     R.repHom (p ≫ q) ⟶ R.repHom p ≫ R.repHom q :=
   (R.repCompIso p q).hom
 
-private theorem repMap₂_eqToHom {a b : D.HorizontalBicategory} {p q : a ⟶ b} (h : p = q) :
-    R.repMap₂ (eqToHom h) = eqToHom (congrArg R.repHom h) := by
-  subst h
-  rw [eqToHom_refl, eqToHom_refl]
-  exact (R.repFunctor a.obj b.obj).map_id p
-
 private theorem rep_mapComp_naturality_left {a b c : D.HorizontalBicategory}
     {p p' : a ⟶ b} (α : p ⟶ p') (q : b ⟶ c) :
     R.repMap₂ (α ▷ q) ≫ R.repCompHom p' q =
@@ -88,7 +82,8 @@ private theorem rep_map₂_associator {a b c d : D.HorizontalBicategory}
         (α_ (R.repHom p) (R.repHom q) (R.repHom r)).hom := by
   have h := congrArg Iso.hom (R.repCompIso_assoc p.edge q.edge r.edge)
   -- The source is strict, so its associator maps to the equality of representatives.
-  rw [Strict.associator_eqToIso, eqToIso.hom, R.repMap₂_eqToHom]
+  dsimp only [repMap₂]
+  rw [Strict.associator_eqToIso, eqToIso.hom, eqToHom_map (R.repFunctor a.obj d.obj)]
   exact h.symm
 
 private theorem rep_map₂_leftUnitor {a b : D.HorizontalBicategory} (p : a ⟶ b) :
@@ -97,9 +92,11 @@ private theorem rep_map₂_leftUnitor {a b : D.HorizontalBicategory} (p : a ⟶ 
     R.repMap₂ (λ_ p).hom =
       e ≫ 𝟙 (𝟙 (⟨a.obj⟩ : R.GeneratorBicategory)) ▷ R.repHom p ≫ (λ_ (R.repHom p)).hom := by
   intro e
-  have he : e = eqToHom (congrArg R.repHom (Strict.id_comp p)) ≫ (λ_ (R.repHom p)).inv :=
-    congrArg Iso.hom (R.repCompIso_nil_left p.edge)
-  rw [Strict.leftUnitor_eqToIso, eqToIso.hom, R.repMap₂_eqToHom, he]
+  have he : e = R.repMap₂ (eqToHom (Strict.id_comp p)) ≫ (λ_ (R.repHom p)).inv := by
+    dsimp only [repMap₂]
+    rw [eqToHom_map (R.repFunctor a.obj b.obj)]
+    exact congrArg Iso.hom (R.repCompIso_nil_left p.edge)
+  rw [Strict.leftUnitor_eqToIso, eqToIso.hom, he]
   simp only [id_whiskerRight, Category.id_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 private theorem rep_map₂_rightUnitor {a b : D.HorizontalBicategory} (p : a ⟶ b) :
@@ -109,7 +106,8 @@ private theorem rep_map₂_rightUnitor {a b : D.HorizontalBicategory} (p : a ⟶
       e ≫ R.repHom p ◁ 𝟙 (𝟙 (⟨b.obj⟩ : R.GeneratorBicategory)) ≫ (ρ_ (R.repHom p)).hom := by
   intro e
   have he : e = (ρ_ (R.repHom p)).inv := congrArg Iso.hom (R.repCompIso_nil_right p.edge)
-  rw [Strict.rightUnitor_eqToIso, eqToIso.hom, R.repMap₂_eqToHom, he]
+  dsimp only [repMap₂]
+  rw [Strict.rightUnitor_eqToIso, eqToIso.hom, eqToHom_map (R.repFunctor a.obj b.obj), he]
   simp only [whiskerLeft_id, Category.id_comp]
   exact (eqToHom_refl (R.repHom p) rfl).trans (ρ_ (R.repHom p)).inv_hom_id.symm
 
