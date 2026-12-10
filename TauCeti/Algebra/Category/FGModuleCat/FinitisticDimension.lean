@@ -45,10 +45,13 @@ theorem IsInjectiveEnvelope.iSup_injectiveDimension_fgModuleCat_eq
     {R : Type u} [CommRing R] [IsArtinianRing R]
     {E : Type v} [AddCommGroup E] [Module R E] [Small.{v} R]
     {f : R ⧸ Ring.jacobson R →ₗ[R] E} (hf : IsInjectiveEnvelope f)
-    {A : Type t} [Ring A] [Algebra R A] [Module.Finite R A]
-    [IsNoetherianRing A] [IsNoetherianRing Aᵐᵒᵖ] :
+    {A : Type t} [Ring A] [Algebra R A] [Module.Finite R A] :
+    letI : IsArtinianRing A := IsArtinianRing.of_finite R A
+    letI : IsArtinianRing Aᵐᵒᵖ := IsArtinianRing.of_finite R Aᵐᵒᵖ
     (⨆ (X : FGModuleCat.{v} A) (_ : injectiveDimension X < ⊤), injectiveDimension X) =
       finitisticDimension (FGModuleCat.{v} Aᵐᵒᵖ) := by
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
+  have : IsArtinianRing Aᵐᵒᵖ := IsArtinianRing.of_finite R Aᵐᵒᵖ
   rw [← finitisticDimension_op]
   exact hf.fgModuleCatMatlisDuality.finitisticDimension_eq
 
@@ -62,8 +65,6 @@ theorem FGModuleCat.iSup_injectiveDimension_eq_finitisticDimension_op
     letI : IsArtinianRing Aᵐᵒᵖ := IsArtinianRing.of_finite R Aᵐᵒᵖ
     (⨆ (X : FGModuleCat.{max u v} A) (_ : injectiveDimension X < ⊤), injectiveDimension X) =
       finitisticDimension (FGModuleCat.{max u v} Aᵐᵒᵖ) := by
-  have : IsArtinianRing A := IsArtinianRing.of_finite R A
-  have : IsArtinianRing Aᵐᵒᵖ := IsArtinianRing.of_finite R Aᵐᵒᵖ
   obtain ⟨E, _, _, f, hf, -⟩ := exists_isInjectiveEnvelope_quotient_jacobson.{u, max u v} R
   exact hf.iSup_injectiveDimension_fgModuleCat_eq
 
