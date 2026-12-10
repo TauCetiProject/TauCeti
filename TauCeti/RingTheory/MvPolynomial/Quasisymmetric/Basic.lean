@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 public import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Data.Finsupp.Single
+import TauCeti.Order.Monotone.Basic
 import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
@@ -32,6 +33,16 @@ polynomials, so that quasisymmetric polynomials in the alphabets `Fin d` can be 
 families compatible under this map, as the stable symmetric functions are. The homogeneous
 components of a quasisymmetric polynomial are quasisymmetric as well.
 
+Reversing the order of the alphabet preserves quasisymmetry too: for a strictly antitone
+surjection `f : σ → τ`, such as `Fin.rev`, renaming along `f` sends quasisymmetric polynomials to
+quasisymmetric polynomials (`MvPolynomial.IsQuasisymmetric.rename_of_strictAnti`). After reversing
+the variables `Fin (d + 1)`, setting the last variable to zero sets the first variable of the
+original polynomial to zero, and for a quasisymmetric polynomial this gives the same result as
+setting its last variable to zero. So on quasisymmetric polynomials, reversing the variables
+commutes with setting the last variable to zero
+(`MvPolynomial.IsQuasisymmetric.aeval_snoc_zero_rename_rev`), and reversing the variables in each
+alphabet `Fin d` carries compatible families of quasisymmetric polynomials to compatible families.
+
 ## Main definitions
 
 * `MvPolynomial.IsQuasisymmetric`: the coefficient of `∏ᵢ x_(φ i)^(aᵢ)`, for positive exponents
@@ -53,6 +64,10 @@ components of a quasisymmetric polynomial are quasisymmetric as well.
   increasing map preserves quasisymmetry.
 * `MvPolynomial.IsQuasisymmetric.aeval_snoc_zero`: setting the last variable to zero preserves
   quasisymmetry.
+* `MvPolynomial.IsQuasisymmetric.rename_of_strictAnti`: reversing the order of the alphabet
+  preserves quasisymmetry.
+* `MvPolynomial.IsQuasisymmetric.aeval_snoc_zero_rename_rev`: on quasisymmetric polynomials,
+  reversing the variables commutes with setting the last variable to zero.
 * `MvPolynomial.IsQuasisymmetric.homogeneousComponent`: the homogeneous components of a
   quasisymmetric polynomial are quasisymmetric.
 
@@ -182,6 +197,41 @@ theorem aeval_snoc_zero {d : ℕ} {p : MvPolynomial (Fin (d + 1)) R} (hp : p.IsQ
     (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p).IsQuasisymmetric := by
   rw [aeval_snoc_X_zero_eq_killCompl]
   exact hp.killCompl Fin.strictMono_castSucc
+
+/-- **Reversing the alphabet preserves quasisymmetry**: for a strictly antitone surjection
+`f : σ → τ` of linearly ordered alphabets, such as `Fin.rev`, renaming `x_a` to `x_(f a)` sends
+quasisymmetric polynomials to quasisymmetric polynomials. -/
+theorem rename_of_strictAnti [LinearOrder τ] (hp : p.IsQuasisymmetric) {f : σ → τ}
+    (hf : StrictAnti f) (hf' : Function.Surjective f) : (rename f p).IsQuasisymmetric := by
+  obtain ⟨e, rfl⟩ : ∃ e : σ ≃ τ, ⇑e = f :=
+    ⟨.ofBijective f ⟨hf.injective, hf'⟩, Equiv.coe_ofBijective _ _⟩
+  have he := Equiv.strictAnti_symm hf
+  refine isQuasisymmetric_iff_coeff_mapDomain.mpr fun k φ ψ s => ?_
+  -- The monomial `s.mapDomain χ` is the image under `e` of the monomial with the exponents of `s`
+  -- reversed, placed along the order embedding `e.symm ∘ χ ∘ Fin.rev`.
+  have key (χ : Fin k ↪o τ) : (rename e p).coeff (s.mapDomain χ) =
+      p.coeff ((s.mapDomain Fin.rev).mapDomain (OrderEmbedding.ofStrictMono _
+        ((he.comp_strictMono χ.strictMono).comp Fin.rev_strictAnti))) := by
+    have hχ : (e ∘ (e.symm ∘ χ) ∘ Fin.rev) ∘ Fin.rev = χ := funext fun i => by
+      simp only [Function.comp_apply, Fin.rev_rev, Equiv.apply_symm_apply]
+    rw [← coeff_rename_mapDomain e e.injective, ← mapDomain_comp, ← mapDomain_comp,
+      OrderEmbedding.coe_ofStrictMono, hχ]
+  rw [key φ, key ψ, hp.coeff_mapDomain_eq]
+
+/-- **Reversing the alphabet commutes with setting the last variable to zero** on quasisymmetric
+polynomials: for `p` quasisymmetric in `d + 1` variables, reversing the order of the variables and
+then setting the last one to zero gives the reversal of `p` evaluated at `x_0, …, x_(d-1), 0`.
+
+Without quasisymmetry this fails: in two variables, `x_0` reverses to `x_1`, which vanishes at
+`x_1 = 0`, while `x_0` itself does not. -/
+theorem aeval_snoc_zero_rename_rev {d : ℕ} {p : MvPolynomial (Fin (d + 1)) R}
+    (hp : p.IsQuasisymmetric) :
+    aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) (rename Fin.rev p) =
+      rename Fin.rev (aeval (Fin.snoc (X : Fin d → MvPolynomial (Fin d) R) 0) p) := by
+  rw [aeval_snoc_X_zero_eq_killCompl, killCompl_castSucc_rename_rev]
+  -- `Fin.succOrderEmb d` and `Fin.castSuccOrderEmb` coerce to `Fin.succ` and `Fin.castSucc` by
+  -- `rfl` (`Fin.coe_succOrderEmb`, `Fin.coe_castSuccOrderEmb`).
+  exact congrArg (rename Fin.rev) (hp.killCompl_eq (Fin.succOrderEmb d) Fin.castSuccOrderEmb)
 
 /-- The homogeneous components of a quasisymmetric polynomial are quasisymmetric. -/
 theorem homogeneousComponent (hp : p.IsQuasisymmetric) (n : ℕ) :

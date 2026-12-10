@@ -48,6 +48,8 @@ discarding `X a` and renaming back.
   renaming is killed by `killCompl`.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
   `killCompl` along `Fin.castSucc`.
+* `MvPolynomial.killCompl_castSucc_rename_rev`: discarding the last variable after reversing the
+  order of the variables `Fin (n + 1)` is discarding the first variable and then reversing.
 * `MvPolynomial.killCompl_expand`, `MvPolynomial.aeval_snoc_zero_expand`: for `n ≠ 0`, discarding
   variables, in particular setting the last variable to zero, commutes with the substitution
   `x_i ↦ x_iⁿ` of `MvPolynomial.expand n`.
@@ -148,6 +150,25 @@ theorem aeval_snoc_X_zero_eq_killCompl (n : ℕ) :
     exact Fin.castSucc_ne_last j hj
   | cast j =>
     rw [aeval_X, Fin.snoc_castSucc, ← rename_X Fin.castSucc j, killCompl_rename_app]
+
+/-- **Discarding the last variable after reversing the variables**: for `p` in the variables
+`Fin (n + 1)`, discarding the last variable of `rename Fin.rev p` gives the reversal of `p` with
+its first variable discarded. -/
+theorem killCompl_castSucc_rename_rev (n : ℕ) (p : MvPolynomial (Fin (n + 1)) R) :
+    killCompl (Fin.castSucc_injective n) (rename Fin.rev p) =
+      rename Fin.rev (killCompl (Fin.succ_injective n) p) := by
+  have h : (killCompl (R := R) (Fin.castSucc_injective n)).comp (rename Fin.rev) =
+      (rename Fin.rev).comp (killCompl (Fin.succ_injective n)) :=
+    algHom_ext fun i => by
+      induction i using Fin.cases with
+      | zero =>
+        rw [AlgHom.comp_apply, AlgHom.comp_apply, rename_X, Fin.rev_zero,
+          killCompl_X_of_notMem_range _ fun ⟨j, hj⟩ => Fin.castSucc_ne_last j hj,
+          killCompl_X_of_notMem_range _ fun ⟨j, hj⟩ => Fin.succ_ne_zero j hj, map_zero]
+      | succ j =>
+        rw [AlgHom.comp_apply, AlgHom.comp_apply, rename_X, Fin.rev_succ, ← rename_X Fin.castSucc,
+          killCompl_rename_app, ← rename_X Fin.succ, killCompl_rename_app, rename_X]
+  exact AlgHom.congr_fun h p
 
 /-- **Discarding variables commutes with `MvPolynomial.expand n`** for `n ≠ 0`: the variables
 outside the range of an injective renaming are set to zero, and `0 ^ n = 0`. -/

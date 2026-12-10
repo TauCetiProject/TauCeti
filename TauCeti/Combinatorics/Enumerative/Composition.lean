@@ -27,6 +27,9 @@ A composition also splits after any number `i` of its blocks, into the compositi
 the remaining ones. These are the two halves in the deconcatenation coproduct of the
 quasisymmetric functions.
 
+Reversing a composition reverses its blocks: the `i`-th block of `Composition.reverse c` is the
+`i`-th block of `c` counted from the end (`Composition.reverse_blocksFun`).
+
 ## The composition of an exponent vector
 
 For a linearly ordered alphabet `σ`, an exponent vector `t : σ →₀ ℕ` of degree `n` has a
@@ -152,6 +155,16 @@ theorem drop_blocksFun (c : Composition n) (i : ℕ) (j : Fin (c.drop i).length)
     (c.drop i).blocksFun j =
       c.blocksFun ⟨i + j, Nat.lt_sub_iff_add_lt'.mp (c.length_drop i ▸ j.isLt)⟩ := by
   simp [blocksFun]
+
+@[simp]
+theorem length_reverse (c : Composition n) : c.reverse.length = c.length := by
+  simp [Composition.length]
+
+/-- The `i`-th block of `c.reverse` is the `i`-th block of `c` counted from the end. -/
+@[simp]
+theorem reverse_blocksFun (c : Composition n) (i : Fin c.reverse.length) :
+    c.reverse.blocksFun i = c.blocksFun (Fin.rev (Fin.cast c.length_reverse i)) := by
+  simp [blocksFun, Nat.sub_sub, Nat.add_comm 1]
 
 /-! ### The composition of an exponent vector -/
 

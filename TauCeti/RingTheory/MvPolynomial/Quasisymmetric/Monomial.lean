@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Composition
 public import TauCeti.Combinatorics.Enumerative.Composition
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
 import TauCeti.Data.Finsupp.Single
+import TauCeti.Order.Monotone.Basic
 import TauCeti.Order.Sum.Fin
 
 /-!
@@ -43,6 +44,11 @@ monomial `x_0² y_0` occurs in `M_((2,1))(x, y)` and `y_0² x_0` does not.
 The `M_α` are the basic examples of quasisymmetric polynomials that are not symmetric: in the
 alphabet `Fin 2`, `M_((2,1)) = x_0² x_1`.
 
+Reversing the order of the alphabet, along a strictly antitone surjection such as `Fin.rev`, turns
+`M_α` into `M_(αʳ)` for the reversed composition `αʳ = (a_(k-1), …, a_0)`
+(`TauCeti.rename_monomialQuasisymmetric_of_strictAnti`): in `Fin 2`, `M_((2,1)) = x_0² x_1`
+becomes `x_1² x_0 = M_((1,2))`.
+
 The product of two of them is a sum of `M_γ` with natural-number multiplicities, acting by
 repeated addition (`TauCeti.monomialQuasisymmetric_mul`): the multiplicity of the summand `M_γ` in
 `M_α M_β` is the number of quasi-shuffles of `α` and `β` with weight `γ`
@@ -70,6 +76,8 @@ multiplicities come from.
 * `TauCeti.aeval_snoc_zero_monomialQuasisymmetric`: setting the last variable to zero
   preserves `M_α`.
 * `TauCeti.isHomogeneous_monomialQuasisymmetric`: `M_α` is homogeneous of degree `n`.
+* `TauCeti.rename_monomialQuasisymmetric_of_strictAnti`: reversing the alphabet turns `M_α` into
+  `M_(αʳ)`.
 * `TauCeti.monomialQuasisymmetric_sumLex`: the splitting of `M_α` over an ordered union of two
   alphabets.
 * `TauCeti.monomialQuasisymmetric_mul`: the product rule `M_α M_β = ∑_γ c_(αβ)^γ M_γ`, with
@@ -233,6 +241,37 @@ theorem map_monomialQuasisymmetric {S : Type*} [CommSemiring S] (f : R →+* S)
     (α : Composition n) :
     map f (monomialQuasisymmetric σ R α) = monomialQuasisymmetric σ S α := by
   simp only [monomialQuasisymmetric, map_sum, map_monomial, map_one]
+
+/-- **Reversing the alphabet reverses `M_α`**: for a strictly antitone surjection `f : σ → τ` of
+finite linearly ordered alphabets, renaming `x_a` to `x_(f a)` turns `M_α` over `σ`, for
+`α = (a_0, …, a_(k-1))`, into `M_(αʳ)` over `τ`, for the reversed composition
+`αʳ = (a_(k-1), …, a_0)`. In particular, reversing the order of the variables `Fin d` by
+`Fin.rev` turns `M_α` into `M_(αʳ)`. -/
+theorem rename_monomialQuasisymmetric_of_strictAnti {τ : Type*} [Fintype τ] [LinearOrder τ]
+    {f : σ → τ} (hf : StrictAnti f) (hf' : Function.Surjective f) (α : Composition n) :
+    rename f (monomialQuasisymmetric σ R α) = monomialQuasisymmetric τ R α.reverse := by
+  obtain ⟨e, rfl⟩ : ∃ e : σ ≃ τ, ⇑e = f :=
+    ⟨.ofBijective f ⟨hf.injective, hf'⟩, Equiv.coe_ofBijective _ _⟩
+  have he := Equiv.strictAnti_symm hf
+  -- The strictly increasing maps `φ` into `σ` correspond to those into `τ` by `φ ↦ e ∘ φ ∘ r`,
+  -- where `r` reads the parts of `αʳ` backwards as parts of `α`.
+  let r : Fin α.reverse.length ≃ Fin α.length := (finCongr α.length_reverse).trans Fin.revPerm
+  have hr : StrictAnti r :=
+    Fin.rev_strictAnti.comp_strictMono (Fin.cast_strictMono α.length_reverse)
+  simp only [monomialQuasisymmetric, map_sum, rename_monomial, mapDomain_finsetSum,
+    mapDomain_single]
+  refine Finset.sum_nbij' (fun φ => e ∘ φ ∘ r) (fun ψ => e.symm ∘ ψ ∘ r.symm) (fun φ hφ => ?_)
+    (fun ψ hψ => ?_) (fun φ _ => ?_) (fun ψ _ => ?_) (fun φ _ => ?_)
+  · rw [Finset.mem_filter] at hφ ⊢
+    exact ⟨Finset.mem_univ _, (hf.comp_strictMono hφ.2).comp hr⟩
+  · rw [Finset.mem_filter] at hψ ⊢
+    exact ⟨Finset.mem_univ _, (he.comp_strictMono hψ.2).comp (Equiv.strictAnti_symm hr)⟩
+  · funext i
+    simp only [Function.comp_apply, Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+  · funext j
+    simp only [Function.comp_apply, Equiv.apply_symm_apply, Equiv.symm_apply_apply]
+  · rw [← r.sum_comp]
+    simp [r]
 
 section SumLex
 
