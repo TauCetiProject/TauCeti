@@ -41,6 +41,8 @@ constant coefficient is `1`; so it is not identically zero.
 * `TauCeti.AppellHumbertData.poincareSeries_mem_thetaSpace`: `P_ξ` is a theta function.
 * `TauCeti.AppellHumbertData.IsPositive.continuous_poincareSeries`: `P_ξ (y)` is jointly
   continuous in `ξ` and `y`.
+* `TauCeti.AppellHumbertData.IsPositive.exists_poincareSeries_hermitianPart_ne_zero`: on the
+  diagonal `ξ = (B - B₁) (y, ·)` the Poincaré series does not vanish at some `y`.
 * `TauCeti.AppellHumbertData.IsPositive.exists_mem_thetaSpace_ne_zero`: a positive datum has a
   nonzero theta function.
 
@@ -260,16 +262,11 @@ theorem IsPositive.summable_norm_semichar_inv_mul_exp (hD : D.IsPositive) :
     div_ofNat_re, re_hermitianPart_self]
   exact Real.exp_le_exp.mpr (by nlinarith [hle l, Real.pi_pos])
 
-/-- **A positive datum has a nonzero theta function.** If the Riemann form of `D` is positive, some
-theta function of `D` does not vanish identically. -/
-theorem IsPositive.exists_mem_thetaSpace_ne_zero [IsZLattice ℝ L] (hD : D.IsPositive) :
-    ∃ f ∈ D.thetaSpace, f ≠ 0 := by
-  -- The Poincaré series `P_ξ` at `ξ = (B - B₁) (y, ·)` is, on the diagonal, a Fourier series on
-  -- the torus `V ⧸ L` with constant coefficient `1`, so it does not vanish at some `y`.
-  -- It suffices that `P_ξ (y) ≠ 0` for some `y`, with `ξ = (B - B₁) (y, ·)`.
-  suffices ∃ y : V, D.poincareSeries (D.hermitianPart y) y ≠ 0 by
-    obtain ⟨y, hy⟩ := this
-    exact ⟨_, hD.poincareSeries_mem_thetaSpace _, fun h ↦ hy (congrFun h y)⟩
+/-- **The Poincaré series does not vanish on the diagonal.** For a positive datum,
+`P_ξ (y) ≠ 0` for some `y`, with `ξ = (B - B₁) (y, ·)`: on the diagonal the series is a Fourier
+series on the torus `V ⧸ L` with constant coefficient `1`. -/
+theorem IsPositive.exists_poincareSeries_hermitianPart_ne_zero [IsZLattice ℝ L]
+    (hD : D.IsPositive) : ∃ y : V, D.poincareSeries (D.hermitianPart y) y ≠ 0 := by
   by_contra! h_zero
   set a : L → ℂ := fun l ↦ (D.semichar l : ℂ)⁻¹ * exp (-(D.hermitianPart l l / 2))
   have h_sum (y : V) : ∑' l : L, a l * exp (2 * π * I * D.riemannForm l y) = 0 := by
@@ -316,5 +313,13 @@ theorem IsPositive.exists_mem_thetaSpace_ne_zero [IsZLattice ℝ L] (hD : D.IsPo
   rw [show (fun z ↦ ∑' m, c m • UnitAddTorus.mFourier m z) = 0 from funext hF,
     UnitAddTorus.mFourierCoeff_zero, ← hn_zero, hc_n] at h_coeff
   simp [a] at h_coeff
+
+/-- **A positive datum has a nonzero theta function.** If the Riemann form of `D` is positive, some
+theta function of `D` does not vanish identically. -/
+theorem IsPositive.exists_mem_thetaSpace_ne_zero [IsZLattice ℝ L] (hD : D.IsPositive) :
+    ∃ f ∈ D.thetaSpace, f ≠ 0 := by
+  -- The Poincaré series `P_ξ` at `ξ = (B - B₁) (y, ·)` does not vanish at some `y`.
+  obtain ⟨y, hy⟩ := hD.exists_poincareSeries_hermitianPart_ne_zero
+  exact ⟨_, hD.poincareSeries_mem_thetaSpace _, fun h ↦ hy (congrFun h y)⟩
 
 end TauCeti.AppellHumbertData
