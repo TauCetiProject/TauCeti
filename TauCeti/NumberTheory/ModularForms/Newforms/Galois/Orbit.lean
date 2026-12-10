@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.PrimitiveElement
+import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 
@@ -127,10 +128,9 @@ theorem smul_eq_iff {σ : ℂ ≃ₐ[K] ℂ} {f g : Newform N k} :
 act on the newforms of level `N` and weight `k` by conjugating their Fourier coefficients. -/
 noncomputable instance instMulActionAlgEquiv : MulAction (ℂ ≃ₐ[K] ℂ) (Newform N k) where
   smul := (· • ·)
-  one_smul f := smul_eq_iff.mpr fun n ↦ rfl
+  one_smul f := smul_eq_iff.mpr fun n ↦ by rw [AlgEquiv.one_apply]
   mul_smul σ τ f := smul_eq_iff.mpr fun n ↦ by
-    rw [qExpansion_coeff_smul, qExpansion_coeff_smul]
-    rfl
+    rw [qExpansion_coeff_smul, qExpansion_coeff_smul, AlgEquiv.mul_apply]
 
 /-- Restricting the scalars of an automorphism of `ℂ` does not change its action on newforms. -/
 @[simp]
@@ -154,7 +154,7 @@ theorem smul_eq_smul_iff {σ τ : ℂ ≃ₐ[K] ℂ} {f : Newform N k} :
 
 /-- Complex conjugation, as an automorphism of `ℂ` over `ℝ`, acts as `Newform.conj`. -/
 theorem conjAe_smul (f : Newform N k) : Complex.conjAe • f = f.conj :=
-  smul_eq_iff.mpr fun n ↦ by rw [qExpansion_coeff_conj]; rfl
+  smul_eq_iff.mpr fun n ↦ by rw [qExpansion_coeff_conj, Complex.conjAe_coe]
 
 end Action
 
@@ -228,7 +228,6 @@ theorem natCard_orbit_characterField (f : Newform N k) {χ : (ZMod N)ˣ →* ℂ
     Nat.card (MulAction.orbit (ℂ ≃ₐ[CharacterField χ] ℂ) f) =
       finrank (CharacterField χ)
         (IntermediateField.extendScalars (CharacterField_le_CoefficientField_of_χ_eq f hf)) := by
-  have := finiteDimensional_extendScalars f (CharacterField_le_CoefficientField_of_χ_eq f hf)
   rw [Nat.card_congr (orbitEquivAlgHom f (extendScalars_CoefficientField_eq_adjoin f hf)),
     Nat.card_eq_fintype_card, AlgHom.card]
 

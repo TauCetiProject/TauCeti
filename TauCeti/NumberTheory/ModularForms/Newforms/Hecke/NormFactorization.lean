@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 public import TauCeti.NumberTheory.ModularForms.Newforms.Hecke.Charpoly
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -93,15 +94,19 @@ theorem prod_X_sub_C_eq_prod_map_charpoly_lmul {P : Newform N k → Prop}
           ⟨_, coeff_mem_CoefficientField ω.val.out n⟩).charpoly.map (algebraMap ℚ ℂ) := by
   classical
   have := Fintype.ofFinite (Newform N k)
+  -- a newform lies in the orbit of the representative of `ω` exactly when its orbit is `ω`
+  have hmem (ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)) (f : Newform N k) :
+      f ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) ω.out ↔ Quotient.mk'' f = ω := by
+    rw [← MulAction.orbitRel.Quotient.orbit_eq_orbit_out ω Quotient.out_eq',
+      MulAction.orbitRel.Quotient.mem_orbit]
   -- the newforms with `P` in an orbit `ω` whose representative has `P` are those of its orbit
   have hfib (ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)) (hω : P ω.out)
       (f : Newform N k) : f ∈ ({f | P f} : Finset _).filter (Quotient.mk'' · = ω) ↔
         f ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) ω.out := by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    refine ⟨fun h ↦ MulAction.orbitRel_apply.mp
-      (Quotient.exact (h.2.trans (Quotient.out_eq' ω).symm)), ?_⟩
-    rintro ⟨σ, rfl⟩
-    exact ⟨hP σ _ hω, (Quotient.sound (MulAction.mem_orbit _ σ)).trans (Quotient.out_eq' ω)⟩
+    refine ⟨fun h ↦ (hmem ω f).mpr h.2, fun h ↦ ⟨?_, (hmem ω f).mp h⟩⟩
+    obtain ⟨σ, rfl⟩ := h
+    exact hP σ _ hω
   refine Eq.trans ?_ (Finset.prod_subtype (p := fun ω ↦ P ω.out) {ω | P ω.out} (by simp)
     fun ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k) ↦
       (Algebra.lmul ℚ (CoefficientField ω.out)
@@ -116,8 +121,7 @@ theorem prod_X_sub_C_eq_prod_map_charpoly_lmul {P : Newform N k → Prop}
     rw [← prod_orbit_X_sub_C_eq_map_charpoly_lmul ω.out (CoefficientField_def ω.out)]
     exact Finset.prod_subtype _ (hfib ω (by simpa using hω)) _
   -- the representative of the orbit of a newform with `P` has `P`
-  · obtain ⟨σ, hσ⟩ := MulAction.orbitRel_apply.mp (Quotient.exact (Quotient.out_eq'
-      (Quotient.mk'' f : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))))
+  · obtain ⟨σ, hσ⟩ := MulAction.mem_orbit_symm.mp ((hmem (Quotient.mk'' f) f).mpr rfl)
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
     exact hσ ▸ hP σ f hf
 
@@ -129,7 +133,6 @@ open HeckeRing.GL2 HeckeRing.GL2.Newform
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
-attribute [local instance] finiteDimensional_extendScalars in
 /-- **Norm factorization of Hecke characteristic polynomials** (Diamond–Shurman §6.5). The
 characteristic polynomial of `Tₙ` on `S_k(N, χ)ⁿᵉʷ` is the product of `N_{K_f/ℚ(χ)}(X - aₙ(f))`
 over the orbits of the newforms `f` of nebentypus `χ` under the automorphisms of `ℂ` fixing the
@@ -152,15 +155,17 @@ theorem charpoly_heckeTCuspNewCharEnd_eq_prod_map_charpoly_lmul {χ : (ZMod N)ˣ
   rw [← prod_orbit_X_sub_C_eq_map_charpoly_lmul ω.out.val
     (extendScalars_CoefficientField_eq_adjoin ω.out.val ω.out.property)]
   -- the fibre of `ω` is the orbit of its representative, viewed among all newforms
+  have hmem (f : {f : Newform N k // f.χ = χ}) :
+      f ∈ MulAction.orbit (ℂ ≃ₐ[CharacterField χ] ℂ) ω.out ↔ Quotient.mk'' f = ω := by
+    rw [← MulAction.orbitRel.Quotient.orbit_eq_orbit_out ω Quotient.out_eq',
+      MulAction.orbitRel.Quotient.mem_orbit]
   refine Finset.prod_bij (fun a _ ↦ ⟨a.val.val, MulAction.mem_orbit_iff.mpr ⟨_, congrArg
-      Subtype.val (MulAction.mem_orbit_iff.mp
-        (Quotient.exact (a.property.trans (Quotient.out_eq' ω).symm))).choose_spec⟩⟩)
+      Subtype.val (MulAction.mem_orbit_iff.mp ((hmem a.val).mpr a.property)).choose_spec⟩⟩)
     (fun _ _ ↦ Finset.mem_univ _)
     (fun a _ b _ h ↦ Subtype.ext (Subtype.ext (Subtype.ext_iff.mp h :)))
     (fun g _ ↦ ?_) fun _ _ ↦ rfl
   obtain ⟨_, σ, rfl⟩ := g
-  exact ⟨⟨σ • ω.out, (Quotient.sound (MulAction.mem_orbit _ σ)).trans (Quotient.out_eq' ω)⟩,
-    Finset.mem_univ _, rfl⟩
+  exact ⟨⟨σ • ω.out, (hmem _).mp (MulAction.mem_orbit _ σ)⟩, Finset.mem_univ _, rfl⟩
 
 /-- **Norm factorization over `ℚ` on a character orbit** (Diamond–Shurman §6.5). Let `s` be a set
 of characters stable under the automorphisms of `ℂ`, such as the Galois orbit of a character. The

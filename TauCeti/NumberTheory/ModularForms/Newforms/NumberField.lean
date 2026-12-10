@@ -35,8 +35,6 @@ subset of the coefficients generates their `ℤ`-span and hence the coefficient 
   full eigenform are algebraic integers.
 * `HeckeRing.GL2.Newform.isIntegral_qExpansion_coeff`: the newform specialisation.
 * `TauCeti.numberField_CoefficientField`: the coefficient field of a newform is a number field.
-* `HeckeRing.GL2.Newform.finiteDimensional_extendScalars`: the coefficient field of a newform is
-  finite-dimensional over each of its subfields.
 
 ## Provenance
 
@@ -215,14 +213,5 @@ instance numberField_CoefficientField (f : Newform N k) : NumberField (Coefficie
   have := FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
     (IntermediateField.inclusion_injective hle)
   exact { }
-
-/-- The coefficient field of a newform is a finite extension of each of its subfields, such as
-the character field of its nebentypus. -/
-theorem _root_.HeckeRing.GL2.Newform.finiteDimensional_extendScalars (f : Newform N k)
-    {F : IntermediateField ℚ ℂ} (h : F ≤ CoefficientField f) :
-    FiniteDimensional F (IntermediateField.extendScalars h) :=
-  have : FiniteDimensional ℚ (IntermediateField.extendScalars h) :=
-    (inferInstance : FiniteDimensional ℚ (CoefficientField f))
-  FiniteDimensional.right ℚ F _
 
 end TauCeti
