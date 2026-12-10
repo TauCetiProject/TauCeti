@@ -52,6 +52,8 @@ finite ideles with open kernel is unramified at almost every place.
 
 * `IsDedekindDomain.FiniteAdeleRing.isOpenQuotientMap_unitsProj`: the coordinate at `v` is an open
   quotient map for the units topology.
+* `IsDedekindDomain.FiniteAdeleRing.pi_unitsProj_surjective`: the coordinates at the places of a
+  finite set `S` map the finite ideles onto `∏_{v ∈ S} K_vˣ`.
 * `IsDedekindDomain.FiniteAdeleRing.isClosedEmbedding_unitsOfAdicCompletion` and
   `IsDedekindDomain.FiniteAdeleRing.mem_range_unitsOfAdicCompletion_iff`: the single-place
   embedding is a closed embedding onto the finite ideles that are `1` away from `v`.
@@ -222,6 +224,18 @@ theorem unitsProj_surjective (v : HeightOneSpectrum R) :
     Function.Surjective (unitsProj K v) :=
   (leftInverse_unitsProj_unitsOfAdicCompletion v).surjective
 
+/-- The coordinates at the places of a finite set `S` map the finite ideles onto
+`∏_{v ∈ S} K_vˣ`. -/
+theorem pi_unitsProj_surjective (S : Finset (HeightOneSpectrum R)) :
+    Function.Surjective (MonoidHom.pi fun v : S ↦ unitsProj K v.val :
+      𝔸ᶠ[R, K]ˣ →* ∀ v : S, (v.val.adicCompletion K)ˣ) := by
+  classical
+  intro u
+  refine ⟨∏ v ∈ S, unitsOfAdicCompletion K v (if hv : v ∈ S then u ⟨v, hv⟩ else 1), ?_⟩
+  funext w
+  rw [MonoidHom.pi_apply, unitsProj_prod_unitsOfAdicCompletion]
+  simp [w.property]
+
 /-- The embedding concentrated at `v` is injective. -/
 theorem unitsOfAdicCompletion_injective (v : HeightOneSpectrum R) :
     Function.Injective (unitsOfAdicCompletion K v) :=
@@ -300,6 +314,24 @@ theorem unitsOfAdicCompletion_mem_integralUnits_iff {v : HeightOneSpectrum R}
     rcases eq_or_ne w v with rfl | hw
     · rwa [unitsProj_unitsOfAdicCompletion]
     · rw [unitsProj_unitsOfAdicCompletion_of_ne hw, Units.val_one, map_one]
+
+variable (K) in
+/-- Embed a local integral unit at `v` into the everywhere-integral finite ideles,
+with coordinate `1` away from `v`. -/
+noncomputable def integralUnitsOfAdicCompletion (v : HeightOneSpectrum R) :
+    (v.adicCompletionIntegers K).unitGroup →* integralUnits R K :=
+  ((unitsOfAdicCompletion K v).comp (v.adicCompletionIntegers K).unitGroup.subtype).codRestrict
+    (integralUnits R K) fun u ↦ unitsOfAdicCompletion_mem_integralUnits_iff.mpr
+      ((Valuation.mem_unitGroup_iff _ Valued.v _).mp u.property)
+
+variable (K) in
+/-- The underlying finite idele of the embedded local integral unit. -/
+@[simp]
+theorem coe_integralUnitsOfAdicCompletion (v : HeightOneSpectrum R)
+    (u : (v.adicCompletionIntegers K).unitGroup) :
+    (integralUnitsOfAdicCompletion K v u : (FiniteAdeleRing R K)ˣ) =
+      unitsOfAdicCompletion K v u := by
+  rfl
 
 /-- The everywhere-integral finite ideles project onto the local integral units at `v`. -/
 theorem image_unitsProj_integralUnits (v : HeightOneSpectrum R) :

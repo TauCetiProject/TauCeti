@@ -85,6 +85,8 @@ augmentation is not addressed here.
 
 * `TauCeti.PlumbingGraph.covectorGrading_toCovectorCube`: under the comparison with Némethi's
   complex of `k`, the absolute grading is the relative Maslov degree plus `(k² + |V|) / 4`.
+* `TauCeti.PlumbingGraph.exists_intCast_eq_covectorGrading_sub_covectorGrading`: on the generators
+  of one characteristic orbit the absolute grading is integral up to a constant.
 * `TauCeti.PlumbingGraph.covectorDifferential_isHomogeneous`: the differential is homogeneous of
   degree `-1`.
 * `TauCeti.PlumbingGraph.covectorGrading_add_of_coeff_ne_zero`: each term of the differential
@@ -180,6 +182,27 @@ theorem covectorGrading_toCovectorCube (hQ : P.intersectionMatrix.det ≠ 0)
     addTwoMulVec_val, P.covectorSquare_add_two_mulVec_eq_sub hQ]
   push_cast
   ring
+
+variable {P} in
+/-- **The absolute grading is integral on each characteristic orbit.** For a nonsingular
+intersection form, the absolute gradings of `U ^ j [K, E]` and `U ^ j' [K', E']` differ by an
+integer whenever `K` and `K'` lie in the same characteristic orbit: both generators come from
+Némethi's complex of `K`, where the grading is an integral Maslov degree shifted by the same
+constant `(K² + |V|) / 4` (`covectorGrading_toCovectorCube`). So on the summand of one spin^c
+structure the absolute grading is a rational lift of an integral relative grading. -/
+theorem exists_intCast_eq_covectorGrading_sub_covectorGrading
+    (hQ : P.intersectionMatrix.det ≠ 0) {C C' : P.CovectorCube}
+    (h : P.characteristicOrbit C.covector = P.characteristicOrbit C'.covector) (j j' : ℕ) :
+    ∃ m : ℤ, (m : ℚ) = P.covectorGrading C j - P.covectorGrading C' j' := by
+  obtain ⟨K, E⟩ := C
+  obtain ⟨K', E'⟩ := C'
+  obtain ⟨x, rfl⟩ := (P.isSpinCEquivalent_iff K K').mp ((P.characteristicOrbit_eq_iff K K').mp h)
+  have hC := covectorGrading_toCovectorCube hQ K ⟨0, E⟩ j
+  have hC' := covectorGrading_toCovectorCube hQ K ⟨x, E'⟩ j'
+  rw [toCovectorCube_zero] at hC
+  rw [toCovectorCube_mk] at hC'
+  exact ⟨PlumbingCube.maslovDegree P K ⟨0, E⟩ j - PlumbingCube.maslovDegree P K ⟨x, E'⟩ j',
+    by rw [hC, hC']; push_cast; ring⟩
 
 /-! ### The graded chain module -/
 
