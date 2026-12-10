@@ -293,9 +293,7 @@ end Trace
 
 section RelativeBound
 
-section Seminormed
-
-variable [Fintype ι] [DecidableEq ι] [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
+variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
   {α : ℝ} [DecidableRel (signGraph x).Adj]
 
 /-- For an equiangular family of a real inner product space with angle `α` and more members than
@@ -305,17 +303,8 @@ theorem IsEquiangular.hasEigenvalue_seidelMatrix_neg_inv (hx : IsEquiangular ℝ
     Module.End.HasEigenvalue (toLin' ((signGraph x).seidelMatrix ℝ)) (-α⁻¹) := by
   rw [toLin'_apply', Module.End.hasEigenvalue_iff]
   intro hbot
-  rw [hx.eigenspace_seidelMatrix_eq_ker_gram (hx.ne_zero_of_finrank_span_lt_card h)] at hbot
-  have hker : LinearMap.ker (Fintype.linearCombination ℝ x) = ⊥ := by
-    apply le_antisymm _ bot_le
-    intro c hc
-    rw [← hbot, LinearMap.mem_ker, mulVecLin_apply]
-    have hc' : ∑ i, c i • x i = 0 := by
-      simpa [Fintype.linearCombination_apply] using hc
-    ext i
-    simp [mulVec, dotProduct, mul_comm _ (c _), ← inner_smul_right, ← inner_sum, hc']
-  have hfin := (Fintype.linearCombination ℝ x).finrank_range_add_finrank_ker
-  rw [Fintype.range_linearCombination, hker, finrank_bot, finrank_fintype_fun_eq_card] at hfin
+  have := hx.finrank_eigenspace_seidelMatrix (hx.ne_zero_of_finrank_span_lt_card h)
+  rw [hbot, finrank_bot] at this
   omega
 
 /-- If the Seidel matrix `S` of the sign graph of an equiangular family with more members than
@@ -363,11 +352,6 @@ private theorem IsEquiangular.exists_gram_mul_gram_eq_smul (hx : IsEquiangular �
   rw [h1, h2, smul_mul_smul_comm, smul_eq_zero, mul_sub, mul_smul_comm, mul_one,
     sub_eq_zero] at hquad
   exact hquad.resolve_left (mul_ne_zero (inv_ne_zero hα) (inv_ne_zero hα))
-
-end Seminormed
-
-variable [Fintype ι] [DecidableEq ι] [NormedAddCommGroup E] [InnerProductSpace ℝ E] {x : ι → E}
-  {α : ℝ} [DecidableRel (signGraph x).Adj]
 
 /-- **Two Seidel eigenvalues give equality in the relative bound.** Let `x` be an equiangular
 family of `n` unit vectors of a real inner product space with angle `α`, spanning a subspace of
