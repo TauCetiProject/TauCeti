@@ -30,9 +30,11 @@ and it is also `2π` times the degree. The argument need not be differentiable.
 Combined with the real integral formula for the winding number, this identifies the turning
 integral `∫ (x y' - y x') / (x² + y²)` of `γ - w = x + i y` with `2π` times the degree of the
 direction loop
-(`AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_two_pi_mul_degree`). Applied to
-the velocity of a regular closed curve, it identifies the total signed curvature with `2π` times
-the degree of the tangent loop.
+(`AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_two_pi_mul_degree`). The curve
+need not be closed, only its direction loop: a positive real factor closes it up and changes
+neither side (`TauCeti.Contour.realWindingIntegrand_smul_smul_add_smul`). Applied to the velocity
+of a regular closed curve, it identifies the total signed curvature with `2π` times the degree of
+the tangent loop.
 
 For a curve that runs once around a circle, `f ∘ circleMap c r` with `f` nonzero on the circle,
 the direction loop is read through the boundary direction map `u : S¹ → S¹`,
@@ -103,14 +105,10 @@ theorem windingNumber_eq_degree_of_eq_div_norm {x w : ℂ} {u : Circle}
     Complex.ofReal_mul, Complex.ofReal_intCast, Complex.ofReal_ofNat]
   field_simp
 
-/-- **The turning integral is `2π` times the degree of the direction loop.** For an absolutely
-continuous curve `γ` with `γ 0 = γ 1`, the real winding integral of `γ - w`, that is
-`∫ (x y' - y x') / (x² + y²)` where `γ - w = x + i y`, is `2π` times the degree of the loop
-`p t = (γ t - w) / ‖γ t - w‖` in the unit circle; such a loop exists only if `γ` avoids `w` on
-`[0, 1]`. -/
-theorem _root_.AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_two_pi_mul_degree
-    {γ : ℝ → ℂ} {w : ℂ} {u : Circle} (hγ : AbsolutelyContinuousOnInterval γ 0 1)
-    (hclosed : γ 0 = γ 1) (p : Path u u)
+/-- The closed case of
+`AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_two_pi_mul_degree`. -/
+private theorem integral_realWindingIntegrand_eq_two_pi_mul_degree_of_closed {γ : ℝ → ℂ} {w : ℂ}
+    {u : Circle} (hγ : AbsolutelyContinuousOnInterval γ 0 1) (hclosed : γ 0 = γ 1) (p : Path u u)
     (hp : ∀ t : I, (p t : ℂ) = (γ t - w) / (‖γ t - w‖ : ℂ)) :
     ∫ t in (0 : ℝ)..1, realWindingIntegrand (γ t - w) (deriv γ t) =
       2 * Real.pi * Circle.degree p := by
@@ -134,6 +132,58 @@ theorem _root_.AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_t
     exact_mod_cast hdeg
   field_simp at hdeg'
   linarith
+
+/-- **The turning integral is `2π` times the degree of the direction loop.** For an absolutely
+continuous curve `γ` on `[0, 1]`, the real winding integral of `γ - w`, that is
+`∫ (x y' - y x') / (x² + y²)` where `γ - w = x + i y`, is `2π` times the degree of the loop
+`p t = (γ t - w) / ‖γ t - w‖` in the unit circle. Such a loop exists only if `γ` avoids `w` on
+`[0, 1]`, and `γ` itself need not be closed: only its direction returns to where it started. -/
+theorem _root_.AbsolutelyContinuousOnInterval.integral_realWindingIntegrand_eq_two_pi_mul_degree
+    {γ : ℝ → ℂ} {w : ℂ} {u : Circle} (hγ : AbsolutelyContinuousOnInterval γ 0 1) (p : Path u u)
+    (hp : ∀ t : I, (p t : ℂ) = (γ t - w) / (‖γ t - w‖ : ℂ)) :
+    ∫ t in (0 : ℝ)..1, realWindingIntegrand (γ t - w) (deriv γ t) =
+      2 * Real.pi * Circle.degree p := by
+  -- A positive affine factor `ρ` closes up `γ - w` without changing its direction loop, and the
+  -- real winding integrand only sees the direction.
+  have hne (t : I) : γ t - w ≠ 0 := Circle.ne_zero_of_coe_eq_div_norm (hp t)
+  have hz (t : I) : γ t - w = (‖γ t - w‖ : ℂ) * p t := by
+    rw [hp t, mul_div_cancel₀ _ (Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 (hne t)))]
+  set c : ℝ := ‖γ 0 - w‖ / ‖γ 1 - w‖ with hc_def
+  have hc : 0 < c := div_pos (norm_pos_iff.2 (by simpa using hne 0))
+    (norm_pos_iff.2 (by simpa using hne 1))
+  set ρ : ℝ → ℝ := fun t ↦ 1 + (c - 1) * t with hρ_def
+  have hρ (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : 0 < ρ t := by
+    simp only [hρ_def]
+    rcases eq_or_lt_of_le ht.2 with rfl | h
+    · linarith
+    · nlinarith [mul_nonneg hc.le ht.1]
+  have hΓ : AbsolutelyContinuousOnInterval (fun t ↦ ρ t • (γ t - w)) 0 1 :=
+    (contDiff_const.add (contDiff_const.mul contDiff_id)).contDiffOn.absolutelyContinuousOnInterval
+      |>.fun_smul (hγ.fun_sub contDiffOn_const.absolutelyContinuousOnInterval)
+  have hΓclosed : ρ 0 • (γ 0 - w) = ρ 1 • (γ 1 - w) := by
+    have h0 : γ 0 - w = (‖γ 0 - w‖ : ℂ) * u := by simpa using hz 0
+    have h1 : γ 1 - w = (‖γ 1 - w‖ : ℂ) * u := by simpa using hz 1
+    have hn1 : (‖γ 1 - w‖ : ℂ) ≠ 0 :=
+      Complex.ofReal_ne_zero.2 (norm_ne_zero_iff.2 (by simpa using hne 1))
+    simp only [hρ_def, hc_def, mul_zero, add_zero, one_smul, mul_one, add_sub_cancel,
+      Complex.real_smul, Complex.ofReal_div]
+    rw [div_mul_eq_mul_div, eq_div_iff hn1]
+    linear_combination (‖γ 1 - w‖ : ℂ) * h0 - (‖γ 0 - w‖ : ℂ) * h1
+  have hΓp (t : I) : (p t : ℂ) = (ρ t • (γ t - w) - 0) / (‖ρ t • (γ t - w) - 0‖ : ℂ) := by
+    have hρt := hρ t t.property
+    rw [sub_zero, norm_smul, Real.norm_of_nonneg hρt.le, Complex.real_smul, hp t,
+      Complex.ofReal_mul]
+    field_simp [hρt.ne']
+  -- The real winding integrands agree wherever `γ` is differentiable.
+  refine (intervalIntegral.integral_congr_ae ?_).trans
+    (integral_realWindingIntegrand_eq_two_pi_mul_degree_of_closed hΓ hΓclosed p hΓp)
+  filter_upwards [hγ.boundedVariationOn.ae_differentiableAt_of_mem_uIcc] with t hdiff ht
+  have htI : t ∈ Icc (0 : ℝ) 1 := Ioc_subset_Icc_self (by simpa using ht)
+  have hρd : HasDerivAt ρ (c - 1) t := by
+    simpa [hρ_def] using ((hasDerivAt_id t).const_mul (c - 1)).const_add 1
+  have hΓd : HasDerivAt (fun t ↦ ρ t • (γ t - w)) (ρ t • deriv γ t + (c - 1) • (γ t - w)) t :=
+    hρd.smul ((hdiff (Icc_subset_uIcc htI)).hasDerivAt.sub_const w)
+  rw [hΓd.deriv, sub_zero, realWindingIntegrand_smul_smul_add_smul (hρ t htI).ne']
 
 /-- **The winding number along a circle is the degree of the boundary direction map.** Let
 `f ∘ circleMap c r` be `C¹`, and let `u : S¹ → S¹` be the boundary direction map
