@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Transpose
+public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Reverse
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Reverse
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
@@ -45,6 +47,14 @@ For the Barraud–Cornea cocycles this says that the cocycle of `-f` is the tran
 read through the reversal of loops, the identification behind the cochain side of Poincaré duality
 for DG Morse homology.
 
+The reversed chains represent the same relative classes as the chains of `S`, up to the sign
+`-(-1) ^ (k choose 2)`: the signed reversal of a chain representing a class of the relative
+homology `H(M x y, A x y)` represents the same class
+(`TauCeti.IsRepresentingChain.cubicalChainSumReverse`, from
+`TopPair.IsCubicalRepresentative.reverse`), so if the chain of `S` from `x` to `y` represents `μ`,
+the chain of the reversed system from `y` to `x` represents `-(-1) ^ (k choose 2) • μ`
+(`TauCeti.TwistingChainSystem.isRepresentingChain_reverse_chain`).
+
 ## Main definitions
 
 * `TauCeti.TwistingChainSystem.reverse`: the reversed twisting chain system on the spaces
@@ -57,6 +67,10 @@ for DG Morse homology.
 * `TauCeti.TwistingChainSystem.reverse_reverse_chain`: reversing twice gives back the chains.
 * `TauCeti.TwistingChainSystem.twistingCocycle_reverse`: the twisting cocycle of the reversed
   system is the transposed cocycle, read through an anti-homomorphism.
+* `TauCeti.IsRepresentingChain.cubicalChainSumReverse`: the signed reversal of a chain
+  representing a relative class represents the same class.
+* `TauCeti.TwistingChainSystem.isRepresentingChain_reverse_chain`: a reversed chain represents the
+  class of the original chain, times the sign of the reversed system.
 
 ## References
 
@@ -189,5 +203,42 @@ theorem twistingCocycle_reverse (S : TwistingChainSystem ind ι R)
     cubicalChainSumMap_cubicalChainSumReverse]
 
 end TwistingChainSystem
+
+/-! ### Represented classes -/
+
+section Representing
+
+universe u
+
+variable {k : Type u} [CommRing k]
+
+/-- **The signed reversal of a representing chain represents the same class.** If an element `a`
+of the algebra of normalized cubical chains of `X` represents the class `μ` of the relative
+homology `Hₙ(X, A)`, so does its signed reversal. -/
+theorem IsRepresentingChain.cubicalChainSumReverse {X : TopCat.{u}} {A : Set X} {n : ℕ}
+    {a : normalizedCubicalChainAlgebra X k}
+    {μ : ((TopPair.ofSubset A).cubicalChainComplex k).homology n} (ha : IsRepresentingChain a μ) :
+    IsRepresentingChain (TauCeti.cubicalChainSumReverse X k a) μ := by
+  obtain ⟨c, rfl, hc⟩ := (isRepresentingChain_iff _ _).1 ha
+  exact (isRepresentingChain_iff _ _).2 ⟨_, (cubicalChainSumReverse_lof c).symm, hc.reverse⟩
+
+/-- **The classes represented by a reversed twisting chain system.** If the chain of `S` from `x`
+to `y` represents the class `μ` of the relative homology of `(M x y, A)`, then the chain of the
+reversed system from `y` to `x`, a chain of the same space, represents `-(-1) ^ (k choose 2) • μ`
+with `k = ind x - ind y`, the sign of `TauCeti.TwistingChainSystem.reverse`. -/
+theorem TwistingChainSystem.isRepresentingChain_reverse_chain {M : P → P → TopCat.{u}}
+    {ι : ∀ x y z, C(M x y × M y z, M x z)} (S : TwistingChainSystem ind ι k) {x y : P}
+    {A : Set (M x y)} {n : ℕ} {μ : ((TopPair.ofSubset A).cubicalChainComplex k).homology n}
+    (h : IsRepresentingChain (S.chain x y) μ) :
+    IsRepresentingChain (S.reverse.chain y x)
+      (-((quadraticExponent (ind x - ind y)).negOnePow • μ)) := by
+  obtain ⟨c, hc, hcμ⟩ := (isRepresentingChain_iff _ _).1 h
+  refine (isRepresentingChain_iff _ _).2 ⟨-(((quadraticExponent (ind x - ind y)).negOnePow : ℤ) •
+    NormalizedCubicalChain.reverse _ k n c), ?_, ?_⟩
+  · rw [reverse_chain, ← hc, cubicalChainSumReverse_lof, map_neg, map_zsmul, Units.smul_def]
+  · rw [Units.smul_def]
+    exact (hcμ.reverse.zsmul _).neg
+
+end Representing
 
 end TauCeti
