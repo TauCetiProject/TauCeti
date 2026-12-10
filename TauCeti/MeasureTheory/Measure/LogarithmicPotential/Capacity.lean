@@ -54,17 +54,17 @@ On the real line a nondegenerate interval has positive capacity, and the capacit
   the kernel when it is integrable.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_eq_top_of_atom`: an atom forces infinite
   energy.
-* `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_map_of_edist_eq`: a measurable equivalence
+* `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_map_of_edist_eq`: a measurable embedding
   that multiplies distances by `r` lowers the energy by `log r`.
 * `TauCeti.logarithmicCapacity_eq_zero_iff` and `TauCeti.logarithmicCapacity_ne_zero_iff`: a set
   has positive capacity exactly when some probability measure carried by a compact subset of it
   has finite energy.
 * `TauCeti.logarithmicCapacity_le_ediam`: capacity is at most the diameter.
 * `Set.Countable.logarithmicCapacity_eq_zero`: countable sets have capacity zero.
-* `DilationEquiv.logarithmicCapacity_image_of_edist_eq`, `DilationEquiv.logarithmicCapacity_image`,
+* `Homeomorph.logarithmicCapacity_image_of_edist_eq`, `DilationEquiv.logarithmicCapacity_image`,
   `IsometryEquiv.logarithmicCapacity_image`, `TauCeti.logarithmicCapacity_smul` and
-  `TauCeti.logarithmicCapacity_vadd`: behaviour under dilations, isometries, scalings and
-  translations.
+  `TauCeti.logarithmicCapacity_vadd`: behaviour under homeomorphisms scaling all distances by the
+  same factor, dilations, isometries, scalings and translations.
 * `TauCeti.logarithmicCapacity_Icc` and `TauCeti.logarithmicCapacity_Icc_pos`: intervals.
 
 ## Implementation notes
@@ -161,10 +161,10 @@ theorem logarithmicEnergy_eq_top_of_atom [MeasurableSingletonClass α]
       _ ≤ _ := setLIntegral_le_lintegral _ _
   rw [hint, EReal.coe_ennreal_top, EReal.top_add_coe]
 
-/-- A measurable equivalence that multiplies all distances by `r ≠ 0` lowers the logarithmic
-energy of a probability measure by `log r`. -/
-theorem logarithmicEnergy_map_of_edist_eq (μ : ProbabilityMeasure α) (f : α ≃ᵐ β) {r : ℝ≥0}
-    (hr : r ≠ 0)
+/-- A measurable embedding that multiplies all distances by `r ≠ 0` lowers the logarithmic energy
+of a probability measure by `log r`. -/
+theorem logarithmicEnergy_map_of_edist_eq (μ : ProbabilityMeasure α) {f : α → β}
+    (hfm : MeasurableEmbedding f) {r : ℝ≥0} (hr : r ≠ 0)
     (hf : ∀ x y, edist (f x) (f y) = r * edist x y) :
     (μ.map f).logarithmicEnergy = μ.logarithmicEnergy - (Real.log r : EReal) := by
   set c : ℝ := Real.log r
@@ -179,7 +179,7 @@ theorem logarithmicEnergy_map_of_edist_eq (μ : ProbabilityMeasure α) (f : α �
     | top => simp
   have hprod : ((μ.map f).prod (μ.map f)).toMeasure = (μ.prod μ).toMeasure.map (Prod.map f f) := by
     rw [toMeasure_prod, toMeasure_map, toMeasure_prod,
-      Measure.map_prod_map _ _ f.measurable f.measurable]
+      Measure.map_prod_map _ _ hfm.measurable hfm.measurable]
   have htrunc (a : ℝ) :
       ((∫⁻ z, (-ENNReal.log (edist z.1 z.2) - a).toENNReal
           ∂((μ.map f).prod (μ.map f)).toMeasure : ℝ≥0∞) : EReal) + a =
@@ -187,7 +187,7 @@ theorem logarithmicEnergy_map_of_edist_eq (μ : ProbabilityMeasure α) (f : α �
           ∂(μ.prod μ).toMeasure : ℝ≥0∞) : EReal) + (c + a : ℝ) - c := by
     have hshift (X : EReal) : X + (a : EReal) = X + ((c + a : ℝ) : EReal) - c := by
       rw [EReal.coe_add, add_comm (c : EReal), ← add_assoc, EReal.add_sub_cancel_right]
-    rw [hprod, (f.measurableEmbedding.prodMap f.measurableEmbedding).lintegral_map]
+    rw [hprod, (hfm.prodMap hfm).lintegral_map]
     simp only [Prod.map_fst, Prod.map_snd, hkernel]
     exact hshift _
   rw [logarithmicEnergy_def, logarithmicEnergy_def]
@@ -328,38 +328,47 @@ theorem _root_.Set.Countable.logarithmicCapacity_eq_zero [MeasurableSingletonCla
   obtain ⟨x, -, hx⟩ := exists_mem_measure_singleton_ne_zero (hE.mono hKE) hK
   exact μ.logarithmicEnergy_eq_top_of_atom hx
 
-/-- A homeomorphism that multiplies all distances by `r ≠ 0` satisfies
-`r * cap E ≤ cap (f '' E)`. -/
+/-- A homeomorphism that multiplies all distances by `r` satisfies `r * cap E ≤ cap (f '' E)`. -/
 private theorem mul_logarithmicCapacity_le_image [BorelSpace α] [BorelSpace β] (f : α ≃ₜ β)
-    {r : ℝ≥0} (hr : r ≠ 0) (hf : ∀ x y, edist (f x) (f y) = r * edist x y) (E : Set α) :
+    {r : ℝ≥0} (hf : ∀ x y, edist (f x) (f y) = r * edist x y) (E : Set α) :
     (r : ℝ≥0∞) * logarithmicCapacity E ≤ logarithmicCapacity (f '' E) := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp
   rw [logarithmicCapacity_def, ENNReal.mul_iSup]
   refine iSup_le fun μ ↦ ?_
   rw [ENNReal.mul_iSup]
   refine iSup_le fun ⟨K, hKE, hK, hμ⟩ ↦ ?_
-  have hμ' : (μ.map f.toMeasurableEquiv).toMeasure (f '' K)ᶜ = 0 := by
-    rw [ProbabilityMeasure.toMeasure_map, MeasurableEquiv.map_apply,
-      Homeomorph.toMeasurableEquiv_coe, preimage_compl, f.preimage_image, hμ]
+  have hμ' : (μ.map f).toMeasure (f '' K)ᶜ = 0 := by
+    rw [ProbabilityMeasure.toMeasure_map, f.measurableEmbedding.map_apply, preimage_compl,
+      f.preimage_image, hμ]
   have hexp : EReal.exp (Real.log r) = r := by
     rw [EReal.exp_coe, Real.exp_log (by positivity), ENNReal.ofReal_coe_nnreal]
   refine le_trans (le_of_eq ?_) (exp_neg_logarithmicEnergy_le_logarithmicCapacity
     (image_mono hKE) (hK.image f.continuous) hμ')
-  rw [μ.logarithmicEnergy_map_of_edist_eq f.toMeasurableEquiv hr hf,
+  rw [μ.logarithmicEnergy_map_of_edist_eq f.measurableEmbedding hr hf,
     EReal.neg_sub (Or.inr (EReal.coe_ne_bot _)) (Or.inr (EReal.coe_ne_top _)), EReal.exp_add,
     hexp, mul_comm]
 
-/-- A homeomorphism that multiplies all distances by `r ≠ 0` multiplies capacity by `r`. -/
-private theorem logarithmicCapacity_image_of_edist_eq [BorelSpace α] [BorelSpace β]
-    (f : α ≃ₜ β) {r : ℝ≥0} (hr : r ≠ 0) (hf : ∀ x y, edist (f x) (f y) = r * edist x y)
-    (E : Set α) :
+/-- A homeomorphism that multiplies all distances by `r` multiplies capacity by `r`. Any such `r`
+may be used. When `f` is a dilation equivalence, `r` need not be `Dilation.ratio f`, which is `1`
+when every distance is `0` or `∞`, for instance for `x ↦ c • x` on a space whose seminorm
+vanishes identically. For `r = 0` all distances in `β` vanish, and both sides are `0`. -/
+theorem _root_.Homeomorph.logarithmicCapacity_image_of_edist_eq [BorelSpace α] [BorelSpace β]
+    (f : α ≃ₜ β) {r : ℝ≥0} (hf : ∀ x y, edist (f x) (f y) = r * edist x y) (E : Set α) :
     logarithmicCapacity (f '' E) = r * logarithmicCapacity E := by
-  refine le_antisymm ?_ (mul_logarithmicCapacity_le_image f hr hf E)
+  rcases eq_or_ne r 0 with rfl | hr
+  · rw [ENNReal.coe_zero, zero_mul, logarithmicCapacity_eq_zero_iff]
+    refine fun μ _ _ _ _ ↦ top_unique (μ.le_logarithmicEnergy_of_ae_le (.of_forall fun z ↦ ?_))
+    obtain ⟨x, hx⟩ := f.surjective z.1
+    obtain ⟨y, hy⟩ := f.surjective z.2
+    simp [← hx, ← hy, hf]
+  refine le_antisymm ?_ (mul_logarithmicCapacity_le_image f hf E)
   have hf' (x y : β) : edist (f.symm x) (f.symm y) = r⁻¹ * edist x y := by
     have h := hf (f.symm x) (f.symm y)
     rw [f.apply_symm_apply, f.apply_symm_apply] at h
     rw [h, ENNReal.coe_inv hr,
       ENNReal.inv_mul_cancel_left (ENNReal.coe_ne_zero.mpr hr) ENNReal.coe_ne_top]
-  have h := mul_logarithmicCapacity_le_image f.symm (inv_ne_zero hr) hf' (f '' E)
+  have h := mul_logarithmicCapacity_le_image f.symm hf' (f '' E)
   rw [Homeomorph.image_symm, f.preimage_image, ENNReal.coe_inv hr] at h
   calc
     logarithmicCapacity (f '' E) =
@@ -368,26 +377,11 @@ private theorem logarithmicCapacity_image_of_edist_eq [BorelSpace α] [BorelSpac
         one_mul]
     _ ≤ r * logarithmicCapacity E := by gcongr
 
-/-- A dilation equivalence that multiplies all distances by `r` multiplies capacity by `r`. Any
-such `r` may be used. It need not be `Dilation.ratio e`, which is `1` when every distance is `0`
-or `∞`, for instance for `x ↦ c • x` on a space whose seminorm vanishes identically. For `r = 0`
-all distances in `β` vanish, and both sides are `0`. -/
-theorem _root_.DilationEquiv.logarithmicCapacity_image_of_edist_eq [BorelSpace α] [BorelSpace β]
-    (e : α ≃ᵈ β) {r : ℝ≥0} (hf : ∀ x y, edist (e x) (e y) = r * edist x y) (E : Set α) :
-    logarithmicCapacity (e '' E) = r * logarithmicCapacity E := by
-  rcases eq_or_ne r 0 with rfl | hr
-  · rw [ENNReal.coe_zero, zero_mul, logarithmicCapacity_eq_zero_iff]
-    refine fun μ _ _ _ _ ↦ top_unique (μ.le_logarithmicEnergy_of_ae_le (.of_forall fun z ↦ ?_))
-    obtain ⟨x, hx⟩ := EquivLike.surjective e z.1
-    obtain ⟨y, hy⟩ := EquivLike.surjective e z.2
-    simp [← hx, ← hy, hf]
-  exact TauCeti.logarithmicCapacity_image_of_edist_eq e.toHomeomorph hr hf E
-
 /-- A dilation equivalence multiplies capacity by its ratio. -/
 theorem _root_.DilationEquiv.logarithmicCapacity_image [BorelSpace α] [BorelSpace β]
     (e : α ≃ᵈ β) (E : Set α) :
     logarithmicCapacity (e '' E) = Dilation.ratio e * logarithmicCapacity E :=
-  e.logarithmicCapacity_image_of_edist_eq (Dilation.edist_eq e) E
+  e.toHomeomorph.logarithmicCapacity_image_of_edist_eq (Dilation.edist_eq e) E
 
 /-- An isometry equivalence preserves capacity. -/
 @[simp]
@@ -405,8 +399,8 @@ theorem logarithmicCapacity_smul {𝕜 E : Type*} [NormedField 𝕜] [Seminormed
   rcases eq_or_ne c 0 with rfl | hc
   · simp [(subsingleton_zero_smul_set s).logarithmicCapacity_eq_zero]
   rw [← image_smul]
-  exact logarithmicCapacity_image_of_edist_eq (Homeomorph.smulOfNeZero c hc)
-    (nnNorm_ne_zero_iff.mpr hc) (fun x y ↦ edist_smul₀ c x y) s
+  exact (Homeomorph.smulOfNeZero c hc).logarithmicCapacity_image_of_edist_eq
+    (fun x y ↦ edist_smul₀ c x y) s
 
 /-- Translations by an additive group acting isometrically preserve capacity. -/
 @[simp]
