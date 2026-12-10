@@ -65,6 +65,8 @@ they form the tensor product vector bundles of `TauCeti.Topology.VectorBundle.Te
   `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv_mk`: the formulas in frames, and
   `TauCeti.SpinCStructure.determinantLineTwistEquiv_symm_tmul`,
   `TauCeti.SpinCStructure.halfSpinorBundleTwistEquiv_symm_tmul` for their inverses.
+* `TauCeti.SpinCStructure.norm_halfSpinorBundleTwistEquiv_symm_tmul`: the comparison of
+  half-spinor bundles is isometric on pure tensors, `‖φ ⊗ e‖ = ‖φ‖ ‖e‖`.
 * `TauCeti.SpinCStructure.continuous_determinantLineTwistEquiv`,
   `TauCeti.SpinCStructure.continuous_halfSpinorBundleTwistEquiv`: the forward comparisons are
   continuous on total spaces.
@@ -427,6 +429,20 @@ theorem halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F V 4) {x : X} 
   -- `[q, a] = a [q, 1]`.
   rw [AssociatedBundle.mk_smul_scalar, TensorProduct.smul_tmul,
     ← AssociatedBundle.mk_eq_smul_mk_one]
+
+/-- **The comparison of half-spinor bundles is isometric on pure tensors**: under
+`W^ε(s.twist Q)_x ≃ W^ε(s)_x ⊗ E_x`, `‖φ ⊗ e‖ = ‖φ‖ ‖e‖`. -/
+@[simp]
+theorem norm_halfSpinorBundleTwistEquiv_symm_tmul (s : SpinCStructure F V 4) {x : X}
+    (φ : s.halfSpinorBundle o hqf b ρ hρ ε x) (e : AssociatedBundle Circle Q ℂ x) :
+    ‖(s.halfSpinorBundleTwistEquiv Q o hqf b ρ hρ ε x).symm (φ ⊗ₜ[ℂ] e)‖ = ‖φ‖ * ‖e‖ := by
+  obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
+  obtain ⟨q, a, rfl⟩ := AssociatedBundle.exists_mk e
+  rw [halfSpinorBundleTwistEquiv_symm_tmul]
+  -- The half-spinor bundles are associated bundles, whose frames are isometries.
+  exact (AssociatedBundle.norm_mk (G := SpinC₄) _ (a • φ)).trans <| by
+    rw [norm_smul, mul_comm]
+    exact congrArg₂ (· * ·) (AssociatedBundle.norm_mk _ _).symm (AssociatedBundle.norm_mk _ _).symm
 
 /-- **The comparison of half-spinor bundles is continuous** on total spaces. -/
 theorem continuous_halfSpinorBundleTwistEquiv (s : SpinCStructure F V 4) :

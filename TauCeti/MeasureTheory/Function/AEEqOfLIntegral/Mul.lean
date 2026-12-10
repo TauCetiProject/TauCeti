@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
 # Almost everywhere equality from matching second moments
@@ -15,6 +15,9 @@ everywhere equal: the function `(g₂ - g₁)²` has integral `T - 2 T + T = 0`,
 everywhere (`TauCeti.ae_eq_of_integral_mul_eq_of_integral_sq_eq`). The same holds for two
 a.e.-measurable `ℝ≥0∞`-valued functions whose moments `∫⁻ u * u`, `∫⁻ u * v`, `∫⁻ v * v` all equal
 the same finite value (`TauCeti.ae_eq_of_lintegral_mul_eq`).
+
+For square-integrable real functions it also suffices that each second moment is at most that
+of their arithmetic mean (`TauCeti.ae_eq_of_integral_sq_le_integral_sq_midpoint`).
 
 The polarisation lemma `TauCeti.ae_eq_of_integral_mul_eq_of_integral_sq_eq` is adapted from
 `cameronfreer/exchangeability` (`Probability/CondExp.lean`, pin
@@ -75,6 +78,27 @@ lemma ae_eq_of_integral_mul_eq_of_integral_sq_eq {g₁ g₂ : Ω → ℝ}
     (integral_eq_zero_iff_of_nonneg_ae (ae_of_all μ fun ω ↦ sq_nonneg _) h_sq_int).mp h_L2_zero
   filter_upwards [h_diff_zero] with ω hω
   exact (sub_eq_zero.mp (sq_eq_zero_iff.mp hω)).symm
+
+/-- Two square-integrable real functions agree almost everywhere if the second moment of each
+is at most the second moment of their arithmetic mean. This follows from the parallelogram
+identity. -/
+theorem ae_eq_of_integral_sq_le_integral_sq_midpoint {a b : Ω → ℝ}
+    (ha : MemLp a 2 μ) (hb : MemLp b 2 μ)
+    (h1 : ∫ ω, a ω ^ 2 ∂μ ≤ ∫ ω, ((a ω + b ω) / 2) ^ 2 ∂μ)
+    (h2 : ∫ ω, b ω ^ 2 ∂μ ≤ ∫ ω, ((a ω + b ω) / 2) ^ 2 ∂μ) : a =ᵐ[μ] b := by
+  have I1 : Integrable (fun ω ↦ a ω ^ 2 / 2 + b ω ^ 2 / 2) μ :=
+    (ha.integrable_sq.div_const 2).add (hb.integrable_sq.div_const 2)
+  have I3 : Integrable (fun ω ↦ (a ω - b ω) ^ 2) μ := (ha.sub hb).integrable_sq
+  have hpar : ∫ ω, ((a ω + b ω) / 2) ^ 2 ∂μ =
+      (∫ ω, a ω ^ 2 ∂μ) / 2 + (∫ ω, b ω ^ 2 ∂μ) / 2 - (∫ ω, (a ω - b ω) ^ 2 ∂μ) / 4 := by
+    rw [← integral_div, ← integral_div, ← integral_div,
+      ← integral_add (ha.integrable_sq.div_const 2) (hb.integrable_sq.div_const 2),
+      ← integral_sub I1 (I3.div_const 4)]
+    exact integral_congr_ae (.of_forall fun ω ↦ by ring)
+  have h0 : ∫ ω, (a ω - b ω) ^ 2 ∂μ = 0 :=
+    le_antisymm (by linarith) (integral_nonneg fun ω ↦ sq_nonneg _)
+  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun ω ↦ sq_nonneg _) I3).1 h0] with ω hω
+  exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hω)
 
 /-- Two almost everywhere measurable functions `u v : Ω → ℝ≥0∞` whose second moments `∫⁻ u * u`,
 `∫⁻ v * v` and mixed moment `∫⁻ u * v` all equal the same finite number `T` are almost everywhere
