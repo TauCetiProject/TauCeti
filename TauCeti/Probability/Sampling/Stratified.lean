@@ -45,6 +45,34 @@ variable [MeasurableSpace Ω] {Q : Measure α}
   {P : Measure Ω} {s : α → ι} {n : ι → ℕ}
   {X : (i : (h : ι) × Fin (n h)) → Ω → α} {f : α → ℝ}
 
+/-- The population integral minus the mean stratified estimate is the weighted sum of
+the conditional means of exactly those strata from which no draws were taken. -/
+theorem integral_sub_integral_stratifiedEstimator [IsFiniteMeasure Q]
+    [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
+    (hs : Measurable s) (hf : Integrable f Q)
+    (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) :
+    (∫ x, f x ∂Q) - (∫ ω, stratifiedEstimator Q s n X f ω ∂P) =
+      ∑ h ∈ Finset.univ.filter (fun h ↦ n h = 0),
+        Q.real (s ⁻¹' {h}) * ∫ x, f x ∂cond Q (s ⁻¹' {h}) := by
+  classical
+  have hi (h : ι) : Integrable f (cond Q (s ⁻¹' {h})) := integrable_cond_of_integrable hf
+  have hmean : (∫ ω, stratifiedEstimator Q s n X f ω ∂P) =
+      ∑ i : (h : ι) × Fin (n h), (Q.real (s ⁻¹' {i.1}) / n i.1) *
+        ∫ x, f x ∂cond Q (s ⁻¹' {i.1}) := by
+    simp only [stratifiedEstimator_apply]
+    rw [integral_finsetSum]
+    · apply Finset.sum_congr rfl
+      intro i _
+      rw [integral_const_mul, ← (hX i).integral_comp (hi _).aestronglyMeasurable]
+      rfl
+    · intro i _
+      exact ((hX i).integrable_comp (hi _)).const_mul _
+  rw [← sum_integral_cond_fiber hs hf, hmean, Fintype.sum_sigma, ← Finset.sum_sub_distrib,
+    Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro h _
+  by_cases hz : n h = 0 <;> simp [hz, nsmul_eq_mul, div_mul_eq_mul_div, mul_div_cancel₀]
+
 /-- The expectation of a stratified estimate is the population integral when every
 positive-mass stratum is sampled and each draw has its stratum's conditional law. -/
 theorem integral_stratifiedEstimator [IsFiniteMeasure Q]
@@ -52,26 +80,44 @@ theorem integral_stratifiedEstimator [IsFiniteMeasure Q]
     (hs : Measurable s) (hn : ∀ h, Q (s ⁻¹' {h}) ≠ 0 → n h ≠ 0) (hf : Integrable f Q)
     (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) :
     ∫ ω, stratifiedEstimator Q s n X f ω ∂P = ∫ x, f x ∂Q := by
-  have hi (h : ι) : Integrable f (cond Q (s ⁻¹' {h})) := integrable_cond_of_integrable hf
-  calc
-    _ = ∑ i : (h : ι) × Fin (n h), (Q.real (s ⁻¹' {i.1}) / n i.1) *
-        ∫ x, f x ∂cond Q (s ⁻¹' {i.1}) := by
-      simp only [stratifiedEstimator, Finset.sum_apply]
-      rw [integral_finsetSum]
-      · apply Finset.sum_congr rfl
-        intro i _
-        rw [integral_const_mul, ← (hX i).integral_comp (hi _).aestronglyMeasurable]
-        rfl
-      · intro i _
-        exact ((hX i).integrable_comp (hi _)).const_mul _
-    _ = ∑ h, Q.real (s ⁻¹' {h}) * ∫ x, f x ∂cond Q (s ⁻¹' {h}) := by
-      rw [Fintype.sum_sigma]
-      apply Finset.sum_congr rfl
-      intro h _
-      by_cases hz : Q (s ⁻¹' {h}) = 0
-      · simp [measureReal_def, hz]
-      · simp [hn h hz, nsmul_eq_mul, div_mul_eq_mul_div, mul_div_cancel₀]
-    _ = _ := sum_integral_cond_fiber hs hf
+  classical
+  have hb := integral_sub_integral_stratifiedEstimator hs hf hX
+  have hz (h : ι) (hh : h ∈ Finset.univ.filter (fun k ↦ n k = 0)) :
+      Q.real (s ⁻¹' {h}) * (∫ x, f x ∂cond Q (s ⁻¹' {h})) = 0 := by
+    have hmass : Q (s ⁻¹' {h}) = 0 := by
+      by_contra hm
+      exact hn h hm (Finset.mem_filter.mp hh).2
+    simp [measureReal_def, hmass]
+  rw [Finset.sum_eq_zero hz, sub_eq_zero] at hb
+  exact hb.symm
+
+/-- Every integrable observable is estimated without bias precisely when each stratum of
+nonzero population mass has at least one draw. The constant observable detects missing mass. -/
+theorem forall_integral_stratifiedEstimator_eq_iff [IsFiniteMeasure Q]
+    [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
+    (hs : Measurable s) (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) :
+    (∀ f : α → ℝ, Integrable f Q →
+        (∫ ω, stratifiedEstimator Q s n X f ω ∂P) = ∫ x, f x ∂Q) ↔
+      ∀ h, Q (s ⁻¹' {h}) ≠ 0 → n h ≠ 0 := by
+  classical
+  refine ⟨?_, fun hn f hf ↦ integral_stratifiedEstimator hs hn hf hX⟩
+  intro hall h hmass hzero
+  have hlaw (k : ι) : Q.real (s ⁻¹' {k}) * (∫ _ : α, (1 : ℝ) ∂cond Q (s ⁻¹' {k})) =
+      Q.real (s ⁻¹' {k}) := by
+    by_cases hk : Q (s ⁻¹' {k}) = 0
+    · simp [measureReal_def, hk]
+    have := cond_isProbabilityMeasure hk
+    simp
+  have hb := integral_sub_integral_stratifiedEstimator hs (integrable_const (1 : ℝ)) hX
+  rw [hall _ (integrable_const _), sub_self] at hb
+  simp_rw [hlaw] at hb
+  have hmem : h ∈ Finset.univ.filter (fun k ↦ n k = 0) := Finset.mem_filter.mpr
+    ⟨Finset.mem_univ h, hzero⟩
+  have hone := Finset.single_le_sum (f := fun k ↦ Q.real (s ⁻¹' {k}))
+    (fun k _ ↦ measureReal_nonneg) hmem
+  rw [← hb] at hone
+  exact hmass (by simpa [measureReal_def, ENNReal.toReal_eq_zero_iff, measure_ne_top] using
+    (le_antisymm hone measureReal_nonneg))
 
 /-- For pairwise independent draws, the sampling variance is the sum of the within-stratum
 variances scaled by squared masses and inverse sample sizes. -/
