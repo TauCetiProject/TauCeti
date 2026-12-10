@@ -87,6 +87,42 @@ theorem initialBlockMap_comp {n m l : ℕ} (h : n ≤ m) (h' : m ≤ l) :
     initialBlockMap_comp_mkAlgHom, AlgHom.comp_assoc, blockMap_comp]
   simp
 
+/-- Nested initial-block placements fuse to a single placement. -/
+@[simp]
+theorem initialBlockMap_initialBlockMap {n m l : ℕ} (h : n ≤ m) (h' : m ≤ l)
+    (z : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    initialBlockMap P Λ m l h' (initialBlockMap P Λ n m h z) =
+      initialBlockMap P Λ n l (h.trans h') z :=
+  AlgHom.congr_fun (initialBlockMap_comp h h') z
+
+variable (P Λ) in
+/-- The cyclotomic algebra on zero strands is canonically the coefficient ring. -/
+def zeroStrandAlgEquiv : CyclotomicQuiverHeckeAlgebra P 0 Λ ≃ₐ[k] k :=
+  AlgEquiv.ofAlgHom
+    (lift (QuiverHeckeAlgebra.zeroStrandAlgEquiv P).toAlgHom (fun r ↦ Fin.elim0 r))
+    (Algebra.ofId k _) (by ext)
+    (by
+      apply hom_ext
+      apply QuiverHeckeAlgebra.hom_ext
+      · intro i
+        simp
+      · exact fun r ↦ Fin.elim0 r
+      · exact fun r ↦ Fin.elim0 r)
+
+/-- Recover a zero-strand cyclotomic element from its coefficient. -/
+@[simp]
+theorem algebraMap_zeroStrandAlgEquiv (z : CyclotomicQuiverHeckeAlgebra P 0 Λ) :
+    algebraMap k _ (zeroStrandAlgEquiv P Λ z) = z :=
+  (zeroStrandAlgEquiv P Λ).symm_apply_apply z
+
+/-- Placing a zero-strand cyclotomic element takes its scalar image. -/
+@[simp]
+theorem initialBlockMap_zeroStrand (m : ℕ) (h : 0 ≤ m)
+    (z : CyclotomicQuiverHeckeAlgebra P 0 Λ) :
+    initialBlockMap P Λ 0 m h z = algebraMap k _ (zeroStrandAlgEquiv P Λ z) := by
+  conv_lhs => rw [← algebraMap_zeroStrandAlgEquiv z]
+  rw [AlgHom.commutes]
+
 /-- The initial-block map commutes with the image of any quiver Hecke block lying after it. -/
 theorem commute_initialBlockMap_mkAlgHom_blockMap {n n' b m : ℕ} (h : n ≤ m)
     (h' : b + n' ≤ m) (hb : n ≤ b) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
@@ -152,6 +188,51 @@ theorem concat_comp_map_mkAlgHom (n m : ℕ) :
       mkAlgHom.comp (QuiverHeckeAlgebra.concat P n m) := by
   apply Algebra.TensorProduct.ext'
   intro z w
+  simp
+
+/-- Mixed concatenation is independent of the parenthesization on pure tensors. -/
+theorem concat_assoc_tmul (n m l : ℕ) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
+    (w : QuiverHeckeAlgebra P m) (t : QuiverHeckeAlgebra P l) :
+    initialBlockMap P Λ (n + m + l) (n + (m + l)) (by omega)
+        (concat P Λ (n + m) l (concat P Λ n m (z ⊗ₜ[k] w) ⊗ₜ[k] t)) =
+      concat P Λ n (m + l) (z ⊗ₜ[k] QuiverHeckeAlgebra.concat P m l (w ⊗ₜ[k] t)) := by
+  obtain ⟨z, rfl⟩ := mkAlgHom_surjective z
+  simp only [concat_mkAlgHom_tmul, initialBlockMap_mkAlgHom]
+  exact congrArg mkAlgHom (QuiverHeckeAlgebra.concat_assoc_tmul n m l z w t)
+
+/-- Mixed associativity as an identity of algebra maps with the ordinary tensor associator. -/
+theorem concat_assoc (n m l : ℕ) :
+    (initialBlockMap P Λ (n + m + l) (n + (m + l)) (by omega)).comp
+        ((concat P Λ (n + m) l).comp
+          (Algebra.TensorProduct.map (concat P Λ n m) (AlgHom.id k _))) =
+      (concat P Λ n (m + l)).comp
+        ((Algebra.TensorProduct.map (AlgHom.id k _) (QuiverHeckeAlgebra.concat P m l)).comp
+          (Algebra.TensorProduct.assoc k k k (CyclotomicQuiverHeckeAlgebra P n Λ)
+            (QuiverHeckeAlgebra P m) (QuiverHeckeAlgebra P l)).toAlgHom) := by
+  apply Algebra.TensorProduct.ext'
+  intro zw t
+  induction zw using TensorProduct.inductionOn with
+  | tmul z w =>
+    simpa only [AlgHom.comp_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+      AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.assoc_tmul] using
+      concat_assoc_tmul n m l z w t
+  | add z w hz hw => simpa only [TensorProduct.add_tmul, map_add] using congrArg₂ (· + ·) hz hw
+
+/-- Mixed concatenation with an empty cyclotomic left block is scalar multiplication
+of the quotient class of the right factor. -/
+theorem concat_zeroStrand_tmul_left (n : ℕ) (z : CyclotomicQuiverHeckeAlgebra P 0 Λ)
+    (w : QuiverHeckeAlgebra P n) :
+    initialBlockMap P Λ (0 + n) n (by omega) (concat P Λ 0 n (z ⊗ₜ[k] w)) =
+      algebraMap k _ (zeroStrandAlgEquiv P Λ z) * mkAlgHom w := by
+  simp [concat_tmul]
+
+/-- Mixed concatenation with an empty right block is scalar multiplication. -/
+@[simp]
+theorem concat_zeroStrand_tmul_right (n : ℕ) (z : CyclotomicQuiverHeckeAlgebra P n Λ)
+    (w : QuiverHeckeAlgebra P 0) :
+    concat P Λ n 0 (z ⊗ₜ[k] w) =
+      z * algebraMap k _ (QuiverHeckeAlgebra.zeroStrandAlgEquiv P w) := by
+  rw [concat_tmul]
   simp
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

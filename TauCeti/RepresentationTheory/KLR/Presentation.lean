@@ -358,23 +358,6 @@ theorem eq_of_forall_e_mul_eq {z w : QuiverHeckeAlgebra P n} (h : ∀ l, e l * z
   rw [← one_mul z, ← one_mul w, ← sum_e (P := P), Finset.sum_mul, Finset.sum_mul]
   exact Finset.sum_congr rfl fun l _ ↦ h l
 
-/-- A crossing moves past a sum of sequence idempotents by permuting the summation set, as soon
-as the swap of the two crossed colours carries one set onto the other. -/
-theorem psi_mul_sum_e (r : Fin (n - 1)) {s t : Finset (Fin n → I)}
-    (hst : ∀ j, j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ ∈ s ↔ j ∈ t) :
-    psi (P := P) r * ∑ j ∈ s, e j = (∑ j ∈ t, e j) * psi r := by
-  set σ : Equiv.Perm (Fin n) := Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩
-  have hσ (j : Fin n → I) : j ∘ σ ∘ σ = j := by
-    funext x
-    simp [σ, Equiv.swap_apply_self]
-  rw [Finset.mul_sum, Finset.sum_mul]
-  refine Finset.sum_nbij' (· ∘ σ) (· ∘ σ) (fun j hj ↦ ?_) (fun j hj ↦ ?_)
-    (fun j _ ↦ hσ j) (fun j _ ↦ hσ j) (fun j _ ↦ psi_mul_e r j)
-  · refine (hst _).mp ?_
-    rw [Function.comp_assoc, hσ]
-    exact hj
-  · exact (hst j).mpr hj
-
 /-- A sequence idempotent moves to the right of a crossing with its adjacent colours
 exchanged. -/
 theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :

@@ -55,31 +55,40 @@ variable (a n m : ℕ) (h : a + n ≤ m)
 /-- The image of `e(i)` under the block map: the sum of the `e(j)` over the colour sequences `j`
 which read `i` on the block. -/
 private def blockE (i : Fin n → I) : QuiverHeckeAlgebra P m :=
-  ∑ j : Fin m → I with (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i, e j
+  diagonal (fun j ↦ if (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i then 1 else 0)
 
 variable {a n m h}
+
+private theorem blockE_eq_sum (i : Fin n → I) :
+    blockE (P := P) a n m h i =
+      ∑ j : Fin m → I with (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i, e j := by
+  simp [blockE, diagonal_def, Finset.sum_filter, ite_smul]
 
 private theorem e_mul_blockE (l : Fin m → I) (i : Fin n → I) :
     e l * blockE (P := P) a n m h i =
       if (fun r : Fin n ↦ l ⟨a + r, by omega⟩) = i then e l else 0 := by
-  simp [blockE, Finset.mul_sum, e_mul_e]
+  simp [blockE, e_mul_diagonal, ite_smul]
 
 private theorem blockE_mul_blockE (i i' : Fin n → I) :
     blockE (P := P) a n m h i * blockE a n m h i' =
       if i = i' then blockE a n m h i else 0 := by
-  refine eq_of_forall_e_mul_eq fun l ↦ ?_
-  rw [← mul_assoc, e_mul_blockE]
-  by_cases hl : (fun r : Fin n ↦ l ⟨a + r, by omega⟩) = i
-  · subst hl
-    rw [ite_eq_left rfl, e_mul_blockE]
-    split_ifs <;> simp [e_mul_blockE]
-  · rw [ite_eq_right hl, zero_mul]
-    split_ifs with hi
-    · rw [e_mul_blockE, ite_eq_right hl]
-    · rw [mul_zero]
+  rw [blockE, blockE, diagonal_mul_diagonal]
+  split_ifs with hi
+  · subst hi
+    congr 1
+    funext j
+    simp only [Pi.mul_apply]
+    split_ifs <;> simp
+  · have hz : (fun j : Fin m → I ↦
+        (if (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i then (1 : k) else 0) *
+        (if (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i' then 1 else 0)) = 0 := by
+      funext j
+      split_ifs <;> simp_all
+    rw [Pi.mul_def, hz]
+    simp [diagonal_def]
 
 private theorem sum_blockE : ∑ i, blockE (P := P) a n m h i = 1 := by
-  simp only [blockE]
+  simp only [blockE_eq_sum]
   rw [Finset.sum_fiberwise, sum_e]
 
 /-- A product with `blockE i` is computed summand by summand, when all the summands it involves
@@ -87,46 +96,49 @@ satisfy the same relation. -/
 private theorem mul_blockE_of_forall {z w : QuiverHeckeAlgebra P m} {i : Fin n → I}
     (hzw : ∀ j : Fin m → I, (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i → z * e j = w * e j) :
     z * blockE a n m h i = w * blockE a n m h i := by
-  simp only [blockE, Finset.mul_sum]
+  simp only [blockE_eq_sum, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j hj ↦ hzw j (Finset.mem_filter.mp hj).2
-
-private theorem commute_blockE {z : QuiverHeckeAlgebra P m} (hz : ∀ j, Commute z (e j))
-    (i : Fin n → I) : Commute z (blockE a n m h i) :=
-  Commute.sum_right _ _ _ fun j _ ↦ hz j
 
 /-- A crossing inside the block permutes the colours read on the block. -/
 private theorem psi_mul_blockE_of_inside (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) ⟨a + r, by omega⟩ * blockE a n m h i =
       blockE a n m h (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) *
         psi ⟨a + r, by omega⟩ := by
-  refine psi_mul_sum_e _ fun j ↦ ?_
+  simp only [blockE]
+  rw [diagonal_mul_psi]
+  congr 1
+  congr 1
+  funext j
   have hj : (fun t : Fin n ↦ (j ∘ Equiv.swap ⟨a + r, by omega⟩ ⟨a + r + 1, by omega⟩)
       ⟨a + t, by omega⟩) =
         (fun t : Fin n ↦ j ⟨a + t, by omega⟩) ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ := by
     funext t
     simp only [Function.comp_apply]
-    have hf : Function.Injective (fun t : Fin n ↦ (⟨a + t, by omega⟩ : Fin m)) := by
-      intro x y hxy
+    let f : Fin n ↪ Fin m := (Fin.natAddEmb a).trans (Fin.castLEEmb h)
+    have hf (x : Fin n) : f x = ⟨a + x, by omega⟩ := by
       apply Fin.ext
-      have hval := congrArg Fin.val hxy
-      dsimp at hval
-      omega
+      simp [f]
     exact congrArg j (by
-      simpa only [Nat.add_assoc] using hf.swap_apply ⟨r, by omega⟩ ⟨r + 1, by omega⟩ t)
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, hj]
+      simpa only [hf, Nat.add_assoc] using
+        f.injective.swap_apply ⟨r, by omega⟩ ⟨r + 1, by omega⟩ t)
+  simp only [Function.comp_apply] at *
   have hswap : Function.Involutive
       (fun f : Fin n → I ↦ f ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
     intro f
     funext t
     simp [Equiv.swap_apply_self]
-  exact hswap.eq_iff
+  simp only [hj, hswap.injective.eq_iff]
 
 /-- A crossing outside the block does not change the colours read on the block. -/
 private theorem commute_psi_blockE_of_outside (s : Fin (m - 1))
     (hs : (s : ℕ) + 1 < a ∨ a + n ≤ s) (i : Fin n → I) :
     Commute (psi (P := P) s) (blockE a n m h i) := by
-  refine psi_mul_sum_e _ fun j ↦ ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  rw [commute_iff_eq]
+  symm
+  rw [blockE, diagonal_mul_psi]
+  congr 1
+  congr 1
+  funext j
   suffices (fun r : Fin n ↦ (j ∘ Equiv.swap ⟨s, by omega⟩ ⟨s + 1, by omega⟩) ⟨a + r, by omega⟩) =
       fun r : Fin n ↦ j ⟨a + r, by omega⟩ by rw [this]
   funext t
@@ -140,7 +152,7 @@ private theorem blockRelations :
       (fun r ↦ psi (P := P) ⟨a + r, by omega⟩) where
   idempotents := blockE_mul_blockE
   sum_idempotents := sum_blockE
-  dot_idempotent r i := (commute_blockE (fun j ↦ commute_y_e _ j) i).eq
+  dot_idempotent r i := (commute_diagonal_y _ _).symm.eq
   crossing_idempotent r i := psi_mul_blockE_of_inside r i
   dots r s := (commute_y _ _).eq
   distant_dot r s h₀ h₁ := (commute_psi_y _ _ (by dsimp; omega) (by dsimp; omega)).eq
@@ -178,7 +190,7 @@ which read it on the block. -/
 theorem blockMap_e (i : Fin n → I) :
     blockMap P a n m h (e i) =
       ∑ j : Fin m → I with (fun r : Fin n ↦ j ⟨a + r, by omega⟩) = i, e j :=
-  lift_e _ i
+  (lift_e _ i).trans (blockE_eq_sum i)
 
 /-- A block map shifts dot indices by the initial position of the block. -/
 @[simp]
@@ -197,7 +209,7 @@ block. -/
 theorem e_mul_blockMap_e (l : Fin m → I) (i : Fin n → I) :
     e l * blockMap P a n m h (e i) =
       if (fun r : Fin n ↦ l ⟨a + r, by omega⟩) = i then e l else 0 := by
-  simp [blockMap_e, Finset.mul_sum, e_mul_e]
+  exact (congrArg (e l * ·) (lift_e blockRelations i)).trans (e_mul_blockE l i)
 
 /-- Placing a block inside another block adds their initial positions. -/
 @[simp]
@@ -209,6 +221,13 @@ theorem blockMap_comp (b l : ℕ) (h' : b + m ≤ l) :
   simp only [e_mul_blockMap_e, Finset.sum_ite_eq, Finset.mem_filter, Finset.mem_univ, true_and,
     Nat.add_assoc]
 
+/-- Nested block placements fuse by adding their initial positions. -/
+@[simp]
+theorem blockMap_blockMap (b l : ℕ) (h' : b + m ≤ l) (z : QuiverHeckeAlgebra P n) :
+    blockMap P b m l h' (blockMap P a n m h z) =
+      blockMap P (b + a) n l (by omega) z :=
+  AlgHom.congr_fun (blockMap_comp b l h') z
+
 /-- Consecutive blocks that do not overlap have commuting images. The blocks may have a gap
 between them, and either block may be empty. -/
 theorem commute_blockMap {a b n n' m : ℕ} (h : a + n ≤ m) (h' : b + n' ≤ m)
@@ -216,11 +235,11 @@ theorem commute_blockMap {a b n n' m : ℕ} (h : a + n ≤ m) (h' : b + n' ≤ m
     Commute (blockMap P a n m h z) (blockMap P b n' m h' w) := by
   refine commute_map_of_commute _ (fun i ↦ ?_) (fun r ↦ ?_) (fun r ↦ ?_) z <;>
     refine (commute_map_of_commute _ (fun i' ↦ ?_) (fun s ↦ ?_) (fun s ↦ ?_) w).symm <;>
-    simp only [blockMap_e, blockMap_y, blockMap_psi]
-  · exact Commute.sum_left _ _ _ fun j _ ↦ Commute.sum_right _ _ _ fun j' _ ↦ commute_e j j'
-  · exact Commute.sum_right _ _ _ fun j _ ↦ commute_y_e _ j
+    simp only [blockMap, lift_e, lift_y, lift_psi]
+  · exact commute_diagonal_diagonal _ _
+  · exact (commute_diagonal_y _ _).symm
   · exact commute_psi_blockE_of_outside (h := h) _ (.inr (by dsimp; omega)) i
-  · exact (Commute.sum_right _ _ _ fun j _ ↦ commute_y_e _ j).symm
+  · exact commute_diagonal_y _ _
   · exact commute_y _ _
   · exact commute_psi_y _ _ (by dsimp; omega) (by dsimp; omega)
   · exact (commute_psi_blockE_of_outside (h := h') _ (.inl (by dsimp; omega)) i').symm
@@ -237,12 +256,45 @@ theorem blockMap_zero_self (n : ℕ) : blockMap P 0 n n (by omega) = AlgHom.id k
   refine hom_ext (fun i ↦ eq_of_forall_e_mul_eq fun l ↦ ?_) (fun _ ↦ by simp) (fun _ ↦ by simp)
   simp only [e_mul_blockMap_e, AlgHom.id_apply, e_mul_e, Nat.zero_add, Fin.eta]
 
-/-- A block with no strands sends every sequence idempotent, namely the unit, to the unit. -/
+/-- The unique sequence idempotent on zero strands is the unit. -/
 @[simp]
-theorem blockMap_zeroStrands_e (a m : ℕ) (h : a + 0 ≤ m) (i : Fin 0 → I) :
-    blockMap P a 0 m h (e i) = 1 := by
-  rw [blockMap_e, ← sum_e (P := P)]
-  exact Finset.sum_congr (by ext; simp [funext_iff]) fun _ _ ↦ rfl
+theorem e_zeroStrand (i : Fin 0 → I) : e (P := P) i = 1 := by
+  simpa only [Fintype.sum_unique, Subsingleton.elim (default : Fin 0 → I) i] using
+    (sum_e (P := P) (n := 0))
+
+private theorem zeroStrandRelations :
+    Relations (P := P) (fun _ : Fin 0 → I ↦ (1 : k)) Fin.elim0 Fin.elim0 where
+  idempotents i j := by simp [Subsingleton.elim i j]
+  sum_idempotents := by simp
+  dot_idempotent r := Fin.elim0 r
+  crossing_idempotent r := Fin.elim0 r
+  dots r := Fin.elim0 r
+  distant_dot r := Fin.elim0 r
+  distant_crossing {r} := Fin.elim0 r
+  psi_mul_y r := Fin.elim0 r
+  y_mul_psi r := Fin.elim0 r
+  quadratic r := Fin.elim0 r
+  braid {r} := Fin.elim0 r
+
+variable (P) in
+/-- The quiver Hecke algebra on zero strands is canonically the coefficient ring. -/
+def zeroStrandAlgEquiv : QuiverHeckeAlgebra P 0 ≃ₐ[k] k :=
+  AlgEquiv.ofAlgHom (lift (fun _ ↦ 1) Fin.elim0 Fin.elim0 zeroStrandRelations)
+    (Algebra.ofId k _) (by ext)
+    (hom_ext (fun i ↦ by simp) (fun r ↦ Fin.elim0 r) (fun r ↦ Fin.elim0 r))
+
+/-- Recover a zero-strand element from its coefficient. -/
+@[simp]
+theorem algebraMap_zeroStrandAlgEquiv (z : QuiverHeckeAlgebra P 0) :
+    algebraMap k _ (zeroStrandAlgEquiv P z) = z :=
+  (zeroStrandAlgEquiv P).symm_apply_apply z
+
+/-- Any placement of a zero-strand element is its scalar image. -/
+@[simp]
+theorem blockMap_zeroStrand (a m : ℕ) (h : a + 0 ≤ m) (z : QuiverHeckeAlgebra P 0) :
+    blockMap P a 0 m h z = algebraMap k _ (zeroStrandAlgEquiv P z) := by
+  conv_lhs => rw [← algebraMap_zeroStrandAlgEquiv z]
+  rw [AlgHom.commutes]
 
 end Small
 
@@ -289,10 +341,17 @@ theorem concat_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
   have hl : l = Fin.append i j ↔
       (fun r : Fin n ↦ l ⟨0 + r, by omega⟩) = i ∧
         (fun r : Fin m ↦ l ⟨n + r, by omega⟩) = j := by
-    simp only [Nat.zero_add]
-    change l = Fin.appendEquiv n m (i, j) ↔ _
-    rw [← Equiv.symm_apply_eq, Fin.appendEquiv_symm_apply, Prod.ext_iff]
-    rfl
+    have happ : Fin.appendEquiv n m (i, j) = Fin.append i j :=
+      funext fun t ↦ Fin.appendEquiv_apply n m (i, j) t
+    rw [← happ, ← Equiv.symm_apply_eq, Fin.appendEquiv_symm_apply,
+      Prod.ext_iff]
+    have hleft : (fun r : Fin n ↦ l ⟨0 + r, by omega⟩) = fun r ↦ l (Fin.castAdd m r) := by
+      funext r
+      exact congrArg l (Fin.ext (by simp))
+    have hright : (fun r : Fin m ↦ l ⟨n + r, by omega⟩) = fun r ↦ l (Fin.natAdd n r) := by
+      funext r
+      exact congrArg l (Fin.ext (by simp))
+    rw [hleft, hright]
   simp only [e_mul_e, hl, ite_and]
 
 /-- Placing a concatenation inside a larger algebra places the two factors on their
@@ -336,6 +395,22 @@ theorem concat_assoc (n m l : ℕ) :
       AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.assoc_tmul] using
       concat_assoc_tmul n m l z w t
   | add z w hz hw => simpa only [TensorProduct.add_tmul, map_add] using congrArg₂ (· + ·) hz hw
+
+/-- Concatenation with an empty left block is scalar multiplication. -/
+theorem concat_zeroStrand_tmul_left (n : ℕ) (z : QuiverHeckeAlgebra P 0)
+    (w : QuiverHeckeAlgebra P n) :
+    blockMap P 0 (0 + n) n (by omega) (concat P 0 n (z ⊗ₜ[k] w)) =
+      algebraMap k _ (zeroStrandAlgEquiv P z) * w := by
+  rw [blockMap_concat_tmul]
+  simp
+
+/-- Concatenation with an empty right block is scalar multiplication. -/
+@[simp]
+theorem concat_zeroStrand_tmul_right (n : ℕ) (z : QuiverHeckeAlgebra P n)
+    (w : QuiverHeckeAlgebra P 0) :
+    concat P n 0 (z ⊗ₜ[k] w) = z * algebraMap k _ (zeroStrandAlgEquiv P w) := by
+  rw [concat_tmul]
+  simp
 
 end Concat
 
