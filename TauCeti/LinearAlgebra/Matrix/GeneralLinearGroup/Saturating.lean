@@ -47,7 +47,7 @@ modulo the integral units is the multiplier of `g`
 * `Matrix.GeneralLinearGroup.isSaturating_one_of_mem`: `1` is saturating for a matrix with
   entries in `S`.
 * `Matrix.GeneralLinearGroup.IsSaturating.inv`, `IsSaturating.map_mul_mul_map`,
-  `IsSaturating.mul_map`, `IsSaturating.fromBlocksGL`, `IsSaturating.cutGL_mul_cutGL`: the
+  `IsSaturating.mul_map`, `IsSaturating.fromBlocksGL`, `IsSaturating.cutGL_mul_cutGL_one_sub`: the
   compatibilities with inverses, with `GL_n(S)` on both sides, with block-diagonal matrices and
   with cutting along idempotents.
 
@@ -270,7 +270,7 @@ theorem IsSaturating.fromBlocksGL {m : Type*} [Fintype m] [DecidableEq m] {g₁ 
 /-- **Cutting along an idempotent.** Let `e ∈ S` be an idempotent. If `u₁` is saturating for
 `g₁` and `u₂` for `g₂`, then the matrix equal to `u₁` along `e` and to `u₂` along `1 - e` is
 saturating for the matrix equal to `g₁` along `e` and to `g₂` along `1 - e`. -/
-theorem IsSaturating.cutGL_mul_cutGL {e : A} (he : IsIdempotentElem e) (heS : e ∈ S)
+theorem IsSaturating.cutGL_mul_cutGL_one_sub {e : A} (he : IsIdempotentElem e) (heS : e ∈ S)
     {g₁ g₂ u₁ u₂ : GL n A} (h₁ : IsSaturating S g₁ u₁) (h₂ : IsSaturating S g₂ u₂) :
     IsSaturating S (he.cutGL g₁ * he.one_sub.cutGL g₂) (he.cutGL u₁ * he.one_sub.cutGL u₂) := by
   obtain ⟨l₁, hl₁, m₁, hm₁, hlm₁⟩ := h₁.exists_inv_eq
@@ -279,12 +279,13 @@ theorem IsSaturating.cutGL_mul_cutGL {e : A} (he : IsIdempotentElem e) (heS : e 
       e • P + (1 - e) • Q ∈ S.matrix := fun i j ↦
     S.add_mem (S.mul_mem heS (hP i j)) (S.mul_mem (S.sub_mem (S.one_mem) heS) (hQ i j))
   refine ⟨?_, ?_, e • l₁ + (1 - e) • l₂, h_mem hl₁ hl₂, e • m₁ + (1 - e) • m₂, h_mem hm₁ hm₂, ?_⟩
-  · rw [he.val_cutGL_mul_cutGL]
+  · rw [he.val_cutGL_mul_cutGL_one_sub]
     exact h_mem h₁.val_mem h₂.val_mem
-  · rw [he.val_cutGL_mul_cutGL, he.val_cutGL_mul_cutGL, he.smul_add_smul_mul_smul_add_smul]
+  · rw [he.val_cutGL_mul_cutGL_one_sub, he.val_cutGL_mul_cutGL_one_sub,
+      he.smul_add_smul_mul_smul_add_smul]
     exact h_mem h₁.mul_val_mem h₂.mul_val_mem
-  · rw [he.val_inv_cutGL_mul_cutGL, he.val_cutGL_mul_cutGL, he.smul_add_smul_mul_smul_add_smul,
-      hlm₁, hlm₂, smul_add, smul_add]
+  · rw [he.val_inv_cutGL_mul_cutGL_one_sub, he.val_cutGL_mul_cutGL_one_sub,
+      he.smul_add_smul_mul_smul_add_smul, hlm₁, hlm₂, smul_add, smul_add]
     abel
 
 end Matrix.GeneralLinearGroup

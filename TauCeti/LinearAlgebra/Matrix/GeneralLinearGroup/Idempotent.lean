@@ -39,9 +39,9 @@ endomorphism of `Matrix n n A` (`IsIdempotentElem.cut`), hence induces a group e
   of the conjugate transpose of `g` along `star e`.
 * `IsIdempotentElem.smul_add_smul_mul_smul_add_smul`: matrices cut along `e` and `1 - e` multiply
   blockwise.
-* `IsIdempotentElem.val_cutGL_mul_cutGL`, `IsIdempotentElem.val_inv_cutGL_mul_cutGL`: the matrix
-  `he.cutGL a * he.one_sub.cutGL b` is `e • a + (1 - e) • b`, with inverse
-  `e • a⁻¹ + (1 - e) • b⁻¹`.
+* `IsIdempotentElem.val_cutGL_mul_cutGL_one_sub`,
+  `IsIdempotentElem.val_inv_cutGL_mul_cutGL_one_sub`: the matrix `he.cutGL a * he.one_sub.cutGL b`
+  is `e • a + (1 - e) • b`, with inverse `e • a⁻¹ + (1 - e) • b⁻¹`.
 * `Matrix.GeneralLinearGroup.map_radicalHom`: entrywise ring homomorphisms preserve the
   unipotent radical attached to an idempotent matrix.
 
@@ -146,7 +146,7 @@ theorem smul_add_smul_mul_smul_add_smul (he : IsIdempotentElem e) (a b c d : Mat
 
 /-- The matrix equal to `a` along `e` and to `b` along `1 - e`: the matrix underlying
 `he.cutGL a * he.one_sub.cutGL b` is `e • a + (1 - e) • b`. -/
-theorem val_cutGL_mul_cutGL (he : IsIdempotentElem e) (a b : GL n A) :
+theorem val_cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (a b : GL n A) :
     ((he.cutGL a * he.one_sub.cutGL b : GL n A) : Matrix n n A) =
       e • (a : Matrix n n A) + (1 - e) • (b : Matrix n n A) := by
   have h := he.smul_add_smul_mul_smul_add_smul (a : Matrix n n A) 1 1 b
@@ -155,7 +155,7 @@ theorem val_cutGL_mul_cutGL (he : IsIdempotentElem e) (a b : GL n A) :
 
 /-- The matrix underlying the inverse of `he.cutGL a * he.one_sub.cutGL b` is
 `e • a⁻¹ + (1 - e) • b⁻¹`. -/
-theorem val_inv_cutGL_mul_cutGL (he : IsIdempotentElem e) (a b : GL n A) :
+theorem val_inv_cutGL_mul_cutGL_one_sub (he : IsIdempotentElem e) (a b : GL n A) :
     (((he.cutGL a * he.one_sub.cutGL b)⁻¹ : GL n A) : Matrix n n A) =
       e • ((a⁻¹ : GL n A) : Matrix n n A) + (1 - e) • ((b⁻¹ : GL n A) : Matrix n n A) := by
   have h := he.smul_add_smul_mul_smul_add_smul 1 ((b⁻¹ : GL n A) : Matrix n n A)

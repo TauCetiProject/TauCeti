@@ -59,7 +59,7 @@ The multiplier satisfies the following laws, which pass to every `Δ_χ`:
   `u`), `Matrix.GeneralLinearGroup.IsSaturating.lift_glMultiplier` (`Δ_χ(g) = χ(det u)`),
   `glMultiplier_map_mul_mul_map`, `glMultiplier_eq_one_of_mem`,
   `glMultiplier_map_mul_diagGL_mul_map`, `glMultiplier_inv`, `glMultiplier_fromBlocksGL` and
-  `glMultiplier_cutGL_mul_cutGL`.
+  `glMultiplier_cutGL_mul_cutGL_one_sub`.
 
 ## References
 
@@ -243,7 +243,8 @@ multiplier of `a b`, where `a` is `g₁` along `e` and `1` along `1 - e` and `b`
 `g₂` along `1 - e`, is `Δ(a) Δ(b)`. For the idempotent `e` that is `1` at the places of a set `S`
 and `0` elsewhere, this is multiplicativity on products of a matrix supported at `S` and one
 supported off `S`. -/
-theorem glMultiplier_cutGL_mul_cutGL {e : 𝔸ᶠ[E]} (he : IsIdempotentElem e) (g₁ g₂ : GL n 𝔸ᶠ[E]) :
+theorem glMultiplier_cutGL_mul_cutGL_one_sub {e : 𝔸ᶠ[E]} (he : IsIdempotentElem e)
+    (g₁ g₂ : GL n 𝔸ᶠ[E]) :
     glMultiplier (he.cutGL g₁ * he.one_sub.cutGL g₂) =
       glMultiplier (he.cutGL g₁) * glMultiplier (he.one_sub.cutGL g₂) := by
   obtain ⟨u₁, hu₁⟩ := exists_isSaturating g₁
@@ -251,10 +252,10 @@ theorem glMultiplier_cutGL_mul_cutGL {e : 𝔸ᶠ[E]} (he : IsIdempotentElem e) 
   have heS := mem_integralAdeles_of_isIdempotentElem he
   have h_one : IsSaturating (integralAdeles (𝓞 E) E) (1 : GL n 𝔸ᶠ[E]) 1 :=
     isSaturating_one_of_mem (by rw [Units.val_one]; exact one_mem _)
-  have h₁ := hu₁.cutGL_mul_cutGL he heS h_one
-  have h₂ := h_one.cutGL_mul_cutGL he heS hu₂
+  have h₁ := hu₁.cutGL_mul_cutGL_one_sub he heS h_one
+  have h₂ := h_one.cutGL_mul_cutGL_one_sub he heS hu₂
   simp only [map_one, mul_one, one_mul] at h₁ h₂
-  rw [(hu₁.cutGL_mul_cutGL he heS hu₂).glMultiplier_eq, h₁.glMultiplier_eq, h₂.glMultiplier_eq,
-    map_mul, QuotientGroup.mk_mul]
+  rw [(hu₁.cutGL_mul_cutGL_one_sub he heS hu₂).glMultiplier_eq, h₁.glMultiplier_eq,
+    h₂.glMultiplier_eq, map_mul, QuotientGroup.mk_mul]
 
 end NumberField.FiniteAdeleRing
