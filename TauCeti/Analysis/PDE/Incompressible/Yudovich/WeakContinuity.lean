@@ -33,9 +33,9 @@ that is weakly continuous on `[a, b]` and starts at `ω₀` in the sense of dist
 
 Bounds that hold at almost every time pass to every time by duality. So `ω' t` is bounded in
 `L¹ ∩ L^∞` for all `t ∈ [a, b]`, and its velocity `ω' t ⋆ K` is continuous in time at every
-point (`Orientation.continuousOn_convolution_biotSavartKernel_of_weak`). These are the
-hypotheses of the flow theorem in `BiotSavart/Flow.lean` and of the Lagrangian uniqueness theorem
-in `BiotSavart/Lagrangian.lean`.
+point (`Orientation.continuousOn_convolution_biotSavartKernel_of_continuousOn_integral_mul`).
+These are the hypotheses of the flow theorem in `BiotSavart/Flow.lean` and of the Lagrangian
+uniqueness theorem in `BiotSavart/Lagrangian.lean`.
 
 ## Main declarations
 

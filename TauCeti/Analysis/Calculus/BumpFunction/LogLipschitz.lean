@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Rescale
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.FDeriv.Apply
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Convolution.Oscillation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 
 /-!
@@ -129,25 +130,14 @@ theorem fderiv_normed_convolution_apply_eq_integral {f : E → F} (hf : Continuo
     (η : ContDiffBump (0 : E)) (x v : E) :
     fderiv ℝ (η.normed μ ⋆[lsmul ℝ ℝ, μ] f) x v =
       ∫ y, fderiv ℝ (η.normed μ) y v • (f (x - y) - f x) ∂μ := by
-  set η' := η.normed μ
-  have hη1 : ContDiff ℝ 1 η' := η.contDiff_normed
-  have hηc : HasCompactSupport η' := η.hasCompactSupport_normed
-  set D : E → ℝ := fun y ↦ fderiv ℝ η' y v
-  have hDc : Continuous D := η.continuous_fderiv_normed_apply v
-  have hDs : HasCompactSupport D := hηc.fderiv_apply ℝ v
-  have hzero : ∫ y, D y • f x ∂μ = 0 := by
-    rw [integral_smul_const, integral_fderiv_apply_eq_zero_of_hasCompactSupport hη1 hηc v,
-      zero_smul]
-  have hex : Integrable (fun y ↦ D y • f (x - y)) μ := by
-    simpa [convolution_def] using
-      (hDs.convolutionExists_left (lsmul ℝ ℝ) hDc (hf.locallyIntegrable (μ := μ))
-        x).integrable
-  have hex' : Integrable (fun y ↦ D y • f x) μ :=
-    (hDc.integrable_of_hasCompactSupport hDs).smul_const _
-  rw [hηc.fderiv_convolution_left_apply (lsmul ℝ ℝ) hη1 (hf.locallyIntegrable (μ := μ)) x v,
-    convolution_def]
-  simp only [lsmul_apply, smul_sub]
-  rw [integral_sub hex hex', hzero, sub_zero]
+  have hη1 : ContDiff ℝ 1 (η.normed μ) := η.contDiff_normed
+  have hηc := η.hasCompactSupport_normed (μ := μ)
+  have h := (hηc.fderiv_apply ℝ v).convolution_sub_eq_integral
+    (η.continuous_fderiv_normed_apply v) (lsmul ℝ ℝ) (hf.locallyIntegrable (μ := μ)) x
+  rw [integral_fderiv_apply_eq_zero_of_hasCompactSupport hη1 hηc v, map_zero, zero_apply,
+    sub_zero] at h
+  rw [hηc.fderiv_convolution_left_apply (lsmul ℝ ℝ) hη1 (hf.locallyIntegrable (μ := μ)) x v, h]
+  simp only [lsmul_apply]
 
 /-- **Mollifying a log-Lipschitz field gives a Lipschitz field.** If `f` is `C`-log-Lipschitz,
 then for every normalized bump `η` with `η.rOut = 2 η.rIn ≤ 1` the mollification `η ⋆ f` is

@@ -136,7 +136,7 @@ theorem IsYudovichSolution.exists_lagrangian (h : o.IsYudovichSolution ω₀ ω 
         ∀ t ∈ Icc a c, ω' t ∘ φ t =ᵐ[volume] ω' a := by
   obtain ⟨ω', hm, hae, hc, hi⟩ := h.exists_weaklyContinuous hab
   obtain ⟨A, M, -, hM0, hb⟩ := h.exists_bounds_of_ae_eq hab hm hae hc
-  have hcont := continuousOn_convolution_biotSavartKernel_of_weak (o := o) hM0
+  have hcont := continuousOn_convolution_biotSavartKernel_of_continuousOn_integral_mul (o := o) hM0
     (fun t ht ↦ (hb t ht).1) (fun t ht ↦ (hb t ht).2.1) (fun t ht ↦ (hb t ht).2.2) hc
   refine ⟨ω', hae, hi, A, M, hb, hcont, fun c hc' ↦ ?_⟩
   have hsub : Icc a c ⊆ Icc a b := Icc_subset_Icc_right hc'.2.le

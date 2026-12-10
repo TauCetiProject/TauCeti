@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Convolution.Oscillation
 import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
@@ -144,11 +145,12 @@ lemma norm_spaceTimeMollify_sub_le (hv : Continuous fun p : ℝ × E ↦ v p.1 p
     ‖spaceTimeMollify θ η v (t, x) - v t x‖ ≤ B := by
   have h1 : spaceTimeMollify θ η v (t, x) - v t x =
       ∫ q, spaceTimeMollifier θ η q • (v ((t, x) - q).1 ((t, x) - q).2 - v t x) := by
-    simp only [smul_sub]
-    rw [integral_sub (integrable_spaceTimeMollifier_smul θ η hv _)
-      ((integrable_spaceTimeMollifier θ η).smul_const _), integral_smul_const,
-      integral_spaceTimeMollifier, one_smul, spaceTimeMollify_def, convolution_def]
-    simp
+    have h := (hasCompactSupport_spaceTimeMollifier θ η).convolution_sub_eq_integral
+      (contDiff_spaceTimeMollifier θ η (n := 0)).continuous (lsmul ℝ ℝ) hv.locallyIntegrable
+      (μ := volume) (t, x)
+    rw [integral_spaceTimeMollifier, lsmul_apply, one_smul] at h
+    rw [spaceTimeMollify_def, h]
+    simp only [lsmul_apply]
   rw [h1]
   calc ‖∫ q, spaceTimeMollifier θ η q • (v ((t, x) - q).1 ((t, x) - q).2 - v t x)‖
       ≤ ∫ q, spaceTimeMollifier θ η q * B := by

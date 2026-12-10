@@ -23,10 +23,10 @@ For a vorticity `w` with `∫ |w| ≤ A` and `|w| ≤ M` almost everywhere, the 
 (`Orientation.norm_integral_mul_fderiv_convolution_biotSavartKernel_le`).
 
 Truncating the Biot–Savart integral to an annulus `r ≤ |x - y| ≤ R` changes it by at most
-`M r + A / (2 π R)` (`Orientation.norm_convolution_sub_setIntegral_le`). Each truncation is a
-finite sum of `L²` pairings, so the velocity of a family of vorticities that is bounded in
-`L¹ ∩ L^∞` and weakly continuous in `L²` is continuous in time at every point
-(`Orientation.continuousOn_convolution_biotSavartKernel_of_weak`).
+`M r + A / (2 π R)` (`Orientation.norm_convolution_biotSavartKernel_sub_setIntegral_le`).
+Each truncation is a finite sum of `L²` pairings, so the velocity of a family of vorticities that
+is bounded in `L¹ ∩ L^∞` and weakly continuous in `L²` is continuous in time at every point
+(`Orientation.continuousOn_convolution_biotSavartKernel_of_continuousOn_integral_mul`).
 -/
 
 public noncomputable section
@@ -83,9 +83,9 @@ theorem norm_integral_mul_fderiv_convolution_biotSavartKernel_le {w : E → ℝ}
 
 /-- Outside the annulus `r ≤ |x - y| ≤ R`, the Biot–Savart integral of `w` at `x` is at most
 `M r + A / (2 π R)`. -/
-theorem norm_convolution_sub_setIntegral_le {w : E → ℝ} {A M r R : ℝ} (hM0 : 0 ≤ M)
-    (hw : Integrable w) (hA : ∫ y, ‖w y‖ ≤ A) (hM : ∀ᵐ y, ‖w y‖ ≤ M) (x : E) (hr : 0 ≤ r)
-    (hR : 0 < R) :
+theorem norm_convolution_biotSavartKernel_sub_setIntegral_le {w : E → ℝ} {A M r R : ℝ}
+    (hM0 : 0 ≤ M) (hw : Integrable w) (hA : ∫ y, ‖w y‖ ≤ A) (hM : ∀ᵐ y, ‖w y‖ ≤ M) (x : E)
+    (hr : 0 ≤ r) (hR : 0 < R) :
     ‖(w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x -
         ∫ y in closedBall x R \ ball x r, w y • o.biotSavartKernel (x - y)‖ ≤
       M * r + A * (2 * π * R)⁻¹ := by
@@ -132,9 +132,9 @@ theorem norm_convolution_sub_setIntegral_le {w : E → ℝ} {A M r R : ℝ} (hM0
 /-- **Continuity of the velocity in time.** Let `w t` be bounded in `L¹ ∩ L^∞` for `t ∈ S` and
 weakly continuous in `L²` on `S`. Then the velocity `w t ⋆ K` is continuous on `S` at every
 point. -/
-theorem continuousOn_convolution_biotSavartKernel_of_weak {S : Set ℝ} {w : ℝ → E → ℝ} {A M : ℝ}
-    (hM0 : 0 ≤ M) (hw : ∀ t ∈ S, Integrable (w t)) (hA : ∀ t ∈ S, ∫ y, ‖w t y‖ ≤ A)
-    (hM : ∀ t ∈ S, ∀ᵐ y, ‖w t y‖ ≤ M)
+theorem continuousOn_convolution_biotSavartKernel_of_continuousOn_integral_mul {S : Set ℝ}
+    {w : ℝ → E → ℝ} {A M : ℝ} (hM0 : 0 ≤ M) (hw : ∀ t ∈ S, Integrable (w t))
+    (hA : ∀ t ∈ S, ∫ y, ‖w t y‖ ≤ A) (hM : ∀ t ∈ S, ∀ᵐ y, ‖w t y‖ ≤ M)
     (hc : ∀ g : E → ℝ, MemLp g 2 → ContinuousOn (fun t ↦ ∫ y, w t y * g y) S) (x : E) :
     ContinuousOn (fun t ↦ (w t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) S := by
   set F : ℕ → ℝ → E := fun n t ↦ ∫ y in closedBall x ((n : ℝ) + 1) \ ball x ((n : ℝ) + 1)⁻¹,
@@ -147,8 +147,8 @@ theorem continuousOn_convolution_biotSavartKernel_of_weak {S : Set ℝ} {w : ℝ
     intro ε hε
     filter_upwards [hlim.eventually (gt_mem_nhds hε)] with n hn t ht
     rw [dist_eq_norm]
-    refine (o.norm_convolution_sub_setIntegral_le hM0 (hw t ht) (hA t ht) (hM t ht) x
-      (by positivity) (by positivity)).trans_lt (lt_of_le_of_lt ?_ hn)
+    refine (o.norm_convolution_biotSavartKernel_sub_setIntegral_le hM0 (hw t ht) (hA t ht)
+      (hM t ht) x (by positivity) (by positivity)).trans_lt (lt_of_le_of_lt ?_ hn)
     have h1 : A * (2 * π * ((n : ℝ) + 1))⁻¹ ≤ |A| * ((n : ℝ) + 1)⁻¹ :=
       calc A * (2 * π * ((n : ℝ) + 1))⁻¹ ≤ |A| * (2 * π * ((n : ℝ) + 1))⁻¹ :=
             mul_le_mul_of_nonneg_right (le_abs_self A) (by positivity)
