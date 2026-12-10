@@ -43,8 +43,8 @@ variable {R A Λ : Type*} [CommRing R] [Ring A] [Algebra R A] [Preorder Λ]
   {M : Λ → Type*} [∀ μ, Fintype (M μ)] [∀ μ, DecidableEq (M μ)] (c : CellularBasis R A M)
   (S : Type*) [CommRing S] [Algebra R S]
 
-/-- The scalar extension of a cell head carries the separate actions of the coefficient
-algebra and the original cellular algebra. -/
+/-- The canonical action of the extended cellular algebra `S ⊗[R] A` on the scalar extension
+of a cell head, given on pure tensors by `(s ⊗ₜ a) • (t ⊗ₜ x) = (s * t) ⊗ₜ (a • x)`. -/
 noncomputable instance baseChangeCellHeadModule (μ : Λ) :
     Module (S ⊗[R] A) (S ⊗[R] (c.CellModule μ ⧸ c.cellRadical μ)) :=
   CentralBaseChange.module R S A _
