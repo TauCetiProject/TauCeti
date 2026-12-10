@@ -301,6 +301,31 @@ private theorem exists_duhamel_bilin (hT : 0 ≤ T) (hK : 0 ≤ K)
         fun s hs ↦ norm_rpow_smul_unweight_le κ z s (Icc_subset_Icc_right ht.2 hs)
   exact ⟨D.mkContinuous₂ _ hD, hD, fun w z t ↦ inclₗᵢ_weight hT hκ (hcont w z) t⟩
 
+omit hκ' hS hSC in
+private theorem incl_weight_sub_duhamel (hT : 0 ≤ T)
+    (D : VanishingAtZero X hT →L[ℝ] VanishingAtZero X hT →L[ℝ] VanishingAtZero X hT)
+    (hDt : ∀ w z (t : Icc 0 T), inclₗᵢ (D w z) t =
+      (t : ℝ) ^ κ • ∫ s in 0..(t : ℝ), S (t - s) (B (unweight κ w s) (unweight κ z s)))
+    {f F : ℝ → X} (hf : ContinuousOn (fun s ↦ s ^ κ • f s) (Icc 0 T))
+    (heq : ∀ s ∈ Ioc 0 T, f s = F s + ∫ z in 0..s, S (s - z) (B (f z) (f z)))
+    (s : Icc 0 T) : inclₗᵢ (weight hT hκ hf - D (weight hT hκ hf) (weight hT hκ hf)) s =
+      (s : ℝ) ^ κ • F s := by
+  rw [map_sub, ContinuousMap.sub_apply, inclₗᵢ_weight, hDt]
+  rcases s.property.1.eq_or_lt with hzero | hpos
+  · simp [← hzero, Real.zero_rpow hκ.ne']
+  have he (z : ℝ) (hz : z ∈ Ioc 0 (s : ℝ)) : unweight κ (weight hT hκ hf) z = f z := by
+    let a : Icc 0 T := ⟨z, hz.1.le, hz.2.trans s.property.2⟩
+    exact smul_right_injective X (Real.rpow_pos_of_pos hz.1 κ).ne'
+      ((rpow_smul_unweight κ (weight hT hκ hf) a).trans (inclₗᵢ_weight hT hκ hf a))
+  have heI : (∫ z in 0..(s : ℝ), S (s - z)
+      (B (unweight κ (weight hT hκ hf) z) (unweight κ (weight hT hκ hf) z))) =
+      ∫ z in 0..(s : ℝ), S (s - z) (B (f z) (f z)) := by
+    apply intervalIntegral.integral_congr_ae_restrict
+    rw [uIoc_of_le s.property.1]
+    filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
+    simp only [he z hz]
+  rw [heI, ← smul_sub, sub_eq_iff_eq_add.mpr (heq _ ⟨hpos, s.property.2⟩)]
+
 variable [CompleteSpace X] (hK : 0 ≤ K) (hB : ∀ x y, ‖B x y‖ ≤ K * ‖x‖ * ‖y‖)
 
 include hK hB
@@ -388,30 +413,12 @@ theorem norm_rpow_smul_sub_le_of_eq_add_integral_clm_apply_bilin
     positivity
   let x := weight hT hκ hu
   let y := weight hT hκ hv
-  have hfree {f F : ℝ → X} (hf : ContinuousOn (fun s ↦ s ^ κ • f s) (Icc 0 T))
-      (heq : ∀ s ∈ Ioc 0 T, f s = F s + ∫ z in 0..s, S (s - z) (B (f z) (f z)))
-      (s : Icc 0 T) : inclₗᵢ (weight hT hκ hf - D (weight hT hκ hf) (weight hT hκ hf)) s =
-        (s : ℝ) ^ κ • F s := by
-    rw [map_sub, ContinuousMap.sub_apply, inclₗᵢ_weight, hDt]
-    rcases s.property.1.eq_or_lt with hzero | hpos
-    · simp [← hzero, Real.zero_rpow hκ.ne']
-    have he (z : ℝ) (hz : z ∈ Ioc 0 (s : ℝ)) : unweight κ (weight hT hκ hf) z = f z := by
-      let a : Icc 0 T := ⟨z, hz.1.le, hz.2.trans s.property.2⟩
-      exact smul_right_injective X (Real.rpow_pos_of_pos hz.1 κ).ne'
-        ((rpow_smul_unweight κ (weight hT hκ hf) a).trans (inclₗᵢ_weight hT hκ hf a))
-    have heI : (∫ z in 0..(s : ℝ), S (s - z)
-        (B (unweight κ (weight hT hκ hf) z) (unweight κ (weight hT hκ hf) z))) =
-        ∫ z in 0..(s : ℝ), S (s - z) (B (f z) (f z)) := by
-      apply intervalIntegral.integral_congr_ae_restrict
-      rw [uIoc_of_le s.property.1]
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with z hz
-      simp only [he z hz]
-    rw [heI, ← smul_sub, sub_eq_iff_eq_add.mpr (heq _ ⟨hpos, s.property.2⟩)]
   have hab : ‖(x - D x x) - (y - D y y)‖ ≤ δ := by
     rw [← inclₗᵢ.norm_map]
     apply (ContinuousMap.norm_le _ ((norm_nonneg _).trans (hUV t ht))).2
     intro s
-    rw [map_sub, ContinuousMap.sub_apply, hfree hu hu_eq, hfree hv hv_eq, ← smul_sub]
+    rw [map_sub, ContinuousMap.sub_apply, incl_weight_sub_duhamel hκ hT D hDt hu hu_eq,
+      incl_weight_sub_duhamel hκ hT D hDt hv hv_eq, ← smul_sub]
     exact hUV s s.property
   have hcoeff : ‖D‖ * (‖x‖ + ‖y‖) ≤ 1 / 2 := calc
     _ ≤ (C * beta (1 - 2 * κ) κ * K) * (M + M) :=
