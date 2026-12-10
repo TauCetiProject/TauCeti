@@ -32,10 +32,13 @@ the orbit other than the base point (`MulAction.subset_orbit_closure_of_forall_e
 *Upper bounds.* The stabilizer of `0` has an orbit of length `312`. Moving it around gives a
 graph of valency `312` on the points that the whole group preserves. The file stores a table
 of `1600` lists of `312` neighbours, which the kernel computes from the list at `0` by
-transporting it along the generators, and the kernel checks that the two generators map the
-neighbours of each point onto the neighbours of its image. Only this check is used, not the
-way the table was produced. A permutation in the group that fixes `0` therefore preserves the
-neighbours of `0`, which bounds the second orbit.
+transporting it along the generators. The kernel checks three things about this table
+(`checkRow_all`): no list has a repeated entry, so every point has exactly `312` neighbours; the
+two generators map the neighbours of each point into the neighbours of its image, and hence onto
+them, both sets having `312` elements; and `64` is a neighbour of `0`. Only these checks are
+used, not the way the table was produced. A permutation in the group that fixes `0` therefore
+preserves the set of neighbours of `0`, which contains `64` and has `312` elements, so the second
+orbit has at most `312` points.
 
 For the other two levels every point gets a number, its colour, that the elements of the group
 fixing the base points so far preserve. The first colour of a point is its pattern of equalities
@@ -293,7 +296,11 @@ private theorem card_filter_rankTwo_lt :
 /-! ### The table of neighbour lists -/
 
 -- The orbit of `64` under the stabilizer of `0`, computed offline: `312` points in increasing
--- order, twelve bits each. Only the invariance checked below is used.
+-- order, twelve bits each. It is the row of `0` in the table of neighbour lists. The proof does
+-- not use how it was found. It relies on what the kernel checks in `checkRow_all`: membership
+-- (`64` occurs in this row), distinctness (this row, like every row of the table, has no
+-- repeated entry, hence `312` different entries) and invariance (the generators map the row of
+-- each point onto the row of its image).
 private def seedRow : ℕ :=
   Nat.ofDigits (2 ^ 360) [
     0x0b80b70b60b10b00ac0ab0a90a80a70a60a009f09b09a09409309008d08c08a08808707e07206d044043041040,
@@ -406,6 +413,8 @@ private def mark (w Φ : ℕ) (ps : List ℕ) (w' : ℕ) : ℕ :=
 
 /-! ### Kernel checks -/
 
+/-- The kernel checks on the table of neighbour lists: `64` is a neighbour of `0`, and `checkRow`
+holds at every point. -/
 private theorem checkRow_all :
     (maskOf (basePoint 0).val).testBit (basePoint 1).val = true ∧
       ∀ k ∈ List.range 1600, force k checkRow = true := by
