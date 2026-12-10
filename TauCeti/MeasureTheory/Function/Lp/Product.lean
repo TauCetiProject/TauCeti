@@ -299,4 +299,18 @@ end Swap
 
 end NonUnitalNormedRing
 
+/-- The star of a pointwise product on a product space agrees with the product of the stars
+when the two factors commute almost everywhere. -/
+theorem star_prodMul_of_ae_commute [NonUnitalNormedRing A] [StarRing A] [NormedStarGroup A]
+    (F : Lp A p μ) (G : Lp A p ν) (hcomm : ∀ᵐ z ∂μ.prod ν, Commute (F z.1) (G z.2)) :
+    star (prodMul F G) = prodMul (star F) (star G) := by
+  apply Lp.ext
+  have hF := (Measure.quasiMeasurePreserving_fst (ν := ν)).ae_eq_comp (coeFn_star F)
+  have hG := (Measure.quasiMeasurePreserving_snd (μ := μ)).ae_eq_comp (coeFn_star G)
+  filter_upwards [coeFn_star (prodMul F G), coeFn_prodMul F G, coeFn_prodMul (star F) (star G),
+    hF, hG, hcomm] with z h hprod hstar hzF hzG hzcomm
+  simp only [Function.comp_apply, Pi.star_apply] at hzF hzG
+  rw [h, Pi.star_apply, hprod, hstar, hzF, hzG, star_mul,
+    (commute_star_star.mpr hzcomm).eq]
+
 end MeasureTheory.Lp
