@@ -72,9 +72,8 @@ These classes index the class functions on all square matrices of the Hall algeb
   class of the corresponding block map `Module.End.blockTriangular`.
 * `TauCeti.SimilarityClass.isConj_of_ofEnd_toLin'_eq`: invertible matrices of the same class are
   conjugate in `GL n k`.
-* `Matrix.isConj_transpose`: a square matrix over a field is conjugate to its transpose, by
-  `TauCeti.SimilarityClass.ofEnd_dualMap`; `Matrix.GeneralLinearGroup.isConj_transpose` is the
-  same statement in the general linear group.
+* `Matrix.isConj_transpose`: every square matrix over a field is conjugate to its transpose;
+  `Matrix.GeneralLinearGroup.isConj_transpose` is the same statement in the general linear group.
 * `TauCeti.SimilarityClass.ofEnd_blockTriangular_of_isSemisimple`: a semisimple block triangular
   map is similar to its block diagonal part.
 * `TauCeti.SimilarityClass.ofEnd_blockTriangular_eq_of_sylvester`: on a Fitting component
@@ -807,8 +806,7 @@ namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- Every square matrix over a field is conjugate to its transpose, by
-`TauCeti.SimilarityClass.ofEnd_dualMap`. -/
+/-- Every square matrix over a field is conjugate to its transpose. -/
 theorem isConj_transpose {K : Type*} [Field K] (A : Matrix n n K) : IsConj A Aᵀ := by
   obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.mp
     (TauCeti.SimilarityClass.ofEnd_dualMap (mulVecLin A)).symm

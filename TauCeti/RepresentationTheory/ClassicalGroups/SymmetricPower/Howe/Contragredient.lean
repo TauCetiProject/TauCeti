@@ -16,8 +16,9 @@ import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 /-!
 # Howe duality for inverse-left substitution on rectangular forms
 
-For the compact pair `U(m) × U(n)` acting by `P(Z) ↦ P(g⁻¹ * Z * h)`, a degree-`d` form
-belongs to the direct sum of matching-shape summands with the first Schur factor dualized.
+For the compact pair `U(m) × U(n)` acting by `P(Z) ↦ P(g⁻¹ * Z * h)`, the representation
+on degree-`d` forms is equivalent to the direct sum of matching-shape summands with the
+first Schur factor dualized.
 The comparison takes the transpose-left decomposition, pulls it back along inverse transpose
 on the first unitary group, and identifies the changed Weyl action with its linear dual.
 
