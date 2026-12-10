@@ -29,7 +29,9 @@ and `MeasureTheory.MemLp.op_fst_snd` gives membership; `MeasureTheory.eLpNorm_mu
 product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws;
 the product of two indicator classes is the indicator class of the rectangle
 (`MeasureTheory.Lp.prodMul_indicatorConstLp`), and for finite measures the product of two
-constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`).
+constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`). Over a
+commutative star ring the conjugate of a product is the product of the conjugates
+(`MeasureTheory.Lp.star_prodMul`).
 The norm is at most the product of the factor norms. For `1 ≤ p` and a nonunital normed ring that
 is a normed space over a nontrivially normed field `𝕜` whose scalars associate and commute with the
 multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit and no `NormedAlgebra`
@@ -298,5 +300,22 @@ theorem integrable_mul_comp_swap (K₁ : Lp A p (μ.prod ν)) (K₂ : Lp A q (ν
 end Swap
 
 end NonUnitalNormedRing
+
+section Star
+
+variable [NonUnitalNormedCommRing A] [StarRing A] [NormedStarGroup A]
+
+/-- The conjugate of a product vector is the product of the conjugates. -/
+theorem star_prodMul (F : Lp A p μ) (G : Lp A p ν) :
+    star (prodMul F G) = prodMul (star F) (star G) := by
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_star (prodMul F G), coeFn_prodMul F G, coeFn_prodMul (star F) (star G),
+    (Measure.quasiMeasurePreserving_fst (ν := ν)).ae_eq_comp (Lp.coeFn_star F),
+    (Measure.quasiMeasurePreserving_snd (μ := μ)).ae_eq_comp (Lp.coeFn_star G)] with
+    z h₁ h₂ h₃ h₄ h₅
+  simp only [Pi.star_apply, Function.comp_apply] at h₁ h₄ h₅
+  rw [h₁, h₂, h₃, h₄, h₅, star_mul, mul_comm]
+
+end Star
 
 end MeasureTheory.Lp
