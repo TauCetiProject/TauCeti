@@ -455,7 +455,7 @@ functions**: substituting `e_(r + 1)` for `X r` in `Nₙ` gives `pₙ` in `Λ_�
 theorem esymmAlgHom_lambdaAdamsPoly {n : ℕ} (hn : n ≠ 0) :
     SymmetricFunction.esymmAlgHom ℤ (lambdaAdamsPoly n) = DirectSum.of _ n (stablePsum ℤ hn) := by
   rw [← SymmetricFunction.esymmAlgEquiv_apply, lambdaAdamsPoly, AlgEquiv.apply_symm_apply,
-    adamsFunction, dite_eq_right hn]
+    SymmetricFunction.psumOrZero_of_ne_zero ℤ hn]
 
 /-- **The defining identity of the universal Adams polynomial**: for every finite multiset `s` of
 elements of a commutative ring and `n ≠ 0`, `Nₙ(e₁(s), e₂(s), …) = ∑_{x ∈ s} xⁿ`. -/
