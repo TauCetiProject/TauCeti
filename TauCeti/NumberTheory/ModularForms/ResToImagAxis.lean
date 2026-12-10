@@ -210,10 +210,8 @@ as complex conjugation. -/
 theorem resToImagAxis_slash_of_map_eq_J (G : ℍ → ℂ) (k : ℤ) {D : GL (Fin 2) ℚ}
     (hD : (D : Matrix (Fin 2) (Fin 2) ℚ) = !![-1, 0; 0, 1]) (t : ℝ) :
     resToImagAxis (G ∣[k] D) t = conj (resToImagAxis G t) := by
-  have hDJ : Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ) D = J := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [hD, J]
-  rw [ModularForm.rat_slash, hDJ, resToImagAxis_slash_J]
+  rw [TauCeti.UpperHalfPlane.eq_ratJ_iff.mpr hD, TauCeti.UpperHalfPlane.slash_ratJ,
+    resToImagAxis_slash_J]
 
 open Asymptotics Filter in
 /-- **A cusp form slashed by a rational matrix decays exponentially at `i∞`**: `f ∣[k] g` is a
