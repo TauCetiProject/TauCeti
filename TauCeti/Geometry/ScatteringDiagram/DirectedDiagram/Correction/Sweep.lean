@@ -58,24 +58,6 @@ local notation "ν[" D "," k "]" =>
   (fun j : DirectedDiagram.active D k => Toric.IsIntegralLattice.realCharacter h
     (DirectedWall.normal (DirectedDiagram.wall D j)))
 
-/-- The nonzero homogeneous component of a loop logarithm at the successor of a
-consistent order has exactly the newly retained degree. -/
-theorem degree_eq_succ_of_homogeneousComponent_log_levelPathProduct_ne_zero
-    {k : ℕ} (hk : D.IsLevelConsistent k) {x : WallComplement (D.levelSupport (k + 1))}
-    (p : AdmissiblePLPath x x) {n : Γ}
-    (hn : homogeneousComponent G[k + 1] n (log[k + 1] (D.levelPathProduct (k + 1) p)) ≠ 0) :
-    d.degree n = (k + 1 : ℕ) := by
-  by_contra hne
-  have hp := (D.loopObstruction hk p).property
-  rw [← LieSubmodule.mem_toSubmodule, d.ker_truncationMap_succ, D.coe_loopObstruction] at hp
-  have hz := homogeneousComponent_mem_of_mem_iSup G[k + 1]
-    (Subtype.val : {m : Γ // d.degree m = (k : ℤ) + 1} → Γ)
-    (fun _ => le_rfl) (η := n) (T := ⊥) (fun m hm => by
-      have he := m.property
-      rw [← hm] at hne
-      exact (hne (by simpa using he)).elim) hp
-  exact hn ((Submodule.mem_bot ℚ).mp hz)
-
 section Sweep
 
 variable [Module.Free ℤ Γ]
