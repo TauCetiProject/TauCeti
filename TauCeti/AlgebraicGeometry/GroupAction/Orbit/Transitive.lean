@@ -20,9 +20,10 @@ This supplies the covering map needed to identify a homogeneous variety with the
 quotient by its scheme-theoretic stabilizer.
 
 The orbit map is smooth exactly when that stabilizer is smooth. Reducedness of the
-acted-on scheme matters: a point inside a nontrivial infinitesimal thickening can contain
-all rational points without being the whole scheme. No connectedness, affineness,
-separatedness or projectivity hypothesis is needed here.
+acted-on scheme matters: on a nonreduced scheme the orbit subscheme can contain every
+point, and hence every rational point, yet be a proper closed subscheme of a nontrivial
+infinitesimal thickening, so `orbitι` need not be an isomorphism. No connectedness,
+affineness, separatedness or projectivity hypothesis is needed here.
 
 ## References
 
