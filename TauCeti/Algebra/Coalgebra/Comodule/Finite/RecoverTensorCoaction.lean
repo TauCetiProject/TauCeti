@@ -93,6 +93,23 @@ theorem coefficient_def (M : FGComoduleCat.{u, v, v} k B)
   let := ρ.comodule M N
   rw [coefficient, Comodule.matrixCoefficient_def]
 
+/-- If a linear equivalence from `M ⊗ N` to a `D`-comodule is colinear for the supplied coaction,
+tensor coefficients are the coefficients of its target at the corresponding vector and
+functional. -/
+theorem coefficient_eq_matrixCoefficient {M : FGComoduleCat.{u, v, v} k B}
+    {N : FGComoduleCat.{u, w, w} k C} {P : Type*} [AddCommMonoid P] [Module k P] [Comodule k D P]
+    (e : M ⊗[k] N ≃ₗ[k] P)
+    (he : map e.toLinearMap LinearMap.id ∘ₗ (ρ.comodule M N).coact =
+      Comodule.coact (R := k) (C := D) ∘ₗ e.toLinearMap)
+    (φ : Module.Dual k M) (ψ : Module.Dual k N) (m : M) (n : N) :
+    ρ.coefficient M N φ ψ m n =
+      Comodule.matrixCoefficient (C := D)
+        ((dualDistrib k M N (φ ⊗ₜ[k] ψ)).comp e.symm.toLinearMap) (e (m ⊗ₜ[k] n)) := by
+  have h := LinearMap.congr_fun he (m ⊗ₜ[k] n)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at h
+  rw [coefficient_def, Comodule.matrixCoefficient_def, ← h, map_map,
+    LinearMap.comp_assoc, LinearEquiv.symm_comp, LinearMap.comp_id, LinearMap.id_comp]
+
 /-- Tensor coefficients are natural under a pair of comodule morphisms. -/
 theorem coefficient_naturality {M M' : FGComoduleCat.{u, v, v} k B}
     {N N' : FGComoduleCat.{u, w, w} k C}
@@ -139,6 +156,7 @@ private theorem regularMap_tmul (S : FiniteRegular (k := k) B)
         ((Coalgebra.counit (R := k) (A := B)).comp (SMulMemClass.subtype S.val))
         ((Coalgebra.counit (R := k) (A := C)).comp (SMulMemClass.subtype T.val)) s t := by
   let := ρ.comodule (regularObj S) (regularObj T)
+  rw [coefficient]
   exact Comodule.matrixCoefficientLinear_apply _ _
 
 private theorem regularMap_inclusion (S S' : FiniteRegular (k := k) B)
@@ -183,9 +201,7 @@ private noncomputable def regularLeft (S : FiniteRegular (k := k) B) :
 private theorem regularLeft_apply (S : FiniteRegular (k := k) B)
     (T : FiniteRegular (k := k) C) (s : S.val) (t : T.val) :
     ρ.regularLeft S s t = ρ.regularMap S T (s ⊗ₜ[k] t) := by
-  unfold regularLeft
-  exact congrArg (fun f : S.val →ₗ[k] D => f s)
-    (Subcomodule.finiteSubcomoduleLift_apply _ _ T t)
+  simp [regularLeft]
 
 private theorem regularLeft_compatible (S S' : FiniteRegular (k := k) B) (h : S.val ≤ S'.val) :
     ρ.regularLeft S = (ρ.regularLeft S').comp (Submodule.inclusion h) := by

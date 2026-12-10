@@ -63,7 +63,7 @@ theorem tupleMarking_apply {ι : Type*} [Countable ι] (x : ι → X) :
   rw [← optionalTupleMarking_some, optionalTupleMarking_apply]
   simp only [optionalMark_some]
   rw [← Measure.infinitePi_map_pi _ (fun _ => Measure.measurable_dirac),
-    Measure.map_map TauCeti.MeasureTheory.measurable_measure_sum (by fun_prop)]
+    Measure.map_map MeasureTheory.Measure.measurable_sum (by fun_prop)]
   rfl
 
 /-- Tuple marking is a probability kernel, including for an empty tuple. -/

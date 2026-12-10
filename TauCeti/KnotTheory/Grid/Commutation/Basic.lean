@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.KnotTheory.Grid.CyclicInterval
+public import TauCeti.KnotTheory.Grid.CyclicInterval.Noninterleaving
 public import TauCeti.KnotTheory.Grid.Diagram.Basic
 
 /-!

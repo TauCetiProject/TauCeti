@@ -238,21 +238,14 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
   have hreg := hμ.forall_differential_surjective_of_stabilizer_eq_bot hσ hfree
   let _ := hμ.levelSubMulActionChartedSpace c hreg hn
   have := hμ.isManifold_levelSubMulAction hreg hn
-  have : IsManifold 𝓘(ℝ, Fin n → ℝ) 1 (hμ.levelSubMulAction c) := .of_le (n := ∞) ENat.LEInfty.out
   have := hμ.isCancelSMul_levelSubMulAction hfree
   let _ := hμ.orbitRelQuotientChartedSpace c hreg hn d
   have := hμ.isManifold_orbitRelQuotient hreg hn d
-  have : IsManifold 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) 1
-      (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
-        (hμ.levelSubMulAction c)) :=
-    .of_le (n := ∞) ENat.LEInfty.out
   have hreg₁ := (hμν.comp_subtype_ofIsClosed
     hN).forall_differential_surjective_of_stabilizer_eq_bot hσ hfree₁
   let _ := (hμν.comp_subtype_ofIsClosed hN).levelSubMulActionChartedSpace 0 hreg₁ hn₁
   let _ := hμν.subtypeLevelMulAction hN
   have := (hμν.comp_subtype_ofIsClosed hN).isManifold_levelSubMulAction hreg₁ hn₁
-  have : IsManifold 𝓘(ℝ, Fin n₁ → ℝ) 1 ((hμν.comp_subtype_ofIsClosed hN).levelSubMulAction 0) :=
-    .of_le (n := ∞) ENat.LEInfty.out
   have := hμν.contMDiffSMul_subtypeLevelMulAction hN hreg₁ hn₁
   have := hμν.properSMul_subtypeLevelMulAction hN
   have : IsClosed (N : Set G) := hN
@@ -261,10 +254,6 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
     ((hμν.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
   have := Subgroup.isManifold_orbitRelQuotientOfIsClosed (I := I)
     (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμν.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
-  have : IsManifold 𝓘(ℝ, ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := I)
-      N).toSubmodule (Fin n₁ → ℝ)) 1
-      (MulAction.orbitRel.Quotient N ((hμν.comp_subtype_ofIsClosed hN).levelSubMulAction 0)) :=
-    .of_le (n := ∞) ENat.LEInfty.out
   have := Subgroup.contMDiffSMul_orbitRelQuotientOfIsClosed (I := I)
     (I' := 𝓘(ℝ, Fin n₁ → ℝ)) (M := (hμν.comp_subtype_ofIsClosed hN).levelSubMulAction 0) hN
   have := hμν.properSMul_quotientGroup_subtypeLevel hN
@@ -277,12 +266,7 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
     (hμν.stabilizer_quotient_eq_bot_of_stabilizer_eq_bot hN hμ₁ hfreeν)
   let _ := h₁.orbitRelQuotientChartedSpace 0 hreg₂ hn₂ d₂
   have := h₁.isManifold_levelSubMulAction hreg₂ hn₂
-  have : IsManifold 𝓘(ℝ, Fin n₂ → ℝ) 1 (h₁.levelSubMulAction 0) := .of_le (n := ∞) ENat.LEInfty.out
   have := h₁.isManifold_orbitRelQuotient hreg₂ hn₂ d₂
-  have : IsManifold 𝓘(ℝ, ProperSMul.QuotientModelSpace F₂ (Fin n₂ → ℝ)) 1
-      (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ
-        𝓘(ℝ, Subgroup.QuotientModelSpace I N) (G ⧸ N)).stabilizer 0) (h₁.levelSubMulAction 0)) :=
-    .of_le (n := ∞) ENat.LEInfty.out
   intro η₂ η hη₁ hη₂ hη
   -- The reduced space of `μ` at `c` is the reduced space of `μ + ν` at `0`, through the identity
   -- of `M`. As `ν` is coadjoint-fixed, `0 = c + ν` and `c` have the same stabilizer.
@@ -293,14 +277,9 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_subtypeLevel_add_const
     hstab ▸ d
   let _ := hμν.levelSubMulActionChartedSpace 0 hregν hn
   have := hμν.isManifold_levelSubMulAction hregν hn
-  have : IsManifold 𝓘(ℝ, Fin n → ℝ) 1 (hμν.levelSubMulAction 0) := .of_le (n := ∞) ENat.LEInfty.out
   have := hμν.isCancelSMul_levelSubMulAction hfreeν
   let _ := hμν.orbitRelQuotientChartedSpace 0 hregν hn d₀
   have := hμν.isManifold_orbitRelQuotient hregν hn d₀
-  have : IsManifold 𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)) 1
-      (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer 0)
-        (hμν.levelSubMulAction 0)) :=
-    .of_le (n := ∞) ENat.LEInfty.out
   let Φ₁ := hμ.addConstOrbitRelQuotientDiffeomorph hν hc hreg hregν hn d d₀
   -- Reduction in stages at zero for `μ + ν`, with the direct reduced form `Φ₁^* η`. The forms
   -- are passed explicitly: inferring them from the pullback equations is expensive unification.

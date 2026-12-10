@@ -836,13 +836,18 @@ theorem coefficient_spatialDeriv (v : CoordinateSpace n) {x : CoordinateSpace n}
   · simp [zero_covector]
   · exact coefficient_ofEventuallyEq_of_mem _ _ hx hξ
 
-/-- At a position of `U` and a nonzero frequency, the frequency derivative is the partial
-derivative in the frequency. -/
+/-- At a nonzero frequency, the frequency derivative is the partial derivative in the frequency.
+Off `U` both sides vanish, since there the coefficient is zero at every frequency. -/
 @[simp]
-theorem coefficient_frequencyDeriv (w : CoordinateSpace n) {x : CoordinateSpace n} (hx : x ∈ U)
+theorem coefficient_frequencyDeriv (w : CoordinateSpace n) {x : CoordinateSpace n}
     {ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
-    (a.frequencyDeriv w).coefficient (x, ξ) = fderiv ℝ (fun η => a.coefficient (x, η)) ξ w :=
-  coefficient_ofEventuallyEq_of_mem _ _ hx hξ
+    (a.frequencyDeriv w).coefficient (x, ξ) = fderiv ℝ (fun η => a.coefficient (x, η)) ξ w := by
+  by_cases hx : x ∈ U
+  · exact coefficient_ofEventuallyEq_of_mem _ _ hx hξ
+  · have h0 : (fun η => a.coefficient (x, η)) = fun _ => 0 :=
+      funext fun η ↦ a.coefficient_of_notMem x hx η
+    rw [(a.frequencyDeriv w).coefficient_of_notMem x hx ξ, h0]
+    simp
 
 /-- Spatial derivatives commute with restriction to a smaller open set. -/
 @[simp]
@@ -862,8 +867,7 @@ theorem restrict_spatialDeriv (h : U' ≤ U) (v : CoordinateSpace n) :
 theorem restrict_frequencyDeriv (h : U' ≤ U) (w : CoordinateSpace n) :
     restrict h (a.frequencyDeriv w) = (restrict h a).frequencyDeriv w :=
   ext_of_mem fun x hx ξ hξ => by
-    simp [coefficient_restrict_of_mem h _ hx, coefficient_frequencyDeriv _ _ (h hx) hξ,
-      coefficient_frequencyDeriv _ _ hx hξ]
+    simp [coefficient_restrict_of_mem h _ hx, coefficient_frequencyDeriv _ _ hξ]
 
 /-! The spatial and frequency derivatives are linear in the symbol and in the direction. -/
 
@@ -916,7 +920,7 @@ theorem spatialDeriv_zero : a.spatialDeriv 0 = 0 :=
 theorem add_frequencyDeriv (b : LocalHomogeneousSymbol U V W m) (w : CoordinateSpace n) :
     (a + b).frequencyDeriv w = a.frequencyDeriv w + b.frequencyDeriv w :=
   ext_of_mem fun x hx ξ hξ => by
-    simp [coefficient_frequencyDeriv _ _ hx hξ,
+    simp [coefficient_frequencyDeriv _ _ hξ,
       fderiv_fun_add (a.differentiableAt_coefficient_frequency hx hξ)
         (b.differentiableAt_coefficient_frequency hx hξ)]
 
@@ -924,42 +928,42 @@ theorem add_frequencyDeriv (b : LocalHomogeneousSymbol U V W m) (w : CoordinateS
 theorem smul_frequencyDeriv (c : ℂ) (w : CoordinateSpace n) :
     (c • a).frequencyDeriv w = c • a.frequencyDeriv w :=
   ext_of_mem fun x hx ξ hξ => by
-    simp [coefficient_frequencyDeriv _ _ hx hξ,
+    simp [coefficient_frequencyDeriv _ _ hξ,
       fderiv_fun_const_smul (a.differentiableAt_coefficient_frequency hx hξ)]
 
 @[simp]
 theorem neg_frequencyDeriv (w : CoordinateSpace n) :
     (-a).frequencyDeriv w = -a.frequencyDeriv w :=
-  ext_of_mem fun x hx ξ hξ => by simp [coefficient_frequencyDeriv _ _ hx hξ]
+  ext_of_mem fun x _ ξ hξ => by simp [coefficient_frequencyDeriv _ _ hξ]
 
 @[simp]
 theorem sub_frequencyDeriv (b : LocalHomogeneousSymbol U V W m) (w : CoordinateSpace n) :
     (a - b).frequencyDeriv w = a.frequencyDeriv w - b.frequencyDeriv w :=
   ext_of_mem fun x hx ξ hξ => by
-    simp [coefficient_frequencyDeriv _ _ hx hξ,
+    simp [coefficient_frequencyDeriv _ _ hξ,
       fderiv_fun_sub (a.differentiableAt_coefficient_frequency hx hξ)
         (b.differentiableAt_coefficient_frequency hx hξ)]
 
 @[simp]
 theorem zero_frequencyDeriv (w : CoordinateSpace n) :
     (0 : LocalHomogeneousSymbol U V W m).frequencyDeriv w = 0 :=
-  ext_of_mem fun x hx ξ hξ => by simp [coefficient_frequencyDeriv _ _ hx hξ]
+  ext_of_mem fun x _ ξ hξ => by simp [coefficient_frequencyDeriv _ _ hξ]
 
 @[simp]
 theorem frequencyDeriv_add (w w' : CoordinateSpace n) :
     a.frequencyDeriv (w + w') = a.frequencyDeriv w + a.frequencyDeriv w' :=
-  ext_of_mem fun x hx ξ hξ => by simp [coefficient_frequencyDeriv _ _ hx hξ]
+  ext_of_mem fun x _ ξ hξ => by simp [coefficient_frequencyDeriv _ _ hξ]
 
 @[simp]
 theorem frequencyDeriv_smul (c : ℝ) (w : CoordinateSpace n) :
     a.frequencyDeriv (c • w) = (c : ℂ) • a.frequencyDeriv w :=
-  ext_of_mem fun x hx ξ hξ => by
-    rw [coefficient_smul, Pi.smul_apply, coefficient_frequencyDeriv _ _ hx hξ,
-      coefficient_frequencyDeriv _ _ hx hξ, map_smul, Complex.coe_smul]
+  ext_of_mem fun x _ ξ hξ => by
+    rw [coefficient_smul, Pi.smul_apply, coefficient_frequencyDeriv _ _ hξ,
+      coefficient_frequencyDeriv _ _ hξ, map_smul, Complex.coe_smul]
 
 @[simp]
 theorem frequencyDeriv_zero : a.frequencyDeriv 0 = 0 :=
-  ext_of_mem fun x hx ξ hξ => by simp [coefficient_frequencyDeriv _ _ hx hξ]
+  ext_of_mem fun x _ ξ hξ => by simp [coefficient_frequencyDeriv _ _ hξ]
 
 /-! The derivatives commute with transport along an equality of degrees. -/
 
@@ -1006,7 +1010,7 @@ theorem frequencyDeriv_comp (w : CoordinateSpace n) :
       (b.differentiableAt_coefficient_frequency hx hξ)
       (a.differentiableAt_coefficient_frequency hx hξ)
     rw [coefficient_add, Pi.add_apply, add_comm (_ : V →L[ℂ] Y)]
-    simpa [coefficient_frequencyDeriv _ _ hx hξ] using congrArg (fun L => L w) h
+    simpa [coefficient_frequencyDeriv _ _ hξ] using congrArg (fun L => L w) h
 
 end CompDeriv
 
@@ -1085,7 +1089,7 @@ theorem restrict_frequencyDeriv
     (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) (w : CoordinateSpace n) :
     restrict U (a.frequencyDeriv w) = (restrict U a).frequencyDeriv w :=
   LocalHomogeneousSymbol.ext_of_mem fun x hx ξ hξ => by
-    simp [hx, hξ, LocalHomogeneousSymbol.coefficient_frequencyDeriv _ _ hx hξ]
+    simp [hx, hξ, LocalHomogeneousSymbol.coefficient_frequencyDeriv _ _ hξ]
 
 end HomogeneousSymbol
 

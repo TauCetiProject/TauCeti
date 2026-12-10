@@ -29,6 +29,9 @@ so it can be used for dimensions and extension of scalars. For quasi-coherent co
 affine acyclicity supplies the hypotheses on any two affine opens of any scheme. The
 quotient uses the sign `s| - t|` of the Mayer–Vietoris sequence.
 
+The restriction and difference maps commute with morphisms of coefficient sheaves
+by `PresheafOfModules.naturality_apply`.
+
 The construction reuses `mayerVietorisSectionClass`, its kernel calculation and
 surjectivity, and Mathlib's linear first isomorphism theorem. It does not assert a comparison of
 Čech complexes or flat base change.
@@ -103,6 +106,36 @@ lemma mayerVietorisSectionsRestrictionLinear_apply (s : Γ(M, ⊤)) :
     mayerVietorisSectionsRestrictionLinear M U V s =
       (M.presheaf.map U.leTop.op s, M.presheaf.map V.leTop.op s) :=
   (rfl)
+
+variable {M} in
+/-- The two-chart restriction map `mayerVietorisSectionsRestrictionLinear` commutes
+with a morphism of coefficient sheaves. -/
+lemma mayerVietorisSectionsRestrictionLinear_naturality {N : X.Modules} (f : M ⟶ N)
+    (s : Γ(M, ⊤)) :
+    (f.app U (mayerVietorisSectionsRestrictionLinear M U V s).1,
+      f.app V (mayerVietorisSectionsRestrictionLinear M U V s).2) =
+      mayerVietorisSectionsRestrictionLinear N U V (f.app ⊤ s) := by
+  simp only [mayerVietorisSectionsRestrictionLinear_apply]
+  have hU : f.app U (M.presheaf.map U.leTop.op s) =
+      N.presheaf.map U.leTop.op (f.app ⊤ s) :=
+    PresheafOfModules.naturality_apply f.val U.leTop.op s
+  have hV : f.app V (M.presheaf.map V.leTop.op s) =
+      N.presheaf.map V.leTop.op (f.app ⊤ s) :=
+    PresheafOfModules.naturality_apply f.val V.leTop.op s
+  exact Prod.ext hU hV
+
+variable {M} in
+/-- The two-chart difference map `mayerVietorisSectionsDifferenceLinear` commutes
+with a morphism of coefficient sheaves. -/
+lemma mayerVietorisSectionsDifferenceLinear_naturality {N : X.Modules} (f : M ⟶ N)
+    (s : Γ(M, U)) (t : Γ(M, V)) :
+    f.app (U ⊓ V) (mayerVietorisSectionsDifferenceLinear M U V (s, t)) =
+      mayerVietorisSectionsDifferenceLinear N U V (f.app U s, f.app V t) := by
+  simp only [mayerVietorisSectionsDifferenceLinear_apply, mayerVietorisSectionsDifference_apply]
+  refine Eq.trans ((f.app (U ⊓ V)).hom.map_sub _ _) ?_
+  exact congrArg₂ (· - ·)
+    (PresheafOfModules.naturality_apply f.val (homOfLE inf_le_left).op s)
+    (PresheafOfModules.naturality_apply f.val (homOfLE inf_le_right).op t)
 
 /-- A section on a two-open cover is determined by its two restrictions. -/
 lemma mayerVietorisSectionsRestrictionLinear_injective (hUV : U ⊔ V = ⊤) :

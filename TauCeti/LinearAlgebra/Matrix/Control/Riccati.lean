@@ -46,6 +46,8 @@ and positive semidefiniteness and monotonicity of the updates follow. The inform
   `Matrix.joseph_kalmanGain`: the Joseph form of the Kalman gain is the measurement update.
 * `Matrix.joseph_sub_measurementUpdate_posSemidef` and `Matrix.joseph_eq_measurementUpdate_iff`:
   the Kalman gain minimizes the error covariance, and is the only minimizer.
+* `Matrix.IsSymm.measurementUpdate` and `Matrix.IsSymm.riccatiMap`: the updates preserve
+  symmetry.
 * `Matrix.PosSemidef.measurementUpdate` and `Matrix.PosSemidef.riccatiMap`: the updates preserve
   positive semidefiniteness; `Matrix.PosSemidef.posDef_riccatiMap`: a positive definite process
   noise makes the Riccati map positive definite.
@@ -167,7 +169,38 @@ theorem kalmanGain_zero_right : kalmanGain C R (0 : Matrix ι ι ℝ) = 0 := by
 theorem measurementUpdate_zero_right : measurementUpdate C R (0 : Matrix ι ι ℝ) = 0 := by
   simp [measurementUpdate_def]
 
+/-- From the prior covariance `0` the Riccati map returns the process noise `Q`. -/
+@[simp]
+theorem riccatiMap_zero_right : riccatiMap A C Q R (0 : Matrix ι ι ℝ) = Q := by
+  simp [riccatiMap_def, timeUpdate_def]
+
 end Defs
+
+/-! ### Symmetry -/
+
+section Symmetry
+
+variable {A Q P : Matrix ι ι ℝ} {C : Matrix κ ι ℝ} {R : Matrix κ κ ℝ}
+
+/-- The measurement update of a symmetric covariance with a symmetric observation noise is
+symmetric. No invertibility is needed: on a singular innovation covariance the update is `P`. -/
+theorem IsSymm.measurementUpdate (hP : P.IsSymm) (hR : R.IsSymm) (C : Matrix κ ι ℝ) :
+    (Matrix.measurementUpdate C R P).IsSymm := by
+  have hS : (Matrix.innovationCov C R P).IsSymm := by
+    rw [innovationCov_def]
+    exact (hP.mul_mul_transpose C).add hR
+  have hCP : C * P = (P * Cᵀ)ᵀ := by rw [transpose_mul, transpose_transpose, hP.eq]
+  rw [measurementUpdate_eq_sub, hCP]
+  exact hP.sub (hS.inv.mul_mul_transpose (P * Cᵀ))
+
+/-- The Riccati map of a symmetric covariance with symmetric noise covariances is symmetric, for
+every `A` and `C`. -/
+theorem IsSymm.riccatiMap (hP : P.IsSymm) (hQ : Q.IsSymm) (hR : R.IsSymm) (A : Matrix ι ι ℝ)
+    (C : Matrix κ ι ℝ) : (Matrix.riccatiMap A C Q R P).IsSymm := by
+  rw [riccatiMap_def, timeUpdate_def]
+  exact ((hP.measurementUpdate hR C).mul_mul_transpose A).add hQ
+
+end Symmetry
 
 /-! ### Completion of the square -/
 

@@ -20,7 +20,9 @@ and both sets of parameters are shifted by the same power of the base.
 `List.qPochhammerRatio` takes a proof that the denominator on the appropriate half-line is
 a unit. In particular a parameter `q` in `B` can terminate the negative tail even though
 the individual shifted factorial `(q; q)_{-1}` has a pole. The adjacent-coefficient law
-`List.qPochhammerRatio_add_one_mul` also applies at a terminating factor.
+`List.qPochhammerRatio_add_one_mul` also applies at a terminating factor. Over a field, at an
+`n`-th root of unity `q`, every integer index is admissible when no parameter has `n`-th power `1`
+(`List.mem_qPochhammerRatioDomain_of_pow_ne_one`).
 
 ## References
 
@@ -257,5 +259,27 @@ theorem qPochhammerRatio_neg_natCast_eq_zero_of_pow_mem {n k : ℕ} (hk : 0 < k)
   refine mem_map.mpr ⟨_, hB, qPochhammer_eq_zero_of_mul_pow_eq_one (i := n - k) (by omega) ?_⟩
   have hexp : (k : ℤ) + -n + (n - k : ℕ) = 0 := by omega
   simpa [zpow_add] using congrArg (fun i : ℤ ↦ (q ^ i).val) hexp
+
+section Field
+
+variable {K : Type*} [Field K] {n : ℕ}
+
+/-- At an `n`-th root of unity `q`, every integer index is admissible for the regular quotient of
+q-Pochhammer products whose parameters all have `n`-th power different from `1`. -/
+theorem mem_qPochhammerRatioDomain_of_pow_ne_one {A B : List K} {q : Kˣ} (hq : (q : K) ^ n = 1)
+    (hA : ∀ a ∈ A, a ^ n ≠ 1) (hB : ∀ b ∈ B, b ^ n ≠ 1) (j : ℤ) :
+    j ∈ A.qPochhammerRatioDomain B q := by
+  rw [mem_qPochhammerRatioDomain_iff]
+  split_ifs
+  · refine prod_isUnit fun p hp ↦ ?_
+    obtain ⟨b, hb, rfl⟩ := mem_map.mp hp
+    exact (qPochhammer_ne_zero_of_pow_ne_one hq (hB b hb) _).isUnit
+  · refine prod_isUnit fun p hp ↦ ?_
+    obtain ⟨a, ha, rfl⟩ := mem_map.mp hp
+    refine (qPochhammer_ne_zero_of_pow_ne_one hq ?_ _).isUnit
+    rw [mul_zpow_pow_eq_pow_of_pow_eq_one hq]
+    exact hA a ha
+
+end Field
 
 end List

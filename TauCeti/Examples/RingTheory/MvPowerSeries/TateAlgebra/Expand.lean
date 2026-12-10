@@ -37,7 +37,7 @@ example : ∃ φ : IsRestricted.subring (R := ℚ_[p]) (fun _ : Unit ↦ (1 : �
 
 -- The presenting map sends `Y` to `p X²`.
 example :
-    restrictedRescaleExpand 2 two_ne_zero
+    restrictedRescaleExpandPi (fun _ ↦ 2) (fun _ ↦ two_ne_zero)
         (fun _ : Unit ↦ Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.mpr hp.out.ne_zero))
         (fun _ ↦ (TauCeti.isNormMulUnit_iff_isUnit _).mpr (Units.isUnit _))
         (fun _ ↦ by
@@ -46,7 +46,7 @@ example :
         (⟨X (), isRestricted_X _ ()⟩ : IsRestricted.subring (R := ℚ_[p]) fun _ : Unit ↦ 1) =
       algebraMap ℚ_[p] _ (p : ℚ_[p]) *
         (⟨X (), isRestricted_X _ ()⟩ : IsRestricted.subring (R := ℚ_[p]) fun _ : Unit ↦ √p) ^ 2 :=
-  restrictedRescaleExpand_X _ _ _ _ _ ()
+  restrictedRescaleExpandPi_X _ _ _ _ _ ()
 
 namespace TauCeti
 

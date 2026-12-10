@@ -61,6 +61,8 @@ coefficient families; here the operators are those of the Hodge star and act on 
 themselves. The proof expands `δ_t d_t` and `d_t δ_t` as double sums over the frame and uses the
 anticommutation relation `ι_{eⱼ} ε_{eᵢ} + ε_{eᵢ} ι_{eⱼ} = ⟪eⱼ, eᵢ⟫`
 (`TauCeti.curryLeftFlipL_wedgeCovector_add`) together with the symmetry of second derivatives.
+The two versions are identified, in the coordinates of an orthonormal frame, in
+`TauCeti.Analysis.Calculus.WittenLaplacian.Coordinates`.
 
 ## References
 
@@ -319,7 +321,7 @@ theorem wittenCodifferential_wittenExtDeriv_add_wittenExtDeriv_wittenCodifferent
             (wedgeCovector (b i) (k + 1) (ω x)).curryLeft (b j)) := by
   rw [o.wittenCodifferential_wittenExtDeriv_eq_sum b hkl' hf hω,
     o.wittenExtDeriv_wittenCodifferential_eq_sum b hkl hf hω, ← Finset.sum_add_distrib,
-    ← sum_frameTerm_self b f ω x t, ← b.sum_sum_inner_smul, Finset.smul_sum,
+    ← sum_frameTerm_self b f ω x t, ← b.orthonormal.sum_sum_inner_smul, Finset.smul_sum,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [Finset.smul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
@@ -338,7 +340,7 @@ theorem wittenCodifferential_wittenExtDeriv_of_degree_zero (hkl : 0 + 1 + l = fi
   set b := stdOrthonormalBasis ℝ V
   rw [o.wittenCodifferential_wittenExtDeriv_eq_sum b hkl hf hω,
     Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-      curryLeftFlipL_wedgeCovector_zero (b j) (b i) _, b.sum_sum_inner_smul fun i j ↦
+      curryLeftFlipL_wedgeCovector_zero (b j) (b i) _, b.orthonormal.sum_sum_inner_smul fun i j ↦
         frameTerm b f ω x t i j - (t * fderiv ℝ (fderiv ℝ f) x (b i) (b j)) • ω x,
     Finset.sum_sub_distrib, sum_frameTerm_self b f ω x t,
     laplacian_eq_sum_fderiv_fderiv_orthonormalBasis b f, Finset.mul_sum, ← Finset.sum_smul]
@@ -354,7 +356,8 @@ theorem wittenExtDeriv_wittenCodifferential_of_eq_finrank (hkl : k + 1 + 0 = fin
   set b := stdOrthonormalBasis ℝ V
   rw [o.wittenExtDeriv_wittenCodifferential_eq_sum b hkl hf hω,
     Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-      wedgeCovector_curryLeftFlipL_of_eq_finrank (b j) (b i) hkl _, b.sum_sum_inner_smul fun i j ↦
+      wedgeCovector_curryLeftFlipL_of_eq_finrank (b j) (b i) hkl _,
+      b.orthonormal.sum_sum_inner_smul fun i j ↦
         frameTerm b f ω x t i j + (t * fderiv ℝ (fderiv ℝ f) x (b i) (b j)) • ω x,
     Finset.sum_add_distrib, sum_frameTerm_self b f ω x t,
     laplacian_eq_sum_fderiv_fderiv_orthonormalBasis b f, Finset.mul_sum, ← Finset.sum_smul]

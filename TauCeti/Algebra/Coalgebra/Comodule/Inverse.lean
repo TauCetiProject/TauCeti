@@ -36,6 +36,8 @@ two comodules is a comodule morphism `TauCeti.Comodule.Hom.inverse f`.
 * `TauCeti.Comodule.Hom.ringInverse_of_not_isUnit`: it is zero otherwise.
 * `TauCeti.Comodule.Hom.inverse_comp_self` and `TauCeti.Comodule.Hom.comp_inverse`: the inverse
   of a bijective comodule morphism is a two-sided inverse.
+* `TauCeti.Comodule.Hom.inverse_apply_apply`, `TauCeti.Comodule.Hom.apply_inverse_apply` and
+  `TauCeti.Comodule.Hom.inverse_bijective`: the same on vectors, and the inverse is bijective.
 -/
 
 public section
@@ -138,6 +140,24 @@ theorem inverse_comp_self (f : Hom R C M N) (hf : Function.Bijective f) :
 theorem comp_inverse (f : Hom R C M N) (hf : Function.Bijective f) :
     f.comp (f.inverse hf) = id R C N :=
   ext fun n ↦ (LinearEquiv.ofBijective f.toLinearMap hf).apply_symm_apply n
+
+/-- The inverse of a bijective comodule morphism `f` sends `f m` back to `m`. -/
+@[simp]
+theorem inverse_apply_apply (f : Hom R C M N) (hf : Function.Bijective f) (m : M) :
+    f.inverse hf (f m) = m :=
+  LinearEquiv.ofBijective_symm_apply_apply (h := hf) _ m
+
+/-- A bijective comodule morphism `f` sends the image of `n` under its inverse back to `n`. -/
+@[simp]
+theorem apply_inverse_apply (f : Hom R C M N) (hf : Function.Bijective f) (n : N) :
+    f (f.inverse hf n) = n :=
+  (LinearEquiv.ofBijective f.toLinearMap hf).apply_symm_apply n
+
+/-- The inverse of a bijective comodule morphism is bijective. -/
+theorem inverse_bijective (f : Hom R C M N) (hf : Function.Bijective f) :
+    Function.Bijective (f.inverse hf) :=
+  Function.bijective_iff_has_inverse.mpr
+    ⟨f, apply_inverse_apply f hf, inverse_apply_apply f hf⟩
 
 end Hom
 

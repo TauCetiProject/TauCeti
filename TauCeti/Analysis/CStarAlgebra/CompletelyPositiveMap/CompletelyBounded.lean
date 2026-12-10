@@ -62,7 +62,7 @@ variable {A B F : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
 theorem norm_map_cstarMatrix_le (φ : F) {n : Type*} [Fintype n] (x : CStarMatrix n n A) :
     ‖x.map φ‖ ≤ ‖φ 1‖ * ‖x‖ := by
   classical
-  let ψ := CompletelyPositiveMap.mapCStarMatrix (φ : A →CP B) n
+  let ψ := CompletelyPositiveMap.mapCStarMatrix (CompletelyPositiveMap.ofClass φ) n
   have hψ (y : CStarMatrix n n A) : ψ y = y.map φ := CompletelyPositiveMap.mapCStarMatrix_apply _ y
   have h1 : ψ 1 = CStarMatrix.diagonalNonUnitalStarAlgHom ℂ n B (φ 1) := by
     ext i j

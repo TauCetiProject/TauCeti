@@ -142,7 +142,7 @@ private theorem exists_memLp_of_ae_exists_norm_le {V : Opens (EuclideanSpace ℝ
     hU.mono fun t ht => ht.1⟩
   -- Measurability: the values of `U` are those of the restrictions of `u`.
   have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
-  refine Wkp.aestronglyMeasurable_of_ae_value_eq ((W1p.valueL.comp ((W1p.restrictL hVΩ).comp
+  refine Wkp.aestronglyMeasurable_of_ae_value_eq ((W1p.value.comp ((W1p.restrictL hVΩ).comp
     (w1p0Submodule mu Omega 2).toSubmodule.subtypeL)).continuous.comp_aestronglyMeasurable
       hu.aestronglyMeasurable) ?_
   filter_upwards [hU] with t ht
