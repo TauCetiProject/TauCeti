@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Basic
 
 /-!
-# Norms of finite sums compared through a contraction
+# Norms of finite sums
 
 Let `Q` be an additive map between seminormed groups that does not increase norms,
 `‖Q y‖ ≤ ‖y‖`. If each term `f i` of a finite sum is within `C` of `Q (g i)`, then the sum of the
