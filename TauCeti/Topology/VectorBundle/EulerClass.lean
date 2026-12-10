@@ -41,7 +41,9 @@ carries Thom classes to Thom classes (`TauCeti.IsThomClass.singularCohomologyMap
 pullback of bundles does (`TauCeti.IsThomClass.pullback`). Coefficient postcomposition also
 preserves Thom classes when it is surjective in the Thom degree on the cohomology of each fibre
 pair (`TauCeti.IsThomClass.homologyMap_linearYonedaObjMap`). The zero section is homotopic, through
-`t • s`, to any continuous section `s` (`TauCeti.zeroSectionHomotopy`). So if `s` is nonzero off a
+`t • s`, to any continuous section `s` (`TauCeti.zeroSectionHomotopy`), so the Euler class of `u`
+is the pull-back along `s` of its image in `Hⁿ(E)`
+(`TauCeti.eulerClass_eq_singularCohomologyπ_comp_singularCohomologyMap`). So if `s` is nonzero off a
 set `S`, the Euler class of `u` is the image of the pull-back `s^* u ∈ Hⁿ(B, B ∖ S)`
 (`TauCeti.eulerClass_eq_singularCohomologyMap_thomPairMapOfNeZero`). In particular, a bundle with a
 nowhere-vanishing continuous section has zero Euler class
@@ -972,10 +974,21 @@ theorem eulerClass_naturality {B' : Type w} [TopologicalSpace B'] {F' : Type*}
   rw [eulerClass_def, eulerClass_def, Category.assoc, ← TopCat.singularCohomologyMap_comp, ← h,
     TopCat.singularCohomologyMap_comp, TopPair.singularCohomologyπ_naturality_assoc]
 
-/-- **The Euler class through a section.** If a real vector bundle has a continuous section `s`
-which is nonzero off a set `S ⊆ B`, then the Euler class of a relative class `u ∈ Hⁿ(E, E₀)` is the
-image in `Hⁿ(B)` of its pull-back `s^* u ∈ Hⁿ(B, B ∖ S)` along `s : (B, B ∖ S) ⟶ (E, E₀)`: the zero
-section is homotopic to `s` through `t • s`. -/
+/-- **The Euler class through a section.** For a continuous section `s` of a real vector bundle,
+the Euler class of a relative class `u ∈ Hⁿ(E, E₀)` is the pull-back along `s` of its image in
+`Hⁿ(E)`: the zero section is homotopic to `s` through `t • s`. -/
+theorem eulerClass_eq_singularCohomologyπ_comp_singularCohomologyMap {s : ∀ b, E b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (n : ℕ) :
+    eulerClass R k M F E n = (thomPair F E).singularCohomologyπ R k M n ≫
+      TopCat.singularCohomologyMap (TopCat.ofHom ⟨_, hs⟩) n := by
+  rw [eulerClass_def]
+  exact congrArg ((thomPair F E).singularCohomologyπ R k M n ≫ ·)
+    ((zeroSectionHomotopy hs).congr_singularCohomologyMap R k M n)
+
+/-- **The Euler class through a section nonzero off a set.** If a real vector bundle has a
+continuous section `s` which is nonzero off a set `S ⊆ B`, then the Euler class of a relative class
+`u ∈ Hⁿ(E, E₀)` is the image in `Hⁿ(B)` of its pull-back `s^* u ∈ Hⁿ(B, B ∖ S)` along
+`s : (B, B ∖ S) ⟶ (E, E₀)`. -/
 theorem eulerClass_eq_singularCohomologyMap_thomPairMapOfNeZero {s : ∀ b, E b}
     (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) {S : Set B} (hS : ∀ b ∉ S, s b ≠ 0)
     (n : ℕ) :
@@ -985,9 +998,8 @@ theorem eulerClass_eq_singularCohomologyMap_thomPairMapOfNeZero {s : ∀ b, E b}
   have h := TopPair.singularCohomologyπ_naturality (R := R) (k := k) (M := M)
     (thomPairMapOfNeZero ⟨_, hs⟩ hS) n
   rw [thomPairMapOfNeZero_fst] at h
-  rw [eulerClass_def]
-  exact (congrArg ((thomPair F E).singularCohomologyπ R k M n ≫ ·)
-    ((zeroSectionHomotopy hs).congr_singularCohomologyMap R k M n)).trans h
+  rw [eulerClass_eq_singularCohomologyπ_comp_singularCohomologyMap F E hs]
+  exact h
 
 /-- **A nowhere-vanishing section kills the Euler class.** If a real vector bundle has a continuous
 section `s` with `s b ≠ 0` for every `b`, then its Euler class vanishes in every degree: the zero

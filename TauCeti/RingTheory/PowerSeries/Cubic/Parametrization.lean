@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import TauCeti.RingTheory.PowerSeries.Subst.Subring
 import Mathlib.Algebra.Module.Rat
 import TauCeti.RingTheory.PowerSeries.AutonomousODE
 import TauCeti.RingTheory.PowerSeries.Basic
@@ -19,6 +20,14 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 The curve `y² + axy = x³ + x` has a unique formal parametrization over a commutative
 `ℚ`-algebra at `(0, 0)` with invariant differential `dX`. First express `x` as a series
 in `y`, then solve the autonomous equation `y' = 1 + 3x² - ay`.
+Along a normalized parametrization, `y = X + O(X²)` and `x = X² + O(X³)`
+(`IsNormalizedCubicParametrization.coeff_one_y`, `coeff_two_x`, and
+`coeff_one_eq_zero_of_cubic_series`). If `a` lies in a subring `𝒪`, then `x` lies in the ring
+`𝒪⟦y⟧` of series in `y` over `𝒪`, and `d/dX` maps `𝒪⟦y⟧` into itself
+(`TauCeti.mem_substSubring_of_cubic_series` in `Cubic/Basic.lean`,
+`IsNormalizedCubicParametrization.mem_substSubring`,
+`IsNormalizedCubicParametrization.derivative_mem_substSubring`).
+
 `IsNormalizedCubicParametrization.map` gives a normalized parametrization over the target
 ring, and `IsNormalizedCubicParametrization.eq` identifies it with any other normalized
 parametrization for the mapped coefficient over an additively torsion-free target ring.
@@ -53,6 +62,36 @@ structure IsNormalizedCubicParametrization (a : R) (x y : R⟦X⟧) : Prop where
 theorem IsNormalizedCubicParametrization.derivative_x {a : R} {x y : R⟦X⟧}
     (h : IsNormalizedCubicParametrization a x y) : derivative x = 2 * y + C a * x :=
   derivative_eq_of_cubic_series h.constantCoeff_x h.constantCoeff_y h.equation h.derivative_y
+
+/-- The second coordinate is `X + O(X²)`. -/
+theorem IsNormalizedCubicParametrization.coeff_one_y {a : R} {x y : R⟦X⟧}
+    (h : IsNormalizedCubicParametrization a x y) : coeff 1 y = 1 := by
+  have hc := congrArg (coeff 0) h.derivative_y
+  simpa [coeff_derivative, h.constantCoeff_x, h.constantCoeff_y] using hc
+
+/-- The first coordinate is `X² + O(X³)`. -/
+theorem IsNormalizedCubicParametrization.coeff_two_x {a : R} {x y : R⟦X⟧}
+    (h : IsNormalizedCubicParametrization a x y) : coeff 2 x = 1 := by
+  rw [coeff_two_eq_of_cubic_series h.constantCoeff_x h.constantCoeff_y h.equation, h.coeff_one_y,
+    one_pow]
+
+/-- If `a` lies in a subring `𝒪`, the first coordinate is a series in the second one with
+coefficients in `𝒪`. -/
+theorem IsNormalizedCubicParametrization.mem_substSubring {a : R} {x y : R⟦X⟧}
+    (h : IsNormalizedCubicParametrization a x y) {𝒪 : Subring R} (ha : a ∈ 𝒪) :
+    x ∈ substSubring 𝒪 y h.constantCoeff_y :=
+  mem_substSubring_of_cubic_series ha h.constantCoeff_x h.constantCoeff_y h.equation
+
+/-- If `a` lies in a subring `𝒪`, differentiation maps the series in the second coordinate with
+coefficients in `𝒪` into themselves. -/
+theorem IsNormalizedCubicParametrization.derivative_mem_substSubring {a : R} {x y : R⟦X⟧}
+    (h : IsNormalizedCubicParametrization a x y) {𝒪 : Subring R} (ha : a ∈ 𝒪) {f : R⟦X⟧}
+    (hf : f ∈ substSubring 𝒪 y h.constantCoeff_y) :
+    derivative f ∈ substSubring 𝒪 y h.constantCoeff_y := by
+  obtain ⟨g, rfl⟩ := mem_substSubring_iff.1 hf
+  obtain ⟨g', hg'⟩ := 𝒪.subtype.exists_map_subst_derivative_of_cubic_series ⟨a, ha⟩
+    h.constantCoeff_x h.constantCoeff_y h.equation h.derivative_y g
+  exact mem_substSubring_iff.2 ⟨g', hg'⟩
 
 /-- The normalized parametrization equations are preserved by coefficient maps. -/
 theorem IsNormalizedCubicParametrization.map {S : Type*} [CommRing S] {a : R} {x y : R⟦X⟧}

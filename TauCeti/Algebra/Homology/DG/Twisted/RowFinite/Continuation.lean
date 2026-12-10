@@ -318,6 +318,13 @@ theorem coefficientMap_single_apply (x : P) (α : M) (y : Q) :
   · rfl
   · simp_all
 
+/-- The coefficient map only depends on the rows: continuation cocycles with the same rows, out of
+possibly different twisting cocycles on the same generators, have the same coefficient map. -/
+theorem coefficientMap_eq_of_ν_eq {mP' : RowFiniteTwistingCocycle 𝒜 d P indP}
+    (μ : RowFiniteContinuationCocycle mP' mQ) (h : ν.ν = μ.ν) :
+    ν.coefficientMap (M := M) = μ.coefficientMap :=
+  Finsupp.lhom_ext fun x α ↦ by rw [coefficientMap_single, coefficientMap_single, h]
+
 /-- The identity continuation induces the identity on coefficient vectors. -/
 @[simp]
 theorem coefficientMap_refl (m : RowFiniteTwistingCocycle 𝒜 d P indP) (hA : IsDGAlgebra 𝒜 d) :
