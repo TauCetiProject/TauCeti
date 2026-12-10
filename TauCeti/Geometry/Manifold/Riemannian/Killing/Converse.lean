@@ -107,7 +107,7 @@ theorem inner_leviCivitaConnection_self_eq_zero_of_eventually_norm_mfderiv_flowO
     curveVelocity_flowOf hX₁ (mem_flowDomain_zero (hX₁ (γ q)))
   have hfield : (fun q ↦ X (F q 0)) = (fun q ↦ X (γ q)) :=
     funext fun q ↦ congrArg X (congrFun hF₀ q)
-  rw [variationField_def, funext htime, hfield, hF₀] at hd
+  rw [funext htime, hfield, hF₀] at hd
   have hpull := alongCurve_pullback (leviCivitaConnection I M) γ X (hasMFDerivAt_curveVelocity
     (hγ.mdifferentiableAt (by norm_num))) (hX.mdifferentiable (by simp) (γ 0))
   rw [hpull, hvel, hγ₀] at hd

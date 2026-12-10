@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The `p`-adic affine groups `P(ℤ_p) ⊆ P(ℚ_p)`

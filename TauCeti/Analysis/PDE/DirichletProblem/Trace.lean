@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Frontier
 
 /-!

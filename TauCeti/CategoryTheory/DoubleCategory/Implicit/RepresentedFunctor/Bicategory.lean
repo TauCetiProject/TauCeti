@@ -230,7 +230,9 @@ private theorem generatorPrelax_whiskerRight {a b c : O₁}
   exact (Cell.cast_heq ..).trans (hc'.trans (Cell.cast_heq ..).symm)
 
 include hF in
-private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+/-- A representation-preserving double functor preserves the generator left unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.leftUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.leftUnitor R₂.GeneratorBicategory
@@ -262,7 +264,9 @@ private theorem map_generator_leftUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ 
   exact hc'
 
 include hF in
-private theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
+/-- A representation-preserving double functor preserves the generator right unitor square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_rightUnitor_heq {a b : O₁} (f : @Quiver.Hom O₁ H₁ a b) :
     F.map (@CategoryTheory.Bicategory.rightUnitor R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ f).hom.hom.cell ≍
       (@CategoryTheory.Bicategory.rightUnitor R₂.GeneratorBicategory
@@ -311,7 +315,9 @@ private theorem map_leftReduction_heq {a b c d : O₁}
       (congr_arg_heq (fun k ↦ (R₂.mulIso k (F.hGenerator h)).inv.cell) (hF.map_mul f g))) hw
 
 include hF in
-private theorem map_rightReduction_heq {a b c d : O₁}
+/-- A representation-preserving double functor preserves the right-associated reduction,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_rightReduction_heq {a b c d : O₁}
     (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (h : @Quiver.Hom O₁ H₁ c d) :
     F.map ((D₁.hWhiskerLeft (@Quiver.Hom.toPath O₁ H₁ _ _ f)).map (R₁.mulIso g h).hom ≫
       (R₁.mulIso f (R₁.mul g h)).hom).cell ≍
@@ -329,7 +335,9 @@ private theorem map_rightReduction_heq {a b c d : O₁}
       (congr_arg_heq (fun k ↦ (R₂.mulIso (F.hGenerator f) k).hom.cell) (hF.map_mul g h)))
 
 include hF in
-private theorem map_generator_associator_heq {a b c d : O₁}
+/-- A representation-preserving double functor preserves the generator associator square,
+with the mapped boundaries identified by heterogeneous equality. -/
+theorem map_generator_associator_heq {a b c d : O₁}
     (f : @Quiver.Hom O₁ H₁ a b) (g : @Quiver.Hom O₁ H₁ b c) (h : @Quiver.Hom O₁ H₁ c d) :
     F.map (@CategoryTheory.Bicategory.associator R₁.GeneratorBicategory
       (inferInstance) ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h).hom.hom.cell ≍

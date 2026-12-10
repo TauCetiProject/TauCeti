@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Algebra.Lie.SkewAdjoint
 import TauCeti.Geometry.Symplectic.Hamiltonian.Williamson.Splitting
 import TauCeti.Geometry.Symplectic.Plane
@@ -155,8 +156,7 @@ private theorem exists_apply_eq_neg_apply_eq_one_apply_eq_zero
   have ha₂qa₂m : ω.toBilinForm (a₂ q) (a₂ m) = x := by
     rw [s₂, ← mul_apply_eq_comp, h₂, LinearMap.neg_apply, one_apply_eq_self, map_neg, neg_neg]
   refine ⟨(x ^ 2 + y ^ 2)⁻¹ • (x • m - y • a₂ m), ?_, ?_, ?_⟩
-  · rw [map_smul, map_sub, map_smul, map_smul, ← mul_apply_eq_comp, h₁₂.eq, mul_apply_eq_comp,
-      hm, map_neg]
+  · rw [map_smul, map_sub, map_smul, map_smul, h₁₂.apply_apply, hm, map_neg]
     module
   · rw [map_smul, map_sub, map_smul, map_smul, hqa₂m, ← hx_def, smul_eq_mul, smul_eq_mul,
       smul_eq_mul]
@@ -185,8 +185,7 @@ theorem exists_isDarbouxBasis_apply_eq_of_commute (hV : finrank ℝ V = 4)
   set a₂ : Module.End ℝ V := (A₂ : Module.End ℝ V)
   have k₂ (u : V) : a₂ (a₂ u) = -u := by
     rw [← mul_apply_eq_comp, h₂, LinearMap.neg_apply, one_apply_eq_self]
-  have k₁₂ (u : V) : a₁ (a₂ u) = a₂ (a₁ u) := by
-    rw [← mul_apply_eq_comp, h₁₂.eq, mul_apply_eq_comp]
+  have k₁₂ (u : V) : a₁ (a₂ u) = a₂ (a₁ u) := h₁₂.apply_apply u
   have s₂ (u w : V) : ω.toBilinForm (a₂ u) w = -ω.toBilinForm u (a₂ w) :=
     skewAdjointLieSubalgebra.apply_left A₂ u w
   have hqa₂p : ω.toBilinForm q (a₂ p) = 0 := by rw [← neg_eq_zero, ← s₂, ha₂qp]

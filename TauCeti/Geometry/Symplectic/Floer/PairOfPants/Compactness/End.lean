@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Limit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Order.Interval.Set.Prod
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
@@ -92,14 +93,6 @@ open Floer
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {H : Puncture → ℝ → V → ℝ}
 
-omit [FiniteDimensional ℝ V] in
-/-- The cylindrical datum `H'_q(t) dt` of the positive end is `C³` when `H_q` is. -/
-private theorem contDiff_uncurry_positiveEndHamiltonian_snd {q : Puncture}
-    (hHq : ContDiff ℝ 3 (uncurry (H q))) :
-    ContDiff ℝ 3 (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian H q w.2) :=
-  (contDiff_uncurry_positiveEndHamiltonian hHq).comp
-    ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)
-
 /-- The structures `J_q(±t, x)` of the positive end are `C²` in `((s, t), x)` when `J_q` is `C²`
 in `(t, x)`. -/
 private theorem contDiff_toContinuousLinearMap_endSign_mul_snd
@@ -154,7 +147,8 @@ private theorem isComplexLinearMap_and_integral_le_comp_positiveEndChart_add
         (fun z ↦ u (positiveEndChart q (z + (R, 0))))) Ω ∧
       ∫ z in Ω, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
         (fun z ↦ u (positiveEndChart q (z + (R, 0)))) z ≤ E := by
-  have hKt := contDiff_uncurry_positiveEndHamiltonian_snd hHq
+  have hKt : ContDiff ℝ 3 (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian H q w.2) :=
+    (contDiff_uncurry_positiveEndHamiltonian hHq).uncurry_comp_snd
   have hvC := contDiffOn_comp_positiveEndChart_add (q := q) hΩT hu
   have hvfl (z : ℝ × ℝ) (hz : z ∈ Ω) :=
     isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_add hKH hH hHd
@@ -217,7 +211,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_comp_posit
         TendstoLocallyUniformlyOn (fun n z ↦ u (φ n) (positiveEndChart q (z + (R (φ n), 0)))) v
           atTop (Ω \ ↑Z) := by
   -- The cylindrical datum of the positive end is smooth.
-  have hKt := contDiff_uncurry_positiveEndHamiltonian_snd hHq
+  have hKt : ContDiff ℝ 3 (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian H q w.2) :=
+    (contDiff_uncurry_positiveEndHamiltonian hHq).uncurry_comp_snd
   have hJq' := contDiff_toContinuousLinearMap_endSign_mul_snd hJq q
   obtain ⟨δ, hδ, hconv⟩ := ω.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset
     (Ks := fun _ _ ↦ 0) (J := fun z ↦ Jq (q.endSign * z.2)) isOpen_univ contDiffOn_const
@@ -288,7 +283,8 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_com
         ∫ z in Ω \ ↑Z, ω.floerEnergyDensity (fun _ _ ↦ 0)
           (fun w ↦ positiveEndHamiltonian H q w.2) v z ≤ E := by
   -- The cylindrical datum of the positive end is smooth.
-  have hKt := contDiff_uncurry_positiveEndHamiltonian_snd hHq
+  have hKt : ContDiff ℝ 3 (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian H q w.2) :=
+    (contDiff_uncurry_positiveEndHamiltonian hHq).uncurry_comp_snd
   have hJq' := contDiff_toContinuousLinearMap_endSign_mul_snd hJq q
   obtain ⟨δ, hδ, hconv⟩ := ω.exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset
     (Ks := fun _ _ ↦ 0) (J := fun z ↦ Jq (q.endSign * z.2)) isOpen_univ contDiffOn_const

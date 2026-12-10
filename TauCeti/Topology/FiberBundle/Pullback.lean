@@ -31,7 +31,8 @@ Seven facts about Mathlib's pullback bundle `f *ᵖ E`, whose fibre over `x` is 
   (`Bundle.Pullback.totalSpace_ext`).
 * A map into the total space of `f *ᵖ E` is continuous exactly when its projection and its lift to
   the total space of `E` are (`Bundle.Pullback.continuous_iff`); in particular continuous
-  fibrewise maps pull back to continuous fibrewise maps (`Bundle.Pullback.continuous_fiberwise`).
+  fibrewise maps pull back to continuous fibrewise maps (`Bundle.Pullback.continuous_fiberwise`),
+  and continuous sections to continuous sections (`Bundle.Pullback.continuous_section_comp`).
 * The total space of `f *ᵖ E` is homeomorphic to the fibre product of the projection of `E` with
   `f`, by sending a point to its lift and its projection (`Bundle.Pullback.totalSpaceHomeomorph`).
 * The canonical lift is the base change of `f` along the projection of `E`, so it inherits
@@ -172,6 +173,13 @@ theorem Bundle.Pullback.continuous_fiberwise {F' : Type*} {E' : B → Type*}
     Continuous fun v : TotalSpace F (f *ᵖ E) ↦
       (⟨v.proj, Φ (f v.proj) v.snd⟩ : TotalSpace F' (f *ᵖ E')) :=
   continuous_iff.2 ⟨Pullback.continuous_proj F E f, hΦ.comp (Pullback.continuous_lift F E f)⟩
+
+/-- Pulling back a continuous section `σ` of `E` along a continuous map `f : B' → B` gives a
+continuous section `y ↦ σ (f y)` of `f *ᵖ E`. -/
+theorem Bundle.Pullback.continuous_section_comp {σ : ∀ b, E b}
+    (hσ : Continuous fun b ↦ (⟨b, σ b⟩ : TotalSpace F E)) {f : B' → B} (hf : Continuous f) :
+    Continuous fun y ↦ (⟨y, σ (f y)⟩ : TotalSpace F (f *ᵖ E)) :=
+  continuous_iff.2 ⟨continuous_id, hσ.comp hf⟩
 
 omit [TopologicalSpace B] in
 /-- The total space of a pullback bundle `f *ᵖ E` is homeomorphic to the fibre product of the

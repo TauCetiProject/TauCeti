@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Conj
 public import Mathlib.Algebra.Group.Units.Equiv
 public import Mathlib.Algebra.Ring.Idempotent
+import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.Ring
@@ -36,6 +37,16 @@ unit `1 + e - p` conjugating `e` to `p`. Both elements are automatically idempot
 This is the algebraic similarity used in Blackadar, *K-Theory for Operator Algebras*,
 second edition, Proposition 4.6.2.
 
+Finally, let `d`, `e` be elements of a (not necessarily commutative) ring with
+`d * e = e * d = 0` and `d + e` invertible, so that `d (d + e)⁻¹` and `e (d + e)⁻¹` are
+complementary orthogonal idempotents, and let `a = p * d * q` for invertible `p`, `q`. Then
+`a + (1 - a * x) * (p * e * q) * (1 - y * a)` is invertible for all `x`, `y`
+(`TauCeti.isUnit_add_one_sub_mul_mul_mul_one_sub_mul`). When `d + e = 1` it factors as
+`p * (1 - n) * (1 - n') * q` with `n = d * q * x * p * e` and `n' = e * q * y * p * d`
+square-zero. This is the ring-theoretic step of Witt's extension theorem over the integral finite
+adeles (`NumberField.IsCMField.exists_isUnit_mul_eq_and_conjTranspose_mul_eq`), where `d` is a
+diagonal matrix and `e` the diagonal idempotent supported where `d` vanishes modulo a place.
+
 ## Main definitions
 
 * `TauCeti.idempotentConjUnit`: the explicit similarity between such idempotents.
@@ -44,11 +55,20 @@ second edition, Proposition 4.6.2.
 ## Main results
 
 * `TauCeti.isConj_of_mul_eq`: if `e * p = p` and `p * e = e`, then `p` and `e` are conjugate.
+* `TauCeti.isUnit_add_one_sub_mul_mul_mul_one_sub_mul`: correcting `a = p * d * q` to the unit
+  `a + (1 - a * x) * (p * e * q) * (1 - y * a)`.
 * `IsIdempotentElem.mul_unitsInvPart`, `IsIdempotentElem.one_sub_mul_unitsInvPart`: the two
   components of `unitsInvPart u` are `e u⁻¹` and `(1 - e) u`.
 * `IsIdempotentElem.unitsInvPart_symm`: `unitsInvPart` is an involution.
 * `IsIdempotentElem.unitsInvPart_zero`, `IsIdempotentElem.unitsInvPart_one`: at `e = 0` and
   `e = 1` it is the identity and inversion.
+
+## References
+
+* The factorization in `TauCeti.isUnit_add_one_sub_mul_mul_mul_one_sub_mul` is extracted from the
+  proof of `New.exists_isUnit_add_Ô` in `src/Lib/Adelic/Witt/WittTheorem.lean` of
+  `leanprover-community/riemann-hypothesis` at commit `bc0e48a9c6` (Apache 2.0; it descends from
+  `lsernau/grh-lean`).
 -/
 
 public section
@@ -164,5 +184,62 @@ theorem isConj_of_mul_eq {p e : R} (hep : e * p = p) (hpe : p * e = e) : IsConj 
   refine ⟨u⁻¹, ?_⟩
   rw [SemiconjBy, ← hu]
   simp only [mul_assoc, Units.inv_mul_cancel_left]
+
+
+/-- The case `d + e = 1` of `TauCeti.isUnit_add_one_sub_mul_mul_mul_one_sub_mul`, in which `e` is
+idempotent. -/
+private theorem isUnit_add_one_sub_mul_mul_mul_one_sub_mul_of_add_eq_one {p q d e : R}
+    (hp : IsUnit p) (hq : IsUnit q) (hde : d * e = 0) (hed : e * d = 0) (h1 : d + e = 1)
+    (x y : R) :
+    IsUnit (p * d * q + (1 - p * d * q * x) * (p * e * q) * (1 - y * (p * d * q))) := by
+  have hee : e * e = e := by simpa [mul_add, hed] using congrArg (e * ·) h1
+  -- the element is `p * ((1 - n) * (d + e) * (1 - n')) * q` for the square-zero elements
+  -- `n = d * q * x * p * e` and `n' = e * q * y * p * d`
+  have hn : IsUnit (1 - d * q * x * p * e) := IsNilpotent.isUnit_one_sub ⟨2, by
+    simp only [pow_two, mul_assoc, ← mul_assoc e d, hed, zero_mul, mul_zero]⟩
+  have hn' : IsUnit (1 - e * q * y * p * d) := IsNilpotent.isUnit_one_sub ⟨2, by
+    simp only [pow_two, mul_assoc, ← mul_assoc d e, hde, zero_mul, mul_zero]⟩
+  have h : p * d * q + (1 - p * d * q * x) * (p * e * q) * (1 - y * (p * d * q)) =
+      p * ((1 - d * q * x * p * e) * (d + e) * (1 - e * q * y * p * d)) * q := by
+    have h₁ : d * q * x * p * e * d = 0 := by rw [mul_assoc _ e d, hed, mul_zero]
+    have h₂ : d * (e * q * y * p * d) = 0 := by simp only [← mul_assoc, hde, zero_mul]
+    have h₃ : e * (e * q * y * p * d) = e * q * y * p * d := by simp only [← mul_assoc, hee]
+    have h₄ : d * q * x * p * e * e = d * q * x * p * e := by rw [mul_assoc _ e e, hee]
+    have h₅ : d * q * x * p * e * (e * q * y * p * d) = d * q * x * p * (e * q * y * p * d) := by
+      rw [mul_assoc (d * q * x * p) e, h₃]
+    calc _ = p * (d + e - d * q * x * p * e * d - d * q * x * p * e * e - d * (e * q * y * p * d) -
+          e * (e * q * y * p * d) + d * q * x * p * e * d * (e * q * y * p * d) +
+          d * q * x * p * e * e * (e * q * y * p * d)) * q := by
+          rw [h₁, h₂, h₃, h₄, h₅, zero_mul]
+          noncomm_ring
+      _ = _ := by noncomm_ring
+  rw [h, h1, mul_one]
+  exact (hp.mul (hn.mul hn')).mul hq
+
+/-- **Correcting an element to a unit.** Let `d`, `e` be elements of a ring with `d * e = 0`,
+`e * d = 0` and `d + e` invertible. Then for invertible `p`, `q` and any `x`, `y`, the element
+`a + (1 - a * x) * (p * e * q) * (1 - y * a)` with `a = p * d * q` is invertible.
+
+Since `d + e` commutes with `d` and `e`, the elements `d * (d + e)⁻¹` and `e * (d + e)⁻¹` are
+complementary orthogonal idempotents, which reduces the statement to the case `d + e = 1`. -/
+theorem isUnit_add_one_sub_mul_mul_mul_one_sub_mul {p q d e : R} (hp : IsUnit p) (hq : IsUnit q)
+    (hde : d * e = 0) (hed : e * d = 0) (hu : IsUnit (d + e)) (x y : R) :
+    IsUnit (p * d * q + (1 - p * d * q * x) * (p * e * q) * (1 - y * (p * d * q))) := by
+  -- replace `d`, `e`, `q` by `d * u⁻¹`, `e * u⁻¹`, `u * q` for the unit `u = d + e`
+  obtain ⟨u, hu⟩ := hu
+  have hdu : Commute d u := by
+    simp only [Commute, SemiconjBy, hu, mul_add, add_mul, hde, hed]
+  have heu : Commute e u := by
+    simp only [Commute, SemiconjBy, hu, mul_add, add_mul, hde, hed]
+  have hcancel (c : R) : p * (c * ↑u⁻¹) * (u * q) = p * c * q := by
+    simp only [mul_assoc, Units.inv_mul_cancel_left]
+  have h := isUnit_add_one_sub_mul_mul_mul_one_sub_mul_of_add_eq_one hp (u.isUnit.mul hq)
+    (d := d * ↑u⁻¹) (e := e * ↑u⁻¹)
+    (by rw [mul_assoc, ← mul_assoc _ e, ← heu.units_inv_right.eq, mul_assoc, ← mul_assoc d, hde,
+      zero_mul])
+    (by rw [mul_assoc, ← mul_assoc _ d, ← hdu.units_inv_right.eq, mul_assoc, ← mul_assoc e, hed,
+      zero_mul])
+    (by rw [← add_mul, ← hu, Units.mul_inv]) x y
+  simpa only [hcancel] using h
 
 end TauCeti

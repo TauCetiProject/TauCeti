@@ -48,7 +48,9 @@ the map is a bijection from the handle onto the product of the closed unit balls
 a homeomorphism (`TauCeti.quadraticHandleHomeomorph`). The first component has norm `1` exactly on
 the attaching region (`TauCeti.norm_fst_quadraticHandleMap_eq_one_iff`) and the second exactly on
 the top of the handle (`TauCeti.norm_snd_quadraticHandleMap_eq_one_iff`); the second vanishes
-exactly on the core `v = 0` (`TauCeti.quadraticHandleMap_snd_eq_zero_iff`).
+exactly on the core `v = 0` (`TauCeti.quadraticHandleMap_snd_eq_zero_iff`). The core contains the
+cell `{‖u‖² ≤ ε, v = 0}` (`TauCeti.sqrt_smul_mk_zero_mem_quadraticHandle`), which the map rescales
+onto `D^λ × {0}` by dividing by `√ε` (`TauCeti.quadraticHandleMap_sqrt_smul_mk_zero`).
 
 The cutoff is assumed continuous, nonincreasing, larger than `ε` at `ε`, and positive exactly on
 `(-∞, 2ε)`; the last condition makes the handle end where the cutoff does.
@@ -455,5 +457,27 @@ theorem quadraticHandleMap_snd_eq_zero_iff (hz : z ∈ quadraticHandle ε μ) :
     (quadraticHandleMap ε μ z).2 = 0 ↔ z.2 = 0 := by
   rw [quadraticHandleMap_apply, smul_eq_zero, or_iff_right (inv_ne_zero
     (Real.sqrt_pos.2 (sub_pos_of_mem_quadraticHandle hμa hμε hz)).ne')]
+
+omit [NormedSpace ℝ Eₛ] in
+/-- **The cell lies in the handle.** The points `(√ε • u, 0)` with `‖u‖ ≤ 1`, which form the cell
+`{‖u‖² ≤ ε, v = 0}`, lie in the handle. -/
+theorem sqrt_smul_mk_zero_mem_quadraticHandle {u : Eᵤ} (hu : ‖u‖ ≤ 1) :
+    ((√ε • u, 0) : Eᵤ × Eₛ) ∈ quadraticHandle ε μ := by
+  have hs : ‖√ε • u‖ ^ 2 = ε * ‖u‖ ^ 2 := by
+    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs, Real.sq_sqrt hε.le]
+  have hu₂ : ‖u‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) hu
+  have hμu : ε < μ (ε * ‖u‖ ^ 2) := hμε.trans_le (hμa (by nlinarith))
+  simp only [mem_quadraticHandle, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+    zero_pow, add_zero, mul_zero, hs]
+  refine ⟨?_, ?_, ?_⟩ <;> nlinarith
+
+omit hμa hμε in
+/-- **The rescaling on the cell.** On the core `v = 0` the rescaling divides by `√ε`: it sends
+`(√ε • u, 0)` to `(u, 0)`. -/
+@[simp]
+theorem quadraticHandleMap_sqrt_smul_mk_zero (u : Eᵤ) :
+    quadraticHandleMap ε μ ((√ε • u, 0) : Eᵤ × Eₛ) = (u, 0) := by
+  rw [quadraticHandleMap_apply]
+  simp [smul_smul, (Real.sqrt_pos.2 hε).ne']
 
 end TauCeti

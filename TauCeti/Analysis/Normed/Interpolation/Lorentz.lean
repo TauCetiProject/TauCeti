@@ -155,6 +155,34 @@ theorem mem_kMethod_lebesgue_one_top_iff_l1Linfty {v : (lebesgue 𝕜 E μ 1 ∞
       (lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed v ∈ (l1Linfty 𝕜 E μ).kMethod θ q := by
   rw [mem_kMethod_iff, mem_kMethod_iff, kMethodENorm_l1Linfty_sumSpaceEmbed]
 
+/-- The `q = ∞` interpolation norm of `L¹ + L^∞` is the supremum of the weighted
+integrals of the decreasing rearrangement. -/
+theorem kMethodENorm_l1Linfty_top_eq_iSup [NormedSpace ℝ E] (θ : ℝ)
+    {u : L1AddLinfty 𝕜 E μ} {f : α → E}
+    (hu : ⇑(L1AddLinfty.toAEEqFun 𝕜 u) =ᵐ[μ] f) :
+    (l1Linfty 𝕜 E μ).kMethodENorm θ ∞ u = ⨆ t > 0, ENNReal.ofReal (t ^ (-θ)) *
+      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+  rw [kMethodENorm_def, eLpNorm_exponent_top (aestronglyMeasurable_rpow_neg_mul_kFunctional θ u),
+    eLpNormEssSup_eq_essSup_eNorm]
+  have hcont : ContinuousOn (fun t : ℝ ↦
+      t ^ (-θ) * (l1Linfty 𝕜 E μ).kFunctional t u) (Ioi 0) :=
+    (continuousOn_id.rpow_const fun _ ht ↦ Or.inl (ne_of_gt ht)).mul
+      (continuousOn_kFunctional _)
+  rw [essSup_multHaar_eq_iSup_Ioi fun t ht ↦
+    (hcont.eNorm t ht).mono (Ici_subset_Ioi.2 ht)]
+  refine iSup_congr fun t ↦ iSup_congr fun ht ↦ ?_
+  rw [Real.eNorm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le)),
+    ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _), ofReal_kFunctional_l1Linfty hu ht.le]
+
+/-- The `q = ∞` norm formula for the Lebesgue couple `(L¹, L^∞)`. -/
+theorem kMethodENorm_lebesgue_one_top_top_eq_iSup [NormedSpace ℝ E] (θ : ℝ)
+    {v : (lebesgue 𝕜 E μ 1 ∞).SumSpace} {f : α → E}
+    (hv : ⇑(L1AddLinfty.toAEEqFun 𝕜 ((lebesgue 𝕜 E μ 1 ∞).sumSpaceEmbed v)) =ᵐ[μ] f) :
+    (lebesgue 𝕜 E μ 1 ∞).kMethodENorm θ ∞ v = ⨆ t > 0, ENNReal.ofReal (t ^ (-θ)) *
+      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖f ·‖ₑ) s := by
+  rw [← kMethodENorm_l1Linfty_sumSpaceEmbed]
+  exact kMethodENorm_l1Linfty_top_eq_iSup θ hv
+
 /-! ### Equivalence of the `K`-method norm and the Lorentz gauge -/
 
 /-- **Lower bound (`‖f‖_{p, q} ≤ ‖u‖_{θ, q}`).** For `0 < θ < 1`, `1 / p = 1 - θ`, and any

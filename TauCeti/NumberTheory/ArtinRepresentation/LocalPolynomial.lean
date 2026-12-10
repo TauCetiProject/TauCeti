@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.NumberTheory.ArtinRepresentation.Basic
-public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius
+public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Basic
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.Algebra.Polynomial.Reverse
@@ -76,12 +76,19 @@ theorem frobeniusOnInertiaInvariants_eq (ρ : ArtinRep F V) {Q : Ideal O} [Q.IsP
   ext x : 1
   apply Subtype.ext
   simp only [coe_frobeniusOnInertiaInvariants_apply]
-  have h : ρ.toRepresentation (σ * τ⁻¹) (ρ.toRepresentation τ x) =
-      ρ.toRepresentation τ x := by
-    simpa only [coe_frobeniusOnInertiaInvariants_apply] using
-      (ρ.mem_inertiaInvariants_iff.mp (ρ.frobeniusOnInertiaInvariants hτ x).property)
-        _ (hσ.mul_inv_mem_inertia hτ)
-  simpa only [← mul_apply_eq_comp, ← map_mul, mul_assoc, inv_mul_cancel, mul_one] using h
+  calc
+    ρ.toRepresentation σ x = ρ.toRepresentation (σ * τ⁻¹) (ρ.toRepresentation τ x) := by
+      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right]
+    _ = ρ.toRepresentation τ x := by
+      simpa only [coe_frobeniusOnInertiaInvariants_apply] using
+        (ρ.mem_inertiaInvariants_iff.mp (ρ.frobeniusOnInertiaInvariants hτ x).property)
+          _ (hσ.mul_inv_mem_inertia hτ)
+
+/-- The action of a conjugate on a transported vector is the transport of the original action. -/
+private theorem conj_apply_apply (ρ : ArtinRep F V) (g t : Field.absoluteGaloisGroup F) (x : V) :
+    ρ.toRepresentation (MulAut.conj g t) (ρ.toRepresentation g x) =
+      ρ.toRepresentation g (ρ.toRepresentation t x) := by
+  simp only [MulAut.conj_apply, ← mul_apply_eq_comp, ← map_mul, inv_mul_cancel_right]
 
 /-- Transport the inertia invariants to a conjugate prime using the representing operator. -/
 theorem map_inertiaInvariants (ρ : ArtinRep F V) (Q : Ideal O)
@@ -94,20 +101,18 @@ theorem map_inertiaInvariants (ρ : ArtinRep F V) (Q : Ideal O)
   constructor
   · rintro ⟨x, hx, rfl⟩ s hs
     rw [hI] at hs
-    obtain ⟨t, ht, he⟩ := Subgroup.mem_map.mp hs
-    rw [← MulEquiv.toMonoidHom_eq_coe, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at he
-    have h := ρ.mem_inertiaInvariants_iff.mp hx t ht
-    rw [← he, ← mul_apply_eq_comp, ← map_mul, mul_assoc (g * t), inv_mul_cancel, mul_one]
-    rw [map_mul, mul_apply_eq_comp, h]
+    obtain ⟨t, ht, rfl⟩ := Subgroup.mem_map.mp hs
+    refine (conj_apply_apply ρ g t x).trans ?_
+    rw [ρ.mem_inertiaInvariants_iff.mp hx t ht]
   · intro hy
-    refine ⟨ρ.toRepresentation g⁻¹ y, ρ.mem_inertiaInvariants_iff.mpr ?_, by
-      simp only [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]⟩
+    refine ⟨ρ.toRepresentation g⁻¹ y, ρ.mem_inertiaInvariants_iff.mpr ?_,
+      ρ.toRepresentation.self_inv_apply g y⟩
     intro t ht
-    have h := hy (MulAut.conj g t) (by
+    apply (ρ.toRepresentation.apply_bijective g).injective
+    rw [← conj_apply_apply, Representation.self_inv_apply]
+    exact hy (MulAut.conj g t) (by
       rw [hI]
       exact Subgroup.mem_map.mpr ⟨t, ht, rfl⟩)
-    simpa only [MulAut.conj_apply, ← mul_apply_eq_comp, ← map_mul, ← mul_assoc,
-      inv_mul_cancel, one_mul] using congrArg (ρ.toRepresentation g⁻¹) h
 
 /-- Conjugating the prime and the Frobenius lift preserves the characteristic polynomial. -/
 private theorem charpoly_frobeniusOnInertiaInvariants_conj (ρ : ArtinRep F V) {Q : Ideal O}
@@ -126,8 +131,8 @@ private theorem charpoly_frobeniusOnInertiaInvariants_conj (ρ : ArtinRep F V) {
   have he (z : ρ.inertiaInvariants Q) : (e z : V) = ρ.toRepresentation g z := by
     simpa only [LinearMap.GeneralLinearGroup.coe_toLinearEquiv, u, MonoidHom.coe_toHomUnits]
       using u.toLinearEquiv.ofSubmodules_apply (ρ.map_inertiaInvariants Q g) z
-  simp only [he, coe_frobeniusOnInertiaInvariants_apply, ← mul_apply_eq_comp, ← map_mul,
-    mul_assoc, inv_mul_cancel, mul_one]
+  simp only [he, coe_frobeniusOnInertiaInvariants_apply]
+  exact conj_apply_apply ρ g σ y
 
 /-- The restricted Frobenius has finite order, since the Artin representation has finite image. -/
 theorem isOfFinOrder_frobeniusOnInertiaInvariants (ρ : ArtinRep F V) {Q : Ideal O}
