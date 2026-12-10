@@ -74,6 +74,11 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 * `NumberField.IsCMField.CompletionsAt.exists_star_dotProduct_mulVec_mem`: for any matrix `K` over
   `E`, a value of `star z ⬝ᵥ K *ᵥ z` over `E_∞ × E_T` is approximated by a value at a vector over
   `E`.
+* `NumberField.IsCMField.CompletionsAt.exists_re_pos_and_valuation_eq_one`: if such a value is
+  `1`, some vector over `E` gives a value of positive real part at every infinite place and of
+  valuation `1` at every place of `T`.
+* `NumberField.IsCMField.CompletionsAt.exists_re_pos_and_valuation_eq_one_of_adele`: the same
+  from a vector over `E_∞ × 𝔸_f`.
 * `NumberField.IsCMField.CompletionsAt.exists_ringEquiv_pi`: `E_∞ × E_T` is a finite product of
   fields.
 
@@ -81,7 +86,8 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 
 * V. Platonov and A. Rapinchuk, *Algebraic Groups and Number Theory*, Academic Press (1994),
   Chapter 7.
-* `exists_star_dotProduct_mulVec_mem` is adapted from the strong approximation step of
+* `exists_star_dotProduct_mulVec_mem` and `exists_re_pos_and_valuation_eq_one` are adapted from
+  the strong approximation step and the choice of open set in
   `New.Core.exists_form_pos_and_unit` in `src/Lib/Adelic/Landherr.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean>, commit `72fead1`).
 -/
@@ -477,6 +483,64 @@ theorem exists_star_dotProduct_mulVec_mem {n : Type*} [Fintype n] (K : Matrix n 
   refine ⟨u, ?_⟩
   simpa only [f, Set.mem_preimage, dotProduct, mulVec, map_sum, map_mul, Pi.star_apply,
     Matrix.map_apply, algebraMap_star_comm] using hu
+
+variable (S) in
+/-- **A value positive at infinity and a unit at `T`.** Let `K` be a matrix over `E` and `z` a
+vector over `E_∞ × E_T` with `star z ⬝ᵥ K *ᵥ z = 1`. Then some vector `u` over `E` has
+`star u ⬝ᵥ K *ᵥ u` of positive real part under every infinite place and of valuation `1` at
+every place of `T`. -/
+theorem exists_re_pos_and_valuation_eq_one {n : Type*} [Fintype n] (K : Matrix n n E)
+    {z : n → InfiniteAdeleRing E × CompletionsAt E S}
+    (hz : star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1) :
+    ∃ u : n → E, (∀ v : InfinitePlace E, 0 < (v.embedding (star u ⬝ᵥ K *ᵥ u)).re) ∧
+      ∀ w ∈ conjClosure S, w.valuation E (star u ⬝ᵥ K *ᵥ u) = 1 := by
+  -- Both conditions define an open set `U` of `E_∞ × E_T` containing `1`.
+  let U : Set (InfiniteAdeleRing E × CompletionsAt E S) :=
+    Set.univ.pi (fun v ↦ {x | 0 < (InfinitePlace.Completion.extensionEmbedding v x).re}) ×ˢ
+      Set.univ.pi fun w ↦ {x | Valued.v x = 1}
+  have hU : IsOpen U := by
+    refine (isOpen_set_pi Set.finite_univ fun v _ ↦ isOpen_lt continuous_const
+      (Complex.continuous_re.comp
+        (InfinitePlace.Completion.isometry_extensionEmbedding v).continuous)).prod
+      (isOpen_set_pi (@Set.finite_univ _ (finite_conjClosure S).to_subtype) fun w _ ↦ ?_)
+    -- The unit sphere of a valued field is open.
+    have hset : {x : w.val.adicCompletion E | Valued.v x = 1} =
+        {x | Valued.v.restrict x = Valued.v.restrict (1 : w.val.adicCompletion E)} := by
+      ext x
+      simp
+    rw [hset]
+    exact Valued.isOpen_sphere _ (by simp)
+  obtain ⟨u, hu⟩ := exists_star_dotProduct_mulVec_mem S K hU (z := z) (by
+    rw [hz]
+    -- The components of `1` are `1`: `E_∞` is a product, and `CompletionsAt.one_apply`.
+    exact ⟨fun v _ ↦ (by simp : 0 < (InfinitePlace.Completion.extensionEmbedding v 1).re),
+      fun w _ ↦ (congrArg Valued.v (CompletionsAt.one_apply w)).trans (map_one _)⟩)
+  refine ⟨u, fun v ↦ by simpa using hu.1 v (Set.mem_univ v), fun w hw ↦ ?_⟩
+  -- The component at `w` of the image of `x ∈ E` is its image in the completion at `w`.
+  have h := (congrArg Valued.v (CompletionsAt.algebraMap_apply _ ⟨w, hw⟩)).symm.trans
+    (hu.2 ⟨w, hw⟩ (Set.mem_univ _))
+  rwa [algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
+    Algebra.algebraMap_self_apply] at h
+
+variable (S) in
+/-- **A value positive at infinity and a unit at `T`, from an adelic vector.** Let `K` be a matrix
+over `E` and `z` a vector over `E_∞ × 𝔸_f` with `star z ⬝ᵥ K *ᵥ z = 1`. Then some vector `u` over
+`E` has `star u ⬝ᵥ K *ᵥ u` of positive real part under every infinite place and of valuation `1`
+at every place of `T`. -/
+theorem exists_re_pos_and_valuation_eq_one_of_adele {n : Type*} [Fintype n] (K : Matrix n n E)
+    {z : n → InfiniteAdeleRing E × 𝔸ᶠ[E]} (hz : star z ⬝ᵥ K.map (algebraMap E _) *ᵥ z = 1) :
+    ∃ u : n → E, (∀ v : InfinitePlace E, 0 < (v.embedding (star u ⬝ᵥ K *ᵥ u)).re) ∧
+      ∀ w ∈ conjClosure S, w.valuation E (star u ⬝ᵥ K *ᵥ u) = 1 := by
+  -- Restricting `z` to `E_∞ × E_T` keeps the value `1`.
+  let r : InfiniteAdeleRing E × 𝔸ᶠ[E] →+* InfiniteAdeleRing E × CompletionsAt E S :=
+    (RingHom.id _).prodMap (restrict S)
+  have hr_star (a : InfiniteAdeleRing E × 𝔸ᶠ[E]) : r (star a) = star (r a) :=
+    Prod.ext rfl (restrict_star a.2)
+  have hr_alg (x : E) : r (algebraMap E _ x) = algebraMap E _ x :=
+    Prod.ext rfl (algebraMap_def x).symm
+  refine exists_re_pos_and_valuation_eq_one S K (z := fun i ↦ r (z i)) ?_
+  simpa only [dotProduct, mulVec, map_sum, map_mul, Matrix.map_apply, Pi.star_apply, hr_star,
+    hr_alg, map_one] using congrArg r hz
 
 end CompletionsAt
 

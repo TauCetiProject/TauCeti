@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.Projectivization.LineClass
+public import TauCeti.Topology.VectorBundle.Projectivization.Map
 
 /-!
 # Stiefel–Whitney classes from the projective relation
@@ -39,9 +39,22 @@ whose fibres are the fibres of `E`
 nowhere-vanishing section, such as the trivial line bundle, has `w₁ = 0`
 (`TauCeti.stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero`).
 
+The classes are natural. A bundle isometry `Φ b : E' b ≃ₗᵢ E (g b)` over a continuous map
+`g : B' → B` of compact spaces induces a map of projectivizations over `g` pulling the line class
+back to the line class (`TauCeti.ProjectiveBundle.singularCohomologyMap_map_modTwoLineClass`), so
+it carries the projective relation of `E` to that of `E'`, and `g^* wᵢ(E) = wᵢ(E')`
+(`TauCeti.singularCohomologyMap_stiefelWhitneyClass`). In particular isometric bundles have the same
+classes (`TauCeti.stiefelWhitneyClass_eq_of_linearIsometryEquiv`), the classes of a pullback are the
+pull-backs of the classes (`TauCeti.stiefelWhitneyClass_pullback`), and a trivial bundle, pulled
+back from a point, has no positive classes (`TauCeti.stiefelWhitneyClass_trivial_eq_zero`), nor
+does a bundle with a continuous orthonormal frame
+(`TauCeti.stiefelWhitneyClass_eq_zero_of_linearIsometryEquiv`).
+
 The projectivization is built from an auxiliary inner product space `V` of the dimension of the
-model fibre, and the classes are defined through it; their independence of `V`, their naturality and
-the Whitney sum formula are not proved here. For a line bundle presented by a
+model fibre, and the classes are defined through it. They do not depend on `V`
+(`TauCeti.stiefelWhitneyClass_modelSpace_eq` in
+`TauCeti.Topology.VectorBundle.Projectivization.ModelChange`); the Whitney sum formula
+is not proved here. For a line bundle presented by a
 `TauCeti.FiniteRankBundleCore`, `TauCeti.FiniteRankBundleCore.firstStiefelWhitneyClass` defines
 `w₁` as the pull-back of the generator of `H¹(RP∞; 𝔽₂)` along a classifying map; the two
 definitions are not compared here.
@@ -64,6 +77,13 @@ definitions are not compared here.
   `π^* w₁(E) = a`.
 * `TauCeti.stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero`: a line bundle with a
   nowhere-vanishing section has `w₁ = 0`.
+* `TauCeti.singularCohomologyMap_stiefelWhitneyClass`: naturality, `g^* wᵢ(E) = wᵢ(E')` for a
+  bundle isometry `E' → E` over `g`.
+* `TauCeti.stiefelWhitneyClass_eq_of_linearIsometryEquiv`: isometric bundles have the same classes.
+* `TauCeti.stiefelWhitneyClass_pullback`: `wᵢ(g^* E) = g^* wᵢ(E)`.
+* `TauCeti.stiefelWhitneyClass_trivial_eq_zero`: a trivial bundle has `wᵢ = 0` for `i > 0`.
+* `TauCeti.stiefelWhitneyClass_eq_zero_of_linearIsometryEquiv`: a bundle with a continuous
+  orthonormal frame has `wᵢ = 0` for `i > 0`.
 
 ## References
 
@@ -71,6 +91,8 @@ definitions are not compared here.
   Section 3.1 (the definition of the Stiefel–Whitney classes by the projective relation).
 * A. Grothendieck, *La théorie des classes de Chern*, Bull. Soc. Math. France 86 (1958), 137–154
   (the projective definition of characteristic classes).
+* J. W. Milnor, J. D. Stasheff, *Characteristic Classes*, Annals of Mathematics Studies 76,
+  Princeton (1974), §4, Axiom 2 (naturality).
 -/
 
 public section
@@ -299,5 +321,131 @@ theorem stiefelWhitneyClass_one_eq_zero_of_forall_ne_zero (h : finrank ℝ F = 1
     span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top 1 ?_
   rw [singularCohomologyMap_projHom_stiefelWhitneyClass_one h, map_zero,
     modTwoLineClass_eq_zero_of_forall_ne_zero h hs hs₀]
+
+/-! ### Naturality -/
+
+section Naturality
+
+variable {B' : Type} [TopologicalSpace B'] [CompactSpace B'] {F' : Type}
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] {E' : B' → Type} [∀ x, NormedAddCommGroup (E' x)]
+  [∀ x, InnerProductSpace ℝ (E' x)] [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E']
+  [VectorBundle ℝ F' E'] [ContinuousFiberNorm F' E'] [FiniteDimensional ℝ F']
+  [Fact (finrank ℝ V = finrank ℝ F')]
+
+/-- **Naturality of the Stiefel–Whitney classes.** Let `g : B' → B` be a continuous map of compact
+spaces and `Φ b : E' b ≃ₗᵢ E (g b)` linear isometric equivalences of the fibres, continuous as a
+map of total spaces. Then `g^* wᵢ(E) = wᵢ(E')` for every `i`.
+
+The map of projectivizations induced by `Φ` lies over `g` and pulls the line class of `P(E)` back to
+that of `P(E')` (`TauCeti.ProjectiveBundle.singularCohomologyMap_map_modTwoLineClass`), so it
+carries the projective relation of `E` to a relation of the same form for `E'` with coefficients
+`g^* wᵢ(E)`; these coefficients are the Stiefel–Whitney classes of `E'`
+(`TauCeti.singularCohomologyPow_modTwoLineClass_eq_sum_iff`). -/
+theorem singularCohomologyMap_stiefelWhitneyClass {g : C(B', B)} {Φ : ∀ b, E' b ≃ₗᵢ[ℝ] E (g b)}
+    (hΦ : Continuous fun x : TotalSpace F' E' ↦ TotalSpace.mk' F (g x.proj) (Φ x.proj x.snd))
+    (i : ℕ) :
+    TopCat.singularCohomologyMap (TopCat.ofHom g) i (stiefelWhitneyClass F E V i) =
+      stiefelWhitneyClass F' E' V i := by
+  have hFF : finrank ℝ F' = finrank ℝ F :=
+    (Fact.out : finrank ℝ V = finrank ℝ F').symm.trans Fact.out
+  rcases i with _ | i
+  · rw [stiefelWhitneyClass_zero, stiefelWhitneyClass_zero,
+      TauCeti.singularCohomologyMap_singularCohomologyZeroOne]
+  by_cases hi : i + 1 ≤ finrank ℝ F
+  swap
+  · rw [stiefelWhitneyClass_eq_zero_of_finrank_lt (by omega),
+      stiefelWhitneyClass_eq_zero_of_finrank_lt (by omega), map_zero]
+  obtain ⟨N, hN⟩ : ∃ N, finrank ℝ F = N + 1 := ⟨finrank ℝ F - 1, by omega⟩
+  let m : TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F' E' V)) ⟶
+      TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V)) :=
+    TopCat.ofHom ⟨ProjectiveBundle.map F F' V g Φ, ProjectiveBundle.continuous_map g Φ hΦ⟩
+  -- The map of projectivizations lies over `g`.
+  have hm : m ≫ projHom ℝ F E V = projHom ℝ F' E' V ≫ TopCat.ofHom g := rfl
+  refine (singularCohomologyPow_modTwoLineClass_eq_sum_iff (E := E') (V := V) (hFF.trans hN)
+    (fun j ↦ TopCat.singularCohomologyMap (TopCat.ofHom g) (j + 1)
+      (stiefelWhitneyClass F E V (j + 1)))).1 ?_ ⟨i, by omega⟩
+  -- Pull the projective relation of `E` back along the map of projectivizations.
+  have h := congrArg (TopCat.singularCohomologyMap m (N + 1))
+    (singularCohomologyPow_modTwoLineClass_eq_sum (E := E) (V := V) hN)
+  rw [TopCat.singularCohomologyMap_singularCohomologyPow,
+    ProjectiveBundle.singularCohomologyMap_map_modTwoLineClass hΦ, map_sum] at h
+  rw [h]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← TopCat.singularCup_naturality, TopCat.singularCohomologyMap_singularCohomologyPow,
+    ProjectiveBundle.singularCohomologyMap_map_modTwoLineClass hΦ, ← ConcreteCategory.comp_apply,
+    ← TopCat.singularCohomologyMap_comp, hm, TopCat.singularCohomologyMap_comp,
+    ConcreteCategory.comp_apply]
+
+/-- **Isomorphic bundles have the same Stiefel–Whitney classes.** For linear isometric equivalences
+`Φ b : E' b ≃ₗᵢ E b` of the fibres of two bundles over the same compact base, continuous as a map of
+total spaces, `wᵢ(E') = wᵢ(E)` for every `i`. -/
+theorem stiefelWhitneyClass_eq_of_linearIsometryEquiv {E' : B → Type}
+    [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℝ (E' x)]
+    [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℝ F' E']
+    [ContinuousFiberNorm F' E'] {Φ : ∀ b, E' b ≃ₗᵢ[ℝ] E b}
+    (hΦ : Continuous fun x : TotalSpace F' E' ↦ TotalSpace.mk' F x.proj (Φ x.proj x.snd))
+    (i : ℕ) : stiefelWhitneyClass F' E' V i = stiefelWhitneyClass F E V i := by
+  rw [← singularCohomologyMap_stiefelWhitneyClass (g := ContinuousMap.id B) hΦ i]
+  exact congrArg (· (stiefelWhitneyClass F E V i)) (TopCat.singularCohomologyMap_id _ i)
+
+omit [Fact (finrank ℝ V = finrank ℝ F')] in
+/-- **Stiefel–Whitney classes of a pullback.** For a continuous map `g : B' → B` of compact spaces,
+`wᵢ(g^* E) = g^* wᵢ(E)` for every `i`: the fibres of `g^* E` are those of `E`, and the canonical
+map `g^* E → E` is continuous on total spaces. -/
+@[simp]
+theorem stiefelWhitneyClass_pullback (g : C(B', B)) (i : ℕ) :
+    stiefelWhitneyClass F ((g : B' → B) *ᵖ E) V i =
+      TopCat.singularCohomologyMap (TopCat.ofHom g) i (stiefelWhitneyClass F E V i) :=
+  (singularCohomologyMap_stiefelWhitneyClass (E' := (g : B' → B) *ᵖ E)
+    (Φ := fun b ↦ LinearIsometryEquiv.refl ℝ (E (g b)))
+    (Pullback.continuous_lift F E g) i).symm
+
+end Naturality
+
+/-- **The Stiefel–Whitney classes of a trivial bundle vanish in positive degrees.** The trivial
+bundle `B × F` over a compact space is the pullback of the bundle `F` over a point along the
+constant map, so its classes are pulled back from the cohomology of a point, which vanishes in
+positive degrees. -/
+theorem stiefelWhitneyClass_trivial_eq_zero (B : Type) [TopologicalSpace B] [CompactSpace B]
+    (F : Type) [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+    [Fact (finrank ℝ V = finrank ℝ F)] {i : ℕ} (hi : i ≠ 0) :
+    stiefelWhitneyClass F (Trivial B F) V i = 0 := by
+  have hΦ : Continuous fun x : TotalSpace F (Trivial B F) ↦
+      TotalSpace.mk' F (E := Trivial Unit F) (ContinuousMap.const B () x.proj)
+        (LinearIsometryEquiv.refl ℝ F x.snd) :=
+    (Trivial.isInducing_toProd Unit F).continuous_iff.2
+      (continuous_const.prodMk (continuous_snd.comp (Trivial.isInducing_toProd B F).continuous))
+  rw [← singularCohomologyMap_stiefelWhitneyClass (E := Trivial Unit F) (E' := Trivial B F)
+    (g := ContinuousMap.const B ()) (Φ := fun _ ↦ LinearIsometryEquiv.refl ℝ F) hΦ i]
+  have : Unique (TopCat.of Unit) := inferInstanceAs (Unique Unit)
+  have := ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_point
+    (R := 𝟙_ (ModuleCat.{0} (ZMod 2))) (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2)))
+    (TopCat.of Unit) hi)
+  rw [Subsingleton.elim (stiefelWhitneyClass F (Trivial Unit F) V i) 0, map_zero]
+
+/-- **A bundle with a continuous orthonormal frame has vanishing Stiefel–Whitney classes in
+positive degrees.** If linear isometric equivalences `Φ b : E b ≃ₗᵢ F'` onto a fixed inner product
+space `F'` vary continuously on the total space, then `wᵢ(E) = 0` for `i ≠ 0`: the bundle is
+isometric to the trivial bundle `B × F'`, whose classes vanish in positive degrees. -/
+theorem stiefelWhitneyClass_eq_zero_of_linearIsometryEquiv {F' : Type} [NormedAddCommGroup F']
+    [InnerProductSpace ℝ F'] [FiniteDimensional ℝ F'] (Φ : ∀ b, E b ≃ₗᵢ[ℝ] F')
+    (hΦ : Continuous fun v : TotalSpace F E ↦ Φ v.proj v.snd) {i : ℕ} (hi : i ≠ 0) :
+    stiefelWhitneyClass F E V i = 0 := by
+  rcases isEmpty_or_nonempty B with hB | ⟨⟨b⟩⟩
+  · exact (ModuleCat.subsingleton_of_isZero (isZero_singularCohomology_of_isEmpty
+      (R := 𝟙_ (ModuleCat.{0} (ZMod 2))) (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2)))
+      (TopCat.of B) i)).elim _ _
+  -- The fibres of `E` have the dimension of both `F` and `F'`.
+  have : Fact (finrank ℝ V = finrank ℝ F') :=
+    ⟨(Fact.out : finrank ℝ V = finrank ℝ F).trans
+      (((trivializationAt F E b).continuousLinearEquivAt ℝ b
+        (mem_baseSet_trivializationAt F E b)).toLinearEquiv.finrank_eq.symm.trans
+        (Φ b).toLinearEquiv.finrank_eq)⟩
+  have hΦ' : Continuous fun v : TotalSpace F E ↦
+      TotalSpace.mk' F' (E := Trivial B F') v.proj (Φ v.proj v.snd) :=
+    (Trivial.isInducing_toProd B F').continuous_iff.2 ((FiberBundle.continuous_proj F E).prodMk hΦ)
+  rw [stiefelWhitneyClass_eq_of_linearIsometryEquiv (E := Trivial B F') (Φ := Φ) hΦ' i,
+    stiefelWhitneyClass_trivial_eq_zero B F' hi]
 
 end TauCeti

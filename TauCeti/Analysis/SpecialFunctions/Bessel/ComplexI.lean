@@ -40,6 +40,7 @@ integer orders.
   (DLMF 10.39.1), off the negative real axis of `ℂ` and on the whole real line, respectively;
 * `Complex.analyticOnNhd_besselI`: `I_ν` is holomorphic on the slit plane;
   `Complex.analyticAt_besselI_int`: `I_n` is entire for `n ∈ ℤ`;
+* `Complex.differentiable_besselI_left`: for `z ≠ 0`, `ν ↦ I_ν(z)` is entire;
 * `Complex.besselI_neg_int`: `I_{−n} = I_n` for `n ∈ ℤ` (DLMF 10.27.1);
 * `Complex.besselI_int_neg`: `I_n(−z) = (−1)ⁿ I_n(z)` for `n ∈ ℤ` (DLMF 10.34.1);
 * `Complex.two_mul_self_mul_besselI`, `Complex.hasDerivAt_besselI`,
@@ -50,7 +51,8 @@ integer orders.
   `z² I_ν′′ + z I_ν′ − (z² + ν²) I_ν = 0` on the slit plane, for every complex `ν`;
 * `Complex.besselI_eq_exp_mul_besselJ_I_mul`, `Complex.besselI_eq_exp_mul_besselJ_neg_I_mul`:
   `I_ν(z) = e^{∓νπi/2} J_ν(z e^{±πi/2})` (DLMF 10.27.6), for those `z` for which `z e^{±πi/2}` has
-  principal argument `arg z ± π / 2`;
+  principal argument `arg z ± π / 2`, and `Complex.besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul`:
+  `I_n(z) = (−i)ⁿ J_n(i z)` for `n ∈ ℤ` and every `z`;
 * `Real.besselI_eq_re_besselI`: at every real `x`, `Real.besselI ν x` is the real part of
   `Complex.besselI ν x`.
 
@@ -94,6 +96,22 @@ theorem besselI_def (ν z : ℂ) :
 @[simp]
 theorem besselI_zero (ν : ℂ) : besselI ν 0 = if ν = 0 then 1 else 0 := by
   split_ifs with h <;> simp [besselI, h, regularizedHGFunCoeff]
+
+/-- For `μ ↦ I_μ(0)`, which is `1` at `μ = 0` and `0` elsewhere, `deriv` returns `0` everywhere.
+The function is locally constant off `0`; at `0` it is discontinuous, so `deriv` returns its
+default value `0`. -/
+theorem deriv_besselI_left_zero (μ : ℂ) : deriv (fun μ => besselI μ 0) μ = 0 := by
+  simp only [besselI_zero]
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · refine deriv_zero_of_not_differentiableAt fun hd => ?_
+    have h := hd.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
+    have h0 : Tendsto (fun μ : ℂ => if μ = 0 then (1 : ℂ) else 0) (𝓝[≠] 0) (𝓝 0) :=
+      tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun μ hμ =>
+        (ite_eq_right (Set.mem_compl_singleton_iff.mp hμ)).symm)
+    simpa using tendsto_nhds_unique h h0
+  · refine (Filter.EventuallyEq.deriv_eq (f := fun _ => (0 : ℂ)) ?_).trans (deriv_const μ 0)
+    filter_upwards [isOpen_ne.mem_nhds hμ] with ν hν
+    exact ite_eq_right hν
 
 /-- **`I_ν` restricts to the real modified Bessel function** on `[0, ∞)`: for real `ν` and
 `x ≥ 0`, `I_ν(x) = Real.besselI ν x`. -/
@@ -215,6 +233,13 @@ theorem analyticOnNhd_besselI_int (n : ℤ) : AnalyticOnNhd ℂ (besselI n) .uni
 -- Register the general rules last so that integer-order matching does not make
 -- slit-plane automation for an arbitrary complex order time out.
 attribute [fun_prop] analyticAt_besselI analyticOnNhd_besselI
+
+/-- For `z ≠ 0`, `I_ν(z)` is an entire function of the order `ν`. -/
+theorem differentiable_besselI_left {z : ℂ} (hz : z ≠ 0) :
+    Differentiable ℂ fun ν => besselI ν z := by
+  simp only [besselI_def]
+  exact fun ν => (differentiableAt_id.const_cpow (Or.inl (div_ne_zero hz two_ne_zero))).mul
+    ((differentiable_id.add_const 1).regularizedHGFun_zero_singleton (differentiable_const _) ν)
 
 /-! ### Recurrences and derivatives -/
 
@@ -341,6 +366,13 @@ theorem besselI_eq_exp_mul_besselJ_neg_I_mul (ν : ℂ) {z : ℂ} (hz : -(π / 2
     simp only [besselJ_def, mul_div_assoc, mul_pow, neg_sq, I_sq, neg_one_mul, neg_neg]
   rw [hJ, mul_cpow harg, neg_I_cpow, besselI_def]
   simp [← mul_assoc, ← exp_add]
+
+/-- DLMF 10.27.6 at an integer order `n`: `I_n(z) = (−i)ⁿ J_n(i z)` for every complex `z`. Both
+sides are entire, so unlike `Complex.besselI_eq_exp_mul_besselJ_I_mul` no condition on `arg z` is
+needed. -/
+theorem besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul (n : ℤ) (z : ℂ) :
+    besselI n z = (-I) ^ n * besselJ n (I * z) := by
+  simp [besselI_def, besselJ_def, mul_div_assoc, mul_pow, ← mul_assoc, ← mul_zpow]
 
 end Complex
 

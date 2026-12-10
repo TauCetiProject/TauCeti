@@ -133,26 +133,29 @@ end Submodule
 namespace ContinuousLinearMap
 
 variable {𝕜 E F : Type*} in
+/-- The bidual is surjective if the map into the separated target is open. -/
+theorem surjective_precomp_precomp_of_isOpenMap_separationQuotient
+    [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (T : E →L[𝕜] F) (hT : IsOpenMap ((SeparationQuotient.mkCLM 𝕜 F).comp T)) :
+    Function.Surjective (precomp 𝕜 (T.precomp 𝕜) :
+      StrongDual 𝕜 (StrongDual 𝕜 E) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 F)) := by
+  obtain ⟨C, _, hbound⟩ := T.exists_norm_le_mul_norm_precomp_of_isOpenMap_separationQuotient hT
+  let A : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E := T.precomp 𝕜
+  exact ContinuousLinearMap.surjective_precomp_of_norm_le_mul_norm A (K := C) hbound
+
+variable {𝕜 E F : Type*} in
 /-- The bidual map of an open continuous linear map is surjective. -/
 theorem surjective_precomp_precomp_of_isOpenMap
     [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-    [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
     (T : E →L[𝕜] F) (hT : IsOpenMap T) :
     Function.Surjective (precomp 𝕜 (T.precomp 𝕜) :
-      StrongDual 𝕜 (StrongDual 𝕜 E) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 F)) := by
-  intro φ
-  let A : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E := T.precomp 𝕜
-  obtain ⟨C, hC, hbound⟩ := T.exists_norm_le_mul_norm_precomp_of_isOpenMap hT
-  have hφ (v : StrongDual 𝕜 F) : ‖φ v‖ ≤ (‖φ‖ * C) * ‖A v‖ := by
-    rw [mul_assoc]
-    exact (φ.le_opNorm v).trans (mul_le_mul_of_nonneg_left (hbound v) (norm_nonneg _))
-  obtain ⟨ψ, hψ, -⟩ := φ.toLinearMap.exists_comp_eq_of_norm_le A.toLinearMap
-    (C := ‖φ‖ * C) (mul_nonneg (norm_nonneg φ) hC.le) hφ
-  refine ⟨ψ, ?_⟩
-  ext v
-  simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, A, precomp_apply,
-    comp_apply] using LinearMap.congr_fun hψ v
+      StrongDual 𝕜 (StrongDual 𝕜 E) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 F)) :=
+  T.surjective_precomp_precomp_of_isOpenMap_separationQuotient
+    (SeparationQuotient.isOpenMap_mk.comp hT)
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]

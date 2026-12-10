@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
-import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Module.Dual.Bidual
 import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Precomp
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
+import TauCeti.Topology.Algebra.Module.Spaces.WeakDual
 
 /-!
 # The Grothendieck property
@@ -80,6 +80,18 @@ theorem isGrothendieck_iff_forall_eval_tendsto_zero :
       (fun x ↦ by
         simpa only [sub_apply] using tendsto_sub_nhds_zero_iff.mpr (hu x)) φ
 
+/-- The Grothendieck property is equivalent to weak convergence to zero of every
+weak-star null sequence in the continuous dual. -/
+theorem isGrothendieck_iff_tendsto_zero :
+    IsGrothendieck 𝕜 E ↔ ∀ u : ℕ → StrongDual 𝕜 E,
+      Tendsto (fun n ↦ StrongDual.toWeakDual (u n)) atTop (𝓝 0) →
+      Tendsto (fun n ↦ toWeakSpace 𝕜 (StrongDual 𝕜 E) (u n)) atTop (𝓝 0) := by
+  rw [← map_zero (toWeakSpace 𝕜 (StrongDual 𝕜 E)),
+    isGrothendieck_iff_forall_eval_tendsto_zero]
+  simp only [WeakDual.tendsto_iff_forall_eval_tendsto, StrongDual.toWeakDual_apply, zero_apply,
+    tendsto_toWeakSpace_iff_forall_eval_tendsto]
+  simp only [map_zero]
+
 /-- Reflexive spaces are Grothendieck. This uses the bidual evaluation argument from
 `GM.IsReflexive.isGrothendieck` in van den Bosch's formalization. -/
 theorem isGrothendieck_of_surjective_inclusionInDoubleDual
@@ -109,6 +121,12 @@ theorem IsGrothendieck.of_retract (hE : IsGrothendieck 𝕜 E) (P : E →L[𝕜]
     (ContinuousLinearMap.leftInverse_precomp_of_leftInverse (G := 𝕜)
       (ContinuousLinearMap.leftInverse_precomp_of_leftInverse (G := 𝕜) hPJ)).surjective
 
+/-- A continuous linear equivalence preserves the Grothendieck property. -/
+theorem _root_.ContinuousLinearEquiv.isGrothendieck_iff (e : E ≃L[𝕜] F) :
+    IsGrothendieck 𝕜 E ↔ IsGrothendieck 𝕜 F :=
+  ⟨fun h ↦ h.of_retract e.toContinuousLinearMap e.symm.toContinuousLinearMap e.right_inv,
+    fun h ↦ h.of_retract e.symm.toContinuousLinearMap e.toContinuousLinearMap e.left_inv⟩
+
 /-- The Grothendieck property passes to topologically complemented submodules, i.e. those
 admitting a continuous linear projection. -/
 theorem IsGrothendieck.of_closedComplemented (hE : IsGrothendieck 𝕜 E) {p : Submodule 𝕜 E}
@@ -121,7 +139,7 @@ theorem IsGrothendieck.of_closedComplemented (hE : IsGrothendieck 𝕜 E) {p : S
 Adapted from `GM.IsGrothendieck.of_surjective` in van den Bosch's formalization. -/
 theorem IsGrothendieck.of_isOpenMap {𝕂 X Y : Type*}
     [NontriviallyNormedField 𝕂] [IsRCLikeNormedField 𝕂]
-    [SeminormedAddCommGroup X] [NormedSpace 𝕂 X] [NormedAddCommGroup Y] [NormedSpace 𝕂 Y]
+    [SeminormedAddCommGroup X] [NormedSpace 𝕂 X] [SeminormedAddCommGroup Y] [NormedSpace 𝕂 Y]
     (hX : IsGrothendieck 𝕂 X) (T : X →L[𝕂] Y) (hT : IsOpenMap T) :
     IsGrothendieck 𝕂 Y :=
   hX.of_surjective_bidual T (T.surjective_precomp_precomp_of_isOpenMap hT)
@@ -130,9 +148,12 @@ theorem IsGrothendieck.of_isOpenMap {𝕂 X Y : Type*}
 theorem IsGrothendieck.of_surjective {𝕂 X Y : Type*}
     [NontriviallyNormedField 𝕂] [IsRCLikeNormedField 𝕂]
     [SeminormedAddCommGroup X] [NormedSpace 𝕂 X] [CompleteSpace X]
-    [NormedAddCommGroup Y] [NormedSpace 𝕂 Y] [CompleteSpace Y]
+    [SeminormedAddCommGroup Y] [NormedSpace 𝕂 Y] [CompleteSpace Y]
     (hX : IsGrothendieck 𝕂 X) (T : X →L[𝕂] Y) (hT : Function.Surjective T) :
     IsGrothendieck 𝕂 Y :=
-  hX.of_isOpenMap T (T.toLinearMap.isOpenMap_of_isTate T.continuous hT)
+  hX.of_surjective_bidual T (T.surjective_precomp_precomp_of_isOpenMap_separationQuotient (by
+    let A := (SeparationQuotient.mkCLM 𝕂 Y).comp T
+    exact A.toLinearMap.isOpenMap_of_isTate A.continuous
+      (SeparationQuotient.surjective_mk.comp hT)))
 
 end TauCeti

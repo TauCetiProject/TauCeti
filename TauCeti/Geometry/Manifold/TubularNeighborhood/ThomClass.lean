@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
-public import TauCeti.Topology.VectorBundle.Thom.Tube
+public import TauCeti.Topology.VectorBundle.Thom.Tube.Basic
 
 /-!
 # The normal Euler class of an embedding extends to the ambient manifold
@@ -16,7 +16,7 @@ Hausdorff and second countable, and let `o` be an orientation of its intrinsic n
 `N_f`, of rank `r + 1`. The tubular neighbourhood theorem
 (`TauCeti.SmoothEmbedding.exists_diffeomorph_normalBundle_subset`) gives an open embedding of the
 total space of `N_f` into `N` restricting to `f` on the zero section, a tube in the sense of
-`TauCeti.Topology.VectorBundle.Thom.Tube`; `TauCeti.SmoothEmbedding.tube` is a chosen one.
+`TauCeti.Topology.VectorBundle.Thom.Tube.Basic`; `TauCeti.SmoothEmbedding.tube` is a chosen one.
 The tubular extension of the Thom class of `o` along it is the class
 `η ∈ Hʳ⁺¹(N; ℤ)` (`TauCeti.SmoothEmbedding.normalThomExtension`). It vanishes on `N ∖ f(M)`
 (`TauCeti.SmoothEmbedding.singularCohomologyMap_map_normalThomExtension`) and pulls back along `f`
@@ -31,8 +31,17 @@ Euler class, and no Gysin map `f_!` of a smooth embedding is constructed here.
 For a closed oriented surface `C` embedded in a closed oriented four-manifold, the tubular
 extension along a tube compatible with `o` and with the orientations of `C` and of the ambient
 manifold is expected to be the Poincaré dual of `f_*[C]`. That would make the normal Euler number
-`⟨e(N_f, o), [C]⟩` the self-intersection number `f_*[C] · f_*[C]`. Neither the compatibility of
-the chosen tube nor this duality is proved here.
+`⟨e(N_f, o), [C]⟩` the self-intersection number `f_*[C] · f_*[C]`. For an arbitrary tube, with
+coefficients in a commutative ring `K` as in `TauCeti.homologyThomMap`, when the ambient manifold
+has a fundamental class `[N]`, the core is connected and Hausdorff with a fundamental class, and
+the rank of the bundle plus the dimension of the core is the dimension of the ambient manifold, the
+tubular extension of a Thom class is Poincaré dual to the image of the fundamental class
+`x = i^![N]` of the core, the image of `[N]` under the shriek map of the tube; when moreover the
+rank equals the dimension of the core, its cup square on `[N]` is the Euler number on `x`
+(`TauCeti.isFundamentalClass_tubeShriek`, `TauCeti.singularCap_tubeExtension_apply`,
+`TauCeti.singularKronecker_singularCup_tubeExtension_self`). The class `η` here has coefficients
+`ULift ℤ` over `ℤ`, to which those statements are not transferred, and neither the compatibility
+of the chosen tube nor the identification of `x` with `[C]` is proved here.
 
 ## References
 
@@ -80,7 +89,7 @@ private theorem exists_isOpenEmbedding_normalBundle (f : SmoothEmbedding I J ∞
 /-- **The tube of a smooth embedding**: an open embedding of the total space of the normal
 bundle `N_f` into `N` restricting to `f` on the zero section, chosen by the tubular neighbourhood
 theorem (`TauCeti.SmoothEmbedding.exists_diffeomorph_normalBundle_subset`). It is a tube around
-`f` in the sense of `TauCeti.Topology.VectorBundle.Thom.Tube`. -/
+`f` in the sense of `TauCeti.Topology.VectorBundle.Thom.Tube.Basic`. -/
 def tube (f : SmoothEmbedding I J ∞ M N)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
     let hn : (∞ : ℕ∞ω) ≠ 0 := by simp

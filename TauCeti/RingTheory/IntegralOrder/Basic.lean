@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
+public import Mathlib.Algebra.Algebra.Subalgebra.Pi
 public import Mathlib.Algebra.Module.Lattice.Full
 public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.Data.Matrix.Basis
@@ -15,6 +16,7 @@ public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 public import TauCeti.RingTheory.Trace.Regular
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
+import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
@@ -53,6 +55,8 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.isOrder_iff`: `Λ` is an order iff it is finite over `R` and spans `E`.
 * `TauCeti.IntegralOrder.isOrder_op_iff`: `Λᵒᵖ` is an order in `Eᵐᵒᵖ` iff `Λ` is an order in `E`.
 * `TauCeti.IntegralOrder.isOrder_map_iff`: an isomorphism of `F`-algebras carries orders to orders.
+* `TauCeti.IntegralOrder.IsOrder.inf`: over a noetherian ring with a fraction field, the
+  intersection of two orders is an order.
 * `TauCeti.IntegralOrder.IsOrder.isIntegral`: every element of an order is integral over `R`.
 * `TauCeti.IntegralOrder.not_isOrder_top_rat`: `ℚ` is not a `ℤ`-order in itself.
 * `TauCeti.IntegralOrder.IsOrder.le_integralClosure`: in a commutative algebra, every order lies in
@@ -75,6 +79,9 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.groupRing_isOrder`: `R[G]` is an order in `F[G]` for a finite monoid `G`.
 * `TauCeti.IntegralOrder.IsOrder.matrix`: if `Λ` is an order in `E`, the matrices with entries in
   `Λ` form an order in `Matrix n n E`; in particular `M_n(R)` is an order in `M_n(F)`.
+* `TauCeti.IntegralOrder.isOrder_pi_iff`: a product of subalgebras of finitely many algebras
+  `E i` is an order in `∀ i, E i` exactly when each factor is an order. Not every order of a
+  product is a product of orders (`Subalgebra.eq_pi_map_evalAlgHom_iff` says which are).
 
 ## References
 
@@ -212,6 +219,15 @@ theorem isOrder_iff_isFullLattice {Λ : Subalgebra R E} :
     IsOrder F Λ ↔ (Subalgebra.toSubmodule Λ).IsFullLattice F :=
   ⟨fun h => { toIsLattice := IsLattice.of_fg F h.1, span_eq_top := h.2 },
     fun h => ⟨IsLattice.fg F _, h.span_eq_top⟩⟩
+
+/-- Over a noetherian ring with fraction field `F`, the intersection of two orders is an order. -/
+theorem IsOrder.inf [IsNoetherianRing R] {Λ Γ : Subalgebra R E} (hΛ : IsOrder F Λ)
+    (hΓ : IsOrder F Γ) : IsOrder F (Λ ⊓ Γ) := by
+  have := IsDomain.of_faithfulSMul R F
+  have := isOrder_iff_isFullLattice.1 hΛ
+  have := isOrder_iff_isFullLattice.1 hΓ
+  rw [isOrder_iff_isFullLattice, Algebra.inf_toSubmodule]
+  infer_instance
 
 end Lattice
 
@@ -404,5 +420,34 @@ theorem IsOrder.matrix {Λ : Subalgebra R E} (h : IsOrder F Λ) :
   | smul c x _ hx => rw [← Matrix.smul_single]; exact smul_mem _ c hx
 
 end Matrix
+
+section Pi
+
+variable {R F ι : Type*} [CommRing R] [CommRing F] [Finite ι] {E : ι → Type*} [∀ i, Ring (E i)]
+  [∀ i, Algebra F (E i)] [∀ i, Algebra R (E i)]
+
+/-- **Product orders.** A product `∏ i, Λ i` of subalgebras of finitely many algebras `E i` is an
+`R`-order in `∀ i, E i` exactly when every `Λ i` is an `R`-order in `E i`. -/
+theorem isOrder_pi_iff {Λ : ∀ i, Subalgebra R (E i)} :
+    IsOrder F (Subalgebra.pi Set.univ Λ) ↔ ∀ i, IsOrder F (Λ i) := by
+  classical
+  refine ⟨fun h i ↦ ?_, fun h ↦ ⟨?_, ?_⟩⟩
+  · -- each `Λ i` is the image of the product under the `i`-th projection
+    have himage : (Λ i : Set (E i)) = Function.eval i '' (Subalgebra.pi Set.univ Λ : Set _) :=
+      (Set.eval_image_univ_pi (t := fun j ↦ (Λ j : Set (E j))) ⟨0, fun j _ ↦ (Λ j).zero_mem⟩).symm
+    refine ⟨?_, ?_⟩
+    · have : Subalgebra.toSubmodule (Λ i) =
+          (Subalgebra.toSubmodule (Subalgebra.pi Set.univ Λ)).map (LinearMap.proj i) :=
+        SetLike.coe_injective (by simpa using himage)
+      exact this ▸ h.1.map _
+    · rw [himage, ← LinearMap.coe_proj (R := F), ← Submodule.map_span, h.span_eq_top,
+        Submodule.map_top, LinearMap.range_eq_top]
+      exact fun x ↦ ⟨Pi.single i x, by simp⟩
+  · rw [Subalgebra.pi_toSubmodule]
+    exact Submodule.fg_pi fun i ↦ (h i).1
+  · exact Submodule.span_pi_eq_top (M := fun i ↦ Subalgebra.toSubmodule (Λ i))
+      fun i ↦ (h i).span_eq_top
+
+end Pi
 
 end TauCeti.IntegralOrder

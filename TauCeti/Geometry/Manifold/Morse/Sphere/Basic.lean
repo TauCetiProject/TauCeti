@@ -313,6 +313,11 @@ theorem contMDiff_sphereHeight {m : WithTop ℕ∞} (v : sphere (0 : E) 1) :
   rw [sphereHeight_eq_innerSL_comp]
   exact (innerSL ℝ (v : E)).contMDiff.comp contMDiff_coe_sphere
 
+/-- The height function is continuous. -/
+theorem continuous_sphereHeight (v : sphere (0 : E) 1) : Continuous (sphereHeight v) := by
+  rw [sphereHeight_eq_innerSL_comp]
+  exact (innerSL ℝ (v : E)).continuous.comp continuous_subtypeVal
+
 /-- The critical points of the height function are exactly the north and south poles. -/
 @[simp]
 theorem mvfderiv_sphereHeight_eq_zero_iff (v x : sphere (0 : E) 1) :
@@ -645,6 +650,38 @@ theorem eq_of_manifoldMorseIndex_sphereHeight_eq {v : sphere (0 : E) 1}
   · exact Subtype.ext (h.trans hp.symm)
   · rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg h] at hz
     exact absurd hz.symm hn
+
+/-- Every critical point of the height function other than the one at the south pole has Morse
+index `n`. -/
+theorem manifoldMorseIndex_sphereHeight_of_ne {v : sphere (0 : E) 1}
+    {q : criticalPoints (𝓡 n) (sphereHeight v)} (hq : (q : sphere (0 : E) 1) = -v)
+    {x : criticalPoints (𝓡 n) (sphereHeight v)} (hx : x ≠ q) :
+    manifoldMorseIndex (𝓡 n) (sphereHeight v) x = n := by
+  rw [(mem_criticalPoints_sphereHeight_iff.1 x.property).resolve_right
+    fun h ↦ hx (Subtype.ext (h.trans hq.symm)), manifoldMorseIndex_sphereHeight_self]
+
+/-- The critical point of the height function at the south pole has Morse index `0`, read in any
+additive monoid with one, such as the integers grading the Morse complex. -/
+theorem natCast_manifoldMorseIndex_sphereHeight_of_coe_eq_neg {R : Type*} [AddMonoidWithOne R]
+    {v : sphere (0 : E) 1} {q : criticalPoints (𝓡 n) (sphereHeight v)}
+    (hq : (q : sphere (0 : E) 1) = -v) :
+    (manifoldMorseIndex (𝓡 n) (sphereHeight v) q : R) = 0 := by
+  rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero]
+
+/-- Every critical point of the height function other than the one at the south pole has Morse
+index `n`, read in any additive monoid with one, such as the integers grading the Morse complex. -/
+theorem natCast_manifoldMorseIndex_sphereHeight_of_ne {R : Type*} [AddMonoidWithOne R]
+    {v : sphere (0 : E) 1} {q : criticalPoints (𝓡 n) (sphereHeight v)}
+    (hq : (q : sphere (0 : E) 1) = -v) {x : criticalPoints (𝓡 n) (sphereHeight v)} (hx : x ≠ q) :
+    (manifoldMorseIndex (𝓡 n) (sphereHeight v) x : R) = n := by
+  rw [manifoldMorseIndex_sphereHeight_of_ne hq hx]
+
+/-- The critical point of the height function at the south pole is a global minimum. -/
+theorem sphereHeight_le_of_coe_eq_neg {v : sphere (0 : E) 1}
+    {q : criticalPoints (𝓡 n) (sphereHeight v)} (hq : (q : sphere (0 : E) 1) = -v)
+    (y : sphere (0 : E) 1) : sphereHeight v q ≤ sphereHeight v y := by
+  rw [hq, sphereHeight_neg_self]
+  exact neg_one_le_sphereHeight v y
 
 /-- The critical points of the height function, indexed by `Bool`: `true` is the north pole `v`
 and `false` the south pole `-v`. -/
