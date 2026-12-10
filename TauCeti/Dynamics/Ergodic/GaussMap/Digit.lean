@@ -74,15 +74,14 @@ theorem _root_.Irrational.gaussDigit_pos {x : ℝ} (hx : Irrational x) (h0 : 0 �
     exact ih hx.gaussMap (gaussMap_mem_Ico x).1 (gaussMap_mem_Ico x).2.le
 
 /-- For an irrational `v`, the partial denominator `n` of `GenContFract.of v` is `some` of the
-digit `n` of `Int.fract v`. -/
+digit `n` of `Int.fract v`. The proof adapts the proof of
+`GenContFract.of_partDens_get?_eq_tail_euclidQuotients` and uses the same recurrence
+`GenContFract.of_partDens_get?_succ`. -/
 theorem _root_.Irrational.partDens_get?_eq_some_gaussDigit_fract {v : ℝ} (hv : Irrational v)
     (n : ℕ) : (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) := by
   induction n generalizing v with
   | zero =>
-    -- `Stream'.Seq.head s` is `s.get? 0` by definition; Mathlib has no lemma that states it.
-    have hs : (of v).s.get? 0 = some ⟨1, ⌊(Int.fract v)⁻¹⌋⟩ :=
-      GenContFract.of_s_head hv.fract.ne_zero
-    rw [GenContFract.partDen_eq_s_b hs, gaussDigit_zero,
+    rw [GenContFract.of_partDens_get?_zero hv.fract.ne_zero, gaussDigit_zero,
       natCast_floor_eq_intCast_floor (inv_nonneg.2 (Int.fract_nonneg v))]
   | succ n ih =>
     rw [GenContFract.of_partDens_get?_succ, ih hv.fract.inv, ← gaussMap_apply,
