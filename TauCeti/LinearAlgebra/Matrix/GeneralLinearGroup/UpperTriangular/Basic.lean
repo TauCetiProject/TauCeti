@@ -33,6 +33,8 @@ defined in `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel`.
   for a ranking `b : m → α`.
 * `TauCeti.upperTriangularGroup`: the subgroup of upper-triangular elements of `GL m R`, the
   block triangular group of the identity ranking.
+* `TauCeti.val_inv_apply_self_of_mem_blockTriangularGroup`: for an injective ranking, the
+  diagonal of the inverse is the inverse of the diagonal.
 * `TauCeti.upperTriangularGroup_le_blockTriangularGroup`: for a monotone ranking, upper-triangular
   matrices are block upper triangular.
 * `TauCeti.UpperTriangularGroup.mem_comap_toGL_iff`: its preimage in `SL m R` consists of the
@@ -96,6 +98,16 @@ theorem apply_self_ne_zero_of_mem_blockTriangularGroup [Nontrivial R] {b : m →
   apply (g.isUnit.map Matrix.detMonoidHom).ne_zero
   rw [Matrix.coe_detMonoidHom, hdet]
   exact Finset.prod_eq_zero (Finset.mem_univ a) ha
+
+/-- For an injective ranking, the diagonal entries of the inverse of an element of the block
+triangular group are the inverses of its diagonal entries. -/
+theorem val_inv_apply_self_of_mem_blockTriangularGroup {K : Type*} [Field K] {b : m → α}
+    (ho : Function.Injective b) {g : GL m K} (hg : g ∈ blockTriangularGroup K b) (a : m) :
+    (↑g⁻¹ : Matrix m m K) a a = ((g : Matrix m m K) a a)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_right ?_
+  rw [← (mem_blockTriangularGroup_iff.1 hg).mul_apply_self
+    (mem_blockTriangularGroup_iff.1 (inv_mem hg)) ho]
+  simp
 
 end BlockTriangular
 

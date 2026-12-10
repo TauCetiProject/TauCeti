@@ -16,6 +16,8 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 sections of the holomorphic structure sheaf using `MvPolynomial.aeval`.
 `TauCeti.ComplexAnalyticSpace.polynomialToHolomorphic_X` computes the section of a variable,
 and `MvPolynomial.polynomialToHolomorphic_apply` computes any polynomial section at a point.
+`TauCeti.ComplexAnalyticSpace.holomorphicGerm` takes the germ at a point of the section of a
+polynomial.
 Near each point, the section of a polynomial is the evaluation of the polynomial
 (`MvPolynomial.toFilterGerm_germ_polynomialToHolomorphic`).
 -/
@@ -59,6 +61,18 @@ def polynomialToHolomorphic (n : ℕ) :
 theorem polynomialToHolomorphic_X (i : Fin n) :
     polynomialToHolomorphic n (MvPolynomial.X i) = holomorphicCoordinate i :=
   MvPolynomial.aeval_X _ _
+
+/-- The germ at `z` of the holomorphic function of a polynomial. -/
+def holomorphicGerm (z : 𝒰) :
+    MvPolynomial (Fin n) ℂ →+* (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf.stalk z :=
+  (ConcreteCategory.hom ((holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf.Γgerm z)).comp
+    (polynomialToHolomorphic n).toRingHom
+
+/-- The germ of a polynomial is the germ at `z` of its holomorphic function. -/
+theorem holomorphicGerm_apply (z : 𝒰) (p : 𝒫) :
+    holomorphicGerm z p = (holomorphicStructureSheaf 𝓘(ℂ, Fin n → ℂ) 𝒰).presheaf.Γgerm z
+      (polynomialToHolomorphic n p) :=
+  (rfl)
 
 end TauCeti.ComplexAnalyticSpace
 

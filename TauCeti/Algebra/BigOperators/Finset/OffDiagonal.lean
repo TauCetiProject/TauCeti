@@ -9,13 +9,14 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Even
+import Mathlib.Tactic.Ring
 
 /-!
 # Off-diagonal sums and products
 
-Except for `Finset.sq_sum_eq_sum_sq_add_sum_offDiag`, the results are stated for products in a
-commutative monoid and transferred to sums by `to_additive`; the additive forms are described
-below.
+Most results are stated for products in a commutative monoid and transferred to sums by
+`to_additive`; the additive forms are described below. The final two results concern quadratic
+sums in semirings and commutative rings.
 
 The off-diagonal sum of `f : α → α → M` over a finite set `s` is
 `∑ i ∈ s, ∑ j ∈ s.erase i, f i j`: every ordered pair of distinct elements of `s` contributes
@@ -46,6 +47,8 @@ expands the square of a sum.
   `Finset.sum_offDiag_snd` additively).
 * `Finset.sq_sum_eq_sum_sq_add_sum_offDiag`: the square of a sum is the sum of the squares plus
   the off-diagonal sum of the products.
+* `Finset.sum_sum_erase_mul_sub`: the change of an off-diagonal quadratic sum when one
+  coordinate changes.
 -/
 
 public section
@@ -160,5 +163,30 @@ theorem sq_sum_eq_sum_sq_add_sum_offDiag {ι R : Type*} [Semiring R] (s : Finset
   rw [sq, sum_mul_sum, ← sum_product', ← diag_union_offDiag,
     sum_union (disjoint_diag_offDiag s), sum_diag]
   simp only [sq]
+
+/-- The change of an off-diagonal quadratic sum when `b` and `b'` agree on `s` away from `i`.
+Only the pairs `(i, k)` and `(k, i)` with `k ∈ s.erase i` contribute, without any symmetry
+assumption on `β`.
+
+Adapted from `sum_interaction_incident` in B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>), file `MSSS/Lattice/MarkovField.lean`. -/
+theorem sum_sum_erase_mul_sub {α R : Type*} [DecidableEq α] [CommRing R] (s : Finset α)
+    {β : α → α → R} {i : α} (hi : i ∈ s) {b b' : α → R}
+    (hb : ∀ j ∈ s, j ≠ i → b j = b' j) :
+    ∑ j ∈ s, ∑ k ∈ s.erase j, β j k * b j * b k -
+        ∑ j ∈ s, ∑ k ∈ s.erase j, β j k * b' j * b' k =
+      (∑ k ∈ s.erase i, (β i k + β k i) * b' k) * (b i - b' i) := by
+  simp only [← sum_sub_distrib]
+  rw [← add_sum_erase s _ hi]
+  have h (j : α) (hj : j ∈ s.erase i) :
+      ∑ k ∈ s.erase j, (β j k * b j * b k - β j k * b' j * b' k) =
+        β j i * b' j * (b i - b' i) := by
+    have hj' := ne_of_mem_erase hj
+    rw [sum_eq_single i (fun k hk hki ↦ by
+      rw [hb j (mem_of_mem_erase hj) hj', hb k (mem_of_mem_erase hk) hki, sub_self])
+      (fun hni ↦ (hni (mem_erase.2 ⟨hj'.symm, hi⟩)).elim), hb j (mem_of_mem_erase hj) hj']
+    ring
+  rw [sum_congr rfl h, sum_mul, ← sum_add_distrib]
+  exact sum_congr rfl fun k hk ↦ by rw [hb k (mem_of_mem_erase hk) (ne_of_mem_erase hk)]; ring
 
 end Finset

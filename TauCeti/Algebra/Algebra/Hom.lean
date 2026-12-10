@@ -15,10 +15,11 @@ public import Mathlib.RingTheory.Ideal.Maps
 
 Two small families of identities relating the bundled homomorphism types, each of which several
 files would otherwise restate inline, together with a few further facts about algebra
-homomorphisms: their action on images of units of the base ring, the maximality of the kernel of
-an augmentation to the ground field, the value of an evaluation whose kernel is principal, the
-promotion of an algebra homomorphism between finite-dimensional algebras of equal finrank to an
-algebra equivalence, and the ranges of composition maps on algebra homomorphisms.
+homomorphisms: their action on images of units of the base ring, the surjectivity of an
+augmentation and the maximality of its kernel when the base is a field, the value of an evaluation
+whose kernel is principal, the promotion of an algebra homomorphism between finite-dimensional
+algebras of equal finrank to an algebra equivalence, and the ranges of composition maps on algebra
+homomorphisms.
 
 ## The structure map of the algebra induced by an algebra homomorphism
 
@@ -54,6 +55,7 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   `AlgHom.toRingHom` in both directions.
 * `AlgHom.units_map_units_map_algebraMap`: an algebra homomorphism sends the image of a unit of
   the base ring to the image of the same unit.
+* `AlgHom.augmentation_surjective`: an augmentation `A →ₐ[R] R` is surjective.
 * `AlgHom.ker_isMaximal`: the kernel of an augmentation `H →ₐ[k] k` to a field is a maximal
   ideal, for any (not necessarily commutative) `k`-algebra `H`.
 * `AlgHom.apply_eq_of_sub_eq_sum_mul`: determine the value of an algebra homomorphism
@@ -179,6 +181,11 @@ theorem AlgHom.units_map_units_map_algebraMap {R A B : Type*} [CommSemiring R] [
   Units.ext (f.commutes q)
 
 /-! ### The kernel of an augmentation -/
+
+/-- An augmentation `φ : A →ₐ[R] R` is surjective, since `φ (algebraMap R A x) = x`. -/
+theorem AlgHom.augmentation_surjective {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    (φ : A →ₐ[R] R) : Function.Surjective φ :=
+  Function.LeftInverse.surjective φ.commutes
 
 /-- The kernel of an augmentation to a field is a maximal ideal, even when the algebra is
 not commutative. -/

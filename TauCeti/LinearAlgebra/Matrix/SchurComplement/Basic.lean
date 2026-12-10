@@ -51,6 +51,9 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
 
 * `Matrix.PosSemidef.schur_complement₂₂` and `Matrix.PosSemidef.schur_complement₁₁`:
   positivity of generalized Schur complements, without invertibility of the pivot block.
+* `Matrix.PosSemidef.inv_sub_mul_inv_conjTranspose_mul_mul_mul_conjTranspose`:
+  the inverse of an invertible positive semidefinite matrix dominates the prolongated inverse
+  of its compression.
 * `Matrix.inv_inv_apply_self_eq_sub`: the reciprocal of `(A⁻¹) i i` is the scalar Schur
   complement of the complementary principal block, whenever that block is invertible.
 * `Matrix.PosDef.inv_inv_apply_self_eq_sub`: the same identity for positive-definite matrices,
@@ -75,6 +78,8 @@ Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the s
 
 * R. A. Horn, C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press, 2013,
   §0.7.4 (the Sherman–Morrison–Woodbury formula).
+* W. Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, 2nd ed., Springer,
+  2016, Lemma 11.53, p. 308 (the inverse defect in the Galerkin setting).
 -/
 
 public section
@@ -149,6 +154,23 @@ theorem PosSemidef.schur_complement₁₁ [Fintype m]
   simpa only [conjTranspose_conjTranspose] using hswap'.schur_complement₂₂ hP hPAP
 
 end Generalized
+
+/-- The inverse of an invertible positive semidefinite matrix dominates the prolongation of
+the inverse of its compression. This also holds for singular compressions, since the totalized
+matrix inverse then vanishes. -/
+theorem PosSemidef.inv_sub_mul_inv_conjTranspose_mul_mul_mul_conjTranspose {m n R : Type*}
+    [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    [CommRing R] [PartialOrder R] [StarRing R] {A : Matrix m m R}
+    (hA : A.PosSemidef) (hAu : IsUnit A) (P : Matrix m n R) :
+    (A⁻¹ - P * (Pᴴ * A * P)⁻¹ * Pᴴ).PosSemidef := by
+  let := hAu.invertible
+  have hblock : (fromBlocks A⁻¹ P Pᴴ (Pᴴ * A * P)).PosSemidef := by
+    simpa [conjTranspose_fromCols_eq_fromRows_conjTranspose, conjTranspose_mul,
+      hA.isHermitian.inv.eq, mul_fromCols, fromRows_mul_fromCols, Matrix.mul_assoc] using
+      hA.conjTranspose_mul_mul_same (fromCols A⁻¹ P)
+  have hC := hA.conjTranspose_mul_mul_same P
+  refine hblock.schur_complement₂₂ hC.inv.isHermitian ?_
+  rcases nonsing_inv_cancel_or_zero (Pᴴ * A * P) with ⟨h, _⟩ | h <;> simp [h]
 
 section RankOne
 

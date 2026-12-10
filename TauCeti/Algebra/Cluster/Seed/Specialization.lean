@@ -7,11 +7,13 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Specialization
 public import TauCeti.Algebra.Cluster.Seed.CentralFrozenExtension
+public import TauCeti.Algebra.Cluster.Seed.Mutation
+public import TauCeti.Algebra.QuantumTorus.Specialization
 
 import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 
 /-!
-# Specialization of central frozen extensions along mutations
+# Specialization of seeds
 
 Given a central frozen extension `t` of `s` and algebra maps `f : A →ₐ[R] D` and `g : A →ₐ[R] B`
 from a common source algebra `A` with `f` injective, specialization transports paired
@@ -19,6 +21,10 @@ representatives of the coordinates along simultaneous mutations whenever each ne
 coordinate lies in `f.range`. In particular, finite Laurent representatives in the initial
 extended quantum torus specialize to the corresponding coordinates of the original seed along
 any such path via `TauCeti.BasedChart.specializeFrozen`.
+
+Evaluating the Laurent parameter at one sends the finite Laurent representative of an
+exchange element to the classical exchange element in any chart of the specialized
+polynomial data at unit parameter. This applies to all coordinates of a one-step mutation.
 -/
 
 public section
@@ -213,5 +219,51 @@ theorem IsCentralFrozenExtension.specializeFrozen_coordinates_of_path
     hw i ha
 
 end InitialTorus
+
+end TauCeti.Seed
+
+open LaurentPolynomial
+
+namespace TauCeti.Seed
+
+variable {R I K D F : Type*} [CommSemiring R] [Fintype I] [DecidableEq I]
+  {row : K ↪ I} [Semiring D] [Algebra R[T;T⁻¹] D] [Semiring F] [Algebra R F]
+  {s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D}
+  {t : Seed (CoefficientSystem.trivial R) row 1 F}
+
+/-- When the classical seed has the specialized polynomial data, specializing any
+representative of the quantum exchange element in its source chart evaluates to the classical
+exchange element. -/
+theorem specializeOne_eval_exchangeElement (k : K)
+    (hstate : t.state = s.state.map (laurentEval (1 : Rˣ)).toRingHom.toMonoidWithZeroHom)
+    {p : QuantumTorus R[T;T⁻¹] (I →₀ ℤ) (genericUnit R) s.form}
+    (hp : s.chart.eval p = s.exchangeElement k) :
+    (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) t.chart).val
+      (QuantumTorus.specializeOne s.form p) = t.exchangeElement k := by
+  have hp' := s.chart.eval_injective (hp.trans (s.exchangeElement_eq_eval k))
+  rw [hp', t.exchangeElement_def]
+  simp [hstate, QuantumTorus.specializeOne_smul]
+
+variable [DecidableEq K] {s' : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D}
+  {t' : Seed (CoefficientSystem.trivial R) row 1 F} {k : K}
+
+/-- In corresponding source charts, each coordinate of the next quantum seed specializes
+to the corresponding classical coordinate. The quantum representative belongs to the source
+torus, where it is uniquely determined by the faithful chart. -/
+theorem IsMutation.specializeOne_eval_coordinate (hs : s.IsMutation k s')
+    (ht : t.IsMutation k t')
+    (hstate : t.state = s.state.map (laurentEval (1 : Rˣ)).toRingHom.toMonoidWithZeroHom)
+    (i : I) {p : QuantumTorus R[T;T⁻¹] (I →₀ ℤ) (genericUnit R) s.form}
+    (hp : s.chart.eval p = (s'.chart.monomial (Finsupp.single i 1) : D)) :
+    (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) t.chart).val
+      (QuantumTorus.specializeOne s.form p) = (t'.chart.monomial (Finsupp.single i 1) : F) := by
+  obtain rfl | hi := eq_or_ne i (row k)
+  · rw [hs.coordinate_eq] at hp
+    rw [ht.coordinate_eq]
+    exact specializeOne_eval_exchangeElement k hstate hp
+  · rw [hs.coordinate_eq_of_ne i hi] at hp
+    have hp' := s.chart.eval_injective (hp.trans (s.chart.eval_monomial _).symm)
+    rw [hp', ht.coordinate_eq_of_ne i hi]
+    simp
 
 end TauCeti.Seed

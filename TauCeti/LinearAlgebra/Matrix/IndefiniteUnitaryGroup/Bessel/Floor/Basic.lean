@@ -97,6 +97,8 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `x⁻¹ s e_a` when `s ∈ H_a` has the unit pivot `x = s_{e*_a, e_a}`;
   `TauCeti.inv_mul_mem_floorFixingSubgroup_succ`: if `s ∈ Q_{a+1} ∩ H_a` and `ν ∈ 𝒩_a`
   send `e*_a` to the same vector, then `ν⁻¹ s ∈ H_{a+1}`.
+* `TauCeti.det_submatrix_mul_splitWeylElement`: for `s ∈ Q_j` and `a < j`, the minor of `s w_p`
+  on the rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a` is `p₀ ⋯ p_a s_{i, e*_a}`.
 * `TauCeti.besselSimpleRootSum_mul`, `TauCeti.besselSimpleRootSum_inv`,
   `TauCeti.besselSimpleRootSum_eq_zero_of_mem_besselH`: `σ` is additive on `S` and vanishes on `H`.
 * `TauCeti.trace_besselTraceMatrix_mul`: `tr(C u) = σ(u) + star σ(u⁻¹)` for every `u ∈ G_T`, and
@@ -125,9 +127,14 @@ dependence of `w_p` on its parameters and the integrality of `w_p` follow the fi
 `New.Filling.weylElem_congr`, `New.Filling.weylOn_mem_intGL`), as does the triviality of an
 element of `U` fixing every `e*_b`, which is used there.
 The quotient of two Weyl elements follows the file `src/New/Spanning/Frames/Lengths.lean`
-(declarations `New.Floors.weylRatio`, `New.Floors.coe_weylRatio`). The matrix `C` and its trace
-formula follow the file `src/Lib/DiscreteSeries/Bessel/SchurBound.lean` (declarations
-`New.Filling.besselCharMatrix` and `New.Filling.trace_besselCharMatrix_mul`).
+(declarations `New.Floors.weylRatio`, `New.Floors.coe_weylRatio`). The minor of `s w_p` on the
+rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a` follows a step of
+`New.Floors.Size.head_prod_mul_dual_mem_ofSize` in the file
+`src/New/Spanning/Frames/TwoGauges.lean` of
+https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0) at commit `bc0e48a9c6`,
+which descends from grh-lean. The matrix `C` and its trace formula follow the file
+`src/Lib/DiscreteSeries/Bessel/SchurBound.lean` (declarations `New.Filling.besselCharMatrix` and
+`New.Filling.trace_besselCharMatrix_mul`).
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -490,7 +497,7 @@ variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype 
 
 /-- For `s ∈ Q_l` and `j ≤ l`, the column of `s` at each of the first `j` frame vectors `f_b` is
 that of `1` outside the rows `f_a` with `a < b`. -/
-private theorem apply_besselFrame_castLE_of_mem_partialUnitriangularSubgroup {l j : ℕ}
+theorem apply_besselFrame_castLE_of_mem_partialUnitriangularSubgroup {l j : ℕ}
     (hjϱ : j ≤ ϱ + 1) (hjl : j ≤ l) {s : unitaryGroupOf (splitGram ϱ T)}
     (hs : s ∈ partialUnitriangularSubgroup ϱ T l)
     (k : BesselIndex ϱ κ) (b : Fin j) (hk : ∀ a, besselFrame (Fin.castLE hjϱ a) = k → b ≤ a) :
@@ -1122,6 +1129,71 @@ theorem besselS_le_normalizer_besselU0 :
   Subgroup.le_normalizer_iff.2 fun _ hs _ hu ↦ conj_mem_besselU0_of_mem_besselS hs hu
 
 end Normalizer
+
+/-! ### A minor of `s w_p` -/
+
+section WeylMinor
+
+variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+
+/-- For `s ∈ Q_j` and `a < j`, the minor of `s w_p` on the rows `e*₀, …, e*_{a-1}, i` and the
+columns `e₀, …, e_a` is `p₀ ⋯ p_a s_{i, e*_a}`: the block is lower triangular, with the `p_b`,
+`b < a`, and `s_{i, e*_a} p_a` on the diagonal. -/
+theorem det_submatrix_mul_splitWeylElement {j : ℕ} (p : Fin ϱ → Rˣ)
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ partialUnitriangularSubgroup ϱ T j) {a : Fin ϱ}
+    (ha : (a : ℕ) < j) (i : BesselIndex ϱ κ) :
+    ((((s * splitWeylElement j p T : unitaryGroupOf (splitGram ϱ T)) :
+        GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+        (fun b : Fin (a + 1) ↦ if b = Fin.last a then i else .inr (.inr (Fin.castLE a.is_lt b)))
+        (besselFrame ∘ Fin.castLE (Nat.le_succ_of_le a.is_lt))).det =
+      (∏ b : Fin (a + 1), (p (Fin.castLE a.is_lt b) : R)) *
+        ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i
+          (.inr (.inr a)) := by
+  set S := ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) with hS
+  set M := (((s * splitWeylElement j p T : unitaryGroupOf (splitGram ϱ T)) :
+      GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix
+    (fun b : Fin (a + 1) ↦ if b = Fin.last a then i else .inr (.inr (Fin.castLE a.is_lt b)))
+    (besselFrame ∘ Fin.castLE (Nat.le_succ_of_le a.is_lt)) with hM
+  -- Below the last row, the rows `e*_b` of `s` are those of `1` on the columns `e*_d`, `b ≤ d`.
+  have h_row (b d : Fin (a + 1)) (hbd : b ≤ d) :
+      S (.inr (.inr (Fin.castLE a.is_lt b))) (.inr (.inr (Fin.castLE a.is_lt d))) =
+        if b = d then 1 else 0 := by
+    have hbd' := Fin.le_def.mp hbd
+    rw [hS, apply_eStar_of_mem_partialUnitriangularSubgroup hs (by simp; omega)
+      fun e he heq ↦ by
+        rw [Sum.inr.injEq, Sum.inr.injEq] at heq
+        rw [← heq] at he
+        simp at he
+        omega]
+    by_cases h : b = d
+    · subst h
+      simp
+    · rw [Matrix.one_apply_ne (by simpa using h), ite_eq_right h]
+  -- `w_p` sends `e_d` to `p_d e*_d`.
+  have h_entry (b d : Fin (a + 1)) : M b d =
+      S (if b = Fin.last a then i else .inr (.inr (Fin.castLE a.is_lt b)))
+        (.inr (.inr (Fin.castLE a.is_lt d))) * p (Fin.castLE a.is_lt d) := by
+    have hd : ((Fin.castLE (Nat.le_succ_of_le a.is_lt) d : Fin (ϱ + 1)) : ℕ) < ϱ := by
+      simp; omega
+    rw [hM, hS, submatrix_apply, Function.comp_apply, besselFrame_eq_inl hd]
+    simp [Fin.castLE, mul_splitWeylMatrix_apply_inl, show (d : ℕ) < j by omega]
+  have h_lower : M.BlockTriangular OrderDual.toDual := fun b d hbd ↦ by
+    have hbd : b < d := OrderDual.toDual_lt_toDual.mp hbd
+    rw [h_entry, ite_eq_right (Fin.ne_last_of_lt hbd), h_row b d hbd.le, ite_eq_right hbd.ne,
+      zero_mul]
+  have h_diag (b : Fin a) : M b.castSucc b.castSucc = p (Fin.castLE a.is_lt b.castSucc) := by
+    rw [h_entry, ite_eq_right (Fin.castSucc_lt_last b).ne, h_row _ _ le_rfl, ite_eq_left rfl,
+      one_mul]
+  have hc : Fin.castLE a.is_lt (Fin.last a) = a := Fin.ext (by simp)
+  have h_last : M (Fin.last a) (Fin.last a) = S i (.inr (.inr a)) * p a := by
+    rw [h_entry, ite_eq_left rfl, hc]
+  rw [det_of_isLowerTriangular _ h_lower, Fin.prod_univ_castSucc, Fin.prod_univ_castSucc, h_last,
+    hc]
+  simp only [h_diag]
+  ring
+
+end WeylMinor
 
 /-! ### Peeling off a floor -/
 

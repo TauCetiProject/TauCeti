@@ -55,28 +55,6 @@ variable {A : Type*}
 
 namespace ImplicitAtlas
 
-/-- The action of `Γ_I` on an invariant subset `C_I` of the thickening `X_I`. -/
-def restrictAct {Γ : A → Type*} [∀ α, Group (Γ α)] {T : Finset A → Type*}
-    [∀ I, TopologicalSpace (T I)] (act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I))
-    (C : ∀ I : Finset A, Set (T I)) (hC : ∀ (I : Finset A) (g : (α : I) → Γ α) (x : T I),
-      x ∈ C I → act I g x ∈ C I) (I : Finset A) : ((α : I) → Γ α) →* (C I ≃ₜ C I) where
-  toFun g := (act I g).subtype fun x ↦ ⟨hC I g x, fun h ↦ by
-    simpa [map_inv] using hC I g⁻¹ _ h⟩
-  map_one' := by
-    ext
-    simp
-  map_mul' g g' := by
-    ext
-    simp
-
-@[simp]
-theorem coe_restrictAct_apply {Γ : A → Type*} [∀ α, Group (Γ α)] {T : Finset A → Type*}
-    [∀ I, TopologicalSpace (T I)] {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
-    {C : ∀ I : Finset A, Set (T I)} {hC : ∀ (I : Finset A) (g : (α : I) → Γ α) (x : T I),
-      x ∈ C I → act I g x ∈ C I} {I : Finset A} (g : (α : I) → Γ α) (x : C I) :
-    (restrictAct act C hC I g x : T I) = act I g x :=
-  (rfl)
-
 variable [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
   {E : A → Type*} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
   [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}
@@ -160,6 +138,11 @@ private def subFootprintMap (hC : 𝒜.IsSubthickening C) {I J : Finset A} (h : 
     (x : kuranishiZeroSet (subKuranishi 𝒜 C) I J) : C I :=
   ⟨𝒜.footprintMap h (zeroSetInclusion x), (hC.footprintMap_mem_iff h _).2 x.val.property⟩
 
+private theorem coe_subFootprintMap {I J : Finset A} (h : I ⊆ J)
+    (x : kuranishiZeroSet (subKuranishi 𝒜 C) I J) :
+    (subFootprintMap hC h x : T I) = 𝒜.footprintMap h (zeroSetInclusion x) :=
+  (rfl)
+
 private theorem mem_range_subFootprintMap {I J : Finset A} (h : I ⊆ J) {y : C I} :
     y ∈ range (subFootprintMap hC h) ↔ (y : T I) ∈ range (𝒜.footprintMap h) := by
   refine ⟨fun ⟨x, hx⟩ ↦ ⟨zeroSetInclusion x, congrArg Subtype.val hx⟩, fun ⟨z, hz⟩ ↦ ?_⟩
@@ -198,16 +181,24 @@ noncomputable def restrictThickening (hC : 𝒜.IsSubthickening C) (Y : Set X)
   baseHomeomorph := 𝒜.baseHomeomorph.sets hY
   kuranishi := subKuranishi 𝒜 C
   continuous_kuranishi I α := (𝒜.continuous_kuranishi I α).comp continuous_subtypeVal
-  kuranishi_act I α g x := 𝒜.kuranishi_act I α g x
+  kuranishi_act I α g x := by
+    simpa only [subKuranishi_apply, coe_restrictAct_apply] using 𝒜.kuranishi_act I α g x
   regLocus I := Subtype.val ⁻¹' 𝒜.regLocus I
   isOpen_regLocus I := (𝒜.isOpen_regLocus I).preimage continuous_subtypeVal
-  act_mem_regLocus I g x hx := 𝒜.act_mem_regLocus I g x hx
+  act_mem_regLocus I g x hx := by
+    simpa only [mem_preimage, coe_restrictAct_apply] using 𝒜.act_mem_regLocus I g x hx
   footprintMap _ _ := subFootprintMap hC
   continuous_footprintMap _ _ h :=
     ((𝒜.continuous_footprintMap h).comp
       isEmbedding_zeroSetInclusion.continuous).subtype_mk _
-  footprintMap_act _ _ h g x hx := Subtype.ext
-    (𝒜.footprintMap_act h g (zeroSetInclusion x) (mem_kuranishiZeroSet_subKuranishi.1 hx))
+  footprintMap_act _ _ h g x hx := Subtype.ext <| by
+    have hx' := mem_kuranishiZeroSet_subKuranishi.1 hx
+    rw [coe_restrictAct_apply] at hx'
+    rw [coe_subFootprintMap, coe_restrictAct_apply, coe_subFootprintMap,
+      ← 𝒜.footprintMap_act h g _ hx']
+    congr 1
+    ext
+    simp only [coe_zeroSetInclusion, coe_restrictAct_apply]
   footprintMap_self I x := Subtype.ext (𝒜.footprintMap_self I x)
   footprintMap_footprintMap _ _ _ hIJ hJK x hx hx' :=
     Subtype.ext (𝒜.footprintMap_footprintMap hIJ hJK (zeroSetInclusion x)
@@ -231,7 +222,8 @@ noncomputable def restrictThickening (hC : 𝒜.IsSubthickening C) (Y : Set X)
   mem_regLocus_of_footprintMap_mem _ _ h x hx :=
     𝒜.mem_regLocus_of_footprintMap_mem h (zeroSetInclusion x) hx
   eq_one_of_act_eq _ _ h x hx g hg hgx :=
-    𝒜.eq_one_of_act_eq h (zeroSetInclusion x) hx g hg (congrArg Subtype.val hgx)
+    𝒜.eq_one_of_act_eq h (zeroSetInclusion x) hx g hg <| by
+      simpa only [coe_restrictAct_apply, coe_zeroSetInclusion] using congrArg Subtype.val hgx
   exists_footprintMap_eq y := by
     obtain ⟨I, x, hreg, hx⟩ := 𝒜.exists_footprintMap_eq y.val
     have hxC : x.val ∈ C I := (hC.footprintMap_mem_iff _ x).1 <| by

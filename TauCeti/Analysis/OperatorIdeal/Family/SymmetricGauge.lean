@@ -54,6 +54,8 @@ operator-norm family: it is the `p = ∞` endpoint of the Schatten scale.
 * `TauCeti.SymmetricGauge.opGauge_le_of_singularValue_le`: if `aₙ(S) ≤ c aₙ(T)` for every `n`,
   then `Φ(S) ≤ c Φ(T)`.
 * `TauCeti.SymmetricGauge.opGauge_comp_comp_le`: `Φ(A T B) ≤ ‖A‖ Φ(T) ‖B‖`.
+* `TauCeti.SymmetricGauge.opGauge_comp_le_left`, `TauCeti.SymmetricGauge.opGauge_comp_le_right`:
+  the one-sided bounds `Φ(A T) ≤ ‖A‖ Φ(T)` and `Φ(T B) ≤ Φ(T) ‖B‖`.
 * `TauCeti.SymmetricGauge.opGauge_comp_comp_le_self`: `Φ(A T B) ≤ Φ(T)` for contractions `A`, `B`.
 * `TauCeti.SymmetricGauge.opGauge_le_of_forall_kyFanGauge_le`: Ky Fan domination implies
   domination of the induced gauges.
@@ -144,6 +146,19 @@ theorem opGauge_comp_comp_le (A : G →L[𝕜] H) (T : F →L[𝕜] G) (B : E �
   have := Φ.opGauge_le_of_singularValue_le (c := ‖A‖₊ * ‖B‖₊) fun n ↦
     (singularValue_comp_comp_le A T B n).trans_eq (mul_right_comm _ _ _)
   rwa [ENNReal.coe_mul, mul_right_comm, ← eNorm_eq_nnNorm, ← eNorm_eq_nnNorm] at this
+
+/-- Left ideal inequality for the induced gauge: `Φ(A T) ≤ ‖A‖ Φ(T)`. -/
+theorem opGauge_comp_le_left (A : F →L[𝕜] G) (T : E →L[𝕜] F) :
+    Φ.opGauge (A ∘L T) ≤ ‖A‖ₑ * Φ.opGauge T := by
+  rw [eNorm_eq_nnNorm]
+  exact Φ.opGauge_le_of_singularValue_le (A.singularValue_comp_le_left T)
+
+/-- Right ideal inequality for the induced gauge: `Φ(T B) ≤ Φ(T) ‖B‖`. -/
+theorem opGauge_comp_le_right (T : F →L[𝕜] G) (B : E →L[𝕜] F) :
+    Φ.opGauge (T ∘L B) ≤ Φ.opGauge T * ‖B‖ₑ := by
+  rw [eNorm_eq_nnNorm, mul_comm]
+  exact Φ.opGauge_le_of_singularValue_le fun n ↦
+    (T.singularValue_comp_le_right B n).trans_eq (mul_comm _ _)
 
 /-- Composition on both sides by contractions does not increase the induced gauge. -/
 theorem opGauge_comp_comp_le_self {A : G →L[𝕜] H} (hA : ‖A‖ ≤ 1) (T : F →L[𝕜] G)
