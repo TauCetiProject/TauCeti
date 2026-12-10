@@ -53,6 +53,8 @@ Conversely every such process is a martingale for the binary filtration.
   Paley–Walsh filtration is a Paley–Walsh martingale, up to null sets.
 * `TauCeti.martingale_paleyWalshProcess`: conversely, every Paley–Walsh process is a martingale
   for the binary filtration.
+* `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process is a
+  function of the first `j.toNat` bits, so it is adapted to the binary filtration.
 
 ## References
 
@@ -352,7 +354,7 @@ theorem paleyWalshProcess_natCast_add_one (n : ℕ) (ω : Ω) :
 
 /-- The term added to the Paley–Walsh process at time `k + 1` is a function of the first `k + 1`
 bits. -/
-private theorem paleyWalshIncrement_eq_comp_bitPrefix (r : ℕ → Ω → Bool)
+theorem paleyWalshIncrement_eq_comp_bitPrefix (r : ℕ → Ω → Bool)
     (v : (n : ℕ) → (Fin n → Bool) → E) (k : ℕ) : paleyWalshIncrement r v k =
       (fun e : Fin (k + 1) → Bool ↦ if e (Fin.last k) then v k (Fin.init e) else -v k (Fin.init e))
         ∘ bitPrefix r (k + 1) := by
@@ -360,7 +362,7 @@ private theorem paleyWalshIncrement_eq_comp_bitPrefix (r : ℕ → Ω → Bool)
   simp [bitPrefix_succ, Fin.init_snoc]
 
 /-- The term added at time `k + 1` is measurable with respect to the first `k + 1` bits. -/
-private theorem stronglyMeasurable_paleyWalshIncrement (r : ℕ → Ω → Bool)
+theorem stronglyMeasurable_paleyWalshIncrement (r : ℕ → Ω → Bool)
     (v : (n : ℕ) → (Fin n → Bool) → E) (k : ℕ) :
     StronglyMeasurable[MeasurableSpace.comap (bitPrefix r (k + 1)) inferInstance]
       (paleyWalshIncrement r v k) := by
@@ -368,9 +370,46 @@ private theorem stronglyMeasurable_paleyWalshIncrement (r : ℕ → Ω → Bool)
   exact StronglyMeasurable.of_discrete.comp_measurable (comap_measurable _)
 
 /-- For measurable bits, the term added at time `k + 1` is integrable under a finite measure. -/
-private theorem integrable_paleyWalshIncrement [IsFiniteMeasure μ] (hr : ∀ i, Measurable (r i))
+theorem integrable_paleyWalshIncrement [IsFiniteMeasure μ] (hr : ∀ i, Measurable (r i))
     (v : (n : ℕ) → (Fin n → Bool) → E) (k : ℕ) : Integrable (paleyWalshIncrement r v k) μ := by
   rw [paleyWalshIncrement_eq_comp_bitPrefix]
+  exact Integrable.comp_measurable Integrable.of_finite (measurable_bitPrefix hr _)
+
+/-- At time `j` the Paley–Walsh process is a function of the first `j.toNat` bits: the initial
+value `x` plus, for each `k < j`, the signed term `± v k` of the first `k` of those bits. -/
+theorem paleyWalshProcess_eq_comp_bitPrefix (r : ℕ → Ω → Bool) (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) :
+    paleyWalshProcess r x v j = (fun e : Fin j.toNat → Bool ↦ x + ∑ k : Fin j.toNat,
+      if e k then v k (fun i ↦ e (Fin.castLE k.isLt.le i))
+        else -v k (fun i ↦ e (Fin.castLE k.isLt.le i))) ∘ bitPrefix r j.toNat := by
+  ext ω
+  rw [paleyWalshProcess_apply, Function.comp_apply, ← Fin.sum_univ_eq_sum_range]
+  refine congrArg (x + ·) (Finset.sum_congr rfl fun k _ ↦ ?_)
+  -- The first `k` of the first `j.toNat` bits are the first `k` bits.
+  have hk : (fun i : Fin k ↦ r (Fin.castLE k.isLt.le i) ω) = bitPrefix r k ω :=
+    funext fun _ ↦ by simp
+  simp only [bitPrefix_apply, hk]
+
+/-- At time `j` the Paley–Walsh process is measurable with respect to the first `j.toNat`
+bits. -/
+theorem stronglyMeasurable_paleyWalshProcess (r : ℕ → Ω → Bool) (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) :
+    StronglyMeasurable[MeasurableSpace.comap (bitPrefix r j.toNat) inferInstance]
+      (paleyWalshProcess r x v j) := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix]
+  exact StronglyMeasurable.of_discrete.comp_measurable (comap_measurable _)
+
+/-- For measurable bits, the Paley–Walsh process is adapted to their binary filtration. -/
+theorem stronglyAdapted_paleyWalshProcess (hr : ∀ i, Measurable (r i)) (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) :
+    StronglyAdapted (binaryFiltration hr) (paleyWalshProcess r x v) :=
+  stronglyMeasurable_paleyWalshProcess r x v
+
+/-- For measurable bits, the Paley–Walsh process is integrable at each time under a finite
+measure. -/
+theorem integrable_paleyWalshProcess [IsFiniteMeasure μ] (hr : ∀ i, Measurable (r i)) (x : E)
+    (v : (n : ℕ) → (Fin n → Bool) → E) (j : ℤ) : Integrable (paleyWalshProcess r x v j) μ := by
+  rw [paleyWalshProcess_eq_comp_bitPrefix]
   exact Integrable.comp_measurable Integrable.of_finite (measurable_bitPrefix hr _)
 
 end Algebra
@@ -409,27 +448,17 @@ theorem martingale_paleyWalshProcess [CompleteSpace E] (hr : ∀ i, Measurable (
     (v : (n : ℕ) → (Fin n → Bool) → E) :
     Martingale (paleyWalshProcess r x v) (binaryFiltration hr) μ := by
   have := hind.isProbabilityMeasure
-  -- The term added at time `k + 1` is known at every time `j > k`.
-  have hterm (k : ℕ) {j : ℤ} (hkj : k < j.toNat) :
-      StronglyMeasurable[binaryFiltration hr j] (paleyWalshIncrement r v k) := by
-    have hle := (binaryFiltration hr).mono (show ((k + 1 : ℕ) : ℤ) ≤ j by omega)
-    rw [binaryFiltration_apply, Int.toNat_natCast] at hle
-    exact (stronglyMeasurable_paleyWalshIncrement r v k).mono hle
   have hint (k : ℕ) := integrable_paleyWalshIncrement (μ := μ) hr v k
-  have hsum (s : Finset ℕ) : Integrable (fun ω ↦ ∑ k ∈ s, paleyWalshIncrement r v k ω) μ :=
-    integrable_finsetSum _ fun k _ ↦ hint k
-  have hadapted : StronglyAdapted (binaryFiltration hr) (paleyWalshProcess r x v) := fun j ↦
-    stronglyMeasurable_const.add
-      (Finset.stronglyMeasurable_fun_sum _ fun k hk ↦ hterm k (Finset.mem_range.1 hk))
-  have hpw (j : ℤ) : Integrable (paleyWalshProcess r x v j) μ := (integrable_const x).add (hsum _)
-  refine (hadapted.martingale_iff_setIntegral_eq hpw).2 fun i j hij A hA ↦ ?_
+  have hpw (j : ℤ) := integrable_paleyWalshProcess (μ := μ) hr x v j
+  refine ((stronglyAdapted_paleyWalshProcess hr x v).martingale_iff_setIntegral_eq hpw).2
+    fun i j hij A hA ↦ ?_
   -- Between times `i` and `j` the process adds terms whose integrals over `A` vanish.
   have hsplit (ω : Ω) : paleyWalshProcess r x v j ω = paleyWalshProcess r x v i ω +
       ∑ k ∈ Finset.Ico i.toNat j.toNat, paleyWalshIncrement r v k ω := by
     rw [paleyWalshProcess, paleyWalshProcess, add_assoc,
       Finset.sum_range_add_sum_Ico _ (Int.toNat_le_toNat hij)]
   simp only [hsplit]
-  rw [integral_add (hpw i).integrableOn (hsum _).integrableOn,
+  rw [integral_add (hpw i).integrableOn (integrable_finsetSum _ fun k _ ↦ hint k).integrableOn,
     integral_finsetSum _ fun k _ ↦ (hint k).integrableOn, Finset.sum_eq_zero, add_zero]
   intro k hk
   have hA' := (binaryFiltration hr).mono (show i ≤ (k : ℤ) by grind) A hA
