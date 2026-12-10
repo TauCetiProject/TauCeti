@@ -32,7 +32,7 @@ namespace TauCeti.PrimePadicIso
 /-- Lower bounds on the pairings with `v` at `ι` and `ι.conj`, relative to the norm of `z`
 at the respective embedding times `exp (-e)`, and a projected-pairing bound of `exp b` give
 `‖ι.iso (z * star z / ⟪v, v⟫_ℂ)‖ ≤ exp (b + 2 * e)`. -/
-theorem norm_div_inner_self_le_of_test_pairings (ι : PrimePadicIso)
+theorem norm_iso_mul_star_div_inner_self_le_of_test_pairings (ι : PrimePadicIso)
     {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
     {v x y : E} {z : ℂ} {e b : ℝ}
     (hx : ‖ι.iso z‖ * exp (-e) ≤ ‖ι.iso ⟪x, v⟫_ℂ‖)
@@ -83,7 +83,7 @@ theorem heightLe_sq_div_inner_self_of_test_pairings
   · rw [map_mul, norm_mul, two_mul, exp_add]
     exact mul_le_mul (hσ σ) (hstar σ) (norm_nonneg _) (exp_pos _).le
   · obtain ⟨x, y, hx, hy, hp⟩ := htest ι
-    have h := ι.norm_div_inner_self_le_of_test_pairings hx hy hp
+    have h := ι.norm_iso_mul_star_div_inner_self_le_of_test_pairings hx hy hp
     have ha : star (a ι : ℂ) = (a ι : ℂ) := Complex.conj_ofReal (a ι)
     have heq : c * a ι * star (c * a ι) / ⟪v ι, v ι⟫_ℂ =
         c * star c * ((a ι : ℂ) ^ 2 / ⟪v ι, v ι⟫_ℂ) := by
@@ -92,14 +92,13 @@ theorem heightLe_sq_div_inner_self_of_test_pairings
     rwa [heq] at h
   · exact add_le_add_right (hbudget S hS) _
 
-/-- The inverse ratio of normalized squared norms has height bounded by the cost of the
-reference norm, twice the cost of the inverse auxiliary ratios, twice the archimedean cost of the
-clearing scalar and the total local cost. Multiplying by a natural-number modulus to a
-nonnegative power incurs no extra cost, even at primes dividing the modulus. -/
-theorem heightLe_normalized_inner_self_ratio_of_test_pairings
+/-- The family `n₀ / ⟪v ι, v ι⟫_ℂ`, multiplied pointwise by `N ι`, has height at most
+`C + 2 * A + 2 * α + B` under the two tests. Multiplying by any natural number incurs no extra
+height cost. -/
+theorem heightLe_natCast_mul_div_inner_self_of_test_pairings
     {E : PrimePadicIso → Type*} [∀ ι, NormedAddCommGroup (E ι)] [∀ ι, InnerProductSpace ℂ (E ι)]
     {v : ∀ ι, E ι} {a : PrimePadicIso → ℝ} {c n₀ : ℂ} {α B C A : ℝ} {e b : ℕ → ℝ}
-    (N : PrimePadicIso → ℕ) (d : ℕ)
+    (N : PrimePadicIso → ℕ)
     (hc : c ≠ 0) (hσ : ∀ σ : ℂ ≃+* ℂ, ‖σ c‖ ≤ exp α)
     (htest : ∀ ι, ∃ x y : E ι,
       ‖ι.iso (c * a ι)‖ * exp (-e ι.prime) ≤ ‖ι.iso ⟪x, v ι⟫_ℂ‖ ∧
@@ -108,7 +107,7 @@ theorem heightLe_normalized_inner_self_ratio_of_test_pairings
     (hbudget : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime) → ∑ p ∈ S, (b p + 2 * e p) ≤ B)
     (href : HeightLe (fun _ ↦ n₀) C) (haux : HeightLe (fun ι ↦ (a ι : ℂ)⁻¹) A)
     (ha : ∀ ι, v ι ≠ 0 → a ι ≠ 0) :
-    HeightLe (fun ι ↦ (N ι : ℂ) ^ d * (n₀ / ⟪v ι, v ι⟫_ℂ)) (C + 2 * A + 2 * α + B) := by
+    HeightLe (fun ι ↦ (N ι : ℂ) * (n₀ / ⟪v ι, v ι⟫_ℂ)) (C + 2 * A + 2 * α + B) := by
   have hq := heightLe_sq_div_inner_self_of_test_pairings hc hσ htest hbudget
   have hr : HeightLe (fun ι ↦ n₀ / ⟪v ι, v ι⟫_ℂ) (C + 2 * A + 2 * α + B) := by
     refine (href.mul ((haux.pow 2).mul hq)).mono (by push_cast; linarith) fun ι ↦ ?_
@@ -119,6 +118,6 @@ theorem heightLe_normalized_inner_self_ratio_of_test_pairings
         n₀ / ⟪v ι, v ι⟫_ℂ := by
       field_simp [hann]
     simp only [Pi.mul_apply, Pi.pow_apply, heq, le_refl]
-  simpa only [Nat.cast_pow] using hr.natCast_mul (fun ι ↦ N ι ^ d)
+  exact hr.natCast_mul N
 
 end TauCeti.PrimePadicIso
