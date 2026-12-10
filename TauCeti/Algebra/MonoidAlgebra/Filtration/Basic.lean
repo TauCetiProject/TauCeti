@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import TauCeti.RingTheory.FilteredAlgebra.Basic
-public import TauCeti.Algebra.MonoidAlgebra.MonomialDerivation
 import Mathlib.Algebra.MonoidAlgebra.Ideal
+import Mathlib.Algebra.MonoidAlgebra.Support
 
 /-!
 # Monomial filtrations of additive monoid algebras
@@ -15,8 +16,7 @@ import Mathlib.Algebra.MonoidAlgebra.Ideal
 A submonoid of allowed increments and an integral degree function define a filtration of a
 monoid algebra. An exponent has filtration order at least `k` if it is divisible by a monomial
 whose exponent belongs to that submonoid and has degree at least `k`. The degree of the
-remaining factor is unrestricted. A logarithmic derivation shifts the allowed increment by
-its acting degree when this degree belongs to the submonoid.
+remaining factor is unrestricted.
 
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Algebra/MonoidAlgebra/Filtration.lean` at commit `b8e87a259d4a511370e5f8365cc9bc604614d979`
@@ -102,20 +102,5 @@ theorem mem_monomialFiltration_ideal_top_iff (hδ : ∀ p, 0 ≤ δ p) {k : ℕ}
     exact (hn.trans (le_add_of_nonneg_left (hδ q))).trans_eq (map_add δ q n).symm
   · intro hf p hp
     exact ⟨p, mem_top p, hf p hp, 0, (zero_add p).symm⟩
-
-/-- A monomial logarithmic derivation whose degree is an allowed increment raises the
-filtration by any nonnegative lower bound on that degree. -/
-theorem monomialDerivation_mem_monomialFiltration_ideal {S : Type*} [CommSemiring S]
-    {n : M} (hn : n ∈ P) (m : M →+ S) {a b : ℕ} (ha : (a : ℤ) ≤ δ n)
-    {f : S[M]} (hf : f ∈ (P.monomialFiltration δ S).ideal b) :
-    TauCeti.monomialDerivation n m f ∈ (P.monomialFiltration δ S).ideal (a + b) := by
-  classical
-  rw [← f.sum_coeff_single, map_finsuppSum]
-  apply Submodule.sum_mem
-  intro p hp
-  obtain ⟨r, hr, hb, q, rfl⟩ := (P.mem_monomialFiltration_ideal_iff δ).mp hf p hp
-  simp only [TauCeti.monomialDerivation_single, single_mem_monomialFiltration_ideal_iff]
-  refine Or.inr ⟨n + r, P.add_mem hn hr, ?_, q, by ac_rfl⟩
-  simpa only [map_add, Nat.cast_add] using add_le_add ha hb
 
 end AddSubmonoid

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Filtered.Action
 public import TauCeti.Algebra.Lie.TropicalVertex.Action
 public import TauCeti.Algebra.PositiveDegrees.Filtration
+import TauCeti.Algebra.MonoidAlgebra.Filtration.Derivation
 
 /-!
 # The filtered tropical vertex Lie action

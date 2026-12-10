@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.Filtration
+public import TauCeti.Algebra.MonoidAlgebra.Filtration.Basic
 public import TauCeti.Algebra.PositiveDegrees.Basic
 
 /-!

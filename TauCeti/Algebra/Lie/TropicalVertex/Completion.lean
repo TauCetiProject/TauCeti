@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Filtered.BCH
 public import TauCeti.Algebra.Lie.TropicalVertex.FilteredAction
+public import TauCeti.Algebra.Lie.TropicalVertex.Group
 
 /-!
 # Completed tropical vertex actions
@@ -43,10 +44,6 @@ variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) (Q : AddSubmonoid Γ)
 variable [DecidableEq Γ] [Algebra ℚ R]
 
 local notation "ℒ" => grading (R := R) d ρ
-
-/-- The tropical vertex group is the completed BCH group of the logarithmic Lie algebra. -/
-abbrev _root_.TauCeti.tropicalVertexGroup := d.completedBCHGroup (R := ℚ)
-  (fun n : Γ => (grading (R := R) d ρ n).restrictScalars ℚ)
 
 /-- The order-`k` BCH group acts on the matching coefficient quotient by algebra
 automorphisms. -/
