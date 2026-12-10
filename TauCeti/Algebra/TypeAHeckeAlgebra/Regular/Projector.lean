@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Regular.JucysMurphy
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
-import TauCeti.Combinatorics.Young.StandardTableau.Order
+public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import Mathlib.Algebra.BigOperators.Group.List.Lemmas
 import Mathlib.Algebra.BigOperators.Pi
 
@@ -149,6 +149,23 @@ noncomputable def regularPathProjector (Q : ℝ) (t : Σ μ : (n + 1).Partition,
     Matrix (Equiv.Perm (Fin (n + 1))) (Equiv.Perm (Fin (n + 1))) ℝ :=
   ((pathFactors t).map (regularPathFactor Q t)).prod
 
+/-- The regular tableau projector as an ordered product over labels and the other addable
+cells of each preceding diagram. -/
+theorem regularPathProjector_def (Q : ℝ) (t : Σ μ : (n + 1).Partition,
+    StandardYoungTableau (YoungDiagram.ofPartition μ)) :
+    let cell := fun i : Fin (n + 1) =>
+      (t.2.toTableau.symm (Fin.cast (YoungDiagram.card_ofPartition t.1).symm i)).val
+    let initial := fun i : Fin (n + 1) =>
+      t.2.initialDiagram (Fin.cast (YoungDiagram.card_ofPartition t.1).symm i)
+    regularPathProjector Q t =
+      (((List.finRange (n + 1)).flatMap fun i =>
+        ((initial i).addables.erase (cell i)).toList.map (i, ·)).map fun p =>
+          (additiveContent Q (YoungDiagram.cellContent (cell p.1)) -
+            additiveContent Q (YoungDiagram.cellContent p.2))⁻¹ •
+          ((permCoxeterSystem (n + 1)).additiveJucysMurphyMatrix (Real.sqrt Q) p.1 -
+            additiveContent Q (YoungDiagram.cellContent p.2) • 1)).prod := by
+  rfl
+
 /-- The explicit positive-real interpolation is the matrix of left multiplication by the
 algebraic tableau path idempotent. -/
 theorem regularPathProjector_eq_leftMulMatrix (q : ℝˣ) (hq : 0 < (q : ℝ))
@@ -195,8 +212,9 @@ theorem continuousOn_regularPathProjector
     ContinuousOn (fun Q : ℝ => regularPathProjector Q t) (Set.Ioi 0) := by
   apply continuousOn_list_prod (pathFactors t)
   intro p hp
-  exact (((continuousOn_additiveContent_pos _).sub (continuousOn_additiveContent_pos _)).inv₀
-    (fun Q hQ => path_denominator_ne_zero hQ t hp)).smul
+  obtain ⟨hc, hne⟩ := (mem_pathFactors t p.1 p.2).mp hp
+  exact (YoungDiagram.continuousOn_inv_sub_additiveContent_cellContent
+    (pathCell_addable t p.1) hc hne.symm).smul
       (((permCoxeterSystem (n + 1)).continuousOn_additiveJucysMurphyMatrix_sqrt p.1).sub
         ((continuousOn_additiveContent_pos _).smul continuousOn_const))
 
