@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
+import TauCeti.LinearAlgebra.BilinearForm.Restrict
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 import TauCeti.QuantumGroups.HalfAlgebra.Grading
@@ -90,14 +91,13 @@ theorem rank_halfWordGram :
   -- The word evaluations in this degree determine a vector of the piece.
   have heval : Function.Injective (evaluate.domRestrict (halfGradedPiece χ hχ ν)) := by
     refine LinearMap.ker_eq_bot.mp (LinearMap.ker_eq_bot'.mpr fun x hx => ?_)
-    apply (halfPairing_restrict_nondegenerate χ hχ ν).2 x
-    have hker : halfGradedPiece χ hχ ν ≤ LinearMap.ker ((halfPairing χ hχ).flip x) := by
-      refine hspan.le.trans (Submodule.span_le.mpr ?_)
-      rintro _ ⟨w, rfl⟩
-      apply LinearMap.mem_ker.mpr
-      simpa only [evaluate, LinearMap.domRestrict_apply, LinearMap.pi_apply, Pi.zero_apply,
-        LinearMap.BilinForm.flip_apply] using congrFun hx w
-    exact fun y => LinearMap.mem_ker.mp (hker y.property)
+    have hrefl := (isSymm_halfPairing χ hχ).isRefl
+    apply Subtype.ext
+    refine (hrefl.restrict_span_range_nondegenerate_iff e).mp
+      (hspan ▸ halfPairing_restrict_nondegenerate χ hχ ν) x (hspan ▸ x.property) fun w => ?_
+    apply hrefl.eq_zero
+    simpa only [evaluate, LinearMap.domRestrict_apply, LinearMap.pi_apply, Pi.zero_apply] using
+      congrFun hx w
   have hcol : (halfWordGram χ ν).col = evaluate ∘ e := by
     funext w u
     simp only [Matrix.col, Matrix.transpose_apply, halfWordGram_apply, Function.comp_apply,

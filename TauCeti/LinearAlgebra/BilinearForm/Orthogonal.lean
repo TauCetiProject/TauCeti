@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Restrict
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.DirectSum.Component
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.SesquilinearForm.Isotropic
@@ -228,25 +230,22 @@ theorem apply_decompose_left_eq_apply_decompose_right (B : LinearMap.BilinForm K
     [DecidableEq ι] (N : ι → Submodule K V) [DirectSum.Decomposition N]
     (hO : ∀ i j, i ≠ j → ∀ x ∈ N i, ∀ y ∈ N j, B x y = 0) (i : ι) (x y : V) :
     B (DirectSum.decompose N x i) y = B x (DirectSum.decompose N y i) := by
-  have project (C : LinearMap.BilinForm K V)
-      (hC : ∀ j k, j ≠ k → ∀ a ∈ N j, ∀ b ∈ N k, C a b = 0)
-      {b : V} (hb : b ∈ N i) (a : V) : C (DirectSum.decompose N a i) b = C a b := by
-    induction a using DirectSum.Decomposition.inductionOn N with
-    | zero => simp
-    | homogeneous z =>
-      rename_i j
-      by_cases h : j = i
-      · subst j
-        rw [DirectSum.decompose_of_mem_same N z.property]
-      · rw [DirectSum.decompose_of_mem_ne N z.property h, map_zero, LinearMap.zero_apply,
-          hC j i h z z.property b hb]
-    | add a z ha hz => simp only [DirectSum.decompose_add, DirectSum.add_apply,
-        Submodule.coe_add, map_add, LinearMap.add_apply, ha, hz]
-  calc
-    B (DirectSum.decompose N x i) y = B (DirectSum.decompose N x i) (DirectSum.decompose N y i) :=
-      (project B.flip (fun j k h a ha b hb ↦ hO k j h.symm b hb a ha)
-        (DirectSum.decompose N x i).property y).symm
-    _ = B x (DirectSum.decompose N y i) := project B hO (DirectSum.decompose N y i).property x
+  have h : B.compLeft (TauCeti.homogeneousComponent N i) =
+      B.compRight (TauCeti.homogeneousComponent N i) := by
+    apply DirectSum.decompose_lhom_ext₂ N N
+    intro j k a ha b hb
+    have component {l : ι} {z : V} (hz : z ∈ N l) :
+        TauCeti.homogeneousComponent N i z = if l = i then z else 0 := by
+      simpa only [TauCeti.homogeneousComponent_apply, TauCeti.homogeneousProj_apply] using
+        TauCeti.coe_homogeneousProj_apply_of_mem (η := i) N hz
+    rw [compLeft_apply, compRight_apply, component ha, component hb]
+    split_ifs with hj hk hk
+    · rfl
+    · simp [hO j k (fun h => hk (h.symm.trans hj)) a ha b hb]
+    · simp [hO j k (fun h => hj (h.trans hk)) a ha b hb]
+    · simp
+  simpa only [compLeft_apply, compRight_apply, TauCeti.homogeneousComponent_apply] using
+    congrArg (fun C : LinearMap.BilinForm K V => C x y) h
 
 /-- A nondegenerate bilinear form remains nondegenerate on each summand of a pairwise orthogonal
 decomposition. -/

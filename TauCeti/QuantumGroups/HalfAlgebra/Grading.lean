@@ -75,12 +75,8 @@ variable [CommRing R] [DecidableEq I] (χ : I → I → R) (hχ : ∀ i j, χ i 
 abbrev halfGradedPiece : (I →₀ ℕ) → Submodule R (Half χ hχ) :=
   GradedAlgebra.quotientPiece 𝒯 (halfIdeal χ hχ)
 
-/-- The half algebra is the internal direct sum of its multidegree components. -/
-theorem isInternal_halfGradedPiece : DirectSum.IsInternal (halfGradedPiece χ hχ) :=
-  GradedAlgebra.isInternal_quotientPiece 𝒯 _ (isHomogeneous_halfIdeal χ hχ)
-
 instance : GradedAlgebra (halfGradedPiece χ hχ) :=
-  (isInternal_halfGradedPiece χ hχ).gradedAlgebra
+  GradedAlgebra.gradedAlgebraQuotientPiece 𝒯 (halfIdeal χ hχ) (isHomogeneous_halfIdeal χ hχ)
 
 /-- An element of the half algebra lies in a multidegree component exactly when it has a
 representative of that multidegree. -/
@@ -89,21 +85,16 @@ theorem mem_halfGradedPiece_iff {ν : I →₀ ℕ} {x : Half χ hχ} :
   simpa only [halfMk_def, Ideal.Quotient.mkₐ_eq_mk] using
     (GradedAlgebra.mem_quotientPiece_iff 𝒯 (halfIdeal χ hχ) (i := ν) (x := x))
 
-/-- A homogeneous representative has a homogeneous image of the same degree. -/
-theorem halfMk_mem_halfGradedPiece {ν : I →₀ ℕ} {x : FreeAlgebra R I} (hx : x ∈ 𝒯 ν) :
-    halfMk χ hχ x ∈ halfGradedPiece χ hχ ν :=
-  (mem_halfGradedPiece_iff χ hχ).2 ⟨x, hx, rfl⟩
-
 /-- A simple generator has its simple multidegree. -/
 theorem halfGenerator_mem_halfGradedPiece (i : I) :
     halfGenerator χ hχ i ∈ halfGradedPiece χ hχ (Finsupp.single i 1) := by
-  rw [← halfMk_ι]
-  exact halfMk_mem_halfGradedPiece χ hχ (mem_wordSpan_self (ι R) deg i)
+  rw [← halfMk_ι, halfMk_def, Ideal.Quotient.mkₐ_eq_mk]
+  exact GradedAlgebra.mk_mem_quotientPiece 𝒯 (halfIdeal χ hχ) (mem_wordSpan_self (ι R) deg i)
 
 /-- The projection to the half algebra preserves the multidegree. -/
 def halfMkGraded : 𝒯 →ₐᵍ[R] halfGradedPiece χ hχ where
   toAlgHom := halfMk χ hχ
-  map_mem := halfMk_mem_halfGradedPiece χ hχ
+  map_mem := fun hx => (mem_halfGradedPiece_iff χ hχ).2 ⟨_, hx, rfl⟩
 
 /-- The graded projection sends a free element to its class in the half algebra. -/
 @[simp]
