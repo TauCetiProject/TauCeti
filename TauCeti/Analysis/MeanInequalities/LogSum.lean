@@ -42,10 +42,15 @@ When `∑ a = ∑ b` the log-sum inequality is the Gibbs inequality.
   `-log (∑ a, w a) ≤ ∑ a, y a * log (y a / w a)`, with equality exactly at the normalized weights
   `TauCeti.normalizeWeights w`. This is the variational characterization of the Gibbs
   distribution `w / ∑ w`.
+* `TauCeti.sum_mul_le_log_sum_mul_exp`, `TauCeti.log_sum_mul_exp_le_sum_normalizeWeights_mul`:
+  for a point `p` of the probability simplex and a function `x`, the `p`-mean of `x` is at most
+  `log (∑ i, p i * exp (x i))` (Jensen's inequality for `exp`), and this logarithm is at most the
+  mean of `x` under the Gibbs distribution `normalizeWeights fun i ↦ p i * exp (x i)`.
 
-The proofs are Jensen's inequality for the strictly convex function `x ↦ x * log x`
-(`Real.strictConvexOn_mul_log`) with weights `b i / ∑ b` at the points `a i / b i`, and its
-equality case `StrictConvexOn.eq_of_le_map_sum`.
+The proofs of the log-sum inequality are Jensen's inequality for the strictly convex function
+`x ↦ x * log x` (`Real.strictConvexOn_mul_log`) with weights `b i / ∑ b` at the points
+`a i / b i`, and its equality case `StrictConvexOn.eq_of_le_map_sum`. The bound by the Gibbs
+mean is the log-sum inequality for the Gibbs distribution against `p`.
 
 ## References
 
