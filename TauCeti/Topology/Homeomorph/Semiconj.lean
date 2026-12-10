@@ -27,6 +27,8 @@ intertwining two homeomorphisms also intertwines all of their integer powers.
   corresponding iterate.
 * `Homeomorph.coe_pow_symm`: the underlying function of the inverse of a natural power of a
   homeomorphism is the corresponding iterate of its inverse.
+* `Homeomorph.coe_zpow_neg_natCast`: the underlying function of a negative power of a homeomorphism
+  is the corresponding iterate of its inverse.
 * `Homeomorph.coe_zpow`: the underlying function of a power of a homeomorphism is the underlying
   function of the corresponding power of its underlying equivalence.
 * `Homeomorph.zpow_add_apply`: applying `f ^ (m + n)` is applying `f ^ n` and then `f ^ m`.
@@ -54,6 +56,11 @@ iterate of its inverse. -/
 @[simp]
 theorem coe_pow_symm (f : X ≃ₜ X) (n : ℕ) : ⇑(f ^ n).symm = f.symm^[n] := by
   rw [← inv_def, ← inv_pow, inv_def, coe_pow]
+
+/-- The underlying function of the `(-n)`-th power of a homeomorphism, for `n : ℕ`, is the `n`-th
+iterate of its inverse. -/
+theorem coe_zpow_neg_natCast (f : X ≃ₜ X) (n : ℕ) : ⇑(f ^ (-(n : ℤ))) = f.symm^[n] := by
+  rw [zpow_neg, zpow_natCast, inv_def, coe_pow_symm]
 
 /-- The underlying function of an integer power of a homeomorphism is the underlying function of
 the corresponding power of its underlying equivalence. -/
