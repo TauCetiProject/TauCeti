@@ -15,6 +15,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.TwoBlockLabel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
 import Mathlib.Algebra.CharP.Basic
+import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
@@ -257,6 +258,18 @@ theorem e_ne_zero : T.e ≠ 0 := fun h ↦ by
   have h5 := T.five_le_pow
   rw [h, pow_zero] at h5
   omega
+
+/-- The prime of a Frobenius cycle is not a unit in the source local ring. -/
+theorem not_isUnit_natCast_p : ¬ IsUnit (T.p : W) := by
+  have := T.neZero
+  have := T.finite_residueField
+  let : Fintype (ResidueField W) := Fintype.ofFinite _
+  have : Fact T.p.Prime := ⟨T.prime⟩
+  have hdvd : T.p ∣ Fintype.card (ResidueField W) := by
+    rw [← Nat.card_eq_fintype_card, T.card_residueField, ← pow_mul]
+    exact dvd_pow_self _ (mul_ne_zero T.e_ne_zero (NeZero.ne N))
+  intro h
+  exact not_isUnit_prime_of_dvd_card hdvd (by simpa using h.map (residue W))
 
 /-- The cycle prime `p` is at most the Frobenius power `P = p ^ e`. -/
 theorem p_le_P : T.p ≤ T.P := by

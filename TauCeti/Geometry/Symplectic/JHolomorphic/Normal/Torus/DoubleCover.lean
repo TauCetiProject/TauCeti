@@ -103,7 +103,8 @@ the determinant sign of the pulled-back operator on `ℂ ⧸ 2Λ` is the product
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`), the sign that
 `TauCeti.coverTwistSign` prescribes to this cover. More generally, a cover of degree a power of two
 is a tower of double covers, and its twisted signs are compared with the cover signs in
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwoPowerCover`.
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.TwoPowerCover`, and those of every finite
+cover in `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.TwistSign`.
 
 The coefficients are given on each torus, with the relations between their lifts to the plane as
 hypotheses, so the statements apply to any choice of realization of the coefficients.

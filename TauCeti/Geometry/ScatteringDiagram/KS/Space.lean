@@ -15,6 +15,7 @@ A Kontsevich–Soibelman space identifies the ambient vector space with the real
 of a degree lattice, compatibly with the integral dual lattice. Evaluating at a degree gives
 the real normal that coorients a wall. The cutoff functional determines a point on the positive
 side of every hyperplane indexed by a nonzero allowed degree.
+For a finite free degree group, an integral lattice indexed by its dual determines such a model.
 
 ## References
 
@@ -113,6 +114,12 @@ theorem normal_degreePoint_pos (d : PositiveDegrees N) {n : N}
     (hn : n ∈ d.monoid) (hn0 : n ≠ 0) : 0 < s.normal n (s.degreePoint d) := by
   simpa only [normal_apply, evaluation_degreePoint] using
     (Int.cast_pos.mpr (d.degree_pos hn hn0) : (0 : ℝ) < d.degree n)
+
+/-- Every nonzero allowed degree defines a nonzero normal. -/
+theorem normal_ne_zero (d : PositiveDegrees N) {n : N}
+    (hn : n ∈ d.monoid) (hn0 : n ≠ 0) : s.normal n ≠ 0 := by
+  intro he
+  simpa only [he, LinearMap.zero_apply, lt_self_iff_false] using s.normal_degreePoint_pos d hn hn0
 
 end KSSpace
 

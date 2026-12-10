@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Convex.Uniform
+public import Mathlib.Analysis.Convex.Uniform.Space
 public import TauCeti.Geometry.Symplectic.Floer.Transversality.Parametric
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Fredholm.Stabilization.Compact
