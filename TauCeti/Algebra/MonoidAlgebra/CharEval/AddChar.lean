@@ -30,14 +30,14 @@ noncomputable def characterEval {A S : Type*} [AddMonoid A] [Ring S]
 @[simp] theorem characterEval_single {A S : Type*} [AddMonoid A] [Ring S]
     (ψ : AddChar A S) (a : A) (n : ℤ) :
     characterEval ψ (AddMonoidAlgebra.single a n) = (n : S) * ψ a := by
-  rw [characterEval, AddMonoidAlgebra.lift_single, zsmul_eq_mul]
-  rfl
+  rw [characterEval, AddMonoidAlgebra.lift_single, zsmul_eq_mul, AddChar.toMonoidHom_apply,
+    toAdd_ofAdd]
 
 /-- The canonical group-ring generator evaluates to the character value. -/
 theorem characterEval_of {A S : Type*} [AddMonoid A] [Ring S]
     (ψ : AddChar A S) (a : Multiplicative A) :
-    characterEval ψ (AddMonoidAlgebra.of ℤ A a) = ψ a.toAdd :=
-  AddMonoidAlgebra.lift_of _ _
+    characterEval ψ (AddMonoidAlgebra.of ℤ A a) = ψ a.toAdd := by
+  rw [characterEval, AddMonoidAlgebra.lift_of, AddChar.toMonoidHom_apply]
 
 /-- Evaluating a group-ring element is the weighted sum of the character values. -/
 theorem characterEval_eq_sum {A S : Type*} [AddMonoid A] [Fintype A] [Ring S]
