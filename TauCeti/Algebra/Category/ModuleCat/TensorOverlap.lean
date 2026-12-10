@@ -59,6 +59,72 @@ open ModuleCat (extendRestrictScalarsAdj_counit_app_extendScalarsAlgebraMapIso_i
   extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply_of_apply_eq
   tensorTensorEquivToComonadObjObj)
 
+namespace CategoryTheory.Comonad.Coalgebra
+
+variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
+
+local notation3 "res" N:max => (ModuleCat.restrictScalars (algebraMap R S)).obj N
+
+section
+
+variable (C : (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComonad.Coalgebra)
+
+/-- The coaction `N → S ⊗_R N` of a coalgebra for the comonad of extension and restriction of
+scalars, with `S ⊗_R N` formed with the algebra structure of `S`. -/
+def tensorCoaction : (res C.A) →ₗ[S] S ⊗[R] (res C.A) :=
+  -- `res C.A` has, by definition, the carrier and the `S`-action of `C.A`, so the underlying
+  -- linear map of `a` is also an `S`-linear map out of `res C.A`.
+  let a : C.A ⟶ ModuleCat.of S (S ⊗[R] (res C.A)) :=
+    C.a ≫ (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).hom
+  a.hom
+
+/-- `C.tensorCoaction` is the coaction of `C`, read through
+`ModuleCat.extendScalarsAlgebraMapIso`. -/
+@[simp]
+theorem extendScalarsAlgebraMapIso_inv_tensorCoaction (n : res C.A) :
+    (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).inv (tensorCoaction C n) =
+      C.a n := by
+  unfold tensorCoaction
+  exact congr($((ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).hom_inv_id) (C.a n))
+
+/-- The counit law of a coalgebra: if its coaction sends `n` to `Σ aᵢ ⊗ nᵢ`, then
+`Σ aᵢ nᵢ = n`. -/
+theorem liftBaseChange_tensorCoaction (n : res C.A) :
+    (LinearMap.id : (res C.A) →ₗ[R] (res C.A)).liftBaseChange S (tensorCoaction C n) = n := by
+  rw [← extendRestrictScalarsAdj_counit_app_extendScalarsAlgebraMapIso_inv_apply,
+    extendScalarsAlgebraMapIso_inv_tensorCoaction]
+  exact congr($C.counit n)
+
+/-- The coassociativity law of a coalgebra: if its coaction `d` sends `n` to `Σ aᵢ ⊗ nᵢ`, then
+`Σ aᵢ ⊗ d nᵢ = Σ aᵢ ⊗ 1 ⊗ nᵢ`. -/
+theorem baseChange_tensorCoaction_tensorCoaction (n : res C.A) :
+    ((tensorCoaction C).restrictScalars R).baseChange S (tensorCoaction C n) =
+      (TensorProduct.mk R S (res C.A) 1).baseChange S (tensorCoaction C n) := by
+  apply (tensorTensorEquivToComonadObjObj (R := R) C.A).injective
+  rw [← extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply_of_apply_eq
+      C.a _ (fun n ↦ (extendScalarsAlgebraMapIso_inv_tensorCoaction C n).symm),
+    ← extendRestrictScalarsAdj_toComonad_δ_app_extendScalarsAlgebraMapIso_inv_apply,
+    extendScalarsAlgebraMapIso_inv_tensorCoaction]
+  exact congr($C.coassoc n).symm
+
+end
+
+/-- A morphism `f` of coalgebras intertwines their coactions: `(1 ⊗ f) ∘ d = d' ∘ f`. -/
+theorem tensorCoaction_naturality
+    {C C' : (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComonad.Coalgebra}
+    (f : C ⟶ C') (n : res C.A) :
+    ((ModuleCat.restrictScalars (algebraMap R S)).map f.f).hom.baseChange S
+        (tensorCoaction C n) =
+      tensorCoaction C' (((ModuleCat.restrictScalars (algebraMap R S)).map f.f).hom n) := by
+  apply (ConcreteCategory.bijective_of_isIso
+    (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C'.A)).inv).1
+  rw [← extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply,
+    extendScalarsAlgebraMapIso_inv_tensorCoaction,
+    extendScalarsAlgebraMapIso_inv_tensorCoaction]
+  exact congr($f.h n)
+
+end CategoryTheory.Comonad.Coalgebra
+
 namespace TauCeti
 
 variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
@@ -255,64 +321,6 @@ def toCoalgebra : ModuleOverlapDatum R S ⥤ (𝒢 : Comonad (ModuleCat.{u} S)).
     { f := f.hom
       h := coaction_naturality f }
 
-section OfCoalgebra
-
-variable (C : (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComonad.Coalgebra)
-
-/-- The coaction `N → S ⊗_R N` of a coalgebra for the comonad of extension and restriction of
-scalars, with `S ⊗_R N` formed with the algebra structure of `S`. -/
-def coalgebraCoaction : (res C.A) →ₗ[S] S ⊗[R] (res C.A) :=
-  -- `res C.A` has, by definition, the carrier and the `S`-action of `C.A`, so the underlying
-  -- linear map of `a` is also an `S`-linear map out of `res C.A`.
-  let a : C.A ⟶ ModuleCat.of S (S ⊗[R] (res C.A)) :=
-    C.a ≫ (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).hom
-  a.hom
-
-/-- `coalgebraCoaction C` is the coaction of `C`, read through
-`ModuleCat.extendScalarsAlgebraMapIso`. -/
-@[simp]
-theorem extendScalarsAlgebraMapIso_inv_coalgebraCoaction (n : res C.A) :
-    (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).inv (coalgebraCoaction C n) =
-      C.a n := by
-  unfold coalgebraCoaction
-  exact congr($((ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C.A)).hom_inv_id) (C.a n))
-
-/-- The counit law of a coalgebra: if its coaction sends `n` to `Σ aᵢ ⊗ nᵢ`, then
-`Σ aᵢ nᵢ = n`. -/
-theorem liftBaseChange_coalgebraCoaction (n : res C.A) :
-    (LinearMap.id : (res C.A) →ₗ[R] (res C.A)).liftBaseChange S (coalgebraCoaction C n) = n := by
-  rw [← extendRestrictScalarsAdj_counit_app_extendScalarsAlgebraMapIso_inv_apply,
-    extendScalarsAlgebraMapIso_inv_coalgebraCoaction]
-  exact congr($C.counit n)
-
-/-- The coassociativity law of a coalgebra: if its coaction `d` sends `n` to `Σ aᵢ ⊗ nᵢ`, then
-`Σ aᵢ ⊗ d nᵢ = Σ aᵢ ⊗ 1 ⊗ nᵢ`. -/
-theorem baseChange_coalgebraCoaction_coalgebraCoaction (n : res C.A) :
-    ((coalgebraCoaction C).restrictScalars R).baseChange S (coalgebraCoaction C n) =
-      (TensorProduct.mk R S (res C.A) 1).baseChange S (coalgebraCoaction C n) := by
-  apply (tensorTensorEquivToComonadObjObj (R := R) C.A).injective
-  rw [← extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply_of_apply_eq
-      C.a _ (fun n ↦ (extendScalarsAlgebraMapIso_inv_coalgebraCoaction C n).symm),
-    ← extendRestrictScalarsAdj_toComonad_δ_app_extendScalarsAlgebraMapIso_inv_apply,
-    extendScalarsAlgebraMapIso_inv_coalgebraCoaction]
-  exact congr($C.coassoc n).symm
-
-end OfCoalgebra
-
-/-- A morphism `f` of coalgebras intertwines their coactions: `(1 ⊗ f) ∘ d = d' ∘ f`. -/
-theorem coalgebraCoaction_naturality
-    {C C' : (ModuleCat.extendRestrictScalarsAdj.{u} (algebraMap R S)).toComonad.Coalgebra}
-    (f : C ⟶ C') (n : res C.A) :
-    ((ModuleCat.restrictScalars (algebraMap R S)).map f.f).hom.baseChange S
-        (coalgebraCoaction C n) =
-      coalgebraCoaction C' (((ModuleCat.restrictScalars (algebraMap R S)).map f.f).hom n) := by
-  apply (ConcreteCategory.bijective_of_isIso
-    (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res C'.A)).inv).1
-  rw [← extendRestrictScalarsAdj_toComonad_map_extendScalarsAlgebraMapIso_inv_apply,
-    extendScalarsAlgebraMapIso_inv_coalgebraCoaction,
-    extendScalarsAlgebraMapIso_inv_coalgebraCoaction]
-  exact congr($f.h n)
-
 variable (R S) in
 /-- A coalgebra for the comonad of extension and restriction of scalars along `algebraMap R S`
 is a tensor-overlap descent datum, with overlap isomorphism the transition map
@@ -322,15 +330,15 @@ is a tensor-overlap descent datum, with overlap isomorphism the transition map
 def ofCoalgebra : (𝒢 : Comonad (ModuleCat.{u} S)).Coalgebra ⥤ ModuleOverlapDatum R S where
   obj C :=
     { N := C.A
-      θ := transitionEquiv (liftBaseChange_coalgebraCoaction C)
-        (baseChange_coalgebraCoaction_coalgebraCoaction C)
+      θ := transitionEquiv C.liftBaseChange_tensorCoaction
+        C.baseChange_tensorCoaction_tensorCoaction
       θ_tmul_mul n b c := by
         simp only [transitionEquiv_apply]
         exact transition_tmul_mul _ n b c
       cocycle := by
         simp only [transitionEquiv_toLinearMap]
         exact baseChange12_comp_baseChange01_transition
-          (baseChange_coalgebraCoaction_coalgebraCoaction C) }
+          C.baseChange_tensorCoaction_tensorCoaction }
   map {C C'} f :=
     { hom := f.f
       comm := by
@@ -338,20 +346,21 @@ def ofCoalgebra : (𝒢 : Comonad (ModuleCat.{u} S)).Coalgebra ⥤ ModuleOverlap
         refine (lTensor_comp_eq_comp_rTensor_iff (transition_tmul_mul _)
           (transition_tmul_mul _) (resHom f.f)).2 ?_
         rw [coaction_transition, coaction_transition, restrictScalars_resHom]
-        exact LinearMap.ext (coalgebraCoaction_naturality f) }
+        exact LinearMap.ext (Comonad.Coalgebra.tensorCoaction_naturality f) }
 
 /-- The coalgebra of a tensor-overlap datum has coaction `n ↦ θ (n ⊗ 1)`. -/
-theorem coalgebraCoaction_toCoalgebra_obj (D : ModuleOverlapDatum R S) :
-    coalgebraCoaction ((toCoalgebra R S).obj D) = TensorOverlap.coaction D.θ.toLinearMap :=
+theorem tensorCoaction_toCoalgebra_obj (D : ModuleOverlapDatum R S) :
+    ((toCoalgebra R S).obj D).tensorCoaction = TensorOverlap.coaction D.θ.toLinearMap :=
   LinearMap.ext fun n ↦ (ConcreteCategory.bijective_of_isIso
     (ModuleCat.extendScalarsAlgebraMapIso (S := S) (res D.N)).inv).1 <|
-      (extendScalarsAlgebraMapIso_inv_coalgebraCoaction _ n).trans (D.coaction_apply n)
+      (Comonad.Coalgebra.extendScalarsAlgebraMapIso_inv_tensorCoaction _ n).trans
+        (D.coaction_apply n)
 
 /-- Passing from a tensor-overlap datum to its coalgebra and back recovers the overlap
 isomorphism. -/
 theorem θ_ofCoalgebra_obj_toCoalgebra_obj (D : ModuleOverlapDatum R S) :
     ((ofCoalgebra R S).obj ((toCoalgebra R S).obj D)).θ.toLinearMap = D.θ.toLinearMap := by
-  rw [ofCoalgebra_obj_θ, transitionEquiv_toLinearMap, coalgebraCoaction_toCoalgebra_obj,
+  rw [ofCoalgebra_obj_θ, transitionEquiv_toLinearMap, tensorCoaction_toCoalgebra_obj,
     transition_coaction D.θ_tmul_mul]
 
 /-- Passing from a coalgebra to its tensor-overlap datum and back recovers the coaction. -/
@@ -360,7 +369,7 @@ theorem coaction_ofCoalgebra_obj
     ((ofCoalgebra R S).obj C).coaction = C.a := by
   ext n
   rw [coaction_apply, ofCoalgebra_obj_θ, transitionEquiv_toLinearMap, coaction_transition]
-  exact extendScalarsAlgebraMapIso_inv_coalgebraCoaction C n
+  exact C.extendScalarsAlgebraMapIso_inv_tensorCoaction n
 
 variable (R S) in
 /-- **Tensor-overlap descent data are scalar-extension coalgebras.** For every `R`-algebra `S`,
