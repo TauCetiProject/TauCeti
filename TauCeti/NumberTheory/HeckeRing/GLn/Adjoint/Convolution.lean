@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.HeckeRing.GLn.Adjoint.Basic
-public import TauCeti.NumberTheory.HeckeRing.GLn.Padic
+public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
 
