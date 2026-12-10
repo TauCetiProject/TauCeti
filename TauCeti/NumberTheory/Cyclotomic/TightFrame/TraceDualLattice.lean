@@ -59,8 +59,8 @@ theorem mul_traceDual_mem_inv_conjugate_factor (pb : PowerBasis K E) {n j : ℕ}
     exact pow_ne_zero _ (mul_ne_zero hβ₀ heβ) hdiv
   have : NeZero n := ⟨hn⟩
   have : IsCyclotomicExtension {n} K E := by
-    have hfin := isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, hζ.pow_eq_one⟩
-    simpa only [← hζ.eq_orderOf] using pb.isCyclotomicExtension_of_isOfFinOrder_gen hfin
+    simpa only [← hζ.eq_orderOf] using
+      pb.isCyclotomicExtension_of_isOfFinOrder_gen (hζ.isOfFinOrder hn)
   let J := differentIdeal (𝓞 K) (𝓞 E)
   have hnJ : (n : 𝓞 E) ∈ J := IsCyclotomicExtension.natCast_mem_differentIdeal K E n
   have hI := I.conjugate_factor_inv_eq E (ringOfIntegersComplexConj E).toRingHom
@@ -74,19 +74,11 @@ theorem mul_traceDual_mem_inv_conjugate_factor (pb : PowerBasis K E) {n j : ℕ}
     dsimp only [J]
     rw [coeIdeal_differentIdeal (𝓞 K) K E (𝓞 E), inv_inv]
   rw [hcodiff, ← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_dual_one]
-  have hspan : (1 : Submodule (𝓞 E) E).restrictScalars (𝓞 K) =
-      Submodule.span (𝓞 K) (Set.range pb.basis) := by
-    have ha : Algebra.adjoin (𝓞 K) {pb.gen} =
-        (IsScalarTower.toAlgHom (𝓞 K) (𝓞 E) E).range := by
-      rw [← Algebra.map_top, ← hζ.adjoin_toInteger_eq_top_of_coprime_discr hdiscr,
-        AlgHom.map_adjoin_singleton]
-      simp only [IsScalarTower.toAlgHom_apply, hζ.coe_toInteger]
-    have hint : IsIntegral (𝓞 K) pb.gen := (hζ.isIntegral (Nat.pos_of_ne_zero hn)).tower_top
-    rw [pb.span_range_basis_eq_adjoin hint, ha]
-    ext x
-    simp [Submodule.mem_one, IsScalarTower.toAlgHom_apply]
+  have hint : IsIntegral (𝓞 K) pb.gen := (hζ.isIntegral (Nat.pos_of_ne_zero hn)).tower_top
+  have hspan := pb.span_range_basis_eq_restrictScalars_one hint hζ.coe_toInteger
+    (hζ.adjoin_toInteger_eq_top_of_coprime_discr hdiscr)
   rw [← Submodule.restrictScalars_mem (𝓞 K),
-    Submodule.traceDual_span_of_basis (𝓞 K) _ pb.basis hspan]
+    Submodule.traceDual_span_of_basis (𝓞 K) _ pb.basis hspan.symm]
   exact Submodule.subset_span (Set.mem_range_self i)
 
 end PowerBasis
