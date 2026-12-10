@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.FDeriv.Pow
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Normed.Algebra.Basic
-import TauCeti.Data.Finset.Basic
+import TauCeti.Analysis.Normed.Algebra.PowerSeries
 
 /-!
 # Duhamel formulas for the Banach-algebra exponential
@@ -154,7 +155,7 @@ of the base point.
 * `TauCeti.expFDeriv_zero`: at zero, the formal derivative-series operator is the identity.
 -/
 
-open scoped RightActions
+open scoped RightActions ENNReal
 
 variable {𝕂 R : Type*}
 
@@ -201,55 +202,20 @@ omit [CharZero 𝕂] [ContinuousSMul ℚ 𝕂] [CompleteSpace R] in
 the exponential formal multilinear series. -/
 theorem expFDerivTerm_eq_derivSeries (x : R) (n : ℕ) :
     expFDerivTerm 𝕂 x n = (expSeries 𝕂 R).derivSeries n (fun _ ↦ x) := by
-  ext y
-  rw [expFDerivTerm_apply]
-  simp only [FormalMultilinearSeries.derivSeries,
-    ContinuousLinearMap.compFormalMultilinearSeries_apply,
-    ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
-    FormalMultilinearSeries.changeOriginSeries, _root_.sum_apply]
-  -- Extensionality and the preceding unfoldings reduce the equality definitionally to evaluating
-  -- the curried change-origin term at `y`.
-  change _ = continuousMultilinearCurryFin1 𝕂 R R _ y
-  rw [continuousMultilinearCurryFin1_apply, _root_.sum_apply, Fin.snoc_zero]
-  simp_rw [FormalMultilinearSeries.changeOriginSeriesTerm_apply]
-  rw [sum_piecewise_eq_sum_update_of_card_eq_succ (by rw [Fintype.card_fin]; omega)]
-  simp only [mul_assoc, expSeries, _root_.smul_apply,
-    ContinuousMultilinearMap.mkPiAlgebraFin_apply, List.ofFn_eq_map,
-    (List.nodup_finRange (1 + n)).map_update, List.mem_finRange, ↓reduceIte,
-    List.map_const', List.length_finRange, List.idxOf_finRange, List.prod_set,
-    List.take_replicate, List.prod_replicate, List.length_replicate, mul_ite, mul_one,
-    List.drop_replicate, ite_mul, smul_ite]
-  have hi (i : Fin (1 + n)) : (i : ℕ) < 1 + n := i.isLt
-  simp_rw [ite_eq_left (hi _), Nat.min_eq_left (hi _).le]
-  have hsub (i : Fin (1 + n)) : 1 + n - ((i : ℕ) + 1) = n - i := by omega
-  simp_rw [hsub]
-  rw [Nat.add_comm 1 n]
-  -- After normalizing the cardinality, the `Fin`-indexed summand is definitionally displayed as
-  -- the corresponding function of its coerced natural-number index.
-  change _ = ∑ i : Fin (n + 1),
-    (fun j : ℕ ↦ ((n + 1).factorial⁻¹ : 𝕂) • (x ^ j * (y * x ^ (n - j)))) i
-  rw [Fin.sum_univ_eq_sum_range
-    (fun j : ℕ ↦ ((n + 1).factorial⁻¹ : 𝕂) • (x ^ j * (y * x ^ (n - j))))]
-  rw [← Finset.smul_sum]
-  congr 1
-  rw [← Finset.sum_range_reflect (fun j ↦ x ^ j * (y * x ^ (n - j))) (n + 1)]
-  apply Finset.sum_congr rfl
-  intro i hi
-  simp only [Finset.mem_range] at hi
-  simp only [Nat.add_sub_cancel]
-  rw [Nat.sub_sub_self (by omega : i ≤ n)]
+  simp only [expSeries_eq_ofScalars, FormalMultilinearSeries.derivSeries_ofScalars_apply,
+    fderiv_pow_ring', Nat.pred_succ, expFDerivTerm]
 
 /-- The operator-valued derivative series is summable. -/
-theorem summable_expFDerivTerm (x : R) : Summable (expFDerivTerm 𝕂 x) :=
-  ((expSeries 𝕂 R).derivSeries.summable (by
-    have hr : (expSeries 𝕂 R).derivSeries.radius = ⊤ := by
-      apply top_unique
-      rw [← expSeries_radius_eq_top 𝕂 R]
-      exact (expSeries 𝕂 R).radius_le_radius_derivSeries
-    rw [hr]
-    rw [Metric.mem_eball, edist_zero_right]
-    exact eNorm_lt_top)).congr
-      fun n ↦ (expFDerivTerm_eq_derivSeries (𝕂 := 𝕂) x n).symm
+theorem summable_expFDerivTerm (x : R) : Summable (expFDerivTerm 𝕂 x) := by
+  have hx : (‖x‖₊ : ℝ≥0∞) <
+      (FormalMultilinearSeries.ofScalars 𝕂 fun n ↦ (n.factorial⁻¹ : 𝕂)).radius := by
+    rw [← expSeries_eq_ofScalars, expSeries_radius_eq_top]
+    exact ENNReal.coe_lt_top
+  refine ((summable_nat_add_iff 1).2
+    (summable_norm_smul_fderiv_pow (𝔸 := R) (fun n ↦ (n.factorial⁻¹ : 𝕂)) hx).of_norm).congr
+      fun n ↦ ?_
+  rw [expFDerivTerm_eq_derivSeries, expSeries_eq_ofScalars,
+    FormalMultilinearSeries.derivSeries_ofScalars_apply]
 
 /-- Applying the derivative terms to a fixed tangent vector gives a summable series. -/
 theorem summable_expFDerivTerm_apply (x y : R) :
@@ -266,18 +232,24 @@ theorem expFDeriv_apply (x y : R) :
 `expFDeriv 𝕂 x` as its Fréchet derivative at `x`. -/
 theorem hasFDerivAt_exp (x : R) :
     HasFDerivAt exp (expFDeriv 𝕂 x) x := by
-  have hx : ‖x‖ₑ < (expSeries 𝕂 R).radius := by
-    rw [expSeries_radius_eq_top]
-    exact eNorm_lt_top
-  have h := (expSeries 𝕂 R).hasFDerivAt_sum hx
-  have hderiv : (expSeries 𝕂 R).derivSeries.sum x = expFDeriv 𝕂 x := by
-    rw [FormalMultilinearSeries.sum, expFDeriv]
-    apply tsum_congr
-    intro n
-    exact (expFDerivTerm_eq_derivSeries (𝕂 := 𝕂) x n).symm
+  have hx : (‖x‖₊ : ℝ≥0∞) <
+      (FormalMultilinearSeries.ofScalars 𝕂 fun n ↦ (n.factorial⁻¹ : 𝕂)).radius := by
+    rw [← expSeries_eq_ofScalars, expSeries_radius_eq_top]
+    exact ENNReal.coe_lt_top
+  have h := hasFDerivAt_tsum_smul_pow_of_lt_radius (fun n ↦ (n.factorial⁻¹ : 𝕂)) hx
+  have hs := (summable_norm_smul_fderiv_pow (𝔸 := R) (fun n ↦ (n.factorial⁻¹ : 𝕂)) hx).of_norm
+  rw [hs.tsum_eq_zero_add] at h
+  simp only [pow_zero, fderiv_const_apply] at h
+  simp only [Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, zero_add] at h
+  have hderiv : (∑' n, ((n + 1).factorial⁻¹ : 𝕂) •
+      fderiv 𝕂 (fun y : R ↦ y ^ (n + 1)) x) = expFDeriv 𝕂 x := by
+    rw [expFDeriv_eq_tsum]
+    exact tsum_congr fun n ↦ by
+      rw [expFDerivTerm_eq_derivSeries, expSeries_eq_ofScalars,
+        FormalMultilinearSeries.derivSeries_ofScalars_apply]
   rw [hderiv] at h
   exact h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦
-    (expSeries_hasSum_exp (𝕂 := 𝕂) y).tsum_eq.symm)
+    (exp_series_hasSum_exp' (𝕂 := 𝕂) y).tsum_eq.symm)
 
 /-- The strict Fréchet-derivative form of `hasFDerivAt_exp`. -/
 theorem hasStrictFDerivAt_exp (x : R) :
