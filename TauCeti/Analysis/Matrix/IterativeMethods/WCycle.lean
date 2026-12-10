@@ -166,9 +166,7 @@ theorem norm_multigridMatrix_le_of_wCycle {η : ℕ → ℝ} {C_A C_S C_p Cbar_p
       ‖x‖ ≤ max 0 C_p * ‖WithLp.toLp 2 (H.prol ℓ *ᵥ WithLp.ofLp x)‖ :=
     (hp ℓ x).1.trans (by gcongr; exact le_max_right _ _)
   have hP (ℓ) : ‖H.prol ℓ‖ ≤ max 0 Cbar_p := by
-    rw [Matrix.l2_opNorm_def]
-    refine ContinuousLinearMap.opNorm_le_bound _ (le_max_left _ _) fun x ↦ ?_
-    simp only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap', Matrix.toLpLin_apply]
+    refine Matrix.l2_opNorm_le_of_forall_norm_mulVec_le _ (le_max_left _ _) fun x ↦ ?_
     exact (hp ℓ x).2.trans (by gcongr; exact le_max_right _ _)
   -- Choose a common perturbation coefficient and a two-grid tolerance below the threshold.
   let C := max 1 (max 0 Cbar_p * max 0 C_p * (C_S + 1))
