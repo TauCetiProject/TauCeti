@@ -83,12 +83,8 @@ theorem localModularCyclotomicCharacter_eq_absNorm {v : HeightOneSpectrum (𝓞 
     (hv : ¬Ideal.absNorm v.asIdeal ∣ N) {σ : Field.absoluteGaloisGroup ℚ}
     (hσ : GaloisRep.IsArithFrobAtIntegralPrime σ Q) :
     (localModularCyclotomicCharacter ℚ N σ : ZMod N) = Ideal.absNorm v.asIdeal := by
-  rw [GaloisRep.localModularCyclotomicCharacter_eq_absNorm N hσ, hQv]
-  intro hN
-  apply hv
-  rw [← Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd, ← hQv, Ideal.mem_comap,
-    map_natCast]
-  exact hN
+  rw [GaloisRep.localModularCyclotomicCharacter_eq_absNorm N hσ
+    (Rat.HeightOneSpectrum.natCast_notMem_of_under_eq hQv hv), hQv]
 
 /-- Away from the primes dividing `N`, a place `v` of `ℚ` has a maximal ideal of `O` above it at
 which every arithmetic Frobenius lift `σ` has `χ_N(σ) = a` exactly when `N(v) ≡ a mod N`. -/
