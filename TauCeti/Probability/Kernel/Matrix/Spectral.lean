@@ -220,20 +220,23 @@ theorem exists_orthonormal_eigenbasis [DecidableEq S] (κ : Kernel S S) [IsMarko
       simp only [Matrix.mul_diagonal, Matrix.diagonal_mul, symmetrizedTransitionMatrix_apply]
       field_simp [ha x, ha y]
     exact Matrix.mulVec_diagonal_conjugate hP (fun x ↦ mul_inv_cancel₀ (ha x)) (hφ j)
-  have hnorm (i j : S) : ∑ x, f i x * f j x * π.real {x} = if i = j then 1 else 0 := by
+  have hnorm (i j : S) : ∑ x, π.real {x} * f i x * f j x = if i = j then 1 else 0 := by
     have hscale (x : S) : π.real {x} * ((√(π.real {x}))⁻¹) ^ 2 = 1 := by
       simp only [inv_pow, Real.sq_sqrt (hp x).le]
       exact mul_inv_cancel₀ (hp x).ne'
     rw [← horth i j]
-    simpa only [hf, Matrix.mulVec_diagonal, mul_comm, mul_left_comm, mul_assoc] using
+    simpa only [hf, Matrix.mulVec_diagonal] using
       TauCeti.sum_weight_mul_mul_of_mul_sq_eq_one hscale (φ i) (φ j)
-  refine ⟨l, f, fun j => ?_, hnorm, heig, fun t x y => ?_, j₀, hlj₀, ?_⟩
+  refine ⟨l, f, fun j => ?_, ?_, heig, fun t x y => ?_, j₀, hlj₀, ?_⟩
   · have hfj : f j ≠ 0 := fun h0 => by simpa [h0] using hnorm j j
     exact abs_le.1 (Matrix.abs_le_one_of_mulVec_eq_smul_of_mem_rowStochastic
       κ.transitionMatrix_mem_rowStochastic hfj (heig j))
+  · intro i j
+    calc
+      _ = ∑ x, π.real {x} * f i x * f j x := Finset.sum_congr rfl fun x _ ↦ by ring
+      _ = _ := hnorm i j
   · rw [← transitionMatrix_apply, transitionMatrix_pow,
-      Matrix.pow_apply_eq_sum_of_mulVec_eq_smul (π := fun x ↦ π.real {x}) rfl heig
-        (fun i j ↦ by simpa only [mul_comm, mul_left_comm, mul_assoc] using hnorm i j) t x y,
+      Matrix.pow_apply_eq_sum_of_mulVec_eq_smul rfl heig hnorm t x y,
       Finset.mul_sum]
     exact Finset.sum_congr rfl fun j _ ↦ by ring
   · funext x

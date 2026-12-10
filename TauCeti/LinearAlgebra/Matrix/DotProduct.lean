@@ -498,18 +498,24 @@ theorem sum_weight_mul_sq_eq_sum_sq {n ι R : Type*} [Fintype n] [Fintype ι] [D
     [CommSemiring R] {w : n → R} {ψ : ι → n → R}
     (hψ : ∀ j l, ∑ z, w z * ψ j z * ψ l z = if j = l then 1 else 0) (c : ι → R) :
     ∑ z, w z * (∑ j, c j * ψ j z) ^ 2 = ∑ j, c j ^ 2 := by
+  classical
+  let A : Matrix n ι R := fun z j ↦ ψ j z
+  have hA : Aᵀ * diagonal w * A = 1 := by
+    ext i j
+    calc
+      _ = ∑ z, w z * ψ i z * ψ j z := by
+        rw [Matrix.mul_apply]
+        simp only [Matrix.mul_diagonal, Matrix.transpose_apply]
+        exact Finset.sum_congr rfl fun z _ ↦ by dsimp [A]; ring
+      _ = _ := hψ i j
+  have hAc (z : n) : (A *ᵥ c) z = ∑ j, c j * ψ j z := by
+    exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
   calc
-    _ = ∑ z, ∑ j, ∑ l, c j * c l * (w z * ψ j z * ψ l z) := by
-      refine Finset.sum_congr rfl fun z _ ↦ ?_
-      rw [sq, Finset.sum_mul_sum, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun l _ ↦ by ring
-    _ = ∑ j, ∑ l, c j * c l * ∑ z, w z * ψ j z * ψ l z := by
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Finset.sum_comm]
-      simp only [Finset.mul_sum]
-    _ = ∑ j, c j ^ 2 := by simp [hψ, sq]
+    _ = (A *ᵥ c) ⬝ᵥ (diagonal w *ᵥ (A *ᵥ c)) := by
+      simp only [dotProduct, mulVec_diagonal, hAc]
+      exact Finset.sum_congr rfl fun z _ ↦ by ring
+    _ = c ⬝ᵥ ((Aᵀ * diagonal w * A) *ᵥ c) := by
+      rw [← mulVec_mulVec, ← mulVec_mulVec, dotProduct_transpose_mulVec, dotProduct_comm]
+    _ = ∑ j, c j ^ 2 := by simp [hA, dotProduct, sq]
 
 end TauCeti

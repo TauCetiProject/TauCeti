@@ -39,8 +39,9 @@ eigenvalue of `𝓛` exactly in that case.
   diagonal correction at the vertices of degree `0`;
   `TauCeti.WeightedGraph.posSemidef_two_sub_normalizedLaplacian`: `2 - 𝓛` is positive
   semidefinite.
-* `TauCeti.WeightedGraph.mem_Icc_of_hasEigenvalue_normalizedLaplacian`: every eigenvalue of `𝓛`
-  lies in `[0, 2]`.
+* `TauCeti.WeightedGraph.mem_Icc_of_mem_spectrum_normalizedLaplacian` and
+  `TauCeti.WeightedGraph.mem_Icc_of_hasEigenvalue_normalizedLaplacian`: the spectrum and every
+  eigenvalue of `𝓛` lie in `[0, 2]`.
 * `TauCeti.WeightedGraph.hasEigenvalue_two_normalizedLaplacian_iff`: with positive degrees and
   without loops, `2` is an eigenvalue of `𝓛` exactly when some connected component of the graph
   of positive weights is bipartite.

@@ -22,7 +22,8 @@ quotient `uᵀ 𝓛 u / uᵀu` of the normalized Laplacian `𝓛 = D^{-1/2} L D^
 into `u ⊥ √d`, where `√d` lies in the kernel of `𝓛`. So the spectral gap is the second smallest
 eigenvalue of `𝓛`.
 
-For a set `S` of vertices, `TauCeti.WeightedGraph.graphVolume W S = ∑_{i ∈ S} dᵢ` is its volume,
+Using the volume `vol S = ∑_{i ∈ S} dᵢ` from
+`TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic`, for a set `S` of vertices,
 `TauCeti.WeightedGraph.cutWeight W S = ∑_{i ∈ S} ∑_{j ∉ S} Wᵢⱼ` the weight of the edges leaving it,
 and `TauCeti.WeightedGraph.normalizedCut W S = cut(S) (1 / vol S + 1 / vol Sᶜ)` its normalized cut.
 The two-valued function `1 / vol S` on `S` and `-1 / vol Sᶜ` off `S` is admissible, with Rayleigh
@@ -32,8 +33,8 @@ spectral relaxation of the normalized cut problem.
 ## Main definitions
 
 * `TauCeti.WeightedGraph.fiedlerValue W`: the spectral gap of `W`.
-* `TauCeti.WeightedGraph.graphVolume W S`, `TauCeti.WeightedGraph.cutWeight W S` and
-  `TauCeti.WeightedGraph.normalizedCut W S`: the volume, cut weight and normalized cut of `S`.
+* `TauCeti.WeightedGraph.cutWeight W S` and `TauCeti.WeightedGraph.normalizedCut W S`: the cut
+  weight and normalized cut of `S`.
 
 ## Main results
 

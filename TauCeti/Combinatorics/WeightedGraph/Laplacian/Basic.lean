@@ -132,6 +132,12 @@ to every vertex of a weighted graph. -/
 theorem degree_nonneg {W : Matrix V V ℝ} {i : V} (h : ∀ j, 0 ≤ W i j) : 0 ≤ degree W i :=
   sum_nonneg fun j _ ↦ h j
 
+/-- At a vertex of degree zero with nonnegative weights, every weight vanishes. -/
+theorem apply_eq_zero_of_degree_eq_zero {W : Matrix V V ℝ} {i : V}
+    (hW : ∀ k, 0 ≤ W i k) (h : degree W i = 0) (j : V) : W i j = 0 := by
+  rw [degree_def] at h
+  exact (sum_eq_zero_iff_of_nonneg fun k _ ↦ hW k).1 h j (mem_univ j)
+
 /-- The volume `vol S = ∑_{i ∈ S} dᵢ` of a set of vertices. -/
 def graphVolume (W : Matrix V V ℝ) (S : Finset V) : ℝ := ∑ i ∈ S, degree W i
 
@@ -200,11 +206,7 @@ theorem isSymm_laplacian {W : Matrix V V ℝ} (hW : W.IsSymm) : (laplacian W).Is
 /-- A vertex of degree `0` whose weights are nonnegative gives a zero row of the Laplacian. -/
 theorem laplacian_apply_of_degree_eq_zero_left {W : Matrix V V ℝ} {i : V} (hW : ∀ k, 0 ≤ W i k)
     (h : degree W i = 0) (j : V) : laplacian W i j = 0 := by
-  rw [degree_def] at h
-  have hW0 : ∀ k, W i k = 0 := fun k ↦ (sum_eq_zero_iff_of_nonneg fun k _ ↦ hW k).1 h k (mem_univ k)
-  rcases eq_or_ne i j with rfl | hij
-  · simp [degree_def, hW0]
-  · simp [hij, hW0]
+  simp [laplacian_def, diagonal_apply, h, apply_eq_zero_of_degree_eq_zero hW h j]
 
 /-- For a symmetric weight matrix, a vertex of degree `0` whose weights are nonnegative gives a
 zero column of the Laplacian. -/

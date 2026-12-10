@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
 public import TauCeti.Data.ENNReal.Weights
 public import TauCeti.Probability.Kernel.Invariance
 public import TauCeti.Probability.Kernel.Reachability
-import TauCeti.Combinatorics.WeightedGraph.Diffusion
 
 /-!
 # The random walk of an electrical network
@@ -170,17 +169,11 @@ theorem isProbabilityMeasure_stationaryMeasure (h : 0 < N.totalWeight) :
 is `c x y / c_G`. -/
 theorem stationaryMeasure_singleton_mul_walk_apply_singleton (x y : V) :
     N.stationaryMeasure {x} * N.walk x {y} = ENNReal.ofReal (N.cond x y / N.totalWeight) := by
-  classical
   rcases (N.weight_nonneg x).lt_or_eq with hx | hx
   · rw [stationaryMeasure_singleton, N.walk_apply_singleton hx,
       ← ENNReal.ofReal_mul (div_nonneg (N.weight_nonneg x) N.totalWeight_nonneg)]
     congr 1
-    have hflow := WeightedGraph.stationary_mul_transitionMatrix
-      (W := Matrix.of N.cond) N.nonneg x y
-    rw [WeightedGraph.stationary_def, WeightedGraph.transitionMatrix_apply,
-      WeightedGraph.graphVolume_univ] at hflow
-    simpa only [WeightedGraph.degree_def, Matrix.of_apply, ← N.weight_def, ← N.totalWeight_def,
-      div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using hflow
+    field_simp
   · simp [← hx, N.weight_eq_zero_iff.1 hx.symm]
 
 /-- **Reversibility of the walk**: the walk of a network is reversible with respect to its

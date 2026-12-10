@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Stochastic
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
+public import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import Mathlib.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Spectrum
 import TauCeti.LinearAlgebra.Matrix.Eigenvectors
@@ -45,7 +46,7 @@ distance is the squared Euclidean distance `∑ⱼ λⱼ^{2t} (ψⱼ(x) - ψⱼ(
 
 * `TauCeti.WeightedGraph.transitionMatrix_mem_rowStochastic`: with nonnegative weights and
   nonzero degrees, `P` is row stochastic.
-* `TauCeti.WeightedGraph.stationary_mul_transitionMatrix_comm`: reversibility,
+* `TauCeti.WeightedGraph.hasDetailedBalance_transitionMatrix`: reversibility,
   `πᵢ Pᵢⱼ = πⱼ Pⱼᵢ`, for every weighted graph.
 * `TauCeti.WeightedGraph.stationary_vecMul_transitionMatrix`: stationarity, `π P = π`.
 * `TauCeti.WeightedGraph.transitionMatrix_eq_diagonal_mul_one_sub_normalizedLaplacian_mul_diagonal`:
@@ -131,11 +132,6 @@ theorem transitionMatrix_apply (W : Matrix V V ℝ) (i j : V) :
     (h : degree W i = 0) (j : V) : transitionMatrix W i j = 0 := by
   simp [transitionMatrix_apply, h]
 
-/-- With nonzero degrees, the random-walk Laplacian is `I - P`. -/
-theorem randomWalkLaplacian_eq_one_sub_transitionMatrix (h : ∀ i, degree W i ≠ 0) :
-    randomWalkLaplacian W = 1 - transitionMatrix W := by
-  rw [randomWalkLaplacian_eq_one_sub h, transitionMatrix_def]
-
 /-- With nonnegative weights and nonzero degrees, the transition matrix is row stochastic. -/
 theorem transitionMatrix_mem_rowStochastic (hW : ∀ i j, 0 ≤ W i j)
     (hdeg : ∀ i, degree W i ≠ 0) : transitionMatrix W ∈ rowStochastic ℝ V := by
@@ -150,15 +146,15 @@ theorem stationary_mul_transitionMatrix (hW : ∀ i j, 0 ≤ W i j) (i j : V) :
     stationary W i * transitionMatrix W i j = W i j / graphVolume W univ := by
   rw [stationary_def, transitionMatrix_apply, graphVolume_univ]
   by_cases hd : degree W i = 0
-  · rw [degree_def] at hd
-    have hij : W i j = 0 := (sum_eq_zero_iff_of_nonneg fun k _ ↦ hW i k).1 hd j (mem_univ j)
-    simp [hij]
+  · simp [apply_eq_zero_of_degree_eq_zero (hW i) hd j]
   · field_simp
 
 /-- **Reversibility of the random walk** (Chung, §1.5): for a weighted graph,
 `πᵢ Pᵢⱼ = πⱼ Pⱼᵢ`. -/
-theorem stationary_mul_transitionMatrix_comm (hW : IsWeightedGraph W) (i j : V) :
-    stationary W i * transitionMatrix W i j = stationary W j * transitionMatrix W j i := by
+theorem hasDetailedBalance_transitionMatrix (hW : IsWeightedGraph W) :
+    (transitionMatrix W).HasDetailedBalance (stationary W) := by
+  rw [hasDetailedBalance_iff]
+  intro i j
   rw [stationary_mul_transitionMatrix hW.nonneg, stationary_mul_transitionMatrix hW.nonneg,
     hW.apply_comm]
 
@@ -218,9 +214,9 @@ theorem diffusionDistSq_eq_sum {ι : Type*} [Fintype ι] [DecidableEq ι] {lam :
     rw [hexp, hexp, ← sum_sub_distrib, mul_sum]
     exact sum_congr rfl fun j _ ↦ by ring
   have hsq (a b : ℝ) : (b * a) ^ 2 / b = b * a ^ 2 := by
-    rcases eq_or_ne b 0 with rfl | hb
-    · simp
-    · field_simp
+    calc
+      (b * a) ^ 2 / b = (b * a ^ 2) * b / b := by ring
+      _ = b * a ^ 2 := mul_div_cancel_of_imp fun hb ↦ by simp [hb]
   calc diffusionDistSq W t x y = ∑ z, stationary W z * (∑ j, c j * ψ j z) ^ 2 := by
         simp only [diffusionDistSq_def, hdiff, hsq]
     _ = ∑ j, c j ^ 2 := sum_weight_mul_sq_eq_sum_sq hψ c
@@ -234,8 +230,8 @@ theorem transitionMatrix_eq_diagonal_mul_one_sub_normalizedLaplacian_mul_diagona
     transitionMatrix W = diagonal (fun i ↦ (√(degree W i))⁻¹) * (1 - normalizedLaplacian W) *
       diagonal (fun i ↦ √(degree W i)) := by
   ext i j
-  rw [mul_diagonal, diagonal_mul, Matrix.sub_apply, normalizedLaplacian_apply, laplacian_def,
-    Matrix.sub_apply, transitionMatrix_apply]
+  simp only [mul_diagonal, diagonal_mul, Matrix.sub_apply, normalizedLaplacian_apply,
+    laplacian_def, transitionMatrix_apply]
   have hi : √(degree W i) ≠ 0 := (Real.sqrt_pos.2 (hdeg i)).ne'
   have hj : √(degree W j) ≠ 0 := (Real.sqrt_pos.2 (hdeg j)).ne'
   have hd : degree W i ≠ 0 := (hdeg i).ne'
@@ -284,9 +280,19 @@ theorem exists_eigenbasis_transitionMatrix (hW : IsWeightedGraph W)
       simp only [stationary, mul_pow, inv_pow, Real.sq_sqrt hvol.le,
         Real.sq_sqrt (hdeg z).le]
       field_simp [hvol.ne', (hdeg z).ne']
-    simpa only [hψ_def, Pi.smul_apply, mulVec_diagonal, smul_eq_mul, RCLike.inner_apply,
-      conj_trivial, mul_assoc, mul_comm, mul_left_comm] using
+    calc
+      _ = ∑ z, stationary W z *
+          ((√(graphVolume W univ) * (√(degree W z))⁻¹) * u j z) *
+          ((√(graphVolume W univ) * (√(degree W z))⁻¹) * u l z) := by
+        refine sum_congr rfl fun z _ ↦ ?_
+        simp only [hψ_def, Pi.smul_apply, mulVec_diagonal, smul_eq_mul]
+        ring
+      _ = ∑ z, u j z * u l z :=
         sum_weight_mul_mul_of_mul_sq_eq_one hscale (fun z ↦ u j z) (fun z ↦ u l z)
+      _ = _ := by
+        refine sum_congr rfl fun z _ ↦ ?_
+        simp only [RCLike.inner_apply, conj_trivial]
+        ring
   refine ⟨fun j ↦ 1 - hN.eigenvalues j, ψ, hP, hψ, fun j ↦ ?_, fun x z ↦ ?_⟩
   · -- The eigenvalues of `𝓛` lie in `[0, 2]`.
     have hμ := mem_Icc_of_mem_spectrum_normalizedLaplacian hW
