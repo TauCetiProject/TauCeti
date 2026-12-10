@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Module.Submodule.Lattice
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
+import TauCeti.Algebra.Star.Pi
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Twisted lattices
@@ -145,11 +147,9 @@ distinguished lift. -/
       σ c • fun i ↦ σ (L.coord (L.lift 1 x) i) := by
     ext i
     simp [smul_eq_mul]
-  rw [L.normSqAt_def, L.normSqAt_def, hv]
-  -- Pull both scalars out of the Hermitian form, then take the real part of `‖σ c‖ ^ 2 * z`.
-  simp only [star_smul, Matrix.mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul,
-    Complex.star_def]
-  rw [← mul_assoc, Complex.mul_conj', ← Complex.ofReal_pow, Complex.re_ofReal_mul]
+  rw [L.normSqAt_def, L.normSqAt_def, hv, ← starRingEnd_comp_eq_star, ← starRingEnd_comp_eq_star,
+    Matrix.comp_smul_dotProduct_mulVec_smul, Complex.conj_mul', ← Complex.ofReal_pow,
+    Complex.re_ofReal_mul]
 
 /-- A rational multiple changes the squared norm by the square of the rational norm, at every
 complex field automorphism. -/

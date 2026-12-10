@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DivisibilityNormalization
 public import TauCeti.RepresentationTheory.Subrepresentation.ProjectedTranslate
-import TauCeti.NumberTheory.Height.LatticeOverPairs.Seminorm
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ShortForms
 import TauCeti.RepresentationTheory.BoundedCoefficient
