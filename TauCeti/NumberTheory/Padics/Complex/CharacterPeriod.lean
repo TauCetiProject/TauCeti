@@ -36,10 +36,9 @@ extension of `ℚ_p` in `ℚ̄_p`) and a unit `y ∈ (A_inf ⊗[ℤ_p] O)ˣ` suc
 
 ## Provenance
 
-Adapted from `New.Period.exists_root_near_one`, `New.Period.exists_isFrob_and_dense`, and
-`New.Period.exists_period_of_character` in `src/Lib/PadicHodge/Characters.lean` of `grh-lean`
-(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC).
+Adapted from `New.Period.exists_isFrob_and_dense` and `New.Period.exists_period_of_character` in
+`src/Lib/PadicHodge/Characters.lean` of `grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 ## References
 

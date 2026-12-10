@@ -99,7 +99,11 @@ end IsAlgClosed
 namespace TauCeti
 
 /-- In an algebraically closed normed field `K`, every `b` with `‖1 - b‖ < 1` has an `f`-th root
-`a` with `‖1 - a‖ < 1` for any `f ≠ 0`. -/
+`a` with `‖1 - a‖ < 1` for any `f ≠ 0`.
+
+Adapted from `New.Period.exists_root_near_one` in `src/Lib/PadicHodge/Characters.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
 theorem exists_pow_nat_eq_and_norm_sub_lt_one {K : Type*} [NormedField K] [IsAlgClosed K]
     {b : K} {f : ℕ} (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) : ∃ a : K, a ^ f = b ∧ ‖1 - a‖ < 1 := by
   by_contra! hfar

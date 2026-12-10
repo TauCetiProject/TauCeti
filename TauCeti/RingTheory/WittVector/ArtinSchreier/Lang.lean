@@ -34,10 +34,9 @@ domain), together with the Weil-pair action.
 
 ## Main results
 
-* `TauCeti.WittVector.frobeniusTensor`: the Frobenius `ℤ_[p]`-algebra endomorphism `φ ⊗ id` on
-  `W(k) ⊗[ℤ_[p]] T`, with iterate lemma `frobeniusTensor_pow_tmul`.
-* `TauCeti.WittVector.mapTensor`: the base-changed map `W(f) ⊗ id` on `W(k) ⊗[ℤ_[p]] T` induced by
-  `f : k →+* k'`, with functoriality and Frobenius-commutation lemmas.
+The base-changed maps `TauCeti.WittVector.frobeniusTensor` and `TauCeti.WittVector.mapTensor` are
+defined in `TauCeti/RingTheory/WittVector/TensorMap.lean`.
+
 * `TauCeti.WittVector.exists_one_tmul_eq_of_frobeniusTensor_eq`: over a domain `k` and flat `T`,
   every Frobenius-fixed element of `W(k) ⊗[ℤ_[p]] T` lies in `1 ⊗ T`.
 * `TauCeti.WittVector.mapTensor_frobeniusTensor_pow_mapTensor_eq`: a Weil pair `(f, n)` acts
