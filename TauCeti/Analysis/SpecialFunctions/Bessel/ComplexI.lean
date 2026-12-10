@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.Bessel.I
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
@@ -47,8 +49,13 @@ integer orders.
   `Complex.besselI_sub_one_add_besselI_add_one`: the recurrences DLMF 10.29.1–10.29.2;
 * `Complex.hasDerivAt_cpow_mul_besselI`, `Complex.hasDerivAt_cpow_neg_mul_besselI`: the
   derivatives of `z^ν I_ν(z)` and `z^{−ν} I_ν(z)` (DLMF 10.29.4 with `k = 1`);
-* `Complex.besselI_ode`: the modified Bessel equation DLMF 10.25.1,
-  `z² I_ν′′ + z I_ν′ − (z² + ν²) I_ν = 0` on the slit plane, for every complex `ν`;
+* `Complex.modified_bessel_ode_of_hasDerivAt`, `Complex.besselI_ode`: the modified Bessel
+  equation DLMF 10.25.1, `z² I_ν′′ + z I_ν′ − (z² + ν²) I_ν = 0` on the slit plane, for every
+  complex `ν`, derived from the derivative recurrences;
+* `Complex.analyticAt_uncurry_besselI`, `Complex.hasDerivAt_deriv_besselI_left`,
+  `Complex.deriv_besselI_left_sub_one_sub_add_one`: `I_ν(z)` is jointly analytic in the order and
+  the argument on `ℂ × slitPlane`, and the derivative `∂_ν I_ν(z)` in the order satisfies the
+  differentiated recurrences; these give the derivative of `K_n` at integer orders;
 * `Complex.besselI_eq_exp_mul_besselJ_I_mul`, `Complex.besselI_eq_exp_mul_besselJ_neg_I_mul`:
   `I_ν(z) = e^{∓νπi/2} J_ν(z e^{±πi/2})` (DLMF 10.27.6), for those `z` for which `z e^{±πi/2}` has
   principal argument `arg z ± π / 2`, and `Complex.besselI_int_eq_neg_I_zpow_mul_besselJ_I_mul`:
@@ -70,7 +77,9 @@ The definition and the statements follow the lean-DLMF project
 `DLMF/Bessel/Basic/Equation.lean` (`besselI_ode`, `analyticAt_besselI`, `besselI_apply_zero`),
 `DLMF/Bessel/Basic/SecondKind.lean` (`hasDerivAt_besselI`, `besselI_sub_add`, `besselI_neg_int`)
 and `DLMF/Bessel/Basic/RealModified.lean` (`besselI_ofReal`). The proofs follow Mathlib's
-`Complex.besselJ` and Tau Ceti's `Complex.besselJ_ode`.
+`Complex.besselJ` and Tau Ceti's `Complex.besselJ_ode`; the lemmas on the dependence on the order
+follow Tau Ceti's `Complex.analyticAt_uncurry_besselJ`, `Complex.hasDerivAt_deriv_besselJ_left`
+and `Complex.deriv_besselJ_left_sub_one_add_add_one`.
 -/
 
 public section
@@ -300,25 +309,33 @@ theorem besselI_sub_one_add_besselI_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ sli
   field_simp
   linear_combination -h
 
+/-- A function `f` with `f′(w) = (ν / w) f(w) + g(w)` near `z ≠ 0`, for a function `g` with
+`g′(z) = f(z) − ((ν + 1) / z) g(z)`, solves the modified Bessel equation (DLMF 10.25.1) at `z`:
+`z² f''(z) + z f′(z) − (z² + ν²) f(z) = 0`. This applies to `f = I_ν`, `g = I_{ν+1}`, and to
+`f = K_ν`, `g = −K_{ν+1}`, by the derivative recurrences DLMF 10.29.2. -/
+theorem modified_bessel_ode_of_hasDerivAt {f g : ℂ → ℂ} {ν z : ℂ} (hz : z ≠ 0)
+    (hf : ∀ᶠ w in 𝓝 z, HasDerivAt f (ν / w * f w + g w) w)
+    (hg : HasDerivAt g (f z - (ν + 1) / z * g z) z) :
+    z ^ 2 * deriv^[2] f z + z * deriv f z - (z ^ 2 + ν ^ 2) * f z = 0 := by
+  have hd : deriv f =ᶠ[𝓝 z] fun w => ν / w * f w + g w := hf.mono fun w hw => hw.deriv
+  have h2 : HasDerivAt (fun w => ν / w * f w + g w)
+      ((0 * z - ν * 1) / z ^ 2 * f z + ν / z * (ν / z * f z + g z) +
+        (f z - (ν + 1) / z * g z)) z :=
+    (((hasDerivAt_const z ν).div (hasDerivAt_id' z) hz).mul hf.self_of_nhds).add hg
+  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, h2.deriv,
+    hf.self_of_nhds.deriv]
+  field_simp
+  ring
+
 /-- **The modified Bessel equation** (DLMF 10.25.1): on the slit plane, `I_ν` satisfies
 `z² I_ν′′(z) + z I_ν′(z) − (z² + ν²) I_ν(z) = 0`, for every complex order `ν`. -/
 theorem besselI_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     z ^ 2 * deriv^[2] (besselI ν) z + z * deriv (besselI ν) z - (z ^ 2 + ν ^ 2) * besselI ν z =
       0 := by
-  have hz0 := slitPlane_ne_zero hz
-  have hd : deriv (besselI ν) =ᶠ[𝓝 z] fun w => ν / w * besselI ν w + besselI (ν + 1) w := by
-    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
-    exact deriv_besselI ν hw
   have hI₁ := hasDerivAt_besselI' (ν + 1) hz
   rw [add_sub_cancel_right] at hI₁
-  have h2 : HasDerivAt (fun w => ν / w * besselI ν w + besselI (ν + 1) w)
-      ((0 * z - ν * 1) / z ^ 2 * besselI ν z + ν / z * (ν / z * besselI ν z + besselI (ν + 1) z) +
-        (besselI ν z - (ν + 1) / z * besselI (ν + 1) z)) z :=
-    (((hasDerivAt_const z ν).div (hasDerivAt_id' z) hz0).mul (hasDerivAt_besselI ν hz)).add hI₁
-  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, h2.deriv,
-    deriv_besselI ν hz]
-  field_simp
-  ring
+  exact modified_bessel_ode_of_hasDerivAt (slitPlane_ne_zero hz)
+    (eventually_of_mem (isOpen_slitPlane.mem_nhds hz) fun w hw => hasDerivAt_besselI ν hw) hI₁
 
 /-- The derivative of `z^ν I_ν(z)` on the slit plane is `z^ν I_{ν−1}(z)` (DLMF 10.29.4 with
 `k = 1`). -/
@@ -341,6 +358,63 @@ theorem hasDerivAt_cpow_neg_mul_besselI (ν : ℂ) {z : ℂ} (hz : z ∈ slitPla
   rw [cpow_sub _ _ hz0, cpow_one]
   field_simp
   ring
+
+/-! ### Dependence on the order -/
+
+/-- `I_ν(z)` is jointly analytic in the order `ν` and the argument `z`, for `z` in the slit
+plane. -/
+theorem analyticAt_uncurry_besselI {p : ℂ × ℂ} (hp : p.2 ∈ slitPlane) :
+    AnalyticAt ℂ (fun q : ℂ × ℂ => besselI q.1 q.2) p := by
+  have h2 : p.2 / 2 ∈ slitPlane := by simpa [slitPlane] using hp
+  have hfst : AnalyticAt ℂ (fun q : ℂ × ℂ => q.1) p := analyticAt_fst
+  have hsnd : AnalyticAt ℂ (fun q : ℂ × ℂ => q.2 / 2) p := analyticAt_snd.div_const
+  simp only [besselI_def]
+  exact (hsnd.cpow hfst h2).mul
+    ((hfst.add analyticAt_const).regularizedHGFun_zero_singleton (hsnd.pow 2))
+
+/-- The derivative in `w` of `∂_ν I_ν(w)` at order `μ`, on the slit plane:
+`∂_w ∂_ν I_ν(w)|_{ν=μ} = I_μ(w)/w + (μ/w) ∂_ν I_ν(w)|_{ν=μ} + ∂_ν I_ν(w)|_{ν=μ+1}`. -/
+theorem hasDerivAt_deriv_besselI_left (μ : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (fun w => deriv (fun ν => besselI ν w) μ)
+      (besselI μ z / z + μ / z * deriv (fun ν => besselI ν z) μ +
+        deriv (fun ν => besselI ν z) (μ + 1)) z := by
+  have hI := differentiable_besselI_left (slitPlane_ne_zero hz)
+  have hA := analyticAt_uncurry_besselI (p := (μ, z)) hz
+  -- Exchange the derivatives in the order and in the argument.
+  have hc := deriv_deriv_comm (g := fun q : ℂ × ℂ => besselI q.1 q.2) (t := μ) (x := z)
+    hA.contDiffAt
+  refine ((TauCeti.contDiffAt_deriv_slice_left (n := 1) hA.contDiffAt).differentiableAt
+    one_ne_zero).hasDerivAt.congr_deriv ?_
+  dsimp only at hc ⊢
+  rw [← hc]
+  have h2 : HasDerivAt (fun ν => ν / z * besselI ν z + besselI (ν + 1) z)
+      (1 / z * besselI μ z + μ / z * deriv (fun ν => besselI ν z) μ +
+        deriv (fun ν => besselI ν z) (μ + 1)) μ :=
+    (((hasDerivAt_id' μ).div_const z).mul (hI μ).hasDerivAt).add
+      ((hI (μ + 1)).hasDerivAt.comp_add_const μ 1)
+  rw [funext fun ν => deriv_besselI ν hz, h2.deriv]
+  ring
+
+/-- The derivative in the order of the first identity of DLMF 10.29.1:
+`∂_ν I_ν(z)|_{ν=μ−1} − ∂_ν I_ν(z)|_{ν=μ+1} = (2/z) I_μ(z) + (2μ/z) ∂_ν I_ν(z)|_{ν=μ}`, for every
+`z` and `μ`; at `z = 0` both sides vanish. -/
+theorem deriv_besselI_left_sub_one_sub_add_one (z μ : ℂ) :
+    deriv (fun ν => besselI ν z) (μ - 1) - deriv (fun ν => besselI ν z) (μ + 1) =
+      2 / z * besselI μ z + 2 * μ / z * deriv (fun ν => besselI ν z) μ := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · simp only [deriv_besselI_left_zero, div_zero, zero_mul, sub_self, add_zero]
+  have hI := differentiable_besselI_left hz
+  have h1 : HasDerivAt (fun ν => besselI (ν - 1) z - besselI (ν + 1) z)
+      (deriv (fun ν => besselI ν z) (μ - 1) - deriv (fun ν => besselI ν z) (μ + 1)) μ :=
+    ((hI (μ - 1)).hasDerivAt.comp_sub_const μ 1).sub ((hI (μ + 1)).hasDerivAt.comp_add_const μ 1)
+  have h2 : HasDerivAt (fun ν => 2 * ν / z * besselI ν z)
+      (2 / z * besselI μ z + 2 * μ / z * deriv (fun ν => besselI ν z) μ) μ := by
+    refine ((((hasDerivAt_id' μ).const_mul 2).div_const z).mul (hI μ).hasDerivAt).congr_deriv ?_
+    ring
+  refine h1.unique (h2.congr_of_eventuallyEq (Eventually.of_forall fun ν => ?_))
+  have h := two_mul_self_mul_besselI ν z
+  field_simp
+  linear_combination -h
 
 /-- DLMF 10.27.6 with the upper signs: `I_ν(z) = e^{−νπi/2} J_ν(i z)` whenever `arg z ≤ π / 2`, so
 that `i z` has the principal argument `arg z + π / 2`. -/
