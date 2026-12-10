@@ -81,14 +81,15 @@ abbrev HeckeRing.GLn.padicHeckeFunction {n : Type u} [Fintype n] [DecidableEq n]
   ⟨f, by rw [GLPadicInt.toSubgroup_openSubgroup_eq_integralGL]; exact hf⟩
 
 /-- The adjoint `f*` of a Hecke function for `integralGL ℤ_[p] ℚ_[p] n` is again a
-Hecke function for `integralGL ℤ_[p] ℚ_[p] n`. The proof rewrites both `hf` and the
-goal through `integralGL_valuationSubring_normedFieldValuation_eq`, so that neither
-crosses the identification of `ℤ_[p]` with the ring of integers of the norm
-valuation subring of `ℚ_[p]` by definitional equality. -/
+Hecke function for `integralGL ℤ_[p] ℚ_[p] n`. -/
 theorem Subgroup.IsHeckeFunction.heckeStar_integralGL_padicInt {n : Type u} [Fintype n]
     [DecidableEq n] (p : ℕ) [Fact p.Prime] {f : GL n ℚ_[p] → ℂ}
     (hf : (integralGL ℤ_[p] ℚ_[p] n).IsHeckeFunction f) :
     (integralGL ℤ_[p] ℚ_[p] n).IsHeckeFunction (heckeStar f) := by
+  -- Rewrite both `hf` and the goal through
+  -- `integralGL_valuationSubring_normedFieldValuation_eq`, so that neither crosses
+  -- the identification of `ℤ_[p]` with the ring of integers of the norm valuation
+  -- subring of `ℚ_[p]` by definitional equality.
   rw [← integralGL_valuationSubring_normedFieldValuation_eq (n := n) (p := p)] at hf ⊢
   exact hf.heckeStar_integralGL (NormedField.valuation (K := ℚ_[p])).valuationSubring
 
