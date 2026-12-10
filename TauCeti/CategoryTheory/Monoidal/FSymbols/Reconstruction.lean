@@ -39,7 +39,7 @@ namespace TauCeti.FSymbols
 universe u v w z
 
 variable {ι : Type u} [Fintype ι] [DecidableEq ι]
-variable {R : Type v} [CommRing R] {N : FusionRules ι} (P : FSymbols R N)
+variable {R : Type v} [CommRing R] {N : FusionRules ι} (P : PreFSymbols R N)
 variable {C : Type w} [Category.{z} C] [Preadditive C] [Linear R C]
 variable [HasFiniteBiproducts C] (S : ι → C)
 
