@@ -182,7 +182,7 @@ private def wordAt : List (Fin 2) → ℕ → ℕ
 private theorem wordAt_eq (w : List (Fin 2)) (x : Fin 1600) :
     wordAt w x.val = (FreeMonoid.lift ![a, b] (FreeMonoid.ofList w) x).val := by
   induction w with
-  | nil => rfl
+  | nil => rw [wordAt, FreeMonoid.ofList_nil, map_one, Equiv.Perm.one_apply]
   | cons i w ih =>
     rw [wordAt, ih, FreeMonoid.ofList_cons, map_mul, FreeMonoid.lift_eval_of,
       Equiv.Perm.mul_apply]
