@@ -32,6 +32,9 @@ modulo the characteristic. The power sums also give two sums used for Jacobi and
 * `TauCeti.FiniteField.injective_iff_sum_pow`: a map `a : F → F` is injective exactly when
   `∑ c, a c ^ t = 0` for `t < q - 1` and `∑ c, a c ^ (q - 1) ≠ 0` (Lidl and Niederreiter,
   *Finite Fields*, 2nd ed., Lemma 7.3, p. 349, with the weaker last condition).
+* `TauCeti.FiniteField.sum_pow_eq_zero_of_not_dvd`: for `p` the characteristic, the power sums
+  `∑ c, a c ^ t` with `1 ≤ t ≤ q - 2` and `p ∤ t` determine whether all `∑ c, a c ^ t` with
+  `t < q - 1` vanish.
 * `TauCeti.FiniteField.sum_pow_mul_one_sub_pow`: `∑ y, y ^ (q - 2) (1 - y) ^ n = n` for
   `n ≤ q - 1`.
 * `TauCeti.FiniteField.sum_pow_mul_trace`: `∑ x, x ^ (q - 2) Tr(x) = -1`, where `Tr` is the trace
@@ -128,6 +131,29 @@ theorem injective_iff_sum_pow {a : F → F} :
     apply h1
     rw [← sum_sub_pow_card_sub_one h0 b]
     simp [h1']
+
+/-- Let `p` be the characteristic of a finite field with `q` elements, and let `a : F → F` be a
+map with `∑ c, a c ^ t = 0` for `1 ≤ t ≤ q - 2` with `p ∤ t`. Then `∑ c, a c ^ t = 0` for every
+`t < q - 1`: the case `t = 0` is `q = 0` in `F`, and `∑ c, a c ^ (p s) = (∑ c, a c ^ s) ^ p`. -/
+theorem sum_pow_eq_zero_of_not_dvd {a : F → F}
+    (h : ∀ t, 1 ≤ t → t ≤ Fintype.card F - 2 → ¬ ringChar F ∣ t → ∑ c, a c ^ t = 0) :
+    ∀ t < Fintype.card F - 1, ∑ c, a c ^ t = 0 := by
+  have hp := CharP.char_is_prime F (ringChar F)
+  have : ExpChar F (ringChar F) := ExpChar.prime hp
+  intro t
+  induction t using Nat.strong_induction_on with
+  | _ t ih =>
+    intro ht
+    rcases Nat.eq_zero_or_pos t with rfl | ht0
+    · simp
+    by_cases hdvd : ringChar F ∣ t
+    · obtain ⟨s, rfl⟩ := hdvd
+      have hs0 : 0 < s := Nat.pos_of_ne_zero (by rintro rfl; omega)
+      have hs : s < ringChar F * s := lt_mul_left hs0 hp.one_lt
+      have ihs := ih s hs (by omega)
+      simp_rw [mul_comm (ringChar F) s, pow_mul]
+      rw [← sum_pow_char, ihs, zero_pow hp.ne_zero]
+    · exact h t ht0 (by omega) hdvd
 
 /-- The finite-field sum `∑ y, y ^ (q - 2) (1 - y) ^ n` equals `n` for `n ≤ q - 1`. -/
 theorem sum_pow_mul_one_sub_pow {n : ℕ} (hn : n ≤ Fintype.card F - 1) :
