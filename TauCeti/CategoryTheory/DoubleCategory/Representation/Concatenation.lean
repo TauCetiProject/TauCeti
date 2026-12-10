@@ -299,8 +299,8 @@ theorem repCompIso_singleton_pair {a b c d : O} (f : @Quiver.Hom O H a b)
   erw [R.repIso_triple, R.repIso_cons_cons_nil]
   dsimp only [Quiver.Hom.toPath]
   rw [R.repIso_cons_nil]
-  erw [← D.hCompIso_refl_right, Iso.trans_assoc, Iso.self_symm_id_assoc,
-    D.hCompIso_self_symm_left_assoc, eqToIso_refl, Iso.refl_trans]
+  erw [Iso.trans_assoc, Iso.self_symm_id_assoc, D.hCompIso_refl_right,
+    Functor.mapIso_symm, Iso.self_symm_id_assoc, eqToIso_refl, Iso.refl_trans]
   rfl
 
 private theorem repIso_comp_assoc_lhs {a b c d : O} (p : @Quiver.Path O H a b)
@@ -331,7 +331,9 @@ private theorem repIso_comp_assoc_lhs {a b c d : O} (p : @Quiver.Path O H a b)
   dsimp only [HorizontalGlobular.edge]
   -- Stage 3: cancel the pasted `mulIso` pair, reassociate with `hCompIso_assoc`, and cancel the
   -- inverse associativity transports.
-  simp only [Iso.trans_assoc, hCompIso_self_symm_left_assoc]
+  -- `hWhiskerRight.obj` computes to `edgeComp`; `erw` matches the mapped endpoints.
+  erw [Iso.trans_assoc, D.hCompIso_refl_right, D.hCompIso_refl_right,
+    Functor.mapIso_symm, Iso.self_symm_id_assoc]
   rw [D.hCompIso_assoc]
   simp only [Iso.trans_assoc]
   conv_lhs =>

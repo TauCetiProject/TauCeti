@@ -173,42 +173,6 @@ theorem hCompIso_trans_right {q'' : Edge H b c}
       D.hCompIso ep eq ≪≫ D.hCompIso (Iso.refl _) eq' := by
   rw [← D.hCompIso_trans, Iso.trans_refl]
 
-/-- Pasting an isomorphism on the left with an identity cancels its inverse pasted on the left
-with the same identity. -/
-theorem hCompIso_self_symm_left (ep : D.HorizontalIso p p') (q : Edge H b c) :
-    D.hCompIso ep (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) ≪≫
-      D.hCompIso ep.symm (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) =
-        Iso.refl _ := by
-  apply Iso.ext
-  simp only [Iso.trans_hom, hCompIso_hom, Iso.symm_hom, Iso.refl_hom, ← D.hCompHom_comp,
-    Iso.hom_inv_id, Category.id_comp, D.id_hCompHom_id]
-
-/-- Reassociated form of `hCompIso_self_symm_left`. -/
-theorem hCompIso_self_symm_left_assoc {s : Edge H a c}
-    (ep : D.HorizontalIso p p') (q : Edge H b c)
-    (es : D.HorizontalIso (edgeComp H p q) s) :
-    D.hCompIso ep (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) ≪≫
-      D.hCompIso ep.symm (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) ≪≫ es = es := by
-  rw [← Iso.trans_assoc, D.hCompIso_self_symm_left, Iso.refl_trans]
-
-/-- Pasting an isomorphism on the right with an identity cancels its inverse pasted on the
-right with the same identity. -/
-theorem hCompIso_self_symm_right (p : Edge H a b) (eq : D.HorizontalIso q q') :
-    D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq ≪≫
-      D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq.symm =
-        Iso.refl _ := by
-  apply Iso.ext
-  simp only [Iso.trans_hom, hCompIso_hom, Iso.symm_hom, Iso.refl_hom, ← D.hCompHom_comp,
-    Iso.hom_inv_id, Category.id_comp, D.id_hCompHom_id]
-
-/-- Reassociated form of `hCompIso_self_symm_right`. -/
-theorem hCompIso_self_symm_right_assoc {s : Edge H a c}
-    (p : Edge H a b) (eq : D.HorizontalIso q q')
-    (es : D.HorizontalIso (edgeComp H p q) s) :
-    D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq ≪≫
-      D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq.symm ≪≫ es = es := by
-  rw [← Iso.trans_assoc, D.hCompIso_self_symm_right, Iso.refl_trans]
-
 /-- Pasting with an identity edge on the left contributes only the left-unit boundary
 transports. -/
 theorem hCompIso_id_left (eq : D.HorizontalIso q q') :

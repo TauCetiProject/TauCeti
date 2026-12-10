@@ -493,14 +493,12 @@ theorem reduceCellEquiv_hComp {a b c d e f : O}
   rw [R.reduceCellEquiv_hComp_eq_changeTop_changeBottom_repCompIso_symm,
     R.horizontal.repCompIso_eq_eqToIso, R.horizontal.repCompIso_eq_eqToIso,
     eqToIso_map, eqToIso_map]
-  -- `(eqToIso h).symm` is defeq to `eqToIso h.symm`, and `singletonFunctor.obj` is `⟨·.toPath⟩`.
-  rw [show (eqToIso (congrArg (D.singletonFunctor a c).obj (R.horizontal.rep_comp p q))).symm =
-        eqToIso (congrArg HorizontalGlobular.mk (congrArg (@Quiver.Hom.toPath O H a c)
-          (R.horizontal.rep_comp p q).symm)) from rfl,
-      show (eqToIso (congrArg (D.singletonFunctor d f).obj (R.horizontal.rep_comp r t))).symm =
-        eqToIso (congrArg HorizontalGlobular.mk (congrArg (@Quiver.Hom.toPath O H d f)
-          (R.horizontal.rep_comp r t).symm)) from rfl,
-      D.changeBottom_eqToIso, D.changeTop_cast, D.changeTop_eqToIso, Cell.cast_cast]
+  -- `erw` exposes the inverse equality isomorphisms so the existing transport lemmas apply.
+  erw [D.changeBottom_eqToIso
+      (congrArg (D.singletonFunctor d f).obj (R.horizontal.rep_comp r t)).symm,
+    D.changeTop_cast, D.changeTop_eqToIso
+      (congrArg (D.singletonFunctor a c).obj (R.horizontal.rep_comp p q)).symm,
+    Cell.cast_cast]
 
 omit [Bicategory.Strict R.horizontal.GeneratorBicategory] in
 /-- Vertical reduction is compatible with pasting, by the horizontal law in the

@@ -207,11 +207,8 @@ theorem changeTop_repIso_comp {a b c d e f : O}
           (congrArg (@Quiver.Hom.toPath O H a c) (R.rep_comp p q).symm) rfl rfl rfl := by
   rw [R.changeTop_repIso_comp_eq_changeTop_repCompIso_symm, R.repCompIso_eq_eqToIso,
     eqToIso_map]
-  -- `(eqToIso h).symm` is defeq to `eqToIso h.symm`, and `singletonFunctor.obj` is `⟨·.toPath⟩`.
-  rw [show (eqToIso (congrArg (D.singletonFunctor a c).obj (R.rep_comp p q))).symm =
-      eqToIso (congrArg HorizontalGlobular.mk (congrArg (@Quiver.Hom.toPath O H a c)
-        (R.rep_comp p q).symm)) from rfl,
-    D.changeTop_eqToIso]
+  exact D.changeTop_eqToIso
+    (congrArg (D.singletonFunctor a c).obj (R.rep_comp p q)).symm _
 
 /-- Reducing the bottom of a horizontal pasting agrees with reducing both
 bottoms before pasting and applying the binary comparison. -/
@@ -226,10 +223,7 @@ theorem changeBottom_repIso_comp {a b c d e f : O}
           rfl (congrArg (@Quiver.Hom.toPath O H d f) (R.rep_comp r t).symm) rfl rfl := by
   rw [R.changeBottom_repIso_comp_eq_changeBottom_repCompIso_symm, R.repCompIso_eq_eqToIso,
     eqToIso_map]
-  -- `(eqToIso h).symm` is defeq to `eqToIso h.symm`, and `singletonFunctor.obj` is `⟨·.toPath⟩`.
-  rw [show (eqToIso (congrArg (D.singletonFunctor d f).obj (R.rep_comp r t))).symm =
-      eqToIso (congrArg HorizontalGlobular.mk (congrArg (@Quiver.Hom.toPath O H d f)
-        (R.rep_comp r t).symm)) from rfl,
-    D.changeBottom_eqToIso]
+  exact D.changeBottom_eqToIso
+    (congrArg (D.singletonFunctor d f).obj (R.rep_comp r t)).symm _
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation
