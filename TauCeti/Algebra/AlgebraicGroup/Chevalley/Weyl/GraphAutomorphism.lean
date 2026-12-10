@@ -272,8 +272,7 @@ theorem map_range_torusPoints_chevalleyGraphAut_comp_frobenius :
     exact (iterateFrobeniusEquiv A p k).apply_symm_apply _
 
 /-- **The graph–Frobenius map preserves the normalizer of the torus** in the whole point group,
-over a perfect ring: `F g` normalizes the torus exactly when `g` does. No generation statement
-for the point group is used, only that `F` is bijective and maps the torus onto itself. -/
+over a perfect ring: `F g` normalizes the torus exactly when `g` does. -/
 @[simp]
 theorem chevalleyGraphAut_frobenius_mem_normalizer_range_torusPoints_iff
     {g : (t.scChevalleyDatum ht).points A} :
@@ -294,31 +293,21 @@ theorem chevalleyGraphAut_frobenius_mem_normalizer_range_torusPoints_iff
 
 end Perfect
 
-/-- Iterating the relabelling of a family by a permutation relabels it by a power of the
-permutation. -/
-private theorem iterate_arrowCongr_refl {ι M : Type*} [Mul M] (σ : Equiv.Perm ι) (n : ℕ)
-    (s : ι → M) :
-    (⇑(MulEquiv.arrowCongr σ (MulEquiv.refl M)))^[n] s = fun j => s ((σ ^ n)⁻¹ j) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih]
-    funext j
-    rw [pow_succ', mul_inv_rev, Equiv.Perm.mul_apply]
-    rfl
-
-/-- The Lang map of the torus parameters is surjective for a power map of exponent greater than
-one twisted by a relabelling. -/
-private theorem surjective_commutatorMap_pow_comp_arrowCongr (σ : Equiv.Perm (Fin t.rank))
-    (K : Type v) [Field K] [IsAlgClosed K] {q : ℕ} (hq : 1 < q) :
-    Function.Surjective (MonoidHom.commutatorMap ((powMonoidHom q).comp
-      (MulEquiv.arrowCongr σ (MulEquiv.refl Kˣ)).toMonoidHom)) :=
-  MonoidHom.surjective_commutatorMap_of_torus_twist _
-    (MulEquiv.arrowCongr σ (MulEquiv.refl Kˣ)).toMonoidHom hq (orderOf_pos σ)
-    (fun s => by
-      rw [MulEquiv.coe_toMonoidHom, iterate_arrowCongr_refl, pow_orderOf_eq_one]
-      rfl)
-    (fun _ => rfl)
+/-- The graph–Frobenius map on the torus, with its action on the torus parameters written as the
+`p ^ k`-th power map after the relabelling by the symmetry, the form in which the Lang map of the
+torus is stated. -/
+private theorem chevalleyGraphAut_frobenius_torusPoints_eq_twist (hσ : σ ∈ t.diagramSymmetry)
+    (p k : ℕ) (A : Type v) [CommRing A] [ExpChar A p] (s : Fin t.rank → Aˣ) :
+    t.chevalleyGraphAut ht hσ A
+        ((t.scChevalleyDatum ht).frobenius p k A ((t.scChevalleyDatum ht).torusPoints A s)) =
+      (t.scChevalleyDatum ht).torusPoints A
+        (((powMonoidHom (p ^ k)).comp (MulEquiv.arrowCongr σ (MulEquiv.refl Aˣ)).toMonoidHom)
+          s) := by
+  rw [chevalleyGraphAut_frobenius_torusPoints]
+  refine congrArg _ (funext fun j => ?_)
+  rw [MonoidHom.coe_comp, Function.comp_apply, powMonoidHom_apply, Pi.pow_apply,
+    MulEquiv.coe_toMonoidHom, MulEquiv.arrowCongr_apply, MulEquiv.refl_apply,
+    Equiv.Perm.inv_def]
 
 section AlgClosed
 
@@ -334,10 +323,10 @@ theorem exists_torusPoints_div_chevalleyGraphAut_frobenius_eq (hq : 1 < p ^ k)
         t.chevalleyGraphAut ht hσ K ((t.scChevalleyDatum ht).frobenius p k K
           ((t.scChevalleyDatum ht).torusPoints K r)) =
       (t.scChevalleyDatum ht).torusPoints K s := by
-  obtain ⟨r, hr⟩ := surjective_commutatorMap_pow_comp_arrowCongr σ K hq s
+  obtain ⟨r, hr⟩ := MonoidHom.surjective_commutatorMap_powMonoidHom_comp_arrowCongr σ hq s
   refine ⟨r, ?_⟩
-  rw [chevalleyGraphAut_frobenius_torusPoints, ← map_div]
-  exact congrArg _ hr
+  rw [chevalleyGraphAut_frobenius_torusPoints_eq_twist, ← map_div,
+    ← MonoidHom.commutatorMap_apply, hr]
 
 /-- **The torus correction.** Over an algebraically closed field of characteristic `p`, let
 `F = γ_σ ∘ Frob_q` with `q = p ^ k > 1`. A point `g` with `g / F g` in the torus becomes a fixed
@@ -351,11 +340,10 @@ theorem exists_chevalleyGraphAut_frobenius_torusPoints_inv_mul_eq (hq : 1 < p ^ 
           (((t.scChevalleyDatum ht).torusPoints K r)⁻¹ * g)) =
         ((t.scChevalleyDatum ht).torusPoints K r)⁻¹ * g :=
   MonoidHom.exists_fixed_inv_mul_of_surjective_commutatorMap
-    ((t.scChevalleyDatum ht).torusPoints K)
-    ((powMonoidHom (p ^ k)).comp (MulEquiv.arrowCongr σ (MulEquiv.refl Kˣ)).toMonoidHom)
+    ((t.scChevalleyDatum ht).torusPoints K) _
     ((t.chevalleyGraphAut ht hσ K).toMonoidHom.comp ((t.scChevalleyDatum ht).frobenius p k K))
-    (t.chevalleyGraphAut_frobenius_torusPoints ht hσ p k K)
-    (surjective_commutatorMap_pow_comp_arrowCongr σ K hq) hg
+    (t.chevalleyGraphAut_frobenius_torusPoints_eq_twist ht hσ p k K)
+    (MonoidHom.surjective_commutatorMap_powMonoidHom_comp_arrowCongr σ hq) hg
 
 /-- **Fixed Weyl representatives.** Over an algebraically closed field of characteristic `p`,
 let `F = γ_σ ∘ Frob_q` with `q = p ^ k > 1`. A Weyl group element `w` is represented by a point of
@@ -393,11 +381,10 @@ theorem exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff (hq : 1 
         rw [ChevalleyDatum.ker_weylProjection]
         exact MonoidHom.subgroupOf_range_eq_of_le _
           ((t.scChevalleyDatum ht).range_torusPoints_le_weylSubgroup K)))
-      ((powMonoidHom (p ^ k)).comp (MulEquiv.arrowCongr σ (MulEquiv.refl Kˣ)).toMonoidHom) F
-      (t.diagramAut ht hσ).weylGroupEquiv.toMonoidHom hproj
+      _ F (t.diagramAut ht hσ).weylGroupEquiv.toMonoidHom hproj
       (fun s => Subtype.ext
-        ((hF _).trans (t.chevalleyGraphAut_frobenius_torusPoints ht hσ p k K s)))
-      (surjective_commutatorMap_pow_comp_arrowCongr σ K hq)
+        ((hF _).trans (t.chevalleyGraphAut_frobenius_torusPoints_eq_twist ht hσ p k K s)))
+      (MonoidHom.surjective_commutatorMap_powMonoidHom_comp_arrowCongr σ hq)
       ((t.scChevalleyDatum ht).weylProjection_surjective K w) hw
     exact ⟨n, (hF n).symm.trans (congrArg Subtype.val hn), hnw⟩
 

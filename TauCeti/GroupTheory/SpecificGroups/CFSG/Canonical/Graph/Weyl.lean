@@ -51,11 +51,6 @@ noncomputable section
 
 variable (d : GraphTwistedIndex)
 
-private theorem one_lt_characteristic_pow_fieldExponent :
-    1 < d.val.characteristic ^ d.val.fieldExponent := by
-  rw [← d.val.fieldOrder_eq_characteristic_pow]
-  exact d.val.val.one_lt_fieldOrder
-
 /-- **The canonical Steinberg map preserves the Weyl subgroup.** -/
 theorem canonicalSteinberg_mem_weylSubgroup {g : d.val.CanonicalAmbientGroup}
     -- The ring structure of the closure is spelled through its field structure, the form in which
@@ -66,7 +61,7 @@ theorem canonicalSteinberg_mem_weylSubgroup {g : d.val.CanonicalAmbientGroup}
     d.canonicalSteinberg g ∈ @ChevalleyDatum.weylSubgroup _ _
       (d.val.dynkinType.scChevalleyDatum d.val.dynkinType_valid) d.val.Closure
       Field.toCommRing := by
-  rw [canonicalSteinberg_apply, ValidLieTypeIndex.canonicalFrobenius_def]
+  rw [canonicalSteinberg_eq_chevalleyGraphAut_frobenius]
   exact chevalleyGraphAut_frobenius_mem_weylSubgroup _ _ _ _ _ hg
 
 /-- **The canonical Steinberg map preserves the normalizer of the canonical torus** in the whole
@@ -76,7 +71,7 @@ theorem canonicalSteinberg_mem_normalizer_range_canonicalTorus_iff
     {g : d.val.CanonicalAmbientGroup} :
     d.canonicalSteinberg g ∈ Subgroup.normalizer (Set.range d.val.canonicalTorus) ↔
       g ∈ Subgroup.normalizer (Set.range d.val.canonicalTorus) := by
-  simp only [canonicalSteinberg_apply, ValidLieTypeIndex.canonicalFrobenius_def,
+  simp only [canonicalSteinberg_eq_chevalleyGraphAut_frobenius,
     ValidLieTypeIndex.canonicalTorus_def]
   exact chevalleyGraphAut_frobenius_mem_normalizer_range_torusPoints_iff _ _ _ _ _
 
@@ -98,10 +93,7 @@ theorem weylProjection_canonicalSteinberg
           d.val.Closure n) := by
   rw [datumGraphAut_def, ← weylProjection_chevalleyGraphAut_frobenius d.val.dynkinType_valid
     d.diagramPerm_mem_diagramSymmetry d.val.characteristic d.val.fieldExponent d.val.Closure n]
-  refine congrArg _ (Subtype.ext ?_)
-  have h := d.canonicalSteinberg_apply n.val
-  rw [ValidLieTypeIndex.canonicalFrobenius_def] at h
-  exact h
+  exact congrArg _ (Subtype.ext (d.canonicalSteinberg_eq_chevalleyGraphAut_frobenius n.val))
 
 /-- **Lang's theorem for the canonical torus**: every point of the canonical torus has the form
 `t / F t` for a torus point `t` and the canonical Steinberg map `F`. -/
@@ -109,10 +101,10 @@ theorem exists_canonicalTorus_div_canonicalSteinberg_eq (s : Fin d.val.rank → 
     ∃ r : Fin d.val.rank → d.val.Closureˣ,
       d.val.canonicalTorus r / d.canonicalSteinberg (d.val.canonicalTorus r) =
         d.val.canonicalTorus s := by
-  simp only [canonicalSteinberg_apply, ValidLieTypeIndex.canonicalFrobenius_def,
+  simp only [canonicalSteinberg_eq_chevalleyGraphAut_frobenius,
     ValidLieTypeIndex.canonicalTorus_def]
   exact exists_torusPoints_div_chevalleyGraphAut_frobenius_eq _ _ _ _ _
-    d.one_lt_characteristic_pow_fieldExponent s
+    d.val.one_lt_characteristic_pow_fieldExponent s
 
 /-- **The torus correction for the canonical Steinberg map** `F`: a point `g` with `g / F g` in
 the canonical torus becomes a fixed point of `F` after left multiplication by the inverse of a
@@ -121,10 +113,10 @@ theorem exists_canonicalSteinberg_canonicalTorus_inv_mul_eq {g : d.val.Canonical
     (hg : g / d.canonicalSteinberg g ∈ d.val.canonicalTorus.range) :
     ∃ r : Fin d.val.rank → d.val.Closureˣ,
       d.canonicalSteinberg ((d.val.canonicalTorus r)⁻¹ * g) = (d.val.canonicalTorus r)⁻¹ * g := by
-  simp only [canonicalSteinberg_apply, ValidLieTypeIndex.canonicalFrobenius_def,
+  simp only [canonicalSteinberg_eq_chevalleyGraphAut_frobenius,
     ValidLieTypeIndex.canonicalTorus_def] at hg ⊢
   exact exists_chevalleyGraphAut_frobenius_torusPoints_inv_mul_eq _ _ _ _ _
-    d.one_lt_characteristic_pow_fieldExponent hg
+    d.val.one_lt_characteristic_pow_fieldExponent hg
 
 /-- **Fixed Weyl representatives for the canonical Steinberg map.** A Weyl group element `w` is
 represented by a point of the Weyl subgroup fixed by the canonical Steinberg map if and only if
@@ -145,11 +137,9 @@ theorem exists_canonicalSteinberg_eq_and_weylProjection_eq_iff
       d.datumGraphAut.weylGroupEquiv w = w := by
   rw [datumGraphAut_def, ← exists_chevalleyGraphAut_frobenius_eq_and_weylProjection_eq_iff
     d.val.dynkinType_valid d.diagramPerm_mem_diagramSymmetry d.val.characteristic
-    d.val.fieldExponent d.val.Closure d.one_lt_characteristic_pow_fieldExponent]
+    d.val.fieldExponent d.val.Closure d.val.one_lt_characteristic_pow_fieldExponent]
   refine exists_congr fun n => and_congr_left' ?_
-  have h := d.canonicalSteinberg_apply n.val
-  rw [ValidLieTypeIndex.canonicalFrobenius_def] at h
-  exact Eq.congr_left h
+  exact Eq.congr_left (d.canonicalSteinberg_eq_chevalleyGraphAut_frobenius n.val)
 
 end
 
