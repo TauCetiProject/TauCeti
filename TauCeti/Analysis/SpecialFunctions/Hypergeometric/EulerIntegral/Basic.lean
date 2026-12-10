@@ -54,6 +54,8 @@ value can vanish when a Gamma factor has a pole.
 * `Complex.eulerIntegral_neg_natCast` — Euler-integral representation of the regularized
   terminating polynomial `regularizedGaussHGFun (-n) b c z` (regularized form of DLMF 15.2.4) at
   every complex `z` when `0 < b.re < c.re`.
+* `Complex.inv_Gamma_mul_integral_mul_pow` — the moments of the normalized Beta weight,
+  `(Γ(b) Γ(c - b))⁻¹ ∫₀¹ t ^ (b - 1) (1 - t) ^ (c - b - 1) tⁿ dt = (b)ₙ / Γ(c + n)`, scaled.
 * `Complex.hasSum_inv_Gamma_mul_integral_of_hasSum_mul_pow` — termwise integration of a power
   series in `z t` against the normalized Beta weight; shared with Kummer's integral.
 * `Complex.regularizedGaussHGFun_eq_eulerIntegral` — `𝐅(a, b; c; z) = eulerIntegral a b c z` on
@@ -190,7 +192,7 @@ theorem eulerIntegral_zero (a : ℂ) {b c : ℂ} (hb : 0 < b.re) (hcb : b.re < c
 
 /-- The `n`-th power of `z t`, scaled by `d`, integrated against the Beta weight
 `t ^ (b - 1) (1 - t) ^ (c - b - 1)` and normalized by `Γ(b) Γ(c - b)`, is `d (b)ₙ zⁿ / Γ(c + n)`. -/
-private theorem inv_Gamma_mul_integral_mul_pow {b c : ℂ} (hb : 0 < b.re) (hbc : b.re < c.re)
+theorem inv_Gamma_mul_integral_mul_pow {b c : ℂ} (hb : 0 < b.re) (hbc : b.re < c.re)
     (d z : ℂ) (n : ℕ) :
     (Gamma b * Gamma (c - b))⁻¹ *
         (∫ t : ℝ in 0..1, (t : ℂ) ^ (b - 1) * (1 - (t : ℂ)) ^ (c - b - 1) *
