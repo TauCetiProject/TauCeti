@@ -110,7 +110,6 @@ theorem natCard_dvd_absNorm_pow_of_forall_smul_eq_zero {E : Type*} [Field E] [Nu
   refine (AddSubgroup.card_dvd_of_le hle).trans (dvd_of_eq ?_)
   rw [← torsionBySet_span_singleton_eq, ← natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow,
     Ideal.submodule_span_eq]
-  -- a submodule and its additive subgroup have the same carrier
-  rfl
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ Submodule.mem_toAddSubgroup _)
 
 end IsDedekindDomain.FiniteAdeleRing
