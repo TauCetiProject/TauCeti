@@ -519,6 +519,22 @@ theorem integrable_log_abs_sub_of_logarithmicEnergy_ne_top {V : ℝ → ℝ}
   refine (hhalf.sub (hshift.add (integrable_const a))).congr (Eventually.of_forall fun z ↦ ?_)
   simp
 
+/-- Conversely to `TauCeti.Probability.integrable_log_abs_sub_of_logarithmicEnergy_ne_top`, a
+measure without atoms whose potential and pair logarithm are integrable has finite weighted
+energy. -/
+theorem logarithmicEnergy_ne_top_of_integrable {V : ℝ → ℝ} {μ : ProbabilityMeasure ℝ}
+    [NullSingletonClass μ.toMeasure] {a : ℝ}
+    (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z) (hV : Integrable V μ.toMeasure)
+    (hlog : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.toMeasure.prod μ.toMeasure)) :
+    logarithmicEnergy V μ ≠ ⊤ := by
+  have hne : ∀ᵐ z ∂(μ.prod μ).toMeasure, z.1 ≠ z.2 := by
+    rw [ProbabilityMeasure.toMeasure_prod]
+    exact (measure_eq_zero_iff_ae_notMem.mp
+      (Measure.prod_graph_eq_zero (ν := μ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
+  rw [logarithmicEnergy_eq_integral_sub μ ha hV
+    (by rw [ProbabilityMeasure.toMeasure_prod]; exact hlog) hne]
+  exact EReal.coe_ne_top _
+
 /-- The energy attains a finite global minimum for a continuous confining potential.
 Normalized Lebesgue measure on the unit interval supplies a finite-energy competitor. -/
 theorem exists_isMinOn_logarithmicEnergy {V : ℝ → ℝ} (hV : Continuous V)
