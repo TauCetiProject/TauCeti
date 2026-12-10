@@ -21,6 +21,8 @@ hyperplane sums kills `e_1` as soon as the augmentation of one factor vanishes.
 
 * `TauCeti.hyperplaneSum ψ l`: the sum `∑_s ψ(det s)⁻¹ s` of `O[GL_r(K)]` over that subgroup.
 * `TauCeti.piHyperplaneSum ψ l`: the product of those of `(ψ i, l i)` in `O[∏_i GL_r(K i)]`.
+  Its coefficient at a tuple is the product of the coordinate coefficients
+  (`TauCeti.piHyperplaneSum_coeff`).
 
 ## Main results
 
@@ -129,6 +131,19 @@ theorem piHyperplaneSum_def [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* O�
     piHyperplaneSum ψ l = Finset.univ.noncommProd _
       ((pairwise_commute_mapDomain_hyperplaneSum ψ l).set_pairwise _) :=
   (rfl)
+
+/-- The coefficient of `piHyperplaneSum ψ l` at a tuple of matrices is the product of the
+coefficients of the factors. -/
+@[simp]
+theorem piHyperplaneSum_coeff [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i)
+    (g : ∀ i, GL r (K i)) :
+    (piHyperplaneSum ψ l).coeff g = ∏ i, (hyperplaneSum (ψ i) (l i)).coeff (g i) := by
+  have := MonoidAlgebra.coeff_noncommProd_mapDomain_mulSingle Finset.univ
+    (fun i ↦ hyperplaneSum (ψ i) (l i))
+    ((pairwise_commute_mapDomain_hyperplaneSum ψ l).set_pairwise _) g
+  simp only [Finset.mem_univ, not_true_eq_false, IsEmpty.forall_iff, implies_true,
+    ite_true] at this
+  exact this
 
 /-- The augmentation of `piHyperplaneSum ψ l` is the product of the factors' augmentations. -/
 @[simp]
