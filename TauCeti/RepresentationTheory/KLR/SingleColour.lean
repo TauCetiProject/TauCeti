@@ -423,6 +423,28 @@ theorem val_cornerNilHeckeEquiv_symm_d (r : Fin (n - 1)) :
   simp only [AlgEquiv.symm_apply_eq, AlgEquiv.coe_refl, id_eq, rangeIdempotent_of_unique,
     Function.Embedding.punit_apply]
 
+/-- The inverse of the corner isomorphism sends a dot to the compression of a dot. -/
+theorem cornerNilHeckeEquiv_symm_x (r : Fin n) :
+    (cornerNilHeckeEquiv P n c).symm (NilHeckeAlgebra.x r) =
+      (isIdempotentElem_e P n fun _ => c).compressAlgHom k (isMulCentral_e_const P n c) (y r) :=
+  -- By construction via AlgEquiv.ofAlgHom, the inverse is definitionally nilHeckeLift.
+  nilHeckeLift_x _ r
+
+/-- The inverse of the corner isomorphism sends a divided difference to the compression of a
+negative crossing. -/
+theorem cornerNilHeckeEquiv_symm_d (r : Fin (n - 1)) :
+    (cornerNilHeckeEquiv P n c).symm (NilHeckeAlgebra.d r) =
+      (isIdempotentElem_e P n fun _ => c).compressAlgHom k (isMulCentral_e_const P n c)
+        (-psi r) :=
+  -- The same intended ofAlgHom unfolding identifies the inverse with nilHeckeLift.
+  (nilHeckeLift_d _ r).trans (map_neg _ _).symm
+
+/-- Read in `Rₙ`, the inverse of the corner isomorphism is multiplicative. -/
+theorem val_cornerNilHeckeEquiv_symm_mul (z w : NilHeckeAlgebra k n) :
+    ((cornerNilHeckeEquiv P n c).symm (z * w)).val =
+      ((cornerNilHeckeEquiv P n c).symm z).val * ((cornerNilHeckeEquiv P n c).symm w).val := by
+  rw [map_mul, IsIdempotentElem.Corner.val_mul]
+
 /-- The map `toNilHecke` is surjective. -/
 theorem toNilHecke_surjective : Function.Surjective (toNilHecke P n c) := by
   rw [toNilHecke, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom]
