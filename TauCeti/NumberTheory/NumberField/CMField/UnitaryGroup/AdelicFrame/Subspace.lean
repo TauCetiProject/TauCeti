@@ -62,8 +62,8 @@ theorem adelicHeisenbergDatum_frameCoords_symm_eq_one (t : E) (ht : t ∈ skewAd
     rw [← gramForm_apply, hZ γ hγ η hη]
   -- `𝔸[E]` is the product `E_∞ × 𝔸_f`: its components are the ring homomorphisms `RingHom.fst`
   -- and `RingHom.snd`, whose restrictions to `E` are its embeddings in `E_∞` and in `𝔸_f`.
-  have h_coe₁ : ⇑(RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) = fun u : 𝔸[E] ↦ u.1 := rfl
-  have h_coe₂ : ⇑(RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) = fun u : 𝔸[E] ↦ u.2 := rfl
+  -- `RingHom.fst ∘ b` is `fun i ↦ (b i).1` by definition, which `rwa` closes up to; Mathlib's
+  -- `RingHom.coe_fst` does not fire on it, as `𝔸[E]` is a `def` for the product (and so for `snd`).
   have h_alg₁ : (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]).comp (algebraMap E 𝔸[E]) =
       algebraMap E (InfiniteAdeleRing E) :=
     RingHom.ext (AdeleRing.algebraMap_fst_def (𝓞 E) E)
@@ -72,16 +72,14 @@ theorem adelicHeisenbergDatum_frameCoords_symm_eq_one (t : E) (ht : t ∈ skewAd
     RingHom.ext (AdeleRing.algebraMap_snd_def (𝓞 E) E)
   have h_fst : star (fun i ↦ (b i).1) ⬝ᵥ V.gram.map (algebraMap E (InfiniteAdeleRing E)) *ᵥ
       (fun i ↦ (a i).1) = 0 := by
-    simpa [h_alg₁, h_coe₁, Function.comp_def] using
-      Submodule.star_comp_dotProduct_mulVec_comp_eq_zero (RingHom.fst _ 𝔸ᶠ[E])
-        (fun c ↦ by simpa only [← RingHom.comp_apply, h_alg₁] using algebraMap_star_comm c)
-        hZ' ha hb
+    have := Submodule.star_comp_dotProduct_mulVec_comp_eq_zero (RingHom.fst _ 𝔸ᶠ[E])
+      (fun c ↦ by simpa only [← RingHom.comp_apply, h_alg₁] using algebraMap_star_comm c) hZ' ha hb
+    rwa [h_alg₁] at this
   have h_snd : star (fun i ↦ (b i).2) ⬝ᵥ V.gram.map (algebraMap E 𝔸ᶠ[E]) *ᵥ
       (fun i ↦ (a i).2) = 0 := by
-    simpa [h_alg₂, h_coe₂, Function.comp_def] using
-      Submodule.star_comp_dotProduct_mulVec_comp_eq_zero (RingHom.snd (InfiniteAdeleRing E) _)
-        (fun c ↦ by simpa only [← RingHom.comp_apply, h_alg₂] using algebraMap_star_comm c)
-        hZ' ha hb
+    have := Submodule.star_comp_dotProduct_mulVec_comp_eq_zero (RingHom.snd _ 𝔸ᶠ[E])
+      (fun c ↦ by simpa only [← RingHom.comp_apply, h_alg₂] using algebraMap_star_comm c) hZ' ha hb
+    rwa [h_alg₂] at this
   -- The frame equations `(x⁻¹)* diag(s) = J x` and `(x⁻¹)* = J x` carry the datum in the
   -- coordinates `x⁻¹ a` to the form of `J` in each component.
   have h_inf : star ((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ fun i ↦ (b i).1) ⬝ᵥ
