@@ -10,12 +10,10 @@ public import TauCeti.Analysis.PDE.Incompressible.Truncated.Convergence
 import TauCeti.Analysis.Calculus.UniformLimitsDeriv.Deriv
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.InnerProductSpace.Complexification.Conj
-import TauCeti.Analysis.PDE.Incompressible.HelmholtzWeyl
 import TauCeti.Analysis.PDE.Incompressible.Solenoidal
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Ehrling
-import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
-import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 
 /-!
 # Kato's theorem for the Navier–Stokes and Euler equations in `Hˢ`
@@ -212,13 +210,6 @@ private theorem continuous_limitField (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) (
     simpa using hc.tendsto x
   exact squeeze_zero (fun _ ↦ norm_nonneg _) (fun y ↦ (h ν y x).2) h₁
 
-/-- `(1 + n²)^{-1/2} → 0`. -/
-private theorem tendsto_one_add_sq_rpow_neg_half :
-    Tendsto (fun n : ℕ ↦ (1 + (n : ℝ) ^ 2) ^ (-(1 / 2) : ℝ)) atTop (𝓝 0) :=
-  (tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 1 / 2)).comp
-    (tendsto_atTop_mono (fun n : ℕ ↦ (by nlinarith [sq_nonneg ((n : ℝ) - 1)] :
-      (n : ℝ) ≤ 1 + (n : ℝ) ^ 2)) tendsto_natCast_atTop_atTop)
-
 /-- If bounded solutions of the truncated equations at the levels `n` converge uniformly on
 `[0, T]`, then so do their time derivatives in `H^{s-2}`, to the limit field of the limit. -/
 private theorem tendstoUniformlyOn_limitField (hs : (finrank ℝ E : ℝ) + 2 < 2 * s)
@@ -234,7 +225,9 @@ private theorem tendstoUniformlyOn_limitField (hs : (finrank ℝ E : ℝ) + 2 < 
   intro ε hε
   set A := K * (|R| + |R| + |ν|) + 1
   have hA : 0 < A := by positivity
-  filter_upwards [(tendsto_one_add_sq_rpow_neg_half.mul_const (K * |R| ^ 2)).eventually
+  have hlim : Tendsto (fun n : ℕ ↦ (1 + (n : ℝ) ^ 2) ^ (-(1 / 2) : ℝ)) atTop (𝓝 0) :=
+    (Real.tendsto_one_add_sq_rpow_neg_atTop (by norm_num)).comp tendsto_natCast_atTop_atTop
+  filter_upwards [(hlim.mul_const (K * |R| ^ 2)).eventually
     (gt_mem_nhds (by rw [zero_mul]; positivity : 0 * (K * |R| ^ 2) < ε / 2)),
     hw (ε / 2 / A) (by positivity)] with n hn₁ hn₂ t ht
   have hu' : ‖u n t‖ ≤ |R| := (hR n t ht).trans (le_abs_self R)
@@ -352,12 +345,6 @@ private theorem two_mul_mul_mul_le {C C' T a b : ℝ} (hC : 0 ≤ C) (hCC' : C �
   · nlinarith [mul_le_mul_of_nonneg_left (mul_le_mul hCC' hab ha (hC.trans hCC')) hT]
   · nlinarith [mul_nonneg hC ha]
 
-/-- The Riccati bound `a / (1 - c a)` increases with `a` and `c`. -/
-private theorem div_one_sub_mul_le {a b c d : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hc : 0 ≤ c)
-    (hcd : c ≤ d) (h : d * b < 1) : a / (1 - c * a) ≤ b / (1 - d * b) :=
-  div_le_div₀ (ha.trans hab) hab (by linarith)
-    (by nlinarith [mul_le_mul hcd hab ha (hc.trans hcd)])
-
 /-- **The truncated solutions converge.** For a real solenoidal `b ∈ Hˢ`, `s > d / 2 + 1`, and
 `2 C T ‖b‖ ≤ 1`, the solutions of the truncated equations at the levels `n` with data `P_n b`
 converge uniformly on `[0, T]` in `Hˢ`, to a path `w` with `w(0) = b` and the Riccati bound. -/
@@ -397,8 +384,10 @@ private theorem exists_tendstoUniformlyOn_isTruncatedNavierStokesSolution
       nlinarith [mul_le_mul_of_nonneg_left ht.2 (mul_nonneg (le_max_of_le_left hC₀ :
         0 ≤ max C₀ C₁) hb)]
     refine le_of_tendsto' (hw.tendsto_at ht).norm fun n ↦ (hub n t ht).1.trans ?_
-    exact div_one_sub_mul_le (norm_nonneg _) (hd n) (mul_nonneg hC₀ ht.1)
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) ht.1) hCt
+    -- The Riccati bound `a / (1 - c a)` increases with `a` and `c`.
+    have hc := mul_le_mul_of_nonneg_right (le_max_left C₀ C₁) ht.1
+    have hca := mul_le_mul hc (hd n) (norm_nonneg _) ((mul_nonneg hC₀ ht.1).trans hc)
+    exact div_le_div₀ hb (hd n) (by linarith) (by linarith)
 
 /-! ### Kato's theorem -/
 

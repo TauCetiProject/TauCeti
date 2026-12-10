@@ -46,7 +46,8 @@ These are the two estimates of the Bona–Smith argument in
 ## Main declarations
 
 * `BesselPotentialSpace.exists_abs_re_inner_convectiveCLM_truncationCLM_le`: the commutator
-  estimate `|Re ⟪(u · ∇) P_N w, w⟫_{Hˢ}| ≤ C ‖u‖ ‖w‖²` for band-limited real solenoidal fields.
+  estimate `|Re ⟪(u · ∇) P_N w, w⟫_{Hˢ}| ≤ C ‖u‖ ‖w‖²` for real solenoidal `u` and real `w`
+  band-limited at level `N`.
 * `TauCeti.exists_re_inner_inclusion_sub_truncatedNavierStokesField_le`,
   `TauCeti.exists_re_inner_sub_truncatedNavierStokesField_le`: the energy inequalities for a
   difference in `L²` and in `Hˢ`.
@@ -83,20 +84,7 @@ open TauCeti
 
 local notation "E_ℂ" => WithLp 2 (Complexification E)
 
-/-! ### Band-limited real solenoidal fields -/
-
-/-- On real solenoidal fields the projection `S_N` is the truncation `P_N`. -/
-theorem truncatedSolenoidalRealProjectionCLM_eq_truncationCLM {N : ℝ} {u : H^{s}(E, E_ℂ)}
-    (hP : lerayProjectionCLM s u = u) (hc : complexConjCLM E s u = u) :
-    truncatedSolenoidalRealProjectionCLM N s u = truncationCLM N s s u := by
-  rw [truncatedSolenoidalRealProjectionCLM_apply, complexRealPartCLM_eq_self_iff.2 hc, hP]
-
-/-- A band-limited real solenoidal field at level `M` is one at every level `N ≥ M`. -/
-theorem truncatedSolenoidalRealProjectionCLM_eq_of_le {M N : ℝ} (h : M ≤ N)
-    {u : H^{s}(E, E_ℂ)} (hu : truncatedSolenoidalRealProjectionCLM M s u = u) :
-    truncatedSolenoidalRealProjectionCLM N s u = u := by
-  obtain ⟨hM, hP, hc⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 hu
-  exact truncatedSolenoidalRealProjectionCLM_eq_self_iff.2 ⟨truncationCLM_eq_of_le h hM, hP, hc⟩
+/-! ### Real fields -/
 
 /-- A real field `u ∈ Hˢ` with real continuous representative `U`, read in `L^∞`. -/
 private theorem toDistr_eq_compLp_of_toZeroAtInfty_eq (hs : (finrank ℝ E : ℝ) < 2 * s)
@@ -143,13 +131,13 @@ private theorem memLp_top_fderiv_apply {U V : E → E} (hUc : Continuous U) (hVc
     (complexificationOfRealₗᵢ E).norm_toContinuousLinearMap_le).trans ?_
   exact ((fderiv ℝ V x).le_opNorm _).trans (mul_le_mul (hB x) (hA x) (norm_nonneg _) hB0)
 
-/-- **The commutator estimate for two band-limited real solenoidal fields.** Let `s > d / 2 + 1`.
-There is `C` such that `|Re ⟪(u · ∇) P_N w, w⟫_{Hˢ}| ≤ C ‖u‖ ‖w‖²` for every `N` and all
-band-limited real solenoidal `u, w ∈ Hˢ`. -/
+/-- **The commutator estimate.** Let `s > d / 2 + 1`. There is `C` such that
+`|Re ⟪(u · ∇) P_N w, w⟫_{Hˢ}| ≤ C ‖u‖ ‖w‖²` for every `N`, every real solenoidal `u ∈ Hˢ` and
+every real `w ∈ Hˢ` band-limited at level `N`. -/
 theorem exists_abs_re_inner_convectiveCLM_truncationCLM_le
     (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
-    ∃ C, 0 ≤ C ∧ ∀ {N : ℝ} {u w : H^{s}(E, E_ℂ)}, truncatedSolenoidalRealProjectionCLM N s u = u →
-      truncatedSolenoidalRealProjectionCLM N s w = w →
+    ∃ C, 0 ≤ C ∧ ∀ {N : ℝ} {u w : H^{s}(E, E_ℂ)}, lerayProjectionCLM s u = u →
+      complexConjCLM E s u = u → truncationCLM N s s w = w → complexConjCLM E s w = w →
       |(⟪convectiveCLM (by linarith) u (truncationCLM N (s + 1) s w), w⟫_ℂ).re| ≤
         C * ‖u‖ * ‖w‖ ^ 2 := by
   have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
@@ -157,9 +145,7 @@ theorem exists_abs_re_inner_convectiveCLM_truncationCLM_le
   obtain ⟨C, hC, h⟩ := TauCeti.exists_toDistr_eq_and_abs_re_inner_le (E := E) (H := E_ℂ) hpos
   obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
     (X := E) hs
-  refine ⟨2 * C * C₂, by positivity, fun {N u w} hu hw ↦ ?_⟩
-  obtain ⟨-, hPu, hcu⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 hu
-  obtain ⟨hNw, -, hcw⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 hw
+  refine ⟨2 * C * C₂, by positivity, fun {N u w} hPu hcu hNw hcw ↦ ?_⟩
   have hU := toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hs0 hcu
   have hV := toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hs0 hcw
   set U : E → E := fun x ↦ complexificationReCLM E (toZeroAtInfty hs0 u x)
@@ -413,6 +399,7 @@ theorem exists_re_inner_sub_truncatedNavierStokesField_le (hs : (finrank ℝ E :
   refine ⟨C₁ + C₂ * C₃ + C₂ * C₄, by positivity, fun {ν N x y} hν hx hy ↦ ?_⟩
   have he : truncatedSolenoidalRealProjectionCLM N s (x - y) = x - y := by rw [map_sub, hx, hy]
   obtain ⟨hNe, hPe, hce⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 he
+  obtain ⟨-, hPx, hcx⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 hx
   obtain ⟨-, -, hcy⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 hy
   set e := x - y with hed
   set B := convectiveCLM hs0
@@ -426,7 +413,7 @@ theorem exists_re_inner_sub_truncatedNavierStokesField_le (hs : (finrank ℝ E :
   -- The commutator term.
   have hA : -(⟪e, B x (P e)⟫_ℂ).re ≤ C₁ * ‖x‖ * ‖e‖ ^ 2 := by
     rw [← inner_conj_symm, Complex.conj_re]
-    exact (neg_le_abs _).trans (h₁ hx he)
+    exact (neg_le_abs _).trans (h₁ hPx hcx hNe hce)
   -- The term losing one derivative.
   have hW := toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hs0 hce
   have hY := toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hs0 hcy

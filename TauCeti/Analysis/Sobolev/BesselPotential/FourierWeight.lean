@@ -161,6 +161,7 @@ theorem ext_of_fourierFun_ae_eq {u v : H^{s}(E, F)}
     rw [← one_add_norm_sq_rpow_smul_fourierFun, hξ, one_add_norm_sq_rpow_smul_fourierFun])
 
 /-- The Fourier transform does not see the order at which an element is regarded. -/
+@[simp]
 theorem fourierFun_copy {s' : ℝ} (u : H^{s}(E, F)) (h : s = s') :
     (u.copy s' h).fourierFun = u.fourierFun := by
   subst h

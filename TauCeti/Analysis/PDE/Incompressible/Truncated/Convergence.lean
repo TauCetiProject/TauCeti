@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.Truncated.Stability
 import TauCeti.Analysis.Sobolev.BesselPotential.Ehrling
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 
 /-!
 # Convergence of the Fourier-truncated Navier–Stokes equations
@@ -269,15 +270,6 @@ theorem exists_norm_sub_le_rpow_of_isTruncatedNavierStokesSolution_of_le
       (Real.rpow_le_rpow (by positivity) hsum (by positivity)) (by positivity)
       (Real.rpow_nonneg (by positivity) _))
 
-/-- `((a^{-s/2} X)^{1/s} Z) (a^{1/2} Y) = X^{1/s} Z Y` for `a > 0`, `X ≥ 0` and `s > 0`. -/
-private theorem rpow_mul_mul_rpow_cancel {a X Y Z : ℝ} (ha : 0 < a) (hX : 0 ≤ X) (hs : 0 < s) :
-    (a ^ (-s / 2) * X) ^ (1 / s) * Z * (a ^ (1 / 2 : ℝ) * Y) = X ^ (1 / s) * Z * Y := by
-  have he : -s / 2 * (1 / s) = -(1 / 2) := by field_simp
-  rw [Real.mul_rpow (Real.rpow_nonneg ha.le _) hX, ← Real.rpow_mul ha.le, he, Real.rpow_neg ha.le]
-  have h : a ^ (1 / 2 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos ha _).ne'
-  calc _ = X ^ (1 / s) * Z * Y * ((a ^ (1 / 2 : ℝ))⁻¹ * a ^ (1 / 2 : ℝ)) := by ring
-    _ = _ := by rw [inv_mul_cancel₀ h, mul_one]
-
 /-- **Comparison with smoother data.** Let `s > d / 2 + 1`. There is `C ≥ 0` such that for
 `0 ≤ m ≤ n`, `ν ≥ 0` and solutions `x, y` on `[0, T]` of the truncated equations at level `n` with
 data `x(0) = P_n b`, `y(0) = P_m b` and `‖x‖_{Hˢ}, ‖y‖_{Hˢ} ≤ R`, on `[0, T]`, with
@@ -316,9 +308,19 @@ theorem exists_norm_sub_le_of_isTruncatedNavierStokesSolution_truncationCLM
   have hd : ‖x 0 - y 0‖ ≤ δ := by
     rw [hx0, hy0, ← truncationCLM_truncationCLM_of_le (r := s) (s := s) hmn b, ← map_sub]
     exact norm_truncationCLM_apply_le_of_le (le_refl s) n _
+  -- The two powers of `1 + m²` cancel.
+  have hcancel {X Y Z : ℝ} (hX : 0 ≤ X) : ((1 + m ^ 2) ^ (-s / 2) * X) ^ (1 / s) * Z *
+      ((1 + m ^ 2) ^ (1 / 2 : ℝ) * Y) = X ^ (1 / s) * Z * Y := by
+    have he : -s / 2 * (1 / s) = -(1 / 2) := by field_simp
+    rw [Real.mul_rpow (Real.rpow_nonneg ha.le _) hX, ← Real.rpow_mul ha.le, he,
+      Real.rpow_neg ha.le]
+    have h : (1 + m ^ 2) ^ (1 / 2 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos ha _).ne'
+    calc _ = X ^ (1 / s) * Z * Y *
+          (((1 + m ^ 2) ^ (1 / 2 : ℝ))⁻¹ * (1 + m ^ 2) ^ (1 / 2 : ℝ)) := by ring
+      _ = _ := by rw [inv_mul_cancel₀ h, mul_one]
   refine (hA hν hx hy hR hL t ht).trans (mul_le_mul_of_nonneg_right (add_le_add hd
     (mul_le_mul_of_nonneg_left ?_ (by positivity))) (Real.exp_pos _).le)
-  rw [← rpow_mul_mul_rpow_cancel ha (by positivity : 0 ≤ δ * Real.exp (C * R * T)) hpos,
+  rw [← hcancel (by positivity : 0 ≤ δ * Real.exp (C * R * T)),
     mul_assoc ((1 + m ^ 2) ^ (1 / 2 : ℝ))]
   refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (Real.rpow_le_rpow
     (by positivity) ?_ (by positivity)) (Real.rpow_nonneg (by linarith) _)) (by positivity)
@@ -341,9 +343,8 @@ private theorem tendsto_rpow_neg_mul_rpow (hs : 0 < s) (K J : ℝ) :
     Tendsto (fun n : ℕ ↦ ((1 + (n : ℝ) ^ 2) ^ (-s / 2) * K) ^ (1 / (s + 1)) * J) atTop
       (𝓝 0) := by
   have h₁ : Tendsto (fun n : ℕ ↦ (1 + (n : ℝ) ^ 2) ^ (-s / 2)) atTop (𝓝 0) := by
-    have h := (tendsto_rpow_neg_atTop (by positivity : 0 < s / 2)).comp
-      (tendsto_atTop_mono (fun n : ℕ ↦ (by nlinarith [sq_nonneg ((n : ℝ) - 1)] :
-        (n : ℝ) ≤ 1 + (n : ℝ) ^ 2)) tendsto_natCast_atTop_atTop)
+    have h := (Real.tendsto_one_add_sq_rpow_neg_atTop (by positivity : 0 < s / 2)).comp
+      tendsto_natCast_atTop_atTop
     simpa only [neg_div, Function.comp_def] using h
   have h₂ := (h₁.mul_const K).rpow_const (p := 1 / (s + 1)) (Or.inr (by positivity))
   rw [zero_mul, Real.zero_rpow (by positivity)] at h₂
