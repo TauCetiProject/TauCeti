@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import Mathlib.RingTheory.FractionalIdeal.Inverse
 import TauCeti.RingTheory.Coprime.Lemmas
+import TauCeti.RingTheory.Ideal.ConjugateFactor
 
 /-!
 # Inverting a factor of an ideal and its conjugate
@@ -18,7 +19,7 @@ For an integral ideal factorization `J = I C`, a multiple `a` of the complementa
 primes containing an element `b` coprime to `e b`, this gives `I⁻¹ = 1 + (e b)^j J⁻¹`
 (`Ideal.conjugate_factor_inv_eq`).
 
-Both statements and proofs are taken from the stale Tau Ceti PR #50771 by sqrt-of-2.
+Both statements and proofs are taken from Tau Ceti PR #50771 by sqrt-of-2.
 -/
 
 public section
@@ -66,24 +67,13 @@ theorem conjugate_factor_inv_eq {R : Type*} [CommRing R] [IsDedekindDomain R]
     (I : FractionalIdeal R⁰ K)⁻¹ =
       1 + FractionalIdeal.spanSingleton R⁰ (algebraMap R K ((e b) ^ j)) *
         (J : FractionalIdeal R⁰ K)⁻¹ := by
-  have coprime_pow {L : Ideal R} {x y : R} (hxy : IsCoprime x y)
-      (hs : ∀ P : Ideal R, P.IsPrime → L ≤ P → x ∈ P) : L ⊔ span {y ^ j} = ⊤ :=
-    (coprime_of_no_prime_ge fun P hLP hp hP ↦ by
-      let : P.IsPrime := hP
-      exact hP.notMem_of_isCoprime_of_mem hxy (hs P hP hLP)
-        (hP.mem_of_pow_mem _ ((span_singleton_le_iff_mem P).mp hp))).sup_eq
-  have hcop : I ⊔ span {(e b) ^ j} = ⊤ :=
-    coprime_pow hb hsupport
-  have hcop' : I.map e ⊔ span {b ^ j} = ⊤ :=
-    coprime_pow hb.symm fun P hP hIP ↦
-      hsupport (P.comap e) (hP.comap e) (map_le_iff_le_comap.mp hIP)
+  have hcop : I ⊔ span {(e b) ^ j} = ⊤ := sup_span_pow_eq_top_of_forall_prime hb hsupport j
+  have hcop' : I.map e ⊔ span {b ^ j} = ⊤ := sup_span_pow_eq_top_of_forall_prime hb.symm
+    (fun P hP hIP ↦ hsupport (P.comap e) (hP.comap e) (map_le_iff_le_comap.mp hIP)) j
   have hin : (e b) ^ j ∈ I.map e := by
-    have hle : span {b ^ j} * span {(e b) ^ j} ≤ I.map e := by
-      rw [span_singleton_mul_span_singleton, ← mul_pow, span_singleton_le_iff_mem]
-      exact (mul_le_right (I := I)) (hprod ▸ hj)
-    have heq := sup_mul_eq_of_coprime_left (K := span {(e b) ^ j}) hcop'
-    rw [sup_eq_left.mpr hle] at heq
-    exact (span_singleton_le_iff_mem _).mp (sup_eq_left.mp heq.symm)
+    refine (span_singleton_le_iff_mem _).mp (le_of_sup_eq_top_of_mul_le hcop' ?_)
+    rw [span_singleton_mul_span_singleton, ← mul_pow, span_singleton_le_iff_mem]
+    exact (mul_le_right (I := I)) (hprod ▸ hj)
   obtain ⟨hb₀, heb₀⟩ := hb.ne_zero_and_map_ne_zero
   have hI : I ≠ ⊥ := fun h ↦
     pow_ne_zero _ (mul_ne_zero hb₀ heb₀) (mem_bot.mp (by simpa [← hprod, h] using hj))
