@@ -64,7 +64,7 @@ private theorem exists_specialization_eq_lambda (n : ℕ) (f : SymmetricFunction
   obtain ⟨hsymm, hcomp, N, hN⟩ :=
     (exists_forall_specialization_eq_iff (p := fun d => specialization ℤ d f)).1 ⟨f, fun _ => rfl⟩
   refine exists_forall_specialization_eq_iff.2 ⟨fun d => ?_, fun d => ?_, n * N, fun d => ?_⟩
-  · have h := isLambdaSubring_symmetricSubalgebra.lambda_mem n
+  · have h := isLambdaSubring_mvPolynomial_symmetricSubalgebra.lambda_mem n
       ((mem_symmetricSubalgebra _).2 (hsymm d))
     exact (mem_symmetricSubalgebra _).1 h
   · have h := (mvPolynomialKillCompl (Fin.castSucc_injective d)).map_lambda n
