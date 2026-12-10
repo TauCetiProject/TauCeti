@@ -173,7 +173,7 @@ theorem log_natCard_auxiliaryReduction_le_cutoff_pow {n : ℕ}
   have hL : (2 : ℝ) ≤ log (D.b : ℝ) := (by norm_num : (2 : ℝ) ≤ 64).trans D.sixty_four_le_log_b
   have hr : (r : ℝ) ≤ 3 * (x : ℝ) ^ 5 := by exact_mod_cast D.rank_mem.2
   have hϕ : (P.q₀.totient : ℝ) ≤ log (D.b : ℝ) :=
-    (P.totient_le_constantBound C).trans (P.constantBound_le_log C D.constant_le)
+    (P.totient_le_constantBound C).trans D.constantBound_le_log_b
   have hdegree : finrank ℚ E = P.q₀.totient * T := by
     rw [P.finrank_hostField, P.totient_q₁]
     dsimp only [T]

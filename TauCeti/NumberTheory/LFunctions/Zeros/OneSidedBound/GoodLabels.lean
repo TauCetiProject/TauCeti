@@ -42,7 +42,7 @@ private theorem log_q₂_le_log_cutoff_sq : log (P.q₂ (22 * D.e) : ℝ) ≤ lo
   have hlogx : 1 ≤ log (x : ℝ) := (le_log_iff_exp_le (Nat.cast_pos.mpr D.x_pos)).mpr
     (exp_one_lt_three.le.trans (Nat.cast_le.mpr (by omega : (3 : ℕ) ≤ x)))
   have hparams := (P.max_le_constantBound vacuumBound).trans
-    (P.constantBound_le_log vacuumBound D.constant_le)
+    D.constantBound_le_log_b
   have hq : (P.q₀ : ℝ) ≤ log D.b := by grind
   have hd : (P.d : ℝ) ≤ log D.b := by grind
   have hlog := log_le_log (pow_pos hL 100) D.log_b_pow_le
@@ -102,11 +102,8 @@ private theorem good_tuple_primitive_budget {p : ℕ} (hp : p ≤ D.b ^ 11) :
     _ = (x : ℝ) ^ 10 * (4020 * log (D.b : ℝ) ^ 2) := by ring
     _ ≤ (x : ℝ) ^ 10 * x := by gcongr; linarith only [hscale, sq_nonneg (log (D.b : ℝ))]
     _ ≤ _ := by
-      rw [← pow_succ, Fintype.card_congr (P.hostPlaceEquiv _), ZMod.card_units_eq_totient,
-        P.totient_q₁]
-      exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).1.trans
-        ((two_pow_le_towerDeg _).trans
-          (Nat.le_mul_of_pos_right _ (Nat.totient_pos.mpr P.q₀_pos)))
+      rw [← pow_succ, Fintype.card_congr (P.hostPlaceEquiv _), ZMod.card_units_eq_totient]
+      exact_mod_cast D.pow_eleven_le_towerDeg.trans (P.towerDeg_le_totient_q₁ _)
 
 private theorem good_tuple_allowed_budget {p : ℕ} (hp : D.b ^ 10 ≤ p) :
     let f := Fintype.card (InfinitePlace (P.hostField (22 * D.e)))

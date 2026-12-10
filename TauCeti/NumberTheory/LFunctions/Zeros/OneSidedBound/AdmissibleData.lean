@@ -30,7 +30,9 @@ auxiliary primes and the level prime. The level window uses the weights of the v
 sparse set and the product of the chosen auxiliary primes. Its integral norm witness lives
 in that tower's CM field, while the auxiliary norm witness lives in the quadratic base.
 
-`AdmissibleData.four_mul_log_x₁_le_log_b` compares the logarithmic cutoff scales.
+`AdmissibleData.four_mul_log_x₁_le_log_b` compares the logarithmic cutoff scales, and
+`AdmissibleData.constantBound_le_log_b` bounds the parameter constant by `log b`. The tower degree
+is at least `x ^ 11` and the cyclotomic level is at most `x ^ 12`.
 
 The data and the choice by logarithmic prime windows follow `New.Data` and
 `New.eventually_exists_data` in `grh/src/New/Reduction/Data/{AdmissibleData,Existence}.lean`
@@ -186,10 +188,14 @@ namespace AdmissibleData
 
 variable {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
 
+/-- The parameter constant is at most the logarithm of the large cutoff. -/
+theorem constantBound_le_log_b (D : AdmissibleData P vacuumBound x) :
+    P.constantBound vacuumBound ≤ log (D.b : ℝ) :=
+  P.constantBound_le_log vacuumBound D.constant_le
+
 /-- The large cutoff of admissible data has logarithm at least `64`. -/
 theorem sixty_four_le_log_b (D : AdmissibleData P vacuumBound x) : 64 ≤ log (D.b : ℝ) :=
-  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans
-    (P.constantBound_le_log vacuumBound D.constant_le)
+  ((le_max_left _ _).trans (P.max_le_constantBound vacuumBound)).trans D.constantBound_le_log_b
 
 /-- The logarithm of the large scale is at most the short cutoff. -/
 theorem log_b_le_cutoff (D : AdmissibleData P vacuumBound x) : log (D.b : ℝ) ≤ x :=
@@ -207,7 +213,7 @@ theorem log_N_le (D : AdmissibleData P vacuumBound x) :
   have hd : (P.d : ℝ) ≤ D.x₁ := calc
     _ ≤ P.constantBound vacuumBound :=
       (le_max_left _ _).trans ((le_max_right _ _).trans (P.max_le_constantBound vacuumBound))
-    _ ≤ log (D.b : ℝ) := P.constantBound_le_log vacuumBound D.constant_le
+    _ ≤ log (D.b : ℝ) := D.constantBound_le_log_b
     _ ≤ D.x₁ := D.log_b_le_cutoff.trans (Nat.cast_le.mpr hxx₁)
   have hq : (P.q₁ (22 * D.e) : ℝ) * D.x₁ ≤ D.b := by
     exact_mod_cast Nat.le_of_dvd D.b_pos D.order_mul_dvd_b
@@ -257,15 +263,22 @@ theorem d_mul_q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) :
   apply P.d_mul_q₁_le_pow_twelve (P.max_pow_four_le_of_cutoffs D.constant_le D.log_b_pow_le)
   exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).2
 
+/-- The cyclotomic level `q₁` is at most `x ^ 12`. -/
+theorem q₁_le_pow_twelve (D : AdmissibleData P vacuumBound x) : P.q₁ (22 * D.e) ≤ x ^ 12 := by
+  have h : (P.q₁ (22 * D.e) : ℝ) ≤ (P.d : ℝ) * P.q₁ (22 * D.e) :=
+    le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast P.prime_d.one_lt.le)
+  exact_mod_cast h.trans D.d_mul_q₁_le_pow_twelve
+
 /-- The cyclotomic host has at most `x ^ 12` infinite places. -/
 theorem host_place_count_le (D : AdmissibleData P vacuumBound x) :
     (Fintype.card (InfinitePlace (P.hostField (22 * D.e))) : ℝ) ≤ (x : ℝ) ^ 12 := by
   rw [Fintype.card_congr (P.hostPlaceEquiv (22 * D.e)), ZMod.card_units_eq_totient]
-  calc
-    _ ≤ (P.q₁ (22 * D.e) : ℝ) := by exact_mod_cast Nat.totient_le _
-    _ ≤ (P.d : ℝ) * P.q₁ (22 * D.e) :=
-      le_mul_of_one_le_left (Nat.cast_nonneg _) (by exact_mod_cast P.prime_d.one_lt.le)
-    _ ≤ _ := D.d_mul_q₁_le_pow_twelve
+  exact_mod_cast (Nat.totient_le _).trans D.q₁_le_pow_twelve
+
+/-- The tower degree of admissible data is at least `x ^ 11`. -/
+theorem pow_eleven_le_towerDeg (D : AdmissibleData P vacuumBound x) :
+    x ^ 11 ≤ towerDeg (22 * D.e) :=
+  (dyadicTower_bounds D.length_mem.1 D.length_mem.2).1.trans (two_pow_le_towerDeg _)
 
 /-- The tower degree of admissible data is at most `x ^ 11 * (log b) ^ (1 / 5)`. -/
 theorem towerDeg_le_pow_mul_log_rpow (D : AdmissibleData P vacuumBound x) :
@@ -298,11 +311,8 @@ theorem apply_different_generator_mem_Icc (D : AdmissibleData P vacuumBound x)
     simp
   obtain ⟨A, hA, hsize, hAlog⟩ := v.embedding.exists_pos_norm_apply_cyclotomic_different_eq
     P.q₀_ne_zero (P.primeFactors_towerDeg_subset _) hu hroot hbase
-  have hlo : (x : ℝ) ^ 11 ≤ 2 ^ (22 * D.e) := by
-    exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).1
   have h := P.mul_sqrt_mem_Icc vacuumBound D.constant_le D.log_b_pow_le
-    (hlo.trans (show (2 : ℝ) ^ (22 * D.e) ≤ towerDeg (22 * D.e) by
-      exact_mod_cast two_pow_le_towerDeg _))
+    (by exact_mod_cast D.pow_eleven_le_towerDeg)
     D.towerDeg_le_pow_mul_log_rpow hA
     (hAlog.trans (P.sum_abs_log_norm_eval_cyclotomic_derivative_le_constantBound vacuumBound))
   rw [← InfinitePlace.norm_embedding_eq, P.q₁_def, hsize]
