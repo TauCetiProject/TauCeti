@@ -30,13 +30,20 @@ open Real Set
 
 namespace TauCeti
 
-private noncomputable def mixedPrimitive (a x : ℝ) : ℝ :=
+/-- The cotangent-logarithm primitive for the product of squared cosecants at `x` and `x - a`,
+valid where `sin a`, `sin x`, and `sin (x - a)` are nonzero. -/
+noncomputable def mixedCosecantPrimitive (a x : ℝ) : ℝ :=
   (-cot x - cot (x - a) + 2 * cot a * (log (sin x) - log (sin (x - a)))) / sin a ^ 2
 
-private theorem hasDerivAt_mixedPrimitive {a x : ℝ}
+/-- The explicit formula for `mixedCosecantPrimitive`. -/
+theorem mixedCosecantPrimitive_def (a x : ℝ) :
+    mixedCosecantPrimitive a x =
+      (-cot x - cot (x - a) + 2 * cot a * (log (sin x) - log (sin (x - a)))) / sin a ^ 2 := (rfl)
+
+private theorem hasDerivAt_mixedCosecantPrimitive {a x : ℝ}
     (ha : sin a ≠ 0) (hx : sin x ≠ 0) (hxa : sin (x - a) ≠ 0) :
-    HasDerivAt (mixedPrimitive a) ((sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) x := by
-  unfold mixedPrimitive
+    HasDerivAt (mixedCosecantPrimitive a) ((sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) x := by
+  unfold mixedCosecantPrimitive
   have hs := (hasDerivAt_sin (x - a)).comp_sub_const x a
   have ht := (hasDerivAt_cot hxa).comp_sub_const x a
   refine (((hasDerivAt_cot hx).fun_neg.fun_sub ht).fun_add
@@ -64,15 +71,14 @@ theorem continuousOn_inv_sin_sq_mul_inv_sin_sub_sq (a : ℝ) :
   exact h₁.fun_mul h₂
 
 /-- The oriented integral of the mixed squared-cosecant kernel on a pole-free interval,
-for a shift that is not a multiple of `π`, is the difference of the displayed primitive
-at the two endpoints. -/
+for a shift that is not a multiple of `π`, is the endpoint difference of
+`mixedCosecantPrimitive`. The endpoint formula is given by `mixedCosecantPrimitive_def`. -/
 theorem integral_inv_sin_sq_mul_inv_sin_sub_sq {a l u : ℝ} (ha : sin a ≠ 0)
     (h : ∀ x ∈ uIcc l u, sin x ≠ 0 ∧ sin (x - a) ≠ 0) :
-    let F (x : ℝ) :=
-      (-cot x - cot (x - a) + 2 * cot a * (log (sin x) - log (sin (x - a)))) / sin a ^ 2
-    (∫ x in l..u, (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) = F u - F l := by
-  simpa only [mixedPrimitive] using intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun x hx ↦ hasDerivAt_mixedPrimitive ha (h x hx).1 (h x hx).2)
+    (∫ x in l..u, (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) =
+      mixedCosecantPrimitive a u - mixedCosecantPrimitive a l :=
+  intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun x hx ↦ hasDerivAt_mixedCosecantPrimitive ha (h x hx).1 (h x hx).2)
     ((continuousOn_inv_sin_sq_mul_inv_sin_sub_sq a).mono h).intervalIntegrable
 
 private theorem mixed_cut_correction_nonpos {a b : ℝ} (hb : 0 < b)
@@ -108,16 +114,16 @@ private theorem mixed_cut_correction_nonpos {a b : ℝ} (hb : 0 < b)
 
 private theorem mixed_cut_endpoints_le {a b c : ℝ} (hb : 0 < b) (hc : 0 < c)
     (hba : b < a) (hca : c < a) (hab : a + b < π) (hac : a + c < π) :
-    (mixedPrimitive a (a - c) - mixedPrimitive a b) +
-      (mixedPrimitive a (π - b) - mixedPrimitive a (a + c)) ≤
+    (mixedCosecantPrimitive a (a - c) - mixedCosecantPrimitive a b) +
+      (mixedCosecantPrimitive a (π - b) - mixedCosecantPrimitive a (a + c)) ≤
       (2 * cot b + 2 * cot c) / sin a ^ 2 := by
   -- Pair the two endpoints of each cut, using reflection and periodicity at the first cut.
   have hb' := mixed_cut_correction_nonpos hb hba hab
   have hc' := mixed_cut_correction_nonpos hc hca hac
   have hneg : b - a = -(a - b) := neg_sub a b |>.symm
   have hreflect : π - b - a = π - (a + b) := by ring
-  simp only [mixedPrimitive, sub_sub_cancel_left, cot_neg, cot_pi_sub, sin_neg, sin_pi_sub,
-    log_neg_eq_log, add_sub_cancel_left, hneg, hreflect]
+  simp only [mixedCosecantPrimitive_def, sub_sub_cancel_left, cot_neg, cot_pi_sub, sin_neg,
+    sin_pi_sub, log_neg_eq_log, add_sub_cancel_left, hneg, hreflect]
   simp only [← sub_div, ← add_div]
   apply div_le_div_of_nonneg_right _ (sq_nonneg _)
   linarith
@@ -152,10 +158,9 @@ theorem integral_inv_sin_sq_mul_inv_sin_sub_sq_add_integral_le {a b c : ℝ}
     exact ⟨(sin_pos_of_pos_of_lt_pi (ha.trans h.1) h.2).ne',
       (sin_pos_of_pos_of_lt_pi (sub_pos.mpr h.1) (by linarith [h.2])).ne'⟩
   calc
-    _ = (mixedPrimitive a (a - c) - mixedPrimitive a b) +
-        (mixedPrimitive a (π - b) - mixedPrimitive a (a + c)) := by
-      simpa only [mixedPrimitive] using congrArg₂ (· + ·)
-        (integral_inv_sin_sq_mul_inv_sin_sub_sq hsin h₁)
+    _ = (mixedCosecantPrimitive a (a - c) - mixedCosecantPrimitive a b) +
+        (mixedCosecantPrimitive a (π - b) - mixedCosecantPrimitive a (a + c)) :=
+      congrArg₂ (· + ·) (integral_inv_sin_sq_mul_inv_sin_sub_sq hsin h₁)
         (integral_inv_sin_sq_mul_inv_sin_sub_sq hsin h₂)
     _ ≤ _ := mixed_cut_endpoints_le hb hc hb1 hc1 (by linarith) (by linarith)
 
