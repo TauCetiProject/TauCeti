@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.CategoryTheory.ObjectProperty.Resolving.Abelian
 
 import TauCeti.Algebra.Homology.Ext.Equivalence
-import TauCeti.Algebra.Homology.Ext.Opposite
+import TauCeti.Order.WithBot
 
 /-!
 # Bounded projective dimension subcategories and small finitistic dimension
@@ -46,67 +46,23 @@ public section
 
 open CategoryTheory Limits Opposite ZeroObject
 
-namespace CategoryTheory
-
-variable {C : Type*} [Category* C] [Abelian C]
-
-/-- Opposite objects have the same injective dimension bounds as the original objects have
-projective dimension bounds. -/
-@[simp]
-theorem hasInjectiveDimensionLT_op_iff (X : C) (n : ℕ) :
-    HasInjectiveDimensionLT (op X) n ↔ HasProjectiveDimensionLT X n := by
-  let := HasExt.standard C
-  let := HasExt.standard Cᵒᵖ
-  simp only [hasInjectiveDimensionLT_iff, hasProjectiveDimensionLT_iff]
-  refine ⟨fun h i hi Y e ↦ ?_, fun h i hi Y e ↦ ?_⟩
-  · apply (Abelian.Ext.opAddEquiv X Y i).injective
-    rw [map_zero]
-    exact h i hi _
-  · apply (Abelian.Ext.opAddEquiv X Y.unop i).symm.injective
-    rw [map_zero]
-    exact h i hi _
-
-/-- Opposite objects have the same projective dimension bounds `≤ n` as the original objects have
-injective dimension bounds `≤ n`. -/
-theorem hasProjectiveDimensionLE_op_iff (X : C) (n : ℕ) :
-    HasProjectiveDimensionLE (op X) n ↔ HasInjectiveDimensionLE X n :=
-  hasProjectiveDimensionLT_op_iff X (n + 1)
-
-/-- Opposite objects have the same injective dimension bounds `≤ n` as the original objects have
-projective dimension bounds `≤ n`. -/
-theorem hasInjectiveDimensionLE_op_iff (X : C) (n : ℕ) :
-    HasInjectiveDimensionLE (op X) n ↔ HasProjectiveDimensionLE X n :=
-  hasInjectiveDimensionLT_op_iff X (n + 1)
-
-/-- The injective dimension of the opposite object is the projective dimension of the object. -/
-@[simp]
-theorem injectiveDimension_op (X : C) :
-    injectiveDimension (op X) = projectiveDimension X := by
-  simp only [injectiveDimension, projectiveDimension, hasInjectiveDimensionLT_op_iff]
-
-end CategoryTheory
-
 namespace CategoryTheory.ObjectProperty
 
 variable (C : Type*) [Category* C] [Abelian C]
 
 /-- The object property `𝒫_{≤ n}` of objects of projective dimension at most `n`. -/
-@[expose]
 def hasProjectiveDimensionLE (n : ℕ) : ObjectProperty C :=
   fun X ↦ HasProjectiveDimensionLE X n
 
 /-- The object property `𝒫_{< ∞}` of objects of finite projective dimension. -/
-@[expose]
 def hasFiniteProjectiveDimension : ObjectProperty C :=
   fun X ↦ projectiveDimension X < ⊤
 
 /-- The object property `ℐ_{≤ n}` of objects of injective dimension at most `n`. -/
-@[expose]
 def hasInjectiveDimensionLE (n : ℕ) : ObjectProperty C :=
   fun X ↦ HasInjectiveDimensionLE X n
 
 /-- The object property `ℐ_{< ∞}` of objects of finite injective dimension. -/
-@[expose]
 def hasFiniteInjectiveDimension : ObjectProperty C :=
   fun X ↦ injectiveDimension X < ⊤
 
@@ -116,48 +72,52 @@ variable {C}
 @[simp]
 theorem hasProjectiveDimensionLE_iff (n : ℕ) (X : C) :
     hasProjectiveDimensionLE C n X ↔ HasProjectiveDimensionLE X n :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- Membership in `hasFiniteProjectiveDimension C`. -/
 @[simp]
 theorem hasFiniteProjectiveDimension_iff (X : C) :
     hasFiniteProjectiveDimension C X ↔ projectiveDimension X < ⊤ :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- An object has finite projective dimension iff it has projective dimension `≤ n` for some
 `n : ℕ`. -/
 theorem hasFiniteProjectiveDimension_iff_exists (X : C) :
     hasFiniteProjectiveDimension C X ↔ ∃ n : ℕ, HasProjectiveDimensionLE X n :=
-  lt_top_iff_ne_top.trans (projectiveDimension_ne_top_iff X)
+  (hasFiniteProjectiveDimension_iff X).trans <|
+    lt_top_iff_ne_top.trans (projectiveDimension_ne_top_iff X)
 
 /-- Membership in `hasInjectiveDimensionLE C n`. -/
 @[simp]
 theorem hasInjectiveDimensionLE_iff (n : ℕ) (X : C) :
     hasInjectiveDimensionLE C n X ↔ HasInjectiveDimensionLE X n :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- Membership in `hasFiniteInjectiveDimension C`. -/
 @[simp]
 theorem hasFiniteInjectiveDimension_iff (X : C) :
     hasFiniteInjectiveDimension C X ↔ injectiveDimension X < ⊤ :=
-  Iff.rfl
+  (Iff.rfl)
 
 /-- An object has finite injective dimension iff it has injective dimension `≤ n` for some
 `n : ℕ`. -/
 theorem hasFiniteInjectiveDimension_iff_exists (X : C) :
     hasFiniteInjectiveDimension C X ↔ ∃ n : ℕ, HasInjectiveDimensionLE X n :=
-  lt_top_iff_ne_top.trans (injectiveDimension_ne_top_iff X)
+  (hasFiniteInjectiveDimension_iff X).trans <|
+    lt_top_iff_ne_top.trans (injectiveDimension_ne_top_iff X)
 
 /-- Objects of projective dimension `≤ 0` are precisely the projective objects. -/
 theorem hasProjectiveDimensionLE_zero_eq_isProjective :
     hasProjectiveDimensionLE C 0 = isProjective C := by
   ext X
+  rw [hasProjectiveDimensionLE_iff]
   exact (projective_iff_hasProjectiveDimensionLE_zero X).symm
 
 /-- Objects of injective dimension `≤ 0` are precisely the injective objects. -/
 theorem hasInjectiveDimensionLE_zero_eq_isInjective :
     hasInjectiveDimensionLE C 0 = isInjective C := by
   ext X
+  rw [hasInjectiveDimensionLE_iff]
   exact (injective_iff_hasInjectiveDimensionLE_zero X).symm
 
 section Opposite
@@ -198,27 +158,31 @@ section Monotonicity
 
 /-- Monotonicity of `𝒫_{≤ n}` in `n`. -/
 theorem hasProjectiveDimensionLE_mono {m n : ℕ} (h : m ≤ n) :
-    hasProjectiveDimensionLE C m ≤ hasProjectiveDimensionLE C n :=
-  fun X hX ↦
-    have : HasProjectiveDimensionLT X (m + 1) := hX
-    hasProjectiveDimensionLT_of_ge X (m + 1) (n + 1) (Nat.add_le_add_right h 1)
+    hasProjectiveDimensionLE C m ≤ hasProjectiveDimensionLE C n := by
+  intro X hX
+  rw [hasProjectiveDimensionLE_iff] at hX ⊢
+  have : HasProjectiveDimensionLT X (m + 1) := hX
+  exact hasProjectiveDimensionLT_of_ge X (m + 1) (n + 1) (Nat.add_le_add_right h 1)
 
 /-- Monotonicity of `ℐ_{≤ n}` in `n`. -/
 theorem hasInjectiveDimensionLE_mono {m n : ℕ} (h : m ≤ n) :
-    hasInjectiveDimensionLE C m ≤ hasInjectiveDimensionLE C n :=
-  fun X hX ↦
-    have : HasInjectiveDimensionLT X (m + 1) := hX
-    hasInjectiveDimensionLT_of_ge X (m + 1) (n + 1) (Nat.add_le_add_right h 1)
+    hasInjectiveDimensionLE C m ≤ hasInjectiveDimensionLE C n := by
+  intro X hX
+  rw [hasInjectiveDimensionLE_iff] at hX ⊢
+  have : HasInjectiveDimensionLT X (m + 1) := hX
+  exact hasInjectiveDimensionLT_of_ge X (m + 1) (n + 1) (Nat.add_le_add_right h 1)
 
 /-- Every object of projective dimension `≤ n` has finite projective dimension. -/
 theorem hasProjectiveDimensionLE_le_hasFiniteProjectiveDimension (n : ℕ) :
     hasProjectiveDimensionLE C n ≤ hasFiniteProjectiveDimension C :=
-  fun X hX ↦ (hasFiniteProjectiveDimension_iff_exists X).2 ⟨n, hX⟩
+  fun X hX ↦ (hasFiniteProjectiveDimension_iff_exists X).2
+    ⟨n, (hasProjectiveDimensionLE_iff n X).1 hX⟩
 
 /-- Every object of injective dimension `≤ n` has finite injective dimension. -/
 theorem hasInjectiveDimensionLE_le_hasFiniteInjectiveDimension (n : ℕ) :
     hasInjectiveDimensionLE C n ≤ hasFiniteInjectiveDimension C :=
-  fun X hX ↦ (hasFiniteInjectiveDimension_iff_exists X).2 ⟨n, hX⟩
+  fun X hX ↦ (hasFiniteInjectiveDimension_iff_exists X).2
+    ⟨n, (hasInjectiveDimensionLE_iff n X).1 hX⟩
 
 /-- `𝒫_{< ∞}` is the union of `𝒫_{≤ n}` over all `n : ℕ`. -/
 theorem hasFiniteProjectiveDimension_eq_iSup :
@@ -236,76 +200,24 @@ theorem hasFiniteInjectiveDimension_eq_iSup :
 
 end Monotonicity
 
-section Equivalence
-
-variable {D : Type*} [Category* D] [Abelian D]
-
-/-- Equivalences of abelian categories preserve `𝒫_{≤ n}` via inverse image. -/
-@[simp]
-theorem inverseImage_hasProjectiveDimensionLE (e : C ≌ D) (n : ℕ) :
-    (hasProjectiveDimensionLE D n).inverseImage e.functor = hasProjectiveDimensionLE C n := by
-  ext X
-  exact e.hasProjectiveDimensionLT_functor_obj_iff X (n + 1)
-
-/-- Equivalences of abelian categories preserve `𝒫_{< ∞}` via inverse image. -/
-@[simp]
-theorem inverseImage_hasFiniteProjectiveDimension (e : C ≌ D) :
-    (hasFiniteProjectiveDimension D).inverseImage e.functor = hasFiniteProjectiveDimension C := by
-  ext X
-  simp [hasFiniteProjectiveDimension_iff, e.projectiveDimension_functor_obj]
-
-/-- Equivalences of abelian categories preserve `ℐ_{≤ n}` via inverse image. -/
-@[simp]
-theorem inverseImage_hasInjectiveDimensionLE (e : C ≌ D) (n : ℕ) :
-    (hasInjectiveDimensionLE D n).inverseImage e.functor = hasInjectiveDimensionLE C n := by
-  ext X
-  exact e.hasInjectiveDimensionLT_functor_obj_iff X (n + 1)
-
-/-- Equivalences of abelian categories preserve `ℐ_{< ∞}` via inverse image. -/
-@[simp]
-theorem inverseImage_hasFiniteInjectiveDimension (e : C ≌ D) :
-    (hasFiniteInjectiveDimension D).inverseImage e.functor = hasFiniteInjectiveDimension C := by
-  ext X
-  simp [hasFiniteInjectiveDimension_iff, e.injectiveDimension_functor_obj]
-
-end Equivalence
-
-private theorem withBot_add_one_lt_top {a : WithBot ℕ∞} (ha : a < ⊤) : a + 1 < ⊤ := by
-  induction a with
-  | bot => simp
-  | coe a =>
-    induction a with
-    | top => simp at ha
-    | coe n =>
-      change ((n : ℕ∞) : WithBot ℕ∞) + ((1 : ℕ∞) : WithBot ℕ∞) < ⊤
-      rw [← WithBot.coe_add, ← Nat.cast_one (R := ℕ∞), ← ENat.natCast_add,
-        lt_top_iff_ne_top, ne_eq, WithBot.coe_eq_top]
-      exact ENat.natCast_ne_top _
-
-private theorem withBot_le_add_one (a : WithBot ℕ∞) : a ≤ a + 1 := by
-  induction a with
-  | bot => simp
-  | coe a =>
-    induction a with
-    | top => simp
-    | coe n =>
-      norm_cast
-      omega
-
 section ClosureProjectiveLE
 
 variable (n : ℕ)
 
 instance : (hasProjectiveDimensionLE C n).ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, hasProjectiveDimensionLT_of_ge 0 0 (n + 1) (Nat.zero_le _)⟩
+  exists_zero := ⟨0, isZero_zero C, (hasProjectiveDimensionLE_iff n 0).2 <|
+    hasProjectiveDimensionLT_of_ge 0 0 (n + 1) (Nat.zero_le _)⟩
 
 instance : (hasProjectiveDimensionLE C n).IsStableUnderRetracts where
-  of_retract {_ Y} r h :=
+  of_retract {_ Y} r h := by
+    rw [hasProjectiveDimensionLE_iff] at h ⊢
     have : HasProjectiveDimensionLT Y (n + 1) := h
-    r.hasProjectiveDimensionLT (n + 1)
+    exact r.hasProjectiveDimensionLT (n + 1)
 
 instance : (hasProjectiveDimensionLE C n).IsClosedUnderExtensions where
-  prop_X₂_of_shortExact hS h₁ h₃ := hS.hasProjectiveDimensionLT_X₂ (n + 1) h₁ h₃
+  prop_X₂_of_shortExact hS h₁ h₃ := by
+    rw [hasProjectiveDimensionLE_iff] at h₁ h₃ ⊢
+    exact hS.hasProjectiveDimensionLT_X₂ (n + 1) h₁ h₃
 
 instance : (hasProjectiveDimensionLE C n).IsClosedUnderBinaryProducts :=
   isClosedUnderBinaryProducts_of_isClosedUnderExtensions _
@@ -327,8 +239,11 @@ theorem hasProjectiveDimensionLE_X₁_of_shortExact {S : ShortComplex C} (hS : S
 
 instance [EnoughProjectives C] : (hasProjectiveDimensionLE C n).IsARResolving where
   exists_epi := exists_epi_of_contains_projectives _ fun X _ ↦
-    hasProjectiveDimensionLT_of_ge X 1 (n + 1) (Nat.succ_le_succ (Nat.zero_le n))
-  prop_X₁_of_shortExact hS h₂ h₃ := hasProjectiveDimensionLE_X₁_of_shortExact n hS h₂ h₃
+    (hasProjectiveDimensionLE_iff n _).2 <|
+      hasProjectiveDimensionLT_of_ge X 1 (n + 1) (Nat.succ_le_succ (Nat.zero_le n))
+  prop_X₁_of_shortExact hS h₂ h₃ := (hasProjectiveDimensionLE_iff n _).2 <|
+    hasProjectiveDimensionLE_X₁_of_shortExact n hS
+      ((hasProjectiveDimensionLE_iff n _).1 h₂) ((hasProjectiveDimensionLE_iff n _).1 h₃)
 
 end ClosureProjectiveLE
 
@@ -338,14 +253,17 @@ instance : (hasFiniteProjectiveDimension C).IsClosedClass where
   prop_of_isZero {X} hX := by
     simp [hasFiniteProjectiveDimension_iff, (projectiveDimension_eq_bot_iff X).2 hX]
   prop_X₂_iff_prop_X₃ {S} hS h₁ := by
+    rw [hasFiniteProjectiveDimension_iff] at h₁
+    simp only [hasFiniteProjectiveDimension_iff]
     refine ⟨fun h₂ ↦ ?_, fun h₃ ↦ ?_⟩
     · have hlt : projectiveDimension S.X₂ ⊔ (projectiveDimension S.X₁ + 1) < ⊤ :=
-        sup_lt_iff.2 ⟨h₂, withBot_add_one_lt_top h₁⟩
+        sup_lt_iff.2 ⟨h₂, ENat.WithBot.add_lt_top_of_lt_top h₁ (by decide)⟩
       exact hS.projectiveDimension_X₃_le_sup.trans_lt hlt
     · exact hS.projectiveDimension_X₂_le_sup.trans_lt (sup_lt_iff.2 ⟨h₁, h₃⟩)
 
 instance : (hasFiniteProjectiveDimension C).IsStableUnderRetracts where
-  of_retract r h := r.projectiveDimension_le.trans_lt h
+  of_retract r h := (hasFiniteProjectiveDimension_iff _).2 <|
+    r.projectiveDimension_le.trans_lt ((hasFiniteProjectiveDimension_iff _).1 h)
 
 instance : (hasFiniteProjectiveDimension C).IsClosedUnderBinaryProducts :=
   isClosedUnderBinaryProducts_of_isClosedUnderExtensions _
@@ -357,50 +275,74 @@ instance : (hasFiniteProjectiveDimension C).IsClosedUnderFiniteCoproducts :=
   have : HasFiniteBiproducts C := HasFiniteBiproducts.of_hasFiniteProducts
   isClosedUnderFiniteCoproducts_of_isClosedUnderExtensions _
 
+end ClosureFiniteProjective
+
+end CategoryTheory.ObjectProperty
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open CategoryTheory.ObjectProperty
+
+variable {C : Type*} [Category* C] [Abelian C]
+
 /-- In a short exact sequence, if the middle and right objects have finite projective dimension,
 then so does the left object. -/
-theorem hasFiniteProjectiveDimension_X₁_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
+theorem hasFiniteProjectiveDimension_X₁ {S : ShortComplex C} (hS : S.ShortExact)
     (h₂ : hasFiniteProjectiveDimension C S.X₂) (h₃ : hasFiniteProjectiveDimension C S.X₃) :
     hasFiniteProjectiveDimension C S.X₁ := by
   obtain ⟨n₂, hn₂⟩ := (hasFiniteProjectiveDimension_iff_exists S.X₂).1 h₂
   obtain ⟨n₃, hn₃⟩ := (hasFiniteProjectiveDimension_iff_exists S.X₃).1 h₃
   let n := max n₂ n₃
   have h₂' : HasProjectiveDimensionLE S.X₂ n :=
-    hasProjectiveDimensionLE_mono (le_max_left n₂ n₃) _ hn₂
+    (hasProjectiveDimensionLE_iff n S.X₂).1 <|
+      hasProjectiveDimensionLE_mono (le_max_left n₂ n₃) _
+        ((hasProjectiveDimensionLE_iff n₂ S.X₂).2 hn₂)
   have h₃' : HasProjectiveDimensionLE S.X₃ n :=
-    hasProjectiveDimensionLE_mono (le_max_right n₂ n₃) _ hn₃
+    (hasProjectiveDimensionLE_iff n S.X₃).1 <|
+      hasProjectiveDimensionLE_mono (le_max_right n₂ n₃) _
+        ((hasProjectiveDimensionLE_iff n₃ S.X₃).2 hn₃)
   exact hasProjectiveDimensionLE_le_hasFiniteProjectiveDimension n _
-    (hasProjectiveDimensionLE_X₁_of_shortExact n hS h₂' h₃')
+    ((hasProjectiveDimensionLE_iff n S.X₁).2
+      (hasProjectiveDimensionLE_X₁_of_shortExact n hS h₂' h₃'))
 
 /-- In a short exact sequence, if the left and middle objects have finite projective dimension,
 then so does the right object. -/
-theorem hasFiniteProjectiveDimension_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
+theorem hasFiniteProjectiveDimension_X₃ {S : ShortComplex C} (hS : S.ShortExact)
     (h₁ : hasFiniteProjectiveDimension C S.X₁) (h₂ : hasFiniteProjectiveDimension C S.X₂) :
     hasFiniteProjectiveDimension C S.X₃ :=
   (IsClosedClass.prop_X₂_iff_prop_X₃ hS h₁).1 h₂
 
+end CategoryTheory.ShortComplex.ShortExact
+
+namespace CategoryTheory.ObjectProperty
+
+variable {C : Type*} [Category* C] [Abelian C]
+
 instance [EnoughProjectives C] : (hasFiniteProjectiveDimension C).IsARResolving where
   exists_epi := exists_epi_of_contains_projectives _ fun X _ ↦
     hasProjectiveDimensionLE_le_hasFiniteProjectiveDimension 0 X
-      ((projective_iff_hasProjectiveDimensionLE_zero X).1 inferInstance)
-  prop_X₁_of_shortExact hS h₂ h₃ := hasFiniteProjectiveDimension_X₁_of_shortExact hS h₂ h₃
-
-end ClosureFiniteProjective
+      ((hasProjectiveDimensionLE_iff 0 X).2
+        ((projective_iff_hasProjectiveDimensionLE_zero X).1 inferInstance))
+  prop_X₁_of_shortExact hS h₂ h₃ := hS.hasFiniteProjectiveDimension_X₁ h₂ h₃
 
 section ClosureInjective
 
 variable (n : ℕ)
 
 instance : (hasInjectiveDimensionLE C n).ContainsZero where
-  exists_zero := ⟨0, isZero_zero C, hasInjectiveDimensionLT_of_ge 0 0 (n + 1) (Nat.zero_le _)⟩
+  exists_zero := ⟨0, isZero_zero C, (hasInjectiveDimensionLE_iff n 0).2 <|
+    hasInjectiveDimensionLT_of_ge 0 0 (n + 1) (Nat.zero_le _)⟩
 
 instance : (hasInjectiveDimensionLE C n).IsStableUnderRetracts where
-  of_retract {_ Y} r h :=
+  of_retract {_ Y} r h := by
+    rw [hasInjectiveDimensionLE_iff] at h ⊢
     have : HasInjectiveDimensionLT Y (n + 1) := h
-    r.hasInjectiveDimensionLT (n + 1)
+    exact r.hasInjectiveDimensionLT (n + 1)
 
 instance : (hasInjectiveDimensionLE C n).IsClosedUnderExtensions where
-  prop_X₂_of_shortExact hS h₁ h₃ := hS.hasInjectiveDimensionLT_X₂ (n + 1) h₁ h₃
+  prop_X₂_of_shortExact hS h₁ h₃ := by
+    rw [hasInjectiveDimensionLE_iff] at h₁ h₃ ⊢
+    exact hS.hasInjectiveDimensionLT_X₂ (n + 1) h₁ h₃
 
 instance : (hasInjectiveDimensionLE C n).IsClosedUnderBinaryProducts :=
   isClosedUnderBinaryProducts_of_isClosedUnderExtensions _
@@ -429,14 +371,18 @@ instance : (hasFiniteInjectiveDimension C).IsClosedClass where
   prop_of_isZero {X} hX := by
     simp [hasFiniteInjectiveDimension_iff, (injectiveDimension_eq_bot_iff X).2 hX]
   prop_X₂_iff_prop_X₃ {S} hS h₁ := by
+    rw [hasFiniteInjectiveDimension_iff] at h₁
+    simp only [hasFiniteInjectiveDimension_iff]
     refine ⟨fun h₂ ↦ ?_, fun h₃ ↦ ?_⟩
     · have hlt : (injectiveDimension S.X₂ + 1) ⊔ injectiveDimension S.X₁ < ⊤ :=
-        sup_lt_iff.2 ⟨withBot_add_one_lt_top h₂, h₁⟩
-      exact (withBot_le_add_one _).trans_lt (hS.injectiveDimension_X₃_succ_le_sup.trans_lt hlt)
+        sup_lt_iff.2 ⟨ENat.WithBot.add_lt_top_of_lt_top h₂ (by decide), h₁⟩
+      exact (WithBot.le_self_add (by simp : (1 : WithBot ℕ∞) ≠ ⊥) _).trans_lt
+        (hS.injectiveDimension_X₃_succ_le_sup.trans_lt hlt)
     · exact hS.injectiveDimension_X₂_le_sup.trans_lt (sup_lt_iff.2 ⟨h₁, h₃⟩)
 
 instance : (hasFiniteInjectiveDimension C).IsStableUnderRetracts where
-  of_retract r h := r.injectiveDimension_le.trans_lt h
+  of_retract r h := (hasFiniteInjectiveDimension_iff _).2 <|
+    r.injectiveDimension_le.trans_lt ((hasFiniteInjectiveDimension_iff _).1 h)
 
 instance : (hasFiniteInjectiveDimension C).IsClosedUnderBinaryProducts :=
   isClosedUnderBinaryProducts_of_isClosedUnderExtensions _
@@ -448,22 +394,6 @@ instance : (hasFiniteInjectiveDimension C).IsClosedUnderFiniteCoproducts :=
   have : HasFiniteBiproducts C := HasFiniteBiproducts.of_hasFiniteProducts
   isClosedUnderFiniteCoproducts_of_isClosedUnderExtensions _
 
-/-- In a short exact sequence, if the middle and right objects have finite injective dimension,
-then so does the left object. -/
-theorem hasFiniteInjectiveDimension_X₁_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
-    (h₂ : hasFiniteInjectiveDimension C S.X₂) (h₃ : hasFiniteInjectiveDimension C S.X₃) :
-    hasFiniteInjectiveDimension C S.X₁ :=
-  have hlt : injectiveDimension S.X₂ ⊔ (injectiveDimension S.X₃ + 1) < ⊤ :=
-    sup_lt_iff.2 ⟨h₂, withBot_add_one_lt_top h₃⟩
-  hS.injectiveDimension_X₁_le_sup.trans_lt hlt
-
-/-- In a short exact sequence, if the left and middle objects have finite injective dimension,
-then so does the right object. -/
-theorem hasFiniteInjectiveDimension_X₃_of_shortExact {S : ShortComplex C} (hS : S.ShortExact)
-    (h₁ : hasFiniteInjectiveDimension C S.X₁) (h₂ : hasFiniteInjectiveDimension C S.X₂) :
-    hasFiniteInjectiveDimension C S.X₃ :=
-  (IsClosedClass.prop_X₂_iff_prop_X₃ hS h₁).1 h₂
-
 instance [EnoughInjectives C] : (hasFiniteInjectiveDimension C).IsARCoresolving := by
   unfold IsARCoresolving
   rw [op_hasFiniteInjectiveDimension]
@@ -473,33 +403,96 @@ end ClosureInjective
 
 end CategoryTheory.ObjectProperty
 
+namespace CategoryTheory.ShortComplex.ShortExact
+
+open CategoryTheory.ObjectProperty
+
+variable {C : Type*} [Category* C] [Abelian C]
+
+/-- In a short exact sequence, if the middle and right objects have finite injective dimension,
+then so does the left object. -/
+theorem hasFiniteInjectiveDimension_X₁ {S : ShortComplex C} (hS : S.ShortExact)
+    (h₂ : hasFiniteInjectiveDimension C S.X₂) (h₃ : hasFiniteInjectiveDimension C S.X₃) :
+    hasFiniteInjectiveDimension C S.X₁ := by
+  rw [hasFiniteInjectiveDimension_iff] at h₂ h₃ ⊢
+  have hlt : injectiveDimension S.X₂ ⊔ (injectiveDimension S.X₃ + 1) < ⊤ :=
+    sup_lt_iff.2 ⟨h₂, ENat.WithBot.add_lt_top_of_lt_top h₃ (by decide)⟩
+  exact hS.injectiveDimension_X₁_le_sup.trans_lt hlt
+
+/-- In a short exact sequence, if the left and middle objects have finite injective dimension,
+then so does the right object. -/
+theorem hasFiniteInjectiveDimension_X₃ {S : ShortComplex C} (hS : S.ShortExact)
+    (h₁ : hasFiniteInjectiveDimension C S.X₁) (h₂ : hasFiniteInjectiveDimension C S.X₂) :
+    hasFiniteInjectiveDimension C S.X₃ :=
+  (IsClosedClass.prop_X₂_iff_prop_X₃ hS h₁).1 h₂
+
+end CategoryTheory.ShortComplex.ShortExact
+
+namespace CategoryTheory.Equivalence
+
+open CategoryTheory.ObjectProperty
+
+variable {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D]
+
+/-- Equivalences of abelian categories preserve `𝒫_{≤ n}` via inverse image. -/
+@[simp]
+theorem inverseImage_hasProjectiveDimensionLE (e : C ≌ D) (n : ℕ) :
+    (hasProjectiveDimensionLE D n).inverseImage e.functor = hasProjectiveDimensionLE C n := by
+  ext X
+  simp only [prop_inverseImage_iff, hasProjectiveDimensionLE_iff]
+  exact e.hasProjectiveDimensionLT_functor_obj_iff X (n + 1)
+
+/-- Equivalences of abelian categories preserve `𝒫_{< ∞}` via inverse image. -/
+@[simp]
+theorem inverseImage_hasFiniteProjectiveDimension (e : C ≌ D) :
+    (hasFiniteProjectiveDimension D).inverseImage e.functor = hasFiniteProjectiveDimension C := by
+  ext X
+  simp [hasFiniteProjectiveDimension_iff, e.projectiveDimension_functor_obj]
+
+/-- Equivalences of abelian categories preserve `ℐ_{≤ n}` via inverse image. -/
+@[simp]
+theorem inverseImage_hasInjectiveDimensionLE (e : C ≌ D) (n : ℕ) :
+    (hasInjectiveDimensionLE D n).inverseImage e.functor = hasInjectiveDimensionLE C n := by
+  ext X
+  simp only [prop_inverseImage_iff, hasInjectiveDimensionLE_iff]
+  exact e.hasInjectiveDimensionLT_functor_obj_iff X (n + 1)
+
+/-- Equivalences of abelian categories preserve `ℐ_{< ∞}` via inverse image. -/
+@[simp]
+theorem inverseImage_hasFiniteInjectiveDimension (e : C ≌ D) :
+    (hasFiniteInjectiveDimension D).inverseImage e.functor = hasFiniteInjectiveDimension C := by
+  ext X
+  simp [hasFiniteInjectiveDimension_iff, e.injectiveDimension_functor_obj]
+
+end CategoryTheory.Equivalence
+
 namespace CategoryTheory.Abelian
 
 variable (C : Type*) [Category* C] [Abelian C]
 
 /-- The small finitistic dimension of an abelian category is the supremum of the projective
 dimensions of its objects of finite projective dimension. -/
-@[expose]
 noncomputable def finitisticDimension : WithBot ℕ∞ :=
   ⨆ (X : C) (_ : projectiveDimension X < ⊤), projectiveDimension X
 
 /-- The supremum formula for small finitistic dimension. -/
 theorem finitisticDimension_def :
     finitisticDimension C = ⨆ (X : C) (_ : projectiveDimension X < ⊤), projectiveDimension X :=
-  rfl
+  (rfl)
 
 /-- The finitistic dimension is at most `d` iff every object of finite projective dimension has
 projective dimension at most `d`. -/
 theorem finitisticDimension_le_iff (d : WithBot ℕ∞) :
     finitisticDimension C ≤ d ↔ ∀ X : C, projectiveDimension X < ⊤ → projectiveDimension X ≤ d := by
-  simp only [finitisticDimension, iSup_le_iff]
+  simp only [finitisticDimension_def, iSup_le_iff]
 
 variable {C} in
 /-- The projective dimension of an object of finite projective dimension is bounded by the
 finitistic dimension. -/
 theorem projectiveDimension_le_finitisticDimension_of_lt_top {X : C}
-    (hX : projectiveDimension X < ⊤) : projectiveDimension X ≤ finitisticDimension C :=
-  le_iSup₂ (f := fun X (_ : projectiveDimension X < ⊤) ↦ projectiveDimension X) X hX
+    (hX : projectiveDimension X < ⊤) : projectiveDimension X ≤ finitisticDimension C := by
+  rw [finitisticDimension_def]
+  exact le_iSup₂ (f := fun X (_ : projectiveDimension X < ⊤) ↦ projectiveDimension X) X hX
 
 /-- The finitistic dimension is bounded above by the global dimension. -/
 theorem finitisticDimension_le_globalDimension :
@@ -524,7 +517,7 @@ theorem finitisticDimension_le_natCast_iff (n : ℕ) :
 /-- The finitistic dimension is `⊥` iff every object of finite projective dimension is zero. -/
 theorem finitisticDimension_eq_bot_iff :
     finitisticDimension C = ⊥ ↔ ∀ X : C, projectiveDimension X < ⊤ → IsZero X := by
-  simp only [finitisticDimension, iSup_eq_bot, projectiveDimension_eq_bot_iff]
+  simp only [finitisticDimension_def, iSup_eq_bot, projectiveDimension_eq_bot_iff]
 
 /-- In an abelian category with enough projectives, the finitistic dimension is `⊥` iff every
 object is zero. -/
