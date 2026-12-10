@@ -30,7 +30,14 @@ Adapted from `New.Variety.relFreeAb.isCohomEquiv_of_le` and `New.Variety.relFree
 `grh-lean`
 (https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Cohomology/Etale/RelativeChains.lean),
 Apache 2.0, Copyright 2026 Anthropic, PBC, restated with Mathlib's Ext groups. A first Tau Ceti
-formalization of these statements is by weiwensangsang.
+formalization of these statements is by weiwensangsang
+(https://github.com/TauCetiProject/TauCeti/pull/53079).
+
+`CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop` in
+`TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision` is a variant for coefficients
+with Zariski descent: `u` need not be a monomorphism, and density is replaced by Zariski-local
+conditions on `range u ⊔ U` and on the same-class locus of `u`. Here `u` is a monomorphism and
+the hypothesis is density for an arbitrary coefficient functor.
 -/
 
 public section
@@ -47,15 +54,17 @@ variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v
 /-- If `U' ≤ U` are subfunctors of `V` and `U'` is dense in `U` for `F`, then
 `ℤ[V] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` is an equivalence for `F`. -/
 theorem isExtEquivFor_relativeFreeMap_id {V : C ⥤ Type (max u v w)} {U' U : Subfunctor V}
-    (hd : (U'.preimage U.ι).IsDenseFor.{t} F) (h : U' ≤ U) :
+    (h : U' ≤ U) (hd : (U'.preimage U.ι).IsDenseFor.{t} F) :
     IsExtEquivFor.{t} F (U'.relativeFreeMap U (𝟙 V) (h.trans U.preimage_id.ge)) := by
   -- by the short exact sequence of `U.ι`, the map onto `ℤ[V] / ℤ[range U.ι ⊔ U']` is one
   have hg := isExtEquivFor_g_of_shortExact (shortExact_relativeFreeMap U.ι U')
     ((isExtEquivFor_iff_of_shortExact (U'.preimage U.ι).shortExact_free).1 hd.isExtEquivFor)
   have hU : range U.ι ⊔ U' = U := by rw [range_ι, sup_eq_left.2 h]
-  have := isIso_relativeFreeMap_id_of_eq hU (hU.le.trans (preimage_id _).ge)
-  simpa using hg.comp (isExtEquivFor_of_isIso
-    (relativeFreeMap _ U (𝟙 V) (hU.le.trans (preimage_id _).ge)))
+  -- transport along `range U.ι ⊔ U' = U`
+  obtain ⟨W, hW, _, hp⟩ : ∃ W, W = U ∧ ∃ p, IsExtEquivFor.{t} F (U'.relativeFreeMap W (𝟙 V) p) :=
+    ⟨_, hU, _, hg⟩
+  subst hW
+  exact hp
 
 /-- **Excision.** Let `u : V' ⟶ V` be a monomorphism and `U` a subfunctor of `V` such that
 `range u ⊔ U` is dense in `V` for `F`. Then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is an equivalence
