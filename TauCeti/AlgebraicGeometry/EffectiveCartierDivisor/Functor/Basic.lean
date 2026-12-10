@@ -40,6 +40,8 @@ those used by `TauCeti.AlgebraicGeometry.rigidifiedPicardFunctor`.
   (from `TauCeti.AlgebraicGeometry.IdealSheaf.Functor`), whose `Subfunctor.toFunctor` is
   `Div_{X/S}`;
 * `TauCeti.AlgebraicGeometry.top_mem_relativeEffectiveCartierSubfunctor_obj`: the empty divisor.
+* `TauCeti.AlgebraicGeometry.relativeEffectiveCartierFieldEquiv`: field-valued points are
+  effective Cartier divisors on the base change.
 
 ## References
 
@@ -80,6 +82,31 @@ lemma mem_relativeEffectiveCartierSubfunctor_obj_iff {T : (Over S)ᵒᵖ}
     I ∈ (relativeEffectiveCartierSubfunctor f).obj T ↔
       Scheme.IdealSheafData.IsRelativeEffectiveCartier I (pullback.fst T.unop.hom f) :=
   Iff.rfl
+
+variable {K : Type u} [Field K] (g : Spec (.of K) ⟶ S)
+
+/-- Relative effective Cartier divisors over a field are the effective Cartier divisors on
+the base change to that field. -/
+def relativeEffectiveCartierFieldEquiv :
+    (relativeEffectiveCartierSubfunctor f).toFunctor.obj (Opposite.op (Over.mk g)) ≃
+      {I : (pullback g f).IdealSheafData // I.IsEffectiveCartier} :=
+  (Equiv.refl ((pullback g f).IdealSheafData)).subtypeEquiv fun I ↦
+    (mem_relativeEffectiveCartierSubfunctor_obj_iff (f := f)).trans
+      (I.isRelativeEffectiveCartier_iff_isEffectiveCartier (pullback.fst g f))
+
+/-- The field-point equivalence preserves the underlying ideal. -/
+@[simp↓]
+theorem relativeEffectiveCartierFieldEquiv_apply_coe
+    (I : (relativeEffectiveCartierSubfunctor f).toFunctor.obj (Opposite.op (Over.mk g))) :
+    (relativeEffectiveCartierFieldEquiv f g I).val = I.val :=
+  (rfl)
+
+/-- The inverse field-point equivalence preserves the underlying ideal. -/
+@[simp↓]
+theorem relativeEffectiveCartierFieldEquiv_symm_apply_coe
+    (I : {I : (pullback g f).IdealSheafData // I.IsEffectiveCartier}) :
+    ((relativeEffectiveCartierFieldEquiv f g).symm I).val = I.val :=
+  (rfl)
 
 /-- The empty divisor is a relative effective Cartier divisor on every base change of `X`. -/
 lemma top_mem_relativeEffectiveCartierSubfunctor_obj (T : (Over S)ᵒᵖ) :
