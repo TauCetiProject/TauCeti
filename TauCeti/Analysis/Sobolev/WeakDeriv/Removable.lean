@@ -11,6 +11,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Integral
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.NormRpow
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
@@ -35,9 +36,11 @@ locally integrable, and `r⁻¹ ∫_{B(p, r)} ‖u‖ → 0` as `r → 0⁺`, th
 `TauCeti.HasWeakFDerivOn.of_diff_singleton`). The proof cuts the test function off near `p` by a
 cutoff equal to `1` on `B(p, r)`, vanishing off `B(p, 2 r)`, with derivative of size `O(1 / r)`
 (`TauCeti.exists_cutoff_fderiv_bound`); the error made by the cutoff is bounded by the mean, and
-dominated convergence handles the other terms. In dimension `d ≥ 2` this applies to unbounded
-functions such as `log log (4 / ‖x‖)`, the borderline example of the Sobolev embedding
-(`TauCeti.hasWeakFDerivOn_logLogInterior`).
+dominated convergence handles the other terms. The mean condition holds when
+`‖u x‖ ≤ C ‖p - x‖ ^ s` near `p` with `s > 1 - d` in dimension `d`
+(`TauCeti.tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_rpow`). In dimension `d ≥ 2` this
+applies to unbounded functions such as `log log (4 / ‖x‖)`, the borderline example of the Sobolev
+embedding (`TauCeti.hasWeakFDerivOn_logLogInterior`).
 -/
 
 public section
@@ -266,5 +269,45 @@ theorem HasWeakFDerivOn.of_diff_singleton [NullSingletonClass μ] {Ω' : Opens E
       (ContinuousLinearMap.apply ℝ F v).locallyIntegrableOn_comp hU) hp
 
 end RemovablePoint
+
+omit [NormedSpace ℝ F] [CompleteSpace F] in
+/-- **A power bound near a point gives the removability condition.** If
+`‖u x‖ ≤ C ‖p - x‖ ^ s` for almost every `x` in a ball `B(p, ε)`, with `s > 1 - d` in dimension
+`d`, then the mean `r⁻¹ ∫_{B(p, r)} ‖u‖` tends to `0` as `r → 0⁺`, as
+`TauCeti.HasWeakFDerivOn.of_diff_singleton` requires: for `r ≤ ε` it is at most a constant times
+`r ^ (d + s - 1)`. -/
+theorem tendsto_inv_mul_setIntegral_norm_ball_of_ae_norm_le_rpow {u : E → F} {p : E}
+    {s C ε : ℝ} (hs : 1 - (Module.finrank ℝ E : ℝ) < s) (hε : 0 < ε)
+    (hle : ∀ᵐ x ∂μ, x ∈ ball p ε → ‖u x‖ ≤ C * ‖p - x‖ ^ s) :
+    Tendsto (fun r ↦ r⁻¹ * ∫ x in ball p r, ‖u x‖ ∂μ) (𝓝[>] 0) (𝓝 0) := by
+  set d : ℝ := (Module.finrank ℝ E : ℝ)
+  have hs' : -d < s := by linarith
+  have hds : 0 < d + s := by linarith [show (0 : ℝ) ≤ d from Nat.cast_nonneg _]
+  set K : ℝ := C * (d * μ.real (ball (0 : E) 1) / (d + s))
+  -- Compare with `∫_{B(p, r)} C ‖p - x‖ ^ s = C d |B(0, 1)| r ^ (d + s) / (d + s)`.
+  have hbound : ∀ r ∈ Ioc (0 : ℝ) ε,
+      r⁻¹ * ∫ x in ball p r, ‖u x‖ ∂μ ≤ K * r ^ (d + s - 1) := by
+    rintro r ⟨hr0, hrε⟩
+    have hle' : ∫ x in ball p r, ‖u x‖ ∂μ ≤ ∫ x in ball p r, C * ‖p - x‖ ^ s ∂μ := by
+      refine integral_mono_of_nonneg (.of_forall fun _ ↦ norm_nonneg _)
+        ((integrableOn_norm_sub_rpow_ball hs' p).const_mul C) ?_
+      filter_upwards [ae_restrict_of_ae hle, ae_restrict_mem measurableSet_ball] with x hx hxb
+      exact hx (ball_subset_ball hrε hxb)
+    rw [integral_const_mul, integral_norm_sub_rpow_ball hs' hr0.le] at hle'
+    calc r⁻¹ * ∫ x in ball p r, ‖u x‖ ∂μ
+        ≤ r⁻¹ * (C * (d * μ.real (ball (0 : E) 1) * (r ^ (d + s) / (d + s)))) := by gcongr
+      _ = K * r ^ (d + s - 1) := by
+          rw [Real.rpow_sub_one hr0.ne']
+          simp only [K]
+          field_simp
+  have hlim : Tendsto (fun r : ℝ ↦ K * r ^ (d + s - 1)) (𝓝[>] 0) (𝓝 0) := by
+    have hc : Continuous fun r : ℝ ↦ K * r ^ (d + s - 1) :=
+      continuous_const.mul (continuous_id.rpow_const fun _ ↦ Or.inr (by linarith))
+    simpa [Real.zero_rpow (by linarith : d + s - 1 ≠ 0)] using
+      (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine squeeze_zero' ?_ ?_ hlim
+  · filter_upwards [self_mem_nhdsWithin] with r hr
+    exact mul_nonneg (inv_nonneg.2 (le_of_lt hr)) (integral_nonneg fun _ ↦ norm_nonneg _)
+  · filter_upwards [Ioc_mem_nhdsGT hε] with r hr using hbound r hr
 
 end TauCeti
