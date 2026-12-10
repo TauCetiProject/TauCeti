@@ -68,21 +68,36 @@ lemma altBool_eq_iff_even (x : Bool) (n : ℕ) : altBool x n = x ↔ Even n := b
 lemma altBool_eq_not_iff_odd (x : Bool) (n : ℕ) : altBool x n = !x ↔ Odd n := by
   rw [Bool.eq_not_iff, ne_eq, altBool_eq_iff_even, Nat.not_even_iff_odd]
 
+/-- The signs of the initial and final colours differ by `(-1)^n` after `n` alternations,
+where `true` has sign `1`. -/
+lemma neg_one_pow_mul_altBool_sign_mul_sign {S : Type*} [Ring S] (x : Bool) (n : ℕ) :
+    (-1 : S) ^ n * (if altBool x n = true then (1 : S) else -1) *
+      (if x = true then (1 : S) else -1) = 1 := by
+  induction n with
+  | zero => cases x <;> simp
+  | succ n ih =>
+    rw [pow_succ', altBool_succ]
+    have hnot : (if (!altBool x n) = true then (1 : S) else -1) =
+        -(if altBool x n = true then (1 : S) else -1) := by cases altBool x n <;> simp
+    rw [hnot, neg_one_mul, neg_mul_neg, ih]
+
 private def altStepFun (n : ℕ) [NeZero n] (s : Bool) (t : Fin (2 * n)) : Fin (2 * n) :=
   if s = decide (Even t.val) then t + 1 else t - 1
 
 private lemma altStepFun_involutive (n : ℕ) [NeZero n] (s : Bool) :
     Function.Involutive (altStepFun n s) := by
   intro t
+  have hone : (1 : Fin (2 * n)) = Fin.ofNat (2 * n) 1 :=
+    Fin.ext (by rw [Fin.val_one', Fin.val_ofNat])
   have h1 : decide (Even (t + 1).val) = !decide (Even t.val) := by
     have h := t.even_val_add_nat 1
     have hev : Even (t + 1).val ↔ ¬ Even t.val := by
-      simpa [show (1 : Fin (2 * n)) = Fin.ofNat (2 * n) 1 from rfl] using h
+      simpa [hone] using h
     by_cases ht : Even t.val <;> simp [ht, hev]
   have h2 : decide (Even (t - 1).val) = !decide (Even t.val) := by
     have h := t.even_val_sub_nat 1
     have hev : Even (t - 1).val ↔ ¬ Even t.val := by
-      simpa [show (1 : Fin (2 * n)) = Fin.ofNat (2 * n) 1 from rfl] using h
+      simpa [hone] using h
     by_cases ht : Even t.val <;> simp [ht, hev]
   unfold altStepFun; cases hs : s <;> cases ht : decide (Even t.val) <;> simp [ht, h1, h2]
 
@@ -90,6 +105,19 @@ private lemma altStepFun_involutive (n : ℕ) [NeZero n] (s : Bool) :
 otherwise. The two choices of `s` give two involutions. -/
 def altStep (n : ℕ) [NeZero n] (s : Bool) : Equiv.Perm (Fin (2 * n)) :=
   (altStepFun_involutive n s).toPerm
+
+/-- Each of the two parity-dependent steps is an involution. -/
+lemma altStep_involutive (n : ℕ) [NeZero n] (s : Bool) :
+    Function.Involutive (altStep n s) :=
+  (altStepFun_involutive n s).toPerm_involutive
+
+@[simp] lemma altStep_apply_apply (n : ℕ) [NeZero n] (s : Bool) (t : Fin (2 * n)) :
+    altStep n s (altStep n s t) = t :=
+  altStep_involutive n s t
+
+@[simp] lemma altStep_symm (n : ℕ) [NeZero n] (s : Bool) :
+    (altStep n s).symm = altStep n s :=
+  (altStepFun_involutive n s).toPerm_symm
 
 /-- One step advances or retreats by one according to the index parity. -/
 lemma altStep_apply (n : ℕ) [NeZero n] (s : Bool) (t : Fin (2 * n)) :

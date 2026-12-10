@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.RootSystem.Bipartite.Orbit
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Walk
 import Mathlib.Data.Matrix.Mul
 
 /-!
@@ -110,23 +110,6 @@ private lemma reverse_map_not_walkList (x : Bool) (n : ℕ) :
     rw [walkList, List.reverse_cons, List.map_append, List.map_singleton, ih,
       walkList_add_one_right, altBool_succ, Bool.not_not]
 
-private lemma boolSign_mul_altBool {S : Type*} [CommRing S] (x : Bool) (n : ℕ) :
-    (-1 : S) ^ n * (if altBool x n = true then (1 : S) else -1) *
-      (if x = true then (1 : S) else -1) = 1 := by
-  induction n with
-  | zero => cases x <;> simp
-  | succ n ih =>
-    rw [pow_succ', altBool_succ]
-    have hnot : (if (!altBool x n) = true then (1 : S) else -1) =
-        -(if altBool x n = true then (1 : S) else -1) := by cases altBool x n <;> simp
-    rw [hnot]
-    calc
-      ((-1 : S) * (-1) ^ n) * (-(if altBool x n = true then (1 : S) else -1)) *
-          (if x = true then (1 : S) else -1)
-          = (-1 : S) ^ n * (if altBool x n = true then (1 : S) else -1) *
-              (if x = true then (1 : S) else -1) := by ring
-      _ = 1 := ih
-
 private lemma diag_mul_weylMat_colorClassProd (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) {S : Type*} [CommRing S]
     [DecidableEq b.support] {d : b.support → S}
@@ -223,7 +206,7 @@ private lemma rootCoefficients_weylWalk_weighted_symm_of_color_eq (b : P.Base)
     hn, weylMat] at hmat
   have hsign : (-1 : S) ^ (n - 1) * (if c p = true then 1 else -1) *
       (if c q = true then 1 else -1) = 1 := by
-    rw [hcol]; exact boolSign_mul_altBool (c q) (n - 1)
+    rw [hcol]; exact neg_one_pow_mul_altBool_sign_mul_sign (c q) (n - 1)
   calc
     d p * (b.rootCoefficients (P.weylGroupToPerm (weylWalk b c (c q) n) (q : ι)) p : S)
         = ((-1 : S) ^ (n - 1) * (if c p = true then 1 else -1) *

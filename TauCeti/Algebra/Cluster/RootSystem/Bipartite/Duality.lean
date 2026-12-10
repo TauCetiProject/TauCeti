@@ -13,7 +13,8 @@ import TauCeti.LinearAlgebra.RootSystem.Coxeter.LongestElement
 # Dihedral duality on almost-positive roots
 
 This file establishes full-walk duality for the bipartite almost-positive reflections `τ_T` and
-`τ_F` on a finite crystallographic reduced irreducible root system of bipartite Coxeter order `h`.
+`τ_F` on a finite crystallographic reduced root system with connected Dynkin diagram and bipartite
+Coxeter order `h`.
 
 Specifically:
 * Any element `g ∈ ⟨τ_T, τ_F⟩` admits a dihedral normal form `(τ_(!x) * τ_x)^k` or
@@ -43,7 +44,7 @@ section Duality
 
 variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R] [AddCommGroup M] [Module R M]
   [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι]
-  [P.IsCrystallographic] [P.IsReduced] [P.IsRootSystem] [P.IsIrreducible]
+  [P.IsCrystallographic] [P.IsReduced] [P.IsRootSystem]
 
 section WalkAction
 
@@ -52,7 +53,8 @@ variable [DecidableEq ι]
 /-- Every element in `⟨τ_true, τ_false⟩` equals `almostPosWalk b c x m` for some
 `m < 2 * (h + 2)`. -/
 lemma exists_almostPosWalk_eq_of_mem_closure (b : P.Base)
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected) (x : Bool)
     {g : Equiv.Perm b.almostPosRoots}
     (hg : g ∈ Subgroup.closure
       ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :
@@ -68,7 +70,7 @@ lemma exists_almostPosWalk_eq_of_mem_closure (b : P.Base)
         Set (Equiv.Perm b.almostPosRoots)) = Subgroup.closure {d, a} := by
     cases x <;> simp [a, d, Set.pair_comm]
   have hda : (d * a) ^ (h + 2) = 1 :=
-    bipartiteAlmostPosReflection_mul_pow_orderOf_add_two_eq_one b c x
+    bipartiteAlmostPosReflection_mul_pow_orderOf_add_two_eq_one b c hconn x
   rw [hsub, ← range_dihedralHom (hinv (!x)) (hinv x) hda] at hg
   have : NeZero (h + 2) := ⟨by omega⟩
   have hd : a * (d * a) ^ (h + 1) = d := by
@@ -116,7 +118,8 @@ private lemma min_altWalkFin_sub (h m : ℕ) (hm1 : 1 ≤ m) (hmh : m ≤ h) :
 
 -- On positive roots, opposition intertwines the colour-class actions.
 private lemma opposition_bipartiteAlmostPosReflection (b : P.Base)
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected) (x : Bool)
     {β γ : b.almostPosRoots} (hβ : b.IsPos (β : ι)) (hγ : (γ : ι) = opposition P b (β : ι)) :
     opposition P b (b.bipartiteAlmostPosReflection c x β : ι) =
       (b.bipartiteAlmostPosReflection c
@@ -126,10 +129,11 @@ private lemma opposition_bipartiteAlmostPosReflection (b : P.Base)
   simp only [b.coe_bipartiteAlmostPosReflection_of_isPos c x β hβ, root_opposition]
   rw [b.coe_bipartiteAlmostPosReflection_of_isPos _ _ _ hpos, ← P.weylGroup_apply_root,
     ← P.weylGroup_apply_root, hγ, root_opposition, ← mul_smul,
-    longestElement_mul_colorClassProd, mul_smul, smul_neg]
+    longestElement_mul_colorClassProd P b c hconn, mul_smul, smul_neg]
 
 private lemma opposition_almostPosChain (b : P.Base)
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i : b.support)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected) (i : b.support)
     {m : ℕ} (hm1 : 1 ≤ m)
     (hmh : m ≤ orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) :
     opposition P b (almostPosChain b c i m : ι) =
@@ -138,20 +142,21 @@ private lemma opposition_almostPosChain (b : P.Base)
   set h := orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)
   induction m, hm1 using Nat.le_induction with
   | base =>
-    rw [Nat.add_sub_cancel, almostPosChain_one, almostPosChain_orderOf,
+    rw [Nat.add_sub_cancel, almostPosChain_one, almostPosChain_orderOf b c hconn,
       coe_almostPosSimple, coe_almostPosSimple, coe_oppositionPerm]
   | succ m hm1 ih =>
     have hm : m ≤ h := by omega
     have hprev : h + 1 - m = (h - m) + 1 := by omega
     rw [← bipartiteAlmostPosReflection_almostPosChain,
-      opposition_bipartiteAlmostPosReflection b c _
-        (coe_almostPosChain b c i hm1 hm).left (ih hm).symm,
+      opposition_bipartiteAlmostPosReflection b c hconn _
+        (coe_almostPosChain b c hconn i hm1 hm).left (ih hm).symm,
       altBool_altBool_of_le _ hm, hprev, bipartiteAlmostPosReflection_almostPosChain_succ,
       show h + 1 - (m + 1) = h - m by omega]
 
 -- Both walks select the same neighbour of the reversed chain index.
 private lemma almostPosWalk_orderOf_add_one_almostPosChain (b : P.Base)
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (i : b.support)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected) (x : Bool) (i : b.support)
     {m : ℕ} (hm1 : 1 ≤ m)
     (hmh : m ≤ orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) :
     almostPosWalk b c x (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c) + 1)
@@ -165,7 +170,7 @@ private lemma almostPosWalk_orderOf_add_one_almostPosChain (b : P.Base)
   have hstart : periodicAlmostPosChain b c i t = almostPosChain b c i m := by
     have ht : t.val = m := rfl
     rw [periodicAlmostPosChain_def, ht, min_eq_left (by omega)]
-  have hwalk := almostPosWalk_periodicAlmostPosChain b c i (x == c i) (h + 1) t
+  have hwalk := almostPosWalk_periodicAlmostPosChain b c hconn i (x == c i) (h + 1) t
   have hdir : (if (x == c i) then c i else !(c i)) = x := by cases x <;> cases c i <;> rfl
   rw [hdir, hstart, periodicAlmostPosChain_def, altWalkFin_def] at hwalk
   have htest : ((x == c i) = decide (Even t.val)) ↔ x = altBool (c i) m := by
@@ -189,7 +194,8 @@ private lemma almostPosWalk_orderOf_add_one_almostPosChain (b : P.Base)
 /-- On positive roots `β`, the `(h + 1)`-step walk `almostPosWalk b c x (h + 1)` acts by
 `-(colorClassProd c (!(altBool x h)) * longestElement P b)`. -/
 theorem root_almostPosWalk_orderOf_add_one (b : P.Base)
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (β : b.almostPosRoots)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected) (x : Bool) (β : b.almostPosRoots)
     (hβ : b.IsPos (β : ι)) :
     P.root (almostPosWalk b c x (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c) + 1)
         β : ι) =
@@ -197,32 +203,33 @@ theorem root_almostPosWalk_orderOf_add_one (b : P.Base)
           (!(altBool x (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)))) *
           longestElement P b) • P.root (β : ι)) := by
   set h := orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)
-  obtain ⟨i, m, hm, rfl⟩ := exists_almostPosChain_eq b c β
+  obtain ⟨i, m, hm, rfl⟩ := exists_almostPosChain_eq b c hconn β
   have hm1 : 1 ≤ m := by
     by_contra hm0
     rw [show m = 0 by omega, almostPosChain_zero] at hβ
     exact not_isPos_almostPosNegativeSimple b i hβ
   have hmh : m ≤ h := by
     by_contra hlt
-    rw [show m = h + 1 by omega, almostPosChain_orderOf_add_one] at hβ
+    rw [show m = h + 1 by omega, almostPosChain_orderOf_add_one b c hconn] at hβ
     exact not_isPos_almostPosNegativeSimple b (oppositionPerm P b i) hβ
-  have hpos := (coe_almostPosChain b c i (show 1 ≤ h + 1 - m by omega)
+  have hpos := (coe_almostPosChain b c hconn i (show 1 ≤ h + 1 - m by omega)
     (show h + 1 - m ≤ h by omega)).left
-  rw [almostPosWalk_orderOf_add_one_almostPosChain b c x i hm1 hmh,
+  rw [almostPosWalk_orderOf_add_one_almostPosChain b c hconn x i hm1 hmh,
     b.coe_bipartiteAlmostPosReflection_of_isPos _ _ _ hpos, ← P.weylGroup_apply_root,
-    ← opposition_almostPosChain b c i hm1 hmh, root_opposition, smul_neg, ← mul_smul]
+    ← opposition_almostPosChain b c hconn i hm1 hmh, root_opposition, smul_neg, ← mul_smul]
 
 /-- The `(h + 1)`-step walk starting at `c i` maps the `i`-th root coefficient of any `β` to the
 `oppositionPerm P b i`-th root coefficient. -/
 theorem rootCoefficients_almostPosWalk_orderOf_add_one (b : P.Base)
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i : b.support) (β : b.almostPosRoots) :
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected) (i : b.support) (β : b.almostPosRoots) :
     b.rootCoefficients
         (almostPosWalk b c (c i)
           (orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c) + 1) β : ι)
         (oppositionPerm P b i) = b.rootCoefficients (β : ι) i := by
   let h := orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)
   by_cases hpos : b.IsPos (β : ι)
-  · have hroot := root_almostPosWalk_orderOf_add_one b c (c i) β hpos
+  · have hroot := root_almostPosWalk_orderOf_add_one b c hconn (c i) β hpos
     set z := (!altBool (c i) h)
     have hidx : (almostPosWalk b c (c i) (h + 1) β : ι) =
         P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c z)
@@ -230,7 +237,7 @@ theorem rootCoefficients_almostPosWalk_orderOf_add_one (b : P.Base)
       apply P.root.injective
       rw [hroot, mul_smul, ← smul_neg, ← root_opposition P b (β : ι), ← P.weylGroup_apply_root]
     have hnz : c (oppositionPerm P b i) ≠ z := by
-      rw [color_oppositionPerm_eq_altBool P b c i]; simp [z, h]
+      rw [color_oppositionPerm_eq_altBool P b c hconn i]; simp [z, h]
     rw [hidx, b.rootCoefficients_colorClassProd_of_ne c z hnz, rootCoefficients_opposition]
   · rcases b.mem_almostPosRoots.mp β.property with hp | ⟨k, hk⟩
     · exact absurd hp hpos
@@ -238,7 +245,7 @@ theorem rootCoefficients_almostPosWalk_orderOf_add_one (b : P.Base)
         Subtype.ext (hk.symm.trans (b.coe_almostPosNegativeSimple k).symm)
       subst hβ
       by_cases hcol : c k = c i
-      · rw [← hcol, ← almostPosChain_def, almostPosChain_orderOf_add_one]
+      · rw [← hcol, ← almostPosChain_def, almostPosChain_orderOf_add_one b c hconn]
         simp only [b.coe_almostPosNegativeSimple, b.rootCoefficients_reflectionPerm_self,
           b.rootCoefficients_coe]
         by_cases hki : k = i
@@ -249,12 +256,13 @@ theorem rootCoefficients_almostPosWalk_orderOf_add_one (b : P.Base)
           b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne _ hcol, hck,
           ← almostPosChain_def]
         have hki : k ≠ i := fun heq ↦ hcol (by rw [heq])
-        rw [almostPosChain_orderOf, b.coe_almostPosSimple, b.coe_almostPosNegativeSimple,
+        rw [almostPosChain_orderOf b c hconn, b.coe_almostPosSimple, b.coe_almostPosNegativeSimple,
           b.rootCoefficients_reflectionPerm_self, b.rootCoefficients_coe, b.rootCoefficients_coe]
         simp [hki, (oppositionPerm P b).injective.ne hki]
 
 private lemma rootCoefficients_apply_eq_of_walk_period (b : P.Base)
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i j : b.support)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected) (i j : b.support)
     (hgj : almostPosWalk b c (c i) (2 * orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)
       + 3) (b.almostPosNegativeSimple i) = b.almostPosNegativeSimple j)
     (β : b.almostPosRoots) :
@@ -265,7 +273,7 @@ private lemma rootCoefficients_apply_eq_of_walk_period (b : P.Base)
   have hlength : 2 * h + 4 = 2 * (h + 2) := by omega
   have hper : almostPosWalk b c (c i) (2 * h + 4) = 1 := by
     rw [hlength, ← almostPosWalk_two_mul]
-    exact bipartiteAlmostPosReflection_mul_pow_orderOf_add_two_eq_one b c (c i)
+    exact bipartiteAlmostPosReflection_mul_pow_orderOf_add_two_eq_one b c hconn (c i)
   have hsucc : b.bipartiteAlmostPosReflection c (altBool (c i) (2 * h + 3)) *
       almostPosWalk b c (c i) (2 * h + 3) = 1 := by
     simpa only [almostPosWalk_succ b c (c i) (2 * h + 3)] using hper
@@ -284,7 +292,8 @@ private lemma rootCoefficients_apply_eq_of_walk_period (b : P.Base)
 /-- If `g ∈ ⟨τ_true, τ_false⟩` sends `-α_i` to `-α_j`, then it identifies the `i`-th root
 coefficient of any `β` with the `j`-th root coefficient of `g β`. -/
 theorem rootCoefficients_apply_eq_of_mem_closure (b : P.Base)
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i j : b.support)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected) (i j : b.support)
     {g : Equiv.Perm b.almostPosRoots}
     (hg : g ∈ Subgroup.closure
       ({b.bipartiteAlmostPosReflection c true, b.bipartiteAlmostPosReflection c false} :
@@ -293,45 +302,41 @@ theorem rootCoefficients_apply_eq_of_mem_closure (b : P.Base)
     (β : b.almostPosRoots) :
     b.rootCoefficients (g β : ι) j = b.rootCoefficients (β : ι) i := by
   let h := orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)
-  obtain ⟨m, hm, rfl⟩ := exists_almostPosWalk_eq_of_mem_closure b c (c i) hg
+  obtain ⟨m, hm, rfl⟩ := exists_almostPosWalk_eq_of_mem_closure b c hconn (c i) hg
   have hext : almostPosWalk b c (c i) m (b.almostPosNegativeSimple i) =
       almostPosChain b c i (min m (2 * (h + 2) - 1 - m)) := by
-    have h1 := almostPosWalk_periodicAlmostPosChain b c i true m 0
-    have hev0 : true = decide (Even 0) := (decide_eq_true ⟨0, rfl⟩).symm
-    simp only [periodicAlmostPosChain_def, altWalkFin_def] at h1
-    rw [Fin.val_zero, zero_add] at h1
-    simp only [↓reduceIte, hev0] at h1
-    rw [Fin.val_ofNat, Nat.mod_eq_of_lt hm] at h1
-    simpa [almostPosChain_zero] using h1
+    rw [almostPosWalk_negativeSimple_eq_periodicAlmostPosChain b c hconn,
+      periodicAlmostPosChain_def]
+    simp [altWalkFin_def, Nat.mod_eq_of_lt hm, h]
   set d := min m (2 * (h + 2) - 1 - m)
   have hd_le : d ≤ h + 1 := by omega
   have hnot_pos : ¬ b.IsPos (almostPosChain b c i d : ι) := by
     rw [← hext, hgj]; exact not_isPos_almostPosNegativeSimple b j
   have hd_cases : d = 0 ∨ d = h + 1 := by
     by_contra hne
-    exact hnot_pos (coe_almostPosChain b c i (by omega) (by omega)).left
+    exact hnot_pos (coe_almostPosChain b c hconn i (by omega) (by omega)).left
   rcases hd_cases with hd0 | hdh
   · have hm0 : m = 0 ∨ m = 2 * h + 3 := by omega
     rcases hm0 with rfl | rfl
     · simp only [almostPosWalk_zero, Equiv.Perm.one_apply] at hgj ⊢
       obtain rfl := almostPosNegativeSimple_injective b hgj
       rfl
-    · exact rootCoefficients_apply_eq_of_walk_period b c i j hgj β
+    · exact rootCoefficients_apply_eq_of_walk_period b c hconn i j hgj β
   · have hm_eq : m = h + 1 ∨ m = h + 2 := by omega
     rcases hm_eq with rfl | rfl
-    · rw [← almostPosChain_def, almostPosChain_orderOf_add_one] at hgj
+    · rw [← almostPosChain_def, almostPosChain_orderOf_add_one b c hconn] at hgj
       obtain rfl := almostPosNegativeSimple_injective b hgj
-      exact rootCoefficients_almostPosWalk_orderOf_add_one b c i β
+      exact rootCoefficients_almostPosWalk_orderOf_add_one b c hconn i β
     · have halt : altBool (c i) (h + 1) = !(c (oppositionPerm P b i)) := by
-        rw [altBool_succ, color_oppositionPerm_eq_altBool P b c i]
+        rw [altBool_succ, color_oppositionPerm_eq_altBool P b c hconn i]
       rw [almostPosWalk_succ, halt, Equiv.Perm.mul_apply] at hgj ⊢
       have h1 : almostPosWalk b c (c i) (h + 1) (b.almostPosNegativeSimple i) =
           b.almostPosNegativeSimple (oppositionPerm P b i) := by
-        rw [← almostPosChain_def, almostPosChain_orderOf_add_one]
+        rw [← almostPosChain_def, almostPosChain_orderOf_add_one b c hconn]
       rw [h1, b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne _ (by simp)] at hgj
       obtain rfl := almostPosNegativeSimple_injective b hgj
       rw [b.rootCoefficients_bipartiteAlmostPosReflection_of_ne c (by simp)]
-      exact rootCoefficients_almostPosWalk_orderOf_add_one b c i β
+      exact rootCoefficients_almostPosWalk_orderOf_add_one b c hconn i β
 
 end WalkAction
 
