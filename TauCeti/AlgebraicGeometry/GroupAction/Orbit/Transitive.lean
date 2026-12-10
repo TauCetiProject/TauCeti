@@ -6,8 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Descent
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Equivariance
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
@@ -98,15 +96,7 @@ theorem flat_orbitMap_of_transitive [IsReduced X.left]
     Flat (orbitMap G x).left := by
   have := isIso_orbitι_of_transitive G x h
   have : IsReduced (orbitScheme G x) := isReduced_of_isOpenImmersion (orbitι G x)
-  have : JacobsonSpace (orbitScheme G x) :=
-    LocallyOfFiniteType.jacobsonSpace (orbitToBase G x)
-  have : IsLocallyNoetherian (orbitScheme G x) :=
-    LocallyOfFiniteType.isLocallyNoetherian (orbitToBase G x)
-  have : Flat (toOrbit G x) :=
-    (toOrbit G x).flat_of_transitive_closedPoints_of_finiteType
-      (fun g ↦ (Over.forget _).mapIso (leftTranslation g)) (orbitTranslation G x)
-      (fun g ↦ (toOrbit_orbitTranslation_hom G x g).symm)
-      (fun _ _ hy hz ↦ exists_orbitTranslation_eq G x hy hz)
+  have := flat_toOrbit_of_isAlgClosed G x
   rw [← toOrbit_ι]
   infer_instance
 
@@ -119,15 +109,9 @@ theorem smooth_orbitMap_iff_of_transitive [IsReduced X.left]
     Smooth (orbitMap G x).left ↔ Smooth (stabilizer G x).hom := by
   have := isIso_orbitι_of_transitive G x h
   rw [← toOrbit_ι, MorphismProperty.cancel_right_of_respectsIso (P := @Smooth)]
-  refine ⟨smooth_stabilizer_of_smooth_toOrbit G x, fun hs ↦ ?_⟩
-  let := hs
   have hf := flat_orbitMap_of_transitive G x h
   rw [← toOrbit_ι, MorphismProperty.cancel_right_of_respectsIso (P := @Flat)] at hf
   let := hf
-  have hp : Smooth (fst G (stabilizer G x)).left := by
-    rw [Over.fst_left]
-    infer_instance
-  exact MorphismProperty.of_isPullback_of_surjective_of_flat_of_quasiCompact
-    (isPullback_toOrbit_rightMul G x) hp
+  exact smooth_toOrbit_iff G x
 
 end TauCeti.SchemeAction
