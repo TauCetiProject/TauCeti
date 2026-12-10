@@ -57,6 +57,7 @@ basis polynomial that is `1` at `r_j` and `0` at the other roots.
   `TauCeti.not_isLieRoot_of_not_mem`: the four cases of a Lie root.
 * `TauCeti.card_lieRoots`, `TauCeti.map_eval_zero_lieRoots`: `R_σ` has one entry for each root of
   `σ(P)`, and its constant terms are those roots or `0`.
+* `TauCeti.roots_map_star`: the roots of `(star φ)(P)` are the conjugates of those of `φ(P)`.
 * `TauCeti.sum_card_filter_isLieRoot`: for every mark there are `deg P · |Φ|` Lie roots over all
   embeddings.
 * `TauCeti.localTerm_eq`: the local term written out with the numbered roots.
@@ -149,6 +150,14 @@ theorem exists_eq_markedReflection_of_commute (hy : (y : Matrix n n E).charpoly.
     (isRoot_charpoly_map_rootEnumeration φ y) hJ hcomm
 
 end MarkedReflection
+
+/-- The roots of the image of `P` under the conjugate `star φ` of an embedding `φ : E → ℂ` are
+the complex conjugates of those of `φ(P)`, with multiplicity. -/
+theorem roots_map_star {E : Type*} [Field E] (P : E[X]) (φ : E →+* ℂ) :
+    (P.map (star φ)).roots = (P.map φ).roots.map (starRingEnd ℂ) := by
+  rw [RingHom.star_def, ← Polynomial.map_map]
+  exact (roots_map_of_injective_of_card_eq_natDegree (starRingEnd ℂ).injective
+    IsAlgClosed.card_roots_eq_natDegree).symm
 
 section LocalTerm
 
@@ -244,14 +253,6 @@ theorem sum_card_filter_isLieRoot [NumberField E] (P : E[X]) (μ : ℂ) :
   set c := (P.map (φ₀ : E →+* ℂ)).roots.count μ
   have hcard (σ : E →+* ℂ) : Multiset.card (P.map σ).roots = d := by
     rw [IsAlgClosed.card_roots_eq_natDegree, natDegree_map]
-  -- the roots of `(star φ₀)(P)` are the conjugates of those of `φ₀(P)`
-  have hstar : (P.map (star (φ₀ : E →+* ℂ))).roots =
-      (P.map (φ₀ : E →+* ℂ)).roots.map (starRingEnd ℂ) := by
-    have hcomp : star (φ₀ : E →+* ℂ) = (starRingEnd ℂ).comp φ₀ :=
-      RingHom.ext fun x ↦ by rw [RingHom.star_apply, RingHom.comp_apply, starRingEnd_apply]
-    rw [hcomp, ← Polynomial.map_map]
-    exact (roots_map_of_injective_of_card_eq_natDegree (starRingEnd ℂ).injective
-      IsAlgClosed.card_roots_eq_natDegree).symm
   have hval (σ : E →+* ℂ) :
       (Multiset.card ((P.map σ).roots.filter (IsLieRoot Φ φ₀ σ μ)) : ℤ) =
         (if σ ∈ Φ then (d : ℤ) else 0) + (if σ = φ₀ then (c : ℤ) - d else 0) +
@@ -274,7 +275,7 @@ theorem sum_card_filter_isLieRoot [NumberField E] (P : E[X]) (μ : ℂ) :
       have hcount : Multiset.card ((P.map (star (φ₀ : E →+* ℂ))).roots.filter
           fun r ↦ ¬ r ≠ star μ) = c := by
         simp only [ne_eq, not_not]
-        rw [Multiset.filter_eq', Multiset.card_replicate, hstar, ← starRingEnd_apply,
+        rw [Multiset.filter_eq', Multiset.card_replicate, roots_map_star, ← starRingEnd_apply,
           Multiset.count_map_eq_count' _ _ (starRingEnd ℂ).injective]
       rw [Multiset.card_add, hcount, hcard] at hsum
       have hd : c ≤ d := by omega
