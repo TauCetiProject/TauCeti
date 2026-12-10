@@ -446,6 +446,11 @@ theorem isUnit_det_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
   obtain ⟨u, rfl⟩ := hN
   exact isUnit_det_of_right_inverse (gradedGram_mul_gradedGram u.mul_inv)
 
+/-- The graded Gram matrix of a unit `N` is a unit. -/
+theorem isUnit_gradedGram [CommRing R] {N : R} (hN : IsUnit N) :
+    IsUnit (gradedGram X s N) :=
+  (isUnit_iff_isUnit_det _).2 (isUnit_det_gradedGram hN)
+
 end Gram
 
 section Degree

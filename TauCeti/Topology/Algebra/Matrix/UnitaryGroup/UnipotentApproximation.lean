@@ -92,11 +92,6 @@ private theorem gradedCayleyInput_map {N' : R} (f : R →+* S)
   simp only [gradedCayleyInput, Matrix.map_mul, gradedGram_map, Matrix.map_sub f f.map_sub,
     star_eq_conjTranspose, conjTranspose_map f hf, hmask]
 
-omit [StarRing R] in
-private theorem isUnit_gradedGram_of_mul_eq_one {N N' : R} (hN : N * N' = 1) :
-    IsUnit (gradedGram X s N) :=
-  (isUnit_iff_isUnit_det _).2 (isUnit_det_gradedGram (IsUnit.of_mul_eq_one _ hN))
-
 private theorem det_one_add_gradedCayleyInput {N N' : R} (hN : N * N' = 1) (hNstar : star N = N)
     (Z : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) :
     (1 + gradedCayleyInput N' Z).det = 1 := by
@@ -134,7 +129,7 @@ private theorem raisesDegree_cayleyCoord_gradedCayleyInput_sub_one {N N' : R} (h
 /-- The Cayley image of any input matrix lies in the graded unipotent group. -/
 private def gradedCayleyParam {N N' : R} (hN : N * N' = 1) (hNstar : star N = N)
     (Z : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) : gradedUnipotent X s N :=
-  ⟨unitaryGroupOf.ofMatrix (isUnit_gradedGram_of_mul_eq_one hN) _
+  ⟨unitaryGroupOf.ofMatrix (isUnit_gradedGram (IsUnit.of_mul_eq_one _ hN)) _
       (cayleyCoord_gradedCayleyInput_mem hN hNstar Z),
     mem_gradedUnipotent_iff_raisesDegree.2 <| by
       rw [unitaryGroupOf.val_ofMatrix]
@@ -178,7 +173,7 @@ variable [TopologicalSpace S] [IsTopologicalRing S] [ContinuousStar S]
 
 private theorem continuous_gradedCayleyParam {N N' : S} (hN : N * N' = 1) (hNstar : star N = N) :
     Continuous (gradedCayleyParam (X := X) (s := s) hN hNstar) := by
-  apply ((unitaryGroupOf.isInducing_val (isUnit_gradedGram_of_mul_eq_one hN)).comp
+  apply ((unitaryGroupOf.isInducing_val (isUnit_gradedGram (IsUnit.of_mul_eq_one _ hN))).comp
     IsInducing.subtypeVal).continuous_iff.2
   have hm : Continuous (gradedCayleyMask : Matrix (X ⊕ Fin s) (X ⊕ Fin s) S → _) := by
     refine continuous_matrix fun i j ↦ ?_
