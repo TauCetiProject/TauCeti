@@ -635,59 +635,6 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO (hp : 1 < 
     (by norm_num : (0 : ℝ) < 16)
   exact ⟨r₀, hr₀, hC hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
 
-/-- **Moving bounded lower-order terms to the right side.** If `b` and `c` are measurable with
-`‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere, and `u ∈ W^{2,p}(ℝ^{n+1})` satisfies
-`P + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ` almost everywhere for a function `P`, such as the principal part
-`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu` or its shift `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u`, then `P = g` almost everywhere for some
-`g ∈ Lᵖ` with `‖g‖ ≤ ‖f‖ + β ‖∇u‖ + γ ‖u‖`. -/
-theorem exists_ae_eq_and_norm_le_of_add_inner_add_mul_eq
-    {P : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {β γ : ℝ} (hb : AEStronglyMeasurable b volume)
-    (hbβ : ∀ᵐ x, ‖b x‖ ≤ β) (hc : AEStronglyMeasurable c volume) (hcγ : ∀ᵐ x, |c x| ≤ γ)
-    (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
-    (f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-      (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))))
-    (heq : ∀ᵐ x, P x + ⟪b x, Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u) x⟫_ℝ +
-      c x * Wkp.value 2 u x = f x) :
-    ∃ g : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
-        (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))),
-      (∀ᵐ x, P x = g x) ∧
-      ‖g‖ ≤ ‖f‖ + β * ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖ + γ * ‖Wkp.value 2 u‖ := by
-  set v := Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)
-  have hbv : ∀ᵐ x, ‖⟪b x, v x⟫_ℝ‖ ≤ β * ‖v x‖ := by
-    filter_upwards [hbβ] with x hx
-    rw [Real.norm_eq_abs]
-    exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
-  have hcu : ∀ᵐ x, ‖c x * Wkp.value 2 u x‖ ≤ γ * ‖Wkp.value 2 u x‖ := by
-    filter_upwards [hcγ] with x hx
-    rw [norm_mul, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_right hx (norm_nonneg _)
-  -- The lower-order terms are `Lᵖ` functions.
-  have hB : MemLp (fun x => ⟪b x, v x⟫_ℝ) p ((volume : Measure (EuclideanSpace ℝ
-      (Fin (n + 1)))).restrict (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    (Lp.memLp v).of_le_mul (hb.restrict.inner (Lp.aestronglyMeasurable v)) (ae_restrict_of_ae hbv)
-  have hCu : MemLp (fun x => c x * Wkp.value 2 u x) p ((volume : Measure (EuclideanSpace ℝ
-      (Fin (n + 1)))).restrict (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    (Lp.memLp (Wkp.value 2 u)).of_le_mul (hc.restrict.mul (Lp.aestronglyMeasurable _))
-      (ae_restrict_of_ae hcu)
-  refine ⟨f - hB.toLp _ - hCu.toLp _, ?_, ?_⟩
-  · -- Almost everywhere statements for `volume` restricted to `⊤` hold for `volume`.
-    refine Filter.Eventually.filter_mono Measure.ae_le_ae_restrict_coe_opens_top ?_
-    filter_upwards [Lp.coeFn_sub (f - hB.toLp _) (hCu.toLp _), Lp.coeFn_sub f (hB.toLp _),
-      hB.coeFn_toLp, hCu.coeFn_toLp, ae_restrict_of_ae heq] with x h₁ h₂ h₃ h₄ hx
-    rw [h₁, Pi.sub_apply, h₂, Pi.sub_apply, h₃, h₄, ← hx]
-    ring
-  · have h₁ : ‖hB.toLp _‖ ≤ β * ‖v‖ := Lp.norm_le_mul_norm_of_ae_le_mul <| by
-      filter_upwards [hB.coeFn_toLp, ae_restrict_of_ae hbv] with x hx hxb
-      rwa [hx]
-    have h₂ : ‖hCu.toLp _‖ ≤ γ * ‖Wkp.value 2 u‖ := Lp.norm_le_mul_norm_of_ae_le_mul <| by
-      filter_upwards [hCu.coeFn_toLp, ae_restrict_of_ae hcu] with x hx hxc
-      rwa [hx]
-    calc ‖f - hB.toLp _ - hCu.toLp _‖ ≤ ‖f‖ + ‖hB.toLp _‖ + ‖hCu.toLp _‖ :=
-          (norm_sub_le _ _).trans (by gcongr; exact norm_sub_le _ _)
-      _ ≤ _ := by gcongr
-
 /-- **The Calderón–Zygmund estimate in `W^{2,p}(ℝ^{n+1})` with lower-order terms, explicit in the
 VMO modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is `δ > 0`, depending only on `n`, `p`, `λ`
 and `Λ`, and for all bounds `B, G ≥ 0` a constant `C`, depending only on `n`, `p`, `λ`, `Λ`, `B`
@@ -738,9 +685,10 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of
   rw [Real.coe_toNNReal _ (by positivity)]
   have hr₀2 : 0 < r₀ ^ 2 := by positivity
   -- Move the lower-order terms to the right side, with `‖b‖ ≤ r₀⁻¹ B` and `|c| ≤ r₀⁻² G`.
-  obtain ⟨g, hg, hgf⟩ := exists_ae_eq_and_norm_le_of_add_inner_add_mul_eq
-    hb (hbB.mono fun _ hx => (le_inv_mul_iff₀ hr₀).2 hx) hc
-    (hcG.mono fun _ hx => (le_inv_mul_iff₀ hr₀2).2 hx) u f heq
+  obtain ⟨g, hg, hgf⟩ := Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq hb.restrict
+    (ae_restrict_of_ae (hbB.mono fun _ hx => (le_inv_mul_iff₀ hr₀).2 hx)) hc.restrict
+    (ae_restrict_of_ae (hcG.mono fun _ hx => (Real.norm_eq_abs _).trans_le
+      ((le_inv_mul_iff₀ hr₀2).2 hx))) _ (Wkp.value 2 u) f (ae_restrict_of_ae heq)
   set D := ‖Wkp.iteratedGradient 1 u‖
   set U := ‖Wkp.value 2 u‖
   set V := ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
@@ -757,7 +705,8 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of
     have := mul_le_mul_of_nonneg_right hCε (norm_nonneg (Wkp.iteratedGradient 1 u))
     linarith
   have hD : D ≤ C₀ * (‖f‖ + K * ((r₀ ^ 2)⁻¹ * U)) + D / 2 := by
-    calc D ≤ C₀ * (‖g‖ + (r₀ ^ 2)⁻¹ * U) := hC₀ hloc hell hr₀ hη u g hg
+    calc D ≤ C₀ * (‖g‖ + (r₀ ^ 2)⁻¹ * U) :=
+          hC₀ hloc hell hr₀ hη u g (hg.filter_mono Measure.ae_le_ae_restrict_coe_opens_top)
       _ ≤ C₀ * ((‖f‖ + (B * ε * D + B * (((n + 1 : ℕ) : ℝ) ^ 2 / ε) * (r₀ ^ 2)⁻¹ * U) +
           (r₀ ^ 2)⁻¹ * G * U) + (r₀ ^ 2)⁻¹ * U) := by
         gcongr

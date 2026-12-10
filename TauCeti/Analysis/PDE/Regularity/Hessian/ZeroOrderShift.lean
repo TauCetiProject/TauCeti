@@ -1059,13 +1059,15 @@ theorem
       K * (r₀ ^ 2)⁻¹ ≤ μ := fun hK => (mul_le_mul_of_nonneg_right hK hρ.le).trans hμ
   have hμ0 : 0 ≤ μ := (mul_pos hK₁ hρ).le.trans (hμK (le_max_left _ _))
   -- Move the lower-order terms to the right side, with `‖b‖ ≤ r₀⁻¹ B` and `|c| ≤ r₀⁻² G`.
-  obtain ⟨g, hg, hgf⟩ := exists_ae_eq_and_norm_le_of_add_inner_add_mul_eq
+  obtain ⟨g, hg, hgf⟩ := Lp.exists_ae_eq_norm_le_of_add_inner_add_mul_ae_eq
     (P := fun x => ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
       EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x)
-    hb (hbB.mono fun _ hx => (le_inv_mul_iff₀ hr₀).2 hx) hc
-    (hcG.mono fun _ hx => (le_inv_mul_iff₀ hr₀2).2 hx) u f
-    (by filter_upwards [heq] with x hx; rw [← hx]; ring)
-  have hS := hC₁ hloc hell hr₀ hη μ (hμK (le_max_left _ _)) u g hg
+    hb.restrict (ae_restrict_of_ae (hbB.mono fun _ hx => (le_inv_mul_iff₀ hr₀).2 hx)) hc.restrict
+    (ae_restrict_of_ae (hcG.mono fun _ hx => (Real.norm_eq_abs _).trans_le
+      ((le_inv_mul_iff₀ hr₀2).2 hx))) _ (Wkp.value 2 u) f
+    (ae_restrict_of_ae (by filter_upwards [heq] with x hx; rw [← hx]; ring))
+  have hS := hC₁ hloc hell hr₀ hη μ (hμK (le_max_left _ _)) u g
+    (hg.filter_mono Measure.ae_le_ae_restrict_coe_opens_top)
   set D := ‖Wkp.iteratedGradient 1 u‖
   set U := ‖Wkp.value 2 u‖
   set V := ‖Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)‖
