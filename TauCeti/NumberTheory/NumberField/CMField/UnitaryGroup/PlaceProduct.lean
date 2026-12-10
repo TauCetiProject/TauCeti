@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -47,6 +48,8 @@ hence σ-compact, and `G(s)` is second countable with measurable multiplication,
   every infinite place are equal.
 * `TauCeti.adelicUnitaryGroup.archMatrixAt_eq_coe_proj_infinitePart`: the complex matrix of
   `g ∈ G(s)` at `w` is the matrix of the component at `w` of `g_∞`.
+* `TauCeti.adelicUnitaryGroup.one_le_norm_archMatrixAt`: for a matrix of positive size, this
+  complex matrix has operator norm at least one.
 
 ## Provenance
 
@@ -243,6 +246,17 @@ theorem archMatrixAt_eq_coe_proj_infinitePart (w : InfinitePlace E) (g : adelicU
       ((infiniteAdelicUnitaryGroup.proj s w (infinitePart E s g) : GL ι ℂ) : Matrix ι ι ℂ) := by
   ext i j
   simp
+
+open scoped Matrix.Norms.L2Operator in
+/-- At each infinite place, the complex matrix of an adelic unitary matrix of positive size has
+operator norm at least one, regardless of the signs of its form. -/
+theorem one_le_norm_archMatrixAt [Nonempty ι] (w : InfinitePlace E)
+    (g : adelicUnitaryGroup E s) : 1 ≤ ‖adelicUnitaryGroup.archMatrixAt w g‖ := by
+  rw [archMatrixAt_eq_coe_proj_infinitePart]
+  refine one_le_norm_val_of_mem_unitaryGroupOf ?_ (infiniteAdelicUnitaryGroup.proj s w _).property
+  rw [Matrix.diagonal_mem_unitary, Pi.mem_unitary_iff]
+  intro i
+  rcases Int.units_eq_one_or (s i) with h | h <;> simp [h, Unitary.mem_iff]
 
 end adelicUnitaryGroup
 
