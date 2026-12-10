@@ -56,8 +56,10 @@ theorem support_dual_eq (k A M : Type*) [Field k] [CommRing A] [Algebra k A]
     Module.support A (Module.Dual k M) = Module.support A M := by
   let : Module A (Module.Dual k M) := Module.compHom _
     (linearMapTransposeAction k M k)
-  have he (a : A) (φ : Module.Dual k M) (m : M) : (a • φ) m = φ (a • m) :=
-    linearMapTransposeAction_apply_apply k M k a φ m
+  have he (a : A) (φ : Module.Dual k M) (m : M) : (a • φ) m = φ (a • m) := by
+    rw [MulAction.compHom_smul_def (linearMapTransposeAction k M k).toMonoidHom,
+      Module.End.smul_def]
+    exact linearMapTransposeAction_apply_apply k M k a φ m
   let : IsScalarTower k A (Module.Dual k M) :=
     (LinearEquiv.refl k (Module.Dual k M)).isScalarTower_of_dual he
   have : Module.Finite A M := Module.Finite.of_restrictScalars_finite k A M

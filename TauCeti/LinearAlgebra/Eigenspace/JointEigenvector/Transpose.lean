@@ -75,6 +75,8 @@ theorem exists_ne_zero_forall_dualMap_eq_smul_iff
     Module.compHom _ (TauCeti.linearMapTransposeAction k M k)
   have hD (a : A) (φ : Module.Dual k M) : a • φ = (ρ a).dualMap φ := by
     ext m
+    rw [MulAction.compHom_smul_def (TauCeti.linearMapTransposeAction k M k).toMonoidHom,
+      Module.End.smul_def]
     exact (TauCeti.linearMapTransposeAction_apply_apply k M k a φ m).trans
       (congrArg φ (hM a m))
   have hann : Module.annihilator A M = RingHom.ker ρ := by
