@@ -18,14 +18,20 @@ For a commutative abelian scheme `A` over an arbitrary base scheme `S` and an in
 multiplication by `n` is the homomorphism `[n] : A ⟶ A` whose underlying morphism over `S` is the
 `n`-th power `𝟙 ^ n` of the identity for the group law on points. Commutativity is what makes this
 power map a homomorphism; it is taken as an explicit `IsCommMonObj` hypothesis, as for the base
-change of endomorphism rings `TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange`.
+change of endomorphism rings `TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange`. Over a field
+the hypothesis is discharged by the instance
+`TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj_of_field`. Over a general base, commutativity
+of every abelian scheme is roadmap item A1.2(2), to be registered as the instance
+`AbelianScheme.isCommMonObj`, which is not yet available. Until it is, the declarations here are
+conditional on commutativity of `A`, and the binder is to be dropped once that instance lands.
 
 This file records the basic identities of `[n]` (`[0]` is the zero homomorphism, `[1]` the identity,
-`[-1]` the inversion, `[m + n]` the pointwise product and `[m * n]` the composite), that
-homomorphisms commute with `[n]`, and its two comparisons: arbitrary base change carries `[n]` to
-`[n]`, and over a field `[n]` is the multiplication map of the corresponding abelian variety.
-An abelian scheme of relative dimension zero has a single homomorphism to every abelian scheme,
-so `[n]` is the identity on it for every `n`, including `0`.
+`[-1]` the inversion, `[-n]` and `[m - n]` the pointwise inverse and quotient, `[m + n]` the
+pointwise product and `[m * n]` the composite), that homomorphisms commute with `[n]`, and its two
+comparisons: arbitrary base change carries `[n]` to `[n]`, and over a field `[n]` is the
+multiplication map of the corresponding abelian variety.
+On an abelian scheme of relative dimension zero, `[n]` is the identity for every `n`, including
+`0`.
 
 ## Main declarations
 
@@ -99,7 +105,8 @@ lemma toOverHom_mulBy_zero : toOverHom (A.mulBy 0) = 1 := by
   rw [toOverHom_mulBy, zpow_zero]
 
 /-- `[-1]` is the inversion of the group law of `A`. -/
-@[simp]
+-- Higher priority than `toOverHom_mulBy_neg`, which would otherwise rewrite `[-1]` to `[1]⁻¹`.
+@[simp high]
 lemma toOverHom_mulBy_neg_one : toOverHom (A.mulBy (-1)) = ι[A.toOver] := by
   rw [toOverHom_mulBy, zpow_neg_one, Hom.inv_def, Category.id_comp]
 
@@ -108,6 +115,17 @@ lemma toOverHom_mulBy_neg_one : toOverHom (A.mulBy (-1)) = ι[A.toOver] := by
 lemma toOverHom_mulBy_add (m n : ℤ) :
     toOverHom (A.mulBy (m + n)) = toOverHom (A.mulBy m) * toOverHom (A.mulBy n) := by
   simp only [toOverHom_mulBy, zpow_add]
+
+/-- `[-n]` is the pointwise inverse of `[n]` for the group law on points. -/
+@[simp]
+lemma toOverHom_mulBy_neg (n : ℤ) : toOverHom (A.mulBy (-n)) = (toOverHom (A.mulBy n))⁻¹ := by
+  simp only [toOverHom_mulBy, zpow_neg]
+
+/-- `[m - n]` is the pointwise quotient of `[m]` by `[n]` for the group law on points. -/
+@[simp]
+lemma toOverHom_mulBy_sub (m n : ℤ) :
+    toOverHom (A.mulBy (m - n)) = toOverHom (A.mulBy m) / toOverHom (A.mulBy n) := by
+  simp only [toOverHom_mulBy, zpow_sub, div_eq_mul_inv]
 
 /-- `[m * n]` is `[n]` followed by `[m]`. -/
 @[simp]
@@ -129,41 +147,27 @@ lemma mulBy_comp {B : AbelianScheme S} [IsCommMonObj B.toOver] (f : A ⟶ B) (n 
 @[simp]
 lemma baseChangeFunctor_map_mulBy (p : T ⟶ S) (n : ℤ) :
     (baseChangeFunctor p).map (A.mulBy n) = (A.baseChange p).mulBy n :=
-  toOverHom_injective <|
+  toOverHom_injective <| by
     -- Both sides are images of the integer `n` of an endomorphism ring, and `endBaseChange` is a
     -- ring homomorphism.
-    ((congrArg (Over.pullback p).map (A.toOverHom_mulBy_eq_intCast n)).trans
-      (A.endBaseChange_apply_asHom_hom_hom_hom p n).symm).trans <|
-      (congrArg (fun e ↦ e.asHom.hom.hom.hom) (map_intCast (A.endBaseChange p) n)).trans
-        ((A.baseChange p).toOverHom_mulBy_eq_intCast n).symm
+    rw [toOverHom_baseChangeFunctor_map, toOverHom_mulBy_eq_intCast,
+      ← endBaseChange_apply_asHom_hom_hom_hom, map_intCast]
+    exact ((A.baseChange p).toOverHom_mulBy_eq_intCast n).symm
 
 /-- **Multiplication by `n` over a field.** Over `Spec K`, the functor to abelian varieties carries
 `[n]` to multiplication by `n` on the corresponding abelian variety. -/
 @[simp]
 lemma toAbelianVarietyFunctor_map_mulBy {K : Type u} [Field K] (A : AbelianScheme (Spec (.of K)))
-    [IsCommMonObj A.toOver] (n : ℤ) :
+    (n : ℤ) :
     toAbelianVarietyFunctor.map (A.mulBy n) = AbelianVariety.mulBy A.toAbelianVariety n :=
   AbelianVariety.Hom.toOverHom_injective <| by
     rw [toOverHom_toAbelianVarietyFunctor_map, toOverHom_mulBy_eq_intCast]
-    exact congrArg (fun f ↦ ((CommGrp.forget₂Grp _).map f).hom.hom)
+    -- Both sides are now `(n : End (CommGrp.mk A.toOver)).asHom.hom.hom.hom`, but the right one
+    -- is typed over `A.toAbelianVariety.toOver`, which is `A.toOver` only by unfolding
+    -- (`toAbelianVariety_toOver`, proved by `rfl`); this blocks `rw`, so the step is a term.
+    -- `AbelianVariety.Hom.toOverHom f` is the projection `f.hom.hom.hom.hom` (its `abbrev`).
+    exact congrArg (fun f ↦ f.hom.hom.hom)
       (AbelianVariety.intCast_asHom_eq_mulBy_hom A.toAbelianVariety n)
-
-omit [IsCommMonObj A.toOver] in
-/-- **Homomorphisms out of an abelian scheme of relative dimension zero.** If `A` has relative
-dimension zero at every point of `S`, there is exactly one homomorphism from `A` to any abelian
-scheme `B`: through the isomorphism `A ≅ S` given by the zero section, a homomorphism from the
-identity abelian scheme is the zero section of `B`. -/
-lemma subsingleton_hom_of_relativeDimension_eq_zero (h : ∀ s, A.relativeDimension s = 0)
-    (B : AbelianScheme S) : Subsingleton (A ⟶ B) := by
-  -- A homomorphism out of the identity abelian scheme preserves the unit, which is `𝟙 S`.
-  have key (g : identity S ⟶ B) : toOverHom g = η[B.toOver] := by
-    have h₁ : η[(identity S).toOver] = 𝟙 _ := toUnit_unique _ _
-    rw [← one_hom g, h₁]
-    exact (Category.id_comp _).symm
-  refine ⟨fun f g ↦ ?_⟩
-  rw [← (A.isoIdentity h).hom_inv_id_assoc f, ← (A.isoIdentity h).hom_inv_id_assoc g]
-  congr 1
-  exact toOverHom_injective ((key _).trans (key _).symm)
 
 /-- **Multiplication by `n` in relative dimension zero.** On an abelian scheme of relative dimension
 zero at every point of the base, `[n]` is the identity for every integer `n`, including `0`. -/

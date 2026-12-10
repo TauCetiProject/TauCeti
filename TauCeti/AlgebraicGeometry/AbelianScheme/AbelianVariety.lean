@@ -31,6 +31,7 @@ local rings is irreducible.
 * `AbelianScheme.grpMk_toAbelianVariety_toOver` and
   `AbelianVariety.grpMk_ofAbelianVariety_toOver`: the adapters preserve the bundled group objects,
   including their units (the zero sections).
+* `AbelianScheme.isCommMonObj_of_field`: an abelian scheme over `Spec K` is commutative.
 * `AbelianScheme.ofAbelianVariety_baseChange`: the adapters commute with base change along a field
   extension.
 * `AbelianScheme.fieldEquivalence`: the adapters extend to an equivalence between the category of
@@ -119,6 +120,11 @@ lemma equivAbelianVariety_symm_apply (A : AbelianVariety K) :
 lemma grpMk_toAbelianVariety_toOver (A : AbelianScheme (Spec (.of K))) :
     Grp.mk A.toAbelianVariety.toOver = Grp.mk A.toOver :=
   (rfl)
+
+/-- An abelian scheme over a field is commutative, by the rigidity theorem for the abelian variety
+`toAbelianVariety` with the same group scheme. -/
+instance isCommMonObj_of_field (A : AbelianScheme (Spec (.of K))) : IsCommMonObj A.toOver :=
+  A.toAbelianVariety.isCommMonObj
 
 /-- The adapter `ofAbelianVariety` commutes with base change along a field extension `L / K`. -/
 lemma ofAbelianVariety_baseChange (A : AbelianVariety K) (L : Type u) [Field L] [Algebra K L] :

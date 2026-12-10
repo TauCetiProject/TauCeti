@@ -74,9 +74,6 @@ theorem fractionRingReductionHom_injOn_pow_eq_one_of_isUnit
   let r := Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))
   let e : (𝟙_ (Over (Spec (.of K))) ⟶ (A.baseChange s).toOver) ≃* _ :=
     GroupScheme.baseChangeSectionMulEquiv s (Grp.mk A.toOver)
-  let : IsCommMonObj
-      (A.baseChange (Spec.map (CommRingCat.ofHom (algebraMap R K)))).toOver :=
-    (A.baseChange s).toAbelianVariety.isCommMonObj
   intro P hP Q hQ hred
   simp only [Set.mem_ofPred_eq] at hP hQ
   have hc : Commute P Q := Commute.all _ _

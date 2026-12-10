@@ -30,6 +30,11 @@ needed.
 Multiplication by an integer divisible by a residue characteristic, on a positive-dimensional
 fibre, is not covered here: over a field its proof goes through the theorem of the cube.
 
+Commutativity of `A` is an explicit `IsCommMonObj` hypothesis, as in
+`TauCeti.AlgebraicGeometry.AbelianScheme.mulBy`: the results are conditional on commutativity of
+abelian schemes over a general base (roadmap item A1.2(2), the instance
+`AbelianScheme.isCommMonObj`), and the binder is to be dropped once that instance is available.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isIsogeny_mulBy`: `[n]` is an isogeny when `n` is
@@ -63,10 +68,12 @@ theorem isIsogeny_mulBy {n : ℤ}
   intro s
   rw [baseChangeFunctor_map_mulBy]
   rcases hn s with h | h
-  · -- Over the field `κ(s)` this is multiplication by `n` on an abelian variety.
+  · -- Over the field `κ(s)` this is multiplication by `n` on an abelian variety. The base
+    -- `Spec κ(s)` is the `Spec (.of K)` of `toAbelianVarietyFunctor_map_mulBy`, with `K = κ(s)`,
+    -- only up to unfolding `Scheme.residueField`, so `rw` cannot match that lemma here and the
+    -- identification is applied as a term.
     exact (isIsogeny_toAbelianVarietyFunctor_map_iff _).mp <|
-      (congrArg AbelianVariety.IsIsogeny
-        (@toAbelianVarietyFunctor_map_mulBy _ _ _ (isCommMonObj_baseChange A _) n)).mpr
+      (congrArg AbelianVariety.IsIsogeny (toAbelianVarietyFunctor_map_mulBy _ n)).mpr
         (AbelianVariety.isIsogeny_mulBy_of_ne_zero _ h)
   · -- The fibre over `s` has relative dimension zero, where `[n]` is the identity.
     rw [mulBy_eq_id_of_relativeDimension_eq_zero _ fun t ↦ by

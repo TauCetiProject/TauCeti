@@ -62,6 +62,8 @@ one) is an isomorphism (`AlgebraicGeometry.Scheme.Hom.isIso_of_comp_eq_id_of_unr
   isomorphism exactly when the relative dimension is zero everywhere.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.isoIdentity`: an abelian scheme of relative dimension
   zero is isomorphic to the identity abelian scheme through its structure morphism.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.subsingleton_hom_of_relativeDimension_eq_zero`: an
+  abelian scheme of relative dimension zero has at most one homomorphism to any abelian scheme.
 
 ## References
 
@@ -209,6 +211,19 @@ lemma toOverHom_isoIdentity_inv (A : AbelianScheme S) (h : ∀ s, A.relativeDime
   have h₁ : η[(identity S).toOver] = 𝟙 _ := toUnit_unique _ _
   rw [← one_hom (A.isoIdentity h).inv, h₁]
   exact (Category.id_comp _).symm
+
+/-- **Homomorphisms out of an abelian scheme of relative dimension zero.** If `A` has relative
+dimension zero at every point of `S`, there is at most one homomorphism from `A` to any abelian
+scheme `B`. -/
+lemma subsingleton_hom_of_relativeDimension_eq_zero (A : AbelianScheme S)
+    (h : ∀ s, A.relativeDimension s = 0) (B : AbelianScheme S) : Subsingleton (A ⟶ B) := by
+  refine ⟨fun f g ↦ ?_⟩
+  rw [← (A.isoIdentity h).hom_inv_id_assoc f, ← (A.isoIdentity h).hom_inv_id_assoc g]
+  congr 1
+  -- Both composites are the zero section of `B`, since homomorphisms preserve units.
+  exact toOverHom_injective <| by
+    rw [toOverHom_comp, toOverHom_comp, toOverHom_isoIdentity_inv]
+    exact (one_hom f).trans (one_hom g).symm
 
 end AbelianScheme
 
