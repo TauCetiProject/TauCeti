@@ -11,7 +11,9 @@ public import Mathlib.LinearAlgebra.Charpoly.Basic
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Data.List.GetD
+import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import TauCeti.LinearAlgebra.Eigenspace.Triangularization
 
 /-!
 # Eigenvalue moduli
@@ -37,6 +39,10 @@ The ordering is by modulus: for `diag(1, -2)` the eigenvalue moduli are `2, 1`.
   modulus of an eigenvalue.
 * `LinearMap.exists_le_roots_charpoly_map_norm_eq`: for `k` at most the dimension, the first `k`
   are, with multiplicity, the moduli of a submultiset of the eigenvalues.
+* `LinearMap.prod_eigenvalueModuli_eq_norm_det`: their product is the norm of the determinant.
+* `LinearMap.exists_prod_eigenvalueModuli_eq_norm_det_restrict`: for `k` at most the dimension,
+  the product of the first `k` is the norm of the determinant of the restriction of `T` to an
+  invariant subspace of dimension `k` (by Schur triangularization).
 * `LinearMap.eigenvalueModuli_eq_zero_of_isNilpotent`: a nilpotent endomorphism has all
   eigenvalue moduli `0`.
 
@@ -110,7 +116,7 @@ theorem exists_le_roots_charpoly_map_norm_eq {k : ℕ} (hk : k ≤ finrank ℂ E
         rw [length_sort_map_norm_roots_charpoly]; simp at h₁; omega)]
   -- a prefix of `L` is a submultiset of the moduli of the roots, hence their image
   obtain ⟨l, hl⟩ := Quot.exists_rep T.charpoly.roots
-  rw [Multiset.quot_mk_to_coe''] at hl
+  rw [Multiset.quot_mk_to_coe'] at hl
   have hsub : (L.take k : Multiset ℝ) ≤ ((l.map (‖·‖) : List ℝ) : Multiset ℝ) := by
     rw [← Multiset.map_coe, hl]
     calc (L.take k : Multiset ℝ) ≤ L := Multiset.coe_le.2 (List.take_sublist k L).subperm
@@ -122,6 +128,37 @@ theorem exists_le_roots_charpoly_map_norm_eq {k : ℕ} (hk : k ≤ finrank ℂ E
     exact Multiset.coe_le.2 hl''.subperm
   · rw [Multiset.map_coe, Multiset.range, Multiset.map_coe, htake]
     exact Multiset.coe_eq_coe.2 hperm
+
+/-- If the moduli of the elements of a multiset `s` of complex numbers are, with multiplicity,
+the first `k` eigenvalue moduli of `T`, then the norm of the product of `s` is the product of
+those eigenvalue moduli. -/
+theorem norm_prod_eq_prod_eigenvalueModuli {s : Multiset ℂ} {k : ℕ}
+    (hsm : s.map (‖·‖) = (Multiset.range k).map T.eigenvalueModuli) :
+    ‖s.prod‖ = ∏ i ∈ Finset.range k, T.eigenvalueModuli i := by
+  rw [Multiset.norm_prod, hsm, Finset.prod_eq_multiset_prod, Finset.range_val]
+
+/-- The product of all eigenvalue moduli is the norm of the determinant. -/
+theorem prod_eigenvalueModuli_eq_norm_det :
+    ∏ i ∈ Finset.range (finrank ℂ E), T.eigenvalueModuli i = ‖T.det‖ := by
+  obtain ⟨s, hs, hsm⟩ := T.exists_le_roots_charpoly_map_norm_eq le_rfl
+  have hcard : Multiset.card T.charpoly.roots ≤ Multiset.card s := by
+    rw [IsAlgClosed.card_roots_eq_natDegree, charpoly_natDegree]
+    simpa using (congrArg Multiset.card hsm).ge
+  rw [Module.End.det_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _),
+    ← Multiset.eq_of_le_of_card_le hs hcard, T.norm_prod_eq_prod_eigenvalueModuli hsm]
+
+/-- For `k` at most the dimension, the product of the `k` largest eigenvalue moduli of `T` is the
+norm of the determinant of the restriction of `T` to some invariant subspace of dimension `k`. -/
+theorem exists_prod_eigenvalueModuli_eq_norm_det_restrict {k : ℕ} (hk : k ≤ finrank ℂ E) :
+    ∃ (V : Submodule ℂ E) (hV : ∀ x ∈ V, T x ∈ V), finrank ℂ V = k ∧
+      ∏ i ∈ Finset.range k, T.eigenvalueModuli i = ‖(T.restrict hV).det‖ := by
+  obtain ⟨s, hs, hsm⟩ := T.exists_le_roots_charpoly_map_norm_eq hk
+  obtain ⟨V, hV, hfin, hroots⟩ := T.exists_invariant_finrank_eq_roots_charpoly_restrict hs
+  have hcard : Multiset.card s = k := by
+    simpa using congrArg Multiset.card hsm
+  refine ⟨V, hV, hfin.trans hcard, ?_⟩
+  rw [Module.End.det_eq_prod_roots_charpoly_of_splits (IsAlgClosed.splits _), hroots,
+    T.norm_prod_eq_prod_eigenvalueModuli hsm]
 
 /-- The eigenvalue moduli are nonnegative. -/
 theorem eigenvalueModuli_nonneg (i : ℕ) : 0 ≤ T.eigenvalueModuli i := by

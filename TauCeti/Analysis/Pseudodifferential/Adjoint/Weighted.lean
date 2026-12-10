@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Adjoint.Classical
 public import TauCeti.Analysis.Pseudodifferential.Adjoint.Continuity
 public import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
 # Adjoints for weighted inner products
@@ -50,6 +51,15 @@ the weight `k`:
 the weighted adjoint can differ from the flat one already at order `m - 1`, through the term
 `(∂_{ξⱼ} a)† ∂ⱼ k`.
 
+The terms of the expansion are local in the position: at `x` they only depend on `a` near `x`
+(`TauCeti.Symbol.coefficient_weightedAdjointTerm_congr_of_eventually`). So the terms make sense
+for a symbol `a` without compact spatial support, and an asymptotic sum
+`c ∼ ∑ⱼ weightedAdjointTerm a j` describes the weighted adjoint of `a` locally: if `p` has compact
+spatial support and agrees with `a` near the support of a smooth function `θ`, then
+`θ (p^♯ - c)` is smoothing
+(`TauCeti.Symbol.isSmoothing_smulLeft_weightedAdjoint_sub_of_isAsymptoticSum`). This is how full
+symbols of formal adjoints are computed in charts.
+
 For fixed weights, the weighted adjoint symbol, the terms and the remainders of its expansion are
 additive and conjugate-linear in `a`. The remainders satisfy the continuity estimates of the
 unweighted expansion: for compact sets `K` and `L`, each seminorm `p_{L,α,β}` of the remainder
@@ -75,6 +85,9 @@ For a classical symbol `a` the weighted adjoint symbol is classical, with princi
   `TauCeti.Symbol.isAsymptoticSum_weightedAdjoint`.
 * `TauCeti.Symbol.coefficient_weightedAdjointTerm_zero`,
   `TauCeti.Symbol.coefficient_weightedAdjointTerm_one`: the first two terms.
+* `TauCeti.Symbol.coefficient_weightedAdjointTerm_congr_of_eventually`,
+  `TauCeti.Symbol.isSmoothing_smulLeft_weightedAdjoint_sub_of_isAsymptoticSum`: locality of the
+  expansion.
 * `TauCeti.Symbol.weightedAdjoint_add`, `TauCeti.Symbol.weightedAdjoint_smul` and their analogues
   for the terms and remainders: additivity and conjugate-linearity in the symbol.
 * `TauCeti.Symbol.exists_seminorm_weightedAdjointRemainder_le`,
@@ -98,7 +111,7 @@ noncomputable section
 
 open MeasureTheory Real FourierTransform Finset
 open TopologicalSpace (Compacts)
-open scoped RealInnerProductSpace ContDiff SchwartzMap
+open scoped RealInnerProductSpace ContDiff SchwartzMap Topology
 
 namespace TauCeti
 
@@ -313,6 +326,61 @@ theorem isAsymptoticSum_weightedAdjoint :
   simp
 
 end Remainder
+
+/-! ### Locality of the weighted adjoint expansion -/
+
+section Locality
+
+variable (hg : ContDiff ℝ ∞ g) (hgi : ∀ x, (g x).IsInvertible) (hk : ContDiff ℝ ∞ k)
+
+/-- **The terms of the weighted adjoint expansion are local in the position:** at a position `x`,
+they only depend on the symbol at positions near `x`. -/
+theorem coefficient_weightedAdjointTerm_congr_of_eventually {a b : Symbol n V W m}
+    {x : CoordinateSpace n}
+    (h : ∀ᶠ y in nhds x, ∀ ξ, a.coefficient (y, ξ) = b.coefficient (y, ξ)) (j : ℕ)
+    (ξ : CoordinateSpace n) :
+    (weightedAdjointTerm a hg hgi hk j).coefficient (x, ξ) =
+      (weightedAdjointTerm b hg hgi hk j).coefficient (x, ξ) := by
+  rw [coefficient_weightedAdjointTerm, coefficient_weightedAdjointTerm, Finset.sum_congr rfl
+    fun w _ ↦ congrArg ContinuousLinearMap.adjoint (mixedDeriv_congr_of_eventually
+      (a := fun q ↦ ContinuousLinearMap.adjoint (k q.1) ∘L a.coefficient q)
+      (b := fun q ↦ ContinuousLinearMap.adjoint (k q.1) ∘L b.coefficient q)
+      (h.mono fun y hy η ↦ by simp only [hy η]) (List.ofFn w) (List.ofFn w) ξ)]
+
+/-- **The weighted adjoint expansion determines the weighted adjoint locally.** Let `a` be a symbol
+of order `m`, and `c ∼ ∑ⱼ weightedAdjointTerm a j` an asymptotic sum of the terms of its weighted
+adjoint expansion, which need not be the weighted adjoint of `a` since `a` need not have compact
+spatial support. If `p` has compact spatial support and agrees with `a` at all positions near the
+support of a smooth function `θ`, then `θ (p^♯ - c)` is smoothing: near the support of `θ`, the
+weighted adjoint of `p` is `c` up to a smoothing symbol. -/
+theorem isSmoothing_smulLeft_weightedAdjoint_sub_of_isAsymptoticSum {a : Symbol n V W m}
+    {c : Symbol n W V m}
+    (hc : IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (inclusion (by simp) c)
+      (weightedAdjointTerm a hg hgi hk))
+    {θ : CoordinateSpace n → ℂ} (hθ : ContDiff ℝ ∞ θ) {p : Symbol n V W m}
+    (hp : p.HasCompactSpatialSupport)
+    (hpa : ∀ᶠ x in 𝓝ˢ (tsupport θ), ∀ ξ, p.coefficient (x, ξ) = a.coefficient (x, ξ)) :
+    (smulLeft hθ (weightedAdjoint p hp hg hgi hk - c)).IsSmoothing := by
+  refine isSmoothing_iff.2 fun μ ↦ ?_
+  obtain ⟨N, hN⟩ := exists_nat_ge (m - μ)
+  obtain ⟨r, hr⟩ := isAsymptoticSum_iff.1 hc N
+  -- `θ (p^♯ - c) = θ (R_N(p) - r)`, since the first `N` terms of the two expansions agree where
+  -- `θ ≠ 0`.
+  refine ⟨inclusion (by linarith)
+    (smulLeft hθ (weightedAdjointRemainder p hp hg hgi hk N - r)), funext fun ⟨x, ξ⟩ ↦ ?_⟩
+  have hr' := congrFun hr (x, ξ)
+  simp only [Pi.sub_apply, Finset.sum_apply, coefficient_inclusion] at hr'
+  have hT (j : ℕ) : θ x • (weightedAdjointTerm p hg hgi hk j).coefficient (x, ξ) =
+      θ x • (weightedAdjointTerm a hg hgi hk j).coefficient (x, ξ) := by
+    by_cases hx : x ∈ tsupport θ
+    · rw [coefficient_weightedAdjointTerm_congr_of_eventually hg hgi hk
+        (hpa.filter_mono (nhds_le_nhdsSet hx))]
+    · simp [image_eq_zero_of_notMem_tsupport hx]
+  simp only [coefficient_inclusion, coefficient_smulLeft, coefficient_sub, Pi.sub_apply,
+    coefficient_weightedAdjointRemainder, Finset.sum_apply, ← hr', smul_sub, Finset.smul_sum, hT]
+  abel
+
+end Locality
 
 /-! ### Linearity of the weighted adjoint expansion -/
 

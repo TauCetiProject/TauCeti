@@ -9,13 +9,16 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Remainder
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
 
 /-!
-# Bounds for prime sums with two place weights
+# Bounds for capped Legendre prime sums
 
-Read the weight of each prime power at its destination place. With weights `b` and `xb / x₁`,
-every destination admits the same upper cutoff `x₁` for orders through `xb`. This controls both
-the value of the prime sum and its increment when the order increases.
+A pointwise lower bound on the caps limits contributing prime powers to the cutoff.
+For two-valued place weights, read the weight of each prime power at its destination place.
+With weights `b` and `xb / x₁`, every destination admits the same upper cutoff `x₁` for
+orders through `xb`. This controls both the value of the prime sum and its increment when
+the order increases.
 
-The bound at a single order follows `New.Data.primeSum_mem_Icc` in
+The cutoff-scale bound follows `New.Data.primeSum_le`; the rescaled interval appears in
+`New.Data.primeSum_mem_Icc`, both in
 `New/Reduction/PrimeSums.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
 (revision `72fead1`).
 -/
@@ -25,6 +28,15 @@ public section
 open Finset
 
 namespace TauCeti.OneSidedBound
+
+/-- For nonnegative order `y` and cutoff `X ≥ 1`, if each cap is at least `y / X`, the
+Legendre-weighted prime sum lies in `[0, 4 y log X]`, regardless of the ambient cutoff `N`. -/
+theorem sum_primeWeight_mul_max_mem_Icc (d q : ℕ) [Fact d.Prime] {w : ℕ → ℝ} {N : ℕ}
+    {y X : ℝ} (hy : 0 ≤ y) (hX : 1 ≤ X) (hcap : ∀ n ∈ Ioc 0 N, y ≤ X * w n) :
+    (∑ n ∈ Ioc 0 N, primeWeight d q n * max (y / n - w n) 0) ∈
+      Set.Icc 0 (4 * y * Real.log X) :=
+  sum_prime_weight_mul_max_mem_Icc hy hX
+    (fun n _ ↦ ⟨primeWeight_nonneg d q n, primeWeight_le_two_mul_vonMangoldt d q n⟩) hcap
 
 /-- With weight `b` on `t` and `xb / x₁` off `t`, the increment of the smoothed quadratic
 prime sum from `z` to `y` is at most `4 (y - z) log x₁` at orders up to `xb`. The estimate is

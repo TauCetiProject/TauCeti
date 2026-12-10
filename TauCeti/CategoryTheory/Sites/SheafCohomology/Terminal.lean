@@ -34,6 +34,8 @@ terminal-object comparison compatible with inverse image on sheaf cohomology.
   isomorphism in the coefficient sheaf;
 * `CategoryTheory.Sheaf.cohomologyPresheafObjIsoH`: its specialization
   `Hⁿ(T, F) ≅ Hⁿ(F)` at a terminal object `T`, as an isomorphism of abelian groups;
+* `CategoryTheory.Sheaf.subsingleton_H_iff_subsingleton_H'`: in particular, the cohomology of
+  the site vanishes in some degree exactly when that of a terminal object does;
 * `CategoryTheory.Sheaf.H.equiv₀_cohomologyPresheafObjIsoH_hom_apply`: in degree `0` the
   comparison is the identity on sections over `T`.
 
@@ -146,6 +148,15 @@ noncomputable abbrev cohomologyPresheafObjIsoH (F : Sheaf J AddCommGrpCat.{v}) (
     {T : C} (hT : IsTerminal T) :
     H' F n T ≅ AddCommGrpCat.of (H F n) :=
   (cohomologyPresheafEvaluationIsoFunctorH J n hT).app F
+
+/-- The cohomology of a sheaf vanishes in some degree exactly when its cohomology at a terminal
+object does. -/
+lemma subsingleton_H_iff_subsingleton_H' (F : Sheaf J AddCommGrpCat.{v}) (n : ℕ)
+    {T : C} (hT : IsTerminal T) :
+    Subsingleton (F.H.{w} n) ↔ Subsingleton (F.H'.{w} n T) := by
+  let e := F.cohomologyPresheafObjIsoH n hT
+  exact ⟨fun _ ↦ (ConcreteCategory.bijective_of_isIso e.hom).injective.subsingleton,
+    fun _ ↦ (ConcreteCategory.bijective_of_isIso e.inv).injective.subsingleton⟩
 
 /-- The terminal-object comparison is precomposition of extensions with the inverse
 of the free-sheaf comparison. -/

@@ -13,8 +13,9 @@ public import Mathlib.Analysis.Calculus.FDeriv.Const
 A derivative of a function constant near a point is zero. In particular, a family vanishing
 outside a fixed set for nearby parameters has zero parameter derivative outside that set.
 The derivative within any set vanishes outside the topological support, without a uniqueness
-assumption on derivatives within that set. A function constant on an open set has vanishing
-first and second derivatives on that set.
+assumption on derivatives within that set. Since the derivative of `f` vanishes outside the
+topological support of `f`, scaling it by a function equal to `1` on that support does not change
+it. A function constant on an open set has vanishing first and second derivatives on that set.
 -/
 
 public section
@@ -41,6 +42,19 @@ theorem TauCeti.fderivWithin_of_notMem_tsupport (𝕜 : Type*) {E F : Type*}
     fderivWithin 𝕜 f s x = 0 := by
   rw [(notMem_tsupport_iff_eventuallyEq.1 h).fderivWithin_eq_of_nhds]
   exact fderivWithin_const_apply _
+
+/-- Scaling a derivative of `f` by a function `χ` equal to `1` on the topological support of `f`
+does not change it, since the derivative vanishes off that support. Nothing is assumed of `χ`
+elsewhere, and it may take values in any monoid acting distributively on the codomain. -/
+theorem TauCeti.smul_fderiv_apply_eq_of_eqOn_one (𝕜 : Type*) {E F R : Type*}
+    [NontriviallyNormedField 𝕜]
+    [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [Monoid R] [DistribMulAction R F]
+    {f : E → F} {χ : E → R} (hχ : Set.EqOn χ 1 (tsupport f)) (x v : E) :
+    χ x • fderiv 𝕜 f x v = fderiv 𝕜 f x v := by
+  by_cases hx : x ∈ tsupport f
+  · rw [hχ hx, Pi.one_apply, one_smul]
+  · rw [fderiv_of_notMem_tsupport 𝕜 hx, zero_apply, smul_zero]
 
 /-- A function constant on an open set has zero derivative at every point of that set. -/
 theorem TauCeti.fderiv_eq_zero_of_eqOn_const (𝕜 : Type*) {E F : Type*}

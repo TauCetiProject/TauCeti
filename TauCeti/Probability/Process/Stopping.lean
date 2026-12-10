@@ -18,13 +18,22 @@ arguments and localizing sequences when augmenting a filtration. Finite suprema 
 the stopping-time property, as does gluing two stopping times along an event measurable in both
 stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in particular, restricting a
 stopping time to an event known at that time by setting it to `⊤` outside (`piecewise_top`) yields
-a stopping time.
+a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
+either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
+For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
+`{τ ≤ t}` at a natural time `t` are known at time `t`
+(`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
+`P(τ > t) = 1 - P(τ ≤ t)`.
 
 Stopping preserves path continuity, right continuity at each time, and the càdlàg property globally
 (`IsCadlag.stoppedProcess`), including when the stopping time is infinite. These pathwise facts
 require no measurability or stopping-time hypothesis and let local-martingale, stochastic-integral,
 and optional-ray arguments retain the continuity, right continuity, or càdlàg regularity of stopped
-stages.
+stages. On a time order with successors, the increment of the stopped process `u^τ` from `i` to
+`Order.succ i` is the increment of `u` on the event `{i < τ}`
+(`MeasureTheory.stoppedProcess_succ_sub_stoppedProcess`), and the increment of the started process
+`u - u^τ` is the increment of `u` on `{τ ≤ i}`
+(`MeasureTheory.sub_stoppedProcess_succ_sub_sub_stoppedProcess`).
 
 Simultaneous almost-surely diverging random times eventually leave every deterministic time
 below the stopping horizon (`MeasureTheory.ae_eventuallyEq_stoppedProcess`). Simultaneous
@@ -92,6 +101,42 @@ theorem piecewise_top {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
     IsStoppingTime ℱ (s.piecewise τ (fun _ ↦ ⊤)) :=
   hτ.piecewise (isStoppingTime_top ℱ) hs
     (hτ.measurableSpace_mono (isStoppingTime_top ℱ) (fun _ ↦ le_top) s hs)
+
+/-- For a stopping time with values in `WithTop ℕ`, the event `{τ = t}` is known at time `t`,
+with `t` cast to `WithTop ℕ` as a natural number. -/
+theorem measurableSet_eq_natCast {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℕ mΩ}
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime ℱ τ) (t : ℕ) :
+    MeasurableSet[ℱ t] {ω | τ ω = t} := by
+  simpa only [Nat.cast_withTop] using hτ.measurableSet_eq t
+
+/-- For a stopping time with values in `WithTop ℕ`, the event `{τ ≤ t}` is known at time `t`,
+with `t` cast to `WithTop ℕ` as a natural number. -/
+theorem measurableSet_le_natCast {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℕ mΩ}
+    {τ : Ω → WithTop ℕ} (hτ : IsStoppingTime ℱ τ) (t : ℕ) :
+    MeasurableSet[ℱ t] {ω | τ ω ≤ t} := by
+  simpa only [Nat.cast_withTop] using hτ.measurableSet_le t
+
+/-- Under a probability measure, the probability that a stopping time with values in `WithTop ℕ`
+has not occurred by time `t` is one minus the probability that it has. -/
+theorem measureReal_setOf_lt_eq_one_sub {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ℕ mΩ} {τ : Ω → WithTop ℕ} {μ : Measure Ω} [IsProbabilityMeasure μ]
+    (hτ : IsStoppingTime ℱ τ) (t : ℕ) :
+    μ.real {ω | ↑t < τ ω} = 1 - μ.real {ω | τ ω ≤ t} := by
+  rw [← probReal_compl_eq_one_sub (ℱ.le t _ (hτ.measurableSet_le_natCast t))]
+  congr 1
+  ext ω
+  simp [not_le]
+
+/-- If the σ-algebra of a filtration at time `i` is trivial, a stopping time is either at most `i`
+at every outcome or at no outcome. -/
+theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {i : ι}
+    (hi : ℱ i = ⊥) : (∀ ω, τ ω ≤ i) ∨ ∀ ω, ¬τ ω ≤ i := by
+  have h := hτ i
+  rw [hi, MeasurableSpace.measurableSet_bot_iff] at h
+  rcases h with h | h
+  · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
+  · exact Or.inl (Set.eq_univ_iff_forall.1 h)
 
 end IsStoppingTime
 
@@ -223,6 +268,32 @@ theorem stoppedProcess_bot {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
     stoppedProcess u τ ⊥ = u ⊥ := by
   ext ω
   exact stoppedProcess_eq_of_le (by simp)
+
+/-- The increment of a stopped process from `i` to `Order.succ i` is the increment of the process
+on the event `{i < τ}` that the process has not stopped by time `i`, and zero elsewhere. -/
+theorem stoppedProcess_succ_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder ι] [SuccOrder ι]
+    [Nonempty ι] [AddGroup β] (u : ι → Ω → β) (τ : Ω → WithTop ι) (i : ι) :
+    stoppedProcess u τ (Order.succ i) - stoppedProcess u τ i =
+      {ω | (i : WithTop ι) < τ ω}.indicator (u (Order.succ i) - u i) := by
+  ext ω
+  cases hτ : τ ω with
+  | top => simp [stoppedProcess, hτ]
+  | coe k =>
+    rcases lt_or_ge i k with hik | hki
+    · simp [stoppedProcess, hτ, hik, hik.le, Order.succ_le_of_lt hik]
+    · simp [stoppedProcess, hτ, hki.not_gt, hki, hki.trans (Order.le_succ i)]
+
+/-- The increment of a started process `u - u^τ` from `i` to `Order.succ i` is the increment of the
+process on the event `{τ ≤ i}` that the process has stopped by time `i`, and zero elsewhere. -/
+theorem sub_stoppedProcess_succ_sub_sub_stoppedProcess {ι Ω β : Type*} [LinearOrder ι]
+    [SuccOrder ι] [Nonempty ι] [AddCommGroup β] (u : ι → Ω → β) (τ : Ω → WithTop ι) (i : ι) :
+    (u (Order.succ i) - stoppedProcess u τ (Order.succ i)) - (u i - stoppedProcess u τ i) =
+      {ω | τ ω ≤ (i : WithTop ι)}.indicator (u (Order.succ i) - u i) := by
+  have hc : {ω | τ ω ≤ (i : WithTop ι)} = {ω | (i : WithTop ι) < τ ω}ᶜ := by
+    ext ω
+    simp
+  rw [hc, Set.indicator_compl, ← stoppedProcess_succ_sub_stoppedProcess]
+  abel
 
 variable {ι Ω E : Type*} [LinearOrder ι] [Nonempty ι] [Zero E] [Preorder E]
   {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ι → Ω → E} {s : Set Ω}

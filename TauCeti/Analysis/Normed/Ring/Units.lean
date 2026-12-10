@@ -6,36 +6,42 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Units
-public import Mathlib.RingTheory.Ideal.Nonunits
-public import Mathlib.RingTheory.Jacobson.Radical
-public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Group.Units
-public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.Topology.Algebra.IsOpenUnits
 import Mathlib.Analysis.Normed.Module.Convex
 
 /-!
-# Units and the Jacobson radical of normed rings
+# Units of normed rings
 
 In a normed ring with summable geometric series, the units form an open subspace with continuous
-inversion (`NormedRing.instIsOpenUnits`), so `Ring.inverse` is continuous at every unit
-(`NormedRing.inverse_continuousAt`), but it jumps to `0` at the boundary of the open set of units.
-When the nonunits also form an open set, as in a complete discretely valued ring such as `ℤ_p`,
-there is no such boundary and `Ring.inverse` is continuous everywhere.
+inversion (`NormedRing.instIsOpenUnits`), so the results of
+`TauCeti.Topology.Algebra.IsOpenUnits` and `TauCeti.Topology.Algebra.Ring.MaximalIdeals` apply:
+`Ring.inverse` is continuous wherever the nonunits form an open set, and the Jacobson radical is
+closed.
 
 The Neumann series also gives explicit bounds: `‖(1 - x)⁻¹‖ ≤ ‖1‖ - 1 + (1 - ‖x‖)⁻¹` when
 `‖x‖ < 1`, and `‖(u + t)⁻¹‖ ≤ ‖u⁻¹‖ / (1 - ‖u⁻¹‖ * ‖t‖)` for a unit `u` with
 `‖u⁻¹‖ * ‖t‖ < 1`; in particular `(1 - w) * u + d` is a unit with
-`‖((1 - w) * u + d)⁻¹‖ ≤ M / (1 - ‖w‖ - M * ‖d‖)` when `‖u⁻¹‖ ≤ M`, `‖w‖ < 1` and
-`M * ‖d‖ < 1 - ‖w‖`.
+`‖((1 - w) * u + d)⁻¹‖ ≤ M / (1 - ‖w‖ - M * ‖d‖)` when `‖u⁻¹‖ ≤ M` and `M * ‖d‖ < 1 - ‖w‖`
+(which forces `‖w‖ < 1`).
+Dually, if `a` is a unit and `a + t` is not, then `‖a⁻¹‖⁻¹ ≤ ‖t‖`
+(`NormedRing.inv_norm_inverse_le_norm_of_not_isUnit_add`).
+An element `x` with `‖x y - 1‖ < 1` and `‖y x - 1‖ < 1` for some `y` is a unit
+(`NormedRing.isUnit_of_norm_mul_sub_one_lt`), and if `U V = 1` then `‖P Q - 1‖` is controlled by
+`‖P - U‖` and `‖Q - V‖` (`NormedRing.norm_mul_sub_one_le_of_mul_eq_one`).
 Mathlib records these inverses only through asymptotic `O`-bounds such as
 `NormedRing.inverse_add_norm`; the explicit constants are needed for inductive constructions
 that perturb a unit infinitely often, such as Cohen–Hewitt factorization.
 
-The Jacobson radical is closed, as an intersection of maximal left ideals, using
-Mathlib's `Ring.jacobson_eq_sInf_isMaximal` and `Ideal.IsMaximal.isClosed`.
-See Dales, *Banach Algebras and Automatic Continuity*, §§1.3–1.5.
+If a perturbed unit `u + D` is a unit and `θ = ‖u⁻¹ * D‖ < 1`, then the relative inverse
+satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the same bound on the
+displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
+`NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
+near `1`). Summability of geometric series
+ensures that `u + D` is a unit under this relative smallness condition.
+
+The perturbation factorization is adapted from [Axiom Math's `AreaLaw2D`](https://github.com/AxiomMath/AreaLaw2D/blob/7768136b2e90d736e5de25a6d857b2ea4fdea7b2/AreaLawForMathlib/Analysis/Normed/Ring/NeumannInverse.lean#L45-L86), credited there to the TNLean contributors and LionSR/QICLean.
 
 When the ring is moreover a real normed space, its unit group is an open subset of a normed space,
 hence locally path connected (`Units.instLocallyPathConnectedSpace`), so the path component of `1`
@@ -50,24 +56,14 @@ public section
 
 namespace NormedRing
 
+section
+
 variable {R : Type*} [NormedRing R] [HasSummableGeomSeries R]
 
 /-- In a normed ring with summable geometric series, the units form an open subspace with
 continuous inversion. -/
 instance (priority := 100) instIsOpenUnits : IsOpenUnits R where
   isOpenEmbedding_unitsVal := Units.isOpenEmbedding_val
-
-/-- If the nonunits of a normed ring with summable geometric series form an open set, then
-`Ring.inverse` is continuous: it is continuous at every unit, and locally zero at every nonunit. -/
-theorem continuous_inverse_of_isOpen_nonunits (h : IsOpen (nonunits R)) :
-    Continuous (Ring.inverse : R → R) := by
-  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
-  by_cases hx : IsUnit x
-  · obtain ⟨u, rfl⟩ := hx
-    exact inverse_continuousAt u
-  · have hx' : Ring.inverse =ᶠ[nhds x] fun _ ↦ (0 : R) :=
-      Filter.mem_of_superset (h.mem_nhds hx) fun y hy ↦ Ring.inverse_non_unit y hy
-    exact continuousAt_const.congr hx'.symm
 
 /-- The Neumann-series bound for the inverse of `1 - x` when `‖x‖ < 1`. The identity need not have
 norm one; when it does, the bound reads `‖(1 - x)⁻¹‖ ≤ (1 - ‖x‖)⁻¹`. -/
@@ -101,13 +97,85 @@ theorem norm_inverse_add_le (u : Rˣ) {t : R}
   · rw [Ring.inverse_non_unit _ hunit, norm_zero]
     exact div_nonneg (norm_nonneg _) hden.le
 
-/-- Perturbing a unit `a` with `‖a⁻¹‖ ≤ M` to `(1 - w) * a + d`, where `‖w‖ < 1` and
-`M * ‖d‖ < 1 - ‖w‖`, gives a unit whose inverse has norm at most `M / (1 - ‖w‖ - M * ‖d‖)`. -/
+end
+
+section
+
+variable {R : Type*} [SeminormedRing R]
+
+/-- A left inverse of `1 + E` differs from `1` by at most `‖E‖ / (1 - ‖E‖)`. -/
+theorem norm_sub_one_le_div_of_mul_one_add_eq_one
+    {X E : R} (h : X * (1 + E) = 1) (hE : ‖E‖ < 1) :
+    ‖X - 1‖ ≤ ‖E‖ / (1 - ‖E‖) := by
+  rw [mul_add, mul_one] at h
+  have hdiff : X - 1 = -E - (X - 1) * E := by
+    calc
+      X - 1 = -(X * E) := by rw [← h]; abel
+      _ = -E - (X - 1) * E := by noncomm_ring
+  have hle : ‖X - 1‖ ≤ ‖E‖ + ‖X - 1‖ * ‖E‖ := calc
+    ‖X - 1‖ = ‖-E - (X - 1) * E‖ := congrArg (fun r : R ↦ ‖r‖) hdiff
+    _ ≤ ‖-E‖ + ‖(X - 1) * E‖ := norm_sub_le _ _
+    _ ≤ ‖E‖ + ‖X - 1‖ * ‖E‖ := add_le_add (le_of_eq (norm_neg E)) (_root_.norm_mul_le (X - 1) E)
+  rw [le_div_iff₀ (sub_pos.mpr hE)]
+  linarith only [hle]
+
+/-- If the perturbation of a unit is already known to be a unit, the relative inverse
+displacement is controlled by the norm of the relative perturbation. -/
+theorem norm_inverse_add_mul_sub_one_le (u : Rˣ) {D : R}
+    (huD : IsUnit ((u : R) + D)) (h : ‖(↑u⁻¹ : R) * D‖ < 1) :
+    ‖Ring.inverse ((u : R) + D) * (u : R) - 1‖ ≤
+      ‖(↑u⁻¹ : R) * D‖ / (1 - ‖(↑u⁻¹ : R) * D‖) := by
+  apply norm_sub_one_le_div_of_mul_one_add_eq_one _ h
+  have hfactor : (u : R) * (1 + (↑u⁻¹ : R) * D) = (u : R) + D := by
+    simp [mul_add, ← mul_assoc]
+  rw [mul_assoc, hfactor]
+  exact Ring.inverse_mul_cancel _ huD
+
+/-- If a unit `u` in a seminormed ring satisfies `‖(u : R) - 1‖ < 1`, then
+`‖(↑u⁻¹ : R) - 1‖ ≤ ‖(u : R) - 1‖ / (1 - ‖(u : R) - 1‖)`. -/
+theorem norm_units_inv_sub_one_le (u : Rˣ) (hu : ‖(u : R) - 1‖ < 1) :
+    ‖(↑u⁻¹ : R) - 1‖ ≤ ‖(u : R) - 1‖ / (1 - ‖(u : R) - 1‖) :=
+  norm_sub_one_le_div_of_mul_one_add_eq_one (by rw [add_sub_cancel, Units.inv_mul]) hu
+
+/-- If a unit `u` in a seminormed ring satisfies `‖(u : R) - 1‖ < 2⁻¹`, then
+`‖(↑u⁻¹ : R) - 1‖ < 1`. -/
+theorem norm_units_inv_sub_one_lt_one (u : Rˣ) (hu : ‖(u : R) - 1‖ < 2⁻¹) :
+    ‖(↑u⁻¹ : R) - 1‖ < 1 := by
+  refine (norm_units_inv_sub_one_le u (hu.trans (by norm_num))).trans_lt ?_
+  rw [div_lt_one (by linarith)]
+  linarith
+
+end
+
+variable {R : Type*} [NormedRing R] [HasSummableGeomSeries R]
+
+/-- In a normed ring with summable geometric series, a unit remains a unit under an
+additive perturbation whose relative norm is less than one. -/
+theorem isUnit_add_of_norm_inv_mul_lt_one
+    (u : Rˣ) {D : R} (h : ‖(↑u⁻¹ : R) * D‖ < 1) : IsUnit ((u : R) + D) := by
+  have hnorm : ‖-((↑u⁻¹ : R) * D)‖ < 1 := by rwa [norm_neg]
+  have hnear : IsUnit (1 + (↑u⁻¹ : R) * D) := by
+    simpa only [sub_neg_eq_add] using IsUnit.one_sub_of_norm_lt_one hnorm
+  simpa [mul_add, ← mul_assoc] using u.isUnit.mul hnear
+
+/-- A perturbation `t` that makes `a + t` a nonunit, for a unit `a`, has norm at least
+`‖a⁻¹‖⁻¹`: the units contain the open ball of radius `‖a⁻¹‖⁻¹` about `a`. -/
+theorem inv_norm_inverse_le_norm_of_not_isUnit_add {a t : R} (ha : IsUnit a)
+    (h : ¬IsUnit (a + t)) : ‖Ring.inverse a‖⁻¹ ≤ ‖t‖ := by
+  obtain ⟨u, rfl⟩ := ha
+  rw [Ring.inverse_unit]
+  by_contra! ht
+  exact h (by simpa only [Units.val_add] using (u.add t ht).isUnit)
+
+/-- Perturbing a unit `a` with `‖a⁻¹‖ ≤ M` to `(1 - w) * a + d`, where `M * ‖d‖ < 1 - ‖w‖`, gives a
+unit whose inverse has norm at most `M / (1 - ‖w‖ - M * ‖d‖)`. The hypothesis forces `‖w‖ < 1`,
+since `M ≥ ‖a⁻¹‖ ≥ 0`. -/
 theorem isUnit_one_sub_mul_add_and_norm_inverse_le {a w d : R} {M : ℝ}
-    (ha : IsUnit a) (hM : ‖Ring.inverse a‖ ≤ M) (hw : ‖w‖ < 1) (hd : M * ‖d‖ < 1 - ‖w‖) :
+    (ha : IsUnit a) (hM : ‖Ring.inverse a‖ ≤ M) (hd : M * ‖d‖ < 1 - ‖w‖) :
     IsUnit ((1 - w) * a + d) ∧
       ‖Ring.inverse ((1 - w) * a + d)‖ ≤ M / (1 - ‖w‖ - M * ‖d‖) := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans hM
+  have hw : ‖w‖ < 1 := by nlinarith [norm_nonneg d]
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact ⟨isUnit_of_subsingleton _, by simpa [norm_of_subsingleton] using hM0⟩
   have hw₀ : 0 < 1 - ‖w‖ := by linarith
@@ -141,19 +209,38 @@ theorem isUnit_one_sub_mul_add_and_norm_inverse_le {a w d : R} {M : ℝ}
     rw [div_le_div_iff₀ (by linarith) (by linarith)]
     nlinarith [norm_nonneg d]
 
+/-- An element `x` of a normed ring with summable geometric series is a unit if `x y` and `y x`
+are within distance `1` of the identity for some `y`. -/
+theorem isUnit_of_norm_mul_sub_one_lt {x y : R} (h₁ : ‖x * y - 1‖ < 1) (h₂ : ‖y * x - 1‖ < 1) :
+    IsUnit x := by
+  have hu (p : R) (hp : ‖p - 1‖ < 1) : IsUnit p := by
+    have := isUnit_one_sub_of_norm_lt_one (x := 1 - p) (by rwa [norm_sub_rev])
+    rwa [sub_sub_cancel] at this
+  obtain ⟨p, hp⟩ := hu _ h₁
+  obtain ⟨q, hq⟩ := hu _ h₂
+  refine isUnit_iff_exists_and_exists.mpr ⟨⟨y * ↑p⁻¹, ?_⟩, ⟨↑q⁻¹ * y, ?_⟩⟩
+  · rw [← mul_assoc, ← hp, Units.mul_inv]
+  · rw [mul_assoc, ← hq, Units.inv_mul]
+
+omit [HasSummableGeomSeries R] in
+/-- If `U V = 1`, `‖P - U‖ ≤ η` and `‖Q - V‖ ≤ η`, then `‖P Q - 1‖ ≤ η (‖U‖ + ‖V‖ + η)`. -/
+theorem norm_mul_sub_one_le_of_mul_eq_one {U V P Q : R} (hUV : U * V = 1) {η : ℝ}
+    (hP : ‖P - U‖ ≤ η) (hQ : ‖Q - V‖ ≤ η) : ‖P * Q - 1‖ ≤ η * (‖U‖ + ‖V‖ + η) := by
+  have hη : 0 ≤ η := (norm_nonneg _).trans hP
+  have hQ' : ‖Q‖ ≤ ‖V‖ + η := by
+    have := norm_add_le (Q - V) V
+    rw [sub_add_cancel] at this
+    linarith
+  have e : P * Q - 1 = (P - U) * Q + U * (Q - V) := by
+    rw [sub_mul, mul_sub, hUV]
+    abel
+  rw [e]
+  calc ‖(P - U) * Q + U * (Q - V)‖ ≤ ‖P - U‖ * ‖Q‖ + ‖U‖ * ‖Q - V‖ :=
+        (norm_add_le _ _).trans (add_le_add (norm_mul_le _ _) (norm_mul_le _ _))
+    _ ≤ η * (‖V‖ + η) + ‖U‖ * η := by gcongr
+    _ = η * (‖U‖ + ‖V‖ + η) := by ring
+
 end NormedRing
-
-namespace TauCeti.Ring
-
-/-- The Jacobson radical of a normed ring with summable geometric series is closed. -/
-theorem isClosed_jacobson (A : Type*) [NormedRing A] [HasSummableGeomSeries A] :
-    IsClosed (Ring.jacobson A : Set A) := by
-  rw [Ring.jacobson_eq_sInf_isMaximal, Submodule.coe_sInf]
-  exact isClosed_biInter fun I hI => by
-    have : Ideal.IsMaximal I := hI
-    exact Ideal.IsMaximal.isClosed
-
-end TauCeti.Ring
 
 namespace TauCeti
 

@@ -29,6 +29,7 @@ These are the cases the weight induction in the dimension formulas bottoms out a
   modular form of negative weight and its `q`-expansion are zero.
 * `ModularForm.qExpansion_coeff_eq_zero_of_weight_nonpos`: in nonpositive weight `k ≤ 0`, every
   positive `q`-expansion coefficient of a modular form vanishes.
+* `CuspFormClass.coe_eq_zero_of_coe_eq_const`: a constant cusp form is zero.
 * `CuspForm.coe_eq_zero_of_weight_nonpos`, `CuspForm.qExpansion_eq_zero_of_weight_nonpos`: a cusp
   form of nonpositive weight and its `q`-expansion are zero.
 * `ModularForm.eq_iff_apply_eq_of_weight_zero`: a form in `M_0(𝒢)` is determined by its value
@@ -126,18 +127,28 @@ theorem evalEquiv_symm_apply [𝒢.HasDetOne] (τ : ℍ) (c : ℂ) :
 /-- Modular forms of weight `0` form a finite-dimensional space. -/
 instance finiteDimensional_weight_zero [𝒢.HasDetOne] :
     FiniteDimensional ℂ (ModularForm 𝒢 0) :=
-  (evalEquiv (𝒢 := 𝒢) I).symm.finiteDimensional
+  (evalEquiv (𝒢 := 𝒢) UpperHalfPlane.I).symm.finiteDimensional
 
 /-- The weight-zero modular forms are one-dimensional: they are exactly the constants. -/
 theorem finrank_weight_zero [𝒢.HasDetOne] : Module.finrank ℂ (ModularForm 𝒢 0) = 1 := by
-  rw [(evalEquiv (𝒢 := 𝒢) I).finrank_eq, Module.finrank_self]
+  rw [(evalEquiv (𝒢 := 𝒢) UpperHalfPlane.I).finrank_eq, Module.finrank_self]
 
 end ModularForm
+
+/-- **A constant cusp form is zero**: if `∞` is a cusp of `Γ`, the constant is the limit of the
+cusp form at `∞`, where it vanishes. -/
+theorem CuspFormClass.coe_eq_zero_of_coe_eq_const {Γ : Subgroup (GL (Fin 2) ℝ)}
+    [Fact (IsCusp OnePoint.infty Γ)] {F : Type*} [FunLike F ℍ ℂ] {k : ℤ} [CuspFormClass F Γ k]
+    {f : F} {c : ℂ} (hc : ⇑f = fun _ ↦ c) : ⇑f = 0 := by
+  have h0 : c = 0 := tendsto_nhds_unique tendsto_const_nhds (hc ▸ CuspFormClass.zero_at_infty f)
+  rw [hc, h0]
+  rfl
 
 namespace CuspForm
 
 /-- A cusp form of nonpositive weight is zero: in weight zero it is constant by
-`ModularForm.eq_const_of_weight_zero`, and the constant vanishes at infinity. -/
+`ModularForm.eq_const_of_weight_zero`, and a constant cusp form is zero
+(`CuspFormClass.coe_eq_zero_of_coe_eq_const`). -/
 theorem coe_eq_zero_of_weight_nonpos {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic] {F : Type*}
     [FunLike F ℍ ℂ] {k : ℤ} [CuspFormClass F 𝒢 k] (hk : k ≤ 0) (f : F) : (f : ℍ → ℂ) = 0 := by
   rcases hk.lt_or_eq with hk | rfl
@@ -145,11 +156,8 @@ theorem coe_eq_zero_of_weight_nonpos {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.Is
   · obtain ⟨c, hc⟩ := ModularForm.eq_const_of_weight_zero (ModularFormClass.modularForm f)
     have : Fact (IsCusp OnePoint.infty 𝒢) :=
       ⟨𝒢.isCusp_of_mem_strictPeriods 𝒢.strictWidthInfty_pos 𝒢.strictWidthInfty_mem_strictPeriods⟩
-    have hc' : (f : ℍ → ℂ) = Function.const ℍ c := by
-      simpa only [ModularFormClass.coe_modularForm] using hc
-    have h0 : c = 0 := tendsto_nhds_unique tendsto_const_nhds
-      (hc' ▸ CuspFormClass.zero_at_infty f)
-    rw [hc', h0, Function.const_zero]
+    exact CuspFormClass.coe_eq_zero_of_coe_eq_const
+      ((ModularFormClass.coe_modularForm f).symm.trans hc)
 
 /-- The `q`-expansion of a cusp form of nonpositive weight is zero, for any width `h`. -/
 theorem qExpansion_eq_zero_of_weight_nonpos {𝒢 : Subgroup (GL (Fin 2) ℝ)} [𝒢.IsArithmetic]

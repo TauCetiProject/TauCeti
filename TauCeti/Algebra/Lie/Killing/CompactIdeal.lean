@@ -35,6 +35,8 @@ complement of the other.
   its own Killing form is negative definite, and in the noncompact ideal otherwise.
 * `LieAlgebra.isCompl_compactIdeal_noncompactIdeal`: a semisimple Lie algebra is the direct sum of
   its compact and noncompact ideals.
+* `LieAlgebra.le_compactIdeal_of_forall_killingForm_neg`: in a semisimple Lie algebra, every ideal
+  with negative definite Killing form lies in the compact ideal.
 * `LieAlgebra.compactIdeal_eq_killingCompl`, `LieAlgebra.noncompactIdeal_eq_killingCompl`, with
   the membership tests `LieAlgebra.mem_compactIdeal_iff` and `LieAlgebra.mem_noncompactIdeal_iff`:
   for a finite-dimensional Lie algebra with nondegenerate Killing form, each ideal is the Killing
@@ -122,6 +124,15 @@ theorem isCompl_compactIdeal_noncompactIdeal [IsSemisimple K L] :
     congr 1
     ext I
     simp only [Set.mem_union, Set.mem_ofPred_eq, ← and_or_left, or_not, and_true]
+
+/-- In a semisimple Lie algebra, every ideal on which the Killing form is negative definite lies
+in the compact ideal: it is the sum of the simple ideals it contains, and the Killing form is
+negative definite on each of them. -/
+theorem le_compactIdeal_of_forall_killingForm_neg [IsSemisimple K L] {I : LieIdeal K L}
+    (h : ∀ x ∈ I, x ≠ 0 → killingForm K L x x < 0) : I ≤ compactIdeal K L := by
+  obtain ⟨T, hT, rfl⟩ := (IsSemisimple.booleanGenerators K L).atomistic I
+    (IsSemisimple.sSup_atoms_eq_top (R := K) (L := L) ▸ le_top)
+  exact sSup_le fun J hJ ↦ le_compactIdeal_of_isAtom (hT hJ) fun x hx ↦ h x (le_sSup hJ hx)
 
 /-- **A simple ideal lies in the compact ideal exactly when it is a compact Lie algebra**: in a
 finite-dimensional semisimple Lie algebra, an atom `I` satisfies `I ≤ compactIdeal K L` exactly

@@ -11,8 +11,9 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 # Functorial pullback of finite locally free sheaves
 
 Pulling back a finite locally free sheaf along the identity is naturally isomorphic to the
-original sheaf. Pullback along a composite is naturally isomorphic to successive pullback. These
-comparisons are the restrictions of the corresponding comparisons for all modules on a scheme.
+original sheaf. Pullback along a composite is naturally isomorphic to successive pullback. The
+pullback of the structure sheaf is the structure sheaf. These comparisons are the restrictions of
+the corresponding comparisons for all modules on a scheme.
 They are comparison data needed for base-change naturality of the vector-bundle equivalence.
 
 The construction follows the full-subcategory comparisons for invertible sheaves in
@@ -22,7 +23,7 @@ invertibility throughout.
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti
 
@@ -127,6 +128,31 @@ theorem pullbackComp_inv_app_hom (f : X ⟶ Y) (g : Y ⟶ Z)
   simp only [pullbackComp, NatIso.ofComponents_inv_app, ObjectProperty.isoMk_inv,
     Iso.trans_inv, eqToIso.inv, ObjectProperty.homMk_hom, Iso.app_inv,
     Category.assoc]
+
+/-- The pullback of the structure sheaf, the unit `𝒪_Y` of finite locally free sheaves on `Y`, is
+the structure sheaf `𝒪_X`: the identification `f^* 𝒪_Y ≅ 𝒪_X` of
+`Scheme.Modules.pullbackObjUnitIso`, as finite locally free sheaves. -/
+def pullbackUnitIso (f : X ⟶ Y) :
+    (pullback f).obj (𝟙_ (FiniteLocallyFreeSheaf Y)) ≅ 𝟙_ (FiniteLocallyFreeSheaf X) :=
+  ObjectProperty.isoMk _
+    (eqToIso (pullback_obj_obj f _) ≪≫ Scheme.Modules.pullbackObjUnitIso f)
+
+/-- On underlying modules, the unit comparison is `Scheme.Modules.pullbackObjUnitIso`. -/
+@[simp]
+theorem pullbackUnitIso_hom_hom (f : X ⟶ Y) :
+    (pullbackUnitIso f).hom.hom =
+      eqToHom (pullback_obj_obj f (𝟙_ _)) ≫ (Scheme.Modules.pullbackObjUnitIso f).hom := by
+  simp only [pullbackUnitIso, ObjectProperty.isoMk_hom, Iso.trans_hom, eqToIso.hom,
+    ObjectProperty.homMk_hom]
+
+/-- On underlying modules, the inverse unit comparison is the inverse of
+`Scheme.Modules.pullbackObjUnitIso`. -/
+@[simp]
+theorem pullbackUnitIso_inv_hom (f : X ⟶ Y) :
+    (pullbackUnitIso f).inv.hom =
+      (Scheme.Modules.pullbackObjUnitIso f).inv ≫ eqToHom (pullback_obj_obj f (𝟙_ _)).symm := by
+  simp only [pullbackUnitIso, ObjectProperty.isoMk_inv, Iso.trans_inv, eqToIso.inv,
+    ObjectProperty.homMk_hom]
 
 end FiniteLocallyFreeSheaf
 

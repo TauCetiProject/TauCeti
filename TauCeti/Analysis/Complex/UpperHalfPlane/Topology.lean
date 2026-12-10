@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -68,9 +69,14 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
 * `TauCeti.tendsto_zero_cobounded_of_tendsto_mul_upperHalfPlaneSet`.
 * `TauCeti.mem_frontier_image_upperHalfPlaneSet_of_im_eq_zero`.
 * `TauCeti.notMem_image_upperHalfPlaneSet_of_im_eq_zero`.
-* `TauCeti.im_neg_inv_nonneg`.
+* `TauCeti.im_neg_inv_nonneg`, `TauCeti.mapsTo_neg_inv_inter_ball_diff_singleton`: the map
+  `w ↦ -w⁻¹` preserves the closed upper half-plane and sends punctured half-discs about `0` to the
+  half-plane outside discs.
+* `TauCeti.im_neg_inv`, `TauCeti.im_mul_im_neg_inv_le_one`: `Im(-1 / w) = Im w / |w|²`, so
+  `Im w · Im(-1 / w) ≤ 1`.
 * `TauCeti.bijOn_const_sub_inv_upperHalfPlaneSet`.
-* `TauCeti.tendsto_comp_neg_inv_nhdsWithin_zero`, `TauCeti.continuousOn_comp_neg_inv`.
+* `TauCeti.tendsto_neg_inv_cobounded`, `TauCeti.tendsto_comp_neg_inv_nhdsWithin_zero`,
+  `TauCeti.continuousOn_comp_neg_inv`.
 * `TauCeti.continuousOn_update_comp_const_sub_inv`,
   `TauCeti.tendsto_update_comp_const_sub_inv_cobounded`,
   `TauCeti.insert_image_update_comp_const_sub_inv`,
@@ -242,20 +248,38 @@ theorem notMem_image_upperHalfPlaneSet_of_im_eq_zero {f : ℂ → ℂ}
   have hyz : y = z := hfi hypos.le hz.symm.le heq
   simp [upperHalfPlaneSet, hyz, hz] at hy
 
+/-- The imaginary part of `-w⁻¹` is `Im w / |w|²`. -/
+theorem im_neg_inv (w : ℂ) : (-w⁻¹).im = w.im / normSq w := by
+  simp [neg_div]
+
 /-- The inversion `w ↦ -w⁻¹` sends `w` into the closed upper half-plane exactly when `w` lies in
 it. -/
 theorem im_neg_inv_nonneg {w : ℂ} : 0 ≤ (-w⁻¹).im ↔ 0 ≤ w.im := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp
-  · have him : (-w⁻¹).im = w.im / normSq w := by simp [neg_div]
-    rw [him, le_div_iff₀ (normSq_pos.mpr hw), zero_mul]
+  · rw [im_neg_inv, le_div_iff₀ (normSq_pos.mpr hw), zero_mul]
 
 /-- The inversion `w ↦ -w⁻¹` preserves the open upper half-plane. -/
 theorem im_neg_inv_pos {w : ℂ} : 0 < (-w⁻¹).im ↔ 0 < w.im := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp
-  · have him : (-w⁻¹).im = w.im / normSq w := by simp [neg_div]
-    rw [him, lt_div_iff₀ (normSq_pos.mpr hw), zero_mul]
+  · rw [im_neg_inv, lt_div_iff₀ (normSq_pos.mpr hw), zero_mul]
+
+/-- `Im w · Im(-1 / w) = (Im w)² / |w|² ≤ 1` for every complex `w`. -/
+theorem im_mul_im_neg_inv_le_one (w : ℂ) : w.im * (-w⁻¹).im ≤ 1 := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  rw [im_neg_inv, ← mul_div_assoc, div_le_one (normSq_pos.2 hw), normSq_apply]
+  nlinarith [mul_self_nonneg w.re]
+
+/-- The map `w ↦ -w⁻¹` sends the punctured half-disc `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}` into the part
+`{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane outside the disc of radius `R`. -/
+theorem mapsTo_neg_inv_inter_ball_diff_singleton (R : ℝ) :
+    MapsTo (fun w : ℂ ↦ -w⁻¹) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0}))
+      ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ) := fun w hw ↦
+  ⟨im_neg_inv_nonneg.2 hw.1, by
+    simpa [mem_compl_iff, mem_closedBall_zero_iff, norm_neg] using
+      mapsTo_inv_ball_diff_singleton_compl_closedBall (𝕜 := ℂ) R hw.2⟩
 
 /-- For real `c`, the Möbius map `z ↦ c - z⁻¹`, which sends `0` to infinity and infinity to `c`, is
 a bijection of the open upper half-plane. -/
@@ -287,6 +311,17 @@ theorem tendsto_const_sub_inv_nhdsWithin_zero (c : ℝ) :
       (tendsto_inv₀_nhdsNE_zero.mono_left (nhdsWithin_mono _ fun _ hz => hz.2)),
     tendsto_principal.mpr (eventually_nhdsWithin_of_forall fun _ hz =>
       (im_const_sub_inv_nonneg c).mpr hz.1)⟩
+
+/-- `z ↦ -z⁻¹` carries the closed upper half-plane near infinity to the punctured closed upper
+half-plane near `0`. -/
+theorem tendsto_neg_inv_cobounded :
+    Tendsto (fun z : ℂ => -z⁻¹) (cobounded ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im})
+      (𝓝[{z : ℂ | 0 ≤ z.im} \ {0}] 0) := by
+  refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
+  · simpa using (tendsto_inv₀_cobounded (α := ℂ)).neg.mono_left inf_le_left
+  · filter_upwards [(eventually_ne_cobounded 0).filter_mono inf_le_left,
+      mem_inf_of_right (mem_principal_self _)] with z hz0 hz
+    exact ⟨im_neg_inv_nonneg.mpr hz, by simpa using hz0⟩
 
 /-- `w ↦ -w⁻¹` carries the closed upper half-plane near `0` to the closed upper half-plane near
 infinity, so a limit of `f` at infinity in the closed upper half-plane is a limit of `w ↦ f (-w⁻¹)`

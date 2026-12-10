@@ -22,7 +22,15 @@ zeta integral near `s = 1`.
 The tent test and the application to Hecke continuation follow the argument of
 `New.IsHeckeOfType.exists_analyticAt_one_mul_eulerProd` and the preceding
 `exists_radius_tent_integral_ne_zero` in [lsernau/grh-lean, `ContinuationAtOne.lean`][source],
-using the archimedean zeta integral of Tate's thesis (§4).
+using the archimedean local zeta integrals of Tate's thesis [Tate1950, §2.4–2.5]. grh-lean is
+Apache 2.0, Copyright 2026 Anthropic, PBC. Adapted from TauCetiProject/TauCeti#51157 by
+sqrt-of-2.
+
+## References
+
+* [Tate1950] J. T. Tate, *Fourier analysis in number fields and Hecke's zeta-functions*, thesis,
+  Princeton University (1950); reprinted in J. W. S. Cassels and A. Fröhlich (eds.),
+  *Algebraic Number Theory*, Academic Press (1967), 305–347, §2.4–2.5.
 
 [source]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/HeckeL/ContinuationAtOne.lean
 -/
@@ -41,8 +49,8 @@ open scoped Classical in
 /-- The archimedean zeta integral on the infinite ideles with the tent
 `max (ρ - dist (ι∞ x) 1) 0` and the weight `χ`. The Mellin variable is the complex
 exponent of the absolute algebra norm, not of the metric norm on the mixed space. -/
-noncomputable def archimedeanTentZetaIntegral (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ : ℝ)
-    (s : ℂ) : ℂ :=
+noncomputable def archimedeanTentZetaIntegral (χ : (InfiniteAdeleRing K)ˣ → ℂ) (ρ : ℝ) (s : ℂ) :
+    ℂ :=
   ∫ x, (max (ρ - dist (ι∞ x) 1) 0 : ℝ) * χ x * (mixedEmbedding.norm (ι∞ x) : ℂ) ^ s
     ∂infiniteIdeleHaar K
 

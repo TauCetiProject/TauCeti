@@ -19,6 +19,10 @@ among adapted integrable processes by equality of set integrals at two dates. Th
 for transporting martingales between measures without comparing conditional-expectation
 representatives.
 
+`MeasureTheory.submartingale_nat_of_le_condExp_succ` and
+`MeasureTheory.supermartingale_nat_of_condExp_succ_le` extend the one-step criteria from
+`Mathlib.Probability.Martingale.Basic` to arbitrary measures.
+
 Closure properties of martingales, including building blocks of the elementary stochastic
 integral:
 
@@ -26,7 +30,8 @@ integral:
   martingale property when the products are integrable, in particular for bounded scalars
   (`MeasureTheory.Martingale.smul_of_stronglyMeasurable`, `MeasureTheory.Martingale.bdd_smul`);
 * restricting a martingale to an event measurable at every time preserves the martingale
-  property (`MeasureTheory.Martingale.indicator`);
+  property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
+  event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
   is a martingale (`MeasureTheory.Martingale.const_min`);
 * if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
@@ -81,6 +86,42 @@ open Filter
 open scoped ENNReal
 
 namespace MeasureTheory
+
+section OfSucc
+
+variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+  {ℱ : Filtration ℕ m} {f : ℕ → Ω → E}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [PartialOrder E]
+  [IsOrderedAddMonoid E] [ClosedIciTopology E] [IsOrderedModule ℝ E]
+
+/-- A strongly adapted, integrable process indexed by `ℕ` is a submartingale if its
+one-step conditional expectations dominate its current values almost surely. Unlike
+`submartingale_nat`, this does not require the measure to be finite. -/
+theorem submartingale_nat_of_le_condExp_succ (hadp : StronglyAdapted ℱ f)
+    (hint : ∀ i, Integrable (f i) μ) (hf : ∀ i, f i ≤ᵐ[μ] μ[f (i + 1) | ℱ i]) :
+    Submartingale f ℱ μ := by
+  refine ⟨hadp, fun i j hij ↦ ?_, hint⟩
+  by_cases hfin : SigmaFinite (μ.trim (ℱ.le i))
+  · induction j, hij using Nat.le_induction with
+    | base => rw [condExp_of_stronglyMeasurable (ℱ.le i) (hadp i) (hint i)]
+    | succ k hik ih =>
+      have : SigmaFinite (μ.trim (ℱ.le k)) := sigmaFiniteTrim_mono (ℱ.le k) (ℱ.mono hik)
+      exact ih.trans ((condExp_mono (hint k) integrable_condExp (hf k)).trans
+        (ℱ.condExp_condExp (f (k + 1)) hik).le)
+  · simpa only [condExp_of_not_sigmaFinite (ℱ.le i) hfin] using hf i
+
+/-- A strongly adapted, integrable process indexed by `ℕ` is a supermartingale if its
+one-step conditional expectations are almost surely bounded above by its current values.
+Unlike `supermartingale_nat`, this does not require the measure to be finite. -/
+theorem supermartingale_nat_of_condExp_succ_le (hadp : StronglyAdapted ℱ f)
+    (hint : ∀ i, Integrable (f i) μ) (hf : ∀ i, μ[f (i + 1) | ℱ i] ≤ᵐ[μ] f i) :
+    Supermartingale f ℱ μ := by
+  rw [← neg_neg f]
+  refine (submartingale_nat_of_le_condExp_succ hadp.neg (fun i ↦ (hint i).neg) fun i ↦
+    EventuallyLE.trans ?_ (condExp_neg ..).symm.le).neg
+  filter_upwards [hf i] with x hx using neg_le_neg hx
+
+end OfSucc
 
 section Sampling
 
@@ -167,6 +208,17 @@ theorem Martingale.indicator {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Me
     Martingale (fun t ↦ s.indicator (X t)) ℱ μ := by
   refine ⟨fun t ↦ (hX.stronglyMeasurable t).indicator (hs t), fun i j hij ↦ ?_⟩
   exact (condExp_indicator (hX.integrable j) (hs i)).trans (hX.condExp_ae_eq hij).indicator
+
+/-- Restricting the measure to an event measurable at every time preserves the martingale
+property, when the measure is σ-finite on every level of the filtration. In particular, for an
+index with a bottom element it suffices that the event be measurable at the bottom time. -/
+theorem Martingale.restrict {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : Martingale X ℱ μ)
+    {s : Set Ω} (hs : ∀ t, MeasurableSet[ℱ t] s) :
+    Martingale X ℱ (μ.restrict s) :=
+  ⟨hX.stronglyAdapted, fun i j hij ↦ (condExp_restrict_ae_eq_restrict (ℱ.le i) (hs i)
+    (hX.integrable j)).trans (ae_restrict_of_ae (hX.condExp_ae_eq hij))⟩
 
 section NormAndMultipliers
 

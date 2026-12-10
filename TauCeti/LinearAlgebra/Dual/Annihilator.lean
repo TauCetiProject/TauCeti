@@ -17,7 +17,8 @@ when a Hom cocycle space is computed using an embedding into an injective module
 Equivalently, every functional on `V` vanishing on the inverse image of `S` is the
 pullback of a functional on the quotient `W ⧸ S`. Conversely, over any commutative ring, a
 functional factoring through a quotient `V ⧸ U` annihilates `U`
-(`Submodule.comp_mkQ_mem_dualAnnihilator`).
+(`Submodule.comp_mkQ_mem_dualAnnihilator`). A functional annihilates a submodule exactly when it
+vanishes on a basis of it (`Submodule.mem_dualAnnihilator_iff_forall_basis`).
 
 For complementary submodules `p` and `q`, over any commutative ring, restriction to `p`
 identifies the annihilator of `q` with the dual of `p`
@@ -26,7 +27,8 @@ identifies the annihilator of `q` with the dual of `p`
 The dual map `f^* : N^* → M^*` of a linear map `f : M → N` exchanges kernel and cokernel up to
 duality. Over any commutative ring, `ker f^*` is the space of functionals vanishing on `range f`,
 which is `(coker f)^*` (`LinearMap.kerDualMapEquiv`). Over a field, `coker f^* = M^* ⧸ range f^*`
-is `(ker f)^*` by restriction (`LinearMap.cokerDualMapEquiv`).
+is `(ker f)^*` by restriction (`LinearMap.cokerDualMapEquiv`). So `ker f^*` is finite-dimensional
+when `coker f` is, and `coker f^*` when `ker f` is.
 
 The linear algebra of Lagrange multipliers follows over a field: if `DF` does not map `ker D` onto
 its codomain, then some nonzero functional `f` makes `f ∘ DF` a pullback `g ∘ D`
@@ -42,6 +44,14 @@ theorem comp_mkQ_mem_dualAnnihilator {R V : Type*} [CommRing R] [AddCommGroup V]
     (U : Submodule R V) (ψ : Module.Dual R (V ⧸ U)) : ψ ∘ₗ U.mkQ ∈ U.dualAnnihilator := by
   rw [← U.range_dualMap_mkQ_eq, ← LinearMap.dualMap_apply']
   exact LinearMap.mem_range_self _ ψ
+
+/-- A functional annihilates a submodule exactly when it vanishes on a basis of it. -/
+theorem mem_dualAnnihilator_iff_forall_basis {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] {W : Submodule R M} (b : Module.Basis ι R W) (φ : Module.Dual R M) :
+    φ ∈ W.dualAnnihilator ↔ ∀ i, φ (b i) = 0 := by
+  rw [mem_dualAnnihilator]
+  refine ⟨fun h i ↦ h _ (b i).property, fun h w hw ↦ ?_⟩
+  exact LinearMap.congr_fun (b.ext (f₁ := φ ∘ₗ W.subtype) (f₂ := 0) h) ⟨w, hw⟩
 
 section IsCompl
 
@@ -136,6 +146,18 @@ noncomputable def cokerDualMapEquiv : (Dual K M ⧸ range f.dualMap) ≃ₗ[K] D
 theorem cokerDualMapEquiv_mk_apply (θ : Dual K M) (u : ker f) :
     f.cokerDualMapEquiv (Submodule.Quotient.mk θ) u = θ u := by
   simp [cokerDualMapEquiv]
+
+/-- The kernel of `f^*` is finite-dimensional when the cokernel of `f` is: it is the dual of the
+cokernel (`LinearMap.kerDualMapEquiv`). -/
+instance finiteDimensional_ker_dualMap [FiniteDimensional K (N ⧸ range f)] :
+    FiniteDimensional K (ker f.dualMap) :=
+  Module.Finite.equiv f.kerDualMapEquiv.symm
+
+/-- The cokernel of `f^*` is finite-dimensional when the kernel of `f` is: it is the dual of the
+kernel (`LinearMap.cokerDualMapEquiv`). -/
+instance finiteDimensional_quotient_range_dualMap [FiniteDimensional K (ker f)] :
+    FiniteDimensional K (Dual K M ⧸ range f.dualMap) :=
+  Module.Finite.equiv f.cokerDualMapEquiv.symm
 
 /-- The `finrank` of the kernel of `f^*` equals the `finrank` of the cokernel of `f`. When the
 cokernel is finite-dimensional this says the two spaces have the same dimension. -/

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.BasicOpen
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 
 /-!
 # Global sections of the twisting sheaves on projective space
@@ -21,7 +23,10 @@ twisting sheaves `𝒪(n)` on `Proj A`, over any commutative ring `R`:
 
 * for `n ≥ 0`, the map `A_n → Γ(Proj A, 𝒪(n))`, `r ↦ r / 1`, is an `R`-linear bijection, so the
   global sections of `𝒪(n)` are the forms of degree `n`;
-* for `n < 0`, `𝒪(n)` has no nonzero global sections.
+* for `n < 0`, `𝒪(n)` has no nonzero global sections;
+* for `m, n ≥ 0`, the global sections of `𝒪(m) ⊗ 𝒪(n)` are sums of products `s ⊗ t` of global
+  sections of `𝒪(m)` and `𝒪(n)`, since every form of degree `m + n` is a sum of products of forms
+  of degrees `m` and `n`.
 
 This is Hartshorne, Proposition II.5.13, the degreewise form of Theorem III.5.1(a). The
 hypothesis that `κ` has two elements cannot be dropped: for a single coordinate, `Proj A` is
@@ -45,12 +50,17 @@ components, `q` is a form of degree `n` when `n ≥ 0`, and `q = 0` when `n < 0`
   through the constants `c / 1` (`TauCeti.SymmetricAlgebra.val_baseRingToGlobalSections_apply`).
 * `TauCeti.SymmetricAlgebra.twistingSheaf_top_eq_zero_of_neg`: for `n < 0`, every global section
   of `𝒪(n)` vanishes.
+* `TauCeti.SymmetricAlgebra.surjective_sectionsFunctor_μ_twistingSheaf`: for `m, n : ℕ`, the
+  tensor map `Γ(Proj A, 𝒪(m)) ⊗ Γ(Proj A, 𝒪(n)) → Γ(Proj A, 𝒪(m) ⊗ 𝒪(n))` is surjective.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Proposition II.5.13 and
   Theorem III.5.1(a).
 * [Stacks, Lemma 30.8.1 (01XS)](https://stacks.math.columbia.edu/tag/01XS)
+* `TauCeti.SymmetricAlgebra.surjective_sectionsFunctor_μ_twistingSheaf` is adapted from
+  [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+  `QPainleve/AlgebraicGeometry/ProjectiveSpectrum/TwistingSheaf/Multiplication.lean`.
 -/
 
 public section
@@ -211,5 +221,52 @@ theorem homogeneousSubmoduleLinearEquivTwistingSheafTop_apply (j : ℕ) (b : Mod
     homogeneousSubmoduleLinearEquivTwistingSheafTop j b r =
       Proj.toTwistingSheaf 𝒜 (rfl : (j : ℤ) = j) ⊤ r :=
   (rfl)
+
+open Functor.LaxMonoidal in
+/-- **Products of global sections of twisting sheaves.** For `M` free of rank at least two and
+`m, n : ℕ`, every global section of `𝒪(m) ⊗ 𝒪(n)` on `Proj (Sym M)` is a sum of tensor products
+`s ⊗ t` of global sections of `𝒪(m)` and `𝒪(n)`: the tensor map of the sections functor is
+surjective. Under `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` it is multiplication of forms, and every form of
+degree `m + n` is a sum of products of forms of degrees `m` and `n`. -/
+theorem surjective_sectionsFunctor_μ_twistingSheaf (m n : ℕ) (b : Module.Basis κ R M)
+    [Nontrivial κ] :
+    Function.Surjective
+      (μ (Scheme.Modules.sectionsFunctor ⊤) (Proj.twistingSheaf 𝒜 m) (Proj.twistingSheaf 𝒜 n)) := by
+  let e := Proj.twistingSheaf.tensorObjIso (ι R M) (ι_mem_homogeneousSubmodule R M)
+    (iSup_basicOpen_ι_eq_top R M id (by simp)) (m : ℤ) n
+  let t := μ (Scheme.Modules.sectionsFunctor ⊤) (Proj.twistingSheaf 𝒜 m) (Proj.twistingSheaf 𝒜 n)
+  let eTop := (Scheme.Modules.sectionsFunctor ⊤).map e.hom
+  -- Transport along `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` and write the target section as `p / 1` for a form
+  -- `p` of degree `m + n`.
+  have he := ConcreteCategory.bijective_of_isIso eTop
+  let d : 𝒜 (m + n) →+
+      (Scheme.Modules.sectionsFunctor ⊤).obj (Proj.twistingSheaf 𝒜 ((m : ℤ) + n)) :=
+    Proj.toTwistingSheaf 𝒜 (Nat.cast_add m n) ⊤
+  intro s
+  obtain ⟨p, hp⟩ := (bijective_toTwistingSheaf_top (m + n) b).surjective (eTop s)
+  let P := LinearMap.range (t ≫ eTop).hom
+  suffices hP : d p ∈ P by
+    obtain ⟨z, hz⟩ := LinearMap.mem_range.mp hP
+    rw [ConcreteCategory.comp_apply] at hz
+    exact ⟨z, he.injective (hz.trans hp)⟩
+  have hmn : 𝒜 m * 𝒜 n = 𝒜 (m + n) := by rw [← pow_add]
+  have hm : (p : _root_.SymmetricAlgebra R M) ∈ 𝒜 m * 𝒜 n := hmn.ge p.property
+  -- A product `x * y` of forms of degrees `m` and `n` is the image of `(x / 1) ⊗ (y / 1)`.
+  refine Submodule.mul_induction_on' (C := fun q hq ↦
+    d ⟨q, hmn.le hq⟩ ∈ P) (fun x hx y hy ↦ ?_)
+    (fun x hx y hy h₁ h₂ ↦ ?_) hm
+  · let x' := Proj.toTwistingSheaf 𝒜 (rfl : (m : ℤ) = m) ⊤ ⟨x, hx⟩
+    let y' := Proj.toTwistingSheaf 𝒜 (rfl : (n : ℤ) = n) ⊤ ⟨y, hy⟩
+    refine LinearMap.mem_range.mpr ⟨x' ⊗ₜ y', ?_⟩
+    rw [ConcreteCategory.comp_apply]
+    have hmul := Proj.twistingSheaf.tensorObjIso_hom_app_tmulRight (ι R M)
+      (ι_mem_homogeneousSubmodule R M) (iSup_basicOpen_ι_eq_top R M id (by simp)) (m : ℤ) n ⊤
+      x' y'
+    rw [Scheme.Modules.tmulRight_apply] at hmul
+    exact (Scheme.Modules.sectionsFunctor_map_hom_apply ⊤ e.hom _).trans
+      (hmul.trans (Proj.mul_toTwistingSheaf rfl rfl ⊤ ⟨x, hx⟩ ⟨y, hy⟩))
+  · have hadd := P.add_mem h₁ h₂
+    rw [← map_add d] at hadd
+    simpa only [AddMemClass.mk_add_mk] using hadd
 
 end TauCeti.SymmetricAlgebra

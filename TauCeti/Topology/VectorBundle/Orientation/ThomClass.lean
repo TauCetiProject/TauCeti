@@ -121,6 +121,11 @@ stated in degree `finrank ℝ F`, so `isThomClass_thomClass` transports it along
   which a linear trivialization reads the orientation as a single orientation `ω` of the model
   fibre, the Thom class restricts to the pull-back of the generator selected by `ω` along the
   projection to the fibre.
+* `TauCeti.VectorBundleOrientation.singularCohomologyMap_thomPairMapOfNeZero_thomClass_of_mapsTo`:
+  over such a set, its pull-back along any map into the total space lying over the set is the
+  pull-back of that generator along the fibre coordinate `x ↦ (e (f x)).2` of the map;
+  `TauCeti.VectorBundleOrientation.singularCohomologyMap_thomPairMapOfNeZero_thomClass` is its
+  special case for a section, with fibre coordinate `TauCeti.fiberCoord`.
 * `TauCeti.VectorBundleOrientation.thomClass_neg`: reversing the orientation negates it.
 * `TauCeti.VectorBundleOrientation.singularCohomologyMap_pullbackThomPairMap_thomClass`: it is
   natural under pullback of bundles.
@@ -886,6 +891,49 @@ theorem singularCohomologyMap_thomPairOver_thomClass (e : Trivialization F (π F
   -- Mathematical step: the Thom class restricts on that fibre to the generator selected by the
   -- fibre orientation, which `e` reads as `ω`.
   rw [o.singularCohomologyMap_fiberThomPairMap_thomClass hF e (hW hb), ho b hb]
+
+/-- **The Thom class pulled back along a map over an oriented trivializing set.** Let `e` be a
+linear trivialization reading the orientation of every fibre over a set `W` inside its base set as
+the same orientation `ω` of `F`, and let `f : X → E` be a continuous map into the part of `E` over
+`W`, nonzero off a set `S ⊆ X`. The pull-back of the Thom class along `f`, as a map of pairs
+`(X, X ∖ S) ⟶ (E, E₀)`, is the pull-back of the generator of `Hⁿ⁺¹(F, F ∖ {0}; ℤ)` selected by `ω`
+along the fibre coordinate `σ x = (e (f x)).2` of `f`. -/
+theorem singularCohomologyMap_thomPairMapOfNeZero_thomClass_of_mapsTo {X : Type w}
+    [TopologicalSpace X] (f : C(X, TotalSpace F E)) (e : Trivialization F (π F E))
+    [e.IsLinear ℝ] {W : Set B} (hW : W ⊆ e.baseSet) (hfW : ∀ x, (f x).proj ∈ W)
+    {ω : Orientation ℝ F (Fin (n + 1))}
+    (ho : ∀ b (hb : b ∈ W), e.mapOrientation (Fin (n + 1)) (hW hb) (o b) = ω) {S : Set X}
+    (hS : ∀ x ∉ S, (f x).snd ≠ 0) (σ : C(X, F)) (hσ : ∀ x, σ x = (e (f x)).2) :
+    TopPair.singularCohomologyMap (thomPairMapOfNeZero f hS) (n + 1) (o.thomClass hF) =
+      TopPair.singularCohomologyMap
+        (TopPair.ofSubsetMap (TopCat.ofHom σ)
+          (mapsTo_compl_of_eq_trivialization_snd f hfW hS e hW hσ))
+        (n + 1) (ω.localCohomologyClass hF) := by
+  rw [← thomPairOverMapOfNeZero_comp f hfW hS, TopPair.singularCohomologyMap_comp_apply,
+    o.singularCohomologyMap_thomPairOver_thomClass hF e hW ho,
+    ← TopPair.singularCohomologyMap_comp_apply,
+    thomPairOverMapOfNeZero_comp_thomPairOverIso f hfW hS e hW σ hσ]
+
+/-- **The Thom class pulled back along a section over an oriented trivializing set.** Let `e` be a
+linear trivialization reading the orientation of every fibre over a set `W` inside its base set as
+the same orientation `ω` of `F`, and let `s` be a continuous section nonzero on `W` off a set
+`S ⊆ W`. The pull-back of the Thom class along `s`, as a map of pairs `(W, W ∖ S) ⟶ (E, E₀)`, is
+the pull-back of the generator of `Hⁿ⁺¹(F, F ∖ {0}; ℤ)` selected by `ω` along the fibre coordinate
+`x ↦ (e (s x)).2` of `s`. -/
+theorem singularCohomologyMap_thomPairMapOfNeZero_thomClass {s : ∀ b, E b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (e : Trivialization F (π F E))
+    [e.IsLinear ℝ] {W : Set B} (hW : W ⊆ e.baseSet) {ω : Orientation ℝ F (Fin (n + 1))}
+    (ho : ∀ b (hb : b ∈ W), e.mapOrientation (Fin (n + 1)) (hW hb) (o b) = ω) {S : Set W}
+    (hS : ∀ x ∉ S, s x.val ≠ 0) :
+    TopPair.singularCohomologyMap
+        (thomPairMapOfNeZero ⟨fun x : W ↦ TotalSpace.mk' F x.val (s x.val),
+          hs.comp continuous_subtypeVal⟩ hS) (n + 1) (o.thomClass hF) =
+      TopPair.singularCohomologyMap
+        (TopPair.ofSubsetMap (TopCat.ofHom (fiberCoord hs e hW))
+          fun x hx ↦ (fiberCoord_eq_zero_iff hs e hW x).not.2 (hS x hx))
+        (n + 1) (ω.localCohomologyClass hF) :=
+  o.singularCohomologyMap_thomPairMapOfNeZero_thomClass_of_mapsTo hF _ e hW (fun x ↦ x.property)
+    ho hS (fiberCoord hs e hW) (fiberCoord_apply hs e hW)
 
 /-- Reversing the orientation negates the Thom class. -/
 @[simp]

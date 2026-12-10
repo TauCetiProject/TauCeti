@@ -10,15 +10,18 @@ public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.CategoryTheory.Filtered.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.Ind
 public import Mathlib.CategoryTheory.ObjectProperty.Ind
+public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.RingHom.Etale
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
+import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.Algebra.Category.AlgCat.FilteredColimits
 import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Category.CommAlgCat.Localization
 import TauCeti.RingTheory.Flat.Colimit
+import TauCeti.RingTheory.QuasiFinite.Basic
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 import TauCeti.RingTheory.RingHom.Etale
 
@@ -43,6 +46,8 @@ fact that filtered colimits of flat modules are flat.
 * `TauCeti.Algebra.IndEtale.exists_etale_aeval_eq_zero`: a polynomial equation satisfied by
   finitely many elements of an ind-étale algebra is already satisfied at an étale stage.
 * `TauCeti.Algebra.IndEtale.flat`: an ind-étale algebra is flat (Stacks, Lemma 10.39.3 (05UU)).
+* `TauCeti.Algebra.IndEtale.isAlgebraic`: an ind-étale algebra over a domain is algebraic, as
+  étale algebras are quasi-finite.
 * `TauCeti.Algebra.IndEtale.baseChange`: ind-étale algebras remain ind-étale after arbitrary
   extension of scalars.
 * `TauCeti.Algebra.IndEtale.of_isLocalization`: every localization is ind-étale, as the filtered
@@ -137,6 +142,17 @@ instance flat [IndEtale R S] : Module.Flat R S := by
     have := hD j
     inferInstanceAs (Module.Flat R (pres.diag.obj j))
   exact Module.Flat.of_isColimit (isColimitOfPreserves G pres.isColimit)
+
+variable (R S) in
+/-- **Ind-étale algebras over a domain are algebraic.** Every element of an ind-étale algebra over
+a domain `R` comes from an étale `R`-algebra, which is quasi-finite and hence algebraic over `R`
+(`Algebra.QuasiFinite.isAlgebraic`). -/
+instance isAlgebraic [IsDomain R] [IndEtale R S] : _root_.Algebra.IsAlgebraic R S where
+  isAlgebraic x := by
+    obtain ⟨D, _, _, _, g, y, hy, -⟩ := exists_etale_aeval_eq_zero (R := R) ![x] 0 (map_zero _)
+    have hx : g (y 0) = x := by simpa using congrFun hy 0
+    rw [← hx]
+    exact (_root_.Algebra.IsAlgebraic.isAlgebraic (y 0)).algHom g
 
 /-- Ind-étale algebras are stable under arbitrary base change: tensoring a filtered étale
 presentation with the new base preserves both the colimit and étaleness of its stages. -/

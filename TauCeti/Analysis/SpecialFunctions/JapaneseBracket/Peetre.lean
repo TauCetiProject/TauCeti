@@ -96,6 +96,9 @@ The brackets are written out as `(1 + ‖x‖ ^ 2) ^ (s / 2)`, the weight of Mat
   `a, R > 0`, every power `⟨ξ⟩ ^ u` is at most a constant times `R ^ u`.
 * `TauCeti.one_add_norm_smul_sq_rpow_le_max_mul_rpow`: on an annulus `0 < c ≤ ‖ζ‖ ≤ d`, the
   bracket power `(1 + ‖t ζ‖ ^ 2) ^ (u / 2)` is `O(t ^ u)` for `t ≥ 1`.
+* `TauCeti.exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt`: for `d' < d` and `M ≥ 0`
+  there is `r₀ > 0` with `M ρ ⟨ξ⟩ ^ d' ≤ (1 + ρ ⟨ξ⟩ ^ d) / 2` for `0 ≤ ρ < r₀`, so a weight of
+  lower order is relatively small for small parameters.
 
 ## References
 
@@ -537,5 +540,60 @@ theorem one_add_norm_smul_sq_rpow_le_max_mul_rpow [SeminormedAddCommGroup E] [No
   have hhi := mul_self_le_mul_self (by positivity) (mul_le_mul_of_nonneg_left hζ.2 ht0.le)
   exact one_add_norm_sq_rpow_le_max_mul_rpow (by positivity) ht0
     ⟨by rw [htζ]; nlinarith, by rw [htζ]; nlinarith [one_le_pow₀ (n := 2) ht]⟩ u
+
+/-- **A weight of lower order is relatively small for small parameters.** For orders `d' < d`
+and every `M ≥ 0` there is `r₀ > 0` with `M ρ ⟨ξ⟩ ^ d' ≤ (1 + ρ ⟨ξ⟩ ^ d) / 2` for all `ξ` and
+`0 ≤ ρ < r₀`: the relative size `ρ ⟨ξ⟩ ^ d' / (1 + ρ ⟨ξ⟩ ^ d)` of a perturbation of order `d'` of a
+symbol of order `d` is uniformly small as `ρ → 0`. At large frequencies the ratio is at most
+`⟨ξ⟩ ^ (d' - d)`; on the remaining bounded set of frequencies it is at most a constant times
+`ρ`. -/
+theorem exists_pos_forall_mul_one_add_norm_sq_rpow_le_of_lt {d d' : ℝ} (hd : d' < d) {M : ℝ}
+    (hM : 0 ≤ M) :
+    ∃ r₀ : ℝ, 0 < r₀ ∧ ∀ ξ : E, ∀ ρ : ℝ, 0 ≤ ρ → ρ < r₀ →
+      M * (ρ * (1 + ‖ξ‖ ^ 2) ^ (d' / 2)) ≤ (1 + ρ * (1 + ‖ξ‖ ^ 2) ^ (d / 2)) / 2 := by
+  set ε := d - d'
+  have hε : 0 < ε := sub_pos.2 hd
+  -- Beyond `1 + ‖ξ‖² ≥ Λ` the ratio `⟨ξ⟩ ^ (d' - d) ≤ Λ ^ (-ε / 2)` is at most `1 / (2 (M + 1))`.
+  set Λ : ℝ := (2 * (M + 1)) ^ (2 / ε)
+  have hΛ : 1 ≤ Λ := Real.one_le_rpow (by linarith) (by positivity)
+  have hΛε : Λ ^ (-ε / 2) = (2 * (M + 1))⁻¹ := by
+    rw [← Real.rpow_mul (by linarith), show 2 / ε * (-ε / 2) = -1 by field_simp,
+      Real.rpow_neg_one]
+  have hfac : M * (2 * (M + 1))⁻¹ ≤ 1 / 2 := by
+    rw [← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+    linarith
+  set r₀ : ℝ := (2 * (M + 1) * Λ ^ (|d'| / 2))⁻¹
+  refine ⟨r₀, by positivity, fun ξ ρ hρ hρr ↦ ?_⟩
+  set a : ℝ := 1 + ‖ξ‖ ^ 2
+  have ha : 1 ≤ a := le_add_of_nonneg_right (by positivity)
+  have ha0 : 0 < a := by linarith
+  have hsplit : a ^ (d' / 2) = a ^ (d / 2) * a ^ (-ε / 2) := by
+    rw [← Real.rpow_add ha0]
+    congr 1
+    simp only [ε]
+    ring
+  rcases le_or_gt Λ a with haΛ | haΛ
+  · -- Large frequencies: `ρ a ^ (d' / 2) = ρ a ^ (d / 2) a ^ (-ε / 2)` and `a ^ (-ε / 2)` is small.
+    have hsmall : a ^ (-ε / 2) ≤ (2 * (M + 1))⁻¹ := by
+      rw [← hΛε]
+      exact Real.rpow_le_rpow_of_nonpos (by linarith) haΛ (by linarith)
+    calc M * (ρ * a ^ (d' / 2)) = M * a ^ (-ε / 2) * (ρ * a ^ (d / 2)) := by rw [hsplit]; ring
+      _ ≤ M * (2 * (M + 1))⁻¹ * (1 + ρ * a ^ (d / 2)) := by gcongr; linarith
+      _ ≤ 1 / 2 * (1 + ρ * a ^ (d / 2)) := by gcongr
+      _ = (1 + ρ * a ^ (d / 2)) / 2 := by ring
+  · -- Bounded frequencies: `a ^ (d' / 2) ≤ Λ ^ (|d'| / 2)`, and `ρ` is small.
+    have hbd : a ^ (d' / 2) ≤ Λ ^ (|d'| / 2) :=
+      calc a ^ (d' / 2) ≤ a ^ (|d'| / 2) :=
+            Real.rpow_le_rpow_of_exponent_le ha (by linarith [le_abs_self d'])
+        _ ≤ Λ ^ (|d'| / 2) := Real.rpow_le_rpow (by linarith) haΛ.le (by positivity)
+    have hρ' : ρ * Λ ^ (|d'| / 2) ≤ (2 * (M + 1))⁻¹ := by
+      calc ρ * Λ ^ (|d'| / 2) ≤ r₀ * Λ ^ (|d'| / 2) := by gcongr
+        _ = (2 * (M + 1))⁻¹ := by
+          simp only [r₀]
+          field_simp
+    calc M * (ρ * a ^ (d' / 2)) ≤ M * (ρ * Λ ^ (|d'| / 2)) := by gcongr
+      _ ≤ M * (2 * (M + 1))⁻¹ := by gcongr
+      _ ≤ 1 / 2 := hfac
+      _ ≤ (1 + ρ * a ^ (d / 2)) / 2 := by gcongr; linarith [show 0 ≤ ρ * a ^ (d / 2) by positivity]
 
 end TauCeti

@@ -40,6 +40,9 @@ on `H`.
   (`mem_spectralIntegral_domain_iff`, `spectralIntegral_star_domain`,
   `mem_spectralIntegral_domain_iff_memLp`, and
   `mem_spectralIntegral_domain_iff_integrable_norm_sq`).
+* `ProjValMeasure.spectralIntegral_domain_le_of_ae_norm_sq_le` and
+  `ProjValMeasure.spectralIntegral_domain_le_of_ae_norm_le`: almost-everywhere affine growth
+  bounds give inclusion of full spectral domains, without sign conditions on the coefficients.
 * `ProjValMeasure.dense_spectralIntegral_domain`,
   `ProjValMeasure.spectralIntegral_hasCore_iSup_range_proj`, and
   `ProjValMeasure.spectralIntegral_hasCore_iSup_range_proj_norm_le`: the domain of
@@ -96,6 +99,13 @@ on `H`.
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill, 1991, Theorem 13.24.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Graduate Texts in
   Mathematics 265, Springer, 2012, Section 4.3.
+
+## Kernels and spectral atoms
+
+The ambient kernel consists of vectors where the symbol vanishes almost everywhere
+for the diagonal measure, equivalently the range of its zero-set projection.
+The integral is injective exactly when that projection vanishes. These criteria
+include domain membership and support spectral-atom and eigenspace calculations.
 -/
 
 public section
@@ -237,6 +247,50 @@ theorem mem_spectralIntegral_domain_iff_integrable_norm_sq (P : ProjValMeasure X
     x ∈ (P.spectralIntegral f hf).domain ↔ Integrable (fun t => ‖f t‖ ^ 2) (P.diag x) :=
   (P.mem_spectralIntegral_domain_iff_memLp hf x).trans
     (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable)
+
+/-- A squared-norm affine bound for one vector's diagonal measure preserves its admission.
+The real coefficients need no sign assumptions. -/
+theorem mem_spectralIntegral_domain_of_ae_norm_sq_le (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {a b : ℝ} {x : H}
+    (hx : x ∈ (P.spectralIntegral f hf).domain)
+    (h : ∀ᵐ t ∂P.diag x, ‖g t‖ ^ 2 ≤ a + b * ‖f t‖ ^ 2) :
+    x ∈ (P.spectralIntegral g hg).domain := by
+  have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf x).1 hx
+  apply (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hg x).2
+  apply ((integrable_const a).add (hi.const_mul b)).mono'
+    (hg.norm.pow_const 2).aestronglyMeasurable
+  filter_upwards [h] with t ht
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (‖g t‖))]
+  exact ht
+
+/-- An ordinary affine norm bound for one diagonal measure preserves the same vector's
+spectral admission, without sign assumptions on the coefficients. -/
+theorem mem_spectralIntegral_domain_of_ae_norm_le (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {a b : ℝ} {x : H}
+    (hx : x ∈ (P.spectralIntegral f hf).domain)
+    (h : ∀ᵐ t ∂P.diag x, ‖g t‖ ≤ a + b * ‖f t‖) :
+    x ∈ (P.spectralIntegral g hg).domain := by
+  apply P.mem_spectralIntegral_domain_of_ae_norm_sq_le hf hg hx
+    (a := 2 * a ^ 2) (b := 2 * b ^ 2)
+  filter_upwards [h] with t ht
+  have hs := (sq_le_sq₀ (norm_nonneg (g t)) (le_trans (norm_nonneg (g t)) ht)).2 ht
+  nlinarith [sq_nonneg (a - b * ‖f t‖)]
+
+/-- Squared-norm affine growth gives inclusion of the full spectral domains. -/
+theorem spectralIntegral_domain_le_of_ae_norm_sq_le (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {a b : ℝ}
+    (h : ∀ᶠ t in P.ae, ‖g t‖ ^ 2 ≤ a + b * ‖f t‖ ^ 2) :
+    (P.spectralIntegral f hf).domain ≤ (P.spectralIntegral g hg).domain := by
+  intro x hx
+  exact P.mem_spectralIntegral_domain_of_ae_norm_sq_le hf hg hx (P.ae_diag_of_ae x h)
+
+/-- Ordinary affine norm growth gives inclusion of the full spectral domains. -/
+theorem spectralIntegral_domain_le_of_ae_norm_le (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g) {a b : ℝ}
+    (h : ∀ᶠ t in P.ae, ‖g t‖ ≤ a + b * ‖f t‖) :
+    (P.spectralIntegral f hf).domain ≤ (P.spectralIntegral g hg).domain := by
+  intro x hx
+  exact P.mem_spectralIntegral_domain_of_ae_norm_le hf hg hx (P.ae_diag_of_ae x h)
 
 /-- Every bounded Borel operator `P.integral g` leaves the domain of `P.spectralIntegral f hf`
 invariant. -/
@@ -943,6 +997,19 @@ theorem isSelfAdjoint_spectralIntegral_ofReal (P : ProjValMeasure X H) {f : X �
   (P.isSelfAdjoint_spectralIntegral_iff _).2
     (Eventually.of_forall fun t => Complex.conj_ofReal (f t))
 
+/-- Nonnegativity almost everywhere for this vector's diagonal measure gives a nonnegative
+diagonal form. The real multiplier may be negative elsewhere. -/
+theorem re_inner_spectralIntegral_ofReal_nonneg (P : ProjValMeasure X H)
+    {f : X → ℝ} (hf : Measurable f)
+    (x : (P.spectralIntegral (fun t ↦ (f t : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf)).domain)
+    (hpos : ∀ᵐ t ∂P.diag x, 0 ≤ f t) :
+    0 ≤ (inner ℂ (x : H) (P.spectralIntegral (fun t ↦ (f t : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) x)).re := by
+  rw [P.inner_spectralIntegral_apply, P.integral_polarizedComplexMeasure_self,
+    integral_complex_ofReal, Complex.ofReal_re]
+  exact integral_nonneg_of_ae hpos
+
 /-- **Existence and uniqueness of the unbounded spectral integral.** For a normalized
 projection-valued measure `P` on an arbitrary measurable space `X` and a measurable symbol
 `f : X → ℂ`, there is a unique partial linear operator `T : H →ₗ.[ℂ] H` whose domain is the
@@ -967,6 +1034,49 @@ theorem existsUnique_spectralIntegral (P : ProjValMeasure X H) (f : X → ℂ) (
       P.norm_sq_spectralIntegral_apply hf, by simp,
       P.inner_adjoint_spectralIntegral_apply hf⟩,
     fun _ hT => P.eq_spectralIntegral_of_domain_of_inner hf hT.1 hT.2.1⟩
+
+/-- An ambient vector belongs to the kernel precisely when the symbol is zero
+almost everywhere for its diagonal measure. This condition also gives domain membership. -/
+theorem mem_ker_spectralIntegral_iff_ae_eq_zero (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (x : H) :
+    x ∈ (P.spectralIntegral f hf).ker ↔ f =ᵐ[P.diag x] 0 := by
+  rw [LinearPMap.mem_ker_iff]
+  constructor
+  · rintro ⟨y, rfl, hy⟩
+    exact (P.spectralIntegral_apply_eq_zero_iff hf y).1 hy
+  · intro h
+    have hx := P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction
+      hf (g := 0) (by simpa using h)
+    exact ⟨⟨x, hx⟩, rfl, (P.spectralIntegral_apply_eq_zero_iff hf ⟨x, hx⟩).2 h⟩
+
+/-- Kernel membership is equivalent to being fixed by the zero-set projection. -/
+theorem mem_ker_spectralIntegral_iff_proj_apply_eq_self (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (x : H) :
+    x ∈ (P.spectralIntegral f hf).ker ↔
+      P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) x = x := by
+  have hZ : MeasurableSet {t | f t = 0} := hf (measurableSet_singleton 0)
+  rw [P.mem_ker_spectralIntegral_iff_ae_eq_zero hf]
+  simp only [Filter.EventuallyEq, Pi.zero_apply]
+  exact MeasureTheory.ae_iff.trans (P.proj_apply_eq_self_iff hZ x).symm
+
+/-- The ambient kernel is the range of the zero-set spectral projection. -/
+theorem ker_spectralIntegral (P : ProjValMeasure X H) {f : X → ℂ}
+    (hf : Measurable f) :
+    (P.spectralIntegral f hf).ker =
+      LinearMap.range (P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) : H →ₗ[ℂ] H) := by
+  ext x
+  rw [P.mem_ker_spectralIntegral_iff_proj_apply_eq_self hf]
+  exact (LinearMap.IsIdempotentElem.mem_range_iff
+    (ContinuousLinearMap.isIdempotentElem_toLinearMap_iff.2 (P.proj_idem _ _))).symm
+
+/-- The spectral integral is injective on its actual domain precisely when its
+zero-set projection vanishes. No pointwise nonvanishing hypothesis is required. -/
+theorem injective_spectralIntegral_iff_proj_eq_zero (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) :
+    Function.Injective (P.spectralIntegral f hf) ↔
+      P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0 := by
+  rw [← LinearPMap.ker_eq_bot, P.ker_spectralIntegral hf]
+  exact (P.proj_eq_zero_iff_range_eq_bot (hf (measurableSet_singleton 0))).symm
 
 end ProjValMeasure
 end TauCeti

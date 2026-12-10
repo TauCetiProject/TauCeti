@@ -25,7 +25,7 @@ Relations of a presentation are frequently written as the vanishing of `(ad x) ^
 relations for a Cartan matrix are the standard example — and such a relation says nothing about the
 presented algebra until it is known to be carried along by the map that checks it. That transport
 is `LieHom.map_ad_pow`, which lives in `TauCeti/Algebra/Lie/Basic.lean` and is imported here. The
-imported companion is `TauCeti.ad_neg_pow_apply_eq_zero`, which carries
+imported companion is `TauCeti.ad_neg_pow_apply_eq_zero_iff`, which carries
 such a vanishing result from `x` to `-x`; equivalently, `x` and `-x` have the same Engel subalgebra
 (`LieSubalgebra.engel_neg`), the elements on which their adjoint actions are locally nilpotent.
 
