@@ -127,6 +127,15 @@ theorem memLp_areaTransferCoeff_endCutoff (q : Puncture) (hp : 2 ≤ p) {T : ℝ
     (memLp_transferCoeff_endCutoff q hT) (by positivity : (0 : ℝ) < 2 * π)
     (ae_of_all _ (two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q))
 
+/-- Beyond the height `T + 1` of the end chart of `q`, the `W^{1,p}` jet coefficient of the
+transfer with the end cutoff at the height `T` is that of the cutoff `1`. -/
+theorem areaTransferCoeff_endCutoff_of_add_one_le {q : Puncture} {T : ℝ} {ζ : ℝ × ℝ}
+    (hζ : T + 1 ≤ ζ.1) :
+    (positiveEndBandChart q).areaTransferCoeff (V := V) p cylindricalWeight (endCutoff q T) ζ =
+      (positiveEndBandChart q).areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) ζ := by
+  rw [ConformalBandChart.areaTransferCoeff_def, ConformalBandChart.areaTransferCoeff_def,
+    transferCoeff_endCutoff_of_add_one_le hζ]
+
 variable [Fact (1 ≤ p)]
 
 /-- **The far-end transfer on `W^{1,p}`.** For `2 ≤ p < ∞`, the `W^{1,p}` transfer along the end

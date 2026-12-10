@@ -52,8 +52,12 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
   of its derivative.
 * `HasFDerivAt.injective_of_eventuallyEq_id`: a map with a differentiable local left inverse has
   injective derivative.
+* `HasFDerivAt.comp_self_of_apply_eq`: at a fixed point `x` of `f`, the second iterate `f ∘ f` has
+  derivative `f' ∘ f'`.
 * `TauCeti.differentiableAt_iterate`: an iterate is differentiable at a point where the map is
   differentiable along its orbit.
+* `TauCeti.differentiableAt_iterate_iterate_apply`: every iterate is differentiable at every point
+  of an orbit along which the map is differentiable.
 * `TauCeti.fderiv_comp_eq_zero_iff_of_isInvertible`: `b` is a critical point of `f ∘ φ` exactly
   when `φ b` is a critical point of `f`, if the differential of `φ` at `b` is invertible.
 * `TauCeti.ker_fderiv_comp_of_injective`: postcomposing `f` with a map whose differential at
@@ -63,6 +67,8 @@ scalars `𝕜`; for instance, for `f` on `ℂ`,
 * `TauCeti.exists_norm_fderiv_le_mul_norm_fderiv_comp`: conversely, if moreover the differential
   of `φ` there has a continuous right inverse, the differential of `f` is at most a fixed multiple
   of that of `f ∘ φ`.
+* `TauCeti.eventually_fderiv_eq_zero_iff_of_eventuallyEq_comp`: hence near such a point `y` is a
+  critical point of `f ∘ φ` exactly when `φ y` is a critical point of `f`.
 * `ContinuousLinearMap.fderiv_comp_right_of_rightInverse`,
   `ContinuousLinearMap.fderiv_comp_left_of_leftInverse`: the chain rule for precomposition with a
   split surjection and postcomposition with a split injection, with no differentiability
@@ -117,6 +123,13 @@ theorem _root_.HasFDerivAt.injective_of_eventuallyEq_id {f : E → F} {g : F →
   exact Function.LeftInverse.injective fun a => by
     simpa using congrArg (fun L : E →L[𝕜] E => L a) hcomp
 
+/-- **The chain rule for a second iterate at a fixed point.** If `f` fixes `x` and has derivative
+`f'` there, then `f ∘ f` has derivative `f' ∘ f'` at `x`. This is the case `n = 2` of
+`HasFDerivAt.iterate`, written with composition rather than iterates and powers. -/
+theorem _root_.HasFDerivAt.comp_self_of_apply_eq {f : E → E} {f' : E →L[𝕜] E} {x : E}
+    (hf : HasFDerivAt f f' x) (hx : f x = x) : HasFDerivAt (f ∘ f) (f' ∘L f') x :=
+  (hx.symm ▸ hf).comp x hf
+
 /-- **Iterates are differentiable along differentiable orbits.** If `f` is differentiable at the
 first `n` points `f^[j] x`, `j < n`, of the orbit of `x`, then `f^[n]` is differentiable at `x`.
 Unlike `DifferentiableAt.iterate`, the point `x` need not be fixed. -/
@@ -126,6 +139,13 @@ theorem differentiableAt_iterate {f : E → E} {x : E} :
   | n + 1, h => by
     rw [Function.iterate_succ']
     exact (h n (by omega)).comp x (differentiableAt_iterate fun j hj ↦ h j (by omega))
+
+/-- **Iterates are differentiable along a differentiable orbit.** If `f` is differentiable at every
+point `f^[j] x` of the orbit of `x`, then every iterate `f^[k]` is differentiable at every point
+`f^[i] x` of that orbit. -/
+theorem differentiableAt_iterate_iterate_apply {f : E → E} {x : E}
+    (h : ∀ j, DifferentiableAt 𝕜 f (f^[j] x)) (k i : ℕ) : DifferentiableAt 𝕜 f^[k] (f^[i] x) :=
+  differentiableAt_iterate fun j _ ↦ by rw [← Function.iterate_add_apply]; exact h (j + i)
 
 /-- **Criticality does not depend on the coordinates.** If `f` is differentiable at `φ b` and
 the differential of `φ` at `b` is invertible, then `b` is a critical
@@ -202,6 +222,23 @@ theorem exists_norm_fderiv_le_mul_norm_fderiv_comp {f : E → G} {φ : F → E} 
       (mul_le_mul_of_nonneg_right ((norm_sub_le _ _).trans ?_) (norm_nonneg R))
     linarith [ContinuousLinearMap.opNorm_comp_le A (L - fderiv 𝕜 φ x)]
   nlinarith [norm_nonneg A, norm_nonneg R, norm_nonneg (A ∘L L)]
+
+/-- **Critical points correspond under a submersive change of coordinates.** If `g` agrees near `x`
+with `f ∘ φ`, where `φ` is differentiable near `x` with derivative continuous at `x` and having a
+continuous right inverse `R` there, and `f` is differentiable near `φ x`, then near `x` the point
+`y` is a critical point of `g` exactly when `φ y` is a critical point of `f`. -/
+theorem eventually_fderiv_eq_zero_iff_of_eventuallyEq_comp {f : E → G} {φ : F → E} {g : F → G}
+    {x : F} {R : E →L[𝕜] F} (hg : g =ᶠ[nhds x] f ∘ φ) (hφ : ∀ᶠ y in nhds x, DifferentiableAt 𝕜 φ y)
+    (hφ' : ContinuousAt (fderiv 𝕜 φ) x) (hR : fderiv 𝕜 φ x ∘L R = .id 𝕜 E)
+    (hf : ∀ᶠ y in nhds (φ x), DifferentiableAt 𝕜 f y) :
+    ∀ᶠ y in nhds x, fderiv 𝕜 g y = 0 ↔ fderiv 𝕜 f (φ y) = 0 := by
+  obtain ⟨K, -, hK⟩ := exists_norm_fderiv_le_mul_norm_fderiv_comp hg hφ hφ' hR
+  have hφx : ContinuousAt φ x := hφ.self_of_nhds.continuousAt
+  filter_upwards [hK, hg.eventuallyEq_nhds, hφ, hφx.eventually hf] with y hKy hgy hφy hfy
+  have hcomp : fderiv 𝕜 g y = fderiv 𝕜 f (φ y) ∘L fderiv 𝕜 φ y := by
+    rw [hgy.fderiv_eq, fderiv_comp y hfy hφy]
+  refine ⟨fun h ↦ norm_le_zero_iff.1 ?_, fun h ↦ by rw [hcomp, h, ContinuousLinearMap.zero_comp]⟩
+  simpa [h] using hKy
 
 /-- Precomposing a function between real normed spaces with scalar multiplication scales the
 norm of its Fréchet derivative by the absolute value of the scalar. -/

@@ -9,40 +9,80 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.RepresentationTheory.Basic
 
 /-!
-# Invariant bilinear forms from matrices
+# Bilinear forms of matrices under permutation representations
 
-A matrix invariant under simultaneous action on its row and column indices gives an
-invariant bilinear form on the free module. This holds for monoid actions over a
-commutative semiring, without assuming that the action maps are bijective.
+Precomposing a bilinear form on the free module `R[I]` with the linearized monoid actions
+`Representation.ofMulAction R Γ I g` and `Representation.ofMulAction R Δ I h` corresponds to
+reindexing its matrix in the standard basis `MonoidAlgebra.basis I R` by `(g • ·)` on rows and
+`(h • ·)` on columns. In particular, a matrix invariant under the action of `g` on rows and `h` on
+columns yields a bilinear form preserved by `Representation.ofMulAction R Γ I g` and
+`Representation.ofMulAction R Δ I h`. This holds for monoid actions over any commutative semiring,
+without assuming that the action maps are bijective.
+
+## Main results
+
+* `LinearMap.BilinForm.toMatrix_comp_ofMulAction`: the matrix of a bilinear form precomposed with
+  `Representation.ofMulAction` is the submatrix reindexed by the actions.
+* `Matrix.toBilin_comp_ofMulAction`: precomposing `Matrix.toBilin (MonoidAlgebra.basis I R) A`
+  with `Representation.ofMulAction` gives the bilinear form of `A.submatrix (g • ·) (h • ·)`.
+* `Matrix.toBilin_comp_ofMulAction_eq_self_iff`: precomposing `Matrix.toBilin` with
+  `Representation.ofMulAction` fixes the form if and only if the matrix is invariant under the
+  corresponding index actions.
+* `Matrix.toBilin_ofMulAction`: pointwise invariance of `Matrix.toBilin (MonoidAlgebra.basis I R) A`
+  under `Representation.ofMulAction` when `A (g • i) (h • j) = A i j`.
 -/
 
-public noncomputable section
+public section
 
 open MonoidAlgebra Representation
 
+variable {R Γ Δ I : Type*} [CommSemiring R] [Monoid Γ] [MulAction Γ I]
+  [Monoid Δ] [MulAction Δ I] [Fintype I] [DecidableEq I]
+
+namespace LinearMap.BilinForm
+
+/-- Precomposing a bilinear form on `R[I]` with linearized monoid actions reindexes its matrix in
+the standard basis by the actions on rows and columns. -/
+@[simp]
+theorem toMatrix_comp_ofMulAction (B : LinearMap.BilinForm R R[I]) (g : Γ) (h : Δ) :
+    (B.comp (ofMulAction R Γ I g) (ofMulAction R Δ I h)).toMatrix (MonoidAlgebra.basis I R) =
+      (B.toMatrix (MonoidAlgebra.basis I R)).submatrix (g • ·) (h • ·) := by
+  ext i j
+  simp [MonoidAlgebra.basis_apply]
+
+end LinearMap.BilinForm
+
 namespace Matrix
 
-variable {R Γ I : Type*} [CommSemiring R] [Monoid Γ] [MulAction Γ I]
-  [Fintype I] [DecidableEq I]
+/-- Precomposing `Matrix.toBilin (MonoidAlgebra.basis I R) A` with linearized monoid actions gives
+the bilinear form of the reindexed matrix `A.submatrix (g • ·) (h • ·)`. -/
+@[simp]
+theorem toBilin_comp_ofMulAction (A : Matrix I I R) (g : Γ) (h : Δ) :
+    (toBilin (MonoidAlgebra.basis I R) A).comp
+        (ofMulAction R Γ I g) (ofMulAction R Δ I h) =
+      toBilin (MonoidAlgebra.basis I R) (A.submatrix (g • ·) (h • ·)) := by
+  apply (LinearMap.BilinForm.toMatrix (MonoidAlgebra.basis I R)).injective
+  simp
 
-/-- A matrix invariant under a monoid action induces an invariant bilinear form on the
-linearized action. The action maps need not be bijective. -/
-theorem toBilin_ofMulAction (A : Matrix I I R)
-    (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
-    (g : Γ) (x y : R[I]) :
+/-- Precomposing `Matrix.toBilin (MonoidAlgebra.basis I R) A` with linearized monoid actions fixes
+the bilinear form if and only if `A` is invariant under the corresponding action on rows and
+columns. -/
+theorem toBilin_comp_ofMulAction_eq_self_iff (A : Matrix I I R) (g : Γ) (h : Δ) :
+    (toBilin (MonoidAlgebra.basis I R) A).comp
+        (ofMulAction R Γ I g) (ofMulAction R Δ I h) =
+      toBilin (MonoidAlgebra.basis I R) A ↔
+    ∀ i j, A (g • i) (h • j) = A i j := by
+  simp only [toBilin_comp_ofMulAction, EmbeddingLike.apply_eq_iff_eq, ← Matrix.ext_iff,
+    Matrix.submatrix_apply]
+
+/-- A matrix invariant under the action of `g` on its row indices and `h` on its column indices
+induces a bilinear form preserved by `ofMulAction R Γ I g` and `ofMulAction R Δ I h`. The action
+maps need not be bijective. -/
+theorem toBilin_ofMulAction (A : Matrix I I R) {g : Γ} {h : Δ}
+    (hact : ∀ i j, A (g • i) (h • j) = A i j) (x y : R[I]) :
     toBilin (MonoidAlgebra.basis I R) A
-        (ofMulAction R Γ I g x) (ofMulAction R Γ I g y) =
+        (ofMulAction R Γ I g x) (ofMulAction R Δ I h y) =
       toBilin (MonoidAlgebra.basis I R) A x y := by
-  classical
-  let B := toBilin (MonoidAlgebra.basis I R) A
-  have hs (i j : I) : B (MonoidAlgebra.single i 1) (MonoidAlgebra.single j 1) = A i j := by
-    simpa only [LinearMap.BilinForm.toMatrix_apply, MonoidAlgebra.basis_apply] using
-      congr_fun (congr_fun (LinearMap.BilinForm.toMatrix_toBilin
-        (MonoidAlgebra.basis I R) A) i) j
-  have hB : B.compl₁₂ (ofMulAction R Γ I g) (ofMulAction R Γ I g) = B := by
-    apply (LinearMap.BilinForm.ext_iff_basis (MonoidAlgebra.basis I R)).mpr
-    intro i j
-    simpa [LinearMap.compl₁₂_apply, hs] using hact g i j
-  exact congrArg (fun C : LinearMap.BilinForm R R[I] ↦ C x y) hB
+  rw [← LinearMap.BilinForm.comp_apply, (toBilin_comp_ofMulAction_eq_self_iff A g h).mpr hact]
 
 end Matrix

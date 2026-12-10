@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Action.Pi
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Kahler
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Manifold.Morse.Projectivization
@@ -66,6 +67,12 @@ changes the sign of the Hamiltonian.
   `TauCeti.ComplexProjectiveSpace.contMDiff_projectiveDiagonalAction_apply`).
 * The action preserves the Fubini–Study form:
 `TauCeti.ComplexProjectiveSpace.mpullback_projectiveDiagonalAction_projectivizationFubiniStudyForm`
+* The torus `Fin (n + 1) → Circle` acts on `ℙ ℂ (Fin (n + 1) → ℂ)` coordinatewise, its
+  one-parameter subgroups by diagonal actions
+  (`TauCeti.ComplexProjectiveSpace.circleExp_smul_eq_projectiveDiagonalAction`); it acts by smooth
+  maps preserving the Fubini–Study form
+  (`TauCeti.ComplexProjectiveSpace.contMDiff_const_smul_projectivization`,
+  `TauCeti.ComplexProjectiveSpace.mpullback_smul_projectivizationFubiniStudyForm`).
 * `TauCeti.ComplexProjectiveSpace.projectiveDiagonalVectorField`: the velocity of the action at
   `t = 0`.
 * `TauCeti.ComplexProjectiveSpace.isHamiltonianVectorField_projectiveDiagonalVectorField`: it is the
@@ -200,6 +207,49 @@ theorem mpullback_projectiveDiagonalAction_projectivizationFubiniStudyForm (k : 
     (contMDiff_homeomorphProjectivization_symm_real n ∞) (contMDiff_const_smul _)
     (funext (homeomorphProjectivization_symm_projectiveDiagonalAction k t)),
     mpullback_smul_fubiniStudyForm]
+
+/-! ### The action of the torus
+
+The torus `Fin (n + 1) → Circle` acts on `Fin (n + 1) → ℂ` coordinatewise, commuting with complex
+scalars (`Pi.smulCommClass'''`), so it acts on `ℙ ℂ (Fin (n + 1) → ℂ)` through the action of
+groups on projectivizations (`Projectivization.smul_mk`). -/
+
+/-- The one-parameter subgroup `t ↦ (e^{i kⱼ t})ⱼ` of the torus acts on `ℙ ℂ (Fin (n + 1) → ℂ)`
+by the diagonal action with weights `k`. -/
+theorem circleExp_smul_eq_projectiveDiagonalAction (k : Fin (n + 1) → ℝ) (t : ℝ)
+    (p : ℙ ℂ (Fin (n + 1) → ℂ)) :
+    (fun j ↦ Circle.exp (k j * t)) • p = projectiveDiagonalAction k t p := by
+  induction p using Projectivization.ind with | h z hz =>
+  rw [Projectivization.smul_mk, projectiveDiagonalAction_mk]
+  congr 1
+  funext j
+  rw [Pi.smul_apply', Circle.smul_def, Circle.coe_exp, smul_eq_mul, Complex.ofReal_mul]
+
+/-- Every element of the torus acts on `ℙ ℂ (Fin (n + 1) → ℂ)` as a rotation of a diagonal
+action, since every point of the circle is an exponential. -/
+theorem exists_smul_eq_projectiveDiagonalAction (z : Fin (n + 1) → Circle) :
+    ∃ k : Fin (n + 1) → ℝ,
+      (fun p : ℙ ℂ (Fin (n + 1) → ℂ) ↦ z • p) = projectiveDiagonalAction k 1 := by
+  obtain ⟨k, hk⟩ := Circle.exp_surjective.comp_left z
+  refine ⟨k, funext fun p ↦ ?_⟩
+  rw [← circleExp_smul_eq_projectiveDiagonalAction]
+  simp [← hk, Function.comp_def]
+
+/-- The torus acts on `ℙ ℂ (Fin (n + 1) → ℂ)` by smooth maps. -/
+theorem contMDiff_const_smul_projectivization (z : Fin (n + 1) → Circle) {r : ℕ∞ω} :
+    ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) r fun p : ℙ ℂ (Fin (n + 1) → ℂ) ↦ z • p := by
+  obtain ⟨k, hk⟩ := exists_smul_eq_projectiveDiagonalAction z
+  exact hk ▸ contMDiff_projectiveDiagonalAction k 1
+
+/-- **The torus preserves the Fubini–Study form.** -/
+@[simp]
+theorem mpullback_smul_projectivizationFubiniStudyForm (z : Fin (n + 1) → Circle) :
+    SmoothForm.mpullback (fun p : ℙ ℂ (Fin (n + 1) → ℂ) ↦ z • p)
+        (contMDiff_const_smul_projectivization z) (projectivizationFubiniStudyForm n) =
+      projectivizationFubiniStudyForm n := by
+  obtain ⟨k, hk⟩ := exists_smul_eq_projectiveDiagonalAction z
+  rw [SmoothForm.mpullback_congr _ (contMDiff_projectiveDiagonalAction k 1) hk,
+    mpullback_projectiveDiagonalAction_projectivizationFubiniStudyForm]
 
 /-- Read in the sphere-quotient model `CPⁿ`, the orbit of `p` is the Hopf projection of the orbit of
 a unit vector `y` representing `p` under the diagonal unitary matrices. -/

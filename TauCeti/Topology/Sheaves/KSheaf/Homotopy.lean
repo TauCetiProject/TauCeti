@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.CategoryTheory.Thin
 public import TauCeti.Topology.Sheaves.KSheaf.Basic
 
 /-!
@@ -32,7 +33,8 @@ of the three-term sequence up to a shift and the signs of the differential. A mo
 complexes in an abelian category is a quasi-isomorphism exactly when its mapping cone is acyclic,
 so the total complex is acyclic exactly when this map is a quasi-isomorphism, which is the form
 of the axiom used here. The map `mayerVietorisDesc` is natural with respect to morphisms of
-K-presheaves (`TopCat.KPresheaf.mappingConeMap_comp_mayerVietorisDesc`).
+K-presheaves (`TopCat.KPresheaf.mappingConeMap_comp_mayerVietorisDesc`) and to restrictions
+between bicartesian squares (`TopCat.KPresheaf.mappingConeMap_comp_mayerVietorisDesc_of_le`).
 
 In Pardon's construction of virtual fundamental cycles, the virtual cochain complexes of implicit
 atlases are homotopy K-sheaves, and their cohomology is related to sheaf cohomology through the
@@ -61,6 +63,9 @@ that every compact set has a compact neighbourhood.
 * `TopCat.KPresheaf.isPullback_homologyMap`: where `mayerVietorisDesc` is a quasi-isomorphism,
   the cohomology squares are pullbacks in the degree above a degree where `F(K₂ ∩ K₃)` has no
   cohomology.
+* `TopCat.KPresheaf.quasiIso_map_of_bicartSq`: where `mayerVietorisDesc` is a quasi-isomorphism
+  and `F(K₃)` and `F(K₂ ∩ K₃)` are acyclic, the restriction `F(K₂ ∪ K₃) ⟶ F(K₂)` is a
+  quasi-isomorphism.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_bicartSq`: the Mayer–Vietoris step for vanishing
   cohomology.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.exactAt_of_forall_mem_nhds`: vanishing of cohomology below a
@@ -148,6 +153,33 @@ theorem mappingConeMap_comp_mayerVietorisDesc {F G : KPresheaf (CochainComplex C
       biprod.desc (G.map (opHomOfLE h.le₁₂)) (-G.map (opHomOfLE h.le₁₃)) =
       biprod.desc (F.map (opHomOfLE h.le₁₂)) (-F.map (opHomOfLE h.le₁₃)) ≫ τ.app (op K₁) := by
     apply biprod.hom_ext' <;> simp
+  ext n
+  apply mappingCone.ext_from _ (n + 1) n rfl
+  · simp
+  · simpa using HomologicalComplex.congr_hom hdesc n
+
+/-- **Naturality of the Mayer–Vietoris map in the square.** For two bicartesian squares of compact
+sets, the second contained in the first termwise, the restrictions induce a map between the
+mapping cones of `F(K₂ ∪ K₃) ⟶ F(K₂) ⊞ F(K₃)` and `F(L₂ ∪ L₃) ⟶ F(L₂) ⊞ F(L₃)`, and the
+Mayer–Vietoris maps commute with it and with the restriction `F(K₂ ∩ K₃) ⟶ F(L₂ ∩ L₃)`. -/
+@[reassoc]
+theorem mappingConeMap_comp_mayerVietorisDesc_of_le {K₁ K₂ K₃ K₄ L₁ L₂ L₃ L₄ : Compacts X}
+    (h : Lattice.BicartSq K₁ K₂ K₃ K₄) (h' : Lattice.BicartSq L₁ L₂ L₃ L₄) (h₁ : L₁ ≤ K₁)
+    (h₂ : L₂ ≤ K₂) (h₃ : L₃ ≤ K₃) (h₄ : L₄ ≤ K₄) :
+    mappingCone.map
+      (biprod.lift (F.map (opHomOfLE h.le₂₄)) (F.map (opHomOfLE h.le₃₄)))
+      (biprod.lift (F.map (opHomOfLE h'.le₂₄)) (F.map (opHomOfLE h'.le₃₄)))
+      (F.map (opHomOfLE h₄)) (biprod.map (F.map (opHomOfLE h₂)) (F.map (opHomOfLE h₃)))
+      (by apply biprod.hom_ext <;> simpa using F.map_comp_map_eq_map_comp_map _ _ _ _) ≫
+        F.mayerVietorisDesc h' =
+      F.mayerVietorisDesc h ≫ F.map (opHomOfLE h₁) := by
+  have hdesc : biprod.map (F.map (opHomOfLE h₂)) (F.map (opHomOfLE h₃)) ≫
+      biprod.desc (F.map (opHomOfLE h'.le₁₂)) (-F.map (opHomOfLE h'.le₁₃)) =
+      biprod.desc (F.map (opHomOfLE h.le₁₂)) (-F.map (opHomOfLE h.le₁₃)) ≫
+        F.map (opHomOfLE h₁) := by
+    apply biprod.hom_ext'
+    · simpa using F.map_comp_map_eq_map_comp_map _ _ _ _
+    · simpa using congrArg Neg.neg (F.map_comp_map_eq_map_comp_map _ _ _ _)
   ext n
   apply mappingCone.ext_from _ (n + 1) n rfl
   · simp
@@ -260,6 +292,23 @@ theorem isPullback_homologyMap {K₁ K₂ K₃ K₄ : Compacts X} (h : Lattice.B
         simp [S, he, ψ, ← homologyMap_comp, biprod.desc_eq, homologyMap_add]))).1
     ⟨hex, hφ⟩
   exact IsPullback.of_isLimit (sq.isLimitEquivIsLimitKernelFork.symm hS.fIsKernel)
+
+/-- **The Mayer–Vietoris step.** Let `K₁ = K₂ ∩ K₃` and `K₄ = K₂ ∪ K₃` be compact sets. If the
+Mayer–Vietoris map of `F` for this square is a quasi-isomorphism and `F(K₃)` and `F(K₁)` are
+acyclic, then the restriction `F(K₄) ⟶ F(K₂)` is a quasi-isomorphism. -/
+theorem quasiIso_map_of_bicartSq {K₁ K₂ K₃ K₄ : Compacts X} (h : Lattice.BicartSq K₁ K₂ K₃ K₄)
+    [QuasiIso (F.mayerVietorisDesc h)] (h₃ : (F.obj (op K₃)).Acyclic)
+    (h₁ : (F.obj (op K₁)).Acyclic) : QuasiIso (F.map (opHomOfLE h.le₂₄)) := by
+  rw [quasiIso_iff]
+  intro j
+  rw [quasiIsoAt_iff_isIso_homologyMap]
+  -- the square of cohomology groups in degree `j` is a pullback, whose bottom map is a map
+  -- between zero objects
+  have hsq := F.isPullback_homologyMap h (sub_add_cancel j 1) (h₁ (j - 1))
+  have : IsIso (homologyMap (F.map (opHomOfLE h.le₁₃)) j) :=
+    isIso_of_source_target_iso_zero _ ((h₃ j).isZero_homology.isoZero)
+      ((h₁ j).isZero_homology.isoZero)
+  exact hsq.isIso_fst_of_isIso
 
 section Vanishing
 

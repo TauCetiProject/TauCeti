@@ -164,6 +164,15 @@ theorem dgClosedHom_cochainComplexToDGClosed_map {F G : CochainComplex C ℤ} (f
       (cochainHomLinearEquivDGCycles R F G f).val :=
   dgClosedHom_dgClosedHomOf R _ _
 
+/-- The degree-`p` component of the closed degree-zero morphism of a cochain map `f` is the
+component `f.f p`. -/
+theorem dgClosedHom_cochainComplexToDGClosed_map_v {F G : CochainComplex C ℤ} (f : F ⟶ G)
+    (p : ℤ) :
+    (dgClosedHom R ((cochainComplexToDGClosed R C).map f) : Cochain F G 0).v p p (add_zero p) =
+      f.f p := by
+  rw [dgClosedHom_cochainComplexToDGClosed_map, cochainHomLinearEquivDGCycles_apply_coe]
+  exact Cochain.ofHom_v f p
+
 /-- The functor `TauCeti.cochainComplexToDGClosed` is fully faithful: a morphism of the underlying
 category is the image of the cochain map corresponding to its closed degree-zero component. -/
 def fullyFaithfulCochainComplexToDGClosed : (cochainComplexToDGClosed R C).FullyFaithful where

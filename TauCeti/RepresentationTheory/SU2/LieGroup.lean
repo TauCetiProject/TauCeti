@@ -27,7 +27,8 @@ quaternions. So `SU(2)` is homeomorphic to the unit sphere of `ℝ⁴`
 (`TauCeti.SU2.homeomorphSphere`), and it is simply connected
 (`TauCeti.SU2.instSimplyConnectedSpace`). Its native Lie algebra, made of its own left-invariant
 derivations, is identified with `𝔰𝔲(2)` by the differential of the inclusion
-(`TauCeti.SU2.nativeLieEquiv`), and `𝔰𝔲(2)` is three-dimensional.
+(`TauCeti.SU2.nativeLieEquiv`), and `𝔰𝔲(2)` is three-dimensional. Composing with
+`TauCeti.suTwoLieEquivSoThree` identifies it with `so(3)` (`TauCeti.SU2.nativeLieEquivSoThree`).
 
 The element `diag(i, -i)` of the native Lie algebra (`TauCeti.SU2.torusGenerator`) generates the
 diagonal torus `diag(e^{is}, e^{-is})` of `SU(2)`. So a smooth homomorphism `φ` out of `SU(2)`
@@ -45,6 +46,7 @@ for the entrywise topology first and then used under the operator-norm instances
 * `TauCeti.SU2.homeomorphSphere`: `SU(2)` is homeomorphic to the unit sphere of `ℝ⁴`, with
   `coe_homeomorphSphere_apply` and `coe_homeomorphSphere_symm_apply` giving its coordinates.
 * `TauCeti.SU2.nativeLieEquiv`: the native Lie algebra of `SU(2)` is `𝔰𝔲(2)`.
+* `TauCeti.SU2.nativeLieEquivSoThree`: the native Lie algebra of `SU(2)` is `so(3)`.
 * `TauCeti.SU2.torusGenerator`: the element `diag(i, -i)` of the native Lie algebra of `SU(2)`.
 
 ## Main results
@@ -156,6 +158,36 @@ theorem not_isLieAbelian_leftInvariantDerivation :
       (LeftInvariantDerivation 𝓘(ℝ, lieAlgebra.toSubmodule) (GLSpecialUnitary (Fin 2) ℂ)) :=
   fun h ↦ not_isLieAbelian_lieAlgebra (nativeLieEquiv.symm.injective.isLieAbelian h)
 
+/-- **The native Lie algebra of `SU(2)` is `so(3)`**: the composite of
+`TauCeti.SU2.nativeLieEquiv` with `TauCeti.suTwoLieEquivSoThree`, sending the images of `-iσₐ/2`
+to the infinitesimal rotations `êₐ`. -/
+def nativeLieEquivSoThree :
+    LeftInvariantDerivation 𝓘(ℝ, lieAlgebra.toSubmodule) (GLSpecialUnitary (Fin 2) ℂ) ≃ₗ⁅ℝ⁆
+      LieAlgebra.Orthogonal.so (Fin 3) ℝ :=
+  nativeLieEquiv.trans suTwoLieEquivSoThree
+
+/-- `TauCeti.SU2.nativeLieEquivSoThree` is `TauCeti.SU2.nativeLieEquiv` followed by
+`TauCeti.suTwoLieEquivSoThree`. -/
+theorem nativeLieEquivSoThree_apply
+    (X : LeftInvariantDerivation 𝓘(ℝ, lieAlgebra.toSubmodule) (GLSpecialUnitary (Fin 2) ℂ)) :
+    nativeLieEquivSoThree X = suTwoLieEquivSoThree (nativeLieEquiv X) := by
+  rw [nativeLieEquivSoThree, LieEquiv.trans_apply]
+
+/-- The inverse of `TauCeti.SU2.nativeLieEquivSoThree` sends `êₐ` to the image of `-iσₐ/2`, for
+every coordinate vector. -/
+@[simp]
+theorem nativeLieEquivSoThree_symm_soThreeEquiv (x : Fin 3 → ℝ) :
+    nativeLieEquivSoThree.symm (soThreeEquiv ℝ x) = nativeLieEquiv.symm (suTwoEquiv x) := by
+  rw [LieEquiv.symm_apply_eq, nativeLieEquivSoThree_apply, LieEquiv.apply_symm_apply,
+    suTwoLieEquivSoThree_suTwoEquiv]
+
+/-- `TauCeti.SU2.nativeLieEquivSoThree` sends the image of `-iσₐ/2` to `êₐ`, for every coordinate
+vector. -/
+@[simp]
+theorem nativeLieEquivSoThree_nativeLieEquiv_symm_suTwoEquiv (x : Fin 3 → ℝ) :
+    nativeLieEquivSoThree (nativeLieEquiv.symm (suTwoEquiv x)) = soThreeEquiv ℝ x := by
+  rw [nativeLieEquivSoThree_apply, LieEquiv.apply_symm_apply, suTwoLieEquivSoThree_suTwoEquiv]
+
 /-! ### The generator of the diagonal torus -/
 
 section TorusGenerator
@@ -175,6 +207,14 @@ times the basis element `-iσ₃/2` of `𝔰𝔲(2)`. -/
 theorem nativeLieEquiv_torusGenerator :
     nativeLieEquiv torusGenerator = (-2 : ℝ) • suTwoEquiv (Pi.single 2 1) :=
   LieEquiv.apply_symm_apply _ _
+
+/-- The identification `TauCeti.SU2.nativeLieEquivSoThree` sends `TauCeti.SU2.torusGenerator`
+to `-2` times the infinitesimal rotation `ê₂` about the third axis. -/
+@[simp]
+theorem nativeLieEquivSoThree_torusGenerator :
+    nativeLieEquivSoThree torusGenerator = (-2 : ℝ) • soThreeEquiv ℝ (Pi.single 2 1) := by
+  rw [nativeLieEquivSoThree_apply, nativeLieEquiv_torusGenerator, map_smul,
+    suTwoLieEquivSoThree_suTwoEquiv]
 
 /-- The matrix of `TauCeti.SU2.torusGenerator` is `diag(i, -i)`. -/
 theorem toMatrix_nativeLieEquiv_torusGenerator :

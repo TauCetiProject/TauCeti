@@ -27,7 +27,9 @@ object from its steps:
 
 For a decreasing filtration indexed by `ℤᵒᵖ` the quotients `X / F^p` form an inverse system as
 `p → ∞`, and completeness is the usual completeness of the filtration topology. Completeness
-implies separatedness (`CategoryTheory.FilteredObject.IsComplete.isSeparated`). A morphism of
+implies separatedness (`CategoryTheory.FilteredObject.IsComplete.isSeparated`), and a filtration
+whose underlying object is the colimit of its steps is exhaustive
+(`CategoryTheory.FilteredObject.isExhaustive_of_isColimit`). A morphism of
 filtered objects is an isomorphism exactly when it is one on the underlying objects and on every
 step (`CategoryTheory.FilteredObject.isIso_iff`). In a preadditive category, multiplication by an
 integer `m` is a filtered endomorphism `CategoryTheory.FilteredObject.zsmulHom m F`.
@@ -185,6 +187,24 @@ def IsExhaustive : Prop :=
 everything. -/
 lemma isExhaustive_iff : F.IsExhaustive ↔ ∀ S : Subobject F.X, (∀ i, F.step i ≤ S) → S = ⊤ := by
   simp [IsExhaustive, IsLUB, IsLeast, upperBounds, lowerBounds, top_le_iff]
+
+/-- A filtration is exhaustive if its underlying object is the colimit of its steps, through the
+inclusions `F_i ⟶ X`. -/
+theorem isExhaustive_of_isColimit (h : IsColimit (Cocone.mk F.X F.filtration.ι)) :
+    F.IsExhaustive := by
+  refine F.isExhaustive_iff.2 fun S hS ↦ ?_
+  let s : Cocone F.filtrationDiagram :=
+    { pt := S
+      ι :=
+        { app i := Subobject.ofMkLE (F.stepι i) S ((F.mk_stepι i).le.trans (hS i))
+          naturality i j f := by
+            rw [filtrationDiagram_map, ← cancel_mono S.arrow]
+            simp } }
+  have hs : h.desc s ≫ S.arrow = 𝟙 F.X := h.hom_ext fun i ↦ by
+    simpa [s] using h.fac_assoc s i S.arrow
+  have : IsSplitEpi S.arrow := ⟨⟨h.desc s, hs⟩⟩
+  have := isIso_of_mono_of_isSplitEpi S.arrow
+  exact (Subobject.isIso_arrow_iff_eq_top S).1 this
 
 /-- A filtration is *separated* when the zero subobject is the greatest lower bound of its
 steps. -/

@@ -83,9 +83,12 @@ point (`Bundle.Trivialization.tendsto_mk_nhds_mk_iff`). Over the base set, pulli
 linear maps on the model fibre back to a fibre through a linear trivialization is injective
 (`Bundle.Trivialization.injective_comp_continuousLinearMapAt`), and a linear map between the
 fibres of two vector bundles is determined by its readings in linear trivializations of both
-(`Bundle.Trivialization.linearMap_ext`). Between Banach model fibres, a continuous linear map
-reading a bijective linear map of fibres in such frames is invertible, and its inverse reads the
-inverse of the fibre map (`Bundle.Trivialization.isInvertible_of_bijective_conj`,
+(`Bundle.Trivialization.linearMap_ext`); endomorphisms of a fibre that commute still commute
+when read in such a trivialization
+(`Bundle.Trivialization.continuousLinearMapAt_symm_comm_of_commute`). Between Banach model fibres,
+a continuous linear map reading a bijective linear map of fibres in such frames is invertible, and
+its inverse reads the inverse of the fibre map
+(`Bundle.Trivialization.isInvertible_of_bijective_conj`,
 `Bundle.Trivialization.inverse_apply_of_bijective_conj`).
 
 Transport through a preferred fibre equivalence also shows that a family spanning a fibre with
@@ -417,6 +420,19 @@ theorem linearMap_ext {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
   rw [← e.symmL_continuousLinearMapAt (R := 𝕜) hb w, e.symmL_apply hb,
     ← e'.symmL_continuousLinearMapAt (R := 𝕜) hb' (A _),
     ← e'.symmL_continuousLinearMapAt (R := 𝕜) hb' (A' _), h]
+
+variable {𝕜} in
+/-- **Commuting fibre endomorphisms, read in a frame.** If two endomorphisms `f` and `g` of the
+fibre `E x` commute, then so do their readings `e ∘ f ∘ e⁻¹` and `e ∘ g ∘ e⁻¹` in a linear
+trivialization `e` of `E` over `x`. -/
+theorem continuousLinearMapAt_symm_comm_of_commute {x : B} {f g : E x →ₗ[𝕜] E x}
+    (hfg : Commute f g) (hx : x ∈ e.baseSet) (v : F) :
+    e.continuousLinearMapAt 𝕜 x (f (e.symm x (e.continuousLinearMapAt 𝕜 x (g (e.symm x v))))) =
+      e.continuousLinearMapAt 𝕜 x
+        (g (e.symm x (e.continuousLinearMapAt 𝕜 x (f (e.symm x v))))) := by
+  have hst (w : E x) : e.symm x (e.continuousLinearMapAt 𝕜 x w) = w := by
+    rw [← e.symmL_apply (R := 𝕜) hx, e.symmL_continuousLinearMapAt hx]
+  rw [hst, hst, ← mul_apply_eq_comp, hfg.eq, mul_apply_eq_comp]
 
 variable {𝕜} in
 /-- **A linear map in frames.** Over the common base set of linear trivializations `e` of `E` and

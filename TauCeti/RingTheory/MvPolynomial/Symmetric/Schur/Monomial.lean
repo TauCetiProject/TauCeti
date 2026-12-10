@@ -163,6 +163,21 @@ theorem weightPartition_parts (d : σ →₀ ℕ) (h : d.degree = n) :
   rw [hdedup]
   exact Multiset.map_congr rfl fun a _ => Finsupp.count_toMultiset d a
 
+omit [Fintype σ] in
+/-- **The partition of the exponents of a squarefree monomial** `∏_{i ∈ S} xᵢ` is `(1^#S)`. -/
+theorem weightPartition_sum_single_one (S : Finset σ)
+    (h : (∑ i ∈ S, Finsupp.single i 1 : σ →₀ ℕ).degree = n) :
+    weightPartition (∑ i ∈ S, Finsupp.single i 1) h = Nat.Partition.ones n := by
+  have hsupp : (∑ i ∈ S, Finsupp.single i 1 : σ →₀ ℕ).support = S := by
+    ext i
+    simp [Finsupp.single_apply]
+  have hn : #S = n := by simpa [map_sum] using h
+  refine Nat.Partition.ext ?_
+  rw [weightPartition_parts, Nat.Partition.ones_parts, hsupp, Multiset.eq_replicate]
+  refine ⟨by rw [Multiset.card_map, card_val, hn], fun b hb => ?_⟩
+  obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.mp hb
+  simp [Finsupp.single_apply, mem_val.mp hi]
+
 /-- A monomial has one nonzero exponent per letter occurring in it, so the partition of its
 exponents has no more parts than the alphabet has letters. -/
 theorem card_parts_weightPartition_le (d : σ →₀ ℕ) (h : d.degree = n) :

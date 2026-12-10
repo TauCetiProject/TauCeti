@@ -173,7 +173,8 @@ theorem W1p.norm_compShearAlongEquivL_le (hν : ‖ν‖ ≤ 1) (hγ : Lipschitz
     (u : W1p μ V p) :
     ‖W1p.compShearAlongEquivL μ hν hγ hγν hUV u‖ ≤ (1 + K) * ‖u‖ := by
   rw [compShearAlongEquivL_apply]
-  refine ((compShearAlongL μ hν hγ hγν hUV).le_opNorm u).trans
+  -- Naming the exponent `p` lets the norm instances of `W1p` be found without a metavariable.
+  refine ((compShearAlongL (p := p) μ hν hγ hγν hUV).le_opNorm u).trans
     (mul_le_mul_of_nonneg_right ?_ (norm_nonneg u))
   exact (W1p.norm_compMeasurePreservingL_le _ _ _ _).trans_eq
     (max_eq_right (le_add_of_nonneg_right K.coe_nonneg))

@@ -43,10 +43,8 @@ theorem finrank_le_finrank_iInf_ker_sum_pow_levelFormsAction_add
       finrank K (↥(⨅ i, LinearMap.ker
         (∑ j ∈ Finset.range (n i), (ρ.levelFormsAction Γ h hn (z i)) ^ j)) : Type _) +
       ∑ i, finrank K (levelForms (ρ.comp (MonoidHom.op (inclusion h))) Γ) / n i := by
-  have hpow (i : ι) : (ρ.levelFormsAction Γ h hn (z i)) ^ n i = 1 := by
-    rw [← map_pow, ← SubgroupClass.inclusion_right h (z i ^ n i)
-      (by simpa only [coe_pow] using (hz i).1.2)]
-    exact LinearMap.ext (ρ.levelFormsAction_apply_inclusion Γ h hn _)
+  have hpow (i : ι) : (ρ.levelFormsAction Γ h hn (z i)) ^ n i = 1 :=
+    ρ.levelFormsAction_pow_eq_one_of_pow_mem Γ h hn (z i) (hz i).1.2
   refine (LinearMap.finrank_le_finrank_iInf_ker_sum_pow_add _ hpow).trans
     (Nat.add_le_add_left (Finset.sum_le_sum fun i _ ↦ ?_) _)
   exact (Nat.le_div_iff_mul_le (hz i).1.1).2 (by
@@ -65,11 +63,8 @@ theorem mul_finrank_iInf_ker_sum_pow_levelFormsAction_ge
     (n - Fintype.card ι) * finrank K (levelForms (ρ.comp (MonoidHom.op (inclusion h))) Γ) ≤
       n * finrank K (↥(⨅ i, LinearMap.ker
         (∑ j ∈ Finset.range n, (ρ.levelFormsAction Γ h hn (z i)) ^ j)) : Type _) := by
-  have hpow (i : ι) : (ρ.levelFormsAction Γ h hn (z i)) ^ n = 1 := by
-    rw [← map_pow, ← SubgroupClass.inclusion_right h (z i ^ n)
-      (by simpa only [coe_pow] using (hz i).1.2)]
-    exact LinearMap.ext (ρ.levelFormsAction_apply_inclusion Γ h hn _)
-  exact LinearMap.mul_finrank_iInf_ker_sum_pow_ge _ hpow fun i ↦
+  exact LinearMap.mul_finrank_iInf_ker_sum_pow_ge _
+    (fun i ↦ ρ.levelFormsAction_pow_eq_one_of_pow_mem Γ h hn (z i) (hz i).1.2) fun i ↦
     (ρ.mul_finrank_fixedSubmodule_levelFormsAction_eq_of_isLeast Γ h hn (z i) (hz i) (hfree i)).le
 
 end Representation

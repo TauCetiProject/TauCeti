@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.ZMod
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+import TauCeti.LinearAlgebra.Matrix.Circulant
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.RingTheory.RootsOfUnity.Chebotarev
 
@@ -44,6 +46,9 @@ These identities are what turn a factorization of `F` into a factorization of it
 * `TauCeti.charpoly_circulant`, `TauCeti.roots_charpoly_circulant`, `TauCeti.spectrum_circulant`:
   the eigenvalues of a circulant matrix, with multiplicity, are the values of the discrete Fourier
   transform of its first column.
+* `TauCeti.circulant_mulVec_stdAddChar_mul`, `TauCeti.hasEigenvector_circulant`: the character
+  `j ↦ ZMod.stdAddChar (j * k)`, the `k`-th column of `Fᴴ`, is an eigenvector of the circulant
+  with first column `a`, with eigenvalue `ZMod.dft a k`.
 * `TauCeti.det_circulant`, `TauCeti.isUnit_circulant_iff`: its determinant is the product of
   those values, so it is invertible exactly when the transform of its first column has no zero.
 * `TauCeti.dftMatrix_mul_shift`: the Fourier matrix intertwines the cyclic shift by `s` with
@@ -58,7 +63,8 @@ These identities are what turn a factorization of `F` into a factorization of it
 * M. Vetterli, J. Kovačević and V. K. Goyal, *Foundations of Signal Processing*,
   §3.6.3, equations (3.181a) and (3.181b), p. 259 of version 1.1.
 * G. Plonka, D. Potts, G. Steidl and M. Tasche, *Numerical Fourier Analysis*, Birkhäuser, 2018,
-  §3.2, (3.28), pp. 119–120, and Theorem 3.16, p. 124.
+  §3.2, (3.28), pp. 119–120, and Theorem 3.16, p. 124; §3.3, Corollary 3.33, (3.48),
+  pp. 138–139.
 * N. G. Chebotarëv (1926), as presented in P. Stevenhagen and H. W. Lenstra, Jr., *Chebotarëv and
   his density theorem*, Math. Intelligencer 18 (1996), no. 2, pp. 26–37.
 * T. Tao, *An uncertainty principle for cyclic groups of prime order*, Math. Res. Lett. 12 (2005),
@@ -173,6 +179,31 @@ theorem spectrum_circulant (v : ZMod N → ℂ) :
   rw [mem_spectrum_iff_isRoot_charpoly, charpoly_circulant, IsRoot.def, eval_prod,
     Finset.prod_eq_zero_iff]
   simp [sub_eq_zero, eq_comm (a := r)]
+
+/-- The circulant with first column `a` multiplies the character `j ↦ ZMod.stdAddChar (j * k)`,
+the `k`-th column of the conjugate transpose of the Fourier matrix, by `ZMod.dft a k`. -/
+theorem circulant_mulVec_stdAddChar_mul (a : ZMod N → ℂ) (k : ZMod N) :
+    circulant a *ᵥ (fun j ↦ (ZMod.stdAddChar (j * k) : ℂ)) =
+      ZMod.dft a k • fun j ↦ (ZMod.stdAddChar (j * k) : ℂ) := by
+  have hψ : ⇑((ZMod.stdAddChar (N := N)).mulShift k) = fun j ↦ ZMod.stdAddChar (j * k) := by
+    funext j
+    rw [AddChar.mulShift_apply, mul_comm]
+  have hdft : ∑ m, a m * (ZMod.stdAddChar (N := N)).mulShift k (-m) = ZMod.dft a k := by
+    rw [ZMod.dft_apply]
+    refine Fintype.sum_congr _ _ fun m ↦ ?_
+    rw [AddChar.mulShift_apply, smul_eq_mul, mul_comm, mul_neg, mul_comm k]
+  rw [← hψ, Matrix.circulant_mulVec_addChar, hdft]
+
+/-- **The characters are eigenvectors of every circulant matrix.** The character
+`j ↦ ZMod.stdAddChar (j * k)`, the `k`-th column of the conjugate transpose of the Fourier matrix,
+is an eigenvector of the circulant with first column `a`, with eigenvalue `ZMod.dft a k`. See
+Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, Corollary 3.33, (3.48). -/
+theorem hasEigenvector_circulant (a : ZMod N → ℂ) (k : ZMod N) :
+    Module.End.HasEigenvector (circulant a).mulVecLin (ZMod.dft a k)
+      (fun j ↦ (ZMod.stdAddChar (j * k) : ℂ)) := by
+  refine ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h ↦ ?_⟩
+  · rw [Matrix.mulVecLin_apply, circulant_mulVec_stdAddChar_mul]
+  · simpa using congrFun h 0
 
 /-- The determinant of the circulant with first column `v` is the product of the values of the
 discrete Fourier transform of `v`. -/

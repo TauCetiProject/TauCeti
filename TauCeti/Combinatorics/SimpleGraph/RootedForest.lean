@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -22,9 +23,11 @@ The matrix-tree theorems count spanning trees and rooted spanning forests of a f
   every component of the forest contains exactly one root.
 
 The forests rooted at a single vertex are the spanning trees; on a nonempty vertex type no forest
-is rooted at the empty set, and the only forest rooted at the whole vertex set is the empty one. A
-graph has a spanning tree exactly when it is connected, every spanning tree of a graph on `n`
-vertices has `n - 1` edges, a tree is its own only spanning tree, and the number of spanning trees
+is rooted at the empty set, and the only forest rooted at the whole vertex set is the empty one. On
+`n` vertices a forest rooted at `R` has `n - #R` edges, and conversely a set of `n - #R` edges in
+which every vertex is joined to some vertex of `R` is a forest rooted at `R`. A graph has a
+spanning tree exactly when it is connected, every spanning tree of a graph on `n` vertices has
+`n - 1` edges, a tree is its own only spanning tree, and the number of spanning trees
 is invariant under isomorphism and monotone under adding edges.
 
 ## Main definitions
@@ -37,6 +40,13 @@ is invariant under isomorphism and monotone under adding edges.
 
 * `SimpleGraph.rootedForests_singleton`: the forests rooted at a single vertex are the spanning
   trees.
+* `SimpleGraph.isAcyclic_and_existsUnique_reachable_iff`: a finite graph is a forest in which every
+  vertex is joined to exactly one vertex of `R` exactly when every vertex is joined to some vertex
+  of `R` and it has `n - #R` edges.
+* `SimpleGraph.card_add_card_of_mem_rootedForests`: a forest rooted at `R` on `n` vertices has
+  `n - #R` edges.
+* `SimpleGraph.mem_rootedForests_iff_card`: the forests rooted at `R` are the sets of `n - #R`
+  edges in which every vertex is joined to some vertex of `R`.
 * `SimpleGraph.numSpanningTrees_pos_iff`: a graph has a spanning tree if and only if it is
   connected.
 * `SimpleGraph.card_add_one_of_mem_spanningTrees`: a spanning tree of a graph on `n` vertices has
@@ -150,6 +160,60 @@ theorem numSpanningTrees_pos_iff : 0 < G.numSpanningTrees ↔ G.Connected := by
     have : Fintype T.edgeSet :=
       ((Set.toFinite G.edgeSet).subset (edgeSet_mono hTG)).fintype
     exact card_pos.2 ⟨_, hT.edgeFinset_mem_spanningTrees hTG⟩
+
+/-- **Forests with unique roots by counting.** A finite graph is acyclic and joins every vertex to
+exactly one vertex of `R` exactly when it joins every vertex to some vertex of `R` and has
+`n - #R` edges, `n` the number of vertices. -/
+theorem isAcyclic_and_existsUnique_reachable_iff [Finite V] (H : SimpleGraph V) (R : Finset V) :
+    (H.IsAcyclic ∧ ∀ v, ∃! r, r ∈ R ∧ H.Reachable v r) ↔
+      (∀ v, ∃ r ∈ R, H.Reachable v r) ∧ H.edgeSet.ncard + #R = Nat.card V := by
+  -- Sending a root to its component is onto when every vertex reaches a root, and then the
+  -- roots are unique exactly when it is one-to-one.
+  let φ : R → H.ConnectedComponent := fun r => H.connectedComponentMk r
+  have hsurj (h : ∀ v, ∃ r ∈ R, H.Reachable v r) : φ.Surjective := fun c =>
+    c.ind fun v => by
+      obtain ⟨r, hr, hvr⟩ := h v
+      exact ⟨⟨r, hr⟩, ConnectedComponent.sound hvr.symm⟩
+  have huniq (hφ : φ.Injective) (v : V) {r r' : V} (hr : r ∈ R ∧ H.Reachable v r)
+      (hr' : r' ∈ R ∧ H.Reachable v r') : r = r' :=
+    congrArg Subtype.val (@hφ ⟨r, hr.1⟩ ⟨r', hr'.1⟩
+      (ConnectedComponent.sound (hr.2.symm.trans hr'.2)))
+  have hR : Nat.card R = #R := Nat.card_eq_finsetCard R
+  constructor
+  · rintro ⟨hA, h⟩
+    have h' : ∀ v, ∃ r ∈ R, H.Reachable v r := fun v =>
+      (h v).exists.imp fun _ hr => ⟨hr.1, hr.2⟩
+    have hinj : φ.Injective := fun r r' hrr' =>
+      Subtype.ext ((h r).unique ⟨r.property, .rfl⟩ ⟨r'.property, ConnectedComponent.exact hrr'⟩)
+    have hc := Nat.card_congr (Equiv.ofBijective φ ⟨hinj, hsurj h'⟩)
+    exact ⟨h', by rw [← hR, hc, hA.ncard_edgeSet_add_card_connectedComponent]⟩
+  · rintro ⟨h, hcard⟩
+    -- `#R ≥ c ≥ n - m = #R`, so `m + c = n` and the components correspond to the roots.
+    have hle := Nat.card_le_card_of_surjective φ (hsurj h)
+    have hge := H.card_le_ncard_edgeSet_add_card_connectedComponent
+    have hbij := (hsurj h).bijective_of_nat_card_le (by omega)
+    refine ⟨isAcyclic_iff_ncard_edgeSet_add_card_connectedComponent.2 (by omega), fun v => ?_⟩
+    obtain ⟨r, hr, hvr⟩ := h v
+    exact ⟨r, ⟨hr, hvr⟩, fun r' hr' => huniq hbij.1 v hr' ⟨hr, hvr⟩⟩
+
+/-- **The size of a rooted forest.** A forest of a graph on `n` vertices rooted at `R` has
+`n - #R` edges. -/
+theorem card_add_card_of_mem_rootedForests [Fintype V] {R : Finset V} {F : Finset (Sym2 V)}
+    (hF : F ∈ G.rootedForests R) : #F + #R = Fintype.card V := by
+  rw [mem_rootedForests] at hF
+  have h := ((isAcyclic_and_existsUnique_reachable_iff _ R).1 hF.2).2
+  rwa [edgeSet_fromEdgeSet_of_subset fun e he => mem_edgeFinset.1 (hF.1 he), Set.ncard_coe_finset,
+    Nat.card_eq_fintype_card] at h
+
+/-- **Rooted forests by counting.** An edge set of `G` is a forest rooted at `R` exactly when it
+has `n - #R` edges, `n` the number of vertices, and joins every vertex to some vertex of `R`. -/
+theorem mem_rootedForests_iff_card [Fintype V] {R : Finset V} {F : Finset (Sym2 V)} :
+    F ∈ G.rootedForests R ↔ F ⊆ G.edgeFinset ∧ #F + #R = Fintype.card V ∧
+      ∀ v, ∃ r ∈ R, (fromEdgeSet (F : Set (Sym2 V))).Reachable v r := by
+  rw [mem_rootedForests, and_congr_right_iff]
+  intro hF
+  rw [isAcyclic_and_existsUnique_reachable_iff, edgeSet_fromEdgeSet_of_subset fun e he =>
+    mem_edgeFinset.1 (hF he), Set.ncard_coe_finset, Nat.card_eq_fintype_card, and_comm]
 
 /-- A spanning tree of a graph on `n` vertices has `n - 1` edges. -/
 theorem card_add_one_of_mem_spanningTrees [Fintype V] {T : Finset (Sym2 V)}

@@ -18,8 +18,9 @@ import TauCeti.AlgebraicGeometry.IntersectionNumber.ProjectionFormula
 # Pullback of nef and numerically trivial line-bundle classes
 
 On a separated scheme locally of finite type over a field, nefness can be tested using
-morphisms from proper integral curves. The degree on such a curve is zero when it is contracted
-and otherwise a multiple of the degree on its image. This proves that nefness on such a scheme
+morphisms from proper integral curves; on a proper scheme, so can numerical triviality. The
+degree on such a curve is zero when it is contracted and otherwise a multiple of the degree on
+its image. This proves that nefness on such a scheme
 pulls back to nefness on any proper scheme mapping to it. When the morphism is surjective,
 a closed point of the generic fibre lifts each test curve to a curve of positive degree,
 so the pullback also detects nefness. Applying these results on the fibres gives the
@@ -79,6 +80,25 @@ theorem isNef_iff_intersectionNumber_nonneg [IsSeparated y] [LocallyOfFiniteType
   refine (isNef_iff k _ _).mpr fun C _ _ _ i _ hi hC ↦ ?_
   have : C.IsCurveOver k := Scheme.isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hC⟩
   exact h C i hi
+
+/-- **Numerical triviality tested on morphisms from curves.** On a proper scheme over `k`, a class
+is numerically trivial exactly when its degree vanishes along every morphism over `k` from a
+proper integral curve over `k`, constant morphisms included. -/
+theorem numericallyTrivial_iff_intersectionNumber_eq_zero [IsProper y] :
+    NumericallyTrivial k y a ↔
+      ∀ (C : Scheme.{u}) [C.Over (Spec (.of k))] [C.IsCurveOver k] (i : C ⟶ Y),
+        C ↘ Spec (.of k) = i ≫ y → intersectionNumber k i a = 0 := by
+  rw [numericallyTrivial_iff_isNef_and_isNef_inv, isNef_iff_intersectionNumber_nonneg,
+    isNef_iff_intersectionNumber_nonneg]
+  refine ⟨fun ⟨h, h'⟩ C _ _ i hi ↦ ?_, fun h ↦
+    ⟨fun C _ _ i hi ↦ (h C i hi).ge, fun C _ _ i hi ↦ ?_⟩⟩
+  -- in both directions, `(a⁻¹ · C) = -(a · C)` on the proper integral curve `C`
+  all_goals have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field _).mpr (Scheme.IsCurveOver.topologicalKrullDim_eq_one k).le
+  · have h'' := h' C i hi
+    rw [intersectionNumber_inv_of_isIntegral] at h''
+    exact le_antisymm (neg_nonneg.mp h'') (h C i hi)
+  · rw [intersectionNumber_inv_of_isIntegral, h C i hi, neg_zero]
 
 /-- A nef class on a separated scheme locally of finite type over the field has nef pullback
 along a morphism from a proper scheme over the field. -/
