@@ -9,27 +9,31 @@ public import TauCeti.RingTheory.Perfectoid.AMax.CyclotomicLogarithm
 public import TauCeti.RingTheory.Perfectoid.AMax.Invariants
 
 /-!
-# The presentation `B⁺_max[1/t]` of `B_max` and its Frobenius
+# The localization `B⁺_max[1/t]` and its Frobenius
 
-Let `S` be a perfect ring of characteristic `p` and `ε : S`. This file defines the presentation
-`B_max = B⁺_max[1/t]` of Colmez's period ring at the cyclotomic period `t = log[ε]`, the image in
-main's `BMaxPlus p ε` of `cyclotomicLogarithm p ε` under `toBMaxPlus`. It is Colmez's period ring
-only when `ε` comes from a compatible system of primitive `p`-power roots of unity; for other `ε`
-it is just the localization (for `ε = 1`, `t = 0` and the ring is zero).
+Let `S` be a perfect ring of characteristic `p` and `ε : S`. This file defines the principal
+localization `B⁺_max[1/t]` of main's `BMaxPlus p ε` at the cyclotomic period `t = log[ε]`, the
+image of `cyclotomicLogarithm p ε` under `toBMaxPlus`. For the standard Fontaine data, namely `S`
+the tilt of `𝓞_{ℂ_p}` and `ε = (1, ζ_p, ζ_{p²}, …)` a compatible system of primitive `p`-power
+roots of unity, it is Colmez's period ring `B_max`. For other data it is just the localization
+(for `ε = 1`, `t = 0` and the ring is zero).
 
 Since `φ(t) = p t` (`wittFrobenius_cyclotomicLogarithm`) and `p` is a unit of `B⁺_cris`, the
 Frobenius image of `t` is a unit of `B⁺_cris[1/t]`; this discharges the hypothesis of main's
-`bMaxAwayFrobenius`, so Frobenius extends to `B_max` for every `ε`. Over the tilt of a
-`p`-adically complete domain, `t` is a nonzerodivisor of `B⁺_max`, so `B⁺_max → B_max` is
-injective.
+`bMaxAwayFrobenius`, so Frobenius extends to `B⁺_max[1/t]` for every `ε`. Over the tilt of a
+`p`-adically complete domain `A`, if `ξ` is regular modulo `p` and generates the kernel of
+Fontaine's map and `ε ^ (1 / p)` does not untilt to `1`, then `t` is a nonzerodivisor of
+`B⁺_max`, so `B⁺_max → B⁺_max[1/t]` is injective.
 
 ## Main definitions
 
 * `TauCeti.Perfectoid.bCrisPlusPeriod`: the period `t = log[ε]` in `B⁺_cris = A_cris[1/p]`.
-* `TauCeti.Perfectoid.BMaxAwayPeriod`: the presentation `B_max = B⁺_max[1/t]`.
-* `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius`: the Frobenius endomorphism of `B_max`.
-* `TauCeti.Perfectoid.BMaxAwayPeriod.ofBCrisAwayPeriod`: the comparison map `B⁺_cris[1/t] → B_max`.
-* `TauCeti.Perfectoid.BMaxAwayPeriod.frobeniusEqLocusEquiv`: `(B⁺_cris[1/t])^{φ=1} ≃+* B_max^{φ=1}`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod`: the principal localization `B⁺_max[1/t]`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius`: the Frobenius endomorphism of `B⁺_max[1/t]`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.ofBCrisAwayPeriod`: the comparison map
+  `B⁺_cris[1/t] → B⁺_max[1/t]`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.frobeniusEqLocusEquiv`:
+  `(B⁺_cris[1/t])^{φ=1} ≃+* B⁺_max[1/t]^{φ=1}`.
 
 ## Main results
 
@@ -37,10 +41,12 @@ injective.
 * `TauCeti.Perfectoid.frobenius_toBMaxPlus_bCrisPlusPeriod`: `φ(t) = p t` in `B⁺_max`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_algebraMap`,
   `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_period`:
-  the Frobenius of `B_max` extends that of `B⁺_max` and satisfies `φ(t) = p t`.
+  the Frobenius of `B⁺_max[1/t]` extends that of `B⁺_max` and satisfies `φ(t) = p t`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_ofBCrisAwayPeriod`: `ofBCrisAwayPeriod`
   intertwines the two Frobenius maps.
-* `TauCeti.Perfectoid.BMaxAwayPeriod.algebraMap_injective`: `B⁺_max → B_max` is injective.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.algebraMap_injective`: `B⁺_max → B⁺_max[1/t]` is injective
+  over the tilt of a `p`-adically complete domain, when `ξ` is regular modulo `p` and generates
+  the kernel of Fontaine's map and `ε ^ (1 / p)` does not untilt to `1`.
 
 ## Implementation notes
 
@@ -110,20 +116,21 @@ theorem frobenius_toBMaxPlus_bCrisPlusPeriod :
       p * toBMaxPlus p ε (bCrisPlusPeriod p ε) := by
   rw [frobenius_toBMaxPlus, awayNatCastMap_wittFrobenius_bCrisPlusPeriod, map_mul, map_natCast]
 
-/-- The presentation `B⁺_max[1/t]` of Colmez's `B_max` at the period `t = log[ε]`. It is the
-period ring when `ε` is a compatible system of primitive `p`-power roots of unity. -/
+/-- The principal localization `B⁺_max[1/t]` of `B⁺_max` at the period `t = log[ε]`. For `S` the
+tilt of `𝓞_{ℂ_p}` and `ε` a compatible system of primitive `p`-power roots of unity, this is
+Colmez's period ring `B_max`. -/
 noncomputable abbrev BMaxAwayPeriod :=
   Localization.Away (toBMaxPlus p ε (bCrisPlusPeriod p ε))
 
 namespace BMaxAwayPeriod
 
-/-- The period `t` is a unit of `B_max`. -/
+/-- The period `t` is a unit of `B⁺_max[1/t]`. -/
 theorem isUnit_period :
     IsUnit (algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε)
       (toBMaxPlus p ε (bCrisPlusPeriod p ε))) :=
   IsLocalization.Away.algebraMap_isUnit _
 
-/-- The Frobenius endomorphism of `B_max`, extending `BMaxPlus.frobenius`. -/
+/-- The Frobenius endomorphism of `B⁺_max[1/t]`, extending `BMaxPlus.frobenius`. -/
 noncomputable def frobenius : BMaxAwayPeriod p ε →+* BMaxAwayPeriod p ε :=
   bMaxAwayFrobenius p ε (bCrisPlusPeriod p ε) (isUnit_frobenius_bCrisPlusPeriod p ε)
 
@@ -138,7 +145,7 @@ theorem frobenius_algebraMap (y : BMaxPlus p ε) :
       algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (BMaxPlus.frobenius p ε y) :=
   bMaxAwayFrobenius_algebraMap p ε _ _ y
 
-/-- Frobenius multiplies the period `t` of `B_max` by `p`. -/
+/-- Frobenius multiplies the period `t` of `B⁺_max[1/t]` by `p`. -/
 theorem frobenius_period :
     frobenius p ε (algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε)
         (toBMaxPlus p ε (bCrisPlusPeriod p ε))) =
@@ -146,18 +153,18 @@ theorem frobenius_period :
         (toBMaxPlus p ε (bCrisPlusPeriod p ε)) := by
   rw [frobenius_algebraMap, frobenius_toBMaxPlus_bCrisPlusPeriod, map_mul, map_natCast]
 
-/-- The comparison map `B⁺_cris[1/t] →+* B_max` induced by `toBMaxPlus`. -/
+/-- The comparison map `B⁺_cris[1/t] →+* B⁺_max[1/t]` induced by `toBMaxPlus`. -/
 noncomputable def ofBCrisAwayPeriod :
     Localization.Away (bCrisPlusPeriod p ε) →+* BMaxAwayPeriod p ε :=
   Localization.awayMap (toBMaxPlus p ε) (bCrisPlusPeriod p ε)
 
-/-- `ofBCrisAwayPeriod` intertwines the Frobenius of `B⁺_cris[1/t]` with that of `B_max`. -/
+/-- `ofBCrisAwayPeriod` intertwines the Frobenius of `B⁺_cris[1/t]` with that of `B⁺_max[1/t]`. -/
 theorem frobenius_ofBCrisAwayPeriod (x : Localization.Away (bCrisPlusPeriod p ε)) :
     frobenius p ε (ofBCrisAwayPeriod p ε x) = ofBCrisAwayPeriod p ε
       (bCrisAwayFrobenius p ε (bCrisPlusPeriod p ε) (isUnit_frobenius_bCrisPlusPeriod p ε) x) :=
   bMaxAwayFrobenius_awayMap_toBMaxPlus p ε _ _ x
 
-/-- The Frobenius-fixed subrings of `B⁺_cris[1/t]` and `B_max` are isomorphic via
+/-- The Frobenius-fixed subrings of `B⁺_cris[1/t]` and `B⁺_max[1/t]` are isomorphic via
 `ofBCrisAwayPeriod`. -/
 noncomputable def frobeniusEqLocusEquiv :
     (bCrisAwayFrobenius p ε (bCrisPlusPeriod p ε)
@@ -174,7 +181,7 @@ section Tilt
 variable {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]
   [Algebra ℤ_[p] (WittVector p (PreTilt A p))]
 
-/-- The map `B⁺_max → B_max` is injective when `A` is a domain, `ξ` is regular modulo `p` and
+/-- The map `B⁺_max → B⁺_max[1/t]` is injective when `A` is a domain, `ξ` is regular modulo `p` and
 generates the kernel of Fontaine's map, and `ε ^ (1 / p)` does not untilt to `1`. -/
 theorem BMaxAwayPeriod.algebraMap_injective [IsDomain A] (ε : PreTilt A p)
     (hξ : IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
