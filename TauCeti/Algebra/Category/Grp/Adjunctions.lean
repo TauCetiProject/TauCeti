@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+import TauCeti.Algebra.Category.Grp.Preadditive
 
 /-!
 # Generators, descent, and extensionality for free abelian groups in `AddCommGrpCat`
@@ -140,14 +141,10 @@ theorem sum_zsmul_whiskerRight_free_app_freeMk {C : Type v} [Category.{w} C]
     (∑ i ∈ s, c i • Functor.whiskerRight (f i) free).app A
         (freeMk x) =
       ∑ i ∈ s, c i • freeMk ((f i).app A x) := by
-  -- Evaluation at `[x]` is additive in the morphism.
-  let e := (AddMonoidHom.eval (freeMk x)).comp
-    (homAddEquiv (M := (W ⋙ free).obj A)
-      (N := (Y ⋙ free).obj A)).toAddMonoidHom
-  have he (g) : e g = g (freeMk x) := rfl
-  rw [NatTrans.app_sum, ← he, map_sum]
+  rw [NatTrans.app_sum, sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [NatTrans.app_zsmul, map_zsmul, he, Functor.whiskerRight_app, free_map_apply]
+  simp only [NatTrans.app_zsmul, hom_zsmul, AddMonoidHom.zsmul_apply, Functor.whiskerRight_app]
+  exact congrArg (c i • ·) (free_map_apply _ x)
 
 end AddCommGrpCat
 

@@ -6,41 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
+public import TauCeti.CategoryTheory.Subfunctor.RelationLocus
 
 /-!
 # Relations between pull-backs on functor cohomology
 
-Let `f₁, …, fₖ : W ⟶ Y` be maps of functors `C ⥤ Type w` and `c₁, …, cₖ` integers. The
-*relation locus* `TauCeti.relationLocus s c f ⊆ W` consists of the points `x ∈ W(A)` with
-`∑ᵢ cᵢ [fᵢ(x)] = 0` in the free abelian group on `Y(A)`; it is the largest subfunctor on whose
-free abelian functor `∑ᵢ cᵢ ℤ[fᵢ] : ℤ[W] ⟶ ℤ[Y]` vanishes. Consequently, if pulling back along
-the inclusion of the relation locus is injective on `Extⁿ(-, F)` (for instance if the relation
-locus is dense for `F`), then `∑ᵢ cᵢ fᵢ^* x = 0` for every `x ∈ Extⁿ(ℤ[Y], F)`.
+Let `f₁, …, fₖ : W ⟶ Y` be maps of functors `C ⥤ Type w` and `c₁, …, cₖ` integers, and let
+`W_c = CategoryTheory.Subfunctor.relationLocus s c f ⊆ W` be their relation locus, the largest
+subfunctor on whose free abelian functor `∑ᵢ cᵢ ℤ[fᵢ] : ℤ[W] ⟶ ℤ[Y]` vanishes. If pulling back
+along the inclusion `W_c ⊆ W` is injective on `Extⁿ(-, F)`, then `∑ᵢ cᵢ fᵢ^* x = 0` for every
+`x ∈ Extⁿ(ℤ[Y], F)`. This holds for instance when the relation locus is dense for `F`, provided
+the functors are valued in `Type (max u v w)` for `C : Type u` with `Category.{v} C`, the
+universe in which `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor` is proved.
 
-## Main definitions and results
+## Main results
 
-* `TauCeti.relationLocus`: the subfunctor of `W` where `∑ᵢ cᵢ [fᵢ(x)] = 0`.
-* `TauCeti.le_relationLocus_iff`: a subfunctor `S` lies in the relation locus exactly when
-  `∑ᵢ cᵢ ℤ[fᵢ]` vanishes on `ℤ[S]`.
 * `TauCeti.sum_zsmul_precomp_eq_zero_of_injective`: if pulling back along the inclusion of the
   relation locus is injective on `Extⁿ(-, F)`, then `∑ᵢ cᵢ fᵢ^* x = 0` on `Extⁿ(ℤ[Y], F)`.
-* `TauCeti.sum_zsmul_precomp_eq_zero_of_isExtEquivFor`,
-  `TauCeti.sum_zsmul_precomp_eq_zero_of_isDenseFor`: the same conclusion when the inclusion is an
-  equivalence for `F`, or when the relation locus is dense for `F`.
+* `TauCeti.sum_zsmul_precomp_eq_zero_of_isExtEquivFor`: the same conclusion when the inclusion is
+  an equivalence for `F`.
+* `TauCeti.sum_zsmul_precomp_eq_zero_of_isDenseFor`: the same conclusion when the relation locus
+  is dense for `F`, for functors `W Y : C ⥤ Type (max u v w)` and
+  `F : C ⥤ AddCommGrpCat.{max u v w}`.
 
 ## References
 
 * `grh-lean`, https://github.com/lsernau/grh-lean, file
-  `grh/src/Lib/Cohomology/Etale/DenseSubfunctors.lean` (declarations `New.Variety.relationLocus`,
-  `New.Variety.relationLocus_sum_eq_zero` and `New.Variety.H.sum_map_eq_zero_of_relationLocus`);
-  Apache 2.0, Copyright 2026 Anthropic, PBC.
-* https://github.com/TauCetiProject/TauCeti/pull/50218 (closed): the relation locus and the
-  vanishing statement are adapted from it.
+  `grh/src/Lib/Cohomology/Etale/DenseSubfunctors.lean` (declaration
+  `New.Variety.H.sum_map_eq_zero_of_relationLocus`); Apache 2.0, Copyright 2026 Anthropic, PBC.
+  The relation locus itself is in `TauCeti.CategoryTheory.Subfunctor.RelationLocus`.
+* https://github.com/TauCetiProject/TauCeti/pull/50218 (closed): the vanishing statement is
+  adapted from it.
 -/
 
 public section
 
 open CategoryTheory Abelian
+open CategoryTheory.Subfunctor (relationLocus)
 
 universe t w v u u'
 
@@ -49,42 +51,6 @@ namespace TauCeti
 section
 
 variable {C : Type u} [Category.{v} C] {W Y : C ⥤ Type w} {ι : Type u'}
-
-/-- The *relation locus* of maps `fᵢ : W ⟶ Y` and integers `cᵢ` (`i ∈ s`): the subfunctor of `W`
-of the points `x ∈ W(A)` with `∑ᵢ cᵢ [fᵢ(x)] = 0` in the free abelian group on `Y(A)`. -/
-def relationLocus (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) : Subfunctor W where
-  obj A := {x | ∑ i ∈ s, c i • AddCommGrpCat.freeMk ((f i).app A x) = 0}
-  map {A B} g x hx := by
-    have := congrArg (AddCommGrpCat.free.map (Y.map g)) hx
-    simp only [map_sum, map_zsmul, map_zero, AddCommGrpCat.free_map_apply] at this
-    simpa [NatTrans.naturality_apply] using this
-
-@[simp]
-lemma mem_relationLocus_iff (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) {A : C}
-    (x : W.obj A) :
-    x ∈ (relationLocus s c f).obj A ↔ ∑ i ∈ s, c i • AddCommGrpCat.freeMk ((f i).app A x) = 0 :=
-  Iff.rfl
-
-/-- A subfunctor `S ⊆ W` lies in the relation locus exactly when `∑ᵢ cᵢ ℤ[fᵢ]` vanishes on
-`ℤ[S]`. -/
-theorem le_relationLocus_iff (S : Subfunctor W) (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) :
-    S ≤ relationLocus s c f ↔ Functor.whiskerRight S.ι AddCommGrpCat.free ≫
-      ∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free = 0 := by
-  refine ⟨fun h ↦ AddCommGrpCat.free_natTrans_ext fun A x ↦ ?_, fun h A x hx ↦ ?_⟩
-  · rw [Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
-      AddCommGrpCat.sum_zsmul_whiskerRight_free_app_freeMk]
-    exact h A x.property
-  · have := congrArg (fun g ↦ g.app A (AddCommGrpCat.freeMk (⟨x, hx⟩ : S.toFunctor.obj A))) h
-    simpa only [Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
-      AddCommGrpCat.sum_zsmul_whiskerRight_free_app_freeMk, NatTrans.app_zero,
-      AddCommGrpCat.zero_apply, mem_relationLocus_iff] using this
-
-/-- The map `∑ᵢ cᵢ ℤ[fᵢ] : ℤ[W] ⟶ ℤ[Y]` vanishes on `ℤ[relationLocus s c f]`. -/
-@[reassoc (attr := simp)]
-theorem whiskerRight_relationLocus_ι_comp_sum (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) :
-    Functor.whiskerRight (relationLocus s c f).ι AddCommGrpCat.free ≫
-      ∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free = 0 :=
-  (le_relationLocus_iff _ s c f).mp le_rfl
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {F : C ⥤ AddCommGrpCat.{w}}
 
@@ -105,7 +71,12 @@ theorem sum_zsmul_precomp_eq_zero_of_injective (s : Finset ι) (c : ι → ℤ) 
       (Ext.mk₀ (Functor.whiskerRight (f i) AddCommGrpCat.free)).precomp F (zero_add n) x =
       (Ext.mk₀ (∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free)).precomp F
         (zero_add n) x := by
-    simp [hφ, Ext.precomp]
+    -- Fixing `x`, precomposition is additive in the class being precomposed.
+    let e := (Ext.bilinearComp (W ⋙ AddCommGrpCat.free) (Y ⋙ AddCommGrpCat.free) F 0 n n
+      (zero_add n)).flip x
+    have he (α) : e α = α.precomp F (zero_add n) x := AddMonoidHom.flip_apply _ α x
+    rw [hφ, ← he, map_sum e]
+    simp only [map_zsmul e, he]
   apply h
   rw [hx, map_zero, ← Function.comp_apply (f := (Ext.mk₀ _).precomp F _), ← Ext.precomp_mk₀_comp]
   simp
