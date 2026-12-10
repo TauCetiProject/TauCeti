@@ -11,7 +11,6 @@ import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Module.Dual.Quotient
 import TauCeti.Analysis.Normed.Module.Dual.Submodule
-import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
 /-!
