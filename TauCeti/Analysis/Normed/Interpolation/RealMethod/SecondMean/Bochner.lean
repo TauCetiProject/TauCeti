@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
-import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
 import TauCeti.MeasureTheory.OuterMeasure.AE
@@ -124,43 +123,6 @@ private theorem secondMean_sum_bochnerIndicator_le_max [CompleteSpace X₀] [Com
     (isMeanRepresentation_sum_bochnerInterIndicator (p₀ := p₀) (p₁ := p₁) hA hμA hu)).trans_eq ?_
   rw [meanENormFst_sum_bochnerInterIndicator hA hμA hd hm,
     meanENormSnd_sum_bochnerInterIndicator hA hμA hd hm]
-
-/-- An endpoint bound for balanced values: if the cell function of the `c i` has `Lᵖ` seminorm at
-most `N`, then so has the cell function of the `N (c i / N) ^ r` in `L^q`, whenever
-`q * r = p` (and `q = ∞` when `r = 0`). -/
-private theorem eLpNorm_sum_indicator_mul_div_rpow_le (hA : ∀ i, MeasurableSet (A i))
-    (hd : Pairwise (Function.onFun Disjoint A)) {q : ℝ≥0∞} {r N : ℝ} (hN : 0 < N) (hr : 0 ≤ r)
-    (hqr : r ≠ 0 → q * ENNReal.ofReal r = p) (hq : r = 0 → q = ∞) {c : ι → ℝ}
-    (hc : ∀ i, 0 ≤ c i)
-    (hcN : eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ ENNReal.ofReal (c i)) a) p μ ≤
-      ENNReal.ofReal N) :
-    eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ ENNReal.ofReal (N * (c i / N) ^ r)) a)
-      q μ ≤ ENNReal.ofReal N := by
-  rcases hr.eq_or_lt with rfl | hr₀
-  · rw [hq rfl, eLpNorm_top_sum_indicator_const hA hd]
-    exact iSup₂_le fun i _ ↦ by simp
-  set G := fun a ↦ ∑ i, (A i).indicator (fun _ ↦ ENNReal.ofReal (c i)) a
-  have hG : Measurable G := measurable_sum_indicator_const hA _
-  -- `N (c / N) ^ r = N ^ (1 - r) c ^ r`, so the cell function is `N ^ (1 - r) G ^ r`.
-  have hpt : (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ ENNReal.ofReal (N * (c i / N) ^ r)) a) =
-      fun a ↦ ENNReal.ofReal (N ^ (1 - r)) * ‖G a‖ₑ ^ r := by
-    funext a
-    rw [eNorm_eq_self, Finset.comp_sum_indicator hd (fun i ↦ ENNReal.ofReal (c i))
-      (φ := fun z ↦ ENNReal.ofReal (N ^ (1 - r)) * z ^ r) (by simp [hr₀])]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    congr 1
-    funext _
-    rw [Real.div_rpow (hc i) hN.le, Real.rpow_sub hN, Real.rpow_one,
-      ENNReal.ofReal_rpow_of_nonneg (hc i) hr, ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    field_simp
-  rw [hpt, eLpNorm_const_mul_ennreal (hG.eNorm.pow_const r).aestronglyMeasurable,
-    eLpNorm_eNorm_rpow G hG.aestronglyMeasurable hr₀, hqr hr₀.ne']
-  calc ENNReal.ofReal (N ^ (1 - r)) * eLpNorm G p μ ^ r
-      ≤ ENNReal.ofReal (N ^ (1 - r)) * ENNReal.ofReal N ^ r := by gcongr
-    _ = ENNReal.ofReal N := by
-      rw [ENNReal.ofReal_rpow_of_nonneg hN.le hr, ← ENNReal.ofReal_mul (by positivity),
-        ← Real.rpow_add hN, sub_add_cancel, Real.rpow_one]
 
 /-- The cellwise finite-sum estimate with strict bounds `M(x i) < c i` on the fibre second means,
 for any `N` dominating the `Lᵖ` seminorm of the cell function of the `c i`. -/
