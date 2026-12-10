@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Order.MonotoneConvergence
 
 /-!
 # Decreasing positive minorants
@@ -53,5 +54,18 @@ theorem exists_strictAnti_pos_lt_tendsto_zero {b : ℕ → ℝ} (hb : ∀ n, 0 <
   exact ⟨δ, hanti, fun n ↦ ⟨hpos n, hlt n⟩,
     squeeze_zero (fun n ↦ (hpos n).le) hgeom
       (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num))⟩
+
+/-- A nonnegative antitone real sequence that fails to tend to zero has a
+strictly positive lower bound. -/
+theorem exists_pos_lt_of_not_tendsto_zero {a : ℕ → ℝ} (h0 : ∀ n, 0 ≤ a n)
+    (hanti : Antitone a) (hcon : ¬Tendsto a atTop (𝓝 0)) :
+    ∃ ε > 0, ∀ n, ε < a n := by
+  have hbdd : BddBelow (Set.range a) := ⟨0, by rintro _ ⟨n, rfl⟩; exact h0 n⟩
+  have hconv := tendsto_atTop_ciInf hanti hbdd
+  let L := ⨅ n, a n
+  have hL0 : 0 ≤ L := le_ciInf h0
+  rcases hL0.eq_or_lt with h | h
+  · exact absurd (h ▸ hconv) hcon
+  · exact ⟨L / 2, half_pos h, fun n ↦ (half_lt_self h).trans_le (ciInf_le hbdd n)⟩
 
 end TauCeti

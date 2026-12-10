@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.Analysis.Normed.Module.Dual
+public import Mathlib.Analysis.Normed.Order.Lattice
 import TauCeti.Algebra.Order.Ring.Abs
 import TauCeti.Analysis.Normed.Order.OrderUnit
 
@@ -134,3 +136,25 @@ theorem apply_nonneg_of_abs_apply_le_mul_norm {F : Type*} [FunLike F E ℝ]
   nlinarith [mul_le_mul_of_nonneg_left hf hu]
 
 end LinearMapClass
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [NormedSpace ℝ E]
+  [IsOrderedAddMonoid E] [HasSolidNorm E]
+
+omit [IsOrderedAddMonoid E] [HasSolidNorm E] in
+/-- A monotone functional is bounded in absolute value by its evaluation at the absolute value. -/
+theorem StrongDual.abs_apply_le_apply_abs {f : StrongDual ℝ E} (hf : Monotone f) (x : E) :
+    |f x| ≤ f |x| :=
+  abs_le.2 ⟨neg_le.1 (by simpa only [map_neg] using hf (neg_le_abs x)), hf (le_abs_self x)⟩
+
+/-- Domination on the positive cone bounds the operator norm of a monotone functional. -/
+theorem StrongDual.norm_le_of_positive_le {f g : StrongDual ℝ E} (hf : Monotone f)
+    (hfg : ∀ x, 0 ≤ x → f x ≤ g x) : ‖f‖ ≤ ‖g‖ := by
+  refine f.opNorm_le_bound (norm_nonneg g) fun x ↦ ?_
+  rw [Real.norm_eq_abs]
+  exact ((StrongDual.abs_apply_le_apply_abs hf x).trans
+    ((hfg _ (abs_nonneg x)).trans (le_abs_self _))).trans
+      (by simpa only [norm_abs_eq_norm, Real.norm_eq_abs] using g.le_opNorm |x|)
+
+end TauCeti
