@@ -118,13 +118,20 @@ theorem X_pow_mul_cyclotomic_mul_eq_sub {p q r s : ℕ} (hp : p.Prime) (hq : q.P
 `{-1, 0, 1}`. -/
 theorem coeff_cyclotomic_mul_mem {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i : ℕ) :
     (cyclotomic (p * q) ℤ).coeff i ∈ ({-1, 0, 1} : Set ℤ) := by
+  -- a sum of pairwise distinct monomials has coefficients in `{0, 1}`
+  have h01 (u : Finset ℕ) (n : ℕ) : (∑ e ∈ u, (X : ℤ[X]) ^ e).coeff n ∈ ({0, 1} : Set ℤ) := by
+    rw [finsetSum_coeff]
+    simp only [coeff_X_pow, sum_ite_eq]
+    split_ifs <;> simp
   rcases eq_or_ne p q with rfl | hpq
   · -- `Φ_{p²}(X) = Φ_p(X^p)` and `Φ_p = 1 + X + ... + X^(p - 1)`
     have : Fact p.Prime := ⟨hp⟩
-    rw [← cyclotomic_expand_eq_cyclotomic hp dvd_rfl, coeff_expand hp.pos, cyclotomic_prime,
-      finsetSum_coeff]
-    simp only [coeff_X_pow, sum_ite_eq]
-    split_ifs <;> simp
+    rw [← cyclotomic_expand_eq_cyclotomic hp dvd_rfl, coeff_expand hp.pos, cyclotomic_prime]
+    split_ifs
+    · have := h01 (range p) (i / p)
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at this ⊢
+      omega
+    · simp
   have hcop := (Nat.coprime_primes hp hq).mpr hpq
   obtain ⟨r, s, hrs⟩ := Nat.exists_add_mul_eq_of_gcd_dvd_of_mul_pred_le p q ((p - 1) * (q - 1))
     (by simp [hcop.gcd_eq_one]) (by simp [Nat.pred_eq_sub_one])
@@ -136,8 +143,8 @@ theorem coeff_cyclotomic_mul_mem {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i : 
     have := le_of_mul_le_mul_right hle hq.pos
     have := hp.pos
     omega
-  -- a sum of pairwise distinct monomials has coefficients in `{0, 1}`
-  have h01 : ∀ t : Finset (ℕ × ℕ), (∀ x ∈ t, x.2 < p) → ∀ n,
+  -- the exponents `p i + q j` with `j < p` are pairwise distinct
+  have hdist : ∀ t : Finset (ℕ × ℕ), (∀ x ∈ t, x.2 < p) → ∀ n,
       (∑ x ∈ t, (X : ℤ[X]) ^ (p * x.1 + q * x.2)).coeff n ∈ ({0, 1} : Set ℤ) := by
     intro t ht n
     have hinj : Set.InjOn (fun x : ℕ × ℕ ↦ p * x.1 + q * x.2) t := fun x hx y hy hxy ↦ by
@@ -146,12 +153,11 @@ theorem coeff_cyclotomic_mul_mem {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i : 
     have himg : ∑ x ∈ t, (X : ℤ[X]) ^ (p * x.1 + q * x.2) =
         ∑ e ∈ t.image fun x : ℕ × ℕ ↦ p * x.1 + q * x.2, X ^ e :=
       (sum_image (f := fun e ↦ (X : ℤ[X]) ^ e) hinj).symm
-    rw [himg, finsetSum_coeff]
-    simp only [coeff_X_pow, sum_ite_eq]
-    split_ifs <;> simp
-  have hA := h01 (range (r + 1) ×ˢ range (s + 1))
+    rw [himg]
+    exact h01 _ n
+  have hA := hdist (range (r + 1) ×ˢ range (s + 1))
     (fun x hx ↦ by simp only [mem_product, mem_range] at hx; omega) i
-  have hB := h01 (Ico (r + 1) q ×ˢ Ico (s + 1) p)
+  have hB := hdist (Ico (r + 1) q ×ˢ Ico (s + 1) p)
     (fun x hx ↦ by simp only [mem_product, mem_Ico] at hx; omega) (i + p * q)
   have h := congrArg (fun f : ℤ[X] ↦ f.coeff (i + p * q))
     (X_pow_mul_cyclotomic_mul_eq_sub hp hq hrs.symm ℤ)
