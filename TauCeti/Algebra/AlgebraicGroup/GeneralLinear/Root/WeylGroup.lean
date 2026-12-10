@@ -5,6 +5,8 @@ Authors: Codex
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Centralizer
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Datum
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootDatum.WeylGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
@@ -25,6 +27,19 @@ Concretely, the class of a normalizing matrix `g` maps to the root-datum automor
 to reflection in the root `e_i - e_j`. Thus the group-of-points normalizer computation and the
 coordinate root datum describe the same Weyl group of the standard split torus in `GL_n`.
 
+The normalizer of the group `T(k)` of rational diagonal matrices can be too large: over the
+field with two elements `T(k)` is trivial and every matrix normalizes it. The last two sections
+therefore make the same comparison for the closed subgroup scheme `T` of diagonal matrices, over
+every domain `R`. The scheme-theoretic Weyl group
+`BialgHom.weylGroup`, the automorphisms of the character lattice induced by inverse conjugation
+by rational points normalizing `T`, is identified with the Weyl group of `diagonalRootDatum`,
+compatibly with the two actions on the character lattice. Since `T` is its own scheme-theoretic
+centralizer, this group is the quotient `N(R) / T(R)` of the rational points of the scheme
+normalizer by the rational points of the torus, which is thereby the Weyl group of the root
+datum; it has `N!` elements, also over the field with two elements. The class of a monomial
+matrix `diagGL d * permutationGL σ` corresponds to the root-datum automorphism attached to `σ`,
+as for `diagonalNormalizerPerm`, and transposition matrices correspond to root reflections.
+
 ## Main declarations
 
 * `TauCeti.GeneralLinear.diagonalNormalizerQuotientMulEquivWeylGroup`: the canonical equivalence
@@ -33,6 +48,21 @@ coordinate root datum describe the same Weyl group of the standard split torus i
   the character lattice.
 * `TauCeti.GeneralLinear.diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL_swap`: a
   transposition matrix maps to the corresponding root reflection.
+* `TauCeti.GeneralLinear.diagonalTorusWeylGroupMulEquivWeylGroup`: over a domain, the equivalence
+  from the scheme-theoretic Weyl group of the diagonal torus to the Weyl group of
+  `diagonalRootDatum`, with `TauCeti.GeneralLinear.diagonalTorusWeylGroupMulEquivWeylGroup_smul`,
+  the compatibility of the two actions on the character lattice.
+* `TauCeti.GeneralLinear.diagonalNormalizerPointsQuotientMulEquivWeylGroup`: over a domain, the
+  equivalence from the quotient `N(R) / T(R)` of rational points to the Weyl group of
+  `diagonalRootDatum`.
+* `TauCeti.GeneralLinear.diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_smul`: the class
+  of a normalizing point acts on characters through inverse conjugation.
+* `TauCeti.GeneralLinear.diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_of_pointsMulEquiv_eq`
+  and `TauCeti.GeneralLinear.diagonalNormalizerPointsQuotientMulEquivWeylGroup_symm_ofIdx`: the
+  class of a monomial matrix is the Weyl element of its permutation, and root reflections are
+  the classes of transposition matrices.
+* `TauCeti.GeneralLinear.natCard_diagonalNormalizerPointsQuotient`: the quotient `N(R) / T(R)`
+  has `N!` elements.
 
 ## References
 
@@ -279,14 +309,13 @@ theorem diagonalNormalizerQuotientMulEquivWeylGroup_indexEquiv_apply
   rw [diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_indexEquiv_apply]
   exact SplitTorus.coordinatePermMulEquivWeylGroup_indexEquiv_apply _ _
 
-/-- A transposition matrix maps to reflection in the corresponding diagonal root. -/
-@[simp high]
-theorem diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL_swap
+/-- The root-datum automorphism attached to a transposition of coordinates is the reflection in
+the corresponding diagonal root. -/
+private theorem diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap
     (i j : Fin n) (hij : i ≠ j) :
-    diagonalNormalizerQuotientMulEquivWeylGroup k n
-        (⟨permutationGL (k := k) (Equiv.swap i j),
-          permutationGL_mem_normalizer (Equiv.swap i j)⟩ :
-          Subgroup.normalizer (TauCeti.diagonalTorus k n : Set (GL (Fin n) k))) =
+    (diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} n).symm
+        (SplitTorus.coordinatePermMulEquivWeylGroup
+          (Equiv.ulift.symm.permCongrHom (Equiv.swap i j))) =
       RootPairing.weylGroup.ofIdx
         (diagonalRootDatum.{u} n)
         (⟨(ULift.up i, ULift.up j), fun h ↦ hij (congrArg ULift.down h)⟩ :
@@ -299,7 +328,6 @@ theorem diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL_swap
         Equiv.swap (ULift.up i) (ULift.up j) := by
     rw [Equiv.permCongr_def, Equiv.symm_trans_swap_trans]
     simp
-  rw [diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL]
   calc
     (diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} n).symm
           (SplitTorus.coordinatePermMulEquivWeylGroup
@@ -317,6 +345,21 @@ theorem diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL_swap
       exact SplitTorus.coordinatePermMulEquivWeylGroup_swap _ _ _
     _ = _ := diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_ofIdx _
 
+/-- A transposition matrix maps to reflection in the corresponding diagonal root. -/
+@[simp high]
+theorem diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL_swap
+    (i j : Fin n) (hij : i ≠ j) :
+    diagonalNormalizerQuotientMulEquivWeylGroup k n
+        (⟨permutationGL (k := k) (Equiv.swap i j),
+          permutationGL_mem_normalizer (Equiv.swap i j)⟩ :
+          Subgroup.normalizer (TauCeti.diagonalTorus k n : Set (GL (Fin n) k))) =
+      RootPairing.weylGroup.ofIdx
+        (diagonalRootDatum.{u} n)
+        (⟨(ULift.up i, ULift.up j), fun h ↦ hij (congrArg ULift.down h)⟩ :
+          DiagonalRootIndex n) := by
+  rw [diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap i j hij]
+
 /-- Conversely, a diagonal-root reflection corresponds to the normalizer class of the
 transposition matrix swapping its two coordinate lines. -/
 @[simp]
@@ -332,6 +375,215 @@ theorem diagonalNormalizerQuotientMulEquivWeylGroup_symm_ofIdx
   apply (diagonalNormalizerQuotientMulEquivWeylGroup k n).injective
   rw [MulEquiv.apply_symm_apply,
     diagonalNormalizerQuotientMulEquivWeylGroup_permutationGL_swap i j hij']
+
+/-! ### The scheme-theoretic Weyl group -/
+
+section Scheme
+
+variable {R : Type u} [CommRing R] [IsDomain R] {N : ℕ}
+
+/-- **The scheme-theoretic Weyl group of the diagonal torus of `GL_N` is the Weyl group of its
+root datum**, over every domain: the group `BialgHom.weylGroup` of automorphisms of the character
+lattice induced by the rational points of the scheme normalizer is identified with the Weyl
+group of `diagonalRootDatum`, through the coordinate permutations. -/
+noncomputable def diagonalTorusWeylGroupMulEquivWeylGroup :
+    BialgHom.weylGroup (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+        (diagonalTorusCoordinateMap_surjective R N) ≃* (diagonalRootDatum.{u} N).weylGroup :=
+  (permMulEquivDiagonalTorusWeylGroup (R := R) (N := N)).symm.trans <|
+    (Equiv.ulift.symm.permCongrHom.trans SplitTorus.coordinatePermMulEquivWeylGroup).trans
+      (diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} N).symm
+
+/-- The Weyl element induced by the permutation matrix of `σ` corresponds to the root-datum
+automorphism attached to `σ`, transported to the universe-lifted root coordinates. -/
+theorem diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup
+    (σ : Equiv.Perm (Fin N)) :
+    diagonalTorusWeylGroupMulEquivWeylGroup (permToDiagonalTorusWeylGroup (R := R) σ) =
+      (diagonalWeylGroupMulEquivCoordinateWeylGroup.{u} N).symm
+        (SplitTorus.coordinatePermMulEquivWeylGroup (Equiv.ulift.symm.permCongrHom σ)) := by
+  rw [← permMulEquivDiagonalTorusWeylGroup_apply, diagonalTorusWeylGroupMulEquivWeylGroup,
+    MulEquiv.trans_apply, MulEquiv.symm_apply_apply, MulEquiv.trans_apply, MulEquiv.trans_apply]
+
+/-- **The identification intertwines the two actions on the character lattice**: the root-datum
+Weyl element attached to `w` acts on a character as `w` does. -/
+@[simp]
+theorem diagonalTorusWeylGroupMulEquivWeylGroup_smul
+    (w : BialgHom.weylGroup (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+      (diagonalTorusCoordinateMap_surjective R N)) (x : ULift.{u} (Fin N) →₀ ℤ) :
+    diagonalTorusWeylGroupMulEquivWeylGroup w • x =
+      Multiplicative.toAdd
+        ((w : MulAut (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))) (Multiplicative.ofAdd x)) := by
+  obtain ⟨σ, rfl⟩ := (permMulEquivDiagonalTorusWeylGroup (R := R) (N := N)).surjective w
+  ext a
+  simp [diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_smul_apply]
+
+/-- The underlying root-datum automorphism acts on a character as `w` does. -/
+@[simp]
+theorem diagonalTorusWeylGroupMulEquivWeylGroup_weightMap_apply
+    (w : BialgHom.weylGroup (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+      (diagonalTorusCoordinateMap_surjective R N)) (x : ULift.{u} (Fin N) →₀ ℤ) :
+    (diagonalTorusWeylGroupMulEquivWeylGroup w).val.weightMap x =
+      Multiplicative.toAdd
+        ((w : MulAut (Multiplicative (ULift.{u} (Fin N) →₀ ℤ))) (Multiplicative.ofAdd x)) := by
+  obtain ⟨σ, rfl⟩ := (permMulEquivDiagonalTorusWeylGroup (R := R) (N := N)).surjective w
+  simp [diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_weightMap_apply]
+
+/-- The root-datum automorphism attached to the permutation matrix of `σ` acts contravariantly
+on cocharacters through `σ`. -/
+@[simp]
+theorem diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup_coweightMap_apply
+    (σ : Equiv.Perm (Fin N)) (y : ULift.{u} (Fin N) → ℤ) (a : ULift.{u} (Fin N)) :
+    (diagonalTorusWeylGroupMulEquivWeylGroup
+        (permToDiagonalTorusWeylGroup (R := R) σ)).val.coweightMap y a =
+      y (ULift.up (σ a.down)) := by
+  simp [diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_coweightMap_apply]
+
+/-- The root-datum automorphism attached to the permutation matrix of `σ` applies `σ`
+simultaneously to both entries of a root index. -/
+@[simp]
+theorem diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup_indexEquiv_apply
+    (σ : Equiv.Perm (Fin N)) (p : DiagonalRootIndex N) :
+    (diagonalTorusWeylGroupMulEquivWeylGroup
+        (permToDiagonalTorusWeylGroup (R := R) σ)).val.indexEquiv p =
+      SplitTorus.coordinatePermRootIndex (Equiv.ulift.symm.permCongrHom σ) p := by
+  rw [diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_indexEquiv_apply]
+  exact SplitTorus.coordinatePermMulEquivWeylGroup_indexEquiv_apply _ _
+
+/-- The Weyl element induced by a transposition matrix corresponds to the reflection in the
+corresponding diagonal root. -/
+@[simp]
+theorem diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup_swap
+    (i j : Fin N) (hij : i ≠ j) :
+    diagonalTorusWeylGroupMulEquivWeylGroup
+        (permToDiagonalTorusWeylGroup (R := R) (Equiv.swap i j)) =
+      RootPairing.weylGroup.ofIdx
+        (diagonalRootDatum.{u} N)
+        (⟨(ULift.up i, ULift.up j), fun h ↦ hij (congrArg ULift.down h)⟩ :
+          DiagonalRootIndex N) := by
+  rw [diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup,
+    diagonalWeylGroupMulEquivCoordinateWeylGroup_symm_swap i j hij]
+
+/-- Conversely, a diagonal-root reflection corresponds to the Weyl element induced by the
+transposition matrix swapping its two coordinate lines. -/
+@[simp]
+theorem diagonalTorusWeylGroupMulEquivWeylGroup_symm_ofIdx (p : DiagonalRootIndex N) :
+    (diagonalTorusWeylGroupMulEquivWeylGroup (R := R)).symm
+        (RootPairing.weylGroup.ofIdx (diagonalRootDatum.{u} N) p) =
+      permToDiagonalTorusWeylGroup (Equiv.swap p.val.1.down p.val.2.down) := by
+  rcases p with ⟨⟨⟨i⟩, ⟨j⟩⟩, hij⟩
+  have hij' : i ≠ j := fun h ↦ hij (congrArg ULift.up h)
+  rw [MulEquiv.symm_apply_eq,
+    diagonalTorusWeylGroupMulEquivWeylGroup_permToDiagonalTorusWeylGroup_swap i j hij']
+
+end Scheme
+
+/-! ### The Weyl quotient of the scheme normalizer -/
+
+section NormalizerQuotient
+
+variable {R : Type u} [CommRing R] [IsDomain R] {N : ℕ}
+
+/-- **The Weyl quotient `N(R) / T(R)` of `GL_N` is the Weyl group of its root datum**, over every
+domain `R`. Here `N(R)` is the group of rational points normalizing the closed subgroup scheme
+`T` of diagonal matrices, and `T(R)` is the group of rational points of `T`. Over a field with
+two elements `T(R)` is trivial and `N(R)` is the group of permutation matrices, whereas the
+normalizer of `T(R)` in `GL_N(R)` is the whole group. -/
+noncomputable def diagonalNormalizerPointsQuotientMulEquivWeylGroup :
+    BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+          (diagonalTorusCoordinateMap_surjective R N) ⧸
+        (CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R N)
+          (diagonalTorusDefiningIdeal R N) (CommAlgCat.of R R)).subgroupOf
+          (BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+            (diagonalTorusCoordinateMap_surjective R N)) ≃*
+      (diagonalRootDatum.{u} N).weylGroup :=
+  (QuotientGroup.quotientMulEquivOfEq
+    (by rw [centralizerPointsSubgroup_diagonalTorusCoordinateMap])).trans <|
+    (BialgHom.normalizerQuotientCentralizerEquiv _ _).trans
+      diagonalTorusWeylGroupMulEquivWeylGroup
+
+/-- **The Weyl quotient acts on characters as the root-datum Weyl group does**: the root-datum
+Weyl element attached to the class of a normalizing rational point `g` acts on a character as
+inverse conjugation by `g` does on the characters of the diagonal torus. -/
+@[simp]
+theorem diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_smul
+    (g : BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+      (diagonalTorusCoordinateMap_surjective R N)) (x : ULift.{u} (Fin N) →₀ ℤ) :
+    diagonalNormalizerPointsQuotientMulEquivWeylGroup (QuotientGroup.mk g) • x =
+      Multiplicative.toAdd
+        (BialgHom.normalizerCharacterHom (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+          (diagonalTorusCoordinateMap_surjective R N) g (Multiplicative.ofAdd x)) := by
+  rw [diagonalNormalizerPointsQuotientMulEquivWeylGroup, MulEquiv.trans_apply,
+    MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk,
+    diagonalTorusWeylGroupMulEquivWeylGroup_smul,
+    BialgHom.coe_normalizerQuotientCentralizerEquiv_mk]
+
+/-- The class of the permutation matrix of `σ` corresponds to the root-datum Weyl element
+attached to the coordinate relabelling along `σ`. -/
+@[simp]
+theorem diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_permutationGL
+    (σ : Equiv.Perm (Fin N)) :
+    diagonalNormalizerPointsQuotientMulEquivWeylGroup (R := R) (QuotientGroup.mk
+        ⟨_, generalLinearToPoint_permutationGL_mem_normalizerPoints σ⟩) =
+      diagonalTorusWeylGroupMulEquivWeylGroup (permToDiagonalTorusWeylGroup (R := R) σ) := by
+  rw [diagonalNormalizerPointsQuotientMulEquivWeylGroup, MulEquiv.trans_apply,
+    MulEquiv.trans_apply, QuotientGroup.quotientMulEquivOfEq_mk]
+  congr 1
+  apply Subtype.ext
+  rw [BialgHom.coe_normalizerQuotientCentralizerEquiv_mk,
+    normalizerCharacterHom_generalLinearToPoint_permutationGL,
+    coe_permToDiagonalTorusWeylGroup_apply]
+
+/-- **The Weyl element of a monomial matrix is that of its permutation.** If the matrix of a
+normalizing rational point `g` is the product of a diagonal matrix and the permutation matrix of
+`σ`, its class corresponds to the root-datum Weyl element attached to the coordinate relabelling
+along `σ`. Over a field every normalizing rational point has such a matrix
+(`TauCeti.GeneralLinear.map_normalizerPoints_diagonalTorusCoordinateMap`). -/
+theorem diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_of_pointsMulEquiv_eq
+    (g : BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+      (diagonalTorusCoordinateMap_surjective R N)) (d : Fin N → Rˣ) (σ : Equiv.Perm (Fin N))
+    (hg : pointsMulEquiv N (g : WithConv (coordinateHopfAlgebra R N →ₐ[R] R)) =
+      diagGL d * permutationGL σ) :
+    diagonalNormalizerPointsQuotientMulEquivWeylGroup (QuotientGroup.mk g) =
+      diagonalTorusWeylGroupMulEquivWeylGroup (permToDiagonalTorusWeylGroup (R := R) σ) := by
+  rw [← diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_permutationGL]
+  congr 1
+  -- The two representatives differ by the diagonal matrix `diagGL d`, a point of the torus.
+  rw [QuotientGroup.eq_iff_div_mem, Subgroup.mem_subgroupOf,
+    mem_quotientPointsSubgroup_diagonalTorusDefiningIdeal_iff, Subgroup.coe_div, map_div, hg,
+    pointsMulEquiv_apply, pointToGeneralLinear_generalLinearToPoint, mul_div_cancel_right]
+  exact TauCeti.mem_diagonalTorus_iff.mp
+    (TauCeti.mem_diagonalTorus_iff_exists_diagGL.mpr ⟨d, rfl⟩)
+
+/-- A diagonal-root reflection corresponds to the class of the transposition matrix swapping its
+two coordinate lines. -/
+@[simp]
+theorem diagonalNormalizerPointsQuotientMulEquivWeylGroup_symm_ofIdx (p : DiagonalRootIndex N) :
+    (diagonalNormalizerPointsQuotientMulEquivWeylGroup (R := R)).symm
+        (RootPairing.weylGroup.ofIdx (diagonalRootDatum.{u} N) p) =
+      QuotientGroup.mk ⟨_, generalLinearToPoint_permutationGL_mem_normalizerPoints
+        (Equiv.swap p.val.1.down p.val.2.down)⟩ := by
+  rw [MulEquiv.symm_apply_eq, diagonalNormalizerPointsQuotientMulEquivWeylGroup_mk_permutationGL,
+    ← MulEquiv.symm_apply_eq, diagonalTorusWeylGroupMulEquivWeylGroup_symm_ofIdx]
+
+/-- **The Weyl quotient `N(R) / T(R)` of `GL_N` has `N!` elements**, over every domain; in
+particular over the field with two elements, where the group of rational diagonal matrices is
+trivial. -/
+theorem natCard_diagonalNormalizerPointsQuotient :
+    Nat.card (BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+          (diagonalTorusCoordinateMap_surjective R N) ⧸
+        (CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R N)
+          (diagonalTorusDefiningIdeal R N) (CommAlgCat.of R R)).subgroupOf
+          (BialgHom.normalizerPoints (diagonalTorusCoordinateMap (R := R) (N := N)).hom
+            (diagonalTorusCoordinateMap_surjective R N))) = N.factorial := by
+  rw [Nat.card_congr (diagonalNormalizerPointsQuotientMulEquivWeylGroup.trans <|
+      diagonalTorusWeylGroupMulEquivWeylGroup.symm.trans
+        (permMulEquivDiagonalTorusWeylGroup (R := R) (N := N)).symm).toEquiv,
+    Nat.card_perm, Nat.card_fin]
+
+end NormalizerQuotient
 
 end
 
