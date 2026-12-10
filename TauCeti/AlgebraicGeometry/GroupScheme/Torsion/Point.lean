@@ -28,7 +28,7 @@ fibre product used here needs no commutativity, which matters for group objects 
 * `TauCeti.GroupScheme.torsionPoint_left`: its underlying morphism of schemes is the first
   projection of the fibre product.
 * `TauCeti.GroupScheme.torsionPoint_zpow`: its `n`-th power is the unit.
-* `TauCeti.GroupScheme.torsionPointLift`, `TauCeti.GroupScheme.torsionPointLift_comp`: the
+* `TauCeti.GroupScheme.torsionPointLift`, `TauCeti.GroupScheme.torsionPointLift_torsionPoint`: the
   universal property, a point `x` of `G` with `x ^ n = 1` factors through `G[n]`.
 * `TauCeti.GroupScheme.torsionPoint_hom_ext`: the factorization is unique, so `torsionPoint G n`
   is a monomorphism.
@@ -104,7 +104,7 @@ noncomputable def torsionPointLift (x : Z ⟶ G) (hx : x ^ n = 1) :
 
 /-- The point `torsionPointLift x hx` of `G[n]` maps to `x` in `G`. -/
 @[reassoc (attr := simp)]
-theorem torsionPointLift_comp (x : Z ⟶ G) (hx : x ^ n = 1) :
+theorem torsionPointLift_torsionPoint (x : Z ⟶ G) (hx : x ^ n = 1) :
     torsionPointLift x hx ≫ torsionPoint G n = x := by
   apply Over.OverMorphism.ext
   simp only [torsionPointLift, Over.comp_left, Over.homMk_left, torsionPoint_left]
@@ -114,7 +114,7 @@ theorem torsionPointLift_comp (x : Z ⟶ G) (hx : x ^ n = 1) :
 by `n`. -/
 theorem exists_comp_torsionPoint_iff (x : Z ⟶ G) :
     (∃ y, y ≫ torsionPoint G n = x) ↔ x ^ n = 1 := by
-  refine ⟨?_, fun hx ↦ ⟨torsionPointLift x hx, torsionPointLift_comp x hx⟩⟩
+  refine ⟨?_, fun hx ↦ ⟨torsionPointLift x hx, torsionPointLift_torsionPoint x hx⟩⟩
   rintro ⟨y, rfl⟩
   rw [← GrpObj.comp_zpow, torsionPoint_zpow, comp_one]
 
