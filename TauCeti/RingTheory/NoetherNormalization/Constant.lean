@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.RingTheory.NoetherNormalization.AffineChart
+import TauCeti.RingTheory.Valuation.FinsetDvd
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -61,13 +62,12 @@ theorem isIntegral_of_liesOnCone [CommRing k] [Algebra k F] {g : ι → F} {i₀
     IsIntegral k (f F g) := by
   have hg₀ : ∃ i, IsUnit (g i) := ⟨i₀, Ne.isUnit hi₀⟩
   refine ValuationSubring.isIntegral_iff_forall_algebraMap_mem.mpr fun V hV ↦ ?_
-  have : Nonempty ι := ⟨i₀⟩
-  obtain ⟨i, hi⟩ := Finite.exists_max (V.valuation ∘ g)
-  have hgi : g i ≠ 0 := fun h ↦ hi₀ <| by simpa [h] using hi i₀
+  obtain ⟨i, hgi, hint⟩ := ValuationRing.exists_ne_zero_forall_isInteger_div (R := V) (K := F)
+    (Function.ne_iff.mpr ⟨i₀, hi₀⟩)
   let S : Subalgebra k F := ⟨V.toSubsemiring, hV⟩
   have hmem (l : ι) : (g i)⁻¹ * g l ∈ S := by
-    obtain ⟨a, ha⟩ := (V.valuation_le_iff _ _).mp (hi l)
-    rw [← ha, mul_comm (a : F), ← mul_assoc, inv_mul_cancel₀ hgi, one_mul]
+    obtain ⟨a, ha⟩ := hint l
+    rw [← div_eq_inv_mul, ← ha]
     exact a.prop
   let w : ι → S := fun l ↦ ⟨(g i)⁻¹ * g l, hmem l⟩
   have hw : S.val ∘ w = (g i)⁻¹ • g := funext fun l ↦ by simp [w, smul_eq_mul]
