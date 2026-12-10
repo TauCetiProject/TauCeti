@@ -70,4 +70,26 @@ theorem singularSupport_walls_eq_support_codimensionGE_wallSubcomplex :
     have hle := Submodule.finrank_mono (AffineSubspace.direction_le (affineSpan_mono ℝ hWP))
     omega
 
+/-- The joints of the wall subcomplex are the original joints contained in a wall. -/
+theorem mem_joints_wallSubcomplex {J : Set V} :
+    J ∈ C.wallSubcomplex.joints ↔ J ∈ C.joints ∧ ∃ P ∈ C.walls, J ⊆ P := by
+  simp only [mem_cellsOfCodimension, C.mem_cells_wallSubcomplex]
+  tauto
+
+/-- A singular point off the codimension-at-least-three skeleton of the wall subcomplex
+belongs to the relative interior of one of its joints. -/
+theorem exists_joint_of_mem_singularSupport {q : V}
+    (hq : q ∈ singularSupport (fun P : C.walls => (P : Set V)))
+    (h3 : q ∉ (C.wallSubcomplex.codimensionGE 3).support) :
+    ∃ J ∈ C.wallSubcomplex.joints, q ∈ intrinsicInterior ℝ J := by
+  rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex] at hq
+  obtain ⟨J, hJ, hqJ⟩ := mem_support.mp hq
+  obtain ⟨hJC, hdim⟩ := mem_cells_codimensionGE.mp hJ
+  have hlt : Module.finrank ℝ (affineSpan ℝ J).direction + 3 > Module.finrank ℝ V :=
+    lt_of_not_ge fun hd => h3 (mem_support.mpr ⟨J, mem_cells_codimensionGE.mpr ⟨hJC, hd⟩, hqJ⟩)
+  refine ⟨J, mem_cellsOfCodimension.mpr ⟨hJC, by omega⟩, ?_⟩
+  rw [← intrinsicClosure_sdiff_intrinsicFrontier]
+  exact ⟨subset_intrinsicClosure hqJ, fun hf => h3
+    (C.wallSubcomplex.intrinsicFrontier_subset_support_codimensionGE_succ hJ hf)⟩
+
 end TauCeti.FinitePolyhedralComplex

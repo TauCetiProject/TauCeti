@@ -201,6 +201,76 @@ theorem support_codimensionGE_antitone (C : FinitePolyhedralComplex h) :
     Antitone (fun k => (C.codimensionGE k).support) :=
   fun _ _ hkl => (C.codimensionGE_isSubcomplex_codimensionGE hkl).isWeakRefinement.support_subset
 
+section JointMeridian
+
+open Set
+
+variable {C : FinitePolyhedralComplex h}
+
+/-- The filled triangle on `a`, `b`, `c` meets the codimension-two skeleton at a point in the
+relative interiors of both the triangle and `J`, spans a transverse plane and meets only cells
+containing `J`. Either orientation of the triangle is allowed. -/
+structure IsJointMeridian (C : FinitePolyhedralComplex h) (J : C.joints) (a b c : V) : Prop where
+  /-- The plane of the triangle complements the direction of the joint. -/
+  transverse : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ {a, b, c})
+  /-- The intersection is a single point in the relative interiors of the joint and triangle. -/
+  inter_skeleton : ∃ p ∈ intrinsicInterior ℝ (J : Set V),
+    p ∈ intrinsicInterior ℝ (convexHull ℝ {a, b, c}) ∧
+    convexHull ℝ {a, b, c} ∩ (C.codimensionGE 2).support = {p}
+  /-- Every cell meeting the triangle contains the joint. -/
+  incident : ∀ Q ∈ C.cells, (convexHull ℝ {a, b, c} ∩ Q).Nonempty → (J : Set V) ⊆ Q
+
+/-- An isolating meridian misses the relative frontier of its joint. -/
+theorem IsJointMeridian.disjoint_intrinsicFrontier {J : C.joints} {a b c : V}
+    (hs : C.IsJointMeridian J a b c) :
+    Disjoint (convexHull ℝ {a, b, c}) (intrinsicFrontier ℝ (J : Set V)) := by
+  obtain ⟨p, hp, -, he⟩ := hs.inter_skeleton
+  have hfront := C.intrinsicFrontier_subset_support_codimensionGE_succ
+    (C.cellsOfCodimension_subset_cells_codimensionGE 2 J.property)
+  refine disjoint_left.mpr fun x hx hxf => ?_
+  have hxs := C.support_codimensionGE_antitone (by decide : 2 ≤ 3) (hfront hxf)
+  have hxp := mem_singleton_iff.mp (he ▸ mem_inter hx hxs)
+  subst x
+  rw [← intrinsicClosure_sdiff_intrinsicInterior] at hxf
+  exact hxf.2 hp
+
+/-- An isolating meridian misses every other joint. -/
+theorem IsJointMeridian.disjoint_joint_of_ne {J Q : C.joints} {a b c : V}
+    (hs : C.IsJointMeridian J a b c) (hne : Q ≠ J) :
+    Disjoint (convexHull ℝ {a, b, c}) (Q : Set V) := by
+  refine disjoint_left.mpr fun x hx hxQ => hne (Subtype.ext ?_)
+  obtain ⟨hJC, hdJ⟩ := mem_cellsOfCodimension.mp J.property
+  obtain ⟨hQC, hdQ⟩ := mem_cellsOfCodimension.mp Q.property
+  exact (C.eq_of_subset_of_finrank_direction_le hJC hQC
+    (hs.incident Q hQC ⟨x, hx, hxQ⟩) (by omega)).symm
+
+/-- Reversing the vertex order preserves the underlying isolating meridian. -/
+theorem IsJointMeridian.swap {J : C.joints} {a b c : V} (hs : C.IsJointMeridian J a b c) :
+    C.IsJointMeridian J a c b := by
+  have he : ({a, c, b} : Set V) = {a, b, c} := by rw [pair_comm c b]
+  exact ⟨by simpa only [he] using hs.transverse,
+    by simpa only [he] using hs.inter_skeleton, by simpa only [he] using hs.incident⟩
+
+/-- A triangle transverse to a joint has affinely independent vertices. -/
+theorem affineIndependent_of_joint_transverse {J : C.joints} {a b c : V}
+    (hplane : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ {a, b, c})) :
+    AffineIndependent ℝ (![a, b, c] : Fin 3 → V) := by
+  let := h.finiteDimensional
+  have hdim := (mem_cellsOfCodimension.mp J.property).2
+  have hrank := Submodule.finrank_add_eq_of_isCompl hplane
+  have hpoints : range (![a, b, c] : Fin 3 → V) = {a, b, c} := by
+    rw [Matrix.range_cons, Matrix.range_cons_cons_empty, singleton_union]
+  refine (affineIndependent_iff_finrank_vectorSpan_eq ℝ _ (Fintype.card_fin 3)).mpr ?_
+  rw [hpoints]
+  omega
+
+/-- The vertex triple of an isolating meridian is affinely independent. -/
+theorem IsJointMeridian.affineIndependent {J : C.joints} {a b c : V}
+    (hs : C.IsJointMeridian J a b c) : AffineIndependent ℝ (![a, b, c] : Fin 3 → V) :=
+  affineIndependent_of_joint_transverse hs.transverse
+
+end JointMeridian
+
 /-- A relative interior point of a cell avoids every skeleton of strictly larger
 codimension. -/
 theorem notMem_support_codimensionGE_of_mem_intrinsicInterior (C : FinitePolyhedralComplex h)

@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Hull
+public import Mathlib.Analysis.Convex.Intrinsic
+public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Convex.Between
 public import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
+import TauCeti.Analysis.Convex.OpenSimplex
+import TauCeti.Data.Fin.Tuple.Basic
+import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
@@ -104,3 +109,29 @@ theorem Submodule.exists_mem_segment_sub_mem_of_not_isCompl [FiniteDimensional K
   exact heq
 
 end OrderedField
+
+/-- A point in a filled triangle that misses all three edges belongs to its relative interior.
+The edges cover the whole triangle in the collinear case. -/
+theorem TauCeti.mem_intrinsicInterior_convexHull_triple_of_notMem_edges
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {a b c p : V}
+    (hp : p ∈ convexHull ℝ {a, b, c})
+    (hedges : p ∉ segment ℝ a b ∪ segment ℝ b c ∪ segment ℝ c a) :
+    p ∈ intrinsicInterior ℝ (convexHull ℝ {a, b, c}) := by
+  have hind : AffineIndependent ℝ (![a, b, c] : Fin 3 → V) :=
+    affineIndependent_iff_not_collinear_set.mpr fun hcol =>
+      hedges (hcol.convexHull_triple_eq_union_segments ▸ hp)
+  let s : Affine.Triangle ℝ V := ⟨![a, b, c], hind⟩
+  have hrange : range s.points = {a, b, c} := by
+    change range ![a, b, c] = _
+    rw [Matrix.range_cons, Matrix.range_cons_cons_empty, singleton_union]
+  rw [← hrange, s.convexHull_eq_closedInterior, s.closedInterior_eq_interior_union] at hp
+  rw [← hrange, s.independent.mem_intrinsicInterior_convexHull_iff]
+  rcases hp with ⟨w, hw, hwi, hwp⟩ | hp
+  · exact ⟨w, fun j => (hwi j).1, hw, hwp⟩
+  obtain ⟨j, hj⟩ := mem_iUnion.mp hp
+  rw [← s.convexHull_range_comp_succAbove j, Fin.range_fin_two, convexHull_pair] at hj
+  apply (hedges ?_).elim
+  fin_cases j
+  · exact Or.inl (Or.inr hj)
+  · exact Or.inr ((segment_symm ℝ a c) ▸ (show p ∈ segment ℝ a c from hj))
+  · exact Or.inl (Or.inl hj)
