@@ -15,6 +15,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
@@ -175,9 +176,6 @@ theorem pullback_eq_one_iff_pullback_fiberι_eq_one {K : Type u} [Field K] {Y : 
     Spec.map (S.descResidueField (Scheme.stalkClosedPointTo b))
   have hk : k ≫ S.fromSpecResidueField t = b :=
     Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S b
-  have : UniversallyClosed p := universallyClosed_snd f (S.fromSpecResidueField t)
-  have : QuasiSeparated p :=
-    inferInstanceAs (QuasiSeparated (Limits.pullback.snd f (S.fromSpecResidueField t)))
   -- `Y` is the base change of the residue fibre along `k`, by cancelling the residue-fibre square.
   have H₂ : IsPullback (f.fiberι t) p f (S.fromSpecResidueField t) :=
     IsPullback.of_hasPullback f (S.fromSpecResidueField t)
@@ -193,10 +191,6 @@ exactly when the class is trivial on the fibre of `f` over the image of `s'`. -/
 theorem pullback_fiberι_pullback_eq_one_iff {X' S' : Scheme.{u}} {i : X' ⟶ X} {g : X' ⟶ S'}
     {h : S' ⟶ S} (H : IsPullback i g f h) (s' : S') :
     pullback (g.fiberι s') (pullback i c) = 1 ↔ pullback (f.fiberι (h s')) c = 1 := by
-  have : UniversallyClosed (f.fiberToSpecResidueField (h s')) :=
-    universallyClosed_snd f (S.fromSpecResidueField (h s'))
-  have : QuasiSeparated (f.fiberToSpecResidueField (h s')) :=
-    inferInstanceAs (QuasiSeparated (Limits.pullback.snd f (S.fromSpecResidueField (h s'))))
   -- The fibre of `g` over `s'` is the base change of the fibre of `f` over `h s'` along
   -- `Spec κ(s') ⟶ Spec κ(h s')`.
   obtain ⟨m, H', hm⟩ : ∃ m : g.fiber s' ⟶ f.fiber (h s'), IsPullback m

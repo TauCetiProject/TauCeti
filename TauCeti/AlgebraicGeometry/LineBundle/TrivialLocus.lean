@@ -152,6 +152,9 @@ private theorem isClosed_setOf_pullback_fiberι_eq_one_of_affine (c : LineBundle
   obtain ⟨L, rfl⟩ := mk_surjective c
   let r (p : PrimeSpectrum R) : Spec (.of p.asIdeal.ResidueField) ⟶ Spec (.of R) :=
     Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
+  -- The points of `Spec (.of R)` are by definition the elements of `PrimeSpectrum R`, and the
+  -- closedness result `isClosed_setOf_pullback_mk_eq_one_of_geometricallyIntegral` is stated for
+  -- a set of `PrimeSpectrum R`, so both sides are read as sets of prime ideals of `R`.
   suffices hs : {p : Spec (.of R) | pullback ((X ↘ Spec (.of R)).fiberι p) (mk L) = 1} =
       {p : PrimeSpectrum R | pullback (Limits.pullback.fst (X ↘ Spec (.of R)) (r p)) (mk L) = 1} by
     rw [hs]
