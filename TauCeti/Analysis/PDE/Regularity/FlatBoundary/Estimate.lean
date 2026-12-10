@@ -103,15 +103,7 @@ private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
   obtain ⟨w, g, hw, hg, hwv, -⟩ :=
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem hM hK hΩH hu hψ hψc
       hψs hN _ _ hmem
-  -- Identify `w` with the zero extension of `ψ u` to bound its norm by `2 N ‖u‖`.
-  have hweq : w = W1p0.extendByZeroL hΩH ⟨_, hmem⟩ := by
-    refine Subtype.ext (W1p.ext_value (Lp.ext ?_))
-    filter_upwards [hwv, W1p.value_extendByZeroL_contDiffSMul_ae hΩH hψ hN _ _ u hmem]
-      with x h₁ h₂
-    exact h₁.trans h₂.symm
-  have hwle : ‖w‖ ≤ 2 * N * ‖u‖ := by
-    rw [hweq, W1p0.norm_extendByZeroL]
-    exact W1p.norm_contDiffSMul_le hψ hN _ _ u
+  have hwle : ‖w‖ ≤ 2 * N * ‖u‖ := norm_coe_le_of_value_ae_eq_indicator hΩH hψ hN _ _ hmem hwv
   have hgle : ‖g‖ ≤ N * ‖f‖ + B * ‖u‖ :=
     norm_le_localizedForcing_of_ae_eq_indicator hΩH hM hK hψ hψN hgradN hL hg
   -- The whole-domain estimate on `H` gives `U` with `‖U‖ ≤ ‖w‖ + A (‖g‖ + K ‖w‖)`.

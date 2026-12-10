@@ -22,7 +22,8 @@ the generators `X_γ(u)` at the negative roots `γ`. This file proves the statem
   the negative roots;
 * Steinberg's homomorphism `X_γ(u) ↦ x_γ(u)` maps `Û⁻` onto the negative point subgroup `U⁻(A)`
   of every Chevalley datum;
-* for the full-weight datum of `G_sc(t)` it is injective on `Û⁻`, so `Û⁻ ≅ U⁻(A)`.
+* it is injective on `Û⁻` for every Chevalley datum, so that `Û⁻ ≅ U⁻(A)` for the full-weight
+  datum of `G_sc(t)`.
 
 The negative roots are the roots of positive degree for the negative of the height degree,
 `TauCeti.DynkinType.weightDegree_root_neg_iff`, so `Û⁻` is the root-set subgroup of
@@ -45,8 +46,8 @@ the simply connected Chevalley group over a field, `Û⁻ ≅ U⁻` lets identit
   is an ordered product of negative root generators.
 * `TauCeti.DynkinType.ChevalleyDatum.map_steinbergLift_steinbergNegativeSubgroup`: Steinberg's
   homomorphism maps `Û⁻` onto the negative points of a Chevalley datum.
-* `TauCeti.DynkinType.injOn_steinbergLift_steinbergNegativeSubgroup`: for `G_sc(t)`, Steinberg's
-  homomorphism is injective on `Û⁻`.
+* `TauCeti.DynkinType.ChevalleyDatum.injOn_steinbergLift_steinbergNegativeSubgroup`: Steinberg's
+  homomorphism to every Chevalley datum is injective on `Û⁻`.
 
 ## References
 
@@ -139,16 +140,15 @@ theorem map_steinbergLift_steinbergNegativeSubgroup :
   rw [negativePoints_def]
   exact D.map_steinbergLift_steinbergSubsystemSubgroup A _
 
-end ChevalleyDatum
-
-variable (A) in
-/-- **Steinberg's homomorphism is injective on `Û⁻` for `G_sc(t)`.** Two elements of the negative
-subgroup of the presented group with the same image in the simply connected Chevalley group are
-equal, over every commutative ring. -/
+/-- **Steinberg's homomorphism is injective on `Û⁻`** for every Chevalley datum. Two elements of
+the negative subgroup of the presented group with the same image in the points of `D` are equal,
+over every commutative ring. -/
 theorem injOn_steinbergLift_steinbergNegativeSubgroup :
-    Set.InjOn ((t.scChevalleyDatum ht).steinbergLift A) (t.steinbergNegativeSubgroup ht A) :=
-  injOn_steinbergLift_steinbergSubsystemSubgroup A (-t.weightDegree ht)
+    Set.InjOn (D.steinbergLift A) (t.steinbergNegativeSubgroup ht A) :=
+  D.injOn_steinbergLift_steinbergSubsystemSubgroup A (-t.weightDegree ht)
     neg_weightDegree_root_pos_iff
+
+end ChevalleyDatum
 
 variable (t ht A) in
 /-- **The negative subgroup `Û⁻` of Steinberg's presented group is isomorphic to the negative

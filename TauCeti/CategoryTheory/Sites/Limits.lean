@@ -31,7 +31,10 @@ preserves all colimits (`CategoryTheory.Sheaf.preservesColimitsOfSize_constantSh
 
 For sheaves of types, the sections of a binary product `F ⨯ G` over `W` are pairs of sections:
 any sections `a` of `F` and `b` of `G` over `W` are the projections of a section of `F ⨯ G`
-(`CategoryTheory.Sheaf.exists_fst_eq_snd_eq`). For sheaves of abelian groups, the sections of the
+(`CategoryTheory.Sheaf.exists_fst_eq_snd_eq`). On such pairs of sections, a tensor product of
+morphisms, the braiding and the associator of the cartesian monoidal structure act componentwise
+(`CategoryTheory.Sheaf.tensorHom_hom_app_apply`, `CategoryTheory.Sheaf.braiding_hom_app_apply`,
+`CategoryTheory.Sheaf.associator_hom_app_apply`). For sheaves of abelian groups, the sections of the
 point of a limit fan over `U` are the families of sections of the factors over `U`, through the
 projections of the fan (`CategoryTheory.Sheaf.fanSectionsAddEquiv`).
 -/
@@ -100,7 +103,7 @@ section CartesianSections
 variable {J} {F F' K K' L : Sheaf J (Type w)}
 
 /-- A tensor product of morphisms of sheaves of sets acts componentwise on sections. -/
-lemma tensorHom_hom_app (f : F ⟶ F') (g : K ⟶ K') {U : Cᵒᵖ}
+lemma tensorHom_hom_app_apply (f : F ⟶ F') (g : K ⟶ K') {U : Cᵒᵖ}
     (x : (F ⊗ K).obj.obj U) :
     (f ⊗ₘ g).hom.app U x = (f.hom.app U x.1, g.hom.app U x.2) := by
   apply Prod.ext
@@ -108,14 +111,14 @@ lemma tensorHom_hom_app (f : F ⟶ F') (g : K ⟶ K') {U : Cᵒᵖ}
   · exact congrArg (fun k ↦ k.hom.app U x) (tensorHom_snd f g)
 
 /-- The braiding of sheaves of sets swaps the two sections. -/
-lemma braiding_hom_app (F K : Sheaf J (Type w)) {U : Cᵒᵖ}
+lemma braiding_hom_app_apply (F K : Sheaf J (Type w)) {U : Cᵒᵖ}
     (x : (F ⊗ K).obj.obj U) : (β_ F K).hom.hom.app U x = (x.2, x.1) := by
   apply Prod.ext
   · exact congrArg (fun k ↦ k.app U x) (braiding_hom_fst F.obj K.obj)
   · exact congrArg (fun k ↦ k.app U x) (braiding_hom_snd F.obj K.obj)
 
 /-- The associator of sheaves of sets rebrackets three sections. -/
-lemma associator_hom_app (F K L : Sheaf J (Type w)) {U : Cᵒᵖ}
+lemma associator_hom_app_apply (F K L : Sheaf J (Type w)) {U : Cᵒᵖ}
     (x : ((F ⊗ K) ⊗ L).obj.obj U) :
     (α_ F K L).hom.hom.app U x = (x.1.1, x.1.2, x.2) := by
   apply Prod.ext

@@ -320,17 +320,8 @@ instance isIso_relativeProjVeroneseTwistingSheafHom (n : ℤ) :
           ((HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom x) := congrArg _ hy
       _ = x := congrArg (fun f ↦ f x)
         (HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom_inv_id
-  let B : {W : (colimit A.relativeProjGluingData.functor).Opens //
-    ∃ U : X.AffineZariskiSite, W ≤ (colimit.ι A.relativeProjGluingData.functor U).opensRange} →
-      (colimit A.relativeProjGluingData.functor).Opens := Subtype.val
-  have hB : TopologicalSpace.Opens.IsBasis (Set.range B) := by
-    refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {O x} hx ↦ ?_
-    obtain ⟨U, y, rfl⟩ : ∃ U : X.AffineZariskiSite, ∃ y,
-        colimit.ι A.relativeProjGluingData.functor U y = x :=
-      A.relativeProjCover.exists_eq x
-    exact ⟨_, ⟨⟨O ⊓ (colimit.ι A.relativeProjGluingData.functor U).opensRange, U, inf_le_right⟩,
-      rfl⟩, ⟨hx, y, rfl⟩, inf_le_left⟩
-  refine Scheme.Modules.Hom.isIso_of_isBasis _ hB fun ⟨W, U, hW⟩ ↦ ?_
+  refine Scheme.Modules.Hom.isIso_of_isBasis _ A.isBasis_relativeProjChartOpens
+    fun ⟨W, U, hW⟩ ↦ ?_
   refine (ConcreteCategory.isIso_iff_bijective _).mpr ?_
   refine ((A.relativeProjTwistingSheafGlueData (d * n)).bijective_π_app
     (A.bijective_relativeProjTwistingSheafGlueData_map_app (d * n)) hW).of_comp_iff' _ |>.mp ?_

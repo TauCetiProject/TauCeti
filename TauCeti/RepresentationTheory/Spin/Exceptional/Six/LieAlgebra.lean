@@ -471,7 +471,7 @@ theorem typeDSpinMinusLieRep_injective_of_card_eq_three (hι : Fintype.card ι =
   obtain ⟨B', hB'⟩ := P.exists_basis_toMatrix_typeDSpinMinusLieRep_eq_neg_transpose b hline hι
     (P.monomialBasis b hι)
   have hxy := congrArg (LinearMap.toMatrix B' B') h
-  simp only [hB', ← negTransposeLieEquiv_apply, EmbeddingLike.apply_eq_iff_eq] at hxy
+  simp only [hB', ← negTransposeLieEquiv_apply (S := K), EmbeddingLike.apply_eq_iff_eq] at hxy
   exact P.typeDSpinPlusLieRep_injective_of_card_eq_three b hline hι hxy
 
 /-- **The image of `so₆` in `End S⁻` is `sl(S⁻)`.** For an even polarization with `dim W = 3`,
@@ -486,9 +486,9 @@ theorem mem_range_typeDSpinMinusLieRep_iff_of_card_eq_three (hι : Fintype.card 
   set B := P.monomialBasis b hι
   obtain ⟨B', hB'⟩ := P.exists_basis_toMatrix_typeDSpinMinusLieRep_eq_neg_transpose b hline hι B
   -- The endomorphism of `S⁺` whose matrix is minus the transpose of that of `f`.
-  set g := Matrix.toLin B B ((negTransposeLieEquiv (Fin 4) K).symm (LinearMap.toMatrix B' B' f))
+  set g := Matrix.toLin B B ((negTransposeLieEquiv (Fin 4) K K).symm (LinearMap.toMatrix B' B' f))
   have hfg : LinearMap.toMatrix B' B' f = -(LinearMap.toMatrix B B g)ᵀ := by
-    rw [← negTransposeLieEquiv_apply, LinearMap.toMatrix_toLin, LieEquiv.apply_symm_apply]
+    rw [← negTransposeLieEquiv_apply (S := K), LinearMap.toMatrix_toLin, LieEquiv.apply_symm_apply]
   have hg : LinearMap.trace K (spinPlus Q P) g = 0 := by
     rw [← neg_eq_zero, ← LinearMap.trace_eq_neg_of_toMatrix_eq_neg_transpose B B' hfg, hf]
   obtain ⟨x, hx⟩ := (LieHom.mem_range _ _).mp

@@ -287,7 +287,9 @@ theorem action_sub_action (x : contractiblePeriodicSolutions X 1) (q' q : OrbitC
 variable [PathConnectedSpace M]
 
 /-- **The recapping law.** Gluing a class `B` of the period group to the disc of a capped orbit
-raises its action by the area of `B`. -/
+raises its action by the area of `B`. In the form taken by the completed combinations
+`TauCeti.NovikovModule` over the Floer Novikov ring `TauCeti.Floer.NovikovRing`, whose periods are
+minus the area, this reads `F ⟨x, B +ᵥ q⟩ = F ⟨x, q⟩ - (-area) B`. -/
 @[simp]
 theorem action_vadd (x : contractiblePeriodicSolutions X 1) (B : SphericalPeriodGroup ω c)
     (q : OrbitCapClass ω c x) :
@@ -295,15 +297,6 @@ theorem action_vadd (x : contractiblePeriodicSolutions X 1) (B : SphericalPeriod
       action hX hσ hdσ hω Ham ⟨x, q⟩ + PeriodGroup.area _ _ B := by
   rw [action_def, action_def, OrbitCapClass.toSphericalCapClass_vadd,
     SphericalCapClass.action_vadd, map_neg, neg_neg, add_comm]
-
-/-- **The action is a potential for the Floer Novikov ring.** In the form taken by the completed
-combinations `TauCeti.NovikovModule` over the Floer Novikov ring `TauCeti.Floer.NovikovRing`, whose
-periods are minus the area, the recapping law reads `F ⟨x, B +ᵥ q⟩ = F ⟨x, q⟩ - (-area) B`. -/
-theorem action_vadd_eq_sub (x : contractiblePeriodicSolutions X 1) (B : SphericalPeriodGroup ω c)
-    (q : OrbitCapClass ω c x) :
-    action hX hσ hdσ hω Ham ⟨x, B +ᵥ q⟩ =
-      action hX hσ hdσ hω Ham ⟨x, q⟩ - (-PeriodGroup.area _ _) B := by
-  rw [action_vadd, AddMonoidHom.neg_apply, sub_neg_eq_add]
 
 end CappedOrbit
 

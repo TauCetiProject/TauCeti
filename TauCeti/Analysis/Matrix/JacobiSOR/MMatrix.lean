@@ -66,10 +66,7 @@ theorem spectralRadius_map_jacobiMatrix_lt_one_of_inv_nonneg [DecidableEq ι]
   have hd := diag_pos_of_inv_nonneg hA hAu hAinv
   have hDu : IsUnit (diagonal A.diag).det := isUnit_det_diagonal_diag fun i ↦ (hd i).ne'.isUnit
   -- The Jacobi splitting `A = D - (D - A)` is regular.
-  have hJ : jacobiMatrix A = (diagonal A.diag)⁻¹ * (diagonal A.diag - A) := by
-    rw [← diagonal_diag_mul_jacobiMatrix fun i ↦ (hd i).ne'.isUnit,
-      nonsing_inv_mul_cancel_left _ _ hDu]
-  rw [hJ]
+  rw [jacobiMatrix_eq_nonsing_inv_mul_sub ((isUnit_iff_isUnit_det _).2 hDu)]
   refine (spectralRadius_inv_mul_lt_one_iff (sub_sub_cancel _ _).symm
     ((isUnit_iff_isUnit_det _).2 hDu) (fun i j ↦ ?_) (fun i j ↦ ?_)).2 ⟨hAu, hAinv⟩
   · rw [inv_diagonal_of_ne_zero (v := A.diag) fun i ↦ (hd i).ne', diagonal_apply]

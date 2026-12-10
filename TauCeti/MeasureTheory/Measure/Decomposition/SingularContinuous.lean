@@ -144,6 +144,15 @@ theorem singularContinuousPart_eq_singularPart [NullSingletonClass μ] (ν : Mea
   have : (positiveSingletons μ)ᶜ = univ := eq_univ_of_forall fun x ↦ by simp
   rw [singularContinuousPart_def, diffusePart_def, this, restrict_univ]
 
+/-- With measurable singletons, a measure is its own singular continuous part exactly when it is
+mutually singular to the reference measure and gives zero mass to every singleton. -/
+theorem singularContinuousPart_eq_self [MeasurableSingletonClass X] :
+    singularContinuousPart μ ν = μ ↔ μ ⟂ₘ ν ∧ NullSingletonClass μ := by
+  refine ⟨fun h ↦ ?_, fun ⟨h, _⟩ ↦ ?_⟩
+  · rw [← h]
+    exact ⟨mutuallySingular_singularContinuousPart μ ν, inferInstance⟩
+  · rw [singularContinuousPart_eq_singularPart, singularPart_eq_self.2 h]
+
 /-- The singular continuous part is the restriction of the singular part to the points of zero
 singleton mass. -/
 theorem singularContinuousPart_eq_restrict_singularPart [MeasurableSingletonClass X]

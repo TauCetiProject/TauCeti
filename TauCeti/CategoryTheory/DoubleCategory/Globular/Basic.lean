@@ -37,8 +37,10 @@ left to right. It is the horizontal globular category of the transpose of `D`, s
 construction on horizontal globular cells applies to vertical ones.
 
 Isomorphisms in these categories are the invertible globular cells, through which a represented
-double category compares an edge path with a single generating edge. Pasting an invertible
-globular cell onto a side of an arbitrary cell replaces that boundary edge by an isomorphic one.
+double category compares an edge path with a single generating edge. Pasting an arbitrary
+globular cell onto a side of an arbitrary cell replaces that boundary edge along the globular
+morphism; pasting an invertible globular cell gives the special case of changing a boundary along
+an isomorphism.
 
 ## Main declarations
 
@@ -49,16 +51,25 @@ globular cell onto a side of an arbitrary cell replaces that boundary edge by an
 * `TauCeti.StrictDoubleCategory.VerticalGlobular`, with `VerticalGlobular.homEquiv_comp`
   describing its composition by horizontal pasting;
 * `TauCeti.StrictDoubleCategory.HorizontalIso` and `TauCeti.StrictDoubleCategory.VerticalIso`:
-  invertible globular cells.
+  invertible globular cells;
+* `TauCeti.StrictDoubleCategory.prependTop`, `appendBottom`, `prependLeft` and `appendRight`:
+  pasting an arbitrary globular cell onto a side of a square, functorially in the globular
+  morphism. `prependTop_vComp`, `appendBottom_vComp`, `prependLeft_hComp` and `appendRight_hComp`
+  move a boundary action onto the participating cell of a pasting, and
+  `vComp_appendBottom_eq_vComp_prependTop` and `hComp_appendRight_eq_hComp_prependLeft` move a
+  globular cell across a shared boundary. Actions on distinct boundaries commute:
+  `appendBottom_prependTop` and `appendRight_prependLeft` for opposite boundaries, and
+  `prependLeft_prependTop`, `appendRight_prependTop`, `appendRight_appendBottom` and
+  `prependLeft_appendBottom` for adjacent ones;
 * `TauCeti.StrictDoubleCategory.changeTop`, `changeBottom`, `changeLeft` and `changeRight`:
-  replacing a boundary of a cell along an invertible globular cell. `changeTop_vComp`,
-  `changeBottom_vComp`, `changeLeft_hComp` and `changeRight_hComp` move a change of an outer
-  edge of a pasting onto the cell carrying that edge, and `vComp_changeBottom_changeTop` and
-  `hComp_changeRight_changeLeft` show that changing a shared edge on both sides leaves a
-  pasting unchanged. Changes of two different boundaries commute: `changeBottom_changeTop` and
-  `changeRight_changeLeft` for opposite boundaries, and `changeLeft_changeTop`,
-  `changeRight_changeTop`, `changeRight_changeBottom` and `changeLeft_changeBottom` for adjacent
-  ones.
+  replacing a boundary of a cell along an invertible globular cell, obtained by applying the
+  arbitrary boundary actions to the isomorphism components. `changeTop_vComp`, `changeBottom_vComp`,
+  `changeLeft_hComp` and `changeRight_hComp` move a change of an outer edge of a pasting onto the
+  cell carrying that edge, and `vComp_changeBottom_changeTop` and `hComp_changeRight_changeLeft`
+  show that changing a shared edge on both sides leaves a pasting unchanged. Changes of two
+  different boundaries commute: `changeBottom_changeTop` and `changeRight_changeLeft` for opposite
+  boundaries, and `changeLeft_changeTop`, `changeRight_changeTop`, `changeRight_changeBottom` and
+  `changeLeft_changeBottom` for adjacent ones.
 
 ## References
 
@@ -318,29 +329,359 @@ section BoundaryChange
 variable {a b c d : O} {p p' p'' : Edge H a b} {q q' q'' : Edge H c d} {l l' l'' : Edge V a c}
   {r r' r'' : Edge V b d}
 
+/-- Paste a horizontal globular cell `σ : p' ⟶ p` onto the top boundary of a cell. -/
+def prependTop (σ : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩) (α : D.Cell p q l r) :
+    D.Cell p' q l r :=
+  (D.vComp σ.cell α).cast rfl rfl (Category.id_comp (self := V) l)
+    (Category.id_comp (self := V) r)
+
+/-- Paste a horizontal globular cell `σ : q ⟶ q'` onto the bottom boundary of a cell. -/
+def appendBottom (σ : (⟨q⟩ : D.HorizontalGlobular c d) ⟶ ⟨q'⟩) (α : D.Cell p q l r) :
+    D.Cell p q' l r :=
+  (D.vComp α σ.cell).cast rfl rfl (Category.comp_id (self := V) l)
+    (Category.comp_id (self := V) r)
+
+/-- Paste a vertical globular cell `τ : l' ⟶ l` onto the left boundary of a cell. It is
+`prependTop` in the transpose. -/
+def prependLeft (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩) (α : D.Cell p q l r) :
+    D.Cell p q l' r :=
+  D.transpose.prependTop τ α
+
+/-- Paste a vertical globular cell `τ : r ⟶ r'` onto the right boundary of a cell. It is
+`appendBottom` in the transpose. -/
+def appendRight (τ : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩) (α : D.Cell p q l r) :
+    D.Cell p q l r' :=
+  D.transpose.appendBottom τ α
+
+/-- Prepending on the left is prepending on the top in the transpose. -/
+theorem prependLeft_eq_transpose_prependTop (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩)
+    (α : D.Cell p q l r) :
+    D.prependLeft τ α = D.transpose.prependTop τ α := (rfl)
+
+/-- Appending on the right is appending on the bottom in the transpose. -/
+theorem appendRight_eq_transpose_appendBottom (τ : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩)
+    (α : D.Cell p q l r) :
+    D.appendRight τ α = D.transpose.appendBottom τ α := (rfl)
+
+/-- Prepending on the top pastes the globular cell above. -/
+theorem prependTop_def (σ : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩) (α : D.Cell p q l r) :
+    D.prependTop σ α = (D.vComp σ.cell α).cast rfl rfl (Category.id_comp (self := V) l)
+      (Category.id_comp (self := V) r) := (rfl)
+
+/-- Appending on the bottom pastes the globular cell below. -/
+theorem appendBottom_def (σ : (⟨q⟩ : D.HorizontalGlobular c d) ⟶ ⟨q'⟩) (α : D.Cell p q l r) :
+    D.appendBottom σ α = (D.vComp α σ.cell).cast rfl rfl (Category.comp_id (self := V) l)
+      (Category.comp_id (self := V) r) := (rfl)
+
+/-- Prepending on the left pastes the vertical globular cell on the left, by horizontal pasting
+in `D`. -/
+theorem prependLeft_def (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩) (α : D.Cell p q l r) :
+    D.prependLeft τ α = (D.hComp τ.cell α).cast (Category.id_comp (self := H) p)
+      (Category.id_comp (self := H) q) rfl rfl :=
+  (D.transpose.prependTop_def τ α).trans
+    (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+
+/-- Appending on the right pastes the vertical globular cell on the right, by horizontal pasting
+in `D`. -/
+theorem appendRight_def (τ : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩) (α : D.Cell p q l r) :
+    D.appendRight τ α = (D.hComp α τ.cell).cast (Category.comp_id (self := H) p)
+      (Category.comp_id (self := H) q) rfl rfl :=
+  (D.transpose.appendBottom_def τ α).trans
+    (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+
+@[simp]
+theorem prependTop_id (α : D.Cell p q l r) :
+    D.prependTop (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) α = α := by
+  simp [prependTop_def]
+
+@[simp]
+theorem appendBottom_id (α : D.Cell p q l r) :
+    D.appendBottom (𝟙 (⟨q⟩ : D.HorizontalGlobular c d)) α = α := by
+  simp [appendBottom_def]
+
+@[simp]
+theorem prependTop_comp (σ' : (⟨p''⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩)
+    (σ : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩) (α : D.Cell p q l r) :
+    D.prependTop (σ' ≫ σ) α = D.prependTop σ' (D.prependTop σ α) := by
+  simp [prependTop_def, vComp_assoc]
+
+@[simp]
+theorem appendBottom_comp (σ : (⟨q⟩ : D.HorizontalGlobular c d) ⟶ ⟨q'⟩)
+    (σ' : (⟨q'⟩ : D.HorizontalGlobular c d) ⟶ ⟨q''⟩) (α : D.Cell p q l r) :
+    D.appendBottom (σ ≫ σ') α = D.appendBottom σ' (D.appendBottom σ α) := by
+  simp [appendBottom_def, vComp_assoc]
+
+@[simp]
+theorem prependLeft_id (α : D.Cell p q l r) :
+    D.prependLeft (𝟙 (⟨l⟩ : D.VerticalGlobular a c)) α = α :=
+  D.transpose.prependTop_id α
+
+@[simp]
+theorem appendRight_id (α : D.Cell p q l r) :
+    D.appendRight (𝟙 (⟨r⟩ : D.VerticalGlobular b d)) α = α :=
+  D.transpose.appendBottom_id α
+
+@[simp]
+theorem prependLeft_comp (τ' : (⟨l''⟩ : D.VerticalGlobular a c) ⟶ ⟨l'⟩)
+    (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩) (α : D.Cell p q l r) :
+    D.prependLeft (τ' ≫ τ) α = D.prependLeft τ' (D.prependLeft τ α) :=
+  D.transpose.prependTop_comp τ' τ α
+
+@[simp]
+theorem appendRight_comp (τ : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩)
+    (τ' : (⟨r'⟩ : D.VerticalGlobular b d) ⟶ ⟨r''⟩) (α : D.Cell p q l r) :
+    D.appendRight (τ ≫ τ') α = D.appendRight τ' (D.appendRight τ α) :=
+  D.transpose.appendBottom_comp τ τ' α
+
+/-- Prepending an equality morphism on the top boundary transports the cell along that
+equality. -/
+@[simp]
+theorem prependTop_eqToHom (h : (⟨p'⟩ : D.HorizontalGlobular a b) = ⟨p⟩)
+    (α : D.Cell p q l r) :
+    D.prependTop (eqToHom h) α = α.cast (congrArg HorizontalGlobular.edge h).symm rfl rfl rfl := by
+  cases h
+  simp
+
+/-- Appending an equality morphism on the bottom boundary transports the cell along that
+equality. -/
+@[simp]
+theorem appendBottom_eqToHom (h : (⟨q⟩ : D.HorizontalGlobular c d) = ⟨q'⟩)
+    (α : D.Cell p q l r) :
+    D.appendBottom (eqToHom h) α = α.cast rfl (congrArg HorizontalGlobular.edge h) rfl rfl := by
+  cases h
+  simp
+
+/-- Prepending an equality morphism on the left boundary transports the cell along that
+equality. -/
+@[simp]
+theorem prependLeft_eqToHom (h : (⟨l'⟩ : D.VerticalGlobular a c) = ⟨l⟩) (α : D.Cell p q l r) :
+    D.prependLeft (eqToHom h) α =
+      α.cast rfl rfl (congrArg HorizontalGlobular.edge h).symm rfl :=
+  (D.transpose.prependTop_eqToHom h α).trans
+    (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+
+/-- Appending an equality morphism on the right boundary transports the cell along that
+equality. -/
+@[simp]
+theorem appendRight_eqToHom (h : (⟨r⟩ : D.VerticalGlobular b d) = ⟨r'⟩) (α : D.Cell p q l r) :
+    D.appendRight (eqToHom h) α =
+      α.cast rfl rfl rfl (congrArg HorizontalGlobular.edge h) :=
+  (D.transpose.appendBottom_eqToHom h α).trans
+    (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+
+/-- Prepending on the top boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem prependTop_cast (σ : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩)
+    (hq : q = q') (hl : l = l') (hr : r = r') (α : D.Cell p q l r) :
+    D.prependTop σ (α.cast rfl hq hl hr) = (D.prependTop σ α).cast rfl hq hl hr := by
+  subst hq hl hr
+  rfl
+
+/-- Appending on the bottom boundary commutes with equality transport of the other
+boundaries. -/
+@[simp]
+theorem appendBottom_cast (σ : (⟨q⟩ : D.HorizontalGlobular c d) ⟶ ⟨q'⟩)
+    (hp : p = p') (hl : l = l') (hr : r = r') (α : D.Cell p q l r) :
+    D.appendBottom σ (α.cast hp rfl hl hr) = (D.appendBottom σ α).cast hp rfl hl hr := by
+  subst hp hl hr
+  rfl
+
+/-- Prepending on the left boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem prependLeft_cast (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩)
+    (hp : p = p') (hq : q = q') (hr : r = r') (α : D.Cell p q l r) :
+    D.prependLeft τ (α.cast hp hq rfl hr) = (D.prependLeft τ α).cast hp hq rfl hr := by
+  subst hp hq hr
+  rfl
+
+/-- Appending on the right boundary commutes with equality transport of the other
+boundaries. -/
+@[simp]
+theorem appendRight_cast (τ : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩)
+    (hp : p = p') (hq : q = q') (hl : l = l') (α : D.Cell p q l r) :
+    D.appendRight τ (α.cast hp hq hl rfl) = (D.appendRight τ α).cast hp hq hl rfl := by
+  subst hp hq hl
+  rfl
+
+/-- Prepending a horizontal globular cell onto the vertical identity yields its underlying
+cell. -/
+@[simp]
+theorem prependTop_vId (σ : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩) :
+    D.prependTop σ (D.vId p) = σ.cell := by
+  simp [prependTop_def]
+
+/-- Appending a horizontal globular cell onto the vertical identity yields its underlying
+cell. -/
+@[simp]
+theorem appendBottom_vId (σ : (⟨q⟩ : D.HorizontalGlobular c d) ⟶ ⟨q'⟩) :
+    D.appendBottom σ (D.vId q) = σ.cell := by
+  simp [appendBottom_def]
+
+/-- Prepending a vertical globular cell onto the horizontal identity yields its underlying
+cell. -/
+@[simp]
+theorem prependLeft_hId (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩) :
+    D.prependLeft τ (D.hId l) = τ.cell :=
+  D.transpose.prependTop_vId τ
+
+/-- Appending a vertical globular cell onto the horizontal identity yields its underlying
+cell. -/
+@[simp]
+theorem appendRight_hId (τ : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩) :
+    D.appendRight τ (D.hId r) = τ.cell :=
+  D.transpose.appendBottom_vId τ
+
+/-- Prepending on the top boundary of a vertical pasting prepends onto its upper cell. -/
+theorem prependTop_vComp {x y : O} {s : Edge H x y} {n : Edge V c x} {t : Edge V d y}
+    (σ : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩) (α : D.Cell p q l r) (β : D.Cell q s n t) :
+    D.prependTop σ (D.vComp α β) = D.vComp (D.prependTop σ α) β := by
+  simp only [prependTop_def, vComp_cast_top, vComp_assoc, Cell.cast_cast]
+
+/-- Appending on the bottom boundary of a vertical pasting appends onto its lower cell. -/
+theorem appendBottom_vComp {x y : O} {s s' : Edge H x y} {n : Edge V c x} {t : Edge V d y}
+    (σ : (⟨s⟩ : D.HorizontalGlobular x y) ⟶ ⟨s'⟩) (α : D.Cell p q l r) (β : D.Cell q s n t) :
+    D.appendBottom σ (D.vComp α β) = D.vComp α (D.appendBottom σ β) := by
+  simp only [appendBottom_def, vComp_cast_bottom, vComp_assoc, Cell.cast_cast]
+
+/-- Prepending on the left boundary of a horizontal pasting prepends onto its left cell. -/
+theorem prependLeft_hComp {x y : O} {s : Edge H b x} {t : Edge H d y} {n : Edge V x y}
+    (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩) (α : D.Cell p q l r) (β : D.Cell s t r n) :
+    D.prependLeft τ (D.hComp α β) = D.hComp (D.prependLeft τ α) β :=
+  D.transpose.prependTop_vComp τ α β
+
+/-- Appending on the right boundary of a horizontal pasting appends onto its right cell. -/
+theorem appendRight_hComp {x y : O} {s : Edge H b x} {t : Edge H d y} {n n' : Edge V x y}
+    (τ : (⟨n⟩ : D.VerticalGlobular x y) ⟶ ⟨n'⟩) (α : D.Cell p q l r) (β : D.Cell s t r n) :
+    D.appendRight τ (D.hComp α β) = D.hComp α (D.appendRight τ β) :=
+  D.transpose.appendBottom_vComp τ α β
+
+/-- Moving a horizontal globular cell across the shared boundary of a vertical pasting preserves
+the composite. -/
+theorem vComp_appendBottom_eq_vComp_prependTop {x y : O} {s : Edge H x y} {n : Edge V c x}
+    {t : Edge V d y} (σ : (⟨q⟩ : D.HorizontalGlobular c d) ⟶ ⟨q'⟩) (α : D.Cell p q l r)
+    (β : D.Cell q' s n t) :
+    D.vComp (D.appendBottom σ α) β = D.vComp α (D.prependTop σ β) := by
+  simp only [appendBottom_def, prependTop_def, vComp_cast_top, vComp_cast_bottom, vComp_assoc,
+    Cell.cast_cast]
+
+/-- Moving a vertical globular cell across the shared boundary of a horizontal pasting preserves
+the composite. -/
+theorem hComp_appendRight_eq_hComp_prependLeft {x y : O} {s : Edge H b x} {t : Edge H d y}
+    {n : Edge V x y} (τ : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩) (α : D.Cell p q l r)
+    (β : D.Cell s t r' n) :
+    D.hComp (D.appendRight τ α) β = D.hComp α (D.prependLeft τ β) :=
+  D.transpose.vComp_appendBottom_eq_vComp_prependTop τ α β
+
+/-- Prepending on the top and appending on the bottom commute. -/
+theorem appendBottom_prependTop (σ : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩)
+    (σ' : (⟨q⟩ : D.HorizontalGlobular c d) ⟶ ⟨q'⟩) (α : D.Cell p q l r) :
+    D.appendBottom σ' (D.prependTop σ α) = D.prependTop σ (D.appendBottom σ' α) := by
+  simp only [prependTop_def, appendBottom_def, vComp_cast_top, vComp_cast_bottom, vComp_assoc,
+    Cell.cast_cast]
+
+/-- Prepending on the left and appending on the right commute. -/
+theorem appendRight_prependLeft (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩)
+    (τ' : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩) (α : D.Cell p q l r) :
+    D.appendRight τ' (D.prependLeft τ α) = D.prependLeft τ (D.appendRight τ' α) :=
+  D.transpose.appendBottom_prependTop τ τ' α
+
+/-- Prepending on the top and on the left commute. -/
+theorem prependLeft_prependTop (σ : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩)
+    (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩) (α : D.Cell p q l r) :
+    D.prependLeft τ (D.prependTop σ α) = D.prependTop σ (D.prependLeft τ α) := by
+  rw [prependLeft_def, prependTop_def, prependLeft_def, prependTop_def,
+    ← VerticalGlobular.homEquiv_apply τ]
+  generalize σ.cell = σc
+  generalize VerticalGlobular.homEquiv _ _ τ = τc
+  have hσ : (D.hComp (D.vId (edgeId H a)) σc).cast (Category.id_comp (self := H) p')
+      (Category.id_comp (self := H) p) rfl rfl = σc := by
+    simp
+  have hτ : (D.vComp (D.vId (edgeId H a)) τc).cast rfl rfl (Category.id_comp (self := V) l')
+      (Category.id_comp (self := V) l) = τc := by
+    simp
+  conv_lhs => rw [← hτ]
+  conv_rhs => rw [← hσ]
+  rw [hComp_cast_cast, vComp_cast_cast, ← D.interchange, Cell.cast_cast, Cell.cast_cast]
+
+/-- Prepending on the top and appending on the right commute. -/
+theorem appendRight_prependTop (σ : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩)
+    (τ : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩) (α : D.Cell p q l r) :
+    D.appendRight τ (D.prependTop σ α) = D.prependTop σ (D.appendRight τ α) := by
+  rw [appendRight_def, prependTop_def, appendRight_def, prependTop_def,
+    ← VerticalGlobular.homEquiv_apply τ]
+  generalize σ.cell = σc
+  generalize VerticalGlobular.homEquiv _ _ τ = τc
+  have hσ : (D.hComp σc (D.vId (edgeId H b))).cast (Category.comp_id (self := H) p')
+      (Category.comp_id (self := H) p) rfl rfl = σc := by
+    simp
+  have hτ : (D.vComp (D.vId (edgeId H b)) τc).cast rfl rfl (Category.id_comp (self := V) r)
+      (Category.id_comp (self := V) r') = τc := by
+    simp
+  conv_lhs => rw [← hτ]
+  conv_rhs => rw [← hσ]
+  rw [hComp_cast_cast, vComp_cast_cast, ← D.interchange, Cell.cast_cast, Cell.cast_cast]
+
+/-- Appending on the bottom and appending on the right commute. -/
+theorem appendRight_appendBottom (σ : (⟨q⟩ : D.HorizontalGlobular c d) ⟶ ⟨q'⟩)
+    (τ : (⟨r⟩ : D.VerticalGlobular b d) ⟶ ⟨r'⟩) (α : D.Cell p q l r) :
+    D.appendRight τ (D.appendBottom σ α) = D.appendBottom σ (D.appendRight τ α) := by
+  rw [appendRight_def, appendBottom_def, appendRight_def, appendBottom_def,
+    ← VerticalGlobular.homEquiv_apply τ]
+  generalize σ.cell = σc
+  generalize VerticalGlobular.homEquiv _ _ τ = τc
+  have hσ : (D.hComp σc (D.vId (edgeId H d))).cast (Category.comp_id (self := H) q)
+      (Category.comp_id (self := H) q') rfl rfl = σc := by
+    simp
+  have hτ : (D.vComp τc (D.vId (edgeId H d))).cast rfl rfl (Category.comp_id (self := V) r)
+      (Category.comp_id (self := V) r') = τc := by
+    simp
+  conv_lhs => rw [← hτ]
+  conv_rhs => rw [← hσ]
+  rw [hComp_cast_cast, vComp_cast_cast, ← D.interchange, Cell.cast_cast, Cell.cast_cast]
+
+/-- Appending on the bottom and prepending on the left commute. -/
+theorem prependLeft_appendBottom (σ : (⟨q⟩ : D.HorizontalGlobular c d) ⟶ ⟨q'⟩)
+    (τ : (⟨l'⟩ : D.VerticalGlobular a c) ⟶ ⟨l⟩) (α : D.Cell p q l r) :
+    D.prependLeft τ (D.appendBottom σ α) = D.appendBottom σ (D.prependLeft τ α) :=
+  (D.transpose.appendRight_prependTop τ σ α).symm
+
 /-- Replace the top boundary `p` of a cell by `p'` along an invertible horizontal globular cell
 `e : p ≅ p'`, by pasting the inverse of `e` on top of the cell. -/
 def changeTop (e : D.HorizontalIso p p') (α : D.Cell p q l r) : D.Cell p' q l r :=
-  (D.vComp e.inv.cell α).cast rfl rfl (Category.id_comp (self := V) l)
-    (Category.id_comp (self := V) r)
+  D.prependTop e.inv α
 
 /-- Replace the bottom boundary `q` of a cell by `q'` along an invertible horizontal globular cell
 `e : q ≅ q'`, by pasting `e` below the cell. -/
 def changeBottom (e : D.HorizontalIso q q') (α : D.Cell p q l r) : D.Cell p q' l r :=
-  (D.vComp α e.hom.cell).cast rfl rfl (Category.comp_id (self := V) l)
-    (Category.comp_id (self := V) r)
+  D.appendBottom e.hom α
 
 /-- Replace the left boundary `l` of a cell by `l'` along an invertible vertical globular cell
 `e : l ≅ l'`, by pasting the inverse of `e` to the left of the cell. It is the change of top
 boundary in the transpose. -/
 def changeLeft (e : D.VerticalIso l l') (α : D.Cell p q l r) : D.Cell p q l' r :=
-  D.transpose.changeTop e α
+  D.prependLeft e.inv α
 
 /-- Replace the right boundary `r` of a cell by `r'` along an invertible vertical globular cell
 `e : r ≅ r'`, by pasting `e` to the right of the cell. It is the change of bottom boundary in the
 transpose. -/
 def changeRight (e : D.VerticalIso r r') (α : D.Cell p q l r) : D.Cell p q l r' :=
-  D.transpose.changeBottom e α
+  D.appendRight e.hom α
+
+/-- Changing the top boundary is prepending the inverse globular cell. -/
+theorem changeTop_eq_prependTop (e : D.HorizontalIso p p') (α : D.Cell p q l r) :
+    D.changeTop e α = D.prependTop e.inv α := (rfl)
+
+/-- Changing the bottom boundary is appending the forward globular cell. -/
+theorem changeBottom_eq_appendBottom (e : D.HorizontalIso q q') (α : D.Cell p q l r) :
+    D.changeBottom e α = D.appendBottom e.hom α := (rfl)
+
+/-- Changing the left boundary is prepending the inverse vertical globular cell. -/
+theorem changeLeft_eq_prependLeft (e : D.VerticalIso l l') (α : D.Cell p q l r) :
+    D.changeLeft e α = D.prependLeft e.inv α := (rfl)
+
+/-- Changing the right boundary is appending the forward vertical globular cell. -/
+theorem changeRight_eq_appendRight (e : D.VerticalIso r r') (α : D.Cell p q l r) :
+    D.changeRight e α = D.appendRight e.hom α := (rfl)
 
 /-- Changing the left boundary is changing the top boundary in the transpose. -/
 theorem changeLeft_eq_transpose_changeTop (e : D.VerticalIso l l') (α : D.Cell p q l r) :
@@ -354,48 +695,46 @@ theorem changeRight_eq_transpose_changeBottom (e : D.VerticalIso r r') (α : D.C
 theorem changeTop_def (e : D.HorizontalIso p p') (α : D.Cell p q l r) :
     D.changeTop e α = (D.vComp e.inv.cell α).cast rfl rfl (Category.id_comp (self := V) l)
       (Category.id_comp (self := V) r) :=
-  (rfl)
+  D.prependTop_def e.inv α
 
 /-- Changing the bottom boundary pastes the globular cell below. -/
 theorem changeBottom_def (e : D.HorizontalIso q q') (α : D.Cell p q l r) :
     D.changeBottom e α = (D.vComp α e.hom.cell).cast rfl rfl (Category.comp_id (self := V) l)
       (Category.comp_id (self := V) r) :=
-  (rfl)
+  D.appendBottom_def e.hom α
 
 /-- Changing the left boundary pastes the inverse vertical globular cell on the left, by
 horizontal pasting in `D`. -/
 theorem changeLeft_def (e : D.VerticalIso l l') (α : D.Cell p q l r) :
     D.changeLeft e α = (D.hComp e.inv.cell α).cast (Category.id_comp (self := H) p)
       (Category.id_comp (self := H) q) rfl rfl :=
-  (D.transpose.changeTop_def e α).trans
-    (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+  D.prependLeft_def e.inv α
 
 /-- Changing the right boundary pastes the vertical globular cell on the right, by horizontal
 pasting in `D`. -/
 theorem changeRight_def (e : D.VerticalIso r r') (α : D.Cell p q l r) :
     D.changeRight e α = (D.hComp α e.hom.cell).cast (Category.comp_id (self := H) p)
       (Category.comp_id (self := H) q) rfl rfl :=
-  (D.transpose.changeBottom_def e α).trans
-    (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+  D.appendRight_def e.hom α
 
 @[simp]
-theorem changeTop_refl (α : D.Cell p q l r) : D.changeTop (Iso.refl _) α = α := by
-  simp [changeTop_def]
+theorem changeTop_refl (α : D.Cell p q l r) : D.changeTop (Iso.refl _) α = α :=
+  D.prependTop_id α
 
 @[simp]
-theorem changeBottom_refl (α : D.Cell p q l r) : D.changeBottom (Iso.refl _) α = α := by
-  simp [changeBottom_def]
+theorem changeBottom_refl (α : D.Cell p q l r) : D.changeBottom (Iso.refl _) α = α :=
+  D.appendBottom_id α
 
 @[simp]
 theorem changeTop_trans (e : D.HorizontalIso p p') (e' : D.HorizontalIso p' p'')
-    (α : D.Cell p q l r) : D.changeTop (e ≪≫ e') α = D.changeTop e' (D.changeTop e α) := by
-  simp [changeTop_def, vComp_assoc]
+    (α : D.Cell p q l r) : D.changeTop (e ≪≫ e') α = D.changeTop e' (D.changeTop e α) :=
+  D.prependTop_comp e'.inv e.inv α
 
 @[simp]
 theorem changeBottom_trans (e : D.HorizontalIso q q') (e' : D.HorizontalIso q' q'')
     (α : D.Cell p q l r) :
-    D.changeBottom (e ≪≫ e') α = D.changeBottom e' (D.changeBottom e α) := by
-  simp [changeBottom_def, vComp_assoc]
+    D.changeBottom (e ≪≫ e') α = D.changeBottom e' (D.changeBottom e α) :=
+  D.appendBottom_comp e.hom e'.hom α
 
 @[simp]
 theorem changeTop_symm_changeTop (e : D.HorizontalIso p p') (α : D.Cell p q l r) :
@@ -419,21 +758,21 @@ theorem changeBottom_changeBottom_symm (e : D.HorizontalIso q q') (α : D.Cell p
 
 @[simp]
 theorem changeLeft_refl (α : D.Cell p q l r) : D.changeLeft (Iso.refl _) α = α :=
-  D.transpose.changeTop_refl α
+  D.prependLeft_id α
 
 @[simp]
 theorem changeRight_refl (α : D.Cell p q l r) : D.changeRight (Iso.refl _) α = α :=
-  D.transpose.changeBottom_refl α
+  D.appendRight_id α
 
 @[simp]
 theorem changeLeft_trans (e : D.VerticalIso l l') (e' : D.VerticalIso l' l'')
     (α : D.Cell p q l r) : D.changeLeft (e ≪≫ e') α = D.changeLeft e' (D.changeLeft e α) :=
-  D.transpose.changeTop_trans e e' α
+  D.prependLeft_comp e'.inv e.inv α
 
 @[simp]
 theorem changeRight_trans (e : D.VerticalIso r r') (e' : D.VerticalIso r' r'')
     (α : D.Cell p q l r) : D.changeRight (e ≪≫ e') α = D.changeRight e' (D.changeRight e α) :=
-  D.transpose.changeBottom_trans e e' α
+  D.appendRight_comp e.hom e'.hom α
 
 @[simp]
 theorem changeLeft_symm_changeLeft (e : D.VerticalIso l l') (α : D.Cell p q l r) :
@@ -460,77 +799,85 @@ transports the cell along that equality. -/
 @[simp]
 theorem changeTop_eqToIso (h : (⟨p⟩ : D.HorizontalGlobular a b) = ⟨p'⟩) (α : D.Cell p q l r) :
     D.changeTop (eqToIso h) α = α.cast (congrArg HorizontalGlobular.edge h) rfl rfl rfl := by
-  cases h
-  simp
+  rw [changeTop_eq_prependTop, eqToIso.inv, prependTop_eqToHom]
 
 /-- Changing the bottom boundary along the globular isomorphism induced by an equality of edges
 transports the cell along that equality. -/
 @[simp]
 theorem changeBottom_eqToIso (h : (⟨q⟩ : D.HorizontalGlobular c d) = ⟨q'⟩)
     (α : D.Cell p q l r) :
-    D.changeBottom (eqToIso h) α = α.cast rfl (congrArg HorizontalGlobular.edge h) rfl rfl := by
-  cases h
-  simp
+    D.changeBottom (eqToIso h) α = α.cast rfl (congrArg HorizontalGlobular.edge h) rfl rfl :=
+  D.appendBottom_eqToHom h α
 
 /-- Changing the top boundary commutes with equality transport of the other boundaries. -/
 @[simp]
 theorem changeTop_cast (e : D.HorizontalIso p p') (hq : q = q') (hl : l = l') (hr : r = r')
     (α : D.Cell p q l r) :
-    D.changeTop e (α.cast rfl hq hl hr) = (D.changeTop e α).cast rfl hq hl hr := by
-  subst hq hl hr
-  rfl
+    D.changeTop e (α.cast rfl hq hl hr) = (D.changeTop e α).cast rfl hq hl hr :=
+  D.prependTop_cast e.inv hq hl hr α
 
 /-- Changing the bottom boundary commutes with equality transport of the other boundaries. -/
 @[simp]
 theorem changeBottom_cast (e : D.HorizontalIso q q') (hp : p = p') (hl : l = l') (hr : r = r')
     (α : D.Cell p q l r) :
-    D.changeBottom e (α.cast hp rfl hl hr) = (D.changeBottom e α).cast hp rfl hl hr := by
-  subst hp hl hr
-  rfl
+    D.changeBottom e (α.cast hp rfl hl hr) = (D.changeBottom e α).cast hp rfl hl hr :=
+  D.appendBottom_cast e.hom hp hl hr α
+
+/-- Changing the left boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeLeft_cast (e : D.VerticalIso l l') (hp : p = p') (hq : q = q') (hr : r = r')
+    (α : D.Cell p q l r) :
+    D.changeLeft e (α.cast hp hq rfl hr) = (D.changeLeft e α).cast hp hq rfl hr :=
+  D.prependLeft_cast e.inv hp hq hr α
+
+/-- Changing the right boundary commutes with equality transport of the other boundaries. -/
+@[simp]
+theorem changeRight_cast (e : D.VerticalIso r r') (hp : p = p') (hq : q = q') (hl : l = l')
+    (α : D.Cell p q l r) :
+    D.changeRight e (α.cast hp hq hl rfl) = (D.changeRight e α).cast hp hq hl rfl :=
+  D.appendRight_cast e.hom hp hq hl α
 
 /-- Changing the left boundary along the globular isomorphism induced by an equality of edges
 transports the cell along that equality. -/
 @[simp]
 theorem changeLeft_eqToIso (h : (⟨l⟩ : D.VerticalGlobular a c) = ⟨l'⟩) (α : D.Cell p q l r) :
-    D.changeLeft (eqToIso h) α = α.cast rfl rfl (congrArg HorizontalGlobular.edge h) rfl :=
-  (D.transpose.changeTop_eqToIso h α).trans
-    (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+    D.changeLeft (eqToIso h) α = α.cast rfl rfl (congrArg HorizontalGlobular.edge h) rfl := by
+  rw [changeLeft_eq_prependLeft, eqToIso.inv, prependLeft_eqToHom]
 
 /-- Changing the right boundary along the globular isomorphism induced by an equality of edges
 transports the cell along that equality. -/
 @[simp]
 theorem changeRight_eqToIso (h : (⟨r⟩ : D.VerticalGlobular b d) = ⟨r'⟩) (α : D.Cell p q l r) :
     D.changeRight (eqToIso h) α = α.cast rfl rfl rfl (congrArg HorizontalGlobular.edge h) :=
-  (D.transpose.changeBottom_eqToIso h α).trans
-    (DoubleCategoryStruct.transpose_cast D.toDoubleCategoryStruct _ _ _ _ _)
+  D.appendRight_eqToHom h α
 
 /-- Changing the top boundary of a vertical pasting changes the top boundary of its upper
 cell. -/
 theorem changeTop_vComp {x y : O} {s : Edge H x y} {n : Edge V c x} {t : Edge V d y}
     (e : D.HorizontalIso p p') (α : D.Cell p q l r) (β : D.Cell q s n t) :
-    D.changeTop e (D.vComp α β) = D.vComp (D.changeTop e α) β := by
-  simp only [changeTop_def, vComp_cast_top, vComp_assoc, Cell.cast_cast]
+    D.changeTop e (D.vComp α β) = D.vComp (D.changeTop e α) β :=
+  D.prependTop_vComp e.inv α β
 
 /-- Changing the bottom boundary of a vertical pasting changes the bottom boundary of its lower
 cell. -/
 theorem changeBottom_vComp {x y : O} {s s' : Edge H x y} {n : Edge V c x} {t : Edge V d y}
     (e : D.HorizontalIso s s') (α : D.Cell p q l r) (β : D.Cell q s n t) :
-    D.changeBottom e (D.vComp α β) = D.vComp α (D.changeBottom e β) := by
-  simp only [changeBottom_def, vComp_cast_bottom, vComp_assoc, Cell.cast_cast]
+    D.changeBottom e (D.vComp α β) = D.vComp α (D.changeBottom e β) :=
+  D.appendBottom_vComp e.hom α β
 
 /-- Changing the left boundary of a horizontal pasting changes the left boundary of its left
 cell. -/
 theorem changeLeft_hComp {x y : O} {s : Edge H b x} {t : Edge H d y} {n : Edge V x y}
     (e : D.VerticalIso l l') (α : D.Cell p q l r) (β : D.Cell s t r n) :
     D.changeLeft e (D.hComp α β) = D.hComp (D.changeLeft e α) β :=
-  D.transpose.changeTop_vComp e α β
+  D.prependLeft_hComp e.inv α β
 
 /-- Changing the right boundary of a horizontal pasting changes the right boundary of its right
 cell. -/
 theorem changeRight_hComp {x y : O} {s : Edge H b x} {t : Edge H d y} {n n' : Edge V x y}
     (e : D.VerticalIso n n') (α : D.Cell p q l r) (β : D.Cell s t r n) :
     D.changeRight e (D.hComp α β) = D.hComp α (D.changeRight e β) :=
-  D.transpose.changeBottom_vComp e α β
+  D.appendRight_hComp e.hom α β
 
 /-- Pasting an invertible globular cell `e` on top of a cell whose top boundary was changed along
 `e` recovers the original cell, up to the unit law on the vertical boundaries. This is
@@ -580,9 +927,8 @@ vertical pasting. -/
 theorem vComp_changeBottom_changeTop {x y : O} {s : Edge H x y} {n : Edge V c x}
     {t : Edge V d y} (e : D.HorizontalIso q q') (α : D.Cell p q l r) (β : D.Cell q s n t) :
     D.vComp (D.changeBottom e α) (D.changeTop e β) = D.vComp α β := by
-  rw [changeBottom_def, vComp_cast_top, vComp_assoc, vComp_hom_cell_changeTop,
-    vComp_cast_bottom]
-  simp only [Cell.cast_cast, Cell.cast_rfl]
+  rw [changeBottom_eq_appendBottom, vComp_appendBottom_eq_vComp_prependTop,
+    changeTop_eq_prependTop, ← prependTop_comp, Iso.hom_inv_id, prependTop_id]
 
 /-- Changing the edge shared by two horizontally pasted cells along the same invertible globular
 cell, on the right of the left cell and on the left of the right cell, does not change their
@@ -596,75 +942,38 @@ theorem hComp_changeRight_changeLeft {x y : O} {s : Edge H b x} {t : Edge H d y}
 /-- Changing the top and the bottom boundary of a cell commute. -/
 theorem changeBottom_changeTop (e : D.HorizontalIso p p') (e' : D.HorizontalIso q q')
     (α : D.Cell p q l r) :
-    D.changeBottom e' (D.changeTop e α) = D.changeTop e (D.changeBottom e' α) := by
-  simp only [changeTop_def, changeBottom_def, vComp_cast_top, vComp_cast_bottom, vComp_assoc,
-    Cell.cast_cast]
+    D.changeBottom e' (D.changeTop e α) = D.changeTop e (D.changeBottom e' α) :=
+  D.appendBottom_prependTop e.inv e'.hom α
 
 /-- Changing the left and the right boundary of a cell commute. -/
 theorem changeRight_changeLeft (e : D.VerticalIso l l') (e' : D.VerticalIso r r')
     (α : D.Cell p q l r) :
     D.changeRight e' (D.changeLeft e α) = D.changeLeft e (D.changeRight e' α) :=
-  D.transpose.changeBottom_changeTop e e' α
+  D.appendRight_prependLeft e.inv e'.hom α
 
 /-- Changing the top and the left boundary of a cell commute. -/
 theorem changeLeft_changeTop (e : D.HorizontalIso p p') (e' : D.VerticalIso l l')
     (α : D.Cell p q l r) :
-    D.changeLeft e' (D.changeTop e α) = D.changeTop e (D.changeLeft e' α) := by
-  rw [changeLeft_def, changeTop_def, changeLeft_def, changeTop_def,
-    ← VerticalGlobular.homEquiv_apply e'.inv]
-  generalize e.inv.cell = σ
-  generalize VerticalGlobular.homEquiv _ _ e'.inv = τ
-  have hσ : (D.hComp (D.vId (edgeId H a)) σ).cast (Category.id_comp (self := H) p')
-      (Category.id_comp (self := H) p) rfl rfl = σ := by
-    simp
-  have hτ : (D.vComp (D.vId (edgeId H a)) τ).cast rfl rfl (Category.id_comp (self := V) l')
-      (Category.id_comp (self := V) l) = τ := by
-    simp
-  conv_lhs => rw [← hτ]
-  conv_rhs => rw [← hσ]
-  rw [hComp_cast_cast, vComp_cast_cast, ← D.interchange, Cell.cast_cast, Cell.cast_cast]
+    D.changeLeft e' (D.changeTop e α) = D.changeTop e (D.changeLeft e' α) :=
+  D.prependLeft_prependTop e.inv e'.inv α
 
 /-- Changing the top and the right boundary of a cell commute. -/
 theorem changeRight_changeTop (e : D.HorizontalIso p p') (e' : D.VerticalIso r r')
     (α : D.Cell p q l r) :
-    D.changeRight e' (D.changeTop e α) = D.changeTop e (D.changeRight e' α) := by
-  rw [changeRight_def, changeTop_def, changeRight_def, changeTop_def,
-    ← VerticalGlobular.homEquiv_apply e'.hom]
-  generalize e.inv.cell = σ
-  generalize VerticalGlobular.homEquiv _ _ e'.hom = τ
-  have hσ : (D.hComp σ (D.vId (edgeId H b))).cast (Category.comp_id (self := H) p')
-      (Category.comp_id (self := H) p) rfl rfl = σ := by
-    simp
-  have hτ : (D.vComp (D.vId (edgeId H b)) τ).cast rfl rfl (Category.id_comp (self := V) r)
-      (Category.id_comp (self := V) r') = τ := by
-    simp
-  conv_lhs => rw [← hτ]
-  conv_rhs => rw [← hσ]
-  rw [hComp_cast_cast, vComp_cast_cast, ← D.interchange, Cell.cast_cast, Cell.cast_cast]
+    D.changeRight e' (D.changeTop e α) = D.changeTop e (D.changeRight e' α) :=
+  D.appendRight_prependTop e.inv e'.hom α
 
 /-- Changing the bottom and the right boundary of a cell commute. -/
 theorem changeRight_changeBottom (e : D.HorizontalIso q q') (e' : D.VerticalIso r r')
     (α : D.Cell p q l r) :
-    D.changeRight e' (D.changeBottom e α) = D.changeBottom e (D.changeRight e' α) := by
-  rw [changeRight_def, changeBottom_def, changeRight_def, changeBottom_def,
-    ← VerticalGlobular.homEquiv_apply e'.hom]
-  generalize e.hom.cell = σ
-  generalize VerticalGlobular.homEquiv _ _ e'.hom = τ
-  have hσ : (D.hComp σ (D.vId (edgeId H d))).cast (Category.comp_id (self := H) q)
-      (Category.comp_id (self := H) q') rfl rfl = σ := by
-    simp
-  have hτ : (D.vComp τ (D.vId (edgeId H d))).cast rfl rfl (Category.comp_id (self := V) r)
-      (Category.comp_id (self := V) r') = τ := by
-    simp
-  conv_lhs => rw [← hτ]
-  conv_rhs => rw [← hσ]
-  rw [hComp_cast_cast, vComp_cast_cast, ← D.interchange, Cell.cast_cast, Cell.cast_cast]
+    D.changeRight e' (D.changeBottom e α) = D.changeBottom e (D.changeRight e' α) :=
+  D.appendRight_appendBottom e.hom e'.hom α
 
 /-- Changing the bottom and the left boundary of a cell commute. -/
 theorem changeLeft_changeBottom (e : D.HorizontalIso q q') (e' : D.VerticalIso l l')
     (α : D.Cell p q l r) :
     D.changeLeft e' (D.changeBottom e α) = D.changeBottom e (D.changeLeft e' α) :=
-  (D.transpose.changeRight_changeTop e' e α).symm
+  D.prependLeft_appendBottom e.hom e'.inv α
 
 end BoundaryChange
 

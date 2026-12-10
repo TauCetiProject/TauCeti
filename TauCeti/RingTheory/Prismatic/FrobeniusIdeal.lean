@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.RingTheory.DeltaRing.Basic
@@ -28,7 +29,10 @@ The ideals `I_r` are compatible with maps intertwining the endomorphisms, and fo
 ideal `(d)` they are the principal ideals `(d · φ(d) ⋯ φ^(r - 1)(d))`. When `φ` lifts Frobenius
 modulo `p`, so that `φ^s(x) ≡ x ^ (p ^ s)`, the image of `I_r` modulo `p` lies in the
 `(1 + p + ⋯ + p ^ (r - 1))`-th power of the image of `I`, with equality for principal ideals, and
-`φ^r(I) A ⊆ I_r + (p)`.
+`φ^r(I) A ⊆ I_r + (p)`. Consequently `I_(r + 1) ⊆ p I_r + I_r ^ 2`, so the map
+`I_(r + 1) / I_(r + 1) ^ 2 → I_r / I_r ^ 2` induced by the inclusion `I_(r + 1) ⊆ I_r` takes values
+in `p (I_r / I_r ^ 2)`: it is not itself the transition map of the Breuil–Kisin twist, but `p` times
+it.
 
 On the `q`-de Rham prism, where `φ(q) = q ^ p` and `I = ([p]_q)` with
 `[n]_q = 1 + q + ⋯ + q ^ (n - 1)` (`TauCeti.QCrys.qInteger`), one has
@@ -50,8 +54,14 @@ a generator of the Breuil–Kisin twist of the `q`-de Rham prism.
 * `TauCeti.Prismatic.BKTwist.Ir_span_singleton`: `(d)_r = (∏_{s < r} φ^s(d))`.
 * `TauCeti.Prismatic.BKTwist.map_Ir_le_pow` and
   `TauCeti.Prismatic.BKTwist.map_Ir_span_singleton`: `I_r` modulo `p` for a Frobenius lift.
-* `TauCeti.Prismatic.BKTwist.map_frobeniusIdeal_le_map_Ir`: `φ^r(I) A ⊆ I_r + (p)` for a
+* `TauCeti.Prismatic.BKTwist.map_frobeniusIdeal_le_map_Ir` and
+  `TauCeti.Prismatic.BKTwist.frobeniusIdeal_le_span_sup_Ir`: `φ^r(I) A ⊆ I_r + (p)` for a
   Frobenius lift.
+* `TauCeti.Prismatic.BKTwist.Ir_succ_le_span_mul_sup_sq`: `I_(r + 1) ⊆ p I_r + I_r ^ 2` for a
+  Frobenius lift.
+* `TauCeti.Prismatic.BKTwist.range_mapCotangent_Ir_succ_le`: for a Frobenius lift, the map
+  `I_(r + 1) / I_(r + 1) ^ 2 → I_r / I_r ^ 2` induced by the inclusion has image in
+  `p (I_r / I_r ^ 2)`.
 * `TauCeti.Prismatic.BKTwist.Ir_span_qInteger`: `([p]_q)_r = ([p ^ r]_q)` when `φ(q) = q ^ p`.
 * `TauCeti.Prismatic.BKTwist.qInteger_pow_succ_sub_mem_Ir_sq`:
   `[p ^ (r + 1)]_q - p [p ^ r]_q ∈ I_r ^ 2` for `I = ([p]_q)`.
@@ -266,6 +276,37 @@ theorem map_frobeniusIdeal_le_map_Ir (hφ : DeltaRing.IsFrobeniusLift p φ) (r :
       ← map_pow, ← map_mul]
     exact mem_map_of_mem _ (mul_mem_right _ _ (prod_pow_apply_mem_Ir φ I hx r))
 
+/-- For a Frobenius lift, `φ^r(I) A ⊆ (p) + I_r`. -/
+theorem frobeniusIdeal_le_span_sup_Ir (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    frobeniusIdeal φ I r ≤ span {(p : A)} ⊔ Ir φ I r := by
+  have := map_frobeniusIdeal_le_map_Ir I hφ r
+  rwa [map_le_iff_le_comap, comap_map_of_surjective _ Ideal.Quotient.mk_surjective,
+    ← RingHom.ker_eq_comap_bot, Ideal.mk_ker, sup_comm] at this
+
+/-- For a Frobenius lift, `I_(r + 1) ⊆ p I_r + I_r ^ 2`. -/
+theorem Ir_succ_le_span_mul_sup_sq (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    Ir φ I (r + 1) ≤ span {(p : A)} * Ir φ I r ⊔ Ir φ I r ^ 2 := by
+  rw [Ir_succ, sq, mul_comm (span _), ← Ideal.mul_sup]
+  exact mul_mono_right (frobeniusIdeal_le_span_sup_Ir I hφ r)
+
+open Pointwise in
+/-- For a Frobenius lift, the map `I_(r + 1) / I_(r + 1) ^ 2 → I_r / I_r ^ 2` induced by the
+inclusion `I_(r + 1) ⊆ I_r` takes values in `p (I_r / I_r ^ 2)`. -/
+theorem range_mapCotangent_Ir_succ_le (hφ : DeltaRing.IsFrobeniusLift p φ) (r : ℕ) :
+    LinearMap.range (mapCotangent (Ir φ I (r + 1)) (Ir φ I r) (AlgHom.id A A)
+      (Ir_succ_le φ I r)) ≤ (p : A) • ⊤ := by
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨x, rfl⟩ := toCotangent_surjective _ x
+  obtain ⟨y, hy, z, hz, hyz⟩ :=
+    Submodule.mem_sup.mp (Ir_succ_le_span_mul_sup_sq I hφ r x.property)
+  obtain ⟨w, hw, rfl⟩ := mem_span_singleton_mul.mp hy
+  refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr
+    ⟨toCotangent _ ⟨w, hw⟩, Submodule.mem_top, ?_⟩
+  rw [← map_smul]
+  refine ((toCotangent_eq _).mpr ?_).trans (mapCotangent_toCotangent _ _ _ _ x).symm
+  have hsub : (p : A) * w - x = -z := by rw [← hyz]; ring
+  simpa [hsub] using neg_mem hz
+
 end FrobeniusLift
 
 section QDeRham
@@ -278,6 +319,12 @@ variable {A : Type*} [CommSemiring A] {p : ℕ} {φ : A →+* A} {q : A}
 theorem Ir_span_qInteger (hq : φ q = q ^ p) (r : ℕ) :
     Ir φ (span {qInteger q p}) r = span {qInteger q (p ^ r)} := by
   rw [Ir_span_singleton, prod_pow_apply_qInteger hq]
+
+/-- If `φ(q) = q ^ p` then for `I = ([p]_q)` one has `[p ^ r]_q ∈ I_r`. -/
+theorem qInteger_pow_mem_Ir (hq : φ q = q ^ p) (r : ℕ) :
+    qInteger q (p ^ r) ∈ Ir φ (span {qInteger q p}) r := by
+  rw [Ir_span_qInteger hq]
+  exact mem_span_singleton_self _
 
 end QDeRham
 

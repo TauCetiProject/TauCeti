@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Limits.Shapes.Products.Fibers
-public import TauCeti.Topology.Sheaves.Cech.Functoriality
+public import TauCeti.Topology.Sheaves.Cech.Splitting
 public import TauCeti.Topology.Sheaves.SheafCondition.EqualizerProducts
+import TauCeti.Topology.Sets.OpenCover
 
 /-!
 # Čech cohomology of a direct image along a closed map with finite fibres
@@ -37,14 +38,10 @@ since a member `f⁻¹(U y)` contains the whole fibre over `y`. It does so after
   members of `U` is the disjoint union of the corresponding intersections of members of `W`, so its
   sections are their product (`TopCat.Sheaf.isIso_pi_lift_map_of_pairwise_disjoint`).
 
-Composing the pullback `Č(U, f_* Q) ≅ Č(f⁻¹ U, Q)` with the inverse of such a refinement gives,
-for every cover of `X`, a map from its Čech cohomology to that of `f_* Q`. Any two splittings
-have a common refinement, and all refinement maps induce the same map on cohomology, so these
-maps are independent of the splitting and assemble to the inverse of the pullback. This
-construction of the inverse, with one leg per point-neighborhood cover glued by
-`TauCeti.CategoryTheory.cechCohomologyDesc`, follows the proof of
-`TopCat.Hom.isIso_cechCohomologyPullback_of_isInducing_of_isClosed_range` in
-`TauCeti.Topology.Sheaves.Cech.ClosedEmbedding`.
+So the pullback `Č(U, f_* Q) ≅ Č(f⁻¹ U, Q)` followed by such a refinement is an isomorphism of
+Čech complexes: a splitting in the sense of `TopCat.Hom.CechPullbackSplitting`. Splittings refining
+every cover of `X`, with covers refining every cover of `Y`, make pullback an isomorphism on Čech
+cohomology (`TopCat.Hom.isIso_cechCohomologyPullback_of_forall_exists_splitting`).
 
 Finiteness of the fibres and the Hausdorff property are used only to separate the points of a
 fibre. The sheaf condition cannot be dropped: for the fold map of two points onto one point and a
@@ -139,76 +136,18 @@ end TopCat.Sheaf
 
 namespace TopCat.Hom
 
-variable {f : X ⟶ Y}
-
-/-- A splitting of the inverse image of an open cover of `Y`, refining a family `T` of opens of
-`X`: a family `W` refining `T`, together with a refinement of `f⁻¹ U` by `W` whose members over
-each `f⁻¹(U i)` are pairwise disjoint and cover it. -/
-private structure FiberSplitting (f : X ⟶ Y) {τ : Type u} (T : τ → Opens X) where
-  /-- The index type of the cover of `Y`. -/
-  I : Type u
-  /-- The cover of `Y`. -/
-  U : I → Opens Y
-  isOpenCover : IsOpenCover U
-  /-- The index type of the splitting. -/
-  K : Type u
-  /-- The splitting. -/
-  W : K → Opens X
-  /-- The splitting refines `T`. -/
-  toFamily : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ T
-  /-- The splitting refines the inverse image of the cover of `Y`. -/
-  split : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i)
-  disjoint : ∀ k k', split.f k = split.f k' → k ≠ k' → Disjoint (W k) (W k')
-  cover : ∀ i, (Opens.map f).obj (U i) ≤ ⨆ k : {k // split.f k = i}, W k.val
-
-namespace FiberSplitting
-
-variable {τ τ' : Type u} {T : τ → Opens X} {T' : τ' → Opens X}
-
-/-- A splitting of the inverse image of a cover is a cover. -/
-private theorem isOpenCover_W (D : FiberSplitting f T) : IsOpenCover D.W := by
-  refine IsOpenCover.mk (top_unique fun x _ ↦ ?_)
-  obtain ⟨i, hi⟩ := D.isOpenCover.exists_mem (f x)
-  obtain ⟨k, hk⟩ := Opens.mem_iSup.1 (D.cover i hi)
-  exact Opens.mem_iSup.2 ⟨k.val, hk⟩
-
-/-- A splitting refining `T` refines every family that `T` refines. -/
-private def comp (D : FiberSplitting f T) (g : FormalCoproduct.mk _ T ⟶ FormalCoproduct.mk _ T') :
-    FiberSplitting f T' where
-  __ := D
-  toFamily := D.toFamily ≫ g
-
-/-- The composite splitting refines `T'` through `T`. -/
-private theorem comp_toFamily (D : FiberSplitting f T)
-    (g : FormalCoproduct.mk _ T ⟶ FormalCoproduct.mk _ T') : (D.comp g).toFamily = D.toFamily ≫ g :=
-  rfl
-
-/-- The map of Čech complexes `Č(U, P) ⟶ Č(W, Q)`: pullback to `f⁻¹ U`, followed by the
-refinement to the splitting. -/
-private def comparison (D : FiberSplitting f T) {P : Y.Presheaf A} {Q : X.Presheaf A}
-    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) :
-    (cechComplexFunctor D.U).obj P ⟶ (cechComplexFunctor D.W).obj Q :=
-  cechComplexPullback f D.U α ≫ cechComplexMap Q D.split
-
-/-- For a sheaf, the comparison map of a splitting is an isomorphism. -/
-private theorem isIso_comparison (D : FiberSplitting f T) {P : Y.Presheaf A} {Q : X.Presheaf A}
-    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] (hQ : Q.IsSheaf) :
-    IsIso (D.comparison α) := by
-  have := TopCat.Sheaf.isIso_cechComplexMap_of_pairwise_disjoint ⟨Q, hQ⟩ D.split D.disjoint D.cover
-  rw [comparison]
-  infer_instance
-
-/-- The inverse image of the cover of `Y` of a splitting is a cover of `X`. -/
-private theorem isOpenCover_comap (D : FiberSplitting f T) :
-    IsOpenCover fun i ↦ (Opens.map f).obj (D.U i) :=
-  D.isOpenCover.comap f.hom
+variable {f : X ⟶ Y} {P : Y.Presheaf A} {Q : X.Presheaf A}
 
 /-- **Splittings exist.** If `f` is a closed map with finite fibres from a Hausdorff space, then
-for every open cover `T` of `X` and every point-neighborhood cover `U₀` of `Y` there is a splitting
-refining `T` whose cover of `Y` refines `U₀`. -/
-private theorem exists_fiberSplitting [T2Space X] (hf : IsClosedMap f)
-    (hfin : ∀ y, (f ⁻¹' {y}).Finite) (hT : IsOpenCover T) (U₀ : PointOpenCover Y) :
-    ∃ D : FiberSplitting f T, Nonempty (FormalCoproduct.mk _ D.U ⟶ U₀.toFormalCoproduct) := by
+for every open cover `T` of `X` and every point-neighborhood cover `U₀` of `Y` there is a
+splitting refining `T` whose cover of `Y` refines `U₀`: the inverse image of the cover of `Y`,
+split into pairwise disjoint pieces over each member. -/
+private theorem exists_splitting_of_isClosedMap
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] (hQ : Q.IsSheaf) [T2Space X]
+    (hf : IsClosedMap f) (hfin : ∀ y, (f ⁻¹' {y}).Finite) {τ : Type u} (T : τ → Opens X)
+    (hT : IsOpenCover T) (U₀ : PointOpenCover Y) :
+    ∃ D : CechPullbackSplitting α T,
+      Nonempty (FormalCoproduct.mk _ D.U ⟶ U₀.toFormalCoproduct) := by
   obtain ⟨V, ⟨ψ⟩⟩ := PointOpenCover.exists_refinement T hT
   -- separate the points of each fibre by pairwise disjoint open neighbourhoods inside `V`
   choose G hG hGd using fun y ↦ (hfin y).t2_separation
@@ -225,224 +164,44 @@ private theorem exists_fiberSplitting [T2Space X] (hf : IsClosedMap f)
     by_contra h
     exact hz ⟨z, h, rfl⟩
   let U : PointOpenCover Y := ⟨fun y ↦ U₀.opens y ⊓ O y, fun y ↦ ⟨U₀.mem_opens y, hyO y⟩⟩
-  refine ⟨⟨Y, U.opens, U.isOpenCover, Σ y : Y, {x : X // f x = y},
-    fun p ↦ (Opens.map f).obj (U.opens p.1) ⊓ G' p.1 p.2.val,
-    ⟨fun p ↦ p.2.val, fun p ↦ homOfLE (inf_le_right.trans inf_le_left)⟩ ≫ ψ,
-    ⟨Sigma.fst, fun p ↦ homOfLE inf_le_left⟩, ?_, ?_⟩, ⟨⟨id, fun y ↦ homOfLE inf_le_left⟩⟩⟩
-  · rintro ⟨y, x, hx⟩ ⟨y', x', hx'⟩ (rfl : y = y') hne
+  let W : (Σ y : Y, {x : X // f x = y}) → Opens X :=
+    fun p ↦ (Opens.map f).obj (U.opens p.1) ⊓ G' p.1 p.2.val
+  let split : FormalCoproduct.mk _ W ⟶
+      FormalCoproduct.mk _ fun y ↦ (Opens.map f).obj (U.opens y) :=
+    ⟨Sigma.fst, fun p ↦ homOfLE inf_le_left⟩
+  have hdisj (k k' : Σ y : Y, {x : X // f x = y}) (h : split.f k = split.f k') (hne : k ≠ k') :
+      Disjoint (W k) (W k') := by
+    obtain ⟨y, x, hx⟩ := k
+    obtain ⟨y', x', hx'⟩ := k'
+    obtain rfl : y = y' := h
     have hxx : x ≠ x' := fun h ↦ hne (by subst h; rfl)
     refine Disjoint.mono inf_le_right inf_le_right (Disjoint.mono inf_le_right inf_le_right ?_)
     exact disjoint_iff_inf_le.2 fun z hz ↦ ((hGd y hx hx' hxx).le_bot ⟨hz.1, hz.2⟩).elim
-  · intro y z hz
+  have hcov (y : Y) : (Opens.map f).obj (U.opens y) ≤
+      ⨆ k : {k // split.f k = y}, W k.val := by
+    intro z hz
     obtain ⟨x, hx, hzx⟩ := Set.mem_iUnion₂.1 (hON hz.2)
     exact Opens.mem_iSup.2 ⟨⟨⟨y, x, hx⟩, rfl⟩, hz, hzx⟩
+  have hWcov : IsOpenCover W := IsOpenCover.of_forall_exists_mem fun x ↦
+    have ⟨k, hk⟩ := Opens.mem_iSup.1 (hcov (f x) (U.mem_opens (f x)))
+    ⟨k.val, hk⟩
+  have := TopCat.Sheaf.isIso_cechComplexMap_of_pairwise_disjoint ⟨Q, hQ⟩ split hdisj hcov
+  exact ⟨⟨Y, U.opens, U.isOpenCover, _, W, hWcov,
+    ⟨fun p ↦ p.2.val, fun p ↦ homOfLE (inf_le_right.trans inf_le_left)⟩ ≫ ψ, split,
+    inferInstance⟩, ⟨⟨id, fun y ↦ homOfLE inf_le_left⟩⟩⟩
 
-/-- Any two splittings refining `T` have a common refinement refining `T`. -/
-private theorem exists_common_refinement [T2Space X] (hf : IsClosedMap f)
-    (hfin : ∀ y, (f ⁻¹' {y}).Finite) (D₁ D₂ : FiberSplitting f T) :
-    ∃ D : FiberSplitting f T,
-      Nonempty (FormalCoproduct.mk _ D.U ⟶ FormalCoproduct.mk _ D₁.U) ∧
-      Nonempty (FormalCoproduct.mk _ D.W ⟶ FormalCoproduct.mk _ D₁.W) ∧
-      Nonempty (FormalCoproduct.mk _ D.U ⟶ FormalCoproduct.mk _ D₂.U) ∧
-      Nonempty (FormalCoproduct.mk _ D.W ⟶ FormalCoproduct.mk _ D₂.W) := by
-  -- the pairwise intersections of the two splittings, and of the two covers of `Y`
-  let S : D₁.K × D₂.K → Opens X := fun k ↦ D₁.W k.1 ⊓ D₂.W k.2
-  have hS : IsOpenCover S := by
-    refine IsOpenCover.mk (top_unique fun x _ ↦ ?_)
-    obtain ⟨k₁, h₁⟩ := D₁.isOpenCover_W.exists_mem x
-    obtain ⟨k₂, h₂⟩ := D₂.isOpenCover_W.exists_mem x
-    exact Opens.mem_iSup.2 ⟨(k₁, k₂), h₁, h₂⟩
-  let R : D₁.I × D₂.I → Opens Y := fun i ↦ D₁.U i.1 ⊓ D₂.U i.2
-  have hR : IsOpenCover R := by
-    refine IsOpenCover.mk (top_unique fun y _ ↦ ?_)
-    obtain ⟨i₁, h₁⟩ := D₁.isOpenCover.exists_mem y
-    obtain ⟨i₂, h₂⟩ := D₂.isOpenCover.exists_mem y
-    exact Opens.mem_iSup.2 ⟨(i₁, i₂), h₁, h₂⟩
-  obtain ⟨U₀, ⟨ρ⟩⟩ := PointOpenCover.exists_refinement R hR
-  obtain ⟨D, ⟨r⟩⟩ := exists_fiberSplitting hf hfin hS U₀
-  let s₁ : FormalCoproduct.mk _ S ⟶ FormalCoproduct.mk _ D₁.W :=
-    ⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩
-  let s₂ : FormalCoproduct.mk _ S ⟶ FormalCoproduct.mk _ D₂.W :=
-    ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩
-  let r₁ : FormalCoproduct.mk _ R ⟶ FormalCoproduct.mk _ D₁.U :=
-    ⟨Prod.fst, fun _ ↦ homOfLE inf_le_left⟩
-  let r₂ : FormalCoproduct.mk _ R ⟶ FormalCoproduct.mk _ D₂.U :=
-    ⟨Prod.snd, fun _ ↦ homOfLE inf_le_right⟩
-  exact ⟨D.comp (s₁ ≫ D₁.toFamily), ⟨r ≫ ρ ≫ r₁⟩, ⟨D.toFamily ≫ s₁⟩, ⟨r ≫ ρ ≫ r₂⟩,
-    ⟨D.toFamily ≫ s₂⟩⟩
-
-variable [CategoryWithHomology A] (n : ℕ) {P : Y.Presheaf A} {Q : X.Presheaf A}
-  (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] (hQ : Q.IsSheaf)
-  [HasColimitsOfShape (PointOpenCover Y) A]
-
-/-- The map from the cohomology of `Č(T, Q)` to the Čech cohomology of `P` given by a splitting:
-refine to the splitting, invert its comparison map, and map to the Čech cohomology of `Y`. -/
-private def leg (D : FiberSplitting f T) :
-    ((cechComplexFunctor T).obj Q).homology n ⟶ (TauCeti.Topology.cechCohomology Y A n).obj P :=
-  haveI := D.isIso_comparison α hQ
-  HomologicalComplex.homologyMap (cechComplexMap Q D.toFamily) n ≫
-    inv (HomologicalComplex.homologyMap (D.comparison α) n) ≫
-      (TauCeti.Topology.toCechCohomology A n D.U D.isOpenCover).app P
-
-/-- Refining before `leg` is `leg` of the composite splitting. -/
-private theorem homologyMap_cechComplexMap_comp_leg (D : FiberSplitting f T)
-    (g : FormalCoproduct.mk _ T ⟶ FormalCoproduct.mk _ T') :
-    HomologicalComplex.homologyMap (cechComplexMap Q g) n ≫ D.leg n α hQ =
-      (D.comp g).leg n α hQ := by
-  rw [leg, leg, ← HomologicalComplex.homologyMap_comp_assoc, ← cechComplexMap_comp, comp_toFamily]
-  -- the remaining data of `D.comp g` (the covers, `split` and hence the comparison map) are
-  -- those of `D` by definition
-  rfl
-
-/-- `leg` does not change when passing to a splitting refining both the cover of `Y` and the
-splitting; no compatibility of the refinement maps is needed. -/
-private theorem leg_eq_of_hom (D D' : FiberSplitting f T)
-    (r : FormalCoproduct.mk _ D'.U ⟶ FormalCoproduct.mk _ D.U)
-    (t : FormalCoproduct.mk _ D'.W ⟶ FormalCoproduct.mk _ D.W) :
-    D.leg n α hQ = D'.leg n α hQ := by
-  have := D.isIso_comparison α hQ
-  have := D'.isIso_comparison α hQ
-  -- the comparison maps commute with the refinements, up to the homotopy between the two
-  -- refinements of `f⁻¹ U` by the splitting `W'`
-  have key : HomologicalComplex.homologyMap (D.comparison α) n ≫
-      HomologicalComplex.homologyMap (cechComplexMap Q t) n =
-      HomologicalComplex.homologyMap (cechComplexMap P r) n ≫
-        HomologicalComplex.homologyMap (D'.comparison α) n := by
-    simp only [comparison, ← HomologicalComplex.homologyMap_comp, Category.assoc,
-      ← cechComplexMap_comp]
-    exact homologyMap_cechComplexPullback_comp_cechComplexMap f n α r (t ≫ D.split) D'.split
-  have key' : inv (HomologicalComplex.homologyMap (D.comparison α) n) ≫
-      HomologicalComplex.homologyMap (cechComplexMap P r) n =
-      HomologicalComplex.homologyMap (cechComplexMap Q t) n ≫
-        inv (HomologicalComplex.homologyMap (D'.comparison α) n) := by
-    rw [IsIso.inv_comp_eq, ← Category.assoc, IsIso.eq_comp_inv, key]
-  rw [leg, leg, ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n r D.isOpenCover
-      D'.isOpenCover P, reassoc_of% key', ← HomologicalComplex.homologyMap_comp_assoc,
-    ← cechComplexMap_comp, (cechComplexMapHomotopy Q (t ≫ D.toFamily) D'.toFamily).homologyMap_eq n]
-
-/-- `leg` is independent of the splitting. -/
-private theorem leg_eq [T2Space X] (hf : IsClosedMap f) (hfin : ∀ y, (f ⁻¹' {y}).Finite)
-    (D₁ D₂ : FiberSplitting f T) : D₁.leg n α hQ = D₂.leg n α hQ := by
-  obtain ⟨D, ⟨r₁⟩, ⟨t₁⟩, ⟨r₂⟩, ⟨t₂⟩⟩ := exists_common_refinement hf hfin D₁ D₂
-  exact (leg_eq_of_hom n α hQ D₁ D r₁ t₁).trans (leg_eq_of_hom n α hQ D₂ D r₂ t₂).symm
-
-/-- Pulling back after `leg` recovers the structure map of the cover `T`. -/
-private theorem leg_comp_cechCohomologyPullback [HasColimitsOfShape (PointOpenCover X) A]
-    (D : FiberSplitting f T) (hT : IsOpenCover T) :
-    D.leg n α hQ ≫ cechCohomologyPullback f n α =
-      (TauCeti.Topology.toCechCohomology A n T hT).app Q := by
-  have := D.isIso_comparison α hQ
-  rw [leg, Category.assoc, Category.assoc, toCechCohomology_app_comp_cechCohomologyPullback,
-    ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n D.split D.isOpenCover_comap
-      D.isOpenCover_W Q, ← HomologicalComplex.homologyMap_comp_assoc, ← comparison,
-    IsIso.inv_hom_id_assoc, homologyMap_cechComplexMap_comp_toCechCohomology_app]
-
-/-- `leg` after pulling back a class of a cover `U'` of `Y` refined by the splitting, through a
-refinement of `f⁻¹ U'` by `T`, recovers the structure map of `U'`. -/
-private theorem homologyMap_cechComplexPullback_comp_leg (D : FiberSplitting f T) {ν : Type u}
-    {U' : ν → Opens Y} (hU' : IsOpenCover U')
-    (r : FormalCoproduct.mk _ D.U ⟶ FormalCoproduct.mk _ U')
-    (ψ : FormalCoproduct.mk _ T ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U' i)) :
-    HomologicalComplex.homologyMap (cechComplexPullback f U' α) n ≫
-        HomologicalComplex.homologyMap (cechComplexMap Q ψ) n ≫ D.leg n α hQ =
-      (TauCeti.Topology.toCechCohomology A n U' hU').app P := by
-  have := D.isIso_comparison α hQ
-  have key : HomologicalComplex.homologyMap (cechComplexPullback f U' α) n ≫
-      HomologicalComplex.homologyMap (cechComplexMap Q ψ) n ≫
-        HomologicalComplex.homologyMap (cechComplexMap Q D.toFamily) n =
-      HomologicalComplex.homologyMap (cechComplexMap P r) n ≫
-        HomologicalComplex.homologyMap (D.comparison α) n := by
-    simp only [comparison, ← HomologicalComplex.homologyMap_comp, ← cechComplexMap_comp]
-    exact homologyMap_cechComplexPullback_comp_cechComplexMap f n α r (D.toFamily ≫ ψ) D.split
-  rw [leg, ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n r hU' D.isOpenCover P,
-    reassoc_of% key, IsIso.hom_inv_id_assoc]
-
-end FiberSplitting
-
-variable [CategoryWithHomology A] (n : ℕ) {P : Y.Presheaf A} {Q : X.Presheaf A}
-  (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] (hQ : Q.IsSheaf) [T2Space X]
-  (hf : IsClosedMap f) (hfin : ∀ y, (f ⁻¹' {y}).Finite)
-  [HasColimitsOfShape (PointOpenCover Y) A]
-
-/-- The candidate inverse of the pullback on the cohomology of a point-neighborhood cover `V` of
-`X`: `leg` of a chosen splitting refining `V`. -/
-private def finiteFibersLeg (V : PointOpenCover X) :
-    ((cechComplexFunctor V.opens).obj Q).homology n ⟶
-      (TauCeti.Topology.cechCohomology Y A n).obj P :=
-  (FiberSplitting.exists_fiberSplitting hf hfin V.isOpenCover default).choose.leg n α hQ
-
-/-- `finiteFibersLeg` may be computed with any splitting refining `V`. -/
-private theorem finiteFibersLeg_eq (V : PointOpenCover X) (D : FiberSplitting f V.opens) :
-    finiteFibersLeg n α hQ hf hfin V = D.leg n α hQ :=
-  FiberSplitting.leg_eq n α hQ hf hfin _ _
-
-/-- The legs `finiteFibersLeg` are compatible with refinement. -/
-private theorem homologyMap_cechComplexMap_comp_finiteFibersLeg {V V' : PointOpenCover X}
-    (φ : V'.toFormalCoproduct ⟶ V.toFormalCoproduct) :
-    HomologicalComplex.homologyMap (cechComplexMap Q φ) n ≫ finiteFibersLeg n α hQ hf hfin V' =
-      finiteFibersLeg n α hQ hf hfin V := by
-  rw [finiteFibersLeg_eq n α hQ hf hfin V'
-      (FiberSplitting.exists_fiberSplitting hf hfin V'.isOpenCover default).choose,
-    FiberSplitting.homologyMap_cechComplexMap_comp_leg, finiteFibersLeg_eq]
-
-variable [HasColimitsOfShape (PointOpenCover X) A]
-
-/-- The inverse of the pullback along a closed map with finite fibres, assembled from
-`finiteFibersLeg`. -/
-private def finiteFibersInv :
-    (TauCeti.Topology.cechCohomology X A n).obj Q ⟶
-      (TauCeti.Topology.cechCohomology Y A n).obj P :=
-  cechCohomologyDesc PointOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n
-    (finiteFibersLeg n α hQ hf hfin) fun _ _ _ φ ↦
-      homologyMap_cechComplexMap_comp_finiteFibersLeg n α hQ hf hfin φ
-
-@[reassoc]
-private theorem toCechCohomology_app_comp_finiteFibersInv (V : PointOpenCover X) :
-    (TauCeti.Topology.toCechCohomology A n V.opens V.isOpenCover).app Q ≫
-        finiteFibersInv n α hQ hf hfin = finiteFibersLeg n α hQ hf hfin V := by
-  rw [toCechCohomology_opens]
-  exact cechCohomologyι_app_cechCohomologyDesc _ _ n _ _ V
-
-/-- Pulling back after `finiteFibersInv` is the identity on the Čech cohomology of `X`. -/
-private theorem finiteFibersInv_comp_cechCohomologyPullback :
-    finiteFibersInv n α hQ hf hfin ≫ cechCohomologyPullback f n α = 𝟙 _ := by
-  ext V
-  rw [← toCechCohomology_opens]
-  refine (toCechCohomology_app_comp_finiteFibersInv_assoc n α hQ hf hfin V _).trans ?_
-  rw [finiteFibersLeg, FiberSplitting.leg_comp_cechCohomologyPullback n α hQ _ V.isOpenCover]
-  exact (Category.comp_id _).symm
-
-/-- `finiteFibersInv` after pulling back is the identity on the Čech cohomology of `Y`: compute
-`finiteFibersInv` on a cover of `X` refining `f⁻¹ U` with a splitting whose cover of `Y` refines
-`U`. -/
-private theorem cechCohomologyPullback_comp_finiteFibersInv :
-    cechCohomologyPullback f n α ≫ finiteFibersInv n α hQ hf hfin = 𝟙 _ := by
-  ext U
-  -- state the cover proof of the inverse-image family for `Opens.map`, as the complex is
-  have hU : IsOpenCover fun y ↦ (Opens.map f).obj (U.opens y) := U.isOpenCover.comap f.hom
-  obtain ⟨V, ⟨ψ⟩⟩ := PointOpenCover.exists_refinement _ hU
-  obtain ⟨D, ⟨r⟩⟩ := FiberSplitting.exists_fiberSplitting hf hfin V.isOpenCover U
-  have h : (TauCeti.Topology.toCechCohomology A n U.opens U.isOpenCover).app P ≫
-      cechCohomologyPullback f n α ≫ finiteFibersInv n α hQ hf hfin =
-      (TauCeti.Topology.toCechCohomology A n U.opens U.isOpenCover).app P := by
-    rw [toCechCohomology_app_comp_cechCohomologyPullback_assoc,
-      ← homologyMap_cechComplexMap_comp_toCechCohomology_app A n ψ hU V.isOpenCover Q,
-      Category.assoc, toCechCohomology_app_comp_finiteFibersInv,
-      finiteFibersLeg_eq n α hQ hf hfin V D,
-      FiberSplitting.homologyMap_cechComplexPullback_comp_leg n α hQ D U.isOpenCover r ψ]
-  rw [← toCechCohomology_opens]
-  exact h.trans (Category.comp_id _).symm
-
-include hQ hf hfin in
 /-- **Pullback along a closed map with finite fibres is an isomorphism on Čech cohomology**
 (Pardon, Lemma A.4.8, without compact supports). Let `f : X ⟶ Y` be a closed map with finite
 fibres from a Hausdorff space, for instance a proper map with finite fibres
 (`IsProperMap.isClosedMap`), let `Q` be a sheaf on `X`, and let the coefficient morphism
 `P ⟶ f_* Q` be an isomorphism. Then pullback `Hⁿ(Y, P) ⟶ Hⁿ(X, Q)` is an isomorphism. -/
-theorem isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers :
+theorem isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers [CategoryWithHomology A]
+    [HasColimitsOfShape (PointOpenCover X) A] [HasColimitsOfShape (PointOpenCover Y) A] (n : ℕ)
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] (hQ : Q.IsSheaf) [T2Space X]
+    (hf : IsClosedMap f) (hfin : ∀ y, (f ⁻¹' {y}).Finite) :
     IsIso (cechCohomologyPullback f n α) :=
-  ⟨finiteFibersInv n α hQ hf hfin, cechCohomologyPullback_comp_finiteFibersInv n α hQ hf hfin,
-    finiteFibersInv_comp_cechCohomologyPullback n α hQ hf hfin⟩
+  isIso_cechCohomologyPullback_of_forall_exists_splitting n fun T hT U₀ ↦
+    exists_splitting_of_isClosedMap α hQ hf hfin T hT U₀
 
 end TopCat.Hom
 

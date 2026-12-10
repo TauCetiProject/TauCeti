@@ -16,6 +16,7 @@ public import TauCeti.RingTheory.Artinian.RestrictScalars
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+import TauCeti.RingTheory.Pullback
 
 /-!
 # The Artinian coefficient category
@@ -496,23 +497,21 @@ theorem isPullback_hom :
     IsPullback (pullbackFst f g hg).hom (pullbackSnd f g hg).hom f.hom g.hom := by
   refine .of_isLimit (PullbackCone.IsLimit.mk (congrArg (·.hom) (pullback_condition f g hg))
     (fun s ↦ Over.homMk (CommAlgCat.ofHom
-      ((s.fst.left.hom.prod s.snd.left.hom).codRestrict _ fun t ↦ ?_)) ?_) (fun s ↦ ?_)
-    (fun s ↦ ?_) fun s m hfst hsnd ↦ ?_)
+      (AlgHom.pullbackLift _ _ s.fst.left.hom s.snd.left.hom (AlgHom.ext fun t ↦ ?_))) ?_)
+    (fun s ↦ ?_) (fun s ↦ ?_) fun s m hfst hsnd ↦ ?_)
   · simpa using congrArg (fun φ ↦ φ.left.hom t) s.condition
   · ext t
-    exact congrArg (fun φ ↦ φ.hom t) (Over.w s.fst)
-  -- The lift lands in the carrier of `AlgHom.pullback`, whose instances agree with those of
-  -- `(pullback f g hg).obj.left` only after unfolding `pullback` and `mk'`, so
-  -- `CommAlgCat.hom_ofHom` does not rewrite here. Both factorisations hold by unfolding
-  -- `Over.homMk`, `AlgHom.codRestrict` and `AlgHom.prod`.
+    rw [← congrArg (fun φ ↦ φ.hom t) (Over.w s.fst)]
+    exact congrArg A'.augmentation (AlgHom.pullbackFst_pullbackLift_apply ..)
   · ext t
-    rfl
+    exact AlgHom.pullbackFst_pullbackLift_apply ..
   · ext t
-    rfl
+    exact AlgHom.pullbackSnd_pullbackLift_apply ..
   · ext t
     have h₁ := congrArg (fun φ ↦ φ.left.hom t) hfst
     have h₂ := congrArg (fun φ ↦ φ.left.hom t) hsnd
-    exact Subtype.ext (Prod.ext h₁ h₂)
+    exact AlgHom.pullback_ext (h₁.trans (AlgHom.pullbackFst_pullbackLift_apply ..).symm)
+      (h₂.trans (AlgHom.pullbackSnd_pullbackLift_apply ..).symm)
 
 /-- The fibre product of `f` and `g` along the two projections is a pullback square in `C_Λ`.
 Stacks, Lemma 90.3.8 (06GH). -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Orbit.Basic
 import TauCeti.Algebra.Ring.Periodic
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 
 /-!
 # Exponential convergence at the end of a PSS plane
@@ -252,7 +253,7 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_pssPlanePertur
   obtain ⟨x, hxper, hx, κ, hκ, A, h⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_positive (W := W')
       (H := fun t y ↦ -H (-t) y) (Jq := fun t ↦ Jq (-t)) (hH.comp_neg.comp Neg.neg)
-      ((hHs.comp (contDiff_fst.neg.prodMk contDiff_snd)).neg) hu hK huK hfloer hE
+      hHs.uncurry_neg_comp_neg hu hK huK hfloer hE
       (hW.preimage hneg)
       (hJq.comp (f := fun q : ℝ × V ↦ (-q.1, q.2)) (by fun_prop : ContDiff ℝ 2 _).contDiffOn
         fun q hq ↦ hq)

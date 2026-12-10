@@ -59,6 +59,8 @@ each class of positive degree by a closed form annihilated by the codifferential
   forms.
 * `TauCeti.sub_harmonicProjection_mem_exactForms`: a closed form differs from its harmonic
   projection by an exact form.
+* `TauCeti.harmonicProjection_eq_zero_iff_mem_exactForms`: a closed form is exact exactly when its
+  harmonic projection vanishes.
 * `TauCeti.harmonicForms.toDeRhamCohomology_harmonicProjection`: the harmonic projection of a
   closed form represents its de Rham class.
 * `TauCeti.harmonicForms.toDeRhamCohomology_bijective`,
@@ -172,6 +174,19 @@ theorem sub_harmonicProjection_mem_exactForms
     exact ⟨_, rfl⟩
   rw [← hβ, hc, zero_add, exactForms_succ]
   exact ⟨_, rfl⟩
+
+/-- **A closed form is exact exactly when its harmonic projection vanishes.** On a compact oriented
+Riemannian manifold without boundary, a closed smooth `(k + 1)`-form `φ` in an intermediate degree
+is exact if and only if `H φ = 0`. -/
+theorem harmonicProjection_eq_zero_iff_mem_exactForms
+    {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)}
+    (hφ : φ ∈ closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1)) :
+    harmonicProjection o hkl hkl' φ = 0 ↔ φ ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) := by
+  refine ⟨fun h ↦ by simpa [h] using sub_harmonicProjection_mem_exactForms o hkl hkl' hφ,
+    fun h ↦ ?_⟩
+  rw [exactForms_succ] at h
+  obtain ⟨α, rfl⟩ := h
+  exact harmonicProjection_mextDerivₗ o hkl hkl' α
 
 /-- **The harmonic projection of a closed form represents its de Rham class.** On a compact
 oriented Riemannian manifold without boundary, if the smooth `(k + 1)`-form `φ` in an intermediate

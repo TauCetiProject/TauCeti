@@ -25,7 +25,8 @@ algebra automorphism which is a homeomorphism
 (`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut`).
 
 * **Generators.** On the image of `U` in `Û` it is the action on `U`
-  (`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_toLimQuotients`); in particular it
+  (`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_toLimQuotients`,
+  `TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_toCompletedEnveloping`); in particular it
   substitutes `σ X` in the image of every current. Its `n`-th coordinate is computed from any
   representative of the `n`-th coordinate of its argument
   (`TauCeti.CurrentAlgebra.limπ_coordinateCompletedEnvelopingAut`).
@@ -99,7 +100,8 @@ extension of the automorphism `TauCeti.CurrentAlgebra.coordinateEnvelopingAut` o
 substitutes `σ X` in the current generators. These extensions form a group homomorphism for the
 product `σ * τ = σ ∘ τ`, and each of them is a homeomorphism
 (`TauCeti.CurrentAlgebra.continuous_coordinateCompletedEnvelopingAut`,
-`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_symm`). -/
+`TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut_symm`,
+`TauCeti.CurrentAlgebra.continuous_coordinateCompletedEnvelopingAut_symm`). -/
 def coordinateCompletedEnvelopingAut :
     (K⟦X⟧ ≃ₐ[K] K⟦X⟧) →* (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a) where
   toFun σ := completedEnvelopingEquiv (coordinateEnvelopingAut Φ hΦ hΦs a σ)
@@ -126,6 +128,13 @@ theorem coordinateCompletedEnvelopingAut_toLimQuotients (σ : K⟦X⟧ ≃ₐ[K]
       ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
         (coordinateEnvelopingAut Φ hΦ hΦs a σ x) :=
   completedEnvelopingEquiv_toLimQuotients _ _ _ x
+
+/-- The lift of `σ` to the completion extends its lift to `U`, along the canonical algebra map
+`TauCeti.CurrentAlgebra.toCompletedEnveloping`. -/
+theorem coordinateCompletedEnvelopingAut_toCompletedEnveloping (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) (x : UK) :
+    coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ (toCompletedEnveloping Φ hΦ hΦs a x) =
+      toCompletedEnveloping Φ hΦ hΦs a (coordinateEnvelopingAut Φ hΦ hΦs a σ x) := by
+  simp only [coe_toCompletedEnveloping, coordinateCompletedEnvelopingAut_toLimQuotients]
 
 variable {Φ hΦ hΦs a}
 
@@ -155,6 +164,12 @@ theorem coordinateCompletedEnvelopingAut_symm (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧)
     (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ).symm =
       coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ⁻¹ := by
   rw [map_inv, AlgEquiv.aut_inv]
+
+/-- The inverse of the lift of `σ` to the completion is continuous. -/
+theorem continuous_coordinateCompletedEnvelopingAut_symm (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
+    Continuous (coordinateCompletedEnvelopingAut Φ hΦ hΦs a σ).symm := by
+  rw [coordinateCompletedEnvelopingAut_symm]
+  exact continuous_coordinateCompletedEnvelopingAut σ⁻¹
 
 /-- **Coordinate changes preserve the completed left ideals.** The lift of `σ` carries the kernel
 of the projection `Û → U / I_n` onto itself. -/
