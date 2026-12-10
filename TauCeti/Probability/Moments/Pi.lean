@@ -31,7 +31,9 @@ These are the facts that turn a quadratic statistic of a Gaussian vector, writte
 eigen-coordinates, into a product of one-dimensional moment-generating functions.
 
 The variance of a sum of coordinates is simpler still: the coordinates are independent, so their
-variances add (`ProbabilityTheory.variance_sum_pi`). For the average of `n` independent copies of
+variances add (`ProbabilityTheory.variance_sum_pi`), and Chebyshev's inequality bounds the
+probability that the sum deviates from its mean by at least `t` by the sum of the variances over
+`t²`. For the average of `n` independent copies of
 one square integrable statistic this gives variance `Var[f] / n`, and Chebyshev's inequality turns
 that into the **weak law of large numbers** with an explicit rate: the average deviates from the
 mean by at least `t` with probability at most `Var[f] / (n t²)`.
@@ -43,6 +45,8 @@ mean by at least `t` with probability at most `Var[f] / (n t²)`.
   statistics factors over the coordinates, for every argument;
 * `TauCeti.integrableExpSet_sum_pi` — for a product of nonzero σ-finite measures, its
   exponential-integrability domain is the intersection of the coordinate domains;
+* `TauCeti.meas_ge_le_sum_variance_div_sq_pi` — Chebyshev's inequality for a sum of
+  square-integrable coordinate statistics, with the sum of their variances;
 * `TauCeti.meas_ge_le_variance_div_card_mul_sq_pi` — the weak law of large numbers in Chebyshev's
   form, for the average of independent copies of a square-integrable statistic;
 * `TauCeti.measureReal_pi_deviation_le` — its specialization to a statistic with values in
@@ -108,6 +112,27 @@ theorem integrableExpSet_sum_pi [∀ i, SigmaFinite (μ i)] [∀ i, NeZero (μ i
   exact absurd (Finset.prod_eq_zero (Finset.mem_univ j) hj) h.ne'
 
 section WeakLaw
+
+/-- **Chebyshev's inequality for a sum of independent coordinates.** Under a finite product of
+probability measures, a sum `∑ j, f j (x j)` of square-integrable coordinate statistics deviates
+from its mean `∑ j, ∫ f j dμ j` by at least `t` with probability at most `(∑ j, Var[f j]) / t²`. -/
+theorem meas_ge_le_sum_variance_div_sq_pi [∀ i, IsProbabilityMeasure (μ i)] {f : ∀ i, E i → ℝ}
+    (hf : ∀ i, MemLp (f i) 2 (μ i)) {t : ℝ} (ht : 0 < t) :
+    Measure.pi μ {x | t ≤ |∑ j, f j (x j) - ∑ j, ∫ a, f j a ∂μ j|} ≤
+      ENNReal.ofReal ((∑ j, Var[f j; μ j]) / t ^ 2) := by
+  -- The coordinates are independent, so the variance of the sum is the sum of the variances
+  -- (`variance_sum_pi`), and this is Chebyshev's inequality `meas_ge_le_variance_div_sq`.
+  have hsum : (fun x : ∀ i, E i ↦ ∑ j, f j (x j)) = ∑ j, fun x : ∀ i, E i ↦ f j (x j) := by
+    ext x
+    simp only [Finset.sum_apply]
+  have hmemLp : MemLp (fun x : ∀ i, E i ↦ ∑ j, f j (x j)) 2 (Measure.pi μ) := by
+    rw [hsum]
+    exact memLp_finsetSum' _ fun j _ ↦ (hf j).comp_measurePreserving (measurePreserving_eval μ j)
+  have hmean : ∫ x, ∑ j, f j (x j) ∂Measure.pi μ = ∑ j, ∫ a, f j a ∂μ j := by
+    rw [integral_finsetSum _ fun j _ ↦ integrable_comp_eval ((hf j).integrable one_le_two)]
+    exact Finset.sum_congr rfl fun j _ ↦ integral_comp_eval (hf j).aestronglyMeasurable
+  have h := meas_ge_le_variance_div_sq hmemLp ht
+  rwa [hmean, hsum, variance_sum_pi hf] at h
 
 variable {Ω : Type*} [MeasurableSpace Ω] {ν : Measure Ω} [IsProbabilityMeasure ν]
 
