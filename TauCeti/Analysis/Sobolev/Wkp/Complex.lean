@@ -242,15 +242,11 @@ theorem sobolevGraphComplexEquivWkpProd_smul (c : ℂ) (u : (sobolevGraph μ Ω 
         c.im • (sobolevGraphComplexEquivWkpProd μ Ω p k u).1 +
           c.re • (sobolevGraphComplexEquivWkpProd μ Ω p k u).2) := by
   let := sobolevGraphNormedSpace ℂ μ Ω p ℂ k
-  refine Prod.ext (Wkp.ext k ?_) (Wkp.ext k ?_)
-  · rw [Wkp.value_fst_sobolevGraphComplexEquivWkpProd, sobolevGraph_value_smul,
-      Lp.reCLM_compLp_smul, Wkp.value_sub, Wkp.value_smul, Wkp.value_smul,
-      Wkp.value_fst_sobolevGraphComplexEquivWkpProd, Wkp.value_snd_sobolevGraphComplexEquivWkpProd,
-      RCLike.re_to_complex, RCLike.im_to_complex]
-  · rw [Wkp.value_snd_sobolevGraphComplexEquivWkpProd, sobolevGraph_value_smul,
-      Lp.imCLM_compLp_smul, Wkp.value_add, Wkp.value_smul, Wkp.value_smul,
-      Wkp.value_fst_sobolevGraphComplexEquivWkpProd, Wkp.value_snd_sobolevGraphComplexEquivWkpProd,
-      RCLike.re_to_complex, RCLike.im_to_complex, add_comm]
+  refine Prod.ext (Wkp.ext k ?_) (Wkp.ext k ?_) <;>
+    simp only [Wkp.value_fst_sobolevGraphComplexEquivWkpProd,
+      Wkp.value_snd_sobolevGraphComplexEquivWkpProd, sobolevGraph_value_smul, Lp.reCLM_compLp_smul,
+      Lp.imCLM_compLp_smul, Wkp.value_sub, Wkp.value_add, Wkp.value_smul, RCLike.re_to_complex,
+      RCLike.im_to_complex, add_comm]
 
 /-- The equivalence `TauCeti.sobolevGraphComplexEquivWkpProd` commutes with lowering the order: if
 `u'` in the complex graph of order `k` has the same value as `u` in the complex graph of order
@@ -261,14 +257,28 @@ theorem Wkp.lowerOrder_sobolevGraphComplexEquivWkpProd
     (u : (sobolevGraph μ Ω p ℂ (k + 1)).Carrier) {u' : (sobolevGraph μ Ω p ℂ k).Carrier}
     (h : (sobolevGraph μ Ω p ℂ k).value u' = (sobolevGraph μ Ω p ℂ (k + 1)).value u) :
     Prod.map (Wkp.lowerOrder k) (Wkp.lowerOrder k) (sobolevGraphComplexEquivWkpProd μ Ω p (k + 1) u)
-      = sobolevGraphComplexEquivWkpProd μ Ω p k u' :=
-  Prod.ext
-    (Wkp.ext k <| by
-      rw [Prod.map_fst, ← Wkp.value_succ, Wkp.value_fst_sobolevGraphComplexEquivWkpProd,
-        Wkp.value_fst_sobolevGraphComplexEquivWkpProd, h])
-    (Wkp.ext k <| by
-      rw [Prod.map_snd, ← Wkp.value_succ, Wkp.value_snd_sobolevGraphComplexEquivWkpProd,
-        Wkp.value_snd_sobolevGraphComplexEquivWkpProd, h])
+      = sobolevGraphComplexEquivWkpProd μ Ω p k u' := by
+  refine Prod.ext (Wkp.ext k ?_) (Wkp.ext k ?_) <;>
+    simp only [Prod.map_fst, Prod.map_snd, ← Wkp.value_succ,
+      Wkp.value_fst_sobolevGraphComplexEquivWkpProd,
+      Wkp.value_snd_sobolevGraphComplexEquivWkpProd, h]
+
+/-- If the value of `w` in `W^{n+1,p}(Ω)` is the image under `L : X →L[ℝ] ℝ` of the value of `u`
+in the `X`-valued graph, then the highest recorded iterated gradient of `w` is the highest field of
+`u` composed with `L`, transported back through the linear isometry
+`TauCeti.IteratedGradient.toContinuousMultilinearMapₗᵢ E n`. -/
+private theorem wkp_iteratedGradient_eq_compLp_of_value_eq {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [CompleteSpace X] {n : ℕ} (L : X →L[ℝ] ℝ)
+    {u : (sobolevGraph μ Ω p X (n + 1)).Carrier} {w : Wkp μ Ω p (n + 1)}
+    (h : Wkp.value (n + 1) w = L.compLp ((sobolevGraph μ Ω p X (n + 1)).value u)) :
+    Wkp.iteratedGradient n w =
+      ((IteratedGradient.toContinuousMultilinearMapₗᵢ E n).symm.toContinuousLinearEquiv :
+        (E [×(n + 1)]→L[ℝ] ℝ) →L[ℝ] IteratedGradient E n).compLp
+        ((ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) X ℝ
+          L).compLp ((sobolevGraph μ Ω p X (n + 1)).highest u)) := by
+  rw [← (sobolevGraphEquivWkp μ Ω p (n + 1)).apply_symm_apply w,
+    Wkp.iteratedGradient_sobolevGraphEquivWkp, sobolevGraph_highest_eq_compLp_of_value_eq L
+      (by rw [SobolevGraphStage.value_sobolevGraphEquivWkp_symm, h])]
 
 /-- Under `TauCeti.sobolevGraphComplexEquivWkpProd`, the highest recorded iterated gradient of the
 first component is the real part of the highest field of the complex graph, transported back
@@ -280,13 +290,8 @@ theorem Wkp.iteratedGradient_fst_sobolevGraphComplexEquivWkpProd {n : ℕ}
       ((IteratedGradient.toContinuousMultilinearMapₗᵢ E n).symm.toContinuousLinearEquiv :
         (E [×(n + 1)]→L[ℝ] ℝ) →L[ℝ] IteratedGradient E n).compLp
         ((ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) ℂ ℝ
-          (RCLike.reCLM (K := ℂ))).compLp ((sobolevGraph μ Ω p ℂ (n + 1)).highest u)) := by
-  rw [← (sobolevGraphEquivWkp μ Ω p (n + 1)).apply_symm_apply
-      (sobolevGraphComplexEquivWkpProd μ Ω p (n + 1) u).1,
-    Wkp.iteratedGradient_sobolevGraphEquivWkp,
-    sobolevGraph_highest_eq_compLp_of_value_eq (RCLike.reCLM (K := ℂ)) (by
-      rw [SobolevGraphStage.value_sobolevGraphEquivWkp_symm,
-        Wkp.value_fst_sobolevGraphComplexEquivWkpProd])]
+          (RCLike.reCLM (K := ℂ))).compLp ((sobolevGraph μ Ω p ℂ (n + 1)).highest u)) :=
+  wkp_iteratedGradient_eq_compLp_of_value_eq _ (Wkp.value_fst_sobolevGraphComplexEquivWkpProd u)
 
 /-- Under `TauCeti.sobolevGraphComplexEquivWkpProd`, the highest recorded iterated gradient of the
 second component is the imaginary part of the highest field of the complex graph, transported back
@@ -298,13 +303,20 @@ theorem Wkp.iteratedGradient_snd_sobolevGraphComplexEquivWkpProd {n : ℕ}
       ((IteratedGradient.toContinuousMultilinearMapₗᵢ E n).symm.toContinuousLinearEquiv :
         (E [×(n + 1)]→L[ℝ] ℝ) →L[ℝ] IteratedGradient E n).compLp
         ((ContinuousLinearMap.compContinuousMultilinearMapL ℝ (fun _ : Fin (n + 1) => E) ℂ ℝ
-          (RCLike.imCLM (K := ℂ))).compLp ((sobolevGraph μ Ω p ℂ (n + 1)).highest u)) := by
-  rw [← (sobolevGraphEquivWkp μ Ω p (n + 1)).apply_symm_apply
-      (sobolevGraphComplexEquivWkpProd μ Ω p (n + 1) u).2,
-    Wkp.iteratedGradient_sobolevGraphEquivWkp,
-    sobolevGraph_highest_eq_compLp_of_value_eq (RCLike.imCLM (K := ℂ)) (by
-      rw [SobolevGraphStage.value_sobolevGraphEquivWkp_symm,
-        Wkp.value_snd_sobolevGraphComplexEquivWkpProd])]
+          (RCLike.imCLM (K := ℂ))).compLp ((sobolevGraph μ Ω p ℂ (n + 1)).highest u)) :=
+  wkp_iteratedGradient_eq_compLp_of_value_eq _ (Wkp.value_snd_sobolevGraphComplexEquivWkpProd u)
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
+  [Fact (1 ≤ p)] in
+/-- Almost everywhere, `L.compLp f + i • L.compLp g` is `x ↦ L (f x) + i • L (g x)`. -/
+private theorem coeFn_compLp_add_I_smul_compLp {F G : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G] (L : F →L[ℝ] G)
+    (f g : Lp F p (μ.restrict Ω)) :
+    ⇑(L.compLp f + Complex.I • L.compLp g) =ᵐ[μ.restrict Ω]
+      fun x => L (f x) + Complex.I • L (g x) := by
+  filter_upwards [Lp.coeFn_add (L.compLp f) (Complex.I • L.compLp g),
+    Lp.coeFn_smul Complex.I (L.compLp g), L.coeFn_compLp f, L.coeFn_compLp g] with x h₁ h₂ h₃ h₄
+  simp only [h₁, h₂, h₃, h₄, Pi.add_apply, Pi.smul_apply]
 
 /-- Under the inverse of `TauCeti.sobolevGraphComplexEquivWkpProd`, the highest field of the
 complex graph is assembled from the multilinear forms of the highest recorded iterated gradients of
@@ -342,18 +354,12 @@ theorem SobolevGraphStage.highest_sobolevGraphComplexEquivWkpProd_symm {n : ℕ}
     (((hw w.2 v).clm_comp (RCLike.ofRealCLM (K := ℂ))).const_smul Complex.I)).congr_ae ?_)
       |>.congr_ae_deriv ?_
   · rw [SobolevGraphStage.value_sobolevGraphComplexEquivWkpProd_symm]
-    filter_upwards [Lp.coeFn_add ((RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value (n + 1) w.1))
-        (Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value (n + 1) w.2)),
-      Lp.coeFn_smul Complex.I ((RCLike.ofRealCLM (K := ℂ)).compLp (Wkp.value (n + 1) w.2)),
-      (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp (Wkp.value (n + 1) w.1),
-      (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp (Wkp.value (n + 1) w.2)] with x h₁ h₂ h₃ h₄
-    simp only [h₁, h₂, h₃, h₄, Pi.add_apply, Pi.smul_apply]
-  · filter_upwards [Lp.coeFn_add (C.compLp (T.compLp (Wkp.iteratedGradient n w.1)))
-        (Complex.I • C.compLp (T.compLp (Wkp.iteratedGradient n w.2))),
-      Lp.coeFn_smul Complex.I (C.compLp (T.compLp (Wkp.iteratedGradient n w.2))),
-      C.coeFn_compLp (T.compLp (Wkp.iteratedGradient n w.1)),
-      C.coeFn_compLp (T.compLp (Wkp.iteratedGradient n w.2))] with x h₁ h₂ h₃ h₄
-    simp only [h₁, h₂, h₃, h₄, Pi.add_apply, Pi.smul_apply, C, add_apply,
+    filter_upwards [coeFn_compLp_add_I_smul_compLp (RCLike.ofRealCLM (K := ℂ))
+      (Wkp.value (n + 1) w.1) (Wkp.value (n + 1) w.2)] with x hx
+    simp only [hx, Pi.add_apply, Pi.smul_apply]
+  · filter_upwards [coeFn_compLp_add_I_smul_compLp C (T.compLp (Wkp.iteratedGradient n w.1))
+      (T.compLp (Wkp.iteratedGradient n w.2))] with x hx
+    simp only [hx, Pi.add_apply, Pi.smul_apply, C, add_apply,
       smul_apply, ContinuousLinearMap.compContinuousMultilinearMapL_apply,
       ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
 
