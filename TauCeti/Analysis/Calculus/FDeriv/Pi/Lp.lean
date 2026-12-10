@@ -116,12 +116,8 @@ theorem iteratedFDeriv_two_comp_ofLp_apply_single (f : (ι → ℝ) → F) (x : 
       fderiv ℝ (fderiv ℝ f) x.ofLp (Pi.single i 1) (Pi.single j 1) := by
   have h := ContinuousLinearEquiv.iteratedFDeriv_comp_right
     (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)) f x 2
-  rw [PiLp.coe_continuousLinearEquiv] at h
-  -- The function is the composite `f ∘ WithLp.ofLp`, by the definition of composition.
-  rw [show (fun x : EuclideanSpace ℝ ι ↦ f x.ofLp) = f ∘ WithLp.ofLp from rfl, h,
-    ContinuousMultilinearMap.compContinuousLinearMap_apply, iteratedFDeriv_two_apply]
-  -- `PiLp.continuousLinearEquiv` is `WithLp.ofLp`, which sends `EuclideanSpace.single i 1` to
-  -- `Pi.single i 1` by definition (`PiLp.ofLp_single`).
-  rfl
+  rw [PiLp.coe_continuousLinearEquiv, Function.comp_def] at h
+  rw [h, ContinuousMultilinearMap.compContinuousLinearMap_apply, iteratedFDeriv_two_apply]
+  simp [PiLp.coe_continuousLinearEquiv]
 
 end EuclideanSpace

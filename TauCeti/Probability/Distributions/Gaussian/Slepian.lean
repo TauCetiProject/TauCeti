@@ -87,9 +87,7 @@ theorem sum_sum_mul_iteratedFDeriv_two_prod_smoothTransition_nonneg [DecidableEq
   rw [EuclideanSpace.iteratedFDeriv_two_comp_ofLp_apply_single (fun z : ι → ℝ ↦ ∏ k, φ k (z k)),
     fderiv_fderiv_prod_comp_eval_apply_single_single hφ i j, Function.update_of_ne hij]
   set g : ι → ℝ := fun k ↦
-    Function.update (Function.update φ j (deriv (φ j))) i (deriv (φ i)) k (x k)
-  -- The product is `∏ k, g k` with the factor `g k` written out.
-  change 0 ≤ ∏ k, g k
+    Function.update (Function.update φ j (deriv (φ j))) i (deriv (φ i)) k (x.ofLp k)
   have hg : ∀ k ∈ (Finset.univ.erase i).erase j, 0 ≤ g k := fun k hk ↦ by
     obtain ⟨hkj, hk⟩ := Finset.mem_erase.1 hk
     simp only [g, Function.update_of_ne (Finset.ne_of_mem_erase hk), Function.update_of_ne hkj, φ]
@@ -152,20 +150,14 @@ theorem slepian [DecidableEq ι] {S T : Matrix ι ι ℝ} (hS : S.PosSemidef) (h
     simp [A]
   rw [hc, measureReal_compl hA, measureReal_compl hA, probReal_univ, probReal_univ]
   suffices (multivariateGaussian 0 T).real A ≤ (multivariateGaussian 0 S).real A by linarith
-  -- The smooth cutoffs converge to the indicator of `A`, with the bound `1`.
+  -- The integrals of the smooth cutoffs converge to the measure of `A`.
   have hlim (μ : Measure (EuclideanSpace ℝ ι)) [IsFiniteMeasure μ] :
       Tendsto (fun n : ℕ ↦ ∫ x, ∏ k, Real.smoothTransition ((n + 1) * (τ - x k)) ∂μ)
         atTop (𝓝 (μ.real A)) := by
-    rw [← integral_indicator_one hA]
-    refine tendsto_integral_of_dominated_convergence (fun _ ↦ 1) (fun n ↦ ?_)
-      (integrable_const 1) (fun n ↦ ae_of_all _ fun x ↦ ?_) (ae_of_all _ fun x ↦ ?_)
-    · exact (continuous_finsetProd _ fun k _ ↦
-        Real.smoothTransition.continuous.comp (by fun_prop)).aestronglyMeasurable
-    · rw [norm_prod]
-      exact Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _) fun k _ ↦
-        Real.smoothTransition.abs_le_one _
-    · simpa only [sub_zero, sub_pos] using Real.smoothTransition.tendsto_prod_indicator
-        (fun k (x : EuclideanSpace ℝ ι) ↦ τ - x k) (fun _ ↦ 0) x
+    simpa only [sub_zero, sub_pos] using Real.smoothTransition.tendsto_integral_prod μ
+      (u := fun k (x : EuclideanSpace ℝ ι) ↦ τ - x k)
+      (fun k ↦ (by fun_prop : Continuous fun x : EuclideanSpace ℝ ι ↦ τ - x k).measurable)
+      (fun _ ↦ 0)
   refine le_of_tendsto_of_tendsto' (hlim _) (hlim _) fun n ↦ ?_
   exact integral_le_integral_multivariateGaussian_of_sum_nonneg hS hT
     (contDiff_prod fun k _ ↦ Real.smoothTransition.contDiff.comp (by fun_prop))
