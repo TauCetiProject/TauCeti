@@ -245,15 +245,16 @@ theorem algebraMap_mem_adicCompletionIntegers_iff (x : K) :
     valuedAdicCompletion_eq_valuation', Algebra.algebraMap_self_apply]
 
 /-- The image of `x : R` divides the image of `y : R` in the ring of integers `𝒪_v` of the
-completion at `v` exactly when `v.intValuation y ≤ v.intValuation x`. -/
+completion at `v` exactly when `v.intValuation y ≤ v.intValuation x`.
+
+Generalizes a local divisibility lemma of @weiwensangsang in TauCeti PR #54325. -/
 @[simp]
 theorem algebraMap_dvd_algebraMap_adicCompletionIntegers_iff {x y : R} :
     algebraMap R (v.adicCompletionIntegers K) x ∣ algebraMap R (v.adicCompletionIntegers K) y ↔
       v.intValuation y ≤ v.intValuation x := by
   rw [(adicCompletionIntegers.integers K v).dvd_iff_le]
-  simp only [← algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers,
-    algebraMap_adicCompletion, Function.comp_apply, valuedAdicCompletion_eq_valuation',
-    Algebra.algebraMap_self_apply, valuation_of_algebraMap]
+  simp only [ValuationSubring.algebraMap_apply, algebraMap_adicCompletionIntegers_apply,
+    valuedAdicCompletion_eq_valuation', valuation_of_algebraMap]
 
 /-- An element of `K` with valuation one is the image of a unit in the ring of integers of its
 completion at `v`. -/
