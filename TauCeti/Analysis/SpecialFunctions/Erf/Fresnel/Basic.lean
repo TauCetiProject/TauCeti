@@ -330,16 +330,18 @@ theorem fresnelS_eq_fresnelAux (z : ℂ) :
   rw [fresnelAuxF_def, fresnelAuxG_def]
   linear_combination -(fresnelS z - 1 / 2) * Complex.sin_sq_add_cos_sq (π * z ^ 2 / 2)
 
+/-- `e^{−πiz²/2} ℱ(z) = g(z) + i f(z)` (DLMF 7.5.5). -/
+theorem exp_mul_fresnelTail (z : ℂ) :
+    cexp (-(π * I * z ^ 2 / 2)) * fresnelTail z = fresnelAuxG z + I * fresnelAuxF z := by
+  rw [fresnelTail_def, exp_neg_fresnel_phase, fresnelAuxF_def, fresnelAuxG_def]
+  linear_combination -(1 / 2 - fresnelS z) * Complex.sin (π * z ^ 2 / 2) * I_sq
+
 /-- `e^{πiz²/2} (g(z) + i f(z)) = (1 + i)/2 − (C(z) + i S(z))` (DLMF 7.5.6, upper signs). -/
 theorem exp_mul_fresnelAuxG_add_I_mul_fresnelAuxF (z : ℂ) :
     cexp (π * I * z ^ 2 / 2) * (fresnelAuxG z + I * fresnelAuxF z) =
       (1 + I) / 2 - (fresnelC z + I * fresnelS z) := by
-  have harg : (π : ℂ) * I * z ^ 2 / 2 = π * z ^ 2 / 2 * I := by ring
-  rw [harg, Complex.exp_mul_I, fresnelAuxF_def, fresnelAuxG_def]
-  linear_combination (1 / 2 - fresnelC z + I * (1 / 2 - fresnelS z)) *
-    Complex.sin_sq_add_cos_sq (π * z ^ 2 / 2) +
-    ((1 / 2 - fresnelS z) * Complex.cos (π * z ^ 2 / 2) * Complex.sin (π * z ^ 2 / 2) -
-      (1 / 2 - fresnelC z) * Complex.sin (π * z ^ 2 / 2) ^ 2) * I_sq
+  rw [← exp_mul_fresnelTail, ← mul_assoc, ← Complex.exp_add, add_neg_cancel,
+    Complex.exp_zero, one_mul, fresnelTail_def]
 
 /-- `e^{−πiz²/2} (g(z) − i f(z)) = (1 − i)/2 − (C(z) − i S(z))` (DLMF 7.5.6, lower signs). -/
 theorem exp_mul_fresnelAuxG_sub_I_mul_fresnelAuxF (z : ℂ) :
@@ -348,14 +350,6 @@ theorem exp_mul_fresnelAuxG_sub_I_mul_fresnelAuxF (z : ℂ) :
   have h := congrArg conj (exp_mul_fresnelAuxG_add_I_mul_fresnelAuxF (conj z))
   simpa [← Complex.exp_conj, ← fresnelAuxF_conj, ← fresnelAuxG_conj,
     ← fresnelC_conj, ← fresnelS_conj, map_ofNat, neg_div, sub_eq_add_neg] using h
-
-/-- `e^{−πiz²/2} ℱ(z) = g(z) + i f(z)` (DLMF 7.5.5). -/
-theorem exp_mul_fresnelTail (z : ℂ) :
-    cexp (-(π * I * z ^ 2 / 2)) * fresnelTail z = fresnelAuxG z + I * fresnelAuxF z := by
-  have hexp : cexp (-(π * I * z ^ 2 / 2)) * cexp (π * I * z ^ 2 / 2) = 1 := by
-    simp [Complex.exp_neg]
-  rw [fresnelTail_def, ← exp_mul_fresnelAuxG_add_I_mul_fresnelAuxF]
-  linear_combination (fresnelAuxG z + I * fresnelAuxF z) * hexp
 
 /-! ### The modulus of `ℱ` on the real axis -/
 

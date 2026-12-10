@@ -102,12 +102,10 @@ theorem fresnelC_sub_I_mul_fresnelS (z : ℂ) :
 theorem fresnelC_add_I_mul_fresnelS_eq_faddeeva (z : ℂ) :
     fresnelC z + I * fresnelS z = (1 + I) / 2 *
       (1 - cexp (π * I * z ^ 2 / 2) * faddeeva (I * ((Real.sqrt π : ℂ) * (1 - I) / 2 * z))) := by
-  have hexp : cexp (π * I * z ^ 2 / 2) * cexp (-(π * I * z ^ 2 / 2)) = 1 := by
-    simp [Complex.exp_neg]
   rw [fresnelC_add_I_mul_fresnelS, faddeeva_I_mul, sqrt_pi_mul_one_sub_I_sq,
+    ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul,
     Complex.erfc_def]
-  linear_combination (1 + I) / 2 *
-    (1 - Complex.erf ((Real.sqrt π : ℂ) * (1 - I) / 2 * z)) * hexp
+  ring
 
 /-- **The Fresnel integrals through the Faddeeva function** (DLMF 7.5.9, lower signs):
 `C(z) − i S(z) = ((1 − i)/2)(1 − e^{−πiz²/2} w(iζ))` with `ζ = (√π/2)(1 + i) z`. -/
@@ -128,13 +126,9 @@ theorem fresnelAuxG_add_I_mul_fresnelAuxF (z : ℂ) :
     fresnelAuxG z + I * fresnelAuxF z =
       (1 + I) / 2 * cexp (((Real.sqrt π : ℂ) * (1 - I) / 2 * z) ^ 2) *
         Complex.erfc ((Real.sqrt π : ℂ) * (1 - I) / 2 * z) := by
-  have hexp : cexp (-(π * I * z ^ 2 / 2)) * cexp (π * I * z ^ 2 / 2) = 1 := by
-    simp [Complex.exp_neg]
-  have h := exp_mul_fresnelAuxG_add_I_mul_fresnelAuxF z
-  rw [fresnelC_add_I_mul_fresnelS] at h
-  rw [sqrt_pi_mul_one_sub_I_sq, Complex.erfc_def]
-  linear_combination cexp (-(π * I * z ^ 2 / 2)) * h -
-    (fresnelAuxG z + I * fresnelAuxF z) * hexp
+  rw [← exp_mul_fresnelTail, fresnelTail_def, fresnelC_add_I_mul_fresnelS,
+    sqrt_pi_mul_one_sub_I_sq, Complex.erfc_def]
+  ring
 
 /-- **The auxiliary Fresnel functions through `erfc`** (DLMF 7.5.10, lower signs):
 `g(z) − i f(z) = ((1 − i)/2) e^{ζ²} erfc ζ` with `ζ = (√π/2)(1 + i) z`. -/
