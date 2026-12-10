@@ -39,11 +39,11 @@ bounded bilinear map of norm at most one.
 
 Over a commutative star ring the conjugate of a product is the product of the conjugates
 (`MeasureTheory.Lp.star_prodMul`). For s-finite measures `μ`, `ν`, `ξ`, `η`, the product kernel
-`MeasureTheory.Lp.prodKernel K L`, the function `((x, z), (y, w)) ↦ K (x, y) * L (z, w)` on `(μ ⊗ ξ)
-⊗ (ν ⊗ η)`, is `prodMul K L` regrouped by `Equiv.prodProdProdComm`; over a commutative ring a
-product of two product vectors is the product kernel of the regrouped products
-(`MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel`). Its norm is at most `‖K‖ * ‖L‖`
-(`MeasureTheory.Lp.norm_prodKernel_le`), and conjugation acts factorwise
+`MeasureTheory.Lp.prodKernel K L`, the `Lᵖ` class on `(μ ⊗ ξ) ⊗ (ν ⊗ η)` represented by
+`((x, z), (y, w)) ↦ K (x, y) * L (z, w)` (`MeasureTheory.Lp.coeFn_prodKernel`), is `prodMul K L`
+regrouped by `Equiv.prodProdProdComm`; over a commutative ring a product of two product vectors is
+the product kernel of the regrouped products (`MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel`). Its
+norm is at most `‖K‖ * ‖L‖` (`MeasureTheory.Lp.norm_prodKernel_le`), and conjugation acts factorwise
 (`MeasureTheory.Lp.star_prodKernel`).
 
 For s-finite measures and Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`,
@@ -318,8 +318,9 @@ section Kernel
 variable {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ} {ξ : Measure γ}
   {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
 
-/-- The product kernel `((x, z), (y, w)) ↦ K (x, y) * L (z, w)` on `(μ ⊗ ξ) ⊗ (ν ⊗ η)`, with the
-outputs and the inputs of the two kernels regrouped. -/
+/-- The product kernel: the `Lᵖ` class on `(μ ⊗ ξ) ⊗ (ν ⊗ η)` represented by
+`((x, z), (y, w)) ↦ K (x, y) * L (z, w)` (`coeFn_prodKernel`), with the outputs and the inputs of
+the two kernels regrouped. -/
 noncomputable def prodKernel (K : Lp A p (μ.prod ν)) (L : Lp A p (ξ.prod η)) :
     Lp A p ((μ.prod ξ).prod (ν.prod η)) :=
   compMeasurePreserving _ (measurePreserving_prodProdProdComm μ ξ ν η) (prodMul K L)

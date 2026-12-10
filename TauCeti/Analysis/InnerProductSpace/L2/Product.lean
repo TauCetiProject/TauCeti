@@ -151,6 +151,13 @@ theorem prodMul_eq_zero_iff [SFinite μ] [SFinite ν] {F : Lp 𝕜 2 μ} {G : Lp
     prodMul F G = 0 ↔ F = 0 ∨ G = 0 := by
   rw [← norm_eq_zero, norm_prodMul, mul_eq_zero, norm_eq_zero, norm_eq_zero]
 
+/-- The product kernel vanishes exactly when one of the two kernels does. -/
+@[simp]
+theorem prodKernel_eq_zero_iff {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
+    {ξ : Measure γ} {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+    {K : Lp 𝕜 2 (μ.prod ν)} {L : Lp 𝕜 2 (ξ.prod η)} : prodKernel K L = 0 ↔ K = 0 ∨ L = 0 := by
+  rw [← norm_eq_zero, norm_prodKernel, mul_eq_zero, norm_eq_zero, norm_eq_zero]
+
 end MeasureTheory.Lp
 
 namespace HilbertBasis
