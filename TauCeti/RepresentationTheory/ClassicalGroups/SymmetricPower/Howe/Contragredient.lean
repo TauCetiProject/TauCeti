@@ -43,7 +43,7 @@ theorem nonempty_equiv_rectangularHomogeneousMatrixRepInvLeft_unitary (m n d : �
           Unitary.toUnits) ((weylRepOfShape ℂ n (YoungDiagram.ofPartition μ.val)).comp
           Unitary.toUnits))) := by
   obtain ⟨e⟩ := nonempty_equiv_rectangularHomogeneousMatrixRep_unitary m n d
-  let α := (UnitaryGroup.inverseTranspose (n := Fin m) (R := ℂ)).toMonoidHom.prodMap
+  let α := (UnitaryGroup.conj (n := Fin m) (R := ℂ)).toMonoidHom.prodMap
     (MonoidHom.id (unitaryGroup (Fin n) ℂ))
   have he := e.res α
   have hleft : ((rectangularHomogeneousMatrixRep d).comp
@@ -52,7 +52,8 @@ theorem nonempty_equiv_rectangularHomogeneousMatrixRepInvLeft_unitary (m n d : �
       (rectangularHomogeneousMatrixRepInvLeft d).comp
         (Unitary.toUnits.prodMap Unitary.toUnits) := by
     ext ⟨u, v⟩ : 1
-    simp [α, rectangularHomogeneousMatrixRepInvLeft_def]
+    simp [α, rectangularHomogeneousMatrixRepInvLeft_def,
+      UnitaryGroup.toUnits_conj_eq_inverseTranspose, -UnitaryGroup.toUnits_conj]
   rw [hleft] at he
   refine ⟨he.trans ((directSumCompEquiv α).trans (directSumEquivCongr fun μ ↦ ?_))⟩
   let shape := YoungDiagram.ofPartition μ.val
@@ -65,7 +66,8 @@ theorem nonempty_equiv_rectangularHomogeneousMatrixRepInvLeft_unitary (m n d : �
       ((ρ.comp GeneralLinearGroup.inverseTranspose.toMonoidHom).comp Unitary.toUnits)
       ((weylRepOfShape ℂ n shape).comp Unitary.toUnits) := by
     ext ⟨u, v⟩ : 1
-    simp [α, ρ, unitaryHoweSummand_def, externalTensor_apply]
+    simp [α, ρ, unitaryHoweSummand_def, externalTensor_apply,
+      UnitaryGroup.toUnits_conj_eq_inverseTranspose, -UnitaryGroup.toUnits_conj]
   rw [hright]
   exact (f.res Unitary.toUnits).externalTensor (.refl _)
 

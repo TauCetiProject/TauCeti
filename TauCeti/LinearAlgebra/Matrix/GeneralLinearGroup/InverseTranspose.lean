@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.Algebra.Group.Equiv.Opposite
@@ -49,9 +50,8 @@ part of the pinned type-`A` graph automorphism.
   invertible matrix is unitary exactly when its inverse transpose is its entrywise star.
 * `Matrix.inverseTranspose_mem_unitaryGroupOf`: for `S * K = 1`, `g ∈ unitaryGroupOf S` implies
   `inverseTranspose g ∈ unitaryGroupOf Kᵀ`.
-* `Matrix.UnitaryGroup.inverseTranspose`: restriction to the standard unitary group, Mathlib's
-  `Matrix.UnitaryGroup.map_star`, with `Matrix.UnitaryGroup.coe_inverseTranspose` giving its
-  matrix `(star u)ᵀ`.
+* `Matrix.UnitaryGroup.toUnits_conj_eq_inverseTranspose`: on the standard unitary group, inverse
+  transpose is the entrywise star conjugation `Matrix.UnitaryGroup.conj`.
 
 ## Formalization source
 
@@ -239,42 +239,13 @@ namespace Matrix.UnitaryGroup
 
 variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
 
-/-- Inverse transpose on `U(n)` in the standard matrix realization. On a unitary matrix `u` it is
-Mathlib's entrywise star `Matrix.UnitaryGroup.map_star`, since `(u⁻¹)ᵀ = (star u)ᵀ`. -/
-def inverseTranspose : unitaryGroup n R ≃* unitaryGroup n R where
-  toFun := map_star
-  invFun := map_star
-  left_inv u := Subtype.ext <| by
-    simp only [map_star_coe, ← conjTranspose_transpose, transpose_conjTranspose,
-      conjTranspose_conjTranspose, transpose_transpose]
-  right_inv u := Subtype.ext <| by
-    simp only [map_star_coe, ← conjTranspose_transpose, transpose_conjTranspose,
-      conjTranspose_conjTranspose, transpose_transpose]
-  map_mul' u v := Subtype.ext <| by
-    simp only [map_star_coe, Submonoid.coe_mul, ← conjTranspose_transpose, conjTranspose_mul,
-      transpose_mul]
-
-/-- The matrix underlying the inverse transpose of a unitary matrix `u` is `(star u)ᵀ`. -/
-@[simp] theorem coe_inverseTranspose (u : unitaryGroup n R) :
-    ((inverseTranspose u : unitaryGroup n R) : Matrix n n R) = (star (u : Matrix n n R))ᵀ := by
-  rw [star_eq_conjTranspose, conjTranspose_transpose]
-  exact map_star_coe u
-
-/-- Inverse transpose of a unitary matrix, viewed in the general linear group. -/
-@[simp] theorem toUnits_inverseTranspose (u : unitaryGroup n R) :
-    Unitary.toUnits (inverseTranspose u) =
-      GeneralLinearGroup.inverseTranspose (Unitary.toUnits u) := Units.ext <| by
-  rw [Unitary.val_toUnits_apply, coe_inverseTranspose, GeneralLinearGroup.coe_inverseTranspose,
-    Unitary.val_inv_toUnits_apply, inv_val]
-
-/-- Inverse transpose is an involution on the unitary group. -/
-@[simp] theorem inverseTranspose_inverseTranspose (u : unitaryGroup n R) :
-    inverseTranspose (inverseTranspose u) = u :=
-  inverseTranspose.left_inv u
-
-/-- The inverse of inverse transpose on the unitary group is inverse transpose itself. -/
-@[simp] theorem inverseTranspose_symm :
-    (inverseTranspose : unitaryGroup n R ≃* unitaryGroup n R).symm = inverseTranspose :=
-  MulEquiv.ext fun _ ↦ rfl
+/-- On the unitary group, inverse transpose is entrywise star conjugation: viewed in the general
+linear group, `Matrix.UnitaryGroup.conj u` is the inverse transpose of `u`. -/
+theorem toUnits_conj_eq_inverseTranspose (u : unitaryGroup n R) :
+    Unitary.toUnits (conj u) = GeneralLinearGroup.inverseTranspose (Unitary.toUnits u) :=
+  Units.ext <| by
+    rw [Unitary.val_toUnits_apply, coe_conj, GeneralLinearGroup.coe_inverseTranspose,
+      Unitary.val_inv_toUnits_apply, inv_val, star_eq_conjTranspose, conjTranspose_transpose]
+    rfl
 
 end Matrix.UnitaryGroup
