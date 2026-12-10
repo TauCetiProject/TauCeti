@@ -267,6 +267,18 @@ theorem Restriction.ofCompanionConjoint_cell {a b c d : D} {f : a ⟶ c} {g : b 
         (Restriction.ofCompanionLeft F n).cell
         (Category.id_comp f) (Category.comp_id g) := (rfl)
 
+/-- The cartesian cell of `Restriction.ofCompanionConjoint` expressed in the unfolded two-step
+vertical composite form. -/
+theorem Restriction.ofCompanionConjoint_cell_eq_vcomp {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+    (F : Companion f) (n : Loose c d) (G : Conjoint g) :
+    (Restriction.ofCompanionConjoint F n G).cell =
+      vcomp
+        (vcomp (hcomp (cellId (F.loose ⊙ n)) G.counit) (rightUnitor (F.loose ⊙ n))
+          (Category.comp_id (𝟙 a)) (Category.comp_id g))
+        (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
+          (Category.comp_id f) (Category.comp_id (𝟙 d)))
+        (Category.id_comp f) (Category.comp_id g) := (rfl)
+
 /-- The cartesian cell of `Restriction.ofCompanionConjoint` expressed as the horizontal composite of
 the two binding counits and `cellId n` followed by the two unitors. -/
 theorem Restriction.ofCompanionConjoint_cell_eq {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
@@ -415,13 +427,11 @@ theorem Extension.ofConjointCompanion_desc {a b c d c' d' : D} {f : a ⟶ c} {g 
 theorem Extension.ofConjointCompanion_desc_eq_unop_lift {a b c d c' d' : D}
     {f : a ⟶ c} {g : b ⟶ d} (F : Conjoint f) (m : Loose a b) (G : Companion g)
     {p : Loose c' d'} {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
-    (θ : Cell m p f' g') (hf : f ≫ h = f') (hg : g ≫ k = g')
-    (hf' : h.op ≫ f.op = f'.op := congrArg Quiver.Hom.op hf)
-    (hg' : k.op ≫ g.op = g'.op := congrArg Quiver.Hom.op hg) :
+    (θ : Cell m p f' g') (hf : f ≫ h = f') (hg : g ≫ k = g') :
     (Extension.ofConjointCompanion F m G).desc θ hf hg =
       ((Restriction.ofCompanionConjoint ((Companion.tightOpEquivConjoint f).symm F)
         (TightOp.opLoose m) ((Conjoint.tightOpEquivCompanion g).symm G)).lift
-          (TightOp.opCell θ) hf' hg').unop := by
+          (TightOp.opCell θ) (congrArg Quiver.Hom.op hf) (congrArg Quiver.Hom.op hg)).unop := by
   have hθ : TightOp.opCell θ = TightOp.Cell.op θ := TightOp.cell_ext (TightOp.unop_opCell θ)
   rw [hθ]
   exact Restriction.tightOpEquivExtension_desc _ θ hf hg
@@ -433,6 +443,18 @@ theorem Extension.ofConjointCompanion_cell {a b c d : D} {f : a ⟶ c} {g : b �
     (Extension.ofConjointCompanion F m G).cell =
       vcomp (Extension.ofConjointLeft F m).cell
         (Extension.ofCompanionRight (F.loose ⊙ m) G).cell
+        (Category.comp_id f) (Category.id_comp g) := (rfl)
+
+/-- The opcartesian cell of `Extension.ofConjointCompanion` expressed in the unfolded two-step
+vertical composite form. -/
+theorem Extension.ofConjointCompanion_cell_eq_vcomp {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+    (F : Conjoint f) (m : Loose a b) (G : Companion g) :
+    (Extension.ofConjointCompanion F m G).cell =
+      vcomp
+        (vcomp (leftUnitorInv m) (hcomp F.unit (cellId m))
+          (Category.id_comp f) (Category.id_comp (𝟙 b)))
+        (vcomp (rightUnitorInv (F.loose ⊙ m)) (hcomp (cellId (F.loose ⊙ m)) G.unit)
+          (Category.id_comp (𝟙 c)) (Category.id_comp g))
         (Category.comp_id f) (Category.id_comp g) := (rfl)
 
 /-- The opcartesian cell of `Extension.ofConjointCompanion` expressed as the two inverse unitors

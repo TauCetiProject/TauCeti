@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Basic
+import TauCeti.CategoryTheory.DoubleCategory.Equipment.Calculus.Basic
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
 
 /-!
@@ -51,75 +52,6 @@ open scoped PseudoDoubleCategoryStruct CategoryTheory.Bicategory
 section
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
-
-/-! ### Private interchange helpers -/
-
-private theorem whiskerLeft_whiskerRight_vcomp_restrictCell
-    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d} (F : Companion f) (G' : Conjoint g)
-    {n n' : Loose c d} (θ : Globular n n') :
-    vcomp (hcomp (hcomp (cellId F.loose) θ) (cellId G'.loose))
-        (vcomp
-          (vcomp (hcomp (hcomp F.counit (cellId n')) G'.counit) (rightUnitor (looseId c ⊙ n'))
-            (Category.comp_id f) (Category.comp_id g))
-          (leftUnitor n') (Category.comp_id f) (Category.comp_id g))
-        (Category.id_comp f) (Category.id_comp g) =
-      vcomp
-        (vcomp
-          (vcomp (hcomp (hcomp F.counit (cellId n)) G'.counit) (rightUnitor (looseId c ⊙ n))
-            (Category.comp_id f) (Category.comp_id g))
-          (leftUnitor n) (Category.comp_id f) (Category.comp_id g))
-        θ (Category.comp_id f) (Category.comp_id g) := by
-  have hcell (p : Loose c d) :
-      (Restriction.ofCompanionConjoint F p G').cell =
-        vcomp
-          (vcomp (hcomp (cellId (F.loose ⊙ p)) G'.counit) (rightUnitor (F.loose ⊙ p))
-            (Category.comp_id (𝟙 a)) (Category.comp_id g))
-          (vcomp (hcomp F.counit (cellId p)) (leftUnitor p)
-            (Category.comp_id f) (Category.comp_id (𝟙 d)))
-          (Category.id_comp f) (Category.comp_id g) :=
-    Restriction.ofCompanionConjoint_cell F p G'
-  rw [← Restriction.ofCompanionConjoint_cell_eq F n' G',
-    ← Restriction.ofCompanionConjoint_cell_eq F n G', hcell n', hcell n,
-    ← globular_vcomp_vcomp (hcomp (hcomp (cellId F.loose) θ) (cellId G'.loose)),
-    G'.whiskerRight_vcomp_hcomp_counit_rightUnitor (hcomp (cellId F.loose) θ),
-    vcomp_globular_vcomp (vcomp (hcomp (cellId (F.loose ⊙ n)) G'.counit)
-      (rightUnitor (F.loose ⊙ n)) _ _),
-    F.whiskerLeft_vcomp_hcomp_counit_leftUnitor θ,
-    ← vcomp_vcomp_globular (vcomp (hcomp (cellId (F.loose ⊙ n)) G'.counit)
-      (rightUnitor (F.loose ⊙ n)) _ _)]
-
-private theorem extendCell_vcomp_whiskerLeft_whiskerRight
-    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d} (F' : Conjoint f) (G : Companion g)
-    {m' m : Loose a b} (η : Globular m' m) :
-    vcomp
-        (vcomp
-          (vcomp (leftUnitorInv m') (rightUnitorInv (looseId a ⊙ m'))
-            (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
-          (hcomp (hcomp F'.unit (cellId m')) G.unit) (Category.id_comp f) (Category.id_comp g))
-        (hcomp (hcomp (cellId F'.loose) η) (cellId G.loose))
-        (Category.comp_id f) (Category.comp_id g) =
-      vcomp η
-        (vcomp
-          (vcomp (leftUnitorInv m) (rightUnitorInv (looseId a ⊙ m))
-            (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
-          (hcomp (hcomp F'.unit (cellId m)) G.unit) (Category.id_comp f) (Category.id_comp g))
-        (Category.id_comp f) (Category.id_comp g) := by
-  have hcell (p : Loose a b) :
-      (Extension.ofConjointCompanion F' p G).cell =
-        vcomp
-          (vcomp (leftUnitorInv p) (hcomp F'.unit (cellId p))
-            (Category.id_comp f) (Category.id_comp (𝟙 b)))
-          (vcomp (rightUnitorInv (F'.loose ⊙ p)) (hcomp (cellId (F'.loose ⊙ p)) G.unit)
-            (Category.id_comp (𝟙 c)) (Category.id_comp g))
-          (Category.comp_id f) (Category.id_comp g) :=
-    Extension.ofConjointCompanion_cell F' p G
-  rw [← Extension.ofConjointCompanion_cell_eq F' m' G,
-    ← Extension.ofConjointCompanion_cell_eq F' m G, hcell m', hcell m,
-    vcomp_vcomp_globular (vcomp (leftUnitorInv m') (hcomp F'.unit (cellId m')) _ _),
-    G.rightUnitorInv_hcomp_unit_vcomp_whiskerRight (hcomp (cellId F'.loose) η),
-    ← vcomp_globular_vcomp (vcomp (leftUnitorInv m') (hcomp F'.unit (cellId m')) _ _),
-    F'.leftUnitorInv_hcomp_unit_vcomp_whiskerLeft η,
-    globular_vcomp_vcomp η]
 
 /-! ### Naturality in loose endpoints -/
 
@@ -203,10 +135,24 @@ theorem slideRestrict_vcomp_right {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
   refine (slideRestrict_eq_iff F G' m n' _ _).mpr ?_
   rw [Globular.comp_def,
     globular_vcomp_vcomp (slideRestrict F G' m n α)
-      (hcomp (hcomp (cellId F.loose) ψ) (cellId G'.loose)) _,
-    whiskerLeft_whiskerRight_vcomp_restrictCell F G' ψ,
-    ← globular_vcomp_vcomp (slideRestrict F G' m n α) _ ψ,
-    ← slideRestrict_symm_apply F G' m n, Equiv.symm_apply_apply]
+      (hcomp (hcomp (cellId F.loose) ψ) (cellId G'.loose)) _]
+  calc
+    vcomp (slideRestrict F G' m n α) _ (Category.id_comp f) (Category.id_comp g)
+      = vcomp (slideRestrict F G' m n α)
+          (vcomp
+            (vcomp (vcomp (hcomp (hcomp F.counit (cellId n)) G'.counit)
+                (rightUnitor (looseId c ⊙ n)) (Category.comp_id f) (Category.comp_id g))
+              (leftUnitor n) (Category.comp_id f) (Category.comp_id g))
+            ψ (Category.comp_id f) (Category.comp_id g))
+          (Category.id_comp f) (Category.id_comp g) := by
+        congr 1
+        rw [← Restriction.ofCompanionConjoint_cell_eq F n' G']
+        exact (Restriction.hcomp_vcomp_ofCompanionConjoint_cell F G' ψ).trans
+          (congrArg (vcomp · ψ (Category.comp_id f) (Category.comp_id g))
+            (Restriction.ofCompanionConjoint_cell_eq F n G'))
+    _ = vcomp α ψ (Category.comp_id f) (Category.comp_id g) := by
+        rw [← globular_vcomp_vcomp (slideRestrict F G' m n α) _ ψ,
+          ← slideRestrict_symm_apply F G' m n, Equiv.symm_apply_apply]
 
 /-- Inverse form of left globular naturality for `slideRestrict`. -/
 theorem slideRestrict_symm_comp_left {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
@@ -236,10 +182,25 @@ theorem slideExtend_vcomp_left {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
   refine (slideExtend_eq_iff F' G m' n _ _).mpr ?_
   rw [Globular.comp_def,
     ← vcomp_vcomp_globular _ (hcomp (hcomp (cellId F'.loose) φ) (cellId G.loose))
-      (slideExtend F' G m n α),
-    extendCell_vcomp_whiskerLeft_whiskerRight F' G φ,
-    globular_vcomp_vcomp φ _ (slideExtend F' G m n α),
-    ← slideExtend_symm_apply F' G m n, Equiv.symm_apply_apply]
+      (slideExtend F' G m n α)]
+  calc
+    vcomp _ (slideExtend F' G m n α) (Category.comp_id f) (Category.comp_id g)
+      = vcomp
+          (vcomp φ
+            (vcomp (vcomp (leftUnitorInv m) (rightUnitorInv (looseId a ⊙ m))
+                (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
+              (hcomp (hcomp F'.unit (cellId m)) G.unit)
+              (Category.id_comp f) (Category.id_comp g))
+            (Category.id_comp f) (Category.id_comp g))
+          (slideExtend F' G m n α) (Category.comp_id f) (Category.comp_id g) := by
+        congr 1
+        rw [← Extension.ofConjointCompanion_cell_eq F' m' G]
+        exact (Extension.ofConjointCompanion_cell_vcomp_hcomp F' G φ).trans
+          (congrArg (vcomp φ · (Category.id_comp f) (Category.id_comp g))
+            (Extension.ofConjointCompanion_cell_eq F' m G))
+    _ = vcomp φ α (Category.id_comp f) (Category.id_comp g) := by
+        rw [globular_vcomp_vcomp φ _ (slideExtend F' G m n α),
+          ← slideExtend_symm_apply F' G m n, Equiv.symm_apply_apply]
 
 /-- `slideExtend` is natural with respect to globular postcomposition on the right. -/
 @[simp]

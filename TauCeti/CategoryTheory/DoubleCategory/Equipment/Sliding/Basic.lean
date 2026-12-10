@@ -256,15 +256,10 @@ theorem unop_slideRestrict_symm_eq_slideExtend_symm {a b c d : D} {f : a ⟶ c} 
         ((Conjoint.tightOpEquivCompanion g).symm G)
         (TightOp.opLoose n) (TightOp.opLoose m)).symm (TightOp.opCell ψ)).unop =
       (slideExtend F G m n).symm ψ := by
-  apply (slideExtend F G m n).injective
-  rw [Equiv.apply_symm_apply]
-  let e := slideRestrict ((Companion.tightOpEquivConjoint f).symm F)
-    ((Conjoint.tightOpEquivCompanion g).symm G) (TightOp.opLoose n) (TightOp.opLoose m)
-  have h1 := (unop_slideRestrict_eq_slideExtend F G m n (e.symm (TightOp.opCell ψ)).unop).symm
-  have h2 := congrArg TightOp.Cell.unop
-    ((congrArg e (TightOp.opCell_unop (e.symm (TightOp.opCell ψ)))).trans
-      (Equiv.apply_symm_apply e (TightOp.opCell ψ)))
-  exact h1.trans (h2.trans (TightOp.unop_opCell ψ))
+  refine (Equiv.eq_symm_apply _).mpr ?_
+  refine (unop_slideRestrict_eq_slideExtend F G m n _).symm.trans ?_
+  refine (congrArg TightOp.Cell.unop ?_).trans (TightOp.unop_opCell ψ)
+  exact (congrArg _ (TightOp.opCell_unop _)).trans (Equiv.apply_symm_apply _ _)
 
 /-- Slide a cell `Cell m n f g` into a globular cell `F.loose ⊙ m ⇒ n ⊙ G.loose` using
 conjoints `F` of `f` and `G` of `g`. -/
@@ -361,16 +356,10 @@ theorem unlop_slideCompanions_symm_eq_slideConjoints_symm {a b c d : D} {f : a �
         ((Companion.looseOpEquivConjoint f).symm F)
         (LooseOp.lopLoose m) (LooseOp.lopLoose n)).symm (LooseOp.lopCell γ)).unlop =
       (slideConjoints F G m n).symm γ := by
-  apply (slideConjoints F G m n).injective
-  rw [Equiv.apply_symm_apply]
-  let e := slideCompanions ((Companion.looseOpEquivConjoint g).symm G)
-    ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m) (LooseOp.lopLoose n)
-  have h1 :=
-    (unlop_slideCompanions_eq_slideConjoints F G m n (e.symm (LooseOp.lopCell γ)).unlop).symm
-  have h2 := congrArg LooseOp.Cell.unlop
-    ((congrArg e (LooseOp.lopCell_unlop (e.symm (LooseOp.lopCell γ)))).trans
-      (Equiv.apply_symm_apply e (LooseOp.lopCell γ)))
-  exact h1.trans (h2.trans (LooseOp.unlop_lopCell γ))
+  refine (Equiv.eq_symm_apply _).mpr ?_
+  refine (unlop_slideCompanions_eq_slideConjoints F G m n _).symm.trans ?_
+  refine (congrArg LooseOp.Cell.unlop ?_).trans (LooseOp.unlop_lopCell γ)
+  exact (congrArg _ (LooseOp.lopCell_unlop _)).trans (Equiv.apply_symm_apply _ _)
 
 end Bijections
 
@@ -591,10 +580,9 @@ theorem slideRestrict_eq_homEquiv₂_slideCompanions
       (G.adjunction G').homEquiv₂ (slideCompanions F G m n α) := by
   rw [eq_comm, ← Equiv.eq_symm_apply, slideCompanions_eq_iff,
     extensionRight_vcomp_homEquiv₂_symm G G',
-    globular_vcomp_vcomp (slideRestrict F G' m n α)]
-  change vcomp (slideRestrict F G' m n α) (Restriction.ofCompanionConjoint F n G').cell
-      (Category.id_comp f) (Category.id_comp g) = α
-  rw [slideRestrict_apply]
+    globular_vcomp_vcomp (slideRestrict F G' m n α),
+    ← Restriction.ofCompanionConjoint_cell_eq_vcomp F n G',
+    slideRestrict_apply]
   exact (Restriction.ofCompanionConjoint F n G').lift_vcomp α _ _
 
 /-- `slideConjoints` is obtained from `slideExtend` by `homEquiv₂` of `G.adjunction G'`. -/
@@ -604,16 +592,9 @@ theorem slideConjoints_eq_homEquiv₂_slideExtend
     (m : Loose a b) (n : Loose c d) (α : Cell m n f g) :
     slideConjoints F' G' m n α =
       (G.adjunction G').homEquiv₂ (slideExtend F' G m n α) := by
-  have hcell : (Extension.ofConjointCompanion F' m G).cell =
-      vcomp
-        (vcomp (leftUnitorInv m) (hcomp F'.unit (cellId m))
-          (Category.id_comp f) (Category.id_comp (𝟙 b)))
-        (vcomp (rightUnitorInv (F'.loose ⊙ m)) (hcomp (cellId (F'.loose ⊙ m)) G.unit)
-          (Category.id_comp (𝟙 c)) (Category.id_comp g))
-        (Category.comp_id f) (Category.id_comp g) :=
-    Extension.ofConjointCompanion_cell F' m G
   rw [eq_comm, ← Equiv.eq_symm_apply, slideExtend_eq_iff,
-    ← Extension.ofConjointCompanion_cell_eq F' m G, hcell,
+    ← Extension.ofConjointCompanion_cell_eq F' m G,
+    Extension.ofConjointCompanion_cell_eq_vcomp F' m G,
     vcomp_vcomp_globular (vcomp (leftUnitorInv m) (hcomp F'.unit (cellId m)) _ _),
     extensionRight_vcomp_homEquiv₂_symm G G' (φ := slideConjoints F' G' m n α),
     ← vcomp_globular_vcomp (vcomp (leftUnitorInv m) (hcomp F'.unit (cellId m)) _ _),

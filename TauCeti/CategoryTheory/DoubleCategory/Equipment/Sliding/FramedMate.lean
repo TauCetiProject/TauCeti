@@ -146,10 +146,12 @@ theorem framedMateEquiv_vcomp_left {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (hcomp (cellId G'.loose) (Bicategory.conjugateEquiv adj_m2 adj_m1 φ)) := by
   have hm := Bicategory.mateEquiv_conjugateEquiv_vcomp adj_n adj_m2 adj_m1
     (slideConjoints F' G' m₂ n α) φ
-  simpa only [framedMateEquiv_apply, slideConjoints_vcomp_left,
-    Bicategory.leftAdjointSquareConjugate.vcomp, Bicategory.rightAdjointSquareConjugate.vcomp,
+  simp only [Bicategory.leftAdjointSquareConjugate.vcomp,
+    Bicategory.rightAdjointSquareConjugate.vcomp,
     LooseBicat.hom_comp_def, LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def,
-    ← Globular.comp_def] using hm
+    ← Globular.comp_def] at hm
+  rw [framedMateEquiv_apply, framedMateEquiv_apply, slideConjoints_vcomp_left]
+  exact hm
 
 /-- `framedMateEquiv` sends globular postcomposition on the right to pre-whiskering with the
 bicategorical conjugate. -/
@@ -165,10 +167,12 @@ theorem framedMateEquiv_vcomp_right {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (framedMateEquiv F' G' adj_m adj_n1 α) := by
   have hm := Bicategory.conjugateEquiv_mateEquiv_vcomp adj_n2 adj_n1 adj_m
     ψ (slideConjoints F' G' m n₁ α)
-  simpa only [framedMateEquiv_apply, slideConjoints_vcomp_right,
-    Bicategory.leftAdjointConjugateSquare.vcomp, Bicategory.rightAdjointConjugateSquare.vcomp,
+  simp only [Bicategory.leftAdjointConjugateSquare.vcomp,
+    Bicategory.rightAdjointConjugateSquare.vcomp,
     LooseBicat.hom_comp_def, LooseBicat.whiskerRight_def, Globular.whiskerRight_def,
-    ← Globular.comp_def] using hm
+    ← Globular.comp_def] at hm
+  rw [framedMateEquiv_apply, framedMateEquiv_apply, slideConjoints_vcomp_right]
+  exact hm
 
 /-- Transporting `framedMateEquiv` along tight equalities acts trivially on the resulting globular
 cell. -/
