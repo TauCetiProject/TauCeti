@@ -54,11 +54,15 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
 * `TauCeti.exists_dvd_expand_of_mem_cycloIndex`: when `m / gcd(m, a) ∈ S` for every positive
   `m ∈ T`, every index for `T` divides the substitution `q ↦ q ^ a` of an index for `S`.
 * `TauCeti.exists_dvd_cycloChain`: every index divides some member of the cofinal chain.
+* `TauCeti.exists_dvd_pow_of_forall_cyclotomic_dvd`: every index divides a power of any polynomial
+  divisible by `cyclotomic n R` for every order `n` in `S`.
 * `TauCeti.exists_dvd_prod_cyclotomic_pow`, `TauCeti.exists_dvd_cycloProd_pow`: for finite `s`,
   every index divides a power of `∏ n ∈ s, cyclotomic n R`.
 * `TauCeti.X_pow_sub_one_mem_cycloIndex`, `TauCeti.exists_dvd_X_pow_sub_one_pow`: `X ^ m - 1` is an
   index once the divisors of `m` are orders, and when every order divides `m`, every index divides
   a power of `X ^ m - 1`.
+* `TauCeti.mem_cycloIndex_divisors_of_dvd`: an index over the divisors of `m` is an index over the
+  divisors of every nonzero multiple of `m`.
 * `TauCeti.cycloIndex.directed_dvd`: the indices are directed for divisibility.
 * `TauCeti.cycloIndex_eq_bot_iff_subsingleton_or`: over any commutative ring the index monoid is
   trivial exactly when `R` is the zero ring or every order in `S` is zero.
@@ -249,16 +253,22 @@ theorem exists_dvd_cycloChain (hf : f ∈ cycloIndex R S) : ∃ N, f ∣ cycloCh
     obtain ⟨N, hN⟩ := hg
     exact ⟨M + N, (mul_dvd_mul hM hN).trans (cycloChain_mul_dvd S M N)⟩
 
-/-- For a finite set `s` of orders, every index divides a power of `∏ n ∈ s, cyclotomic n R`. -/
-theorem exists_dvd_prod_cyclotomic_pow {s : Finset ℕ} (hf : f ∈ cycloIndex R s) :
-    ∃ k, f ∣ (∏ n ∈ s, cyclotomic n R) ^ k := by
+/-- If `cyclotomic n R` divides `g` for every order `n` in `S`, every index divides a power of
+`g`. -/
+theorem exists_dvd_pow_of_forall_cyclotomic_dvd {g : R[X]} (hg : ∀ n ∈ S, cyclotomic n R ∣ g)
+    (hf : f ∈ cycloIndex R S) : ∃ k, f ∣ g ^ k := by
   induction hf using cycloIndex_induction with
   | one => exact ⟨0, by simp⟩
-  | gen n hn => exact ⟨1, by simpa using Finset.dvd_prod_of_mem _ hn⟩
-  | mul f g _ _ hf hg =>
-    obtain ⟨k, hk⟩ := hf
-    obtain ⟨l, hl⟩ := hg
-    exact ⟨k + l, pow_add (∏ n ∈ s, cyclotomic n R) k l ▸ mul_dvd_mul hk hl⟩
+  | gen n hn => exact ⟨1, by simpa using hg n hn⟩
+  | mul a b _ _ ha hb =>
+    obtain ⟨k, hk⟩ := ha
+    obtain ⟨l, hl⟩ := hb
+    exact ⟨k + l, pow_add g k l ▸ mul_dvd_mul hk hl⟩
+
+/-- For a finite set `s` of orders, every index divides a power of `∏ n ∈ s, cyclotomic n R`. -/
+theorem exists_dvd_prod_cyclotomic_pow {s : Finset ℕ} (hf : f ∈ cycloIndex R s) :
+    ∃ k, f ∣ (∏ n ∈ s, cyclotomic n R) ^ k :=
+  exists_dvd_pow_of_forall_cyclotomic_dvd (fun _ hn ↦ Finset.dvd_prod_of_mem _ hn) hf
 
 /-- `X ^ m - 1`, the product of `cyclotomic d R` over the divisors `d` of a positive `m`, is an
 index once those divisors are orders. -/
@@ -267,19 +277,17 @@ theorem X_pow_sub_one_mem_cycloIndex {m : ℕ} (hm : 0 < m) (h : (m.divisors : S
   rw [← prod_cyclotomic_eq_X_pow_sub_one hm R]
   exact prod_mem fun d hd ↦ cyclotomic_mem_cycloIndex (h hd)
 
+/-- An index over the divisors of `m` is an index over the divisors of any nonzero multiple of
+`m`. -/
+theorem mem_cycloIndex_divisors_of_dvd {m n : ℕ} (h : m ∣ n) (hn : n ≠ 0)
+    (hf : f ∈ cycloIndex R (m.divisors : Set ℕ)) : f ∈ cycloIndex R (n.divisors : Set ℕ) :=
+  cycloIndex_monotone (Finset.coe_subset.2 (Nat.divisors_subset_of_dvd hn h)) hf
+
 /-- If every order in `S` divides `m`, every index divides a power of `X ^ m - 1`. -/
 theorem exists_dvd_X_pow_sub_one_pow {m : ℕ} (h : ∀ n ∈ S, n ∣ m) (hf : f ∈ cycloIndex R S) :
-    ∃ k, f ∣ (X ^ m - 1) ^ k := by
-  induction hf using cycloIndex_induction with
-  | one => exact ⟨0, by simp⟩
-  | gen n hn =>
-    refine ⟨1, ?_⟩
-    rw [pow_one]
-    exact (cyclotomic.dvd_X_pow_sub_one n R).trans (dvd_pow_sub_one_of_dvd (h n hn))
-  | mul f g _ _ hf hg =>
-    obtain ⟨k, hk⟩ := hf
-    obtain ⟨l, hl⟩ := hg
-    exact ⟨k + l, pow_add (X ^ m - 1 : R[X]) k l ▸ mul_dvd_mul hk hl⟩
+    ∃ k, f ∣ (X ^ m - 1) ^ k :=
+  exists_dvd_pow_of_forall_cyclotomic_dvd
+    (fun n hn ↦ (cyclotomic.dvd_X_pow_sub_one n R).trans (dvd_pow_sub_one_of_dvd (h n hn))) hf
 
 end CommRing
 

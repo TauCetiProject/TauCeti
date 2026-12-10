@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Divisors
+public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Cofinal
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.FamilyLimit.AdicCompletion
@@ -18,10 +19,12 @@ import TauCeti.RingTheory.AdjoinRoot.Basic
 
 For an index `f` of the cyclotomic completion `R[q]^S`, an element of `R[q]^S` has residues modulo
 all powers of `f`, so it has an image in Mathlib's `(f)`-adic completion of `R[q]`
-(`TauCeti.CycloCompletion.toAdicCompletion`). When the powers of `f` are cofinal among the indices
-this is an isomorphism (`TauCeti.CycloCompletion.adicCompletionEquiv`). For a positive order `m`
-this applies to `f = q ^ m - 1` and the divisors of `m`, the orders of its cyclotomic factors: the
-completion at the divisors of `m` is the `(q ^ m - 1)`-adic completion
+(`TauCeti.CycloCompletion.toAdicCompletion`). For indices `f ∣ g` these images are compatible with
+the map from the `(g)`-adic to the `(f)`-adic completion induced by the identity of `R[q]`
+(`TauCeti.CycloCompletion.mapₐ_id_toAdicCompletion`). When the powers of `f` are cofinal among the
+indices the map is an isomorphism (`TauCeti.CycloCompletion.adicCompletionEquiv`). For a positive
+order `m` this applies to `f = q ^ m - 1` and the divisors of `m`, the orders of its cyclotomic
+factors: the completion at the divisors of `m` is the `(q ^ m - 1)`-adic completion
 (`TauCeti.CycloCompletion.divisorsAdicEquiv`).
 
 For `m ∣ n` the identity of `R[q]` induces the transition from the `(q ^ n - 1)`-adic to the
@@ -55,14 +58,22 @@ index. No hypothesis on `R` is needed.
 * `TauCeti.CycloCompletion.evalₐ_toAdicCompletion_of_proj_eq_mk`,
   `TauCeti.CycloCompletion.toAdicCompletion_fromPoly`,
   `TauCeti.CycloCompletion.toAdicCompletion_restrict`,
+  `TauCeti.CycloCompletion.mapₐ_id_toAdicCompletion`,
   `TauCeti.CycloCompletion.continuous_toAdicCompletion`: the residues, the polynomial equation,
-  order restriction and continuity of the map to the adic completion.
+  order restriction, compatibility for indices `f ∣ g`, and continuity of the map to the adic
+  completion.
 * `TauCeti.CycloCompletion.adicCompletionEquiv_apply`,
   `TauCeti.CycloCompletion.proj_adicCompletionEquiv_symm_of_evalₐ_eq_mk`,
   `TauCeti.CycloCompletion.adicCompletionEquiv_fromPoly`,
   `TauCeti.CycloCompletion.adicCompletionEquiv_symm_of`,
   `TauCeti.CycloCompletion.isHomeomorph_adicCompletionEquiv`: the isomorphism with an adic
   completion, its inverse, its polynomial equations, and continuity in both directions.
+* `TauCeti.CycloCompletion.divisorsAdicEquiv_apply`,
+  `TauCeti.CycloCompletion.proj_divisorsAdicEquiv_symm_of_evalₐ_eq_mk`,
+  `TauCeti.CycloCompletion.divisorsAdicEquiv_fromPoly`,
+  `TauCeti.CycloCompletion.divisorsAdicEquiv_symm_of`,
+  `TauCeti.CycloCompletion.isHomeomorph_divisorsAdicEquiv`: the same for the divisor-set adic
+  equivalence.
 * `TauCeti.CycloCompletion.orderAdicTransition_of`,
   `TauCeti.CycloCompletion.evalₐ_orderAdicTransition_of_evalₐ_eq_mk`,
   `TauCeti.CycloCompletion.orderAdicTransition_self`,
@@ -149,6 +160,19 @@ theorem toAdicCompletion_restrict (hTS : T ⊆ S) (hf : f ∈ cycloIndex R T)
     rw [proj_restrict]
     exact hp.symm
 
+/-- For indices `f ∣ g`, the map from the `(g)`-adic to the `(f)`-adic completion of `R[q]` induced
+by the identity sends the image of `x` at `g` to its image at `f`. -/
+theorem mapₐ_id_toAdicCompletion {g : R[X]} (hf : f ∈ cycloIndex R S) (hg : g ∈ cycloIndex R S)
+    (hle : Ideal.span {g} ≤ (Ideal.span {f}).comap (AlgHom.id R R[X])) (x : CycloCompletion R S) :
+    AdicCompletion.mapₐ (AlgHom.id R R[X]) hle (toAdicCompletion hg x) = toAdicCompletion hf x :=
+  AdicCompletion.ext_evalₐ fun k ↦ by
+    have hfg : f ∣ g := by
+      simpa [Ideal.mem_span_singleton] using hle (Ideal.mem_span_singleton_self g)
+    obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
+      (proj (⟨g ^ k, pow_mem hg k⟩ : cycloIndex R S) x)
+    rw [evalₐ_toAdicCompletion_of_proj_eq_mk hf (pow_dvd_pow_of_dvd hfg k) hp.symm]
+    simp [AdicCompletion.evalₐ_mapₐ, evalₐ_toAdicCompletion_of_proj_eq_mk hg dvd_rfl hp.symm]
+
 /-- The map to the adic completion is continuous for the adic topology of the extended ideal. -/
 theorem continuous_toAdicCompletion (hf : f ∈ cycloIndex R S) :
     @Continuous _ _ _
@@ -224,11 +248,50 @@ theorem isHomeomorph_adicCompletionEquiv (hf : f ∈ cycloIndex R S)
 variable (R) in
 /-- **The divisor-set adic equivalence.** For a positive `m`, the completion of `R[q]` at the
 divisors of `m` is the `(q ^ m - 1)`-adic completion of `R[q]`. -/
-noncomputable abbrev divisorsAdicEquiv {m : ℕ} (hm : 0 < m) :
+noncomputable def divisorsAdicEquiv {m : ℕ} (hm : 0 < m) :
     CycloCompletion R (m.divisors : Set ℕ) ≃ₐ[R]
       AdicCompletion (Ideal.span {(X ^ m - 1 : R[X])}) R[X] :=
   adicCompletionEquiv (X_pow_sub_one_mem_cycloIndex hm subset_rfl)
     fun _ ↦ exists_dvd_X_pow_sub_one_pow fun _ ↦ Nat.dvd_of_mem_divisors
+
+/-- The divisor-set adic equivalence is the map to the `(q ^ m - 1)`-adic completion. -/
+theorem divisorsAdicEquiv_apply {m : ℕ} (hm : 0 < m) (x : CycloCompletion R (m.divisors : Set ℕ)) :
+    divisorsAdicEquiv R hm x = toAdicCompletion (X_pow_sub_one_mem_cycloIndex hm subset_rfl) x := by
+  rw [divisorsAdicEquiv, adicCompletionEquiv_apply]
+
+/-- The reconstruction equation of the divisor-set adic equivalence: the residue modulo an index `g`
+dividing `(q ^ m - 1) ^ k` of the element corresponding to an adic element is its residue modulo
+`(q ^ m - 1) ^ k`, read through a representative. -/
+theorem proj_divisorsAdicEquiv_symm_of_evalₐ_eq_mk {m : ℕ} (hm : 0 < m)
+    {g : cycloIndex R (m.divisors : Set ℕ)} {k : ℕ} (hgk : (g : R[X]) ∣ (X ^ m - 1) ^ k)
+    {z : AdicCompletion (Ideal.span {(X ^ m - 1 : R[X])}) R[X]} {p : R[X]}
+    (hp : AdicCompletion.evalₐ _ k z = Ideal.Quotient.mk _ p) :
+    proj g ((divisorsAdicEquiv R hm).symm z) = AdjoinRoot.mk (g : R[X]) p := by
+  rw [divisorsAdicEquiv]
+  exact proj_adicCompletionEquiv_symm_of_evalₐ_eq_mk _ _ hgk hp
+
+/-- The divisor-set adic equivalence extends the identity of `R[q]`. -/
+@[simp]
+theorem divisorsAdicEquiv_fromPoly {m : ℕ} (hm : 0 < m) (p : R[X]) :
+    divisorsAdicEquiv R hm (fromPoly R _ p) = AdicCompletion.of _ _ p := by
+  rw [divisorsAdicEquiv_apply, toAdicCompletion_fromPoly]
+
+/-- The inverse of the divisor-set adic equivalence sends the image of a polynomial to its image in
+the completion at the divisors of `m`. -/
+@[simp]
+theorem divisorsAdicEquiv_symm_of {m : ℕ} (hm : 0 < m) (p : R[X]) :
+    (divisorsAdicEquiv R hm).symm (AdicCompletion.of _ _ p) = fromPoly R _ p := by
+  rw [AlgEquiv.symm_apply_eq, divisorsAdicEquiv_fromPoly]
+
+/-- The divisor-set adic equivalence is a homeomorphism for the adic topology of the extended
+ideal. -/
+theorem isHomeomorph_divisorsAdicEquiv {m : ℕ} (hm : 0 < m) :
+    @IsHomeomorph _ _ _
+      ((Ideal.span {(X ^ m - 1 : R[X])}).map
+        (algebraMap R[X] (AdicCompletion (Ideal.span {(X ^ m - 1 : R[X])}) R[X]))).adicTopology
+      (divisorsAdicEquiv R hm) := by
+  rw [divisorsAdicEquiv]
+  exact isHomeomorph_adicCompletionEquiv _ _
 
 end AdicCompletion
 
@@ -292,34 +355,17 @@ theorem continuous_orderAdicTransition (h : m ∣ n) :
       ((Ideal.span {(X ^ m - 1 : R[X])}).map
         (algebraMap R[X] (AdicCompletion (Ideal.span {(X ^ m - 1 : R[X])}) R[X]))).adicTopology
       (orderAdicTransition R h) := by
-  rw [AdicCompletion.adicTopology_map_eq_iInf_induced_pow (Submodule.fg_span_singleton _),
-    AdicCompletion.adicTopology_map_eq_iInf_induced_pow (Submodule.fg_span_singleton _),
-    continuous_iInf_rng]
-  intro k
-  -- The residue of the image factors through the residue modulo `(q ^ n - 1) ^ k`.
-  have hcomp : (AdicCompletion.evalₐ _ k ∘ orderAdicTransition R h) =
-      Ideal.Quotient.factor (Ideal.pow_right_mono
-        (Ideal.span_singleton_le_span_singleton.2 (dvd_pow_sub_one_of_dvd h)) k) ∘
-        AdicCompletion.evalₐ _ k := funext fun z ↦ by
-    obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ _ k z)
-    rw [Function.comp_apply, Function.comp_apply,
-      evalₐ_orderAdicTransition_of_evalₐ_eq_mk h hp.symm, ← hp, Ideal.Quotient.factor_mk]
-  rw [continuous_induced_rng, hcomp, continuous_iff_le_induced, ← induced_compose]
-  exact (iInf_le _ k).trans (induced_mono bot_le)
+  rw [orderAdicTransition]
+  exact AdicCompletion.continuous_mapₐ _ _
 
 /-- The image of `x` in the `(q ^ n - 1)`-adic completion goes to its image in the
 `(q ^ m - 1)`-adic completion. -/
 theorem orderAdicTransition_toAdicCompletion {S : Set ℕ} (h : m ∣ n)
     (hm : (X ^ m - 1 : R[X]) ∈ cycloIndex R S) (hn : (X ^ n - 1 : R[X]) ∈ cycloIndex R S)
     (x : CycloCompletion R S) :
-    orderAdicTransition R h (toAdicCompletion hn x) = toAdicCompletion hm x :=
-  AdicCompletion.ext_evalₐ fun k ↦ by
-    obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective
-      (proj (⟨(X ^ n - 1) ^ k, pow_mem hn k⟩ : cycloIndex R S) x)
-    rw [evalₐ_orderAdicTransition_of_evalₐ_eq_mk h
-      (evalₐ_toAdicCompletion_of_proj_eq_mk hn dvd_rfl hp.symm)]
-    exact (evalₐ_toAdicCompletion_of_proj_eq_mk hm
-      (pow_dvd_pow_of_dvd (dvd_pow_sub_one_of_dvd h) k) hp.symm).symm
+    orderAdicTransition R h (toAdicCompletion hn x) = toAdicCompletion hm x := by
+  rw [orderAdicTransition]
+  exact mapₐ_id_toAdicCompletion hm hn _ x
 
 /-- **Order restriction in the divisor-set presentation.** For `m ∣ n`, the transition from the
 `(q ^ n - 1)`-adic to the `(q ^ m - 1)`-adic completion is the restriction from the divisors of `n`
@@ -329,7 +375,7 @@ theorem orderAdicTransition_divisorsAdicEquiv (h : m ∣ n) (hm : 0 < m) (hn : 0
     orderAdicTransition R h (divisorsAdicEquiv R hn z) =
       divisorsAdicEquiv R hm
         (restrict R (Finset.coe_subset.2 (Nat.divisors_subset_of_dvd hn.ne' h)) z) := by
-  rw [adicCompletionEquiv_apply, adicCompletionEquiv_apply, toAdicCompletion_restrict,
+  rw [divisorsAdicEquiv_apply, divisorsAdicEquiv_apply, toAdicCompletion_restrict,
     orderAdicTransition_toAdicCompletion]
 
 end Transition
@@ -352,6 +398,7 @@ noncomputable def orderAdicCompatSubalgebra :
 variable {R} in
 /-- A family lies in the order-adic limit exactly when, whenever `m ∣ n`, the transition maps its
 coordinate at `n` to its coordinate at `m`. -/
+@[simp]
 theorem mem_orderAdicCompatSubalgebra
     {x : ∀ m : ℕ+, AdicCompletion (Ideal.span {(X ^ (m : ℕ) - 1 : R[X])}) R[X]} :
     x ∈ orderAdicCompatSubalgebra R ↔
@@ -476,7 +523,7 @@ private noncomputable def toOrderAdicLimit :
 private theorem proj_toOrderAdicLimit (m : ℕ+) (x : CycloCompletion R {n | 0 < n}) :
     OrderAdicLimit.proj m (toOrderAdicLimit x) =
       divisorsAdicEquiv R m.pos (restrict R (Nat.coe_divisors_subset_setOf_pos _) x) := by
-  rw [adicCompletionEquiv_apply, toAdicCompletion_restrict]
+  rw [divisorsAdicEquiv_apply, toAdicCompletion_restrict]
   simp [OrderAdicLimit.proj_apply, toOrderAdicLimit]
 
 /-- Every index of the full completion is an index over the divisors of a positive order. -/
@@ -513,17 +560,14 @@ private noncomputable def ofOrderAdicLimit :
     -- Read both residues off the coordinate at the product of the two chosen orders.
     have hf : (f : R[X]) ∈ cycloIndex R
         (((indexOrder f * indexOrder g : ℕ+) : ℕ).divisors : Set ℕ) :=
-      cycloIndex_mono (Finset.coe_subset.2 (Nat.divisors_subset_of_dvd
-        (indexOrder f * indexOrder g).ne_zero (dvd_mul_right (indexOrder f : ℕ) _)))
-        (mem_cycloIndex_indexOrder f)
+      mem_cycloIndex_divisors_of_dvd (dvd_mul_right (indexOrder f : ℕ) _)
+        (indexOrder f * indexOrder g).ne_zero (mem_cycloIndex_indexOrder f)
     have hg : (g : R[X]) ∈ cycloIndex R
         (((indexOrder f * indexOrder g : ℕ+) : ℕ).divisors : Set ℕ) :=
-      cycloIndex_mono (Finset.coe_subset.2 (Nat.divisors_subset_of_dvd
-        (indexOrder f * indexOrder g).ne_zero (dvd_mul_left (indexOrder g : ℕ) _)))
-        (mem_cycloIndex_indexOrder g)
-    rw [AlgHom.comp_apply, projIndexOrder, projIndexOrder, AlgHom.comp_apply, AlgHom.comp_apply,
-      AlgHom.comp_apply, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgEquiv.toAlgHom_apply,
-      OrderAdicLimit.proj_divisorsAdicEquiv_symm_eq _ hg y,
+      mem_cycloIndex_divisors_of_dvd (dvd_mul_left (indexOrder g : ℕ) _)
+        (indexOrder f * indexOrder g).ne_zero (mem_cycloIndex_indexOrder g)
+    simp only [projIndexOrder, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]
+    rw [OrderAdicLimit.proj_divisorsAdicEquiv_symm_eq _ hg y,
       OrderAdicLimit.proj_divisorsAdicEquiv_symm_eq _ hf y]
     exact algHomOfDvd_proj
       (g := fun f : cycloIndex R (((indexOrder f * indexOrder g : ℕ+) : ℕ).divisors : Set ℕ) ↦
@@ -551,7 +595,7 @@ private theorem continuous_toOrderAdicLimit : Continuous (toOrderAdicLimit (R :=
     convert continuous_toAdicCompletion (R := R)
       (X_pow_sub_one_mem_cycloIndex m.pos (Nat.coe_divisors_subset_setOf_pos _)) using 1
     exact funext fun x ↦ by
-      rw [Function.comp_apply, proj_toOrderAdicLimit, adicCompletionEquiv_apply,
+      rw [Function.comp_apply, proj_toOrderAdicLimit, divisorsAdicEquiv_apply,
         toAdicCompletion_restrict]
 
 private theorem continuous_ofOrderAdicLimit : Continuous (ofOrderAdicLimit (R := R)) :=
@@ -561,7 +605,7 @@ private theorem continuous_ofOrderAdicLimit : Continuous (ofOrderAdicLimit (R :=
       (I.map (algebraMap R[X] (AdicCompletion I R[X]))).adicTopology
     have hsymm : Continuous (divisorsAdicEquiv R (indexOrder f).pos).symm :=
       ((divisorsAdicEquiv R (indexOrder f).pos).toEquiv.isHomeomorph_symm_iff.mpr
-        (isHomeomorph_adicCompletionEquiv _ _)).continuous
+        (isHomeomorph_divisorsAdicEquiv _)).continuous
     convert (isLocallyConstant_proj ⟨(f : R[X]), mem_cycloIndex_indexOrder f⟩).comp_continuous
       (hsymm.comp (OrderAdicLimit.continuous_proj (indexOrder f))) using 1
     exact funext fun y ↦ proj_ofOrderAdicLimit f _ y
@@ -583,20 +627,31 @@ noncomputable def orderAdicEquiv : CycloCompletion R {n | 0 < n} ≃A[R] OrderAd
   continuous_toFun := continuous_toOrderAdicLimit
   continuous_invFun := continuous_ofOrderAdicLimit
 
+-- `AlgEquiv.ofAlgHom` applies the maps it is built from, so the comparison applies
+-- `toOrderAdicLimit` by definition.
+private theorem orderAdicEquiv_apply (x : CycloCompletion R {n | 0 < n}) :
+    orderAdicEquiv R x = toOrderAdicLimit x :=
+  rfl
+
+-- Likewise, the inverse of the comparison applies `ofOrderAdicLimit` by definition.
+private theorem orderAdicEquiv_symm_apply (y : OrderAdicLimit R) :
+    (orderAdicEquiv R).symm y = ofOrderAdicLimit y :=
+  rfl
+
 /-- **The coordinates of the order-adic presentation.** The coordinate at `m` of an element of the
 full completion is its restriction to the divisors of `m`, as an element of the
 `(q ^ m - 1)`-adic completion. -/
 theorem proj_orderAdicEquiv (m : ℕ+) (x : CycloCompletion R {n | 0 < n}) :
     OrderAdicLimit.proj m (orderAdicEquiv R x) =
-      divisorsAdicEquiv R m.pos (restrict R (Nat.coe_divisors_subset_setOf_pos _) x) :=
-  proj_toOrderAdicLimit m x
+      divisorsAdicEquiv R m.pos (restrict R (Nat.coe_divisors_subset_setOf_pos _) x) := by
+  rw [orderAdicEquiv_apply, proj_toOrderAdicLimit]
 
 /-- The order-adic presentation extends the identity of `R[q]`. -/
 @[simp]
 theorem orderAdicEquiv_fromPoly (p : R[X]) :
     orderAdicEquiv R (fromPoly R _ p) = OrderAdicLimit.fromPoly R p :=
   OrderAdicLimit.ext fun m ↦ by
-    rw [proj_orderAdicEquiv, restrict_fromPoly, adicCompletionEquiv_fromPoly,
+    rw [proj_orderAdicEquiv, restrict_fromPoly, divisorsAdicEquiv_fromPoly,
       OrderAdicLimit.proj_fromPoly]
 
 /-- The inverse of the order-adic presentation sends the compatible family of a polynomial to its
@@ -613,15 +668,15 @@ theorem proj_orderAdicEquiv_symm (f : cycloIndex R {n | 0 < n}) {m : ℕ+}
     (hf : (f : R[X]) ∈ cycloIndex R ((m : ℕ).divisors : Set ℕ)) (y : OrderAdicLimit R) :
     proj f ((orderAdicEquiv R).symm y) =
       PolyFamilyLimit.proj ⟨f, hf⟩
-        ((divisorsAdicEquiv R m.pos).symm (OrderAdicLimit.proj m y)) :=
-  proj_ofOrderAdicLimit f hf y
+        ((divisorsAdicEquiv R m.pos).symm (OrderAdicLimit.proj m y)) := by
+  rw [orderAdicEquiv_symm_apply, proj_ofOrderAdicLimit f hf y]
 
 /-- Restricting the element corresponding to a compatible family to the divisors of `m` recovers
 the coordinate at `m`. -/
 theorem restrict_orderAdicEquiv_symm (m : ℕ+) (y : OrderAdicLimit R) :
     restrict R (Nat.coe_divisors_subset_setOf_pos _) ((orderAdicEquiv R).symm y) =
-      (divisorsAdicEquiv R m.pos).symm (OrderAdicLimit.proj m y) :=
-  restrict_ofOrderAdicLimit m y
+      (divisorsAdicEquiv R m.pos).symm (OrderAdicLimit.proj m y) := by
+  rw [orderAdicEquiv_symm_apply, restrict_ofOrderAdicLimit]
 
 end Equiv
 

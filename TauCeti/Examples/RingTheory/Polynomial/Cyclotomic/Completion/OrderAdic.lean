@@ -21,7 +21,9 @@ In the `(q ^ 2 - 1)`-adic completion the images of `q ^ 2 - 1` and `q ^ 4 - 1` a
 `(q - 1)`-adic completion. The transitions keep polynomials, and families of constants or of
 `q ^ 2 - 1` whose coordinates do not match under a transition are not compatible. The full
 completion, its image in an order-adic completion, and the divisor-set adic equivalence all keep
-polynomials.
+polynomials. Over the divisors of two, the images at `q ^ 2 - 1` and at the index `Φ₂ = q + 1`
+correspond under the map induced by the identity, and residues modulo `Φ₂` are read off residues
+modulo `q ^ 2 - 1`.
 -/
 
 public section
@@ -175,6 +177,19 @@ example : toAdicCompletion (X_pow_sub_one_mem_cycloIndex (by norm_num : 0 < 6)
       -AdicCompletion.of _ _ (X - 1) := by
   rw [toAdicCompletion_fromPoly, ← map_neg, neg_sub]
 
+/-- Over the divisors of two, the map from the `(q ^ 2 - 1)`-adic to the `(q + 1)`-adic completion
+induced by the identity sends the image of an element at `q ^ 2 - 1` to its image at the index
+`q + 1 = Φ₂`, which is not of the form `q ^ m - 1`. -/
+example (F : CycloCompletion ℤ ((2 : ℕ).divisors : Set ℕ)) :
+    AdicCompletion.mapₐ (AlgHom.id ℤ ℤ[X])
+      (by
+        rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Ideal.mem_comap,
+          AlgHom.id_apply, Ideal.mem_span_singleton]
+        exact cyclotomic.dvd_X_pow_sub_one 2 ℤ)
+      (toAdicCompletion (X_pow_sub_one_mem_cycloIndex two_pos subset_rfl) F) =
+      toAdicCompletion (cyclotomic_mem_cycloIndex (by simp)) F :=
+  mapₐ_id_toAdicCompletion _ _ _ F
+
 /-! ### The divisor-set adic equivalence -/
 
 /-- At order two, `q` goes to its image in the `(q ^ 2 - 1)`-adic completion. -/
@@ -186,9 +201,18 @@ example : (divisorsAdicEquiv ℤ two_pos).symm (AdicCompletion.of _ _ (X ^ 2 - 1
     fromPoly ℤ _ (X ^ 2 - 1) := by
   simp
 
+/-- At order two, the residue modulo `Φ₂ = q + 1` of the element corresponding to the adic image
+of `q` is read off its residue modulo `q ^ 2 - 1`. -/
+example : PolyFamilyLimit.proj (⟨cyclotomic 2 ℤ, cyclotomic_mem_cycloIndex (by simp)⟩ :
+      cycloIndex ℤ ((2 : ℕ).divisors : Set ℕ))
+      ((divisorsAdicEquiv ℤ two_pos).symm (AdicCompletion.of _ _ X)) = AdjoinRoot.mk _ X := by
+  refine proj_divisorsAdicEquiv_symm_of_evalₐ_eq_mk two_pos (k := 1) ?_
+    (AdicCompletion.evalₐ_of _ _ _)
+  simpa using cyclotomic.dvd_X_pow_sub_one 2 ℤ
+
 /-- At order two, the image of `q ^ 2 - 1` is nonzero. -/
 example : divisorsAdicEquiv ℤ two_pos (fromPoly ℤ _ (X ^ 2 - 1)) ≠ 0 := by
-  rw [adicCompletionEquiv_fromPoly]
+  rw [divisorsAdicEquiv_fromPoly]
   exact adicCompletion_of_ne_zero_of_not_pow_dvd (k := 2) <| by
     simpa using not_sq_dvd_X_sq_sub_one_mul (h := 1) (by simp)
 

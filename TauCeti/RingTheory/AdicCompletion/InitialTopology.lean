@@ -20,7 +20,8 @@ When `I` is a finitely generated ideal of a commutative ring `R`, the kernel of 
 adic topology of the extended ideal on `AdicCompletion I R` coincides with the inverse-limit
 topology induced by the evaluations into the discrete quotients `R ⧸ I ^ (n + 1)` (or `R ⧸ I ^ n`).
 This identifies the topology on basic open sections of the formal spectrum with the adic topology
-of completed localisations.
+of completed localisations. The map of completions induced by an algebra homomorphism is continuous
+for these topologies (`AdicCompletion.continuous_mapₐ`).
 
 ## Main results
 
@@ -28,6 +29,8 @@ of completed localisations.
   `AdicCompletion.adicTopology_map_eq_iInf_induced_pow`: for finitely generated `I`, the adic
   topology of `I · AdicCompletion I R` is the initial topology of the evaluation maps
   `AdicCompletion I R → R ⧸ I ^ (n + 1)` (respectively `R ⧸ I ^ n`).
+* `AdicCompletion.continuous_mapₐ`: the map of completions induced by an algebra homomorphism is
+  continuous for the adic topologies of the extended ideals.
 
 ## References
 
@@ -71,5 +74,21 @@ theorem adicTopology_map_eq_iInf_induced_pow (fg : I.FG) :
       ⨅ n : ℕ, TopologicalSpace.induced (evalₐ I n) ⊥ := by
   rw [Ideal.adicTopology_eq_iInf_induced_pow]
   exact iInf_congr fun n ↦ induced_mk_map_pow_eq_induced_evalₐ fg n
+
+/-- The map of completions induced by an algebra homomorphism `f` with `I ≤ f⁻¹ I'` is continuous
+for the adic topologies of the extended ideals, as it carries the extended ideal of `I` into that
+of `I'`. -/
+theorem continuous_mapₐ {S S' : Type*} [CommRing S] [CommRing S'] [Algebra R S] [Algebra R S']
+    {I : Ideal S} {I' : Ideal S'} (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) :
+    @Continuous _ _ (I.map (algebraMap S (AdicCompletion I S))).adicTopology
+      (I'.map (algebraMap S' (AdicCompletion I' S'))).adicTopology (mapₐ f hf) := by
+  let _ := (I.map (algebraMap S (AdicCompletion I S))).adicTopology
+  let _ := (I'.map (algebraMap S' (AdicCompletion I' S'))).adicTopology
+  refine (IsAdic.continuous_iff_exists_pos_pow_map_le (f := (mapₐ f hf : AdicCompletion I S →+*
+    AdicCompletion I' S')) rfl rfl).2 ⟨1, one_pos, ?_⟩
+  rw [pow_one, Ideal.map_le_iff_le_comap, Ideal.map_le_iff_le_comap]
+  intro x hx
+  simpa [algebraMap_apply] using
+    Ideal.mem_map_of_mem (algebraMap S' (AdicCompletion I' S')) (Ideal.mem_comap.1 (hf hx))
 
 end AdicCompletion
