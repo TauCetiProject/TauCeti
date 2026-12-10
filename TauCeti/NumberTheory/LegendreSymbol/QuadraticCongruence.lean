@@ -46,6 +46,8 @@ irreducible over `𝔽_p`, and the reduction of `(1 + √-d) / 2` at `p` generat
 * `TauCeti.ZMod.natCard_sq_add_one_eq_zero`: the number of roots of `x² + 1` modulo `N`.
 * `TauCeti.ZMod.natCard_sq_sub_self_add_one_eq_zero`: the number of roots of `x² - x + 1` modulo
   `N`.
+* `TauCeti.exists_prime_dvd_legendreSym_eq_neg_one`: if `(n | d) = -1` for a prime `d`, then
+  `(ℓ | d) = -1` for some prime factor `ℓ` of `n`.
 * `TauCeti.not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one`: for a prime `d ≡ 3 (mod 4)` and a
   natural number `p` with `(p | d) = -1`, the polynomial `x² - x + (d + 1) / 4` of
   `(1 + √-d) / 2` has no root modulo `p`.
@@ -200,6 +202,24 @@ end TauCeti.ZMod
 
 namespace TauCeti
 
+/-! ### Prime factors with Legendre symbol `-1` -/
+
+/-- If `(n | d) = -1` for a prime `d`, then `(ℓ | d) = -1` for some prime factor `ℓ` of `n`, by
+multiplicativity. -/
+theorem exists_prime_dvd_legendreSym_eq_neg_one {d n : ℕ} [Fact d.Prime]
+    (h : legendreSym d n = -1) : ∃ ℓ, ℓ.Prime ∧ ℓ ∣ n ∧ legendreSym d ℓ = -1 := by
+  induction n using Nat.recOnMul with
+  | zero => simp [legendreSym.at_zero] at h
+  | one => simp [legendreSym.at_one] at h
+  | prime ℓ hℓ => exact ⟨ℓ, hℓ, dvd_rfl, h⟩
+  | mul a b ha hb =>
+    rw [Nat.cast_mul, legendreSym.mul] at h
+    rcases Int.eq_one_or_neg_one_of_mul_eq_neg_one' h with ⟨-, hb'⟩ | ⟨ha', -⟩
+    · obtain ⟨ℓ, hℓ, hℓb, hℓd⟩ := hb hb'
+      exact ⟨ℓ, hℓ, dvd_mul_of_dvd_right hℓb a, hℓd⟩
+    · obtain ⟨ℓ, hℓ, hℓa, hℓd⟩ := ha ha'
+      exact ⟨ℓ, hℓ, dvd_mul_of_dvd_left hℓa b, hℓd⟩
+
 /-! ### Roots of `x² - x + (d + 1) / 4` at an inert prime -/
 
 /-- The case of `not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one` where `p` is prime. -/
@@ -231,22 +251,6 @@ private theorem not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one_of_prime {d p 
       exact_mod_cast congrArg (Nat.cast (R := ZMod p)) hc
     push_cast at hN hc' ⊢
     linear_combination (-4) * hN - hc'
-
-/-- If `(n | d) = -1` for a prime `d`, then `(ℓ | d) = -1` for some prime factor `ℓ` of `n`, by
-multiplicativity. -/
-private theorem exists_prime_dvd_legendreSym_eq_neg_one {d n : ℕ} [Fact d.Prime]
-    (h : legendreSym d n = -1) : ∃ ℓ, ℓ.Prime ∧ ℓ ∣ n ∧ legendreSym d ℓ = -1 := by
-  induction n using Nat.recOnMul with
-  | zero => simp [legendreSym.at_zero] at h
-  | one => simp [legendreSym.at_one] at h
-  | prime ℓ hℓ => exact ⟨ℓ, hℓ, dvd_rfl, h⟩
-  | mul a b ha hb =>
-    rw [Nat.cast_mul, legendreSym.mul] at h
-    rcases Int.eq_one_or_neg_one_of_mul_eq_neg_one' h with ⟨-, hb'⟩ | ⟨ha', -⟩
-    · obtain ⟨ℓ, hℓ, hℓb, hℓd⟩ := hb hb'
-      exact ⟨ℓ, hℓ, dvd_mul_of_dvd_right hℓb a, hℓd⟩
-    · obtain ⟨ℓ, hℓ, hℓa, hℓd⟩ := ha ha'
-      exact ⟨ℓ, hℓ, dvd_mul_of_dvd_left hℓa b, hℓd⟩
 
 /-- **An inert modulus has no root of the minimal polynomial of `(1 + √-d) / 2`.** If
 `d ≡ 3 (mod 4)` is prime and `(p | d) = -1`, as for a prime `p` inert in `ℚ(√-d)`, then
