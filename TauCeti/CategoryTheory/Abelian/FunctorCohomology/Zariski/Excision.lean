@@ -11,19 +11,12 @@ public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
 
-import Mathlib.Algebra.Category.Grp.AB
 import Mathlib.Algebra.Category.Grp.Abelian
 import Mathlib.Algebra.Category.Grp.EpiMono
-import Mathlib.CategoryTheory.Abelian.FunctorCategory
-import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.EnoughInjectives
-import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
-import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
 import Mathlib.CategoryTheory.Subfunctor.Equalizer
-import TauCeti.Algebra.Homology.Ext.Coproduct
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.CategoryTheory.Abelian.FunctorCohomology.FlatPresentation
-import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.FunctorCategory
+import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
 
 /-!
 # Zariski excision for functor cohomology and the finite Leray–Hirsch property
@@ -77,36 +70,44 @@ def IsZariskiLocallyZero (N : C ⥤ AddCommGrpCat.{w}) : Prop :=
   ∀ (c : C) (s : N.obj c) (m : Ideal (ι.obj c)), m.IsMaximal →
     ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → N.map f s = 0
 
-/-- The subgroup of sections of `N(c)` that vanish Zariski-locally for `ι`. -/
+/-- The subgroup of sections of `N(c)` whose annihilator subfunctor is Zariski-locally everything
+for `ι`. -/
 def zariskiLocallyZeroSubgroup (N : C ⥤ AddCommGrpCat.{w}) (c : C) : AddSubgroup (N.obj c) where
-  carrier := {s | ∀ (m : Ideal (ι.obj c)), m.IsMaximal →
-    ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → N.map f s = 0}
-  zero_mem' m hm := ⟨1, fun h ↦ hm.ne_top (Ideal.eq_top_of_isUnit_mem m h isUnit_one),
-    fun _ f _ ↦ map_zero (N.map f).hom⟩
-  add_mem' {s₁ s₂} h₁ h₂ m hm := by
-    obtain ⟨a₁, ha₁, hs₁⟩ := h₁ m hm
-    obtain ⟨a₂, ha₂, hs₂⟩ := h₂ m hm
-    refine ⟨a₁ * a₂, hm.isPrime.mul_notMem ha₁ ha₂, fun d f hf ↦ ?_⟩
-    rw [map_mul] at hf
-    rw [map_add, hs₁ d f (isUnit_of_mul_isUnit_left hf),
-      hs₂ d f (isUnit_of_mul_isUnit_right hf), add_zero]
-  neg_mem' {s} hs m hm := by
-    obtain ⟨a, ha, h⟩ := hs m hm
-    exact ⟨a, ha, fun d f hf ↦ by rw [map_neg, h d f hf, neg_zero]⟩
+  carrier := {s | (N.annihilatorSubfunctor.{0} s).IsZariskiLocallyTop ι}
+  zero_mem' :=
+    Subfunctor.isZariskiLocallyTop_top.mono (Functor.annihilatorSubfunctor_zero N c).ge
+  add_mem' ha hb := (ha.inf hb).mono (Functor.inf_le_annihilatorSubfunctor_add N _ _)
+  neg_mem' ha := ha.mono (Functor.annihilatorSubfunctor_neg N _).ge
 
 /-- Membership in `zariskiLocallyZeroSubgroup ι N c`. -/
 @[simp]
 theorem mem_zariskiLocallyZeroSubgroup_iff (N : C ⥤ AddCommGrpCat.{w}) (c : C) (s : N.obj c) :
-    s ∈ zariskiLocallyZeroSubgroup ι N c ↔
-      ∀ (m : Ideal (ι.obj c)), m.IsMaximal →
-        ∃ a ∉ m, ∀ (d : C) (f : c ⟶ d), IsUnit (ι.map f a) → N.map f s = 0 :=
+    s ∈ zariskiLocallyZeroSubgroup ι N c ↔ (N.annihilatorSubfunctor.{0} s).IsZariskiLocallyTop ι :=
   Iff.rfl
+
+/-- If `N` is Zariski-locally zero for `ι`, then the annihilator subfunctor of every section
+`s : N.obj c` is Zariski-locally everything. -/
+theorem IsZariskiLocallyZero.isZariskiLocallyTop_annihilatorSubfunctor
+    {ι : C ⥤ CommRingCat.{w'}} {N : C ⥤ AddCommGrpCat.{w}}
+    (hN : IsZariskiLocallyZero ι N) (c : C) (s : N.obj c) :
+    (N.annihilatorSubfunctor.{t} s).IsZariskiLocallyTop ι :=
+  (Subfunctor.isZariskiLocallyTop_iff ι _).mpr fun d f m hm ↦ by
+    obtain ⟨a, ha, h⟩ := hN d (N.map f.down s) m hm
+    refine ⟨a, ha, fun d' g hg ↦ (N.mem_annihilatorSubfunctor_iff s _).mpr ?_⟩
+    have hmap : ((uliftCoyoneda.{t}.obj (Opposite.op c)).map g f).down = f.down ≫ g := rfl
+    rw [hmap, Functor.map_comp, ConcreteCategory.comp_apply]
+    exact h d' g hg
 
 /-- `N` is Zariski-locally zero iff every section at every object lies in
 `zariskiLocallyZeroSubgroup ι N c`. -/
 theorem isZariskiLocallyZero_iff (N : C ⥤ AddCommGrpCat.{w}) :
-    IsZariskiLocallyZero ι N ↔ ∀ (c : C) (s : N.obj c), s ∈ zariskiLocallyZeroSubgroup ι N c :=
-  Iff.rfl
+    IsZariskiLocallyZero ι N ↔ ∀ (c : C) (s : N.obj c), s ∈ zariskiLocallyZeroSubgroup ι N c := by
+  refine ⟨fun hN c s ↦ hN.isZariskiLocallyTop_annihilatorSubfunctor c s, fun h c s m hm ↦ ?_⟩
+  obtain ⟨a, ha, hf⟩ := (Subfunctor.isZariskiLocallyTop_iff ι _).mp (h c s) c ⟨𝟙 c⟩ m hm
+  refine ⟨a, ha, fun d f hfa ↦ ?_⟩
+  have h0 := (N.mem_annihilatorSubfunctor_iff s _).mp (hf d f hfa)
+  have hmap : ((uliftCoyoneda.{0}.obj (Opposite.op c)).map f ⟨𝟙 c⟩).down = 𝟙 c ≫ f := rfl
+  rwa [hmap, Category.id_comp] at h0
 
 /-- If the quotient map `N(c) ⟶ N(c) ⧸ zariskiLocallyZeroSubgroup ι N c` is zero for every `c`,
 then `N` is Zariski-locally zero. -/
@@ -122,19 +123,17 @@ private theorem isZariskiLocallyZero_of_forall_mk'_eq_zero {N : C ⥤ AddCommGrp
 
 /-- A subobject of a Zariski-locally zero functor is Zariski-locally zero. -/
 theorem IsZariskiLocallyZero.of_mono {ι : C ⥤ CommRingCat.{w'}} {M N : C ⥤ AddCommGrpCat.{w}}
-    (p : M ⟶ N) [Mono p] (hN : IsZariskiLocallyZero ι N) : IsZariskiLocallyZero ι M := by
-  intro c s m hm
-  obtain ⟨a, ha, h⟩ := hN c (p.app c s) m hm
-  refine ⟨a, ha, fun d f hf ↦ (AddCommGrpCat.mono_iff_injective (p.app d)).mp inferInstance ?_⟩
-  rw [NatTrans.naturality_apply p f s, h d f hf, map_zero]
+    (p : M ⟶ N) [Mono p] (hN : IsZariskiLocallyZero ι N) : IsZariskiLocallyZero ι M :=
+  (isZariskiLocallyZero_iff ι M).mpr fun c s ↦ by
+    rw [mem_zariskiLocallyZeroSubgroup_iff, ← p.annihilatorSubfunctor_app_of_mono s]
+    exact hN.isZariskiLocallyTop_annihilatorSubfunctor c (p.app c s)
 
 /-- A quotient of a Zariski-locally zero functor is Zariski-locally zero. -/
 theorem IsZariskiLocallyZero.of_epi {ι : C ⥤ CommRingCat.{w'}} {M N : C ⥤ AddCommGrpCat.{w}}
-    (p : M ⟶ N) [Epi p] (hM : IsZariskiLocallyZero ι M) : IsZariskiLocallyZero ι N := by
-  intro c s m hm
-  obtain ⟨t, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (p.app c)).mp inferInstance s
-  obtain ⟨a, ha, h⟩ := hM c t m hm
-  exact ⟨a, ha, fun d f hf ↦ by rw [← NatTrans.naturality_apply p f t, h d f hf, map_zero]⟩
+    (p : M ⟶ N) [Epi p] (hM : IsZariskiLocallyZero ι M) : IsZariskiLocallyZero ι N :=
+  (isZariskiLocallyZero_iff ι N).mpr fun c s ↦ by
+    obtain ⟨t, rfl⟩ := (AddCommGrpCat.epi_iff_surjective (p.app c)).mp inferInstance s
+    exact (hM.isZariskiLocallyTop_annihilatorSubfunctor c t).mono (p.annihilatorSubfunctor_le_app t)
 
 /-- Restricting along `g : C' ⥤ C` preserves being Zariski-locally zero. -/
 theorem IsZariskiLocallyZero.whiskerLeft {ι : C ⥤ CommRingCat.{w'}}
@@ -144,123 +143,16 @@ theorem IsZariskiLocallyZero.whiskerLeft {ι : C ⥤ CommRingCat.{w'}}
   obtain ⟨a, ha, h⟩ := hN (g.obj c') s m hm
   exact ⟨a, ha, fun d' f hf ↦ h (g.obj d') (g.map f) hf⟩
 
-/-- A coproduct of Zariski-locally zero functors is Zariski-locally zero. -/
-theorem isZariskiLocallyZero_coproduct {J : Type w} {M : J → C ⥤ AddCommGrpCat.{w}}
-    [HasCoproduct M] (hM : ∀ j, IsZariskiLocallyZero ι (M j)) :
-    IsZariskiLocallyZero ι (∐ M) :=
-  isZariskiLocallyZero_of_forall_mk'_eq_zero ι fun c ↦ by
-    have hcolim := isColimitOfPreserves ((evaluation C AddCommGrpCat.{w}).obj c)
-      (colimit.isColimit (Discrete.functor M))
-    refine hcolim.hom_ext fun ⟨j⟩ ↦ ?_
-    ext x
-    simp only [Functor.mapCocone_ι_app, evaluation_obj_map, colimit.cocone_ι,
-      AddCommGrpCat.hom_comp, AddMonoidHom.comp_apply, AddCommGrpCat.hom_zero,
-      AddMonoidHom.zero_apply, AddCommGrpCat.hom_ofHom]
-    refine (QuotientAddGroup.eq_zero_iff _).mpr
-      ((mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mpr ?_)
-    intro m hm
-    obtain ⟨a, ha, h⟩ := hM j c x m hm
-    refine ⟨a, ha, fun d f hf ↦ ?_⟩
-    have hnat := NatTrans.naturality_apply (Sigma.ι M j) f x
-    dsimp only [Discrete.functor_obj, evaluation_obj_obj] at hnat ⊢
-    rw [← hnat, h d f hf, map_zero]
-
-/-- If a subfunctor `U : Subfunctor Y` is Zariski-locally everything, then the relative free
-abelian functor `ℤ[Y] / ℤ[U]` is Zariski-locally zero. -/
-theorem isZariskiLocallyZero_cokernel_free {Y : C ⥤ Type w} {U : Subfunctor Y}
-    (hU : U.IsZariskiLocallyTop ι) :
-    IsZariskiLocallyZero ι (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)) :=
-  isZariskiLocallyZero_of_forall_mk'_eq_zero ι fun c ↦ by
-    let Q := cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)
-    let π : Y ⋙ AddCommGrpCat.free ⟶ Q := cokernel.π _
-    refine (cancel_epi (π.app c)).mp ?_
-    rw [comp_zero]
-    refine AddCommGrpCat.free_hom_ext fun y ↦ ?_
-    rw [ConcreteCategory.comp_apply, AddCommGrpCat.zero_apply]
-    refine (QuotientAddGroup.eq_zero_iff _).mpr
-      ((mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mpr ?_)
-    intro m hm
-    obtain ⟨a, ha, h⟩ := (Subfunctor.isZariskiLocallyTop_iff ι U).mp hU c y m hm
-    refine ⟨a, ha, fun d f hf ↦ ?_⟩
-    rw [← NatTrans.naturality_apply π f (AddCommGrpCat.freeMk y), Functor.comp_map,
-      AddCommGrpCat.free_map_apply]
-    exact U.cokernel_π_free_app_freeMk_of_mem (h d f hf)
-
-/-- If `N` is Zariski-locally zero for `ι`, then the annihilator subfunctor of every section
-`s : N.obj c` is Zariski-locally everything. -/
-theorem IsZariskiLocallyZero.isZariskiLocallyTop_annihilatorSubfunctor
-    {ι : C ⥤ CommRingCat.{w'}} {N : C ⥤ AddCommGrpCat.{max u v w}}
-    (hN : IsZariskiLocallyZero ι N) (c : C) (s : N.obj c) :
-    (N.annihilatorSubfunctor.{max u w} s).IsZariskiLocallyTop ι :=
-  (Subfunctor.isZariskiLocallyTop_iff ι _).mpr fun d f m hm ↦ by
-    obtain ⟨a, ha, h⟩ := hN d (N.map f.down s) m hm
-    refine ⟨a, ha, fun d' g hg ↦ (N.mem_annihilatorSubfunctor_iff s _).mpr ?_⟩
-    have hmap : ((uliftCoyoneda.{max u w}.obj (Opposite.op c)).map g f).down = f.down ≫ g := rfl
-    rw [hmap, Functor.map_comp, ConcreteCategory.comp_apply]
-    exact h d' g hg
-
-/-- Every Zariski-locally zero functor `N` admits an epimorphism from a coproduct of relative free
-abelian functors `ℤ[h_c] / ℤ[U]` with each `U` Zariski-locally everything. -/
-theorem exists_epi_coproduct_cokernel_of_isZariskiLocallyZero {N : C ⥤ AddCommGrpCat.{max u v w}}
-    (hN : IsZariskiLocallyZero ι N) :
-    ∃ (J : Type (max u v w)) (c : J → C)
-      (U : ∀ j, Subfunctor (uliftCoyoneda.{max u w}.obj (Opposite.op (c j))))
-      (π : (∐ fun j ↦ cokernel (Functor.whiskerRight (U j).ι AddCommGrpCat.free)) ⟶ N),
-      Epi π ∧ ∀ j, (U j).IsZariskiLocallyTop ι := by
-  let J := Σ c : C, N.obj c
-  let R (i : J) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op i.fst)
-  let e (i : J) : (R i).CorepresentableBy i.fst :=
-    Functor.corepresentableByUliftFunctorEquiv.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op i.fst))
-  let U (i : J) : Subfunctor (R i) := N.annihilatorSubfunctor.{max u w} i.snd
-  let Q (i : J) : C ⥤ AddCommGrpCat.{max u v w} :=
-    cokernel (Functor.whiskerRight (U i).ι AddCommGrpCat.free)
-  let q (i : J) : Q i ⟶ N :=
-    cokernel.desc _ (((e i).freeHomAddEquiv N).symm i.snd) <| by
-      refine AddCommGrpCat.free_natTrans_ext fun d f ↦ ?_
-      simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply,
-        Subfunctor.ι_app, NatTrans.app_zero, AddCommGrpCat.zero_apply]
-      rw [AddCommGrpCat.free_map_apply, AddCommGrpCat.freeMk_eq_of,
-        (e i).freeHomAddEquiv_symm_apply_app_of]
-      exact (N.mem_annihilatorSubfunctor_iff i.snd f.val).mp f.property
-  let π : (∐ Q) ⟶ N := Sigma.desc q
-  have hfac : Limits.Sigma.map (fun i : J ↦
-      cokernel.π (Functor.whiskerRight (U i).ι AddCommGrpCat.free)) ≫ π =
-      Abelian.freeCoproductUliftCoyonedaπ N := by
-    refine Sigma.hom_ext _ _ fun i ↦ ?_
-    rw [Abelian.ι_freeCoproductUliftCoyonedaπ]
-    dsimp only [Limits.Sigma.map, Sigma.ι]
-    rw [ι_colimMap_assoc, Discrete.natTrans_app]
-    exact (congrArg (cokernel.π _ ≫ ·) (Sigma.ι_comp_desc q i)).trans (cokernel.π_desc _ _ _)
-  exact ⟨J, Sigma.fst, U, π, epi_of_epi_fac hfac,
-    fun i ↦ hN.isZariskiLocallyTop_annihilatorSubfunctor i.fst i.snd⟩
-
 /-- If `N` is Zariski-locally zero for `ι` and `F` has Zariski descent, then `Extⁿ(N, F)` vanishes
 in every degree `n`. -/
 theorem subsingleton_ext_of_isZariskiLocallyZero
     [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
     {F : C ⥤ AddCommGrpCat.{max u v w}} (hF : HasZariskiDescent.{t} ι F)
     {N : C ⥤ AddCommGrpCat.{max u v w}} (hN : IsZariskiLocallyZero ι N) (n : ℕ) :
-    Subsingleton (Ext.{t} N F n) := by
-  induction n using Nat.strong_induction_on generalizing N with
-  | _ n ih =>
-    obtain ⟨J, c, U, π, hπ, hU⟩ := exists_epi_coproduct_cokernel_of_isZariskiLocallyZero ι hN
-    let Q (j : J) := cokernel (Functor.whiskerRight (U j).ι AddCommGrpCat.free)
-    have hP_zero : IsZariskiLocallyZero ι (∐ Q) :=
-      isZariskiLocallyZero_coproduct ι fun j ↦ isZariskiLocallyZero_cokernel_free ι (hU j)
-    have hK_zero : IsZariskiLocallyZero ι (kernel π) := hP_zero.of_mono (kernel.ι π)
-    have hQ_sub (j : J) : Subsingleton (Ext.{t} (Q j) F n) := by
-      have : (uliftCoyoneda.{max u w}.obj (Opposite.op (c j))).IsCorepresentable :=
-        (Functor.corepresentableByUliftFunctorEquiv.symm
-          (Functor.CorepresentableBy.coyoneda (Opposite.op (c j)))).isCorepresentable
-      exact (Subfunctor.isDenseFor_iff_forall_subsingleton_ext (U j)).mp
-        ((hasZariskiDescent_iff ι F).mp hF (U j) (hU j)) (𝟙 _) n
-    have : Subsingleton (Ext.{t} (ShortComplex.kernelSequence π).X₂ F n) :=
-      (Ext.coproductAddEquiv (colimit.isColimit (Discrete.functor Q)) F n).injective.subsingleton
-    have hS := TauCeti.kernelSequence_shortExact π
-    have hinj := hS.precomp_mk₀_g_injective F (n := n) fun m hm y ↦
-      ⟨0, @Subsingleton.elim _ (ih m (by lia) hK_zero) _ _⟩
-    exact hinj.subsingleton
+    Subsingleton (Ext.{t} N F n) :=
+  subsingleton_ext_of_forall_isDenseFor_annihilatorSubfunctor
+    (fun d s ↦ (hasZariskiDescent_iff ι F).mp hF _
+      (hN.isZariskiLocallyTop_annihilatorSubfunctor d s)) n
 
 /-- If the kernel and cokernel of `α : M ⟶ N` are Zariski-locally zero for `ι`, then `α` is an
 `Ext`-equivalence for every coefficient functor `F` with Zariski descent. -/
@@ -327,10 +219,8 @@ theorem Subfunctor.isZariskiLocallyTop_sameClassLocus_of_injective (ι : C ⥤ C
     {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y)
     (hu : ∀ c : C, Function.Injective (u.app c)) :
     (Subfunctor.sameClassLocus u U).IsZariskiLocallyTop ι :=
-  (Subfunctor.isZariskiLocallyTop_iff ι _).mpr fun c p m hm ↦
-    ⟨1, fun h ↦ hm.ne_top (Ideal.eq_top_of_isUnit_mem m h isUnit_one), fun _ f _ ↦
-      (Subfunctor.mem_sameClassLocus_iff u U _).mpr
-        (Or.inl (congrArg (E.map f) (hu c p.property)))⟩
+  Subfunctor.isZariskiLocallyTop_top.mono fun c p _ ↦
+    (Subfunctor.mem_sameClassLocus_iff u U p).2 (Or.inl (hu c p.property))
 
 /-- If `Subfunctor.range u ⊔ U` is Zariski-locally everything, then the cokernel of
 `Subfunctor.relFreeMap u U` is Zariski-locally zero. -/
@@ -346,12 +236,15 @@ theorem isZariskiLocallyZero_cokernel_relFreeMap (ι : C ⥤ CommRingCat.{w'})
     refine AddCommGrpCat.free_hom_ext fun y ↦ ?_
     rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, AddCommGrpCat.zero_apply]
     refine (QuotientAddGroup.eq_zero_iff _).mpr
-      ((mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mpr ?_)
-    intro m hm
-    obtain ⟨a, ha, h⟩ := (Subfunctor.isZariskiLocallyTop_iff ι _).mp hsurj c y m hm
+      ((mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mpr
+        ((Subfunctor.isZariskiLocallyTop_iff ι _).mpr fun d₀ f₀ m hm ↦ ?_))
+    obtain ⟨a, ha, h⟩ := (Subfunctor.isZariskiLocallyTop_iff ι _).mp hsurj d₀ (Y.map f₀.down y) m hm
     refine ⟨a, ha, fun d f hf ↦ ?_⟩
-    rw [← NatTrans.naturality_apply πC f, ← NatTrans.naturality_apply πY f (AddCommGrpCat.freeMk y),
-      Functor.comp_map, AddCommGrpCat.free_map_apply]
+    rw [Functor.mem_annihilatorSubfunctor_iff]
+    have hmap : ((uliftCoyoneda.{0}.obj (Opposite.op c)).map f f₀).down = f₀.down ≫ f := rfl
+    rw [hmap, ← NatTrans.naturality_apply πC,
+      ← NatTrans.naturality_apply πY _ (AddCommGrpCat.freeMk y), Functor.comp_map,
+      AddCommGrpCat.free_map_apply, Functor.map_comp, ConcreteCategory.comp_apply]
     rcases h d f hf with ⟨x, hx⟩ | hU
     · let πE := cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)
       have hfac := congrArg (fun g ↦ g.app d (AddCommGrpCat.freeMk x))
@@ -378,15 +271,20 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
       zariskiLocallyZeroSubgroup ι
         (cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)) c := by
   let πE := cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)
-  rw [mem_zariskiLocallyZeroSubgroup_iff]
-  intro m hm
+  rw [mem_zariskiLocallyZeroSubgroup_iff, Subfunctor.isZariskiLocallyTop_iff]
+  intro d₀ f₀ m hm
   let p : u.kernelPair.obj c := ⟨(x₁, x₂), hux⟩
-  obtain ⟨a, ha, h⟩ := (Subfunctor.isZariskiLocallyTop_iff ι _).mp hinj c p m hm
+  obtain ⟨a, ha, h⟩ :=
+    (Subfunctor.isZariskiLocallyTop_iff ι _).mp hinj d₀ (u.kernelPair.map f₀.down p) m hm
   refine ⟨a, ha, fun d f hf ↦ ?_⟩
-  rw [map_sub, ← NatTrans.naturality_apply πE f (AddCommGrpCat.freeMk x₁),
-    ← NatTrans.naturality_apply πE f (AddCommGrpCat.freeMk x₂), Functor.comp_map,
+  rw [Functor.mem_annihilatorSubfunctor_iff]
+  have hmap : ((uliftCoyoneda.{0}.obj (Opposite.op c)).map f f₀).down = f₀.down ≫ f := rfl
+  rw [hmap, map_sub, ← NatTrans.naturality_apply πE _ (AddCommGrpCat.freeMk x₁),
+    ← NatTrans.naturality_apply πE _ (AddCommGrpCat.freeMk x₂), Functor.comp_map,
     AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply]
-  rcases (Subfunctor.mem_sameClassLocus_iff u U _).mp (h d f hf) with heq | ⟨h₁, h₂⟩
+  have hp := (Subfunctor.mem_sameClassLocus_iff u U _).mp (h d f hf)
+  rw [← ConcreteCategory.comp_apply, ← Functor.map_comp] at hp
+  rcases hp with heq | ⟨h₁, h₂⟩
   · simp only [NatTrans.kernelPair_map_apply] at heq
     rw [heq, sub_self]
   · simp only [NatTrans.kernelPair_map_apply] at h₁ h₂
@@ -449,23 +347,20 @@ private theorem exists_factor_relFreeMap_mod_zariskiLocallyZero (ι : C ⥤ Comm
 theorem isZariskiLocallyZero_kernel_relFreeMap (ι : C ⥤ CommRingCat.{w'})
     {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y)
     (hinj : (Subfunctor.sameClassLocus u U).IsZariskiLocallyTop ι) :
-    IsZariskiLocallyZero ι (kernel (Subfunctor.relFreeMap u U)) := by
-  intro c k
-  obtain ⟨ψ', hfac⟩ := exists_factor_relFreeMap_mod_zariskiLocallyZero ι u U hinj c
-  have hker := congrArg (fun g ↦ g.app c k) (kernel.condition (Subfunctor.relFreeMap u U))
-  simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
-    AddCommGrpCat.zero_apply] at hker
-  have hqzero : (AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι
-      (cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)) c)))
-      ((kernel.ι (Subfunctor.relFreeMap u U)).app c k) = 0 := by
-    rw [← hfac, ConcreteCategory.comp_apply, hker, map_zero]
-  have hkH := (mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mp
-    ((QuotientAddGroup.eq_zero_iff _).mp hqzero)
-  intro m hm
-  obtain ⟨a, ha, h⟩ := hkH m hm
-  refine ⟨a, ha, fun d f hf ↦ (AddCommGrpCat.mono_iff_injective
-    ((kernel.ι (Subfunctor.relFreeMap u U)).app d)).mp inferInstance ?_⟩
-  rw [NatTrans.naturality_apply (kernel.ι (Subfunctor.relFreeMap u U)) f k, h d f hf, map_zero]
+    IsZariskiLocallyZero ι (kernel (Subfunctor.relFreeMap u U)) :=
+  (isZariskiLocallyZero_iff ι _).mpr fun c k ↦ by
+    obtain ⟨ψ', hfac⟩ := exists_factor_relFreeMap_mod_zariskiLocallyZero ι u U hinj c
+    have hker := congrArg (fun g ↦ g.app c k) (kernel.condition (Subfunctor.relFreeMap u U))
+    simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, NatTrans.app_zero,
+      AddCommGrpCat.zero_apply] at hker
+    have hqzero : (AddCommGrpCat.ofHom (QuotientAddGroup.mk' (zariskiLocallyZeroSubgroup ι
+        (cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)) c)))
+        ((kernel.ι (Subfunctor.relFreeMap u U)).app c k) = 0 := by
+      rw [← hfac, ConcreteCategory.comp_apply, hker, map_zero]
+    rw [mem_zariskiLocallyZeroSubgroup_iff,
+      ← (kernel.ι (Subfunctor.relFreeMap u U)).annihilatorSubfunctor_app_of_mono k]
+    exact (mem_zariskiLocallyZeroSubgroup_iff ι _ _ _).mp
+      ((QuotientAddGroup.eq_zero_iff _).mp hqzero)
 
 /-- **Zariski excision for relative functor cohomology.** If `Subfunctor.range u ⊔ U` and
 `Subfunctor.sameClassLocus u U` are Zariski-locally everything, then `Subfunctor.relFreeMap u U`

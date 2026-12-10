@@ -315,6 +315,15 @@ theorem Subfunctor.IsDenseFor.isExtEquivFor {Y : C ⥤ Type (max u v w)} {U : Su
     (localToGlobal_and_subsingleton_ext (k + 1)).1 U
       ((isDenseFor_iff_forall_denseBelow U).1 h _) k k.lt_succ_self
 
+/-- If the annihilator of every section of `N` is dense for `F`, then `Extᵏ(N, F)` vanishes in
+every degree `k`. -/
+lemma subsingleton_ext_of_forall_isDenseFor_annihilatorSubfunctor
+    {N : C ⥤ AddCommGrpCat.{max u v w}}
+    (h : ∀ d (s : N.obj d), (N.annihilatorSubfunctor.{max u w} s).IsDenseFor.{t} F) (k : ℕ) :
+    Subsingleton (Ext.{t} N F k) :=
+  (localToGlobal_and_subsingleton_ext (k + 1)).2 N
+    (fun d s ↦ (isDenseFor_iff_forall_denseBelow _).1 (h d s) _) k k.lt_succ_self
+
 end LocalToGlobal
 
 /-! ### The calculus of dense subfunctors -/
