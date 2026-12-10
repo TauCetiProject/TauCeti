@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Convex.Strong
 public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import TauCeti.Analysis.Convex.Strong
 
 /-!
@@ -47,6 +49,9 @@ the lower bound therefore asks for differentiability at `v`.
   for `u, v ∈ K` with `ψ` differentiable at `v`.
 * `TauCeti.bregmanDiv_norm_sq`, `TauCeti.bregmanDiv_norm_sq_div_two`: the Bregman divergence of
   `‖·‖ ^ 2` is `‖u - v‖ ^ 2`, and that of `‖·‖ ^ 2 / 2` is `‖u - v‖ ^ 2 / 2`.
+* `TauCeti.bregmanDiv_sum_mul_log`: the Bregman divergence of the negative entropy
+  `q ↦ ∑ a, q a * log (q a)` to a point with nonzero coordinates is
+  `∑ a, (u a * log (u a / v a) - u a + v a)`.
 
 ## References
 
@@ -123,6 +128,29 @@ theorem bregmanDiv_norm_sq_div_two {E : Type*} [NormedAddCommGroup E] [InnerProd
   have h : (fun x : E ↦ ‖x‖ ^ 2 / 2) = fun x ↦ 2⁻¹ * ‖x‖ ^ 2 := funext fun x ↦ by ring
   rw [h, bregmanDiv_const_mul, bregmanDiv_norm_sq]
   ring
+
+/-- The Bregman divergence of the negative entropy `q ↦ ∑ a, q a * log (q a)` on `ι → ℝ`, from `u`
+to a point `v` with nonzero coordinates, is `∑ a, (u a * log (u a / v a) - u a + v a)`. When `u`
+and `v` both have coordinate sum `1`, as on the probability simplex, this is the Kullback–Leibler
+divergence `∑ a, u a * log (u a / v a)`. -/
+theorem bregmanDiv_sum_mul_log {ι : Type*} [Fintype ι] (u : ι → ℝ) {v : ι → ℝ}
+    (hv : ∀ a, v a ≠ 0) :
+    bregmanDiv (fun q : ι → ℝ ↦ ∑ a, q a * Real.log (q a)) u v =
+      ∑ a, (u a * Real.log (u a / v a) - u a + v a) := by
+  have hd : HasFDerivAt (fun q : ι → ℝ ↦ ∑ a, q a * Real.log (q a))
+      (∑ a, (Real.log (v a) + 1) • ContinuousLinearMap.proj a) v :=
+    HasFDerivAt.fun_sum fun a _ ↦ by
+      have h := hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : ι ↦ ℝ) a v
+      exact (Real.hasDerivAt_mul_log (hv a)).comp_hasFDerivAt v h
+  rw [bregmanDiv_def, hd.fderiv]
+  simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply,
+    ContinuousLinearMap.proj_apply, Pi.sub_apply, smul_eq_mul, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rcases eq_or_ne (u a) 0 with hu | hu
+  · simp only [hu, zero_mul, zero_sub]
+    ring
+  · rw [Real.log_div hu (hv a)]
+    ring
 
 end TauCeti
 

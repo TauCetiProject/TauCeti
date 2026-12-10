@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Instances.Matrix
 
 /-!
-# The Bessel subgroups of the unitary group of the split form are closed
+# The Bessel subgroups of the unitary group of the split form are closed and locally compact
 
 Over a commutative ring with involution `R` equipped with a T₁ topology, the matrices with
 prescribed entries at a given set of positions form a closed set
@@ -21,10 +21,17 @@ of `T` in this way, by prescribing the entries of the identity matrix: at the po
 with `level j ≤ level i` for `U`, and in the columns of the frame for the frame fixer. So all
 three are closed.
 
+Over a locally compact Hausdorff field, the unitary group `G_N` of the split form of
+`diag(1_κ, -N)`, for `N ≠ 0`, is closed in the matrices, so `G_N` and its closed subgroup `U` are
+locally compact, and `G_N` is σ-compact when the field is.
+
 ## Main results
 
 * `Matrix.isClosed_besselU`, `Matrix.isClosed_frameFixingSubgroup`, `Matrix.isClosed_besselU0`:
   `U`, the frame fixer and `U⁰` are closed in the unitary group of the split form.
+* `Matrix.locallyCompactSpace_unitaryGroupOf_splitGram`, `Matrix.locallyCompactSpace_besselU`,
+  `Matrix.sigmaCompactSpace_unitaryGroupOf_splitGram`: `G_N` and `U` are locally compact, and
+  `G_N` is σ-compact.
 
 ## References
 
@@ -75,5 +82,32 @@ instance isClosed_besselU0 (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) :
     ext g
     exact mem_besselU0 ϱ T
   exact heq ▸ (isClosed_besselU T).inter (isClosed_frameFixingSubgroup T)
+
+section Field
+
+variable {K : Type*} [Field K] [StarRing K] [TopologicalSpace K] [IsTopologicalRing K]
+  [ContinuousStar K] [T2Space K] {N : K} [NeZero N]
+
+/-- The unitary group `G_N` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, over a locally
+compact field is locally compact, being closed in the matrices. -/
+instance locallyCompactSpace_unitaryGroupOf_splitGram [LocallyCompactSpace K] :
+    LocallyCompactSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
+  (unitaryGroupOf.isClosedEmbedding_val
+    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit))).locallyCompactSpace
+
+/-- The unitary group `G_N` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, over a σ-compact
+field is σ-compact, being closed in the matrices. -/
+instance sigmaCompactSpace_unitaryGroupOf_splitGram [SigmaCompactSpace K] :
+    SigmaCompactSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) :=
+  (unitaryGroupOf.isClosedEmbedding_val
+    (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit))).sigmaCompactSpace
+
+/-- The unipotent Bessel group `U` of the split form of `diag(1_κ, -N)`, for `N ≠ 0`, over a
+locally compact field is locally compact, being closed in `G_N`. -/
+instance locallyCompactSpace_besselU [LocallyCompactSpace K] :
+    LocallyCompactSpace (besselU ϱ (middleGram (κ := κ) N)) :=
+  (isClosed_besselU (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal.locallyCompactSpace
+
+end Field
 
 end Matrix

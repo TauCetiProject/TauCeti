@@ -38,6 +38,9 @@ approach a compact set `Z`, points `y i ∈ A i` have a cluster point in `Z`
 (`Metric.exists_mem_mapClusterPt_of_tendsto_hausdorffEDist`), so a closed condition holding at the
 points `y i` holds at some point of `Z`. If the `A i` eventually lie in a closed set `F`, then so
 does `Z` (`Metric.subset_of_tendsto_hausdorffEDist`).
+The Hausdorff extended distance between `range T` and `range S` is
+`max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y))`
+(`Metric.hausdorffEDist_range_eq_max`).
 
 The distance functions to two sets with finite Hausdorff extended distance differ pointwise by at
 most their Hausdorff distance (`Metric.abs_infDist_sub_infDist_le_hausdorffDist`). For nonempty
@@ -209,6 +212,14 @@ theorem subset_of_tendsto_hausdorffEDist [l.NeBot] {A : ι → Set X} {Z F : Set
   filter_upwards [hAF] with i hi
   exact (infEDist_anti hi).trans (hausdorffEDist_comm (s := A i) ▸
     infEDist_le_hausdorffEDist_of_mem hz)
+
+omit [PseudoEMetricSpace X] in
+/-- The Hausdorff edistance between two ranges, expressed using their cross distances. -/
+theorem hausdorffEDist_range_eq_max {Y Z : Type*} [PseudoEMetricSpace Z] (T : X → Z) (S : Y → Z) :
+    hausdorffEDist (range T) (range S) =
+      max (⨆ x, ⨅ y, edist (T x) (S y)) (⨆ y, ⨅ x, edist (T x) (S y)) := by
+  simp only [hausdorffEDist_def, iSup_range, infEDist, iInf_range]
+  simp_rw [edist_comm (S _) (T _)]
 
 /-- The distance functions to two sets differ by at most their Hausdorff distance, when their
 Hausdorff extended distance is finite. -/

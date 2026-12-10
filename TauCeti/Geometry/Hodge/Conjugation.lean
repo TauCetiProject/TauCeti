@@ -226,9 +226,8 @@ theorem apply_apply (ω : Conjugation W) (x : W) : ω.toEquiv (ω.toEquiv x) = x
 coordinates. -/
 theorem repr_toEquiv_of_fixed (ω : Conjugation W) {ι : Type*} (e : Module.Basis ι ℂ W)
     (he : ∀ i, ω.toEquiv (e i) = e i) (x : W) (i : ι) :
-    e.repr (ω.toEquiv x) i = starRingEnd ℂ (e.repr x i) := by
-  have h : ω.toEquiv = e.coordConj := e.ext' fun i ↦ by rw [he, e.coordConj_self]
-  rw [h, e.repr_coordConj, starRingEnd_apply]
+    e.repr (ω.toEquiv x) i = starRingEnd ℂ (e.repr x i) :=
+  e.repr_map_of_forall_map_eq ω.toEquiv.toLinearMap he x i
 
 /-- In a basis `e` of `W` fixed by a conjugation `ω`, the identification
 `ℂ ⊗[ℝ] (ι → ℝ) ≃ W` intertwines the canonical conjugation of the complexification with `ω`. -/

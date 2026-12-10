@@ -10,7 +10,6 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
-import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
@@ -148,8 +147,7 @@ theorem norm_jacobiFunction_le_exp {α β : ℝ} (hα : -1 / 2 ≤ α) (hρ : 0 
   have hmono := antitoneOn_jacobiEnergy hα hρ lam (Set.mem_Ici.mpr le_rfl) ht ht
   set u := jacobiFunction α β lam
   have hu0 : u 0 = 1 := jacobiFunction_zero _ _ _ hα'
-  have hu'0 : deriv u 0 = 0 :=
-    Function.Even.deriv_zero fun s => jacobiFunction_neg (α : ℂ) β lam s
+  have hu'0 : deriv u 0 = 0 := deriv_jacobiFunction_zero _ _ _
   simp only [mul_zero, neg_zero, Real.exp_zero, one_mul] at hmono
   rw [hu0, hu'0, norm_zero, norm_one] at hmono
   norm_num at hmono

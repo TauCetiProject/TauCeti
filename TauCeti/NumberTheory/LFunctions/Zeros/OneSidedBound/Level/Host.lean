@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.HostField
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Level.Basic
 
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics

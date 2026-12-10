@@ -137,6 +137,11 @@ theorem HasBirthDeathCriticalPointsOn.mono {f : ℝ → E → ℝ} {s t : Set (�
     (h : HasBirthDeathCriticalPointsOn f s) (hts : t ⊆ s) : HasBirthDeathCriticalPointsOn f t :=
   fun _ hz ↦ h (hts hz)
 
+/-- Having only birth–death degeneracies on a set is having them at each of its points. -/
+theorem hasBirthDeathCriticalPointsOn_iff_forall_singleton {f : ℝ → E → ℝ} {s : Set (ℝ × E)} :
+    HasBirthDeathCriticalPointsOn f s ↔ ∀ z ∈ s, HasBirthDeathCriticalPointsOn f {z} := by
+  simp only [hasBirthDeathCriticalPointsOn_iff, mem_singleton_iff, forall_eq]
+
 /-- **Having only birth–death degeneracies is local.** If `f` has only birth–death degeneracies on
 `s` and the family `g` agrees with `f`, as a function of `(t, x)`, near every point of `s`, then
 `g` has only birth–death degeneracies on `s`. -/

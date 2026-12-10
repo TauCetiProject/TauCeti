@@ -7,6 +7,9 @@ module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Character
 public import TauCeti.NumberTheory.Padics.WeightSpace.LocallyAlgebraic
+import TauCeti.NumberTheory.Padics.Exp.IntegralSeries
+import TauCeti.NumberTheory.Padics.Exp.Disc
+import TauCeti.RingTheory.PowerSeries.Restricted.ModuleSubst
 import Mathlib.Analysis.Normed.Algebra.Ultra
 
 /-!
@@ -29,17 +32,40 @@ multiplicative ultrametric norm the following are equivalent:
   (`TauCeti.WeightSpace.norm_apply_padicUnitsGenerator_pow_sub_one_lt_iff`);
 * when the coefficients are complete, the character `s ↦ κ(exp (q s))` is analytic on the discs of
   level `j` of the logarithmic coordinate `s ∈ ℤ_p`
-  (`TauCeti.WeightSpace.exists_eval_eq_principalChar_iff`).
+  (`TauCeti.WeightSpace.exists_eval_eq_principalChar_iff`);
+* when the coefficients are complete, `κ` itself is analytic on the unit discs of level `h`, the
+  cosets of `1 + pʰℤ_p` in `ℤ_pˣ`: it agrees on `ℤ_pˣ` with the evaluation of a vector of the
+  analytic stage `LA_h(K)` (`TauCeti.WeightSpace.exists_eval_eq_weight_iff`).
 
 The first equivalence is `TauCeti.norm_one_add_pow_sub_one_lt_iff` applied to `t = T_κ`, since
 `κ(γ ^ (p ^ j)) = (1 + T_κ) ^ (p ^ j)`; the second is Amice's criterion
-`TauCeti.AnalyticStage.exists_eval_eq_addChar_iff` for additive characters. The results here are
-stated in the logarithmic coordinate; the expansion of `κ` itself on the discs `a + pʰℤ_p` of
-`ℤ_pˣ` is not constructed in this file.
+`TauCeti.AnalyticStage.exists_eval_eq_addChar_iff` for additive characters.
+
+The third passes between the unit discs and the logarithmic coordinate. For any complete
+ultrametric normed `ℤ_p`-algebra, multiplicative or not, `κ` is analytic on the unit discs of
+level `h = k + j` exactly when its principal part at depth `j`, `s ↦ κ(exp (pʰ s))`, is analytic
+on all of `ℤ_p` (`TauCeti.WeightSpace.exists_eval_eq_iff_exists_eval_eq_principalChar_mul`). On the
+disc of a unit `a`, write `x = a (1 + pʰ v)`; then `κ(x) = κ(a) κ(exp (pʰ σ(v)))` with
+`σ(v) = log (1 + pʰ v) / pʰ`, and conversely `κ(exp (pʰ s)) = κ(1 + pʰ τ(s))` with
+`τ(s) = (exp (pʰ s) - 1) / pʰ`. Because `h ≥ k`, both changes of variable are restricted series
+with coefficients in `ℤ_p` (`TauCeti.exists_isRestricted_pow_mul_evalAt_eq_log`,
+`TauCeti.exists_isRestricted_one_add_pow_mul_evalAt_eq_exp`), and substituting such a series into
+a restricted series gives a restricted series (`PowerSeries.hasSum_pow_smul_substCoeff`). The
+principal part at depth `j` is the binomial character of `κ(γ ^ (p ^ j)) - 1`, so Amice's criterion
+at level `0` and the first equivalence finish the proof.
+
+The level must be a unit level `h ≥ k`: at `p = 2`, the sign weight `x ↦ ε(x mod 4)` has
+coordinate `0`, but it is not analytic on the single unit disc `1 + 2ℤ_2` of level `1`, since a
+restricted series that takes the value `1` at infinitely many points of `ℤ_2` is constant
+(Strassmann's theorem).
 
 For field-valued weights, `‖T_κ‖ < 1` and `r_j → 1`, so every weight satisfies these conditions at
-all large levels (`TauCeti.WeightSpace.eventually_norm_coord_lt_amiceRadius`). For locally algebraic
-weights the level is controlled by the conductor:
+all large levels (`TauCeti.WeightSpace.eventually_norm_coord_lt_amiceRadius`). The same holds over
+every complete ultrametric normed `ℤ_p`-algebra with multiplicative norm that is also a normed
+`ℚ_p`-module (`‖r • x‖ = ‖r‖ ‖x‖`), so such a weight is analytic on the unit discs of all large
+levels
+(`TauCeti.WeightSpace.eventually_exists_eval_eq_weight`). For locally algebraic weights the level
+is controlled by the conductor:
 
 * if `ψ` is trivial on `1 + p ^ (k + j) ℤ_p`, then the weight `x ↦ x ^ m ψ(x)` satisfies the
   condition at level `k + j`, for every `m ∈ ℤ`
@@ -52,7 +78,7 @@ weights the level is controlled by the conductor:
 
 ## References
 
-* P. Colmez, *Fonctions d'une variable p-adique*, Astérisque 330 (2010), §§I.3–I.4.
+* P. Colmez, *Fonctions d'une variable p-adique*, Astérisque 330 (2010), §§I.3–I.4 and §I.6.
 * J. Rodrigues Jacinto and C. Williams, *An introduction to p-adic L-functions*, §§3–4.
 -/
 
@@ -63,6 +89,159 @@ open Filter Topology
 namespace TauCeti.WeightSpace
 
 variable {p : ℕ} [hp : Fact p.Prime]
+
+/-! ### Analyticity on the unit discs and in the logarithmic coordinate -/
+
+section UnitDiscs
+
+/-- The principal unit `exp (q pʲ s)` is `exp (p ^ (k + j) s)`, where `q = p ^ k`. -/
+private theorem coe_unitsPrincipalLogEquiv_symm_pow_mul (j : ℕ) (s : ℤ_[p]) :
+    ((((unitsPrincipalLogEquiv p).symm (.ofAdd ((p : ℤ_[p]) ^ j * s)) : ℤ_[p]ˣ) : ℤ_[p]) :
+      ℚ_[p]) = NormedSpace.exp ((p : ℚ_[p]) ^ (padicUnitsDepth p + j) * s) := by
+  rw [coe_unitsPrincipalLogEquiv_symm_apply, toAdd_ofAdd, pow_add, mul_assoc]
+  simp
+
+/-- The principal part of `κ` at depth `j`, `s ↦ κ(exp (q pʲ s))`, takes the value
+`κ(γ ^ (p ^ j)) = (1 + T_κ) ^ (p ^ j)` at `1`. -/
+private theorem principalChar_pow_mul_one {R : Type*} [Ring R] [TopologicalSpace R]
+    (κ : WeightSpace p R) (j : ℕ) :
+    κ.principalChar ((p : ℤ_[p]) ^ j * 1) = κ (padicUnitsGenerator p ^ p ^ j) := by
+  rw [mul_one, apply_padicUnitsGenerator_pow, ← principalChar_one_eq_one_add_coord,
+    ← AddChar.map_nsmul_eq_pow, nsmul_one, Nat.cast_pow]
+
+variable {K : Type*} [NormedRing K] [Algebra ℤ_[p] K] [IsBoundedSMul ℤ_[p] K]
+  [IsUltrametricDist K] [CompleteSpace K]
+  (S : Type*) [Semiring S] [Module S K] [ContinuousConstSMul S K] [SMulCommClass ℤ_[p] S K]
+
+/-- If `κ` is analytic on the cosets of `1 + pᵐ ℤ_p`, `m = k + j`, then the principal part at depth
+`j` is analytic on `ℤ_p`: `κ(exp (pᵐ s)) = κ(1 + pᵐ τ(s))` is the expansion of `κ` on the disc of
+`1`, composed with the integral series `τ(s) = (exp (pᵐ s) - 1) / pᵐ`. -/
+private theorem exists_eval_eq_principalChar_mul_of_eval_eq {κ : WeightSpace p K} {j m : ℕ}
+    (hm_def : padicUnitsDepth p + j = m) (hm0 : m ≠ 0) {τ : PowerSeries ℤ_[p]}
+    (hτ : τ.IsRestricted 1)
+    (hτev : ∀ s : ℤ_[p],
+      1 + (p : ℚ_[p]) ^ m * ((τ.evalAt s : ℤ_[p]) : ℚ_[p]) = NormedSpace.exp ((p : ℚ_[p]) ^ m * s))
+    {f : AnalyticStage p m K} (hf : ∀ x : ℤ_[p]ˣ, AnalyticStage.eval S f x = κ x) :
+    ∃ g : AnalyticStage p 0 K, ∀ s : ℤ_[p],
+      AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ j * s) := by
+  have : Fact (1 < p ^ m) := ⟨Nat.one_lt_pow hm0 hp.out.one_lt⟩
+  have hc := AnalyticStage.tendsto_apply_mk f 1
+  have hτc := PowerSeries.tendsto_substCoeff hτ hc
+  refine ⟨AnalyticStage.ofDiscs (fun _ ↦ τ.substCoeff fun n ↦ f (1, n)) (fun _ ↦ hτc),
+    fun s ↦ ?_⟩
+  have hg := AnalyticStage.hasSum_eval_zero S
+    (AnalyticStage.ofDiscs (fun _ ↦ τ.substCoeff fun n ↦ f (1, n)) (fun _ ↦ hτc)) s
+  simp only [AnalyticStage.ofDiscs_apply] at hg
+  rw [hg.unique (PowerSeries.hasSum_pow_smul_substCoeff hτ hc s)]
+  -- The principal unit `exp (pᵐ s)` is `1 + pᵐ τ(s)`, a point of the disc of `1`.
+  have hX : (((unitsPrincipalLogEquiv p).symm (.ofAdd ((p : ℤ_[p]) ^ j * s)) : ℤ_[p]ˣ) :
+      ℤ_[p]) = ((1 : ZMod (p ^ m)).val : ℤ_[p]) + (p : ℤ_[p]) ^ m * τ.evalAt s := by
+    refine PadicInt.ext ?_
+    rw [ZMod.val_one, coe_unitsPrincipalLogEquiv_symm_pow_mul, hm_def, ← hτev]
+    simp
+  rw [principalChar_apply, ← hf, hX]
+  exact (AnalyticStage.hasSum_eval_natCast_val_add_mul S f 1 _).tsum_eq
+
+/-- A point `U + pᵐ w` of the disc of a unit `U`, `m = k + j`, is `U (1 + pᵐ v)` with
+`v = U⁻¹ w`, and `1 + pᵐ v = exp (pᵐ σ(v))` is the principal unit with logarithmic coordinate
+`pʲ σ(v)`, where `pᵐ σ(v) = log (1 + pᵐ v)`. -/
+private theorem eq_mul_unitsPrincipalLogEquiv_symm {j m : ℕ} (hm_def : padicUnitsDepth p + j = m)
+    (hm : 1 < (p - 1) * m) {σ : PowerSeries ℤ_[p]}
+    (hσev : ∀ w : ℤ_[p],
+      (p : ℚ_[p]) ^ m * ((σ.evalAt w : ℤ_[p]) : ℚ_[p]) = NormedSpace.log (1 + (p : ℚ_[p]) ^ m * w))
+    {x U : ℤ_[p]ˣ} {w : ℤ_[p]} (hx : (U : ℤ_[p]) + (p : ℤ_[p]) ^ m * w = x) :
+    x = U * ((unitsPrincipalLogEquiv p).symm
+      (.ofAdd ((p : ℤ_[p]) ^ j * σ.evalAt ((U⁻¹ : ℤ_[p]ˣ).val * w))) : ℤ_[p]ˣ) := by
+  set v := (U⁻¹ : ℤ_[p]ˣ).val * w
+  have hY : (((unitsPrincipalLogEquiv p).symm (.ofAdd ((p : ℤ_[p]) ^ j * σ.evalAt v)) :
+      ℤ_[p]ˣ) : ℤ_[p]) = 1 + (p : ℤ_[p]) ^ m * v := by
+    refine PadicInt.ext ?_
+    rw [coe_unitsPrincipalLogEquiv_symm_pow_mul, hm_def, hσev,
+      exp_log_of_norm_sub_one_lt (p := p)]
+    · simp
+    rw [add_sub_cancel_left]
+    exact norm_p_pow_mul_lt_amiceRadius_zero hm v
+  refine Units.ext ?_
+  rw [Units.val_mul, hY, ← hx]
+  linear_combination (-((p : ℤ_[p]) ^ m * w)) * Units.mul_inv U
+
+/-- If the principal part of `κ` at depth `j` is analytic on `ℤ_p`, then `κ` is analytic on the
+cosets of `1 + pᵐ ℤ_p`, `m = k + j`: on the disc of a unit `a`,
+`κ(a (1 + pᵐ v)) = κ(a) κ(exp (pᵐ σ(v)))`, with the integral series
+`σ(v) = log (1 + pᵐ v) / pᵐ` and `v = a⁻¹ w`. -/
+private theorem exists_eval_eq_of_eval_eq_principalChar_mul {κ : WeightSpace p K} {j m : ℕ}
+    (hm_def : padicUnitsDepth p + j = m) (hm : 1 < (p - 1) * m) {σ : PowerSeries ℤ_[p]}
+    (hσ : σ.IsRestricted 1)
+    (hσev : ∀ w : ℤ_[p],
+      (p : ℚ_[p]) ^ m * ((σ.evalAt w : ℤ_[p]) : ℚ_[p]) = NormedSpace.log (1 + (p : ℚ_[p]) ^ m * w))
+    {g : AnalyticStage p 0 K}
+    (hg : ∀ s : ℤ_[p], AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ j * s)) :
+    ∃ f : AnalyticStage p m K, ∀ x : ℤ_[p]ˣ, AnalyticStage.eval S f x = κ x := by
+  classical
+  have hc := AnalyticStage.tendsto_apply_mk g 0
+  have hres : ∀ u : ℤ_[p]ˣ, (PowerSeries.rescale (u⁻¹ : ℤ_[p]ˣ).val σ).IsRestricted 1 :=
+    fun u ↦ hσ.rescale_of_le zero_le_one (by simp)
+  -- On the disc of a unit `a`, the coefficients of `w ↦ κ(a) κ(exp (pᵐ σ(a⁻¹ w)))`; on the other
+  -- discs, zero.
+  set d : ZMod (p ^ m) → ℕ → K := fun a ↦
+    if hu : IsUnit (a.val : ℤ_[p]) then fun n ↦ (κ hu.unit : K) *
+      (PowerSeries.rescale (hu.unit⁻¹ : ℤ_[p]ˣ).val σ).substCoeff (fun n ↦ g (0, n)) n
+    else 0 with hd_def
+  have hdu : ∀ a (hu : IsUnit (a.val : ℤ_[p])), d a = fun n ↦ (κ hu.unit : K) *
+      (PowerSeries.rescale (hu.unit⁻¹ : ℤ_[p]ˣ).val σ).substCoeff (fun n ↦ g (0, n)) n :=
+    fun a hu ↦ by rw [hd_def]; exact dite_eq_left hu
+  have hd : ∀ a, Tendsto (d a) cofinite (𝓝 0) := fun a ↦ by
+    by_cases hu : IsUnit (a.val : ℤ_[p])
+    · rw [hdu a hu, ← mul_zero (κ hu.unit : K)]
+      exact (PowerSeries.tendsto_substCoeff (hres hu.unit) hc).const_mul _
+    · have hda : d a = 0 := by rw [hd_def]; exact dite_eq_right hu
+      rw [hda]
+      exact tendsto_const_nhds
+  refine ⟨AnalyticStage.ofDiscs d hd, fun x ↦ ?_⟩
+  have hm0 : m ≠ 0 := by rintro rfl; simp at hm
+  set a := PadicInt.toZModPow m (x : ℤ_[p])
+  have hu := PadicInt.isUnit_natCast_val_toZModPow hm0 x
+  generalize hw : ((PadicInt.discHomeomorph p m).symm (x : ℤ_[p])).2 = w
+  have hx : (a.val : ℤ_[p]) + (p : ℤ_[p]) ^ m * w = x := by
+    rw [← hw]
+    exact PadicInt.natCast_val_toZModPow_add_mul_snd_discHomeomorph_symm m (x : ℤ_[p])
+  generalize hU : hu.unit = U
+  have hUa : (U : ℤ_[p]) = a.val := by rw [← hU, IsUnit.unit_spec]
+  generalize hv : (U⁻¹ : ℤ_[p]ˣ).val * w = v
+  have hxUY := eq_mul_unitsPrincipalLogEquiv_symm hm_def hm hσev (hUa ▸ hx)
+  rw [hv] at hxUY
+  -- Compare the two expansions of `κ` on the disc of `a`.
+  have hev := (PowerSeries.hasSum_pow_smul_substCoeff (hres U) hc w).mul_left (κ U : K)
+  rw [PowerSeries.evalAt_rescale, smul_eq_mul, hv, (AnalyticStage.hasSum_eval_zero S g _).tsum_eq,
+    hg, principalChar_apply] at hev
+  have hsum := AnalyticStage.hasSum_eval_apply S (AnalyticStage.ofDiscs d hd) x
+  rw [hw] at hsum
+  rw [hsum.unique (hev.congr_fun fun n ↦ ?_), hxUY, map_mul κ, Units.val_mul]
+  rw [AnalyticStage.ofDiscs_apply, hdu a hu, hU, mul_smul_comm]
+
+/-- **Analyticity on the unit discs is analyticity in the logarithmic coordinate.** Let
+`q = p ^ k` with `k = padicUnitsDepth p`. A weight `κ` with values in a complete ultrametric
+normed `ℤ_p`-algebra agrees on `ℤ_pˣ` with the evaluation of a vector of the analytic stage
+`LA_{k+j}(K)`, that is, it is analytic on the cosets of `1 + p ^ (k + j) ℤ_p`, exactly when its
+principal part at depth `j`, `s ↦ κ(exp (p ^ (k + j) s))`, is the evaluation of a vector of
+`LA_0(K)`, that is, it is analytic on all of `ℤ_p`. The norm need not be multiplicative. -/
+theorem exists_eval_eq_iff_exists_eval_eq_principalChar_mul (κ : WeightSpace p K) (j : ℕ) :
+    (∃ f : AnalyticStage p (padicUnitsDepth p + j) K,
+        ∀ x : ℤ_[p]ˣ, AnalyticStage.eval S f x = κ x) ↔
+      ∃ g : AnalyticStage p 0 K, ∀ s : ℤ_[p],
+        AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ j * s) := by
+  have hm : 1 < (p - 1) * (padicUnitsDepth p + j) :=
+    one_lt_sub_one_mul_padicUnitsDepth.trans_le (Nat.mul_le_mul_left _ (Nat.le_add_right _ _))
+  have hm0 : padicUnitsDepth p + j ≠ 0 := (padicUnitsDepth_pos (p := p)).trans_le
+    (Nat.le_add_right _ _) |>.ne'
+  -- Name the level `m = k + j`, so that the changes of variable are stated at `pᵐ`.
+  generalize hm_def : padicUnitsDepth p + j = m at hm hm0 ⊢
+  obtain ⟨σ, hσ, hσev⟩ := exists_isRestricted_pow_mul_evalAt_eq_log hm
+  obtain ⟨τ, hτ, hτev⟩ := exists_isRestricted_one_add_pow_mul_evalAt_eq_exp hm
+  exact ⟨fun ⟨f, hf⟩ ↦ exists_eval_eq_principalChar_mul_of_eval_eq S hm_def hm0 hτ hτev hf,
+    fun ⟨g, hg⟩ ↦ exists_eval_eq_of_eval_eq_principalChar_mul S hm_def hm hσ hσev hg⟩
+
+end UnitDiscs
 
 section NormMulClass
 
@@ -89,6 +268,54 @@ theorem exists_eval_eq_principalChar_iff (κ : WeightSpace p K) {j : ℕ} :
       ‖κ.coord‖ < amiceRadius p j := by
   rw [principalChar_eq_addChar_of_value_at_one]
   exact AnalyticStage.exists_eval_eq_addChar_iff S κ.tendsto_coord_pow
+
+/-- **The analytic level of a weight on the units.** Let `K` be a complete ultrametric normed
+`ℤ_p`-algebra with multiplicative norm that is also a normed `ℚ_p`-module
+(`‖r • x‖ = ‖r‖ ‖x‖`), such as a complete normed field over `ℚ_p`, let
+`q = p ^ k` with `k = padicUnitsDepth p`, and let `κ` be a `K`-valued weight. Then `κ` agrees on
+`ℤ_pˣ` with the evaluation of a vector of the analytic stage `LA_{h+k}(K)`, that is, `κ` is
+analytic on the cosets of `1 + p ^ (h + k) ℤ_p`, exactly when `‖T_κ‖ < r_h`, equivalently
+`‖κ(exp (p ^ (h + k))) - 1‖ < r_0`
+(`TauCeti.WeightSpace.norm_apply_padicUnitsGenerator_pow_sub_one_lt_iff`). The stage level is the
+unit level `h + k`, while the radius is that of the principal level `h`. -/
+theorem exists_eval_eq_weight_iff (h : ℕ) (κ : WeightSpace p K) :
+    (∃ f : AnalyticStage p (h + padicUnitsDepth p) K,
+        ∀ x : ℤ_[p]ˣ, AnalyticStage.eval S f x = κ x) ↔
+      ‖κ.coord‖ < amiceRadius p h := by
+  -- The principal part at depth `h` is the binomial character of `κ(γ ^ (p ^ h)) - 1`.
+  let ψ : AddChar ℤ_[p] K :=
+    κ.principalChar.compAddMonoidHom (AddMonoidHom.mulLeft ((p : ℤ_[p]) ^ h))
+  have hψ : Continuous ψ := κ.continuous_principalChar.comp (continuous_const_mul _)
+  have hr := AddChar.tendsto_eval_one_sub_pow hψ
+  have hψ1 : ψ 1 = κ (padicUnitsGenerator p ^ p ^ h) := by
+    simpa only [ψ, AddChar.compAddMonoidHom_apply, AddMonoidHom.coe_mulLeft] using
+      principalChar_pow_mul_one κ h
+  -- `ψ` is the character of `ℤ_p` with value `1 + (ψ 1 - 1)` at `1`.
+  have hψeq : ψ = PadicInt.addChar_of_value_at_one (ψ 1 - 1) hr :=
+    PadicInt.eq_addChar_of_value_at_one hr hψ (add_sub_cancel _ _).symm
+  calc
+    -- Pass to the principal part at depth `h` by the change of variable on the unit discs,
+    -- after writing the stage level `h + k` as `k + h`, the form used by the helper.
+    _ ↔ ∃ g : AnalyticStage p 0 K, ∀ s : ℤ_[p],
+          AnalyticStage.eval S g s = κ.principalChar ((p : ℤ_[p]) ^ h * s) := by
+      rw [Nat.add_comm h]
+      exact exists_eval_eq_iff_exists_eval_eq_principalChar_mul S κ h
+    _ ↔ ∃ g : AnalyticStage p 0 K,
+          ⇑(AnalyticStage.eval S g) = PadicInt.addChar_of_value_at_one (ψ 1 - 1) hr := by
+      rw [← hψeq]
+      simp [funext_iff, ψ]
+    -- Amice's criterion at level `0`.
+    _ ↔ ‖(κ (padicUnitsGenerator p ^ p ^ h) : K) - 1‖ < amiceRadius p 0 := by
+      rw [AnalyticStage.exists_eval_eq_addChar_iff S hr, hψ1]
+    _ ↔ ‖κ.coord‖ < amiceRadius p h := norm_apply_padicUnitsGenerator_pow_sub_one_lt_iff κ h
+
+/-- **Every weight is analytic on the cosets of `1 + p ^ (h + k) ℤ_p` for all large `h`**, where
+`q = p ^ k`: its coordinate has norm less than one, and the radii `r_h` tend to one. -/
+theorem eventually_exists_eval_eq_weight (κ : WeightSpace p K) :
+    ∀ᶠ h in atTop, ∃ f : AnalyticStage p (h + padicUnitsDepth p) K,
+      ∀ x : ℤ_[p]ˣ, AnalyticStage.eval S f x = κ x := by
+  filter_upwards [tendsto_amiceRadius.eventually (lt_mem_nhds (norm_coord_lt_one κ))] with h hh
+  exact (exists_eval_eq_weight_iff S h κ).mpr hh
 
 end NormMulClass
 

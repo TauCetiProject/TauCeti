@@ -10,7 +10,8 @@ public import Mathlib.CategoryTheory.Monoidal.Tor
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
 import Mathlib.CategoryTheory.Abelian.Exact
-import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
+import TauCeti.Algebra.Homology.HomologicalComplex.Colimits
+import TauCeti.CategoryTheory.Abelian.LeftDerived.Additive
 import TauCeti.CategoryTheory.Monoidal.Preadditive
 import TauCeti.CategoryTheory.ObjectProperty.KilledBy
 
@@ -46,7 +47,8 @@ These are the specializations to `X ⊗ -` of the computation of left derived fu
 If `e • 𝟙 X = 0` for a natural number `e`, then `e` kills every `Torₙ(X, Y)`
 (`CategoryTheory.nsmul_id_Tor_eq_zero`): the objects killed by `e`
 (`CategoryTheory.ObjectProperty.isKilledBy`) are closed under subobjects and quotients and contain
-every `X ⊗ P`.
+every `X ⊗ P`. In particular every `Torₙ(X, Y)` vanishes when `X` does
+(`CategoryTheory.isZero_Tor_of_isZero_left`).
 
 Through a projective resolution `P` of `Y`, the map `Torₙ(f, Y)` is the map induced on the
 homology of `X ⊗ P` by `f ▷ P`
@@ -158,6 +160,16 @@ lemma nsmul_id_Tor_eq_zero {X : C} {e : ℕ} (hX : e • 𝟙 X = 0) (Y : C) (n 
       (fun Z _ ↦ (ObjectProperty.prop_isKilledBy_iff e _).2 (nsmul_id_tensor_eq_zero_of_left hX Z))
       Y n
 
+/-- `Torₙ(X, Y)` vanishes when `X` does. -/
+lemma isZero_Tor_of_isZero_left {X : C} (hX : IsZero X) (Y : C) (n : ℕ) :
+    IsZero (((Tor C n).obj X).obj Y) :=
+  (IsZero.iff_id_eq_zero _).2 <| by
+    simpa using nsmul_id_Tor_eq_zero (e := 1) (by simpa using hX.eq_of_src (𝟙 X) 0) Y n
+
+/-- `Tor` is additive in its second variable, the one that is derived. -/
+instance (X : C) (n : ℕ) : ((Tor C n).obj X).Additive :=
+  inferInstanceAs (((tensoringLeft C).obj X).leftDerived n).Additive
+
 /-- `Tor'` is additive in its second variable, the one that is not derived. -/
 instance (X : C) (n : ℕ) : ((Tor' C n).obj X).Additive where
   map_add := by
@@ -206,10 +218,6 @@ instance preservesColimitsOfShape_Tor_flip_obj {J : Type*} [Category* J] [HasCol
   have : PreservesColimitsOfShape J (tensorResolutionFunctor P) :=
     HomologicalComplex.preservesColimitsOfShape_of_eval _ fun k ↦
       inferInstanceAs (PreservesColimitsOfShape J (tensorRight (P.complex.X k)))
-  have : PreservesColimitsOfShape J
-      (HomologicalComplex.homologyFunctor C (ComplexShape.down ℕ) n) :=
-    inferInstanceAs (PreservesColimitsOfShape J
-      (HomologicalComplex.shortComplexFunctor C _ n ⋙ ShortComplex.homologyFunctor C))
   let e : (Tor C n).flip.obj Y ≅
       tensorResolutionFunctor P ⋙ HomologicalComplex.homologyFunctor C _ n :=
     NatIso.ofComponents (fun X ↦ P.isoLeftDerivedObj ((tensoringLeft C).obj X) n) fun f ↦

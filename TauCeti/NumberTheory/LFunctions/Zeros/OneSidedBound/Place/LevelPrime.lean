@@ -126,4 +126,9 @@ theorem card_levelPrimePlaces : D.levelPrimePlaces.card = Fintype.card (Infinite
     zero_add]
   omega
 
+/-- The number of places of the level factor is at most the twelfth power of the short cutoff. -/
+theorem card_levelPrimePlaces_le : D.levelPrimePlaces.card ≤ x ^ 12 := by
+  rw [D.card_levelPrimePlaces]
+  exact_mod_cast D.host_place_count_le
+
 end TauCeti.OneSidedBound.AdmissibleData

@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Product
+import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Image
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.Topology.KrullDimension.Irreducible
 
 /-!
@@ -16,9 +20,27 @@ subvarieties over the ground field. A proper closed abelian subvariety has stric
 dimension. Consequently every abelian variety of dimension one is simple, whereas a product of
 two positive-dimensional abelian varieties is not simple.
 
+A nonzero homomorphism `f : A ⟶ B` into a simple abelian variety is surjective, so `B` has
+dimension at most that of `A`. When also `dim A ≤ dim B`, such an `f` is an isogeny. In particular
+the nonzero endomorphisms of a simple abelian variety are exactly its self-isogenies, and its
+endomorphism ring is a domain.
+
+## Main results
+
+* `AbelianVariety.IsSimple.surjective_of_ne_one`: a nonzero homomorphism into a simple abelian
+  variety is surjective.
+* `AbelianVariety.IsSimple.dim_le_of_ne_one`: a simple abelian variety has dimension at most that
+  of the source of any nonzero homomorphism into it.
+* `AbelianVariety.IsSimple.isIsogeny_iff_ne_one`: a homomorphism into a simple abelian variety of
+  dimension at least that of the source is an isogeny exactly when it is nonzero.
+* `AbelianVariety.IsSimple.isDomain_end`: the endomorphism ring of a simple abelian variety is a
+  domain.
+
 ## References
 
 * J. S. Milne, [*Abelian Varieties*, Chapter I, §10](https://www.jmilne.org/math/CourseNotes/AV.pdf).
+  The statement that a nonzero endomorphism of a simple abelian variety is an isogeny is the first
+  step of the proof that its endomorphism algebra is a division algebra.
 -/
 
 public section
@@ -105,5 +127,43 @@ theorem not_isSimple_prod (hA : A.dim ≠ 0) (hB : B.dim ≠ 0) : ¬ IsSimple (A
   · have hd := dim_eq_of_iso (asIso i)
     rw [dim_prod, ← finrank_tangentSpace_eq_dim A] at hd
     exact hB (ENat.WithBot.natCast_add_cancel.mp (hd.symm.trans (add_zero _).symm))
+
+/-! ### Homomorphisms into a simple abelian variety -/
+
+/-- A homomorphism into a simple abelian variety is surjective unless it is the zero
+homomorphism, written `1`. -/
+theorem IsSimple.surjective_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f ≠ 1) :
+    Surjective (Hom.toSchemeHom f) :=
+  surjective_of_ne_one_of_dim_eq_zero_or_isIso f hf hB.dim_eq_zero_or_isIso
+
+/-- A simple abelian variety has dimension at most that of the source of any nonzero
+homomorphism into it. -/
+theorem IsSimple.dim_le_of_ne_one (hB : IsSimple B) {f : A ⟶ B} (hf : f ≠ 1) :
+    B.dim ≤ A.dim :=
+  have := hB.surjective_of_ne_one hf
+  dim_le_of_surjective f
+
+/-- A homomorphism into a simple abelian variety whose dimension is at least that of the source
+is an isogeny exactly when it is nonzero. For endomorphisms of a simple abelian variety the
+dimension condition holds trivially. -/
+theorem IsSimple.isIsogeny_iff_ne_one (hB : IsSimple B) {f : A ⟶ B} (hdim : A.dim ≤ B.dim) :
+    IsIsogeny f ↔ f ≠ 1 := by
+  refine ⟨fun hf h ↦ not_isIsogeny_one hB.dim_ne_zero (h ▸ hf), fun hf ↦ ?_⟩
+  have := hB.surjective_of_ne_one hf
+  exact isIsogeny_of_surjective_of_dim_eq f (hdim.antisymm (hB.dim_le_of_ne_one hf))
+
+/-- The endomorphism ring of a simple abelian variety is a domain. -/
+theorem IsSimple.isDomain_end (hA : IsSimple A) : IsDomain (End A) := by
+  have hiff (x : End A) : IsIsogeny (End.toHom x) ↔ x ≠ 0 := by
+    rw [hA.isIsogeny_iff_ne_one le_rfl, ne_eq, ne_eq, ← End.toHom_inj, End.toHom_zero]
+  have : Nontrivial (End A) := ⟨1, 0, (hiff 1).mp (End.toHom_one (A := A) ▸ isIsogeny_id A)⟩
+  have : NoZeroDivisors (End A) := by
+    refine ⟨fun {x y} hxy ↦ ?_⟩
+    by_contra h
+    rw [not_or] at h
+    refine (hiff (x * y)).mp ?_ hxy
+    rw [End.toHom_mul]
+    exact ((hiff y).mpr h.2).comp ((hiff x).mpr h.1)
+  exact NoZeroDivisors.to_isDomain _
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

@@ -22,8 +22,13 @@ A partial isomorphism `φ`, an isomorphism between dense opens of `X` and `Y` (M
 * `AlgebraicGeometry.Scheme.PartialIso.toRationalMap_comp_symm` and
   `AlgebraicGeometry.Scheme.PartialIso.toRationalMap_symm_comp`: `φ⁻¹ ∘ φ = id` and
   `φ ∘ φ⁻¹ = id` as rational maps.
+* `AlgebraicGeometry.Scheme.PartialIso.toRationalMap_comp_symm_comp` and
+  `AlgebraicGeometry.Scheme.PartialIso.toRationalMap_symm_comp_comp`: the same, composed with a
+  further rational map.
 * `AlgebraicGeometry.Scheme.PartialIso.eq_symm_toRationalMap_of_comp_eq_id`: a left inverse of
   the rational map of `φ` is the rational map of `φ.symm`.
+* `AlgebraicGeometry.Scheme.PartialIso.IsOver.toRationalMap`: the rational map of a partial
+  isomorphism over `S` is an `S`-rational map.
 -/
 
 public section
@@ -75,6 +80,32 @@ theorem toRationalMap_comp_symm [PreirreducibleSpace X] [Nonempty Y] (φ : X.Par
 theorem toRationalMap_symm_comp [PreirreducibleSpace Y] [Nonempty X] (φ : X.PartialIso Y) :
     φ.symm.toRationalMap.comp φ.toRationalMap = RationalMap.id Y :=
   φ.symm.toRationalMap_comp_symm
+
+/-- `g ∘ φ⁻¹ ∘ φ = g` for a rational map `g`, as rational maps. -/
+@[simp]
+theorem toRationalMap_comp_symm_comp [IrreducibleSpace X] [IrreducibleSpace Y] {Z : Scheme.{u}}
+    (φ : X.PartialIso Y) (g : X ⤏ Z) :
+    φ.toRationalMap.comp (φ.symm.toRationalMap.comp g) = g := by
+  simp only [← RationalMap.comp_assoc, toRationalMap_comp_symm, RationalMap.id_comp]
+
+/-- `g ∘ φ ∘ φ⁻¹ = g` for a rational map `g`, as rational maps. -/
+@[simp]
+theorem toRationalMap_symm_comp_comp [IrreducibleSpace X] [IrreducibleSpace Y] {Z : Scheme.{u}}
+    (φ : X.PartialIso Y) (g : Y ⤏ Z) :
+    φ.symm.toRationalMap.comp (φ.toRationalMap.comp g) = g := by
+  simp only [← RationalMap.comp_assoc, toRationalMap_symm_comp, RationalMap.id_comp]
+
+/-- The inverse of the inverse of a partial isomorphism is the partial isomorphism itself. -/
+@[simp]
+theorem symm_symm (φ : X.PartialIso Y) : φ.symm.symm = φ := rfl
+
+/-- The rational map of a partial isomorphism over `S` is an `S`-rational map. -/
+theorem IsOver.toRationalMap {S : Scheme.{u}} {sX : X ⟶ S} {sY : Y ⟶ S} {φ : X.PartialIso Y}
+    (hφ : φ.IsOver sX sY) : φ.toRationalMap.IsOver sX sY :=
+  -- `φ.toPartialMap.domain` is `φ.source` and `φ.toPartialMap.hom` is `φ.iso.hom ≫ φ.target.ι`
+  -- by definition, so `hφ` gives the condition up to associativity, applied as a term
+  have : φ.toPartialMap.IsOver sX sY := ⟨(Category.assoc _ _ _).trans hφ⟩
+  inferInstance
 
 /-- A left inverse `g` of the rational map of a partial isomorphism `φ` is the rational map of
 `φ.symm`. -/

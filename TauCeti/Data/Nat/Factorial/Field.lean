@@ -6,11 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Defs
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Algebra.GroupWithZero.Basic
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Nat.Cast.Commute
+import Mathlib.Tactic.Positivity
 
 /-!
 # Reciprocals of products of factorials in a division semiring
@@ -26,6 +30,9 @@ transport along `algebraMap K A` from a semifield `K` to a `K`-algebra `A`, whic
 inverses: this is the form in which the reciprocals occur in polynomial families over a
 `ℚ`-algebra.
 
+In an ordered semifield the reciprocals `1 / k!` are positive, so for `x ≥ 0` the partial sums
+`∑_(k ≤ n) x ^ k / k!` of the exponential series are positive.
+
 ## Main results
 
 * `Nat.one_div_factorial_mul_factorial_succ_left`: `1 / (a! b!) = 1 / ((a + 1)! b!) * (a + 1)`.
@@ -34,6 +41,8 @@ inverses: this is the form in which the reciprocals occur in polynomial families
   `algebraMap K A (1 / n!) = algebraMap K A (1 / (n + 1)!) * (n + 1)`.
 * `Nat.natCast_factorial_mul_algebraMap_one_div`, `Nat.algebraMap_one_div_mul_natCast_factorial`:
   in a `K`-algebra, `n!` and `algebraMap K A (1 / n!)` are inverse to each other.
+* `TauCeti.sum_range_succ_pow_div_factorial_pos`: in an ordered semifield, the partial sum
+  `∑_(k ≤ n) x ^ k / k!` of the exponential series is positive for `x ≥ 0`.
 -/
 
 public section
@@ -88,3 +97,16 @@ theorem algebraMap_one_div_mul_natCast_factorial {K A : Type*} [Semifield K] [Ch
   rw [← (Nat.cast_commute _ _).eq, natCast_factorial_mul_algebraMap_one_div]
 
 end Nat
+
+namespace TauCeti
+
+open Finset
+
+/-- In an ordered semifield, for `x ≥ 0` the partial sum `∑_(k ≤ n) x ^ k / k!` of the
+exponential series is positive: its terms are nonnegative and the first one is `1`. -/
+theorem sum_range_succ_pow_div_factorial_pos {K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] {x : K} (hx : 0 ≤ x) (n : ℕ) :
+    0 < ∑ k ∈ range (n + 1), x ^ k / k.factorial :=
+  sum_pos' (fun k _ => by positivity) ⟨0, by simp, by simp⟩
+
+end TauCeti

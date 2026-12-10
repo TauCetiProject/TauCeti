@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Quaternion.NormForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Dual
+public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Basic
+import Mathlib.NumberTheory.SumFourSquares
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
 # Round quadratic forms
@@ -27,12 +30,23 @@ when it is hyperbolic, exactly when `ρ` represents `a`.
 These are the base case and the inductive step of the proof that quadratic Pfister forms of every
 fold are round.
 
+The file then specializes the two-fold result to the sum of four squares `⟨1, 1, 1, 1⟩`, and
+deduces that `4 • ⟨c⟩ = 4 • ⟨1⟩` in `TauCeti.RegularFormClass` over a field when `c` is a sum of
+four squares, in particular when `c` is the image of a natural number.
+
 ## Main results
 
 * `TauCeti.oneFoldPfister_smul_equivalent_iff` characterizes similarity factors for
   one-fold Pfister forms.
 * `TauCeti.twoFoldPfister_smul_equivalent_iff` characterizes similarity factors for
   two-fold Pfister forms.
+* `TauCeti.sumFourSquares_smul_equivalent_iff`: the sum of four squares `⟨1, 1, 1, 1⟩`, the
+  two-fold Pfister form `⟨⟨-1, -1⟩⟩`, has as similarity factors exactly the units that are sums
+  of four squares.
+* `TauCeti.RegularFormClass.four_nsmul_mk_eq_of_mem_unitValueSet`: over a field, a sum of four
+  squares `c` satisfies `4 • ⟨c⟩ = 4 • ⟨1⟩` in `TauCeti.RegularFormClass`.
+* `TauCeti.RegularFormClass.four_nsmul_mk_eq_of_eq_natCast`: over a field, the image `m` of a
+  natural number satisfies `4 • ⟨m⟩ = 4 • ⟨1⟩`, by Lagrange's four-square theorem.
 * `TauCeti.binaryQuadraticForm_one_smul_equivalent_iff`: the binary form `[1, a₀]` is round.
 * `QuadraticMap.one_sub_smul_prod_neg_smul_equivalent`: `Q ⊥ -b Q` is similar to itself with
   factor `1 - b` whenever `1 - b` is a unit.
@@ -114,6 +128,47 @@ theorem twoFoldPfister_smul_equivalent_iff (a b : R) (c : Rˣ) :
       (e ((u : ℍ[R,a,b]) * e.symm x)) =
     (c : R) * weightedSumSquares R ![1, -a, -b, a * b] x
   rw [e.map_app, QuaternionAlgebra.normForm_mul, hu, e.symm.map_app]
+
+/-- A unit is a similarity factor of the sum of four squares `⟨1, 1, 1, 1⟩` exactly when it is a
+sum of four squares. This is `TauCeti.twoFoldPfister_smul_equivalent_iff` for `a = b = -1`. -/
+@[simp]
+theorem sumFourSquares_smul_equivalent_iff (c : Rˣ) :
+    ((c : R) • weightedSumSquares R fun _ : Fin 4 ↦ (1 : R)).Equivalent
+      (weightedSumSquares R fun _ : Fin 4 ↦ (1 : R)) ↔
+        c ∈ unitValueSet (weightedSumSquares R fun _ : Fin 4 ↦ (1 : R)) := by
+  have hone : (![1, -(-1), -(-1), (-1) * (-1)] : Fin 4 → R) = fun _ ↦ 1 := by
+    funext i
+    fin_cases i <;> simp
+  simpa only [hone] using twoFoldPfister_smul_equivalent_iff (-1 : R) (-1) c
+
+/-- Over a field, if the unit `c` is a sum of four squares, then `⟨c, c, c, c⟩ ≅ ⟨1, 1, 1, 1⟩`,
+that is, `4 • ⟨c⟩ = 4 • ⟨1⟩` in `TauCeti.RegularFormClass`. -/
+theorem RegularFormClass.four_nsmul_mk_eq_of_mem_unitValueSet {K : Type*} [Field K] {c : Kˣ}
+    (hc : c ∈ unitValueSet (weightedSumSquares K fun _ : Fin 4 ↦ (1 : K))) :
+    4 • Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ c⟩ =
+      4 • Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ 1⟩ := by
+  rw [← RegularFormClass.mk_const, ← RegularFormClass.mk_const, RegularFormClass.mk_eq_mk_iff,
+    presentedForm_eq_weightedSumSquares_coe, presentedForm_eq_weightedSumSquares_coe]
+  have hround := (sumFourSquares_smul_equivalent_iff c).2 hc
+  rw [smul_weightedSumSquares] at hround
+  convert hround using 2
+  funext i
+  simp
+
+/-- Over a field, if the unit `m` is the image of a natural number `n`, then
+`⟨m, m, m, m⟩ ≅ ⟨1, 1, 1, 1⟩`, that is, `4 • ⟨m⟩ = 4 • ⟨1⟩` in `TauCeti.RegularFormClass`: by
+Lagrange's four-square theorem `n` is a sum of four squares. -/
+theorem RegularFormClass.four_nsmul_mk_eq_of_eq_natCast {K : Type*} [Field K] {m : Kˣ} {n : ℕ}
+    (hm : (m : K) = n) :
+    4 • Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ m⟩ =
+      4 • Quotient.mk (regularFormSetoid K) ⟨1, fun _ ↦ 1⟩ := by
+  obtain ⟨a, b, c, d, habcd⟩ := Nat.sum_four_squares n
+  refine four_nsmul_mk_eq_of_mem_unitValueSet ?_
+  rw [mem_unitValueSet, QuadraticMap.represents_iff]
+  refine ⟨![(a : K), b, c, d], ?_⟩
+  simp only [weightedSumSquares_apply, Fin.sum_univ_four, smul_eq_mul, hm, ← habcd]
+  push_cast
+  simp [pow_two]
 
 /-! ### The norm form of a quadratic algebra -/
 

@@ -28,6 +28,9 @@ maximal ideal `M` of `R`, the product `I * I⁻¹` contains an element of `R` ou
 (`FractionalIdeal.isUnit_of_forall_isMaximal_exists_notMem_mem_mul_inv`).
 For an ideal `I` of `R`, such an element of `I * I⁻¹` arises from a nonzero `a ∈ I` with
 `a ∣ s * x` for every `x ∈ I` (`Ideal.algebraMap_mem_coeIdeal_mul_inv_of_dvd`).
+
+Finally, a nonzero fractional ideal `I` contains a nonzero element `s` of `R` with `s ∈ I⁻¹`, so
+that `s I ⊆ R` (`FractionalIdeal.exists_ne_zero_algebraMap_mem_and_mem_inv`).
 -/
 
 public section
@@ -86,6 +89,20 @@ theorem isUnit_of_forall_isMaximal_exists_notMem_mem_mul_inv (I : FractionalIdea
   rw [← hJ, mem_coeIdeal] at hsJ
   obtain ⟨t, ht, hts⟩ := hsJ
   exact hs (hJM (IsFractionRing.injective R K hts ▸ ht))
+
+/-- A nonzero fractional ideal `I` contains a nonzero element `s` of `R` that also lies in `I⁻¹`,
+that is, with `s I ⊆ R`. -/
+theorem exists_ne_zero_algebraMap_mem_and_mem_inv {I : FractionalIdeal R⁰ K} (hI : I ≠ 0) :
+    ∃ s : R, s ≠ 0 ∧ algebraMap R K s ∈ I ∧ algebraMap R K s ∈ I⁻¹ := by
+  obtain ⟨a, ha0, ha⟩ := exists_ne_zero_mem_isInteger hI
+  obtain ⟨d, hd, hdint⟩ := I.isFractional
+  refine ⟨d * a, mul_ne_zero (nonZeroDivisors.ne_zero hd) ha0, ?_, (mem_inv_iff hI).mpr ?_⟩
+  · rw [map_mul]
+    exact mul_mem_of_mem_one_left (coe_mem_one _ _) ha
+  · intro y hy
+    obtain ⟨b, hb⟩ := hdint y hy
+    rw [map_mul, mul_right_comm, ← Algebra.smul_def, ← hb, ← map_mul]
+    exact coe_mem_one _ _
 
 end FractionalIdeal
 

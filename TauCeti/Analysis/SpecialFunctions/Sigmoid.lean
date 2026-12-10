@@ -39,6 +39,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
 * `Real.sigmoid_log_div_one_sub` — `sigmoid (log (u / (1 - u))) = u` for `0 < u < 1`;
 * `Real.log_sigmoid_div_one_sub` — `log (sigmoid x / (1 - sigmoid x)) = x`;
 * `Real.log_div_one_sub_le_iff` — `log (u / (1 - u)) ≤ y ↔ u ≤ sigmoid y` for `0 < u < 1`;
+* `Real.strictMonoOn_log_div_one_sub` — the logit is strictly increasing on the open unit
+  interval;
 * `Real.measurable_logit_affine` — affine transformations of the logit are measurable;
 * `Real.continuousOn_log_div_one_sub`, `Real.tendsto_log_div_one_sub_nhdsGT_zero`,
   `Real.tendsto_log_div_one_sub_nhdsLT_one` — the logit is continuous on the open unit interval
@@ -56,6 +58,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
 * `unitInterval.coe_sigmoid` — the sigmoid into the unit interval is the real sigmoid.
 * `unitInterval.eq_zero_or_eq_one_or_exists_sigmoid_eq` — every point of the unit interval is an
   end of it or a value of the sigmoid.
+* `unitInterval.eq_zero_or_eq_one_or_exists_eq_symm_sigmoid` — every point of the unit interval
+  other than its end points is the reflection `1 - sigmoid s` of a value of the sigmoid.
 -/
 
 public section
@@ -87,6 +91,14 @@ sigmoid of `y`. -/
 theorem log_div_one_sub_le_iff {u y : ℝ} (h0 : 0 < u) (h1 : u < 1) :
     log (u / (1 - u)) ≤ y ↔ u ≤ sigmoid y := by
   rw [← sigmoid_le_iff, sigmoid_log_div_one_sub h0 h1]
+
+/-- The logit `u ↦ log (u / (1 - u))` is strictly increasing on the open unit interval, being the
+inverse of the sigmoid there. -/
+theorem strictMonoOn_log_div_one_sub :
+    StrictMonoOn (fun u : ℝ ↦ log (u / (1 - u))) (Set.Ioo 0 1) := fun u hu v hv huv ↦ by
+  refine log_lt_log (div_pos hu.1 (sub_pos.2 hu.2)) ?_
+  rw [div_lt_div_iff₀ (sub_pos.2 hu.2) (sub_pos.2 hv.2)]
+  linarith
 
 /-- An affine transformation of the logit is measurable. -/
 @[fun_prop]
@@ -218,5 +230,20 @@ theorem eq_zero_or_eq_one_or_exists_sigmoid_eq (s : unitInterval) :
     s = 0 ∨ s = 1 ∨ ∃ t, sigmoid t = s := by
   rw [← Set.mem_range, range_sigmoid]
   exact Set.eq_endpoints_or_mem_Ioo_of_mem_Icc ⟨nonneg', le_one'⟩
+
+/-- A point of the unit interval is an end point or the reflection `1 - sigmoid s` of the value of
+the sigmoid at some real `s`. -/
+theorem eq_zero_or_eq_one_or_exists_eq_symm_sigmoid (τ : I) :
+    τ = 0 ∨ τ = 1 ∨ ∃ s, τ = σ (sigmoid s) := by
+  rcases eq_or_ne τ 0 with rfl | h₀
+  · exact .inl rfl
+  rcases eq_or_ne τ 1 with rfl | h₁
+  · exact .inr (.inl rfl)
+  have hmem : σ τ ∈ Set.range sigmoid := by
+    rw [range_sigmoid]
+    exact ⟨unitInterval.pos_iff_ne_zero.2 (mt symm_eq_zero.1 h₁),
+      unitInterval.lt_one_iff_ne_one.2 (mt symm_eq_one.1 h₀)⟩
+  obtain ⟨s, hs⟩ := hmem
+  exact .inr (.inr ⟨s, by rw [hs, symm_symm]⟩)
 
 end unitInterval

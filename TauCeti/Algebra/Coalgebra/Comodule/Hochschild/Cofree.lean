@@ -214,14 +214,10 @@ theorem hochschildDifferential_contraction_of_cocycle (n : ℕ)
 
 /-- The Hochschild complex of a cofree comodule is exact in every positive degree. -/
 theorem exactAt_hochschildComplex_cofree (n : ℕ) :
-    (hochschildComplex R H (N ⊗[R] H)).ExactAt (n + 1) := by
-  rw [HomologicalComplex.exactAt_iff' _ n (n + 1) (n + 2) (by simp) (by simp),
-    ShortComplex.moduleCat_exact_iff]
-  dsimp only [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']
-  simp only [hochschildComplex_d]
-  intro x hx
-  refine ⟨hochschildCofreeContraction R H N n x, ?_⟩
-  exact hochschildDifferential_contraction_of_cocycle R H N n x hx
+    (hochschildComplex R H (N ⊗[R] H)).ExactAt (n + 1) :=
+  (exactAt_hochschildComplex_succ_iff R H (N ⊗[R] H) n).mpr fun x hx ↦
+    ⟨hochschildCofreeContraction R H N n x,
+      hochschildDifferential_contraction_of_cocycle R H N n x hx⟩
 
 /-- All positive-degree Hochschild cohomology objects of a cofree comodule vanish. -/
 theorem isZero_homology_hochschildComplex_cofree (n : ℕ) :

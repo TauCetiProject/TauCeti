@@ -14,7 +14,8 @@ A rational function has a unique relatively prime numerator and monic denominato
 an embedding of coefficient fields carries its normalized numerator and denominator to those of
 the image. These compatibility results allow invariance of a rational function to be checked on
 its polynomial coefficients. Subtracting a constant `c` from `P / Q` gives `(P - c Q) / Q`, again in
-lowest terms, so `P - c Q` vanishes only when the rational function is `c`. Evaluating a rational
+lowest terms, so `P - c Q` vanishes only when the rational function is `c`. The inverse `1 / X`
+has numerator `1` and denominator `X`. Evaluating a rational
 function at a point of its coefficient field divides the values there of its normalized numerator
 and denominator. If `Q` has a simple root at `a`, then `P / Q` has a pole at `a`, in the sense that
 its normalized denominator vanishes there, exactly when `P` does not vanish at `a`.
@@ -93,6 +94,18 @@ theorem denom_mapRingHom (f : F →+* K)
   refine ((num_eq_and_denom_eq_iff_eq_div ((isCoprime_num_denom z).map (Polynomial.mapRingHom f))
     ((monic_denom z).map f)).2 ?_).2
   rw [coe_mapRingHom_eq_coe_map, map_apply, Polynomial.coe_mapRingHom]
+
+/-- The rational function `X⁻¹` has normalized numerator `1`. -/
+@[simp]
+theorem num_X_inv : (RatFunc.X⁻¹ : RatFunc K).num = 1 :=
+  ((num_eq_and_denom_eq_iff_eq_div isCoprime_one_left Polynomial.monic_X).2
+    (by rw [map_one, algebraMap_X, one_div])).1
+
+/-- The rational function `X⁻¹` has normalized denominator `X`. -/
+@[simp]
+theorem denom_X_inv : (RatFunc.X⁻¹ : RatFunc K).denom = Polynomial.X :=
+  ((num_eq_and_denom_eq_iff_eq_div isCoprime_one_left Polynomial.monic_X).2
+    (by rw [map_one, algebraMap_X, one_div])).2
 
 /-- Evaluating a rational function over `K` at `t ∈ K` divides the values at `t` of its reduced
 numerator and denominator. -/

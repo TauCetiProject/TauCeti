@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
-public import TauCeti.LinearAlgebra.Matrix.ResidueKernel
+public import TauCeti.LinearAlgebra.Matrix.Residue.Kernel
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
@@ -34,6 +34,8 @@ reduction `kⁿ → kⁿ` of an integral representative of `g`, written `ker g` 
   (`Matrix.finrank_residueKer_eq_of_associated_det`).
 * `HeckeRing.GLn.exists_residueKer_minusculeDiagLift_mul_eq`: every `j`-dimensional subspace of
   `kⁿ` is that kernel for some `η_j u` with `u ∈ K₀`.
+* `HeckeRing.GLn.exists_mul_eq_smul_one_and_residueKer_eq`: in particular every subspace of `kⁿ`
+  is the kernel of the reduction of an integral `A` with `A B = ϖ 1` for an integral `B`.
 
 Together, `K₀ g ↦ ker g` is a bijection from the single cosets `K₀ g ⊆ K₀ η_j K₀` to the
 `j`-dimensional subspaces of `kⁿ`, with representatives `η_j u`. The number of left cosets
@@ -94,6 +96,19 @@ theorem exists_residueKer_minusculeDiagLift_mul_eq (hϖ : Irreducible ϖ) {j : �
   refine exists_residueKer_mul_eq (minusculeDiagLift ϖ n j) ?_
   rw [hW, finrank_residueKer_eq_of_associated_det hϖ
     (minusculeDiagLift_mul_minusculeDiagLiftCompl ϖ n j) (by rw [det_minusculeDiagLift ϖ hj])]
+
+/-- **Representatives for the subspaces of the residue space.** For a uniformizer `ϖ`, every
+subspace `W` of `kⁿ` is the kernel of the reduction of an integral matrix `A` with `A B = ϖ 1` for
+an integral `B`: for `W` of dimension `j`, take `A = diag(ϖ^{(j)}, 1^{(n - j)}) u` with
+`u ∈ GL_n(R)`. -/
+theorem exists_mul_eq_smul_one_and_residueKer_eq (hϖ : Irreducible ϖ)
+    (W : Submodule (ResidueField R) (Fin n → ResidueField R)) :
+    ∃ A B : Matrix (Fin n) (Fin n) R, A * B = ϖ • 1 ∧ A.residueKer = W := by
+  obtain ⟨u, hu⟩ := exists_residueKer_minusculeDiagLift_mul_eq hϖ (W := W) rfl
+  refine ⟨_, ((u⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) *
+    minusculeDiagLiftCompl ϖ n (finrank (ResidueField R) W), ?_, hu⟩
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc (u : Matrix (Fin n) (Fin n) R), ← Units.val_mul,
+    mul_inv_cancel, Units.val_one, Matrix.one_mul, minusculeDiagLift_mul_minusculeDiagLiftCompl]
 
 /-- **The double coset `K₀ η_j K₀`.** For `j ≤ n`, an element `g ∈ GL_n(K)` lies in
 `GL_n(R) η_j GL_n(R)` exactly when it is the image of an integral matrix `A` with

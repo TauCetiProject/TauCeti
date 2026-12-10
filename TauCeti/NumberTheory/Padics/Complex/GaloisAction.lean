@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.FieldTheory.Galois.IsometricAction
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
@@ -14,6 +15,8 @@ import TauCeti.Topology.Algebra.Valued.NormedValued
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Topology.Algebra.UniformRing
 
 /-!
 # The Galois action on `ℂ_p`
@@ -68,6 +71,8 @@ its siblings restate them for the action instance search finds.
   `TauCeti.PadicComplexInt.galoisEquiv_symm_sub_pow_mem_maximalIdeal`: the
   induced ring automorphism of `𝓞_ℂ_[p]` and extension of a Frobenius congruence from
   `PadicAlgCl p`.
+* `TauCeti.PadicComplexInt.galoisEquiv_apply_eq_pow_of_pow_eq_one`: on the `p^k`-th roots of
+  unity in `𝓞_ℂ_[p]`, the action is exponentiation by the reduction of the cyclotomic character.
 
 ## References
 
@@ -162,6 +167,28 @@ noncomputable def galoisEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
 theorem galoisEquiv_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞_ℂ_[p]) :
     ((galoisEquiv σ a : 𝓞_ℂ_[p]) : ℂ_[p]) = σ • (a : ℂ_[p]) := by
   rfl
+
+/-- On each `p^k`-th root of unity in the integers of `ℂ_p`, the extended Galois action is
+exponentiation by the reduction of the cyclotomic character of the algebraic closure. -/
+theorem galoisEquiv_apply_eq_pow_of_pow_eq_one (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
+    {k : ℕ} {z : 𝓞_ℂ_[p]} (hz : z ^ (p ^ k) = 1) :
+    galoisEquiv σ z =
+      z ^ ((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val.toZModPow k).val := by
+  let : NeZero (p ^ k) := ⟨pow_ne_zero _ (Fact.out : p.Prime).ne_zero⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl p) (p ^ k)
+  let j : PadicAlgCl p →+* ℂ_[p] := UniformSpace.Completion.coeRingHom
+  have hζ' : IsPrimitiveRoot (j ζ) (p ^ k) :=
+    hζ.map_of_injective (f := j) (fun _ _ h ↦ UniformSpace.Completion.coe_inj.mp h)
+  have hz' : (z : ℂ_[p]) ^ (p ^ k) = 1 := by
+    exact_mod_cast congrArg ((↑) : 𝓞_ℂ_[p] → ℂ_[p]) hz
+  obtain ⟨a, _, ha⟩ := hζ'.eq_pow_of_pow_eq_one hz'
+  have hzj : (z : ℂ_[p]) = j (ζ ^ a) := by rw [map_pow, ha]
+  have hza : (ζ ^ a) ^ (p ^ k) = 1 := by rw [pow_right_comm, hζ.pow_eq_one, one_pow]
+  apply Subtype.ext
+  rw [galoisEquiv_apply_coe, SubmonoidClass.coe_pow, hzj, ← map_pow]
+  simpa only [j, UniformSpace.Completion.coeRingHom_apply,
+    UniformSpace.Completion.algEquiv_smul_coe, AlgEquiv.coe_toRingEquiv] using
+    congrArg j (cyclotomicCharacter.spec p σ.toRingEquiv (ζ ^ a) hza)
 
 /-- If `a : 𝓞_ℂ_[p]` has the same image in `ℂ_[p]` as `x : PadicAlgCl p`, then `galoisEquiv σ`
 fixes `a` if and only if `σ` fixes `x`. -/

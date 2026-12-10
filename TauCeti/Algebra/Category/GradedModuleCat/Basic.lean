@@ -101,6 +101,15 @@ theorem regular_grading_piece [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 
     (regular (𝒜 := 𝒜)).grading.piece p = 𝒜 p :=
   congrFun (InternalGrading.ofDecomposition_piece 𝒜) p
 
+/-- A nontrivial graded module has a nonzero homogeneous element. -/
+theorem exists_ne_zero_mem_piece (M : GradedModuleCat.{v} 𝒜) [Nontrivial M] :
+    ∃ d, ∃ m ∈ M.grading.piece d, m ≠ 0 := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : M)
+  by_contra! h
+  exact hx (_root_.DirectSum.Decomposition.inductionOn M.grading.piece
+    (motive := fun y : M ↦ y = 0) rfl (fun y ↦ h _ y y.property)
+    (fun _ _ hy hz ↦ by rw [hy, hz, add_zero]) x)
+
 /-- A morphism of graded `𝒜`-modules: an `A`-linear map of degree zero. -/
 structure Hom (M N : GradedModuleCat.{v} 𝒜) where
   /-- The underlying `A`-linear map. -/

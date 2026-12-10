@@ -57,6 +57,8 @@ of `u`.
   `a ^ n ∣ b ^ n ↔ a ∣ b` in `R`.
 * `IsIntegrallyClosedIn.exists_algebraMap_eq_of_pow_eq_algebraMap`: an element of `A` some nonzero
   power of which is the image of a unit of `R` is itself the image of a unit of `R`.
+* `IsIntegrallyClosedIn.exists_algebraMap_eq_of_add_eq_of_mul_eq`: an element of `A` which,
+  together with some `y ∈ A`, has sum and product in the image of `R` is itself in that image.
 * `IsIntegrallyClosedIn.exists_units_map_eq_of_zpow_eq`: the same for unit groups and integer
   exponents, i.e. `Rˣ` is saturated in `Aˣ`.
 * `IsIntegrallyClosedIn.of_ringEquiv`: transport along a semilinear ring isomorphism.
@@ -143,6 +145,17 @@ theorem exists_algebraMap_eq_of_pow_eq_algebraMap {n : ℕ} (hn : n ≠ 0) {x : 
     (h ▸ isIntegral_algebraMap)
   have ha : a ^ n = w := IsIntegralClosure.algebraMap_injective R R A (by rw [map_pow, h])
   exact ⟨((isUnit_pow_iff hn).mp (ha ▸ w.isUnit)).unit, rfl⟩
+
+open Polynomial in
+/-- If `R` is integrally closed in `A` and `x, y ∈ A` have sum and product in the image of `R`,
+then `x` is itself the image of an element of `R`: it is a root of the monic polynomial
+`X ^ 2 - (x + y) X + x y` over `R`. -/
+theorem exists_algebraMap_eq_of_add_eq_of_mul_eq {x y : A} {s p : R}
+    (hs : x + y = algebraMap R A s) (hp : x * y = algebraMap R A p) :
+    ∃ r : R, algebraMap R A r = x := by
+  refine isIntegral_iff.mp ⟨X ^ 2 - C s * X + C p, by monicity!, ?_⟩
+  simp only [eval₂_add, eval₂_sub, eval₂_pow, eval₂_X, eval₂_mul, eval₂_C, ← hs, ← hp]
+  ring
 
 /-- If `R` is integrally closed in `A`, a unit of `A` some nonzero integer power of which comes from
 `Rˣ` itself comes from `Rˣ`: the image of `Rˣ` in `Aˣ` is saturated. This is the unit-group,

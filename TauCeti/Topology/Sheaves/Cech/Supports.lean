@@ -11,7 +11,6 @@ public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 public import TauCeti.Topology.Sheaves.InfFunctor
 public import TauCeti.Topology.Sheaves.SupportedCohomology
-import TauCeti.Topology.Category.TopCat.Opens
 
 /-!
 # Čech cohomology with supports
@@ -54,8 +53,6 @@ maps `Hⁿ_S(X; P) ⟶ Hⁿ(X; P)` and `Hⁿ_c(X; P) ⟶ Hⁿ(X; P)`. Throughout
 * `TauCeti.Topology.supportedSections A S`: the presheaf `Γ_S P` of sections supported in `S`, as
   a functor of `P`, with its inclusion `TauCeti.Topology.supportedSectionsι A S` into `P`.
 * `TauCeti.Topology.supportedSectionsMap`: the enlargement of supports `Γ_S P ⟶ Γ_S' P`.
-* `TauCeti.Topology.supportedSectionsRestrictIso`: restricting `Γ_S P` to an open subset `W` gives
-  the sections of `P|_W` supported in the trace of `S` on `W`.
 * `TauCeti.Topology.supportedCechCohomology X A n`: `Hⁿ_S(X; P)`, as a functor of `S` and `P`.
 * `TauCeti.Topology.supportedCechCohomologyToCech X A n`: forgetting supports,
   `Hⁿ_S(X; P) ⟶ Hⁿ(X; P)`.
@@ -177,6 +174,16 @@ theorem supportedSectionsι_app_app_comp_map (S : Closeds X) (P : (Opens X)ᵒ�
   simp only [NatTrans.comp_app, complRestriction_app_app, NatTrans.app_zero] at this
   exact this
 
+/-- A section supported in `S` restricts to zero on every open disjoint from `S`. -/
+@[reassoc]
+theorem supportedSectionsι_app_app_comp_map_eq_zero (S : Closeds X) (P : (Opens X)ᵒᵖ ⥤ A)
+    {O W : Opens X} (g : O ⟶ W) (hO : Disjoint (O : Set X) S) :
+    ((supportedSectionsι A S).app P).app (op W) ≫ P.map g.op = 0 := by
+  have hg : g = homOfLE (le_inf g.le fun x hx hxS ↦ Set.disjoint_left.1 hO hx hxS) ≫
+      S.complInclusion W :=
+    Subsingleton.elim _ _
+  rw [hg, op_comp, P.map_comp, supportedSectionsι_app_app_comp_map_assoc, zero_comp]
+
 /-- The presheaf of sections of `P` supported in `S` is the kernel of the restriction of `P` to
 the complements `W ∖ S`. -/
 def isLimitSupportedSectionsObj (S : Closeds X) (P : (Opens X)ᵒᵖ ⥤ A) :
@@ -293,110 +300,6 @@ instance supportedSections_linear (R : Type*) [Semiring R] [Linear R A] :
     (supportedSections A S).Linear R where
   map_smul {_ Q} _ _ := by
     simp [← cancel_mono ((supportedSectionsι A S).app Q)]
-
-/-! ### Restriction to an open subset -/
-
-section Restrict
-
-variable (W : Opens X) {S} {S' : Closeds ((Opens.toTopCat X).obj W)}
-
-/-- Over an open `V ⊆ W`, the sections of `P` supported in `S` are the sections of the
-restriction of `P` to `W` supported in the trace `S'` of `S`: both are the kernel of the
-restriction from `V` to `V ∖ S`. -/
-private def supportedSectionsRestrictIsoApp
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S)
-    (P : (Opens X)ᵒᵖ ⥤ A) (V : (Opens ((Opens.toTopCat X).obj W))ᵒᵖ) :
-    ((supportedSections A S).obj P).obj (op (W.isOpenEmbedding.isOpenMap.functor.obj V.unop)) ≅
-      ((supportedSections A S').obj (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)).obj V := by
-  refine IsLimit.conePointUniqueUpToIso (KernelFork.isLimitOfIsLimitOfIff'
-    (isLimitSupportedSectionsObjObj S P _)
-    ((W.isOpenEmbedding.isOpenMap.functor.op ⋙ P).map (S'.complInclusion V.unop).op) fun _ φ ↦ ?_)
-    (isLimitSupportedSectionsObjObj S' (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) V.unop)
-  -- the two restrictions differ by the identification of their targets
-  have e := Opens.isOpenMap_functor_obj_inf_compl h V.unop
-  have : (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P).map (S'.complInclusion V.unop).op =
-      P.map (S.complInclusion _).op ≫ P.map (eqToHom e).op := by
-    rw [Functor.comp_map, ← P.map_comp]
-    exact congrArg P.map (Subsingleton.elim _ _)
-  rw [this, ← Category.assoc]
-  exact (Preadditive.IsIso.comp_right_eq_zero _ (P.map (eqToHom e).op)).symm
-
-@[reassoc]
-private lemma supportedSectionsRestrictIsoApp_hom_comp_ι
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S) (P : (Opens X)ᵒᵖ ⥤ A)
-    (V : (Opens ((Opens.toTopCat X).obj W))ᵒᵖ) :
-    (supportedSectionsRestrictIsoApp W h P V).hom ≫
-        ((supportedSectionsι A S').app (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)).app V =
-      ((supportedSectionsι A S).app P).app (op (W.isOpenEmbedding.isOpenMap.functor.obj V.unop)) :=
-  IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingParallelPair.zero
-
-variable (A) in
-/-- **Supported sections commute with restriction to an open subset.** For an open `W` of `X`,
-a closed subset `S` of `X` and its trace `S'` on `W`, the restriction to `W` of the presheaf
-`Γ_S P` of sections supported in `S` is the presheaf of sections of `P|_W` supported in `S'`.
-Here `P|_W` evaluates `P` on the images in `X` of the opens of `W`, and no relation between `S`
-and `W` is needed. -/
-def supportedSectionsRestrictIso (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S)
-    (P : (Opens X)ᵒᵖ ⥤ A) :
-    W.isOpenEmbedding.isOpenMap.functor.op ⋙ (supportedSections A S).obj P ≅
-      (supportedSections A S').obj (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) :=
-  NatIso.ofComponents (supportedSectionsRestrictIsoApp W h P) fun {V V'} f ↦ by
-    obtain ⟨V'⟩ := V'
-    rw [← cancel_mono (((supportedSectionsι A S').app _).app (op V')), Category.assoc,
-      Category.assoc, supportedSectionsRestrictIsoApp_hom_comp_ι,
-      ((supportedSectionsι A S').app _).naturality,
-      supportedSectionsRestrictIsoApp_hom_comp_ι_assoc]
-    exact ((supportedSectionsι A S).app P).naturality _
-
-/-- `supportedSectionsRestrictIso` is compatible with the inclusions of the supported sections
-into the presheaves. -/
-@[reassoc (attr := simp)]
-theorem supportedSectionsRestrictIso_hom_app_comp_supportedSectionsι_app_app
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S) (P : (Opens X)ᵒᵖ ⥤ A)
-    (V : (Opens ((Opens.toTopCat X).obj W))ᵒᵖ) :
-    (supportedSectionsRestrictIso A W h P).hom.app V ≫
-        ((supportedSectionsι A S').app (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P)).app V =
-      ((supportedSectionsι A S).app P).app (op (W.isOpenEmbedding.isOpenMap.functor.obj V.unop)) :=
-  supportedSectionsRestrictIsoApp_hom_comp_ι W h P V
-
-/-- `supportedSectionsRestrictIso` is natural in the presheaf. -/
-@[reassoc]
-theorem supportedSectionsRestrictIso_hom_naturality
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S)
-    {P Q : (Opens X)ᵒᵖ ⥤ A} (β : P ⟶ Q) :
-    Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op ((supportedSections A S).map β) ≫
-        (supportedSectionsRestrictIso A W h Q).hom =
-      (supportedSectionsRestrictIso A W h P).hom ≫
-        (supportedSections A S').map
-          (Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op β) := by
-  ext ⟨V⟩
-  rw [← cancel_mono (((supportedSectionsι A S').app _).app (op V))]
-  have h₁ := congr_app ((supportedSectionsι A S').naturality
-    (Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op β)) (op V)
-  have h₂ := congr_app ((supportedSectionsι A S).naturality β)
-    (op (W.isOpenEmbedding.isOpenMap.functor.obj V))
-  simp only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.id_map, Category.assoc]
-    at h₁ h₂ ⊢
-  rw [h₁, supportedSectionsRestrictIso_hom_app_comp_supportedSectionsι_app_app_assoc,
-    supportedSectionsRestrictIso_hom_app_comp_supportedSectionsι_app_app]
-  exact h₂
-
-/-- `supportedSectionsRestrictIso` is compatible with the enlargements of supports. -/
-@[reassoc]
-theorem whiskerLeft_supportedSectionsMap_app_comp_supportedSectionsRestrictIso_hom
-    {T : Closeds X}
-    {T' : Closeds ((Opens.toTopCat X).obj W)} (hST : S ≤ T) (hST' : S' ≤ T')
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S)
-    (h' : (T' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' T) (P : (Opens X)ᵒᵖ ⥤ A) :
-    Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op
-          ((supportedSectionsMap A hST).app P) ≫ (supportedSectionsRestrictIso A W h' P).hom =
-      (supportedSectionsRestrictIso A W h P).hom ≫
-        (supportedSectionsMap A hST').app (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) := by
-  ext ⟨V⟩
-  rw [← cancel_mono (((supportedSectionsι A T').app _).app (op V))]
-  simp
-
-end Restrict
 
 end Supported
 

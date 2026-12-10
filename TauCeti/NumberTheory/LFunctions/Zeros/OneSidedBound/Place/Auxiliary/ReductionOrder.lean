@@ -12,7 +12,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LogCard
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TowerDegreeBounds
 import TauCeti.NumberTheory.ModularForms.ThetaLift.ChosenGroupOrder
 import TauCeti.NumberTheory.NumberField.Ideal.LogNorm
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
@@ -130,18 +129,6 @@ theorem log_natCard_auxiliaryReduction_le (n : ℕ) :
 private theorem twiceTowerDeg_le :
     ((2 * towerDeg (22 * D.e) : ℕ) : ℝ) ≤ (x : ℝ) ^ 11 * log (D.b : ℝ) := by
   have hL := D.sixty_four_le_log_b
-  have hC : (64 : ℝ) ≤ P.constantBound C := (le_max_left _ _).trans (P.max_le_constantBound C)
-  have hdeep : (10 : ℝ) ^ 7 ≤ log (log (D.b : ℝ)) := by linarith only [D.constant_le, hC]
-  have hxx₁ : x ≤ D.x₁ := D.x_le_x₁_and_x₁_le_b.1
-  have hscale : log (x : ℝ) ^ 6 ≤ log (D.b : ℝ) :=
-    (pow_le_pow_left₀ (log_natCast_nonneg x)
-      (log_le_log (Nat.cast_pos.mpr D.x_pos) (Nat.cast_le.mpr hxx₁)) 6).trans D.log_x₁_pow_le
-  have hdyadic : (2 : ℝ) ^ (22 * D.e) ≤ (4 * (x : ℝ)) ^ 11 := by
-    have hsq : ((2 : ℝ) ^ D.e) ^ 2 ≤ 4 * x := by exact_mod_cast D.chainLength_sq_mem.2
-    calc
-      _ = (((2 : ℝ) ^ D.e) ^ 2) ^ 11 := by
-        rw [← pow_mul, ← pow_mul, Nat.mul_comm 22 D.e]
-      _ ≤ _ := pow_le_pow_left₀ (by positivity) hsq 11
   -- Count the quadratic base in the tower bound: the logarithmic exponent leaves room for two.
   have hsqrt : 2 ≤ √(log (D.b : ℝ)) := le_sqrt_of_sq_le (by linarith)
   have hroot : log (D.b : ℝ) ^ (1 / 5 : ℝ) ≤ √(log (D.b : ℝ)) := by
@@ -155,7 +142,7 @@ private theorem twiceTowerDeg_le :
   calc
     _ ≤ 2 * ((x : ℝ) ^ 11 * log (D.b : ℝ) ^ (1 / 5 : ℝ)) := by
       gcongr
-      exact towerDeg_le_pow_mul_log_rpow hdyadic hscale hdeep
+      exact D.towerDeg_le_pow_mul_log_rpow
     _ = (x : ℝ) ^ 11 * (2 * log (D.b : ℝ) ^ (1 / 5 : ℝ)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hlog (by positivity)
 

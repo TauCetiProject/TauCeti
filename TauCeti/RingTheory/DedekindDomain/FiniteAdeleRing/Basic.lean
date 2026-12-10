@@ -76,6 +76,8 @@ approximates `a`.
   `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_integralAdeles_iff`: the diagonal image of
   `x : K` is an `S`-integral finite adele if and only if `x` is an `S`-integer, and an integral
   finite adele if and only if `x` lies in `R`.
+* `IsDedekindDomain.FiniteAdeleRing.coe_algebraMap_integralAdeles`: the image of `y ∈ R` in the
+  integral finite adeles, as a finite adele, is the image of `y` through `K`.
 * `IsDedekindDomain.FiniteAdeleRing.mul_nonZeroDivisor_mem_integralAdeles`: a finite adele has a
   common denominator in `R`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_mem_nonZeroDivisors_forall_mul_mem_integralAdeles`: so
@@ -395,6 +397,13 @@ theorem algebraMap_mem_integralAdeles_iff (x : K) :
     algebraMap K (FiniteAdeleRing R K) x ∈ integralAdeles R K ↔ x ∈ (algebraMap R K).range := by
   rw [← sIntegralAdeles_empty, algebraMap_mem_sIntegralAdeles_iff, Set.mem_integer_empty_iff,
     RingHom.mem_range]
+
+/-- The image of `y ∈ R` in the integral finite adeles, viewed as a finite adele, is the
+image of `y` in `K` viewed as a principal finite adele. -/
+theorem coe_algebraMap_integralAdeles (y : R) :
+    (algebraMap R (integralAdeles R K) y : FiniteAdeleRing R K) =
+      algebraMap K (FiniteAdeleRing R K) (algebraMap R K y) := by
+  rw [Subalgebra.coe_algebraMap, ← IsScalarTower.algebraMap_apply]
 
 /-- Subtracting the diagonal image of `x + y`, for `y ∈ R`, from a finite adele that is integral
 after subtracting the diagonal image of `x` keeps it integral. -/

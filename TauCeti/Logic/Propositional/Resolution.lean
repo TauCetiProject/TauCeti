@@ -133,6 +133,14 @@ theorem subset_resolve_of_subset_right (hD : D' ⊆ D) (hl : l.negate ∉ D') :
 theorem vars_resolve_subset : (resolve C D l).vars ⊆ C.vars ∪ D.vars :=
   by simpa using Clause.vars_mono (resolve_subset_union (l := l))
 
+/-- The variable of `l` does not occur in the resolvent on `l` of a clause without the negation
+of `l` and a clause without `l`. -/
+theorem fst_notMem_vars_resolve (hC : l.negate ∉ C) (hD : l ∉ D) :
+    l.1 ∉ (resolve C D l).vars := by
+  rw [resolve_def, Clause.vars_union, Finset.mem_union, not_or]
+  exact ⟨mt Clause.fst_mem_vars_erase_iff.1 hC,
+    mt Clause.fst_mem_vars_erase_iff.1 (by rwa [Literal.negate_negate])⟩
+
 /-- Soundness of the resolution rule: an assignment satisfying `C` and `D` satisfies their
 resolvent on any literal. -/
 theorem satisfies_resolve (hC : Satisfies τ C) (hD : Satisfies τ D) (l : Literal V) :

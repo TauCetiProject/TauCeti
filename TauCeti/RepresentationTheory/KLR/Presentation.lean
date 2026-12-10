@@ -277,6 +277,11 @@ theorem commute_y (r s : Fin n) :
   simpa [commute_iff_eq]
     using mkAlgHom_rel (Rel.dots (P := P) r s)
 
+/-- Evaluation of polynomials at the dots is multiplicative, since the dots commute. -/
+theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
+    orderedProdEval (y (P := P)) (p * q) = orderedProdEval y p * orderedProdEval y q :=
+  orderedProdEval_mul_of_pairwise_commute (fun a b _ => commute_y a b) p q
+
 /-- A crossing commutes with dots on the other strands. -/
 theorem commute_psi_y (r : Fin (n - 1)) (s : Fin n)
       (h₀ : (s : ℕ) ≠ r) (h₁ : (s : ℕ) ≠ r + 1) :

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Lattice
+public import TauCeti.CategoryTheory.Thin
 public import TauCeti.Order.CompleteLattice.MulticoequalizerDiagram
 public import TauCeti.Topology.Sheaves.CoverSystems
 public import TauCeti.Topology.Sheaves.KSheaf.ShortExact
@@ -49,7 +51,11 @@ mapping cone, the Čech cone along `W` at `Y`, is acyclic.
 ## Main definitions
 
 * `TopCat.KPresheaf.restrictInf F M`: the restriction `K ↦ F(M ∩ K)` of `F` to the intersections
-  with `M`, with the restriction maps `TopCat.KPresheaf.infRestriction F M : F ⟶ F(M ∩ -)`.
+  with `M`, with the restriction maps `TopCat.KPresheaf.infRestriction F M : F ⟶ F(M ∩ -)` and
+  `TopCat.KPresheaf.restrictInfMap F h : F(M ∩ -) ⟶ F(M' ∩ -)` for `M' ⊆ M`. On a compact space,
+  `TopCat.KPresheaf.prodFunctorCompIsoRestrictInf` identifies it with the composite of `F` with the
+  categorical product `M ⨯ -`, and `TopCat.KPresheaf.restrictInfTopIso` identifies `F(X ∩ -)` with
+  `F`.
 * `TopCat.KPresheaf.cechCone F W`: the iterated mapping cone of the restrictions of `F` to the
   members of a finite family `W` of compact sets.
 
@@ -121,6 +127,63 @@ def infRestriction : F ⟶ F.restrictInf M where
 @[simp]
 theorem infRestriction_app (K : (Compacts X)ᵒᵖ) :
     (F.infRestriction M).app K = F.map (opHomOfLE (inf_le_right : M ⊓ K.unop ≤ K.unop)) :=
+  (rfl)
+
+variable {M} in
+/-- The restrictions `F(M ∩ K) ⟶ F(M' ∩ K)` for `M' ⊆ M`, as a morphism `F(M ∩ -) ⟶ F(M' ∩ -)` of
+K-presheaves. -/
+@[expose] def restrictInfMap {M' : Compacts X} (h : M' ≤ M) :
+    F.restrictInf M ⟶ F.restrictInf M' where
+  app K := F.map (opHomOfLE (inf_le_inf_right K.unop h))
+  naturality _ _ _ := by
+    simp only [restrictInf_map]
+    exact F.map_comp_map_eq_map_comp_map _ _ _ _
+
+variable {M} in
+@[simp]
+theorem restrictInfMap_app {M' : Compacts X} (h : M' ≤ M) (K : (Compacts X)ᵒᵖ) :
+    (F.restrictInfMap h).app K = F.map (opHomOfLE (inf_le_inf_right K.unop h)) :=
+  (rfl)
+
+variable [CompactSpace X]
+
+/-- On a compact space, the restriction `F(M ∩ -)` is the composite of `F` with the product
+functor `M ⨯ -`, since the categorical product of compact sets is their intersection. -/
+def prodFunctorCompIsoRestrictInf : (prod.functor.obj M).op ⋙ F ≅ F.restrictInf M :=
+  NatIso.ofComponents (fun K ↦ F.mapIso (eqToIso (CompleteLattice.prod_eq_inf M K.unop)).symm.op)
+    fun _ ↦ by
+    simp only [Functor.comp_map, Functor.mapIso_hom, restrictInf_map]
+    exact F.map_comp_map_eq_map_comp_map _ _ _ _
+
+@[simp]
+theorem prodFunctorCompIsoRestrictInf_hom_app (K : (Compacts X)ᵒᵖ) :
+    (F.prodFunctorCompIsoRestrictInf M).hom.app K =
+      F.map (opHomOfLE (CompleteLattice.prod_eq_inf M K.unop).ge) :=
+  F.congr_map (Subsingleton.elim _ _)
+
+@[simp]
+theorem prodFunctorCompIsoRestrictInf_inv_app (K : (Compacts X)ᵒᵖ) :
+    (F.prodFunctorCompIsoRestrictInf M).inv.app K =
+      F.map (opHomOfLE (CompleteLattice.prod_eq_inf M K.unop).le) :=
+  F.congr_map (Subsingleton.elim _ _)
+
+/-- On a compact space, the restriction `F(X ∩ -)` to the intersections with the whole space is
+`F`. -/
+def restrictInfTopIso : F.restrictInf ⊤ ≅ F :=
+  NatIso.ofComponents (fun K ↦ F.mapIso (iso_of_both_ways
+    (homOfLE (le_inf le_top le_rfl) : K.unop ⟶ ⊤ ⊓ K.unop) (homOfLE inf_le_right)).op) fun _ ↦ by
+    simp only [Functor.mapIso_hom, restrictInf_map]
+    exact F.map_comp_map_eq_map_comp_map _ _ _ _
+
+@[simp]
+theorem restrictInfTopIso_hom_app (K : (Compacts X)ᵒᵖ) :
+    F.restrictInfTopIso.hom.app K =
+      F.map (opHomOfLE (le_inf le_top le_rfl : K.unop ≤ ⊤ ⊓ K.unop)) :=
+  (rfl)
+
+@[simp]
+theorem restrictInfTopIso_inv_app (K : (Compacts X)ᵒᵖ) :
+    F.restrictInfTopIso.inv.app K = F.map (opHomOfLE (inf_le_right : ⊤ ⊓ K.unop ≤ K.unop)) :=
   (rfl)
 
 end Restriction

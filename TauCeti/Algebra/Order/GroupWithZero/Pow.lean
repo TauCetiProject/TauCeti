@@ -38,6 +38,8 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
   `(m, n)` and `(m', n')` are proportional.
 * `TauCeti.pow_le_max_one_pow`: `c ^ m ≤ max 1 c ^ n` for `0 ≤ c` and `m ≤ n`.
 * `TauCeti.pow_le_max_one_pow_pow`: `c ^ m ≤ (max 1 c ^ k) ^ n` for `0 ≤ c` and `m ≤ k * n`.
+* `TauCeti.zpow_le_max_endpoints`: on a positive interval, an integer power is bounded above by
+  the larger of its endpoint values.
 * `TauCeti.mul_mul_pow_le_sq_mul_pow`: `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n` when `a ≤ r ^ n` and
   `0 ≤ r * b`.
 * `TauCeti.le_one_sup_of_pow_le_pow_mul`: if `n < m` and `x ^ m ≤ x ^ n * K`, then `x ≤ 1 ⊔ K`.
@@ -89,6 +91,21 @@ theorem pow_le_max_one_pow_pow {M₀ : Type*} [MonoidWithZero M₀] [LinearOrder
     c ^ m ≤ (max 1 c ^ k) ^ n := by
   rw [← pow_mul]
   exact pow_le_max_one_pow hc h
+
+/-- On a positive interval, every integer power is bounded by the larger endpoint power. -/
+theorem zpow_le_max_endpoints {G₀ : Type*} [GroupWithZero G₀] [LinearOrder G₀]
+    [PosMulMono G₀] [MulPosMono G₀] {r ρ s : G₀} (hr : 0 < r) (hrρ : r ≤ ρ) (hρs : ρ ≤ s)
+    (n : ℤ) : ρ ^ n ≤ max (r ^ n) (s ^ n) := by
+  cases n with
+  | ofNat k =>
+    simp only [Int.ofNat_eq_natCast, zpow_natCast]
+    exact le_max_of_le_right (pow_le_pow_left₀ (hr.le.trans hrρ) hρs k)
+  | negSucc k =>
+    have := PosMulMono.toPosMulReflectLT (α := G₀)
+    have := MulPosMono.toMulPosReflectLT (α := G₀)
+    simp only [zpow_negSucc, ← inv_pow]
+    exact le_max_of_le_left
+      (pow_le_pow_left₀ (inv_nonneg.2 (hr.le.trans hrρ)) (inv_anti₀ hr hrρ) _)
 
 /-- In a preordered commutative monoid with zero, if `a ≤ r ^ n` and `0 ≤ r * b`, then
 `a * (r * b) ^ n ≤ (r ^ 2 * b) ^ n`. -/

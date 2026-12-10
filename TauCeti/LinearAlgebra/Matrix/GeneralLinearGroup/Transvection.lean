@@ -16,7 +16,7 @@ public import Mathlib.GroupTheory.NoncommCoprod
 -- `Matrix.GeneralLinearGroup.transvection` occurs in the bridge statement below.
 public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 -- Non-public: the diagonal-matrix-unit product law is used only in a proof below.
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 

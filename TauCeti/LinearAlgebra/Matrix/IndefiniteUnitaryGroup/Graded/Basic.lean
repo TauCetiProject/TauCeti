@@ -796,6 +796,17 @@ theorem stringMap_mul_formAdjoint_stringMap (hN : IsUnit N) (hN' : star N = N)
 
 end Adjoint
 
+/-! ### Action of the string map -/
+
+/-- The string map ignores the definite summand, vanishes there in the target, and takes its
+coordinate at `b` from `b.castSucc` in the source string. -/
+theorem stringMap_mulVec [Ring R] [Fintype X] (N c : R) (v : X ⊕ Fin (s + 1) → R) :
+    stringMap X X' s N c *ᵥ v =
+      Sum.elim (0 : X' → R) (fun b : Fin s ↦ stringMapCoeff s N c b * v (.inr b.castSucc)) := by
+  ext (x | b)
+  · simp [mulVec_apply_eq_sum]
+  · simp [mulVec_apply_eq_sum, Fintype.sum_sum_type, Finset.sum_ite_eq', ite_mul]
+
 /-! ### String powers -/
 
 section StringPowers

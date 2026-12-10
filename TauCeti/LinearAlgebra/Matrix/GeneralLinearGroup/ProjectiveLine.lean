@@ -63,6 +63,8 @@ hold there too.
 
 * `TauCeti.GL2Borel.stabilizer_infty`: the Borel subgroup is the stabilizer of `∞` for the Möbius
   action of `GL₂(F)` on `OnePoint F`.
+* `TauCeti.GL2Borel.stabilizer_mk_infty`: equivalently, it is the stabilizer of `[1 : 0]` in the
+  projectivization `ℙ F (Fin 2 → F)`.
 * `TauCeti.GL2Borel.quotientEquivOnePoint_smul`: that identification is equivariant, whence
   `TauCeti.GL2Borel.natCard_fixedCosets_eq_ncard`, the fixed cosets of `g` are counted by its fixed
   points on `OnePoint F`.
@@ -219,6 +221,19 @@ end OnePointModel
 section Field
 
 variable {F : Type u} [Field F]
+
+variable (F) in
+/-- **The Borel subgroup is the stabilizer of `[1 : 0]`** for the action of `GL₂(F)` on the
+projectivization `ℙ F (Fin 2 → F)`: this is `TauCeti.GL2Borel.stabilizer_infty` transported along
+`OnePoint.equivProjectivization`, which sends `∞` to `[1 : 0]`. -/
+theorem stabilizer_mk_infty :
+    MulAction.stabilizer (GL (Fin 2) F) (Projectivization.mk F ![(1 : F), 0] (by simp)) =
+      GL2Borel F := by
+  classical
+  ext g
+  rw [← OnePoint.equivProjectivization_apply_infinity, MulAction.mem_stabilizer_iff,
+    ← OnePoint.equivProjectivization_smul, Equiv.apply_eq_iff_eq, ← MulAction.mem_stabilizer_iff,
+    stabilizer_infty]
 
 /-- **An upper-triangular element with distinct diagonal entries fixes exactly two cosets**: the
 Borel subgroup itself, and the line spanned by the second eigenvector. -/

@@ -102,6 +102,9 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   map are homogeneous submodules.
 * `LinearMap.IsHomogeneous.map_piece_eq_inf_range`: a homogeneous map of degree `r` carries the
   degree-`p` piece onto the degree-`(p + r)` part of its image.
+* `LinearMap.IsHomogeneous.exists_mem_range_eq_of_comp_eq`: a homogeneous element of the image of
+  a homogeneous map, fixed by a projection compatible with the map, lifts to a homogeneous element
+  of the image of the matching projection.
 * `TauCeti.exists_relative_boundary_of_comp`: relative cycles of a map factoring through a relative
   quasi-isomorphism, along a map inducing an isomorphism on homology, are relative boundaries.
 * `TauCeti.exists_relative_boundary_of_forall_homogeneous`: for maps of graded modules with
@@ -585,6 +588,24 @@ theorem _root_.LinearMap.IsHomogeneous.map_piece_eq_inf_range {g : M →ₗ[R] N
   rintro y ⟨hy, x, rfl⟩
   exact ⟨DirectSum.decompose ℳ x p, SetLike.coe_mem _, by
     rw [hg.map_decompose, DirectSum.decompose_of_mem_same 𝓝 hy]⟩
+
+/-- **Homogeneous lifts through a map compatible with projections.** Let `f` be homogeneous of
+degree `r`, and let `P` and `Q` be degree-zero homogeneous endomorphisms with
+`f ∘ P = Q ∘ f`, such as projections onto matching summands. An element `y` of the image of `f`
+of degree `p + r` fixed by `Q` is the image of an element of degree `p` in the image of `P`: the
+image under `P` of the degree-`p` component of any preimage of `y`. -/
+theorem _root_.LinearMap.IsHomogeneous.exists_mem_range_eq_of_comp_eq
+    {ℳ : ι → Submodule R M} [DirectSum.Decomposition ℳ]
+    {𝓝 : ι → Submodule R N} [DirectSum.Decomposition 𝓝] (hf : LinearMap.IsHomogeneous f ℳ 𝓝 r)
+    {P : M →ₗ[S] M} {Q : N →ₗ[S] N} (hP : LinearMap.IsHomogeneous P ℳ ℳ 0)
+    (hPQ : f ∘ₗ P = Q ∘ₗ f) {p : ι} {y : N} (hy : y ∈ 𝓝 (p + r))
+    (hyf : y ∈ _root_.LinearMap.range f) (hQy : Q y = y) :
+    ∃ x ∈ ℳ p, x ∈ _root_.LinearMap.range P ∧ f x = y := by
+  obtain ⟨w, rfl⟩ := hyf
+  refine ⟨P (DirectSum.decompose ℳ w p), by simpa using hP.map_mem (SetLike.coe_mem _),
+    _root_.LinearMap.mem_range_self _ _, ?_⟩
+  rw [← _root_.LinearMap.comp_apply, hPQ, _root_.LinearMap.comp_apply, hf.map_decompose,
+    DirectSum.decompose_of_mem_same 𝓝 hy, hQy]
 
 variable {G : InternalGrading R M ι} {H : InternalGrading R N ι}
 

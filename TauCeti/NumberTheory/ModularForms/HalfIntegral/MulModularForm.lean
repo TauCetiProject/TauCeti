@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.DiamondOperators
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
 # Products of half-integral-weight forms with integral-weight forms
@@ -115,7 +116,7 @@ theorem mul_modularForm_apply_smul (f : HalfIntegralForm k Γ)
 
 /-- The cusp quotient of `f g` in weight `k + l + 1/2` at `A = (a b; c d)` is the cusp quotient of
 `f` in weight `k + 1/2` times the norm of the weight-`l` slash of `g` by `A`. -/
-private theorem norm_mul_div_eq (f g : ℍ → ℂ) (A : SL(2, ℤ)) (z : ℍ) :
+theorem norm_mul_apply_smul_div (f g : ℍ → ℂ) (A : SL(2, ℤ)) (z : ℍ) :
     ‖(f * g) (A • z)‖ / ‖denom A z‖ ^ ((2 * ((k + l : ℕ) : ℝ) + 1) / 2) =
       ‖f (A • z)‖ / ‖denom A z‖ ^ ((2 * k + 1 : ℝ) / 2) * ‖(g ∣[(l : ℤ)] A) z‖ := by
   have hD : 0 < ‖denom A z‖ := norm_pos_iff.mpr (denom_ne_zero A z)
@@ -136,7 +137,7 @@ theorem BoundedAtCusps.mul_modularForm [Γ.FiniteIndex] {f : ℍ → ℂ} (hf : 
     boundedAtCusps_iff.mpr fun A ↦ by
   refine (Asymptotics.isBigO_of_le _ fun z ↦ ?_).trans
     ((boundedAtCusps_iff.mp hf A).mul (ModularFormClass.bdd_at_infty_slash g A).norm_left)
-  rw [norm_mul_div_eq, Pi.mul_apply]
+  rw [norm_mul_apply_smul_div, Pi.mul_apply]
 
 /-! ### The product as a form of half-integral weight -/
 
@@ -232,18 +233,9 @@ theorem mulModularForm_mem_charSpace (hN : 4 ∣ N) {χ ξ : DirichletCharacter 
     simp only [h, Pi.smul_apply, smul_eq_mul, MulChar.coe_equivToUnitHom,
       MonoidHom.coe_toHomUnits, Gamma0Map_apply]
     ring
-  set u := ZMod.unitOfIsCoprime (γ 1 1) (isCoprime_apply_one_one_of_mem_Gamma0 hγ)
-  have hu : (u : ZMod N) = (γ 1 1 : ZMod N) := ZMod.coe_unitOfIsCoprime _ _
-  have hχ₄ : DirichletCharacter.changeLevel hN (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) u =
-      (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) := by
-    rw [DirichletCharacter.changeLevel_eq_cast_of_dvd, hu, ZMod.cast_intCast hN,
-      MulChar.ringHomComp_apply, eq_intCast]
-  have hψ : (χ * ξ * DirichletCharacter.changeLevel hN
-      (ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)) ^ l) (u : ZMod N) =
-      χ u * ξ u * (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) ^ l := by
-    rw [MulChar.mul_apply, MulChar.mul_apply, MulChar.pow_apply_coe, hχ₄]
-  rw [hu] at hψ
-  rw [hψ]
+  rw [MulChar.mul_apply, MulChar.mul_apply,
+    DirichletCharacter.changeLevel_ringHomComp_pow_intCast_apply hN _ l
+      (isCoprime_apply_one_one_of_mem_Gamma0 hγ)]
   exact mul_apply_smul_of_mem_Gamma0 hγ₀ ((mem_charSpace_iff_nebentypus hN).mp hf γ hγ)
     hgγ z
 

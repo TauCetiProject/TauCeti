@@ -23,8 +23,8 @@ This file realizes the linearized Floer operator `D_u` of `K_τ` as the bounded 
 `D_u : W^{1,2}_0 → L²` of `TauCeti.SymplecticForm.floerConformalSobolevOperator` on the sphere
 minus the centers `c_τ`, for the weight `TauCeti.Floer.movingEndsWeight c_τ`, and proves the first
 half of its Fredholm property at every member `τ` of the family and every neck length `L > 4`:
-along a map `u` that solves the Floer equation of `K_τ` on the ends and converges there to
-nondegenerate orbits, `D_u` has finite-dimensional kernel
+along a map `u` that solves the Floer equation of `K_τ` far out on the ends, beyond some height
+`R₁`, and converges there to nondegenerate orbits, `D_u` has finite-dimensional kernel
 (`finiteDimensional_ker_floerConformalSobolevOperator_associativityPerturbation`) and closed range
 (`isClosed_range_floerConformalSobolevOperator_associativityPerturbation`), both in the namespace
 `TauCeti.SymplecticForm`.
@@ -73,11 +73,11 @@ with the input ends of centers `c i` and scales `a i` of the associativity path 
 an orbit of `H i` starting at a nondegenerate fixed point of its time-one map and let `J_e i` be a
 `C¹` family of almost complex structures compatible along `x i`; for the output end, let `x_out`
 and `J_out` be the same data for the Hamiltonian `H'(t, y) = -Hout(-t, y)` of the output end read
-in its positive end chart. Let `J` be `J_e i (t)` beyond `s = 2` in the chart
-`ψ_i = realChart (z ↦ c i + a i φ₀(z))` of each input end and `J_out (t)` beyond `s = 2` in the
+in its positive end chart. Let `J` be `J_e i (t)` beyond a height `s = R₁` in the chart
+`ψ_i = realChart (z ↦ c i + a i φ₀(z))` of each input end and `J_out (t)` beyond `s = R₁` in the
 positive end chart `φ'_∞` of the output end. Let `u` and `J` along `u` be `C¹` on the sphere minus
 the centers `c i`, with `J` compatible along `u` there, let `u` solve the Floer equation of `K_τ`
-beyond `s = 2` on each end, and let its loops in the end charts converge uniformly to the orbits
+beyond `s = R₁` on each end, and let its loops in the end charts converge uniformly to the orbits
 while the slice defects tend uniformly to zero. Then the realization `D_u : W^{1,2}_0 → L²` of the
 linearized Floer operator of `K_τ` on the sphere minus the centers, for the weight
 `movingEndsWeight c`, has finite-dimensional kernel. -/
@@ -101,12 +101,13 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_associativityPerturb
       (ω.timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1) (xout 0))
     {Jout : ℝ → V → AlmostComplexStructure V}
     (hJout : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jout p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJoutx : ∀ t, ω.Compatible (Jout t (xout t))) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJeq : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+    (hJoutx : ∀ t, ω.Compatible (Jout t (xout t))) {R₁ : ℝ}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJeq : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
       J (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
         associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ) =
         Je i ζ.2)
-    (hJoutq : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) {u : ℝ × ℝ → V}
+    (hJoutq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) {u : ℝ × ℝ → V}
     (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠
         associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) → ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
@@ -114,7 +115,7 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_associativityPerturb
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) → ContDiffAt ℝ 1 u z)
     (hc : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) → ω.Compatible (J z (u z)))
-    (hF : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+    (hF : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
             associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ)
@@ -128,7 +129,7 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_associativityPerturb
           (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
             associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ) :
           ℝ × ℝ →ₗ[ℝ] V))
-    (hFout : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hFout : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
       (ω.perturbedFDeriv
         (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x 1)
@@ -158,18 +159,22 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_associativityPerturb
         Complex.I) u).ker := by
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith) τ
-  -- Far out on the ends the family is the datum of the moving input ends; on the core only its
-  -- smoothness off the centers is used.
-  exact finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds ω hH hHs hHout hHouts
-    ha hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx hJeq hJoutq
+  -- Beyond the height `max R₁ 2` the hypotheses hold and the family is the datum of the moving
+  -- input ends; on the core only its smoothness off the centers is used.
+  have h₁ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : R₁ < ζ.1 := (le_max_left R₁ 2).trans_lt hζ
+  have h₂ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : 2 < ζ.1 := (le_max_right R₁ 2).trans_lt hζ
+  exact finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds (R₁ := max R₁ 2) ω hH
+    hHs hHout hHouts ha hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx
+    (fun i ζ hζ ↦ hJeq i ζ (h₁ hζ)) (fun ζ hζ ↦ hJoutq ζ (h₁ hζ))
     (fun i ζ hζ ↦ associativityPerturbation_realChart_apply_one_eq_and_apply_I_eq (by linarith) hH
-      i (by linarith))
+      i (by linarith [h₂ hζ]))
     (fun ζ hζ ↦ associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq
-      (by linarith) hHout (by linarith)) hJ
+      (by linarith) hHout (by linarith [h₂ hζ])) hJ
     (fun z hz ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz (u z) 1)
     (fun z hz ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
-      hL hz (u z) Complex.I) hu hc hF hFout hux hδ huxout hδout
+      hL hz (u z) Complex.I) hu hc (fun i ζ hζ ↦ hF i ζ (h₁ hζ)) (fun ζ hζ ↦ hFout ζ (h₁ hζ)) hux
+    hδ huxout hδout
 
 /-- **The linearized operator along the associativity family has closed range on `W^{1,2}`.**
 Under the hypotheses of
@@ -196,12 +201,13 @@ theorem isClosed_range_floerConformalSobolevOperator_associativityPerturbation
       (ω.timeDependentHamiltonianFlow (fun t y ↦ -Hout (-t) y) hXout 0 1) (xout 0))
     {Jout : ℝ → V → AlmostComplexStructure V}
     (hJout : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jout p.1 p.2).toLinearMap.toContinuousLinearMap)
-    (hJoutx : ∀ t, ω.Compatible (Jout t (xout t))) {J : ℝ × ℝ → V → AlmostComplexStructure V}
-    (hJeq : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+    (hJoutx : ∀ t, ω.Compatible (Jout t (xout t))) {R₁ : ℝ}
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJeq : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
       J (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
         associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ) =
         Je i ζ.2)
-    (hJoutq : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) {u : ℝ × ℝ → V}
+    (hJoutq : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) {u : ℝ × ℝ → V}
     (hJ : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠
         associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) → ContDiffAt ℝ 1
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
@@ -209,7 +215,7 @@ theorem isClosed_range_floerConformalSobolevOperator_associativityPerturbation
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) → ContDiffAt ℝ 1 u z)
     (hc : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠
       associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) → ω.Compatible (J z (u z)))
-    (hF : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
+    (hF : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
       IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
             associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ)
@@ -223,7 +229,7 @@ theorem isClosed_range_floerConformalSobolevOperator_associativityPerturbation
           (realChart (fun z ↦ associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
             associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) ζ) :
           ℝ × ℝ →ₗ[ℝ] V))
-    (hFout : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hFout : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J (positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
       (ω.perturbedFDeriv
         (fun z x ↦ associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) x 1)
@@ -256,17 +262,21 @@ theorem isClosed_range_floerConformalSobolevOperator_associativityPerturbation
           associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}))) := by
   obtain ⟨ha, hsep, hout⟩ :=
     associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le (L := L) (by linarith) τ
-  -- Far out on the ends the family is the datum of the moving input ends; on the core only its
-  -- smoothness off the centers is used.
-  exact isClosed_range_floerConformalSobolevOperator_of_movingEnds ω hH hHs hHout hHouts
-    ha hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx hJeq hJoutq
+  -- Beyond the height `max R₁ 2` the hypotheses hold and the family is the datum of the moving
+  -- input ends; on the core only its smoothness off the centers is used.
+  have h₁ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : R₁ < ζ.1 := (le_max_left R₁ 2).trans_lt hζ
+  have h₂ {ζ : ℝ × ℝ} (hζ : max R₁ 2 < ζ.1) : 2 < ζ.1 := (le_max_right R₁ 2).trans_lt hζ
+  exact isClosed_range_floerConformalSobolevOperator_of_movingEnds (R₁ := max R₁ 2) ω hH hHs
+    hHout hHouts ha hsep hout hX hx hnd hJe hJex hXout hxout hndout hJout hJoutx
+    (fun i ζ hζ ↦ hJeq i ζ (h₁ hζ)) (fun ζ hζ ↦ hJoutq ζ (h₁ hζ))
     (fun i ζ hζ ↦ associativityPerturbation_realChart_apply_one_eq_and_apply_I_eq (by linarith) hH
-      i (by linarith))
+      i (by linarith [h₂ hζ]))
     (fun ζ hζ ↦ associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq
-      (by linarith) hHout (by linarith)) hJ
+      (by linarith) hHout (by linarith [h₂ hζ])) hJ
     (fun z hz ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
       hL hz (u z) 1)
     (fun z hz ↦ contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's
-      hL hz (u z) Complex.I) hu hc hF hFout hux hδ huxout hδout
+      hL hz (u z) Complex.I) hu hc (fun i ζ hζ ↦ hF i ζ (h₁ hζ)) (fun ζ hζ ↦ hFout ζ (h₁ hζ)) hux
+    hδ huxout hδout
 
 end TauCeti.SymplecticForm

@@ -94,6 +94,7 @@ and `TauCeti/Probability/Distributions/StudentT/Basic.lean` normalizes its densi
 * `ProbabilityTheory.beta_comm` — symmetry of `Β`;
 * `ProbabilityTheory.beta_one_half_left_eq_two_rpow_mul_beta_self` — Legendre's duplication
   formula as a relation between `Β(1/2, a)` and `Β(a, a)`;
+* `ProbabilityTheory.beta_one_half_one_half` — the value `Β(1/2, 1/2) = π`;
 * `ProbabilityTheory.beta_one_half_mul_beta_sub_one` — by the duplication formula,
   `Β(1/2, s - 1/2) Β(s - 1, s) = π / ((s - 1) 4 ^ (s - 1))` for `s > 1`;
 * `ProbabilityTheory.beta_one_right_of_forall_ne`, `ProbabilityTheory.beta_one_left_of_forall_ne`
@@ -887,6 +888,10 @@ theorem beta_one_half_left_eq_two_rpow_mul_beta_self :
     rw [beta, beta, Real.Gamma_one_half_eq, add_comm (1 / 2) a, ← two_mul a]
     rw [← mul_div_assoc, div_eq_div_iff hΓh hΓ₂]
     linear_combination Real.Gamma a * hdup'
+
+/-- The symmetric beta integral at shape one half is `π`: `Β(1/2, 1/2) = Γ(1/2)² = π`. -/
+theorem beta_one_half_one_half : beta (1 / 2) (1 / 2) = Real.pi := by
+  norm_num [beta, Real.Gamma_one_half_eq, Real.mul_self_sqrt Real.pi_pos.le]
 
 /-- **A beta product evaluated by Legendre's duplication formula**:
 `Β(1/2, s - 1/2) Β(s - 1, s) = π / ((s - 1) 4 ^ (s - 1))` for real `s > 1`, written with

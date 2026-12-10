@@ -179,8 +179,8 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_antilipschit
   have hK0 : 0 < K := hK.pos
   -- Discs within `1 / (4 K)` of their complex lines, Lipschitz in the base point with constant `C`.
   obtain ⟨δ, hδ, ε, hε, C, hC, u, hu, hrot, hlip, -⟩ :=
-    exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add hJ hJ0 hJJ
-      (κ := (4 * K : ℝ)⁻¹) (by positivity)
+    exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add (n := 0)
+      (by rwa [Nat.cast_zero, zero_add]) hJ0 hJJ (κ := (4 * K : ℝ)⁻¹) (by positivity)
   -- Shrink the disc so that `C ε' ≤ 1 / (4 K)`.
   set ε' := min ε (4 * K * (C + 1) : ℝ)⁻¹
   have hε' : 0 < ε' := lt_min hε (by positivity)

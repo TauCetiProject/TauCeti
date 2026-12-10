@@ -13,6 +13,8 @@ import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Distance.Component
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Geometry.Manifold.DifferentialForm.FiniteAtlas
+import TauCeti.Topology.VectorBundle.Riemannian.Existence
 
 /-!
 # Estimates for mean-zero primitives
@@ -58,8 +60,19 @@ order at most `k` are bounded by `r` on the pieces, then
 
 (`TauCeti.finiteAtlasSeminorm_meanZeroPrimitive_le`), again with one constant `D` for every exact
 one-form (`TauCeti.exists_forall_finiteAtlasSeminorm_meanZeroPrimitive_le`). Here `α` is measured
-by the larger of its Riemannian `C⁰` norm and its `C^k` size in the atlas; these estimates do not
-compare the two.
+by the larger of its Riemannian `C⁰` norm and its `C^k` size in the atlas.
+
+When the pieces cover `M`, the atlas `C⁰` size of `α` bounds its Riemannian `C⁰` norm up to a
+constant factor (`TauCeti.RoughForm.exists_forall_norm_apply_le_of_norm_inChartAt_le`). On a compact
+Hausdorff manifold with finite-dimensional model, an auxiliary continuous Riemannian metric exists
+(`TauCeti.nonempty_continuousRiemannianMetric`), so the atlas `C^k` size of `α` alone controls its
+mean-zero primitive:
+
+`‖S α‖_(C^(k+1)) ≤ C ‖α‖_(C^k)`,
+
+with one constant `C` for every exact one-form and every `k`
+(`TauCeti.exists_forall_finiteAtlasSeminorm_meanZeroPrimitive_le_mul`). No metric appears in this
+statement.
 
 ## Main results
 
@@ -71,6 +84,9 @@ compare the two.
   `TauCeti.exists_forall_finiteAtlasSeminorm_meanZeroPrimitive_le`: the `C^(k+1)` atlas seminorm
   of `S α` is at most `max (C D) r` when `α` is bounded by `C` and its coordinate derivatives of
   order at most `k` are bounded by `r` on the pieces of the atlas.
+* `TauCeti.exists_forall_finiteAtlasSeminorm_meanZeroPrimitive_le_mul`: for a covering finite atlas
+  of a compact Hausdorff manifold, `‖S α‖_(C^(k+1)) ≤ C r` whenever the coordinate derivatives of
+  `α` of order at most `k` are bounded by `r` on the pieces.
 
 ## References
 
@@ -200,6 +216,43 @@ theorem exists_forall_finiteAtlasSeminorm_meanZeroPrimitive_le
   obtain ⟨D, hD⟩ := Manifold.exists_riemannianEDist_le_of_mem_connectedComponent I M
   exact ⟨D, fun α C r hα k hr hk ↦
     finiteAtlasSeminorm_meanZeroPrimitive_le c K α hα hD k hr hk⟩
+
+omit [RiemannianBundle (fun x : M ↦ TangentSpace I x)] in
+variable (I μ) in
+/-- **The `C^k → C^(k+1)` estimate for the mean-zero primitive.** On a compact Hausdorff manifold
+modelled on a finite-dimensional space, fix a finite chart atlas whose compact coordinate pieces
+`K i` cover `M`. There is a constant `C` such that every exact one-form `α` whose coordinate
+expressions `α.inChartAt (c i)` have derivatives of order at most `k` bounded by `r` on the pieces
+has mean-zero primitive of `C^(k+1)` atlas seminorm at most `C r`. One constant serves for every
+`k`. -/
+theorem exists_forall_finiteAtlasSeminorm_meanZeroPrimitive_le_mul [T2Space M]
+    [FiniteDimensional ℝ E]
+    (hK : ∀ y : M, ∃ i, ∃ hy : y ∈ (extChartAt I (c i)).source,
+      (⟨extChartAt I (c i) y, (extChartAt I (c i)).map_source hy⟩ :
+        (extChartAt I (c i)).target) ∈ K i) :
+    ∃ C : ℝ≥0, ∀ (α : exactForms I M 1) (r : ℝ≥0) (k : ℕ),
+      (∀ i, ∀ m ≤ k, ∀ z ∈ K i,
+        ‖iteratedFDerivWithin ℝ m
+          (RoughForm.inChartAt ((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) (c i))
+          (extChartAt I (c i)).target z‖ ≤ r) →
+      ∀ hk : ((k + 1 : ℕ) : WithTop ℕ∞) ≤ (⊤ : ℕ∞),
+        ContMDiffMap.finiteAtlasSeminorm c K (k + 1) hk (meanZeroPrimitive I μ α) ≤ C * r := by
+  -- Fix an auxiliary continuous Riemannian metric on `M`.
+  obtain ⟨g⟩ := nonempty_continuousRiemannianMetric (B := M) (F := E)
+    (E := fun x : M ↦ TangentSpace I x)
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g.toRiemannianMetric⟩
+  -- The Riemannian `C⁰` norm of a one-form is controlled by its coordinate expressions.
+  obtain ⟨A, hA⟩ := RoughForm.exists_forall_norm_apply_le_of_norm_inChartAt_le (F := ℝ) c K hK
+  obtain ⟨D, hD⟩ := exists_forall_finiteAtlasSeminorm_meanZeroPrimitive_le I μ c K
+  refine ⟨max (A * D) 1, fun α r k hr hk ↦ ?_⟩
+  have hα (x : M) (v : TangentSpace I x) :
+      |((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) x ![v]| ≤ (r * A : ℝ≥0) * ‖v‖ := by
+    have h := hA ((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) r
+      (fun i z hz ↦ by simpa using hr i 0 (Nat.zero_le k) z hz) x ![v]
+    simpa [← Real.norm_eq_abs] using h
+  have hmax : max (r * A * D) r = max (A * D) 1 * r := by
+    rw [mul_comm _ r, mul_max_of_nonneg _ _ (by positivity), mul_one, mul_assoc]
+  exact (hD α (r * A) r hα k hr hk).trans_eq (by rw [hmax, NNReal.coe_mul])
 
 end FiniteAtlas
 

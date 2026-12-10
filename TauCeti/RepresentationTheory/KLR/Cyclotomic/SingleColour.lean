@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Basic
 public import TauCeti.RepresentationTheory.KLR.SingleColour
-public import TauCeti.Algebra.NilHecke.Cyclotomic
+public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
 
 /-!
 # Single-colour cyclotomic quiver Hecke algebras

@@ -46,7 +46,9 @@ construction of the Levi-Civita connection for an indefinite metric.
   tangent-bundle trivialization, with its symmetry, nondegeneracy and regularity on the base set.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.chartMetric`: the metric read in the chart at a
   point, a field of symmetric nondegenerate bilinear forms on the chart target, of class `C^k`
-  there for `k ≤ ∞`.
+  there for `k ≤ ∞`, with `apply_eq_chartMetric_continuousLinearMapAt` (the metric in terms of
+  the chart metric) and `contDiffWithinAt_chartMetric` (its regularity within `range I` at any
+  point of the chart domain).
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.flat`: its fibrewise flat musical equivalence,
   for a finite-dimensional model space.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.sharp`: the inverse musical equivalence, for a
@@ -358,6 +360,19 @@ theorem chartMetric_extChartAt_apply (hy : y ∈ (extChartAt I x₀).source) (u 
   rw [chartMetric, (extChartAt I x₀).left_inv hy]
   exact g.inCoordinates_apply x₀ (by simpa using hy) u w
 
+/-- At a point `y` of the chart domain, the metric is the chart metric at `x₀` on the coordinates
+of the vectors in the trivialization of the tangent bundle at `x₀`. This is the inverse form of
+`chartMetric_extChartAt_apply`. -/
+theorem apply_eq_chartMetric_continuousLinearMapAt (hy : y ∈ (extChartAt I x₀).source)
+    (p q : TangentSpace I y) :
+    g y p q = g.chartMetric x₀ (extChartAt I x₀ y)
+      ((trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ y p)
+      ((trivializationAt E (TangentSpace I) x₀).continuousLinearMapAt ℝ y q) := by
+  have hyb : y ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hy
+  rw [g.chartMetric_extChartAt_apply hy, ← Trivialization.symmL_apply (R := ℝ) _ hyb,
+    ← Trivialization.symmL_apply (R := ℝ) _ hyb, Trivialization.symmL_continuousLinearMapAt _ hyb,
+    Trivialization.symmL_continuousLinearMapAt _ hyb]
+
 /-- At the chart image of a point `y` of the chart domain, the chart metric pairs two vectors of a
 basis `b` of the model space as `g` pairs the corresponding vectors at `y` of the coordinate frame
 of `b`. -/
@@ -408,10 +423,11 @@ theorem isSymm_chartMetric {z : E} (hz : z ∈ (extChartAt I x₀).target) :
   LinearMap.BilinForm.isSymm_iff.1 <|
     g.isSymm_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz)
 
-/-- Near the chart image of its centre, within `range I`, the chart metric is symmetric. -/
-theorem eventually_isSymm_chartMetric (x₀ : M) :
-    ∀ᶠ z in 𝓝[Set.range I] extChartAt I x₀ x₀, (g.chartMetric x₀ z).toBilinForm.IsSymm :=
-  Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin x₀) fun _ hz ↦
+/-- Near the chart image of any point of the chart domain, within `range I`, the chart metric is
+symmetric. -/
+theorem eventually_isSymm_chartMetric (hy : y ∈ (extChartAt I x₀).source) :
+    ∀ᶠ z in 𝓝[Set.range I] extChartAt I x₀ y, (g.chartMetric x₀ z).toBilinForm.IsSymm :=
+  Filter.eventually_of_mem (extChartAt_target_mem_nhdsWithin' hy) fun _ hz ↦
     LinearMap.BilinForm.isSymm_iff.mpr (g.isSymm_chartMetric hz)
 
 /-- The chart metric is nondegenerate at every point of the chart target. -/
@@ -426,6 +442,15 @@ theorem contDiffOn_chartMetric [ENat.LEInfty k] (x₀ : M) :
   intro z hz
   exact (g.contMDiffAt_inCoordinates x₀ (by simpa using (extChartAt I x₀).map_target hz))
     |>.comp_contMDiffWithinAt z (contMDiffOn_extChartAt_symm x₀ z hz)
+
+/-- The chart metric at `x₀` is of class `C^n`, for `n ≤ k` and `n ≤ ∞`, within `range I` at the
+chart image of any point of the chart domain. -/
+theorem contDiffWithinAt_chartMetric {n : ℕ∞ω} [ENat.LEInfty n] (hnk : n ≤ k)
+    (hy : y ∈ (extChartAt I x₀).source) :
+    ContDiffWithinAt ℝ n (g.chartMetric x₀) (Set.range I) (extChartAt I x₀ y) :=
+  g.chartMetric_ofLE hnk x₀ ▸ ((g.ofLE hnk).contDiffOn_chartMetric x₀ _
+    ((extChartAt I x₀).map_source hy)).mono_of_mem_nhdsWithin
+      (extChartAt_target_mem_nhdsWithin' hy)
 
 /-- The chart metric is of class `C^k`, for `k ≤ ∞`, at the chart image of every point of the
 chart domain lying in the interior of the model. -/

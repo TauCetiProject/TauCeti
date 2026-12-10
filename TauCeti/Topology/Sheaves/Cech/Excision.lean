@@ -51,9 +51,6 @@ comparison of Čech complexes is an isomorphism.
   of its range.
 * `TauCeti.Topology.isIso_cechCohomologyRestrict_supportedSections`: excision, the restriction
   `Hⁿ_S(X; P) ⟶ Hⁿ(W; (Γ_S P)|_W)` to an open neighbourhood `W` of `S` is an isomorphism.
-* `TauCeti.Topology.supportedCechCohomologyRestrictIso`: excision with the supports read on `W`,
-  `Hⁿ_S(X; P) ≅ Hⁿ_S'(W; P|_W)` for the trace `S'` of `S` on `W`, compatible with the enlargements
-  of supports and natural in `P`.
 
 ## References
 
@@ -253,70 +250,5 @@ theorem isIso_cechCohomologyRestrict_supportedSections {S : Closeds X} (hSW : (S
     refine isZero_supportedSections_obj_obj S P _ (Set.disjoint_left.2 ?_)
     rintro _ ⟨x, hx, rfl⟩ hxS
     exact Set.disjoint_left.1 hO hx hxS
-
-variable {S : Closeds X} {S' : Closeds ((Opens.toTopCat X).obj W)}
-
-/-- **Excision, with supports read on the open subset.** For a closed subset `S` of `X` contained
-in an open subset `W`, with trace `S'` on `W`, the Čech cohomology of `X` with supports in `S` is
-the Čech cohomology of `W` with supports in `S'`, `Hⁿ_S(X; P) ≅ Hⁿ_S'(W; P|_W)`. Here `P|_W`
-evaluates `P` on the images in `X` of the opens of `W`. -/
-noncomputable def supportedCechCohomologyRestrictIso (hSW : (S : Set X) ⊆ W)
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S) (P : (Opens X)ᵒᵖ ⥤ A) :
-    ((supportedCechCohomology X A n).obj S).obj P ≅
-      ((supportedCechCohomology ((Opens.toTopCat X).obj W) A n).obj S').obj
-        (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) :=
-  @asIso _ _ _ _ (W.cechCohomologyRestrict n ((supportedSections A S).obj P))
-      (isIso_cechCohomologyRestrict_supportedSections W n hSW P) ≪≫
-    (cechCohomology ((Opens.toTopCat X).obj W) A n).mapIso (supportedSectionsRestrictIso A W h P)
-
-/-- `supportedCechCohomologyRestrictIso` is restriction to `W` followed by the identification of
-the restricted supported sections, `supportedSectionsRestrictIso`. -/
-theorem supportedCechCohomologyRestrictIso_hom (hSW : (S : Set X) ⊆ W)
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S) (P : (Opens X)ᵒᵖ ⥤ A) :
-    (supportedCechCohomologyRestrictIso W n hSW h P).hom =
-      W.cechCohomologyRestrict n ((supportedSections A S).obj P) ≫
-        (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-          (supportedSectionsRestrictIso A W h P).hom :=
-  (rfl)
-
-/-- `supportedCechCohomologyRestrictIso` is compatible with the enlargements of supports. -/
-@[reassoc]
-theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrictIso_hom
-    {T : Closeds X} {T' : Closeds ((Opens.toTopCat X).obj W)} (hST : S ≤ T) (hST' : S' ≤ T')
-    (hSW : (S : Set X) ⊆ W) (hTW : (T : Set X) ⊆ W)
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S)
-    (h' : (T' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' T) (P : (Opens X)ᵒᵖ ⥤ A) :
-    ((supportedCechCohomology X A n).map (homOfLE hST)).app P ≫
-        (supportedCechCohomologyRestrictIso W n hTW h' P).hom =
-      (supportedCechCohomologyRestrictIso W n hSW h P).hom ≫
-        ((supportedCechCohomology ((Opens.toTopCat X).obj W) A n).map (homOfLE hST')).app
-          (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) := by
-  -- the supported cohomologies are Čech cohomologies of the supported sections, so the square is
-  -- the naturality of restriction followed by the support enlargement on `W`
-  have h₂ := congrArg (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-    (whiskerLeft_supportedSectionsMap_app_comp_supportedSectionsRestrictIso_hom W hST hST' h h' P)
-  rw [Functor.map_comp, Functor.map_comp] at h₂
-  exact (Opens.cechCohomologyRestrict_naturality_assoc W n _ _ _).trans
-    ((W.cechCohomologyRestrict n _ ≫= h₂).trans (Category.assoc _ _ _).symm)
-
-/-- `supportedCechCohomologyRestrictIso` is natural in the presheaf. -/
-@[reassoc]
-theorem supportedCechCohomologyRestrictIso_hom_naturality (hSW : (S : Set X) ⊆ W)
-    (h : (S' : Set ((Opens.toTopCat X).obj W)) = W.inclusion' ⁻¹' S)
-    {P Q : (Opens X)ᵒᵖ ⥤ A} (β : P ⟶ Q) :
-    ((supportedCechCohomology X A n).obj S).map β ≫
-        (supportedCechCohomologyRestrictIso W n hSW h Q).hom =
-      (supportedCechCohomologyRestrictIso W n hSW h P).hom ≫
-        ((supportedCechCohomology ((Opens.toTopCat X).obj W) A n).obj S').map
-          (Functor.whiskerLeft W.isOpenEmbedding.isOpenMap.functor.op β) := by
-  -- as above, naturality of restriction followed by naturality of the identification on `W`
-  have h₂ := congrArg (cechCohomology ((Opens.toTopCat X).obj W) A n).map
-    (supportedSectionsRestrictIso_hom_naturality W h β)
-  rw [Functor.map_comp, Functor.map_comp] at h₂
-  exact (Opens.cechCohomologyRestrict_naturality_assoc W n _ ((supportedSections A S).map β)
-    ((cechCohomology ((Opens.toTopCat X).obj W) A n).map
-      (supportedSectionsRestrictIso A W h Q).hom)).trans
-    ((W.cechCohomologyRestrict n ((supportedSections A S).obj P) ≫= h₂).trans
-      (Category.assoc _ _ _).symm)
 
 end TauCeti.Topology

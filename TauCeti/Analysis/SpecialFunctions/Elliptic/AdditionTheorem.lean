@@ -123,6 +123,12 @@ lemma deriv_derivWeierstrassP (hz : z ∉ L.lattice) :
     deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2 :=
   (L.hasDerivAt_derivWeierstrassP hz).deriv
 
+/-- At a regular point where `g₂ = 12 ℘(z)² - 4`, the second derivative of `℘` is `2`. -/
+theorem deriv_derivWeierstrassP_eq_two (hz : z ∉ L.lattice)
+    (hg₂ : L.g₂ = 12 * ℘[L] z ^ 2 - 4) : deriv ℘'[L] z = 2 := by
+  rw [L.deriv_derivWeierstrassP hz, hg₂]
+  ring
+
 /-! ### The addition theorem for `℘` and `℘'` -/
 
 /-- Along the line `z + w = s`, the function `℘(z) + ℘(w) - ((℘'(z) - ℘'(w)) / (2 (℘(z) - ℘(w))))²`

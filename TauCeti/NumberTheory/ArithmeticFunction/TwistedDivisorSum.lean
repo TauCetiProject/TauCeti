@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import TauCeti.NumberTheory.DirichletCharacter.Basic
+import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
 # Twisted divisor sums
@@ -53,9 +54,10 @@ independence then follows from Artin's independence of characters
 (`linearIndependent_monoidHom`).
 
 At exponent zero the value at `p q` is `(psi x + phi x) (psi y + phi y)`, a sum of four
-characters of `(ZMod N)ˣ × (ZMod N)ˣ`. Summing against `χ⁻¹ ⊗ χ'⁻¹`, by orthogonality of
-characters, extracts the coefficient of `χ ⊗ χ'`; for `χ ≠ χ'` it is the coefficient of the
-unordered pair `{χ, χ'}`, and the pairs `{χ, χ}` follow.
+characters of `(ZMod N)ˣ × (ZMod N)ˣ`. Dedekind's linear independence of characters
+(`TauCeti.linearIndependent_mulChar_apply_units`), applied in each variable, extracts the
+coefficient of `χ ⊗ χ'`; for `χ ≠ χ'` it is the coefficient of the unordered pair `{χ, χ'}`, and
+the pairs `{χ, χ}` follow.
 
 The convention follows Diamond--Shurman, *A First Course in Modular Forms*, Chapter 4
 (especially Sections 4.5--4.8).
@@ -248,6 +250,40 @@ private theorem sum_mul_mul_eq_zero_of_affine {g a b c d : ι → R} {P₁ P₂ 
     linear_combination h₁₁ - h₂₁ - (P₁ - P₂) * Q₁ * hD
   simpa [sub_ne_zero.mpr hP] using hB
 
+omit [IsDomain R] in
+/-- If the weighted sum of symmetrised character products
+`∑ i ∈ s, g i * ((psi i x + phi i x) * (psi i y + phi i y))` vanishes on every pair of units
+`x, y : Mˣ`, then for every pair of characters `χ, χ' : MulChar M R` the multiplicity-weighted
+coefficient sum indexed by `(χ, χ')` is zero. -/
+private theorem sum_mul_eq_zero_of_forall_units {M : Type*} [CommMonoid M] [NoZeroDivisors R]
+    [DecidableEq (MulChar M R)] {psi phi : ι → MulChar M R} {g : ι → R}
+    (hunits : ∀ x y : Mˣ,
+      ∑ i ∈ s, g i * ((psi i x + phi i x) * (psi i y + phi i y)) = 0)
+    (χ χ' : MulChar M R) :
+    ∑ i ∈ s, g i * (((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0) *
+      ((if psi i = χ' then 1 else 0) + if phi i = χ' then 1 else 0)) = 0 := by
+  have hli := TauCeti.linearIndependent_mulChar_apply_units M R
+  have hextract (f : ι → R) (hf : ∀ x : Mˣ, ∑ i ∈ s, f i * (psi i x + phi i x) = 0)
+      (ρ : MulChar M R) :
+      ∑ i ∈ s, f i * ((if psi i = ρ then 1 else 0) + if phi i = ρ then 1 else 0) = 0 := by
+    let v : MulChar M R →₀ R :=
+      ∑ i ∈ s, (Finsupp.single (psi i) (f i) + Finsupp.single (phi i) (f i))
+    have hv : v = 0 := hli.finsuppLinearCombination_injective <| by
+      ext x
+      simp only [v, map_sum, map_add, Finsupp.linearCombination_single, map_zero,
+        Finset.sum_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, ← mul_add]
+      exact hf x
+    have hρ := congrArg (fun u : MulChar M R →₀ R ↦ u ρ) hv
+    simpa only [v, Finset.sum_apply', Finsupp.add_apply, Finsupp.single_apply, Finsupp.zero_apply,
+      mul_add, mul_ite, mul_one, mul_zero] using hρ
+  have hfirst (y : Mˣ) :
+      ∑ i ∈ s, (g i * ((if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0)) *
+        (psi i y + phi i y) = 0 := by
+    simpa only [mul_right_comm] using
+      hextract (fun i ↦ g i * (psi i y + phi i y))
+        (fun x ↦ by simpa only [mul_assoc] using hunits y x) χ
+  simpa only [mul_assoc] using hextract _ hfirst χ'
+
 variable [CharZero R] {N : ℕ} [NeZero N]
 
 omit [IsDomain R] [CharZero R] [NeZero N] in
@@ -336,7 +372,7 @@ theorem linearIndependent_twistedDivisorSum_zero {psi phi : ι → DirichletChar
   -- The multiplicity `ε i χ` of `χ` in the pair `(psi i, phi i)`.
   let ε (i : ι) (χ : DirichletCharacter R N) : R :=
     (if psi i = χ then 1 else 0) + if phi i = χ then 1 else 0
-  -- Summing against `χ⁻¹ ⊗ χ'⁻¹` extracts the coefficient of `χ ⊗ χ'`.
+  -- Extracting the coefficient of `χ ⊗ χ'` by Dedekind linear independence.
   have hcoeff (χ χ' : DirichletCharacter R N) : ∑ i ∈ s, g i * (ε i χ * ε i χ') = 0 :=
     sum_mul_eq_zero_of_forall_units hunits χ χ'
   -- A pair of distinct characters has coefficient `1` at its own `χ ⊗ χ'`.

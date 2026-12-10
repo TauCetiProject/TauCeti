@@ -36,6 +36,8 @@ For a Riemannian metric, the corresponding statement for the Riesz dual is
   linear isomorphism onto the continuous dual.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.isOpen_setOf_isInvertible`: on a Banach model
   space, the points where the metric is strong form an open set.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isInvertible_chartMetric`: the metric read in a
+  chart is invertible wherever the metric is.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.flatEquiv`: the flat musical
   isomorphism of a strong metric, as a continuous linear equivalence.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.contMDiff_inverse`: on a Banach model
@@ -106,6 +108,17 @@ strong at all nearby points. -/
 theorem eventually_isInvertible [CompleteSpace E] {x : M} (hx : (g x).IsInvertible) :
     ∀ᶠ y in nhds x, (g y).IsInvertible :=
   g.isOpen_setOf_isInvertible.mem_nhds hx
+
+/-- The chart metric at a point `z` of the chart target is invertible when the metric is
+invertible at the corresponding point of the manifold: it is that metric value read through the
+linear isomorphism of the tangent-bundle trivialization. -/
+theorem isInvertible_chartMetric {a : M} {z : E} (hz : z ∈ (extChartAt I a).target)
+    (h : (g ((extChartAt I a).symm z)).IsInvertible) : (g.chartMetric a z).IsInvertible := by
+  have hy : (extChartAt I a).symm z ∈ (trivializationAt E (TangentSpace I) a).baseSet := by
+    simpa using (extChartAt I a).map_target hz
+  rw [chartMetric_def, inCoordinates_eq_tangentBilinFormInCoordinates,
+    tangentBilinFormInCoordinates_def]
+  exact (ContinuousLinearMap.isInvertible_inCoordinates_iff hy (by simpa using hy)).2 h
 
 namespace IsStrong
 

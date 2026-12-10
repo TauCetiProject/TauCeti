@@ -125,7 +125,7 @@ noncomputable def invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
         simpa only [weightSpace_one] using v.property
       rw [← weightSpace_one (ρ.comp Γ₁.subtype)]
       exact heckeOperator_apply_mem_weightSpace hright
-        (Subgroup.finite_support_doubleCoset_indicator Γ₁ Γ₂ (D.rep : G)) hleft hv
+        ((Subgroup.isCosetSystem_out_mul Γ₁ Γ₂ (D.rep : G)).finite_support_indicator 1) hleft hv
 
 /-- Coercing `invariantsHecke` to the representation space gives the underlying Hecke operator. -/
 @[simp] theorem coe_invariantsHecke (D : HeckeCoset Δ Γ₁ Γ₂)
@@ -208,7 +208,7 @@ theorem invariantsHecke_comp (D₁ : HeckeCoset Δ Γ₁ Γ₂) (D₂ : HeckeCos
   have hg (x k : G) (hk : k ∈ Γ₃) : g (x * k) = g x :=
     indicator_doubleCoset_mul_right (D₂.rep : G) x hk
   have hgfin : (Function.support fun q : G ⧸ Γ₃ ↦ g q.out).Finite :=
-    Subgroup.finite_support_doubleCoset_indicator Γ₂ Γ₃ (D₂.rep : G)
+    (Subgroup.isCosetSystem_out_mul Γ₂ Γ₃ (D₂.rep : G)).finite_support_indicator 1
   ext v : 1
   apply Subtype.ext
   have hv : (v : V) ∈ weightSpace (ρ.comp Γ₃.subtype) 1 := by
@@ -226,7 +226,7 @@ theorem invariantsHecke_comp (D₁ : HeckeCoset Δ Γ₁ Γ₂) (D₂ : HeckeCos
     simp only [LinearMap.sum_apply,
       heckeOperator_apply_comp_inv_mul hg hv, coe_invariantsHecke, a, g]
   rw [hcomp, hconv, heckeOperator_sum _ _ _ fun E _ ↦
-    Subgroup.finite_support_doubleCoset_indicator Γ₁ Γ₃ (E.rep : G)]
+    (Subgroup.isCosetSystem_out_mul Γ₁ Γ₃ (E.rep : G)).finite_support_indicator 1]
   simp only [HeckeCosetModule.sum_def, LinearMap.sum_apply, LinearMap.smul_apply, Submodule.coe_sum,
     Submodule.coe_smul, coe_invariantsHecke, f, P]
 

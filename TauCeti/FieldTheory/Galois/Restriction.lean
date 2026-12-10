@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.Algebra.GroupAction.AlgHom
 import Mathlib.FieldTheory.Galois.Infinite
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.KrullTopology
@@ -53,6 +54,8 @@ restriction, and conjugation transport properties.
   restriction is surjective, and its kernel is the subgroup fixing the image of `f`.
 * `IntermediateField.fixingSubgroup_normal`: the fixing subgroup of a normal intermediate field is
   a normal subgroup.
+* `IntermediateField.exists_restrictScalars_eq_conj`: hence for a normal intermediate field `L`,
+  conjugation by `Gal(K/F)` preserves `Gal(K/L)`.
 * `AlgHom.normal_fieldRange`: the image of a normal extension is normal.
 * `AlgHom.restrictNormalHomOfLE`: in the other direction, restriction `Gal(M/F) →* Gal(N/F)` to a
   normal intermediate field `N` of `K` lying in the image of `f`, with
@@ -153,6 +156,14 @@ restriction. Neither separability nor normality of the ambient extension `K/F` i
 instance _root_.IntermediateField.fixingSubgroup_normal (L : IntermediateField F K) [Normal F L] :
     L.fixingSubgroup.Normal :=
   L.restrictNormalHom_ker (K := F) (L := K) ▸ (AlgEquiv.restrictNormalHom L).normal_ker
+
+/-- For a normal intermediate field `L` of `K / F`, the conjugate `σ τ σ⁻¹` of an automorphism `τ`
+of `K / L` by `σ ∈ Gal(K/F)` is again an automorphism of `K / L`. -/
+theorem _root_.IntermediateField.exists_restrictScalars_eq_conj (L : IntermediateField F K)
+    [Normal F L] (σ : Gal(K/F)) (τ : Gal(K/L)) :
+    ∃ τ' : Gal(K/L), τ'.restrictScalars F = σ * τ.restrictScalars F * σ⁻¹ :=
+  have hn := L.fixingSubgroup_normal.conj_mem _ (L.restrictScalars_mem_fixingSubgroup τ) σ
+  ⟨L.fixingSubgroupEquiv ⟨_, hn⟩, L.restrictScalars_fixingSubgroupEquiv ⟨_, hn⟩⟩
 
 /-- Restriction along the inclusion of an intermediate field is Mathlib's
 `AlgEquiv.restrictNormalHom`. -/

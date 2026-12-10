@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Operator
+public import TauCeti.Analysis.InnerProductSpace.Complexification.Conj
 public import TauCeti.Analysis.PDE.Incompressible.Fourier
+import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Fourier.Postcomposition
 
 /-!
 # The Leray projection of complex `L²` fields
@@ -27,11 +30,15 @@ and on the complexification of a real field it is the Leray projection `TauCeti.
 ## Main declarations
 
 * `TauCeti.lerayProjectionSymbol`: the symbol `P(ξ)`, with `TauCeti.lerayProjectionSymbol_apply`
-  and `TauCeti.isStarProjection_lerayProjectionSymbol`.
+  and `TauCeti.isStarProjection_lerayProjectionSymbol`. It is even
+  (`TauCeti.lerayProjectionSymbol_neg`) and commutes with complex conjugation
+  (`TauCeti.lerayProjectionSymbol_complexificationConj`).
 * `TauCeti.complexLerayProjection`, characterized by
   `TauCeti.coeFn_fourier_complexLerayProjection` and `TauCeti.complexLerayProjection_eq_iff`;
   `TauCeti.isStarProjection_complexLerayProjection` and
   `TauCeti.norm_complexLerayProjection_le`.
+* `TauCeti.complexLerayProjection_conj_compLp`: the complex Leray projection commutes with
+  conjugation, so it maps real fields to real fields.
 
 ## References
 
@@ -109,6 +116,27 @@ theorem lerayProjectionSymbol_apply_eq_zero_iff {ξ : E} {v : E_ℂ} :
 /-- The symbol of the Leray projection is a contraction at every frequency. -/
 theorem norm_lerayProjectionSymbol_le (ξ : E) : ‖lerayProjectionSymbol E ξ‖ ≤ 1 :=
   Submodule.starProjection_norm_le _
+
+/-- The symbol of the Leray projection is even. -/
+@[simp]
+theorem lerayProjectionSymbol_neg (ξ : E) :
+    lerayProjectionSymbol E (-ξ) = lerayProjectionSymbol E ξ := by
+  have h : (toLp 2 (Complexification.ofReal (-ξ)) : E_ℂ) = -toLp 2 (Complexification.ofReal ξ) := by
+    rw [← toLp_neg]
+    congr 1
+    ext <;> simp
+  ext v
+  simp only [lerayProjectionSymbol_apply, norm_neg, sub_right_inj]
+  rw [h, inner_neg_left, neg_div, neg_smul, smul_neg, neg_neg]
+
+/-- The symbol of the Leray projection commutes with conjugation. -/
+theorem lerayProjectionSymbol_complexificationConj (ξ : E) (v : E_ℂ) :
+    lerayProjectionSymbol E ξ (complexificationConj E v) =
+      complexificationConj E (lerayProjectionSymbol E ξ v) := by
+  have h := inner_complexificationConj (toLp 2 (Complexification.ofReal ξ)) v
+  rw [complexificationConj_toLp_ofReal] at h
+  rw [lerayProjectionSymbol_apply, lerayProjectionSymbol_apply, map_sub, map_smulₛₗ,
+    complexificationConj_toLp_ofReal, h, map_div₀, map_pow, Complex.conj_ofReal]
 
 variable [FiniteDimensional ℝ E]
 
@@ -234,5 +262,20 @@ theorem complexLerayProjection_eq_zero_iff {f : Lp E_ℂ 2 (volume : Measure E)}
   refine Filter.eventually_congr ?_
   filter_upwards [Lp.coeFn_zero E_ℂ 2 (volume : Measure E)] with ξ h
   rw [h, Pi.zero_apply, lerayProjectionSymbol_apply_eq_zero_iff]
+
+/-- **The complex Leray projection commutes with conjugation**, so it maps real fields to real
+fields. -/
+theorem complexLerayProjection_conj_compLp (f : Lp E_ℂ 2 (volume : Measure E)) :
+    complexLerayProjection E ((complexificationConj E).compLp f) =
+      (complexificationConj E).compLp (complexLerayProjection E f) := by
+  set L := complexificationConj E
+  have hneg {P : E → Prop} (h : ∀ᵐ ξ, P ξ) : ∀ᵐ ξ : E, P (-ξ) :=
+    (Measure.measurePreserving_neg (volume : Measure E)).quasiMeasurePreserving.ae h
+  rw [complexLerayProjection_eq_iff, Lp.fourier_conj_compLp, Lp.fourier_conj_compLp]
+  filter_upwards [L.coeFn_compLp (𝓕⁻ f : Lp E_ℂ 2 (volume : Measure E)),
+    L.coeFn_compLp (𝓕⁻ (complexLerayProjection E f) : Lp E_ℂ 2 (volume : Measure E)),
+    Lp.coeFn_fourierInv f, Lp.coeFn_fourierInv (complexLerayProjection E f),
+    hneg (coeFn_fourier_complexLerayProjection f)] with ξ h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃, h₄, h₅, lerayProjectionSymbol_neg, lerayProjectionSymbol_complexificationConj]
 
 end TauCeti

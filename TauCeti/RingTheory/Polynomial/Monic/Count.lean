@@ -51,6 +51,9 @@ their values.
   ring with `q` elements, a sum over the monic polynomials `g` of degree `n` of a function of
   `g(x)`, or of `(g(x), g(y))` for `y - x` a unit, is `q ^ (n - 1)`, or `q ^ (n - 2)`, times the
   sum over all values.
+* `TauCeti.Polynomial.ncard_monic_eval_ne`: for `n ≥ 1`, the value at a point of a monic
+  polynomial of degree `n` over a finite commutative ring avoids a given value for
+  `q ^ n - q ^ (n - 1)` of the polynomials.
 * `TauCeti.Polynomial.sum_comp_eval_eval_monic_natDegree_one`: in degree `1`, the pair
   `(g(x), g(y))` is `(s, s + (y - x))` for `s` running once through the ring.
 
@@ -204,6 +207,22 @@ theorem sum_comp_eval_monic_natDegree_eq_smul_sum {M : Type*} [AddCommMonoid M] 
       Fintype.card R ^ (n - 1) • ∑ s, φ s := by
   exact sum_comp_monic_natDegree_eq_smul_sum (pow_one _).symm hn _ C
     (fun b ↦ degree_C_le.trans_lt (by exact_mod_cast hn)) (fun b g ↦ by simp) (by simp) φ
+
+/-- **Monic polynomials avoiding a value.** For `n ≥ 1`, the value `g(x)` of a monic polynomial
+`g` of degree `n` over a finite commutative ring with `q` elements differs from a given `w` for
+`q ^ n - q ^ (n - 1)` of the `q ^ n` polynomials. -/
+theorem ncard_monic_eval_ne {n : ℕ} (hn : 1 ≤ n) (x w : R) :
+    {g : R[X] | g.Monic ∧ g.natDegree = n ∧ g.eval x ≠ w}.ncard =
+      Fintype.card R ^ n - Fintype.card R ^ (n - 1) := by
+  classical
+  have hset : {g : R[X] | g.Monic ∧ g.natDegree = n ∧ g.eval x ≠ w} =
+      ↑((finite_setOf_monic_natDegree_eq R n).toFinset.filter fun g ↦ g.eval x ≠ w) := by
+    ext g
+    simp [and_assoc]
+  rw [hset, Set.ncard_coe_finset, card_filter,
+    sum_comp_eval_monic_natDegree_eq_smul_sum hn x (fun s ↦ if s ≠ w then 1 else 0)]
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp [sum_ite, filter_ne', card_univ, pow_succ, Nat.mul_sub_one]
 
 /-- **The values of a monic linear polynomial at two points.** A monic polynomial `g` of degree `1`
 satisfies `g(y) = g(x) + (y - x)`, and its value at `x` runs once through `R`. -/

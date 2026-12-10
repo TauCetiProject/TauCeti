@@ -28,8 +28,9 @@ complex order `ν`, and they express every iterated derivative of `J_ν` through
 
 Since the regularized `₀F₁(; b; x)` is jointly analytic in `(b, x)`, `J_ν(z)` is jointly analytic
 in the order and the argument on `ℂ × slitPlane`, and an entire function of the order for every
-`z ≠ 0`. Its derivative in the order is therefore holomorphic in `z`; this is what the Bessel
-function of the second kind is built from at integer orders.
+`z ≠ 0`. Its derivative in the order is therefore holomorphic in `z`, and its mixed partial
+derivatives agree; this is what the Bessel function of the second kind is built from at integer
+orders, and what differentiates it there.
 
 The ladder relations `(z⁻¹ d/dz)ᵏ (z^ν J_ν(z)) = z^{ν−k} J_{ν−k}(z)` and
 `(z⁻¹ d/dz)ᵏ (z^{−ν} J_ν(z)) = (−1)ᵏ z^{−ν−k} J_{ν+k}(z)` are the form of the recurrences used for
@@ -324,6 +325,7 @@ theorem analyticOnNhd_deriv_besselJ_left (ν : ℂ) :
 
 /-- At `z = 0`, the order derivative `∂_ν J_ν(0)` vanishes for every `ν`: `ν ↦ J_ν(0)` is the
 indicator of `{0}`, locally constant off `0` and not differentiable at `0`. -/
+@[simp]
 theorem deriv_besselJ_left_zero (x : ℂ) : deriv (fun μ => besselJ μ 0) x = 0 := by
   rw [funext besselJ_zero]
   rcases eq_or_ne x 0 with rfl | hx

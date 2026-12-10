@@ -36,6 +36,7 @@ coordinate system used to normalize Lebesgue measure on the subspace:
 * `TauCeti.symmetricCoordinatesMeasurableEquiv` — its measurable-equivalence form.
 * `TauCeti.symmetricBasis` — the basis dual to the upper-triangular coordinates.
 * `TauCeti.symmetricFinOneEquiv` — the identification of `1 × 1` symmetric matrices with `ℝ`.
+* `TauCeti.symmetricTrace` — the trace as a continuous linear functional.
 * `TauCeti.finrank_symmetricMatrix` — the dimension is `p * (p + 1) / 2`.
 * `selfAdjoint.inner_eq_trace_mul`, `selfAdjoint.norm_sq_eq_trace_sq` — the Frobenius pairing is
   the trace pairing and the squared norm is `tr(A ^ 2)`, with continuity lemmas
@@ -291,6 +292,18 @@ theorem coe_symmetricFinOneEquiv_symm_apply (x : ℝ) (i j : Fin 1) :
   rw [symmetricFinOneEquiv, ContinuousLinearEquiv.symm_trans_apply,
     ContinuousLinearEquiv.coe_funUnique_symm, coe_symmetricCoordinates_symm_apply_of_le 1 _ le_rfl,
     Function.const_apply]
+
+/-! ### The trace functional -/
+
+/-- The trace, as a continuous linear functional on the symmetric `p × p` matrices. -/
+def symmetricTrace (p : ℕ) : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) →L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap
+    ((Matrix.traceLinearMap (Fin p) ℝ ℝ).comp (selfAdjoint.submodule ℝ _).subtype)
+
+@[simp]
+theorem symmetricTrace_apply {p : ℕ} (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)) :
+    symmetricTrace p A = (A : Matrix (Fin p) (Fin p) ℝ).trace := by
+  simp [symmetricTrace]
 
 end TauCeti
 

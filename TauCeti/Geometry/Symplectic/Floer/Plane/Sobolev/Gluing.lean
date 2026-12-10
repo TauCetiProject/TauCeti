@@ -152,9 +152,12 @@ of `M` where the height `log ‖w‖ / 2π` is below `R`, and, read along `φ`, 
 translate `N(s - 2R, t)` where `s ≥ R`, almost everywhere, has a bounded linear right inverse of
 norm at most `C`. So the operators obtained by gluing the cylinder into the end of the plane along a
 neck of length `2R` have right inverses bounded independently of `R`. This is the linear estimate
-that the Newton iteration gluing a Floer cylinder to the end of a PSS plane needs, once the
-linearized operator along the pre-glued plane `TauCeti.Floer.PSSPlane.preglueEnd` is shown to
-satisfy these hypotheses on its coefficient field; that is not proved here. -/
+that the Newton iteration gluing a Floer cylinder to the end of a PSS plane needs. The linearized
+operator along the pre-glued plane `TauCeti.Floer.PSSPlane.preglueEnd` satisfies these hypotheses on
+its coefficient field
+(`TauCeti.Floer.PSSPlane.exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued`), to
+which this theorem is applied in the namespace `TauCeti.Floer.PSSPlane`, in
+`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`. -/
 theorem exists_forall_ge_exists_rightInverse_jetOperator_endGluing
     {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict (univ : Set (ℝ × ℝ))))
     {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)

@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.SymplecticGroup
 -- matrix coercion.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+-- `GLSymplectic.upperUnipotent` is built from `Matrix.upperBlockGL`, which its compiled body uses.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -59,6 +61,8 @@ their root-subgroup morphisms live in
 * `TauCeti.GLSymplectic.mulEquivSymplecticGroup`: the group identification with
   `Matrix.symplecticGroup`.
 * `TauCeti.GLSymplectic.symJ`: the standard alternating form, as an element of the subgroup.
+* `TauCeti.GLSymplectic.upperUnipotent`: the upper unipotent element `(1 B; 0 1)` for a symmetric
+  block `B`.
 * `TauCeti.GLSymplectic.map`: the group morphism induced by a ring morphism of value rings,
   restricting `Matrix.GeneralLinearGroup.map`.
 * `TauCeti.JFin` and `TauCeti.GLSymplecticFin`: the alternating form and the symplectic subgroup
@@ -67,6 +71,8 @@ their root-subgroup morphisms live in
   `Fin`-indexed form is what the symplectic coordinate Hopf algebra cuts out of `GLₘ₊ₘ`, whose
   coordinate ring is `Fin`-indexed.
 * `TauCeti.nondegenerate_JFin`: the transported alternating form is nondegenerate.
+* `TauCeti.det_JFin`, `TauCeti.JFin_mem_orthogonalGroup`: the transported alternating form has
+  determinant one and is orthogonal.
 * `TauCeti.GLSymplecticFin.det_eq_one`: a `Fin`-indexed symplectic matrix has determinant one.
 
 ## References
@@ -137,6 +143,11 @@ theorem star_mem [StarRing R] [TrivialStar R] {M : GL (l ⊕ l) R} (hM : M ∈ G
     conjTranspose_eq_transpose_of_trivial]
   exact SymplecticGroup.transpose_mem (mem_iff_mem_symplecticGroup.1 hM)
 
+/-- The symplectic subgroup is closed under negation. -/
+theorem neg_mem {M : GL (l ⊕ l) R} (hM : M ∈ GLSymplectic l R) : -M ∈ GLSymplectic l R := by
+  rw [mem_iff_mem_symplecticGroup, Units.val_neg]
+  exact SymplecticGroup.neg_mem (mem_iff_mem_symplecticGroup.1 hM)
+
 variable (l R)
 
 /-- Mathlib's symplectic group, read into the general linear group: `MonoidHom.toHomUnits` of the
@@ -203,6 +214,54 @@ def symJ : GLSymplectic l R :=
 theorem coe_symJ : ((symJ l R : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) = J l R := by
   simp [symJ, SymplecticGroup.symJ]
 
+variable {l R} in
+/-- The **upper unipotent** element `n(B) = (1 B; 0 1)` of the symplectic group, for a symmetric
+block `B`; for real `B` it acts on the Siegel upper half space as the translation `Ω ↦ Ω + B`.
+It is the block unipotent matrix `Matrix.upperBlockGL B`, which is symplectic because `B` is
+symmetric. This is the `l ⊕ l`-indexed counterpart of `TauCeti.GLSymplecticFin.upperUnipotent`. -/
+def upperUnipotent (B : Matrix l l R) (hB : B.IsSymm) : GLSymplectic l R :=
+  ⟨upperBlockGL B, by
+    rw [mem_iff_mem_symplecticGroup, coe_upperBlockGL]
+    exact SymplecticGroup.fromBlocks_upper_mem hB⟩
+
+variable {l R} in
+/-- The underlying matrix of `upperUnipotent B` is `(1 B; 0 1)`. -/
+@[simp]
+theorem coe_upperUnipotent (B : Matrix l l R) (hB : B.IsSymm) :
+    ((upperUnipotent B hB : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) = fromBlocks 1 B 0 1 :=
+  coe_upperBlockGL B
+
+variable {l R} in
+/-- Equality of upper unipotent elements is equivalent to equality of their symmetric blocks. -/
+@[simp]
+theorem upperUnipotent_inj {B C : Matrix l l R} (hB : B.IsSymm) (hC : C.IsSymm) :
+    upperUnipotent B hB = upperUnipotent C hC ↔ B = C := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by subst h; rfl⟩
+  have h' := congrArg (fun M : GLSymplectic l R ↦
+    ((M : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R).toBlocks₁₂) h
+  simpa using h'
+
+variable {l R} in
+/-- Upper unipotent elements turn addition of symmetric blocks into multiplication. -/
+@[simp]
+theorem upperUnipotent_add {B C : Matrix l l R} (hB : B.IsSymm) (hC : C.IsSymm) :
+    upperUnipotent (B + C) (hB.add hC) = upperUnipotent B hB * upperUnipotent C hC :=
+  Subtype.ext (upperBlockGL_add B C)
+
+variable {l R} in
+/-- The upper unipotent element of the zero block is the identity. -/
+@[simp]
+theorem upperUnipotent_zero : upperUnipotent (0 : Matrix l l R) isSymm_zero = 1 :=
+  Subtype.ext upperBlockGL_zero
+
+variable {l R} in
+/-- The inverse of an upper unipotent element is the upper unipotent element of the negated
+block. -/
+@[simp]
+theorem inv_upperUnipotent {B : Matrix l l R} (hB : B.IsSymm) :
+    (upperUnipotent B hB)⁻¹ = upperUnipotent (-B) hB.neg :=
+  Subtype.ext (upperBlockGL_inv B)
+
 section Map
 
 variable {l R} {S : Type*} [CommRing S]
@@ -240,6 +299,18 @@ theorem map_comp {T : Type*} [CommRing T] (f : R →+* S) (g : S →+* T) :
     map l (g.comp f) = (map l g).comp (map l f) := by
   refine MonoidHom.ext fun M => Subtype.ext (Matrix.GeneralLinearGroup.ext fun i j => ?_)
   simp
+
+/-- Entrywise application of an injective ring morphism is injective on symplectic matrices. -/
+theorem map_injective {f : R →+* S} (hf : Function.Injective f) : Function.Injective (map l f) :=
+  fun M N h ↦ Subtype.ext <| Matrix.GeneralLinearGroup.map_injective hf <| by
+    rw [← coe_map, ← coe_map, h]
+
+/-- A ring morphism carries the upper unipotent element `n(B)` to `n(f(B))`. -/
+@[simp]
+theorem map_upperUnipotent (f : R →+* S) (B : Matrix l l R) (hB : B.IsSymm) :
+    map l f (upperUnipotent B hB) = upperUnipotent (B.map f) (hB.map f) := by
+  refine Subtype.ext (Units.ext ?_)
+  simp [fromBlocks_map]
 
 end Map
 
@@ -307,6 +378,11 @@ theorem nondegenerate_JFin : (JFin m R).Nondegenerate :=
     rw [JFin_eq_submatrix, det_submatrix_equiv_self]
     exact (isUnit_det_J _ _).mem_nonZeroDivisors
 
+/-- The transported alternating form has determinant one, as `Matrix.det_J` gives for `J`. -/
+@[simp]
+theorem det_JFin : (JFin m R).det = 1 := by
+  rw [JFin_eq_submatrix, det_submatrix_equiv_self, det_J]
+
 /-- The transported alternating form of `Sp₄`, written out. -/
 theorem JFin_two_eq : JFin 2 R = !![0, 0, -1, 0; 0, 0, 0, -1; 1, 0, 0, 0; 0, 1, 0, 0] := by
   ext i j
@@ -324,6 +400,10 @@ through the reindexing. -/
 theorem JFin_transpose : (JFin m R)ᵀ = -JFin m R := by
   rw [JFin, Matrix.transpose_submatrix, Matrix.J_transpose, Matrix.submatrix_neg, Pi.neg_apply,
     Pi.neg_apply]
+
+/-- The transported alternating form is orthogonal: `J Jᵀ = -J J = 1`. -/
+theorem JFin_mem_orthogonalGroup : JFin m R ∈ orthogonalGroup (Fin (m + m)) R := by
+  rw [mem_orthogonalGroup_iff, JFin_transpose, Matrix.mul_neg, JFin_mul_self, neg_neg]
 
 variable {m R} in
 /-- The transported alternating form vanishes on the diagonal: `vᵀ J v = 0`. -/

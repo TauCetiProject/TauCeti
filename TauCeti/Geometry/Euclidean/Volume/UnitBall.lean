@@ -24,7 +24,8 @@ radius `R` in dimension `card ι * card κ` (`TauCeti.volume_sum_norm_sq_le`).
 It records `ω_0 = 1`, `ω_1 = 2`, `ω_2 = π` and `ω_3 = 4π/3` (`TauCeti.unitBallVolume_zero`,
 `TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`, `TauCeti.unitBallVolume_three`),
 the even-dimensional values `ω_{2k} = π ^ k / k!` (`TauCeti.unitBallVolume_two_mul`), among them
-`ω_4`, `ω_8` and `ω_24`, the real value `ω_k = √π ^ k / Γ(k / 2 + 1)`
+`ω_4`, `ω_8` and `ω_24`, the bound `ω_k < 2 ^ k` for `k ≥ 2` (`TauCeti.unitBallVolume_lt_two_pow`:
+the ball misses the corners of the cube `(-1, 1) ^ k`), the real value `ω_k = √π ^ k / Γ(k / 2 + 1)`
 (`TauCeti.unitBallVolume_toReal`),
 and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
 (`EuclideanSpace.volume_ball_fin_two_eq_ofReal`).
@@ -140,6 +141,45 @@ theorem unitBallVolume_one : unitBallVolume 1 = 2 := by
   have h := volume_ball_eq_unitBallVolume_mul (0 : ℝ) one_pos
   simp only [Real.volume_ball, Module.finrank_self, ENNReal.ofReal_one, one_pow, mul_one] at h
   rw [← h, ENNReal.ofReal_ofNat]
+
+open Set in
+/-- In dimension `k ≥ 2` the unit ball of `ℝ ^ k` has volume `ω_k < 2 ^ k`. -/
+theorem unitBallVolume_lt_two_pow {k : ℕ} (hk : 2 ≤ k) : unitBallVolume k < 2 ^ k := by
+  -- The ball lies in the open cube `C = (-1, 1) ^ k`, of volume `2 ^ k`, and misses the nonempty
+  -- open part `U` of the cube outside the closed unit ball, which contains the point with every
+  -- coordinate `3 / 4`.
+  set C : Set (EuclideanSpace ℝ (Fin k)) := WithLp.ofLp ⁻¹' ball (0 : Fin k → ℝ) 1
+  set U : Set (EuclideanSpace ℝ (Fin k)) := C \ closedBall 0 1
+  have hC : volume C = 2 ^ k := by
+    rw [(PiLp.volume_preserving_ofLp (Fin k)).measure_preimage
+      measurableSet_ball.nullMeasurableSet, Real.volume_pi_ball _ one_pos]
+    simp
+  have hBC : ball (0 : EuclideanSpace ℝ (Fin k)) 1 ⊆ C := fun x hx => by
+    rw [mem_ball_zero_iff] at hx
+    simp only [C, mem_preimage, mem_ball_zero_iff, pi_norm_lt_iff one_pos]
+    exact fun i => (PiLp.norm_apply_le x i).trans_lt hx
+  have hU : IsOpen U :=
+    (isOpen_ball.preimage (PiLp.continuous_ofLp 2 _)).sdiff isClosed_closedBall
+  have hUne : U.Nonempty := by
+    refine ⟨WithLp.toLp 2 fun _ => 3 / 4, ?_, ?_⟩
+    · simp only [C, mem_preimage, mem_ball_zero_iff, pi_norm_lt_iff one_pos]
+      intro i
+      norm_num
+    · have hk' : (2 : ℝ) ≤ k := by exact_mod_cast hk
+      rw [mem_closedBall_zero_iff, EuclideanSpace.norm_eq, not_le, Real.lt_sqrt zero_le_one]
+      simp only [Real.norm_eq_abs, Finset.sum_const, Finset.card_univ,
+        Fintype.card_fin, nsmul_eq_mul]
+      norm_num
+      linarith
+  have hdisj : Disjoint (ball (0 : EuclideanSpace ℝ (Fin k)) 1) U :=
+    disjoint_left.2 fun x hx hxU => hxU.2 (ball_subset_closedBall hx)
+  calc unitBallVolume k
+      < volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) + volume U :=
+        ENNReal.lt_add_right (unitBallVolume_ne_top k) (hU.measure_pos volume hUne).ne'
+    _ = volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1 ∪ U) :=
+        (measure_union hdisj hU.measurableSet).symm
+    _ ≤ volume C := measure_mono (union_subset hBC sdiff_subset)
+    _ = 2 ^ k := hC
 
 /-- `ω_2 = π`: the unit disc has area `π`. -/
 @[simp]

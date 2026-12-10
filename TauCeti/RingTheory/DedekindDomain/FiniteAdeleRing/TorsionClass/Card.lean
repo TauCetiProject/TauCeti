@@ -22,8 +22,8 @@ it (`Submodule.torsionBySet_pi`). So for every set `s ⊆ R` the `s`-torsion of 
 
 For the ring of integers `𝓞_E` of a number field `E` and an ideal `I ≠ 0`, the `I`-torsion of
 `E/𝓞_E` is `I⁻¹/𝓞_E`, of size `N(I)` (`Ideal.natCard_torsionBySet_quotient_one`). Hence the
-`I`-torsion of `T_n` has `N(I) ^ |n|` elements. The count also holds for `I = 0` with the
-convention that `Nat.card` of an infinite type is `0`.
+`I`-torsion of `𝔸_f/Ô` has `N(I)` elements and the `I`-torsion of `T_n` has `N(I) ^ |n|` elements.
+The counts also hold for `I = 0` with the convention that `Nat.card` of an infinite type is `0`.
 
 ## Main results
 
@@ -31,6 +31,9 @@ convention that `Nat.card` of an infinite type is `0`.
   `(𝔸_f/Ô)ⁿ` has `#(K/R)[s] ^ |n|` elements.
 * `IsDedekindDomain.FiniteAdeleRing.natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow`: over
   a number field, the `I`-torsion of `(𝔸_f/Ô)ⁿ` has `N(I) ^ |n|` elements.
+* `IsDedekindDomain.FiniteAdeleRing.natCard_torsionBySet_adeleQuotient_eq_absNorm`,
+  `IsDedekindDomain.FiniteAdeleRing.finite_torsionBySet_adeleQuotient`: over a number field, the
+  `I`-torsion of `𝔸_f/Ô` has `N(I)` elements, so it is finite for `I ≠ 0`.
 
 ## References
 
@@ -71,5 +74,24 @@ theorem natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow {E : Type*} [Field 
     Nat.card (torsionBySet (𝓞 E) (n → AdeleQuotient (𝓞 E) E) I) =
       Ideal.absNorm I ^ Fintype.card n := by
   rw [natCard_torsionBySet_pi_adeleQuotient, Ideal.natCard_torsionBySet_quotient_one]
+
+/-- **The `I`-torsion of `𝔸_f/Ô` has `N(I)` elements**, for an ideal `I` of the ring of integers
+`𝓞_E` of a number field `E`. For `I = 0` both sides are `0`, as `Nat.card` of an infinite type is
+`0`. -/
+theorem natCard_torsionBySet_adeleQuotient_eq_absNorm {E : Type*} [Field E] [NumberField E]
+    (I : Ideal (𝓞 E)) :
+    Nat.card (torsionBySet (𝓞 E) (AdeleQuotient (𝓞 E) E) I) = Ideal.absNorm I := by
+  rw [← Ideal.natCard_torsionBySet_quotient_one]
+  exact Nat.card_congr <| ((quotientEquivQuotientIntegralAdeles (𝓞 E) E).toEquiv.subtypeEquiv
+    fun x ↦ by simp only [mem_torsionBySet_iff, LinearEquiv.coe_toEquiv, ← map_smul,
+      LinearEquiv.map_eq_zero_iff]).symm
+
+/-- For a nonzero ideal `I` of the ring of integers `𝓞_E` of a number field `E`, the `I`-torsion
+of `𝔸_f/Ô` is finite. -/
+theorem finite_torsionBySet_adeleQuotient {E : Type*} [Field E] [NumberField E]
+    {I : Ideal (𝓞 E)} (hI : I ≠ ⊥) : Finite (torsionBySet (𝓞 E) (AdeleQuotient (𝓞 E) E) I) :=
+  Nat.finite_of_card_ne_zero <| by
+    rw [natCard_torsionBySet_adeleQuotient_eq_absNorm]
+    exact Ideal.absNorm_eq_zero_iff.not.mpr hI
 
 end IsDedekindDomain.FiniteAdeleRing

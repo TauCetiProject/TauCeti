@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
@@ -27,6 +28,10 @@ totalized coordinate by coordinate.
 
 ## Main results
 
+* `TauCeti.inner_toLp_sub_integral` identifies the `L²` inner product of centred observables
+  with their covariance.
+* `TauCeti.covariance_sub_sub_sum_mul_right` expands covariance with a finite affine
+  combination.
 * `TauCeti.variance_inner_eq_inner_integral_rankOne` expresses the variance of a projection as
   the quadratic form of an integrated centered rank-one operator.
 * `TauCeti.covMatrix` is the matrix of coordinate covariances of a measure.
@@ -61,6 +66,33 @@ open MeasureTheory ProbabilityTheory
 open scoped RealInnerProductSpace
 
 namespace TauCeti
+
+/-- In `L²(P)`, the inner product of the centred versions of two square-integrable random
+variables is their covariance. -/
+theorem inner_toLp_sub_integral {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {X Y : Ω → ℝ} (hX : MemLp X 2 P)
+    (hY : MemLp Y 2 P) :
+    ⟪(hX.sub (memLp_const P[X])).toLp, (hY.sub (memLp_const P[Y])).toLp⟫ = cov[X, Y; P] := by
+  rw [L2.inner_def, covariance]
+  refine integral_congr_ae ?_
+  filter_upwards [(hX.sub (memLp_const P[X])).coeFn_toLp,
+    (hY.sub (memLp_const P[Y])).coeFn_toLp] with ω h₁ h₂
+  rw [h₁, h₂, Pi.sub_apply, Pi.sub_apply, Real.inner_apply]
+
+/-- The covariance of `X` with the error `ψ − c − ∑ wⱼ Yⱼ` of an affine predictor is
+`Cov(X, ψ) − ∑ wⱼ Cov(X, Yⱼ)`. -/
+theorem covariance_sub_sub_sum_mul_right {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X ψ : Ω → ℝ}
+    {Y : ι → Ω → ℝ} (hX : MemLp X 2 P) (hψ : MemLp ψ 2 P) (hY : ∀ j, MemLp (Y j) 2 P) (c : ℝ)
+    (w : ι → ℝ) :
+    cov[X, fun ω ↦ ψ ω - c - ∑ j, w j * Y j ω; P] = cov[X, ψ; P] - ∑ j, w j * cov[X, Y j; P] := by
+  have hS : MemLp (fun ω ↦ ∑ j, w j * Y j ω) 2 P :=
+    memLp_finsetSum _ fun j _ ↦ (hY j).const_mul (w j)
+  have hψc : MemLp (fun ω ↦ ψ ω - c) 2 P := hψ.sub (memLp_const c)
+  rw [covariance_fun_sub_right hX hψc hS,
+    covariance_fun_sum_right (fun j ↦ (hY j).const_mul (w j)) hX]
+  simp only [covariance_const_mul_right]
+  rw [← covariance_sub_const_right (hψ.integrable one_le_two) c]
 
 /-- The variance of the projection of `f` along `w` is the quadratic form of the integrated
 centered rank-one operator, provided `f` and that operator-valued function are integrable. -/

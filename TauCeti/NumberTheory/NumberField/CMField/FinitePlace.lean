@@ -58,6 +58,9 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
   have the same absolute norm.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield`:
   for any CM field `K`, every prime of `𝓞 K` above `u ∩ 𝓞 K⁺` is `u` or `conj u`.
+* `IsDedekindDomain.HeightOneSpectrum.under_conjPlace`,
+  `IsDedekindDomain.HeightOneSpectrum.under_eq_under_iff_eq_or_eq_conjPlace`: the finite places
+  of `E` above the place of `E⁺` below `w` are `w` and `conj w`.
 * `IsDedekindDomain.HeightOneSpectrum.eq_or_eq_conjPlace_of_finrank_eq_two`: when `[K : ℚ] = 2`,
   every prime of `𝓞 K` above `u ∩ ℤ` is `u` or `conj u`.
 * `IsDedekindDomain.HeightOneSpectrum.liesOver_conjPlace_of_liesOver`: complex conjugation of
@@ -245,6 +248,26 @@ theorem eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield
   rcases eq_one_or_eq_complexConj σ with rfl | rfl
   · exact Or.inl (by simpa using hσ.symm)
   · exact Or.inr (by rw [asIdeal_conjPlace, hσ])
+
+/-- A finite place of a CM field and its conjugate lie over the same place of the maximal real
+subfield. -/
+@[simp]
+theorem under_conjPlace (w : HeightOneSpectrum (𝓞 E)) :
+    (conjPlace w).under (𝓞 (maximalRealSubfield E)) = w.under (𝓞 (maximalRealSubfield E)) :=
+  HeightOneSpectrum.ext (by simp [asIdeal_conjPlace])
+
+/-- **The places above a place of `E⁺`.** Two finite places `u`, `w` of a CM field `E` lie over
+the same place of the maximal real subfield `E⁺` exactly when `u = w` or `u = conj w`. -/
+theorem under_eq_under_iff_eq_or_eq_conjPlace {u w : HeightOneSpectrum (𝓞 E)} :
+    u.under (𝓞 (maximalRealSubfield E)) = w.under (𝓞 (maximalRealSubfield E)) ↔
+      u = w ∨ u = conjPlace w := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have : u.asIdeal.LiesOver (w.asIdeal.under (𝓞 (maximalRealSubfield E))) :=
+      ⟨by simpa using (congrArg asIdeal h).symm⟩
+    exact (eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield w).imp
+      HeightOneSpectrum.ext HeightOneSpectrum.ext
+  · rintro (rfl | rfl)
+    exacts [rfl, under_conjPlace w]
 
 /-- **Primes above `u ∩ ℤ` in an imaginary quadratic field.** If `K` is a CM field with
 `[K : ℚ] = 2`, every prime ideal `Q` of `𝓞 K` lying over `u ∩ ℤ` is `u.asIdeal` or

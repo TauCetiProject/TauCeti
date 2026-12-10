@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import TauCeti.NumberTheory.NumberField.CMType.InfinitePlace
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.FiniteComponent
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.InfinityType
@@ -12,6 +13,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!
 # Splitting characters of a CM field
@@ -38,13 +41,23 @@ trivial on `E^×`, the product `∏_w Φ_w(u) / |Φ_w(u)|` is `1` for every unit
 (`TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.prod_embedding_div_norm_eq_one`); for
 `E = ℚ(i)` the unit `i` violates this, so `ℚ(i)` has no splitting character.
 
+The formula `x ↦ ∏_w Φ_w(x_w) / |x_w|` of the second condition is a continuous circle-valued
+character of the ideles, the phase `TauCeti.CMType.idelePhase Φ`, and conjugation inverts it
+(`TauCeti.CMType.idelePhase_complexConj_smul`). The second condition says that `υ` agrees with the
+phase on the ideles whose finite part is a unit of `Ô`, and `IsSplitting` states it in this form.
+
 ## Main definitions
 
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting υ Φ`: `υ` is a splitting character of
   `E` for the CM type `Φ`.
+* `TauCeti.CMType.idelePhase Φ`: the continuous character `x ↦ ∏_w Φ_w(x_w) / |x_w|` of the
+  ideles of `E`, with values in the circle.
 
 ## Main results
 
+* `TauCeti.CMType.idelePhase_complexConj_smul`: conjugation inverts the phase.
+* `TauCeti.CMType.coe_idelePhase_unitEmbedding`: the phase of a principal idele `y` is
+  `∏_w Φ_w(y) / |Φ_w(y)|`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_mul_conj`: `υ(x conj x) = 1`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.apply_ofFiniteIdele`: `υ` is trivial on
   the finite ideles in `Ô^×`.
@@ -72,6 +85,9 @@ The definition follows `New.SplittingChar` in `src/Lib/Weil/Construction/WeilDat
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 The normalization and exponent convention follow `New.WeilData.chiFinAlgebraic` in
 `grh/src/Lib/ClassField/HeckeCharacter/AlgebraicValues.lean` of the same repository (`72fead1`).
+The phase `TauCeti.CMType.idelePhase` is the character `S` built in `New.nonempty_splittingChar`
+in `src/Lib/ClassField/Global/CMSplittingCharacters.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -79,6 +95,78 @@ noncomputable section
 
 open IsDedekindDomain NumberField NumberField.IsCMField
 open scoped NumberField AdeleGaloisAction
+
+namespace TauCeti.CMType
+
+variable {E : Type*} [Field E] [NumberField E] (Φ : CMType E)
+
+/-- At an infinite place `w`, the CM coordinate of the conjugate of an idele is the complex
+conjugate of its CM coordinate. -/
+theorem completionEmbedding_ideleInfiniteCoord_complexConj_smul [IsCMField E]
+    (w : InfinitePlace E) (x : IdeleGroup (𝓞 E) E) :
+    Φ.completionEmbedding w (w.ideleInfiniteCoord (complexConj E • x)) =
+      (starRingEnd ℂ) (Φ.completionEmbedding w (w.ideleInfiniteCoord x)) := by
+  have h := w.extensionEmbedding_ideleInfiniteCoord_complexConj_smul x
+  rw [completionEmbedding_def]
+  split_ifs
+  · exact h
+  · rw [RingHom.comp_apply, RingHom.comp_apply, h, Complex.conj_conj]
+
+/-- The **phase** `x ↦ ∏_w Φ_w(x_w) / |x_w|` of an idele `x` of the CM field `E`, read in the CM
+coordinates `Φ_w : E_w → ℂ`, as a continuous character of the ideles with values in the circle. -/
+noncomputable def idelePhase : IdeleGroup (𝓞 E) E →ₜ* Circle where
+  -- stated as an element of `Circle`, not of `Submonoid.unitSphere ℂ`, so that `Circle.coe_mul`
+  -- applies to products of phases
+  toFun x := show Circle from
+    ⟨∏ w : InfinitePlace E, Φ.completionEmbedding w (w.ideleInfiniteCoord x) /
+      ‖(w.ideleInfiniteCoord x : w.Completion)‖, by
+      simp only [Submonoid.unitSphere, Submonoid.mem_mk, Subsemigroup.mem_mk,
+        mem_sphere_zero_iff_norm, norm_prod, norm_div, Φ.norm_completionEmbedding,
+        Complex.norm_real, norm_norm]
+      exact Finset.prod_eq_one fun w _ ↦
+        div_self (norm_ne_zero_iff.mpr (w.ideleInfiniteCoord x).ne_zero)⟩
+  map_one' := by ext; simp
+  map_mul' x y := by
+    ext
+    rw [Circle.coe_mul, ← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun w _ ↦ ?_
+    simp only [map_mul, Units.val_mul, norm_mul, Complex.ofReal_mul, mul_div_mul_comm]
+  continuous_toFun := by
+    refine Continuous.subtype_mk (continuous_finsetProd _ fun w _ ↦ ?_) _
+    have hc : Continuous fun x : IdeleGroup (𝓞 E) E ↦ (w.ideleInfiniteCoord x : w.Completion) :=
+      Units.continuous_val.comp w.continuous_ideleInfiniteCoord
+    exact ((Φ.continuous_completionEmbedding w).comp hc).div
+      (Complex.continuous_ofReal.comp (continuous_norm.comp hc)) fun x ↦
+        Complex.ofReal_ne_zero.mpr (norm_ne_zero_iff.mpr (w.ideleInfiniteCoord x).ne_zero)
+
+@[simp]
+theorem coe_idelePhase_apply (x : IdeleGroup (𝓞 E) E) :
+    (Φ.idelePhase x : ℂ) = ∏ w : InfinitePlace E,
+      Φ.completionEmbedding w (w.ideleInfiniteCoord x) /
+        ‖(w.ideleInfiniteCoord x : w.Completion)‖ := (rfl)
+
+/-- The phase of a principal idele is the product of the phases of the CM embeddings. -/
+theorem coe_idelePhase_unitEmbedding (y : Eˣ) :
+    (Φ.idelePhase (IdeleGroup.unitEmbedding (𝓞 E) E y) : ℂ) =
+      ∏ w : InfinitePlace E, Φ.embedding w y / ‖Φ.embedding w y‖ := by
+  rw [coe_idelePhase_apply]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  rw [w.ideleInfiniteCoord_unitEmbedding, ← Φ.norm_completionEmbedding]
+  simp [Φ.completionEmbedding_algebraMap]
+
+/-- Conjugation inverts the phase: `Φ_w(conj x_w) / |x_w|` is the complex conjugate of
+`Φ_w(x_w) / |x_w|`. -/
+@[simp]
+theorem idelePhase_complexConj_smul [IsCMField E] (x : IdeleGroup (𝓞 E) E) :
+    Φ.idelePhase (complexConj E • x) = (Φ.idelePhase x)⁻¹ := by
+  ext
+  rw [Circle.coe_inv_eq_conj, coe_idelePhase_apply, coe_idelePhase_apply, map_prod]
+  refine Finset.prod_congr rfl fun w _ ↦ ?_
+  rw [← Φ.norm_completionEmbedding, ← Φ.norm_completionEmbedding,
+    completionEmbedding_ideleInfiniteCoord_complexConj_smul, map_div₀, Complex.conj_ofReal,
+    Complex.norm_conj]
+
+end TauCeti.CMType
 
 namespace TauCeti.GlobalNumberFields.HeckeCharacter
 
@@ -93,11 +181,11 @@ structure IsSplitting (υ : HeckeCharacter E) (Φ : CMType E) : Prop where
   norm_apply (c : IdeleClassGroup (𝓞 E) E) : ‖(υ c : ℂ)‖ = 1
   /-- Complex conjugation inverts `υ`: `υ(conj c) = υ(c)⁻¹`. -/
   apply_conj (c : IdeleClassGroup (𝓞 E) E) : υ (complexConj E • c) = (υ c)⁻¹
-  /-- At an idele `x` whose finite part is a unit of `Ô`, `υ(x) = ∏_w Φ_w(x_w) / |x_w|`. -/
+  /-- At an idele `x` whose finite part is a unit of `Ô`, `υ(x)` is the phase
+  `∏_w Φ_w(x_w) / |x_w|` of `x`. -/
   apply_of_mem_integralUnits (x : IdeleGroup (𝓞 E) E)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x ∈ FiniteAdeleRing.integralUnits (𝓞 E) E) :
-    (υ x : ℂ) = ∏ w : InfinitePlace E,
-      Φ.completionEmbedding w (w.ideleInfiniteCoord x) / ‖(w.ideleInfiniteCoord x : w.Completion)‖
+    (υ x : ℂ) = Φ.idelePhase x
 
 namespace IsSplitting
 
@@ -141,7 +229,8 @@ theorem infiniteComponent_apply (hυ : υ.IsSplitting Φ) (w : InfinitePlace E)
     (υ.infiniteComponent w z : ℂ) = Φ.completionEmbedding w z / ‖(z : w.Completion)‖ := by
   rw [HeckeCharacter.infiniteComponent_apply, IdeleClassGroup.ofCompletion_apply,
     hυ.apply_of_mem_integralUnits _
-      (by rw [IdeleGroup.toFiniteIdele_ofCompletion]; exact one_mem _)]
+      (by rw [IdeleGroup.toFiniteIdele_ofCompletion]; exact one_mem _),
+    CMType.coe_idelePhase_apply]
   -- the idele concentrated at `w` has components `1` away from `w`
   rw [Finset.prod_eq_single w (fun w' _ hw' ↦ by simp [hw']) (by simp)]
   simp
@@ -188,8 +277,8 @@ theorem prod_embedding_div_norm_eq_one (hυ : υ.IsSplitting Φ) (u : (𝓞 E)ˣ
   have hprincipal : (x : IdeleClassGroup (𝓞 E) E) = 1 :=
     (QuotientGroup.eq_one_iff _).2 ⟨_, rfl⟩
   have h := hυ.apply_of_mem_integralUnits x hx
-  rw [hprincipal] at h
-  simpa [x, ← CMType.norm_completionEmbedding Φ] using h.symm
+  rw [hprincipal, Φ.coe_idelePhase_unitEmbedding] at h
+  simpa using h.symm
 
 end IsSplitting
 

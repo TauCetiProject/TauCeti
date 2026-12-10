@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.SU2.ClebschGordan.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RepresentationTheory.SU2.ClebschGordan.Orthogonality
+import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recursion
 import TauCeti.RepresentationTheory.SU2.ClebschGordan.SpecialValues
 import TauCeti.RepresentationTheory.SU2.ClebschGordan.Symmetry
 
@@ -45,6 +46,8 @@ the magnetic quantum number `m_r = i_r - d_r / 2` by its index `i_r ≤ d_r`. Th
   quantum numbers [Edmonds, (3.7.4)–(3.7.6)].
 * `TauCeti.SU2.sum_threeJ_mul_threeJ`, `TauCeti.SU2.sum_threeJ_mul_threeJ_right`: the two
   orthogonality relations [Edmonds, (3.7.7)–(3.7.8)].
+* `TauCeti.SU2.sqrt_mul_threeJ_succ_succ`, `TauCeti.SU2.threeJ_casimir`: the recursions
+  DLMF 34.3.13 in the spins `j₂`, `j₃` and DLMF 34.3.14 in the magnetic quantum numbers `m₂`, `m₃`.
 * `TauCeti.SU2.threeJ_spin_zero`, `TauCeti.SU2.threeJ_zero_zero_zero_of_odd`: the special values
   `(j j 0; m -m 0) = (-1)^{j - m} / √(2j + 1)` (DLMF 34.3.1) and `(l₁ l₂ l₃; 0 0 0) = 0` for odd
   `l₁ + l₂ + l₃` [Edmonds, (3.7.14)].
@@ -254,6 +257,54 @@ theorem sum_threeJ_mul_threeJ_right {d₁ d₂ i₁ i₂ i₁' i₂' : ℕ} (h�
   rw [← pow_mul, pow_mul', neg_one_sq, one_pow, Real.sq_sqrt (by positivity)]
   push_cast
   ring
+
+/-- **The Casimir recursion** (DLMF 34.3.14):
+`(j₁(j₁ + 1) - j₂(j₂ + 1) - j₃(j₃ + 1) - 2 m₂ m₃) (j₁ j₂ j₃; m₁ m₂ m₃)` equals
+`√((j₂ - m₂)(j₂ + m₂ + 1)(j₃ - m₃ + 1)(j₃ + m₃)) (j₁ j₂ j₃; m₁ m₂ + 1 m₃ - 1)
++ √((j₂ - m₂ + 1)(j₂ + m₂)(j₃ - m₃)(j₃ + m₃ + 1)) (j₁ j₂ j₃; m₁ m₂ - 1 m₃ + 1)`, for all indices;
+a symbol with an index out of range is `0`, and so is the factor in front of it whenever the
+truncated subtraction `i₂ - 1` or `i₃ - 1` would leave the range. -/
+theorem threeJ_casimir (d₁ d₂ d₃ i₁ i₂ i₃ : ℕ) :
+    ((d₁ : ℝ) / 2 * ((d₁ : ℝ) / 2 + 1) - (d₂ : ℝ) / 2 * ((d₂ : ℝ) / 2 + 1) -
+        (d₃ : ℝ) / 2 * ((d₃ : ℝ) / 2 + 1) - 2 * ((i₂ : ℝ) - d₂ / 2) * ((i₃ : ℝ) - d₃ / 2)) *
+        threeJ d₁ d₂ d₃ i₁ i₂ i₃ =
+      Real.sqrt (((d₂ - i₂) * (i₂ + 1) * (d₃ + 1 - i₃) * i₃ : ℕ) : ℝ) *
+          threeJ d₁ d₂ d₃ i₁ (i₂ + 1) (i₃ - 1) +
+        Real.sqrt (((d₂ + 1 - i₂) * i₂ * (d₃ - i₃) * (i₃ + 1) : ℕ) : ℝ) *
+          threeJ d₁ d₂ d₃ i₁ (i₂ - 1) (i₃ + 1) := by
+  -- After a cyclic permutation the magnetic number `m₁` is the one fixed by the definition, so
+  -- all three symbols are the same multiple of Clebsch–Gordan coefficients coupling to spin `j₁`.
+  rw [threeJ_cycle d₁ d₂ d₃ i₁ i₂ i₃, threeJ_cycle d₁ d₂ d₃ i₁ (i₂ + 1) (i₃ - 1),
+    threeJ_cycle d₁ d₂ d₃ i₁ (i₂ - 1) (i₃ + 1)]
+  simp only [threeJ_def]
+  split_ifs
+  · linear_combination ((-1) ^ ((d₂ + d₁ - d₃) / 2 + 2 * d₁ - i₁) / Real.sqrt (d₁ + 1)) *
+      clebschGordan_casimir d₂ d₃ d₁ i₂ i₃ (d₁ - i₁)
+  · simp
+
+/-- **The recursion in the spins** (DLMF 34.3.13): for spins `j₂ + ½` and `j₃ + ½`, with
+`J = j₁ + j₂ + j₃ + 1` their sum with `j₁`,
+`√((J + 1)(J - 2j₁)) (j₁ j₂+½ j₃+½; m₁ m₂ m₃)` equals
+`√((j₂ + m₂ + ½)(j₃ - m₃ + ½)) (j₁ j₂ j₃; m₁ m₂-½ m₃+½)
+- √((j₂ - m₂ + ½)(j₃ + m₃ + ½)) (j₁ j₂ j₃; m₁ m₂+½ m₃-½)`, for all indices; a symbol with an index
+out of range is `0`, and so is the factor in front of it whenever the truncated subtraction
+`i₂ - 1` or `i₃ - 1` would leave the range. -/
+theorem sqrt_mul_threeJ_succ_succ (d₁ d₂ d₃ i₁ i₂ i₃ : ℕ) :
+    Real.sqrt ((((d₁ + d₂ + d₃) / 2 + 2) * ((d₂ + d₃ + 2 - d₁) / 2) : ℕ) : ℝ) *
+        threeJ d₁ (d₂ + 1) (d₃ + 1) i₁ i₂ i₃ =
+      Real.sqrt ((i₂ * (d₃ + 1 - i₃) : ℕ) : ℝ) * threeJ d₁ d₂ d₃ i₁ (i₂ - 1) i₃ -
+        Real.sqrt (((d₂ + 1 - i₂) * i₃ : ℕ) : ℝ) * threeJ d₁ d₂ d₃ i₁ i₂ (i₃ - 1) := by
+  -- As for `threeJ_casimir`, a cyclic permutation reduces to Clebsch–Gordan coefficients coupling
+  -- to spin `j₁`, all with the same sign.
+  rw [threeJ_cycle d₁ (d₂ + 1) (d₃ + 1) i₁ i₂ i₃, threeJ_cycle d₁ d₂ d₃ i₁ (i₂ - 1) i₃,
+    threeJ_cycle d₁ d₂ d₃ i₁ i₂ (i₃ - 1)]
+  simp only [threeJ_def]
+  split_ifs
+  · have h := sqrt_mul_clebschGordan_succ_succ d₂ d₃ d₁ i₂ i₃ (d₁ - i₁)
+    rw [show d₂ + d₃ + d₁ = d₁ + d₂ + d₃ by ring] at h
+    rw [show d₂ + 1 + d₁ - (d₃ + 1) = d₂ + d₁ - d₃ by omega]
+    linear_combination ((-1) ^ ((d₂ + d₁ - d₃) / 2 + 2 * d₁ - i₁) / Real.sqrt (d₁ + 1)) * h
+  · simp
 
 /-- **Spin zero** (DLMF 34.3.1): `(j j 0; m -m 0) = (-1)^{j - m} / √(2j + 1)` for `|m| ≤ j`. -/
 theorem threeJ_spin_zero {d i : ℕ} (h : i ≤ d) :

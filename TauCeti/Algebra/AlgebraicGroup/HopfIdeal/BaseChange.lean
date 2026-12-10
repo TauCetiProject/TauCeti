@@ -51,10 +51,12 @@ along `h ↦ 1 ⊗ h`.
   change reflects containment of Hopf ideals.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_injective`: faithfully flat base change reflects
   equality of Hopf ideals.
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_eq_augmentation_iff`: faithfully flat base change
+  preserves and reflects triviality of the closed subgroup cut out by a Hopf ideal.
 * `TauCeti.CommHopfAlgCat.one_tmul_mem_baseChangeHopfIdeal_iff`: under faithfully flat base
   change, an element lies in a Hopf ideal exactly when `1 ⊗ x` lies in its base change.
-* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfIso`: base change commutes with pulling a
-  Hopf ideal back along an ambient isomorphism.
+* `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective`: base change commutes with
+  pulling a Hopf ideal back along a surjective morphism.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_comapOfSurjective_baseChangeSelfIso_inv`: base
   change along the identity of the base ring recovers the original Hopf ideal.
 * `TauCeti.CommHopfAlgCat.baseChangeHopfIdeal_baseChangeHopfIdeal`: base change of Hopf ideals
@@ -86,6 +88,9 @@ along `h ↦ 1 ⊗ h`.
   `Module.Basis.coefficientHopfIdeal`, and base change of `commonKernelHopfIdeal`.
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv`: transport of base-changed Hopf
   ideals along `k`-algebra equivalences (`mapBaseChangeHopfIdeal`).
+* `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.FiniteType`: the comparisons in the full
+  subcategory of finite-type Hopf algebras, for a Hopf ideal after base change that is known only
+  up to equality (`FiniteTypeCommHopfAlgCat.quotientBaseChangeIsoOfEq`).
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange`: preservation of centrality under
   base change and scalar equivalences.
 * `TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.LinearlyReductive`: preservation of linear
@@ -210,52 +215,28 @@ theorem baseChangeHopfIdeal_mono {J J' : HopfIdeal k H} (hJ : J ≤ J') :
   rw [← HopfIdeal.toIdeal_le_toIdeal, baseChangeHopfIdeal_toIdeal, baseChangeHopfIdeal_toIdeal]
   exact Ideal.map_mono (HopfIdeal.toIdeal_le_toIdeal.mpr hJ)
 
-/-- Base change commutes with pulling a Hopf ideal back along an ambient Hopf-algebra
-isomorphism. -/
+/-- Base change commutes with pulling a Hopf ideal back along a surjective morphism of
+commutative Hopf algebras. Contravariantly, a closed subgroup of a closed subgroup has the same
+base change whether it is viewed in the smaller or in the larger group. No flatness is needed,
+since both sides are the kernel of the base change of a surjection. -/
 @[simp]
-theorem baseChangeHopfIdeal_comapOfIso (J : HopfIdeal k L) (e : H ≅ L) :
-    baseChangeHopfIdeal (K := K)
-        (J.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2) =
-      (baseChangeHopfIdeal (K := K) J).comapOfSurjective
-        (baseChangeMap (K := K) e.hom).hom
-        (ConcreteCategory.bijective_of_isIso
-          ((baseChangeFunctor (K := K)).mapIso e).hom).2 := by
-  let qIso := quotientIsoOfIso e J
-  let qIsoK := (baseChangeFunctor (K := K)).mapIso qIso
-  have hcomm :
-      baseChangeMap (K := K) (mkQuotient H
-          (J.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2)) ≫
-          qIsoK.hom =
-        baseChangeMap (K := K) e.hom ≫
-          baseChangeMap (K := K) (mkQuotient L J) := by
-    -- `baseChangeMap` is the map field of the `baseChangeFunctor` abbreviation. Unfolding
-    -- that wrapper here exposes both composites in the form required by `Functor.map_comp`.
-    change (baseChangeFunctor (K := K)).map (mkQuotient H
-          (J.comapOfSurjective e.hom.hom (ConcreteCategory.bijective_of_isIso e.hom).2)) ≫
-        (baseChangeFunctor (K := K)).map qIso.hom =
-      (baseChangeFunctor (K := K)).map e.hom ≫
-        (baseChangeFunctor (K := K)).map (mkQuotient L J)
-    rw [← Functor.map_comp, ← Functor.map_comp]
-    exact congrArg (fun f ↦ (baseChangeFunctor (K := K)).map f)
-      (mkQuotient_comp_quotientIsoOfIso_hom e J)
+theorem baseChangeHopfIdeal_comapOfSurjective (J : HopfIdeal k L) (f : H ⟶ L)
+    (hf : Function.Surjective f.hom) :
+    baseChangeHopfIdeal (K := K) (J.comapOfSurjective f.hom hf) =
+      (baseChangeHopfIdeal (K := K) J).comapOfSurjective (baseChangeMap (K := K) f).hom
+        (baseChangeMap_surjective f hf) := by
+  let F := baseChangeFunctor (k := k) (K := K)
+  let q := quotientIsoOfSurjective f hf J
+  have hcomm : F.map (mkQuotient H (J.comapOfSurjective f.hom hf)) ≫ F.map q.hom =
+      F.map f ≫ F.map (mkQuotient L J) := by
+    rw [← F.map_comp, ← F.map_comp, mkQuotient_comp_quotientIsoOfSurjective_hom]
   ext x
-  rw [mem_baseChangeHopfIdeal_iff, HopfIdeal.mem_comapOfSurjective,
-    mem_baseChangeHopfIdeal_iff]
-  have hpoint : qIsoK.hom.hom
-        ((baseChangeMap (K := K) (mkQuotient H
-          (J.comapOfSurjective e.hom.hom
-            (ConcreteCategory.bijective_of_isIso e.hom).2))).hom x) =
-      (baseChangeMap (K := K) (mkQuotient L J)).hom
-        ((baseChangeMap (K := K) e.hom).hom x) :=
-    congrArg
-      (fun f : baseChange (K := K) H ⟶ baseChange (K := K) (quotient L J) ↦ f.hom x) hcomm
-  constructor
-  · intro hx
-    rw [hx, map_zero] at hpoint
-    exact hpoint.symm
-  · intro hx
-    apply (ConcreteCategory.bijective_of_isIso qIsoK.hom).1
-    rw [map_zero, hpoint, hx]
+  have hx := congrArg (fun g : baseChange (K := K) H ⟶ baseChange (K := K) (quotient L J) ↦
+    g.hom x) hcomm
+  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply] at hx
+  rw [mem_baseChangeHopfIdeal_iff, HopfIdeal.mem_comapOfSurjective, mem_baseChangeHopfIdeal_iff,
+    ← baseChangeFunctor_map, ← baseChangeFunctor_map, ← baseChangeFunctor_map, ← hx]
+  exact (map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso (F.mapIso q).hom).1).symm
 
 /-- **Base change along the identity is trivial on closed subgroups**: pulling the base change
 `k ⊗[k] J` back along `H ≅ k ⊗[k] H` recovers `J`. -/
@@ -433,6 +414,15 @@ theorem baseChangeHopfIdeal_augmentation :
       (HopfIdeal.mem_augmentation K (baseChange (K := K) H)).mp hy
     have hsplit := sub_algebraMap_counit_mem_baseChangeHopfIdeal_augmentation (K := K) y
     rwa [hy0, map_zero, sub_zero] at hsplit
+
+/-- Faithfully flat base change preserves and reflects triviality of a closed subgroup scheme:
+the base change of a Hopf ideal is the augmentation ideal exactly when the Hopf ideal is. -/
+@[simp]
+theorem baseChangeHopfIdeal_eq_augmentation_iff [Module.FaithfullyFlat k K] {J : HopfIdeal k H} :
+    baseChangeHopfIdeal (K := K) J = HopfIdeal.augmentation K (baseChange (K := K) H) ↔
+      J = HopfIdeal.augmentation k H := by
+  rw [← baseChangeHopfIdeal_augmentation]
+  exact baseChangeHopfIdeal_injective.eq_iff
 
 /-- The quotient of a base change by a base-changed Hopf ideal is the base change of the
 quotient: `(K ⊗[k] H) ⧸ J_K ≅ K ⊗[k] (H ⧸ J)`.

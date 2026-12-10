@@ -48,6 +48,7 @@ The definition is confined to mixed characteristic by requiring an algebra struc
   valuation of a uniformizer.
 * `TauCeti.absoluteRamificationIndex_padic`: the absolute ramification index of `ℚ_[p]` is one.
 * `TauCeti.residuePrime_mem_maximalIdeal`: the residue prime lies in the maximal ideal of `𝒪[K]`.
+* `TauCeti.valuation_residuePrime_lt_one`: the residue prime has valuation less than one.
 * `TauCeti.charP_residueField`: the residue field has characteristic `p`.
 * `TauCeti.absoluteRamificationIndex_tower`: the absolute index is multiplicative in a tower.
 
@@ -216,6 +217,13 @@ theorem residuePrime_mem_maximalIdeal : (p : 𝒪[K]) ∈ 𝓂[K] := by
   rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, ← natCastValuation_eq_zero_iff K p
     (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)]
   exact h.ne'
+
+/-- The residue prime `p` has valuation less than one in a finite extension of `ℚ_[p]`. -/
+theorem valuation_residuePrime_lt_one : valuation K (p : K) < 1 := by
+  have h := residuePrime_mem_maximalIdeal K p
+  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+    Valuation.Integer.not_isUnit_iff_valuation_lt_one] at h
+  simpa using h
 
 /-- The residue field of a finite compatible extension of `ℚ_[p]` has characteristic `p`: the
 normalized valuation of `p`, the absolute ramification index, is positive. -/

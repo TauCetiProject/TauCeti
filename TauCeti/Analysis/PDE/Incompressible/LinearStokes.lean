@@ -10,6 +10,8 @@ public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 public import TauCeti.Analysis.PDE.Incompressible.Sobolev
 public import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.InnerProductSpace.Renorming
+import TauCeti.Analysis.InnerProductSpace.Variational.Forcing
 import TauCeti.Analysis.ODE.Gronwall.Quadratic
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Commute
 import TauCeti.Analysis.PDE.Parabolic.IntegrableForcing
@@ -97,6 +99,9 @@ test function at every time, then the solutions are those for `f = 0`.
   If `u ∈ H¹_σ(E)` and `∫ ⟪∇u, ∇v⟫ = -∫ ⟪g, v⟫` for every `v ∈ H¹_σ(E)`, then
   `Δu = ℙg` in the sense of distributions. For `ν = 0` the semigroup `S_0` is the identity
   (`TauCeti.stokesSemigroup_zero`), whose generator is `0` on all of `L²_σ(E)`.
+* `TauCeti.SolenoidalW1p.gradientForm_eq_neg_inner_of_mem_graph`: conversely, if `u ∈ H¹_σ(E)`
+  has weak Laplacian `Δu = L ∈ L²`, then `∫ ⟪∇u, ∇v⟫ = -⟪L, v⟫` for every `v ∈ H¹_σ(E)`; `L` is
+  solenoidal (`TauCeti.SolenoidalW1p.mem_solenoidalLp_of_mem_graph`).
 * `TauCeti.IsLinearStokesSolution.mem_graph_generator_stokesSemigroup`: weak solutions with `F = 0`
   are mild solutions. For `t ∈ [a, b]`, the generator of `S_ν` sends `∫ₐᵗ w` to
   `w t - w a - ∫ₐᵗ ℙf`.
@@ -783,6 +788,79 @@ theorem mem_graph_weakLaplacianLp_of_forall_gradientForm_eq
   refine integral_congr_ae ?_
   filter_upwards [hψ₁.coeFn_toLp] with x hx
   rw [hx, real_inner_smul_left, real_inner_smul_right]
+
+/-- The Laplacian of a field of `W^{1,p}_σ(E)` is solenoidal: if `Δu = L ∈ Lᵖ` with `p ≠ ∞`, then
+`L ∈ Lᵖ_σ(E)`. -/
+theorem mem_solenoidalLp_of_mem_graph {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    {u : SolenoidalW1p E p (volume : Measure E)} {L : Lp E p (volume : Measure E)}
+    (hL : ((toLpL E p volume u : Lp E p (volume : Measure E)), L) ∈
+      (weakLaplacianLp E E p).graph) :
+    L ∈ solenoidalLp E p (volume : Measure E) :=
+  mem_solenoidalLp_of_mem_graph_weakLaplacianLp hp hL (toLpL E p volume u).property
+
+/-- Riesz representation for the coercive form `∫ ⟪∇x, ∇y⟫ + ⟪x, y⟫` on `H¹_σ(E)`: it represents
+every `w ∈ L²_σ(E)`. -/
+private theorem exists_gradientForm_add_inner_eq
+    (w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
+    ∃ z : SolenoidalW1p E 2 (volume : Measure E), ∀ y, gradientForm volume z y +
+      ⟪(toLpL E 2 volume z : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ =
+        ⟪(w : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
+  -- The form `A₁ = A + ι* ι` is coercive and symmetric. `H¹_σ(E)` carries no inner product, so
+  -- Lax–Milgram is the dual-forcing map of the Hermitian form of `A₁`.
+  set A₁ := (1 : ℝ) • gradientForm (volume : Measure E) +
+    (1 : ℝ) • (toLpL E 2 (volume : Measure E)).gelfandDual.comp (toLpL E 2 volume)
+  have hA₁ (x y : SolenoidalW1p E 2 (volume : Measure E)) : A₁ x y = gradientForm volume x y +
+      ⟪(toLpL E 2 volume x : Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
+    simp [A₁, gelfandDual_apply, Submodule.coe_inner]
+  have hsymm (x y : SolenoidalW1p E 2 (volume : Measure E)) : A₁ x y = A₁ y x := by
+    rw [hA₁, hA₁, gradientForm_comm, real_inner_comm]
+  have hcoer : IsCoercive A₁ :=
+    (toLpL E 2 (volume : Measure E)).isCoercive_add_smul_gelfandDual_comp one_pos
+      (mul_norm_sq_sub_le_smul_gradientForm zero_le_one)
+  refine ⟨hcoer.coerciveHermitianForm.dualForcing ((toLpL E 2 volume).gelfandDual w), fun y ↦ ?_⟩
+  have h1 := hcoer.coerciveHermitianForm.form_dualForcing_apply
+    ((toLpL E 2 (volume : Measure E)).gelfandDual w) y
+  rwa [IsCoercive.coerciveHermitianForm_form_apply, hsymm y, add_self_div_two, hA₁,
+    gelfandDual_apply, Submodule.coe_inner] at h1
+
+/-- **The Laplacian tested against `H¹_σ`.** Let `u ∈ H¹_σ(E)` have weak Laplacian `Δu = L ∈ L²`.
+Then `∫ ⟪∇u, ∇v⟫ = -⟪L, v⟫` for every `v ∈ H¹_σ(E)`. This is the converse of
+`TauCeti.SolenoidalW1p.mem_graph_weakLaplacianLp_of_forall_gradientForm_eq`: by Lax–Milgram there
+is `z ∈ H¹_σ(E)` with `∫ ⟪∇z, ∇v⟫ + ⟪z, v⟫ = ⟪u - L, v⟫` for every `v`, so `Δz = z - u + L`, and
+`Δ(z - u) = z - u` forces `z = u`. -/
+theorem gradientForm_eq_neg_inner_of_mem_graph {u : SolenoidalW1p E 2 (volume : Measure E)}
+    {L : Lp E 2 (volume : Measure E)}
+    (hL : ((toLpL E 2 volume u : Lp E 2 (volume : Measure E)), L) ∈
+      (weakLaplacianLp E E 2).graph)
+    (v : SolenoidalW1p E 2 (volume : Measure E)) :
+    gradientForm volume u v = -⟪L, (toLpL E 2 volume v : Lp E 2 (volume : Measure E))⟫_ℝ := by
+  -- There is `z` with `∫ ⟪∇z, ∇y⟫ + ⟪z, y⟫ = ⟪u - L, y⟫` for every `y`.
+  set w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule :=
+    toLpL E 2 volume u - ⟨L, mem_solenoidalLp_of_mem_graph ENNReal.ofNat_ne_top hL⟩
+  obtain ⟨z, hz⟩ := exists_gradientForm_add_inner_eq w
+  -- So `Δz = z - u + L`, and `Δ(z - u) = z - u` forces `z = u`.
+  have hgz (y : SolenoidalW1p E 2 (volume : Measure E)) : gradientForm volume z y =
+      -⟪((toLpL E 2 volume z - w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
+        Lp E 2 (volume : Measure E)), toLpL E 2 volume y⟫_ℝ := by
+    rw [Submodule.coe_sub, inner_sub_left]
+    linarith [hz y]
+  have hmem := mem_graph_weakLaplacianLp_of_forall_gradientForm_eq hgz
+  rw [lerayProjection_eq_self_iff.2 (toLpL E 2 volume z - w).property] at hmem
+  have hsub := (weakLaplacianLp E E 2).graph.sub_mem hmem hL
+  have hzw : ((toLpL E 2 volume z - w : (solenoidalLp E 2 (volume : Measure E)).toSubmodule) :
+      Lp E 2 (volume : Measure E)) - L =
+      (toLpL E 2 volume z : Lp E 2 (volume : Measure E)) - toLpL E 2 volume u := by
+    simp only [w, Submodule.coe_sub]
+    abel
+  rw [Prod.mk_sub_mk, hzw] at hsub
+  have h0 := eq_zero_of_mem_graph_weakLaplacianLp_smul (c := 1)
+    (f := (toLpL E 2 volume z : Lp E 2 (volume : Measure E)) -
+      (toLpL E 2 volume u : Lp E 2 (volume : Measure E))) one_pos
+    (by rwa [one_smul])
+  have hzu : z = u := toLpL_injective (Subtype.ext (sub_eq_zero.1 h0))
+  rw [← hzu, hgz v]
+  congr 2
+  simp only [w, hzu, Submodule.coe_mk, sub_sub_cancel]
 
 end SolenoidalW1p
 

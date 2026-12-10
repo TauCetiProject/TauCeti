@@ -73,6 +73,16 @@ theorem N_unit_right [DecidableEq ι] (a b : ι) : N.N a N.unit b = if a = b the
   · exact h ▸ N.N_unit_right_self a
   · exact N.N_unit_right_of_ne a b h
 
+/-- A fusion channel `u ⊗ a → b` exists only for `a = b`. -/
+theorem eq_of_unit_left {a b : ι} (i : Fin (N.N N.unit a b)) : a = b := by
+  by_contra h
+  exact Fin.elim0 (cast (congrArg Fin (N.N_unit_left_of_ne a b h)) i)
+
+/-- A fusion channel `a ⊗ u → b` exists only for `a = b`. -/
+theorem eq_of_unit_right {a b : ι} (i : Fin (N.N a N.unit b)) : a = b := by
+  by_contra h
+  exact Fin.elim0 (cast (congrArg Fin (N.N_unit_right_of_ne a b h)) i)
+
 /-- Row indices of `F^{abc}_d`: the triples `(e, i, j)` with `i : Fin N_{ab}^e` and
 `j : Fin N_{ec}^d`, indexing the left basis `(φ^{ab→e}_i ▷ c) ≫ φ^{ec→d}_j` of
 `Hom((a ⊗ b) ⊗ c, d)`. -/
@@ -152,6 +162,20 @@ theorem pentagonAt_iff (P : PreFSymbols R N) (A B C D E : ι) :
           ∑ t : ι, ∑ x : Fin (N.N B C t), ∑ y : Fin (N.N A t q), ∑ z : Fin (N.N t D s),
             P.F A B C q ⟨p, i₁, i₂⟩ ⟨t, x, y⟩ * P.F A t D E ⟨q, y, i₃⟩ ⟨s, z, n⟩ *
               P.F B C D s ⟨t, x, z⟩ ⟨r, k, m⟩ := Iff.rfl
+
+/-- The triangle equation for the inverse F-matrices: `(F^{auc}_d)⁻¹[(c,0,l),(a,0,j)] = [l = j]`.
+Every row index of `F^{auc}_d` passes through `a`, and every column index through `c`, so the
+triangle equation says that `F^{auc}_d` is an identity matrix; hence so is its inverse. -/
+theorem Finv_triangle (P : PreFSymbols R N) (a c d : ι) (l j : Fin (N.N a c d)) :
+    P.Finv a N.unit c d ⟨c, N.unitLeft c, l⟩ ⟨a, N.unitRight a, j⟩ = if l = j then 1 else 0 := by
+  have h := congrFun (congrFun (P.Finv_mul_F a N.unit c d) ⟨c, N.unitLeft c, l⟩)
+    ⟨c, N.unitLeft c, j⟩
+  rw [Matrix.mul_apply, Fintype.sum_sigma,
+    Fintype.sum_eq_single a fun e he ↦
+      Fintype.sum_eq_zero _ fun x ↦ absurd (N.eq_of_unit_right x.1) (Ne.symm he),
+    Fintype.sum_prod_type,
+    Fintype.sum_eq_single (N.unitRight a) fun i hi ↦ absurd (Subsingleton.elim i _) hi] at h
+  simpa [P.triangle, Matrix.one_apply] using h
 
 /-- The inverse F-matrix is the only left inverse of the F-matrix. -/
 theorem Finv_eq_of_mul_eq_one (P : PreFSymbols R N) {a b c d : ι}

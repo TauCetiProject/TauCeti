@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FiniteAbelian.Orthogonality
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.Data.ZMod.IntUnitsPower
 
 /-!
 # Walsh characters and the Walsh expansion on the Boolean cube
@@ -70,6 +71,14 @@ lemma walsh_def (S : Finset ι) (x : ι → ZMod 2) :
 
 lemma walsh_singleton (i : ι) (x : ι → ZMod 2) : walsh {i} x = (-1) ^ (x i).val := by
   simp [walsh_def]
+
+/-- A coordinate function takes the same value at two points exactly when the points agree at
+that coordinate. -/
+@[simp] lemma walsh_singleton_eq_walsh_singleton_iff {i : ι} {x y : ι → ZMod 2} :
+    walsh {i} x = walsh {i} y ↔ x i = y i := by
+  rw [walsh_singleton, walsh_singleton]
+  refine ⟨fun h ↦ eq_of_neg_one_pow_val_mul_eq (c := (1 : ℝ)) (by norm_num) ?_, fun h ↦ by rw [h]⟩
+  rw [mul_one, mul_one, h]
 
 lemma walsh_insert [DecidableEq ι] {i : ι} {S : Finset ι} (hi : i ∉ S) (x : ι → ZMod 2) :
     walsh (insert i S) x = (-1) ^ (x i).val * walsh S x :=

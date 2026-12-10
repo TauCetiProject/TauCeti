@@ -15,6 +15,8 @@ public import Mathlib.CategoryTheory.Retract
 * The embedding `toKaroubi` preserves all limits and colimits.
 * `HasFiniteBiproducts (Karoubi C)` and `HasBinaryBiproducts (Karoubi C)` for a preadditive
   category `C` with a zero object and binary biproducts.
+* `CategoryTheory.Idempotents.Karoubi.retractClosure_essImage_toKaroubi_eq_top`: every object of
+  `Karoubi C` is a retract of an object of `C`.
 * `CategoryTheory.Idempotents.Karoubi.exists_span_retract`: if `i` is a retract of the image of
   `a : A ⟶ B` under `toKaroubi`, then for every `h` out of the source of `i` the span `(i, h)` is a
   retract of the image of a span `(a, k)`; `exists_cospan_retract` is the dual.
@@ -86,6 +88,12 @@ theorem Idempotents.Karoubi.retract_i_eq_decompId_i (P : Karoubi C) :
 theorem Idempotents.Karoubi.retract_r_eq_decompId_p (P : Karoubi C) :
     P.retract.r = P.decompId_p :=
   rfl
+
+/-- Every object of the idempotent completion is a retract of an object of `C`: the object
+`(X, p)` is a retract of `X`. -/
+theorem Idempotents.Karoubi.retractClosure_essImage_toKaroubi_eq_top :
+    (toKaroubi C).essImage.retractClosure = ⊤ :=
+  top_le_iff.1 fun P _ ↦ ⟨_, (toKaroubi C).obj_mem_essImage P.X, ⟨P.retract⟩⟩
 
 /-- If `i` is a retract of the image of `a : A ⟶ B` under `toKaroubi`, then for every
 `h : P ⟶ P'` there is `k : A ⟶ P'.X` such that the span `(i, h)` is a retract of the image of the

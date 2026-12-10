@@ -55,9 +55,8 @@ left-invariant measure (`TauCeti.NumberTheory.HeckeRing.CosetSystem.Volume`).
 * `Subgroup.isCosetSystem_congr`, `Subgroup.IsCosetSystem.mul_right`: changing representatives
   within their cosets; `Subgroup.isCosetSystem_comp_equiv_iff`: reindexing;
   `Subgroup.isCosetSystem_congr_of_mem`: changing the representative `g` of the double coset.
-* `Subgroup.isCosetSystem_out_mul`: the canonical coset system indexed by `H ⧸ (H ∩ gKg⁻¹)`.
-* `Subgroup.finite_support_doubleCoset_indicator`: finite support of a double coset indicator
-  on the left coset space.
+* `Subgroup.isCosetSystem_out_mul`, `Subgroup.isCosetSystem_mul_of_section`: coset systems
+  indexed by `H ⧸ (H ∩ gKg⁻¹)`, using the canonical or an arbitrary choice of representatives.
 * `Subgroup.IsCosetSystem.natCard_eq_relIndex`: a coset system has `[H : H ∩ gKg⁻¹]` members.
 * `Subgroup.exists_isCosetSystem_fin_of_finite`, `HeckeCoset.exists_isCosetSystem_fin_degree`:
   existence of finite coset systems, in particular for a Hecke triple, where
@@ -198,17 +197,16 @@ theorem isCosetSystem_out_mul (H K : Subgroup G) (g : G) :
   doubleCoset_subset_iUnion := (doubleCoset_eq_iUnion_leftCosets H K g).le
   injective := mk_out_mul_injective H K g
 
-/-- The indicator of `doubleCoset g H K` has finite support on the left cosets of `K`
-when `DecompQuotient H K g` is finite. -/
-theorem finite_support_doubleCoset_indicator {R : Type*} [Zero R] [One R]
-    (H K : Subgroup G) (g : G) [Finite (DecompQuotient H K g)] :
-    (Function.support fun q : G ⧸ K ↦ (doubleCoset g H K).indicator (1 : G → R) q.out).Finite := by
-  have hrange := (isCosetSystem_iff_injective_and_range_eq.mp (isCosetSystem_out_mul H K g)).2
-  refine (Set.finite_range (fun i : DecompQuotient H K g ↦
-    (((i.out : G) * g : G) : G ⧸ K))).subset ?_
-  intro q hq
-  rw [hrange]
-  exact ⟨q.out, Set.mem_of_indicator_ne_zero hq, QuotientGroup.out_eq' q⟩
+/-- Any choice of representatives of `H ⧸ (H ∩ gKg⁻¹)`, multiplied on the right by `g`,
+forms a coset system for `HgK`. -/
+theorem isCosetSystem_mul_of_section {s : DecompQuotient H K g → H}
+    (hs : ∀ q, QuotientGroup.mk (s q) = q) :
+    IsCosetSystem H K g fun q ↦ (s q : G) * g := by
+  refine (isCosetSystem_congr (fun q ↦ QuotientGroup.eq.mpr ?_)).mpr
+    (isCosetSystem_out_mul H K g)
+  -- Equal decomposition classes give equal left cosets after right multiplication by `g`.
+  simpa only [_root_.mul_inv_rev, mul_assoc] using
+    conj_mem_of_mk_eq g ((hs _).trans (QuotientGroup.out_eq' _).symm)
 
 namespace IsCosetSystem
 

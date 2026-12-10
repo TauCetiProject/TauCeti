@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.Character
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
-import TauCeti.Geometry.Manifold.GroupAction.IdentityPrinciple
+import TauCeti.Geometry.Manifold.GroupAction.TangentCharacters
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 import TauCeti.Geometry.Symplectic.Manifold.Invariants
 import TauCeti.Geometry.Symplectic.WeightDecomposition
@@ -41,7 +41,7 @@ The argument is linear algebra on `T_x M`, where `n = dim G`, `2n = dim M` and `
   `(q₁, p₁, …, qₙ, pₙ)` and continuous characters `χⱼ : G_x → S¹` such that `ρ(g)` rotates each
   plane `span(qⱼ, pⱼ)` by `χⱼ(g)`. The action is effective and `G_x` is compact, so an element of
   `G_x` with `dg_x = 1` is `1` (`TauCeti.eq_one_of_mfderiv_eq_id`): an element of `G_x` is
-  determined by its characters `χⱼ(g)`.
+  determined by its characters `χⱼ(g)` (`TauCeti.eq_of_forall_apply_eq_of_tangentRepresentation`).
 * **At most `k` weights are nontrivial.** Let `s` be the set of indices `j` with `χⱼ ≠ 1`. The orbit
   tangent space `W = 𝔤 · x` has dimension `n - k`, is isotropic, and is fixed by `G_x`, since `G`
   is commutative. A fixed vector has no component in the planes `span(qⱼ, pⱼ)`, `j ∈ s`, so these
@@ -63,6 +63,8 @@ This is the subtorus part of the face and isotropy dictionary of a symplectic to
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
+* `card_le_finrank_isotropy`: in a weight decomposition of `(T_x M, σ_x)` for `G_x`, at most
+  `dim 𝔤_x` characters are nontrivial.
 * `exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer`: every element of `G_x` is `exp ξ`
   for some `ξ ∈ 𝔤_x`.
 * `coe_stabilizer_eq_image_mulInvariantExp`: `G_x = exp(𝔤_x)`.
@@ -108,41 +110,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [PreconnectedSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-omit [FiniteDimensional ℝ E] [CompactSpace M] in
-include I in
-/-- **Elements of the stabilizer are determined by their weights.** Let a compact group act smoothly
-and effectively on a connected manifold, and let the differentials `dg_x` of the stabilizer of `x`
-rotate every plane `span(qⱼ, pⱼ)` of a basis of `T_x M` by a character `χⱼ`. Two elements of the
-stabilizer with the same characters are equal. -/
-private theorem eq_of_forall_apply_eq [FaithfulSMul G M] [SigmaCompactSpace M] {x : M}
-    (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
-    {n : ℕ} {b : Basis (Fin n × Fin 2) ℝ E'} {χ : Fin n → MulAction.stabilizer G x →ₜ* Circle}
-    (hrot : ∀ g k, (tangentRepresentation hd g : E' →L[ℝ] E') (b (k, 0)) =
-      (χ k g : ℂ).re • b (k, 0) + (χ k g : ℂ).im • b (k, 1) ∧
-      (tangentRepresentation hd g : E' →L[ℝ] E') (b (k, 1)) =
-        -(χ k g : ℂ).im • b (k, 0) + (χ k g : ℂ).re • b (k, 1))
-    {g g' : MulAction.stabilizer G x} (h : ∀ k, χ k g = χ k g') : g = g' := by
-  -- The two elements have the same differential at `x`.
-  let T : MulAction.stabilizer G x → E' →L[ℝ] E' := fun g ↦ tangentRepresentation hd g
-  have key : (T g : E' →ₗ[ℝ] E') = T g' := b.ext fun ⟨k, i⟩ ↦ by
-    rcases Fin.exists_fin_two.1 ⟨i, rfl⟩ with rfl | rfl
-    · exact ((hrot g k).1.trans (by rw [h k])).trans (hrot g' k).1.symm
-    · exact ((hrot g k).2.trans (by rw [h k])).trans (hrot g' k).2.symm
-  have hρ : tangentRepresentation hd g = tangentRepresentation hd g' :=
-    ContinuousLinearMap.coe_injective key
-  -- So `g'⁻¹ g` fixes `x` with derivative the identity, and it is `1`.
-  have h1 : tangentRepresentation hd (g'⁻¹ * g) = 1 := by
-    rw [map_mul, hρ, ← map_mul, inv_mul_cancel, map_one]
-  rw [tangentRepresentation_apply, ContinuousLinearMap.one_def] at h1
-  have := eq_one_of_mfderiv_eq_id I' I (p := x) (g'⁻¹ * g).property h1
-  exact (inv_mul_eq_one.1 (Subtype.ext this)).symm
-
 omit [IsTopologicalGroup G] [CompactSpace G] [T2Space M] in
 /-- **At most `dim 𝔤_x` weights are nontrivial.** On a symplectic toric manifold, let the
 differentials `dg_x` of the stabilizer of `x` rotate every plane `span(qⱼ, pⱼ)` of a Darboux basis
 of `(T_x M, σ_x)` by a character `χⱼ`. If every `χⱼ`, `j ∈ s`, is nontrivial, then
 `|s| ≤ dim 𝔤_x`. -/
-private theorem card_le_finrank_isotropy
+theorem card_le_finrank_isotropy
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {x : M}
     (hd : ∀ g ∈ MulAction.stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x)
@@ -196,17 +169,16 @@ private theorem exists_mulInvariantExp_eq_of_card_le [CompleteSpace E] [Complete
   -- The real weights `ℓⱼ` on `𝔤_x`, a linear subspace of the model space `E` of `𝔤`.
   let S : Submodule ℝ E := ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule
   have hS (ξ : E) (hξ : ξ ∈ S) : mulInvariantExp (I := I) (ξ : GroupLieAlgebra I G) ∈
-      MulAction.stabilizer G x := by
-    have h := mulInvariantExp_smul_mem_stabilizer (I := I) (I' := I') ⟨ξ, hξ⟩ 1
-    rwa [one_smul] at h
+      MulAction.stabilizer G x :=
+    mulInvariantExp_mem_stabilizer (I' := I') ⟨ξ, hξ⟩
   choose ℓ hℓ using fun k ↦ (χ k).exists_linearMap_apply_mulInvariantExp_eq hS
   let α : S →ₗ[ℝ] (s → ℝ) := LinearMap.pi fun k ↦ ℓ k
   -- `α` is injective: if all `ℓⱼ(ξ)`, `j ∈ s`, vanish, every `exp (t ξ)` has trivial weights.
   have hinj : Function.Injective α := by
     refine (injective_iff_map_eq_zero α).2 fun ξ hξ ↦ Subtype.ext ?_
     refine forall_mulInvariantExp_smul_eq_one_iff (I := I) (G := G).1 fun t ↦ congrArg Subtype.val
-      (eq_of_forall_apply_eq (I := I) hd hrot (g := ⟨_, hS _ (t • ξ).property⟩) (g' := 1)
-        fun k ↦ ?_)
+      (eq_of_forall_apply_eq_of_tangentRepresentation (I := I) hd hrot
+        (g := ⟨_, hS _ (t • ξ).property⟩) (g' := 1) fun k ↦ ?_)
     rw [map_one]
     by_cases hk : k ∈ s
     · rw [hℓ, map_smul, show ℓ k ξ = 0 from congrFun hξ ⟨k, hk⟩, smul_zero, Circle.exp_zero]
@@ -219,8 +191,9 @@ private theorem exists_mulInvariantExp_eq_of_card_le [CompleteSpace E] [Complete
       (by rw [Module.finrank_fintype_fun_eq_card, Fintype.card_coe]; exact le_antisymm hle hcard)).1
         hinj
   obtain ⟨ξ, hξ⟩ := hsurj fun k ↦ Complex.arg (χ k g)
-  refine ⟨(ξ : E), ξ.property, congrArg Subtype.val (eq_of_forall_apply_eq (I := I) hd hrot
-    (g := ⟨_, hS ξ ξ.property⟩) (g' := g) fun k ↦ ?_)⟩
+  refine ⟨(ξ : E), ξ.property, congrArg Subtype.val
+    (eq_of_forall_apply_eq_of_tangentRepresentation (I := I) hd hrot
+      (g := ⟨_, hS ξ ξ.property⟩) (g' := g) fun k ↦ ?_)⟩
   by_cases hk : k ∈ s
   · rw [hℓ, show ℓ k ξ = Complex.arg (χ k g) from congrFun hξ ⟨k, hk⟩, Circle.exp_arg]
   · rw [hs k hk, hs k hk]
@@ -277,7 +250,7 @@ theorem coe_stabilizer_eq_image_mulInvariantExp [FaithfulSMul G M]
   ext g
   refine ⟨fun hg ↦ h.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer hσ hG hdim hg, ?_⟩
   rintro ⟨ξ, hξ, rfl⟩
-  simpa using mulInvariantExp_smul_mem_stabilizer ⟨ξ, hξ⟩ 1
+  exact mulInvariantExp_mem_stabilizer ⟨ξ, hξ⟩
 
 /-- **Stabilizers of a symplectic toric manifold are connected.** Let a compact commutative Lie
 group `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
@@ -321,7 +294,7 @@ theorem stabilizer_eq_of_map_smul [FaithfulSMul G M]
   -- An element of the stabilizer of `φ y` is `exp ξ` with `ξ_M(φ y) = 0`, so `ξ_X(y) = 0`.
   obtain ⟨ξ, hξ, rfl⟩ := h.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer hσ hG hdim hg
   rw [← isotropy_fundamental_eq_of_map_smul hφ hφy hinj] at hξ
-  simpa using mulInvariantExp_smul_mem_stabilizer ⟨ξ, hξ⟩ 1
+  exact mulInvariantExp_mem_stabilizer ⟨ξ, hξ⟩
 
 end Toric
 

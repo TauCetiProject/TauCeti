@@ -55,6 +55,9 @@ over a general nontrivially normed field, it is analyticity.
 * `ContDiffAt.differentiableAt_timeFDeriv`: the parameter-velocity field of a jointly `C²` map is
   differentiable, and `ContDiffAt.differentiableAt_deriv_snd` is the same statement for the
   partial derivative in a scalar second variable, differentiated in a normed first variable.
+* `ContDiffAt.eventually_fderiv_comp`, `ContDiffAt.deriv_fderiv_comp`: for a family `g s`
+  composed with a fixed map `h`, the differentials `d(g s ∘ h)_x` near the parameter `t`, and their
+  parameter derivative at `t`, are those of `g s` at `h x`, composed with `Dh(x)`.
 * `TauCeti.hasFDerivWithinAt_fderivWithin_slice`: mixed derivatives within a product of sets
   accumulated by their interiors, such as the ranges of models with corners.
 * `TauCeti.hasFDerivAt_fderivWithin_slice`: the special case with an unrestricted normed parameter.
@@ -525,6 +528,39 @@ theorem differentiableAt_deriv_snd {g : E × 𝕜 → F'} {t : E} {x : 𝕜}
   ((hg.contDiffAt_deriv_snd (m := 1) le_rfl).differentiableAt one_ne_zero).comp
     (f := fun s ↦ (s, x)) t
     (differentiableAt_id.prodMk (differentiableAt_const x))
+
+/-- **The chain rule for a family composed with a fixed map.** If `g` is jointly `C^n` at
+`(t, h x)` with `1 ≤ n` and `h` is differentiable at `x`, then for all parameters `s` near `t` the
+differential of `y ↦ g s (h y)` at `x` is that of `g s` at `h x`, composed with `Dh(x)`. -/
+theorem eventually_fderiv_comp {P G : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    [NormedAddCommGroup G] [NormedSpace 𝕜 G] {g : P → G → F'} {h : E → G} {t : P} {x : E}
+    {n : ℕ∞ω} (hg : ContDiffAt 𝕜 n (Function.uncurry g) (t, h x)) (hh : DifferentiableAt 𝕜 h x)
+    (hn : 1 ≤ n) :
+    ∀ᶠ s in 𝓝 t, fderiv 𝕜 (fun y ↦ g s (h y)) x = (fderiv 𝕜 (g s) (h x)).comp (fderiv 𝕜 h x) := by
+  have hev := (hg.of_le hn).eventually (by simp)
+  have hcont : ContinuousAt (fun s : P ↦ (s, h x)) t := by fun_prop
+  filter_upwards [hcont.eventually hev] with s hs
+  exact fderiv_comp x
+    ((hs.comp (h x) (contDiffAt_const.prodMk contDiffAt_id)).differentiableAt one_ne_zero) hh
+
+/-- **The parameter derivative of the differential of a family composed with a fixed map.** If `g`
+is jointly `C²` at `(t, h x)` and `h` is differentiable at `x`, then the parameter derivative of
+`s ↦ d(g s ∘ h)_x` at `t` is that of `s ↦ d(g s)_{h x}`, composed with `Dh(x)`. -/
+theorem deriv_fderiv_comp {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {g : 𝕜 → G → F'} {h : E → G} {t : 𝕜} {x : E}
+    (hg : ContDiffAt 𝕜 2 (Function.uncurry g) (t, h x)) (hh : DifferentiableAt 𝕜 h x) :
+    _root_.deriv (fun s ↦ fderiv 𝕜 (fun y ↦ g s (h y)) x) t =
+      (_root_.deriv (fun s ↦ fderiv 𝕜 (g s) (h x)) t).comp (fderiv 𝕜 h x) := by
+  have hD : DifferentiableAt 𝕜 (fun s ↦ fderiv 𝕜 (g s) (h x)) t := by
+    have h1 := hg.fderiv_slice (m := 1) (by norm_num)
+    have h2 : ContDiffAt 𝕜 1 (fun s : 𝕜 ↦ fderiv 𝕜 (g s) (h x)) t :=
+      h1.comp (f := fun s : 𝕜 ↦ (s, h x)) t (by fun_prop)
+    exact h2.differentiableAt one_ne_zero
+  have hev : (fun s ↦ fderiv 𝕜 (fun y ↦ g s (h y)) x) =ᶠ[𝓝 t]
+      fun s ↦ (fderiv 𝕜 (g s) (h x)).comp (fderiv 𝕜 h x) :=
+    hg.eventually_fderiv_comp hh (by norm_num)
+  rw [hev.deriv_eq]
+  simpa using (hD.hasDerivAt.clm_comp (hasDerivAt_const t (fderiv 𝕜 h x))).deriv
 
 end ContDiffAt
 

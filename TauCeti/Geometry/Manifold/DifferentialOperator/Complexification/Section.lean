@@ -117,6 +117,15 @@ theorem imaginaryPartLinearMap_complexifyLinearMap (D : Cₛ^r⟮I; F, V⟯ →�
       D (imaginaryPartLinearMap I F r V s) := by
   simp [complexifyLinearMap_apply]
 
+/-- **Complexified operators commute with conjugation**: the complexification of a real operator
+`D` applies `D` to the real and imaginary parts, and conjugation negates the imaginary part. -/
+@[simp]
+theorem complexifyLinearMap_conjEquiv (D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯)
+    (σ : Γℂ⟮F, V; r⟯) :
+    complexifyLinearMap D (conjEquiv I F r V σ) = conjEquiv I G r' W (complexifyLinearMap D σ) := by
+  apply (complexificationEquivProd I G r' W).injective
+  simp
+
 /-- If the complexification of a section operator has a finite-dimensional kernel, so does the
 operator: `s ↦ 1 ⊗ s` embeds `ker D` into `ker D_ℂ`, injectively since the real part of `1 ⊗ s`
 is `s`. -/

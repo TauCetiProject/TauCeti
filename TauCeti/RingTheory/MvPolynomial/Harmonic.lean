@@ -468,9 +468,7 @@ private theorem eq_zero_of_laplacian_normSq_mul_add_nsmul_eq_zero [Nonempty σ] 
   -- Once `Δ q = 0`, the equation reads `N q = 0`.
   suffices hΔ : laplacian q = 0 by
     rw [hΔ, mul_zero, zero_add] at h
-    ext d
-    exact nsmul_right_injective hN <| by
-      simpa [-nsmul_eq_mul] using congrArg (fun p ↦ p.coeff d) h
+    exact (smul_eq_zero.1 h).resolve_left hN
   rcases lt_or_ge e 2 with he | he
   · exact hq.laplacian_eq_zero_of_le_one (by omega)
   -- Applying `Δ` gives `Δ (r² Δ q) + N Δ q = 0`, an equation of the same shape in degree `e - 2`.
