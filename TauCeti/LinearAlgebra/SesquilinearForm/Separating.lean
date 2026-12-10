@@ -178,6 +178,7 @@ theorem SeparatingRight.exists_linearMap_apply_eq {K M V : Type*} [Field K] [Add
     (injective_iff_map_eq_zero _).mpr fun v hv ↦ hP v fun x ↦ LinearMap.congr_fun hv x
   obtain ⟨ρ, hρ⟩ := P.exists_rightInverse_of_surjective (range_eq_top.mpr hPsurj)
   exact ⟨ρ, fun ℓ v ↦ LinearMap.congr_fun (LinearMap.congr_fun hρ ℓ) v⟩
+
 /-- **Characters of a left-separating pairing separate vectors.** Over a field, let `B` pair `V`
 with `W` and separate the vectors of `V`, and let `ψ` be a nontrivial additive character of `K`.
 A vector `u` with `ψ (B u w) = 1` for every `w` is zero: otherwise `B u` is onto `K`, so it takes a
