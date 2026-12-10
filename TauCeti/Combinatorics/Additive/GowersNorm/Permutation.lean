@@ -21,7 +21,7 @@ cover non-integrable functions, since the coordinate change is a measurable equi
 ## References
 
 * B. Green and T. Tao, *Linear equations in primes*, Ann. of Math. 171 (2010) 1753–1850,
-  Appendix B, Lemma B.2.
+  Appendix B.
 -/
 
 public section
