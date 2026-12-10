@@ -18,9 +18,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 Changing bases at the nodes sends an edge matrix `S` from `p` to `q` to `g_q⁻¹ S g_p`.
 The pullback on functions, weighted by the edge characters at `det g_q / det g_p`, is a
 representation. Summing this representation over cosets of the seed's level makes the datum
-invariant under weighted pullback. This preserves left-invertible support on the required edges,
-and for an indicator seed each resulting coefficient is a sum of at most the index many roots
-of unity. In the period pairing each coset contributes the same value, rather than a new period.
+invariant under weighted pullback. This preserves left-invertible support on the required edges.
+When the basis-change group is finite, each coefficient for an indicator seed is a sum of at most
+as many roots of unity as there are cosets. In the period pairing each coset contributes the same
+value, rather than a new period.
 
 This is the finite symmetrization used by `New.Data.firstPathDatum` and
 `New.Data.sum_firstPathDatum_mul` in [grh-lean, GridFirstColumns.lean][short-proof].
