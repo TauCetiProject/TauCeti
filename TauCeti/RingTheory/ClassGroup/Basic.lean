@@ -143,4 +143,12 @@ lemma ClassGroup.mk0_eq_inv_mk_iff {K : Type*} [Field K] [Algebra R K] [IsFracti
   rw [eq_inv_iff_mul_eq_one, ← ClassGroup.mk_mk0 K, ← map_mul, ClassGroup.mk_eq_one_iff_exists]
   simp only [Units.ext_iff, Units.val_mul, FractionalIdeal.coe_mk0, coe_toPrincipalIdeal, eq_comm]
 
+/-- The ideal class `ClassGroup.mk0 ⟨I, hI⟩` has finite order in `ClassGroup R` if and only if
+some positive power `I ^ n` is principal. -/
+theorem ClassGroup.isOfFinOrder_mk0_iff_exists_pow_isPrincipal {I : Ideal R}
+    (hI : I ∈ (Ideal R)⁰) :
+    IsOfFinOrder (ClassGroup.mk0 ⟨I, hI⟩) ↔ ∃ n : ℕ, 0 < n ∧ (I ^ n).IsPrincipal := by
+  rw [isOfFinOrder_iff_pow_eq_one]
+  exact exists_congr fun n ↦ and_congr_right fun _ ↦ ClassGroup.mk0_pow_eq_one_iff hI n
+
 end

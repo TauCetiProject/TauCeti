@@ -44,7 +44,8 @@ General properties of the extension:
   for bounded operators `X → Y` acting pointwise.
 * `ContinuousLinearMap.HasTensorExtension.tensorExtension_comp`: functoriality in the operator.
 * `ContinuousLinearMap.HasTensorExtension.norm_le_norm_tensorExtension`: `‖T‖ ≤ ‖T_X‖` for a
-  nonzero fibre.
+  nonzero fibre, and more generally `‖T‖ ≤ ‖U‖` for every bounded operator `U` satisfying the
+  tensor identity (`ContinuousLinearMap.norm_le_norm_of_forall_toSpanSingleton_compLp`).
 * `ContinuousLinearMap.HasTensorExtension.tensorExtension_mem_linftySigma`: at `q = ∞`, if `T`
   takes values in the classes supported on a σ-finite set (`TauCeti.linftySigma`), so does `T_X`.
 * `MeasureTheory.Lp.tensorToLp`: the map from the algebraic tensor product `Lᵖ(μ) ⊗ X` onto the
@@ -349,15 +350,23 @@ theorem HasTensorExtension.tensorExtension_tensorToLp {T : Lp 𝕜 p μ →L[�
       simp [h.tensorExtension_toSpanSingleton_compLp]
   exact LinearMap.congr_fun this t
 
+/-- For a nonzero fibre, every bounded operator satisfying the tensor identity has norm at least
+`‖T‖`. -/
+theorem norm_le_norm_of_forall_toSpanSingleton_compLp [Nontrivial X]
+    {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} {U : Lp X p μ →L[𝕜] Lp X q ν}
+    (hU : ∀ (φ : Lp 𝕜 p μ) (x : X),
+      U ((toSpanSingleton 𝕜 x).compLp φ) = (toSpanSingleton 𝕜 x).compLp (T φ)) :
+    ‖T‖ ≤ ‖U‖ := by
+  obtain ⟨y, hy⟩ := exists_ne (0 : X)
+  refine opNorm_le_bound _ (norm_nonneg _) fun φ ↦ le_of_mul_le_mul_right ?_ (norm_pos_iff.2 hy)
+  rw [← Lp.norm_toSpanSingleton_compLp, ← hU, mul_assoc, ← Lp.norm_toSpanSingleton_compLp]
+  exact le_opNorm _ _
+
 /-- For a nonzero fibre, the extension has norm at least `‖T‖`. -/
 theorem HasTensorExtension.norm_le_norm_tensorExtension [Nontrivial X]
     {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (h : T.HasTensorExtension X) :
-    ‖T‖ ≤ ‖T.tensorExtension X‖ := by
-  obtain ⟨y, hy⟩ := exists_ne (0 : X)
-  refine opNorm_le_bound _ (norm_nonneg _) fun φ ↦ le_of_mul_le_mul_right ?_ (norm_pos_iff.2 hy)
-  rw [← Lp.norm_toSpanSingleton_compLp, ← h.tensorExtension_toSpanSingleton_compLp, mul_assoc,
-    ← Lp.norm_toSpanSingleton_compLp]
-  exact le_opNorm _ _
+    ‖T‖ ≤ ‖T.tensorExtension X‖ :=
+  norm_le_norm_of_forall_toSpanSingleton_compLp h.tensorExtension_toSpanSingleton_compLp
 
 omit [Fact (1 ≤ p)] in
 /-- A bounded operator `J : X → Y` acting pointwise sends the class of a finite sum of elementary

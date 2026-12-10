@@ -11,7 +11,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Analysis.Matrix.Spectrum
-import TauCeti.Combinatorics.SimpleGraph.Bipartite
+import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Neg
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 

@@ -83,6 +83,8 @@ The real module structure of `E` is an ambient one compatible with the complex s
 * `LinearEquiv.map_prod_complexOrientation`, `LinearEquiv.map_prod_prod_complexOrientation`:
   complex-linear equivalences of products carry products of canonical orientations to products of
   canonical orientations.
+* `LinearEquiv.map_complexOrientation_eq_prod_prod`: a complex-linear equivalence onto a triple
+  product carries the canonical orientation to the product of the canonical orientations.
 
 ## References
 
@@ -420,6 +422,23 @@ theorem _root_.LinearEquiv.map_prod_prod_complexOrientation (f : (E × F) ≃ₗ
           (by simp only [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
   rw [f.map_prod_complexOrientation, prod_complexOrientation (E := H) (F := K),
     Orientation.prod_reindex_finCongr_right]
+  simp only [Orientation.reindex_finCongr_reindex_finCongr]
+
+omit [Module.Finite ℝ E] in
+/-- A complex-linear equivalence `E ≃ G × (H × K)` carries the canonical orientation of `E` to the
+iterated product of those of `G`, `H` and `K`, after identifying the index types through the
+equality of dimensions. -/
+theorem _root_.LinearEquiv.map_complexOrientation_eq_prod_prod (f : E ≃ₗ[ℂ] (G × (H × K))) :
+    Orientation.map _ (f.restrictScalars ℝ) (complexOrientation E) =
+      Orientation.reindex ℝ (G × (H × K))
+        (finCongr (by rw [f.finrank_eq, finrank_prod, finrank_prod]; ring))
+        ((complexOrientation G).prod
+          ((complexOrientation H).prod (complexOrientation K)
+            finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
+          finrank_real_eq_two_mul_finrank_complex
+          (by simp only [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
+  rw [f.map_complexOrientation, prod_complexOrientation (E := H) (F := K),
+    Orientation.prod_reindex_finCongr_right, prod_complexOrientation]
   simp only [Orientation.reindex_finCongr_reindex_finCongr]
 
 end Prod

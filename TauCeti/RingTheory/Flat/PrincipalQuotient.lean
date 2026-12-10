@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Nakayama
 public import TauCeti.RingTheory.Flat.QuotientRegular
-public import TauCeti.RingTheory.LocalRing.ResidueField.Fiber
+public import TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic
 import Mathlib.RingTheory.Smooth.Quotient
 import Mathlib.RingTheory.TensorProduct.Quotient
 import TauCeti.Algebra.Regular.SMul

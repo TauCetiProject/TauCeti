@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import TauCeti.MeasureTheory.Integral.UncenteredMaximalFunction
 -- `TauCeti.MeasureTheory.Covering.FiniteVitali` is imported privately: it supplies the selection
 -- `TauCeti.exists_disjoint_subfamily_covering_enlargement_ball_finset`, used only in a proof.
@@ -49,6 +50,9 @@ combined by Marcinkiewicz interpolation into the weighted strong-type `(p, p)` b
 
   The weight `w = 1` gives the unweighted bound `‖M_u f‖_p ≤ 3 ^ (n / p) p' ‖f‖_p`
   (`TauCeti.eLpNorm_uncenteredMaximalFunction_le`).
+* **Convergence** (`TauCeti.tendstoInMeasure_toReal_uncenteredMaximalFunction`,
+  `TauCeti.exists_seq_tendsto_ae_uncenteredMaximalFunction`): if `h n → 0` in `Lᵖ`, `1 ≤ p < ∞`,
+  then `M_u (h n) → 0` in measure, and almost everywhere along a subsequence.
 
 The weak-type constant `3 ^ n` comes from the exact Vitali selection for finite families of balls
 (`TauCeti.exists_disjoint_subfamily_covering_enlargement_ball_finset`). The superlevel set
@@ -80,8 +84,8 @@ public section
 
 namespace TauCeti
 
-open MeasureTheory Metric Module Set
-open scoped ENNReal
+open Filter MeasureTheory Metric Module Set
+open scoped ENNReal Topology
 
 section PseudoMetricSpace
 
@@ -274,14 +278,11 @@ private theorem gamma_mul_rpow_mul_inv_rpow_neg_one {q : ℝ} (hq : 1 < q) :
     Real.Gamma (1 + 1) * Real.Gamma (q - 1) / Real.Gamma q * (1 / (1 - q⁻¹)) ^ (q - 1) *
       q⁻¹ ^ (-1 : ℝ) = (q / (q - 1)) ^ q := by
   have hq1 : q - 1 ≠ 0 := sub_ne_zero.2 hq.ne'
-  have hΓ : Real.Gamma q = (q - 1) * Real.Gamma (q - 1) := by
-    simpa only [sub_add_cancel] using Real.Gamma_add_one hq1
-  have hΓpos : 0 < Real.Gamma (q - 1) := Real.Gamma_pos_of_pos (sub_pos.2 hq)
   have hr : 1 / (1 - q⁻¹) = q / (q - 1) := by
     field_simp
-  rw [one_add_one_eq_two, Real.Gamma_two, hΓ, hr, Real.rpow_neg_one, inv_inv,
+  rw [gamma_one_add_one_mul_gamma_sub_one_div_gamma hq, hr, Real.rpow_neg_one, inv_inv,
     Real.rpow_sub_one (div_pos (by linarith) (sub_pos.2 hq)).ne']
-  field_simp [hΓpos.ne']
+  field_simp
 
 /-- The weighted strong-type bound for `q`-th powers,
 `∫⁻ (M_u f) ^ q d(μ.withDensity w) ≤ 3 ^ n (q / (q - 1)) ^ q ∫⁻ ‖f‖ₑ ^ q d(μ.withDensity (M_u w))`,
@@ -387,6 +388,78 @@ theorem eLpNorm_uncenteredMaximalFunction_le (f : E → F) {p : ℝ≥0∞} (hp 
   gcongr
   refine (withDensity_mono (.of_forall fun x => ?_)).trans_eq withDensity_one
   exact (uncenteredMaximalFunction_const_le μ (1 : ℝ≥0∞) x).trans_eq (eNorm_eq_self 1)
+
+/-! ### Maximal functions of `Lᵖ`-convergent sequences -/
+
+/-- If `h n → 0` in `Lᵖ` for some `1 ≤ p < ∞`, then the uncentred maximal functions of `h n`,
+as real functions, tend to `0` in measure. This uses the strong-type `(p, p)` bound for `p > 1` and
+the weak-type `(1, 1)` bound for `p = 1`. -/
+theorem tendstoInMeasure_toReal_uncenteredMaximalFunction {h : ℕ → E → F} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hp_top : p ≠ ∞) (hh : Tendsto (fun n ↦ eLpNorm (h n) p μ) atTop (𝓝 0)) :
+    TendstoInMeasure μ (fun n x ↦ (uncenteredMaximalFunction μ (h n) x).toReal) atTop 0 := by
+  have hle (n : ℕ) (x : E) :
+      ‖(uncenteredMaximalFunction μ (h n) x).toReal‖ₑ ≤ uncenteredMaximalFunction μ (h n) x := by
+    rw [Real.eNorm_of_nonneg ENNReal.toReal_nonneg]
+    exact ENNReal.ofReal_toReal_le
+  rcases hp.eq_or_lt with rfl | hp₁
+  · -- The weak-type `(1, 1)` bound.
+    refine tendstoInMeasure_of_ne_top fun ε hε hε_top ↦ ?_
+    have hε₂ : ε / 2 ≠ 0 := by simpa using hε.ne'
+    have hbd (n : ℕ) : μ {x | ε ≤ edist (uncenteredMaximalFunction μ (h n) x).toReal 0} ≤
+        3 ^ finrank ℝ E * eLpNorm (h n) 1 μ / (ε / 2) := by
+      calc μ {x | ε ≤ edist (uncenteredMaximalFunction μ (h n) x).toReal 0}
+          ≤ μ {x | ε / 2 < uncenteredMaximalFunction μ (h n) x} := measure_mono fun x hx ↦ by
+            have hx' : ε ≤ ‖(uncenteredMaximalFunction μ (h n) x).toReal‖ₑ := by
+              simpa [eDist_eq_eNorm_sub] using hx
+            exact (ENNReal.half_lt_self hε.ne' hε_top).trans_le (hx'.trans (hle n x))
+        _ ≤ 3 ^ finrank ℝ E * eLpNorm (h n) 1 μ / (ε / 2) := by
+          rw [ENNReal.le_div_iff_mul_le (.inl hε₂) (.inl (by simpa using hε_top)), mul_comm]
+          exact (mul_measure_lt_uncenteredMaximalFunction_le μ (h n) (ε / 2)).trans
+            (mul_le_mul_right lintegral_eNorm_le_eLpNorm_one _)
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ ↦ zero_le)
+      hbd
+    simpa [div_eq_mul_inv] using ENNReal.Tendsto.mul_const
+      (ENNReal.Tendsto.const_mul hh (.inr (by simp))) (.inr (ENNReal.inv_ne_top.2 hε₂))
+  · -- The strong-type `(p, p)` bound.
+    have hC := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal
+      (3 ^ ((finrank ℝ E : ℝ) / p.toReal) * (p.toReal / (p.toReal - 1)))) hh
+      (.inr ENNReal.ofReal_ne_top)
+    rw [mul_zero] at hC
+    refine tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans hp₁).ne' ?_
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hC
+      (fun _ ↦ zero_le) fun n ↦ ?_
+    rw [sub_zero]
+    exact (eLpNorm_mono_eNorm
+      (measurable_uncenteredMaximalFunction μ (h n)).ennreal_toReal.aestronglyMeasurable
+      fun x ↦ (hle n x).trans_eq (eNorm_eq_self _).symm).trans
+      (eLpNorm_uncenteredMaximalFunction_le μ (h n) hp₁ hp_top)
+
+/-- If `h n → 0` in `Lᵖ` for some `1 ≤ p < ∞`, then along a subsequence the uncentred maximal
+functions of `h n` tend to `0` almost everywhere. -/
+theorem exists_seq_tendsto_ae_uncenteredMaximalFunction {h : ℕ → E → F} {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hp_top : p ≠ ∞) (hh : Tendsto (fun n ↦ eLpNorm (h n) p μ) atTop (𝓝 0)) :
+    ∃ ns : ℕ → ℕ, StrictMono ns ∧
+      ∀ᵐ x ∂μ, Tendsto (fun k ↦ uncenteredMaximalFunction μ (h (ns k)) x) atTop (𝓝 0) := by
+  obtain ⟨ns, hns, hae⟩ :=
+    (tendstoInMeasure_toReal_uncenteredMaximalFunction hp hp_top hh).exists_seq_tendsto_ae
+  -- The maximal function of an `Lᵖ` function is finite almost everywhere.
+  have hfin : ∀ᵐ x ∂μ, ∀ n, eLpNorm (h n) p μ ≠ ∞ → uncenteredMaximalFunction μ (h n) x < ∞ := by
+    refine ae_all_iff.2 fun n ↦ ?_
+    by_cases hn : eLpNorm (h n) p μ = ∞
+    · exact .of_forall fun _ hn' ↦ absurd hn hn'
+    · filter_upwards [ae_uncenteredMaximalFunction_lt_top_of_eLpNorm_ne_top μ (h n) hn hp]
+        with x hx _ using hx
+  have hev : ∀ᶠ k in atTop, eLpNorm (h (ns k)) p μ ≠ ∞ :=
+    ((hh.comp hns.tendsto_atTop).eventually (gt_mem_nhds ENNReal.zero_lt_top)).mono
+      fun _ hk ↦ hk.ne
+  refine ⟨ns, hns, ?_⟩
+  filter_upwards [hae, hfin] with x hx hxfin
+  refine ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+  rcases eq_or_ne ε ∞ with rfl | hε_top
+  · exact .of_forall fun _ ↦ le_top
+  filter_upwards [hx.eventually (gt_mem_nhds (ENNReal.toReal_pos hε.ne' hε_top)), hev]
+    with k hk hk'
+  exact (ENNReal.toReal_le_toReal (hxfin _ hk').ne hε_top).1 hk.le
 
 end StrongType
 

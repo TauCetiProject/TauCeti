@@ -145,12 +145,7 @@ theorem mu_one : mu p (1 : S) = 0 := by simp [mu_eq]
 /-- Iterated Frobenius on `μ` replaces `ε` by `ε ^ p ^ j`. -/
 theorem iterate_frobeniusEquiv_mu (ε : S) (j : ℕ) :
     ((frobeniusEquiv p S)^[j]) (mu p ε) = mu p (ε ^ p ^ j) := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    rw [Function.iterate_succ_apply', ih]
-    simp only [mu_eq, map_sub, map_one, WittVector.frobeniusEquiv_apply, frobenius_teichmuller,
-      ← map_pow, ← pow_mul, ← pow_succ]
+  simp [mu_eq, iterate_map_sub, iterate_map_one]
 
 /-- Iterated Frobenius on `xiTilde` replaces `ε` by `ε ^ p ^ j`. -/
 theorem iterate_frobeniusEquiv_xiTilde (ε : S) (j : ℕ) :

@@ -39,6 +39,8 @@ logarithmic estimate, after summing over nonzero frequencies.
 * `ZMod.map_stdAddChar_of_map_stdAddChar_one`: a multiplicative map of `ℂ` sending `ζ_N` to
   `ζ_N^d` sends every character value `stdAddChar j` to `stdAddChar (d * j)`.
 * `ZMod.isPrimitiveRoot_stdAddChar_one`: `ζ_N = stdAddChar 1` is a primitive `N`-th root of unity.
+* `ZMod.isUnit_stdAddChar_one_sub_one`: for `N ≠ 1`, `stdAddChar 1 - 1` is a unit, the
+  nondegeneracy hypothesis of `AddChar.existsUnique_compAddMonoidHom`.
 * `ZMod.exists_map_stdAddChar_one_eq`: every ring endomorphism of `ℂ` sends `ζ_N` to `ζ_N^d` for
   a unit `d` of `ZMod N`.
 * `ZMod.stdAddChar_intCast_natCast_mul`: for `N = m n`, the standard character modulo `N` at
@@ -162,6 +164,13 @@ theorem isPrimitiveRoot_stdAddChar_one : IsPrimitiveRoot (stdAddChar (1 : ZMod N
     simpa using stdAddChar_coe (N := N) 1
   rw [h]
   exact Complex.isPrimitiveRoot_exp N (NeZero.ne N)
+
+/-- For `N ≠ 1`, `stdAddChar 1 - 1` is a unit of `ℂ`: the standard character of `ZMod N` is
+nondegenerate. -/
+theorem isUnit_stdAddChar_one_sub_one [Nontrivial (ZMod N)] :
+    IsUnit (stdAddChar (1 : ZMod N) - 1) := by
+  rw [isUnit_iff_ne_zero, sub_ne_zero, ← AddChar.map_zero_eq_one (stdAddChar (N := N))]
+  exact injective_stdAddChar.ne one_ne_zero
 
 /-- Every ring endomorphism of `ℂ` sends `ζ_N = stdAddChar 1` to `ζ_N^d = stdAddChar d` for a
 unit `d` of `ZMod N`, since it sends primitive `N`-th roots of unity to primitive ones. -/

@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.CommonDomain
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Adjoint
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Density
+
+import TauCeti.LinearAlgebra.LinearPMap.Basic
 
 /-!
 # The weak exterior derivative and codifferential on `L²` forms
@@ -31,7 +34,13 @@ As adjoints they are closed, and on an oriented boundaryless manifold they are d
 and extend `d` and `d*` on compactly supported smooth forms, because `d*` is formally adjoint to
 `d` there (`TauCeti.compactlySupportedForms.inner_toL2Form_mextDerivₗ`). In particular `d` on
 compactly supported smooth forms is closable (`TauCeti.L2Form.isClosable_toL2Operator_mextDerivₗ`),
-and so is `d*` (`TauCeti.L2Form.isClosable_toL2Operator_codifferential`).
+and so is `d*` (`TauCeti.L2Form.isClosable_toL2Operator_codifferential`). These facts hold for
+any formally adjoint pair `T`, `S` of operators on compactly supported smooth forms: the adjoint
+of `toL2Operator T` is densely defined and extends `toL2Operator S`
+(`TauCeti.compactlySupportedForms.toL2Operator_le_adjoint_toL2Operator`), and `toL2Operator T` is
+closable (`TauCeti.compactlySupportedForms.isClosable_toL2Operator`), and the composite `A† A`
+of `A = (toL2Operator T)†` with its adjoint extends `T ∘ S`
+(`TauCeti.compactlySupportedForms.toL2Form_mem_graph_adjointComp_adjoint_toL2Operator`).
 The weak exterior derivative still squares to zero on smooth exact forms
 (`TauCeti.L2Form.range_toL2Operator_mextDerivₗ_le_ker_weakExtDeriv`), so these operators form a
 Hilbert complex, whose Hodge decomposition is in
@@ -164,6 +173,85 @@ theorem ker_adjoint_toL2Operator :
   rw [← LinearPMap.orthogonal_range_eq_ker_adjoint (dense_domain_toL2Operator T),
     range_toL2Operator]
 
+/-! The following results hold for any pair `T`, `S` of formally adjoint operators on compactly
+supported smooth forms, such as the exterior derivative and the codifferential on an oriented
+boundaryless manifold. -/
+
+variable {T} {S : compactlySupportedForms I M k' →ₗ[ℝ] compactlySupportedForms I M k}
+
+/-- If `S` is formally adjoint to `T` on compactly supported smooth forms, then the adjoint of
+`toL2Operator T` extends `toL2Operator S`. -/
+theorem toL2Operator_le_adjoint_toL2Operator
+    (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S)) :
+    toL2Operator S ≤ (toL2Operator T)† :=
+  h.le_adjoint (dense_domain_toL2Operator T)
+
+/-- If `S` is formally adjoint to `T`, the class of a compactly supported smooth form lies in the
+domain of the adjoint of `toL2Operator T`. -/
+theorem toL2Form_mem_domain_adjoint_toL2Operator
+    (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S)) (β : compactlySupportedForms I M k') :
+    toL2Form I M k' β ∈ (toL2Operator T)†.domain :=
+  (toL2Operator_le_adjoint_toL2Operator h).1 (toL2Form_mem_domain_toL2Operator S β)
+
+/-- If `S` is formally adjoint to `T`, the adjoint of `toL2Operator T` sends the class of a
+compactly supported smooth form `β` to the class of `S β`. -/
+theorem adjoint_toL2Operator_toL2Form (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S))
+    (β : compactlySupportedForms I M k') (hβ : toL2Form I M k' β ∈ (toL2Operator T)†.domain) :
+    (toL2Operator T)† ⟨toL2Form I M k' β, hβ⟩ = toL2Form I M k (S β) := by
+  rw [← toL2Operator_apply S β (toL2Form_mem_domain_toL2Operator S β)]
+  exact ((toL2Operator_le_adjoint_toL2Operator h).2 rfl).symm
+
+/-- If `T` has a formal adjoint on compactly supported smooth forms, the adjoint of
+`toL2Operator T` is densely defined. -/
+theorem dense_domain_adjoint_toL2Operator
+    (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S)) :
+    Dense ((toL2Operator T)†.domain : Set (L2Form I M k')) :=
+  (dense_domain_toL2Operator S).mono (toL2Operator_le_adjoint_toL2Operator h).1
+
+/-- If `T` has a formal adjoint on compactly supported smooth forms, `toL2Operator T` is extended
+by its second adjoint. -/
+theorem toL2Operator_le_adjoint_adjoint_toL2Operator
+    (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S)) :
+    toL2Operator T ≤ (toL2Operator T)†† :=
+  LinearPMap.le_adjoint_adjoint (dense_domain_toL2Operator T) (dense_domain_adjoint_toL2Operator h)
+
+/-- If `T` has a formal adjoint on compactly supported smooth forms, `toL2Operator T` is
+closable, since its adjoint is densely defined. -/
+theorem isClosable_toL2Operator (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S)) :
+    (toL2Operator T).IsClosable :=
+  LinearPMap.isClosable_of_dense_adjoint_domain (dense_domain_toL2Operator T)
+    (dense_domain_adjoint_toL2Operator h)
+
+/-- If `S` is formally adjoint to `T`, the class of a compactly supported smooth form `β` lies in
+the kernel of the adjoint of `toL2Operator T` exactly when `S β = 0`. -/
+theorem toL2Form_mem_ker_adjoint_toL2Operator_iff
+    (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S)) (β : compactlySupportedForms I M k') :
+    toL2Form I M k' β ∈ (toL2Operator T)†.ker ↔ S β = 0 := by
+  rw [LinearPMap.coe_mem_ker_iff (x := ⟨_, toL2Form_mem_domain_adjoint_toL2Operator h β⟩),
+    adjoint_toL2Operator_toL2Form h, LinearMap.map_eq_zero_iff _ toL2Form_injective]
+
+/-- If `S` is formally adjoint to `T` and `S ∘ R = 0`, the adjoint of `toL2Operator T` vanishes
+on the classes of `R α`. -/
+theorem range_toL2Operator_le_ker_adjoint_toL2Operator
+    (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S)) {k'' : ℕ}
+    {R : compactlySupportedForms I M k'' →ₗ[ℝ] compactlySupportedForms I M k'} (hSR : S ∘ₗ R = 0) :
+    LinearMap.range (toL2Operator R).toFun ≤ (toL2Operator T)†.ker := by
+  rw [range_toL2Operator]
+  rintro _ ⟨α, rfl⟩
+  rw [LinearMap.comp_apply, toL2Form_mem_ker_adjoint_toL2Operator_iff h, ← LinearMap.comp_apply,
+    hSR, LinearMap.zero_apply]
+
+/-- If `S` is formally adjoint to `T`, then for `A` the adjoint of `toL2Operator T`, the operator
+`A† A` extends `T ∘ S` on compactly supported smooth forms: `(β, T (S β))` lies on its graph. -/
+theorem toL2Form_mem_graph_adjointComp_adjoint_toL2Operator
+    (h : (toL2Operator T).IsFormalAdjoint (toL2Operator S)) (β : compactlySupportedForms I M k') :
+    (toL2Form I M k' β, toL2Form I M k' (T (S β))) ∈ (toL2Operator T)†.adjointComp.graph := by
+  refine LinearPMap.mem_graph_adjointComp_iff.2 ⟨toL2Form I M k (S β), ?_, ?_⟩
+  · rw [← LinearPMap.exists_apply_eq_iff_mem_graph]
+    exact ⟨_, adjoint_toL2Operator_toL2Form h β (toL2Form_mem_domain_adjoint_toL2Operator h β)⟩
+  · exact LinearPMap.le_graph_iff.2 (toL2Operator_le_adjoint_adjoint_toL2Operator h)
+      ((mem_graph_toL2Operator_iff _).2 ⟨_, rfl, rfl⟩)
+
 end Adjoint
 
 end compactlySupportedForms
@@ -263,36 +351,41 @@ theorem ker_weakExtDeriv (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l
 
 variable [BoundarylessManifold I M]
 
+/-- On an oriented boundaryless manifold, the codifferential of compactly supported smooth forms
+is formally adjoint in `L²` to their exterior derivative. -/
+theorem _root_.TauCeti.compactlySupportedForms.isFormalAdjoint_toL2Operator_mextDerivₗ
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
+    (toL2Operator (compactlySupportedForms.mextDerivₗ I M k)).IsFormalAdjoint
+      (toL2Operator (codifferential o hkl)) :=
+  isFormalAdjoint_toL2Operator _ (inner_toL2Form_mextDerivₗ o hkl)
+
 /-- On an oriented boundaryless manifold, the weak exterior derivative extends the exterior
 derivative of compactly supported smooth forms. -/
 theorem toL2Operator_mextDerivₗ_le_weakExtDeriv (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) :
     toL2Operator (compactlySupportedForms.mextDerivₗ I M k) ≤ weakExtDeriv o hkl :=
-  ((isFormalAdjoint_toL2Operator _ fun α β ↦
-    inner_toL2Form_mextDerivₗ o hkl α β).symm).le_adjoint (dense_domain_toL2Operator _)
+  toL2Operator_le_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm
 
 /-- On an oriented boundaryless manifold, the weak codifferential extends the codifferential of
 compactly supported smooth forms. -/
 theorem toL2Operator_codifferential_le_weakCodifferential (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) :
     toL2Operator (codifferential o hkl) ≤ weakCodifferential I M k :=
-  (isFormalAdjoint_toL2Operator _ fun α β ↦
-    inner_toL2Form_mextDerivₗ o hkl α β).le_adjoint (dense_domain_toL2Operator _)
+  toL2Operator_le_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl)
 
 /-- On an oriented boundaryless manifold, the class of a compactly supported smooth form lies in
 the domain of the weak exterior derivative. -/
 theorem toL2Form_mem_domain_weakExtDeriv (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) (α : compactlySupportedForms I M k) :
     toL2Form I M k α ∈ (weakExtDeriv o hkl).domain :=
-  (toL2Operator_mextDerivₗ_le_weakExtDeriv o hkl).1 (toL2Form_mem_domain_toL2Operator _ α)
+  toL2Form_mem_domain_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm α
 
 /-- On an oriented boundaryless manifold, the class of a compactly supported smooth form lies in
 the domain of the weak codifferential. -/
 theorem toL2Form_mem_domain_weakCodifferential (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) (β : compactlySupportedForms I M (k + 1)) :
     toL2Form I M (k + 1) β ∈ (weakCodifferential I M k).domain :=
-  (toL2Operator_codifferential_le_weakCodifferential o hkl).1
-    (toL2Form_mem_domain_toL2Operator _ β)
+  toL2Form_mem_domain_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl) β
 
 /-- On an oriented boundaryless manifold, the weak exterior derivative of the class of a
 compactly supported smooth form is the class of its exterior derivative. -/
@@ -300,9 +393,8 @@ compactly supported smooth form is the class of its exterior derivative. -/
 theorem weakExtDeriv_toL2Form (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m)
     (α : compactlySupportedForms I M k) (h : toL2Form I M k α ∈ (weakExtDeriv o hkl).domain) :
     weakExtDeriv o hkl ⟨toL2Form I M k α, h⟩ =
-      toL2Form I M (k + 1) (compactlySupportedForms.mextDerivₗ I M k α) := by
-  rw [← toL2Operator_apply _ α (toL2Form_mem_domain_toL2Operator _ α)]
-  exact ((toL2Operator_mextDerivₗ_le_weakExtDeriv o hkl).2 rfl).symm
+      toL2Form I M (k + 1) (compactlySupportedForms.mextDerivₗ I M k α) :=
+  adjoint_toL2Operator_toL2Form (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm α h
 
 /-- On an oriented boundaryless manifold, the weak codifferential of the class of a compactly
 supported smooth form is the class of its codifferential. -/
@@ -310,35 +402,33 @@ theorem weakCodifferential_toL2Form (o : Manifold.Orientation I M (Fin m)) (hkl 
     (β : compactlySupportedForms I M (k + 1))
     (h : toL2Form I M (k + 1) β ∈ (weakCodifferential I M k).domain) :
     weakCodifferential I M k ⟨toL2Form I M (k + 1) β, h⟩ =
-      toL2Form I M k (codifferential o hkl β) := by
-  rw [← toL2Operator_apply _ β (toL2Form_mem_domain_toL2Operator _ β)]
-  exact ((toL2Operator_codifferential_le_weakCodifferential o hkl).2 rfl).symm
+      toL2Form I M k (codifferential o hkl β) :=
+  adjoint_toL2Operator_toL2Form (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl) β h
 
 /-- On an oriented boundaryless manifold, the weak exterior derivative is densely defined. -/
 theorem dense_domain_weakExtDeriv (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
     Dense ((weakExtDeriv o hkl).domain : Set (L2Form I M k)) :=
-  (dense_domain_toL2Operator _).mono (toL2Operator_mextDerivₗ_le_weakExtDeriv o hkl).1
+  dense_domain_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm
 
 /-- On an oriented boundaryless manifold, the weak codifferential is densely defined. -/
 theorem dense_domain_weakCodifferential (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) :
     Dense ((weakCodifferential I M k).domain : Set (L2Form I M (k + 1))) :=
-  (dense_domain_toL2Operator _).mono (toL2Operator_codifferential_le_weakCodifferential o hkl).1
+  dense_domain_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl)
 
 /-- On an oriented boundaryless manifold, the adjoint of the weak codifferential extends the
 exterior derivative of compactly supported smooth forms. -/
 theorem toL2Operator_mextDerivₗ_le_adjoint_weakCodifferential
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
     toL2Operator (compactlySupportedForms.mextDerivₗ I M k) ≤ (weakCodifferential I M k)† :=
-  LinearPMap.le_adjoint_adjoint (dense_domain_toL2Operator _)
-    (dense_domain_weakCodifferential o hkl)
+  toL2Operator_le_adjoint_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl)
 
 /-- On an oriented boundaryless manifold, the adjoint of the weak exterior derivative extends the
 codifferential of compactly supported smooth forms. -/
 theorem toL2Operator_codifferential_le_adjoint_weakExtDeriv
     (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + l = m) :
     toL2Operator (codifferential o hkl) ≤ (weakExtDeriv o hkl)† :=
-  LinearPMap.le_adjoint_adjoint (dense_domain_toL2Operator _) (dense_domain_weakExtDeriv o hkl)
+  toL2Operator_le_adjoint_adjoint_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm
 
 /-- On an oriented boundaryless manifold, the exterior derivative of compactly supported smooth
 forms is closable as an operator on `L²` forms, since its adjoint, the weak codifferential, is
@@ -346,16 +436,14 @@ densely defined. -/
 theorem isClosable_toL2Operator_mextDerivₗ (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) :
     (toL2Operator (compactlySupportedForms.mextDerivₗ I M k)).IsClosable :=
-  LinearPMap.isClosable_of_dense_adjoint_domain (dense_domain_toL2Operator _)
-    (dense_domain_weakCodifferential o hkl)
+  isClosable_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl)
 
 /-- On an oriented boundaryless manifold, the codifferential of compactly supported smooth forms
 is closable as an operator on `L²` forms, since its adjoint, the weak exterior derivative, is
 densely defined. -/
 theorem isClosable_toL2Operator_codifferential (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) : (toL2Operator (codifferential o hkl)).IsClosable :=
-  LinearPMap.isClosable_of_dense_adjoint_domain (dense_domain_toL2Operator _)
-    (dense_domain_weakExtDeriv o hkl)
+  isClosable_toL2Operator (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm
 
 /-- On an oriented boundaryless manifold, a compactly supported smooth form is weakly closed
 exactly when it is closed. -/
@@ -363,28 +451,25 @@ exactly when it is closed. -/
 theorem toL2Form_mem_ker_weakExtDeriv_iff (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) (α : compactlySupportedForms I M k) :
     toL2Form I M k α ∈ (weakExtDeriv o hkl).ker ↔
-      compactlySupportedForms.mextDerivₗ I M k α = 0 := by
-  rw [LinearPMap.coe_mem_ker_iff (x := ⟨_, toL2Form_mem_domain_weakExtDeriv o hkl α⟩),
-    weakExtDeriv_toL2Form, LinearMap.map_eq_zero_iff _ toL2Form_injective]
+      compactlySupportedForms.mextDerivₗ I M k α = 0 :=
+  toL2Form_mem_ker_adjoint_toL2Operator_iff (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm α
 
 /-- On an oriented boundaryless manifold, a compactly supported smooth form is weakly coclosed
 exactly when it is coclosed. -/
 theorem toL2Form_mem_ker_weakCodifferential_iff (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + l = m) (β : compactlySupportedForms I M (k + 1)) :
-    toL2Form I M (k + 1) β ∈ (weakCodifferential I M k).ker ↔ codifferential o hkl β = 0 := by
-  rw [LinearPMap.coe_mem_ker_iff (x := ⟨_, toL2Form_mem_domain_weakCodifferential o hkl β⟩),
-    weakCodifferential_toL2Form o hkl, LinearMap.map_eq_zero_iff _ toL2Form_injective]
+    toL2Form I M (k + 1) β ∈ (weakCodifferential I M k).ker ↔ codifferential o hkl β = 0 :=
+  toL2Form_mem_ker_adjoint_toL2Operator_iff (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl) β
 
 /-- **`d ∘ d = 0` weakly**: on an oriented boundaryless manifold, the weak exterior derivative
 vanishes on the exterior derivatives of compactly supported smooth forms. -/
 theorem range_toL2Operator_mextDerivₗ_le_ker_weakExtDeriv (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + 1 + l = m) :
     LinearMap.range (toL2Operator (compactlySupportedForms.mextDerivₗ I M k)).toFun ≤
-      (weakExtDeriv o hkl).ker := by
-  rw [range_toL2Operator]
-  rintro _ ⟨α, rfl⟩
-  rw [LinearMap.comp_apply, toL2Form_mem_ker_weakExtDeriv_iff, ← LinearMap.comp_apply,
-    compactlySupportedForms.mextDerivₗ_comp_mextDerivₗ, LinearMap.zero_apply]
+      (weakExtDeriv o hkl).ker :=
+  range_toL2Operator_le_ker_adjoint_toL2Operator
+    (isFormalAdjoint_toL2Operator_mextDerivₗ o hkl).symm
+    (compactlySupportedForms.mextDerivₗ_comp_mextDerivₗ (I := I) (M := M) (k := k))
 
 end L2Form
 

@@ -192,6 +192,24 @@ theorem firstDividedDifference_mem_weightFiltration {u v n : ℕ}
   have he : m 0 - 1 - a + a + 1 = m 0 := by omega
   exact Or.inl (by nlinarith)
 
+/-- The first divided difference is symmetric in its first two variables `u,u'`. -/
+@[simp]
+theorem rename_swap_firstDividedDifference (Q : MvPolynomial (Fin 2) R) :
+    rename (Equiv.swap (0 : Fin 3) 1) (firstDividedDifference Q) = firstDividedDifference Q := by
+  induction Q using induction_on' with
+  | add p q hp hq => simp only [map_add, hp, hq]
+  | monomial m c =>
+    rw [firstDividedDifference_monomial]
+    simp only [map_mul, map_sum, map_pow, rename_C, rename_X, Equiv.swap_apply_left,
+      Equiv.swap_apply_right,
+      Equiv.swap_apply_of_ne_of_ne (by decide : (2 : Fin 3) ≠ 0) (by decide : (2 : Fin 3) ≠ 1)]
+    congr 1
+    rw [← Finset.sum_range_reflect]
+    refine Finset.sum_congr rfl fun a ha => ?_
+    have ha' := Finset.mem_range.mp ha
+    have hreflect : m 0 - 1 - (m 0 - 1 - a) = a := by omega
+    rw [mul_comm, hreflect]
+
 /-- Rescaling the first variable multiplies its divided difference by the same scalar.
 Both copies of the first variable in the target must be rescaled together. -/
 theorem firstDividedDifference_rescale (a b : R) (Q : MvPolynomial (Fin 2) R) :

@@ -28,7 +28,8 @@ satisfying
 `QuiverHeckeAlgebra.Relations`, and `QuiverHeckeAlgebra.hom_ext` gives uniqueness. The sign
 convention is
 `ψᵣ yᵣ₊₁ e(i) = (yᵣ ψᵣ + δ)e(i)`, so equal-colour crossings act by minus the polynomial
-Demazure operator.
+Demazure operator. In particular, on two strands of equal colour `ψ² = 0`, `ψ yᵣ ψ = -ψ` and
+`ψ yᵣ₊₁ ψ = ψ`, as for the nilHecke algebra.
 
 ## References
 
@@ -45,6 +46,38 @@ noncomputable section
 open MvPolynomial
 
 namespace TauCeti.KLR
+
+namespace Parameters
+
+variable {I k : Type*} [CommRing k] {A : SymmetrizableDatum I} (P : Parameters A k)
+  {B : Type*} [Ring B] [Algebra k B]
+
+/-- If `a_ij = -1`, then `Q_ij(u, v) = t_ij u + Q_ij(0, v)`, in any algebra: the variable `u`
+occurs only in the leading term. -/
+theorem orderedProdEval_Q_eq_smul_add_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
+    (u v : B) :
+    orderedProdEval ![u, v] (P.Q i j) =
+      (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • u + orderedProdEval ![0, v] (P.Q i j) := by
+  have h := A.ne_of_cartan_eq_neg_one hij
+  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
+  have hp (p : Fin (edgeDegree A i j)) : (p : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ p.isLt)
+  rw [Q_of_cartan_ne_zero P h (by omega)]
+  simp [hdeg, hp, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
+  abel
+
+/-- If `a_ij = -1`, then `Q_ji(u, v) = Q_ji(u, 0) + t_ij v`, in any algebra: the variable `v`
+occurs only in the leading term. -/
+theorem orderedProdEval_Q_eq_add_smul_of_cartan_eq_neg_one {i j : I} (hij : A.cartan i j = -1)
+    (u v : B) :
+    orderedProdEval ![u, v] (P.Q j i) =
+      orderedProdEval ![u, 0] (P.Q j i) + (P.t i j (A.ne_of_cartan_eq_neg_one hij) : k) • v := by
+  have h := A.ne_of_cartan_eq_neg_one hij
+  have hdeg := edgeDegree_eq_one_of_cartan_eq_neg_one A hij
+  have hq (q : Fin (edgeDegree A i j)) : (q : ℕ) = 0 := Nat.lt_one_iff.mp (hdeg ▸ q.isLt)
+  rw [Q_of_cartan_ne_zero P (Ne.symm h) (fun h0 => by simp [(A.zero_comm i j).mpr h0] at hij)]
+  simp [hdeg, hq, C_mul_X_pow_eq_monomial, C_mul_X_eq_monomial]
+
+end Parameters
 
 namespace QuiverHeckeAlgebra
 
@@ -181,6 +214,13 @@ variable (P n) in
 theorem isIdempotentElem_e (i : Fin n → I) : IsIdempotentElem (e (P := P) i) := by
   simp [IsIdempotentElem]
 
+/-- Sequence idempotents commute with each other. -/
+theorem commute_e (i j : Fin n → I) : Commute (e (P := P) i) (e j) := by
+  rw [commute_iff_eq, e_mul_e, e_mul_e]
+  by_cases h : i = j
+  · rw [h]
+  · simp [h, Ne.symm h]
+
 /-- The sequence idempotents sum to the unit. -/
 theorem sum_e : ∑ i : Fin n → I, e (P := P) i = 1 := by
   simpa using mkAlgHom_rel (Rel.sum_idempotents (P := P))
@@ -210,6 +250,21 @@ theorem commute_e_aeval_y (i : Fin n → I) (r : Fin n) (p : Polynomial k) :
   Algebra.commute_of_mem_adjoin_singleton_of_commute (Polynomial.aeval_mem_adjoin_singleton k _)
     (commute_y_e r i).symm
 
+/-- Sequence idempotents commute with polynomials in the dots taken in any order: for
+`σ : Fin m → Fin n`, `e(i)` commutes with `p(y_{σ 1}, …, y_{σ m})`. -/
+theorem commute_e_orderedProdEval {m : ℕ} (i : Fin n → I) (σ : Fin m → Fin n)
+    (p : MvPolynomial (Fin m) k) :
+    Commute (e (P := P) i) (orderedProdEval (fun r ↦ y (σ r)) p) := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d a =>
+    rw [orderedProdEval_monomial]
+    refine (Commute.list_prod_right _ _ fun z hz ↦ ?_).smul_right a
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hz
+    exact (commute_y_e _ i).symm.pow_right _
+  | add p q hp hq =>
+    rw [map_add]
+    exact hp.add_right hq
+
 /-- A crossing exchanges the two adjacent colours of a sequence idempotent. -/
 theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) r * e (P := P) i =
@@ -221,6 +276,11 @@ theorem commute_y (r s : Fin n) :
     Commute (y (P := P) r) (y s) := by
   simpa [commute_iff_eq]
     using mkAlgHom_rel (Rel.dots (P := P) r s)
+
+/-- Evaluation of polynomials at the dots is multiplicative, since the dots commute. -/
+theorem orderedProdEval_y_mul (p q : MvPolynomial (Fin n) k) :
+    orderedProdEval (y (P := P)) (p * q) = orderedProdEval y p * orderedProdEval y q :=
+  orderedProdEval_mul_of_pairwise_commute (fun a b _ => commute_y a b) p q
 
 /-- A crossing commutes with dots on the other strands. -/
 theorem commute_psi_y (r : Fin (n - 1)) (s : Fin n)
@@ -252,6 +312,93 @@ theorem y_mul_psi (r : Fin (n - 1)) (i : Fin n → I) :
           if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * e (P := P) i := by
   simpa using mkAlgHom_rel (Rel.y_mul_psi (P := P) r i)
 
+variable (P) in
+/-- The sum of the sequence idempotents whose colours at strands `r` and `r + 1` agree. -/
+def sameColorIdempotent (r : Fin (n - 1)) : QuiverHeckeAlgebra P n :=
+  ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0
+
+/-- Unfolds the equal-colour idempotent to its defining sum. -/
+theorem sameColorIdempotent_def (r : Fin (n - 1)) :
+    sameColorIdempotent P r =
+      ∑ i : Fin n → I, if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := (rfl)
+
+/-- The equal-colour projector selects exactly the sequences with matching adjacent colours. -/
+@[simp]
+theorem sameColorIdempotent_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
+    sameColorIdempotent P r * e i =
+      if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := by
+  rw [sameColorIdempotent_def, Finset.sum_mul]
+  rw [Finset.sum_eq_single i]
+  · split_ifs <;> simp
+  · intro j _ hji
+    simp [ite_mul, hji]
+  · simp
+
+/-- A sequence idempotent on the left is selected by the same adjacent-colour condition. -/
+@[simp]
+theorem e_mul_sameColorIdempotent (i : Fin n → I) (r : Fin (n - 1)) :
+    e i * sameColorIdempotent P r =
+      if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0 := by
+  rw [sameColorIdempotent_def, Finset.mul_sum]
+  rw [Finset.sum_eq_single i]
+  · split_ifs <;> simp
+  · intro j _ hji
+    simp [mul_ite, Ne.symm hji]
+  · simp
+
+/-- The equal-colour projector is idempotent. -/
+@[simp]
+theorem sameColorIdempotent_mul_self (r : Fin (n - 1)) :
+    sameColorIdempotent P r * sameColorIdempotent P r = sameColorIdempotent P r := by
+  apply eq_of_forall_mul_e_eq
+  intro i
+  by_cases h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ <;> simp [mul_assoc, h]
+
+/-- Moving the right dot of a crossing to the left contributes the equal-colour idempotent. -/
+theorem y_succ_mul_psi (r : Fin (n - 1)) :
+    y (P := P) ⟨r + 1, by omega⟩ * psi r =
+      psi r * y ⟨r, by omega⟩ + sameColorIdempotent P r := by
+  calc y (P := P) ⟨r + 1, by omega⟩ * psi r
+      = ∑ i : Fin n → I, y (P := P) ⟨r + 1, by omega⟩ * psi r * e i := by
+        rw [← Finset.mul_sum, sum_e, mul_one]
+    _ = ∑ i : Fin n → I, (psi r * y ⟨r, by omega⟩ * e i +
+          if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [y_mul_psi, add_mul]
+        split_ifs <;> simp
+    _ = psi r * y ⟨r, by omega⟩ + sameColorIdempotent P r := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColorIdempotent_def]
+
+/-- Moving the left dot of a crossing to the right subtracts the equal-colour idempotent. -/
+theorem y_mul_psi_eq_sub (r : Fin (n - 1)) :
+    y (P := P) ⟨r, by omega⟩ * psi r =
+      psi r * y ⟨r + 1, by omega⟩ - sameColorIdempotent P r := by
+  refine eq_sub_of_add_eq ?_
+  calc y (P := P) ⟨r, by omega⟩ * psi r + sameColorIdempotent P r
+      = ∑ i : Fin n → I, (y (P := P) ⟨r, by omega⟩ * psi r * e i +
+          if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then e i else 0) := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, sum_e, mul_one, sameColorIdempotent_def]
+    _ = ∑ i : Fin n → I, psi (P := P) r * y ⟨r + 1, by omega⟩ * e i := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [psi_mul_y, add_mul]
+        split_ifs <;> simp
+    _ = psi r * y ⟨r + 1, by omega⟩ := by
+        rw [← Finset.mul_sum, sum_e, mul_one]
+
+/-- A crossing of two different colours moves the right dot to the left strand:
+`ψᵣ yᵣ₊₁ e(i) = yᵣ ψᵣ e(i)` when `iᵣ ≠ iᵣ₊₁`. -/
+theorem psi_mul_y_mul_e_of_ne (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * y ⟨r + 1, by omega⟩ * e i = y ⟨r, by omega⟩ * psi r * e i := by
+  simpa [h] using psi_mul_y (P := P) r i
+
+/-- A crossing of two different colours moves the left dot to the right strand:
+`yᵣ₊₁ ψᵣ e(i) = ψᵣ yᵣ e(i)` when `iᵣ ≠ iᵣ₊₁`. -/
+theorem y_mul_psi_mul_e_of_ne (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩) :
+    y (P := P) ⟨r + 1, by omega⟩ * psi r * e i = psi r * y ⟨r, by omega⟩ * e i := by
+  simpa [h] using y_mul_psi (P := P) r i
+
 /-- A crossing squared is the parameter polynomial on each colour sequence. -/
 theorem psi_mul_self_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) r * psi (P := P) r * e (P := P) i =
@@ -259,6 +406,16 @@ theorem psi_mul_self_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
           (P.Q (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩)) * e (P := P) i := by
   simpa [AlgHom.map_orderedProdEval_vec2]
     using mkAlgHom_rel (Rel.quadratic (P := P) r i)
+
+/-- A crossing of two disconnected colours squares to their constant unit: `ψᵣ² e(i) = t e(i)`
+when `iᵣ ≠ iᵣ₊₁` have Cartan entry zero. Hence right multiplications by `ψᵣ e(i)` and by
+`t⁻¹ ψᵣ e(sᵣ i)` are mutually inverse isomorphisms between the projectives `R e(sᵣ i)` and
+`R e(i)` (the second composite uses `t_ij = t_ji`). -/
+theorem psi_mul_self_mul_e_of_cartan_eq_zero (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩)
+    (hA : A.cartan (i ⟨r, by omega⟩) (i ⟨r + 1, by omega⟩) = 0) :
+    psi (P := P) r * psi r * e i = algebraMap k _ (P.t _ _ h : k) * e i := by
+  rw [psi_mul_self_mul_e, P.Q_of_cartan_eq_zero h hA, orderedProdEval_C]
 
 /-- The braid defect is the divided-difference polynomial when the outside colours agree. -/
 theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) :
@@ -271,6 +428,73 @@ theorem psi_braid {r s : Fin (n - 1)} (h : (r : ℕ) + 1 = s) (i : Fin n → I) 
         else 0 := by
   simpa [AlgHom.map_orderedProdEval_vec3, apply_ite]
     using mkAlgHom_rel (Rel.braid (P := P) h i)
+
+/-- A sequence idempotent moves to the right of a crossing with its adjacent colours
+exchanged. -/
+theorem e_mul_psi (j : Fin n → I) (r : Fin (n - 1)) :
+    e (P := P) j * psi r =
+      psi r * e (j ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
+  rw [psi_mul_e]
+  congr 2
+  ext t
+  simp
+
+/-- A sequence idempotent moves to the right of a product of crossings, with its colours
+permuted by the corresponding product of adjacent transpositions. -/
+theorem e_mul_psi_prod (ω : List (Fin (n - 1))) (j : Fin n → I) :
+    e (P := P) j * (ω.map psi).prod =
+      (ω.map psi).prod *
+        e (j ∘ ⇑(ω.map fun r : Fin (n - 1) =>
+          Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod) := by
+  induction ω generalizing j with
+  | nil => simp
+  | cons r ω ih =>
+    simp only [List.map_cons, List.prod_cons]
+    rw [← mul_assoc, e_mul_psi, mul_assoc, ih, ← mul_assoc, Equiv.Perm.coe_mul,
+      Function.comp_assoc]
+
+/-- A crossing of two strands of equal colour commutes with the sequence idempotent. -/
+theorem commute_psi_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    Commute (psi (P := P) r) (e i) := by
+  rw [commute_iff_eq, psi_mul_e]
+  congr 2
+  exact funext (Equiv.apply_swap_eq_self h)
+
+/-- A crossing of two strands of equal colour squares to zero. -/
+theorem psi_mul_self_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * psi r * e i = 0 := by
+  rw [psi_mul_self_mul_e, h, P.Q_self, map_zero, zero_mul]
+
+/-- On two strands of equal colour, `ψᵣ yᵣ ψᵣ e(i) = -ψᵣ e(i)`. -/
+theorem psi_mul_y_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * y ⟨r, by omega⟩ * psi r * e i = -(psi r * e i) := by
+  have hy := y_mul_psi (P := P) r i
+  simp only [h, ↓reduceIte, add_mul, one_mul] at hy
+  have hs := (commute_psi_e_of_eq (P := P) r h).eq
+  calc psi (P := P) r * y ⟨r, by omega⟩ * psi r * e i
+      = (psi r * y ⟨r, by omega⟩ * e i) * psi r := by rw [mul_assoc _ (psi r), hs, ← mul_assoc]
+    _ = y ⟨r + 1, by omega⟩ * (psi r * psi r * e i) - psi r * e i := by
+      rw [eq_sub_of_add_eq hy.symm, sub_mul, mul_assoc, ← hs]
+      simp only [mul_assoc]
+    _ = -(psi r * e i) := by rw [psi_mul_self_mul_e_of_eq r h, mul_zero, zero_sub]
+
+/-- On two strands of equal colour, `ψᵣ yᵣ₊₁ ψᵣ e(i) = ψᵣ e(i)`. -/
+theorem psi_mul_y_succ_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
+    (h : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * y ⟨r + 1, by omega⟩ * psi r * e i = psi r * e i := by
+  have hy := psi_mul_y (P := P) r i
+  simp only [h, ↓reduceIte, add_mul, one_mul] at hy
+  have hs := (commute_psi_e_of_eq (P := P) r h).eq
+  calc psi (P := P) r * y ⟨r + 1, by omega⟩ * psi r * e i
+      = (psi r * y ⟨r + 1, by omega⟩ * e i) * psi r := by
+        rw [mul_assoc _ (psi r), hs, ← mul_assoc]
+    _ = y ⟨r, by omega⟩ * (psi r * psi r * e i) + psi r * e i := by
+      rw [hy, add_mul, mul_assoc, ← hs]
+      simp only [mul_assoc]
+    _ = psi r * e i := by rw [psi_mul_self_mul_e_of_eq r h, mul_zero, zero_add]
 
 section Diagonal
 

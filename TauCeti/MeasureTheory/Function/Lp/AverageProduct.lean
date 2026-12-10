@@ -38,65 +38,66 @@ variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure α} {ν : Measure β}
   [IsProbabilityMeasure ν] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-private theorem norm_toLp_integral_prod_right_le (f : Lp E p (μ.prod ν)) :
-    ‖((Lp.memLp f).integral_prod_right Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν)‖ ≤ ‖f‖ := by
+private theorem norm_toLp_integral_prod_left_le (f : Lp E p (μ.prod ν)) :
+    ‖((Lp.memLp f).integral_prod_left Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν)‖ ≤ ‖f‖ := by
   rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (MemLp.coeFn_toLp _)]
   exact ENNReal.toReal_mono (Lp.memLp f).eLpNorm_lt_top.ne
-    (eLpNorm_integral_prod_right_le Fact.out (Lp.memLp f).aestronglyMeasurable)
+    (eLpNorm_integral_prod_left_le Fact.out (Lp.memLp f).aestronglyMeasurable)
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
 
 /-- Integrating the probability factor defines a contractive averaging map on `Lᵖ`.
-The Bochner integral is zero for incomplete value spaces. The recovery of functions
-pulled back from the first factor requires completeness. -/
-def Lp.averageProduct : Lp E p (μ.prod ν) →L[𝕜] Lp E p μ := by
+The map is a left inverse to pullback along the first projection. -/
+def Lp.averageProduct [CompleteSpace E] : Lp E p (μ.prod ν) →L[𝕜] Lp E p μ := by
   let A (f : Lp E p (μ.prod ν)) : Lp E p μ :=
-    ((Lp.memLp f).integral_prod_right Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν)
+    ((Lp.memLp f).integral_prod_left Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν)
   have hA (f : Lp E p (μ.prod ν)) : (⇑(A f)) =ᵐ[μ] fun x ↦ ∫ y, f (x, y) ∂ν :=
-    ((Lp.memLp f).integral_prod_right Fact.out).coeFn_toLp
+    ((Lp.memLp f).integral_prod_left Fact.out).coeFn_toLp
   let L : Lp E p (μ.prod ν) →ₗ[𝕜] Lp E p μ :=
     { toFun := A
       map_add' f g := by
         apply Lp.ext
         filter_upwards [hA (f + g), hA f, hA g, Lp.coeFn_add (A f) (A g),
-          (Lp.coeFn_add f g).integral_prod_right, (Lp.memLp f).ae_memLp_prod_right,
+          (Lp.coeFn_add f g).integral_prod_left, (Lp.memLp f).ae_memLp_prod_right,
           (Lp.memLp g).ae_memLp_prod_right] with x hfg hf hg hadd hsum hfi hgi
         rw [hfg, hadd, Pi.add_apply, hf, hg, hsum]
         exact integral_add (hfi.integrable Fact.out) (hgi.integrable Fact.out)
       map_smul' c f := by
         apply Lp.ext
         filter_upwards [hA (c • f), hA f, Lp.coeFn_smul c (A f),
-          (Lp.coeFn_smul c f).integral_prod_right] with x hcf hf hsmul hsum
+          (Lp.coeFn_smul c f).integral_prod_left] with x hcf hf hsmul hsum
         rw [RingHom.id_apply, hcf, hsmul, Pi.smul_apply, hf, hsum]
         exact integral_smul c (fun y ↦ f (x, y)) }
   exact L.mkContinuous 1 fun f ↦ by
     simpa only [one_mul, L, LinearMap.coe_mk, AddHom.coe_mk, A] using
-      norm_toLp_integral_prod_right_le f
+      norm_toLp_integral_prod_left_le f
+
+variable [CompleteSpace E]
 
 -- The continuous linear map retains the `toLp` application used in its construction.
 private theorem averageProduct_apply (f : Lp E p (μ.prod ν)) :
     Lp.averageProduct 𝕜 f =
-      ((Lp.memLp f).integral_prod_right Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν) := rfl
+      ((Lp.memLp f).integral_prod_left Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν) := rfl
 
 /-- The averaged function is represented almost everywhere by the Bochner integral of the slice. -/
 theorem Lp.coeFn_averageProduct (f : Lp E p (μ.prod ν)) :
     ⇑(averageProduct 𝕜 f) =ᵐ[μ] fun x ↦ ∫ y, f (x, y) ∂ν := by
   rw [averageProduct_apply]
-  exact ((Lp.memLp f).integral_prod_right Fact.out).coeFn_toLp
+  exact ((Lp.memLp f).integral_prod_left Fact.out).coeFn_toLp
 
 /-- Averaging an element constructed from an `Lᵖ` function takes its slice integrals. -/
 @[simp] theorem Lp.averageProduct_toLp {f : α × β → E} (hf : MemLp f p (μ.prod ν)) :
     averageProduct 𝕜 (hf.toLp f) =
-      (hf.integral_prod_right Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν) := by
+      (hf.integral_prod_left Fact.out).toLp (fun x ↦ ∫ y, f (x, y) ∂ν) := by
   apply Lp.ext
-  exact ((coeFn_averageProduct 𝕜 (hf.toLp f)).trans hf.coeFn_toLp.integral_prod_right).trans
-    (hf.integral_prod_right Fact.out).coeFn_toLp.symm
+  exact ((coeFn_averageProduct 𝕜 (hf.toLp f)).trans hf.coeFn_toLp.integral_prod_left).trans
+    (hf.integral_prod_left Fact.out).coeFn_toLp.symm
 
 /-- The probability-factor averaging map is contractive on each input. -/
 theorem Lp.norm_averageProduct_le (f : Lp E p (μ.prod ν)) :
     ‖Lp.averageProduct 𝕜 f‖ ≤ ‖f‖ := by
   rw [averageProduct_apply]
-  exact norm_toLp_integral_prod_right_le f
+  exact norm_toLp_integral_prod_left_le f
 
 /-- The probability-factor averaging operator has norm at most one. -/
 theorem Lp.opNorm_averageProduct_le :
@@ -105,11 +106,11 @@ theorem Lp.opNorm_averageProduct_le :
     simpa only [one_mul] using norm_averageProduct_le 𝕜 f
 
 /-- Averaging is a left inverse of pullback along the first projection. -/
-@[simp] theorem Lp.averageProduct_compMeasurePreserving_fst [CompleteSpace E] (f : Lp E p μ) :
+@[simp] theorem Lp.averageProduct_compMeasurePreserving_fst (f : Lp E p μ) :
     averageProduct 𝕜 (compMeasurePreserving Prod.fst (measurePreserving_fst (ν := ν)) f) = f := by
   apply Lp.ext
   exact ((coeFn_averageProduct 𝕜 _).trans
-      (coeFn_compMeasurePreserving f (measurePreserving_fst (ν := ν))).integral_prod_right).trans
+      (coeFn_compMeasurePreserving f (measurePreserving_fst (ν := ν))).integral_prod_left).trans
     (Eventually.of_forall fun x ↦ by
       simp only [Function.comp_apply, integral_const, probReal_univ, one_smul])
 
@@ -118,6 +119,6 @@ theorem Lp.coeFn_averageProduct_ae_eq {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (f : Lp E p (μ.prod ν)) (g : Lp E q (μ.prod ν)) (h : f =ᵐ[μ.prod ν] g) :
     (averageProduct 𝕜 f : α → E) =ᵐ[μ] (averageProduct 𝕜 g : α → E) :=
   (coeFn_averageProduct 𝕜 f).trans <|
-    h.integral_prod_right.trans (coeFn_averageProduct 𝕜 g).symm
+    h.integral_prod_left.trans (coeFn_averageProduct 𝕜 g).symm
 
 end MeasureTheory

@@ -24,6 +24,9 @@ sum `|Perm α| • ∑ a, f a`.
   `∏ σ, f (σ a) = ∏ σ, f (σ b)`.
 * `Equiv.Perm.prod_prod_apply`, `Equiv.Perm.sum_sum_apply`:
   `∏ a, ∏ σ, f (σ a) = (∏ a, f a) ^ |Perm α|`.
+* `Equiv.Perm.eq_of_forall_apply_mul_eq`, `Equiv.Perm.eq_of_forall_apply_add_eq`: if
+  `f (σ a) + f a = c` and `f (τ a) + f a = d` for all `a`, then `c = d`, in a codomain with
+  unique roots (`HasUniqueRoots`) or unique division (`HasUniqueDiv`).
 -/
 
 public section
@@ -31,6 +34,16 @@ public section
 namespace Equiv.Perm
 
 variable {α M : Type*} [Fintype α] [DecidableEq α] [CommMonoid M]
+
+omit [DecidableEq α] in
+/-- Pairing each factor of square one with its image under a permutation gives total product
+one. -/
+@[to_additive /-- If every term added to itself is zero, the sum of the terms paired with their
+images under a permutation is zero. -/]
+theorem prod_mul_eq_one_of_mul_self_eq_one (e : Perm α) (f : α → M)
+    (hf : ∀ i, f i * f i = 1) : ∏ i, (f i * f (e i)) = 1 := by
+  rw [Finset.prod_mul_distrib, Equiv.prod_comp e f, ← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i _ ↦ hf i
 
 /-- The product `∏ σ, f (σ a)` over all permutations `σ` does not depend on the point `a`. -/
 @[to_additive /-- The sum `∑ σ, f (σ a)` over all permutations `σ` does not depend on the point
@@ -47,5 +60,22 @@ theorem prod_prod_apply (f : α → M) :
     ∏ a, ∏ σ : Perm α, f (σ a) = (∏ a, f a) ^ Fintype.card (Perm α) := by
   rw [Finset.prod_comm]
   simp [Equiv.prod_comp]
+
+omit [Fintype α] [DecidableEq α] in
+/-- If `f (σ a) * f a = c` and `f (τ a) * f a = d` for all `a`, for two permutations `σ` and `τ`
+of a nonempty finite type `α`, then `c = d` in a monoid `M` with unique roots. -/
+@[to_additive /-- If `f (σ a) + f a = c` and `f (τ a) + f a = d` for all `a`, for two permutations
+`σ` and `τ` of a nonempty finite type `α`, then `c = d` in an additive monoid `M` with unique
+division. -/]
+theorem eq_of_forall_apply_mul_eq [Finite α] [Nonempty α] [HasUniqueRoots M] {f : α → M}
+    {σ τ : Perm α} {c d : M} (hc : ∀ a, f (σ a) * f a = c) (hd : ∀ a, f (τ a) * f a = d) :
+    c = d := by
+  have := Fintype.ofFinite α
+  -- Both `c ^ |α|` and `d ^ |α|` are `(∏ a, f a) ^ 2`, and `|α|`-th powers are injective.
+  have key (π : Perm α) (e : M) (he : ∀ a, f (π a) * f a = e) :
+      e ^ Fintype.card α = (∏ a, f a) ^ 2 := by
+    rw [← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_congr rfl fun a _ ↦ he a,
+      Finset.prod_mul_distrib, Equiv.prod_comp, sq]
+  exact pow_left_injective Fintype.card_ne_zero ((key σ c hc).trans (key τ d hd).symm)
 
 end Equiv.Perm

@@ -53,7 +53,7 @@ equations in a flat chart. In the Euclidean setting of the vacuum decay estimate
 spinor, `∑ₖ |∇_{eₖ} φ|² = ∑ₖ |∇_{eₖ} α|²`), any `db ≥ 0` and any constant `C ≥ √2 |η| / 2`.
 On a curved manifold the projections are not parallel and their derivatives couple the two
 equations; that case, starting from the vector equation, is
-`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.ProjectedWeitzenbock`.
+`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Weitzenbock`.
 
 ## Main results
 

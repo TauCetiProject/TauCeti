@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Delzant.FacetRing.Basic
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.PointClass
 public import TauCeti.Geometry.Toric.Delzant.Prod
 public import TauCeti.RingTheory.TensorProduct.Quotient
 
@@ -52,6 +52,13 @@ For a product of two standard simplices of sizes `a, b > 0`, the moment polytope
 (`TauCeti.Toric.facetRingSimplexProdEquiv_mk_neg_supportClass`). For `m = n = 1` the polytope is
 the rectangle `[0, a] × [0, b]` of `S² × S²`, and the ring is `k[x] ⧸ (x ^ 2) ⊗[k] k[y] ⧸ (y ^ 2)`.
 
+The facets through a point `(y, y')` of the product are those of `y` and those of `y'`, so its
+monomial is the product of the images of their monomials
+(`TauCeti.Toric.activeMonomial_coprod`). At a vertex `(v, v')` of a product of Delzant polytopes
+this says that the point class of the product is the product of the images of the point classes of
+the factors under `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`
+(`TauCeti.Toric.IsDelzant.pointClass_prod`).
+
 ## Main results
 
 * `TauCeti.Toric.isNonface_prod_iff`: the nonfaces of a product.
@@ -60,6 +67,7 @@ the rectangle `[0, a] × [0, b]` of `S² × S²`, and the ring is `k[x] ⧸ (x ^
 * `TauCeti.Toric.facetRingProdEquiv`: the facet ring of a product is the tensor product of the
   facet rings of the factors.
 * `TauCeti.Toric.facetRingProdEquiv_mk_supportClass`: the support class of a product.
+* `TauCeti.Toric.IsDelzant.pointClass_prod`: the point class of a product.
 * `TauCeti.Toric.facetRingSimplexProdEquiv`: the facet ring of a product of two simplices.
 
 ## References
@@ -379,5 +387,52 @@ theorem facetRingSimplexProdEquiv_mk_neg_supportClass (ha : 0 < a) (hb : 0 < b) 
     AlgEquiv.coe_toAlgHom, ha', hb', map_one, TensorProduct.tmul_smul, TensorProduct.smul_tmul']
 
 end Simplex
+
+/-! ### The point class of a product -/
+
+section PointClass
+
+variable {i i' u u' c c'}
+
+omit [Fintype ι] [Fintype ι'] in
+/-- The monomial of the facets through a point `y.coprod y'` of the product is the product of the
+images of the monomials of `y` and `y'` under `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`. -/
+theorem activeMonomial_coprod [Finite ι] [Finite ι'] (y : StrongDual ℝ V) (y' : StrongDual ℝ V') :
+    activeMonomial (i.prodMap i') (prodNormal u u') (Sum.elim c c') k (y.coprod y') =
+      rename Sum.inl (activeMonomial i u c k y) *
+        rename Sum.inr (activeMonomial i' u' c' k y') := by
+  classical
+  rw [activeMonomial_eq_prod (F := (toFinite (activeSet (facetPairing i u) c y)).toFinset.disjSum
+      (toFinite (activeSet (facetPairing i' u') c' y')).toFinset), Finset.prod_disjSum,
+    activeMonomial_def, activeMonomial_def, map_prod, map_prod]
+  · simp only [rename_X]
+  · ext (j | j) <;> simp [activeSet_prod]
+
+variable (hΔ : IsDelzant i u c) (hΔ' : IsDelzant i' u' c') (hi : IsIntegralLattice i)
+  (hi' : IsIntegralLattice i')
+include hΔ hΔ' hi hi'
+
+/-- **The point class of a product** is the product of the images of the point classes of the
+factors under `D j ↦ D (inl j)` and `D j' ↦ D (inr j')`: the vertex `(v, v')` of `Δ × Δ'` is the
+transverse intersection of the facets through `v` and through `v'`. -/
+theorem IsDelzant.pointClass_prod :
+    (hΔ.prod hi.injective hi'.injective hΔ').pointClass k (hi.prod hi') =
+      Ideal.quotientMapₐ (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k)
+          (rename Sum.inl) (facetIdeal_le_comap_rename_inl k) (hΔ.pointClass k hi) *
+        Ideal.quotientMapₐ (facetIdeal (i.prodMap i') (prodNormal u u') (Sum.elim c c') k)
+          (rename Sum.inr) (facetIdeal_le_comap_rename_inr k) (hΔ'.pointClass k hi') := by
+  have := hi.finiteDimensional
+  have := hi'.finiteDimensional
+  obtain ⟨v, hv⟩ := hΔ.extremePoints_nonempty
+  obtain ⟨v', hv'⟩ := hΔ'.extremePoints_nonempty
+  have hvv' : v.coprod v' ∈ (facetPolyhedron (i.prodMap i') (prodNormal u u')
+      (Sum.elim c c')).extremePoints ℝ :=
+    (coprod_mem_extremePoints_facetPolyhedron_prod_iff v v').2 ⟨hv, hv'⟩
+  rw [← (hΔ.prod hi.injective hi'.injective hΔ').mk_activeMonomial_eq_pointClass (hi.prod hi')
+      ⟨_, hvv'⟩, ← hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩,
+    ← hΔ'.mk_activeMonomial_eq_pointClass hi' ⟨v', hv'⟩, activeMonomial_coprod, map_mul,
+    Ideal.quotient_map_mkₐ, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
+
+end PointClass
 
 end TauCeti.Toric

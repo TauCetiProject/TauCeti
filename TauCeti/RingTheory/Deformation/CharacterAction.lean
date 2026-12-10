@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
-public import TauCeti.RingTheory.Deformation.FramedLift
+public import TauCeti.RingTheory.Deformation.Framed.Lift
 public import TauCeti.RingTheory.Deformation.Restriction
 public import TauCeti.RingTheory.Deformation.Twist
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
