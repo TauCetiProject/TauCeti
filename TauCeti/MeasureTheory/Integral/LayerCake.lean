@@ -133,8 +133,8 @@ the first stage of the proof of `CKSD.isDifferentiallyPrivate_compProd` in lean-
   level sets `S ∩ {Nᵏ < f}` as the integral over `S` of the weighted indicator series of `f`;
 * `Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf_lt` — a layer-cake bound for
   `∫ exp (-f)` through the sublevel sets of `f` at the integer heights `j + 1`, `j < N`;
-* `TauCeti.lintegral_exp_mul_le_of_measure_lt_le` — exponential moments of a nonnegative function
-  with exponentially decaying tails;
+* `Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le` — exponential moments of a
+  nonnegative function with exponentially decaying tails;
 * `TauCeti.integral_indicator_Iio_sub_indicator_Iio_zero` — the signed layer-cake representation
   `a = ∫ (1_{t < a} - 1_{t < 0}) dt` of a real number, with
   `TauCeti.integral_abs_indicator_Iio_sub_indicator_Iio_zero` computing the `L¹` norm `|a|` of
@@ -841,8 +841,8 @@ theorem _root_.Filter.EventuallyLE.integral_exp_neg_le_add_sum_measureReal_setOf
 `∫ exp (σ g) dν ≤ ν(univ) + a σ / (c - σ)`,
 
 where the last term is `0` when `σ ≤ 0`. -/
-theorem lintegral_exp_mul_le_of_measure_lt_le {ν : Measure α} {g : α → ℝ} (hg : 0 ≤ᵐ[ν] g)
-    (hgm : AEMeasurable g ν) {a : ℝ≥0∞} {c σ : ℝ} (hσc : σ < c)
+theorem _root_.Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le {ν : Measure α}
+    {g : α → ℝ} (hg : 0 ≤ᵐ[ν] g) (hgm : AEMeasurable g ν) {a : ℝ≥0∞} {c σ : ℝ} (hσc : σ < c)
     (htail : ∀ t, 0 < t → ν {x | t < g x} ≤ a * ENNReal.ofReal (Real.exp (-(c * t)))) :
     ∫⁻ x, ENNReal.ofReal (Real.exp (σ * g x)) ∂ν ≤
       ν univ + a * ENNReal.ofReal (σ / (c - σ)) := by

@@ -22,7 +22,7 @@ On `ℝⁿ = ι → ℝ` with the sup distance, balls are cubes. For a locally i
 
 on every open cube `Q`, since open and closed cubes differ by a null set
 (`TauCeti.measure_lt_norm_sub_setAverage_ball_le_of_bmoSeminorm_le`). Integrating this tail bound
-by the layer-cake formula (`TauCeti.lintegral_exp_mul_le_of_measure_lt_le`) gives
+by the layer-cake formula (`Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le`) gives
 `⨍_Q exp (ε ‖f - f_Q‖) ≤ 1 + 2ε / (c - ε)` for `0 ≤ ε < c`, so that
 
 `⨍_Q exp (ε ‖f - f_Q‖) ≤ 2` whenever `3 · 2ⁿ⁺¹ ε M ≤ log 2`
@@ -119,7 +119,7 @@ theorem setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_bmoSeminorm_le
     simp only [M']
     field_simp
   -- Integrate the tail bound `μ {x ∈ B : s < ‖f x - f_B‖} ≤ 2 exp (-3ε s) μ B`.
-  have hexp := lintegral_exp_mul_le_of_measure_lt_le (ν := μ.restrict B)
+  have hexp := Filter.EventuallyLE.lintegral_exp_mul_le_of_measure_lt_le (ν := μ.restrict B)
     (g := fun x => ‖f x - ⨍ y in B, f y ∂μ‖) (ae_of_all _ fun _ => norm_nonneg _)
     ((hf.aestronglyMeasurable.restrict.sub aestronglyMeasurable_const).norm.aemeasurable)
     (a := 2 * μ B) (c := 3 * ε) (σ := ε) (by linarith) fun s _ => by
