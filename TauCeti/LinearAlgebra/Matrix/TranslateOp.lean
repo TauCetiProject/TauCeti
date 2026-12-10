@@ -22,8 +22,8 @@ on vector-valued functions, with `A u` the coefficient matrix of the coset repre
 
 * `TauCeti.matrixTranslateOp`: the matrix-weighted translation endomorphism of `G × ι → k`.
 * `TauCeti.matrixTranslateOp_eq_smul_of_intertwine`: if `M` intertwines `A` with `ρ` and
-  `∑ u ∈ s, f (tr u g) = μ • f g`, then `(g, i) ↦ (M *ᵥ (ρ g *ᵥ f g)) i` is a
-  `μ`-eigenvector of `matrixTranslateOp s tr A`.
+  `∑ u ∈ s, f (tr u g) = μ • f g`, then `(g, i) ↦ (M *ᵥ (ρ g *ᵥ f g)) i` lies in
+  the `μ`-eigenspace of `matrixTranslateOp s tr A`.
 
 ## Provenance
 
@@ -55,9 +55,10 @@ theorem matrixTranslateOp_apply (s : Finset α) (tr : α → G → G) (A : α �
     matrixTranslateOp s tr A φ z = ∑ u ∈ s, ∑ b : ι, A u z.2 b * φ (tr u z.1, b) := by
   simp [matrixTranslateOp]
 
-/-- **Intertwining eigenvector identity.** If `A u * M * ρ (tr u g) = M * ρ g` for all `u ∈ s`
+/-- **Intertwining eigenspace identity.** If `A u * M * ρ (tr u g) = M * ρ g` for all `u ∈ s`
 and `g`, and `∑ u ∈ s, f (tr u g) = μ • f g`, then the twisted function
-`(g, i) ↦ (M *ᵥ (ρ g *ᵥ f g)) i` is a `μ`-eigenvector of `matrixTranslateOp s tr A`. -/
+`F : (g, i) ↦ (M *ᵥ (ρ g *ᵥ f g)) i` satisfies the eigenvector equation `T F = μ • F` for
+`T = matrixTranslateOp s tr A`: it lies in the `μ`-eigenspace of `T`, and may be zero. -/
 theorem matrixTranslateOp_eq_smul_of_intertwine {ι' : Type*} [Fintype ι'] (s : Finset α)
     (tr : α → G → G) (A : α → Matrix ι ι k) (M : Matrix ι ι' k) (ρ : G → Matrix ι' ι' k)
     (f : G → ι' → k) (μ : k) (hM : ∀ u ∈ s, ∀ g, A u * M * ρ (tr u g) = M * ρ g)

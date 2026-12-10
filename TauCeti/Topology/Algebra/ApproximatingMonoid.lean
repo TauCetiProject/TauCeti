@@ -56,9 +56,6 @@ approximating `f` is controlled, for instance to pass trace identities to a limi
 * `TauCeti.exists_isApproximating_of_mem_closure_span`: every nonzero uniform limit of linear
   combinations of functions in `S` has an approximating monoid containing the pairs of
   eigenvalues of the operators that do not increase the sup norm.
-* `LinearMap.ofFun_mem_closure_span_of_bound`: a linear map that is bounded for the uniform
-  norm and sends `S` into the span of `D` sends the uniform closure of the span of `S` into
-  that of the span of `D`.
 
 ## References
 
@@ -72,10 +69,6 @@ approximating `f` is controlled, for instance to pass trace identities to a limi
   construction of one by normalising `f` at a point where it does not vanish and closing the monoid
   of pairs of eigenvalues, and the passage of continuity, limits, and polynomial identities to the
   first coordinate follow the method of these declarations.
-* `LinearMap.ofFun_mem_closure_span_of_bound` is adapted from `New.map_mem_uniformClosure_of_bound`
-  in `src/Lib/GaloisRep/WeightCongruence.lean` of the same repository and commit, and ports the
-  approach of @weiwensangsang,
-  [Tau Ceti PR #54323](https://github.com/TauCetiProject/TauCeti/pull/54323).
 -/
 
 public section
@@ -256,37 +249,6 @@ end
 end IsApproximating
 
 end Submonoid
-
-namespace LinearMap
-
-variable {k X Y E F : Type*} [Semiring k] [SeminormedAddCommGroup E] [Module k E]
-  [SeminormedAddCommGroup F] [Module k F]
-
-/-- A linear map `L` between spaces of functions with values in seminormed modules that
-multiplies uniform bounds by at most `C` and sends `S` into the span
-of `D` sends uniform limits of combinations of functions in `S` to uniform limits of
-combinations of functions in `D`. -/
-theorem ofFun_mem_closure_span_of_bound (L : (X → E) →ₗ[k] Y → F) {S : Set (X → E)}
-    {D : Set (Y → F)} {C : ℝ}
-    (hbound : ∀ (φ : X → E) (δ : ℝ), 0 < δ → (∀ x, ‖φ x‖ ≤ δ) → ∀ y, ‖L φ y‖ ≤ C * δ)
-    (hS : ∀ φ ∈ S, L φ ∈ Submodule.span k D) {φ : X → E}
-    (hφ : UniformFun.ofFun φ ∈ closure (UniformFun.ofFun '' (Submodule.span k S : Set (X → E)))) :
-    UniformFun.ofFun (L φ) ∈
-      closure (UniformFun.ofFun '' (Submodule.span k D : Set (Y → F))) := by
-  rw [mem_closure_iff_nhds_basis (UniformFun.hasBasis_nhds_of_basis _ _ _
-    Metric.uniformity_basis_dist_le)] at hφ ⊢
-  intro ε hε
-  have hC : 0 < max C 1 := lt_max_of_lt_right one_pos
-  obtain ⟨_, ⟨ψ, hψ, rfl⟩, hψφ⟩ := hφ (ε / max C 1) (div_pos hε hC)
-  refine ⟨_, ⟨L ψ, Submodule.span_le (p := (Submodule.span k D).comap L) |>.2 hS hψ, rfl⟩,
-    fun y ↦ ?_⟩
-  simp only [UniformFun.gen, Set.mem_ofPred_eq, UniformFun.toFun_ofFun, dist_eq_norm] at hψφ ⊢
-  calc ‖L φ y - L ψ y‖ = ‖L (φ - ψ) y‖ := by simp
-    _ ≤ C * (ε / max C 1) := hbound _ _ (div_pos hε hC) hψφ y
-    _ ≤ max C 1 * (ε / max C 1) := by gcongr; exact le_max_left _ _
-    _ = ε := mul_div_cancel₀ ε hC.ne'
-
-end LinearMap
 
 namespace TauCeti
 

@@ -14,11 +14,12 @@ import TauCeti.Analysis.Matrix.Ultra.Mul
 /-!
 # Ultrametric contraction of matrix-weighted translation operators
 
-Over an ultrametric normed field `k`, the operator `TauCeti.matrixTranslateOp s tr A` multiplies
-uniform bounds by at most the largest norm of an entry of the matrices `A u`, `u ∈ s`, since the
-ultrametric inequality removes the factors coming from the number of terms. Rescaling by the
-inverse of an entry of largest norm (or of `1`, if larger) gives a contraction for the uniform
-norm. The scalar can be taken to be `-1` when every `A u` with `u ∈ s` is the identity.
+Over an ultrametric seminormed commutative ring `k`, the operator
+`TauCeti.matrixTranslateOp s tr A` multiplies uniform bounds by at most the largest norm of an
+entry of the matrices `A u`, `u ∈ s`, since the ultrametric inequality removes the factors coming
+from the number of terms. Over an ultrametric normed field, rescaling by the inverse of an entry
+of largest norm (or of `1`, if larger) gives a contraction for the uniform norm. The scalar can
+be taken to be `-1` when every `A u` with `u ∈ s` is the identity.
 
 ## Main results
 
@@ -44,10 +45,13 @@ namespace TauCeti
 
 open Matrix Finset
 
-/-- **Ultrametric bound.** If every entry of every `A u` with `u ∈ s` has norm at most `c`, then
-`matrixTranslateOp s tr A` multiplies uniform bounds by at most `c`. -/
-theorem norm_matrixTranslateOp_apply_le {k G ι α : Type*} [NormedField k] [IsUltrametricDist k]
-    [Fintype ι] (s : Finset α) (tr : α → G → G) (A : α → Matrix ι ι k) {c : ℝ} (hc : 0 ≤ c)
+variable {k G ι α : Type*} [Fintype ι]
+
+/-- **Ultrametric bound.** Over an ultrametric seminormed commutative ring, if every entry of every
+`A u` with `u ∈ s` has norm at most `c`, then `matrixTranslateOp s tr A` multiplies uniform bounds
+by at most `c`. -/
+theorem norm_matrixTranslateOp_apply_le [SeminormedCommRing k] [IsUltrametricDist k]
+    (s : Finset α) (tr : α → G → G) (A : α → Matrix ι ι k) {c : ℝ} (hc : 0 ≤ c)
     (hA : ∀ u ∈ s, ∀ i b, ‖A u i b‖ ≤ c) {φ : G × ι → k} {r : ℝ} (hφ : ∀ z, ‖φ z‖ ≤ r)
     (z : G × ι) : ‖matrixTranslateOp s tr A φ z‖ ≤ c * r := by
   have hr : 0 ≤ r := (norm_nonneg _).trans (hφ z)
@@ -60,8 +64,8 @@ theorem norm_matrixTranslateOp_apply_le {k G ι α : Type*} [NormedField k] [IsU
 /-- **Ultrametric contraction normalization.** Over an ultrametric normed field, there is a
 scalar `a ≠ 0`, equal to `-1` when every `A u` with `u ∈ s` is the identity, such that
 `a • matrixTranslateOp s tr A` maps functions bounded by `r` to functions bounded by `r`. -/
-theorem exists_ultrametric_contraction_matrixTranslateOp {k G ι α : Type*} [NormedField k]
-    [IsUltrametricDist k] [Fintype ι] [DecidableEq ι] (s : Finset α) (tr : α → G → G)
+theorem exists_ultrametric_contraction_matrixTranslateOp [NormedField k] [IsUltrametricDist k]
+    [DecidableEq ι] (s : Finset α) (tr : α → G → G)
     (A : α → Matrix ι ι k) :
     ∃ a : k, a ≠ 0 ∧ ((∀ u ∈ s, A u = 1) → a = -1) ∧
       ∀ (φ : G × ι → k) (r : ℝ), (∀ z, ‖φ z‖ ≤ r) →
