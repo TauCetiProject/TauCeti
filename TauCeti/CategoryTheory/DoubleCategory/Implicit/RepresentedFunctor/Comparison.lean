@@ -7,6 +7,8 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.GeneratorFunctor
+import TauCeti.CategoryTheory.EqToHom
+import TauCeti.CategoryTheory.InducedCategory
 
 /-!
 # Naturality of recursive representation
@@ -33,47 +35,6 @@ namespace TauCeti
 
 open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
 
-private theorem induced_comp_eqToHom_of_conj {C D : Type*} [Category D] {G : C → D}
-    {x₁ x₂ y₁ y₂ : InducedCategory D G} {x₀ y₀ u v : D}
-    {f : x₁ ⟶ y₁} {g : x₂ ⟶ y₂}
-    {hx : x₁ = x₂} {hy : y₁ = y₂}
-    {a : G x₂ ⟶ u} {b : u ⟶ v} {c : v ⟶ G y₂}
-    {ep : G x₁ = x₀} {tp : x₀ = G x₂} {eq : G y₁ = y₀} {tq : G y₂ = y₀}
-    (hg : g.hom = a ≫ b ≫ c)
-    (h : f.hom ≫ eqToHom eq = eqToHom ep ≫ (eqToHom tp ≫ a) ≫ b ≫ (c ≫ eqToHom tq)) :
-    f ≫ eqToHom hy = eqToHom hx ≫ g := by
-  apply InducedCategory.hom_ext
-  simpa only [InducedCategory.comp_hom, InducedCategory.eqToHom_hom, hg,
-    Category.assoc, eqToHom_trans_assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] using
-    congrArg (· ≫ eqToHom tq.symm) h
-
-private theorem natIso_eq_eqToIso_of_eqToHom {C D : Type*} [Category C] [Category D]
-    {F₁ F₂ : C ⥤ D} {α : F₁ ≅ F₂} {h : F₁ = F₂}
-    (hα : ∀ X, ∃ hX, α.hom.app X = eqToHom hX) :
-    α = eqToIso h := by
-  apply Iso.ext
-  apply NatTrans.ext
-  funext X
-  obtain ⟨_, hαX⟩ := hα X
-  simp [hαX]
-
-private theorem natIso_eq_whisker_of_eqToHom {C D E G : Type*}
-    [Category C] [Category D] [Category E] [Category G]
-    {F₁ F₅ : C ⥤ G} {L : C ⥤ D} {R : C ⥤ E} {M : E ⥤ D} {H : D ⥤ G} {K : E ⥤ G}
-    {α : F₁ ≅ F₅} {h₁ : F₁ = L ⋙ H} {e₁ : L ≅ R ⋙ M} {e₂ : M ⋙ H ≅ K} {h₂ : R ⋙ K = F₅}
-    (hα : ∀ X, ∃ h, α.hom.app X = eqToHom h)
-    (he₁ : ∀ X, ∃ h, e₁.hom.app X = eqToHom h)
-    (he₂ : ∀ Y, ∃ h, e₂.hom.app Y = eqToHom h) :
-    α = eqToIso h₁ ≪≫ Functor.isoWhiskerRight e₁ H ≪≫
-      Functor.isoWhiskerLeft R e₂ ≪≫ eqToIso h₂ := by
-  apply Iso.ext
-  apply NatTrans.ext
-  funext X
-  obtain ⟨_, hαX⟩ := hα X
-  obtain ⟨_, he₁X⟩ := he₁ X
-  obtain ⟨_, he₂X⟩ := he₂ (R.obj X)
-  simp [hαX, he₁X, he₂X, eqToHom_map]
-
 namespace ImplicitDoubleFunctor.PreservesHorizontalRepresentation
 
 variable {O₁ : Type u₁} {H₁ : Quiver.{h₁} O₁} {V₁ : Quiver.{v₁} O₁}
@@ -98,26 +59,45 @@ private theorem repFunctorComparison_naturality {a b : O₁}
   rcases q with ⟨q⟩
   have hq_hom := congrArg Iso.hom (hF.map_repIso q)
   simp only [Functor.mapIso_hom, Iso.trans_hom, eqToIso.hom] at hq_hom
+  have hp : F.hMap (@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep p)) =
+      @Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep (F.hMap p)) :=
+    (F.hMap_toPath (R₁.rep p)).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p))
+  have hq : F.hMap (@Quiver.Hom.toPath O₁ H₁ _ _ (R₁.rep q)) =
+      @Quiver.Hom.toPath O₂ H₂ _ _ (R₂.rep (F.hMap q)) :=
+    (F.hMap_toPath (R₁.rep q)).trans (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q))
   have hmap :
       (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map
           ((R₁.repIso p).inv ≫ α ≫ (R₁.repIso q).hom) =
-        (eqToHom (congrArg HorizontalGlobular.mk ((F.hMap_toPath (R₁.rep p)).trans
-            (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep p)))) ≫
-          (R₂.repIso (F.hMap p)).inv) ≫
-        (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
-        ((R₂.repIso (F.hMap q)).hom ≫
-          eqToHom (congrArg HorizontalGlobular.mk ((F.hMap_toPath (R₁.rep q)).trans
-            (congrArg (@Quiver.Hom.toPath O₂ H₂ _ _) (hF.map_rep q)))).symm) := by
-    rw [Functor.map_comp, Functor.map_comp, hF.map_repIso_inv p, hq_hom]
-    -- Both sides agree once `horizontalGlobularFunctor.obj ⟨_⟩` computes to `⟨F.hMap _⟩`.
-    rfl
+        eqToHom (congrArg HorizontalGlobular.mk hp) ≫
+          ((R₂.repFunctor (F.obj a) (F.obj b)).map
+            ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)).hom ≫
+          eqToHom (congrArg HorizontalGlobular.mk hq).symm := by
+    have hmap₁ :
+        (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map
+            ((R₁.repIso p).inv ≫ α ≫ (R₁.repIso q).hom) =
+          (eqToHom (congrArg HorizontalGlobular.mk hp) ≫ (R₂.repIso (F.hMap p)).inv) ≫
+          (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
+          ((R₂.repIso (F.hMap q)).hom ≫ eqToHom (congrArg HorizontalGlobular.mk hq).symm) := by
+      rw [Functor.map_comp, Functor.map_comp, hF.map_repIso_inv p, hq_hom]
+      -- Both sides agree once `horizontalGlobularFunctor.obj ⟨_⟩` computes to `⟨F.hMap _⟩`.
+      rfl
+    have hrep :
+        ((R₂.repFunctor (F.obj a) (F.obj b)).map
+            ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)).hom =
+          (R₂.repIso (F.hMap p)).inv ≫
+            (F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α ≫
+            (R₂.repIso (F.hMap q)).hom :=
+      HorizontalRepresentation.repFunctor_map_hom R₂
+        ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α)
+    refine hmap₁.trans ((Category.assoc _ _ _).trans ?_)
+    refine congrArg (eqToHom (congrArg HorizontalGlobular.mk hp) ≫ ·) ?_
+    refine (congrArg ((R₂.repIso (F.hMap p)).inv ≫ ·) (Category.assoc _ _ _).symm).trans ?_
+    exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) hrep.symm)
   have hnat := (F.horizontalGeneratorComparison a b).hom.naturality ((R₁.repFunctor a b).map α)
   simp only [Functor.comp_map, horizontalGeneratorComparison_hom_app,
     inducedFunctor_map, HorizontalRepresentation.repFunctor_map_hom] at hnat
-  exact induced_comp_eqToHom_of_conj
-    (HorizontalRepresentation.repFunctor_map_hom R₂
-      ((F.toStrictDoubleFunctor.horizontalGlobularFunctor a b).map α))
-    (hnat.trans (congrArg _ hmap))
+  exact (TauCeti.InducedCategory.comp_eqToHom_eq_eqToHom_comp_iff _ _).mpr
+    ((comp_eqToHom_eq_eqToHom_comp_iff _ _ _ _ _ _).mpr (hnat.trans (congrArg _ hmap)))
 
 /-- Mapping representing generators commutes naturally with recursive path reduction.
 The components identify the two representing generators by preservation of representation. -/
@@ -149,7 +129,9 @@ theorem repFunctorComparison_id (R : D₁.HorizontalRepresentation) (a b : O₁)
         rw [id_horizontalGeneratorFunctor]
         -- Identity functor composition is definitional.
         rfl) :=
-  natIso_eq_eqToIso_of_eqToHom fun p ↦ ⟨_, repFunctorComparison_hom_app _ p⟩
+  Iso.ext <| natTrans_eq_of_app_eqToHom
+    (fun p ↦ ⟨_, repFunctorComparison_hom_app _ p⟩)
+    (fun p ↦ eqToIso_hom_app_eqToHom _ p)
 
 /-- The reduction comparison for a composite double functor is the pasted pair
 of comparisons. The outer equality isomorphisms identify the composed hom-functors. -/
@@ -169,10 +151,14 @@ theorem repFunctorComparison_comp {G : ImplicitDoubleFunctor D₂ D₃}
           exact congrArg (fun K ↦ K ⋙ R₃.repFunctor (G.obj (F.obj a)) (G.obj (F.obj b)))
             (StrictDoubleFunctor.comp_horizontalGlobularFunctor F.toStrictDoubleFunctor
               G.toStrictDoubleFunctor a b).symm) :=
-  natIso_eq_whisker_of_eqToHom
+  Iso.ext <| natTrans_eq_of_app_eqToHom
     (fun p ↦ ⟨_, (hF.comp hG).repFunctorComparison_hom_app p⟩)
-    (fun p ↦ ⟨_, hF.repFunctorComparison_hom_app p⟩)
-    (fun p ↦ ⟨_, hG.repFunctorComparison_hom_app p⟩)
+    (fun p ↦ natTrans_comp_app_eqToHom (eqToIso_hom_app_eqToHom _ p)
+      (natTrans_comp_app_eqToHom
+        (whiskerRight_app_eqToHom ⟨_, hF.repFunctorComparison_hom_app p⟩)
+        (natTrans_comp_app_eqToHom
+          (whiskerLeft_app_eqToHom ⟨_, hG.repFunctorComparison_hom_app _⟩)
+          (eqToIso_hom_app_eqToHom _ p))))
 
 end ImplicitDoubleFunctor.PreservesHorizontalRepresentation
 
@@ -274,7 +260,8 @@ theorem id_verticalRepFunctorComparison (a b : O₁) :
           ImplicitDoubleFunctor.id_toStrictDoubleFunctor,
           StrictDoubleFunctor.id_verticalGlobularFunctor]
         rfl) :=
-  natIso_eq_eqToIso_of_eqToHom fun p ↦ ⟨_, verticalRepFunctorComparison_hom_app _ p⟩
+  ImplicitDoubleFunctor.PreservesHorizontalRepresentation.repFunctorComparison_id
+    R₁.vertical a b
 
 /-- The vertical reduction comparison for a composite represented double functor is the
 pasted pair of comparisons, flanked by the vertical hom-functor composition equalities. -/
@@ -293,10 +280,14 @@ theorem comp_verticalRepFunctorComparison (F : RepresentedImplicitDoubleFunctor 
             (fun K ↦ K ⋙ R₃.vertical.repFunctor (G.obj (F.obj a)) (G.obj (F.obj b)))
             (StrictDoubleFunctor.comp_verticalGlobularFunctor F.toStrictDoubleFunctor
               G.toStrictDoubleFunctor a b).symm) :=
-  natIso_eq_whisker_of_eqToHom
+  Iso.ext <| natTrans_eq_of_app_eqToHom
     (fun p ↦ ⟨_, (F.comp G).verticalRepFunctorComparison_hom_app p⟩)
-    (fun p ↦ ⟨_, F.verticalRepFunctorComparison_hom_app p⟩)
-    (fun p ↦ ⟨_, G.verticalRepFunctorComparison_hom_app p⟩)
+    (fun p ↦ natTrans_comp_app_eqToHom (eqToIso_hom_app_eqToHom _ p)
+      (natTrans_comp_app_eqToHom
+        (whiskerRight_app_eqToHom ⟨_, F.verticalRepFunctorComparison_hom_app p⟩)
+        (natTrans_comp_app_eqToHom
+          (whiskerLeft_app_eqToHom ⟨_, G.verticalRepFunctorComparison_hom_app _⟩)
+          (eqToIso_hom_app_eqToHom _ p))))
 
 end RepresentedImplicitDoubleFunctor
 
