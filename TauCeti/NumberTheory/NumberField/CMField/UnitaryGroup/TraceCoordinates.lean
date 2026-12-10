@@ -9,10 +9,12 @@ public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
-import TauCeti.Topology.Algebra.Module.FiniteDimension.Span
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The trace pairing in signed archimedean frames
@@ -23,6 +25,12 @@ product. This gives the trace pairing without changing the Euclidean lengths of 
 coordinates. For an integer submodule spanning over `ℚ`, the Euclidean dual of its image is
 exactly the signed image of its trace dual, including for indefinite frames. This identifies
 the vectors whose lengths enter Euclidean transference inequalities.
+
+At each infinite place the Hermitian pairing is bounded by the lengths of the archimedean
+coordinates (`TauCeti.FramedHermitianSpace.infinitePlace_gram_le`). Lattice vectors of bounded
+length therefore have integral pairings bounded at every infinite place, so matrices `Y* J Y` whose
+columns are such vectors take finitely many values
+(`TauCeti.FramedHermitianSpace.exists_finite_forall_gram_mem`).
 
 The trace coordinates of a rational basis form a real basis, so the image
 of a full rational lattice is a discrete `ℤ`-lattice spanning the Euclidean space, whose real
@@ -51,30 +59,19 @@ theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpac
     (w : InfinitePlace E) (x y : ι → E) :
     w.embedding (star x ⬝ᵥ V.gram *ᵥ y) =
       inner ℂ (V.archCoordsAt w x) (PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)) := by
-  let f := algebraMap E (InfiniteAdeleRing E)
-  let A := V.frame.1
-  let u := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ x)
-  let v := (↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ y)
-  let J := diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)
-  have hA : (A : Matrix ι ι (InfiniteAdeleRing E))ᴴ * V.gram.map f * A = J := by
-    simpa [A, f, J, star_eq_conjTranspose] using V.star_mul_gram_mul_fst
-  have hcoord (z : ι → E) : (A : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-      ((↑A⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ z)) = f ∘ z := by
-    rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
-  have hpair : f (star x ⬝ᵥ V.gram *ᵥ y) = star u ⬝ᵥ J *ᵥ v := by
-    have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
-    have hmap : f ∘ (V.gram *ᵥ y) = V.gram.map f *ᵥ (f ∘ y) :=
-      funext fun i ↦ f.map_mulVec V.gram y i
-    rw [RingHom.map_dotProduct, hstar, hmap, ← hcoord x, ← hcoord y,
-      ← star_dotProduct_conjTranspose_mul_mul_mulVec, hA]
-  rw [← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w, hpair, dotProduct,
-    Finset.sum_apply, map_sum, PiLp.inner_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Pi.star_apply, mulVec_diagonal, InfiniteAdeleRing.mul_apply, map_mul,
-    InfiniteAdeleRing.mul_apply, map_mul, Pi.intCast_apply, map_intCast]
-  simp only [InfiniteAdeleRing.extensionEmbedding_star_apply, RCLike.inner_apply, PiLp.sign_apply,
-    Units.smul_def, zsmul_eq_mul, archCoordsAt_apply, archCoords_apply, u, v, A, f]
-  ring
+  let φ := (InfinitePlace.Completion.extensionEmbedding w).comp (Pi.evalRingHom _ w)
+  have hφ (a : InfiniteAdeleRing E) : φ a = InfinitePlace.Completion.extensionEmbedding w (a w) :=
+    rfl
+  rw [← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w,
+    V.algebraMap_star_dotProduct_gram_mulVec, ← hφ, φ.map_dotProduct_mulVec,
+    EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm, diagonal_map (map_zero φ)]
+  congr 1 <;> ext i
+  · simp only [map_intCast, RingHom.coe_comp, coe_units_inv, mulVec_diagonal, Function.comp_apply,
+      Pi.evalRingHom_apply, PiLp.sign_apply, archCoordsAt_apply, archCoords_apply, Units.smul_def,
+      zsmul_eq_mul, φ]
+  · simp only [RingHom.coe_comp, coe_units_inv, Function.comp_apply, Pi.star_apply,
+      Pi.evalRingHom_apply, InfiniteAdeleRing.extensionEmbedding_star_apply, archCoordsAt_apply,
+      archCoords_apply, RCLike.star_def, φ]
 
 /-- Local Cauchy–Schwarz bound for the Hermitian pairing at a single infinite place `w`. -/
 theorem infinitePlace_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
@@ -85,6 +82,27 @@ theorem infinitePlace_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
       ≤ ‖V.archCoordsAt w x‖ * ‖PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)‖ :=
         norm_inner_le_norm _ _
     _ = ‖V.archCoordsAt w x‖ * ‖V.archCoordsAt w y‖ := by rw [LinearIsometryEquiv.norm_map]
+
+/-- **Short lattice vectors have finitely many Gram matrices.** For every `r` there is a finite set
+`S` of matrices over `E` that contains `Y* J Y` whenever the columns of `Y` lie in the lattice `Λ_W`
+of a space `W` of signs `s` and have length at most `r`, `J` being the matrix of `W`. -/
+theorem exists_finite_forall_gram_mem {s : ι → ℤˣ} (r : ℝ) :
+    ∃ S : Set (Matrix ι ι E), S.Finite ∧ ∀ (W : FramedHermitianSpace E s) (Y : Matrix ι ι E),
+      (∀ j, Y.col j ∈ W.lattice ∧ W.vectorLength (Y.col j) ≤ r) → Yᴴ * W.gram * Y ∈ S := by
+  refine ⟨Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦
+      {x : E | IsIntegral ℤ x ∧ ∀ φ : E →+* ℂ, ‖φ x‖ ≤ r * r},
+    Set.Finite.pi fun _ ↦ Set.Finite.pi fun _ ↦ Embeddings.finite_of_norm_le E ℂ (r * r),
+    fun W Y hY i _ j _ ↦ ⟨?_, fun φ ↦ ?_⟩⟩
+  · rw [conjTranspose_mul_mul_apply]
+    exact W.isIntegral_star_dotProduct_gram_mulVec (hY j).1 (hY i).1
+  · rw [conjTranspose_mul_mul_apply, ← InfinitePlace.apply]
+    calc _ ≤ ‖W.archCoordsAt _ (Y.col i)‖ * ‖W.archCoordsAt _ (Y.col j)‖ :=
+          W.infinitePlace_gram_le _ _ _
+      _ ≤ W.vectorLength (Y.col i) * W.vectorLength (Y.col j) :=
+        mul_le_mul (W.norm_archCoordsAt_le_vectorLength _ _)
+          (W.norm_archCoordsAt_le_vectorLength _ _) (norm_nonneg _) (W.vectorLength_nonneg _)
+      _ ≤ r * r := mul_le_mul (hY i).2 (hY j).2 (W.vectorLength_nonneg _)
+        ((W.vectorLength_nonneg _).trans (hY i).2)
 
 /-- The trace of the Hermitian pairing is twice the real Euclidean inner product of the
 archimedean coordinates with the frame signs applied to one argument. -/
@@ -290,9 +308,10 @@ theorem dual_map_traceCoords (L : Submodule ℤ (ι → E))
 /-- The trace-coordinate images of a rational basis form a real basis of the Euclidean space,
 for any frame signs. Pairing them against their signed versions gives the rational trace matrix,
 which is invertible. -/
-noncomputable def traceCoordsBasis {κ : Type*} [Fintype κ] (b : Basis κ ℚ (ι → E)) :
+noncomputable def traceCoordsBasis {κ : Type*} (b : Basis κ ℚ (ι → E)) :
     Basis κ ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) := by
   classical
+  letI : Fintype κ := FiniteDimensional.fintypeBasisIndex b
   refine Basis.mk (v := V.traceCoords ∘ b) ?_ ?_
   · rw [Fintype.linearIndependent_iff]
     intro c hc
@@ -312,7 +331,7 @@ noncomputable def traceCoordsBasis {κ : Type*} [Fintype κ] (b : Basis κ ℚ (
     exact (V.denseRange_traceCoords.span_image_eq_top b.span_eq).ge
 
 /-- The underlying vectors of the real basis are the trace coordinates of the original basis. -/
-@[simp] theorem traceCoordsBasis_apply {κ : Type*} [Fintype κ] (b : Basis κ ℚ (ι → E)) (i : κ) :
+@[simp] theorem traceCoordsBasis_apply {κ : Type*} (b : Basis κ ℚ (ι → E)) (i : κ) :
     V.traceCoordsBasis b i = V.traceCoords (b i) := by
   simp only [traceCoordsBasis, Basis.mk_apply, Function.comp_apply]
 
@@ -339,7 +358,7 @@ theorem two_le_finrank_euclideanSpace
 
 /-- In trace coordinates a full rational lattice is the integer span of a real basis. -/
 theorem map_traceCoords_eq_span_basis {L : Submodule ℤ (ι → E)} [L.IsFullLattice ℚ]
-    {κ : Type*} [Fintype κ] (b : Basis κ ℤ L) :
+    {κ : Type*} (b : Basis κ ℤ L) :
     L.map (V.traceCoords.restrictScalars ℤ) =
       Submodule.span ℤ (Set.range (V.traceCoordsBasis (b.extendOfIsFullLattice ℚ))) := by
   conv_lhs => rw [← b.span_range_extendOfIsFullLattice (K := ℚ)]

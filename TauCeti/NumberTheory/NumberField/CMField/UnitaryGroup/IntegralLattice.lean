@@ -61,17 +61,15 @@ theorem exists_isAddFundamentalDomain_archCoords {ζ : E} (hζ : IsPrimitiveRoot
       MeasurableSet D ∧ 1 ≤ volume D ∧ volume D < ⊤ := by
   let M := L.map (V.archCoordsLinearMap.restrictScalars ℤ)
   have hM : ZLattice.IsIntegral M := V.isIntegral_map_archCoordsLinearMap hζ hL
+  have hspanM := V.span_map_archCoordsLinearMap_eq_top L hspan
   have : DiscreteTopology M := hM.discreteTopology
-  have : IsZLattice ℝ M := ⟨V.span_map_archCoordsLinearMap_eq_top L hspan⟩
+  have : IsZLattice ℝ M := ⟨hspanM⟩
   let b := Module.Free.chooseBasis ℤ M
   have hD := ZLattice.isAddFundamentalDomain b volume
   have hfinite : volume (ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ M)) < ⊤ :=
     (ZSpan.fundamentalDomain_isBounded _).measure_lt_top
   refine ⟨_, hD, ZSpan.fundamentalDomain_measurableSet _, ?_, hfinite⟩
-  have hc : 1 ≤ ZLattice.covolume M := by
-    have hd := hM.one_le_det
-    rw [ZLattice.det_def] at hd
-    nlinarith [ZLattice.covolume_pos M volume]
+  have hc := hM.one_le_covolume hspanM
   rw [ZLattice.covolume_eq_measure_fundamentalDomain M volume hD, measureReal_def] at hc
   simpa only [ENNReal.ofReal_one, ENNReal.ofReal_toReal hfinite.ne] using
     ENNReal.ofReal_le_ofReal hc
