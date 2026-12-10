@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
 public import TauCeti.Algebra.NilHecke.Basis
-public import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Finite generation of cyclotomic nilHecke algebras
