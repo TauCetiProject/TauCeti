@@ -419,7 +419,8 @@ theorem exists_lpToBochnerComplexMethod_eq_ofInter [T2Space V]
       eLpNorm ((C.bochnerCouple p₀ p₁ μ).interSnd u).val p₁ μ ^ θ ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hθ.2) (Lp.eLpNorm_ne_top _))
       (ENNReal.rpow_ne_top_of_nonneg hθ.1 (Lp.eLpNorm_ne_top _))
-  have hmem : MemLp (fun s ↦ ComplexMethodSpace.ofInter θ (v s)) p μ := hle.trans_lt hne.lt_top
+  have hmem : MemLp (fun s ↦ ComplexMethodSpace.ofInter θ (v s)) p μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2 (hle.trans_lt hne.lt_top)
   refine ⟨hmem.toLp _, (C.lpToBochnerComplexMethod_eq_ofInter_iff hθ hp hp_top _ u
     h₀.symm).2 hmem.coeFn_toLp, ?_⟩
   rw [Lp.norm_toLp, ← Submodule.norm_coe, Lp.norm_def, Lp.norm_def, ENNReal.toReal_rpow,
