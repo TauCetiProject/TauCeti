@@ -126,7 +126,8 @@ theorem diamondOpCusp_mem_definedOver (d : (ZMod N)ˣ) {f : CuspForm ((Gamma1 N)
   · obtain rfl | rfl : d = 1 ∨ d = -1 := Int.units_eq_one_or d
     · simpa using hf
     · rw [diamondOpCusp_neg_one]
-      exact (definedOver K 0 k).smul_mem (⟨(-1) ^ k, zpow_mem (neg_mem (one_mem K)) k⟩ : K) hf
+      simpa [algebra_compatible_smul ℂ] using
+        (definedOver K 0 k).smul_mem (⟨(-1) ^ k, zpow_mem (neg_mem (one_mem K)) k⟩ : K) hf
   -- an automorphism `τ` of `ℂ` fixing `K` sends `f` to a conjugate with the `q`-expansion of `f`,
   -- hence to `f`, so it fixes the coefficients of every diamond translate of `f`
   intro n
@@ -144,9 +145,13 @@ theorem diamondOpCusp_mem_definedOver (d : (ZMod N)ˣ) {f : CuspForm ((Gamma1 N)
 /-- A cusp form is defined over `K` if and only if all its diamond translates have their
 coefficients at `∞` in `K`. -/
 theorem mem_definedOver_iff_mem_diamondIntegral {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} :
-    f ∈ definedOver K N k ↔ f ∈ diamondIntegral K.toSubfield.toSubring N k :=
-  ⟨fun hf ↦ mem_diamondIntegral_iff.mpr fun d n ↦ diamondOpCusp_mem_definedOver d hf n,
-    fun hf n ↦ qExpansion_coeff_mem_of_mem_diamondIntegral hf n⟩
+    f ∈ definedOver K N k ↔ f ∈ diamondIntegral K.toSubfield.toSubring N k := by
+  have hK (x : ℂ) : x ∈ K.toSubfield.toSubring ↔ x ∈ K :=
+    (Subfield.mem_toSubring _ x).trans (IntermediateField.mem_toSubfield K x)
+  exact ⟨fun hf ↦ mem_diamondIntegral_iff.mpr fun d n ↦
+      (hK _).mpr (mem_definedOver_iff.mp (diamondOpCusp_mem_definedOver d hf) n),
+    fun hf ↦ mem_definedOver_iff.mpr fun n ↦
+      (hK _).mp (qExpansion_coeff_mem_of_mem_diamondIntegral hf n)⟩
 
 /-- **Descent of coordinates.** In a basis `b` of `S_k(Γ₁(N))` made of forms with rational
 coefficients, a cusp form defined over `K` has all its coordinates in `K`. -/
@@ -162,17 +167,19 @@ theorem repr_mem_of_mem_definedOver {ι : Type*}
       v.sum fun j a ↦ a * (qExpansion 1 (b j)).coeff n := by
     simpa [Finsupp.linearCombination_apply] using Finsupp.apply_linearCombination ℂ
       (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n) b v
+  -- `τ` fixes the coefficients of the forms defined over `K`, in particular those of the `b j`
+  have hτ {g : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hg : g ∈ definedOver K N k) (n : ℕ) :
+      τ ((qExpansion 1 g).coeff n) = (qExpansion 1 g).coeff n := by
+    simpa using τ.commutes ⟨_, hg n⟩
+  have hτb (j : ι) (n : ℕ) := hτ (mem_definedOver_of_le bot_le (hb j)) n
   have hg : b.repr.symm ((b.repr f).mapRange τ τ.map_zero) = f :=
     CuspForm.qExpansion_injective one_pos (one_mem_strictPeriods_Gamma1_map N) <|
       PowerSeries.ext fun n ↦ by
-        have hτf : τ ((qExpansion 1 f).coeff n) = (qExpansion 1 f).coeff n := by
-          simpa using τ.commutes ⟨_, hf n⟩
-        have hf' := hc n (b.repr f)
-        rw [LinearEquiv.symm_apply_apply] at hf'
-        rw [hc, Finsupp.sum_mapRange_index (by simp), ← hτf, hf', map_finsuppSum]
-        refine Finsupp.sum_congr fun j _ ↦ ?_
-        rw [map_mul, show τ ((qExpansion 1 (b j)).coeff n) = (qExpansion 1 (b j)).coeff n by
-          simpa using τ.commutes ⟨_, mem_definedOver_of_le bot_le (hb j) n⟩]
+        have hf' : (qExpansion 1 f).coeff n =
+            (b.repr f).sum fun j a ↦ a * (qExpansion 1 (b j)).coeff n := by
+          simpa using hc n (b.repr f)
+        rw [hc, ← hτ hf n, hf']
+        simp [Finsupp.sum_mapRange_index, map_finsuppSum, hτb]
   simpa using DFunLike.congr_fun (congrArg b.repr hg) i
 
 /-- **Rational descent.** For a basis `b` of `S_k(Γ₁(N))` made of forms with rational
@@ -181,10 +188,9 @@ coefficients, the cusp forms defined over `K` are exactly the `K`-linear combina
 theorem definedOver_eq_span {ι : Type*}
     (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver ⊥ N k) :
     definedOver K N k = Submodule.span K (Set.range b) := by
-  refine le_antisymm (fun f hf ↦ ?_) (Submodule.span_le.mpr ?_)
-  · rw [← b.linearCombination_repr f, Finsupp.linearCombination_apply]
-    exact Submodule.finsuppSum_mem _ _ _ _ fun i _ ↦ Submodule.smul_mem _
-      (⟨_, repr_mem_of_mem_definedOver b hb hf i⟩ : K) (Submodule.subset_span ⟨i, rfl⟩)
+  refine le_antisymm (fun f hf ↦ (b.mem_span_iff_repr_mem K f).mpr fun i ↦ ?_)
+    (Submodule.span_le.mpr ?_)
+  · simpa using repr_mem_of_mem_definedOver b hb hf i
   · rintro _ ⟨i, rfl⟩
     exact mem_definedOver_of_le bot_le (hb i)
 
@@ -194,8 +200,7 @@ forms defined over `K`. -/
 noncomputable def basisDefinedOver {ι : Type*}
     (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver ⊥ N k) :
     Basis ι K (definedOver K N k) :=
-  (Basis.span (b.linearIndependent.restrict_scalars' K)).map
-    (LinearEquiv.ofEq _ _ (definedOver_eq_span b hb).symm)
+  (b.restrictScalars K).map (LinearEquiv.ofEq _ _ (definedOver_eq_span b hb).symm)
 
 /-- The vectors of `basisDefinedOver K b hb` are those of `b`. -/
 @[simp]
@@ -210,11 +215,8 @@ in `b`. -/
 theorem basisDefinedOver_repr_apply {ι : Type*}
     (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver ⊥ N k)
     (f : definedOver K N k) (i : ι) : ((basisDefinedOver K b hb).repr f i : ℂ) = b.repr f i := by
-  have : (Finsupp.mapRange.linearMap (Algebra.linearMap K ℂ)).comp
-      (basisDefinedOver K b hb).repr.toLinearMap =
-      (b.repr.toLinearMap.restrictScalars K).comp (definedOver K N k).subtype :=
-    (basisDefinedOver K b hb).ext fun j ↦ by simp
-  simpa using DFunLike.congr_fun (LinearMap.congr_fun this f) i
+  rw [← IntermediateField.algebraMap_apply]
+  simp [basisDefinedOver]
 
 variable [NeZero N]
 
