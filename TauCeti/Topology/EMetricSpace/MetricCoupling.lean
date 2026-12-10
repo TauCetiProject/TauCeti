@@ -63,6 +63,9 @@ coupling or identically `∞`.
   `TauCeti.isMetricCoupling_edist`, `TauCeti.isMetricCoupling_top` and
   `TauCeti.isMetricCoupling_edist_add_edist`: the basic constructions.
 * `TauCeti.IsMetricCoupling.comp`: gluing two metric couplings along a common space.
+* `TauCeti.IsMetricCoupling.edist_sum_ne_top`, `TauCeti.IsMetricCoupling.isometry_inl`,
+  `TauCeti.IsMetricCoupling.isometry_inr` and `TauCeti.IsMetricCoupling.compactSpace`: finiteness,
+  the two inclusion isometries and compactness for the glued pseudometric.
 * `TauCeti.IsMetricCoupling.continuous`: joint continuity of the cross distances.
 * `TauCeti.IsMetricCoupling.isOpen_setOf_exists_lt`: cross thickenings are open.
 * `TauCeti.IsMetricCoupling.hausdorffEDist_range_inl_inr` and
@@ -145,6 +148,47 @@ theorem pseudoEMetricSpace_edist_inl_inr (hf : IsMetricCoupling f) (x : X) (y : 
 @[simp]
 theorem pseudoEMetricSpace_edist_inr_inl (hf : IsMetricCoupling f) (y : Y) (x : X) :
     hf.pseudoEMetricSpace.edist (.inr y) (.inl x) = f x y := (rfl)
+
+/-- Finiteness of the cross distances makes every distance in the glued pseudometric finite. -/
+theorem edist_sum_ne_top {X' Y' : Type*} [PseudoMetricSpace X'] [PseudoMetricSpace Y']
+    {f : X' → Y' → ℝ≥0∞} (hf : IsMetricCoupling f) (hfin : ∀ x y, f x y ≠ ∞) :
+    letI := hf.pseudoEMetricSpace
+    ∀ z z' : X' ⊕ Y', edist z z' ≠ ∞ := by
+  let _ := hf.pseudoEMetricSpace
+  rintro (x | y) (x' | y')
+  · simpa only [hf.pseudoEMetricSpace_edist_inl_inl] using _root_.edist_ne_top x x'
+  · simpa only [hf.pseudoEMetricSpace_edist_inl_inr] using hfin x y'
+  · simpa only [hf.pseudoEMetricSpace_edist_inr_inl] using hfin x' y
+  · simpa only [hf.pseudoEMetricSpace_edist_inr_inr] using _root_.edist_ne_top y y'
+
+/-- The left inclusion is an isometry for the glued extended pseudometric. -/
+theorem isometry_inl {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
+    letI := hf.pseudoEMetricSpace
+    Isometry (Sum.inl : X → X ⊕ Y) := by
+  let _ := hf.pseudoEMetricSpace
+  exact fun x x' ↦ hf.pseudoEMetricSpace_edist_inl_inl x x'
+
+/-- The right inclusion is an isometry for the glued extended pseudometric. -/
+theorem isometry_inr {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
+    letI := hf.pseudoEMetricSpace
+    Isometry (Sum.inr : Y → X ⊕ Y) := by
+  let _ := hf.pseudoEMetricSpace
+  exact fun y y' ↦ hf.pseudoEMetricSpace_edist_inr_inr y y'
+
+/-- The disjoint sum of compact spaces, with the topology glued by a metric coupling, is compact. -/
+theorem compactSpace [CompactSpace X] [CompactSpace Y]
+    {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
+    letI := hf.pseudoEMetricSpace
+    letI : TopologicalSpace (X ⊕ Y) :=
+      hf.pseudoEMetricSpace.toUniformSpace.toTopologicalSpace
+    CompactSpace (X ⊕ Y) := by
+  let _ := hf.pseudoEMetricSpace
+  let _ : TopologicalSpace (X ⊕ Y) :=
+    hf.pseudoEMetricSpace.toUniformSpace.toTopologicalSpace
+  exact ⟨by
+    rw [← Set.range_inl_union_range_inr]
+    exact (isCompact_range hf.isometry_inl.continuous).union
+      (isCompact_range hf.isometry_inr.continuous)⟩
 
 end IsMetricCoupling
 

@@ -9,7 +9,12 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.FlatChart
 public import TauCeti.Analysis.PDE.SeibergWitten.NormSqGradient
 public import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.UniformLocalization
 
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
 import TauCeti.Analysis.PDE.SeibergWitten.Canonical.ProjectedDirac
+import TauCeti.Analysis.PDE.SeibergWitten.CoarseBounds
+import TauCeti.Analysis.PDE.SeibergWitten.ZeroSet.DarbouxChart
+import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
 # Zero localization for solutions of the large-parameter equations in a flat chart
@@ -56,6 +61,21 @@ does his off-zero bound (`TauCeti.SeibergWitten.`
 `exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_cliffordProjection_eq_zero`). The
 members of the family with `r i < 1` play no role, since the conclusions concern large `r i` only.
 
+**The quadratic bound on the defect energy.** That bound is itself a consequence of the curvature
+equation. The curvature `F = -d b` of a solution is a closed two-form solving
+`F + ⋆F = (r / 4) ω - q(√r (α u₀ + β u₁)) - η`, and the flat chart is a Darboux chart whose
+unitary coframe is the identity, so Taubes's monotonicity inequality integrates to the quadratic
+bound (`TauCeti.SeibergWitten.exists_forall_measure_closedBall_le_of_frame`). It needs
+Taubes's coarse bound `|F⁻| ≤ (r / (4 √2)) (1 + C / √r) max (1 - |α|²) 0 + C` on the anti-self-dual
+part of the curvature, and a bound `M` on the defect energy of the balls of radius `σ₀`, the local
+form of his `L¹` bound `r ∫ |1 - |χ|²| ≤ C`. With these, `E_(r i)(B_σ(x)) ≤ C' σ²` for
+`c₀ / √(r i) ≤ σ ≤ σ₀`, uniformly over the family
+(`TauCeti.SeibergWitten.exists_forall_defectMeasure_closedBall_le_of_cliffordProjection_eq_zero`),
+and the zero localization and the off-zero bound hold with the quadratic bound replaced by these
+two hypotheses
+(`TauCeti.SeibergWitten.exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_defectMeasure_le`,
+`TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le`).
+
 ## Main results
 
 * `TauCeti.SeibergWitten.abs_neg_laplacian_norm_sq_div_two_add_le_of_cliffordProjection_eq_zero`:
@@ -68,11 +88,19 @@ members of the family with `r i < 1` play no role, since the conclusions concern
 * `TauCeti.SeibergWitten.`
   `exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_cliffordProjection_eq_zero`:
   Taubes's off-zero bound, uniformly over a family of solutions.
+* `TauCeti.SeibergWitten.exists_forall_defectMeasure_closedBall_le_of_cliffordProjection_eq_zero`:
+  Taubes's quadratic bound on the defect energy of balls, uniformly over a family of solutions.
+* `TauCeti.SeibergWitten.`
+  `exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_defectMeasure_le`: the zero
+  localization from the coarse bounds and a local bound on the defect energy.
+* `TauCeti.SeibergWitten.exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le`:
+  the off-zero bound from the coarse bounds and a local bound on the defect energy.
 
 ## References
 
 * C. H. Taubes, *SW ⇒ Gr: from the Seiberg–Witten equations to pseudo-holomorphic curves*,
-  J. Amer. Math. Soc. 9 (1996), 845–918, Sections 2 and 4.
+  J. Amer. Math. Soc. 9 (1996), 845–918, Sections 2–4 (Propositions 3.1–3.2 for the quadratic
+  bound on the defect energy).
 -/
 
 public section
@@ -398,5 +426,199 @@ theorem exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_cliffordProjecti
     fun i hi ↦ hoff ⟨i, le_of_max_le_right hi⟩ (le_of_max_le_left hi)⟩
 
 end Uniform
+
+/-! ### The quadratic bound on the defect energy -/
+
+section Density
+
+variable [MeasurableSpace V] {μ : Measure V} {I : Type*}
+  {h r : I → ℝ} {b : I → V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : I → Fin 2 → V → ℂ}
+  {η : I → V → ⋀[ℝ]^2 V} {C σ₀ : ℝ}
+  (hh : ∀ i, 0 < h i) (hr : ∀ i, h i ^ 2 * r i = 1 / 2)
+  (hb : ∀ i, ContDiff ℝ (⊤ : ℕ∞) (b i)) (hα : ∀ i j, ContDiff ℝ (⊤ : ℕ∞) (α i j))
+  (hD : ∀ i y, ∑ k, ∑ j, covariantDeriv (b i) (α i j) y (e k) • ρ (ι Q (e k)) (w j : W) = 0)
+  (hF : ∀ i y,
+    (alternatingFormEquiv V 2).symm (-extDeriv (b i) y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv (b i) y)) =
+      (r i / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl
+        (((√(r i) : ℝ) : ℂ) • ∑ j, α i j y • w j) : ⋀[ℝ]^2 V) - η i y)
+  (hη : ∃ K, ∀ i y, ‖η i y‖ ≤ K)
+  (hFb : ∀ m R, ∃ A, ∀ i x, ∀ z ∈ ball (0 : V) R,
+    ‖iteratedFDeriv ℝ m (extDeriv fun z ↦ h i • b i (x + h i • z)) z‖ ≤ A)
+  (hcov : ∀ m R, ∃ C, ∀ i j x, ∀ z ∈ ball (0 : V) R,
+    ‖iteratedCovariantDeriv (fun z ↦ h i • b i (x + h i • z))
+      (fun z ↦ α i j (x + h i • z)) m z‖ ≤ C)
+  (hβ : ∀ i y, ‖α i 1 y‖ ^ 2 ≤ C / r i * max (1 - ‖α i 0 y‖ ^ 2) 0 + C / r i ^ 2)
+  (hgrad : ∀ i y, ∑ k, ‖covariantDeriv (b i) (α i 0) y (e k)‖ ^ 2 +
+      r i * ∑ k, ‖covariantDeriv (b i) (α i 1) y (e k)‖ ^ 2 ≤
+    C * r i * max (1 - ‖α i 0 y‖ ^ 2) 0 + C)
+  (hup : ∀ i y, ‖α i 0 y‖ ^ 2 ≤ 1 + C / r i)
+  (hasd : ∀ i y, ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (-extDeriv (b i) y) -
+      o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv (b i) y)))‖ ≤
+    r i / (4 * √2) * (1 + C / √(r i)) * max (1 - ‖α i 0 y‖ ^ 2) 0 + C)
+  (hσ₀ : 0 < σ₀)
+  (hmass : ∃ M, ∀ i x,
+    defectMeasure μ (r i) (α i 0) (α i 1) (closedBall x σ₀) ≤ ENNReal.ofReal M)
+
+/-- Taubes's coarse bounds `a ≤ 1 + C / r` and `b ≤ (C / r) max (1 - a) 0 + C / r²`, for
+`a = |α|² ≥ 0`, `b = |β|²` and `r ≥ 1`, imply the bounds `a + b ≤ 1 + K / r` and
+`b ≤ (K / r) max (1 - a) 0 + K / r²` with the nonnegative constant `K = 3 max C 0`. -/
+private theorem add_le_one_add_three_mul_max_div_and_le {a b C r : ℝ} (hr : 1 ≤ r) (ha : 0 ≤ a)
+    (hup : a ≤ 1 + C / r) (hb : b ≤ C / r * max (1 - a) 0 + C / r ^ 2) :
+    a + b ≤ 1 + 3 * max C 0 / r ∧ b ≤ 3 * max C 0 / r * max (1 - a) 0 + 3 * max C 0 / r ^ 2 := by
+  have : 0 ≤ max (1 - a) 0 := le_max_right _ _
+  refine ⟨add_le_one_add_three_mul_div ha hr (le_max_left C 0) (le_max_right C 0) hup hb,
+    hb.trans ?_⟩
+  have : 0 ≤ max C 0 := le_max_right _ _
+  gcongr <;> linarith [le_max_left C 0]
+
+include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hF hη hβ hup hasd hσ₀ hmass in
+/-- **Taubes's quadratic bound on the defect energy for solutions, uniformly over a family.** Let
+`e` be a positively oriented unitary frame of `V`, `J e₀ = e₁` and `J e₂ = e₃`, and let `u₀ = w 0`
+and `u₁ = w 1` be unit spinors of the canonical line and of its complement. Let `(b i, ∑ⱼ αᵢⱼ wⱼ)`,
+`i ∈ I`, be fields on `V` at parameters `r i`, with `b i` of class `C²` and `α i j` continuous.
+Suppose that every member
+
+* solves the large-parameter curvature equation with symplectic form `ω = J.kahlerForm` and
+  forcing `η i` everywhere, the forcings being bounded by one constant;
+* satisfies Taubes's coarse bounds `|α i 1|² ≤ (C / r) max (1 - |α i 0|²) 0 + C / r²`,
+  `|α i 0|² ≤ 1 + C / r` and, for the anti-self-dual part `F⁻` of the curvature `F = -d b i`,
+  `|F⁻| ≤ (r / (4 √2)) (1 + C / √r) max (1 - |α i 0|²) 0 + C`;
+* has defect energy at most `M` on every ball of radius `σ₀`, for one constant `M`.
+
+Then for every `c₀ > 0` there is `C' > 0` such that every member with `r i ≥ 1` satisfies
+Taubes's quadratic bound `E_(r i)(B_σ(x)) ≤ C' σ²` for `c₀ / √(r i) ≤ σ ≤ σ₀`, about every centre
+`x`. The constant depends on neither the member nor the centre. -/
+theorem exists_forall_defectMeasure_closedBall_le_of_cliffordProjection_eq_zero
+    [BorelSpace V] [μ.IsAddHaarMeasure] (hb : ∀ i, ContDiff ℝ 2 (b i))
+    (hα : ∀ i j, Continuous (α i j)) {c₀ : ℝ} (hc₀ : 0 < c₀) :
+    ∃ C' > 0, ∀ i, 1 ≤ r i → ∀ x σ, c₀ / √(r i) ≤ σ → σ ≤ σ₀ →
+      defectMeasure μ (r i) (α i 0) (α i 1) (closedBall x σ) ≤ ENNReal.ofReal (C' * σ ^ 2) := by
+  obtain ⟨H, hH⟩ := hη
+  obtain ⟨M, hM⟩ := hmass
+  have hC₀ : 0 ≤ max C 0 := le_max_right _ _
+  -- The flat chart is a Darboux chart whose unitary coframe is the identity.
+  obtain ⟨C', hC', hbound⟩ := exists_forall_measure_closedBall_le_of_frame (μ := μ) h₀ h₂₃ hQ hkl
+    he hρ h₂ (K := 3 * max C 0) (by positivity) hC₀ (le_max_right H 0) le_rfl
+    (by positivity : 0 < 2 * σ₀) (le_max_right M 0) hc₀
+  refine ⟨C', hC', fun i hi x σ hσ hσσ₀ ↦ ?_⟩
+  have hR : 2 * σ₀ / 2 = σ₀ := by ring
+  have hn₀ (y : V) : ‖α i 0 y • w 0‖ = ‖α i 0 y‖ := by rw [norm_smul, hw₁, mul_one]
+  have hn₁ (y : V) : ‖α i 1 y • w 1‖ = ‖α i 1 y‖ := by rw [norm_smul, hw₁', mul_one]
+  -- Taubes's coarse bounds with the constant `3 max C 0`.
+  have hφβ (y : V) := add_le_one_add_three_mul_max_div_and_le hi (sq_nonneg ‖α i 0 y‖) (hup i y)
+    (hβ i y)
+  have key := hbound (r i) hi (-extDeriv (b i)) (-extDeriv (b i)) (fun _ ↦ 1)
+    (fun y ↦ α i 0 y • w 0) (fun y ↦ α i 1 y • w 1) (η i) x
+    (fun y _ ↦ (contDiff_extDeriv (hb i) (r := 1) (by norm_num)).neg.contDiffAt)
+    (fun y _ ↦ by
+      rw [extDeriv_neg, extDeriv_extDeriv_apply (hb i).contDiffAt (by simp), neg_zero])
+    (fun y _ ↦ by
+      rw [ContinuousLinearMap.one_def, ContinuousAlternatingMap.compContinuousLinearMap_id])
+    (fun y _ u v ↦ by simp) (fun y _ ↦ by simp)
+    (((hα i 0).smul continuous_const).continuousOn)
+    (((hα i 1).smul continuous_const).continuousOn)
+    (fun y _ ↦ by simp [hw]) (fun y _ ↦ by simp [hw'])
+    (fun y _ ↦ by simpa only [hn₀, hn₁] using (hφβ y).1)
+    (fun y _ ↦ by simpa only [hn₀, hn₁] using (hφβ y).2)
+    (fun y _ ↦ (hH i y).trans (le_max_left _ _))
+    (fun y _ ↦ by simpa [Fin.sum_univ_two] using hF i y)
+    (fun y _ ↦ by
+      rw [hn₀, Pi.neg_apply]
+      refine (hasd i y).trans ?_
+      have : 0 ≤ max (1 - ‖α i 0 y‖ ^ 2) 0 := le_max_right _ _
+      gcongr <;> exact le_max_left _ _)
+    (by
+      simpa only [hR, defectMeasure_def, hn₀, hn₁] using
+        (hM i x).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
+    σ hσ (by rwa [hR])
+  simpa only [defectMeasure_def, hn₀, hn₁] using key
+
+include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hF hη hβ hgrad hup hasd hσ₀ hmass in
+/-- Taubes's coarse bounds and the quadratic bound on the defect energy, for the members at
+parameters `r i ≥ 1` and with one enlarged constant `C'`: the hypotheses of
+`exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_cliffordProjection_eq_zero` at the
+scale `c₀ = 1`. -/
+private theorem exists_coarse_bounds_and_defectMeasure_closedBall_le
+    [BorelSpace V] [μ.IsAddHaarMeasure] :
+    ∃ C', (∀ i y, ‖α i 1 y‖ ^ 2 ≤ C' / r i * max (1 - ‖α i 0 y‖ ^ 2) 0 + C' / r i ^ 2) ∧
+      (∀ i y, ∑ k, ‖covariantDeriv (b i) (α i 0) y (e k)‖ ^ 2 +
+        r i * ∑ k, ‖covariantDeriv (b i) (α i 1) y (e k)‖ ^ 2 ≤
+          C' * r i * max (1 - ‖α i 0 y‖ ^ 2) 0 + C') ∧
+      (∀ i y, ‖α i 0 y‖ ^ 2 ≤ 1 + C' / r i) ∧
+      (∀ i, 1 ≤ r i → ∀ x σ, 1 / √(r i) ≤ σ → σ ≤ σ₀ →
+        defectMeasure μ (r i) (α i 0) (α i 1) (closedBall x σ) ≤
+          ENNReal.ofReal (C' * σ ^ 2)) := by
+  obtain ⟨C'', -, hdef⟩ := exists_forall_defectMeasure_closedBall_le_of_cliffordProjection_eq_zero
+    hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hF hη hβ hup hasd hσ₀ hmass
+    (fun i ↦ (hb i).of_le (by simp)) (fun i j ↦ (hα i j).continuous) one_pos
+  have hC : C ≤ max C C'' := le_max_left _ _
+  have hr₀ (i : I) : 0 < r i := pos_of_sq_mul_eq (hr i)
+  refine ⟨max C C'', fun i y ↦ (hβ i y).trans ?_, fun i y ↦ (hgrad i y).trans ?_,
+    fun i y ↦ (hup i y).trans ?_, fun i hi x σ hσ hσσ₀ ↦ (hdef i hi x σ hσ hσσ₀).trans ?_⟩
+  · have := hr₀ i
+    have : 0 ≤ max (1 - ‖α i 0 y‖ ^ 2) 0 := le_max_right _ _
+    gcongr
+  · have := hr₀ i
+    have : 0 ≤ max (1 - ‖α i 0 y‖ ^ 2) 0 := le_max_right _ _
+    gcongr
+  · have := hr₀ i
+    gcongr
+  · exact ENNReal.ofReal_le_ofReal (by gcongr; exact le_max_right _ _)
+
+include hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hh hr hb hα hD hF hη hFb hcov hβ hgrad hup hasd hσ₀
+  hmass
+
+/-- **Taubes's zero localization for solutions, from the coarse bounds.** Under the hypotheses of
+`exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_cliffordProjection_eq_zero`, with its
+quadratic bound on the defect energy replaced by Taubes's coarse bound on the anti-self-dual part
+of the curvature and a bound `M` on the defect energy of the balls of radius `σ₀`: for every
+`σ < 1` there are `K > 0` and `r₀` such that, whenever `r i ≥ r₀`, every point `x` with
+`|α i 0 (x)|² ≤ σ` lies within distance `K h i` of a zero of `α i 0`. The quadratic bound on the
+defect energy follows from the curvature equation
+(`exists_forall_defectMeasure_closedBall_le_of_cliffordProjection_eq_zero`). -/
+theorem exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_defectMeasure_le
+    [BorelSpace V] [μ.IsAddHaarMeasure] {σ : ℝ} (hσ : σ < 1) :
+    ∃ K r₀, 0 < K ∧ ∀ i, r₀ ≤ r i → ∀ x, ‖α i 0 x‖ ^ 2 ≤ σ →
+      ∃ z, α i 0 z = 0 ∧ dist x z ≤ K * h i := by
+  obtain ⟨C', hβ', hgrad', hup', hdef⟩ := exists_coarse_bounds_and_defectMeasure_closedBall_le
+    hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hF hη hβ hgrad hup hasd hσ₀ hmass
+  -- The members with `r i ≥ 1` satisfy the quadratic bound on the defect energy.
+  obtain ⟨K, r₀, hK, hloc⟩ :=
+    exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_cliffordProjection_eq_zero hkl he h₀
+      h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' (μ := μ) (I := {i // 1 ≤ r i}) (h := fun i ↦ h i)
+      (r := fun i ↦ r i) (b := fun i ↦ b i) (α := fun i ↦ α i) (η := fun i ↦ η i) (C := C')
+      (c₀ := 1) (fun i ↦ hh i) (fun i ↦ hr i) (fun i ↦ hb i) (fun i ↦ hα i) (fun i ↦ hD i)
+      (fun i ↦ hF i) (hη.imp fun _ hK i ↦ hK i) (fun m R ↦ (hFb m R).imp fun _ hA i ↦ hA i)
+      (fun m R ↦ (hcov m R).imp fun _ hA i ↦ hA i) (fun i ↦ hβ' i) (fun i ↦ hgrad' i)
+      (fun i ↦ hup' i) hσ₀ (fun i ↦ hdef i i.property) hσ
+  exact ⟨K, max r₀ 1, hK, fun i hi ↦ hloc ⟨i, le_of_max_le_right hi⟩ (le_of_max_le_left hi)⟩
+
+/-- **Taubes's off-zero bound for solutions, from the coarse bounds.** Under the hypotheses of
+`exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le_of_defectMeasure_le`, there are constants
+`D ≥ 0`, `c > 0` and `r₀` such that for every member with `r i ≥ r₀`, every point `x` and every
+radius `R ≥ 2 h i` such that `α i 0` has no zero within distance less than `R` of `x`,
+
+`max (1 - |α i 0 (x)|²) 0 ≤ D / r i + D exp (-c R / h i)`. -/
+theorem exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_defectMeasure_le
+    [BorelSpace V] [μ.IsAddHaarMeasure] :
+    ∃ D c r₀, 0 ≤ D ∧ 0 < c ∧ ∀ i, r₀ ≤ r i → ∀ x R, 2 * h i ≤ R →
+      (∀ z, α i 0 z = 0 → R ≤ dist x z) →
+      max (1 - ‖α i 0 x‖ ^ 2) 0 ≤ D / r i + D * Real.exp (-(c * R / h i)) := by
+  obtain ⟨C', hβ', hgrad', hup', hdef⟩ := exists_coarse_bounds_and_defectMeasure_closedBall_le
+    hkl he h₀ h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' hr hb hα hF hη hβ hgrad hup hasd hσ₀ hmass
+  -- The members with `r i ≥ 1` satisfy the quadratic bound on the defect energy.
+  obtain ⟨D, c, r₀, hD₀, hc, hoff⟩ :=
+    exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp_of_cliffordProjection_eq_zero hkl he h₀
+      h₂₃ hQ h₂ hρ hw hw₁ hw' hw₁' (μ := μ) (I := {i // 1 ≤ r i}) (h := fun i ↦ h i)
+      (r := fun i ↦ r i) (b := fun i ↦ b i) (α := fun i ↦ α i) (η := fun i ↦ η i) (C := C')
+      (c₀ := 1) (fun i ↦ hh i) (fun i ↦ hr i) (fun i ↦ hb i) (fun i ↦ hα i) (fun i ↦ hD i)
+      (fun i ↦ hF i) (hη.imp fun _ hK i ↦ hK i) (fun m R ↦ (hFb m R).imp fun _ hA i ↦ hA i)
+      (fun m R ↦ (hcov m R).imp fun _ hA i ↦ hA i) (fun i ↦ hβ' i) (fun i ↦ hgrad' i)
+      (fun i ↦ hup' i) hσ₀ (fun i ↦ hdef i i.property)
+  exact ⟨D, c, max r₀ 1, hD₀, hc,
+    fun i hi ↦ hoff ⟨i, le_of_max_le_right hi⟩ (le_of_max_le_left hi)⟩
+
+end Density
 
 end TauCeti.SeibergWitten

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FreeModule.ModN
 -- Proof-only: torsion modules have rank zero.
 import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
@@ -62,6 +63,8 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `TauCeti.natCard_addMonoidHom_eq_pow_finrank`: a free abelian group of finite rank `r` has
   `Nat.card A ^ r` homomorphisms to `A`; they are finite in number when `A` is finite
   (`TauCeti.finite_addMonoidHom`).
+* `TauCeti.moduleFinite_addMonoidHom`: the homomorphisms from a free abelian group of finite rank
+  to a finite `R`-module form a finite `R`-module.
 * `TauCeti.forall_addMonoidHom_zmod_apply_eq_zero_iff`: in a free abelian group, the elements on
   which every homomorphism to `ℤ/n` vanishes are the multiples `n • y`.
 * `TauCeti.nodup_addMonoidHom_zmod_two`: for a nonzero `ι : G →+ ℤ/2` and a `χ` other than `0`
@@ -232,6 +235,15 @@ instance finite_addMonoidHom (M A : Type*) [AddCommGroup M] [AddCommGroup A] [Mo
   Nat.finite_of_card_ne_zero <| by
     rw [natCard_addMonoidHom_eq_pow_finrank]
     exact pow_ne_zero _ Nat.card_pos.ne'
+
+/-- For a free abelian group `M` of finite rank and a finite module `N` over a ring `R`, the
+additive homomorphisms `M →+ N` form a finite `R`-module. For `R = ℤ` this is Mathlib's
+`Module.Finite.addMonoidHom`; for `N = R = ℂ`, it says that the central charges `M →+ ℂ` form a
+finite-dimensional complex vector space. -/
+instance moduleFinite_addMonoidHom (R M N : Type*) [Ring R] [AddCommGroup M] [AddCommGroup N]
+    [Module R N] [Module.Free ℤ M] [Module.Finite ℤ M] [Module.Finite R N] :
+    Module.Finite R (M →+ N) :=
+  Module.Finite.equiv (addMonoidHomLequivInt R).symm
 
 /-- **Homomorphisms to `ℤ/n` detect multiples of `n`.** In a free abelian group `G`, every
 homomorphism `G →+ ℤ/n` vanishes at `g` exactly when `g = n • y` for some `y`: the homomorphisms
