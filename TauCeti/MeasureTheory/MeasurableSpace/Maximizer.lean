@@ -58,7 +58,7 @@ theorem measurableSet_firstMaxSet [TopologicalSpace β] [OrderTopology β]
 `firstMaxSet s r F i`, `i ∈ s`. -/
 theorem existsUnique_mem_firstMaxSet {s : Finset ι} (hs : s.Nonempty) {r : ι → ℕ}
     (hr : InjOn r s) (F : ι → Ω → β) (ω : Ω) :
-    ∃ i ∈ s, ω ∈ firstMaxSet s r F i ∧ ∀ j ∈ s, j ≠ i → ω ∉ firstMaxSet s r F j := by
+    ∃! i, i ∈ s ∧ ω ∈ firstMaxSet s r F i := by
   set M := ⨆ k ∈ s, F k ω
   obtain ⟨i₁, hi₁, hmax⟩ := s.exists_max_image (F · ω) hs
   set t := s.filter fun i ↦ M ≤ F i ω
@@ -68,7 +68,8 @@ theorem existsUnique_mem_firstMaxSet {s : Finset ι} (hs : s.Nonempty) {r : ι �
   -- An index of `s` of smaller rank than the chosen maximizer does not attain the maximum.
   have hlt {j : ι} (hj : j ∈ s) (hji : r j < r i) : F j ω < M :=
     lt_of_not_ge fun hle ↦ (hmin j (Finset.mem_filter.2 ⟨hj, hle⟩)).not_gt hji
-  refine ⟨i, hi, mem_firstMaxSet.2 ⟨hiM, fun j hj ↦ hlt hj⟩, fun j hj hji hω ↦ ?_⟩
+  refine ⟨i, ⟨hi, mem_firstMaxSet.2 ⟨hiM, fun j hj ↦ hlt hj⟩⟩, fun j ⟨hj, hω⟩ ↦ ?_⟩
+  by_contra hji
   obtain ⟨hjM, hjlt⟩ := mem_firstMaxSet.1 hω
   rcases (hr.ne hj hi hji).lt_or_gt with hji | hji
   · exact (hlt hj hji).not_ge hjM
@@ -79,7 +80,9 @@ sum `φ`. -/
 theorem sum_indicator_firstMaxSet {M : Type*} [AddCommMonoid M] {s : Finset ι} (hs : s.Nonempty)
     {r : ι → ℕ} (hr : InjOn r s) (F : ι → Ω → β) (φ : Ω → M) (ω : Ω) :
     ∑ i ∈ s, (firstMaxSet s r F i).indicator φ ω = φ ω := by
-  obtain ⟨i, hi, hωi, hωj⟩ := existsUnique_mem_firstMaxSet hs hr F ω
+  obtain ⟨i, ⟨hi, hωi⟩, huniq⟩ := existsUnique_mem_firstMaxSet hs hr F ω
+  have hωj (j : ι) (hj : j ∈ s) (hji : j ≠ i) : ω ∉ firstMaxSet s r F j :=
+    fun h ↦ hji (huniq j ⟨hj, h⟩)
   rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ indicator_of_notMem (hωj j hj hji) _,
     indicator_of_mem hωi]
 
@@ -88,7 +91,9 @@ is `φ ⨆ i ∈ s, F i`. -/
 theorem sum_indicator_firstMaxSet_mul [NonUnitalNonAssocSemiring β] {s : Finset ι}
     (hs : s.Nonempty) {r : ι → ℕ} (hr : InjOn r s) (F : ι → Ω → β) (φ : Ω → β) (ω : Ω) :
     ∑ i ∈ s, (firstMaxSet s r F i).indicator φ ω * F i ω = φ ω * ⨆ i ∈ s, F i ω := by
-  obtain ⟨i, hi, hωi, hωj⟩ := existsUnique_mem_firstMaxSet hs hr F ω
+  obtain ⟨i, ⟨hi, hωi⟩, huniq⟩ := existsUnique_mem_firstMaxSet hs hr F ω
+  have hωj (j : ι) (hj : j ∈ s) (hji : j ≠ i) : ω ∉ firstMaxSet s r F j :=
+    fun h ↦ hji (huniq j ⟨hj, h⟩)
   rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ by
       rw [indicator_of_notMem (hωj j hj hji), zero_mul],
     indicator_of_mem hωi, le_antisymm (le_iSup₂ (f := fun j _ ↦ F j ω) i hi)
