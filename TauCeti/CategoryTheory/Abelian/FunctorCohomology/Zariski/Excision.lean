@@ -231,10 +231,17 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
     (U.preimage u).cokernel_map_cokernel_π_freeMk]
   have hp := (Subfunctor.mem_sameClassLocus_iff u U _).mp (h d f hf)
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp] at hp
+  have hfst : ((fiberPairFunctor u).map (f₀.down ≫ f) p).val.fst = E.map (f₀.down ≫ f) x₁ := by
+    rw [← fiberPairFst_app u, NatTrans.naturality_apply (fiberPairFst u) (f₀.down ≫ f) p,
+      fiberPairFst_app]
+  have hsnd : ((fiberPairFunctor u).map (f₀.down ≫ f) p).val.snd = E.map (f₀.down ≫ f) x₂ := by
+    rw [← fiberPairSnd_app u, NatTrans.naturality_apply (fiberPairSnd u) (f₀.down ≫ f) p,
+      fiberPairSnd_app]
+  rw [hfst, hsnd] at hp
   rcases hp with heq | ⟨h₁, h₂⟩
-  · rw [show E.map (f₀.down ≫ f) x₁ = E.map (f₀.down ≫ f) x₂ from heq, sub_self]
-  · rw [(U.preimage u).cokernel_π_free_app_freeMk_of_mem (y := E.map (f₀.down ≫ f) x₁) h₁,
-      (U.preimage u).cokernel_π_free_app_freeMk_of_mem (y := E.map (f₀.down ≫ f) x₂) h₂, sub_self]
+  · rw [heq, sub_self]
+  · rw [(U.preimage u).cokernel_π_free_app_freeMk_of_mem h₁,
+      (U.preimage u).cokernel_π_free_app_freeMk_of_mem h₂, sub_self]
 
 /-- If `Subfunctor.sameClassLocus u U` is Zariski-locally everything, then the quotient of
 `(ℤ[E] / ℤ[u⁻¹ U])(c)` by its Zariski-locally zero subgroup factors through `(ℤ[Y] / ℤ[U])(c)`. -/
