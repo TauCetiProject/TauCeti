@@ -44,8 +44,6 @@ are constructed: the product law of `μ` plays their role. For the Gaussian pote
 
 ## Main results
 
-* `TauCeti.Probability.log_betaGasWeight_of_injective`: the logarithm of the weight off
-  collisions.
 * `TauCeti.Probability.integral_log_betaGasWeight_pi`: the mean logarithmic weight under a
   product law.
 * `TauCeti.Probability.ofReal_exp_le_pow_mul_lintegral_betaGasWeight`: Gibbs' lower bound at
@@ -72,37 +70,6 @@ open scoped ENNReal NNReal
 namespace TauCeti.Probability
 
 variable {V : ℝ → ℝ} {β : ℝ}
-
-/-- Away from collisions, the logarithm of the beta-gas weight is the potential term plus `β`
-times the sum of the pair logarithms. -/
-theorem log_betaGasWeight_of_injective (n : ℕ) (β : ℝ) (V : ℝ → ℝ) {x : Fin n → ℝ}
-    (hx : Function.Injective x) :
-    Real.log (betaGasWeight n β V x) =
-      -(β * (n : ℝ) / 2) * ∑ i, V (x i) +
-        β * ∑ i : Fin n, ∑ j ∈ Finset.Ioi i, Real.log |x i - x j| := by
-  have hpos (i j : Fin n) (hj : j ∈ Finset.Ioi i) : 0 < |x i - x j| :=
-    abs_pos.mpr (sub_ne_zero.mpr fun h ↦ (Finset.mem_Ioi.mp hj).ne (hx h))
-  have hne (i : Fin n) : ∀ j ∈ Finset.Ioi i, |x i - x j| ^ β ≠ 0 :=
-    fun j hj ↦ (rpow_pos_of_pos (hpos i j hj) β).ne'
-  rw [betaGasWeight_def, Real.log_mul (exp_ne_zero _)
-      (Finset.prod_ne_zero_iff.mpr fun i _ ↦ Finset.prod_ne_zero_iff.mpr (hne i)),
-    Real.log_exp, Real.log_prod fun i _ ↦ Finset.prod_ne_zero_iff.mpr (hne i)]
-  refine congrArg (fun t ↦ -(β * (n : ℝ) / 2) * ∑ i, V (x i) + t) ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Real.log_prod (hne i), Finset.mul_sum]
-  exact Finset.sum_congr rfl fun j hj ↦ Real.log_rpow (hpos i j hj) β
-
-/-- Monotonicity of finite products of copies of a measure. -/
-private theorem pi_fin_le_pi {α : Type*} [MeasurableSpace α] {μ ν : Measure α} [SigmaFinite μ]
-    [SigmaFinite ν] (h : μ ≤ ν) (n : ℕ) :
-    Measure.pi (fun _ : Fin n ↦ μ) ≤ Measure.pi fun _ : Fin n ↦ ν := by
-  induction n with
-  | zero => rw [Measure.pi_of_empty, Measure.pi_of_empty]
-  | succ n ih =>
-    rw [← (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ μ) 0).symm.map_eq,
-      ← (measurePreserving_piFinSuccAbove (fun _ : Fin (n + 1) ↦ ν) 0).symm.map_eq]
-    exact Measure.map_mono (Measure.prod_mono h ih) (MeasurableEquiv.measurable _)
 
 /-- The logarithmic weight agrees almost surely with its expansion into single-particle and pair
 terms under a product of copies of an atomless σ-finite measure. -/
@@ -219,7 +186,7 @@ theorem ofReal_exp_le_pow_mul_lintegral_betaGasWeight {c : ℝ≥0∞} (hc : c �
   have hP : P ≤ c ^ n • volume := by
     lift c to ℝ≥0 using hc
     rw [← ENNReal.smul_def] at hμ
-    have h := pi_fin_le_pi hμ n
+    have h := Measure.pi_mono fun _ : Fin n ↦ hμ
     rw [Measure.pi_smul (fun _ ↦ c) (fun _ ↦ volume), Finset.prod_const, Finset.card_univ,
       Fintype.card_fin, ← volume_pi] at h
     simpa only [ENNReal.smul_def, ENNReal.coe_pow] using h
