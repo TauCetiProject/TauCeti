@@ -23,14 +23,14 @@ product `v ⬝ᵥ w` beyond the elementary algebraic identities and inequalities
 `TauCeti.Data.Matrix.DotProduct`.
 
 The sesquilinear forms of framed matrices `Aᴴ * M * B` and `Aᴴ * B` pull back along the outer
-factors; for a scaled tight frame, `c • (Aᴴ * diagonal m * A) = 1`, the standard form is the
-weighted sum of the row-wise forms. Hence the form of `B - Gᴴ * A * G` is the form of `B` minus that
-of `A` pulled back along a rectangular `G`; for `B = A` its value at `x` is the decrement of the
-form of `A` from `x` to `G *ᵥ x`. When `A` scales `x` to a multiple of `x'` and `Aᵀ` scales `y'` to
-a multiple of `y`, the scalars transform the dot products `x' ⬝ᵥ y'` and `x ⬝ᵥ y` into each other;
-for the character-lattice matrix of a special isogeny acting on roots and coroots, this is the rule
-by which the Cartan integers transform (R. Steinberg, *Endomorphisms of Linear Algebraic Groups*,
-§11).
+factors. Hence the form of `B - Gᴴ * A * G` is the form of `B` minus that of `A` pulled back along a
+rectangular `G`; for `B = A` its value at `x` is the decrement of the form of `A` from `x` to `G *ᵥ
+x`. In particular, for a scaled tight frame, `c • (Aᴴ * diagonal m * A) = 1`, the standard form is
+the weighted sum of the row-wise forms. When `A` scales `x` to a multiple of `x'` and `Aᵀ` scales
+`y'` to a multiple of `y`, the scalars transform the dot products `x' ⬝ᵥ y'` and `x ⬝ᵥ y` into each
+other; for the character-lattice matrix of a special isogeny acting on roots and coroots, this is
+the rule by which the Cartan integers transform (R. Steinberg, *Endomorphisms of Linear Algebraic
+Groups*, §11).
 
 For a self-adjoint unit `ρ`, the difference of two values of the sesquilinear form
 `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` is `ρ` times a sum of two values at the differences divided by `ρ`. A
