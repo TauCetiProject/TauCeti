@@ -26,6 +26,9 @@ central idempotents of a complex group algebra, whose coefficients have this sym
 inversion conjugates character values, and verbatim over `ℝ` to real idempotents such as those of
 real-valued linear characters.
 
+For any representation of a monoid, without unitarity, an intertwining symmetric projection is
+the orthogonal projection onto its range, and this projection commutes with the action.
+
 ## Main statements
 
 * `Representation.adjoint_eq_inv`: on a finite-dimensional space, the adjoint of `σ g` is `σ g⁻¹`

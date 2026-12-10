@@ -12,13 +12,13 @@ public import TauCeti.RepresentationTheory.Unitary
 /-!
 # Spreading of projected translates from a second moment
 
-Let a finite group act unitarily on `T`, let `p` be an intertwining symmetric projection of `T`,
-and let `P : V → T` be linear. The second-moment bound `isSpread_of_sum_sq_frobenius_le` is stated
-for a map `Q : S → T` on an inner product space `S` and for the orthogonal projection onto a
-subspace commuting with the action. Here it is transported to the normalized projected translates
-`p.normalizedProjectedTranslate P c` of the original source `V`, at any nonzero scale `c`: the
-estimates are made for `Q = a • P ∘ e⁻¹`, with `e : V ≃ S` a choice of coordinates and `a` a
-normalization, and neither `e` nor the scales change the preimage dimensions.
+Let a finite group act unitarily on `T` (a monoid suffices for the comparison lemma), let `p` be an
+intertwining symmetric projection of `T`, and let `P : V → T` be linear. The second-moment bound
+`isSpread_of_sum_sq_frobenius_le` is stated for a map `Q : S → T` on an inner product space `S` and
+for the orthogonal projection onto a subspace commuting with the action. Here it is transported to
+the normalized projected translates `p.normalizedProjectedTranslate P c` of the original source `V`,
+at any nonzero scale `c`: the estimates are made for `Q = a • P ∘ e⁻¹`, with `e : V ≃ S` a choice of
+coordinates and `a` a normalization, and neither `e` nor the scales change the preimage dimensions.
 
 ## Main results
 
