@@ -6,36 +6,36 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Affine
-public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
+import TauCeti.Order.CompleteLattice.Basic
 
 /-!
-# Certified radii of the identity classifier
+# Certified radii of the identity classifier of the plane
 
 The identity classifier on `ℝⁿ` takes the input itself as its logits: it predicts the class `i`
-at `x` when `x j < x i` for every `j ≠ i`. It is the matrix classifier `y ↦ 1 *ᵥ y + 0`, so its
-certified radii are given by the exact formulas for affine classifiers: the gap of `i` over `j`
-is `x i - x j`, and the row difference `eᵢ - eⱼ` has dual norm `√2` for Euclidean inputs and
-`2` for sup-norm inputs. So the certified radius with class `i` at `x` is
-`min_{j ≠ i} max 0 (x i - x j) / √2` in `ℓ²`, the Euclidean distance from `x` to the nearest
-tie hyperplane `x i = x j`, and `min_{j ≠ i} max 0 (x i - x j) / 2` in `ℓ∞`.
+at `x` when `x j < x i` for every `j ≠ i`. Its certified radii with class `i` at `x`,
+`TauCeti.certifiedRadius_ofLp_eq_iInf` and `TauCeti.certifiedRadius_id_eq_iInf`, are the infima
+in `ℝ≥0∞` over the rivals `j ≠ i` of `max 0 (x i - x j) / √2` in `ℓ²` and of
+`max 0 (x i - x j) / 2` in `ℓ∞`, and the empty infimum `⊤` when `i` has no rival. When `x`
+predicts `i` and `i` has a rival, the `ℓ²` radius is the Euclidean distance from `x` to the
+nearest tie hyperplane `y i = y j`; when `x` does not predict `i`, both radii are `0`.
 
-On the plane at `x = (1, 0)` with class `0` these radii are `1 / √2` and `1 / 2`. The ball of
-radius `1 / √2` about `(1, 0)` is exactly the largest open Euclidean ball that avoids the tie
-line `x 0 = x 1`; the closed ball of that radius meets it at `(1 / 2, 1 / 2)`. The identity map
-is `1`-Lipschitz and has margin `1` at `(1, 0)`, so the Lipschitz-margin certificate of
-Tsuzuku, Sato and Sugiyama certifies the radius `1 / √2` as well: that certificate is sharp here.
+On the plane at `x = (1, 0)` with class `0` these radii are `1 / √2` and `1 / 2`. The open ball
+of radius `1 / √2` about `(1, 0)` is the largest open Euclidean ball centred at `(1, 0)` that
+avoids the tie line `x 0 = x 1`; the closed ball of that radius meets it at `(1 / 2, 1 / 2)`.
+The identity map is `1`-Lipschitz and has margin `1` at `(1, 0)`, so the Lipschitz-margin
+certificate of Tsuzuku, Sato and Sugiyama certifies the radius `1 / √2` as well: that certificate
+is sharp here.
 
 The file also records the degenerate cases that fix the conventions of the certified radius: a
-constant classifier with positive gaps is certified on every set, a tie is certified on no
-nonempty set, a nonpositive gap gives the radius `0` rather than a negative number, and a
-classifier with a single class has the radius `⊤`.
+constant classifier with positive gaps is certified on every set; if the requested class ties a
+rival at a point, no set containing that point is certified for that class; a nonpositive gap
+gives the radius `0` rather than a negative number; and a classifier with a single class has the
+radius `⊤`, which is `TauCeti.certifiedRadius_eq_top_of_subsingleton`. That every classifier is
+certified on `∅` with every class is `TauCeti.certifiedOn_empty`.
 
 ## Main declarations
 
-* `TauCeti.Examples.IdentityClassifier.certifiedRadius_ofLp_eq`: the Euclidean certified radius
-  of the identity classifier at every point.
-* `TauCeti.Examples.IdentityClassifier.certifiedRadius_eq`: the sup-norm certified radius of the
-  identity classifier at every point.
+* `TauCeti.Examples.IdentityClassifier.center`: the reference input `(1, 0)` of the plane.
 * `TauCeti.Examples.IdentityClassifier.certifiedOn_ball_ofLp_iff`: on the plane, the open
   Euclidean ball of radius `r` about `(1, 0)` is certified with class `0` exactly when
   `r ≤ 1 / √2`.
@@ -56,99 +56,32 @@ open scoped NNReal ENNReal
 
 namespace TauCeti.Examples.IdentityClassifier
 
-section General
-
-variable {ι : Type*} [Fintype ι]
-
-section Rows
-
-variable [DecidableEq ι]
-
-/-- The row difference `eᵢ - eⱼ` of the identity matrix has Euclidean norm `√2` when `j ≠ i`. -/
-private theorem norm_toLp_one_sub_one {i j : ι} (hj : j ≠ i) :
-    ‖toLp 2 ((1 : Matrix ι ι ℝ) i - (1 : Matrix ι ι ℝ) j)‖ = √2 := by
-  have h : toLp 2 ((1 : Matrix ι ι ℝ) i - (1 : Matrix ι ι ℝ) j) =
-      EuclideanSpace.single i (1 : ℝ) - EuclideanSpace.single j 1 := by
-    ext p
-    simp [Matrix.one_eq_pi_single, Pi.single_apply]
-  rw [h, EuclideanSpace.norm_single_one_sub_single_one hj]
-
-/-- The row difference `eᵢ - eⱼ` of the identity matrix has `ℓ¹` norm `2` when `j ≠ i`. -/
-private theorem sum_abs_one_sub_one {i j : ι} (hj : j ≠ i) :
-    ∑ p, |(1 : Matrix ι ι ℝ) i p - (1 : Matrix ι ι ℝ) j p| = 2 := by
-  rw [Fintype.sum_eq_add i j hj.symm fun p hp ↦ by
-    simp [Matrix.one_apply_ne' hp.1, Matrix.one_apply_ne' hp.2]]
-  simp [Matrix.one_apply_ne' hj, Matrix.one_apply_ne' hj.symm]
-  norm_num
-
-end Rows
-
-/-- **Certified radius of the identity classifier, Euclidean norm.** The certified radius of the
-identity classifier `y ↦ y` on `EuclideanSpace ℝ ι` with class `i` at `x` is the least
-`max 0 (x i - x j) / √2` over `j ≠ i`: the distance from `x` to the nearest tie hyperplane
-`y i = y j` when `x` predicts `i`, and `0` otherwise. -/
-theorem certifiedRadius_ofLp_eq (x : EuclideanSpace ℝ ι) (i : ι) :
-    certifiedRadius (fun y : EuclideanSpace ℝ ι ↦ ofLp y) x i =
-      ⨅ (j) (_ : j ≠ i), ENNReal.ofReal ((x i - x j) / √2) := by
-  classical
-  have h := certifiedRadius_mulVec_ofLp_add (W := (1 : Matrix ι ι ℝ)) (b := 0) (x := x) (i := i)
-  simp only [one_mulVec, add_zero] at h
-  rw [h]
-  refine iInf_congr fun j ↦ iInf_congr fun hj ↦ ?_
-  rw [← ofReal_norm, norm_toLp_one_sub_one hj, ENNReal.ofReal_div_of_pos (by positivity)]
-
-/-- **Certified radius of the identity classifier, sup norm.** The certified radius of the
-identity classifier `y ↦ y` on `ι → ℝ`, with the sup norm, with class `i` at `x` is the least
-`max 0 (x i - x j) / 2` over `j ≠ i`. -/
-theorem certifiedRadius_eq (x : ι → ℝ) (i : ι) :
-    certifiedRadius (fun y : ι → ℝ ↦ y) x i =
-      ⨅ (j) (_ : j ≠ i), ENNReal.ofReal ((x i - x j) / 2) := by
-  classical
-  have h := certifiedRadius_mulVec_add (W := (1 : Matrix ι ι ℝ)) (b := 0) (x := x) (i := i)
-  simp only [one_mulVec, add_zero] at h
-  rw [h]
-  refine iInf_congr fun j ↦ iInf_congr fun hj ↦ ?_
-  rw [sum_abs_one_sub_one hj, ← ENNReal.ofReal_div_of_pos two_pos]
-
-end General
-
 /-! ### The plane at `(1, 0)` -/
 
-/-- An infimum over the classes `j ≠ 0` of the plane is the value at `1`. -/
-private theorem iInf_ne_zero_fin_two (f : Fin 2 → ℝ≥0∞) : ⨅ (j) (_ : j ≠ 0), f j = f 1 := by
-  refine le_antisymm (iInf₂_le 1 one_ne_zero) (le_iInf₂ fun j hj ↦ ?_)
-  fin_cases j
-  · exact absurd rfl hj
-  · exact le_rfl
-
-/-- The reference input `(1, 0)` of the Euclidean plane. -/
+/-- The reference input `(1, 0)` of the Euclidean plane, the first standard basis vector. -/
 noncomputable def center : EuclideanSpace ℝ (Fin 2) :=
-  toLp 2 ![1, 0]
+  EuclideanSpace.single 0 1
 
-/-- The first coordinate of the reference input. -/
+/-- The coordinates of the reference input are `(1, 0)`. -/
 @[simp]
-theorem center_zero : center 0 = 1 :=
-  (rfl)
-
-/-- The second coordinate of the reference input. -/
-@[simp]
-theorem center_one : center 1 = 0 :=
-  (rfl)
+theorem ofLp_center : ofLp center = ![1, 0] := by
+  ext j
+  fin_cases j <;> simp [center]
 
 /-- The Euclidean certified radius of the identity classifier of the plane at `(1, 0)` with
 class `0` is `1 / √2`, the distance from `(1, 0)` to the tie line `x 0 = x 1`. -/
 theorem certifiedRadius_ofLp_center :
     certifiedRadius (fun y : EuclideanSpace ℝ (Fin 2) ↦ ofLp y) center 0 =
       ENNReal.ofReal (1 / √2) := by
-  rw [certifiedRadius_ofLp_eq]
-  simp [iInf_ne_zero_fin_two]
+  rw [certifiedRadius_ofLp_eq_iInf]
+  simp
 
 /-- The sup-norm certified radius of the identity classifier of the plane at `(1, 0)` with class
 `0` is `1 / 2`. -/
 theorem certifiedRadius_center :
-    certifiedRadius (fun y : Fin 2 → ℝ ↦ y) ![1, 0] 0 = ENNReal.ofReal (1 / 2) := by
-  rw [certifiedRadius_eq]
-  simp [iInf_ne_zero_fin_two]
+    certifiedRadius (fun y : Fin 2 → ℝ ↦ y) (ofLp center) 0 = ENNReal.ofReal (1 / 2) := by
+  rw [certifiedRadius_id_eq_iInf]
+  simp
 
 /-- **The certified Euclidean balls about `(1, 0)`.** The identity classifier of the plane is
 certified with class `0` on the open Euclidean ball of radius `r` about `(1, 0)` exactly when
@@ -171,9 +104,10 @@ theorem not_certifiedOn_closedBall_ofLp :
     rw [mem_closedBall, EuclideanSpace.dist_eq, Fin.sum_univ_two, one_div √2,
       ← Real.sqrt_inv]
     refine Real.sqrt_le_sqrt (le_of_eq ?_)
-    norm_num [center, Real.dist_eq]
+    simp only [ofLp_center]
+    norm_num [Real.dist_eq]
   have := h.lt hmem (j := 1) Fin.zero_lt_one.ne'
-  simp at this
+  norm_num at this
 
 /-- The Lipschitz-margin certificate is sharp at `(1, 0)`: the identity of the Euclidean plane
 is `1`-Lipschitz with margin `1` at `(1, 0)`, so `certifiedOn_ball_of_lipschitzWith` certifies the
@@ -183,7 +117,7 @@ example :
       certifiedRadius (fun y : EuclideanSpace ℝ (Fin 2) ↦ ofLp y) center 0 =
         ENNReal.ofReal (1 / √2) :=
   ⟨certifiedOn_ball_of_lipschitzWith (f := id) LipschitzWith.id one_pos
-    (fun j hj ↦ by fin_cases j <;> simp_all) (by simp), certifiedRadius_ofLp_center⟩
+    (fun j hj ↦ by simp [Fin.eq_one_of_ne_zero j hj]) (by simp), certifiedRadius_ofLp_center⟩
 
 /-! ### Degenerate classifiers -/
 
@@ -193,7 +127,7 @@ variable {X : Type*}
 
 /-- The constant classifier with logits `(1, 0)` is certified with class `0` on every set. -/
 example (S : Set X) : CertifiedOn (fun _ : X ↦ ![(1 : ℝ), 0]) S 0 :=
-  certifiedOn_iff.2 fun _ _ j hj ↦ by fin_cases j <;> simp_all
+  certifiedOn_iff.2 fun _ _ j hj ↦ by simp [Fin.eq_one_of_ne_zero j hj]
 
 /-- The constant classifier with logits `(1, 0)` is certified with class `1` only on `∅`. -/
 example (S : Set X) : CertifiedOn (fun _ : X ↦ ![(1 : ℝ), 0]) S 1 ↔ S = ∅ := by
@@ -201,21 +135,17 @@ example (S : Set X) : CertifiedOn (fun _ : X ↦ ![(1 : ℝ), 0]) S 1 ↔ S = �
   have := h.lt hx (j := 0) Fin.zero_ne_one
   norm_num at this
 
-/-- At a tie, with logits `(0, 0)`, no class is certified on the singleton. -/
+/-- At a tie, with logits `(0, 0)` at `x`, no class is certified on `{x}`, nor therefore on any
+set containing `x`. -/
 example (f : X → Fin 2 → ℝ) (x : X) (hx : f x = 0) (i : Fin 2) : ¬ CertifiedOn f {x} i := by
   rw [certifiedOn_singleton]
   intro h
-  fin_cases i
-  · simpa [hx] using h 1 Fin.zero_lt_one.ne'
-  · simpa [hx] using h 0 Fin.zero_lt_one.ne
-
-/-- Every classifier is certified on `∅` with every class. -/
-example {ι : Type*} (f : X → ι → ℝ) (i : ι) : CertifiedOn f ∅ i :=
-  certifiedOn_empty f i
+  obtain ⟨j, hj⟩ := exists_ne i
+  simpa [hx] using h j hj
 
 /-- With a single class, every ball is certified: the certified radius is `⊤` at every point. -/
 example [PseudoMetricSpace X] (f : X → Fin 1 → ℝ) (x : X) : certifiedRadius f x 0 = ⊤ :=
-  certifiedRadius_eq_top_iff.2 <| certifiedOn_iff.2 fun _ _ j hj ↦ (hj (Subsingleton.elim j 0)).elim
+  certifiedRadius_eq_top_of_subsingleton
 
 /-- A constant classifier into Euclidean space whose gaps are all at least `m > 0` is
 `0`-Lipschitz, so the Lipschitz-margin certificate certifies every ball about every point. -/
@@ -238,23 +168,23 @@ radius with class `0` is `0`, not `⊤`. -/
 example (x : Fin 2 → ℝ) :
     certifiedRadius (fun y ↦ (0 : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ y + 0) x 0 = 0 := by
   rw [certifiedRadius_mulVec_add]
-  simp [iInf_ne_zero_fin_two]
+  simp
 
 end Degenerate
 
 /-! ### Nonpositive gaps -/
 
-/-- At a point of the tie line `x 0 = x 1` of the plane, no open Euclidean ball of positive radius
-is certified with class `0`. -/
-example {x : EuclideanSpace ℝ (Fin 2)} (hx : x 0 = x 1) {r : ℝ} (hr : 0 < r) :
-    ¬ CertifiedOn (fun y : EuclideanSpace ℝ (Fin 2) ↦ ofLp y) (ball x r) 0 := fun h ↦
-  (h.lt_of_ball hr (j := 1) Fin.zero_lt_one.ne').ne (by simpa using hx.symm)
+/-- If the gap of the class `i` over a rival `j` at `x` is nonpositive, in particular at a tie,
+no open ball of positive radius about `x` is certified with class `i`. -/
+example {X ι : Type*} [PseudoMetricSpace X] {f : X → ι → ℝ} {x : X} {i j : ι} (hj : j ≠ i)
+    (hgap : f x i ≤ f x j) {r : ℝ} (hr : 0 < r) : ¬ CertifiedOn f (ball x r) i := fun h ↦
+  (h.lt_of_ball hr hj).not_ge hgap
 
 /-- At `(0, 1)` the gap of class `0` is `-1`, and the Euclidean certified radius with class `0`
 is `0`, not `-1 / √2`. -/
 example : certifiedRadius (fun y : EuclideanSpace ℝ (Fin 2) ↦ ofLp y) (toLp 2 ![0, 1]) 0 = 0 := by
-  rw [certifiedRadius_ofLp_eq]
-  simpa [iInf_ne_zero_fin_two] using
+  rw [certifiedRadius_ofLp_eq_iInf]
+  simpa [ofLp_toLp] using
     div_nonpos_of_nonpos_of_nonneg (by norm_num : (-1 : ℝ) ≤ 0) (Real.sqrt_nonneg 2)
 
 end TauCeti.Examples.IdentityClassifier
