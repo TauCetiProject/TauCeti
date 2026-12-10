@@ -367,17 +367,14 @@ theorem stochasticForm_sub_stochasticGalerkin_le (A : Θ → U →L[ℝ] U →L[
     (hXNS : ∀ Y ∈ S, stochasticForm A XN Y = stochasticLoad F Y) :
     ∀ Y ∈ S, stochasticForm A (X - XN) (X - XN) ≤ stochasticForm A (X - Y) (X - Y) := by
   intro Y hY
-  -- with `e = X − X_N` and `d = X_N − Y ∈ S`: `α(e + d, e + d) = α(e, e) + α(d, d)`
-  have hed : stochasticForm A (X - XN) (XN - Y) = 0 := by
-    rw [stochasticForm_sub_left hA hbd, hX _ (S.sub_mem hXN hY),
-      hXNS _ (S.sub_mem hXN hY), sub_self]
-  have hde : stochasticForm A (XN - Y) (X - XN) = 0 := by
-    rw [stochasticForm_comm hsymm, hed]
-  have hdd : 0 ≤ stochasticForm A (XN - Y) (XN - Y) :=
-    stochasticForm_self_nonneg hpos _
-  have hsplit : X - Y = X - XN + (XN - Y) := (sub_add_sub_cancel X XN Y).symm
-  rw [hsplit, stochasticForm_add_left hA hbd, stochasticForm_add_right hA hbd,
-    stochasticForm_add_right hA hbd, hed, hde]
-  linarith
+  obtain ⟨𝔄, h𝔄⟩ := exists_continuousLinearMap_eq_stochasticForm hA hbd
+  have horth (Z : S) : 𝔄 (X - XN) Z = 0 := by
+    rw [h𝔄, stochasticForm_sub_left hA hbd, hX _ Z.property, hXNS _ Z.property, sub_self]
+  rw [← h𝔄, ← h𝔄]
+  refine 𝔄.apply_sub_sub_le_of_symm S (fun v _ ↦ ?_) (fun v w ↦ ?_) (uh := ⟨XN, hXN⟩) horth hY
+  · rw [h𝔄]
+    exact stochasticForm_self_nonneg hpos v
+  · rw [h𝔄, h𝔄]
+    exact stochasticForm_comm hsymm v w
 
 end TauCeti
