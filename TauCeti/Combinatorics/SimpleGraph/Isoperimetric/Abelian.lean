@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
-public import TauCeti.Combinatorics.SimpleGraph.Cayley.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Cayley.Diameter
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric.Diameter
 
 /-!
@@ -26,11 +26,6 @@ The statements are given for `SimpleGraph.mulCayley` on commutative groups and, 
 
 ## Main results
 
-* `TauCeti.card_le_diam_mulCayley_add_one_pow`: a connected Cayley graph of a finite commutative
-  group with a symmetric connection set of `d` elements and diameter `D` has at most
-  `(D + 1) ^ d` vertices.
-* `TauCeti.diam_mulCayley_ge`, `TauCeti.diam_addCayley_ge`: its diameter is at least
-  `|G| ^ (1 / d) - 1`.
 * `TauCeti.card_le_of_le_isoperimetricConstant_mulCayley`: if the Cayley graph of a finite
   commutative group `G` with a connection set of at most `k` elements has isoperimetric constant
   at least `ε > 0`, then `|G| ≤ (2 log |G| / log (1 + ε / (2 k)) + 1) ^ (2 k)`.
@@ -55,57 +50,6 @@ open scoped Pointwise
 namespace TauCeti
 
 variable {G : Type*} [CommGroup G] [Fintype G] [DecidableEq G]
-
-/-- **Balls in abelian Cayley graphs grow polynomially.** A connected Cayley graph of a finite
-commutative group with a symmetric connection set of `d` elements and diameter `D` has at most
-`(D + 1) ^ d` vertices: every element is a product `∏ s ^ c s` over `S` with exponents at most
-`D`. -/
-@[to_additive card_le_diam_addCayley_add_one_pow /-- **Balls in abelian Cayley graphs grow
-polynomially.** A connected additive Cayley graph of a finite commutative group with a symmetric
-connection set of `d` elements and diameter `D` has at most `(D + 1) ^ d` vertices: every element
-is a sum `∑ c s • s` over `S` with coefficients at most `D`. -/]
-theorem card_le_diam_mulCayley_add_one_pow {S : Finset G} (hS : S⁻¹ = S)
-    (hc : (mulCayley (S : Set G)).Connected) :
-    Fintype.card G ≤ ((mulCayley (S : Set G)).diam + 1) ^ #S := by
-  have hne : Nonempty G := hc.nonempty
-  have hsurj : Function.Surjective fun c : S → Fin ((mulCayley (S : Set G)).diam + 1) ↦
-      ∏ s : S, (s : G) ^ (c s : ℕ) := by
-    intro x
-    obtain ⟨p, hp⟩ := hc.exists_walk_length_eq_dist 1 x
-    obtain ⟨m, hm, hmc, rfl⟩ : ∃ m : Multiset G, (∀ s ∈ m, s ∈ S) ∧ m.card = p.length ∧
-        x = 1 * m.prod := by
-      obtain ⟨l, hl, hlc, h⟩ := exists_list_prod_of_walk_mulCayley
-        (S := (S : Set G)) (by rw [← Finset.coe_inv, hS]) p
-      exact ⟨l, by simpa using hl, by simpa using hlc, by simpa using h⟩
-    have hle (s : G) : m.count s < (mulCayley (S : Set G)).diam + 1 :=
-      Nat.lt_succ_of_le <| (Multiset.count_le_card s m).trans <| by
-        rw [hmc, hp]
-        exact dist_le_diam (connected_iff_ediam_ne_top.1 hc)
-    refine ⟨fun s ↦ ⟨m.count (s : G), hle s⟩, ?_⟩
-    rw [one_mul, Finset.prod_multiset_count_of_subset m S
-      (fun s hs ↦ hm s (Multiset.mem_toFinset.1 hs))]
-    exact (Finset.prod_coe_sort S fun s : G ↦ s ^ m.count s)
-  simpa using Fintype.card_le_of_surjective _ hsurj
-
-/-- **Diameter of abelian Cayley graphs.** A connected Cayley graph of a finite commutative
-group `G` with a symmetric connection set of `d` elements has diameter at least
-`|G| ^ (1 / d) - 1`. -/
-@[to_additive /-- **Diameter of abelian Cayley graphs.** A connected additive Cayley graph of a
-finite commutative group `A` with a symmetric connection set of `d` elements has diameter at
-least `|A| ^ (1 / d) - 1`. -/]
-theorem diam_mulCayley_ge {S : Finset G} (hS : S⁻¹ = S)
-    (hc : (mulCayley (S : Set G)).Connected) :
-    (Fintype.card G : ℝ) ^ (1 / (#S : ℝ)) - 1 ≤ (mulCayley (S : Set G)).diam := by
-  rcases Nat.eq_zero_or_pos #S with h0 | h0
-  · simp [h0]
-  have h := card_le_diam_mulCayley_add_one_pow hS hc
-  have h' : (Fintype.card G : ℝ) ≤ (((mulCayley (S : Set G)).diam : ℝ) + 1) ^ #S := by
-    exact_mod_cast h
-  rw [sub_le_iff_le_add, one_div]
-  calc (Fintype.card G : ℝ) ^ ((#S : ℝ)⁻¹)
-      ≤ ((((mulCayley (S : Set G)).diam : ℝ) + 1) ^ #S) ^ ((#S : ℝ)⁻¹) :=
-        Real.rpow_le_rpow (Nat.cast_nonneg _) h' (by positivity)
-    _ = (mulCayley (S : Set G)).diam + 1 := Real.pow_rpow_inv_natCast (by positivity) h0.ne'
 
 /-- **Expanding abelian Cayley graphs are small.** If the Cayley graph of a finite commutative
 group `G` with a connection set of at most `k` elements has isoperimetric constant at least
