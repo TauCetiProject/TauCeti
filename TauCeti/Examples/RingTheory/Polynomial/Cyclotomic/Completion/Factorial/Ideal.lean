@@ -15,9 +15,10 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 The factorial ideal `H_{R,N}` at precision `N` is the kernel of the projection of the full
 cyclotomic completion to `R[q]/(P_{N-1})`. At precision `1` it is the whole ring, so the quotient
 is zero. At precision `2`, where `P_1 = 1 - q`, membership is the vanishing of the constant Taylor
-coefficient at the root `1` of `Φ_1`. Over `ℤ`, `P_{N-1}` lies in `H_{ℤ,N}` but not in
-`H_{ℤ,N+1}`. At precision `3` the quotient equivalence keeps the residues of `q`, `q ^ 2` and
-`1 - q`; the last keeps its sign, since `1 - q` and `q - 1` differ modulo `P_2`.
+coefficient at the root `1` of `Φ_1`. Over `ℤ`, for `N ≥ 1`, `P_{N-1}` lies in `H_{ℤ,N}` but not
+in `H_{ℤ,N+1}`. At precision `3` the quotient equivalence keeps the residues of `q`, `q ^ 2` and
+`1 - q`; the last keeps its sign, since over `ℤ` the residues of `1 - q` and `q - 1` modulo `P_2`
+are distinct.
 -/
 
 public section
@@ -38,9 +39,9 @@ example (R : Type*) [CommRing R] :
 example (R : Type*) [CommRing R] (x : CycloCompletion R {n | 0 < n}) :
     x ∈ factorialIdeal R 2 ↔
       PowerSeries.constantCoeff (taylorAt (n := 1) Nat.one_pos (1 : R) (by simp) x) = 0 := by
-  have hdvd : cyclotomic 1 R ∣ (factorialIndex R 1 : R[X]) := by
-    rw [cyclotomic_one, ← neg_sub, ← factorialPoly_one]
-    exact neg_dvd.2 (associated_factorialIndex 1).symm.dvd
+  have hdvd : cyclotomic 1 R ∣ (factorialIndex R 1 : R[X]) :=
+    (associated_factorialIndex 1).dvd_iff_dvd_right.2
+      (by simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (d := 1) (k := 1) (N := 1) le_rfl)
   rw [mem_factorialIdeal_iff, constantCoeff_taylorAt,
     evalRoot_eq_aeval_of_proj_eq_mk _ _ _ hdvd (proj_factorialIndex x 1)]
   obtain ⟨c, hc⟩ : ∃ c, x.factorialDigit 0 = C c :=
@@ -57,19 +58,19 @@ example (N : ℕ) (hN : 1 ≤ N) :
 
 /-- At precision `3`, the quotient equivalence keeps the residues of `q` and `q ^ 2`. -/
 example :
-    quotientFactorialIdealEquiv ℤ 3 (Ideal.Quotient.mk _ (fromPoly ℤ {n | 0 < n} X)) =
+    quotientFactorialIdealAlgEquiv ℤ 3 (Ideal.Quotient.mk _ (fromPoly ℤ {n | 0 < n} X)) =
         AdjoinRoot.mk _ X ∧
-      quotientFactorialIdealEquiv ℤ 3 (Ideal.Quotient.mk _ (fromPoly ℤ {n | 0 < n} (X ^ 2))) =
+      quotientFactorialIdealAlgEquiv ℤ 3 (Ideal.Quotient.mk _ (fromPoly ℤ {n | 0 < n} (X ^ 2))) =
         AdjoinRoot.mk _ (X ^ 2) :=
-  ⟨quotientFactorialIdealEquiv_mk_fromPoly 3 X, quotientFactorialIdealEquiv_mk_fromPoly 3 _⟩
+  ⟨quotientFactorialIdealAlgEquiv_mk_fromPoly 3 X, quotientFactorialIdealAlgEquiv_mk_fromPoly 3 _⟩
 
-/-- At precision `3`, the quotient equivalence keeps the residue of `1 - q` with its sign: it is
-not the residue of `q - 1`. -/
+/-- At precision `3`, the quotient equivalence keeps the residue of `1 - q` with its sign: over `ℤ`
+it is not the residue of `q - 1`. -/
 example :
-    quotientFactorialIdealEquiv ℤ 3 (Ideal.Quotient.mk _ (fromPoly ℤ {n | 0 < n} (1 - X))) =
+    quotientFactorialIdealAlgEquiv ℤ 3 (Ideal.Quotient.mk _ (fromPoly ℤ {n | 0 < n} (1 - X))) =
         AdjoinRoot.mk _ (1 - X) ∧
       AdjoinRoot.mk (factorialPoly ℤ (3 - 1)) (1 - X) ≠ AdjoinRoot.mk _ (X - 1) := by
-  refine ⟨quotientFactorialIdealEquiv_mk_fromPoly 3 _, fun h ↦ ?_⟩
+  refine ⟨quotientFactorialIdealAlgEquiv_mk_fromPoly 3 _, fun h ↦ ?_⟩
   rw [AdjoinRoot.mk_eq_mk] at h
   have h0 : (1 - X) - (X - 1 : ℤ[X]) ≠ 0 := fun h0 ↦ by simpa using congrArg (eval 0) h0
   have h3 := natDegree_le_of_dvd h h0
