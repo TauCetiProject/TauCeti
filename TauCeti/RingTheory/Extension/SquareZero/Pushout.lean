@@ -113,10 +113,6 @@ private abbrev algebraPushoutRing : Algebra A (PushoutRing E f) :=
 
 attribute [local instance] algebraPushoutRing
 
-private theorem algebraMap_pushoutRing (a : A) :
-    algebraMap A (PushoutRing E f) a = Ideal.Quotient.mk _ (inl (algebraMap A E.Ring a)) :=
-  rfl
-
 /-- The `A`-algebra map `(x, n) ↦ π x` on the pushout ring. -/
 private def pushoutπ : PushoutRing E f →ₐ[A] B where
   toRingHom := Ideal.Quotient.lift _ (E.π.toRingHom.comp (fstHom E.Ring E.Ring N).toRingHom) <| by
@@ -178,10 +174,6 @@ private theorem π_mkPushout (z : TrivSqZeroExt E.Ring N) :
   rfl
 
 private theorem ι_pushout (n : N) : (E.pushout f).ι n = mkPushout E f (inr n) :=
-  rfl
-
-private theorem algebraMap_pushout (a : A) :
-    algebraMap A (E.pushout f).Ring a = mkPushout E f (inl (algebraMap A E.Ring a)) :=
   rfl
 
 /-- The canonical `A`-algebra map `E → f_* E`, sending `x` to the class of `(x, 0)`. -/
@@ -246,8 +238,8 @@ private def descAlgHom (F : SquareZeroExtension.{w'} A B N) (g : E.Ring →ₐ[A
     (hπ : ∀ x, F.π (g x) = E.π x) (hι : ∀ m, g (E.ι m) = F.ι (f m)) :
     (E.pushout f).Ring →ₐ[A] F.Ring where
   toRingHom := descRingHom F g hπ hι
-  -- `algebraMap A (E.pushout f).Ring a` is the class of `inl (algebraMap A E.Ring a)`, as
-  -- recorded by `algebraMap_pushout`.
+  -- `algebraMap A (E.pushout f).Ring a` is, by definition, the class of
+  -- `inl (algebraMap A E.Ring a)`.
   commutes' a := (descRingHom_mk F g hπ hι (inl (algebraMap A E.Ring a))).trans (by simp)
 
 private theorem descAlgHom_mkPushout (F : SquareZeroExtension.{w'} A B N)

@@ -124,15 +124,6 @@ private theorem centralLift_add
   rw [← map_add, centralLift_eq_mul hsurj hker rfl, centralLift_eq_mul hsurj hker rfl,
     centralLift_eq_mul hsurj hker rfl, mul_add]
 
-private theorem centralLift_smul
-    (hsurj : Function.Surjective (Algebra.lsmul k k S : A →ₐ[k] Module.End k S))
-    (hker : ∀ a b : A, Algebra.lsmul k k S a = Algebra.lsmul k k S b → e * a = e * b)
-    (c : k) (f : Module.End k S) :
-    centralLift e hsurj (c • f) = c • centralLift e hsurj f := by
-  obtain ⟨a, rfl⟩ := hsurj f
-  rw [← map_smul, centralLift_eq_mul hsurj hker rfl, centralLift_eq_mul hsurj hker rfl,
-    mul_smul_comm]
-
 private theorem centralLift_one
     (hsurj : Function.Surjective (Algebra.lsmul k k S : A →ₐ[k] Module.End k S))
     (hker : ∀ a b : A, Algebra.lsmul k k S a = Algebra.lsmul k k S b → e * a = e * b) :

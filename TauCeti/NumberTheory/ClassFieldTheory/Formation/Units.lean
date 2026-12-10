@@ -257,13 +257,6 @@ end Restriction
 
 variable {K}
 
-/-- The inverse of the coefficient dictionary is equivariant. -/
-private theorem unitsCoeffEquivUnitsFormation_symm_ρ (g : AbsoluteGaloisGroup K)
-    (x : (unitsFormation K).toRep.V) :
-    (unitsCoeffEquivUnitsFormation K).symm ((unitsFormation K).toRep.ρ g x) =
-      g • (unitsCoeffEquivUnitsFormation K).symm x :=
-  (rfl)
-
 /-- **The level of an open subgroup `U` is the unit group of its fixed field**: a unit of `Kˢ`
 lies in the level `((Kˢ)ˣ)^U` exactly when it lies in the fixed field of `U`. Its `simp` priority
 is high so that `simp` uses it in preference to the generic `Formation.mem_level`. -/
