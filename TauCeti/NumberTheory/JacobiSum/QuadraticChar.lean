@@ -13,9 +13,9 @@ import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 # The Jacobi sum `J(χ, χ)` and the quadratic character
 
 Let `F` be a finite field of odd characteristic with quadratic character `η`, and let `χ` be a
-nontrivial multiplicative character of `F` with values in an integral domain. The substitution
-`u = 1 - 2x` turns `4 x (1 - x)` into `1 - u²`, and the value `v = u²` has `1 + η(v)` square
-roots. Hence `χ(4) J(χ, χ) = ∑_v (1 + η(v)) χ(1 - v) = J(χ, η)`, since `∑_v χ(1 - v) = 0`.
+nontrivial multiplicative character of `F` with values in an integral domain. This file proves
+`χ(4) J(χ, χ) = J(χ, η)` by the substitution `u = 1 - 2x`, which turns `4 x (1 - x)` into
+`1 - u²`.
 
 ## Main results
 

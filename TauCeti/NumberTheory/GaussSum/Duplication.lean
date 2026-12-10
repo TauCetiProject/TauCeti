@@ -17,17 +17,12 @@ import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 Let `F` be a finite field of odd characteristic with quadratic character `η`, let `ψ` be an
 additive character of `F` and let `χ` be any multiplicative character of `F`, with values in an
-integral domain. Write `g(θ) = g(θ, ψ)` for the Gauss sum. The case `m = 2` of the
+integral domain. Write `g(θ) = g(θ, ψ)` for the Gauss sum. The case `n = 2` of the
 Hasse–Davenport product formula is the duplication formula
 `g(χ²) g(η) = χ(2)² g(χ) g(χη)`. Against the canonical additive character `ψ_F` of `F`, with
 complex values, it reads `g(χ) g(χη) = χ(4)⁻¹ g(χ²) g(η)`.
 
-The proof is elementary. For `χ² ≠ 1`, Mathlib's `jacobiSum_mul_nontrivial` gives
-`g(χ²) J(χ, χ) = g(χ)²` and `g(χη) J(χ, η) = g(χ) g(η)`, and
-`TauCeti.apply_four_mul_jacobiSum_self` gives `χ(4) J(χ, χ) = J(χ, η)`. These combine to the
-formula multiplied by `g(χ)`, which is nonzero when `ψ` is nontrivial; for trivial `ψ` both sides
-vanish. For `χ² = 1` the character `χ` is `1` or `η`
-(`MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar`), and both sides are `g(1) g(η)`.
+The proof goes through the Jacobi sum identity `TauCeti.apply_four_mul_jacobiSum_self`.
 
 ## Main results
 
