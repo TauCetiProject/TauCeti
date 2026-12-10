@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Basic.Complex.Basic
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Data.Finset.Update
 import TauCeti.Analysis.ODE.Gronwall.Discrete
+import TauCeti.Data.Fintype.BigOperators
 
 /-!
 # Iterating one-entry bounds over sampled prefixes
@@ -39,18 +40,18 @@ variable {A U : Type*}
 
 /-- A head whose first `i` entries are the samples selected by `p`, and whose remaining entries
 are taken from `tail`. The sampling map can vary with the position. -/
-def sampledHead (a : ℕ → A → U) {i : ℕ} (p : Fin i → A) (tail : ℕ → U) (j : ℕ) : U :=
-  if h : j < i then a j (p ⟨j, h⟩) else tail j
+def sampledHead (a : ℕ → A → U) {i : ℕ} (p : Fin i → A) (tail : ℕ → U) : ℕ → U :=
+  updateFinset tail (range i) fun k ↦ a k.val (p ⟨k.val, mem_range.mp k.property⟩)
 
 /-- Inside the sampled prefix, a head takes the prescribed sample. -/
 @[simp] theorem sampledHead_apply_lt (a : ℕ → A → U) {i : ℕ} (p : Fin i → A)
     (tail : ℕ → U) {j : ℕ} (hj : j < i) : sampledHead a p tail j = a j (p ⟨j, hj⟩) := by
-  simp [sampledHead, hj]
+  simp [sampledHead, updateFinset_def, hj]
 
 /-- Beyond the sampled prefix, a head agrees with its tail. -/
 @[simp] theorem sampledHead_apply_ge (a : ℕ → A → U) {i : ℕ} (p : Fin i → A)
     (tail : ℕ → U) {j : ℕ} (hj : i ≤ j) : sampledHead a p tail j = tail j := by
-  simp [sampledHead, not_lt.mpr hj]
+  simp [sampledHead, updateFinset_def, not_lt.mpr hj]
 
 /-- With no samples, a head is its tail. -/
 @[simp] theorem sampledHead_zero (a : ℕ → A → U) (p : Fin 0 → A) (tail : ℕ → U) :
@@ -67,9 +68,9 @@ def sampledHead (a : ℕ → A → U) {i : ℕ} (p : Fin i → A) (tail : ℕ �
       sampledHead_apply_lt _ _ _ (hj.trans (Nat.lt_succ_self i)), ← Fin.castSucc_mk _ _ hj,
       Fin.snoc_castSucc]
   · subst j
-    rw [update_self, sampledHead_apply_lt _ _ _ (Nat.lt_succ_self i),
-      show (⟨i, Nat.lt_succ_self i⟩ : Fin (i + 1)) = Fin.last i from Fin.ext (Fin.val_last i).symm,
-      Fin.snoc_last]
+    have hlast : (⟨i, Nat.lt_succ_self i⟩ : Fin (i + 1)) = Fin.last i :=
+      Fin.ext (Fin.val_last i).symm
+    rw [update_self, sampledHead_apply_lt _ _ _ (Nat.lt_succ_self i), hlast, Fin.snoc_last]
   · rw [update_of_ne hj.ne', sampledHead_apply_ge _ _ _ hj.le, sampledHead_apply_ge _ _ _ hj]
 
 variable [Fintype A]
@@ -99,14 +100,10 @@ theorem densitySum_succ (J : ℕ → (ℕ → U) → (ℕ → U) → ℂ) (a : �
       (∑ s : A, ∑ t : A, ∑ x : Fin i → A, ∑ y : Fin i → A,
         J (i + 1) (update (sampledHead a x p) i (a i s))
           (update (sampledHead a y q) i (a i t))).re := by
-  rw [densitySum_def]
-  let e := Fin.snocEquiv fun _ : Fin (i + 1) ↦ A
-  rw [← e.sum_comp]
-  simp_rw [← e.sum_comp (fun y ↦ J (i + 1) _ (sampledHead a y q)), Fintype.sum_prod_type]
-  congr 1
-  refine sum_congr rfl fun s _ ↦ ?_
+  rw [densitySum_def, Fintype.sum_fin_snoc]
+  simp_rw [Fintype.sum_fin_snoc (fun y ↦ J (i + 1) _ (sampledHead a y q)), sampledHead_snoc]
   rw [sum_comm]
-  simp only [e, Fin.snocEquiv_apply, sampledHead_snoc]
+  exact congrArg _ (sum_congr rfl fun s _ ↦ (sum_congr rfl fun x _ ↦ sum_comm).trans sum_comm)
 
 /-- The real part of the sum of the stage `n + 1` pairing over pairs of heads sampled by `a` in
 the first `n` entries, with a common entry `b t` at position `n`, summed over `t`. -/
