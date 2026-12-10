@@ -33,6 +33,7 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
 
 * `TauCeti.LocalCoefficientSystem.dual`: the dual `x ↦ Hom_R(L(x), R)` of a local coefficient
   system.
+* `TauCeti.LocalCoefficientSystem.dualDualEval`: the evaluation map `L(x) → L^∨∨(x)`.
 
 ## Main results
 
@@ -42,6 +43,8 @@ transpose of the twisted Morse boundary of `f` with coefficients in `L` on an or
   reversed path is the dual map of transport along the path.
 * `TauCeti.LocalCoefficientSystem.eval_transport_transport_dual`: transport in the dual system and
   in `L` preserve the evaluation pairing.
+* `TauCeti.LocalCoefficientSystem.transport_dual_dual_dualDualEval`: evaluation into the double dual
+  system commutes with transport.
 
 ## References
 
@@ -113,5 +116,35 @@ theorem eval_transport_transport_dual {x y : X} (γ : Path.Homotopic.Quotient x 
   rw [transport_dual]
   -- The transported form evaluates `φ` on transport of `transport L γ a` back along `γ`.
   exact congrArg (Module.Dual.eval R _ · φ) ((transport L γ).symm_apply_apply a)
+
+/-- **Evaluation into the double dual system.** At a point `x` of the fundamental groupoid, the
+evaluation map `L(x) → L^∨∨(x)` sends `a` to the form `φ ↦ φ a` on the dual fibre. -/
+noncomputable def dualDualEval (x : FundamentalGroupoid X) : L.obj x →ₗ[R] L.dual.dual.obj x :=
+  Module.Dual.eval R (L.obj x)
+
+/-- The evaluation into the double dual system at `a` is the evaluation `φ ↦ φ a` of the forms on
+the fibre `L(x)`, the fibres of `L^∨∨` being the double dual modules. -/
+theorem dualDualEval_apply (x : FundamentalGroupoid X) (a : L.obj x) :
+    L.dualDualEval x a = Module.Dual.eval R (L.obj x) a :=
+  (rfl)
+
+/-- The evaluation into the double dual system at `x` is bijective exactly when the fibre `L(x)`
+is a reflexive module. -/
+theorem bijective_dualDualEval_iff (x : FundamentalGroupoid X) :
+    Function.Bijective (L.dualDualEval x) ↔ Module.IsReflexive R (L.obj x) :=
+  ⟨fun h ↦ ⟨h⟩, fun _ ↦ Module.bijective_dual_eval R (L.obj x)⟩
+
+/-- **Transport in the double dual system commutes with evaluation.** The evaluation maps
+`L(x) → L^∨∨(x)` intertwine transport in `L` with transport in `L^∨∨`. -/
+theorem transport_dual_dual_dualDualEval {x y : X} (γ : Path.Homotopic.Quotient x y)
+    (a : L.obj (FundamentalGroupoid.mk x)) :
+    transport L.dual.dual γ (L.dualDualEval _ a) = L.dualDualEval _ (transport L γ a) := by
+  rw [transport_dual]
+  refine LinearMap.ext fun φ ↦ ?_
+  -- Both sides are the value at `transport L γ a` of `φ`, read on the left as the transport in
+  -- `L^∨` of the form `(transport L^∨ γ)⁻¹ φ` at `x`.
+  have := eval_transport_transport_dual L γ a ((transport L.dual γ).symm φ)
+  rw [LinearEquiv.apply_symm_apply] at this
+  exact this.symm
 
 end TauCeti.LocalCoefficientSystem
