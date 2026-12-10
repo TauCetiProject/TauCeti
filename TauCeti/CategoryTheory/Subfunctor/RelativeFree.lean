@@ -79,7 +79,7 @@ lemma Subfunctor.relativeFreeMap_comp {V'' V' V : C ⥤ Type w}
     (v : V'' ⟶ V') (u : V' ⟶ V) (h₁ : U'' ≤ U'.preimage v) (h₂ : U' ≤ U.preimage u) :
     Subfunctor.relativeFreeMap v h₁ ≫ Subfunctor.relativeFreeMap u h₂ =
       Subfunctor.relativeFreeMap (v ≫ u)
-        (by rw [Subfunctor.preimage_comp]; exact h₁.trans (Subfunctor.preimage_mono h₂ v)) := by
+        (h₁.trans (Subfunctor.preimage_mono h₂ v)) := by
   apply coequalizer.hom_ext; simp [Functor.whiskerRight_comp]
 
 /-- Equal subfunctors `U₁ = U₂` of `V` induce an isomorphism `ℤ[V] / ℤ[U₁] ≅ ℤ[V] / ℤ[U₂]`. -/
