@@ -137,8 +137,28 @@ theorem coefficientFiltration_def (R : Type*) [Semiring R] :
     d.coefficientFiltration Q R =
       (d.monoid.comap Q.subtype).monomialFiltration (d.degree.comp Q.subtype) R := (rfl)
 
-/-- In the positive monoid algebra, filtration membership bounds the degree of every monomial
-in the support from below. -/
+/-- A coefficient lies in the filtration exactly when each supported exponent is the sum of
+an exponent in `Q` and an increment in `Q` lying in the positive monoid of degree at least `k`. -/
+theorem mem_coefficientFiltration_ideal_iff {R : Type*} [Semiring R] {k : ℕ} {f : R[Q]} :
+    f ∈ (d.coefficientFiltration Q R).ideal k ↔
+      ∀ p ∈ f.coeff.support, ∃ n : Q, n.val ∈ d.monoid ∧ (k : ℤ) ≤ d.degree n.val ∧
+        ∃ q, p = q + n := by
+  rw [coefficientFiltration_def]
+  exact (d.monoid.comap Q.subtype).mem_monomialFiltration_ideal_iff (d.degree.comp Q.subtype)
+
+/-- A single monomial lies in the coefficient filtration if its coefficient is zero or its
+exponent has a positive-monoid increment of degree at least `k`. -/
+@[simp]
+theorem single_mem_coefficientFiltration_ideal_iff {R : Type*} [Semiring R] {k : ℕ} {p : Q}
+    {r : R} :
+    single p r ∈ (d.coefficientFiltration Q R).ideal k ↔
+      r = 0 ∨ ∃ n : Q, n.val ∈ d.monoid ∧ (k : ℤ) ≤ d.degree n.val ∧ ∃ q, p = q + n := by
+  rw [coefficientFiltration_def]
+  exact (d.monoid.comap Q.subtype).single_mem_monomialFiltration_ideal_iff
+    (d.degree.comp Q.subtype)
+
+/-- When `Q` is the positive monoid, filtration membership is equivalent to a lower bound
+on the degree of every supported exponent. -/
 theorem mem_coefficientFiltration_ideal_self_iff {R : Type*} [Semiring R] {k : ℕ}
     {f : R[d.monoid]} :
     f ∈ (d.coefficientFiltration d.monoid R).ideal k ↔
