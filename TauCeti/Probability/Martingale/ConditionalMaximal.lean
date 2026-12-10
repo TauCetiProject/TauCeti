@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.Lorentz
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Integral.Lebesgue.ShiftedSuperlevel
 import TauCeti.Probability.Martingale.MaximalInequality.Weighted
@@ -207,13 +208,6 @@ private theorem measurable_iSup_condLExp [Countable ι] (h : Ω → ℝ≥0∞) 
     Measurable fun ω => ⨆ j, μ⁻[h | F j] ω :=
   Measurable.iSup fun _ => measurable_condLExp' _ _ _
 
-/-- Taking `1 / δ`-th powers of a bound `a ≤ C b ^ δ`. -/
-private theorem rpow_one_div_le_of_le_mul_rpow (hδ : 0 < δ) {a b C : ℝ≥0∞}
-    (h : a ≤ C * b ^ δ) : a ^ (1 / δ) ≤ C ^ (1 / δ) * b :=
-  (ENNReal.rpow_le_rpow h (one_div_pos.2 hδ).le).trans_eq <| by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ (one_div_pos.2 hδ).le, ← ENNReal.rpow_mul,
-      mul_one_div_cancel hδ.ne', ENNReal.rpow_one]
-
 /-- Doob's inequalities are applied to `supⱼ Eⱼ ‖g‖ ^ δ` at the exponent `p / δ`. -/
 private theorem ofReal_mul_ofReal_one_div (hp : 0 ≤ p) :
     ENNReal.ofReal p * ENNReal.ofReal (1 / δ) = ENNReal.ofReal (p / δ) := by
@@ -253,7 +247,7 @@ theorem eLpNorm_conditionalMaxPower_le [Countable ι] [SigmaFiniteFiltration μ 
   rw [eLpNorm_eNorm_rpow g hg hδ, ofReal_div_mul_ofReal hδ hp, div_div_div_sub_one hδ] at key
   rw [conditionalMaxPower_eq_eNorm_rpow hδ, eLpNorm_eNorm_rpow _ hU.aestronglyMeasurable
     (one_div_pos.2 hδ), ofReal_mul_ofReal_one_div hp]
-  exact rpow_one_div_le_of_le_mul_rpow hδ key
+  exact ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow hδ key
 
 /-- **Doob's weak-type inequality for `M_δ`.** For `0 < δ ≤ p`, on a σ-finite filtration indexed
 by a countable linear order, the weak `Lᵖ` norm of `M_δ g` is at most `‖g‖_p`. At `δ = p` this is
@@ -274,7 +268,7 @@ theorem eLorentzNorm_conditionalMaxPower_le_eLpNorm [Countable ι] [SigmaFiniteF
   rw [conditionalMaxPower_eq_eNorm_rpow hδ, eLorentzNorm_eNorm_rpow _ hU.aestronglyMeasurable
     (one_div_pos.2 hδ), ofReal_mul_ofReal_one_div hp,
     ENNReal.top_mul (ENNReal.ofReal_pos.2 (one_div_pos.2 hδ)).ne']
-  simpa using rpow_one_div_le_of_le_mul_rpow hδ key
+  simpa using ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow hδ key
 
 /-- **Doob's inequality for `M_δ` in weak `Lᵖ`.** For `0 < δ < p`, on a σ-finite filtration
 indexed by a countable linear order, the weak `Lᵖ` norm of `M_δ g` is at most
@@ -298,7 +292,7 @@ theorem eLorentzNorm_conditionalMaxPower_le [Countable ι] [SigmaFiniteFiltratio
   rw [conditionalMaxPower_eq_eNorm_rpow hδ, eLorentzNorm_eNorm_rpow _ hU.aestronglyMeasurable
     (one_div_pos.2 hδ), ofReal_mul_ofReal_one_div hp,
     ENNReal.top_mul (ENNReal.ofReal_pos.2 (one_div_pos.2 hδ)).ne']
-  exact rpow_one_div_le_of_le_mul_rpow hδ key
+  exact ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow hδ key
 
 /-- **Doob's inequality for `M_δ` in `L∞`.** For `0 < δ`, on a σ-finite filtration indexed by a
 countable linear order, `‖M_δ g‖_∞ ≤ ‖g‖_∞`. -/
@@ -316,7 +310,7 @@ theorem eLpNorm_top_conditionalMaxPower_le [Countable ι] [SigmaFiniteFiltration
     ← one_mul (_ ^ δ)] at key
   rw [conditionalMaxPower_eq_eNorm_rpow hδ, eLpNorm_eNorm_rpow _ hU.aestronglyMeasurable
     (one_div_pos.2 hδ), ENNReal.top_mul (ENNReal.ofReal_pos.2 (one_div_pos.2 hδ)).ne']
-  simpa using rpow_one_div_le_of_le_mul_rpow hδ key
+  simpa using ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow hδ key
 
 end Doob
 
