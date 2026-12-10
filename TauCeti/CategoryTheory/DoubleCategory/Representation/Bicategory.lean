@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.LocallyInduced.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Bicategory
+public import TauCeti.CategoryTheory.DoubleCategory.Globular.Pasting
 
 /-!
 # The bicategory of represented generators
@@ -120,6 +121,104 @@ theorem singletonFunctor_mapIso_associator {a b c d : O} (f : @Quiver.Hom O H a 
   -- hWhiskerLeft/Right are the fixed-argument hCompFunctor maps, the same maps
   -- used by HorizontalBicategory whiskering. After associativity, both sides are
   -- literally this composite; no coherence or equality of distinct paths is used.
+  rfl
+
+/-- Mapping a left-whiskered isomorphism of generators into horizontal globular paths conjugates
+left-whiskered path pasting by the chosen binary comparisons. -/
+theorem singletonFunctor_mapIso_whiskerLeftIso {a b c : O} (f : @Quiver.Hom O H a b)
+    {g g' : @Quiver.Hom O H b c}
+    (e : @Iso ((⟨b⟩ : R.GeneratorBicategory) ⟶ ⟨c⟩) inferInstance g g') :
+    (D.singletonFunctor a c).mapIso
+        (@Bicategory.whiskerLeftIso R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ f g g' e) =
+      (R.mulIso f g).symm ≪≫
+        D.hCompIso (Iso.refl (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b))
+          ((D.singletonFunctor b c).mapIso e) ≪≫
+        R.mulIso f g' := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  -- `singletonFunctor` and `GeneratorBicategory` use `InducedCategory` and `HorizontalBicategory`
+  -- wrappers; both sides expand to the same `vComp`/`hComp` cell composite on `R.mulIso`.
+  simp only [Iso.symm_hom, Iso.trans_hom, HorizontalGlobular.comp_cell, hCompIso_hom_cell,
+    Iso.refl_hom, HorizontalGlobular.id_cell]
+  rfl
+
+/-- Mapping a right-whiskered isomorphism of generators into horizontal globular paths conjugates
+right-whiskered path pasting by the chosen binary comparisons. -/
+theorem singletonFunctor_mapIso_whiskerRightIso {a b c : O} {f f' : @Quiver.Hom O H a b}
+    (e : @Iso ((⟨a⟩ : R.GeneratorBicategory) ⟶ ⟨b⟩) inferInstance f f')
+    (g : @Quiver.Hom O H b c) :
+    (D.singletonFunctor a c).mapIso
+        (@Bicategory.whiskerRightIso R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ f f' e g) =
+      (R.mulIso f g).symm ≪≫
+        D.hCompIso ((D.singletonFunctor a b).mapIso e)
+          (Iso.refl (⟨@Quiver.Hom.toPath O H b c g⟩ : D.HorizontalGlobular b c)) ≪≫
+        R.mulIso f' g := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  -- Both sides expand through `InducedCategory` and `HorizontalBicategory` to the same cell
+  -- composite.
+  simp only [Iso.symm_hom, Iso.trans_hom, HorizontalGlobular.comp_cell, hCompIso_hom_cell,
+    Iso.refl_hom, HorizontalGlobular.id_cell]
+  rfl
+
+/-- The singleton image of the induced left unitor expands through the binary and nullary
+comparisons and the left path-identity transport. -/
+theorem singletonFunctor_mapIso_leftUnitor {a b : O} (f : @Quiver.Hom O H a b) :
+    (D.singletonFunctor a b).mapIso
+        (@CategoryTheory.Bicategory.leftUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f) =
+      (R.mulIso (R.unit a) f).symm ≪≫
+        D.hCompIso (R.unitIso a).symm
+          (Iso.refl (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b)) ≪≫
+        eqToIso (congrArg HorizontalGlobular.mk
+          (Category.id_comp (self := pathCategory O H) (@Quiver.Hom.toPath O H a b f))) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  -- Both sides expand through `InducedCategory` and `HorizontalBicategory` to the same cell
+  -- composite.
+  simp only [Iso.symm_hom, eqToIso.hom, Iso.trans_hom, HorizontalGlobular.comp_cell,
+    hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell, HorizontalGlobular.eqToHom_cell]
+  rfl
+
+/-- The singleton image of the induced right unitor expands through the binary and nullary
+comparisons and the right path-identity transport. -/
+theorem singletonFunctor_mapIso_rightUnitor {a b : O} (f : @Quiver.Hom O H a b) :
+    (D.singletonFunctor a b).mapIso
+        (@CategoryTheory.Bicategory.rightUnitor R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ f) =
+      (R.mulIso f (R.unit b)).symm ≪≫
+        D.hCompIso (Iso.refl (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b))
+          (R.unitIso b).symm ≪≫
+        eqToIso (congrArg HorizontalGlobular.mk
+          (Category.comp_id (self := pathCategory O H) (@Quiver.Hom.toPath O H a b f))) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  -- Both sides expand through `InducedCategory` and `HorizontalBicategory` to the same cell
+  -- composite.
+  simp only [Iso.symm_hom, eqToIso.hom, Iso.trans_hom, HorizontalGlobular.comp_cell,
+    hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell, HorizontalGlobular.eqToHom_cell]
+  rfl
+
+/-- The singleton image of the induced associator expands through the four binary comparisons and
+the path-associativity transport. -/
+theorem singletonFunctor_mapIso_associator_eq_hCompIso {a b c d : O}
+    (f : @Quiver.Hom O H a b) (g : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d) :
+    (D.singletonFunctor a d).mapIso
+        (@CategoryTheory.Bicategory.associator R.GeneratorBicategory _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ f g h) =
+      (R.mulIso (R.mul f g) h).symm ≪≫
+        D.hCompIso (R.mulIso f g).symm
+          (Iso.refl (⟨@Quiver.Hom.toPath O H c d h⟩ : D.HorizontalGlobular c d)) ≪≫
+        eqToIso (congrArg HorizontalGlobular.mk
+          (Category.assoc (self := pathCategory O H)
+            (@Quiver.Hom.toPath O H a b f) (@Quiver.Hom.toPath O H b c g)
+            (@Quiver.Hom.toPath O H c d h))) ≪≫
+        D.hCompIso (Iso.refl (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b))
+          (R.mulIso g h) ≪≫
+        R.mulIso f (R.mul g h) := by
+  apply Iso.ext
+  apply HorizontalGlobular.hom_ext
+  -- Both sides expand through `InducedCategory` and `HorizontalBicategory` to the same cell
+  -- composite.
+  simp only [Iso.symm_hom, eqToIso.hom, Iso.trans_hom, HorizontalGlobular.comp_cell,
+    hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell, HorizontalGlobular.eqToHom_cell]
   rfl
 
 end HorizontalRepresentation
