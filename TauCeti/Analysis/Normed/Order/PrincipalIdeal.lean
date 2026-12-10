@@ -41,7 +41,7 @@ variable (u : E)
 /-- **Definition 2.11.** The principal ideal of `u`, as a submodule. -/
 @[expose] def principalOrderIdealSubmodule [Fact (0 ≤ u)] : Submodule ℝ E where
   carrier := {v | ∃ α : ℝ, |v| ≤ α • u}
-  zero_mem' := ⟨0, by simp⟩
+  zero_mem' := ⟨1, by simpa using (Fact.out : 0 ≤ u)⟩
   add_mem' := by
     rintro v w ⟨α, hα⟩ ⟨β, hβ⟩
     exact ⟨α + β, (abs_add_le v w).trans (by rw [add_smul]; exact add_le_add hα hβ)⟩
