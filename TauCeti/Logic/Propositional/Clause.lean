@@ -114,6 +114,12 @@ theorem cnfOfLists_cons [DecidableEq V] (C : List (Literal V)) (F : List (List (
     cnfOfLists (C :: F) = insert C.toFinset (cnfOfLists F) := by
   simp [cnfOfLists]
 
+/-- Appending two presentations takes the union of their clause sets. -/
+@[simp]
+theorem cnfOfLists_append [DecidableEq V] (F G : List (List (Literal V))) :
+    cnfOfLists (F ++ G) = cnfOfLists F ∪ cnfOfLists G := by
+  simp [cnfOfLists]
+
 /-- A clause belongs to a presentation exactly when one of its lists presents that clause. -/
 @[simp]
 theorem mem_cnfOfLists_iff [DecidableEq V] {F : List (List (Literal V))} {D : Clause V} :

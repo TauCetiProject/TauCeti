@@ -33,4 +33,26 @@ theorem encodeCNF_mem_satLang_iff (F : List (List (Std.Sat.Literal ℕ))) :
     encodeCNF F ∈ satLang ↔ Satisfiable (cnfOfLists F : Set (Clause ℕ)) := by
   simp [mem_satLang_iff, encodeCNF_injective.eq_iff]
 
+/-- The language of satisfiable CNF codes with at most `k` distinct literals per clause. -/
+def kSatLang (k : ℕ) : Language Bool :=
+  {bits | ∃ F, encodeCNF F = bits ∧ (∀ C ∈ cnfOfLists F, C.card ≤ k) ∧
+    Satisfiable (cnfOfLists F : Set (Clause ℕ))}
+
+/-- Membership in bounded-width SAT is witnessed by a satisfiable presentation of that width. -/
+theorem mem_kSatLang_iff {k : ℕ} {bits : List Bool} :
+    bits ∈ kSatLang k ↔ ∃ F, encodeCNF F = bits ∧ (∀ C ∈ cnfOfLists F, C.card ≤ k) ∧
+      Satisfiable (cnfOfLists F : Set (Clause ℕ)) := by
+  rfl
+
+@[simp]
+theorem encodeCNF_mem_kSatLang_iff (k : ℕ) (F : List (List (Std.Sat.Literal ℕ))) :
+    encodeCNF F ∈ kSatLang k ↔ (∀ C ∈ cnfOfLists F, C.card ≤ k) ∧
+      Satisfiable (cnfOfLists F : Set (Clause ℕ)) := by
+  simp [mem_kSatLang_iff, encodeCNF_injective.eq_iff]
+
+@[simp]
+theorem nil_notMem_kSatLang (k : ℕ) : [] ∉ kSatLang k := by
+  rintro ⟨F, hF, _⟩
+  cases F <;> simp at hF
+
 end TauCeti.Propositional

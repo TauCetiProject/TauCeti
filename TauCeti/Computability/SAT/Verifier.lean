@@ -156,11 +156,9 @@ private theorem foldl_lit (w : List Bool) (v : ℕ) (b sat all : Bool) :
     ((true :: encodeLit (v, b)).foldl (advance w) ⟨⟨.literal, sat, all⟩, []⟩) =
       ⟨⟨.literal, sat || (CertificateSearch.search (Computability.encodeNat v) w == b),
         all⟩, []⟩ := by
-  have hcanon : (Computability.encodeNat v).getLast?.getD true = true := by
-    obtain h | h := Computability.mem_range_encodeNat_iff.mp ⟨v, rfl⟩ <;> simp [h]
   simp only [encodeLit_def, BitString.delim_eq_flatMap, List.foldl_cons, advance_literal_true,
-    advance_sign, List.foldl_append, foldl_num, hcanon, List.append_nil,
-    List.foldl_nil, advance_numeral_close, List.reverse_reverse]
+    advance_sign, List.foldl_append, foldl_num, Computability.getLast?_encodeNat_getD,
+    List.append_nil, List.foldl_nil, advance_numeral_close, List.reverse_reverse]
 
 private def assignment (w : List Bool) (v : ℕ) : Bool :=
   CertificateSearch.search (Computability.encodeNat v) w
