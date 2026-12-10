@@ -455,6 +455,11 @@ theorem reverseOpEquiv_unop_reverseOpEquiv (a : QuiverHeckeAlgebra P n) :
   simpa only [reverseOpEquiv_symm_apply, unop_op] using
     (reverseOpEquiv P n).apply_symm_apply (op a)
 
+/-- Horizontal reflection fixes a power of a dot multiplied by a sequence idempotent. -/
+theorem unop_reverseOpEquiv_y_pow_mul_e (r : Fin n) (m : ℕ) (i : Fin n → I) :
+    unop (reverseOpEquiv P n (y r ^ m * e i)) = y r ^ m * e i := by
+  simp [← ((commute_y_e r i).pow_left m).eq]
+
 end Horizontal
 
 section Vertical
