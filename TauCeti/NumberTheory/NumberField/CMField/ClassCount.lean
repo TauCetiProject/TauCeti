@@ -24,7 +24,8 @@ prerequisite to using the bound.
 ## Provenance
 
 * This is the counting step of `New.Space.card_stdClasses_le` in
-  `New/UpperBound/Size/ClassCount.lean` of [lsernau/grh-lean][short-proof].
+  `New/UpperBound/Size/ClassCount.lean` of [lsernau/grh-lean][short-proof],
+  revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 * Ports the approach of @sqrt-of-2,
   [Tau Ceti PR #49068](https://github.com/TauCetiProject/TauCeti/pull/49068).
 
