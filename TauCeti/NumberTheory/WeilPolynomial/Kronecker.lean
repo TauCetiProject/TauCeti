@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.NumberTheory.MahlerMeasure
-import TauCeti.Analysis.Polynomial.MahlerMeasurePow
+import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.NumberTheory.WeilPolynomial.Cyclotomic
 
 /-!
