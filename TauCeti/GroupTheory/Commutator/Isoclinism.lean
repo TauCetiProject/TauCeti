@@ -27,6 +27,12 @@ than isomorphism: a group `G` is isoclinic to `G × A` for every commutative gro
 
 ## Main statements
 
+* `TauCeti.Isoclinic.refl`, `TauCeti.Isoclinic.symm`, `TauCeti.Isoclinic.trans`: isoclinism is
+  an equivalence relation.
+* `TauCeti.isoclinic_prod`: a group `G` is isoclinic to `G × A` for every commutative group `A`.
+* `TauCeti.Isoclinic.nonempty_centralQuotient_mulEquiv`,
+  `TauCeti.Isoclinic.nonempty_commutator_mulEquiv`: isoclinic groups have isomorphic central
+  quotients and isomorphic commutator subgroups.
 * `TauCeti.Isoclinism.centralQuotient_mk_coe`: on the commutator subgroup, the isomorphism of
   central quotients is induced by the isomorphism of commutator subgroups.
 * `TauCeti.Isoclinism.coe_derived_mem_lowerCentralSeries_iff`,

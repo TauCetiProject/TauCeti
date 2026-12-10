@@ -164,11 +164,10 @@ end TauCeti
 
 /-- Isomorphic groups have the same derived length. -/
 theorem MulEquiv.derivedLength_eq {G G' : Type*} [Group G] [Group G'] (e : G ≃* G') :
-    TauCeti.derivedLength G = TauCeti.derivedLength G' := by
-  refine congrArg sInf (Set.ext fun n ↦ ?_)
-  simp only [Set.mem_ofPred_eq,
-    ← Subgroup.map_derivedSeries_eq (f := e.toMonoidHom) e.surjective n,
-    map_eq_bot_iff_of_injective (f := e.toMonoidHom) _ e.injective]
+    TauCeti.derivedLength G = TauCeti.derivedLength G' :=
+  TauCeti.derivedLength_eq_of_forall_derivedSeries_eq_bot_iff fun n ↦ by
+    rw [← Subgroup.map_derivedSeries_eq (f := e.toMonoidHom) e.surjective n,
+      map_eq_bot_iff_of_injective (f := e.toMonoidHom) _ e.injective]
 
 namespace TauCeti
 
