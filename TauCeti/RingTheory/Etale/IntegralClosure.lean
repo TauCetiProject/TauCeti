@@ -7,11 +7,13 @@ module
 
 public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
+public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Spectrum.Maximal.Defs
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.Etale.Idempotent
 import TauCeti.RingTheory.IntegralClosure.ReducedArtinian
+import TauCeti.RingTheory.Localization.Integral
 import TauCeti.RingTheory.Smooth.IntegralClosure
 import TauCeti.RingTheory.Unramified.Field
 
@@ -41,9 +43,15 @@ idempotent cutting out `L` keeps it integral.
 * `AlgHom.integralClosure_eq_range_of_surjective`: the integral closure of `R` in a quotient `L`
   of `K ⊗[R] S` is the image of `S`.
 * `AlgHom.etale_integralClosure_of_surjective`: this integral closure is étale over `R`.
+* `AlgHom.formallyEtale_localizationAway_integralClosure_of_surjective`: if instead `R` is an
+  integrally closed domain with fraction field `K`, `x ≠ 0` in `R`, and `S` is finite étale over
+  `R_x`, then for a field quotient `L` of `K ⊗[R_x] S` the integral closure of `R` in `L` is
+  formally étale over `R` after inverting `x`.
 * `TauCeti.IsIntegralClosure.equivPiIntegralClosureQuotient`: if `R` is integrally closed in a
   field `K`, `S` is étale over `R`, and `C` is the integral closure of `A` in `S`, then
   `C ≃ₐ[A] ∀ m : MaximalSpectrum (K ⊗[R] S), integralClosure A ((K ⊗[R] S) ⧸ m.asIdeal)`.
+* `TauCeti.IsIntegralClosure.isIntegrallyClosedIn_tensorProduct`: in the same situation, `C` is
+  integrally closed in the generic fibre `K ⊗[R] S`.
 
 ## References
 
@@ -139,6 +147,48 @@ theorem etale_integralClosure_of_surjective (χ : K ⊗[R] S →ₐ[K] L)
 
 end IntegralClosure
 
+section AwayEtale
+
+/-- **The integral closure in a field factor is étale away from `x`.** Let `R` be an integrally
+closed domain with fraction field `K`, let `x ≠ 0` in `R`, let `S` be a finite étale algebra over
+`R_x`, and let `χ` map `K ⊗[R_x] S` onto a field `L`. Then the localization at `x` of the integral
+closure of `R` in `L` is formally étale over `R`. -/
+theorem formallyEtale_localizationAway_integralClosure_of_surjective {R K : Type*} [CommRing R]
+    [IsDomain R] [IsIntegrallyClosed R] [Field K] [Algebra R K] [IsFractionRing R K] {x : R}
+    [Algebra (Localization.Away x) K] [IsScalarTower R (Localization.Away x) K]
+    {S : Type*} [CommRing S] [Algebra (Localization.Away x) S]
+    [Algebra.Etale (Localization.Away x) S] [Module.Finite (Localization.Away x) S]
+    {L : Type*} [Field L] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
+    (χ : K ⊗[Localization.Away x] S →ₐ[K] L) (hχ : Function.Surjective χ) (hx : x ≠ 0) :
+    Algebra.FormallyEtale R (Localization.Away (algebraMap R (integralClosure R L) x)) := by
+  let Rx := Localization.Away x
+  have hle : Submonoid.powers x ≤ nonZeroDivisors R :=
+    Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero hx)
+  have : IsDomain Rx := IsLocalization.isDomain_of_le_nonZeroDivisors Rx hle
+  have : IsIntegrallyClosed Rx := isIntegrallyClosed_of_isLocalization Rx (.powers x) hle
+  have : IsFractionRing Rx K :=
+    IsFractionRing.isFractionRing_of_isDomain_of_isLocalization (.powers x) Rx K
+  have : IsIntegrallyClosedIn Rx K := (isIntegrallyClosed_iff_isIntegrallyClosedIn K).mp ‹_›
+  let _ : Algebra Rx L := ((algebraMap K L).comp (algebraMap Rx K)).toAlgebra
+  have : IsScalarTower Rx K L := .of_algebraMap_eq' rfl
+  have : IsScalarTower R Rx L := .to₁₂₄ R Rx K L
+  let B := integralClosure R L
+  let Bx := integralClosure Rx L
+  have : Algebra.Etale Rx Bx := χ.etale_integralClosure_of_surjective hχ
+  let _ := TauCeti.integralClosureMapAlgebra R L Rx L
+  have := TauCeti.isScalarTower_integralClosureMapAlgebra_right R L Rx L
+  have := TauCeti.isScalarTower_integralClosureMapAlgebra_left R L Rx L
+  -- The integral closure `Bx` of `R_x`, étale over `R_x`, is the localization of `B` at `x`.
+  have : IsLocalization (Algebra.algebraMapSubmonoid B (.powers x)) Bx :=
+    TauCeti.isLocalization_algebraMapSubmonoid_of_isIntegralClosure (Rₘ := Rx) (L := L)
+  rw [Algebra.algebraMapSubmonoid_powers] at this
+  have : Algebra.FormallyEtale R Rx := .of_isLocalization (.powers x)
+  have : Algebra.FormallyEtale R Bx := .comp R Rx Bx
+  exact .of_equiv ((IsLocalization.algEquiv (.powers (algebraMap R B x))
+    (Localization.Away (algebraMap R B x)) Bx).symm.restrictScalars R)
+
+end AwayEtale
+
 end AlgHom
 
 namespace TauCeti.IsIntegralClosure
@@ -193,6 +243,31 @@ noncomputable def equivPiIntegralClosureQuotient :
   (AlgEquiv.ofBijective (toIntegralClosureTensor A R K S C)
     (bijective_toIntegralClosureTensor A R K S C)).trans <|
     IsArtinianRing.integralClosureEquivPi A (K ⊗[R] S)
+
+include A in
+/-- **An integral closure in an étale algebra is integrally closed in the generic fibre.** Let `R`
+be an `A`-algebra that is integrally closed in a field `K`, let `S` be an étale `R`-algebra, and
+let `C` be the integral closure of `A` in `S`. Then `C` is integrally closed in `K ⊗[R] S`, through
+`c ↦ 1 ⊗ₜ[R] algebraMap C S c`. -/
+theorem isIntegrallyClosedIn_tensorProduct :
+    letI : Algebra C (K ⊗[R] S) :=
+      (Algebra.TensorProduct.includeRight.toRingHom.comp (algebraMap C S)).toAlgebra
+    IsIntegrallyClosedIn C (K ⊗[R] S) := by
+  let _ : Algebra C (K ⊗[R] S) :=
+    (Algebra.TensorProduct.includeRight.toRingHom.comp (algebraMap C S)).toAlgebra
+  have : Algebra.IsIntegral A C := IsIntegralClosure.isIntegral_algebra A S
+  have : IsScalarTower A C (K ⊗[R] S) := .of_algebraMap_eq fun a ↦ by
+    -- The structure map `C → K ⊗[R] S` is `includeRight ∘ algebraMap C S` by construction.
+    change _ = Algebra.TensorProduct.includeRight (algebraMap C S (algebraMap A C a))
+    rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply A R S,
+      AlgHom.commutes, ← IsScalarTower.algebraMap_apply]
+  -- The structure map `C → K ⊗[R] S` is `c ↦ 1 ⊗ₜ c` by construction.
+  have hmap (c : C) : algebraMap C (K ⊗[R] S) c = 1 ⊗ₜ[R] algebraMap C S c := rfl
+  have hbij := bijective_toIntegralClosureTensor A R K S C
+  refine isIntegrallyClosedIn_iff.mpr ⟨fun c₁ c₂ h ↦ hbij.1 (Subtype.ext ?_), fun {z} hz ↦ ?_⟩
+  · simpa [hmap] using h
+  · obtain ⟨c, hc⟩ := hbij.2 ⟨z, isIntegral_trans z hz⟩
+    exact ⟨c, by simpa [hmap] using congrArg Subtype.val hc⟩
 
 variable {A R K S C} in
 /-- Evaluating `TauCeti.IsIntegralClosure.equivPiIntegralClosureQuotient` at a maximal ideal `m` of
