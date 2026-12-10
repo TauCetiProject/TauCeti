@@ -107,36 +107,45 @@ def isoOfEquiv (e : X.datum.Equiv Y.datum) : X ≅ Y where
   hom_inv_id := by ext x; simp
   inv_hom_id := by ext y; simp
 
+/-- The forward map of the categorical isomorphism induced by an equivalence. -/
+@[simp]
+theorem isoOfEquiv_hom_hom_apply (e : X.datum.Equiv Y.datum) (x : X.carrier) :
+    (isoOfEquiv e).hom.hom x = e x := e.toHom_apply x
+
+/-- The inverse map of the categorical isomorphism induced by an equivalence. -/
+@[simp]
+theorem isoOfEquiv_inv_hom_apply (e : X.datum.Equiv Y.datum) (y : Y.carrier) :
+    (isoOfEquiv e).inv.hom y = e.symm y := e.symm.toHom_apply y
+
+/-- The inverse of a categorical isomorphism undoes its forward map pointwise. -/
+@[simp]
+theorem hom_inv_id_apply (e : X ≅ Y) (x : X.carrier) :
+    e.inv.hom (e.hom.hom x) = x := by
+  simpa only [hom_comp, SkewLatticeDatum.Hom.comp_apply, hom_id,
+    SkewLatticeDatum.Hom.id_apply] using congrArg (fun f : X ⟶ X ↦ f.hom x) e.hom_inv_id
+
+/-- The forward map of a categorical isomorphism undoes its inverse pointwise. -/
+@[simp]
+theorem inv_hom_id_apply (e : X ≅ Y) (y : Y.carrier) :
+    e.hom.hom (e.inv.hom y) = y := hom_inv_id_apply e.symm y
+
 /-- A categorical isomorphism induces a `SkewLatticeDatum.Equiv`. -/
 def equivOfIso (e : X ≅ Y) : X.datum.Equiv Y.datum where
   toLinearEquiv :=
     { e.hom.hom.toLinearMap with
       invFun := e.inv.hom
-      left_inv := fun x ↦ by
-        have h := congrArg (fun f : X ⟶ X ↦ f.hom x) e.hom_inv_id
-        simp only [hom_comp, SkewLatticeDatum.Hom.comp_apply, hom_id,
-          SkewLatticeDatum.Hom.id_apply] at h
-        exact h
-      right_inv := fun y ↦ by
-        have h := congrArg (fun f : Y ⟶ Y ↦ f.hom y) e.inv_hom_id
-        simp only [hom_comp, SkewLatticeDatum.Hom.comp_apply, hom_id,
-          SkewLatticeDatum.Hom.id_apply] at h
-        exact h }
-  map_unfrozen_iff x := by
-    refine ⟨fun hx ↦ ?_, fun hx ↦ e.hom.hom.map_unfrozen hx⟩
-    have hinv := e.inv.hom.map_unfrozen hx
-    have h := congrArg (fun f : X ⟶ X ↦ f.hom x) e.hom_inv_id
-    simp only [hom_comp, SkewLatticeDatum.Hom.comp_apply, hom_id,
-      SkewLatticeDatum.Hom.id_apply] at h
-    simpa [h] using hinv
-  map_dualSublattice_iff x := by
-    refine ⟨fun hx ↦ ?_, fun hx ↦ e.hom.hom.map_dualSublattice hx⟩
-    have hinv := e.inv.hom.map_dualSublattice hx
-    have h := congrArg (fun f : X ⟶ X ↦ f.hom x) e.hom_inv_id
-    simp only [hom_comp, SkewLatticeDatum.Hom.comp_apply, hom_id,
-      SkewLatticeDatum.Hom.id_apply] at h
-    simpa [h] using hinv
+      left_inv := hom_inv_id_apply e
+      right_inv := inv_hom_id_apply e }
+  map_unfrozen_iff x :=
+    ⟨fun hx ↦ by simpa using e.inv.hom.map_unfrozen hx, e.hom.hom.map_unfrozen⟩
+  map_dualSublattice_iff x :=
+    ⟨fun hx ↦ by simpa using e.inv.hom.map_dualSublattice hx, e.hom.hom.map_dualSublattice⟩
   map_form x y := e.hom.hom.map_form x y
+
+/-- The equivalence induced by a categorical isomorphism acts by its forward map. -/
+@[simp]
+theorem equivOfIso_apply (e : X ≅ Y) (x : X.carrier) :
+    equivOfIso e x = e.hom.hom x := (rfl)
 
 /-- The forgetful functor sending a skew lattice datum to its underlying abelian group. -/
 def forgetLattice : SkewLatticeDatumCat.{u} ⥤ AddCommGrpCat.{u} where

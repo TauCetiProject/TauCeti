@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Algebra.PositiveDegrees.Basis
 import TauCeti.Algebra.PositiveDegrees.Grading
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 
@@ -187,15 +188,9 @@ theorem rayMultiplier_basis (i : I) : d.rayMultiplier (B.basis i) = B.weight i :
 @[simp]
 theorem rayGenerator_basis (i : I) :
     (d.rayGenerator (B.basis i) : N) = B.weight i • B.basis i := by
-  have h : (1 ⊗ₜ[ℤ] (d.rayGenerator (B.basis i) : N) : ℚ ⊗[ℤ] N) =
-      1 ⊗ₜ[ℤ] (B.weight i • B.basis i) := by
-    rw [← d.rayMultiplier_smul_tmul, B.rayMultiplier_basis,
-      Nat.cast_smul_eq_nsmul, ← natCast_zsmul, ← TensorProduct.tmul_smul, natCast_zsmul]
-  refine B.basis.repr.injective (Finsupp.ext fun j ↦ Int.cast_injective (α := ℚ) ?_)
-  have hq := congrArg (fun z ↦ (B.basis.baseChange ℚ).repr z j) h
-  simp only [Module.Basis.baseChange_repr_tmul, map_nsmul, B.basis.repr_self, Finsupp.smul_single,
-    nsmul_eq_mul, mul_one, zsmul_eq_mul] at hq ⊢
-  exact_mod_cast hq
+  obtain ⟨k, _, hk, hgen⟩ := d.exists_pos_nat_rayMultiplier_of_isPrimitive (B.basis.isPrimitive i)
+  have heq : k = B.weight i := Nat.cast_injective (R := ℚ) (hk.symm.trans (B.rayMultiplier_basis i))
+  rwa [heq] at hgen
 
 /-- An adapted basis is uniquely determined by its underlying `ℤ`-basis of `N`. -/
 @[ext]
@@ -214,7 +209,7 @@ theorem ext {B₁ B₂ : d.AdaptedBasis I} (h : B₁.basis = B₂.basis) : B₁ 
   rfl
 
 /-- If either `i` or `j` is unfrozen, then `{B.basis i, B.basis j} * B.weight j` is an integer. -/
-theorem form_basis_mul_weight_den {i j : I}
+theorem form_basis_mul_weight_den_eq_one {i j : I}
     (h : i ∈ B.unfrozenIndex ∨ j ∈ B.unfrozenIndex) :
     (d.form (B.basis i) (B.basis j) * (B.weight j : ℚ)).den = 1 := by
   have hmul : d.form (B.basis i) (B.basis j) * (B.weight j : ℚ) =
@@ -222,44 +217,44 @@ theorem form_basis_mul_weight_den {i j : I}
     rw [map_nsmul, nsmul_eq_mul, mul_comm]
   rw [hmul]
   rcases h with hi | hj
-  · exact d.form_unfrozen_dualSublattice_den ((B.basis_mem_unfrozen_iff i).mpr hi)
+  · exact d.form_unfrozen_dualSublattice_den_eq_one ((B.basis_mem_unfrozen_iff i).mpr hi)
       (B.weight_smul_basis_mem j)
-  · exact d.form_unfrozen_inf_dualSublattice_den (B.basis i)
+  · exact d.form_unfrozen_inf_dualSublattice_den_eq_one (B.basis i)
       ⟨d.unfrozen.nsmul_mem ((B.basis_mem_unfrozen_iff j).mpr hj) _, B.weight_smul_basis_mem j⟩
 
 section DualBasis
 
 /-- The `ℤ`-basis of `M° = Hom(N°, ℤ)` dual to `B.dualSublatticeBasis`. -/
-def dualBasis : Module.Basis I ℤ (Module.Dual ℤ d.dualSublattice) :=
+def dualSublatticeDualBasis : Module.Basis I ℤ (Module.Dual ℤ d.dualSublattice) :=
   haveI := B.finite_index
   by classical exact B.dualSublatticeBasis.dualBasis
 
-/-- Coordinates of `φ ∈ M°` in `B.dualBasis` are its values on `B.dualSublatticeBasis i`. -/
+/-- The coordinates of `φ ∈ M°` in the dual basis are its values on `B.dualSublatticeBasis`. -/
 @[simp]
-theorem dualBasis_repr (φ : Module.Dual ℤ d.dualSublattice) (i : I) :
-    B.dualBasis.repr φ i = φ (B.dualSublatticeBasis i) := by
+theorem dualSublatticeDualBasis_repr (φ : Module.Dual ℤ d.dualSublattice) (i : I) :
+    B.dualSublatticeDualBasis.repr φ i = φ (B.dualSublatticeBasis i) := by
   have := B.finite_index
   classical
-  rw [dualBasis]
+  rw [dualSublatticeDualBasis]
   exact B.dualSublatticeBasis.dualBasis_repr φ i
 
-/-- Evaluating `B.dualBasis i` on `B.dualSublatticeBasis j` gives `1` if `j = i` and `0`
-otherwise. -/
-theorem dualBasis_apply_dualSublatticeBasis [DecidableEq I] (i j : I) :
-    B.dualBasis i (B.dualSublatticeBasis j) = if j = i then 1 else 0 := by
-  rw [← B.dualBasis_repr, B.dualBasis.repr_self, Finsupp.single_apply]
+/-- Evaluating `B.dualSublatticeDualBasis i` on `B.dualSublatticeBasis j` gives `1` if `j = i`
+and `0` otherwise. -/
+theorem dualSublatticeDualBasis_apply [DecidableEq I] (i j : I) :
+    B.dualSublatticeDualBasis i (B.dualSublatticeBasis j) = if j = i then 1 else 0 := by
+  rw [← B.dualSublatticeDualBasis_repr, B.dualSublatticeDualBasis.repr_self, Finsupp.single_apply]
   exact if_congr eq_comm rfl rfl
 
-/-- Pairing `B.basis i` with `B.dualBasis j` gives `(B.weight i)⁻¹` on the diagonal and `0` off
-the diagonal. -/
-theorem pair_basis_dualBasis [DecidableEq I] (i j : I) :
-    d.pair (B.basis i) (B.dualBasis j) = if i = j then (B.weight i : ℚ)⁻¹ else 0 := by
+/-- Pairing `B.basis i` with `B.dualSublatticeDualBasis j` gives `(B.weight i)⁻¹` on the diagonal
+and `0` off the diagonal. -/
+theorem pair_basis_dualSublatticeDualBasis [DecidableEq I] (i j : I) :
+    d.pair (B.basis i) (B.dualSublatticeDualBasis j) = if i = j then (B.weight i : ℚ)⁻¹ else 0 := by
   rw [d.pair_eq_div_of_nsmul_mem (B.weight_pos i).ne' (B.weight_smul_basis_mem i)]
   have hsub : (⟨B.weight i • B.basis i, B.weight_smul_basis_mem i⟩ : d.dualSublattice) =
       B.dualSublatticeBasis i := by
     ext1
     simp
-  rw [hsub, B.dualBasis_apply_dualSublatticeBasis j i]
+  rw [hsub, B.dualSublatticeDualBasis_apply j i]
   split_ifs with h
   · rw [h, Int.cast_one, one_div]
   · simp
@@ -267,7 +262,7 @@ theorem pair_basis_dualBasis [DecidableEq I] (i j : I) :
 /-- Explicit expansion of `d.pair n φ` in the adapted basis `B` and its dual basis. -/
 theorem pair_eq_sum [Fintype I] (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ =
-      ∑ i, (B.basis.repr n i : ℚ) * (B.dualBasis.repr φ i : ℚ) / (B.weight i : ℚ) := by
+      ∑ i, (B.basis.repr n i : ℚ) * (B.dualSublatticeDualBasis.repr φ i : ℚ) / B.weight i := by
   classical
   have hn : d.pair n φ = ∑ i, (B.basis.repr n i : ℚ) * d.pair (B.basis i) φ := by
     conv_lhs => rw [← B.basis.sum_repr n]
@@ -275,12 +270,13 @@ theorem pair_eq_sum [Fintype I] (n : N) (φ : Module.Dual ℤ d.dualSublattice) 
   rw [hn]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   have hφ : d.pair (B.basis i) φ =
-      ∑ j, (B.dualBasis.repr φ j : ℚ) * d.pair (B.basis i) (B.dualBasis j) := by
-    conv_lhs => rw [← B.dualBasis.sum_repr φ]
+      ∑ j, (B.dualSublatticeDualBasis.repr φ j : ℚ) *
+        d.pair (B.basis i) (B.dualSublatticeDualBasis j) := by
+    conv_lhs => rw [← B.dualSublatticeDualBasis.sum_repr φ]
     simp only [map_sum, map_zsmul, zsmul_eq_mul]
   rw [hφ]
-  simp only [B.pair_basis_dualBasis, mul_ite, mul_zero, Finset.sum_ite_eq, Finset.mem_univ,
-    ite_true]
+  simp only [B.pair_basis_dualSublatticeDualBasis, mul_ite, mul_zero, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
   ring
 
 end DualBasis
@@ -302,35 +298,38 @@ theorem mem_posMonoid_iff {n : N} :
       (∀ i, 0 ≤ B.basis.repr n i) ∧ (∀ i, i ∉ B.unfrozenIndex → B.basis.repr n i = 0) :=
   Iff.rfl
 
+/-- Every element of `B.posMonoid` lies in the unfrozen sublattice `N_uf`. -/
+theorem mem_unfrozen_of_mem_posMonoid {n : N} (hn : n ∈ B.posMonoid) : n ∈ d.unfrozen :=
+  B.mem_unfrozen_iff.mpr fun i hni ↦ by_contra fun hi ↦ hni (hn.2 i hi)
+
 /-- `B.posMonoid` is the additive submonoid generated by the unfrozen basis vectors. -/
 theorem posMonoid_eq_closure :
     B.posMonoid = AddSubmonoid.closure (B.basis '' B.unfrozenIndex) := by
   classical
   have := B.finite_index
-  let := Fintype.ofFinite I
-  apply le_antisymm
-  · intro n hn
-    rw [← B.basis.sum_repr n]
-    refine AddSubmonoid.sum_mem _ fun i _ ↦ ?_
-    by_cases hi : i ∈ B.unfrozenIndex
-    · have hnn : 0 ≤ B.basis.repr n i := hn.1 i
-      have hmem := AddSubmonoid.nsmul_mem (AddSubmonoid.closure (B.basis '' B.unfrozenIndex))
-        (AddSubmonoid.subset_closure ⟨i, hi, rfl⟩) (B.basis.repr n i).toNat
-      simpa only [← Nat.cast_smul_eq_nsmul ℤ, Int.toNat_of_nonneg hnn] using hmem
-    · rw [hn.2 i hi, zero_smul]
-      exact zero_mem _
-  · refine AddSubmonoid.closure_le.2 ?_
-    rintro _ ⟨i, hi, rfl⟩
-    refine ⟨fun j ↦ ?_, fun j hj ↦ ?_⟩
-    · simp [B.basis.repr_self, Finsupp.single_apply, ite_nonneg]
-    · rw [B.basis.repr_self, Finsupp.single_apply]
-      split_ifs with hij
-      · exact absurd (hij ▸ hi) hj
-      · rfl
-
-/-- Every element of `B.posMonoid` lies in the unfrozen sublattice `N_uf`. -/
-theorem mem_unfrozen_of_mem_posMonoid {n : N} (hn : n ∈ B.posMonoid) : n ∈ d.unfrozen :=
-  B.mem_unfrozen_iff.mpr fun i hni ↦ by_contra fun hi ↦ hni (hn.2 i hi)
+  let := Fintype.ofFinite B.unfrozenIndex
+  have hmap : B.posMonoid =
+      B.unfrozenBasis.positiveDegrees.monoid.map d.unfrozen.subtype.toAddMonoidHom := by
+    ext n
+    constructor
+    · intro hn
+      refine ⟨⟨n, B.mem_unfrozen_of_mem_posMonoid hn⟩, ?_, rfl⟩
+      exact (B.unfrozenBasis.mem_positiveDegrees_monoid _).2 fun i ↦ by
+        simpa only [B.unfrozenBasis_repr] using hn.1 i
+    · rintro ⟨x, hx, rfl⟩
+      have hnonneg := (B.unfrozenBasis.mem_positiveDegrees_monoid x).1 hx
+      have hzero i (hi : i ∉ B.unfrozenIndex) : B.basis.repr x.val i = 0 := by
+        by_contra hne
+        exact hi (B.mem_unfrozen_iff.mp x.property i hne)
+      rw [LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply]
+      exact ⟨fun i ↦ by
+        by_cases hi : i ∈ B.unfrozenIndex
+        · simpa only [B.unfrozenBasis_repr] using hnonneg ⟨i, hi⟩
+        · rw [hzero i hi], hzero⟩
+  rw [hmap, B.unfrozenBasis.positiveDegrees_monoid_eq_closure, AddMonoidHom.map_mclosure,
+    ← Set.range_comp]
+  congr 1
+  simp [Function.comp_def, ← Set.image_eq_range]
 
 /-- The set `N_B^+ \ {0}` of nonzero positive lattice vectors. -/
 def posSet : Set N :=
@@ -354,70 +353,61 @@ private theorem constr_indicator_eq_sum_of_mem_posMonoid [Fintype I] {n : N}
   · rw [mul_one]
   · rw [mul_zero, hn.2 i hi]
 
+private theorem posMonoid_fg : B.posMonoid.FG := by
+  have := B.finite_index
+  rw [B.posMonoid_eq_closure]
+  exact (AddSubmonoid.fg_iff _).mpr ⟨_, rfl, (Set.toFinite B.unfrozenIndex).image B.basis⟩
+
+private theorem constr_indicator_pos {n : N} (hn : n ∈ B.posMonoid) (hn0 : n ≠ 0) :
+    0 < (B.basis.constr ℤ (Set.indicator B.unfrozenIndex (fun _ ↦ (1 : ℤ)))) n := by
+  classical
+  have := B.finite_index
+  let := Fintype.ofFinite I
+  obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp (B.basis.repr.injective.ne hn0)
+  rw [map_zero, Finsupp.zero_apply] at hi
+  rw [B.constr_indicator_eq_sum_of_mem_posMonoid hn]
+  exact Finset.sum_pos' (fun j _ ↦ hn.1 j)
+    ⟨i, Finset.mem_univ i, lt_of_le_of_ne (hn.1 i) hi.symm⟩
+
 /-- Total unfrozen coordinate degree on `B.posMonoid`, making it `PositiveDegrees N`. -/
-def positiveDegrees : PositiveDegrees N where
-  monoid := B.posMonoid
-  degree := (B.basis.constr ℤ (Set.indicator B.unfrozenIndex (fun _ ↦ (1 : ℤ)))).toAddMonoidHom
-  degree_pos {n} hn hn0 := by
-    classical
-    have := B.finite_index
-    let := Fintype.ofFinite I
-    obtain ⟨i₀, hi₀⟩ : ∃ i, B.basis.repr n i ≠ 0 := by
-      by_contra h0
-      push Not at h0
-      exact hn0 (B.basis.repr.injective (Finsupp.ext fun i ↦ by simpa using h0 i))
-    rw [LinearMap.toAddMonoidHom_coe, B.constr_indicator_eq_sum_of_mem_posMonoid hn]
-    have hi₀_pos : 0 < B.basis.repr n i₀ := lt_of_le_of_ne (hn.1 i₀) hi₀.symm
-    exact Finset.sum_pos' (fun i _ ↦ hn.1 i) ⟨i₀, Finset.mem_univ i₀, hi₀_pos⟩
-  finite_le k := by
-    classical
-    have := B.finite_index
-    let := Fintype.ofFinite I
-    have hS : (Set.univ.pi fun _ : I ↦ Set.Icc (0 : ℤ) (k : ℤ)).Finite :=
-      Set.Finite.pi fun _ ↦ Set.finite_Icc (0 : ℤ) (k : ℤ)
-    have hinj : Function.Injective (fun n : N ↦ (B.basis.repr n : I → ℤ)) :=
-      fun n₁ n₂ h ↦ B.basis.repr.injective (DFunLike.coe_injective h)
-    refine (hS.preimage hinj.injOn).subset fun n ⟨hn, hle⟩ i _ ↦ ⟨hn.1 i, ?_⟩
-    have hsum : ∑ j, B.basis.repr n j ≤ (k : ℤ) := by
-      simpa only [LinearMap.toAddMonoidHom_coe,
-        B.constr_indicator_eq_sum_of_mem_posMonoid hn] using hle
-    exact (Finset.single_le_sum (fun j _ ↦ hn.1 j) (Finset.mem_univ i)).trans hsum
+def positiveDegrees : PositiveDegrees N :=
+  PositiveDegrees.ofFG B.posMonoid_fg
+    (B.basis.constr ℤ (Set.indicator B.unfrozenIndex (fun _ ↦ (1 : ℤ)))).toAddMonoidHom
+    (fun hn hn0 ↦ B.constr_indicator_pos hn hn0)
 
 /-- The allowed monoid of `B.positiveDegrees` is `B.posMonoid`. -/
 @[simp]
-theorem positiveDegrees_monoid : B.positiveDegrees.monoid = B.posMonoid := by
-  unfold positiveDegrees
-  rfl
+theorem positiveDegrees_monoid : B.positiveDegrees.monoid = B.posMonoid :=
+  PositiveDegrees.ofFG_monoid B.posMonoid_fg _ (fun hn hn0 ↦ B.constr_indicator_pos hn hn0)
+
+private theorem positiveDegrees_degree :
+    B.positiveDegrees.degree =
+      (B.basis.constr ℤ (Set.indicator B.unfrozenIndex (fun _ ↦ (1 : ℤ)))).toAddMonoidHom :=
+  PositiveDegrees.ofFG_degree B.posMonoid_fg _ (fun hn hn0 ↦ B.constr_indicator_pos hn hn0)
 
 /-- On an unfrozen basis vector, `B.positiveDegrees.degree` is `1`. -/
 @[simp]
 theorem positiveDegrees_degree_basis_of_mem {i : I} (hi : i ∈ B.unfrozenIndex) :
     B.positiveDegrees.degree (B.basis i) = 1 := by
-  unfold positiveDegrees
+  rw [B.positiveDegrees_degree]
   simp [Module.Basis.constr_basis, Set.indicator_of_mem hi]
 
 /-- On a frozen basis vector, `B.positiveDegrees.degree` is `0`. -/
 @[simp]
 theorem positiveDegrees_degree_basis_of_notMem {i : I} (hi : i ∉ B.unfrozenIndex) :
     B.positiveDegrees.degree (B.basis i) = 0 := by
-  unfold positiveDegrees
+  rw [B.positiveDegrees_degree]
   simp [Module.Basis.constr_basis, Set.indicator_of_notMem hi]
 
 /-- Formula for `B.positiveDegrees.degree n` as the sum of the unfrozen basis coordinates. -/
 theorem positiveDegrees_degree_eq_sum [Fintype I] [DecidablePred (· ∈ B.unfrozenIndex)] (n : N) :
     B.positiveDegrees.degree n =
       ∑ i with i ∈ B.unfrozenIndex, B.basis.repr n i := by
-  unfold positiveDegrees
+  rw [B.positiveDegrees_degree]
   dsimp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, LinearMap.toAddMonoidHom_coe]
   conv_lhs => rw [← B.basis.sum_repr n]
   simp only [map_sum, map_zsmul, Module.Basis.constr_basis, smul_eq_mul, Set.indicator_apply,
     mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
-
-/-- The canonical lattice embedding `n ↦ 1 ⊗ₜ n` into `ℝ ⊗[ℤ] N` is an integral lattice. -/
-theorem isIntegralLattice_tmulOne :
-    TauCeti.Toric.IsIntegralLattice (TensorProduct.mk ℤ ℝ N 1).toAddMonoidHom :=
-  TauCeti.Toric.isIntegralLattice_iff.mpr
-    ⟨inferInstance, inferInstance, LinearEquiv.refl ℝ (ℝ ⊗[ℤ] N), fun _ ↦ rfl⟩
 
 /-- The rational cone in `ℝ ⊗[ℤ] N` spanned by the unfrozen basis rays `1 ⊗ₜ B.basis i`. -/
 def posCone : PointedCone ℝ (ℝ ⊗[ℤ] N) :=
@@ -462,8 +452,8 @@ theorem isLatticeRational_posCone :
 theorem posMonoid_eq_comap_posCone :
     B.posMonoid = B.posCone.toAddSubmonoid.comap (TensorProduct.mk ℤ ℝ N 1).toAddMonoidHom := by
   ext n
-  change n ∈ B.posMonoid ↔ (1 ⊗ₜ[ℤ] n : ℝ ⊗[ℤ] N) ∈ B.posCone
-  rw [B.mem_posMonoid_iff, B.mem_posCone_iff]
+  rw [AddSubmonoid.mem_comap, Submodule.mem_toAddSubmonoid, LinearMap.toAddMonoidHom_coe,
+    TensorProduct.mk_apply, B.mem_posMonoid_iff, B.mem_posCone_iff]
   simp [Module.Basis.baseChange_repr_tmul]
 
 /-- `B.positiveDegrees` and `PositiveDegrees.ofCone` on `B.posCone` share the same allowed
@@ -472,7 +462,7 @@ theorem positiveDegrees_monoid_eq_ofCone (δ : N →+ ℤ)
     (hδ : ∀ {n}, (1 ⊗ₜ[ℤ] n : ℝ ⊗[ℤ] N) ∈ B.posCone → n ≠ 0 → 0 < δ n) :
     B.positiveDegrees.monoid =
       (PositiveDegrees.ofCone B.isLatticeRational_posCone
-        isIntegralLattice_tmulOne δ hδ).monoid := by
+        Toric.isIntegralLattice_mk_one δ hδ).monoid := by
   rw [positiveDegrees_monoid, B.posMonoid_eq_comap_posCone]
   exact (PositiveDegrees.ofCone_monoid _ _ _ _).symm
 
@@ -483,11 +473,11 @@ def completedBCHGroupEquivOfCone [DecidableEq N] {L : Type u} [LieRing L] [LieAl
     (δ : N →+ ℤ) (hδ : ∀ {n}, (1 ⊗ₜ[ℤ] n : ℝ ⊗[ℤ] N) ∈ B.posCone → n ≠ 0 → 0 < δ n) :
     haveI := IsPositiveGrading.of_monoid_eq (ℒ := ℒ) (B.positiveDegrees_monoid_eq_ofCone δ hδ)
     B.positiveDegrees.completedBCHGroup ℒ ≃*
-      (PositiveDegrees.ofCone B.isLatticeRational_posCone isIntegralLattice_tmulOne δ
+      (PositiveDegrees.ofCone B.isLatticeRational_posCone Toric.isIntegralLattice_mk_one δ
         hδ).completedBCHGroup ℒ :=
   haveI := IsPositiveGrading.of_monoid_eq (ℒ := ℒ) (B.positiveDegrees_monoid_eq_ofCone δ hδ)
   B.positiveDegrees.changeDegreeEquiv
-    (PositiveDegrees.ofCone B.isLatticeRational_posCone isIntegralLattice_tmulOne δ hδ) ℒ
+    (PositiveDegrees.ofCone B.isLatticeRational_posCone Toric.isIntegralLattice_mk_one δ hδ) ℒ
     (B.positiveDegrees_monoid_eq_ofCone δ hδ)
 
 end PositiveDegrees
@@ -498,28 +488,22 @@ section RankTwo
 
 variable {d : SkewLatticeDatum N}
 
-/-- In a rank-two adapted basis, the directed normal `p₁^*(n)` pairs with `B.basis 0` to give
+/-- In a rank-two adapted basis, the directed normal `-p₁^*(n)` pairs with `B.basis 0` to give
 `n_1 * {e_0, e_1}`. -/
 theorem pair_basis_zero_directedNormal (B : d.AdaptedBasis (Fin 2)) (n : d.unfrozen) :
     d.pair (B.basis 0) (d.directedNormal n) =
       (B.basis.repr n.val 1 : ℚ) * d.form (B.basis 0) (B.basis 1) := by
   rw [d.pair_directedNormal]
-  have hn : n.val = B.basis.repr n.val 0 • B.basis 0 + B.basis.repr n.val 1 • B.basis 1 := by
-    conv_lhs => rw [← B.basis.sum_repr n.val]
-    rw [Fin.sum_univ_two]
-  conv_lhs => rw [hn]
+  conv_lhs => rw [← B.basis.sum_repr n.val, Fin.sum_univ_two]
   rw [map_add, map_zsmul, map_zsmul, d.form_self, zsmul_eq_mul, mul_zero, zero_add, zsmul_eq_mul]
 
-/-- In a rank-two adapted basis, the directed normal `p₁^*(n)` pairs with `B.basis 1` to give
+/-- In a rank-two adapted basis, the directed normal `-p₁^*(n)` pairs with `B.basis 1` to give
 `-n_0 * {e_0, e_1}`. -/
 theorem pair_basis_one_directedNormal (B : d.AdaptedBasis (Fin 2)) (n : d.unfrozen) :
     d.pair (B.basis 1) (d.directedNormal n) =
       -(B.basis.repr n.val 0 : ℚ) * d.form (B.basis 0) (B.basis 1) := by
   rw [d.pair_directedNormal]
-  have hn : n.val = B.basis.repr n.val 0 • B.basis 0 + B.basis.repr n.val 1 • B.basis 1 := by
-    conv_lhs => rw [← B.basis.sum_repr n.val]
-    rw [Fin.sum_univ_two]
-  conv_lhs => rw [hn]
+  conv_lhs => rw [← B.basis.sum_repr n.val, Fin.sum_univ_two]
   rw [map_add, map_zsmul, map_zsmul, d.form_self, d.form_skew (B.basis 0) (B.basis 1)]
   simp only [zsmul_eq_mul, mul_zero, add_zero]
   ring
@@ -570,11 +554,11 @@ private def rankTwoExampleDatum : SkewLatticeDatum (Fin 2 → ℤ) :=
     dualSublattice := LinearMap.range rankTwoScaleMap,
     dualSublattice_finiteIndex := rankTwoScaleMap_range_finiteIndex, form := form,
     form_skew := fun x y ↦ by simp [form]; ring,
-    form_unfrozen_dualSublattice_den := fun {x y} _ hy ↦ by
+    form_unfrozen_dualSublattice_den_eq_one := fun {x y} _ hy ↦ by
       obtain ⟨k, hk⟩ := rankTwoScaleMap_even (x := x) hy
       simp only [form, LinearMap.mk₂_apply, hk, Int.cast_mul, Int.cast_ofNat]
       rw [mul_div_cancel_left₀ _ two_ne_zero, Rat.den_intCast],
-    form_unfrozen_inf_dualSublattice_den := fun x {y} hy ↦ by
+    form_unfrozen_inf_dualSublattice_den_eq_one := fun x {y} hy ↦ by
       obtain ⟨k, hk⟩ := rankTwoScaleMap_even (x := x) hy.2
       simp only [form, LinearMap.mk₂_apply, hk, Int.cast_mul, Int.cast_ofNat]
       rw [mul_div_cancel_left₀ _ two_ne_zero, Rat.den_intCast] }
@@ -596,7 +580,7 @@ example :
         rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
         congr 1; ext v; simp [rankTwoScaleMap, b] }
   refine ⟨rankTwoExampleDatum, ?_, ?_, fun x ↦
-    rankTwoExampleDatum.form_rayGenerator_den x (by simp [rankTwoExampleDatum])⟩
+    rankTwoExampleDatum.form_rayGenerator_den_eq_one x (by simp [rankTwoExampleDatum])⟩
   · simpa [B, b] using B.rayMultiplier_basis 0
   · simpa [B, b] using B.rayMultiplier_basis 1
 

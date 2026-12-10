@@ -66,10 +66,10 @@ structure SkewLatticeDatum (N : Type*) [AddCommGroup N] [Module.Finite ℤ N]
   /-- Skew-symmetry of `{-, -}`. -/
   form_skew : ∀ x y, form x y = -form y x
   /-- Integrality `{N_uf, N°} ⊆ ℤ`. -/
-  form_unfrozen_dualSublattice_den :
+  form_unfrozen_dualSublattice_den_eq_one :
     ∀ {x y}, x ∈ unfrozen → y ∈ dualSublattice → (form x y).den = 1
   /-- Integrality `{N, N_uf ∩ N°} ⊆ ℤ`. -/
-  form_unfrozen_inf_dualSublattice_den :
+  form_unfrozen_inf_dualSublattice_den_eq_one :
     ∀ (x : N) {y}, y ∈ unfrozen ⊓ dualSublattice → (form x y).den = 1
 
 attribute [instance] SkewLatticeDatum.dualSublattice_finiteIndex
@@ -135,26 +135,26 @@ theorem nsmul_index_mem (n : N) :
   d.dualSublattice.toAddSubgroup.nsmul_index_mem n
 
 /-- `{N°, N_uf} ⊆ ℤ` by skew-symmetry. -/
-theorem form_dualSublattice_unfrozen_den {x y : N} (hx : x ∈ d.dualSublattice)
+theorem form_dualSublattice_unfrozen_den_eq_one {x y : N} (hx : x ∈ d.dualSublattice)
     (hy : y ∈ d.unfrozen) : (d.form x y).den = 1 := by
   rw [d.form_skew, Rat.neg_den]
-  exact d.form_unfrozen_dualSublattice_den hy hx
+  exact d.form_unfrozen_dualSublattice_den_eq_one hy hx
 
 /-- `{N_uf ∩ N°, N} ⊆ ℤ` by skew-symmetry. -/
-theorem form_unfrozen_inf_dualSublattice_left_den {x : N}
+theorem form_unfrozen_inf_dualSublattice_left_den_eq_one {x : N}
     (hx : x ∈ d.unfrozen ⊓ d.dualSublattice) (y : N) : (d.form x y).den = 1 := by
   rw [d.form_skew, Rat.neg_den]
-  exact d.form_unfrozen_inf_dualSublattice_den y hx
+  exact d.form_unfrozen_inf_dualSublattice_den_eq_one y hx
 
 /-- On `N_uf × N°`, the skew form equals the integer cast of its numerator. -/
 theorem intCast_form_num_of_mem_unfrozen {x y : N} (hx : x ∈ d.unfrozen)
     (hy : y ∈ d.dualSublattice) : ((d.form x y).num : ℚ) = d.form x y :=
-  Rat.intCast_num_of_den_eq_one (d.form_unfrozen_dualSublattice_den hx hy)
+  Rat.intCast_num_of_den_eq_one (d.form_unfrozen_dualSublattice_den_eq_one hx hy)
 
 /-- On `N × (N_uf ∩ N°)`, the skew form equals the integer cast of its numerator. -/
 theorem intCast_form_num_of_mem_unfrozen_inf (x : N) {y : N}
     (hy : y ∈ d.unfrozen ⊓ d.dualSublattice) : ((d.form x y).num : ℚ) = d.form x y :=
-  Rat.intCast_num_of_den_eq_one (d.form_unfrozen_inf_dualSublattice_den x hy)
+  Rat.intCast_num_of_den_eq_one (d.form_unfrozen_inf_dualSublattice_den_eq_one x hy)
 
 end Basic
 
@@ -236,32 +236,22 @@ theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n
 theorem pair_eq_div_of_zsmul_mem {n : N} {k : ℤ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
     (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
-  have hkpos : k.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hk
-  have hmem : k.natAbs • n ∈ d.dualSublattice := by
-    rcases Int.natAbs_eq k with h | h
-    · rw [← natCast_zsmul, ← h]; exact hkn
-    · have hneg : (-k) • n ∈ d.dualSublattice := by
-        simpa [neg_smul] using d.dualSublattice.neg_mem hkn
-      have hpos : (k.natAbs : ℤ) = -k := by omega
-      rw [← natCast_zsmul, hpos]; exact hneg
-  rw [d.pair_eq_div_of_nsmul_mem hkpos hmem]
-  have hkQ : (k : ℚ) ≠ 0 := Int.cast_ne_zero.mpr hk
-  have hkabsQ : (k.natAbs : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hkpos
-  rw [div_eq_div_iff hkabsQ hkQ]
-  rcases Int.natAbs_eq k with h | h
-  · have hpos : (k.natAbs : ℤ) = k := by omega
+  have hkabs : k.natAbs ≠ 0 := Int.natAbs_ne_zero.mpr hk
+  by_cases h : 0 ≤ k
+  · have hcast : (k.natAbs : ℤ) = k := Int.natAbs_of_nonneg h
+    have hmem : k.natAbs • n ∈ d.dualSublattice := by
+      rwa [← natCast_zsmul, hcast]
     have hsub : (⟨k.natAbs • n, hmem⟩ : d.dualSublattice) = ⟨k • n, hkn⟩ :=
-      Subtype.ext (by dsimp only; rw [← natCast_zsmul, hpos])
-    have hkcast : (k.natAbs : ℚ) = (k : ℚ) := by
-      rw [← Int.cast_natCast (R := ℚ) k.natAbs, hpos]
-    rw [hsub, hkcast]
-  · have hpos : (k.natAbs : ℤ) = -k := by omega
-    have hsub : (⟨k.natAbs • n, hmem⟩ : d.dualSublattice) = -(⟨k • n, hkn⟩ : d.dualSublattice) :=
-      Subtype.ext (by dsimp only; rw [← natCast_zsmul, hpos, neg_smul, Submodule.coe_neg])
-    have hkcast : (k.natAbs : ℚ) = -(k : ℚ) := by
-      rw [← Int.cast_natCast (R := ℚ) k.natAbs, hpos, Int.cast_neg]
-    rw [hsub, map_neg, Int.cast_neg, hkcast]
-    ring
+      Subtype.ext (by simp only [← natCast_zsmul, hcast])
+    rw [d.pair_eq_div_of_nsmul_mem hkabs hmem, hsub, ← Int.cast_natCast, hcast]
+  · have hcast : (k.natAbs : ℤ) = -k := Int.ofNat_natAbs_of_nonpos (le_of_not_ge h)
+    have hmem : k.natAbs • n ∈ d.dualSublattice := by
+      rw [← natCast_zsmul, hcast, neg_smul]
+      exact d.dualSublattice.neg_mem hkn
+    have hsub : (⟨k.natAbs • n, hmem⟩ : d.dualSublattice) = -⟨k • n, hkn⟩ :=
+      Subtype.ext (by simp only [← natCast_zsmul, hcast, neg_smul, Submodule.coe_neg])
+    rw [d.pair_eq_div_of_nsmul_mem hkabs hmem, hsub, map_neg, Int.cast_neg,
+      ← Int.cast_natCast, hcast, Int.cast_neg, neg_div_neg_eq]
 
 /-- On `N° × M°`, `pair` agrees with the canonical integer evaluation. -/
 @[simp]
@@ -350,6 +340,7 @@ def skewMap : d.unfrozen →ₗ[ℤ] Module.Dual ℤ d.dualSublattice where
       Submodule.coe_smul, map_zsmul, LinearMap.smul_apply, zsmul_eq_mul]
 
 /-- Evaluating `p₁*(n)` on `y ∈ N°` recovers `{n, y}` as an integer. -/
+@[simp]
 theorem intCast_skewMap_apply (n : d.unfrozen) (y : d.dualSublattice) :
     (d.skewMap n y : ℚ) = d.form n.val y.val :=
   d.intCast_form_num_of_mem_unfrozen n.property y.property
@@ -375,6 +366,7 @@ def directedNormal : d.unfrozen →ₗ[ℤ] Module.Dual ℤ d.dualSublattice :=
 theorem directedNormal_def (n : d.unfrozen) : d.directedNormal n = -d.skewMap n := (rfl)
 
 /-- Evaluating the directed normal of `n` on `y ∈ N°` gives `{y, n}`. -/
+@[simp]
 theorem intCast_directedNormal_apply (n : d.unfrozen) (y : d.dualSublattice) :
     (d.directedNormal n y : ℚ) = d.form y.val n.val := by
   rw [directedNormal_def, LinearMap.neg_apply, Int.cast_neg, d.intCast_skewMap_apply,
@@ -581,6 +573,10 @@ def refl (d : SkewLatticeDatum N₁) : d.Equiv d where
   map_dualSublattice_iff _ := Iff.rfl
   map_form _ _ := rfl
 
+/-- Evaluation of the identity equivalence. -/
+@[simp]
+theorem refl_apply (d : SkewLatticeDatum N₁) (x : N₁) : refl d x = x := (rfl)
+
 /-- The inverse equivalence. -/
 def symm (e : d₁.Equiv d₂) : d₂.Equiv d₁ where
   toLinearEquiv := e.toLinearEquiv.symm
@@ -600,6 +596,11 @@ def trans (e₁ : d₁.Equiv d₂) (e₂ : d₂.Equiv d₃) : d₁.Equiv d₃ wh
   map_unfrozen_iff x := (e₂.map_unfrozen_iff _).trans (e₁.map_unfrozen_iff x)
   map_dualSublattice_iff x := (e₂.map_dualSublattice_iff _).trans (e₁.map_dualSublattice_iff x)
   map_form x y := (e₂.map_form _ _).trans (e₁.map_form x y)
+
+/-- Evaluation of a composite equivalence. -/
+@[simp]
+theorem trans_apply (e₁ : d₁.Equiv d₂) (e₂ : d₂.Equiv d₃) (x : N₁) :
+    e₁.trans e₂ x = e₂ (e₁ x) := (rfl)
 
 /-- Evaluating the inverse equivalence. -/
 @[simp]
