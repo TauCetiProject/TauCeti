@@ -15,7 +15,6 @@ import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
 import TauCeti.NumberTheory.Padics.Basic
-import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Embeddings of a number field into a `p`-adic normed field

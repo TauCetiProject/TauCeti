@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.PadicEmbedding
+import TauCeti.NumberTheory.NumberField.AutomorphismAction
 
 /-!
 # `p`-adic embeddings of a CM field and complex conjugation
@@ -51,9 +52,8 @@ theorem padicPrime_comp_complexConj :
   refine HeightOneSpectrum.ext (Ideal.ext fun x ↦ ?_)
   have hx : RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv x =
       ringOfIntegersComplexConj E x :=
-    RingOfIntegers.ext (by
-      rw [RingOfIntegers.mapRingEquiv_apply, coe_ringOfIntegersComplexConj,
-        AlgEquiv.coe_toRingEquiv])
+    congrArg (fun e : 𝓞 E ≃+* 𝓞 E ↦ e x)
+      (RingOfIntegers.toRingEquiv_mapAlgEquiv (complexConj E)).symm
   rw [asIdeal_equivOfRingEquiv_symm, Ideal.mem_comap, mem_asIdeal_conjPlace_iff, hx]
 
 /-- **The adelic extension of the conjugate embedding.** For a CM field `E`, the extension of

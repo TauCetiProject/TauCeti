@@ -112,13 +112,11 @@ theorem finiteAdeleRingExtension_comp_ringEquiv {E' : Type*} [Field E'] [NumberF
     (σ.comp (g : E' →+* E)).finiteAdeleRingExtension p =
       (σ.finiteAdeleRingExtension p).comp
         (TauCeti.GlobalNumberFields.finiteAdeleEquiv E' E g : _ →+* _) := by
-  -- Both sides are continuous ring homomorphisms extending `σ ∘ g`.
-  refine ((σ.comp (g : E' →+* E)).eq_finiteAdeleRingExtension_of_continuous p ?_ fun x ↦ ?_).symm
-  · exact (σ.continuous_finiteAdeleRingExtension p).comp
-      (TauCeti.GlobalNumberFields.continuous_finiteAdeleEquiv E' E g)
-  · rw [RingHom.comp_apply, RingHom.coe_coe, TauCeti.GlobalNumberFields.finiteAdeleEquiv_algebraMap,
-      finiteAdeleRingExtension_apply, FiniteAdeleRing.algebraMap_apply, adicCompletionExtension_coe,
-      RingHom.comp_apply, RingHom.coe_coe]
+  -- With `g` as the algebra map, transport along `g` is the adelic extension along `E'/E`.
+  let := (g : E' →+* E).toAlgebra
+  rw [TauCeti.GlobalNumberFields.coe_finiteAdeleEquiv_eq_finiteAdeleExtension,
+    ← finiteAdeleRingExtension_comp_algebraMap, RingHom.algebraMap_toAlgebra,
+    RingEquiv.toRingHom_eq_coe]
 
 /-- A finite adele has image of norm at most `1` under the extension of `σ` exactly when its
 component at the prime of `σ` is integral. -/
