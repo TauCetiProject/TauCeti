@@ -75,8 +75,10 @@ variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [NormedAddCommG
 the `p`-th order mean oscillation `(⨍_B ‖f - f_B‖ₑ ^ p) ^ (1 / p)` of `f` on `B` about its average
 `f_B = ⨍_B f`.
 
-It takes values in `ℝ≥0∞`, so it is defined for every `f`; balls of radius `r ≤ 0` are empty and
-contribute `0`. It is meaningful for `0 < p`, and for `p = 1` it is `TauCeti.bmoSeminorm`. -/
+It takes values in `ℝ≥0∞`, so it is defined for every `f`. It is meaningful for `0 < p`, where
+balls of radius `r ≤ 0` are empty and contribute `0`, and for `p = 1` it is
+`TauCeti.bmoSeminorm`. For `p ≤ 0` the value is junk: an empty ball contributes `0 ^ p⁻¹`, which
+is `⊤` for `p < 0` and `1` for `p = 0`. -/
 noncomputable def bmoSeminormLp (f : X → F) (p : ℝ) (μ : Measure X) : ℝ≥0∞ :=
   ⨆ (c : X) (r : ℝ), (⨍⁻ y in ball c r, ‖f y - ⨍ z in ball c r, f z ∂μ‖ₑ ^ p ∂μ) ^ p⁻¹
 
