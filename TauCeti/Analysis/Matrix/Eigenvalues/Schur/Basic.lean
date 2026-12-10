@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.Analysis.Normed.Module.Normalize
 import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.LinearAlgebra.Matrix.Triangular.Intertwining
@@ -57,40 +56,67 @@ section Ordered
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-private theorem exists_unitary_schur_first_column {n : ℕ}
-    (A : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) {z : 𝕜} (hz : A.charpoly.IsRoot z) :
-    ∃ U : unitaryGroup (Fin (n + 1)) 𝕜,
-      ∀ i : Fin (n + 1),
-        (star U.val * A * U.val : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) i 0 =
-          if i = 0 then z else 0 := by
-  let std := EuclideanSpace.basisFun (Fin (n + 1)) 𝕜
-  let T : Module.End 𝕜 (EuclideanSpace 𝕜 (Fin (n + 1))) := A.toEuclideanLin
-  have hA : LinearMap.toMatrix std.toBasis std.toBasis T = A := by
-    dsimp only [T, std]
-    rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
-  have heig : T.HasEigenvalue z := by
-    rw [hasEigenvalue_iff_isRoot_charpoly, ← LinearMap.charpoly_toMatrix _ std.toBasis, hA]
-    exact hz
-  obtain ⟨v, hv⟩ := heig.exists_hasEigenvector
-  have hTw : T (NormedSpace.normalize v) = z • NormedSpace.normalize v := by
-    simpa only [NormedSpace.normalize, LinearMap.restrictScalars_apply, hv.apply_eq_smul,
-      smul_comm (‖v‖⁻¹ : ℝ) z v] using (T.restrictScalars ℝ).map_smul ‖v‖⁻¹ v
-  obtain ⟨b, hb⟩ := TauCeti.exists_orthonormalBasis_fin_apply_zero_eq
-    (by rw [finrank_euclideanSpace, Fintype.card_fin]) (NormedSpace.norm_normalize hv.2)
-  let U : unitaryGroup (Fin (n + 1)) 𝕜 :=
+/-- **Unitary block reduction along an invariant subspace.** If `W` is an `r`-dimensional
+subspace of `EuclideanSpace 𝕜 (Fin (r + m))` invariant under `A.toEuclideanLin`, then `A` is
+unitarily similar to a block upper triangular matrix whose upper-left `r × r` block has the
+characteristic polynomial of the restriction of `A.toEuclideanLin` to `W`, and whose
+characteristic polynomial factors as `C.charpoly * D.charpoly`. -/
+theorem exists_unitary_submatrix_fromBlocks_of_le_comap {r m : ℕ}
+    (A : Matrix (Fin (r + m)) (Fin (r + m)) 𝕜)
+    {W : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin (r + m)))}
+    (hW : ∀ x ∈ W, A.toEuclideanLin x ∈ W) (hr : Module.finrank 𝕜 W = r) :
+    ∃ (U : unitaryGroup (Fin (r + m)) 𝕜) (C : Matrix (Fin r) (Fin r) 𝕜)
+      (F : Matrix (Fin r) (Fin m) 𝕜) (D : Matrix (Fin m) (Fin m) 𝕜),
+      (star U.val * A * U.val).submatrix finSumFinEquiv finSumFinEquiv =
+        fromBlocks C F 0 D ∧
+      C.charpoly = (A.toEuclideanLin.restrict hW).charpoly ∧
+      A.charpoly = C.charpoly * D.charpoly := by
+  let std := EuclideanSpace.basisFun (Fin (r + m)) 𝕜
+  let T : Module.End 𝕜 (EuclideanSpace 𝕜 (Fin (r + m))) := A.toEuclideanLin
+  let eW : OrthonormalBasis (Fin r) 𝕜 W :=
+    (stdOrthonormalBasis 𝕜 W).reindex (Fintype.equivFinOfCardEq (by simp [hr]))
+  obtain ⟨b, hb⟩ := TauCeti.exists_orthonormalBasis_fin_apply_castLE_eq
+    (by rw [finrank_euclideanSpace, Fintype.card_fin]) (Nat.le_add_right r m)
+    (eW.orthonormal.comp_linearIsometry W.subtypeₗᵢ)
+  let U : unitaryGroup (Fin (r + m)) 𝕜 :=
     ⟨std.toBasis.toMatrix b.toBasis, std.toMatrix_orthonormalBasis_mem_unitary b⟩
   have hstar : star U.val = b.toBasis.toMatrix std.toBasis :=
     left_inv_eq_right_inv (Unitary.coe_star_mul_self U)
       (std.toBasis.toMatrix_mul_toMatrix_flip b.toBasis)
+  have hA : LinearMap.toMatrix std.toBasis std.toBasis T = A := by
+    dsimp only [T, std]; rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
   have hmatrix : star U.val * A * U.val = LinearMap.toMatrix b.toBasis b.toBasis T := by
     rw [hstar, ← hA]
     exact basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix
       b.toBasis std.toBasis b.toBasis std.toBasis T
-  refine ⟨U, fun i ↦ ?_⟩
-  have hTb : T (b.toBasis 0) = z • b.toBasis 0 := by
-    simpa only [OrthonormalBasis.coe_toBasis, hb] using hTw
-  rw [hmatrix, LinearMap.toMatrix_apply, hTb, map_smul, Module.Basis.repr_self]
-  simp [Finsupp.single_apply, eq_comm]
+  let C := LinearMap.toMatrix eW.toBasis eW.toBasis (T.restrict hW)
+  let B := (star U.val * A * U.val).submatrix finSumFinEquiv finSumFinEquiv
+  have hcol (j : Fin r) : b.repr (T (b (Fin.castAdd m j))) =
+      ∑ k : Fin r, C k j • EuclideanSpace.single (Fin.castAdd m k) 1 := by
+    have hb' (i : Fin r) : b (Fin.castAdd m i) = (eW i : EuclideanSpace 𝕜 (Fin (r + m))) := hb i
+    have hTinl : T (b (Fin.castAdd m j)) = ∑ k : Fin r, C k j • b (Fin.castAdd m k) := by
+      simpa [C, LinearMap.toMatrix_apply, ← hb'] using
+        congrArg W.subtype (eW.toBasis.sum_repr ((T.restrict hW) (eW j))).symm
+    rw [hTinl, map_sum]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [map_smul, b.repr_self]
+  have hB : B = fromBlocks C B.toBlocks₁₂ 0 B.toBlocks₂₂ := by
+    ext u v
+    rcases v with j | j
+    · simp only [B, submatrix_apply, hmatrix, LinearMap.toMatrix_apply,
+        OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.coe_toBasis,
+        finSumFinEquiv_apply_left, hcol j]
+      rcases u with i | i
+      · simp [Pi.single_apply]
+      · have hne (x : Fin r) : Fin.castAdd m x ≠ Fin.natAdd r i := fun h ↦ by
+          have hval : (Fin.castAdd m x : ℕ) = (Fin.natAdd r i : ℕ) := congrArg Fin.val h
+          simp only [Fin.val_castAdd, Fin.val_natAdd] at hval
+          omega
+        simp [hne]
+    · rcases u with i | i <;> simp [toBlocks₁₂, toBlocks₂₂]
+  refine ⟨U, C, B.toBlocks₁₂, B.toBlocks₂₂, hB, LinearMap.charpoly_toMatrix _ eW.toBasis, ?_⟩
+  rw [← (charpoly_reindex finSumFinEquiv.symm (star U.val * A * U.val)).trans
+    (charpoly_unitary_conj A U), reindex_apply]
+  exact (congrArg charpoly hB).trans (charpoly_fromBlocks_zero₂₁ _ _ _)
 
 private theorem exists_unitary_initial_schur_block {n : ℕ}
     (A : Matrix (Fin (n + 1)) (Fin (n + 1)) 𝕜) (d : Fin (n + 1) → 𝕜)
@@ -101,33 +127,53 @@ private theorem exists_unitary_initial_schur_block {n : ℕ}
       (star U.val * A * U.val).submatrix e e =
         fromBlocks (diagonal fun _ : Fin 1 ↦ d 0) F 0 D ∧
       D.charpoly = ∏ i : Fin n, (X - C (d i.succ)) := by
-  have hz : A.charpoly.IsRoot (d 0) := by
-    simp [Polynomial.IsRoot, hd, Fin.prod_univ_succ]
-  obtain ⟨U, hcol⟩ := exists_unitary_schur_first_column A hz
-  let B := star U.val * A * U.val
-  let e : Fin 1 ⊕ Fin n ≃ Fin (n + 1) := finSumFinEquiv.trans (finCongr (Nat.add_comm 1 n))
-  have he₀ (i : Fin 1) : e (Sum.inl i) = 0 := by
-    apply Fin.ext
-    simp [e, Fin.eq_zero i]
-  let D := (B.submatrix e e).toBlocks₂₂
-  let F := (B.submatrix e e).toBlocks₁₂
-  have hB : B.submatrix e e = fromBlocks (diagonal fun _ : Fin 1 ↦ d 0) F 0 D := by
+  let c : Fin (1 + n) ≃ Fin (n + 1) := finCongr (Nat.add_comm 1 n)
+  let A' : Matrix (Fin (1 + n)) (Fin (1 + n)) 𝕜 := A.submatrix c c
+  have hA'char : A'.charpoly = A.charpoly := by
+    simpa [A', reindex_apply] using charpoly_reindex c.symm A
+  let T : Module.End 𝕜 (EuclideanSpace 𝕜 (Fin (1 + n))) := A'.toEuclideanLin
+  have heig : T.HasEigenvalue (d 0) := by
+    rw [hasEigenvalue_iff_isRoot_charpoly]
+    dsimp only [T]
+    rw [toEuclideanLin_eq_toLin_orthonormal, charpoly_toLin]
+    simp [Polynomial.IsRoot, hA'char, hd, Fin.prod_univ_succ]
+  obtain ⟨v, hv⟩ := heig.exists_hasEigenvector
+  let W : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin (1 + n))) := 𝕜 ∙ v
+  have hW : ∀ x ∈ W, A'.toEuclideanLin x ∈ W := by
+    intro x hx
+    obtain ⟨t, rfl⟩ := Submodule.mem_span_singleton.mp hx
+    change T (t • v) ∈ W
+    rw [map_smul, hv.apply_eq_smul]
+    exact W.smul_mem _ (W.smul_mem _ (Submodule.subset_span rfl))
+  obtain ⟨U', C, F, D, hB', hCchar, hA'prod⟩ :=
+    exists_unitary_submatrix_fromBlocks_of_le_comap A' hW (finrank_span_singleton hv.2)
+  have hCdiag : C = diagonal fun _ : Fin 1 ↦ C 0 0 := by
     ext i j
-    rcases i with i | i <;> rcases j with j | j
-    · simpa [he₀, Fin.eq_zero i, Fin.eq_zero j] using hcol (0 : Fin (n + 1))
-    · rfl
-    · have hi : e (Sum.inr i) ≠ 0 := fun h ↦
-        Sum.inr_ne_inl (e.injective (h.trans (he₀ 0).symm))
-      simpa [he₀, hi] using hcol (e (Sum.inr i))
-    · rfl
-  refine ⟨U, F, D, hB, ?_⟩
-  have hc : (B.submatrix e e).charpoly = A.charpoly := calc
-    _ = (reindex e.symm e.symm B).charpoly := by simp [reindex_apply]
-    _ = B.charpoly := charpoly_reindex e.symm B
-    _ = A.charpoly := charpoly_unitary_conj A U
-  rw [hB, charpoly_fromBlocks_zero₂₁, charpoly_diagonal, Fin.prod_univ_one, hd,
-    Fin.prod_univ_succ] at hc
-  exact mul_left_cancel₀ (X_sub_C_ne_zero (d 0)) hc
+    simp [Fin.eq_zero i, Fin.eq_zero j]
+  have hCpoly : C.charpoly = X - Polynomial.C (C 0 0) := by
+    rw [hCdiag, charpoly_diagonal, Fin.prod_univ_one, diagonal_apply_eq]
+  have hC0 : C 0 0 = d 0 := by
+    have heigW : HasEigenvalue (T.restrict hW) (d 0) :=
+      hasEigenvalue_of_hasEigenvector (x := (⟨v, Submodule.subset_span rfl⟩ : W))
+        ⟨Module.End.mem_eigenspace_iff.mpr (Subtype.ext hv.apply_eq_smul),
+          by simpa [Subtype.ext_iff] using hv.2⟩
+    have hroot : (X - Polynomial.C (C 0 0)).IsRoot (d 0) := by
+      rw [← hCpoly, hCchar, ← hasEigenvalue_iff_isRoot_charpoly]
+      exact heigW
+    exact (sub_eq_zero.mp (by simpa [Polynomial.IsRoot] using hroot)).symm
+  let U : unitaryGroup (Fin (n + 1)) 𝕜 :=
+    ⟨U'.val.submatrix c.symm c.symm, submatrix_equiv_mem_unitary.mpr U'.property⟩
+  refine ⟨U, F, D, ?_, ?_⟩
+  · have hconj : star U.val * A * U.val = (star U'.val * A' * U'.val).submatrix c.symm c.symm := by
+      simp only [U, star_eq_conjTranspose, conjTranspose_submatrix]
+      rw [← submatrix_mul_equiv _ _ _ c.symm _, ← submatrix_mul_equiv _ _ _ c.symm _,
+        submatrix_submatrix]
+      rfl
+    have hsub : c.symm ∘ (finSumFinEquiv.trans c) = finSumFinEquiv :=
+      funext fun x ↦ c.symm_apply_apply _
+    rw [hconj, submatrix_submatrix, hsub, hB', hCdiag, hC0]
+  · rw [hA'char, hd, Fin.prod_univ_succ, hCpoly, hC0] at hA'prod
+    exact mul_left_cancel₀ (X_sub_C_ne_zero (d 0)) hA'prod.symm
 
 private theorem exists_unitary_isUpperTriangular_diag_fin {n : ℕ}
     (A : Matrix (Fin n) (Fin n) 𝕜) (d : Fin n → 𝕜)
@@ -222,68 +268,6 @@ theorem exists_unitary_isUpperTriangular_of_splits {ι : Type*} [Fintype ι] [Li
     simpa [A.charpoly_monic.leadingCoeff] using hd.eq_C_mul_prod_X_sub_C hdeg.le
   obtain ⟨U, hU, -⟩ := (exists_unitary_isUpperTriangular_diag_iff A d).mpr hprod
   exact ⟨U, hU⟩
-
-/-- **Unitary block reduction along an invariant subspace.** If `W` is an `r`-dimensional
-subspace of `EuclideanSpace 𝕜 (Fin (r + m))` invariant under `A.toEuclideanLin`, then `A` is
-unitarily similar to a block upper triangular matrix whose upper-left `r × r` block has the
-characteristic polynomial of the restriction of `A.toEuclideanLin` to `W`, and whose
-characteristic polynomial factors as `C.charpoly * D.charpoly`. -/
-theorem exists_unitary_submatrix_fromBlocks_of_le_comap {r m : ℕ}
-    (A : Matrix (Fin (r + m)) (Fin (r + m)) 𝕜)
-    {W : Submodule 𝕜 (EuclideanSpace 𝕜 (Fin (r + m)))}
-    (hW : ∀ x ∈ W, A.toEuclideanLin x ∈ W) (hr : Module.finrank 𝕜 W = r) :
-    ∃ (U : unitaryGroup (Fin (r + m)) 𝕜) (C : Matrix (Fin r) (Fin r) 𝕜)
-      (F : Matrix (Fin r) (Fin m) 𝕜) (D : Matrix (Fin m) (Fin m) 𝕜),
-      (star U.val * A * U.val).submatrix finSumFinEquiv finSumFinEquiv =
-        fromBlocks C F 0 D ∧
-      C.charpoly = (A.toEuclideanLin.restrict hW).charpoly ∧
-      A.charpoly = C.charpoly * D.charpoly := by
-  let std := EuclideanSpace.basisFun (Fin (r + m)) 𝕜
-  let T : Module.End 𝕜 (EuclideanSpace 𝕜 (Fin (r + m))) := A.toEuclideanLin
-  let eW : OrthonormalBasis (Fin r) 𝕜 W :=
-    (stdOrthonormalBasis 𝕜 W).reindex (Fintype.equivFinOfCardEq (by simp [hr]))
-  obtain ⟨b, hb⟩ := TauCeti.exists_orthonormalBasis_fin_apply_castLE_eq
-    (by rw [finrank_euclideanSpace, Fintype.card_fin]) (Nat.le_add_right r m)
-    (eW.orthonormal.comp_linearIsometry W.subtypeₗᵢ)
-  let U : unitaryGroup (Fin (r + m)) 𝕜 :=
-    ⟨std.toBasis.toMatrix b.toBasis, std.toMatrix_orthonormalBasis_mem_unitary b⟩
-  have hstar : star U.val = b.toBasis.toMatrix std.toBasis :=
-    left_inv_eq_right_inv (Unitary.coe_star_mul_self U)
-      (std.toBasis.toMatrix_mul_toMatrix_flip b.toBasis)
-  have hA : LinearMap.toMatrix std.toBasis std.toBasis T = A := by
-    dsimp only [T, std]; rw [toEuclideanLin_eq_toLin_orthonormal, LinearMap.toMatrix_toLin]
-  have hmatrix : star U.val * A * U.val = LinearMap.toMatrix b.toBasis b.toBasis T := by
-    rw [hstar, ← hA]
-    exact basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix
-      b.toBasis std.toBasis b.toBasis std.toBasis T
-  let C := LinearMap.toMatrix eW.toBasis eW.toBasis (T.restrict hW)
-  let B := (star U.val * A * U.val).submatrix finSumFinEquiv finSumFinEquiv
-  have hcol (j : Fin r) : b.repr (T (b (Fin.castAdd m j))) =
-      ∑ k : Fin r, C k j • EuclideanSpace.single (Fin.castAdd m k) 1 := by
-    have hb' (i : Fin r) : b (Fin.castAdd m i) = (eW i : EuclideanSpace 𝕜 (Fin (r + m))) := hb i
-    have hTinl : T (b (Fin.castAdd m j)) = ∑ k : Fin r, C k j • b (Fin.castAdd m k) := by
-      simpa [C, LinearMap.toMatrix_apply, ← hb'] using
-        congrArg W.subtype (eW.toBasis.sum_repr ((T.restrict hW) (eW j))).symm
-    rw [hTinl, map_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ by rw [map_smul, b.repr_self]
-  have hB : B = fromBlocks C B.toBlocks₁₂ 0 B.toBlocks₂₂ := by
-    ext u v
-    rcases v with j | j
-    · simp only [B, submatrix_apply, hmatrix, LinearMap.toMatrix_apply,
-        OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.coe_toBasis,
-        finSumFinEquiv_apply_left, hcol j]
-      rcases u with i | i
-      · simp [Pi.single_apply]
-      · have hne (x : Fin r) : Fin.castAdd m x ≠ Fin.natAdd r i := fun h ↦ by
-          have hval : (Fin.castAdd m x : ℕ) = (Fin.natAdd r i : ℕ) := congrArg Fin.val h
-          simp only [Fin.val_castAdd, Fin.val_natAdd] at hval
-          omega
-        simp [hne]
-    · rcases u with i | i <;> simp [toBlocks₁₂, toBlocks₂₂]
-  refine ⟨U, C, B.toBlocks₁₂, B.toBlocks₂₂, hB, LinearMap.charpoly_toMatrix _ eW.toBasis, ?_⟩
-  rw [← (charpoly_reindex finSumFinEquiv.symm (star U.val * A * U.val)).trans
-    (charpoly_unitary_conj A U), reindex_apply]
-  exact (congrArg charpoly hB).trans (charpoly_fromBlocks_zero₂₁ _ _ _)
 
 end Ordered
 

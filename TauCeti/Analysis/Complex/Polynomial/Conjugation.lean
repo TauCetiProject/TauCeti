@@ -139,24 +139,17 @@ theorem exists_sum_eq_roots_map_ofReal (p : ℝ[X]) :
         ∑ j, s j = (p.map (algebraMap ℝ ℂ)).roots := by
   let s_pos := (p.aroots ℂ).filter fun z ↦ 0 < z.im
   let s_real := (p.aroots ℂ).filter fun z ↦ z.im = 0
-  let l_pos := s_pos.toList
-  let l_real := s_real.toList
-  refine ⟨l_pos.length + l_real.length,
-    Fin.append (fun i : Fin l_pos.length ↦ ({l_pos[i.val], star l_pos[i.val]} : Multiset ℂ))
-      (fun j : Fin l_real.length ↦ ({(l_real[j.val].re : ℂ)} : Multiset ℂ)), ?_, ?_⟩
-  · refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_)
-    · rw [Fin.append_left]
-      have him : 0 < l_pos[i.val].im :=
-        (Multiset.mem_filter.mp (Multiset.mem_toList.mp (List.getElem_mem i.isLt))).2
-      exact .inr ⟨l_pos[i.val], him.ne', rfl⟩
-    · rw [Fin.append_right]
-      exact .inl ⟨l_real[j.val].re, rfl⟩
-  · rw [Fin.sum_univ_add]
-    simp only [Fin.append_left, Fin.append_right]
-    rw [Fin.sum_univ_fun_getElem l_pos (fun z ↦ ({z, star z} : Multiset ℂ)),
-      Fin.sum_univ_fun_getElem l_real (fun z ↦ ({(z.re : ℂ)} : Multiset ℂ)),
-      ← Multiset.sum_coe, ← Multiset.sum_coe, ← Multiset.map_coe, ← Multiset.map_coe,
-      Multiset.coe_toList, Multiset.coe_toList]
+  let M : Multiset (Multiset ℂ) :=
+    s_pos.map (fun z ↦ ({z, star z} : Multiset ℂ)) +
+      s_real.map (fun z ↦ ({(z.re : ℂ)} : Multiset ℂ))
+  refine ⟨M.toList.length, fun i ↦ M.toList[i.val], fun j ↦ ?_, ?_⟩
+  · have hj : M.toList[j.val] ∈ M := Multiset.mem_toList.mp (List.getElem_mem j.isLt)
+    rcases Multiset.mem_add.mp hj with h | h
+    · obtain ⟨z, hz, hzq⟩ := Multiset.mem_map.mp h
+      exact .inr ⟨z, (Multiset.mem_filter.mp hz).2.ne', hzq.symm⟩
+    · obtain ⟨z, _, hzq⟩ := Multiset.mem_map.mp h
+      exact .inl ⟨z.re, hzq.symm⟩
+  · rw [Fin.sum_univ_getElem, Multiset.sum_toList, Multiset.sum_add]
     have hpos : (s_pos.map fun z ↦ ({z, star z} : Multiset ℂ)).sum =
         s_pos + s_pos.map (starRingEnd ℂ) := by
       have hpair : ∀ z : ℂ, ({z, star z} : Multiset ℂ) = {z} + {starRingEnd ℂ z} := fun z ↦ by

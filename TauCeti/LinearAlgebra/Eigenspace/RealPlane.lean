@@ -62,24 +62,14 @@ theorem exists_invariant_finrank_two_charpoly_restrict
       LinearMap.sub_apply, algebraMap_end_apply, pow_two, _root_.mul_apply_eq_comp] at hqv
     rw [← sub_eq_zero, ← hqv]
     module
-  have hli : LinearIndependent ℝ ![v, f v] := by
-    refine Fintype.linearIndependent_iff.2 fun g hg ↦ ?_
-    rw [Fin.sum_univ_two] at hg
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hg
-    by_cases hg1 : g 1 = 0
-    · exact Fin.cases (by simpa [hg1, hv] using hg) (fun i ↦ by simpa [Fin.eq_zero i] using hg1)
-    · exfalso
-      set c := -(g 0 / g 1)
-      have hfv : f v = c • v := by
-        rw [← inv_smul_smul₀ hg1 (f v), eq_neg_of_add_eq_zero_right hg, smul_neg, smul_smul]
-        simp [c, div_eq_inv_mul]
-      have hquad : (c ^ 2 - 2 * z.re * c + ‖z‖ ^ 2) • v = 0 := by
-        calc _ = c ^ 2 • v - (2 * z.re * c) • v + ‖z‖ ^ 2 • v := by module
-          _ = 0 := by
-            rw [sq, ← smul_smul, ← hfv, ← map_smul, ← hfv, hffv, hfv, smul_smul]; module
-      have h0 := (smul_eq_zero_iff_left hv).mp hquad
-      rw [Complex.sq_norm, Complex.normSq_apply] at h0
-      exact him (by nlinarith [sq_nonneg (c - z.re), sq_nonneg z.im])
+  have hli : LinearIndependent ℝ ![v, f v] := (LinearIndependent.pair_iff' hv).2 fun c hc ↦ by
+    have hquad : (c ^ 2 - 2 * z.re * c + ‖z‖ ^ 2) • v = 0 := by
+      calc _ = c ^ 2 • v - (2 * z.re * c) • v + ‖z‖ ^ 2 • v := by module
+        _ = 0 := by
+          rw [sq, ← smul_smul, hc, ← map_smul, hc, hffv, ← hc, smul_smul]; module
+    have h0 := (smul_eq_zero_iff_left hv).mp hquad
+    rw [Complex.sq_norm, Complex.normSq_apply] at h0
+    exact him (by nlinarith [sq_nonneg (c - z.re), sq_nonneg z.im])
   let W := Submodule.span ℝ (Set.range ![v, f v])
   have hW : ∀ x ∈ W, f x ∈ W := fun x hx ↦ (Submodule.span_le (p := W.comap f)).2 (by
     rintro _ ⟨i, rfl⟩; fin_cases i
