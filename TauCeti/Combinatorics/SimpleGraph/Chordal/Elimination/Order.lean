@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Simplicial
 
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Logic.Equiv.Fin.Basic
 import Mathlib.SetTheory.Cardinal.NatCard
+import TauCeti.Combinatorics.SimpleGraph.Coloring.Degeneracy
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
 
 /-!
@@ -36,7 +38,9 @@ it has a perfect elimination ordering
 Perfect elimination orderings are what colours a chordal graph with as many colours as its clique
 number: colouring from the last vertex to the first, the neighbours of a vertex coloured before it
 are its later neighbours, which together with the vertex form a clique
-(`SimpleGraph.IsPerfectEliminationOrder.isClique_insert`).
+(`SimpleGraph.IsPerfectEliminationOrder.isClique_insert`). So a graph with a perfect elimination
+ordering can be coloured with as many colours as its clique number
+(`SimpleGraph.IsPerfectEliminationOrder.colorable_cliqueNum`).
 
 ## Main definitions
 
@@ -53,6 +57,8 @@ are its later neighbours, which together with the vertex form a clique
   elimination ordering.
 * `SimpleGraph.isChordal_iff_exists_isPerfectEliminationOrder`: **the theorem of Fulkerson and
   Gross**, a finite graph is chordal if and only if it has a perfect elimination ordering.
+* `SimpleGraph.IsPerfectEliminationOrder.colorable_cliqueNum`: a graph with a perfect elimination
+  ordering can be coloured with as many colours as its clique number.
 
 ## References
 
@@ -181,5 +187,27 @@ perfect elimination ordering. -/
 theorem isChordal_iff_exists_isPerfectEliminationOrder [Finite V] :
     G.IsChordal ↔ ∃ (n : ℕ) (σ : V ≃ Fin n), G.IsPerfectEliminationOrder σ :=
   ⟨IsChordal.exists_isPerfectEliminationOrder, fun ⟨_, _, hσ⟩ ↦ hσ.isChordal⟩
+
+/-- A graph with a perfect elimination ordering can be coloured with as many colours as its clique
+number. -/
+theorem IsPerfectEliminationOrder.colorable_cliqueNum (hσ : G.IsPerfectEliminationOrder σ) :
+    G.Colorable G.cliqueNum := by
+  classical
+  have : Finite V := .of_equiv _ σ.symm
+  cases isEmpty_or_nonempty V
+  · exact .of_isEmpty _
+  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero G.cliqueNum_ne_zero_of_finite
+  rw [hk]
+  refine colorable_succ_of_forall_exists_card_le fun s hs ↦ ?_
+  -- the vertex of `s` that comes first in `σ`: its neighbours in `s` come after it
+  obtain ⟨v, hv, hmin⟩ := s.exists_min_image σ hs
+  have hc : G.IsClique (insert v {w ∈ s | G.Adj v w} : Finset V) := by
+    rw [Finset.coe_insert]
+    refine (hσ.isClique_insert v).subset (Set.insert_subset_insert fun w hw ↦ ?_)
+    obtain ⟨hws, hvw⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hw)
+    exact ⟨hvw, (hmin w hws).lt_of_ne (σ.injective.ne (G.ne_of_adj hvw))⟩
+  have := hc.card_le_cliqueNum
+  rw [Finset.card_insert_of_notMem (by simp), hk] at this
+  exact ⟨v, hv, Nat.le_of_succ_le_succ this⟩
 
 end SimpleGraph
