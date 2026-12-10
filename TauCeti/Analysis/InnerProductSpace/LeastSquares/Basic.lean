@@ -19,13 +19,13 @@ rank condition is imposed on `X`.
 The least-squares solutions are the vectors whose residual `y - X b` is orthogonal to the range
 of `X`. When the range has an orthogonal projection, they are equivalently the vectors whose
 fitted value `X b` is the orthogonal projection of `y` onto the range. When `E` and `F` are
-finite-dimensional inner product spaces, they are the solutions of the normal equations
-`X† (X b) = X† y`. All solutions differ by elements of the kernel of `X`. A solution exists when
-the range has an orthogonal projection. When `E` is also an inner product space and both the
-range and the kernel of `X` have orthogonal projections, exactly one solution lies in the
-orthogonal complement of the kernel, and that one is the unique least-squares solution of least
-norm. When `E` and `F` are finite-dimensional inner product spaces, both orthogonal
-projections exist.
+finite-dimensional inner product spaces, or when `X` is a bounded operator between Hilbert
+spaces, they are the solutions of the normal equations `X† (X b) = X† y`. All solutions differ by
+elements of the kernel of `X`. A solution exists when the range has an orthogonal projection.
+When `E` is also an inner product space and both the range and the kernel of `X` have orthogonal
+projections, exactly one solution lies in the orthogonal complement of the kernel, and that one is
+the unique least-squares solution of least norm. When `E` and `F` are finite-dimensional inner
+product spaces, both orthogonal projections exist.
 
 ## Main definitions
 
@@ -42,6 +42,8 @@ projections exist.
 * `LinearMap.isLeastSquares_iff_adjoint_apply`: when `E` and `F` are finite-dimensional inner
   product spaces, `b` is a least-squares solution if and only if it solves the normal equations
   `X† (X b) = X† y`.
+* `ContinuousLinearMap.isLeastSquares_iff_adjoint_apply`: the same normal equations for a bounded
+  operator between Hilbert spaces, with the Hilbert adjoint.
 * `LinearMap.exists_isLeastSquares`: a least-squares solution exists when `range X` has an
   orthogonal projection.
 * `LinearMap.IsLeastSquares.isLeastSquares_iff_sub_mem_ker`: the least-squares solutions form
@@ -257,3 +259,19 @@ theorem isLeastSquares_iff_adjoint_apply :
 end FiniteDimensional
 
 end LinearMap
+
+namespace ContinuousLinearMap
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [CompleteSpace E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+  {X : E →L[𝕜] F} {y : F} {b : E}
+
+/-- **Normal equations.** For a bounded operator `X` of any rank between Hilbert spaces, `b` is a
+least-squares solution if and only if `X† (X b) = X† y`, with `X†` the Hilbert adjoint. -/
+theorem isLeastSquares_iff_adjoint_apply :
+    (X : E →ₗ[𝕜] F).IsLeastSquares y b ↔ adjoint X (X b) = adjoint X y := by
+  rw [LinearMap.isLeastSquares_def]
+  simp only [coe_coe]
+  rw [forall_norm_sub_apply_le_iff_adjoint_apply_sub_eq_zero, map_sub, sub_eq_zero, eq_comm]
+
+end ContinuousLinearMap
