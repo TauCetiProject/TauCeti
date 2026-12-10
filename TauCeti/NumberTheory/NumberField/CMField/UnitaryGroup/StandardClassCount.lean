@@ -32,22 +32,6 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
-/-- The columns of `Y` belong to the point lattice precisely when applying the inverse finite
-frame to `Y` yields an integral finite adelic matrix. -/
-theorem forall_col_mem_lattice_iff {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-    (Y : Matrix ι ι E) :
-    (∀ j, Y.col j ∈ V.lattice) ↔
-    ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y.map (algebraMap E 𝔸ᶠ[E])) ∈
-      (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix := by
-  simp only [mem_lattice_iff]
-  have hcol (j : ι) : (Y.map (algebraMap E 𝔸ᶠ[E])).col j = algebraMap E 𝔸ᶠ[E] ∘ Y.col j :=
-    funext fun _ ↦ by simp only [col_apply, Matrix.map_apply, Function.comp_apply]
-  -- Matrix-subring membership is definitionally entrywise membership in the integral adeles.
-  change _ ↔ ∀ i j, ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y.map (algebraMap E 𝔸ᶠ[E])) i j ∈
-    FiniteAdeleRing.integralAdeles (𝓞 E) E
-  simp only [← col_apply (_ * _) _ _, col_mul_eq_mulVec_col, hcol]
-  exact forall_comm
-
 /-- Bound the standard definite genus from short bases of its point lattices and a scalar
 approximation estimate. The squared length hypothesis is `f n² N²`, where `f` is the number
 of infinite places and `n` is the rank; it is half the corresponding trace bound. For the
