@@ -45,6 +45,8 @@ polynomial is the image of `θ` under exactly `[K : ℚ(θ)]` embeddings.
   nonzero polynomials and invariant under nonzero scalars.
 * `Polynomial.complexT2_eq_of_forall_im_eq_zero`, `Polynomial.t2_eq_of_forall_im_eq_zero`: for a
   monic polynomial with only real roots, `T₂ = a₁ ^ 2 - 2 a₂`.
+* `Polynomial.natDegree_le_complexT2`, `Polynomial.natDegree_le_t2`: if the constant coefficient
+  is at least the leading coefficient in absolute value, then `deg P ≤ T₂ (P)`.
 * `TauCeti.NumberField.candidates_finite`: there are finitely many monic integer polynomials of
   given degree and bounded `T₂`.
 * `NumberField.RingOfIntegers.sum_norm_sq_embeddings_eq_finrank_div_mul_t2`: for `θ ∈ 𝓞 K`,
@@ -148,6 +150,38 @@ theorem complexT2_eq_of_forall_im_eq_zero {P : ℂ[X]} (hP : P.Monic)
     hP.leadingCoeff]
   ring
 
+/-- **Lower bound for `T₂`.** If `‖P.leadingCoeff‖ ≤ ‖P.coeff 0‖`, then `deg P ≤ T₂ (P)`. -/
+theorem natDegree_le_complexT2 {P : ℂ[X]} (h : ‖P.leadingCoeff‖ ≤ ‖P.coeff 0‖) :
+    (P.natDegree : ℝ) ≤ complexT2 P := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simp
+  -- The product of the squared absolute values of the roots is
+  -- `‖P.coeff 0 / P.leadingCoeff‖ ^ 2 ≥ 1`, and `1 + log x ≤ x` for each of them.
+  have hspl := IsAlgClosed.splits P
+  -- the product of the roots has norm at least `1`
+  have hprod : 1 ≤ ‖P.roots.prod‖ := by
+    have hlc : 0 < ‖P.leadingCoeff‖ := norm_pos_iff.mpr (leadingCoeff_ne_zero.mpr hP)
+    rw [hspl.coeff_zero_eq_leadingCoeff_mul_prod_roots] at h
+    simpa [hlc] using h
+  have hpos : ∀ z ∈ P.roots, 0 < ‖z‖ ^ 2 := fun z hz ↦ by
+    have : z ≠ 0 := by
+      rintro rfl
+      rw [Multiset.prod_eq_zero hz, norm_zero] at hprod
+      exact zero_lt_one.not_ge hprod
+    positivity
+  -- `1 + log x ≤ x` for the squared absolute value `x` of each root
+  have hsum := Multiset.sum_map_le_sum_map (fun z : ℂ ↦ 1 + Real.log (‖z‖ ^ 2))
+    (fun z : ℂ ↦ ‖z‖ ^ 2) fun z hz ↦ by linarith [Real.log_le_sub_one_of_pos (hpos z hz)]
+  have hlog : 0 ≤ (P.roots.map fun z : ℂ ↦ Real.log (‖z‖ ^ 2)).sum := by
+    have h1 : 0 ≤ Real.log (P.roots.map fun z : ℂ ↦ ‖z‖ ^ 2).prod := Real.log_nonneg <| by
+      simpa only [Multiset.prod_map_pow, Multiset.norm_prod] using one_le_pow₀ hprod (n := 2)
+    rw [Real.log_multiset_prod (by simpa using fun z hz ↦ (hpos z hz).ne')] at h1
+    simpa only [Multiset.map_map, Function.comp_def] using h1
+  rw [Multiset.sum_map_add, ← complexT2_def] at hsum
+  simp only [Multiset.map_const', Multiset.sum_replicate, nsmul_eq_mul, mul_one] at hsum
+  rw [← splits_iff_card_roots.mp hspl]
+  linarith
+
 /-! ### The `T₂` norm of an integer polynomial -/
 
 /-- The `T₂` norm of an integer polynomial: the sum of the squared absolute values of its complex
@@ -219,6 +253,16 @@ theorem t2_eq_of_forall_im_eq_zero {P : ℤ[X]} (hP : P.Monic)
     natDegree_map_eq_of_injective (RingHom.injective_int (Int.castRingHom ℂ))] at h
   rw [coeff_reverse, coeff_reverse]
   exact_mod_cast h
+
+/-- **Lower bound for `T₂`.** If `|P.leadingCoeff| ≤ |P.coeff 0|`, then `deg P ≤ T₂ (P)`. This
+holds for a monic integer polynomial with nonzero constant coefficient. -/
+theorem natDegree_le_t2 {P : ℤ[X]} (h : |P.leadingCoeff| ≤ |P.coeff 0|) :
+    (P.natDegree : ℝ) ≤ t2 P := by
+  have := natDegree_le_complexT2 (P := P.map (Int.castRingHom ℂ)) (by
+    rw [leadingCoeff_map_of_injective (RingHom.injective_int _), coeff_map, eq_intCast,
+      eq_intCast, Complex.norm_intCast, Complex.norm_intCast]
+    exact_mod_cast h)
+  rwa [natDegree_map_eq_of_injective (RingHom.injective_int _), complexT2_map_intCast] at this
 
 end Polynomial
 
