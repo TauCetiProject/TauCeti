@@ -46,7 +46,8 @@ the field.
 * `TauCeti.isMIntegralCurve_congr_vectorField`: being an integral curve only depends on the values
   of the vector field along the curve.
 * `TauCeti.isMIntegralCurveOn_iff_isIntegralCurveOn`: in a vector space, integral curves of a
-  vector field are the solutions of the autonomous differential equation it defines.
+  vector field are the solutions of the autonomous differential equation it defines;
+  `TauCeti.isMIntegralCurve_iff_isIntegralCurve` is its global form.
 * `IsIntegralCurve.eq_of_contDiff`: two solutions of the autonomous differential equation of a
   continuously differentiable vector field on a vector space which agree at one time are equal.
 * `IsIntegralCurve.exists_ne_zero`: a solution of the autonomous differential equation of a vector
@@ -261,6 +262,15 @@ theorem isMIntegralCurveOn_iff_isIntegralCurveOn {γ : ℝ → E}
   -- `smulRight 1 w` is `toSpanSingleton ℝ w` by definition (`ContinuousLinearMap.smulRight_id`).
   exact forall₂_congr fun t _ ↦ hasMFDerivWithinAt_iff_hasFDerivWithinAt.trans
     (hasDerivWithinAt_iff_hasFDerivWithinAt (f := γ) (f' := (v (γ t) : E))).symm
+
+/-- **Global integral curves in a vector space.** For the model `𝓘(ℝ, E)` of `E` on itself, a
+curve is an integral curve of a vector field exactly when it solves the autonomous differential
+equation `γ' = v ∘ γ` in the sense of Mathlib's `IsIntegralCurve`. -/
+theorem isMIntegralCurve_iff_isIntegralCurve {γ : ℝ → E}
+    {v : (x : E) → TangentSpace 𝓘(ℝ, E) x} :
+    IsMIntegralCurve γ v ↔ IsIntegralCurve γ (fun _ x ↦ v x) :=
+  isMIntegralCurve_iff_isMIntegralCurveOn.trans <|
+    isMIntegralCurveOn_iff_isIntegralCurveOn.trans isIntegralCurveOn_univ
 
 end TauCeti
 
