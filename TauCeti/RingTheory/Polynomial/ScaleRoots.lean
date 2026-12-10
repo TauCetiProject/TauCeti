@@ -30,11 +30,14 @@ preserves irreducibility (`Irreducible.scaleRoots`).
 
 For an algebra `K` over `F` that is a domain, scaling the roots of `p : F[X]` by `u` multiplies
 the roots of `p` in `K` by `algebraMap F K u` when that is a unit, even if `algebraMap F K` is not
-injective (`Polynomial.aroots_scaleRoots`). So for `φ : K →* L`, substituting `C (φ u) * X` into
-the linear-factor product over the roots of `p.scaleRoots u` gives `C (φ u ^ n)` times the
-linear-factor product over the roots of `p` (`Polynomial.prod_aroots_scaleRoots_comp`), which
-it is therefore divisible by (`Polynomial.prod_aroots_dvd_prod_aroots_scaleRoots_comp`).
-These two are adapted from `grh-lean`
+injective (`Polynomial.aroots_scaleRoots`). So for `φ : K →* L` and `c := φ (algebraMap F K u)`,
+substituting `C c * X` into the product of the linear factors `X - C (φ x)` over the roots `x`
+of `p.scaleRoots u` gives `C (c ^ n)` times the product of the linear factors over the roots of
+`p`, where `n` is the number of roots of `p` in `K` counted with multiplicity
+(`Polynomial.multiset_prod_X_sub_C_aroots_scaleRoots_comp`). The latter product therefore
+divides the former
+(`Polynomial.multiset_prod_X_sub_C_aroots_dvd_multiset_prod_X_sub_C_aroots_scaleRoots_comp`).
+These three declarations are adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/New/Congruences/GaloisRepresentations/AttachedRepresentations.lean`, porting the approach
@@ -148,8 +151,8 @@ theorem _root_.Irreducible.scaleRoots [NoZeroDivisors R] {p : R[X]} (hp : Irredu
   obtain ⟨a, rfl⟩ := hs
   exact hp.map (scaleRootsMulEquiv a)
 
-/-- Scaling the roots of `p` by `u` multiplies every root of `p` in `K` by `algebraMap F K u`, even
-when `algebraMap F K` is not injective. -/
+/-- When `algebraMap F K u` is a unit of `K`, scaling the roots of `p` by `u` multiplies every
+root of `p` in `K` by `algebraMap F K u`, even when `algebraMap F K` is not injective. -/
 theorem aroots_scaleRoots {F K : Type*} [CommRing F] [CommRing K] [IsDomain K] [Algebra F K]
     (p : F[X]) {u : F} (hu : IsUnit (algebraMap F K u)) :
     (p.scaleRoots u).aroots K = (p.aroots K).map fun x ↦ algebraMap F K u * x := by
@@ -169,8 +172,8 @@ theorem aroots_scaleRoots {F K : Type*} [CommRing F] [CommRing K] [IsDomain K] [
 /-- Substituting `C (φ (algebraMap F K u)) * X` into the linear-factor product over
 `(p.scaleRoots u).aroots K` pulls out `C (φ (algebraMap F K u) ^ (p.aroots K).card)` times the
 linear-factor product over `p.aroots K`. -/
-theorem prod_aroots_scaleRoots_comp {F K L : Type*} [CommRing F] [CommRing K] [IsDomain K]
-    [Algebra F K] [CommRing L] (φ : K →* L) (p : F[X]) {u : F}
+theorem multiset_prod_X_sub_C_aroots_scaleRoots_comp {F K L : Type*} [CommRing F] [CommRing K]
+    [IsDomain K] [Algebra F K] [CommRing L] (φ : K →* L) (p : F[X]) {u : F}
     (hu : IsUnit (algebraMap F K u)) :
     (((p.scaleRoots u).aroots K).map fun x ↦ X - C (φ x)).prod.comp
         (C (φ (algebraMap F K u)) * X) =
@@ -181,12 +184,13 @@ theorem prod_aroots_scaleRoots_comp {F K L : Type*} [CommRing F] [CommRing K] [I
 
 /-- The linear-factor product over `p.aroots K` divides the linear-factor product over
 `(p.scaleRoots u).aroots K` evaluated at `C (φ (algebraMap F K u)) * X`. -/
-theorem prod_aroots_dvd_prod_aroots_scaleRoots_comp {F K L : Type*} [CommRing F] [CommRing K]
-    [IsDomain K] [Algebra F K] [CommRing L] (φ : K →* L) (p : F[X]) {u : F}
+theorem multiset_prod_X_sub_C_aroots_dvd_multiset_prod_X_sub_C_aroots_scaleRoots_comp
+    {F K L : Type*} [CommRing F] [CommRing K] [IsDomain K] [Algebra F K] [CommRing L]
+    (φ : K →* L) (p : F[X]) {u : F}
     (hu : IsUnit (algebraMap F K u)) :
     ((p.aroots K).map fun x ↦ X - C (φ x)).prod ∣
       (((p.scaleRoots u).aroots K).map fun x ↦ X - C (φ x)).prod.comp
         (C (φ (algebraMap F K u)) * X) :=
-  prod_aroots_scaleRoots_comp φ p hu ▸ dvd_mul_left _ _
+  multiset_prod_X_sub_C_aroots_scaleRoots_comp φ p hu ▸ dvd_mul_left _ _
 
 end Polynomial
