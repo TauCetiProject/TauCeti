@@ -115,9 +115,7 @@ theorem isWhittleSpectral_def (d : ℕ) (ν κ : ℝ) (F : Measure (EuclideanSpa
   Iff.rfl
 
 /-- **For `κ ≠ 0`, the spectral equation has a unique solution**: a measure solves Whittle's
-equation in spectral form if and only if it has the density `whittleDensity d ν κ`. Under the same
-assumption on `κ`, for `ν ≤ 0` and `d ≥ 1` that measure is infinite, so that no finite measure
-solves the equation. -/
+equation in spectral form if and only if it has the density `whittleDensity d ν κ`. -/
 theorem isWhittleSpectral_iff (hκ : κ ≠ 0) (F : Measure (EuclideanSpace ℝ (Fin d))) :
     IsWhittleSpectral d ν κ F ↔
       F = volume.withDensity fun k ↦ ENNReal.ofReal (whittleDensity d ν κ k) := by
