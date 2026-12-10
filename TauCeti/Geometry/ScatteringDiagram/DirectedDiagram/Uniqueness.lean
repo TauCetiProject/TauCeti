@@ -60,15 +60,6 @@ private noncomputable def subsetProduct (s : Set ι) (k : ℕ)
   p.wallPathProduct (h.realCharacter ∘ DirectedWall.normal ∘ F)
     (subsetLabel F s k) (commute_subsetLabel F s k)
 
-omit [Finite ι] in
-private theorem truncationMap_subsetLabel (s : Set ι) {k l : ℕ} (hkl : k ≤ l) (j : ι) :
-    BCHGroup.truncationMap d (rationalGrading ℒ) hkl (subsetLabel F s l j) =
-      subsetLabel F s k j := by
-  by_cases hj : j ∈ s
-  · rw [subsetLabel_of_mem F l hj, subsetLabel_of_mem F k hj]
-    exact truncationMap_projection d (rationalGrading ℒ) hkl (F j).label
-  · rw [subsetLabel_of_notMem F l hj, subsetLabel_of_notMem F k hj, map_one]
-
 private theorem truncationMap_subsetProduct (s : Set ι) {k l : ℕ} (hkl : k ≤ l)
     {x y : WallComplement (DirectedWall.support ∘ F)} (p : AdmissiblePLPath x y) :
     BCHGroup.truncationMap d (rationalGrading ℒ) hkl (subsetProduct F s l p) =

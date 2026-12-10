@@ -77,6 +77,18 @@ theorem subsetLabel_of_notMem (F : ι → DirectedWall (d := d) h H) {s : Set ι
     (hj : j ∉ s) : subsetLabel F s k j = 1 :=
   mulIndicator_of_notMem hj (projectedLabel F k)
 
+/-- Truncating a masked label gives the label of the same mask at the lower order. -/
+@[simp]
+theorem truncationMap_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι)
+    {k l : ℕ} (hkl : k ≤ l) (j : ι) :
+    BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (subsetLabel F s l j) =
+      subsetLabel F s k j := by
+  rw [subsetLabel, map_mulIndicator, subsetLabel]
+  congr 1
+  funext a
+  simpa only [Function.comp_apply, projectedLabel] using
+    BCHGroup.truncationMap_projection d (fun n => (ℒ n).restrictScalars ℚ) hkl (F a).label
+
 /-- Masking a projected label family preserves commutation on equal affine spans. -/
 theorem commute_subsetLabel (F : ι → DirectedWall (d := d) h H) (s : Set ι) (k : ℕ)
     (j j' : ι) (he : affineSpan ℝ (F j).support = affineSpan ℝ (F j').support) :
