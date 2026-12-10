@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.KloostermanSum.SymmetricPowerMoment
-public import TauCeti.NumberTheory.AddCharacter.FiniteField
-public import Mathlib.FieldTheory.Finite.GaloisField
 public import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
@@ -43,37 +41,6 @@ open scoped Polynomial
 
 variable (p : ℕ) [Fact p.Prime]
 
-/-- The `k`-th symmetric-power Kloosterman moment over `𝔽_{p^m}`, using its canonical additive
-character. At `m = 0` this uses Mathlib's `GaloisField p 0`; only positive extension degrees
-enter the generating series. -/
-def symPowerKloostermanMomentAt (k m : ℕ) : ℂ :=
-  symPowerKloostermanMoment (FiniteField.stdAddChar (GaloisField p m)) k
-
-/-- The extension moment is the moment of the existing canonical character of the Galois
-field, with no additional choice of additive character. -/
-theorem symPowerKloostermanMomentAt_def (k m : ℕ) :
-    symPowerKloostermanMomentAt p k m =
-      symPowerKloostermanMoment (FiniteField.stdAddChar (GaloisField p m)) k := (rfl)
-
-/-- The zeroth symmetric-power moment counts the nonzero elements of `𝔽_{p^m}`. -/
-theorem symPowerKloostermanMomentAt_zero {m : ℕ} (hm : m ≠ 0) :
-    symPowerKloostermanMomentAt p 0 m = (p : ℂ) ^ m - 1 := by
-  rw [symPowerKloostermanMomentAt_def, symPowerKloostermanMoment_zero, Nat.card_units,
-    GaloisField.card p m hm, Nat.cast_sub (Nat.one_le_pow m p (Fact.out : p.Prime).pos),
-    Nat.cast_pow, Nat.cast_one]
-
-/-- The first symmetric-power moment is `-1` in every extension. -/
-@[simp]
-theorem symPowerKloostermanMomentAt_one (m : ℕ) :
-    symPowerKloostermanMomentAt p 1 m = -1 :=
-  symPowerKloostermanMoment_one (FiniteField.stdAddChar_ne_one _)
-
-/-- The second symmetric-power moment is `-1` in every extension. -/
-@[simp]
-theorem symPowerKloostermanMomentAt_two (m : ℕ) :
-    symPowerKloostermanMomentAt p 2 m = -1 :=
-  symPowerKloostermanMoment_two (FiniteField.stdAddChar_ne_one _)
-
 /-- The generating series `Z_k(p; X) = exp (∑_{m ≥ 1} m_k(p^m) X^m / m)`.
 The factor `(m : ℚ)⁻¹` removes the constant term, regardless of the value at extension degree
 zero. This is substitution into the formal exponential, not the analytic exponential. -/
@@ -89,6 +56,7 @@ theorem symPowerKloostermanMomentSeries_def (k : ℕ) :
 @[simp]
 theorem constantCoeff_symPowerKloostermanMomentSeries (k : ℕ) :
     constantCoeff (symPowerKloostermanMomentSeries p k) = 1 := by
+  rw [symPowerKloostermanMomentSeries_def]
   apply constantCoeff_subst_exp
   simp
 
@@ -97,6 +65,7 @@ degrees. -/
 theorem logOf_symPowerKloostermanMomentSeries (k : ℕ) :
     logOf (symPowerKloostermanMomentSeries p k) =
       mk fun m ↦ (m : ℚ)⁻¹ • symPowerKloostermanMomentAt p k m := by
+  rw [symPowerKloostermanMomentSeries_def]
   apply logOf_subst_exp
   simp
 
@@ -127,7 +96,8 @@ theorem X_mul_derivative_symPowerKloostermanMomentSeries (k : ℕ) :
         mk (fun m ↦ if m = 0 then 0 else symPowerKloostermanMomentAt p k m) := by
   have h : X * (mk fun m ↦ symPowerKloostermanMomentAt p k (m + 1)) =
       mk (fun m ↦ if m = 0 then 0 else symPowerKloostermanMomentAt p k m) := by
-    ext (_ | m) <;> simp
+    simpa using (eq_X_mul_shift_add_const
+      (mk fun m ↦ if m = 0 then 0 else symPowerKloostermanMomentAt p k m)).symm
   rw [derivative_symPowerKloostermanMomentSeries, ← mul_assoc, h, mul_comm]
 
 /-- The coefficients of `Z_k` satisfy the moment recurrence, in a form with no zero-degree
@@ -147,6 +117,7 @@ theorem coeff_one_symPowerKloostermanMomentSeries (k : ℕ) :
   simpa using succ_mul_coeff_symPowerKloostermanMomentSeries p k 0
 
 /-- The quadratic coefficient uses the moments over `𝔽_p` and `𝔽_{p²}`. -/
+@[simp]
 theorem coeff_two_symPowerKloostermanMomentSeries (k : ℕ) :
     coeff 2 (symPowerKloostermanMomentSeries p k) =
       (symPowerKloostermanMomentAt p k 1 ^ 2 + symPowerKloostermanMomentAt p k 2) / 2 := by
@@ -154,15 +125,24 @@ theorem coeff_two_symPowerKloostermanMomentSeries (k : ℕ) :
   simp [Finset.sum_range_succ, pow_two] at h ⊢
   linear_combination h / 2
 
+/-- The first symmetric-power moment series is `1 - X`. -/
+@[simp]
+theorem symPowerKloostermanMomentSeries_one :
+    symPowerKloostermanMomentSeries p 1 = 1 - X := by
+  have hlinear : logOf (1 - X : ℂ⟦X⟧) = mk fun n ↦ (n : ℚ)⁻¹ • (-1 : ℂ) := by
+    simpa using logOf_one_sub_C_mul_X (1 : ℂ)
+  rw [← logOf_inj (constantCoeff_symPowerKloostermanMomentSeries p 1) (by simp),
+    logOf_symPowerKloostermanMomentSeries, hlinear]
+  simp only [symPowerKloostermanMomentAt_one]
+
 /-- For exponent zero, multiplying by `1 - pX` gives `1 - X`. This form of the rational
 identity avoids division in the power series ring. -/
 theorem symPowerKloostermanMomentSeries_zero_mul :
     symPowerKloostermanMomentSeries p 0 * (1 - C (p : ℂ) * X) = 1 - X := by
-  have hlinear : logOf (1 - X : ℂ⟦X⟧) = mk fun n ↦ (n : ℚ)⁻¹ • (-1 : ℂ) := by
-    simpa using logOf_one_sub_C_mul_X (1 : ℂ)
   rw [← logOf_inj (by simp) (by simp),
     logOf_mul (constantCoeff_symPowerKloostermanMomentSeries p 0) (by simp),
-    logOf_symPowerKloostermanMomentSeries, logOf_one_sub_C_mul_X, hlinear]
+    logOf_symPowerKloostermanMomentSeries, logOf_one_sub_C_mul_X,
+    ← symPowerKloostermanMomentSeries_one p, logOf_symPowerKloostermanMomentSeries]
   ext n
   by_cases hn : n = 0
   · simp [hn]
@@ -174,7 +154,7 @@ theorem symPowerKloostermanMomentSeries_zero :
     symPowerKloostermanMomentSeries p 0 = (1 - X) * (1 - C (p : ℂ) * X)⁻¹ :=
   (eq_mul_inv_iff_mul_eq (by simp)).mpr (symPowerKloostermanMomentSeries_zero_mul p)
 
-/-- In every positive degree, the zeroth moment series has coefficient `p^n (p - 1)`. -/
+/-- The coefficient of `X^(n + 1)` in the zeroth moment series is `p^n (p - 1)`. -/
 theorem coeff_succ_symPowerKloostermanMomentSeries_zero (n : ℕ) :
     coeff (n + 1) (symPowerKloostermanMomentSeries p 0) = (p : ℂ) ^ n * (p - 1) := by
   have hgeom : (1 - C (p : ℂ) * X)⁻¹ = mk fun n ↦ (p : ℂ) ^ n := by
@@ -196,24 +176,14 @@ theorem symPowerKloostermanMomentSeries_zero_ne_polynomial (P : ℂ[X]) :
   have hp1 : (p : ℂ) ≠ 1 := by exact_mod_cast (Fact.out : p.Prime).ne_one
   exact mul_ne_zero (pow_ne_zero _ hp) (sub_ne_zero.mpr hp1) hc
 
-/-- The first symmetric-power moment series is `1 - X`. -/
-@[simp]
-theorem symPowerKloostermanMomentSeries_one :
-    symPowerKloostermanMomentSeries p 1 = 1 - X := by
-  have hlinear : logOf (1 - X : ℂ⟦X⟧) = mk fun n ↦ (n : ℚ)⁻¹ • (-1 : ℂ) := by
-    simpa using logOf_one_sub_C_mul_X (1 : ℂ)
-  rw [← logOf_inj (constantCoeff_symPowerKloostermanMomentSeries p 1) (by simp),
-    logOf_symPowerKloostermanMomentSeries, hlinear]
-  simp only [symPowerKloostermanMomentAt_one]
-
 /-- The second symmetric-power moment series is `1 - X`. -/
 @[simp]
 theorem symPowerKloostermanMomentSeries_two :
     symPowerKloostermanMomentSeries p 2 = 1 - X := by
-  have hlinear : logOf (1 - X : ℂ⟦X⟧) = mk fun n ↦ (n : ℚ)⁻¹ • (-1 : ℂ) := by
-    simpa using logOf_one_sub_C_mul_X (1 : ℂ)
-  rw [← logOf_inj (constantCoeff_symPowerKloostermanMomentSeries p 2) (by simp),
-    logOf_symPowerKloostermanMomentSeries, hlinear]
-  simp only [symPowerKloostermanMomentAt_two]
+  calc
+    symPowerKloostermanMomentSeries p 2 = symPowerKloostermanMomentSeries p 1 := by
+      simp only [symPowerKloostermanMomentSeries_def, symPowerKloostermanMomentAt_one,
+        symPowerKloostermanMomentAt_two]
+    _ = 1 - X := symPowerKloostermanMomentSeries_one p
 
 end TauCeti

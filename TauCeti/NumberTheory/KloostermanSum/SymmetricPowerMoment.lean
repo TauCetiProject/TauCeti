@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+public import TauCeti.NumberTheory.AddCharacter.FiniteField
 public import TauCeti.NumberTheory.KloostermanSum.Basic
 public import TauCeti.NumberTheory.LucasSequence.Basic
 import TauCeti.NumberTheory.KloostermanSum.Moment
@@ -190,5 +191,40 @@ theorem symPowerKloostermanMoment_two [IsDomain R] {ψ : AddChar F R} (hψ : ψ 
   simp only [Nat.reduceAdd, lucasU_three, neg_sq, sum_sub_distrib, h, sum_const, card_univ,
     nsmul_eq_mul, Nat.card_eq_fintype_card]
   ring
+
+variable (p : ℕ) [Fact p.Prime]
+
+/-- The `k`-th symmetric-power Kloosterman moment over `𝔽_{p^m}`, using its canonical additive
+character. At `m = 0` this uses Mathlib's `GaloisField p 0`; only positive extension degrees
+enter the generating series. -/
+noncomputable def symPowerKloostermanMomentAt (k m : ℕ) : ℂ :=
+  symPowerKloostermanMoment (FiniteField.stdAddChar (GaloisField p m)) k
+
+/-- The extension moment is the moment of the existing canonical character of the Galois
+field, with no additional choice of additive character. -/
+theorem symPowerKloostermanMomentAt_def (k m : ℕ) :
+    symPowerKloostermanMomentAt p k m =
+      symPowerKloostermanMoment (FiniteField.stdAddChar (GaloisField p m)) k := (rfl)
+
+/-- The zeroth symmetric-power moment counts the nonzero elements of `𝔽_{p^m}`. -/
+theorem symPowerKloostermanMomentAt_zero {m : ℕ} (hm : m ≠ 0) :
+    symPowerKloostermanMomentAt p 0 m = (p : ℂ) ^ m - 1 := by
+  rw [symPowerKloostermanMomentAt_def, symPowerKloostermanMoment_zero, Nat.card_units,
+    GaloisField.card p m hm, Nat.cast_sub (Nat.one_le_pow m p (Fact.out : p.Prime).pos),
+    Nat.cast_pow, Nat.cast_one]
+
+/-- The first symmetric-power moment is `-1` in every extension. -/
+@[simp]
+theorem symPowerKloostermanMomentAt_one (m : ℕ) :
+    symPowerKloostermanMomentAt p 1 m = -1 := by
+  rw [symPowerKloostermanMomentAt_def]
+  exact symPowerKloostermanMoment_one (FiniteField.stdAddChar_ne_one _)
+
+/-- The second symmetric-power moment is `-1` in every extension. -/
+@[simp]
+theorem symPowerKloostermanMomentAt_two (m : ℕ) :
+    symPowerKloostermanMomentAt p 2 m = -1 := by
+  rw [symPowerKloostermanMomentAt_def]
+  exact symPowerKloostermanMoment_two (FiniteField.stdAddChar_ne_one _)
 
 end TauCeti
