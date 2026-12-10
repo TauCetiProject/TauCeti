@@ -10,10 +10,11 @@ public import Mathlib.NumberTheory.LSeries.Convolution
 public import Mathlib.NumberTheory.SmoothNumbers
 import Mathlib.NumberTheory.LSeries.Injectivity
 import TauCeti.NumberTheory.ArithmeticFunction.Defs
+import TauCeti.NumberTheory.ArithmeticFunction.OfPowerSeries
 import TauCeti.NumberTheory.ArithmeticFunction.SmoothCoprime
 import TauCeti.NumberTheory.LSeries.Polynomial.Eval
 import TauCeti.NumberTheory.LSeries.Single
-import TauCeti.NumberTheory.SmoothNumbers.Basic
+import TauCeti.NumberTheory.SmoothNumbers.FactoredNumbers
 
 /-!
 # Finite products of Euler factors as Dirichlet series
@@ -22,16 +23,19 @@ Fix `Q : ℕ`, and call `n` `Q`-smooth when `n ∈ Nat.factoredNumbers Q.primeFa
 `n ≠ 0` and every prime factor of `n` is a prime factor of `Q`. A function `A : ℂ → ℂ` is a smooth
 factor (`TauCeti.LSeries.IsSmoothFactor Q A`) if `A(s) = D^s ∑ α(n) n^(-s)` for a `Q`-smooth `D`
 and a nonzero arithmetic function `α` supported on the `Q`-smooth numbers, whose Dirichlet series
-converges absolutely everywhere. Nonzero constants, powers `n^(j s + w)` of `Q`-smooth `n`, and
-nonzero polynomials in `q^(-s)`, times a power of `q^s`, for `Q`-smooth `q > 1` are smooth
-factors, and so are finite products of smooth factors. In particular, finite products of Euler
-factors such as `1 - a p^(-s) + c p^(-2s)` at the prime factors `p` of `Q` are smooth factors.
+converges absolutely everywhere. Nonzero constants, powers `n^(j s + w)` of `Q`-smooth `n` with
+`j` natural, and nonzero polynomials in `q^(-s)` times a natural power `(q^s)^j`, for `Q`-smooth
+`q > 1`, are smooth factors, and so are finite products of smooth factors. In particular, finite
+products of Euler factors such as `1 - a p^(-s) + c p^(-2s)` at the prime factors `p` of `Q` are
+smooth factors.
 
 Smooth factors arise when an identity `A_f(s) B_f(s) = A_g(s) B_g(s)` between products of
 L-functions collects the factors at the prime factors of `Q` into `A_f` and `A_g`, while the
 coefficients `b_f`, `b_g` of the Dirichlet series `B_f` and `B_g` are supported on the integers
-coprime to `Q`, with `b_f(1) = b_g(1) = 1`. Clearing the powers `D^s`, both sides become Dirichlet
-series whose coefficients separate into their `Q`-smooth and coprime parts
+coprime to `Q`, with `b_f(1) = b_g(1) = 1`, and `B_f`, `B_g` converge absolutely on the right
+half-plane where the identity holds. Clearing the powers `D^s`, both sides become absolutely
+convergent Dirichlet series, which have the same coefficients. These coefficients separate into
+their `Q`-smooth and coprime parts
 (`ArithmeticFunction.mul_eq_mul_iff_of_smooth_support_of_coprime_support`), so `b_f = b_g`
 (`TauCeti.LSeries.IsSmoothFactor.eq_of_mul_eq_mul`).
 
@@ -46,15 +50,16 @@ All in the namespace `TauCeti.LSeries`:
 * `isSmoothFactor_iff`: the witnesses `D` and `α` of a smooth factor.
 * `IsSmoothFactor.mul`, `IsSmoothFactor.prod`: products of smooth factors.
 * `isSmoothFactor_const`, `isSmoothFactor_cpow`, `isSmoothFactor_eval`: nonzero constants, powers
-  of `Q`-smooth numbers, and nonzero polynomials in `q^(-s)` times a power of `q^s`, for `Q`-smooth
-  `q > 1`.
+  `n^(j s + w)` of `Q`-smooth `n` for natural `j`, and nonzero polynomials in `q^(-s)` times a
+  natural power `(q^s)^j`, for `Q`-smooth `q > 1`.
 * `isSmoothFactor_eulerFactor`, `isSmoothFactor_eulerFactor_sub`, `isSmoothFactor_one_sub_cpow`,
   `isSmoothFactor_one_sub_cpow_sub`: the Euler factors `1 - a q^(-s) + c q^(-2s)`,
   `1 - a q^(s-w) + c q^(2(s-w))`, `1 - c q^(j s + w)` and `1 - c q^(w - j s)`, for `Q`-smooth
-  `q > 1`.
+  `q > 1` and, in the last two, a nonzero natural `j`.
 * `IsSmoothFactor.eq_of_mul_eq_mul`: smooth factors cancel from an identity
-  `A₁(s) L(b₁, s) = A₂(s) L(b₂, s)` on a right half-plane, for `b₁`, `b₂` supported on the
-  integers coprime to `Q` with `b₁(1) = b₂(1) = 1`.
+  `A₁(s) L(b₁, s) = A₂(s) L(b₂, s)` on a right half-plane on which the L-series of `b₁` and `b₂`
+  converge absolutely, for `b₁`, `b₂` supported on the integers coprime to `Q` with
+  `b₁(1) = b₂(1) = 1`.
 
 ## References
 
@@ -139,17 +144,19 @@ theorem isSmoothFactor_cpow {n : ℕ} (hn : n ∈ Nat.factoredNumbers Q.primeFac
   rw [he, LSeries_single one_ne_zero, Nat.cast_one, Complex.one_cpow, mul_one,
     Complex.cpow_add _ _ hn0, Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul]
 
-/-- The value at `X = q^(-s)` of a nonzero polynomial, times a power of `q^s`, for a `Q`-smooth
-`q > 1`, is a smooth factor. -/
+/-- The value at `X = q^(-s)` of a nonzero polynomial, times a natural power `(q^s)^j`, for a
+`Q`-smooth `q > 1`, is a smooth factor. -/
 theorem isSmoothFactor_eval {q : ℕ} (hq : q ∈ Nat.factoredNumbers Q.primeFactors) (hq1 : 1 < q)
     (j : ℕ) {P : ℂ[X]} (hP : P ≠ 0) {A : ℂ → ℂ}
     (hA : ∀ s, A s = ((q : ℂ) ^ s) ^ j * P.eval ((q : ℂ) ^ (-s))) :
     IsSmoothFactor Q A := by
-  refine ⟨q ^ j, Nat.pow_mem_factoredNumbers hq j, polyCoeff q P, polyCoeff_ne_zero hq1 hP,
-    (support_polyCoeff_subset q P).trans ?_, LSeriesSummable_polyCoeff q P, fun s ↦ ?_⟩
+  refine ⟨q ^ j, Nat.pow_mem_factoredNumbers hq j, ofPowerSeries q (P : PowerSeries ℂ),
+    (map_ne_zero_iff _ (ofPowerSeries_injective hq1)).mpr (mt Polynomial.coe_eq_zero_iff.mp hP),
+    (support_ofPowerSeries_subset q _).trans ?_, LSeriesSummable_ofPowerSeries_coe q P,
+    fun s ↦ ?_⟩
   · rintro _ ⟨i, rfl⟩
     exact Nat.pow_mem_factoredNumbers hq i
-  rw [hA, LSeries_polyCoeff (by omega), Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul,
+  rw [hA, LSeries_ofPowerSeries_coe hq1, Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul,
     Complex.cpow_nat_mul]
 
 /-- The Euler factor `1 - a X + c X²` at `X = q^(-s)`, for a `Q`-smooth `q > 1`. -/
@@ -180,7 +187,7 @@ theorem isSmoothFactor_eulerFactor_sub {q : ℕ} (hq : q ∈ Nat.factoredNumbers
     rw [Complex.cpow_ofNat_mul, Complex.cpow_sub _ _ hq0, Complex.cpow_neg, Complex.cpow_neg]
     field_simp
 
-/-- `1 - c q^(j s + w)` for a `Q`-smooth `q > 1` and `j ≠ 0`. -/
+/-- `1 - c q^(j s + w)` for a `Q`-smooth `q > 1` and a nonzero natural `j`. -/
 theorem isSmoothFactor_one_sub_cpow {q : ℕ} (hq : q ∈ Nat.factoredNumbers Q.primeFactors)
     (hq1 : 1 < q) (c w : ℂ) {j : ℕ} (hj : j ≠ 0) {e : ℂ → ℂ} (he : ∀ s, e s = j * s + w) :
     IsSmoothFactor Q fun s ↦ 1 - c * (q : ℂ) ^ e s := by
@@ -195,7 +202,7 @@ theorem isSmoothFactor_one_sub_cpow {q : ℕ} (hq : q ∈ Nat.factoredNumbers Q.
       mul_inv_cancel₀ (pow_ne_zero _ hs)]
     ring
 
-/-- `1 - c q^(w - j s)` for a `Q`-smooth `q > 1` and `j ≠ 0`. -/
+/-- `1 - c q^(w - j s)` for a `Q`-smooth `q > 1` and a nonzero natural `j`. -/
 theorem isSmoothFactor_one_sub_cpow_sub {q : ℕ} (hq : q ∈ Nat.factoredNumbers Q.primeFactors)
     (hq1 : 1 < q) (c w : ℂ) {j : ℕ} (hj : j ≠ 0) {e : ℂ → ℂ} (he : ∀ s, e s = w - j * s) :
     IsSmoothFactor Q fun s ↦ 1 - c * (q : ℂ) ^ e s := by
@@ -213,7 +220,7 @@ theorem isSmoothFactor_one_sub_cpow_sub {q : ℕ} (hq : q ∈ Nat.factoredNumber
 
 /-- **Smooth factors cancel from an identity of Dirichlet series.** Let `A₁`, `A₂` be smooth factors
 for `Q`, and let `b₁`, `b₂` be supported on the integers coprime to `Q`, with `b₁ 1 = b₂ 1 = 1` and
-with L-series summing to `B₁(s)` and `B₂(s)` on the half-plane `Re s > x`. If
+with L-series converging absolutely to `B₁(s)` and `B₂(s)` on the half-plane `Re s > x`. If
 `A₁(s) B₁(s) = A₂(s) B₂(s)` there, then `b₁ = b₂`. Writing `A₁(s) = D^s L(α, s)` and
 `A₂(s) = E^s L(β, s)`, the Dirichlet series of `single E 1 * α * b₁` and `single D 1 * β * b₂`
 agree on the half-plane, so these arithmetic functions are equal, and their coprime factors are

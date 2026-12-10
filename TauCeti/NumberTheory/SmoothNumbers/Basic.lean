@@ -24,10 +24,7 @@ in the finite set `S`. This file describes these numbers through `p`-adic valuat
 * `TauCeti.hasSum_rpow_neg_factoredNumbers`: for every real `σ > 0`, the powers `n ^ (-σ)` of the
   `S`-factored numbers sum to the finite Euler product `∏_{p ∈ S prime} (1 - p ^ (-σ))⁻¹`, with
   the reciprocal case `TauCeti.hasSum_inv_factoredNumbers` and the version
-  `TauCeti.hasSum_rpow_neg_smoothNumbers` for the `N`-smooth numbers;
-* `Nat.pow_mem_factoredNumbers`: powers of `S`-factored numbers are `S`-factored;
-* `Nat.coprime_of_mem_factoredNumbers`: an element of `Nat.factoredNumbers Q.primeFactors` is
-  coprime to every number coprime to `Q`.
+  `TauCeti.hasSum_rpow_neg_smoothNumbers` for the `N`-smooth numbers.
 
 The valuation results are the arithmetic inputs for describing the rational `S`-units. The
 reciprocal sum bounds harmonic sums over integers whose prime factors are restricted, as in the
@@ -105,24 +102,3 @@ theorem hasSum_rpow_neg_smoothNumbers {σ : ℝ} (hσ : 0 < σ) (N : ℕ) :
   exact hasSum_rpow_neg_factoredNumbers hσ _
 
 end TauCeti
-
-namespace Nat
-
-/-- Powers of `S`-factored numbers are `S`-factored. -/
-theorem pow_mem_factoredNumbers {S : Finset ℕ} {n : ℕ} (hn : n ∈ factoredNumbers S) (j : ℕ) :
-    n ^ j ∈ factoredNumbers S := by
-  induction j with
-  | zero => simp [mem_factoredNumbers]
-  | succ j ih => exact pow_succ n j ▸ mul_mem_factoredNumbers ih hn
-
-/-- An element of `Nat.factoredNumbers Q.primeFactors`, a nonzero number whose prime factors are
-prime factors of `Q`, is coprime to every number coprime to `Q`: a common prime factor would divide
-both `Q` and a number coprime to it. -/
-theorem coprime_of_mem_factoredNumbers {Q m r : ℕ} (hm : m ∈ factoredNumbers Q.primeFactors)
-    (hr : r.Coprime Q) : m.Coprime r := by
-  rw [mem_factoredNumbers_iff_primeFactors_subset] at hm
-  refine Nat.coprime_of_dvd fun p hp hpm hpr ↦ hp.one_lt.ne' ?_
-  exact (Nat.Coprime.coprime_dvd_left hpr hr).eq_one_of_dvd
-    (dvd_of_mem_primeFactors (hm.2 (mem_primeFactors.mpr ⟨hp, hpm, hm.1⟩)))
-
-end Nat

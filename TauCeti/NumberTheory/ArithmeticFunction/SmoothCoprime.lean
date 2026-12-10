@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.ArithmeticFunction.Defs
 public import Mathlib.NumberTheory.SmoothNumbers
-import TauCeti.NumberTheory.SmoothNumbers.Basic
+import TauCeti.NumberTheory.SmoothNumbers.FactoredNumbers
 
 /-!
 # Smooth and coprime factors of Dirichlet convolutions

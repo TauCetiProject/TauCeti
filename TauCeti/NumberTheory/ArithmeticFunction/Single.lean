@@ -25,6 +25,8 @@ off the multiples of `m`.
 
 * `ArithmeticFunction.single_apply_self`, `ArithmeticFunction.single_apply_of_ne`,
   `ArithmeticFunction.single_zero_left`: the values of `single m c`, and `single 0 c = 0`.
+* `ArithmeticFunction.single_zero_right`, `ArithmeticFunction.single_one_one`: `single m 0 = 0`,
+  and `single 1 1` is the unit `1` of Dirichlet convolution.
 * `ArithmeticFunction.single_mul_apply`: `(single m c * F)(n)` is `c F(n / m)` if `m ∣ n` and `0`
   otherwise.
 
@@ -73,6 +75,20 @@ theorem single_zero_left (c : R) : single 0 c = 0 := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · rw [single_apply_of_ne hn, zero_apply]
+
+/-- `single m 0` is `0`. -/
+@[simp]
+theorem single_zero_right (m : ℕ) : single m (0 : R) = 0 := by
+  ext n
+  simp [single_apply]
+
+/-- `single 1 1` is the unit `1` of Dirichlet convolution. -/
+@[simp]
+theorem single_one_one [One R] : single 1 (1 : R) = 1 := by
+  ext n
+  rcases eq_or_ne n 1 with rfl | hn
+  · rw [single_apply_self one_ne_zero, one_one]
+  · rw [single_apply_of_ne hn, one_apply_ne hn]
 
 /-- `single m c` is nonzero for `m ≠ 0` and `c ≠ 0`. -/
 theorem single_ne_zero {m : ℕ} (hm : m ≠ 0) {c : R} (hc : c ≠ 0) : single m c ≠ 0 :=
