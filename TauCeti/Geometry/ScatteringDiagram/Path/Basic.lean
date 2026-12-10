@@ -334,6 +334,14 @@ abbrev coarsenPrefunctor (hsingular : singularSupport W ⊆ singularSupport W')
       exact fun hv => e.down.transverse a ⟨t, ht, ha⟩ (hdir hv)
     regular := fun t ht hs => e.down.regular t ht (hsingular hs) }⟩
 
+/-- Coarsening leaves every vertex at the same ambient point. -/
+@[simp]
+theorem coarsenPrefunctor_obj_val {κ : Type*} {W' : κ → Set V}
+    (hsingular : singularSupport W ⊆ singularSupport W')
+    (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧
+      (affineSpan ℝ (W j)).direction ≤ (affineSpan ℝ (W' a)).direction)
+    (x : WallComplement W') : ((coarsenPrefunctor hsingular hcover).obj x).val = x.val := (rfl)
+
 /-- Forget walls along an index map, keeping the same vertices and affine segments.
 Mathlib's `Prefunctor.mapPath` extends this operation to polygonal paths. -/
 -- Objects must compute when comparing the same path in nested wall families.
@@ -365,6 +373,13 @@ theorem vertices_restrictPrefunctor {κ : Type*} (W : ι → Set V) (f : κ → 
 instance : Quiver.HasInvolutiveReverse (WallComplement W) where
   reverse' e := ⟨e.down.symm⟩
   inv' _ := Subsingleton.elim _ _
+
+instance {κ : Type*} {W' : κ → Set V}
+    (hsingular : singularSupport W ⊆ singularSupport W')
+    (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧
+      (affineSpan ℝ (W j)).direction ≤ (affineSpan ℝ (W' a)).direction) :
+    (coarsenPrefunctor hsingular hcover).MapReverse where
+  map_reverse' _ := Subsingleton.elim _ _
 
 end WallComplement
 

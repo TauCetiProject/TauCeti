@@ -43,13 +43,21 @@ def wallCoverPrefunctor : WallComplement W' ⥤q WallComplement W :=
     obtain ⟨a, ha, _, hspan⟩ := hcover j x hx
     exact ⟨a, ha, le_of_eq (congrArg AffineSubspace.direction hspan.symm)⟩)
 
+/-- The wall-cover map is the coarsening map induced by the same-span cover. -/
+theorem wallCoverPrefunctor_def :
+    wallCoverPrefunctor hclosed hcover =
+      coarsenPrefunctor (singularSupport_subset_of_wall_cover hclosed hcover) (fun j x hx => by
+        obtain ⟨a, ha, _, hspan⟩ := hcover j x hx
+        exact ⟨a, ha, le_of_eq (congrArg AffineSubspace.direction hspan.symm)⟩) := (rfl)
+
 /-- The vertex map keeps the same point in the ambient space. -/
 @[simp]
 theorem wallCoverPrefunctor_obj_val (x : WallComplement W') :
     ((wallCoverPrefunctor hclosed hcover).obj x).val = x.val := (rfl)
 
-instance : (wallCoverPrefunctor hclosed hcover).MapReverse where
-  map_reverse' _ := Subsingleton.elim _ _
+instance : (wallCoverPrefunctor hclosed hcover).MapReverse := by
+  rw [wallCoverPrefunctor_def]
+  infer_instance
 
 /-- A target wall crossing occurs exactly when the segment crosses a same-span covering piece
 contained in that wall, at the same parameter. -/
