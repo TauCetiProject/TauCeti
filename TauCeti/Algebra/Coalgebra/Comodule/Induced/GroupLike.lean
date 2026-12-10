@@ -47,6 +47,8 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 
 * `GroupLike.leftWeightSubcomodule`: the functions with `F(b g) = χ(b) F(g)`, as a subcomodule of
   the regular comodule.
+* `GroupLike.apply_eq_counit_smul_of_mem_leftWeightSubcomodule`: such a function restricts along
+  `f` to `F(1) χ`.
 * `TauCeti.Comodule.mem_induced_groupLike_iff`: the cotensor equalizer for a module on which `D`
   coacts through `χ`.
 * `TauCeti.Comodule.inducedGroupLikeHom` and `TauCeti.Comodule.inducedGroupLikeInv`: the mutually
@@ -100,6 +102,19 @@ theorem mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₗc[R] D} {c :
   let _ : AddCommGroup (D ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
   rw [leftWeightSubcomodule, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
   simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
+
+/-- **The restriction of a function of left weight `χ`.** A function `F` with
+`F(b g) = χ(b) F(g)` restricts along `f` to `F(1) χ`: in terms of coalgebras, `f c = ε(c) • χ`. -/
+theorem apply_eq_counit_smul_of_mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₗc[R] D}
+    {c : C} (hc : c ∈ χ.leftWeightSubcomodule f) :
+    f c = Coalgebra.counit (R := R) c • (χ : D) := by
+  -- Apply `id ⊗ ε` to the weight equation `(f ⊗ id) (Δ c) = χ ⊗ c`.
+  have h := congrArg (fun t ↦ TensorProduct.rid R D
+    ((Coalgebra.counit (R := R) (A := C)).lTensor D t)) (mem_leftWeightSubcomodule.mp hc)
+  rw [← LinearMap.comp_apply (LinearMap.lTensor D _), LinearMap.lTensor_comp_rTensor,
+    ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul,
+    LinearMap.rTensor_tmul, LinearMap.lTensor_tmul] at h
+  simpa using h
 
 end Coalgebra
 
