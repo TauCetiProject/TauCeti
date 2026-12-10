@@ -30,6 +30,12 @@ index of `Λ × 1 = Γ ⊓ ker snd` in `Γ`.
 For topological groups and discrete `Γ`, this map is a covering map; see
 `TauCeti.Topology.Algebra.Group.Quotient.Prod`.
 
+The file also treats central quotients of a product, with separate notation: `G` is a group and
+`A` is a commutative group, unrelated to the `A` and `K` of the material on `Γ`. Since
+`Z(G × A) = Z(G) × A`, the inclusion `g ↦ (g, 1)` induces an isomorphism
+`TauCeti.centralQuotientInl : G ⧸ Z(G) ≃* (G × A) ⧸ Z(G × A)`. The isoclinism
+`TauCeti.Isoclinism.inl` from `G` to `G × A` uses it.
+
 ## Main declarations
 
 * `Subgroup.prodQuotientMap`: the map `(A ⧸ Λ) × K → (A × K) ⧸ Γ`.
@@ -180,5 +186,14 @@ def centralQuotientInl : G ⧸ center G ≃* (G × A) ⧸ center (G × A) :=
 theorem centralQuotientInl_mk (g : G) :
     centralQuotientInl G A (g : G ⧸ center G) = ((g, 1) : G × A) :=
   (rfl)
+
+/-- The inverse of `centralQuotientInl G A` sends the class of `(g, a)` to the class of `g`. -/
+@[simp]
+theorem centralQuotientInl_symm_mk (g : G) (a : A) :
+    (centralQuotientInl G A).symm (((g, a) : G × A) : (G × A) ⧸ center (G × A)) =
+      (g : G ⧸ center G) :=
+  (MulEquiv.symm_apply_eq _).2 <| by
+    rw [centralQuotientInl_mk, QuotientGroup.eq, Subgroup.center_prod, center_eq_top (G := A)]
+    exact ⟨by simp, mem_top _⟩
 
 end TauCeti
