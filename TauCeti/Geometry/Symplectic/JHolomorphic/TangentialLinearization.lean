@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 import TauCeti.Analysis.Calculus.LeftInverseAlong
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Normed.Operator.LeadingFactor
 
 /-!
 # Tangential Cauchy–Riemann linearization
@@ -21,6 +22,15 @@ differential, the commutation holds on every differentiable field tangent near t
 By continuity of the linearization, it extends across an isolated branch point, a point where
 the map is immersed on a punctured neighbourhood, for continuously differentiable fields tangent
 on that punctured neighbourhood.
+
+The linearization also keeps tangent directions tangent across a critical point. At a point with
+injective differential this is
+`TauCeti.cauchyRiemannLinearization_apply_mem_range_of_eventually_mem_range`.
+At a critical point of order `k`, where the derivative factors as `du_z = F z ∘ (z - x) ^ k` with
+`F x` injective, a field lying in the range of `F` off the critical point has its normalized
+linearization valued in the range of the leading value `F x`
+(`TauCeti.normalizedCauchyRiemannLinearization_range_le_of_fderiv_eq`): the ranges are lines that
+vary continuously across the critical point, and the linearization is continuous there.
 
 See Wendl, *Automatic transversality and orbifolds of punctured holomorphic
 curves in dimension four*, Lemma 3.8, for the unhalved convention.
@@ -155,5 +165,55 @@ theorem normalizedCauchyRiemannLinearization_commutes_on_tangent
     (ht z hz hz').1 ?_ ?_ v
   · filter_upwards [hzN, isOpen_ne.mem_nhds hz'] with y hy hy' using (ht y hy hy').2
   · filter_upwards [hzN] with y hy using hhol y hy
+
+/-- **The linearization keeps tangent directions tangent at a critical point.** Let the derivative
+of `u` factor as `du_z = F z ∘ (z - x) ^ k` on an open set about `x`, with `F` continuous at `x`
+and `F x` injective. Then the normalized linearization at `x` of a `C¹` direction lying in the range
+of `F` off `x` takes values in the range of the leading value `F x`. -/
+theorem normalizedCauchyRiemannLinearization_range_le_of_fderiv_eq [FiniteDimensional ℝ V]
+    {Ω : Opens ℂ} {u ξ : ℂ → V} {J : V → V →L[ℝ] V} {F : ℂ → ℂ →L[ℝ] V} {k : ℕ} {x : ℂ}
+    (hx : x ∈ Ω) (hu : ContDiffOn ℝ 2 u Ω) (hJ : ∀ z ∈ Ω, ContDiffAt ℝ 1 J (u z))
+    (hξ : ContDiffOn ℝ 1 ξ Ω) (hhol : ∀ z ∈ Ω, cauchyRiemannOperator j₀ J u z = 0)
+    (hF : ContinuousAt F x) (hinj : Function.Injective (F x))
+    (hfac : ∀ z ∈ Ω, fderiv ℝ u z = F z ∘L lsmul ℝ ℂ ((z - x) ^ k))
+    (ht : ∀ z ∈ Ω, z ≠ x → ξ z ∈ (F z).toLinearMap.range) :
+    (normalizedCauchyRiemannLinearization j₀ J u ξ x).toLinearMap.range ≤
+      (F x).toLinearMap.range := by
+  have hNx := Ω.isOpen.mem_nhds hx
+  have hu₁ : ContDiffAt ℝ 1 u x := (hu.contDiffAt hNx).of_le (by norm_num)
+  have hD := hu₁.continuousAt_normalizedCauchyRiemannLinearization (j := j₀) (hξ.contDiffAt hNx)
+    (hJ x hx)
+  have hFx : (F x).HasLeftInverse := .of_injective_of_finiteDimensional_domain hinj
+  obtain ⟨L, -, hL⟩ := hF.exists_continuousAt_leftInverse hFx
+  -- Off `x` the derivative has the range of `F`.
+  have hrange (y : ℂ) (hy : y ∈ Ω) (hyx : y ≠ x) :
+      (fderiv ℝ u y).toLinearMap.range = (F y).toLinearMap.range := by
+    rw [hfac y hy]
+    exact range_comp_lsmul _ (pow_ne_zero _ (sub_ne_zero.2 hyx))
+  refine hD.continuousWithinAt.clm_range_le_of_eventually_range_le (s := {x}ᶜ)
+    hF.continuousWithinAt hFx ?_
+  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (hL.and hNx)] with z hzx hz
+  have hzx' : z ≠ x := hzx
+  have hzN := Ω.isOpen.mem_nhds hz.2
+  -- At `z ≠ x` the derivative is `F z` after multiplication by `(z - x) ^ k ≠ 0`, so injective.
+  have hinjz : Function.Injective (fderiv ℝ u z) := by
+    rw [hfac z hz.2, ContinuousLinearMap.coe_comp]
+    exact hz.1.injective.comp (smul_right_injective ℂ (pow_ne_zero _ (sub_ne_zero.2 hzx')))
+  -- At `z` the unnormalized linearization is tangent, and the target structure preserves the
+  -- range of the derivative because `u` is pseudoholomorphic at `z`.
+  rw [← hrange z hz.2 hzx']
+  rintro _ ⟨v, rfl⟩
+  obtain ⟨w, hw⟩ := cauchyRiemannLinearization_apply_mem_range_of_eventually_mem_range
+    (fun _ ↦ j₀) J v (hu.contDiffAt hzN) hinjz ((hξ.contDiffAt hzN).differentiableAt one_ne_zero)
+    (differentiableAt_const _) ((hJ z hz.2).differentiableAt one_ne_zero)
+    (by filter_upwards [hzN] with y hy using hhol y hy)
+    (by
+      filter_upwards [hzN, isOpen_ne.mem_nhds hzx'] with y hy hyx
+      rw [hrange y hy hyx]
+      exact ht y hy hyx)
+  rw [ContinuousLinearMap.coe_coe, normalizedCauchyRiemannLinearization_apply, ← hw,
+    ContinuousLinearMap.coe_coe, ← fderiv_apply_eq_of_cauchyRiemannOperator_eq_zero (hhol z hz.2),
+    ← map_smul]
+  exact LinearMap.mem_range_self _ _
 
 end TauCeti

@@ -61,6 +61,9 @@ a subbundle of the pullback `u *ᵖ TangentSpace I` of the tangent bundle.
 * `TauCeti.leadingRange_eq_range_of_fderiv_eq`,
   `TauCeti.mem_generalizedTangentSpace_iff_of_fderiv_eq`: at any point it is the range of the
   leading value of a factorization of the derivative in charts.
+* `TauCeti.mem_generalizedTangentSpace_iff_trivializationAt`: near a point with such a
+  factorization, the generalized tangent spaces, read in the trivialization of the tangent bundle,
+  are the ranges of its factor.
 * `TauCeti.exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow`: such a factorization exists
   for a nonconstant smooth pseudoholomorphic curve on a connected Riemann surface.
 * `TauCeti.toEndomorphism_apply_mem_generalizedTangentSpace`,
@@ -183,7 +186,7 @@ the ball, a tangent vector lies in the generalized tangent space exactly when it
 the trivialization of the tangent bundle at `u x₀` lie in the range of `F` at the chart image of
 `x`. At `x₀` this is the definition; at the other points, which are regular, the coordinates of
 `du_x` are those of `dg` after the invertible chart derivative. -/
-private theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hr : 0 < r)
     (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
       u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
