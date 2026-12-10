@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Extension.Basic
 import Mathlib.RingTheory.Ideal.Span
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.RingHom.SquareZero
 
 /-!
@@ -33,6 +34,8 @@ regular its fibers are characterized by multiplication by `θ τ`.
 * `AlgHom.finite_cotangent_ker_of_fg`: finite generation of the kernel gives finiteness of its
   cotangent space over the base.
 * `AlgHom.finite_cotangent_ker`: the noetherian specialization.
+* `AlgHom.smul_cotangent_ker`: on the cotangent space of an augmentation ideal, `A` acts through
+  the augmentation.
 * `AlgHom.kerSquareMul`, `AlgHom.kerSquareMul_apply`, `AlgHom.kerSquareLift_kerSquareMul`,
   `AlgHom.mul_kerSquareMul`: for surjective `θ : R →ₐ[A] B` and `μ ∈ ker θ`, the additive map
   `B →+ R ⧸ (ker θ)²` induced by multiplication by `μ`.
@@ -72,6 +75,20 @@ theorem span_range_toCotangent_eq_top {f : ι → I}
   refine Submodule.span_eq_top_of_span_eq_top (S := R ⧸ I) R _ ?_
   rw [Set.range_comp' I.toCotangent f, ← Submodule.map_span, hspan, Submodule.map_top,
     I.toCotangent_range]
+
+end
+
+section
+
+variable {R : Type*} [CommRing R] (I : Ideal R) [Module.Finite R I]
+
+/-- The conormal module of a finitely generated ideal is finite. -/
+instance : Module.Finite R I.Cotangent :=
+  .of_surjective I.toCotangent I.toCotangent_surjective
+
+/-- The conormal module of a finitely generated ideal `I` is finite over `R ⧸ I`. -/
+instance : Module.Finite (R ⧸ I) I.Cotangent :=
+  .of_restrictScalars_finite R _ _
 
 end
 
@@ -150,6 +167,24 @@ theorem finite_cotangent_ker [IsNoetherianRing A] (f : A →ₐ[R] S) (hf : Func
   finite_cotangent_ker_of_fg f hf (RingHom.ker f).fg_of_isNoetherianRing
 
 end
+
+section Augmentation
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] (s : A →ₐ[R] R)
+
+/-- On the cotangent space of the kernel of an augmentation `s : A →ₐ[R] R`, an element `a` of
+`A` acts as the scalar `s a` of `R`. -/
+theorem smul_cotangent_ker (a : A) (x : (RingHom.ker s).Cotangent) : a • x = s a • x := by
+  rw [← algebraMap_smul A (s a) x, ← sub_eq_zero, ← sub_smul]
+  exact Ideal.Cotangent.smul_eq_zero_of_mem (by simp [RingHom.mem_ker]) x
+
+/-- The cotangent space of a finitely generated augmentation ideal is finite over the base. -/
+instance finite_cotangent_ker_of_finite [Module.Finite A (RingHom.ker s)] :
+    Module.Finite R (RingHom.ker s).Cotangent :=
+  finite_cotangent_ker_of_fg s s.augmentation_surjective
+    (Module.Finite.iff_fg.1 inferInstance)
+
+end Augmentation
 
 section KerSquareMul
 
