@@ -23,7 +23,9 @@ entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Math
 (`ContDiffAt.matrix_det`); for analytic entries the determinant is analytic
 (`AnalyticAt.matrix_det`). Likewise analytic entries give analytic entries of products
 (`AnalyticAt.matrix_mul_apply`), of adjugates (`AnalyticAt.matrix_adjugate`) and, where the
-determinant does not vanish, of inverses over a normed field (`AnalyticAt.matrix_inv_apply`).
+determinant does not vanish, of inverses over a normed field (`AnalyticAt.matrix_inv_apply`), and
+likewise `C^n` entries give `C^n` entries of inverses there (`ContDiffOn.matrix_inv_apply`,
+`ContDiffAt.matrix_inv_apply`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -134,6 +136,22 @@ theorem AnalyticAt.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlg
     (hdet : (M x).det ≠ 0) (i j : ι) : AnalyticAt 𝕜 (fun y ↦ (M y)⁻¹ i j) x := by
   simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
   exact ((AnalyticAt.matrix_det hM).inv hdet).mul (AnalyticAt.matrix_adjugate hM i j)
+
+/-- The inverse of a matrix-valued map whose entries are `C^n` on a set, and whose determinant does
+not vanish there, has entries that are `C^n` there. -/
+theorem ContDiffOn.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+    {M : E → Matrix ι ι 𝕝} (hM : ∀ i j, ContDiffOn 𝕜 n (fun x ↦ M x i j) s)
+    (hdet : ∀ x ∈ s, (M x).det ≠ 0) (i j : ι) : ContDiffOn 𝕜 n (fun x ↦ (M x)⁻¹ i j) s := by
+  simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
+  exact ((ContDiffOn.matrix_det hM).inv hdet).mul (ContDiffOn.matrix_adjugate hM i j)
+
+/-- The inverse of a matrix-valued map whose entries are `C^n` at a point, and whose value there
+is invertible, has entries that are `C^n` there. -/
+theorem ContDiffAt.matrix_inv_apply {𝕝 : Type*} [NormedField 𝕝] [NormedAlgebra 𝕜 𝕝]
+    {M : E → Matrix ι ι 𝕝} {x : E} (hM : ∀ i j, ContDiffAt 𝕜 n (fun y ↦ M y i j) x)
+    (hdet : (M x).det ≠ 0) (i j : ι) : ContDiffAt 𝕜 n (fun y ↦ (M y)⁻¹ i j) x := by
+  simp only [Matrix.inv_def, Ring.inverse_eq_inv', Matrix.smul_apply, smul_eq_mul]
+  exact ((ContDiffAt.matrix_det hM).inv hdet).mul (ContDiffAt.matrix_adjugate hM i j)
 
 namespace TauCeti
 

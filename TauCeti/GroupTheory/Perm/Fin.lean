@@ -36,6 +36,8 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
   through the permutation `Equiv.Perm.decomposeFin.symm (0, σ)` of `Fin (n + 1)` fixing `0`.
 * `Fin.exists_perm_mem_iff_val_lt_card`: some permutation of `Fin n` carries the first `#S`
   indices onto a given `S : Finset (Fin n)`.
+* `Fin.exists_equiv_comp_castAdd_eq`: an embedding `Fin r ↪ Fin N` extends to a bijection
+  `Fin (r + (N - r)) ≃ Fin N` that is the embedding on the first `r` indices.
 * `TauCeti.isCycleOn_finRotate`: the rotation `finRotate n` is a single cycle on all of `Fin n`.
 * `TauCeti.closure_finRotate_swap_eq_top`: the rotation `finRotate n` and the transposition `(0 1)`
   generate the permutations of `Fin n`.
@@ -119,6 +121,22 @@ theorem exists_perm_mem_iff_val_lt_card {n : ℕ} (S : Finset (Fin n)) :
   exact ⟨(Fintype.equivOfCardEq h₁).extendSubtype, fun i ↦
     ⟨fun h ↦ by_contra fun hi ↦ Equiv.extendSubtype_not_mem _ i hi h,
       fun hi ↦ Equiv.extendSubtype_mem _ i hi⟩⟩
+
+/-- An embedding `g : Fin r ↪ Fin N` extends to a bijection `Fin (r + (N - r)) ≃ Fin N` that is
+`g` on the first `r` indices. -/
+theorem exists_equiv_comp_castAdd_eq {r N : ℕ} (g : Fin r ↪ Fin N) :
+    ∃ e : Fin (r + (N - r)) ≃ Fin N, e ∘ castAdd (N - r) = g := by
+  have hr : r ≤ N := by simpa using Fintype.card_le_of_embedding g
+  let c : Fin r → Fin N := finCongr (Nat.add_sub_cancel' hr) ∘ castAdd (N - r)
+  have hc : Function.Injective c := (finCongr _).injective.comp (castAdd_injective _ _)
+  -- Match the image of the first `r` indices with the image of `g`, and extend to all of `Fin N`.
+  let σ : Equiv.Perm (Fin N) :=
+    ((Equiv.ofInjective c hc).symm.trans (Equiv.ofInjective g g.injective)).extendSubtype
+  refine ⟨(finCongr (Nat.add_sub_cancel' hr)).trans σ, funext fun i ↦ ?_⟩
+  simp only [Function.comp_apply, Equiv.trans_apply]
+  rw [Equiv.extendSubtype_apply_of_mem _ _ ⟨i, rfl⟩]
+  simp only [Equiv.trans_apply, Equiv.ofInjective_apply]
+  exact congrArg g (Equiv.ofInjective_symm_apply hc i)
 
 /-- Reversing indices twice via `Fin.revPerm` is the identity permutation. -/
 @[simp]
