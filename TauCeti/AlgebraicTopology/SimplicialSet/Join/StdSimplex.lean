@@ -513,6 +513,18 @@ lemma δ_zero_comp_stdSimplexIso_inv :
   fin_cases i
   rfl
 
+/-- Under `Δ[0] ⋆ Δ[0] ≅ Δ[1]`, the cone point is the vertex `0`. -/
+@[reassoc]
+lemma inl_comp_stdSimplexIso_zero_zero_hom :
+    inl (Δ[0] : SSet.{u}) Δ[0] ≫ (stdSimplexIso 0 0).hom = stdSimplex.δ 1 := by
+  rw [← δ_one_comp_stdSimplexIso_inv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
+/-- Under `Δ[0] ⋆ Δ[0] ≅ Δ[1]`, the base of the cone is the vertex `1`. -/
+@[reassoc]
+lemma inr_comp_stdSimplexIso_zero_zero_hom :
+    inr (Δ[0] : SSet.{u}) Δ[0] ≫ (stdSimplexIso 0 0).hom = stdSimplex.δ 0 := by
+  rw [← δ_zero_comp_stdSimplexIso_inv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+
 /-- Maps `Δ[0] ⋆ Δ[0] ⟶ X` sending the cone point to `y` and the base to `x` are the edges from `y`
 to `x`, through `Δ[0] ⋆ Δ[0] ≅ Δ[1]`. -/
 noncomputable def coneEdgeEquiv {X : SSet.{u}} (x y : X _⦋0⦌) :

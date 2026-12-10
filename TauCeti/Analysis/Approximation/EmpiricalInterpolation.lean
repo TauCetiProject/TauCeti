@@ -12,6 +12,8 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Span.Basic
+import TauCeti.LinearAlgebra.Span.NatIndexed
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
@@ -24,6 +26,12 @@ values at points `t₀, …, t_(M−1)` by an element of the span `X_M` of funct
 triangular with unit diagonal. The cardinal functions are `ℓᵢ = ∑ⱼ (B_M⁻¹)ⱼᵢ ρⱼ`, the
 interpolant is `I_M g = ∑ᵢ g(tᵢ) ℓᵢ`, and the Lebesgue constant `Λ_M` is the sup norm of
 `∑ᵢ |ℓᵢ|`.
+
+The greedy algorithm builds such data from a compact set `G` of snapshots: at step `m` it picks
+the snapshot `ξₘ` worst approximated by the interpolant with `m` terms, a point `tₘ` where its
+residual `ξₘ - I_m ξₘ` has largest modulus, and the residual normalized at `tₘ` as `ρₘ`. The
+data with `M` terms depend only on the first `M` functions and points, which is what lets the
+construction proceed one index at a time.
 
 ## Main definitions
 
@@ -44,6 +52,9 @@ interpolant is `I_M g = ∑ᵢ g(tᵢ) ℓᵢ`, and the Lebesgue constant `Λ_M`
 * `TauCeti.lebesgueConst_le`: `Λ_M ≤ 2^M − 1` and `‖I_M g‖ ≤ Λ_M ‖g‖`.
 * `TauCeti.norm_sub_eimInterp_le`: the Lebesgue inequality
   `‖g − I_M g‖ ≤ (1 + Λ_M) dist(g, X_M)`.
+* `TauCeti.exists_eim_greedy`: the greedy construction produces interpolation data with `M`
+  terms from a compact set whose span has dimension at least `M`, and the spans of the first
+  snapshots and of the first functions `ρⱼ` agree.
 
 The cardinal property and the interpolation statements hold whenever `B_M` is invertible
 (`eimCardinal_apply_of_isUnit`, `eimInterp_apply_of_isUnit`, `eimInterp_eq_self_of_isUnit`).
@@ -51,8 +62,8 @@ The cardinal property and the interpolation statements hold whenever `B_M` is in
 ## References
 
 * A. Quarteroni, A. Manzoni and F. Negri, *Reduced Basis Methods for Partial Differential
-  Equations*, Springer, 2016, Section 10.2: (10.9), Theorem 10.1, Proposition 10.1, and
-  Exercises 3–4 of Chapter 10.
+  Equations*, Springer, 2016, Section 10.2: (10.5)–(10.9), Theorem 10.1, Proposition 10.1,
+  and Exercises 3–4 of Chapter 10.
 
 Interpolation, reproduction and the bound `2^M − 1` are also proved, by a recursive interpolant,
 in `NASC.exists_empiricalInterpolator` (`NASC/ModelReduction.lean`) of
@@ -158,6 +169,12 @@ theorem eimInterp_sub (g h : C(X, ℝ)) :
     eimInterp ρ t M (g - h) = eimInterp ρ t M g - eimInterp ρ t M h := by
   simp [eimInterp_def, sub_smul, sum_sub_distrib]
 
+/-- The interpolant is continuous in the interpolated function. -/
+@[fun_prop]
+theorem continuous_eimInterp : Continuous (eimInterp ρ t M) := by
+  rw [funext (eimInterp_def ρ t M)]
+  fun_prop
+
 /-- A function lies in `X_M` exactly when it is a linear combination of the first `M`
 functions `ρⱼ`. -/
 theorem mem_eimSpace_iff {g : C(X, ℝ)} :
@@ -168,6 +185,45 @@ theorem mem_eimSpace_iff {g : C(X, ℝ)} :
 /-- The functions `ρⱼ`, `j < M`, lie in `X_M`. -/
 theorem apply_mem_eimSpace {j : ℕ} (hj : j < M) : ρ j ∈ eimSpace ρ M :=
   Submodule.subset_span ⟨j, Set.mem_Iio.2 hj, rfl⟩
+
+/-- `X_0` is the zero subspace. -/
+@[simp]
+theorem eimSpace_zero (ρ : ℕ → C(X, ℝ)) : eimSpace ρ 0 = ⊥ := by
+  simp [eimSpace_def]
+
+/-- `X_(M+1)` is spanned by `X_M` and `ρ_M`. -/
+theorem eimSpace_succ (ρ : ℕ → C(X, ℝ)) (M : ℕ) :
+    eimSpace ρ (M + 1) = eimSpace ρ M ⊔ ℝ ∙ ρ M := by
+  rw [eimSpace_def, eimSpace_def, Submodule.span_image_Iio_succ]
+
+/-- `X_M` has rank at most `M`. -/
+theorem rank_eimSpace_le (ρ : ℕ → C(X, ℝ)) (M : ℕ) : Module.rank ℝ (eimSpace ρ M) ≤ M := by
+  rw [eimSpace_def]
+  exact Submodule.rank_span_image_Iio_le ρ M
+
+/-- The interpolation matrix with `M` terms depends only on the first `M` functions and
+points. -/
+theorem eimMatrix_congr {ρ' : ℕ → C(X, ℝ)} {t' : ℕ → X} (hρ : ∀ j < M, ρ j = ρ' j)
+    (ht : ∀ i < M, t i = t' i) : eimMatrix ρ t M = eimMatrix ρ' t' M := by
+  ext i j
+  simp [hρ j j.isLt, ht i i.isLt]
+
+/-- The cardinal functions with `M` terms depend only on the first `M` functions and points. -/
+theorem eimCardinal_congr {ρ' : ℕ → C(X, ℝ)} {t' : ℕ → X} (hρ : ∀ j < M, ρ j = ρ' j)
+    (ht : ∀ i < M, t i = t' i) : eimCardinal ρ t M = eimCardinal ρ' t' M := by
+  ext1 i
+  simp [eimCardinal_def, eimMatrix_congr hρ ht, hρ]
+
+/-- The interpolant with `M` terms depends only on the first `M` functions and points. -/
+theorem eimInterp_congr {ρ' : ℕ → C(X, ℝ)} {t' : ℕ → X} (hρ : ∀ j < M, ρ j = ρ' j)
+    (ht : ∀ i < M, t i = t' i) : eimInterp ρ t M = eimInterp ρ' t' M := by
+  ext1 g
+  simp [eimInterp_def, eimCardinal_congr hρ ht, ht]
+
+/-- `X_M` depends only on the first `M` functions. -/
+theorem eimSpace_congr {ρ' : ℕ → C(X, ℝ)} (hρ : ∀ j < M, ρ j = ρ' j) :
+    eimSpace ρ M = eimSpace ρ' M := by
+  rw [eimSpace_def, eimSpace_def, Set.image_congr fun j hj ↦ hρ j hj]
 
 /-- The cardinal functions lie in `X_M`. -/
 theorem eimCardinal_mem_eimSpace (i : Fin M) : eimCardinal ρ t M i ∈ eimSpace ρ M :=
@@ -214,7 +270,46 @@ theorem eimInterp_eq_self_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) {g : C(
   | add x y _ _ hx hy => rw [eimInterp_add, hx, hy]
   | smul c x _ hx => rw [eimInterp_smul, hx]
 
+/-- Adjoining a nonzero multiple of the residual `g - I_M g` to `X_M` gives the same space as
+adjoining `g`. -/
+private theorem eimSpace_sup_smul_residual {c : ℝ} (hc : c ≠ 0) (g : C(X, ℝ)) :
+    eimSpace ρ M ⊔ ℝ ∙ (c • (g - eimInterp ρ t M g)) = eimSpace ρ M ⊔ ℝ ∙ g := by
+  rw [Submodule.span_singleton_smul_eq hc.isUnit]
+  exact Submodule.sup_span_singleton_eq_of_sub_mem
+    (by simpa using neg_mem (eimInterp_mem_eimSpace (ρ := ρ) (t := t) (M := M) g))
+
 variable [CompactSpace X]
+
+/-- Interpolation data with `M` terms depend only on the first `M` functions and points. -/
+theorem isEIMData_congr {ρ' : ℕ → C(X, ℝ)} {t' : ℕ → X} (hρ : ∀ j < M, ρ j = ρ' j)
+    (ht : ∀ i < M, t i = t' i) : IsEIMData ρ t M ↔ IsEIMData ρ' t' M := by
+  simp only [isEIMData_iff]
+  refine forall₂_congr fun i hi ↦ ?_
+  rw [hρ i hi, ht i hi]
+  refine and_congr_right' (and_congr_right' (forall₂_congr fun j _ ↦ ?_))
+  exact imp_congr_right fun hj ↦ by rw [hρ j hj]
+
+/-- Every pair of families is interpolation data with no terms. -/
+@[simp]
+theorem isEIMData_zero : IsEIMData ρ t 0 :=
+  isEIMData_iff.2 fun i hi ↦ absurd hi i.not_lt_zero
+
+/-- Interpolation data with `M + 1` terms are interpolation data with `M` terms together with a
+function `ρ_M` normalized at `t_M`, of norm at most `1`, and vanishing at `t₀, …, t_(M−1)`. -/
+theorem isEIMData_succ_iff :
+    IsEIMData ρ t (M + 1) ↔
+      IsEIMData ρ t M ∧ ρ M (t M) = 1 ∧ ‖ρ M‖ ≤ 1 ∧ ∀ i < M, ρ M (t i) = 0 := by
+  refine ⟨fun h ↦ ⟨fun i hi ↦ ?_, (h M M.lt_succ_self).1, (h M M.lt_succ_self).2.1,
+    fun i hi ↦ (h i (by omega)).2.2 M hi M.lt_succ_self⟩, fun ⟨h, h₁, h₂, h₃⟩ i hi ↦ ?_⟩
+  · obtain ⟨hi₁, hi₂, hi₃⟩ := h i (by omega)
+    exact ⟨hi₁, hi₂, fun j hij hj ↦ hi₃ j hij (by omega)⟩
+  · rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
+    · obtain ⟨hi₁, hi₂, hi₃⟩ := h i hi
+      refine ⟨hi₁, hi₂, fun j hij hj ↦ ?_⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hj with hj | rfl
+      · exact hi₃ j hij hj
+      · exact h₃ i hi
+    · exact ⟨h₁, h₂, fun j hij hj ↦ absurd hj (by omega)⟩
 
 /-- The functions of empirical interpolation data are bounded by `1` in absolute value. -/
 theorem IsEIMData.abs_apply_le_one (h : IsEIMData ρ t M) {j : ℕ} (hj : j < M) (x : X) :
@@ -342,5 +437,99 @@ theorem norm_sub_eimInterp_le (h : IsEIMData ρ t M) (g : C(X, ℝ)) :
     ‖g - eimInterp ρ t M g‖ ≤
       (1 + lebesgueConst ρ t M) * infDist g (eimSpace ρ M : Set C(X, ℝ)) :=
   norm_sub_eimInterp_le_of_isUnit h.isUnit_det g
+
+section Greedy
+
+open Function
+
+/-- Interpolation data with `M` terms extend to `M + 1` terms by a point `x` where the residual
+`r = ξ - I_M ξ` of a function `ξ` attains its sup norm, if `r x ≠ 0`, and by `r` normalized at
+`x`. -/
+private theorem IsEIMData.update_residual (h : IsEIMData ρ t M) {ξ : C(X, ℝ)} {x : X}
+    (hx : ‖ξ - eimInterp ρ t M ξ‖ ≤ |(ξ - eimInterp ρ t M ξ) x|)
+    (hne : (ξ - eimInterp ρ t M ξ) x ≠ 0) :
+    IsEIMData (update ρ M (((ξ - eimInterp ρ t M ξ) x)⁻¹ • (ξ - eimInterp ρ t M ξ)))
+      (update t M x) (M + 1) := by
+  rw [isEIMData_succ_iff, isEIMData_congr (fun j hj ↦ update_of_ne hj.ne _ _)
+    (fun j hj ↦ update_of_ne hj.ne _ _)]
+  simp only [update_self]
+  refine ⟨h, by simpa using inv_mul_cancel₀ hne, ?_, fun i hi ↦ ?_⟩
+  · rw [norm_smul, norm_inv, Real.norm_eq_abs]
+    exact inv_mul_le_one_of_le₀ hx (abs_nonneg _)
+  · rw [update_of_ne hi.ne]
+    simp [h.eimInterp_apply ξ ⟨i, hi⟩]
+
+/-- A step of the greedy construction: if the compact set `G` is not contained in `X_M`, some
+`ξ ∈ G` has a residual `ξ - I_M ξ` of largest norm on `G`, and this residual is nonzero at a
+point `x` where its modulus is largest. -/
+private theorem exists_eim_greedy_step [Nonempty X] {G : Set C(X, ℝ)} (hG : IsCompact G)
+    (hGM : ¬G ⊆ eimSpace ρ M) :
+    ∃ ξ ∈ G, ∃ x : X, (∀ g ∈ G, ‖g - eimInterp ρ t M g‖ ≤ ‖ξ - eimInterp ρ t M ξ‖) ∧
+      (∀ y, |(ξ - eimInterp ρ t M ξ) y| ≤ |(ξ - eimInterp ρ t M ξ) x|) ∧
+      (ξ - eimInterp ρ t M ξ) x ≠ 0 := by
+  obtain ⟨g₀, hg₀, hg₀M⟩ := Set.not_subset.1 hGM
+  obtain ⟨ξ, hξ, hmax⟩ := hG.exists_isMaxOn ⟨g₀, hg₀⟩
+    (continuous_id.sub continuous_eimInterp).norm.continuousOn
+  obtain ⟨x, -, hx⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty
+    (ξ - eimInterp ρ t M ξ).continuous.abs.continuousOn
+  refine ⟨ξ, hξ, x, fun g hg ↦ hmax hg, fun y ↦ hx (Set.mem_univ y), fun hrx ↦ hg₀M ?_⟩
+  -- The residual of `ξ` vanishes, hence so does that of `g₀`, which then lies in `X_M`.
+  have hr : ‖ξ - eimInterp ρ t M ξ‖ ≤ 0 := (ContinuousMap.norm_le _ le_rfl).2 fun y ↦ by
+    simpa [hrx] using hx (Set.mem_univ y)
+  have hg₀' : g₀ - eimInterp ρ t M g₀ = 0 := norm_le_zero_iff.1 ((hmax hg₀).trans hr)
+  have hI := eimInterp_mem_eimSpace (ρ := ρ) (t := t) (M := M) g₀
+  rwa [← sub_eq_zero.1 hg₀'] at hI
+
+/-- **Greedy empirical interpolation.** On a nonempty compact space, for a compact set `G` of
+continuous functions whose span has dimension at least `M`, there are snapshots `ξₘ ∈ G`,
+points `tₘ` and functions `ρₘ`, `m < M`, forming interpolation data, such that `ξₘ` has the
+largest residual `ξₘ - I_m ξₘ` on `G` for the interpolant with `m` terms, `tₘ` is a point where
+this residual has the largest modulus, `ρₘ` is the residual normalized at `tₘ`, and the spans of
+`ξ₀, …, ξₘ` and of `ρ₀, …, ρₘ` agree. -/
+theorem exists_eim_greedy [Nonempty X] {G : Set C(X, ℝ)} (hG : IsCompact G) {M : ℕ}
+    (hM : (M : Cardinal) ≤ Module.rank ℝ (Submodule.span ℝ G)) :
+    ∃ (ξ ρ : ℕ → C(X, ℝ)) (t : ℕ → X), IsEIMData ρ t M ∧
+      ∀ m < M, ξ m ∈ G ∧
+        (∀ g ∈ G, ‖g - eimInterp ρ t m g‖ ≤ ‖ξ m - eimInterp ρ t m (ξ m)‖) ∧
+        (∀ x, |(ξ m - eimInterp ρ t m (ξ m)) x| ≤ |(ξ m - eimInterp ρ t m (ξ m)) (t m)|) ∧
+        (ξ m - eimInterp ρ t m (ξ m)) (t m) ≠ 0 ∧
+        ρ m = ((ξ m - eimInterp ρ t m (ξ m)) (t m))⁻¹ • (ξ m - eimInterp ρ t m (ξ m)) ∧
+        eimSpace ρ (m + 1) = Submodule.span ℝ (ξ '' Set.Iio (m + 1)) := by
+  induction M with
+  | zero =>
+    exact ⟨0, 0, fun _ ↦ Classical.arbitrary X, isEIMData_zero, fun m hm ↦ absurd hm m.not_lt_zero⟩
+  | succ M ih =>
+    obtain ⟨ξ, ρ, t, hd, hξ⟩ := ih ((Nat.cast_le.2 M.le_succ).trans hM)
+    -- The first `M` snapshots span `X_M`, of rank at most `M`, so `G` is not contained in it.
+    have hspan : eimSpace ρ M = eimSpace ξ M := by
+      cases M with
+      | zero => rw [eimSpace_zero, eimSpace_zero]
+      | succ M => exact (hξ M M.lt_succ_self).2.2.2.2.2
+    have hGM : ¬G ⊆ eimSpace ρ M := fun hsub ↦ by
+      have := hM.trans ((Submodule.rank_mono (Submodule.span_le.2 hsub)).trans
+        (rank_eimSpace_le ρ M))
+      norm_cast at this
+      omega
+    obtain ⟨ξM, hξM, x, hmax, hx, hne⟩ := exists_eim_greedy_step (t := t) hG hGM
+    -- Extend the data at index `M` by `ξ_M`, `x` and the normalized residual of `ξ_M`.
+    set r := ξM - eimInterp ρ t M ξM
+    have hξ' : ∀ j < M, update ξ M ξM j = ξ j := fun j hj ↦ update_of_ne hj.ne _ _
+    have hρ' : ∀ j < M, update ρ M ((r x)⁻¹ • r) j = ρ j := fun j hj ↦ update_of_ne hj.ne _ _
+    have ht' : ∀ j < M, update t M x j = t j := fun j hj ↦ update_of_ne hj.ne _ _
+    refine ⟨update ξ M ξM, update ρ M ((r x)⁻¹ • r), update t M x,
+      hd.update_residual ((ContinuousMap.norm_le _ (abs_nonneg _)).2 hx) hne, fun m hm ↦ ?_⟩
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hm with hm | rfl
+    · -- Below `M` nothing changes.
+      rw [hξ' m hm, hρ' m hm, ht' m hm, eimInterp_congr (fun j hj ↦ hρ' j (by omega))
+        (fun j hj ↦ ht' j (by omega)), ← eimSpace_def, eimSpace_congr fun j hj ↦ hρ' j (by omega),
+        eimSpace_congr fun j hj ↦ hξ' j (by omega)]
+      exact hξ m hm
+    · rw [eimInterp_congr hρ' ht']
+      simp only [update_self]
+      refine ⟨hξM, hmax, hx, hne, rfl, ?_⟩
+      rw [← eimSpace_def, eimSpace_succ, eimSpace_succ, eimSpace_congr hρ', eimSpace_congr hξ',
+        update_self, update_self, eimSpace_sup_smul_residual (inv_ne_zero hne), hspan]
+
+end Greedy
 
 end TauCeti

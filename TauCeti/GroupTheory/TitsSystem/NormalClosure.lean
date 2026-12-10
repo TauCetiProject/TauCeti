@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.TitsSystem.NormalSubgroup
 public import TauCeti.GroupTheory.TitsSystem.Comap
 public import TauCeti.GroupTheory.DerivedCentralQuotient
-import TauCeti.GroupTheory.Commutator
+import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.GroupTheory.QuotientGroup.Simple
