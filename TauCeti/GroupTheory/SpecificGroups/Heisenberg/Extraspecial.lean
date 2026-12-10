@@ -13,6 +13,7 @@ public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Bilinear
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.FieldTheory.Finiteness
 import TauCeti.Algebra.CharP.Two
+import TauCeti.Data.Nat.Choose.Dvd
 
 /-!
 # Extraspecial groups from bilinear forms
@@ -115,10 +116,7 @@ theorem bilinearExtension_pow_char (p : ℕ) [CharP R p] (x : (bilinearFactorSet
 `p`.** -/
 theorem bilinearExtension_pow_char_eq_one_of_odd {p : ℕ} [CharP R p] (hp : Odd p)
     (x : (bilinearFactorSet B).Extension) : x ^ p = 1 := by
-  obtain ⟨m, hm⟩ : p ∣ p.choose 2 := by
-    obtain ⟨k, rfl⟩ := hp
-    exact ⟨k, by rw [Nat.choose_two_right, Nat.add_sub_cancel,
-      Nat.mul_div_assoc _ (dvd_mul_right 2 k), Nat.mul_div_cancel_left k two_pos]⟩
+  obtain ⟨m, hm⟩ : p ∣ p.choose 2 := hp.coprime_two_right.dvd_choose_self
   rw [bilinearExtension_pow_char, hm, mul_nsmul, ← Nat.cast_smul_eq_nsmul R p,
     CharP.cast_eq_zero, zero_smul, nsmul_zero, ofAdd_zero, map_one]
 
