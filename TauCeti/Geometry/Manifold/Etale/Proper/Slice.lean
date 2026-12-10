@@ -22,8 +22,7 @@ action groupoid `G ⋉ M` along `σ` is Mathlib's induced category
 `CategoryTheory.InducedCategory (ActionCategory G M) σ`: its objects are the points of `X`, and
 its arrows from `x` to `y` are the elements `g ∈ G` with `g • σ x = σ y`. Every such `g` is kept,
 so the isotropy group of `x` is the whole stabilizer of `σ x`, including elements acting
-trivially on the slices (Mathlib's `CategoryTheory.Functor.FullyFaithful.autMulEquivOfFullyFaithful`
-applied to `CategoryTheory.fullyFaithfulInducedFunctor`).
+trivially on the slices (`CategoryTheory.ActionCategory.stabilizerMulEquivAutInducedCategory`).
 
 The source of this groupoid is a local homeomorphism
 (`CategoryTheory.InducedCategory.isLocalHomeomorph_source_of_isLocalHomeomorph_smul`), so its
