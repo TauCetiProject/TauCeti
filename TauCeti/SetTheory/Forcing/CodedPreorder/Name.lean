@@ -8,6 +8,7 @@ module
 public import Mathlib.SetTheory.ZFC.Rank
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.PName
+public import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # Names coded in a ground model
@@ -88,16 +89,6 @@ universe u
 namespace TauCeti.Forcing
 
 open ZFSet
-
-/-- The singleton of the first entry of an ordered pair is an element of the pair. -/
-private theorem singleton_mem_pair (x y : ZFSet.{u}) : ({x} : ZFSet.{u}) ∈ pair x y := by
-  rw [← SetLike.mem_coe, coe_pair]
-  exact Or.inl rfl
-
-/-- The set represented by a child of the pre-set `x.out` is an element of `x`. -/
-private theorem mk_func_out_mem (x : ZFSet.{u}) (i : x.out.Type) : ZFSet.mk (x.out.Func i) ∈ x := by
-  have h := mk_mem_iff.2 (PSet.func_mem x.out i)
-  rwa [mk_out] at h
 
 /-! ### Check codes -/
 
