@@ -62,8 +62,10 @@ parts of such a common refinement, and the pullback `Finpartition.comap`
 of a finite partition of the image `f '' s` to a finite partition of `s`, which is an order
 embedding whose image consists of the partitions coarser than the partition of `s` into the fibres
 of `f`, each of which is the pullback of its pushforward `Finpartition.pushforward`, a left inverse
-of the pullback; pulling a partition of `univ` back along an equivalence moves its parts along the
-inverse equivalence; and the partition of `α × β` into the fibres of the first coordinate
+of the pullback, and a bijection when `f` is injective on `s`
+(`Finpartition.comap_bijective_of_injOn`); pulling a partition of `univ` back along an
+equivalence moves its parts along the inverse equivalence; and the partition of `α × β` into the
+fibres of the first coordinate
 (`Finpartition.ofSetoid_ker_fst_parts`). For a finite partition of a set `u`, the parts are
 nonempty and cover `u` (`Finpartition.sUnion_parts`), every point of `u` lies in exactly one part
 (`Finpartition.existsUnique_mem_set`), and under refinement each coarse part is the union of the
@@ -1226,6 +1228,12 @@ theorem exists_comap_eq_iff {Q : Finpartition s} :
     (∃ P : Finpartition (s.image f), P.comap f = Q) ↔
       (⊥ : Finpartition (s.image f)).comap f ≤ Q :=
   ⟨fun ⟨_, hP⟩ => hP ▸ comap_mono bot_le, fun h => ⟨_, comap_pushforward h⟩⟩
+
+/-- Pulling back along a map `f` that is injective on `s` is a bijection from the finite
+partitions of `f '' s` onto those of `s`. -/
+theorem comap_bijective_of_injOn (hf : Set.InjOn f s) :
+    Function.Bijective (comap f : Finpartition (s.image f) → Finpartition s) :=
+  ⟨comap_injective, fun _ => exists_comap_eq_iff.2 ((comap_bot_of_injOn hf).trans_le bot_le)⟩
 
 end Comap
 
