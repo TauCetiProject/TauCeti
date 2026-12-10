@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+public import Mathlib.MeasureTheory.Function.ConditionalLExpectation
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
@@ -148,6 +149,8 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
 * `TauCeti.SigmaIntegrable.exists_isRelativeCondExp`: existence when `μ.trim hm` is σ-finite.
 * `TauCeti.IsRelativeCondExp.indicator_ae_eq_condExp`: agreement with Mathlib's conditional
   expectation on sets where `f` is integrable.
+* `TauCeti.IsRelativeCondExp.ofReal_ae_eq_condLExp`: agreement with Mathlib's nonnegative
+  conditional expectation `MeasureTheory.condLExp` for nonnegative real functions.
 * `TauCeti.isRelativeCondExp_iff_forall_indicator_ae_eq_condExp`: the indicator identities along
   one cover characterize relative conditional expectations.
 * `TauCeti.IsRelativeCondExp.add`, `TauCeti.IsRelativeCondExp.smul`: linearity.
@@ -207,6 +210,12 @@ theorem SigmaIntegrable.congr (hf : SigmaIntegrable m f μ) (hfg : f =ᵐ[μ] g)
 
 theorem sigmaIntegrable_congr (hfg : f =ᵐ[μ] g) : SigmaIntegrable m f μ ↔ SigmaIntegrable m g μ :=
   ⟨fun hf ↦ hf.congr hfg, fun hg ↦ hg.congr hfg.symm⟩
+
+/-- Enlarging the conditioning σ-algebra preserves σ-integrability. -/
+theorem SigmaIntegrable.mono_measurableSpace {m' : MeasurableSpace α}
+    (hf : SigmaIntegrable m f μ) (hmm' : m ≤ m') : SigmaIntegrable m' f μ := by
+  obtain ⟨A, hA, hAU, hfA⟩ := hf
+  exact ⟨A, fun n ↦ hmm' _ (hA n), hAU, hfA⟩
 
 /-- A function that is integrable on each set of a sequence of `m`-measurable sets whose union has
 null complement is σ-integrable with respect to `m`. -/
@@ -943,6 +952,33 @@ theorem ae_nonneg {f g : α → ℝ} (hg : IsRelativeCondExp hm μ f g) (hf : Si
   (aefinStronglyMeasurable_zero (μ := μ.trim hm)).isRelativeCondExp_self.ae_le hg
     (integrable_zero α ℝ μ).sigmaIntegrable hf hf0
 
+/-- **Agreement with the nonnegative conditional expectation.** If `μ.trim hm` is σ-finite, a
+relative conditional expectation `g` of an almost everywhere nonnegative real function `f` that is
+σ-integrable with respect to `m` agrees almost everywhere, read in `ℝ≥0∞`, with Mathlib's
+conditional expectation `MeasureTheory.condLExp` of `f`. -/
+theorem ofReal_ae_eq_condLExp [SigmaFinite (μ.trim hm)] {f g : α → ℝ}
+    (hg : IsRelativeCondExp hm μ f g) (hf : SigmaIntegrable m f μ) (hf0 : 0 ≤ᵐ[μ] f) :
+    (fun x ↦ ENNReal.ofReal (g x)) =ᵐ[μ] μ⁻[fun x ↦ ENNReal.ofReal (f x) | m] := by
+  obtain ⟨g₀, hg₀, hgg₀⟩ := hg.exists_finStronglyMeasurable_trim_ae_eq
+  have hg0 : 0 ≤ᵐ[μ] g := hg.ae_nonneg hf hf0
+  obtain ⟨C, hC, hCd, hCU, hfgC⟩ := hf.exists_pairwise_disjoint_integrableOn hg.sigmaIntegrable
+  refine (hgg₀.fun_comp ENNReal.ofReal).trans <| ae_eq_condLExp hm μ _
+    (ENNReal.measurable_ofReal.comp hg₀.stronglyMeasurable.measurable) fun s hs ↦ ?_
+  -- Both set integrals split over the disjoint cover, on whose pieces `f` and `g` are integrable.
+  have hsC : ∀ n, MeasurableSet (s ∩ C n) := fun n ↦ hm _ (hs.inter (hC n))
+  have hdisj : Pairwise (Disjoint on fun n ↦ s ∩ C n) := fun i j hij ↦
+    (hCd hij).mono inter_subset_right inter_subset_right
+  have hsU : s = ⋃ n, s ∩ C n := by rw [← inter_iUnion, hCU, inter_univ]
+  have hg₀s : ∫⁻ x in s, (ENNReal.ofReal ∘ g₀) x ∂μ = ∫⁻ x in s, ENNReal.ofReal (g x) ∂μ :=
+    lintegral_congr_ae (ae_restrict_of_ae (hgg₀.mono fun x hx ↦ by simp [hx]))
+  rw [hg₀s, hsU, lintegral_iUnion hsC hdisj, lintegral_iUnion hsC hdisj]
+  refine tsum_congr fun n ↦ ?_
+  have hfs := (hfgC n).1.mono_set (inter_subset_right (s := s))
+  have hgs := (hfgC n).2.mono_set (inter_subset_right (s := s))
+  rw [← ofReal_integral_eq_lintegral_ofReal hgs (ae_restrict_of_ae hg0),
+    ← ofReal_integral_eq_lintegral_ofReal hfs (ae_restrict_of_ae hf0),
+    hg.setIntegral_eq (hs.inter (hC n)) hfs hgs]
+
 /-- **Norm inequality.** If `f` is σ-integrable with respect to `m`, `g` is a relative conditional
 expectation of `f` and `k` one of `‖f‖`, then `‖g‖ ≤ k` almost everywhere. The trimmed measure
 `μ.trim hm` need not be σ-finite. -/
@@ -1196,6 +1232,16 @@ variable {m m₁ m0 : MeasurableSpace α} {μ : Measure α} [NormedSpace ℝ E] 
   {hm : m ≤ m0} {f g : α → E}
 
 namespace IsRelativeCondExp
+
+/-- Conditioning first on `m` and then on a coarser σ-algebra `m₁` gives a relative
+conditional expectation on `m₁` of the original function. -/
+theorem trans {hm₁₀ : m₁ ≤ m0} {k : α → E}
+    (h : IsRelativeCondExp hm μ f g) (hk : IsRelativeCondExp hm₁₀ μ g k) (hm₁ : m₁ ≤ m) :
+    IsRelativeCondExp hm₁₀ μ f k := by
+  refine ⟨hk.exists_finStronglyMeasurable_trim_ae_eq, fun s hs hfs hks ↦ ?_⟩
+  have hs' := hm₁ s hs
+  exact (hk.setIntegral_eq hs (h.integrableOn hs' hfs) hks).trans
+    (h.setIntegral_eq_of_integrableOn hs' hfs)
 
 /-- A relative conditional expectation of `f` with respect to `m` is σ-integrable with respect to
 every `m₁ ≤ m` with respect to which `f` is σ-integrable. -/
