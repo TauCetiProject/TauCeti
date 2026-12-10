@@ -6,22 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveCone
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback
 public import TauCeti.AlgebraicGeometry.ResidueDegree
 public import TauCeti.LinearAlgebra.SesquilinearForm.NumericalQuotient.Functoriality
 import TauCeti.AlgebraicGeometry.Curves.Image
 import TauCeti.AlgebraicGeometry.IntersectionNumber.CurveImage
-import TauCeti.AlgebraicGeometry.IntersectionNumber.Nef.Pullback
 
 /-!
-# Pullback of numerical classes and pushforward of curve classes
+# Pushforward of curve classes
 
 Let `f : X ⟶ S` and `f' : X' ⟶ S` be proper morphisms and `g : X' ⟶ X` a morphism over `S`, that
-is `g ≫ f = f'`. Pullback of line bundles along `g` preserves relative numerical triviality, so
-it induces a homomorphism `g^* : Num(X/S) ⟶ Num(X'/S)` of relative numerical groups and its real
-scalar extension `g^* : N¹(X/S) ⟶ N¹(X'/S)`. The homomorphism is contravariantly functorial, and
-it is injective when `g` is surjective, since surjective pullback detects numerical triviality.
-
-In the other direction, let `C` be a curve over `S` in the fibre `X'_s` over a closed point `s`.
+is `g ≫ f = f'`. Pullback of line bundles along `g` induces the homomorphism
+`g^* : N¹(X/S) ⟶ N¹(X'/S)`, `LineBundleClass.relRealNumericalPullback`. In the other direction,
+let `C` be a curve over `S` in the fibre `X'_s` over a closed point `s`.
 Through `g` it maps to the fibre `X_s`. Either `g` contracts `C` to a point, or the
 scheme-theoretic image `g(C)` is again a curve over `S`, and `C ⟶ g(C)` is finite of degree
 `[κ(C) : κ(g(C))]`, the residue degree at the generic point of `C`. The **pushforward**
@@ -37,10 +34,6 @@ over a field.
 
 ## Main declarations
 
-* `LineBundleClass.relNumericalPullback`: the pullback `g^* : Num(X/S) ⟶ Num(X'/S)`, with its
-  identity and composition laws and `LineBundleClass.relNumericalPullback_injective` for
-  surjective `g`;
-* `LineBundleClass.relRealNumericalPullback`: the real-linear pullback `N¹(X/S) ⟶ N¹(X'/S)`;
 * `LineBundleClass.RelCurve.map`: the image `g(C)` of a curve over `S` not contracted by `g`;
 * `LineBundleClass.RelCurve.pushforward`: the 1-cycle `g_* C`;
 * `LineBundleClass.relCyclePushforward`: the pushforward `Z₁(X'/S)_ℝ ⟶ Z₁(X/S)_ℝ` of real
@@ -72,76 +65,14 @@ noncomputable section
 
 namespace LineBundleClass
 
-variable {X X' X'' S : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S} {f'' : X'' ⟶ S}
+variable {X X' S : Scheme.{u}} {f : X ⟶ S} {f' : X' ⟶ S}
 
-section Pullback
-
-variable [IsProper f] [IsProper f']
-
-variable (f f') in
-/-- The **pullback** `g^* : Num(X/S) ⟶ Num(X'/S)` of relative numerical classes along a morphism
-`g : X' ⟶ X` over `S`, induced by pullback of line-bundle classes. -/
-def relNumericalPullback (g : X' ⟶ X) (hg : g ≫ f = f') :
-    LineBundleClass X ⧸ relNumericallyTrivialClasses f →*
-      LineBundleClass X' ⧸ relNumericallyTrivialClasses f' :=
-  QuotientGroup.map _ _ (pullbackHom g) fun a ha ↦ by
-    subst hg
-    rw [Subgroup.mem_comap, pullbackHom_apply, mem_relNumericallyTrivialClasses]
-    exact (mem_relNumericallyTrivialClasses.mp ha).pullback g
-
-/-- The pullback of the numerical class of `a` is the numerical class of `g^* a`. -/
-@[simp]
-theorem relNumericalPullback_mk (g : X' ⟶ X) (hg : g ≫ f = f') (a : LineBundleClass X) :
-    relNumericalPullback f f' g hg a =
-      (pullback g a : LineBundleClass X' ⧸ relNumericallyTrivialClasses f') := by
-  rw [relNumericalPullback, QuotientGroup.map_mk, pullbackHom_apply]
-
-variable (f) in
-/-- Pullback along the identity is the identity of `Num(X/S)`. -/
-@[simp]
-theorem relNumericalPullback_id :
-    relNumericalPullback f f (𝟙 X) (Category.id_comp f) = MonoidHom.id _ := by
-  ext a
-  simp [pullback_id]
-
-/-- Pullback of numerical classes is contravariantly functorial: `(h ≫ g)^* = h^* ∘ g^*`. -/
-theorem relNumericalPullback_comp [IsProper f''] (g : X' ⟶ X) (h : X'' ⟶ X')
-    (hg : g ≫ f = f') (hh : h ≫ f' = f'') :
-    relNumericalPullback f f'' (h ≫ g) (by rw [Category.assoc, hg, hh]) =
-      (relNumericalPullback f' f'' h hh).comp (relNumericalPullback f f' g hg) := by
-  ext a
-  simp
-
-/-- Pullback of numerical classes along a surjective morphism over `S` is injective, since a
-surjective pullback detects relative numerical triviality. -/
-theorem relNumericalPullback_injective (g : X' ⟶ X) [Surjective g] (hg : g ≫ f = f') :
-    Function.Injective (relNumericalPullback f f' g hg) := by
-  subst hg
-  refine (injective_iff_map_eq_one _).mpr fun α hα ↦ ?_
-  obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective α
-  rw [relNumericalPullback_mk, QuotientGroup.eq_one_iff, mem_relNumericallyTrivialClasses]
-    at hα
-  rw [QuotientGroup.eq_one_iff, mem_relNumericallyTrivialClasses]
-  exact (relNumericallyTrivial_pullback_iff_of_surjective g).mp hα
-
-variable (f f') in
-/-- The real-linear **pullback** `g^* : N¹(X/S) ⟶ N¹(X'/S)` along a morphism `g : X' ⟶ X` over
-`S`, the real scalar extension of `LineBundleClass.relNumericalPullback`. -/
-def relRealNumericalPullback (g : X' ⟶ X) (hg : g ≫ f = f') :
-    RelRealNumericalClasses f →ₗ[ℝ] RelRealNumericalClasses f' :=
-  LinearMap.baseChange ℝ (MonoidHom.toAdditive (relNumericalPullback f f' g hg)).toIntLinearMap
-
-/-- The real pullback sends `r ⊗ [a]` to `r ⊗ [g^* a]`. -/
-@[simp]
-theorem relRealNumericalPullback_tmul (g : X' ⟶ X) (hg : g ≫ f = f') (r : ℝ)
-    (a : LineBundleClass X) :
-    relRealNumericalPullback f f' g hg
-        (r ⊗ₜ Additive.ofMul (a : LineBundleClass X ⧸ relNumericallyTrivialClasses f)) =
-      r ⊗ₜ Additive.ofMul
-        (pullback g a : LineBundleClass X' ⧸ relNumericallyTrivialClasses f') := by
-  simp [relRealNumericalPullback]
-
-end Pullback
+/-- The fibre of a proper morphism over a point is proper over the residue field, for its structure
+of a scheme over it. -/
+private theorem isProper_fiber_over (f : X ⟶ S) [IsProper f] (s : S) :
+    letI := f.fiberOverSpecResidueField s
+    IsProper (f.fiber s ↘ Spec (.of (S.residueField s))) :=
+  Scheme.Hom.isProper_fiberToSpecResidueField f s
 
 namespace RelCurve
 
@@ -164,29 +95,35 @@ theorem toFiber_fiberι (γ : RelCurve f') :
   pullback.lift_fst _ _ _
 
 /-- The morphism `C ⟶ X_s` lies over `Spec κ(s)`. -/
+@[reassoc (attr := simp)]
 theorem toFiber_fiberToSpecResidueField (γ : RelCurve f') :
     γ.toFiber g hg ≫ f.fiberToSpecResidueField γ.point =
       γ.ideal.subscheme ↘ Spec (.of (S.residueField γ.point)) :=
   (pullback.lift_snd _ _ _).trans γ.over_eq.symm
 
+/-- The morphism `C ⟶ X_s` is a morphism of schemes over `Spec κ(s)`. -/
+theorem isOver_toFiber (γ : RelCurve f') :
+    letI := f.fiberOverSpecResidueField γ.point
+    (γ.toFiber g hg).IsOver (Spec (.of (S.residueField γ.point))) :=
+  letI := f.fiberOverSpecResidueField γ.point
+  ⟨γ.toFiber_fiberToSpecResidueField g hg⟩
+
 variable [IsProper f] [IsProper f']
 
 /-- The image of a curve over `S` that `g` does not contract to a point is a proper integral curve
 over the residue field. -/
-private theorem isCurveOver_image (γ : RelCurve f')
+theorem isCurveOver_image (γ : RelCurve f')
     (h : ¬ Subsingleton (γ.toFiber g hg).image) :
     letI := f.fiberOverSpecResidueField γ.point
     (γ.toFiber g hg).image.IsCurveOver (S.residueField γ.point) := by
   let := f.fiberOverSpecResidueField γ.point
-  have : IsProper (f.fiber γ.point ↘ Spec (.of (S.residueField γ.point))) :=
-    Scheme.Hom.isProper_fiberToSpecResidueField f γ.point
-  have : (γ.toFiber g hg).IsOver (Spec (.of (S.residueField γ.point))) :=
-    ⟨γ.toFiber_fiberToSpecResidueField g hg⟩
+  have := isProper_fiber_over f γ.point
+  have := γ.isOver_toFiber g hg
   exact Scheme.Hom.isCurveOver_image_of_not_subsingleton _ h
 
 /-- The **image** `g(C)` of a curve `C` over `S` that `g` does not contract to a point: the
 scheme-theoretic image of `C` in the fibre `X_s`, a curve over `S`. -/
-def map (γ : RelCurve f') (h : ¬ Subsingleton (γ.toFiber g hg).image) : RelCurve f where
+@[expose] def map (γ : RelCurve f') (h : ¬ Subsingleton (γ.toFiber g hg).image) : RelCurve f where
   point := γ.point
   isClosed_point := γ.isClosed_point
   ideal := (γ.toFiber g hg).ker
@@ -199,6 +136,12 @@ theorem map_point (γ : RelCurve f') (h : ¬ Subsingleton (γ.toFiber g hg).imag
     (γ.map g hg h).point = γ.point :=
   (rfl)
 
+/-- The ideal sheaf of the image of a curve is the kernel of `C ⟶ X_s`. -/
+@[simp]
+theorem map_ideal (γ : RelCurve f') (h : ¬ Subsingleton (γ.toFiber g hg).image) :
+    (γ.map g hg h).ideal = (γ.toFiber g hg).ker :=
+  (rfl)
+
 /-- The degree of `r ⊗ [a]` on the image `g(C)` is `r` times the intersection number of the
 pullback of `a` to the fibre `X_s` with the scheme-theoretic image of `C ⟶ X_s`. -/
 theorem degree_map_tmul (γ : RelCurve f') (h : ¬ Subsingleton (γ.toFiber g hg).image) (r : ℝ)
@@ -208,8 +151,10 @@ theorem degree_map_tmul (γ : RelCurve f') (h : ¬ Subsingleton (γ.toFiber g hg
       letI := f.fiberOverSpecResidueField γ.point
       r * intersectionNumber (S.residueField γ.point) (γ.toFiber g hg).imageι
         (pullback (f.fiberι γ.point) a) :=
-  -- The point and the ideal sheaf of `γ.map g hg h` are by definition `γ.point` and the kernel
-  -- of `γ.toFiber g hg`, whose subscheme inclusion is `Scheme.Hom.imageι`.
+  -- The point and the ideal sheaf of `γ.map g hg h` are `γ.point` and the kernel of
+  -- `γ.toFiber g hg` (`map_point`, `map_ideal`), whose subscheme inclusion is
+  -- `Scheme.Hom.imageι`. Rewriting with `map_ideal` is not type correct here, because the
+  -- `Over` instance of the subscheme depends on the ideal, so the identification is definitional.
   degree_tmul (γ.map g hg h) r a
 
 open Classical in
@@ -253,10 +198,8 @@ theorem relCyclePairing_pushforward (γ : RelCurve f') (α : RelRealNumericalCla
     rw [← ofMul_toMul x, ← ha, relRealNumericalPullback_tmul, degree_tmul, pullback_comp,
       intersectionNumber_pullback, ← γ.toFiber_fiberι g hg, ← intersectionNumber_pullback]
     let := f.fiberOverSpecResidueField γ.point
-    have : IsProper (f.fiber γ.point ↘ Spec (.of (S.residueField γ.point))) :=
-      Scheme.Hom.isProper_fiberToSpecResidueField f γ.point
-    have : (γ.toFiber g hg).IsOver (Spec (.of (S.residueField γ.point))) :=
-      ⟨γ.toFiber_fiberToSpecResidueField g hg⟩
+    have := isProper_fiber_over f γ.point
+    have := γ.isOver_toFiber g hg
     by_cases h : Subsingleton (γ.toFiber g hg).image
     · rw [pushforward_of_subsingleton g hg γ h, map_zero,
         intersectionNumber_eq_zero_of_subsingleton_image _ _ h]
@@ -332,12 +275,17 @@ theorem relCurvePushforward_relCycleClass (c : RelCurve f' →₀ ℝ) :
     relCurvePushforward g hg (relCycleClass f' c) = relCycleClass f (relCyclePushforward g hg c) :=
   rightNumericalMap_mk _ _ _ _ c
 
+/-- The pushforward of the class of a curve is the class of its pushforward. -/
+@[simp]
+theorem relCurvePushforward_relCurveClass (γ : RelCurve f') :
+    relCurvePushforward g hg (relCurveClass γ) = relCycleClass f (γ.pushforward g hg) := by
+  rw [← one_smul ℝ (relCurveClass γ), ← relCycleClass_single, relCurvePushforward_relCycleClass,
+    relCyclePushforward_single, one_smul]
+
 /-- The pushforward of the class of a curve contracted by `g` to a point is zero. -/
 theorem relCurvePushforward_relCurveClass_of_subsingleton (γ : RelCurve f')
     (h : Subsingleton (γ.toFiber g hg).image) : relCurvePushforward g hg (relCurveClass γ) = 0 := by
-  rw [← one_smul ℝ (relCurveClass γ), ← relCycleClass_single, relCurvePushforward_relCycleClass,
-    relCyclePushforward_single, one_smul,
-    γ.pushforward_of_subsingleton g hg h, map_zero]
+  rw [relCurvePushforward_relCurveClass, γ.pushforward_of_subsingleton g hg h, map_zero]
 
 /-- The pushforward of the class of a curve `C` that `g` does not contract is
 `[κ(C) : κ(g(C))] · [g(C)]`. -/
@@ -346,9 +294,8 @@ theorem relCurvePushforward_relCurveClass_of_not_subsingleton (γ : RelCurve f')
     relCurvePushforward g hg (relCurveClass γ) =
       ((γ.toFiber g hg).residueDegree (genericPoint γ.ideal.subscheme) : ℝ) •
         relCurveClass (γ.map g hg h) := by
-  rw [← one_smul ℝ (relCurveClass γ), ← relCycleClass_single, relCurvePushforward_relCycleClass,
-    relCyclePushforward_single, one_smul,
-    γ.pushforward_of_not_subsingleton g hg h, relCycleClass_single]
+  rw [relCurvePushforward_relCurveClass, γ.pushforward_of_not_subsingleton g hg h,
+    relCycleClass_single]
 
 /-- **The projection formula**: `(α · g_* z) = (g^* α · z)` for `α ∈ N¹(X/S)` and
 `z ∈ N₁(X'/S)`. -/
