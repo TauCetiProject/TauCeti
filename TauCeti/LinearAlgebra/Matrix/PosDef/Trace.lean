@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import Mathlib.Algebra.QuadraticDiscriminant
 
 /-!
 # Trace normalization of positive definite matrices
@@ -20,6 +21,10 @@ Over `ℝ`, shifting a positive definite matrix `X` by `δ I` with `δ > 0` stri
 of its inverse (`Matrix.PosDef.trace_inv_add_smul_one_lt`): `X⁻¹ - (X + δ I)⁻¹` is
 `δ ((X + δ I) X)⁻¹`, and `(X + δ I) X = X² + δ X` is positive definite. In eigenvalues this is
 `∑ᵢ 1 / (λᵢ + δ) < ∑ᵢ 1 / λᵢ`.
+
+A real positive semidefinite `P` defines the semi-inner product `(X, Y) ↦ tr (Xᴴ P Y)` on square
+matrices, and its Cauchy–Schwarz inequality at `X = 1` reads `tr (P N)² ≤ tr P · tr (Nᴴ P N)`
+(`Matrix.PosSemidef.sq_trace_mul_le`).
 
 ## References
 
@@ -81,3 +86,34 @@ theorem trace_inv_add_smul_one_lt {n : Type*} [Fintype n] [DecidableEq n] [Nonem
   linarith
 
 end Matrix.PosDef
+
+namespace Matrix.PosSemidef
+
+/-- **Cauchy–Schwarz for the trace weighted by a positive semidefinite matrix.** For a real
+positive semidefinite `P` and every real square matrix `N`, `tr (P N)² ≤ tr P · tr (Nᴴ P N)`. -/
+theorem sq_trace_mul_le {n : Type*} [Fintype n] {P : Matrix n n ℝ} (hP : P.PosSemidef)
+    (N : Matrix n n ℝ) : (P * N).trace ^ 2 ≤ P.trace * (Nᴴ * P * N).trace := by
+  classical
+  have hcomm : (Nᴴ * P).trace = (P * N).trace := by
+    have h : (Nᴴ * P)ᴴ = P * N := by
+      rw [conjTranspose_mul, hP.isHermitian.eq, conjTranspose_conjTranspose]
+    rw [← h, trace_conjTranspose, star_trivial]
+  -- `tr ((1 + s N)ᴴ P (1 + s N))` is a nonnegative quadratic in `s`; its discriminant is `≤ 0`.
+  have hq : ∀ s : ℝ, 0 ≤ (Nᴴ * P * N).trace * (s * s) + 2 * (P * N).trace * s + P.trace := by
+    intro s
+    have h := (hP.conjTranspose_mul_mul_same (1 + s • N)).trace_nonneg
+    have hexp : (1 + s • N)ᴴ * P * (1 + s • N) =
+        P + s • (Nᴴ * P) + s • (P * N) + (s * s) • (Nᴴ * P * N) := by
+      simp only [conjTranspose_add, conjTranspose_one, conjTranspose_smul, star_trivial,
+        Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, Matrix.smul_mul,
+        Matrix.mul_smul]
+      rw [smul_add, smul_smul]
+      abel
+    rw [hexp] at h
+    simp only [trace_add, trace_smul, smul_eq_mul, hcomm] at h
+    linarith
+  have h := discrim_le_zero hq
+  rw [discrim] at h
+  nlinarith
+
+end Matrix.PosSemidef
