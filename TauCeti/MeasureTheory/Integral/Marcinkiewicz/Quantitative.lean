@@ -94,8 +94,8 @@ on `Lˢ + Lʳ` (or `Lˢ + L^∞`), since both parts of the splitting lie in the 
   `L^∞` endpoint.
 * `TauCeti.eLorentzNorm_top_rpow_apply_rpow_neg_inv_smul_le_of_rpow_mul_meas_lt_le`,
   `TauCeti.eLorentzNorm_top_rpow_apply_rpow_neg_inv_smul_le_of_le_eLpNormEssSup`: the weak bounds
-  for the input `t ↦ t ^ (-1 / p) • x` on `(0, ∞)`, which lies in `L^{p, ∞}` with gauge `‖x‖` but
-  not in `Lᵖ`, so that only the weak bounds apply to it.
+  for the input `t ↦ t ^ (-1 / p) • x` on `(0, ∞)`, which lies in `L^{p, ∞}` with gauge `‖x‖` but,
+  when `‖x‖ > 0`, not in `Lᵖ`, so that only the weak bounds apply to it.
 
 ## References
 
@@ -827,9 +827,10 @@ end Infinite
 
 On `(0, ∞)` the function `t ↦ t ^ (-1 / p) • x` lies in `L^{p, ∞}` with gauge `‖x‖`
 (`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`, `TauCeti.eLorentzNorm_rpow_neg_inv_smul_Ioi`) but,
-for `x ≠ 0`, not in `Lᵖ` (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`). The strong bounds therefore
-say nothing about it, while the weak bounds apply and bound `‖T (t ↦ t ^ (-1 / p) • x)‖_{p, ∞}` by
-the Marcinkiewicz constant times `‖x‖`. -/
+for `‖x‖ > 0`, not in `Lᵖ` (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`, stated for a normed fibre,
+where `‖x‖ > 0` means `x ≠ 0`). The strong bounds therefore say nothing about it, while the weak
+bounds apply and bound `‖T (t ↦ t ^ (-1 / p) • x)‖_{p, ∞}` by the Marcinkiewicz constant times
+`‖x‖`. -/
 
 section WeakPower
 
@@ -851,7 +852,7 @@ private theorem le_mul_eNorm_rpow_of_memLorentz_rpow_neg_inv_smul_Ioi (hp : 0 < 
 Let `T` be a.e. subadditive on pairs `g ∈ Lˢ((0, ∞); E)`, `h ∈ Lʳ((0, ∞); E)`, of weak type
 `(s, s)` with norm constant `Aₛ` and of weak type `(r, r)` with norm constant `Aᵣ`, where
 `0 < s < p < r` and `1 / p = (1 - θ) / s + θ / r`. For every `x : E` the function
-`f t = t ^ (-1 / p) • x`, which is not in `Lᵖ` when `x ≠ 0`
+`f t = t ^ (-1 / p) • x`, which is not in `Lᵖ` when `‖x‖ > 0`
 (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`), has, when `T f` is a.e. measurable,
 
 `‖T f‖_{p, ∞} ^ p ≤ K₀ (Aₛ / (1 - θ)) ^ (p (1 - θ)) (Aᵣ / θ) ^ (p θ) ‖x‖ ^ p`,
@@ -882,7 +883,7 @@ theorem eLorentzNorm_top_rpow_apply_rpow_neg_inv_smul_le_of_rpow_mul_meas_lt_le
 /-- **Marcinkiewicz interpolation of the weak power function with an `L^∞` endpoint.** Let `T` be
 a.e. subadditive on pairs `g ∈ Lˢ((0, ∞); E)`, `h ∈ L^∞((0, ∞); E)`, of weak type `(s, s)` with
 constant `A₀` and bounded on `L^∞` with constant `B ≥ 0`, where `0 < s < p`. For every `x : E`
-the function `f t = t ^ (-1 / p) • x`, which is not in `Lᵖ` when `x ≠ 0`
+the function `f t = t ^ (-1 / p) • x`, which is not in `Lᵖ` when `‖x‖ > 0`
 (`TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`), has, when `T f` is a.e. measurable and for all
 splitting weights `d, e > 0` with `d + e ≤ 1`,
 

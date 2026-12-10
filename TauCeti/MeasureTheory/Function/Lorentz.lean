@@ -36,8 +36,8 @@ Shifted subadditivity gives the quasi-triangle inequality with constant `2 ^ (1 
 `1 ≤ q ≤ ∞` (`TauCeti.eLorentzNorm_add_le`), while cyclic shifts on `Fin 3` show non-subadditivity
 at `q = ∞` (`TauCeti.exists_lt_eLorentzNorm_add_top`). On `(0, ∞)`, `t ↦ t ^ (-1 / p)` separates
 `L^p` from `L^{p, ∞}` (`TauCeti.eLorentzNorm_rpow_neg_inv_Ioi`, `TauCeti.eLpNorm_rpow_neg_inv_Ioi`),
-and so does `t ↦ t ^ (-1 / p) • x` for every nonzero vector `x`, whose gauge is `‖x‖`
-(`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`, `TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`).
+and so does `t ↦ t ^ (-1 / p) • x` for every nonzero vector `x` of a normed fibre, whose gauge is
+`‖x‖` (`TauCeti.memLorentz_rpow_neg_inv_smul_Ioi`, `TauCeti.not_memLp_rpow_neg_inv_smul_Ioi`).
 
 ## Main declarations
 
