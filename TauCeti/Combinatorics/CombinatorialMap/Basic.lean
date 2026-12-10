@@ -51,8 +51,10 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 * `TauCeti.CombinatorialMap.edgeOf_eq_iff`: two darts give the same edge iff they agree or are
   opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
   `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph.
-* `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σ0`, `..._σ1`, `..._σinf`: the
-  vertices, edges and faces are counted by the orbit counts of the three components of the triple.
+* `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σ0`,
+  `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σ1`,
+  `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σinf`: the vertices, edges and faces
+  are counted by the orbit counts of the three components of the triple.
 * `TauCeti.CombinatorialMap.sameCycle_facePerm_iff`,
   `TauCeti.CombinatorialMap.vertexDegree_eq_minimalPeriod`,
   `TauCeti.CombinatorialMap.faceDegree_eq_minimalPeriod`: the face of `d` is the cycle of the third
@@ -160,7 +162,7 @@ theorem edgeOf_surjective : Surjective M.edgeOf := Quotient.mk_surjective
 theorem faceOf_surjective : Surjective M.faceOf := Quotient.mk_surjective
 
 /-- The darts of the face of `d` are the points of the periodic orbit `d, φ d, φ² d, ...` of `d`
-under the face permutation `φ`, in this cyclic order. -/
+under the face permutation `φ`. -/
 theorem faceOf_eq_faceOf_iff_mem_periodicOrbit [Finite D] {d d' : D} :
     M.faceOf d' = M.faceOf d ↔ d' ∈ periodicOrbit M.facePerm d := by
   rw [Perm.mem_periodicOrbit_iff_sameCycle, faceOf_eq_faceOf_iff, Perm.sameCycle_comm]
@@ -281,11 +283,13 @@ def toPermutationTriple : PermutationTriple n :=
 
 /-- The first component of the triple is the transported rotation. -/
 @[simp]
-theorem toPermutationTriple_σ0 : (M.toPermutationTriple e).σ0 = e.permCongr M.σ := (rfl)
+theorem toPermutationTriple_σ0 : (M.toPermutationTriple e).σ0 = e.permCongr M.σ :=
+  PermutationTriple.ofTwo_σ0 _ _
 
 /-- The second component of the triple is the transported edge involution. -/
 @[simp]
-theorem toPermutationTriple_σ1 : (M.toPermutationTriple e).σ1 = e.permCongr M.α := (rfl)
+theorem toPermutationTriple_σ1 : (M.toPermutationTriple e).σ1 = e.permCongr M.α :=
+  PermutationTriple.ofTwo_σ1 _ _
 
 /-- The third component of the triple of a map is the transport of `α φ⁻¹ α⁻¹ = (α σ)⁻¹`. -/
 theorem toPermutationTriple_σinf :
@@ -357,6 +361,16 @@ def equivMapTriple : CombinatorialMap D ≃ {t : PermutationTriple n // t.IsMapT
 @[simp]
 theorem equivMapTriple_apply_coe : (equivMapTriple e M : PermutationTriple n) =
     M.toPermutationTriple e := (rfl)
+
+/-- The inverse equivalence reads the rotation off the first component of the triple. -/
+@[simp]
+theorem equivMapTriple_symm_apply_σ (t : {t : PermutationTriple n // t.IsMapTriple}) :
+    ((equivMapTriple e).symm t).σ = e.symm.permCongr t.val.σ0 := (rfl)
+
+/-- The inverse equivalence reads the edge involution off the second component of the triple. -/
+@[simp]
+theorem equivMapTriple_symm_apply_α (t : {t : PermutationTriple n // t.IsMapTriple}) :
+    ((equivMapTriple e).symm t).α = e.symm.permCongr t.val.σ1 := (rfl)
 
 end CombinatorialMap
 
