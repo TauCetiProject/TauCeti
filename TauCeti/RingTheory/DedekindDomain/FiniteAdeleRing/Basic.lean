@@ -76,8 +76,6 @@ approximates `a`.
   `IsDedekindDomain.FiniteAdeleRing.algebraMap_mem_integralAdeles_iff`: the diagonal image of
   `x : K` is an `S`-integral finite adele if and only if `x` is an `S`-integer, and an integral
   finite adele if and only if `x` lies in `R`.
-* `TauCeti.unitEmbedding_mk0_algebraMap_mem_integralAdeles`: the diagonal finite idele of the
-  image of a nonzero `r ∈ R` is integral.
 * `IsDedekindDomain.FiniteAdeleRing.coe_algebraMap_integralAdeles`: the image of `y ∈ R` in the
   integral finite adeles, as a finite adele, is the image of `y` through `K`.
 * `IsDedekindDomain.FiniteAdeleRing.mul_nonZeroDivisor_mem_integralAdeles`: a finite adele has a
@@ -406,15 +404,6 @@ theorem coe_algebraMap_integralAdeles (y : R) :
     (algebraMap R (integralAdeles R K) y : FiniteAdeleRing R K) =
       algebraMap K (FiniteAdeleRing R K) (algebraMap R K y) := by
   rw [Subalgebra.coe_algebraMap, ← IsScalarTower.algebraMap_apply]
-
-/-- The diagonal finite idele attached to the image in `K` of a nonzero element `r` of `R` is an
-integral finite adele. -/
-theorem _root_.TauCeti.unitEmbedding_mk0_algebraMap_mem_integralAdeles {r : R}
-    (hr : algebraMap R K r ≠ 0) :
-    ((unitEmbedding R K (Units.mk0 _ hr) : (FiniteAdeleRing R K)ˣ) : FiniteAdeleRing R K) ∈
-      integralAdeles R K := by
-  rw [unitEmbedding_apply, Units.val_mk0, ← coe_algebraMap_integralAdeles]
-  exact Subtype.property _
 
 /-- Subtracting the diagonal image of `x + y`, for `y ∈ R`, from a finite adele that is integral
 after subtracting the diagonal image of `x` keeps it integral. -/
