@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Basic.Complex.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import TauCeti.Analysis.ODE.DiscreteGronwall
+import TauCeti.Analysis.ODE.Gronwall.Discrete
 
 /-!
 # Iterating one-entry bounds over sampled prefixes
@@ -63,13 +63,13 @@ def sampledHead (a : ℕ → A → U) {i : ℕ} (p : Fin i → A) (tail : ℕ �
     sampledHead a (Fin.snoc p x) tail = update (sampledHead a p tail) i (a i x) := by
   funext j
   rcases lt_trichotomy j i with hj | h | hj
-  · have hj' : j < i + 1 := by omega
-    rw [update_of_ne hj.ne, sampledHead_apply_lt _ _ _ hj, sampledHead_apply_lt _ _ _ hj']
-    have he := Fin.snoc_castSucc (α := fun _ : Fin (i + 1) ↦ A) x p ⟨j, hj⟩
-    exact congrArg (a j) he
+  · rw [update_of_ne hj.ne, sampledHead_apply_lt _ _ _ hj,
+      sampledHead_apply_lt _ _ _ (hj.trans (Nat.lt_succ_self i)), ← Fin.castSucc_mk _ _ hj,
+      Fin.snoc_castSucc]
   · subst j
-    rw [update_self, sampledHead_apply_lt _ _ _ (Nat.lt_succ_self i)]
-    exact congrArg (a i) (Fin.snoc_last (α := fun _ : Fin (i + 1) ↦ A) x p)
+    rw [update_self, sampledHead_apply_lt _ _ _ (Nat.lt_succ_self i),
+      show (⟨i, Nat.lt_succ_self i⟩ : Fin (i + 1)) = Fin.last i from Fin.ext (Fin.val_last i).symm,
+      Fin.snoc_last]
   · rw [update_of_ne hj.ne', sampledHead_apply_ge _ _ _ hj.le, sampledHead_apply_ge _ _ _ hj]
 
 variable [Fintype A]
@@ -138,19 +138,19 @@ theorem densitySum_le {J : ℕ → (ℕ → U) → (ℕ → U) → ℂ} {a : ℕ
 
 /-- Iterate all entry bounds, taking only equal samples at the last position. The terminal
 sampling family `b` need not coincide with that used for the prefixes. -/
-theorem diagonalLastSum_le {J : ℕ → (ℕ → U) → (ℕ → U) → ℂ} {a : ℕ → A → U} {p : ℕ → U}
+theorem diagonalLastSum_le {J : ℕ → (ℕ → U) → (ℕ → U) → ℂ} {a : ℕ → A → U} {p q : ℕ → U}
     {B : Type*} [Fintype B] {b : B → U} {P ε : ℕ → ℝ} {En : ℝ} {n : ℕ}
-    (hbot : (J 0 p p).re ≤ En) (hP : ∀ i ≤ n, 0 ≤ P i)
-    (hstep : ∀ i < n, densitySum J a (i + 1) p p ≤
-      P i * (densitySum J a i p p + (∏ j ∈ range i, P j) * ε i))
-    (hlast : diagonalLastSum J a b n p p ≤
-      P n * (densitySum J a n p p + (∏ j ∈ range n, P j) * ε n)) :
-    diagonalLastSum J a b n p p ≤
+    (hbot : (J 0 p q).re ≤ En) (hP : ∀ i ≤ n, 0 ≤ P i)
+    (hstep : ∀ i < n, densitySum J a (i + 1) p q ≤
+      P i * (densitySum J a i p q + (∏ j ∈ range i, P j) * ε i))
+    (hlast : diagonalLastSum J a b n p q ≤
+      P n * (densitySum J a n p q + (∏ j ∈ range n, P j) * ε n)) :
+    diagonalLastSum J a b n p q ≤
       (∏ j ∈ range (n + 1), P j) * (En + ∑ j ∈ range (n + 1), ε j) := by
   have h := densitySum_le hbot (fun i hi ↦ hP i hi.le) hstep
   have hPn := hP n le_rfl
   calc
-    _ ≤ P n * (densitySum J a n p p + (∏ j ∈ range n, P j) * ε n) := hlast
+    _ ≤ P n * (densitySum J a n p q + (∏ j ∈ range n, P j) * ε n) := hlast
     _ ≤ P n * ((∏ j ∈ range n, P j) * (En + ∑ j ∈ range n, ε j) +
         (∏ j ∈ range n, P j) * ε n) := by gcongr
     _ = _ := by rw [prod_range_succ, sum_range_succ]; ring
