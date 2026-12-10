@@ -18,19 +18,20 @@ on the unit interval the pair has covariance exactly -1/12 and its average is co
 
 public section
 
-open MeasureTheory ProbabilityTheory
+open MeasureTheory ProbabilityTheory TauCeti.Probability
 open scoped unitInterval
 
 namespace TauCeti.Examples
 
 /-- Coordinatewise reflection bounds the variance for every monotone observable of the cube. -/
-theorem variance_unitCube_reflection {ι : Type*} [Fintype ι] {f : (ι → I) → ℝ}
+theorem variance_unitCube_reflection_le {ι : Type*} [Fintype ι] {f : (ι → I) → ℝ}
     (hfm : Monotone f) (hf : MemLp f 2 (Measure.pi fun _ : ι ↦ volume)) :
     variance (fun x ↦ (f x + f (fun i ↦ unitInterval.symm (x i))) / 2)
       (Measure.pi fun _ : ι ↦ volume) ≤ variance f (Measure.pi fun _ : ι ↦ volume) / 2 := by
-  apply (variance_antithetic_le (fun _ : ι ↦ volume) hfm hf (T := fun x i ↦ unitInterval.symm (x i))
+  apply variance_add_comp_antitone_div_two_le (fun _ : ι ↦ volume) hfm hf
+    (T := fun x i ↦ unitInterval.symm (x i))
     (fun _ _ h i ↦ unitInterval.symm_le_symm.mpr (h i))
-    (measurePreserving_pi _ _ (fun _ ↦ unitInterval.measurePreserving_symm))).2
+    (measurePreserving_pi _ _ (fun _ ↦ unitInterval.measurePreserving_symm))
 
 private theorem unitInterval_integral_pow (n : ℕ) :
     (∫ x : I, (x : ℝ) ^ n) = 1 / (n + 1) := by
@@ -52,10 +53,10 @@ theorem uniform_reflection_covariance_variance :
   have hs : (∫ x : I, f x ^ 2) = 1 / 3 := by
     simpa [f, show (2 : ℝ) + 1 = 3 by norm_num] using unitInterval_integral_pow 2
   constructor
-  · change covariance f (fun x ↦ 1 - f x) volume = _
+  · simp_rw [unitInterval.coe_symm_eq]
     rw [covariance_const_sub_right (hf.integrable (by norm_num)), covariance_self hf.aemeasurable,
       variance_eq_sub hf, hm]
-    change -((∫ x : I, f x ^ 2) - (1 / 2) ^ 2) = _
+    simp only [Pi.pow_apply]
     rw [hs]
     norm_num
   · have he (x : I) : ((x : ℝ) + (unitInterval.symm x : ℝ)) / 2 = 1 / 2 := by
