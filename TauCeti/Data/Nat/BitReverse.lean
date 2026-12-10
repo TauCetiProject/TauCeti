@@ -63,7 +63,8 @@ theorem bitReverse_lt (t k : ℕ) : bitReverse t k < 2 ^ t :=
   rw [bitReverse_def, BitVec.testBit_toNat, BitVec.getLsbD_reverse, BitVec.getMsbD_eq_getLsbD,
     BitVec.getLsbD_ofNat]
   by_cases hi : i < t
-  · simp [hi, show t - 1 - i < t by omega]
+  · have hidx : t - 1 - i < t := by omega
+    simp [hi, hidx]
   · simp [hi]
 
 /-- Reversing zero digits gives zero. -/
