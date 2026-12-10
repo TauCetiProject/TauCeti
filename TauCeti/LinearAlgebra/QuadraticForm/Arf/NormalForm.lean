@@ -13,6 +13,7 @@ import TauCeti.Data.ZMod.Two
 import TauCeti.LinearAlgebra.QuadraticForm.Arf.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Binary.FiniteField
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.Trace.RestrictScalars
 
 /-!
 # Normal forms of nonsingular quadratic forms over a finite field of characteristic two
@@ -25,15 +26,16 @@ one anisotropic plane `[1, c]`.
 
 A form with invariant `0` is a sum of hyperbolic planes
 (`QuadraticMap.traceArf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero`). A form with
-invariant `1` has the invariant of `[1, c]` plus hyperbolic planes for each `c` with `Tr c = 1`,
+invariant `1` has the invariant of `[a, b]` plus hyperbolic planes for each `a`, `b` with
+`Tr (a * b) = 1`,
 so Arf's theorem `QuadraticMap.equivalent_iff_finrank_eq_and_traceArf_eq` makes the two forms
 isometric.
 
 ## Main statements
 
-* `QuadraticMap.traceArf_eq_one_iff_equivalent_binaryQuadraticForm_one_prod_pi`: a form of
-  dimension `2 * (m + 1)` has invariant `1` exactly when it is isometric to `[1, c]` plus `m`
-  hyperbolic planes, for any `c` with `Tr c = 1`.
+* `QuadraticMap.traceArf_eq_one_iff_equivalent_binaryQuadraticForm_prod_pi`: a form of
+  dimension `2 * (m + 1)` has invariant `1` exactly when it is isometric to `[a, b]` plus `m`
+  hyperbolic planes, for any `a`, `b` with `Tr (a * b) = 1`.
 * `QuadraticMap.exists_equivalent_pi_or_anisotropic_prod_pi`: a nonsingular form is isometric to
   a sum of hyperbolic planes, or to an anisotropic plane `[1, c]` plus hyperbolic planes.
 
@@ -55,38 +57,36 @@ namespace QuadraticMap
 variable {k : Type*} [Field k] [Algebra (ZMod 2) k]
   {V : Type*} [AddCommGroup V] [Module k V]
 
-/-- Over a field `k` of characteristic two, fix `c : k` with `Tr c = 1`; such a `c` exists only
-when `k` is finite. A quadratic form on a space of dimension `2 * (m + 1)` has absolute-trace Arf
-invariant `1` if and only if it is isometric to the plane `[1, c]` plus `m` hyperbolic planes. -/
-theorem traceArf_eq_one_iff_equivalent_binaryQuadraticForm_one_prod_pi
-    {Q : QuadraticForm k V} {m : ℕ} (hdim : Module.finrank k V = 2 * (m + 1)) {c : k}
-    (hc : Algebra.trace (ZMod 2) k c = 1) :
+/-- Over a field `k` of characteristic two, fix `a b : k` with `Tr (a * b) = 1`; such `a`, `b`
+exist only when `k` is finite. A quadratic form on a space of dimension `2 * (m + 1)` has
+absolute-trace Arf invariant `1` if and only if it is isometric to the plane `[a, b]` plus `m`
+hyperbolic planes. -/
+theorem traceArf_eq_one_iff_equivalent_binaryQuadraticForm_prod_pi
+    {Q : QuadraticForm k V} {m : ℕ} (hdim : Module.finrank k V = 2 * (m + 1)) {a b : k}
+    (hab : Algebra.trace (ZMod 2) k (a * b) = 1) :
     Q.traceArf = 1 ↔
-      Q.Equivalent ((binaryQuadraticForm k 1 c).prod
+      Q.Equivalent ((binaryQuadraticForm k a b).prod
         (QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm k 0 0)) := by
-  -- For infinite `k` the trace to `ZMod 2` is the zero map, so `hc` forces `k` to be finite.
-  have : Finite k := by
-    by_contra hk
-    have h0 : Algebra.trace (ZMod 2) k = 0 :=
-      Algebra.trace_eq_zero_of_not_exists_basis (ZMod 2) fun ⟨_, ⟨b⟩⟩ ↦
-        hk (have := Module.Finite.of_basis b; Module.finite_of_finite (ZMod 2))
-    simp [h0] at hc
-  have hP : ((binaryQuadraticForm k 1 c).prod
+  have : Finite k := Algebra.finite_of_trace_ne_zero (R := ZMod 2) (x := a * b)
+    (by rw [hab]; exact one_ne_zero)
+  have hP : ((binaryQuadraticForm k a b).prod
       (QuadraticMap.pi fun _ : Fin m ↦ binaryQuadraticForm k 0 0)).traceArf = 1 := by
-    rw [traceArf_prod (nondegenerate_polarBilin_binaryQuadraticForm 1 c)
+    rw [traceArf_prod (nondegenerate_polarBilin_binaryQuadraticForm a b)
         nondegenerate_polarBilin_pi_binaryQuadraticForm_zero,
       traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
-    simp [hc]
+    simp [hab]
   refine ⟨fun harf ↦ ?_, fun h ↦ h.traceArf_eq.trans hP⟩
   have : FiniteDimensional k V := Module.finite_of_finrank_pos (by omega)
   have hQ : Q.polarBilin.Nondegenerate := by
     by_contra h
     simp [traceArf_of_not_nondegenerate_polarBilin Q h] at harf
   refine (equivalent_iff_finrank_eq_and_traceArf_eq hQ (nondegenerate_polarBilin_prod_iff.mpr
-    ⟨nondegenerate_polarBilin_binaryQuadraticForm 1 c,
+    ⟨nondegenerate_polarBilin_binaryQuadraticForm a b,
       nondegenerate_polarBilin_pi_binaryQuadraticForm_zero⟩)).mpr ⟨?_, harf.trans hP.symm⟩
-  simp only [Module.finrank_prod, Module.finrank_pi_fintype, Module.finrank_self,
-    Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, hdim]
+  rw [Module.finrank_prod, Module.finrank_fin_fun,
+    show Module.finrank k (Fin m → Fin 2 → k) = Module.finrank k (Matrix (Fin m) (Fin 2) k) from
+      rfl, Module.finrank_matrix, hdim]
+  simp only [Fintype.card_fin, Module.finrank_self]
   ring
 
 /-- **Hyperbolic planes and at most one anisotropic plane.** Over a finite field `k` of
@@ -107,8 +107,9 @@ theorem exists_equivalent_pi_or_anisotropic_prod_pi [Finite k] [FiniteDimensiona
     have : Subsingleton V := (Module.finrank_zero_iff (R := k)).mp (by omega)
     simp at h1)
   obtain ⟨c, hc⟩ := Algebra.trace_surjective (ZMod 2) k 1
-  refine ⟨m, .inr ⟨c, (anisotropic_binaryQuadraticForm_one_iff_trace_ne_zero c).mpr
-    (by rw [hc]; exact one_ne_zero), ?_⟩⟩
-  exact (traceArf_eq_one_iff_equivalent_binaryQuadraticForm_one_prod_pi (by omega) hc).mp h1
+  have hc' : Algebra.trace (ZMod 2) k (1 * c) = 1 := by rw [one_mul, hc]
+  refine ⟨m, .inr ⟨c, (anisotropic_binaryQuadraticForm_iff_trace_mul_ne_zero 1 c).mpr
+    (by rw [hc']; exact one_ne_zero), ?_⟩⟩
+  exact (traceArf_eq_one_iff_equivalent_binaryQuadraticForm_prod_pi (by omega) hc').mp h1
 
 end QuadraticMap

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.QuadraticForm.Binary
 import TauCeti.Algebra.CharP.Two
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.CharTwo
 import TauCeti.RingTheory.Finite.ArtinSchreier
 
@@ -16,12 +17,13 @@ import TauCeti.RingTheory.Finite.ArtinSchreier
 
 Let `k` be a finite field of characteristic two, viewed as an algebra over `ZMod 2`. The binary
 form `[1, c]`, that is `x ^ 2 + x * y + c * y ^ 2`, is isotropic exactly when `c = t ^ 2 + t` for
-some `t : k`, and over a finite field these `c` are the elements of absolute trace zero.
+some `t : k`, and over a finite field these `c` are the elements of absolute trace zero. For
+`a ≠ 0` the plane `[a, b]` is a unit multiple of `[1, a * b]`, and for `a = 0` it is isotropic.
 
 ## Main statements
 
-* `TauCeti.anisotropic_binaryQuadraticForm_one_iff_trace_ne_zero`: the plane `[1, c]` is
-  anisotropic exactly when `Tr c ≠ 0`.
+* `TauCeti.anisotropic_binaryQuadraticForm_iff_trace_mul_ne_zero`: the plane `[a, b]` is
+  anisotropic exactly when `Tr (a * b) ≠ 0`.
 
 ## References
 
@@ -35,12 +37,19 @@ attribute [local instance] TauCeti.charP_two_of_algebra_zmod_two
 
 namespace TauCeti
 
-/-- Over a finite field `k` of characteristic two, the plane `[1, c]`, that is
-`x ^ 2 + x * y + c * y ^ 2`, is anisotropic exactly when the absolute trace of `c` is nonzero. -/
-theorem anisotropic_binaryQuadraticForm_one_iff_trace_ne_zero {k : Type*} [Field k] [Finite k]
-    [Algebra (ZMod 2) k] (c : k) :
-    (binaryQuadraticForm k 1 c).Anisotropic ↔ Algebra.trace (ZMod 2) k c ≠ 0 :=
-  (not_anisotropic_binaryQuadraticForm_one_iff c).not_right.trans
+/-- Over a finite field `k` of characteristic two, the plane `[a, b]`, that is
+`a * x ^ 2 + x * y + b * y ^ 2`, is anisotropic exactly when the absolute trace of `a * b` is
+nonzero. -/
+theorem anisotropic_binaryQuadraticForm_iff_trace_mul_ne_zero {k : Type*} [Field k] [Finite k]
+    [Algebra (ZMod 2) k] (a b : k) :
+    (binaryQuadraticForm k a b).Anisotropic ↔ Algebra.trace (ZMod 2) k (a * b) ≠ 0 := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp only [zero_mul, map_zero, ne_eq, not_true_eq_false, iff_false]
+    exact fun h ↦ one_ne_zero (α := k) (by simpa using congrFun (h ![1, 0] (by simp)) 0)
+  have he := equivalent_binaryQuadraticForm_smul_one (Units.mk0 a ha) b
+  rw [Units.val_mk0] at he
+  rw [he.anisotropic_iff, QuadraticMap.anisotropic_smul_iff (IsUnit.mk0 a ha)]
+  exact (not_anisotropic_binaryQuadraticForm_one_iff (a * b)).not_right.trans
     exists_sq_add_self_eq_iff_trace_eq_zero.not
 
 end TauCeti
