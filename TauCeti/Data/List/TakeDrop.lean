@@ -30,6 +30,9 @@ If a predicate `p` holds of an entry whenever it holds of a later one (for insta
 weakly increasing list), the entries satisfying `p` form a prefix of the list: the first
 `l.countP p` entries are `l.filter p` (`List.take_countP_eq_filter`), and the remaining ones are
 those failing `p` (`List.drop_countP_eq_filter`).
+
+Reading the last `m` entries of `W` followed by `W` reads `W` cyclically from position
+`|W| - m` (`List.getElem?_drop_append_self`).
 -/
 
 public section
@@ -117,5 +120,17 @@ theorem drop_countP_eq_filter {l : List α} {p : α → Bool}
   conv_rhs => rw [← hl, take_countP_eq_filter h, filter_append, filter_filter]
   rw [filter_eq_nil_iff.2 fun _ _ ↦ by simp, nil_append,
     filter_eq_self.2 fun b hb ↦ by simpa using countP_eq_zero.1 hdrop b hb]
+
+/-- Reading the last `m` letters of `W` followed by `W` is reading `W` cyclically from
+position `|W| - m` on. -/
+theorem getElem?_drop_append_self {W : List α} {m t : ℕ}
+    (hm : m ≤ W.length) (ht : t < m + W.length) :
+    (W.drop (W.length - m) ++ W)[t]? = W[(W.length - m + t) % W.length]? := by
+  rcases Nat.lt_or_ge t m with h | h
+  · rw [getElem?_append_left (by simp only [length_drop]; omega), getElem?_drop,
+      Nat.mod_eq_of_lt (by omega)]
+  · rw [getElem?_append_right (by simp only [length_drop]; omega),
+      Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega), length_drop,
+      show t - (W.length - (W.length - m)) = W.length - m + t - W.length by omega]
 
 end List

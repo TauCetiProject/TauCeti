@@ -11,6 +11,9 @@ import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
 import TauCeti.Analysis.Convex.OpenSimplex
 import TauCeti.Analysis.Normed.Affine.Triangle
 
+import TauCeti.Analysis.Convex.Polyhedron.Facet
+import TauCeti.LinearAlgebra.AffineSpace.Transverse
+
 /-!
 # Codimension skeleta and local isolation
 
@@ -71,6 +74,19 @@ theorem mem_cells_codimensionGE {C : FinitePolyhedralComplex h} {k : ℕ} {P : S
   classical
   simp [codimensionGE]
 
+/-- The intrinsic frontier of a cell in the codimension-`k` skeleton is in the next skeleton. -/
+theorem intrinsicFrontier_subset_support_codimensionGE_succ (C : FinitePolyhedralComplex h)
+    {k : ℕ} {P : Set V}
+    (hP : P ∈ (C.codimensionGE k).cells) :
+    intrinsicFrontier ℝ P ⊆ (C.codimensionGE (k + 1)).support := by
+  have := h.finiteDimensional
+  obtain ⟨hPC, hdim⟩ := mem_cells_codimensionGE.mp hP
+  intro p hp
+  obtain ⟨F, hF, hpF, hFdim⟩ := (C.isConvexPolyhedron hPC).exists_facet_of_mem_intrinsicFrontier hp
+  have hFC := C.face_closed P hPC F ⟨⟨p, hpF⟩, hF⟩
+  rw [direction_affineSpan] at hdim
+  exact subset_support (mem_cells_codimensionGE.mpr ⟨hFC, by rw [direction_affineSpan]; omega⟩) hpF
+
 /-- The codimension bound zero retains the entire complex. -/
 @[simp]
 theorem codimensionGE_zero (C : FinitePolyhedralComplex h) :
@@ -119,6 +135,27 @@ theorem cellsOfCodimension_subset_cells_codimensionGE
   obtain ⟨hPC, hdim⟩ := mem_cellsOfCodimension.mp hP
   exact mem_cells_codimensionGE.mpr ⟨hPC, hdim.le⟩
 
+/-- If a set avoids the codimension-three skeleton and its direction is disjoint from a joint's
+direction, a nonempty intersection consists of a single point in the joint's relative interior.
+
+Adapted from `Mei/Geometry/Convex/PolyhedralComplex/Filling/Basic.lean`, commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0; Mei contributors, author Codex). -/
+theorem exists_mem_intrinsicInterior_inter_eq_singleton_of_disjoint
+    (C : FinitePolyhedralComplex h) {T J : Set V} (hJ : J ∈ C.joints)
+    (havoid : Disjoint T (C.codimensionGE 3).support)
+    (hdisj : Disjoint (affineSpan ℝ J).direction (vectorSpan ℝ T))
+    (hmeet : (T ∩ J).Nonempty) : ∃ p ∈ intrinsicInterior ℝ J, T ∩ J = {p} := by
+  obtain ⟨p, hpT, hpJ⟩ := hmeet
+  have hsub : T ∩ J ⊆ (affineSpan ℝ J : Set V) ∩ (affineSpan ℝ T : Set V) :=
+    fun _ hq => ⟨subset_affineSpan ℝ _ hq.2, subset_affineSpan ℝ _ hq.1⟩
+  have hsingle := (affineSpan ℝ J).subsingleton_inter_of_disjoint_direction
+    (affineSpan ℝ T) (by simpa only [direction_affineSpan] using hdisj)
+  refine ⟨p, ?_, (hsingle.anti hsub).eq_singleton_of_mem ⟨hpT, hpJ⟩⟩
+  rw [← intrinsicClosure_sdiff_intrinsicFrontier]
+  exact ⟨subset_intrinsicClosure hpJ, fun hpF => havoid.notMem_of_mem_left hpT
+    (C.intrinsicFrontier_subset_support_codimensionGE_succ
+      (C.cellsOfCodimension_subset_cells_codimensionGE 2 hJ) hpF)⟩
+
 /-- Increasing the codimension bound decreases the set of cells. -/
 theorem cells_codimensionGE_antitone (C : FinitePolyhedralComplex h) :
     Antitone (fun k => (C.codimensionGE k).cells) := by
@@ -163,6 +200,20 @@ theorem support_codimensionGE_subset (C : FinitePolyhedralComplex h) (k : ℕ) :
 theorem support_codimensionGE_antitone (C : FinitePolyhedralComplex h) :
     Antitone (fun k => (C.codimensionGE k).support) :=
   fun _ _ hkl => (C.codimensionGE_isSubcomplex_codimensionGE hkl).isWeakRefinement.support_subset
+
+/-- A relative interior point of a cell avoids every skeleton of strictly larger
+codimension. -/
+theorem notMem_support_codimensionGE_of_mem_intrinsicInterior (C : FinitePolyhedralComplex h)
+    {k l : ℕ} (hkl : k < l) {P : Set V} (hP : P ∈ C.cellsOfCodimension k) {x : V}
+    (hx : x ∈ intrinsicInterior ℝ P) : x ∉ (C.codimensionGE l).support := by
+  let := h.finiteDimensional
+  intro hs
+  obtain ⟨Q, hQ, hxQ⟩ := mem_support.mp hs
+  obtain ⟨hPC, hdimP⟩ := mem_cellsOfCodimension.mp hP
+  obtain ⟨hQC, hdimQ⟩ := mem_cells_codimensionGE.mp hQ
+  have hsub := C.subset_of_mem_intrinsicInterior hPC hQC hx hxQ
+  have hdim := Submodule.finrank_mono (AffineSubspace.direction_le (affineSpan_mono ℝ hsub))
+  omega
 
 /-- No cells can have codimension greater than the ambient dimension. -/
 @[simp]

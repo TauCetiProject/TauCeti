@@ -30,6 +30,8 @@ It also writes the inverse of `x ± y i` in coordinates, with denominator
 
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
+* `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
+  `w ^ 2 - 2 (re r) w + normSq r`, with real coefficients.
 * `Complex.sq_norm_eq_of_sub_ofReal_sq_eq`: if `(z - m) ^ 2 = r` with `m` real and `r ≤ 0`,
   then `‖z‖ ^ 2 = m ^ 2 - r`.
 * `Complex.inv_ofReal_add_ofReal_mul_I`, `Complex.inv_ofReal_sub_ofReal_mul_I`: the inverse of
@@ -83,6 +85,14 @@ theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   simp [normSq_apply, sq]
+
+/-- The monic quadratic with roots `r` and `conj r` has real coefficients:
+`(w - r) (w - conj r) = w ^ 2 - 2 (re r) w + normSq r`. -/
+theorem sub_mul_sub_conj (w r : ℂ) :
+    (w - r) * (w - (starRingEnd ℂ) r) = w ^ 2 - 2 * (r.re : ℂ) * w + (normSq r : ℂ) := by
+  have h := add_conj r
+  push_cast at h
+  linear_combination (-w) * h + mul_conj r
 
 /-- If `(z - m) ^ 2 = r` for real `m` and `r ≤ 0`, then `z` lies on the vertical line through
 `m`, so `‖z‖ ^ 2 = m ^ 2 - r`. -/

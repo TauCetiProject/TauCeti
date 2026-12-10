@@ -52,7 +52,9 @@ perfect Morse function exists depends on the coefficients, as projective spaces 
   and its odd Betti numbers vanish (`TauCeti.IsMorse.bettiNumber_eq_zero_of_odd`). On `ℂℙⁿ` the
   moment function `[z] ↦ (∑ⱼ wⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²` with pairwise distinct weights has only even
   indices, so it is perfect for every division ring of coefficients
-  (`TauCeti.isPerfectMorse_projectiveMomentFunction_complex`).
+  (`TauCeti.isPerfectMorse_projectiveMomentFunction_complex`). Its critical counts are therefore
+  the Betti numbers of `ℂℙⁿ`: `1` in each even degree up to `2n` and `0` otherwise
+  (`TauCeti.bettiNumber_projectivization_complex`).
 * **Real projective space in characteristic two.** On `ℝPᴺ` the same moment function has one
   critical point of each index `0, …, N`, and `Hⱼ(ℝPᴺ; k)` is one-dimensional for `j ≤ N` when
   `2 = 0` in `k`. So the moment function is perfect over `ℤ/2`
@@ -345,6 +347,17 @@ theorem isPerfectMorse_projectiveMomentFunction_complex (hw : Function.Injective
     IsPerfectMorse 𝓘(ℝ, Fin n → ℂ) k (projectiveMomentFunction ℂ w) :=
   (isMorse_projectiveMomentFunction hw).isPerfectMorse_of_forall_ne_add_one
     (manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one hw)
+
+/-- **The Betti numbers of `ℂℙⁿ`.** With coefficients in any division ring, the Betti number of
+`ℂℙⁿ` in degree `j` is `1` for even `j ≤ 2n` and `0` otherwise: they are the critical counts of
+the perfect moment function with the standard weights. -/
+theorem bettiNumber_projectivization_complex (k : Type) [DivisionRing k] (j : ℕ) :
+    bettiNumber k (ℙ ℂ (Fin (n + 1) → ℂ)) j = if Even j ∧ j ≤ 2 * n then 1 else 0 := by
+  have hw : Function.Injective fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ) :=
+    Nat.cast_injective.comp Fin.val_injective
+  have h := (isPerfectMorse_projectiveMomentFunction_complex hw k).criticalCount_eq j
+  rw [criticalCount_projectiveMomentFunction_complex hw, ← bettiNumber_def] at h
+  split_ifs at h ⊢ <;> exact_mod_cast h.symm
 
 /-- A function on `ℝPⁿ` with one critical point of each index `j ≤ n` has no critical point of
 larger index, so its critical count of index `j` is `1` for `j ≤ n` and `0` otherwise. -/

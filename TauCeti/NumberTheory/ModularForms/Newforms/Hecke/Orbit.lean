@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Unramified.Field
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
 import TauCeti.LinearAlgebra.End.Adjoin
-import TauCeti.NumberTheory.ModularForms.Newforms.GaloisConjugate
+import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Nebentypus
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.FiniteType.PointSeparation

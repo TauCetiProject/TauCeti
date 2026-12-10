@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Lattice.Full
+public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
@@ -26,9 +28,13 @@ the finite component of the rational embedding of `γ`.
 
 These are modules over the integral finite adeles, rather than the modules of rational
 integral vectors `V.lattice`. The latter are recovered by intersecting with the rational
-vectors. No condition on roots of unity, grading, or unramifiedness is needed here. Since rational
+vectors. The finite point lattices are self-dual (`dualSubmodule_finiteLattice`). No condition on
+roots of unity, grading, or unramifiedness is needed here. Since rational
 vectors are dense, self-duality descends: `V.lattice` contains its Hermitian dual
 (`gramDual_lattice_le`).
+
+Every linear map between finite adelic realizations has an adjoint for the finite forms
+(`exists_isAdjointPair_finiteForm`); the proof uses the form adjoint of its matrix.
 
 For every choice of signs, `V.lattice` lies between `m 𝓞_Eⁿ` and `m⁻¹ 𝓞_Eⁿ` for some positive
 integer `m`, so it is a full `ℤ`-lattice in `E^n` (`instIsFullLatticeLattice`).
@@ -45,7 +51,7 @@ frame and integral subgroup APIs; no code from that project is copied.
 
 public noncomputable section
 
-open IsDedekindDomain Matrix NumberField NumberField.IsCMField
+open IsDedekindDomain Matrix Module NumberField NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
 namespace TauCeti.FramedHermitianSpace
@@ -90,6 +96,23 @@ theorem star_finiteForm (y z : ι → 𝔸ᶠ[E]) :
   exact (V.isHermitian_gram.map (algebraMap E 𝔸ᶠ[E])
     (fun a ↦ algebraMap_star_comm a)).star_dotProduct_mulVec_comm y z
 
+/-- Every linear map between the finite adelic realizations of two framed spaces has an adjoint
+for their finite forms (in the proof, the form adjoint `J⁻¹ * Tᴴ * J'` of its matrix `T`).
+`IsAdjointPair` is applied to the flipped forms, so that their first variable is linear. -/
+theorem exists_isAdjointPair_finiteForm {κ : Type*} [Fintype κ] [DecidableEq κ] {t : κ → ℤˣ}
+    (V' : FramedHermitianSpace E t) (f : (ι → 𝔸ᶠ[E]) →ₗ[𝔸ᶠ[E]] (κ → 𝔸ᶠ[E])) :
+    ∃ g : (κ → 𝔸ᶠ[E]) →ₗ[𝔸ᶠ[E]] (ι → 𝔸ᶠ[E]),
+      V.finiteForm.flip.IsAdjointPair V'.finiteForm.flip f g := by
+  have hJ : IsUnit (V.gram.map (algebraMap E 𝔸ᶠ[E])).det :=
+    (Matrix.isUnit_iff_isUnit_det _).1 (V.isUnit_gram.map (algebraMap E 𝔸ᶠ[E]).mapMatrix)
+  refine ⟨(formAdjoint (V.gram.map (algebraMap E 𝔸ᶠ[E])) (V'.gram.map (algebraMap E 𝔸ᶠ[E]))
+    f.toMatrix').mulVecLin, fun x y ↦ star_injective ?_⟩
+  -- After conjugating, both sides are the two sides of the form-adjoint identity.
+  simp only [LinearMap.flip_apply, V.star_finiteForm, V'.star_finiteForm]
+  simp only [finiteForm_def, Matrix.mulVecLin_apply]
+  rw [← f.toMatrix'_mulVec x]
+  exact (dotProduct_mulVec_formAdjoint hJ x y).symm
+
 /-- On rational vectors the finite-adelic pairing is the diagonal image of the rational
 Hermitian pairing. -/
 @[simp] theorem finiteForm_algebraMap (y z : ι → E) :
@@ -131,6 +154,19 @@ theorem finiteForm_mulVec (g : finiteAdelicUnitaryGroup E ι) (y z : ι → 𝔸
   rw [finiteForm_def, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec,
     mulVec_mulVec, hframe, one_mulVec]
 
+/-- The finite pairing represents every linear functional on the finite adelic space. -/
+theorem finiteForm_surjective : Function.Surjective V.finiteForm := by
+  intro l
+  -- Use the frame moved by the identity so that `finiteForm_mulVec` applies directly.
+  let g := V.frame.2 * (1 : finiteAdelicUnitaryGroup E ι)
+  let e := Matrix.toLin'OfInv (Units.inv_mul g) (Units.mul_inv g)
+  have he (v : ι → 𝔸ᶠ[E]) : e v = (g : Matrix ι ι 𝔸ᶠ[E]) *ᵥ v := rfl
+  let v (j : ι) := star (l (e (Pi.single j 1)))
+  refine ⟨e v, ((Pi.basisFun 𝔸ᶠ[E] ι).map e).ext fun j ↦ ?_⟩
+  simp only [Basis.map_apply, Pi.basisFun_apply]
+  rw [he v, he (Pi.single j 1), V.finiteForm_mulVec 1]
+  simp [v, dotProduct_single, he]
+
 /-- Pairings may be computed from the coordinates of both vectors in any moved finite frame. -/
 theorem finiteForm_eq_dotProduct (g : finiteAdelicUnitaryGroup E ι) (y z : ι → 𝔸ᶠ[E]) :
     V.finiteForm y z =
@@ -170,6 +206,18 @@ theorem mem_finiteLattice_iff_finiteForm (g : finiteAdelicUnitaryGroup E ι) (z 
   have h' := h _ (V.mulVec_single_one_mem_finiteLattice g i)
   rw [V.finiteForm_eq_dotProduct g, V.inv_mulVec_frame_mulVec] at h'
   simpa only [Pi.star_single, star_one, single_dotProduct, one_mul] using h'
+
+/-- A finite adelic point lattice is its own dual for the finite pairing. -/
+@[simp]
+theorem dualSubmodule_finiteLattice (g : finiteAdelicUnitaryGroup E ι) :
+    V.finiteForm.dualSubmodule star_algebraMap_integralAdeles_mem_one (V.finiteLattice g) =
+      V.finiteLattice g := by
+  have hB (x y : ι → 𝔸ᶠ[E]) : V.finiteForm y x = (1 : ℤˣ) • star (V.finiteForm x y) := by
+    rw [one_smul, V.star_finiteForm]
+  ext z
+  rw [LinearMap.mem_dualSubmodule_iff_flip (σ := starRingEnd 𝔸ᶠ[E]) hB,
+    V.mem_finiteLattice_iff_finiteForm g z]
+  simp only [Submodule.mem_one, ← Set.mem_range, Subalgebra.setRange_algebraMap, SetLike.mem_coe]
 
 /-- Inclusion of point lattices is membership of the relative point in the integral subgroup. -/
 theorem finiteLattice_le_iff (g h : finiteAdelicUnitaryGroup E ι) :
