@@ -85,6 +85,8 @@ linear maps used by the semigroup development.
   map is orthogonal to its kernel, and `range T† ≤ (ker T)ᗮ`), and for a self-adjoint map
   `(range A)ᗮ = ker A`; `LinearPMap.exists_coe_eq_sub_starProjection` removes the kernel
   component of a vector of the domain without changing its image.
+* `LinearPMap.IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul`: an eigenvector of a
+  symmetric map for a nonzero eigenvalue is orthogonal to the kernel.
 * `IsSelfAdjoint.range_eq_orthogonal_ker`, `IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker`
   and `IsSelfAdjoint.isCompl_ker_range`: for a self-adjoint operator with closed range on a
   Hilbert space, the range is `(ker A)ᗮ` (the Fredholm alternative), `A u = f` is solvable exactly
@@ -275,6 +277,14 @@ theorem IsFormalAdjoint.apply_mem_orthogonal_ker {F : Type*} [NormedAddCommGroup
   refine (Submodule.mem_orthogonal _ _).2 fun x hx ↦ ?_
   obtain ⟨z, rfl, hz⟩ := mem_ker_iff.1 hx
   rw [← h.symm z y, hz, inner_zero_left]
+
+/-- An eigenvector of a symmetric partial linear map for a nonzero eigenvalue lies in the range,
+so it is orthogonal to the kernel. -/
+theorem IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul {A : E →ₗ.[𝕜] E}
+    (hA : A.IsFormalAdjoint A) (x : A.domain) {μ : 𝕜} (hμ : μ ≠ 0) (hx : A x = μ • (x : E)) :
+    (x : E) ∈ A.kerᗮ := by
+  rw [← inv_smul_smul₀ hμ (x : E), ← hx]
+  exact Submodule.smul_mem _ _ (hA.apply_mem_orthogonal_ker x)
 
 /-- The range of a formal adjoint `S` of `T` is orthogonal to the kernel of `T`. In particular
 the range of a symmetric partial linear map is orthogonal to its kernel, and so is the range of

@@ -144,18 +144,15 @@ noncomputable abbrev twistTrivialEquiv : (s.twist (Bundle.Trivial X C₂)).Equiv
 variable (L) in
 /-- **Twisting a Spin structure fixes it only by a trivial double cover**: the twist of a Spin
 structure `s` by a principal `ℤ/2`-bundle `L` is equivalent to `s` exactly when `L` is trivial,
-that is, has a global trivialization. This holds because the kernel of `Spin(n) → SO(n)` is
-exactly the central signs `{±1}`; it is the case `μ = realCliffordSpinMulSign n` of
-`TauCeti.OrthonormalFrameLift.nonempty_twist_equiv_self_iff`. -/
+that is, has a global trivialization. -/
 theorem nonempty_twist_equiv_self_iff :
-    Nonempty ((s.twist L).Equiv s) ↔ Nonempty (GlobalTrivialization C₂ L) :=
-  OrthonormalFrameLift.nonempty_twist_equiv_self_iff s L (realCliffordSpinMulSign n)
+    Nonempty ((s.twist L).Equiv s) ↔ Nonempty (GlobalTrivialization C₂ L) := by
+  refine OrthonormalFrameLift.nonempty_twist_equiv_self_iff s L (realCliffordSpinMulSign n)
     (continuous_realCliffordSpinMulSign n)
     (subtype_comp_spinToSpecialOrthogonal_comp_realCliffordSpinMulSign n) hn hc
-    (realCliffordSpinMulSign_comp_inl n)
-    (fun _ hg ↦ exists_realCliffordSpinMulSign_one_eq_of_spinToSpecialOrthogonal_eq_one n
-      (OneMemClass.coe_eq_one.1 hg))
-    (isEmbedding_realCliffordSpinMulSign_one n)
+    (realCliffordSpinMulSign_comp_inl n) (fun g hg ↦ ?_)
+    (isClosedEmbedding_realCliffordSpinMulSign_comp_inr n).isEmbedding
+  exact (range_realCliffordSpinMulSign_comp_inr_eq_ker n).ge hg
 
 /-! ### Twisting twice -/
 

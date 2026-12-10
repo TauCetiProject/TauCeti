@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Isolation
 import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
@@ -96,40 +97,33 @@ private theorem lift_segmentCrossingWord_eq_mul_inv_of_singleton (e : x ⟶ y)
     (e.down.regular t (Ioo_subset_Icc_self htI))
   obtain ⟨δ, hδ, hnear⟩ := Metric.continuous_iff.mp
     (AffineMap.lineMap_continuous (p := x.val) (q := y.val)) t ε hε
-  obtain ⟨a, ha₀, ha⟩ := exists_between (lt_min hδ (lt_min htI.1 (sub_pos.mpr htI.2)))
-  have haδ := ha.trans_le (min_le_left _ _)
-  have hat := (ha.trans_le (min_le_right _ _)).le
-  have hs : t - a ∈ Icc (0 : ℝ) 1 := ⟨by linarith [min_le_left t (1 - t)], by linarith [htI.2]⟩
-  have hr : t + a ∈ Icc (0 : ℝ) 1 := ⟨by linarith [htI.1], by linarith [min_le_right t (1 - t)]⟩
-  have hoff {r : ℝ} (hr : r ∈ Icc (0 : ℝ) 1) (hne : r ≠ t) (Q : C.walls) :
-      γ r ∉ (Q : Set V) := fun hQ =>
-    hne (congrArg Prod.snd (htime (Q, r) ((mem_crossings x y Q r).mpr ⟨hr, hQ⟩)))
-  let u : WallComplement (fun P : C.walls => (P : Set V)) := ⟨γ (t - a), hoff hs (by linarith)⟩
-  let v : WallComplement (fun P : C.walls => (P : Set V)) := ⟨γ (t + a), hoff hr (by linarith)⟩
-  have hmid : (P, (1 / 2 : ℝ)) ∈ crossings u v := by
-    have hparam : t - a + 1 / 2 * (t + a - (t - a)) = t := by ring
-    rw [mem_crossings_subsegment hs hr rfl rfl, hparam]
-    exact ⟨⟨by norm_num, by norm_num⟩, ht⟩
-  have hu : u.val ∈ Metric.ball (γ t) ε := hnear _ (by
-    rw [Real.dist_eq, abs_of_nonpos (by linarith)]
+  have ht' := (mem_orderedCrossingTimes e t).mpr ⟨P, ht⟩
+  obtain ⟨a, ha, u, v, e', hu, hv, he'⟩ :=
+    exists_segmentCrossingEvents_eq_singleton ν e ht'
+      (lt_min hδ (lt_min htI.1 (sub_pos.mpr htI.2)))
+  have haδ := ha.2.trans_le (min_le_left _ _)
+  have hat := (ha.2.trans_le (min_le_right _ _)).le
+  have hu' : u.val ∈ Metric.ball (γ t) ε := hu ▸ hnear _ (by
+    rw [Real.dist_eq, abs_of_nonpos (by linarith [ha.1])]
     linarith)
-  have hv : v.val ∈ Metric.ball (γ t) ε := hnear _ (by
-    rw [Real.dist_eq, abs_of_nonneg (by linarith)]
+  have hv' : v.val ∈ Metric.ball (γ t) ε := hv ▸ hnear _ (by
+    rw [Real.dist_eq, abs_of_nonneg (by linarith [ha.1])]
     linarith)
-  have hvelocity : v.val - u.val = (2 * a) • (y.val - x.val) := by
-    simp only [u, v, γ, AffineMap.lineMap_apply_module']
-    module
+  have hm : signedCrossingEvent ν x y t ∈ segmentCrossingEvents ν e' := by simp [he']
+  rw [segmentCrossingEvents_def] at hm
+  obtain ⟨s, -, hs⟩ := List.mem_map.mp hm
+  rw [C.signedCrossingEvent_eq_singleton ν e ht] at hs
+  have hm' := (mem_signedCrossingEvent ν u v s P _).mp (hs.symm ▸ Finset.mem_singleton_self _)
   have hletter : C.crossingLetter ν u v P = C.crossingLetter ν x y P := by
-    simp only [crossingLetter_def, hvelocity, map_smul, smul_eq_mul,
-      mul_pos_iff_of_pos_left (by positivity : 0 < 2 * a)]
+    rw [crossingLetter_eq_zpow, crossingLetter_eq_zpow, ← hm'.2]
   have hsingle : (Prod.snd '' crossings x y).Subsingleton := by
     rintro _ ⟨b, hb, rfl⟩ _ ⟨c, hc, rfl⟩
     rw [htime b hb, htime c hc]
   obtain ⟨hFu, hFv⟩ :=
-    apply_eq_lineMap_of_subsingleton hF hsingle ht ha₀ (hat.trans (min_le_left _ _))
+    apply_eq_lineMap_of_subsingleton hF hsingle ht ha.1 (hat.trans (min_le_left _ _))
       (hat.trans (min_le_right _ _))
-  simpa only [hletter, hFu, hFv, segmentCrossingWord_def, he, List.reverse_singleton,
-    List.map_singleton, List.prod_singleton, u, v, γ] using hloc u v hu hv ⟨_, hmid⟩
+  simpa only [hletter, hu, hv, hFu, hFv, segmentCrossingWord_def, he, List.reverse_singleton,
+    List.map_singleton, List.prod_singleton] using hloc u v hu' hv' ⟨s, hm'.1⟩
 
 include hF hcross in
 /-- The evaluated word of an admissible segment is the target value times the inverse source
