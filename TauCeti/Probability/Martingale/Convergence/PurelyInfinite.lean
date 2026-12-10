@@ -102,8 +102,6 @@ theorem tendsto_measure_restrict_lt_biSup_atBot_zero (hu : ∀ j, Measurable[ℱ
     (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ.restrict S A = 0 ∨ μ.restrict S A = ∞)
     {t : ℝ≥0∞} {n : ι} (hn : μ {ω | t < ⨆ j ≤ n, u j ω} ≠ ∞) :
     Tendsto (fun k ↦ μ.restrict S {ω | t < ⨆ j ≤ k, u j ω}) atBot (𝓝 0) := by
-  have : Countable ιᵒᵈ := ‹Countable ι›
-  have : (atBot : Filter ι).IsCountablyGenerated := atTop.isCountablyGenerated (α := ιᵒᵈ)
   have h := tendsto_measure_iInter_atBot (μ := μ.restrict S)
     (s := fun k ↦ {ω | t < ⨆ j ≤ k, u j ω})
     (fun k ↦ (ℱ.le k _ (measurableSet_lt measurable_const
@@ -280,7 +278,7 @@ theorem tendsto_eLpNorm_restrict_atBot_zero [SigmaFiniteFiltration μ ℱ]
   -- The conditional expectations of `φ` tend to zero in `Lᵖ` on `S`.
   have hg : Tendsto (fun j ↦ eLpNorm (μ[φ | ℱ j]) p (μ.restrict S)) atBot (𝓝 0) := by
     have h := tendsto_setLIntegral_condExp_rpow_atBot hS hφi ENNReal.coe_ne_top
-      (.of_forall fun ω ↦ by simpa [enorm] using hC ω) hpr
+      (.of_forall fun ω ↦ eNorm_le_coe.2 (by simpa using hC ω)) hpr
     have h' := ((ENNReal.continuous_rpow_const (y := 1 / p.toReal)).tendsto 0).comp h
     rw [ENNReal.zero_rpow_of_pos (by positivity)] at h'
     refine h'.congr fun j ↦ ?_
