@@ -229,13 +229,12 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
   classical
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   -- the cells `A y = f ⁻¹' {y}` of the nonzero values `y` of `f`, of finite measure
-  set S : Finset (C.ComplexMethodSpace θ) := f.range.filter (· ≠ 0)
-  have hS (a : α) : f a ∉ S → f a = 0 := fun h =>
-    not_not.1 fun h' => h (Finset.mem_filter.2 ⟨f.mem_range_self a, h'⟩)
+  set S : Finset (C.ComplexMethodSpace θ) := f.range.erase 0
+  have hS (a : α) : f a ∉ S → f a = 0 := Finset.eq_of_mem_of_notMem_erase (f.mem_range_self a)
   set A : S → Set α := fun y => f ⁻¹' {y.val}
   have hA (y : S) : MeasurableSet (A y) := f.measurableSet_fiber _
   have hμA (y : S) : μ (A y) ≠ ∞ := (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top f
-    ((Lp.memLp g).ae_eq hfg) y.val (Finset.mem_filter.1 y.property).2).ne
+    ((Lp.memLp g).ae_eq hfg) y.val (Finset.ne_of_mem_erase y.property)).ne
   have hd : Pairwise (Function.onFun Disjoint A) :=
     (pairwise_disjoint_fiber (⇑f)).comp_of_injective Subtype.val_injective
   have ha : p.toReal⁻¹ = (1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹ :=

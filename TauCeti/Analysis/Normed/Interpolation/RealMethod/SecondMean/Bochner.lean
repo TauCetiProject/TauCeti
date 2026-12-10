@@ -287,8 +287,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   -- the cells `A y = f ⁻¹' {y}` of the nonzero values `y` of `f`, of finite measure
   set S : Finset (C.MeanSpace θ p₀ p₁) := f.range.erase 0
-  have hS (a : α) : f a ∉ S → f a = 0 := fun h ↦
-    not_not.1 fun h' ↦ h (Finset.mem_erase.2 ⟨h', f.mem_range_self a⟩)
+  have hS (a : α) : f a ∉ S → f a = 0 := Finset.eq_of_mem_of_notMem_erase (f.mem_range_self a)
   set A : S → Set α := fun y ↦ f ⁻¹' {y.val}
   have hA (y : S) : MeasurableSet (A y) := f.measurableSet_fiber _
   have hμA (y : S) : μ (A y) ≠ ∞ := (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top f
@@ -394,8 +393,7 @@ theorem secondMean_toSumₗ_lpToBochnerMeanSpace_le (f : Lp (C.MeanSpace θ p₀
   calc ENNReal.ofReal ‖C.lpToBochnerMeanSpace hp hp_top f‖ ≤ ENNReal.ofReal ‖f‖ :=
         ENNReal.ofReal_le_ofReal (norm_lpToBochnerMeanSpace_le hp hp_top f)
     _ = _ := by
-        rw [Lp.norm_def, ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top f),
-          ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable f)]
+        rw [ofReal_norm, Lp.eNorm_def, ← eLpNorm_eNorm _ (Lp.aestronglyMeasurable f)]
         simp only [← MeanSpace.ofReal_norm, ofReal_norm]
 
 end Inclusion
