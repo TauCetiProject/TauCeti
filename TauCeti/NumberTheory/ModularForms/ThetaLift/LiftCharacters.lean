@@ -152,11 +152,12 @@ theorem untwistedLiftCharacter_mul_twist_apply_integral {μ υ : U →ₜ* Circl
         ∏ w ∈ Q ∪ R, liftTamePart j n χ ξ w
           (w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩) := by
   have hlevel := (χ ^ j).apply_integral x hx
-  simp only [NormOneTameCharacter.residueCharacter_pow, MonoidHom.pow_apply] at hlevel
+  simp only [NormOneTameCharacter.toContinuousMonoidHom_pow, ContinuousMonoidHom.pow_apply,
+    NormOneTameCharacter.residueCharacter_pow, MonoidHom.pow_apply] at hlevel
   have hunion := ((χ ^ j).mulUnion (ξ ^ n)).apply_integral_of_subset
     (S := Q ∪ R) Finset.Subset.rfl x hx
-  simp only [NormOneTameCharacter.toContinuousMonoidHom_mulUnion, ContinuousMonoidHom.mul_apply]
-    at hunion
+  simp only [NormOneTameCharacter.toContinuousMonoidHom_mulUnion, ContinuousMonoidHom.mul_apply,
+    NormOneTameCharacter.toContinuousMonoidHom_pow χ, ContinuousMonoidHom.pow_apply] at hunion
   have htame := (congrArg (· * (ξ ^ n).toContinuousMonoidHom x) hlevel).symm.trans hunion
   simp only [ContinuousMonoidHom.mul_apply, mul_assoc,
     untwistedLiftCharacter_apply_integral χ κ g j x hx hμ hυ]
