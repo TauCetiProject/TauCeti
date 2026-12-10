@@ -191,24 +191,12 @@ section CellModule
 
 variable {p : ((n + 1).Partition)ᵒᵈ} {p' : (n.Partition)ᵒᵈ} {c : ℕ × ℕ}
 
-/-- Transport of standard tableaux along an equality of shapes is injective. -/
-private theorem cast_standardYoungTableau_injective {ν ν' : YoungDiagram} (h : ν = ν') :
-    Function.Injective fun w : StandardYoungTableau ν' ↦ (h ▸ w : StandardYoungTableau ν) := by
-  subst h
-  exact fun _ _ ↦ id
-
-/-- Transport of standard tableaux along an equality of shapes is surjective. -/
-private theorem range_cast_standardYoungTableau {ν ν' : YoungDiagram} (h : ν = ν') :
-    Set.range (fun w : StandardYoungTableau ν' ↦ (h ▸ w : StandardYoungTableau ν)) = Set.univ := by
-  subst h
-  exact Set.range_id
-
 /-- Restoring the corner `c` with the largest label, read through `hp'`, is injective. -/
 private theorem extend_cast_injective (hc : (ofPartition (ofDual p)).IsCorner c)
     (hp' : (ofPartition (ofDual p)).erase c = ofPartition (ofDual p')) :
     Function.Injective fun w : StandardYoungTableau (ofPartition (ofDual p')) ↦
       StandardYoungTableau.extend hc (hp' ▸ w) :=
-  (StandardYoungTableau.extend_injective hc).comp (cast_standardYoungTableau_injective hp')
+  (StandardYoungTableau.extend_injective hc).comp (eq_rec_on_bijective hp'.symm).injective
 
 /-- The tableaux obtained by restoring the corner `c` are those with the label `n` at `c`. -/
 private theorem range_extend_cast (hc : (ofPartition (ofDual p)).IsCorner c)
@@ -216,8 +204,8 @@ private theorem range_extend_cast (hc : (ofPartition (ofDual p)).IsCorner c)
     Set.range (fun w : StandardYoungTableau (ofPartition (ofDual p')) ↦
       StandardYoungTableau.extend hc (hp' ▸ w)) =
       {u : StandardYoungTableau (ofPartition (ofDual p)) | (u ⟨c, hc.mem⟩ : ℕ) = n} := by
-  rw [Set.range_comp' (StandardYoungTableau.extend hc), range_cast_standardYoungTableau hp',
-    Set.image_univ]
+  rw [Set.range_comp' (StandardYoungTableau.extend hc),
+    (eq_rec_on_bijective hp'.symm).surjective.range_eq, Set.image_univ]
   ext u
   rw [StandardYoungTableau.mem_range_extend_iff, Set.mem_ofPred_eq]
   have := YoungDiagram.card_ofPartition (ofDual p)
