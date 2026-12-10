@@ -75,6 +75,17 @@ variable {d : ℕ} [Fact d.Prime]
     mem_positivePartnerExponents_iff_odd hp,
     piPrimeValuation_of_ne (ne_of_legendreSym_eq_neg_one hp), one_mul]
 
+/-- Adding a cutoff to the kernel does not change the local sum if the kernel already
+vanishes at the positive powers of `p` past the cutoff. -/
+theorem localPrimeSum_ite_le_eq {p N : ℕ} {f : ℕ → ℝ}
+    (hf : ∀ e > 0, N < p ^ e → f (p ^ e) = 0) :
+    localPrimeSum d p (fun n ↦ if n ≤ N then f n else 0) = localPrimeSum d p f := by
+  rw [localPrimeSum_def, localPrimeSum_def]
+  congr 1
+  refine tsum_congr fun e ↦ ?_
+  refine ite_eq_left_iff.mpr fun hN ↦ (hf e (mem_positivePartnerExponents_iff.mp e.property).2
+    (lt_of_not_ge hN)).symm
+
 /-- The local sum written with the same Legendre weight at each prime power. -/
 theorem localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (f : ℕ → ℝ) :
     localPrimeSum d p f = ∑' e : ℕ,
