@@ -136,31 +136,6 @@ variable {β : Type*} [CommMonoid β] {φ : ModuleCat.{v} A → β}
 variable {I : Type w} [Fintype I] (S : I → Type v)
 variable [∀ i, AddCommGroup (S i)] [∀ i, Module A (S i)]
 
-/-- The product of the values `φ (S i)` raised to the multiplicities of a simple module
-`M ⧸ N` is the single value at the family member isomorphic to it: the multiplicity of
-`S i` in `M ⧸ N` is `1` at that member and `0` at every other, the family being pairwise
-nonisomorphic. -/
-private theorem prod_pow_jordanHolderMultiplicity_quotient
-    (hnoniso : Pairwise fun i j ↦ IsEmpty ((S i) ≃ₗ[A] S j))
-    {M : Type v} [AddCommGroup M] [Module A M] (N : Submodule A M)
-    [IsSimpleModule A (M ⧸ N)] {i₀ : I} (e : (M ⧸ N) ≃ₗ[A] S i₀) :
-    (∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A (M ⧸ N) (S i)) =
-      φ (ModuleCat.of A (S i₀)) := by
-  classical
-  have hmultQ : ∀ i, jordanHolderMultiplicity A (M ⧸ N) (S i) = if i = i₀ then 1 else 0 := by
-    intro i
-    split_ifs with hi
-    · subst hi
-      exact jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ e
-    · refine jordanHolderMultiplicity_eq_zero_of_isEmpty_linearEquiv_of_isSimpleModule _
-        ⟨fun e' ↦ ?_⟩
-      exact (hnoniso (fun h ↦ hi h.symm)).elim (e.symm.trans e')
-  rw [Finset.prod_eq_single i₀]
-  · simp only [hmultQ i₀, ite_true, pow_one]
-  · intro i _ hi
-    simp only [hmultQ i, hi, ite_false, pow_zero]
-  · simp
-
 /-- The induction step for `TauCeti.eq_prod_pow_jordanHolderMultiplicity_of_multiplicative`:
 if the product formula holds for a submodule `N` of `M` with simple quotient, and the
 modules `S i` of the class exhaust the simple modules of the class, then it holds
@@ -204,7 +179,8 @@ private theorem eq_prod_pow_jordanHolderMultiplicity_of_step (h_mul : Multiplica
     (eq_of_linearEquiv_of_multiplicative h_mul e.symm hfinQ hℓQ hzQ).symm
   have hprodQ : (∏ i, φ (ModuleCat.of A (S i)) ^
       jordanHolderMultiplicity A (M ⧸ N) (S i)) = φ (ModuleCat.of A (S i₀)) :=
-    prod_pow_jordanHolderMultiplicity_quotient S hnoniso N e
+    prod_pow_jordanHolderMultiplicity_eq_of_isSimpleModule_of_linearEquiv
+      (fun i ↦ φ (ModuleCat.of A (S i))) S hnoniso e
   calc φ (ModuleCat.of A M) = φ (ModuleCat.of A N) * φ (ModuleCat.of A (M ⧸ N)) := hφ
     _ = (∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A N (S i)) *
         φ (ModuleCat.of A (S i₀)) := by rw [ih', hφQ]
