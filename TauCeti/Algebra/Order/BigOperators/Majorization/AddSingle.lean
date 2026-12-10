@@ -24,11 +24,6 @@ values are necessary too: over `ℝ`, the antitone vectors `(1, 1/2, 1/2) ≺_w 
 
 ## Main statements
 
-* `TauCeti.prefixSum_le_maxSubsetSum`, `TauCeti.prefixSum_add_le_maxSubsetSum`: the sum of the
-  first `j` coordinates, and the sum of the first `j - 1` coordinates and one later coordinate,
-  are at most the largest sum of `j` coordinates.
-* `Antitone.sum_le_add_prefixSum`: for an antitone tuple, the sum over a set that contains `i` is
-  at most the coordinate `i` plus the prefix sum of length one less than the size of the set.
 * `TauCeti.majorizes_add_single_of_le`: if `u b ≤ u a` and `0 ≤ c`, then
   `u + Pi.single b c ≺ u + Pi.single a c`.
 * `TauCeti.weaklyMajorizes_add_single`: if `u v : Fin n → ℕ` are antitone and `u ≺_w v`, then
@@ -45,40 +40,6 @@ public section
 open Finset
 
 namespace TauCeti
-
-section PrefixSum
-
-variable {M : Type*} [AddCommMonoid M] [LinearOrder M] {n : ℕ}
-
-/-- The sum of the first `j` coordinates is at most the largest sum of `j` coordinates. -/
-theorem prefixSum_le_maxSubsetSum (j : Fin (Fintype.card (Fin n))) (x : Fin n → M) :
-    prefixSum j x ≤ maxSubsetSum j x := by
-  rw [prefixSum_def]
-  exact sum_le_maxSubsetSum (by
-    rw [Fin.card_filter_val_lt, min_eq_right (by simpa using j.isLt.le)])
-
-/-- The sum of the first `k` coordinates and a coordinate `i ≥ k` is at most the largest sum of
-`k + 1` coordinates. -/
-theorem prefixSum_add_le_maxSubsetSum {k : ℕ} {i : Fin n} (hki : k ≤ i)
-    {j : Fin (Fintype.card (Fin n))} (hj : (j : ℕ) = k + 1) (x : Fin n → M) :
-    prefixSum k x + x i ≤ maxSubsetSum j x := by
-  have hi : i ∉ univ.filter fun l : Fin n ↦ (l : ℕ) < k := by
-    simp only [mem_filter, mem_univ, true_and, not_lt]
-    exact hki
-  have hkn : k ≤ n := hki.trans i.isLt.le
-  rw [prefixSum_def, add_comm, ← sum_insert hi]
-  exact sum_le_maxSubsetSum (by rw [card_insert_of_notMem hi, Fin.card_filter_val_lt,
-    min_eq_right hkn, hj])
-
-end PrefixSum
-
-/-- For an antitone tuple, the sum over a set `s` that contains `i` is at most the coordinate `i`
-plus the prefix sum of length `#s - 1`. -/
-theorem _root_.Antitone.sum_le_add_prefixSum {M : Type*} [AddCommMonoid M] [Preorder M]
-    [IsOrderedAddMonoid M] {n : ℕ} {u : Fin n → M} (hu : Antitone u) {s : Finset (Fin n)}
-    {i : Fin n} (hi : i ∈ s) : ∑ l ∈ s, u l ≤ u i + prefixSum (#s - 1) u := by
-  rw [← add_sum_erase s u hi, ← card_erase_of_mem hi]
-  exact add_le_add le_rfl (hu.sum_le_prefixSum _)
 
 /-- A step `c ≥ 0` at a coordinate `b` gives a vector that is majorized by the vector with the
 same step at a coordinate `a` with `u b ≤ u a`. -/
