@@ -87,8 +87,13 @@ Over an additively cancellative semiring in which multiplication by each nonzero
 injective, such as `ℕ` or a `ℚ`-algebra, a polynomial is determined by its derivative together
 with its value at one point (`Polynomial.eq_of_derivative_eq_of_eval_eq`).
 
-The constant coefficient of `derivative^[k] (X ^ m)` is `m !` when `k = m` and `0` otherwise
-(`Polynomial.coeff_zero_iterate_derivative_X_pow`).
+The constant coefficient of `derivative^[k] p`, its value at `0`, is `k !` times the `k`-th
+coefficient of `p` (`Polynomial.coeff_zero_iterate_derivative`); for `p = X ^ m` it is `m !` when
+`k = m` and `0` otherwise (`Polynomial.coeff_zero_iterate_derivative_X_pow`).
+
+When multiplication by each nonzero natural number is injective, so that differentiation lowers
+the degree of a nonconstant polynomial by exactly one, properties of polynomials can be proved by
+induction along derivatives (`Polynomial.derivative_induction`).
 
 Multiplying the derivative of `p` by `X` multiplies its `k`-th coefficient by `k`
 (`Polynomial.coeff_X_mul_derivative`).
@@ -521,14 +526,31 @@ section
 
 open scoped Nat
 
+/-- The constant coefficient of the `k`-th derivative of `p`, its value at `0`, is `k !` times the
+`k`-th coefficient of `p`. -/
+theorem coeff_zero_iterate_derivative {R : Type*} [Semiring R] (p : R[X]) (k : ℕ) :
+    (derivative^[k] p).coeff 0 = k ! • p.coeff k := by
+  rw [coeff_iterate_derivative, zero_add, Nat.descFactorial_self]
+
 /-- The constant coefficient of the `k`-th derivative of `X ^ m` is `m !` when `k = m` and `0`
 otherwise. -/
 theorem coeff_zero_iterate_derivative_X_pow {R : Type*} [Semiring R] (m k : ℕ) :
     (derivative^[k] (X ^ m : R[X])).coeff 0 = if k = m then (m ! : R) else 0 := by
-  rw [coeff_iterate_derivative, zero_add, Nat.descFactorial_self, coeff_X_pow]
+  rw [coeff_zero_iterate_derivative, coeff_X_pow]
   split_ifs with h <;> simp [h]
 
 end
+
+/-- Induction along derivatives: a property of polynomials holds for all of them if it holds for
+the constant polynomials and passes from the derivative of a nonconstant polynomial to the
+polynomial itself. -/
+@[elab_as_elim]
+theorem derivative_induction {R : Type*} [Semiring R] [HasUniqueDiv R] {P : R[X] → Prop}
+    (const : ∀ f : R[X], f.natDegree = 0 → P f)
+    (cons : ∀ f : R[X], f.natDegree ≠ 0 → P (derivative f) → P f) (f : R[X]) : P f := by
+  induction h : f.natDegree generalizing f with
+  | zero => exact const f h
+  | succ n ih => exact cons f (by omega) (ih _ (by simp [natDegree_derivative, h]))
 
 /-- Multiplying the derivative of a polynomial `p` by `X` multiplies its `k`-th coefficient by
 `k`. -/
