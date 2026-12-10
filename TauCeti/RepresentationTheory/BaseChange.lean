@@ -1133,7 +1133,7 @@ noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
 tensor product of representations gives the tensor product of the extensions. This is the
 representation-level form of `TauCeti.baseChangeFDRepTensorIso`, transported along
 `FDRep.tprodEquiv` on both sides. -/
-noncomputable def baseChange_tprod_equiv {V W : Type u} [AddCommGroup V] [Module k V]
+noncomputable def baseChangeTprodEquiv {V W : Type u} [AddCommGroup V] [Module k V]
     [Module.Finite k V] [AddCommGroup W] [Module k W] [Module.Finite k W]
     (ρ : Representation k G V) (σ : Representation k G W) :
     (Representation.baseChange k' (ρ.tprod σ)).Equiv

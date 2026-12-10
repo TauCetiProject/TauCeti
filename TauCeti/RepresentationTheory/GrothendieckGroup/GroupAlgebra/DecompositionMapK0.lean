@@ -298,7 +298,7 @@ private lemma baseChange_tprod_equiv_tensorObj (X Y : FDRep K G)
     (eY : (_root_.Representation.baseChange K ρY).Equiv Y.ρ) :
     Nonempty ((_root_.Representation.baseChange K (ρX.tprod ρY)).Equiv
       (MonoidalCategoryStruct.tensorObj X Y).ρ) :=
-  ⟨(TauCeti.baseChange_tprod_equiv (k := R) K ρX ρY).trans
+  ⟨(TauCeti.baseChangeTprodEquiv (k := R) K ρX ρY).trans
     ((eX.tprod eY).trans (FDRep.tprodEquiv X Y).symm)⟩
 
 /-- The reduction class is multiplicative for the tensor product of representations. -/
