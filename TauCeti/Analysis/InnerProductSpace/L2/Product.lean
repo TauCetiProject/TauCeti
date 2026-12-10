@@ -50,6 +50,7 @@ complex `L²` spaces.
   products.
 * `MeasureTheory.Lp.norm_prodMul` — the tensor construction is norm-multiplicative, so
   `MeasureTheory.Lp.prodMul_eq_zero_iff`: a tensor vanishes exactly when one of its factors does.
+* `MeasureTheory.Lp.norm_prodKernel` — the product kernel is norm-multiplicative as well.
 * `Orthonormal.prodMul` — products of orthonormal families are orthonormal.
 * `HilbertBasis.orthogonal_span_range_prodMul_eq_bot` — the basis tensors have trivial orthogonal
   complement.
@@ -118,6 +119,12 @@ theorem norm_prodMul [SFinite μ] [SFinite ν] (F : Lp 𝕜 2 μ) (G : Lp 𝕜 2
   rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), mul_pow]
   exact_mod_cast (by simpa only [inner_self_eq_norm_sq_to_K] using inner_prodMul F F G G :
     ((‖prodMul F G‖ : ℝ) : 𝕜) ^ 2 = ((‖F‖ : ℝ) : 𝕜) ^ 2 * ((‖G‖ : ℝ) : 𝕜) ^ 2)
+
+/-- The `L²` norm of the product kernel is the product of the norms of the two kernels. -/
+@[simp] theorem norm_prodKernel {γ δ : Type*} {mγ : MeasurableSpace γ} {mδ : MeasurableSpace δ}
+    {ξ : Measure γ} {η : Measure δ} [SFinite μ] [SFinite ν] [SFinite ξ] [SFinite η]
+    (K : Lp 𝕜 2 (μ.prod ν)) (L : Lp 𝕜 2 (ξ.prod η)) : ‖prodKernel K L‖ = ‖K‖ * ‖L‖ := by
+  rw [prodKernel_eq_compMeasurePreserving, norm_compMeasurePreserving, norm_prodMul]
 
 /-- A tensor vanishes exactly when one of its factors does. -/
 @[simp]
