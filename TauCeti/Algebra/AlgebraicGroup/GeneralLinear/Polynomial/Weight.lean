@@ -56,7 +56,7 @@ module.
 * `TauCeti.GeneralLinear.coefficientMatrix_mem_range_polynomialCoordinateBialgHom`: over a
   unique factorization domain, if the weights of a module with a finite basis are nonnegative, its
   coefficient matrix has polynomial entries.
-* `TauCeti.GeneralLinear.zero_le_toAdd_of_weightSpace_ne_bot`: the weights of a polynomial
+* `TauCeti.GeneralLinear.toAdd_nonneg_of_weightSpace_ne_bot`: the weights of a polynomial
   representation are nonnegative.
 * `TauCeti.GeneralLinear.existsUnique_matrixMonoidComodule_iff_forall_weight_nonneg`: **a
   rational `GLₙ`-module over a field is polynomial exactly when its torus weights are
@@ -380,7 +380,7 @@ variable {k : Type u} [Field k] {n : ℕ} {M : Type*} [AddCommGroup M] [Module k
 diagonal torus has nonnegative coordinates: the diagonal matrix `diag(1, …, T, …, 1)` over the
 rational functions in `T` acts on a vector of weight `χ` by the power of `T` given by the `i`-th
 coordinate of `χ`, which must be a polynomial in `T`. No finiteness is assumed. -/
-theorem zero_le_toAdd_of_weightSpace_ne_bot
+theorem toAdd_nonneg_of_weightSpace_ne_bot
     (hM : ∀ m, Comodule.coact (R := k) (C := coordinateHopfAlgebra k n) m ∈
       LinearMap.range ((polynomialCoordinateBialgHom k n).toCoalgHom.toLinearMap.lTensor M))
     {χ : Multiplicative (ULift.{u} (Fin n) →₀ ℤ)}
@@ -438,7 +438,7 @@ theorem existsUnique_matrixMonoidComodule_iff_forall_weight_nonneg :
         (diagonalTorusCoordinateMap (R := k) (N := n)).hom.toCoalgHom χ ≠ ⊥ →
           0 ≤ Multiplicative.toAdd χ := by
   rw [existsUnique_matrixMonoidComodule_iff]
-  refine ⟨fun h _ hχ ↦ zero_le_toAdd_of_weightSpace_ne_bot h hχ, fun h m ↦ ?_⟩
+  refine ⟨fun h _ hχ ↦ toAdd_nonneg_of_weightSpace_ne_bot h hχ, fun h m ↦ ?_⟩
   -- Pass to a finite-dimensional subcomodule containing `m`; its weights are weights of `M`.
   obtain ⟨N, hfin, hm⟩ := Subcomodule.exists_finite_subcomodule_mem (R := k)
     (C := coordinateHopfAlgebra k n) m
