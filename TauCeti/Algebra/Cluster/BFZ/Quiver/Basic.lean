@@ -15,8 +15,8 @@ import Mathlib.Tactic.Ring
 # The BFZ double-word quiver
 
 Amalgamating the elementary all-frozen quivers `J_∘(w[a])` along a double word `w : List (I ⊕ I)`
-gives `w.bfzFrozenQuiver`, whose entries in every exchangeable row and column are integers and
-equal the corresponding entries of `w.bfzExchangeMatrix A`. Defrosting all exchangeable vertices
+gives `w.bfzFrozenQuiver`, whose rows and columns at exchangeable vertices have integer entries.
+Its exchangeable columns agree with `w.bfzExchangeMatrix A`. Defrosting all exchangeable vertices
 produces `w.bfzQuiver A s hs hAs`, whose exchange matrix equals `w.bfzExchangeMatrix A` and
 therefore has full column rank over every nontrivial commutative ring.
 

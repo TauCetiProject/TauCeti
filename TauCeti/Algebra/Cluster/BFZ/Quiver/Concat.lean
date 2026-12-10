@@ -640,7 +640,8 @@ private theorem eq_defrost_of_eq {J K K' : Type*} {row : K ↪ J} (ι : K ↪ K'
   subst hq
   rfl
 
-/-- Every vertex of `w₁ ++ w₂` remains integral after mutating an exchangeable vertex of `w₁`. -/
+/-- After mutation at an exchangeable vertex of `w₁`, the amalgamation is integral at each
+exchangeable vertex of `w₁ ++ w₂` outside the image of `bfzAppendExchangeableEmb`. -/
 theorem isIntegralAt_bfzAppendAmalgamate_mutation_left (w₁ w₂ : List (I ⊕ I))
     (A : Matrix I I ℤ) (s : I → ℤ) (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j)
     (k : w₁.BfzExchangeable) (l : (w₁ ++ w₂).BfzExchangeable)
@@ -668,7 +669,8 @@ theorem mutation_bfzQuiver_append_left (w₁ w₂ : List (I ⊕ I)) (A : Matrix 
   rw [← WeightedIceQuiver.defrost_mutation (ι := w₁.bfzAppendExchangeableEmb w₂) (k := ⟨false, k⟩)]
   exact eq_defrost_of_eq _ _ _ (mutation_bfzAppendAmalgamate_false w₁ w₂ hs _ _ _ _ k) _ _
 
-/-- Every vertex of `w₁ ++ w₂` remains integral after mutating an exchangeable vertex of `w₂`. -/
+/-- After mutation at an exchangeable vertex of `w₂`, the amalgamation is integral at each
+exchangeable vertex of `w₁ ++ w₂` outside the image of `bfzAppendExchangeableEmb`. -/
 theorem isIntegralAt_bfzAppendAmalgamate_mutation_right (w₁ w₂ : List (I ⊕ I))
     (A : Matrix I I ℤ) (s : I → ℤ) (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j)
     (k : w₂.BfzExchangeable) (l : (w₁ ++ w₂).BfzExchangeable)
@@ -710,7 +712,9 @@ private theorem mutation_bfzTripleAmalgamate_mid (u v t : List (I ⊕ I)) {s : I
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   fin_cases i <;> simp [bfzTripleQuivers]
 
-/-- Every vertex of `u ++ v ++ t` remains integral after mutating an exchangeable vertex of `v`. -/
+/-- After mutation at an exchangeable vertex of the middle factor `v`, the triple amalgamation
+is integral at each exchangeable vertex of `u ++ v ++ t` outside the image of
+`bfzTripleExchangeableEmb`. -/
 theorem isIntegralAt_bfzTripleAmalgamate_mutation_mid (u v t : List (I ⊕ I))
     (A : Matrix I I ℤ) (s : I → ℤ) (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j)
     (k : v.BfzExchangeable) (l : (u ++ v ++ t).BfzExchangeable)
@@ -748,8 +752,9 @@ private theorem weight_foldl_mutation {J K : Type*} {row : K ↪ J} [DecidableEq
   | cons m ms ih =>
     simpa only [List.foldl_cons, WeightedIceQuiver.weight_mutation] using ih (q.mutation m)
 
-/-- Every vertex of `u ++ v ++ t` remains integral after a sequence of mutations in the middle
-subword `v`. -/
+/-- If the initial triple amalgamation is integral at each exchangeable vertex of `u ++ v ++ t`
+outside the image of `bfzTripleExchangeableEmb`, it remains integral at those vertices after a
+sequence of mutations in the middle factor `v`. -/
 theorem isIntegralAt_bfzTripleAmalgamate_foldl_aux (u v t : List (I ⊕ I)) {s : I → ℤ}
     (hs : ∀ i, 0 < s i) (q₀ : WeightedIceQuiver u.bfzExchangeableEmb)
     (q₂ : WeightedIceQuiver t.bfzExchangeableEmb)
