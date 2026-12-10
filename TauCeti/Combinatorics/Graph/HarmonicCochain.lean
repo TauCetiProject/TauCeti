@@ -50,6 +50,8 @@ cochain `(1, 1)` harmonic.
 
 * `Graph.sum_mul_edgeDivergence`: the differential and the divergence are adjoint.
 * `Graph.orthogonal_exactCochains`: harmonic cochains are the orthogonal of the exact ones.
+* `Graph.orthogonal_harmonicCochains`: for nonzero lengths, exact cochains are the orthogonal of
+  the harmonic ones.
 * `Graph.edgeDifferential_eq_zero_of_edgeDivergence_eq_zero`: a harmonic exact cochain is zero.
 * `Graph.isCompl_harmonic_exact`: harmonic and exact cochains are complementary.
 * `Graph.harmonic_exact_decomposition`: every cochain is uniquely harmonic plus exact.
@@ -207,13 +209,13 @@ theorem edgePairing_comm (c d : G.edgeSet → k) :
 theorem edgePairing_isRefl : (edgePairing (k := k) length).IsRefl := fun c d h ↦ by
   rwa [edgePairing_comm]
 
-/-- The edge pairing is nondegenerate when no length vanishes: its matrix is diagonal with
-nonzero entries. -/
-theorem edgePairing_nondegenerate [CharZero k] (hlen : ∀ e, length e ≠ 0) :
+/-- The edge pairing is nondegenerate when no length vanishes in the coefficient field: its
+matrix is diagonal with nonzero entries. -/
+theorem edgePairing_nondegenerate (hlen : ∀ e, (length e : k) ≠ 0) :
     (edgePairing (k := k) length).Nondegenerate := by
   classical
   rw [edgePairing, LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero, Matrix.det_diagonal]
-  exact Finset.prod_ne_zero_iff.2 fun e _ ↦ inv_ne_zero (Rat.cast_ne_zero.2 (hlen e))
+  exact Finset.prod_ne_zero_iff.2 fun e _ ↦ inv_ne_zero (hlen e)
 
 /-- The adjunction between the edge differential and the weighted divergence, summing over any
 finite set of vertices containing all endpoints: `∑ᵥ f v * div c v = (d f, c)_ℓ`. -/
@@ -280,6 +282,14 @@ theorem orthogonal_exactCochains :
   · rw [← sum_mul_edgeDivergence_of_forall_mem tail head length
       (Finset.univ.image tail ∪ Finset.univ.image head) (by simp) (by simp)]
     simp [h]
+
+/-- When no length vanishes in the coefficient field, the exact cochains are exactly the cochains
+orthogonal to all harmonic cochains for the edge pairing. -/
+theorem orthogonal_harmonicCochains (hlen : ∀ e, (length e : k) ≠ 0) :
+    (edgePairing (k := k) length).orthogonal (harmonicCochains k tail head length) =
+      exactCochains k tail head := by
+  rw [← orthogonal_exactCochains, LinearMap.BilinForm.orthogonal_orthogonal
+    (edgePairing_nondegenerate length hlen) (edgePairing_isRefl length)]
 
 end Divergence
 
@@ -371,10 +381,8 @@ theorem nondegenerate_restrict_harmonicCochains {k : Type*} [Field k] [CharZero 
     (hpos : ∀ e, 0 < length e) :
     ((edgePairing length).restrict (harmonicCochains k tail head length)).Nondegenerate := by
   rw [LinearMap.BilinForm.restrict_nondegenerate_iff_isCompl_orthogonal
-    (edgePairing_isRefl length), ← orthogonal_exactCochains,
-    LinearMap.BilinForm.orthogonal_orthogonal
-      (edgePairing_nondegenerate length fun e ↦ (hpos e).ne') (edgePairing_isRefl length),
-    orthogonal_exactCochains]
+    (edgePairing_isRefl length),
+    orthogonal_harmonicCochains tail head length fun e ↦ Rat.cast_ne_zero.2 (hpos e).ne']
   exact isCompl_harmonic_exact k tail head length hpos
 
 end Graph
