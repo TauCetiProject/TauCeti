@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
-public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Substitution
 
 /-!
 # The completion of a nonnegatively graded algebra along its grading
@@ -24,6 +24,12 @@ to be built.  The subalgebra itself only uses that the grading is multiplicative
 (`SetLike.GradedMonoid 𝒜`), not the decomposition of `A`.  The comparison map from `A` sends an
 element to the power series of its homogeneous components; it is injective, and its image consists
 of the series with finitely many nonzero coefficients.
+
+Over commutative rings the completion is closed under substitution into power series with
+coefficients in `R`: for `g` in the completion with nilpotent constant coefficient, the coefficient
+of index `n` of `f (g) = ∑ₖ fₖ gᵏ` is a finite sum of the coefficients of index `n` of the powers
+`gᵏ`, each of degree `n`. Over a `ℚ`-algebra this gives, for instance, the exponential of a formal
+sum without constant term.
 
 ## Main definitions
 
@@ -45,6 +51,7 @@ of the series with finitely many nonzero coefficients.
 * `TauCeti.mem_range_gradedComponentSeries_iff` and `TauCeti.mem_range_toGradedCompletion_iff`:
   **the image of `A` in its completion consists of the series with finitely many nonzero
   coefficients.**
+* `TauCeti.subst_mem_gradedCompletion`: the completion is closed under substitution.
 * `GradedRingHom.mapGradedCompletion_toGradedCompletion`: the induced map of completions extends
   the graded ring homomorphism.
 
@@ -198,6 +205,28 @@ theorem mem_range_toGradedCompletion_iff {f : gradedCompletion 𝒜} :
   refine Iff.trans ?_ <| (mem_range_gradedComponentSeries_iff 𝒜).trans <|
     and_iff_right ((mem_gradedCompletion_iff 𝒜).1 f.property)
   simp only [AlgHom.mem_range, Subtype.ext_iff, coe_toGradedCompletion_apply]
+
+end TauCeti
+
+/-! ### Substitution -/
+
+namespace TauCeti
+
+open PowerSeries
+
+variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {𝒜 : ℕ → Submodule R A}
+  [SetLike.GradedMonoid 𝒜]
+
+/-- **The completion is closed under substitution**: if `g` lies in the completion and its constant
+coefficient is nilpotent, then `f (g) = ∑ₖ fₖ gᵏ` lies in the completion for every power series `f`
+with coefficients in `R`. Its coefficient of index `n` is the finite sum of the `fₖ` times the
+coefficients of index `n` of the powers `gᵏ`, which lie in `𝒜 n`. -/
+theorem subst_mem_gradedCompletion (f : R⟦X⟧) {g : PowerSeries A} (hg : g ∈ gradedCompletion 𝒜)
+    (hg₀ : HasSubst g) : f.subst g ∈ gradedCompletion 𝒜 :=
+  (mem_gradedCompletion_iff 𝒜).2 fun n => by
+    rw [coeff_subst' hg₀]
+    exact finsum_induction (· ∈ 𝒜 n) (zero_mem _) (fun _ _ => add_mem) fun k =>
+      Submodule.smul_mem _ _ ((mem_gradedCompletion_iff 𝒜).1 (pow_mem hg k) n)
 
 end TauCeti
 
