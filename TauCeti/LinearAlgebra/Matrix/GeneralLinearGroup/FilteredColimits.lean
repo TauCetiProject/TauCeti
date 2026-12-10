@@ -58,9 +58,10 @@ theorem exists_generalLinearGroup_lift (hc : IsColimit c) {ι : Type*} [Fintype 
     rw [← map_mul, ← map_one g]
     exact hf b
   refine ⟨j, ⟨g (M true), g (M false), hprod true, hprod false⟩, Units.ext ?_⟩
-  have hcomp := congrArg (fun k : F.obj i ⟶ c.pt ↦
-    (k.hom.mapMatrix : Matrix ι ι (F.obj i) →+* Matrix ι ι c.pt)) (c.w f)
-  exact (DFunLike.congr_fun hcomp (M true)).trans hval
+  have hcomp : (c.ι.app j).hom.mapMatrix.comp g = (c.ι.app i).hom.mapMatrix := by
+    dsimp only [g]
+    rw [RingHom.mapMatrix_comp, ← SemiRingCat.hom_comp, c.w f]
+  simpa using (DFunLike.congr_fun hcomp (M true)).trans hval
 
 /-- Two invertible matrices at the same stage that agree over the colimit already agree
 after mapping to a later stage. -/
@@ -102,19 +103,28 @@ instance preservesFilteredColimits_generalLinearGroupFunctor
         ((generalLinearGroupFunctorObjIso ι c.pt).hom x)
       refine ⟨i, (generalLinearGroupFunctorObjIso ι (F.obj i)).inv y, ?_⟩
       apply ((generalLinearGroupFunctorObjIso ι c.pt).groupIsoToMulEquiv).injective
-      exact hy.symm.trans ((congrArg (Units.map (c.ι.app i).hom.mapMatrix.toMonoidHom)
-        ((generalLinearGroupFunctorObjIso ι (F.obj i)).inv_hom_id_apply y).symm).trans
-          (generalLinearGroupFunctor_map_objIso_hom ι (c.ι.app i) _).symm)
+      -- Present the forgetful cocone and MulEquiv applications as group morphisms so the
+      -- opaque functor's map formula applies without unfolding its implementation.
+      change (generalLinearGroupFunctorObjIso ι c.pt).hom x =
+        (generalLinearGroupFunctorObjIso ι c.pt).hom
+          ((generalLinearGroupFunctor ι).map (c.ι.app i)
+            ((generalLinearGroupFunctorObjIso ι (F.obj i)).inv y))
+      simpa only [generalLinearGroupFunctor_map_objIso_hom ι (R := F.obj i) (S := c.pt),
+        Iso.inv_hom_id_apply] using hy.symm
     · intro i x y h
+      -- The forgetful cocone has the same component functions as the GL functor.
       have h₀ : (generalLinearGroupFunctor ι).map (c.ι.app i) x =
           (generalLinearGroupFunctor ι).map (c.ι.app i) y := h
-      have h' := (generalLinearGroupFunctor_map_objIso_hom ι (c.ι.app i) x).symm.trans
-        ((congrArg (generalLinearGroupFunctorObjIso ι c.pt).hom h₀).trans
-          (generalLinearGroupFunctor_map_objIso_hom ι (c.ι.app i) y))
+      have h' := congrArg (fun z ↦ (generalLinearGroupFunctorObjIso ι c.pt).hom z) h₀
+      simp only [generalLinearGroupFunctor_map_objIso_hom ι (R := F.obj i) (S := c.pt)] at h'
       obtain ⟨j, f, hf⟩ := hc.exists_generalLinearGroup_map_eq h'
       refine ⟨j, f, ?_⟩
       apply ((generalLinearGroupFunctorObjIso ι (F.obj j)).groupIsoToMulEquiv).injective
-      exact (generalLinearGroupFunctor_map_objIso_hom ι (F.map f) x).trans
-        (hf.trans (generalLinearGroupFunctor_map_objIso_hom ι (F.map f) y).symm)
+      -- As above, remove only the forgetful and MulEquiv wrappers, keeping the functor opaque.
+      change (generalLinearGroupFunctorObjIso ι (F.obj j)).hom
+          ((generalLinearGroupFunctor ι).map (F.map f) x) =
+        (generalLinearGroupFunctorObjIso ι (F.obj j)).hom
+          ((generalLinearGroupFunctor ι).map (F.map f) y)
+      simpa only [generalLinearGroupFunctor_map_objIso_hom ι (R := F.obj i) (S := F.obj j)] using hf
 
 end TauCeti
