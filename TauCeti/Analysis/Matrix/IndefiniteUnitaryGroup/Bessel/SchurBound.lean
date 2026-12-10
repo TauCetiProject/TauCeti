@@ -20,10 +20,10 @@ with constant `D` (`TauCeti.SchurLe μ μq W D`) if, for every integrable `φ` o
 On the unitary group `G` of the split form of `diag(1_κ, -N)`, a function `W` has a **Schur bound**
 `(B, D)` for the type `π` (`TauCeti.HasSchurBound`) if it is the first member `V []` of a family
 `V w` of continuous Bessel functions of type `π`, indexed by words `w` in pairs of basis indices,
-such that the right derivative of `V w` along a curve with logarithmic derivative `X` is
+such that the derivative of `V w` along a curve with logarithmic derivative `X` is
 `∑ X a c • V ((a, c) :: w)`, and every `V w` with `|w| ≤ 2 (ϱ + 1)²` satisfies Schur's inequality
 with constant `B ^ (2 |w|) · D`. The derivatives of `W` thus inherit Schur's inequality at the
-price of `B²` for each derivative.
+price of `B²` for each derivative along a right translation.
 
 ## Main definitions
 
@@ -42,15 +42,16 @@ price of `B²` for each derivative.
 
 The source fixes the quotient measure of `U \ G`; here it is any measure `μq`, so that the cutoff
 measures `ν.cutoffMeasure μ` used for Bessel functions in
-`TauCeti.IsBesselFunction.integral_inner_basis_mul_inner_eq_ite` can be used.
-The derivative along a curve is stated entrywise, since matrices carry no default norm.
+`TauCeti.IsBesselFunction.integral_inner_basis_mul_inner_eq_ite` can be used. `TauCeti.SchurLe`
+involves no Bessel structure and is stated for any group, as the hypothesis of a Schur bound.
 
 ## References
 
 * Adapted from `New.SchurLe` and `New.RealPlace.HasSchurBound` in
   `grh/src/New/Spanning/Bessel/Basic.lean` of [lsernau/grh-lean][short-proof] (Apache 2.0,
-  Copyright 2026 Anthropic PBC). There the values lie in `ℂ^I`, `N = 1`, and the constant `D` is
-  read through `ENNReal`; here the values lie in any complex normed space.
+  Copyright 2026 Anthropic PBC). There the values lie in `ℂ^I`, `N = 1`, the quotient measure is
+  fixed and the type takes values in unitary matrices; here the values lie in any complex Banach
+  space, `μ` and `μq` are parameters and the type takes values in linear isometries.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Bessel/Basic.lean
 -/
@@ -68,11 +69,11 @@ variable {G E : Type*} [Group G] [MeasurableSpace G] [NormedAddCommGroup E] [Nor
 
 /-- **Schur's inequality** with constant `D`: for every `μ`-integrable `φ` on `G`, the function
 `γ ↦ ∫ φ(y) W(γ y) dμ(y)` has squared `L²(μq)` norm at most `D · ∫ |φ|² dμ`. -/
-def SchurLe (μ μq : Measure G) (W : G → E) (D : ℝ≥0∞) : Prop :=
+def SchurLe [CompleteSpace E] (μ μq : Measure G) (W : G → E) (D : ℝ≥0∞) : Prop :=
   ∀ φ : G → ℂ, Integrable φ μ →
     ∫⁻ γ, ‖∫ y, φ y • W (γ * y) ∂μ‖ₑ ^ 2 ∂μq ≤ D * ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂μ
 
-variable {μ μq : Measure G} {W : G → E} {D D' : ℝ≥0∞}
+variable [CompleteSpace E] {μ μq : Measure G} {W : G → E} {D D' : ℝ≥0∞}
 
 /-- Schur's inequality persists for a larger constant. -/
 theorem SchurLe.mono (h : SchurLe μ μq W D) (hD : D ≤ D') : SchurLe μ μq W D' :=
@@ -89,11 +90,11 @@ variable (ϱ N) in
 /-- `W` has the **Schur bound** `(B, D)` for the type `π`: there is a family `V w` of continuous
 functions, `w` a word in pairs of basis indices, with `V [] = W`, such that for every word `w`
 * `V w` is a Bessel function of type `π`;
-* along every curve `γ` with `γ'(t) = γ(t) X`, entrywise, the derivative of `V w ∘ γ` at `t` is
+* along every curve `γ` with `γ'(t) = γ(t) X`, the derivative of `V w ∘ γ` at `t` is
   `∑ a, ∑ c, X a c • V ((a, c) :: w) (γ t)`;
 * if `|w| ≤ 2 (ϱ + 1)²`, then `V w` satisfies Schur's inequality with constant `B ^ (2 |w|) · D`.
 -/
-def HasSchurBound
+def HasSchurBound [CompleteSpace E]
     [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
     (μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
     (π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E))
@@ -105,15 +106,14 @@ def HasSchurBound
       IsBesselFunction ϱ N π (V w) ∧
       (∀ (γ : ℝ → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
         (X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) (t : ℝ),
-        (∀ i j, HasDerivAt (fun s ↦ ((γ s : GL (BesselIndex ϱ κ) ℂ) :
-            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) i j)
-          ((((γ t : GL (BesselIndex ϱ κ) ℂ) :
-            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) * X) i j) t) →
+        HasDerivAt (fun s ↦ ((γ s : GL (BesselIndex ϱ κ) ℂ) :
+            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ))
+          (((γ t : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) * X) t →
         HasDerivAt (V w ∘ γ) (∑ a, ∑ c, X a c • V ((a, c) :: w) (γ t)) t) ∧
       (w.length ≤ 2 * (ϱ + 1) ^ 2 →
         SchurLe μ μq (V w) (ENNReal.ofReal (B ^ (2 * w.length)) * D))
 
-variable [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
+variable [CompleteSpace E] [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))]
   {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))}
   {π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)}
   {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E} {B B' : ℝ} {D D' : ℝ≥0∞}
@@ -135,11 +135,13 @@ theorem schurLe (h : HasSchurBound ϱ N μ μq π W B D) : SchurLe μ μq W D :=
   obtain ⟨V, rfl, hV⟩ := h
   simpa using (hV []).2.2 (Nat.zero_le _)
 
-/-- A Schur bound `(B, D)` with `B ≥ 0` is also a Schur bound `(B', D')` for `B ≤ B'`, `D ≤ D'`. -/
-theorem mono (h : HasSchurBound ϱ N μ μq π W B D) (hB : 0 ≤ B) (hBB' : B ≤ B') (hD : D ≤ D') :
+/-- A Schur bound `(B, D)` is also a Schur bound `(B', D')` for `|B| ≤ B'` and `D ≤ D'`. -/
+theorem mono (h : HasSchurBound ϱ N μ μq π W B D) (hB : |B| ≤ B') (hD : D ≤ D') :
     HasSchurBound ϱ N μ μq π W B' D' := by
   obtain ⟨V, hW, hV⟩ := h
   refine ⟨V, hW, fun w ↦ ⟨(hV w).1, (hV w).2.1, fun hw ↦ ((hV w).2.2 hw).mono ?_⟩⟩
+  -- the exponent is even, so `B ^ (2 |w|) = |B| ^ (2 |w|)`
+  rw [← (even_two_mul w.length).pow_abs]
   gcongr
 
 end HasSchurBound
