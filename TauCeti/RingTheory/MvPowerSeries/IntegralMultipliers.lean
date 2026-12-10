@@ -41,11 +41,10 @@ open Finset
 
 namespace MvPowerSeries
 
-/-- Transport a one-variable inverse for the product of the rescalings of `θ` through each
-linear form `μ j`, with multiplicity `m j`. Multiplying the resulting product by the inverse
-and by `g` in coordinate `j₀` requires changing only one factor, the one indexed by `i₀`.
-The preimages `H i` have coefficients in `O`; their images are evaluated at the family
-of formal parameters `y ∘ μ j`. -/
+/-- Let `u` over `O` satisfy `u(y) · ∏ᵢ θ.rescale (δ i) = 1`, and let each `μ j` be a linear
+form (its support has degree `1`). Then for every `g` over `O` there are multivariate series
+`H : I → MvPowerSeries J O` with `H i = 1` for `i ≠ i₀` such that
+`∏ᵢ H i (y ∘ μ) · rescale (δ i) (∏ⱼ θ(μ j) ^ m j) = g (y (μ j₀))`. -/
 theorem _root_.PowerSeries.exists_integral_multipliers_prod_rescale {O R J I σ : Type*}
     [CommRing O] [CommRing R] [Algebra O R] [Fintype J] [Fintype I]
     (θ y : PowerSeries R) (u g : PowerSeries O) (hy : PowerSeries.HasSubst y)
@@ -57,17 +56,13 @@ theorem _root_.PowerSeries.exists_integral_multipliers_prod_rescale {O R J I σ 
           rescale (Function.const σ (δ i)) (∏ j, (θ.subst (μ j)) ^ m j)) =
         g.subst (y.subst (μ j₀)) := by
   classical
-  have hs (j : J) : PowerSeries.HasSubst (μ j) := by
-    apply PowerSeries.HasSubst.of_constantCoeff_zero
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_apply]
-    by_contra hz
-    simpa using hμ j 0 hz
+  have hs (j : J) : PowerSeries.HasSubst (μ j) := .of_constantCoeff_zero
+    ((μ j).constantCoeff_eq_zero_of_degree_ne_zero fun d hd ↦ by simp [hμ j d hd])
   let P : J → MvPowerSeries σ R := fun j ↦ y.subst (μ j)
-  have hP : HasSubst P := by
-    refine ⟨fun j ↦ ?_, fun _ ↦ Set.toFinite _⟩
+  have hP : HasSubst P := hasSubst_of_constantCoeff_nilpotent fun j ↦
     have hj : PowerSeries.HasSubst (P j) := by
       simpa only [P, PowerSeries.coe_substAlgHom] using hy.comp (hs j)
-    exact (PowerSeries.hasSubst_iff.mp hj).const_coeff ()
+    (PowerSeries.hasSubst_iff.mp hj).const_coeff ()
   let V : MvPowerSeries J O := ∏ j, (u.subst (X j)) ^ m j
   let G : MvPowerSeries J O := g.subst (X j₀)
   refine ⟨fun i ↦ if i = i₀ then G * V else 1, fun i hi ↦ ite_eq_right hi, ?_⟩
@@ -95,8 +90,12 @@ theorem _root_.PowerSeries.exists_integral_multipliers_prod_rescale {O R J I σ 
     simpa only [map_mul, map_prod, map_one, PowerSeries.coe_substAlgHom,
       PowerSeries.subst_comp_subst_apply hy (hs j), P] using
       congrArg (PowerSeries.substAlgHom (hs j)) hu
-  rw [hsingle, ← substAlgHom_apply hP, map_mul, mul_assoc]
-  simp only [G, V, map_prod, map_pow, substAlgHom_apply, heval, ← prod_mul_distrib,
-    ← mul_pow, hcancel, one_pow, prod_const_one, mul_one, P]
+  have hV : substAlgHom hP V = ∏ j, u.subst (P j) ^ m j := by
+    simp only [V, map_prod, map_pow, substAlgHom_apply, heval]
+  have hG : substAlgHom hP G = g.subst (P j₀) := by
+    simp only [G, substAlgHom_apply, heval]
+  -- Regroup factor by factor; each `j` contributes `(u(P j) · ∏ᵢ θ(δ i μ j)) ^ m j = 1`.
+  rw [hsingle, ← substAlgHom_apply hP, map_mul, mul_assoc, hV, hG, ← prod_mul_distrib,
+    prod_eq_one fun j _ ↦ by rw [← mul_pow, hcancel, one_pow], mul_one]
 
 end MvPowerSeries
