@@ -79,7 +79,7 @@ theorem map_sampleMean_eq_tilted (P : Measure ℝ) {s : ℝ}
     simp [mul_left_comm]
   have hpi : (Measure.pi fun _ : ι ↦ P.tilted fun x ↦ s * x) =
       (Measure.pi fun _ : ι ↦ P).withDensity (D ∘ finiteMean ℝ) := by
-    rw [pi_tilted_eq_withDensity _ fun _ ↦ by fun_prop]
+    rw [pi_tilted_eq_withDensity]
     congr 1
     funext x
     rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity]
