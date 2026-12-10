@@ -45,7 +45,8 @@ theorem norm_sum_div_sin_le_of_weighted_row_bound {ι : Type*} [Fintype ι]
     A.exists_weighted_mulVec_extremizer_of_conjTranspose_eq_neg hA hδ
   have ht2 : t ^ 2 ≤ B := by
     have hrow' : ∑ i, δ i * ‖(A *ᵥ v) i‖ ^ 2 ≤ B := by
-      simpa only [A, mulVec, dotProduct, of_apply] using hrow t v hv heig
+      simp only [A, mulVec, dotProduct, of_apply] at heig ⊢
+      exact hrow t v hv heig
     calc
       t ^ 2 = t ^ 2 * ∑ i, ‖v i‖ ^ 2 / δ i := by rw [hv, mul_one]
       _ = ∑ i, δ i * ‖(A *ᵥ v) i‖ ^ 2 := by

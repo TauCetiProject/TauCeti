@@ -75,13 +75,13 @@ theorem exists_weighted_mulVec_extremizer_of_conjTranspose_eq_neg
     have hnorm := norm_inner_le_norm (𝕜 := ℂ) (WithLp.toLp 2 y) (WithLp.toLp 2 (B *ᵥ y))
     rw [EuclideanSpace.inner_eq_star_dotProduct, WithLp.ofLp_toLp, WithLp.ofLp_toLp,
       dotProduct_comm (B *ᵥ y), hform, norm_mul, norm_neg, norm_I, one_mul] at hnorm
+    have hop := B.l2_opNorm_mulVec (WithLp.toLp 2 y)
+    rw [PiLp.coe_symm_continuousLinearEquiv, WithLp.ofLp_toLp] at hop
     calc
       _ ≤ ‖WithLp.toLp 2 y‖ * (‖B‖ * ‖WithLp.toLp 2 y‖) :=
-        hnorm.trans <|
-          mul_le_mul_of_nonneg_left (B.l2_opNorm_mulVec (WithLp.toLp 2 y)) (norm_nonneg _)
+        hnorm.trans (mul_le_mul_of_nonneg_left hop (norm_nonneg _))
       _ = |t| * ∑ i, ‖u i‖ ^ 2 / δ i := by
-        rw [← hy, ht]
-        simp_rw [hweight, ← EuclideanSpace.norm_sq_eq (WithLp.toLp 2 y)]
+        simp only [← hy, ht, hweight, ← EuclideanSpace.norm_sq_eq (WithLp.toLp 2 y)]
         ring
 
 end Matrix
