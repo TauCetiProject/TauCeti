@@ -6,84 +6,61 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
-public import Mathlib.CategoryTheory.Category.Preorder
-public import Mathlib.Order.Preorder.Chain
-
-import TauCeti.Order.Zorn
+public import TauCeti.CategoryTheory.ConcreteCategory.ChainInduction
 
 /-!
-# Injectivity and surjectivity by downward Zorn induction
+# Injectivity and surjectivity by downward Zorn induction for abelian groups
 
-For `π : G ⟶ K` between functors `α ⥤ AddCommGrpCat` on a preorder that satisfy the elementwise
-filtered-colimit properties at an upper bound of each nonempty chain, every `π.app a` is injective
-(surjective) once it is so at `a` whenever it is so above `a`, by
-`TauCeti.forall_gt_of_isChain_counterexample`.
+The criteria of `TauCeti.CategoryTheory.ConcreteCategory.ChainInduction` for a natural
+transformation `π : G ⟶ K` between functors `α ⥤ AddCommGrpCat` on a preorder, with equality of
+two elements expressed as vanishing of their difference. Suppose that every nonempty chain `c` of
+`α` has an upper bound `t` such that an element of a stage of `c` vanishing at `t` already
+vanishes at a later stage of `c` (for `G` in the injective half, for `K` in the surjective half),
+and, in the surjective half, every element of `G.obj t` comes from a stage of `c`. Then:
+
+* every `π.app a` is injective, provided that an element of the kernel of `π.app a` that vanishes
+  in `G.obj b` for every `b > a` is zero;
+* every `π.app a` is surjective, provided that an element of `K.obj a` lifts along `π.app a` as
+  soon as its image in `K.obj b` lifts along `π.app b` for every `b > a`.
 
 ## Main results
 
-* `TauCeti.AddCommGrpCat.injective_app_of_isChain`: the injective half.
-* `TauCeti.AddCommGrpCat.surjective_app_of_isChain`: the surjective half.
-
-## Provenance
-
-Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
-`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC),
-`New.Variety.injective_of_isFilteredColimit_of_map_eq_zero` and
-`New.Variety.surjective_of_isFilteredColimit_of_exists_lift` in
-`src/Lib/Cohomology/Etale/ProperFunctors.lean`.
-
-Ports the approach of @weiwensangsang,
-[Tau Ceti PR #47828](https://github.com/TauCetiProject/TauCeti/pull/47828).
+* `CategoryTheory.NatTrans.app_injective_of_isChain_of_map_eq_zero`: the injective half.
+* `CategoryTheory.NatTrans.app_surjective_of_isChain_of_map_eq_zero`: the surjective half.
 -/
 
 public section
 
-open CategoryTheory
+namespace CategoryTheory.NatTrans
 
-namespace TauCeti.AddCommGrpCat
+variable {α : Type*} [Preorder α] {G K : α ⥤ AddCommGrpCat} (π : G ⟶ K)
 
-variable {α : Type*} [Preorder α] {G K : α ⥤ _root_.AddCommGrpCat} (π : G ⟶ K)
-
-private lemma map_map (F : α ⥤ _root_.AddCommGrpCat) {a b c : α} (hab : a ≤ b) (hbc : b ≤ c)
-    (x : F.obj a) :
-    F.map (homOfLE hbc) (F.map (homOfLE hab) x) = F.map (homOfLE (hab.trans hbc)) x := by
-  rw [← ConcreteCategory.comp_apply, ← F.map_comp]
-  rfl
-
-/-- Downward induction, injective half. Suppose every nonempty chain `c` has an upper bound `t`
-such that any element of `G.obj z` (`z ∈ c`) vanishing in `G.obj t` already vanishes in some
-`G.obj b` with `b ∈ c` and `z ≤ b`. If every element of the kernel of `π.app a` that vanishes in
-`G.obj b` for all `b > a` is zero, then every `π.app a` is injective. -/
-theorem injective_app_of_isChain
+/-- Downward induction for abelian groups, injective half. Suppose every nonempty chain `c` has an
+upper bound `t` such that any element of `G.obj z` (`z ∈ c`) vanishing in `G.obj t` already
+vanishes in some `G.obj b` with `b ∈ c` and `z ≤ b`. If every element of the kernel of `π.app a`
+that vanishes in `G.obj b` for all `b > a` is zero, then every `π.app a` is injective. -/
+theorem app_injective_of_isChain_of_map_eq_zero
     (h_colim : ∀ c : Set α, IsChain (· ≤ ·) c → c.Nonempty →
       ∃ (t : α) (ht : ∀ b ∈ c, b ≤ t),
         ∀ z (hz : z ∈ c) (x : G.obj z), G.map (homOfLE (ht z hz)) x = 0 →
           ∃ b ∈ c, ∃ hzb : z ≤ b, G.map (homOfLE hzb) x = 0)
     (h_step : ∀ (a : α) (x : G.obj a), π.app a x = 0 →
       (∀ (b : α) (hab : a < b), G.map (homOfLE hab.le) x = 0) → x = 0)
-    (a : α) : Function.Injective (π.app a) := by
-  refine (injective_iff_map_eq_zero (π.app a).hom).mpr fun x hx ↦ h_step a x hx fun b hab ↦ ?_
-  refine forall_gt_of_isChain_counterexample
-    (P := fun b ↦ ∀ h : a < b, G.map (homOfLE h.le) x = 0) ?_ ?_ hab hab
-  · rintro c hc hch ⟨z, hz⟩
-    obtain ⟨t, ht, hker⟩ := h_colim c hch ⟨z, hz⟩
-    have haz := (hc hz).1
-    have hat := haz.trans_le (ht z hz)
-    refine ⟨t, ⟨hat, fun h0 ↦ ?_⟩, ht⟩
-    obtain ⟨d, hd, _, hd0⟩ :=
-      hker z hz (G.map (homOfLE haz.le) x) (by rw [map_map]; exact h0 hat)
-    exact (hc hd).2 fun _ ↦ by rwa [map_map] at hd0
-  · intro m ham hm _
-    refine h_step m _ (by rw [NatTrans.naturality_apply, hx, map_zero]) fun b hmb ↦ ?_
-    rw [map_map]
-    exact hm b hmb (ham.trans hmb)
+    (a : α) : Function.Injective (π.app a) :=
+  π.app_injective_of_isChain
+    (fun c hch hne ↦ by
+      obtain ⟨t, ht, hker⟩ := h_colim c hch hne
+      refine ⟨t, ht, fun z hz x y h ↦ ?_⟩
+      simpa only [map_sub, sub_eq_zero] using hker z hz (x - y) (by rw [map_sub, h, sub_self]))
+    (fun a x y h h' ↦ sub_eq_zero.1 <| h_step a (x - y) (by rw [map_sub, h, sub_self])
+      fun b hab ↦ by rw [map_sub, h' b hab, sub_self]) a
 
-/-- Downward induction, surjective half. Suppose every nonempty chain `c` has an upper bound `t`
-such that every element of `G.obj t` comes from some `G.obj b` with `b ∈ c`, and every element
-of `K.obj b` (`b ∈ c`) vanishing in `K.obj t` already vanishes in some `K.obj d` with `d ∈ c`
-and `b ≤ d`. If every `y : K.obj a` whose images in `K.obj b` lift along `π.app b` for all
-`b > a` itself lifts along `π.app a`, then every `π.app a` is surjective. -/
-theorem surjective_app_of_isChain
+/-- Downward induction for abelian groups, surjective half. Suppose every nonempty chain `c` has
+an upper bound `t` such that every element of `G.obj t` comes from some `G.obj b` with `b ∈ c`,
+and every element of `K.obj b` (`b ∈ c`) vanishing in `K.obj t` already vanishes in some
+`K.obj d` with `d ∈ c` and `b ≤ d`. If every `y : K.obj a` whose images in `K.obj b` lift along
+`π.app b` for all `b > a` itself lifts along `π.app a`, then every `π.app a` is surjective. -/
+theorem app_surjective_of_isChain_of_map_eq_zero
     (h_colim : ∀ c : Set α, IsChain (· ≤ ·) c → c.Nonempty →
       ∃ (t : α) (ht : ∀ b ∈ c, b ≤ t),
         (∀ x₀ : G.obj t, ∃ b, ∃ hb : b ∈ c, ∃ x : G.obj b, G.map (homOfLE (ht b hb)) x = x₀) ∧
@@ -92,24 +69,12 @@ theorem surjective_app_of_isChain
     (h_step : ∀ (a : α) (y : K.obj a),
       (∀ (b : α) (hab : a < b), ∃ x : G.obj b, π.app b x = K.map (homOfLE hab.le) y) →
       ∃ x : G.obj a, π.app a x = y)
-    (a : α) : Function.Surjective (π.app a) := by
-  refine fun y ↦ h_step a y fun b hab ↦ ?_
-  refine forall_gt_of_isChain_counterexample
-    (P := fun b ↦ ∀ h : a < b, ∃ x, π.app b x = K.map (homOfLE h.le) y) ?_ ?_ hab hab
-  · rintro c hc hch ⟨z, hz⟩
-    obtain ⟨t, ht, hsurj, hker⟩ := h_colim c hch ⟨z, hz⟩
-    have hat := (hc hz).1.trans_le (ht z hz)
-    refine ⟨t, ⟨hat, fun hlift ↦ ?_⟩, ht⟩
-    obtain ⟨x₀, hx₀⟩ := hlift hat
-    obtain ⟨b, hb, x, rfl⟩ := hsurj x₀
-    have hab := (hc hb).1
-    obtain ⟨d, hd, hbd, h0⟩ := hker b hb (π.app b x - K.map (homOfLE hab.le) y)
-      (by rw [map_sub, map_map, ← NatTrans.naturality_apply, hx₀, sub_self])
-    refine (hc hd).2 fun _ ↦ ⟨G.map (homOfLE hbd) x, ?_⟩
-    rwa [map_sub, map_map, ← NatTrans.naturality_apply, sub_eq_zero] at h0
-  · intro m ham hm _
-    refine h_step m _ fun b hmb ↦ ?_
-    obtain ⟨x, hx⟩ := hm b hmb (ham.trans hmb)
-    exact ⟨x, by rw [hx, map_map]⟩
+    (a : α) : Function.Surjective (π.app a) :=
+  π.app_surjective_of_isChain
+    (fun c hch hne ↦ by
+      obtain ⟨t, ht, hsurj, hker⟩ := h_colim c hch hne
+      refine ⟨t, ht, hsurj, fun b hb y y' h ↦ ?_⟩
+      simpa only [map_sub, sub_eq_zero] using hker b hb (y - y') (by rw [map_sub, h, sub_self]))
+    h_step a
 
-end TauCeti.AddCommGrpCat
+end CategoryTheory.NatTrans
