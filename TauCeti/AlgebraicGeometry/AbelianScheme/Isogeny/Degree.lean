@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Degree
-public import TauCeti.AlgebraicGeometry.GroupScheme.Separated
+public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 
 /-!
 # The degree of an isogeny of abelian schemes
@@ -75,48 +75,41 @@ variable {f : A ⟶ B}
 
 /-- The kernel of an isogeny of abelian schemes is finite over the base. -/
 theorem isFinite_kernel_hom (hf : IsIsogeny f) : IsFinite (kernel (toGrpFunctor.map f)).X.hom :=
-  have : IsFinite (toGrpFunctor.map f).hom.hom.left := hf.isFinite
+  have := hf.toGrpFunctor_map.isFinite
   inferInstance
 
 /-- The kernel of an isogeny of abelian schemes is flat over the base. -/
 theorem flat_kernel_hom (hf : IsIsogeny f) : Flat (kernel (toGrpFunctor.map f)).X.hom :=
-  have : Flat (toGrpFunctor.map f).hom.hom.left := hf.flat
+  have := hf.toGrpFunctor_map.flat
   inferInstance
 
 /-- **The rank of an isogeny is its degree.** The rank of the finite locally free morphism
 underlying an isogeny `f : A ⟶ B` at a point `x` of `B` is the degree of `f` at the image of `x`
 in `S`. -/
 theorem finrank_left_eq_degree (hf : IsIsogeny f) (x : B.toScheme) :
-    (toOverHom f).left.finrank x = GroupScheme.degree (toGrpFunctor.map f) (B.toOver.hom x) :=
-  have : IsFinite (toGrpFunctor.map f).hom.hom.left := hf.isFinite
-  have : Flat (toGrpFunctor.map f).hom.hom.left := hf.flat
-  have : Surjective (toGrpFunctor.map f).hom.hom.left := hf.surjective
-  GroupScheme.finrank_hom_hom_left (toGrpFunctor.map f) x
+    (toOverHom f).left.finrank x = GroupScheme.degree (toGrpFunctor.map f) (B.toOver.hom x) := by
+  obtain ⟨_, _, _⟩ := (GroupScheme.isIsogeny_iff _).mp hf.toGrpFunctor_map
+  exact GroupScheme.finrank_hom_hom_left (toGrpFunctor.map f) x
 
 /-- **The degree of an isogeny is locally constant** on the base. Over a disconnected base it
 need not be constant. -/
 theorem isLocallyConstant_degree (hf : IsIsogeny f) :
-    IsLocallyConstant (GroupScheme.degree (toGrpFunctor.map f)) :=
-  have : IsFinite (toGrpFunctor.map f).hom.hom.left := hf.isFinite
-  have : Flat (toGrpFunctor.map f).hom.hom.left := hf.flat
-  GroupScheme.isLocallyConstant_degree _
+    IsLocallyConstant (GroupScheme.degree (toGrpFunctor.map f)) := by
+  obtain ⟨_, _, _⟩ := (GroupScheme.isIsogeny_iff _).mp hf.toGrpFunctor_map
+  exact GroupScheme.isLocallyConstant_degree _
 
 /-- The degree of an isogeny is positive at every point of the base. -/
-theorem degree_pos (hf : IsIsogeny f) (s : S) : 0 < GroupScheme.degree (toGrpFunctor.map f) s :=
-  have : IsFinite (toGrpFunctor.map f).hom.hom.left := hf.isFinite
-  have : Flat (toGrpFunctor.map f).hom.hom.left := hf.flat
-  GroupScheme.degree_pos _ s
+theorem degree_pos (hf : IsIsogeny f) (s : S) : 0 < GroupScheme.degree (toGrpFunctor.map f) s := by
+  obtain ⟨_, _, _⟩ := (GroupScheme.isIsogeny_iff _).mp hf.toGrpFunctor_map
+  exact GroupScheme.degree_pos _ s
 
 /-- **The degree is multiplicative.** The degree of a composite of isogenies of abelian schemes
 is the product of their degrees. -/
 theorem degree_comp {g : B ⟶ C} (hf : IsIsogeny f) (hg : IsIsogeny g) (s : S) :
     GroupScheme.degree (toGrpFunctor.map (f ≫ g)) s =
       GroupScheme.degree (toGrpFunctor.map f) s * GroupScheme.degree (toGrpFunctor.map g) s := by
-  have : IsFinite (toGrpFunctor.map f).hom.hom.left := hf.isFinite
-  have : Flat (toGrpFunctor.map f).hom.hom.left := hf.flat
-  have : Surjective (toGrpFunctor.map f).hom.hom.left := hf.surjective
-  have : IsFinite (toGrpFunctor.map g).hom.hom.left := hg.isFinite
-  have : Flat (toGrpFunctor.map g).hom.hom.left := hg.flat
+  obtain ⟨_, _, _⟩ := (GroupScheme.isIsogeny_iff _).mp hf.toGrpFunctor_map
+  obtain ⟨_, _, _⟩ := (GroupScheme.isIsogeny_iff _).mp hg.toGrpFunctor_map
   rw [CategoryTheory.Functor.map_comp]
   exact GroupScheme.degree_comp _ _ s
 
@@ -125,8 +118,7 @@ an isogeny `f` at `t` is the degree of `f` at `p t`. -/
 theorem degree_baseChange (hf : IsIsogeny f) (p : T ⟶ S) (t : T) :
     GroupScheme.degree (toGrpFunctor.map ((baseChangeFunctor p).map f)) t =
       GroupScheme.degree (toGrpFunctor.map f) (p t) := by
-  have : IsFinite (toGrpFunctor.map f).hom.hom.left := hf.isFinite
-  have : Flat (toGrpFunctor.map f).hom.hom.left := hf.flat
+  obtain ⟨_, _, _⟩ := (GroupScheme.isIsogeny_iff _).mp hf.toGrpFunctor_map
   rw [toGrpFunctor_map_baseChangeFunctor_map]
   exact GroupScheme.degree_pullback_mapGrp_map (toGrpFunctor.map f) p t
 
@@ -134,9 +126,7 @@ theorem degree_baseChange (hf : IsIsogeny f) (p : T ⟶ S) (t : T) :
 isomorphism exactly when its degree is `1` at every point of the base. -/
 theorem isIso_iff_degree_eq_one (hf : IsIsogeny f) :
     IsIso f ↔ GroupScheme.degree (toGrpFunctor.map f) = 1 := by
-  have : IsFinite (toGrpFunctor.map f).hom.hom.left := hf.isFinite
-  have : Flat (toGrpFunctor.map f).hom.hom.left := hf.flat
-  have : Surjective (toGrpFunctor.map f).hom.hom.left := hf.surjective
+  obtain ⟨_, _, _⟩ := (GroupScheme.isIsogeny_iff _).mp hf.toGrpFunctor_map
   have : (toGrpFunctor (S := S)).ReflectsIsomorphisms :=
     (fullyFaithfulInducedFunctor _).reflectsIsomorphisms
   exact (isIso_iff_of_reflects_iso f toGrpFunctor).symm.trans

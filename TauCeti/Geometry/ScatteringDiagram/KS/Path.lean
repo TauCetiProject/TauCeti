@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.ScatteringDiagram.KS.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 import TauCeti.Geometry.ScatteringDiagram.Path.PolyhedralComplex
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Perturbation
 
 /-!
 # Path products of KS complexes
@@ -81,6 +82,18 @@ theorem pathProduct_reverse (p : AdmissiblePLPath x y) :
 theorem pathProduct_eq_of_isSubdivision {p q : AdmissiblePLPath x y} (hpq : p.IsSubdivision q) :
     D.pathProduct q = D.pathProduct p := by
   rw [pathProduct_def, pathProduct_def, hpq.crossingWord_eq]
+
+/-- Sufficiently small changes to the vertices preserve the finite KS product if the new
+vertex list is also admissible. -/
+theorem exists_pos_pathProduct_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y) :
+    ∃ ε > 0, ∀ {x' y' : WallComplement (fun P : C.walls => (P : Set V))}
+      (q : AdmissiblePLPath x' y'),
+      List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
+        (q.vertices.map WallComplement.val) → D.pathProduct q = D.pathProduct p := by
+  obtain ⟨ε, hε, hq⟩ := p.exists_pos_crossingWord_eq_of_forall₂_dist_lt
+    (fun P => s.normal (D.degree P)) (fun P => (D.ker_normal P).le)
+  refine ⟨ε, hε, fun q hdist => ?_⟩
+  rw [pathProduct_def, pathProduct_def, hq q hdist]
 
 /-- Truncating a diagram projects its path products by the BCH transition homomorphism. -/
 @[simp]
