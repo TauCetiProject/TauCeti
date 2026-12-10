@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.Combinatorics.Young.Diagram
+public import TauCeti.Combinatorics.Young.StandardTableau.Basic
 public import TauCeti.Combinatorics.Young.Tableau
+import TauCeti.Combinatorics.Young.StandardTableau.Order
+import TauCeti.Combinatorics.Young.Sublevel
 
 /-!
 # The dominance lemma for tableaux
@@ -36,6 +39,9 @@ below holds.
 ## Main results
 
 * `TauCeti.YoungTableau.sum_take_rowLens_le_of_injective`: the dominance lemma for two tableaux.
+* `TauCeti.YoungTableau.rowCount_le_rowCount_of_injective`: the dominance lemma on the labels
+  below each cutoff, when the column tableau is standard; this is the tableau dominance of Murphy's
+  pairing lemma.
 * `TauCeti.dominates_of_rowIndex_colIndex_injective`: the dominance lemma for partitions.
 * `TauCeti.exists_ne_rowIndex_eq_colIndex_eq_of_not_dominates`: its contrapositive, producing two
   distinct labels sharing a row of `s` and a column of `t` when dominance fails.
@@ -78,6 +84,65 @@ theorem sum_take_rowLens_le_of_injective (t : YoungTableau lam) (s : YoungTablea
     Finset.card_equiv σ.symm fun y => by simp
   simpa only [hcount, card_filter_rowIndex_lt] using
     card_filter_lt_le_card_filter_rowIndex_lt t hp k
+
+/-- **The dominance lemma on initial segments of the labels.** Let `s` be an `m`-tableau and `t`
+a standard `lam`-tableau, their labels identified along `m.card = lam.card`. If the labels of each
+row of `s` occupy pairwise distinct columns of `t`, then for every `k` and `i`, among the labels
+below `k`, at most as many lie in the first `i + 1` rows of `s` as in the first `i + 1` rows
+of `t`.
+
+The labels of `t` below `k` fill a Young diagram, since `t` is standard, and the bound is the
+counting of the dominance lemma inside that diagram. Thus for every `k` the shape filled by the
+labels below `k` in `t` dominates the row distribution of those labels in `s`. -/
+theorem rowCount_le_rowCount_of_injective (t : StandardYoungTableau lam) (s : YoungTableau m)
+    (h : m.card = lam.card)
+    (hst : ∀ x y, rowIndex s x = rowIndex s y →
+      colIndex t.toTableau (Fin.cast h x) = colIndex t.toTableau (Fin.cast h y) → x = y)
+    (k i : ℕ) : rowCount s k i ≤ rowCount t.toTableau k i := by
+  classical
+  -- The cells of `t` carrying a label below `k` form a Young diagram `D`.
+  let D := lam.strictSublevel (fun c => (t c : ℕ))
+    (Fin.val_strictMono.comp t.strictMono_toTableau).monotone k
+  let cell : Fin lam.card → ℕ × ℕ := fun x => ((t.toTableau.symm x : ↥lam.cells) : ℕ × ℕ)
+  have hcell (x : Fin lam.card) : ∃ hc : cell x ∈ lam, t ⟨cell x, hc⟩ = x :=
+    ⟨(t.toTableau.symm x).property, t.toTableau.apply_symm_apply x⟩
+  have hD (x : Fin lam.card) (hx : (x : ℕ) < k) : cell x ∈ D := by
+    obtain ⟨hc, hx'⟩ := hcell x
+    exact YoungDiagram.mem_strictSublevel.mpr ⟨hc, by rw [hx']; exact hx⟩
+  have key := YoungDiagram.card_filter_le_sum_take_rowLens D
+    (fun x : {x : Fin m.card // (x : ℕ) < k} => rowIndex s x) (fun x => cell (Fin.cast h x))
+    (fun x => hD _ x.property)
+    (fun x y hxy => Subtype.ext (Fin.cast_injective h (t.toTableau.symm.injective
+      (Subtype.ext hxy))))
+    (fun x y hr hc => Subtype.ext (hst x y hr (by simpa only [colIndex_def] using hc))) (i + 1)
+  -- Both sides of `key` count labels below `k` in the first `i + 1` rows.
+  have hs : (Finset.univ.filter fun x : {x : Fin m.card // (x : ℕ) < k} =>
+      rowIndex s x < i + 1).card = rowCount s k i := by
+    rw [rowCount_def]
+    refine Finset.card_bij (fun x _ => x.val) (fun x hx => ?_) (fun x _ y _ => Subtype.ext)
+      fun x hx => ?_
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      exact ⟨x.property, Nat.lt_succ_iff.mp hx⟩
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      exact ⟨⟨x, hx.1⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, Nat.lt_succ_of_le hx.2⟩, rfl⟩
+  have ht : (D.rowLens.take (i + 1)).sum = rowCount t.toTableau k i := by
+    rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst, rowCount_def]
+    symm
+    refine Finset.card_bij (fun x _ => cell x) (fun x hx => ?_)
+      (fun x _ y _ hxy => t.toTableau.symm.injective (Subtype.ext hxy)) fun c hc => ?_
+    · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+      exact Finset.mem_filter.mpr ⟨hD x hx.1,
+        Nat.lt_succ_of_le (by simpa only [rowIndex_def] using hx.2)⟩
+    · obtain ⟨hcD, hc1⟩ := Finset.mem_filter.mp hc
+      obtain ⟨hc, hlt⟩ : ∃ hc : c ∈ lam, (t ⟨c, hc⟩ : ℕ) < k :=
+        YoungDiagram.mem_strictSublevel.mp hcD
+      refine ⟨t ⟨c, hc⟩, ?_, ?_⟩
+      · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+        rw [← StandardYoungTableau.toTableau_apply, rowIndex_apply]
+        exact ⟨hlt, Nat.lt_succ_iff.mp hc1⟩
+      · simp only [cell, ← StandardYoungTableau.toTableau_apply, Equiv.symm_apply_apply]
+  rw [← hs, ← ht]
+  exact key
 
 end YoungTableau
 
