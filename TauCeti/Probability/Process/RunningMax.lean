@@ -31,6 +31,7 @@ maximum.
 
 * `TauCeti.runningMax`: the running maximum `⨆_{j ≤ n} ‖f j ω‖ₑ`.
 * `TauCeti.runningMax_le_iff`: it is bounded by `c` iff every earlier norm is.
+* `TauCeti.lt_runningMax_iff`: it exceeds `c` iff some earlier norm does.
 * `TauCeti.runningMax_eq_max`: `runningMax f n = max (runningMax f (n - 1)) ‖f n‖ₑ`.
 * `TauCeti.measurable_runningMax`: for a strongly adapted process it is measurable at time `n`.
 * `TauCeti.tendsto_runningMax_atBot`: along a path tending to `l` at `-∞` it tends to `‖l‖ₑ`.
@@ -64,8 +65,14 @@ theorem runningMax_def (f : ℤ → Ω → E) (n : ℤ) (ω : Ω) :
 theorem eNorm_le_runningMax {j : ℤ} (hj : j ≤ n) : ‖f j ω‖ₑ ≤ runningMax f n ω :=
   le_iSup (fun i : {i : ℤ // i ≤ n} ↦ ‖f i ω‖ₑ) ⟨j, hj⟩
 
+@[simp]
 theorem runningMax_le_iff {c : ℝ≥0∞} : runningMax f n ω ≤ c ↔ ∀ j ≤ n, ‖f j ω‖ₑ ≤ c := by
   simp [runningMax_def]
+
+/-- The running maximum at time `n` exceeds `c` iff some norm up to time `n` does. -/
+@[simp]
+theorem lt_runningMax_iff {c : ℝ≥0∞} : c < runningMax f n ω ↔ ∃ j ≤ n, c < ‖f j ω‖ₑ := by
+  simp [runningMax_def, lt_iSup_iff]
 
 /-- The running maximum is monotone in time. -/
 theorem monotone_runningMax (f : ℤ → Ω → E) (ω : Ω) : Monotone fun n ↦ runningMax f n ω :=
