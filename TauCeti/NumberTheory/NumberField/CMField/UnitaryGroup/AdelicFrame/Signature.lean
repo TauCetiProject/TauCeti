@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 import TauCeti.LinearAlgebra.Matrix.Diagonal.Sign
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
 
 /-!
 # Signs of a framed hermitian space with an isotropic frame
@@ -45,22 +47,18 @@ theorem card_le_card_preimage_of_isotropic {s : ι → ℤˣ} (V : FramedHermiti
     {k : Matrix ι p E} (hk : ∃ L : Matrix p ι E, L * k = 1) (hiso : kᴴ * V.gram * k = 0)
     (ε : ℤˣ) : Fintype.card p ≤ Fintype.card (s ⁻¹' {ε}) := by
   obtain ⟨w⟩ : Nonempty (InfinitePlace E) := inferInstance
-  obtain ⟨L, hL⟩ := hk
-  let φ := infiniteAdeleToComplex E w
-  let A : Matrix ι ι ℂ := (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)).map φ
-  let B : Matrix ι ι ℂ := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)).map φ
-  have hAB : A * B = 1 := by
-    simp only [A, B, ← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero φ) (map_one φ)]
-  refine card_le_card_preimage_of_leftInv_of_isotropic (X := B * k.map w.embedding)
-    ⟨L.map w.embedding * A, ?_⟩ ?_ ε
-  · simp [Matrix.mul_assoc, ← Matrix.mul_assoc A, hAB, ← Matrix.map_mul, hL]
+  -- The frame read in `ℂ` at `w`.
+  let g : GL ι ℂ := GeneralLinearGroup.map (infiniteAdeleToComplex E w) V.frame.1
+  have hfr : star (g : Matrix ι ι ℂ) * V.gram.map w.embedding * g =
+      diagonal fun i ↦ ((s i : ℤ) : ℂ) := V.map_star_mul_gram_mul_fst w
+  refine card_le_card_preimage_of_leftInv_of_isotropic
+    (X := (g : Matrix ι ι ℂ)⁻¹ * k.map w.embedding) ?_ ?_ ε
+  · rw [← coe_units_inv]
+    exact mem_unimodularFrames_iff.mp (mul_mem_unimodularFrames g⁻¹
+      (w.embedding.map_mem_unimodularFrames (mem_unimodularFrames_iff.mpr hk)))
   · -- The frame equation at `w` turns the `diag(s)`-pairing into the `J_w`-pairing.
-    have hk : A * (B * k.map w.embedding) = k.map w.embedding := by
-      rw [← Matrix.mul_assoc, hAB, Matrix.one_mul]
-    have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (x := A)
-      (V.map_star_mul_gram_mul_fst w) (B * k.map w.embedding) (B * k.map w.embedding)
-    rw [hk] at h
-    rw [← h]
-    simp [conjTranspose_map_mul_mul (NumberField.IsCMField.semiconj_star w.embedding), hiso]
+    rw [conjTranspose_inv_mul_mul_mul_inv_mul hfr,
+      conjTranspose_map_mul_mul (NumberField.IsCMField.complexEmbedding_complexConj E w.embedding),
+      hiso, Matrix.map_zero _ (map_zero _)]
 
 end TauCeti.FramedHermitianSpace
