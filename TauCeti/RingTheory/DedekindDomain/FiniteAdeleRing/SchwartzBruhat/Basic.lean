@@ -358,6 +358,13 @@ theorem mul_left (hf : IsSchwartzBruhatAbove S f) {φ : (ι → FiniteAdeleRing 
     fun x ↦ by simp only [hφS, hf.project_eq], _, hf.isCompact_image_support,
     image_mono fun _ hx ↦ right_ne_zero_of_mul hx⟩
 
+/-- A Schwartz–Bruhat function above `S` is unchanged by projecting onto any set of places
+containing `S`. -/
+theorem project_eq_of_subset {U : Set (HeightOneSpectrum R)} (hf : IsSchwartzBruhatAbove S f)
+    (h : S ⊆ U) (x : ι → FiniteAdeleRing R K) : f (projectPlaces U x) = f x := by
+  rw [← hf.project_eq (projectPlaces U x), projectPlaces_projectPlaces_eq_inter, inter_eq_left.2 h,
+    hf.project_eq]
+
 /-- The product of a Schwartz–Bruhat function above `S` and a Schwartz–Bruhat function above `T`
 is Schwartz–Bruhat above `S ∪ T`. -/
 theorem mul {T : Set (HeightOneSpectrum R)} (hf : IsSchwartzBruhatAbove S f)
@@ -373,10 +380,8 @@ theorem mul {T : Set (HeightOneSpectrum R)} (hf : IsSchwartzBruhatAbove S f)
       p.1 + projectPlaces (T \ S) p.2) '' ((projectPlaces S '' support f) ×ˢ
         (projectPlaces T '' support g)),
     (hf.isCompact_image_support.prod hg.isCompact_image_support).image (by fun_prop), ?_⟩
-  · rw [Pi.mul_apply, Pi.mul_apply, ← hf.project_eq (projectPlaces _ x),
-      projectPlaces_projectPlaces_eq_inter, inter_eq_left.2 subset_union_left, hf.project_eq,
-      ← hg.project_eq (projectPlaces _ x), projectPlaces_projectPlaces_eq_inter,
-      inter_eq_left.2 subset_union_right, hg.project_eq]
+  · simp only [Pi.mul_apply, hf.project_eq_of_subset subset_union_left,
+      hg.project_eq_of_subset subset_union_right]
   · rintro _ ⟨x, hx, rfl⟩
     exact ⟨(projectPlaces S x, projectPlaces T x),
       ⟨⟨x, left_ne_zero_of_mul hx, rfl⟩, ⟨x, right_ne_zero_of_mul hx, rfl⟩⟩, (hST x).symm⟩
