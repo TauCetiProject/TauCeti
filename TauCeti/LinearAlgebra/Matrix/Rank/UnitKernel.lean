@@ -63,8 +63,8 @@ theorem exists_unit_vecMul_eq_zero_and_eq_zero_of_rank_fromCols_lt_card {𝕜 m 
 
 /-- Two matrices admit a common unit left null vector if the first has a nonzero right null
 vector and their total column count is at most the row count. -/
-theorem exists_vecMul_eq_zero_and_eq_zero_of_mulVec_eq_zero {𝕜 m b a : Type*} [RCLike 𝕜]
-    [Fintype m] [Fintype b] [Fintype a] (X : Matrix m b 𝕜) (Y : Matrix m a 𝕜)
+theorem exists_unit_vecMul_eq_zero_and_eq_zero_of_mulVec_eq_zero {𝕜 m b a : Type*}
+    [RCLike 𝕜] [Fintype m] [Fintype b] [Fintype a] (X : Matrix m b 𝕜) (Y : Matrix m a 𝕜)
     (hcard : Fintype.card b + Fintype.card a ≤ Fintype.card m)
     {v : b → 𝕜} (hv : v ≠ 0) (hX : X *ᵥ v = 0) :
     ∃ r : m → 𝕜, r ᵥ* X = 0 ∧ r ᵥ* Y = 0 ∧ r ⬝ᵥ star r = 1 := by

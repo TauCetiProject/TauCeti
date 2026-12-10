@@ -74,7 +74,7 @@ theorem exists_indefiniteUnitaryGroup_negative_line_stabilizer {𝕜 p q b a : T
     rw [← fromRows_toRows A, fromRows_mulVec] at h
     exact funext fun j ↦ by simpa using congrFun h (Sum.inr j)
   refine ⟨u, fun Y ↦ ?_⟩
-  obtain ⟨r, hrA, hrY, hr⟩ := A.toRows₂.exists_vecMul_eq_zero_and_eq_zero_of_mulVec_eq_zero
+  obtain ⟨r, hrA, hrY, hr⟩ := A.toRows₂.exists_unit_vecMul_eq_zero_and_eq_zero_of_mulVec_eq_zero
     Y.toRows₂ hcard hv₀ hA
   refine ⟨r, hr, fun z ↦ ⟨negativeLineRotation_mem_unitaryGroup r hr z,
     det_negativeLineRotation r hr z, ?_, ?_⟩⟩
