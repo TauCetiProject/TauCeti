@@ -80,14 +80,6 @@ theorem indep_iSup_comap_of_iIndepFun (hε : StronglyAdapted F ε) (hind : iInde
 
 /-! ### Cylinder sets of the signs -/
 
-/-- A sign of Rademacher law takes each of the values `±1` with probability `1 / 2`. -/
-private theorem measure_preimage_singleton_eq_inv_two {X : Ω → ℝ}
-    (hX : HasLaw X Probability.rademacherMeasure μ) {c : ℝ} (hc : c = 1 ∨ c = -1) :
-    μ (X ⁻¹' {c}) = 2⁻¹ := by
-  rw [← Measure.map_apply_of_aemeasurable hX.aemeasurable (measurableSet_singleton c),
-    hX.map_eq, Probability.rademacherMeasure_singleton]
-  rcases hc with rfl | rfl <;> norm_num
-
 /-- **Future signs are uniform given the present.** If the signs of `s` after time `k` are
 independent of `ℱₖ`, then for `B ∈ ℱₖ` and signs `cⱼ = ±1` prescribed on a set `T ⊆ s` of times
 after `k`, the part of `B` where `εⱼ = cⱼ` for all `j ∈ T` has measure `μ(B) 2⁻ᵀ`. -/
@@ -116,7 +108,8 @@ private theorem measure_inter_setOf_forall_eq (hε : StronglyAdapted F ε)
         hle _ ⟨{c a}, measurableSet_singleton _, rfl⟩
       rw [Set.inter_comm, (Indep_iff _ _ μ).1 (hfut k) _ _ hfut' hB, mul_comm]
       congr 1
-      exact measure_preimage_singleton_eq_inv_two (hlaw a has) (hc a (mem_insert_self a T))
+      exact (hlaw a has).measure_preimage_singleton_of_rademacherMeasure
+        (hc a (mem_insert_self a T))
     have hset : B ∩ {ω | ∀ j ∈ insert a T, ε j ω = c j} =
         (B ∩ {ω | ε a ω = c a}) ∩ {ω | ∀ j ∈ T, ε j ω = c j} := by
       ext ω
@@ -178,23 +171,6 @@ private theorem setLIntegral_eq_sum_mul_measure (hε : StronglyAdapted F ε)
   refine sum_congr rfl fun δ _ ↦ ?_
   rw [lintegral_indicator_const (hC δ), Measure.restrict_apply (hC δ), Set.inter_comm]
 
-/-- A Rademacher sign takes one of the two values `±c` for `c = ±1`, so the parts of a measurable
-set `A` where it equals `c` and `-c` together have the measure of `A`. -/
-private theorem measure_inter_add_measure_inter_neg_eq {X : Ω → ℝ}
-    (hX : HasLaw X Probability.rademacherMeasure μ) (hXm : Measurable X) {A : Set Ω}
-    (hA : MeasurableSet A) {c : ℝ} (hc : c = 1 ∨ c = -1) :
-    μ (A ∩ {ω | X ω = c}) + μ (A ∩ {ω | X ω = -c}) = μ A := by
-  have hdisj : Disjoint (A ∩ {ω | X ω = c}) (A ∩ {ω | X ω = -c}) :=
-    Set.disjoint_left.2 fun ω h₁ h₂ ↦ by
-      have := h₁.2.symm.trans h₂.2
-      rcases hc with h | h <;> rw [h] at this <;> norm_num at this
-  have hpm := Probability.ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hX.map_eq
-  rw [← measure_union hdisj (hA.inter (hXm (measurableSet_singleton _))),
-    ← Set.inter_union_distrib_left,
-    measure_inter_conull (measure_eq_zero_iff_ae_notMem.2 (hpm.mono fun ω hω ↦ ?_))]
-  simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_ofPred_eq, not_not]
-  rcases hc with rfl | rfl <;> rcases hω with h | h <;> simp [h]
-
 /-- **Pairing a sign pattern with its negative.** For `A ∈ ℱₖ` and a set `T ⊆ s` of times
 `≥ k`, the parts of `A` where the signs on `T` are `δ` and `-δ` together have measure
 `2 μ(A) 2⁻ᵀ`. The sign at time `k` may depend on `A`, but it equals one of `±δₖ`. -/
@@ -231,8 +207,8 @@ private theorem measure_inter_add_measure_inter_neg (hε : StronglyAdapted F ε)
     have hT' : T' ⊆ s := (erase_subset k T).trans hTs
     rw [hsplit, hsplit, hcyl hT' δ k _ (hA.inter (hsign _)) hlt,
       hcyl hT' (-δ) k _ (hA.inter (hsign _)) hlt, cubeSign_neg δ k hk, ← add_mul,
-      measure_inter_add_measure_inter_neg_eq (hlaw k (hTs hk)) ((hε k).mono (F.le k)).measurable
-        (F.le k _ hA) (cubeSign_eq_one_or_eq_neg_one T δ k), card_erase_of_mem hk]
+      (hlaw k (hTs hk)).measure_inter_add_measure_inter_neg_of_rademacherMeasure (F.le k _ hA)
+        (cubeSign_eq_one_or_eq_neg_one T δ k), card_erase_of_mem hk]
     -- `2 · 2⁻¹ ^ |T| = 2⁻¹ ^ (|T| - 1)` since `k ∈ T`.
     obtain ⟨n, hn⟩ : ∃ n, T.card = n + 1 := ⟨T.card - 1, by have := card_pos.2 ⟨k, hk⟩; omega⟩
     have h2 : (2 : ℝ≥0∞) * 2⁻¹ = 1 := ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top
@@ -241,22 +217,6 @@ private theorem measure_inter_add_measure_inter_neg (hε : StronglyAdapted F ε)
       _ = 2 * (μ A * (2⁻¹ ^ n * 2⁻¹)) := by ring
   · have hlt : ∀ j ∈ T, k < j := fun j hj ↦ lt_of_le_of_ne (hkT j hj) fun h ↦ hk (h ▸ hj)
     rw [hcyl hTs δ k A hA hlt, hcyl hTs (-δ) k A hA hlt, two_mul]
-
-/-- The `ℝ≥0∞`-valued `p`-th power of a Rademacher moment is the average over the sign cube of the
-`p`-th powers of the extended norms. -/
-private theorem ofReal_rademacherMoment_rpow_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
-    [SeminormedAddCommGroup E] {p : ℝ} (hp : 0 ≤ p) (y : ι → E) :
-    ENNReal.ofReal (rademacherMoment p y) ^ p =
-      2⁻¹ ^ Fintype.card ι * ∑ δ : ι → ℤˣ, ‖∑ i, δ i • y i‖ₑ ^ p := by
-  have hcard : ((univ : Finset (ι → ℤˣ)).card : ℝ) = 2 ^ Fintype.card ι := by
-    rw [card_univ, Fintype.card_fun, Fintype.card_units_int, Nat.cast_pow, Nat.cast_ofNat]
-  rw [ENNReal.ofReal_rpow_of_nonneg (rademacherMoment_nonneg p y) hp, rademacherMoment_rpow,
-    expect_eq_sum_div_card, hcard, ENNReal.ofReal_div_of_pos (by positivity),
-    ENNReal.ofReal_sum_of_nonneg fun δ _ ↦ by positivity, ENNReal.ofReal_pow zero_le_two,
-    ENNReal.ofReal_ofNat, div_eq_mul_inv, mul_comm, ENNReal.inv_pow]
-  congr 1
-  exact sum_congr rfl fun δ _ ↦ by
-    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp]
 
 variable [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 
@@ -299,13 +259,15 @@ theorem setLIntegral_enorm_sum_smul_rpow_eq_mul_rademacherMoment (hε : Strongly
           rw [← sum_mul]
           ring
   rw [hdecomp, (ENNReal.mul_right_inj two_ne_zero ENNReal.ofNat_ne_top).1 hpair, mul_assoc,
-    ofReal_rademacherMoment_rpow_eq hq, Fintype.card_coe]
+    ofReal_rademacherMoment_rpow _ hq, Fintype.card_fun, Fintype.card_units_int, Fintype.card_coe,
+    Nat.cast_pow, Nat.cast_ofNat, ENNReal.inv_pow]
 
 /-! ### The partial sums and their conditional oscillation -/
 
 /-- The partial sums `Sₙ = ∑ j ∈ s, j ≤ n, εⱼ xⱼ` of adapted signs form a strongly adapted
 sequence. -/
-theorem stronglyAdapted_sum_smul (hε : StronglyAdapted F ε) (s : Finset ℤ) (x : ℤ → E) :
+protected theorem _root_.MeasureTheory.StronglyAdapted.sum_smul (hε : StronglyAdapted F ε)
+    (s : Finset ℤ) (x : ℤ → E) :
     StronglyAdapted F fun n ω ↦ ∑ j ∈ s with j ≤ n, ε j ω • x j := fun _ ↦
   Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
     ((hε j).mono (F.mono (mem_filter.1 hj).2)).smul_const (x j)

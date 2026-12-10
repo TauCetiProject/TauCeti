@@ -234,13 +234,14 @@ theorem rademacherMoment_ite_zero_le [NormedSpace ℝ E] {p : ℝ} (hp : 1 ≤ p
 
 /-- **Deleting terms at a positive exponent.** For every `0 < p` in a real normed space, setting
 the coordinates not satisfying `P` to zero at most doubles the `p`-th power of
-`rademacherMoment p`. Writing `U` for the kept part and `V` for the deleted part of a signed sum,
-`2 U = (U + V) + (U - V)`, so `‖U‖ ^ p ≤ ‖U + V‖ ^ p + ‖U - V‖ ^ p`, and flipping the deleted signs
-exchanges `U + V` and `U - V`. For `1 ≤ p` the factor `2` can be dropped
+`rademacherMoment p`. For `1 ≤ p` the factor `2` can be dropped
 (`TauCeti.rademacherMoment_ite_zero_le`). -/
 theorem rademacherMoment_ite_zero_rpow_le_two_mul [NormedSpace ℝ E] {p : ℝ} (hp : 0 < p)
     (P : ι → Prop) [DecidablePred P] (x : ι → E) :
     rademacherMoment p (fun i ↦ if P i then x i else 0) ^ p ≤ 2 * rademacherMoment p x ^ p := by
+  -- Write `U` for the kept part and `V` for the deleted part of a signed sum. Since
+  -- `2 U = (U + V) + (U - V)`, `‖U‖ ^ p ≤ ‖U + V‖ ^ p + ‖U - V‖ ^ p`, and flipping the deleted
+  -- signs by `δ` exchanges `U + V` and `U - V`.
   let δ : ι → ℤˣ := fun i ↦ if P i then 1 else -1
   have hpt (ε : ι → ℤˣ) : ‖∑ i, ε i • (if P i then x i else 0)‖ ^ p ≤
       ‖∑ i, ε i • x i‖ ^ p + ‖∑ i, ε i • δ i • x i‖ ^ p := by
