@@ -24,8 +24,9 @@ cannot be dropped from these implications.
 
 The witness is the ideal `(X i ^ 2 | i ∈ σ)` of the squares of the variables, over a nontrivial
 commutative ring `R`. For every monomial order and every variable `i`, its member `X i ^ 2` has
-the pure power `X i ^ 2` as leading monomial (`TauCeti.exists_degree_eq_single_span_range_X_sq`),
-and the class of `X i` in the quotient is a root of `T ^ 2`, so it is integral over `R`
+the pure power `X i ^ 2` as leading monomial
+(`MonomialOrder.exists_degree_eq_single_span_range_X_sq`), and the class of `X i` in the
+quotient is a root of `T ^ 2`, so it is integral over `R`
 (`TauCeti.isIntegral_quotient_mk_X_span_range_X_sq`). Yet for infinitely many variables the
 quotient is not a finite `R`-module (`TauCeti.not_moduleFinite_quotient_span_range_X_sq`): sending
 `X i` to the square-zero element `(0, single i 1)` of the trivial square-zero extension
@@ -41,8 +42,8 @@ characterises finite sets of variables: `σ` is finite exactly when every quotie
 
 * `TauCeti.not_moduleFinite_quotient_span_range_X_sq`: for infinitely many variables,
   `MvPolynomial σ R ⧸ (X i ^ 2 | i ∈ σ)` is not a finite `R`-module.
-* `TauCeti.exists_degree_eq_single_span_range_X_sq`: for every monomial order and every variable
-  `i`, some nonzero member of `(X i ^ 2 | i ∈ σ)` has leading monomial `X i ^ 2`.
+* `MonomialOrder.exists_degree_eq_single_span_range_X_sq`: for every monomial order and every
+  variable `i`, some nonzero member of `(X i ^ 2 | i ∈ σ)` has leading monomial `X i ^ 2`.
 * `TauCeti.isIntegral_quotient_mk_X_span_range_X_sq`: the class of every variable modulo
   `(X i ^ 2 | i ∈ σ)` is integral.
 * `TauCeti.finite_iff_forall_moduleFinite_quotient_of_isIntegral`: `σ` is finite exactly when
@@ -59,7 +60,7 @@ public section
 
 open MvPolynomial
 
-namespace TauCeti
+namespace MonomialOrder
 
 variable {R σ : Type*}
 
@@ -76,6 +77,12 @@ theorem exists_degree_eq_single_span_range_X_sq [CommSemiring R] [Nontrivial R]
     exact one_ne_zero
   · rw [X_pow_eq_monomial, m.degree_monomial]
     simp
+
+end MonomialOrder
+
+namespace TauCeti
+
+variable {R σ : Type*}
 
 variable [CommRing R]
 
