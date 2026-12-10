@@ -151,6 +151,18 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec {k₁ k₂ l₁ l₂
     star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y) := by
   rw [← mulVec_mulVec, ← mulVec_mulVec, star_mulVec, dotProduct_mulVec]
 
+/-- **The weighted frame identity.** If `c • (Aᴴ * diagonal m * A) = 1`, so that the rows of `A`
+form a scaled tight frame with weights `m`, then
+`star x ⬝ᵥ y = ∑ i, c * (m i * (star ((A *ᵥ x) i) * (A *ᵥ y) i))`. -/
+theorem Matrix.star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one
+    {ι n R : Type*} [Fintype ι] [Fintype n] [DecidableEq ι] [DecidableEq n] [CommSemiring R]
+    [StarRing R] {A : Matrix ι n R} {m : ι → R} {c : R} (hA : c • (Aᴴ * diagonal m * A) = 1)
+    (x y : n → R) : star x ⬝ᵥ y = ∑ i, c * (m i * (star ((A *ᵥ x) i) * (A *ᵥ y) i)) := by
+  conv_lhs => rw [← one_mulVec y, ← hA, smul_mulVec, dotProduct_smul,
+    star_dotProduct_conjTranspose_mul_mul_mulVec]
+  simp only [smul_eq_mul, dotProduct, mulVec_diagonal, Pi.star_apply, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
+
 /-- The sesquilinear form of `B - Gᴴ * A * G` is the form of `B` minus the form of `A` pulled back
 along `G`. For `B = A` and `x = y`, it is the decrement of the form of `A` from `x` to `G *ᵥ x`. -/
 theorem Matrix.star_dotProduct_sub_conjTranspose_mul_mul_mulVec {k l R : Type*} [Fintype k]
