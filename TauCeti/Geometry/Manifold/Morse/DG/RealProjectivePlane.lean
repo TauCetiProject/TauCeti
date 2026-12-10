@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.RealProjectivePlane
 public import TauCeti.Geometry.Manifold.Morse.Boundary.RealProjectivePlane
 public import TauCeti.Geometry.Manifold.Morse.DG.Constant
+public import TauCeti.Geometry.Manifold.Morse.DG.Covering
 
 /-!
-# DG Morse homology of the real projective plane with trivial coefficients
+# DG Morse homology of the real projective plane
 
 On the real projective plane `ℝℙ² = ℙ ℝ (Fin 3 → ℝ)`, the moment function
 `[v] ↦ (∑ i, w i * v i ^ 2) / ∑ i, v i ^ 2` with three distinct weights `w` is a Morse function
@@ -47,6 +49,26 @@ In degree `-2` the DG Morse homology `0` differs from the cohomology `H⁰(ℝ�
 complementary degree: Poincaré duality with untwisted coefficients fails on the nonorientable
 `ℝℙ²`. With coefficients in `ZMod 2` instead, every degree from `0` to `-2` carries `ZMod 2`.
 
+**The double cover.** Evaluate the cocycle into the Moore loops of `ℝℙ²` itself through a map `θ`
+homotopic to the identity, and take as coefficients the chains `C_*(F')` on the fibre of the
+Moore-path replacement of the double cover `S² → ℝℙ²`
+(`TauCeti.RealProjectiveSpace.sphereProjectivizationCover`), the coefficients of the fibration
+theorem of Barraud, Damian, Humilière and Oancea. For pseudo-gradients commuting with the sign
+changes of the homogeneous coordinates, the DG Morse homology is `R` in degrees `0` and `-2` and
+vanishes in all other degrees, over any commutative ring `R`
+(`nonempty_linearEquiv_homology_zero_fibrationLocalSystem_sphereProjectivizationCover`,
+`nonempty_linearEquiv_homology_neg_two_fibrationLocalSystem_sphereProjectivizationCover`,
+`isZero_homology_fibrationLocalSystem_sphereProjectivizationCover`). Through the
+grading `C^{-n} = C_n` this is the homology of the total space `S²` of the cover, as the fibration
+theorem `H_*(B; C_*(F')) ≅ H_*(E)` predicts. Over `ℤ` it is neither the homology `ℤ, ℤ/2, 0` of
+`ℝℙ²` nor the homology `ℤ², (ℤ/2)², 0` that trivial actions on the fibre would give, in degrees
+`0, -1, -2`. The DG Morse homology is the Morse homology with coefficients in the permutation
+local system of the cover
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseComplexCoveringHomologyIso`), whose
+differentials are `±(1 + t)` out of the maximum and `±(1 - t)` out of the saddle, `t` the
+antipode of the fibres
+(`TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.RealProjectivePlane`).
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -57,6 +79,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real`: `H₂ = 0`.
 * `isZero_homology_dgMorseComplex_projectiveMomentFunction_real_of_lt_neg_two_or_pos`: the other
   degrees vanish.
+* `nonempty_linearEquiv_homology_zero_fibrationLocalSystem_sphereProjectivizationCover`,
+  `nonempty_linearEquiv_homology_neg_two_fibrationLocalSystem_sphereProjectivizationCover`,
+  `isZero_homology_fibrationLocalSystem_sphereProjectivizationCover`: with
+  coefficients in the fibre chains of the double cover `S² → ℝℙ²`, the homology is that of `S²`.
 
 ## References
 
@@ -191,6 +217,90 @@ theorem isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real :
       (h.dgMorseComplexConstantHomologyIso hf hdense hθ hc S 𝔬 hS 2)
 
 end Int
+
+/-! ### Coefficients in the fibre chains of the double cover -/
+
+section DoubleCover
+
+open RealProjectiveSpace
+
+variable (hXε : ∀ (ε : Fin 3 → ℤˣ) x,
+    mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) (ε • ·) x (X x) = X (ε • x))
+  {θ : C(ℙ ℝ (Fin 3 → ℝ), TopCat.of (ℙ ℝ (Fin 3 → ℝ)))} {y₀ : TopCat.of (ℙ ℝ (Fin 3 → ℝ))}
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w), θ x = y₀)
+  {R : Type} [CommRing R]
+  (S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) ↦
+    (manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x : ℤ))
+    (hX.morseBrokenTrajectorySpaceComp hc) R)
+  (hS : ∀ (x y : criticalPoints 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (hxy : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) x =
+      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) y + 1)
+    (t : hX.morseBrokenTrajectorySpace c x y),
+    NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) t =
+      hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
+        ((hX.isMorseSmale_projectiveMomentFunction_real
+          (isMorse_projectiveMomentFunction_iff.1 hf)).morseBrokenTrajectorySpaceEquivSlice hf
+            (hdense x y) hxy t))
+  (H : θ.Homotopy (ContinuousMap.id (ℙ ℝ (Fin 3 → ℝ))))
+
+include hXε hS H in
+/-- **`H₀(ℝℙ²; C_*(F')) = R` for the double cover.** For an adapted pseudo-gradient of the moment
+function commuting with the sign changes of the homogeneous coordinates, a twisting chain system
+giving each trajectory between consecutive indices its sign, and its Barraud–Cornea cocycle
+evaluated through a map `θ` homotopic to the identity, the DG Morse homology of degree `0` with
+coefficients in the chains `C_*(F')` on the fibre of the Moore-path replacement of the double cover
+`S² → ℝℙ²` is `R`, over any commutative ring `R`: the homology `H₀(S²)` of the total space. -/
+theorem nonempty_linearEquiv_homology_zero_fibrationLocalSystem_sphereProjectivizationCover :
+    Nonempty ((hX.dgMorseComplex hf hdense hθ hc S
+      (fibrationLocalSystem R (sphereProjectivizationCover 2).hom y₀)).homology 0 ≃ₗ[R] R) := by
+  obtain ⟨e⟩ :=
+    nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectivizationCover hX hXε hf 𝔬 R
+  exact ⟨((hX.isMorseSmale_projectiveMomentFunction_real
+    (isMorse_projectiveMomentFunction_iff.1 hf)).dgMorseComplexCoveringHomologyIso hf
+      hdense hθ hc S 𝔬 hS H (isCoveringMap_sphereProjectivizationCover 2) 0).toLinearEquiv.trans e⟩
+
+include hXε hS H in
+/-- **`H₂(ℝℙ²; C_*(F')) = R` for the double cover.** For an adapted pseudo-gradient of the moment
+function commuting with the sign changes of the homogeneous coordinates, a twisting chain system
+giving each trajectory between consecutive indices its sign, and its Barraud–Cornea cocycle
+evaluated through a map `θ` homotopic to the identity, the DG Morse homology of degree `-2` with
+coefficients in the chains `C_*(F')` on the fibre of the Moore-path replacement of the double cover
+`S² → ℝℙ²` is `R`, over any commutative ring `R`: the homology `H₂(S²)` of the total space, while
+with trivial coefficients `ℤ` the DG Morse homology of degree `-2` vanishes
+(`isZero_homology_neg_two_dgMorseComplex_projectiveMomentFunction_real`). -/
+theorem nonempty_linearEquiv_homology_neg_two_fibrationLocalSystem_sphereProjectivizationCover :
+    Nonempty ((hX.dgMorseComplex hf hdense hθ hc S
+      (fibrationLocalSystem R (sphereProjectivizationCover 2).hom y₀)).homology (-2) ≃ₗ[R] R) := by
+  obtain ⟨e⟩ :=
+    nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjectivizationCover hX hXε hf
+      𝔬 R
+  exact ⟨((hX.isMorseSmale_projectiveMomentFunction_real
+    (isMorse_projectiveMomentFunction_iff.1 hf)).dgMorseComplexCoveringHomologyIso hf
+      hdense hθ hc S 𝔬 hS H (isCoveringMap_sphereProjectivizationCover 2) (-2)).toLinearEquiv.trans
+        e⟩
+
+include hXε hS H in
+/-- **`H_*(ℝℙ²; C_*(F'))` vanishes outside the degrees `0` and `-2` for the double cover.** For an
+adapted pseudo-gradient of the moment function commuting with the sign changes of the homogeneous
+coordinates, a twisting chain system giving each trajectory between consecutive indices its sign,
+and its Barraud–Cornea cocycle evaluated through a map `θ` homotopic to the identity, the DG Morse
+homology with coefficients in the chains `C_*(F')` on the fibre of the Moore-path replacement of
+the double cover `S² → ℝℙ²` vanishes in every degree other than `0` and `-2`, over any commutative
+ring `R`: in degree `-1` it is the homology `H₁(S²) = 0` of the total space. -/
+theorem isZero_homology_fibrationLocalSystem_sphereProjectivizationCover {n : ℤ}
+    (hn₀ : n ≠ 0) (hn₂ : n ≠ -2) :
+    IsZero ((hX.dgMorseComplex hf hdense hθ hc S
+      (fibrationLocalSystem R (sphereProjectivizationCover 2).hom y₀)).homology n) := by
+  set h := hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf)
+  refine IsZero.of_iso ?_ (h.dgMorseComplexCoveringHomologyIso hf hdense hθ hc S 𝔬 hS
+    H (isCoveringMap_sphereProjectivizationCover 2) n)
+  rcases lt_trichotomy n (-1) with hn | rfl | hn
+  · exact h.isZero_homology_twistedMorseComplex_of_lt_neg_finrank hf
+      (by rw [Module.finrank_fin_fun]; omega)
+  · exact isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover hX hXε hf 𝔬 R
+  · exact h.isZero_homology_twistedMorseComplex_of_pos hf (by omega)
+
+end DoubleCover
 
 end IsAdaptedPseudoGradient
 
