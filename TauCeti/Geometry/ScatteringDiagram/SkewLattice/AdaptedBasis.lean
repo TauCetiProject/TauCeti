@@ -536,6 +536,7 @@ private def rankTwoExampleDatum : SkewLatticeDatum (Fin 2 → ℤ) :=
 exhibiting integrality of `{·, κ(n) n}` despite fractional `{e₀, e₁}`. -/
 example :
     ∃ (d : SkewLatticeDatum (Fin 2 → ℤ)),
+      d.form (Pi.single 0 1) (Pi.single 1 1) = 1 / 2 ∧
       d.rayMultiplier (Pi.single 0 1) = 2 ∧
       d.rayMultiplier (Pi.single 1 1) = 4 ∧
       ∀ x, (d.form x (d.rayGenerator (Pi.single 1 1) : Fin 2 → ℤ)).den = 1 := by
@@ -554,8 +555,9 @@ example :
           ← natCast_zsmul] using
           DFunLike.congr_fun (Matrix.diagonal_comp_single
             (fun j ↦ ((![2, 4] : Fin 2 → ℕ) j : ℤ)) i) 1 }
-  refine ⟨rankTwoExampleDatum, ?_, ?_, fun x ↦
+  refine ⟨rankTwoExampleDatum, ?_, ?_, ?_, fun x ↦
     rankTwoExampleDatum.form_rayGenerator_den_eq_one x (by simp [rankTwoExampleDatum])⟩
+  · norm_num [rankTwoExampleDatum, LinearMap.mk₂_apply, Pi.single_apply]
   · simpa [B, b] using B.rayMultiplier_basis 0
   · simpa [B, b] using B.rayMultiplier_basis 1
 

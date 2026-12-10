@@ -27,15 +27,6 @@ open scoped TensorProduct
 
 namespace TensorProduct
 
-/-- Scalar multiples of the base change of a nonzero vector in a flat module distinguish
-the scalars over a field with faithful action of the base ring. -/
-theorem smul_one_tmul_injective {R K M : Type*} [CommRing R] [Field K] [Algebra R K]
-    [FaithfulSMul R K] [AddCommGroup M] [Module R M] [Module.Flat R M] {m : M} (hm : m ≠ 0) :
-    Function.Injective (fun c : K ↦ c • ((1 : K) ⊗ₜ[R] m)) :=
-  smul_left_injective K (by
-    simpa only [TensorProduct.mk_apply, TensorProduct.tmul_zero] using
-      (Module.Flat.tensorProduct_mk_injective R M K).ne hm)
-
 /-- Two lattice vectors, the second nonzero, lie on the same positive ray after scalar
 extension exactly when they have a common positive natural multiple. -/
 theorem exists_pos_smul_one_tmul_iff {R N : Type*} [Field R] [LinearOrder R]

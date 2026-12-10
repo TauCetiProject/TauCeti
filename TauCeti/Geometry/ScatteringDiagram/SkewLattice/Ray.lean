@@ -13,6 +13,7 @@ public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.LinearAlgebra.TensorProduct.IntegralRay
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import Mathlib.Tactic.Linarith
 
 /-!
