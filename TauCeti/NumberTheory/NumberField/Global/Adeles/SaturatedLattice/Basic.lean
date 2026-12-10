@@ -71,8 +71,9 @@ theorem mem_saturatedLattice {U : Submodule E (κ → E)} {H : Matrix ι κ 𝔸
 
 /-- In coordinates given by a basis of `U`, saturation is membership in the adelic column range
 of the basis matrix together with integrality after applying `H`. -/
-theorem _root_.Module.Basis.mem_saturatedLattice_iff_mem_range_mulVecLin {n : Type*} [Fintype n]
-    {U : Submodule E (κ → E)} (b : Module.Basis n E U) {H : Matrix ι κ 𝔸ᶠ[E]} {u : κ → 𝔸ᶠ[E]} :
+theorem _root_.Module.Basis.mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles
+    {n : Type*} [Fintype n] {U : Submodule E (κ → E)} (b : Module.Basis n E U)
+    {H : Matrix ι κ 𝔸ᶠ[E]} {u : κ → 𝔸ᶠ[E]} :
     u ∈ saturatedLattice U H ↔
       u ∈ LinearMap.range
         ((of fun k j ↦ (b j : κ → E) k).map (algebraMap E 𝔸ᶠ[E])).mulVecLin ∧
@@ -209,7 +210,8 @@ theorem isLatticeOfRank_saturatedLattice [Fintype ι] [DecidableEq κ] {U : Subm
   refine isLatticeOfRank_of_forall_mem_iff (x := Matrix.of fun k j ↦ (b j : κ → E) k) ?_ hH
     fun u ↦ ?_
   · exact b.linearIndependent.map' U.subtype U.ker_subtype
-  · rw [b.mem_saturatedLattice_iff_mem_range_mulVecLin, LinearMap.mem_range]
+  · rw [b.mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles,
+      LinearMap.mem_range]
     simp only [mulVecLin_apply]
 
 end NumberField.FiniteAdeleRing

@@ -45,10 +45,10 @@ private theorem conjTranspose_mul_eq_zero_of_col_mem_saturatedLattice
   let X : Matrix κ (Fin (Module.finrank E U)) E := of fun i j ↦ (b j : κ → E) i
   let Y : Matrix κ (Fin (Module.finrank E W)) E := of fun i j ↦ (c j : κ → E) i
   let a := algebraMap E 𝔸ᶠ[E]
-  obtain ⟨P, hBeq : X.map a * P = B⟩ :=
-    exists_mul_eq_of_range_le fun j ↦ (b.mem_saturatedLattice_iff_mem_range_mulVecLin.1 (hB j)).1
-  obtain ⟨Q, hCeq : Y.map a * Q = C⟩ :=
-    exists_mul_eq_of_range_le fun j ↦ (c.mem_saturatedLattice_iff_mem_range_mulVecLin.1 (hC j)).1
+  obtain ⟨P, hBeq : X.map a * P = B⟩ := exists_mul_eq_of_range_le fun j ↦
+    (b.mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles.1 (hB j)).1
+  obtain ⟨Q, hCeq : Y.map a * Q = C⟩ := exists_mul_eq_of_range_le fun j ↦
+    (c.mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles.1 (hC j)).1
   have hXY₀ : Xᴴ * Y = 0 := by
     refine Matrix.ext fun i j ↦ ?_
     rw [Matrix.mul_apply', Matrix.zero_apply]
