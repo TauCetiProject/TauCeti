@@ -52,13 +52,12 @@ index set `s` has mean width `2 m_d ∑ i ∈ s, ‖w i‖`, where `d = finrank 
 theorem meanWidth_sum_segment_neg {ι : Type*} (s : Finset ι) (w : ι → E) :
     meanWidth (∑ i ∈ s, segment ℝ (-w i) (w i)) =
       2 * sphereAbsMean (finrank ℝ E) * ∑ i ∈ s, ‖w i‖ := by
-  have hb (i : ι) : IsBounded (segment ℝ (-w i) (w i)) := by
-    rw [← convexHull_pair]
-    exact isBounded_convexHull.2 (toFinite _).isBounded
+  have hb (i : ι) : IsBounded (segment ℝ (-w i) (w i)) :=
+    Metric.isBounded_closedBall.subset (segment_subset_closedBall_left _ _)
+  have hnorm (i : ι) : ‖-w i - w i‖ = 2 * ‖w i‖ := by
+    rw [show -w i - w i = -((2 : ℝ) • w i) by module, norm_neg, norm_smul, Real.norm_two]
   rw [meanWidth_sum s (fun i _ ↦ ⟨w i, right_mem_segment ℝ _ _⟩) (fun i _ ↦ hb i),
     Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [meanWidth_segment, ← neg_add', norm_neg, ← two_smul ℝ, norm_smul, Real.norm_two]
-  ring
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [meanWidth_segment, hnorm]; ring
 
 end Set

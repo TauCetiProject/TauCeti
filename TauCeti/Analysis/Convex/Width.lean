@@ -179,9 +179,10 @@ theorem widthFunction_le_diam_mul_norm (hK : IsBounded K) (u : E) :
 /-- The width of the segment `[x, y]` in the direction `u` is `|⟪x - y, u⟫|`. -/
 @[simp] theorem widthFunction_segment (x y u : E) :
     widthFunction (segment ℝ x y) u = |⟪x - y, u⟫| := by
+  have h (a b : ℝ) : max a b + max (-a) (-b) = |a - b| := by
+    rw [max_neg_neg, ← sub_eq_add_neg, max_sub_min_eq_abs']
   rw [widthFunction_def, realSupportFunction_segment, realSupportFunction_segment,
-    inner_neg_right, inner_neg_right, max_neg_neg, ← sub_eq_add_neg, max_sub_min_eq_abs',
-    inner_sub_left]
+    inner_neg_right, inner_neg_right, h, inner_sub_left]
 
 end Set
 
