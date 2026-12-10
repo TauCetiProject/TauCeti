@@ -90,17 +90,6 @@ theorem generatorBicategory_whiskerRight {f f' : a ⟶ b} (η : f ⟶ f') (g : b
   erw [compFunctor_map_hom]
   rfl
 
-private theorem singletonFunctor_mapIso_hom {a b : O} {f g : @Quiver.Hom O H a b}
-    (e : @Iso ((⟨a⟩ : R.GeneratorBicategory) ⟶ ⟨b⟩) inferInstance f g) :
-    ((D.singletonFunctor a b).mapIso e).hom = e.hom.hom :=
-  rfl
-
-private theorem horizontalBicategory_eqToHom_cell {a b : O}
-    {p q : (⟨a⟩ : D.HorizontalBicategory) ⟶ ⟨b⟩} (h : p = q) :
-    (eqToHom h).cell = (D.vId p.edge).cast rfl (congrArg HorizontalGlobular.edge h) rfl rfl := by
-  cases h
-  rfl
-
 /-- Mapping a left-whiskered isomorphism of generators into horizontal globular paths conjugates
 left-whiskered path pasting by the chosen binary comparisons. -/
 theorem singletonFunctor_mapIso_whiskerLeftIso {a b c : O} (f : @Quiver.Hom O H a b)
@@ -114,13 +103,14 @@ theorem singletonFunctor_mapIso_whiskerLeftIso {a b c : O} (f : @Quiver.Hom O H 
         R.mulIso f g' := by
   apply Iso.ext
   apply HorizontalGlobular.hom_ext
-  rw [singletonFunctor_mapIso_hom, Bicategory.whiskerLeftIso_hom,
-    BicategoryInductionData.whiskerLeft_hom]
+  -- `GeneratorBicategory`'s hom-category is definitionally `D.HorizontalGenerator`.
+  erw [Functor.mapIso_hom, inducedFunctor_map]
+  rw [Bicategory.whiskerLeftIso_hom, BicategoryInductionData.whiskerLeft_hom]
   dsimp only [inductionData, CategoryStruct.comp]
   simp only [Iso.symm_hom, Iso.symm_inv, Iso.trans_hom, HorizontalGlobular.comp_cell,
-    hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell, singletonFunctor_mapIso_hom]
+    hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell]
   -- `e.hom.hom` uses the `HorizontalGlobular` edge endpoints rather than `HorizontalBicategory`.
-  erw [HorizontalBicategory.whiskerLeft_cell]
+  erw [Functor.mapIso_hom, inducedFunctor_map, HorizontalBicategory.whiskerLeft_cell]
 
 /-- Mapping a right-whiskered isomorphism of generators into horizontal globular paths conjugates
 right-whiskered path pasting by the chosen binary comparisons. -/
@@ -135,13 +125,14 @@ theorem singletonFunctor_mapIso_whiskerRightIso {a b c : O} {f f' : @Quiver.Hom 
         R.mulIso f' g := by
   apply Iso.ext
   apply HorizontalGlobular.hom_ext
-  rw [singletonFunctor_mapIso_hom, Bicategory.whiskerRightIso_hom,
-    BicategoryInductionData.whiskerRight_hom]
+  -- `GeneratorBicategory`'s hom-category is definitionally `D.HorizontalGenerator`.
+  erw [Functor.mapIso_hom, inducedFunctor_map]
+  rw [Bicategory.whiskerRightIso_hom, BicategoryInductionData.whiskerRight_hom]
   dsimp only [inductionData, CategoryStruct.comp]
   simp only [Iso.symm_hom, Iso.symm_inv, Iso.trans_hom, HorizontalGlobular.comp_cell,
-    hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell, singletonFunctor_mapIso_hom]
+    hCompIso_hom_cell, Iso.refl_hom, HorizontalGlobular.id_cell]
   -- `e.hom.hom` uses the `HorizontalGlobular` edge endpoints rather than `HorizontalBicategory`.
-  erw [HorizontalBicategory.whiskerRight_cell]
+  erw [Functor.mapIso_hom, inducedFunctor_map, HorizontalBicategory.whiskerRight_cell]
 
 /-- The singleton image of the induced left unitor expands through the binary and nullary
 comparisons and the left path-identity transport. -/
@@ -155,12 +146,15 @@ theorem singletonFunctor_mapIso_leftUnitor {a b : O} (f : @Quiver.Hom O H a b) :
           (Category.id_comp (self := pathCategory O H) (@Quiver.Hom.toPath O H a b f))) := by
   apply Iso.ext
   apply HorizontalGlobular.hom_ext
-  rw [singletonFunctor_mapIso_hom, BicategoryInductionData.leftUnitor_hom_hom]
+  -- `GeneratorBicategory`'s hom-category is definitionally `D.HorizontalGenerator`.
+  erw [Functor.mapIso_hom, inducedFunctor_map]
+  rw [BicategoryInductionData.leftUnitor_hom_hom]
   dsimp only [inductionData, CategoryStruct.id, CategoryStruct.comp]
   simp only [Bicategory.Strict.leftUnitor_eqToIso, eqToIso.hom, Iso.symm_hom, Iso.trans_hom,
     HorizontalGlobular.comp_cell, HorizontalBicategory.whiskerRight_cell, hCompIso_hom_cell,
-    Iso.refl_hom, HorizontalGlobular.id_cell, horizontalBicategory_eqToHom_cell,
-    HorizontalGlobular.eqToHom_cell]
+    Iso.refl_hom, HorizontalGlobular.id_cell, HorizontalGlobular.eqToHom_cell]
+  -- `HorizontalBicategory.homCategory` is definitionally `D.instCategoryHorizontalGlobular`.
+  erw [HorizontalGlobular.eqToHom_cell]
 
 /-- The singleton image of the induced right unitor expands through the binary and nullary
 comparisons and the right path-identity transport. -/
@@ -174,12 +168,15 @@ theorem singletonFunctor_mapIso_rightUnitor {a b : O} (f : @Quiver.Hom O H a b) 
           (Category.comp_id (self := pathCategory O H) (@Quiver.Hom.toPath O H a b f))) := by
   apply Iso.ext
   apply HorizontalGlobular.hom_ext
-  rw [singletonFunctor_mapIso_hom, BicategoryInductionData.rightUnitor_hom_hom]
+  -- `GeneratorBicategory`'s hom-category is definitionally `D.HorizontalGenerator`.
+  erw [Functor.mapIso_hom, inducedFunctor_map]
+  rw [BicategoryInductionData.rightUnitor_hom_hom]
   dsimp only [inductionData, CategoryStruct.id, CategoryStruct.comp]
   simp only [Bicategory.Strict.rightUnitor_eqToIso, eqToIso.hom, Iso.symm_hom, Iso.trans_hom,
     HorizontalGlobular.comp_cell, HorizontalBicategory.whiskerLeft_cell, hCompIso_hom_cell,
-    Iso.refl_hom, HorizontalGlobular.id_cell, horizontalBicategory_eqToHom_cell,
-    HorizontalGlobular.eqToHom_cell]
+    Iso.refl_hom, HorizontalGlobular.id_cell, HorizontalGlobular.eqToHom_cell]
+  -- `HorizontalBicategory.homCategory` is definitionally `D.instCategoryHorizontalGlobular`.
+  erw [HorizontalGlobular.eqToHom_cell]
 
 /-- The singleton image of the induced associator expands through the four binary comparisons and
 the path-associativity transport. -/
@@ -199,12 +196,16 @@ theorem singletonFunctor_mapIso_associator {a b c d : O}
         R.mulIso f (R.mul g h) := by
   apply Iso.ext
   apply HorizontalGlobular.hom_ext
-  rw [singletonFunctor_mapIso_hom, BicategoryInductionData.associator_hom_hom]
+  -- `GeneratorBicategory`'s hom-category is definitionally `D.HorizontalGenerator`.
+  erw [Functor.mapIso_hom, inducedFunctor_map]
+  rw [BicategoryInductionData.associator_hom_hom]
   dsimp only [inductionData, CategoryStruct.comp]
   simp only [Bicategory.Strict.associator_eqToIso, eqToIso.hom, Iso.symm_hom, Iso.symm_inv,
     Iso.trans_hom, HorizontalGlobular.comp_cell, HorizontalBicategory.whiskerLeft_cell,
     HorizontalBicategory.whiskerRight_cell, hCompIso_hom_cell, Iso.refl_hom,
-    HorizontalGlobular.id_cell, horizontalBicategory_eqToHom_cell, HorizontalGlobular.eqToHom_cell]
+    HorizontalGlobular.id_cell, HorizontalGlobular.eqToHom_cell]
+  -- `HorizontalBicategory.homCategory` is definitionally `D.instCategoryHorizontalGlobular`.
+  erw [HorizontalGlobular.eqToHom_cell]
 
 end HorizontalRepresentation
 

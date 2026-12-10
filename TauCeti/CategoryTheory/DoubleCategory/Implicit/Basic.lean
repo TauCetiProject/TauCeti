@@ -241,13 +241,6 @@ theorem repIso_cons_nil {a b : O} (f : @Quiver.Hom O H a b) :
     R.repIso (@Quiver.Path.cons O H a a b (@Quiver.Path.nil O H a) f) = Iso.refl _ :=
   (rfl)
 
-/-- The recursive comparison of a singleton path `f.toPath` is its identity. -/
-@[simp]
-theorem repIso_toPath {a b : O} (f : @Quiver.Hom O H a b) :
-    R.repIso (@Quiver.Hom.toPath O H a b f) =
-      Iso.refl (⟨@Quiver.Hom.toPath O H a b f⟩ : D.HorizontalGlobular a b) :=
-  (rfl)
-
 /-- The recursive comparison of a nonempty path `p ++ [g]` followed by a generator `f` is the
 comparison of `p ++ [g]`, whiskered by `[f]`, followed by the binary comparison. -/
 @[simp]

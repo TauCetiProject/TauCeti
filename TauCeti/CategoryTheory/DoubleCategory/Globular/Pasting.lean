@@ -179,9 +179,9 @@ theorem hCompIso_self_symm_left (ep : D.HorizontalIso p p') (q : Edge H b c) :
     D.hCompIso ep (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) ≪≫
       D.hCompIso ep.symm (Iso.refl (⟨q⟩ : D.HorizontalGlobular b c)) =
         Iso.refl _ := by
-  rw [← D.hCompIso_trans, Iso.self_symm_id, Iso.refl_trans, D.hCompIso_refl_right,
-    Functor.mapIso_refl]
-  rfl
+  apply Iso.ext
+  simp only [Iso.trans_hom, hCompIso_hom, Iso.symm_hom, Iso.refl_hom, ← D.hCompHom_comp,
+    Iso.hom_inv_id, Category.id_comp, D.id_hCompHom_id]
 
 /-- Reassociated form of `hCompIso_self_symm_left`. -/
 theorem hCompIso_self_symm_left_assoc {s : Edge H a c}
@@ -197,9 +197,9 @@ theorem hCompIso_self_symm_right (p : Edge H a b) (eq : D.HorizontalIso q q') :
     D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq ≪≫
       D.hCompIso (Iso.refl (⟨p⟩ : D.HorizontalGlobular a b)) eq.symm =
         Iso.refl _ := by
-  rw [← D.hCompIso_trans, Iso.refl_trans, Iso.self_symm_id, D.hCompIso_refl_right,
-    Functor.mapIso_refl]
-  rfl
+  apply Iso.ext
+  simp only [Iso.trans_hom, hCompIso_hom, Iso.symm_hom, Iso.refl_hom, ← D.hCompHom_comp,
+    Iso.hom_inv_id, Category.id_comp, D.id_hCompHom_id]
 
 /-- Reassociated form of `hCompIso_self_symm_right`. -/
 theorem hCompIso_self_symm_right_assoc {s : Edge H a c}

@@ -205,9 +205,13 @@ theorem changeTop_repIso_comp {a b c d e f : O}
       (D.changeTop (R.mulIso (R.rep p) (R.rep q))
         (D.hComp (D.changeTop (R.repIso p) α) (D.changeTop (R.repIso q) β))).cast
           (congrArg (@Quiver.Hom.toPath O H a c) (R.rep_comp p q).symm) rfl rfl rfl := by
-  rw [R.changeTop_repIso_comp_eq_changeTop_repCompIso_symm, R.repCompIso_eq_eqToIso]
-  erw [eqToIso_map,
-    D.changeTop_eqToIso (congrArg (D.singletonFunctor a c).obj (R.rep_comp p q).symm)]
+  rw [R.changeTop_repIso_comp_eq_changeTop_repCompIso_symm, R.repCompIso_eq_eqToIso,
+    eqToIso_map]
+  -- `(eqToIso h).symm` is defeq to `eqToIso h.symm`, and `singletonFunctor.obj` is `⟨·.toPath⟩`.
+  rw [show (eqToIso (congrArg (D.singletonFunctor a c).obj (R.rep_comp p q))).symm =
+      eqToIso (congrArg HorizontalGlobular.mk (congrArg (@Quiver.Hom.toPath O H a c)
+        (R.rep_comp p q).symm)) from rfl,
+    D.changeTop_eqToIso]
 
 /-- Reducing the bottom of a horizontal pasting agrees with reducing both
 bottoms before pasting and applying the binary comparison. -/
@@ -220,8 +224,12 @@ theorem changeBottom_repIso_comp {a b c d e f : O}
       (D.changeBottom (R.mulIso (R.rep r) (R.rep t))
         (D.hComp (D.changeBottom (R.repIso r) α) (D.changeBottom (R.repIso t) β))).cast
           rfl (congrArg (@Quiver.Hom.toPath O H d f) (R.rep_comp r t).symm) rfl rfl := by
-  rw [R.changeBottom_repIso_comp_eq_changeBottom_repCompIso_symm, R.repCompIso_eq_eqToIso]
-  erw [eqToIso_map,
-    D.changeBottom_eqToIso (congrArg (D.singletonFunctor d f).obj (R.rep_comp r t).symm)]
+  rw [R.changeBottom_repIso_comp_eq_changeBottom_repCompIso_symm, R.repCompIso_eq_eqToIso,
+    eqToIso_map]
+  -- `(eqToIso h).symm` is defeq to `eqToIso h.symm`, and `singletonFunctor.obj` is `⟨·.toPath⟩`.
+  rw [show (eqToIso (congrArg (D.singletonFunctor d f).obj (R.rep_comp r t))).symm =
+      eqToIso (congrArg HorizontalGlobular.mk (congrArg (@Quiver.Hom.toPath O H d f)
+        (R.rep_comp r t).symm)) from rfl,
+    D.changeBottom_eqToIso]
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation
