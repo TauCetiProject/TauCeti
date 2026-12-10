@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Friedrichs.TimeDifference
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Interpolation.Time
 import TauCeti.Algebra.Order.Floor.Semifield
-import TauCeti.Analysis.Matrix.DotProduct.Norm
+import TauCeti.Analysis.Normed.Group.Pi
 import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Restriction.Coefficients
 
 /-!
@@ -48,13 +48,14 @@ variable {n N : ℕ}
 
 /-- Bounds on the difference quotients of order at most `3` of `v` bound the pair
 `(v, (D₊ᵢ v)ᵢ)` and, after multiplication by the mesh, its forward differences. -/
-private theorem norm_pair_le {h K : ℝ} (hh : 0 < h) (hK : 0 ≤ K) {v : State n N}
+private theorem norm_pair_le {h K : ℝ} (hh : 0 < h) {v : State n N}
     (hv : ∀ β : Fin n → ℕ, ∑ i, β i ≤ 3 → ∀ j, ‖fwdQuotPow h β v j‖ ≤ K) :
     (∀ j, ‖((v j, fun i ↦ fwdQuot h (Pi.single i 1) v j) :
       (Fin N → ℝ) × (Fin n → Fin N → ℝ))‖ ≤ K) ∧
     ∀ i j, ‖((v (j + Pi.single i 1), fun i' ↦ fwdQuot h (Pi.single i' 1) v (j + Pi.single i 1)) -
       (v j, fun i' ↦ fwdQuot h (Pi.single i' 1) v j) :
         (Fin N → ℝ) × (Fin n → Fin N → ℝ))‖ ≤ K * h := by
+  have hK : 0 ≤ K := (norm_nonneg _).trans (hv 0 (by simp) 0)
   have hd {w : State n N} (d j : Fin n → ℤ) {B : ℝ} (hB : ‖fwdQuot h d w j‖ ≤ B) :
       ‖w (j + d) - w j‖ ≤ B * h := by
     rw [← smul_fwdQuot_apply hh.ne', norm_smul, Real.norm_of_nonneg hh.le, mul_comm]
@@ -71,12 +72,13 @@ private theorem norm_pair_le {h K : ℝ} (hh : 0 < h) (hK : 0 ≤ K) {v : State 
 
 /-- Bounds on the difference quotients of order at most `1` of the increment `w − v` bound the
 increment of the pair `(v, (D₊ᵢ v)ᵢ)`. -/
-private theorem norm_pair_sub_le {h M : ℝ} (hM : 0 ≤ M) {v w : State n N}
+private theorem norm_pair_sub_le {h M : ℝ} {v w : State n N}
     (hvw : ∀ β : Fin n → ℕ, ∑ i, β i ≤ 1 → ∀ j, ‖fwdQuotPow h β (w - v) j‖ ≤ M)
     (j : Fin n → ℤ) :
     ‖((w j, fun i ↦ fwdQuot h (Pi.single i 1) w j) -
       (v j, fun i ↦ fwdQuot h (Pi.single i 1) v j) :
         (Fin N → ℝ) × (Fin n → Fin N → ℝ))‖ ≤ M := by
+  have hM : 0 ≤ M := (norm_nonneg _).trans (hvw 0 (by simp) j)
   have hsub (β : Fin n → ℕ) :
       fwdQuotPow h β (w - v) j = fwdQuotPow h β w j - fwdQuotPow h β v j := by
     rw [map_sub, Finsupp.sub_apply]
@@ -245,16 +247,8 @@ theorem exists_strictMono_tendstoUniformlyOn_friedrichsIter (hn : n ≠ 0) (hμ 
   · exact ⟨id, strictMono_id, 0, 0, by simp [Icc_eq_empty_of_lt hT, tendstoUniformlyOn_empty]⟩
   set K := Real.exp ((n * |Λ| / 2 + friedrichsOrderConst n (n + 3) |Λ|) * (T + 1 + μ)) *
     (U + (T + 1 + μ) * G)
-  have hG : 0 ≤ G := (higherGridNorm_nonneg _ _ _).trans (hg 0 0)
-  have hK0 : 0 ≤ K := mul_nonneg (Real.exp_pos _).le (add_nonneg
-    ((higherGridNorm_nonneg _ _ _).trans (hu₀ 0)) (mul_nonneg (by linarith) hG))
   set M := ((multiIndicesLE (Fin n) (n + 1)).card * (1 / (2 * μ) + n * |Λ|) +
     friedrichsOrderConst n (n + 1) |Λ|) * K + G
-  have hM0 (l : ℕ) : 0 ≤ M * (μ * h l) := by
-    have := friedrichsOrderConst_nonneg n (n + 1) (abs_nonneg Λ)
-    have := mul_nonneg (Nat.cast_nonneg n) (abs_nonneg Λ)
-    have := (hh l).1
-    positivity
   set u : ℕ → ℕ → State n N := fun l ↦ friedrichsIter (h l) (μ * h l) (a l) (b l) (g l) (u₀ l)
   have hk (l : ℕ) : 0 < μ * h l := mul_pos hμ (hh l).1
   have hN (l : ℕ) {m : ℕ} (hm : m ≤ ⌈(T + 1) / (μ * h l)⌉₊) : m * (μ * h l) ≤ T + 1 + μ * h l :=
@@ -270,9 +264,9 @@ theorem exists_strictMono_tendstoUniformlyOn_friedrichsIter (hn : n ≠ 0) (hμ 
     (v := fun l m j ↦ (u l m j, fun i ↦ fwdQuot (h l) (Pi.single i 1) (u l m) j))
     (fun l ↦ (hh l).1) hk
     (fun l ↦ le_ceil_div_mul (hk l))
-    (fun l m hm ↦ (norm_pair_le (hh l).1 hK0 (hb l hm).1).1)
-    (fun l m hm ↦ (norm_pair_le (hh l).1 hK0 (hb l hm).1).2)
-    (fun l m hm ↦ norm_pair_sub_le (hM0 l) (hb l hm.le).2)
+    (fun l m hm ↦ (norm_pair_le (hh l).1 (hb l hm).1).1)
+    (fun l m hm ↦ (norm_pair_le (hh l).1 (hb l hm).1).2)
+    (fun l m hm ↦ norm_pair_sub_le (hb l hm.le).2)
     (fun l m hm j hj i ↦ mul_abs_add_one_le_of_friedrichsIter_ne_zero hμ (hh l) (hJ l)
       (hu₀s l) (hgs l) (hN l hm) (by
         by_contra! H
