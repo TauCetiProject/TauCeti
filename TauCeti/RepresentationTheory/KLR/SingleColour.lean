@@ -83,138 +83,9 @@ theorem e_eq_one [Subsingleton I] (i : Fin n → I) : e (P := P) i = 1 := by
   simpa only [Finset.univ_unique, Finset.sum_singleton,
     Subsingleton.elim (default : Fin n → I) i] using (sum_e (P := P) (n := n))
 
-section Unique
+section
 
-variable [Unique I]
-
-/-- With one colour, the unit, the dots and the negative divided differences of the nilHecke
-algebra satisfy the quiver Hecke relations. -/
-private theorem relations_nilHecke :
-    Relations (P := P) (fun _ => (1 : NilHeckeAlgebra k n)) NilHeckeAlgebra.x
-      (fun r => -NilHeckeAlgebra.d r) where
-  idempotents i j := by simp [Subsingleton.elim i j]
-  sum_idempotents := by simp
-  dot_idempotent _ _ := by simp
-  crossing_idempotent _ _ := by simp
-  dots r s := (NilHeckeAlgebra.commute_x r s).eq
-  distant_dot r s h₀ h₁ := by
-    simpa using (NilHeckeAlgebra.commute_d_x r s h₀ h₁).neg_left.eq
-  distant_crossing h := by
-    simpa using (NilHeckeAlgebra.commute_d (.inl h)).neg_left.neg_right.eq
-  psi_mul_y r i := by
-    obtain rfl := Subsingleton.elim i fun _ => default
-    simp only [ite_true, mul_one]
-    linear_combination (norm := noncomm_ring) NilHeckeAlgebra.x_mul_d (R := k) r
-  y_mul_psi r i := by
-    obtain rfl := Subsingleton.elim i fun _ => default
-    simp only [ite_true, mul_one]
-    linear_combination (norm := noncomm_ring) NilHeckeAlgebra.d_mul_x (R := k) r
-  quadratic r i := by
-    obtain rfl := Subsingleton.elim i fun _ => default
-    simp
-  braid h i := by
-    obtain rfl := Subsingleton.elim i fun _ => default
-    simp [NilHeckeAlgebra.d_braid (.inl h)]
-
-/-- With one colour, the dots and the negative crossings satisfy the nilHecke relations. -/
-private theorem nilHeckeRelations :
-    NilHeckeAlgebra.Relations (y (P := P) (n := n)) (fun r => -psi r) where
-  dots r s := commute_y r s
-  square r := by simpa using psi_mul_self_mul_e (P := P) r fun _ => default
-  distant h := (commute_psi (.inl h)).neg_left.neg_right
-  braid {r s} h := by
-    have hb := psi_braid (P := P) h fun _ => default
-    simp only [e_eq_one, mul_one, Parameters.braidPolynomial_self, map_zero, ite_self] at hb
-    simpa using congrArg Neg.neg (sub_eq_zero.mp hb).symm
-  commute_d_x r s h₀ h₁ := (commute_psi_y r s h₀ h₁).neg_left
-  x_mul_d r := by
-    have h := psi_mul_y (P := P) r fun _ => default
-    simp only [e_eq_one, mul_one, ite_true] at h
-    linear_combination (norm := noncomm_ring) h
-  d_mul_x r := by
-    have h := y_mul_psi (P := P) r fun _ => default
-    simp only [e_eq_one, mul_one, ite_true] at h
-    linear_combination (norm := noncomm_ring) h
-
-/-- The one-colour quiver Hecke algebra is the nilHecke algebra, with negative crossings. -/
-def nilHeckeEquiv : QuiverHeckeAlgebra P n ≃ₐ[k] NilHeckeAlgebra k n :=
-  AlgEquiv.ofAlgHom (lift _ _ _ (relations_nilHecke P n))
-    (NilHeckeAlgebra.lift _ _ (nilHeckeRelations P n))
-    (NilHeckeAlgebra.hom_ext (fun r => by simp) (fun r => by simp))
-    (hom_ext (fun i => by simp) (fun r => by simp) (fun r => by simp))
-
-@[simp]
-theorem nilHeckeEquiv_y (r : Fin n) :
-    nilHeckeEquiv P n (y r) = NilHeckeAlgebra.x r := by
-  simp [nilHeckeEquiv]
-
-@[simp]
-theorem nilHeckeEquiv_psi (r : Fin (n - 1)) :
-    nilHeckeEquiv P n (psi r) = -NilHeckeAlgebra.d r := by
-  simp [nilHeckeEquiv]
-
-@[simp]
-theorem nilHeckeEquiv_symm_x (r : Fin n) :
-    (nilHeckeEquiv P n).symm (NilHeckeAlgebra.x r) = y r := by
-  simp [nilHeckeEquiv]
-
-@[simp]
-theorem nilHeckeEquiv_symm_d (r : Fin (n - 1)) :
-    (nilHeckeEquiv P n).symm (NilHeckeAlgebra.d r) = -psi r := by
-  simp [nilHeckeEquiv]
-
-end Unique
-
-variable (c : I)
-
-/-- The idempotent of a constant colour sequence is central, since crossings fix the constant
-sequence. -/
-theorem isMulCentral_e_const : IsMulCentral (e (P := P) (fun _ : Fin n => c)) := by
-  simpa [rangeIdempotent_of_unique, Function.Embedding.punit] using
-    (isMulCentral_rangeIdempotent P (Function.Embedding.punit c : Unit ↪ I))
-
-/-- The map from the quiver Hecke algebra to the nilHecke algebra that kills every sequence
-idempotent except that of the constant sequence `cⁿ`, and sends dots to dots and crossings to
-negative divided differences: the restriction to the colour `c`, followed by `nilHeckeEquiv`. -/
-def toNilHecke : QuiverHeckeAlgebra P n →ₐ[k] NilHeckeAlgebra k n :=
-  (nilHeckeEquiv (P.restrict (Function.Embedding.punit c : Unit ↪ I)) n).toAlgHom.comp
-    (restrictColors (Function.Embedding.punit c : Unit ↪ I)
-      (fun i j => (P.Q_restrict (Function.Embedding.punit c : Unit ↪ I) i j).symm))
-
-@[simp]
-theorem toNilHecke_e (i : Fin n → I) :
-    toNilHecke P n c (e i) = if i = (fun _ => c) then 1 else 0 := by
-  split_ifs with hi
-  · subst hi
-    rw [toNilHecke, AlgHom.comp_apply]
-    have he : e (P := P) (fun _ : Fin n => c) =
-        rangeIdempotent P (Function.Embedding.punit c : Unit ↪ I) := by
-      simpa only [Function.Embedding.punit, Function.Embedding.coeFn_mk] using
-        (rangeIdempotent_of_unique P (Function.Embedding.punit c : Unit ↪ I)).symm
-    rw [he, restrictColors_rangeIdempotent, map_one]
-  · have hi' : ∃ r, i r ∉ Set.range (Function.Embedding.punit c : Unit ↪ I) := by
-      simpa [Function.Embedding.punit, funext_iff] using hi
-    simp [toNilHecke, restrictColors_e_eq_zero _ _ hi']
-
-@[simp]
-theorem toNilHecke_y (r : Fin n) :
-    toNilHecke P n c (y r) = NilHeckeAlgebra.x r := by
-  simp [toNilHecke]
-
-@[simp]
-theorem toNilHecke_psi (r : Fin (n - 1)) :
-    toNilHecke P n c (psi r) = -NilHeckeAlgebra.d r := by
-  simp [toNilHecke]
-
-/-- The idempotent of the constant sequence goes to the unit. -/
-theorem toNilHecke_e_const : toNilHecke P n c (e fun _ => c) = 1 := by
-  simp
-
-section Blocks
-
-open Polynomial
-
-variable {P n} {B : Type*} [Ring B] [Algebra k B]
+variable {P n}
 
 /-- The nilHecke relations on a block of equal colours. Let `i` have equal colours at the strands
 `p + r` and `p + r + 1` for every `r < m - 1`. An algebra map `Θ` on a subalgebra containing the
@@ -269,6 +140,138 @@ private theorem relations_block {C : Type*} [Ring C] [Algebra k C] {i : Fin n �
     have hq := y_mul_psi (P := P) ⟨p + r, hcr r⟩ i
     simp only [hcol r, ↓reduceIte] at hq
     linear_combination (norm := noncomm_ring) hq
+
+end
+
+section Unique
+
+variable [Unique I]
+
+/-- With one colour, the unit, the dots and the negative divided differences of the nilHecke
+algebra satisfy the quiver Hecke relations. -/
+private theorem relations_nilHecke :
+    Relations (P := P) (fun _ => (1 : NilHeckeAlgebra k n)) NilHeckeAlgebra.x
+      (fun r => -NilHeckeAlgebra.d r) where
+  idempotents i j := by simp [Subsingleton.elim i j]
+  sum_idempotents := by simp
+  dot_idempotent _ _ := by simp
+  crossing_idempotent _ _ := by simp
+  dots r s := (NilHeckeAlgebra.commute_x r s).eq
+  distant_dot r s h₀ h₁ := by
+    simpa using (NilHeckeAlgebra.commute_d_x r s h₀ h₁).neg_left.eq
+  distant_crossing h := by
+    simpa using (NilHeckeAlgebra.commute_d (.inl h)).neg_left.neg_right.eq
+  psi_mul_y r i := by
+    obtain rfl := Subsingleton.elim i fun _ => default
+    simp only [ite_true, mul_one]
+    linear_combination (norm := noncomm_ring) NilHeckeAlgebra.x_mul_d (R := k) r
+  y_mul_psi r i := by
+    obtain rfl := Subsingleton.elim i fun _ => default
+    simp only [ite_true, mul_one]
+    linear_combination (norm := noncomm_ring) NilHeckeAlgebra.d_mul_x (R := k) r
+  quadratic r i := by
+    obtain rfl := Subsingleton.elim i fun _ => default
+    simp
+  braid h i := by
+    obtain rfl := Subsingleton.elim i fun _ => default
+    simp [NilHeckeAlgebra.d_braid (.inl h)]
+
+/-- With one colour, the dots and the negative crossings satisfy the nilHecke relations. -/
+private theorem nilHeckeRelations :
+    NilHeckeAlgebra.Relations (y (P := P) (n := n)) (fun r => -psi r) := by
+  simpa using relations_block (P := P) (n := n) (i := fun _ => default) (p := 0)
+    (m := n) (by omega) (fun r => by simp) (fun _ => rfl)
+    (S := ⊤) (fun _ => Algebra.mem_top) (fun _ => Algebra.mem_top)
+    (⊤ : Subalgebra k (QuiverHeckeAlgebra P n)).val
+    (fun h => by simpa only [e_eq_one, mul_one, Subalgebra.coe_val] using h)
+
+/-- The one-colour quiver Hecke algebra is the nilHecke algebra, with negative crossings. -/
+def nilHeckeEquiv : QuiverHeckeAlgebra P n ≃ₐ[k] NilHeckeAlgebra k n :=
+  AlgEquiv.ofAlgHom (lift _ _ _ (relations_nilHecke P n))
+    (NilHeckeAlgebra.lift _ _ (nilHeckeRelations P n))
+    (NilHeckeAlgebra.hom_ext (fun r => by simp) (fun r => by simp))
+    (hom_ext (fun i => by simp) (fun r => by simp) (fun r => by simp))
+
+@[simp]
+theorem nilHeckeEquiv_y (r : Fin n) :
+    nilHeckeEquiv P n (y r) = NilHeckeAlgebra.x r := by
+  simp [nilHeckeEquiv]
+
+@[simp]
+theorem nilHeckeEquiv_psi (r : Fin (n - 1)) :
+    nilHeckeEquiv P n (psi r) = -NilHeckeAlgebra.d r := by
+  simp [nilHeckeEquiv]
+
+@[simp]
+theorem nilHeckeEquiv_symm_x (r : Fin n) :
+    (nilHeckeEquiv P n).symm (NilHeckeAlgebra.x r) = y r := by
+  simp [nilHeckeEquiv]
+
+@[simp]
+theorem nilHeckeEquiv_symm_d (r : Fin (n - 1)) :
+    (nilHeckeEquiv P n).symm (NilHeckeAlgebra.d r) = -psi r := by
+  simp [nilHeckeEquiv]
+
+end Unique
+
+variable (c : I)
+
+/-- The idempotent of a constant colour sequence is central, since crossings fix the constant
+sequence. -/
+theorem isMulCentral_e_const : IsMulCentral (e (P := P) (fun _ : Fin n => c)) := by
+  simpa [rangeIdempotent_of_unique, Function.Embedding.punit] using
+    (isMulCentral_rangeIdempotent P (Function.Embedding.punit c : Unit ↪ I))
+
+/-- The map from the quiver Hecke algebra to the nilHecke algebra that kills every sequence
+idempotent except that of the constant sequence `cⁿ`, and sends dots to dots and crossings to
+negative divided differences: the restriction to the colour `c`, followed by `nilHeckeEquiv`. -/
+def toNilHecke : QuiverHeckeAlgebra P n →ₐ[k] NilHeckeAlgebra k n :=
+  (nilHeckeEquiv (P.restrict (Function.Embedding.punit c : Unit ↪ I)) n).toAlgHom.comp
+    (restrictColors (Function.Embedding.punit c : Unit ↪ I)
+      (fun i j => (P.Q_restrict (Function.Embedding.punit c : Unit ↪ I) i j).symm))
+
+/-- The single-colour map is colour restriction followed by the one-colour equivalence. -/
+theorem toNilHecke_eq_comp_restrictColors :
+    toNilHecke P n c =
+      (nilHeckeEquiv (P.restrict (Function.Embedding.punit c : Unit ↪ I)) n).toAlgHom.comp
+        (restrictColors (Function.Embedding.punit c : Unit ↪ I)
+          (fun i j => (P.Q_restrict (Function.Embedding.punit c : Unit ↪ I) i j).symm)) := by
+  rfl
+
+@[simp]
+theorem toNilHecke_e (i : Fin n → I) :
+    toNilHecke P n c (e i) = if i = (fun _ => c) then 1 else 0 := by
+  split_ifs with hi
+  · subst hi
+    rw [toNilHecke, AlgHom.comp_apply]
+    have he : e (P := P) (fun _ : Fin n => c) =
+        rangeIdempotent P (Function.Embedding.punit c : Unit ↪ I) := by
+      simpa only [Function.Embedding.punit, Function.Embedding.coeFn_mk] using
+        (rangeIdempotent_of_unique P (Function.Embedding.punit c : Unit ↪ I)).symm
+    rw [he, restrictColors_rangeIdempotent, map_one]
+  · have hi' : ∃ r, i r ∉ Set.range (Function.Embedding.punit c : Unit ↪ I) := by
+      simpa [Function.Embedding.punit, funext_iff] using hi
+    simp [toNilHecke, restrictColors_e_eq_zero _ _ hi']
+
+@[simp]
+theorem toNilHecke_y (r : Fin n) :
+    toNilHecke P n c (y r) = NilHeckeAlgebra.x r := by
+  simp [toNilHecke]
+
+@[simp]
+theorem toNilHecke_psi (r : Fin (n - 1)) :
+    toNilHecke P n c (psi r) = -NilHeckeAlgebra.d r := by
+  simp [toNilHecke]
+
+/-- The idempotent of the constant sequence goes to the unit. -/
+theorem toNilHecke_e_const : toNilHecke P n c (e fun _ => c) = 1 := by
+  simp
+
+section Blocks
+
+open Polynomial
+
+variable {P n} {B : Type*} [Ring B] [Algebra k B]
 
 /-- **A block of equal colours collapses under a short monic dot relation.** Let `i` have colour
 `c` on the `m` strands `p, …, p + m - 1`, and suppose that in a representation `f` the first dot

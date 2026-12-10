@@ -7,8 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Restrict
 public import TauCeti.RepresentationTheory.KLR.SingleColour
--- Computing the induced quotient map uses the definition of its ordinary counterpart.
-import all TauCeti.RepresentationTheory.KLR.SingleColour
 public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
 import TauCeti.Logic.Embedding.Basic
 
@@ -107,7 +105,8 @@ theorem toNilHecke_mkAlgHom (a : QuiverHeckeAlgebra P n) :
       CyclotomicNilHeckeAlgebra.mkAlgHom (QuiverHeckeAlgebra.toNilHecke P n c a) := by
   rw [toNilHecke, AlgHom.comp_apply]
   rw [restrictColors_mkAlgHom, AlgEquiv.coe_toAlgHom, nilHeckeEquiv_mkAlgHom]
-  rfl
+  rw [QuiverHeckeAlgebra.toNilHecke_eq_comp_restrictColors, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom]
 
 /-- The image of the idempotent of a constant sequence is central in the cyclotomic quotient. -/
 theorem isMulCentral_mkAlgHom_e_const :

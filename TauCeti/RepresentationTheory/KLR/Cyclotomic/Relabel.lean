@@ -8,9 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Restrict
 public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
 
--- Computing the induced quotient equivalence uses the ordinary relabelling definition.
-import all TauCeti.RepresentationTheory.KLR.Relabel.Basic
-
 /-!
 # Relabelling the colours of a cyclotomic quiver Hecke algebra
 
@@ -77,7 +74,7 @@ relabelling. -/
 theorem relabelEquiv_mkAlgHom (a : QuiverHeckeAlgebra P n) :
     relabelEquiv σ hQ hΛ (mkAlgHom a) = mkAlgHom (QuiverHeckeAlgebra.relabelEquiv σ hQ a) := by
   rw [relabelEquiv, AlgEquiv.ofAlgHom_apply, restrictColors_mkAlgHom]
-  rfl
+  rw [← QuiverHeckeAlgebra.relabelEquiv_toAlgHom, AlgEquiv.coe_toAlgHom]
 
 /-- The inverse of a cyclotomic relabelling is the relabelling along the inverse bijection. -/
 @[simp]

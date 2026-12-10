@@ -105,6 +105,12 @@ def relabelEquiv (σ : I ≃ J) (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j) :
 
 variable (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j)
 
+/-- Relabelling is colour restriction along the inverse bijection. -/
+theorem relabelEquiv_toAlgHom :
+    (relabelEquiv (n := n) σ hQ).toAlgHom =
+      restrictColors σ.symm.toEmbedding (Parameters.Q_symm_apply hQ) := by
+  rfl
+
 @[simp]
 theorem relabelEquiv_e (i : Fin n → I) : relabelEquiv σ hQ (e i) = e (σ ∘ i) := by
   rw [relabelEquiv, AlgEquiv.ofAlgHom_apply]
