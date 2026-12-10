@@ -50,32 +50,30 @@ example (R : Type*) [CommRing R] [Nontrivial R] :
         .induced (fromPoly R {n | 0 < n}) inferInstance :=
   ⟨adicTopology_ne_induced_fromPoly_setOf_pos _, adicTopology_ne_induced_fromPoly_setOf_pos _⟩
 
-/-- Over `𝔽₂` every `Φ_{2 ^ k}` divides a power of `q - 1`, as `Φ_{2 ^ k} = (q - 1) ^ 2 ^ (k - 1)`
-for `k > 0`. So the orders in `Polynomial.finite_setOf_cyclotomic_dvd_pow` must be nonzero. -/
-theorem cyclotomic_two_pow_dvd_X_sub_one_pow (k : ℕ) :
-    cyclotomic (2 ^ k) (ZMod 2) ∣ (X - 1) ^ 2 ^ k := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp
-  · have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    have h := cyclotomic_mul_prime_pow_eq (ZMod 2) (m := 1) (p := 2) (by norm_num) hk
-    rw [mul_one, cyclotomic_one] at h
-    rw [h]
-    exact pow_dvd_pow _ (Nat.sub_le _ _)
-
 /-- Over `𝔽₂` the completion along the infinitely many orders `2 ^ k` is adic, for the ideal of
-`q - 1`, since every index divides a power of `q - 1`. So the orders in
-`TauCeti.CycloCompletion.not_isAdic` must be nonzero in a domain over `R`. -/
+`q - 1`, since every index divides a power of `q - 1`: every `Φ_{2 ^ k}` does, as
+`Φ_{2 ^ k} = (q - 1) ^ 2 ^ (k - 1)` for `k > 0`. So the orders in
+`TauCeti.CycloCompletion.not_isAdic` must be nonzero in a domain over `R`, and those in
+`Polynomial.finite_setOf_cyclotomic_dvd_pow` must be nonzero. -/
 example : IsAdic (Ideal.span {fromPoly (ZMod 2) (Set.range fun k : ℕ ↦ 2 ^ k) (X - 1)}) := by
   have h1 : (X - 1 : (ZMod 2)[X]) ∈ cycloIndex (ZMod 2) (Set.range fun k : ℕ ↦ 2 ^ k) := by
     rw [← cyclotomic_one]
     exact cyclotomic_mem_cycloIndex ⟨0, pow_zero 2⟩
+  have h2 (k : ℕ) : cyclotomic (2 ^ k) (ZMod 2) ∣ (X - 1) ^ 2 ^ k := by
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · simp
+    · have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+      have h := cyclotomic_mul_prime_pow_eq (ZMod 2) (m := 1) (p := 2) (by norm_num) hk
+      rw [mul_one, cyclotomic_one] at h
+      rw [h]
+      exact pow_dvd_pow _ (Nat.sub_le _ _)
   have hdvd (f : (ZMod 2)[X]) (hf : f ∈ cycloIndex (ZMod 2) (Set.range fun k : ℕ ↦ 2 ^ k)) :
       ∃ N, f ∣ (X - 1) ^ N := by
     induction hf using cycloIndex_induction with
     | one => exact ⟨0, one_dvd _⟩
     | gen n hn =>
       obtain ⟨k, rfl⟩ := hn
-      exact ⟨_, cyclotomic_two_pow_dvd_X_sub_one_pow k⟩
+      exact ⟨_, h2 k⟩
     | mul f g _ _ hf hg =>
       obtain ⟨M, hM⟩ := hf
       obtain ⟨N, hN⟩ := hg
