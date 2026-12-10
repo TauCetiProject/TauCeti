@@ -75,9 +75,8 @@ theorem isIntegral_of_liesOnCone [CommRing k] [Algebra k F] {g : ι → F} {i₀
     refine LiesOnCone.of_ker (φ := S.val) ?_ (AlgHom.id k S) fun r hr ↦ Subtype.ext hr
     rw [hw, liesOnCone_smul_right_iff (inv_ne_zero hgi).isUnit]
     exact liesOnCone_refl g
-  have hwi : IsUnit (w i) := by
-    rw [show w i = 1 from Subtype.ext (inv_mul_cancel₀ hgi)]
-    exact isUnit_one
+  have hwi1 : w i = 1 := Subtype.ext (inv_mul_cancel₀ hgi)
+  have hwi : IsUnit (w i) := hwi1 ▸ isUnit_one
   rw [← hsmul _ g (inv_ne_zero hgi).isUnit (liesOnCone_refl g) hg₀, ← hw,
     hf S.val w hwc ⟨i, hwi⟩]
   exact (f S w).prop
