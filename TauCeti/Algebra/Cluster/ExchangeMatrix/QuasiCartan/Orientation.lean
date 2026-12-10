@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Mutation
 
-import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Data.Fin.Basic
 import Mathlib.Data.Fin.Basic
 import Mathlib.Data.Finset.Sort
@@ -296,6 +296,21 @@ private theorem mutated_entry_eq_of_not_both_in_S {B : Matrix K K ℤ} (A : Matr
   · rw [quasiCartanMutation_apply_of_ne B A hxk hyk]
     rcases hkb with h1 | h1 <;> simp [h1]
 
+omit [DecidableEq K] in
+private theorem arc_succ_not_both_in_S {m t : ℕ} [NeZero m] {v : Fin m → K} {k : K}
+    (f : Fin t ↪o Fin m) (hfS : ∀ a : Fin m, B (v a) k ≠ 0 ↔ a ∈ Set.range f)
+    (r : Fin t) (hL : 2 ≤ arcLen m t f r) (j : Fin (arcLen m t f r)) :
+    B (v (f r + (Nat.cast j.val : Fin m))) k = 0 ∨
+      B (v (f r + (Nat.cast (j.val + 1) : Fin m))) k = 0 := by
+  have hj := j.isLt
+  by_cases hj0 : j.val = 0
+  · right
+    rw [← not_ne_iff, hfS, hj0, zero_add]
+    exact f_add_notMem_range f r le_rfl (by omega)
+  · left
+    rw [← not_ne_iff, hfS]
+    exact f_add_notMem_range f r (by omega) hj
+
 private theorem arc_hadj_succ (h : B.IsSkewSymmetrizer s) (k : K) {m : ℕ} [NeZero m]
     {v : Fin m → K} (hk : k ∉ Set.range v) (hv : (h.matrixMutation k).diagram.IsChordlessCycle v)
     {t : ℕ} (f : Fin t ↪o Fin m) (hfS : ∀ a : Fin m, B (v a) k ≠ 0 ↔ a ∈ Set.range f)
@@ -309,11 +324,8 @@ private theorem arc_hadj_succ (h : B.IsSkewSymmetrizer s) (k : K) {m : ℕ} [NeZ
   have heq : TauCeti.matrixMutation (Function.Embedding.refl K) B k
       (v (f r + (Nat.cast j.val : Fin m))) (v (f r + (Nat.cast (j.val + 1) : Fin m))) =
       B (v (f r + (Nat.cast j.val : Fin m))) (v (f r + (Nat.cast (j.val + 1) : Fin m))) := by
-    refine (mutated_entry_eq_of_not_both_in_S B h k
-      (fun heq ↦ hk ⟨_, heq⟩) (fun heq ↦ hk ⟨_, heq⟩) ?_).1
-    by_cases hj0 : j.val = 0
-    · right; rw [← not_ne_iff, hfS, hj0, zero_add]; exact f_add_notMem_range f r le_rfl (by omega)
-    · left; rw [← not_ne_iff, hfS]; exact f_add_notMem_range f r (by omega) (by omega)
+    exact (mutated_entry_eq_of_not_both_in_S B h k
+      (fun heq ↦ hk ⟨_, heq⟩) (fun heq ↦ hk ⟨_, heq⟩) (arc_succ_not_both_in_S f hfS r hL j)).1
   refine ⟨heq, ?_⟩
   rw [h.diagram_graph_adj_iff, ← heq, ← h'.diagram_graph_adj_iff]
   have hadj' := hv.adj_succ (f r + (Nat.cast j.val : Fin m))
@@ -500,10 +512,10 @@ private theorem subcaseB_bridge_edge (h : B.IsSkewSymmetrizer s) {k : K}
     rcases (hv.adj_iff (f r) (f (r + 1))).mp hadj' with hlt | heq
     · exfalso
       rw [← f_add_arcLen f hf0 r] at hlt
-      have hval := congrArg Fin.val (add_left_cancel hlt)
       have hlt' := arcLen_lt ht f hf0 r
-      have hm1 : 1 < m := by omega
-      rw [Fin.val_natCast, Fin.val_one', Nat.mod_eq_of_lt hlt', Nat.mod_eq_of_lt hm1] at hval
+      have hval : arcLen m t f r = 1 := by
+        simpa [Fin.ext_iff, Nat.mod_eq_of_lt hlt', Nat.mod_eq_of_lt (by omega : 1 < m)]
+          using add_left_cancel hlt
       omega
     · exact heq
   have hLm : arcLen m t f r = m - 1 := by
@@ -611,8 +623,7 @@ private theorem oriented_of_k_notMem_range_subcaseB (h : B.IsSkewSymmetrizer s)
     simp only [Nat.zero_le, le_rfl, hnotle, ite_true, ite_false] at h0l hlc
     rw [f_add_arcLen f hf0 r] at hlc; rw [h.diagram_edge_iff] at h0l hlc
     have h_neg := (h.isChordlessCycle_diagram_neg_matrixMutation_iff k).mpr hv
-    have hori_neg : h.neg.diagram.AllChordlessCyclesOriented := by
-      simpa only [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff] using hori
+    have hori_neg := h.allChordlessCyclesOriented_neg_diagram_iff.mpr hori
     have hfS_neg (a : Fin m) : (-B) (v a) k ≠ 0 ↔ a ∈ Set.range f := by simpa using hfS a
     have hres := oriented_of_k_notMem_range_subcaseB_pos h.neg hori_neg k hk h_neg ht f hf0 hfS_neg
       r hL (by simp [hB0]) (by simp [h0l])
@@ -777,15 +788,8 @@ private theorem oriented_of_k_notMem_range_subcaseA_ge_two (h : B.IsSkewSymmetri
         (v (f r + (Nat.cast j.val : Fin m) + 1)))) =
       ∏ j : Fin L, (-Int.sign (A (w j.castSucc) (w j.succ))) := by
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    have hnot : B (v (f r + (Nat.cast j.val : Fin m))) k = 0 ∨
-        B (v (f r + (Nat.cast (j.val + 1) : Fin m))) k = 0 := by
-      have := j.isLt
-      by_cases hj0 : j.val = 0
-      · right; rw [← not_ne_iff, hfS, hj0, zero_add]
-        exact f_add_notMem_range f r le_rfl (by omega)
-      · left; rw [← not_ne_iff, hfS]; exact f_add_notMem_range f r (by omega) (by omega)
     have hmutA := (mutated_entry_eq_of_not_both_in_S A h k (fun heq ↦ hk ⟨_, heq⟩)
-      (fun heq ↦ hk ⟨_, heq⟩) hnot).2
+      (fun heq ↦ hk ⟨_, heq⟩) (arc_succ_not_both_in_S f hfS r hL j)).2
     simp only [w, Fin.val_castSucc, Fin.val_succ]
     rw [Nat.cast_add, Nat.cast_one, ← add_assoc] at hmutA ⊢; rw [hmutA]
   rw [hA'eq]

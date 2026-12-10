@@ -490,8 +490,7 @@ private theorem oriented_of_k_zero_three (h : B.IsSkewSymmetrizer s)
     (∀ a : Fin 3, (h.matrixMutation k).diagram.edge (v a) (v (a + 1))) ∨
       (∀ a : Fin 3, (h.matrixMutation k).diagram.edge (v (a + 1)) (v a)) := by
   have h_neg := (h.isChordlessCycle_diagram_neg_matrixMutation_iff k).mpr hv
-  have hori_neg : h.neg.diagram.AllChordlessCyclesOriented := by
-    simpa only [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff] using hori
+  have hori_neg := h.allChordlessCyclesOriented_neg_diagram_iff.mpr hori
   rcases hv.edge_or_edge_succ 0 with h01 | h10 <;> rcases hv.edge_or_edge_succ 2 with h20 | h02
   · exact Or.inl (oriented_of_k_zero_three_fwd h hA hpd k hv0 hv h20 h01)
   · exact False.elim (oriented_of_k_zero_three_source h hori k hv0 hv h01 h02)
@@ -645,15 +644,9 @@ private theorem oriented_of_k_zero_ge_four_fwd (h : B.IsSkewSymmetrizer s)
   have hlast_one : h.diagram.edge (v (Fin.last n)) (v 1) := by
     have h0 : h'.diagram.entry (v (Fin.last n)) (v 1) = 0 := by
       refine hv.entry_eq_zero_of_not_consecutive ?_ ?_
-      · rw [Fin.last_add_one]
-        intro h1; have hv1 := congrArg Fin.val h1
-        simp only [Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < n + 1), Fin.val_zero] at hv1
-        omega
-      · intro heq
-        have hval := congrArg Fin.val heq
-        simp only [Fin.val_last, Fin.val_add, Fin.val_one',
-          Nat.mod_eq_of_lt (by omega : 1 < n + 1)] at hval
-        rw [Nat.mod_eq_of_lt (by omega)] at hval
+      · simp
+      · have hval := Fin.val_one_of_two_le (by omega : 2 ≤ n + 1)
+        rw [← Fin.val_ne_iff, Fin.val_last, Fin.val_add_one_of_lt' (by omega), hval]
         omega
     rw [ExchangeDiagram.edge_def, h.diagram_eq_mutation_matrixMutation k,
       h'.diagram.mutation_entry_of_edge_edge (hv0 ▸ hl0) (hv0 ▸ h01), h0, zero_add]
@@ -679,10 +672,7 @@ private theorem oriented_of_k_zero_ge_four_fwd (h : B.IsSkewSymmetrizer s)
         (by rintro (⟨h1, _⟩ | ⟨h1, h2⟩)
             · exact ha h1
             · subst h2
-              have hv1 := congrArg Fin.val h1
-              simp only [zero_add, Fin.val_one', Nat.mod_eq_of_lt (by omega : 1 < n),
-                Fin.val_add, Fin.val_zero] at hv1
-              rw [Nat.mod_eq_of_lt (by omega)] at hv1; omega)
+              exact TauCeti.add_one_add_one_ne_self (by omega) (0 : Fin n) h1)
       rw [← Fin.succ_add_one_of_add_one_ne_zero ha, ExchangeDiagram.edge_def, ← heq]
       exact (h.diagram.edge_def _ _).mp (hfwd a)
 
@@ -692,8 +682,7 @@ private theorem oriented_of_k_zero_ge_four (h : B.IsSkewSymmetrizer s)
     (∀ a : Fin (n + 1), (h.matrixMutation k).diagram.edge (v a) (v (a + 1))) ∨
       (∀ a : Fin (n + 1), (h.matrixMutation k).diagram.edge (v (a + 1)) (v a)) := by
   have h_neg := (h.isChordlessCycle_diagram_neg_matrixMutation_iff k).mpr hv
-  have hori_neg : h.neg.diagram.AllChordlessCyclesOriented := by
-    simpa only [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff] using hori
+  have hori_neg := h.allChordlessCyclesOriented_neg_diagram_iff.mpr hori
   have hln := hv.edge_or_edge_succ (Fin.last n)
   rw [Fin.last_add_one] at hln
   rcases hv.edge_or_edge_succ 0 with h01 | h10 <;> rcases hln with hl0 | h0l

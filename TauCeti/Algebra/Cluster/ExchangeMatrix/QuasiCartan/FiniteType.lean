@@ -217,9 +217,9 @@ theorem isTwoFinite_diagram_of_isFiniteType [DecidableEq K] (h : B.IsSkewSymmetr
   obtain ⟨A, hA, hpd, _⟩ := h.exists_posDef_isQuasiCartanCompanion_matrixMutationWord hft w
   exact hA.abs_mul_le_three_of_posDef (h.matrixMutationWord w) hpd hij
 
-/-- Forward direction of Fomin–Zelevinsky II, Theorem 1.8: if some matrix in the mutation
-class of `B` has a finite-type Cartan companion, then every matrix in the mutation class satisfies
-`|B' i j * B' j i| ≤ 3` for all `i ≠ j`. -/
+/-- If some matrix in the mutation class of `B` has a finite-type Cartan companion, then every
+matrix in the mutation class satisfies `|B' i j * B' j i| ≤ 3` for all `i ≠ j`.
+This is the implication (2) ⇒ (3) of Barot–Geiss–Zelevinsky, Theorem 1.1. -/
 theorem forall_abs_matrixMutationWord_mul_le_three_of_exists_isFiniteType [DecidableEq K]
     (h : B.IsSkewSymmetrizer s)
     (hft : ∃ w, TauCeti.IsFiniteType

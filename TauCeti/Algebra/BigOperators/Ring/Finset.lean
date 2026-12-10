@@ -145,17 +145,6 @@ theorem sum_range_mul_pow_mul_mul_pow_sub {R : Type*} [CommSemiring R] (ζ : R)
 
 end TauCeti
 
-namespace Equiv.Perm
-
-/-- Pairing each factor of square one with its image under a permutation gives total product
-one. -/
-theorem prod_mul_eq_one_of_mul_self_eq_one {ι M : Type*} [Fintype ι] [CommMonoid M]
-    (e : Equiv.Perm ι) (f : ι → M) (hf : ∀ i, f i * f i = 1) : ∏ i, (f i * f (e i)) = 1 := by
-  rw [Finset.prod_mul_distrib, Equiv.prod_comp e f, ← Finset.prod_mul_distrib]
-  exact Finset.prod_eq_one fun i _ ↦ hf i
-
-end Equiv.Perm
-
 namespace Finset
 
 /-- Pairing an antisymmetric kernel with a weight on its second coordinate gives the negative

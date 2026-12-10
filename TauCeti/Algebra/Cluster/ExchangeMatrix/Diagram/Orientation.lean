@@ -790,6 +790,13 @@ theorem diagram_graph_adj_iff {B : Matrix K K ℤ} {s : K → ℤ}
   simp [hne, hne.symm, h.apply_eq_zero_iff (i := x) (j := y)]
 
 omit [DecidableEq K] in
+/-- Negating the exchange matrix preserves coherent orientation of all chordless cycles. -/
+theorem allChordlessCyclesOriented_neg_diagram_iff {B : Matrix K K ℤ} {s : K → ℤ}
+    (h : B.IsSkewSymmetrizer s) :
+    h.neg.diagram.AllChordlessCyclesOriented ↔ h.diagram.AllChordlessCyclesOriented := by
+  rw [h.diagram_neg, ExchangeDiagram.allChordlessCyclesOriented_neg_iff]
+
+omit [DecidableEq K] in
 /-- Negating the original exchange matrix preserves the chordless cycles of its mutated diagram. -/
 theorem isChordlessCycle_diagram_neg_matrixMutation_iff {B : Matrix K K ℤ}
     {s : K → ℤ} [DecidableEq K] (h : B.IsSkewSymmetrizer s) (k : K)
