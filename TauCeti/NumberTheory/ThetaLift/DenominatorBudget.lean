@@ -10,22 +10,25 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 /-!
 # The denominator error of a theta-lift chain
 
-The common odd-class multiplier and the order of the chosen finite linear groups contribute to
-the primewise denominator error. The rank and weight-gap estimates allow the logarithmically
-weighted sum of this error to fit a polynomial budget, uniformly in the finite set of primes.
+The common odd-class multiplier and `g`, the product of the orders of the chosen finite general
+linear groups, contribute to the primewise denominator error. The rank and weight-gap estimates
+allow the logarithmically weighted sum of this error to fit a polynomial budget, for any finite
+set of primes on which the two inputs fit their budgets.
 
 ## Main results
 
 * `TauCeti.ThetaLift.denominatorError_of_not_prime`: nonprime indices contribute nothing.
-* `TauCeti.ThetaLift.sum_denominatorError_mul_log_le`: at row spacing `5r` and half-gap `r⁸`, the
-  `log p`-weighted sum over any finite set is at most `x ^ 4000` under the size bounds of the data.
+* `TauCeti.ThetaLift.sum_denominatorError_mul_log_le`: with spacing parameter `t = 5r` and half-gap
+  `r⁸`, the `log p`-weighted sum over a finite set `S` is at most `x ^ 4000`, when `2 ≤ x`,
+  `f ≤ x ^ 12`, `r ≤ 3x ^ 5` and the two inputs fit their budgets on `S`.
 
 ## Provenance
 
 * The coefficients and budget follow `New.Selmer.denominatorError` and
   `New.Selmer.isNegligible_denominatorError` in `FirstOrder/TraceRelations.lean` and
   `FitTwistsExist.lean` under `grh/src/New/Congruences/` of
-  [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
+  [grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`; the `log p`-weighted
+  group-order estimate is `New.Selmer.sum_padicValNat_mul_log_le` there.
 * Ports the approach of @sqrt-of-2,
   [Tau Ceti PR #48623](https://github.com/TauCetiProject/TauCeti/pull/48623).
 -/
@@ -36,9 +39,10 @@ open Real
 
 namespace TauCeti.ThetaLift
 
-/-- The denominator error at `p` from the common odd-class multiplier `o` and the order `g` of
-the finite linear groups. The chain has `f` infinite places, row spacing parameter `t`, and
-half-gap `h`. The error is a combination of natural prime multiplicities. -/
+/-- The denominator error at `p` from the common odd-class multiplier `o` and the product `g` of
+the orders of the chosen finite general linear groups. The chain has `f` infinite places, spacing
+parameter `t` (consecutive ranks differ by `t + 1`), and half-gap `h`. The error is a
+combination of natural prime multiplicities. -/
 def denominatorError (f t h o g p : ℕ) : ℕ :=
   t * o.factorization p + (8 * f * t + 2 + ((4 * t + 1) * h ^ 22 + h)) * g.factorization p
 
@@ -86,21 +90,18 @@ private theorem denominatorError_coeff_bounds {f r : ℕ} {x : ℝ} (hx : 2 ≤ 
     _ = x ^ 1248 := by rw [← pow_add]
     _ ≤ _ := pow_le_pow_right₀ hx₁ (by decide)
 
-/-- At row spacing `5r` and half-gap `r⁸`, the weighted sum of denominator errors is at most
-`x ^ 4000`. The odd-class contribution needs only the bound on the finite set being summed;
-for the group order, a bound on its logarithm controls every such finite set. -/
+/-- With spacing parameter `t = 5r` and half-gap `r⁸`, the `log p`-weighted sum of denominator
+errors over `S` is at most `x ^ 4000`, provided `2 ≤ x`, `f ≤ x ^ 12`, `r ≤ 3x ^ 5`, and the
+`log p`-weighted multiplicities of `o` and of `g` on `S` are at most `x ^ 2000` and `x ^ 32`.
+Since the latter sum is at most `log g`, the bound `log g ≤ x ^ 32` suffices for every `S`. -/
 theorem sum_denominatorError_mul_log_le (S : Finset ℕ) {f r o g : ℕ} {x : ℝ}
     (hx : 2 ≤ x) (hf : (f : ℝ) ≤ x ^ 12) (hr : (r : ℝ) ≤ 3 * x ^ 5)
-    (ho : ∑ p ∈ S, (o.factorization p : ℝ) * log p ≤ x ^ 2000) (hg : log g ≤ x ^ 32) :
+    (ho : ∑ p ∈ S, (o.factorization p : ℝ) * log p ≤ x ^ 2000)
+    (hg : ∑ p ∈ S, (g.factorization p : ℝ) * log p ≤ x ^ 32) :
     ∑ p ∈ S, (denominatorError f (5 * r) (r ^ 8) o g p : ℝ) * log p ≤ x ^ 4000 := by
   let t := 5 * r
   let h := r ^ 8
   let e := 8 * f * t + 2 + ((4 * t + 1) * h ^ 22 + h)
-  have hmass : (∑ p ∈ S, (g.factorization p : ℝ) * log p) ≤ log g := by
-    rw [log_nat_eq_sum_factorization,
-      Finsupp.sum_of_support_subset _ (Finset.subset_union_right (s₁ := S)) _ (by simp)]
-    exact Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_left fun p _ _ ↦
-      mul_nonneg (Nat.cast_nonneg _) (log_natCast_nonneg p)
   have hsum_nonneg (n : ℕ) : 0 ≤ ∑ p ∈ S, (n.factorization p : ℝ) * log p :=
     Finset.sum_nonneg fun p _ ↦ mul_nonneg (Nat.cast_nonneg _) (log_natCast_nonneg p)
   have hx₁ : 1 ≤ x := by linarith
@@ -114,7 +115,7 @@ theorem sum_denominatorError_mul_log_le (S : Finset ℕ) {f r o g : ℕ} {x : �
       ring
     _ ≤ x ^ 12 * x ^ 2000 + x ^ 1300 * x ^ 32 := by
       exact add_le_add (mul_le_mul ht ho (hsum_nonneg o) (by positivity))
-        (mul_le_mul he (hmass.trans hg) (hsum_nonneg g) (by positivity))
+        (mul_le_mul he hg (hsum_nonneg g) (by positivity))
     _ ≤ x ^ 2013 := by
       rw [← pow_add, ← pow_add, pow_succ x 2012]
       norm_num only [Nat.reduceAdd]
