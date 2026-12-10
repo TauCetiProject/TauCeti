@@ -50,7 +50,9 @@ theorem card_le_card_preimage_of_isotropic {s : ι → ℤˣ} (V : FramedHermiti
   -- The frame read in `ℂ` at `w`.
   let g : GL ι ℂ := GeneralLinearGroup.map (infiniteAdeleToComplex E w) V.frame.1
   have hfr : star (g : Matrix ι ι ℂ) * V.gram.map w.embedding * g =
-      diagonal fun i ↦ ((s i : ℤ) : ℂ) := V.map_star_mul_gram_mul_fst w
+      diagonal fun i ↦ ((s i : ℤ) : ℂ) := by
+    simpa only [g, GeneralLinearGroup.map, RingHom.toMonoidHom_eq_coe, Units.coe_map,
+      MonoidHom.coe_ofClass, RingHom.mapMatrix_apply] using V.map_star_mul_gram_mul_fst w
   refine card_le_card_preimage_of_leftInv_of_isotropic
     (X := (g : Matrix ι ι ℂ)⁻¹ * k.map w.embedding) ?_ ?_ ε
   · rw [← coe_units_inv]
