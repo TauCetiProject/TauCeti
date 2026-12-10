@@ -14,10 +14,11 @@ import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 
 /-!
-# Residue fields of the auxiliary level factor
+# The auxiliary level factor and its residue fields
 
 The conjugate of the stored quadratic norm witness selects the places used for the auxiliary
-residue characters. Its ideal in the cyclotomic host has multiplicity one at each selected
+residue characters. Its squared absolute value at each complex embedding is the product of the
+two auxiliary primes. Its ideal in the cyclotomic host has multiplicity one at each selected
 prime. Reduction modulo this factor is simultaneous reduction to the prime fields of the
 selected places, with characteristics given by the two auxiliary primes.
 
@@ -44,6 +45,30 @@ def auxiliaryLevelFactor : 𝓞 E :=
 /-- The image of the conjugate norm witness in the host. -/
 theorem auxiliaryLevelFactor_def : D.auxiliaryLevelFactor =
     algebraMap (𝓞 P.baseField) (𝓞 E) (ringOfIntegersComplexConj P.baseField D.πM) := (rfl)
+
+/-- In the host field, the auxiliary factor is the image of the conjugate of the witness. -/
+@[simp] theorem coe_auxiliaryLevelFactor : (D.auxiliaryLevelFactor : E) =
+    algebraMap P.baseField E (complexConj P.baseField (D.πM : P.baseField)) := by
+  rw [← coe_ringOfIntegersComplexConj]
+  simp only [D.auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
+
+/-- The auxiliary norm witness has the same squared absolute value at every complex embedding. -/
+theorem norm_piM_sq (σ : P.baseField →+* ℂ) : ‖σ (D.πM : P.baseField)‖ ^ 2 = (D.p₀ : ℝ) * D.p₁ := by
+  have h := congrArg (fun z ↦ ‖(σ.comp (algebraMap (𝓞 P.baseField) P.baseField)) z‖)
+    D.πM_mul_conj
+  simpa only [map_mul, map_natCast, RingHom.comp_apply,
+    coe_ringOfIntegersComplexConj, complexEmbedding_complexConj,
+    Complex.norm_conj, norm_mul, Complex.norm_natCast, pow_two] using h
+
+/-- The squared absolute value of the auxiliary factor at any complex embedding of the host
+is the product of the two auxiliary primes. -/
+theorem norm_auxiliaryLevelFactor_sq (σ : E →+* ℂ) :
+    ‖σ (D.auxiliaryLevelFactor : E)‖ ^ 2 = (D.p₀ : ℝ) * D.p₁ := by
+  rw [D.coe_auxiliaryLevelFactor, ← RingHom.comp_apply, complexEmbedding_complexConj,
+    Complex.norm_conj]
+  exact D.norm_piM_sq (σ.comp (algebraMap P.baseField E))
 
 /-- The two auxiliary factors multiply to the rational principal level. -/
 theorem auxiliaryLevelFactor_mul :

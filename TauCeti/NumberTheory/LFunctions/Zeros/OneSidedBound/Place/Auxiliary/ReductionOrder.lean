@@ -63,7 +63,7 @@ theorem mem_conjClosure_auxiliaryPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)
       algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
     apply RingOfIntegers.ext
     rw [coe_ringOfIntegersComplexConj]
-    simp [z, auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+    simp [z, coe_auxiliaryLevelFactor, RingOfIntegers.coe_eq_algebraMap,
       ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
       IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
   rw [Nat.cast_mul, ← D.auxiliaryLevelFactor_mul,
