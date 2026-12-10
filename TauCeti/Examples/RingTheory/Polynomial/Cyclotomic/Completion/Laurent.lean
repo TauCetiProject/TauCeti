@@ -6,15 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Laurent
-import Mathlib.RingTheory.PowerSeries.WellKnown
 
 /-!
-# Taylor expansions of Laurent polynomials at one
+# Checks for the Laurent presentation of cyclotomic completions
 
-Let `S` be a set of orders containing one. The Laurent-polynomial map `ℤ[q, q⁻¹] → ℤ[q]^S`,
-followed by the Taylor expansion at the root one of `Φ_1`, sends `q⁻¹` to `∑ (-1) ^ n X ^ n`,
-`q + q⁻¹` to a series beginning `2 + X ^ 2`, and `q⁻²` to a series beginning
-`1 - 2 X + 3 X ^ 2`.
+These examples check that the polynomial and Laurent presentations of the cyclotomic completion
+`ℤ[q]^S` agree. In the completion, the Laurent monomial `q` and the polynomial `q` have the same
+image. Modulo `Φ_3`, the finite Laurent comparison sends the classes of the Laurent polynomials
+`q` and `1 - q` to the classes of the polynomials `q` and `1 - q`.
+
+When `S` contains one, the Laurent map followed by the Taylor expansion at the root one of `Φ_1`
+sends `q⁻¹` to `∑ (-1) ^ n X ^ n`, `q + q⁻¹` to a series beginning `2 + X ^ 2`, and `q⁻²` to a
+series beginning `1 - 2 X + 3 X ^ 2`.
+
+## References
+
+* K. Habiro, *Cyclotomic completions of polynomial rings*, Publ. Res. Inst. Math. Sci. **40**
+  (2004), 1127–1146, §7.1, pp. 1141–1142.
 -/
 
 public section
@@ -27,7 +35,8 @@ open CycloCompletion
 
 variable {S : Set ℕ} (h1 : 1 ∈ S)
 
-/-- The Laurent map sends the Laurent monomial `q` to the polynomial `q`. -/
+/-- The Laurent monomial `q` and the polynomial `q` have the same image in the cyclotomic
+completion. -/
 example : fromLaurent ℤ S (T 1) = fromPoly ℤ S X := by
   simp
 
@@ -42,28 +51,21 @@ example : quotientSpanToLaurentAlgEquiv
 example : quotientSpanToLaurentAlgEquiv
     (isUnit_coeff_zero_of_mem_cycloIndex (cyclotomic_mem_cycloIndex (Set.mem_singleton 3)))
     (Ideal.Quotient.mk _ (1 - T 1)) = AdjoinRoot.mk (cyclotomic 3 ℤ) (1 - X) := by
-  rw [← toLaurent_X, ← map_one toLaurent, ← map_sub, quotientSpanToLaurentAlgEquiv_mk_toLaurent]
+  have h := quotientSpanToLaurentAlgEquiv_mk_toLaurent
+    (isUnit_coeff_zero_of_mem_cycloIndex (cyclotomic_mem_cycloIndex (Set.mem_singleton 3)))
+    (1 - X : ℤ[X])
+  rwa [map_sub toLaurent, map_one, toLaurent_X] at h
 
 /-- At one, the Taylor expansion of `q⁻¹` is `1 - X + X ^ 2 - ⋯`. -/
-theorem taylorAt_one_fromLaurent_T_neg_one :
-    taylorAt h1 (1 : ℤ) (by simp) (fromLaurent ℤ S (T (-1))) =
-      PowerSeries.mk fun n ↦ (-1) ^ n := by
-  have hq : taylorAt h1 (1 : ℤ) (by simp) (fromPoly ℤ S X) = 1 + PowerSeries.X := by
-    simp [taylorAt_fromPoly, add_comm]
-  have hinv : taylorAt h1 (1 : ℤ) (by simp) (fromLaurent ℤ S (T (-1))) *
-      (1 + PowerSeries.X) = 1 := by
-    rw [← hq, ← map_mul, fromLaurent_T, zpow_neg_one, val_inv_unitX_mul_fromPoly_X, map_one]
-  have hgeom : (1 + PowerSeries.X) * (PowerSeries.mk fun n ↦ (-1 : ℤ) ^ n) = 1 := by
-    simpa [PowerSeries.rescale_mk, sub_eq_add_neg, mul_comm] using
-      congrArg (PowerSeries.rescale (-1 : ℤ)) (PowerSeries.mk_one_mul_one_sub_eq_one (S := ℤ))
-  exact left_inv_eq_right_inv hinv hgeom
+example : taylorAt h1 (1 : ℤ) (by simp) (fromLaurent ℤ S (T (-1))) =
+    PowerSeries.mk fun n ↦ (-1) ^ n := by
+  simp
 
 /-- At one, `q + q⁻¹` has Taylor coefficients `2, 0, 1`. -/
 example :
     PowerSeries.coeff 0 (taylorAt h1 (1 : ℤ) (by simp) (fromLaurent ℤ S (T 1 + T (-1)))) = 2 ∧
       PowerSeries.coeff 1 (taylorAt h1 (1 : ℤ) (by simp) (fromLaurent ℤ S (T 1 + T (-1)))) = 0 ∧
       PowerSeries.coeff 2 (taylorAt h1 (1 : ℤ) (by simp) (fromLaurent ℤ S (T 1 + T (-1)))) = 1 := by
-  rw [map_add, map_add, taylorAt_one_fromLaurent_T_neg_one]
   simp [taylorAt_fromPoly, PowerSeries.coeff_X]
 
 /-- At one, `q⁻²` has Taylor coefficients `1, -2, 3`. -/
@@ -72,7 +74,7 @@ example :
       PowerSeries.coeff 1 (taylorAt h1 (1 : ℤ) (by simp) (fromLaurent ℤ S (T (-2)))) = -2 ∧
       PowerSeries.coeff 2 (taylorAt h1 (1 : ℤ) (by simp) (fromLaurent ℤ S (T (-2)))) = 3 := by
   have h : (T (-2) : ℤ[T;T⁻¹]) = T (-1) ^ 2 := by simp [T_pow]
-  rw [h, map_pow, map_pow, taylorAt_one_fromLaurent_T_neg_one]
+  rw [h, map_pow, map_pow]
   simp [sq, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_succ]
 
 end TauCeti.Examples
