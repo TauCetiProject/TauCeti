@@ -102,13 +102,10 @@ space `V`, an infinite-dimensional scalar space `L∞(μ)` has a Fourier bound a
 only if `q = ∞`, that is, `p = 1`. -/
 theorem exists_fourierBound_Lp_top_iff [Nontrivial V] (hpq : p⁻¹ + q⁻¹ = 1)
     (h : ¬ FiniteDimensional ℂ (Lp ℂ ∞ μ)) :
-    (∃ A, FourierBound (Lp ℂ ∞ μ) V p q A) ↔ q = ∞ := by
+    (∃ A, FourierBound (Lp ℂ ∞ μ) V p q A) ↔ q = ∞ :=
   have : Nontrivial (Lp ℂ ∞ μ) := not_subsingleton_iff_nontrivial.1 fun _ ↦ h inferInstance
-  refine ⟨fun ⟨A, hA⟩ ↦ by_contra fun hq ↦ not_fourierBound_Lp_top
-    ((hA.le_two hpq).trans_lt ENNReal.ofNat_lt_top).ne hq h hA, ?_⟩
-  rintro rfl
-  obtain rfl : p = 1 := by simpa using hpq
-  exact ⟨1, fourierBound_one_top⟩
+  exists_fourierBound_iff_eq_top_of_forall_not_fourierBound hpq fun _ hp hq ↦
+    not_fourierBound_Lp_top hp hq h
 
 /-- **Fourier type of an infinite-dimensional `L∞` with σ-finite support.** For conjugate
 exponents `p, q` and a nonzero space `V`, if the scalar space `TauCeti.linftySigma ℂ ℂ μ` is
@@ -116,14 +113,11 @@ infinite-dimensional, it has a Fourier bound at `(p, q)` if and only if `q = ∞
 `p = 1`. -/
 theorem exists_fourierBound_linftySigma_iff [Nontrivial V] (hpq : p⁻¹ + q⁻¹ = 1)
     (h : ¬ FiniteDimensional ℂ (linftySigma ℂ ℂ μ)) :
-    (∃ A, FourierBound (linftySigma ℂ ℂ μ) V p q A) ↔ q = ∞ := by
+    (∃ A, FourierBound (linftySigma ℂ ℂ μ) V p q A) ↔ q = ∞ :=
   have : Nontrivial (linftySigma ℂ ℂ μ) :=
     not_subsingleton_iff_nontrivial.1 fun _ ↦ h inferInstance
-  refine ⟨fun ⟨A, hA⟩ ↦ by_contra fun hq ↦ not_fourierBound_linftySigma
-    ((hA.le_two hpq).trans_lt ENNReal.ofNat_lt_top).ne hq h hA, ?_⟩
-  rintro rfl
-  obtain rfl : p = 1 := by simpa using hpq
-  exact ⟨1, fourierBound_one_top⟩
+  exists_fourierBound_iff_eq_top_of_forall_not_fourierBound hpq fun _ hp hq ↦
+    not_fourierBound_linftySigma hp hq h
 
 end Linfty
 
