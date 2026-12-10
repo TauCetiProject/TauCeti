@@ -202,7 +202,7 @@ theorem form_mul_self : s.form R * s.form R = -1 := by
 
 /-- The signed form is a unit, with inverse its negative. -/
 theorem isUnit_form : IsUnit (s.form R) :=
-  Matrix.isUnit_of_mul_self_eq_neg_one (s.form_mul_self R)
+  isUnit_mul_self_iff.mp ((s.form_mul_self R).symm ▸ isUnit_neg_one)
 
 /-- The form sends a vector to the signed vector of its negated coordinates. -/
 theorem form_mulVec_apply (x : ι → R) (a : ι) :

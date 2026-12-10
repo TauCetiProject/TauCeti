@@ -33,6 +33,8 @@ dimensionality, separation, or completeness of the model space.
 ## Main declarations
 
 * `TauCeti.SmoothForm.wedge_mem_closedForms`: the wedge of closed forms is closed.
+* `TauCeti.SmoothForm.wedge_mpullback_fst_snd_mem_closedForms`: in particular so is the wedge of
+  closed forms pulled back from the two factors of a product.
 * `TauCeti.SmoothForm.wedgePow_mem_closedForms`: so is every wedge power of a closed form.
 * `TauCeti.SmoothForm.wedgePow_sub_wedgePow_mem_exactForms`: wedge powers of cohomologous closed
   forms are cohomologous.
@@ -127,6 +129,17 @@ theorem wedge_mem_closedForms {φ : SmoothForm I M ℝ k} {ψ : SmoothForm I M �
   rw [mem_closedForms_iff_mextDerivₗ_eq_zero] at hφ hψ ⊢
   rw [mextDerivₗ_wedge, hφ, hψ]
   simp only [map_zero, LinearMap.zero_apply, smul_zero, add_zero]
+
+/-- The wedge of two closed forms pulled back from the two factors of a product is closed. -/
+theorem wedge_mpullback_fst_snd_mem_closedForms {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold J 2 N] {E'' H'' P : Type*} [NormedAddCommGroup E'']
+    [NormedSpace ℝ E''] [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
+    [TopologicalSpace P] [ChartedSpace H'' P] [IsManifold K 2 P]
+    {a : SmoothForm J N ℝ k} {b : SmoothForm K P ℝ l} (ha : a.IsClosed) (hb : b.IsClosed) :
+    wedge (mpullback Prod.fst contMDiff_fst a) (mpullback Prod.snd contMDiff_snd b) ∈
+      closedForms (J.prod K) (N × P) (k + l) :=
+  wedge_mem_closedForms (ha.mpullback _ _).mem_closedForms (hb.mpullback _ _).mem_closedForms
 
 /-- Every wedge power of a closed smooth form is closed. -/
 theorem wedgePow_mem_closedForms {φ : SmoothForm I M ℝ k} (hφ : φ ∈ closedForms I M k) :

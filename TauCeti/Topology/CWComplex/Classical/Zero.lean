@@ -6,16 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.CWComplex.Classical.Subcomplex
+public import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
 /-!
 # The zero-skeleton of a CW complex
 
-The points of the zero-skeleton correspond to zero-cells. Its topology is discrete, while the
-preceding skeleton is empty, so a map from a connected space into the zero-skeleton is constant
-at the point of a single zero-cell (`TauCeti.exists_forall_eq_zeroCellPoint`). A point of the
+The points of the zero-skeleton correspond to zero-cells (`TauCeti.zeroCellEquiv`), and its topology
+is discrete (`TauCeti.zeroSkeletonDiscreteTopology`). A point of the
 zero-skeleton is a subcomplex by itself (`TauCeti.singletonSubcomplex`), whose only cell is the
 zero-cell at that point; this is how a CW complex based at a zero-cell is regarded as a CW complex
 relative to its basepoint.
+
+For a CW complex relative to a base `D`, the zero-skeleton is `D` together with the points of the
+zero-cells, which lie outside `D` (`TauCeti.coe_zeroCellCenter_notMem_base`). The base and each of
+these points are open and closed in the zero-skeleton, so a map from a preconnected space into the
+zero-skeleton stays in `D` or is constant at the point of a single zero-cell
+(`TauCeti.forall_mem_base_or_exists_forall_eq_zeroCellCenter`); for an absolute CW complex, whose
+base is empty, such a map from a nonempty space is constant.
 -/
 
 public section
@@ -28,33 +35,67 @@ universe w
 
 namespace TauCeti
 
+section Relative
+
+variable {X : Type w} [TopologicalSpace X] [T2Space X] (C : Set X) {D : Set X} [RelCWComplex C D]
+
+/-- The centre of a zero-cell, the image of the unique point of `Fin 0 → ℝ`. -/
+theorem coe_zeroCellCenter_eq_map_vecEmpty (i : cell C 0) :
+    (zeroCellCenter C i : X) = map 0 i ![] := by
+  rw [coe_zeroCellCenter, Subsingleton.elim (0 : Fin 0 → ℝ) ![]]
+
+/-- Distinct zero-cells have distinct centres. -/
+theorem zeroCellCenter_injective : Function.Injective (zeroCellCenter C) := fun _ _ h ↦
+  injective_map_zero C <| by
+    simpa only [coe_zeroCellCenter_eq_map_vecEmpty] using congrArg Subtype.val h
+
+/-- The centre of a zero-cell of a relative CW complex is not in the base. -/
+theorem coe_zeroCellCenter_notMem_base (i : cell C 0) : (zeroCellCenter C i : X) ∉ D := by
+  simpa [skeletonLT_zero_eq_base] using map_zero_notMem_skeletonLT i
+
+variable {C} in
+/-- **A map from a preconnected space into the zero-skeleton of a relative CW complex** stays in
+the base, or is constant at the centre of a single zero-cell: the zero-skeleton is the base together
+with the centres of the zero-cells, and the base and each of these points are open and closed in
+it. -/
+theorem forall_mem_base_or_exists_forall_eq_zeroCellCenter {Z : Type*} [TopologicalSpace Z]
+    [PreconnectedSpace Z] (g : C(Z, X)) (hg : ∀ z, g z ∈ skeletonLT C ((1 : ℕ) : ℕ∞)) :
+    (∀ z, g z ∈ D) ∨ ∃ i : cell C 0, ∀ z, g z = zeroCellCenter C i := by
+  rcases isEmpty_or_nonempty Z with hZ | ⟨⟨z₀⟩⟩
+  · exact .inl fun z ↦ isEmptyElim z
+  by_cases hz₀ : g z₀ ∈ D
+  · exact .inl (forall_mem_of_subset_skeletonLT_one (skeletonLT C 1).base_subset
+      (by rw [Set.inter_self]; exact isClosedBase C) (by simp) g (by exact_mod_cast hg) hz₀)
+  -- Otherwise `g z₀` is the centre of a zero-cell.
+  obtain ⟨m, hm, i, hi⟩ := (mem_skeletonLT_iff.1 (by exact_mod_cast hg z₀)).resolve_left hz₀
+  obtain rfl : m = 0 := by simpa using hm
+  rw [openCell_zero_eq_singleton, Set.mem_singleton_iff, ← coe_zeroCellCenter_eq_map_vecEmpty]
+    at hi
+  have hiD := coe_zeroCellCenter_notMem_base C i
+  -- The complement of this point in the zero-skeleton meets the base in the whole base.
+  have hc : ((skeletonLT C 1 : Set X) \ {(zeroCellCenter C i : X)}) ∩ D = D :=
+    Set.inter_eq_right.2 fun x hx ↦ ⟨(skeletonLT C 1).base_subset hx, fun h ↦ hiD (h ▸ hx)⟩
+  exact .inr ⟨i, fun z ↦ forall_mem_of_subset_skeletonLT_one
+    (Set.singleton_subset_iff.2 (zeroCellCenter C i).property)
+    (by rw [Set.singleton_inter_eq_empty.2 hiD]; exact isClosed_empty)
+    (by rw [hc]; exact isClosedBase C) g (by exact_mod_cast hg) hi z⟩
+
+end Relative
+
 variable {X : Type w} [TopologicalSpace X] [T2Space X] (C : Set X) [CWComplex C]
-
-/-- The characteristic point of a zero-cell, regarded as a point of the zero-skeleton. -/
-def zeroCellPoint (i : cell C 0) : ↑(skeletonLT C ((1 : ℕ) : ℕ∞)) :=
-  ⟨map 0 i ![], closedCell_subset_skeletonLT 0 i (by simp [closedCell_zero_eq_singleton])⟩
-
-/-- The point of a zero-cell is the image of the unique point of `Fin 0 → ℝ` under its
-characteristic map. -/
-@[simp]
-theorem coe_zeroCellPoint (i : cell C 0) : (zeroCellPoint C i : X) = map 0 i ![] := (rfl)
-
-/-- Distinct zero-cells have distinct points. -/
-theorem zeroCellPoint_injective : Function.Injective (zeroCellPoint C) :=
-  fun _ _ h ↦ injective_map_zero C (congrArg Subtype.val h)
 
 /-- The zero-cells are in bijection with the points of the zero-skeleton. -/
 def zeroCellEquiv : cell C 0 ≃ ↑(skeletonLT C ((1 : ℕ) : ℕ∞)) :=
-  Equiv.ofBijective (zeroCellPoint C) ⟨zeroCellPoint_injective C,
+  Equiv.ofBijective (zeroCellCenter C) ⟨zeroCellCenter_injective C,
     fun ⟨x, hx⟩ ↦ by
       obtain ⟨m, hm, i, hi⟩ := CWComplex.mem_skeletonLT_iff.mp hx
       obtain rfl : m = 0 := by simpa using hm
       rw [openCell_zero_eq_singleton] at hi
-      exact ⟨i, Subtype.ext hi.symm⟩⟩
+      exact ⟨i, Subtype.ext ((coe_zeroCellCenter_eq_map_vecEmpty C i).trans hi.symm)⟩⟩
 
 @[simp]
 lemma zeroCellEquiv_apply (i : cell C 0) :
-    zeroCellEquiv C i = zeroCellPoint C i := (rfl)
+    zeroCellEquiv C i = zeroCellCenter C i := (rfl)
 
 /-- The zero-skeleton has the discrete topology: each of its cells consists of one point. -/
 instance zeroSkeletonDiscreteTopology :
@@ -70,19 +111,6 @@ instance zeroSkeletonDiscreteTopology :
       rw [closedCell_zero_eq_singleton]
       exact ((Set.finite_singleton _).subset Set.inter_subset_right).isClosed
   exact Subtype.val_injective.preimage_image A ▸ hc.preimage continuous_subtypeVal
-
-variable {C} in
-/-- **A map from a preconnected space into the zero-skeleton is constant**, at the point of a
-single zero-cell, since the zero-skeleton is discrete. -/
-theorem exists_forall_eq_zeroCellPoint {Z : Type*} [TopologicalSpace Z] [PreconnectedSpace Z]
-    [Nonempty Z] {g : Z → X} (hg : Continuous g)
-    (hgC : ∀ z, g z ∈ skeletonLT C ((1 : ℕ) : ℕ∞)) :
-    ∃ i : cell C 0, ∀ z, g z = zeroCellPoint C i := by
-  let e : Z → skeletonLT C ((1 : ℕ) : ℕ∞) := fun z ↦ ⟨g z, hgC z⟩
-  have he : Continuous e := hg.subtype_mk _
-  obtain ⟨z₀⟩ := ‹Nonempty Z›
-  refine ⟨(zeroCellEquiv C).symm (e z₀), fun z ↦ ?_⟩
-  rw [← zeroCellEquiv_apply, Equiv.apply_symm_apply, ← he.isConst_of_preconnectedSpace z z₀]
 
 variable {C} in
 /-- An open cell containing a point of the zero-skeleton is a zero-cell. -/

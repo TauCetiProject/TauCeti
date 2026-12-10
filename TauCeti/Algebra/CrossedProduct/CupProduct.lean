@@ -74,10 +74,6 @@ attribute [local instance] TopRep.distribMulAction
 
 variable {K : Type u} [Field K]
 
-/-- The trivial `𝔽₂` coefficients are a discrete `G_K`-module. -/
-local instance : ContinuousSMul (AbsoluteGaloisGroup K) (trivialF2 (AbsoluteGaloisGroup K)).V :=
-  (isSmoothDiscrete_trivialF2 (AbsoluteGaloisGroup K)).continuousSMul
-
 /-- The absolute Galois group is locally compact, being compact and Hausdorff. Instance search
 does not find this within its default budget under the imports of this file, so it is assembled
 here from the Krull topology being Hausdorff. -/

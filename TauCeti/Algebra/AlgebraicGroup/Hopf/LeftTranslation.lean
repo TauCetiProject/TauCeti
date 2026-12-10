@@ -24,7 +24,7 @@ ideal (`TauCeti.HopfAlgebra.span_range_leftTranslationAlgEquiv_sub_eq_top`).
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §§2 and 7.c.
-* Formal precursors: `HopfAlgebra.rightTranslationAlgEquiv` and
+* Formal precursors: `HopfAlgebra.rightTranslationAlgAut` and
   `HopfAlgebra.pointConjugationBialgEquiv`.
 -/
 
@@ -38,7 +38,7 @@ variable {R H : Type*} [CommRing R] [CommRing H] [_root_.HopfAlgebra R H]
 
 /-- Pullback by left translation by a base-valued point. -/
 noncomputable def leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) : H ≃ₐ[R] H :=
-  (pointConjugationBialgEquiv g).toAlgEquiv.trans (rightTranslationAlgEquiv g)
+  (pointConjugationBialgEquiv g).toAlgEquiv.trans (rightTranslationAlgAut g)
 
 /-- The coordinate map of left translation is convolution of the constant translating
 point with the universal point. -/
@@ -46,10 +46,10 @@ theorem toConv_leftTranslationAlgEquiv (g : WithConv (H →ₐ[R] R)) :
     toConv (leftTranslationAlgEquiv g).toAlgHom =
       AlgHom.mapValue (Algebra.ofId R H) g * toConv (AlgHom.id R H) := by
   have hcomp : (leftTranslationAlgEquiv g).toAlgHom =
-      (rightTranslationAlgEquiv g).toAlgHom.comp (pointConjugationAlgHom g) := by
-    rw [← pointConjugationBialgEquiv_toAlgHom]
+      (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
+    rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
     rfl
-  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgEquiv]
+  rw [hcomp, comp_pointConjugationAlgHom, toConv_rightTranslationAlgHom]
   simp [mul_assoc]
 
 /-- Left translation evaluates by applying the point to the first tensor factor of the

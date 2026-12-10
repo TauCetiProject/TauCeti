@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.PolynomialLaw.Determinant
 public import Mathlib.Algebra.DualNumber
+import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 /-!
@@ -14,6 +15,8 @@ import TauCeti.RingTheory.Polynomial.Truncated.Basic
 
 `TauCeti.Determinant.mul_charCoeff_eq_sum_trace_pow` relates the characteristic coefficients
 of a Chenevier determinant to the traces of powers over any commutative ring.
+`TauCeti.Determinant.charCoeff_eq_of_trace_eq` recovers the coefficients from the trace
+when multiplication by the degree factorial is injective.
 `TauCeti.Determinant.rid_toFun_one_add_sum_inr_tmul` computes
 its dual-number evaluation at first order.
 The main ingredients are the scalar-extension formula `Determinant.toFun_tmul_add_tmul_one`
@@ -38,15 +41,6 @@ namespace TauCeti.Determinant
 section CommSemiring
 
 variable {A : Type*} [CommSemiring A] {R : Type*} [Semiring R] [Algebra A R] {d : ℕ}
-
-/-- The characteristic-coefficient expansion of the determinant at `t ⊗ₜ x + 1`,
-with the scalar output identified via the right unitor. -/
-private theorem rid_toFun_tmul_add_one {S : Type*} [CommSemiring S] [Algebra A S]
-    (D : Determinant A R d) (t : S) (x : R) :
-    Algebra.TensorProduct.rid A A S (D.toLaw.toFun S (t ⊗ₜ x + 1)) =
-      ∑ i ∈ range (d + 1), algebraMap A S (D.charCoeff i x) * t ^ i := by
-  rw [Algebra.TensorProduct.one_def, D.toFun_tmul_add_tmul_one, map_sum]
-  simp only [one_pow, mul_one, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_comm]
 
 -- Match both evaluations before `DualNumber.inr_eq_smul_eps` rewrites their inputs.
 /-- The determinant at a single infinitesimal direction has linear term given by the trace. -/
@@ -193,5 +187,26 @@ theorem mul_charCoeff_eq_sum_trace_pow (D : Determinant A R d) (x : R) (k : ℕ)
       simp only [Q, finsetSum_coeff, coeff_C_mul_X_pow, Finset.sum_ite_eq, ite_eq_left hj]
     rw [hP, hQ, Nat.succ_sub_succ_eq_sub]
     ring
+
+/-- Equal traces imply equal characteristic coefficients when multiplication by the degree
+factorial is injective. -/
+theorem charCoeff_eq_of_trace_eq (D : Determinant A R d) {E : Determinant A R d}
+    (hd : IsRegular (d.factorial : A)) (htrace : D.trace = E.trace) (x : R) (k : ℕ) :
+    D.charCoeff k x = E.charCoeff k x := by
+  induction k using Nat.strong_induction_on with
+  | ind k ih =>
+    by_cases hkd : k ≤ d
+    · rcases k with _ | k
+      · rw [D.charCoeff_zero, E.charCoeff_zero]
+      · have hk : IsRegular ((k + 1 : ℕ) : A) :=
+          isRegular_natCast_of_dvd (Nat.dvd_factorial (Nat.succ_pos k) hkd) hd
+        have hmul :
+            ((k + 1 : ℕ) : A) * D.charCoeff (k + 1) x =
+              ((k + 1 : ℕ) : A) * E.charCoeff (k + 1) x := by
+          rw [D.mul_charCoeff_eq_sum_trace_pow, E.mul_charCoeff_eq_sum_trace_pow, htrace]
+          exact Finset.sum_congr rfl fun j _ ↦ by
+            rw [ih _ (Nat.sub_lt (Nat.succ_pos k) (Nat.succ_pos j))]
+        exact hk.left hmul
+    · rw [D.charCoeff_eq_zero (lt_of_not_ge hkd), E.charCoeff_eq_zero (lt_of_not_ge hkd)]
 
 end TauCeti.Determinant

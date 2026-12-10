@@ -45,7 +45,8 @@ theorem oseenConvolutionL_eq_lerayProjection_heatSemigroup {t : ℝ≥0} (ht : t
 
 /-- The heat semigroup advances the Oseen time on tensor fields with square-integrable weak
 divergence. -/
-theorem heatSemigroup_oseenConvolutionL_of_hasWeakDivergenceOn (s : ℝ≥0) {t : ℝ≥0} (ht : t ≠ 0)
+private theorem heatSemigroup_oseenConvolutionL_of_hasWeakDivergenceOn
+    (s : ℝ≥0) {t : ℝ≥0} (ht : t ≠ 0)
     {F : E → E →L[ℝ] E} (hF : MemLp F 2 volume) (f : Lp E 2 (volume : Measure E))
     (hdiv : ∀ a, HasWeakDivergenceOn volume ⊤ (fun x ↦ adjoint (F x) a) fun x ↦ ⟪a, f x⟫) :
     heatSemigroup ENNReal.ofNat_ne_top s (oseenConvolutionL (le_refl 2) t (hF.toLp F)) =
@@ -71,7 +72,7 @@ private theorem exists_hasWeakDivergenceOn_adjoint_schwartz (F : 𝓢(E, E →L[
   have h := (L.contDiff.comp (F.smooth 1)).contDiffOn
     |>.hasWeakDivergenceOn (μ := (volume : Measure E)) (Ω := ⊤)
   refine h.congr_ae .rfl ?_
-  rw [show (↑(⊤ : TopologicalSpace.Opens E) : Set E) = Set.univ by rfl, Measure.restrict_univ]
+  rw [TopologicalSpace.Opens.coe_top, Measure.restrict_univ]
   filter_upwards [d.coeFn_toLp 2 (volume : Measure E)] with x hx
   rw [hx, fderiv_comp x L.differentiableAt F.differentiableAt, L.fderiv,
     LinearMap.trace_eq_sum_inner _ e]
@@ -81,7 +82,7 @@ private theorem exists_hasWeakDivergenceOn_adjoint_schwartz (F : 𝓢(E, E →L[
 private theorem oseenConvolutionL_schwartz_ae_eq {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
     (hpq : p ≤ q) {t : ℝ≥0} (ht : t ≠ 0) (F : 𝓢(E, E →L[ℝ] E)) :
     oseenConvolutionL hpq t (F.toLp p volume) =ᵐ[volume]
-      oseenConvolutionL (le_refl 2) t (F.toLp 2 volume) := by
+      oseenConvolutionL (le_refl 2) t ((F.memLp 2 volume).toLp F) := by
   have ht' : 0 < (t : ℝ) := NNReal.coe_pos.2 (pos_iff_ne_zero.2 ht)
   refine (coeFn_oseenConvolutionL _ ht' _).trans ?_
   rw [convolution_congr _ .rfl ((F.coeFn_toLp p volume).trans (F.coeFn_toLp 2 volume).symm)]
@@ -104,8 +105,6 @@ theorem heatSemigroup_oseenConvolutionL {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fac
   apply Lp.ext
   refine (heatSemigroup_ae_eq_of_ae_eq hq ENNReal.ofNat_ne_top s
     (oseenConvolutionL_schwartz_ae_eq hpq ht G)).trans ?_
-  change heatSemigroup ENNReal.ofNat_ne_top s (oseenConvolutionL (le_refl 2) t
-    ((G.memLp 2 volume).toLp G)) =ᵐ[volume] _
   rw [h]
   exact (oseenConvolutionL_schwartz_ae_eq hpq hst G).symm
 

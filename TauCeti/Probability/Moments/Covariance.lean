@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.CovarianceBilin
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
@@ -27,6 +28,12 @@ totalized coordinate by coordinate.
 
 ## Main results
 
+* `TauCeti.inner_toLp_sub_integral` identifies the `L²` inner product of centred observables
+  with their covariance.
+* `TauCeti.covariance_sub_sub_sum_mul_right` expands covariance with a finite affine
+  combination.
+* `TauCeti.variance_inner_eq_inner_integral_rankOne` expresses the variance of a projection as
+  the quadratic form of an integrated centered rank-one operator.
 * `TauCeti.covMatrix` is the matrix of coordinate covariances of a measure.
 * `TauCeti.covarianceBilin_eq_covMatrix` identifies the matrix and bilinear-form views of
   covariance when the measure has a finite second moment.
@@ -60,6 +67,54 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti
 
+/-- In `L²(P)`, the inner product of the centred versions of two square-integrable random
+variables is their covariance. -/
+theorem inner_toLp_sub_integral {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {X Y : Ω → ℝ} (hX : MemLp X 2 P)
+    (hY : MemLp Y 2 P) :
+    ⟪(hX.sub (memLp_const P[X])).toLp, (hY.sub (memLp_const P[Y])).toLp⟫ = cov[X, Y; P] := by
+  rw [L2.inner_def, covariance]
+  refine integral_congr_ae ?_
+  filter_upwards [(hX.sub (memLp_const P[X])).coeFn_toLp,
+    (hY.sub (memLp_const P[Y])).coeFn_toLp] with ω h₁ h₂
+  rw [h₁, h₂, Pi.sub_apply, Pi.sub_apply, Real.inner_apply]
+
+/-- The covariance of `X` with the error `ψ − c − ∑ wⱼ Yⱼ` of an affine predictor is
+`Cov(X, ψ) − ∑ wⱼ Cov(X, Yⱼ)`. -/
+theorem covariance_sub_sub_sum_mul_right {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X ψ : Ω → ℝ}
+    {Y : ι → Ω → ℝ} (hX : MemLp X 2 P) (hψ : MemLp ψ 2 P) (hY : ∀ j, MemLp (Y j) 2 P) (c : ℝ)
+    (w : ι → ℝ) :
+    cov[X, fun ω ↦ ψ ω - c - ∑ j, w j * Y j ω; P] = cov[X, ψ; P] - ∑ j, w j * cov[X, Y j; P] := by
+  have hS : MemLp (fun ω ↦ ∑ j, w j * Y j ω) 2 P :=
+    memLp_finsetSum _ fun j _ ↦ (hY j).const_mul (w j)
+  have hψc : MemLp (fun ω ↦ ψ ω - c) 2 P := hψ.sub (memLp_const c)
+  rw [covariance_fun_sub_right hX hψc hS,
+    covariance_fun_sum_right (fun j ↦ (hY j).const_mul (w j)) hX]
+  simp only [covariance_const_mul_right]
+  rw [← covariance_sub_const_right (hψ.integrable one_le_two) c]
+
+/-- The variance of the projection of `f` along `w` is the quadratic form of the integrated
+centered rank-one operator, provided `f` and that operator-valued function are integrable. -/
+theorem variance_inner_eq_inner_integral_rankOne {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+    {μ : Measure Ω} {f : Ω → E} (w : E) (hf : Integrable f μ)
+    (hg : Integrable (fun x ↦ InnerProductSpace.rankOne ℝ
+      (f x - ∫ z, f z ∂μ) (f x - ∫ z, f z ∂μ)) μ) :
+    variance (fun x ↦ ⟪w, f x⟫) μ =
+      ⟪(∫ x, InnerProductSpace.rankOne ℝ (f x - ∫ z, f z ∂μ) (f x - ∫ z, f z ∂μ) ∂μ) w, w⟫ := by
+  let m := ∫ z, f z ∂μ
+  let g (x : Ω) := InnerProductSpace.rankOne ℝ (f x - m) (f x - m)
+  have hm : ∫ x, ⟪w, f x⟫ ∂μ = ⟪w, m⟫ := integral_inner hf w
+  have hint : Integrable (fun x ↦ g x w) μ :=
+    (ContinuousLinearMap.apply ℝ E w).integrable_comp hg
+  have hquad : ⟪(∫ x, g x ∂μ) w, w⟫ = ∫ x, ⟪w, g x w⟫ ∂μ := by
+    rw [real_inner_comm, ContinuousLinearMap.integral_apply hg, integral_inner hint]
+  rw [variance_eq_integral (hf.const_inner w).aemeasurable, hm, hquad]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [g, InnerProductSpace.rankOne_apply, inner_smul_right,
+    real_inner_comm w (f x - m), inner_sub_right, sq]
+
 /-- Covariance is unchanged by almost-everywhere changes to either observable. -/
 theorem covariance_congr_ae {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {X X' Y Y' : Ω → ℝ} (hX : X =ᵐ[μ] X') (hY : Y =ᵐ[μ] Y') :
@@ -89,6 +144,15 @@ theorem covariance_eq_integral_mul_add {Ω : Type*} [MeasurableSpace Ω] {ν : M
   simp_rw [integral_mul_const, integral_const_mul, integral_const, smul_eq_mul]
   simp only [Pi.mul_apply]
   ring
+
+/-- The variance of a scalar projection is the covariance form evaluated twice in that
+direction, provided the vector has a finite second moment. -/
+theorem variance_map_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsFiniteMeasure μ]
+    (h : MemLp id 2 μ) (w : E) :
+    variance id (μ.map (fun x ↦ ⟪w, x⟫)) = covarianceBilin μ w w := by
+  have hf : Measurable fun x : E ↦ ⟪w, x⟫ := by fun_prop
+  rw [variance_id_map hf.aemeasurable, covarianceBilin_self h]
 
 variable {ι : Type*}
 

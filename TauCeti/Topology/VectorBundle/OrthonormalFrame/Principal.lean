@@ -134,6 +134,15 @@ theorem frame_smul_apply {b : B} (g : (unitary (V →L[𝕜] V))ᵐᵒᵖ) (φ :
     (g • φ).frame v = φ.frame ((g.unop : V →L[𝕜] V) v) :=
   rfl
 
+/-- The action reads a vector back through the adjoint `g⋆ = g⁻¹` of the unitary
+transformation. -/
+@[simp]
+theorem frame_smul_symm_apply {b : B} (g : (unitary (V →L[𝕜] V))ᵐᵒᵖ) (φ : Fiber 𝕜 F E V b)
+    (w : E b) : (g • φ).frame.symm w = star (g.unop : V →L[𝕜] V) (φ.frame.symm w) := by
+  rw [LinearIsometryEquiv.symm_apply_eq, frame_smul_apply, ← mul_apply_eq_comp,
+    Unitary.mul_star_self_of_mem g.unop.prop, one_apply_eq_self,
+    LinearIsometryEquiv.apply_symm_apply]
+
 end Fiber
 
 section TotalSpace
@@ -380,10 +389,10 @@ variable [CompleteSpace V] [TopologicalSpace B]
 
 /-- For any principal bundle structure on the orthonormal frames, such as
 `TauCeti.OrthonormalFrameBundle.instPrincipalBundleFiber`, the division map sends two frames
-`φ, ψ` of `E b` to the unitary transformation `φ⁻¹ ∘ ψ` of `V`. -/
+`φ, ψ` of `E b` to the unitary transformation `φ⁻¹ ∘ ψ` of `V`
+(`TauCeti.OrthonormalFrameBundle.frameDivision`). -/
 theorem division_eq {b : B} (φ ψ : Fiber 𝕜 F E V b) :
-    PrincipalBundle.division (unitary (V →L[𝕜] V)) φ ψ =
-      Unitary.linearIsometryEquiv.symm (ψ.frame.trans φ.frame.symm) := by
+    PrincipalBundle.division (unitary (V →L[𝕜] V)) φ ψ = frameDivision φ.frame ψ.frame := by
   refine PrincipalBundle.division_eq_iff.2 (Fiber.ext ?_)
   ext v
   simp

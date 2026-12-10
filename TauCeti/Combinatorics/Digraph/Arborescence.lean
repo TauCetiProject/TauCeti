@@ -6,10 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Logic.Relation
+import Mathlib.Combinatorics.Quiver.Arborescence
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Combinatorics.Quiver.Reachable
 import TauCeti.Dynamics.ForwardOrbit
 
 /-!
@@ -36,6 +40,15 @@ directed matrix-tree theorem.
 
 * `TauCeti.IsArborescence.apply_eq_self_iff`: the root is the only fixed point of an
   arborescence, so a loop is never one of its arcs.
+* `TauCeti.exists_isArborescence_of_reflTransGen`: if every vertex reaches the root along a
+  relation, a parent function can be chosen along that relation to form an arborescence.
+* `TauCeti.IsArborescence.reflTransGen`: conversely, if every arc of an arborescence lies in a
+  relation, every vertex reaches the root along that relation.
+* `TauCeti.arborescenceSum_nonneg`: nonnegative off-diagonal weights have a nonnegative
+  arborescence sum.
+* `TauCeti.arborescenceSum_pos_of_reflTransGen`: nonnegative off-diagonal weights have a
+  positive arborescence sum whenever every vertex reaches the root along positive arcs.
+* `TauCeti.arborescenceSum_pos_iff`: for such weights this condition is also necessary.
 * `TauCeti.IsArborescence.iterate_card_sub_one`: `Fintype.card V - 1` iterations of `p` take
   every vertex to the root.
 * `TauCeti.isArborescence_iff_iterate_card_sub_one`: the converse, which makes
@@ -54,6 +67,8 @@ directed matrix-tree theorem.
 
 * R. P. Stanley, *Topics in Algebraic Combinatorics*, author's draft of 1 February 2013,
   Chapter 10, p. 191 (oriented subtrees with root `r`).
+* R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
+  §4.1 (positive rooted tree weights).
 -/
 
 public section
@@ -98,6 +113,63 @@ theorem IsArborescence.apply_eq_self_iff (h : IsArborescence r p) {v : V} :
   refine ⟨fun hv ↦ ?_, fun hv ↦ hv ▸ h.apply_root⟩
   obtain ⟨k, hk⟩ := h.exists_iterate_eq v
   rwa [iterate_fixed hv] at hk
+
+/-- Every arc `v → p v` of an arborescence with `v ≠ r` joins two distinct vertices. -/
+theorem IsArborescence.ne_apply (h : IsArborescence r p) {v : V} (hv : v ≠ r) : v ≠ p v :=
+  fun hvp ↦ hv (h.apply_eq_self_iff.1 hvp.symm)
+
+/-- No nonroot vertex of an arborescence returns to itself after two parent steps. -/
+theorem IsArborescence.apply_apply_ne (hp : IsArborescence r p) {v : V} (hv : v ≠ r) :
+    p (p v) ≠ v := by
+  intro heq
+  obtain ⟨d, hd⟩ := Function.exists_height_of_forall_exists_iterate_eq hp.exists_iterate_eq
+  have hpr : p v ≠ r := fun h ↦ hv (by rw [← heq, h, hp.apply_root])
+  have hlt := hd v hv
+  have hlt' := hd (p v) hpr
+  rw [heq] at hlt'
+  omega
+
+/-- If every arc `v → p v` of an arborescence converging to `r` lies in a relation `s`, then
+every vertex reaches `r` along `s`. -/
+theorem IsArborescence.reflTransGen {s : V → V → Prop} (h : IsArborescence r p)
+    (hs : ∀ v, v ≠ r → s v (p v)) (v : V) : Relation.ReflTransGen s v r := by
+  obtain ⟨k, hk⟩ := h.exists_iterate_eq v
+  induction k generalizing v with
+  | zero => exact hk ▸ .refl
+  | succ k ih =>
+    by_cases hv : v = r
+    · exact hv ▸ .refl
+    · exact .head (hs v hv) (ih (p v) (by rwa [← iterate_succ_apply]))
+
+/-- If every vertex reaches `r` along a relation, one can choose a parent along that relation
+at every other vertex so that the resulting parent function is an arborescence. -/
+theorem exists_isArborescence_of_reflTransGen {s : V → V → Prop}
+    (h : ∀ v, Relation.ReflTransGen s v r) :
+    ∃ p, IsArborescence r p ∧ ∀ v, v ≠ r → s v (p v) := by
+  classical
+  -- Reverse the arrows so that Mathlib's shortest paths start at the root.
+  let : _root_.Quiver V := ⟨fun u v ↦ PLift (s v u)⟩
+  let : _root_.Quiver.RootedConnected r := ⟨fun v ↦ by
+    apply _root_.Quiver.reachable_iff_reflTransGen.2
+    exact Relation.ReflTransGen.mono (fun _ _ huv ↦ ⟨⟨huv⟩⟩) _ _
+      (Relation.reflTransGen_swap.2 (h v))⟩
+  let d (v : V) := (_root_.Quiver.shortestPath r v).length
+  have step (v : V) (hv : v ≠ r) : ∃ u, s v u ∧ d u < d v := by
+    cases hp : _root_.Quiver.shortestPath r v with
+    | nil => exact (hv rfl).elim
+    | @cons u v q e =>
+      exact ⟨u, e.down, (_root_.Quiver.shortest_path_spec r q).trans_lt (by simp [d, hp])⟩
+  let p (v : V) := if hv : v = r then r else (step v hv).choose
+  have hp (v : V) (hv : v ≠ r) : s v (p v) ∧ d (p v) < d v := by
+    simpa only [p, dite_eq_right hv] using (step v hv).choose_spec
+  refine ⟨p, ⟨by simp [p], ?_⟩, fun v hv ↦ (hp v hv).1⟩
+  intro v
+  induction hd : d v using Nat.strong_induction_on generalizing v with
+  | ind n ih =>
+    by_cases hv : v = r
+    · exact ⟨0, hv⟩
+    · obtain ⟨k, hk⟩ := ih (d (p v)) (hd ▸ (hp v hv).2) (p v) rfl
+      exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
 
 variable [Fintype V]
 
@@ -177,7 +249,7 @@ theorem arborescenceSum_of_univ_eq_pair (w : V → V → R) {r v : V} (hvr : v �
       prod_singleton]
   rcases hmem u with rfl | rfl
   · exact hp.apply_root
-  · exact (hmem (p u)).resolve_right fun h ↦ hvr (hp.apply_eq_self_iff.1 h)
+  · exact (hmem (p u)).resolve_right (hp.ne_apply hvr).symm
 
 /-- On `Fin 2` the arborescence sum at `0` is the weight of the arc from `1` to `0`. -/
 theorem arborescenceSum_fin_two_zero (w : Fin 2 → Fin 2 → R) :
@@ -188,6 +260,49 @@ theorem arborescenceSum_fin_two_zero (w : Fin 2 → Fin 2 → R) :
 theorem arborescenceSum_fin_two_one (w : Fin 2 → Fin 2 → R) :
     arborescenceSum w 1 = w 0 1 :=
   arborescenceSum_of_univ_eq_pair w (by decide) (by decide)
+
+section Order
+
+variable [PartialOrder R] {w : V → V → R}
+
+/-- For weights that are nonnegative off the diagonal, the weight of an arborescence is
+nonnegative, since none of its arcs is a loop. -/
+private theorem prod_nonneg_of_isArborescence [IsOrderedRing R]
+    (hw : ∀ u v, u ≠ v → 0 ≤ w u v) {r : V} {p : V → V} (hp : IsArborescence r p) :
+    0 ≤ ∏ v ∈ univ.erase r, w v (p v) :=
+  prod_nonneg fun v hv ↦ hw v (p v) (hp.ne_apply (ne_of_mem_erase hv))
+
+/-- Nonnegative off-diagonal weights have a nonnegative arborescence sum. Loop weights are
+unrestricted, since a loop is never an arc of an arborescence. -/
+theorem arborescenceSum_nonneg [IsOrderedRing R] (hw : ∀ u v, u ≠ v → 0 ≤ w u v) (r : V) :
+    0 ≤ arborescenceSum w r := by
+  rw [arborescenceSum_def]
+  exact sum_nonneg fun _ hp ↦ prod_nonneg_of_isArborescence hw (mem_filter.1 hp).2
+
+/-- Nonnegative off-diagonal weights have a positive arborescence sum at `r` if every vertex
+can reach `r` along arcs of positive weight. Loop weights are unrestricted. -/
+theorem arborescenceSum_pos_of_reflTransGen [IsStrictOrderedRing R] {r : V}
+    (hw : ∀ u v, u ≠ v → 0 ≤ w u v)
+    (hr : ∀ v, Relation.ReflTransGen (fun u v ↦ 0 < w u v) v r) :
+    0 < arborescenceSum w r := by
+  obtain ⟨p, hp, hpos⟩ := exists_isArborescence_of_reflTransGen hr
+  rw [arborescenceSum_def]
+  exact sum_pos' (fun _ hq ↦ prod_nonneg_of_isArborescence hw (mem_filter.1 hq).2)
+    ⟨p, by simp [hp], prod_pos fun v hv ↦ hpos v (ne_of_mem_erase hv)⟩
+
+/-- For weights that are nonnegative off the diagonal, the arborescence sum at `r` is positive
+exactly when every vertex reaches `r` along arcs of positive weight. -/
+theorem arborescenceSum_pos_iff [IsStrictOrderedRing R] (hw : ∀ u v, u ≠ v → 0 ≤ w u v)
+    {r : V} : 0 < arborescenceSum w r ↔ ∀ v, Relation.ReflTransGen (fun a b ↦ 0 < w a b) v r := by
+  refine ⟨fun h ↦ ?_, arborescenceSum_pos_of_reflTransGen hw⟩
+  rw [arborescenceSum_def] at h
+  -- Some arborescence has nonzero weight, so all its arcs have positive weight.
+  obtain ⟨p, hp, hne⟩ := exists_ne_zero_of_sum_ne_zero h.ne'
+  have hp := (mem_filter.1 hp).2
+  exact hp.reflTransGen fun v hv ↦ (hw v (p v) (hp.ne_apply hv)).lt_of_ne fun h0 ↦
+    hne (prod_eq_zero (mem_erase.2 ⟨hv, mem_univ v⟩) h0.symm)
+
+end Order
 
 end arborescenceSum
 

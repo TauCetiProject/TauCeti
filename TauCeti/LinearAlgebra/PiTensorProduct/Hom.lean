@@ -96,7 +96,7 @@ theorem piTensorHomMap_bijective_of_basis {κ : ι → Type uκ} [∀ i, Finite 
     PiTensorProduct.ext <| MultilinearMap.ext fun f =>
       (Basis.piTensorProduct b).ext fun p => by
         -- `Basis.constr_basis` has to fire before the tensored basis vector is unfolded.
-        simp only [LinearMap.compMultilinearMap_apply, LinearEquiv.coe_coe, e,
+        simp only [LinearMap.compMultilinearMap_apply, LinearEquiv.coe_toLinearMap, e,
           LinearEquiv.trans_apply, Basis.constr_basis]
         simp only [Basis.piTensorProduct_apply, piTensorHomMap_tprod_tprod, congr_tprod,
           LinearEquiv.trans_apply, DFinsupp.linearEquivFunOnFintype_apply,

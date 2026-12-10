@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.Invariants
+import TauCeti.RepresentationTheory.LinearCharacter.Extension
 
 /-!
 # Character eigensubmodules and character sums
@@ -350,18 +351,12 @@ under every `ρ g` lies in the `χ`-eigensubmodule of some linear character `χ`
 the line `K v` through `χ`. -/
 theorem exists_mem_charEigenspace_of_apply_mem_span {v : V} (hv : v ≠ 0)
     (h : ∀ g, ρ g v ∈ Submodule.span K {v}) : ∃ χ : G →* Kˣ, v ∈ ρ.charEigenspace χ := by
-  choose c hc using fun g ↦ Submodule.mem_span_singleton.1 (h g)
-  have hinj := smul_left_injective K hv
-  have hmul (g g' : G) : c (g * g') = c g * c g' := hinj <| by
-    dsimp only
-    rw [hc, map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply, ← hc g', map_smul, ← hc g,
-      smul_smul, mul_comm]
-  have hne (g : G) : c g ≠ 0 := fun h0 ↦ hv <| by
-    rw [← inv_self_apply ρ g v, ← hc g, h0, zero_smul, map_zero]
-  refine ⟨{ toFun g := Units.mk0 (c g) (hne g)
-            map_one' := Units.ext (hinj (by simp [hc]))
-            map_mul' g g' := Units.ext (hmul g g') }, ?_⟩
-  exact (mem_charEigenspace_iff _ _).2 fun g ↦ (hc g).symm
+  let f : G →* ρ.eigenSubgroup v := (MonoidHom.id G).codRestrict (ρ.eigenSubgroup v) fun g ↦
+    ρ.mem_eigenSubgroup_iff_exists_smul.mpr <|
+      (Submodule.mem_span_singleton.mp (h g)).imp fun _ hc ↦ hc.symm
+  refine ⟨(ρ.eigenCharacter (smul_left_injective K hv)).comp f, (mem_charEigenspace_iff _ _).mpr ?_⟩
+  intro g
+  simpa [f] using (ρ.eigenCharacter_apply_smul (smul_left_injective K hv) (f g)).symm
 
 end StableLine
 
