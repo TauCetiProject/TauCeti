@@ -93,8 +93,8 @@ noncomputable def relFreeProdToTensor {V X : C ⥤ Type w} (U : Subfunctor V) (W
     have hm : (Functor.whiskerRight
         (U.preimage (prod.fst : V ⨯ X ⟶ V) ⊔ W.preimage (prod.snd : V ⨯ X ⟶ X)).ι
         AddCommGrpCat.free).app c (FreeAddCommGroup.of ⟨p, hp⟩) = FreeAddCommGroup.of p :=
-      FreeAddCommGroup.map_of_apply
-        (⟨p, hp⟩ : (U.preimage (prod.fst : V ⨯ X ⟶ V) ⊔ W.preimage (prod.snd : V ⨯ X ⟶ X)).obj c)
+      AddCommGrpCat.whiskerRight_free_app_of
+        (U.preimage (prod.fst : V ⨯ X ⟶ V) ⊔ W.preimage (prod.snd : V ⨯ X ⟶ X)).ι c ⟨p, hp⟩
     rw [hm, freeProdToTensor_comp_cokernel_π_app_of, NatTrans.app_zero]
     -- `FreeAddCommGroup (V.obj c)` vs `↑((V ⋙ AddCommGrpCat.free).obj c)` blocks `rw`/`simp`.
     refine Eq.trans ?_ (addCommGrp_zero_apply _).symm

@@ -126,7 +126,8 @@ private lemma freeProdToTensorObjIso_hom (X Y : C ⥤ Type w) (c : C) :
     have hm : (AddCommGrpCat.free.mapIso ((FunctorToTypes.binaryProductIso X Y).app c)).hom
         (FreeAddCommGroup.of p) =
         FreeAddCommGroup.of ((FunctorToTypes.binaryProductIso X Y).hom.app c p) :=
-      FreeAddCommGroup.map_of_apply p
+      by rw [Functor.mapIso_hom, ← AddCommGrpCat.freeMk_eq_of, AddCommGrpCat.free_map_apply,
+        AddCommGrpCat.freeMk_eq_of, Iso.app_hom]
     -- `simp` cannot match `AddCommGrpCat.free_comp_apply` across `((X ⨯ Y) ⋙ free).obj c`.
     simp only [freeProdToTensorObjIso, Iso.trans_hom]
     rw [AddCommGrpCat.free_comp_apply, hm, freeProdToTensor_app_of]
