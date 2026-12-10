@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Corners.CornerBall
-import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Half-ball charts and local collars
@@ -81,24 +80,8 @@ theorem exists_homeomorph_Ico_prod_ball_of_injOn {Ξ : L → ℝ × F} {w : L} {
     (hΛ : Tendsto Λ (𝓝[{s | 0 < s.1}] 0) (𝓝 w))
     (hΞΛ : ∀ᶠ s in 𝓝[{s | 0 < s.1}] 0, Ξ (Λ s) = s) :
     ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ (Ico 0 δ ×ˢ ball (0 : F) δ : Set (ℝ × F))),
-      IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : ℝ × F) = Ξ ρ := by
-  -- The closed half-space is the closure of the open one.
-  have hS : {s : ℝ × F | 0 ≤ s.1} ⊆ closure {s | 0 < s.1} := by
-    have h : {s : ℝ × F | 0 < s.1} = Ioi 0 ×ˢ univ := by
-      ext s
-      simp
-    rw [h, closure_prod_eq, closure_Ioi, closure_univ]
-    exact fun s hs ↦ ⟨hs, mem_univ _⟩
-  rw [← hw0] at hΛ hΞΛ
-  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
-    exists_homeomorph_inter_ball_of_injOn hS hNw hNc hcont hinj hnonneg hΛ hΞΛ
-  have hset : {s : ℝ × F | 0 ≤ s.1} ∩ ball (Ξ w) δ = Ico 0 δ ×ˢ ball (0 : F) δ := by
-    rw [hw0, ← Prod.mk_zero_zero, ← ball_prod_same, ← Real.Ici_inter_ball_zero_eq_Ico]
-    ext s
-    simp only [mem_inter_iff, mem_prod, mem_Ici]
-    tauto
-  refine ⟨O, δ, χ.trans (Homeomorph.setCongr hset), hO, hwO, hON, hδ, fun ρ ↦ ?_⟩
-  rw [Homeomorph.trans_apply, Homeomorph.setCongr_apply]
-  exact hχ ρ
+      IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : ℝ × F) = Ξ ρ :=
+  exists_homeomorph_of_injOn_of_inter_ball_eq setOf_nonneg_fst_subset_closure
+    (fun δ _ ↦ setOf_nonneg_fst_inter_ball_zero_eq δ) hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
 
 end TauCeti
