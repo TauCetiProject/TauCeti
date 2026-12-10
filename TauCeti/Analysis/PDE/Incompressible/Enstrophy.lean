@@ -9,11 +9,11 @@ public import TauCeti.Analysis.PDE.Incompressible.Convective.Strong
 public import TauCeti.Analysis.PDE.Incompressible.StrongSolution
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.HeatKernel.WeakHessian
 import TauCeti.Analysis.PDE.Incompressible.Convective.Planar
 import TauCeti.Analysis.PDE.Incompressible.StokesSemigroup
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
-import TauCeti.MeasureTheory.Function.LpSeminorm.Norm
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
@@ -550,9 +550,9 @@ private theorem exists_continuousOn_and_integrableOn_and_eq_of_finrank_eq_three
   -- `‖(u · ∇) u‖₂² ≤ 9 c³ M³ ‖L‖₂`, with `M` a bound for `‖Du‖₂`.
   refine exists_continuousOn_and_integrableOn_and_eq hd hν h hL
     (C := 9 * (sobolevConst 3 2 : ℝ) ^ 3 *
-      (eLpNorm (fun t ↦ weakFDerivL E 2 volume (u t)) ∞ (volume.restrict (Ioo a b))).toReal ^ 3)
+      lpNorm (fun t ↦ weakFDerivL E 2 volume (u t)) ∞ (volume.restrict (Ioo a b)) ^ 3)
     ?_ hw huw hw₀
-  filter_upwards [hL, h.memLp_weakFDerivL_top.ae_norm_le_toReal_eLpNorm_top] with t ht htM
+  filter_upwards [hL, ae_le_lpNorm_exponent_top h.memLp_weakFDerivL_top] with t ht htM
   obtain ⟨hm, hle⟩ := SolenoidalW1p.memLp_apply_and_sq_le_of_mem_graph hE ht
   exact ⟨hm, hle.trans (by gcongr)⟩
 
@@ -657,14 +657,14 @@ private theorem exists_continuousOn_and_integrableOn_and_eq_of_finrank_eq_two
     h.toIsNavierStokesWeakSolution.exists_continuousOn_ae_eq_of_finrank_eq_two hE integrableOn_zero
   -- `‖(u · ∇) u‖₂² ≤ 4 N M² ‖L‖₂`, with `N` and `M` bounds for `‖u‖₂` and `‖Du‖₂`.
   refine exists_continuousOn_and_integrableOn_and_eq hd hν h hL
-    (C := 4 * (eLpNorm (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞
-      (volume.restrict (Ioo a b))).toReal *
-      (eLpNorm (fun t ↦ weakFDerivL E 2 volume (u t)) ∞ (volume.restrict (Ioo a b))).toReal ^ 2)
+    (C := 4 * lpNorm (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞
+      (volume.restrict (Ioo a b)) *
+      lpNorm (fun t ↦ weakFDerivL E 2 volume (u t)) ∞ (volume.restrict (Ioo a b)) ^ 2)
     ?_ hw huw hw₀
-  filter_upwards [hL, h.memLp_top.ae_norm_le_toReal_eLpNorm_top,
-    h.memLp_weakFDerivL_top.ae_norm_le_toReal_eLpNorm_top] with t ht htN htM
+  filter_upwards [hL, ae_le_lpNorm_exponent_top h.memLp_top,
+    ae_le_lpNorm_exponent_top h.memLp_weakFDerivL_top] with t ht htN htM
   obtain ⟨hm, hle⟩ := SolenoidalW1p.memLp_apply_and_sq_le_of_mem_graph_of_finrank_eq_two hE ht
-  exact ⟨hm, hle.trans (by gcongr)⟩
+  exact ⟨hm, hle.trans (by gcongr; exact mul_nonneg four_pos.le lpNorm_nonneg)⟩
 
 /-- **The `H¹` energy identity of strong solutions in the plane.** Let `E` have dimension two,
 `ν > 0`, and let `u` be a strong solution of the Navier–Stokes equations on `(a, b)` with no force

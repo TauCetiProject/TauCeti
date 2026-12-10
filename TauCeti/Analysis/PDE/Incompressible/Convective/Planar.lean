@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
 public import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.InnerProductSpace.TwoDim
+import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Embedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.HessianEnergy
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.Data.ENNReal.Holder
@@ -243,9 +244,7 @@ private theorem integral_inner_apply_apply_eq_zero (hdiv : IsSolenoidalOn volume
 private theorem memLp_four_of_finrank_eq_two (hE : finrank ℝ E = 2)
     (hu : HasWeakFDerivOn volume ⊤ u U) (hU : HasWeakFDerivOn volume ⊤ U V) (hu2 : MemLp u 2)
     (hU2 : MemLp U 2) (hV2 : MemLp V 2) : MemLp u 4 ∧ MemLp U 4 :=
-  ⟨memLp_iff.2 ((ENNReal.pow_lt_top_iff.1
-    ((hu.eLpNorm_four_sq_le_of_finrank_eq_two hE hu2 hU2).trans_lt
-      (ENNReal.mul_lt_top hu2.eLpNorm_lt_top hU2.eLpNorm_lt_top))).resolve_right two_ne_zero),
+  ⟨hu.memLp_four (by rw [hE]; norm_num) hu2 hU2,
   memLp_iff.2 ((ENNReal.pow_lt_top_iff.1
     ((hU.eLpNorm_four_sq_le_four_mul_of_finrank_eq_two hE hU2 hV2).trans_lt
       (ENNReal.mul_lt_top (by simp)

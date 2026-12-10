@@ -16,8 +16,7 @@ Passing from an almost everywhere strongly measurable function `f` to its pointw
 states this for normed additive commutative groups only. Similarly, the `Lᵖ` seminorm of a finite
 sum of almost everywhere nonnegative real functions is that of the sum of their `ℝ≥0∞`-valued
 versions (`MeasureTheory.eLpNorm_sum_ofReal`), a finite-sum form of Mathlib's
-`MeasureTheory.eLpNorm_ofReal`. A function of `L^∞` is bounded almost everywhere by its norm
-(`MeasureTheory.MemLp.ae_norm_le_toReal_eLpNorm_top`).
+`MeasureTheory.eLpNorm_ofReal`.
 -/
 
 public section
@@ -39,14 +38,6 @@ theorem eLpNorm_norm_of_seminormedAddGroup (f : α → E) (hf : AEStronglyMeasur
     eLpNorm (fun x => ‖f x‖) p μ = eLpNorm f p μ :=
   eLpNorm_congr_eNorm_ae (continuous_norm.comp_aestronglyMeasurable hf) hf
     (.of_forall fun _ => eNorm_eq_iff_norm_eq.2 (Real.norm_of_nonneg (norm_nonneg _)))
-
-/-- **A function of `L^∞` is bounded by its norm.** If `f ∈ L^∞(μ)`, then
-`‖f x‖ ≤ ‖f‖_∞` for almost every `x`, with the real-valued norm `(eLpNorm f ∞ μ).toReal`. -/
-theorem MemLp.ae_norm_le_toReal_eLpNorm_top {f : α → E} (hf : MemLp f ∞ μ) :
-    ∀ᵐ x ∂μ, ‖f x‖ ≤ (eLpNorm f ∞ μ).toReal := by
-  filter_upwards [ae_le_eLpNormEssSup (f := f) (μ := μ)] with x hx
-  exact (ENNReal.ofReal_le_iff_le_toReal hf.eLpNorm_ne_top).1
-    ((ofReal_norm _).trans_le (hx.trans eLpNormEssSup_le_eLpNorm_top))
 
 /-- The `Lᵖ` seminorm of a finite sum of almost everywhere nonnegative real functions is that of the
 sum of their `ℝ≥0∞`-valued versions. This is the finite-sum form of Mathlib's
