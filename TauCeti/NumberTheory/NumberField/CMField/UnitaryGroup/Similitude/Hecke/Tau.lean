@@ -338,7 +338,7 @@ theorem tauHecke_mem_universalLevelAlgebra (hw : w.conjPlace ≠ w) {𝔑 : Idea
       (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)))
     (inverseTranspose_map_proj_dualOfSplitPlace hw)
     (fun h hh ↦ dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' hh)
-    (fun _ hκ ↦ inverseTranspose_map_proj_mem_integralGL hκ)
+    (fun _ hκ ↦ inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel hκ)
     (fun h k hk ↦ DoubleCoset.indicator_doubleCoset_mul_right _ h hk)
     (fun k hk h ↦ DoubleCoset.indicator_doubleCoset_mul_left _ h hk)
     (QuotientGroup.finite_support_indicator_doubleCoset

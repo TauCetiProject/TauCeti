@@ -40,10 +40,10 @@ with component `g` at `w`.
   `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace_of_mem_unitarySimilitudes`: an element of
   `GU` trivial at `w` commutes with the image of `ι_w`.
-* `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_mem_integralGL`: the retraction
-  `κ ↦ (κ_wᵀ)⁻¹` of `j_w` maps `K(𝔑)` into `GL_n(𝒪_w)`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_dualOfSplitPlace_of_mem_ker_inf`: an element of `K(𝔑)`
-  in the kernel of that retraction commutes with the image of `j_w`.
+  in the kernel of the retraction `κ ↦ (κ_wᵀ)⁻¹` of `j_w` commutes with the image of `j_w`; the
+  retraction maps `K(𝔑)` into `GL_n(𝒪_w)`
+  (`TauCeti.inverseTranspose_map_proj_mem_range_of_mem_similitudePrincipalLevel`).
 * `Representation.mem_weightSpace_comp_dualOfSplitPlace`: when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`,
   `K(𝔑)`-fixed vectors are fixed by `j_w(GL_n(𝒪_w))`.
 * `TauCeti.finiteAdelicUnitaryGroup.asAlgebraHom_sum_dualOfSplitPlace_apply`: when `𝔑 ⊄ w` and
@@ -120,19 +120,6 @@ theorem commute_ofSplitPlace_of_mem_unitarySimilitudes {g : GL ι 𝔸ᶠ[E]}
       mul_smul_one]
   · rw [← proj_eq_map, proj_ofSplitPlace_of_ne hw hv hv']
     exact Commute.one_right _
-
-/-- **`K(𝔑)` is integral at `w`**: for `κ ∈ K(𝔑)` the inverse transpose `(κ_wᵀ)⁻¹` of its
-component at `w` lies in `GL_n(𝒪_w)`. -/
-theorem inverseTranspose_map_proj_mem_integralGL {𝔑 : Ideal (𝓞 E)} {κ : GL ι 𝔸ᶠ[E]}
-    (hκ : κ ∈ similitudePrincipalLevel E ι 𝔑) :
-    GeneralLinearGroup.inverseTranspose
-        (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) κ) ∈
-      integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := by
-  have hκ₀ : κ ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range := by
-    rw [← FiniteAdeleRing.principalLevel_top]
-    exact FiniteAdeleRing.principalLevel_mono E _ le_top (mem_similitudePrincipalLevel_iff.1 hκ).2
-  rw [HeckeRing.GLn.inverseTranspose_mem_integralGL_iff]
-  exact FiniteAdeleRing.mem_range_integralGL_iff_forall_place.1 hκ₀ w
 
 /-- **An element of `K(𝔑)` trivial at `w` commutes with the image of `j_w`**: if `κ ∈ K(𝔑)` lies
 in the kernel of `κ ↦ (κ_wᵀ)⁻¹`, then `κ` commutes with `j_w(h)` for every `h ∈ GL_n(E_w)`. -/
