@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Quotient
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.RingTheory.CompositionSeries.Additivity
 
@@ -36,6 +37,8 @@ hypotheses.
   normalization `φ 0 = 1` is needed.
 * `TauCeti.eq_prod_pow_jordanHolderMultiplicity_of_multiplicative`: the product formula
   `φ M = ∏ i, φ (S i) ^ [M : S i]` along a composition series.
+* `TauCeti.prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact`: multiplicativity of
+  `M ↦ ∏ i, c i ^ [M : S i]` in short exact sequences of modules of finite length.
 -/
 
 public section
@@ -44,7 +47,7 @@ namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits ZeroObject
 
-universe u v w
+universe u v w w'
 
 /-! ### Multiplicative functions along a composition series -/
 
@@ -157,23 +160,15 @@ private theorem eq_prod_pow_jordanHolderMultiplicity_of_step (h_mul : Multiplica
     φ (ModuleCat.of A M) =
       ∏ i, φ (ModuleCat.of A (S i)) ^ jordanHolderMultiplicity A M (S i) := by
   classical
-  let T : ShortComplex (ModuleCat.{v} A) :=
-    ShortComplex.mk (ModuleCat.ofHom N.subtype) (ModuleCat.ofHom N.mkQ) (by
-      ext x
-      simp)
-  have hexact : Function.Exact N.subtype N.mkQ :=
-    (LinearMap.exact_iff).mpr (by rw [Submodule.ker_mkQ, Submodule.range_subtype])
-  have hT : T.ShortExact :=
-    ModuleCat.shortComplex_shortExact _ hexact
-      (Submodule.injective_subtype N) (Submodule.mkQ_surjective N)
-  have : Finite T.X₂ := inferInstance
+  have hT : N.quotientShortComplex.ShortExact := N.shortExact_quotientShortComplex
+  have : Finite N.quotientShortComplex.X₂ := inferInstance
   have hclass := hT.moduleCat_finite_and_nsmul_eq_zero_and_eq_zero_of_smul_eq_self
     (a := a) hℓM hzM
   obtain ⟨⟨_hfinN, hℓN, hzN⟩, ⟨hfinQ, hℓQ, hzQ⟩⟩ := hclass
   have ih' := ih hℓN hzN
   have hφ : φ (ModuleCat.of A M) =
       φ (ModuleCat.of A N) * φ (ModuleCat.of A (M ⧸ N)) :=
-    h_mul T hT inferInstance hℓM hzM
+    h_mul N.quotientShortComplex hT inferInstance hℓM hzM
   obtain ⟨i₀, ⟨e⟩⟩ := hexhaustive (M ⧸ N) inferInstance hfinQ hℓQ hzQ
   have hφQ : φ (ModuleCat.of A (M ⧸ N)) = φ (ModuleCat.of A (S i₀)) :=
     (eq_of_linearEquiv_of_multiplicative h_mul e.symm hfinQ hℓQ hzQ).symm
@@ -191,6 +186,35 @@ private theorem eq_prod_pow_jordanHolderMultiplicity_of_step (h_mul : Multiplica
         exact congrArg _ (jordanHolderMultiplicity_eq_submodule_add_quotient N).symm
 
 end Step
+
+section ProdPow
+
+variable {A : Type u} [Ring A]
+
+/-- **Multiplicativity of a product of powers of multiplicities.** For constants `c i` in a
+commutative monoid, the function `M ↦ ∏ i, c i ^ [M : S i]` is multiplicative in short
+exact sequences of `A`-modules of finite length, over a general ring `A`: its value on the
+middle term is the product of its values on the two ends. This is the `ModuleCat` form of
+the type-level additivity `TauCeti.jordanHolderMultiplicity_eq_add_of_exact`; the
+Noetherian and Artinian hypotheses on the three terms are exactly the finite-length
+hypotheses that additivity rests on. -/
+theorem prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact {β : Type w} [CommMonoid β]
+    {I : Type w'} [Fintype I] (c : I → β) (S' : I → Type v)
+    [∀ i, AddCommGroup (S' i)] [∀ i, Module A (S' i)]
+    {T : ShortComplex (ModuleCat.{v} A)} (hT : T.ShortExact)
+    [IsNoetherian A T.X₁] [IsArtinian A T.X₁]
+    [IsNoetherian A T.X₂] [IsArtinian A T.X₂]
+    [IsNoetherian A T.X₃] [IsArtinian A T.X₃] :
+    (∏ i, c i ^ jordanHolderMultiplicity A T.X₂ (S' i)) =
+      (∏ i, c i ^ jordanHolderMultiplicity A T.X₁ (S' i)) *
+        ∏ i, c i ^ jordanHolderMultiplicity A T.X₃ (S' i) := by
+  rw [← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  rw [← pow_add, jordanHolderMultiplicity_eq_add_of_exact (S := S' i) T.f.hom T.g.hom
+    hT.moduleCat_injective_f hT.moduleCat_surjective_g
+    ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hT.exact)]
+
+end ProdPow
 
 section Main
 

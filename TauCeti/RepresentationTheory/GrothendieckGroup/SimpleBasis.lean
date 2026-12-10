@@ -39,9 +39,6 @@ the projective/simple coordinates used to express the Cartan map as a matrix.
   that is not simple vanishes.
 * `TauCeti.jordanHolderMultiplicity_eq_add_of_shortExact`: additivity of the multiplicity
   in a short exact sequence of finitely generated modules.
-* `TauCeti.prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact`: multiplicativity of
-  `M ↦ ∏ i, c i ^ [M : S i]` in short exact sequences of modules of finite length over a
-  general ring, at the level of `ModuleCat`.
 * `TauCeti.linearIndependent_exactK0OfFamily`: pairwise nonisomorphic simple classes are
   linearly independent.
 * `TauCeti.span_range_exactK0OfFamily_eq_top`: an exhaustive family of simple classes spans.
@@ -133,34 +130,6 @@ theorem jordanHolderCoordinate_eq_zero_of_not_isSimpleModule (hS : ¬ IsSimpleMo
 
 end Coordinate
 
-section ProdPow
-
-variable {A : Type u} [Ring A]
-
-/-- **Multiplicativity of a product of powers of multiplicities.** For constants `c i` in a
-commutative monoid, the function `M ↦ ∏ i, c i ^ [M : S i]` is multiplicative in short
-exact sequences of `A`-modules of finite length, over a general ring `A`: its value on the
-middle term is the product of its values on the two ends. This is the `ModuleCat` form of
-the type-level additivity `TauCeti.jordanHolderMultiplicity_eq_add_of_exact`; the
-Noetherian and Artinian hypotheses on the three terms are exactly the finite-length
-hypotheses that additivity rests on. -/
-theorem prod_pow_jordanHolderMultiplicity_eq_mul_of_shortExact {β : Type w} [CommMonoid β]
-    {I : Type w'} [Fintype I] (c : I → β) (S' : I → Type v)
-    [∀ i, AddCommGroup (S' i)] [∀ i, Module A (S' i)]
-    {T : ShortComplex (ModuleCat.{v} A)} (hT : T.ShortExact)
-    [IsNoetherian A T.X₁] [IsArtinian A T.X₁]
-    [IsNoetherian A T.X₂] [IsArtinian A T.X₂]
-    [IsNoetherian A T.X₃] [IsArtinian A T.X₃] :
-    (∏ i, c i ^ jordanHolderMultiplicity A T.X₂ (S' i)) =
-      (∏ i, c i ^ jordanHolderMultiplicity A T.X₁ (S' i)) *
-        ∏ i, c i ^ jordanHolderMultiplicity A T.X₃ (S' i) := by
-  rw [← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [← pow_add, jordanHolderMultiplicity_eq_add_of_exact (S := S' i) T.f.hom T.g.hom
-    hT.moduleCat_injective_f hT.moduleCat_surjective_g
-    ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hT.exact)]
-
-end ProdPow
 
 section CoordinateClasses
 
