@@ -25,6 +25,9 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv` and `Subring.m
   two components.
 * `Matrix.mul_eq_of_forall_map_apply`: a product of matrices over `Π j, A j` is determined by its
   components.
+* `Matrix.piEquivOfEquiv`: a coefficient equivalence to a product decomposes matrices into
+  their component matrices and assembles them in the reverse direction.
+* `Matrix.eq_of_forall_map_pi`: the component maps jointly determine the matrix.
 -/
 
 public section
@@ -104,6 +107,29 @@ theorem mul_eq_of_forall_map_apply {J ν : Type*} {A : J → Type*}
     (h : ∀ j, P.map (· j) * Q.map (· j) = R.map (· j)) : P * Q = R := by
   ext a b j
   simpa [Matrix.mul_apply] using congr_fun₂ (h j) a b
+
+variable {R I : Type*} {S : I → Type*}
+
+/-- A coefficient equivalence to a product identifies a matrix with its family of component
+matrices. -/
+def piEquivOfEquiv (e : R ≃ Π i, S i) : Matrix m n R ≃ Π i, Matrix m n (S i) :=
+  e.mapMatrix.trans Matrix.piEquiv
+
+/-- Each component is formed by projecting every entry of the matrix. -/
+@[simp]
+theorem piEquivOfEquiv_apply (e : R ≃ Π i, S i) (M : Matrix m n R) (i : I) :
+    piEquivOfEquiv e M i = M.map (fun x ↦ e x i) := (rfl)
+
+/-- Projecting an assembled matrix recovers the corresponding component. -/
+@[simp]
+theorem map_piEquivOfEquiv_symm (e : R ≃ Π i, S i) (M : ∀ i, Matrix m n (S i)) (i : I) :
+    ((piEquivOfEquiv e).symm M).map (fun x ↦ e x i) = M i := by
+  simpa only [piEquivOfEquiv_apply] using congrFun ((piEquivOfEquiv e).apply_symm_apply M) i
+
+/-- Two matrices are equal if their images under all component maps are equal. -/
+theorem eq_of_forall_map_pi (e : R ≃ Π i, S i) {M N : Matrix m n R}
+    (h : ∀ i, M.map (fun x ↦ e x i) = N.map (fun x ↦ e x i)) : M = N :=
+  (piEquivOfEquiv e).injective (funext fun i ↦ by simpa only [piEquivOfEquiv_apply] using h i)
 
 end Pi
 

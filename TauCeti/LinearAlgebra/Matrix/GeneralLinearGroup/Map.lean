@@ -27,6 +27,8 @@ all of which a construction transporting a group of matrices along a change of s
 * `Matrix.GeneralLinearGroup.piEquiv_mapEquiv_apply_eq_map` and
   `Matrix.GeneralLinearGroup.det_piEquiv_mapEquiv`: after a coefficient ring isomorphism to a
   product, the component and its determinant are obtained by the composite evaluation map.
+* `Matrix.GeneralLinearGroup.piEquivOfRingEquiv`: identifies invertible matrices over a ring
+  presented as a product with families of invertible matrices over the factors.
 * `Matrix.GeneralLinearGroup.map_injective`: entrywise application of an injective ring hom is
   injective on general linear groups.
 * `Matrix.GeneralLinearGroup.mem_range_map_iff_of_injective`: along an injective ring hom `f`, an
@@ -95,6 +97,33 @@ theorem det_piEquiv_mapEquiv {ι : Type*} (A : ι → Type*) [∀ i, CommRing (A
       Units.map ((Pi.evalRingHom A i).comp e.toRingHom).toMonoidHom (det g) := by
   rw [piEquiv_mapEquiv_apply_eq_map]
   exact Matrix.GeneralLinearGroup.map_det _ _
+
+/-- A ring equivalence to a product identifies an invertible matrix with its family of invertible
+components. -/
+def piEquivOfRingEquiv {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
+    (e : R ≃+* Π i, A i) : GL n R ≃* Π i, GL n (A i) :=
+  (mapEquiv n e).trans (piEquiv A)
+
+/-- Taking a component applies the corresponding coefficient homomorphism. -/
+@[simp]
+theorem piEquivOfRingEquiv_apply {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
+    (e : R ≃+* Π i, A i) (g : GL n R) (i : ι) :
+    piEquivOfRingEquiv e g i = map ((Pi.evalRingHom A i).comp e.toRingHom) g :=
+  piEquiv_mapEquiv_apply_eq_map A e g i
+
+/-- Projecting the underlying matrix of an assembled invertible matrix recovers the underlying
+matrix of the corresponding component. -/
+@[simp]
+theorem map_piEquivOfRingEquiv_symm_val {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
+    (e : R ≃+* Π i, A i) (g : ∀ i, GL n (A i)) (i : ι) :
+    ((piEquivOfRingEquiv e).symm g).val.map (⇑(Pi.evalRingHom A i) ∘ ⇑e) =
+      (g i).val := by
+  ext j k
+  have h := congrArg (fun u : GL n (A i) ↦ u j k)
+    (congrFun ((piEquivOfRingEquiv e).apply_symm_apply g) i)
+  simp only [piEquivOfRingEquiv_apply, GeneralLinearGroup.map_apply, RingHom.comp_apply,
+    Pi.evalRingHom_apply] at h
+  exact h
 
 /-- **Entrywise application of an injective ring hom is injective on `GL n`.** A matrix over `R`
 is determined by its image over `S`, and a unit by its underlying matrix. -/
