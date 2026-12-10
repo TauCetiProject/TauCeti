@@ -536,6 +536,13 @@ theorem idIso_inv {a : D} (F : Companion (𝟙 a)) :
   unfold idIso
   exact GlobularIso.toIso_inv (F.uniqueUpToIso (Companion.id a))
 
+/-- Vertically composing `(idIso F).inv` with `F.counit` yields `cellId (looseId a)`. -/
+theorem idIso_inv_vcomp_counit {a : D} (F : Companion (𝟙 a)) :
+    vcomp (idIso F).inv F.counit (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 a)) =
+      cellId (looseId a) := by
+  rw [idIso_inv, uniqueUpToIso_inv, ← id_counit a]
+  exact uniqueUpToIso_hom_vcomp_counit (Companion.id a) F
+
 /-- When `m : Loose a a` is not isomorphic to `looseId a` in `LooseHom a a`, no companion of
 `𝟙 a` has loose arrow `m`. -/
 theorem isEmpty_id_of_isEmpty_iso {a : D} {m : Loose a a}
@@ -891,6 +898,13 @@ theorem idIso_inv {a : D} (F : Conjoint (𝟙 a)) :
     (idIso F).inv = (F.uniqueUpToIso (Conjoint.id a)).inv := by
   unfold idIso
   exact GlobularIso.toIso_inv (F.uniqueUpToIso (Conjoint.id a))
+
+/-- Vertically composing `(idIso F).inv` with `F.counit` yields `cellId (looseId a)`. -/
+theorem idIso_inv_vcomp_counit {a : D} (F : Conjoint (𝟙 a)) :
+    vcomp (idIso F).inv F.counit (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 a)) =
+      cellId (looseId a) := by
+  rw [idIso_inv, uniqueUpToIso_inv, ← id_counit a]
+  exact uniqueUpToIso_hom_vcomp_counit (Conjoint.id a) F
 
 /-- When `m : Loose a a` is not isomorphic to `looseId a` in `LooseHom a a`, no conjoint of
 `𝟙 a` has loose arrow `m`. -/

@@ -20,8 +20,8 @@ lattice spanned by the columns of `β⁻¹ X` and `b` times it, for `X` the matr
 and suitable nonzero integers `β`, `b` of `E`.
 
 The discriminant of a saturated lattice, for a CM field, is in
-`TauCeti.NumberTheory.NumberField.CMField.SaturatedLattice`. Not to be confused with the saturated
-lattices over a nonarchimedean field in `TauCeti.Analysis.Normed.Field.SaturatedLattice`.
+`TauCeti.NumberTheory.NumberField.CMField.SaturatedLattice.Basic`. Not to be confused with the
+saturated lattices over a nonarchimedean field in `TauCeti.Analysis.Normed.Field.SaturatedLattice`.
 
 ## Main declarations
 
@@ -68,6 +68,33 @@ theorem mem_saturatedLattice {U : Submodule E (κ → E)} {H : Matrix ι κ 𝔸
       u ∈ Submodule.span 𝔸ᶠ[E] ((fun (v : κ → E) k ↦ algebraMap E 𝔸ᶠ[E] (v k)) '' U) ∧
         ∀ i, (H *ᵥ u) i ∈ integralAdeles (𝓞 E) E := by
   simp [saturatedLattice, Submodule.mem_pi, Submodule.mem_one, Subalgebra.algebraMap_eq]
+
+/-- In coordinates given by a basis of `U`, saturation is membership in the adelic column range
+of the basis matrix together with integrality after applying `H`. -/
+theorem _root_.Module.Basis.mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles
+    {n : Type*} [Fintype n] {U : Submodule E (κ → E)} (b : Module.Basis n E U)
+    {H : Matrix ι κ 𝔸ᶠ[E]} {u : κ → 𝔸ᶠ[E]} :
+    u ∈ saturatedLattice U H ↔
+      u ∈ LinearMap.range
+        ((of fun k j ↦ (b j : κ → E) k).map (algebraMap E 𝔸ᶠ[E])).mulVecLin ∧
+          ∀ i, (H *ᵥ u) i ∈ integralAdeles (𝓞 E) E := by
+  rw [mem_saturatedLattice, U.span_image_algebraMap_eq_range_mulVecLin b]
+
+/-- If the integral span of a matrix's columns lies in the saturated lattice, so does each
+column. -/
+theorem col_mem_saturatedLattice_of_span_col_le {n : Type*} {U : Submodule E (κ → E)}
+    {H : Matrix ι κ 𝔸ᶠ[E]} {B : Matrix κ n 𝔸ᶠ[E]}
+    (hB : Submodule.span (integralAdeles (𝓞 E) E) (Set.range B.col) ≤ saturatedLattice U H)
+    (j : n) : B.col j ∈ saturatedLattice U H :=
+  hB (Submodule.subset_span (Set.mem_range_self j))
+
+/-- A matrix whose columns lie in the saturated lattice for `H` has integral entries after
+left multiplication by `H`. -/
+theorem mul_apply_mem_integralAdeles_of_col_mem_saturatedLattice {n : Type*}
+    {U : Submodule E (κ → E)} {H : Matrix ι κ 𝔸ᶠ[E]} {B : Matrix κ n 𝔸ᶠ[E]}
+    (hB : ∀ j, B.col j ∈ saturatedLattice U H) (i : ι) (j : n) :
+    (H * B) i j ∈ integralAdeles (𝓞 E) E := by
+  simpa only [← col_mul_eq_mulVec_col, col_apply] using (mem_saturatedLattice.1 (hB j)).2 i
 
 /-- The saturated lattice is monotone in the subspace. -/
 theorem saturatedLattice_mono {U V : Submodule E (κ → E)} (hUV : U ≤ V) (H : Matrix ι κ 𝔸ᶠ[E]) :
@@ -183,7 +210,8 @@ theorem isLatticeOfRank_saturatedLattice [Fintype ι] [DecidableEq κ] {U : Subm
   refine isLatticeOfRank_of_forall_mem_iff (x := Matrix.of fun k j ↦ (b j : κ → E) k) ?_ hH
     fun u ↦ ?_
   · exact b.linearIndependent.map' U.subtype U.ker_subtype
-  · rw [mem_saturatedLattice, U.span_image_algebraMap_eq_range_mulVecLin b, LinearMap.mem_range]
+  · rw [b.mem_saturatedLattice_iff_mem_range_and_mulVec_apply_mem_integralAdeles,
+      LinearMap.mem_range]
     simp only [mulVecLin_apply]
 
 end NumberField.FiniteAdeleRing
