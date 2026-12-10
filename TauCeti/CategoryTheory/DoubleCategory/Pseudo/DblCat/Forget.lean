@@ -45,9 +45,9 @@ open CategoryTheory
         rw [PseudoDoubleFunctor.id_toPrelaxTightTrans, PrelaxTightTrans.id_toNatTrans,
           NatTrans.toCatHom₂_id]
       map₂_comp τ σ := by
-        rw [PseudoDoubleFunctor.comp_toPrelaxTightTrans, PrelaxTightTrans.comp_toNatTrans,
-          NatTrans.toCatHom₂_comp]
-        rfl
+        rw [PseudoDoubleFunctor.comp_toPrelaxTightTrans, PrelaxTightTrans.comp_toNatTrans]
+        dsimp only [PseudoDoubleFunctor.toLax]
+        rw [NatTrans.toCatHom₂_comp]
       map_id D := by
         apply Cat.ext
         exact PrelaxDoubleFunctor.id_toFunctor
@@ -55,15 +55,17 @@ open CategoryTheory
         apply Cat.ext
         exact PrelaxDoubleFunctor.comp_toFunctor F.toPrelaxDoubleFunctor G.toPrelaxDoubleFunctor
       map₂_whisker_left {_ _ _} F {_ _} τ := by
+        dsimp only [PseudoDoubleFunctor.toLax]
+        rw [conj_eqToHom_iff_heq']
         simp only [whiskerLeft_def, PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans,
           PrelaxTightTrans.whiskerLeft_toNatTrans]
-        exact (NatTrans.toCatHom₂_whiskerLeft F.toFunctor τ.toPrelaxTightTrans.toNatTrans).trans
-          (eq_of_heq ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm)
+        exact heq_of_eq (NatTrans.toCatHom₂_whiskerLeft _ _)
       map₂_whisker_right τ H := by
+        dsimp only [PseudoDoubleFunctor.toLax]
+        rw [conj_eqToHom_iff_heq']
         simp only [whiskerRight_def, PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans,
           PrelaxTightTrans.whiskerRight_toNatTrans]
-        exact (NatTrans.toCatHom₂_whiskerRight τ.toPrelaxTightTrans.toNatTrans H.toFunctor).trans
-          (eq_of_heq ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm) }
+        exact heq_of_eq (NatTrans.toCatHom₂_whiskerRight _ _) }
 
 /-- The strict 2-functor taking the category of loose arrows of a pseudo double category. -/
 -- Exposed so the endpoint categories and functors of its 2-cells compute.
@@ -79,8 +81,9 @@ open CategoryTheory
           PrelaxTightTrans.toLooseArrowNatTrans_id, NatTrans.toCatHom₂_id]
       map₂_comp τ σ := by
         rw [PseudoDoubleFunctor.comp_toPrelaxTightTrans,
-          PrelaxTightTrans.toLooseArrowNatTrans_comp, NatTrans.toCatHom₂_comp]
-        rfl
+          PrelaxTightTrans.toLooseArrowNatTrans_comp]
+        dsimp only [PseudoDoubleFunctor.toLax]
+        rw [NatTrans.toCatHom₂_comp]
       map_id D := by
         apply Cat.ext
         exact PrelaxDoubleFunctor.id_mapLooseArrow
@@ -89,19 +92,19 @@ open CategoryTheory
         exact PrelaxDoubleFunctor.comp_mapLooseArrow F.toPrelaxDoubleFunctor
           G.toPrelaxDoubleFunctor
       map₂_whisker_left {_ _ _} F {_ _} τ := by
+        dsimp only [PseudoDoubleFunctor.toLax]
+        rw [conj_eqToHom_iff_heq']
         simp only [whiskerLeft_def, PseudoDoubleFunctor.whiskerLeft_toPrelaxTightTrans]
-        exact (congrArg NatTrans.toCatHom₂
-          (PrelaxTightTrans.toLooseArrowNatTrans_whiskerLeft _ _)).trans <|
-          (NatTrans.toCatHom₂_whiskerLeft F.toPrelaxDoubleFunctor.mapLooseArrow
-            τ.toPrelaxTightTrans.toLooseArrowNatTrans).trans
-            (eq_of_heq ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm)
+        exact heq_of_eq <| (congrArg NatTrans.toCatHom₂
+          (PrelaxTightTrans.toLooseArrowNatTrans_whiskerLeft _ _)).trans
+          (NatTrans.toCatHom₂_whiskerLeft _ _)
       map₂_whisker_right τ H := by
+        dsimp only [PseudoDoubleFunctor.toLax]
+        rw [conj_eqToHom_iff_heq']
         simp only [whiskerRight_def, PseudoDoubleFunctor.whiskerRight_toPrelaxTightTrans]
-        exact (congrArg NatTrans.toCatHom₂
-          (PrelaxTightTrans.toLooseArrowNatTrans_whiskerRight _ _)).trans <|
-          (NatTrans.toCatHom₂_whiskerRight τ.toPrelaxTightTrans.toLooseArrowNatTrans
-            H.toPrelaxDoubleFunctor.mapLooseArrow).trans
-            (eq_of_heq ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm) }
+        exact heq_of_eq <| (congrArg NatTrans.toCatHom₂
+          (PrelaxTightTrans.toLooseArrowNatTrans_whiskerRight _ _)).trans
+          (NatTrans.toCatHom₂_whiskerRight _ _) }
 
 @[simp]
 theorem tight_obj (D : DblCat.{u, v, w, x}) : tight.obj D = Cat.of D := (rfl)
