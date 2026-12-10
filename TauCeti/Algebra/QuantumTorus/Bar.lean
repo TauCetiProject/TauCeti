@@ -25,8 +25,8 @@ ring anti-automorphism `QuantumTorus.barRingEquiv`. It is involutive whenever `�
 involutive, and fixes every normalized monomial `Xᵃ`.
 
 In the generic quantum torus over `LaurentPolynomial A` with unit parameter `T`, the
-inversion automorphism `T ↦ T⁻¹` induces the usual involutive bar anti-automorphism
-`QuantumTorus.laurentBarRingEquiv` whenever `Λ` is alternating.
+inversion automorphism `T ↦ T⁻¹` satisfies `QuantumTorus.BarCondition` whenever `Λ` is
+alternating, so the general construction gives the usual involutive bar anti-automorphism.
 
 ## References
 
@@ -291,85 +291,6 @@ theorem barCondition_invert_genericUnit (hΛ : Λ.IsAlt) :
   apply barCondition_of_map_eq_inv hΛ
     (σ := (LaurentPolynomial.invert (R := A)).toRingHom.toMonoidHom)
   simp
-
-/-- The canonical involutive bar anti-automorphism on a quantum torus over `A[T;T⁻¹]`
-with alternating form `Λ`, twisting scalars by `T ↦ T⁻¹`. -/
-noncomputable def laurentBarRingEquiv (hΛ : Λ.IsAlt) :
-    QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ ≃+*
-      (QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ)ᵐᵒᵖ :=
-  barRingEquiv (LaurentPolynomial.invert (R := A)).toRingEquiv (barCondition_invert_genericUnit hΛ)
-
-/-- The canonical involutive bar map on a quantum torus over `A[T;T⁻¹]` with
-alternating form `Λ`. -/
-noncomputable def laurentBar (hΛ : Λ.IsAlt)
-    (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
-    QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ :=
-  bar (LaurentPolynomial.invert (R := A)).toRingHom (barCondition_invert_genericUnit hΛ) f
-
-theorem laurentBar_def (hΛ : Λ.IsAlt)
-    (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
-    laurentBar hΛ f =
-      bar (LaurentPolynomial.invert (R := A)).toRingHom (barCondition_invert_genericUnit hΛ) f :=
-  (rfl)
-
-@[simp]
-theorem laurentBarRingEquiv_apply (hΛ : Λ.IsAlt)
-    (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
-    laurentBarRingEquiv hΛ f = MulOpposite.op (laurentBar hΛ f) :=
-  barRingEquiv_apply ..
-
-@[simp]
-theorem laurentBar_one (hΛ : Λ.IsAlt) :
-    laurentBar hΛ (1 : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) =
-      1 :=
-  bar_one (barCondition_invert_genericUnit hΛ)
-
-@[simp]
-theorem laurentBar_zero (hΛ : Λ.IsAlt) :
-    laurentBar hΛ (0 : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) =
-      0 :=
-  bar_zero (barCondition_invert_genericUnit hΛ)
-
-@[simp]
-theorem laurentBar_add (hΛ : Λ.IsAlt)
-    (f g : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
-    laurentBar hΛ (f + g) = laurentBar hΛ f + laurentBar hΛ g :=
-  bar_add (barCondition_invert_genericUnit hΛ) f g
-
-@[simp]
-theorem laurentBar_algebraMap (hΛ : Λ.IsAlt) (r : LaurentPolynomial A) :
-    laurentBar hΛ (algebraMap (LaurentPolynomial A)
-        (QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) r) =
-      algebraMap (LaurentPolynomial A)
-        (QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ)
-        (LaurentPolynomial.invert r) :=
-  bar_algebraMap (barCondition_invert_genericUnit hΛ) r
-
-/-- The Laurent inversion bar fixes every normalized monomial. -/
-@[simp]
-theorem laurentBar_monomial (hΛ : Λ.IsAlt) (a : L) :
-    laurentBar (A := A) hΛ (monomial (LaurentPolynomial.genericUnit A) Λ a) =
-      monomial (LaurentPolynomial.genericUnit A) Λ a :=
-  bar_monomial (barCondition_invert_genericUnit hΛ) a
-
-/-- Laurent inversion gives an involutive bar. -/
-@[simp]
-theorem laurentBar_laurentBar (hΛ : Λ.IsAlt)
-    (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
-    laurentBar hΛ (laurentBar hΛ f) = f :=
-  bar_bar (barCondition_invert_genericUnit hΛ) LaurentPolynomial.involutive_invert f
-
-@[simp]
-theorem laurentBar_mul (hΛ : Λ.IsAlt)
-    (f g : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
-    laurentBar hΛ (f * g) = laurentBar hΛ g * laurentBar hΛ f :=
-  bar_mul (barCondition_invert_genericUnit hΛ) f g
-
-@[simp]
-theorem laurentBar_smul (hΛ : Λ.IsAlt) (r : LaurentPolynomial A)
-    (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
-    laurentBar hΛ (r • f) = LaurentPolynomial.invert r • laurentBar hΛ f :=
-  bar_smul (barCondition_invert_genericUnit hΛ) r f
 
 end GenericLaurent
 

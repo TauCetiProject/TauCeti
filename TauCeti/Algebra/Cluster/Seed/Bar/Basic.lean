@@ -172,13 +172,10 @@ theorem val_chartBar (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row
     (x : s.chartAlgebra S) :
     ((s.chartBar S σ hσu x : s.chartAlgebra S) : B) =
       (s.chart.bar σ hσu ⟨x.val, s.chartAlgebra_le_range S x.property⟩ : B) := by
-  rw [chartBar_def, chartBarHom, RingHom.comp_apply, RingHom.comp_apply]
-  let e := (s.chartAlgebra S).equivOfEq _ (s.chartAlgebra_eq_subalgebra S)
-  change (e.symm (MulOpposite.unop
-    (s.chart.subalgebraBarHom (chartExponents row S) σ hσu (e x))) : B) = _
-  dsimp only [e]
-  rw [Subalgebra.equivOfEq_symm, ← BasedChart.subalgebraBar_def]
-  simp only [Subalgebra.equivOfEq_apply, BasedChart.val_subalgebraBar]
+  simp only [chartBar_def, chartBarHom, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+    RingEquiv.coe_toRingHom, RingEquiv.op_apply_apply, MulOpposite.unop_op,
+    AlgEquiv.coe_toRingEquiv, Subalgebra.equivOfEq_symm, ← BasedChart.subalgebraBar_def,
+    Subalgebra.equivOfEq_apply, BasedChart.val_subalgebraBar]
 
 @[simp]
 theorem chartBar_algebraMap (s : Seed c row u B)
@@ -253,9 +250,9 @@ private noncomputable def infBarEqualizer (s t : Seed c row u B)
   let g := (t.chartAlgebra S).val.toRingHom.op.comp ((t.chartBarHom S σ ht).comp j.toRingHom)
   (Subalgebra.ringHomEqLocus f g (fun r ↦ by
     apply MulOpposite.unop_injective
-    change (s.chartBar S σ hs (i (algebraMap R U r)) : B) =
-      (t.chartBar S σ ht (j (algebraMap R U r)) : B)
-    simp only [AlgHom.commutes, chartBar_algebraMap, Subalgebra.coe_algebraMap])).map U.val
+    simp only [f, g, RingHom.comp_apply, RingHom.op_apply_apply, MulOpposite.unop_op,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ← chartBar_def, AlgHom.commutes,
+      chartBar_algebraMap])).map U.val
 
 private theorem mem_infBarEqualizer (s t : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}

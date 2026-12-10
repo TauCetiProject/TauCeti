@@ -49,12 +49,10 @@ private noncomputable def adjoinBarEqualizer (s : Seed c row u B) (ι : A →ₐ
   let g := s.chart.eval.range.val.toRingHom.op.comp ((s.chart.barHom σ hσu).comp e.toRingHom)
   (Subalgebra.ringHomEqLocus f g (fun r ↦ by
     apply MulOpposite.unop_injective
-    change ι (MulOpposite.unop (j (U.val (algebraMap R U r)))) =
-      ((MulOpposite.unop (s.chart.barHom σ hσu (e (algebraMap R U r))) :
-        s.chart.eval.range) : B)
-    rw [U.val.commutes, hj_alg, MulOpposite.algebraMap_apply, MulOpposite.unop_op,
-      ι.commutes, e.commutes, BasedChart.unop_barHom, BasedChart.bar_algebraMap,
-      Subalgebra.coe_algebraMap])).map U.val
+    simp only [f, g, RingHom.comp_apply, RingHom.op_apply_apply, MulOpposite.unop_op,
+      AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, U.val.commutes, hj_alg,
+      MulOpposite.algebraMap_apply, ι.commutes, e.commutes, BasedChart.unop_barHom,
+      BasedChart.bar_algebraMap, Subalgebra.val_apply, Subalgebra.coe_algebraMap])).map U.val
 
 private theorem unop_apply_eq_bar_on_adjoin (s : Seed c row u B) (ι : A →ₐ[R] B)
     {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
@@ -76,6 +74,8 @@ private theorem unop_apply_eq_bar_on_adjoin (s : Seed c row u B) (ι : A →ₐ[
         s.chart.eval.range) =
         ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.chart.monomial_mem_range _⟩ :=
       Subtype.ext (hcoords i)
+    -- Evaluate the equalizer maps on the chosen coordinate. The comap witness supplies
+    -- the range proof for the input to the chart bar.
     change ι (MulOpposite.unop (j (coords i))) =
       ((MulOpposite.unop (s.chart.barHom σ hσu ⟨_, _⟩) : s.chart.eval.range) : B)
     rw [BasedChart.unop_barHom, hfix_coords i]
@@ -162,7 +162,7 @@ private theorem IsMutation.unop_apply_eq_self_at_row [DecidableEq K]
 
 /-- If `j` fixes preimages of every coordinate of `t`, then after a mutation `t.IsMutation k t'`
 with `σ`-fixed coefficients at `k`, `j` fixes preimages of every coordinate of `t'`. -/
-theorem IsMutation.unop_apply_eq_self_of_apply_eq_coordinate [DecidableEq K]
+theorem IsMutation.exists_apply_eq_coordinate_and_unop_apply_eq_self [DecidableEq K]
     {t t' : Seed c row u B} {k : K} (h : t.IsMutation k t') (ι : A →ₐ[R] B)
     (hι : Function.Injective ι) {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u t.form)
@@ -182,7 +182,7 @@ theorem IsMutation.unop_apply_eq_self_of_apply_eq_coordinate [DecidableEq K]
 
 /-- Along any mutation path with `σ`-fixed coefficients, `j` fixes preimages of every reachable
 coordinate whenever it fixes preimages of the initial coordinates. -/
-theorem Reachable.unop_apply_eq_self_of_apply_eq_coordinate [DecidableEq K]
+theorem Reachable.exists_apply_eq_coordinate_and_unop_apply_eq_self [DecidableEq K]
     {s t : Seed c row u B} (h : s.Reachable t) (ι : A →ₐ[R] B) (hι : Function.Injective ι)
     {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
     (hfix : ∀ t', s.Reachable t' → t'.IsBarFixed σ)
@@ -195,7 +195,7 @@ theorem Reachable.unop_apply_eq_self_of_apply_eq_coordinate [DecidableEq K]
   refine h.induction_on (motive := fun t' ↦ ∀ _ht' : s.Reachable t', ∀ i : I, ∃ b : A,
       ι b = t'.chart.monomial (Finsupp.single i 1) ∧ MulOpposite.unop (j b) = b)
     (fun _ ↦ hcoords) (fun a b k hsa hab ih hsb ↦ ?_) h
-  exact hab.unop_apply_eq_self_of_apply_eq_coordinate ι hι (hsa.barCondition hσu)
+  exact hab.exists_apply_eq_coordinate_and_unop_apply_eq_self ι hι (hsa.barCondition hσu)
     ((isBarFixed_iff a σ).mp (hfix a hsa) k) j hj_alg (ih hsa)
     (hvar (mutable_coordinate_mem_clusterVariables hsb k))
 
@@ -215,10 +215,9 @@ private noncomputable def realizeIntertwineSubalgebra [DecidableEq K] (s : Seed 
   let f := j.comp ρ.toRingHom
   let g := ρ.toRingHom.op.comp barCA
   (Subalgebra.ringHomEqLocus f g (fun r ↦ by
-    change j (ρ (algebraMap R U r)) =
-      MulOpposite.op (ρ (MulOpposite.unop (barCA (algebraMap R U r))))
-    rw [ρ.commutes, hj_alg, hbar_alg]
-    simp only [MulOpposite.algebraMap_apply, MulOpposite.unop_op, ρ.commutes])).map U.val
+    simp only [f, g, RingHom.comp_apply, RingHom.op_apply_apply, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, ρ.commutes, hj_alg, hbar_alg, MulOpposite.algebraMap_apply,
+      MulOpposite.unop_op])).map U.val
 
 /-- Any realization homomorphism `s.realizeClusterAlgebra` intertwines any `σ`-semilinear
 anti-homomorphism `barCA` on `s.clusterAlgebra S` fixing all reachable coordinates and selected
@@ -258,33 +257,28 @@ theorem realizeClusterAlgebra_intertwine_bar [DecidableEq K] (s : Seed c row u B
     j (s.realizeClusterAlgebra S ι hι hvar hfr hinv x) =
       MulOpposite.op
         (s.realizeClusterAlgebra S ι hι hvar hfr hinv (MulOpposite.unop (barCA x))) := by
+  have mem_equalizer (y : s.clusterAlgebra S) {b : A} (hb : ι b = (y : B))
+      (hb_fix : MulOpposite.unop (j b) = b) (hy_fix : MulOpposite.unop (barCA y) = y) :
+      (y : B) ∈ realizeIntertwineSubalgebra s S ι hι hvar hfr hinv j hj_alg barCA hbar_alg := by
+    rw [realizeIntertwineSubalgebra]
+    refine Subalgebra.mem_map.mpr ⟨y, (Subalgebra.mem_ringHomEqLocus ..).mpr ?_, rfl⟩
+    have hρ := s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar hfr hinv hb
+    simpa only [RingHom.comp_apply, RingHom.op_apply_apply, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom, hy_fix, hρ, MulOpposite.op_unop] using congrArg MulOpposite.op hb_fix
   have hle : s.clusterAlgebra S ≤
       realizeIntertwineSubalgebra s S ι hι hvar hfr hinv j hj_alg barCA hbar_alg := by
     refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun f ↦ ?_, fun f hf ↦ ?_⟩
-    · refine Subalgebra.mem_map.mpr ⟨⟨_, s.mutable_coordinate_mem_clusterAlgebra ht S k⟩, ?_, rfl⟩
-      apply (Subalgebra.mem_ringHomEqLocus ..).mpr
-      change j (s.realizeClusterAlgebra S ι hι hvar hfr hinv _) =
-        MulOpposite.op (s.realizeClusterAlgebra S ι hι hvar hfr hinv (MulOpposite.unop (barCA _)))
-      obtain ⟨b, hb, hb_fix⟩ :=
-        ht.unop_apply_eq_self_of_apply_eq_coordinate ι hι hσu hfix j hj_alg hvar hcoords (row k)
-      rw [hbar_mut t ht k, s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar hfr hinv hb,
-        ← MulOpposite.op_unop (j b), hb_fix]
-    · refine Subalgebra.mem_map.mpr ⟨⟨_, s.frozen_coordinate_mem_clusterAlgebra S f⟩, ?_, rfl⟩
-      apply (Subalgebra.mem_ringHomEqLocus ..).mpr
-      change j (s.realizeClusterAlgebra S ι hι hvar hfr hinv _) =
-        MulOpposite.op (s.realizeClusterAlgebra S ι hι hvar hfr hinv (MulOpposite.unop (barCA _)))
-      obtain ⟨a, ha, ha_fix⟩ := hcoords f.val
-      rw [hbar_fr f, s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar hfr hinv ha,
-        ← MulOpposite.op_unop (j a), ha_fix]
-    · refine Subalgebra.mem_map.mpr ⟨⟨_, s.inv_frozen_mem_clusterAlgebra S hf⟩, ?_, rfl⟩
-      apply (Subalgebra.mem_ringHomEqLocus ..).mpr
-      change j (s.realizeClusterAlgebra S ι hι hvar hfr hinv _) =
-        MulOpposite.op (s.realizeClusterAlgebra S ι hι hvar hfr hinv (MulOpposite.unop (barCA _)))
-      obtain ⟨a, ha, ha_fix⟩ := hcoords f.val
+    · obtain ⟨b, hb, hb_fix⟩ :=
+        ht.exists_apply_eq_coordinate_and_unop_apply_eq_self ι hι hσu hfix j hj_alg hvar hcoords
+          (row k)
+      exact mem_equalizer ⟨_, s.mutable_coordinate_mem_clusterAlgebra ht S k⟩
+        hb hb_fix (hbar_mut t ht k)
+    · obtain ⟨a, ha, ha_fix⟩ := hcoords f.val
+      exact mem_equalizer ⟨_, s.frozen_coordinate_mem_clusterAlgebra S f⟩ ha ha_fix (hbar_fr f)
+    · obtain ⟨a, ha, ha_fix⟩ := hcoords f.val
       obtain ⟨b, hb⟩ := hinv f hf
-      rw [hbar_inv f hf, s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar hfr hinv hb,
-        ← MulOpposite.op_unop (j b),
-        j.unop_apply_eq_self_of_apply_eq_unit_inv ι.toRingHom hι ha ha_fix hb]
+      exact mem_equalizer ⟨_, s.inv_frozen_mem_clusterAlgebra S hf⟩ hb
+        (j.unop_apply_eq_self_of_apply_eq_unit_inv ι.toRingHom hι ha ha_fix hb) (hbar_inv f hf)
   obtain ⟨⟨_, _⟩, heq, rfl⟩ := Subalgebra.mem_map.mp (hle x.property)
   exact (Subalgebra.mem_ringHomEqLocus ..).mp heq
 
@@ -437,22 +431,20 @@ theorem Reachable.val_skewFieldBar_monomial [DecidableEq K] {s t : Seed c row u 
     rwa [toOreLocalization_form]
   have hj x : MulOpposite.unop (e.toRingHom x) = QuantumTorus.oreBar u s.form σ hσu x :=
     (QuantumTorus.oreBar_def hσu x).symm
-  have hcoords := hreach.unop_apply_eq_self_of_apply_eq_coordinate ι Function.injective_id
+  have hcoords := hreach.exists_apply_eq_coordinate_and_unop_apply_eq_self ι Function.injective_id
     hσu' hfixed e.toRingHom (QuantumTorus.oreBarRingEquiv_algebraMap hσu)
     (fun a _ ↦ ι.mem_range_self a)
     (fun i ↦ ⟨_, rfl, by
-      rw [hj]
-      change QuantumTorus.oreBar u s.form σ hσu ↑(s.toOreLocalization.chart.monomial _) = _
-      rw [s.val_toOreLocalization_monomial, numeratorHom_apply, QuantumTorus.oreBar_oreDiv_one,
-        QuantumTorus.bar_monomial (σ := σ.toRingHom) hσu]
-      exact (s.val_toOreLocalization_monomial _).symm⟩)
+      simp only [hj, s.val_toOreLocalization_monomial, numeratorHom_apply,
+        QuantumTorus.oreBar_oreDiv_one]
+      rw [QuantumTorus.bar_monomial (σ := σ.toRingHom) hσu]⟩)
   have hc := hreach.barCondition hσu'
   have hchart : v.chart.mapBar σ hc e.toRingHom e.injective
       (QuantumTorus.oreBarRingEquiv_algebraMap hσu) = v.chart := by
     apply BasedChart.ext_coordinate (Finsupp.basisSingleOne (R := ℤ) (ι := I))
     intro i
     obtain ⟨b, hb, hj⟩ := hcoords i
-    change b = _ at hb
+    simp only [ι, AlgHom.id_apply] at hb
     apply Units.ext
     simp only [BasedChart.coordinate_def, Finsupp.coe_basisSingleOne]
     exact (v.chart.val_mapBar_monomial σ hc e.toRingHom _ _ _).trans (hb ▸ hj)

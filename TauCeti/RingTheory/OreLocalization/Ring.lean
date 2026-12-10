@@ -25,9 +25,8 @@ When `R` is a nontrivial ring with no zero divisors and its nonzero elements for
 nontrivial semiring `R` whose non-zero-divisors form a left Ore set, an injective `R₀`-algebra map
 from `R` into a division ring sends non-zero-divisors to units, so it extends uniquely to an
 `R₀`-algebra map out of `OreLocalization R⁰ R` (`OreLocalization.liftAlgHom`), the noncommutative
-analogue of `IsFractionRing.liftAlgHom`. The construction over `ℕ` also lifts injective
-ring maps to division rings. The universal property also extends anti-automorphisms
-preserving the denominators to `OreLocalization.ringEquivOp`.
+analogue of `IsFractionRing.liftAlgHom`. The universal property also extends
+anti-automorphisms preserving the denominators to `OreLocalization.ringEquivOp`.
 -/
 
 public section
@@ -178,9 +177,9 @@ private def liftRingHomOp (e : R ≃+* Rᵐᵒᵖ) (he : ∀ s : S, unop (e s) �
       (fun s ↦ Units.opEquiv.symm (op (numeratorUnit ⟨unop (e s), he s⟩))) (fun _ ↦ rfl))
     (fun _ ↦ rfl)
 
-private theorem liftRingHomOp_numeratorHom (e : R ≃+* Rᵐᵒᵖ)
+private theorem liftRingHomOp_numeratorRingHom (e : R ≃+* Rᵐᵒᵖ)
     (he : ∀ s : S, unop (e s) ∈ S) (r : R) :
-    liftRingHomOp e he (numeratorHom r) = op (numeratorHom (unop (e r))) :=
+    liftRingHomOp e he (numeratorRingHom r) = op (numeratorRingHom (unop (e r))) :=
   universalHom_commutes ..
 
 private theorem comp_liftRingHomOp (e₁ e₂ : R ≃+* Rᵐᵒᵖ)
@@ -193,9 +192,9 @@ private theorem comp_liftRingHomOp (e₁ e₂ : R ≃+* Rᵐᵒᵖ)
   have hφ : φ = RingHom.id _ := by
     apply ringHom_ext
     ext r
-    change unop (liftRingHomOp e₂ he₂ (unop (liftRingHomOp e₁ he₁ (numeratorHom r)))) = _
-    rw [liftRingHomOp_numeratorHom, unop_op, liftRingHomOp_numeratorHom, unop_op, h r]
-    rfl
+    simp only [φ, RingHom.comp_apply, RingHom.op_apply_apply, RingEquiv.toRingHom_eq_coe,
+      RingEquiv.coe_toRingHom, RingEquiv.opOp_symm_apply, liftRingHomOp_numeratorRingHom, unop_op,
+      h, RingHom.id_apply]
   exact RingHom.congr_fun hφ x
 
 /-- An anti-automorphism preserving the denominators in both directions extends to the Ore
@@ -215,7 +214,7 @@ def ringEquivOp (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈
 @[simp]
 theorem ringEquivOp_oreDiv_one (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
     (r : R) : ringEquivOp e he (r /ₒ (1 : S)) = op (unop (e r) /ₒ (1 : S)) :=
-  liftRingHomOp_numeratorHom e _ r
+  liftRingHomOp_numeratorRingHom e _ r
 
 /-- The extension sends a left fraction to the right fraction formed from the images of its
 numerator and denominator. -/
