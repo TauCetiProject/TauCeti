@@ -894,7 +894,7 @@ theorem hcomp_cellId_vcomp_globular_left {a b c c' : D}
     hcomp_vcomp_vcomp_globular (cellId m) (cellId m) (cellId m) u β (cellId q₁)
 
 /-- Factor a globular cell `u` off the top of the left factor in a horizontal composite with
-`cellId n`, casting the tight frames of `cellId n` to `g` and `h` (`hg : g = 𝟙 b`,
+`cellId p`, casting the tight frames of `cellId p` to `g` and `h` (`hg : g = 𝟙 b`,
 `hh : h = 𝟙 c`). -/
 theorem hcomp_vcomp_globular_left_cellId {a a' b c : D}
     {m₀ m₁ : Loose a b} {n₁ : Loose a' b} (p : Loose b c)
@@ -911,7 +911,7 @@ theorem hcomp_vcomp_globular_left_cellId {a a' b c : D}
     hcomp_vcomp_vcomp_globular u α (cellId n₁) (cellId p) (cellId p) (cellId p)
 
 /-- Factor a globular cell `u` off the bottom of the left factor in a horizontal composite with
-`cellId n`, casting the tight frames of `cellId n` to `g` and `h` (`hg : g = 𝟙 b`,
+`cellId p`, casting the tight frames of `cellId p` to `g` and `h` (`hg : g = 𝟙 b`,
 `hh : h = 𝟙 c`). -/
 theorem hcomp_vcomp_globular_right_cellId {a a' b c : D}
     {m₁ : Loose a b} {n₁ n₂ : Loose a' b} (p : Loose b c)

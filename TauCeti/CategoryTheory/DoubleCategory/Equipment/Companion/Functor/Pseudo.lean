@@ -54,16 +54,6 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
   {K : Type u₃} [Category.{v₃} K] [PseudoDoubleCategory.{u₃, v₃, w₃, x₃} K]
 
-private theorem laxMapCompanion_heq_of_eq {L₁ L₂ : LaxDoubleFunctor D E} (h : L₁ = L₂)
-    {a b : D} {f : a ⟶ b} [IsIsoCell (L₁.mapUnit b)] [IsIsoCell (L₂.mapUnit b)]
-    (C : Companion f) : HEq (L₁.mapCompanion C) (L₂.mapCompanion C) := by
-  subst h; rfl
-
-private theorem laxMapConjoint_heq_of_eq {L₁ L₂ : LaxDoubleFunctor D E} (h : L₁ = L₂)
-    {a b : D} {f : a ⟶ b} [IsIsoCell (L₁.mapUnit b)] [IsIsoCell (L₂.mapUnit b)]
-    (G : Conjoint f) : HEq (L₁.mapConjoint G) (L₂.mapConjoint G) := by
-  subst h; rfl
-
 /-- A pseudo double functor sends any companion of `f : a ⟶ b` to a companion of `F.map f`. -/
 -- Exposed so consumers can compute `loose`, `unit`, and `counit` types directly.
 @[expose] noncomputable def mapCompanion (F : PseudoDoubleFunctor D E) {a b : D} {f : a ⟶ b}
@@ -131,7 +121,7 @@ theorem mapCompanion_cast (F : PseudoDoubleFunctor D E) {a b : D} {f g : a ⟶ b
 theorem id_mapCompanion {a b : D} {f : a ⟶ b} (C : Companion f) :
     (id D).mapCompanion C = C :=
   (toLax_mapCompanion (id D) C).symm.trans
-    ((eq_of_heq (laxMapCompanion_heq_of_eq (id_toLax (D := D)) C)).trans
+    ((eq_of_heq (LaxDoubleFunctor.mapCompanion_heq_of_eq (id_toLax (D := D)) C)).trans
       (LaxDoubleFunctor.id_mapCompanion C))
 
 /-- Mapping a companion by a composite pseudo double functor agrees with successive mapping. -/
@@ -140,7 +130,7 @@ theorem comp_mapCompanion (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor
     {a b : D} {f : a ⟶ b} (C : Companion f) :
     (F.comp G).mapCompanion C = G.mapCompanion (F.mapCompanion C) :=
   (toLax_mapCompanion (F.comp G) C).symm.trans
-    ((eq_of_heq (laxMapCompanion_heq_of_eq (comp_toLax F G) C)).trans
+    ((eq_of_heq (LaxDoubleFunctor.mapCompanion_heq_of_eq (comp_toLax F G) C)).trans
       (LaxDoubleFunctor.comp_mapCompanion F.toLax G.toLax C))
 
 /-- `F.mapUnit a` equals the canonical comparison isomorphism from `Companion.id (F.obj a)` to
@@ -227,7 +217,7 @@ theorem mapConjoint_cast (F : PseudoDoubleFunctor D E) {a b : D} {f g : a ⟶ b}
 theorem id_mapConjoint {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     (id D).mapConjoint G = G :=
   (toLax_mapConjoint (id D) G).symm.trans
-    ((eq_of_heq (laxMapConjoint_heq_of_eq (id_toLax (D := D)) G)).trans
+    ((eq_of_heq (LaxDoubleFunctor.mapConjoint_heq_of_eq (id_toLax (D := D)) G)).trans
       (LaxDoubleFunctor.id_mapConjoint G))
 
 /-- Mapping a conjoint by a composite pseudo double functor agrees with successive mapping. -/
@@ -236,7 +226,7 @@ theorem comp_mapConjoint (F : PseudoDoubleFunctor D E) (G : PseudoDoubleFunctor 
     {a b : D} {f : a ⟶ b} (C : Conjoint f) :
     (F.comp G).mapConjoint C = G.mapConjoint (F.mapConjoint C) :=
   (toLax_mapConjoint (F.comp G) C).symm.trans
-    ((eq_of_heq (laxMapConjoint_heq_of_eq (comp_toLax F G) C)).trans
+    ((eq_of_heq (LaxDoubleFunctor.mapConjoint_heq_of_eq (comp_toLax F G) C)).trans
       (LaxDoubleFunctor.comp_mapConjoint F.toLax G.toLax C))
 
 /-- `F.mapUnit a` equals the canonical comparison isomorphism from `Conjoint.id (F.obj a)` to

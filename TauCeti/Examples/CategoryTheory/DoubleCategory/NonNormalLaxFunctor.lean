@@ -19,21 +19,21 @@ For any monoid object `M : Type u` (`MonObj M`), the constant lax double functor
 `LaxDoubleFunctor.ofMonObj M` from the terminal pseudo double category `Discrete PUnit.{1}` to
 `MonoidalDouble.{0} (Type u)` sends the unique loose arrow to `M`, `mapUnit` to `MonObj.one`, and
 `mapComp` to `MonObj.mul`. When `M` is nontrivial (such as
-`(monTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)).X`), `M` cannot carry a companion of
-must be isomorphic to the loose identity `𝟙_ (Type u) = PUnit` and hence subsingleton; in
-particular `ofMonObj M` is not normal. This shows that invertibility of the unit comparison cannot
-be omitted from `LaxDoubleFunctor.mapCompanion`.
+`(monTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)).X`), `M` cannot carry a companion of the
+identity tight arrow, because any such companion must be isomorphic to the loose identity
+`𝟙_ (Type u) = PUnit` and hence subsingleton; in particular `ofMonObj M` is not normal. This shows
+that invertibility of the unit comparison cannot be omitted from `LaxDoubleFunctor.mapCompanion`.
 
 ## Main declarations
 
 * `TauCeti.LaxDoubleFunctor.ofMonObj`: the lax double functor `Discrete PUnit.{1} →
   MonoidalDouble.{0} (Type u)` picking a monoid object `M`.
-* `TauCeti.LaxDoubleFunctor.not_exists_companion_with_ofMonObj_mapLoose_id`: any nontrivial `M`
-  cannot support a companion of the identity tight arrow.
+* `TauCeti.LaxDoubleFunctor.not_exists_companion_loose_eq_ofMonObj_mapLoose_looseId`: any nontrivial
+  `M` cannot support a companion of the identity tight arrow.
 * `TauCeti.LaxDoubleFunctor.not_isNormal_ofMonObj`: non-normality of `ofMonObj M` when `M` is
   nontrivial, derived from companion non-preservation.
 * `TauCeti.LaxDoubleFunctor.natMonoid`,
-  `TauCeti.LaxDoubleFunctor.not_exists_companion_with_natMonoid_mapLoose_id`, and
+  `TauCeti.LaxDoubleFunctor.not_exists_companion_loose_eq_natMonoid_mapLoose_looseId`, and
   `TauCeti.LaxDoubleFunctor.not_isNormal_natMonoid`: concrete specialization to `(ℕ, 1, *)`.
 
 ## References
@@ -111,18 +111,25 @@ theorem ofMonObj_mapComp (M : Type u) [MonObj M]
 
 /-- Any companion of `𝟙 (MonoidalDouble.star (Type u))` is isomorphic in `Type u` to `PUnit`,
 so no nontrivial monoid object `M` can support one. -/
-theorem not_exists_companion_with_ofMonObj_mapLoose_id (M : Type u) [MonObj M] [Nontrivial M] :
+theorem not_exists_companion_loose_eq_ofMonObj_mapLoose_looseId (M : Type u)
+    [MonObj M] [Nontrivial M] :
     ¬ ∃ C : Companion ((ofMonObj M).map (𝟙 (Discrete.mk PUnit.unit))),
       C.loose = (ofMonObj M).mapLoose (looseId (Discrete.mk PUnit.unit)) := by
   rintro ⟨C, hC⟩
   have hC' : (C.loose : Type u) = M := hC.trans (ofMonObj_mapLoose M _)
   let L : Type u := C.loose
   let e := C.uniqueUpToIso (Companion.id (MonoidalDouble.star (Type u)))
+  -- In `MonoidalDouble (Type u)`, cells are morphisms in `Type u`, and `vcomp`/`cellId` identify
+  -- with composition and identity in `Type u` via `MonoidalDouble.vcomp_def` and `cellId_def`.
   let iso : L ≅ 𝟙_ (Type u) :=
     { hom := e.hom
       inv := e.inv
-      hom_inv_id := by exact e.hom_inv_id
-      inv_hom_id := by exact e.inv_hom_id }
+      hom_inv_id :=
+        (MonoidalDouble.vcomp_def e.hom e.inv (Category.id_comp _) (Category.id_comp _)).symm.trans
+          (e.hom_inv_id.trans (MonoidalDouble.cellId_def C.loose))
+      inv_hom_id :=
+        (MonoidalDouble.vcomp_def e.inv e.hom (Category.id_comp _) (Category.id_comp _)).symm.trans
+          (e.inv_hom_id.trans (MonoidalDouble.cellId_def _)) }
   have : Subsingleton (𝟙_ (Type u)) := inferInstanceAs (Subsingleton PUnit.{u + 1})
   have : Subsingleton L := iso.toEquiv.injective.subsingleton
   have : Subsingleton M := hC' ▸ this
@@ -135,7 +142,7 @@ theorem not_isNormal_ofMonObj (M : Type u) [MonObj M] [Nontrivial M] :
   intro h
   have : IsIsoCell ((ofMonObj M).mapUnit (Discrete.mk PUnit.unit)) :=
     h.isIsoCell_mapUnit (Discrete.mk PUnit.unit)
-  exact not_exists_companion_with_ofMonObj_mapLoose_id M
+  exact not_exists_companion_loose_eq_ofMonObj_mapLoose_looseId M
     ⟨(ofMonObj M).mapCompanion (Companion.id (Discrete.mk PUnit.unit)), rfl⟩
 
 /-- The concrete non-normal lax double functor `Discrete PUnit.{1} → MonoidalDouble.{0} (Type 0)`
@@ -146,12 +153,12 @@ picking the multiplicative monoid `(ℕ, 1, *)`. -/
   ofMonObj (monTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)).X
 
 /-- `(ℕ, 1, *)` cannot carry a companion of `𝟙 (MonoidalDouble.star (Type 0))` under `natMonoid`. -/
-theorem not_exists_companion_with_natMonoid_mapLoose_id :
+theorem not_exists_companion_loose_eq_natMonoid_mapLoose_looseId :
     ¬ ∃ C : Companion (natMonoid.map (𝟙 (Discrete.mk PUnit.unit))),
       C.loose = natMonoid.mapLoose (looseId (Discrete.mk PUnit.unit)) :=
   letI : Nontrivial (monTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)).X :=
     inferInstanceAs (Nontrivial ℕ)
-  not_exists_companion_with_ofMonObj_mapLoose_id _
+  not_exists_companion_loose_eq_ofMonObj_mapLoose_looseId _
 
 /-- `LaxDoubleFunctor.natMonoid` is not normal. -/
 theorem not_isNormal_natMonoid : ¬ natMonoid.IsNormal :=

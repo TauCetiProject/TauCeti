@@ -239,14 +239,13 @@ theorem rightUnitorInv_vcomp_hcomp_cellId_mapUnit_vcomp_mapComp (F : LaxDoubleFu
         (Category.id_comp _) (Category.id_comp _) =
       vcomp (F.mapGlobular (rightUnitorInv m)) (F.mapCell (hcomp (cellId m) β))
         (by rw [Category.id_comp, F.map_id]) (Category.id_comp _) := by
+  -- Factor `F.mapUnit b` out of the `hcomp`, apply `mapComp` naturality, then fold
+  -- `mapGlobular_rightUnitorInv`.
   rw [hcomp_cellId_vcomp_globular_left (F.mapLoose m) (F.mapUnit b) (F.mapCell β)
       (F.map_id a) (F.map_id b),
     ← F.mapCell_id,
-    vcomp_assoc (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
-      (hcomp (F.mapCell (cellId m)) (F.mapCell β)) (F.mapComp m n)
-      (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g)
-      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)
-      (Category.comp_id _) (Category.comp_id _),
+    vcomp_assoc_right_globular_right (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
+      (hcomp (F.mapCell (cellId m)) (F.mapCell β)) (F.mapComp m n),
     F.mapComp_naturality (cellId m) β, vcomp_assoc_globular_left,
     vcomp_assoc_globular_left (vcomp (rightUnitorInv (F.mapLoose m)) _ _ _),
     ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,
@@ -263,14 +262,13 @@ theorem leftUnitorInv_vcomp_hcomp_mapUnit_cellId_vcomp_mapComp (F : LaxDoubleFun
         (Category.id_comp _) (Category.id_comp _) =
       vcomp (F.mapGlobular (leftUnitorInv n)) (F.mapCell (hcomp β (cellId n)))
         (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) := by
+  -- Factor `F.mapUnit b` out of the `hcomp`, apply `mapComp` naturality, then fold
+  -- `mapGlobular_leftUnitorInv`.
   rw [hcomp_vcomp_globular_left_cellId (F.mapLoose n) (F.mapUnit b) (F.mapCell β)
       (F.map_id b) (F.map_id a),
     ← F.mapCell_id,
-    vcomp_assoc (Globular.whiskerRight (F.mapUnit b) (F.mapLoose n))
-      (hcomp (F.mapCell β) (F.mapCell (cellId n))) (F.mapComp m n)
-      (f₂₃ := F.map g) (g₂₃ := F.map (𝟙 a))
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id])
-      (Category.comp_id _) (Category.comp_id _),
+    vcomp_assoc_right_globular_right (Globular.whiskerRight (F.mapUnit b) (F.mapLoose n))
+      (hcomp (F.mapCell β) (F.mapCell (cellId n))) (F.mapComp m n),
     F.mapComp_naturality β (cellId n), vcomp_assoc_globular_left,
     vcomp_assoc_globular_left (vcomp (leftUnitorInv (F.mapLoose n)) _ _ _),
     ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,

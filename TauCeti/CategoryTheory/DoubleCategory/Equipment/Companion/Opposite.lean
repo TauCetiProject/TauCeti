@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite
 
 /-!
@@ -22,11 +23,13 @@ tight opposite `Dᵒᵖ` exchanges companions and conjoints:
 ## Main declarations
 
 * `TauCeti.Companion.looseOpEquivConjoint` and `TauCeti.Conjoint.looseOpEquivCompanion`:
-  equivalences exchanging companions and conjoints under `LooseOp D`.
+  equivalences exchanging companions and conjoints under `LooseOp D`, with compatibility with
+  `uniqueUpToIso` and `cast`.
 * `TauCeti.LooseOp.hasCompanions`, `TauCeti.LooseOp.hasConjoints`,
   `TauCeti.hasCompanions_looseOp_iff`, and `TauCeti.hasConjoints_looseOp_iff`.
 * `TauCeti.Companion.tightOpEquivConjoint` and `TauCeti.Conjoint.tightOpEquivCompanion`:
-  equivalences exchanging companions and conjoints under `Dᵒᵖ`.
+  equivalences exchanging companions and conjoints under `Dᵒᵖ`, with compatibility with
+  `uniqueUpToIso`, `cast`, and `comp`.
 * `TauCeti.TightOp.hasCompanions`, `TauCeti.TightOp.hasConjoints`,
   `TauCeti.hasCompanions_tightOp_iff`, and `TauCeti.hasConjoints_tightOp_iff`.
 
@@ -105,6 +108,15 @@ theorem Companion.looseOpEquivConjoint_symm_counit {a b : D} {f : a ⟶ b} (G : 
 @[simp]
 theorem Companion.looseOpEquivConjoint_symm_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     ((Companion.looseOpEquivConjoint f).symm G).unit = LooseOp.Cell.lop G.unit := (rfl)
+
+/-- Transporting a companion along `congrArg LooseOp.lopHom h` commutes with
+`Companion.looseOpEquivConjoint`. -/
+@[simp]
+theorem Companion.looseOpEquivConjoint_cast {a b : D} {f g : a ⟶ b}
+    (C : Companion (LooseOp.lopHom f)) (h : f = g) :
+    Companion.looseOpEquivConjoint g (C.cast (congrArg LooseOp.lopHom h)) =
+      (Companion.looseOpEquivConjoint f C).cast h := by
+  subst h; simp
 
 /-- A conjoint of `LooseOp.lopHom f` in `LooseOp D` is equivalently a companion of `f` in `D`.
 Exposed so consumers can compute `unit`/`counit` types from the underlying loose arrow. -/
@@ -187,6 +199,33 @@ instance LooseOp.hasConjoints [HasCompanions D] : HasConjoints (LooseOp D) :=
 
 end LooseOp
 
+section LooseOpLawful
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- `LooseOp.Cell.unlop` carries the canonical comparison between companions in `LooseOp D` to
+the canonical comparison between their corresponding conjoints in `D`. -/
+theorem Companion.unlop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
+    (C₁ C₂ : Companion (LooseOp.lopHom f)) :
+    ((C₁.uniqueUpToIso C₂).hom).unlop =
+      ((Companion.looseOpEquivConjoint f C₁).uniqueUpToIso
+        (Companion.looseOpEquivConjoint f C₂)).hom := by
+  refine Conjoint.eq_uniqueUpToIso_hom_of_unit
+    (Companion.looseOpEquivConjoint f C₁) (Companion.looseOpEquivConjoint f C₂) _ ?_
+  exact congrArg LooseOp.Cell.unlop (Companion.unit_vcomp_uniqueUpToIso_hom C₁ C₂)
+
+/-- `LooseOp.Cell.unlop` of the canonical comparison between companions transferred via
+`Companion.looseOpEquivConjoint.symm` recovers the canonical comparison between the original
+conjoints. -/
+theorem Companion.unlop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
+    (G₁ G₂ : Conjoint f) :
+    ((((Companion.looseOpEquivConjoint f).symm G₁).uniqueUpToIso
+      ((Companion.looseOpEquivConjoint f).symm G₂)).hom).unlop =
+      (G₁.uniqueUpToIso G₂).hom :=
+  Companion.unlop_uniqueUpToIso_hom _ _
+
+end LooseOpLawful
+
 /-! ### Tight opposite -/
 
 section TightOp
@@ -253,6 +292,49 @@ theorem Companion.tightOpEquivConjoint_symm_counit {a b : D} {f : a ⟶ b} (G : 
 theorem Companion.tightOpEquivConjoint_symm_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     ((Companion.tightOpEquivConjoint f).symm G).unit = TightOp.Cell.op G.counit := (rfl)
 
+/-- Transporting a companion along `congrArg Quiver.Hom.op h` commutes with
+`Companion.tightOpEquivConjoint`. -/
+@[simp]
+theorem Companion.tightOpEquivConjoint_cast {a b : D} {f g : a ⟶ b}
+    (C : Companion f.op) (h : f = g) :
+    Companion.tightOpEquivConjoint g (C.cast (congrArg Quiver.Hom.op h)) =
+      (Companion.tightOpEquivConjoint f C).cast h := by
+  subst h; simp
+
+/-- `TightOp.Cell.unop` carries the canonical comparison between companions in `Dᵒᵖ` to the
+reversed canonical comparison between their corresponding conjoints in `D`. -/
+theorem Companion.unop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
+    (C₁ C₂ : Companion f.op) :
+    ((C₁.uniqueUpToIso C₂).hom).unop =
+      ((Companion.tightOpEquivConjoint f C₂).uniqueUpToIso
+        (Companion.tightOpEquivConjoint f C₁)).hom := by
+  refine Conjoint.eq_uniqueUpToIso_hom_of_counit
+    (Companion.tightOpEquivConjoint f C₂) (Companion.tightOpEquivConjoint f C₁) _ ?_
+  exact congrArg TightOp.Cell.unop (Companion.unit_vcomp_uniqueUpToIso_hom C₁ C₂)
+
+/-- `TightOp.Cell.unop` of the canonical comparison between companions transferred via
+`Companion.tightOpEquivConjoint.symm` recovers the reversed canonical comparison between the
+original conjoints. -/
+theorem Companion.unop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
+    (G₁ G₂ : Conjoint f) :
+    ((((Companion.tightOpEquivConjoint f).symm G₁).uniqueUpToIso
+      ((Companion.tightOpEquivConjoint f).symm G₂)).hom).unop =
+      (G₂.uniqueUpToIso G₁).hom :=
+  Companion.unop_uniqueUpToIso_hom _ _
+
+/-- `Companion.tightOpEquivConjoint` sends a composite of companions in `Dᵒᵖ` to the reversed
+composite of their corresponding conjoints in `D`. -/
+theorem Companion.tightOpEquivConjoint_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (C₁ : Companion f.op) (C₂ : Companion g.op) :
+    Companion.tightOpEquivConjoint (f ≫ g) (C₂.comp C₁) =
+      (Companion.tightOpEquivConjoint f C₁).comp (Companion.tightOpEquivConjoint g C₂) := by
+  refine Conjoint.ext_of_counit rfl (heq_of_eq ?_)
+  -- In `Dᵒᵖ`, `(C₂.comp C₁).unit.unop` is right-associated while `Conjoint.comp.counit` is
+  -- left-associated.
+  simp only [Companion.tightOpEquivConjoint_counit, Companion.comp_unit, Conjoint.comp_counit,
+    TightOp.unop_vcomp, TightOp.unop_hcomp, TightOp.unop_cellId, TightOp.unop_rightUnitorInv]
+  exact PseudoDoubleCategory.vcomp_assoc_globular_middle _ _ _ _ _ _ _
+
 /-- A conjoint of `f.op` in `Dᵒᵖ` is equivalently a companion of `f` in `D`, with unit and counit
 interchanged. Exposed so consumers can compute `unit`/`counit` types from the underlying loose
 arrow. -/
@@ -312,6 +394,49 @@ theorem Conjoint.tightOpEquivCompanion_symm_counit {a b : D} {f : a ⟶ b} (F : 
 @[simp]
 theorem Conjoint.tightOpEquivCompanion_symm_unit {a b : D} {f : a ⟶ b} (F : Companion f) :
     ((Conjoint.tightOpEquivCompanion f).symm F).unit = TightOp.Cell.op F.counit := (rfl)
+
+/-- Transporting a conjoint along `congrArg Quiver.Hom.op h` commutes with
+`Conjoint.tightOpEquivCompanion`. -/
+@[simp]
+theorem Conjoint.tightOpEquivCompanion_cast {a b : D} {f g : a ⟶ b}
+    (G : Conjoint f.op) (h : f = g) :
+    Conjoint.tightOpEquivCompanion g (G.cast (congrArg Quiver.Hom.op h)) =
+      (Conjoint.tightOpEquivCompanion f G).cast h := by
+  subst h; simp
+
+/-- `TightOp.Cell.unop` carries the canonical comparison between conjoints in `Dᵒᵖ` to the
+reversed canonical comparison between their corresponding companions in `D`. -/
+theorem Conjoint.unop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
+    (G₁ G₂ : Conjoint f.op) :
+    ((G₁.uniqueUpToIso G₂).hom).unop =
+      ((Conjoint.tightOpEquivCompanion f G₂).uniqueUpToIso
+        (Conjoint.tightOpEquivCompanion f G₁)).hom := by
+  refine Companion.eq_uniqueUpToIso_hom_of_counit
+    (Conjoint.tightOpEquivCompanion f G₂) (Conjoint.tightOpEquivCompanion f G₁) _ ?_
+  exact congrArg TightOp.Cell.unop (Conjoint.unit_vcomp_uniqueUpToIso_hom G₁ G₂)
+
+/-- `TightOp.Cell.unop` of the canonical comparison between conjoints transferred via
+`Conjoint.tightOpEquivCompanion.symm` recovers the reversed canonical comparison between the
+original companions. -/
+theorem Conjoint.unop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
+    (C₁ C₂ : Companion f) :
+    ((((Conjoint.tightOpEquivCompanion f).symm C₁).uniqueUpToIso
+      ((Conjoint.tightOpEquivCompanion f).symm C₂)).hom).unop =
+      (C₂.uniqueUpToIso C₁).hom :=
+  Conjoint.unop_uniqueUpToIso_hom _ _
+
+/-- `Conjoint.tightOpEquivCompanion` sends a composite of conjoints in `Dᵒᵖ` to the reversed
+composite of their corresponding companions in `D`. -/
+theorem Conjoint.tightOpEquivCompanion_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (G₁ : Conjoint f.op) (G₂ : Conjoint g.op) :
+    Conjoint.tightOpEquivCompanion (f ≫ g) (G₂.comp G₁) =
+      (Conjoint.tightOpEquivCompanion f G₁).comp (Conjoint.tightOpEquivCompanion g G₂) := by
+  refine Companion.ext_of_counit rfl (heq_of_eq ?_)
+  -- In `Dᵒᵖ`, `(G₂.comp G₁).unit.unop` is right-associated while `Companion.comp.counit` is
+  -- left-associated.
+  simp only [Conjoint.tightOpEquivCompanion_counit, Conjoint.comp_unit, Companion.comp_counit,
+    TightOp.unop_vcomp, TightOp.unop_hcomp, TightOp.unop_cellId, TightOp.unop_leftUnitorInv]
+  exact PseudoDoubleCategory.vcomp_assoc_globular_middle _ _ _ _ _ _ _
 
 @[simp]
 theorem hasCompanions_tightOp_iff : HasCompanions Dᵒᵖ ↔ HasConjoints D := by
