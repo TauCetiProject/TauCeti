@@ -57,6 +57,16 @@ theorem one_sub_symmetrized (T : V →L[𝕜] V) :
   simp only [symmetrized_def, map_sub, adjoint_one, sub_mul, mul_sub, one_mul, mul_one]
   abel
 
+/-- The symmetrized smoother is self-adjoint. -/
+theorem isSelfAdjoint_symmetrized (T : V →L[𝕜] V) : IsSelfAdjoint T.symmetrized := by
+  rw [symmetrized_def, ← star_eq_adjoint]
+  exact (IsSelfAdjoint.add_star_self T).sub (IsSelfAdjoint.star_mul_self T)
+
+/-- Taking the adjoint of a symmetrized smoother leaves it unchanged. -/
+@[simp]
+theorem adjoint_symmetrized (T : V →L[𝕜] V) : adjoint T.symmetrized = T.symmetrized :=
+  isSelfAdjoint_iff'.mp T.isSelfAdjoint_symmetrized
+
 /-- The symmetrized zero smoother is zero. -/
 @[simp]
 theorem symmetrized_zero : (0 : V →L[𝕜] V).symmetrized = 0 := by
