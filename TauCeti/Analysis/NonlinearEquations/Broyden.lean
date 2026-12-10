@@ -132,11 +132,8 @@ theorem isInvertible_broydenUpdate_iff {B : E →L[𝕜] F} (hB : B.IsInvertible
   have hc : ((‖s‖ : 𝕜) ^ 2) ≠ 0 := pow_ne_zero 2 (RCLike.ofReal_ne_zero.2 (norm_ne_zero_iff.2 hs))
   have hupd : broydenUpdate B s y =
       B + (innerSL 𝕜 s).smulRight (((‖s‖ : 𝕜) ^ 2)⁻¹ • (y - B s)) := by
-    rw [broydenUpdate_eq_add_smul_smulRight]
-    congr 1
-    ext x
-    rw [smul_apply, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.smulRight_apply,
-      smul_comm]
+    rw [broydenUpdate_eq_add_smul_smulRight, ← (innerSL 𝕜 s).coe_smulRightₗ (T := 𝕜),
+      map_smul]
   have hval : 1 + innerSL 𝕜 s (B.inverse (((‖s‖ : 𝕜) ^ 2)⁻¹ • (y - B s))) =
       ((‖s‖ : 𝕜) ^ 2)⁻¹ * inner 𝕜 s (B.inverse y) := by
     simp only [map_smul, map_sub, hB.inverse_apply_self, innerSL_apply_apply,

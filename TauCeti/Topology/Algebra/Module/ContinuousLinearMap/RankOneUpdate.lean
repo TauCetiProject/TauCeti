@@ -13,8 +13,8 @@ public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 For a continuous linear functional `φ` on `E` and a vector `u` of `F`, the map
 `φ.smulRight u : x ↦ φ x • u` has rank at most one. Adding it to an invertible continuous linear
 map `B : E →L[𝕜] F` gives an invertible map exactly when the scalar `1 + φ (B⁻¹ u)` is nonzero.
-This is the invertibility criterion in the Sherman–Morrison formula; in finite dimension the
-scalar is `det (B + φ.smulRight u) / det B`.
+This is the invertibility criterion in the Sherman–Morrison formula. For an endomorphism `B` of a
+finite-dimensional vector space over a field, the scalar is `det (B + φ.smulRight u) / det B`.
 
 ## Main results
 
@@ -46,38 +46,25 @@ theorem isInvertible_id_add_smulRight_iff (φ : E →L[𝕜] 𝕜) (w : E) :
   by_cases hφ : φ = 0
   · subst φ
     simp [isInvertible_id]
-  -- A nonzero functional gives a continuous section, so scalar operations are continuous.
+  -- A nonzero functional `φ` has the continuous section `a ↦ a • e`, an embedding of `𝕜` into
+  -- `E` along which the topological structure of `E` restricts to `𝕜`.
   obtain ⟨x, hx⟩ := DFunLike.ne_iff.mp hφ
-  change φ x ≠ 0 at hx
+  rw [zero_apply] at hx
   let e := (φ x)⁻¹ • x
   have he : φ e = 1 := by simp [e, hx]
-  let : IsTopologicalAddGroup 𝕜 :=
-    { continuous_add := by
-        simpa [Function.comp_def, map_add, map_smul, he, smul_eq_mul, hx] using
-          φ.continuous.comp (((continuous_fst.smul continuous_const).add
-            (continuous_snd.smul continuous_const)) :
-              Continuous (fun p : 𝕜 × 𝕜 ↦ p.1 • e + p.2 • e))
-      continuous_neg := by
-        simpa [Function.comp_def, map_neg, map_smul, he, smul_eq_mul] using
-          φ.continuous.comp ((continuous_id.smul continuous_const :
-            Continuous (fun a : 𝕜 ↦ a • e)).neg) }
-  let : ContinuousMul 𝕜 := ⟨by
-    simpa [Function.comp_def, map_smul, he, smul_eq_mul] using
-      φ.continuous.comp (continuous_fst.smul (continuous_snd.smul continuous_const) :
-        Continuous (fun p : 𝕜 × 𝕜 ↦ p.1 • p.2 • e))⟩
+  have hind : Topology.IsInducing (toSpanSingleton 𝕜 e) :=
+    (Function.LeftInverse.isEmbedding (f := φ) (fun a ↦ by simp [he]) φ.continuous
+      (toSpanSingleton 𝕜 e).continuous).isInducing
+  let : IsTopologicalAddGroup 𝕜 := Topology.IsInducing.isTopologicalAddGroup _ hind
+  let : ContinuousSMul 𝕜 𝕜 := hind.continuousSMul continuous_id (by simp [smul_smul])
+  let : ContinuousMul 𝕜 := ⟨continuous_smul⟩
   have hfac : ContinuousLinearMap.id 𝕜 E + φ.smulRight w =
       1 - (toSpanSingleton 𝕜 (-w)).comp φ := by
-    ext x
-    simp
+    rw [toSpanSingleton_neg, neg_comp, toSpanSingleton_comp, sub_neg_eq_add, one_def]
   have hscalar : (1 : 𝕜 →L[𝕜] 𝕜) - φ.comp (toSpanSingleton 𝕜 (-w)) =
       toSpanSingleton 𝕜 (1 + φ w) := ext_ring (by simp)
   rw [hfac, isInvertible_iff_isUnit, isUnit_one_sub_comp_comm, hscalar,
-    ← isInvertible_iff_isUnit]
-  refine ⟨?_, fun hc ↦ .of_inverse (g := toSpanSingleton 𝕜 (1 + φ w)⁻¹) ?_ ?_⟩
-  · rintro h hc
-    rw [hc, toSpanSingleton_zero, isInvertible_zero_iff] at h
-    exact not_subsingleton 𝕜 h.1
-  all_goals ext; simp [hc]
+    ← isInvertible_iff_isUnit, isInvertible_toSpanSingleton_iff]
 
 /-- **Sherman–Morrison criterion.** For an invertible continuous linear map `B`, the rank-one
 update `x ↦ B x + φ x • u` is invertible if and only if `1 + φ (B⁻¹ u) ≠ 0`. -/
@@ -85,9 +72,8 @@ theorem IsInvertible.add_smulRight_iff {B : E →L[𝕜] F} (hB : B.IsInvertible
     (u : F) : (B + φ.smulRight u).IsInvertible ↔ 1 + φ (B.inverse u) ≠ 0 := by
   have hfac : B + φ.smulRight u =
       B ∘L (ContinuousLinearMap.id 𝕜 E + φ.smulRight (B.inverse u)) := by
-    ext x
-    simp only [coe_comp, Function.comp_apply, _root_.add_apply, id_apply, smulRight_apply,
-      map_add, map_smul, hB.self_apply_inverse]
+    rw [comp_add, comp_id, ← toSpanSingleton_comp, ← toSpanSingleton_comp, ← comp_assoc,
+      comp_toSpanSingleton, hB.self_apply_inverse]
   rw [hfac, ← isInvertible_id_add_smulRight_iff]
   obtain ⟨e, rfl⟩ := hB
   exact isInvertible_equiv_comp
