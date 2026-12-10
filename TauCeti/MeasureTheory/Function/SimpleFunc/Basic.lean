@@ -299,6 +299,13 @@ variable {α β : Type*} {m : MeasurableSpace α}
 def fibers (f : @SimpleFunc α m β) : Set (Set α) :=
   (fun x ↦ f ⁻¹' {x}) '' Set.range f
 
+/-- A set is a nonempty fibre of a simple function `f` exactly when it is `f ⁻¹' {x}` for some
+value `x` in the range of `f`. -/
+@[simp]
+theorem mem_fibers {f : @SimpleFunc α m β} {B : Set α} :
+    B ∈ f.fibers ↔ ∃ x ∈ Set.range f, f ⁻¹' {x} = B :=
+  Iff.rfl
+
 /-- A simple function has finitely many nonempty fibres. -/
 theorem finite_fibers (f : @SimpleFunc α m β) : f.fibers.Finite :=
   (@SimpleFunc.finite_range α β m f).image _
@@ -306,13 +313,13 @@ theorem finite_fibers (f : @SimpleFunc α m β) : f.fibers.Finite :=
 /-- Each fibre of a simple function is measurable. -/
 theorem measurableSet_of_mem_fibers {f : @SimpleFunc α m β} {B : Set α} (hB : B ∈ f.fibers) :
     MeasurableSet[m] B := by
-  obtain ⟨x, -, rfl⟩ := hB
+  obtain ⟨x, -, rfl⟩ := mem_fibers.1 hB
   exact @SimpleFunc.measurableSet_fiber α β m f x
 
 /-- The fibre of a simple function at a value in its range is one of its nonempty fibres. -/
 theorem preimage_singleton_mem_fibers (f : @SimpleFunc α m β) {x : β} (hx : x ∈ Set.range f) :
     f ⁻¹' {x} ∈ f.fibers :=
-  ⟨x, hx, rfl⟩
+  mem_fibers.2 ⟨x, hx, rfl⟩
 
 /-- A simple function for one σ-algebra is strongly measurable for another σ-algebra `m₂` as soon
 as each of its nonempty fibres is `m₂`-measurable. -/

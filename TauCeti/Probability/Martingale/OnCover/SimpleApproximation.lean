@@ -353,6 +353,9 @@ private theorem exists_simple_martingale_restrict_smul_incr (hf : MartingaleOnCo
       (fun j _ ↦ hTle j) (fun j _ ↦ MeasurableSpace.finite_measurableSet_generateFrom
         ((ψ j).finite_fibers.union (ψ (j + 1)).finite_fibers)) hδ
   -- The multiplier `ψ j` is a simple function for `G (j - 1)`, which contains its fibres.
+  -- The type `@SimpleFunc Ω (ℱ (j - 1)) 𝕜` of `ψ j` mentions the index `j - 1`, so rewriting
+  -- `0 - 1` or `j + 1 - 1` in the goal gives an ill-typed motive. Instead, `change` uses that
+  -- these natural subtractions reduce definitionally to `0` and `j`.
   have hψG (j : ℕ) (hj : j ≤ n) : StronglyMeasurable[G (j - 1)] (ψ j) := by
     cases j with
     | zero =>
