@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Boundary
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Pairing.Basic
+import TauCeti.Analysis.Convex.Between
 import TauCeti.Analysis.Convex.Exposed
+import TauCeti.Analysis.Convex.Polyhedron.Face
 import TauCeti.Analysis.Convex.Polyhedron.Facet
 import TauCeti.LinearAlgebra.Alternating.Contraction
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -40,99 +42,48 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 private theorem eq_of_mem_intrinsicInterior_boundaryFacets (σ : OrientedCell h 0)
     (τ υ : σ.boundaryFacets) {p : V} (hpτ : p ∈ intrinsicInterior ℝ τ.val.carrier)
     (hpυ : p ∈ intrinsicInterior ℝ υ.val.carrier) : τ = υ := by
-  let e := σ.boundaryFacetsEquiv
-  have hτ : IsExposed ℝ σ.carrier τ.val.carrier := by
-    simpa only [e, coe_boundaryFacetsEquiv_apply] using (e τ).property.2.1
-  have hυ : IsExposed ℝ σ.carrier υ.val.carrier := by
-    simpa only [e, coe_boundaryFacetsEquiv_apply] using (e υ).property.2.1
-  have hp : p ∈ τ.val.carrier ∩ υ.val.carrier :=
-    ⟨intrinsicInterior_subset hpτ, intrinsicInterior_subset hpυ⟩
-  apply e.injective
+  rw [← σ.coe_boundaryFacetsEquiv_apply τ] at hpτ
+  rw [← σ.coe_boundaryFacetsEquiv_apply υ] at hpυ
+  have hτ := (σ.boundaryFacetsEquiv τ).property.2.1
+  have hυ := (σ.boundaryFacetsEquiv υ).property.2.1
+  have hpτ' := intrinsicInterior_subset hpτ
+  have hpυ' := intrinsicInterior_subset hpυ
+  apply σ.boundaryFacetsEquiv.injective
   apply Subtype.ext
-  dsimp only [e]
-  rw [coe_boundaryFacetsEquiv_apply, coe_boundaryFacetsEquiv_apply]
   exact ((hυ.inter_of_subset hτ.subset).eq_of_mem_intrinsicInterior
-    ⟨hp.2, hp.1⟩ hpτ).symm.trans
+    ⟨hpυ', hpτ'⟩ hpτ).symm.trans
       ((Set.inter_comm _ _).trans ((hτ.inter_of_subset hυ.subset).eq_of_mem_intrinsicInterior
-        hp hpυ))
+        ⟨hpτ', hpυ'⟩ hpυ))
 
 -- An entering facet is hit before any feasible segment parameter.
 private def Enters (σ : OrientedCell h 0) (τ : σ.boundaryFacets) (x y : V) : Prop :=
   ∃ (t : ℝ), t ∈ Icc 0 1 ∧ AffineMap.lineMap x y t ∈ τ.val.carrier ∧
     ∃ l : V →L[ℝ] ℝ, τ.val.carrier = l.toExposed σ.carrier ∧ l (y - x) < 0
 
-private theorem Enters.isLeast {σ : OrientedCell h 0} {τ : σ.boundaryFacets} {x y : V}
-    {t : ℝ} (ht : t ∈ Icc 0 1) (hp : AffineMap.lineMap x y t ∈ τ.val.carrier)
-    {l : V →L[ℝ] ℝ} (hl : τ.val.carrier = l.toExposed σ.carrier)
-    (hslope : l (y - x) < 0) :
-    IsLeast (Icc (0 : ℝ) 1 ∩ (AffineMap.lineMap x y) ⁻¹' σ.carrier) t := by
-  rw [hl] at hp
-  refine ⟨⟨ht, hp.1⟩, fun s hs => ?_⟩
-  have hle := hp.2 _ hs.2
-  simp only [AffineMap.lineMap_apply_module', map_add, map_smul, smul_eq_mul] at hle
-  exact le_of_not_gt fun hst => (mul_lt_mul_of_neg_right hst hslope).not_ge
-    (le_of_add_le_add_right hle)
-
 private theorem enters_unique (σ : OrientedCell h 0) {x y : V}
     (htrans : ∀ τ ∈ σ.boundaryFacets, τ.IsTransverse ![x, y])
     {τ υ : σ.boundaryFacets} (hτ : σ.Enters τ x y) (hυ : σ.Enters υ x y) : τ = υ := by
   obtain ⟨t, ht, hpt, l, hl, hlt⟩ := hτ
   obtain ⟨s, hs, hps, m, hm, hms⟩ := hυ
-  have hts := (Enters.isLeast ht hpt hl hlt).unique (Enters.isLeast hs hps hm hms)
+  have hts := (l.isLeast_of_lineMap_mem_toExposed ht (hl ▸ hpt) hlt).unique
+    (m.isLeast_of_lineMap_mem_toExposed hs (hm ▸ hps) hms)
   subst s
-  apply σ.eq_of_mem_intrinsicInterior_boundaryFacets τ υ
-  · apply (htrans τ.val τ.property).toIsWeaklyTransverse.mem_intrinsicInterior _ hpt
-    rw [Matrix.range_cons_cons_empty, convexHull_pair]
+  have hp : AffineMap.lineMap x y t ∈ convexHull ℝ (range ![x, y]) := by
+    rw [convexHull_range_pair]
     exact lineMap_mem_segment ℝ x y ht
-  · apply (htrans υ.val υ.property).toIsWeaklyTransverse.mem_intrinsicInterior _ hps
-    rw [Matrix.range_cons_cons_empty, convexHull_pair]
-    exact lineMap_mem_segment ℝ x y ht
+  exact σ.eq_of_mem_intrinsicInterior_boundaryFacets τ υ
+    ((htrans τ.val τ.property).toIsWeaklyTransverse.mem_intrinsicInterior hp hpt)
+    ((htrans υ.val υ.property).toIsWeaklyTransverse.mem_intrinsicInterior hp hps)
 
 private theorem Enters.notMem_carrier {σ : OrientedCell h 0} {τ : σ.boundaryFacets} {x y : V}
     (he : σ.Enters τ x y) (hx : x ∉ τ.val.carrier) : x ∉ σ.carrier := by
   obtain ⟨t, ht, hp, l, hl, hlt⟩ := he
   intro hxσ
-  have h0 := (Enters.isLeast ht hp hl hlt).2
+  have h0 := (l.isLeast_of_lineMap_mem_toExposed ht (hl ▸ hp) hlt).2
     (show (0 : ℝ) ∈ Icc (0 : ℝ) 1 ∩ (AffineMap.lineMap x y) ⁻¹' σ.carrier from
       ⟨by simp, by simpa only [mem_preimage, AffineMap.lineMap_apply_zero] using hxσ⟩)
   have heq : t = 0 := h0.antisymm ht.1
   exact hx (by simpa only [heq, AffineMap.lineMap_apply_zero] using hp)
-
--- Some inequality violated at the source is active at the first feasible parameter.
-private theorem exists_active_at_first (σ : OrientedCell h 0) {x y : V}
-    {ι : Type*} [Finite ι] (g : ι → V →ᴬ[ℝ] ℝ)
-    (hmem : ∀ z, z ∈ σ.carrier ↔ ∀ j, g j z ≤ 0) (hx : x ∉ σ.carrier)
-    {t : ℝ} (ht : IsLeast (Icc (0 : ℝ) 1 ∩ (AffineMap.lineMap x y) ⁻¹' σ.carrier) t) :
-    ∃ j, 0 < g j x ∧ g j (AffineMap.lineMap x y t) = 0 := by
-  let φ := AffineMap.lineMap (k := ℝ) x y
-  have htpos : 0 < t := by
-    refine lt_of_le_of_ne ht.1.1.1 fun heq => hx ?_
-    simpa only [← heq, mem_preimage, AffineMap.lineMap_apply_zero] using ht.1.2
-  let U := ⋃ j : {j // 0 < g j x}, {s : ℝ | 0 ≤ g j.val (φ s)}
-  have hclosed : IsClosed U :=
-    isClosed_iUnion_of_finite fun j => isClosed_le continuous_const ((g j.val).continuous.comp
-      (by dsimp only [φ]; fun_prop))
-  have hsub : Ioo (0 : ℝ) t ⊆ U := by
-    intro s hs
-    have hsout : φ s ∉ σ.carrier := fun hp =>
-      hs.2.not_ge (ht.2 ⟨⟨hs.1.le, hs.2.le.trans ht.1.1.2⟩, hp⟩)
-    obtain ⟨j, hj⟩ := not_forall.mp (fun h => hsout ((hmem _).mpr h))
-    have hg (u : ℝ) : g j (φ u) = u * (g j y - g j x) + g j x := by
-      rw [← ContinuousAffineMap.coe_toAffineMap, AffineMap.apply_lineMap,
-        AffineMap.lineMap_apply_ring']
-    have hgt := (hmem _).mp ht.1.2 j
-    rw [hg] at hj hgt
-    have hslope : g j y - g j x < 0 := by
-      by_contra! h
-      exact hj (hgt.trans' (by linarith [mul_nonneg (sub_nonneg.mpr hs.2.le) h]))
-    have hjx : 0 < g j x := by
-      linarith [mul_nonpos_of_nonneg_of_nonpos hs.1.le hslope.le]
-    exact mem_iUnion.mpr ⟨⟨j, hjx⟩, (by simpa only [mem_ofPred_eq, hg] using (lt_of_not_ge hj).le)⟩
-  have htU : t ∈ U := (hclosed.closure_subset_iff.mpr hsub) <| by
-    rw [closure_Ioo htpos.ne]
-    exact right_mem_Icc.mpr htpos.le
-  obtain ⟨j, hj⟩ := mem_iUnion.mp htU
-  exact ⟨j.val, j.property, le_antisymm ((hmem _).mp ht.1.2 j.val) hj⟩
 
 private theorem exists_enters_of_nonempty (σ : OrientedCell h 0) {x y : V}
     (hxy : (segment ℝ x y ∩ σ.carrier).Nonempty) (hx : x ∉ σ.carrier) :
@@ -148,13 +99,10 @@ private theorem exists_enters_of_nonempty (σ : OrientedCell h 0) {x y : V}
   obtain ⟨t, ht⟩ := hcompact.exists_isLeast ⟨s, hs, hpσ⟩
   obtain ⟨ι, _, g, hpres, hrows⟩ := σ.rational.isConvexPolyhedron.exists_irredundant_presentation
   have hmem (z : V) : z ∈ σ.carrier ↔ ∀ j, g j z ≤ 0 := by
-    have htop : affineSpan ℝ σ.carrier = ⊤ :=
-      (AffineSubspace.direction_eq_top_iff_of_nonempty
-        (σ.nonempty.mono (subset_affineSpan ℝ _))).mp
-        (Submodule.eq_top_of_finrank_eq (by simpa using σ.finrank_direction_add))
-    conv_lhs => rw [hpres, htop]
+    conv_lhs => rw [hpres, σ.affineSpan_eq_top]
     simp
-  obtain ⟨j, hjx, hjt⟩ := σ.exists_active_at_first g hmem hx ht
+  obtain ⟨j, hjx, hj⟩ := exists_active_of_isLeast_lineMap (fun j => (g j).toAffineMap) hmem hx ht
+  have hjt : g j (φ t) = 0 := hj
   let F := {p ∈ σ.carrier | g j p = 0}
   have hpF : φ t ∈ F := ⟨ht.1.2, hjt⟩
   obtain ⟨hF, _, hker, hneker⟩ := hrows j
@@ -191,10 +139,7 @@ private theorem Enters.intersectionIndex {σ : OrientedCell h 0} {τ : σ.bounda
   have hmeet : (segment ℝ y x ∩ τ.val.carrier).Nonempty :=
     ⟨_, segment_symm ℝ x y ▸ lineMap_mem_segment ℝ x y ht, hp⟩
   have hv : x - y ∈ (affineSpan ℝ σ.carrier).direction := by
-    let := h.finiteDimensional
-    have htop : (affineSpan ℝ σ.carrier).direction = ⊤ :=
-      Submodule.eq_top_of_finrank_eq (by simpa using σ.finrank_direction_add)
-    rw [htop]
+    rw [σ.direction_affineSpan_eq_top]
     exact Submodule.mem_top
   have hpos : 0 < l (x - y) := by
     rw [← neg_sub y x, map_neg]
@@ -221,8 +166,7 @@ private theorem enters_or_enters_reverse (σ : OrientedCell h 0) (τ : σ.bounda
   have hF : IsExposed ℝ σ.carrier τ.val.carrier := by
     simpa only [coe_boundaryFacetsEquiv_apply] using (σ.boundaryFacetsEquiv τ).property.2.1
   obtain ⟨l, hl⟩ := hF τ.val.nonempty
-  have hd := (σ.boundaryFacetsEquiv τ).property.2.2
-  rw [coe_boundaryFacetsEquiv_apply] at hd
+  have hd := σ.finrank_vectorSpan_add_of_codim_add (d := 1) τ.val
   obtain ⟨v, _, hvl⟩ := l.exists_apply_ne_zero_of_eq_toExposed hl τ.val.nonempty
     (fun hs => by
       have he := hs.antisymm hF.subset
@@ -258,9 +202,7 @@ private theorem intersectionIndex_eq_ite_enters (σ : OrientedCell h 0) (τ : σ
   by_cases hm : (segment ℝ x y ∩ τ.val.carrier).Nonempty
   · have hne (he : τ.val.intersectionIndex ![x, y] = 0) : False := by
       apply hm.not_disjoint
-      have hsegment : convexHull ℝ (range (![x, y] : Fin 2 → V)) = segment ℝ x y := by
-        rw [Matrix.range_cons_cons_empty, convexHull_pair]
-      rw [← hsegment]
+      rw [← convexHull_range_pair ℝ x y]
       exact ht.intersectionIndex_eq_zero_iff.mp he
     have hdisj (h₁ : σ.Enters τ x y) (h₂ : σ.Enters τ y x) : False := by
       have he := h₂.intersectionIndex
