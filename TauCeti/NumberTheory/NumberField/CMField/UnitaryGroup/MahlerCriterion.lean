@@ -6,12 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
-import Mathlib.Topology.Instances.Matrix
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
@@ -22,16 +18,14 @@ Let `E` be a CM field, `V = (J, x)` a hermitian space with an adelic frame of si
 This file proves one direction of the compactness criterion of Mahler and Godement: for every `R`
 the points `g` of height `ht_V(g) ≤ R` lie in `Γ_V C` for one compact set `C`.
 
-Bounded bases of the lattices `Λ_W` have integral Gram matrices bounded at every infinite place,
-so these take finitely many values. Two points of `G(s)` whose moved spaces have bounded bases with
-the same Gram matrix differ by a rational isometry, up to a compact set. The lattice of `V · g` has
-a basis of vectors of length at most a constant times `ht_V(g)`
+Bounded bases of the lattices `Λ_W` have finitely many Gram matrices
+(`TauCeti.FramedHermitianSpace.exists_finite_forall_gram_mem`). Two points of `G(s)` whose moved
+spaces have bounded bases with the same Gram matrix differ by a rational isometry, up to a compact
+set. The lattice of `V · g` has a basis of vectors of length at most a constant times `ht_V(g)`
 (`TauCeti.FramedHermitianSpace.exists_basis_mem_lattice_vectorLength_le`).
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.exists_finite_forall_gram_mem`: bases of bounded length have
-  finitely many Gram matrices.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_basis_exists_rationalPoints_mul_mem`: the
   points `g` whose moved lattice has a basis of bounded length lie in `Γ_V C`, `C` compact.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_setOf_height_le_subset_rationalPoints_mul`:
@@ -111,27 +105,6 @@ private theorem coe_inv_rationalEmbedding_mul_mem (V : FramedHermitianSpace E s)
     exact h
 
 /-! ### Short bases and Mahler's criterion -/
-
-/-- **Short lattice vectors have finitely many Gram matrices.** For every `r` there is a finite set
-`S` of matrices over `E` that contains `Y* J Y` whenever the columns of `Y` lie in the lattice `Λ_W`
-of a space `W` of signs `s` and have length at most `r`, `J` being the matrix of `W`. -/
-theorem exists_finite_forall_gram_mem (r : ℝ) :
-    ∃ S : Set (Matrix ι ι E), S.Finite ∧ ∀ (W : FramedHermitianSpace E s) (Y : Matrix ι ι E),
-      (∀ j, Y.col j ∈ W.lattice ∧ W.vectorLength (Y.col j) ≤ r) → Yᴴ * W.gram * Y ∈ S := by
-  refine ⟨Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦
-      {x : E | IsIntegral ℤ x ∧ ∀ φ : E →+* ℂ, ‖φ x‖ ≤ r * r},
-    Set.Finite.pi fun _ ↦ Set.Finite.pi fun _ ↦ Embeddings.finite_of_norm_le E ℂ (r * r),
-    fun W Y hY i _ j _ ↦ ⟨?_, fun φ ↦ ?_⟩⟩
-  · rw [conjTranspose_mul_mul_apply]
-    exact W.isIntegral_star_dotProduct_gram_mulVec (hY j).1 (hY i).1
-  · rw [conjTranspose_mul_mul_apply, ← InfinitePlace.apply]
-    calc _ ≤ ‖W.archCoordsAt _ (Y.col i)‖ * ‖W.archCoordsAt _ (Y.col j)‖ :=
-          W.infinitePlace_gram_le _ _ _
-      _ ≤ W.vectorLength (Y.col i) * W.vectorLength (Y.col j) :=
-        mul_le_mul (W.norm_archCoordsAt_le_vectorLength _ _)
-          (W.norm_archCoordsAt_le_vectorLength _ _) (norm_nonneg _) (W.vectorLength_nonneg _)
-      _ ≤ r * r := mul_le_mul (hY i).2 (hY j).2 (W.vectorLength_nonneg _)
-        ((W.vectorLength_nonneg _).trans (hY i).2)
 
 /-- **A short basis puts a point near the rational points.** For every `r` there is a compact set
 `C ⊆ G(s)` with the following property: if the lattice of the moved space `V · g` contains a basis
