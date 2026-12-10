@@ -12,6 +12,7 @@ import Mathlib.RingTheory.Norm.Basic
 import TauCeti.Algebra.Polynomial.XPow.SubC
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.RingTheory.Polynomial.QuotientSpan
+import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
 # The transfer in degree one is the norm
@@ -31,7 +32,8 @@ finite places and `d e {-1}` at infinity
 (`TauCeti.MilnorK.ratFuncInftyResidue_ofUnit_mul_ofUnit`), so Weil's formula gives
 `N_π{p mod π} = N_p{π mod p} + d e {-1}`. By induction `N_p` is the norm, and the norms
 satisfy the same relation: the norm of `p mod π` is the resultant `Res(π, p)`
-(`Polynomial.norm_quotientMk_eq_resultant`), and `Res(π, p) = (-1) ^ (d e) Res(p, π)`.
+(`AdjoinRoot.norm_mk_eq_resultant`, as `AdjoinRoot π` is `F[t]/(π)`), and
+`Res(π, p) = (-1) ^ (d e) Res(p, π)`.
 
 The file ends with two checks: `N_{a/F}{c} = {c ^ [F⟮a⟯ : F]}` for a constant `c`, and
 `N(1 + i) = 2` for `ℚ(i) = ℚ[t]/(t² + 1)`.
@@ -188,12 +190,19 @@ theorem ratFuncPlaceTransfer_degreeOneEquiv (π : {π : F[X] // π.Monic ∧ Irr
     have hv := isUnit_quotientMk_of_not_dvd hpi hndvd
     -- The norm of `p mod π` is `Res(π, p) = (-1) ^ (d e) Res(p, π)`, so it is `(-1) ^ (e d)` times
     -- the norm of `π mod p`.
+    -- `AdjoinRoot f` is by definition `F[X] ⧸ (f)`, with `AdjoinRoot.mk f` the quotient map, so
+    -- `AdjoinRoot.norm_mk_eq_resultant` computes both norms.
+    have hNπ : Algebra.norm F (Ideal.Quotient.mk (Ideal.span {(π : F[X])}) p) =
+        (π : F[X]).resultant p (π : F[X]).natDegree p.natDegree :=
+      AdjoinRoot.norm_mk_eq_resultant π.property.1 p
+    have hNp : Algebra.norm F (Ideal.Quotient.mk (Ideal.span {p}) (π : F[X])) =
+        p.resultant π p.natDegree (π : F[X]).natDegree :=
+      AdjoinRoot.norm_mk_eq_resultant hpm π
     have hnorm : Units.map (Algebra.norm F) w =
         (-1) ^ (p.natDegree * (π : F[X]).natDegree) * Units.map (Algebra.norm F) hv.unit := by
       ext
       simp only [Units.val_mul, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one,
-        Units.coe_map, hw, IsUnit.unit_spec, norm_quotientMk_eq_resultant π.property.1,
-        norm_quotientMk_eq_resultant hpm]
+        Units.coe_map, hw, IsUnit.unit_spec, hNπ, hNp]
       rw [resultant_comm (π : F[X]) p, mul_comm p.natDegree]
     apply Subtype.ext
     rw [coe_ratFuncPlaceTransfer_mk (p := ⟨p, hpm, hpi⟩) w hw hv.unit hv.unit_spec,
@@ -246,8 +255,11 @@ example (u : (ℚ[X] ⧸ Ideal.span {(X ^ 2 + 1 : ℚ[X])})ˣ)
   have hX : (X + 1 : ℚ[X]) = (X - C (-1)) ^ 1 := by simp
   refine (ratFuncPlaceTransfer_degreeOneEquiv ⟨X ^ 2 + 1, hm, irreducible_X_sq_add_one ℚ⟩ u).trans
     (congrArg (fun v ↦ degreeOneEquiv (Additive.ofMul v)) (Units.ext ?_))
-  rw [Units.coe_map, hu, Units.val_mk0, norm_quotientMk_eq_resultant hm, h2, h1, hX,
-    resultant_X_sub_C_pow_right _ _ _ _ h2.le]
+  -- `AdjoinRoot (t² + 1)` is by definition `ℚ[t]/(t² + 1)`, with `AdjoinRoot.mk` the quotient map.
+  have hN : Algebra.norm ℚ (Ideal.Quotient.mk (Ideal.span {(X ^ 2 + 1 : ℚ[X])}) (X + 1)) =
+      (X ^ 2 + 1 : ℚ[X]).resultant (X + 1) (X ^ 2 + 1 : ℚ[X]).natDegree (X + 1 : ℚ[X]).natDegree :=
+    AdjoinRoot.norm_mk_eq_resultant hm _
+  rw [Units.coe_map, hu, Units.val_mk0, hN, h2, h1, hX, resultant_X_sub_C_pow_right _ _ _ _ h2.le]
   norm_num
 
 end TauCeti.MilnorK
