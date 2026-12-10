@@ -20,6 +20,8 @@ matrices (Cryer 1973, 1976).
 
 ## Main results
 
+* `Matrix.IsTotallyNonneg.det_nonneg`: the determinant of a finite square totally nonnegative
+  matrix is nonnegative.
 * `Matrix.leadingMinor_pos_of_isTotallyNonneg`: every leading principal minor of a totally
   nonnegative matrix with nonzero determinant over a strictly ordered commutative ring is strictly
   positive.
@@ -38,6 +40,15 @@ public section
 
 namespace Matrix
 
+/-- The determinant of a finite square totally nonnegative matrix is nonnegative. -/
+protected lemma IsTotallyNonneg.det_nonneg {ι R : Type*} [Fintype ι] [DecidableEq ι]
+    [LinearOrder ι] [CommRing R] [PartialOrder R] {M : Matrix ι ι R}
+    (hM : M.IsTotallyNonneg) : 0 ≤ M.det := by
+  let e := Fintype.orderIsoFinOfCardEq ι rfl
+  have h := hM e.strictMono e.strictMono
+  change 0 ≤ (M.reindex e.symm.toEquiv e.symm.toEquiv).det at h
+  rwa [det_reindex_self] at h
+
 /-- For an `(n + 2) × (n + 2)` totally nonnegative matrix with nonzero determinant over a strictly
 ordered commutative ring, the leading `(n + 1) × (n + 1)` principal minor is strictly positive. -/
 private theorem det_submatrix_succAbove_last_pos {R : Type*} [CommRing R] [PartialOrder R]
@@ -45,9 +56,11 @@ private theorem det_submatrix_succAbove_last_pos {R : Type*} [CommRing R] [Parti
     (hA : A.IsTotallyNonneg) (hdet : A.det ≠ 0) :
     0 < (A.submatrix (Fin.last (n + 1)).succAbove (Fin.last (n + 1)).succAbove).det := by
   let L : Fin (n + 2) := Fin.last (n + 1)
-  let M : Fin (n + 2) → Fin (n + 2) → R := fun i j => (A.submatrix i.succAbove j.succAbove).det
+  set M : Fin (n + 2) → Fin (n + 2) → R := fun i j => (A.submatrix i.succAbove j.succAbove).det with
+    hMdef
   have hM : ∀ i j, 0 ≤ M i j :=
     fun i j => hA (Fin.strictMono_succAbove i) (Fin.strictMono_succAbove j)
+  change 0 < M L L
   refine lt_of_le_of_ne' (hM L L) ?_
   intro hL
   have hi_ex : ∃ i : Fin (n + 2), M i L ≠ 0 := by
@@ -67,7 +80,7 @@ private theorem det_submatrix_succAbove_last_pos {R : Type*} [CommRing R] [Parti
   have hMi : 0 < M i L := lt_of_le_of_ne' (hM i L) hi_ne
   have hMj : 0 < M L j := lt_of_le_of_ne' (hM L j) hj_ne
   have hdes := det_mul_det_submatrix_eq_sub A hi hj
-  have hdet_nonneg : 0 ≤ A.det := by simpa using hA strictMono_id strictMono_id
+  have hdet_nonneg : 0 ≤ A.det := hA.det_nonneg
   have hminor_nonneg : 0 ≤ (A.submatrix
       (L.succAbove ∘ (i.castPred (Fin.ne_last_of_lt hi)).succAbove)
       (L.succAbove ∘ (j.castPred (Fin.ne_last_of_lt hj)).succAbove)).det :=
@@ -79,8 +92,8 @@ private theorem det_submatrix_succAbove_last_pos {R : Type*} [CommRing R] [Parti
         (L.succAbove ∘ (j.castPred (Fin.ne_last_of_lt hj)).succAbove)).det :=
       mul_nonneg hdet_nonneg hminor_nonneg
     rw [hdes] at hprod
-    have hL' : (A.submatrix L.succAbove L.succAbove).det = 0 := hL
-    rw [hL', mul_zero, zero_sub, neg_nonneg] at hprod
+    simp only [hMdef] at hL
+    rw [hL, mul_zero, zero_sub, neg_nonneg] at hprod
     exact hprod
   exact not_lt_of_ge hle (mul_pos hMi hMj)
 
@@ -96,8 +109,7 @@ theorem leadingMinor_pos_of_isTotallyNonneg {R : Type*} [CommRing R] [PartialOrd
     simp
   | succ k ih =>
     rcases Nat.eq_or_lt_of_le hm with rfl | hm_lt
-    · have hnonneg : 0 ≤ A.det := by simpa using hA strictMono_id strictMono_id
-      simpa [leadingBlock_self] using lt_of_le_of_ne' hnonneg hdet
+    · simpa [leadingBlock_self] using lt_of_le_of_ne' hA.det_nonneg hdet
     · have hm' : m ≤ k := Nat.lt_succ_iff.mp hm_lt
       rcases k with _ | l
       · obtain rfl : m = 0 := by omega
