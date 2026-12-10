@@ -44,6 +44,17 @@ open Matrix
 
 namespace TauCeti
 
+/-- The Gram matrix of a set of rows depends only on the set, not on its defining predicate. -/
+theorem conjTranspose_submatrix_mul_submatrix_eq_of_iff {α n p : Type*}
+    [NonUnitalNonAssocSemiring α] [Star α] {q r : n → Prop} [Fintype {i // q i}]
+    [Fintype {i // r i}] (Z : Matrix n p α) (h : ∀ i, q i ↔ r i) :
+    (Z.submatrix (Subtype.val : {i // q i} → n) id)ᴴ * Z.submatrix Subtype.val id =
+      (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ * Z.submatrix Subtype.val id := by
+  let e : {i // q i} ≃ {i // r i} := Equiv.subtypeEquivRight h
+  calc _ = (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ.submatrix id e *
+        (Z.submatrix (Subtype.val : {i // r i} → n) id).submatrix e id := rfl
+    _ = _ := by rw [submatrix_mul_equiv, submatrix_id_id]
+
 variable {𝕜 : Type*} [RCLike 𝕜] {n p σ : Type*} [Fintype n] [DecidableEq n]
 
 /-- **Unitary matrices respecting a labelling.** Let `s : n → σ` label the rows. If for each label
@@ -66,16 +77,8 @@ theorem exists_mem_unitaryGroup_apply_eq_zero_and_mul_eq_of_conjTranspose_submat
       X.submatrix (Subtype.val : {i // b i = c} → n) id =
         (Y.submatrix (Subtype.val : {i // b i = c} → n) id)ᴴ *
           Y.submatrix (Subtype.val : {i // b i = c} → n) id := by
-    have key (Z : Matrix n p 𝕜) :
-        (Z.submatrix (Subtype.val : {i // b i = c} → n) id)ᴴ *
-          Z.submatrix (Subtype.val : {i // b i = c} → n) id =
-        (Z.submatrix (Subtype.val : {i // s i = c.val} → n) id)ᴴ *
-          Z.submatrix (Subtype.val : {i // s i = c.val} → n) id := by
-      let e : {i // b i = c} ≃ {i // s i = c.val} := Equiv.subtypeEquivRight (hb c)
-      calc _ = (Z.submatrix (Subtype.val : {i // s i = c.val} → n) id)ᴴ.submatrix id e *
-            (Z.submatrix (Subtype.val : {i // s i = c.val} → n) id).submatrix e id := rfl
-        _ = _ := by rw [submatrix_mul_equiv, submatrix_id_id]
-    rw [key X, key Y]
+    rw [conjTranspose_submatrix_mul_submatrix_eq_of_iff X (hb c),
+      conjTranspose_submatrix_mul_submatrix_eq_of_iff Y (hb c)]
     exact h c.val
   -- On the rows of each label, a unitary matrix carries the rows of `X` to those of `Y`.
   choose g hg using fun c ↦ conjTranspose_mul_self_eq_iff_exists_unitary_mul.mp (h' c)
