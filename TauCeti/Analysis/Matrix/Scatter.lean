@@ -19,7 +19,7 @@ and is symmetric and positive semidefinite. The uncentered, normalized analogue 
 `TauCeti.sampleSecondMoment`.
 
 `TauCeti.scatterMatrix_eq_sum_sub` expresses scatter using uncentered outer products and the
-sample mean. `TauCeti.sum_matrixQuadraticForm_sub` centers a sum of quadratic forms at that mean;
+sample mean. `TauCeti.sum_euclideanQuadForm_sub` centers a sum of quadratic forms at that mean;
 this identity is used in Gaussian maximum likelihood estimation.
 
 ## References
@@ -41,7 +41,7 @@ variable {ι d : Type*} [Fintype ι] [Fintype d] [DecidableEq d]
 
 /-- The scatter matrix `∑ᵢ (xᵢ - a) (xᵢ - a)ᵀ` of a finite sample in Euclidean space, where
 `a` is the sample mean: the matrix of the centered scatter operator. Divided by the sample size
-it is the sample covariance matrix. -/
+it is the maximum likelihood estimate of the covariance. -/
 noncomputable def scatterMatrix (x : ι → EuclideanSpace ℝ d) : Matrix d d ℝ :=
   (toEuclideanCLM (𝕜 := ℝ)).symm (centeredScatter ℝ x)
 
@@ -110,18 +110,18 @@ theorem scatterMatrix_of_subsingleton [Subsingleton ι] (x : ι → EuclideanSpa
 /-- **Centering a sum of quadratic forms.** The sum of the quadratic forms of `B` at the
 deviations of a sample from a point `m` is the trace pairing of the scatter matrix with `B`,
 plus the sample size times the quadratic form at the deviation of the sample mean from `m`. -/
-theorem sum_matrixQuadraticForm_sub (x : ι → EuclideanSpace ℝ d) (m : EuclideanSpace ℝ d)
+theorem sum_euclideanQuadForm_sub (x : ι → EuclideanSpace ℝ d) (m : EuclideanSpace ℝ d)
     (B : Matrix d d ℝ) :
-    ∑ i, matrixQuadraticForm B (x i - m) =
+    ∑ i, euclideanQuadForm B (x i - m) =
       (scatterMatrix x * B).trace +
-        Fintype.card ι * matrixQuadraticForm B (finiteMean ℝ x - m) := by
+        Fintype.card ι * euclideanQuadForm B (finiteMean ℝ x - m) := by
   have hx : ∀ i, x i - m = (x i - finiteMean ℝ x) + (finiteMean ℝ x - m) := fun i ↦ by abel
   have htr : (scatterMatrix x * B).trace =
-      ∑ i, matrixQuadraticForm B (x i - finiteMean ℝ x) := by
+      ∑ i, euclideanQuadForm B (x i - finiteMean ℝ x) := by
     rw [trace_mul_comm, scatterMatrix_eq_sum_vecMulVec, Matrix.mul_sum, trace_sum]
-    simp_rw [mul_vecMulVec, trace_vecMulVec, matrixQuadraticForm_eq_dotProduct, dotProduct_comm]
+    simp_rw [mul_vecMulVec, trace_vecMulVec, euclideanQuadForm_eq_dotProduct, dotProduct_comm]
   rw [htr]
-  simp_rw [hx, matrixQuadraticForm_def, map_add, inner_add_left, inner_add_right]
+  simp_rw [hx, euclideanQuadForm_def, map_add, inner_add_left, inner_add_right]
   simp only [Finset.sum_add_distrib, ← sum_inner, ← inner_sum, ← map_sum,
     sum_sub_finiteMean, map_zero, inner_zero_right, inner_zero_left, add_zero, zero_add,
     Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul ℝ, real_inner_smul_left]
