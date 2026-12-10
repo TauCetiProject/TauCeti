@@ -106,7 +106,6 @@ theorem normSqAt_normalizedProjectedTranslate_le
     (by simpa only [Real.norm_eq_abs, abs_of_pos hpos] using hlog)
     (by simpa only [Real.norm_eq_abs, abs_of_nonneg (sqrt_nonneg _),
       sq_sqrt (L.normSqAt_nonneg σ w)] using hw)
-  let : AddCommGroup W := Module.addCommMonoidToAddCommGroup ℂ
   rw [hscale, L.normSqAt_rat_smul, ← Rat.norm_cast_real]
   simpa only [norm_smul, mul_pow, Real.norm_eq_abs, abs_of_nonneg (sqrt_nonneg _),
     sq_sqrt (L.normSqAt_nonneg σ w)] using hbound

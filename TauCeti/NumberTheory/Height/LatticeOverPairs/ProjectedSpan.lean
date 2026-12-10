@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Height.LatticeOverPairs.AuxiliaryVectors
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.Seminorm
 public import Mathlib.RepresentationTheory.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
@@ -39,20 +40,18 @@ variable {T C V G : Type*} [One T] [Fintype C] [AddCommGroup V] [Module ℂ V]
   [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
 
 /-- Suppose a set projects onto a spanning set of the image of the supplied central
-idempotent acting through `ρ`. If the translates of the original set are uniformly short
-and cleared at the allowed embeddings by one scalar per twist, the image is spanned by
-vectors with the same clearing scalars and at most `|G|⁴` times the original conjugated
-squared-length bound. -/
-theorem span_short_cleared_vectors_eq_range (L : TwistedLattice S C V)
+idempotent acting through `ρ`. If the translates of the original set have conjugated squared
+lengths at most `exp h` and are cleared at the allowed twists by one scalar per twist, the
+image is spanned by its auxiliary vectors for the same clearing scalars and the logarithmic
+bound `h + 4 * log |G|`. -/
+theorem span_auxiliaryVectors_inter_range_eq_range (L : TwistedLattice S C V)
     (ρ : Representation ℂ G V) {e : MonoidAlgebra ℂ G} (he : IsIdempotentElem e)
     (hc : e ∈ Subring.center (MonoidAlgebra ℂ G)) (γ : T → ℂ) (X : Set V)
-    (hX : Submodule.span ℂ ((ρ.asAlgebraHom e) '' X) = LinearMap.range (ρ.asAlgebraHom e)) {B : ℝ}
-    (hshort : ∀ x ∈ X, ∀ g σ, L.normSqAt σ (ρ g x) ≤ B)
+    (hX : Submodule.span ℂ ((ρ.asAlgebraHom e) '' X) = LinearMap.range (ρ.asAlgebraHom e)) {h : ℝ}
+    (hshort : ∀ x ∈ X, ∀ g σ, L.normSqAt σ (ρ g x) ≤ Real.exp h)
     (hclear : ∀ x ∈ X, ∀ g t ι (ht : L.allowed t ι.primeIndex),
       γ t • L.lift t (ρ g x) ∈ L.integral t ι ht) :
-    Submodule.span ℂ ({y | (∀ t ι (ht : L.allowed t ι.primeIndex),
-      γ t • L.lift t y ∈ L.integral t ι ht) ∧
-      (∀ σ, L.normSqAt σ y ≤ (Nat.card G : ℝ) ^ 4 * B)} ∩
+    Submodule.span ℂ (L.auxiliaryVectors γ (h + 4 * Real.log (Nat.card G)) ∩
       (LinearMap.range (ρ.asAlgebraHom e) : Set V)) = LinearMap.range (ρ.asAlgebraHom e) := by
   classical
   let : Fintype G := Fintype.ofFinite G
@@ -69,7 +68,7 @@ theorem span_short_cleared_vectors_eq_range (L : TwistedLattice S C V)
   have hsum : P x = ∑ g, ((Nat.card G : ℂ) * e.coeff g) • ρ g x := by
     simp only [P, ρ.asAlgebraHom_eq_sum, LinearMap.smul_apply, LinearMap.sum_apply,
       Finset.smul_sum, smul_smul]
-  refine ⟨⟨?_, ?_⟩, ⟨(Nat.card G : ℂ) • x, by simp [P]⟩⟩
+  refine ⟨L.mem_auxiliaryVectors_iff.2 ⟨?_, ?_⟩, ⟨(Nat.card G : ℂ) • x, by simp [P]⟩⟩
   · intro t ι ht
     rw [hsum, map_sum, Finset.smul_sum]
     refine Submodule.sum_mem _ fun g _ ↦ ?_
@@ -82,21 +81,24 @@ theorem span_short_cleared_vectors_eq_range (L : TwistedLattice S C V)
     exact (L.integral t ι ht).smul_mem (⟨a, ha⟩ : ι.integers) (hclear x hx g t ι ht)
   · intro σ
     let : Module ℚ V := Module.restrictScalars ℚ ℂ V
-    have hp : L.seminormAt σ (P x) ≤ (Nat.card G : ℝ) ^ 2 * √B := by
+    have hp : L.seminormAt σ (P x) ≤ (Nat.card G : ℝ) ^ 2 * √(Real.exp h) := by
       rw [hsum, Nat.card_eq_fintype_card]
       calc
         _ ≤ ∑ g, L.seminormAt σ (((Fintype.card G : ℂ) * e.coeff g) • ρ g x) :=
           Finset.map_sum_le_sum _ _ _
-        _ ≤ ∑ _g : G, (Fintype.card G : ℝ) * √B := by
+        _ ≤ ∑ _g : G, (Fintype.card G : ℝ) * √(Real.exp h) := by
           refine Finset.sum_le_sum fun g _ ↦ ?_
           rw [L.seminormAt_smul, map_mul, map_natCast, norm_mul, Complex.norm_natCast]
           grw [he.norm_map_coeff_le_one hc σ g, mul_one, L.seminormAt_apply,
             Real.sqrt_le_sqrt (hshort x hx g σ)]
-        _ = (Fintype.card G : ℝ) ^ 2 * √B := by simp [pow_two, mul_assoc]
-    have hB := (L.normSqAt_nonneg σ (ρ 1 x)).trans (hshort x hx 1 σ)
+        _ = (Fintype.card G : ℝ) ^ 2 * √(Real.exp h) := by simp [pow_two, mul_assoc]
+    have hG : (0 : ℝ) < Nat.card G := Nat.cast_pos.mpr Nat.card_pos
     calc
       _ = L.seminormAt σ (P x) ^ 2 := (L.seminormAt_sq σ _).symm
-      _ ≤ ((Nat.card G : ℝ) ^ 2 * √B) ^ 2 := by gcongr
-      _ = _ := by rw [mul_pow, ← pow_mul, Real.sq_sqrt hB]
+      _ ≤ ((Nat.card G : ℝ) ^ 2 * √(Real.exp h)) ^ 2 := by gcongr
+      _ = (Nat.card G : ℝ) ^ 4 * Real.exp h := by
+        rw [mul_pow, ← pow_mul, Real.sq_sqrt (Real.exp_pos h).le]
+      _ = _ := by rw [Real.exp_add, ← Real.log_rpow hG, Real.exp_log (by positivity), mul_comm,
+        ← Real.rpow_natCast]; norm_num
 
 end TauCeti.TwistedLattice

@@ -21,6 +21,8 @@ arguments of a Gram pairing.
 
 The construction follows `New.TwistedLattice` in `New/Reduction/Lattices/TwistedLattice.lean`
 of [grh-lean](https://github.com/lsernau/grh-lean) at `72fead102f663d5c7a407964a13dc0cf9d977207`.
+The scaling law `TwistedLattice.normSqAt_smul` is adapted from TauCetiProject/TauCeti#49823 by
+sqrt-of-2.
 -/
 
 public section
@@ -135,6 +137,23 @@ distinguished lift. -/
   rw [L.normSqAt_def]
   simp only [RingEquiv.refl_apply, ← L.inner_eq_dotProduct]
   exact inner_self_eq_norm_sq (𝕜 := ℂ) (L.lift 1 x)
+
+/-- At the conjugate `σ`, a complex scalar `c` scales the squared norm by `‖σ c‖²`. -/
+@[simp] theorem normSqAt_smul (σ : ℂ ≃+* ℂ) (c : ℂ) (x : V) :
+    L.normSqAt σ (c • x) = ‖σ c‖ ^ 2 * L.normSqAt σ x := by
+  have hv : (fun i ↦ σ (L.coord (L.lift 1 (c • x)) i)) =
+      σ c • fun i ↦ σ (L.coord (L.lift 1 x) i) := by
+    ext i
+    simp [smul_eq_mul]
+  rw [L.normSqAt_def, L.normSqAt_def, hv, star_smul, Matrix.mulVec_smul, dotProduct_smul,
+    smul_dotProduct, smul_smul, smul_eq_mul, Complex.star_def, Complex.mul_conj',
+    ← Complex.ofReal_pow, Complex.re_ofReal_mul]
+
+/-- A rational multiple changes the squared norm by the square of the rational norm, at every
+complex field automorphism. -/
+theorem normSqAt_rat_smul (σ : ℂ ≃+* ℂ) (c : ℚ) (x : V) :
+    L.normSqAt σ ((c : ℂ) • x) = ‖c‖ ^ 2 * L.normSqAt σ x := by
+  rw [normSqAt_smul, map_ratCast, Complex.norm_ratCast, ← Real.norm_eq_abs, Rat.norm_cast_real]
 
 end TwistedLattice
 
