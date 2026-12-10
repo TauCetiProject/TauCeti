@@ -389,6 +389,20 @@ theorem Submartingale.integral_mul_le [SigmaFiniteFiltration μ ℱ]
     _ = ∫ ω, μ[a * Y j | ℱ i] ω ∂μ := integral_congr_ae he.symm
     _ = _ := integral_condExp (ℱ.le i)
 
+/-- **Positive parts of a submartingale in set integrals.** On a σ-finite filtration, the
+nonnegative integral of the positive part of a real submartingale over a set measurable at time
+`i` does not decrease from time `i` to a later time `j`. -/
+theorem Submartingale.setLIntegral_ofReal_le [SigmaFiniteFiltration μ ℱ]
+    (hY : Submartingale Y ℱ μ) {i j : ι} (hij : i ≤ j) {s : Set Ω} (hs : MeasurableSet[ℱ i] s) :
+    ∫⁻ ω in s, ENNReal.ofReal (Y i ω) ∂μ ≤ ∫⁻ ω in s, ENNReal.ofReal (Y j ω) ∂μ := by
+  have hpos := hY.pos
+  have h (k : ι) : ∫⁻ ω in s, ENNReal.ofReal (Y k ω) ∂μ = ENNReal.ofReal (∫ ω in s, Y⁺ k ω ∂μ) := by
+    rw [ofReal_integral_eq_lintegral_ofReal (hpos.integrable k).integrableOn
+      (Eventually.of_forall fun ω ↦ posPart_nonneg (Y k ω))]
+    exact lintegral_congr fun ω ↦ by simp [posPart_def]
+  rw [h, h]
+  exact ENNReal.ofReal_le_ofReal (hpos.setIntegral_le hij hs)
+
 omit [CompleteSpace E] in
 /-- The integral of a predictable height times a later martingale increment is zero.
 In the nonintegrable case or for an incomplete codomain, the integral is zero by convention. -/
