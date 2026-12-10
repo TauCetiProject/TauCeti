@@ -1,0 +1,107 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Codex
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
+import TauCeti.AlgebraicGeometry.RationalPoint.Image
+
+/-!
+# Orbit maps of homogeneous varieties
+
+Over an algebraically closed field, transitivity on rational points detects whether the
+geometric orbit is the whole finite-type scheme. If the acted-on scheme is reduced, its
+orbit immersion is then an isomorphism. Consequently a geometrically reduced acting group
+has a faithfully flat orbit map to the original scheme, locally of finite presentation.
+This supplies the covering map needed to identify a homogeneous variety with the fppf
+quotient by its scheme-theoretic stabilizer.
+
+The orbit map is smooth exactly when that stabilizer is smooth. Reducedness of the
+acted-on scheme matters: a point inside a nontrivial infinitesimal thickening can contain
+all rational points without being the whole scheme. No connectedness, affineness,
+separatedness or projectivity hypothesis is needed here.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), §7.e, Propositions 7.11 and 7.15.
+-/
+
+public section
+
+open CategoryTheory MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry
+
+namespace TauCeti.SchemeAction
+
+universe u
+
+variable {k : Type u} [Field k] [IsAlgClosed k]
+  (G : Over (Spec (.of k))) {X : Over (Spec (.of k))} [GrpObj G] [ModObj G X]
+  [LocallyOfFiniteType G.hom] [CompactSpace G.left]
+  [LocallyOfFiniteType X.hom] [CompactSpace X.left]
+  (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
+
+/-- A geometric orbit is the whole scheme exactly when every rational point is a translate
+of its base point. This compares all scheme points, including nonclosed ones, with rational
+transitivity and does not require reducedness. -/
+theorem orbit_eq_univ_iff :
+    orbit G x = Set.univ ↔
+      ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X, ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y := by
+  have : IsLocallyNoetherian X.left := LocallyOfFiniteType.isLocallyNoetherian X.hom
+  rw [(isConstructible_orbit G x).eq_iff_forall_rationalPoint X.hom
+    Topology.IsConstructible.univ]
+  constructor
+  · intro h y
+    exact (left_apply_mem_orbit_iff G x y (IsLocalRing.closedPoint k)).mp
+      ((h y.left (Over.w y)).mpr (Set.mem_univ _))
+  · intro h p hp
+    let y : 𝟙_ (Over (Spec (.of k))) ⟶ X := Over.homMk p hp
+    exact iff_of_true ((left_apply_mem_orbit_iff G x y (IsLocalRing.closedPoint k)).mpr
+      (h y)) (Set.mem_univ _)
+
+/-- Rational transitivity makes the orbit map surjective on all scheme points. -/
+theorem surjective_orbitMap_of_transitive
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Surjective (orbitMap G x).left := by
+  constructor
+  exact Set.range_eq_univ.mp ((orbit_def G x).symm.trans ((orbit_eq_univ_iff G x).mpr h))
+
+/-- For a reduced homogeneous scheme, the canonical orbit immersion is an isomorphism
+of schemes, rather than merely a bijection on rational points. -/
+theorem isIso_orbitι_of_transitive [IsReduced X.left]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    IsIso (orbitι G x) := by
+  have hrange : Set.range (orbitι G x) = Set.univ := by
+    rw [range_orbitι, (orbit_eq_univ_iff G x).mpr h]
+  have : Surjective (orbitι G x) := ⟨Set.range_eq_univ.mp hrange⟩
+  have : IsClosedImmersion (orbitι G x) :=
+    IsClosedImmersion.of_isPreimmersion _ (hrange ▸ isClosed_univ)
+  exact isIso_of_isClosedImmersion_of_surjective _
+
+/-- The orbit map to a reduced homogeneous scheme is flat when the acting group is
+geometrically reduced. Together with surjectivity and local finite presentation, it is
+an fppf cover of the original scheme. -/
+theorem flat_orbitMap_of_transitive [IsReduced X.left] [GeometricallyReduced G.hom]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Flat (orbitMap G x).left := by
+  have := isIso_orbitι_of_transitive G x h
+  rw [← toOrbit_ι]
+  infer_instance
+
+/-- On a reduced homogeneous scheme, the orbit map of a geometrically reduced group is
+smooth exactly when its actual scheme-theoretic stabilizer is smooth. In particular,
+rational transitivity alone does not discard infinitesimal stabilizers. -/
+theorem smooth_orbitMap_iff_of_transitive [IsReduced X.left] [GeometricallyReduced G.hom]
+    (h : ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y) :
+    Smooth (orbitMap G x).left ↔ Smooth (stabilizer G x).hom := by
+  have := isIso_orbitι_of_transitive G x h
+  rw [← toOrbit_ι, MorphismProperty.cancel_right_of_respectsIso (P := @Smooth)]
+  exact smooth_toOrbit_iff G x
+
+end TauCeti.SchemeAction
