@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Convex.PolyhedralComplex.AmbientSubdivision
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.WallCover
 public import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
-import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
+import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 
 /-!
 # Ambient complexes adapted to directed diagrams
@@ -18,10 +18,12 @@ The active supports at each cutoff are unions of wall cells of one finite comple
 covering the ambient space. Membership in an active support is constant on each
 cell's relative interior. Increasing the cutoff subdivides the earlier complex.
 Admissible paths in the adapted complex can be read in the indexed wall family.
-Short transverse segments through a wall cell cross exactly its incident supports.
-Small positively oriented joint meridians compute local transport.
+Short transverse segments centered in the relative interior of a wall cell cross exactly
+the active supports containing that cell. The construction gives small positively oriented
+isolating joint meridians for use in local transport arguments.
 
-Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Adapted.lean` and
+Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Adapted.lean`,
+`Mei/Geometry/ScatteringDiagram/DirectedDiagram/CellCrossing.lean`, and
 `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Meridian.lean` in
 [Mei](https://github.com/yuma-mizuno-lean/Mei) at commit
 `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
@@ -58,6 +60,13 @@ presentation of each indexed wall is fixed across all cutoffs. -/
 noncomputable def adaptedComplex (k : ℕ) : FinitePolyhedralComplex h :=
   ambientSubdivision fun j : D.active k => D.wallPresentation j
 
+/-- A single family of presentations gives the defining rows of the adapted complex
+at every cutoff. -/
+theorem exists_wallPresentation_adaptedComplex :
+    ∃ P : ι → RationalAffinePolyhedron h, (∀ j, (P j).carrier = (D.wall j).support) ∧
+      ∀ k, D.adaptedComplex k = ambientSubdivision (fun j : D.active k => P j) :=
+  ⟨D.wallPresentation, D.wallPresentation_carrier, fun _ => rfl⟩
+
 /-- The adapted complex covers the whole ambient space. -/
 @[simp]
 theorem support_adaptedComplex (k : ℕ) : (D.adaptedComplex k).support = univ := by
@@ -65,7 +74,7 @@ theorem support_adaptedComplex (k : ℕ) : (D.adaptedComplex k).support = univ :
 
 /-- Each point of an active support belongs to an adapted wall contained in
 that support and spanning the same hyperplane. -/
-theorem exists_mem_adaptedComplex_walls_subset (k : ℕ) (j : D.active k) {x : V}
+theorem exists_mem_adaptedComplex_walls_subset_affineSpan_eq (k : ℕ) (j : D.active k) {x : V}
     (hx : x ∈ D.levelSupport k j) :
     ∃ Q : (D.adaptedComplex k).walls, x ∈ (Q : Set V) ∧ (Q : Set V) ⊆ D.levelSupport k j ∧
       affineSpan ℝ (Q : Set V) = affineSpan ℝ (D.levelSupport k j) := by
@@ -93,33 +102,29 @@ theorem affineSpan_eq_of_mem_intrinsicInterior_adaptedWall {k : ℕ}
     {Q : Set V} (hQ : Q ∈ (D.adaptedComplex k).walls) {x : V}
     (hx : x ∈ intrinsicInterior ℝ Q) {j : D.active k} (hj : x ∈ D.levelSupport k j) :
     affineSpan ℝ Q = affineSpan ℝ (D.levelSupport k j) := by
-  obtain ⟨P, hxP, -, hspan⟩ := D.exists_mem_adaptedComplex_walls_subset k j hj
-  obtain ⟨hQc, hQdim⟩ := mem_cellsOfCodimension.mp hQ
-  obtain ⟨hPc, hPdim⟩ := mem_cellsOfCodimension.mp P.property
-  have hsub := (D.adaptedComplex k).subset_of_mem_intrinsicInterior hQc hPc hx hxP
-  rw [(D.adaptedComplex k).eq_of_subset_of_finrank_direction_le hQc hPc hsub (by omega)]
-  exact hspan
+  obtain ⟨P, hxP, -, hspan⟩ := D.exists_mem_adaptedComplex_walls_subset_affineSpan_eq k j hj
+  have hsub := (D.adaptedComplex k).subset_of_mem_intrinsicInterior
+    (mem_cellsOfCodimension.mp hQ).1 (mem_cellsOfCodimension.mp P.property).1 hx hxP
+  rwa [eq_of_subset_of_mem_cellsOfCodimension hQ hQ P.property Subset.rfl hsub]
 
 /-- The interior of an adapted wall, relative to its affine span, misses the
 singular support of the active family. -/
 theorem notMem_singularSupport_of_mem_intrinsicInterior_adaptedWall {k : ℕ}
     {Q : Set V} (hQ : Q ∈ (D.adaptedComplex k).walls) {x : V}
     (hx : x ∈ intrinsicInterior ℝ Q) : x ∉ singularSupport (D.levelSupport k) := by
-  have haff {j : D.active k} (hj : x ∈ D.levelSupport k j) :=
-    D.affineSpan_eq_of_mem_intrinsicInterior_adaptedWall hQ hx hj
-  intro hs
-  rcases mem_singularSupport.mp hs with ⟨j, hj⟩ | ⟨j, l, hne, hj, hl⟩
-  · have hsupp := intrinsicFrontier_subset (D.wall j).isConvexPolyhedron.isClosed hj
-    have hsub := (D.mem_levelSupport_iff_of_mem_intrinsicInterior_adaptedComplex k
-      (mem_cellsOfCodimension.mp hQ).1 hx j).mp hsupp
-    rw [← intrinsicClosure_sdiff_intrinsicInterior] at hj
-    exact hj.2 (intrinsicInterior_mono_of_affineSpan_eq hsub (haff hsupp) hx)
-  · exact hne (congrArg AffineSubspace.direction ((haff hj).symm.trans (haff hl)))
+  have hcover := singularSupport_subset_of_wall_cover
+    (W := D.levelSupport k) (W' := fun Q : (D.adaptedComplex k).walls => (Q : Set V))
+    (fun j => (D.wall j).isConvexPolyhedron.isClosed)
+    (fun j _ hj => D.exists_mem_adaptedComplex_walls_subset_affineSpan_eq k j hj)
+  exact fun hs => (D.adaptedComplex k).notMem_support_codimensionGE_of_mem_intrinsicInterior
+    (by decide : 1 < 2) hQ hx
+    ((D.adaptedComplex k).singularSupport_walls_subset_support_codimensionGE (hcover hs))
 
 /-- A sufficiently short segment centered in an adapted wall's relative interior
 is admissible in the active family when its direction is transverse to that wall.
 It crosses exactly the supports containing the wall cell, all at the midpoint. -/
-theorem eventually_exists_levelCrossings_midpoint {k : ℕ} {Q : Set V}
+theorem eventually_exists_crossings_midpoint_of_mem_intrinsicInterior_adaptedWall
+    {k : ℕ} {Q : Set V}
     (hQ : Q ∈ (D.adaptedComplex k).walls) {x v : V} (hx : x ∈ intrinsicInterior ℝ Q)
     (hv : v ∉ (affineSpan ℝ Q).direction) :
     ∀ᶠ a : ℝ in 𝓝[>] 0,
@@ -152,7 +157,15 @@ noncomputable def adaptedPathPrefunctor (k : ℕ) :
     WallComplement (fun Q : (D.adaptedComplex k).walls => (Q : Set V)) ⥤q
       WallComplement (D.levelSupport k) :=
   WallComplement.wallCoverPrefunctor (fun j => (D.wall j).isConvexPolyhedron.isClosed)
-    (fun j _ hx => D.exists_mem_adaptedComplex_walls_subset k j hx)
+    (fun j _ hx => D.exists_mem_adaptedComplex_walls_subset_affineSpan_eq k j hx)
+
+/-- The adapted path map is the wall-cover map given by same-span coverage of active supports. -/
+theorem adaptedPathPrefunctor_def (k : ℕ) :
+    D.adaptedPathPrefunctor k =
+      WallComplement.wallCoverPrefunctor
+        (fun j : D.active k => (D.wall j).isConvexPolyhedron.isClosed)
+        (fun j _ hx => D.exists_mem_adaptedComplex_walls_subset_affineSpan_eq k j hx) := by
+  rw [adaptedPathPrefunctor]
 
 /-- The adapted path map preserves the ambient point of each vertex. -/
 @[simp]
@@ -189,8 +202,9 @@ theorem exists_positive_isolating_level_joint_loop (k : ℕ) {J : Set V}
   refine ⟨s, (D.adaptedPathPrefunctor k).obj x, (D.adaptedPathPrefunctor k).mapPath γ,
     hpos, hcenter, hplane, hball, hskeleton, hfront, hother, ?_, ?_⟩
   · rintro j ⟨q, hqs, hqj⟩
-    obtain ⟨Q, hqQ, hQj, -⟩ := D.exists_mem_adaptedComplex_walls_subset k j hqj
+    obtain ⟨Q, hqQ, hQj, -⟩ := D.exists_mem_adaptedComplex_walls_subset_affineSpan_eq k j hqj
     exact (hcells Q (mem_cellsOfCodimension.mp Q.property).1 ⟨q, hqs, hqQ⟩).trans hQj
-  · rw [← hvert, adaptedPathPrefunctor, WallComplement.vertices_wallCoverPrefunctor]
+  · rw [← hvert, D.adaptedPathPrefunctor_def k]
+    simp
 
 end TauCeti.DirectedDiagram

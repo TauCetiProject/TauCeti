@@ -182,16 +182,8 @@ theorem subset_carrier_of_mem_intrinsicInterior_ambientSubdivision
     (hQ : Q ∈ (ambientSubdivision P).cells) (a : ι) {x : V}
     (hxQ : x ∈ intrinsicInterior ℝ Q) (hxP : x ∈ (P a).carrier) :
     Q ⊆ (P a).carrier := by
-  obtain ⟨σ, _, rfl⟩ := mem_cells_ambientSubdivision.mp hQ
-  rw [TauCeti.Convex.intrinsicInterior_closure_signCell] at hxQ
-  apply closure_minimal ?_ (P a).isClosed
-  intro y hy
-  apply RationalAffinePolyhedron.mem_carrier.mpr
-  intro j
-  apply sign_nonpos_iff.mp
-  rw [TauCeti.Convex.mem_signCell.mp hy ⟨a, j⟩,
-    ← TauCeti.Convex.mem_signCell.mp hxQ ⟨a, j⟩]
-  exact sign_nonpos_iff.mpr (RationalAffinePolyhedron.mem_carrier.mp hxP j)
+  obtain ⟨R, hR, hxR, hsub⟩ := exists_mem_cells_ambientSubdivision_subset P a hxP
+  exact ((ambientSubdivision P).subset_of_mem_intrinsicInterior hQ hR hxQ hxR).trans hsub
 
 /-- Restricting the rows of an arrangement coarsens its complex. The row map
 need not be injective: repeated inequalities do not change the conclusion. -/
