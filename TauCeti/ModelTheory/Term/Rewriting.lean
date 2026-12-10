@@ -80,12 +80,31 @@ inductive Rewrites (R : L.Term α → L.Term α → Prop) : L.Term α → L.Term
 
 variable {r : L.Term α → L.Term α → Prop} {R : L.Term α → L.Term α → Prop}
 
+/-- Unfolding lemma for `IsMonotoneTermRel`. -/
+theorem isMonotoneTermRel_iff : IsMonotoneTermRel r ↔
+    ∀ {n : ℕ} (f : L.Functions n) (ts : Fin n → L.Term α) (i : Fin n) (s : L.Term α),
+      r s (ts i) → r (func f (Function.update ts i s)) (func f ts) := Iff.rfl
+
+/-- Unfolding lemma for `HasSubtermProperty`. -/
+theorem hasSubtermProperty_iff : HasSubtermProperty r ↔
+    ∀ {n : ℕ} (f : L.Functions n) (ts : Fin n → L.Term α) (i : Fin n), r (ts i) (func f ts) :=
+  Iff.rfl
+
+/-- Unfolding lemma for `IsStableTermRel`. -/
+theorem isStableTermRel_iff : IsStableTermRel r ↔
+    ∀ (s t : L.Term α) (σ : α → L.Term α), r s t → r (s.subst σ) (t.subst σ) := Iff.rfl
+
 /-- In a monotone relation, replacing one argument of a term by a term below the replaced one
 gives a term below. -/
 theorem IsMonotoneTermRel.func_update (h : IsMonotoneTermRel r) {n : ℕ} (f : L.Functions n)
     (ts : Fin n → L.Term α) (i : Fin n) {s t : L.Term α} (hst : r s t) :
     r (func f (Function.update ts i s)) (func f (Function.update ts i t)) := by
   simpa using h f (Function.update ts i t) i s (by simpa using hst)
+
+/-- In a relation with the subterm property, every argument of a term lies below the term. -/
+theorem HasSubtermProperty.rel_func (h : HasSubtermProperty r) {n : ℕ} (f : L.Functions n)
+    (ts : Fin n → L.Term α) (i : Fin n) : r (ts i) (func f ts) :=
+  h f ts i
 
 /-- The transitive closure of a monotone relation is monotone. -/
 theorem IsMonotoneTermRel.transGen (h : IsMonotoneTermRel r) : IsMonotoneTermRel (TransGen r) :=
