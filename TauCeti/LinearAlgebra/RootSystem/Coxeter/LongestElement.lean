@@ -86,8 +86,8 @@ private theorem bipartiteCoxeterElement_card_inversions :
   have hnat : Nat.card ι =
       b.support.card * orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c) := by
     rw [← hprod]; exact htype.natCard_eq_card_support_mul_orderOf_wordProd ht hnd hall
-  have hle₁ :=
-    natCard_le_orderOf_mul_ncard_inversions b (bipartiteCoxeterElement_fixed_eq_zero P b c)
+  have hle₁ := natCard_le_orderOf_mul_ncard_inversions b
+    (eq_zero_of_bipartiteCoxeterElement_smul_eq_self P b c)
   have hlen : (l₁ ++ l₂).length = b.support.card := by
     rw [← List.toFinset_card_of_nodup hnd]
     have hset : (l₁ ++ l₂).toFinset = Finset.univ := by
@@ -113,7 +113,7 @@ private theorem bipartiteCoxeterElement_inv_pow_injective :
   obtain ⟨_, hcard⟩ := bipartiteCoxeterElement_card_inversions P b c hconn
   set u := (weylCoxeterSystem P b).bipartiteCoxeterElement c
   choose k hk hkinv using exists_lt_orderOf_weylGroupToPerm_pow_mem_inversions b
-    (bipartiteCoxeterElement_fixed_eq_zero P b c)
+    (eq_zero_of_bipartiteCoxeterElement_smul_eq_self P b c)
   let F : ι → Fin (orderOf u) × inversions P b u := fun j ↦ (⟨k j, hk j⟩, ⟨_, hkinv j⟩)
   have hFinj : Function.Injective F := fun j j' hjj' ↦ by
     simp only [F, Prod.mk.injEq, Fin.mk.injEq, Subtype.mk.injEq] at hjj'
@@ -159,7 +159,7 @@ private theorem bipartiteCoxeterElement_pow_injOn (j : ι) {m₁ m₂ : ℕ}
   set u := (weylCoxeterSystem P b).bipartiteCoxeterElement c
   have hpos : 0 < orderOf u := lt_of_le_of_lt (Nat.zero_le _) hm₁
   choose k _ hkinv using exists_lt_orderOf_weylGroupToPerm_pow_mem_inversions b
-    (bipartiteCoxeterElement_fixed_eq_zero P b c)
+    (eq_zero_of_bipartiteCoxeterElement_smul_eq_self P b c)
   have hconj (m : ℕ) (hm : m < orderOf u) : (u ^ ((orderOf u - m) % orderOf u))⁻¹ = u ^ m := by
     rw [pow_mod_orderOf, ← inv_pow_eq_pow_orderOf_sub u hm.le, inv_inv]
   have heqγ : P.weylGroupToPerm (u ^ m₁) (P.weylGroupToPerm (u ^ k j) j) =

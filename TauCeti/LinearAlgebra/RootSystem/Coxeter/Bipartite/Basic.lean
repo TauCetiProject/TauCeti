@@ -43,8 +43,8 @@ two colourings are mutually inverse and conjugate
   from a vector its components along the simple roots of that colour.
 * `RootPairing.inversions_colorClassProd`: the inversions of the product are precisely the simple
   roots of the chosen colour.
-* `RootPairing.bipartiteCoxeterElement_fixed_eq_zero`: the bipartite Coxeter element fixes only
-  the zero vector.
+* `RootPairing.eq_zero_of_bipartiteCoxeterElement_smul_eq_self`: the bipartite Coxeter element
+  fixes only the zero vector.
 
 ## References
 
@@ -306,7 +306,7 @@ theorem not_isPos_weylGroupToPerm_bipartiteCoxeterElement_inv_of_true {i : b.sup
   exact isPos_weylGroupToPerm_colorClassProd_of_ne P b c false (by simp [hi])
 
 /-- A bipartite Coxeter element fixes only the zero vector. -/
-theorem bipartiteCoxeterElement_fixed_eq_zero [P.IsRootSystem] (y : M)
+theorem eq_zero_of_bipartiteCoxeterElement_smul_eq_self [P.IsRootSystem] (y : M)
     (hy : ((weylCoxeterSystem P b).bipartiteCoxeterElement c) • y = y) : y = 0 := by
   obtain ⟨l₁, l₂, -, -, hnd, hall, hprod⟩ :=
     (weylCoxeterSystem P b).exists_wordProd_eq_bipartiteCoxeterElement c

@@ -637,7 +637,7 @@ private lemma almostPosWalk_two_mul_weyl_of_isPos (b : P.Base)
       b.coe_bipartiteAlmostPosReflection_of_isPos _ _ _ (hr (2 * k)), ih,
       ← Equiv.Perm.mul_apply, ← map_mul, ← Equiv.Perm.mul_apply, ← map_mul, ← hin, ← pow_succ']
 
-private lemma almostPosWalk_true_fixed_eq_false (b : P.Base)
+private lemma exists_not_isPos_almostPosWalk_true (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (β : b.almostPosRoots)
     (hβ : b.IsPos (β : ι)) :
     ∃ k : ℕ, 1 ≤ k ∧ ¬ b.IsPos (almostPosWalk b c true k β : ι) := by
@@ -646,7 +646,7 @@ private lemma almostPosWalk_true_fixed_eq_false (b : P.Base)
     cases k with | zero => simpa using hβ | succ k => exact hall (k + 1) (Nat.succ_pos k)
   let c' := (coxeterMatrixOfBase P b).graph.recolorOfEquiv Equiv.boolNot c
   obtain ⟨k, _, hk⟩ := exists_lt_orderOf_weylGroupToPerm_pow_mem_inversions b
-    (bipartiteCoxeterElement_fixed_eq_zero P b c') (β : ι)
+    (eq_zero_of_bipartiteCoxeterElement_smul_eq_self P b c') (β : ι)
   rw [mem_inversions, ← Equiv.Perm.mul_apply, ← map_mul, ← pow_succ',
     ← almostPosWalk_two_mul_weyl_of_isPos b c β hpos k,
     ← almostPosWalk_two_mul_weyl_of_isPos b c β hpos (k + 1)] at hk
@@ -683,7 +683,7 @@ theorem exists_almostPosChain_eq (b : P.Base)
         almostPosChain b c i m = β := by
   classical
   by_cases hpos : b.IsPos (β : ι)
-  · obtain ⟨k, hk1, hkneg⟩ := almostPosWalk_true_fixed_eq_false b c β hpos
+  · obtain ⟨k, hk1, hkneg⟩ := exists_not_isPos_almostPosWalk_true b c β hpos
     let hspec : ∃ k, 1 ≤ k ∧ ¬ b.IsPos (almostPosWalk b c true k β : ι) := ⟨k, hk1, hkneg⟩
     let k0 := Nat.find hspec
     have hk0spec := Nat.find_spec hspec
