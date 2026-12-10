@@ -12,6 +12,9 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
 public import TauCeti.Geometry.ScatteringDiagram.Path.Complex
 import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 import TauCeti.Combinatorics.Quiver.Symmetric
+import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Chambers
+import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
 # Ambient complexes adapted to directed diagrams
@@ -41,7 +44,7 @@ open Set Filter Topology
 
 namespace TauCeti.DirectedDiagram
 
-open FinitePolyhedralComplex
+open FinitePolyhedralComplex WallComplement BCHGroup CompletedGroup
 
 variable {Γ : Type} {Λ R L V ι : Type*}
   [AddCommGroup Γ] [DecidableEq Γ] [AddCommGroup Λ]
@@ -260,6 +263,35 @@ theorem chamber_eq_of_mem_interior (x : WallComplement (fun Q : C.walls => (Q : 
     (fun Q hQ => x.notMem ⟨Q, hQ⟩)).unique
     ⟨(A.chamber x).property, A.mem_interior_chamber x⟩ ⟨P.property, hx⟩
 
+/-- Two positive single crossings of the same complex wall have the same source
+and target chambers. -/
+theorem chamber_eq_of_positive_crossings
+    {x y x' y' : WallComplement (fun W : C.walls => (W : Set V))}
+    (e : x ⟶ y) (e' : x' ⟶ y') {Q : C.walls} {t t' : ℝ}
+    (ht : crossings x y = {(Q, t)}) (ht' : crossings x' y' = {(Q, t')})
+    {ν : V →ₗ[ℝ] ℝ} (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction)
+    (hv : 0 < ν (y.val - x.val)) (hv' : 0 < ν (y'.val - x'.val)) :
+    A.chamber x = A.chamber x' ∧ A.chamber y = A.chamber y' := by
+  have ⟨hxs, hys⟩ := C.wall_subset_of_crossings_eq_singleton A.support_eq_univ
+    (A.mem_interior_chamber x) (A.mem_interior_chamber y) e ht
+  have ⟨hxs', hys'⟩ := C.wall_subset_of_crossings_eq_singleton A.support_eq_univ
+    (A.mem_interior_chamber x') (A.mem_interior_chamber y') e' ht'
+  have hc : (Q, t) ∈ crossings x y := by simp [ht]
+  have hc' : (Q, t') ∈ crossings x' y' := by simp [ht']
+  have hp := (mem_crossings x y Q t).mp hc |>.2
+  have hq := (mem_crossings x' y' Q t').mp hc' |>.2
+  have hpq := ν.apply_eq_of_direction_le_ker hν.ge hp hq
+  have ⟨hx, hy⟩ := crossing_value_between_endpoints hc ν hv
+  have ⟨hx', hy'⟩ := crossing_value_between_endpoints hc' ν hv'
+  refine ⟨Subtype.ext (C.eq_of_wall_subset_of_pos A.support_eq_univ Q.property
+    (A.chamber x).property (A.chamber x').property hxs hxs' hp
+    (A.mem_interior_chamber x) (A.mem_interior_chamber x')
+    ((LinearMap.ker_neg ν).trans hν) ?_ ?_),
+    Subtype.ext (C.eq_of_wall_subset_of_pos A.support_eq_univ Q.property
+      (A.chamber y).property (A.chamber y').property hys hys' hp
+      (A.mem_interior_chamber y) (A.mem_interior_chamber y') hν ?_ ?_)⟩
+  all_goals simp only [LinearMap.neg_apply, map_sub]; linarith
+
 /-- The vertex made from an interior point has the original chamber. -/
 @[simp]
 theorem chamber_interiorVertex (P : C.cellsOfCodimension 0) (x : interior (P : Set V)) :
@@ -277,6 +309,82 @@ noncomputable def pathProduct {x y : WallComplement (fun Q : C.walls => (Q : Set
 theorem pathProduct_def {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
     (p : AdmissiblePLPath x y) :
     A.pathProduct p = D.levelPathProduct k (A.pathPrefunctor.mapPath p) := (rfl)
+
+/-- At a single complex-wall crossing, the active supports crossed are exactly those
+containing that wall, all at the same parameter. -/
+theorem mem_crossings_of_singleton
+    {Q : C.walls} {x y : WallComplement (fun W : C.walls => (W : Set V))}
+    {t : ℝ} (ht : crossings x y = {(Q, t)}) (j : D.active k) (s : ℝ) :
+    (j, s) ∈ crossings (A.pathPrefunctor.obj x) (A.pathPrefunctor.obj y) ↔
+      (Q : Set V) ⊆ D.levelSupport k j ∧ s = t := by
+  constructor
+  · intro hj
+    obtain ⟨W, hw, hsub, -⟩ :=
+      (mem_crossings_wallCoverPrefunctor _ A.wallCover x y j s).mp hj
+    have ⟨rfl, rfl⟩ : W = Q ∧ s = t := by simpa [ht] using hw
+    exact ⟨hsub, rfl⟩
+  · rintro ⟨hsub, hs⟩
+    subst s
+    have he := (mem_crossings x y Q t).mp (by simp [ht])
+    apply (mem_crossings _ _ j t).mpr
+    simpa only [wallCoverPrefunctor_obj_val] using And.intro he.1 (hsub he.2)
+
+/-- The product along a single-crossing segment is the simultaneous product of the
+active factors at its crossing parameter. -/
+theorem pathProduct_toPath_eq_noncommProd_of_singleton
+    {Q : C.walls} {x y : WallComplement (fun W : C.walls => (W : Set V))}
+    (e : x ⟶ y) {t : ℝ} (ht : crossings x y = {(Q, t)}) :
+    let a := A.pathPrefunctor.obj x
+    let b := A.pathPrefunctor.obj y
+    A.pathProduct e.toPath =
+      (crossingWalls a b t).noncommProd
+        (fun j => projection k (D.wall j).label ^
+          crossingExponent (h.realCharacter (D.wall j).normal (y.val - x.val)))
+        (crossingWalls_zpow_pairwise _ (D.commute_projection_of_affineSpan_eq k)
+          (A.pathPrefunctor.map e) t _) := by
+  rw [IsAdapted.pathProduct_def, Prefunctor.mapPath_toPath, levelPathProduct_def,
+    Quiver.Path.wallPathProduct_toPath]
+  rw [segmentPathProduct_eq_prod_of_crossingTimes _ _ _ _ [t] (by simp)]
+  · simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton,
+      crossingEventProduct_eq_crossingWalls, wallCoverPrefunctor_obj_val]
+    -- The products have identical factors, and their commutativity proofs are irrelevant.
+    rfl
+  · intro s hs
+    obtain ⟨j, hj⟩ := (mem_orderedCrossingTimes _ _).mp hs
+    exact List.mem_singleton.mpr ((A.mem_crossings_of_singleton ht j s).mp hj).2
+
+/-- Two positive single crossings of the same complex wall have the same path product. -/
+theorem pathProduct_toPath_eq_of_positive_crossings
+    {Q : C.walls}
+    {x y x' y' : WallComplement (fun W : C.walls => (W : Set V))}
+    (e : x ⟶ y) (e' : x' ⟶ y') {t t' : ℝ}
+    (ht : crossings x y = {(Q, t)}) (ht' : crossings x' y' = {(Q, t')})
+    {ν : V →ₗ[ℝ] ℝ} (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction)
+    (hv : 0 < ν (y.val - x.val)) (hv' : 0 < ν (y'.val - x'.val)) :
+    A.pathProduct e.toPath = A.pathProduct e'.toPath := by
+  let a := A.pathPrefunctor.obj x
+  let b := A.pathPrefunctor.obj y
+  let a' := A.pathPrefunctor.obj x'
+  let b' := A.pathPrefunctor.obj y'
+  have hs : crossingWalls a b t = crossingWalls a' b' t' := by
+    ext j
+    simp only [a, b, a', b', mem_crossingWalls,
+      A.mem_crossings_of_singleton ht, A.mem_crossings_of_singleton ht', and_true]
+  rw [A.pathProduct_toPath_eq_noncommProd_of_singleton e ht,
+    A.pathProduct_toPath_eq_noncommProd_of_singleton e' ht']
+  refine Finset.noncommProd_congr hs (fun j hj => ?_) _
+  have hj' := (mem_crossingWalls _ _ _ _).mp hj
+  have hsub := ((A.mem_crossings_of_singleton ht' j t').mp hj').1
+  have hle : ν.ker ≤ (h.realCharacter (D.wall j).normal).ker := by
+    rw [hν, ← (D.wall j).direction_support]
+    exact AffineSubspace.direction_le (affineSpan_mono ℝ hsub)
+  obtain ⟨c, hcν⟩ :=
+    Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hle)
+  have hexponent : crossingExponent (c * ν (y.val - x.val)) =
+      crossingExponent (c * ν (y'.val - x'.val)) :=
+    if_congr ((mul_pos_iff_of_pos_right hv).trans (mul_pos_iff_of_pos_right hv').symm) rfl rfl
+  simp only [← hcν, LinearMap.smul_apply, smul_eq_mul]
+  exact congrArg (fun n : ℤ => projection k (D.wall j).label ^ n) hexponent
 
 /-- The empty path has identity product. -/
 @[simp]

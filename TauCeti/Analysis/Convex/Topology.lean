@@ -161,8 +161,7 @@ theorem Convex.exists_mem_interior_ball_of_linearMap_sub_pos
   obtain ⟨t, ht, hball⟩ := (hsmall.and (hlim.eventually (Metric.ball_mem_nhds p hr))).exists
   refine ⟨_, hP.openSegment_self_interior_subset_interior hp ha
     (lineMap_mem_openSegment ℝ p a ht), hball, ?_⟩
-  rw [AffineMap.lineMap_apply, vadd_eq_add, add_sub_cancel_right, map_smul, smul_eq_mul]
-  exact mul_pos ht.1 hν
+  simpa [AffineMap.lineMap_apply_module'] using mul_pos ht.1 hν
 
 namespace Affine.Simplex
 

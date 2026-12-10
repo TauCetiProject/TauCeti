@@ -7,11 +7,6 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Coorientation
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Trivialization
-import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Chambers
-import TauCeti.LinearAlgebra.Dual.Lemmas
-import TauCeti.LinearAlgebra.AffineSpace.Span
-import Mathlib.Algebra.Module.LinearMap.DivisionRing
-import Mathlib.LinearAlgebra.AffineSpace.Ordered
 
 /-!
 # Chamber-defect cochains of directed scattering diagrams
@@ -30,7 +25,7 @@ curve counts*, proof of Theorem 2.6. It adapts the defect construction from
 
 public section
 
-open Set Filter Topology
+open Set
 open TauCeti.WallComplement TauCeti.BCHGroup TauCeti.CompletedGroup
   TauCeti.FinitePolyhedralComplex
 
@@ -52,79 +47,6 @@ variable {Γ : Type} {Λ R V ι : Type*} {L : Type u}
 
 local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
 local notation "K" => LieHom.ker (PositiveDegrees.truncationMap d ℒℚ (Nat.le_succ k))
-
-private theorem IsAdapted.mem_crossings_of_singleton
-    (A : D.IsAdapted (k + 1) C)
-    {Q : C.walls} {x y : WallComplement (fun W : C.walls => (W : Set V))}
-    {t : ℝ} (ht : crossings x y = {(Q, t)}) (j : D.active (k + 1)) (s : ℝ) :
-    (j, s) ∈ crossings (A.pathPrefunctor.obj x) (A.pathPrefunctor.obj y) ↔
-      (Q : Set V) ⊆ D.levelSupport (k + 1) j ∧ s = t := by
-  constructor
-  · intro hj
-    obtain ⟨W, hw, hsub, -⟩ :=
-      (mem_crossings_wallCoverPrefunctor _ A.wallCover x y j s).mp hj
-    have he := Prod.mk.inj (Set.mem_singleton_iff.mp (ht ▸ hw))
-    exact ⟨he.1 ▸ hsub, he.2⟩
-  · rintro ⟨hsub, hs⟩
-    subst s
-    have he := (mem_crossings x y Q t).mp (ht.symm ▸ mem_singleton _)
-    apply (mem_crossings _ _ j t).mpr
-    simpa only [wallCoverPrefunctor_obj_val] using And.intro he.1 (hsub he.2)
-
-private theorem IsAdapted.pathProduct_toPath_eq_noncommProd_of_singleton
-    (A : D.IsAdapted (k + 1) C)
-    {Q : C.walls} {x y : WallComplement (fun W : C.walls => (W : Set V))}
-    (e : x ⟶ y) {t : ℝ} (ht : crossings x y = {(Q, t)}) :
-    let a := A.pathPrefunctor.obj x
-    let b := A.pathPrefunctor.obj y
-    A.pathProduct e.toPath =
-      (crossingWalls a b t).noncommProd
-        (fun j => projection (k + 1) (D.wall j).label ^
-          crossingExponent (h.realCharacter (D.wall j).normal (y.val - x.val)))
-        (crossingWalls_zpow_pairwise _ (D.commute_projection_of_affineSpan_eq (k + 1))
-          (A.pathPrefunctor.map e) t _) := by
-  rw [IsAdapted.pathProduct_def, Prefunctor.mapPath_toPath, levelPathProduct_def,
-    Quiver.Path.wallPathProduct_toPath]
-  rw [segmentPathProduct_eq_prod_of_crossingTimes _ _ _ _ [t] (by simp)]
-  · simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton,
-      crossingEventProduct_eq_crossingWalls, wallCoverPrefunctor_obj_val]
-    -- The products have identical factors, and their commutativity proofs are irrelevant.
-    rfl
-  · intro s hs
-    obtain ⟨j, hj⟩ := (mem_orderedCrossingTimes _ _).mp hs
-    exact List.mem_singleton.mpr ((A.mem_crossings_of_singleton ht j s).mp hj).2
-
-private theorem IsAdapted.pathProduct_toPath_eq_of_positive_crossings
-    (A : D.IsAdapted (k + 1) C) {Q : C.walls}
-    {x y x' y' : WallComplement (fun W : C.walls => (W : Set V))}
-    (e : x ⟶ y) (e' : x' ⟶ y') {t t' : ℝ}
-    (ht : crossings x y = {(Q, t)}) (ht' : crossings x' y' = {(Q, t')})
-    {ν : V →ₗ[ℝ] ℝ} (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction)
-    (hv : 0 < ν (y.val - x.val)) (hv' : 0 < ν (y'.val - x'.val)) :
-    A.pathProduct e.toPath = A.pathProduct e'.toPath := by
-  let a := A.pathPrefunctor.obj x
-  let b := A.pathPrefunctor.obj y
-  let a' := A.pathPrefunctor.obj x'
-  let b' := A.pathPrefunctor.obj y'
-  have hs : crossingWalls a b t = crossingWalls a' b' t' := by
-    ext j
-    simp only [a, b, a', b', mem_crossingWalls,
-      A.mem_crossings_of_singleton ht, A.mem_crossings_of_singleton ht', and_true]
-  rw [A.pathProduct_toPath_eq_noncommProd_of_singleton e ht,
-    A.pathProduct_toPath_eq_noncommProd_of_singleton e' ht']
-  refine Finset.noncommProd_congr hs (fun j hj => ?_) _
-  have hj' := (mem_crossingWalls _ _ _ _).mp hj
-  have hsub := ((A.mem_crossings_of_singleton ht' j t').mp hj').1
-  have hle : ν.ker ≤ (h.realCharacter (D.wall j).normal).ker := by
-    rw [hν, ← (D.wall j).direction_support]
-    exact AffineSubspace.direction_le (affineSpan_mono ℝ hsub)
-  obtain ⟨c, hcν⟩ :=
-    Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hle)
-  have hexponent : crossingExponent (c * ν (y.val - x.val)) =
-      crossingExponent (c * ν (y'.val - x'.val)) :=
-    if_congr ((mul_pos_iff_of_pos_right hv).trans (mul_pos_iff_of_pos_right hv').symm) rfl rfl
-  simp only [← hcν, LinearMap.smul_apply, smul_eq_mul]
-  exact congrArg (fun n : ℤ => projection (k + 1) (D.wall j).label ^ n) hexponent
 
 namespace ChamberTrivialization
 
@@ -167,64 +89,6 @@ theorem logPathDefect_reverse {x y : WallComplement (fun Q : C.walls => (Q : Set
   apply Subtype.ext
   simp only [logPathDefect, pathDefect_reverse, Subgroup.coe_inv, log_inv, LieSubmodule.coe_neg]
 
-private theorem exists_positive_wall_segment (Q : C.walls) {ν : V →ₗ[ℝ] ℝ}
-    (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction) :
-    ∃ (x y : WallComplement (fun Q : C.walls => (Q : Set V))) (_ : x ⟶ y) (t : ℝ),
-      crossings x y = {(Q, t)} ∧ 0 < ν (y.val - x.val) := by
-  let := h.finiteDimensional
-  have hQc := (mem_cellsOfCodimension.mp Q.property).1
-  obtain ⟨p, hp⟩ := (C.nonempty _ hQc).intrinsicInterior (C.isConvexPolyhedron hQc).convex
-  have hne : ν ≠ 0 := by
-    intro he
-    have hd := (mem_cellsOfCodimension.mp Q.property).2
-    rw [← hν, he, LinearMap.ker_zero, finrank_top] at hd
-    omega
-  obtain ⟨v, hv⟩ := (LinearMap.surjective_iff_ne_zero.mpr hne) 1
-  obtain ⟨_, x, y, e, -, -, hx, hy, ht⟩ :=
-    (C.eventually_exists_positive_crossing hp hν (hv ▸ zero_lt_one)).exists
-  refine ⟨x, y, e, 1 / 2, ht, ?_⟩
-  rw [map_sub] at hx hy ⊢
-  linarith
-
-private theorem crossing_value_between_endpoints
-    {x y : WallComplement (fun W : C.walls => (W : Set V))} {Q : C.walls} {t : ℝ}
-    (ht : (Q, t) ∈ crossings x y) (ν : V →ₗ[ℝ] ℝ) (hv : 0 < ν (y.val - x.val)) :
-    ν x.val < ν (AffineMap.lineMap x.val y.val t) ∧
-      ν (AffineMap.lineMap x.val y.val t) < ν y.val := by
-  have htI := mem_Ioo_of_mem_crossings ht
-  have hxy : ν x.val < ν y.val := sub_pos.mp (by simpa only [map_sub] using hv)
-  have hvalue : ν (AffineMap.lineMap x.val y.val t) = AffineMap.lineMap (ν x.val) (ν y.val) t :=
-    ν.toAffineMap.apply_lineMap _ _ _
-  rw [hvalue]
-  exact ⟨(left_lt_lineMap_iff_lt htI.1).mpr hxy, (lineMap_lt_right_iff_lt htI.2).mpr hxy⟩
-
-private theorem chamber_eq_of_positive_crossings
-    {x y x' y' : WallComplement (fun W : C.walls => (W : Set V))}
-    (e : x ⟶ y) (e' : x' ⟶ y') {Q : C.walls} {t t' : ℝ}
-    (ht : crossings x y = {(Q, t)}) (ht' : crossings x' y' = {(Q, t')})
-    {ν : V →ₗ[ℝ] ℝ} (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction)
-    (hv : 0 < ν (y.val - x.val)) (hv' : 0 < ν (y'.val - x'.val)) :
-    A.chamber x = A.chamber x' ∧ A.chamber y = A.chamber y' := by
-  have ⟨hxs, hys⟩ := C.wall_subset_of_crossings_eq_singleton A.support_eq_univ
-    (A.mem_interior_chamber x) (A.mem_interior_chamber y) e ht
-  have ⟨hxs', hys'⟩ := C.wall_subset_of_crossings_eq_singleton A.support_eq_univ
-    (A.mem_interior_chamber x') (A.mem_interior_chamber y') e' ht'
-  have hc := ht.symm ▸ mem_singleton (Q, t)
-  have hc' := ht'.symm ▸ mem_singleton (Q, t')
-  have hp := (mem_crossings x y Q t).mp hc |>.2
-  have hq := (mem_crossings x' y' Q t').mp hc' |>.2
-  have hpq := ν.apply_eq_of_direction_le_ker hν.ge hp hq
-  have ⟨hx, hy⟩ := crossing_value_between_endpoints hc ν hv
-  have ⟨hx', hy'⟩ := crossing_value_between_endpoints hc' ν hv'
-  refine ⟨Subtype.ext (C.eq_of_wall_subset_of_pos A.support_eq_univ Q.property
-    (A.chamber x).property (A.chamber x').property hxs hxs' hp
-    (A.mem_interior_chamber x) (A.mem_interior_chamber x')
-    ((LinearMap.ker_neg ν).trans hν) ?_ ?_),
-    Subtype.ext (C.eq_of_wall_subset_of_pos A.support_eq_univ Q.property
-      (A.chamber y).property (A.chamber y').property hys hys' hp
-      (A.mem_interior_chamber y) (A.mem_interior_chamber y') hν ?_ ?_)⟩
-  all_goals simp only [LinearMap.neg_apply, map_sub]; linarith
-
 private theorem logPathDefect_eq_of_positive_crossings
     {x y x' y' : WallComplement (fun W : C.walls => (W : Set V))}
     (e : x ⟶ y) (e' : x' ⟶ y') {Q : C.walls} {t t' : ℝ}
@@ -232,7 +96,7 @@ private theorem logPathDefect_eq_of_positive_crossings
     {ν : V →ₗ[ℝ] ℝ} (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction)
     (hv : 0 < ν (y.val - x.val)) (hv' : 0 < ν (y'.val - x'.val)) :
     T.logPathDefect e.toPath = T.logPathDefect e'.toPath := by
-  obtain ⟨hx, hy⟩ := chamber_eq_of_positive_crossings (A := A) e e' ht ht' hν hv hv'
+  obtain ⟨hx, hy⟩ := A.chamber_eq_of_positive_crossings e e' ht ht' hν hv hv'
   exact Subtype.ext (by
     simp only [coe_logPathDefect, hx, hy, A.pathProduct_toPath_eq_of_positive_crossings e e'
       ht ht' hν hv hv'])
@@ -245,7 +109,7 @@ private theorem exists_wallDefect (Q : C.walls) (σ : OrientedCell h 1)
       T.logPathDefect e.toPath = c := by
   obtain ⟨m, -, hm, hsign⟩ := σ.exists_ker_realCharacter_eq_direction_and_sign_eq_evalSign
   rw [hσ] at hm
-  obtain ⟨x, y, e, _, ht, hv⟩ := exists_positive_wall_segment Q hm
+  obtain ⟨x, y, e, _, ht, hv⟩ := C.exists_positive_wall_segment Q hm
   refine ⟨T.logPathDefect e.toPath, ?_⟩
   intro x' y' e' t' ht' ho
   apply T.logPathDefect_eq_of_positive_crossings e' e ht' ht hm _ hv
@@ -271,13 +135,14 @@ theorem wallDefect_reverse (Q : C.walls) (σ : OrientedCell h 1)
     T.wallDefect Q σ.reverse (σ.reverse_carrier.trans hσ) = -T.wallDefect Q σ hσ := by
   obtain ⟨m, -, hm, hsign⟩ := σ.exists_ker_realCharacter_eq_direction_and_sign_eq_evalSign
   rw [hσ] at hm
-  obtain ⟨x, y, e, t, ht, hv⟩ := exists_positive_wall_segment Q hm
+  obtain ⟨x, y, e, t, ht, hv⟩ := C.exists_positive_wall_segment Q hm
   have hs := (hsign (y.val - x.val)).symm.trans (sign_pos hv)
   have ht' : crossings y x = {(Q, 1 - t)} := by
     rw [crossings_swap, ht, image_singleton]
   have hs' : σ.reverse.orientation.evalSign (fun _ : Fin 1 => x.val - y.val) = 1 := by
-    rw [OrientedCell.reverse_orientation, Module.Ray.evalSign_neg, ← hsign,
-      ← neg_sub (y.val), map_neg, Left.sign_neg, sign_pos hv, neg_neg]
+    have hv' : h.realCharacter m (x.val - y.val) < 0 := by simpa [map_sub] using hv
+    rw [OrientedCell.reverse_orientation, Module.Ray.evalSign_neg, ← hsign]
+    simp only [sign_neg hv', neg_neg]
   rw [← T.logPathDefect_toPath_of_positive_crossing Q σ hσ e ht hs,
     ← T.logPathDefect_toPath_of_positive_crossing Q σ.reverse _ (Quiver.reverse e) ht' hs',
     ← Quiver.Path.reverse_toPath, logPathDefect_reverse]
@@ -290,7 +155,7 @@ theorem logPathDefect_toPath_of_singleton_crossing (Q : C.walls) (σ : OrientedC
     T.logPathDefect e.toPath =
       (σ.orientation.evalSign (fun _ : Fin 1 => y.val - x.val) : ℤ) • T.wallDefect Q σ hσ := by
   obtain ⟨m, -, hm, hsign⟩ := σ.exists_ker_realCharacter_eq_direction_and_sign_eq_evalSign
-  have hc : (Q, t) ∈ crossings x y := ht.symm ▸ mem_singleton _
+  have hc : (Q, t) ∈ crossings x y := by simp [ht]
   have hn : h.realCharacter m (y.val - x.val) ≠ 0 := by
     intro hz
     exact e.down.transverse Q ⟨t, (mem_crossings x y Q t).mp hc⟩
@@ -309,25 +174,44 @@ theorem logPathDefect_toPath_of_singleton_crossing (Q : C.walls) (σ : OrientedC
 
 /-- The finite oriented wall presentation of the chamber defects. -/
 def defectPresentation (σ : C.walls → OrientedCell h 1)
-    (hσ : ∀ Q, (σ Q).carrier = (Q : Set V)) : OrientedCell h 1 →₀ K := by
-  classical
-  let := Fintype.ofFinite C.walls
-  exact ∑ Q, Finsupp.single (σ Q) (T.wallDefect Q (σ Q) (hσ Q))
+    (hσ : ∀ Q, (σ Q).carrier = (Q : Set V)) : OrientedCell h 1 →₀ K :=
+  ∑ Q ∈ (Set.toFinite (Set.univ : Set C.walls)).toFinset,
+    Finsupp.single (σ Q) (T.wallDefect Q (σ Q) (hσ Q))
 
 /-- The presentation has one term for each wall `Q`, at its chosen oriented cell `σ Q`. -/
 theorem defectPresentation_def (σ : C.walls → OrientedCell h 1)
     (hσ : ∀ Q, (σ Q).carrier = (Q : Set V)) :
-    let := Fintype.ofFinite C.walls
-    T.defectPresentation σ hσ = ∑ Q, Finsupp.single (σ Q) (T.wallDefect Q (σ Q) (hσ Q)) := (rfl)
+    T.defectPresentation σ hσ = ∑ Q ∈ (Set.toFinite (Set.univ : Set C.walls)).toFinset,
+      Finsupp.single (σ Q) (T.wallDefect Q (σ Q) (hσ Q)) := (rfl)
+
+/-- At the chosen orientation of a wall, the presentation evaluates to its defect. -/
+@[simp]
+theorem defectPresentation_apply_self (σ : C.walls → OrientedCell h 1)
+    (hσ : ∀ Q, (σ Q).carrier = (Q : Set V)) (Q : C.walls) :
+    T.defectPresentation σ hσ (σ Q) = T.wallDefect Q (σ Q) (hσ Q) := by
+  classical
+  have hσinj : Function.Injective σ := fun W P he =>
+    Subtype.ext ((hσ W).symm.trans ((congrArg OrientedCell.carrier he).trans (hσ P)))
+  rw [T.defectPresentation_def, Finsupp.finsetSum_apply]
+  rw [Finset.sum_eq_single_of_mem Q (by simp)]
+  · simp
+  · intro P _ hPQ
+    exact Finsupp.single_eq_of_ne (Ne.symm (hσinj.ne hPQ))
+
+/-- The finite presentation is supported on the chosen oriented cells. -/
+theorem support_defectPresentation_subset_range (σ : C.walls → OrientedCell h 1)
+    (hσ : ∀ Q, (σ Q).carrier = (Q : Set V)) :
+    ((T.defectPresentation σ hσ).support : Set (OrientedCell h 1)) ⊆ Set.range σ := by
+  intro W hW
+  rw [Finset.mem_coe, T.defectPresentation_def] at hW
+  obtain ⟨Q, _, hQ⟩ := Finsupp.mem_support_finsetSum W hW
+  exact ⟨Q, (Finsupp.mem_support_single _ _ _).mp hQ |>.1.symm⟩
 
 /-- Every cell in the support of the presentation is a wall of the adapted complex. -/
 theorem carrier_mem_walls_of_mem_support_defectPresentation (σ : C.walls → OrientedCell h 1)
     (hσ : ∀ Q, (σ Q).carrier = (Q : Set V)) {W : OrientedCell h 1}
     (hW : W ∈ (T.defectPresentation σ hσ).support) : W.carrier ∈ C.walls := by
-  let := Fintype.ofFinite C.walls
-  rw [T.defectPresentation_def] at hW
-  obtain ⟨Q, _, hQ⟩ := Finsupp.mem_support_finsetSum W hW
-  obtain ⟨rfl, _⟩ := (Finsupp.mem_support_single _ _ _).mp hQ
+  obtain ⟨Q, rfl⟩ := T.support_defectPresentation_subset_range σ hσ hW
   rw [hσ]
   exact Q.property
 
@@ -335,7 +219,6 @@ private theorem ofFinsupp_defectPresentation_eq (σ τ : C.walls → OrientedCel
     (hσ : ∀ Q, (σ Q).carrier = (Q : Set V)) (hτ : ∀ Q, (τ Q).carrier = (Q : Set V)) :
     PolyhedralCochain.ofFinsupp (R := ℚ) (T.defectPresentation τ hτ) =
       PolyhedralCochain.ofFinsupp (R := ℚ) (T.defectPresentation σ hσ) := by
-  let := Fintype.ofFinite C.walls
   simp only [defectPresentation_def, map_sum, PolyhedralCochain.ofFinsupp_single]
   apply Finset.sum_congr rfl
   intro Q _

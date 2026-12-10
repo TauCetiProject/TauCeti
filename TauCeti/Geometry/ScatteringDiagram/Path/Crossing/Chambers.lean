@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Chamber
 public import TauCeti.Geometry.ScatteringDiagram.Path.Complex
+import Mathlib.LinearAlgebra.AffineSpace.Ordered
 
 /-!
 # Chambers of an isolated wall crossing
@@ -22,6 +23,25 @@ construction, see
 public section
 
 open Set TauCeti.WallComplement
+
+namespace TauCeti.WallComplement
+
+/-- Under a functional with positive normal velocity, the value at a crossing lies
+strictly between the values at the two endpoints. -/
+theorem crossing_value_between_endpoints
+    {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {W : ι → Set V}
+    {x y : WallComplement W} {Q : ι} {t : ℝ}
+    (ht : (Q, t) ∈ crossings x y) (ν : V →ₗ[ℝ] ℝ) (hv : 0 < ν (y.val - x.val)) :
+    ν x.val < ν (AffineMap.lineMap x.val y.val t) ∧
+      ν (AffineMap.lineMap x.val y.val t) < ν y.val := by
+  have htI := mem_Ioo_of_mem_crossings ht
+  have hxy : ν x.val < ν y.val := sub_pos.mp (by simpa only [map_sub] using hv)
+  have hvalue : ν (AffineMap.lineMap x.val y.val t) = AffineMap.lineMap (ν x.val) (ν y.val) t :=
+    ν.toAffineMap.apply_lineMap _ _ _
+  rw [hvalue]
+  exact ⟨(left_lt_lineMap_iff_lt htI.1).mpr hxy, (lineMap_lt_right_iff_lt htI.2).mpr hxy⟩
+
+end TauCeti.WallComplement
 
 namespace TauCeti.FinitePolyhedralComplex
 
@@ -62,15 +82,16 @@ theorem wall_subset_of_crossings_eq_singleton (hC : C.support = Set.univ)
     {P P' : C.cellsOfCodimension 0} (hx : x.val ∈ interior (P : Set V))
     (hy : y.val ∈ interior (P' : Set V)) (e : x ⟶ y) {Q : C.walls} {t : ℝ}
     (ht : crossings x y = {(Q, t)}) : (Q : Set V) ⊆ P ∧ (Q : Set V) ⊆ P' := by
-  refine ⟨C.wall_subset_of_first_crossing hC hx e (ht.symm ▸ mem_singleton _) ?_,
+  have hQt : (Q, t) ∈ crossings x y := by simp [ht]
+  refine ⟨C.wall_subset_of_first_crossing hC hx e hQt ?_,
     C.wall_subset_of_first_crossing hC hy (Quiver.reverse e)
-      (mem_crossings_swap_of_mem (ht.symm ▸ mem_singleton _)) ?_⟩
+      (mem_crossings_swap_of_mem hQt) ?_⟩
   · intro W s hs
-    have he := Prod.mk.inj (Set.mem_singleton_iff.mp (ht ▸ hs))
+    have he : W = Q ∧ s = t := by simpa [ht] using hs
     exact he.2.ge
   · intro W s hs
-    have he := Prod.mk.inj (Set.mem_singleton_iff.mp
-      (ht ▸ (mem_crossings_swap x y W s).mp hs))
+    have he : W = Q ∧ 1 - s = t := by
+      simpa [ht] using (mem_crossings_swap x y W s).mp hs
     linarith [he.2]
 
 end TauCeti.FinitePolyhedralComplex

@@ -11,6 +11,7 @@ import TauCeti.Analysis.Convex.Topology
 import TauCeti.Geometry.Convex.PolyhedralComplex.OfPolyhedron
 import TauCeti.Geometry.Convex.PolyhedralComplex.Subdivision
 import TauCeti.Geometry.Convex.PolyhedralComplex.Subcomplex
+import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
 # Chambers of ambient polyhedral complexes
@@ -128,34 +129,26 @@ theorem eq_of_wall_subset_of_pos (hC : C.support = Set.univ) {W P Q : Set V}
   let hPC := (mem_cellsOfCodimension.mp hP).1
   let hQC := (mem_cellsOfCodimension.mp hQ).1
   obtain ⟨q, hq⟩ := (C.nonempty W hWC).intrinsicInterior (C.isConvexPolyhedron hWC).convex
-  have hqp : ν (q - p) = 0 := by
-    rw [← LinearMap.mem_ker, hν]
-    exact (affineSpan ℝ W).vsub_mem_direction
-      (subset_affineSpan ℝ _ (intrinsicInterior_subset hq)) (subset_affineSpan ℝ _ hp)
-  have hshift (z : V) : ν (z - q) = ν (z - p) := by
-    rw [map_sub] at hqp
-    simp only [map_sub, sub_eq_zero.mp hqp]
+  have hqW := intrinsicInterior_subset hq
+  have hqp := ν.apply_eq_of_direction_le_ker hν.ge hqW hp
   obtain ⟨r, hr, hball, _, _, _⟩ := C.exists_ball_inter_support_codimensionGE_eq hW hq
   obtain ⟨u, hu, hur, huν⟩ :=
     (C.isConvexPolyhedron hPC).convex.exists_mem_interior_ball_of_linearMap_sub_pos
-      (hWP (intrinsicInterior_subset hq)) ha (hshift a ▸ haν) hr
+      (hWP hqW) ha (ν := ν) (by simpa [map_sub, hqp] using haν) hr
   obtain ⟨v, hv, hvr, hvν⟩ :=
     (C.isConvexPolyhedron hQC).convex.exists_mem_interior_ball_of_linearMap_sub_pos
-      (hWQ (intrinsicInterior_subset hq)) hb (hshift b ▸ hbν) hr
+      (hWQ hqW) hb (ν := ν) (by simpa [map_sub, hqp] using hbν) hr
   let S := Metric.ball q r ∩ {z | ν q < ν z}
   have hS : Convex ℝ S := (convex_ball _ _).inter (convex_halfSpace_gt ν.isLinear _)
   have havoid (z) (hz : z ∈ S) (E) (hE : E ∈ C.walls) (hzE : z ∈ E) : False := by
     have hzW := (hball.subset ⟨hz.1, subset_support
       (C.cellsOfCodimension_subset_cells_codimensionGE 1 hE) hzE⟩).2
-    have hdir := (affineSpan ℝ W).vsub_mem_direction (subset_affineSpan ℝ _ hzW)
-      (subset_affineSpan ℝ _ (intrinsicInterior_subset hq))
     have hzpos : ν q < ν z := hz.2
-    rw [← hν, LinearMap.mem_ker, vsub_eq_sub, map_sub, sub_eq_zero] at hdir
-    exact hzpos.ne' hdir
+    exact hzpos.ne' (ν.apply_eq_of_direction_le_ker hν.ge hzW hqW)
   have hSP := C.subset_interior_of_isPreconnected_of_avoids_walls hC hP hS.isPreconnected havoid
-    ⟨u, ⟨hur, (sub_pos.mp ((ν.map_sub u q) ▸ huν))⟩, hu⟩
+    ⟨u, ⟨hur, by simpa [map_sub] using huν⟩, hu⟩
   exact C.eq_of_mem_intrinsicInterior hPC hQC
-    (interior_subset_intrinsicInterior (hSP ⟨hvr, (sub_pos.mp ((ν.map_sub v q) ▸ hvν))⟩))
+    (interior_subset_intrinsicInterior (hSP ⟨hvr, by simpa [map_sub] using hvν⟩))
     (interior_subset_intrinsicInterior hv)
 
 end TauCeti.FinitePolyhedralComplex
