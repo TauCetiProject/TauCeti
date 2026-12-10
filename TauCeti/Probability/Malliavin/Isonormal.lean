@@ -9,8 +9,9 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.AEMeasurable
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.HasLaw
+public import TauCeti.Probability.Distributions.Gaussian.Coordinate
 public import TauCeti.Probability.Independence.DisjointBlocks
-import Mathlib.Analysis.InnerProductSpace.GramMatrix
+public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
@@ -18,6 +19,7 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
 import TauCeti.Analysis.InnerProductSpace.Isometry
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
@@ -47,6 +49,8 @@ of measurable random variables on a probability space `(Ω, P)` that is jointly 
   independent exactly when `e` is pairwise orthogonal.
 * `TauCeti.IsIsonormal.hasLaw_pi`: along a finite orthonormal family `e`, the vector
   `(W (e i))ᵢ` has independent standard Gaussian coordinates.
+* `TauCeti.IsIsonormal.hasLaw_gaussianLaw_gram`: along any finite family `ψ`, the vector
+  `(W (ψ i))ᵢ` is centred Gaussian with the Gram matrix of `ψ` as covariance.
 * `TauCeti.isIsonormal_inner_stdGaussian`: on a finite-dimensional inner product space with its
   standard Gaussian measure, the coordinates `x ↦ ⟪h, x⟫` form an isonormal process.
 * `TauCeti.exists_isIsonormal`: every real inner product space `H` carries an isonormal process
@@ -242,6 +246,23 @@ theorem hasLaw_pi (hW : IsIsonormal W P) {ι : Type*} [Fintype ι] {e : ι → H
   refine (hW.iIndepFun_iff.2 he.2).hasLaw_pi fun i ↦ ?_
   have hn : ‖e i‖₊ = 1 := NNReal.eq (he.1 i)
   simpa [hn] using hW.hasLaw (e i)
+
+/-- **Finite-dimensional laws.** Along any finite family `ψ`, the vector `(W (ψ i))ᵢ` has the
+centred Gaussian law whose covariance is the Gram matrix `⟪ψ i, ψ j⟫` of `ψ`. The family need not
+be linearly independent, so the law may be degenerate. -/
+theorem hasLaw_gaussianLaw_gram (hW : IsIsonormal W P) {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (ψ : ι → H) :
+    HasLaw (fun ω i ↦ W (ψ i) ω) (Probability.gaussianLaw 0 (Matrix.gram ℝ ψ)) P := by
+  have hmap := hW.isGaussianProcess.map_toLp_eq_multivariateGaussian ψ
+  have hgram : (Matrix.of fun i j ↦ ⟪ψ i, ψ j⟫) = Matrix.gram ℝ ψ :=
+    Matrix.ext fun i j ↦ (Matrix.gram_apply ψ i j).symm
+  simp only [hW.integral_eq_zero, hW.covariance_eq, hgram, ← Pi.zero_def] at hmap
+  have hX : Measurable fun ω i ↦ W (ψ i) ω := Measurable.of_eval fun i ↦ hW.measurable (ψ i)
+  refine ⟨hX.aemeasurable, ?_⟩
+  have hX' : Measurable fun ω ↦ WithLp.toLp 2 fun i ↦ W (ψ i) ω :=
+    (WithLp.measurable_toLp 2 _).comp hX
+  rw [Probability.gaussianLaw_def, ← hmap, Measure.map_map (by fun_prop) hX']
+  simp only [Function.comp_def]
 
 end IsIsonormal
 

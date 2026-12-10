@@ -35,7 +35,9 @@ Mathlib's `multivariateGaussian` on `EuclideanSpace ℝ ι` in coordinates, as t
 * `TauCeti.Probability.gaussianLaw_of_not_posSemidef` and
   `TauCeti.Probability.gaussianLaw_inv_of_not_posDef` — degenerate laws are point masses;
 * `TauCeti.Probability.gaussianLaw_eq_withDensity` — the density of `N(μ, S)` on `ι → ℝ` for
-  positive definite `S`.
+  positive definite `S`;
+* `TauCeti.Probability.map_affine_gaussianLaw` and `ProbabilityTheory.HasLaw.affine_gaussianLaw` —
+  the image of `N(μ, S)` under `x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`.
 -/
 
 public section
@@ -150,4 +152,36 @@ theorem gaussianLaw_inv_of_not_posDef (μ : ι → ℝ) {Q : Matrix ι ι ℝ} (
         (Matrix.isUnit_iff_isUnit_det _).2)).inv
   · rw [Matrix.nonsing_inv_apply_not_isUnit _ hdet, gaussianLaw_zero_right]
 
+/-- **Affine images of a Gaussian law on coordinate space.** The image of `N(μ, S)` under
+`x ↦ A x + c` is `N(A μ + c, A S Aᵀ)`. The matrix `A` may be rectangular, and no rank hypothesis is
+needed. -/
+@[simp]
+theorem map_affine_gaussianLaw {κ : Type*} [Fintype κ] [DecidableEq κ] (μ : ι → ℝ)
+    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) (A : Matrix κ ι ℝ) (c : κ → ℝ) :
+    (gaussianLaw μ S).map (fun x ↦ A *ᵥ x + c) = gaussianLaw (A *ᵥ μ + c) (A * S * Aᵀ) := by
+  have h := map_affine_multivariateGaussian (WithLp.toLp 2 μ) hS A (WithLp.toLp 2 c)
+  rw [Matrix.toLpLin_toLp, ← WithLp.toLp_add] at h
+  have hm : Measurable fun x : ι → ℝ ↦ A *ᵥ x + c :=
+    ((continuous_const.matrix_mulVec continuous_id).add continuous_const).measurable
+  rw [gaussianLaw_def, gaussianLaw_def, ← h, Measure.map_map hm (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  exact congrArg (Measure.map · _) (funext fun x ↦ by simp)
+
 end TauCeti.Probability
+
+namespace ProbabilityTheory
+
+open TauCeti.Probability
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- A random vector of law `N(μ, S)` on `ι → ℝ`, sent through `x ↦ A x + c`, has law
+`N(A μ + c, A S Aᵀ)`. -/
+theorem HasLaw.affine_gaussianLaw {κ Ω : Type*} [Fintype κ] [DecidableEq κ]
+    [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ι → ℝ} {μ : ι → ℝ} {S : Matrix ι ι ℝ}
+    (hX : HasLaw X (gaussianLaw μ S) P) (hS : S.PosSemidef) (A : Matrix κ ι ℝ) (c : κ → ℝ) :
+    HasLaw (fun ω ↦ A *ᵥ X ω + c) (gaussianLaw (A *ᵥ μ + c) (A * S * Aᵀ)) P :=
+  (HasLaw.mk ((continuous_const.matrix_mulVec continuous_id).add continuous_const).aemeasurable
+    (map_affine_gaussianLaw μ hS A c)).comp hX
+
+end ProbabilityTheory
