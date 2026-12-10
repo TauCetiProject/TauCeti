@@ -42,6 +42,15 @@ section Ring
 
 variable {A : Type*} [NonUnitalNonAssocRing A] (a a' b b' c c' : A)
 
+/-- The Leibniz error of the commutator map `⁅c, ·⁆` on a product `x * y` decomposes as three
+associators.  This is a formal identity: it holds in any nonassociative ring without any
+associativity or alternativity hypothesis. -/
+theorem lie_mul_sub_eq_associators (c x y : A) :
+    ⁅c, x * y⁆ - ⁅c, x⁆ * y - x * ⁅c, y⁆ =
+      -associator c x y + associator x c y - associator x y c := by
+  simp only [Ring.lie_def, associator_apply, sub_mul, mul_sub]
+  abel
+
 /-- The associator is additive in its first argument. -/
 theorem associator_add_left : associator (a + a') b c = associator a b c + associator a' b c := by
   simp only [associator_apply, add_mul]
