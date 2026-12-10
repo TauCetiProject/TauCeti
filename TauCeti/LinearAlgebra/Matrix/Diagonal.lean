@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Matrix.Basis
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -51,6 +52,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   `J = diagonal (fun i ↦ (ε i : R))` satisfies `J * J = 1`.
 * `TauCeti.diagonal_vec2_one_mul_mul_diagonal_vec2_one_inv`: conjugating a `2 × 2` matrix by
   `diag(1, c⁻¹)` multiplies its upper right entry by `c⁻¹` and its lower left entry by `c`.
+* `Matrix.range_mulVecLin_mul_diagonal_mul`: for `V` invertible, the image of `U * diagonal d * V`
+  is spanned by the columns of `U` scaled by `d`; `U` may be rectangular and singular.
 * `Matrix.inv_diagonal_of_ne_zero`: over a field, `(diagonal v)⁻¹ = diagonal v⁻¹` when every
   `v i` is nonzero.
 * `TauCeti.apply_eq_zero_of_commute_diagonal`: a matrix commuting with a diagonal matrix has
@@ -263,5 +266,17 @@ theorem inv_diagonal_of_ne_zero {n K : Type*} [Fintype n] [DecidableEq n] [Field
   inv_eq_left_inv <| by
     rw [diagonal_mul_diagonal, ← diagonal_one]
     exact congrArg diagonal (funext fun i ↦ inv_mul_cancel₀ (hv i))
+
+/-- For invertible `V`, the image of `U * diagonal d * V` is spanned by the columns of `U`
+scaled by the entries of `d`. The matrix `U` may be rectangular and singular. -/
+theorem range_mulVecLin_mul_diagonal_mul {R m n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] (U : Matrix m n R) (V : GL n R) (d : n → R) :
+    (U * diagonal d * (V : Matrix n n R)).mulVecLin.range =
+      Submodule.span R (Set.range fun j ↦ d j • U.col j) := by
+  rw [mulVecLin_mul, LinearMap.range_comp_of_range_eq_top _
+    (LinearMap.range_eq_top.mpr (mulVec_surjective_iff_isUnit.mpr V.isUnit)), range_mulVecLin]
+  congr 2
+  funext j i
+  exact (mul_diagonal _ _ _ _).trans (mul_comm _ _)
 
 end Matrix

@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.RingTheory.Nakayama
+import TauCeti.RingTheory.Finiteness.Nakayama.SMul
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Relative
 
 /-!
@@ -26,8 +26,6 @@ approximate inverses see `TauCeti.Analysis.Matrix.ApproximateInverse`.
 
 ## Main results
 
-* `Submodule.smul_top_le_of_le_sup_mul_smul_top`: for a finite module, `a • ⊤ ≤ N ⊔ (a * z) • ⊤`
-  with `z` in the Jacobson radical implies `a • ⊤ ≤ N`.
 * `Matrix.exists_finset_card_le_smul_top_le_sup_span`: the generator bound.
 
 This is the generator bound used for the edge pairing in lsernau/grh-lean,
@@ -41,24 +39,6 @@ public section
 
 open IsLocalRing Module Submodule
 open scoped Pointwise
-
-namespace Submodule
-
-/-- **Nakayama cancellation for scalar multiples.** For a finite module `M`, if `a • ⊤` lies in
-`N` up to the smaller multiple `(a * z) • ⊤` with `z` in the Jacobson radical, then
-`a • ⊤ ≤ N`. -/
-theorem smul_top_le_of_le_sup_mul_smul_top {O M : Type*} [CommRing O]
-    [AddCommGroup M] [Module O M] [Module.Finite O M] {N : Submodule O M} {a z : O}
-    (hz : z ∈ Ring.jacobson O) (h : a • (⊤ : Submodule O M) ≤ N ⊔ (a * z) • ⊤) :
-    a • (⊤ : Submodule O M) ≤ N := by
-  refine le_of_le_smul_of_le_jacobson (I := Ring.jacobson O)
-    ((Module.Finite.fg_top : (⊤ : Submodule O M).FG).map _) le_rfl
-    (h.trans (sup_le_sup_left (fun _ hw ↦ ?_) _))
-  obtain ⟨w, -, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp hw
-  rw [mul_comm, mul_smul]
-  exact smul_mem_smul hz (smul_mem_pointwise_smul _ _ _ trivial)
-
-end Submodule
 
 namespace Matrix
 
