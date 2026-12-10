@@ -511,11 +511,9 @@ theorem IsFormalAdjoint.smulCommutator_pow (h : P.IsFormalAdjoint Q μ)
   | succ j ih =>
     rw [pow_succ, mul_apply_eq_comp, pow_succ, mul_apply_eq_comp]
     -- The formal adjoint `-[Q, a]` of `[P, a]` is the commutator `[Q, -a]`.
-    have hneg : -TauCeti.smulCommutator ℝ a Q = TauCeti.smulCommutator ℝ (-a) Q := by
-      ext t : 1
-      simp only [LinearMap.neg_apply, smulCommutator_apply_apply, neg_smul, map_neg]
-      abel
-    exact ih (hneg ▸ h.smulCommutator hPs hQs a)
+    have h' := h.smulCommutator hPs hQs a
+    rw [← LinearMap.neg_apply, ← smulCommutator_neg] at h'
+    exact ih h'
       (tsupport_smulCommutator_section_apply_subset hPs a)
       (tsupport_smulCommutator_section_apply_subset hQs (-a))
 
