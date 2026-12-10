@@ -14,7 +14,7 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Cofinal
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.RestrictInjective
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.Polynomial.Monic.RootAdjacent
 
@@ -207,8 +207,7 @@ theorem isDomain_of_isCycloAdjConnected [IsDomain R] {S : Set ℕ} (hS : IsCyclo
 /-- Over `ℤ`, a connected cyclotomic completion with a positive order is a domain. -/
 theorem isDomain_int_of_isCycloAdjConnected {S : Set ℕ} (hS : IsCycloAdjConnected ℤ S) {n : ℕ}
     (hn : n ∈ S) (hpos : 0 < n) : IsDomain (CycloCompletion ℤ S) :=
-  isDomain_of_isCycloAdjConnected hS hn hpos fun _ hp _ _ ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2 (Nat.prime_iff_prime_int.1 hp).not_isUnit
+  isDomain_of_isCycloAdjConnected hS hn hpos fun _ hp _ _ ↦ hp.isHausdorff_int_span_singleton
 
 end CycloCompletion
 
