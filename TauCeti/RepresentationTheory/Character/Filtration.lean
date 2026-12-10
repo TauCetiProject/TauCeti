@@ -16,9 +16,9 @@ import TauCeti.RepresentationTheory.Induction.Permutation
 import TauCeti.RepresentationTheory.Invariants
 
 /-!
-# Short Exact Sequences, Invariant Filtrations, Regular Characters, and Modular Non-Determination
+# Short Exact Sequences and Invariant Filtrations
 
-This module develops four foundational aspects of trace characters for finite-dimensional linear
+This module develops three foundational aspects of trace characters for finite-dimensional linear
 representations of monoids and groups over fields:
 
 1. **Short exact sequences of representations and `FDRep` objects
@@ -38,18 +38,6 @@ representations of monoids and groups over fields:
    `Subrepresentation.char_eq_sum_subquotient`)**: for any ascending filtration
    $0 = F_0 \le F_1 \le \dots \le F_n = V$ of $G$-subrepresentations, the character decomposes as
    $\chi_\rho = \sum_{i = 0}^{n - 1} \chi_{F_{i + 1} / F_i}$.
-4. **Regular character formula, pairing dimension recovery, Fourier expansion, and modular
-   non-determination (`Representation.char_leftRegular`,
-   `TauCeti.ClassFunction.characterPairing_leftRegular`,
-   `Representation.char_leftRegular_eq_sum_irreducibleCharacter`,
-   `Representation.zmodShearRep`, `Representation.isEmpty_equiv_zmodShearRep_trivial`,
-   `Representation.char_trivial_fin_prime_eq_zero`)**: exact evaluation
-   $\chi_{\mathrm{reg}}(g) = |G|\,\delta_{g, 1}$, character pairing
-   $\langle \chi_{\mathrm{reg}}, \chi_\sigma \rangle_G = \dim_k W$, expansion
-   $\chi_{\mathrm{reg}} = \sum_i d_i\,\chi_i$ over algebraically closed fields with $|G| \in
-   k^\times$, and explicit characteristic-$p$ counterexamples on $C_p =
-   \mathrm{Multiplicative}(\mathbb{Z}/p\mathbb{Z})$ showing that characters neither distinguish
-   non-isomorphic representations nor detect nonzero dimension in modular characteristic.
 
 ## Main declarations
 
@@ -67,17 +55,6 @@ representations of monoids and groups over fields:
   `Subrepresentation.char_subquotient`, `Subrepresentation.char_apply_eq_sum_subquotient`,
   `Subrepresentation.char_eq_sum_subquotient`: pulled-back subrepresentations, successive
   subquotients, and finite invariant filtration character sums.
-- `Representation.char_leftRegular`, `TauCeti.ClassFunction.characterPairing_leftRegular`,
-  `Representation.char_leftRegular_apply_eq_sum_irreducibleCharacter`,
-  `Representation.char_leftRegular_eq_sum_irreducibleCharacter`: regular representation character
-  formula, dimension-recovering character pairing, and Fourier expansion in irreducible characters.
-- `Representation.zmodShearRep`, `Representation.char_zmodShearRep_eq_char_trivial`,
-  `Representation.finrank_invariants_zmodShearRep`,
-  `Representation.finrank_invariants_trivial_prod`,
-  `Representation.isEmpty_equiv_zmodShearRep_trivial`,
-  `Representation.char_trivial_fin_prime_eq_zero`,
-  `Representation.isEmpty_equiv_trivial_fin_prime_fin_zero`: modular characteristic-$p$ failure of
-  character determination and concrete `ZMod 2` witnesses.
 
 ## Attribution
 
@@ -378,219 +355,5 @@ theorem char_eq_sum_subquotient {n : ℕ} (F : Fin (n + 1) → Subrepresentation
 end CharacterFiltration
 
 end Subrepresentation
-
-/-! ### 3. Regular Representation Character, Pairing Dimension Formula, and Fourier Expansion -/
-
-namespace Representation
-
-section LeftRegularCharacter
-
-variable {k G : Type*} [Field k] [Group G]
-
-/-- **Regular character formula.** For any finite group $G$ and field $k$, the trace character of
-the left regular representation $k[G]$ at $g \in G$ equals $(|G|)_k$ if $g = 1$ and $0$ if
-$g \ne 1$. -/
-theorem char_leftRegular [Finite G] (g : G) [Decidable (g = 1)] :
-    (Representation.leftRegular k G).character g =
-      if g = 1 then (Nat.card G : k) else 0 := by
-  rw [Representation.leftRegular, TauCeti.char_ofMulAction]
-  by_cases hg : g = 1
-  · subst hg
-    have heq : Nat.card {x : G // (1 : G) • x = x} = Nat.card G :=
-      Nat.card_congr (Equiv.subtypeUnivEquiv fun x ↦ one_smul G x)
-    rw [ite_eq_left rfl, heq]
-  · rw [ite_eq_right hg]
-    have hemp : IsEmpty {x : G // g • x = x} :=
-      ⟨fun ⟨x, hx⟩ ↦ hg (mul_right_cancel (hx.trans (one_mul x).symm))⟩
-    rw [@Nat.card_of_isEmpty _ hemp, Nat.cast_zero]
-
-end LeftRegularCharacter
-
-end Representation
-
-namespace TauCeti.ClassFunction
-
-section LeftRegularPairing
-
-variable {k G W : Type*} [Field k] [Group G] [Fintype G] [Invertible (Nat.card G : k)]
-  [AddCommGroup W] [Module k W] [FiniteDimensional k W]
-
-/-- **Character pairing with the left regular representation.** Over any field $k$ in which $|G|$
-is invertible (without requiring algebraic closure), pairing the left regular character against the
-character of any finite-dimensional representation $(\sigma, W)$ recovers $(\dim_k W)_k$. -/
-@[simp]
-theorem characterPairing_leftRegular (σ : Representation k G W) :
-    characterPairing (ofCharacter (Representation.leftRegular k G)) (ofCharacter σ) =
-      Module.finrank k W := by
-  classical
-  rw [characterPairing_ofCharacter]
-  simp_rw [Representation.char_leftRegular, ite_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ,
-    ite_true, inv_one, Representation.char_one]
-  exact inv_mul_cancel_left₀ (Invertible.ne_zero (Nat.card G : k)) (Module.finrank k W : k)
-
-end LeftRegularPairing
-
-end TauCeti.ClassFunction
-
-namespace Representation
-
-section LeftRegularExpansion
-
-variable {k G : Type*} [Field k] [IsAlgClosed k] [Group G] [Finite G]
-  [Invertible (Nat.card G : k)]
-
-/-- Pointwise form of `Representation.char_leftRegular_eq_sum_irreducibleCharacter`:
-$\chi_{\mathrm{reg}}(g) = \sum_i d_i\,\chi_i(g)$ for every $g \in G$. -/
-theorem char_leftRegular_apply_eq_sum_irreducibleCharacter (g : G) :
-    (Representation.leftRegular k G).character g =
-      ∑ i : Fin (Nat.card (ConjClasses G)),
-        (TauCeti.characterDegree k i : k) * TauCeti.irreducibleCharacter k i g := by
-  classical
-  rw [char_leftRegular]; simpa using (TauCeti.sum_finrank_mul_character
-    (TauCeti.irreducibleRepresentation k)
-    (TauCeti.pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp) g).symm
-
-/-- **Regular character decomposition into irreducible characters.** Over an algebraically closed
-field $k$ in which $|G|$ is invertible, the left regular character decomposes as
-$\chi_{\mathrm{reg}} = \sum_i d_i\,\chi_i$. -/
-theorem char_leftRegular_eq_sum_irreducibleCharacter :
-    (Representation.leftRegular k G).character =
-      ∑ i : Fin (Nat.card (ConjClasses G)),
-        (TauCeti.characterDegree k i : k) • TauCeti.irreducibleCharacter k i := by
-  funext g
-  simpa using char_leftRegular_apply_eq_sum_irreducibleCharacter g
-
-end LeftRegularExpansion
-
-/-! ### 4. Failure of Character Determination in Modular Characteristic -/
-
-section ModularCounterexample
-
-/-- The modular unipotent shear representation of
-$C_p = \mathrm{Multiplicative}(\mathbb{Z}/p\mathbb{Z})$ on $k \times k$ over a field $k$ of prime
-characteristic $p$, sending $x \in C_p$ to $(u, v) \mapsto (u + x \cdot v, v)$. -/
-def zmodShearRep (k : Type*) [Field k] (p : ℕ) [Fact p.Prime] [CharP k p] :
-    Representation k (Multiplicative (ZMod p)) (k × k) where
-  toFun x := LinearMap.prod
-    (LinearMap.fst k k k + (ZMod.cast x.toAdd : k) • LinearMap.snd k k k)
-    (LinearMap.snd k k k)
-  map_one' := by ext <;> simp
-  map_mul' x y := by
-    apply LinearMap.ext
-    intro q
-    apply Prod.ext
-    · change q.1 + (ZMod.cast (x * y).toAdd : k) * q.2 =
-        (q.1 + (ZMod.cast y.toAdd : k) * q.2) + (ZMod.cast x.toAdd : k) * q.2
-      rw [toAdd_mul, ZMod.cast_add']
-      ring
-    · rfl
-
-/-- Definitional formula for `Representation.zmodShearRep k p x` as a product of linear maps. -/
-theorem zmodShearRep_def (k : Type*) [Field k] (p : ℕ) [Fact p.Prime] [CharP k p]
-    (x : Multiplicative (ZMod p)) :
-    zmodShearRep k p x = LinearMap.prod
-      (LinearMap.fst k k k + (ZMod.cast x.toAdd : k) • LinearMap.snd k k k)
-      (LinearMap.snd k k k) := (rfl)
-
-/-- Pointwise evaluation of `Representation.zmodShearRep k p` on `(q.1, q.2) : k × k`. -/
-@[simp, grind =]
-theorem zmodShearRep_apply (k : Type*) [Field k] (p : ℕ) [Fact p.Prime] [CharP k p]
-    (x : Multiplicative (ZMod p)) (q : k × k) :
-    zmodShearRep k p x q = (q.1 + (ZMod.cast x.toAdd : k) * q.2, q.2) := (rfl)
-
-/-- Every element of $C_p$ has trace $2$ on `Representation.zmodShearRep k p`. -/
-@[simp]
-theorem char_zmodShearRep_apply (k : Type*) [Field k] (p : ℕ) [Fact p.Prime] [CharP k p]
-    (x : Multiplicative (ZMod p)) :
-    (zmodShearRep k p).character x = 2 := by
-  have hdecomp : zmodShearRep k p x = 1 + ((ZMod.cast x.toAdd : k) •
-      ((LinearMap.inl k k k).comp (LinearMap.snd k k k))) := by
-    ext <;> simp [Module.End.one_eq_id]
-  have htr : LinearMap.trace k (k × k)
-      ((LinearMap.inl k k k).comp (LinearMap.snd k k k)) = 0 := by
-    rw [LinearMap.trace_comp_comm', LinearMap.snd_comp_inl, map_zero]
-  rw [Representation.character, hdecomp, map_add, map_smul, htr, smul_zero, add_zero,
-    LinearMap.trace_one, Module.finrank_prod, Module.finrank_self, Nat.cast_add, Nat.cast_one]
-  norm_num
-
-/-- In characteristic $p$, the modular shear representation `zmodShearRep k p` and the
-$2$-dimensional trivial representation on $k \times k$ have identical characters on $C_p$. -/
-theorem char_zmodShearRep_eq_char_trivial (k : Type*) [Field k] (p : ℕ) [Fact p.Prime]
-    [CharP k p] :
-    (zmodShearRep k p).character =
-      (Representation.trivial k (Multiplicative (ZMod p)) (k × k)).character := by
-  ext x
-  rw [char_zmodShearRep_apply, Representation.char_trivial, Module.finrank_prod,
-    Module.finrank_self, Nat.cast_add, Nat.cast_one]
-  norm_num
-
-/-- The $C_p$-invariant subspace of `zmodShearRep k p` is the first coordinate axis
-$k \times \{0\}$. -/
-theorem invariants_zmodShearRep (k : Type*) [Field k] (p : ℕ) [Fact p.Prime] [CharP k p] :
-    (zmodShearRep k p).invariants = LinearMap.range (LinearMap.inl k k k) := by
-  ext ⟨u, v⟩
-  simp only [mem_invariants, LinearMap.mem_range, LinearMap.inl_apply, Prod.mk.injEq]
-  refine ⟨fun h ↦ ⟨u, rfl, ?_⟩, ?_⟩
-  · have hfst := congrArg Prod.fst (h (Multiplicative.ofAdd (1 : ZMod p)))
-    have hv0 : v = 0 := by simpa [zmodShearRep_apply, ZMod.cast_one'] using hfst
-    exact hv0.symm
-  · rintro ⟨_, rfl, hv⟩
-    subst hv
-    intro x
-    simp [zmodShearRep_apply]
-
-/-- The $C_p$-invariant subspace of `zmodShearRep k p` has dimension $1$. -/
-@[simp]
-theorem finrank_invariants_zmodShearRep (k : Type*) [Field k] (p : ℕ) [Fact p.Prime]
-    [CharP k p] :
-    Module.finrank k (zmodShearRep k p).invariants = 1 := by
-  rw [invariants_zmodShearRep, LinearMap.finrank_range_of_inj LinearMap.inl_injective,
-    Module.finrank_self]
-
-/-- The $C_p$-invariant subspace of the $2$-dimensional trivial representation on $k \times k$ has
-dimension $2$. -/
-@[simp]
-theorem finrank_invariants_trivial_prod (k : Type*) [Field k] (p : ℕ) :
-    Module.finrank k
-      (Representation.trivial k (Multiplicative (ZMod p)) (k × k)).invariants = 2 := by
-  have htop : (Representation.trivial k (Multiplicative (ZMod p)) (k × k)).invariants = ⊤ := by
-    ext x
-    simp [mem_invariants]
-  rw [htop, finrank_top, Module.finrank_prod, Module.finrank_self]
-
-/-- **Modular non-determination by characters**: in prime characteristic $p$, `zmodShearRep k p` and
-the $2$-dimensional trivial representation on $k \times k$ have equal characters but are not
-isomorphic as representations of $C_p$. -/
-theorem isEmpty_equiv_zmodShearRep_trivial (k : Type*) [Field k] (p : ℕ) [Fact p.Prime]
-    [CharP k p] :
-    IsEmpty ((zmodShearRep k p).Equiv
-      (Representation.trivial k (Multiplicative (ZMod p)) (k × k))) := by
-  refine ⟨fun e ↦ ?_⟩
-  have hfin := e.invariantsLinearEquiv.finrank_eq
-  rw [finrank_invariants_zmodShearRep, finrank_invariants_trivial_prod] at hfin
-  omega
-
-/-- In characteristic $p$, the $p$-dimensional trivial representation of $C_p$ on `Fin p → k` has
-identically zero character. -/
-@[simp]
-theorem char_trivial_fin_prime_eq_zero (k : Type*) [Field k] (p : ℕ) [CharP k p] :
-    (Representation.trivial k (Multiplicative (ZMod p)) (Fin p → k)).character = 0 := by
-  ext x
-  rw [Representation.char_trivial, Module.finrank_fin_fun, CharP.cast_eq_zero, Pi.zero_apply]
-
-/-- For any prime $p$, the $p$-dimensional trivial representation on `Fin p → k` is not isomorphic
-to the $0$-dimensional trivial representation on `Fin 0 → k`, even though both have character $0$ in
-characteristic $p$. -/
-theorem isEmpty_equiv_trivial_fin_prime_fin_zero (k : Type*) [Field k] (p : ℕ) [Fact p.Prime] :
-    IsEmpty ((Representation.trivial k (Multiplicative (ZMod p)) (Fin p → k)).Equiv
-      (Representation.trivial k (Multiplicative (ZMod p)) (Fin 0 → k))) := by
-  refine ⟨fun e ↦ ?_⟩
-  have hfin := e.toLinearEquiv.finrank_eq
-  rw [Module.finrank_fin_fun, Module.finrank_fin_fun] at hfin
-  exact (Fact.out : p.Prime).ne_zero hfin
-
-end ModularCounterexample
-
-end Representation
 
 end
