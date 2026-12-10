@@ -13,6 +13,7 @@ public import TauCeti.RepresentationTheory.Continuous.KernelCokernel
 public import TauCeti.RepresentationTheory.Continuous.Multiplicity
 public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.RepresentationRing.Compact
+public import TauCeti.RepresentationTheory.RepresentationRing.Continuous.Finrank
 
 /-!
 # The equivariant index of an equivariant Fredholm operator
@@ -32,7 +33,10 @@ operator commuting with the action, this is the analytic index of Atiyah and Sin
 `R(G)`.
 
 The equivariant index refines the Fredholm index: its character at `g` is the trace of `g` on the
-kernel minus its trace on the cokernel, so at `g = 1` it is `dim ker T - dim coker T`. It vanishes
+kernel minus its trace on the cokernel, so at `g = 1` it is `dim ker T - dim coker T`; read in `ℤ`
+rather than in `𝕜`, the virtual dimension of the equivariant index is the Fredholm index, and for
+the trivial group the identification `R(1) = ℤ` takes the equivariant index to the Fredholm index.
+It vanishes
 on invertible operators and does not change under composition with equivalences of
 representations on either side. For unitary representations on Hilbert spaces, the cokernel is the
 kernel of the adjoint, so `ind_G T = [ker T] - [ker T†]` and `ind_G T† = - ind_G T`.
@@ -72,6 +76,9 @@ character, and characters detect the representation ring of a compact group
   is the difference of the characters of the kernel and the cokernel.
 * `ContIntertwiningMap.repRingCharacter_equivariantIndex_one`: evaluated at the identity, the
   character is the Fredholm index.
+* `ContIntertwiningMap.repRingFinrank_equivariantIndex`: the virtual dimension of the equivariant
+  index is the Fredholm index, and `ContIntertwiningMap.contRepRingFinrankEquiv_equivariantIndex`
+  its form for the trivial group, through `R(1) = ℤ`.
 * `ContIntertwiningMap.homFinrank_equivariantIndex`: the Hom rank of `σ` on the equivariant
   index is `dim Hom_G(σ, ker T) - dim Hom_G(σ, coker T)`.
 * `ContIntertwiningMap.equivariantIndex_eq_zero_of_bijective`: bijective intertwining maps have
@@ -176,6 +183,23 @@ theorem repRingCharacter_equivariantIndex_one :
   have := hT.finite_ker
   have := hT.finite_coker
   simp [repRingCharacter_equivariantIndex, ContinuousLinearMap.index_eq_finrank_sub]
+
+/-- **The virtual dimension of the equivariant index is the Fredholm index**
+`dim ker T - dim coker T`, as an integer. -/
+@[simp]
+theorem repRingFinrank_equivariantIndex :
+    repRingFinrank 𝕜 G (contRepRingToRepRing 𝕜 G (T.equivariantIndex hT hπ hρ)) =
+      T.toContinuousLinearMap.index := by
+  have := hT.finite_ker
+  have := hT.isClosed_range
+  have := hT.finite_coker
+  simp [T.equivariantIndex_def, ContinuousLinearMap.index_eq_finrank_sub]
+
+/-- **For the trivial group the equivariant index is the Fredholm index**: the identification
+`R(G) = ℤ` of a subsingleton monoid takes the equivariant index to the Fredholm index. -/
+theorem contRepRingFinrankEquiv_equivariantIndex [Subsingleton G] :
+    contRepRingFinrankEquiv 𝕜 G (T.equivariantIndex hT hπ hρ) = T.toContinuousLinearMap.index := by
+  simp
 
 /-- The Hom rank of a finite-dimensional continuous representation `σ` on the equivariant index
 is the dimension of the intertwiners from `σ` into the kernel minus that into the cokernel. Over
