@@ -9,7 +9,10 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Trails
 public import TauCeti.Data.Fin.Basic
+import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
+import Mathlib.Combinatorics.SimpleGraph.Matching
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+import TauCeti.Combinatorics.SimpleGraph.Copy
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
@@ -25,6 +28,8 @@ vertices in `ℕ`, with the wrap-around from `m - 1` to `0` made explicit. It al
 rotations and reflections of `Fin m` as automorphisms of the cycle graph, that a cycle graph on
 at least four vertices has no triangle, and that the pentagon has no independent set of three
 vertices. On at least three vertices, the canonical walk around the cycle graph is Eulerian.
+Conversely, every connected `2`-regular finite graph is isomorphic to the cycle graph on its
+vertices: it is a single cycle through every vertex.
 
 ## Main results
 
@@ -41,6 +46,8 @@ vertices. On at least three vertices, the canonical walk around the cycle graph 
   vertices.
 * `SimpleGraph.cycleGraph.isEulerian_cycle` shows that the canonical walk around
   `cycleGraph (n + 3)` traverses every edge exactly once.
+* `SimpleGraph.IsRegularOfDegree.nonempty_iso_cycleGraph`: a connected `2`-regular graph on `n`
+  vertices is isomorphic to `cycleGraph n`.
 * `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
   whose size differs from one, in terms of their positions.
 -/
@@ -173,6 +180,39 @@ theorem cycleGraph.isEulerian_cycle {n : ℕ} : (cycleGraph.cycle n).IsEulerian 
     ⟨cycleGraph.isCycle_cycle.isTrail, ?_⟩
   rw [cycleGraph.length_cycle, ← coe_edgeFinset, Set.encard_coe_eq_coe_finsetCard]
   exact_mod_cast (by omega : n + 3 = (cycleGraph (n + 3)).edgeFinset.card)
+
+/-- **A connected `2`-regular graph is a cycle**: on `n` vertices it is isomorphic to
+`cycleGraph n`. -/
+theorem IsRegularOfDegree.nonempty_iso_cycleGraph {V : Type*} [Fintype V] {G : SimpleGraph V}
+    [DecidableRel G.Adj] (hG : G.IsRegularOfDegree 2) (hc : G.Connected) :
+    Nonempty (G ≃g cycleGraph (Fintype.card V)) := by
+  classical
+  obtain ⟨v⟩ := hc.nonempty
+  -- Every vertex has two neighbours, so the component of `v`, which is all of `G`, is a cycle.
+  have hcyc : G.IsCycles := fun w _ ↦ by rw [ncard_neighborSet, hG.degree_eq]
+  have hn : (G.neighborSet v).Nonempty :=
+    Set.nonempty_of_ncard_ne_zero (by rw [ncard_neighborSet, hG.degree_eq]; simp)
+  obtain ⟨p, hp, hverts⟩ :=
+    hcyc.exists_cycle_toSubgraph_verts_eq_connectedComponentSupp
+      (c := G.connectedComponentMk v) rfl hn
+  have hham : p.IsHamiltonianCycle :=
+    Walk.isHamiltonianCycle_iff_isCycle_and_forall_mem_support.2 ⟨hp, fun w ↦ by
+      rw [← Walk.mem_verts_toSubgraph, hverts, ConnectedComponent.mem_supp_iff,
+        ConnectedComponent.eq]
+      exact hc.preconnected w v⟩
+  have h3 : 3 ≤ Fintype.card V := hham.length_eq ▸ hp.three_le_length
+  -- The cycle is a copy of `cycleGraph n` in `G`, and it uses all `n` edges of `G`.
+  obtain ⟨f⟩ : cycleGraph (Fintype.card V) ⊑ G :=
+    (cycleGraph_isContained_iff h3).2 ⟨v, p, hp, hham.length_eq⟩
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card V = m + 3 := ⟨_, (Nat.sub_add_cancel h3).symm⟩
+  have hreg : (cycleGraph (Fintype.card V)).IsRegularOfDegree 2 := by
+    rw [hm]; exact fun _ ↦ cycleGraph_degree_three_le
+  obtain ⟨e, -⟩ := f.exists_iso_of_card_le (by simp) (by
+    have h1 := hG.two_mul_card_edgeFinset
+    have h2 := hreg.two_mul_card_edgeFinset
+    rw [Fintype.card_fin] at h2
+    omega)
+  exact ⟨e.symm⟩
 
 end SimpleGraph
 
