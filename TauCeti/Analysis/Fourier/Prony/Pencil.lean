@@ -15,8 +15,9 @@ For samples `h n = ∑ j, c j * z j ^ n`, let `H s` have entries `h (s + i + k)`
 Multiplication on the right by the companion matrix of a monic polynomial vanishing at the nodes
 advances the samples by one when the column count is its degree. For the square sections of size
 `M`, the number of terms, this gives `det (ζ • H 0 - H 1) = det (H 0) * ∏ j, (ζ - z j)`.
-With exactly `M` columns and at least `M` rows, the pencil recovers the distinct nodes of a sum
-with nonzero weights. With more columns the coefficient vector of the nodal polynomial lies in
+Over an integral domain, with exactly `M` columns and at least `M` rows, the pencil recovers the
+pairwise distinct nodes when each shifted weight `c j * z j ^ s` is nonzero. With more columns
+the coefficient vector of the nodal polynomial lies in
 the kernel of every section, so the pencil equation holds for every scalar.
 
 ## References
@@ -67,8 +68,9 @@ theorem pronyHankel_mul_companion {p : R[X]} (hp : p.Monic) (hz : ∀ j, p.IsRoo
   simp only [Matrix.mul_apply, pronyHankel, of_apply, Finset.sum_mul]
   rw [Finset.sum_comm]
   refine sum_congr rfl fun j _ ↦ ?_
-  have hrow := congrFun (p.vecMul_companion_of_isRoot hp (hz j)) k
-  change ∑ b : Fin p.natDegree, z j ^ (b : ℕ) * p.companion b k = z j * z j ^ (k : ℕ) at hrow
+  have hrow : ∑ b : Fin p.natDegree, z j ^ (b : ℕ) * p.companion b k = z j * z j ^ (k : ℕ) := by
+    simpa only [vecMul, dotProduct, Pi.smul_apply, smul_eq_mul] using
+      congrFun (p.vecMul_companion_of_isRoot hp (hz j)) k
   calc ∑ b : Fin p.natDegree, c j * z j ^ (s + i.val + b.val) * p.companion b k
       = (c j * z j ^ (s + i.val)) * ∑ b : Fin p.natDegree, z j ^ (b : ℕ) * p.companion b k := by
         simp only [Finset.mul_sum, pow_add, mul_assoc]
@@ -91,8 +93,8 @@ theorem det_smul_pronyHankel_sub {R : Type*} [CommRing R] {M : ℕ} (z c : Fin M
   have hfac : ζ • A - A * p.companion = A * (Matrix.scalar _ ζ - p.companion) := by
     simp [Matrix.mul_sub, Matrix.scalar_apply, ← smul_one_eq_diagonal]
   have hdet := congrArg Matrix.det hfac
-  rw [det_mul, ← Matrix.eval_charpoly, p.charpoly_companion hp, show p.eval ζ = _ from
-    eval_nodal (s := univ) (v := z)] at hdet
+  have heval : p.eval ζ = ∏ j, (ζ - z j) := eval_nodal (s := univ) (v := z)
+  rw [det_mul, ← Matrix.eval_charpoly, p.charpoly_companion hp, heval] at hdet
   dsimp only [A] at hdet
   rwa [pronyHankel_mul_companion c hp hz, hd] at hdet
 
@@ -139,8 +141,16 @@ theorem exists_pronyHankel_eigenvector {R : Type*} [CommRing R] [Nontrivial R] {
     ring
   · simp [p, eval_nodal_at_node (mem_erase.mpr ⟨hij, mem_univ i⟩)]
 
-/-- With exactly as many columns as nodes and at least that many rows, a nonzero vector solves
-the pencil equation exactly at a node, provided all weights at the starting sample are nonzero. -/
+/-- Taking the first `m` rows of a Prony matrix preserves its starting sample. -/
+theorem pronyHankel_submatrix_castLE {R ι : Type*} [Semiring R] [Fintype ι] (z c : ι → R)
+    {m L : ℕ} (hL : m ≤ L) (K s : ℕ) :
+    (pronyHankel z c L K s).submatrix (Fin.castLE hL) id = pronyHankel z c m K s := by
+  ext i k
+  simp only [submatrix_apply, pronyHankel_apply, Fin.val_castLE, id_eq]
+
+/-- Over an integral domain, suppose the nodes are pairwise distinct and every shifted weight
+`c j * z j ^ s` is nonzero. With exactly as many columns as nodes and at least that many rows,
+a nonzero vector solves the pencil equation exactly at a node. -/
 theorem exists_pronyHankel_eigenvector_iff {R : Type*} [CommRing R] [IsDomain R] {M L : ℕ}
     {z : Fin M → R} (c : Fin M → R) (hL : M ≤ L) (hz : Injective z) (s : ℕ)
     (hc : ∀ j, c j * z j ^ s ≠ 0) (ζ : R) :
@@ -150,7 +160,12 @@ theorem exists_pronyHankel_eigenvector_iff {R : Type*} [CommRing R] [IsDomain R]
   · rintro ⟨v, hv, heq⟩
     have hker : (ζ • pronyHankel z c M M s - pronyHankel z c M M (s + 1)) *ᵥ v = 0 := by
       rw [sub_mulVec, smul_mulVec, sub_eq_zero]
-      exact funext fun i ↦ congrFun heq (Fin.castLE hL i)
+      have restrict (t : ℕ) : pronyHankel z c M M t *ᵥ v =
+          (pronyHankel z c L M t *ᵥ v) ∘ Fin.castLE hL := by
+        rw [← pronyHankel_submatrix_castLE z c hL]
+        exact submatrix_mulVec_equiv _ v _ (Equiv.refl _)
+      rw [restrict, restrict]
+      exact congrArg (fun w ↦ w ∘ Fin.castLE hL) heq
     have hn := Matrix.exists_mulVec_eq_zero_iff.mp ⟨v, hv, hker⟩
     rw [det_smul_pronyHankel_sub] at hn
     have hminor : pronyHankel z c M M s =
