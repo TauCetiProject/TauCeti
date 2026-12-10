@@ -170,8 +170,7 @@ in its support has degree `g`. -/
 theorem mem_grade_iff_support_subset (M : BasedChart u Λ B) (d : L →+ G) (g : G)
     (p : QuantumTorus R L u Λ) :
     M.eval p ∈ M.grade d g ↔ ∀ a ∈ ((QuantumTorus.basis u Λ).repr p).support, d a = g := by
-  rw [M.mem_grade_iff_eval_mem, TwistedMonoidAlgebra.gradeByAddHom_eq,
-    TwistedMonoidAlgebra.mem_gradeBy_iff]
+  rw [M.mem_grade_iff_eval_mem, TwistedMonoidAlgebra.mem_gradeByAddHom_iff]
   refine ⟨fun h a ha ↦ ?_, fun h m hm ↦ ?_⟩
   · have ha' : Multiplicative.ofAdd a ∈
         ((TwistedMonoidAlgebra.basis R (Multiplicative L)
@@ -279,17 +278,20 @@ theorem basis_repr_laurentExpansion_decompose_rangeGrading [DecidableEq G]
           (DirectSum.decompose (M.eval.range.grading (M.grade d)) x g : M.eval.range)) a =
       if d a = g then (QuantumTorus.basis u Λ).repr (M.laurentExpansion x) a else 0 := by
   rw [M.laurentExpansion_decompose_rangeGrading]
-  let w : Multiplicative L → G := d ∘ Multiplicative.toAdd
-  have h := DirectSum.map_decompose_shift
-    (TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d)
-    (TwistedMonoidAlgebra.gradeBy R (Multiplicative L) (QuantumTorus.factorSet u Λ) w)
-    (AddMonoidHom.id _) id Function.injective_id
-    (fun i y hy ↦ by rwa [AddMonoidHom.id_apply, id_eq,
-      ← TwistedMonoidAlgebra.gradeByAddHom_eq]) g (M.laurentExpansion x)
-  simp only [AddMonoidHom.id_apply, id_eq] at h
-  rw [h]
-  simpa only [QuantumTorus.basis_repr_apply, w, Function.comp_apply, toAdd_ofAdd] using
-    TwistedMonoidAlgebra.repr_decompose_gradeBy w (M.laurentExpansion x) g (Multiplicative.ofAdd a)
+  simpa only [QuantumTorus.basis_repr_apply] using
+    TwistedMonoidAlgebra.repr_decompose_gradeByAddHom R L (QuantumTorus.factorSet u Λ) d
+      (M.laurentExpansion x) g a
+
+/-- The ambient value of a homogeneous component is independent of the witness that the
+element lies in the chart range, and respects equality of the degree maps. -/
+theorem coe_decompose_rangeGrading_congr [DecidableEq G] (M : BasedChart u Λ B)
+    {d₁ d₂ : L →+ G} (hd : d₁ = d₂) {x : B} (hx₁ hx₂ : x ∈ M.eval.range) (g : G) :
+    ((DirectSum.decompose (M.eval.range.grading (M.grade d₁)) ⟨x, hx₁⟩ g : M.eval.range) : B) =
+      ((DirectSum.decompose (M.eval.range.grading (M.grade d₂)) ⟨x, hx₂⟩ g :
+        M.eval.range) : B) := by
+  subst hd
+  have hx : (⟨x, hx₁⟩ : M.eval.range) = ⟨x, hx₂⟩ := Subtype.ext rfl
+  rw [hx]
 
 /-- Every monomial subalgebra on an additive submonoid is homogeneous in the induced grading
 of the chart range. -/

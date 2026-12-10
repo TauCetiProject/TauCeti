@@ -77,19 +77,19 @@ theorem degreeMutation_single_of_ne (A : ExchangeMatrix row) (k : K)
   simp [matrixMutationLeft_apply_of_ne row A.matrix k 1 j hi, Matrix.one_apply,
     Finsupp.single_apply, eq_comm]
 
+omit [DecidableEq K] [AddCommGroup H] in
+private theorem matrixMutationLeft_mulVec_of_zero (A : ExchangeMatrix row) (k : K)
+    {v : I → ℤ} (hv : v (row k) = 0) : matrixMutationLeft row A.matrix k 1 *ᵥ v = v := by
+  funext i
+  by_cases hi : i = row k <;> simp [matrixMutationLeft_mulVec_apply, hi, hv]
+
 omit [DecidableEq K] in
 /-- Mutating leaves the degree of every exponent vanishing at the mutated row unchanged. -/
 theorem degreeMutation_apply_of_apply_eq_zero (A : ExchangeMatrix row) (k : K)
     (g : (I →₀ ℤ) →ₗ[ℤ] H) {a : I →₀ ℤ} (ha : a (row k) = 0) :
     A.degreeMutation k g a = g a := by
-  conv_lhs => rw [← Finsupp.univ_sum_single a]
-  conv_rhs => rw [← Finsupp.univ_sum_single a]
-  simp only [map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  by_cases hi : i = row k
-  · subst i
-    simp [ha]
-  · rw [← Finsupp.smul_single_one, map_smul, map_smul, A.degreeMutation_single_of_ne k g hi]
+  rw [A.degreeMutation_apply, matrixMutationLeft_mulVec_of_zero A k ha]
+  exact congrArg g (Finsupp.equivFunOnFinite.symm_apply_apply a)
 
 omit [DecidableEq K] in
 /-- The selected coordinate acquires the degree of the inverse old coordinate times
@@ -160,15 +160,10 @@ theorem degreeMutation_mutation_degreeMutation (A : ExchangeMatrix row) (k : K)
   simp only [Finsupp.coe_basisSingleOne]
   by_cases hi : i = row k
   · subst i
-    let v : I → ℤ := fun i ↦ (A.matrix i k)⁺
-    have hv : v (row k) = 0 := by simp [v]
-    have hfix : matrixMutationLeft row A.matrix k 1 *ᵥ v = v := by
-      funext i
-      by_cases hi : i = row k <;> simp [matrixMutationLeft_mulVec_apply, hi, hv]
     rw [degreeMutation_single_self]
     simp only [mutation_matrix, matrixMutation_apply_col, negPart_neg]
-    rw [A.degreeMutation_apply k g (Finsupp.equivFunOnFinite.symm v),
-      Finsupp.coe_equivFunOnFinite_symm, hfix,
+    rw [A.degreeMutation_apply_of_apply_eq_zero k g
+        (a := Finsupp.equivFunOnFinite.symm fun i ↦ (A.matrix i k)⁺) (by simp),
       A.degreeMutation_single_self_of_column_eq_zero k g hg, sub_sub_cancel]
   · rw [degreeMutation_single_of_ne _ _ _ hi, degreeMutation_single_of_ne _ _ _ hi]
 

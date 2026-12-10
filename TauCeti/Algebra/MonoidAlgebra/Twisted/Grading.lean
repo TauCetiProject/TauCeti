@@ -275,6 +275,26 @@ theorem gradeByAddHom_eq {ι : Type*} [AddMonoid ι]
   ext x
   simp [gradeByAddHom, mem_gradeByHom_iff, mem_gradeBy_iff]
 
+/-- An element is homogeneous for an additive weight if every exponent in its support has
+the specified degree. -/
+theorem mem_gradeByAddHom_iff {ι : Type*} [AddMonoid ι]
+    (α : Multiplicative L → Multiplicative L → kˣ) [IsFactorSet α]
+    (w : L →+ ι) (i : ι) (x : twistedMonoidAlgebra k (Multiplicative L) α) :
+    x ∈ gradeByAddHom k L α w i ↔
+      ∀ a ∈ ((basis k (Multiplicative L) α).repr x).support, w a.toAdd = i :=
+  mem_gradeByHom_iff k (Multiplicative L) α _ i x
+
+/-- Homogeneous projection for an additive weight retains exactly the coordinates of the
+specified degree. -/
+theorem repr_decompose_gradeByAddHom {ι : Type*} [DecidableEq ι] [AddMonoid ι]
+    (α : Multiplicative L → Multiplicative L → kˣ) [IsFactorSet α]
+    (w : L →+ ι) (x : twistedMonoidAlgebra k (Multiplicative L) α) (i : ι) (a : L) :
+    (basis k (Multiplicative L) α).repr
+        (decompose (gradeByAddHom k L α w) x i : twistedMonoidAlgebra k (Multiplicative L) α)
+        (Multiplicative.ofAdd a) =
+      if w a = i then (basis k (Multiplicative L) α).repr x (Multiplicative.ofAdd a) else 0 :=
+  repr_decompose_gradeBy (w ∘ Multiplicative.toAdd) x i (Multiplicative.ofAdd a)
+
 /-- Under `addMonoidAlgebraEquiv`, the fiber grading of the trivial-twist algebra matches
 `AddMonoidAlgebra.gradeBy`. -/
 @[simp]

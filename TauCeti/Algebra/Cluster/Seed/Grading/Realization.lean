@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import TauCeti.Algebra.Cluster.Seed.Grading.Word
 public import TauCeti.RingTheory.GradedAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Generators
@@ -40,11 +39,12 @@ variable {𝕂 R I K A B H : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [
   [DecidableEq I] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
   [AddCommGroup H] [DecidableEq H] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
 
+omit [DecidableEq H] in
 /-- If every initial coordinate of `s` lifts to a homogeneous element of `𝒜` of degree `g eᵢ`,
 then every initial monomial with nonnegative exponents lifts to a homogeneous element of `𝒜` of
 degree `g a`. -/
 theorem exists_mem_grade_of_nonneg (s : Seed c row u B) {𝒜 : H → Submodule R A}
-    [GradedAlgebra 𝒜] (ι : A →ₐ[R] B) (g : (I →₀ ℤ) →ₗ[ℤ] H)
+    [SetLike.GradedMonoid 𝒜] (ι : A →ₐ[R] B) (g : (I →₀ ℤ) →ₗ[ℤ] H)
     (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
       ι x = (s.chart.monomial (Finsupp.single i 1) : B))
     {a : I →₀ ℤ} (ha : ∀ i, 0 ≤ a i) :
@@ -77,16 +77,6 @@ theorem exists_mem_grade_of_nonneg (s : Seed c row u B) {𝒜 : H → Submodule 
       · rw [Finset.sum_insert hi, map_smul, map_mul, hze, hye, s.chart.val_monomial_mul,
           smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
   simpa only [Finsupp.univ_sum_single] using hfin Finset.univ
-
-private theorem mem_nonZeroDivisorsLeft_of_injective_eq_unit (s : Seed c row u B)
-    (ι : A →ₐ[R] B) (hι : Function.Injective ι) {x : A} {e : I →₀ ℤ}
-    (hx : ι x = (s.chart.monomial e : B)) :
-    x ∈ nonZeroDivisorsLeft A :=
-  (mem_nonZeroDivisorsLeft_iff A).mpr fun y hy ↦ hι <| by
-    have hmul : (s.chart.monomial e : B) * ι y = (s.chart.monomial e : B) * 0 := by
-      rw [← hx, ← map_mul, hy, map_zero, mul_zero]
-    rw [map_zero]
-    exact (s.chart.monomial e).mul_right_inj.mp hmul
 
 /-- Along a single seed mutation, if every initial coordinate of `s` lifts to a homogeneous element
 of `𝒜` and the new coordinate lies in `ι.range`, then every coordinate of `t` lifts to a
@@ -133,7 +123,10 @@ theorem IsMutation.exists_mem_grade_coordinate [DecidableEq K] {s t : Seed c row
     refine ⟨y, ?_, hy⟩
     have hxy : xk * y = zsum := hι hιz.symm
     exact TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft 𝒜 hxk_mem
-      (s.mem_nonZeroDivisorsLeft_of_injective_eq_unit ι hι hxk_eq) (hxy ▸ hz_mem)
+      (mem_nonZeroDivisors_of_injective (f := ι) hι
+        (hxk_eq.symm ▸ (s.chart.monomial e).isUnit.mem_nonZeroDivisors :
+          ι xk ∈ nonZeroDivisors B)).1
+      (hxy ▸ hz_mem)
   · rw [h.coordinate_eq_of_ne i hi, ExchangeMatrix.degreeMutation_single_of_ne _ _ _ hi]
     exact hcoord i
 
@@ -155,7 +148,7 @@ theorem IsMutationWord.exists_mem_grade_coordinate [DecidableEq K] {s t : Seed c
     rw [ExchangeMatrix.degreeMutationWord_cons, ← hab.exchange_eq]
     refine ih (hg.mutation hab) (fun x hx ↦ hvar ?_) ?_
     · exact (hab.step.reachable.clusterVariables_eq ▸ hx)
-    · exact hab.exists_mem_grade_coordinate ι hι (hg.apply k) hcoord
+    · exact hab.exists_mem_grade_coordinate ι hι ((a.isGrading_iff g).mp hg k) hcoord
         (hvar (mutable_coordinate_mem_clusterVariables hab.step.reachable k))
 
 /-- If the coordinate `j` lifts to a homogeneous element of `𝒜` and its inverse lies in
@@ -176,7 +169,9 @@ theorem exists_mem_grade_inv_coordinate (s : Seed c row u B) {𝒜 : H → Submo
     rw [← map_add, add_neg_cancel, map_zero, hmul]
     exact SetLike.one_mem_graded 𝒜
   exact ⟨y, TauCeti.GradedAlgebra.mem_of_mul_mem_add_of_mem_nonZeroDivisorsLeft 𝒜 hxj_mem
-    (s.mem_nonZeroDivisorsLeft_of_injective_eq_unit ι hι hxj_eq) hone, hy⟩
+    (mem_nonZeroDivisors_of_injective (f := ι) hι
+      (hxj_eq.symm ▸ (s.chart.monomial (Finsupp.single j 1)).isUnit.mem_nonZeroDivisors :
+        ι xj ∈ nonZeroDivisors B)).1 hone, hy⟩
 
 end Lifts
 
@@ -185,45 +180,6 @@ section GradedHom
 variable {𝕂 R I K A B H : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] [DecidableEq K] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
   [AddCommGroup H] [DecidableEq H] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-
-private noncomputable def clusterGen (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) :
-    ((Σ _p : {p : List K × Seed c row u B // s.IsMutationWord p.1 p.2}, K) ⊕
-      {i : I // i ∉ Set.range row} ⊕ S) → s.clusterAlgebra S :=
-  Sum.elim
-    (fun ⟨⟨⟨_, t⟩, hw⟩, k⟩ ↦ ⟨(t.chart.monomial (Finsupp.single (row k) 1) : B),
-      mutable_coordinate_mem_clusterAlgebra hw.reachable S k⟩)
-    (Sum.elim
-      (fun j ↦ ⟨(s.chart.monomial (Finsupp.single j.val 1) : B),
-        s.frozen_coordinate_mem_clusterAlgebra S j⟩)
-      (fun j ↦ ⟨(((s.chart.monomial (Finsupp.single j.val.val 1))⁻¹ : Bˣ) : B),
-        s.inv_frozen_mem_clusterAlgebra S j.property⟩))
-
-private theorem adjoin_clusterGen_eq_top (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) :
-    Algebra.adjoin R (Set.range (s.clusterGen S)) = ⊤ := by
-  have hgen : Set.range (s.clusterGen S) = (s.clusterAlgebra S).val ⁻¹'
-      (s.clusterVariables ∪
-        Set.range (fun j : {i : I // i ∉ Set.range row} ↦
-          (s.chart.monomial (Finsupp.single j.val 1) : B)) ∪
-        (fun j : {i : I // i ∉ Set.range row} ↦
-          (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)) '' S) := by
-    ext x
-    simp only [Set.mem_range, Set.mem_preimage, Set.mem_union, mem_clusterVariables_iff,
-      Set.mem_image, Subalgebra.val_apply]
-    constructor
-    · rintro ⟨(⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j), rfl⟩
-      · exact Or.inl (Or.inl ⟨t, hw.reachable, k, rfl⟩)
-      · exact Or.inl (Or.inr ⟨j, rfl⟩)
-      · exact Or.inr ⟨j.val, j.property, rfl⟩
-    · rintro ((⟨t, ht, k, hk⟩ | ⟨j, hj⟩) | ⟨j, hj, hjx⟩)
-      · obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
-        exact ⟨Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩, Subtype.ext hk.symm⟩
-      · exact ⟨Sum.inr (Sum.inl j), Subtype.ext hj⟩
-      · exact ⟨Sum.inr (Sum.inr ⟨j, hj⟩), Subtype.ext hjx⟩
-  rw [hgen, ← s.comap_clusterAlgebra_eq_adjoin S le_rfl]
-  ext x
-  simp [Subalgebra.mem_comap]
 
 /-- When every cluster variable lies in the upper cluster algebra and every initial coordinate lifts
 to a homogeneous element of `𝒜`, the realization homomorphism `s.realizeClusterAlgebra` preserves
@@ -241,22 +197,10 @@ theorem realizeClusterAlgebra_mem_grade_of_subset {s : Seed c row u B}
     s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
       hinv x ∈ 𝒜 d := by
   have := clusterAlgebraGradedAlgebraOfSubset hg hU S
-  let deg : ((Σ _p : {p : List K × Seed c row u B // s.IsMutationWord p.1 p.2}, K) ⊕
-      {i : I // i ∉ Set.range row} ⊕ S) → H := Sum.elim
-    (fun ⟨⟨⟨w, _⟩, _⟩, k⟩ ↦ s.state.exchange.degreeMutationWord g w (Finsupp.single (row k) 1))
-    (Sum.elim (fun j ↦ g (Finsupp.single j.val 1)) (fun j ↦ g (-Finsupp.single j.val.val 1)))
   let φ := s.realizeClusterAlgebra S ι hι hvar
     (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩) hinv
-  refine φ.map_mem_of_adjoin_range_eq_top (e := s.clusterGen S) (deg := deg)
-    (s.adjoin_clusterGen_eq_top S) ?_ ?_ hx
-  · rintro (⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j) <;> dsimp only [clusterGen, deg, Sum.elim_inl, Sum.elim_inr]
-    · rw [Subalgebra.mem_grading_iff, hw.mem_grade_iff_of_mem_upperClusterAlgebra hg
-        (hU (mutable_coordinate_mem_clusterVariables hw.reachable k))]
-      exact t.chart.monomial_mem_grade _ _
-    · rw [Subalgebra.mem_grading_iff]
-      exact s.chart.monomial_mem_grade g.toAddMonoidHom _
-    · simp only [Subalgebra.mem_grading_iff, s.chart.monomial_inv s.isAlt]
-      exact s.chart.monomial_mem_grade g.toAddMonoidHom _
+  refine φ.map_mem_of_adjoin_range_eq_top (e := s.clusterGen S) (deg := s.clusterGenDegree S g)
+    (s.adjoin_clusterGen_eq_top S) (s.clusterGen_mem_grade hg hU S) ?_ hx
   · rintro (⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j)
     · obtain ⟨a, ha, hae⟩ := hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
       have heq : φ (s.clusterGen S (Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩)) = a := hι (by

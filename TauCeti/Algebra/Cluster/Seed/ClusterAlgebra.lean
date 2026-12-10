@@ -268,24 +268,6 @@ theorem clusterAlgebra_def (s : Seed c row u B) (S : Set {i : I // i ∉ Set.ran
           (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)) '' S) :=
   (rfl)
 
-/-- Inside any subalgebra containing the cluster algebra, the preimages of its generators
-adjoin to the preimage of the cluster algebra. -/
-theorem comap_clusterAlgebra_eq_adjoin (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {T : Subalgebra R B} (hT : s.clusterAlgebra S ≤ T) :
-    (s.clusterAlgebra S).comap T.val = Algebra.adjoin R
-      (T.val ⁻¹' (s.clusterVariables ∪
-        Set.range (fun j : {i : I // i ∉ Set.range row} ↦
-          (s.chart.monomial (Finsupp.single j.val 1) : B)) ∪
-        (fun j : {i : I // i ∉ Set.range row} ↦
-          (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)) '' S)) := by
-  refine (Subalgebra.map_injective (f := T.val) Subtype.val_injective) ?_
-  rw [Subalgebra.map_comap_eq_self (by simpa only [Subalgebra.range_val] using hT),
-    AlgHom.map_adjoin, Set.image_preimage_eq_of_subset, s.clusterAlgebra_def]
-  intro x hx
-  apply (AlgHom.mem_range T.val).mp
-  rw [Subalgebra.range_val]
-  exact hT (s.clusterAlgebra_def S ▸ Algebra.subset_adjoin hx)
-
 /-- The generators characterize containment of the cluster algebra. -/
 theorem clusterAlgebra_le_iff (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
     (A : Subalgebra R B) :
@@ -357,6 +339,57 @@ theorem inv_frozen_mem_clusterAlgebra (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) {j : {i : I // i ∉ Set.range row}} (hj : j ∈ S) :
     (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ s.clusterAlgebra S :=
   ((s.clusterAlgebra_le_iff S _).mp le_rfl).2.2 j hj
+
+/-- Indices for the reachable mutable coordinates, frozen coordinates and selected frozen
+inverses generating a cluster algebra. -/
+abbrev ClusterGenIndex (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row}) :=
+  (Σ _p : {p : List K × Seed c row u B // s.IsMutationWord p.1 p.2}, K) ⊕
+    {i : I // i ∉ Set.range row} ⊕ S
+
+/-- The generating coordinates and selected inverses of a cluster algebra, indexed using
+admitted words for the reachable mutable coordinates. -/
+@[expose]
+noncomputable def clusterGen (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) : s.ClusterGenIndex S → s.clusterAlgebra S :=
+  Sum.elim
+    (fun ⟨⟨⟨_, t⟩, hw⟩, k⟩ ↦ ⟨(t.chart.monomial (Finsupp.single (row k) 1) : B),
+      mutable_coordinate_mem_clusterAlgebra hw.reachable S k⟩)
+    (Sum.elim
+      (fun j ↦ ⟨(s.chart.monomial (Finsupp.single j.val 1) : B),
+        s.frozen_coordinate_mem_clusterAlgebra S j⟩)
+      (fun j ↦ ⟨(((s.chart.monomial (Finsupp.single j.val.val 1))⁻¹ : Bˣ) : B),
+        s.inv_frozen_mem_clusterAlgebra S j.property⟩))
+
+/-- The indexed family enumerates exactly the generators from `clusterAlgebra_def`, viewed
+as elements of the cluster algebra. -/
+theorem range_clusterGen (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    Set.range (s.clusterGen S) = (s.clusterAlgebra S).val ⁻¹'
+      (s.clusterVariables ∪
+        Set.range (fun j : {i : I // i ∉ Set.range row} ↦
+          (s.chart.monomial (Finsupp.single j.val 1) : B)) ∪
+        (fun j : {i : I // i ∉ Set.range row} ↦
+          (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B)) '' S) := by
+  ext x
+  simp only [Set.mem_range, Set.mem_preimage, Set.mem_union, mem_clusterVariables_iff,
+    Set.mem_image, Subalgebra.val_apply]
+  constructor
+  · rintro ⟨(⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j), rfl⟩
+    · exact Or.inl (Or.inl ⟨t, hw.reachable, k, rfl⟩)
+    · exact Or.inl (Or.inr ⟨j, rfl⟩)
+    · exact Or.inr ⟨j.val, j.property, rfl⟩
+  · rintro ((⟨t, ht, k, hk⟩ | ⟨j, hj⟩) | ⟨j, hj, hjx⟩)
+    · obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ht
+      exact ⟨Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩, Subtype.ext hk.symm⟩
+    · exact ⟨Sum.inr (Sum.inl j), Subtype.ext hj⟩
+    · exact ⟨Sum.inr (Sum.inr ⟨j, hj⟩), Subtype.ext hjx⟩
+
+/-- The indexed family generates the whole cluster algebra. -/
+theorem adjoin_clusterGen_eq_top (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) :
+    Algebra.adjoin R (Set.range (s.clusterGen S)) = ⊤ := by
+  rw [s.range_clusterGen S, s.clusterAlgebra_def S]
+  exact Algebra.adjoin_adjoin_coe_preimage
 
 /-- Every monomial of a reachable seed with nonnegative mutable exponents belongs to the cluster
 algebra with all frozen coordinates inverted. -/
