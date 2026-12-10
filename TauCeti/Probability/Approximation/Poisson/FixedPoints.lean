@@ -28,7 +28,7 @@ distance of two probability measures is at most `2`).
 The mass at `j ≤ n` is `(numDerangements (n - j) / (n - j)!) / j!`, and the proportion of
 derangements differs from `exp (-1)` by at most `1 / (n - j + 1)!`. These differences add up to
 `(2 ^ (n + 1) - 1) / (n + 1)!`, and the Poisson mass above `n` is at most `1 / (n + 1)!`
-(`TauCeti.Probability.tsum_poissonMeasure_one_real_singleton_add_le`).
+(`TauCeti.Probability.tsum_poissonMeasure_real_singleton_add_le`).
 
 ## Main statements
 
@@ -117,6 +117,8 @@ theorem tvDist_fixedPoints_le :
       abs_of_nonneg measureReal_nonneg]
   have h₃ := Nat.sum_range_one_div_factorial_mul_factorial (K := ℝ) (n + 1)
   rw [sum_range_succ, Nat.sub_self, Nat.factorial_zero, Nat.cast_one, mul_one] at h₃
-  linarith [tsum_poissonMeasure_one_real_singleton_add_le n]
+  have h₄ := tsum_poissonMeasure_real_singleton_add_le 1 n
+  rw [NNReal.coe_one, one_pow] at h₄
+  linarith
 
 end TauCeti.Probability
