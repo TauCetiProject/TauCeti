@@ -15,7 +15,9 @@ public import Mathlib.Data.Set.Pairwise.Basic
 At a point `x ∈ t i`, a finite product `∏ j ∈ s, (t j).mulIndicator (f j) x` over pairwise disjoint
 sets `t j` reduces to its `i`-th factor `f i x`, since every other factor is `1`
 (`Finset.prod_mulIndicator_apply_of_mem`). Additively, a sum of indicators of pairwise disjoint
-sets takes at `x ∈ t i` the value of its `i`-th summand (`Finset.sum_indicator_apply_of_mem`).
+sets takes at `x ∈ t i` the value of its `i`-th summand (`Finset.sum_indicator_apply_of_mem`),
+and at a point outside all of the sets it is `0`; `Finset.sum_indicator_apply_eq_or` packages the
+two cases.
 For the fibres of a map `a` into a finite type, the sum over all labels takes at `x` the value of
 the summand labelled `a x` (`Finset.sum_indicator_preimage_singleton_apply`).
 A product over `s` of the multiplicative indicator of a preimage `q ⁻¹' S` regroups along the
@@ -49,6 +51,22 @@ theorem prod_mulIndicator_apply_of_mem {s : Finset ι} {t : ι → Set κ}
     (f : ι → κ → β) : ∏ j ∈ s, (t j).mulIndicator (f j) x = f i x := by
   rw [prod_eq_single_of_mem i hi fun j hj hji ↦ mulIndicator_of_notMem
     (Set.disjoint_left.1 (hs hi hj hji.symm) hx) _, mulIndicator_of_mem hx]
+
+/-- On a family of pairwise disjoint sets, a point lies in at most one of them: either some
+`x ∈ t i` and every product of multiplicative indicators takes at `x` the value of its `i`-th
+factor, or every such product is `1` at `x`. -/
+@[to_additive /-- On a family of pairwise disjoint sets, a point lies in at most one of them:
+either some `x ∈ t i` and every sum of indicators takes at `x` the value of its `i`-th summand, or
+every such sum is `0` at `x`. -/]
+theorem prod_mulIndicator_apply_eq_or {s : Finset ι} {t : ι → Set κ}
+    (hs : (s : Set ι).PairwiseDisjoint t) (x : κ) :
+    (∃ i ∈ s, x ∈ t i ∧ ∀ f : ι → κ → β, ∏ j ∈ s, (t j).mulIndicator (f j) x = f i x) ∨
+      ∀ f : ι → κ → β, ∏ j ∈ s, (t j).mulIndicator (f j) x = 1 := by
+  by_cases hx : ∃ i ∈ s, x ∈ t i
+  · obtain ⟨i, hi, hxi⟩ := hx
+    exact .inl ⟨i, hi, hxi, prod_mulIndicator_apply_of_mem hs hi hxi⟩
+  · push Not at hx
+    exact .inr fun f ↦ prod_eq_one fun i hi ↦ mulIndicator_of_notMem (hx i hi) _
 
 /-- A product over all labels `i` of the multiplicative indicators of the fibres `a ⁻¹' {i}`, each
 carrying its own function, takes at `x` the value of the function of the fibre containing `x`. -/

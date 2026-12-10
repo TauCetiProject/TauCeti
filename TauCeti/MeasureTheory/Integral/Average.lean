@@ -36,7 +36,8 @@ exceeds `c`. No integrability assumption is needed, since otherwise the integral
 Hölder's inequality also bounds the average by the `Lᵖ` seminorm on the set, with the
 normalizing factor `μ s ^ (-1/p)`, and bounds its `q`-th power by `(μ s)⁻¹ ∫⁻_s ‖f‖ₑ ^ q`.
 These estimates hold for arbitrary sets, including zero or infinite measure, with only the
-exponent restrictions `1 ≤ p ≤ ∞` or `1 ≤ q`.
+exponent restrictions `1 ≤ p ≤ ∞` or `1 ≤ q`. Summed over finitely many pairwise disjoint
+measurable cells `A i`, the `∫⁻` form gives `∑ i, μ (A i) ‖⨍_{A i} f‖ₑ ^ q ≤ ∫⁻ ‖f‖ₑ ^ q`.
 
 Jensen's inequality holds for powers of lower and Bochner averages, and for a function that is
 convex and monotone on a half-line `[a, ∞)` applied to an integrable function that is almost
@@ -58,6 +59,11 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   `g`, `Φ ∘ g` are integrable; it rests on `ConvexOn.continuousOn_Ici_of_monotoneOn`.
 * `TauCeti.enorm_setAverage_rpow_le`, `TauCeti.enorm_setAverage_le`: Hölder's bounds on an
   average over an arbitrary set, in `∫⁻` and `Lᵖ` form.
+* `TauCeti.sum_measure_mul_eNorm_setAverage_rpow_le`: replacing a function by its averages on
+  finitely many pairwise disjoint measurable cells does not increase `∫⁻ ‖f‖ₑ ^ r`, `1 ≤ r`.
+* `TauCeti.setAverage_indicatorConstLp_self`, `TauCeti.setAverage_indicatorConstLp_of_disjoint`:
+  the average of an indicator class `𝟙_t x` over `t` is `x`, and over a set disjoint from `t` is
+  `0`.
 * `TauCeti.enorm_setAverage_le_setLAverage`: the extended norm of an average over a set is at most
   the average of the extended norm over the set.
 * `TauCeti.measure_mul_enorm_setAverage_le`: the measure of a set times the extended norm of the
@@ -267,6 +273,50 @@ theorem enorm_setAverage_le (hp : 1 ≤ p) :
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp' hf.aestronglyMeasurable, one_div]
 
 end Holder
+
+section Cells
+
+variable {α ι X : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup X]
+  [NormedSpace ℝ X]
+
+/-- **Averaging over disjoint cells.** For finitely many pairwise disjoint measurable sets `A i`
+and `1 ≤ r`, the sum over the cells of `μ (A i) ‖⨍_{A i} f‖ₑ ^ r` is at most `∫⁻ ‖f‖ₑ ^ r`.
+No integrability of `f` and no finiteness of the measures is needed. -/
+theorem sum_measure_mul_eNorm_setAverage_rpow_le [Fintype ι] {A : ι → Set α}
+    (hA : ∀ i, MeasurableSet (A i))
+    (hd : Pairwise (Function.onFun Disjoint A)) {r : ℝ} (hr : 1 ≤ r) (f : α → X) :
+    ∑ i, μ (A i) * ‖⨍ x in A i, f x ∂μ‖ₑ ^ r ≤ ∫⁻ x, ‖f x‖ₑ ^ r ∂μ := by
+  calc ∑ i, μ (A i) * ‖⨍ x in A i, f x ∂μ‖ₑ ^ r
+      ≤ ∑ i, ∫⁻ x in A i, ‖f x‖ₑ ^ r ∂μ := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        calc μ (A i) * ‖⨍ x in A i, f x ∂μ‖ₑ ^ r
+            ≤ μ (A i) * ((μ (A i))⁻¹ * ∫⁻ x in A i, ‖f x‖ₑ ^ r ∂μ) := by
+              gcongr
+              exact enorm_setAverage_rpow_le hr
+          _ ≤ ∫⁻ x in A i, ‖f x‖ₑ ^ r ∂μ := by
+              rw [← mul_assoc]
+              exact mul_le_of_le_one_left' (ENNReal.mul_inv_le_one _)
+    _ = ∫⁻ x in ⋃ i, A i, ‖f x‖ₑ ^ r ∂μ := by
+        rw [lintegral_iUnion hA hd, tsum_fintype]
+    _ ≤ ∫⁻ x, ‖f x‖ₑ ^ r ∂μ := setLIntegral_le_lintegral _ _
+
+/-- The average over a set `s` of finite positive measure of the indicator class `𝟙_s x` is `x`. -/
+theorem setAverage_indicatorConstLp_self [CompleteSpace X] {q : ℝ≥0∞} {s : Set α}
+    (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (hμs₀ : μ s ≠ 0) (x : X) :
+    ⨍ a in s, (indicatorConstLp q hs hμs x : Lp X q μ) a ∂μ = x := by
+  rw [setAverage_congr_fun hs (indicatorConstLp_coeFn.mono fun a ha has ↦
+      ha.trans (Set.indicator_of_mem has _)),
+    setAverage_const hμs₀ hμs]
+
+/-- The average over a set `s` of the indicator class `𝟙_t x` of a set disjoint from `s` is `0`. -/
+theorem setAverage_indicatorConstLp_of_disjoint {q : ℝ≥0∞} {s t : Set α} (hs : MeasurableSet s)
+    (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (hst : Disjoint s t) (x : X) :
+    ⨍ a in s, (indicatorConstLp q ht hμt x : Lp X q μ) a ∂μ = 0 := by
+  rw [setAverage_congr_fun hs (indicatorConstLp_coeFn.mono fun a ha has ↦
+      ha.trans (Set.indicator_of_notMem (Set.disjoint_left.1 hst has) _))]
+  simp
+
+end Cells
 
 section LAverage
 

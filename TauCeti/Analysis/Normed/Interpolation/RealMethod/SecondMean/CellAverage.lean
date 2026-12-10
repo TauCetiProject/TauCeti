@@ -11,7 +11,10 @@ import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.CellAverage
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Integral.Average
 
 /-!
 # The second mean of simple functions in the Bochner couple: the lower bound
@@ -31,8 +34,9 @@ interpolation of Bochner spaces where the two integrals are interchanged.
 ## The argument
 
 Averaging over a cell `A i` of positive measure, `f ↦ ⨍_{A i} f`, is a compatible pair of
-contractions from the Bochner couple to `(X₀, X₁)` taking `∑ j, 𝟙_{A j} x j` to `x i`. Applied to a
-mean representation `u` of the simple function, it gives mean representations `uᵢ` of the `x i`.
+bounded linear maps from the Bochner couple to `(X₀, X₁)` taking `∑ j, 𝟙_{A j} x j` to `x i`.
+Applied to a mean representation `u` of the simple function, it gives mean representations `uᵢ`
+of the `x i`.
 By the product formula for the second mean, `M(x i) ≤ aᵢ ^ (1 - θ) bᵢ ^ θ`, where `aᵢ` and `bᵢ` are
 the two weighted norms of `uᵢ`. Hölder's inequality in `Lᵖ(μ)` reduces the claim to bounding the
 `L^{p₀}(μ)` norm of the cell function of the `aᵢ` by the first weighted norm of `u`, and likewise
@@ -206,8 +210,7 @@ theorem eLpNorm_sum_indicator_secondMean_le [Fintype ι] (hθ : θ ∈ Ioo 0 1)
   refine le_iInf₂ fun u hu ↦ ?_
   have hcell (c : ι → ℝ≥0∞) :
       AEStronglyMeasurable (fun s ↦ ∑ i, (A i).indicator (fun _ ↦ c i) s) μ :=
-    (Finset.measurable_fun_sum _ fun i _ ↦
-      measurable_const.indicator (hA i)).aestronglyMeasurable
+    (measurable_sum_indicator_const (fun i _ ↦ hA i) c).aestronglyMeasurable
   have hnull : ∀ᵐ s ∂μ, ∀ i, μ (A i) = 0 → s ∉ A i := by
     refine ae_all_iff.2 fun i ↦ ?_
     by_cases hi : μ (A i) = 0
@@ -220,13 +223,11 @@ theorem eLpNorm_sum_indicator_secondMean_le [Fintype ι] (hθ : θ ∈ Ioo 0 1)
     (hcell fun i ↦ C.meanENormSnd θ p₁ fun t ↦ C.interSetAverage p₀ p₁ hμA i (u t)) ?_).trans ?_
   · filter_upwards [hnull] with s hs
     simp only [eNorm_eq_self]
-    by_cases hs' : ∃ j, s ∈ A j
-    · obtain ⟨j, hj⟩ := hs'
-      simp only [Finset.sum_indicator_apply_of_mem hpd (Finset.mem_univ j) hj]
+    rcases Finset.sum_indicator_apply_eq_or (β := ℝ≥0∞) hpd s with ⟨j, -, hj, h⟩ | h
+    · simp only [h]
       exact secondMean_le_rpow_mul_rpow hθ hp₀ hp₁
         (hu.interSetAverage hA hμA hd fun h ↦ hs j h hj)
-    · push Not at hs'
-      simp [indicator_of_notMem (hs' _)]
+    · simp [h]
   · gcongr
     · exact sub_nonneg.2 hθ.2.le
     · exact eLpNorm_sum_indicator_meanENormFst_le hA hμA hd hu.aestronglyMeasurable
