@@ -22,6 +22,7 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
@@ -40,6 +41,8 @@ consequently a law on `ℕ` is determined by its generating function near `0`.
 * `TauCeti.Probability.pgf` — the probability-generating function.
 * `TauCeti.Probability.pgf_dirac` — the probability-generating function of a natural-number-valued
   statistic under a Dirac measure.
+* `TauCeti.Probability.pgf_apply_eq_self_of_measure_singleton_eq_one` — for the point mass at `1`,
+  the probability-generating function is the identity.
 * `TauCeti.Probability.pgf_exp` — evaluation at `exp t` is a moment-generating function, and
   `TauCeti.Probability.mgf_id_map_natCast` restates this for the real cast of a law on `ℕ`.
 * `TauCeti.Probability.integrable_pow_of_abs_le_one` — on `[-1, 1]` the integrand is
@@ -160,6 +163,12 @@ measure is a monomial. -/
 theorem pgf_dirac [MeasurableSingletonClass Ω] (X : Ω → ℕ) (ω : Ω) (z : ℝ) :
     pgf X (Measure.dirac ω) z = z ^ X ω := by
   simp [pgf_def]
+
+/-- The generating function of the point mass at `1` is the identity. -/
+theorem pgf_apply_eq_self_of_measure_singleton_eq_one {ν : Measure ℕ}
+    [IsProbabilityMeasure ν] (h1 : ν {1} = 1) (t : ℝ) : pgf id ν t = t := by
+  rw [Measure.eq_dirac_of_measure_singleton_eq_one h1]
+  simp
 
 /-- The probability-generating function can be computed on the law of the random variable. -/
 theorem pgf_map {X : Ω → ℕ} (hX : AEMeasurable X μ) (t : ℝ) :

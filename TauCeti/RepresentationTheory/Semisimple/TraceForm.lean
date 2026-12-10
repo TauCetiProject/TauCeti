@@ -56,10 +56,16 @@ example above.
   on the span makes the span a semisimple ring and the representation semisimple**, in any
   characteristic; `Matrix.isSemisimpleRepresentation_of_nondegenerate` for matrices, through
   `Matrix.forall_eq_zero_of_forall_trace_mul_eq_zero_toLinAlgEquiv'_comp_iff`.
+* `Matrix.eq_zero_of_mem_span_of_forall_mul_mul_eq_zero`: over a reduced commutative ring, a family
+  of matrices with nondegenerate trace pairing on its span has semiprime span.
+* `Matrix.forall_eq_zero_of_forall_trace_mul_eq_zero_smul_transpose`: the trace pairing stays
+  nondegenerate on the span of a twisted contragredient `g ↦ χ(g)^k • ᵀr(g⁻¹)`.
 * `Representation.isSemisimpleRepresentation_iff_forall_eq_zero_of_forall_trace_mul_eq_zero` and
   `Matrix.isSemisimpleRepresentation_iff_forall_eq_zero_of_forall_trace_mul_eq_zero`: **in
   characteristic zero, a finite-dimensional representation is semisimple exactly when its trace
   pairing is nondegenerate on its span.**
+* `Matrix.isSemisimpleRepresentation_of_span_range_eq_top`: a matrix representation whose image
+  spans the matrix algebra is semisimple, in any characteristic.
 * `Representation.not_forall_eq_zero_of_forall_trace_mul_eq_zero_trivial`: the trace pairing of
   a nonzero trivial representation whose dimension vanishes in `k` is degenerate.
 
@@ -207,6 +213,42 @@ theorem eq_zero_of_mem_span_of_forall_trace_mul_eq_zero {K G m : Type*} [Field K
   (forall_eq_zero_of_forall_trace_mul_eq_zero_toLinAlgEquiv'_comp_iff r).mp
     (fun _ hf ↦ Representation.eq_zero_of_mem_span_of_forall_trace_mul_eq_zero _ hf) M hM htr
 
+/-- **A nondegenerate trace pairing makes the span semiprime**, over any reduced commutative ring:
+if no nonzero `M` in the span of a family `v` of matrices has `tr(M v(i)) = 0` for every `i`, then
+an element `x` of that span with `x * v i * x = 0` for every `i` is zero, since each `x * v i` is
+then nilpotent and so has trace zero. -/
+theorem eq_zero_of_mem_span_of_forall_mul_mul_eq_zero {R ι m : Type*} [CommRing R] [IsReduced R]
+    [Fintype m] {v : ι → Matrix m m R}
+    (hv : ∀ M ∈ Submodule.span R (Set.range v), (∀ i, (M * v i).trace = 0) → M = 0)
+    {x : Matrix m m R} (hx : x ∈ Submodule.span R (Set.range v)) (h : ∀ i, x * v i * x = 0) :
+    x = 0 := by
+  classical
+  exact hv x hx fun i ↦ (isNilpotent_trace_of_isNilpotent
+    ⟨2, by rw [pow_two, ← mul_assoc, h i, zero_mul]⟩).eq_zero
+
+/-- **The trace pairing on the span of a twisted contragredient.** Let `χ : G →* R` be a character
+of a group and `k ∈ ℕ`. If no nonzero `M` in the span of a family `r : G → Matrix m m R` has
+`tr(M r(g)) = 0` for every `g`, the same holds for the family `g ↦ χ(g)^k • ᵀr(g⁻¹)`: the transpose
+of an element of its span lies in the span of `r`. -/
+theorem forall_eq_zero_of_forall_trace_mul_eq_zero_smul_transpose {R G m : Type*} [CommSemiring R]
+    [Group G] [Fintype m] (χ : G →* R) (k : ℕ) (r : G → Matrix m m R)
+    (hr : ∀ M ∈ Submodule.span R (Set.range r), (∀ g, (M * r g).trace = 0) → M = 0) :
+    ∀ M ∈ Submodule.span R (Set.range fun g ↦ χ g ^ k • (r g⁻¹)ᵀ),
+      (∀ g, (M * (χ g ^ k • (r g⁻¹)ᵀ)).trace = 0) → M = 0 := by
+  intro M hM hMtr
+  have hle : Submodule.span R (Set.range fun g ↦ χ g ^ k • (r g⁻¹)ᵀ) ≤
+      (Submodule.span R (Set.range r)).comap (transposeLinearEquiv m m R R).toLinearMap := by
+    rw [Submodule.span_le]
+    rintro _ ⟨g, rfl⟩
+    simpa using Submodule.smul_mem _ (χ g ^ k) (Submodule.subset_span (Set.mem_range_self g⁻¹))
+  rw [← transpose_eq_zero]
+  refine hr Mᵀ (hle hM) fun g ↦ ?_
+  have hg := hMtr g⁻¹
+  simp only [inv_inv, mul_smul_comm, trace_smul, smul_eq_mul] at hg
+  -- `tr (ᵀM * r g) = tr (M * ᵀr g)`, which vanishes as `χ(g⁻¹)^k` is a unit
+  simpa only [transpose_transpose] using (trace_transpose_mul M (r g)ᵀ).trans
+    ((((Group.isUnit g⁻¹).map χ).pow k).mul_right_eq_zero.mp hg)
+
 variable {K G m : Type*} [Field K] [Monoid G] [Fintype m] [DecidableEq m]
 
 /-- **A nondegenerate trace pairing makes a matrix representation semisimple**, in every
@@ -218,6 +260,22 @@ theorem isSemisimpleRepresentation_of_nondegenerate (r : G →* Matrix m m K)
       ((Matrix.toLinAlgEquiv' (R := K) (n := m)).toMonoidHom.comp r) :=
   Representation.isSemisimpleRepresentation_of_nondegenerate _
     ((forall_eq_zero_of_forall_trace_mul_eq_zero_toLinAlgEquiv'_comp_iff r).mpr hr)
+
+/-- **A matrix representation whose image spans the matrix algebra is semisimple**, in every
+characteristic: if `Submodule.span K (Set.range r) = ⊤` for `r : G →* Matrix m m K`, the trace
+pairing on that span is the trace pairing of `Matrix m m K`, which is nondegenerate. -/
+theorem isSemisimpleRepresentation_of_span_range_eq_top (r : G →* Matrix m m K)
+    (hr : Submodule.span K (Set.range r) = ⊤) :
+    Representation.IsSemisimpleRepresentation
+      ((Matrix.toLinAlgEquiv' (R := K) (n := m)).toMonoidHom.comp r) := by
+  refine isSemisimpleRepresentation_of_nondegenerate r fun M _ hM ↦ ?_
+  -- `X ↦ tr(M X)` is linear and vanishes on the `r g`, hence on their span, which is everything
+  have hspan : ∀ X ∈ Submodule.span K (Set.range r), (M * X).trace = 0 := by
+    refine fun X hX ↦ LinearMap.eqOn_span (f := traceLinearMap m K K ∘ₗ LinearMap.mulLeft K M)
+      (g := 0) ?_ hX
+    rintro _ ⟨g, rfl⟩
+    exact hM g
+  exact ext_iff_trace_mul_right.mpr fun X ↦ by simpa using hspan X (hr ▸ Submodule.mem_top)
 
 /-- **Semisimplicity is the nondegeneracy of the trace pairing in characteristic zero**, for
 matrices: over a field of characteristic zero, `r : G →* Matrix m m K` is semisimple exactly when no

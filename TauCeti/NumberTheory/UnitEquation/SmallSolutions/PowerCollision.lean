@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.NumberTheory.Height.ScalarSum
 
+import Mathlib.Analysis.Normed.Ring.Int
 import TauCeti.Algebra.MvPolynomial.Support
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.NumberTheory.Height.Matrix
@@ -59,9 +60,10 @@ public theorem exists_ne_perm_prod_pow_eq_of_small_height_det_eq_zero [Decidable
     have hz := congrArg (fun Q ↦ Q.coeff (Finsupp.single (e.symm 1) 1)) h
     simp [P, Finsupp.single_eq_single_iff, c] at hz
   have hlen : P.l1Norm ≤ k := by
-    simpa only [card_univ, Fintype.card_fin] using
-      l1Norm_sum_monomial_le_card univ (fun j ↦ Finsupp.single j 1) c (fun j _ ↦ by
-        rcases Int.units_eq_one_or (Equiv.Perm.sign (e j)) with h | h <;> simp [c, h])
+    calc
+      P.l1Norm ≤ ∑ j, ‖c j‖ := by
+        simpa only [P, id_eq, C_mul_X_eq_monomial] using l1Norm_sum_C_mul_X_le univ c id
+      _ = k := by simp [c, Int.norm_coe_units]
   have hdeg : P.totalDegree ≤ 1 := by
     refine totalDegree_finsetSum_le fun j _ ↦ ?_
     simpa using totalDegree_monomial_le (Finsupp.single j 1) (c j)

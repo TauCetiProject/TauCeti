@@ -95,6 +95,13 @@ theorem thetaMultiplier_ne_zero (z τ : ℂ) : thetaMultiplier z τ ≠ 0 := by
   rw [thetaMultiplier_def]
   exact exp_ne_zero _
 
+/-- The product of two multipliers: `M(z|τ) M(w|τ) = e^{i(z + w) + iπτ/2}`. -/
+theorem thetaMultiplier_mul_thetaMultiplier (z w τ : ℂ) :
+    thetaMultiplier z τ * thetaMultiplier w τ = cexp (I * (z + w) + π * I * τ / 2) := by
+  rw [thetaMultiplier_def, thetaMultiplier_def, ← exp_add]
+  congr 1
+  ring
+
 /-- The product of two multipliers depends only on the sum of their arguments: if
 `z + w = z′ + w′`, then `M(z|τ) M(w|τ) = M(z′|τ) M(w′|τ)`. -/
 theorem thetaMultiplier_mul_thetaMultiplier_eq_of_add_eq {z w z' w' : ℂ} (h : z + w = z' + w')
