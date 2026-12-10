@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
-import TauCeti.Algebra.Group.Hom.LiftPi
+import TauCeti.Algebra.Group.Hom.Lift
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
@@ -45,7 +45,8 @@ both in `Q`, the reductions of a norm-one idele are not independent.
 
 Adapted from `New.integralU1 ∅`, `New.reduceU1` and `New.AutChar.exists_mem_tameChars` in
 [grh-lean’s Hecke character basics at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/HeckeCharacter/Basic.lean)
-(Apache 2.0, Copyright 2026 Anthropic, PBC), following the earlier Tau Ceti port in #49684.
+(Apache 2.0, Copyright 2026 Anthropic, PBC), following the earlier Tau Ceti port
+TauCetiProject/TauCeti#49684 by sqrt-of-2.
 -/
 
 public section

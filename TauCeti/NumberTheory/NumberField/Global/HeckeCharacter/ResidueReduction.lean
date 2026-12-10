@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Tame
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.ResidueReduction
-import TauCeti.Algebra.Group.Hom.LiftPi
+import TauCeti.Algebra.Group.Hom.Lift
 
 /-!
 # Tame characters and residue reduction
@@ -31,7 +31,8 @@ disjoint from its complex conjugate.
 
 Adapted from `New.AutChar.exists_mem_tameChars` in
 [grh-lean’s Hecke character basics at `72fead1`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/ClassField/HeckeCharacter/Basic.lean)
-(Apache 2.0, Copyright 2026 Anthropic, PBC), following the earlier Tau Ceti port in #49684.
+(Apache 2.0, Copyright 2026 Anthropic, PBC), following the earlier Tau Ceti port
+TauCetiProject/TauCeti#49684 by sqrt-of-2.
 -/
 
 public section
@@ -48,8 +49,8 @@ variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Alge
 composed with the residue reduction. -/
 theorem toContinuousMonoidHom_apply_normOneIntegralIdeles (ξ : NormOneTameCharacter K L Q)
     (x : normOneIntegralIdeles K L) :
-    ξ.toContinuousMonoidHom x = ∏ w, ξ.residueCharacter w (normOneResidueReduction K L Q x w) :=
-  by simpa only [normOneResidueReduction_apply] using
+    ξ.toContinuousMonoidHom x = ∏ w, ξ.residueCharacter w (normOneResidueReduction K L Q x w) := by
+  simpa only [normOneResidueReduction_apply] using
     ξ.apply_integral x.val (mem_normOneIntegralIdeles.mp x.property)
 
 /-- If the residue reduction at `Q` is surjective, a tame character at `Q` is determined by its

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Data.Set.Operations
@@ -19,7 +20,16 @@ already lie in its image.
 
 Dually, a homomorphism out of a group factors through a surjective group homomorphism if and only
 if it kills the kernel of that surjection, and the factorization is then unique. The target only
-needs to be a monoid: a homomorphism out of a group lands in the units.
+needs to be a monoid: a homomorphism out of a group lands in the units. Through a surjection
+onto a finite product of commutative groups, the factorization into a commutative monoid is a
+product of homomorphisms on the factors, and that family is unique.
+
+## Main results
+
+* `MonoidHom.existsUnique_comp_eq_iff_ker_le`: factoring through a surjection.
+* `MonoidHom.existsUnique_forall_eq_prod_iff_ker_le`: factoring as `g ↦ ∏ i, ψ i (f g i)`
+  through a surjection `f` onto a finite product.
+* `MonoidHom.pi_eq_of_forall_prod_eq`: such a family `ψ` is determined by its products.
 -/
 
 public section
@@ -62,5 +72,56 @@ theorem existsUnique_comp_eq_iff_ker_le {G H M : Type*} [Group G] [Group H] [Mon
     ext g
     simp
   exact ⟨_, hcomp, fun ψ hψ => (cancel_right hf).mp (hψ.trans hcomp.symm)⟩
+
+end MonoidHom
+
+namespace Pi
+
+/-- The inverse of `Pi.monoidHomMulEquiv` sends a family `ψ` to `a ↦ ∏ i, ψ i (a i)`. -/
+@[to_additive (attr := simp) /-- The inverse of `Pi.addMonoidHomAddEquiv` sends a family `ψ` to
+`a ↦ ∑ i, ψ i (a i)`. -/]
+theorem monoidHomMulEquiv_symm_apply {ι M : Type*} {A : ι → Type*} [Fintype ι] [DecidableEq ι]
+    [∀ i, CommMonoid (A i)] [CommMonoid M] (ψ : (i : ι) → A i →* M) (a : (i : ι) → A i) :
+    (Pi.monoidHomMulEquiv A M).symm ψ a = ∏ i, ψ i (a i) := by
+  -- The inverse function of `Pi.monoidHomMulEquiv` has no apply lemma; unfold it.
+  change (∏ i, (ψ i).comp (Pi.evalMonoidHom A i)) a = _
+  simp only [MonoidHom.finsetProd_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
+
+end Pi
+
+namespace MonoidHom
+
+variable {G M ι : Type*} {A : ι → Type*} [Fintype ι] [CommMonoid M]
+
+/-- Through a surjection onto a finite product, a family of homomorphisms on the factors is
+determined by the products `g ↦ ∏ i, ψ i (f g i)`. -/
+@[to_additive /-- Through a surjection onto a finite product, a family of additive
+homomorphisms on the factors is determined by the sums `g ↦ ∑ i, ψ i (f g i)`. -/]
+theorem pi_eq_of_forall_prod_eq [MulOneClass G] [∀ i, CommMonoid (A i)]
+    (f : G →* (i : ι) → A i) (hf : Function.Surjective f) {ψ ψ' : (i : ι) → A i →* M}
+    (h : ∀ g, ∏ i, ψ i (f g i) = ∏ i, ψ' i (f g i)) : ψ = ψ' := by
+  classical
+  refine (Pi.monoidHomMulEquiv A M).symm.injective
+    ((cancel_right hf).mp (MonoidHom.ext fun g ↦ ?_))
+  simpa only [comp_apply, Pi.monoidHomMulEquiv_symm_apply] using h g
+
+/-- A homomorphism `χ` out of a group factors uniquely as `g ↦ ∏ i, ψ i (f g i)` through a
+surjection `f` onto a finite product of commutative groups if and only if it kills the kernel of
+`f`. The target may be any commutative monoid. -/
+@[to_additive /-- An additive homomorphism `χ` out of an additive group factors uniquely as
+`g ↦ ∑ i, ψ i (f g i)` through a surjection `f` onto a finite product of additive commutative
+groups if and only if it kills the kernel of `f`. The target may be any additive commutative
+monoid. -/]
+theorem existsUnique_forall_eq_prod_iff_ker_le [Group G] [∀ i, CommGroup (A i)]
+    (χ : G →* M) (f : G →* (i : ι) → A i) (hf : Function.Surjective f) :
+    (∃! ψ : (i : ι) → A i →* M, ∀ g, χ g = ∏ i, ψ i (f g i)) ↔ f.ker ≤ χ.ker := by
+  classical
+  let e := Pi.monoidHomMulEquiv A M
+  have key (ψ : (i : ι) → A i →* M) :
+      (∀ g, χ g = ∏ i, ψ i (f g i)) ↔ (e.symm ψ).comp f = χ := by
+    simp only [MonoidHom.ext_iff, comp_apply, e, Pi.monoidHomMulEquiv_symm_apply, eq_comm]
+  exact (existsUnique_congr key).trans <|
+    (e.toEquiv.existsUnique_congr_left (p := fun φ ↦ φ.comp f = χ)).symm.trans
+      (existsUnique_comp_eq_iff_ker_le χ f hf)
 
 end MonoidHom
