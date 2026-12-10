@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Topology.Semicontinuity.Basic
+import Mathlib.Algebra.Module.Submodule.Equiv
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
@@ -284,6 +285,48 @@ theorem toContinuousLinearMapL_apply (T : g.Carrier) :
 /-- The inclusion of the carrier into the bounded operators is a contraction. -/
 theorem norm_toContinuousLinearMapL_le : ‖toContinuousLinearMapL g‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+section Lift
+
+variable {D : Type*} [AddCommMonoid D] [Module 𝕜 D]
+  (T : D →ₗ[𝕜] E →L[𝕜] F) (hT : ∀ x, T x ∈ g.finiteSubmodule)
+
+/-- Lift an operator-valued linear map into the carrier when its values have finite gauge.
+This is Mathlib's `LinearMap.codRestrictOfInjective` for the carrier projection. -/
+def lift : D →ₗ[𝕜] g.Carrier :=
+  T.codRestrictOfInjective (toContinuousLinearMapL g).toLinearMap toContinuousLinearMap_injective
+    fun x ↦ by
+      simpa only [LinearMap.mem_range, ContinuousLinearMap.coe_coe, toContinuousLinearMapL_apply,
+        ← Set.mem_range, range_toContinuousLinearMap, SetLike.mem_coe] using hT x
+
+@[simp]
+theorem toContinuousLinearMap_lift (x : D) : (lift T hT x).toContinuousLinearMap = T x := by
+  unfold lift
+  exact LinearMap.codRestrictOfInjective_comp_apply T (toContinuousLinearMapL g).toLinearMap _ _ x
+
+end Lift
+
+variable {h : OperatorGauge 𝕜 E F} (hle : ∀ A, h A ≤ g A)
+
+/-- The contractive inclusion between carriers of pointwise ordered operator gauges. -/
+def inclusion : g.Carrier →L[𝕜] h.Carrier :=
+  let f := lift (toContinuousLinearMapL g).toLinearMap fun A ↦
+    OperatorGauge.mem_finiteSubmodule.mpr ((hle _).trans_lt A.gauge_lt_top)
+  f.mkContinuous 1 fun A ↦ by
+    dsimp only [f]
+    rw [one_mul, ← eNorm_le_iff_norm_le, enorm_eq_gauge, enorm_eq_gauge,
+      toContinuousLinearMap_lift, ContinuousLinearMap.coe_coe, toContinuousLinearMapL_apply]
+    exact hle _
+
+@[simp]
+theorem toContinuousLinearMap_inclusion (A : g.Carrier) :
+    (inclusion hle A).toContinuousLinearMap = A.toContinuousLinearMap := by
+  simp [inclusion, LinearMap.mkContinuous_apply]
+
+/-- The inclusion between carriers of ordered gauges has operator norm at most one. -/
+theorem norm_inclusion_le : ‖inclusion hle‖ ≤ 1 := by
+  unfold inclusion
+  exact LinearMap.mkContinuous_norm_le _ zero_le_one _
 
 end Carrier
 

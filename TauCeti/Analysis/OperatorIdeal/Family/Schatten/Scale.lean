@@ -349,23 +349,45 @@ variable {p} {q : ℝ≥0∞} [Fact (1 ≤ q)]
 At the upper endpoint its codomain is the compact operators. -/
 def SchattenClass.inclusion (hpq : p ≤ q) :
     SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 q E F :=
-  LinearMap.mkContinuous
-    { toFun := fun A ↦ ⟨A.toContinuousLinearMap,
-        finiteSubmodule_schattenOperatorGauge_le_of_le 𝕜 p E F hpq A.mem_finiteSubmodule⟩
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl } 1 fun A ↦ by
-    rw [one_mul, ← eNorm_le_iff_norm_le, SchattenClass.enorm_eq_schattenGauge,
-      SchattenClass.enorm_eq_schattenGauge]
-    exact schattenGauge_le_of_le p hpq _
+  OperatorGauge.Carrier.inclusion (schattenGauge_le_of_le p hpq)
 
 @[simp]
 theorem SchattenClass.toContinuousLinearMap_inclusion (hpq : p ≤ q) (A : SchattenClass 𝕜 p E F) :
-    (inclusion hpq A).toContinuousLinearMap = A.toContinuousLinearMap := by rfl
+    (inclusion hpq A).toContinuousLinearMap = A.toContinuousLinearMap :=
+  OperatorGauge.Carrier.toContinuousLinearMap_inclusion _ A
 
 /-- The inclusion between ordered Schatten exponents is contractive. -/
 theorem SchattenClass.norm_inclusion_le (hpq : p ≤ q) :
     ‖inclusion (𝕜 := 𝕜) (E := E) (F := F) hpq‖ ≤ 1 :=
-  LinearMap.mkContinuous_norm_le _ zero_le_one _
+  OperatorGauge.Carrier.norm_inclusion_le _
+
+/-- The inclusion between ordered Schatten classes is injective. -/
+theorem SchattenClass.inclusion_injective (hpq : p ≤ q) :
+    Function.Injective (inclusion (𝕜 := 𝕜) (E := E) (F := F) hpq) := by
+  intro A B h
+  apply OperatorGauge.Carrier.ext
+  simpa only [toContinuousLinearMap_inclusion] using
+    congrArg OperatorGauge.Carrier.toContinuousLinearMap h
+
+@[simp]
+theorem SchattenClass.inclusion_refl :
+    inclusion (𝕜 := 𝕜) (E := E) (F := F) (le_refl p) = ContinuousLinearMap.id 𝕜 _ := by
+  apply ContinuousLinearMap.ext fun A ↦ OperatorGauge.Carrier.ext ?_
+  simp
+
+@[simp]
+theorem SchattenClass.inclusion_comp_inclusion {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (hpq : p ≤ q) (hqr : q ≤ r) :
+    (inclusion (𝕜 := 𝕜) (E := E) (F := F) hqr).comp (inclusion hpq) =
+      inclusion (hpq.trans hqr) := by
+  apply ContinuousLinearMap.ext fun A ↦ OperatorGauge.Carrier.ext ?_
+  simp
+
+@[simp]
+theorem SchattenClass.inclusion_inclusion {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (hpq : p ≤ q) (hqr : q ≤ r) (A : SchattenClass 𝕜 p E F) :
+    inclusion hqr (inclusion hpq A) = inclusion (hpq.trans hqr) A :=
+  DFunLike.congr_fun (inclusion_comp_inclusion hpq hqr) A
 
 end Inclusion
 

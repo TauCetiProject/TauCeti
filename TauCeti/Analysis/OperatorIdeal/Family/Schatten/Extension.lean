@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Density
 import Mathlib.Analysis.Normed.Operator.Extend
 
 /-!
 # Extending maps on finite-rank operators in Schatten norm
 
-The finite-rank operators form a common dense domain for all Schatten exponents.
-A bound in the extended Schatten gauge both places the images in the target class
-and controls the operator norm of the unique extension. At the infinite exponent
-the target consists of compact operators. Extensions at ordered exponents agree on
-the smaller class by density of the common finite-rank domain.
+The finite-rank operators from `E` to `F` form a common dense domain for the Schatten
+classes `S_p(E, F)` with `1 ≤ p ≤ ∞`. A bound in the extended Schatten gauge places the
+images in the target class and controls the norm of the unique continuous extension.
+At `p = ∞` the target consists of compact operators. For `p ≤ q`, if the underlying
+operators of the two extensions agree on every finite-rank input, they agree on all of `S_p`.
+
+The dense-domain version also applies when agreement is required on a larger domain,
+such as the intersection of the Hilbert–Schmidt and Schatten classes in §1.4 of the
+_Schatten Classes and Schur Multipliers_ roadmap.
 -/
 
 public section
@@ -28,90 +31,76 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-variable {𝕜 H K : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-  [NormedAddCommGroup K] [InnerProductSpace 𝕜 K] [CompleteSpace K]
+variable {𝕜 E F E' F' : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+  [NormedAddCommGroup E'] [InnerProductSpace 𝕜 E'] [CompleteSpace E']
+  [NormedAddCommGroup F'] [InnerProductSpace 𝕜 F'] [CompleteSpace F']
   (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
-/-- Include a finite-rank endomorphism in the Schatten class of any exponent. -/
-def finiteRankToSchatten : finiteRankOperators 𝕜 H →ₗ[𝕜] SchattenClass 𝕜 p H H where
-  toFun A := ⟨A.val, by
-    have : Module.Finite 𝕜 A.val.toLinearMap.range :=
-      Module.Finite.of_fg (mem_finiteRankOperators.mp A.property).fg_range
-    exact mem_finiteSubmodule_schattenOperatorGauge_of_rank_le p
-      (Module.finrank_eq_rank 𝕜 A.val.toLinearMap.range).ge⟩
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-@[simp]
-theorem toContinuousLinearMap_finiteRankToSchatten (A : finiteRankOperators 𝕜 H) :
-    (finiteRankToSchatten p A).toContinuousLinearMap = A.val := by rfl
-
-/-- The common finite-rank domain is dense for the Schatten norm. -/
-theorem denseRange_finiteRankToSchatten :
-    DenseRange (finiteRankToSchatten (𝕜 := 𝕜) (H := H) p) := by
-  apply (SchattenClass.dense_setOf_rank_le (𝕜 := 𝕜) (E := H) (F := H) p).mono
-  rintro A ⟨k, hk⟩
-  have : Module.Finite 𝕜 A.toContinuousLinearMap.toLinearMap.range :=
-    Module.rank_lt_aleph0_iff.mp (hk.trans_lt Cardinal.natCast_lt_aleph0)
-  exact ⟨⟨A.toContinuousLinearMap, mem_finiteRankOperators.mpr Submodule.FG.of_finite⟩, rfl⟩
-
-/-- A linear map on finite-rank operators bounded in the extended Schatten gauge
-has a unique continuous extension to the Schatten class, with the same bound.
-Uniqueness holds among all continuous linear maps agreeing on finite-rank operators. -/
-theorem exists_schattenExtension (T : finiteRankOperators 𝕜 H →ₗ[𝕜] (K →L[𝕜] K))
-    (C : ℝ≥0) (hT : ∀ A, schattenGauge p (T A) ≤ C * schattenGauge p A.val) :
-    ∃ S : SchattenClass 𝕜 p H H →L[𝕜] SchattenClass 𝕜 p K K,
-      ‖S‖ ≤ C ∧ (∀ A, (S (finiteRankToSchatten p A)).toContinuousLinearMap = T A) ∧
-      ∀ R : SchattenClass 𝕜 p H H →L[𝕜] SchattenClass 𝕜 p K K,
-        (∀ A, (R (finiteRankToSchatten p A)).toContinuousLinearMap = T A) → S = R := by
-  let i := finiteRankToSchatten (𝕜 := 𝕜) (H := H) p
-  let f : finiteRankOperators 𝕜 H →ₗ[𝕜] SchattenClass 𝕜 p K K :=
-    { toFun := fun A ↦ ⟨T A, by
-        rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
-        apply (hT A).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top _)
-        change schattenGauge p (i A).toContinuousLinearMap < ∞
-        simpa only [schattenOperatorGauge_apply] using (i A).gauge_lt_top⟩
-      map_add' := fun A B ↦ OperatorGauge.Carrier.ext (T.map_add A B)
-      map_smul' := fun c A ↦ OperatorGauge.Carrier.ext (T.map_smul c A) }
-  have hd : DenseRange i := denseRange_finiteRankToSchatten p
+/-- Extend an operator-valued linear map along a dense linear map `i` if its extended
+Schatten gauge is bounded by `C` times the norm after applying `i`. Mathlib's
+`LinearMap.extendOfNorm` constructs the extension, with agreement, uniqueness and the norm
+estimate given by `LinearMap.extendOfNorm_eq`, `LinearMap.extendOfNorm_unique` and
+`LinearMap.opNorm_extendOfNorm_le`. -/
+theorem exists_schattenExtension_of_denseRange {D X : Type*} [AddCommMonoid D] [Module 𝕜 D]
+    [SeminormedAddCommGroup X] [NormedSpace 𝕜 X] (i : D →ₗ[𝕜] X) (hi : DenseRange i)
+    (T : D →ₗ[𝕜] E' →L[𝕜] F') (C : ℝ≥0) (hT : ∀ A, schattenGauge p (T A) ≤ C * ‖i A‖ₑ) :
+    ∃ S : X →L[𝕜] SchattenClass 𝕜 p E' F',
+      ‖S‖ ≤ C ∧ (∀ A, (S (i A)).toContinuousLinearMap = T A) ∧
+      ∀ R : X →L[𝕜] SchattenClass 𝕜 p E' F',
+        (∀ A, (R (i A)).toContinuousLinearMap = T A) → S = R := by
+  let := Module.addCommMonoidToAddCommGroup 𝕜 (M := D)
+  let f : D →ₗ[𝕜] SchattenClass 𝕜 p E' F' := OperatorGauge.Carrier.lift T fun A ↦ by
+    rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply]
+    exact (hT A).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top eNorm_lt_top)
+  have hf (A) : (f A).toContinuousLinearMap = T A := by
+    simp [f]
   have hb (A) : ‖f A‖ ≤ C * ‖i A‖ := by
     have h : ‖f A‖ₑ ≤ (C : ℝ≥0∞) * ‖i A‖ₑ := by
-      rw [SchattenClass.enorm_eq_schattenGauge, SchattenClass.enorm_eq_schattenGauge]
-      exact hT A
+      simpa only [SchattenClass.enorm_eq_schattenGauge, hf] using hT A
     simpa only [ENNReal.toReal_mul, ENNReal.coe_toReal, toReal_eNorm] using
       ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top eNorm_ne_top) h
-  refine ⟨f.extendOfNorm i, LinearMap.opNorm_extendOfNorm_le hd C.coe_nonneg hb, ?_, ?_⟩
+  refine ⟨f.extendOfNorm i, LinearMap.opNorm_extendOfNorm_le hi C.coe_nonneg hb, ?_, ?_⟩
   · intro A
-    change (f.extendOfNorm i (i A)).toContinuousLinearMap = T A
-    rw [LinearMap.extendOfNorm_eq hd ⟨C, hb⟩]
-    rfl
+    rw [LinearMap.extendOfNorm_eq hi ⟨C, hb⟩, hf]
   · intro R hR
-    apply LinearMap.extendOfNorm_unique hd C hb
-    exact LinearMap.ext fun A ↦ OperatorGauge.Carrier.ext (hR A)
+    apply LinearMap.extendOfNorm_unique hi C hb
+    exact LinearMap.ext fun A ↦ OperatorGauge.Carrier.ext ((hR A).trans (hf A).symm)
 
-variable {p} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+/-- A linear map on finite-rank operators bounded in the extended Schatten gauge has a unique
+continuous extension to `S_p` with the same bound. This specializes Mathlib's
+`LinearMap.extendOfNorm` and its agreement, uniqueness and norm lemmas through
+`exists_schattenExtension_of_denseRange`. -/
+theorem exists_schattenExtension (T : ContinuousLinearMap.finiteRange 𝕜 E F →ₗ[𝕜] E' →L[𝕜] F')
+    (C : ℝ≥0) (hT : ∀ A, schattenGauge p (T A) ≤ C * schattenGauge p A.val) :
+    ∃ S : SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F',
+      ‖S‖ ≤ C ∧ (∀ A, (S (finiteRankToSchatten p A)).toContinuousLinearMap = T A) ∧
+      ∀ R : SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F',
+        (∀ A, (R (finiteRankToSchatten p A)).toContinuousLinearMap = T A) → S = R := by
+  let i := finiteRankToSchatten (𝕜 := 𝕜) (E := E) (F := F) p
+  have hi : DenseRange i := denseRange_finiteRankToSchatten (𝕜 := 𝕜) (E := E) (F := F) p
+  have hb (A) : schattenGauge p (T A) ≤ C * ‖i A‖ₑ := by
+    simpa only [i, SchattenClass.enorm_eq_schattenGauge, toContinuousLinearMap_finiteRankToSchatten]
+      using hT A
+  exact exists_schattenExtension_of_denseRange p i hi T C hb
 
-@[simp]
-theorem inclusion_finiteRankToSchatten (hpq : p ≤ q) (A : finiteRankOperators 𝕜 H) :
-    SchattenClass.inclusion hpq (finiteRankToSchatten p A) = finiteRankToSchatten q A :=
-  OperatorGauge.Carrier.ext (by simp)
-
-/-- Extensions at two ordered Schatten exponents commute with inclusion whenever
-they agree as bounded operators on the common finite-rank domain. -/
-theorem schattenExtension_compatible (hpq : p ≤ q)
-    (S : SchattenClass 𝕜 p H H →L[𝕜] SchattenClass 𝕜 p K K)
-    (R : SchattenClass 𝕜 q H H →L[𝕜] SchattenClass 𝕜 q K K)
-    (h : ∀ A : finiteRankOperators 𝕜 H, (S (finiteRankToSchatten p A)).toContinuousLinearMap =
-      (R (finiteRankToSchatten q A)).toContinuousLinearMap) :
-    (SchattenClass.inclusion hpq).comp S = R.comp (SchattenClass.inclusion hpq) := by
+/-- Extensions at two ordered Schatten exponents commute with inclusion when their underlying
+operators agree on every finite-rank input. Mathlib's `DenseRange.equalizer` promotes this
+agreement to equality on the smaller Schatten class. -/
+theorem SchattenClass.inclusion_comp_eq_comp_inclusion {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    (hpq : p ≤ q) (S : SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 p E' F')
+    (R : SchattenClass 𝕜 q E F →L[𝕜] SchattenClass 𝕜 q E' F')
+    (h : ∀ A : ContinuousLinearMap.finiteRange 𝕜 E F,
+      (S (finiteRankToSchatten p A)).toContinuousLinearMap =
+        (R (finiteRankToSchatten q A)).toContinuousLinearMap) :
+    (inclusion hpq).comp S = R.comp (inclusion hpq) := by
   apply DFunLike.coe_injective
   apply (denseRange_finiteRankToSchatten p).equalizer
-    ((SchattenClass.inclusion hpq).comp S).continuous
-    (R.comp (SchattenClass.inclusion hpq)).continuous
+    ((inclusion hpq).comp S).continuous (R.comp (inclusion hpq)).continuous
   funext A
   apply OperatorGauge.Carrier.ext
-  simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply,
-    SchattenClass.toContinuousLinearMap_inclusion, inclusion_finiteRankToSchatten] using h A
+  simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply, toContinuousLinearMap_inclusion,
+    inclusion_finiteRankToSchatten] using h A
 
 end TauCeti

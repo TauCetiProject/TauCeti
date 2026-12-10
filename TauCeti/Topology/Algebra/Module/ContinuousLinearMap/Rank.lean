@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.FiniteRange
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
@@ -82,5 +83,24 @@ theorem rank_add_le_of_le {R₁ R₂ : E →L[K] F} {a b : Cardinal} (h₁ : R�
   let := Module.addCommMonoidToAddCommGroup K (M := F)
   rw [toLinearMap_add]
   exact (LinearMap.rank_add_le _ _).trans (add_le_add h₁ h₂)
+
+end ContinuousLinearMap
+
+namespace ContinuousLinearMap
+
+variable (R E F : Type*) [CommRing R]
+  [TopologicalSpace E] [AddCommGroup E] [Module R E]
+  [TopologicalSpace F] [AddCommGroup F] [Module R F] [ContinuousAdd F] [ContinuousConstSMul R F]
+
+/-- The pullback of Mathlib's `LinearMap.finiteRange` to continuous linear maps.
+Its elements have Noetherian range. Over a Noetherian ring these are exactly the continuous
+linear maps with finitely generated range. -/
+def finiteRange : Submodule R (E →L[R] F) :=
+  (LinearMap.finiteRange R E F).comap (coeLM R)
+
+@[simp]
+theorem mem_finiteRange_iff_hasFiniteRange [IsNoetherianRing R] {A : E →L[R] F} :
+    A ∈ finiteRange R E F ↔ A.toLinearMap.HasFiniteRange :=
+  LinearMap.mem_finiteRange_iff_hasFiniteRange
 
 end ContinuousLinearMap
