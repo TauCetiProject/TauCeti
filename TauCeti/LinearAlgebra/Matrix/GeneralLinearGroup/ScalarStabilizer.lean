@@ -50,16 +50,11 @@ theorem mul_scalarStabilizer_eq_smul_iff {n : Type*} [Fintype n] [DecidableEq n]
   · rintro rfl
     exact h_fix
 
-/-- If a scalar annihilates `Y` and `1 - Y` is a unit, then `1 - Y` is the inverse of an
-element of its scalar stabilizer. -/
-theorem exists_scalarStabilizer_inv_eq_one_sub {R r : Type*} [CommRing R] [Fintype r]
-    [DecidableEq r] {varpi : R} {Y : Matrix r r R} (hY : varpi • Y = 0)
-    (h_unit : IsUnit (1 - Y)) :
-    ∃ A : scalarStabilizer r varpi,
-      (((A⁻¹ : scalarStabilizer r varpi) : GL r R) : Matrix r r R) = 1 - Y := by
-  obtain ⟨A, hA⟩ := h_unit
-  refine ⟨⟨A, ?_⟩⁻¹, ?_⟩
-  · exact (mem_scalarStabilizer_iff r varpi A).2 (by simp [hA, smul_sub, hY])
-  · simp [hA]
+/-- A unit lies in the scalar stabilizer exactly when the scalar annihilates its difference
+from the identity matrix. -/
+theorem mem_scalarStabilizer_iff_smul_sub_one {A k : Type*} [CommRing A] [Fintype k]
+    [DecidableEq k] (a : A) (Y : GL k A) :
+    Y ∈ scalarStabilizer k a ↔ a • ((Y : Matrix k k A) - 1) = 0 := by
+  rw [mem_scalarStabilizer_iff, smul_sub, sub_eq_zero]
 
 end Matrix.GeneralLinearGroup

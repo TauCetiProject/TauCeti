@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Valuation.ValuationRing
+import TauCeti.Data.Matrix.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
 
 /-!
@@ -139,42 +141,7 @@ end PreValuationRing
 section Product
 
 variable {R I : Type*} [CommRing R] {S : I → Type*} [∀ i, CommRing (S i)]
-  (e : R ≃+* Π i, S i)
-
-private def project (i : I) : R →+* S i :=
-  (Pi.evalRingHom S i).comp e.toRingHom
-
-private def assemble {p q : Type*} (M : ∀ i, Matrix p q (S i)) : Matrix p q R :=
-  (Matrix.piEquiv.symm M).map e.symm
-
-@[simp]
-private theorem map_assemble {p q : Type*} (M : ∀ i, Matrix p q (S i)) (i : I) :
-    (assemble e M).map (project e i) = M i := by
-  ext j k
-  simp [assemble, project]
-
-private theorem eq_of_project {p q : Type*} {M N : Matrix p q R}
-    (h : ∀ i, M.map (project e i) = N.map (project e i)) : M = N := by
-  ext j k
-  apply e.injective
-  funext i
-  exact congrFun₂ (h i) j k
-
 variable {n k : Type*} [Fintype n] [DecidableEq n]
-
-private def assembleGL (U : ∀ i, GL n (S i)) : GL n R :=
-  (GeneralLinearGroup.mapEquiv n e).symm ((GeneralLinearGroup.piEquiv S).symm U)
-
-@[simp]
-private theorem map_assembleGL (U : ∀ i, GL n (S i)) (i : I) :
-    (assembleGL e U).val.map (project e i) = (U i).val := by
-  ext j l
-  simp [assembleGL, project]
-
-private theorem assembleGL_inv (U : ∀ i, GL n (S i)) :
-    (assembleGL e U)⁻¹ = assembleGL e (fun i ↦ (U i)⁻¹) := by
-  simp only [assembleGL, ← map_inv]
-  rfl
 
 /-- The block-triangular decomposition over pre-valuation rings also holds over any ring
 presented as a product of such rings. -/
@@ -186,21 +153,28 @@ theorem exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi [∀ i, PreValua
       y = U.val.submatrix id ι * D ∧
       U⁻¹.val.submatrix ι id * y = D := by
   classical
+  let f (i : I) := (Pi.evalRingHom S i).comp e.toRingHom
   choose U D htri hmul hinv using fun i : I ↦
-    (y.map (project e i)).exists_eq_submatrix_mul_blockTriangular_of_preValuationRing ι wt
-  refine ⟨assembleGL e U, assemble e D, ?_, ?_, ?_⟩
+    (y.map (f i)).exists_eq_submatrix_mul_blockTriangular_of_preValuationRing ι wt
+  let E := GeneralLinearGroup.piEquivOfRingEquiv (n := n) e
+  let B := (Matrix.piEquivOfEquiv e.toEquiv).symm D
+  have hB (i : I) : B.map (f i) = D i := map_piEquivOfEquiv_symm e.toEquiv D i
+  refine ⟨E.symm U, B, ?_, ?_, ?_⟩
   · intro j l hjl
     apply e.injective
     rw [map_zero]
     funext i
-    exact (congrFun₂ (map_assemble e D i) j l).trans (htri i hjl)
-  · apply eq_of_project e
-    intro i
-    simpa only [Matrix.map_mul, ← submatrix_map, map_assembleGL, map_assemble] using hmul i
-  · apply eq_of_project e
-    intro i
-    simpa only [assembleGL_inv, Matrix.map_mul, ← submatrix_map, map_assembleGL, map_assemble]
-      using hinv i
+    exact (congrFun₂ (hB i) j l).trans (htri i hjl)
+  · refine eq_of_forall_map_pi e.toEquiv fun i ↦ ?_
+    suffices h : y.map (f i) = ((E.symm U).val.submatrix id ι * B).map (f i) from h
+    rw [Matrix.map_mul, ← submatrix_map,
+      Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e U i, hB i]
+    exact hmul i
+  · refine eq_of_forall_map_pi e.toEquiv fun i ↦ ?_
+    suffices h : ((E.symm U)⁻¹.val.submatrix ι id * y).map (f i) = B.map (f i) from h
+    rw [← map_inv, Matrix.map_mul, ← submatrix_map,
+      Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e U⁻¹ i, hB i]
+    exact hinv i
 
 /-- Over a ring presented as a product of pre-valuation rings, an invertible column operation
 clears the columns of a matrix outside the range of the given embedding. -/
@@ -208,15 +182,16 @@ theorem exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi [∀ i, PreValuati
     (e : R ≃+* Π i, S i) (M : Matrix k n R) (ι : k ↪ n) :
     ∃ V : GL n R, ∀ (a : k) (j : n), j ∉ Set.range ι → (M * V.val) a j = 0 := by
   classical
+  let f (i : I) := (Pi.evalRingHom S i).comp e.toRingHom
   choose V hV using fun i : I ↦
-    (M.map (project e i)).exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing ι
-  refine ⟨assembleGL e V, fun a j hj ↦ ?_⟩
+    (M.map (f i)).exists_mul_gl_apply_eq_zero_off_range_of_preValuationRing ι
+  let W := (GeneralLinearGroup.piEquivOfRingEquiv e).symm V
+  refine ⟨W, fun a j hj ↦ ?_⟩
   apply e.injective
   rw [map_zero]
   funext i
-  have h : (M * (assembleGL e V).val).map (project e i) =
-      M.map (project e i) * (V i).val := by
-    rw [Matrix.map_mul, map_assembleGL]
+  have h : (M * W.val).map (f i) = M.map (f i) * (V i).val := by
+    rw [Matrix.map_mul, Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e V i]
   exact (congrFun₂ h a j).trans (hV i a j hj)
 
 end Product

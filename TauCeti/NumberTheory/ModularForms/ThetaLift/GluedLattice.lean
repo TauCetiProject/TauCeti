@@ -30,6 +30,8 @@ that products of two elements annihilated by `ϖ` vanish.
 
 ## Main results
 
+* `TauCeti.ThetaLift.stack`: stacks a matrix over the scaled identity, with entry and
+  multiplication rules.
 * `TauCeti.ThetaLift.DividedSplitting.exists_isGlued`: over a pre-valuation ring with a
   square-zero parameter satisfying the annihilator-product condition, every matrix admits a
   glued divided lattice.
@@ -97,6 +99,52 @@ theorem IsSquareZeroAnnihilatorParameter.of_annihilator_dvd {R : Type*} [CommRin
       (varpi * u) * (varpi * v) = (varpi * varpi) * (u * v) := by ac_rfl
       _ = 0 := by rw [h_sq, zero_mul]
 
+section Stack
+
+variable {R a N m : Type*} [Semiring R] [DecidableEq N]
+
+/-- The matrix `s` stacked above `ϖ • 1`. -/
+def stack (varpi : R) (s : Matrix a N R) : Matrix (a ⊕ N) N R :=
+  fromRows s (varpi • (1 : Matrix N N R))
+
+/-- The stacked matrix consists of `s` above the scaled identity. -/
+theorem stack_def (varpi : R) (s : Matrix a N R) :
+    stack varpi s = fromRows s (varpi • (1 : Matrix N N R)) := (rfl)
+
+/-- The first block of the stack has the entries of `s`. -/
+@[simp]
+theorem stack_apply_inl (varpi : R) (s : Matrix a N R) (i : a) (j : N) :
+    stack varpi s (Sum.inl i) j = s i j := by
+  rw [stack_def, fromRows_apply_inl]
+
+/-- The second block of the stack has the entries of the scaled identity. -/
+@[simp]
+theorem stack_apply_inr (varpi : R) (s : Matrix a N R) (i j : N) :
+    stack varpi s (Sum.inr i) j = (varpi • (1 : Matrix N N R)) i j := by
+  rw [stack_def, fromRows_apply_inr]
+
+/-- The first row block of the stacked matrix recovers `s`. -/
+@[simp]
+theorem stack_submatrix_inl (varpi : R) (s : Matrix a N R) :
+    (stack varpi s).submatrix Sum.inl id = s := by
+  ext i j
+  simp only [submatrix_apply, id_eq, stack_apply_inl]
+
+/-- The second row block of the stacked matrix is the scaled identity. -/
+@[simp]
+theorem stack_submatrix_inr (varpi : R) (s : Matrix a N R) :
+    (stack varpi s).submatrix Sum.inr id = varpi • 1 := by
+  ext i j
+  simp only [submatrix_apply, id_eq, stack_apply_inr]
+
+/-- Right multiplication acts separately on the two row blocks of the stack. -/
+@[simp]
+theorem stack_mul [Fintype N] (varpi : R) (s : Matrix a N R) (X : Matrix N m R) :
+    stack varpi s * X = fromRows (s * X) (varpi • X) := by
+  rw [stack_def, fromRows_mul, Matrix.smul_mul, Matrix.one_mul]
+
+end Stack
+
 namespace DividedSplitting
 
 variable {R : Type*}
@@ -117,34 +165,6 @@ theorem incl_apply (i : r) : V.incl i = V.epsilon (Sum.inl (V.fixed i)) := by
 section Semiring
 
 variable [Semiring R]
-
-/-- The matrix `s` stacked above `ϖ • 1`. -/
-def stack (varpi : R) (s : Matrix a N R) :
-    Matrix (a ⊕ N) N R :=
-  fromRows s (varpi • (1 : Matrix N N R))
-
-omit [Fintype N] [Fintype a] [DecidableEq a] in
-/-- The stacked matrix consists of `s` above the scaled identity. -/
-theorem stack_def (varpi : R) (s : Matrix a N R) :
-    stack varpi s = fromRows s (varpi • (1 : Matrix N N R)) := by
-  unfold stack
-  rfl
-
-omit [Fintype N] [Fintype a] [DecidableEq a] in
-/-- The first row block of the stacked matrix recovers `s`. -/
-@[simp]
-theorem stack_submatrix_inl (varpi : R) (s : Matrix a N R) :
-    (stack varpi s).submatrix Sum.inl id = s := by
-  ext i j
-  simp [stack_def]
-
-omit [Fintype N] [Fintype a] [DecidableEq a] in
-/-- The second row block of the stacked matrix is the scaled identity. -/
-@[simp]
-theorem stack_submatrix_inr (varpi : R) (s : Matrix a N R) :
-    (stack varpi s).submatrix Sum.inr id = varpi • 1 := by
-  ext i j
-  simp [stack_def]
 
 /-- The second-summand rows of `x` equal the identity columns selected by `V.z`.
 Multiplying the first-summand rows by `stack varpi s` agrees with multiplying the identity
@@ -413,8 +433,8 @@ private theorem ColumnClearing.stack_cleared {varpi : R} {s : Matrix a N R}
       varpi * (stack varpi s * (C.K : Matrix N N R)) i j = 0 := by
   intro i j hj
   cases i with
-  | inl i => simpa [stack] using congrArg (fun t : R ↦ varpi * t) (C.cleared i j hj)
-  | inr i => simp [stack, ← mul_assoc, h_sq]
+  | inl i => simp [C.cleared i j hj]
+  | inr i => simp [← mul_assoc, h_sq]
 
 omit [Fintype r] [Fintype n] [Fintype m] [DecidableEq r] [DecidableEq n]
   [DecidableEq m] [DecidableEq a] in
@@ -426,7 +446,7 @@ private theorem column_cleared_of_normalForm {varpi : R} {s : Matrix a N R}
   have h_zero (k : a ⊕ N) : varpi * (stack varpi s * (C.K : Matrix N N R)) k j = 0 :=
     ColumnClearing.stack_cleared V h_sq C k j hj
   rw [← F.D_eq, Matrix.mul_assoc, Matrix.mul_apply]
-  simp [mul_add, mul_sum, mul_left_comm varpi, h_zero]
+  simp only [mul_sum, mul_left_comm varpi, h_zero, mul_zero, Finset.sum_const_zero]
 
 omit [DecidableEq r] [DecidableEq a] in
 /-- Reindexing the first column block gives the stacked divisor and a zero row block. -/
@@ -483,13 +503,17 @@ private theorem existsUnique_blockNormalized {varpi : R} {s : Matrix a N R}
   have h_one : varpi • (1 - x.submatrix (V.epsilon ∘ Sum.inr ∘ V.z) id) = 0 := by
     simpa only [Matrix.submatrix_submatrix, Function.comp_id, Function.comp_assoc] using
       smul_one_sub_submatrix_eq_zero h_lower
-  obtain ⟨Y, hY⟩ : ∃ Y : scalarStabilizer r varpi,
-      (((Y⁻¹ : scalarStabilizer r varpi) : GL r R) : Matrix r r R) =
-        x.submatrix (V.epsilon ∘ Sum.inr ∘ V.z) id := by
-    simpa only [sub_sub_cancel] using
-      exists_scalarStabilizer_inv_eq_one_sub h_one
-        (IsNilpotent.isUnit_one_sub
-          ⟨2, by simpa only [pow_two] using Matrix.mul_eq_zero_of_smul_eq_zero h_ann h_one h_one⟩)
+  have h_nil : IsNilpotent (1 - x.submatrix (V.epsilon ∘ Sum.inr ∘ V.z) id) :=
+    ⟨2, by simpa only [pow_two] using Matrix.mul_eq_zero_of_smul_eq_zero h_ann h_one h_one⟩
+  have h_unit := h_nil.isUnit_one_sub
+  rw [sub_sub_cancel] at h_unit
+  obtain ⟨U, hU⟩ := h_unit
+  have h_mem : U ∈ scalarStabilizer r varpi := by
+    rw [mem_scalarStabilizer_iff_smul_sub_one, hU, ← neg_sub, smul_neg, h_one, neg_zero]
+  let Y : scalarStabilizer r varpi := (⟨U, h_mem⟩ : scalarStabilizer r varpi)⁻¹
+  have hY : (↑(Y⁻¹ : scalarStabilizer r varpi) : GL r R).val =
+      x.submatrix (V.epsilon ∘ Sum.inr ∘ V.z) id := by
+    simpa only [Y, inv_inv] using hU
   have h_iff (Y : scalarStabilizer r varpi) :=
     V.isBlockNormalized_mul_iff F epsilon' h_epsilon' x Y
   refine ⟨Y, (h_iff Y).2 ⟨hY.symm, hx⟩, fun Y' hY' ↦
