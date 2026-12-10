@@ -34,8 +34,8 @@ Where `cos t ≠ 0`, the first and second derivatives of `log (cos t)` are `-tan
 The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`
 (`Complex.deriv_sin_pi_mul_intCast`).
 
-The derivative of the complex cotangent is `-1 / sin z ^ 2` away from its poles
-(`Complex.hasDerivAt_cot`).
+The derivative of cotangent is `-1 / sin z ^ 2` away from its poles
+(`Complex.hasDerivAt_cot`, `Real.hasDerivAt_cot`).
 
 For every real exponent `p`, the map `(k, θ) ↦ (1 - k² sin² θ) ^ p` is smooth on the open set
 `{(k, θ) | k ^ 2 < 1}`, where its base is positive, and its partial derivative in `k` there is
@@ -78,6 +78,23 @@ theorem hasDerivAt_cot {z : ℂ} (hz : sin z ≠ 0) : HasDerivAt cot (-1 / sin z
   linear_combination -(sin_sq_add_cos_sq z)
 
 end Complex
+
+namespace Real
+
+/-- The derivative of real cotangent where the sine is nonzero. -/
+theorem hasDerivAt_cot {x : ℝ} (hx : sin x ≠ 0) : HasDerivAt cot (-(sin x ^ 2)⁻¹) x := by
+  have hz : Complex.sin (x : ℂ) ≠ 0 := by exact_mod_cast hx
+  simpa only [← Complex.ofReal_sin, ← Complex.ofReal_pow, ← Complex.ofReal_div,
+    ← Complex.ofReal_neg, ← Complex.ofReal_one, Complex.ofReal_re, ← Complex.ofReal_cot,
+    neg_div, one_div] using (Complex.hasDerivAt_cot hz).real_of_complex
+
+/-- The derivative function of real cotangent, with value `0` at its poles. -/
+theorem deriv_cot (x : ℝ) : deriv cot x = -(sin x ^ 2)⁻¹ := by
+  have hcot : cot = fun t ↦ tan (π / 2 - t) := funext fun t ↦ by
+    rw [tan_pi_div_two_sub, tan_inv_eq_cot]
+  rw [hcot, deriv_comp_const_sub, deriv_tan, cos_pi_div_two_sub, one_div]
+
+end Real
 
 open Real
 open scoped Topology

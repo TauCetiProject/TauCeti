@@ -15,7 +15,11 @@ import Mathlib.Analysis.Complex.UpperHalfPlane.Exp
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Summable
 
 /-!
-# The cotangent over `ℤ` and away from the real axis
+# Cotangent identities and expansions
+
+The real cotangent is odd and negated by reflection about `π / 2`. Its square plus one
+is the squared cosecant away from the poles, and its subtraction formula relates the
+product and difference of two cotangents.
 
 Mathlib's partial-fraction expansion of the cotangent (`cot_series_rep`) pairs the poles at `± n`.
 Pairing each pole `n` instead with the constant `1 / n` gives an absolutely convergent series over
@@ -116,6 +120,36 @@ theorem one_div_sin_two_mul (z : ℂ) : 1 / sin (2 * z) = cot z - cot (2 * z) :=
   ring
 
 end Complex
+
+namespace Real
+
+/-- Reflection about `π / 2` negates the real cotangent, including its values at poles. -/
+@[simp]
+theorem cot_pi_sub (x : ℝ) : cot (π - x) = -cot x := by
+  exact_mod_cast Complex.cot_pi_sub (x : ℂ)
+
+/-- The real cotangent is odd. -/
+@[simp]
+theorem cot_neg (x : ℝ) : cot (-x) = -cot x := by
+  exact_mod_cast Complex.cot_neg (x : ℂ)
+
+/-- The squared cosecant is one plus the squared cotangent away from the poles. -/
+theorem inv_sin_sq_eq_one_add_cot_sq {x : ℝ} (hx : sin x ≠ 0) :
+    (sin x ^ 2)⁻¹ = 1 + cot x ^ 2 := by
+  have hcos : cos (π / 2 - x) ≠ 0 := by rwa [cos_pi_div_two_sub]
+  simpa only [cos_pi_div_two_sub, tan_pi_div_two_sub, tan_inv_eq_cot, inv_inv] using
+    (congrArg (·⁻¹) (inv_one_add_tan_sq hcos)).symm
+
+/-- The cotangent subtraction formula, written without dividing by the difference of the
+cotangents. -/
+theorem cot_mul_cot_add_one_eq_cot_sub_mul_sub {x y : ℝ}
+    (hx : sin x ≠ 0) (hy : sin y ≠ 0) (hxy : sin (x - y) ≠ 0) :
+    cot x * cot y + 1 = cot (x - y) * (cot y - cot x) := by
+  simp only [cot_eq_cos_div_sin]
+  field_simp
+  linear_combination - sin (x - y) * cos_sub x y + cos (x - y) * sin_sub x y
+
+end Real
 
 namespace TauCeti
 

@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Mixed squared-cosecant integral
@@ -34,32 +36,19 @@ private noncomputable def mixedPrimitive (a x : ℝ) : ℝ :=
 private theorem hasDerivAt_mixedPrimitive {a x : ℝ}
     (ha : sin a ≠ 0) (hx : sin x ≠ 0) (hxa : sin (x - a) ≠ 0) :
     HasDerivAt (mixedPrimitive a) ((sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) x := by
-  have hcot (y : ℝ) (hy : sin y ≠ 0) : HasDerivAt cot (-(sin y ^ 2)⁻¹) y := by
-    rw [show cot = (fun t ↦ cos t / sin t) from funext cot_eq_cos_div_sin]
-    refine ((hasDerivAt_cos y).div (hasDerivAt_sin y) hy).congr_deriv ?_
-    rw [neg_mul, ← pow_two, ← pow_two, ← neg_add', sin_sq_add_cos_sq]
-    simp [div_eq_mul_inv]
   have hsub := (hasDerivAt_id x).sub_const a
   have hs := ((hasDerivAt_sin (x - a)).comp x hsub)
-  have ht := ((hcot (x - a) hxa).comp x hsub)
+  have ht := ((hasDerivAt_cot hxa).comp x hsub)
   simp only [id_eq, mul_one, Function.comp_def] at hs ht
-  refine (((hcot x hx).neg.sub ht).add
+  refine (((hasDerivAt_cot hx).neg.sub ht).add
     ((((hasDerivAt_sin x).log hx).sub (hs.log hxa)).const_mul (2 * cot a))).div_const
     (sin a ^ 2) |>.congr_deriv ?_
   simp only [neg_neg, ← cot_eq_cos_div_sin, ← div_eq_mul_inv]
-  have hsq (y : ℝ) (hy : sin y ≠ 0) : (sin y ^ 2)⁻¹ = 1 + cot y ^ 2 := by
-    rw [cot_eq_cos_div_sin]
-    field_simp
-    linarith [sin_sq_add_cos_sq y]
   -- The cotangent subtraction identity reduces the derivative to a polynomial identity.
-  have hprod : cot x * cot (x - a) + 1 = cot a * (cot (x - a) - cot x) := by
-    simp only [cot_eq_cos_div_sin]
-    field_simp
-    have hs' := sin_sub x (x - a)
-    have hc' := cos_sub x (x - a)
-    rw [sub_sub_cancel] at hs' hc'
-    linear_combination - sin a * hc' + cos a * hs'
-  simp only [div_eq_mul_inv, hsq a ha, hsq x hx, hsq (x - a) hxa]
+  have hprod := cot_mul_cot_add_one_eq_cot_sub_mul_sub hx hxa (by rwa [sub_sub_cancel])
+  simp only [div_eq_mul_inv, inv_sin_sq_eq_one_add_cot_sq ha,
+    inv_sin_sq_eq_one_add_cot_sq hx, inv_sin_sq_eq_one_add_cot_sq hxa]
+  rw [sub_sub_cancel] at hprod
   linear_combination (2 * cot a ^ 2 + 1 - cot x * cot (x - a) -
     cot a * (cot (x - a) - cot x)) * hprod
 
@@ -111,9 +100,7 @@ private theorem mixed_cut_endpoints_le {a b c : ℝ} (hb : 0 < b) (hc : 0 < c)
   -- Pair the two endpoints of each cut, using reflection and periodicity at the first cut.
   have hb' := mixed_cut_correction_nonpos hb hba hab
   have hc' := mixed_cut_correction_nonpos hc hca hac
-  have hcotneg (x : ℝ) : cot (-x) = -cot x := by simp [cot_eq_cos_div_sin, div_neg]
-  have hcotpi (x : ℝ) : cot (π - x) = -cot x := by simp [cot_eq_cos_div_sin, neg_div]
-  simp only [mixedPrimitive, sub_sub_cancel_left, hcotneg, hcotpi, sin_neg, sin_pi_sub,
+  simp only [mixedPrimitive, sub_sub_cancel_left, cot_neg, cot_pi_sub, sin_neg, sin_pi_sub,
     log_neg_eq_log, add_sub_cancel_left,
     show b - a = -(a - b) by ring, show π - b - a = π - (a + b) by ring]
   simp only [← sub_div, ← add_div]
@@ -124,7 +111,8 @@ private theorem mixed_cut_endpoints_le {a b c : ℝ} (hb : 0 < b) (hc : 0 < c)
 of radii `b` and `c` about `0` and `a`, on a circle of circumference `π`. Each cut radius
 is less than the distance between the poles. The integrals are oriented, so the estimate
 also holds when the cuts overlap and a gap is reversed. -/
-theorem integral_mul_inv_sin_sq_cut_le {a b c : ℝ} (hb : 0 < b) (hc : 0 < c)
+theorem integral_inv_sin_sq_mul_inv_sin_sub_sq_add_integral_le {a b c : ℝ}
+    (hb : 0 < b) (hc : 0 < c)
     (hba : b < min a (π - a)) (hca : c < min a (π - a)) :
     (∫ x in b..a - c, (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) +
       (∫ x in a + c..π - b, (sin x ^ 2)⁻¹ * (sin (x - a) ^ 2)⁻¹) ≤
@@ -147,7 +135,8 @@ theorem integral_mul_inv_sin_sq_cut_le {a b c : ℝ} (hb : 0 < b) (hc : 0 < c)
 
 /-- The mixed squared-cosecant integral on the unit circle, with angular cut radii
 `π * b` and `π * c`. The right-hand side has inverse-linear dependence on each radius. -/
-theorem integral_mul_inv_sin_sq_pi_mul_cut_le {a b c : ℝ} (hb : 0 < b) (hc : 0 < c)
+theorem integral_inv_sin_pi_mul_sq_mul_inv_sin_pi_mul_sub_sq_add_integral_le {a b c : ℝ}
+    (hb : 0 < b) (hc : 0 < c)
     (hba : b < min a (1 - a)) (hca : c < min a (1 - a)) :
     (∫ x in b..a - c, (sin (π * x) ^ 2)⁻¹ * (sin (π * (x - a)) ^ 2)⁻¹) +
       (∫ x in a + c..1 - b, (sin (π * x) ^ 2)⁻¹ * (sin (π * (x - a)) ^ 2)⁻¹) ≤
@@ -156,12 +145,9 @@ theorem integral_mul_inv_sin_sq_pi_mul_cut_le {a b c : ℝ} (hb : 0 < b) (hc : 0
     rw [lt_min_iff] at hr ⊢
     exact ⟨mul_lt_mul_of_pos_left hr.1 pi_pos,
       by simpa only [mul_sub, mul_one] using mul_lt_mul_of_pos_left hr.2 pi_pos⟩
-  have hcot {r : ℝ} (hr : 0 < r) (hr' : r < min a (1 - a)) : cot (π * r) ≤ (π * r)⁻¹ := by
-    obtain ⟨h₁, h₂⟩ := lt_min_iff.mp hr'
-    have hp : π * r < π / 2 := by
-      linarith [mul_lt_mul_of_pos_left (show r < 1 / 2 by linarith) pi_pos]
-    rw [cot_eq_cos_div_sin, ← inv_div, ← tan_eq_sin_div_cos]
-    exact inv_anti₀ (by positivity) (le_tan (by positivity) hp)
+  have hle {r : ℝ} (hr : r < min a (1 - a)) : π * r ≤ π := by
+    obtain ⟨h₁, h₂⟩ := lt_min_iff.mp hr
+    simpa only [mul_one] using mul_le_mul_of_nonneg_left (by linarith : r ≤ 1) pi_pos.le
   let f (x : ℝ) := (sin x ^ 2)⁻¹ * (sin (x - π * a) ^ 2)⁻¹
   have hsubst (l u : ℝ) :
       (∫ x in l..u, (sin (π * x) ^ 2)⁻¹ * (sin (π * (x - a)) ^ 2)⁻¹) =
@@ -174,12 +160,12 @@ theorem integral_mul_inv_sin_sq_pi_mul_cut_le {a b c : ℝ} (hb : 0 < b) (hc : 0
   calc
     _ ≤ π⁻¹ * ((2 * cot (π * b) + 2 * cot (π * c)) / sin (π * a) ^ 2) :=
       mul_le_mul_of_nonneg_left
-        (integral_mul_inv_sin_sq_cut_le (by positivity) (by positivity) (hscale hba) (hscale hca))
-        (by positivity)
+        (integral_inv_sin_sq_mul_inv_sin_sub_sq_add_integral_le
+          (by positivity) (by positivity) (hscale hba) (hscale hca)) (by positivity)
     _ ≤ π⁻¹ * ((2 * (π * b)⁻¹ + 2 * (π * c)⁻¹) / sin (π * a) ^ 2) := by
       gcongr
-      · exact hcot hb hba
-      · exact hcot hc hca
+      · exact cot_le_inv (by positivity) (hle hba)
+      · exact cot_le_inv (by positivity) (hle hca)
     _ = _ := by ring
 
 end TauCeti

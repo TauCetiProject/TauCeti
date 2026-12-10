@@ -23,7 +23,8 @@ on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
 `[0, π / 2]`, and `sin (π t) ^ 2 ≤ 4 t (1 - t)` on `[0, 1]`
-(`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). Cosine is positive strictly between two
+(`TauCeti.sin_pi_mul_sq_le_four_mul_mul_one_sub`). The cotangent is bounded above by the
+reciprocal of its argument on `[0, π]` (`Real.cot_le_inv`). Cosine is positive strictly between two
 angles in `[-π/2, π/2]`, in either orientation (`TauCeti.cos_pos_of_mem_uIoo`). On
 `(-π / 2, π / 2)` the square of the sine is less than `1`, so `sin (x / 2) ^ 2 < 1` for `|x| < π`.
 Every open interval of length greater than `π` contains a zero of cosine
@@ -66,6 +67,18 @@ open Real
 the instance `Fact (0 < 2 * Real.pi * R)` that makes `AddCircle (2 * Real.pi * R)` usable. -/
 theorem Real.pos_of_fact_two_pi_mul_pos {R : ℝ} [Fact (0 < 2 * Real.pi * R)] : 0 < R :=
   pos_of_mul_pos_right (Fact.out : 0 < 2 * Real.pi * R) Real.two_pi_pos.le
+
+/-- On `[0, π]`, the cotangent is bounded above by the reciprocal of its argument. -/
+theorem Real.cot_le_inv {x : ℝ} (hx : 0 ≤ x) (hπ : x ≤ π) : cot x ≤ x⁻¹ := by
+  rcases eq_or_lt_of_le hx with rfl | hx
+  · simp [cot_eq_cos_div_sin]
+  by_cases h : x < π / 2
+  · rw [← tan_inv_eq_cot]
+    exact inv_anti₀ hx (le_tan hx.le h)
+  · rw [cot_eq_cos_div_sin]
+    have hc := cos_nonpos_of_pi_div_two_le_of_le (le_of_not_gt h) (by linarith [pi_pos])
+    exact (div_nonpos_of_nonpos_of_nonneg hc (sin_nonneg_of_nonneg_of_le_pi hx.le hπ)).trans
+      (inv_nonneg.mpr hx.le)
 
 namespace TauCeti
 
