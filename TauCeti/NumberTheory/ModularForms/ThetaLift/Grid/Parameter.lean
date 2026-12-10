@@ -194,14 +194,6 @@ theorem card_gridIndex_eq_rank (hs : #(𝒦).stem = k - 1 + m + enlarged.toNat) 
   simp [CenterSystem.rank_def, hs, gridBlocks_def, sum_disjSum, Fin.card_filter_val_lt,
     min_eq_right hi, Fin.card_filter_le_val_lt, hj']
 
-/-- The entries of a centred block, indexed by its positions: `y` lies in `centeredBlock e d`
-exactly when `y = 2 e + d - 1 - 2 b` for a position `b < d`. -/
-private theorem mem_centeredBlock_iff_exists_lt {e : ℤ} {d : ℕ} {y : ℤ} :
-    y ∈ centeredBlock e d ↔ ∃ b < d, y = 2 * e + d - 1 - 2 * (b : ℤ) := by
-  simp only [centeredBlock_def, doubledBlock_def, image_image, mem_image, mem_range,
-    Function.comp_apply]
-  exact ⟨fun ⟨b, hb, h⟩ ↦ ⟨b, hb, by rw [← h]; ring⟩, fun ⟨b, hb, h⟩ ↦ ⟨b, hb, by rw [h]; ring⟩⟩
-
 /-- For `i ≤ m` and `o + j ≤ m`, the entries of the node `(i, j)` before the lowering are the
 entries of its centres: the stem and the blocks of the centres in `gridBlocks m o i j`. -/
 theorem image_gridEntry (hi : i ≤ m) (hj : o + j ≤ m) :
