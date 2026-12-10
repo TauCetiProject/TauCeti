@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralIdeal
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
 
 /-!
 # Testing an adelic principal level at selected places
@@ -68,8 +67,7 @@ theorem mem_principalLevel_iff_forall_places {N : Ideal R} {t : 𝔸ᶠ[R, K]ˣ}
 
 /-- If the inverse of `t` is integral outside `S`, testing the principal level of the ideal
 represented by `t` needs only integrality outside `S` and integral congruence at the places of
-`S`. In particular, when restricting a unitary matrix to a finite conjugation-stable set, one
-need only check its congruence on the retained factors. -/
+`S`. -/
 theorem mem_principalLevel_iff_at_places {N : Ideal R} {t : 𝔸ᶠ[R, K]ˣ}
     (ht : (toFractionalIdeal t : FractionalIdeal R⁰ K) = N) {S : Set (HeightOneSpectrum R)}
     (hS : ∀ v ∉ S, ((t⁻¹ : 𝔸ᶠ[R, K]ˣ).val v) ∈ v.adicCompletionIntegers K)
