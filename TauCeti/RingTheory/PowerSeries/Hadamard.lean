@@ -164,14 +164,14 @@ theorem hadamard_C (a : R) (f : R⟦X⟧) : hadamard f (C a) = C (constantCoeff 
 
 /-- The Hadamard product with `X` picks out the coefficient of `X`. -/
 @[simp]
-theorem X_hadamard (f : R⟦X⟧) : hadamard X f = monomial 1 (coeff 1 f) := by
-  ext k; by_cases h : k = 1 <;> simp [coeff_X, coeff_monomial, h]
+theorem X_hadamard (f : R⟦X⟧) : hadamard X f = C (coeff 1 f) * X := by
+  ext k; by_cases h : k = 1 <;> simp [coeff_X, h]
 
 /-- The Hadamard product with `X` picks out the coefficient of `X`, on the right as on the
 left. -/
 @[simp]
-theorem hadamard_X (f : R⟦X⟧) : hadamard f X = monomial 1 (coeff 1 f) := by
-  ext k; by_cases h : k = 1 <;> simp [coeff_X, coeff_monomial, h]
+theorem hadamard_X (f : R⟦X⟧) : hadamard f X = C (coeff 1 f) * X := by
+  ext k; by_cases h : k = 1 <;> simp [coeff_X, h]
 
 /-- Ring homomorphisms of the coefficients commute with Hadamard products. -/
 @[simp]
@@ -203,25 +203,21 @@ theorem hadamard_comm (f g : R⟦X⟧) : hadamard f g = hadamard g f := by
   ext n; simp [mul_comm]
 
 /-- The Hadamard product with the geometric series `∑ cⁿ Xⁿ` is the rescaling `f(c X)`. -/
-@[simp]
 theorem mk_pow_hadamard (c : R) (f : R⟦X⟧) : hadamard (mk (c ^ ·)) f = rescale c f := by
   ext n; simp
 
 /-- The Hadamard product with `∑ n Xⁿ` is the Euler operator `X d/dX`. -/
-@[simp]
 theorem mk_natCast_hadamard (f : R⟦X⟧) :
     hadamard (mk fun n ↦ (n : R)) f = X * d⁄dX f := by
   ext n; cases n <;> simp [coeff_derivative, mul_comm]
 
 /-- The Hadamard product with the geometric series `∑ cⁿ Xⁿ` is the rescaling `f(c X)`, on the
 right as on the left. -/
-@[simp]
 theorem hadamard_mk_pow (c : R) (f : R⟦X⟧) : hadamard f (mk (c ^ ·)) = rescale c f := by
   rw [hadamard_comm, mk_pow_hadamard]
 
 /-- The Hadamard product with `∑ n Xⁿ` is the Euler operator `X d/dX`, on the right as on the
 left. -/
-@[simp]
 theorem hadamard_mk_natCast (f : R⟦X⟧) :
     hadamard f (mk fun n ↦ (n : R)) = X * d⁄dX f := by
   rw [hadamard_comm, mk_natCast_hadamard]
