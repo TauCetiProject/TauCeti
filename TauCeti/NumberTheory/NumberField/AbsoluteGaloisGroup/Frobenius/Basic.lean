@@ -58,7 +58,8 @@ of `O`.
   `D_Q` and `I_Q` are closed.
 * `TauCeti.GaloisRep.exists_isArithFrobAtIntegralPrime`: a Frobenius at `Q` exists when
   `𝓞 F ⧸ P` is finite; `TauCeti.GaloisRep.exists_isArithFrobAtIntegralPrime_of_ne_bot` is the
-  number-field form.
+  number-field form, and `TauCeti.GaloisRep.exists_isArithFrobAtIntegralPrime_under_eq` finds such
+  a `Q` above every finite place.
 * `TauCeti.GaloisRep.topologicalClosure_zpowers_sup_inertiaGroup_eq_decompositionGroup`:
   `D_Q = cl⟨σ⟩ ⊔ I_Q` for a Frobenius `σ` at `Q`.
 * `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
@@ -127,6 +128,21 @@ theorem exists_isArithFrobAtIntegralPrime_of_ne_bot [NumberField F]
     ∃ σ : Field.absoluteGaloisGroup F, IsArithFrobAtIntegralPrime σ Q :=
   have := Ideal.finiteQuotientOfFreeOfNeBot _ (Ideal.under_ne_bot (𝓞 F) hQ)
   exists_isArithFrobAtIntegralPrime Q
+
+/-- **Arithmetic Frobenius elements exist above every finite place.** For a finite place `v` of a
+number field `F`, some maximal ideal `Q` of `O` lies over `v` and has an arithmetic Frobenius in
+`G_F`. -/
+theorem exists_isArithFrobAtIntegralPrime_under_eq [NumberField F]
+    (v : HeightOneSpectrum (𝓞 F)) :
+    ∃ Q : Ideal (integralClosure (𝓞 F) (AlgebraicClosure F)), Q.IsMaximal ∧
+      Q.under (𝓞 F) = v.asIdeal ∧ ∃ σ : Field.absoluteGaloisGroup F,
+        IsArithFrobAtIntegralPrime σ Q := by
+  obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
+    (S := integralClosure (𝓞 F) (AlgebraicClosure F)) v.asIdeal
+  have hQv : Q.under (𝓞 F) = v.asIdeal := ((Ideal.liesOver_iff _ _).1 hQv).symm
+  have := hQ.isPrime
+  exact ⟨Q, hQ, hQv, exists_isArithFrobAtIntegralPrime_of_ne_bot Q
+    fun h ↦ v.ne_bot (by rw [← hQv, h, Ideal.under_bot])⟩
 
 /-- **A Frobenius and inertia generate the decomposition group**, as a product of subsets: for an
 arithmetic Frobenius `σ` at a prime `Q` of `O`, every element of `D_Q` is `s * i` with `s` in the
