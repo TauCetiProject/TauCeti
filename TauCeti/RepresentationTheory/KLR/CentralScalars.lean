@@ -208,7 +208,8 @@ private noncomputable def ofOrbitValues
   ⟨fun j ↦ orbitFamily (⟦j⟧ : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)).out (g ⟦j⟧) j,
     fun u j ↦ by
       have h : (⟦j ∘ ⇑u⁻¹⟧ : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)) = ⟦j⟧ :=
-        Quotient.sound (mem_orbit_domMulAct_iff.mpr ⟨u⁻¹, rfl⟩)
+        -- The domain action of `DomMulAct.mk u⁻¹` is precomposition by `u⁻¹`.
+        orbitRel.Quotient.quotient_smul_eq (g := DomMulAct.mk u⁻¹)
       beta_reduce
       rw [h]
       exact orbitFamily_mem (g ⟦j⟧).property u j⟩
@@ -220,7 +221,8 @@ private theorem ofOrbitValues_out_comp
     (O : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)) (w : Equiv.Perm σ) :
     (ofOrbitValues g : (σ → I) → MvPolynomial σ k) (O.out ∘ ⇑w) = rename ⇑w⁻¹ (g O).val := by
   have h : (⟦O.out ∘ ⇑w⟧ : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)) = O :=
-    (Quotient.sound (mem_orbit_domMulAct_iff.mpr ⟨w, rfl⟩)).trans (Quotient.out_eq O)
+    -- The domain action of `DomMulAct.mk w` is precomposition by `w`.
+    (orbitRel.Quotient.quotient_smul_eq (g := DomMulAct.mk w)).trans (Quotient.out_eq O)
   -- `ofOrbitValues g` evaluates by definition to `orbitFamily` at the orbit of its argument.
   change orbitFamily (⟦O.out ∘ ⇑w⟧ : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)).out
     (g ⟦O.out ∘ ⇑w⟧).val (O.out ∘ ⇑w) = _
@@ -239,7 +241,8 @@ noncomputable def invariantPolynomialFamiliesEquivPi : invariantPolynomialFamili
   invFun := ofOrbitValues
   left_inv f := by
     refine Subtype.ext (funext fun j ↦ ?_)
-    obtain ⟨w, hw⟩ := mem_orbit_domMulAct_iff.mp (Quotient.mk_out (s := orbitRel _ _) j)
+    obtain ⟨w, hw⟩ := mem_orbit_domMulAct_iff.mp
+      (orbitRel_apply.mp (Quotient.mk_out (s := orbitRel _ _) j))
     have hw' : (⟦j⟧ : orbitRel.Quotient (Equiv.Perm σ)ᵈᵐᵃ (σ → I)).out ∘ ⇑w⁻¹ = j := by
       rw [← hw]
       ext a
