@@ -28,7 +28,9 @@ from the image of `P` to the representable module `Hom(-, ∗)`, the image of th
 postcomposition on `Hom(-, ∗)` (`TauCeti.dualAddEquivHomYoneda_smul`) and precomposition of linear
 forms into precomposition of morphisms (`TauCeti.dualAddEquivHomYoneda_comp`).
 
-This identifies the Auslander–Bridger transpose of a ring with the transpose over `SingleObj Aᵐᵒᵖ`.
+This comparison is used in `TauCeti.Algebra.Homology.BalancedTor.Transpose` to identify the
+Auslander–Reiten transpose of a ring with `TauCeti.ModCat.transpose`
+(`TauCeti.moduleCatMulOppositeEquivModCatOpTransposeIso`).
 
 ## References
 
