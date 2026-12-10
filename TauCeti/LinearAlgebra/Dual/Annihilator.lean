@@ -226,4 +226,15 @@ theorem annihilator_eq_of_dual [Module.Projective k M] (e : N ≃ₗ[k] Module.D
     ext m
     simp [he, ha]
 
+/-- Transpose equivariance of an identification with the scalar dual makes the two scalar
+actions compatible whenever they are compatible on the original module. -/
+theorem isScalarTower_of_dual [Algebra k A] [IsScalarTower k A M]
+    (e : N ≃ₗ[k] Module.Dual k M)
+    (he : ∀ (a : A) (n : N) (m : M), e (a • n) m = e n (a • m)) :
+    IsScalarTower k A N :=
+  IsScalarTower.of_algebraMap_smul fun c n ↦ by
+    apply e.injective
+    ext m
+    simp [he, algebraMap_smul]
+
 end LinearEquiv

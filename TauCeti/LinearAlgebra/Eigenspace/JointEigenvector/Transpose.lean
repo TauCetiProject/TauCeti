@@ -44,10 +44,7 @@ theorem exists_ne_zero_forall_smul_eq_smul_iff_of_dual
     (he : ∀ (a : A) (n : N) (m : M), e (a • n) m = e n (a • m)) (χ : A →ₐ[k] k) :
     (∃ n : N, n ≠ 0 ∧ ∀ a : A, a • n = χ a • n) ↔
       ∃ m : M, m ≠ 0 ∧ ∀ a : A, a • m = χ a • m := by
-  let : IsScalarTower k A N := IsScalarTower.of_algebraMap_smul fun c n ↦ by
-    apply e.injective
-    ext m
-    simp [he, algebraMap_smul]
+  let : IsScalarTower k A N := e.isScalarTower_of_dual he
   have : IsArtinianRing (A ⧸ Module.annihilator A N) := by
     rw [e.annihilator_eq_of_dual he]
     infer_instance
@@ -74,13 +71,12 @@ theorem exists_ne_zero_forall_dualMap_eq_smul_iff
   have hM (a : A) (m : M) : a • m = ρ a m := by
     simp [MulAction.compHom_smul_def, Module.End.smul_def]
   let : IsScalarTower k A M := ρ.isScalarTower_compHom
-  let ρd : A →+* Module.End k (Module.Dual k M) :=
-    (TauCeti.linearMapOpAction k M k).comp (RingEquiv.toOpposite A).toRingHom
-  let : Module A (Module.Dual k M) := Module.compHom _ ρd
+  let : Module A (Module.Dual k M) :=
+    Module.compHom _ (TauCeti.linearMapTransposeAction k M k)
   have hD (a : A) (φ : Module.Dual k M) : a • φ = (ρ a).dualMap φ := by
-    rw [MulAction.compHom_smul_def ρd.toMonoidHom, Module.End.smul_def]
     ext m
-    simp [ρd, TauCeti.linearMapOpAction_apply_apply, hM]
+    exact (TauCeti.linearMapTransposeAction_apply_apply k M k a φ m).trans
+      (congrArg φ (hM a m))
   have hann : Module.annihilator A M = RingHom.ker ρ := by
     ext a
     simp only [Module.mem_annihilator, RingHom.mem_ker, hM]

@@ -34,7 +34,8 @@ variable {k A M N : Type*} [CommSemiring k] [CommRing A]
   [AddCommGroup N] [Module k N] [Module A N]
 
 /-- Finitely generated transpose-dual modules have the same support over the acting
-commutative ring when the scalar dual separates points of the original module. -/
+commutative ring when the original module is projective over the scalar semiring, so its
+scalar dual separates points. -/
 theorem support_eq_of_dual [Module.Projective k M] [Module.Finite A M] [Module.Finite A N]
     (e : N ≃ₗ[k] Module.Dual k M)
     (he : ∀ (a : A) (n : N) (m : M), e (a • n) m = e n (a • m)) :
@@ -51,19 +52,14 @@ statement; no global module instance is introduced. -/
 theorem support_dual_eq (k A M : Type*) [Field k] [CommRing A] [Algebra k A]
     [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M] [Module.Finite k M] :
     let : Module A (Module.Dual k M) := Module.compHom _
-      ((linearMapOpAction k M k).comp (RingEquiv.toOpposite A).toRingHom)
+      (linearMapTransposeAction k M k)
     Module.support A (Module.Dual k M) = Module.support A M := by
   let : Module A (Module.Dual k M) := Module.compHom _
-    ((linearMapOpAction k M k).comp (RingEquiv.toOpposite A).toRingHom)
-  have he (a : A) (φ : Module.Dual k M) (m : M) : (a • φ) m = φ (a • m) := by
-    rw [MulAction.compHom_smul_def
-      ((linearMapOpAction k M k).comp (RingEquiv.toOpposite A).toRingHom).toMonoidHom,
-      Module.End.smul_def]
-    simp [linearMapOpAction_apply_apply]
+    (linearMapTransposeAction k M k)
+  have he (a : A) (φ : Module.Dual k M) (m : M) : (a • φ) m = φ (a • m) :=
+    linearMapTransposeAction_apply_apply k M k a φ m
   let : IsScalarTower k A (Module.Dual k M) :=
-    IsScalarTower.of_algebraMap_smul fun c φ ↦ by
-      ext m
-      simp [he, algebraMap_smul]
+    (LinearEquiv.refl k (Module.Dual k M)).isScalarTower_of_dual he
   have : Module.Finite A M := Module.Finite.of_restrictScalars_finite k A M
   have : Module.Finite A (Module.Dual k M) :=
     Module.Finite.of_restrictScalars_finite k A (Module.Dual k M)
