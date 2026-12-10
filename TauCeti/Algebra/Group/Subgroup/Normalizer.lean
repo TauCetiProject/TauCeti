@@ -31,6 +31,8 @@ conjugates of `U` by elements of its normal closure already generate that normal
 
 An element normalizes the range of a group homomorphism when its conjugation action is induced
 by a surjective change of parameters.
+An element is not in the range of an injective homomorphism from a commutative group when
+its conjugation action moves a parameter.
 
 Conjugation by `Γ` on a normal subgroup `ι.range` transports along an injective `ι : G →* Γ` to a
 homomorphism `MonoidHom.conjNormal : Γ →* MulAut G`.
@@ -187,6 +189,19 @@ theorem MonoidHom.mem_normalizer_range_of_surjective {P G : Type*} [Group P] [Gr
     obtain ⟨t, rfl⟩ := hσ s
     rw [← hconj t] at hs
     exact ⟨t, mul_left_cancel (mul_right_cancel hs)⟩
+
+/-- An element whose conjugation action moves a parameter is not in the range of an injective
+homomorphism from a commutative group: conjugation by an element of a commutative range fixes
+every parameter. -/
+@[to_additive /-- An element whose conjugation action moves a parameter is not in the range of an
+injective homomorphism from a commutative additive group: conjugation by an element of a
+commutative range fixes every parameter. -/]
+theorem MonoidHom.notMem_range_of_conj_ne {P G : Type*} [CommGroup P] [Group G]
+    (T : P →* G) (hT : Function.Injective T) {n : G} {s t : P}
+    (hconj : n * T s * n⁻¹ = T t) (hne : t ≠ s) : n ∉ T.range := by
+  rintro ⟨u, rfl⟩
+  rw [← map_mul, ← map_inv, ← map_mul, mul_comm, inv_mul_cancel_left] at hconj
+  exact hne (hT hconj).symm
 
 /-- For a normal subgroup `N` of `G`, a subgroup `D` of `G` normalizes the image in `G` of a
 subgroup `M` of `N` if and only if `M` is closed under conjugation by the elements of `D`. -/
