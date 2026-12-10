@@ -71,13 +71,13 @@ namespace TauCeti.FramedHermitianSpace
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
 /-- For a frame of any signs, an element `d` of the different carries the trace dual of `Λ_V`
-into `Λ_V`: it carries the trace dual into the Hermitian dual, which lies in `Λ_V`. -/
+into `Λ_V`: it carries the trace dual into the Hermitian dual, which equals `Λ_V`. -/
 theorem smul_mem_lattice_of_mem_traceForm_dualSubmodule {s : ι → ℤˣ}
     (V : FramedHermitianSpace E s) {d : E}
     (hd : d ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E)) {x : ι → E}
     (hx : x ∈ V.traceForm.dualSubmodule (V.lattice.restrictScalars ℤ)) :
-    d • x ∈ V.lattice := V.gramDual_lattice_le <| by
-  rw [V.gramDual_def]
+    d • x ∈ V.lattice := by
+  rw [← V.gramDual_lattice, V.gramDual_def]
   refine V.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem (fun z hz ↦ ?_) ?_
   · rw [LinearMap.BilinForm.mem_dualSubmodule] at hx
     obtain ⟨k, hk⟩ := Submodule.mem_one.mp (hx z hz)
