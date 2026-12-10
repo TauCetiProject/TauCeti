@@ -50,9 +50,8 @@ factorial digits are one.
 * `TauCeti.CycloCompletion.factorialDigit_factorialSeries`,
   `TauCeti.CycloCompletion.factorialSeries_factorialDigit`: a series with `deg a_n ≤ n` has digits
   `a_n`; every element is the series of its digits.
-* `TauCeti.CycloCompletion.factorialDigit_factorialSeries_mul_factorialSeries`,
-  `TauCeti.CycloCompletion.factorialDigit_mul`: the digits of a product are the normalized digit
-  product of the coefficients of the factors.
+* `TauCeti.CycloCompletion.factorialDigit_factorialSeries_mul_factorialSeries`: the digits of a
+  product of factorial series are the normalized digit product of their coefficients.
 * `TauCeti.CycloCompletion.factorialDigit_kontsevich`: every digit of `F` is one.
 
 ## References
@@ -221,14 +220,6 @@ theorem factorialDigit_factorialSeries_mul_factorialSeries (a b : ℕ → R[X]) 
   exact factorialDigit_eq_of_proj_eq_mk (by
     rw [map_mul, proj_factorialIndex_factorialSeries, proj_factorialIndex_factorialSeries,
       map_mul]) n.lt_add_one
-
-/-- **Digit multiplication.** Multiplication in the full completion is multiplication of digits
-followed by finite normalization: the digits of `x * y` are the digit product of the digits of
-`x` and `y`. -/
-theorem factorialDigit_mul (x y : CycloCompletion R {n | 0 < n}) (n : ℕ) :
-    (x * y).factorialDigit n = factorialDigitMul x.factorialDigit y.factorialDigit n := by
-  simpa using factorialDigit_factorialSeries_mul_factorialSeries x.factorialDigit
-    y.factorialDigit n
 
 section Kontsevich
 
