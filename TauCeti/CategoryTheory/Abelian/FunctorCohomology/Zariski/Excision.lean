@@ -34,8 +34,8 @@ We prove that for every coefficient functor `F` with Zariski descent
   cokernel are Zariski-locally zero induces bijections `Extⁿ(N, F) → Extⁿ(M, F)` in every degree.
 * `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop`: for a morphism `u : E ⟶ Y` of
   set-valued functors and a subfunctor `U : Subfunctor Y`, if `Subfunctor.range u ⊔ U` and the
-  same-class locus `CategoryTheory.Subfunctor.sameClassLocus u U` on the kernel pair
-  `u.kernelPair` are Zariski-locally everything, then the induced map
+  same-class locus `CategoryTheory.Subfunctor.sameClassLocus u U` on the fibre pair
+  `fiberPairFunctor u` are Zariski-locally everything, then the induced map
   `ℤ[E] / ℤ[u⁻¹ U] ⟶ ℤ[Y] / ℤ[U]` is an `Ext`-equivalence for `F`.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_relFree_iff_of_isZariskiLocallyTop`:
   excision for `IsFiniteLerayHirsch` along a Zariski-locally bijective map of pairs.
@@ -250,9 +250,9 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
   let πE := cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)
   rw [mem_zariskiLocallyZeroSubgroup_iff, Subfunctor.isZariskiLocallyTop_iff]
   intro d₀ f₀ m hm
-  let p : u.kernelPair.obj c := ⟨(x₁, x₂), hux⟩
+  let p : (fiberPairFunctor u).obj c := ⟨(x₁, x₂), hux⟩
   obtain ⟨a, ha, h⟩ :=
-    (Subfunctor.isZariskiLocallyTop_iff ι _).mp hinj d₀ (u.kernelPair.map f₀.down p) m hm
+    (Subfunctor.isZariskiLocallyTop_iff ι _).mp hinj d₀ ((fiberPairFunctor u).map f₀.down p) m hm
   refine ⟨a, ha, fun d f hf ↦ ?_⟩
   rw [Functor.mem_annihilatorSubfunctor_iff]
   have hmap : ((uliftCoyoneda.{0}.obj (Opposite.op c)).map f f₀).down = f₀.down ≫ f := rfl
@@ -262,11 +262,9 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
   have hp := (Subfunctor.mem_sameClassLocus_iff u U _).mp (h d f hf)
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp] at hp
   rcases hp with heq | ⟨h₁, h₂⟩
-  · simp only [NatTrans.kernelPair_map_apply] at heq
-    rw [heq, sub_self]
-  · simp only [NatTrans.kernelPair_map_apply] at h₁ h₂
-    rw [(U.preimage u).cokernel_π_free_app_freeMk_of_mem h₁,
-      (U.preimage u).cokernel_π_free_app_freeMk_of_mem h₂, sub_self]
+  · rw [show E.map (f₀.down ≫ f) x₁ = E.map (f₀.down ≫ f) x₂ from heq, sub_self]
+  · rw [(U.preimage u).cokernel_π_free_app_freeMk_of_mem (y := E.map (f₀.down ≫ f) x₁) h₁,
+      (U.preimage u).cokernel_π_free_app_freeMk_of_mem (y := E.map (f₀.down ≫ f) x₂) h₂, sub_self]
 
 /-- If `Subfunctor.sameClassLocus u U` is Zariski-locally everything, then the quotient of
 `(ℤ[E] / ℤ[u⁻¹ U])(c)` by its Zariski-locally zero subgroup factors through `(ℤ[Y] / ℤ[U])(c)`. -/

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+public import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
 # Transfer quotient and norm map for functor cohomology
@@ -39,37 +40,6 @@ universe t w v u
 namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C] {V V' V'' : C ⥤ Type w}
-
-/-- The fibre product `V' ×_V V'` of `p : V' ⟶ V` with itself, as a functor `C ⥤ Type w`. -/
-@[expose, simps]
-def fiberPairFunctor (p : V' ⟶ V) : C ⥤ Type w where
-  obj c := Types.PullbackObj (p.app c) (p.app c)
-  map g := TypeCat.ofHom fun x ↦ ⟨(V'.map g x.val.fst, V'.map g x.val.snd), by
-    rw [NatTrans.naturality_apply p g x.val.fst, NatTrans.naturality_apply p g x.val.snd,
-      x.property]⟩
-
-/-- The first projection `V' ×_V V' ⟶ V'`. -/
-def fiberPairFst (p : V' ⟶ V) : fiberPairFunctor p ⟶ V' where
-  app _ := TypeCat.ofHom fun x ↦ x.val.fst
-
-@[simp]
-theorem fiberPairFst_app (p : V' ⟶ V) (c : C) (x : (fiberPairFunctor p).obj c) :
-    (fiberPairFst p).app c x = x.val.fst :=
-  (rfl)
-
-/-- The second projection `V' ×_V V' ⟶ V'`. -/
-def fiberPairSnd (p : V' ⟶ V) : fiberPairFunctor p ⟶ V' where
-  app _ := TypeCat.ofHom fun x ↦ x.val.snd
-
-@[simp]
-theorem fiberPairSnd_app (p : V' ⟶ V) (c : C) (x : (fiberPairFunctor p).obj c) :
-    (fiberPairSnd p).app c x = x.val.snd :=
-  (rfl)
-
-/-- The two projections from `V' ×_V V'` equalize `p`. -/
-@[reassoc]
-theorem fiberPairFst_comp (p : V' ⟶ V) : fiberPairFst p ≫ p = fiberPairSnd p ≫ p :=
-  NatTrans.ext (funext fun _ ↦ ConcreteCategory.hom_ext _ _ fun x ↦ x.property)
 
 /-- The subfunctor of `V' ×_V V'` consisting of *permuted pairs*: pairs `(w₀, w₁)` in a fibre of
 `p` whose tuples `(f i c w₁)ᵢ` and `(f i c w₀)ᵢ` agree up to a permutation of `ι`. -/

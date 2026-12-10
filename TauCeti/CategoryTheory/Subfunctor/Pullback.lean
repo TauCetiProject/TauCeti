@@ -11,13 +11,14 @@ public import Mathlib.CategoryTheory.Subfunctor.Equalizer
 public import Mathlib.CategoryTheory.Subfunctor.Image
 
 /-!
-# Pullbacks and kernel pairs of Type-valued functors
+# Pullbacks and fibre pairs of Type-valued functors
 
 For Type-valued functors, a commuting square with monomorphisms on two parallel sides is a
 pullback when one side's range is the inverse image of the other's. This criterion reduces
 pullback squares of inclusions to equalities of subfunctors. This file also defines the explicit
-kernel pair functor `CategoryTheory.NatTrans.kernelPair` of a natural transformation between
-Type-valued functors.
+fibre pair functor `CategoryTheory.fiberPairFunctor` of a natural transformation between
+Type-valued functors, its projections `fiberPairFst` and `fiberPairSnd`, and the same-class locus
+`CategoryTheory.Subfunctor.sameClassLocus`.
 -/
 
 public section
@@ -50,98 +51,78 @@ lemma NatTrans.isPullback_of_preimage_range {J : Type u} [Category.{v} J]
     exact (ConcreteCategory.congr_hom (NatTrans.congr_app hw n) z).trans
       ((congrArg (m.app n) hz).trans h.symm)
 
-/-- The kernel pair functor `E ×_Y E` of a natural transformation `u : E ⟶ Y` between
-set-valued functors. -/
+section FiberPair
+
+variable {C : Type u} [Category.{v} C] {V V' : C ⥤ Type w}
+
+/-- The fibre product `V' ×_V V'` of `p : V' ⟶ V` with itself, as a functor `C ⥤ Type w`. -/
+@[expose, simps]
+def fiberPairFunctor (p : V' ⟶ V) : C ⥤ Type w where
+  obj c := Types.PullbackObj (p.app c) (p.app c)
+  map g := TypeCat.ofHom fun x ↦ ⟨(V'.map g x.val.fst, V'.map g x.val.snd), by
+    rw [NatTrans.naturality_apply p g x.val.fst, NatTrans.naturality_apply p g x.val.snd,
+      x.property]⟩
+
+/-- The first projection `V' ×_V V' ⟶ V'`. -/
 @[expose]
-def NatTrans.kernelPair {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y) :
-    J ⥤ Type w where
-  obj c := Types.PullbackObj (u.app c) (u.app c)
-  map f := TypeCat.ofHom fun p ↦ ⟨(E.map f p.val.fst, E.map f p.val.snd), by
-    have h₁ := NatTrans.naturality_apply u f p.val.fst
-    have h₂ := NatTrans.naturality_apply u f p.val.snd
-    rw [h₁, h₂, p.property]⟩
+def fiberPairFst (p : V' ⟶ V) : fiberPairFunctor p ⟶ V' where
+  app _ := TypeCat.ofHom fun x ↦ x.val.fst
 
-/-- The objects of the kernel pair `u.kernelPair` are the explicit type pullbacks
-`Types.PullbackObj (u.app c) (u.app c)`.
-
-Not `@[simp]`: rewriting with it would change the implicit object arguments of
-`u.kernelPair.map f`, so `kernelPair_map_apply` below could no longer fire. -/
-lemma NatTrans.kernelPair_obj {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
-    (c : J) :
-    u.kernelPair.obj c = Types.PullbackObj (u.app c) (u.app c) :=
-  rfl
-
-/-- The action of `u.kernelPair` on morphisms applies `E.map` componentwise. -/
 @[simp]
-lemma NatTrans.kernelPair_map_apply {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
-    {c d : J} (f : c ⟶ d) (p : u.kernelPair.obj c) :
-    (u.kernelPair.map f p).val = (E.map f p.val.fst, E.map f p.val.snd) :=
-  rfl
-
-/-- The first projection `u.kernelPair ⟶ E` of the kernel pair of `u : E ⟶ Y`. -/
-def NatTrans.kernelPairFst {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y) :
-    u.kernelPair ⟶ E where
-  app _ := TypeCat.ofHom fun p ↦ p.val.fst
-
-/-- The second projection `u.kernelPair ⟶ E` of the kernel pair of `u : E ⟶ Y`. -/
-def NatTrans.kernelPairSnd {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y) :
-    u.kernelPair ⟶ E where
-  app _ := TypeCat.ofHom fun p ↦ p.val.snd
-
-/-- Evaluating `u.kernelPairFst` at `c` extracts the first component of the pair. -/
-@[simp]
-lemma NatTrans.kernelPairFst_app_apply {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w}
-    (u : E ⟶ Y) (c : J) (p : u.kernelPair.obj c) :
-    u.kernelPairFst.app c p = p.val.fst :=
+theorem fiberPairFst_app (p : V' ⟶ V) (c : C) (x : (fiberPairFunctor p).obj c) :
+    (fiberPairFst p).app c x = x.val.fst :=
   (rfl)
 
-/-- Evaluating `u.kernelPairSnd` at `c` extracts the second component of the pair. -/
+/-- The second projection `V' ×_V V' ⟶ V'`. -/
+@[expose]
+def fiberPairSnd (p : V' ⟶ V) : fiberPairFunctor p ⟶ V' where
+  app _ := TypeCat.ofHom fun x ↦ x.val.snd
+
 @[simp]
-lemma NatTrans.kernelPairSnd_app_apply {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w}
-    (u : E ⟶ Y) (c : J) (p : u.kernelPair.obj c) :
-    u.kernelPairSnd.app c p = p.val.snd :=
+theorem fiberPairSnd_app (p : V' ⟶ V) (c : C) (x : (fiberPairFunctor p).obj c) :
+    (fiberPairSnd p).app c x = x.val.snd :=
   (rfl)
 
-/-- The kernel pair projections satisfy `u.kernelPairFst ≫ u = u.kernelPairSnd ≫ u`. -/
+/-- The two projections from `V' ×_V V'` equalize `p`. -/
 @[reassoc]
-lemma NatTrans.kernelPairFst_comp {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y) :
-    u.kernelPairFst ≫ u = u.kernelPairSnd ≫ u := by
-  ext c p
-  exact p.property
+theorem fiberPairFst_comp (p : V' ⟶ V) : fiberPairFst p ≫ p = fiberPairSnd p ≫ p :=
+  NatTrans.ext (funext fun _ ↦ ConcreteCategory.hom_ext _ _ fun x ↦ x.property)
 
-/-- The kernel pair square formed by `u.kernelPairFst` and `u.kernelPairSnd` is a pullback. -/
-lemma NatTrans.isPullback_kernelPair {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w}
-    (u : E ⟶ Y) :
-    IsPullback u.kernelPairFst u.kernelPairSnd u u := by
+/-- The fibre pair square formed by `fiberPairFst p` and `fiberPairSnd p` is a pullback. -/
+lemma isPullback_fiberPair (p : V' ⟶ V) :
+    IsPullback (fiberPairFst p) (fiberPairSnd p) p p := by
   refine IsPullback.of_forall_isPullback_app fun c ↦ ?_
   rw [Types.isPullback_iff]
-  refine ⟨NatTrans.congr_app u.kernelPairFst_comp c, fun x y h ↦ ?_,
+  refine ⟨NatTrans.congr_app (fiberPairFst_comp p) c, fun x y h ↦ ?_,
     fun x y h ↦ ⟨⟨(x, y), h⟩, rfl, rfl⟩⟩
   exact Subtype.ext (Prod.ext h.1 h.2)
 
-/-- The subfunctor of the kernel pair `u.kernelPair` consisting of pairs `(a, b)` with the same
-image under `u` that have the same class modulo `u⁻¹ U` (either `a = b`, or both lie in `u⁻¹ U`). -/
-def Subfunctor.sameClassLocus {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
-    (U : Subfunctor Y) : Subfunctor u.kernelPair :=
-  Subfunctor.equalizer ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairFst)
-      ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairSnd) ⊔ U.preimage (u.kernelPairFst ≫ u)
+/-- The subfunctor of `fiberPairFunctor u` consisting of pairs `(a, b)` with the same image under
+`u` that have the same class modulo `u⁻¹ U` (either `a = b`, or both lie in `u⁻¹ U`). -/
+def Subfunctor.sameClassLocus {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
+    Subfunctor (fiberPairFunctor u) :=
+  Subfunctor.equalizer ((⊤ : Subfunctor (fiberPairFunctor u)).ι ≫ fiberPairFst u)
+      ((⊤ : Subfunctor (fiberPairFunctor u)).ι ≫ fiberPairSnd u) ⊔
+    U.preimage (fiberPairFst u ≫ u)
 
 /-- Membership in `Subfunctor.sameClassLocus u U`. -/
 @[simp]
-theorem Subfunctor.mem_sameClassLocus_iff {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w}
-    (u : E ⟶ Y) (U : Subfunctor Y) {c : J} (p : u.kernelPair.obj c) :
+theorem Subfunctor.mem_sameClassLocus_iff {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y)
+    {c : C} (p : (fiberPairFunctor u).obj c) :
     p ∈ (Subfunctor.sameClassLocus u U).obj c ↔
       p.val.fst = p.val.snd ∨ (u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c) := by
-  have heq : p ∈ (Subfunctor.equalizer ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairFst)
-      ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairSnd)).obj c ↔ p.val.fst = p.val.snd :=
-    Subfunctor.mem_equalizer_iff ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairFst)
-      ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairSnd) ⟨p, trivial⟩
-  have hpre : p ∈ (U.preimage (u.kernelPairFst ≫ u)).obj c ↔
+  have heq : p ∈ (Subfunctor.equalizer ((⊤ : Subfunctor (fiberPairFunctor u)).ι ≫ fiberPairFst u)
+      ((⊤ : Subfunctor (fiberPairFunctor u)).ι ≫ fiberPairSnd u)).obj c ↔ p.val.fst = p.val.snd :=
+    Subfunctor.mem_equalizer_iff ((⊤ : Subfunctor (fiberPairFunctor u)).ι ≫ fiberPairFst u)
+      ((⊤ : Subfunctor (fiberPairFunctor u)).ι ≫ fiberPairSnd u) ⟨p, trivial⟩
+  have hpre : p ∈ (U.preimage (fiberPairFst u ≫ u)).obj c ↔
       u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c := by
     simp only [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.comp_app,
-      ConcreteCategory.comp_apply, NatTrans.kernelPairFst_app_apply]
+      ConcreteCategory.comp_apply, fiberPairFst_app]
     exact ⟨fun h ↦ ⟨h, p.property ▸ h⟩, And.left⟩
   simpa only [Subfunctor.sameClassLocus, Subfunctor.max_obj, Set.mem_union] using
     or_congr heq hpre
+
+end FiberPair
 
 end CategoryTheory
