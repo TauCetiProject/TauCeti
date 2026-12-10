@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Field.PowerModulus
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.Covolume
 
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Completion
 
 /-!
@@ -70,7 +71,7 @@ theorem exists_span_auxiliaryVectors_eq_top (L : TwistedLattice S C V)
   · rw [hγ]
     exact (mul_pos (Real.rpow_pos_of_pos (by positivity) _) (hF t)).ne'
   apply top_unique
-  rw [← LinearMap.range_eq_top.mpr hp, ← Submodule.map_top, ← hA, Submodule.map_span]
+  rw [← Submodule.span_image_eq_top_of_surjective (f := p) hA hp]
   exact span_mono (image_subset_iff.mpr fun v hv ↦
     (L.mem_auxiliaryVectors_iff).mpr ⟨hint v hv, hshort v hv⟩)
 
