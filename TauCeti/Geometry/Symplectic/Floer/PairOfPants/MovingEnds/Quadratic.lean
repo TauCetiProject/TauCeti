@@ -65,7 +65,10 @@ most `log (1 + |w|)`, since `b_∞ ≥ -2π`
 so `η = 0` by Liouville's theorem in weighted `L²` for such covector fields
 (`TauCeti.HolomorphicFunctions.eqOn_zero_preimage_of_integrableOn_sq_norm_of_le_log`).
 
-The kernel of `D`, which then determines its index, is not computed here.
+The kernel of `D`, which then determines its index, vanishes when `b_i ≥ -2π` and `b_∞ ≤ 0`
+(`TauCeti.SymplecticForm.injective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq`);
+the resulting index, `0` for slopes in `(-2π, 0)`, and its transport to all data with these ends are
+in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Index`.
 
 ## References
 
@@ -284,15 +287,22 @@ private theorem perturbedFDeriv_model (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (
   rw [perturbedFDeriv_fun_const, neg_eq_zero]
   ext <;> simp [hamiltonianOneForm_apply, modelPerturbation_apply ha]
 
-/-- A map vanishing near a point solves there the Floer equation of the model data, for the
-complex structure `i`, as the constant map `0` does. -/
-private theorem isComplexLinearMap_perturbedFDeriv_model (ha : ∀ i, a i ≠ 0) (b : ι → ℝ)
-    (bout : ℝ) (z : ℝ × ℝ) :
+/-- A map vanishing near a point solves there the Floer equation of the perturbation
+`TauCeti.Floer.puncturedSpherePerturbation` of the Hamiltonians `(b_i / 2) ‖y‖²` and
+`(b_∞ / 2) ‖y‖²`, for the complex structure `i`, as the constant map `0` does. -/
+theorem isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero
+    (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (bout : ℝ) {u : ℝ × ℝ → F} {z : ℝ × ℝ}
+    (h : u =ᶠ[𝓝 z] fun _ ↦ 0) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (AlmostComplexStructure.ofComplexModule F)
-      ((imInnerSymplecticForm F).perturbedFDeriv (modelPerturbation c a b bout 1)
-        (modelPerturbation c a b bout I) (fun _ ↦ 0) z : ℝ × ℝ →ₗ[ℝ] F) := by
-  rw [perturbedFDeriv_model ha, ContinuousLinearMap.toLinearMap_zero]
+      ((imInnerSymplecticForm F).perturbedFDeriv
+        (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
+          (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
+          (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+        u z : ℝ × ℝ →ₗ[ℝ] F) := by
+  rw [perturbedFDeriv_congr_of_eventuallyEq _ _ _ h, perturbedFDeriv_model ha,
+    ContinuousLinearMap.toLinearMap_zero]
   exact isComplexLinearMap_zero _ _
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
@@ -340,8 +350,12 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
     (fun _ _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ ⟨rfl, rfl⟩) (fun _ _ ↦ contDiffAt_const)
     (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout 1 hz 0)
     (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout I hz 0)
-    (fun _ _ ↦ contDiffAt_const) (fun _ ζ _ ↦ isComplexLinearMap_perturbedFDeriv_model ha b bout _)
-    (fun ζ _ ↦ isComplexLinearMap_perturbedFDeriv_model ha b bout _)
+    (fun _ _ ↦ contDiffAt_const) (fun _ ζ _ ↦
+      isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero ha b
+        bout EventuallyEq.rfl)
+    (fun ζ _ ↦
+      isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero ha b
+        bout EventuallyEq.rfl)
     (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
     (tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
   · intro i
@@ -472,8 +486,12 @@ theorem isFredholm_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout 1 hz 0)
     (fun z hz ↦ contDiffAt_uncurry_modelPerturbation ha b bout I hz 0)
     (fun _ _ ↦ contDiffAt_const) (fun _ _ ↦ imInnerSymplecticForm_compatible)
-    (fun _ _ _ ↦ isComplexLinearMap_perturbedFDeriv_model ha b bout _)
-    (fun _ _ ↦ isComplexLinearMap_perturbedFDeriv_model ha b bout _)
+    (fun _ _ _ ↦
+      isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero ha b
+        bout EventuallyEq.rfl)
+    (fun _ _ ↦
+      isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero ha b
+        bout EventuallyEq.rfl)
     (fun _ ↦ tendsto_const_nhds.tendstoUniformlyOn_const _) (fun i ↦ ?_)
     (tendsto_const_nhds.tendstoUniformlyOn_const _) ?_
   · simp only [← neg_mul]
