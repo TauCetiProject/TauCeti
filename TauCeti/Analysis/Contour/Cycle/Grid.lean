@@ -248,12 +248,6 @@ private theorem OffGrid.mem_gridSquare_iff (hδ : 0 < δ) (hz : OffGrid δ z) {p
 
 /-! ### Winding numbers of grid squares -/
 
-/-- The straight path from `a` to `b` in the form used by the segment winding lemmas. -/
-private theorem coe_lineMap (a b : ℂ) :
-    ⇑(AffineMap.lineMap a b : ℝ →ᵃ[ℝ] ℂ) = fun t : ℝ ↦ a + t • (b - a) := by
-  funext t
-  rw [AffineMap.lineMap_apply_module', add_comm]
-
 /-- The winding number about `z` of the edge `t` of the grid. -/
 private def edgeWinding (δ : ℝ) (z : ℂ) (t : (ℤ × ℤ) × Fin 4) : ℂ :=
   windingNumber (AffineMap.lineMap (k := ℝ) (gridEdge δ t).1 (gridEdge δ t).2) 0 1 z
@@ -261,8 +255,9 @@ private def edgeWinding (δ : ℝ) (z : ℂ) (t : (ℤ × ℤ) × Fin 4) : ℂ :
 /-- Off the grid lines, opposite edges have opposite winding numbers. -/
 private theorem OffGrid.edgeWinding_neighbour (hz : OffGrid δ z) (t : (ℤ × ℤ) × Fin 4) :
     edgeWinding δ z (neighbour t.1 t.2, t.2 + 2) = -edgeWinding δ z t := by
-  rw [edgeWinding, edgeWinding, gridEdge_neighbour, Prod.fst_swap, Prod.snd_swap, coe_lineMap,
-    coe_lineMap, windingNumber_segment_swap (hz.notMem_segment t)]
+  rw [edgeWinding, edgeWinding, gridEdge_neighbour, Prod.fst_swap, Prod.snd_swap]
+  simpa only [AffineMap.coe_lineMap, vsub_eq_sub, vadd_eq_add, add_comm] using
+    windingNumber_segment_swap (hz.notMem_segment t)
 
 /-- The boundary of the grid square `p` as a polygon with four vertices. -/
 private def gridPolygon (δ : ℝ) (p : ℤ × ℤ) : Polygon ℂ 4 :=
@@ -300,28 +295,13 @@ private theorem OffGrid.exists_int_sum_edgeWinding (hz : OffGrid δ z) (p : ℤ 
 private theorem OffGrid.sum_edgeWinding_eq_one (hδ : 0 < δ) (hz : OffGrid δ z) (p : ℤ × ℤ)
     (hre : z.re ∈ Ioo (δ * p.1) (δ * (p.1 + 1))) (him : z.im ∈ Ioo (δ * p.2) (δ * (p.2 + 1))) :
     ∑ i, edgeWinding δ z (p, i) = 1 := by
-  obtain ⟨n, -, hn⟩ := hz.exists_int_sum_edgeWinding p
-  -- `z` lies strictly to the left of each edge, which contributes a real part in `(0, 1/2)`.
-  have hleft (i : Fin 4) : (edgeWinding δ z (p, i)).re ∈ Ioo 0 (1 / 2) := by
-    rw [edgeWinding, coe_lineMap]
-    refine windingNumber_segment_re_mem_Ioo ?_
-    rw [Green.im_div_sub_eq_triangleDet]
-    refine div_pos ?_ ?_ <;> fin_cases i <;>
-      simp [Green.triangleDet_def, gridEdge, corner, normSq_apply] at hre him ⊢ <;>
-      nlinarith [hre.1, hre.2, him.1, him.2]
-  have hsum := congrArg re hn
-  simp only [Fin.sum_univ_four, add_re, intCast_re] at hsum
-  have h0 := hleft 0
-  have h1 := hleft 1
-  have h2 := hleft 2
-  have h3 := hleft 3
-  have hpos : (0 : ℝ) < n := by linarith [h0.1, h1.1, h2.1, h3.1]
-  have hlt : (n : ℝ) < 2 := by linarith [h0.2, h1.2, h2.2, h3.2]
-  have hn1 : n = 1 := by
-    have := Int.cast_pos.1 hpos
-    have : n < 2 := by exact_mod_cast hlt
-    omega
-  rw [hn, hn1, Int.cast_one]
+  obtain ⟨n, hwind, hn⟩ := hz.exists_int_sum_edgeWinding p
+  rw [hn, ← hwind]
+  -- `z` lies strictly to the left of each edge of the grid square.
+  refine (gridPolygon δ p).windingNumber_contourCycle_eq_one_of_forall_triangleDet_pos fun i ↦ ?_
+  fin_cases i <;>
+    simp [Green.triangleDet_def, gridPolygon, corner, finRotate_apply] at hre him ⊢ <;>
+    nlinarith [hre.1, hre.2, him.1, him.2]
 
 /-- A grid square does not wind around any point outside it that lies off the grid lines. -/
 private theorem OffGrid.sum_edgeWinding_eq_zero (hδ : 0 < δ) (hz : OffGrid δ z) {p : ℤ × ℤ}

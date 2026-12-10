@@ -35,6 +35,9 @@ boundary points.
 
 ## Main results
 
+* `TauCeti.Manifold.contDiffWithinAt_extChartAt_symm_prod_of_contMDiffAt_uncurry`:
+  joint smoothness of a family
+  in the extended charts of both the parameter and spatial manifolds.
 * `TauCeti.Manifold.contDiffAt_extChartAt_family`: a jointly `C^n` family of maps of `M` fixing
   `x` is jointly `C^n` when read in the chart at `x`.
 * `TauCeti.Manifold.eventuallyEq_extChartAt_family_of_eq_id`: a family of maps which is the
@@ -51,6 +54,8 @@ boundary points.
   is a `C^m` field along its central curve for `m + 1 ≤ n`.
 * `TauCeti.Manifold.hasDerivAt_mvfderiv_apply`: the parameter derivative of the differential of a
   jointly `C²` family is the differential of its parameter derivative.
+  `TauCeti.Manifold.mvfderiv_deriv_apply_of_mvfderiv_eq` restates it for a family of primitives of
+  given one-forms: the parameter derivative is a primitive of the parameter derivative of the forms.
 * `TauCeti.Manifold.contMDiffAt_mvfderiv_of_contMDiffAt_uncurry`: the differential at a fixed point
   of a jointly `C^n` family parametrized by a manifold is `C^m` in the parameter for `m + 1 ≤ n`.
 * `TauCeti.Manifold.contMDiff_mfderiv_apply_one_zero`: the velocity `q ↦ dΓ_q (1, 0)` of a `C^n`
@@ -71,18 +76,22 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
   {F : 𝕜 → M → F'} {t : 𝕜} {x : M} {m n : WithTop ℕ∞}
 
-/-- A jointly `C^n` family of functions on a manifold, read in the extended chart at `x`, is
-`C^n` within the product of the parameter space and the range of the model. -/
-private theorem contDiffWithinAt_extChartAt_symm_of_contMDiffAt_uncurry
-    (hF : ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') n (uncurry F) (t, x)) :
-    ContDiffWithinAt 𝕜 n (fun p : 𝕜 × E ↦ F p.1 ((extChartAt I x).symm p.2))
-      (univ ×ˢ range I) (t, extChartAt I x x) := by
-  -- The chart reading of `uncurry F` at `(t, x)` is this map, up to unfolding the product chart.
-  have h : ContDiffWithinAt 𝕜 n (fun p : 𝕜 × E ↦ F p.1 ((extChartAt I x).symm p.2))
-      (range (𝓘(𝕜).prod I)) (extChartAt (𝓘(𝕜).prod I) (t, x) (t, x)) :=
-    (contMDiffAt_iff.mp hF).2
+/-- Joint smoothness of a family gives smoothness of its coordinate expression within the
+product of the two model ranges. -/
+theorem contDiffWithinAt_extChartAt_symm_prod_of_contMDiffAt_uncurry
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {HP : Type*} [TopologicalSpace HP] {J : ModelWithCorners 𝕜 G HP}
+    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P]
+    {A : P → M → F'} {a : P}
+    (hA : ContMDiffAt (J.prod I) 𝓘(𝕜, F') n (uncurry A) (a, x)) :
+    ContDiffWithinAt 𝕜 n
+      (fun q : G × E ↦ A ((extChartAt J a).symm q.1) ((extChartAt I x).symm q.2))
+      (range J ×ˢ range I) (extChartAt J a a, extChartAt I x x) := by
+  have h := (contMDiffAt_iff.mp hA).2
   rw [ModelWithCorners.range_prod] at h
-  simpa [extChartAt_prod] using h
+  simpa only [writtenInExtChartAt, extChartAt_prod_apply, extChartAt_prod_symm_apply,
+    extChartAt_model_space_eq_id, PartialEquiv.refl_coe, Function.comp_def, id_eq,
+    uncurry_apply_pair, Prod.fst, Prod.snd] using h
 
 /-- A family of maps `ψᵤ` of `M` which is jointly `C^n` at `(t, x)` and fixes `x` at time `t` is,
 read in the chart at `x`, a jointly `C^n` map of `𝕜 × E` at `(t, extChartAt I x x)`. -/
@@ -115,6 +124,16 @@ theorem eventuallyEq_extChartAt_family_of_eq_id [I.Boundaryless] {ψ : 𝕜 → 
   filter_upwards [extChartAt_target_mem_nhds x, hid'] with z hz hz'
   simp only [hz', id_eq]
   exact (extChartAt I x).right_inv hz
+
+/-- For a scalar parameter the parameter chart is the identity and its model range is all of
+`𝕜`, so only the spatial variable needs to be expressed in coordinates. -/
+private theorem contDiffWithinAt_extChartAt_symm_of_contMDiffAt_uncurry
+    (hF : ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') n (uncurry F) (t, x)) :
+    ContDiffWithinAt 𝕜 n (fun p : 𝕜 × E ↦ F p.1 ((extChartAt I x).symm p.2))
+      (univ ×ˢ range I) (t, extChartAt I x x) := by
+  simpa only [extChartAt_model_space_eq_id, ModelWithCorners.range_eq_univ,
+    PartialEquiv.refl_symm, PartialEquiv.refl_coe, id_eq] using
+    contDiffWithinAt_extChartAt_symm_prod_of_contMDiffAt_uncurry hF
 
 /-- **Regularity of the parameter derivative.** If a family `F : 𝕜 → M → F'` is jointly `C^n` at
 `(t, x)`, then its parameter derivative `y ↦ ∂ᵣ F (r, y)` at `r = t` is `C^m` at `x` for every
@@ -230,6 +249,17 @@ theorem hasDerivAt_mvfderiv_apply
     Function.id_comp]
   -- `tangentSpaceCastModel I x` is the identity of `E`, the tangent space at `x`.
   rfl
+
+/-- **Parameter derivatives of primitives.** If a family `F : 𝕜 → M → F'` is jointly `C²` at
+`(t, x)` (analytic, over a field other than `ℝ` or `ℂ`), and for `r` near `t` the differential of
+`F r` at `x`, applied to `v`, is `β r`, then the differential at `x` of the parameter derivative
+`y ↦ ∂ᵣ F (r, y)` at `r = t`, applied to `v`, is `β' t`. So the parameter derivative of a family of
+primitives of one-forms is a primitive of the parameter derivative of the forms. -/
+theorem mvfderiv_deriv_apply_of_mvfderiv_eq
+    (hF : ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') (minSmoothness 𝕜 2) (uncurry F) (t, x))
+    {v : TangentSpace I x} {β : 𝕜 → F'} (hβ : ∀ᶠ r in 𝓝 t, mvfderiv I (F r) x v = β r) :
+    mvfderiv I (fun y ↦ deriv (fun r ↦ F r y) t) x v = deriv β t :=
+  ((hasDerivAt_mvfderiv_apply hF v).congr_of_eventuallyEq (hβ.mono fun _ h ↦ h.symm)).deriv.symm
 
 section ManifoldParameter
 
