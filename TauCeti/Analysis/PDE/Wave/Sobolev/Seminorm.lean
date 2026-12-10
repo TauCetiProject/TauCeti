@@ -37,7 +37,9 @@ such as `TauCeti.exists_eLpNorm_top_eLpNorm_halfWavePropagator_le_eHomogeneousSo
 `|f|_{\dot H^0} = ‖f‖₂`. These are the estimates of Tao, Theorem 2.6, for finite `r`. No
 constant depends on `f` or `g`; the seminorms may be infinite, in which case the bounds are void.
 At `r = ∞` the Besov estimates of `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz` remain the
-statement, since `\dot H^{n/2}` is not contained in `L^∞`.
+statement, since `\dot H^{n/2}` is not contained in `L^∞`; in the plane the bound at `(∞, ∞)` with
+`|f|_{\dot H^1}` fails
+(`TauCeti.not_exists_eLpNorm_top_eLpNorm_top_halfWavePropagator_le_eHomogeneousSobolevNorm`).
 
 ## The argument
 
