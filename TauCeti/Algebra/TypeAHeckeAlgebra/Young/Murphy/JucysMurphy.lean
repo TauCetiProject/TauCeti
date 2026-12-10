@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Content
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.BaseChange
-public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Seminormal
@@ -72,7 +72,7 @@ public section
 namespace TauCeti.TypeAHeckeAlgebra
 
 open Polynomial
-open LaurentPolynomial (genericUnit genericUnit_val)
+open LaurentPolynomial (genericUnit genericUnit_val fractionGenericUnit val_fractionGenericUnit)
 open YoungDiagram (ofPartition card_ofPartition)
 open OrderDual (ofDual)
 open scoped TauCeti.PartitionLex
@@ -137,25 +137,9 @@ private theorem charpoly_cellRep_murphyCellularBasis_of_generic {R : Type*} [Com
   simp only [Polynomial.map_sub, map_X, map_C, RingHom.algebraMap_toAlgebra,
     AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
-/-- If the characteristic polynomial of a square matrix is `∏_t (X - d t)`, then its trace is
-`∑_t d t`. -/
-private theorem trace_eq_sum_of_charpoly_eq_prod {R ι : Type*} [CommRing R] [Fintype ι]
-    [DecidableEq ι] [Nonempty ι] {M : Matrix ι ι R} {d : ι → R}
-    (h : M.charpoly = ∏ t, (X - C (d t))) : M.trace = ∑ t, d t := by
-  rw [Matrix.trace_eq_neg_charpoly_coeff, h, Fintype.card,
-    prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]
-
 end Generic
 
 /-! ### The normalized Jucys–Murphy elements -/
-
-/-- A monoid homomorphism sending a unit `u` to a unit `v` sends `u ^ k` to `v ^ k`. -/
-private theorem map_val_zpow {A B G : Type*} [Monoid A] [Monoid B] [FunLike G A B]
-    [MonoidHomClass G A B] {g : G} {u : Aˣ} {v : Bˣ} (h : g u = v) (k : ℤ) :
-    g ((u ^ k : Aˣ) : A) = ((v ^ k : Bˣ) : B) := by
-  have hu : Units.map (g : A →* B) u = v :=
-    Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, h])
-  rw [← hu, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- The multiplicative content `v^(2c)` of the label `i` in a standard tableau, as a Laurent
 polynomial. -/
@@ -179,10 +163,10 @@ theorem charpoly_cellRep_murphyCellularBasis_jucysMurphy {R : Type*} [CommRing R
       rw [map_jucysMurphy, seminormalPiEquiv_jucysMurphy]
       congr 1
       funext t
-      rw [genericContent, map_val_zpow val_fractionGenericUnit.symm])]
+      rw [genericContent, Units.map_val_zpow val_fractionGenericUnit.symm])]
   congr 1
   funext t
-  rw [genericContent, map_val_zpow (laurentEval_genericUnit q)]
+  rw [genericContent, Units.map_val_zpow (laurentEval_genericUnit q)]
 
 /-- **The trace of `J_i` on the Specht modules.** Over every commutative ring and at every unit
 parameter, the trace of `J_i` on `S^p` is the sum of `Q^(c_t(i))` over the standard
@@ -193,7 +177,7 @@ theorem trace_cellRep_murphyCellularBasis_jucysMurphy {R : Type*} [CommRing R] (
       ∑ t : StandardYoungTableau (ofPartition (ofDual p)),
         ((q ^ (2 * YoungTableau.labelContent t.toTableau
           (Fin.cast (card_ofPartition (ofDual p)).symm i)) : Rˣ) : R) :=
-  trace_eq_sum_of_charpoly_eq_prod (charpoly_cellRep_murphyCellularBasis_jucysMurphy q p i)
+  Matrix.trace_eq_sum_of_charpoly_eq_prod (charpoly_cellRep_murphyCellularBasis_jucysMurphy q p i)
 
 /-! ### The additive Jucys–Murphy elements -/
 
@@ -257,6 +241,7 @@ theorem trace_cellRep_murphyCellularBasis_additiveJucysMurphy {K : Type*} [Field
       ∑ t : StandardYoungTableau (ofPartition (ofDual p)),
         additiveContent ((q : K) ^ 2) (YoungTableau.labelContent t.toTableau
           (Fin.cast (card_ofPartition (ofDual p)).symm i)) :=
-  trace_eq_sum_of_charpoly_eq_prod (charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy q p i)
+  Matrix.trace_eq_sum_of_charpoly_eq_prod
+    (charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy q p i)
 
 end TauCeti.TypeAHeckeAlgebra

@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-public import Mathlib.RingTheory.Localization.FractionRing
-public import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.FractionRing
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Content
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
 public import TauCeti.Combinatorics.Young.Partitions
@@ -45,6 +44,7 @@ public section
 namespace TauCeti.TypeAHeckeAlgebra
 
 open Polynomial YoungTableau
+open LaurentPolynomial (fractionGenericUnit val_fractionGenericUnit)
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -131,18 +131,6 @@ private theorem aeval_jucysMurphyContentPolynomial_of_separated {K : Type*} [Fie
     funext t
     exact (eval_jucysMurphyContentPolynomial_eq_zero_iff q i _).mpr ⟨μ, t, rfl⟩
   exact (congrArg Matrix.diagonal hzero).trans Matrix.diagonal_zero
-
-/-- The generic parameter `v` of `ℤ[v, v⁻¹]`, as a unit of the fraction field `ℚ(v)`. -/
-noncomputable def fractionGenericUnit : (FractionRing (LaurentPolynomial ℤ))ˣ :=
-  Units.map (algebraMap (LaurentPolynomial ℤ) (FractionRing (LaurentPolynomial ℤ)) :
-    LaurentPolynomial ℤ →* FractionRing (LaurentPolynomial ℤ)) (LaurentPolynomial.genericUnit ℤ)
-
-/-- The value of `fractionGenericUnit` is the image of the generic unit `v`. -/
-theorem val_fractionGenericUnit :
-    (fractionGenericUnit : FractionRing (LaurentPolynomial ℤ)) =
-      algebraMap (LaurentPolynomial ℤ) (FractionRing (LaurentPolynomial ℤ))
-        (LaurentPolynomial.genericUnit ℤ) := by
-  rw [fractionGenericUnit, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- At the generic parameter `Q = v²` every `Q`-integer `[d]_Q`, `d > 0`, is nonzero, so the
 seminormal construction applies at every rank. -/
