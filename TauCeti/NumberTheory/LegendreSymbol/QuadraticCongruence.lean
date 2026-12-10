@@ -209,7 +209,8 @@ theorem not_dvd_sq_sub_add_of_legendreSym_eq_neg_one {d p : ℕ} [Fact d.Prime] 
     (hd : d % 4 = 3) (h : legendreSym d p = -1) (m : ℤ) :
     ¬ (p : ℤ) ∣ m ^ 2 - m + ((d + 1) / 4 : ℕ) := by
   obtain ⟨c, hc⟩ : ∃ c : ℕ, d + 1 = 4 * c := ⟨(d + 1) / 4, by omega⟩
-  rw [show (d + 1) / 4 = c by omega]
+  have hc_div : (d + 1) / 4 = c := by omega
+  rw [hc_div]
   have hd2 : d ≠ 2 := by omega
   rcases eq_or_ne p 2 with rfl | hp2
   · -- `(2 | d) = -1` forces `d ≡ 3 (mod 8)`, so `c` is odd while `m² - m` is even.

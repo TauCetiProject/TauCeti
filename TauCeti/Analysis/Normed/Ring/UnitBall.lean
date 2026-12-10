@@ -63,8 +63,8 @@ the valuation ring of a nonarchimedean field.
   `TauCeti.maximalIdeal_unitClosedBall`: over an ultrametric normed division ring the unit ball
   is a local ring, and over an ultrametric normed field its maximal ideal is the open-ball ideal.
 * `TauCeti.mk_unitBallIdeal_eq_mk_iff` and `TauCeti.charP_quotient_unitBallIdeal`: over an
-  ultrametric normed field, two elements of `K⁰` have the same reduction exactly when their
-  distance is less than one, and the residue field has characteristic `p` when `‖p‖ < 1`.
+  ultrametric seminormed commutative ring, two elements of `R⁰` have the same reduction exactly
+  when their distance is less than one, and `R⁰ ⧸ R⁰⁰` has characteristic `p` when `‖p‖ < 1`.
 * `TauCeti.isPrincipalIdealRing_unitClosedBall_of_norm_eq_zpow`: if the nonzero norms of `K` are
   the integer powers of `‖π‖` for some `0 < ‖π‖ < 1`, then `K⁰` is a principal ideal ring.
 * `TauCeti.norm_map_eq_one_of_isUnit`: a ring homomorphism into the closed unit ball maps units
@@ -139,6 +139,29 @@ theorem exists_norm_lt_one_forall_norm_le_of_fg (h : (unitBallIdeal R).FG) :
       ((mul_le_of_le_one_left (norm_nonneg _) (Subring.mem_unitClosedBall.1 b.property)).trans hx)
 
 end UnitBallIdeal
+
+section UnitBallIdealComm
+
+variable {R : Type*} [SeminormedCommRing R] [IsUltrametricDist R] [NormOneClass R]
+
+/-- Two elements of the unit ball `R⁰` have the same reduction in `R⁰ ⧸ R⁰⁰` exactly when their
+distance is less than one. -/
+@[simp]
+theorem mk_unitBallIdeal_eq_mk_iff {x y : Subring.unitClosedBall R} :
+    Ideal.Quotient.mk (unitBallIdeal R) x = Ideal.Quotient.mk (unitBallIdeal R) y ↔
+      ‖(x : R) - y‖ < 1 := by
+  rw [Ideal.Quotient.eq, mem_unitBallIdeal, AddSubgroupClass.coe_sub]
+
+/-- If `‖p‖ < 1` for a prime `p`, the residue ring `R⁰ ⧸ R⁰⁰` has characteristic `p`. -/
+theorem charP_quotient_unitBallIdeal {p : ℕ} (hp : p.Prime) (h : ‖(p : R)‖ < 1) :
+    CharP (Subring.unitClosedBall R ⧸ unitBallIdeal R) p := by
+  have : Nontrivial (Subring.unitClosedBall R ⧸ unitBallIdeal R) :=
+    Ideal.Quotient.nontrivial_iff.mpr (unitBallIdeal_ne_top R)
+  refine (CharP.charP_iff_prime_eq_zero hp).2 ?_
+  rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem, mem_unitBallIdeal]
+  simpa using h
+
+end UnitBallIdealComm
 
 /-- **Topological nilpotence for power-multiplicative norms.** If `‖x ^ n‖ = ‖x‖ ^ n` for all
 `n ≥ 1`, then `x` is topologically nilpotent exactly when `‖x‖ < 1`. The implication from right
@@ -322,20 +345,6 @@ theorem maximalIdeal_unitClosedBall :
 `K⁰ ⧸ K⁰⁰` is a field (`Ideal.Quotient.field`). -/
 instance isMaximal_unitBallIdeal : (unitBallIdeal K).IsMaximal :=
   maximalIdeal_unitClosedBall (K := K) ▸ IsLocalRing.maximalIdeal.isMaximal _
-
-/-- Two elements of the unit ball `K⁰` have the same reduction in `K⁰ ⧸ K⁰⁰` exactly when their
-distance is less than one. -/
-theorem mk_unitBallIdeal_eq_mk_iff {x y : Subring.unitClosedBall K} :
-    Ideal.Quotient.mk (unitBallIdeal K) x = Ideal.Quotient.mk (unitBallIdeal K) y ↔
-      ‖(x : K) - y‖ < 1 := by
-  rw [Ideal.Quotient.eq, mem_unitBallIdeal, AddSubgroupClass.coe_sub]
-
-/-- If `‖p‖ < 1` for a prime `p`, the residue field `K⁰ ⧸ K⁰⁰` has characteristic `p`. -/
-theorem charP_quotient_unitBallIdeal {p : ℕ} (hp : p.Prime) (h : ‖(p : K)‖ < 1) :
-    CharP (Subring.unitClosedBall K ⧸ unitBallIdeal K) p :=
-  (CharP.charP_iff_prime_eq_zero hp).2 <| by
-    rw [← map_natCast (Ideal.Quotient.mk _), Ideal.Quotient.eq_zero_iff_mem, mem_unitBallIdeal]
-    simpa using h
 
 /-- **Discretely valued fields.** If every nonzero norm of `K` is an integer power of `‖π‖` for
 some `0 < ‖π‖ < 1`, then the unit ball `K⁰` is a principal ideal ring, hence noetherian: a nonzero

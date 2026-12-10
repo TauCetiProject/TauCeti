@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.Analysis.Normed.Ring.IteratedPower
-import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
@@ -33,16 +32,6 @@ So a continuous function on `R × R` that vanishes, or has norm at most one, on 
 identities and integrality statements for the multiplication-by-`α` maps of an elliptic curve
 with complex multiplication by `𝒪`, whose coefficients are polynomial in `α` and `α * conj α`,
 are transferred to the multiplication by roots of unity on its formal group at `p`.
-
-The proof lifts `ζ` modulo the maximal ideal: there is `α ∈ 𝒪` with `ι α ≡ ζ` and
-`ι (conj α) ≡ ζ ^ p` (`TauCeti.ComplexMultiplication.exists_mem_complexOrder_norm_sub_lt_one`).
-When `p` is inert in `K`, the polynomial `X² - X + (d + 1) / 4` of `ω = (1 + √-d) / 2`
-(`TauCeti.cmOmega`) has no root modulo `p`
-(`TauCeti.not_dvd_sq_sub_add_of_legendreSym_eq_neg_one`), so the Frobenius of the residue field
-maps the reduction `e` of `ω` to the other root `1 - e`, the reduction of `conj ω`
-(`TauCeti.FiniteField.pow_card_eq_neg_sub_of_not_exists_root`), and `e` generates `𝔽_{p²}`.
-Otherwise `q = p` and `ζ` reduces into `𝔽_p`. The iterated powers `α ^ q ^ n` then give pairs
-converging to `(ζ, ζ ^ (p + 1))` (`TauCeti.tendsto_pow_pow_of_norm_sub_lt_one`).
 
 ## References
 
@@ -126,7 +115,7 @@ theorem exists_mem_complexOrder_norm_sub_lt_one
   rw [primeNorm_of_legendreSym_eq_neg_one hinert] at hz
   have hω := cmOmega_mem_complexOrder (d := d) hd (hD := hD)
   let w : O := ⟨ι (cmOmega d),
-    Subring.mem_unitClosedBall.mpr (norm_map_le_one_of_mem_complexOrder ι hω)⟩
+    Subring.mem_unitClosedBall.mpr (ι.norm_le_one_of_mem_complexOrder hω)⟩
   have hconj : starRingEnd ℂ (cmOmega d) = 1 - cmOmega d := eq_sub_of_add_eq' cmOmega_add_conj
   set e := red w with he_def
   have he : e ^ 2 - e + ((d + 1) / 4 : ℕ) = 0 := by
@@ -142,9 +131,9 @@ theorem exists_mem_complexOrder_norm_sub_lt_one
     rw [sq, pow_mul, hep, sub_pow_char, one_pow, hep, sub_sub_cancel]
   obtain ⟨m, n, -, -, h1, h2⟩ :=
     FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_pow_eq_self he2 he_ne hz
-  have h1' := (mk_unitBallIdeal_eq_mk_iff (K := R) (x := m + n * w) (y := z)).mp <| by
+  have h1' := (mk_unitBallIdeal_eq_mk_iff (R := R) (x := m + n * w) (y := z)).mp <| by
     rw [map_add, map_mul, map_natCast, map_natCast]; exact h1
-  have h2' := (mk_unitBallIdeal_eq_mk_iff (K := R) (x := m + n * (1 - w)) (y := z ^ p)).mp <| by
+  have h2' := (mk_unitBallIdeal_eq_mk_iff (R := R) (x := m + n * (1 - w)) (y := z ^ p)).mp <| by
     rw [map_add, map_mul, map_sub, map_one, map_natCast, map_natCast, ← he_def, ← hep, h2, map_pow]
   refine ⟨m + n * cmOmega d, add_mem (natCast_mem _ m) (mul_mem (natCast_mem _ n) hω), ?_, ?_⟩
   · simpa [w] using h1'
@@ -154,8 +143,7 @@ theorem exists_mem_complexOrder_norm_sub_lt_one
 `-d ≡ 0, 1 (mod 4)`, `p` a prime, and `ι : ℂ →+* R` a ring homomorphism to an ultrametric normed
 field with `‖p‖ < 1`. If `ζ ^ q = ζ` for `q = primeNorm d p`, then `(ζ, ζ ^ (p + 1))` lies in the
 closure of the pairs `(ι α, ι (α * conj α))` with `α` in the integers `complexOrder (-d)` of
-`ℚ(√-d)`: it is the limit of the pairs of `α ^ q ^ n` for `α` as in
-`exists_mem_complexOrder_norm_sub_lt_one`. -/
+`ℚ(√-d)`. -/
 theorem mem_closure_image_of_pow_primeNorm_eq_self
     (hD : (-d : ℤ) % 4 = 0 ∨ (-d : ℤ) % 4 = 1) (hp : ‖(p : R)‖ < 1) (ι : ℂ →+* R) {ζ : R}
     (hζ : ζ ^ primeNorm d p = ζ) :
@@ -170,7 +158,7 @@ theorem mem_closure_image_of_pow_primeNorm_eq_self
     rw [← sub_add_cancel ζ (ι α)]
     refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
     · rw [norm_sub_rev]; exact h1.le
-    · exact norm_map_le_one_of_mem_complexOrder ι hα
+    · exact ι.norm_le_one_of_mem_complexOrder hα
   have hζp : ‖ζ ^ p‖ ≤ 1 := by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hζ1
   -- `ι α · ι (conj α) ≡ ζ · ζ ^ p`, and `ζ ^ (p + 1)` is again fixed by `x ↦ x ^ q`.
   have h12 : ‖ι α * ι (starRingEnd ℂ α) - ζ ^ (p + 1)‖ < 1 := by
@@ -179,7 +167,7 @@ theorem mem_closure_image_of_pow_primeNorm_eq_self
     rw [this]
     refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_) <;> rw [norm_mul]
     · exact (mul_le_of_le_one_left (norm_nonneg _)
-        (norm_map_le_one_of_mem_complexOrder ι hα)).trans_lt h2
+        (ι.norm_le_one_of_mem_complexOrder hα)).trans_lt h2
     · exact (mul_le_of_le_one_right (norm_nonneg _) hζp).trans_lt h1
   have hpow : (ζ ^ (p + 1)) ^ primeNorm d p = ζ ^ (p + 1) := by
     rw [← pow_mul, mul_comm, pow_mul, hζ]
