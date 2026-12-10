@@ -5,12 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
+public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import TauCeti.Analysis.Complex.RiemannSurface.Branch.Values
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Compactified
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.Elliptic.LocalMultiplicity
-import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Ramification
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.One
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
@@ -30,8 +29,9 @@ evaluate the degree at level one and at `N = 13`, where `d = 84`, and the fibre 
 * `degree_compactifiedQuotientMap_Gamma1_thirteen`: `X₁(13) → X(1)` has degree `84`, half of
   `[SL(2, ℤ) : Γ₁(13)] = 168`, since `-I ∉ Γ₁(13)`.
 * `finrank_upperHalfPlaneModularFunctionField_Gamma1_thirteen` and
-  `natDegree_minpoly_le_eighty_four`: the meromorphic functions on `X₁(13)` form an extension of
-  degree `84` of `ℂ(j)`, so none of them has degree `85` over `ℂ(j)`.
+  `natDegree_minpoly_le_eighty_four`: the meromorphic function field of `X₁(13)` is an extension
+  of `ℂ(j)` of degree `84`, so no meromorphic function on `X₁(13)` has a minimal polynomial of
+  degree `85` over `ℂ(j)`.
 * `localMultiplicity_eq_two_of_mem_fiber_I`, `ncard_fiber_I` and `mem_branchValues_I`: the point
   of `X(1)` where `j = 1728` is the orbit of `i` (`TauCeti.ModularGroup.jBiholomorph_I`), and over
   it `X₁(13) → X(1)` has `42` points, each of multiplicity `2`. The stabilizer of `i` in `PSL(2, ℤ)`
@@ -58,21 +58,20 @@ theorem finrank_upperHalfPlaneModularFunctionField_top :
     Module.finrank ℂ⟮ModularForm.meromorphicJ⟯
       (⊤ : Subgroup SL(2, ℤ)).upperHalfPlaneModularFunctionField = 1 := by
   rw [Subgroup.finrank_upperHalfPlaneModularFunctionField_eq_degree_compactifiedQuotientMap,
-    Subgroup.degree_compactifiedQuotientMap_map_sl2zToPSL2R,
-    top_le_iff.mp (Subgroup.le_withCenter ⊤), Subgroup.index_top]
+    Subgroup.degree_compactifiedQuotientMap_map_sl2zToPSL2R]
+  simp [top_le_iff.mp (Subgroup.le_withCenter ⊤)]
 
-/-- **`X₁(13) → X(1)` has degree `84`**: `[SL(2, ℤ) : Γ₁(13)] = 12 · 14 = 168`, and `-I ∉ Γ₁(13)`
-halves it. -/
+/-- **`X₁(13) → X(1)` has degree `84`**: `[SL(2, ℤ) : Γ₁(13)] = 12 · 14 = 168`
+(`CongruenceSubgroup.Gamma1_prime_index`), and `-I ∉ Γ₁(13)` halves it
+(`CongruenceSubgroup.two_mul_degree_compactifiedQuotientMap_Gamma1`). -/
 theorem degree_compactifiedQuotientMap_Gamma1_thirteen :
     degree (Subgroup.compactifiedQuotientMap
       (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R) = 84 := by
-  have : Fact (Nat.Prime 13) := ⟨by decide⟩
+  have hindex : (Gamma1 13).index = 168 := Gamma1_prime_index 13 (by decide)
   have h := two_mul_degree_compactifiedQuotientMap_Gamma1 (N := 13) (by norm_num)
-  rw [Gamma1_index, Nat.card_eq_fintype_card, ZMod.card_units,
-    Gamma0_prime_index 13 Fact.out] at h
   omega
 
-/-- **The meromorphic functions on `X₁(13)` have degree `84` over `ℂ(j)`**: the degree of
+/-- **The meromorphic function field of `X₁(13)` has degree `84` over `ℂ(j)`**: the degree of
 `X₁(13) → X(1)`. -/
 theorem finrank_upperHalfPlaneModularFunctionField_Gamma1_thirteen :
     Module.finrank ℂ⟮ModularForm.meromorphicJ⟯
@@ -110,11 +109,14 @@ theorem localMultiplicity_eq_two_of_mem_fiber_I
     rw [Subgroup.compactifiedQuotientMap_ofQuotient] at hx
     have hw : orbitRel psl2zToPSL2R.range ℍ w UpperHalfPlane.I :=
       Quotient.exact (ofQuotient_injective hx)
-    rw [localMultiplicity_compactifiedQuotientMap_ofQuotient_eq_ellipticRamificationIndex]
+    have hsource : stabilizer ((Gamma1 13).map sl2zToPSL2R) w = ⊥ :=
+      stabilizer_Gamma1_map_eq_bot (by norm_num) w
+    have htarget : Nat.card (stabilizer psl2zToPSL2R.range w) = 2 :=
+      (card_stabilizer_of_orbitRel hw).trans ModularGroup.card_stabilizer_psl2zToPSL2RRange_I
     have hmul := Subgroup.card_stabilizer_mul_ellipticRamificationIndex
       (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R w
-    rwa [stabilizer_Gamma1_map_eq_bot (by norm_num), Subgroup.card_bot, one_mul,
-      card_stabilizer_of_orbitRel hw, ModularGroup.card_stabilizer_psl2zToPSL2RRange_I] at hmul
+    rw [localMultiplicity_compactifiedQuotientMap_ofQuotient_eq_ellipticRamificationIndex]
+    simpa only [hsource, htarget, Subgroup.card_bot, one_mul] using hmul
 
 /-- **Over `j = 1728`, `X₁(13)` has `42` points**: their multiplicities `2` add up to the degree
 `84` of `X₁(13) → X(1)`. -/
@@ -123,12 +125,17 @@ theorem ncard_fiber_I :
       {ofQuotient (Quotient.mk'' UpperHalfPlane.I)}).ncard = 42 := by
   let π := Fuchsian.compactifiedQuotientFiniteHolomorphicMap
     (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R
-  have h := fiberMultiplicitySum_eq_degree π.holomorphic π.not_eventuallyConst
+  have hdegree := fiberMultiplicitySum_eq_degree π.holomorphic π.not_eventuallyConst
     (ofQuotient (Quotient.mk'' UpperHalfPlane.I))
   rw [Fuchsian.coe_compactifiedQuotientFiniteHolomorphicMap, fiberMultiplicitySum_def,
-    degree_compactifiedQuotientMap_Gamma1_thirteen,
-    finsum_mem_congr rfl fun x hx ↦ localMultiplicity_eq_two_of_mem_fiber_I hx,
-    Set.finsum_mem_const, smul_eq_mul] at h
+    degree_compactifiedQuotientMap_Gamma1_thirteen] at hdegree
+  set f := Subgroup.compactifiedQuotientMap (Gamma1 13).map_sl2zToPSL2R_le_range_psl2zToPSL2R
+  set y := ofQuotient (Quotient.mk'' UpperHalfPlane.I)
+  have hsum : ∑ᶠ x ∈ f ⁻¹' {y}, localMultiplicity f x = (f ⁻¹' {y}).ncard • 2 := by
+    rw [← Set.finsum_mem_const]
+    exact finsum_mem_congr rfl fun x hx ↦
+      localMultiplicity_eq_two_of_mem_fiber_I (Set.mem_singleton_iff.mp (Set.mem_preimage.mp hx))
+  rw [hsum, smul_eq_mul] at hdegree
   omega
 
 /-- **`1728` is a branch value of `X₁(13) → X(1)`**: the points over it have multiplicity `2`. -/

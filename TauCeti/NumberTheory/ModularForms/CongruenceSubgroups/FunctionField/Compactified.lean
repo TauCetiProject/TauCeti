@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField.UpperHalf
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Comap
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.FiniteHolomorphicMap
+import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Degree
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.PointSeparation
 import TauCeti.Analysis.Complex.RiemannSurface.RationalFunction
 import Mathlib.FieldTheory.RatFunc.IntermediateField
@@ -116,13 +117,12 @@ theorem finrank_upperHalfPlaneModularFunctionField :
 
 /-- The degree of the modular function field of `H` over `ℂ(j)` is the degree of the map
 `X_H → X(1)`, since `j` identifies `X(1)` with the sphere with degree `1`
-(`TauCeti.ModularGroup.degree_jSphere`). -/
+(`Subgroup.degree_jFiniteHolomorphicMap_comp_compactifiedQuotientFiniteHolomorphicMap`). -/
 theorem finrank_upperHalfPlaneModularFunctionField_eq_degree_compactifiedQuotientMap :
     Module.finrank ℂ⟮J⟯ H.upperHalfPlaneModularFunctionField =
       degree (compactifiedQuotientMap H.map_sl2zToPSL2R_le_range_psl2zToPSL2R) := by
-  rw [finrank_upperHalfPlaneModularFunctionField, compactifiedModularJMap, degree_comp,
-    coe_jFiniteHolomorphicMap, degree_jSphere, one_mul,
-    coe_compactifiedQuotientFiniteHolomorphicMap]
+  rw [finrank_upperHalfPlaneModularFunctionField, compactifiedModularJMap,
+    degree_jFiniteHolomorphicMap_comp_compactifiedQuotientFiniteHolomorphicMap]
 
 instance : FiniteDimensional ℂ⟮J⟯ H.upperHalfPlaneModularFunctionField :=
   Module.finite_of_finrank_pos (by
