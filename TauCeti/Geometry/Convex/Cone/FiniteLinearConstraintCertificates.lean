@@ -6,11 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.Cone.Farkas
-import Mathlib.Algebra.Group.Action.Basic
+public import Mathlib.Algebra.Group.Action.Basic
+public import Mathlib.Analysis.Normed.Group.Defs
+public import Mathlib.Basic.Complex.Basic
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Matrix.Mul
 import Mathlib.Analysis.Complex.Basic
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Int.Interval
-import Mathlib.Data.Matrix.Mul
 
 /-!
 # Finite rational witnesses, integer boxes, and actual-key coverage
@@ -32,7 +35,6 @@ open scoped BigOperators Matrix
 namespace TauCeti.FiniteLinearConstraintCertificates
 
 variable {ι ρ σ : Type*} [Fintype ι] [Fintype ρ] [Fintype σ]
-variable [DecidableEq ι] [DecidableEq ρ] [DecidableEq σ]
 
 /-- The rational inequality and equality system determined by `A`, `b`, `E`, and `f`. -/
 abbrev Feasible (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
@@ -74,14 +76,15 @@ theorem checkUpper_sound (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ 
   exact (Matrix.vecMul_add_vecMul_dotProduct_le mu hlam hx.1 hx.2).trans hu
 
 /-- Coordinatewise embedding of an integer vector into a rational vector. -/
+omit [Fintype ι] in
 def integerCast (z : ι → ℤ) : ι → ℚ := fun j => (z j : ℚ)
 
 /-- The finite product of coordinatewise closed integer intervals. -/
-def integerBox (L U : ι → ℤ) : Finset (ι → ℤ) :=
+noncomputable def integerBox (L U : ι → ℤ) : Finset (ι → ℤ) :=
   Fintype.piFinset (fun j => Finset.Icc (L j) (U j))
 
 /-- Complete coordinatewise upper and lower witnesses with integer endpoints. -/
-def CompleteBounds (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
+def CompleteBounds [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (L U : ι → ℤ) (lamU lamL : ι → ρ → ℚ)
     (muU muL : ι → σ → ℚ) : Prop :=
   ∀ j, UpperWitness A b E f (Pi.single j 1) (U j : ℚ) (lamU j) (muU j) ∧
@@ -91,6 +94,7 @@ def CompleteBounds (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ
 theorem integer_solution_mem_box (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
+    [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (z : ι → ℤ) (hz : Feasible A b E f (integerCast z)) :
     z ∈ integerBox L U := by
@@ -102,14 +106,16 @@ theorem integer_solution_mem_box (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
   have hL := (Matrix.vecMul_add_vecMul_dotProduct_le (muL j) hL0 hz.1 hz.2).trans hL2
   rw [hU1] at hU
   rw [hL1] at hL
-  have hU' : (z j : ℚ) ≤ U j := by simpa [integerCast, dotProduct] using hU
+  have hU' : (z j : ℚ) ≤ U j := by
+    simpa [integerCast, dotProduct, Pi.single_apply] using hU
   have hL' : (L j : ℚ) ≤ z j := by
-    have : -(z j : ℚ) ≤ -(L j : ℚ) := by simpa [integerCast, dotProduct] using hL
+    have : -(z j : ℚ) ≤ -(L j : ℚ) := by
+      simpa [integerCast, dotProduct, Pi.single_apply] using hL
     linarith
   exact ⟨by exact_mod_cast hL', by exact_mod_cast hU'⟩
 
 /-- The integer box filtered by rational feasibility and an exact auxiliary predicate. -/
-def checkedCandidates (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
+noncomputable def checkedCandidates (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (L U : ι → ℤ) (Q : (ι → ℤ) → Prop) [DecidablePred Q] :
     Finset (ι → ℤ) := (integerBox L U).filter (fun z => Feasible A b E f (integerCast z) ∧ Q z)
 
@@ -117,6 +123,7 @@ def checkedCandidates (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι 
 theorem mem_checkedCandidates_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
+    [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (z : ι → ℤ) :
     z ∈ checkedCandidates A b E f L U Q ↔ Feasible A b E f (integerCast z) ∧ Q z := by
@@ -130,6 +137,7 @@ theorem actual_key_mem_checked_candidates {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
+    [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (houter : ∀ F, Adm F → Feasible A b E f (integerCast (key F)))
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (hQ : ∀ F, Adm F → Q (key F))
@@ -140,6 +148,7 @@ theorem actual_key_mem_checked_candidates {X : Type*} (Adm : X → Prop)
   exact ⟨houter F hF, hQ F hF⟩
 
 /-- Inverse precomposition by a permutation. -/
+omit [Fintype ι] in
 def permute (g : Equiv.Perm ι) (z : ι → ℤ) : ι → ℤ := fun j => z (g⁻¹ j)
 
 /-- A finite orbit cover of checked candidates covers every admissible actual key. -/
@@ -147,6 +156,7 @@ theorem actual_key_orbit_covered {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
+    [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (houter : ∀ F, Adm F → Feasible A b E f (integerCast (key F)))
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (hQ : ∀ F, Adm F → Q (key F))
@@ -176,6 +186,7 @@ theorem checkedCandidates_stable (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
 theorem checkedCandidates_stable_of_completeBounds (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
     (lamU lamL : ι → ρ → ℚ) (muU muL : ι → σ → ℚ)
+    [DecidableEq ι]
     (hb : CompleteBounds A b E f L U lamU lamL muU muL)
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (G : Subgroup (Equiv.Perm ι))
     (hPQ : ∀ g : G, ∀ z ∈ integerBox L U,
@@ -189,6 +200,7 @@ theorem checkedCandidates_stable_of_completeBounds (A : Matrix ρ ι ℚ) (b : �
   exact ⟨integer_solution_mem_box A b E f L U lamU lamL muU muL hb _ hpq.1, hpq⟩
 
 /-- Actual-relative affine estimates give rational outer inequalities for integer keys. -/
+omit [Fintype ρ] in
 theorem actual_relative_affine_outer {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (z : ρ → X → ℂ) (q e : Matrix ρ ι ℚ)
     (v delta : ρ → ℚ)
@@ -213,6 +225,7 @@ theorem actual_relative_affine_outer {X : Type*} (Adm : X → Prop)
   simpa [qs, es, add_mul, Finset.sum_add_distrib] using hsumQ
 
 /-- A positive coordinate of a feasible recession ray is unbounded from a feasible base point. -/
+omit [Fintype ρ] [Fintype σ] in
 theorem recession_ray_unbounded (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (x0 dir : ι → ℚ) (t : ι)
     (hx : Feasible A b E f x0) (hA : A *ᵥ dir ≤ 0) (hE : E *ᵥ dir = 0)
@@ -232,6 +245,7 @@ theorem recession_ray_unbounded (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     linarith [le_abs_self (M - x0 t)]
 
 /-- Actual targets are precisely translates of independently verified representative lifts. -/
+omit [Fintype ι] in
 theorem target_iff_orbit_of_verified_lift {X G : Type*}
     [Group G] [MulAction G X] [MulAction G (ι → ℤ)]
     (Target : X → Prop) (key : X → ι → ℤ) (C R : Finset (ι → ℤ))
