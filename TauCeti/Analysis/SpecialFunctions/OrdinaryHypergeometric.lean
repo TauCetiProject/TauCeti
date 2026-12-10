@@ -59,6 +59,9 @@ transformations, are proved.
   its first `n + 1` terms.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
+* `TauCeti.ordinaryHypergeometric_contiguous_15_5_12`: Gauss's contiguous relation DLMF 15.5.12
+  `(b - a) ₂F₁(a, b; c; z) + a ₂F₁(a + 1, b; c; z) - b ₂F₁(a, b + 1; c; z) = 0` on the open unit
+  disc, for all parameters.
 * `TauCeti.iteratedDeriv_ordinaryHypergeometric_zero`: the iterated derivatives at `0`; in
   particular `TauCeti.deriv_ordinaryHypergeometric_zero` gives `(₂F₁ a b c)' 0 = a b / c`.
 * `TauCeti.ordinaryHypergeometric_gaussEquation`: Gauss's hypergeometric equation inside the disc
@@ -75,7 +78,7 @@ transformations, are proved.
 
 ## References
 
-* NIST Digital Library of Mathematical Functions, §15.2 and equation 15.10.1.
+* NIST Digital Library of Mathematical Functions, §15.2 and equations 15.5.12 and 15.10.1.
 -/
 
 public section
@@ -293,6 +296,22 @@ theorem deriv_ordinaryHypergeometric_zero (a b c : 𝕂) :
     deriv (₂F₁ a b c : 𝕂 → 𝕂) 0 = a * b / c := by
   rw [← iteratedDeriv_one, iteratedDeriv_ordinaryHypergeometric_zero]
   simp
+
+/-- **Gauss's contiguous relation DLMF 15.5.12** on the open unit disk, for all real or complex
+parameters, including the terminating series at nonpositive integral `c`:
+`(b - a) ₂F₁(a, b; c; z) + a ₂F₁(a + 1, b; c; z) - b ₂F₁(a, b + 1; c; z) = 0`. -/
+theorem ordinaryHypergeometric_contiguous_15_5_12 {a b c z : 𝕂} (hz : ‖z‖ < 1) :
+    (b - a) * ₂F₁ a b c z + a * ₂F₁ (a + 1) b c z - b * ₂F₁ a (b + 1) c z = 0 := by
+  have hsum := (((hasSum_ordinaryHypergeometric a b c hz).mul_left (b - a)).add
+    ((hasSum_ordinaryHypergeometric (a + 1) b c hz).mul_left a)).sub
+    ((hasSum_ordinaryHypergeometric a (b + 1) c hz).mul_left b)
+  refine hsum.unique (HasSum.congr_fun hasSum_zero fun n => ?_)
+  simp only [smul_eq_mul, ordinaryHypergeometricCoefficient]
+  linear_combination
+    ((n.factorial : 𝕂)⁻¹ * (ascPochhammer 𝕂 n).eval b *
+      ((ascPochhammer 𝕂 n).eval c)⁻¹ * z ^ n) * ascPochhammer_eval_succ n a -
+    ((n.factorial : 𝕂)⁻¹ * (ascPochhammer 𝕂 n).eval a *
+      ((ascPochhammer 𝕂 n).eval c)⁻¹ * z ^ n) * ascPochhammer_eval_succ n b
 
 end Scalar
 
