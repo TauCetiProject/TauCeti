@@ -99,9 +99,10 @@ theorem exists_card_mul_finrank_le_and_le_finrank_biSup_map_of_second_moment
 
 /-- **Spreading with the constants of the spanning theorem.** For `72 ≤ b²`, a projected
 near-isometry error `5/b⁴` and a moment excess `9/b⁴` give spreading of the normalized projected
-translates with error `3/(16 b²)`. This is
-`Representation.IntertwiningMap.isSpread_normalizedProjectedTranslate_of_isNearIsometry` with
-`ε = 5/b⁴`. -/
+translates with error `3/(16 b²)`. The near-isometry error is weakened to `9/b⁴`, so that
+`Representation.IntertwiningMap.isSpread_normalizedProjectedTranslate_of_isNearIsometry` applies
+with `ε = 9/b⁴` and gives spreading error `27/(2 b⁴)`, which is at most `3/(16 b²)` since
+`72 ≤ b²`. -/
 theorem isSpread_normalizedProjectedTranslate_of_seventyTwo_le_sq
     {𝕜 V S T G : Type*} [RCLike 𝕜] [AddCommGroup V] [Module 𝕜 V]
     [NormedAddCommGroup S] [InnerProductSpace 𝕜 S] [FiniteDimensional 𝕜 S]
