@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Algebra.Ring.GeomSum
 public import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Decomposition groups, inertia groups and Frobenius elements at a place of a fixed closure
@@ -288,13 +289,22 @@ theorem inertiaGroup_smul (g : Γ) :
 
 /-! ### Frobenius elements along equivariant ring maps -/
 
+/-- The decomposition group of `A` is the stabilizer of the set `A`: the coercion of valuation
+subrings to sets is injective and equivariant. -/
+theorem decompositionGroup_eq_stabilizer_coe :
+    A.decompositionGroup Γ = MulAction.stabilizer Γ (A : Set Ω) := by
+  have h := TauCeti.MulAction.stabilizer_eq_of_injective (G := Γ)
+    (fun B : ValuationSubring Ω ↦ (B : Set Ω)) SetLike.coe_injective fun g ↦ coe_pointwise_smul g A
+  beta_reduce at h
+  -- `decompositionGroup` is by definition the stabilizer of `A`.
+  rw [h, decompositionGroup]
+
 /-- An element lies in the decomposition group of `A` exactly when its action preserves
 membership in `A` in both directions. -/
 theorem mem_decompositionGroup_iff_forall {σ : Γ} :
     σ ∈ A.decompositionGroup Γ ↔ ∀ x : Ω, σ • x ∈ A ↔ x ∈ A := by
-  rw [mem_decompositionGroup_iff, ← SetLike.coe_set_eq, coe_pointwise_smul,
-    ← MulAction.mem_stabilizer_iff, MulAction.mem_stabilizer_set]
-  rfl
+  rw [decompositionGroup_eq_stabilizer_coe, MulAction.mem_stabilizer_set]
+  simp only [SetLike.mem_coe]
 
 section Comap
 

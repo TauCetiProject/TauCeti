@@ -45,10 +45,8 @@ variable {Ω : Type*} [Field Ω] (Γ : Type*) [Group Γ] [MulSemiringAction Γ �
 
 /-- **The decomposition group is closed** when `Γ` acts continuously on the discrete `Ω`. -/
 instance isClosed_decompositionGroup : IsClosed (A.decompositionGroup Γ : Set Γ) := by
-  have : (A.decompositionGroup Γ : Set Γ) = MulAction.stabilizer Γ (A : Set Ω) :=
-    Set.ext fun _ ↦ (mem_decompositionGroup_iff_forall Γ A).trans MulAction.mem_stabilizer_set.symm
-  rw [this]
-  exact MulAction.isClosed_stabilizer_set _
+  rw [decompositionGroup_eq_stabilizer_coe]
+  exact MulAction.isClosed_stabilizer_set (isClopen_discrete _)
 
 /-- **The Frobenius elements for `q` form a closed set** when `Γ` acts continuously on the
 discrete `Ω`. -/

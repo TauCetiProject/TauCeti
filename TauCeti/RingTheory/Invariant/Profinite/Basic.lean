@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Invariant.Galois
 public import Mathlib.RingTheory.Invariant.Profinite
 public import TauCeti.Topology.Algebra.GroupAction.Inertia
 public import TauCeti.Topology.Algebra.MulAction.Discrete
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Decomposition groups and residue extensions for profinite actions
@@ -73,17 +74,14 @@ variable {S : Type*} [TopologicalSpace S] [DiscreteTopology S]
 discrete topology, then the stabilizer of any ideal `Q` of `S` is closed in `G`. -/
 theorem Ideal.isClosed_stabilizer [Semiring S] [MulSemiringAction G S] [ContinuousSMul G S]
     (Q : Ideal S) : IsClosed (stabilizer G Q : Set G) := by
-  have : (stabilizer G Q : Set G) = stabilizer G (Q : Set S) := by
-    ext g
-    rw [SetLike.mem_coe, SetLike.mem_coe, mem_stabilizer_set, mem_stabilizer_iff]
-    refine ⟨fun h x ↦ ?_, fun h ↦ ?_⟩
-    · simpa only [h, SetLike.mem_coe] using
-        Ideal.smul_mem_pointwise_smul_iff (a := g) (S := Q) (x := x)
-    · ext y
-      rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem]
-      simpa using (h (g⁻¹ • y)).symm
-  rw [this]
-  exact MulAction.isClosed_stabilizer_set _
+  -- The coercion of ideals to sets is injective and equivariant at `Q`.
+  have h := TauCeti.MulAction.stabilizer_eq_of_injective (G := G) (x := Q)
+    (fun I : Ideal S ↦ (I : Set S)) SetLike.coe_injective fun g ↦ Set.ext fun y ↦ by
+      rw [SetLike.mem_coe, Ideal.mem_pointwise_smul_iff_inv_smul_mem,
+        Set.mem_smul_set_iff_inv_smul_mem, SetLike.mem_coe]
+  beta_reduce at h
+  rw [← h]
+  exact MulAction.isClosed_stabilizer_set (isClopen_discrete _)
 
 instance Ideal.compactSpace_stabilizer [CompactSpace G] [Semiring S] [MulSemiringAction G S]
     [ContinuousSMul G S] (Q : Ideal S) : CompactSpace (stabilizer G Q) :=
