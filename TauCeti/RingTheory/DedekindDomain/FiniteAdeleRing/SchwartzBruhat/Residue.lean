@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
@@ -35,6 +36,8 @@ indicator is Schwartz–Bruhat above `S`.
   `N Ô` exactly when the projected coordinates of their difference lie in `N Ô`.
 * `TauCeti.integralBoxResidue_span_singleton_eq_iff_sub_mem_scaledIntegralBox`: modulo `r Ô`,
   exactly when their difference lies in `r B_S`.
+* `TauCeti.finsum_integralBoxResidueIndicator`: when the box has finitely many represented
+  residues, their indicators sum to the indicator of the box.
 * `TauCeti.integralBoxResidueIndicator_span_singleton_eq_indicator_scaledIntegralBox_sub`: the
   indicator of the class of `y` modulo `r Ô` is the indicator of `y + r B_S`.
 * `TauCeti.integralBoxResidueIndicator_eq_of_sub_mem_scaledIntegralBox` and
@@ -173,6 +176,31 @@ theorem integralBoxResidueIndicator_ne_zero_iff (S : Set (HeightOneSpectrum R)) 
       ∃ h : x ∈ integralBox S, integralBoxResidue S N ⟨x, h⟩ = a := by
   rw [integralBoxResidueIndicator_def, Set.indicator_apply_ne_zero]
   simp
+
+/-- If the box represents only finitely many residues, its residue indicators sum to the box
+indicator. Residues not represented in the box contribute the zero function. -/
+theorem finsum_integralBoxResidueIndicator (S : Set (HeightOneSpectrum R)) (N : Ideal R)
+    (hfinite : (Set.range (integralBoxResidue (K := K) (ι := ι) S N)).Finite) :
+    (∑ᶠ a, integralBoxResidueIndicator (K := K) (ι := ι) S N a) =
+      (integralBox (K := K) (ι := ι) S : Set (ι → FiniteAdeleRing R K)).indicator 1 := by
+  have hs : (Function.support (integralBoxResidueIndicator (K := K) (ι := ι) S N)).Finite := by
+    refine hfinite.subset fun a ha ↦ ?_
+    by_contra h
+    apply ha
+    funext x
+    by_contra hx
+    obtain ⟨hb, hr⟩ := (integralBoxResidueIndicator_ne_zero_iff S N a x).mp hx
+    exact h ⟨⟨x, hb⟩, hr⟩
+  funext x
+  rw [finsum_apply hs]
+  by_cases hx : x ∈ integralBox (K := K) S
+  · rw [Set.indicator_of_mem hx, Pi.one_apply,
+      finsum_eq_single _ (integralBoxResidue S N ⟨x, hx⟩) (fun a ha ↦
+        integralBoxResidueIndicator_of_integralBoxResidue_ne S N a hx (Ne.symm ha))]
+    exact integralBoxResidueIndicator_of_integralBoxResidue_eq S N _ hx rfl
+  · rw [Set.indicator_of_notMem hx]
+    exact finsum_eq_zero_of_forall_eq_zero fun a ↦
+      integralBoxResidueIndicator_eq_zero_of_notMem_integralBox S N a hx
 
 /-- Two vectors that lie in the box together and have the same residue modulo `N Ô` whenever they
 do take the same value under every residue indicator modulo `N Ô`. -/
