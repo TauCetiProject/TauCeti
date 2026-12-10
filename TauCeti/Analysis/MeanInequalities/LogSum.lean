@@ -200,7 +200,7 @@ theorem sum_mul_le_log_sum_mul_exp [Fintype κ] {p : κ → ℝ} (hp : p ∈ sim
   simp only [smul_eq_mul] at h
   exact (le_log_iff_exp_le ((exp_pos _).trans_le h)).2 h
 
-/-- **The Gibbs variational inequality**: for a point `p` of the probability simplex,
+/-- For a point `p` of the probability simplex,
 `log (∑ i, p i * exp (x i))` is at most the mean of `x` under the Gibbs distribution
 `normalizeWeights fun i ↦ p i * exp (x i)`. -/
 theorem log_sum_mul_exp_le_sum_normalizeWeights_mul [Fintype κ] {p : κ → ℝ}

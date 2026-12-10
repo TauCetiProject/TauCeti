@@ -28,8 +28,8 @@ reweights each row of `π` by the exponential of the scaled advantage of `π` an
 * `MDP.isPolicy_mwStep`: the multiplicative-weights step of a policy is a policy.
 * `MDP.log_sum_mul_exp_advantage_nonneg`: at a policy and for `γ < 1`, `0 ≤ log Z s` at every
   state `s` and for every step size `η`.
-* `MDP.div_mul_log_le_policyValue_mwStep_sub`: the **improvement lemma**: at a policy, for
-  `γ < 1` and `0 ≤ η`, `(1 - γ) / η * log Z s ≤ V^{π'} s - V^π s` at every state `s`.
+* `MDP.div_mul_log_le_policyValue_mwStep_sub_policyValue`: the **improvement lemma**: at a
+  policy, for `γ < 1` and `0 ≤ η`, `(1 - γ) / η * log Z s ≤ V^{π'} s - V^π s` at every state `s`.
 
 ## References
 
@@ -90,10 +90,11 @@ theorem isPolicy_mwStep (hπ : IsPolicy π) (γ : ℝ≥0) (η : ℝ) : IsPolicy
       (sum_mul_exp_pos (hπ.nonneg s) (by rw [hπ.sum_eq_one]; exact one_ne_zero) _).ne'
   exact ⟨fun s ↦ (mem_simplex_iff.1 (h s)).1, fun s ↦ (mem_simplex_iff.1 (h s)).2⟩
 
-/-- With the step size `0`, the multiplicative-weights step does not change a policy. -/
-theorem mwStep_zero (hπ : IsPolicy π) (γ : ℝ≥0) : M.mwStep γ 0 π = π := by
+/-- With the step size `0`, the multiplicative-weights step does not change a weight table whose
+rows sum to `1`. -/
+theorem mwStep_zero (hπ : ∀ s, ∑ a, π s a = 1) (γ : ℝ≥0) : M.mwStep γ 0 π = π := by
   ext s a
-  simp [hπ.sum_eq_one s]
+  simp [hπ s]
 
 /-- At a policy and for `γ < 1`, the normalizer `Z s` of the multiplicative-weights step satisfies
 `0 ≤ log Z s` for every step size `η`. -/
@@ -116,12 +117,12 @@ theorem log_sum_mul_exp_advantage_le_mul_sum_mwStep_mul (hπ : IsPolicy π) (η 
 /-- The **improvement lemma** of the multiplicative-weights step: at a policy, for `γ < 1` and a
 step size `0 ≤ η`, the step improves the value at every state `s` by at least
 `(1 - γ) / η * log Z s`, which is nonnegative by `MDP.log_sum_mul_exp_advantage_nonneg`. -/
-theorem div_mul_log_le_policyValue_mwStep_sub (hγ : γ < 1) {η : ℝ} (hη : 0 ≤ η)
+theorem div_mul_log_le_policyValue_mwStep_sub_policyValue (hγ : γ < 1) {η : ℝ} (hη : 0 ≤ η)
     (hπ : IsPolicy π) (s : S) :
     (1 - γ) / η * Real.log (∑ a, π s a * Real.exp (η * M.advantage γ π s a / (1 - γ))) ≤
       M.policyValue γ (M.mwStep γ η π) s - M.policyValue γ π s := by
   rcases hη.eq_or_lt with rfl | hη
-  · simp [mwStep_zero hπ]
+  · simp [mwStep_zero hπ.sum_eq_one]
   have hγ' : (0 : ℝ) < 1 - γ := sub_pos.2 (by exact_mod_cast hγ)
   have hπ' := isPolicy_mwStep (M := M) hπ γ η
   set π' := M.mwStep γ η π
