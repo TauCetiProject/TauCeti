@@ -10,7 +10,9 @@ import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.CountablyValued
+import TauCeti.MeasureTheory.Function.L1Space.Finite
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
+import TauCeti.Probability.Martingale.Difference.Pairing
 import TauCeti.Probability.Martingale.Difference.Projection
 import TauCeti.Probability.Martingale.Difference.Series
 
@@ -35,21 +37,18 @@ and in `Lʳ` bounds it by the jump norms of the two martingales
   pairing with `g` is the pairing with the martingale `Eₖ g`.
 * *Type of `X` gives cotype of `X⋆`*, with constant `2 τ`
   (`TauCeti.MartingaleTypeBound.martingaleCotypeBound_strongDual`). The `L^{t'}(ℓ^{t'})` norm of
-  the differences of `G` is tested against almost norming vectors `vⱼ` of the differences. Here
+  the differences of `G` is tested against measurable almost norming vectors `vⱼ` of the
+  differences (`MeasureTheory.StronglyMeasurable.exists_stronglyMeasurable_almost_norming`). Here
   the test sequence need not be a martingale difference sequence: the pairing with it is the
   pairing of `G n` with the synthesis `E₀ v₀ + ∑_{s < n} (E_{s + 1} - E_s) v_{s + 1}`, which is the
-  terminal value of a martingale (`TauCeti.martingale_condExp_add_sum_condExp_sub`). The type bound
-  controls it, with the factor `2` of the conditional difference projection on `Lᵗ(ℓᵗ)`
-  (`TauCeti.MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le`).
+  terminal value of a martingale (`TauCeti.MeasureTheory.martingale_condExp_add_sum_condExp_sub`).
+  The type bound controls it, with the factor `2` of the conditional difference projection on
+  `Lᵗ(ℓᵗ)` (`TauCeti.MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le`).
 
 ## Main results
 
-* `MeasureTheory.Martingale.integral_apply_eq_integral_add_sum`: the pairing of an `X⋆`-valued
-  and an `X`-valued martingale splits along their differences.
 * `MeasureTheory.Martingale.eNorm_integral_apply_le`: Hölder's inequality for the pairing, in
   terms of the jump norms.
-* `TauCeti.martingale_condExp_add_sum_condExp_sub`: the synthesis of conditional differences is a
-  martingale.
 * `TauCeti.MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le`: a type bound controls the
   synthesis of conditional differences in `Lʳ(ℓᵗ)`, `1 ≤ t ≤ r`.
 * `TauCeti.martingaleTypeBound_of_martingaleCotypeBound_strongDual`: cotype `t'` of `X⋆` with
@@ -74,114 +73,10 @@ namespace TauCeti
 
 variable {Ω X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
 
-/-- On a finite space with a finite measure, the pairing of an a.e. strongly measurable
-`X⋆`-valued function with an a.e. strongly measurable `X`-valued one is integrable. -/
-private theorem integrable_apply_of_finite {S : Type*} [Finite S] [MeasurableSpace S]
-    {ν : Measure S} [IsFiniteMeasure ν] {φ : S → StrongDual ℝ X} {x : S → X}
-    (hφ : AEStronglyMeasurable φ ν) (hx : AEStronglyMeasurable x ν) :
-    Integrable (fun ω ↦ φ ω (x ω)) ν :=
-  ⟨(ContinuousLinearMap.id ℝ (StrongDual ℝ X)).aestronglyMeasurable_comp₂ hφ hx, .of_finite⟩
-
-/-- For `c < 1` and `p > 1`, every functional `φ ∈ X⋆` is almost normed by a vector `w φ` of
-norm at most `‖φ‖ ^ (p - 1)`: `c ‖φ‖ ^ p ≤ φ (w φ)`. These are the test vectors that norm the
-`L^p(ℓ^p)` norm of a sequence of functionals. -/
-private theorem exists_almost_norming {c : ℝ} (hc : c < 1) {p : ℝ} (hp : 1 < p) :
-    ∃ w : StrongDual ℝ X → X, ∀ φ, ‖w φ‖ₑ ≤ ‖φ‖ₑ ^ (p - 1) ∧ c * ‖φ‖ ^ p ≤ φ (w φ) := by
-  have (φ : StrongDual ℝ X) : ∃ x : X, ‖x‖ ≤ 1 ∧ c * ‖φ‖ ≤ φ x := by
-    rcases (norm_nonneg φ).eq_or_lt with h₀ | hpos
-    · exact ⟨0, by simp, by simp [← h₀]⟩
-    obtain ⟨x, hx, hφx⟩ := φ.exists_lt_apply_of_lt_opNorm (mul_lt_of_lt_one_left hpos hc)
-    rcases le_total 0 (φ x) with h | h
-    · exact ⟨x, hx.le, by rw [Real.norm_of_nonneg h] at hφx; exact hφx.le⟩
-    · exact ⟨-x, by simpa using hx.le, by rw [Real.norm_of_nonpos h] at hφx; simpa using hφx.le⟩
-  choose ψ hψ using this
-  refine ⟨fun φ ↦ (‖φ‖ ^ (p - 1)) • ψ φ, fun φ ↦ ⟨?_, ?_⟩⟩
-  · rw [← ofReal_norm, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by linarith)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    simpa [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg φ) _)] using
-      mul_le_of_le_one_right (by positivity) (hψ φ).1
-  · have := mul_le_mul_of_nonneg_left (hψ φ).2 (by positivity : 0 ≤ ‖φ‖ ^ (p - 1))
-    calc c * ‖φ‖ ^ p = ‖φ‖ ^ (p - 1) * (c * ‖φ‖) := by
-          conv_lhs => rw [← sub_add_cancel p 1, Real.rpow_add_one' (norm_nonneg _) (by linarith)]
-          ring
-      _ ≤ _ := by simpa using this
-
-/-- The pairing of two differences is integrable when the pairings of the levels are. -/
-private theorem integrable_apply_sub_sub {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {f : ℕ → Ω → X}
-    {G : ℕ → Ω → StrongDual ℝ X} {j : ℕ}
-    (hint : ∀ i ≤ j + 1, ∀ k ≤ j + 1, Integrable (fun ω ↦ G i ω (f k ω)) μ) :
-    Integrable (fun ω ↦ (G (j + 1) ω - G j ω) (f (j + 1) ω - f j ω)) μ := by
-  refine (((hint (j + 1) le_rfl (j + 1) le_rfl).sub (hint (j + 1) le_rfl j j.le_succ)).sub
-    ((hint j j.le_succ (j + 1) le_rfl).sub (hint j j.le_succ j j.le_succ))).congr
-    (.of_forall fun ω ↦ ?_)
-  simp only [Pi.sub_apply, map_sub, sub_apply]
-  abel
-
 section Pairing
 
 variable {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m₀}
   [SigmaFiniteFiltration μ ℱ] [CompleteSpace X] {f : ℕ → Ω → X} {G : ℕ → Ω → StrongDual ℝ X}
-
-/-- One step of the pairing identity: the pairing at time `n + 1` is the pairing at time `n` plus
-the pairing of the differences, because the mixed terms `G n (f (n + 1) - f n)` and
-`(G (n + 1) - G n) (f n)` integrate to zero. -/
-private theorem integral_apply_succ (hG : Martingale G ℱ μ) (hf : Martingale f ℱ μ) {n : ℕ}
-    (hint : ∀ i ≤ n + 1, ∀ j ≤ n + 1, Integrable (fun ω ↦ G i ω (f j ω)) μ) :
-    ∫ ω, G (n + 1) ω (f (n + 1) ω) ∂μ = ∫ ω, G n ω (f n ω) ∂μ +
-      ∫ ω, (G (n + 1) ω - G n ω) (f (n + 1) ω - f n ω) ∂μ := by
-  have h₀ : ∫ ω, G n ω (f (n + 1) ω - f n ω) ∂μ = 0 := by
-    rw [← MeasureTheory.integral_bilin_sub_condExp (ContinuousLinearMap.id ℝ (StrongDual ℝ X))
-      (ℱ.le n) (hG.stronglyMeasurable n).aestronglyMeasurable (hf.integrable (n + 1))]
-    refine integral_congr_ae ?_
-    filter_upwards [hf.condExp_ae_eq n.le_succ] with ω hω
-    simp [hω]
-  have h₁ : ∫ ω, (G (n + 1) ω - G n ω) (f n ω) ∂μ = 0 := by
-    rw [← MeasureTheory.integral_bilin_sub_condExp
-      (ContinuousLinearMap.id ℝ (StrongDual ℝ X)).flip (ℱ.le n)
-      (hf.stronglyMeasurable n).aestronglyMeasurable (hG.integrable (n + 1))]
-    refine integral_congr_ae ?_
-    filter_upwards [hG.condExp_ae_eq n.le_succ] with ω hω
-    simp [hω]
-  have hnn := hint n n.le_succ n n.le_succ
-  have hG₀ : Integrable (fun ω ↦ G n ω (f (n + 1) ω - f n ω)) μ :=
-    ((hint n n.le_succ (n + 1) le_rfl).sub hnn).congr (.of_forall fun ω ↦ by simp)
-  have hG₁ : Integrable (fun ω ↦ (G (n + 1) ω - G n ω) (f n ω)) μ :=
-    ((hint (n + 1) le_rfl n n.le_succ).sub hnn).congr (.of_forall fun ω ↦ by simp)
-  have h₂ : Integrable (fun ω ↦ G n ω (f n ω) + G n ω (f (n + 1) ω - f n ω)) μ := hnn.add hG₀
-  have h₃ : Integrable (fun ω ↦ G n ω (f n ω) + G n ω (f (n + 1) ω - f n ω) +
-      (G (n + 1) ω - G n ω) (f n ω)) μ := h₂.add hG₁
-  calc ∫ ω, G (n + 1) ω (f (n + 1) ω) ∂μ
-      = ∫ ω, G n ω (f n ω) ∂μ + ∫ ω, G n ω (f (n + 1) ω - f n ω) ∂μ +
-          ∫ ω, (G (n + 1) ω - G n ω) (f n ω) ∂μ +
-          ∫ ω, (G (n + 1) ω - G n ω) (f (n + 1) ω - f n ω) ∂μ := by
-        rw [← integral_add hnn hG₀, ← integral_add h₂ hG₁,
-          ← integral_add h₃ (integrable_apply_sub_sub hint)]
-        refine integral_congr_ae (.of_forall fun ω ↦ ?_)
-        simp only [map_sub, sub_apply]
-        abel
-    _ = _ := by rw [h₀, h₁, add_zero, add_zero]
-
-/-- **Pairing of martingale differences.** Let `f` be an `X`-valued and `G` an `X⋆`-valued
-martingale for the same filtration, and suppose that the pairings `G i (f j)`, `i, j ≤ n`, are
-integrable. Then the integral of the pairing at time `n` splits along the differences:
-
-`∫ G n (f n) = ∫ (G 0 (f 0) + ∑_{j < n} (G (j + 1) - G j) (f (j + 1) - f j))`. -/
-theorem _root_.MeasureTheory.Martingale.integral_apply_eq_integral_add_sum
-    (hG : Martingale G ℱ μ) (hf : Martingale f ℱ μ) {n : ℕ}
-    (hint : ∀ i ≤ n, ∀ j ≤ n, Integrable (fun ω ↦ G i ω (f j ω)) μ) :
-    ∫ ω, G n ω (f n ω) ∂μ =
-      ∫ ω, (G 0 ω (f 0 ω) + ∑ j ∈ range n, (G (j + 1) ω - G j ω) (f (j + 1) ω - f j ω)) ∂μ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hrest : Integrable (fun ω ↦ G 0 ω (f 0 ω) +
-        ∑ j ∈ range n, (G (j + 1) ω - G j ω) (f (j + 1) ω - f j ω)) μ :=
-      (hint 0 (by omega) 0 (by omega)).add (integrable_finsetSum _ fun j hj ↦
-        integrable_apply_sub_sub fun i hi k hk ↦ hint i (by simp at hj; omega) k
-          (by simp at hj; omega))
-    simp_rw [sum_range_succ, ← add_assoc]
-    rw [integral_add hrest (integrable_apply_sub_sub hint),
-      ← ih fun i hi j hj ↦ hint i (by omega) j (by omega), integral_apply_succ hG hf hint]
 
 /-- **Hölder's inequality for paired martingales.** Let `f` be an `X`-valued and `G` an
 `X⋆`-valued martingale for the same filtration whose pairings `G i (f j)`, `i, j ≤ n`, are
@@ -239,43 +134,6 @@ theorem _root_.MeasureTheory.Martingale.eNorm_integral_apply_le
 
 end Pairing
 
-section Synthesis
-
-variable {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m₀} [IsFiniteMeasure μ]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-
-/-- **Synthesis of conditional differences.** For any sequence `v` of functions, the process
-
-`k ↦ E₀ v₀ + ∑_{s < k} (E_{s + 1} - E_s) v_{s + 1}`
-
-is a martingale: its differences are the conditional differences of the `v`s. -/
-theorem martingale_condExp_add_sum_condExp_sub (v : ℕ → Ω → E) :
-    Martingale (fun k ω ↦ μ[v 0 | ℱ 0] ω +
-      ∑ s ∈ range k, (μ[v (s + 1) | ℱ (s + 1)] ω - μ[v (s + 1) | ℱ s] ω)) ℱ μ := by
-  refine martingale_of_condExp_sub_eq_zero_nat (fun k ↦ ?_) (fun k ↦ ?_) fun k ↦ ?_
-  · exact (stronglyMeasurable_condExp.mono (ℱ.mono k.zero_le)).add
-      (MeasureTheory.stronglyMeasurable_sum_range_of_succ (fun s ↦ stronglyMeasurable_condExp.sub
-        (stronglyMeasurable_condExp.mono (ℱ.mono s.le_succ))) k)
-  · exact integrable_condExp.add
-      (integrable_finsetSum _ fun s _ ↦ integrable_condExp.sub integrable_condExp)
-  · have hdiff : ((fun ω ↦ μ[v 0 | ℱ 0] ω +
-          ∑ s ∈ range (k + 1), (μ[v (s + 1) | ℱ (s + 1)] ω - μ[v (s + 1) | ℱ s] ω)) -
-        fun ω ↦ μ[v 0 | ℱ 0] ω +
-          ∑ s ∈ range k, (μ[v (s + 1) | ℱ (s + 1)] ω - μ[v (s + 1) | ℱ s] ω)) =
-        μ[v (k + 1) | ℱ (k + 1)] - μ[v (k + 1) | ℱ k] := by
-      ext ω
-      simp only [Pi.sub_apply, sum_range_succ]
-      abel
-    rw [hdiff]
-    filter_upwards [condExp_sub (m := ℱ k) (integrable_condExp (m := ℱ (k + 1)) (f := v (k + 1)))
-      (integrable_condExp (m := ℱ k) (f := v (k + 1))),
-      condExp_condExp_of_le (f := v (k + 1)) (μ := μ) (ℱ.mono k.le_succ) (ℱ.le (k + 1))]
-      with ω h₁ h₂
-    rw [h₁, Pi.sub_apply, h₂, condExp_of_stronglyMeasurable (ℱ.le k) stronglyMeasurable_condExp
-      integrable_condExp, sub_self, Pi.zero_apply]
-
-end Synthesis
-
 /-- **Type bounds control the synthesis of conditional differences.** If `X` has martingale type
 `t` with outer exponent `r ≥ t ≥ 1` and constant `C`, then on every finite probability space
 
@@ -293,7 +151,7 @@ theorem MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le [CompleteSpac
       C * (2 * (ENNReal.ofReal r / ENNReal.ofReal t) ^ (1 / t)) *
         eLpNorm (fun ω ↦ (∑' j, ‖v j ω‖ₑ ^ t) ^ (1 / t)) (.ofReal r) ν := by
   have hvi (j : ℕ) : Integrable (v j) ν := ⟨hv j, .of_finite⟩
-  refine (h.eLpNorm_le (martingale_condExp_add_sum_condExp_sub v) n).trans ?_
+  refine (h.eLpNorm_le (MeasureTheory.martingale_condExp_add_sum_condExp_sub v) n).trans ?_
   rw [mul_assoc]
   gcongr
   refine le_trans (eLpNorm_mono_eNorm ?_ fun ω ↦ ?_)
@@ -302,7 +160,7 @@ theorem MartingaleTypeBound.eLpNorm_condExp_add_sum_condExp_sub_le [CompleteSpac
       (fun j ↦ (hvi (j + 1)).isRelativeCondExp_condExp (hm := F.le j))
       ht (ENNReal.ofReal_le_ofReal htr))
   · exact (aemeasurable_jumpNorm (fun k _ ↦
-      (((martingale_condExp_add_sum_condExp_sub v).stronglyMeasurable k).mono
+      (((MeasureTheory.martingale_condExp_add_sum_condExp_sub v).stronglyMeasurable k).mono
         (F.le k)).aestronglyMeasurable) t).aestronglyMeasurable
   · simp only [eNorm_eq_self, jumpNorm_def, range_zero, sum_empty, add_zero, sum_range_succ,
       ← add_assoc, add_sub_cancel_left]
@@ -374,10 +232,10 @@ private theorem integral_apply_condExp_of_finite {S : Type*} [Finite S] {a : Mea
     filter_upwards [hG.condExp_ae_eq hkn] with ω hω
     simp [hω]
   simp only [ContinuousLinearMap.id_apply, map_sub] at h₂
-  rw [integral_sub (integrable_apply_of_finite (hGm n) hE)
-    (integrable_apply_of_finite (hGm k) hE), sub_eq_zero] at h₁'
-  rw [integral_sub (integrable_apply_of_finite (hGm k) hw)
-    (integrable_apply_of_finite (hGm k) hE), sub_eq_zero] at h₂
+  rw [integral_sub ((hGm n).integrable_apply_of_finite hE)
+    ((hGm k).integrable_apply_of_finite hE), sub_eq_zero] at h₁'
+  rw [integral_sub ((hGm k).integrable_apply_of_finite hw)
+    ((hGm k).integrable_apply_of_finite hE), sub_eq_zero] at h₂
   rw [h₁', h₂]
 
 /-- Pairing an `X⋆`-valued martingale at time `n` with the synthesis
@@ -393,7 +251,7 @@ private theorem integral_apply_synthesis_of_finite {S : Type*} [Finite S] {a : M
     ((hG.stronglyMeasurable i).mono (F.le i)).aestronglyMeasurable
   have hE (j k : ℕ) : AEStronglyMeasurable (ν[v j | F k]) ν :=
     (stronglyMeasurable_condExp.mono (F.le k)).aestronglyMeasurable
-  have hI (i j k : ℕ) := integrable_apply_of_finite (hGm i) (hE j k)
+  have hI (i j k : ℕ) := (hGm i).integrable_apply_of_finite (hE j k)
   simp only [map_add, map_sum, map_sub]
   have hD (s : ℕ) : Integrable (fun ω ↦
       G n ω (ν[v (s + 1) | F (s + 1)] ω) - G n ω (ν[v (s + 1) | F s] ω)) ν :=
@@ -405,41 +263,48 @@ private theorem integral_apply_synthesis_of_finite {S : Type*} [Finite S] {a : M
   have hsn : s + 1 ≤ n := mem_range.1 hs
   rw [integral_sub (hI _ _ _) (hI _ _ _), integral_apply_condExp_of_finite hG (hv _) hsn,
     integral_apply_condExp_of_finite hG (hv _) (by omega), ← integral_sub
-      (integrable_apply_of_finite (hGm _) (hv _)) (integrable_apply_of_finite (hGm _) (hv _))]
+      ((hGm _).integrable_apply_of_finite (hv _)) ((hGm _).integrable_apply_of_finite (hv _))]
   simp [sub_apply]
 
-/-- On a finite space, the `p`-th power of the `Lᵖ` norm of the jump norm with exponent `p` is
-the sum of the `p`-th moments of the initial value and of the differences. -/
-private theorem eLpNorm_jumpNorm_rpow_of_finite {S E : Type*} [Finite S] [MeasurableSpace S]
-    {ν : Measure S} [IsFiniteMeasure ν] [NormedAddCommGroup E] {G : ℕ → S → E}
-    (hG : ∀ k, AEStronglyMeasurable (G k) ν) {p : ℝ} (hp : 0 < p) (n : ℕ) :
-    eLpNorm (jumpNorm G n p) (.ofReal p) ν ^ p = ENNReal.ofReal (∫ ω, ‖G 0 ω‖ ^ p ∂ν +
-      ∑ s ∈ range n, ∫ ω, ‖G (s + 1) ω - G s ω‖ ^ p ∂ν) := by
-  have hint {g : S → E} (hg : AEStronglyMeasurable g ν) :
-      ENNReal.ofReal (∫ ω, ‖g ω‖ ^ p ∂ν) = ∫⁻ ω, ‖g ω‖ₑ ^ p ∂ν := by
-    rw [ofReal_integral_eq_lintegral_ofReal ⟨by fun_prop, .of_finite⟩
-      (.of_forall fun ω ↦ by positivity)]
-    simp_rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, ofReal_norm]
-  have hm {g : S → E} (hg : AEStronglyMeasurable g ν) : AEMeasurable (fun ω ↦ ‖g ω‖ₑ ^ p) ν :=
-    by fun_prop
-  rw [ENNReal.ofReal_add (integral_nonneg fun ω ↦ by positivity)
-      (sum_nonneg fun s _ ↦ integral_nonneg fun ω ↦ by positivity),
-    ENNReal.ofReal_sum_of_nonneg fun s _ ↦ integral_nonneg fun ω ↦ by positivity, hint (hG 0),
-    sum_congr rfl fun s _ ↦ hint (g := fun ω ↦ G (s + 1) ω - G s ω) ((hG _).sub (hG _))]
-  rw [← lintegral_finsetSum' _ fun s _ ↦
-      hm (g := fun ω ↦ G (s + 1) ω - G s ω) ((hG _).sub (hG _)),
-    ← lintegral_add_left' (hm (hG 0))]
-  have hJ := eLpNorm_rpow_eq_lintegral (p := .ofReal p) (by simpa using hp) ENNReal.ofReal_ne_top
-    (aemeasurable_jumpNorm (N := n) (fun k _ ↦ hG k) p) (μ := ν)
-  rw [ENNReal.toReal_ofReal hp.le] at hJ
-  rw [hJ]
-  simp_rw [jumpNorm_rpow G n hp.ne']
+omit [CompleteSpace X] in
+/-- For `c < 1` and `p > 1`, a strongly measurable field `H` of functionals is almost normed by a
+strongly measurable field `w` of vectors of norm at most `‖H‖ ^ (p - 1)`:
+`c ‖H ω‖ ^ p ≤ H ω (w ω)`. -/
+private theorem exists_stronglyMeasurable_almost_norming_rpow {S : Type*} [MeasurableSpace S]
+    {H : S → StrongDual ℝ X} (hH : StronglyMeasurable H) {c : ℝ} (hc : c < 1) {p : ℝ}
+    (hp : 1 < p) :
+    ∃ w : S → X, StronglyMeasurable w ∧
+      ∀ ω, ‖w ω‖ₑ ≤ ‖H ω‖ₑ ^ (p - 1) ∧ c * ‖H ω‖ ^ p ≤ H ω (w ω) := by
+  obtain ⟨x, hx, -, hx1, hxH⟩ := hH.exists_stronglyMeasurable_almost_norming hc
+  -- Change the sign of `x ω` where `H ω (x ω)` is negative, then scale by `‖H ω‖ ^ (p - 1)`.
+  have hHx : StronglyMeasurable fun ω ↦ H ω (x ω) :=
+    (continuous_fst.clm_apply continuous_snd).comp_stronglyMeasurable (hH.prodMk hx)
+  let y : S → X := fun ω ↦ if 0 ≤ H ω (x ω) then x ω else -x ω
+  have hy : StronglyMeasurable y :=
+    StronglyMeasurable.ite (measurableSet_le measurable_const hHx.measurable) hx hx.neg
+  have hyH (ω : S) : ‖y ω‖ ≤ 1 ∧ c * ‖H ω‖ ≤ H ω (y ω) := by
+    by_cases h : 0 ≤ H ω (x ω)
+    · simp only [y, h, ↓reduceIte]
+      exact ⟨hx1 ω, by simpa [Real.norm_of_nonneg h] using hxH ω⟩
+    · simp only [y, h, ↓reduceIte, norm_neg, map_neg]
+      exact ⟨hx1 ω, by simpa [Real.norm_of_nonpos (not_le.1 h).le] using hxH ω⟩
+  refine ⟨fun ω ↦ (‖H ω‖ ^ (p - 1)) • y ω,
+    (hH.norm.measurable.pow_const _).stronglyMeasurable.smul hy, fun ω ↦ ⟨?_, ?_⟩⟩
+  · rw [← ofReal_norm, ← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) (by linarith)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    simpa [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg (H ω)) _)] using
+      mul_le_of_le_one_right (by positivity) (hyH ω).1
+  · have := mul_le_mul_of_nonneg_left (hyH ω).2 (by positivity : 0 ≤ ‖H ω‖ ^ (p - 1))
+    calc c * ‖H ω‖ ^ p = ‖H ω‖ ^ (p - 1) * (c * ‖H ω‖) := by
+          conv_lhs => rw [← sub_add_cancel p 1, Real.rpow_add_one' (norm_nonneg _) (by linarith)]
+          ring
+      _ ≤ _ := by simpa using this
 
 omit [CompleteSpace X] in
-/-- On a finite space, for `c < 1` and `p > 1`, the differences of a sequence `G` of strongly
-measurable `X⋆`-valued functions up to time `n` are almost normed by a sequence `v` of `X`-valued
-functions with `‖vⱼ‖ ≤ ‖dGⱼ‖ ^ (p - 1)`, which vanishes after time `n`. -/
-private theorem exists_test_sequence {S : Type*} [Finite S] [MeasurableSpace S]
+/-- For `c < 1` and `p > 1`, the differences of a sequence `G` of strongly measurable `X⋆`-valued
+functions up to time `n` are almost normed by a sequence `v` of `X`-valued functions with
+`‖vⱼ‖ ≤ ‖dGⱼ‖ ^ (p - 1)`, which vanishes after time `n`. -/
+private theorem exists_test_sequence {S : Type*} [MeasurableSpace S]
     {ν : Measure S} {G : ℕ → S → StrongDual ℝ X} (hG : ∀ k, StronglyMeasurable (G k)) (n : ℕ)
     {c : ℝ} (hc : c < 1) {p : ℝ} (hp : 1 < p) :
     ∃ v : ℕ → S → X, (∀ j, AEStronglyMeasurable (v j) ν) ∧
@@ -447,23 +312,19 @@ private theorem exists_test_sequence {S : Type*} [Finite S] [MeasurableSpace S]
       (∀ j < n, ∀ ω, ‖v (j + 1) ω‖ₑ ≤ ‖G (j + 1) ω - G j ω‖ₑ ^ (p - 1) ∧
         c * ‖G (j + 1) ω - G j ω‖ ^ p ≤ (G (j + 1) ω - G j ω) (v (j + 1) ω)) ∧
       ∀ j, n ≤ j → ∀ ω, v (j + 1) ω = 0 := by
-  obtain ⟨w, hw⟩ := exists_almost_norming (X := X) hc hp
-  -- A function of a strongly measurable function with finitely many values is strongly
-  -- measurable: it is measurable for the σ-algebra of the preimages of the values.
-  have hcomp {g : S → StrongDual ℝ X} (hg : StronglyMeasurable g) :
-      AEStronglyMeasurable (fun ω ↦ w (g ω)) ν :=
-    (((stronglyMeasurable_comap_top_of_countable_range (Set.finite_range (w ∘ g)).countable).mono
-      (by rintro _ ⟨U, -, rfl⟩; exact ⟨w ⁻¹' U, trivial, rfl⟩)).mono
-      (hg.comap_top_le_of_countable_range (Set.finite_range g).countable)).aestronglyMeasurable
+  -- Almost norm the initial value and each difference of `G`.
+  obtain ⟨w₀, hw₀m, hw₀⟩ := exists_stronglyMeasurable_almost_norming_rpow (hG 0) hc hp
+  choose w hwm hw using fun j ↦
+    exists_stronglyMeasurable_almost_norming_rpow ((hG (j + 1)).sub (hG j)) hc hp
   let v : ℕ → S → X := fun
-    | 0 => fun ω ↦ w (G 0 ω)
-    | j + 1 => fun ω ↦ if j < n then w (G (j + 1) ω - G j ω) else 0
-  refine ⟨v, fun j ↦ ?_, fun ω ↦ hw _, fun j hj ω ↦ by simp only [v, hj, ↓reduceIte]; exact hw _,
+    | 0 => w₀
+    | j + 1 => fun ω ↦ if j < n then w j ω else 0
+  refine ⟨v, fun j ↦ ?_, hw₀, fun j hj ω ↦ by simpa [v, hj] using hw j ω,
     fun j hj ω ↦ by simp [v, not_lt.2 hj]⟩
   rcases j with _ | j
-  · exact hcomp (hG 0)
+  · exact hw₀m.aestronglyMeasurable
   · by_cases hj : j < n
-    · simpa [v, hj] using hcomp ((hG (j + 1)).sub (hG j))
+    · simpa [v, hj] using (hwm j).aestronglyMeasurable
     · simpa [v, hj] using aestronglyMeasurable_const
 
 /-- If `X` has martingale type `t` with outer exponent `t` and constant `C`, the pairing of an
@@ -482,12 +343,12 @@ private theorem ofReal_integral_apply_synthesis_le {t t' : ℝ} {C : ℝ≥0}
   set H : S → X := fun ω ↦ ν[v 0 | F 0] ω +
     ∑ s ∈ range n, (ν[v (s + 1) | F (s + 1)] ω - ν[v (s + 1) | F s] ω)
   have hH : AEStronglyMeasurable H ν :=
-    (((martingale_condExp_add_sum_condExp_sub v).stronglyMeasurable n).mono
+    (((MeasureTheory.martingale_condExp_add_sum_condExp_sub v).stronglyMeasurable n).mono
       (F.le n)).aestronglyMeasurable
   refine (ENNReal.ofReal_le_ofReal (le_abs_self _)).trans ?_
   rw [← Real.eNorm_eq_ofReal_abs]
   refine (eNorm_integral_le_lintegral_eNorm _).trans ?_
-  rw [← eLpNorm_one_eq_lintegral_eNorm (integrable_apply_of_finite hg hH).aestronglyMeasurable]
+  rw [← eLpNorm_one_eq_lintegral_eNorm (hg.integrable_apply_of_finite hH).aestronglyMeasurable]
   refine (eLpNorm_le_eLpNorm_mul_eLpNorm_of_eNorm (fun (φ : StrongDual ℝ X) (x : X) ↦ φ x) 1
     (f := g) (g := H) (p := .ofReal t') (q := .ofReal t)
     (fun hφ hx ↦ (ContinuousLinearMap.id ℝ (StrongDual ℝ X)).aestronglyMeasurable_comp₂ hφ hx)
@@ -525,13 +386,13 @@ theorem martingaleTypeBound_of_martingaleCotypeBound_strongDual {t t' r r' : ℝ
       (ContinuousLinearMap.id ℝ (StrongDual ℝ X)).flip (F.le n)
       (hf.stronglyMeasurable n).aestronglyMeasurable hg
     simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, sub_apply] at h₀
-    rwa [integral_sub (integrable_apply_of_finite g.aestronglyMeasurable (hfm n))
-      (integrable_apply_of_finite (hGm n) (hfm n)), sub_eq_zero] at h₀
+    rwa [integral_sub (g.aestronglyMeasurable.integrable_apply_of_finite (hfm n))
+      ((hGm n).integrable_apply_of_finite (hfm n)), sub_eq_zero] at h₀
   rw [hgn]
   calc ‖∫ ω, G n ω (f n ω) ∂ν‖ₑ
       ≤ eLpNorm (jumpNorm G n t') (.ofReal r') ν * eLpNorm (jumpNorm f n t) (.ofReal r) ν :=
         hG.eNorm_integral_apply_le hf
-          (fun i _ j _ ↦ integrable_apply_of_finite (hGm i) (hfm j)) ht hr
+          (fun i _ j _ ↦ (hGm i).integrable_apply_of_finite (hfm j)) ht hr
     _ ≤ C * eLpNorm (G n) (.ofReal r') ν * eLpNorm (jumpNorm f n t) (.ofReal r) ν := by
         gcongr
         exact h.eLpNorm_jumpNorm_le hG n
@@ -570,11 +431,11 @@ theorem MartingaleTypeBound.martingaleCotypeBound_strongDual {t t' : ℝ} {C : �
     refine ENNReal.ofReal_le_ofReal ?_
     rw [integral_apply_synthesis_of_finite hG hv n, mul_add, mul_sum, ← integral_const_mul]
     refine add_le_add (integral_mono ⟨by fun_prop, .of_finite⟩
-      (integrable_apply_of_finite (hGm 0).aestronglyMeasurable (hv 0)) fun ω ↦ (h₀ ω).2)
+      ((hGm 0).aestronglyMeasurable.integrable_apply_of_finite (hv 0)) fun ω ↦ (h₀ ω).2)
       (sum_le_sum fun s hs' ↦ ?_)
     rw [← integral_const_mul]
-    exact integral_mono ⟨by fun_prop, .of_finite⟩ (integrable_apply_of_finite
-      ((hGm _).sub (hGm _)).aestronglyMeasurable (hv (s + 1)))
+    exact integral_mono ⟨by fun_prop, .of_finite⟩
+      (((hGm _).sub (hGm _)).aestronglyMeasurable.integrable_apply_of_finite (hv (s + 1)))
       fun ω ↦ (hs s (mem_range.1 hs') ω).2
   -- The type bound controls the pairing by `2 C ‖G n‖_{t'} B ^ (t' - 1)`.
   have hup : ENNReal.ofReal I ≤ eLpNorm (G n) (.ofReal t') ν * (C * 2 * B ^ (t' - 1)) :=

@@ -59,6 +59,9 @@ We prove the elementary facts about these notions:
 * `TauCeti.martingaleTypeBound_one`: every normed space has martingale type `1` with constant `1`.
 * `TauCeti.eLpNorm_jumpNorm_le_of_exponent_le`: the `Lᵖ` norm of the jump norm is antitone in the
   positive exponent.
+* `TauCeti.eLpNorm_jumpNorm_rpow_of_finite`: on a finite space, the `p`-th power of the `Lᵖ` norm
+  of the jump norm with exponent `p` is the sum of the `p`-th moments of the initial value and of
+  the differences.
 * `TauCeti.martingaleTypeBound_iff`, `TauCeti.martingaleCotypeBound_iff`,
   `TauCeti.MartingaleTypeBound.eLpNorm_le`, `TauCeti.MartingaleCotypeBound.eLpNorm_jumpNorm_le`:
   the defining inequalities.
@@ -156,6 +159,34 @@ theorem eLpNorm_jumpNorm_le_of_exponent_le [MeasurableSpace Ω] {μ : Measure Ω
     (p : ℝ≥0∞) : eLpNorm (jumpNorm f N t) p μ ≤ eLpNorm (jumpNorm f N s) p μ :=
   eLpNorm_mono_eNorm (aemeasurable_jumpNorm hf t).aestronglyMeasurable fun ω ↦
     jumpNorm_le_jumpNorm_of_exponent_le f N hs hst ω
+
+/-- On a finite space with a finite measure, the `p`-th power of the `Lᵖ` norm of the jump norm
+with exponent `p > 0` is the sum of the `p`-th moments of the initial value and of the
+differences. -/
+theorem eLpNorm_jumpNorm_rpow_of_finite {S : Type*} [Finite S] [MeasurableSpace S]
+    {ν : Measure S} [IsFiniteMeasure ν] {G : ℕ → S → E}
+    (hG : ∀ k, AEStronglyMeasurable (G k) ν) {p : ℝ} (hp : 0 < p) (n : ℕ) :
+    eLpNorm (jumpNorm G n p) (.ofReal p) ν ^ p = ENNReal.ofReal (∫ ω, ‖G 0 ω‖ ^ p ∂ν +
+      ∑ s ∈ range n, ∫ ω, ‖G (s + 1) ω - G s ω‖ ^ p ∂ν) := by
+  have hint {g : S → E} (hg : AEStronglyMeasurable g ν) :
+      ENNReal.ofReal (∫ ω, ‖g ω‖ ^ p ∂ν) = ∫⁻ ω, ‖g ω‖ₑ ^ p ∂ν := by
+    rw [ofReal_integral_eq_lintegral_ofReal ⟨by fun_prop, .of_finite⟩
+      (.of_forall fun ω ↦ by positivity)]
+    simp_rw [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp.le, ofReal_norm]
+  have hm {g : S → E} (hg : AEStronglyMeasurable g ν) : AEMeasurable (fun ω ↦ ‖g ω‖ₑ ^ p) ν :=
+    by fun_prop
+  rw [ENNReal.ofReal_add (integral_nonneg fun ω ↦ by positivity)
+      (sum_nonneg fun s _ ↦ integral_nonneg fun ω ↦ by positivity),
+    ENNReal.ofReal_sum_of_nonneg fun s _ ↦ integral_nonneg fun ω ↦ by positivity, hint (hG 0),
+    sum_congr rfl fun s _ ↦ hint (g := fun ω ↦ G (s + 1) ω - G s ω) ((hG _).sub (hG _))]
+  rw [← lintegral_finsetSum' _ fun s _ ↦
+      hm (g := fun ω ↦ G (s + 1) ω - G s ω) ((hG _).sub (hG _)),
+    ← lintegral_add_left' (hm (hG 0))]
+  have hJ := eLpNorm_rpow_eq_lintegral (p := .ofReal p) (by simpa using hp) ENNReal.ofReal_ne_top
+    (aemeasurable_jumpNorm (N := n) (fun k _ ↦ hG k) p) (μ := ν)
+  rw [ENNReal.toReal_ofReal hp.le] at hJ
+  rw [hJ]
+  simp_rw [jumpNorm_rpow G n hp.ne']
 
 /-- `X` has *martingale type* `t` with outer exponent `r` and constant `C`: for every martingale
 `f` on a finite probability space and every `n`, `‖f n‖_{Lʳ} ≤ C ‖jumpNorm f n t‖_{Lʳ}`.
