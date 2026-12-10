@@ -7,17 +7,16 @@ module
 
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Statistics.ExponentialFamily.Basic
 
 /-!
 # Convexity of log-sum-exp
 
 For a finite set `s`, the log-sum-exp function `z ↦ log (∑ j ∈ s, exp (z j))` is convex on
-`ι → ℝ` (`Finset.convexOn_log_sum_exp`). It is the log partition function
-(`TauCeti.logPartition`) of the counting measure on `s` with the coordinate vectors as statistic,
-composed with the restriction of `ι → ℝ` to `s`, so its convexity is
+`ι → ℝ` (`Finset.convexOn_log_sum_exp`). For empty `s` the sum is `0`, and under Lean's
+convention `Real.log 0 = 0` log-sum-exp is then the constant zero function. It is the log
+partition function (`TauCeti.logPartition`) of the counting measure on `s` with the coordinate
+vectors as statistic, composed with the restriction of `ι → ℝ` to `s`, so its convexity is
 `TauCeti.convexOn_logPartition`.
 
 ## References
@@ -40,7 +39,8 @@ namespace Finset
 variable {ι : Type*}
 
 /-- **Log-sum-exp is convex.** For a finite set `s`, the function
-`z ↦ log (∑ j ∈ s, exp (z j))` is convex on `ι → ℝ`. -/
+`z ↦ log (∑ j ∈ s, exp (z j))` is convex on `ι → ℝ`. For empty `s` it is the constant zero
+function, since `Real.log 0 = 0`. -/
 theorem convexOn_log_sum_exp (s : Finset ι) :
     ConvexOn ℝ Set.univ (fun z : ι → ℝ ↦ log (∑ j ∈ s, exp (z j))) := by
   classical

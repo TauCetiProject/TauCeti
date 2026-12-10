@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Basic
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Convex.Combination
@@ -361,23 +360,24 @@ namespace Finset
 
 open TauCeti
 
-variable {ι : Type*} [Finite ι]
+variable {ι : Type*}
 
 /-- **The gradient of log-sum-exp.** The derivative of `z ↦ log (∑ j ∈ s, exp (z j))` on
 `ι → ℝ` weights the coordinate projection of each `i ∈ s` by `exp (z i) / ∑ j ∈ s, exp (z j)`;
-for `s = univ` these weights are `TauCeti.softmax z`. This is `TauCeti.hasFDerivAt_softMaximum`
-at scale one, read through the restriction of `ι → ℝ` to the coordinates in `s`. -/
+for `s = univ` these weights are `TauCeti.softmax z`. For empty `s` the sum is `0`, so under
+Lean's convention `Real.log 0 = 0` the function is constantly zero and so is its derivative.
+This is `TauCeti.hasFDerivAt_softMaximum` at scale one, read through the restriction of
+`ι → ℝ` to the coordinates in `s`. -/
 theorem hasFDerivAt_log_sum_exp (s : Finset ι) (z : ι → ℝ) :
     HasFDerivAt (fun z : ι → ℝ ↦ Real.log (∑ j ∈ s, Real.exp (z j)))
       (∑ i ∈ s, (Real.exp (z i) / ∑ j ∈ s, Real.exp (z j)) •
         (ContinuousLinearMap.proj i : (ι → ℝ) →L[ℝ] ℝ)) z := by
-  cases nonempty_fintype ι
   let L : (ι → ℝ) →L[ℝ] EuclideanSpace ℝ s :=
     (PiLp.continuousLinearEquiv 2 ℝ (fun _ : s ↦ ℝ)).symm.toContinuousLinearMap.comp
-      (ContinuousLinearMap.pi fun i : s ↦ ContinuousLinearMap.proj (i : ι))
+      (Pi.compRightL ℝ (fun _ : ι ↦ ℝ) (Subtype.val : s → ι))
   have hL (w : ι → ℝ) (i : s) : L w i = w i := by
     simp [L]
-  refine (((hasFDerivAt_softMaximum one_ne_zero (L z)).comp z L.hasFDerivAt).congr_fderiv
+  refine (((hasFDerivAt_softMaximum one_ne_zero (L z)).comp_continuousLinearMap L z).congr_fderiv
     (ContinuousLinearMap.ext fun v ↦ ?_)).congr_of_eventuallyEq (.of_forall fun w ↦ ?_)
   · simp only [ContinuousLinearMap.comp_apply, sum_apply, smul_apply, PiLp.proj_apply, hL,
       ContinuousLinearMap.proj_apply, smul_eq_mul, softWeight_def, expPartition_def, one_mul]

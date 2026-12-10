@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Softmax.Basic
 public import TauCeti.Topology.Algebra.Module.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
 import TauCeti.Analysis.SpecialFunctions.Log.SumExp.Convexity
 import TauCeti.Statistics.ExponentialFamily.Basic
@@ -22,7 +22,8 @@ the standard loss of a softmax classifier; the definition extends the same formu
 real labels, which may have negative coordinates. Since
 `log (softmax z i) = z i - log (∑ j, exp (z j))` (`TauCeti.log_softmax`), it equals
 `(∑ j, y j) * log (∑ j, exp (z j)) - y ⬝ᵥ z`: a multiple of the log-sum-exp function minus a
-linear function. The log-sum-exp function has gradient `softmax z`
+linear function (for an empty index type both sides are `0`, as `Real.log 0 = 0`). The
+log-sum-exp function has gradient `softmax z`
 (`Finset.hasFDerivAt_log_sum_exp`) and is convex (`Finset.convexOn_log_sum_exp`), so the
 cross-entropy has gradient `(∑ j, y j) • softmax z - y`, and it is convex whenever
 `∑ j, y j ≥ 0`. The sign condition is sharp: with at least two classes and `∑ j, y j < 0` the
@@ -56,7 +57,10 @@ cross-entropy is not convex.
   `TauCeti.convexOn_crossEntropy` in the one-hot case, where `y` is the indicator of one class.
   The same development proves the log-sum-exp steps as `Real.hasFDerivAt_logSumExp` and
   `Real.convexOn_logSumExp`, and the gradient through `Real.log_softmax`, the analogue of
-  `TauCeti.log_softmax`.
+  `TauCeti.log_softmax`. `softmaxCE_grad` in `LeanMlir/Proofs/Architectures/Softmax.lean` of
+  brettkoonce/lean4-mlir (commit 855ff2a5) proves the one-hot case of
+  `TauCeti.hasFDerivAt_crossEntropy`, the gradient `softmax z - y` for the indicator `y` of one
+  class, on its own vector type over Mathlib's `fderiv`.
 -/
 
 public section
@@ -98,17 +102,17 @@ theorem crossEntropy_eq_sum_mul_log_sum_exp_sub_dotProduct (y z : ι → ℝ) :
 product with `(∑ j, y j) • softmax z - y`. -/
 theorem hasFDerivAt_crossEntropy (y z : ι → ℝ) :
     HasFDerivAt (crossEntropy y) (dotProductCLM ((∑ j, y j) • softmax z - y)) z := by
-  have hlin : HasFDerivAt (fun z : ι → ℝ ↦ y ⬝ᵥ z) (dotProductCLM y) z :=
-    (dotProductCLM y).hasFDerivAt.congr_of_eventuallyEq
-      (.of_forall fun w ↦ (dotProductCLM_apply y w).symm)
-  have h := ((Finset.univ.hasFDerivAt_log_sum_exp z).const_mul (∑ j, y j)).sub hlin
+  -- The `univ` projection sum in the log-sum-exp derivative is the dot product with `softmax z`.
+  have hlse : HasFDerivAt (fun z : ι → ℝ ↦ log (∑ j, exp (z j))) (dotProductCLM (softmax z)) z :=
+    (Finset.univ.hasFDerivAt_log_sum_exp z).congr_fderiv (ContinuousLinearMap.ext fun v ↦ by
+      simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply, ContinuousLinearMap.proj_apply,
+        smul_eq_mul, ← softmax_apply, dotProductCLM_apply, dotProduct])
+  have h := (hlse.const_mul (∑ j, y j)).sub (dotProductCLM y).hasFDerivAt
   rw [funext (crossEntropy_eq_sum_mul_log_sum_exp_sub_dotProduct y)]
-  refine h.congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
-  simp only [sub_apply, smul_apply,
-    FunLike.coe_sum, Finset.sum_apply, ContinuousLinearMap.proj_apply, smul_eq_mul,
-    dotProductCLM_apply, ← softmax_apply, dotProduct, Pi.sub_apply, Pi.smul_apply,
-    Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ by ring
+  refine (h.congr_of_eventuallyEq (.of_forall fun w ↦ by
+    rw [Pi.sub_apply, dotProductCLM_apply])).congr_fderiv (ContinuousLinearMap.ext fun v ↦ ?_)
+  rw [sub_apply, smul_apply, dotProductCLM_apply, dotProductCLM_apply, dotProductCLM_apply,
+    sub_dotProduct, smul_dotProduct]
 
 /-- The directional derivative of the cross-entropy is the dot product with its gradient
 `(∑ j, y j) • softmax z - y`. -/
@@ -161,13 +165,12 @@ theorem not_convexOn_crossEntropy [Nontrivial ι] {y : ι → ℝ} (hy : ∑ j, 
   have hspace (t : ℝ) : t ∈ naturalParameterSpace Measure.count T :=
     mem_naturalParameterSpace.2 .of_finite
   have hlt := hmin.logPartition_midpoint_lt (hspace 1) (hspace (-1)) (by norm_num)
-  rw [show midpoint ℝ (1 : ℝ) (-1) = 0 by norm_num [midpoint_eq_smul_add]] at hlt
-  have hmid := h.2 (Set.mem_univ (Pi.single a 1)) (Set.mem_univ (Pi.single a (-1)))
-    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-  have h0 : (1 / 2 : ℝ) • Pi.single a 1 + (1 / 2 : ℝ) • Pi.single a (-1) = Pi.single a 0 := by
-    rw [← Pi.single_smul, ← Pi.single_smul, ← Pi.single_add]
-    norm_num
-  simp only [h0, hval, smul_eq_mul] at hmid
+  rw [midpoint_self_neg] at hlt
+  have hmid := h.map_midpoint_le (Set.mem_univ (Pi.single a (1 : ℝ)))
+    (Set.mem_univ (Pi.single a (-1 : ℝ)))
+  rw [Pi.single_neg, midpoint_self_neg, ← Pi.single_zero a, ← Pi.single_neg, hval, hval,
+    hval] at hmid
+  simp only [midpoint_eq_smul_add, smul_eq_mul, invOf_eq_inv] at hmid hlt
   linarith [mul_lt_mul_of_neg_left hlt hy]
 
 end TauCeti
