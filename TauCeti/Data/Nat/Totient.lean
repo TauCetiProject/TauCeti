@@ -35,6 +35,7 @@ positive powers of any `n > 1` are strictly increasing.
 * `Nat.totient_eq_prod_primeFactors_sub_one`: `φ(n) = ∏_{p ∣ n} (p - 1)` for squarefree `n`.
 * `Nat.totient_pow_succ`: `φ(ℓ ^ (m + 1)) = ℓ ^ m φ(ℓ)` for every `ℓ`.
 * `Nat.strictMono_totient_pow_succ`: `φ(n ^ (k + 1))` strictly increases with `k` for `n > 1`.
+* `Nat.totient_two_mul_le`: `φ(2n) ≤ n`.
 * `Nat.Coprime.mul_div_totient_mul`: for coprime `m` and `n`,
   `m n / φ(m n) = (m / φ(m)) (n / φ(n))`.
 
@@ -155,6 +156,19 @@ theorem strictMono_totient_pow_succ {n : ℕ} (hn : 1 < n) :
     StrictMono fun k : ℕ ↦ (n ^ (k + 1)).totient := by
   simp only [totient_pow_succ]
   exact (pow_right_strictMono₀ hn).mul_const (totient_pos.2 (zero_lt_one.trans hn))
+
+/-- `φ(2n) ≤ n`: the integers below `2n` that are prime to `2n` are odd. -/
+theorem totient_two_mul_le (n : ℕ) : (2 * n).totient ≤ n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    rcases Nat.even_or_odd n with ⟨j, rfl⟩ | hn
+    · rcases Nat.eq_zero_or_pos j with rfl | hj
+      · simp
+      rw [totient_two_mul_of_even ⟨j, rfl⟩, ← two_mul]
+      have := ih j (by omega)
+      omega
+    · rw [totient_two_mul_of_odd hn]
+      exact totient_le n
 
 /-- For coprime `m` and `n`, `m n / φ(m n) = (m / φ(m)) (n / φ(n))` in a division semiring: the
 quotient `n / φ(n)` is multiplicative on coprime arguments. -/
