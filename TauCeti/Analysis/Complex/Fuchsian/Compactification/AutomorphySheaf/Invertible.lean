@@ -56,6 +56,9 @@ function on that subset: the frame is a local frame of the automorphy sheaf in t
 
 * `Subgroup.CompactifiedQuotient.IsAutomorphyFrame`: a local frame of the automorphy sheaf, with
   unique coefficients (`Subgroup.CompactifiedQuotient.IsAutomorphyFrame.eqOn_of_mul_eq`).
+* `Subgroup.CompactifiedQuotient.IsAutomorphyFrame.coeff`: the coefficient of a local section in a
+  local frame, with the change of frame law
+  `Subgroup.CompactifiedQuotient.IsAutomorphyFrame.coeff_mul_coeff`.
 * `Subgroup.CompactifiedQuotient.exists_isAutomorphyFrame`: the automorphy sheaf has a local frame
   about every point.
 * `Subgroup.CompactifiedQuotient.isInvertible_automorphySheafOfModules`: the weight-`k` automorphy
@@ -225,22 +228,22 @@ private theorem exists_mem_ball_of_mem_ofQuotientChart_source {z : ℍ} {ε : �
 
 end Charts
 
-/-! ### Local frames are local bases -/
+/-! ### Local frames and their coefficients -/
 
 variable [DiscreteTopology Γ]
 
 /-- **A local frame of the automorphy sheaf** over an open set `U` of the compactified quotient: a
-local section `F` over `U`, nonzero over every point of `U` but at most one, such that every local
-section over an open `V ⊆ U` is, on the preimage of `V`, `F` times a function on the compactified
-quotient holomorphic on `V`. This coefficient is unique on `V`
+local section `F` over `U` such that the points of `U` over which `F` is nonzero somewhere are dense
+in `U`, and every local section over an open `V ⊆ U` is, on the preimage of `V`, `F` times a
+function on the compactified quotient holomorphic on `V`. This coefficient is unique on `V`
 (`Subgroup.CompactifiedQuotient.IsAutomorphyFrame.eqOn_of_mul_eq`). -/
 structure IsAutomorphyFrame (Γ' : _root_.Subgroup SL(2, ℝ)) (k : ℤ)
     (U : Opens Γ.CompactifiedQuotient) (F : ℍ → ℂ) : Prop where
   /-- The frame is a local section over `U`. -/
   isAutomorphySection : IsAutomorphySection Γ' k (U : Set Γ.CompactifiedQuotient) F
-  /-- The frame is nonzero over every point of `U` but at most one. -/
-  exists_ne_zero : ∃ x₀ : Γ.CompactifiedQuotient, ∀ y ∈ U, y ≠ x₀ →
-    ∃ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) = y ∧ F τ ≠ 0
+  /-- The points over which the frame is nonzero somewhere are dense in `U`. -/
+  subset_closure_ne_zero : (U : Set Γ.CompactifiedQuotient) ⊆
+    _root_.closure {y | ∃ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) = y ∧ F τ ≠ 0}
   /-- Every local section over an open subset `V` of `U` is a multiple of the frame by a function
   holomorphic on `V`. -/
   exists_eq_mul : ∀ V : Opens Γ.CompactifiedQuotient, V ≤ U → ∀ G : ℍ → ℂ,
@@ -249,30 +252,133 @@ structure IsAutomorphyFrame (Γ' : _root_.Subgroup SL(2, ℝ)) (k : ℤ)
       ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V →
         G τ = c (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ
 
+namespace IsAutomorphyFrame
+
+variable {U U' V W : Opens Γ.CompactifiedQuotient} {F F' G : ℍ → ℂ}
+
 /-- **Coefficients with respect to a local frame are unique.** If two functions continuous at the
 points of an open `V ⊆ U` multiply a local frame over `U` to the same function on the preimage of
-`V`, they agree on `V`: off the point where the frame may vanish by cancellation, and at that point
-by continuity, since the compactified quotient has no isolated points. -/
-theorem IsAutomorphyFrame.eqOn_of_mul_eq {U V : Opens Γ.CompactifiedQuotient} {F : ℍ → ℂ}
-    (hF : IsAutomorphyFrame Γ' k U F) (hVU : V ≤ U) {c c' : Γ.CompactifiedQuotient → ℂ}
-    (hc : ∀ y ∈ V, ContinuousAt c y) (hc' : ∀ y ∈ V, ContinuousAt c' y)
+`V`, they agree on `V`: by cancellation over the points where the frame is nonzero somewhere, which
+are dense in `V`, and on all of `V` by continuity. -/
+theorem eqOn_of_mul_eq (hF : IsAutomorphyFrame Γ' k U F) (hVU : V ≤ U)
+    {c c' : Γ.CompactifiedQuotient → ℂ} (hc : ∀ y ∈ V, ContinuousAt c y)
+    (hc' : ∀ y ∈ V, ContinuousAt c' y)
     (h : ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V →
       c (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ =
         c' (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ) :
     EqOn c c' V := by
-  obtain ⟨x₀, hx₀⟩ := hF.exists_ne_zero
-  have hne (y : Γ.CompactifiedQuotient) (hy : y ∈ V) (hyx : y ≠ x₀) : c y = c' y := by
-    obtain ⟨τ, rfl, hτ⟩ := hx₀ y (hVU hy) hyx
-    exact mul_right_cancel₀ hτ (h τ hy)
-  intro y hy
-  by_cases hyx : y = x₀
-  · have : PerfectSpace Γ.CompactifiedQuotient := ChartedSpace.perfectSpace (H := ℂ)
-    refine tendsto_nhds_unique ((hc y hy).tendsto.mono_left (nhdsWithin_le_nhds (s := {y}ᶜ)))
-      (((hc' y hy).tendsto.mono_left (nhdsWithin_le_nhds (s := {y}ᶜ))).congr' ?_)
-    filter_upwards [nhdsWithin_le_nhds (V.isOpen.mem_nhds hy), self_mem_nhdsWithin]
-      with z hz hzy
-    exact (hne z hz fun h ↦ hzy (h.trans hyx.symm)).symm
-  · exact hne y hy hyx
+  refine EqOn.of_subset_closure ?_ (fun y hy ↦ (hc y hy).continuousWithinAt)
+    (fun y hy ↦ (hc' y hy).continuousWithinAt) inter_subset_left
+    fun y hy ↦ V.isOpen.inter_closure ⟨hy, hF.subset_closure_ne_zero (hVU hy)⟩
+  rintro _ ⟨hy, τ, rfl, hτ⟩
+  exact mul_right_cancel₀ hτ (h τ hy)
+
+variable (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) ≤ Γ)
+
+include hΓ in
+/-- The restriction of a local section over `V` to `V ⊓ U` is a multiple of a local frame over
+`U`. -/
+private theorem exists_eq_mul_inf (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) :
+    ∃ c : Γ.CompactifiedQuotient → ℂ, (∀ y ∈ V ⊓ U, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) c y) ∧
+      ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V ⊓ U →
+        ((fun σ : ℍ ↦ ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ)) ⁻¹'
+          ((V ⊓ U : Opens Γ.CompactifiedQuotient) : Set Γ.CompactifiedQuotient)).indicator G τ =
+            c (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ :=
+  hF.exists_eq_mul (V ⊓ U) inf_le_right _ (hG.indicator hΓ (V ⊓ U).isOpen inter_subset_left)
+
+/-- **The coefficient of a local section in a local frame.** For a local section `G` over an open
+`V` and a local frame `F` over `U`, the function on the compactified quotient that is holomorphic on
+`V ⊓ U`, has product `G` with `F` on the preimage of `V ⊓ U`, and vanishes off `V ⊓ U`. It is
+unique (`Subgroup.CompactifiedQuotient.IsAutomorphyFrame.eqOn_coeff`). For a second local frame
+`F'` over `U'`, `hF'.coeff hΓ hF.isAutomorphySection` is the transition function from `F` to `F'`,
+and coefficients change by it (`Subgroup.CompactifiedQuotient.IsAutomorphyFrame.coeff_mul_coeff`).
+-/
+def coeff (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) :
+    Γ.CompactifiedQuotient → ℂ :=
+  ((V ⊓ U : Opens Γ.CompactifiedQuotient) : Set Γ.CompactifiedQuotient).indicator
+    (hF.exists_eq_mul_inf hΓ hG).choose
+
+/-- On the overlap of the domains, the coefficient is the chosen multiplier of the restricted
+section. -/
+private theorem coeff_of_mem (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G)
+    {y : Γ.CompactifiedQuotient} (hy : y ∈ V ⊓ U) :
+    hF.coeff hΓ hG y = (hF.exists_eq_mul_inf hΓ hG).choose y :=
+  indicator_of_mem hy _
+
+/-- The coefficient of a local section in a local frame vanishes off the overlap of their
+domains. -/
+theorem coeff_of_notMem (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G)
+    {y : Γ.CompactifiedQuotient} (hy : y ∉ V ⊓ U) : hF.coeff hΓ hG y = 0 :=
+  indicator_of_notMem hy _
+
+/-- The coefficient of a local section in a local frame is holomorphic on the overlap of their
+domains. -/
+theorem mdifferentiableAt_coeff (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G)
+    {y : Γ.CompactifiedQuotient} (hy : y ∈ V ⊓ U) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (hF.coeff hΓ hG) y :=
+  ((hF.exists_eq_mul_inf hΓ hG).choose_spec.1 y hy).congr_of_eventuallyEq
+    (eventuallyEq_of_mem ((V ⊓ U).isOpen.mem_nhds hy) fun _ hz ↦ hF.coeff_of_mem hΓ hG hz)
+
+/-- On the preimage of the domain of a local frame, a local section is its coefficient times the
+frame. -/
+theorem eq_coeff_mul (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) {τ : ℍ}
+    (hτ : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ U) :
+    G τ = hF.coeff hΓ hG (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ := by
+  by_cases hτV : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V
+  · have hτ' : ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ V ⊓ U := ⟨hτV, hτ⟩
+    have h := (hF.exists_eq_mul_inf hΓ hG).choose_spec.2 τ hτ'
+    rwa [indicator_of_mem (mem_preimage.2 hτ' : τ ∈ _), ← hF.coeff_of_mem hΓ hG hτ'] at h
+  · rw [hG.eq_zero_of_notMem τ hτV, hF.coeff_of_notMem hΓ hG fun h ↦ hτV h.1, zero_mul]
+
+/-- **Uniqueness of coefficients.** A function continuous at the points of an open `W ≤ V ⊓ U`,
+whose product with the local frame is the local section on the preimage of `W`, is the coefficient
+of the section on `W`. -/
+theorem eqOn_coeff (hF : IsAutomorphyFrame Γ' k U F)
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G) (hW : W ≤ V ⊓ U)
+    {c : Γ.CompactifiedQuotient → ℂ} (hc : ∀ y ∈ W, ContinuousAt c y)
+    (h : ∀ τ : ℍ, ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ) ∈ W →
+      G τ = c (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) * F τ) :
+    EqOn (hF.coeff hΓ hG) c W :=
+  hF.eqOn_of_mul_eq (hW.trans inf_le_right)
+    (fun _ hy ↦ (hF.mdifferentiableAt_coeff hΓ hG (hW hy)).continuousAt) hc
+    fun τ hτ ↦ (hF.eq_coeff_mul hΓ hG (hW hτ).2).symm.trans (h τ hτ)
+
+/-- The coefficient of a local frame in itself is `1` on its domain. -/
+theorem coeff_self (hF : IsAutomorphyFrame Γ' k U F) {y : Γ.CompactifiedQuotient} (hy : y ∈ U) :
+    hF.coeff hΓ hF.isAutomorphySection y = 1 :=
+  hF.eqOn_coeff hΓ hF.isAutomorphySection (le_inf le_rfl le_rfl) (c := 1)
+    (fun _ _ ↦ continuousAt_const) (fun τ _ ↦ (one_mul (F τ)).symm) hy
+
+/-- **Change of frame.** Over the domain of a local frame `F`, the coefficient of a local section in
+a local frame `F'` is the transition function from `F` to `F'`, the coefficient of `F` in `F'`,
+times the coefficient of the section in `F`. -/
+theorem coeff_mul_coeff (hF : IsAutomorphyFrame Γ' k U F) (hF' : IsAutomorphyFrame Γ' k U' F')
+    (hG : IsAutomorphySection Γ' k (V : Set Γ.CompactifiedQuotient) G)
+    {y : Γ.CompactifiedQuotient} (hy : y ∈ U) :
+    hF'.coeff hΓ hF.isAutomorphySection y * hF.coeff hΓ hG y = hF'.coeff hΓ hG y := by
+  by_cases hyV : y ∈ V
+  · by_cases hyU' : y ∈ U'
+    · refine (hF'.eqOn_coeff hΓ hG (W := V ⊓ U ⊓ U') (inf_le_inf_right U' inf_le_left)
+        (c := fun z ↦ hF'.coeff hΓ hF.isAutomorphySection z * hF.coeff hΓ hG z)
+        (fun z hz ↦ (hF'.mdifferentiableAt_coeff hΓ _ ⟨hz.1.2, hz.2⟩).continuousAt.mul
+          (hF.mdifferentiableAt_coeff hΓ hG hz.1).continuousAt) (fun τ hτ ↦ ?_)
+        ⟨⟨hyV, hy⟩, hyU'⟩).symm
+      rw [hF.eq_coeff_mul hΓ hG hτ.1.2, hF'.eq_coeff_mul hΓ hF.isAutomorphySection hτ.2]
+      ring
+    · rw [hF'.coeff_of_notMem hΓ _ fun h ↦ hyU' h.2, hF'.coeff_of_notMem hΓ _ fun h ↦ hyU' h.2,
+        zero_mul]
+  · rw [hF.coeff_of_notMem hΓ _ fun h ↦ hyV h.1, hF'.coeff_of_notMem hΓ _ fun h ↦ hyV h.1,
+      mul_zero]
+
+end IsAutomorphyFrame
+
+/-! ### Local frames are local bases -/
 
 /-- **A local frame is a local basis.** If `F` is a local frame over `U`, then over every open
 `V ⊆ U` every local section is a unique multiple of the restriction of `F` by a holomorphic
@@ -337,9 +443,10 @@ private theorem bijective_smul_map
 has as preimage in `ℍ` the saturation of an open set `W`, and let `F₀` be holomorphic on `W` and
 compatible with the weight-`k` action of `Γ'`, with automorphic extension bounded at the cusps in
 the source. Suppose every point of the source other than `x₀` is the orbit of a point of `W` at
-which `F₀` does not vanish, and every local section over an open subset `V` of the source is, on
-the points of `W` over `V`, a coefficient holomorphic in the chart times `F₀`. Then the automorphic
-extension of `F₀` is a local frame over the source of `e`. -/
+which `F₀` does not vanish, so that these points are dense in the source, and every local section
+over an open subset `V` of the source is, on the points of `W` over `V`, a coefficient holomorphic
+in the chart times `F₀`. Then the automorphic extension of `F₀` is a local frame over the source of
+`e`. -/
 private theorem hasLocalFrame_of_automorphyExtension
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) ≤ Γ)
     {x x₀ : Γ.CompactifiedQuotient} {e : OpenPartialHomeomorph Γ.CompactifiedQuotient ℂ}
@@ -360,9 +467,12 @@ private theorem hasLocalFrame_of_automorphyExtension
           G σ = c (e (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ))) * F₀ σ) :
     ∃ (U : Opens Γ.CompactifiedQuotient) (F : ℍ → ℂ), x ∈ U ∧ IsAutomorphyFrame Γ' k U F := by
   refine ⟨⟨e.source, e.open_source⟩, _, hx,
-    ⟨isAutomorphySection_automorphyExtension hW hF₀ hF₀d hU hb, ⟨x₀, fun y hy hyx ↦ ?_⟩,
-      fun V hVU G hG ↦ ?_⟩⟩
-  · obtain ⟨σ, hσ, rfl, hσ0⟩ := hF0 y hy hyx
+    ⟨isAutomorphySection_automorphyExtension hW hF₀ hF₀d hU hb, ?_, fun V hVU G hG ↦ ?_⟩⟩
+  · -- the points of the source other than `x₀` are dense in it
+    have : PerfectSpace Γ.CompactifiedQuotient := ChartedSpace.perfectSpace (H := ℂ)
+    refine ((dense_compl_singleton x₀).open_subset_closure_inter e.open_source).trans
+      (_root_.closure_mono fun y hy ↦ ?_)
+    obtain ⟨σ, hσ, rfl, hσ0⟩ := hF0 y hy.1 hy.2
     exact ⟨σ, rfl, by rwa [automorphyExtension_of_mem hF₀ hσ]⟩
   · obtain ⟨c, hcd, hc⟩ := hcoef V hVU G hG
     exact ⟨fun y ↦ c (e y), fun y hy ↦ (hcd y hy).comp_mdifferentiableAt
@@ -511,9 +621,10 @@ private theorem hasLocalFrame_ofCusp
 /-- **The automorphy sheaf has local frames.** Let `Γ ≤ PSL(2, ℝ)` be discrete and let
 `Γ' ≤ SL(2, ℝ)` have image `Γ`. If `k` is even or `-1 ∉ Γ'`, then every point of the compactified
 quotient `X(Γ)` has an open neighbourhood over which the weight-`k` automorphy sheaf has a local
-frame: near the orbit of a point `z` of `ℍ` the automorphic extension of the frame
-`(τ - conj z) ^ (-k) * u ^ r` in the disc coordinate `u` at `z`, and near a cusp that of the frame
-`denom s τ ^ (-k) * q₂ ^ r` in the width parameter `q₂`. -/
+frame. The proof exhibits examples: near the orbit of a point `z` of `ℍ` the automorphic extension
+of `(τ - conj z) ^ (-k) * u ^ r` in the disc coordinate `u` at `z`, and near a cusp that of
+`denom s τ ^ (-k) * q₂ ^ r` in the width parameter `q₂`. The statement asserts only existence, so a
+frame chosen from it need not be one of these. -/
 theorem exists_isAutomorphyFrame
     (hΓ : Γ'.map (QuotientGroup.mk' (_root_.Subgroup.center SL(2, ℝ))) = Γ)
     (hk : -1 ∈ Γ' → Even k) (x : Γ.CompactifiedQuotient) :
