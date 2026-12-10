@@ -303,15 +303,6 @@ private theorem partitionAverage_const_setIntegral [IsFiniteMeasure μ] [Complet
   ⟨⟨_, fun _ hω => partitionAverage_eq_of_mem hP.2.pairwiseDisjoint hA hω h⟩,
     setIntegral_partitionAverage hP.2.pairwiseDisjoint hA (hP.1 A hA) (measure_ne_top μ A) h⟩
 
-/-- Outside the set `S` split from `P` to `P'`, the partition averages over `P` and `P'` agree. -/
-private theorem partitionAverage_eq_of_isSplit {P P' : Finset (Set Ω)} {S : Set Ω}
-    (hP : IsPartition P) (hP' : IsPartition P') (hs : IsSplit P P' S) {ω : Ω} (hω : ω ∉ S)
-    (h : Ω → E) : partitionAverage μ P' h ω = partitionAverage μ P h ω := by
-  obtain ⟨A, ⟨hA, hωA⟩, -⟩ := hP.2.2 ω
-  have hAS : A ≠ S := fun h => hω (h ▸ hωA)
-  rw [partitionAverage_eq_of_mem hP'.2.pairwiseDisjoint (hs.mem_of_ne A hA hAS) hωA,
-    partitionAverage_eq_of_mem hP.2.pairwiseDisjoint hA hωA]
-
 /-- A chain of single splits of measurable partitions of the whole space is a
 `TauCeti.OneSplitPartitions` of `univ`. -/
 private theorem oneSplitPartitions_univ {N : ℕ} {R : ℕ → Finset (Set Ω)} {S : ℕ → Set Ω}
@@ -367,7 +358,7 @@ private theorem exists_oneSplitPartitions_of_stages [IsFiniteMeasure μ] [Comple
       rw [hstage k (by omega) i hki hik ω hω]
     · -- outside the set split at step `i`, the refined process does not change
       simp only [hg]
-      rw [partitionAverage_eq_of_isSplit (hRpart i hiN.le) (hRpart (i + 1) hiN)
+      rw [partitionAverage_eq_of_isSplit (hRpart i hiN.le).2 (hRpart (i + 1) hiN).2.pairwiseDisjoint
         (hRstep i hiN) hω, sub_self, smul_zero, smul_zero]
   have htransform := scalarTransform_ae_eq_of_stages ht ht0 (by simp [hw]) hstep hfg
   -- on each part of `R j`, `g j` is constant and has the same integral as `f n`, hence as `g N`

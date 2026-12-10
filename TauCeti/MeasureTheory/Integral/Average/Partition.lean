@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Order.Setoid.Partition
+public import TauCeti.Order.Setoid.Partition.Split
 
 /-!
 # Averages over the parts of a finite partition
@@ -16,7 +17,8 @@ over `A ∈ P` of the indicator of `A` with value the average of `h` over `A`. W
 `P` are pairwise disjoint it equals, on each part, the average of `h` over that part, and it has
 the same integral as `h` over every measurable part of finite measure. For a finite measurable
 partition and a finite measure, a function that is constant on the parts and has the same
-integrals as `h` over them agrees almost everywhere with the partition average of `h`.
+integrals as `h` over them agrees almost everywhere with the partition average of `h`. Splitting
+one part `S` of a partition (`TauCeti.IsSplit`) leaves the partition average unchanged outside `S`.
 -/
 
 public section
@@ -76,5 +78,16 @@ theorem partitionAverage_ae_eq [IsFiniteMeasure μ] [CompleteSpace E]
   rw [partitionAverage_eq_of_mem hP.pairwiseDisjoint hA hωA, setAverage_eq, hint A hA,
     setIntegral_congr_fun (hPm A hA) (fun x hx => hg A hA x hx ω hωA), setIntegral_const,
     smul_smul, inv_mul_cancel₀ hμA', one_smul]
+
+/-- Outside the part `S` split from the partition `P` to the pairwise disjoint family `P'`, the
+partition averages over `P` and `P'` agree. -/
+theorem partitionAverage_eq_of_isSplit {P' : Finset (Set Ω)} {S : Set Ω}
+    (hP : Setoid.IsPartition (P : Set (Set Ω))) (hP' : (P' : Set (Set Ω)).PairwiseDisjoint id)
+    (hs : IsSplit P P' S) {ω : Ω} (hω : ω ∉ S) (h : Ω → E) :
+    partitionAverage μ P' h ω = partitionAverage μ P h ω := by
+  obtain ⟨A, ⟨hA, hωA⟩, -⟩ := hP.2 ω
+  have hAS : A ≠ S := fun h => hω (h ▸ hωA)
+  rw [partitionAverage_eq_of_mem hP' (hs.mem_of_ne A hA hAS) hωA,
+    partitionAverage_eq_of_mem hP.pairwiseDisjoint hA hωA]
 
 end TauCeti
